@@ -3,7 +3,7 @@ title: "Eventos"
 description: "Callbacks em Lua para eventos de MonoBehaviour do Unity e para eventos do ChilloutVR."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "e488b9d20509"
+sourceHash: "c58439b4a9af"
 ---
 
 Defina uma função global com o nome do evento para que o jogo a chame quando o evento for disparado. A API reúne dois grupos de eventos. Os do jogo abrangem jogadores, avatares, a conexão com a instância, props e mudanças de modo VR. Os do Unity chegam ao script pelo componente `CVRLuaClientBehaviour` apenas enquanto ele estiver ativo e habilitado.
@@ -28,9 +28,7 @@ Uma função de evento precisa ser global, e outros scripts não podem chamá-la
 | `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Argumentos: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Chamado quando o avatar de um jogador remoto é carregado. |
 | `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Argumentos: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Chamado quando o avatar de um jogador remoto é removido. |
 
-:::note[Prévia na public-nightly]
-Desde a build 27128313 (2026-12-03), o jogo mantém inativo qualquer avatar remoto que aguarde a primeira pose e as configurações de avatar de quem o usa. O evento `OnRemotePlayerAvatarLoaded` só é disparado quando termina essa espera. Se receber um conjunto completo de parâmetros sincronizados nesse intervalo, o jogo verifica se o conjunto corresponde ao layout do avatar antes de disparar o evento e só aplica os parâmetros se houver correspondência. O disparo do evento, portanto, não confirma que os parâmetros foram sincronizados.
-:::
+O jogo mantém inativo qualquer avatar remoto que aguarde a primeira pose e as configurações de avatar de quem o usa. O evento `OnRemotePlayerAvatarLoaded` só é disparado quando termina essa espera. Se receber um conjunto completo de parâmetros sincronizados nesse intervalo, o jogo verifica se o conjunto corresponde ao layout do avatar antes de disparar o evento e só aplica os parâmetros se houver correspondência. O disparo do evento, portanto, não confirma que os parâmetros foram sincronizados.
 
 ### Eventos de instância [#instances-events]
 

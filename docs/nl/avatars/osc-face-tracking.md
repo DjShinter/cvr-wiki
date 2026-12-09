@@ -3,7 +3,7 @@ title: "Gezichtstracking via OSC"
 description: "De verwerking van OSC-parameters voor de Animator en de buffer voor gezichtstracking, met alle Unified Expressions-parameters voor ogen, wenkbrauwen, mond, kaak en tong die ChilloutVR herkent."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "8ac23679be27"
+sourceHash: "171e8157dead"
 ---
 
 Een float die via OSC binnenkomt op `/avatar/parameters/<Name>` gaat naar twee wachtrijen, één voor de Animator-parameters van de avatar en één voor gezichtstracking. Als gezichtstracking de OSC-module voor oog- of mondtracking gebruikt, volstaan de parameternamen op deze pagina om de tracking aan te sturen. De Animator hoeft die parameters daarvoor niet te declareren. Bij OSC-waarden van het type `int` en `bool` verandert alleen de Animator-parameter. De OSC-modules voor oog- en mondtracking geven geen gegevens meer door zodra ze 5 s lang geen herkende parameter hebben ontvangen.
@@ -120,6 +120,8 @@ Beide modules houden bij wanneer ze voor het laatst een herkende parameter hebbe
 
 Zodra de OSC-server aan een adres is gebonden, maakt `OSCAvatarModule.SetupOSCQuery` alle parameters van de avatar beschikbaar onder `/avatar/parameters/...`. Is de OSC-module voor oogtracking actief, dan voegt de methode de parameternamen voor ogen met het voorvoegsel `v2/` toe, zoals `v2/EyeLeftX`, `v2/EyeLidRight` en `v2/PupilDiameterRight`. Voor de OSC-module voor mondtracking geldt hetzelfde. De namen verschijnen ook als de Animator van de avatar die parameters niet declareert. Zo kan een OSCQuery-client op afstand via het standaardkanaal `/avatar/parameters/` gegevens voor gezichtstracking sturen zonder dat de maker elke expressie als parameter hoeft te declareren.
 
-:::note[Vooruitblik op public-nightly]
-Sinds build 27002562 (2026-11-29) accepteert het spel ook gezichtstracking via één OSC-bericht op `/tracking/face/v1`. Het bericht heeft één argument, een blob van exact 102 bytes met één byte per expressie uit Unified Expressions. Het spel schaalt de waarden van 0 tot en met 255 naar 0 tot en met 1. De OSC-module voor oogtracking leest de eerste 26 bytes en die voor mondtracking de overige 76. Het spel negeert een blob met een andere lengte. OSCQuery vermeldt daarnaast `/avatar/name`, een alleen-lezen tekenreeks met de naam van de huidige avatar, en `/avatar/avatarfullfacetracking`, een alleen-lezen bool. Die bool is waar als de avatar gezichtstracking heeft, geen gesynchroniseerde parameter met het voorvoegsel `v2/` heeft en er een OSC-module voor oog- of mondtracking draait. De verzendende app kan aan de hand van deze vlag kiezen tussen de blob en het kanaal `/avatar/parameters/`.
-:::
+OSCQuery vermeldt daarnaast `/avatar/name`, een alleen-lezen tekenreeks met de naam van de huidige avatar, en `/avatar/avatarfullfacetracking`, een alleen-lezen bool. Die bool is waar als de avatar gezichtstracking heeft, geen gesynchroniseerde parameter heeft waarvan de naam met `v2/` begint of `/v2/` bevat, en er een OSC-module voor oog- of mondtracking draait. Aan de hand van deze vlag kan de verzendende app kiezen tussen de hieronder beschreven blob en het kanaal `/avatar/parameters/`.
+
+## Blob voor gezichtstracking [#face-blob]
+
+Het spel accepteert gezichtstracking ook als één OSC-bericht op `/tracking/face/v1`, met als enige argument een blob van exact 102 bytes. Elke expressie uit Unified Expressions krijgt één byte, waarbij waarden van 0 tot en met 255 worden omgerekend naar 0 tot en met 1. De OSC-module voor oogtracking leest de eerste 26 bytes en die voor mondtracking de overige 76. Het spel negeert een blob met een andere lengte en een bericht met meer dan één argument.

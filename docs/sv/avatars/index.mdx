@@ -2,7 +2,7 @@
 title: "Avatarer"
 description: "ChilloutVR:s styrning av avatarens Animator i spelet, med kärnparametrar, handgester, platser för ersättningsklipp, ansiktsspårning via OSC, parameterströmmar, skrivning till parametrar och synkronisering via Advanced Avatar Settings."
 tags: [avatars, runtime, animator, overview]
-sourceHash: "343d6b6561af"
+sourceHash: "5b26b7e68931"
 ---
 
 När avataren används i spelet skriver ChilloutVR värden till vissa parametrar i avatarens `Animator` och skickar värden vidare till andra spelare. Referensen täcker de parametrarna och hur de överförs, vad varje gestvärde betyder, vilka platser för ersättningsklipp och vilka lager spelet använder samt alla sätt att ändra ett parametervärde.
@@ -28,6 +28,11 @@ De flesta guider tar upp ett fåtal kärnparametrar, som `MovementX`, `MovementY
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
+    title="OSC"
+    description="Aktivering av OSC, portar, startalternativ och OSCQuery samt alla adresser för avatarer, insignaler och ChatBox som spelet skickar till eller tar emot på."
+    href="/avatars/osc/"
+  />
+  <LinkCard
     title="Ansiktsspårning via OSC"
     description="Flyttal från OSC till Animator och ansiktsspårningen, med parameternamn för ögon och Unified Expressions."
     href="/avatars/osc-face-tracking/"
@@ -46,6 +51,16 @@ De flesta guider tar upp ett fåtal kärnparametrar, som `MovementX`, `MovementY
     title="Synkronisering och profiler i AAS"
     description="Bitbudgeten på 3200 bitar, synklayouten, suffix för parameternamn i AAS-menyn och villkoren för att spara värden i profiler."
     href="/avatars/aas-bookkeeping/"
+  />
+  <LinkCard
+    title="Dynamik"
+    description="Dynamic Bones, Magica Cloth, vindzoner, kollisioner mellan komponenter och vad innehållsfiltren tar bort."
+    href="/avatars/dynamics/"
+  />
+  <LinkCard
+    title="Skalning och synlighetsbegränsning"
+    description="Universell avatarskalning, när andra spelares avatarer döljs eller uppdateras mer sällan och vad som fortsätter att köras på en dold avatar."
+    href="/avatars/scaling-and-culling/"
   />
 </CardGrid>
 

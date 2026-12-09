@@ -3,7 +3,7 @@ title: "PlayerAPI"
 description: "使用全局对象 PlayerAPI 和 Player 对象查询玩家列表、Animator 核心参数和位置，以及控制本地玩家的移动、传送和 IK。"
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
-sourceHash: "29735b42b2a8"
+sourceHash: "d97cf38eb240"
 ---
 
 `PlayerAPI` 可列出实例中的玩家并提供相应的 [Player](#player) 对象，供脚本读取各玩家的身份信息、Animator 核心参数和位置。脚本还可通过本地玩家对象控制移动、传送、飞行、avatar 切换和 IK 权重，其中大多数操作受所有权和本地玩家的移动设置限制。玩家加入或离开实例时触发的回调见[玩家事件](./events#player-events)。
@@ -69,9 +69,7 @@ sourceHash: "29735b42b2a8"
 | `Core.VisemeLoudness : float` | 音素口型对应的音量，取值为 `0.0` 到 `1.0`。 |
 | `Core.DistanceTo : float` | 与本地玩家相距多少米。对本地玩家自身，此值恒为 `0.0`。 |
 
-:::note[public-nightly 即将推出的变更]
-自构建版本 27075534（2026-12-02）起，即使 avatar 的 Animator 控制器没有同名参数，`Core.GestureLeftIdx` 和 `Core.GestureRightIdx` 也会更新为相应手势值舍入后的整数，以前则只有存在同名参数时才更新。对远端玩家，`Core.CancelEmote` 通常只有在播放表情动作且玩家同时移动时才为 `true`，其余情况为 `false`。avatar 恢复显示时，或在战斗死亡动画前后，游戏仍可将该值强制设为 `true`，直到下一次常规更新。
-:::
+即使 avatar 的 Animator 控制器没有同名参数，`Core.GestureLeftIdx` 和 `Core.GestureRightIdx` 也会更新为相应手势值舍入后的整数。对远端玩家，`Core.CancelEmote` 通常只有在播放表情动作且玩家同时移动时才为 `true`，其余情况为 `false`。avatar 恢复显示时，或在战斗死亡动画前后，游戏仍可将该值强制设为 `true`，直到下一次常规更新。2026.4.0 之前，只有控制器声明了对应参数时，这两个 `Idx` 值才会更新。
 
 #### 手势取值 [#gesture-values]
 

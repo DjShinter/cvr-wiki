@@ -3,7 +3,7 @@ title: "Fluxos de parâmetros"
 description: "Catálogo completo de CVRParameterStreamEntry.Type, com as fontes de dados que o CVRParameterStream pode usar em tempo de execução para atualizar um parâmetro do Animator, um buffer de variáveis, um valor de ponto flutuante personalizado ou um parâmetro do Animator do avatar."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "52b56a6678ba"
+sourceHash: "964b4ade2b96"
 ---
 
 O componente `CVRParameterStream` fornece ao conteúdo dados do jogo, como o horário, o estado do headset, o ping, a velocidade ou a vida. Cada entrada lê um valor de uma das fontes listadas nesta página e grava o resultado em um parâmetro do Animator, em um `CVRVariableBuffer`, em um valor de ponto flutuante personalizado de um objeto que pode ser colocado na cena ou em um parâmetro do Animator do avatar. As tabelas reúnem todos os valores da enumeração `CVRParameterStreamEntry.Type` e os respectivos IDs numéricos, cuja sequência tem lacunas porque o Unity os serializa.
@@ -187,9 +187,15 @@ Os valores destas fontes vêm do corpo rígido associado em `stream.rigidBody`.
 | `90001` | `SeedInstance` | CRC32 do `instanceId` do objeto. Só vale para objetos que podem ser colocados na cena. |
 | `90010` | `IsOwner` | `1` se quem vê for o proprietário do avatar ou do objeto que pode ser colocado na cena. |
 
-:::note[Prévia na public-nightly]
-A partir da build 27128313 (2026-12-03), outras nove fontes leem as cores do jogador proprietário, com valores de `0` a `1` por canal. As fontes são `OwnerPrimaryColorR`, `G` e `B` (`90100` a `90102`), `OwnerSecondaryColorR`, `G` e `B` (`90103` a `90105`) e `OwnerEmissionColorR`, `G` e `B` (`90106` a `90108`). No caso de um avatar, as fontes identificam o proprietário por `PlayerDescriptor.ownerId` ou, na ausência desse valor, pelo `ownerId` local. Para um objeto que pode ser colocado na cena, usam o `ownerId` do objeto. A cor de emissão corresponde à cor primária quando o proprietário escolhe usá-la para a emissão e à secundária nos demais casos. Com uma referência do tipo `World`, as fontes retornam `0`. Se o proprietário não estiver na instância, retornam as cores padrão do ChilloutVR.
-:::
+### Cores do jogador proprietário [#owner-player-colors]
+
+Essas nove fontes leem as cores do jogador proprietário com valores de `0` a `1` por canal. Para avatares, as fontes identificam o proprietário por `PlayerDescriptor.ownerId` ou, na ausência desse valor, pelo `ownerId` local. Para um objeto que pode ser colocado na cena, usam o `ownerId` do objeto. Com uma referência do tipo `World`, as fontes retornam `0`. Se o proprietário não estiver na instância, retornam as cores padrão do ChilloutVR.
+
+| ID | Fonte | Descrição |
+|----|-------|-----------|
+| `90100` a `90102` | `OwnerPrimaryColorR`, `G`, `B` | Canais da cor primária. |
+| `90103` a `90105` | `OwnerSecondaryColorR`, `G`, `B` | Canais da cor secundária. |
+| `90106` a `90108` | `OwnerEmissionColorR`, `G`, `B` | Canais da cor de emissão. Usam a cor primária quando o proprietário escolhe usá-la para emissão e a secundária nos demais casos. |
 
 ## Modos de aplicação [#application-modes]
 

@@ -3,7 +3,7 @@ title: "Bindinger til CCK og RCC"
 description: "CCK-komponenter og typer fra Realistic Car Controller, der er tilgængelige for Lua-scripts i ChilloutVR via modulerne CVR.CCK og RCC."
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
-sourceHash: "3e9728a02135"
+sourceHash: "fd579258c6b3"
 ---
 
 Lua har adgang til CCK-komponenter og køretøjer via to moduler. Kaldet `require("CVR.CCK")` giver adgang til 83 CCK-komponenttyper, deres enumtyper og enkelte konstruktører, mens `require("RCC")` indlæser 20 typer fra Realistic Car Controller. Ældre scripts kan kræve tilpasning, fordi `CVRAvatarPickupMarker`, `SpawnablePickupMarker` og videoafspillerens `ControlPermission` ikke længere er tilgængelige i det nuværende spilbuild.
@@ -58,9 +58,7 @@ Modulet registrerer 83 CCK-typer, som i tabellerne nedenfor er ordnet efter funk
 | `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Ændrer materialer og shadere under kørsel (`Type`). |
 | `CVRCustomRenderTextureUpdater` | Opdaterer en brugerdefineret rendertekstur (CRT). |
 
-:::note[Kommende ændring i public-nightly]
-Fra build 27128313 (2026-12-03) har wrapperen til `CVRCustomRenderTextureUpdater` egenskaben `updatePeriod : float`, der angiver, hvor mange sekunder der går mellem opdateringerne (`0` opdaterer teksturen for hvert billede). Avatarscripts, propscripts og verdensscripts kan læse egenskaben uanset komponentens ejer, mens hændelsesscripts ikke har læseadgang. Et script kan kun skrive til egenskaben på en komponent i sit eget indhold (adgangsområdet `SELF`). Se [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
-:::
+Wrapperen til `CVRCustomRenderTextureUpdater` har egenskaben `updatePeriod : float`, der angiver, hvor mange sekunder der går mellem opdateringerne (`0` opdaterer teksturen for hvert billede). Avatarscripts, propscripts og verdensscripts kan læse egenskaben uanset komponentens ejer, mens hændelsesscripts ikke har læseadgang. Et script kan kun skrive til egenskaben på en komponent i sit eget indhold (adgangsområdet `SELF`). Se [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 
 ### Interaktion [#interaction]
 
@@ -104,8 +102,7 @@ Fra build 27128313 (2026-12-03) har wrapperen til `CVRCustomRenderTextureUpdater
 | `CVRFaceTracking` | Giver adgang til parametrene for ansigtssporing. |
 | `CVRParticleSound` | Afspiller lyd ved partikelkollisioner. |
 
-:::note[Kommende ændring i public-nightly]
-Fra build 27075534 (2026-12-02) har wrapperen til `CVRFaceTracking` medlemmerne nedenfor. Ligesom for wrapperens eksisterende egenskaber har avatarscripts, propscripts og verdensscripts læseadgang uanset komponentens ejer, mens hændelsesscripts ikke kan læse dem. Et script kan kun skrive til de to `PauseBuiltIn`-egenskaber på en komponent i sit eget indhold (adgangsområdet `SELF`). Den statiske hjælpefunktion er tilgængelig via `CCK.CVRFaceTracking`. Siden om [CVR Face Tracking](/cck/components/cvr-face-tracking) beskriver, hvad medlemmerne styrer.
+Wrapperen til `CVRFaceTracking` har medlemmerne nedenfor ud over komponentens almindelige felter. Avatarscripts, propscripts og verdensscripts kan læse dem uanset komponentens ejer, mens hændelsesscripts ikke har læseadgang. Et script kan kun skrive til de to `PauseBuiltIn`-egenskaber på en komponent i sit eget indhold (adgangsområdet `SELF`). Den statiske hjælpefunktion er tilgængelig via `CCK.CVRFaceTracking`. Siden om [CVR Face Tracking](/cck/components/cvr-face-tracking) beskriver, hvad medlemmerne styrer.
 
 | Medlem | Beskrivelse |
 | --- | --- |
@@ -113,8 +110,7 @@ Fra build 27075534 (2026-12-02) har wrapperen til `CVRFaceTracking` medlemmerne 
 | `PauseBuiltInGaze : bool` | Egenskab med læse- og skriveadgang, som angiver, om komponenten må sætte de indbyggede øjenbevægelser på pause, når den knytter et udtryk for blikretning til en parameter. |
 | `AnySyncExpressions(components, out eyes, out mouth) : bool` | Statisk metode, der returnerer sand, hvis mindst én aktiv komponent på listen med ansigtssporing slået til ved sin seneste lokale opdatering behandlede tilgængelige data fra øjensporing (`FaceMesh` angivet og Unified Expressions valgt) eller mundsporing (uanset den valgte tilstand). `eyes` og `mouth` angiver, hvilken sporing komponenterne behandlede. Kun lokale kopier tæller med. |
 
-Build 27128313 (2026-12-03) fjerner de øvrige medlemmer fra build 27075534, nemlig `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions` og de statiske metoder `AnyBlinkingOverride` og `AnyGazeOverride`. Hvis et script bruger dem i det tidligere nightly-build, skal du fjerne henvisningerne til dem fra scriptet.
-:::
+Fjern `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride` og `AnyGazeOverride` fra scripts, der blev skrevet til nightly-builds før 2026.4.0. Spillet fjernede dem igen før den stabile udgivelse.
 
 ### Kamp og skade [#combat--damage]
 

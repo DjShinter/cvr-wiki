@@ -3,7 +3,7 @@ title: "Korvauspaikat ja tasot"
 description: "Animatorin korvauspaikat (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), pelin käyttämien tasojen nimivakiot ja vanhanmallisten eleanimaatioiden vaikutus käsitasojen painoihin."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "3271920252fd"
+sourceHash: "70408c688bcd"
 ---
 
 Peli hakee eleanimaatiot, vaihtovalintojen animaatioleikkeet sekä istumis- ja kuolema-animaatiot avatarin `AnimatorOverrideController`-ohjaimesta korvauspaikkojen nimien perusteella. Peli viittaa nimellä myös neljään Animator-tasoon. Vanhanmallisen eleanimaation ajaksi se asettaa tasojen `LeftHand` ja `RightHand` painoksi `0`, jotta käsitasojen ohjaamat liikkeet eivät häiritse eleanimaatiota.
@@ -44,17 +44,18 @@ Myös vaihtovalintojen nimet tulevat valikkoon korvaavista animaatioleikkeistä 
 
 ### `LocSitting` [#locsitting]
 
-Tämä korvauspaikka on käytössä, kun `CVRSeat`-komponentilla varustetulle istuimelle on määritetty oma istumisanimaatio. `PlayerSetup.SetSittingAnimation(AnimationClip clip)` asettaa leikkeen seuraavalla kutsulla.
+`CVRSeat` käyttää tätä paikkaa, kun istuimelle on määritetty oma istumisanimaatio (`overrideAnimation`). Kun pelaajan istuin vaihtuu, `PlayerBase.SetSeat` ottaa animaation käyttöön seuraavasti.
 
 ```csharp
-base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
+if (overrideAnimation != null)
+    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
+else
+    AnimatorManager.RestoreOverrideAnimation("LocSitting");
 ```
 
-Pelin oletusohjaimessa tämä korvauspaikka on varattu pelkästään korvaavalle animaatioleikkeelle, joten sillä ei ole omaa oletusleikettä.
+Peli tekee tämän kaikissa avatarin kopioissa, joten istumisanimaatio näkyy myös muille pelaajille. Muiden pelaajien peliasiakkaat tunnistavat istuimen istumislipusta ja liike-emosta, johon istuva pelaaja on kiinnittynyt. Peli palauttaa leikkeen korvauspaikkaan myös, jos avatar latautuu tai vaihtuu pelaajan pysyessä istuimella. Ennen versiota 2026.4.0 istuimen animaatio asetettiin vain paikalliseen avatariin.
 
-:::note[Tulossa public-nightly-haaraan]
-Buildista 27075534 (2026-12-02) alkaen peli asettaa istuimen oman istumisanimaation korvauspaikkaan `LocSitting` jokaisella peliasiakkaalla, joten animaatio näkyy myös muille pelaajille. Peli palauttaa leikkeen korvauspaikkaan myös, jos avatar latautuu tai vaihtuu pelaajan pysyessä istuimella.
-:::
+Vakio-ohjaimessa ei ole tämännimistä oletusleikettä. Paikka on varattu ainoastaan korvaavalle leikkeelle.
 
 ### `Emote3` (kuolema-animaatio) [#emote3-death-animation]
 

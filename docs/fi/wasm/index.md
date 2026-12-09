@@ -3,12 +3,12 @@ title: WASM-skriptaus
 description: ChilloutVR:n C#-skriptien suoritus Wasmtimen hiekkalaatikossa sekä arkkitehtuurin, skriptien kirjoittamisen ja käyttöoikeuksien ohjeet, rajapintaviite ja esimerkit.
 tags: [wasm, scripting]
 source: "WasmScripting (Assembly-CSharp.dll)"
-sourceHash: "8315589578f0"
+sourceHash: "8b7df6cdf4ed"
 ---
 
 ChilloutVR suorittaa C#-skriptit WebAssembly-moduuleina peliin integroidussa Wasmtime-ajoympäristössä. CCK kääntää skriptit .NET 10:n esiversion NativeAOT-työkaluketjulla ja WASI SDK 25:llä, minkä jälkeen peliasiakas lataa yhden moduulin kutakin sisällön juuriobjektia kohti. Näin kullakin maailmalla, propilla ja avatarilla on oma moduulinsa. Maailmaskripteillä on käytössään koko rajapinta, kun taas propien ja avatarien skriptit eivät voi luoda objekteja, käyttää globaaleja asetuksia tai hyödyntää maailman palveluja.
 
-Osio perustuu CCK-versioon 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86) ja pelin public-scripting-haaran buildiin, joka on päivätty 28.11.2026 (koontitunnus 27001621).
+Osio perustuu CCK-versioon 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86) ja pelin public-scripting-haaran buildiin, joka on päivätty 8.12.2026 (koontitunnus 27217775, skriptausta tukeva vakaa 2026.4.0-julkaisu).
 
 > WASM-sisältö toimii jo vakaata julkaisua seuraavassa public-scripting-haarassa sekä public-nightly-haarassa, mutta WASM-sisällön koontiin tarvittava CCK-versio on edelleen suljetussa testauksessa. WASM on tarkoitus ottaa käyttöön CVR:n Lua-skriptauksen tilalle, ja sekä rajapinta että työkaluketju muuttuvat yhä CCK-julkaisusta toiseen.
 
@@ -18,9 +18,9 @@ Osio perustuu CCK-versioon 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86) ja pelin p
 | --- | --- | --- | --- |
 | Isännän linkittäjä | Maailman linkittäjä | Esineen linkittäjä | Esineen linkittäjä |
 | Laskentabudjetti kutsua kohti | 10 ms:stä 200 ms:iin | 2 ms:sta 50 ms:iin | 2 ms:sta 50 ms:iin |
-| Objektien luonti (`Instantiate`, `AddComponent`, `new GameObject`, `new Material`, `new Mesh`, `new Texture2D`, `new RenderTexture`) | Kyllä | Ei | Ei |
+| Objektien luonti (`Instantiate`, `AddComponent`, `new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` ja useimmat `new Texture2D`-ylikuormitukset) | Kyllä | Ei | Ei |
 | Globaalit renderöinti-, fysiikka-, aika- ja laatuasetukset | Kyllä | Ei | Ei |
-| `Input`, laskentavarjostimet, `Graphics` | Kyllä | Ei | Ei |
+| `Input`, laskentavarjostimet, `Graphics` (paitsi yksi `DrawMeshInstanced`-ylikuormitus) | Kyllä | Ei | Ei |
 | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` | Kyllä | Ei | Ei |
 | Rajapinnat Player, Prop, Portal, Networking ja LocalPlayer | Kyllä | Kyllä | Vain jäsenet, jotka eivät tee käyttöoikeustarkistusta (lukumetodit ja `Networking`) |
 | Käyttöoikeustarkistuksen tekevät Unityn jäsenet (lähes kaikki, mukaan lukien `transform.position`) | Kyllä | Kyllä, jos tarkistus sallii kohteen | Ei, kutsut aiheuttavat poikkeuksen |
@@ -41,9 +41,9 @@ Kaikkia Unityn jäseniä ei ole sidottu, mutta skripti kääntyy, vaikka se kuts
 | Voiko esine tehdä sädetestin? | Kyllä. Kaikki `Physics`-kyselyt on sidottu esineille, mukaan lukien `Ray`-ylikuormitukset ja `QueryTriggerInteraction`. Vain arvon `Physics.gravity` asettaminen on rajattu maailmoihin. |
 | Mistä esine tähtää? | Käytä `Camera.main`-ominaisuutta, jota voi vain lukea. Varalla voit käyttää kutsua `LocalPlayer.PlayerObject.GetViewPoint()`. |
 | Kuka suorittaa syötteitä käsittelevän koodin? | Jokainen peliasiakas ajaa skriptin. Käsittele syötteet vain, kun `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` toteutuu. Ehto toteutuu vain esineen maailmaan tuoneella pelaajalla. |
-| Voiko esine luoda objekteja tai lisätä komponentteja? | Ei. `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` ja kaikki tekstuurikonstruktorit ovat esineissä tynkiä. Lisää kaikki tarvittava esineeseen etukäteen ja kytke osat tarpeen mukaan päälle tai pois. Pienet arvo-objektit, kuten `new MaterialPropertyBlock()` ja `new Keyframe(...)`, toimivat. |
+| Voiko esine luoda objekteja tai lisätä komponentteja? | Ei. `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` ja tekstuurikonstruktorit ovat esineissä tynkiä. Lisää kaikki tarvittava esineeseen etukäteen ja kytke osat tarpeen mukaan päälle tai pois. Pienet arvo-objektit, kuten `new MaterialPropertyBlock()` ja `new Keyframe(...)`, toimivat. Myös `new PhysicMaterial()` ja kahdeksan argumentin `new Texture2D(...)`-ylikuormitus toimivat, sillä pelin Unity 2022 -yhteensopivuustuonnit sitovat ne myös esineille. |
 | Mitä avatarin skripti voi kutsua? | Vain jäseniä, jotka eivät tee käyttöoikeustarkistusta. Näitä ovat CVR:n lukumetodit (`Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal` ja `CharacterController`-lukumetodit), `Networking`, `WasmUtils.GetOwnerContext` ja `Debug.Log*`. Kaikki muut, myös `transform.position` ja `SetActive`, aiheuttavat nykyisessä peliversiossa poikkeuksen `WasmAccessDeniedException`. `GetOwnerContext()` palauttaa arvon `None`, eivätkä avatarin käyttäjän skriptikopion viestit koskaan saavu muille peliasiakkaille. Toteuta siis näkyvä tai verkossa toimiva logiikka avatariin kiinnitetyssä esineessä. Katso [Asusteiden vaihto](/wasm/examples/avatar/accessory-toggle/). |
-| Toimiiko `Rigidbody.velocity`? | Ei. Nykyisestä peliversiosta on poistettu Unity 2022:n nimet, joita CCK-moduuli yhä tarjoaa (`velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping` ja noin 110 muuta). Unity 6:n nimiä, kuten `linearVelocity`, ei myöskään ole sidottu. Kutsut kääntyvät, mutta eivät tee mitään ja palauttavat oletusarvot myös maailmoissa. Lue nopeus kutsulla `rb.GetPointVelocity(rb.worldCenterOfMass)` ja muuta sitä kutsulla `AddForce(..., ForceMode.VelocityChange)`. Katso [Puuttuvat rajapinnat](/wasm/api/not-exposed/#unity-2022-names-the-game-no-longer-binds). |
+| Toimiiko `Rigidbody.velocity`? | Kyllä, maailmoissa ja esineissä. Peli rekisteröi Unity 2022:n yhteensopivuustuonnit kumpaankin linkittäjään, joten CCK-moduulin tarjoamat Unity 2022 -nimet ohjautuvat vastaaviin Unity 6:n jäseniin. `velocity` lukee ja kirjoittaa arvoa `linearVelocity`, ja `drag` ja `angularDrag` vastaavat ominaisuuksia `linearDamping` ja `angularDamping`. Samalla tavalla toimivat `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial` ja noin 60 muuta jäsentä. Kohteen on kuuluttava skriptin omaan sisältöön, kun skripti kirjoittaa ominaisuuden arvon tai kutsuu metodia `GetInstanceID`. Sama vaatimus koskee muitakin kirjoitusmetodeja. Avatareissa nämä kutsut aiheuttavat poikkeuksen muiden käyttöoikeudet tarkistavien kutsujen tavoin. Katso [Puuttuvat rajapinnat](/wasm/api/not-exposed/#unity-2022-names). |
 | Voiko skripti ohjata CVR Wheel Hub Controller -komponenttia? | CCK:n ajoneuvokomponenteilla ei ole suoria WASM-sidontoja. Ohjaa komponenttien syötteitä Animatorin kautta, lue nopeus CVR Parameter Stream -komponentilla tai ohjaa itse `WheelCollider`-komponenttia. Katso [CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller/#from-a-wasm-script). |
 | Voiko maailma tallentaa tiedostoja? | Kyllä, `FileStorage`-rajapinnalla, kun käyttäjä on myöntänyt käyttöoikeuden `FileStorageApiAllowed`. Tiedoston luomiseen tarvitaan nykyisessä peliversiossa myös `FileStorageReadRawFiles`. Editorin testitila käyttää uudempaa tallennustoteutusta, joten ongelma ei näy siellä. Katso [Tiedostotallennustila](/wasm/file-storage/#differences-in-the-current-game-build). |
 | Saavatko myöhemmin liittyvät pelaajat aiemmat verkkoviestit? | Eivät. Pyydä nykyinen tila omistajalta metodissa `Start`. Katso [Verkkoliikenne](/wasm/networking/). |

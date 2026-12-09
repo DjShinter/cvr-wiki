@@ -3,7 +3,7 @@ title: "パラメーターストリーム"
 description: "CVRParameterStream が実行時に読み取れるデータソース（CVRParameterStreamEntry.Type）の一覧です。取得した値は、Animator パラメーター、変数バッファー、カスタム浮動小数点値、アバターの Animator パラメーターに書き込めます。"
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "52b56a6678ba"
+sourceHash: "964b4ade2b96"
 ---
 
 コンテンツで時刻やヘッドセットの状態、Ping、速度、体力などのゲーム内データを参照するには、`CVRParameterStream` を使います。エントリーごとにデータソースを 1 つ読み取り、その結果を Animator パラメーター、`CVRVariableBuffer`、スポーン可能なアイテムのカスタム浮動小数点値、アバターの Animator パラメーターのいずれかに書き込みます。データソースの各表には `CVRParameterStreamEntry.Type` の全列挙値を掲載しています。数値 ID には Unity がシリアライズする番号をそのまま載せているため、欠番があります。
@@ -187,9 +187,15 @@ Rigidbody に関する値は、`stream.rigidBody` のバインド先から取得
 | `90001` | `SeedInstance` | スポーン可能なアイテムの `instanceId` の CRC32 です。この種類のアイテムだけが対象です。 |
 | `90010` | `IsOwner` | 表示しているプレイヤーがアバターやスポーン可能なアイテムのオーナーなら `1` です。 |
 
-:::note[public-nightly での変更予定]
-ビルド 27128313（2026-12-03）からは、オーナーの 3 種類のプレイヤーカラーを、それぞれ `0` から `1` までのチャンネル値として取得できます。追加された 9 つのデータソースは、`OwnerPrimaryColorR`、`G`、`B`（`90100` から `90102`）、`OwnerSecondaryColorR`、`G`、`B`（`90103` から `90105`）、`OwnerEmissionColorR`、`G`、`B`（`90106` から `90108`）です。オーナーを特定するには、アバターなら `PlayerDescriptor.ownerId`（値がなければローカルの `ownerId`）、スポーン可能なアイテムなら `ownerId` を使います。発光色は、オーナーがプライマリカラーを発光色に使う設定にしていればプライマリカラーに、それ以外であればセカンダリカラーになります。参照が `World` の場合、これらの値は `0` のままです。オーナーがインスタンスにいない場合は ChilloutVR の既定色の値が返ります。
-:::
+### オーナーのプレイヤーカラー [#owner-player-colors]
+
+この 9 種類のソースは、オーナーのプレイヤーカラーの各チャンネルを `0` から `1` の値で読み取ります。オーナーは、アバターの `PlayerDescriptor.ownerId`（指定がなければローカルの `ownerId`）、またはスポーン可能なアイテムの `ownerId` で決まります。参照先が `World` の場合は常に `0` になり、オーナーがインスタンス内にいない場合は ChilloutVR の既定色を読み取ります。
+
+| ID | ソース | 説明 |
+|----|--------|-------------|
+| `90100` から `90102` | `OwnerPrimaryColorR`、`G`、`B` | プライマリカラーの各チャンネルです。 |
+| `90103` から `90105` | `OwnerSecondaryColorR`、`G`、`B` | セカンダリカラーの各チャンネルです。 |
+| `90106` から `90108` | `OwnerEmissionColorR`、`G`、`B` | エミッションカラーの各チャンネルです。オーナーがプライマリカラーを発光色として使う設定にしている場合はプライマリカラー、それ以外の場合はセカンダリカラーを読み取ります。 |
 
 ## 適用モード [#application-modes]
 

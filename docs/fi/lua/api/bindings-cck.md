@@ -3,7 +3,7 @@ title: "CCK- ja RCC-sidonnat"
 description: "CCK-komponentit ja Realistic Car Controllerin tyypit, jotka ovat ChilloutVR:n Luassa käytettävissä CVR.CCK- ja RCC-moduulien kautta."
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
-sourceHash: "3e9728a02135"
+sourceHash: "fd579258c6b3"
 ---
 
 Lua voi käyttää CCK:n komponentteja ja ajoneuvoja kahden moduulin kautta. `require("CVR.CCK")` tuo käyttöön 83 CCK:n komponenttityyppiä sekä niiden luettelotyypit ja muutaman konstruktorin, kun taas `require("RCC")` lataa 20 Realistic Car Controllerin tyyppiä. Huomioi vanhaa skriptiä sovittaessasi, että `CVRAvatarPickupMarker`, `SpawnablePickupMarker` ja videosoittimen `ControlPermission` eivät ole enää käytettävissä pelin nykyisessä buildissa.
@@ -58,9 +58,7 @@ Moduuli rekisteröi 83 CCK-tyyppiä, jotka on ryhmitelty taulukoissa käyttötar
 | `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Materiaalien ja varjostimien ajonaikainen ohjaus (`Type`). |
 | `CVRCustomRenderTextureUpdater` | Päivittää Custom Render Texture -resurssin (CRT). |
 
-:::note[Tulossa public-nightly-haaraan]
-Buildista 27128313 (2026-12-03) alkaen `CVRCustomRenderTextureUpdater`-kääreen ominaisuus `updatePeriod : float` määrittää päivitysvälin sekunteina. Arvolla `0` tekstuuri päivittyy joka ruudulla. Avatar-, prop- ja maailmaskriptit voivat lukea arvon komponentin omistajasta riippumatta. Tapahtumaskripteiltä luku on estetty, ja arvon voi asettaa vain komponentille, joka kuuluu skriptin omaan sisältöön (`SELF`-käyttöalue). Lisätiedot ovat sivulla [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
-:::
+`CVRCustomRenderTextureUpdater`-kääreen ominaisuus `updatePeriod : float` määrittää päivitysvälin sekunteina. Arvolla `0` tekstuuri päivittyy joka ruudulla. Avatar-, prop- ja maailmaskriptit voivat lukea arvon komponentin omistajasta riippumatta. Tapahtumaskripteiltä luku on estetty, ja arvon voi asettaa vain komponentille, joka kuuluu skriptin omaan sisältöön (`SELF`-käyttöalue). Lisätiedot ovat sivulla [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 
 ### Vuorovaikutus [#interaction]
 
@@ -104,8 +102,7 @@ Buildista 27128313 (2026-12-03) alkaen `CVRCustomRenderTextureUpdater`-kääreen
 | `CVRFaceTracking` | Tuo kasvonseurannan parametrit skriptin käyttöön. |
 | `CVRParticleSound` | Toistaa äänen hiukkasen törmätessä. |
 
-:::note[Tulossa public-nightly-haaraan]
-Seuraavat jäsenet ovat `CVRFaceTracking`-kääreessä buildista 27075534 (2026-12-02) alkaen. Kuten kääreen muitakin ominaisuuksia, niitä voivat lukea avatar-, prop- ja maailmaskriptit komponentin omistajasta riippumatta. Tapahtumaskripteiltä luku on estetty. Molemmat `PauseBuiltIn`-ominaisuudet voi asettaa vain komponentille, joka kuuluu skriptin omaan sisältöön (`SELF`-käyttöalue). Staattista apumetodia voi kutsua `CCK.CVRFaceTracking`-tyypin kautta. Jäsenten vaikutukset kuvataan sivulla [CVR Face Tracking](/cck/components/cvr-face-tracking).
+`CVRFaceTracking`-kääreessä on komponentin tavallisten kenttien lisäksi alla kuvatut jäsenet. Avatar-, prop- ja maailmaskriptit voivat lukea ne komponentin omistajasta riippumatta. Tapahtumaskriptit eivät voi lukea niitä. Kumpaakin `PauseBuiltIn`-ominaisuutta voi muuttaa vain skriptin omaan sisältöön kuuluvassa komponentissa (`SELF`-käyttöalue). Staattinen apumetodi on käytettävissä tyypin `CCK.CVRFaceTracking` kautta. Ominaisuuksien vaikutus kuvataan sivulla [CVR Face Tracking](/cck/components/cvr-face-tracking).
 
 | Jäsen | Kuvaus |
 | --- | --- |
@@ -113,8 +110,7 @@ Seuraavat jäsenet ovat `CVRFaceTracking`-kääreessä buildista 27075534 (2026-
 | `PauseBuiltInGaze : bool` | Luettavissa ja kirjoitettavissa. Määrittää, saako komponentti keskeyttää pelin omat silmänliikkeet, kun se ohjaa kohdetta katseen suuntaa kuvaavan ilmeen perusteella. |
 | `AnySyncExpressions(components, out eyes, out mouth) : bool` | Staattinen metodi palauttaa arvon tosi, jos vähintään yksi luettelon aktiivinen komponentti, jossa kasvonseuranta on käytössä, käsitteli viimeisimmässä paikallisessa päivityksessään silmien tai suun ilmeet vastaavan seurantadatan ollessa saatavilla. Silmien käsittely edellyttää Unified Expressions -tilaa ja sitä, että `FaceMesh` on asetettu. Suun ilmeitä voi käsitellä kummassakin tilassa. `eyes` ja `mouth` ilmaisevat, käsiteltiinkö silmät, suu vai molemmat. Muiden pelaajien kopioita ei lasketa mukaan. |
 
-Build 27128313 (2026-12-03) poistaa muut buildissa 27075534 lisätyt jäsenet, joihin kuuluvat `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions` sekä staattiset `AnyBlinkingOverride` ja `AnyGazeOverride`. Jos skripti käyttää näitä jäseniä aiemmassa yökoonnissa, poista viittaukset niihin.
-:::
+Jos skripti on kirjoitettu versiota 2026.4.0 edeltäneille yökoonneille, poista siitä viittaukset jäseniin `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride` ja `AnyGazeOverride`, sillä nämä jäsenet poistettiin ennen vakaata julkaisua.
 
 ### Taistelu ja vahinko [#combat--damage]
 

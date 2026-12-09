@@ -2,7 +2,7 @@
 title: "CVR Movement Parent"
 description: "Koppelt een speler aan een bewegend platform, zodat de speler de snelheid en desgewenst ook de rotatie van het platform overneemt."
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
-sourceHash: "affb63474c36"
+sourceHash: "a147799484ed"
 ---
 
 Plaats CVR Movement Parent op het GameObject met de collider van een bewegend platform, zodat spelers die op het platform staan meebewegen. Ze nemen de snelheid van het platform over en kunnen ook meedraaien.
@@ -55,9 +55,7 @@ Zolang een speler op een platform staat, zien andere spelers diens positie ten o
 
 De klasse in het spel erft van `RelativeSyncedBehaviour`, die de positie ten opzichte van het platform synchroniseert. Tijdens `Start` stelt de klasse `ApplyRelativeRotation` in op basis van `orientationMode`, zodat de speler alleen bij `RotateWithParent` meedraait. De klasse zet `OnlyApplyRelativeHeading` op true, tenzij op hetzelfde GameObject een [Gravity Zone](gravity-zone) aanwezig is. Zonder Gravity Zone neemt de speler alleen de draaiing om de verticale as (yaw) over. Met een Gravity Zone neemt de speler de volledige rotatie over.
 
-:::note[Vooruitblik op public-nightly]
-Sinds build 27075534 (2026-12-02) voegt het spel bij meerdere markeringen voor relatieve synchronisatie op hetzelfde GameObject de index van elke markering toe aan het objectpad om daaruit een ID te genereren. Dit geldt voor componenten van het type CVR Movement Parent en voor zitplaatsen die met Sit At Position-acties zijn gemaakt. De volgorde van die componenten op het GameObject bepaalt daardoor welk ID elke markering krijgt. Voorheen leverde de hash van het gedeelde objectpad voor alle markeringen dezelfde waarde op, waardoor de latere markeringen een verschoven ID kregen.
-:::
+De ID die een markering op alle clients aan hetzelfde object koppelt, is een hash van het pad naar dat object. Staan er meerdere markeringen voor relatieve synchronisatie op één GameObject, zoals movement parents of zitplaatsen van Sit At Position-acties, dan voegt het spel aan elk pad de index van de betreffende markering binnen die reeks componenten toe. De volgorde van de componenten op het GameObject bepaalt daarmee de ID's. Behoud die volgorde om de ID's tussen uploads gelijk te houden. Vóór 2026.4.0 leverde hetzelfde pad voor alle markeringen op één GameObject dezelfde hash op en kregen de latere markeringen een verschoven ID.
 
 De component verwijdert zichzelf onder de lokale `PlayerSetup` en draait daardoor nooit op de lokale avatar. Op avatars van andere spelers blijft de component werken.
 

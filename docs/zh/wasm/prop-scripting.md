@@ -3,12 +3,12 @@ title: "道具脚本指南"
 description: "CVR WASM 道具脚本的接口与限制，涵盖玩家视角瞄准、读取点击输入、射线检测、所有者端逻辑和状态同步。"
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "3d8b09ce8629"
+sourceHash: "ed310eb22145"
 ---
 
 道具脚本通过道具链接器进行物理查询，也可使用 `Camera.main`、`Player.GetViewPoint()`、`CVR.CVRInput` 和 `Networking`。处理输入时尤其容易遇到限制，因为 `UnityEngine.Input` 的读取调用只会返回 `0` 或 `false`，不会报错，游戏也不会向脚本分发 `OnMouse*` 事件。瞄准时优先用 `Camera.main` 确定方向，取不到主摄像机时再用 `GetViewPoint()`。用 `CVRInput.InteractRight` 和 `CVRInput.GripRight` 分别读取交互和握持输入，在桌面模式下对应鼠标左键和右键，并且仅在 `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` 时处理输入。
 
-本页内容均已用当前游戏版本 public-scripting 2026-11-28（构建 ID 27001621）和 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86）核对。avatar 脚本也使用道具链接器，因此表中「仅限世界」一列同样适用于 avatar。不过，当前游戏版本没有为 avatar 脚本提供所有者上下文，调用任何带访问检查的成员都会抛出异常，因此「道具中可用」一列中的接口几乎都无法在 avatar 上使用。Unity 成员中只有 `Debug.Log*`、`Object.ToString` 和 `Object.GetHashCode` 无需访问检查。CVR 一侧，avatar 脚本只能使用无需访问检查的读取方法、`Networking` 和 `WasmUtils.GetOwnerContext`。有关 avatar 所有者上下文的限制，见[权限与访问控制](/wasm/permissions/)。
+本页内容均已用当前游戏版本 public-scripting 2026-12-08（构建 ID 27217775，即支持脚本的 2026.4.0 稳定版）和 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86）核对。avatar 脚本也使用道具链接器，因此表中「仅限世界」一列同样适用于 avatar。不过，当前游戏版本没有为 avatar 脚本提供所有者上下文，调用任何带访问检查的成员都会抛出异常，因此「道具中可用」一列中的接口几乎都无法在 avatar 上使用。Unity 成员中只有 `Debug.Log*`、`Object.ToString` 和 `Object.GetHashCode` 无需访问检查。CVR 一侧，avatar 脚本只能使用无需访问检查的读取方法、`Networking` 和 `WasmUtils.GetOwnerContext`。有关 avatar 所有者上下文的限制，见[权限与访问控制](/wasm/permissions/)。
 
 ## 无效果的调用 [#what-does-nothing-means]
 
@@ -26,7 +26,8 @@ sourceHash: "3d8b09ce8629"
 | `UnityEngine.RaycastHit` | `point`、`normal`、`distance`、`collider`、`transform`、`rigidbody`、`articulationBody`、`triangleIndex`、`barycentricCoordinate`、`textureCoord`、`textureCoord2`、`lightmapCoord`。每读取一次属性就会发起一次宿主调用 | | |
 | `UnityEngine.Camera` | `Camera.main`、`Camera.current`、`Camera.allCameras`、所有读取方法，以及 `ScreenPointToRay`、`ViewportPointToRay`、`WorldToScreenPoint` 等转换方法。写入方法仅适用于脚本所在道具内的摄像机 | `Render`、`RenderWithShader`、`RenderToCubemap`、`CopyFrom`、命令缓冲区 | `CVR.CVRCamera`（参见[CVR 摄像机](/wasm/api/cvr-camera/)） |
 | `UnityEngine.Transform`、`GameObject` | 读取可针对场景中的任意对象（`position`、`rotation`、`forward`、`parent`、`Find`、`activeSelf`、`GetComponent`），而修改仅限脚本所在道具内的对象（`position`、`SetActive`、`SetParent`） | `Object.Instantiate`、`GameObject.AddComponent`、`new GameObject()` | |
-| 构造函数 | 值对象和辅助对象的构造函数，包括 `new MaterialPropertyBlock()`、`new Keyframe(...)`、`new AnimationCurve(...)`、`new Gradient()`、`new NavMeshPath()` | `new Material(...)`、`new Mesh()`、所有 `new Texture2D(...)` 重载、`new PhysicMaterial(...)`（现已完全取消绑定）、`new RenderTexture(...)`、`new Texture3D(...)`、`new Cubemap(...)`、`new AnimationClip()`、`new GameObject()`。由存根处理的构造函数会返回句柄为 `0` 的对象，该对象虽然非空，却不对应任何实际对象 | |
+| 构造函数 | 值对象和辅助对象的构造函数，包括 `new MaterialPropertyBlock()`、`new Keyframe(...)`、`new AnimationCurve(...)`、`new Gradient()`、`new NavMeshPath()`。游戏还通过 Unity 2022 兼容性导入项提供 `new PhysicMaterial(...)` 和接受 8 个参数的 `new Texture2D(...)` 重载 | `new Material(...)`、`new Mesh()`、其余 `new Texture2D(...)` 重载、`new RenderTexture(...)`、`new Texture3D(...)`、`new Cubemap(...)`、`new AnimationClip()`、`new GameObject()`。由存根处理的构造函数会返回句柄为 `0` 的对象，该对象虽然非空，却不对应任何实际对象 | |
+| `UnityEngine.Rigidbody` | 可读取场景中的任意刚体。游戏将 `velocity`、`drag` 和 `angularDrag` 的调用分别转给 Unity 6 的 `linearVelocity`、`linearDamping` 和 `angularDamping`。写入属性和调用 `AddForce` 仅限道具自身的刚体 | | CCK 模块未提供 `linearVelocity`、`linearDamping` 等 Unity 6 成员名，引用这些名称会导致编译失败 |
 | `UnityEngine.Animator` | 可在场景中的任意 Animator 上调用 `GetFloat`、`GetBool`、`GetInteger` 读取参数。只有脚本所在道具内的 Animator 支持用 `SetFloat`、`SetBool`、`SetTrigger` 修改参数 | | |
 | `UnityEngine.Input` | | 所有成员，仅返回 `0`、`false` 或空字符串 | |
 | `CVR.CVRInput` | 所有读取调用均可用，包括 `InteractRight`、`GripRight`、`Movement`、`Look`、`GetButtonDown`、`WasButtonDown`，具体限制见 [CVR 输入](/wasm/api/cvr-input/) | `Set*` 方法仅修改当前虚拟机中的输入副本 | |

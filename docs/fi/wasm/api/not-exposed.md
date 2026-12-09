@@ -3,7 +3,7 @@ title: Puuttuvat rajapinnat
 description: CVR:n WASM-skripteiltä puuttuvat rajapinnat CCK:n versiossa 4.0.3-Preview.2-WASM, niiden kutsujen toiminta ja korvaavat ratkaisut.
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "e901ebcda76f"
+sourceHash: "44e37b56b9ce"
 ---
 
 WASM-skriptin käytettävissä ovat vain ne Unityn tyypit, joille on sidontaluokka, sekä `CVR`-isäntäfunktiot ja muutamat WASI-tyngät. Muut kutsut joko aiheuttavat virheen, kun skripti käännetään vierasmoduulin ajoympäristölle, tai linkittyvät nollia palauttaviin tyhjiin tynkiin. Sivulla kuvataan tavallisimmat puuttuvat toiminnot ja niiden tilalla käytettävät ratkaisut.
@@ -64,9 +64,9 @@ Toiminnot on määritelty vain maailman linkittäjässä, joten avatarin tai pro
 
 | Ryhmä | Rajapinnat |
 | --- | --- |
-| Objektien luonti | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, tekstuurien ja renderöintitekstuurien konstruktorit, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
+| Objektien luonti | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, renderöintitekstuurien konstruktorit ja kaikki tekstuurikonstruktorit paitsi kahdeksan argumentin `Texture2D`-konstruktori, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
 | Globaalin tilan kirjoitusmetodit | `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, `QualitySettings`-tyypin varjoasetukset, NavMesh-data ja -linkit |
-| GPU ja suora renderöinti | `Graphics.Blit` ja kaikki metodin `Graphics.DrawMeshInstanced` ylikuormitukset, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`-konstruktorit, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
+| GPU ja suora renderöinti | `Graphics.Blit` ja metodin `Graphics.DrawMeshInstanced` ylikuormitukset (paitsi 12 argumentin ylikuormitus, jonka viimeinen parametri on `LightProbeProxyVolume`), `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`-konstruktorit, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
 | Syöte ja avatarit | `Input`, `AvatarBuilder` |
 | CVR:n maailmarajapinnat | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
 
@@ -74,38 +74,28 @@ Täydellinen jäsenluettelo on UnityEngine-rajapinnan kohdassa [Vain maailmoissa
 
 ## Miksi joidenkin moduulin jäsenten kutsut eivät toimi? [#in-the-module-but-not-callable]
 
-CCK:n WASM-moduulin ja pelin buildin määrittelyt voivat poiketa toisistaan. Siksi joidenkin jäsenten kutsut kääntyvät mutta eivät toimi missään sisältötyypissä.
+Joidenkin jäsenten kutsut eivät toimi missään sisältötyypissä, koska CCK:n WASM-moduulin ja pelin buildin määrittelyt poikkeavat toisistaan.
 
 | Rajapinta | Toiminta nykyisessä koontiversiossa |
 | --- | --- |
 | `CVR.CVRClone` (`Create`, `GetCloneRoot`, `SetPosition` ja muut jäsenet) | Moduuli määrittelee tyypin, mutta kummassakaan linkittäjässä ei ole yhtään `CVRClone_*`-tuontia. Kaikki kutsut ovat tynkiä maailmoissa, esineissä ja avatareissa. `Create` palauttaa klooniobjektin, jonka kahva on `0`, eikä mitään kloonata. |
-| `UnityEngine.PhysicsMaterial` ja `PhysicMaterial` | Peli sitoo tyypin `PhysicsMaterial`, mutta moduulissa on vain Unity 2022:n nimi `PhysicMaterial`. Siksi koodi, jossa käytetään nimeä `PhysicsMaterial`, ei käänny. Nykyinen pelin koontiversio ei enää sido tyyppiä `PhysicMaterial`, joten kaikki `PhysicMaterial`-kutsut ovat tynkiä. Aseta fysiikkamateriaalit törmäyttimille editorissa, sillä skriptit eivät voi luoda tai muuttaa niitä. |
+| `UnityEngine.PhysicsMaterial` | Peli sitoo Unity 6:n nimen `PhysicsMaterial`, mutta moduulissa on vain Unity 2022:n nimi `PhysicMaterial`. Siksi nimeä `PhysicsMaterial` käyttävä koodi ei käänny. Käytä nimeä `PhysicMaterial`, jolloin pelin yhteensopivuustuonnit välittävät kutsut tyypille `PhysicsMaterial`. Maailmoissa ja esineissä toimivat näin `new PhysicMaterial()`, materiaalin kitka- ja kimmoisuusominaisuudet sekä materiaalin asettaminen oman sisällön törmäyttimelle (katso [Unity 2022:n nimet](#unity-2022-names)). |
 | `Player.SetOriginPosition`, `Player.SetOriginRotation` | Sidottu, mutta heittävät aina poikkeuksen `NotImplementedException`. Käytä metodeja `LocalPlayer.CharacterController.SetPosition` ja `SetRotation`. |
 | `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | Sidottu maailmoille, mutta heittävät aina poikkeuksen `NotImplementedException`. Esineissä ja avatareissa ne ovat tynkiä. |
 
-## Pelin rajapinnasta poistetut Unity 2022 -sidonnat [#unity-2022-names-the-game-no-longer-binds]
+## Unity 2022:n nimet [#unity-2022-names]
 
-CCK:n WASM-moduuli perustuu pelin aiempiin Unity 2022 -sidontoihin, joten se sisältää yhä niiden nimet. Nykyisestä pelin buildista sidonnat on poistettu, minkä vuoksi kummastakin linkittäjästä puuttuu 125 isäntäfunktiota. Niitä kutsuva skripti kääntyy ja latautuu yhä, mutta kutsut linkittyvät tyhjiin tynkiin maailmoissa, propeissa ja avatareissa. Tynkä palauttaa ilman virhettä arvon `0`, arvon `false`, nollavektorin tai objektin, jonka kahva on `0`, tekemättä mitään muuta.
+CCK:n WASM-moduuli on generoitu Unity 2022:n pohjalta, joten siinä ovat käytössä vanhat nimet (`Rigidbody.velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial`, `OffMeshLink` ja muut). Peli käyttää Unity 6:ta ja sovittaa versioiden erot yhteen rekisteröimällä luokan `WasmScripting.Bindings.Legacy2022.Legacy2022Links` yhteensopivuustuonnit sekä maailman että propin linkittäjään. Luokka on kokoonpanossa `Assembly-CSharp.dll`. Vanhat nimet toimivat siksi maailmoissa ja propeissa tavallisten käyttöoikeustarkistusten mukaisesti. Ominaisuudet `velocity`, `drag` ja `angularDrag` käyttävät Unity 6:n ominaisuuksia `linearVelocity`, `linearDamping` ja `angularDamping`. Täydellinen luettelo nimistä ja niiden vastineista on UnityEngine-rajapinnan kohdassa [Yhteensopivuustuonnit](unity-surface.md#compatibility-imports).
 
-Sidontoja ei myöskään ole nimille, jotka Unity 6:ssa korvasivat osan vanhoista nimistä (`linearVelocity`, `linearDamping`, `angularDamping`, `textWrappingMode`). [Tyyppiviite](/wasm/api/types/) kertoo kunkin jäsenen kohdalla, että kutsu ei tee mitään, ja myös [skriptitarkistin](../validator.mdx) ilmoittaa siitä.
+Yhteensopivuustuonteihin liittyy seuraavia rajoituksia.
 
-| Poistettu | Mitä voit käyttää tilalla |
+| Tilanne | Toiminta |
 | --- | --- |
-| `Rigidbody.velocity` | Lue arvo kutsulla `rb.GetPointVelocity(rb.worldCenterOfMass)`. Muuta sitä kutsulla `rb.AddForce(target - current, ForceMode.VelocityChange)`. `angularVelocity` toimii edelleen. |
-| `Rigidbody.drag`, `angularDrag`, `SetDensity` | Aseta vaimennus ja massa Inspectorissa tai käytä ominaisuutta `mass`, jolla on edelleen sidonta. |
-| `Rigidbody2D.velocity`, `drag`, `angularDrag`, `isKinematic` | Käytä jäseniä `AddForce` ja `bodyType`. Aseta vaimennus Inspectorissa. |
-| `ArticulationBody.velocity` | Sidottua korvaajaa ei ole. |
-| `Object.GetInstanceID`, `ColliderHit.instanceID`, `RaycastHit.colliderInstanceID` | Vertaa objekteja suoraan, käytä metodia `GetHashCode()` tai lue ominaisuus `RaycastHit.collider`. |
-| `PhysicMaterial` (kaikki jäsenet) | Aseta materiaali törmäyttimelle editorissa. |
-| `Physics.BakeMesh`, `Physics.autoSyncTransforms`, `Physics2D.autoSyncTransforms`, `Physics2D.velocityThreshold` | Sidottua korvaajaa ei ole. |
-| Tyypin `Physics2D` metodit `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc`, `LinecastNonAlloc` sekä osa metodien `RaycastNonAlloc` ja `GetRayIntersectionNonAlloc` ylikuormituksista | Käytä muistia varaavia törmäystestejä, kuten `Physics2D.Raycast` ja `Physics2D.BoxCast`. |
-| `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter` sekä tyyppien `AreaEffector2D` ja `PointEffector2D` ominaisuudet `drag` ja `angularDrag` | Sidottua korvaajaa ei ole. |
-| `Light.shape`, `Light.cookieSize` | Aseta arvot Inspectorissa. |
-| `ParticleSystem.SetTrails`, `RenderParams.lightProbeProxyVolume`, `Sprite.GetPhysicsShapeCount`, `GetPhysicsShapePointCount` | Sidottua korvaajaa ei ole. |
-| `OffMeshLink` (kaikki jäsenet), `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner`, `valid` | Käytä tyyppiä `NavMeshLink` nimiavaruudesta `Unity.AI.Navigation`. |
-| `TMP_Text.enableWordWrapping`, `enableKerning`, `SetText(string, bool)` | Aseta rivitys ja merkkiparien välistys Inspectorissa. `SetText(string)` ja `text` toimivat edelleen. |
-| Tyypin `TMP_Asset` jäsenet `hashCode`, `instanceID` ja `materialHashCode`, `TMP_FontAsset.version`, `TMP_SpriteAsset.version`, tyypin `TMP_CharacterInfo` jäsenet `spriteAsset` ja `spriteIndex`, `TMP_TextInfo.Clear`, `ClearLineInfo` | Sidottua korvaajaa ei ole. |
-| `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`, `TMP_Dropdown.OptionData(string, Sprite)`, `Graphics.DrawMeshInstanced` parametrilla `LightProbeProxyVolume`, `BaseMeshEffect.ModifyMesh(Mesh)` | Käytä saman jäsenen muita ylikuormituksia. |
+| Koodi käyttää Unity 6:n nimeä, kuten `Rigidbody.linearVelocity`, `Rigidbody.linearDamping`, `Rigidbody.angularDamping`, `TMP_Text.textWrappingMode` tai `PhysicsMaterial` | Koodi ei käänny, koska moduulissa ei ole kyseistä jäsentä. Käytä Unity 2022:n nimeä. |
+| `TMP_TextInfo.Clear` tai `ClearLineInfo` | Molemmat on sidottu, mutta peli tarkistaa vain käyttöoikeuden tyhjentämättä mitään. |
+| `Object.GetInstanceID` muuhun sisältöön kuuluvalle objektille | Kutsu aiheuttaa poikkeuksen `WasmAccessDeniedException`, koska se vaatii käyttöalueen `Self`. Vertaa muun sisällön objekteja suoraan tai käytä metodia `GetHashCode()`. |
+| Mikä tahansa näistä nimistä avatarin skriptissä | Kutsu aiheuttaa poikkeuksen muiden käyttöoikeuden tarkistavien jäsenten tavoin (katso [Käyttöoikeudet](../permissions.md)). |
+| Komponenttien `Rigidbody2D`, `ArticulationBody`, `AreaEffector2D` tai `PointEffector2D` jäsenet propissa | Kutsuilla on sidonnat, mutta peli säilyttää nämä komponentit vain maailmoissa, joten propissa ei ole komponentteja, joihin kutsut voisi kohdistaa. |
 
 ## Käyttöalueen rajoittamat toiminnot [#things-that-exist-but-are-restricted]
 

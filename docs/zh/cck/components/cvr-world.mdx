@@ -3,7 +3,7 @@ title: "CVR World"
 description: "上传世界所需的主组件，负责设置出生点、重生高度和参考摄像机，也可用于配置世界规则、移动参数、重力和碰撞。"
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
-sourceHash: "6731adc1e799"
+sourceHash: "69562181b912"
 ---
 
 每个世界必须有且仅有一个 `CVRWorld`，由它决定玩家的出生和重生位置，以及玩家摄像机采用的设置。启用 Use Advanced Settings 后，还可在此组件中配置世界规则、移动参数、重力和层碰撞矩阵。
@@ -16,7 +16,7 @@ sourceHash: "6731adc1e799"
 
 | 名称 | 类型 | 默认值（CCK） | 说明 |
 | --- | --- | --- | --- |
-| `referenceCamera` | `GameObject` | 无 | 游戏会将参考摄像机的设置和其上的 Steam Audio 监听器组件一并复制到玩家摄像机。留空时，玩家摄像机采用默认设置。 |
+| `referenceCamera` | `GameObject` | 无 | 游戏会将参考摄像机的设置和其上的 Steam Audio 监听器组件一并复制到玩家摄像机，但不会复制剔除遮罩。除保留层外，玩家始终能看到所有层，详见[层](/cck/layers)。留空时，玩家摄像机采用默认设置。 |
 | `spawns` | `GameObject[]` | 空 | 各出生点的位置和旋转。游戏加载时会移除空条目，若没有可用的出生点，则采用 `CVRWorld` 的变换。 |
 | `spawnRule` | `SpawnRule` | `Random` | 出生点的选取方式，可选 `Sequential`（1）或 `Random`（2）。 |
 | `spawnRadius` | `float` | `0.5` | 出生位置相对出生点随机偏移的半径，添加组件时设为 `0.5`，且不能小于 0。 |
@@ -100,6 +100,10 @@ sourceHash: "6731adc1e799"
 | `GetVideoPlayer(...)`、`RegisterVideoPlayer`、`UnregisterVideoPlayer`、`ClearRegisteredVideoPlayers`、`ReannounceVideoPlayers` | 查询和管理 [CVR Video Player](cvr-video-player) 实例。 |
 | `GetRespawnHeight()`、`GetSafeRespawnHeight()` | 返回计算后的重生高度阈值。 |
 | `GetReferenceCamera()` | 由 CCK 提供，返回 `referenceCamera` 上的 `Camera` 组件（如果存在）。 |
+
+## 与世界原点的距离 [#distance-from-the-origin]
+
+游戏将玩家限制在距世界原点 50,000 米以内。游戏会拒绝超出该距离的传送，超出该范围的玩家或座位也会重生。其他强制限制见[内容限制](/cck/content-limits)。
 
 ## 相关内容 [#related]
 

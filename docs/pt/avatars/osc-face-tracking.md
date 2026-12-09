@@ -3,7 +3,7 @@ title: "Rastreamento facial via OSC"
 description: "Distribuição dos parâmetros OSC entre o Animator e o buffer de rastreamento facial, com a lista completa de parâmetros de Unified Expressions reconhecidos pelo ChilloutVR para olhos, sobrancelhas, boca, mandíbula e língua."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "8ac23679be27"
+sourceHash: "171e8157dead"
 ---
 
 Ao receber um valor de ponto flutuante pelo endereço OSC `/avatar/parameters/<Name>`, o jogo o coloca em duas filas, uma para os parâmetros do Animator do avatar e outra para o rastreamento facial. Quando o rastreamento facial usa o módulo OSC dos olhos ou da boca, os parâmetros desta página controlam as expressões mesmo que o Animator não os declare. Os valores OSC dos tipos `int` e `bool` atualizam apenas o parâmetro do Animator. Cada módulo OSC deixa de indicar que há dados disponíveis se passar 5 s sem receber um parâmetro que reconheça.
@@ -120,6 +120,8 @@ Cada módulo registra o instante em que recebeu o último parâmetro reconhecido
 
 Quando o servidor OSC está vinculado a um endereço, `OSCAvatarModule.SetupOSCQuery` expõe todos os parâmetros do avatar em `/avatar/parameters/...`. Se o módulo OSC de rastreamento ocular estiver ativo, o jogo também expõe os parâmetros dos olhos com o prefixo `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` e outros). A mesma regra vale para o módulo OSC de rastreamento da boca, inclusive quando esses nomes não estão declarados no Animator do avatar. Assim, um cliente OSCQuery remoto pode enviar dados de rastreamento facial pelo canal padrão `/avatar/parameters/` sem que o autor do avatar precise declarar cada expressão.
 
-:::note[Novidade na public-nightly]
-Desde a build 27002562 (2026-11-29), o jogo também recebe dados de rastreamento facial em uma única mensagem OSC no endereço `/tracking/face/v1`. O único argumento é um blob de exatamente 102 bytes, um por expressão do Unified Expressions, com valores de 0 a 255 convertidos para o intervalo de 0 a 1. O módulo OSC de rastreamento ocular lê os primeiros 26 bytes, e o módulo OSC de rastreamento da boca lê os 76 restantes. O jogo ignora blobs de qualquer outro tamanho. O OSCQuery também lista `/avatar/name`, uma string de somente leitura com o nome do avatar atual, e `/avatar/avatarfullfacetracking`, um booleano de somente leitura. Esse booleano é verdadeiro quando o avatar tem rastreamento facial, nenhum parâmetro sincronizado tem um nome com o prefixo `v2/` e pelo menos um dos módulos OSC de rastreamento ocular ou da boca está ativo. O aplicativo que envia os dados pode consultar esse valor para escolher entre enviar o blob e usar o canal `/avatar/parameters/`.
-:::
+O OSCQuery também lista `/avatar/name`, uma string de somente leitura com o nome do avatar atual, e `/avatar/avatarfullfacetracking`, um booleano de somente leitura. Esse booleano é verdadeiro quando o avatar tem rastreamento facial, nenhum parâmetro sincronizado tem um nome que começa com `v2/` ou contém `/v2/` e pelo menos um dos módulos OSC de rastreamento ocular ou da boca está ativo. O aplicativo que envia os dados pode consultar esse valor para escolher entre o blob facial descrito abaixo e o canal `/avatar/parameters/`.
+
+## Blob de rastreamento facial [#face-blob]
+
+O jogo também recebe dados de rastreamento facial em uma única mensagem OSC no endereço `/tracking/face/v1`. O único argumento é um blob de exatamente 102 bytes, um por forma de Unified Expressions, com valores de 0 a 255 convertidos para o intervalo de 0 a 1. O módulo OSC de rastreamento ocular lê os primeiros 26 bytes e o módulo OSC de rastreamento da boca lê os 76 restantes. O jogo ignora blobs de qualquer outro tamanho e mensagens com mais de um argumento.

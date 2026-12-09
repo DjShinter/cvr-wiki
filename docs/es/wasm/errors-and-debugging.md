@@ -3,7 +3,7 @@ title: Errores de compilación y depuración
 description: Diagnóstico de scripts de WASM en ChilloutVR a partir de los identificadores del validador, los errores de compilación en Unity y los mensajes del registro del juego.
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "bd832f3ae8cf"
+sourceHash: "6f0f56cc9bef"
 ---
 
 Los fallos de un script de WASM se pueden detectar en tres etapas. El validador de cvr.wiki identifica los diagnósticos del compilador de C# (`CS` y `WASM`) y de ChilloutVR (`CVR`), la ventana Console de Unity muestra los errores que encuentra el CCK al compilar el módulo y el archivo `Player.log` recoge lo que sucede en el juego durante la ejecución. Primero se corrigen todos los errores del validador y después, si falla la compilación, se revisa la ventana Console. Si el script compila pero no funciona en el juego, conviene guardar `Player.log` antes de reiniciarlo.
@@ -121,7 +121,7 @@ En el menú principal, se abre Settings, se selecciona la categoría Support y s
 
 ### Formato de los mensajes del registro [#what-the-log-looks-like]
 
-Las líneas del sistema de registro del juego incluyen una marca de tiempo y el método que emitió el mensaje, como en `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Los mensajes de la clase `Debug` de Unity carecen de marca de tiempo y suelen ir seguidos de algunas líneas de la traza de pila.
+Las líneas del sistema de registro del juego incluyen una marca de tiempo y el método que emitió el mensaje, como en `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.` Los mensajes de la clase `Debug` de Unity carecen de marca de tiempo y suelen ir seguidos de algunas líneas de la traza de pila.
 
 `Debug.Log`, `Debug.LogWarning` y `Debug.LogError` están disponibles en todos los tipos de contenido y pasan el texto intacto a `Debug.Log`, `LogWarning` y `LogError` de Unity. Como la línea no identifica el script que la escribió, conviene empezar cada mensaje con una etiqueta que facilite la búsqueda, como `[Door]`. También ayuda registrar los valores de los que depende el script (el contexto de propietario, los ID de jugador o el resultado de `WorldPermissions.CurrentPermissions`) en lugar de limitarse a «llegué hasta aquí».
 

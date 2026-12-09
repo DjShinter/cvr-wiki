@@ -3,7 +3,7 @@ title: "CCK- und RCC-Bindungen"
 description: "Lua-Zugriff auf CCK-Komponenten und Typen des Realistic Car Controller in ChilloutVR über die Module CVR.CCK und RCC."
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
-sourceHash: "3e9728a02135"
+sourceHash: "fd579258c6b3"
 ---
 
 Für den Zugriff auf CCK-Komponenten und Fahrzeuge stehen in Lua zwei Module zur Verfügung. `require("CVR.CCK")` stellt 83 CCK-Komponententypen mit den zugehörigen Enums und einigen Konstruktoren bereit, `require("RCC")` weitere 20 Typen des Realistic Car Controller. Beim Portieren älterer Skripte ist zu beachten, dass `CVRAvatarPickupMarker`, `SpawnablePickupMarker` und `ControlPermission` des Videoplayers im aktuellen Spiel-Build nicht mehr aus Lua zugänglich sind.
@@ -58,9 +58,7 @@ Die folgenden Tabellen führen die 83 vom Modul registrierten CCK-Typen nach Ein
 | `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Steuerung von Materialien und Shadern zur Laufzeit (`Type`). |
 | `CVRCustomRenderTextureUpdater` | Aktualisierung einer Custom Render Texture (CRT). |
 
-:::note[Vorschau in public-nightly]
-Seit Build 27128313 (2026-12-03) gibt der Wrapper `CVRCustomRenderTextureUpdater` über die Eigenschaft `updatePeriod : float` an, wie viele Sekunden zwischen zwei Aktualisierungen liegen (`0` für eine Aktualisierung in jedem Frame). Avatar-, Prop- und Weltskripte können den Wert unabhängig vom Besitzer der Komponente lesen. Ereignisskripte haben keinen Lesezugriff. Der Wert lässt sich nur an einer Komponente setzen, die zum selben Inhalt wie das Skript gehört (Geltungsbereich `SELF`). Weitere Angaben stehen unter [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
-:::
+Der Wrapper `CVRCustomRenderTextureUpdater` gibt über die Eigenschaft `updatePeriod : float` an, wie viele Sekunden zwischen zwei Aktualisierungen liegen (`0` für eine Aktualisierung in jedem Frame). Avatar-, Prop- und Weltskripte können den Wert unabhängig vom Besitzer der Komponente lesen. Ereignisskripte haben keinen Lesezugriff. Der Wert lässt sich nur an einer Komponente setzen, die zum selben Inhalt wie das Skript gehört (Geltungsbereich `SELF`). Weitere Angaben stehen unter [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 
 ### Interaktion [#interaction]
 
@@ -104,8 +102,7 @@ Seit Build 27128313 (2026-12-03) gibt der Wrapper `CVRCustomRenderTextureUpdater
 | `CVRFaceTracking` | Zugriff auf die Parameter des Face-Trackings. |
 | `CVRParticleSound` | Löst bei der Kollision eines Partikels die Tonwiedergabe aus. |
 
-:::note[Vorschau in public-nightly]
-Seit Build 27075534 (2026-12-02) stellt der Wrapper `CVRFaceTracking` die folgenden API-Elemente bereit. Wie bei den bisherigen Eigenschaften können Avatar-, Prop- und Weltskripte die neuen Werte unabhängig vom Besitzer der Komponente lesen. Ereignisskripte haben keinen Lesezugriff. Die beiden Eigenschaften mit dem Präfix `PauseBuiltIn` lassen sich nur an einer Komponente setzen, die zum selben Inhalt wie das Skript gehört (Geltungsbereich `SELF`). Die statische Hilfsfunktion ist über `CCK.CVRFaceTracking` zugänglich. Die Seite [CVR Face Tracking](/cck/components/cvr-face-tracking) beschreibt die Wirkung dieser API-Elemente.
+Der Wrapper `CVRFaceTracking` stellt neben den regulären Feldern der Komponente die folgenden API-Elemente bereit. Avatar-, Prop- und Weltskripte können diese unabhängig vom Besitzer der Komponente lesen. Ereignisskripte haben keinen Lesezugriff. Die beiden Eigenschaften mit dem Präfix `PauseBuiltIn` lassen sich nur an einer Komponente setzen, die zum selben Inhalt wie das Skript gehört (Geltungsbereich `SELF`). Die statische Hilfsfunktion ist über `CCK.CVRFaceTracking` zugänglich. Die Seite [CVR Face Tracking](/cck/components/cvr-face-tracking) beschreibt die Wirkung dieser API-Elemente.
 
 | API-Element | Beschreibung |
 | --- | --- |
@@ -113,8 +110,7 @@ Seit Build 27075534 (2026-12-02) stellt der Wrapper `CVRFaceTracking` die folgen
 | `PauseBuiltInGaze : bool` | Lese- und Schreibzugriff. Legt fest, ob die Komponente die eingebaute Augenbewegung aussetzen darf, wenn sie einen Gesichtsausdruck für eine Blickrichtung zuordnet. |
 | `AnySyncExpressions(components, out eyes, out mouth) : bool` | Statische Methode. Der Rückgabewert ist true, wenn mindestens eine aktive Komponente aus der Liste mit eingeschaltetem Face-Tracking beim letzten lokalen Update Augen- oder Mundausdrücke verarbeitet hat und dabei die jeweiligen Tracking-Daten vorlagen. Die Verarbeitung der Augenausdrücke setzt voraus, dass `FaceMesh` gesetzt und Unified Expressions aktiv ist. Die Mundausdrücke lassen sich in beiden Modi verarbeiten. `eyes` und `mouth` geben an, welche Verarbeitung stattgefunden hat. Kopien auf anderen Clients bleiben unberücksichtigt. |
 
-Mit Build 27128313 (2026-12-03) entfallen die übrigen API-Elemente aus Build 27075534. Betroffen sind `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions` sowie die statischen Methoden `AnyBlinkingOverride` und `AnyGazeOverride`. In Skripten für den älteren Nightly-Build müssen die Zugriffe auf diese API-Elemente entfernt werden.
-:::
+Aus Skripten für die Nightly-Builds vor 2026.4.0 müssen die Zugriffe auf `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride` und `AnyGazeOverride` entfernt werden. Diese API-Elemente wurden vor der stabilen Veröffentlichung wieder entfernt.
 
 ### Kampf und Schadensverarbeitung [#combat--damage]
 

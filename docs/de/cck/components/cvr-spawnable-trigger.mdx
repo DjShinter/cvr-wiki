@@ -2,7 +2,7 @@
 title: "CVR Spawnable Trigger"
 description: "Variante des Advanced Avatar Trigger für Props, die einen Synchronisierungswert ändert, wenn ein Pointer den Triggerbereich betritt, sich darin aufhält oder ihn verlässt."
 source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
-sourceHash: "5f4c63654b60"
+sourceHash: "fac4321fdb0c"
 ---
 
 Ein CVR Spawnable Trigger definiert einen Triggerbereich, in dem sich ein Synchronisierungswert eines [CVR Spawnable](cvr-spawnable) ändern lässt, wenn ein [CVR Pointer](cvr-pointer) den Bereich betritt, sich darin aufhält oder ihn verlässt. Die Komponente überträgt damit das Prinzip des [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) auf Props.
@@ -50,7 +50,9 @@ Der Trigger setzt ein CVR Spawnable am selben oder an einem übergeordneten Game
 
 In `Start` übernimmt ein Kontaktempfänger die Funktion der Komponente, die das Spiel dabei deaktiviert (`TriggerToContact.Create`). Der Empfänger übernimmt die Form eines vorhandenen Colliders, den das Spiel deaktiviert, sofern ihn keine andere Komponente benötigen könnte. Ohne Collider ergibt sich der Triggerbereich aus dem durch `areaOffset` und `areaSize` definierten Quader. Die Spielklasse und `CVRTrigger` verwenden dieselben Felder.
 
-Im einfachen Modus ist `useAdvancedTrigger` deaktiviert. Beim Betreten des Bereichs setzt der Trigger lediglich den Synchronisierungswert am Index `settingIndex` auf `settingValue`. Im erweiterten Modus führt der Trigger die in den Tabellen beschriebenen Aufgaben beim Betreten, beim Verlassen und während des Aufenthalts aus, sofern `allowedTypes` den Pointer zulässt.
+Im einfachen Modus ist `useAdvancedTrigger` deaktiviert. Beim Betreten des Bereichs setzt der Trigger lediglich den Synchronisierungswert am Index `settingIndex` auf `settingValue`. Im erweiterten Modus führt der Trigger die in den Tabellen beschriebenen Aufgaben beim Betreten, beim Verlassen und während des Aufenthalts aus, sofern `allowedTypes` den Pointer zulässt. Beim Vergleich spielt die Groß- und Kleinschreibung keine Rolle.
+
+Ohne Filter löst jeder Pointer den Trigger aus. Dazu gehören die automatisch hinzugefügten Avatar-Pointer und Pointer am selben Prop, die ein Spawnable Trigger grundsätzlich akzeptiert. Jeder aktive Pointer und Trigger an einem Prop zählt zur Obergrenze von 64. [CVR Pointer](/cck/components/cvr-pointer) beschreibt die automatisch angelegten Avatar-Pointer, die Obergrenzen und die Konfigurationen, die seit der Umstellung von Unity-Collidern in 2026r181 nicht mehr funktionieren.
 
 Ein Synchronisierungswert ändert sich nur, wenn der lokale Client voraussichtlich für das Prop zuständig ist. Das gilt, wenn der lokale Spieler das zum Pointer gehörende Prop hält oder synchronisiert, wenn der Pointer am lokalen Avatar sitzt oder wenn ein Pointer aus der Welt ein vom lokalen Client synchronisiertes Prop trifft. Bleibt der Trigger im Test ohne Wirkung, sind zuerst diese Bedingungen zu prüfen.
 

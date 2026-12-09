@@ -3,7 +3,7 @@ title: 権限とアクセス制御
 description: CVR がリンカーをコンテンツ種別に応じて切り替え、各バインディングでオーナーコンテキストとスコープコンテキストを確認して、WASM スクリプトのアクセス範囲を制限する仕組みを説明します。
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "92bc3c43b6a5"
+sourceHash: "12ac8b74d05c"
 ---
 
 WASM スクリプトがアクセスできる範囲は、リンカーとバインディングの 2 段階で決まります。まずコンテンツ種別に応じてリンカーが選ばれるため、プロップとアバターにはワールド専用の API が提供されません。次に各バインディングでは、`WasmAccessManager.CheckAccess` がスクリプトのオーナーコンテキストと対象オブジェクトのスコープを、そのバインディングにハードコードされたマスクと照合し、許可された条件を満たさなければ `WasmAccessDeniedException` をスローします。
@@ -43,7 +43,7 @@ CCK 4.0.2 Preview.3 以降は、実行時にオブジェクトコンテキスト
 `Avatar` は `CVRScriptObjectContext` の値から削除されました。計算時間の上限は引き続きオブジェクトコンテキストに応じて決まります。具体的な上限は[制限](limits.md#compute-budget)で確認できます。
 
 :::caution[このビルドのアバタースクリプト]
-アバターのルートから求めたオーナーコンテキストは `None` で、`None` を許可するオーナーマスクは `Any` も含めて存在しません。そのため、ゲームの public-scripting 2026-11-28（ビルド 27001621）では、アバタースクリプトから `CheckAccess` を実行するバインディングを呼ぶと、必ず失敗します。アクセスチェックを省略するバインディングは引き続き利用でき、`Player.GetAllPlayers` や `Avatar.GetWearer` を含む大半の CVR のゲッターと、ネットワーク通信の呼び出しがこれに当たります。自動生成された Unity のバインディングでは、`Transform.position` のような単純なゲッターでも `WasmAccessDeniedException` が発生します。CCK のエディター内テストモードでは常に `Self`／`Any` が使われるので、この挙動はゲームクライアントでテストしたときに初めて確認できます。
+アバターのルートから求めたオーナーコンテキストは `None` で、`None` を許可するオーナーマスクは `Any` も含めて存在しません。そのため、ゲームの public-scripting 2026-12-08（ビルド 27217775）では、アバタースクリプトから `CheckAccess` を実行するバインディングを呼ぶと、必ず失敗します。アクセスチェックを省略するバインディングは引き続き利用でき、`Player.GetAllPlayers` や `Avatar.GetWearer` を含む大半の CVR のゲッターと、ネットワーク通信の呼び出しがこれに当たります。自動生成された Unity のバインディングでは、`Transform.position` のような単純なゲッターでも `WasmAccessDeniedException` が発生します。CCK のエディター内テストモードでは常に `Self`／`Any` が使われるので、この挙動はゲームクライアントでテストしたときに初めて確認できます。
 :::
 
 ## 対象オブジェクトのスコープ [#scope-of-a-target-object]

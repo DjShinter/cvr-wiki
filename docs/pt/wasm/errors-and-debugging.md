@@ -3,7 +3,7 @@ title: Erros de compilação e depuração de scripts WASM
 description: Guia para investigar erros em scripts WASM do ChilloutVR a partir dos IDs do validador, das falhas de build no Unity e das mensagens no log do jogo.
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "bd832f3ae8cf"
+sourceHash: "6f0f56cc9bef"
 ---
 
 Os erros de um script WASM podem aparecer em três etapas. O validador da cvr.wiki informa os IDs de diagnóstico do compilador C# (`CS` e `WASM`) e do ChilloutVR (`CVR`). O Console do Unity mostra as falhas que ocorrem quando o CCK compila o módulo, enquanto o `Player.log` registra o que acontece em tempo de execução no jogo. Corrija primeiro todos os erros do validador e depois procure as falhas de build no Console do Unity. Se o script compilar, mas não funcionar, salve uma cópia do `Player.log` antes de reiniciar o jogo.
@@ -121,7 +121,7 @@ Para acessar a pasta pelo menu principal do jogo, abra Settings, selecione a cat
 
 ### Formato das mensagens no log [#what-the-log-looks-like]
 
-Cada linha registrada pelo próprio jogo inclui a data, a hora e o método que emitiu a mensagem, como em `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Já as linhas da classe `Debug` do Unity não incluem data nem hora e costumam vir seguidas de algumas linhas do rastreamento de pilha.
+Cada linha registrada pelo próprio jogo inclui a data, a hora e o método que emitiu a mensagem, como em `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.` Já as linhas da classe `Debug` do Unity não incluem data nem hora e costumam vir seguidas de algumas linhas do rastreamento de pilha.
 
 Todos os tipos de conteúdo têm bindings para `Debug.Log`, `Debug.LogWarning` e `Debug.LogError`, que encaminham o texto sem alterações aos métodos `Debug.Log`, `LogWarning` e `LogError` do Unity. Como a linha não identifica o script de origem, comece cada mensagem com uma tag de log fácil de buscar, como `[Door]`. Registre também os valores de que o script depende, como o contexto de proprietário, os IDs dos jogadores e o resultado de `WorldPermissions.CurrentPermissions`, pois uma mensagem como "cheguei aqui" só indica que o código chegou àquele ponto.
 

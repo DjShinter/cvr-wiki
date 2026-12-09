@@ -2,7 +2,7 @@
 title: "CVR Spawnable Trigger"
 description: "Equivalente para props del CVR Advanced Avatar Settings Trigger, que modifica un valor sincronizado cuando un puntero entra, permanece en el volumen de activación o sale."
 source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
-sourceHash: "5f4c63654b60"
+sourceHash: "fac4321fdb0c"
 ---
 
 CVR Spawnable Trigger define un volumen de activación que modifica un valor sincronizado de un [CVR Spawnable](cvr-spawnable) cuando un [CVR Pointer](cvr-pointer) entra en él, permanece dentro o sale. Cumple en los props una función equivalente a la de [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) en los avatares y funciona de forma similar.
@@ -50,7 +50,9 @@ El activador requiere un CVR Spawnable en el mismo GameObject o en uno de sus an
 
 En `Start`, el juego deshabilita el componente y lo sustituye por un receptor de contacto (`TriggerToContact.Create`). Si el GameObject tiene un colisionador, el receptor toma su forma y el colisionador se desactiva, salvo que otro componente pueda necesitarlo. Si no hay colisionador, se usa la caja definida por `areaOffset` y `areaSize`. La clase del juego y `CVRTrigger` comparten los mismos campos.
 
-En modo simple, con `useAdvancedTrigger` desactivado, la única acción al entrar un puntero es reemplazar el valor sincronizado del índice `settingIndex` por `settingValue`. En modo avanzado se ejecutan las tareas de entrada, salida y permanencia descritas en las tablas, y `allowedTypes` limita qué punteros pueden activarlas.
+En modo simple, con `useAdvancedTrigger` desactivado, la única acción al entrar un puntero es reemplazar el valor sincronizado del índice `settingIndex` por `settingValue`. En modo avanzado se ejecutan las tareas de entrada, salida y permanencia descritas en las tablas, y `allowedTypes` limita qué punteros pueden activarlas, sin distinguir mayúsculas de minúsculas.
+
+Si no hay filtro, cualquier puntero acciona el activador, incluidos los que añade el juego a todos los avatares y los del mismo prop. Los activadores de props siempre aceptan punteros de su propio prop. Cada puntero y activador activo del prop cuenta para su límite de 64. [CVR Pointer](/cck/components/cvr-pointer) describe los punteros generados para los avatares, los límites y las configuraciones que dejaron de funcionar cuando este sistema sustituyó a los colisionadores de Unity en 2026r181.
 
 El valor solo se modifica cuando es probable que el cliente local tenga autoridad sobre el prop. Es el caso si el jugador local sostiene o sincroniza el prop al que pertenece el puntero, si el puntero está en su propio avatar o si un puntero del mundo toca un prop que el jugador local está sincronizando. Si el activador no parece responder durante las pruebas, conviene comprobar primero si se cumple alguna de esas condiciones.
 

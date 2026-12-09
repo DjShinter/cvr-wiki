@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "Ohjaa materiaalien ominaisuuksia animoitavilla arvoilla. Yksi komponentti voi ohjata enintään 16 materiaalia, jotka voivat kuulua eri renderöijille."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "832fd6a703a7"
+sourceHash: "ae755ef83581"
 ---
 
 CVR Material Driver -komponentissa on 16 paikkaa, joissa kussakin voi animoida neljää liukulukuarvoa. Kun paikka sidotaan renderöijän tietyn materiaalin yhteen ominaisuuteen, animaatio voi ohjata kyseistä materiaalia erikseen, vaikka meshin useat materiaalit käyttäisivät samaa varjostinta.
@@ -44,9 +44,7 @@ Kullakin `Update`-kutsulla peli välittää jäljellä oleville tehtäville niid
 
 Peli kirjoittaa arvot suoraan renderöijän jaettuun materiaaliin ilman `Renderer.materials`-ominaisuuden kautta syntyvää renderöijäkohtaista kopiota. Siksi muutos näkyy myös muissa saman sisällön renderöijissä, jotka käyttävät kyseistä materiaalia.
 
-:::note[Tulossa public-nightly-haaraan]
-Buildista 26961388 (2026-11-27) alkaen peli ei enää kopioi jokaista materiaalia erikseen jokaiselle ladatulle avatarille tai propille. Kokeellinen `ExperimentalContentFilterMinimalInstancing`-asetus on oletusarvoisesti käytössä, ja silloin peli kopioi materiaalin vain, jos materiaali käyttää renderöintitekstuuria, sisältöön kuuluu Lua- tai WASM-skripti tai katsojan sisältösuodatin korvaa sisällön varjostimet. Muussa tapauksessa saman avatarin tai propin kaikki ladatut kopiot käyttävät sisältöpaketin jaettua materiaaliresurssia. Koska CVR Material Driver kirjoittaa jaettuun materiaaliin, muutokset voivat näkyä instanssissa avatarin tai propin kaikissa kopioissa, vaikka arvot tulevat vain yhden kopion Animator-komponentista.
-:::
+Peli ei kopioi jokaista materiaalia erikseen jokaiselle ladatulle avatarille tai propille. Kokeellinen `ExperimentalContentFilterMinimalInstancing`-asetus on oletusarvoisesti käytössä, ja silloin peli kopioi materiaalin vain, jos materiaali käyttää renderöintitekstuuria, sisältöön kuuluu Lua- tai WASM-skripti tai katsojan sisältösuodatin korvaa sisällön varjostimet. Muussa tapauksessa saman avatarin tai propin kaikki ladatut kopiot käyttävät sisältöpaketin jaettua materiaaliresurssia. Koska CVR Material Driver kirjoittaa jaettuun materiaaliin, muutokset voivat näkyä instanssissa avatarin tai propin kaikissa kopioissa, vaikka arvot tulevat vain yhden kopion Animator-komponentista. Ennen versiota 2026.4.0 kullakin ladatulla kopiolla oli omat materiaalinsa, joten muutokset eivät näkyneet muissa kopioissa.
 
 ## Aiheeseen liittyvät komponentit [#related]
 

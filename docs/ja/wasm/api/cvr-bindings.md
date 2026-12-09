@@ -3,12 +3,12 @@ title: CVR のホスト関数
 description: "CVR の WASM モジュールが提供する全インポート（Player、Avatar、AvatarPoint、LocalPlayer、Networking、Portal、Prop、WasmUtils、World、WorldSettings、WorldPermissions、FileStorage）について、対応リンカーとアクセスチェックの条件を示します。"
 tags: [wasm, api, cvr]
 source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
-sourceHash: "0faae41ce16c"
+sourceHash: "95a35387bbbf"
 ---
 
 プレイヤーやプロップを扱う API からネットワーク通信やファイルストレージまで、スクリプトから呼び出せる CVR 固有の機能はすべてインポートモジュール `CVR` を経由します。`Player_fn_GetUserId_1` など、手書きのホスト関数が 226 個あり、World、WorldSettings、WorldPermissions、FileStorage はワールド専用、それ以外はワールド、プロップ、アバター向けにバインドされています。大半のゲッターは `CheckAccess` を呼び出しませんが、状態を変更する関数ではオーナーとスコープをチェックします。
 
-以下の表は、CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）とゲームの public-scripting 2026-11-28 版（ビルド 27001621）を組み合わせた場合のリファレンスです。CCK のモジュールはゲーム側の 226 個の関数をすべて同名でインポートし、ゲーム側に定義のない `CVRClone_*` のインポートも 12 個宣言しています。このため、`CVR.CVRClone` を使うコードはコンパイルできますが、実行時にはどのコンテンツ種別でもスタブになります。スタブの扱いは[公開されていない API](not-exposed.md#in-the-module-but-not-callable)で説明しています。
+以下の表は、CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）とゲームの public-scripting 2026-12-08 版（ビルド 27217775、スクリプティング対応の安定版 2026.4.0）を組み合わせた場合のリファレンスです。CCK のモジュールはゲーム側の 226 個の関数をすべて同名でインポートし、ゲーム側に定義のない `CVRClone_*` のインポートも 12 個宣言しています。このため、`CVR.CVRClone` を使うコードはコンパイルできますが、実行時にはどのコンテンツ種別でもスタブになります。スタブの扱いは[公開されていない API](not-exposed.md#in-the-module-but-not-callable)で説明しています。
 
 ## 表の読み方 [#conventions]
 

@@ -3,12 +3,12 @@ title: Справочник API
 description: Доступные вызовы WASM в CVR, правила именования импортов и различия между привязками для миров, предметов и аватаров.
 tags: [wasm, api, reference]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a2f8c283798a"
+sourceHash: "6a68d70e660f"
 ---
 
 Скрипт C# может обращаться к членам типов Unity и нескольких типов CVR (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking` и других). При компиляции каждый такой вызов превращается в импорт WASM. Для разрешения импортов игра выбирает компоновщик по типу контента, поэтому скрипты миров работают через компоновщик для миров, а скрипты предметов и аватаров используют компоновщик для предметов. Компоновщик для миров включает все привязки для предметов, а также даёт доступ к созданию объектов, изменению глобального состояния рендеринга и физики, вычислениям на GPU, `Input` и API World, WorldSettings, WorldPermissions и FileStorage.
 
-Справочник охватывает API для CCK 4.0.3-Preview.2-WASM (модуль WASM 0.0.86) в сочетании со сборкой игры 27001621 от 2026-11-28 из ветки public-scripting.
+Справочник охватывает API для CCK 4.0.3-Preview.2-WASM (модуль WASM 0.0.86) в сочетании со сборкой игры 27217775 от 2026-12-08 из ветки public-scripting, которая соответствует стабильному выпуску 2026.4.0 с поддержкой скриптов.
 
 ## Страницы раздела [#pages-in-this-section]
 
@@ -56,15 +56,16 @@ CCK при сборке скачивает модуль WASM с заглушка
 | Группа привязок | Скрипты миров | Скрипты предметов | Скрипты аватаров |
 | --- | --- | --- | --- |
 | Сгенерированные привязки Unity (большинство типов) | Да | Да, если пройдена проверка доступа | Исключение (см. пояснение ниже) |
-| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, конструкторы `RenderParams` и все вызовы `Graphics` | Да | Заглушки | Заглушки |
+| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, конструкторы `RenderParams` и все вызовы `Graphics`, кроме перегрузки `DrawMeshInstanced` с двенадцатью аргументами | Да | Заглушки | Заглушки |
 | Члены общих типов, доступные только в мирах (конструкторы объектов, запись глобальных свойств, прямая отрисовка) | Да | Заглушки | Заглушки |
 | `Object.Instantiate`, `GameObject.AddComponent` (привязки написаны вручную) | Да | Заглушки | Заглушки |
+| Импорты для совместимости с Unity 2022 (`Rigidbody.velocity`, `drag`, `PhysicMaterial`, `Object.GetInstanceID` и другие, см. [Импорты для совместимости](unity-surface.md#compatibility-imports)) | Да | Да, если пройдена проверка доступа | Исключение |
 | `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (привязки написаны вручную, проверки доступа нет) | Да | Да | Да |
 | `Object.Destroy`, `GameObject.GetComponent*` (привязки написаны вручную) | Да | Да, если пройдена проверка доступа | Исключение |
 | `CVR`: Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils | Да | Да | Да (см. пояснение ниже) |
 | `CVR`: World, WorldSettings, WorldPermissions, FileStorage | Да (все члены `World` выбрасывают `NotImplementedException`) | Заглушки | Заглушки |
 
-У общих типов Unity члены, которые создают объекты или меняют глобальное состояние, доступны только в мирах. К ним относятся `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`, `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, все методы записи свойств `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, методы записи настроек теней в `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` и методы командного буфера. В [каталоге привязок](bindings-surface.mdx) эти члены перечислены по типам.
+У общих типов Unity члены, которые создают объекты или меняют глобальное состояние, доступны только в мирах. К ним относятся `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()` (все перегрузки, кроме одной), `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, все методы записи свойств `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, методы записи настроек теней в `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` и методы командного буфера. В [каталоге привязок](bindings-surface.mdx) эти члены перечислены по типам.
 
 Импорт функции, доступной только в мирах, не мешает загрузить модуль предмета или аватара. Перед созданием экземпляра модуля `WasmVM.FillNonLinkedWithEmptyStubs` подставляет для каждого неразрешённого импорта заглушку, которая при вызове обнуляет результат. Такой вызов ничего не делает и без исключения возвращает `0`, `false`, структуру с нулевыми полями или пустую строку. Если функция должна вернуть объект, заглушка возвращает дескриптор `0`, который модуль оборачивает в объект. Нулевой ссылке соответствует только дескриптор `-1`, поэтому результат проходит проверку на null, хотя за обёрткой нет запрошенного объекта.
 
@@ -108,6 +109,7 @@ CCK при сборке скачивает модуль WASM с заглушка
 | `CVRScriptContext` | Определяет контекст объекта и контекст владельца. |
 | `WasmAccessManager` | Дескрипторы, определение области доступа и `CheckAccess`. |
 | `RegisterBindings` | `RegisterWorld` и `RegisterProp`. |
+| `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Импорты для совместимости с Unity 2022, зарегистрированные в обоих компоновщиках. |
 
 ## См. также [#related]
 

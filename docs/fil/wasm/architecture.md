@@ -3,7 +3,7 @@ title: Arkitektura ng WASM
 description: Pagkakagamit ng Wasmtime sa CVR, paghahati ng mga host binding sa world linker at prop linker, at paggamit ng tig-isang Store sa bawat root ng content.
 tags: [wasm, architecture]
 source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
-sourceHash: "98627a8e8659"
+sourceHash: "00438b7d8e22"
 ---
 
 Sa bawat session, gumagawa ang CVR ng isang `Engine` ng Wasmtime na ginagamit ng lahat ng module at dalawang `Linker`, ang world linker at prop linker. Sa world linker ginagawa ang mga instance ng world, samantalang sa prop linker ginagawa ang sa mga prop at avatar. Pareho ang laman ng dalawang linker maliban sa mga import na para lamang sa world. May sariling `Store` at `Instance` ang bawat root ng content na may na-compile na module, at ginagamit ang mga epoch ng Wasmtime para ihinto ang tawag kapag lumampas ito sa compute budget na sinusukat sa millisecond. Inilalarawan dito kung bakit maaaring magkaiba ang resulta ng isang tawag sa prop at sa world, at kung ano mismo ang kinakatawan ng isang handle.
@@ -71,14 +71,14 @@ Itinatakda ng `WasmScriptingBridge` kung aling linker ang gagamitin ng bawat VM.
 | Prop | `SetupWasmOnGameObject` (task sa pag-load ng content) | `WasmManager.PropLinker` |
 | Avatar | `SetupWasmOnGameObject` (task sa pag-load ng content) | `WasmManager.PropLinker` |
 
-Sa test mode ng CCK sa editor, pareho ang paraan ng pagpili at batay ito sa `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
+Ipinapasa ng bridge ang napiling linker sa `WasmVM.Setup`. Sa test mode ng CCK sa editor, pareho ang paraan ng pagpili at batay ito sa `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
 
 ### Mga binding na nasa world linker lamang [#what-only-the-world-linker-has]
 
 | Kategorya | Mga member |
 | --- | --- |
-| Mga binder na kasama nang buo | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. |
-| Paggawa ng mga object | `Object.Instantiate*`, `GameObject.AddComponent` at mga constructor gaya ng `new GameObject`, `new Material`, `new Mesh`, `new Texture2D` at `new RenderTexture`, pati ang `RenderTexture.GetTemporary`, `Sprite.Create` at `AudioClip.Create`. |
+| Mga binder na kasama nang buo | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. Ibinabalik sa prop linker ng mga import para sa compatibility ang isang overload ng `Graphics.DrawMeshInstanced` at ang `RenderParams.lightProbeProxyVolume`. |
+| Paggawa ng mga object | `Object.Instantiate*`, `GameObject.AddComponent` at mga constructor gaya ng `new GameObject`, `new Material`, `new Mesh`, `new Texture2D` (lahat ng overload maliban sa isa) at `new RenderTexture`, pati ang `RenderTexture.GetTemporary`, `Sprite.Create` at `AudioClip.Create`. |
 | Mga setter para sa global na state | Mga setter ng `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Physics2D.gravity`, `Time.timeScale`, mga setting ng shadow sa `QualitySettings`, `Random.InitState`, pagpaparehistro ng data at mga link ng `NavMesh`, at `NavMeshSurface.BuildNavMesh`. |
 | Direktang pag-render | `Camera.Render*`, mga command buffer ng camera, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` at `GraphicsBuffer.SetData` / `GetData`. |
 | Mga API ng CVR | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage`. |
@@ -95,7 +95,7 @@ Direktang isinulat ang mga binding para sa mga tawag na nangangailangan ng espes
 
 Ang mga tawag sa Unity na kailangang bantayan ay dumadaan sa mga guard (`WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards` at `WasmInputGate`) na sumusuri kung valid ang mga argument at naglilimita sa mga value sa itinakdang range. Nasa [seksiyon tungkol sa mga guard sa Mga limitasyon](limits.md#guards) ang listahan.
 
-Sa mga naunang build, kasama sa parehong linker ang binder na `Legacy2022Links` para sa compatibility sa Unity 2022. Dahil hindi na ito nirerehistro ng kasalukuyang build ng laro, mga stub na walang ginagawa ang katumbas ng mga lumang pangalan ng import. Nakalista ang mga pangalang iyon sa [Mga API na Hindi Available](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds).
+May binder din ang laro para sa compatibility sa Unity 2022, ang `WasmScripting.Bindings.Legacy2022.Legacy2022Links`. Huli itong tinatawag ng `RegisterWorld` at `RegisterProp`, at pinapayagan itong palitan ang mga nakarehistrong binding na kapangalan ng mga idinaragdag nito. Pareho ang binder sa dalawang linker. Para sa mga lumang pangalan ng import na ginagamit pa ng CCK module (`Rigidbody_get_velocity_1`, `PhysicMaterial_*`, `Object_fn_GetInstanceID_1` at humigit-kumulang 130 pa), tinatawag nito ang mga katumbas na member sa Unity 6. Nakalista ang mga ito sa [Mga import para sa compatibility](api/unity-surface.md#compatibility-imports).
 
 Ganito ang anyo ng mga pangalan ng import: `<Type>_<kind>_<Member>_<overload>`, gaya ng `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` at `GameObject_ctor_2`. Sa module na `CVR` nag-i-import ang mga API ng CVR (`Player_fn_GetUserId_1`), samantalang ginagamit ng mga API ng Unity ang module na kapangalan ng kani-kanilang namespace (`UnityEngine`, `TMPro`, ...).
 

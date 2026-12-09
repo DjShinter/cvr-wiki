@@ -3,7 +3,7 @@ title: "AvatarAPI"
 description: "Globaali AvatarAPI-muuttuja ja Avatar-objekti. Avatarin tunniste, korkeus, luut ja Animator-parametrit sekä kuvan pyytäminen."
 tags: [lua, api, avatar]
 source: "ABI_RC.API.Avatar (Assembly-CSharp.dll)"
-sourceHash: "09544e088ea5"
+sourceHash: "0be8ec55795d"
 ---
 
 `AvatarAPI` antaa skriptille pääsyn kahteen avatariin. `AvatarAPI.LocalAvatar` viittaa paikallisen pelaajan avatariin ja `AvatarAPI.CurrentAvatar` avatariin, jossa skripti suoritetaan. [Avatar](#avatar)-objektin kautta voi lukea avatarin tunnisteen, korkeuden, humanoidiluut ja Animator-parametrit sekä pyytää avatarin kuvan. Avatarin lataamisesta ja tyhjentämisestä ilmoittavat takaisinkutsut kuvataan kohdassa [Avatarin tapahtumat](./events#avatar-events).
@@ -58,9 +58,7 @@ sourceHash: "09544e088ea5"
 
 `SetParameter` noudattaa samoja sääntöjä kuin muut [parametrien kirjoitusmetodit](/avatars/parameter-setters/). Koska [ydinparametreja](/avatars/animator-parameters/) voi vain lukea, metodi ohittaa esimerkiksi parametreihin `MovementX` ja `GestureLeft` kohdistuvat kirjoitukset antamatta ilmoitusta. Paikallisen pelaajan avatarilla peli välittää kutsun `PlayerSetup.ChangeAnimatorParam`-metodille, jolloin synkronoitavien parametrien arvot välittyvät muille pelaajille ja AAS-valikko päivittyy. Jos kohteena on toisen pelaajan avatar, arvo muuttuu vain paikallisessa peliasiakkaassa.
 
-:::note[Tulossa public-nightly-haaraan]
-Buildista 27075534 (2026-12-02) alkaen `SetParameter` ohittaa liukuluku-, kokonaisluku- tai totuusarvoparametrin kirjoituksen, jos annettu arvo on sama kuin pelin viimeksi kyseiseen parametriin kirjoittama arvo. Kirjoitus ohitetaan silloinkin, kun parametri on välillä muuttunut suoraan Animatorissa esimerkiksi Luan `Animator`-kirjoitusmetodin kautta. Laukaisinparametrit ovat poikkeus, sillä ne laukeavat uudelleen jokaisella kutsulla. Käytä samalle parametrille vain yhtä kirjoitustapaa, jos saman arvon pitää vaikuttaa myös seuraavalla kirjoituskerralla. Tarkemmat tiedot ovat sivulla [Parametrien asettaminen](/avatars/parameter-setters/).
-:::
+`SetParameter` ohittaa liukuluku-, kokonaisluku- tai totuusarvoparametrin kirjoituksen, jos annettu arvo on sama kuin pelin viimeksi kyseiseen parametriin kirjoittama arvo. Kirjoitus ohitetaan silloinkin, kun parametri on välillä muuttunut suoraan Animatorissa esimerkiksi Luan `Animator`-kirjoitusmetodin kautta. Laukaisinparametrit ovat poikkeus, sillä ne laukeavat uudelleen jokaisella kutsulla. Käytä samalle parametrille vain yhtä kirjoitustapaa, jos saman arvon pitää vaikuttaa myös seuraavalla kirjoituskerralla. Tarkemmat tiedot ovat sivulla [Parametrien asettaminen](/avatars/parameter-setters/).
 
 Käyttöoikeus ei riipu skriptityypistä eikä omistajasta, joten myös maailma- tai propskripti voi asettaa paikallisen pelaajan avatarin parametreja.
 

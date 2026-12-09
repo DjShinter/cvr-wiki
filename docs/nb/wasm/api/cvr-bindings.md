@@ -3,12 +3,12 @@ title: Vertsfunksjoner i CVR
 description: "Alle importene i WASM-modulen CVR (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage) med oversikt over hvilke lenkere som har bindingene, og hvilke tilgangskrav som gjelder."
 tags: [wasm, api, cvr]
 source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
-sourceHash: "0faae41ce16c"
+sourceHash: "95a35387bbbf"
 ---
 
 Alle funksjoner som er spesifikke for CVR, fra håndtering av spillere og propper til nettverk og fillagring, går gjennom importmodulen `CVR`. Modulen inneholder 226 håndskrevne vertsfunksjoner med navn som `Player_fn_GetUserId_1`. Bare verdensskript har bindinger for World, WorldSettings, WorldPermissions og FileStorage, mens de øvrige funksjonene har bindinger for både verdener, propper og avatarer. De fleste lesemetodene kjører uten `CheckAccess`, mens metodene som endrer tilstanden, kontrollerer både eier og tilgangsområde.
 
-Tabellene gjelder CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86) sammen med spillbuilden public-scripting 2026-11-28 (build 27001621). CCK-modulen importerer alle de 226 funksjonene under de samme navnene som i spillet. Den deklarerer i tillegg 12 `CVRClone_*`-importer som spillet mangler. Kode som bruker `CVR.CVRClone`, kan dermed kompileres, men får bare en stub uansett skripttype. Se [API-er som ikke er tilgjengelige](not-exposed.md#in-the-module-but-not-callable).
+Tabellene gjelder CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86) sammen med spillbuilden public-scripting fra 2026-12-08 (build 27217775), den stabile utgaven 2026.4.0 med skriptstøtte. CCK-modulen importerer alle de 226 funksjonene under de samme navnene som i spillet. Den deklarerer i tillegg 12 `CVRClone_*`-importer som spillet mangler. Kode som bruker `CVR.CVRClone`, kan dermed kompileres, men får bare en stub uansett skripttype. Se [API-er som ikke er tilgjengelige](not-exposed.md#in-the-module-but-not-callable).
 
 ## Importnavn og tabellforklaring [#conventions]
 

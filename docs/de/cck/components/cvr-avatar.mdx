@@ -2,7 +2,7 @@
 title: "CVR Avatar"
 description: "Hauptkomponente am Wurzelobjekt des Avatars, über die sich Blick- und Sprachposition, Viseme, Blinzeln und Advanced Avatar Settings konfigurieren lassen."
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
-sourceHash: "0c32909f1231"
+sourceHash: "6fb9072bd0ef"
 ---
 
 `CVRAvatar` ist die erforderliche Beschreibungskomponente am Wurzelobjekt jedes Avatars. Dort werden die Blick- und Sprachposition, die Augenbewegungen, das Blinzeln und die Viseme sowie Advanced Tagging und die Advanced Avatar Settings eingerichtet.
@@ -123,6 +123,8 @@ Das Enum `SettingsType` umfasst `Toggle`, `Dropdown`, `Color`, `Slider`, `Joysti
 | Joystick 2D | Erlaubt die Auswahl einer Position auf einer Fläche, deren Maßstab durch `Range Min` und `Range Max` festgelegt ist. |
 | Joystick 3D | Kombiniert eine zweidimensionale Fläche mit einem vertikalen Schieberegler zur Auswahl einer 3D-Koordinate. |
 | Input Single / Input Vector 2 / Input Vector 3 | Bietet Eingabefelder für einen, zwei oder drei Float-Werte. |
+
+Im aktuellen Spiel-Build lässt sich der Standardwert eines Eintrags vom Typ Material Color auch aus den Spielerfarben des Avatarträgers übernehmen. Der Typ `ABI.CCK.Scripts.CVRAdvancedAvatarSettingMaterialColor` in `Assembly-CSharp.dll` enthält dafür das Feld `defaultSource`. Die Standardeinstellung `Custom` behält den Standardwert des Eintrags bei. `Primary`, `Secondary` und `Emission` übernehmen die jeweils aktuelle Primär-, Sekundär- oder Emissionsfarbe des Avatarträgers. In CCK 4.0.3 Preview.2 fehlt dieses Feld noch. Einträge, die mit dieser Version erstellt werden, verwenden daher ihren eigenen Standardwert.
 
 ## Render-Einstellungen für die Ego-Perspektive (veraltet) [#first-person-render-settings-deprecated]
 

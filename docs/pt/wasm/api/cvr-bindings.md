@@ -3,12 +3,12 @@ title: Funções do host do CVR
 description: "Referência de todas as importações do módulo WASM do CVR (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions e FileStorage), com a disponibilidade por linker e as verificações de acesso."
 tags: [wasm, api, cvr]
 source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
-sourceHash: "0faae41ce16c"
+sourceHash: "95a35387bbbf"
 ---
 
 O módulo de importação `CVR` reúne tudo o que um script pode chamar da API específica do ChilloutVR, desde funções para jogadores e props até rede e armazenamento de arquivos. São 226 funções do host escritas manualmente, com nomes como `Player_fn_GetUserId_1`. Os grupos World, WorldSettings, WorldPermissions e FileStorage são exclusivos de scripts de mundos, e os demais atendem também a scripts de props e avatares. A maioria dos métodos de consulta dispensa `CheckAccess`, enquanto os métodos que alteram o estado verificam o proprietário e o escopo.
 
-As tabelas se referem ao CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86) em conjunto com a build do jogo de 2026-11-28 na branch public-scripting (build 27001621). O módulo do CCK importa as 226 funções com os mesmos nomes usados no jogo e declara mais 12 importações `CVRClone_*` que o jogo não define. Assim, scripts que usam `CVR.CVRClone` compilam, mas só encontram uma implementação vazia em qualquer contexto. Consulte [APIs não expostas](not-exposed.md#in-the-module-but-not-callable).
+As tabelas se referem ao CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86) em conjunto com a build 27217775 do jogo, publicada na branch public-scripting em 2026-12-08 e correspondente à versão estável 2026.4.0 com suporte a scripts. O módulo do CCK importa as 226 funções com os mesmos nomes usados no jogo e declara mais 12 importações `CVRClone_*` que o jogo não define. Assim, scripts que usam `CVR.CVRClone` compilam, mas só encontram uma implementação vazia em qualquer contexto. Consulte [APIs não expostas](not-exposed.md#in-the-module-but-not-callable).
 
 ## Convenções [#conventions]
 

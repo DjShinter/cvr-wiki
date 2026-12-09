@@ -3,12 +3,12 @@ title: CVR-værtsfunktioner
 description: "Samlet reference over importerne i WASM-modulet CVR (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage) med angivelse af linkere og adgangskrav."
 tags: [wasm, api, cvr]
 source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
-sourceHash: "0faae41ce16c"
+sourceHash: "95a35387bbbf"
 ---
 
 Alle kald fra WASM-scripts til CVR's egne funktioner går gennem importmodulet `CVR`, fra opslag af spillere og props til netværk og fillager. Modulet indeholder 226 håndskrevne værtsfunktioner med navne som `Player_fn_GetUserId_1`. Kun verdensscripts har bindinger til World, WorldSettings, WorldPermissions og FileStorage, mens resten af modulet er bundet for verdensscripts, propscripts og avatarscripts. De fleste læsemetoder kører uden at kalde `CheckAccess`, mens metoder, der ændrer tilstand, kontrollerer ejer og adgangsområde.
 
-Tabellerne gælder kombinationen af CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86) og klientbuildet public-scripting fra 2026-11-28 (build 27001621). CCK-modulet bruger spillets egne navne, når det importerer de 226 funktioner. Modulet deklarerer desuden 12 `CVRClone_*`-importer, som spillet ikke definerer, så kode med `CVR.CVRClone` kan kompileres, men ved kørsel kalder den en stub i alle indholdstyper (se [API'er uden bindinger](not-exposed.md#in-the-module-but-not-callable)).
+Tabellerne gælder kombinationen af CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86) og klientbuildet public-scripting fra 2026-12-08 (build 27217775), den stabile udgave 2026.4.0 med scripting. CCK-modulet bruger spillets egne navne, når det importerer de 226 funktioner. Modulet deklarerer desuden 12 `CVRClone_*`-importer, som spillet ikke definerer, så kode med `CVR.CVRClone` kan kompileres, men ved kørsel kalder den en stub i alle indholdstyper (se [API'er uden bindinger](not-exposed.md#in-the-module-but-not-callable)).
 
 ## Navne, linkere og adgangskontrol [#conventions]
 

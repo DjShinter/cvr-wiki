@@ -2,7 +2,7 @@
 title: "CVR Avatar"
 description: "Huvudkomponent på avatarens rotobjekt med inställningar för vypunkt, röstposition, visem, blinkningar och Advanced Avatar Settings."
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
-sourceHash: "0c32909f1231"
+sourceHash: "6fb9072bd0ef"
 ---
 
 Varje avatar behöver `CVRAvatar` på sitt rotobjekt. Där anges vypunktens position och röstpositionen samt inställningarna för ögonrörelser, blinkningar, visem, avancerad taggning och Advanced Avatar Settings.
@@ -123,6 +123,8 @@ Uppräkningstypen `SettingsType` har värdena `Toggle`, `Dropdown`, `Color`, `Sl
 | Joystick 2D | Tvådimensionell yta för att välja en position. `Range Min` och `Range Max` bestämmer skalan. |
 | Joystick 3D | Tvådimensionell yta och lodrätt reglage som tillsammans anger en 3D-koordinat. |
 | Input Single / Input Vector 2 / Input Vector 3 | Numeriska fält för ett, två respektive tre flyttal. |
+
+I den aktuella spelbuilden kan en Material Color-post också hämta sitt standardvärde från avatarbärarens spelarfärger. Posttypen `ABI.CCK.Scripts.CVRAdvancedAvatarSettingMaterialColor` i `Assembly-CSharp.dll` har fältet `defaultSource`. Med standardalternativet `Custom` behålls postens eget standardvärde, medan `Primary`, `Secondary` och `Emission` använder bärarens aktuella spelarfärg av respektive typ. Fältet saknas i CCK 4.0.3 Preview.2, så poster som byggs med den versionen använder sitt eget standardvärde.
 
 ## Renderingsinställningar för förstapersonsvyn (utfasade) [#first-person-render-settings-deprecated]
 

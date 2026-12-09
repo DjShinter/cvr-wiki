@@ -2,7 +2,7 @@
 title: Mga halimbawa sa context ng prop
 description: "Saklaw at mga limitasyon ng WASM script sa prop, kasama ang mga paraang angkop sa context na ito."
 tags: [wasm, examples, prop]
-sourceHash: "e6a9eda3d479"
+sourceHash: "8fc481508a6d"
 ---
 
 Tumatakbo ang script ng prop sa bawat client na naglo-load nito. Pinapayagan ng pagsusuri sa saklaw ang pagsulat sa sariling hierarchy ng prop, samantalang tinatanggihan ang pagsulat sa world, mga avatar o ibang prop. Sa client ng nag-spawn, `Self` ang context ng may-ari, kaya sa client lamang na iyon maaaring alisin ng script ang prop. Nire-reset ang buong state ng script kapag nag-despawn ang prop.
@@ -17,7 +17,7 @@ Kasama ang `LocalPlayer` at `LocalPlayer.CharacterController` sa mga binding na 
 
 ## Mga limitasyon ng script ng prop [#what-prop-scripts-cannot-do]
 
-Para lamang sa world ang mga binding ng `FileStorage`, `WorldPermissions`, `WorldSettings` at `World`, kaya mga stub na walang ginagawa ang mga tawag sa mga ito sa prop module. Hindi rin magagamit ang mga type ng Unity na para lamang sa world (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`). Hindi makagagawa ng object ang script ng prop dahil mga stub ang `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` at lahat ng constructor ng texture.
+Para lamang sa world ang mga binding ng `FileStorage`, `WorldPermissions`, `WorldSettings` at `World`, kaya mga stub na walang ginagawa ang mga tawag sa mga ito sa prop module. Hindi rin magagamit ang mga type ng Unity na para lamang sa world (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`), maliban sa isang overload ng `Graphics.DrawMeshInstanced` at sa `RenderParams.lightProbeProxyVolume`. Limitado rin ang paggawa ng object sa script ng prop dahil mga stub ang `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` at mga constructor ng texture. Magagamit ang `new PhysicMaterial(...)` at ang overload ng `new Texture2D(...)` na may walong argument dahil binibigyan ng laro ang prop ng binding para sa dalawa sa pamamagitan ng mga import para sa compatibility sa Unity 2022.
 
 Hindi maaaring tawagin ang `Prop.Destroy()` sa client ng manlalarong nakakakita sa prop dahil kailangan ng binding ang context ng may-ari na `Self`. Ang VM ng nag-spawn at mga world script lamang ang maaaring tumawag dito. Hanggang sa hierarchy ng root ng prop ang saklaw ng pagbabago sa mga transform, at hindi maaaring magsulat ng input ang script ng prop dahil sa VM lamang ng world nagkakabisa ang `CVRInput.Set*`.
 

@@ -3,7 +3,7 @@ title: "Player Material Parser"
 description: "原用于向材质写入玩家位置的组件，现已弃用。游戏改用全局着色器数组提供这些位置。"
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "fe4aaff44643"
+sourceHash: "9a4d637b5d05"
 ---
 
 Player Material Parser 已弃用，在游戏中不再生效。CCK 仍在类中保留目标材质和属性名，游戏端的 `PlayerMaterialParser` 则只保留了空壳，着色器现通过全局着色器属性获取玩家位置。
@@ -45,9 +45,7 @@ float4 _CVR_PlayerRightFootPositions[255];
 
 迁移旧着色器时，为原有的默认属性名补上 `_CVR_` 前缀。
 
-:::note[public-nightly 即将生效的变更]
-从构建版本 27075534（2026-12-02）起，游戏不再提供远端玩家的实际骨骼位置。胸部、手部和脚部条目的 XYZ 分量均为零，手部条目的 `w` 分量仍保存手势值。远端 avatar 处于显示状态时，头部位置以根节点为起点，沿根节点自身的向上轴偏移，偏移量为网络同步的眼睛高度。髋部位置直接取自网络同步的位姿，不读取用于渲染的髋部骨骼。若远端 avatar 已被游戏停用，则只保留根节点位置，头部和髋部也归零。因此，着色器读取远端 avatar 的肢体位置时，得到的是坐标原点。
-:::
+条目 `0` 对应本地玩家，记录实际骨骼位置。游戏不会提供远端玩家的实际骨骼位置。胸部、手部和脚部条目的 XYZ 分量均为零，手部条目的 `w` 分量仍保存手势值。远端 avatar 处于显示状态时，头部位置以根节点为起点，沿根节点自身的向上轴偏移，偏移量为网络同步的眼睛高度。髋部位置直接取自网络同步的位姿，不读取用于渲染的髋部骨骼。若远端 avatar 已被游戏停用，则只保留根节点位置，头部和髋部也归零。因此，着色器读取远端 avatar 的肢体位置时，得到的是坐标原点。2026.4.0 之前，远端玩家的条目取自用于渲染的骨骼。
 
 ## 源码 [#source]
 

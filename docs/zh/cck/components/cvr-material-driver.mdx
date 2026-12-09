@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "通过可由动画控制的槽位设置一个或多个 Renderer 的材质属性，每个组件最多可驱动 16 个材质。"
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "832fd6a703a7"
+sourceHash: "ae755ef83581"
 ---
 
 CVR Material Driver 提供 16 个可由动画控制的槽位，每个槽位包含四个浮点值。将一个槽位绑定到 Renderer 上某个材质的指定属性后，即使同一网格上的多个材质共用一个着色器，也能通过动画单独驱动所绑定的材质。
@@ -44,9 +44,7 @@ CVR Material Driver 提供 16 个可由动画控制的槽位，每个槽位包�
 
 游戏直接修改 Renderer 的共享材质，省去了调用 `Renderer.materials` 为每个受驱动的 Renderer 分别创建材质副本的开销。因此，同一内容中共用该材质的其他 Renderer 也会显示这些变化。
 
-:::note[public-nightly 即将提供的功能]
-从构建版本 26961388（2026-11-27）起，游戏不再为每个已加载的 avatar 和道具副本分别复制所有材质。实验性设置 `ExperimentalContentFilterMinimalInstancing` 默认开启。开启时，只有材质使用渲染纹理、内容带有 Lua 或 WASM 脚本，或观看者的内容过滤器替换了着色器，游戏才会复制材质。其余材质直接取自资源包，由同一 avatar 或道具的所有已加载副本共用。由于 CVR Material Driver 会写入共享材质，即使只有一个副本的 Animator 驱动了该组件，写入的值也可能反映在当前实例中该 avatar 或道具的所有副本上。
-:::
+游戏不会为每个已加载的 avatar 和道具副本分别复制所有材质。实验性设置 `ExperimentalContentFilterMinimalInstancing` 默认开启。开启时，只有材质使用渲染纹理、内容带有 Lua 或 WASM 脚本，或观看者的内容过滤器替换了着色器，游戏才会复制材质。其余材质直接取自资源包，由同一 avatar 或道具的所有已加载副本共用。由于 CVR Material Driver 会写入共享材质，即使只有一个副本的 Animator 驱动了该组件，写入的值也可能反映在当前实例中该 avatar 或道具的所有副本上。2026.4.0 之前，每个已加载的副本都使用独立的材质，因此不会发生这种情况。
 
 ## 相关组件 [#related]
 

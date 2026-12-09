@@ -3,7 +3,7 @@ title: "Override-Slots und Layer"
 description: "Namen der Override-Slots für Animationsclips (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), Namenskonstanten für Animator-Layer und Gewichtung der Hand-Layer bei Legacy-Emotes."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "3271920252fd"
+sourceHash: "70408c688bcd"
 ---
 
 Für Emotes, Toggles, Sitzanimationen und die Todesanimation sucht das Spiel im `AnimatorOverrideController` des Avatars nach fest benannten Override-Slots. Auch vier Animator-Layer spricht das Spiel über feste Namen an. Während eines Legacy-Emotes setzt es die Gewichtung von `LeftHand` und `RightHand` auf `0`, damit die Handanimationen die Emote-Animation nicht überlagern.
@@ -44,17 +44,18 @@ Das Menü bezieht auch die Namen der Toggles aus den eingesetzten Clips (`Avatar
 
 ### `LocSitting` [#locsitting]
 
-Wenn ein Sitz eine eigene Sitzanimation vorgibt, nutzt `CVRSeat` diesen Slot. `PlayerSetup.SetSittingAnimation(AnimationClip clip)` setzt dazu den Clip mit dem folgenden Aufruf.
+Wenn ein Sitz eine eigene Sitzanimation über `overrideAnimation` vorgibt, nutzt `CVRSeat` diesen Slot. Wechselt der Sitz eines Spielers, übernimmt `PlayerBase.SetSeat` die Animation wie folgt.
 
 ```csharp
-base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
+if (overrideAnimation != null)
+    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
+else
+    AnimatorManager.RestoreOverrideAnimation("LocSitting");
 ```
 
-Im Standard-Controller gibt es keinen gleichnamigen Standardclip, da der Slot ausschließlich als Ziel für ein Clip-Override dient.
+Das geschieht auf allen Clients, sodass auch andere Spieler die Sitzanimation sehen. Empfangende Clients ermitteln den Sitz anhand des Sitz-Flags und des Bewegungsbezugsobjekts, an dem der Spieler hängt. Wird der Avatar geladen oder gewechselt, während der Spieler sitzen bleibt, setzt das Spiel den Clip erneut ein. Vor 2026.4.0 erhielt nur die lokale Kopie des Avatars die Animation des Sitzes.
 
-:::note[Vorschau in public-nightly]
-Seit Build 27075534 (2026-12-02) wird die vom Sitz vorgegebene Animation auf allen Clients in den Slot `LocSitting` des betreffenden Avatars eingetragen, sodass auch andere Spieler sie sehen. Wird der Avatar geladen oder gewechselt, während der Spieler sitzen bleibt, setzt das Spiel die Sitzanimation erneut ein.
-:::
+Im Standard-Controller gibt es keinen gleichnamigen Standardclip, da der Slot ausschließlich als Ziel für ein Clip-Override dient.
 
 ### `Emote3` (Todesanimation) [#emote3-death-animation]
 

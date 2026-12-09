@@ -3,7 +3,7 @@ title: Dateispeicher
 description: Dauerhafte Dateispeicherung für Weltskripte, Dateiformat auf dem Datenträger, Freigabe des Speicherkontingents und Fehler im aktuellen Spiel-Build.
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1c1571744847"
+sourceHash: "e0f2cca18d79"
 ---
 
 Mit dem Dateispeicher können ausschließlich Weltskripte Daten so speichern, dass sie über das Ende einer Sitzung hinaus erhalten bleiben. Pro Welt legt das Spiel die Dateien unterhalb der lokalen Anwendungsdaten in `ChilloutVR/WorldData/{worldId}/LocalStorage/` ab und maskiert jede Datei per XOR mit einem zufälligen Schlüssel von 128 Byte. Da die API Dateien über ihren Namen anspricht und das Spiel sie unter dem daraus berechneten Hashwert ablegt, verhält sich der Dateispeicher wie ein Schlüssel-Wert-Speicher. Das Speicherkontingent richtet sich nach den Weltberechtigungen und beträgt 4 MB, sofern bei der Anfrage kein höherer Wert angegeben wird.
@@ -109,7 +109,7 @@ Im aktuellen Spiel-Build listet `GetFiles` unabhängig von der Berechtigung säm
 
 ## Vergleich zwischen Spiel und Editor [#differences-in-the-current-game-build]
 
-Der `FileStorageManager` im Spiel (public-scripting, Build 27001621) stammt aus einer älteren Fassung als der in CCK 4.0.3-Preview.2-WASM. Weil der Testmodus im Editor die Fassung aus dem CCK verwendet, kann ein Skript beim Speichern im Play Mode funktionieren und im Spiel dennoch scheitern. Für die Skripterstellung ist deshalb die Spalte zum Spiel-Build maßgeblich.
+Der `FileStorageManager` im Spiel (public-scripting vom 8. Dezember 2026, Build 27217775, stabile Version 2026.4.0 mit Skripting) stammt weiterhin aus einer älteren Fassung als der in CCK 4.0.3-Preview.2-WASM. Weil der Testmodus im Editor die Fassung aus dem CCK verwendet, kann ein Skript beim Speichern im Play Mode funktionieren und im Spiel dennoch scheitern. Für die Skripterstellung ist deshalb die Spalte zum Spiel-Build maßgeblich.
 
 | Aufruf | Aktueller Spiel-Build | CCK 4.0.3-Preview.2-WASM im Editor |
 | --- | --- | --- |

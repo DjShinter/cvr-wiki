@@ -3,7 +3,7 @@ title: Stockage de fichiers
 description: Stockage de fichiers entre les sessions pour les scripts de monde de ChilloutVR, emplacement et format sur disque, quota autorisé par l’utilisateur et problèmes connus dans la version actuelle du jeu.
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1c1571744847"
+sourceHash: "e0f2cca18d79"
 ---
 
 Seuls les scripts de monde peuvent conserver des données d’une session à l’autre. Chaque monde dispose d’un dossier `ChilloutVR/WorldData/{worldId}/LocalStorage/` dans les données d’application locales, où le jeu enregistre les fichiers après avoir masqué le contenu de chacun par un XOR avec une clé aléatoire de 128 octets. Le script accède au fichier par son nom, dont le jeu calcule l’empreinte pour le stockage sur disque. L’API fonctionne ainsi comme un stockage clé-valeur. Le quota relève des autorisations du monde et s’élève à 4 Mo, sauf si la demande porte sur une valeur supérieure.
@@ -111,7 +111,7 @@ Dans la version actuelle du jeu, `GetFiles` répertorie tous les fichiers de `Lo
 
 ## Écarts entre la version actuelle du jeu et le CCK [#differences-in-the-current-game-build]
 
-La version de `FileStorageManager` intégrée au jeu (branche public-scripting, identifiant de build 27001621) est antérieure à celle du CCK 4.0.3-Preview.2-WASM. Comme le mode de test dans l’éditeur utilise la version du CCK, un script qui enregistre correctement les données en Play Mode peut échouer en jeu. Pour écrire le script, prenez comme référence la colonne « Version actuelle du jeu ».
+La version de `FileStorageManager` intégrée au jeu (build 27217775 du 8 décembre 2026, branche public-scripting, version stable 2026.4.0 avec prise en charge des scripts) reste antérieure à celle du CCK 4.0.3-Preview.2-WASM. Comme le mode de test dans l’éditeur utilise la version du CCK, un script qui enregistre correctement les données en Play Mode peut échouer en jeu. Pour écrire le script, prenez comme référence la colonne « Version actuelle du jeu ».
 
 | Appel | Version actuelle du jeu | CCK 4.0.3-Preview.2-WASM dans l’éditeur |
 | --- | --- | --- |

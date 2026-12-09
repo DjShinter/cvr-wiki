@@ -3,12 +3,12 @@ title: Validador de scripts
 description: Editor interactivo para comprobar si un script WasmBehaviour de C# funciona en mundos, props y avatares dentro del entorno aislado de WASM de CVR.
 tags: [wasm, tool, validator]
 full: true
-sourceHash: "0e169378b0bc"
+sourceHash: "47f9ae2d3f43"
 ---
 
 El validador permite pegar o cargar un script de C# para comprobarlo antes de compilar con el CCK. Identifica todos los miembros enlazados de la API que usa el script e indica, por separado para mundos, props y avatares, si cada uso funciona, no tiene efecto, falla o hace referencia a un componente que el juego elimina. Como compila el script con el mismo módulo WASM que usa el CCK, muestra los mismos errores del compilador de C# que aparecerían en Unity. Los clientes de IA pueden realizar las mismas comprobaciones mediante una API o el servidor MCP.
 
-Los datos del validador abarcan los enlaces de la API de la versión actual del juego (Unity 6000.3.26f1) y las implementaciones vacías del CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86). Estos datos se cotejaron con la versión del 28 de noviembre de 2026 de la rama public-scripting (ID de compilación 27001621). Aunque el CCK admite versiones de Unity de la 2021.3.19f1 a la 2022.3.61f1 para compilar, el juego se ejecuta con Unity 6000.3.26f1. La disponibilidad de la API y los enlaces a la documentación corresponden a esa última versión.
+Los datos del validador abarcan los enlaces de la API de la versión actual del juego (Unity 6000.3.26f1) y las implementaciones vacías del CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86). Estos datos se cotejaron con la compilación public-scripting del 8 de diciembre de 2026 (ID 27217775), que corresponde a la versión estable 2026.4.0 con soporte para scripts. Aunque el CCK admite versiones de Unity de la 2021.3.19f1 a la 2022.3.61f1 para compilar, el juego se ejecuta con Unity 6000.3.26f1. La disponibilidad de la API y los enlaces a la documentación corresponden a esa última versión.
 
 <ScriptValidator />
 
@@ -20,7 +20,7 @@ Las tres tarjetas de la parte superior indican si el script funciona en un mundo
 | --- | --- |
 | Funciona | El enlace está disponible para este tipo de contenido y el miembro puede superar la comprobación de acceso. |
 | No hace nada | El miembro es exclusivo de mundos. Un script de prop o avatar que lo use se puede compilar y cargar, pero el juego ejecuta una implementación vacía que devuelve cero, false, un valor vacío o un objeto no nulo con el identificador `0`, sin generar ningún error. El validador también señala los constructores exclusivos de mundos que se usan en props, como `new Material(...)`. |
-| Lanza una excepción | En la versión actual del juego, las llamadas a miembros sujetos a una comprobación de acceso lanzan una excepción en avatares, ya que los scripts de avatar carecen de contexto de propietario. Este estado también se aplica a los pocos miembros que lanzan `NotImplementedException` en cualquier tipo de contenido (`World.Name`, `Player.SetOriginPosition`) y a los tipos que el módulo del CCK no incluye (`PhysicsMaterial`). |
+| Lanza una excepción | En la versión actual del juego, las llamadas a miembros sujetos a una comprobación de acceso lanzan una excepción en avatares, ya que los scripts de avatar carecen de contexto de propietario. Este estado también se aplica a los pocos miembros que lanzan `NotImplementedException` en cualquier tipo de contenido (`World.Name`, `Player.SetOriginPosition`) y a los tipos que el módulo del CCK no incluye, como `PhysicsMaterial`, cuyo nombre en el módulo es `PhysicMaterial`. |
 | Eliminado | Como el componente no figura en la lista de componentes permitidos para ese tipo de contenido, el juego lo elimina al cargarlo y `GetComponent` nunca encuentra una instancia. |
 | Limitado | El miembro funciona con restricciones. En props y avatares puede que solo algunas sobrecargas estén enlazadas, como una de `new Texture2D(...)`, o que el componente se conserve únicamente en el avatar del jugador local. |
 

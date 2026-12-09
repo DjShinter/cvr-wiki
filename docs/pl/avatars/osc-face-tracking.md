@@ -3,7 +3,7 @@ title: "Śledzenie twarzy przez OSC"
 description: "Zapis wartości OSC w komponencie Animator i buforze śledzenia twarzy oraz pełny wykaz parametrów Unified Expressions rozpoznawanych przez moduły OSC w ChilloutVR (oczy, brwi, usta, żuchwa i język)."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "8ac23679be27"
+sourceHash: "171e8157dead"
 ---
 
 Każda wartość zmiennoprzecinkowa wysłana przez OSC na adres `/avatar/parameters/<Name>` trafia zarówno do kolejki parametrów komponentu Animator avatara, jak i do kolejki parametrów śledzenia twarzy. Gdy za śledzenie oczu lub ust odpowiada moduł OSC, parametry wymienione na tej stronie sterują mimiką nawet wtedy, gdy kontroler animacji ich nie deklaruje. Wartości OSC typu `int` i `bool` zmieniają wyłącznie parametr komponentu Animator. Każdy z modułów OSC przestaje zgłaszać dostępność danych, jeśli przez 5 s nie otrzyma żadnego rozpoznawanego parametru.
@@ -120,6 +120,8 @@ Każdy moduł zapamiętuje czas otrzymania ostatniego rozpoznanego parametru. Je
 
 Po powiązaniu serwera OSC z adresem nasłuchu metoda `OSCAvatarModule.SetupOSCQuery` udostępnia wszystkie parametry avatara pod ścieżką `/avatar/parameters/...`. Jeśli aktywny jest moduł śledzenia oczu przez OSC, metoda dodaje też nazwy parametrów oczu z prefiksem `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` i pozostałe), nawet gdy kontroler animacji avatara ich nie deklaruje. Ta sama zasada dotyczy parametrów aktywnego modułu śledzenia ust przez OSC. Zdalny klient OSCQuery może dzięki temu przesyłać dane śledzenia twarzy standardowym kanałem `/avatar/parameters/`, bez konieczności deklarowania każdej ekspresji z osobna przez twórcę avatara.
 
-:::note[Nowości w gałęzi public-nightly]
-Od buildu 27002562 (2026-11-29) gra przyjmuje też dane śledzenia twarzy w jednej wiadomości OSC pod adresem `/tracking/face/v1`. Jej jedynym argumentem jest blok danych binarnych o długości dokładnie 102 bajtów, po jednym bajcie na ekspresję Unified Expressions. Gra przelicza wartości z zakresu od 0 do 255 na wartości od 0 do 1. Moduł śledzenia oczu przez OSC odczytuje pierwsze 26 bajtów, a moduł śledzenia ust pozostałe 76. Gra ignoruje bloki o innej długości. OSCQuery udostępnia też `/avatar/name`, czyli nazwę bieżącego avatara jako ciąg znaków tylko do odczytu, oraz `/avatar/avatarfullfacetracking`, czyli flagę logiczną tylko do odczytu. Flaga jest ustawiona, gdy avatar obsługuje śledzenie twarzy, nie ma synchronizowanego parametru o nazwie z prefiksem `v2/` i działa moduł śledzenia oczu lub ust przez OSC. Aplikacja może odczytać tę flagę, aby zdecydować, czy wysłać blok danych, czy skorzystać z kanału `/avatar/parameters/`.
-:::
+OSCQuery udostępnia też `/avatar/name`, czyli nazwę bieżącego avatara jako ciąg znaków tylko do odczytu, oraz `/avatar/avatarfullfacetracking`, czyli wartość logiczną tylko do odczytu. Flaga przyjmuje wartość prawdziwą, gdy avatar obsługuje śledzenie twarzy, żaden synchronizowany parametr nie ma nazwy zaczynającej się od `v2/` ani zawierającej `/v2/`, a moduł OSC oczu lub ust jest aktywny. Aplikacja wysyłająca dane może na tej podstawie wybrać między opisanym niżej blokiem danych a kanałem `/avatar/parameters/`.
+
+## Blok danych śledzenia twarzy [#face-blob]
+
+Gra przyjmuje także dane śledzenia twarzy w pojedynczym komunikacie OSC pod adresem `/tracking/face/v1`, którego jedynym argumentem jest blok dokładnie 102 bajtów (blob). Każdej ekspresji Unified Expressions odpowiada jeden bajt, a wartości od 0 do 255 są przeliczane na zakres od 0 do 1. Moduł OSC oczu odczytuje pierwsze 26 bajtów, a moduł OSC ust pozostałe 76. Gra pomija blok o innej długości lub komunikat z więcej niż jednym argumentem.

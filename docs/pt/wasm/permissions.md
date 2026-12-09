@@ -3,7 +3,7 @@ title: Permissões e controle de acesso
 description: Como o CVR usa o linker de mundos ou de props e verifica, em cada binding, o contexto de proprietário do script WASM e o escopo do objeto alvo.
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "92bc3c43b6a5"
+sourceHash: "12ac8b74d05c"
 ---
 
 O controle de acesso de scripts WASM funciona em duas camadas. Na primeira, o tipo de conteúdo determina o linker, de modo que as APIs exclusivas de mundos ficam indisponíveis para props e avatares. Na segunda, `WasmAccessManager.CheckAccess` compara o contexto de proprietário do script e o escopo do objeto alvo com as máscaras fixadas no código de cada binding e lança `WasmAccessDeniedException` se alguma delas não permitir o acesso.
@@ -43,7 +43,7 @@ O CCK inclui cópias dos enums de contexto abaixo, como a de `CVRScriptObjectCon
 Embora `Avatar` já não seja um valor de `CVRScriptObjectContext`, o contexto do objeto continua determinando o limite de processamento, conforme descrito em [Limites](limits.md#compute-budget).
 
 :::caution[Verificações de acesso em scripts de avatar nesta build]
-A raiz de um avatar recebe o contexto de proprietário `None`, e nenhuma máscara de proprietário aceita `None`, nem mesmo `Any`. Por isso, na build 27001621 da branch public-scripting, de 2026-11-28, qualquer binding que chame `CheckAccess` falha em scripts de avatar. Ainda é possível usar os bindings que dispensam a verificação, entre eles a maioria dos métodos de consulta do CVR, como `Player.GetAllPlayers` e `Avatar.GetWearer`, além das chamadas de rede. Nos bindings gerados para o Unity, até uma leitura simples como `Transform.position` lança `WasmAccessDeniedException`. Como o modo de teste do CCK no editor sempre usa `Self` / `Any`, a falha só aparece ao testar no cliente do jogo.
+A raiz de um avatar recebe o contexto de proprietário `None`, e nenhuma máscara de proprietário aceita `None`, nem mesmo `Any`. Por isso, na build 27217775 da branch public-scripting, de 2026-12-08, qualquer binding que chame `CheckAccess` falha em scripts de avatar. Ainda é possível usar os bindings que dispensam a verificação, entre eles a maioria dos métodos de consulta do CVR, como `Player.GetAllPlayers` e `Avatar.GetWearer`, além das chamadas de rede. Nos bindings gerados para o Unity, até uma leitura simples como `Transform.position` lança `WasmAccessDeniedException`. Como o modo de teste do CCK no editor sempre usa `Self` / `Any`, a falha só aparece ao testar no cliente do jogo.
 :::
 
 ## Escopo do objeto alvo [#scope-of-a-target-object]

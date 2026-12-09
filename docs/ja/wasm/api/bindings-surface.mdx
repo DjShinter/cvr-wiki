@@ -2,12 +2,12 @@
 title: "バインディング一覧"
 description: "現行のゲームビルドでバインドされている Unity、TMPro、CVR の型とメンバーをすべて掲載しています。ワールド、プロップ、アバターでの利用可否に加え、アクセスチェックの条件とコンポーネントの許可リストも確認できます。"
 tags: [wasm, bindings, reference, explorer]
-sourceHash: "cb9e34e6ba30"
+sourceHash: "3b7260d6ff56"
 ---
 
 現在のゲームビルドでは、WASM スクリプト向けに 333 種類の型と 4,276 個のメンバーがバインドされています。このページではそのすべてを検索できるほか、スクリプトを貼り付けると、コードが使っているバインド済みの API を調べられます。型やメンバーごとに、ワールド、プロップ、アバターのどれで使えるか、どのようなアクセスチェックがかかるか、読み込んだコンテンツにゲームがそのコンポーネントを残すかが分かります。一覧にない型やメンバーは、スクリプトから呼び出せません。
 
-掲載データは、Unity 6000.3.26f1 で動く現在のゲームビルドと CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）をもとに、2026-11-28 の public-scripting（ビルド 27001621）で照合したものです。コンテンツのビルドには、引き続き CCK が対応する Unity 2021.3.19f1 から 2022.3.61f1 までのバージョンを使います。各項目からは、Unity 6000.3 のスクリプトリファレンス、または uGUI、TextMeshPro、AI Navigation の各パッケージのリファレンスを開けます。CVR の型のリンク先は [CVR のホスト関数](cvr-bindings.md)です。
+掲載データは、Unity 6000.3.26f1 で動く現在のゲームビルドと CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）をもとに、スクリプティング対応の安定版 2026.4.0 にあたる、2026-12-08 の public-scripting（ビルド 27217775）で照合したものです。コンテンツのビルドには、引き続き CCK が対応する Unity 2021.3.19f1 から 2022.3.61f1 までのバージョンを使います。各項目からは、Unity 6000.3 のスクリプトリファレンス、または uGUI、TextMeshPro、AI Navigation の各パッケージのリファレンスを開けます。CVR の型のリンク先は [CVR のホスト関数](cvr-bindings.md)です。
 
 下の検索ツールを使うには JavaScript が必要です。JavaScript が使えない環境では、[型リファレンス](/wasm/api/types/)の型別ページを参照できます。たとえば [Physics](/wasm/api/types/unityengine/physics/) のページには、`Raycast`、`SphereCast`、`OverlapSphere` のすべてのオーバーロードが載っています。データは `/assets/wasm-api.json` でも参照でき、プロップに対象を絞る場合は[プロップのスクリプティングガイド](../prop-scripting.md)で要点を確認できます。
 
@@ -20,7 +20,7 @@ sourceHash: "cb9e34e6ba30"
 | Works | このコンテンツ種別でバインドされています。対象が併記されたアクセスチェックを通過すれば動作します。 |
 | Limited | 一部の機能だけが使えます。一部のオーバーロードがワールド専用（プロップでの `new Texture2D(...)` など）、読み取りか書き込みの一方だけが可能、あるいは自分のアバターに限ってコンポーネントが残るといった制限があります。 |
 | Does nothing | ワールド専用です。プロップやアバターでも呼び出しはコンパイルされ、読み込まれますが、ゲーム側ではスタブとして処理されます。戻り値はゼロ、false、空の値、または null ではないものの実体を持たないハンドル `0` のオブジェクトのいずれかで、エラーは発生しません。 |
-| Throws | 呼び出すと例外が発生します。アバターではアクセスチェックのあるすべてのメンバーが該当します。`World.Name` や `Player.SetOriginPosition` など、バインドされているどのコンテンツ種別でも例外をスローするメンバーもあります。`UnityEngine.PhysicsMaterial` は CCK のモジュールにクラスがなく、型名を使ったコードがコンパイルできないため、このバッジが付きます。 |
+| Throws | 呼び出すと例外が発生します。アバターではアクセスチェックのあるすべてのメンバーが該当します。`World.Name` や `Player.SetOriginPosition` など、バインドされているどのコンテンツ種別でも例外をスローするメンバーもあります。`UnityEngine.PhysicsMaterial` は CCK のモジュールにクラスがなく、型名を使ったコードがコンパイルできないため、このバッジが付きます。動作する `UnityEngine.PhysicMaterial` を使います。 |
 | Stripped | このコンテンツ種別の許可リストにないコンポーネントです。ゲームは読み込み時に取り除くため、`GetComponent` では見つかりません。 |
 | Not whitelisted | 許可リストにルールがないコンポーネント型です。すべてのコンテンツ種別で取り除かれます。 |
 | Base class | コンポーネントの抽象基底クラスです。`GetComponent` に指定すると、許可リストにある派生クラスを検索できます。 |
@@ -65,7 +65,7 @@ sourceHash: "cb9e34e6ba30"
 | `CVR.WorldSettings` | インスタンス内のプロップとプレイヤーの表示を切り替えます。 |
 | `CVR.FileStorage` | ワールドでユーザーごとにファイルを保存します。詳しくは[ファイルストレージ](../file-storage.md)を参照してください。 |
 
-`WasmScripting.WorldPermissions` もワールド専用です。複数のコンテンツ種別で使える型にも、ワールドからしか使えないメンバーが数多くあります。対象になるのは、オブジェクトを生成するコンストラクター（`new GameObject`、`new Material`、`new Mesh`、`new RenderTexture`、`new Texture2D` の全オーバーロード）、グローバル設定を書き換えるセッター（`Physics.gravity` や `RenderSettings` の各設定項目）、直接描画に使う API（`Camera.Render`、コマンドバッファーのメソッド、`RenderParams` のコンストラクター）、NavMesh のベイクです。一方、値を生成する `new MaterialPropertyBlock()`、`new Keyframe(...)`、`new Gradient()` などのコンストラクターは、プロップにもバインドされています。検索ツールで「World-only members only」を選択すると、ワールド専用のメンバーをすべて表示できます。
+`WasmScripting.WorldPermissions` もワールド専用です。複数のコンテンツ種別で使える型にも、ワールドからしか使えないメンバーが数多くあります。対象になるのは、オブジェクトを生成するコンストラクター（`new GameObject`、`new Material`、`new Mesh`、`new RenderTexture`、`new Texture2D` のうち引数が 8 個のものを除く全オーバーロード）、グローバル設定を書き換えるセッター（`Physics.gravity` や `RenderSettings` の各設定項目）、直接描画に使う API（`Camera.Render`、コマンドバッファーのメソッド、`RenderParams` のコンストラクター）、NavMesh のベイクです。一方、値を生成する `new MaterialPropertyBlock()`、`new Keyframe(...)`、`new Gradient()` などのコンストラクターは、プロップにもバインドされており、`new PhysicMaterial()` も使えます。`Graphics` と `RenderParams` もワールド専用ですが、引数が 12 個の `Graphics.DrawMeshInstanced` オーバーロードと `RenderParams.lightProbeProxyVolume` は、ゲームの Unity 2022 互換インポートによってプロップにもバインドされています（[互換インポート](unity-surface.md#compatibility-imports)を参照）。検索ツールで「World-only members only」を選択すると、ワールド専用のメンバーをすべて表示できます。
 
 ## CVR の型 [#cvr-types]
 

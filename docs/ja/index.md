@@ -2,7 +2,7 @@
 title: cvr.wiki
 description: ChilloutVR のコンテンツ制作に関する非公式リファレンスです。CCK コンポーネントの使い方から、アバター制作、WASM や Lua でのスクリプティングまでを扱います。
 tags: [cvr, overview]
-sourceHash: "a633c58d0920"
+sourceHash: "5d5b610eb5d4"
 ---
 
 cvr.wiki は、ChilloutVR で使うアバターやプロップ、ワールド、スクリプトを制作するための非公式リファレンスです。各ページの内容は現行の CCK（4.0.3）とゲームビルドに照らして確認しており、制作するものに応じて、以下のセクションから必要な情報を探せます。
@@ -22,4 +22,4 @@ cvr.wiki は、ChilloutVR で使うアバターやプロップ、ワールド、
 
 記載内容の確認には、実際に配布されている CCK と WASM CCK のパッケージ、および現行のゲームビルドを使用しています。実装を参照しやすいよう、必要に応じてページの `source:` フィールドに、対象のクラス名と DLL を `ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)` の形式で記載しています。
 
-本サイトと Alpha Blend Interactive の間に組織上の関係はありません。
+本サイトは、ChilloutVR を手がける Disconeering LLC および ChilloutVR Team のいずれとも組織上の関係はありません。

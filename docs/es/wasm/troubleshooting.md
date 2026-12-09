@@ -2,7 +2,7 @@
 title: Solución de problemas
 description: Síntomas, causas y soluciones de los fallos más frecuentes al compilar y ejecutar scripts de WASM para CVR.
 tags: [wasm, troubleshooting]
-sourceHash: "9e8248ab9852"
+sourceHash: "46b629471d2f"
 ---
 
 Esta guía describe los fallos más frecuentes al escribir scripts de WASM para CVR y explica cómo reconocerlos, por qué se producen y qué cambios los corrigen. Abarca los fallos de compilación en Unity y de publicación con el CCK, los que aparecen al ejecutar el script en CVR y los problemas de lógica relacionados con los permisos, la serialización, la red y el almacenamiento.
@@ -54,8 +54,8 @@ Si una llamada no tiene efecto y el registro no muestra ningún mensaje, la caus
 | Causa | Comprobación |
 | --- | --- |
 | Un script de prop o de avatar llama a una función exclusiva de mundos. Como el enlazador de props no la incluye, la importación se resuelve con una implementación vacía. | Disponibilidad de la función en [Enlaces de la API](api/bindings-surface.mdx) y [Arquitectura](architecture.md#what-only-the-world-linker-has). |
-| La función no tiene enlace en este cliente. | En el juego, la clase de enlace del tipo, como `WasmScripting.Bindings.UnityEngine.TransformLinks`, o las clases de enlace de CVR, como `PlayerBindings`. |
-| El script llama a una sobrecarga que no está enlazada para props ni avatares, aunque otras sobrecargas del mismo miembro sí lo están. En la versión actual no hay miembros con esa distinción, por lo que el caso solo sería relevante si se introduce en una versión posterior. | La etiqueta del miembro en la [referencia de tipos](api/types/) identifica la sobrecarga disponible. |
+| La función no tiene enlace en este cliente. | En el juego, la clase de enlace del tipo, como `WasmScripting.Bindings.UnityEngine.TransformLinks`, la clase de enlace de compatibilidad `WasmScripting.Bindings.Legacy2022.Legacy2022Links` o las clases de enlace de CVR, como `PlayerBindings`. |
+| El script llama a una sobrecarga que no está enlazada para props ni avatares, aunque otras sobrecargas del mismo miembro sí lo están. En la versión actual, esto ocurre con `new Texture2D(...)` y `Graphics.DrawMeshInstanced`. En cada caso, los props solo disponen de la sobrecarga que añaden las importaciones de compatibilidad con Unity 2022. | La etiqueta del miembro en la [referencia de tipos](api/types/) identifica la sobrecarga disponible. |
 | El módulo del CCK declara la API, pero el juego no la enlaza (`CVR.CVRClone`). | API declaradas a las que no se puede llamar en [API no expuesta](api/not-exposed.md#in-the-module-but-not-callable). |
 | Una llamada con implementación vacía parece devolver un objeto porque entrega el identificador `0`, que no es nulo y pasa la comprobación de nulidad. La siguiente llamada sobre ese resultado puede fallar o actuar sobre un objeto ajeno. | La comprobación del tipo de contenido debe hacerse antes de la llamada, sin depender del valor devuelto. |
 | El nombre del manejador no coincide exactamente con el del evento en `UnityEvents` o `GameEvents`. | El nombre correcto es `OnWorldPermissionsChanged` en lugar de `OnPermissionsResult`. |

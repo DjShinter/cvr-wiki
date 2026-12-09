@@ -2,7 +2,7 @@
 title: "CVR Advanced Avatar Settings Trigger"
 description: "Utlösarvolym på den lokala avataren som ändrar parametrar i Advanced Avatar Settings när en CVR Pointer kommer in i volymen, befinner sig där eller lämnar den."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "0eb2b888ba3c"
+sourceHash: "989365eca0ba"
 ---
 
 Med komponenten CVR Advanced Avatar Settings Trigger på avataren kan en [CVR Pointer](cvr-pointer) ändra en parameter i Advanced Avatar Settings genom att komma i kontakt med en utlösarvolym. Utlösaren kan antingen skriva över parametervärdet med en enda uppgift eller köra separata uppgiftslistor när pekaren kommer in, medan den befinner sig i volymen och när den lämnar den.
@@ -15,9 +15,9 @@ I menyn Add Component visas komponenten som **CVR Advanced Avatar Trigger**. Var
 
 I spelet ärver klassen från `CVRTrigger` och anropar i `Start` metoden `TriggerToContact.Create`. Metoden inaktiverar utlösarkomponenten och lägger till en `ContactReceiver` på samma GameObject. Kontaktmottagaren fungerar bara lokalt och visas med ett cyanfärgat gizmo.
 
-Om objektet har en collider kopierar mottagaren dess form, och spelet inaktiverar sedan collidern såvida den inte verkar användas av en annan komponent. Finns det ingen collider använder mottagaren en box som bestäms av `areaOffset` och `areaSize`. Oavsett form följer volymen det ben eller GameObject som den är underordnad i hierarkin.
+Om objektet har en collider kopierar mottagaren formen från den första collidern. Former från Box Collider, Sphere Collider och Capsule Collider behålls. För andra typer används en kapsel runt colliderns begränsningsvolym. Spelet inaktiverar sedan collidern såvida den inte verkar användas av en annan komponent. Finns det ingen collider använder mottagaren en box som bestäms av `areaOffset` och `areaSize`. Oavsett form följer volymen det ben eller GameObject som den är underordnad i hierarkin.
 
-Inställningarna `isLocalInteractable` och `isNetworkInteractable` överförs till mottagarens `allowSelf` respektive `allowOthers`, medan `allowedTypes` används som mottagarens kollisionstaggar.
+Inställningarna `isLocalInteractable` och `isNetworkInteractable` överförs till mottagarens `allowSelf` respektive `allowOthers`. I avancerat läge används `allowedPointer` som filter om listan innehåller poster, annars används `allowedTypes`. Bara de första 16 posterna används och jämförelsen är skiftlägesokänslig. I enkelt läge finns inget filter. Då aktiveras utlösaren av alla pekare, även de som spelet lägger till på varje avatar. Den lokala spelarens egna händer och fingrar räknas också när `isLocalInteractable` är aktiverat. Sidan om [CVR Pointer](/cck/components/cvr-pointer) beskriver de pekarna, gränsen på 256 pekare och utlösare på den egna avataren samt vilka konfigurationer som slutade fungera när systemet ersatte Unitys colliders i 2026r181.
 
 ## Fält [#fields]
 

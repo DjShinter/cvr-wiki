@@ -3,12 +3,12 @@ title: Skriptvalideraren
 description: En redigerare som kontrollerar C#-skript baserade på WasmBehaviour mot CVR:s WASM-sandlåda och visar hur de fungerar i världar samt på props och avatarer.
 tags: [wasm, tool, validator]
 full: true
-sourceHash: "0e169378b0bc"
+sourceHash: "47f9ae2d3f43"
 ---
 
 I skriptvaliderarens redigerare går det att klistra in eller öppna ett C#-skript för kontroll innan innehållet byggs. Valideraren hittar alla API:er med bindning som skriptet använder och visar för varje anrop om det fungerar, saknar effekt, ger fel eller gäller en komponent som spelet tar bort. Resultaten visas separat för världar, props och avatarer. Eftersom valideraren också kompilerar skriptet med CCK:s egen WASM-byggmodul visas samma kompileringsfel för C# som i Unity. AI-klienter kan köra samma kontroller via ett API eller via MCP-servern.
 
-API-uppgifterna omfattar bindningarna i den aktuella spelbuilden (Unity 6000.3.26f1) och stubbarna i CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86). Underlaget har stämts av mot public-scripting från 2026-11-28 (build 27001621). Innehållet byggs med någon av de Unity-versioner som CCK stöder, från 2021.3.19f1 till 2022.3.61f1. Eftersom själva spelet körs med Unity 6000.3.26f1 är det den versionen som styr vilka API:er som är tillgängliga och vilken dokumentation länkarna går till.
+API-uppgifterna omfattar bindningarna i den aktuella spelbuilden (Unity 6000.3.26f1) och stubbarna i CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86). Underlaget har stämts av mot public-scripting från 2026-12-08 (build 27217775), den stabila versionen 2026.4.0 med skriptstöd. Innehållet byggs med någon av de Unity-versioner som CCK stöder, från 2021.3.19f1 till 2022.3.61f1. Eftersom själva spelet körs med Unity 6000.3.26f1 är det den versionen som styr vilka API:er som är tillgängliga och vilken dokumentation länkarna går till.
 
 <ScriptValidator />
 
@@ -20,7 +20,7 @@ De tre korten högst upp visar om skriptet fungerar i en värld, på en prop res
 | --- | --- |
 | Works | Det finns en bindning för medlemmen i den här innehållstypen, och åtkomstkontrollen kan godkänna anropet. |
 | Does nothing | Medlemmen fungerar bara i världar. På en prop eller avatar går det att kompilera och läsa in skriptet, men anropet går till en stubb som returnerar noll, false, ett tomt värde eller ett objekt som inte är null men har handtaget `0`. Stubben rapporterar inga fel. Valideraren markerar även konstruktorer som bara fungerar i världar, exempelvis `new Material(...)` i ett propskript. |
-| Throws | Anropet kastar ett undantag. I den aktuella spelbuilden gäller det alla medlemmar som gör en åtkomstkontroll när de anropas från ett avatarskript, eftersom avatarskript saknar ägarkontext. Statusen gäller också de få medlemmar som alltid kastar `NotImplementedException` (`World.Name`, `Player.SetOriginPosition`) och de typer som CCK-modulen saknar (`PhysicsMaterial`). |
+| Throws | Anropet kastar ett undantag. I den aktuella spelbuilden gäller det alla medlemmar som gör en åtkomstkontroll när de anropas från ett avatarskript, eftersom avatarskript saknar ägarkontext. Statusen gäller också de få medlemmar som alltid kastar `NotImplementedException` (`World.Name`, `Player.SetOriginPosition`) och de typer som CCK-modulen saknar. För `PhysicsMaterial` används namnet `PhysicMaterial` i skriptkoden. |
 | Stripped | Spelet tar bort komponenten när innehållet läses in eftersom komponenttypen saknas i listan över tillåtna komponenter för innehållstypen. Därför hittar `GetComponent` aldrig någon sådan komponent. |
 | Limited | Medlemmen har begränsat stöd eftersom bara vissa överlagringar har bindning för props och avatarer, till exempel en överlagring av `new Texture2D(...)`. Etiketten används också när spelet bara behåller komponenten på den lokala spelarens avatar. |
 

@@ -3,7 +3,7 @@ title: "AAS 参数同步与保存"
 description: "Advanced Avatar Settings 的 Animator 参数同步条件、3200 位同步预算和同步布局，以及 AAS 菜单的参数命名与预设保存规则。"
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "01935c2abc87"
+sourceHash: "5ce2fa1c31f5"
 ---
 
 在 avatar 上启用 Advanced Avatar Settings（AAS）后，游戏便可将自定义 Animator 参数同步到其他玩家的客户端。同步参数共用 3200 位预算，每个浮点或整数参数占 32 位，每组最多 8 个布尔值占 8 位，预算容纳不下的参数只在本地生效。颜色和摇杆菜单项按带后缀的名称查找参数（`-r`、`-g`、`-b` 或 `-x`、`-y`、`-z`），只有关联到菜单项的参数才有资格保存到预设。
@@ -40,9 +40,7 @@ public const int AAS_BOOL_BYTE_BIT_USAGE = 8;
 
 佩戴者的客户端每次写入同步参数时，都会更新同步载荷并标记发生变化的条目。游戏可以发送附带布局哈希的完整载荷，也可以发送仅按索引列出变更条目的增量。接收端只有在布局哈希和载荷大小均与本地一致时才接受完整载荷，收到增量时则逐条应用。远端 avatar 副本上的改动不会回传给佩戴者。
 
-:::note[public-nightly 分支更新]
-从构建版本 27128313（2026-12-03）起，远端 avatar 等待佩戴者发来首份位姿和设置时，接收端会推迟激活和初始化，从而省去先激活再隐藏的过程。接收端会暂存等待期间收到的完整载荷，在初始化期间、发出远端 avatar 加载完成通知前检查，只有布局哈希和载荷大小都匹配时才应用其中的值。由于激活发生在初始化之前，组件和脚本的 `Awake` 与 `OnEnable` 仍会先于这些值的应用执行。即使接收端拒绝载荷，游戏也会发出加载完成通知。
-:::
+远端 avatar 需要等待佩戴者发来首份位姿和设置时，接收端会让 avatar 保持非活动状态，暂不初始化。等待期间收到的完整载荷会暂存至初始化阶段，在游戏发出远端 avatar 加载完成通知前检查，只有布局哈希和载荷大小均匹配时才应用。由于激活发生在初始化之前，组件和脚本的 `Awake` 与 `OnEnable` 仍会先于这些值的应用执行。即使接收端拒绝载荷，游戏也会发出加载完成通知。2026.4.0 之前，接收端会在等待期间先激活 avatar，再将其隐藏。
 
 ## AAS 菜单项与参数名 [#aas-menu-entries-and-parameter-names]
 
@@ -69,7 +67,7 @@ public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
 
 只有关联了 AAS 菜单项的有效参数才有资格保存，核心参数和由动画曲线控制的参数除外。仅由脚本、驱动器或 OSC 控制的参数只要能纳入同步预算，仍可同步，但不会存入预设。
 
-加载预设时，`ApplyAdvancedSettingsFileProfile(values)` 会逐项调用 `SetParameter` 写入保存的值，并通过 `SendAdvancedAvatarUpdate(name, value, markChange: false)` 通知菜单。`ApplyDefaultAASProfile()` 则以同样的方式应用 avatar 的默认值。
+加载预设时，`ApplyAdvancedSettingsFileProfile(values)` 会逐项调用 `SetParameter` 写入保存的值，并通过 `SendAdvancedAvatarUpdate(name, value, markChange: false)` 通知菜单。`ApplyDefaultAASProfile()` 则以同样的方式应用 avatar 的默认值，游戏只在初始化本地玩家自己的 avatar 时调用此方法。
 
 ## avatar 同步信息 [#inspecting-an-avatar]
 

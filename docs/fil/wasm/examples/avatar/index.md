@@ -2,14 +2,14 @@
 title: Mga halimbawa sa context ng avatar
 description: "Saklaw at mga limitasyon ng WASM script sa avatar sa kasalukuyang build ng laro, kasama ang mga paraang magagamit sa ilalim ng mga limitasyong iyon."
 tags: [wasm, examples, avatar]
-sourceHash: "86c3497fd889"
+sourceHash: "d8da6dcc54a7"
 ---
 
 Sa bawat client na naglo-load ng avatar tumatakbo ang script nito, kasama ang client ng gumagamit ng avatar. Iisang set ng mga binding ang gamit ng module ng avatar at ng prop, kaya mga stub na walang ginagawa ang `FileStorage`, `WorldPermissions`, `WorldSettings` at `World` sa avatar. Higit sa lahat, walang script context ang mga root ng avatar sa kasalukuyang build ng laro, kaya naglalabas ng exception ang bawat tawag na nagsasagawa ng pagsusuri ng access. Basahin ang susunod na seksiyon bago mag-build ng anumang gagana sa avatar.
 
 ## Kasalukuyang suporta sa 4.0.3-Preview.2-WASM [#current-state-on-403-preview2-wasm]
 
-Sa kasalukuyang build ng laro, sa mga root lang ng `CVRSpawnable` (prop) at `CVRWorld` (world) nagtatalaga ng context ang `CVRScriptContext`. Parehong `None` ang context ng object at ng may-ari para sa root ng avatar (`CVRAvatar`). Kaya naglalabas ng `WasmAccessDeniedException` ang bawat binding na nagsasagawa ng pagsusuri ng access. Hindi tumutugma ang `None` sa anumang hinihinging context ng may-ari, kahit sa `Any`.
+Sa kasalukuyang build ng laro (public-scripting 2026-12-08, build 27217775, ang stable release na 2026.4.0 na may suporta sa scripting), sa mga root lang ng `CVRSpawnable` (prop) at `CVRWorld` (world) nagtatalaga ng context ang `CVRScriptContext`. Parehong `None` ang context ng object at ng may-ari para sa root ng avatar (`CVRAvatar`). Kaya naglalabas ng `WasmAccessDeniedException` ang bawat binding na nagsasagawa ng pagsusuri ng access. Hindi tumutugma ang `None` sa anumang hinihinging context ng may-ari, kahit sa `Any`.
 
 Sumasailalim sa pagsusuri ng access ang lahat ng member ng Unity maliban sa `Debug.Log*`, `Object.ToString` at `Object.GetHashCode`. Kaya naglalabas ng exception ang `transform.position`, `Time.time` at `GetComponent`, pati ang mga tawag sa CVR na may pagsusuri, gaya ng `Player.GetUsername`, `LocalPlayer.Respawn` at `Avatar.SetCollisionExcludeLayers`. Hindi kinikilalang nasa saklaw na `Self` ang mga object sa loob ng avatar, kaya tinatanggihan ang mga operasyong nagsusulat, gaya ng `GameObject.SetActive` sa mga child ng mismong avatar. `None` ang ibinabalik ng `WasmUtils.GetOwnerContext()` sa halip na `Self` o `Other`.
 
@@ -29,7 +29,7 @@ Natutukoy ng script kung aling client ang sa gumagamit ng avatar gamit ang `Wasm
 
 ## Mga hindi suportadong operasyon sa avatar [#what-avatar-scripts-cannot-do]
 
-Dahil walang binding para sa avatar ang `FileStorage`, `WorldPermissions`, `WorldSettings` at `World`, walang epekto o abiso kapag tinawag ang mga ito. Hindi rin magagamit ang mga type ng Unity na para lang sa world (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`).
+Dahil walang binding para sa avatar ang `FileStorage`, `WorldPermissions`, `WorldSettings` at `World`, walang epekto o abiso kapag tinawag ang mga ito. Hindi rin magagamit ang mga type ng Unity na para lang sa world (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`). Dumaraan sa pagsusuri ng access ang overload ng `Graphics.DrawMeshInstanced` at ang `RenderParams.lightProbeProxyVolume` na nasa prop linker. Kaya naglalabas ang mga ito ng exception sa avatar, gaya ng mga pangalan mula sa Unity 2022 (`Rigidbody.velocity`, `PhysicMaterial` at iba pa) na gumagana na sa prop.
 
 Tinatanggihan sa pagsusuri ng saklaw ang anumang pagtatangka ng script na baguhin ang mga object sa labas ng root ng sarili nitong avatar. Hindi rin natatanggap ng script sa avatar ang `OnWorldPermissionsChanged` dahil sa mga VM lang ng world nangyayari ang event na ito.
 

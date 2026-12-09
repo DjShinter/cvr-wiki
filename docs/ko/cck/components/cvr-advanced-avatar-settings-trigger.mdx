@@ -2,7 +2,7 @@
 title: "CVR Advanced Avatar Settings Trigger"
 description: "CVR Pointer가 영역에 들어오거나 그 안에 머물거나 영역을 벗어날 때 로컬 아바타의 고급 아바타 설정(AAS) 파라미터를 바꾸는 트리거입니다."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "0eb2b888ba3c"
+sourceHash: "989365eca0ba"
 ---
 
 아바타에 이 컴포넌트를 추가하면 [CVR Pointer](cvr-pointer)가 지정된 영역에 닿을 때 고급 아바타 설정(AAS) 파라미터를 바꿀 수 있습니다. 값을 한 번 덮어쓰도록 설정할 수도 있고, 포인터의 진입과 이탈 시점, 영역 안에 머무는 동안 실행할 작업을 각각 목록으로 지정할 수도 있습니다.
@@ -15,9 +15,9 @@ Add Component 메뉴에서 CVR Advanced Avatar Trigger를 선택해 추가합니
 
 게임에서는 이 컴포넌트의 클래스가 `CVRTrigger`를 상속하며, `Start`에서 `TriggerToContact.Create`를 호출합니다. 이 호출로 트리거 컴포넌트가 비활성화되고 같은 GameObject에 `ContactReceiver`가 추가됩니다. 접촉 수신기는 로컬에서만 동작하며 청록색 기즈모로 표시됩니다.
 
-같은 GameObject에 Collider가 있으면 접촉 수신기가 그 모양을 복사합니다. 그다음 게임은 다른 컴포넌트가 해당 Collider를 사용 중이라고 판단하면 그대로 두고, 그 외에는 비활성화합니다. Collider가 없으면 `areaOffset`과 `areaSize`로 상자 모양의 수신기를 만들며, 두 경우 모두 영역은 부모 본이나 GameObject를 따라 움직입니다.
+같은 GameObject에 Collider가 있으면 수신기는 첫 번째 Collider의 모양을 복사합니다. Box Collider, Sphere Collider, Capsule Collider의 모양은 그대로 사용하고 그 외에는 경계를 감싸는 캡슐로 바꿉니다. 다른 컴포넌트가 사용 중인 것으로 보이지 않으면 게임은 이 Collider를 비활성화합니다. Collider가 없으면 `areaOffset`과 `areaSize`로 상자 모양의 수신기를 만들며, 두 경우 모두 영역은 부모 본이나 GameObject를 따라 움직입니다.
 
-`isLocalInteractable`과 `isNetworkInteractable`의 값은 각각 수신기의 `allowSelf`와 `allowOthers`에 들어가며, `allowedTypes`는 수신기의 충돌 태그로 쓰입니다.
+`isLocalInteractable`과 `isNetworkInteractable`은 각각 수신기의 `allowSelf`와 `allowOthers`에 대응합니다. 고급 모드에서는 `allowedPointer`에 항목이 있으면 이 목록을, 비어 있으면 `allowedTypes`를 필터로 사용합니다. 목록의 처음 16개만 사용하며 대소문자를 구분하지 않습니다. 단순 모드에는 필터가 없어 게임이 모든 아바타에 추가하는 포인터를 비롯해 모든 포인터에 반응합니다. `isLocalInteractable`이 켜져 있으면 로컬 아바타의 손과 손가락 포인터도 트리거를 발동시킵니다. 자동 생성 포인터, 아바타당 포인터 및 트리거 256개 제한, 2026r181에서 이 시스템이 Unity Collider를 대체하면서 동작하지 않게 된 구성은 [CVR Pointer](/cck/components/cvr-pointer)에 나와 있습니다.
 
 ## 필드 [#fields]
 

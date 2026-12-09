@@ -3,7 +3,7 @@ title: 运行时架构
 description: CVR 如何集成 Wasmtime、将宿主绑定分别注册到世界链接器和道具链接器，并为每个内容根对象配置独立的 Store。
 tags: [wasm, architecture]
 source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
-sourceHash: "98627a8e8659"
+sourceHash: "00438b7d8e22"
 ---
 
 每次游戏会话中，CVR 都会创建一个共享的 Wasmtime `Engine` 和两个 `Linker`，即世界链接器和道具链接器。世界模块通过世界链接器实例化，道具和 avatar 模块则使用道具链接器，后者省去了仅限世界的导入项。每个带有已编译模块的内容根对象都有独立的 `Store` 和 `Instance`，调用一旦超出以毫秒计的计算预算，Wasmtime 就会通过 epoch 机制中断执行。下文说明同一个调用为何在道具和世界中表现不同，以及句柄如何引用对象。
@@ -71,14 +71,14 @@ public static void BindWorld(Linker linker) {
 | 道具 | 由内容加载任务中的 `SetupWasmOnGameObject` 加载模块 | `WasmManager.PropLinker` |
 | avatar | 由内容加载任务中的 `SetupWasmOnGameObject` 加载模块 | `WasmManager.PropLinker` |
 
-在 CCK 的编辑器测试模式中，`CVRAssetInfo.type` 同样决定链接器的选择，相关逻辑位于 `WasmScripting.WasmVM`。
+桥接层将选定的链接器传给 `WasmVM.Setup`。在 CCK 的编辑器测试模式中，`CVRAssetInfo.type` 同样决定链接器的选择，相关逻辑位于 `WasmScripting.WasmVM`。
 
 ### 世界链接器的专有接口 [#what-only-the-world-linker-has]
 
 | 类别 | 成员 |
 | --- | --- |
-| 完整绑定类 | `Input`、`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder`。 |
-| 对象创建 | `Object.Instantiate*`、`GameObject.AddComponent`，`new GameObject`、`new Material`、`new Mesh`、`new Texture2D`、`new RenderTexture` 等构造函数，以及 `RenderTexture.GetTemporary`、`Sprite.Create`、`AudioClip.Create` 等方法。 |
+| 完整绑定类 | `Input`、`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder`。兼容性导入项为道具链接器补充了 `Graphics.DrawMeshInstanced` 的一个重载和 `RenderParams.lightProbeProxyVolume`。 |
+| 对象创建 | `Object.Instantiate*`、`GameObject.AddComponent`，`new GameObject`、`new Material`、`new Mesh`、`new Texture2D`（其中一个重载除外）、`new RenderTexture` 等构造函数，以及 `RenderTexture.GetTemporary`、`Sprite.Create`、`AudioClip.Create` 等方法。 |
 | 全局状态写入 | `RenderSettings.*` 的属性写入方法、`Shader.SetGlobal*`、`Physics.gravity`、`Physics2D.gravity`、`Time.timeScale`、`QualitySettings` 的阴影设置、`Random.InitState`、`NavMesh` 数据和导航网格连接的注册，以及 `NavMeshSurface.BuildNavMesh`。 |
 | 直接渲染 | `Camera.Render*`、摄像机命令缓冲区、`ReflectionProbe.RenderProbe`、`Texture2D.ReadPixels`、`GraphicsBuffer.SetData` 和 `GetData`。 |
 | CVR API | `World`、`WorldSettings`、`WorldPermissions`、`FileStorage`。 |
@@ -95,7 +95,7 @@ Unity 的自动生成绑定位于 `WasmScripting.Bindings.<Namespace>` 命名空
 
 风险较高的 Unity 调用会先经过保护类（`WasmEngineGuards`、`WasmGlobalStateGuards`、`WasmShaderGuards`、`WasmTextureGuards`、`WasmInputGate`），由这些类验证参数并将值限制在允许范围内。限制页的[保护机制](limits.md#guards)一节列出了这些保护类。
 
-早期版本曾将 Unity 2022 兼容绑定类 `Legacy2022Links` 注册到两个链接器。由于当前游戏版本已取消注册，旧版导入名称会解析为空存根，具体名称见[未开放的 API](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds)。
+游戏还提供 Unity 2022 兼容绑定类 `WasmScripting.Bindings.Legacy2022.Legacy2022Links`。`RegisterWorld` 和 `RegisterProp` 都在末尾调用该类，并允许覆盖链接器中的同名定义。CCK 模块仍使用旧的导入名称，包括 `Rigidbody_get_velocity_1`、`PhysicMaterial_*`、`Object_fn_GetInstanceID_1` 和另外约 130 个名称。该绑定类将这些调用转给对应的 Unity 6 成员，在两个链接器中的行为相同。完整列表见[兼容性导入项](api/unity-surface.md#compatibility-imports)。
 
 导入名称采用 `<Type>_<kind>_<Member>_<overload>` 格式，如 `Transform_get_position_1`、`Transform_set_position_1`、`Transform_fn_Find_1` 和 `GameObject_ctor_2`。CVR API 从 `CVR` 模块导入（如 `Player_fn_GetUserId_1`），Unity API 则从与各自命名空间同名的模块导入（如 `UnityEngine` 和 `TMPro`）。
 

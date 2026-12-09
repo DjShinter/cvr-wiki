@@ -3,7 +3,7 @@ title: "Powiązania CCK i RCC"
 description: "Typy komponentów CCK i pojazdów Realistic Car Controller, z których skrypty Lua w ChilloutVR korzystają za pośrednictwem modułów CVR.CCK i RCC."
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
-sourceHash: "3e9728a02135"
+sourceHash: "fd579258c6b3"
 ---
 
 Skrypty Lua korzystają z komponentów CCK i obsługi pojazdów za pośrednictwem dwóch modułów. Wywołanie `require("CVR.CCK")` udostępnia 83 typy komponentów CCK wraz z ich typami wyliczeniowymi i kilkoma konstruktorami, a `require("RCC")` ładuje moduł z 20 typami Realistic Car Controller. Przy przenoszeniu starszych skryptów trzeba uwzględnić, że w bieżącym buildzie gry Lua nie ma już dostępu do `CVRAvatarPickupMarker`, `SpawnablePickupMarker` ani `ControlPermission` odtwarzacza wideo.
@@ -58,9 +58,7 @@ Moduł rejestruje 83 typy CCK, zestawione poniżej według zastosowania.
 | `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Sterowanie materiałami i shaderami w trakcie działania gry (`Type`). |
 | `CVRCustomRenderTextureUpdater` | Aktualizuje teksturę typu Custom Render Texture (CRT). |
 
-:::note[Nowości w gałęzi public-nightly]
-Od buildu 27128313 (2026-12-03) klasa opakowująca `CVRCustomRenderTextureUpdater` udostępnia właściwość `updatePeriod : float`. Określa ona odstęp między aktualizacjami w sekundach (`0` oznacza aktualizację w każdej klatce). Skrypty avatarów, propów i światów mogą odczytać tę właściwość niezależnie od właściciela komponentu, a skrypty zdarzeń nie mają do niej dostępu. Zapis jest możliwy tylko wtedy, gdy komponent znajduje się w zawartości, do której należy skrypt (zakres `SELF`). Szczegóły opisuje strona [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
-:::
+Klasa opakowująca `CVRCustomRenderTextureUpdater` udostępnia właściwość `updatePeriod : float`. Określa ona odstęp między aktualizacjami w sekundach (`0` oznacza aktualizację w każdej klatce). Skrypty avatarów, propów i światów mogą odczytać tę właściwość niezależnie od właściciela komponentu, a skrypty zdarzeń nie mają do niej dostępu. Zapis jest możliwy tylko wtedy, gdy komponent znajduje się w zawartości, do której należy skrypt (zakres `SELF`). Szczegóły opisuje strona [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 
 ### Interakcje [#interaction]
 
@@ -104,8 +102,7 @@ Od buildu 27128313 (2026-12-03) klasa opakowująca `CVRCustomRenderTextureUpdate
 | `CVRFaceTracking` | Udostępnia parametry śledzenia twarzy. |
 | `CVRParticleSound` | Odtwarza dźwięk w chwili zderzenia cząstki. |
 
-:::note[Nowości w gałęzi public-nightly]
-Od buildu 27075534 (2026-12-02) klasa opakowująca `CVRFaceTracking` udostępnia poniższe składowe. Obowiązują te same zasady dostępu jak w przypadku dotychczasowych właściwości. Skrypty avatarów, propów i światów mogą odczytywać wartości niezależnie od właściciela komponentu, a skrypty zdarzeń nie mają do nich dostępu. Skrypt może ustawić obie właściwości `PauseBuiltIn` tylko na komponencie w zawartości, do której sam należy (zakres `SELF`). Metoda statyczna jest dostępna przez `CCK.CVRFaceTracking`. Działanie składowych opisuje strona [CVR Face Tracking](/cck/components/cvr-face-tracking).
+Klasa opakowująca `CVRFaceTracking` udostępnia poniższe składowe poza standardowymi polami komponentu. Skrypty avatarów, propów i światów mogą odczytywać wartości niezależnie od właściciela komponentu, a skrypty zdarzeń nie mają do nich dostępu. Skrypt może ustawić obie właściwości `PauseBuiltIn` tylko na komponencie w zawartości, do której sam należy (zakres `SELF`). Metoda statyczna jest dostępna przez `CCK.CVRFaceTracking`. Działanie składowych opisuje strona [CVR Face Tracking](/cck/components/cvr-face-tracking).
 
 | Składowa | Opis |
 | --- | --- |
@@ -113,8 +110,7 @@ Od buildu 27075534 (2026-12-02) klasa opakowująca `CVRFaceTracking` udostępnia
 | `PauseBuiltInGaze : bool` | Właściwość do odczytu i zapisu. Określa, czy komponent może wstrzymać wbudowany ruch oczu, gdy ma przypisanie dla ekspresji kierunku spojrzenia. |
 | `AnySyncExpressions(components, out eyes, out mouth) : bool` | Metoda statyczna zwraca prawdę, jeśli co najmniej jeden aktywny komponent z listy ma włączone śledzenie twarzy i podczas ostatniej lokalnej aktualizacji przetworzył dostępne dane śledzenia oczu (z ustawionym `FaceMesh` w trybie Unified Expressions) lub ust (w dowolnym trybie). Parametry wyjściowe `eyes` i `mouth` wskazują, które dane przetworzono. Metoda pomija wszystkie zdalne kopie. |
 
-Build 27128313 (2026-12-03) usuwa pozostałe składowe wprowadzone w buildzie 27075534, czyli `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions` oraz metody statyczne `AnyBlinkingOverride` i `AnyGazeOverride`. Jeśli skrypt korzystał z tych składowych we wcześniejszym buildzie nocnym, usuń odwołania do nich.
-:::
+W skryptach przygotowanych dla buildów nocnych sprzed wersji 2026.4.0 usuń odwołania do `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride` i `AnyGazeOverride`. Te składowe usunięto przed wydaniem stabilnym.
 
 ### Walka i obrażenia [#combat--damage]
 

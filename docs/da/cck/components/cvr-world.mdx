@@ -3,7 +3,7 @@ title: "CVR World"
 description: "Hovedkomponenten ved upload af en verden med indstillinger for spawnpunkter, respawnhøjde og referencekamera samt valgfrie indstillinger for regler, bevægelse, tyngdekraft og kollisioner."
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
-sourceHash: "6731adc1e799"
+sourceHash: "69562181b912"
 ---
 
 Hver verden skal have præcis én `CVRWorld`, som bestemmer, hvor spillerne spawner og respawner, og hvilke indstillinger deres kameraer bruger. Med Use Advanced Settings slået til kan du også fastlægge reglerne for verdenen, justere bevægelse og tyngdekraft og vælge, hvilke lag der kan kollidere.
@@ -16,7 +16,7 @@ Når du redigerer komponenten, føjer den en [CVR Asset Info](cvr-asset-info) af
 
 | Navn | Type | Standardværdi (CCK) | Beskrivelse |
 | --- | --- | --- | --- |
-| `referenceCamera` | `GameObject` | ingen | Spillet kopierer indstillingerne og Steam Audio-lytterkomponenterne fra referencekameraet til spillernes kameraer. Hvis der ikke er et referencekamera, bruger spillet standardindstillingerne for kameraet. |
+| `referenceCamera` | `GameObject` | ingen | Spillet kopierer indstillingerne og Steam Audio-lytterkomponenterne fra referencekameraet til spillernes kameraer. Spillet overtager ikke kameraets culling mask, så spillerne ser altid alle lag undtagen de reserverede. Se [Lag](/cck/layers). Hvis der ikke er et referencekamera, bruger spillet standardindstillingerne for kameraet. |
 | `spawns` | `GameObject[]` | tom | Listen angiver spawnpunkternes position og rotation. Spillet fjerner tomme poster ved indlæsning og bruger transformen på `CVRWorld`, hvis listen derefter er tom. |
 | `spawnRule` | `SpawnRule` | `Random` | Vælger spawnpunkterne i rækkefølge med `Sequential` (1) eller tilfældigt med `Random` (2). |
 | `spawnRadius` | `float` | `0.5` | Angiver, hvor langt spawnpositionen kan forskydes tilfældigt fra spawnpunktet. Værdien starter på `0.5`, når komponenten tilføjes, og kan ikke sættes lavere end 0. |
@@ -100,6 +100,10 @@ I spillets build findes også følgende metoder.
 | `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Vedligeholder oversigten over instanser af [CVR Video Player](cvr-video-player). |
 | `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Returnerer de beregnede respawngrænser. |
 | `GetReferenceCamera()` | Returnerer den `Camera`, der sidder på `referenceCamera`, hvis den findes (CCK). |
+
+## Afstand til verdens nulpunkt [#distance-from-the-origin]
+
+Spillet holder spillerne inden for 50.000 m fra verdens nulpunkt. Det afviser teleportering ud over grænsen og respawner spillere eller sæder, der ender længere væk. [Indholdsgrænser](/cck/content-limits) beskriver spillets øvrige grænser.
 
 ## Relaterede sider [#related]
 

@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "Überträgt Spielwerte wie Zeit, Eingaben, Eye-Tracking, Rigidbody-Geschwindigkeit und Schadenswerte in Animator-Parameter, benutzerdefinierte Float-Werte oder Variablenpuffer."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "6f73da23f48b"
+sourceHash: "25a671e1a10f"
 ---
 
 Mit einem CVR Parameter Stream lassen sich aktuelle Spielwerte ohne Skript in Inhalte übernehmen. Jeder Eintrag liest einen Wert, etwa die Uhrzeit, eine Eingabe, Eye-Tracking-Daten, die Geschwindigkeit eines Rigidbody oder die Lebenspunkte. Der Wert lässt sich mit einer Konstante verrechnen und wird in einen Animator-Parameter, einen Variablenpuffer, den Animator des lokalen Avatars oder einen Synchronisierungswert eines Spawnables geschrieben.
@@ -77,6 +77,8 @@ Für diese Stream-Typen ist keine zusätzliche Komponente erforderlich.
 | Local Player Left Controller Type | Int | Typ des Controllers für die linke Hand (siehe [Controller-Typen](#controller-types)). |
 | Local Player Right Controller Type | Int | Typ des Controllers für die rechte Hand. |
 | Local Player Full Body Enabled | Bool | Gibt an, ob Full-Body-Tracking aktiv ist und genügend Tracker verfügbar sind. |
+| Local Player Eye Tracking | Bool | Gibt an, ob für den lokalen Spieler Eye-Tracking-Daten vorliegen. |
+| Local Player Mouth Tracking | Bool | Gibt an, ob für den lokalen Spieler Mund-Tracking-Daten vorliegen. |
 | ChatBox Is Typing | Bool | Gibt an, ob der lokale Spieler gerade Text in der ChatBox eingibt. |
 
 #### Controller-Typen [#controller-types]
@@ -120,6 +122,7 @@ Die Eingabewerte sind ohne zusätzliche Komponente verfügbar.
 | Input Movement X / Y | Float | Eingabe für die Bewegung im Bereich von `-1` bis `1`. |
 | Input Look X / Y | Float | Eingabe für die Blickrichtung im Bereich von `-1` bis `1`. |
 | Input Jump | Bool | Gibt an, ob die Sprungeingabe aktiv ist. |
+| Input Gesture Left / Right | Float | Gestenwert der jeweiligen Hand. Entspricht den Animator-Parametern `GestureLeft` und `GestureRight` (siehe [Handgesten](/avatars/hand-gestures/)). |
 
 ### Eingaben für die Fahrzeugsteuerung [#input-car]
 
@@ -154,10 +157,11 @@ Diese Typen sind ausschließlich auf Avataren und Props nutzbar.
 | Seed Owner | Int | CRC32-Prüfsumme der Benutzer-ID des Avatarträgers oder des Spielers, der das Prop gespawnt hat. |
 | Seed Instance | Int | Aus der Instanz-ID des Props abgeleiteter Wert. |
 | Is Owner | Bool | `1`, wenn der lokale Spieler das Prop gespawnt hat oder den Avatar trägt. |
+| Owner Primary Color R / G / B | Float | Farbkanal der primären Spielerfarbe des Besitzers im Bereich von `0` bis `1`. |
+| Owner Secondary Color R / G / B | Float | Farbkanal der sekundären Spielerfarbe des Besitzers. |
+| Owner Emission Color R / G / B | Float | Farbkanal der Emissionsfarbe des Besitzers. Hat der Besitzer die Primärfarbe als Emissionsfarbe gewählt, wird diese verwendet, andernfalls die Sekundärfarbe. |
 
-:::note[Vorschau in public-nightly]
-Seit Build 27128313 (2026-12-03) gibt das Spiel auf Avataren und Props auch die Spielerfarben des Besitzers aus. Für Owner Primary Color, Owner Secondary Color und Owner Emission Color gibt es je einen Float-Wert von `0` bis `1` pro Farbkanal (R, G und B). Als Besitzer gilt der Avatarträger oder der Spieler, der das Prop gespawnt hat. Als Emissionsfarbe dient seine Primärfarbe, falls er sie dafür ausgewählt hat, andernfalls seine Sekundärfarbe. Die IDs sind unter [Parameter-Streams](/avatars/parameter-streams/) aufgeführt.
-:::
+Der Besitzer ist der Avatarträger oder der Spieler, der das Prop gespawnt hat. Die [Parameter-Streams](/avatars/parameter-streams/) führen die IDs aller Typen auf.
 
 ### Transform [#transform]
 
@@ -169,6 +173,8 @@ Die Werte stammen vom Transform des GameObjects, an dem sich der CVR Parameter S
 | Transform Global Rotation X / Y / Z | Float | Eulerwinkel im Weltkoordinatensystem im Bereich von `0` bis `360`. |
 | Transform Local Position X / Y / Z | Float | Position des Transforms im lokalen Koordinatensystem. |
 | Transform Local Rotation X / Y / Z | Float | Eulerwinkel im lokalen Koordinatensystem im Bereich von `0` bis `360`. |
+| Transform Global Scale X / Y / Z | Float | Näherungswert für die Skalierung im Weltkoordinatensystem (lossy scale). |
+| Transform Local Scale X / Y / Z | Float | Lokale Skalierung. |
 
 ### Flüssigkeitsbereiche [#fluid-volume]
 
@@ -236,6 +242,8 @@ Der Stream liest den Wert aus einem [CVR Leg](cvr-leg) am selben oder an einem �
 |---|---|---|
 | Is on ground | Bool | Wahr, wenn das Bein Bodenkontakt hat. |
 
+Vor 2026.4.0 verarbeitete das Spiel Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left, Input Gesture Right, die sechs Skalierungstypen für Transform und die neun Typen für Besitzerfarben noch nicht. Einträge dieser Typen lieferten daher `0`. Mit CCK 4.0.3-Preview.2-WASM erstellte Inhalte, die diese Typen verwenden, funktionieren ab 2026.4.0.
+
 ## Wertverarbeitung [#value-application]
 
 Die Formeln verwenden `value` für den vom Stream gelesenen Wert, `current` für den aktuellen Wert am Ziel und `static` für `staticValue` des Eintrags.
@@ -260,25 +268,6 @@ Bei `Animator`-Zielen verwirft das Spiel den ausgelesenen Parameterwert, sodass 
 :::
 
 Das Spiel kennt für Einträge außerdem den Stream-Typ `DateTimeSecondsUtc`, die Operationen `Clamp`, `Remap` und `ClampRemap` sowie die zusätzlichen Felder `staticValue2` bis `staticValue4`. Da CCK 4.0.3-Preview.2-WASM diese Optionen weder anzeigt noch serialisiert, lassen sie sich dort noch nicht verwenden.
-
-## Stream-Typen ohne Unterstützung im dokumentierten Spiel-Build [#types-the-game-does-not-read-yet]
-
-CCK 4.0.3-Preview.2-WASM zeigt die folgenden Stream-Typen im Inspector an. Da der dokumentierte Spiel-Build (public-scripting, Build 27001621) sie noch nicht unterstützt, liefern entsprechende Einträge `0` und verarbeiten diesen Wert wie jeden anderen. Diese Typen sollten erst mit einem Spiel-Build verwendet werden, der sie unterstützt. Die Beschreibungen geben die Hilfetexte des CCK wieder.
-
-| Stream-Typ | Gruppe im Inspector | Wert (CCK-Hilfetext) |
-|---|---|---|
-| Local Player Eye Tracking | General | `1`, wenn Eye-Tracking-Daten vorliegen, auch vom strahlbasierten Zeiger im Desktop-Modus oder von Tobii. Andernfalls beträgt der Wert `0`. |
-| Local Player Mouth Tracking | General | `1`, wenn Tracking-Daten für den Mund vorliegen, andernfalls `0`. |
-| Input Gesture Left / Right | Input | Erkannte Handgeste (`-1` Open Hand, `0` Neutral, `1` Fist, `2` Thumbs Up, `3` Gun, `4` Point, `5` Peace, `6` Rock n Roll). |
-| Transform Global Scale X / Y / Z | Transform | Skalierung des Transforms entlang der Achsen im Weltkoordinatensystem. |
-| Transform Local Scale X / Y / Z | Transform | Skalierung des Transforms entlang der lokalen Achsen. |
-| Owner Primary Color R / G / B | User | Wert eines Farbkanals der Primärfarbe des Spielers, der das Prop gespawnt hat. |
-| Owner Secondary Color R / G / B | User | Wert eines Farbkanals der Sekundärfarbe des Spielers, der das Prop gespawnt hat. |
-| Owner Emission Color R / G / B | User | Wert eines Farbkanals der Emissionsfarbe des Spielers, der das Prop gespawnt hat. |
-
-:::note[Vorschau in public-nightly]
-Seit Build 27075534 (2026-12-02) liest das Spiel die Werte für Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left und Input Gesture Right sowie für die sechs Typen zur Skalierung des Transforms. Mit Build 27128313 (2026-12-03) kamen die neun Farbwerte des Besitzers hinzu (siehe den Hinweis zu den Spielerfarben weiter oben).
-:::
 
 ## Verwandte Themen [#related]
 

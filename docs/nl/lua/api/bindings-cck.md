@@ -3,7 +3,7 @@ title: "CCK- en RCC-bindings"
 description: "Overzicht van de CCK-componenten en typen van Realistic Car Controller die in ChilloutVR via de Lua-modules CVR.CCK en RCC beschikbaar zijn."
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
-sourceHash: "3e9728a02135"
+sourceHash: "fd579258c6b3"
 ---
 
 Lua krijgt toegang tot CCK-componenten en voertuigen via twee modules. De aanroep `require("CVR.CCK")` maakt 83 typen CCK-componenten beschikbaar, samen met hun enums en enkele constructors, terwijl `require("RCC")` toegang geeft tot 20 typen van Realistic Car Controller. Houd bij het overzetten van oudere scripts rekening met het vervallen van `CVRAvatarPickupMarker`, `SpawnablePickupMarker` en `ControlPermission` van de videospeler in de huidige build.
@@ -58,9 +58,7 @@ De tabellen groeperen de 83 CCK-typen die deze module registreert naar functie.
 | `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Aansturing van materialen en shaders tijdens het uitvoeren (`Type`). |
 | `CVRCustomRenderTextureUpdater` | Werkt een Custom Render Texture (CRT) bij. |
 
-:::note[Vooruitblik op public-nightly]
-Sinds build 27128313 (2026-12-03) heeft de wrapper voor `CVRCustomRenderTextureUpdater` een eigenschap `updatePeriod : float` die het aantal seconden tussen twee updates bepaalt. Bij `0` volgt elk frame een update. Avatar-, prop- en wereldscripts mogen de waarde uitlezen ongeacht wie de component bezit. Gebeurtenisscripts hebben geen leestoegang. Een script kan de waarde alleen instellen op een component binnen de eigen content (scope `SELF`). Zie [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
-:::
+De wrapper voor `CVRCustomRenderTextureUpdater` heeft een eigenschap `updatePeriod : float` die het aantal seconden tussen twee updates bepaalt. Bij `0` volgt elk frame een update. Avatar-, prop- en wereldscripts mogen de waarde uitlezen ongeacht wie de component bezit. Gebeurtenisscripts hebben geen leestoegang. Een script kan de waarde alleen instellen op een component binnen de eigen content (scope `SELF`). Zie [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 
 ### Interactie [#interaction]
 
@@ -104,8 +102,7 @@ Sinds build 27128313 (2026-12-03) heeft de wrapper voor `CVRCustomRenderTextureU
 | `CVRFaceTracking` | Maakt de parameters voor gezichtstracking toegankelijk. |
 | `CVRParticleSound` | Speelt bij een deeltjesbotsing een geluid af. |
 
-:::note[Vooruitblik op public-nightly]
-Build 27075534 (2026-12-02) voegt de onderstaande API-elementen toe aan de wrapper voor `CVRFaceTracking`. Net als bij de bestaande eigenschappen hebben avatar-, prop- en wereldscripts leestoegang ongeacht wie de component bezit. Gebeurtenisscripts hebben geen leestoegang. Een script kan de twee eigenschappen met `PauseBuiltIn` alleen instellen op een component binnen de eigen content (scope `SELF`). De statische hulpfunctie is beschikbaar via `CCK.CVRFaceTracking`. De werking van de nieuwe API-elementen staat beschreven bij [CVR Face Tracking](/cck/components/cvr-face-tracking).
+De wrapper voor `CVRFaceTracking` heeft naast de reguliere velden van de component de onderstaande API-elementen. Avatar-, prop- en wereldscripts hebben leestoegang ongeacht wie de component bezit. Gebeurtenisscripts hebben geen leestoegang. Een script kan de twee eigenschappen met `PauseBuiltIn` alleen instellen op een component binnen de eigen content (scope `SELF`). De statische hulpfunctie is beschikbaar via `CCK.CVRFaceTracking`. Zie [CVR Face Tracking](/cck/components/cvr-face-tracking) voor de werking ervan.
 
 | API-element | Beschrijving |
 | --- | --- |
@@ -113,8 +110,7 @@ Build 27075534 (2026-12-02) voegt de onderstaande API-elementen toe aan de wrapp
 | `PauseBuiltInGaze : bool` | Met lees- en schrijftoegang. Deze eigenschap bepaalt of de component de ingebouwde oogbewegingen mag onderbreken wanneer die een expressie voor de kijkrichting koppelt. |
 | `AnySyncExpressions(components, out eyes, out mouth) : bool` | Deze statische functie geeft true terug als minstens één actieve component in de lijst gezichtstracking aan heeft en bij de laatste lokale update oogexpressies of mondexpressies heeft verwerkt. Oogexpressies tellen mee als `FaceMesh` is ingesteld, de modus Unified Expressions actief is en er gegevens voor oogtracking beschikbaar waren. Mondexpressies tellen in beide modi mee als er gegevens voor mondtracking beschikbaar waren. `eyes` en `mouth` geven aan welke expressies zijn verwerkt. Kopieën van componenten van andere clients tellen nooit mee. |
 
-In build 27128313 (2026-12-03) vervallen de overige API-elementen die build 27075534 toevoegde. Het gaat om `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions` en de statische API-elementen `AnyBlinkingOverride` en `AnyGazeOverride`. Verwijder deze verwijzingen uit scripts die de API-elementen in de eerdere nightly-build gebruiken.
-:::
+Verwijder uit scripts voor nightly-builds van vóór 2026.4.0 de verwijzingen naar `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride` en `AnyGazeOverride`. Deze API-elementen zijn vóór de stabiele uitgave weer verwijderd.
 
 ### Gevechten en schade [#combat--damage]
 

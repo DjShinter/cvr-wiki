@@ -2,7 +2,7 @@
 title: "CVR Movement Parent"
 description: "Utrzymuje gracza na ruchomej platformie, której prędkość i opcjonalnie obrót gracz przejmuje."
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
-sourceHash: "affb63474c36"
+sourceHash: "a147799484ed"
 ---
 
 Dodaj CVR Movement Parent do obiektu z koliderem ruchomej platformy, aby stojący na niej gracze przemieszczali się razem z nią, przejmując jej prędkość i opcjonalnie obrót.
@@ -55,9 +55,7 @@ Gdy gracz stoi na platformie, pozostali gracze widzą jego pozycję względem ni
 
 Klasa w grze dziedziczy po `RelativeSyncedBehaviour`, który synchronizuje pozycję względem platformy. W metodzie `Start` komponent ustawia `ApplyRelativeRotation` na podstawie pola `orientationMode`, tak aby gracz obracał się razem z platformą wyłącznie w trybie `RotateWithParent`. Ustawia też `OnlyApplyRelativeHeading` na wartość logiczną true, o ile na tym samym obiekcie GameObject nie ma komponentu [Gravity Zone](gravity-zone). Bez strefy grawitacji gracz przejmuje tylko obrót wokół osi pionowej (yaw), a w jej obecności przejmuje pełny obrót platformy.
 
-:::note[Nowości w gałęzi public-nightly]
-Od buildu 27075534 (2026-12-02) identyfikatory kilku znaczników synchronizacji pozycji względnej na tym samym obiekcie GameObject zależą od kolejności komponentów. Podczas generowania identyfikatora gra dopisuje do ścieżki obiektu indeks znacznika wśród tych komponentów, czyli CVR Movement Parent lub siedzeń utworzonych przez akcje Sit At Position. Wcześniej gra obliczała skrót z tej samej ścieżki dla każdego znacznika, więc kolejne znaczniki otrzymywały identyfikatory z przesunięciem.
-:::
+Identyfikator, który wiąże znacznik z tym samym obiektem u każdego klienta, jest skrótem ścieżki obiektu. Jeśli obiekt GameObject ma więcej niż jeden znacznik synchronizacji pozycji względnej, czyli komponent CVR Movement Parent lub siedzenie utworzone przez akcję Sit At Position, gra dopisuje do ścieżki indeks znacznika wśród tych komponentów. Identyfikator zależy więc od ich kolejności. Zachowaj tę samą kolejność przy kolejnych publikacjach, aby identyfikatory pozostały stałe. Przed wersją 2026.4.0 gra obliczała skrót z tej samej ścieżki dla każdego znacznika na obiekcie, więc kolejne otrzymywały identyfikatory z przesunięciem.
 
 Na koniec komponent usuwa się, jeśli znajduje się w hierarchii pod lokalnym `PlayerSetup`. Dlatego nie działa na avatarze lokalnego gracza, choć jego kopie na avatarach innych graczy nadal działają.
 

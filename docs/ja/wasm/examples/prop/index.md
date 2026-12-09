@@ -2,7 +2,7 @@
 title: プロップコンテキストのサンプル
 description: "プロップの WASM スクリプトで利用できる機能とその制約、プロップに適した実装パターンを紹介します。"
 tags: [wasm, examples, prop]
-sourceHash: "e6a9eda3d479"
+sourceHash: "8fc481508a6d"
 ---
 
 プロップスクリプトは、そのプロップを読み込んだすべてのクライアントで実行されます。スコープのチェックで書き込みが許可されるのは、スクリプトが属するプロップの階層内に限られ、ワールド、アバター、ほかのプロップには書き込めません。プロップをスポーンしたプレイヤーのクライアントでは、スクリプトがオーナーコンテキスト `Self` で実行されるため、そのクライアントからプロップを破棄できます。デスポーンすると、スクリプトの状態はすべてリセットされます。
@@ -17,7 +17,7 @@ sourceHash: "e6a9eda3d479"
 
 ## プロップスクリプトの制約 [#what-prop-scripts-cannot-do]
 
-`FileStorage`、`WorldPermissions`、`WorldSettings`、`World` のバインディングはワールド専用なので、プロップのモジュールで呼び出せるのは処理を行わないスタブだけです。ワールド専用の Unity の型（`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder`、`Input`）も利用できません。プロップからオブジェクトを新規作成することもできず、`Instantiate`、`AddComponent`、`new GameObject()`、`new Material(...)`、`new Mesh()` と、テクスチャのすべてのコンストラクターはスタブになります。
+`FileStorage`、`WorldPermissions`、`WorldSettings`、`World` のバインディングはワールド専用なので、プロップのモジュールで呼び出せるのは処理を行わないスタブだけです。ワールド専用の Unity の型（`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder`、`Input`）も、`Graphics.DrawMeshInstanced` のオーバーロード 1 つと `RenderParams.lightProbeProxyVolume` を除いて利用できません。オブジェクトの新規作成にも制約があり、プロップでは `Instantiate`、`AddComponent`、`new GameObject()`、`new Material(...)`、`new Mesh()` とテクスチャのコンストラクターはスタブになります。ただし、`new PhysicMaterial(...)` と引数が 8 個の `new Texture2D(...)` オーバーロードは、ゲーム側の Unity 2022 の互換インポートによってプロップ用にもバインドされています。
 
 プロップを読み込んだだけのクライアントからは `Prop.Destroy()` を呼び出せません。このバインディングにはオーナーコンテキスト `Self` が必要で、呼び出せるのはプロップをスポーンした側の VM とワールドスクリプトに限られます。また、プロップスクリプトから Transform を変更できる範囲は、プロップのルートの内側に限られます。`CVRInput.Set*` が反映されるのはワールドの VM だけなので、プロップスクリプトでは入力も書き換えられません。
 

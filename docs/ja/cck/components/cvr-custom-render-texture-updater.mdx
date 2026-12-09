@@ -1,11 +1,11 @@
 ---
 title: "CVR Custom Render Texture Updater"
-description: "指定した Custom Render Texture を、毎フレーム 1 回 Update() で更新します。"
+description: "割り当てた CustomRenderTexture の Update() を毎フレーム、または指定した間隔で呼び出します。"
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
-sourceHash: "361ed4560a79"
+sourceHash: "8d06f3dcb578"
 ---
 
-CVR Custom Render Texture Updater は、フレームごとに [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) を 1 回呼び出し、割り当てた [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) を更新します。
+CVR Custom Render Texture Updater は、割り当てた [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) の [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) を、既定では毎フレーム、間隔を指定した場合は `updatePeriod` 秒につき最大 1 回呼び出します。
 
 <Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
@@ -13,18 +13,16 @@ CVR Custom Render Texture Updater は、フレームごとに [`Update()`](https
 
 | 名前                  | 型                  | 説明 |
 |-----------------------|-----------------------|-------------|
-| `customRenderTexture` | `CustomRenderTexture` | 毎フレーム更新するテクスチャです。未設定の間はゲームが更新をスキップします。 |
-| `updatePeriod`        | `float`               | （public-nightly で追加予定）更新間隔を秒で指定します。既定値は `0` です。`0` 以下の場合は毎フレーム更新します。 |
+| `customRenderTexture` | `CustomRenderTexture` | 更新対象のテクスチャです。未設定の間はゲームが更新をスキップします。 |
+| `updatePeriod`        | `float`               | 更新間隔を秒で指定します。既定値は `0` です。`0` 以下の場合は毎フレーム更新します。 |
 
-:::note[public-nightly での変更予定]
-ビルド 27128313（2026 年 12 月 3 日）から、`updatePeriod` で更新の間隔を指定できます。正の値を設定した場合、ゲーム内時間（`Time.time`）を基準に、指定した間隔につき最大 1 回、テクスチャを更新します。イベントスクリプトを除く Lua スクリプトは、どの CVR Custom Render Texture Updater からでも `updatePeriod` を読み取れますが、値を設定できるのは、そのスクリプトと同じコンテンツ内にあるコンポーネントに限られます。
-:::
+正の `updatePeriod` を指定すると、ゲーム内時間（`Time.time`）を基準に、指定した間隔につき最大 1 回、テクスチャを更新します。このフィールドはゲームの 2026.4.0 から利用できます。CCK 4.0.3 preview 2 のコンポーネントはまだこのフィールドをシリアライズしないため、そのバージョンでビルドしたコンテンツでは `0` から始まります。イベントスクリプトを除く Lua スクリプトは、どの CVR Custom Render Texture Updater からでも `updatePeriod` を読み取れますが、値を設定できるのは、そのスクリプトと同じコンテンツ内にあるコンポーネントに限られます。
 
 表示する側のプレイヤーのコンテンツフィルターで、そのコンテンツのカメラが許可されていなければ、ゲームはこのコンポーネントを除去します（`Removable.Cameras` ルール）。
 
-:::note[public-nightly での変更予定]
-ビルド 27128313（2026 年 12 月 3 日）以降、アバターやプロップを読み込むときに、ゲームがそのコンテンツ専用に Custom Render Texture を複製する場合は、更新用と初期化用のマテリアルのうち、レンダーテクスチャを参照しているものも複製します。複製されたマテリアルの参照先は、共有の元テクスチャからコンテンツ専用のコピーに切り替わります。元のテクスチャアセットが Realtime に設定されている場合、ゲームはコピーを OnDemand に切り替え、コンテンツのルートオブジェクトからテクスチャの `updatePeriod` に従って更新します。ルートが非アクティブな間は更新が止まります。その後でコピーの `updateMode` や `updatePeriod` をスクリプトから変更しても、ゲームによる更新は止まらず、間隔も変わりません。
-:::
+## 複製されたレンダーテクスチャ [#copied-render-textures]
+
+アバターやプロップを読み込むときに、ゲームがそのコンテンツ専用に Custom Render Texture を複製する場合は、更新用と初期化用のマテリアルのうち、レンダーテクスチャを参照しているものも複製します。複製されたマテリアルの参照先は、共有の元テクスチャからコンテンツ専用のコピーに切り替わります。元のテクスチャアセットが Realtime に設定されている場合、ゲームはコピーを OnDemand に切り替え、コンテンツのルートオブジェクトからテクスチャの `updatePeriod` に従って更新します。ルートが非アクティブな間は更新が止まります。その後でコピーの `updateMode` や `updatePeriod` をスクリプトから変更しても、ゲームによる更新は止まらず、間隔も変わりません。
 
 ## 関連ページ [#related]
 

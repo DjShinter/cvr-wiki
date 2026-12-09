@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "Pilote les propriétés de matériau d’un ou de plusieurs composants Renderer à partir d’emplacements animables, dans la limite de seize matériaux par composant CVR Material Driver."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "832fd6a703a7"
+sourceHash: "ae755ef83581"
 ---
 
 Le composant CVR Material Driver propose seize emplacements animables qui contiennent chacun quatre flottants. Chaque emplacement peut être associé à une propriété de l’un des matériaux d’un composant Renderer. Une animation peut ainsi piloter ce matériau individuellement, même lorsque plusieurs matériaux du maillage partagent le même shader.
@@ -44,9 +44,7 @@ Dans `Start`, le jeu détermine une seule fois le matériau de chaque tâche en 
 
 En écrivant directement dans le matériau partagé du renderer sans passer par `Renderer.materials`, le jeu évite de créer une copie du matériau pour chaque renderer piloté. La modification se répercute donc aussi sur les autres renderers du même contenu qui utilisent ce matériau.
 
-:::note[À venir dans public-nightly]
-Depuis le build 26961388 (2026-11-27), le jeu ne crée plus systématiquement une copie de chaque matériau pour chaque avatar ou prop chargé. Lorsque le paramètre expérimental `ExperimentalContentFilterMinimalInstancing` est activé, comme c’est le cas par défaut, le jeu ne duplique un matériau que s’il utilise une texture de rendu, si le contenu comporte un script Lua ou WASM, ou si le filtre de contenu du joueur qui voit l’avatar ou le prop en remplace les shaders. Dans les autres cas, toutes les copies chargées d’un même avatar ou prop utilisent le matériau partagé du bundle. Comme le composant CVR Material Driver écrit dans ce matériau, les valeurs qu’il applique peuvent apparaître sur toutes les copies de cet avatar ou de ce prop dans l’instance, y compris celles dont l’Animator ne pilote pas ces valeurs.
-:::
+Le jeu ne crée pas systématiquement une copie de chaque matériau pour chaque avatar ou prop chargé. Lorsque le paramètre expérimental `ExperimentalContentFilterMinimalInstancing` est activé, comme c’est le cas par défaut, le jeu ne duplique un matériau que s’il utilise une texture de rendu, si le contenu comporte un script Lua ou WASM, ou si le filtre de contenu du joueur qui voit l’avatar ou le prop en remplace les shaders. Dans les autres cas, toutes les copies chargées d’un même avatar ou prop utilisent le matériau partagé du bundle. Comme le composant CVR Material Driver écrit dans ce matériau, les valeurs qu’il applique peuvent apparaître sur toutes les copies de cet avatar ou de ce prop dans l’instance, y compris celles dont l’Animator ne pilote pas ces valeurs. Avant la version 2026.4.0, chaque copie chargée utilisait ses propres matériaux, ce qui empêchait cet effet.
 
 ## Composants associés [#related]
 

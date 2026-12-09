@@ -1,11 +1,11 @@
 ---
 title: "CVR Custom Render Texture Updater"
-description: "Päivittää komponentille määritetyn Custom Render Texture -tekstuurin kerran ruudussa kutsumalla sen Update()-metodia."
+description: "Kutsuu määritetyn Custom Render Texture -tekstuurin Update()-metodia joka ruudulla tai asetetuin välein."
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
-sourceHash: "361ed4560a79"
+sourceHash: "8d06f3dcb578"
 ---
 
-CVR Custom Render Texture Updater tekee kerran ruudussa [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html)-kutsun sille määritetylle [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) -tekstuurille.
+CVR Custom Render Texture Updater tekee [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html)-kutsun sille määritetylle [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) -tekstuurille oletusarvoisesti joka ruudulla tai enintään kerran `updatePeriod` sekunnissa.
 
 <Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
@@ -13,18 +13,16 @@ CVR Custom Render Texture Updater tekee kerran ruudussa [`Update()`](https://doc
 
 | Kenttä | Tyyppi | Kuvaus |
 |-----------------------|-----------------------|-------------|
-| `customRenderTexture` | `CustomRenderTexture` | Jokaisella ruudulla päivitettävä tekstuuri. Peli ohittaa päivityksen, jos kenttä on tyhjä. |
-| `updatePeriod` | `float` | Päivitysväli sekunteina (tulossa public-nightly-haaraan). Oletusarvo on `0`. Kun arvo on `0` tai pienempi, tekstuuri päivittyy edelleen jokaisella ruudulla. |
+| `customRenderTexture` | `CustomRenderTexture` | Päivitettävä tekstuuri. Peli ohittaa päivityksen, jos kenttä on tyhjä. |
+| `updatePeriod` | `float` | Päivitysväli sekunteina. Oletusarvo on `0`. Kun arvo on `0` tai pienempi, tekstuuri päivittyy jokaisella ruudulla. |
 
-:::note[Tulossa public-nightly-haaraan]
-Buildista 27128313 (2026-12-03) alkaen komponentilla on kenttä `updatePeriod`. Kun arvo on positiivinen, päivitysten välissä kuluu vähintään kentän arvon verran peliaikaa (`Time.time`). Tapahtumaskriptejä lukuun ottamatta Lua-skriptit voivat lukea minkä tahansa päivittimen kentän `updatePeriod` ja asettaa sen arvon oman sisältönsä päivittimelle.
-:::
+Kun `updatePeriod` on positiivinen, päivitysten välissä kuluu vähintään kentän arvon verran peliaikaa (`Time.time`). Kenttä on ollut pelissä versiosta 2026.4.0 lähtien, mutta CCK 4.0.3 preview 2 ei vielä serialisoi sitä, joten tällä CCK-versiolla kootussa sisällössä alkuarvo on `0`. Tapahtumaskriptejä lukuun ottamatta Lua-skriptit voivat lukea minkä tahansa päivittimen kentän `updatePeriod` ja asettaa sen arvon oman sisältönsä päivittimelle.
 
 Jos katsojan sisältösuodatin estää kamerat kyseisessä sisällössä, peli poistaa myös tämän komponentin (sääntö `Removable.Cameras`).
 
-:::note[Tulossa public-nightly-haaraan]
-Buildista 27128313 (2026-12-03) alkaen peli voi kopioida myös tekstuurin päivitys- ja alustusmateriaalit, kun se tekee latautuvalle avatarille tai propille oman kopion Custom Render Texture -tekstuurista. Peli kopioi kummankin materiaalin, jos kyseinen materiaali viittaa renderöintitekstuuriin, ja ohjaa kopioidun materiaalin viittaukset jaetuista alkuperäistekstuureista sisällön omiin tekstuurikopioihin. Jos tekstuuriresurssin tilaksi on asetettu Realtime, peli asettaa kopion tilaksi OnDemand ja päivittää sitä sisällön juuriobjektin kautta kentän `updatePeriod` määräämin välein. Päivitykset keskeytyvät, kun juuriobjekti ei ole aktiivinen. Jos skripti muuttaa myöhemmin kopion kenttää `updateMode` tai `updatePeriod`, päivitykset jatkuvat samalla päivitysvälillä.
-:::
+## Renderöintitekstuurien kopiot [#copied-render-textures]
+
+Kun peli tekee latautuvalle avatarille tai propille oman kopion Custom Render Texture -tekstuurista, se kopioi myös tekstuurin päivitys- ja alustusmateriaalit, jos ne viittaavat renderöintitekstuuriin. Kopioidut materiaalit viittaavat jaettujen alkuperäistekstuurien sijaan sisällön omiin tekstuurikopioihin. Jos tekstuuriresurssin tilaksi on asetettu Realtime, peli vaihtaa kopion tilaksi OnDemand ja päivittää sitä sisällön juuriobjektin kautta tekstuurin oman kentän `updatePeriod` määräämin välein. Päivitykset keskeytyvät, kun juuriobjekti ei ole aktiivinen. Jos skripti muuttaa myöhemmin kopion kenttää `updateMode` tai `updatePeriod`, päivitykset jatkuvat samalla päivitysvälillä.
 
 ## Aiheesta lisää [#related]
 

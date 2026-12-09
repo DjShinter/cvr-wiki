@@ -3,7 +3,7 @@ title: "Sincronização e perfis do AAS"
 description: "Sincronização dos parâmetros do Animator pelas Advanced Avatar Settings, com o limite de 3200 bits, o layout de sincronização, os nomes usados pelo menu AAS e as regras de salvamento em perfis."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "01935c2abc87"
+sourceHash: "5ce2fa1c31f5"
 ---
 
 Quando as Advanced Avatar Settings (AAS) estão ativas no avatar, o jogo sincroniza os parâmetros personalizados do Animator com os outros jogadores. O limite é de 3200 bits para todos os parâmetros, com 32 bits por valor de ponto flutuante ou inteiro e 8 bits por grupo de até oito booleanos. Os parâmetros que não couberem nesse limite ficam restritos ao cliente local. No menu AAS, os itens de cor e joystick exigem sufixos nos nomes dos parâmetros (`-r`/`-g`/`-b`, `-x`/`-y`/`-z`). O jogo só salva em perfis os parâmetros associados a algum item do menu.
@@ -40,9 +40,7 @@ Ao concluir a configuração do avatar, o jogo ordena os parâmetros sincronizad
 
 Sempre que um parâmetro sincronizado recebe um valor no cliente de quem usa o avatar, o cliente atualiza os dados de sincronização e marca a entrada correspondente como alterada. O envio pode conter os dados completos, acompanhados do hash do layout, ou uma atualização incremental que identifica pelo índice apenas as entradas alteradas. O cliente receptor só aceita os dados completos se o hash do layout e o tamanho dos dados corresponderem aos que espera. As atualizações incrementais são aplicadas entrada por entrada, e as cópias remotas nunca enviam alterações de volta.
 
-:::note[Prévia na public-nightly]
-A partir da build 27128313 (2026-12-03), enquanto aguarda a primeira pose e as configurações de quem usa um avatar remoto, o cliente receptor mantém o avatar inativo e adia a configuração. Antes, o cliente ativava o avatar e voltava a ocultá-lo durante essa espera. Se os dados completos de sincronização chegarem nesse intervalo, o cliente os guarda e os valida durante a configuração, antes de o jogo notificar que o avatar remoto foi carregado. Os valores só são aplicados se o hash do layout e o tamanho dos dados corresponderem aos esperados. Como a ativação precede a configuração, os componentes e scripts do avatar ainda executam `Awake` e `OnEnable` antes da aplicação dos valores. O jogo envia a notificação de carregamento mesmo quando rejeita os dados.
-:::
+Enquanto aguarda a primeira pose e as configurações de quem usa um avatar remoto, o cliente receptor mantém o avatar inativo e adia a configuração. Se os dados completos de sincronização chegarem nesse intervalo, o cliente os guarda e os valida durante a configuração, antes de o jogo notificar que o avatar remoto foi carregado. Os valores só são aplicados se o hash do layout e o tamanho dos dados corresponderem aos esperados. Como a ativação precede a configuração, os componentes e scripts do avatar ainda executam `Awake` e `OnEnable` antes da aplicação dos valores. O jogo envia a notificação de carregamento mesmo quando rejeita os dados. Antes da versão 2026.4.0, o cliente ativava o avatar e voltava a ocultá-lo durante essa espera.
 
 ## Itens do menu AAS e nomes dos parâmetros [#aas-menu-entries-and-parameter-names]
 
@@ -69,7 +67,7 @@ public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
 
 O jogo só salva em perfis os parâmetros válidos que pertencem a um item do menu AAS, com exceção dos parâmetros principais e dos que uma curva de animação controla. Um parâmetro controlado apenas por scripts, drivers de animação ou OSC ainda é sincronizado se couber no limite, mas nunca é salvo em um perfil.
 
-Ao carregar um perfil, `ApplyAdvancedSettingsFileProfile(values)` aplica cada valor salvo com `SetParameter` e notifica o menu com `SendAdvancedAvatarUpdate(name, value, markChange: false)`. `ApplyDefaultAASProfile()` segue o mesmo procedimento para aplicar os valores padrão do avatar.
+Ao carregar um perfil, `ApplyAdvancedSettingsFileProfile(values)` aplica cada valor salvo com `SetParameter` e notifica o menu com `SendAdvancedAvatarUpdate(name, value, markChange: false)`. `ApplyDefaultAASProfile()` segue o mesmo procedimento para aplicar os valores padrão do avatar, e o jogo só chama esse método ao configurar o avatar local.
 
 ## Inspeção do avatar [#inspecting-an-avatar]
 

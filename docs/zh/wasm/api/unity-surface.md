@@ -2,10 +2,10 @@
 title: UnityEngine 绑定范围
 description: Unity 和 TMPro 绑定的生成方式与命名规则、仅限世界的接口，以及访问检查和保护机制施加的限制。
 tags: [wasm, api, unity]
-sourceHash: "a862361b513a"
+sourceHash: "5b05b72aa3d9"
 ---
 
-脚本访问 Unity 类型时，调用会经过自动生成的绑定类。每个已绑定的类型都有一个 `<Type>Links` 类，通过 `BindWorld` 和 `BindProp` 将绑定分别注册到两个链接器。世界脚本可调用约 6,970 个 Unity 函数，而 avatar 和道具脚本可调用约 6,640 个，差异来自仅限世界的对象创建、全局状态、GPU 计算和直接渲染接口。每次调用都会检查作用域，风险较高的调用还会经过保护类，由它们将参数限制在允许的范围内，或拒绝不符合要求的值。
+脚本访问 Unity 类型时，调用会经过自动生成的绑定类。每个已绑定的类型都有一个 `<Type>Links` 类，通过 `BindWorld` 和 `BindProp` 将绑定分别注册到两个链接器。世界脚本可调用约 7,100 个 Unity 函数，而 avatar 和道具脚本可调用约 6,770 个，差异来自仅限世界的对象创建、全局状态、GPU 计算和直接渲染接口。每次调用都会检查作用域，风险较高的调用还会经过保护类，由它们将参数限制在允许的范围内，或拒绝不符合要求的值。
 
 完整的类型清单见[绑定列表](bindings-surface.mdx)。本页介绍这些绑定如何注册、调用及限制访问。
 
@@ -16,7 +16,7 @@ sourceHash: "a862361b513a"
 | CCK 和游戏 | `WasmScripting.Bindings.<Namespace>`（例如 `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`） | 按类型生成，每种类型一个绑定类 |
 | CCK 和游戏 | `WasmScripting.Bindings.Manual` | 手写绑定类 `DebugLinks`、`ObjectLinks`、`GameObjectLinks` 和 `GraphicsBufferLinks` |
 | CCK 和游戏 | `WasmScripting` | 保护类 |
-| 仅 public-nightly 版游戏 | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Unity 2022 兼容导入项，public-scripting 版游戏不注册这些导入项 |
+| 仅游戏 | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Unity 2022 兼容性导入项，注册到两个链接器 |
 
 所有绑定类均由 `WasmScripting.Bindings.RegisterBindings` 调用。该类文件开头标明代码为自动生成，CCK 随附的副本供编辑器测试模式运行脚本，游戏随附的副本则在客户端运行。
 
@@ -26,17 +26,17 @@ Unity 绑定位于 WASM 导入模块中，各模块以对应的 .NET 命名空�
 
 | 导入模块 | 函数数量（世界链接器） |
 | --- | --- |
-| `UnityEngine` | 约 5,110 |
-| `TMPro` | 620 |
-| `UnityEngine.UI` | 558 |
+| `UnityEngine` | 约 5,200 |
+| `TMPro` | 639 |
+| `UnityEngine.UI` | 559 |
 | `UnityEngine.Rendering` | 248 |
-| `UnityEngine.AI` | 203 |
+| `UnityEngine.AI` | 224 |
 | `UnityEngine.Animations` | 137 |
 | `Unity.AI.Navigation` | 71 |
 | `UnityEngine.Playables` | 17 |
 | `UnityEngine.EventSystems` | 6 |
 
-表中的数量按游戏构建版本里自动生成的函数统计。手写绑定类另外提供少量函数，如 `Debug_fn_Log_1` 和 `Object_fn_Instantiate_1`。
+表中的数量按游戏构建版本里自动生成的函数统计，其中包括[兼容性导入项](#compatibility-imports)。手写绑定类另外提供少量函数，如 `Debug_fn_Log_1` 和 `Object_fn_Instantiate_1`。
 
 各函数采用 `<Type>_<kind>_<Member>_<overload>` 格式命名。
 
@@ -71,7 +71,7 @@ public static void BindWorld(Linker linker) {
 
 ## 仅限世界的类型 [#world-only-types]
 
-以下七个类型的绑定类都将 `BindProp` 留空，分别是 `Input`、`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams` 和 `AvatarBuilder`。手写的 `GraphicsBuffer.SetData` 和 `GetData` 同样只供世界脚本使用。旧版曾借助 Unity 2022 兼容绑定类，为道具脚本提供接受 12 个参数的 `Graphics.DrawMeshInstanced` 重载（最后三个参数为 `Camera`、`LightProbeUsage` 和 `LightProbeProxyVolume`），以及 `RenderParams.lightProbeProxyVolume`。当前游戏版本已取消注册该兼容绑定类，这两个接口也随之失去绑定，因此道具脚本对 `Graphics` 的调用一律解析为空存根。
+以下七个类型的绑定类都将 `BindProp` 留空，分别是 `Input`、`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams` 和 `AvatarBuilder`。手写的 `GraphicsBuffer.SetData` 和 `GetData` 同样只供世界脚本使用。兼容绑定类将相同的函数注册到两个链接器，因此道具脚本也可调用 `Graphics.DrawMeshInstanced` 接受 12 个参数的重载（最后三个参数为 `Camera`、`LightProbeUsage` 和 `LightProbeProxyVolume`），以及 `RenderParams.lightProbeProxyVolume`。道具脚本调用该 `DrawMeshInstanced` 重载时，传入的网格、材质、属性块、摄像机和光照探针代理体都必须属于道具自身的内容，或为空。道具脚本对 `Graphics` 的其他调用以及对 `RenderParams` 构造函数的调用均解析为空存根。
 
 ## 仅限世界的成员 [#world-only-members]
 
@@ -80,7 +80,7 @@ public static void BindWorld(Linker linker) {
 | 类别 | 成员 |
 | --- | --- |
 | 对象创建 | `Object.Instantiate` 的全部四个重载，以及 `GameObject.AddComponent` 的手写绑定（`BindWorldOnly`） |
-| 对象创建 | 构造函数包括 `GameObject`、`Material`、`Mesh`、`Texture2D`（全部重载）、`Texture2DArray`、`Texture3D`、`Cubemap`、`CubemapArray`、`RenderTexture`、`CustomRenderTexture`、`AnimationClip`、`AnimatorOverrideController`、`AvatarMask`、`Font`、`TextAsset`、`ComputeBuffer`、`GraphicsBuffer`、`RenderParams`。道具脚本原先可通过兼容绑定类调用 `new PhysicMaterial(...)`，当前游戏版本的两个链接器均未绑定该构造函数。 |
+| 对象创建 | 构造函数包括 `GameObject`、`Material`、`Mesh`、`Texture2D`（除 `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)` 外的所有重载）、`Texture2DArray`、`Texture3D`、`Cubemap`、`CubemapArray`、`RenderTexture`、`CustomRenderTexture`、`AnimationClip`、`AnimatorOverrideController`、`AvatarMask`、`Font`、`TextAsset`、`ComputeBuffer`、`GraphicsBuffer`、`RenderParams`。兼容绑定类会将 `new PhysicMaterial(...)` 和接受 8 个参数的 `Texture2D` 构造函数注册到两个链接器，因此道具脚本也可调用这两个构造函数。 |
 | 对象创建 | `Sprite.Create`、`AudioClip.Create`、`RenderTexture.GetTemporary` 和 `ReleaseTemporary`、`Texture2D.PackTextures`、`Collider2D.CreateMesh` 等工厂方法 |
 | 全局状态 | `RenderSettings` 的所有属性写入方法，涉及雾效、环境光、天空盒、太阳及反射 |
 | 全局状态 | `Shader.SetGlobal*` |
@@ -148,9 +148,22 @@ val.position = position;
 
 ## 兼容性导入项 [#compatibility-imports]
 
-早期游戏版本会在 `Legacy2022Links.Register` 中注册兼容导入项。此方法在 `RegisterWorld` 和 `RegisterProp` 的末尾调用，允许覆盖链接器内的同名定义。为使按旧接口构建的模块仍能链接，该类定义了约 130 个来自 Unity 2022 旧版绑定的导入名称，包括 `PhysicMaterial_*`（Unity 6 的类型名为 `PhysicsMaterial`）、`OffMeshLink_*`、`NavMeshLinkInstance_*`、旧版 `Physics2D` 和 `Rigidbody2D` 的成员，以及若干 `TMP_Text` 成员。这一绑定类一直只随游戏提供，CCK 中没有对应的绑定类。
+CCK WASM 模块基于 Unity 2022 生成，游戏则运行在 Unity 6 上，其中部分成员已改名或变更签名。`RegisterBindings.RegisterWorld` 和 `RegisterBindings.RegisterProp` 都在末尾调用 `WasmScripting.Bindings.Legacy2022.Legacy2022Links.Register`，并允许覆盖链接器内的同名定义，因此世界链接器和道具链接器都会注册相同的 134 个函数。该绑定类只随游戏提供，public-scripting 和 public-nightly 两个版本均会注册。
 
-本站所跟踪的 public-scripting 游戏版本已取消注册该类，public-nightly 仍会注册。由于 CCK WASM 模块仍会导入这些名称，游戏会用空存根补齐缺失的导入项，所以使用相关接口的脚本仍可编译和加载，但调用无效果，只会返回默认值。相关接口及其替代项见[未开放的 API](not-exposed.md#unity-2022-names-the-game-no-longer-binds)。
+这些函数大多补充 Unity 6 绑定类未定义的导入项，并将调用转给改名后的成员。
+
+| CCK 模块中的名称 | 游戏实际调用的成员 |
+| --- | --- |
+| `Rigidbody.velocity`、`ArticulationBody.velocity`、`Rigidbody2D.velocity` | `linearVelocity` |
+| `Rigidbody.drag`、`angularDrag`（`Rigidbody2D`、`AreaEffector2D`、`PointEffector2D` 也有这两个属性） | `linearDamping`、`angularDamping` |
+| `PhysicMaterial`（构造函数和所有属性） | `PhysicsMaterial` |
+| `Physics2D.velocityThreshold`（只读） | `Physics2D.bounceThreshold` |
+
+其余函数调用同名成员，包括 `Object.GetInstanceID`、`RaycastHit.colliderInstanceID`、`ColliderHit.instanceID`、`Rigidbody.SetDensity`、`Rigidbody2D.isKinematic`、`Collider2D.usedByComposite`、`ContactFilter2D.NoFilter`、`Light.shape` 和 `cookieSize`、`ParticleSystem.SetTrails`、`Sprite.GetPhysicsShapeCount` 和 `GetPhysicsShapePointCount`、`Physics.BakeMesh`，以及 `Physics` 和 `Physics2D` 的 `autoSyncTransforms` 读取方法。其他同名成员还包括 `Physics2D` 的 `BoxCastNonAlloc`、`CapsuleCastNonAlloc`、`CircleCastNonAlloc` 和 `LinecastNonAlloc` 检测方法，以及 `RaycastNonAlloc` 的 4 个重载和 `GetRayIntersectionNonAlloc` 的 2 个重载。`OffMeshLink`、`OffMeshLinkData.offMeshLink`、`NavMeshLinkInstance.Remove`、`owner` 和 `valid`，以及 `TMP_Text`、`TMP_Asset`、`TMP_FontAsset`、`TMP_SpriteAsset` 和 `TMP_CharacterInfo` 的成员也在此列。这类函数还包括 `TMP_Text.SetText(string, bool)`、`TMP_Dropdown.OptionData(string, Sprite)`、接受 8 个参数的 `Texture2D` 构造函数和 `BaseMeshEffect.ModifyMesh(Mesh)` 等重载。`TMP_TextInfo.Clear` 和 `ClearLineInfo` 已绑定，但调用时只执行访问检查，不会清除任何数据。
+
+有 9 个函数会覆盖自动生成的绑定，因为模块调用时使用了不同的签名。其中包括 `NavMeshLink.costModifier`（模块中为整数，Unity 6 中为浮点数）、`CommandBuffer` 的 `EnableKeyword`、`DisableKeyword` 和 `SetKeyword` 中接受 `GlobalKeyword` 的重载，以及 `GlobalKeyword` 的构造函数、`Create`、`name` 和 `ToString`。模块以句柄表示 `GlobalKeyword`，因此兼容版本也按句柄接收它。
+
+所有兼容函数都使用所有者掩码 `Any` 和常规作用域掩码。大多数读取方法接受处于 `Self` 或 `ExternalContent` 作用域的目标，属性写入和修改状态的方法则要求 `Self`。少数读取操作也要求 `Self`，包括 `Object.GetInstanceID`、`TMP_Asset` 的 `hashCode`、`instanceID` 和 `materialHashCode` 读取方法，以及 `TMP_FontAsset.version` 和 `TMP_SpriteAsset.version`。因此，对其他玩家或其他道具的对象调用 `GetInstanceID` 会抛出异常。在 avatar 脚本中，这些函数与其他执行访问检查的函数一样，调用时均会抛出异常。
 
 ## 相关页面 [#related]
 

@@ -3,7 +3,7 @@ title: 权限与访问控制
 description: CVR 通过世界和道具链接器区分可用接口，并在各绑定中检查所有者上下文和作用域上下文，以限制 WASM 脚本的访问范围。
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "92bc3c43b6a5"
+sourceHash: "12ac8b74d05c"
 ---
 
 WASM 脚本的访问范围分两层确定。首先由内容类型决定使用哪个链接器，因此仅限世界使用的 API 不会向道具和 avatar 脚本开放。随后，各绑定内的 `WasmAccessManager.CheckAccess` 会将脚本的所有者上下文和目标对象的作用域与该绑定中硬编码的掩码逐项比对，发现不匹配就抛出 `WasmAccessDeniedException`。
@@ -43,7 +43,7 @@ WASM 脚本的访问范围分两层确定。首先由内容类型决定使用哪
 `Avatar` 已从 `CVRScriptObjectContext` 的枚举值中移除，但虚拟机的计算预算仍由对象上下文决定，规则见[限制](limits.md#compute-budget)。
 
 :::caution[当前游戏版本中的 avatar 脚本]
-avatar 根对象对应的所有者上下文为 `None`，任何所有者掩码都无法匹配 `None`，包括 `Any`。因此，在 public-scripting 分支 2026-11-28 的版本（构建 ID 27001621）中，avatar 脚本调用任何会执行 `CheckAccess` 的绑定都会失败。无需检查的绑定仍可调用，包括 `Player.GetAllPlayers`、`Avatar.GetWearer` 等大多数 CVR 读取方法，以及网络通信接口。自动生成的 Unity 绑定则会抛出 `WasmAccessDeniedException`，读取 `Transform.position` 这样的简单操作也会触发该异常。由于 CCK 的编辑器测试模式始终使用 `Self` 和 `Any`，这一问题只有在游戏客户端中测试时才会出现。
+avatar 根对象对应的所有者上下文为 `None`，任何所有者掩码都无法匹配 `None`，包括 `Any`。因此，在 public-scripting 分支 2026-12-08 的版本（构建 ID 27217775）中，avatar 脚本调用任何会执行 `CheckAccess` 的绑定都会失败。无需检查的绑定仍可调用，包括 `Player.GetAllPlayers`、`Avatar.GetWearer` 等大多数 CVR 读取方法，以及网络通信接口。自动生成的 Unity 绑定则会抛出 `WasmAccessDeniedException`，读取 `Transform.position` 这样的简单操作也会触发该异常。由于 CCK 的编辑器测试模式始终使用 `Self` 和 `Any`，这一问题只有在游戏客户端中测试时才会出现。
 :::
 
 ## 目标对象的作用域 [#scope-of-a-target-object]

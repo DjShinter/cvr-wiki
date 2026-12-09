@@ -2,7 +2,7 @@
 title: API 约定
 description: CVR 和 Unity API 的方法与属性约定，以及 WASM API 中已迁移的接口。
 tags: [wasm, api, conventions]
-sourceHash: "a50cd7b5125a"
+sourceHash: "eef1bdecd454"
 ---
 
 CVR API 采用显式的 `Get*()` 和 `Set*()` 方法，提醒调用方每次都要跨边界封送数据，而 UnityEngine 和库 API 则沿用原有的属性访问方式。封闭测试期间，API 仍在调整，偶尔会有破坏性变更。原先通过属性访问的接口如果改成了方法，可在本页查找新用法。
@@ -63,7 +63,7 @@ portal.SetPosition(newPos);               // method
 bool     anchored = portal.IsAnchored();  // method
 ```
 
-`CVR.World` 也保留了 `Name` 和 `ContentId` 两个属性，后续预览版可能会将它们改为 `Get*()` 方法。至于 2026-11-28 的 public-scripting 游戏构建版本（构建 ID 27001621），`World` 的三个宿主函数都会抛出 `NotImplementedException`。
+`CVR.World` 也保留了 `Name` 和 `ContentId` 两个属性，后续预览版可能会将它们改为 `Get*()` 方法。至于 2026-12-08 的 public-scripting 游戏构建版本（构建 ID 27217775），`World` 的三个宿主函数都会抛出 `NotImplementedException`。
 
 ### UnityEngine 和 TMPro 的属性 [#unityengine--tmpro-unchanged]
 

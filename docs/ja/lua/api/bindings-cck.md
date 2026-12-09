@@ -3,7 +3,7 @@ title: "CCK と RCC のバインディング"
 description: "ChilloutVR の Lua スクリプトから CVR.CCK と RCC を読み込むと利用できる、CCK コンポーネントと Realistic Car Controller の型をまとめています。"
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
-sourceHash: "3e9728a02135"
+sourceHash: "fd579258c6b3"
 ---
 
 Lua から CCK コンポーネントや車両を扱うときは、対象に応じて 2 つのモジュールを使い分けます。`require("CVR.CCK")` を呼び出すと、CCK コンポーネントの 83 種類の型と関連する列挙型、一部のコンストラクターを利用でき、`require("RCC")` を呼び出すと Realistic Car Controller の 20 種類の型を利用できます。以前のスクリプトを移植する場合、現行のゲームビルドでは `CVRAvatarPickupMarker`、`SpawnablePickupMarker`、CVR Video Player の `ControlPermission` にアクセスできなくなっている点に注意が必要です。
@@ -58,9 +58,7 @@ CCK = require("CVR.CCK")
 | `CVRMaterialDriver`、`CVRMaterialDriverTask`、`CVRMaterialUpdater`、`CVRGlobalMaterialPropertyUpdater`、`CVRGlobalShaderUpdater` | 実行時にマテリアルやシェーダーを制御します（`Type`）。 |
 | `CVRCustomRenderTextureUpdater` | Custom Render Texture（CRT）を更新します。 |
 
-:::note[public-nightly での変更予定]
-ビルド 27128313（2026年12月3日）以降、`CVRCustomRenderTextureUpdater` ラッパーには、更新間隔を秒単位で指定する `updatePeriod : float` プロパティがあり、`0` を設定すると毎フレーム更新します。この値はコンポーネントのオーナーにかかわらず、アバタースクリプト、プロップスクリプト、ワールドスクリプトから読み取れます。イベントスクリプトでの読み取りは許可されていません。値を設定できるのは、スクリプトが属するコンテンツ内のコンポーネントに限られます（`SELF` スコープ）。更新の仕組みは [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater) で説明しています。
-:::
+`CVRCustomRenderTextureUpdater` ラッパーには、更新間隔を秒単位で指定する `updatePeriod : float` プロパティがあり、`0` を設定すると毎フレーム更新します。この値はコンポーネントのオーナーにかかわらず、アバタースクリプト、プロップスクリプト、ワールドスクリプトから読み取れます。イベントスクリプトでの読み取りは許可されていません。値を設定できるのは、スクリプトが属するコンテンツ内のコンポーネントに限られます（`SELF` スコープ）。更新の仕組みは [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater) で説明しています。
 
 ### インタラクション [#interaction]
 
@@ -104,8 +102,7 @@ CCK = require("CVR.CCK")
 | `CVRFaceTracking` | フェイストラッキングのパラメーターにアクセスできます。 |
 | `CVRParticleSound` | パーティクルの衝突時に音を再生します。 |
 
-:::note[public-nightly での変更予定]
-以下のメンバーは、ビルド 27075534（2026年12月2日）で `CVRFaceTracking` ラッパーに追加されました。既存のプロパティと同様に、アバタースクリプト、プロップスクリプト、ワールドスクリプトでは、コンポーネントのオーナーを問わず読み取れます。イベントスクリプトには読み取り権限がありません。`PauseBuiltIn` で始まる 2 つのプロパティに書き込めるのは、スクリプトが属するコンテンツ内のコンポーネントに限られます（`SELF` スコープ）。静的メソッドは `CCK.CVRFaceTracking` から呼び出します。各メンバーが何を制御するかは、[CVR Face Tracking](/cck/components/cvr-face-tracking) で確認できます。
+`CVRFaceTracking` ラッパーには、コンポーネントの通常のフィールドに加えて、以下のメンバーがあります。アバタースクリプト、プロップスクリプト、ワールドスクリプトでは、コンポーネントのオーナーを問わず読み取れます。イベントスクリプトには読み取り権限がありません。`PauseBuiltIn` で始まる 2 つのプロパティに書き込めるのは、スクリプトが属するコンテンツ内のコンポーネントに限られます（`SELF` スコープ）。静的メソッドは `CCK.CVRFaceTracking` から呼び出します。各メンバーが何を制御するかは、[CVR Face Tracking](/cck/components/cvr-face-tracking) で確認できます。
 
 | メンバー | 説明 |
 | --- | --- |
@@ -113,8 +110,7 @@ CCK = require("CVR.CCK")
 | `PauseBuiltInGaze : bool` | 読み書きできます。このコンポーネントが視線を動かす表情を割り当てるとき、組み込みの目の動きを一時停止できるかどうかを指定します。 |
 | `AnySyncExpressions(components, out eyes, out mouth) : bool` | 静的メソッドです。リスト内でフェイストラッキングが有効なアクティブコンポーネントのうち、直近のローカル更新で、アイトラッキングデータを使って目の処理を行ったもの（`FaceMesh` が設定され、Unified Expressions モードの場合）か、口のトラッキングデータを使って口の処理を行ったもの（どちらのモードでも可）が 1 つでもあれば真を返します。どちらの処理が行われたかは `eyes` と `mouth` でわかります。リモート側のコピーは判定に含まれません。 |
 
-ビルド 27128313（2026年12月3日）では、ビルド 27075534 で追加されたメンバーのうち、`IsLocal`、`OverridesBlinking`、`OverridesGaze`、`SyncUpdatedEyeExpressions`、`SyncUpdatedMouthExpressions` と、静的メソッドの `AnyBlinkingOverride`、`AnyGazeOverride` が削除されました。以前のナイトリービルドでこれらを使っていたスクリプトでは、該当する参照や呼び出しを削除する必要があります。
-:::
+2026.4.0 より前のナイトリービルド向けに作成したスクリプトからは、`IsLocal`、`OverridesBlinking`、`OverridesGaze`、`SyncUpdatedEyeExpressions`、`SyncUpdatedMouthExpressions`、`AnyBlinkingOverride`、`AnyGazeOverride` を削除します。これらは安定版のリリース前に削除されました。
 
 ### 戦闘とダメージ [#combat--damage]
 

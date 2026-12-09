@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "Usa slots animáveis para controlar propriedades de até 16 materiais por componente, em um ou mais renderizadores."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "832fd6a703a7"
+sourceHash: "ae755ef83581"
 ---
 
 O CVR Material Driver oferece 16 slots animáveis, cada um com quatro valores de ponto flutuante. Ao vincular um slot a uma propriedade de um material do renderizador, é possível animar esse material individualmente, mesmo quando outros materiais da malha usam o mesmo shader.
@@ -44,9 +44,7 @@ A cada `Update`, as tarefas restantes recebem os valores dos slots correspondent
 
 Ao gravar no material compartilhado do renderizador sem chamar `Renderer.materials`, o jogo evita criar uma cópia por renderizador controlado. Por isso, a alteração aparece também nos outros renderizadores do mesmo conteúdo que usam o material.
 
-:::note[Prévia na public-nightly]
-Desde a build 26961388 (2026-11-27), o jogo passou a compartilhar materiais entre os avatares e props carregados a partir do mesmo conteúdo. Com a opção experimental `ExperimentalContentFilterMinimalInstancing` ativada, como ocorre por padrão, o jogo só copia um material se ele usar uma textura de renderização, se o conteúdo tiver um script Lua ou WASM ou se o filtro de conteúdo de quem visualiza a cena substituir os shaders do material. Nos demais casos, todas as cópias carregadas do mesmo avatar ou prop usam o asset compartilhado do bundle. Como o CVR Material Driver grava no material compartilhado, a alteração pode aparecer em todas as cópias desse avatar ou prop na instância, mesmo quando apenas o Animator de uma delas controla os valores.
-:::
+O jogo compartilha materiais entre os avatares e props carregados a partir do mesmo conteúdo. Com a opção experimental `ExperimentalContentFilterMinimalInstancing` ativada, como ocorre por padrão, o jogo só copia um material se ele usar uma textura de renderização, se o conteúdo tiver um script Lua ou WASM ou se o filtro de conteúdo de quem visualiza a cena substituir os shaders do material. Nos demais casos, todas as cópias carregadas do mesmo avatar ou prop usam o asset compartilhado do bundle. Como o CVR Material Driver grava no material compartilhado, a alteração pode aparecer em todas as cópias desse avatar ou prop na instância, mesmo quando apenas o Animator de uma delas controla os valores. Antes da versão 2026.4.0, cada cópia carregada tinha seus próprios materiais, o que limitava a alteração a essa cópia.
 
 ## Tópicos relacionados [#related]
 

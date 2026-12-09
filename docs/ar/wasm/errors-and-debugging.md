@@ -3,7 +3,7 @@ title: أخطاء المصرّف وتنقيح نصوص WASM
 description: تشخيص أخطاء نصوص WASM في ChilloutVR بالاستعانة بمعرّفات أداة التحقق ورسائل إخفاق البناء في Unity وسجل اللعبة.
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "bd832f3ae8cf"
+sourceHash: "6f0f56cc9bef"
 ---
 
 قد يفشل نص WASM في إحدى ثلاث مراحل، ولكل مرحلة مصدر للتشخيص. تعرض أداة التحقق على cvr.wiki معرّفات أخطاء مصرّف C# (`CS` و`WASM`) ومعرّفات فحوص ChilloutVR (`CVR`)، وتكشف نافذة Console في Unity أسباب تعثّر بناء الوحدة باستخدام CCK، فيما يسجّل ملف اللعبة `Player.log` ما يحدث وقت التشغيل. يبدأ التشخيص بإصلاح كل الأخطاء التي تعرضها أداة التحقق، ثم مراجعة نافذة Console في Unity بحثًا عن أخطاء البناء. وإذا نجح التصريف ولم يعمل النص البرمجي، فمن المهم حفظ نسخة من `Player.log` قبل إعادة تشغيل اللعبة.
@@ -121,7 +121,7 @@ WasmCompilationException: Failed To Compile Wasm. dotnet publish exited with cod
 
 ### صيغة رسائل السجل [#what-the-log-looks-like]
 
-تذكر اللعبة في كل سطر تسجّله وقت التسجيل واسم الدالة التي كتبته، كما في `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` أما أسطر الصنف `Debug` في Unity فتخلو من الطابع الزمني، وغالبًا ما تليها بضعة أسطر من تتبّع مكدّس الاستدعاءات.
+تذكر اللعبة في كل سطر تسجّله وقت التسجيل واسم الدالة التي كتبته، كما في `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.` أما أسطر الصنف `Debug` في Unity فتخلو من الطابع الزمني، وغالبًا ما تليها بضعة أسطر من تتبّع مكدّس الاستدعاءات.
 
 تتوفّر الدوال `Debug.Log` و`Debug.LogWarning` و`Debug.LogError` عبر الربط في كل أنواع المحتوى، وتمرّر نص الرسائل كما هو إلى دوال Unity `Debug.Log` و`LogWarning` و`LogError` على الترتيب. ولأن السطر لا يذكر اسم النص البرمجي الذي كتبه، يُستحسن أن تبدأ كل رسالة بوسم يسهل البحث عنه، مثل `[Door]`. ويفيد أيضًا تسجيل القيم التي تعتمد عليها الشيفرة، مثل سياق المالك ومعرّفات اللاعبين ونتيجة `WorldPermissions.CurrentPermissions`، بدل الاكتفاء برسالة تفيد بأن التنفيذ بلغ موضعًا بعينه.
 

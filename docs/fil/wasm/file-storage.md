@@ -3,7 +3,7 @@ title: Storage ng file
 description: Pag-save ng mga file mula sa mga script ng world sa CVR para magamit sa mga susunod na session, kasama ang format sa disk, ang quota na inaaprubahan ng user at ang mga problema sa kasalukuyang build ng laro.
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1c1571744847"
+sourceHash: "e0f2cca18d79"
 ---
 
 Sa mga script ng world lamang maaaring mag-save ng data na magagamit pa sa mga susunod na session. Walang ganitong kakayahan ang mga script ng prop at avatar. Sa lokal na folder ng application data, may sariling folder ang bawat world na `ChilloutVR/WorldData/{worldId}/LocalStorage/`, kung saan naka-mask sa XOR ang data ng bawat file gamit ang random na key na 128 byte. Gumagana itong parang key-value store dahil pangalan ng file ang ipinapasa sa API at hash ng pangalang iyon ang ginagamit sa disk. Nakatakda sa mga pahintulot sa world ang quota na 4 MB, maliban kung mas malaki ang hinihiling.
@@ -109,7 +109,7 @@ Sa kasalukuyang build ng laro, inililista ng `GetFiles` ang lahat ng file sa `Lo
 
 ## Mga pagkakaiba sa kasalukuyang build ng laro [#differences-in-the-current-game-build]
 
-Mas luma ang bersiyon ng `FileStorageManager` sa laro (public-scripting, build 27001621) kaysa sa CCK 4.0.3-Preview.2-WASM. Bersiyon ng CCK ang gamit sa test mode ng editor, kaya maaaring mag-save nang maayos ang script sa Play Mode at pumalya sa mismong laro. Iayon ang script sa kolum para sa kasalukuyang build ng laro.
+Mas luma pa rin ang bersiyon ng `FileStorageManager` sa laro (public-scripting 2026-12-08, build 27217775, ang stable release na 2026.4.0 na may suporta sa scripting) kaysa sa CCK 4.0.3-Preview.2-WASM. Bersiyon ng CCK ang gamit sa test mode ng editor, kaya maaaring mag-save nang maayos ang script sa Play Mode at pumalya sa mismong laro. Iayon ang script sa kolum para sa kasalukuyang build ng laro.
 
 | Tawag | Kasalukuyang build ng laro | CCK 4.0.3-Preview.2-WASM sa editor |
 | --- | --- | --- |

@@ -3,7 +3,7 @@ title: "AvatarAPI"
 description: "Accès à l’identité, à la taille, aux os, aux paramètres de l’Animator et à l’image d’un avatar par la variable globale AvatarAPI et l’objet Avatar."
 tags: [lua, api, avatar]
 source: "ABI_RC.API.Avatar (Assembly-CSharp.dll)"
-sourceHash: "09544e088ea5"
+sourceHash: "0be8ec55795d"
 ---
 
 `AvatarAPI` donne accès à l’avatar du joueur local par `AvatarAPI.LocalAvatar` et à celui sur lequel le script s’exécute par `AvatarAPI.CurrentAvatar`. Un objet [Avatar](#avatar) permet de lire l’identifiant de l’avatar, sa taille, les données de ses os humanoïdes et les paramètres de son Animator, ainsi que de demander son image. La rubrique [Événements d’avatar](./events#avatar-events) décrit les fonctions de rappel qui s’exécutent au chargement et au retrait de l’avatar.
@@ -58,9 +58,7 @@ L’énumération `HumanBodyBones` est accessible dans le module `UnityEngine`, 
 
 `SetParameter` obéit aux mêmes règles que les autres [mécanismes d’écriture de paramètres](/avatars/parameter-setters/) et ignore sans message les tentatives d’écriture dans les [paramètres de base](/avatars/animator-parameters/) en lecture seule, comme `MovementX` ou `GestureLeft`. Pour l’avatar du joueur local, l’appel passe par `PlayerSetup.ChangeAnimatorParam`, ce qui transmet les paramètres synchronisés aux autres joueurs et actualise le menu AAS. Pour l’avatar d’un joueur distant, la modification reste limitée au client sur lequel le script s’exécute.
 
-:::note[À venir dans public-nightly]
-Depuis le build 27075534 (2026-12-02), `SetParameter` ne modifie un paramètre flottant, entier ou booléen que si la valeur fournie diffère de la dernière valeur que le jeu a écrite dans ce paramètre. Cette règle vaut même si l’Animator a été modifié directement entre-temps, par exemple depuis Lua avec une méthode d’écriture de `Animator`. Les paramètres de type Trigger font exception et se déclenchent à chaque appel. Évitez de combiner ces deux mécanismes d’écriture sur un même paramètre si une valeur répétée doit prendre effet. La page sur les [mécanismes d’écriture de paramètres](/avatars/parameter-setters/) détaille ce comportement.
-:::
+`SetParameter` ne modifie un paramètre flottant, entier ou booléen que si la valeur fournie diffère de la dernière valeur que le jeu a écrite dans ce paramètre. Cette règle vaut même si l’Animator a été modifié directement entre-temps, par exemple depuis Lua avec une méthode d’écriture de `Animator`. Les paramètres de type Trigger font exception et se déclenchent à chaque appel. Évitez de combiner ces deux mécanismes d’écriture sur un même paramètre si une valeur répétée doit prendre effet. La page sur les [mécanismes d’écriture de paramètres](/avatars/parameter-setters/) détaille ce comportement.
 
 Le contrôle des autorisations accepte tous les types de scripts, quel que soit le propriétaire, si bien qu’un script de monde ou de prop peut lui aussi modifier les paramètres de l’avatar local.
 

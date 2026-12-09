@@ -3,7 +3,7 @@ title: "Erstatningsklip og Animator-lag"
 description: "Navnene på pladserne til erstatningsklip (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), spillets konstanter for Animator-lagenes navne og håndlagenes vægt ved emotes fra det ældre system."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "3271920252fd"
+sourceHash: "70408c688bcd"
 ---
 
 Til emotes, skiftetilstande, siddeanimationer og dødsanimationen slår spillet bestemte navne på pladser til erstatningsklip op i avatarens `AnimatorOverrideController`. Spillet bruger også navnene på fire Animator-lag. Mens en emote fra det ældre system afspilles, sætter spillet vægten for `LeftHand` og `RightHand` til `0`, så håndlagenes animationer ikke forstyrrer emoten.
@@ -44,17 +44,18 @@ Menuen viser også navnene på erstatningsklippene for skiftetilstande (`AvatarA
 
 ### `LocSitting` [#locsitting]
 
-Når en siddeplads leverer sin egen siddeanimation, bruger `CVRSeat` denne plads. Metoden `PlayerSetup.SetSittingAnimation(AnimationClip clip)` indsætter klippet med følgende kald.
+`CVRSeat` bruger denne plads, når et sæde leverer sin egen siddeanimation (feltet `overrideAnimation`). Når spilleren skifter sæde, anvender `PlayerBase.SetSeat` animationen sådan.
 
 ```csharp
-base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
+if (overrideAnimation != null)
+    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
+else
+    AnimatorManager.RestoreOverrideAnimation("LocSitting");
 ```
 
-Standardcontrolleren har intet klip med pladsens navn, fordi pladsen udelukkende er beregnet til erstatningsklip.
+Spillet indsætter klippet i alle klienters kopier af avataren, så andre spillere også ser siddeanimationen. Deres klienter finder sædet ud fra spillerens siddeflag og den bevægelsesforælder, spilleren er knyttet til. Spillet indsætter klippet igen, hvis avataren indlæses eller udskiftes, mens spilleren bliver siddende. Før 2026.4.0 fik kun spillerens egen kopi af avataren sædets animation.
 
-:::note[Kommende ændring i public-nightly]
-Fra build 27075534 (2026-12-02) indsætter spillet siddepladsens egen animation i `LocSitting` på alle klienters kopier af avataren, så andre spillere også ser den. Hvis avataren indlæses eller udskiftes, mens spilleren bliver siddende, indsætter spillet animationen igen.
-:::
+Standardcontrolleren har intet klip med pladsens navn, fordi pladsen udelukkende er beregnet til erstatningsklip.
 
 ### `Emote3` (dødsanimation) [#emote3-death-animation]
 

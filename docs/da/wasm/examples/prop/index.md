@@ -2,7 +2,7 @@
 title: WASM-eksempler i propkontekst
 description: "Muligheder, begrænsninger og anbefalede fremgangsmåder for WASM-scripts på props."
 tags: [wasm, examples, prop]
-sourceHash: "e6a9eda3d479"
+sourceHash: "8fc481508a6d"
 ---
 
 Et propscript kører på alle klienter, der indlæser proppen. Adgangskontrollen lader scriptet skrive inden for proppens eget hierarki og afviser skrivning til verdenen, avatarer og andre props. Klienten hos spilleren, der spawnede proppen, kører scriptet med ejerkonteksten `Self` og kan derfor fjerne proppen. Når proppen despawner, nulstilles hele scriptets tilstand.
@@ -17,7 +17,7 @@ Da `LocalPlayer` og `LocalPlayer.CharacterController` er fælles bindinger for p
 
 ## Begrænsninger for propscripts [#what-prop-scripts-cannot-do]
 
-`FileStorage`, `WorldPermissions`, `WorldSettings` og `World` har kun bindinger i verdener, så kald til dem i et propmodul ender i tomme stubbe uden virkning. Unity-typerne forbeholdt verdener er også utilgængelige (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`). Et propscript kan heller ikke oprette objekter, da `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` og alle teksturkonstruktører er stubbe i propkontekst.
+`FileStorage`, `WorldPermissions`, `WorldSettings` og `World` har kun bindinger i verdener, så kald til dem i et propmodul ender i tomme stubbe uden virkning. Unity-typerne forbeholdt verdener er også utilgængelige (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`), bortset fra én overbelastning af `Graphics.DrawMeshInstanced` og egenskaben `RenderParams.lightProbeProxyVolume`. Et propscript kan heller ikke oprette objekter med `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` eller teksturkonstruktørerne, da de ender i stubbe. Spillets kompatibilitetsimporter til Unity 2022 giver dog props adgang til `new PhysicMaterial(...)` og til overbelastningen af `new Texture2D(...)` med otte argumenter.
 
 Bindingen til `Prop.Destroy()` kræver ejerkonteksten `Self`, så kaldet kun kan foretages af den virtuelle maskine hos spilleren, der spawnede proppen, eller af et verdensscript. Et propscript kan heller ikke ændre transformer uden for rodobjektets hierarki. Skrivning af inputværdier er forbeholdt verdener, hvor `CVRInput.Set*` har virkning.
 

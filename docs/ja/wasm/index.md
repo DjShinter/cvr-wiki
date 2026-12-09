@@ -3,12 +3,12 @@ title: WASM スクリプティング
 description: ChilloutVR が Wasmtime を使って C# スクリプトをサンドボックス内で WebAssembly として実行する仕組みを紹介します。アーキテクチャ、スクリプトの作成方法、権限、API リファレンス、サンプルへの案内もあります。
 tags: [wasm, scripting]
 source: "WasmScripting (Assembly-CSharp.dll)"
-sourceHash: "8315589578f0"
+sourceHash: "8b7df6cdf4ed"
 ---
 
 CVR は C# スクリプトを WebAssembly モジュールとして、組み込みの Wasmtime ランタイム上で実行します。CCK は .NET 10 プレビューの NativeAOT ツールチェーンと WASI SDK 25 でスクリプトをコンパイルします。クライアントが読み込むモジュールは、ワールド、プロップ、アバターのいずれも、コンテンツのルートにつき 1 つです。ワールドでは公開 API をすべて使えますが、プロップとアバター向けの API には、オブジェクトの作成、グローバル設定、ワールド用サービスが含まれません。
 
-このセクション全体で対象とするのは、CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）と、public-scripting の 2026 年 11 月 28 日版（ゲームビルド 27001621）です。
+このセクション全体で対象とするのは、CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）と、public-scripting 2026-12-08 版（ゲームビルド 27217775、スクリプティング対応の安定版 2026.4.0）です。
 
 > WASM コンテンツは、安定版に追従する public-scripting ブランチと public-nightly の両方ですでに動作します。一方、そのコンテンツのビルドに使う WASM 対応 CCK は、まだクローズドテストの段階です。CVR の Lua スクリプティングは今後 WASM に置き換わる予定で、公開 API とツールチェーンは現在も CCK のリリースごとに変わります。
 
@@ -18,9 +18,9 @@ CVR は C# スクリプトを WebAssembly モジュールとして、組み込�
 | --- | --- | --- | --- |
 | ホスト側のリンカー | ワールド用リンカー | プロップ用リンカー | プロップ用リンカー |
 | 呼び出し 1 回あたりの計算時間の上限 | 10～200 ms | 2～50 ms | 2～50 ms |
-| オブジェクトの作成（`Instantiate`、`AddComponent`、`new GameObject`、`new Material`、`new Mesh`、`new Texture2D`、`new RenderTexture`） | 可 | 不可 | 不可 |
+| オブジェクトの作成（`Instantiate`、`AddComponent`、`new GameObject`、`new Material`、`new Mesh`、`new RenderTexture`、および `new Texture2D` の大半のオーバーロード） | 可 | 不可 | 不可 |
 | レンダリング、物理、時間、品質のグローバル設定 | 可 | 不可 | 不可 |
-| `Input`、コンピュートシェーダー、`Graphics` | 可 | 不可 | 不可 |
+| `Input`、コンピュートシェーダー、`Graphics`（`DrawMeshInstanced` のオーバーロード 1 つを除く） | 可 | 不可 | 不可 |
 | `World`、`WorldSettings`、`WorldPermissions`、`FileStorage` | 可 | 不可 | 不可 |
 | Player、Prop、Portal、Networking、LocalPlayer の API | 可 | 可 | アクセスチェックのないメンバーのみ（ゲッターと `Networking`） |
 | アクセスチェックのある Unity メンバー（`transform.position` を含む、ほぼすべて） | 可 | アクセスが許可された対象で可 | 不可。例外が発生します。 |
@@ -41,9 +41,9 @@ Unity のすべてのメンバーにバインディングがあるわけでは�
 | プロップからレイキャストできますか？ | できます。`Physics` の全クエリがプロップにバインドされています。`Ray` を取るオーバーロードや `QueryTriggerInteraction` も使えます。`Physics.gravity` の設定だけはワールド専用です。 |
 | プロップはどの視点から狙いを定めますか？ | `Camera.main`（読み取り専用）を使います。取得できない場合は `LocalPlayer.PlayerObject.GetViewPoint()` を使えます。 |
 | 入力処理はどこで実行されますか？ | スクリプトはすべてのクライアントで実行されます。`WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` のときだけ入力を処理してください。この条件はスポーンしたプレイヤーのクライアントでだけ成立します。 |
-| プロップからオブジェクトを作成したり、コンポーネントを追加したりできますか？ | できません。プロップでは `Instantiate`、`AddComponent`、`new GameObject()`、`new Material(...)`、`new Mesh()` や、すべてのテクスチャコンストラクターがスタブです。必要なものは最初からプロップに組み込み、有効と無効を切り替えてください。`new MaterialPropertyBlock()` や `new Keyframe(...)` のような小さな値オブジェクトは使えます。 |
+| プロップからオブジェクトを作成したり、コンポーネントを追加したりできますか？ | できません。プロップでは `Instantiate`、`AddComponent`、`new GameObject()`、`new Material(...)`、`new Mesh()` やテクスチャのコンストラクターは、一部の例外を除いてスタブになります。必要なものは最初からプロップに組み込み、有効と無効を切り替えてください。`new MaterialPropertyBlock()` や `new Keyframe(...)` のような小さな値オブジェクトは使えます。`new PhysicMaterial()` と引数が 8 個の `new Texture2D(...)` オーバーロードも、ゲーム側の Unity 2022 の互換インポートによってプロップ用にバインドされています。 |
 | アバタースクリプトから何を呼び出せますか？ | アクセスチェックのないメンバーだけです。CVR のゲッター（`Player`、`Avatar`、`AvatarPoint`、`Prop`、`Portal`、`CharacterController` のゲッター）、`Networking`、`WasmUtils.GetOwnerContext`、`Debug.Log*` が該当します。`transform.position` や `SetActive` など、それ以外は現行のゲームビルドで `WasmAccessDeniedException` をスローします。`GetOwnerContext()` は `None` で、装着者側で動くスクリプトのメッセージは他のクライアントに届きません。ほかのプレイヤーに見える処理やネットワーク通信を行う処理は、取り付けたプロップに入れてください。[アクセサリーの切り替え](/wasm/examples/avatar/accessory-toggle/)を参照してください。 |
-| `Rigidbody.velocity` は使えますか？ | 使えません。現行のゲームビルドでは、CCK のモジュールがまだ提供している Unity 2022 の名前（`velocity`、`drag`、`angularDrag`、`Object.GetInstanceID`、`TMP_Text.enableWordWrapping` など、ほかに約 110 個）のバインディングが削除され、`linearVelocity` など Unity 6 の名前もバインドされていません。ワールドでもコンパイルは通りますが、呼び出しても何もせず、既定値を返します。速度は `rb.GetPointVelocity(rb.worldCenterOfMass)` で読み取り、`AddForce(..., ForceMode.VelocityChange)` で変更してください。[公開されていない API](/wasm/api/not-exposed/#unity-2022-names-the-game-no-longer-binds)を参照してください。 |
+| `Rigidbody.velocity` は使えますか？ | ワールドとプロップで使えます。ゲームは Unity 2022 の互換インポートを両方のリンカーに登録しており、CCK のモジュールが提供する Unity 2022 の名前から、対応する Unity 6 のメンバーを呼び出せます。`velocity` は `linearVelocity` を読み書きし、`drag` と `angularDrag` はそれぞれ `linearDamping` と `angularDamping` に対応します。`Object.GetInstanceID`、`TMP_Text.enableWordWrapping`、`PhysicMaterial` に加え、ほかにも約 60 個のメンバーが同じ仕組みで使えます。セッターで書き込む場合と `GetInstanceID` を呼び出す場合は、対象がスクリプトの属するコンテンツ内にある必要があります。アバターでは、アクセスチェックのある他の呼び出しと同様に例外が発生します。[公開されていない API](/wasm/api/not-exposed/#unity-2022-names)を参照してください。 |
 | スクリプトから CVR Wheel Hub Controller を操作できますか？ | CCK の車両コンポーネントには WASM バインディングがないため、直接は操作できません。Animator を介して入力を制御する、CVR Parameter Stream から速度を読み取る、または自分で `WheelCollider` を制御する方法があります。[CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller/#from-a-wasm-script)を参照してください。 |
 | ワールドでファイルを保存できますか？ | `FileStorage` を使えます。ユーザーによる `FileStorageApiAllowed` の許可が必要です。現行のゲームビルドでファイルを作成するには `FileStorageReadRawFiles` も必要です。エディター内テストモードでは新しいストレージの実装が動くため、この問題が表面化しません。[ファイルストレージ](/wasm/file-storage/#differences-in-the-current-game-build)を参照してください。 |
 | 途中参加したプレイヤーにも、それ以前のネットワークメッセージが届きますか？ | 届きません。`Start` でオーナーに現在の状態を問い合わせてください。[ネットワーク通信](/wasm/networking/)を参照してください。 |

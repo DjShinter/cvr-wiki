@@ -2,7 +2,7 @@
 title: Przykłady skryptów w propach
 description: "Możliwości, ograniczenia i sprawdzone rozwiązania przy pisaniu skryptów WASM do propów."
 tags: [wasm, examples, prop]
-sourceHash: "e6a9eda3d479"
+sourceHash: "8fc481508a6d"
 ---
 
 Skrypt propa działa na każdym kliencie, który go wczyta. Zapis jest dozwolony w obrębie hierarchii tego propa, a sprawdzanie zakresu dostępu blokuje próby zmiany świata, avatarów i innych propów. Klient gracza, który przywołał propa, wykonuje skrypt w kontekście właściciela `Self` i dzięki temu może go usunąć. Wraz ze zniknięciem propa resetuje się cały stan skryptu.
@@ -17,7 +17,7 @@ Propy i światy korzystają ze wspólnego zestawu powiązań, do którego należ
 
 ## Ograniczenia skryptów w propach [#what-prop-scripts-cannot-do]
 
-Powiązania `FileStorage`, `WorldPermissions`, `WorldSettings` i `World` są dostępne tylko w światach, więc ich wywołania w module propa trafiają do pustych implementacji. Niedostępne są również typy Unity przeznaczone wyłącznie dla światów (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`). Skrypt propa nie może tworzyć obiektów, ponieważ `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` oraz wszystkie konstruktory tekstur mają w tym kontekście puste implementacje.
+Powiązania `FileStorage`, `WorldPermissions`, `WorldSettings` i `World` są dostępne tylko w światach, więc ich wywołania w module propa trafiają do pustych implementacji. Niedostępne są również typy Unity przeznaczone wyłącznie dla światów (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`), z wyjątkiem jednego przeciążenia `Graphics.DrawMeshInstanced` i `RenderParams.lightProbeProxyVolume`. Ograniczenia obejmują też tworzenie obiektów. `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` oraz konstruktory tekstur mają w tym kontekście puste implementacje. Wyjątki to `new PhysicMaterial(...)` oraz przeciążenie `new Texture2D(...)` z ośmioma argumentami, dla których gra udostępnia powiązania w propach przez importy zapewniające zgodność z Unity 2022.
 
 Na klientach pozostałych graczy nie można wywołać `Prop.Destroy()`, ponieważ powiązanie wymaga kontekstu właściciela `Self`. Wywołanie jest dostępne dla maszyny wirtualnej gracza, który przywołał propa, oraz dla skryptów świata. Skrypt propa nie może też zmieniać transformacji poza hierarchią głównego obiektu ani ustawiać sygnałów sterowania, ponieważ `CVRInput.Set*` działa tylko w maszynach wirtualnych świata.
 

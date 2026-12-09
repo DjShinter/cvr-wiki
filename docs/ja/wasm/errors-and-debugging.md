@@ -3,7 +3,7 @@ title: コンパイルエラーとデバッグ
 description: バリデーターの診断 ID、Unity のビルドエラー、ゲームログを手掛かりに、ChilloutVR の WASM スクリプトで起きた問題の原因を調べる方法です。
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "bd832f3ae8cf"
+sourceHash: "6f0f56cc9bef"
 ---
 
 WASM スクリプトの問題は、検証、ビルド、ゲーム内での実行の 3 段階で切り分けます。まず cvr.wiki のバリデーターで C# のコンパイラー診断 ID（`CS` と `WASM`）と ChilloutVR 固有の診断 ID（`CVR`）を確認し、報告されたエラーをすべて修正します。
@@ -125,7 +125,7 @@ CCK のエディター内テストモードでは、モジュールが Unity エ
 
 ### ログ行の形式と読み方 [#what-the-log-looks-like]
 
-ゲーム独自のログ出力では、`2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` のように、各行に日時と出力元のメソッドが記録されます。Unity の `Debug` クラスが出力した行には日時が付かず、その直後に数行のスタックトレースが続くこともよくあります。
+ゲーム独自のログ出力では、`2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.` のように、各行に日時と出力元のメソッドが記録されます。Unity の `Debug` クラスが出力した行には日時が付かず、その直後に数行のスタックトレースが続くこともよくあります。
 
 `Debug.Log`、`Debug.LogWarning`、`Debug.LogError` はどのコンテンツ種別でもバインドされており、引数のテキストをそのまま Unity の `Debug.Log`、`LogWarning`、`LogError` に渡します。ログ行からはどのスクリプトが出力したか分からないため、各メッセージの先頭に `[Door]` のような検索用のタグを付けます。ーナーコンテキスト、プレイヤー ID、`WorldPermissions.CurrentPermissions` の結果など）も記録すると、原因を追いやすくなります。
 

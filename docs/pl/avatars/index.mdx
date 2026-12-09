@@ -2,7 +2,7 @@
 title: "Avatary"
 description: "Działanie komponentu Animator avatara w ChilloutVR: parametry podstawowe, gesty dłoni, sloty podmiany klipów, śledzenie twarzy przez OSC, strumienie parametrów, mechanizmy zapisu i synchronizacja przez Advanced Avatar Settings."
 tags: [avatars, runtime, animator, overview]
-sourceHash: "343d6b6561af"
+sourceHash: "5b26b7e68931"
 ---
 
 Dokumentacja opisuje działanie avatara w grze po wczytaniu. Obejmuje parametry zapisywane przez grę w komponencie `Animator` i sposób przekazywania ich wartości innym graczom, a także wartości gestów, sloty podmiany klipów i warstwy używane przez grę oraz wszystkie mechanizmy zmiany parametrów.
@@ -28,6 +28,11 @@ Większość poradników wymienia jedynie kilka tych samych parametrów podstawo
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
+    title="OSC"
+    description="Konfiguracja OSC, porty i opcje uruchamiania, OSCQuery oraz wykaz adresów avatara, sterowania i ChatBox, których gra używa do wysyłania lub odbierania danych."
+    href="/avatars/osc/"
+  />
+  <LinkCard
     title="Śledzenie twarzy przez OSC"
     description="Przekazywanie wartości zmiennoprzecinkowych OSC do komponentu Animator i modułów śledzenia twarzy oraz wykaz parametrów oczu i Unified Expressions."
     href="/avatars/osc-face-tracking/"
@@ -46,6 +51,16 @@ Większość poradników wymienia jedynie kilka tych samych parametrów podstawo
     title="Synchronizacja AAS i profile"
     description="Budżet synchronizacji wynoszący 3200 bitów, układ danych, przyrostki w nazwach parametrów powiązanych z menu AAS oraz zasady zapisu wartości w profilach."
     href="/avatars/aas-bookkeeping/"
+  />
+  <LinkCard
+    title="Dynamika"
+    description="Dynamic Bones, Magica Cloth, strefy wiatru, wzajemne kolizje i elementy usuwane przez filtry zawartości."
+    href="/avatars/dynamics/"
+  />
+  <LinkCard
+    title="Skalowanie i ukrywanie avatarów"
+    description="Skalowanie avatarów, zasady ukrywania i ograniczania aktualizacji zdalnych kopii oraz funkcje, które działają mimo ukrycia avatara."
+    href="/avatars/scaling-and-culling/"
   />
 </CardGrid>
 

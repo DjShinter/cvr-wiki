@@ -2,7 +2,7 @@
 title: 道具脚本示例
 description: "介绍道具上的 WASM 脚本可以使用哪些接口、会受到哪些限制，以及常用的实现方式。"
 tags: [wasm, examples, prop]
-sourceHash: "e6a9eda3d479"
+sourceHash: "8fc481508a6d"
 ---
 
 每个加载了道具的客户端都会运行该道具的脚本。写入对象时，只有道具自身层级内的对象能通过作用域检查，世界、avatar 和其他道具中的对象均不在此范围内。只有生成者的客户端以所有者上下文 `Self` 运行该脚本，因此也只有这一端能通过道具脚本销毁道具。道具消失时，脚本状态全部重置。
@@ -17,7 +17,7 @@ sourceHash: "e6a9eda3d479"
 
 ## 道具脚本的限制 [#what-prop-scripts-cannot-do]
 
-`FileStorage`、`WorldPermissions`、`WorldSettings` 和 `World` 只对世界脚本提供绑定，因此在道具模块中调用这些接口时，只会执行无实际效果的存根。道具脚本也不能使用仅限世界的 Unity 类型（`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder`、`Input`），也不能创建对象，因为 `Instantiate`、`AddComponent`、`new GameObject()`、`new Material(...)`、`new Mesh()` 和所有纹理构造函数在道具模块中都只提供存根。
+`FileStorage`、`WorldPermissions`、`WorldSettings` 和 `World` 只对世界脚本提供绑定，因此在道具模块中调用这些接口时，只会执行无实际效果的存根。仅限世界的 Unity 类型（`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder`、`Input`）中，道具脚本只能使用 `Graphics.DrawMeshInstanced` 的一个重载和 `RenderParams.lightProbeProxyVolume`。对象创建也受到限制，`Instantiate`、`AddComponent`、`new GameObject()`、`new Material(...)`、`new Mesh()` 和纹理构造函数在道具模块中都只提供存根。游戏的 Unity 2022 兼容性导入项为道具脚本绑定了两个例外，即 `new PhysicMaterial(...)` 和接受 8 个参数的 `new Texture2D(...)` 重载。
 
 `Prop.Destroy()` 的绑定要求所有者上下文为 `Self`，所以能调用该方法的是生成者的虚拟机和世界脚本，观看者端的道具脚本无权调用。道具脚本也不能修改道具根对象层级之外的 Transform，且 `CVRInput.Set*` 只在世界虚拟机中生效，因此道具脚本无法写入输入值。
 

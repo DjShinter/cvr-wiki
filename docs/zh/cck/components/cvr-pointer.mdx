@@ -1,11 +1,12 @@
 ---
 title: "CVR Pointer"
-description: "将 Transform 标记为交互指针，可激活 Advanced Avatar Settings 触发器、状态切换触发器和可交互对象，也可参与接触检测。"
+description: "将 Transform 标记为可激活 avatar 和道具触发器的指针，并介绍游戏自动添加的 avatar 指针、无需碰撞体的碰撞系统、系统上限及改用该系统后失效的配置。"
+tags: [pointers, triggers, avatars, props, worlds]
 source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
-sourceHash: "9796a4c8069d"
+sourceHash: "c2068a49c010"
 ---
 
-CVR Pointer 将所在的 GameObject 标记为可激活触发器的指针。配置类型字符串 `type` 和数值 `value` 后，凡是将该类型列为允许项的触发器和可交互对象，都能在指针进入、停留或离开时作出响应。
+CVR Pointer 将所在的 GameObject 标记为可激活触发器的指针。配置类型字符串 `type` 和数值 `value` 后，接受该类型的触发器会在指针进入、停留或离开时作出响应。本页适用于在 avatar 或道具上制作接触交互，也可用于排查 2026r181 重做碰撞系统后失去响应的旧配置。
 
 <Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
@@ -15,30 +16,139 @@ CVR Pointer 在每个 GameObject 上限用一个（`DisallowMultipleComponent`�
 
 | 名称 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `type` | `string` | | 可自由填写的类型标签。只有类型列在触发器允许列表中的指针才能触发响应。 |
-| `value` | `float` | `0` | 供触发器和接触接收器读取的数值。该值可由动画控制，游戏会读取动画更新后的值。 |
+| `type` | `string` | | 供触发器筛选的类型标签。匹配不区分大小写，`LeftHand`、`lefthand` 和 `LEFTHAND` 均视为同一类型。 |
+| `value` | `float` | `0` | 指针携带的数值，由设为 `SetFromPointer` 的任务复制。该值可由动画控制。指针禁用期间发生的变化，也会在指针重新启用时应用。 |
 
-## 运行方式 [#behaviour]
+## 指针与触发器的碰撞机制 [#how-pointers-and-triggers-collide]
 
-游戏在 `Start` 时通过 `PointerToContact.Create` 将指针转换为一个或多个接触发送器，由发送器接替原组件在游戏中运行。每个发送器都沿用指针的类型标签 `type` 和数值 `value`。
+从 2026r181 起，指针和触发器不再使用 Unity 碰撞体或 Unity 触发消息。游戏在 `Start` 时将每个 CVR Pointer 转换为接触发送器（`PointerToContact.Create`），并将每个 [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) 或 [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) 转换为接触接收器（`TriggerToContact.Create`）。管理器 `NAK.Contacts.ContactManager` 在后台作业中，通过简单的几何计算对每个活动发送器和每个活动接收器进行检测。
 
-发送器采用哪种形状，取决于同一 GameObject 上有哪些组件。有碰撞体时，发送器会沿用碰撞体的形状，游戏随后禁用该碰撞体，除非其他组件仍可能用到它。没有碰撞体时，游戏使用小型的点状发送器。有 Particle System 时，粒子通过一个包含两个球形发送器的池充当指针，每个发送器的半径为 `0.5`。指针位于 [CVR Spawnable](cvr-spawnable) 下时，游戏会将指针的所有者与该道具关联。
+每个渲染帧在约束更新完对象的位置后执行一次检测，结果会在下一帧 Animator 运行前应用。检测已与物理更新周期解耦，离开任务现在也能可靠触发。
 
-指针的 `value` 一旦改变（例如由动画修改），游戏就会将新值传给对应的发送器。`OwnerId` 和 `SourceContentType` 是游戏创建指针时自动填入的运行时属性，无需手动设置。
+Unity 层和物理碰撞矩阵不参与此过程。系统按以下条件判定指针与触发器是否发生交互。
 
-:::caution[MagicaCloth]
-MagicaCloth 组件如果位于指针所在的 GameObject 或其父对象上，可能会影响指针的正常运行，CCK 因此会在 Inspector 中报错。
-:::
+1. 检查形状是否重叠。
+2. 检查归属规则。指针与触发器属于同一 avatar 或道具时，触发器必须允许自身交互。指针来自其他内容时，触发器必须允许他人交互。Avatar 触发器分别使用 `isLocalInteractable` 和 `isNetworkInteractable`，道具触发器始终允许两者。
+3. 检查类型是否匹配。未设置筛选条件的触发器接受所有指针。设置了筛选条件时，列表至少有一项需与指针的某个类型匹配。
+
+多个指针与同一触发器重叠时，每帧只有一个指针驱动进入和停留任务。检测到相同重叠情况的客户端会选中同一个指针。每个离开的指针仍会分别执行离开任务。
+
+### 碰撞形状 [#shapes]
+
+接触系统支持球形、胶囊形和盒形。指针只能使用球形或胶囊形。游戏只读取 GameObject 上的第一个碰撞体，并按下表转换形状。
+
+| GameObject 上的碰撞体 | 指针的形状 | 触发器的形状 |
+|----------------------------|-----------------|-----------------|
+| 无 | GameObject 原点处的一个点（半径为 `0` 的球体） | 由 `areaOffset` 和 `areaSize` 定义的盒体 |
+| Sphere Collider | 沿用球体 | 沿用球体 |
+| Capsule Collider | 沿用胶囊体 | 沿用胶囊体 |
+| Box Collider | 沿最长边生成胶囊体，半径为最短边的一半 | 沿用盒体 |
+| Mesh Collider 或其他类型 | 包围碰撞体边界的胶囊体 | 包围碰撞体边界的胶囊体 |
+
+形状随 GameObject 的位置、旋转和缩放变化。球体和胶囊体使用三个轴的平均缩放值，盒形则逐轴缩放。
+
+游戏读取后会禁用该碰撞体，除非同一 GameObject 上还有可能使用它的 [CVR Pickup Object](/cck/components/cvr-pickup-object)、[CVR Interactable](/cck/components/cvr-interactable)、[Physics Influencer](/cck/components/physics-influencer) 或 [CVR Movement Parent](/cck/components/cvr-movement-parent)。系统不会为指针或触发器本身生成 Unity 碰撞体。
+
+### 类型匹配 [#type-matching]
+
+指针类型与触发器筛选条件匹配时不区分大小写。只有高级模式（`useAdvancedTrigger`）提供筛选条件，简单模式接受所有指针。Avatar 触发器优先使用有条目的 `allowedPointer`，列表为空时才使用 `allowedTypes`。道具触发器只使用 `allowedTypes`。两种列表都只使用前 16 项。`type` 为空的指针只匹配未设置筛选条件的触发器，或在 `allowedPointer` 中明确列出该指针的触发器。
+
+### 粒子指针 [#particle-pointers]
+
+如果 GameObject 上还有 Particle System，则由粒子充当指针。对于每个启用了 `allowParticleInteraction` 的触发器，游戏会添加隐藏的触发碰撞体，并在每个粒子指针的 Trigger 模块中注册该碰撞体。游戏不会自动开启此模块，需要手动启用并将 Enter 设为 Callback。粒子进入任一此类碰撞体时，最先进入的两个粒子会分别复制为球形指针，大小由粒子尺寸和模块的 Radius Scale 决定，并保持活动 10 帧。此机制仍依赖 Unity 粒子触发事件，开销高于普通指针，应控制使用数量。
+
+## Avatar 的内置指针 [#pointers-on-every-avatar]
+
+从 2026r181 起，每个人形 avatar 加载时都会获得游戏自动添加的指针，包括本地 avatar 和其他玩家的 avatar。这些指针是挂在骨骼下的隐藏对象，无法修改。将对应类型加入触发器的 `allowedTypes` 即可响应。每个指针可以携带多个类型，因此既可匹配整个类别（`Finger`），也可匹配特定部位（`LeftIndex`）。
+
+| 指针 | 类型 | 形状和位置 |
+|---------|-------|---------------------|
+| 头部 | `Head` | 位于头部骨骼上的球体，大小以眼睛、视点和语音位置中最高的一处为准 |
+| 躯干 | `Torso` | 位于胸部骨骼上的胶囊体，从脊柱延伸到颈部 |
+| 左手 | `Hand`、`LeftHand`，抓握时另含 `Grab` | 从手腕延伸至掌部的胶囊体 |
+| 右手 | `Hand`、`RightHand`，抓握时另含 `Grab` | 从手腕延伸至掌部的胶囊体 |
+| 左脚 | `Foot`、`LeftFoot` | 从脚部骨骼延伸至脚趾的胶囊体 |
+| 右脚 | `Foot`、`RightFoot` | 从脚部骨骼延伸至脚趾的胶囊体 |
+| 嘴部 | `Mouth` | 位于语音位置、半径约 2 厘米的球体 |
+| 左手食指 | `Finger`、`LeftIndex`、`Index` | 位于指尖骨节的胶囊体 |
+| 左手中指 | `Finger`、`LeftMiddle` | 位于指尖骨节的胶囊体 |
+| 左手无名指 | `Finger`、`LeftRing` | 位于指尖骨节的胶囊体 |
+| 左手小指 | `Finger`、`LeftLittle` | 位于指尖骨节的胶囊体 |
+| 右手食指 | `Finger`、`RightIndex`、`Index` | 位于指尖骨节的胶囊体 |
+| 右手中指 | `Finger`、`RightMiddle` | 位于指尖骨节的胶囊体 |
+| 右手无名指 | `Finger`、`RightRing` | 位于指尖骨节的胶囊体 |
+| 右手小指 | `Finger`、`RightLittle` | 位于指尖骨节的胶囊体 |
+
+拇指没有指针。缺少所需骨骼时会跳过对应部位。躯干需要脊柱和颈部骨骼，每只手需要拇指和至少一根手指的根部骨骼，每只脚需要脚趾骨骼或名称中包含 `toe` 或 `_end` 的子对象。Generic（非人形）avatar 不会获得这些指针。自动生成的指针的 `value` 均为 `1`，因此接收到此类指针的 `SetFromPointer` 任务会写入 `1`。
+
+这些指针属于佩戴它们的 avatar，因此只要 `isLocalInteractable` 开启，就能接触同一 avatar 上的触发器。使用简单模式或高级模式但筛选列表为空时，本地玩家自己的手、头部或手指碰到触发器就会激活它。如需限制响应范围，可配置 `allowedTypes` 列表。
+
+### 抓握指针 [#the-grab-pointer]
+
+仅当对应的手被判定为抓握时，才会启用 `Grab`。本地客户端根据手势值判断：`GestureLeft` 或 `GestureRight` 在 `0.5` 到 `1` 之间，表示模拟握拳至少闭合一半，详见[手势](/avatars/hand-gestures)。如果手部由手指骨骼数据驱动，五根手指均至少弯曲一半时也算抓握。其他玩家会通过网络接收该状态，因此各客户端看到的抓握一致。
+
+2026r181 之前，本地抓握指针跟随握持输入。改用手势值后，桌面模式下做出握拳手势时，左手抓握指针也会生效。
+
+## 系统上限 [#limits]
+
+碰撞系统有固定容量，所有活动的指针和触发器均计入，包括自动生成的 avatar 指针。
+
+| 对象 | 上限 |
+|------|-------|
+| 本地玩家自己的 avatar | 合计 256 个活动指针和触发器 |
+| 每位其他玩家的 avatar | 64 个活动指针 |
+| 每个道具 | 合计 64 个活动指针和触发器 |
+| 世界 | 无独立上限，共用场景总容量 |
+| 整个场景 | 合计 4096 个活动指针和触发器 |
+| 每个触发器的筛选条目 | 16 项（`allowedTypes` 或 `allowedPointer`） |
+| 粒子指针 | 占用 2 个指针名额，每次触发事件最多将 2 个粒子转换为指针 |
+| 每帧的指针与触发器配对 | 全场景共 512 对，优先保留已经接触的配对 |
+
+avatar 的触发器只存在于佩戴者本地的副本上，因此其他玩家看到的副本只有指针。其 64 个名额最多包含 15 个自动生成的指针。制作供其他玩家使用的自定义指针时，应预留这些名额。
+
+avatar 或道具超过上限时，游戏会取消注册其最早注册的活动指针或触发器以腾出空间，因此同一内容上的其他交互可能停止响应，并且不会提示。场景达到 4096 个的总上限后，游戏不会注册新的指针和触发器。
+
+## 哪些旧配置会失效？ [#setups-that-stopped-working]
+
+游戏会自动转换旧内容，但部分配置依赖 Unity 触发器系统的行为，因此从 2026r181 起不再正常工作。
+
+### 同一 GameObject 上的指针为何会激活触发器？ [#pointer-and-trigger-on-the-same-gameobject]
+
+有些 avatar 将指针和触发器放在同一个 GameObject 上，依赖上传时的层以及内容过滤时的层变更来隔离两者。层已不再参与检测，所以只要允许自身交互，该指针就会激活同一对象上的触发器。
+
+将触发器切换到高级模式，在 `allowedTypes` 中只列出应响应的类型，并为同一对象上的指针设置不同类型。如果 avatar 触发器只应响应其他玩家，关闭 `isLocalInteractable` 即可达到原先借助层实现的效果。道具触发器始终接受同一道具的指针，因此只能通过类型筛选排除这些指针。
+
+### 自定义或网格碰撞体形状为何失效？ [#custom-or-mesh-collider-shapes]
+
+为触发器添加自定义碰撞体一直不是预期用法。旧的 Unity 触发器系统表面上可以处理网格碰撞体或多个重叠碰撞体，因为对象上的每个碰撞体都会分别触发进入和退出事件。现在游戏只读取第一个碰撞体，网格碰撞体会转换成粗略包围其边界的胶囊体。
+
+每个触发器只使用一个 Sphere Collider、Capsule Collider 或 Box Collider，指针只使用 Sphere Collider 或 Capsule Collider。也可以移除碰撞体，改用 `areaSize` 和 `areaOffset` 设置触发范围。对于不规则形状，可将其拆成子 GameObject 上的多个触发器，同时留意上文的数量限制。
+
+### 依赖自动生成碰撞体的拾取物或交互对象为何失效？ [#pickups-and-interactables-that-used-the-generated-collider]
+
+旧版指针和触发器会生成 Unity 碰撞体，同一 GameObject 上的部分拾取物和交互组件依赖这个碰撞体。此碰撞体不再生成，因此这类拾取物无法抓取。专为拾取物添加的碰撞体仍会保持启用，但指针或触发器现在也会使用该碰撞体的形状，两者的行为都可能与以前不同。
+
+为拾取物或交互组件添加独立的碰撞体，并将指针或触发器移至子 GameObject，使两种形状可以独立配置。
 
 ## 使用指针的组件 [#consumers]
 
 | 组件 | 指针的用途 |
 |---|---|
-| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | 只响应允许列表中的指针类型。 |
-| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | 采用相同的类型筛选规则，由匹配的指针触发状态切换。 |
-| [CVR Spawnable Trigger](cvr-spawnable-trigger) | 采用相同的类型筛选规则，由匹配的指针触发道具同步值的更新。 |
-| [CVR Interactable](cvr-interactable) | 可为指针触发器指定 `allowedPointer` 列表，限制可触发交互的指针。 |
+| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | 本地玩家自己 avatar 上的接触接收器，按 `allowedPointer` 或 `allowedTypes` 筛选。 |
+| [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) | 道具上的接触接收器，按 `allowedTypes` 筛选并修改同步值。 |
+| [CVR Interactable](/cck/components/cvr-interactable) | On Pointer Enter 和 On Pointer Exit 仍使用 Unity 触发事件，因此只有指针 GameObject 保留已启用的碰撞体时才会触发，详见碰撞形状一节。自动生成的 avatar 指针没有碰撞体。其 `allowedTypes` 要求区分大小写的精确匹配。 |
+| [CVR Toggle State Trigger](/cck/components/cvr-toggle-state-trigger) | 当前游戏版本没有使用该组件的逻辑。 |
+
+## 运行时测试 [#testing]
+
+游戏的 Experimental 设置中的运行时 Gizmo 可以绘制指针和触发器。打开后，摄像机 15 米范围内的每个指针和触发器都将显示形状和类型列表，包括自动生成的 avatar 指针，可用于快速排查未触发的原因。
+
+`OwnerId` 和 `SourceContentType` 是游戏加载内容时自动填入的运行时属性，无需手动设置。
+
+:::caution[MagicaCloth]
+MagicaCloth 组件如果位于指针所在的 GameObject 或其父对象上，可能会影响指针的正常运行，CCK 因此会在 Inspector 中报错。
+:::
 
 ## 相关组件 [#related]
 
-组件及转换逻辑分别对应 `ABI.CCK.Components.CVRPointer` 和 `NAK.Contacts.PointerToContact`，均位于 `Assembly-CSharp.dll`。配置指针交互可参阅 [CVR Interactable](cvr-interactable)、[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) 和 [CVR Toggle State Trigger](cvr-toggle-state-trigger)。
+相关实现均位于 `Assembly-CSharp.dll`，包括 `ABI.CCK.Components.CVRPointer`、`NAK.Contacts.PointerToContact`、`NAK.Contacts.TriggerToContact`、`NAK.Contacts.ContactConversion`、`NAK.Contacts.ContactsTools` 和 `NAK.Contacts.ContactManager`。配置指针交互可参阅 [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger)、[CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) 和[手势](/avatars/hand-gestures)。

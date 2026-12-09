@@ -3,12 +3,12 @@ title: CVR:n kamerat
 description: "CCK:n kameratyypit CVR.CVRCamera, CVRPlayerCamera ja CVRPortableCamera ovat nykyisessä buildissa pelkkiä tynkiä. Sivulla kuvataan, miksi ne eivät toimi ja mitkä kamerarajapinnat ovat käytettävissä."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
-sourceHash: "a15713160538"
+sourceHash: "a49f4c9fecbd"
 ---
 
 Hae pelaajan näkymää vastaava kamera ominaisuudella `UnityEngine.Camera.main`, joka on käytettävissä propien skripteissä ja maailmaskripteissä (katso [pelaajan näkymä](#the-players-view-cameramain)). Ohjaa skriptin omaan sisältöön kuuluvia kameroita `UnityEngine.Camera`-tyypin sidonnoilla.
 
-CCK:ssa on yhä `CVR.CVRCamera`-tyyppi ominaisuuksineen `PlayerCamera` ja `PortableCamera`. CCK:n versiossa 4.0.3-Preview.2-WASM ei kuitenkaan ole niille isäntäsidontoja, eikä peli rekisteröi niitä public-scripting-haaran 28.11.2026 päivätyssä buildissa (koontitunnus 27001621). Vaikka näitä tyyppejä käyttävät skriptit kääntyvät, isäntä ei kytke kutsuja pelin kameroihin. Odota sidontojen palautumista ennen kuin toteutat näihin tyyppeihin perustuvia toimintoja.
+CCK:ssa on yhä `CVR.CVRCamera`-tyyppi ominaisuuksineen `PlayerCamera` ja `PortableCamera`. CCK:n versiossa 4.0.3-Preview.2-WASM ei kuitenkaan ole niille isäntäsidontoja, eikä peli rekisteröi niitä public-scripting-haaran 8.12.2026 päivätyssä buildissa (koontitunnus 27217775, skriptausta tukeva vakaa 2026.4.0-julkaisu). Vaikka näitä tyyppejä käyttävät skriptit kääntyvät, isäntä ei kytke kutsuja pelin kameroihin. Odota sidontojen palautumista ennen kuin toteutat näihin tyyppeihin perustuvia toimintoja.
 
 ## Tynkämäärittelyt [#what-the-stub-declares]
 

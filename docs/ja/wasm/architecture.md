@@ -3,7 +3,7 @@ title: アーキテクチャ
 description: CVR に組み込まれた Wasmtime で、ホストバインディングをワールド用とプロップ用のリンカーに分け、コンテンツのルートごとに Store を割り当てる仕組みを説明します。
 tags: [wasm, architecture]
 source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
-sourceHash: "98627a8e8659"
+sourceHash: "00438b7d8e22"
 ---
 
 CVR はセッションごとに、共有の Wasmtime `Engine` を 1 つと、ワールド用・プロップ用の `Linker` を 1 つずつ作ります。ワールドのモジュールはワールド用リンカーでインスタンス化し、プロップとアバターには、ワールド専用のインポートを省いたプロップ用リンカーを使います。コンパイル済みモジュールがあるコンテンツでは、ルートごとに専用の `Store` と `Instance` を割り当て、呼び出しがミリ秒単位の計算時間の上限を超えると、Wasmtime のエポックを使って中断します。ここでは、同じ呼び出しでもワールドとプロップで動作が異なる理由と、モジュールからホストオブジェクトを参照するためのハンドルの仕組みを説明します。
@@ -71,14 +71,14 @@ VM が使うリンカーは、コンテンツ種別に応じて `WasmScriptingBr
 | プロップ | `SetupWasmOnGameObject`（コンテンツのロード処理） | `WasmManager.PropLinker` |
 | アバター | `SetupWasmOnGameObject`（コンテンツのロード処理） | `WasmManager.PropLinker` |
 
-CCK のエディター内テストモードでも、`CVRAssetInfo.type` を基に同じ規則でリンカーを選びます（`WasmScripting.WasmVM`）。
+ブリッジは、選択したリンカーを `WasmVM.Setup` に渡します。CCK のエディター内テストモードでも、`CVRAssetInfo.type` を基に同じ規則でリンカーを選びます（`WasmScripting.WasmVM`）。
 
 ### ワールド用リンカーの専用機能 [#what-only-the-world-linker-has]
 
 | 分類 | メンバー |
 | --- | --- |
-| バインダー全体 | `Input`、`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder`。 |
-| オブジェクトの生成 | `Object.Instantiate*`、`GameObject.AddComponent`、`new GameObject`、`new Material`、`new Mesh`、`new Texture2D`、`new RenderTexture` などのコンストラクター、`RenderTexture.GetTemporary`、`Sprite.Create`、`AudioClip.Create`。 |
+| バインダー全体 | `Input`、`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder`。互換インポートによって、`Graphics.DrawMeshInstanced` のオーバーロード 1 つと `RenderParams.lightProbeProxyVolume` はプロップ用リンカーにも登録されます。 |
+| オブジェクトの生成 | `Object.Instantiate*`、`GameObject.AddComponent`、`new GameObject`、`new Material`、`new Mesh`、`new Texture2D`（1 つのオーバーロードを除く）、`new RenderTexture` などのコンストラクター、`RenderTexture.GetTemporary`、`Sprite.Create`、`AudioClip.Create`。 |
 | グローバル状態のセッター | `RenderSettings.*` のセッター、`Shader.SetGlobal*`、`Physics.gravity`、`Physics2D.gravity`、`Time.timeScale`、`QualitySettings` のシャドウ設定、`Random.InitState`、`NavMesh` データとリンクの登録、`NavMeshSurface.BuildNavMesh`。 |
 | 直接レンダリング | `Camera.Render*`、カメラのコマンドバッファー、`ReflectionProbe.RenderProbe`、`Texture2D.ReadPixels`、`GraphicsBuffer.SetData` と `GetData`。 |
 | CVR API | `World`、`WorldSettings`、`WorldPermissions`、`FileStorage`。 |
@@ -95,7 +95,7 @@ Unity へのバインディングは、型ごとに 1 つのクラスとして `
 
 影響が大きい Unity の呼び出しでは、`WasmEngineGuards`、`WasmGlobalStateGuards`、`WasmShaderGuards`、`WasmTextureGuards`、`WasmInputGate` といったガードクラスが引数を検証し、値を許容範囲に収めます。各ガードの制限は[ガードの一覧](limits.md#guards)で確認できます。
 
-以前のビルドでは Unity 2022 の互換バインダー `Legacy2022Links` を両方のリンカーに登録していましたが、現在のゲームビルドでは登録されないため、該当する古いインポート名は空のスタブで補われます。対象の名前は[公開されていない API](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds)で確認できます。
+ゲームには Unity 2022 の互換バインダー `WasmScripting.Bindings.Legacy2022.Legacy2022Links` もあります。`RegisterWorld` と `RegisterProp` はどちらも、リンカーで同名の定義の上書きを許可したうえで、最後にこのバインダーを呼び出します。両方のリンカーに同じバインディングが登録され、CCK のモジュールが引き続き使う旧来のインポート名（`Rigidbody_get_velocity_1`、`PhysicMaterial_*`、`Object_fn_GetInstanceID_1` と、ほかに約 130 個）に対して、対応する Unity 6 のメンバーが呼び出されます。対象の名前は[互換インポート](api/unity-surface.md#compatibility-imports)で確認できます。
 
 インポート名は `<Type>_<kind>_<Member>_<overload>` の形式で、`Transform_get_position_1`、`Transform_set_position_1`、`Transform_fn_Find_1`、`GameObject_ctor_2` などがその例です。CVR の API はインポートモジュール `CVR`（関数名の例は `Player_fn_GetUserId_1`）を使い、Unity の API は `UnityEngine` や `TMPro` のように、名前空間と同名のモジュールを使います。
 

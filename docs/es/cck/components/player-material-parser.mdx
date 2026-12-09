@@ -3,7 +3,7 @@ title: "Player Material Parser"
 description: "Componente obsoleto que escribía en un material las posiciones de los jugadores, ahora disponibles en arreglos globales de shader."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "fe4aaff44643"
+sourceHash: "9a4d637b5d05"
 ---
 
 El Player Material Parser es un componente obsoleto que ya no tiene efecto en el juego. Aunque la clase del CCK aún conserva el material de destino y los nombres de las propiedades, la clase `PlayerMaterialParser` del juego es una implementación vacía. Ahora los shaders reciben las posiciones de los jugadores mediante propiedades globales de shader.
@@ -45,9 +45,7 @@ float4 _CVR_PlayerRightFootPositions[255];
 
 Al adaptar un shader antiguo, hay que tener en cuenta el prefijo `_CVR_`, que no formaba parte de los nombres predeterminados de las propiedades anteriores.
 
-:::note[Próximamente en public-nightly]
-A partir de la versión con ID de compilación 27075534 (2026-12-02), las posiciones reales de los huesos de los jugadores remotos dejan de estar disponibles. Las entradas del pecho, las manos y los pies tienen las coordenadas X, Y y Z a cero, aunque las manos conservan el valor del gesto en `w`. Si el avatar remoto está visible, la posición de la cabeza se calcula desplazando la posición de la raíz hacia arriba por el eje vertical de la propia raíz, a una distancia igual a la altura de los ojos recibida por la red. Para la cadera, el juego toma la posición de la pose recibida por la red, sin consultar el hueso de la cadera del avatar renderizado. Si el juego desactiva el avatar remoto, solo mantiene la entrada de la raíz y pone a cero las de la cabeza y la cadera. Un shader que lea las posiciones de las extremidades de un avatar remoto obtiene, por tanto, las coordenadas del origen.
-:::
+La entrada `0` corresponde al jugador local y contiene las posiciones reales de sus huesos. Las entradas de pecho, manos y pies de los jugadores remotos tienen XYZ en cero, aunque las manos conservan el valor del gesto en `w`. Si el avatar remoto está visible, la posición de la cabeza se obtiene al desplazar la posición de la raíz hacia arriba sobre su propio eje según la altura de los ojos recibida por la red. La posición de la cadera procede de la pose recibida por la red. Si el juego ha desactivado el avatar remoto, este solo conserva la entrada de la raíz y las de cabeza y cadera quedan en cero. Por lo tanto, un shader que consulte las extremidades remotas obtiene el origen. Antes de 2026.4.0, las entradas remotas se obtenían de los huesos renderizados.
 
 ## Código fuente [#source]
 

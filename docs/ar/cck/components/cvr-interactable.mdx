@@ -3,7 +3,7 @@ title: "CVR Interactable"
 description: "مكوّن عام لتنفيذ إجراءات استجابةً للإمساك والتصادم ومرور المؤشّر والمدخلات والمؤقّتات وجداول cron وأحداث مؤشّر الواجهة وآلات الحالات وAPF وتغيّرات مخازن المتغيّرات."
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
-sourceHash: "18ca522b30ff"
+sourceHash: "f4bdbdd93eed"
 ---
 
 يتيح مكوّن CVR Interactable إعداد تفاعلات في العناصر القابلة للاستدعاء والعوالم من دون نص برمجي، إذ يربط كل مشغّل في قائمته بإجراء واحد أو أكثر. وحين يتفعّل المشغّل، بسبب نقرة أو إمساك أو تصادم أو انقضاء مؤقّت أو ورود مدخل أو تغيّر متغيّر مثلًا، ينفّذ المكوّن الإجراءات المرتبطة به، ومنها تبديل حالة الكائنات وضبط معاملات مكوّن Animator ونقل اللاعب آنيًا أو إجلاسه واستدعاء الدوال وتغيير مخازن المتغيّرات.
@@ -82,7 +82,7 @@ sourceHash: "18ca522b30ff"
 | On Variable Buffer Update | يتغيّر مخزن [CVR Variable Buffer](cvr-variable-buffer). | Value (المخزن) |
 | On Variable Buffer Comparison | يتغيّر المخزن وتكون نتيجة المقارنة صحيحة. | Type وValue 1 وComparator وValue 2 |
 | On Cron | يحين موعد يطابق جدول cron. راجع [صيغة cron](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
-| On Pointer Enter / Exit | يدخل [CVR Pointer](cvr-pointer) في حيّز التشغيل أو يخرج منه. يعمل مع المؤشّرات اليدوية ومؤشّرات الشخصية الافتراضية التي تنشئها اللعبة تلقائيًا. | Allowed Pointers وAllowed Types |
+| On Pointer Enter / Exit | يدخل مكوّن Collider يحمل [CVR Pointer](cvr-pointer) في حيّز Collider الخاص بالمشغّل أو يخرج منه. ترد التفاصيل في [مشغّلات المؤشّر](#pointer-triggers). | Allowed Pointers وAllowed Types |
 | On World Trigger | لم يُنفّذ بعد، وتعرض لوحة Inspector تحذيرًا بشأنه. | Trigger Index |
 | On Custom Trigger | يُستدعى `CustomTrigger` من UnityEvent أو حدث حركة أو نص برمجي. | |
 | On Input Down / Up | يُضغط مفتاح أو زر إدخال سبق ضبطه، أو يُحرّر. | Interaction Filter وInteraction Input وInteraction Input Modifier |
@@ -90,6 +90,10 @@ sourceHash: "18ca522b30ff"
 | On Became Visible / Invisible | يدخل مكوّن Renderer على كائن GameObject هذا مجال رؤية إحدى الكاميرات أو يخرج من مجال رؤية جميع الكاميرات. يتطلّب وجود Renderer. | |
 | On State Machine Enter / Exit | يُبلغ `StateMachineCallbackSender` على حالة Animator أعلى من هذا الكائن في التسلسل الهرمي بدخول الحالة أو مغادرتها. | State Tag (الفراغ يطابق أي حالة) |
 | On Unity UI Pointer Down / Up / Enter / Exit | يقع أحد أحداث مؤشّر Unity UI على عنصر الواجهة هذا. | |
+
+### مشغّلات المؤشّر [#pointer-triggers]
+
+لا يزال On Pointer Enter وOn Pointer Exit يعتمدان على استدعاءات المشغّلات في Unity، فلا يعملان إلا عند تفعيل مكوّن Collider على كائن المؤشّر. أمّا نظام [CVR Pointer](/cck/components/cvr-pointer) نفسه، فلم يعد يحتاج إلى مكوّنات Collider. ولذلك لا تُفعّل مؤشّرات الأفاتار التي تنشئها اللعبة تلقائيًا هذين المشغّلين، إذ لا تحمل أي Collider، وتعطّل اللعبة Collider الخاص بالمؤشّر اليدوي عند التحميل ما لم يكن على GameObject نفسه مكوّن CVR Pickup Object أو CVR Interactable أو Physics Influencer أو CVR Movement Parent. وتُقارن عناصر Allowed Types مع `type` للمؤشّر مع التمييز بين الأحرف الكبيرة والصغيرة، بخلاف المطابقة في نظام المؤشّرات.
 
 ### مقارنة مخزن المتغيّرات [#variable-buffer-comparison]
 
@@ -124,13 +128,9 @@ sourceHash: "18ca522b30ff"
 | Teleport Player | Player Up Alignment (World Up أو Target Up أو Gravity أو None)، وTarget Location وRelative Teleport وPreserve Velocity | ينقل اللاعب آنيًا إلى موضع الوجهة ويطابق دورانه معها. |
 | Sit At Position | Sitting Location وExit Location وOverwrite Sit Animation وLock Controls وOn Enter Seat وOn Exit Seat | يُجلس اللاعب. يبدأ مقطع حركة الجلوس عند موضع الجلوس، وينتقل اللاعب إلى موضع الخروج عندما يغادر المقعد. يوجّه Lock Controls إدخالات القيادة إلى [CVR Movement Driver](cvr-movement-driver) أو إلى وحدة تحكّم محور العجلة فوق المقعد في التسلسل الهرمي. |
 
-:::note[قريبًا في public-nightly]
-اعتبارًا من النسخة 27075534 (2026-12-02)، يُجلس كل إجراء Sit At Position اللاعب على المقعد الذي أنشأه الإجراء نفسه. وفي النسخ السابقة، إذا اشتركت عدة إجراءات في قيمة Sitting Location نفسها، كانت كلّها تُجلس اللاعب على المقعد الأول في الكائن، فتسري عليها جميعًا قيمة Exit Location وحركة الجلوس لذلك المقعد، وتسري عليها أيضًا أحداثه إذا كانت الإجراءات موزّعة على كائنات تفاعلية مختلفة.
-:::
+يستخدم كل إجراء Sit At Position المقعد الذي أنشأه، فتحتفظ الإجراءات التي تشترك في Sitting Location نفسه بقيمة Exit Location وحركة الجلوس وأحداث المقعد الخاصة بكلّ منها. قبل 2026.4.0، كانت هذه الإجراءات جميعًا تُجلس اللاعب في المقعد الأول على ذلك الكائن.
 
-:::note[قريبًا في public-nightly]
-اعتبارًا من النسخة 27075534 (2026-12-02)، تظهر حركة الجلوس المحدّدة في Overwrite Sit Animation للاعبين الآخرين أيضًا، إذ يطبّق عميل كلٍّ منهم مقطع حركة المقعد على خانة `LocSitting` في أفاتار اللاعب الجالس، ويعيد تطبيقه إذا حُمّل الأفاتار أو تغيّر واللاعب لا يزال جالسًا. وإذا أدّى اللاعب الجالس حركة تعبيرية، ولم يجد عميل أحد اللاعبين الآخرين مقعدًا نشطًا له لأن المقعد مفقود أو غير صالح أو معطّل، خرج الأفاتار لدى ذلك العميل من الحالة التي تعتمد على الحركة وحدها واتّبع الوضعية التي يرسلها اللاعب الجالس.
-:::
+تظهر حركة Overwrite Sit Animation للاعبين الآخرين، إذ يطبّق عميل كلٍّ منهم مقطع حركة المقعد على خانة `LocSitting` في أفاتار اللاعب الجالس، ويعيد تطبيقه إذا حُمّل الأفاتار أو تغيّر بينما لا يزال اللاعب جالسًا. ترد التفاصيل في [خانات الاستبدال والطبقات](/avatars/override-slots-and-layers/).
 
 ### Animator [#animator]
 

@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "Skriver løpende verdier for blant annet tid, inndata, øyesporing, Rigidbody-komponentens hastighet og skade til Animator-parametere, egendefinerte flyttall eller variabelbuffere."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "6f73da23f48b"
+sourceHash: "25a671e1a10f"
 ---
 
 Med CVR Parameter Stream kan innholdet bruke løpende spilldata uten skript. Hver oppføring leser én verdi, for eksempel klokkeslett, inndata, øyesporing, hastighet fra en Rigidbody-komponent eller helse. Den kan kombinere verdien med en konstant før den skriver resultatet til en Animator-parameter, en CVR Variable Buffer-komponent, Animator-komponenten på den lokale spillerens avatar eller en synkronisert verdi på en prop.
@@ -77,6 +77,8 @@ Disse strømtypene fungerer uten andre komponenter.
 | Local Player Left Controller Type | Int | Kontrollertype for venstre hånd (se [Kontrollertyper](#controller-types)). |
 | Local Player Right Controller Type | Int | Kontrollertype for høyre hånd. |
 | Local Player Full Body Enabled | Bool | Om helkroppssporing er aktiv med tilstrekkelig mange sporingsenheter. |
+| Local Player Eye Tracking | Bool | Om spillet mottar øyesporingsdata for den lokale spilleren. |
+| Local Player Mouth Tracking | Bool | Om spillet mottar munnsporingsdata for den lokale spilleren. |
 | ChatBox Is Typing | Bool | Om den lokale spilleren skriver i ChatBox. |
 
 #### Kontrollertyper [#controller-types]
@@ -120,6 +122,7 @@ Disse strømtypene fungerer uten andre komponenter.
 | Input Movement X / Y | Float | Spillerens bevegelsesinndata, fra `-1` til `1`. |
 | Input Look X / Y | Float | Spillerens inndata for blikkretning, fra `-1` til `1`. |
 | Input Jump | Bool | Om spilleren bruker hoppkontrollen. |
+| Input Gesture Left / Right | Float | Håndbevegelsen, med samme verdi som Animator-parameterne `GestureLeft` og `GestureRight`. Se [Håndbevegelser](/avatars/hand-gestures/). |
 
 ### Inndata for kjøretøy [#input-car]
 
@@ -154,10 +157,11 @@ Disse strømtypene gjelder bare avatarer og propper.
 | Seed Owner | Int | CRC32-verdien av bruker-ID-en til spilleren som bruker avataren eller satte ut proppen. |
 | Seed Instance | Int | Tall beregnet ut fra proppens instans-ID. |
 | Is Owner | Bool | Gir `1` for den lokale spillerens egen avatar eller en prop spilleren har satt ut. |
+| Owner Primary Color R / G / B | Float | En kanal i eierens primære spillerfarge, fra `0` til `1`. |
+| Owner Secondary Color R / G / B | Float | En kanal i eierens sekundære spillerfarge. |
+| Owner Emission Color R / G / B | Float | En kanal i eierens glødefarge. Kilden bruker primærfargen hvis eieren har valgt den som glødefarge, ellers sekundærfargen. |
 
-:::note[Kommer i public-nightly]
-Fra og med build 27128313 (2026-12-03) leverer parameterstrømmen også spillerfargene til eieren av avataren eller proppen. Owner Primary Color, Owner Secondary Color og Owner Emission Color gir hver sin farge som tre separate flyttall fra `0` til `1`, ett for hver av kanalene R, G og B. Som eier regnes spilleren som bruker avataren eller satte ut proppen. Glødefargen følger eierens primærfarge hvis eieren har valgt det. Ellers følger den sekundærfargen. Se [Parameterstrømmer](/avatars/parameter-streams/) for ID-ene.
-:::
+Som eier regnes spilleren som bruker avataren eller satte ut proppen. [Parameterstrømmer](/avatars/parameter-streams/) viser ID-ene for alle typene.
 
 ### Transform [#transform]
 
@@ -169,6 +173,8 @@ Disse strømtypene henter data fra Transform-komponenten på samme GameObject so
 | Transform Global Rotation X / Y / Z | Float | Objektets rotasjon i verdenskoordinater, uttrykt som Euler-vinkler fra `0` til `360`. |
 | Transform Local Position X / Y / Z | Float | Objektets posisjon i lokale koordinater. |
 | Transform Local Rotation X / Y / Z | Float | Objektets rotasjon i lokale koordinater, uttrykt som Euler-vinkler fra `0` til `360`. |
+| Transform Global Scale X / Y / Z | Float | Omtrentlig skala i verdensrommet. |
+| Transform Local Scale X / Y / Z | Float | Lokal skala. |
 
 ### Væskevolum [#fluid-volume]
 
@@ -236,6 +242,8 @@ Denne strømtypen leser verdien fra en [CVR Leg](cvr-leg)-komponent på samme Ga
 |---|---|---|
 | Is on ground | Bool | Angir om beinet har bakkekontakt. |
 
+Før 2026.4.0 manglet spillet støtte for Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left og Right, de seks typene for Transform-skalering og de ni typene for eierfarger. Oppføringer som brukte disse typene, leverte derfor `0`. Innhold som er bygd med CCK 4.0.3-Preview.2-WASM og bruker disse typene, fungerer fra 2026.4.0.
+
 ## Operasjoner [#value-application]
 
 I tabellen står `value` for verdien fra parameterstrømmen og `current` for verdien som allerede ligger i målet. `static` er oppføringens `staticValue`.
@@ -260,25 +268,6 @@ For `Animator`-mål forkaster spillet parameterverdien det leser, slik at alle o
 :::
 
 Oppføringen i spillet kjenner også til strømtypen `DateTimeSecondsUtc`, operasjonene `Clamp`, `Remap` og `ClampRemap` og tilleggsfeltene fra `staticValue2` til `staticValue4`. Ingen av disse kan brukes fra CCK ennå, siden CCK 4.0.3-Preview.2-WASM verken viser eller serialiserer dem.
-
-## Strømtyper uten spillstøtte i public-scripting [#types-the-game-does-not-read-yet]
-
-CCK 4.0.3-Preview.2-WASM legger til strømtypene i tabellen i Inspector. Den undersøkte spillbuilden (public-scripting, build 27001621) håndterer ingen av dem, så en oppføring med en slik type leverer `0` og behandler den som enhver annen verdi i den valgte operasjonen. Vent med å basere oppsettet på disse strømtypene til en spillbuild støtter dem. Beskrivelsene i tabellen kommer fra hjelpetekstene i CCK.
-
-| Strømtype | Gruppe i Inspector | Verdi (hjelpetekst i CCK) |
-|---|---|---|
-| Local Player Eye Tracking | General | Gir `1` når den lokale klienten mottar øyesporingsdata, også fra strålepekeren i skrivebordsmodus eller Tobii. Ellers gir den `0`. |
-| Local Player Mouth Tracking | General | Gir `1` når den lokale klienten mottar data fra munnsporing, ellers `0`. |
-| Input Gesture Left / Right | Input | Håndbevegelsen angis med verdiene `-1` Open Hand, `0` Neutral, `1` Fist, `2` Thumbs Up, `3` Gun, `4` Point, `5` Peace og `6` Rock n Roll. |
-| Transform Global Scale X / Y / Z | Transform | Objektets skalering i verdenskoordinater. |
-| Transform Local Scale X / Y / Z | Transform | Objektets skalering i lokale koordinater. |
-| Owner Primary Color R / G / B | User | Verdien for én kanal i primærfargen til spilleren som satte ut proppen. |
-| Owner Secondary Color R / G / B | User | Verdien for én kanal i sekundærfargen til spilleren som satte ut proppen. |
-| Owner Emission Color R / G / B | User | Verdien for én kanal i glødefargen til spilleren som satte ut proppen. |
-
-:::note[Kommer i public-nightly]
-Fra og med build 27075534 (2026-12-02) leser spillet Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left og Input Gesture Right samt de seks strømtypene for Transform-skalering. Støtten omfatter også de ni strømtypene for eierens farger fra og med build 27128313 (2026-12-03). Disse er beskrevet i merknaden om eierfarger ovenfor.
-:::
 
 ## Relaterte komponenter [#related]
 

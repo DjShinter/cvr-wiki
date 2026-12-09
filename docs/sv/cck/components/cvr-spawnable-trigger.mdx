@@ -2,7 +2,7 @@
 title: "CVR Spawnable Trigger"
 description: "Motsvarigheten till CVR Advanced Avatar Settings Trigger för props. Komponenten ändrar propens synkvärden när en pekare kommer in i volymen, befinner sig där eller lämnar den."
 source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
-sourceHash: "5f4c63654b60"
+sourceHash: "fac4321fdb0c"
 ---
 
 CVR Spawnable Trigger är en utlösarvolym som ändrar ett synkvärde i [CVR Spawnable](cvr-spawnable) när en [CVR Pointer](cvr-pointer) kommer in i volymen, befinner sig där eller lämnar den. Komponenten är motsvarigheten för props till [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) och fungerar i stort sett på samma sätt.
@@ -50,7 +50,9 @@ Utlösaren behöver en CVR Spawnable-komponent på samma GameObject eller på et
 
 Vid `Start` inaktiverar spelet komponenten och ersätter den med en kontaktmottagare (`TriggerToContact.Create`). Om objektet har en collider får mottagaren samma form, och collidern stängs av om ingen annan komponent kan behöva den. Utan collider används den box som anges av `areaOffset` och `areaSize`. Klassen i spelet har samma fält som `CVRTrigger`.
 
-I enkelt läge, när `useAdvancedTrigger` är av, reagerar utlösaren bara när en pekare kommer in i volymen, och då ersätts synkvärdet med index `settingIndex` av `settingValue`. I avancerat läge körs åtgärdslistorna enligt tabellerna ovan för pekare som godtas av `allowedTypes`.
+I enkelt läge, när `useAdvancedTrigger` är av, reagerar utlösaren bara när en pekare kommer in i volymen, och då ersätts synkvärdet med index `settingIndex` av `settingValue`. I avancerat läge körs åtgärdslistorna enligt tabellerna ovan för pekare som godtas av `allowedTypes`, med skiftlägesokänslig jämförelse.
+
+Utan filter aktiveras utlösaren av alla pekare, även de som spelet lägger till på varje avatar. Pekare på samma prop godtas alltid av propens utlösare. Alla aktiva pekare och utlösare på en prop räknas mot gränsen på 64. Sidan om [CVR Pointer](/cck/components/cvr-pointer) beskriver de automatiskt skapade avatarpekarna, gränserna och de konfigurationer som slutade fungera när systemet ersatte Unitys colliders i 2026r181.
 
 Ett synkvärde ändras bara om spelet bedömer att den lokala klienten sannolikt har skrivrätt för propen. Det gäller när den lokala spelaren håller eller synkroniserar propen som pekaren tillhör, när pekaren sitter på spelarens egen avatar eller när en pekare i världen träffar en prop som spelaren synkroniserar. Om en utlösare verkar sakna effekt vid provkörning är skrivrätten det första som bör kontrolleras.
 

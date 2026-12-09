@@ -2,7 +2,7 @@
 title: "CVR Avatar"
 description: "Hoofdcomponent van een avatar met instellingen voor het kijkpunt, de stempositie, visemen, knippergedrag en Advanced Avatar Settings."
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
-sourceHash: "0c32909f1231"
+sourceHash: "6fb9072bd0ef"
 ---
 
 `CVRAvatar` is de verplichte descriptor op het hoofdobject van elke avatar. Deze component bevat de instellingen voor het kijkpunt, de stempositie, oogbewegingen, knippergedrag, visemen, Advanced Tagging en Advanced Avatar Settings.
@@ -123,6 +123,8 @@ Avatar Uses Advanced Settings schakelt AAS in voor de avatar, terwijl Avatar Set
 | Joystick 2D | Vlak om een positie in twee dimensies te kiezen. `Range Min` en `Range Max` bepalen de schaal. |
 | Joystick 3D | Vlak met een verticale schuifregelaar om een positie in drie dimensies te kiezen. |
 | Input Single / Input Vector 2 / Input Vector 3 | Numerieke invoervelden voor respectievelijk één, twee of drie floats. |
+
+De huidige spelbuild kan de standaardwaarde van een Material Color-item ook afleiden uit de spelerskleuren van de speler die de avatar draagt. Het type `ABI.CCK.Scripts.CVRAdvancedAvatarSettingMaterialColor` in `Assembly-CSharp.dll` heeft daarvoor het veld `defaultSource`. `Custom` is de standaardinstelling en behoudt de eigen standaardwaarde van het item. `Primary`, `Secondary` en `Emission` gebruiken de overeenkomstige huidige spelerskleur. Dit veld ontbreekt nog in CCK 4.0.3 Preview.2, zodat elk item dat met die versie is gebouwd zijn eigen standaardwaarde gebruikt.
 
 ## Renderinstellingen voor het eigen perspectief (verouderd) [#first-person-render-settings-deprecated]
 

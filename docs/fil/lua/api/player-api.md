@@ -3,7 +3,7 @@ title: "PlayerAPI"
 description: "Ang global na PlayerAPI at mga Player object para sa listahan ng mga manlalaro, mga value ng core parameter ng Animator, posisyon, at pagkontrol sa galaw, pag-teleport at IK ng lokal na manlalaro."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
-sourceHash: "29735b42b2a8"
+sourceHash: "d97cf38eb240"
 ---
 
 Inililista ng `PlayerAPI` ang mga manlalaro sa instance bilang mga [Player](#player) object na naglalaman ng pagkakakilanlan, mga value ng core parameter ng Animator at mga posisyon ng bawat manlalaro. Para sa lokal na manlalaro, saklaw din ng API ang paggalaw, pag-teleport, flight, pagpapalit ng avatar at mga weight ng IK. Nakadepende sa may-ari ng content at sa sariling mga setting ng manlalaro para sa paggalaw ang karamihan sa mga kontrol na ito. Nasa [Mga event ng manlalaro](./events#player-events) ang mga callback para sa pagsali at pag-alis sa instance.
@@ -69,9 +69,7 @@ Read-only ang mga value ng core parameter ng Animator ng avatar na nasa `Player.
 | `Core.VisemeLoudness : float` | Lakas ng kasalukuyang viseme, mula `0.0` hanggang `1.0`. |
 | `Core.DistanceTo : float` | Distansiya mula sa manlalaro hanggang sa lokal na manlalaro, sa metro. Para sa lokal na manlalaro mismo, laging `0.0` ang value. |
 
-:::note[Mga paparating na pagbabago sa public-nightly]
-Mula sa build 27075534 (2026-12-02), sumusunod na ang `Core.GestureLeftIdx` at `Core.GestureRightIdx` sa value ng galaw na ni-round sa pinakamalapit na buong numero kahit walang parameter na may ganoong pangalan sa controller ng avatar. Dati, nag-a-update lamang ang mga ito kung may ganoong parameter. Para sa remote na manlalaro, karaniwang `true` lang ang `Core.CancelEmote` habang gumagalaw ang manlalaro at may nagpe-play na emote, at `false` ito sa ibang pagkakataon. Maaari pa rin itong pansamantalang itakda ng laro sa `true` hanggang sa susunod na regular na update kapag muling ipinakita ang avatar o sa mga sandali bago, habang o pagkatapos ng death animation sa combat.
-:::
+Sumusunod na ang `Core.GestureLeftIdx` at `Core.GestureRightIdx` sa value ng galaw na ni-round sa pinakamalapit na buong numero kahit walang parameter na may ganoong pangalan sa controller ng avatar. Para sa remote na manlalaro, karaniwang `true` lang ang `Core.CancelEmote` habang gumagalaw ang manlalaro at may nagpe-play na emote, at `false` ito sa ibang pagkakataon. Maaari pa rin itong pansamantalang itakda ng laro sa `true` hanggang sa susunod na regular na update kapag muling ipinakita ang avatar o sa pagsisimula o pagtatapos ng animation ng pagkamatay sa combat. Bago ang 2026.4.0, nag-a-update lamang ang dalawang value na `Idx` kung naka-declare ang mga ito sa controller.
 
 #### Mga value ng galaw ng kamay [#gesture-values]
 

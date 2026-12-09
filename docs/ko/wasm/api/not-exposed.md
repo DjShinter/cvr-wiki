@@ -3,7 +3,7 @@ title: 노출되지 않은 API
 description: CCK 4.0.3-Preview.2-WASM에서 CVR WASM 스크립트가 사용할 수 없는 API를 정리하고, 호출을 시도하면 어떤 결과가 나오는지와 대체 방법을 설명합니다.
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "e901ebcda76f"
+sourceHash: "44e37b56b9ce"
 ---
 
 WASM 스크립트에서 사용할 수 있는 것은 바인더가 있는 Unity 타입과 `CVR` 호스트 함수, 일부 WASI 스텁뿐입니다. 그 밖의 API를 쓰면 게스트 런타임용으로 컴파일하는 단계에서 오류가 나거나, 결과를 0으로 초기화하는 빈 스텁에 연결됩니다. 이 문서는 자주 마주치는 제약과 그에 맞는 대체 방법을 정리합니다.
@@ -62,9 +62,9 @@ WASM 스크립트에서 사용할 수 있는 것은 바인더가 있는 Unity �
 
 | 그룹 | API |
 | --- | --- |
-| 오브젝트 생성 | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, 텍스처 및 렌더 텍스처 생성자, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
+| 오브젝트 생성 | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, 렌더 텍스처 생성자, 인수 8개를 받는 `Texture2D` 생성자를 제외한 모든 텍스처 생성자, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
 | 전역 상태 설정 | `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, `QualitySettings`의 그림자 설정, NavMesh 데이터와 링크 |
-| GPU 및 직접 렌더링 | `Graphics.Blit`과 `Graphics.DrawMeshInstanced`의 모든 오버로드, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` 생성자, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
+| GPU 및 직접 렌더링 | `Graphics.Blit`과 마지막 인수가 `LightProbeProxyVolume`인 12개 인수 오버로드를 제외한 모든 `Graphics.DrawMeshInstanced` 오버로드, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` 생성자, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
 | 입력과 아바타 | `Input`, `AvatarBuilder` |
 | CVR 월드 API | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
 
@@ -72,36 +72,28 @@ WASM 스크립트에서 사용할 수 있는 것은 바인더가 있는 Unity �
 
 ## 모듈에 선언되었으나 동작하지 않는 API [#in-the-module-but-not-callable]
 
-CCK WASM 모듈과 게임 빌드의 정의가 서로 달라, 일부 API는 호출 코드가 컴파일되더라도 어느 콘텐츠에서도 동작하지 않습니다.
+CCK WASM 모듈과 게임 빌드의 정의가 서로 달라, 일부 API는 어느 콘텐츠에서도 동작하지 않습니다.
 
 | API | 현재 게임 빌드에서의 동작 |
 | --- | --- |
 | `CVR.CVRClone` (`Create`, `GetCloneRoot`, `SetPosition` 등) | 모듈에는 선언되어 있지만 두 링커 어디에도 `CVRClone_*` 임포트가 없어 월드, 프롭, 아바타 모두에서 스텁이 호출됩니다. `Create`가 반환하는 복제본의 핸들은 `0`이며, 실제로 복제되는 오브젝트는 없습니다. |
-| `UnityEngine.PhysicsMaterial`과 `PhysicMaterial` | 게임은 `PhysicsMaterial`을 바인딩하지만 모듈에는 Unity 2022에서 쓰던 `PhysicMaterial`만 있어 `PhysicsMaterial`을 참조하는 코드는 컴파일되지 않습니다. 현재 게임 빌드에는 `PhysicMaterial` 바인딩이 더 이상 없으므로 `PhysicMaterial` 호출은 모두 스텁에 연결됩니다. 스크립트로 물리 머티리얼을 생성하거나 변경할 수 없으므로 에디터에서 콜라이더에 설정합니다. |
+| `UnityEngine.PhysicsMaterial` | 게임은 Unity 6의 이름인 `PhysicsMaterial`을 바인딩하지만, 모듈에는 Unity 2022에서 사용한 `PhysicMaterial`만 있으므로 `PhysicsMaterial`을 참조하는 코드는 컴파일되지 않습니다. 이 경우 `PhysicMaterial`을 사용합니다. 게임의 호환 임포트가 호출을 `PhysicsMaterial`로 전달하므로 월드와 프롭에서 `new PhysicMaterial()`로 물리 머티리얼을 만들고 마찰과 반발력 속성을 사용하거나, 스크립트가 속한 콘텐츠의 콜라이더에 이 머티리얼을 지정할 수 있습니다. 자세한 내용은 [Unity 2022 이름](#unity-2022-names)에 나와 있습니다. |
 | `Player.SetOriginPosition`, `Player.SetOriginRotation` | 두 메서드 모두 바인딩은 되어 있지만 호출할 때마다 `NotImplementedException`이 발생하므로 `LocalPlayer.CharacterController.SetPosition`과 `SetRotation`을 사용합니다. |
 | `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | 월드에서는 바인딩되지만 호출하면 항상 `NotImplementedException`이 발생하고, 프롭과 아바타에서는 스텁에 연결됩니다. |
 
-## 현재 게임 빌드에서 빠진 Unity 2022 바인딩 [#unity-2022-names-the-game-no-longer-binds]
+## Unity 2022 이름 [#unity-2022-names]
 
-CCK WASM 모듈은 이전 게임 빌드의 Unity 2022 바인딩을 기준으로 생성되었기 때문에 당시 이름을 계속 제공합니다. 그러나 현재 게임 빌드에서는 해당 바인딩을 제거해 두 링커 모두에서 호스트 함수 125개가 빠졌습니다. 이 함수를 사용하는 스크립트도 여전히 컴파일되고 로드되지만, 월드, 프롭, 아바타 어디서든 호출하면 빈 스텁이 실행됩니다. 이때 실제 동작이나 오류 없이 반환 타입에 따라 `0`, `false`, 모든 성분이 0인 벡터 또는 핸들이 `0`인 오브젝트가 반환됩니다. 일부 멤버의 이름을 대체한 Unity 6의 이름(`linearVelocity`, `linearDamping`, `angularDamping`, `textWrappingMode`)도 바인딩되어 있지 않습니다. [타입 레퍼런스](/wasm/api/types/)는 해당 멤버의 페이지에 호출해도 동작하지 않는다고 표시하며, [검증기](../validator.mdx)는 이런 호출을 감지해 알려 줍니다.
+CCK WASM 모듈은 Unity 2022를 기준으로 생성되어 `Rigidbody.velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial`, `OffMeshLink` 등 이전 이름을 제공합니다. Unity 6에서 실행되는 게임은 `Assembly-CSharp.dll`의 `WasmScripting.Bindings.Legacy2022.Legacy2022Links`가 제공하는 호환 임포트를 월드 링커와 프롭 링커에 모두 등록해 두 버전을 연결합니다. 따라서 월드와 프롭에서는 일반적인 접근 검사를 통과하면 이 이름을 사용할 수 있으며, `velocity`, `drag`, `angularDrag`는 각각 Unity 6의 `linearVelocity`, `linearDamping`, `angularDamping`에 연결됩니다. 전체 목록과 멤버별 대응 관계는 UnityEngine 바인딩 목록의 [Unity 2022 호환 임포트](unity-surface.md#compatibility-imports)에 나와 있습니다.
 
-| 제거된 멤버 | 대체 방법 |
+호환 임포트를 사용할 때는 다음 동작에 유의합니다.
+
+| 상황 | 동작 |
 | --- | --- |
-| `Rigidbody.velocity` | 속도를 읽을 때는 `rb.GetPointVelocity(rb.worldCenterOfMass)`를, 바꿀 때는 `rb.AddForce(target - current, ForceMode.VelocityChange)`를 사용합니다. `angularVelocity`는 그대로 사용할 수 있습니다. |
-| `Rigidbody.drag`, `angularDrag`, `SetDensity` | 감쇠와 질량은 Inspector에서 설정합니다. 질량은 여전히 바인딩되어 있는 `mass`로도 설정할 수 있습니다. |
-| `Rigidbody2D.velocity`, `drag`, `angularDrag`, `isKinematic` | `AddForce`와 `bodyType`을 사용하고 감쇠는 Inspector에서 설정합니다. |
-| `ArticulationBody.velocity` | 바인딩된 대체 멤버 없음 |
-| `Object.GetInstanceID`, `ColliderHit.instanceID`, `RaycastHit.colliderInstanceID` | 오브젝트를 직접 비교하는 방법 외에 `GetHashCode()`를 호출하거나 `RaycastHit.collider`를 읽을 수 있습니다. |
-| `PhysicMaterial` (모든 멤버) | 물리 머티리얼은 에디터에서 콜라이더에 지정합니다. |
-| `Physics.BakeMesh`, `Physics.autoSyncTransforms`, `Physics2D.autoSyncTransforms`, `Physics2D.velocityThreshold` | 바인딩된 대체 멤버 없음 |
-| `Physics2D`의 `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc`, `LinecastNonAlloc`, 일부 `RaycastNonAlloc` 및 `GetRayIntersectionNonAlloc` 오버로드 | `Physics2D.Raycast`나 `Physics2D.BoxCast`와 같이 메모리를 할당하는 캐스트를 사용합니다. |
-| `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `AreaEffector2D`와 `PointEffector2D`의 `drag` 및 `angularDrag` | 바인딩된 대체 멤버 없음 |
-| `Light.shape`, `Light.cookieSize` | 두 속성의 값은 Inspector에서 설정합니다. |
-| `ParticleSystem.SetTrails`, `RenderParams.lightProbeProxyVolume`, `Sprite.GetPhysicsShapeCount`, `GetPhysicsShapePointCount` | 바인딩된 대체 멤버 없음 |
-| `OffMeshLink` (모든 멤버), `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner`, `valid` | `NavMeshLink`를 사용합니다. 이 타입은 `Unity.AI.Navigation`에 속합니다. |
-| `TMP_Text.enableWordWrapping`, `enableKerning`, `SetText(string, bool)` | 줄 바꿈과 커닝은 Inspector에서 설정합니다. `SetText(string)`과 `text`는 그대로 사용할 수 있습니다. |
-| `TMP_Asset`의 `hashCode`, `instanceID`, `materialHashCode`, `TMP_FontAsset.version`, `TMP_SpriteAsset.version`, `TMP_CharacterInfo`의 `spriteAsset`과 `spriteIndex`, `TMP_TextInfo.Clear`, `ClearLineInfo` | 바인딩된 대체 멤버 없음 |
-| `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`, `TMP_Dropdown.OptionData(string, Sprite)`, `Graphics.DrawMeshInstanced`의 `LightProbeProxyVolume` 오버로드, `BaseMeshEffect.ModifyMesh(Mesh)` | 같은 멤버에서 제공하는 다른 오버로드를 사용합니다. |
+| `Rigidbody.linearVelocity`, `Rigidbody.linearDamping`, `Rigidbody.angularDamping`, `TMP_Text.textWrappingMode`, `PhysicsMaterial` 등 Unity 6 이름 사용 | 모듈에 해당 멤버가 없어 컴파일되지 않습니다. Unity 2022 이름을 사용합니다. |
+| `TMP_TextInfo.Clear` 또는 `ClearLineInfo` 호출 | 두 메서드 모두 바인딩되어 있지만 게임은 접근 검사만 수행하며 데이터를 지우지 않습니다. |
+| 다른 콘텐츠의 오브젝트에 `Object.GetInstanceID` 호출 | 대상의 범위가 `Self`여야 하므로 `WasmAccessDeniedException`이 발생합니다. 다른 콘텐츠의 오브젝트는 직접 비교하거나 `GetHashCode()`를 사용합니다. |
+| 아바타 스크립트에서 이 이름 사용 | 접근 검사를 거치는 다른 멤버와 마찬가지로 예외가 발생합니다. 자세한 조건은 [권한](../permissions.md)에 나와 있습니다. |
+| 프롭에서 `Rigidbody2D`, `ArticulationBody`, `AreaEffector2D`, `PointEffector2D` 멤버 호출 | 호출은 바인딩되어 있지만 게임이 이 컴포넌트를 월드에만 남겨 두므로 프롭에는 호출할 대상이 없습니다. |
 
 ## 사용 범위가 제한된 API [#things-that-exist-but-are-restricted]
 

@@ -2,7 +2,7 @@
 title: "Écriture de scripts assistée par IA"
 description: "Règles du bac à sable, instruction système à copier et vérifications pour obtenir, avec Claude, Gemini, ChatGPT ou un modèle Ollama local, des scripts WASM de CVR qui compilent et fonctionnent en jeu."
 tags: [wasm, ai, authoring]
-sourceHash: "f7555d36c612"
+sourceHash: "74bbd85c48e0"
 ---
 
 Un assistant IA peut écrire des scripts WASM pour CVR, à condition de connaître les limites du bac à sable avant de commencer. Fournissez-lui l’instruction système ci-dessous et l’aperçu de l’API propre à CVR, puis passez le script en revue à l’aide de la liste de vérifications en fin de page. La plupart des échecs tiennent aux mêmes erreurs, qu’il s’agisse d’un oubli de `[ExternallyVisible]`, d’habitudes héritées de VRChat ou d’appels réservés aux mondes dans un script de prop ou d’avatar.
@@ -88,7 +88,11 @@ inside Wasmtime under the ChilloutVR client. Constraints you MUST respect:
     documentation for those types (Camera, Mesh, NavMeshAgent, etc.).
     Only the CVR-specific surface listed in
     https://cvr.wiki/wasm/ai-assisted-authoring#cvr-specific-binding-surface-snapshot
-    needs special treatment.
+    needs special treatment. Write the Unity 2022 member names the CCK
+    module offers (Rigidbody.velocity, drag, angularDrag, PhysicMaterial,
+    TMP_Text.enableWordWrapping); the game maps them to the Unity 6
+    members. Unity 6 names such as linearVelocity, linearDamping or
+    PhysicsMaterial do not compile.
 12. Fetch pages as Markdown by adding .md to the address, for example
     https://cvr.wiki/wasm/prop-scripting.md. Rendered pages may come back
     summarized without code blocks.

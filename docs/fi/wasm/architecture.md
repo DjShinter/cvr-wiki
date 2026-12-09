@@ -3,7 +3,7 @@ title: WASM-ajoympäristön arkkitehtuuri
 description: Wasmtime CVR:ssä, isäntäsidontojen jako maailman ja propin linkittäjiin sekä sisällön juuriobjektien omat Store-instanssit.
 tags: [wasm, architecture]
 source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
-sourceHash: "98627a8e8659"
+sourceHash: "00438b7d8e22"
 ---
 
 CVR luo jokaiseen istuntoon yhden yhteisen Wasmtimen `Engine`-instanssin ja kaksi `Linker`-instanssia. Maailman moduuli instansoidaan maailman linkittäjällä. Propien ja avatarien moduulit instansoidaan propin linkittäjällä, jossa on samat tuonnit maailmoille varattuja tuonteja lukuun ottamatta. Jokaiselle sisällön juuriobjektille, jolla on käännetty moduuli, luodaan omat `Store`- ja `Instance`-instanssit. Jos kutsu ylittää millisekunteina mitattavan laskentabudjetin, Wasmtime keskeyttää sen epookkien avulla. Sivulla kuvataan, miksi sama kutsu voi käyttäytyä propissa toisin kuin maailmassa ja miten kahva edustaa isännän objektia.
@@ -71,14 +71,14 @@ public static void BindWorld(Linker linker) {
 | Esine | `SetupWasmOnGameObject` (sisällön lataustehtävä) | `WasmManager.PropLinker` |
 | Avatar | `SetupWasmOnGameObject` (sisällön lataustehtävä) | `WasmManager.PropLinker` |
 
-CCK:n testitilassa linkittäjä valitaan editorissa samoin arvon `CVRAssetInfo.type` perusteella (`WasmScripting.WasmVM`).
+Siltaluokka välittää valitun linkittäjän metodille `WasmVM.Setup`. CCK:n testitilassa linkittäjä valitaan editorissa samoin arvon `CVRAssetInfo.type` perusteella (`WasmScripting.WasmVM`).
 
 ### Vain maailman linkittäjään rekisteröitävät sidonnat [#what-only-the-world-linker-has]
 
 | Ryhmä | Jäsenet |
 | --- | --- |
-| Kokonaiset sidontaluokat | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` ja `AvatarBuilder`. |
-| Objektien luominen | `Object.Instantiate*`, `GameObject.AddComponent` sekä konstruktorit ja tehdasmetodit, kuten `new GameObject`, `new Material`, `new Mesh`, `new Texture2D`, `new RenderTexture`, `RenderTexture.GetTemporary`, `Sprite.Create` ja `AudioClip.Create`. |
+| Kokonaiset sidontaluokat | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` ja `AvatarBuilder`. Yhteensopivuustuonnit lisäävät propin linkittäjään yhden `Graphics.DrawMeshInstanced`-ylikuormituksen ja ominaisuuden `RenderParams.lightProbeProxyVolume`. |
+| Objektien luominen | `Object.Instantiate*`, `GameObject.AddComponent` sekä konstruktorit ja tehdasmetodit, kuten `new GameObject`, `new Material`, `new Mesh`, `new Texture2D` (kaikki ylikuormitukset yhtä lukuun ottamatta), `new RenderTexture`, `RenderTexture.GetTemporary`, `Sprite.Create` ja `AudioClip.Create`. |
 | Globaalin tilan kirjoitusmetodit | `RenderSettings.*`-kirjoitusmetodit, `Shader.SetGlobal*`, `Physics.gravity`, `Physics2D.gravity`, `Time.timeScale`, `QualitySettings`-varjoasetukset, `Random.InitState`, `NavMesh`-tietojen ja linkkien rekisteröinti sekä `NavMeshSurface.BuildNavMesh`. |
 | Suora renderöinti | `Camera.Render*`, kameran komentopuskurit, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` ja `GraphicsBuffer.SetData` / `GetData`. |
 | CVR-rajapinnat | `World`, `WorldSettings`, `WorldPermissions` ja `FileStorage`. |
@@ -95,7 +95,7 @@ Jos kutsu edellyttää erityistä tietojen muuntamista tai pääsyn rajaamista, 
 
 Suojaluokat tarkistavat riskialttiiden Unity-kutsujen argumentit ja rajaavat tarvittaessa niiden arvoja. Luokat `WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards` ja `WasmInputGate` on lueteltu [Rajoitukset-sivun suojausosiossa](limits.md#guards).
 
-Aiemmat buildit rekisteröivät kumpaankin linkittäjään myös Unity 2022:n yhteensopivuussidontaluokan `Legacy2022Links`. Pelin nykyinen build jättää sen rekisteröimättä, joten vanhat tuontinimet ohjautuvat tyhjiin tynkiin. Nimet on koottu sivulle [Puuttuvat rajapinnat](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds).
+Pelissä on myös Unity 2022:n yhteensopivuussidontaluokka `WasmScripting.Bindings.Legacy2022.Legacy2022Links`. Sekä `RegisterWorld` että `RegisterProp` kutsuvat sidontaluokkaa viimeiseksi. Tällöin luokka voi korvata linkittäjään aiemmin rekisteröityjä sidontoja. Luokka ohjaa CCK-moduulin yhä käyttämät vanhat tuonnit (`Rigidbody_get_velocity_1`, `PhysicMaterial_*`, `Object_fn_GetInstanceID_1` ja noin 130 muuta) vastaaville Unity 6:n jäsenille samalla tavalla kummassakin linkittäjässä. Nimet on lueteltu kohdassa [Yhteensopivuustuonnit](api/unity-surface.md#compatibility-imports).
 
 Tuonnin nimi muodostuu kaavan `<Type>_<kind>_<Member>_<overload>` mukaan. Esimerkkejä ovat `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` ja `GameObject_ctor_2`. CVR-rajapintojen tuonnit tulevat moduulista `CVR` (esimerkiksi `Player_fn_GetUserId_1`), kun taas Unity-rajapintojen tuontimoduulit noudattavat nimiavaruuksien nimiä, kuten `UnityEngine` ja `TMPro`.
 

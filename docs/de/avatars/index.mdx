@@ -2,7 +2,7 @@
 title: "Avatare"
 description: "Die Avatar-Animation in ChilloutVR mit Kernparametern, Handgesten, Override-Slots, Face-Tracking per OSC, Parameter-Streams, Schreibzugriffen und AAS-Synchronisierung."
 tags: [avatars, runtime, animator, overview]
-sourceHash: "343d6b6561af"
+sourceHash: "5b26b7e68931"
 ---
 
 Diese Referenz beschreibt, wie ChilloutVR Avatare im Spiel animiert. Dazu gehören die Parameter, die das Spiel am `Animator` setzt, ihre Übertragung an andere Spieler und die Bedeutung der Gestenwerte. Die Referenz führt außerdem die verwendeten Override-Slots und Layer sowie alle Möglichkeiten auf, einen Parameter zu ändern.
@@ -28,6 +28,11 @@ Die meisten Anleitungen beschränken sich auf einige häufig verwendete Kernpara
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
+    title="OSC"
+    description="Aktivierung von OSC, Ports, Startoptionen, OSCQuery und alle Adressen, über die das Spiel Avatar-, Eingabe- und ChatBox-Daten sendet oder empfängt."
+    href="/avatars/osc/"
+  />
+  <LinkCard
     title="Face-Tracking per OSC"
     description="Verarbeitung von OSC-Floats im Animator und beim Face-Tracking sowie die Parameternamen für Augen und Unified Expressions."
     href="/avatars/osc-face-tracking/"
@@ -46,6 +51,16 @@ Die meisten Anleitungen beschränken sich auf einige häufig verwendete Kernpara
     title="AAS-Synchronisierung und Profile"
     description="Das Budget von 3200 Bit und das Synchronisierungslayout sowie die Namenssuffixe für AAS-Menüeinträge und die Regeln zur Speicherung in Profilen."
     href="/avatars/aas-bookkeeping/"
+  />
+  <LinkCard
+    title="Dynamiksimulation"
+    description="Dynamic Bones, Magica Cloth, Windzonen, Kollisionen zwischen Spielern und die Auswirkungen der Inhaltsfilter."
+    href="/avatars/dynamics/"
+  />
+  <LinkCard
+    title="Skalierung und Culling"
+    description="Universelle Avatar-Skalierung, Ausblendung und gedrosselte Aktualisierung fremder Avatare sowie Funktionen, die bei ausgeblendeten Avataren aktiv bleiben."
+    href="/avatars/scaling-and-culling/"
   />
 </CardGrid>
 

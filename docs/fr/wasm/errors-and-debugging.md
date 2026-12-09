@@ -3,7 +3,7 @@ title: Erreurs de compilation et débogage des scripts WASM
 description: Diagnostic des erreurs d’un script WASM pour ChilloutVR à partir des codes du validateur, des échecs de compilation dans Unity et des messages du journal du jeu.
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "bd832f3ae8cf"
+sourceHash: "6f0f56cc9bef"
 ---
 
 Trois sources permettent de diagnostiquer les problèmes d’un script WASM, de sa validation à son exécution en jeu. Le validateur de cvr.wiki fournit les codes de diagnostic du compilateur C# (`CS` et `WASM`) et de ChilloutVR (`CVR`), la fenêtre Console d’Unity indique pourquoi le CCK n’a pas pu compiler le module, et le fichier `Player.log` consigne ce qui se passe en jeu. Corrigez d’abord toutes les erreurs signalées par le validateur, puis consultez la fenêtre Console en cas d’échec de la compilation. Si le script compile mais ne fonctionne pas en jeu, récupérez `Player.log` avant de relancer le jeu.
@@ -121,7 +121,7 @@ Dans le menu principal, ouvrez Settings, sélectionnez la catégorie Support, pu
 
 ### Lecture du journal [#what-the-log-looks-like]
 
-Le jeu ajoute à ses propres messages un horodatage et le nom de la méthode qui les a émis, comme dans `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Les messages issus de la classe `Debug` d’Unity s’affichent sans horodatage, souvent suivis de quelques lignes de la trace de la pile d’appels.
+Le jeu ajoute à ses propres messages un horodatage et le nom de la méthode qui les a émis, comme dans `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.` Les messages issus de la classe `Debug` d’Unity s’affichent sans horodatage, souvent suivis de quelques lignes de la trace de la pile d’appels.
 
 Disponibles pour tous les types de contenu, les méthodes `Debug.Log`, `Debug.LogWarning` et `Debug.LogError` transmettent le texte sans modification aux méthodes `Debug.Log`, `LogWarning` et `LogError` d’Unity. Le journal n’indiquant pas quel script a émis le message, ajoutez au début de chaque message une étiquette facile à retrouver, comme `[Door]`. Pour savoir ce qui se passe à cet endroit du script, consignez aussi les valeurs dont il dépend, comme le contexte de propriétaire, les identifiants des joueurs ou le résultat de `WorldPermissions.CurrentPermissions`.
 

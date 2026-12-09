@@ -2,7 +2,7 @@
 title: "CVR Spawnable Trigger"
 description: "Bersiyon ng Advanced Avatar Trigger para sa mga prop na nagbabago sa mga naka-sync na value ng spawnable sa pagpasok, pananatili sa loob o paglabas ng pointer."
 source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
-sourceHash: "5f4c63654b60"
+sourceHash: "fac4321fdb0c"
 ---
 
 Binabago ng CVR Spawnable Trigger ang isang sync value ng [CVR Spawnable](cvr-spawnable) kapag may [CVR Pointer](cvr-pointer) na pumapasok sa trigger volume, nananatili sa loob o lumalabas dito. Sa mga prop, gumagana ang trigger sa halos parehong paraan ng [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) para sa mga avatar.
@@ -50,7 +50,9 @@ Kailangang may CVR Spawnable sa mismong GameObject o sa isa sa mga parent nito, 
 
 Sa `Start`, dini-disable ng laro ang component at gumagamit ng contact receiver bilang kapalit (`TriggerToContact.Create`). Kung may collider sa GameObject, ginagamit ng receiver ang hugis nito at dini-disable ng laro ang collider maliban kung maaaring kailanganin pa ito ng ibang component. Kung walang collider, ang box na tinutukoy ng `areaOffset`/`areaSize` ang ginagamit. Pareho ang mga field ng class sa laro at ng `CVRTrigger`.
 
-Sa simple mode (naka-off ang `useAdvancedTrigger`), ang tanging aksiyon sa pagpasok ng pointer ay palitan ng `settingValue` ang sync value na nasa index na `settingIndex`. Sa advanced mode, tumatakbo ang mga task sa pagpasok, paglabas at habang nasa loob ang pointer ayon sa mga talahanayan sa itaas, at `allowedTypes` ang batayan kung aling mga pointer ang tatanggapin.
+Sa simple mode (naka-off ang `useAdvancedTrigger`), ang tanging aksiyon sa pagpasok ng pointer ay palitan ng `settingValue` ang sync value na nasa index na `settingIndex`. Sa advanced mode, tumatakbo ang mga task sa pagpasok, paglabas at habang nasa loob ang pointer ayon sa mga talahanayan sa itaas, at `allowedTypes` ang batayan kung aling mga pointer ang tatanggapin, nang walang pagkakaiba ang malaki at maliit na titik sa pagtutugma.
+
+Kung walang filter, anumang pointer ang makapagpapagana sa trigger, kabilang ang mga pointer na idinaragdag ng laro sa bawat avatar at ang mga pointer sa parehong prop. Palaging tinatanggap ng spawnable trigger ang mga pointer sa prop na kinabibilangan nito. Kasama ang bawat aktibong pointer at trigger sa limitasyong 64 bawat prop. Nasa [CVR Pointer](/cck/components/cvr-pointer) ang mga detalye tungkol sa mga awtomatikong pointer ng avatar, mga limitasyon at mga setup na tumigil sa paggana nang palitan ng sistemang ito ang mga Unity collider sa 2026r181.
 
 Magbabago lamang ang value kung malamang na may awtoridad sa prop ang lokal na client. Ibig sabihin, hawak o sini-sync ng lokal na manlalaro ang prop na kinabibilangan ng pointer, nasa sariling avatar ng lokal na manlalaro ang pointer, o tinamaan ng pointer sa world ang prop na sini-sync ng lokal na client. Kung tila walang epekto ang trigger habang sinusubukan ito, suriin muna kung natutupad ang isa sa mga kundisyong ito.
 

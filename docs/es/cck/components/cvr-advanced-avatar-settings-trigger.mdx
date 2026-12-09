@@ -2,7 +2,7 @@
 title: "CVR Advanced Avatar Settings Trigger"
 description: "Volumen de activación del avatar local que modifica parámetros de Advanced Avatar Settings al entrar o salir un CVR Pointer y mientras permanece dentro."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "0eb2b888ba3c"
+sourceHash: "989365eca0ba"
 ---
 
 Este componente define una zona del avatar donde el contacto de un [CVR Pointer](cvr-pointer) puede modificar un parámetro de Advanced Avatar Settings. El activador permite sustituir un valor con una sola tarea o ejecutar listas de tareas distintas al entrar el puntero, al salir y mientras permanece dentro.
@@ -15,9 +15,9 @@ El componente figura en el menú Add Component como «CVR Advanced Avatar Trigge
 
 La clase del juego hereda de `CVRTrigger` y, en `Start`, llama a `TriggerToContact.Create`. Esa llamada desactiva el componente activador y añade al mismo GameObject un `ContactReceiver` con un gizmo cian, que solo funciona en el cliente local.
 
-Si el GameObject tiene un colisionador, el receptor adopta su forma y el juego desactiva el colisionador, salvo que parezca estar en uso por otro componente. Si falta el colisionador, la zona del receptor se define mediante una caja con el desplazamiento `areaOffset` y el tamaño `areaSize`. En ambos casos, la zona acompaña al hueso o al GameObject que tiene como padre.
+Si el GameObject tiene un colisionador, el receptor adopta la forma del primero. Conserva la forma de los componentes Box Collider, Sphere Collider y Capsule Collider. Para cualquier otro colisionador, usa una cápsula que envuelve sus límites. Luego el juego desactiva el colisionador, salvo que parezca estar en uso por otro componente. Si falta el colisionador, la zona del receptor se define mediante una caja con el desplazamiento `areaOffset` y el tamaño `areaSize`. En ambos casos, la zona acompaña al hueso o al GameObject que tiene como padre.
 
-El receptor toma los valores de `isLocalInteractable` y `isNetworkInteractable` para sus campos `allowSelf` y `allowOthers`, respectivamente, y usa `allowedTypes` como etiquetas de colisión.
+El receptor toma los valores de `isLocalInteractable` y `isNetworkInteractable` para sus campos `allowSelf` y `allowOthers`, respectivamente. En modo avanzado, el filtro se toma de `allowedPointer` si contiene alguna entrada y de `allowedTypes` en caso contrario. Solo se usan las primeras 16 entradas y la comparación no distingue mayúsculas de minúsculas. El modo simple carece de filtro, por lo que el activador responde a cualquier puntero, incluidos los que añade el juego a todos los avatares. Si `isLocalInteractable` está activado, responde también a las manos y los dedos del avatar local. [CVR Pointer](/cck/components/cvr-pointer) describe esos punteros, el límite de 256 punteros y activadores en el avatar local y las configuraciones que dejaron de funcionar cuando este sistema sustituyó a los colisionadores de Unity en 2026r181.
 
 ## Campos [#fields]
 

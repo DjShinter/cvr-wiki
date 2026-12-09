@@ -3,12 +3,12 @@ title: CVR-kameraer
 description: "Kamerastubbene i CCK (CVR.CVRCamera, CVRPlayerCamera og CVRPortableCamera), manglende bindinger i denne spillbuilden og kamera-API-ene som fungerer."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
-sourceHash: "a15713160538"
+sourceHash: "a49f4c9fecbd"
 ---
 
 Hvis et skript trenger kameraet spilleren ser gjennom, kan du bruke `UnityEngine.Camera.main`, som har bindinger for både [propper og verdener](#the-players-view-cameramain). For kameraer i ditt eget innhold bruker du bindingene for `UnityEngine.Camera`.
 
-CCK inneholder fremdeles `CVR.CVRCamera` med `PlayerCamera` og `PortableCamera`. CCK 4.0.3-Preview.2-WASM mangler vertsbindinger for dem, og spillbuilden public-scripting 2026-11-28 (build 27001621) registrerer heller ingen. Skript som bruker typene, kan derfor kompileres, men mangler forbindelsen til de faktiske kameraene under kjøring. Vent med å bruke typene i nye funksjoner til bindingene er tilbake.
+CCK inneholder fremdeles `CVR.CVRCamera` med `PlayerCamera` og `PortableCamera`. CCK 4.0.3-Preview.2-WASM mangler vertsbindinger for dem, og spillbuilden public-scripting fra 2026-12-08 (build 27217775, den stabile utgaven 2026.4.0 med skriptstøtte) registrerer heller ingen. Skript som bruker typene, kan derfor kompileres, men mangler forbindelsen til de faktiske kameraene under kjøring. Vent med å bruke typene i nye funksjoner til bindingene er tilbake.
 
 ## Deklarasjoner i stubbene [#what-the-stub-declares]
 

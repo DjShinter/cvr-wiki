@@ -3,7 +3,7 @@ title: Kompileringsfeil og feilsøking
 description: Feilsøking av WASM-skript for ChilloutVR ved hjelp av kodene i skriptvalidatoren, byggefeilene i Unity og meldingene i spilloggen.
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "bd832f3ae8cf"
+sourceHash: "6f0f56cc9bef"
 ---
 
 Feil i et WASM-skript kan vise seg i validatoren, under bygging eller først når skriptet kjører i spillet. Validatoren på cvr.wiki rapporterer koder fra C#-kompileringen (`CS` og `WASM`) og fra ChilloutVR-kontrollene (`CVR`), mens Console i Unity viser hva som gikk galt da CCK bygde modulen. Det som skjer under kjøring, finner du i spillets `Player.log`.
@@ -125,7 +125,7 @@ Gå til Settings i hovedmenyen, velg kategorien Support og trykk på «Open Logs
 
 ### Loggformat [#what-the-log-looks-like]
 
-Spillets egne logglinjer begynner med et tidsstempel og navnet på metoden som skrev meldingen, som i `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Meldingene fra Unitys `Debug`-klasse mangler tidsstempel og har ofte noen linjer med stakkspor etter seg.
+Spillets egne logglinjer begynner med et tidsstempel og navnet på metoden som skrev meldingen, som i `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.` Meldingene fra Unitys `Debug`-klasse mangler tidsstempel og har ofte noen linjer med stakkspor etter seg.
 
 `Debug.Log`, `Debug.LogWarning` og `Debug.LogError` har bindinger for alle innholdstyper og videresender meldingsteksten uendret til Unitys `Debug.Log`, `LogWarning` og `LogError`. Logglinjen oppgir ikke hvilket skript meldingen kom fra, så innled hver melding med et søkbart merke, for eksempel `[Door]`. Logg også verdiene koden avhenger av, som eierkontekst, spiller-ID-er og resultatet fra `WorldPermissions.CurrentPermissions`, så du får vite mer enn hvor langt skriptet kom.
 

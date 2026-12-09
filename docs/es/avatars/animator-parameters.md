@@ -3,7 +3,7 @@ title: "Parámetros del Animator"
 description: "Referencia de los parámetros del Animator de un avatar que lee o escribe el juego, con los 25 parámetros básicos, su transmisión a otros jugadores, el prefijo local # y el acceso desde scripts."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "627de9fda7c4"
+sourceHash: "033705b54b1a"
 ---
 
 ChilloutVR controla los 25 parámetros básicos del Animator que recoge `AvatarDefinitions.CoreParameter`. Si el controlador del avatar declara uno de ellos con el nombre y el tipo correspondientes, el juego se encarga de escribir su valor. Los scripts, OSC y el menú de AAS no pueden modificar estos parámetros. En los clientes remotos, los valores llegan en el paquete de movimiento o se calculan localmente. Los demás parámetros se sincronizan mediante [Advanced Avatar Settings](/avatars/aas-bookkeeping/).
@@ -28,7 +28,7 @@ Los 25 parámetros básicos son de solo lectura para cualquier [mecanismo de esc
 | `GestureRightIdx` | `int` | cálculo local | El mismo cálculo y la misma actualización para la mano derecha. |
 | `Toggle` | `int` | paquete de movimiento (byte) | Índice del estado seleccionado, de `0` a `7`. |
 | `Emote` | `int` | paquete de movimiento (byte) | Con `0` no se reproduce ningún emote. Los valores de `1` a `8` reproducen de `Emote1` a `Emote8`, respectivamente. En el jugador local, el valor vuelve a `0` al cabo de 0,1 s. |
-| `CancelEmote` | `bool` | indicador de movimiento | Se activa cuando hay que detener un emote. En un avatar remoto también se activa cada vez que el jugador se mueve. |
+| `CancelEmote` | `bool` | cálculo local | Se activa cuando hay que detener un emote. Las copias remotas lo calculan en cada fotograma, como se explica más adelante. |
 | `AFK` | `bool` | indicador de movimiento | Verdadero si la detección de ausencia en VR está activada y el jugador no lleva puesto el visor, o si activa el modo AFK manualmente. |
 | `IsLocal` | `bool` | cálculo local | `true` para el avatar local y `false` para todas las copias remotas. |
 | `IsFriend` | `bool` | cálculo local | Indica si hay una relación de amistad entre quien ve el avatar y quien lo lleva. En el avatar local siempre vale `false`. |
@@ -38,15 +38,9 @@ Los 25 parámetros básicos son de solo lectura para cualquier [mecanismo de esc
 | `VelocityX` | `float` | cálculo local | Velocidad en el eje X del mundo, tomada del controlador para el avatar local y de la raíz sincronizada en red para los avatares remotos. |
 | `VelocityY` | `float` | cálculo local | Velocidad en el eje Y del mundo (vertical). |
 | `VelocityZ` | `float` | cálculo local | Velocidad en el eje Z del mundo. |
-| `IsAnimatorEnabled` | `bool` | cálculo local | Vale `true` al cargar un avatar remoto y `false` mientras el juego lo oculta por quedar fuera de la vista o por criterios de distancia o rango. Como el juego no escribe este parámetro en el avatar local, se recomienda fijar el valor predeterminado en `true`. |
+| `IsAnimatorEnabled` | `bool` | cálculo local | Vale `true` desde la configuración del avatar. En los avatares remotos vale `false` mientras el juego los oculta por quedar fuera de la vista o por criterios de distancia o rango. |
 
-:::note[Próximamente en public-nightly]
-Desde la compilación 27075534 (2026-12-02), el juego conserva una copia de cada valor básico. La escribe en el Animator al configurar un avatar, después de aplicar una sustitución de clip para una animación de asiento o de muerte, al cambiar el avatar humanoide de un avatar remoto y cuando un avatar remoto oculto vuelve a mostrarse. En cada caso, el juego sobrescribe los valores predeterminados de los parámetros básicos del controlador. Como la copia se inicializa con `IsAnimatorEnabled` en `true` y `DistanceTo` en `-1`, al configurar el avatar local el juego escribe `IsAnimatorEnabled` en `true` y deja de depender del valor predeterminado que recomienda la tabla.
-:::
-
-:::note[Próximamente en public-nightly]
-Desde la compilación 27075534 (2026-12-02), el juego mantiene los valores de `GestureLeftIdx` y `GestureRightIdx` aunque el controlador no declare esos parámetros, de modo que `Player.Core` siempre los devuelve en Lua. Para los avatares remotos, la actualización de cada fotograma pasa a calcular `CancelEmote` en el cliente receptor. Lo pone en `true` solo si hay un emote en reproducción, se detecta una entrada de movimiento del jugador y no se está reproduciendo una animación de muerte en combate. En los demás casos lo pone en `false`. Antes se aplicaba el indicador de quien llevaba el avatar. El juego sigue forzando el valor a `true` cuando un avatar remoto oculto vuelve a mostrarse y al comenzar o terminar una animación de muerte, hasta la siguiente actualización normal.
-:::
+El juego conserva una copia de cada valor básico y los escribe todos en el Animator al configurar un avatar, después de sustituir un clip (para animaciones de asiento o de muerte), al cambiar el avatar humanoide de un avatar remoto y cuando un avatar remoto oculto vuelve a mostrarse. En esos momentos se sobrescriben los valores predeterminados de los parámetros básicos del controlador. La copia se inicializa con `IsAnimatorEnabled` en `true` y `DistanceTo` en `-1`, de modo que `IsAnimatorEnabled` se escribe en `true` al configurar cualquier avatar, incluido el local. La copia también conserva `GestureLeftIdx` y `GestureRightIdx` aunque el controlador no los declare, por lo que `Player.Core` siempre los devuelve en Lua.
 
 ### Cambios en los parámetros básicos [#what-changed]
 
@@ -54,15 +48,13 @@ Desde la compilación 27075534 (2026-12-02), el juego mantiene los valores de `G
 
 ## Transmisión de los valores básicos a otros jugadores [#how-core-values-reach-other-players]
 
-El paquete de movimiento del jugador incluye `MovementX`, `MovementY`, `GestureLeft` y `GestureRight` como valores de coma flotante, `Emote` y `Toggle` como bytes, y `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `CancelEmote`, `Swimming` y `AFK` como bits indicadores. En cada fotograma, los clientes remotos escriben esos valores en la copia del avatar que lleva ese jugador.
-
-El cliente receptor calcula `GestureLeftIdx`, `GestureRightIdx`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z` e `IsAnimatorEnabled` a partir de su propio estado.
+El paquete de movimiento del jugador incluye `MovementX`, `MovementY`, `GestureLeft` y `GestureRight` como valores de coma flotante, `Emote` y `Toggle` como bytes, y `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `Swimming` y `AFK` como bits indicadores. En cada fotograma, los clientes remotos escriben esos valores en la copia del avatar que lleva ese jugador. El paquete aún incluye un bit para `CancelEmote`, pero los clientes receptores no lo aplican.
 
 Durante una animación de muerte en combate, los avatares remotos dejan de aplicar los valores de `Grounded` y `Emote` que llegan en el paquete hasta que termina la animación.
 
-:::note[Próximamente en public-nightly]
-Desde la compilación 27075534 (2026-12-02), el paquete de movimiento sigue incluyendo el bit `CancelEmote`, pero los clientes receptores dejan de aplicarlo. Como cada receptor calcula `CancelEmote` en función de si el jugador se mueve y tiene un emote en reproducción, el parámetro pasa a formar parte de los valores de cálculo local.
-:::
+El cliente receptor calcula `GestureLeftIdx`, `GestureRightIdx`, `CancelEmote`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z` e `IsAnimatorEnabled` a partir de su propio estado.
+
+En los avatares remotos, la actualización de cada fotograma asigna `true` a `CancelEmote` solo si se está reproduciendo un emote, hay una entrada de movimiento del jugador y no se está reproduciendo una animación de muerte en combate. En los demás casos asigna `false`. El juego también fuerza el valor a `true` cuando un avatar remoto oculto vuelve a mostrarse y al comenzar o terminar una animación de muerte, hasta la siguiente actualización normal. Antes de 2026.4.0, los clientes receptores aplicaban el indicador `CancelEmote` que enviaba el jugador en el paquete.
 
 ## Prefijo `#` para parámetros locales [#local-only--prefix]
 

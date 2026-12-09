@@ -3,7 +3,7 @@ title: WASM 런타임 구조
 description: CVR이 Wasmtime을 내장하고 호스트 바인딩을 월드 링커와 프롭 링커로 나누어 등록하며, 콘텐츠 루트마다 Store를 하나씩 두는 구조를 설명합니다.
 tags: [wasm, architecture]
 source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
-sourceHash: "98627a8e8659"
+sourceHash: "00438b7d8e22"
 ---
 
 CVR은 세션마다 콘텐츠 전체가 공유하는 Wasmtime `Engine` 하나와 월드용, 프롭용 `Linker`를 하나씩 생성합니다. 월드는 월드 링커로 인스턴스를 생성하고, 프롭과 아바타는 월드 전용 임포트만 빠진 프롭 링커를 사용합니다. 컴파일된 모듈이 있는 콘텐츠 루트에는 각각 별도의 `Store`와 `Instance`가 할당되며, 호출이 밀리초 단위로 정한 연산 한도를 넘기면 Wasmtime의 에포크 기능이 실행을 중단합니다. 이 구조를 알면 같은 호출이 프롭과 월드에서 다르게 동작하는 이유와 오브젝트 핸들이 무엇을 가리키는지 이해할 수 있습니다.
@@ -71,14 +71,14 @@ public static void BindWorld(Linker linker) {
 | 프롭 | 콘텐츠 로더에서 호출하는 `SetupWasmOnGameObject` | `WasmManager.PropLinker` |
 | 아바타 | 콘텐츠 로더에서 호출하는 `SetupWasmOnGameObject` | `WasmManager.PropLinker` |
 
-CCK의 에디터 테스트 모드에서도 `CVRAssetInfo.type`에 따라 같은 링커를 선택합니다(`WasmScripting.WasmVM`).
+브리지는 선택한 링커를 `WasmVM.Setup`에 전달합니다. CCK의 에디터 테스트 모드에서도 `CVRAssetInfo.type`에 따라 같은 링커를 선택합니다(`WasmScripting.WasmVM`).
 
 ### 월드 링커 전용 바인딩 [#what-only-the-world-linker-has]
 
 | 분류 | 멤버 |
 | --- | --- |
-| 바인더 단위 | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder` |
-| 오브젝트 생성 | `Object.Instantiate*`, `GameObject.AddComponent`, `new GameObject`, `new Material`, `new Mesh`, `new Texture2D`, `new RenderTexture` 등의 생성자와 `RenderTexture.GetTemporary`, `Sprite.Create`, `AudioClip.Create` |
+| 바인더 단위 | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. 호환 임포트는 `Graphics.DrawMeshInstanced` 오버로드 하나와 `RenderParams.lightProbeProxyVolume`을 프롭 링커에도 등록합니다. |
+| 오브젝트 생성 | `Object.Instantiate*`, `GameObject.AddComponent`, `new GameObject`, `new Material`, `new Mesh`, `new Texture2D`(오버로드 하나 제외), `new RenderTexture` 등의 생성자와 `RenderTexture.GetTemporary`, `Sprite.Create`, `AudioClip.Create` |
 | 전역 상태 설정 | `RenderSettings.*` 설정자, `Shader.SetGlobal*`, `Physics.gravity`, `Physics2D.gravity`, `Time.timeScale`, `QualitySettings`의 그림자 설정, `Random.InitState`, `NavMesh` 데이터 및 링크 등록, `NavMeshSurface.BuildNavMesh` |
 | 직접 렌더링 | `Camera.Render*`, 카메라 커맨드 버퍼, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels`, `GraphicsBuffer.SetData`와 `GetData` |
 | CVR API | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
@@ -95,7 +95,7 @@ CCK의 에디터 테스트 모드에서도 `CVRAssetInfo.type`에 따라 같은 
 
 별도 제한이 필요한 Unity 호출에는 인수를 검사하고 허용 범위로 조정하는 가드(`WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards`, `WasmInputGate`)가 적용됩니다. 각 가드가 적용하는 제한은 [제한의 가드 항목](limits.md#guards)에 정리되어 있습니다.
 
-이전 빌드에서는 Unity 2022 호환 바인더 `Legacy2022Links`를 두 링커에 등록했지만, 현재 게임 빌드에서는 이 바인더를 등록하지 않아 예전 임포트 이름에 빈 스텁이 연결됩니다. 해당 임포트 목록은 [노출되지 않은 API](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds)에 나와 있습니다.
+게임에는 Unity 2022 호환 바인더인 `WasmScripting.Bindings.Legacy2022.Legacy2022Links`도 있습니다. `RegisterWorld`와 `RegisterProp`은 링커가 기존 정의를 덮어쓸 수 있도록 설정한 상태에서 마지막에 이 바인더를 호출합니다. 두 링커 모두 CCK 모듈이 여전히 쓰는 이전 임포트 이름(`Rigidbody_get_velocity_1`, `PhysicMaterial_*`, `Object_fn_GetInstanceID_1` 외 약 130개)을 같은 방식으로 처리하며, 해당 Unity 6 멤버를 호출합니다. 전체 목록은 [Unity 2022 호환 임포트](api/unity-surface.md#compatibility-imports)에 나와 있습니다.
 
 임포트 이름은 `<Type>_<kind>_<Member>_<overload>` 형식을 따르며, `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1`, `GameObject_ctor_2`처럼 붙입니다. CVR API는 `CVR` 모듈에서 임포트하고(예: `Player_fn_GetUserId_1`), Unity API는 네임스페이스와 같은 이름의 모듈에서 임포트합니다(`UnityEngine`, `TMPro` 등).
 

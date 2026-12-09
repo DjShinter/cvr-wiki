@@ -2,7 +2,7 @@
 title: 문제 해결
 description: CVR WASM 스크립트의 빌드와 실행 중 자주 발생하는 문제를 증상별로 살펴보고 원인과 해결 방법을 설명합니다.
 tags: [wasm, troubleshooting]
-sourceHash: "9e8248ab9852"
+sourceHash: "46b629471d2f"
 ---
 
 CVR WASM 스크립트를 작성할 때 자주 겪는 문제를 증상별로 정리했습니다. Unity에서 빌드하거나 CCK로 게시할 때 생기는 문제, CVR에서 실행할 때 나타나는 문제, 권한이나 직렬화, 네트워킹, 저장소를 다루는 로직의 문제마다 원인과 해결 방법을 설명합니다.
@@ -54,8 +54,8 @@ CCK 빌드가 실패하면 이 예외 바로 위에 `error` 줄이 하나 이상
 | 원인 | 확인 방법 |
 | --- | --- |
 | 월드 전용 함수를 프롭이나 아바타에서 호출했습니다. 프롭 링커에는 해당 함수가 없어 임포트를 빈 스텁으로 채웁니다. | 월드 전용 함수는 [바인딩 목록](api/bindings-surface.mdx)과 [WASM 런타임 구조](architecture.md#what-only-the-world-linker-has)에서 확인할 수 있습니다. |
-| 현재 클라이언트에 해당 함수의 바인딩이 없습니다. | 게임에서 `WasmScripting.Bindings.UnityEngine.TransformLinks`처럼 해당 타입의 바인더를 찾거나, `PlayerBindings` 등의 CVR 바인더 클래스를 확인합니다. |
-| 프롭이나 아바타에 바인딩된 일부 오버로드 가운데 해당 호출에 맞는 오버로드가 없습니다. 현재 게임 빌드에는 오버로드별로 바인딩이 나뉘는 멤버가 없으므로 이 항목은 이후 빌드에 그런 멤버가 추가될 때만 해당합니다. | [타입 레퍼런스](api/types/)의 해당 멤버 배지에 호출할 수 있는 오버로드가 표시됩니다. |
+| 현재 클라이언트에 해당 함수의 바인딩이 없습니다. | 게임에서 `WasmScripting.Bindings.UnityEngine.TransformLinks`처럼 해당 타입의 바인더를 확인합니다. 호환 바인더 `WasmScripting.Bindings.Legacy2022.Legacy2022Links`나 `PlayerBindings` 등의 CVR 바인더 클래스에도 정의되어 있는지 확인합니다. |
+| 프롭이나 아바타에 바인딩된 일부 오버로드 가운데 해당 호출에 맞는 오버로드가 없습니다. 현재 게임 빌드에서 이에 해당하는 멤버는 `new Texture2D(...)`와 `Graphics.DrawMeshInstanced`입니다. 프롭에는 Unity 2022 호환 임포트가 추가하는 오버로드만 바인딩됩니다. | [타입 레퍼런스](api/types/)의 해당 멤버 배지에 호출할 수 있는 오버로드가 표시됩니다. |
 | CCK 모듈에 API가 선언되어 있어도 게임에서 바인딩하지 않는 경우가 있습니다(`CVR.CVRClone`). | 해당 API는 [노출되지 않은 API](api/not-exposed.md#in-the-module-but-not-callable)에 나와 있습니다. |
 | 호출한 함수가 스텁에 연결되어 있고 반환 타입이 오브젝트인 경우입니다. 스텁이 반환하는 핸들 `0`은 null이 아니므로 null 검사를 통과하지만, 반환된 오브젝트에 다시 메서드를 호출하면 실패하거나 무관한 오브젝트에 호출이 적용됩니다. | 호출 결과를 검사하는 대신 호출 전에 콘텐츠 유형을 확인합니다. |
 | 이벤트 메서드의 이름이 `UnityEvents` 또는 `GameEvents`의 항목 이름과 정확히 일치하지 않습니다. | `OnWorldPermissionsChanged`를 사용합니다. `OnPermissionsResult`로는 이벤트가 전달되지 않습니다. |

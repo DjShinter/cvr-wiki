@@ -2,7 +2,7 @@
 title: API-Konventionen
 description: Methoden für Hostzugriffe in CVR, Eigenschaften in Unity und Änderungen an der WASM-API.
 tags: [wasm, api, conventions]
-sourceHash: "a50cd7b5125a"
+sourceHash: "eef1bdecd454"
 ---
 
 Die CVR-APIs machen den Aufwand für die Datenübergabe zwischen Gast und Host durch explizite Methoden wie `Get*()` und `Set*()` sichtbar. Bei UnityEngine und den Bibliotheks-APIs bleibt der gewohnte Zugriff über Eigenschaften erhalten. In der geschlossenen Testphase ändert sich die API weiterhin. Gelegentlich sind Änderungen mit bestehendem Code inkompatibel. Die folgenden Abschnitte zeigen unter anderem, welche bisherigen Eigenschaften durch Methoden ersetzt wurden.
@@ -63,7 +63,7 @@ portal.SetPosition(newPos);               // method
 bool     anchored = portal.IsAnchored();  // method
 ```
 
-Auch in `CVR.World` sind `Name` und `ContentId` noch Eigenschaften, die in einem späteren Preview-Build durch `Get*()`-Methoden ersetzt werden könnten. Im Spiel-Build public-scripting vom 28. November 2026 (Build 27001621) lösen derzeit alle drei Hostfunktionen von `World` eine `NotImplementedException` aus.
+Auch in `CVR.World` sind `Name` und `ContentId` noch Eigenschaften, die in einem späteren Preview-Build durch `Get*()`-Methoden ersetzt werden könnten. Im Spiel-Build public-scripting vom 8. Dezember 2026 (Build 27217775) lösen derzeit alle drei Hostfunktionen von `World` eine `NotImplementedException` aus.
 
 ### Eigenschaften in UnityEngine und TMPro [#unityengine--tmpro-unchanged]
 

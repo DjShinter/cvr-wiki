@@ -3,7 +3,7 @@ title: "Player Material Parser"
 description: "Der veraltete Player Material Parser übergab Spielerpositionen an ein Material. Inzwischen stellt das Spiel sie als globale Shader-Arrays bereit."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "fe4aaff44643"
+sourceHash: "9a4d637b5d05"
 ---
 
 Der Player Material Parser ist veraltet und im Spiel ohne Funktion. Während die CCK-Klasse noch ein Zielmaterial und die Namen der Eigenschaften enthält, ist `PlayerMaterialParser` im Spiel eine leere Klasse. Shader beziehen die Spielerpositionen inzwischen über globale Shader-Eigenschaften.
@@ -45,9 +45,7 @@ float4 _CVR_PlayerRightFootPositions[255];
 
 Bei der Portierung älterer Shader müssen die Eigenschaftsnamen um das Präfix `_CVR_` ergänzt werden, das in den früheren Standardnamen noch fehlte.
 
-:::note[Vorschau in public-nightly]
-Seit Build 27075534 (2026-12-02) meldet das Spiel für andere Spieler keine tatsächlichen Knochenpositionen mehr. Die XYZ-Koordinaten von Brust, Händen und Füßen sind null, wobei die Handeinträge den Gestenwert in `w` behalten. Bei sichtbaren Avataren anderer Spieler ergibt sich die Kopfposition, indem die Position des Wurzelobjekts entlang seiner eigenen Hochachse um die übers Netzwerk übertragene Augenhöhe nach oben verschoben wird. Für die Hüfte zählt die übers Netzwerk übertragene Pose anstelle der Position des gerenderten Hüftknochens. Hat das Spiel einen Avatar deaktiviert, bleibt nur der Eintrag des Wurzelobjekts erhalten, während Kopf- und Hüftposition ebenfalls auf null stehen. Fragt ein Shader die Gliedmaßenpositionen der Avatare anderer Spieler ab, erhält er den Koordinatenursprung.
-:::
+Eintrag `0` gehört zum lokalen Spieler und enthält die tatsächlichen Knochenpositionen. Bei anderen Spielern sind die XYZ-Werte der Einträge für Brust, Hände und Füße null. In den Handeinträgen bleibt der Gestenwert in `w` erhalten. Ist der Avatar eines anderen Spielers sichtbar, ergibt sich die Kopfposition aus der Position des Wurzelobjekts, entlang seiner eigenen Hochachse um die übertragene Augenhöhe verschoben. Die Hüftposition stammt aus der über das Netzwerk übertragenen Pose. Hat das Spiel den Avatar deaktiviert, bleibt nur sein Wurzeleintrag erhalten. Kopf- und Hüftposition sind dann null, sodass ein Shader beim Auslesen der Gliedmaßen anderer Spieler den Ursprung erhält. Vor 2026.4.0 stammten die Einträge anderer Spieler von den gerenderten Knochen.
 
 ## Quelle [#source]
 

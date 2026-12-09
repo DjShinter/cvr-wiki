@@ -2,7 +2,7 @@
 title: Voorbeelden voor props
 description: "De mogelijkheden en beperkingen van WASM-scripts op props, met praktische manieren om ze toe te passen."
 tags: [wasm, examples, prop]
-sourceHash: "e6a9eda3d479"
+sourceHash: "8fc481508a6d"
 ---
 
 Zodra een client een prop laadt, draait daar ook het propscript. De scopecontrole staat wijzigingen binnen de hiërarchie van de prop toe en weigert wijzigingen aan de wereld, avatars en andere props. Op de client van de speler die de prop heeft gespawnd, draait het script met eigenaarscontext `Self` en kan het de prop vernietigen. Zodra de prop verdwijnt, gaat de volledige toestand van het script verloren.
@@ -17,7 +17,7 @@ Omdat `LocalPlayer` en `LocalPlayer.CharacterController` beschikbaar zijn via de
 
 ## Beperkingen van propscripts [#what-prop-scripts-cannot-do]
 
-Alleen werelden hebben bindings voor `FileStorage`, `WorldPermissions`, `WorldSettings` en `World`. Een aanroep vanuit een propmodule komt daarom uit bij een lege stub en heeft geen effect. Ook de Unity-typen die alleen in werelden beschikbaar zijn (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) ontbreken. Een propscript kan geen objecten aanmaken, omdat `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` en alle textuurconstructors op een prop stubs zijn.
+Alleen werelden hebben bindings voor `FileStorage`, `WorldPermissions`, `WorldSettings` en `World`. Een aanroep vanuit een propmodule komt daarom uit bij een lege stub en heeft geen effect. Ook de Unity-typen die alleen in werelden beschikbaar zijn (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) ontbreken, met als uitzonderingen één overload van `Graphics.DrawMeshInstanced` en `RenderParams.lightProbeProxyVolume`. Voor het aanmaken van objecten zijn `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` en de textuurconstructors op een prop stubs. Via de compatibiliteitsimports voor Unity 2022 biedt het spel props wel bindings voor `new PhysicMaterial(...)` en de overload van `new Texture2D(...)` met acht argumenten.
 
 De binding voor `Prop.Destroy()` vereist eigenaarscontext `Self`. Daarom mogen alleen de VM van de speler die de prop heeft gespawnd en wereldscripts deze methode aanroepen. Een propscript kan evenmin Transforms buiten de eigen hiërarchie wijzigen of invoer instellen. `CVRInput.Set*` heeft namelijk alleen effect in VM's van wereldscripts.
 
