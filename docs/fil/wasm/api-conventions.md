@@ -2,7 +2,7 @@
 title: Mga Convention ng API
 description: Mga Get at Set na method sa mga type ng CVR, paggamit ng property sa Unity, at mga pagbabagong naglipat ng bahagi ng WASM API.
 tags: [wasm, api, conventions]
-sourceHash: "a50cd7b5125a"
+sourceHash: "eef1bdecd454"
 ---
 
 Gumagamit ang mga API ng CVR ng mga method na `Get*()` at `Set*()` upang maging malinaw na may dagdag na gastos sa bawat tawag dahil sa marshalling na kailangan sa interop. Sa mga API ng UnityEngine at ng mga library, karaniwan pa rin ang pag-access sa mga property. Habang nagpapatuloy ang closed testing, nagbabago pa ang saklaw ng API at paminsan-minsan ay may pagbabagong nakasisira sa compatibility. Kapag naging method ang dating property, dito makikita kung saan ito inilipat.
@@ -63,7 +63,7 @@ portal.SetPosition(newPos);               // method
 bool     anchored = portal.IsAnchored();  // method
 ```
 
-Property pa rin sa `CVR.World` ang `Name` at `ContentId`, bagaman maaaring maging mga method na `Get*()` ang mga ito sa isa sa mga susunod na preview. Sa build ng public-scripting na may petsang 2026-11-28 (build 27001621), lahat ng tatlong host function ng `World` ay naglalabas ng `NotImplementedException`.
+Property pa rin sa `CVR.World` ang `Name` at `ContentId`, bagaman maaaring maging mga method na `Get*()` ang mga ito sa isa sa mga susunod na preview. Sa build ng public-scripting na may petsang 2026-12-08 (build 27217775), lahat ng tatlong host function ng `World` ay naglalabas ng `NotImplementedException`.
 
 ### Mga property sa UnityEngine at TMPro [#unityengine--tmpro-unchanged]
 

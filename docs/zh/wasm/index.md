@@ -3,12 +3,12 @@ title: WASM 脚本
 description: ChilloutVR 如何借助 Wasmtime 在沙箱中运行编译为 WebAssembly 的 C# 脚本，以及运行时架构、脚本编写、权限、API 参考和示例的查阅入口。
 tags: [wasm, scripting]
 source: "WasmScripting (Assembly-CSharp.dll)"
-sourceHash: "8315589578f0"
+sourceHash: "8b7df6cdf4ed"
 ---
 
 CVR 通过内嵌的 Wasmtime 运行时，以 WebAssembly 模块的形式运行 C# 脚本。CCK 使用 .NET 10 预览版的 NativeAOT 工具链和 WASI SDK 25 编译脚本，客户端则按内容根对象加载模块，每个世界、道具或 avatar 各加载一个。世界脚本可以使用完整的 API，道具和 avatar 脚本可用的接口较少，其中不包含对象创建、全局设置和世界服务。
 
-本栏目以 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86）和 2026-11-28 的 public-scripting 游戏版本（构建号 27001621）为准。
+本栏目以 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86）和 2026-12-08 的 public-scripting 游戏版本（构建号 27217775，即支持脚本的 2026.4.0 稳定版）为准。
 
 > WASM 内容已经可以在跟随正式版的 public-scripting 分支和 public-nightly 分支上运行，构建这些内容所需的 WASM CCK 则仍处于封闭测试阶段。CVR 计划用 WASM 取代 Lua 脚本，目前开放的 API 和工具链仍会随 CCK 版本变化。
 
@@ -18,9 +18,9 @@ CVR 通过内嵌的 Wasmtime 运行时，以 WebAssembly 模块的形式运行 C
 | --- | --- | --- | --- |
 | 宿主链接器 | 世界链接器 | 道具链接器 | 道具链接器 |
 | 单次调用的计算预算 | 10 到 200 ms | 2 到 50 ms | 2 到 50 ms |
-| 对象创建（`Instantiate`、`AddComponent`、`new GameObject`、`new Material`、`new Mesh`、`new Texture2D`、`new RenderTexture`） | 可用 | 无效果 | 无效果 |
+| 对象创建（`Instantiate`、`AddComponent`、`new GameObject`、`new Material`、`new Mesh`、`new RenderTexture` 以及 `new Texture2D` 的大多数重载） | 可用 | 无效果 | 无效果 |
 | 全局渲染、物理、时间和画质设置 | 可用 | 无效果 | 无效果 |
-| `Input`、计算着色器、`Graphics` | 可用 | 无效果 | 无效果 |
+| `Input`、计算着色器、`Graphics`（其中一个 `DrawMeshInstanced` 重载除外） | 可用 | 无效果 | 无效果 |
 | `World`、`WorldSettings`、`WorldPermissions`、`FileStorage` | 可用 | 无效果 | 无效果 |
 | Player、Prop、Portal、Networking、LocalPlayer API | 可用 | 可用 | 仅可调用无需访问检查的成员，即读取方法和 `Networking` |
 | 执行访问检查的 Unity 成员（包括 `transform.position` 在内的几乎所有成员） | 可用 | 仅可访问通过检查的目标 | 调用时抛出异常 |
@@ -41,9 +41,9 @@ CVR 通过内嵌的 Wasmtime 运行时，以 WebAssembly 模块的形式运行 C
 | 道具是否支持射线检测？ | 道具可以调用所有 `Physics` 查询，包括接受 `Ray` 的重载和 `QueryTriggerInteraction`。只有设置 `Physics.gravity` 的操作仅限世界使用。 |
 | 道具应以哪个视点作为瞄准起点？ | 以 `Camera.main` 为起点（该成员只读），也可以用 `LocalPlayer.PlayerObject.GetViewPoint()` 作为备用。 |
 | 输入处理应在哪个客户端执行？ | 每个客户端都会运行脚本，但只有生成者端满足 `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`，因此应在该条件成立时才处理输入。 |
-| 道具脚本能否创建对象或添加组件？ | 道具脚本中的 `Instantiate`、`AddComponent`、`new GameObject()`、`new Material(...)`、`new Mesh()` 和所有纹理构造函数都只是空存根。把需要的对象和组件预先放进道具，再按需切换状态。`new MaterialPropertyBlock()` 和 `new Keyframe(...)` 这类小型值对象仍可创建。 |
+| 道具脚本能否创建对象或添加组件？ | 道具脚本中的 `Instantiate`、`AddComponent`、`new GameObject()`、`new Material(...)`、`new Mesh()` 和纹理构造函数都只是空存根。把需要的对象和组件预先放进道具，再按需切换状态。`new MaterialPropertyBlock()` 和 `new Keyframe(...)` 这类小型值对象仍可创建。游戏还通过 Unity 2022 兼容性导入项为道具脚本绑定了 `new PhysicMaterial()` 和接受 8 个参数的 `new Texture2D(...)` 重载，这两个构造函数也可使用。 |
 | avatar 脚本可调用哪些成员？ | 仅可调用无需访问检查的成员，包括 CVR 的读取方法（`Player`、`Avatar`、`AvatarPoint`、`Prop`、`Portal` 和 `CharacterController` 的读取方法）、`Networking`、`WasmUtils.GetOwnerContext` 和 `Debug.Log*`。在当前游戏版本中，调用其余成员均会抛出 `WasmAccessDeniedException`，`transform.position` 和 `SetActive` 也在此列。`GetOwnerContext()` 返回 `None`，而且佩戴者端的脚本副本发出的消息不会送达其他客户端，因此需要让其他玩家看到效果或需要联网同步的逻辑应放在附着于 avatar 的道具中。详见[配饰切换](/wasm/examples/avatar/accessory-toggle/)。 |
-| `Rigidbody.velocity` 是否可用？ | 当前 CCK 模块仍提供 `velocity`、`drag`、`angularDrag`、`Object.GetInstanceID`、`TMP_Text.enableWordWrapping` 等 Unity 2022 成员名，但游戏已移除这些绑定，另有约 110 个成员的绑定也已移除。Unity 6 的 `linearVelocity` 等成员同样未绑定，因此这些调用虽然能通过编译，运行时却没有效果，只会返回默认值，世界脚本也一样。使用 `rb.GetPointVelocity(rb.worldCenterOfMass)` 读取速度，使用 `AddForce(..., ForceMode.VelocityChange)` 改变速度。详见[未开放的 API](/wasm/api/not-exposed/#unity-2022-names-the-game-no-longer-binds)。 |
+| `Rigidbody.velocity` 是否可用？ | 世界和道具脚本均可使用。游戏将 Unity 2022 兼容性导入项注册到两个链接器，因此 CCK 模块中沿用 Unity 2022 名称的接口可以调用对应的 Unity 6 成员。`velocity` 读写的是 `linearVelocity`，`drag` 和 `angularDrag` 分别对应 `linearDamping` 和 `angularDamping`。`Object.GetInstanceID`、`TMP_Text.enableWordWrapping`、`PhysicMaterial` 以及另外约 60 个成员也通过兼容性导入项提供。与其他属性写入操作一样，写入这些属性时，目标对象必须属于脚本自身的内容，`GetInstanceID` 也有这一要求。在 avatar 脚本中，这些调用会和其他带访问检查的调用一样抛出异常。详见[未开放的 API](/wasm/api/not-exposed/#unity-2022-names)。 |
 | 脚本能否驱动 CVR Wheel Hub Controller？ | CCK 载具组件没有 WASM 绑定，因此脚本无法直接驱动这些组件。可以通过 Animator 控制组件的输入，通过 CVR Parameter Stream 读取速度，也可以由脚本直接驱动 `WheelCollider`。详见 [CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller/#from-a-wasm-script)。 |
 | 世界脚本能否保存文件？ | 用户授予 `FileStorageApiAllowed` 后，世界脚本即可使用 `FileStorage`。当前游戏版本还须获得 `FileStorageReadRawFiles` 才能创建文件，而编辑器测试模式使用的是较新的存储实现，因此测试时不会显现这一问题。详见[文件存储](/wasm/file-storage/#differences-in-the-current-game-build)。 |
 | 后加入的玩家能否收到此前发送的网络消息？ | 后加入的玩家收不到此前的消息。可在脚本的 `Start` 中向所有者请求当前状态。详见[网络通信](/wasm/networking/)。 |

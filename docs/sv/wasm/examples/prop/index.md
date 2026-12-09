@@ -2,7 +2,7 @@
 title: WASM-exempel för props
 description: "Möjligheter och begränsningar för WASM-skript på props, med lösningar som fungerar i propkontexten."
 tags: [wasm, examples, prop]
-sourceHash: "e6a9eda3d479"
+sourceHash: "8fc481508a6d"
 ---
 
 Varje klient som läser in en prop kör dess skript. Åtkomstkontrollen tillåter ändringar i propens egen hierarki och spärrar ändringar i världen, på avatarer och på andra props. Klienten hos spelaren som spawnade propen har ägarkontexten `Self` och kan därför förstöra propen. När propen tas bort nollställs hela skriptets tillstånd.
@@ -17,7 +17,7 @@ Eftersom `LocalPlayer` och `LocalPlayer.CharacterController` ingår i de gemensa
 
 ## Begränsningar för propskript [#what-prop-scripts-cannot-do]
 
-`FileStorage`, `WorldPermissions`, `WorldSettings` och `World` har bindningar enbart för världar, så anrop från propskript går till stubbar utan effekt. Samma begränsning gäller Unity-typerna `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder` och `Input`, som också kräver en värld. Objekt går heller inte att skapa från ett propskript. `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` och alla texturkonstruktorer är stubbar i propkontexten.
+`FileStorage`, `WorldPermissions`, `WorldSettings` och `World` har bindningar enbart för världar, så anrop från propskript går till stubbar utan effekt. Samma begränsning gäller Unity-typerna `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder` och `Input`, med undantag för en överlagring av `Graphics.DrawMeshInstanced` och `RenderParams.lightProbeProxyVolume`. Möjligheterna att skapa objekt är också begränsade. I props går `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` och texturkonstruktorerna till stubbar. Spelets kompatibilitetsimporter för Unity 2022 ger props tillgång till `new PhysicMaterial(...)` och överlagringen av `new Texture2D(...)` med åtta argument.
 
 Eftersom bindningen för `Prop.Destroy()` kräver ägarkontexten `Self` får bara den virtuella maskinen hos spelaren som spawnade propen göra anropet. Världsskript får också anropa metoden. Propskript kan inte ändra Transform-komponenter utanför hierarkin under propens rotobjekt eller skriva insignaler, eftersom `CVRInput.Set*` bara får effekt i virtuella maskiner för världar.
 

@@ -3,7 +3,7 @@ title: Fejlfinding i WASM-scripts
 description: Find årsagen til fejl i ChilloutVRs WASM-scripts ved hjælp af validatorens id'er, buildfejl i Unity og meddelelser i spillets log.
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "bd832f3ae8cf"
+sourceHash: "6f0f56cc9bef"
 ---
 
 Ved fejlfinding i WASM-scripts viser validatoren på cvr.wiki id'er fra C#-kompileringen (`CS` og `WASM`) og fra ChilloutVR (`CVR`). Console i Unity viser fejl fra CCK's build af modulet, mens spillet skriver til `Player.log` under kørsel. Ret først alle fejl, validatoren melder, og se derefter efter buildfejl i Console. Hvis scriptet kan kompileres, men ikke virker i spillet, så hent `Player.log` før næste genstart.
@@ -121,7 +121,7 @@ Ved hver opstart opretter Unity en ny `Player.log` og omdøber den forrige log t
 
 ### Loggens indhold [#what-the-log-looks-like]
 
-Spillet føjer et tidsstempel og navnet på den metode, der skrev meddelelsen, til sine egne loglinjer, f.eks. `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Unitys `Debug`-klasse skriver linjer uden tidsstempel og tilføjer ofte et stakspor på et par linjer.
+Spillet føjer et tidsstempel og navnet på den metode, der skrev meddelelsen, til sine egne loglinjer, f.eks. `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.` Unitys `Debug`-klasse skriver linjer uden tidsstempel og tilføjer ofte et stakspor på et par linjer.
 
 Alle indholdstyper har bindinger til `Debug.Log`, `Debug.LogWarning` og `Debug.LogError`, som sender meddelelsen uændret videre til Unitys `Debug.Log`, `LogWarning` og `LogError`. Loglinjen viser ikke, hvor meddelelsen kommer fra, så indled hver meddelelse med en søgbar markør som `[Door]`. Skriv de værdier, scriptet afhænger af, til loggen, f.eks. ejerkontekst, spiller-id'er og resultatet af `WorldPermissions.CurrentPermissions`. Så viser loggen både, hvor scriptet nåede til, og hvilke værdier det arbejdede med.
 

@@ -3,7 +3,7 @@ title: Tiedostotallennus
 description: Maailmaskriptien pysyvä tiedostotallennus ChilloutVR:ssä, tiedostojen rakenne levyllä, käyttäjän hyväksymä tallennuskiintiö ja nykyisen peliversion tallennusongelmat.
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1c1571744847"
+sourceHash: "e0f2cca18d79"
 ---
 
 Maailmaskripti voi tallentaa tietoja istunnosta toiseen, kun taas propien ja avatarien skripteissä tiedostotallennus ei ole käytettävissä. Paikallisten sovellustietojen kansiossa on kullekin maailmalle oma alikansio `ChilloutVR/WorldData/{worldId}/LocalStorage/`, jossa peli peittää jokaisen tiedoston sisällön XOR-operaatiolla ja satunnaisella 128 tavun avaimella. Skripti hakee tiedostoa nimellä, mutta levyllä tiedosto on nimetty tiivisteen mukaan, joten tallennus toimii käytännössä avain-arvovarastona. Maailman käyttöoikeudet määräävät tallennuskiintiön, joka on 4 Mt, ellei pyynnössä määritetä suurempaa kiintiötä.
@@ -109,7 +109,7 @@ Nykyisessä peliversiossa `GetFiles` luettelee kansiosta `LocalStorage/` kaikki 
 
 ## Nykyisen peliversion erot [#differences-in-the-current-game-build]
 
-Pelin `FileStorageManager` (public-scripting, koontitunnus 27001621) on vanhempi kuin CCK:n versiossa 4.0.3-Preview.2-WASM. Koska editorin testitila käyttää CCK:n toteutusta, Play Mode -tilassa toimiva tallennus voi epäonnistua pelissä. Toteuta tallennus taulukon peliversiota koskevan sarakkeen mukaan.
+Pelin `FileStorageManager` (public-scripting, 8.12.2026, koontitunnus 27217775, skriptausta tukeva vakaa 2026.4.0-julkaisu) on edelleen vanhempi kuin CCK:n versiossa 4.0.3-Preview.2-WASM. Koska editorin testitila käyttää CCK:n toteutusta, Play Mode -tilassa toimiva tallennus voi epäonnistua pelissä. Toteuta tallennus taulukon peliversiota koskevan sarakkeen mukaan.
 
 | Kutsu | Nykyinen peliversio | CCK 4.0.3-Preview.2-WASM editorissa |
 | --- | --- | --- |

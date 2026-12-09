@@ -3,7 +3,7 @@ title: Nicht verfügbare APIs
 description: Nicht verfügbare APIs für WASM-Skripte in CVR mit CCK 4.0.3-Preview.2-WASM, das Verhalten bei einem Aufruf und verfügbare Alternativen.
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "e901ebcda76f"
+sourceHash: "44e37b56b9ce"
 ---
 
 Der Zugriff aus WASM-Skripten beschränkt sich auf Unity-Typen mit Binder, die Hostfunktionen von `CVR` und einige WASI-Stubs. Bei anderen Aufrufen scheitert entweder das Kompilieren gegen die Gastlaufzeit, oder der Import wird an einen leeren Stub gebunden, der Nullwerte zurückgibt. Für die häufigsten Einschränkungen sind die verfügbaren Alternativen aufgeführt.
@@ -62,9 +62,9 @@ Diese APIs sind ausschließlich im Welt-Linker gebunden. Bei Aufrufen aus Avatar
 
 | Gruppe | APIs |
 | --- | --- |
-| Objekterstellung | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, die Konstruktoren für Texturen und Render-Texturen, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
+| Objekterstellung | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, die Konstruktoren für Render-Texturen und alle Texturkonstruktoren außer dem Konstruktor von `Texture2D` mit acht Argumenten, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
 | Änderungen am globalen Zustand | `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, die Schatteneinstellungen in `QualitySettings`, NavMesh-Daten und NavMesh-Links |
-| GPU und direktes Rendern | `Graphics.Blit` sowie sämtliche Überladungen von `Graphics.DrawMeshInstanced`, außerdem `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, die Konstruktoren von `RenderParams`, `Camera.Render*`, `ReflectionProbe.RenderProbe` und `Texture2D.ReadPixels` |
+| GPU und direktes Rendern | `Graphics.Blit` sowie alle Überladungen von `Graphics.DrawMeshInstanced` außer der Überladung mit zwölf Argumenten, deren letztes Argument vom Typ `LightProbeProxyVolume` ist, außerdem `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, die Konstruktoren von `RenderParams`, `Camera.Render*`, `ReflectionProbe.RenderProbe` und `Texture2D.ReadPixels` |
 | Eingabe und Avatare | `Input`, `AvatarBuilder` |
 | CVR-APIs für Welten | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
 
@@ -72,36 +72,28 @@ Die Seite zum Umfang der UnityEngine-API führt alle [nur in Welten verfügbaren
 
 ## Nicht aufrufbare APIs im Modul [#in-the-module-but-not-callable]
 
-Da das WASM-Modul des CCK und der Spiel-Build bei einigen APIs voneinander abweichen, lassen sich deren Aufrufe zwar kompilieren, beim Ausführen funktionieren sie jedoch in keinem Inhaltstyp.
+Da das WASM-Modul des CCK und der Spiel-Build bei einigen APIs voneinander abweichen, sind diese APIs in keinem Inhaltstyp nutzbar.
 
 | API | Verhalten im aktuellen Spiel-Build |
 | --- | --- |
 | `CVR.CVRClone` (`Create`, `GetCloneRoot`, `SetPosition` und die übrigen API-Elemente) | Der Typ ist im Modul deklariert. Da jedoch keiner der beiden Linker Importe für `CVRClone_*` definiert, führt jeder Aufruf in Welten, Props und Avataren einen Stub aus. `Create` gibt ein Klonobjekt mit dem Handle `0` zurück, ohne das ursprüngliche Objekt zu klonen. |
-| `UnityEngine.PhysicsMaterial` und `PhysicMaterial` | Im Spiel ist `PhysicsMaterial` gebunden, im Modul existiert jedoch nur der Name `PhysicMaterial` aus Unity 2022. Deshalb lässt sich Code mit `PhysicsMaterial` nicht kompilieren. Da der aktuelle Spiel-Build `PhysicMaterial` nicht mehr bindet, führen sämtliche Aufrufe für `PhysicMaterial` einen Stub aus. Physikmaterialien lassen sich per Skript weder erstellen noch ändern und werden dem Collider im Editor zugewiesen. |
+| `UnityEngine.PhysicsMaterial` | Im Spiel ist der Name `PhysicsMaterial` aus Unity 6 gebunden, während das Modul nur den Namen `PhysicMaterial` aus Unity 2022 enthält. Deshalb lässt sich Code mit `PhysicsMaterial` nicht kompilieren. Im Skript wird `PhysicMaterial` verwendet. Die Kompatibilitätsimporte des Spiels leiten die Aufrufe an `PhysicsMaterial` weiter. Damit sind `new PhysicMaterial()`, die Eigenschaften für Reibung und Rückprall sowie die Zuweisung des Materials zu einem Collider im eigenen Inhalt in Welten und Props verfügbar (siehe [Namen aus Unity 2022](#unity-2022-names)). |
 | `Player.SetOriginPosition`, `Player.SetOriginRotation` | Für beide Methoden gibt es Bindungen, doch jeder Aufruf löst `NotImplementedException` aus. Als Ersatz dienen `LocalPlayer.CharacterController.SetPosition` und `SetRotation`. |
 | `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | Die APIs sind für Welten gebunden, lösen dort jedoch bei jedem Aufruf `NotImplementedException` aus. In Props und Avataren werden Stubs aufgerufen. |
 
-## Entfallene Bindungen aus Unity 2022 [#unity-2022-names-the-game-no-longer-binds]
+## Namen aus Unity 2022 [#unity-2022-names]
 
-Das WASM-Modul des CCK wurde auf Grundlage der früheren Unity-2022-Bindungen des Spiels generiert und enthält deren Namen weiterhin. Da diese Bindungen im aktuellen Spiel-Build entfallen sind, fehlen 125 der zugehörigen Hostfunktionen in beiden Linkern. Skripte mit solchen Aufrufen lassen sich weiterhin kompilieren und laden. In Welten, Props und Avataren wird beim Aufruf jedoch ein leerer Stub ausgeführt, der ohne weitere Wirkung oder Fehlermeldung `0`, `false`, einen Nullvektor oder ein Objekt mit dem Handle `0` zurückgibt. Auch für die Namen, die Unity 6 als Ersatz für einige der entfallenen Namen eingeführt hat (`linearVelocity`, `linearDamping`, `angularDamping`, `textWrappingMode`), fehlen die Bindungen. Die [Typreferenz](/wasm/api/types/) kennzeichnet diese API-Elemente auf der jeweiligen Seite als wirkungslos. Der [Skriptvalidator](../validator.mdx) meldet entsprechende Aufrufe ebenfalls.
+Das WASM-Modul des CCK wurde für Unity 2022 generiert und stellt daher weiterhin die älteren Namen bereit (`Rigidbody.velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial`, `OffMeshLink` und weitere). Das Spiel läuft mit Unity 6 und stellt die Verbindung über die Kompatibilitätsimporte von `WasmScripting.Bindings.Legacy2022.Legacy2022Links` in `Assembly-CSharp.dll` her, die im Welt- und im Prop-Linker registriert werden. Damit lassen sich diese Namen in Welten und Props unter den üblichen Zugriffsprüfungen verwenden. Zugriffe auf `velocity`, `drag` und `angularDrag` werden an `linearVelocity`, `linearDamping` und `angularDamping` aus Unity 6 weitergeleitet. Die Seite zum Umfang der UnityEngine-API enthält unter [Kompatibilitätsimporte](unity-surface.md#compatibility-imports) die vollständige Liste mit den jeweiligen Zuordnungen.
 
-| Entfallene Bindung | Alternative |
+In den folgenden Fällen gelten weiterhin Einschränkungen.
+
+| Situation | Verhalten |
 | --- | --- |
-| `Rigidbody.velocity` | Die Geschwindigkeit lässt sich mit `rb.GetPointVelocity(rb.worldCenterOfMass)` abfragen und mit `rb.AddForce(target - current, ForceMode.VelocityChange)` ändern. `angularVelocity` bleibt verfügbar. |
-| `Rigidbody.drag`, `angularDrag`, `SetDensity` | Dämpfung und Masse werden im Inspector eingestellt. Für die Masse lässt sich auch das weiterhin gebundene `mass` verwenden. |
-| `Rigidbody2D.velocity`, `drag`, `angularDrag`, `isKinematic` | Als Ersatz stehen `AddForce` und `bodyType` bereit. Die Dämpfung wird im Inspector eingestellt. |
-| `ArticulationBody.velocity` | Keine gebundene Alternative. |
-| `Object.GetInstanceID`, `ColliderHit.instanceID`, `RaycastHit.colliderInstanceID` | Als Alternativen kommen der direkte Objektvergleich, ein Aufruf von `GetHashCode()` oder das Auslesen von `RaycastHit.collider` infrage. |
-| `PhysicMaterial` (alle API-Elemente) | Das Material wird dem Collider im Editor zugewiesen. |
-| `Physics.BakeMesh`, `Physics.autoSyncTransforms`, `Physics2D.autoSyncTransforms`, `Physics2D.velocityThreshold` | Keine gebundene Alternative. |
-| `Physics2D` mit `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc`, `LinecastNonAlloc` sowie einigen Überladungen von `RaycastNonAlloc` und `GetRayIntersectionNonAlloc` | Als Ersatz eignen sich Abfragen, die Speicher für ihre Ergebnisse reservieren, etwa `Physics2D.Raycast` und `Physics2D.BoxCast`. |
-| `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `AreaEffector2D` und `PointEffector2D` mit `drag` und `angularDrag` | Keine gebundene Alternative. |
-| `Light.shape`, `Light.cookieSize` | Beide Werte werden im Inspector eingestellt. |
-| `ParticleSystem.SetTrails`, `RenderParams.lightProbeProxyVolume`, `Sprite.GetPhysicsShapeCount`, `GetPhysicsShapePointCount` | Keine gebundene Alternative. |
-| `OffMeshLink` (alle API-Elemente), `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner`, `valid` | Als Ersatz dient `NavMeshLink` aus `Unity.AI.Navigation`. |
-| `TMP_Text.enableWordWrapping`, `enableKerning`, `SetText(string, bool)` | Zeilenumbruch und Kerning werden im Inspector eingestellt. `SetText(string)` und `text` bleiben verfügbar. |
-| `TMP_Asset` mit `hashCode`, `instanceID` und `materialHashCode`, `TMP_FontAsset.version`, `TMP_SpriteAsset.version`, `TMP_CharacterInfo` mit `spriteAsset` und `spriteIndex`, `TMP_TextInfo.Clear`, `ClearLineInfo` | Keine gebundene Alternative. |
-| `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`, `TMP_Dropdown.OptionData(string, Sprite)`, `Graphics.DrawMeshInstanced` mit einem `LightProbeProxyVolume`, `BaseMeshEffect.ModifyMesh(Mesh)` | Die übrigen Überladungen des jeweiligen Konstruktors oder der jeweiligen Methode bleiben verfügbar. |
+| Im Skript steht ein Name aus Unity 6 wie `Rigidbody.linearVelocity`, `Rigidbody.linearDamping`, `Rigidbody.angularDamping`, `TMP_Text.textWrappingMode` oder `PhysicsMaterial` | Da das Modul das API-Element unter diesem Namen nicht enthält, lässt sich das Skript nur mit dem Namen aus Unity 2022 kompilieren. |
+| `TMP_TextInfo.Clear` oder `ClearLineInfo` | Die Methoden sind gebunden, führen im Spiel aber nur die Zugriffsprüfung aus und löschen keine Daten. |
+| `Object.GetInstanceID` für ein Objekt aus fremden Inhalten | Der Aufruf löst eine `WasmAccessDeniedException` aus, da der Geltungsbereich `Self` erforderlich ist. Bei fremden Inhalten lassen sich die Objekte direkt vergleichen oder über `GetHashCode()` prüfen. |
+| Aufruf über einen dieser Namen in einem Avatarskript | Der Aufruf löst wie jedes API-Element mit Zugriffsprüfung eine Ausnahme aus (siehe [Berechtigungen](../permissions.md)). |
+| API-Elemente von `Rigidbody2D`, `ArticulationBody`, `AreaEffector2D` oder `PointEffector2D` in einem Prop | Die Aufrufe sind gebunden, aber das Spiel behält diese Komponenten nur in Welten bei. In Props fehlen daher die Komponenten, auf denen sich die Aufrufe ausführen ließen. |
 
 ## Bindungen mit eingeschränktem Zugriff [#things-that-exist-but-are-restricted]
 

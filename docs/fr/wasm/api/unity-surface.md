@@ -2,10 +2,10 @@
 title: API UnityEngine disponible
 description: Génération et nommage des liaisons Unity et TMPro, accès réservé aux mondes, contrôles d’accès et garde-fous.
 tags: [wasm, api, unity]
-sourceHash: "a862361b513a"
+sourceHash: "5b05b72aa3d9"
 ---
 
-Lorsqu’un script utilise un type Unity exposé, ses appels passent par une classe de liaison `<Type>Links` générée pour ce type. Les méthodes `BindWorld` et `BindProp` de cette classe enregistrent les liaisons dans deux éditeurs de liens distincts. Les scripts de monde ont accès à environ 6 970 fonctions Unity, contre 6 640 environ pour les scripts d’avatar et de prop, car la création d’objets, la modification de l’état global, le calcul sur GPU et le rendu direct sont réservés aux mondes. Tous les appels font l’objet d’un contrôle de portée, auquel s’ajoutent, pour les plus sensibles, des garde-fous qui limitent ou refusent certaines valeurs.
+Lorsqu’un script utilise un type Unity exposé, ses appels passent par une classe de liaison `<Type>Links` générée pour ce type. Les méthodes `BindWorld` et `BindProp` de cette classe enregistrent les liaisons dans deux éditeurs de liens distincts. Les scripts de monde ont accès à environ 7 100 fonctions Unity, contre 6 770 environ pour les scripts d’avatar et de prop, car la création d’objets, la modification de l’état global, le calcul sur GPU et le rendu direct sont réservés aux mondes. Tous les appels font l’objet d’un contrôle de portée, auquel s’ajoutent, pour les plus sensibles, des garde-fous qui limitent ou refusent certaines valeurs.
 
 Cette page décrit le fonctionnement des liaisons Unity. La liste complète des types exposés figure dans la page [Liaisons disponibles](bindings-surface.mdx).
 
@@ -16,7 +16,7 @@ Cette page décrit le fonctionnement des liaisons Unity. La liste complète des 
 | CCK et jeu | `WasmScripting.Bindings.<Namespace>` (par exemple `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`) | Une classe de liaison générée par type |
 | CCK et jeu | `WasmScripting.Bindings.Manual` | Classes écrites à la main, `DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks` |
 | CCK et jeu | `WasmScripting` | Classes de garde-fous |
-| Jeu uniquement, branche public-nightly | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Imports de compatibilité avec Unity 2022, absents des liaisons enregistrées dans la version public-scripting |
+| Jeu uniquement | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Imports de compatibilité avec Unity 2022, enregistrés dans les deux éditeurs de liens |
 
 La classe `WasmScripting.Bindings.RegisterBindings`, dont l’en-tête indique qu’elle est générée automatiquement, appelle chaque classe de liaison. Le CCK en possède une copie pour exécuter les scripts en mode de test dans l’éditeur, tandis que le client utilise la copie intégrée au jeu.
 
@@ -26,17 +26,17 @@ Les modules d’importation WASM qui définissent les liaisons Unity portent le 
 
 | Module d’importation | Fonctions (éditeur de liens des mondes) |
 | --- | --- |
-| `UnityEngine` | Environ 5 110 |
-| `TMPro` | 620 |
-| `UnityEngine.UI` | 558 |
+| `UnityEngine` | Environ 5 200 |
+| `TMPro` | 639 |
+| `UnityEngine.UI` | 559 |
 | `UnityEngine.Rendering` | 248 |
-| `UnityEngine.AI` | 203 |
+| `UnityEngine.AI` | 224 |
 | `UnityEngine.Animations` | 137 |
 | `Unity.AI.Navigation` | 71 |
 | `UnityEngine.Playables` | 17 |
 | `UnityEngine.EventSystems` | 6 |
 
-Ces chiffres ne comptent que les fonctions générées dans le build du jeu. Les classes de liaison écrites à la main en ajoutent quelques-unes (`Debug_fn_Log_1`, `Object_fn_Instantiate_1`, etc.).
+Ces chiffres comptent les fonctions générées dans le build du jeu, y compris les [imports de compatibilité](#compatibility-imports). Les classes de liaison écrites à la main en ajoutent quelques-unes (`Debug_fn_Log_1`, `Object_fn_Instantiate_1`, etc.).
 
 Le nom de chaque fonction suit le modèle `<Type>_<kind>_<Member>_<overload>`.
 
@@ -71,7 +71,7 @@ L’absence d’une fonction dans l’éditeur de liens n’empêche pas le char
 
 ## Types réservés aux mondes [#world-only-types]
 
-La méthode `BindProp` reste vide dans les classes de liaison de sept types : `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` et `AvatarBuilder`. Les liaisons écrites à la main pour `GraphicsBuffer.SetData` et `GetData` sont elles aussi réservées aux mondes. Dans les anciens builds, la classe de liaison de compatibilité avec Unity 2022 donnait aux props accès à deux de ces membres, la surcharge à douze arguments de `Graphics.DrawMeshInstanced` (dont les trois derniers sont `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`) et `RenderParams.lightProbeProxyVolume`. Le build actuel du jeu n’enregistre plus cette classe. Ces deux membres sont désormais dépourvus de liaison et, dans les props, tous les appels à `Graphics` passent par des implémentations vides.
+La méthode `BindProp` reste vide dans les classes de liaison de sept types : `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` et `AvatarBuilder`. Les liaisons écrites à la main pour `GraphicsBuffer.SetData` et `GetData` sont elles aussi réservées aux mondes. Comme la classe de liaison de compatibilité enregistre les mêmes fonctions dans les deux éditeurs de liens, deux membres de ces types sont de nouveau disponibles dans les props. Il s’agit de la surcharge de `Graphics.DrawMeshInstanced` à douze arguments (dont les trois derniers sont `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`) et de `RenderParams.lightProbeProxyVolume`. Pour appeler cette surcharge de `DrawMeshInstanced` dans un prop, le maillage, le matériau, le bloc de propriétés, la caméra et le volume de la sonde doivent appartenir au prop ou être nuls. Tous les autres appels à `Graphics` et tous les constructeurs de `RenderParams` aboutissent à des implémentations vides dans les props.
 
 ## Membres réservés aux mondes [#world-only-members]
 
@@ -80,7 +80,7 @@ Certaines classes de liaison communes contiennent aussi des membres qui ne sont 
 | Groupe | Membres |
 | --- | --- |
 | Création d’objets | `Object.Instantiate` (les quatre surcharges) et `GameObject.AddComponent` (liaisons écrites à la main, `BindWorldOnly`) |
-| Création d’objets | Constructeurs de `GameObject`, `Material`, `Mesh`, `Texture2D` (toutes les surcharges), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer`, `RenderParams`. La classe de liaison de compatibilité exposait `new PhysicMaterial(...)` aux props. La version actuelle du jeu ne l’expose plus à aucun type de contenu. |
+| Création d’objets | Constructeurs de `GameObject`, `Material`, `Mesh`, `Texture2D` (toutes les surcharges sauf `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer`, `RenderParams`. La classe de liaison de compatibilité ajoute `new PhysicMaterial(...)` et le constructeur de `Texture2D` à huit arguments aux deux éditeurs de liens, ce qui permet de les utiliser dans les props. |
 | Création d’objets | Méthodes de création et de gestion des objets temporaires, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` / `ReleaseTemporary`, `Texture2D.PackTextures`, `Collider2D.CreateMesh` |
 | État global | Toutes les méthodes d’écriture de `RenderSettings` (brouillard, éclairage ambiant, skybox, soleil, reflets) |
 | État global | `Shader.SetGlobal*` |
@@ -148,8 +148,22 @@ Lorsque le monde se décharge, `WasmGlobalStateGuards.RestoreAll` rétablit l’
 
 ## Imports de compatibilité [#compatibility-imports]
 
-Dans les anciens builds du jeu, `Legacy2022Links.Register` était appelé à la fin de `RegisterWorld` comme de `RegisterProp`, avec la possibilité de remplacer des définitions déjà présentes dans l’éditeur de liens. Pour que les modules compilés avec l’ancienne API puissent encore résoudre leurs imports, cette méthode définissait environ 130 noms repris des liaisons Unity 2022, dont les noms `PhysicMaterial_*` (Unity 6 nomme ce type `PhysicsMaterial`), `OffMeshLink_*`, `NavMeshLinkInstance_*`, d’anciens membres de `Physics2D` et de `Rigidbody2D` et plusieurs membres de `TMP_Text`. Cette classe de liaison était propre au jeu.
-"Le build de la branche public-scripting décrit ici n’enregistre plus cette classe, que la branche public-nightly continue d’enregistrer. Comme le module WASM du CCK importe toujours ces noms, le jeu leur associe des implémentations vides. Un script qui utilise l’un de ces imports peut donc être compilé et chargé, mais l’appel reste sans effet et renvoie une valeur par défaut. La page [API non exposées](not-exposed.md#unity-2022-names-the-game-no-longer-binds) répertorie ces imports et leurs remplacements.
+Le module WASM du CCK a été généré pour Unity 2022, tandis que le jeu tourne sous Unity 6, où plusieurs de ces membres ont changé de nom ou de signature. `RegisterBindings.RegisterWorld` et `RegisterBindings.RegisterProp` se terminent par un appel à `WasmScripting.Bindings.Legacy2022.Legacy2022Links.Register`, qui peut remplacer les définitions déjà présentes dans les éditeurs de liens. Les mêmes 134 fonctions sont ainsi enregistrées dans les éditeurs de liens des mondes et des props. Cette classe de liaison est propre au jeu, où les builds public-scripting et public-nightly l’enregistrent tous les deux.
+
+La plupart de ces fonctions traitent des imports qu’aucune classe de liaison d’Unity 6 ne définit et transmettent l’appel au membre renommé.
+
+| Nom dans le module du CCK | Membre appelé par le jeu |
+| --- | --- |
+| `Rigidbody.velocity`, `ArticulationBody.velocity`, `Rigidbody2D.velocity` | `linearVelocity` |
+| `Rigidbody.drag`, `angularDrag` (également sur `Rigidbody2D`, `AreaEffector2D` et `PointEffector2D`) | `linearDamping`, `angularDamping` |
+| `PhysicMaterial` (constructeurs et toutes les propriétés) | `PhysicsMaterial` |
+| `Physics2D.velocityThreshold` (lecture seule) | `Physics2D.bounceThreshold` |
+
+Les autres fonctions appellent le membre de même nom. Cela concerne `Object.GetInstanceID`, `RaycastHit.colliderInstanceID`, `ColliderHit.instanceID`, `Rigidbody.SetDensity`, `Rigidbody2D.isKinematic`, `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `Light.shape` et `cookieSize`, `ParticleSystem.SetTrails`, `Sprite.GetPhysicsShapeCount` et `GetPhysicsShapePointCount`, ainsi que `Physics.BakeMesh` et les accesseurs en lecture de `Physics` et `Physics2D` pour `autoSyncTransforms`. Il en va de même pour les méthodes de lancer de `Physics2D` (`BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc` et `LinecastNonAlloc`), quatre surcharges de `RaycastNonAlloc` et deux de `GetRayIntersectionNonAlloc`, ainsi que `OffMeshLink`, `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner` et `valid`. S’y ajoutent les membres de `TMP_Text`, `TMP_Asset`, `TMP_FontAsset`, `TMP_SpriteAsset` et `TMP_CharacterInfo`, ainsi que quelques surcharges (`TMP_Text.SetText(string, bool)`, `TMP_Dropdown.OptionData(string, Sprite)`, le constructeur de `Texture2D` à huit arguments et `BaseMeshEffect.ModifyMesh(Mesh)`). Les liaisons de `TMP_TextInfo.Clear` et `ClearLineInfo` se limitent au contrôle d’accès, sans effacer de données.
+
+Neuf fonctions remplacent des liaisons générées, car la signature utilisée par le module diffère de celle du jeu. Il s’agit de `NavMeshLink.costModifier` (un entier dans le module, un nombre à virgule flottante dans Unity 6), des surcharges de `CommandBuffer` pour `EnableKeyword`, `DisableKeyword` et `SetKeyword` qui prennent un `GlobalKeyword`, ainsi que du constructeur de `GlobalKeyword` et de ses membres `Create`, `name` et `ToString`. Le module représente `GlobalKeyword` par une référence, que les liaisons de compatibilité acceptent sous cette forme.
+
+Toutes les fonctions de compatibilité utilisent le masque de propriétaire `Any` et les masques de portée habituels. La plupart des accesseurs en lecture acceptent les cibles de portée `Self` ou `ExternalContent`, tandis que les accesseurs en écriture et les méthodes qui modifient leur cible exigent la portée `Self`. Certaines lectures exigent aussi `Self`. C’est le cas de `Object.GetInstanceID`, des accesseurs en lecture de `TMP_Asset` pour `hashCode`, `instanceID` et `materialHashCode`, ainsi que de `TMP_FontAsset.version` et `TMP_SpriteAsset.version`. Un appel à `GetInstanceID` sur un objet d’un autre joueur ou d’un autre prop lève donc une exception. Dans un avatar, toutes ces fonctions lèvent une exception, comme tout appel soumis à un contrôle d’accès.
 
 ## Pages associées [#related]
 

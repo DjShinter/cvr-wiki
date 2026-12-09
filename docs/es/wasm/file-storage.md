@@ -3,7 +3,7 @@ title: Almacenamiento de archivos
 description: Persistencia de archivos entre sesiones en los scripts de mundo de CVR, formato en disco, cuota autorizada por el usuario y fallos de la versión actual del juego.
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1c1571744847"
+sourceHash: "e0f2cca18d79"
 ---
 
 Solo los scripts de mundo pueden guardar datos entre sesiones. Para cada mundo, el juego guarda los archivos en `ChilloutVR/WorldData/{worldId}/LocalStorage/`, dentro de la carpeta de datos locales de la aplicación, y enmascara cada archivo mediante XOR con una clave aleatoria de 128 bytes. Los scripts acceden a los archivos por nombre, aunque en disco se guardan con el hash de ese nombre. En la práctica, el sistema funciona como un almacén de pares clave-valor. La cuota se establece en los permisos del mundo y es de 4 MB salvo que la solicitud indique un valor mayor.
@@ -109,7 +109,7 @@ En la versión actual del juego, `GetFiles` enumera todos los archivos de `Local
 
 ## Diferencias en la versión actual del juego [#differences-in-the-current-game-build]
 
-La versión de `FileStorageManager` que usa el juego (rama public-scripting, ID de compilación 27001621) es anterior a la de CCK 4.0.3-Preview.2-WASM. Como el editor usa la copia del CCK en el modo de prueba, un script puede guardar correctamente en Play Mode y fallar en el juego. El código debe ajustarse al comportamiento que indica la columna del juego.
+La versión de `FileStorageManager` que usa el juego (public-scripting del 8 de diciembre de 2026, ID de compilación 27217775, correspondiente a la versión estable 2026.4.0 con soporte para scripts) sigue siendo anterior a la de CCK 4.0.3-Preview.2-WASM. Como el editor usa la copia del CCK en el modo de prueba, un script puede guardar correctamente en Play Mode y fallar en el juego. El código debe ajustarse al comportamiento que indica la columna del juego.
 
 | Llamada | Versión actual del juego | CCK 4.0.3-Preview.2-WASM en el editor |
 | --- | --- | --- |

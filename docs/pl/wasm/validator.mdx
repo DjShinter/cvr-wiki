@@ -3,12 +3,12 @@ title: Walidator skryptów
 description: Edytor, który na bieżąco sprawdza skrypty C# oparte na WasmBehaviour pod kątem ograniczeń środowiska izolowanego WASM w ChilloutVR i wskazuje, czy skrypt zadziała w świecie, propie lub avatarze.
 tags: [wasm, tool, validator]
 full: true
-sourceHash: "0e169378b0bc"
+sourceHash: "47f9ae2d3f43"
 ---
 
 Aby sprawdzić skrypt C# przed zbudowaniem zawartości, wklej go do edytora lub wczytaj z pliku. Walidator rozpoznaje wszystkie użyte elementy API objęte powiązaniami. Osobno dla światów, propów i avatarów wskazuje, które odwołania zadziałają, które nie przyniosą efektu lub spowodują błąd, a które dotyczą komponentu usuwanego przez grę. Do kompilacji skryptu walidator używa modułu WASM dostarczanego z CCK, dzięki czemu zgłasza te same błędy kompilatora C# co Unity. Klienty AI mogą wykonać te same sprawdzenia przez API lub serwer MCP.
 
-Dane walidatora obejmują zakres powiązań w bieżącym buildzie gry (Unity 6000.3.26f1) oraz deklaracje API z CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86). Zweryfikowano je na buildzie 27001621 z gałęzi public-scripting z 28 listopada 2026 r. Do budowania zawartości służą wersje Unity od 2021.3.19f1 do 2022.3.61f1, zgodnie z zakresem obsługiwanym przez CCK. Gra działa na Unity 6000.3.26f1, więc właśnie do tej wersji odnoszą się informacje o dostępności API i odnośniki do dokumentacji.
+Dane walidatora obejmują zakres powiązań w bieżącym buildzie gry (Unity 6000.3.26f1) oraz deklaracje API z CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86). Zweryfikowano je w bieżącym buildzie gry (public-scripting 2026-12-08, build 27217775, stabilne wydanie 2026.4.0 z obsługą skryptów). Do budowania zawartości służą wersje Unity od 2021.3.19f1 do 2022.3.61f1, zgodnie z zakresem obsługiwanym przez CCK. Gra działa na Unity 6000.3.26f1, więc właśnie do tej wersji odnoszą się informacje o dostępności API i odnośniki do dokumentacji.
 
 <ScriptValidator />
 
@@ -20,7 +20,7 @@ Trzy karty nad edytorem pokazują, czy skrypt zadziała w świecie, propie i ava
 | --- | --- |
 | Działa | Składowa jest dostępna w tym typie zawartości, a wywołanie może spełnić warunki sprawdzania dostępu. |
 | Brak działania | Składowa działa tylko w światach. W propie lub avatarze skrypt z takim wywołaniem się kompiluje i wczytuje, ale gra podstawia pustą implementację, która bez zgłaszania błędu zwraca zero, fałsz, pustą wartość albo obiekt inny niż null z uchwytem `0`. Walidator oznacza również konstruktory dostępne tylko w światach, takie jak `new Material(...)` użyte w propie. |
-| Zgłasza wyjątek | W bieżącym buildzie każde wywołanie składowej, która sprawdza dostęp, zgłasza w avatarze wyjątek, ponieważ skrypt avatara nie ma kontekstu właściciela. To samo oznaczenie mają nieliczne składowe zgłaszające `NotImplementedException` niezależnie od typu zawartości (`World.Name`, `Player.SetOriginPosition`) oraz typy, których brakuje w module CCK (`PhysicsMaterial`). |
+| Zgłasza wyjątek | W bieżącym buildzie każde wywołanie składowej, która sprawdza dostęp, zgłasza w avatarze wyjątek, ponieważ skrypt avatara nie ma kontekstu właściciela. To samo oznaczenie mają nieliczne składowe zgłaszające `NotImplementedException` niezależnie od typu zawartości (`World.Name`, `Player.SetOriginPosition`) oraz typy, których brakuje w module CCK (`PhysicsMaterial`). Użyj nazwy `PhysicMaterial`. |
 | Usunięty | Gra usuwa komponent podczas wczytywania zawartości, jeśli jego typu nie ma na liście dozwolonych komponentów dla tego typu zawartości. W efekcie `GetComponent` nie znajduje takiego komponentu. |
 | Ograniczone działanie | Składowa działa w ograniczonym zakresie, gdy w propach i avatarach udostępniono tylko część przeciążeń (na przykład jedno przeciążenie `new Texture2D(...)`) albo gdy gra zachowuje komponent wyłącznie na lokalnym avatarze. |
 

@@ -3,7 +3,7 @@ title: 编译错误排查与运行时调试
 description: 结合验证器的诊断 ID、Unity 的构建错误和游戏日志，定位 ChilloutVR WASM 脚本在各阶段的问题。
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "bd832f3ae8cf"
+sourceHash: "6f0f56cc9bef"
 ---
 
 WASM 脚本可能在验证、构建或运行时出错。cvr.wiki 验证器用 `CS` 和 `WASM` 标记 C# 编译诊断，用 `CVR` 标记 ChilloutVR 诊断。Unity 的 Console 会显示 CCK 构建模块时遇到的问题，游戏则把运行时的消息写入 `Player.log`。排查时先修复验证器报告的所有错误，再到 Console 查看构建失败的原因。如果脚本能编译却无法正常运行，应在重启游戏前保存 `Player.log`。
@@ -121,7 +121,7 @@ WasmCompilationException: Failed To Compile Wasm. dotnet publish exited with cod
 
 ### 日志格式 [#what-the-log-looks-like]
 
-游戏自身记录的日志行带有时间戳和输出消息的方法名（示例为 `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.`）。Unity 的 `Debug` 类输出的日志行没有时间戳，通常会附带几行堆栈跟踪。
+游戏自身记录的日志行带有时间戳和输出消息的方法名（示例为 `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.`）。Unity 的 `Debug` 类输出的日志行没有时间戳，通常会附带几行堆栈跟踪。
 
 所有内容类型均可调用已绑定的 `Debug.Log`、`Debug.LogWarning` 和 `Debug.LogError`，这三个方法会将脚本消息原样传给 Unity 的 `Debug.Log`、`LogWarning` 和 `LogError`。日志行不会注明消息来自哪个脚本，因此应在每条消息开头加上便于检索的标签，例如 `[Door]`。除了标记代码执行到了哪里，还可记录脚本依赖的值，例如所有者上下文、玩家 ID 和 `WorldPermissions.CurrentPermissions` 的返回值。
 

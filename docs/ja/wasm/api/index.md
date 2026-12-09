@@ -3,12 +3,12 @@ title: API リファレンス
 description: CVR の WASM スクリプトで利用できる API とインポートの命名規則、ワールドとプロップ・アバターのバインディングの違いを解説します。
 tags: [wasm, api, reference]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a2f8c283798a"
+sourceHash: "6a68d70e660f"
 ---
 
 C# スクリプトから Unity の型や一部の CVR の型（`CVR.Player`、`CVR.Prop`、`WasmScripting.Networking` など）のメンバーを呼び出すと、その呼び出しはコンパイル時に WASM のインポートになります。ゲームは、ワールドスクリプトのインポートをワールド用リンカーで、プロップとアバターのインポートをプロップ用リンカーで解決します。ワールド用リンカーには、プロップ用リンカーの全バインディングに加えて、オブジェクトの作成、レンダリングや物理演算のグローバル状態を扱う機能、コンピュート処理、`Input`、World、WorldSettings、WorldPermissions、FileStorage の各 API が用意されています。
 
-ここで扱うのは、CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）と、ゲームの public-scripting 2026-11-28 版（ビルド 27001621）の組み合わせです。
+ここで扱うのは、CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）と、ゲームの public-scripting 2026-12-08 版（ビルド 27217775、スクリプティング対応の安定版 2026.4.0）の組み合わせです。
 
 ## API の参照先 [#pages-in-this-section]
 
@@ -56,15 +56,16 @@ CCK の WASM モジュールに含まれるシムを使ってスクリプトを�
 | バインディングの分類 | ワールドスクリプト | プロップスクリプト | アバタースクリプト |
 | --- | --- | --- | --- |
 | 自動生成された Unity バインディング（ほとんどの型） | 可 | アクセスチェックに通れば可 | 例外が発生します（表の後の説明を参照） |
-| `Input`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`AvatarBuilder`、`RenderParams` のコンストラクター、`Graphics` のすべての呼び出し | 可 | 不可（スタブ） | 不可（スタブ） |
+| `Input`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`AvatarBuilder`、`RenderParams` のコンストラクター、`Graphics` の呼び出し（引数が 12 個の `DrawMeshInstanced` オーバーロードを除く） | 可 | 不可（スタブ） | 不可（スタブ） |
 | 共通の型にあるワールド専用メンバー（オブジェクトのコンストラクター、グローバル状態のセッター、直接レンダリング） | 可 | 不可（スタブ） | 不可（スタブ） |
 | `Object.Instantiate`、`GameObject.AddComponent`（手書きのバインディング） | 可 | 不可（スタブ） | 不可（スタブ） |
+| Unity 2022 の互換インポート（`Rigidbody.velocity`、`drag`、`PhysicMaterial`、`Object.GetInstanceID` など。[互換インポート](unity-surface.md#compatibility-imports)を参照） | 可 | アクセスチェックに通れば可 | 例外が発生します |
 | `Debug.Log`、`Debug.LogWarning`、`Debug.LogError`（手書きのバインディング、アクセスチェックなし） | 可 | 可 | 可 |
 | `Object.Destroy`、`GameObject.GetComponent*`（手書きのバインディング） | 可 | アクセスチェックに通れば可 | 例外が発生します |
 | `CVR` の Player、Avatar、AvatarPoint、LocalPlayer、LocalPlayer.CharacterController、Networking、Portal、Prop、WasmUtils | 可 | 可 | 可（表の後の説明を参照） |
 | `CVR` の World、WorldSettings、WorldPermissions、FileStorage | 可（`World` の全メンバーで `NotImplementedException` が発生します） | 不可（スタブ） | 不可（スタブ） |
 
-ワールド用とプロップ用の両方のリンカーで扱う型でも、オブジェクトの作成やグローバル状態の変更を行う Unity のメンバーは、ワールド専用です。該当するメンバーには、`new GameObject()`、`new Material()`、`new Mesh()`、`new Texture2D()`、`new RenderTexture()`、`new AnimationClip()`、`RenderTexture.GetTemporary`、`Sprite.Create`、`RenderSettings` の全セッター、`Shader.SetGlobal*`、`Physics.gravity`、`Time.timeScale`、`Random.InitState`、`QualitySettings` のシャドウ設定のセッター、`NavMesh.AddNavMeshData`、`NavMeshSurface.BuildNavMesh`、`Camera.Render`、コマンドバッファーのメソッドなどがあります。該当するメンバーは、[バインディング一覧](bindings-surface.mdx)で型ごとに確認できます。
+ワールド用とプロップ用の両方のリンカーで扱う型でも、オブジェクトの作成やグローバル状態の変更を行う Unity のメンバーは、ワールド専用です。該当するメンバーには、`new GameObject()`、`new Material()`、`new Mesh()`、`new Texture2D()`（1 つのオーバーロードを除く）、`new RenderTexture()`、`new AnimationClip()`、`RenderTexture.GetTemporary`、`Sprite.Create`、`RenderSettings` の全セッター、`Shader.SetGlobal*`、`Physics.gravity`、`Time.timeScale`、`Random.InitState`、`QualitySettings` のシャドウ設定のセッター、`NavMesh.AddNavMeshData`、`NavMeshSurface.BuildNavMesh`、`Camera.Render`、コマンドバッファーのメソッドなどがあります。該当するメンバーは、[バインディング一覧](bindings-surface.mdx)で型ごとに確認できます。
 
 ワールド専用の関数をインポートしていても、プロップやアバターのモジュールは読み込めます。インスタンス化の前に `WasmVM.FillNonLinkedWithEmptyStubs` が、リンカーで解決できなかったすべてのインポートを、戻り値をゼロで初期化する空のスタブで補うためです。その呼び出しでは処理が行われず、例外も発生せずに、`0`、`false`、各フィールドがゼロの構造体、または空文字列が返ります。オブジェクトを返す呼び出しではハンドル `0` が返りますが、null を表すハンドルは `-1` だけです。モジュールはスタブの戻り値を非 null のオブジェクトとしてラップするため、目的のオブジェクトが取得できていなくても null チェックでは検出できません。
 
@@ -108,6 +109,7 @@ Unity のゲッターは通常、スコープとして `Self | ExternalContent` 
 | `CVRScriptContext` | オブジェクトコンテキストとオーナーコンテキストを解決します。 |
 | `WasmAccessManager` | ハンドルの管理、スコープの解決、`CheckAccess`。 |
 | `RegisterBindings` | `RegisterWorld` と `RegisterProp`。 |
+| `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Unity 2022 の互換インポートを両方のリンカーに登録します。 |
 
 ## 関連ページ [#related]
 

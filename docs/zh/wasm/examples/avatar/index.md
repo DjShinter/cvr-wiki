@@ -2,14 +2,14 @@
 title: avatar 上下文示例
 description: "当前游戏版本中 avatar WASM 脚本的可用功能、运行限制及相应的实现方式。"
 tags: [wasm, examples, avatar]
-sourceHash: "86c3497fd889"
+sourceHash: "d8da6dcc54a7"
 ---
 
 无论是佩戴者还是观看者，客户端只要加载了 avatar，就会运行其脚本。avatar 模块与道具共用一套绑定，因此 `FileStorage`、`WorldPermissions`、`WorldSettings` 和 `World` 对 avatar 脚本来说都是空存根。当前游戏版本中，avatar 根对象还没有脚本上下文，所以凡是执行访问检查的调用都会抛出异常。编写 avatar 脚本前，先确认以下限制。
 
 ## 4.0.3-Preview.2-WASM 的运行限制 [#current-state-on-403-preview2-wasm]
 
-当前游戏版本中，`CVRScriptContext` 只为道具根对象（`CVRSpawnable`）和世界根对象（`CVRWorld`）分配上下文。avatar 根对象（`CVRAvatar`）的对象上下文和所有者上下文均为 `None`。由于 `None` 连 `Any` 这样的所有者条件也无法满足，凡是执行访问检查的绑定都会抛出 `WasmAccessDeniedException`。
+在当前游戏版本（public-scripting 2026-12-08，构建 ID 27217775，即支持脚本的 2026.4.0 稳定版）中，`CVRScriptContext` 只为道具根对象（`CVRSpawnable`）和世界根对象（`CVRWorld`）分配上下文。avatar 根对象（`CVRAvatar`）的对象上下文和所有者上下文均为 `None`。由于 `None` 连 `Any` 这样的所有者条件也无法满足，凡是执行访问检查的绑定都会抛出 `WasmAccessDeniedException`。
 
 在 Unity 成员中，只有 `Debug.Log*`、`Object.ToString` 和 `Object.GetHashCode` 不受此限制，使用 `transform.position`、`Time.time` 或 `GetComponent` 都会抛出异常。执行访问检查的 CVR 调用也会抛出异常，例如 `Player.GetUsername`、`LocalPlayer.Respawn` 和 `Avatar.SetCollisionExcludeLayers`。游戏也不会将 avatar 内部的对象归入 `Self` 作用域，因此即使对 avatar 自身的子对象调用 `GameObject.SetActive`，写入仍会被拒绝。`WasmUtils.GetOwnerContext()` 固定返回 `None`，无法取得 `Self` 或 `Other`。
 
@@ -29,7 +29,7 @@ sourceHash: "86c3497fd889"
 
 ## avatar 脚本的接口与作用域限制 [#what-avatar-scripts-cannot-do]
 
-avatar 脚本未绑定 `FileStorage`、`WorldPermissions`、`WorldSettings` 和 `World`，调用这些接口时既不会执行操作，也不会报错。`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder` 和 `Input` 等 Unity 类型也仅供世界脚本使用。
+avatar 脚本未绑定 `FileStorage`、`WorldPermissions`、`WorldSettings` 和 `World`，调用这些接口时既不会执行操作，也不会报错。`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder` 和 `Input` 等仅限世界的 Unity 类型也无法在 avatar 脚本中使用。道具链接器虽然提供 `Graphics.DrawMeshInstanced` 的一个重载和 `RenderParams.lightProbeProxyVolume`，但两者都会执行访问检查，因此在 avatar 脚本中会抛出异常。现已可在道具脚本中使用的 Unity 2022 接口，如 `Rigidbody.velocity` 和 `PhysicMaterial`，在 avatar 脚本中也会抛出异常。
 
 avatar 根对象之外的目标通不过作用域检查，因此 avatar 脚本无法修改这些对象。脚本也收不到 `OnWorldPermissionsChanged`，因为该事件只在世界虚拟机中触发。
 

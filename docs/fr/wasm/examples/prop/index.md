@@ -2,7 +2,7 @@
 title: Exemples de scripts WASM pour les props
 description: "Les possibilités et les limites des scripts de prop, avec des exemples et des techniques adaptés à leur périmètre d’action."
 tags: [wasm, examples, prop]
-sourceHash: "e6a9eda3d479"
+sourceHash: "8fc481508a6d"
 ---
 
 Chaque client qui charge un prop exécute son script, et le contrôle de portée limite les modifications à la hiérarchie du prop. Les objets du monde, les avatars et les autres props sont donc hors de portée. Seul le client du joueur qui a fait apparaître le prop exécute le script avec le contexte de propriétaire `Self`, qui lui permet de détruire le prop. À la disparition du prop, le script perd tout son état.
@@ -17,7 +17,7 @@ Comme les props partagent les liaisons `LocalPlayer` et `LocalPlayer.CharacterCo
 
 ## Limites des scripts de prop [#what-prop-scripts-cannot-do]
 
-Comme les liaisons de `FileStorage`, `WorldPermissions`, `WorldSettings` et `World` sont réservées aux mondes, les appels correspondants aboutissent à des implémentations vides dans un module de prop. Les types Unity réservés aux mondes (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) y sont également indisponibles. La création d’objets est elle aussi sans effet dans un prop, où `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` et tous les constructeurs de textures ont une implémentation vide.
+Comme les liaisons de `FileStorage`, `WorldPermissions`, `WorldSettings` et `World` sont réservées aux mondes, les appels correspondants aboutissent à des implémentations vides dans un module de prop. Les types Unity réservés aux mondes (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) y sont également indisponibles, à l’exception d’une surcharge de `Graphics.DrawMeshInstanced` et de `RenderParams.lightProbeProxyVolume`. Dans un prop, les appels de création d’objets (`Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` et les constructeurs de textures) aboutissent aussi à des implémentations vides, à deux exceptions près. Les imports de compatibilité du jeu avec Unity 2022 rendent `new PhysicMaterial(...)` et la surcharge à huit arguments de `new Texture2D(...)` utilisables dans les props.
 
 La liaison `Prop.Destroy()` exige le contexte de propriétaire `Self`, ce qui réserve l’appel à la VM du joueur qui a fait apparaître le prop ainsi qu’aux scripts de monde. Un script de prop peut modifier uniquement les composants Transform de sa propre hiérarchie. Il ne peut pas non plus écrire les valeurs des commandes, puisque `CVRInput.Set*` prend effet uniquement dans les VM des mondes.
 

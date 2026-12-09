@@ -3,12 +3,12 @@ title: Kamery CVR
 description: "Puste implementacje typów kamer CVR.CVRCamera, CVRPlayerCamera i CVRPortableCamera w CCK, przyczyna ich niedostępności w bieżącym buildzie oraz dostępne API kamer."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
-sourceHash: "a15713160538"
+sourceHash: "a49f4c9fecbd"
 ---
 
 Aby pobrać kamerę odpowiadającą za widok gracza, użyj właściwości `UnityEngine.Camera.main`, dostępnej w skryptach propów i światów (zobacz [opis głównej kamery](#the-players-view-cameramain)). Do obsługi kamer należących do tej samej zawartości co skrypt służy typ `UnityEngine.Camera`, udostępniany przez powiązania WASM.
 
-CCK nadal dostarcza klasę `CVR.CVRCamera` z właściwościami `PlayerCamera` i `PortableCamera`, lecz ani CCK 4.0.3-Preview.2-WASM, ani gra z gałęzi public-scripting z 2026-11-28 (build 27001621) nie rejestrują dla nich powiązań hosta. Skrypty korzystające z tych typów można skompilować. Z ich wykorzystaniem w funkcjach skryptu poczekaj do przywrócenia powiązań, ponieważ host nie łączy ich jeszcze z kamerami gry.
+CCK nadal dostarcza klasę `CVR.CVRCamera` z właściwościami `PlayerCamera` i `PortableCamera`, lecz ani CCK 4.0.3-Preview.2-WASM, ani gra (public-scripting 2026-12-08, build 27217775, stabilne wydanie 2026.4.0 z obsługą skryptów) nie rejestrują dla nich powiązań hosta. Skrypty korzystające z tych typów można skompilować. Z ich wykorzystaniem w funkcjach skryptu poczekaj do przywrócenia powiązań, ponieważ host nie łączy ich jeszcze z kamerami gry.
 
 ## Deklaracje w CCK [#what-the-stub-declares]
 

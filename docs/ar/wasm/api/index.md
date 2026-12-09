@@ -3,12 +3,12 @@ title: مرجع الواجهات البرمجية
 description: الواجهات التي تتيحها CVR لنصوص WASM، وقواعد تسمية الاستيرادات، والربط المتاح لكلّ من العوالم والعناصر القابلة للاستدعاء والأفاتارات.
 tags: [wasm, api, reference]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a2f8c283798a"
+sourceHash: "6a68d70e660f"
 ---
 
 تستدعي نصوص C# أعضاء أنواع Unity ومجموعة محدودة من أنواع CVR، منها `CVR.Player` و`CVR.Prop` و`WasmScripting.Networking`. يتحوّل كل استدعاء عند التصريف إلى استيراد WASM، وتحدّد اللعبة أداة الربط التي تبحث فيها عن تعريفه بحسب نوع المحتوى. فللعوالم أداة ربط خاصّة بها، وللعناصر القابلة للاستدعاء والأفاتارات أداة ربط مشتركة. وتضمّ أداة ربط العوالم كل ما تتيحه الأداة المشتركة، إلى جانب إنشاء الكائنات والتحكّم في الحالة العمومية للتصيير والفيزياء، وعمليات الحوسبة، والنوع `Input`، وواجهات World وWorldSettings وWorldPermissions وFileStorage.
 
-يوثّق هذا القسم الربط المتاح عند استخدام CCK 4.0.3-Preview.2-WASM مع وحدة WASM 0.0.86، في نسخة اللعبة المؤرّخة في 2026-11-28 من فرع public-scripting، ومعرّفها 27001621.
+يوثّق هذا القسم الربط المتاح عند استخدام CCK 4.0.3-Preview.2-WASM مع وحدة WASM 0.0.86، في نسخة اللعبة المؤرّخة في 2026-12-08 من فرع public-scripting (معرّف النسخة 27217775)، وهي الإصدار المستقر 2026.4.0 الذي يدعم البرمجة النصية.
 
 ## صفحات هذا القسم [#pages-in-this-section]
 
@@ -56,15 +56,16 @@ flowchart LR
 | مجموعة الربط | نصوص العوالم | نصوص العناصر القابلة للاستدعاء | نصوص الشخصيات الافتراضية |
 | --- | --- | --- | --- |
 | ربط Unity المولّد (معظم الأنواع) | نعم | نعم، وفق التحقق من صلاحية الوصول | يطرح استثناءً (راجع الملاحظة) |
-| `Input` و`GraphicsBuffer` و`ComputeBuffer` و`ComputeShader` و`AvatarBuilder` ومُنشئات `RenderParams` وجميع استدعاءات `Graphics` | نعم | تنفيذ صوري | تنفيذ صوري |
+| `Input` و`GraphicsBuffer` و`ComputeBuffer` و`ComputeShader` و`AvatarBuilder` ومُنشئات `RenderParams` وجميع استدعاءات `Graphics` باستثناء صيغة التحميل الزائد ذات الاثني عشر وسيطًا من `DrawMeshInstanced` | نعم | تنفيذ صوري | تنفيذ صوري |
 | الأعضاء المخصّصة للعوالم من الأنواع المشتركة (مُنشئات الكائنات ودوال ضبط الحالة العمومية والتصيير المباشر) | نعم | تنفيذ صوري | تنفيذ صوري |
 | `Object.Instantiate` و`GameObject.AddComponent` (ربط يدوي) | نعم | تنفيذ صوري | تنفيذ صوري |
+| استيرادات التوافق مع Unity 2022 (`Rigidbody.velocity` و`drag` و`PhysicMaterial` و`Object.GetInstanceID` وغيرها، وترد التفاصيل في [استيرادات التوافق](unity-surface.md#compatibility-imports)) | نعم | نعم، وفق التحقق من صلاحية الوصول | يطرح استثناءً |
 | `Debug.Log` و`Debug.LogWarning` و`Debug.LogError` (ربط يدوي دون تحقق من صلاحية الوصول) | نعم | نعم | نعم |
 | `Object.Destroy` و`GameObject.GetComponent*` (ربط يدوي) | نعم | نعم، وفق التحقق من صلاحية الوصول | يطرح استثناءً |
 | `CVR`، وتشمل Player وAvatar وAvatarPoint وLocalPlayer وLocalPlayer.CharacterController وNetworking وPortal وProp وWasmUtils | نعم | نعم | نعم (راجع الملاحظة) |
 | `CVR`، وتشمل World وWorldSettings وWorldPermissions وFileStorage | نعم (يطرح كل عضو من `World` استثناء `NotImplementedException`) | تنفيذ صوري | تنفيذ صوري |
 
-من بين أعضاء أنواع Unity المشتركة، يقتصر على العوالم ما ينشئ كائنات أو يغيّر الحالة العمومية. ومن هذه الأعضاء `new GameObject()` و`new Material()` و`new Mesh()` و`new Texture2D()` و`new RenderTexture()` و`new AnimationClip()` و`RenderTexture.GetTemporary` و`Sprite.Create`، وجميع دوال الضبط في `RenderSettings`، و`Shader.SetGlobal*` و`Physics.gravity` و`Time.timeScale` و`Random.InitState` ودوال ضبط الظلال في `QualitySettings`، وكذلك `NavMesh.AddNavMeshData` و`NavMeshSurface.BuildNavMesh` و`Camera.Render` ودوال مخزن الأوامر. وتعرضها صفحة [الأنواع والأعضاء المربوطة](bindings-surface.mdx) مرتّبةً بحسب النوع.
+من بين أعضاء أنواع Unity المشتركة، يقتصر على العوالم ما ينشئ كائنات أو يغيّر الحالة العمومية. ومن هذه الأعضاء `new GameObject()` و`new Material()` و`new Mesh()` و`new Texture2D()` (جميع صيغ التحميل الزائد عدا واحدة) و`new RenderTexture()` و`new AnimationClip()` و`RenderTexture.GetTemporary` و`Sprite.Create`، وجميع دوال الضبط في `RenderSettings`، و`Shader.SetGlobal*` و`Physics.gravity` و`Time.timeScale` و`Random.InitState` ودوال ضبط الظلال في `QualitySettings`، وكذلك `NavMesh.AddNavMeshData` و`NavMeshSurface.BuildNavMesh` و`Camera.Render` ودوال مخزن الأوامر. وتعرضها صفحة [الأنواع والأعضاء المربوطة](bindings-surface.mdx) مرتّبةً بحسب النوع.
 
 تُحمَّل وحدة العنصر القابل للاستدعاء أو الأفاتار حتى إذا استوردت دالة مخصّصة للعوالم، لأن `WasmVM.FillNonLinkedWithEmptyStubs` يضع قبل إنشاء مثيل الوحدة تنفيذًا صوريًا مكان كل استيراد لم تعرّفه أداة الربط. وعند استدعاء هذا التنفيذ تُصفَّر النتيجة من دون أثر أو استثناء، فتكون `0` أو `false` أو بنية مصفّرة أو سلسلة نصية فارغة. وتلتبس النتيجة حين يُفترض أن يعيد الاستدعاء كائنًا، إذ تُغلّف الوحدة المرجع `0` في كائن غير فارغ لأن `-1` وحده يدلّ على المرجع الفارغ. وهكذا يجتاز الكائن الناتج فحص القيمة الفارغة من دون أن يكون هو الكائن المطلوب.
 
@@ -108,6 +109,7 @@ flowchart LR
 | `CVRScriptContext` | تحديد سياق الكائن وسياق المالك. |
 | `WasmAccessManager` | المراجع وتحديد النطاق و`CheckAccess`. |
 | `RegisterBindings` | `RegisterWorld` و`RegisterProp`. |
+| `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | استيرادات التوافق مع Unity 2022، المسجّلة في أداتَي الربط. |
 
 ## صفحات ذات صلة [#related]
 

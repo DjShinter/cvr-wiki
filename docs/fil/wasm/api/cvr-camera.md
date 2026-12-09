@@ -3,12 +3,12 @@ title: Mga camera ng CVR
 description: "Mga CCK stub para sa mga camera na pinamamahalaan ng CVR (CVR.CVRCamera, CVRPlayerCamera at CVRPortableCamera), ang dahilan kung bakit walang epekto ang mga ito sa kasalukuyang build, at ang mga alternatibong magagamit."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
-sourceHash: "a15713160538"
+sourceHash: "a49f4c9fecbd"
 ---
 
 Para makuha ang view ng manlalaro, gamitin ang `UnityEngine.Camera.main`, na may binding para sa mga prop at world (tingnan ang [seksiyon sa ibaba](#the-players-view-cameramain)). Para naman sa mga camera sa loob mismo ng content, gamitin ang type na `UnityEngine.Camera`, na may binding din.
 
-Kasama pa rin sa CCK ang `CVR.CVRCamera` pati ang `PlayerCamera` at `PortableCamera`, pero walang host binding para sa mga ito sa CCK 4.0.3-Preview.2-WASM at wala ring nirerehistro ang laro sa build na public-scripting 2026-11-28 (27001621). Kahit nako-compile ang mga script na gumagamit sa mga type na ito, walang nag-uugnay sa mga ito sa aktuwal na camera sa host, kaya hintaying maibalik ang mga binding bago gamitin ang mga type na ito sa anumang feature.
+Kasama pa rin sa CCK ang `CVR.CVRCamera` pati ang `PlayerCamera` at `PortableCamera`, pero walang host binding para sa mga ito sa CCK 4.0.3-Preview.2-WASM at wala ring nirerehistro ang laro sa build na public-scripting 2026-12-08 (build 27217775), ang stable release na 2026.4.0 na may suporta sa scripting. Kahit nako-compile ang mga script na gumagamit sa mga type na ito, walang nag-uugnay sa mga ito sa aktuwal na camera sa host, kaya hintaying maibalik ang mga binding bago gamitin ang mga type na ito sa anumang feature.
 
 ## Mga deklarasyon sa stub [#what-the-stub-declares]
 

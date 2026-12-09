@@ -3,12 +3,12 @@ title: Referencia de la API
 description: API disponibles para los scripts WASM de CVR, nombres de las importaciones y diferencias entre los enlaces de mundos, props y avatares.
 tags: [wasm, api, reference]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a2f8c283798a"
+sourceHash: "6a68d70e660f"
 ---
 
 Un script de C# puede llamar a miembros de tipos de Unity y de un conjunto reducido de tipos de CVR (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking`, ...). Cada llamada se convierte al compilar en una importación de WASM que el juego resuelve con el enlazador de mundos o, si se trata de un script de prop o de avatar, con el enlazador de props. El enlazador de mundos incluye todos los enlaces del de props y añade la creación de objetos, el acceso al estado global del renderizado y la física, las operaciones de cómputo, `Input` y las API World, WorldSettings, WorldPermissions y FileStorage.
 
-Esta referencia corresponde al CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86) con la versión del juego del 28 de noviembre de 2026 en la rama public-scripting (ID de compilación 27001621).
+Esta referencia corresponde al CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86) con la compilación public-scripting del 8 de diciembre de 2026 (ID 27217775), que corresponde a la versión estable 2026.4.0 con soporte para scripts.
 
 ## Páginas de esta sección [#pages-in-this-section]
 
@@ -56,15 +56,16 @@ Durante el inicio, `WasmManager` crea dos objetos `Linker` que comparten un úni
 | Grupo de enlaces | Scripts de mundo | Scripts de prop | Scripts de avatar |
 | --- | --- | --- | --- |
 | Enlaces de Unity generados automáticamente (la mayoría de los tipos) | Sí | Sí, si se supera la comprobación de acceso | Excepción (véase la nota sobre avatares) |
-| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, los constructores de `RenderParams` y todas las llamadas a `Graphics` | Sí | No (implementaciones vacías) | No (implementaciones vacías) |
+| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, los constructores de `RenderParams` y todas las llamadas a `Graphics` salvo la sobrecarga de doce argumentos de `DrawMeshInstanced` | Sí | No (implementaciones vacías) | No (implementaciones vacías) |
 | Miembros exclusivos de mundos dentro de tipos compartidos (constructores de objetos, métodos que modifican el estado global y renderizado directo) | Sí | No (implementaciones vacías) | No (implementaciones vacías) |
 | `Object.Instantiate`, `GameObject.AddComponent` (enlaces manuales) | Sí | No (implementaciones vacías) | No (implementaciones vacías) |
+| Importaciones de compatibilidad con Unity 2022 (`Rigidbody.velocity`, `drag`, `PhysicMaterial`, `Object.GetInstanceID` y otras, descritas en [Importaciones de compatibilidad](unity-surface.md#compatibility-imports)) | Sí | Sí, si se supera la comprobación de acceso | Excepción |
 | `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (enlaces manuales sin comprobación de acceso) | Sí | Sí | Sí |
 | `Object.Destroy`, `GameObject.GetComponent*` (enlaces manuales) | Sí | Sí, si se supera la comprobación de acceso | Excepción |
 | `CVR` (Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils) | Sí | Sí | Sí (véase la nota sobre avatares) |
 | `CVR` (World, WorldSettings, WorldPermissions, FileStorage) | Sí (todos los miembros de `World` lanzan `NotImplementedException`) | No (implementaciones vacías) | No (implementaciones vacías) |
 
-Dentro de los tipos compartidos, solo los scripts de mundo tienen acceso a los miembros de Unity que crean objetos o modifican el estado global. Entre ellos figuran `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`, `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, todos los métodos de escritura de `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, los métodos que modifican los ajustes de sombras de `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` y los métodos de los búferes de comandos. El catálogo de [enlaces de la API](bindings-surface.mdx) los agrupa por tipo.
+Dentro de los tipos compartidos, solo los scripts de mundo tienen acceso a los miembros de Unity que crean objetos o modifican el estado global. Entre ellos figuran `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()` (todas las sobrecargas salvo una), `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, todos los métodos de escritura de `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, los métodos que modifican los ajustes de sombras de `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` y los métodos de los búferes de comandos. El catálogo de [enlaces de la API](bindings-surface.mdx) los agrupa por tipo.
 
 Un módulo de prop o avatar se carga aunque importe una función exclusiva de mundos. Antes de instanciarlo, `WasmVM.FillNonLinkedWithEmptyStubs` asigna una implementación vacía a cada importación sin resolver, de modo que la llamada no hace nada ni lanza una excepción y su resultado es `0`, `false`, una estructura con todos sus campos a cero o una cadena vacía. Si el resultado esperado es un objeto, la llamada devuelve el identificador `0`, que el módulo convierte en una referencia no nula porque solo `-1` representa una referencia nula. Por eso, una comprobación de nulidad no detecta que la llamada no ha devuelto el objeto solicitado.
 
@@ -108,6 +109,7 @@ Cuando el resultado tiene una longitud variable, como ocurre con las cadenas y l
 | `CVRScriptContext` | Resolución de los contextos del objeto y del propietario. |
 | `WasmAccessManager` | Referencias, resolución del alcance y `CheckAccess`. |
 | `RegisterBindings` | `RegisterWorld` y `RegisterProp`. |
+| `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Importaciones de compatibilidad con Unity 2022 registradas en ambos enlazadores. |
 
 ## Documentación relacionada [#related]
 

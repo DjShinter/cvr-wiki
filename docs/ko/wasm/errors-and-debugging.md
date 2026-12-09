@@ -3,7 +3,7 @@ title: 컴파일러 오류와 디버깅
 description: 검증기 진단 ID, Unity 빌드 오류, 게임 로그를 바탕으로 ChilloutVR WASM 스크립트의 문제를 단계별로 찾아 해결하는 방법입니다.
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "bd832f3ae8cf"
+sourceHash: "6f0f56cc9bef"
 ---
 
 WASM 스크립트 문제를 확인하는 곳은 세 군데입니다. cvr.wiki 검증기에는 C# 컴파일러 진단 ID(`CS`, `WASM`)와 ChilloutVR 진단 ID(`CVR`)가 표시되고, CCK가 모듈을 빌드하다 실패하면 Unity Console에 원인이 나타나며, 게임 실행 중에 일어난 일은 `Player.log`에 기록됩니다. 먼저 검증기에서 보고한 오류를 모두 해결한 다음 빌드 실패 원인을 Unity Console에서 확인합니다. 컴파일에 성공했는데도 스크립트가 동작하지 않으면 게임을 다시 시작하기 전에 `Player.log`를 확보합니다.
@@ -121,7 +121,7 @@ Unity는 게임을 시작할 때마다 새 `Player.log`를 만들고 직전 로�
 
 ### 로그 기록 형식 [#what-the-log-looks-like]
 
-게임 자체 로거의 메시지에는 `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.`처럼 기록 시각과 메시지를 출력한 메서드가 표시됩니다. Unity의 `Debug` 클래스에서 출력한 메시지에는 시각이 표시되지 않으며, 메시지 뒤에 스택 트레이스가 몇 줄 이어지는 경우가 많습니다.
+게임 자체 로거의 메시지에는 `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.`처럼 기록 시각과 메시지를 출력한 메서드가 표시됩니다. Unity의 `Debug` 클래스에서 출력한 메시지에는 시각이 표시되지 않으며, 메시지 뒤에 스택 트레이스가 몇 줄 이어지는 경우가 많습니다.
 
 `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`는 모든 콘텐츠 유형에 바인딩되어 있으며, 스크립트가 넘긴 문자열을 Unity의 `Debug.Log`, `LogWarning`, `LogError`에 각각 그대로 전달합니다. 로그 줄에는 어떤 스크립트가 메시지를 남겼는지 표시되지 않으므로, 모든 메시지 앞에 `[Door]`처럼 검색할 수 있는 태그를 붙입니다. 실행 지점과 함께 로직에서 사용하는 값도 기록하면 원인을 찾기 쉽습니다. 예를 들어 소유자 컨텍스트나 플레이어 ID, `WorldPermissions.CurrentPermissions`의 결과를 기록합니다.
 

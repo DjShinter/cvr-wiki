@@ -2,14 +2,14 @@
 title: Eksempler til avatarer
 description: "WASM-funktioner på avatarer i det nuværende klientbuild, deres begrænsninger og de metoder, der kan bruges i stedet."
 tags: [wasm, examples, avatar]
-sourceHash: "86c3497fd889"
+sourceHash: "d8da6dcc54a7"
 ---
 
 Et avatarscript kører på alle klienter, der indlæser avataren, både hos spilleren, der bruger den, og hos dem, der ser den. Avatarmoduler bruger samme sæt bindinger som props, hvor `FileStorage`, `WorldPermissions`, `WorldSettings` og `World` er tomme stubbe. Den vigtigste begrænsning i det nuværende klientbuild er, at avatarens rodobjekt slet ingen scriptkontekst får, så alle kald med adgangskontrol kaster en undtagelse. Læs næste afsnit, inden du bygger en avatar med et WASM-script.
 
 ## Understøttelse i 4.0.3-Preview.2-WASM [#current-state-on-403-preview2-wasm]
 
-I det nuværende klientbuild tildeler `CVRScriptContext` kun kontekster til rodobjekter med `CVRSpawnable` på props og `CVRWorld` i verdener. Avatarens rodobjekt (`CVRAvatar`) får værdien `None` for både objektkontekst og ejerkontekst, så alle bindinger med adgangskontrol kaster `WasmAccessDeniedException`. Værdien `None` opfylder ingen af kravene til ejerkontekst, heller ikke `Any`.
+I det nuværende klientbuild (public-scripting fra 2026-12-08, build 27217775, den stabile udgave 2026.4.0 med scripting) tildeler `CVRScriptContext` kun kontekster til rodobjekter med `CVRSpawnable` på props og `CVRWorld` i verdener. Avatarens rodobjekt (`CVRAvatar`) får værdien `None` for både objektkontekst og ejerkontekst, så alle bindinger med adgangskontrol kaster `WasmAccessDeniedException`. Værdien `None` opfylder ingen af kravene til ejerkontekst, heller ikke `Any`.
 
 Blandt Unitys medlemmer er kun `Debug.Log*`, `Object.ToString` og `Object.GetHashCode` undtaget. Kald som `transform.position`, `Time.time` og `GetComponent` kaster derfor en undtagelse, ligesom CVR-kald med adgangskontrol, f.eks. `Player.GetUsername`, `LocalPlayer.Respawn` og `Avatar.SetCollisionExcludeLayers`. Spillet regner ikke avatarens objekter med til adgangsområdet `Self`, så det afviser også skrivninger som `GameObject.SetActive` på avatarens egne underobjekter. Samtidig returnerer `WasmUtils.GetOwnerContext()` værdien `None` i stedet for `Self` eller `Other`.
 
@@ -29,7 +29,7 @@ Scriptet skal kunne skelne mellem spilleren, der bruger avataren, og dem, der se
 
 ## Begrænsninger for avatarscripts [#what-avatar-scripts-cannot-do]
 
-`FileStorage`, `WorldPermissions`, `WorldSettings` og `World` har ingen aktive bindinger på avatarer, så kald til dem hverken gør noget eller melder fejl. Unity-typerne `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input` er desuden forbeholdt verdener.
+`FileStorage`, `WorldPermissions`, `WorldSettings` og `World` har ingen aktive bindinger på avatarer, så kald til dem hverken gør noget eller melder fejl. Unity-typerne `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input` er desuden forbeholdt verdener. Proplinkeren har dog bindinger til én overbelastning af `Graphics.DrawMeshInstanced` og til `RenderParams.lightProbeProxyVolume`. Begge kald har adgangskontrol og kaster derfor en undtagelse på avatarer, ligesom de navne fra Unity 2022, der nu virker på props (`Rigidbody.velocity`, `PhysicMaterial` og de øvrige).
 
 Kontrollen af adgangsområdet afviser også ændringer på objekter uden for avatarens eget rodobjekt. Avatarscriptet modtager heller aldrig `OnWorldPermissionsChanged`, da spillet kun udløser hændelsen i virtuelle maskiner til verdener.
 

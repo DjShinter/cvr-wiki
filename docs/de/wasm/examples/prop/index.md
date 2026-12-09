@@ -2,7 +2,7 @@
 title: Beispiele im Prop-Kontext
 description: "Möglichkeiten und Grenzen von WASM-Skripten auf Props und bewährte Ansätze für ihren Einsatz."
 tags: [wasm, examples, prop]
-sourceHash: "e6a9eda3d479"
+sourceHash: "8fc481508a6d"
 ---
 
 Ein Prop-Skript läuft auf jedem Client, der das Prop lädt. Die Prüfung des Geltungsbereichs erlaubt Schreibzugriffe innerhalb der eigenen Hierarchie des Props und sperrt sie für die Welt, Avatare und andere Props. Nur der Client des Spielers, der das Prop gespawnt hat, läuft im Besitzerkontext `Self` und darf das Prop zerstören. Beim Despawnen wird der gesamte Skriptzustand verworfen.
@@ -17,7 +17,7 @@ Da `LocalPlayer` und `LocalPlayer.CharacterController` zu den gemeinsamen API-Bi
 
 ## Grenzen von Prop-Skripten [#what-prop-scripts-cannot-do]
 
-In Prop-Modulen stehen für `FileStorage`, `WorldPermissions`, `WorldSettings` und `World` nur wirkungslose Stubs bereit, weil diese APIs ausschließlich für Welten gebunden sind. Auch die Welten vorbehaltenen Unity-Typen (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) stehen dort nicht zur Verfügung. Da Prop-Skripte keine Objekte erstellen können, sind `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` und sämtliche Texturkonstruktoren in diesem Kontext ebenfalls Stubs.
+In Prop-Modulen stehen für `FileStorage`, `WorldPermissions`, `WorldSettings` und `World` nur wirkungslose Stubs bereit, weil diese APIs ausschließlich für Welten gebunden sind. Auch die Welten vorbehaltenen Unity-Typen (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) stehen dort bis auf eine Überladung von `Graphics.DrawMeshInstanced` und `RenderParams.lightProbeProxyVolume` nicht zur Verfügung. Auch bei der Objekterstellung sind `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` und die Texturkonstruktoren in Props mit Stubs belegt. Über die Kompatibilitätsimporte für Unity 2022 bindet das Spiel jedoch `new PhysicMaterial(...)` und die Überladung von `new Texture2D(...)` mit acht Argumenten auch für Props.
 
 Die Bindung für `Prop.Destroy()` setzt den Besitzerkontext `Self` voraus. Den Aufruf dürfen daher nur die VM des Spielers, der das Prop gespawnt hat, und Weltskripte ausführen. Prop-Skripte können Transforms nur innerhalb der Hierarchie ihres Wurzelobjekts ändern. Eingaben sind für sie schreibgeschützt, weil `CVRInput.Set*` ausschließlich in Welt-VMs wirksam ist.
 

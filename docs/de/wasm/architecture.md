@@ -3,7 +3,7 @@ title: Architektur
 description: Wasmtime in CVR mit Welt-Linker, Prop-Linker und einem Store pro Wurzelobjekt.
 tags: [wasm, architecture]
 source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
-sourceHash: "98627a8e8659"
+sourceHash: "00438b7d8e22"
 ---
 
 CVR richtet pro Sitzung eine gemeinsame Wasmtime-`Engine` und zwei `Linker` ein. Die Module von Welten werden mit dem Welt-Linker instanziiert, die von Props und Avataren mit dem Prop-Linker. Beide stellen dieselben Importe bereit, bis auf die Importe, die Welten vorbehalten sind. Jedes Wurzelobjekt mit einem kompilierten Modul erhält einen eigenen `Store` und eine eigene `Instance`. Sobald ein Aufruf sein in Millisekunden bemessenes Rechenbudget überschreitet, bricht Wasmtime ihn über den Epochenmechanismus ab. Die Architektur erklärt, warum sich derselbe Aufruf in einem Prop anders verhalten kann als in einer Welt und was ein Handle bezeichnet.
@@ -71,14 +71,14 @@ public static void BindWorld(Linker linker) {
 | Prop | `SetupWasmOnGameObject` als Teil der Aufgabe, die den Inhalt lädt | `WasmManager.PropLinker` |
 | Avatar | `SetupWasmOnGameObject` als Teil der Aufgabe, die den Inhalt lädt | `WasmManager.PropLinker` |
 
-Der Testmodus im CCK trifft dieselbe Auswahl anhand von `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
+Die Bridge übergibt den ausgewählten Linker an `WasmVM.Setup`. Der Testmodus im CCK trifft dieselbe Auswahl anhand von `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
 
 ### Exklusive Bindungen des Welt-Linkers [#what-only-the-world-linker-has]
 
 | Gruppe | API-Elemente |
 | --- | --- |
-| Vollständige Binder | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. |
-| Objekterstellung | `Object.Instantiate*`, `GameObject.AddComponent` und Konstruktoren wie `new GameObject`, `new Material`, `new Mesh`, `new Texture2D`, `new RenderTexture`, außerdem `RenderTexture.GetTemporary`, `Sprite.Create`, `AudioClip.Create`. |
+| Vollständige Binder | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. Über die Kompatibilitätsimporte stehen eine Überladung von `Graphics.DrawMeshInstanced` und `RenderParams.lightProbeProxyVolume` auch im Prop-Linker zur Verfügung. |
+| Objekterstellung | `Object.Instantiate*`, `GameObject.AddComponent` und Konstruktoren wie `new GameObject`, `new Material`, `new Mesh`, `new Texture2D` (alle Überladungen mit einer Ausnahme), `new RenderTexture`, außerdem `RenderTexture.GetTemporary`, `Sprite.Create`, `AudioClip.Create`. |
 | Schreibzugriffe auf den globalen Zustand | Setter von `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Physics2D.gravity`, `Time.timeScale`, Schatteneinstellungen in `QualitySettings`, `Random.InitState`, Daten und Link-Registrierung für `NavMesh` sowie `NavMeshSurface.BuildNavMesh`. |
 | Direktes Rendern | `Camera.Render*`, Befehlspuffer der Kamera, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` sowie `GraphicsBuffer.SetData` und `GetData`. |
 | CVR-APIs | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage`. |
@@ -95,7 +95,7 @@ Aufrufe, die ein besonderes Marshalling oder eine eigene Zugriffsbeschränkung b
 
 Unity-Aufrufe, bei denen problematische Argumente den Betrieb beeinträchtigen können, laufen über Schutzklassen, die Argumente auf zulässige Werte begrenzen und ihre Gültigkeit prüfen (`WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards`, `WasmInputGate`). Die Klassen sind im [Abschnitt zu Schutzklassen unter Grenzwerte](limits.md#guards) aufgeführt.
 
-Frühere Builds registrierten in beiden Linkern zusätzlich den Kompatibilitätsbinder für Unity 2022, `Legacy2022Links`. Da der aktuelle Spiel-Build ihn nicht mehr registriert, werden die älteren Importnamen jetzt auf leere Stubs aufgelöst. Die betroffenen Namen stehen unter [Nicht verfügbare APIs](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds).
+Das Spiel enthält außerdem den Kompatibilitätsbinder für Unity 2022, `WasmScripting.Bindings.Legacy2022.Legacy2022Links`. Sowohl `RegisterWorld` als auch `RegisterProp` rufen ihn zum Schluss auf. Dabei dürfen bestehende Bindungen im Linker durch gleichnamige Bindungen ersetzt werden. Der Binder leitet Aufrufe über die älteren Importnamen, die das CCK-Modul weiterhin verwendet (`Rigidbody_get_velocity_1`, `PhysicMaterial_*`, `Object_fn_GetInstanceID_1` und rund 130 weitere), in beiden Linkern an die entsprechenden API-Elemente von Unity 6 weiter. Die Namen sind unter [Kompatibilitätsimporte](api/unity-surface.md#compatibility-imports) aufgeführt.
 
 Importnamen sind nach dem Muster `<Type>_<kind>_<Member>_<overload>` aufgebaut, etwa `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` und `GameObject_ctor_2`. Funktionen der CVR-APIs werden aus dem Modul `CVR` importiert (`Player_fn_GetUserId_1`), bei den Unity-APIs richtet sich der Modulname nach dem Namensraum (`UnityEngine`, `TMPro`, ...).
 

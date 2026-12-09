@@ -3,12 +3,12 @@ title: CVR:n isäntäfunktiot
 description: CVR:n WASM-moduulin tuonnit (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions ja FileStorage) sekä kunkin tuonnin saatavuus linkittäjissä ja sen käyttöoikeustarkistukset.
 tags: [wasm, api, cvr]
 source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
-sourceHash: "0faae41ce16c"
+sourceHash: "95a35387bbbf"
 ---
 
 Skriptit käyttävät pelin omia toimintoja `CVR`-tuontimoduulin kautta, oli kyse pelaajista, propeista, verkkoliikenteestä tai tiedostotallennuksesta. Moduulissa on 226 käsin kirjoitettua isäntäfunktiota, esimerkiksi `Player_fn_GetUserId_1`. World-, WorldSettings-, WorldPermissions- ja FileStorage-sidonnat ovat käytettävissä vain maailmaskripteissä, muut sidonnat myös propien ja avatarien skripteissä. Useimmat lukumetodit toimivat ilman `CheckAccess`-tarkistusta, kun taas tilaa muuttavat metodit tarkistavat omistajuuden ja käyttöalueen.
 
-Taulukot kuvaavat CCK:n version 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86) sidonnat pelin public-scripting-haaran 28.11.2026 päivätyssä buildissa (koontitunnus 27001621). CCK:n moduuli tuo kaikki 226 funktiota nimillä, joilla peli määrittelee ne. Moduuli määrittelee myös 12 `CVRClone_*`-tuontia, joille pelissä ei ole vastinetta. Siksi `CVR.CVRClone`-tyyppiä käyttävä koodi kääntyy, vaikka tyyppi toimii kaikissa skripteissä vain tynkänä (katso [Puuttuvat rajapinnat](not-exposed.md#in-the-module-but-not-callable)).
+Taulukot kuvaavat CCK:n version 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86) sidonnat pelin public-scripting-haaran 8.12.2026 päivätyssä buildissa (koontitunnus 27217775, skriptausta tukeva vakaa 2026.4.0-julkaisu). CCK:n moduuli tuo kaikki 226 funktiota nimillä, joilla peli määrittelee ne. Moduuli määrittelee myös 12 `CVRClone_*`-tuontia, joille pelissä ei ole vastinetta. Siksi `CVR.CVRClone`-tyyppiä käyttävä koodi kääntyy, vaikka tyyppi toimii kaikissa skripteissä vain tynkänä (katso [Puuttuvat rajapinnat](not-exposed.md#in-the-module-but-not-callable)).
 
 ## Merkintätavat [#conventions]
 

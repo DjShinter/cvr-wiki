@@ -3,7 +3,7 @@ title: Mga error sa pag-compile at pag-debug
 description: Pagtukoy sa sanhi ng mga error sa ChilloutVR WASM script gamit ang mga ID ng validator, mga error sa pag-build sa Unity at mga mensahe sa log ng laro.
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "bd832f3ae8cf"
+sourceHash: "6f0f56cc9bef"
 ---
 
 Sa tatlong yugto maaaring mabigo ang isang WASM script. Iniuulat ng validator ng cvr.wiki ang mga ID mula sa C# compiler (`CS` at `WASM`) at mula sa ChilloutVR (`CVR`), ipinapakita ng Unity Console kung saan nabigo ang CCK sa pag-build ng module, at itinatala sa `Player.log` ng laro ang nangyayari sa runtime. Ayusin muna ang lahat ng error sa validator bago tingnan sa Unity Console ang mga error sa build. Kung nako-compile ang script pero hindi gumagana, kunin ang `Player.log` bago i-restart ang laro.
@@ -121,7 +121,7 @@ Nasa main menu ang button para buksan ang folder. Buksan ang Settings, piliin an
 
 ### Anyo ng mga linya sa log [#what-the-log-looks-like]
 
-May timestamp at pangalan ng method na nag-ulat sa mga linyang mula sa sariling logger ng laro, gaya ng `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Walang timestamp ang mga linyang mula sa class na `Debug` ng Unity at madalas na may kasunod na ilang linya ng stack trace.
+May timestamp at pangalan ng method na nag-ulat sa mga linyang mula sa sariling logger ng laro, gaya ng `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.` Walang timestamp ang mga linyang mula sa class na `Debug` ng Unity at madalas na may kasunod na ilang linya ng stack trace.
 
 May binding ang `Debug.Log`, `Debug.LogWarning` at `Debug.LogError` sa lahat ng uri ng content, at ipinapasa ang mismong teksto ng script sa `Debug.Log`, `LogWarning` at `LogError` ng Unity. Dahil walang nakasaad sa linya kung aling script ang nagsulat nito, simulan ang bawat mensahe sa tag na madaling hanapin, gaya ng `[Door]`. Itala rin ang mismong mga value na ginagamit ng script, gaya ng context ng may-ari, mga ID ng manlalaro at resulta ng `WorldPermissions.CurrentPermissions`, sa halip na simpleng "umabot dito".
 

@@ -2,14 +2,14 @@
 title: Exemples dans le contexte d’un avatar
 description: "Les appels WASM disponibles dans les scripts d’avatar avec la version actuelle du jeu et les techniques à employer lorsque ces appels ne suffisent pas."
 tags: [wasm, examples, avatar]
-sourceHash: "86c3497fd889"
+sourceHash: "d8da6dcc54a7"
 ---
 
 Un script d’avatar s’exécute sur tous les clients qui chargent l’avatar, y compris celui du joueur qui le porte. Comme les modules d’avatar partagent les liaisons des props, `FileStorage`, `WorldPermissions`, `WorldSettings` et `World` y sont des implémentations vides. La principale limite, dans la version actuelle du jeu, tient à l’absence de contexte de script à la racine des avatars. Tout appel soumis à un contrôle d’accès lève donc une exception. Consultez la section suivante avant d’écrire un script pour un avatar.
 
 ## Prise en charge dans la version 4.0.3-Preview.2-WASM [#current-state-on-403-preview2-wasm]
 
-Dans la version actuelle du jeu, `CVRScriptContext` attribue des contextes aux racines `CVRSpawnable` (props) et `CVRWorld` (mondes) uniquement. À la racine d’un avatar (`CVRAvatar`), le contexte d’objet comme le contexte de propriétaire vaut `None`. Toute liaison soumise à un contrôle d’accès lève donc une `WasmAccessDeniedException`, puisque `None` ne correspond à aucun contexte de propriétaire exigé, même `Any`.
+Dans la version actuelle du jeu (build 27217775 du 8 décembre 2026, branche public-scripting, version stable 2026.4.0 avec prise en charge des scripts), `CVRScriptContext` attribue des contextes aux racines `CVRSpawnable` (props) et `CVRWorld` (mondes) uniquement. À la racine d’un avatar (`CVRAvatar`), le contexte d’objet comme le contexte de propriétaire vaut `None`. Toute liaison soumise à un contrôle d’accès lève donc une `WasmAccessDeniedException`, puisque `None` ne correspond à aucun contexte de propriétaire exigé, même `Any`.
 
 Tous les membres Unity sont soumis à ce contrôle, à l’exception de `Debug.Log*`, `Object.ToString` et `Object.GetHashCode`. Des appels comme `transform.position`, `Time.time` et `GetComponent` lèvent donc une exception, tout comme les appels CVR contrôlés tels que `Player.GetUsername`, `LocalPlayer.Respawn` et `Avatar.SetCollisionExcludeLayers`. Comme les objets de l’avatar ne relèvent pas de la portée `Self`, une écriture sur un de ses propres GameObjects enfants, par exemple avec `GameObject.SetActive`, est refusée. `WasmUtils.GetOwnerContext()` renvoie `None` sur tous les clients, à la place de `Self` sur le client du joueur qui porte l’avatar ou de `Other` sur les clients distants.
 
@@ -29,7 +29,7 @@ Le script reconnaît le joueur qui porte l’avatar grâce à `WasmUtils.GetOwne
 
 ## Limites des scripts d’avatar [#what-avatar-scripts-cannot-do]
 
-Faute de liaisons pour `FileStorage`, `WorldPermissions`, `WorldSettings` et `World` dans les avatars, les appels correspondants restent sans effet sans signaler d’erreur. Les scripts d’avatar n’ont pas non plus accès aux types Unity réservés aux mondes (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`).
+Faute de liaisons pour `FileStorage`, `WorldPermissions`, `WorldSettings` et `World` dans les avatars, les appels correspondants restent sans effet sans signaler d’erreur. Les scripts d’avatar n’ont pas non plus accès aux types Unity réservés aux mondes (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`). La seule surcharge de `Graphics.DrawMeshInstanced` présente dans l’éditeur de liens des props et le membre `RenderParams.lightProbeProxyVolume` sont soumis à un contrôle d’accès. Ils lèvent donc une exception dans les avatars, comme les membres portant les noms de Unity 2022 (`Rigidbody.velocity`, `PhysicMaterial` et les autres) qui fonctionnent désormais dans les props.
 
 Un script d’avatar ne peut modifier que les objets qui relèvent de sa propre racine, car les autres échouent au contrôle de portée. Il ne reçoit jamais `OnWorldPermissionsChanged`, puisque l’événement n’est émis que dans les VM de monde.
 

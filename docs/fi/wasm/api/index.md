@@ -3,14 +3,14 @@ title: Rajapintaviite
 description: CVR:n WASM-skriptien rajapinnat ja tuontien nimeäminen sekä maailmojen, propien ja avatarien sidontojen erot.
 tags: [wasm, api, reference]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a2f8c283798a"
+sourceHash: "6a68d70e660f"
 ---
 
 C#-skripti voi käyttää Unityn tyyppejä ja muutamia CVR:n tyyppejä, kuten `CVR.Player`, `CVR.Prop` ja `WasmScripting.Networking`. Niiden jäsenten kutsuista tulee käännöksessä WASM-tuonteja, joille peli hakee vastineet sisältötyypin mukaisesta linkittäjästä. Maailmaskripteille on maailman linkittäjä, kun taas propien ja avatarien skriptit käyttävät propin linkittäjää.
 
 Maailman linkittäjä sisältää propin linkittäjän kaikki sidonnat. Lisäksi se tarjoaa sidonnat objektien luomiseen, globaalin renderöinti- ja fysiikkatilan käsittelyyn ja GPU-laskentaan sekä rajapinnat `Input`, World, WorldSettings, WorldPermissions ja FileStorage.
 
-Osio koskee CCK:n versiota 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86) ja pelin public-scripting-haaran 28.11.2026 päivättyä buildia (koontitunnus 27001621).
+Osio koskee CCK:n versiota 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86) ja pelin public-scripting-haaran 8.12.2026 päivättyä buildia (koontitunnus 27217775, skriptausta tukeva vakaa 2026.4.0-julkaisu).
 
 ## Osion sivut [#pages-in-this-section]
 
@@ -58,15 +58,16 @@ Pelin käynnistyessä `WasmManager` luo kaksi `Linker`-objektia, jotka käyttäv
 | Sidontaryhmä | Maailman skriptit | Esineiden skriptit | Avatarien skriptit |
 | --- | --- | --- | --- |
 | Luodut Unityn sidonnat (useimmat tyypit) | Kyllä | Kyllä, käyttöoikeustarkistuksen mukaan | Heittää poikkeuksen (katso huomautus) |
-| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, `RenderParams`-konstruktorit ja kaikki `Graphics`-kutsut | Kyllä | Ei (tyngät) | Ei (tyngät) |
+| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, `RenderParams`-konstruktorit ja kaikki `Graphics`-kutsut paitsi 12 argumentin `DrawMeshInstanced`-ylikuormitus | Kyllä | Ei (tyngät) | Ei (tyngät) |
 | Yhteisten tyyppien vain maailmoissa käytettävät jäsenet (objektien konstruktorit, globaalit kirjoitusmetodit, suora renderöinti) | Kyllä | Ei (tyngät) | Ei (tyngät) |
 | `Object.Instantiate`, `GameObject.AddComponent` (kirjoitettu käsin) | Kyllä | Ei (tyngät) | Ei (tyngät) |
+| Unity 2022:n yhteensopivuustuonnit (`Rigidbody.velocity`, `drag`, `PhysicMaterial`, `Object.GetInstanceID` ja muut, katso [Yhteensopivuustuonnit](unity-surface.md#compatibility-imports)) | Kyllä | Kyllä, käyttöoikeustarkistuksen mukaan | Heittää poikkeuksen |
 | `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (kirjoitettu käsin, ei käyttöoikeustarkistusta) | Kyllä | Kyllä | Kyllä |
 | `Object.Destroy`, `GameObject.GetComponent*` (kirjoitettu käsin) | Kyllä | Kyllä, käyttöoikeustarkistuksen mukaan | Heittää poikkeuksen |
 | `CVR`: Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils | Kyllä | Kyllä | Kyllä (katso huomautus) |
 | `CVR`: World, WorldSettings, WorldPermissions, FileStorage | Kyllä (jokainen `World`-jäsen heittää poikkeuksen `NotImplementedException`) | Ei (tyngät) | Ei (tyngät) |
 
-Vaikka Unityn tyyppi olisi käytettävissä useassa sisältötyypissä, sen objekteja luovia tai globaalia tilaa muuttavia jäseniä voi kutsua vain maailmaskripteistä. Esimerkkejä ovat `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`, `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, kaikki `RenderSettings`-tyypin kirjoitusmetodit, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, `QualitySettings`-tyypin varjoasetusten kirjoitusmetodit, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` ja komentopuskurin metodit. Luettelo jäsenistä Unityn tyypeittäin on sivulla [Rajapinnan sidonnat](bindings-surface.mdx).
+Vaikka Unityn tyyppi olisi käytettävissä useassa sisältötyypissä, sen objekteja luovia tai globaalia tilaa muuttavia jäseniä voi kutsua vain maailmaskripteistä. Esimerkkejä ovat `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()` (kaikki ylikuormitukset yhtä lukuun ottamatta), `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, kaikki `RenderSettings`-tyypin kirjoitusmetodit, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, `QualitySettings`-tyypin varjoasetusten kirjoitusmetodit, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` ja komentopuskurin metodit. Luettelo jäsenistä Unityn tyypeittäin on sivulla [Rajapinnan sidonnat](bindings-surface.mdx).
 
 Propin tai avatarin moduuli latautuu, vaikka sen tuonneissa olisi vain maailmoissa käytettävä funktio. Ennen instanssin luontia `WasmVM.FillNonLinkedWithEmptyStubs` määrittelee paluuarvot nollaavan tyngän jokaiselle tuonnille, jolle ei löydy sidontaa. Kutsu palauttaa arvon `0`, arvon `false`, nollatun tietuerakenteen tai tyhjän merkkijonon tekemättä muuta tai heittämättä poikkeusta. Jos kutsun pitäisi palauttaa objekti, tynkä palauttaa kahvan `0`. Moduuli muodostaa kahvasta objektin, sillä vain `-1` merkitsee tyhjää kahvaa. Null-arvon tarkistus hyväksyy näin tuloksen, vaikka moduuli ei saanut pyydettyä objektia.
 
@@ -112,6 +113,7 @@ Jos tulos on vaihtuvapituinen, esimerkiksi merkkijono tai taulukko, isäntä kut
 | `CVRScriptContext` | Objekti- ja omistajakontekstin määritys. |
 | `WasmAccessManager` | Kahvat, käyttöalueen määritys ja `CheckAccess`. |
 | `RegisterBindings` | `RegisterWorld` ja `RegisterProp`. |
+| `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Unity 2022:n yhteensopivuustuonnit, jotka rekisteröidään kumpaankin linkittäjään. |
 
 ## Aiheesta lisää [#related]
 

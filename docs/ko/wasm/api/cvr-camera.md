@@ -3,12 +3,12 @@ title: CVR 카메라
 description: "CVR이 관리하는 카메라(CVR.CVRCamera, CVRPlayerCamera, CVRPortableCamera)의 CCK 스텁이 현재 빌드에서 동작하지 않는 이유와 대체 API를 설명합니다."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
-sourceHash: "a15713160538"
+sourceHash: "a49f4c9fecbd"
 ---
 
 프롭이나 월드 스크립트에서 [플레이어의 시점](#the-players-view-cameramain)을 얻으려면 두 콘텐츠 유형에 모두 바인딩된 `UnityEngine.Camera.main`을 사용합니다. 스크립트와 같은 콘텐츠에 넣은 카메라를 제어할 때는 바인딩된 `UnityEngine.Camera` 타입을 사용합니다.
 
-CCK에서 `PlayerCamera`와 `PortableCamera`를 제공하는 `CVR.CVRCamera` 선언은 여전히 남아 있지만, CCK 4.0.3-Preview.2-WASM과 게임의 public-scripting 브랜치 빌드(2026-11-28, 빌드 27001621)에는 이 타입의 호스트 바인딩이 없습니다. 이 타입을 사용하는 스크립트는 컴파일되더라도 호스트에서 실제 카메라에 연결되지 않으므로, 바인딩이 다시 제공될 때까지 이 타입에 의존하는 기능은 구현하지 않습니다.
+CCK에서 `PlayerCamera`와 `PortableCamera`를 제공하는 `CVR.CVRCamera` 선언은 여전히 남아 있지만, CCK 4.0.3-Preview.2-WASM과 게임의 public-scripting 브랜치 빌드(2026-12-08, 빌드 27217775, 스크립팅을 지원하는 2026.4.0 정식 릴리스)에는 이 타입의 호스트 바인딩이 없습니다. 이 타입을 사용하는 스크립트는 컴파일되더라도 호스트에서 실제 카메라에 연결되지 않으므로, 바인딩이 다시 제공될 때까지 이 타입에 의존하는 기능은 구현하지 않습니다.
 
 ## 카메라 스텁의 선언 [#what-the-stub-declares]
 

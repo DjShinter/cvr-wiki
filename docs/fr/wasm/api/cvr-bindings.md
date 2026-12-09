@@ -3,14 +3,14 @@ title: Fonctions hôtes de CVR
 description: Référence de tous les imports du module WASM de CVR (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage), avec les éditeurs de liens qui les exposent et les contrôles d’accès applicables.
 tags: [wasm, api, cvr]
 source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
-sourceHash: "0faae41ce16c"
+sourceHash: "95a35387bbbf"
 ---
 
 Toutes les fonctions propres à CVR que les scripts peuvent appeler, qu’elles concernent les joueurs, les props, le réseau ou le stockage de fichiers, passent par le module d’importation `CVR`. Ce module regroupe 226 fonctions hôtes écrites à la main, dont les noms suivent le modèle de `Player_fn_GetUserId_1`.
 
 Les liaisons World, WorldSettings, WorldPermissions et FileStorage sont réservées aux scripts de monde. Les autres sont accessibles aux scripts de monde, de prop et d’avatar. La plupart des méthodes de lecture s’exécutent sans appeler `CheckAccess`, et les méthodes de modification contrôlent le propriétaire et la portée.
 
-Les tableaux correspondent au CCK 4.0.3-Preview.2-WASM (module WASM 0.0.86) et au jeu sur la branche public-scripting (build 27001621 du 28 novembre 2026). Le module du CCK importe chacune des 226 fonctions sous le nom qu’elle porte dans le jeu. Comme ce module déclare aussi 12 imports `CVRClone_*` dépourvus de définition dans le jeu, les scripts qui emploient `CVR.CVRClone` compilent, mais les appels aboutissent à des implémentations vides dans tous les contextes (voir [API non exposées](not-exposed.md#in-the-module-but-not-callable)).
+Les tableaux correspondent au CCK 4.0.3-Preview.2-WASM (module WASM 0.0.86) et à la version stable 2026.4.0 avec prise en charge des scripts (build 27217775 du 8 décembre 2026, branche public-scripting). Le module du CCK importe chacune des 226 fonctions sous le nom qu’elle porte dans le jeu. Comme ce module déclare aussi 12 imports `CVRClone_*` dépourvus de définition dans le jeu, les scripts qui emploient `CVR.CVRClone` compilent, mais les appels aboutissent à des implémentations vides dans tous les contextes (voir [API non exposées](not-exposed.md#in-the-module-but-not-callable)).
 
 ## Conventions [#conventions]
 

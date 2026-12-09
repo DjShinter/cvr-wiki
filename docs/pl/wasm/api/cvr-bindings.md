@@ -3,12 +3,12 @@ title: Funkcje hosta CVR
 description: Wykaz importów modułu WASM CVR (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage) z informacją o dostępności w linkerach i zasadach sprawdzania dostępu.
 tags: [wasm, api, cvr]
 source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
-sourceHash: "0faae41ce16c"
+sourceHash: "95a35387bbbf"
 ---
 
 Skrypty korzystają z funkcji charakterystycznych dla ChilloutVR przez moduł importu `CVR`, który obejmuje między innymi obsługę graczy i propów, komunikację sieciową oraz przechowywanie plików. Zawiera 226 ręcznie napisanych funkcji hosta o nazwach takich jak `Player_fn_GetUserId_1`. Z powiązań World, WorldSettings, WorldPermissions i FileStorage mogą korzystać wyłącznie skrypty światów, a z pozostałych również skrypty propów i avatarów. Większość metod odczytu pomija `CheckAccess`, natomiast metody zmieniające stan sprawdzają właściciela i zakres dostępu.
 
-Poniższe zestawienie dotyczy CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86) oraz buildu gry z gałęzi public-scripting z 2026-11-28 (build 27001621). Moduł CCK importuje wszystkie 226 funkcji pod nazwami z gry. Deklaruje również 12 importów `CVRClone_*`, których gra nie definiuje. Kod odwołujący się do `CVR.CVRClone` można skompilować, a w każdym rodzaju skryptu dostępna jest dla niego tylko pusta implementacja (zobacz [Niedostępne API](not-exposed.md#in-the-module-but-not-callable)).
+Poniższe zestawienie dotyczy CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86) oraz buildu gry (public-scripting 2026-12-08, build 27217775, stabilne wydanie 2026.4.0 z obsługą skryptów). Moduł CCK importuje wszystkie 226 funkcji pod nazwami z gry. Deklaruje również 12 importów `CVRClone_*`, których gra nie definiuje. Kod odwołujący się do `CVR.CVRClone` można skompilować, a w każdym rodzaju skryptu dostępna jest dla niego tylko pusta implementacja (zobacz [Niedostępne API](not-exposed.md#in-the-module-but-not-callable)).
 
 ## Nazwy importów i oznaczenia w tabelach [#conventions]
 

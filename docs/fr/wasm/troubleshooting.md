@@ -2,7 +2,7 @@
 title: Dépannage des scripts WASM
 description: Symptômes, causes et solutions pour les problèmes les plus fréquents à la compilation et à l’exécution des scripts WASM de CVR.
 tags: [wasm, troubleshooting]
-sourceHash: "9e8248ab9852"
+sourceHash: "46b629471d2f"
 ---
 
 Cette page décrit les problèmes les plus courants lors de l’écriture de scripts WASM pour CVR, en précisant dans chaque cas comment les reconnaître, ce qui les provoque et ce qu’il faut corriger. Elle couvre les échecs à la compilation dans Unity ou à la publication par le CCK, les erreurs en jeu et les problèmes de logique liés aux autorisations, à la sérialisation, au réseau et au stockage.
@@ -54,8 +54,8 @@ Le tableau recense les causes les plus fréquentes lorsqu’un appel reste sans 
 | Cause | Que vérifier |
 | --- | --- |
 | La fonction est réservée aux mondes et le script tourne dans un prop ou un avatar. L’éditeur de liens des props ne fournit pas cette fonction, donc l’import est remplacé par une implémentation vide. | [Liaisons disponibles](api/bindings-surface.mdx) et [Architecture](architecture.md#what-only-the-world-linker-has). |
-| Aucune liaison n’expose cette fonction dans le client. | Recherchez dans le jeu la classe de liaison du type (par exemple `WasmScripting.Bindings.UnityEngine.TransformLinks`) ou les classes de liaison propres à CVR (`PlayerBindings` et les classes apparentées). |
-| Seules certaines surcharges sont exposées aux props et aux avatars et vous en appelez une autre. Aucun membre ne présente ce cas dans la version actuelle du jeu. Cette cause ne s’appliquera que si une version ultérieure introduit cette restriction. | Le badge du membre sur sa [page de référence](api/types/) indique la surcharge utilisable. |
+| Aucune liaison n’expose cette fonction dans le client. | Recherchez dans le jeu la classe de liaison du type (par exemple `WasmScripting.Bindings.UnityEngine.TransformLinks`), la classe de liaison de compatibilité `WasmScripting.Bindings.Legacy2022.Legacy2022Links` ou les classes de liaison propres à CVR (`PlayerBindings` et les classes apparentées). |
+| La surcharge appelée ne fait pas partie de celles qui sont exposées aux props et aux avatars. Dans la version actuelle du jeu, c’est le cas de `new Texture2D(...)` et de `Graphics.DrawMeshInstanced`, dont seule la surcharge ajoutée par les imports de compatibilité avec Unity 2022 est exposée aux props. | Le badge du membre sur sa [page de référence](api/types/) indique la surcharge utilisable. |
 | Le module du CCK déclare l’API, mais le jeu ne fournit aucune liaison pour elle (`CVR.CVRClone`). | [API non exposées](api/not-exposed.md#in-the-module-but-not-callable). |
 | Un appel à une implémentation vide a renvoyé un objet. La référence `0` renvoyée par l’appel passe le test de nullité. L’appel suivant sur cette référence échoue ou agit sur un autre objet. | Vérifiez le type de contenu avant l’appel. |
 | Le nom d’une méthode d’événement diffère de celui dans `UnityEvents` ou `GameEvents`. | Utilisez `OnWorldPermissionsChanged`. Le nom `OnPermissionsResult` ne déclenche aucun appel. |

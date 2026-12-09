@@ -2,7 +2,7 @@
 title: Solução de problemas
 description: Diagnóstico e correção das falhas mais comuns na compilação e na execução de scripts WASM no ChilloutVR.
 tags: [wasm, troubleshooting]
-sourceHash: "9e8248ab9852"
+sourceHash: "46b629471d2f"
 ---
 
 Os problemas mais comuns em scripts WASM para o ChilloutVR incluem falhas de build (no Unity ou na etapa de publicação do CCK), falhas em tempo de execução no jogo e erros de lógica relacionados a permissões, serialização, rede e armazenamento. O diagnóstico de cada problema parte dos sintomas e indica o que causa a falha e como corrigi-la.
@@ -54,8 +54,8 @@ Quando uma chamada não produz efeito nem deixa registro no log, as causas mais 
 | Causa | O que verificar |
 | --- | --- |
 | A função é exclusiva de mundos e você a chamou de um prop ou avatar. O linker de props não oferece a função, então a importação recebe uma implementação vazia. | Consulte [Bindings disponíveis](api/bindings-surface.mdx) e [Arquitetura](architecture.md#what-only-the-world-linker-has). |
-| A função não tem binding neste cliente. | Procure no jogo a classe que registra os bindings do tipo, como `WasmScripting.Bindings.UnityEngine.TransformLinks`, ou procure nas classes de bindings do CVR, como `PlayerBindings`. |
-| Só algumas sobrecargas têm binding para props e avatares, e você chamou outra. Na build atual do jogo, nenhum membro faz essa distinção, então o caso só se aplica se uma build futura introduzi-la. | O selo do membro na página da [Referência de tipos](api/types/) indica qual sobrecarga funciona. |
+| A função não tem binding neste cliente. | Procure no jogo a classe que registra os bindings do tipo, como `WasmScripting.Bindings.UnityEngine.TransformLinks`, a classe de compatibilidade `WasmScripting.Bindings.Legacy2022.Legacy2022Links` ou as classes de bindings do CVR, como `PlayerBindings`. |
+| A chamada usa uma sobrecarga sem binding para props ou avatares. Na build atual do jogo, isso ocorre com `new Texture2D(...)` e `Graphics.DrawMeshInstanced`, que em props só têm a sobrecarga registrada pelas importações para compatibilidade com o Unity 2022. | O selo do membro na página da [Referência de tipos](api/types/) indica qual sobrecarga funciona. |
 | O módulo do CCK declara a API, mas o jogo não registra bindings para ela (`CVR.CVRClone`). | Consulte [APIs não expostas](api/not-exposed.md#in-the-module-but-not-callable). |
 | Uma chamada com implementação vazia retornou um objeto. A implementação retorna o identificador interno `0`. Como ele não é nulo, a checagem passa e a próxima chamada falha ou age sobre outro objeto. | Verifique o tipo de conteúdo antes de fazer a chamada, pois o retorno não distingue esse caso. |
 | O nome do método de evento difere do nome em `UnityEvents` ou `GameEvents`. | O nome correto é `OnWorldPermissionsChanged`. Se você usou `OnPermissionsResult`, corrija o nome. |

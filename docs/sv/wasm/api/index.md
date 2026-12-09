@@ -3,12 +3,12 @@ title: API-referens
 description: Anrop från WASM-skript i CVR, namngivning av importer och skillnader mellan bindningarna för världs-, prop- och avatarskript.
 tags: [wasm, api, reference]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a2f8c283798a"
+sourceHash: "6a68d70e660f"
 ---
 
 Ett C#-skript kan anropa Unity-typer och ett fåtal CVR-typer (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking`, ...), och vid kompileringen blir varje sådant anrop en WASM-import. Spelet slår upp importen i världslänkaren för världsskript och i proplänkaren för prop- och avatarskript. Utöver proplänkarens bindningar ger världslänkaren stöd för att skapa objekt och åtkomst till renderingens och fysikens globala tillstånd, GPU-beräkningar, `Input` och API:erna World, WorldSettings, WorldPermissions och FileStorage.
 
-Referensen gäller CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86) tillsammans med spelbuilden public-scripting från 2026-11-28 (build-ID 27001621).
+Referensen gäller CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86) tillsammans med spelbuilden public-scripting från 2026-12-08 (build-ID 27217775), den stabila versionen 2026.4.0 med skriptstöd.
 
 ## Översikt över API-referensen [#pages-in-this-section]
 
@@ -56,15 +56,16 @@ Vid start skapar `WasmManager` två `Linker`-objekt med en gemensam `Engine`. `B
 | Bindningsgrupp | Världsskript | Propskript | Avatarskript |
 | --- | --- | --- | --- |
 | Genererade Unity-bindningar (de flesta typer) | Ja | Ja, om åtkomstkontrollen godkänner anropet | Kastar undantag (se nedan) |
-| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, konstruktorerna för `RenderParams` och alla anrop till `Graphics` | Ja | Nej (stubbar) | Nej (stubbar) |
+| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, konstruktorerna för `RenderParams` och alla anrop till `Graphics` utom överlagringen av `DrawMeshInstanced` med tolv argument | Ja | Nej (stubbar) | Nej (stubbar) |
 | Medlemmar som bara fungerar i världar trots att typen finns i båda länkarna (objektkonstruktorer, skrivmetoder för globalt tillstånd, direkt rendering) | Ja | Nej (stubbar) | Nej (stubbar) |
 | `Object.Instantiate`, `GameObject.AddComponent` (handskrivna) | Ja | Nej (stubbar) | Nej (stubbar) |
+| Kompatibilitetsimporter för Unity 2022 (`Rigidbody.velocity`, `drag`, `PhysicMaterial`, `Object.GetInstanceID` med flera, se [Kompatibilitetsimporter](unity-surface.md#compatibility-imports)) | Ja | Ja, om åtkomstkontrollen godkänner anropet | Kastar undantag |
 | `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (handskrivna, utan åtkomstkontroll) | Ja | Ja | Ja |
 | `Object.Destroy`, `GameObject.GetComponent*` (handskrivna) | Ja | Ja, om åtkomstkontrollen godkänner anropet | Kastar undantag |
 | `CVR` (Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils) | Ja | Ja | Ja (se nedan) |
 | `CVR` (World, WorldSettings, WorldPermissions, FileStorage) | Ja (alla medlemmar i `World` kastar `NotImplementedException`) | Nej (stubbar) | Nej (stubbar) |
 
-Även Unity-typer med bindningar i båda länkarna har medlemmar som bara fungerar i världar, eftersom de skapar objekt eller ändrar globalt tillstånd. Dit hör exempelvis `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`, `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, alla skrivmetoder i `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, skrivmetoderna för skugginställningar i `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` och metoderna för kommandobuffertar. I [Bindningsöversikten](bindings-surface.mdx) är medlemmarna ordnade efter typ.
+Även Unity-typer med bindningar i båda länkarna har medlemmar som bara fungerar i världar, eftersom de skapar objekt eller ändrar globalt tillstånd. Dit hör exempelvis `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()` (alla överlagringar utom en), `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, alla skrivmetoder i `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, skrivmetoderna för skugginställningar i `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` och metoderna för kommandobuffertar. I [Bindningsöversikten](bindings-surface.mdx) är medlemmarna ordnade efter typ.
 
 En modul för en prop eller avatar kan läsas in även om den importerar en funktion som bara fungerar i världar. Innan modulen instansieras kopplar `WasmVM.FillNonLinkedWithEmptyStubs` varje import som saknar definition till en stubb som nollställer returvärdet. Anropet får då ingen effekt och returnerar `0`, `false`, en nollställd struktur eller en tom sträng utan att kasta något undantag. Om anropet ska returnera ett objekt får modulen handtaget `0` och kapslar in det i ett objekt, eftersom endast `-1` betyder null. Resultatet klarar därmed en nullkontroll trots att det begärda objektet aldrig returnerades.
 
@@ -110,6 +111,7 @@ För resultat med variabel längd, som strängar och arrayer, anropar värden mo
 | `CVRScriptContext` | Fastställande av objektkontext och ägarkontext. |
 | `WasmAccessManager` | Hantering av handtag och åtkomstomfång samt `CheckAccess`. |
 | `RegisterBindings` | `RegisterWorld` och `RegisterProp`. |
+| `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Kompatibilitetsimporter för Unity 2022 som registreras i båda länkarna. |
 
 ## Vidare läsning [#related]
 

@@ -2,7 +2,7 @@
 title: Convenciones de la API
 description: Motivo del uso de métodos Get y Set en CVR, conservación de las propiedades de Unity y cambios en la API de WASM.
 tags: [wasm, api, conventions]
-sourceHash: "a50cd7b5125a"
+sourceHash: "eef1bdecd454"
 ---
 
 Las API de CVR usan métodos explícitos `Get*()` y `Set*()` para hacer visible el costo que supone convertir y transferir datos en cada llamada, mientras que UnityEngine y las bibliotecas mantienen el acceso habitual mediante propiedades. Durante las pruebas cerradas, la API disponible sigue evolucionando e introduce cambios incompatibles de vez en cuando. Esta página permite comprobar si una propiedad ha pasado a ser un método.
@@ -63,7 +63,7 @@ portal.SetPosition(newPos);               // method
 bool     anchored = portal.IsAnchored();  // method
 ```
 
-`CVR.World` también conserva las propiedades `Name` y `ContentId`, que podrían convertirse en métodos `Get*()` en una futura versión preliminar. En la versión de public-scripting del 28 de noviembre de 2026 (ID de compilación 27001621), las tres funciones del anfitrión de `World` lanzan `NotImplementedException`.
+`CVR.World` también conserva las propiedades `Name` y `ContentId`, que podrían convertirse en métodos `Get*()` en una futura versión preliminar. En la versión de public-scripting del 8 de diciembre de 2026 (ID de compilación 27217775), las tres funciones del anfitrión de `World` lanzan `NotImplementedException`.
 
 ### Propiedades de UnityEngine y TMPro [#unityengine--tmpro-unchanged]
 

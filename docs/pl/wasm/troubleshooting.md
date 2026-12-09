@@ -2,7 +2,7 @@
 title: Rozwiązywanie problemów z WASM
 description: Objawy, przyczyny i rozwiązania najczęstszych problemów z budowaniem i działaniem skryptów CVR WASM.
 tags: [wasm, troubleshooting]
-sourceHash: "9e8248ab9852"
+sourceHash: "46b629471d2f"
 ---
 
 Ten przewodnik opisuje objawy, przyczyny i rozwiązania problemów, które najczęściej pojawiają się przy pisaniu skryptów CVR WASM. Obejmuje budowanie w Unity wraz z etapem publikowania przez CCK, działanie skryptów w grze oraz błędy w logice uprawnień, serializacji, komunikacji sieciowej i przechowywania plików.
@@ -54,8 +54,8 @@ Jeśli wywołanie nie przynosi efektu ani nie zostawia wpisu w logu, zwykle zach
 | Przyczyna | Sposób sprawdzenia |
 | --- | --- |
 | Funkcja jest dostępna tylko w światach, a skrypt działa w propie lub avatarze. Linker propa nie udostępnia funkcji, więc import wskazuje na pustą implementację. | Szczegóły w artykułach [Wykaz powiązań API](api/bindings-surface.mdx) i [Architektura](architecture.md#what-only-the-world-linker-has). |
-| W tej wersji klienta funkcja nie ma żadnego powiązania. | Poszukaj w grze klasy powiązań danego typu, na przykład `WasmScripting.Bindings.UnityEngine.TransformLinks`, albo sprawdź klasy powiązań CVR, takie jak `PlayerBindings`. |
-| Skrypt wywołuje przeciążenie spoza tych, które mają powiązania w propach i avatarach. W bieżącym buildzie gry żadna składowa nie różnicuje dostępu w ten sposób. Ten przypadek będzie miał znaczenie tylko wtedy, gdy pojawi się w przyszłym buildzie. | W [dokumentacji typów](api/types/) oznaczenie przy danej składowej wskazuje, które przeciążenie działa. |
+| W tej wersji klienta funkcja nie ma żadnego powiązania. | Poszukaj w grze klasy powiązań danego typu, na przykład `WasmScripting.Bindings.UnityEngine.TransformLinks`, klasę zapewniającą zgodność `WasmScripting.Bindings.Legacy2022.Legacy2022Links` lub klasy powiązań CVR, takie jak `PlayerBindings`. |
+| Skrypt wywołuje przeciążenie spoza tych, które mają powiązania w propach i avatarach. W bieżącym buildzie gry dotyczy to `new Texture2D(...)` i `Graphics.DrawMeshInstanced`. W propach powiązania mają jedynie przeciążenia dodane przez importy zapewniające zgodność z Unity 2022. | W [dokumentacji typów](api/types/) oznaczenie przy danej składowej wskazuje, które przeciążenie działa. |
 | Moduł CCK deklaruje API, dla którego gra nie udostępnia powiązania (`CVR.CVRClone`). | Zobacz [Niedostępne API](api/not-exposed.md#in-the-module-but-not-callable). |
 | Wywołanie pustej implementacji zwraca obiekt o uchwycie `0`, którego sprawdzenie pod kątem wartości null nie wykrywa. Kolejne wywołanie na tym obiekcie kończy się więc błędem albo działa na innym, niepowiązanym obiekcie. | Sprawdź typ zawartości przed wywołaniem, zamiast polegać na sprawdzeniu zwróconej wartości. |
 | Nazwa metody obsługi zdarzenia nie odpowiada dokładnie wpisowi w typie wyliczeniowym `UnityEvents` lub `GameEvents`. | Użyj nazwy `OnWorldPermissionsChanged` zamiast `OnPermissionsResult`. |

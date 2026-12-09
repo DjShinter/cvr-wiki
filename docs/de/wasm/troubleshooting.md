@@ -2,7 +2,7 @@
 title: Fehlerbehebung
 description: Typische Build- und Laufzeitfehler in CVR-WASM-Skripten, ihre Ursachen und Möglichkeiten zur Behebung.
 tags: [wasm, troubleshooting]
-sourceHash: "9e8248ab9852"
+sourceHash: "46b629471d2f"
 ---
 
 Anhand der Symptome lassen sich typische Fehler bei der Entwicklung von CVR-WASM-Skripten eingrenzen und gezielt beheben. Dazu gehören Fehler beim Build in Unity oder beim Publish-Schritt des CCK, Laufzeitfehler in CVR sowie Probleme in der Skriptlogik für Berechtigungen, Serialisierung, Netzwerk und Speicherung.
@@ -54,8 +54,8 @@ Wenn ein Aufruf wirkungslos bleibt und das Log keinen Eintrag dazu enthält, kom
 | Ursache | Prüfung |
 | --- | --- |
 | Die Funktion ist auf Welten beschränkt, das Skript läuft jedoch in einem Prop oder Avatar. Da die Funktion im Prop-Linker fehlt, ist der Import mit einem leeren Stub belegt. | [Bindungsübersicht](api/bindings-surface.mdx) und [Architektur](architecture.md#what-only-the-world-linker-has). |
-| Der Client bindet die Funktion überhaupt nicht. | Die Bindung lässt sich im Spiel am Binder des Typs, etwa `WasmScripting.Bindings.UnityEngine.TransformLinks`, oder an den CVR-Binderklassen wie `PlayerBindings` prüfen. |
-| Eine aufgerufene Überladung gehört nicht zu denen, die für Props und Avatare gebunden sind. Im aktuellen Spiel-Build gibt es kein API-Element mit einer solchen Aufteilung. Dieser Fall wird erst relevant, wenn ein späterer Build sie einführt. | Das Badge auf der Seite des API-Elements in der [Typreferenz](api/types/) nennt die nutzbare Überladung. |
+| Der Client bindet die Funktion überhaupt nicht. | Die Bindung lässt sich im Spiel am Binder des Typs, etwa `WasmScripting.Bindings.UnityEngine.TransformLinks`, am Kompatibilitätsbinder `WasmScripting.Bindings.Legacy2022.Legacy2022Links` oder an den CVR-Binderklassen wie `PlayerBindings` prüfen. |
+| Eine aufgerufene Überladung gehört nicht zu denen, die für Props und Avatare gebunden sind. Im aktuellen Spiel-Build betrifft das `new Texture2D(...)` und `Graphics.DrawMeshInstanced`. Für Props ist jeweils nur die Überladung gebunden, die über die Kompatibilitätsimporte für Unity 2022 bereitsteht. | Das Badge auf der Seite des API-Elements in der [Typreferenz](api/types/) nennt die nutzbare Überladung. |
 | Das CCK-Modul deklariert eine API, für die das Spiel keine Bindung bereitstellt (`CVR.CVRClone`). | [Nicht verfügbare APIs](api/not-exposed.md#in-the-module-but-not-callable). |
 | Der Aufruf eines Stubs hat ein Objekt mit dem Handle `0` zurückgegeben. Da dieses Handle nicht als null gilt, schlägt die Nullprüfung nicht an. Der nächste Aufruf kann deshalb fehlschlagen oder auf ein anderes, unbeteiligtes Objekt wirken. | Maßgeblich ist der Inhaltstyp vor dem Aufruf. Eine nachträgliche Prüfung des Rückgabewerts reicht hier nicht aus. |
 | Der Name einer Ereignismethode weicht vom Eintrag in `UnityEvents` oder `GameEvents` ab. | Der korrekte Name lautet `OnWorldPermissionsChanged`. Der Name `OnPermissionsResult` wird nicht erkannt. |

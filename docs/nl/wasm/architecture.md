@@ -3,7 +3,7 @@ title: Architectuur
 description: De opbouw van de WASM-runtime in CVR met een gedeelde Wasmtime-engine, afzonderlijke linkers voor hostbindings en één Store per hoofdobject van de content.
 tags: [wasm, architecture]
 source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
-sourceHash: "98627a8e8659"
+sourceHash: "00438b7d8e22"
 ---
 
 CVR maakt per sessie één gedeelde Wasmtime-`Engine` en twee `Linker`-objecten aan. Modules van werelden krijgen een instantie via de wereldlinker. Voor props en avatars gebruikt CVR de proplinker, waarin alleen de imports ontbreken die zijn voorbehouden aan werelden. Elk hoofdobject van de content met een gecompileerde module krijgt een eigen `Store` en `Instance`. Overschrijdt een aanroep het rekenbudget in milliseconden, dan onderbreekt CVR de uitvoering via het epochmechanisme van Wasmtime. Die opbouw verklaart waarom sommige aanroepen in een prop anders werken dan in een wereld en welke rol handles spelen.
@@ -71,14 +71,14 @@ Welke linker de VM gebruikt, bepaalt `WasmScriptingBridge` aan de hand van het c
 | Prop | `SetupWasmOnGameObject`, als onderdeel van het laden van de content | `WasmManager.PropLinker` |
 | Avatar | `SetupWasmOnGameObject`, als onderdeel van het laden van de content | `WasmManager.PropLinker` |
 
-In de testmodus van de CCK kiest de Unity-editor de linker op dezelfde manier, op basis van `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
+Die klasse geeft de gekozen linker door aan `WasmVM.Setup`. In de testmodus van de CCK kiest de Unity-editor de linker op dezelfde manier, op basis van `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
 
 ### Bindings die alleen in de wereldlinker staan [#what-only-the-world-linker-has]
 
 | Groep | API-elementen |
 | --- | --- |
-| Volledige bindingklassen | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` en `AvatarBuilder`. |
-| Objecten aanmaken | `Object.Instantiate*`, `GameObject.AddComponent`, constructors zoals `new GameObject`, `new Material`, `new Mesh`, `new Texture2D` en `new RenderTexture`, en factorymethoden zoals `RenderTexture.GetTemporary`, `Sprite.Create` en `AudioClip.Create`. |
+| Volledige bindingklassen | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` en `AvatarBuilder`. De compatibiliteitsimports voegen één overload van `Graphics.DrawMeshInstanced` en `RenderParams.lightProbeProxyVolume` toe aan de proplinker. |
+| Objecten aanmaken | `Object.Instantiate*`, `GameObject.AddComponent`, constructors zoals `new GameObject`, `new Material`, `new Mesh`, `new Texture2D` (alle overloads op één na) en `new RenderTexture`, en factorymethoden zoals `RenderTexture.GetTemporary`, `Sprite.Create` en `AudioClip.Create`. |
 | Globale toestand wijzigen | De setters van `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Physics2D.gravity`, `Time.timeScale`, de schaduwinstellingen in `QualitySettings`, `Random.InitState`, registratie van `NavMesh`-gegevens en links, en `NavMeshSurface.BuildNavMesh`. |
 | Rechtstreeks renderen | `Camera.Render*`, commandobuffers voor camera’s, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels`, `GraphicsBuffer.SetData` en `GetData`. |
 | CVR-API’s | `World`, `WorldSettings`, `WorldPermissions` en `FileStorage`. |
@@ -95,7 +95,7 @@ Bij aanroepen die een aparte omzetting van gegevens tussen gast en host of extra
 
 Bij Unity-aanroepen met een hoger risico controleren en begrenzen beveiligingsklassen de argumenten (`WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards`, `WasmInputGate`). De [beveiligingscontroles onder Limieten](limits.md#guards) geven de grenzen per klasse.
 
-Eerdere builds registreerden in beide linkers ook `Legacy2022Links`, een bindingklasse voor compatibiliteit met Unity 2022. De huidige build registreert die klasse niet meer, waardoor de oudere importnamen nu bij lege stubs uitkomen. De betreffende namen staan onder [Niet beschikbaar](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds).
+Het spel bevat ook de bindingklasse `WasmScripting.Bindings.Legacy2022.Legacy2022Links` voor compatibiliteit met Unity 2022. Zowel `RegisterWorld` als `RegisterProp` roept die klasse als laatste aan en staat toe dat nieuwe definities bestaande linkerdefinities met dezelfde naam overschrijven. De klasse koppelt de oude importnamen die de CCK-module nog gebruikt (`Rigidbody_get_velocity_1`, `PhysicMaterial_*`, `Object_fn_GetInstanceID_1` en ongeveer 130 andere) in beide linkers op dezelfde manier aan API-elementen van Unity 6. De namen staan onder [Compatibiliteitsimports](api/unity-surface.md#compatibility-imports).
 
 Het patroon voor importnamen is `<Type>_<kind>_<Member>_<overload>`, zoals in `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` en `GameObject_ctor_2`. CVR-API’s gebruiken de importmodule `CVR` (`Player_fn_GetUserId_1`), terwijl Unity-API’s een module gebruiken die de naam van hun naamruimte draagt (`UnityEngine`, `TMPro`, enzovoort).
 

@@ -2,7 +2,7 @@
 title: 프롭 컨텍스트와 예제
 description: "프롭에서 WASM 스크립트가 사용할 수 있는 기능과 제약, 프롭에 적합한 구현 방법을 설명합니다."
 tags: [wasm, examples, prop]
-sourceHash: "e6a9eda3d479"
+sourceHash: "8fc481508a6d"
 ---
 
 프롭을 로드한 모든 클라이언트에서 해당 프롭의 스크립트가 실행됩니다. 범위 검사를 통과하는 변경은 프롭 자체의 계층 구조에 한정되며, 월드나 아바타, 다른 프롭은 수정할 수 없습니다. 프롭을 소환한 플레이어의 클라이언트는 소유자 컨텍스트가 `Self`이므로 해당 프롭을 제거할 수 있습니다. 프롭이 사라질 때는 스크립트의 상태도 전부 초기화됩니다.
@@ -17,7 +17,7 @@ sourceHash: "e6a9eda3d479"
 
 ## 프롭 스크립트의 제약 [#what-prop-scripts-cannot-do]
 
-`FileStorage`, `WorldPermissions`, `WorldSettings`, `World`는 월드에만 바인딩되므로 프롭 모듈에서는 호출해도 아무 동작도 하지 않는 빈 스텁입니다. 월드 전용 Unity 타입(`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`)도 프롭에서는 사용할 수 없습니다. 오브젝트를 생성할 수도 없으며, `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()`와 모든 텍스처 생성자는 프롭에서 스텁으로 동작합니다.
+`FileStorage`, `WorldPermissions`, `WorldSettings`, `World`는 월드에만 바인딩되므로 프롭 모듈에서는 호출해도 아무 동작도 하지 않는 빈 스텁입니다. 월드 전용 Unity 타입(`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`)도 프롭에서는 사용할 수 없지만, `Graphics.DrawMeshInstanced` 오버로드 하나와 `RenderParams.lightProbeProxyVolume`은 예외입니다. 오브젝트 생성에 쓰이는 `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()`와 텍스처 생성자도 프롭에서는 스텁으로 동작합니다. 단, 게임의 Unity 2022 호환 임포트가 프롭에도 바인딩하는 `new PhysicMaterial(...)`과 인수 8개를 받는 `new Texture2D(...)` 오버로드는 사용할 수 있습니다.
 
 `Prop.Destroy()` 바인딩에는 소유자 컨텍스트가 `Self`여야 한다는 조건이 있으므로, 프롭을 소환한 플레이어의 VM과 월드 스크립트만 호출할 수 있습니다. 프롭 스크립트는 프롭 루트 밖의 트랜스폼을 바꿀 수 없으며, 입력을 변경하는 `CVRInput.Set*`는 월드 VM에서만 적용됩니다.
 

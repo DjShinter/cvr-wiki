@@ -3,7 +3,7 @@ title: Permisos y control de acceso
 description: Control de acceso en WASM mediante el enlazador de mundos o de props y las comprobaciones de los contextos de propietario y de alcance en cada enlace de la API.
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "92bc3c43b6a5"
+sourceHash: "12ac8b74d05c"
 ---
 
 El acceso de un script de WASM se controla en dos capas. Primero, el tipo de contenido determina qué enlazador se usa, de modo que las API exclusivas de mundos no están disponibles para props ni avatares. Después, `WasmAccessManager.CheckAccess` compara el contexto de propietario del script y el alcance del objeto de destino con las máscaras fijadas en el código de cada enlace y lanza `WasmAccessDeniedException` si alguno queda fuera de su máscara.
@@ -43,7 +43,7 @@ El juego representa estos contextos con `CVRScriptObjectContext` y las demás en
 Aunque `Avatar` ya no es un valor de `CVRScriptObjectContext`, el contexto de objeto sigue determinando el presupuesto de cómputo descrito en [Límites](limits.md#compute-budget).
 
 :::caution[Acceso desde scripts de avatar en esta versión]
-El contexto de propietario de la raíz de un avatar es `None`, y ninguna máscara de propietario acepta `None`, ni siquiera `Any`. Por eso, en la versión public-scripting del 28 de noviembre de 2026 (ID de compilación 27001621), los scripts de avatar fallan al usar cualquier enlace que llame a `CheckAccess`. Esos scripts aún pueden usar los enlaces que prescinden de la comprobación, entre ellos la mayoría de los métodos de lectura de CVR (como `Player.GetAllPlayers` y `Avatar.GetWearer`) y las llamadas de red. En los enlaces generados de Unity, incluso una lectura sencilla como `Transform.position` provoca una excepción `WasmAccessDeniedException`. El fallo solo se manifiesta al probar el script en el cliente del juego, porque el modo de pruebas del editor del CCK siempre usa `Self` / `Any`.
+El contexto de propietario de la raíz de un avatar es `None`, y ninguna máscara de propietario acepta `None`, ni siquiera `Any`. Por eso, en la versión public-scripting del 8 de diciembre de 2026 (ID de compilación 27217775), los scripts de avatar fallan al usar cualquier enlace que llame a `CheckAccess`. Esos scripts aún pueden usar los enlaces que prescinden de la comprobación, entre ellos la mayoría de los métodos de lectura de CVR (como `Player.GetAllPlayers` y `Avatar.GetWearer`) y las llamadas de red. En los enlaces generados de Unity, incluso una lectura sencilla como `Transform.position` provoca una excepción `WasmAccessDeniedException`. El fallo solo se manifiesta al probar el script en el cliente del juego, porque el modo de pruebas del editor del CCK siempre usa `Self` / `Any`.
 :::
 
 ## Alcance del objeto de destino [#scope-of-a-target-object]

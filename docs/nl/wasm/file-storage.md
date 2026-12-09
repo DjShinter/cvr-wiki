@@ -3,7 +3,7 @@ title: Bestandsopslag
 description: Bestandsopslag tussen sessies voor CVR-wereldscripts, met de indeling op schijf, het door de gebruiker goedgekeurde opslagquotum en de afwijkingen in de huidige build.
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1c1571744847"
+sourceHash: "e0f2cca18d79"
 ---
 
 Alleen wereldscripts kunnen gegevens tussen sessies bewaren. Onder de map voor lokale toepassingsgegevens heeft elke wereld een map `ChilloutVR/WorldData/{worldId}/LocalStorage/`, waarin CVR elk bestand maskeert met XOR en een willekeurige sleutel van 128 bytes. Scripts gebruiken de oorspronkelijke naam, terwijl CVR op schijf de hash van die naam gebruikt. Zo dient de bestandsnaam als sleutel voor de opgeslagen gegevens. Het opslagquotum valt onder de wereldrechten en bedraagt 4 MB, tenzij de aanvraag een groter quotum vermeldt.
@@ -109,7 +109,7 @@ In de huidige build geeft `GetFiles` alle bestanden in `LocalStorage/` terug waa
 
 ## Verschillen in de huidige build van het spel [#differences-in-the-current-game-build]
 
-Het spel (public-scripting, build 27001621) gebruikt een oudere versie van `FileStorageManager` dan CCK 4.0.3-Preview.2-WASM. Omdat de testmodus in de editor de CCK-versie gebruikt, kan opslaan in het spel mislukken terwijl het in Play Mode wel lukt. Ga bij het schrijven van scripts uit van de kolom voor het spel.
+Het spel (public-scripting, 8 december 2026, build 27217775, de stabiele release 2026.4.0 met scripting) gebruikt nog steeds een oudere versie van `FileStorageManager` dan CCK 4.0.3-Preview.2-WASM. Omdat de testmodus in de editor de CCK-versie gebruikt, kan opslaan in het spel mislukken terwijl het in Play Mode wel lukt. Ga bij het schrijven van scripts uit van de kolom voor het spel.
 
 | Aanroep | Huidige build van het spel | CCK 4.0.3-Preview.2-WASM in de editor |
 | --- | --- | --- |

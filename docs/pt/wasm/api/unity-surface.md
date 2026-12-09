@@ -2,10 +2,10 @@
 title: API exposta do UnityEngine
 description: Geração e nomenclatura dos bindings do Unity e do TMPro, recursos exclusivos de mundos e limites impostos pelas verificações de acesso e classes de proteção.
 tags: [wasm, api, unity]
-sourceHash: "a862361b513a"
+sourceHash: "5b05b72aa3d9"
 ---
 
-Quando um script usa um tipo do Unity, a chamada passa por uma classe gerada para registrar bindings. Cada tipo com binding tem uma classe `<Type>Links`, cujos métodos `BindWorld` e `BindProp` registram os bindings em linkers distintos. Os scripts de mundo têm acesso a cerca de 6.970 funções do Unity, enquanto os de avatar e prop têm acesso a cerca de 6.640. A diferença está nos recursos exclusivos de mundos, que incluem a criação de objetos, as operações sobre o estado global, a computação na GPU e a renderização direta. Toda chamada passa por uma verificação de escopo, e as de maior risco passam também por classes de proteção que ajustam os valores aos limites permitidos ou os rejeitam.
+Quando um script usa um tipo do Unity, a chamada passa por uma classe gerada para registrar bindings. Cada tipo com binding tem uma classe `<Type>Links`, cujos métodos `BindWorld` e `BindProp` registram os bindings em linkers distintos. Os scripts de mundo têm acesso a cerca de 7.100 funções do Unity, enquanto os de avatar e prop têm acesso a cerca de 6.770. A diferença está nos recursos exclusivos de mundos, que incluem a criação de objetos, as operações sobre o estado global, a computação na GPU e a renderização direta. Toda chamada passa por uma verificação de escopo, e as de maior risco passam também por classes de proteção que ajustam os valores aos limites permitidos ou os rejeitam.
 
 Esta página explica como funcionam os bindings. A lista completa de tipos com binding está em [Bindings disponíveis](bindings-surface.mdx).
 
@@ -16,7 +16,7 @@ Esta página explica como funcionam os bindings. A lista completa de tipos com b
 | CCK e jogo | `WasmScripting.Bindings.<Namespace>` (por exemplo, `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`) | Uma classe gerada por tipo |
 | CCK e jogo | `WasmScripting.Bindings.Manual` | `DebugLinks`, `ObjectLinks`, `GameObjectLinks` e `GraphicsBufferLinks`, escritas à mão |
 | CCK e jogo | `WasmScripting` | Classes de proteção |
-| Só no jogo, na branch public-nightly | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Importações para compatibilidade com o Unity 2022. A build public-scripting não as registra. |
+| Só no jogo | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Importações para compatibilidade com o Unity 2022, registradas nos dois linkers. |
 
 O cabeçalho de `WasmScripting.Bindings.RegisterBindings` indica que o código é gerado automaticamente, e a rotina chama todas as classes que registram bindings. O CCK inclui uma cópia para executar scripts no modo de teste do editor, enquanto o cliente usa a cópia incluída no jogo.
 
@@ -26,17 +26,17 @@ Cada módulo de importação WASM que reúne bindings do Unity recebe o nome do 
 
 | Módulo de importação | Funções (linker de mundos) |
 | --- | --- |
-| `UnityEngine` | Cerca de 5.110 |
-| `TMPro` | 620 |
-| `UnityEngine.UI` | 558 |
+| `UnityEngine` | Cerca de 5.200 |
+| `TMPro` | 639 |
+| `UnityEngine.UI` | 559 |
 | `UnityEngine.Rendering` | 248 |
-| `UnityEngine.AI` | 203 |
+| `UnityEngine.AI` | 224 |
 | `UnityEngine.Animations` | 137 |
 | `Unity.AI.Navigation` | 71 |
 | `UnityEngine.Playables` | 17 |
 | `UnityEngine.EventSystems` | 6 |
 
-A contagem inclui as funções geradas na build do jogo. As classes escritas manualmente acrescentam outras, entre elas `Debug_fn_Log_1` e `Object_fn_Instantiate_1`.
+A contagem inclui as funções geradas na build do jogo, entre elas as [importações de compatibilidade](#compatibility-imports). As classes escritas manualmente acrescentam outras, entre elas `Debug_fn_Log_1` e `Object_fn_Instantiate_1`.
 
 Cada função recebe um nome no formato `<Type>_<kind>_<Member>_<overload>`.
 
@@ -71,7 +71,7 @@ A ausência de uma função no linker não impede o carregamento. Antes de insta
 
 ## Tipos exclusivos de mundos [#world-only-types]
 
-O método `BindProp` está vazio nas classes que registram os bindings de `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` e `AvatarBuilder`. Os bindings escritos manualmente para `GraphicsBuffer.SetData` e `GetData` também são exclusivos de mundos. Em builds anteriores, a classe de compatibilidade com o Unity 2022 restabelecia, para props, o acesso a dois membros, a sobrecarga de `Graphics.DrawMeshInstanced` com doze argumentos (a que termina em `Camera`, `LightProbeUsage` e `LightProbeProxyVolume`) e `RenderParams.lightProbeProxyVolume`. Como a build atual do jogo deixou de registrar essa classe, os dois membros ficaram sem binding e todas as chamadas de `Graphics` em props passaram a usar implementações vazias.
+O método `BindProp` está vazio nas classes que registram os bindings de `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` e `AvatarBuilder`. Os bindings escritos manualmente para `GraphicsBuffer.SetData` e `GetData` também são exclusivos de mundos. Como a classe de compatibilidade registra as mesmas funções nos dois linkers, ela restabelece o acesso a dois membros em props. São a sobrecarga de `Graphics.DrawMeshInstanced` com doze argumentos (a que termina em `Camera`, `LightProbeUsage` e `LightProbeProxyVolume`) e `RenderParams.lightProbeProxyVolume`. Para essa sobrecarga de `DrawMeshInstanced` funcionar em um prop, a malha, o material, o bloco de propriedades, a câmera e o volume de sondas precisam pertencer ao conteúdo do próprio prop ou ser nulos. As demais chamadas de `Graphics` e todos os construtores de `RenderParams` usam implementações vazias em props.
 
 ## Membros exclusivos de mundos [#world-only-members]
 
@@ -80,7 +80,7 @@ Mesmo nas classes compartilhadas pelos dois linkers, alguns membros ficam de for
 | Grupo | Membros |
 | --- | --- |
 | Criação de objetos | `Object.Instantiate` (as quatro sobrecargas) e `GameObject.AddComponent` (binding escrito à mão, `BindWorldOnly`) |
-| Criação de objetos | Construtores de `GameObject`, `Material`, `Mesh`, `Texture2D` (todas as sobrecargas), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer` e `RenderParams`. `new PhysicMaterial(...)` tinha binding para props pela classe de compatibilidade. Na build atual do jogo, esse construtor não tem binding para nenhum tipo de conteúdo. |
+| Criação de objetos | Construtores de `GameObject`, `Material`, `Mesh`, `Texture2D` (todas as sobrecargas, exceto `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer` e `RenderParams`. A classe de compatibilidade registra `new PhysicMaterial(...)` e o construtor de `Texture2D` com oito argumentos nos dois linkers, por isso ambos funcionam em props. |
 | Criação de objetos | Métodos de fábrica `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` / `ReleaseTemporary`, `Texture2D.PackTextures` e `Collider2D.CreateMesh` |
 | Estado global | Todos os métodos de escrita de `RenderSettings` (neblina, iluminação ambiente, skybox, sol e reflexos) |
 | Estado global | `Shader.SetGlobal*` |
@@ -148,9 +148,22 @@ Quando o mundo é descarregado, `WasmGlobalStateGuards.RestoreAll` restaura o es
 
 ## Importações para compatibilidade com o Unity 2022 [#compatibility-imports]
 
-Em builds anteriores, o jogo registrava `Legacy2022Links.Register` ao final de `RegisterWorld` e de `RegisterProp`, permitindo que um registro posterior no linker substituísse um anterior. A classe definia cerca de 130 nomes de importação dos bindings antigos do Unity 2022 para que módulos compilados com a API anterior continuassem a encontrar essas funções no linker. Entre eles estavam `PhysicMaterial_*` (o tipo se chama `PhysicsMaterial` no Unity 6), `OffMeshLink_*`, `NavMeshLinkInstance_*`, membros antigos de `Physics2D` e `Rigidbody2D` e vários membros de `TMP_Text`. A classe era exclusiva do jogo e nunca fez parte do CCK.
+O módulo WASM do CCK foi gerado para o Unity 2022, enquanto o jogo roda no Unity 6, que renomeou vários desses membros ou alterou suas assinaturas. Tanto `RegisterBindings.RegisterWorld` quanto `RegisterBindings.RegisterProp` chamam `WasmScripting.Bindings.Legacy2022.Legacy2022Links.Register` ao final e permitem que os novos registros substituam os anteriores. Assim, as mesmas 134 funções são registradas no linker de mundos e no de props. Essa classe é exclusiva do jogo e tem registro tanto na build public-scripting quanto na public-nightly.
 
-A build public-scripting que esta wiki acompanha já não registra a classe, mas a public-nightly ainda a registra. Como o módulo WASM do CCK continua importando esses nomes, o jogo fornece implementações vazias para eles. Assim, um script que usa uma dessas importações compila e carrega, mas a chamada retorna um valor padrão sem produzir efeito. Os nomes e seus substitutos estão em [APIs não expostas](not-exposed.md#unity-2022-names-the-game-no-longer-binds).
+A maioria dessas funções atende a importações que as classes de bindings do Unity 6 não definem e encaminha a chamada para o membro com o novo nome.
+
+| Nome no módulo do CCK | Membro que o jogo usa |
+| --- | --- |
+| `Rigidbody.velocity`, `ArticulationBody.velocity`, `Rigidbody2D.velocity` | `linearVelocity` |
+| `Rigidbody.drag`, `angularDrag` (também em `Rigidbody2D`, `AreaEffector2D` e `PointEffector2D`) | `linearDamping`, `angularDamping` |
+| `PhysicMaterial` (construtores e todas as propriedades) | `PhysicsMaterial` |
+| `Physics2D.velocityThreshold` (somente leitura) | `Physics2D.bounceThreshold` |
+
+As demais funções encaminham chamadas para os membros de mesmo nome. Entre eles estão `Object.GetInstanceID`, `RaycastHit.colliderInstanceID`, `ColliderHit.instanceID`, `Rigidbody.SetDensity`, `Rigidbody2D.isKinematic`, `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `Light.shape` e `cookieSize`, `ParticleSystem.SetTrails`, `Sprite.GetPhysicsShapeCount` e `GetPhysicsShapePointCount` e `Physics.BakeMesh`. O mesmo vale para os métodos de leitura de `autoSyncTransforms` em `Physics` e `Physics2D`, para as consultas `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc` e `LinecastNonAlloc` de `Physics2D` e para quatro sobrecargas de `RaycastNonAlloc` e duas de `GetRayIntersectionNonAlloc`. Também se incluem `OffMeshLink`, `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner` e `valid`, os membros de `TMP_Text`, `TMP_Asset`, `TMP_FontAsset`, `TMP_SpriteAsset` e `TMP_CharacterInfo` e algumas sobrecargas (`TMP_Text.SetText(string, bool)`, `TMP_Dropdown.OptionData(string, Sprite)`, o construtor de `Texture2D` com oito argumentos e `BaseMeshEffect.ModifyMesh(Mesh)`). `TMP_TextInfo.Clear` e `ClearLineInfo` têm binding, mas só executam a verificação de acesso, sem limpar os dados.
+
+Nove funções substituem bindings que as classes geradas já definem porque o módulo usa assinaturas diferentes. Isso vale para `NavMeshLink.costModifier` (um número inteiro no módulo e um valor de ponto flutuante no Unity 6), para as sobrecargas de `EnableKeyword`, `DisableKeyword` e `SetKeyword` de `CommandBuffer` que recebem um `GlobalKeyword` e para o construtor, `Create`, `name` e `ToString` de `GlobalKeyword`. O módulo representa `GlobalKeyword` por um identificador interno, aceito pelas versões de compatibilidade.
+
+Todas as funções de compatibilidade usam a máscara de proprietário `Any` e as máscaras de escopo habituais. A maioria dos métodos de leitura aceita alvos no escopo `Self` ou `ExternalContent`, enquanto os métodos de escrita e os que alteram o estado exigem `Self`. Algumas leituras também exigem `Self`, entre elas `Object.GetInstanceID`, os métodos de leitura de `hashCode`, `instanceID` e `materialHashCode` em `TMP_Asset`, além de `TMP_FontAsset.version` e `TMP_SpriteAsset.version`. Por isso, uma chamada a `GetInstanceID` em um objeto de outro jogador ou prop lança uma exceção. Em avatares, todas essas funções lançam exceções, como qualquer chamada com verificação de acesso.
 
 ## Tópicos relacionados [#related]
 

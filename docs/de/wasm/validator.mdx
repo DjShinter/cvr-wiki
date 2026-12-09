@@ -3,12 +3,12 @@ title: Skriptvalidator
 description: Der Skriptvalidator prüft C#-Skripte mit WasmBehaviour gegen die CVR-WASM-Sandbox und zeigt, ob sie in Welten, Props und Avataren funktionieren.
 tags: [wasm, tool, validator]
 full: true
-sourceHash: "0e169378b0bc"
+sourceHash: "47f9ae2d3f43"
 ---
 
 Im Skriptvalidator lässt sich ein C#-Skript vor dem Build prüfen, indem es in den Editor eingefügt oder geladen wird. Der Validator ermittelt alle verwendeten gebundenen APIs und zeigt für Welten, Props und Avatare jeweils an, ob ein Aufruf funktioniert, wirkungslos bleibt, fehlschlägt oder eine Komponente betrifft, die das Spiel beim Laden entfernt. Da er das Skript mit dem WASM-Build-Modul des CCK kompiliert, erscheinen dieselben C#-Compilerfehler wie in Unity. Für KI-Clients sind dieselben Prüfungen über die API oder den MCP-Server verfügbar.
 
-Die API-Daten erfassen die Bindungen des aktuellen Spiel-Builds (Unity 6000.3.26f1) sowie die Stubs aus CCK 4.0.3-Preview.2-WASM (WASM-Modul 0.0.86). Als Referenz für die Prüfung diente public-scripting vom 28.11.2026 (Build 27001621). Für den Build der Inhalte unterstützt das CCK Unity 2021.3.19f1 bis 2022.3.61f1. Da das Spiel mit Unity 6000.3.26f1 läuft, richten sich die API-Verfügbarkeit und die Links zur Unity-Dokumentation nach dieser Version.
+Die API-Daten erfassen die Bindungen des aktuellen Spiel-Builds (Unity 6000.3.26f1) sowie die Stubs aus CCK 4.0.3-Preview.2-WASM (WASM-Modul 0.0.86). Als Referenz für die Prüfung diente die stabile Version 2026.4.0 mit Skripting (public-scripting vom 8. Dezember 2026, Build 27217775). Für den Build der Inhalte unterstützt das CCK Unity 2021.3.19f1 bis 2022.3.61f1. Da das Spiel mit Unity 6000.3.26f1 läuft, richten sich die API-Verfügbarkeit und die Links zur Unity-Dokumentation nach dieser Version.
 
 <ScriptValidator />
 
@@ -20,7 +20,7 @@ Die drei Karten oberhalb des Editors zeigen jeweils, ob das Skript in einer Welt
 | --- | --- |
 | Works | Das API-Element ist für diesen Inhaltstyp gebunden und kann die Zugriffsprüfung bestehen. |
 | Does nothing | Das API-Element ist nur in Welten verfügbar. Ein Aufruf in einem Prop oder Avatar lässt sich kompilieren und laden, bleibt im Spiel jedoch wirkungslos. Dort gibt ein Stub ohne Fehler 0, den Wahrheitswert false, einen leeren Wert oder ein Objekt mit Handle `0` zurück, das selbst nicht null ist. Der Validator meldet in Props auch Konstruktoren, die nur in Welten verfügbar sind, etwa `new Material(...)`. |
-| Throws | Der Aufruf löst eine Ausnahme aus. Da Avatarskripte keinen Besitzerkontext haben, betrifft das im aktuellen Spiel-Build alle API-Elemente mit Zugriffsprüfung, wenn der Aufruf in einem Avatar erfolgt. Hinzu kommen einige API-Elemente, die bei jedem Inhaltstyp `NotImplementedException` auslösen (`World.Name`, `Player.SetOriginPosition`), sowie Typen, die im CCK-Modul fehlen (`PhysicsMaterial`). |
+| Throws | Der Aufruf löst eine Ausnahme aus. Da Avatarskripte keinen Besitzerkontext haben, betrifft das im aktuellen Spiel-Build alle API-Elemente mit Zugriffsprüfung, wenn der Aufruf in einem Avatar erfolgt. Hinzu kommen einige API-Elemente, die bei jedem Inhaltstyp `NotImplementedException` auslösen (`World.Name`, `Player.SetOriginPosition`), sowie Typen, die im CCK-Modul fehlen (`PhysicsMaterial`, wofür im Skript `PhysicMaterial` verwendet wird). |
 | Stripped | Der Komponententyp fehlt auf der Positivliste für diesen Inhaltstyp. Deshalb entfernt das Spiel die Komponente beim Laden, und `GetComponent` kann sie nicht finden. |
 | Limited | Die Verfügbarkeit ist eingeschränkt, wenn für Props und Avatare nur bestimmte Überladungen gebunden sind, etwa eine Überladung von `new Texture2D(...)`, oder wenn eine Komponente nur auf dem lokalen Avatar erhalten bleibt. |
 

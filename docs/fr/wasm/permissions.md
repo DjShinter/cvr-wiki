@@ -3,7 +3,7 @@ title: Autorisations et contrôle d’accès
 description: Contrôles qui régissent l’accès des scripts WASM aux API et aux objets de CVR selon l’éditeur de liens, le contexte de propriétaire, la portée de l’objet et les masques de la liaison.
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "92bc3c43b6a5"
+sourceHash: "12ac8b74d05c"
 ---
 
 L’accès d’un script WASM aux API et aux objets dépend de deux niveaux de contrôle. Le type de contenu détermine d’abord quel éditeur de liens fournit les API au script, ce qui exclut les API réservées aux mondes dans les props et les avatars. Dans chaque liaison, `WasmAccessManager.CheckAccess` vérifie ensuite que le contexte de propriétaire du script et la portée de l’objet cible correspondent aux masques inscrits dans le code de la liaison. Si la portée ou le contexte de propriétaire ne correspond pas au masque prévu, la méthode lève une exception `WasmAccessDeniedException`.
@@ -43,7 +43,7 @@ Les valeurs de ces contextes figurent dans `CVRScriptObjectContext` et les énum
 `Avatar` a été retiré de l’énumération `CVRScriptObjectContext`. Le budget de calcul reste déterminé par le contexte d’objet (voir [Limites](limits.md#compute-budget)).
 
 :::caution[Scripts d’avatar dans ce build]
-Le contexte de propriétaire d’une racine d’avatar vaut `None`. Comme aucun masque de propriétaire n’accepte `None`, pas même `Any`, tout appel d’un script d’avatar à une liaison qui exécute `CheckAccess` échoue dans le build public-scripting du 28 novembre 2026 (identifiant de build 27001621). Les scripts d’avatar gardent accès aux liaisons qui omettent ce contrôle, dont la plupart des méthodes de lecture de CVR, comme `Player.GetAllPlayers` et `Avatar.GetWearer`, ainsi qu’aux appels réseau. Les liaisons Unity générées, même pour de simples accesseurs en lecture comme `Transform.position`, lèvent une exception `WasmAccessDeniedException`. Le mode de test du CCK dans l’éditeur utilise systématiquement `Self` et `Any`, si bien que ce comportement ne se manifeste que dans le client du jeu.
+Le contexte de propriétaire d’une racine d’avatar vaut `None`. Comme aucun masque de propriétaire n’accepte `None`, pas même `Any`, tout appel d’un script d’avatar à une liaison qui exécute `CheckAccess` échoue dans le build public-scripting du 8 décembre 2026 (identifiant de build 27217775). Les scripts d’avatar gardent accès aux liaisons qui omettent ce contrôle, dont la plupart des méthodes de lecture de CVR, comme `Player.GetAllPlayers` et `Avatar.GetWearer`, ainsi qu’aux appels réseau. Les liaisons Unity générées, même pour de simples accesseurs en lecture comme `Transform.position`, lèvent une exception `WasmAccessDeniedException`. Le mode de test du CCK dans l’éditeur utilise systématiquement `Self` et `Any`, si bien que ce comportement ne se manifeste que dans le client du jeu.
 :::
 
 ## Portée d’un objet cible [#scope-of-a-target-object]

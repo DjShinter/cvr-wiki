@@ -3,12 +3,12 @@ title: Caméras de CVR
 description: "Les API d’accès aux caméras gérées par CVR dans la version actuelle, où les implémentations vides du CCK (CVR.CVRCamera, CVRPlayerCamera et CVRPortableCamera) sont dépourvues de liaisons hôtes."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
-sourceHash: "a15713160538"
+sourceHash: "a49f4c9fecbd"
 ---
 
 Pour accéder à la vue du joueur, utilisez `UnityEngine.Camera.main`, accessible aux scripts de monde et de prop (voir la [section sur la vue du joueur](#the-players-view-cameramain)). Les caméras qui font partie du contenu se pilotent au moyen des membres exposés du type `UnityEngine.Camera`.
 
-Le CCK fournit encore `CVR.CVRCamera` avec les propriétés `PlayerCamera` et `PortableCamera`. En l’absence de liaisons hôtes dans le CCK 4.0.3-Preview.2-WASM comme dans le jeu (build 27001621 du 28 novembre 2026, branche public-scripting), les scripts qui utilisent ces types compilent, mais leurs appels n’atteignent pas les caméras du jeu. Attendez que ces liaisons soient rétablies avant de développer des fonctionnalités qui en dépendent.
+Le CCK fournit encore `CVR.CVRCamera` avec les propriétés `PlayerCamera` et `PortableCamera`. En l’absence de liaisons hôtes dans le CCK 4.0.3-Preview.2-WASM comme dans le jeu (build 27217775 du 8 décembre 2026, branche public-scripting, version stable 2026.4.0 avec prise en charge des scripts), les scripts qui utilisent ces types compilent, mais leurs appels n’atteignent pas les caméras du jeu. Attendez que ces liaisons soient rétablies avant de développer des fonctionnalités qui en dépendent.
 
 ## Déclarations du CCK [#what-the-stub-declares]
 

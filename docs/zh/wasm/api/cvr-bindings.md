@@ -3,12 +3,12 @@ title: CVR 宿主函数
 description: CVR WASM 模块的导入项参考，涵盖 Player、Avatar、AvatarPoint、LocalPlayer、Networking、Portal、Prop、WasmUtils、World、WorldSettings、WorldPermissions 和 FileStorage，并列明各导入项适用的链接器及访问检查。
 tags: [wasm, api, cvr]
 source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
-sourceHash: "0faae41ce16c"
+sourceHash: "95a35387bbbf"
 ---
 
 脚本访问玩家、道具、网络通信和文件存储等 CVR 专用接口时，都通过 `CVR` 导入模块调用宿主。该模块包含 226 个手写的宿主函数，`Player_fn_GetUserId_1` 就是其中之一。World、WorldSettings、WorldPermissions 和 FileStorage 仅为世界脚本提供绑定，其余接口则为世界、道具和 avatar 脚本提供绑定。大多数读取方法不调用 `CheckAccess`，修改方法则会检查所有者及作用域。
 
-本页各表以 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86）和游戏的 public-scripting 2026-11-28 版本（构建 ID 27001621）为准。CCK 模块按原名导入游戏中的全部 226 个函数，同时额外声明了 12 个游戏未定义的 `CVRClone_*` 导入项，所以引用 `CVR.CVRClone` 的代码虽然能通过编译，但在任何类型的脚本中都只能调用占位实现。详见[未开放的 API](not-exposed.md#in-the-module-but-not-callable)。
+本页各表以 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86）和游戏的 public-scripting 2026-12-08 版本（构建 ID 27217775，即支持脚本的 2026.4.0 稳定版）为准。CCK 模块按原名导入游戏中的全部 226 个函数，同时额外声明了 12 个游戏未定义的 `CVRClone_*` 导入项，所以引用 `CVR.CVRClone` 的代码虽然能通过编译，但在任何类型的脚本中都只能调用占位实现。详见[未开放的 API](not-exposed.md#in-the-module-but-not-callable)。
 
 ## 导入项命名与访问规则 [#conventions]
 

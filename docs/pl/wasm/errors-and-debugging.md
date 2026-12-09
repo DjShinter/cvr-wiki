@@ -3,7 +3,7 @@ title: Błędy kompilatora i debugowanie
 description: Diagnozowanie błędów skryptów WASM w ChilloutVR na podstawie kodów walidatora, komunikatów CCK podczas budowania w Unity i wpisów w logu gry.
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "bd832f3ae8cf"
+sourceHash: "6f0f56cc9bef"
 ---
 
 Problemy ze skryptem WASM można rozpoznać na trzech etapach. Walidator cvr.wiki podaje kody kompilatora C# (`CS` i `WASM`) oraz kody ChilloutVR (`CVR`). Panel Console w Unity pokazuje błędy, które CCK napotyka podczas budowania modułu, a `Player.log` dokumentuje działanie skryptu w grze. Najpierw usuń wszystkie błędy zgłoszone przez walidator, a potem sprawdź komunikaty z budowania w panelu Console. Jeśli skrypt się kompiluje, ale nie działa, skopiuj `Player.log` przed ponownym uruchomieniem gry.
@@ -121,7 +121,7 @@ Z menu głównego otwórz Settings, wybierz kategorię Support i kliknij przycis
 
 ### Format wpisów w logu [#what-the-log-looks-like]
 
-Własne wpisy gry zawierają znacznik czasu i nazwę metody, która zapisała komunikat, na przykład `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.`. Z kolei wpisy z klasy `Debug` w Unity nie zawierają znacznika czasu, a po nich często znajduje się kilka wierszy śladu stosu.
+Własne wpisy gry zawierają znacznik czasu i nazwę metody, która zapisała komunikat, na przykład `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.`. Z kolei wpisy z klasy `Debug` w Unity nie zawierają znacznika czasu, a po nich często znajduje się kilka wierszy śladu stosu.
 
 `Debug.Log`, `Debug.LogWarning` i `Debug.LogError` mają powiązania we wszystkich typach zawartości i przekazują tekst bez zmian do metod Unity `Debug.Log`, `LogWarning` i `LogError`. Ponieważ sam wpis nie wskazuje skryptu, który go zapisał, zaczynaj każdy komunikat od znacznika, który można łatwo wyszukać, na przykład `[Door]`. Poza samym dotarciem do danego miejsca rejestruj też wartości, od których zależy działanie skryptu, na przykład kontekst właściciela, identyfikatory graczy czy wynik `WorldPermissions.CurrentPermissions`.
 

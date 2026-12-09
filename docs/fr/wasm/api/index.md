@@ -3,12 +3,12 @@ title: Référence de l’API
 description: Les appels accessibles aux scripts WASM de CVR, les noms des imports correspondants et les liaisons disponibles selon que le script s’exécute dans un monde, un prop ou un avatar.
 tags: [wasm, api, reference]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a2f8c283798a"
+sourceHash: "6a68d70e660f"
 ---
 
 Un script C# peut appeler des membres de types Unity et de quelques types CVR (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking`, etc.). À la compilation, chaque appel devient un import WASM, que le jeu résout avec l’éditeur de liens des mondes ou avec celui des props, également utilisé pour les avatars. L’éditeur de liens des mondes reprend toutes les liaisons de celui des props et donne aussi accès à la création d’objets, à l’état global du rendu et de la physique, au calcul sur GPU, à `Input` et aux API World, WorldSettings, WorldPermissions et FileStorage.
 
-Cette section décrit le CCK 4.0.3-Preview.2-WASM (module WASM 0.0.86) avec la version du jeu publiée sur la branche public-scripting le 28 novembre 2026 (identifiant de build 27001621).
+Cette section décrit le CCK 4.0.3-Preview.2-WASM (module WASM 0.0.86) pour la version stable 2026.4.0 du jeu, qui prend en charge les scripts (build 27217775 du 8 décembre 2026, branche public-scripting).
 
 ## Pages de cette section [#pages-in-this-section]
 
@@ -56,15 +56,16 @@ Au démarrage, `WasmManager` crée deux objets `Linker` qui partagent le même `
 | Groupe de liaisons | Scripts de monde | Scripts de prop | Scripts d’avatar |
 | --- | --- | --- | --- |
 | Liaisons Unity générées (la plupart des types) | Oui | Oui, sous réserve du contrôle d’accès | Lève une exception (voir ci-dessous) |
-| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, les constructeurs de `RenderParams` et tous les appels à `Graphics` | Oui | Non (implémentations vides) | Non (implémentations vides) |
+| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, les constructeurs de `RenderParams` et tous les appels à `Graphics`, sauf la surcharge de `DrawMeshInstanced` à douze arguments | Oui | Non (implémentations vides) | Non (implémentations vides) |
 | Membres de types partagés réservés aux mondes (constructeurs d’objets, méthodes d’écriture de l’état global, rendu direct) | Oui | Non (implémentations vides) | Non (implémentations vides) |
 | `Object.Instantiate`, `GameObject.AddComponent` (liaisons écrites à la main) | Oui | Non (implémentations vides) | Non (implémentations vides) |
+| Imports de compatibilité avec Unity 2022 (`Rigidbody.velocity`, `drag`, `PhysicMaterial`, `Object.GetInstanceID` et d’autres membres, voir [Imports de compatibilité](unity-surface.md#compatibility-imports)) | Oui | Oui, sous réserve du contrôle d’accès | Lève une exception |
 | `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (liaisons écrites à la main, sans contrôle d’accès) | Oui | Oui | Oui |
 | `Object.Destroy`, `GameObject.GetComponent*` (liaisons écrites à la main) | Oui | Oui, sous réserve du contrôle d’accès | Lève une exception |
 | `CVR` (Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils) | Oui | Oui | Oui (voir ci-dessous) |
 | `CVR` (World, WorldSettings, WorldPermissions, FileStorage) | Oui (chaque membre de `World` lève une exception `NotImplementedException`) | Non (implémentations vides) | Non (implémentations vides) |
 
-Parmi les types Unity partagés, le jeu réserve aux mondes les membres qui créent des objets ou modifient l’état global. Pour la création d’objets, c’est le cas de `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`, `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary` ou `Sprite.Create`. Parmi les autres membres réservés figurent tous les accesseurs en écriture de `RenderSettings`, ainsi que `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, les accesseurs en écriture des paramètres d’ombre de `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` et les méthodes des tampons de commandes. La page [Liaisons disponibles](bindings-surface.mdx) les répertorie par type.
+Parmi les types Unity partagés, le jeu réserve aux mondes les membres qui créent des objets ou modifient l’état global. Pour la création d’objets, c’est le cas de `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()` (à une surcharge près), `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary` ou `Sprite.Create`. Parmi les autres membres réservés figurent tous les accesseurs en écriture de `RenderSettings`, ainsi que `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, les accesseurs en écriture des paramètres d’ombre de `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` et les méthodes des tampons de commandes. La page [Liaisons disponibles](bindings-surface.mdx) les répertorie par type.
 
 Un module de prop ou d’avatar se charge même s’il importe une fonction réservée aux mondes, car `WasmVM.FillNonLinkedWithEmptyStubs` remplace chaque import non résolu par une implémentation vide avant l’instanciation. L’appel est alors sans effet et renvoie `0`, `false`, une structure dont les champs sont à zéro ou une chaîne vide, sans lever d’exception. Lorsque l’appel doit renvoyer un objet, le module reçoit la référence `0` et l’encapsule dans un objet non nul. Comme seule la référence `-1` représente la valeur nulle, un test de nullité ne détecte pas l’absence de l’objet demandé.
 
@@ -110,6 +111,7 @@ Pour un résultat de taille variable, comme une chaîne ou un tableau, l’hôte
 | `CVRScriptContext` | Détermination des contextes de l’objet et du propriétaire. |
 | `WasmAccessManager` | Références, détermination de la portée, `CheckAccess`. |
 | `RegisterBindings` | `RegisterWorld` et `RegisterProp`. |
+| `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Imports de compatibilité avec Unity 2022, enregistrés dans les deux éditeurs de liens. |
 
 ## Pages associées [#related]
 

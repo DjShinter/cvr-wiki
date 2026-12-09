@@ -2,14 +2,14 @@
 title: 아바타 컨텍스트 예제
 description: "현재 게임 빌드에서 아바타 WASM 스크립트가 지원하는 기능과 제약, 그에 맞는 구현 방식을 설명합니다."
 tags: [wasm, examples, avatar]
-sourceHash: "86c3497fd889"
+sourceHash: "d8da6dcc54a7"
 ---
 
 아바타 스크립트는 착용자의 클라이언트는 물론, 해당 아바타를 로드한 다른 모든 클라이언트에서도 실행됩니다. 아바타 모듈은 프롭과 같은 바인딩 목록을 쓰므로 `FileStorage`, `WorldPermissions`, `WorldSettings`, `World`는 아무 작업도 하지 않는 스텁으로 제공됩니다. 특히 현재 게임 빌드에서는 아바타 루트에 스크립트 컨텍스트를 전혀 할당하지 않아 접근 검사를 거치는 모든 호출에서 예외가 발생합니다. 아바타에 스크립트를 적용하기 전에 아래에서 현재 동작을 확인합니다.
 
 ## 4.0.3-Preview.2-WASM에서의 동작 [#current-state-on-403-preview2-wasm]
 
-현재 게임 빌드에서 `CVRScriptContext`는 `CVRSpawnable` 루트(프롭)와 `CVRWorld` 루트(월드)에만 컨텍스트를 할당하므로 아바타 루트(`CVRAvatar`)의 오브젝트 컨텍스트와 소유자 컨텍스트는 모두 `None`입니다. 따라서 접근 검사를 거치는 모든 바인딩에서 `WasmAccessDeniedException`이 발생합니다. `None`은 `Any`를 포함해 어떤 소유자 조건도 충족하지 못하기 때문입니다.
+현재 게임 빌드(public-scripting 2026-12-08, 빌드 27217775, 스크립팅을 지원하는 2026.4.0 정식 릴리스)에서 `CVRScriptContext`는 `CVRSpawnable` 루트(프롭)와 `CVRWorld` 루트(월드)에만 컨텍스트를 할당하므로 아바타 루트(`CVRAvatar`)의 오브젝트 컨텍스트와 소유자 컨텍스트는 모두 `None`입니다. 따라서 접근 검사를 거치는 모든 바인딩에서 `WasmAccessDeniedException`이 발생합니다. `None`은 `Any`를 포함해 어떤 소유자 조건도 충족하지 못하기 때문입니다.
 
 Unity 멤버 중 접근 검사를 건너뛰는 것은 `Debug.Log*`, `Object.ToString`, `Object.GetHashCode`뿐입니다. `transform.position`, `Time.time`, `GetComponent` 같은 Unity 멤버뿐 아니라 `Player.GetUsername`, `LocalPlayer.Respawn`, `Avatar.SetCollisionExcludeLayers`처럼 검사를 거치는 CVR API를 호출해도 예외가 발생합니다. 아바타 내부 오브젝트를 `Self` 범위로 인식하지 않으므로 아바타의 자식 오브젝트에 `GameObject.SetActive`를 호출하는 등 쓰기 작업을 시도하면 거부되며, `WasmUtils.GetOwnerContext()`가 반환하는 값은 `None`이므로 `Self`와 `Other`를 구분할 수 없습니다.
 
@@ -29,7 +29,7 @@ Unity 멤버 중 접근 검사를 건너뛰는 것은 `Debug.Log*`, `Object.ToSt
 
 ## 아바타 스크립트의 제약 [#what-avatar-scripts-cannot-do]
 
-`FileStorage`, `WorldPermissions`, `WorldSettings`, `World`는 아바타에 바인딩되지 않으므로 호출해도 아무 동작 없이 끝납니다. 월드 전용 Unity 타입(`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`)도 아바타 스크립트에서는 사용할 수 없습니다.
+`FileStorage`, `WorldPermissions`, `WorldSettings`, `World`는 아바타에 바인딩되지 않으므로 호출해도 아무 동작 없이 끝납니다. 월드 전용 Unity 타입(`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`)도 아바타 스크립트에서는 사용할 수 없습니다. 프롭 링커에 있는 `Graphics.DrawMeshInstanced` 오버로드 하나와 `RenderParams.lightProbeProxyVolume`도 접근 검사를 거칩니다. 따라서 프롭에서 이제 사용할 수 있는 `Rigidbody.velocity`, `PhysicMaterial` 등의 Unity 2022 이름과 마찬가지로 아바타에서 호출하면 예외가 발생합니다.
 
 범위 검사에서 거부되므로 스크립트가 속한 아바타 루트 밖의 오브젝트는 변경할 수 없습니다. `OnWorldPermissionsChanged`는 월드 VM에서만 발생하는 이벤트이므로 아바타 스크립트에는 전달되지 않습니다.
 

@@ -2,7 +2,7 @@
 title: API の規約
 description: CVR の型では Get と Set のメソッドを使い、Unity の型では従来どおりプロパティを使う理由と、WASM API の移動先を説明します。
 tags: [wasm, api, conventions]
-sourceHash: "a50cd7b5125a"
+sourceHash: "eef1bdecd454"
 ---
 
 CVR の API では、呼び出すたびに相互運用のためのマーシャリングが発生することが分かるよう、`Get*()` と `Set*()` をメソッドとして明示しています。UnityEngine やライブラリの API は、従来どおりプロパティで値にアクセスします。クローズドテスト中は公開される API が変わり、破壊的変更が入ることもあります。これまで使っていたプロパティがメソッドに変わった場合は、このページで移行先を確認できます。
@@ -63,7 +63,7 @@ portal.SetPosition(newPos);               // method
 bool     anchored = portal.IsAnchored();  // method
 ```
 
-`CVR.World` の `Name` と `ContentId` も現時点ではプロパティですが、今後のプレビュービルドで `Get*()` メソッドに変わる可能性があります。ゲームの public-scripting 2026-11-28 版（ビルド 27001621）では、`World` のホスト関数を呼び出すと、3 つのうちどれでも `NotImplementedException` が発生します。
+`CVR.World` の `Name` と `ContentId` も現時点ではプロパティですが、今後のプレビュービルドで `Get*()` メソッドに変わる可能性があります。ゲームの public-scripting 2026-12-08 版（ビルド 27217775）では、`World` のホスト関数を呼び出すと、3 つのうちどれでも `NotImplementedException` が発生します。
 
 ### UnityEngine と TMPro のプロパティ [#unityengine--tmpro-unchanged]
 

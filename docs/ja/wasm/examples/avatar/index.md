@@ -2,14 +2,14 @@
 title: アバターコンテキストのサンプル
 description: "現行のゲームビルドでアバター上の WASM スクリプトから利用できる機能と制約、プロップなどを使った代替の実装方法を説明します。"
 tags: [wasm, examples, avatar]
-sourceHash: "86c3497fd889"
+sourceHash: "d8da6dcc54a7"
 ---
 
 アバタースクリプトは、アバターを使用しているプレイヤーのクライアントを含め、そのアバターを読み込むすべてのクライアントで動きます。アバターのモジュールにはプロップ用のバインディングが適用されるため、`FileStorage`、`WorldPermissions`、`WorldSettings`、`World` は空のスタブとして扱われます。さらに、現行のゲームビルドではアバターのルートにスクリプトのコンテキストが割り当てられず、アクセスチェックを行う呼び出しはすべて例外をスローします。アバター上でスクリプトを使う前に、次の節で制約を確認します。
 
 ## 4.0.3-Preview.2-WASM での動作 [#current-state-on-403-preview2-wasm]
 
-現行のゲームビルドで `CVRScriptContext` がコンテキストを割り当てるのは、`CVRSpawnable`（プロップ）と `CVRWorld`（ワールド）のルートに限られます。アバターのルート（`CVRAvatar`）では、オブジェクトコンテキストとオーナーコンテキストがともに `None` になります。`None` は `Any` を含むどのオーナー条件も満たさないため、アクセスチェックを行うバインディングでは必ず `WasmAccessDeniedException` が発生します。
+現行のゲームビルド（public-scripting 2026-12-08、ビルド 27217775、スクリプティング対応の安定版 2026.4.0）で `CVRScriptContext` がコンテキストを割り当てるのは、`CVRSpawnable`（プロップ）と `CVRWorld`（ワールド）のルートに限られます。アバターのルート（`CVRAvatar`）では、オブジェクトコンテキストとオーナーコンテキストがともに `None` になります。`None` は `Any` を含むどのオーナー条件も満たさないため、アクセスチェックを行うバインディングでは必ず `WasmAccessDeniedException` が発生します。
 
 Unity のメンバーでは `Debug.Log*`、`Object.ToString`、`Object.GetHashCode` を除いてこの制約が適用されるため、`transform.position`、`Time.time`、`GetComponent` などは例外をスローします。`Player.GetUsername`、`LocalPlayer.Respawn`、`Avatar.SetCollisionExcludeLayers` など、アクセスチェックを行う CVR の API も同様です。アバター内のオブジェクトが `Self` スコープとして認識されないため、そのアバターの子であっても `GameObject.SetActive` などによる書き込みは拒否されます。また、`WasmUtils.GetOwnerContext()` が返すのは `None` であり、`Self` と `Other` を使った判定はできません。
 
@@ -29,7 +29,7 @@ Unity のメンバーでは `Debug.Log*`、`Object.ToString`、`Object.GetHashCo
 
 ## アバタースクリプトで利用できない機能 [#what-avatar-scripts-cannot-do]
 
-アバターには `FileStorage`、`WorldPermissions`、`WorldSettings`、`World` のバインディングがなく、呼び出しても通知は出ず、処理も実行されません。ワールド専用の Unity の型（`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder`、`Input`）も利用できません。
+アバターには `FileStorage`、`WorldPermissions`、`WorldSettings`、`World` のバインディングがなく、呼び出しても通知は出ず、処理も実行されません。ワールド専用の Unity の型（`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder`、`Input`）も利用できません。プロップ用リンカーには `Graphics.DrawMeshInstanced` のオーバーロードが 1 つと `RenderParams.lightProbeProxyVolume` がありますが、どちらもアクセスチェックを行うため、現在プロップで使える Unity 2022 の名前（`Rigidbody.velocity`、`PhysicMaterial` など）と同様、アバターでは例外が発生します。
 
 スクリプトが属するアバターのルートの外にあるオブジェクトは、スコープチェックで拒否されるため変更できません。`OnWorldPermissionsChanged` が発火するのはワールドの VM に限られ、アバタースクリプトには配信されません。
 

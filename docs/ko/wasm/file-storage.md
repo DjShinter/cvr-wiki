@@ -3,7 +3,7 @@ title: 파일 저장소
 description: CVR 월드 스크립트에서 세션이 끝난 뒤에도 데이터를 보관하는 방법과 디스크 저장 형식, 사용자가 승인하는 할당량, 현재 게임 빌드의 문제를 설명합니다.
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1c1571744847"
+sourceHash: "e0f2cca18d79"
 ---
 
 월드 스크립트는 세션이 끝나도 남도록 데이터를 파일에 저장할 수 있지만, 프롭과 아바타 스크립트에는 이 기능이 제공되지 않습니다. 게임은 로컬 애플리케이션 데이터 폴더 아래의 월드별 경로인 `ChilloutVR/WorldData/{worldId}/LocalStorage/`에 파일을 저장하며, 파일마다 무작위로 생성한 128바이트 키로 데이터를 XOR 처리합니다. 스크립트에서 파일 이름을 넘기면 게임이 그 이름의 해시를 디스크상의 파일 이름으로 사용하므로, 사실상 키-값 저장소처럼 동작합니다. 할당량은 월드 권한에서 정하며, 권한을 요청할 때 더 큰 용량을 지정하지 않으면 4 MB입니다.
@@ -109,7 +109,7 @@ API에는 `"player_stats.bin"`이나 `"session/last-run.json"`처럼 스크립�
 
 ## 현재 게임 빌드의 차이점 [#differences-in-the-current-game-build]
 
-현재 게임(public-scripting, 빌드 27001621)의 `FileStorageManager`는 CCK 4.0.3-Preview.2-WASM에 들어 있는 버전보다 오래된 구현입니다. 에디터 테스트 모드에서는 CCK 쪽 코드를 실행하므로 Play Mode에서 정상적으로 저장되더라도 게임에서는 같은 스크립트가 실패할 수 있습니다. 코드는 표의 현재 게임 빌드 열을 기준으로 작성합니다.
+현재 게임(public-scripting 2026-12-08, 빌드 27217775, 스크립팅을 지원하는 2026.4.0 정식 릴리스)의 `FileStorageManager`는 여전히 CCK 4.0.3-Preview.2-WASM에 들어 있는 버전보다 오래된 구현입니다. 에디터 테스트 모드에서는 CCK 쪽 코드를 실행하므로 Play Mode에서 정상적으로 저장되더라도 게임에서는 같은 스크립트가 실패할 수 있습니다. 코드는 표의 현재 게임 빌드 열을 기준으로 작성합니다.
 
 | 호출 조건 | 현재 게임 빌드 | 에디터의 CCK 4.0.3-Preview.2-WASM |
 | --- | --- | --- |

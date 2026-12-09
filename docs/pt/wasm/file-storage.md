@@ -3,7 +3,7 @@ title: Armazenamento de arquivos
 description: Persistência de arquivos em scripts de mundo no CVR, com o formato em disco, a cota aprovada pelo usuário e os problemas conhecidos da build atual do jogo.
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1c1571744847"
+sourceHash: "e0f2cca18d79"
 ---
 
 Scripts de mundo podem salvar dados entre sessões, um recurso indisponível para props e avatares. O jogo mantém uma pasta por mundo, `ChilloutVR/WorldData/{worldId}/LocalStorage/`, dentro da pasta de dados locais do aplicativo, e mascara o conteúdo de cada arquivo com XOR usando uma chave aleatória de 128 bytes. O script acessa cada arquivo pelo nome, que o jogo converte em hash para gravá-lo no disco. Na prática, a API funciona como um armazenamento de chave e valor. A cota é definida nas permissões do mundo e tem valor padrão de 4 MB, salvo quando a solicitação pede um limite maior.
@@ -109,7 +109,7 @@ Na build atual do jogo, `GetFiles` lista todos os arquivos em `LocalStorage/` qu
 
 ## Diferenças na build atual do jogo [#differences-in-the-current-game-build]
 
-O `FileStorageManager` da build do jogo (public-scripting, build 27001621) é anterior ao do CCK 4.0.3-Preview.2-WASM. Como o modo de teste no editor usa a versão do CCK, um script que salva normalmente no Play Mode ainda pode falhar no jogo. Ao escrever o script, siga o comportamento descrito na coluna da build do jogo.
+O `FileStorageManager` da build do jogo (public-scripting de 2026-12-08, build 27217775, versão estável 2026.4.0 com suporte a scripts) ainda é anterior ao do CCK 4.0.3-Preview.2-WASM. Como o modo de teste no editor usa a versão do CCK, um script que salva normalmente no Play Mode ainda pode falhar no jogo. Ao escrever o script, siga o comportamento descrito na coluna da build do jogo.
 
 | Chamada | Build atual do jogo | CCK 4.0.3-Preview.2-WASM no editor |
 | --- | --- | --- |

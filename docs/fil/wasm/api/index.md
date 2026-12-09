@@ -3,12 +3,12 @@ title: Reperensiya ng API
 description: Saklaw ng mga tawag mula sa CVR WASM script, mga pangalan ng import, at mga pagkakaiba sa binding ng mga script sa world, prop at avatar.
 tags: [wasm, api, reference]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a2f8c283798a"
+sourceHash: "6a68d70e660f"
 ---
 
 Maaaring tumawag ang C# script sa mga type ng Unity at sa ilang type ng CVR (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking`, ...). Nagiging WASM import ang bawat tawag kapag kino-compile ang script, at hinahanap ng laro ang katumbas na binding sa world linker para sa world script o sa prop linker para sa prop at avatar script. Bukod sa lahat ng binding ng prop linker, nasa world linker din ang mga binding para sa paggawa ng object, global na state ng rendering at physics, compute, `Input`, at mga API na World, WorldSettings, WorldPermissions at FileStorage.
 
-Saklaw ng reperensiyang ito ang CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) sa public-scripting build ng laro na may petsang 2026-11-28 (build 27001621).
+Saklaw ng reperensiyang ito ang CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) sa public-scripting build ng laro na may petsang 2026-12-08 (build 27217775), ang stable release na 2026.4.0 na may suporta sa scripting.
 
 ## Mga pahina ng reperensiya [#pages-in-this-section]
 
@@ -56,15 +56,16 @@ Sa pagsisimula, gumagawa ang `WasmManager` ng dalawang `Linker` object sa iisang
 | Pangkat ng mga binding | Mga script sa world | Mga script sa prop | Mga script sa avatar |
 | --- | --- | --- | --- |
 | Awtomatikong binuong mga binding ng Unity (karamihan sa mga type) | Oo | Oo, kung papasa sa pagsusuri ng access | Naglalabas ng exception (tingnan ang paliwanag sa ibaba) |
-| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, mga constructor ng `RenderParams` at bawat tawag sa `Graphics` | Oo | Stub lamang | Stub lamang |
+| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, mga constructor ng `RenderParams` at lahat ng tawag sa `Graphics` maliban sa overload ng `DrawMeshInstanced` na may labindalawang argument | Oo | Stub lamang | Stub lamang |
 | Mga member ng shared na type na para lamang sa world (mga constructor ng object, mga setter ng global na state at direktang pag-render) | Oo | Stub lamang | Stub lamang |
 | `Object.Instantiate`, `GameObject.AddComponent` (mga binding na isinulat nang mano-mano) | Oo | Stub lamang | Stub lamang |
+| Mga import para sa compatibility sa Unity 2022 (`Rigidbody.velocity`, `drag`, `PhysicMaterial`, `Object.GetInstanceID` at iba pa, tingnan ang [Mga import para sa compatibility](unity-surface.md#compatibility-imports)) | Oo | Oo, kung papasa sa pagsusuri ng access | Naglalabas ng exception |
 | `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (mga binding na isinulat nang mano-mano at walang pagsusuri ng access) | Oo | Oo | Oo |
 | `Object.Destroy`, `GameObject.GetComponent*` (mga binding na isinulat nang mano-mano) | Oo | Oo, kung papasa sa pagsusuri ng access | Naglalabas ng exception |
 | Mga API ng `CVR` (Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils) | Oo | Oo | Oo (tingnan ang paliwanag sa ibaba) |
 | Mga API ng `CVR` (World, WorldSettings, WorldPermissions, FileStorage) | Oo (bawat member ng `World` ay naglalabas ng `NotImplementedException`) | Stub lamang | Stub lamang |
 
-Sa mga shared na type, para lamang sa world ang mga member ng Unity na gumagawa ng object o nagbabago ng global na state. Kabilang dito ang `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`, `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, lahat ng setter ng `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, mga setter para sa shadow sa `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` at mga method ng command buffer. Nakaayos ayon sa type ang listahan ng mga ito sa [Saklaw ng mga Binding](bindings-surface.mdx).
+Sa mga shared na type, para lamang sa world ang mga member ng Unity na gumagawa ng object o nagbabago ng global na state. Kabilang dito ang `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()` (lahat ng overload maliban sa isa), `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, lahat ng setter ng `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, mga setter para sa shadow sa `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` at mga method ng command buffer. Nakaayos ayon sa type ang listahan ng mga ito sa [Saklaw ng mga Binding](bindings-surface.mdx).
 
 Naglo-load pa rin ang module ng prop o avatar kahit nag-i-import ito ng function na para lamang sa world. Bago gumawa ng instance ng module, nagbibigay ang `WasmVM.FillNonLinkedWithEmptyStubs` ng stub na walang ginagawa para sa bawat import na walang katumbas sa linker. Kaya `0`, `false`, struct na puro zero o string na walang laman ang ibinabalik ng tawag at walang inilalabas na exception. Kung object ang dapat ibalik, handle na `0` ang resulta at binabalot ito ng module bilang object. Dahil `-1` lamang ang kumakatawan sa null, papasa pa rin ang resulta sa null check kahit hindi naibalik ang hiniling na object.
 
@@ -108,6 +109,7 @@ Kung nag-iiba ang haba ng resulta, gaya ng sa string at array, tinatawag ng host
 | `CVRScriptContext` | Pagtukoy sa mga context ng object at may-ari. |
 | `WasmAccessManager` | Pamamahala sa mga handle, pagtukoy sa saklaw at `CheckAccess`. |
 | `RegisterBindings` | `RegisterWorld` at `RegisterProp`. |
+| `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Mga import para sa compatibility sa Unity 2022 na nakarehistro sa parehong linker. |
 
 ## Mga kaugnay na pahina [#related]
 
