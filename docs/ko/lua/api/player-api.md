@@ -3,7 +3,7 @@ title: "PlayerAPI"
 description: "전역 항목 PlayerAPI와 Player 오브젝트로 플레이어 목록, Animator 핵심 파라미터 값, 위치를 조회하고 로컬 플레이어의 이동, 텔레포트, IK를 제어합니다."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
-sourceHash: "29735b42b2a8"
+sourceHash: "d97cf38eb240"
 ---
 
 `PlayerAPI`는 인스턴스에 있는 플레이어를 [Player](#player) 오브젝트로 제공하며, 각 오브젝트에서 식별 정보, Animator 핵심 파라미터 값, 위치를 조회할 수 있습니다. 로컬 플레이어의 이동, 텔레포트, 비행, 아바타 전환, IK 가중치도 제어할 수 있지만, 대부분의 기능은 소유권과 로컬 플레이어의 이동 설정에 따라 제한됩니다. 입장과 퇴장 시 호출되는 콜백은 [플레이어 이벤트](./events#player-events)에 정리되어 있습니다.
@@ -69,9 +69,7 @@ sourceHash: "29735b42b2a8"
 | `Core.VisemeLoudness : float` | 비짐 음량(`0.0`~`1.0`) |
 | `Core.DistanceTo : float` | 로컬 플레이어까지의 거리를 미터 단위로 나타내며, 로컬 플레이어의 값은 항상 `0.0`입니다. |
 
-:::note[public-nightly 반영 예정]
-빌드 27075534(2026-12-02)부터 `Core.GestureLeftIdx`와 `Core.GestureRightIdx`에는 아바타의 Animator 컨트롤러에 같은 이름의 파라미터가 없어도 반올림한 손동작 값이 반영됩니다. 이전에는 해당 파라미터가 있어야 값을 갱신했습니다. 원격 플레이어의 `Core.CancelEmote`는 일반적으로 이모트가 재생되는 동안 플레이어가 움직일 때만 `true`이며, 그 밖의 경우에는 `false`입니다. 다만 아바타가 다시 표시되거나 전투 중 사망 애니메이션 전후에는 게임이 다음 정기 갱신까지 이 값을 강제로 `true`로 둘 수 있습니다.
-:::
+`Core.GestureLeftIdx`와 `Core.GestureRightIdx`에는 아바타의 Animator 컨트롤러에 같은 이름의 파라미터가 없어도 반올림한 손동작 값이 반영됩니다. 원격 플레이어의 `Core.CancelEmote`는 일반적으로 이모트가 재생되는 동안 플레이어가 움직일 때만 `true`이며, 그 밖의 경우에는 `false`입니다. 다만 아바타가 다시 표시되거나 전투 중 사망 애니메이션 전후에는 게임이 다음 정기 갱신까지 이 값을 강제로 `true`로 둘 수 있습니다. 2026.4.0 이전에는 컨트롤러에 해당 파라미터가 선언되어 있어야 두 `Idx` 값을 갱신했습니다.
 
 #### 손동작 값 [#gesture-values]
 

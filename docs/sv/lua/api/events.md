@@ -3,7 +3,7 @@ title: "Händelser"
 description: "Återanrop i Lua för Unitys MonoBehaviour-händelser och ChilloutVR:s spelhändelser som vidarebefordras till skriptet."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "e488b9d20509"
+sourceHash: "c58439b4a9af"
 ---
 
 Om ett Lua-skript definierar en global funktion med händelsens namn anropar spelet funktionen när händelsen inträffar. Spelhändelser gäller spelare, avatarer, anslutningen till instansen, props och byten av VR-läge, medan Unity-händelser vidarebefordras av komponenten `CVRLuaClientBehaviour` bara när den är både aktiv och aktiverad.
@@ -28,9 +28,7 @@ Händelsefunktionerna måste vara globala, och andra skript saknar åtkomst till
 | `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Argument: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Anropas när en annan spelares avatar läses in. |
 | `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Argument: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Anropas när spelet tar bort avataren från en annan spelare. |
 
-:::note[Kommer i public-nightly]
-Sedan build 27128313 (2026-12-03) förblir en annan spelares avatar inaktiv medan spelet väntar på spelarens första pose och avatarinställningar, och `OnRemotePlayerAvatarLoaded` utlöses först när väntan är över. Om en fullständig uppsättning synkroniserade parametrar kommer in under väntan jämför spelet den med avatarens synklayout innan händelsen utlöses. Parametrarna tillämpas bara om de stämmer med layouten, så händelsen i sig bekräftar inte att de har synkroniserats.
-:::
+En annan spelares avatar förblir inaktiv medan spelet väntar på spelarens första pose och avatarinställningar, och `OnRemotePlayerAvatarLoaded` utlöses först när väntan är över. Om en fullständig uppsättning synkroniserade parametrar kommer in under väntan jämför spelet den med avatarens synklayout innan händelsen utlöses. Parametrarna tillämpas bara om de stämmer med layouten, så händelsen i sig bekräftar inte att de har synkroniserats.
 
 ### Instanshändelser [#instances-events]
 

@@ -2,7 +2,7 @@
 title: "CVR Spawnable Trigger"
 description: "Versão do CVR Advanced Avatar Settings Trigger para props, que altera valores sincronizados na entrada, na permanência ou na saída de um ponteiro."
 source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
-sourceHash: "5f4c63654b60"
+sourceHash: "fac4321fdb0c"
 ---
 
 O CVR Spawnable Trigger define um volume de gatilho que altera um valor sincronizado de um [CVR Spawnable](cvr-spawnable) quando um [CVR Pointer](cvr-pointer) entra, permanece ou sai desse volume. Ele funciona para props de maneira semelhante ao [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) para avatares.
@@ -50,7 +50,9 @@ O gatilho requer um CVR Spawnable no mesmo GameObject ou em um GameObject pai e 
 
 Em `Start`, o jogo desativa o componente e o substitui por um receptor de contato (`TriggerToContact.Create`). Se houver um collider no GameObject, o receptor assume a forma dele, e o jogo desativa o collider, exceto se outro componente puder precisar dele. Na ausência de um collider, o receptor usa a caixa definida por `areaOffset` e `areaSize`. No jogo, a classe tem os mesmos campos que `CVRTrigger`.
 
-No modo simples, com `useAdvancedTrigger` desativado, a entrada do ponteiro apenas atualiza o valor sincronizado de índice `settingIndex` para `settingValue`. No modo avançado, o gatilho executa as tarefas de entrada, saída e permanência conforme as tabelas e usa `allowedTypes` para filtrar os ponteiros aceitos.
+No modo simples, com `useAdvancedTrigger` desativado, a entrada do ponteiro apenas atualiza o valor sincronizado de índice `settingIndex` para `settingValue`. No modo avançado, o gatilho executa as tarefas de entrada, saída e permanência conforme as tabelas e usa `allowedTypes` para filtrar os ponteiros aceitos, sem distinguir maiúsculas de minúsculas.
+
+Sem filtro, qualquer ponteiro dispara o gatilho, inclusive os que o jogo adiciona aos avatares e os que pertencem ao mesmo prop, sempre aceitos pelo CVR Spawnable Trigger. Cada ponteiro e gatilho ativo no prop conta para o limite de 64. A página [CVR Pointer](/cck/components/cvr-pointer) descreve os ponteiros gerados nos avatares, os limites e as configurações que deixaram de funcionar quando o sistema substituiu os colliders do Unity na versão 2026r181.
 
 O valor só muda quando o cliente local provavelmente tem autoridade sobre o prop. Essa condição se aplica quando o jogador local segura ou sincroniza o prop ao qual o ponteiro pertence, quando o ponteiro está no avatar local ou quando um ponteiro do mundo atinge um prop que o cliente local está sincronizando. Se o gatilho não reagir durante o teste, verifique primeiro essa condição.
 

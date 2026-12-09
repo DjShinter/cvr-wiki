@@ -3,7 +3,7 @@ title: "Synchronisatie en opslag met AAS"
 description: "De synchronisatie van Animator-parameters via Advanced Avatar Settings, met het budget van 3200 bits, de synchronisatie-indeling, parameternamen voor het AAS-menu en opslag in profielen."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "01935c2abc87"
+sourceHash: "5ce2fa1c31f5"
 ---
 
 Via Advanced Avatar Settings (AAS) ontvangen andere spelers de waarden van zelf toegevoegde Animator-parameters, mits AAS op de avatar is ingeschakeld. Voor die parameters geldt een gezamenlijk synchronisatiebudget van 3200 bits. Een gesynchroniseerde float of int kost 32 bits, terwijl een groep van maximaal acht bools samen 8 bits kost. Parameters die buiten het budget vallen, blijven lokaal. Menu-items voor kleuren en joysticks verwachten parameternamen met een achtervoegsel (`-r`/`-g`/`-b`, `-x`/`-y`/`-z`). Alleen parameters die bij een menu-item horen, worden in profielen opgeslagen.
@@ -40,9 +40,7 @@ Na de initialisatie zet het spel de parameters die het gaat synchroniseren op vo
 
 Telkens wanneer de client van de speler die de avatar draagt een gesynchroniseerde parameter instelt, werkt die client de payload bij en markeert de bijbehorende waarde als gewijzigd. De client verzendt de volledige payload met de hash van de indeling of een delta met alleen de gewijzigde waarden en hun indexen. De ontvangende client accepteert een volledige payload alleen als de hash van de indeling en de omvang overeenkomen met die van de eigen payload. Een delta verwerkt de client per parameter. Kopieën van de avatar op andere clients sturen nooit wijzigingen terug.
 
-:::note[Vooruitblik op public-nightly]
-Sinds build 27128313 (2026-12-03) blijft de avatar van een andere speler inactief zolang de ontvangende client op de eerste pose en instellingen van die speler wacht. In die periode stelt de client ook de initialisatie uit. Voorheen werd de avatar geactiveerd en daarna weer verborgen. Een volledige payload die in de tussentijd binnenkomt, bewaart de client tot de initialisatie. Tijdens de initialisatie controleert de client de hash van de indeling en de omvang, nog voordat het spel meldt dat de avatar is geladen. Alleen als beide overeenkomen, past de client de waarden toe. Omdat het spel de avatar vóór de initialisatie activeert, worden `Awake` en `OnEnable` op de componenten en scripts nog steeds aangeroepen voordat het spel de waarden toepast. De melding dat de avatar is geladen volgt ook als de client de payload afwijst.
-:::
+Zolang de ontvangende client op de eerste pose en instellingen van de speler wacht, houdt die client de avatar inactief en stelt hij de initialisatie uit. Een volledige payload die intussen binnenkomt, bewaart en controleert de client tijdens de initialisatie, voordat het spel meldt dat de avatar is geladen. De client past de payload alleen toe als de hash van de indeling en de omvang overeenkomen. Omdat de avatar vóór de initialisatie wordt geactiveerd, worden `Awake` en `OnEnable` op de componenten en scripts nog steeds aangeroepen voordat de waarden worden toegepast. Het spel meldt ook dat de avatar is geladen als de client de payload heeft afgewezen. Vóór 2026.4.0 activeerde de client de avatar tijdens het wachten en verborg hij die vervolgens weer.
 
 ## Parameternamen voor het AAS-menu [#aas-menu-entries-and-parameter-names]
 
@@ -69,7 +67,7 @@ public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
 
 Het spel slaat alleen geldige parameters op die bij een AAS-menu-item horen, mits het geen kernparameters zijn en ze niet door een animatiecurve worden aangestuurd. Een parameter die uitsluitend via scripts, Animator-drivers of OSC wordt ingesteld, kan binnen het budget wel worden gesynchroniseerd, maar wordt nooit in een profiel opgeslagen.
 
-Bij het laden van een profiel roept `ApplyAdvancedSettingsFileProfile(values)` voor elke opgeslagen waarde `SetParameter` aan en brengt het met `SendAdvancedAvatarUpdate(name, value, markChange: false)` ook het menu op de hoogte. `ApplyDefaultAASProfile()` gebruikt dezelfde route om de standaardwaarden van de avatar toe te passen.
+Bij het laden van een profiel roept `ApplyAdvancedSettingsFileProfile(values)` voor elke opgeslagen waarde `SetParameter` aan en brengt het met `SendAdvancedAvatarUpdate(name, value, markChange: false)` ook het menu op de hoogte. `ApplyDefaultAASProfile()` gebruikt dezelfde route om de standaardwaarden van de avatar toe te passen. Het spel roept die methode alleen aan bij de initialisatie van de lokale avatar.
 
 ## Inspectie van de synchronisatie-indeling [#inspecting-an-avatar]
 

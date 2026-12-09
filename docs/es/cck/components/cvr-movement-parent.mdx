@@ -2,7 +2,7 @@
 title: "CVR Movement Parent"
 description: "Hace que el jugador se desplace con una plataforma móvil y herede su velocidad y, según la configuración, su rotación."
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
-sourceHash: "affb63474c36"
+sourceHash: "a147799484ed"
 ---
 
 Al añadir CVR Movement Parent al colisionador de una plataforma móvil, los jugadores que estén sobre ella se desplazan con la plataforma y heredan su velocidad. También se puede configurar el componente para que giren con ella.
@@ -55,9 +55,7 @@ Los clientes remotos ven al jugador en la posición que ocupa con respecto a la 
 
 La clase del juego deriva de `RelativeSyncedBehaviour`, que sincroniza la posición relativa. En `Start`, ajusta `ApplyRelativeRotation` según `orientationMode` para que el jugador solo gire con la plataforma en el modo `RotateWithParent`. También activa `OnlyApplyRelativeHeading` salvo que haya una [Gravity Zone](gravity-zone) en el mismo GameObject. En ausencia de una zona de gravedad, el jugador solo hereda el giro sobre el eje vertical (guiñada). Si hay una, hereda la rotación completa.
 
-:::note[Próximamente en public-nightly]
-A partir de la compilación 27075534 (2026-12-02), si un GameObject contiene varios marcadores de sincronización relativa, como componentes CVR Movement Parent o asientos creados con acciones Sit At Position, el juego genera el ID de cada marcador añadiendo a la ruta del objeto el índice que ocupa entre esos componentes. El orden en el GameObject pasa así a determinar el ID de cada marcador. Antes se calculaba el hash de la misma ruta para todos y a los marcadores posteriores se les asignaba un ID desplazado.
-:::
+El ID que vincula un marcador con el mismo objeto en todos los clientes es un hash de la ruta del objeto. Si un GameObject contiene varios marcadores de sincronización relativa (componentes CVR Movement Parent o asientos creados por acciones Sit At Position), se añade a la ruta de cada uno su índice entre esos componentes. El orden de los componentes determina así el ID de cada marcador y debe mantenerse entre subidas para conservar los mismos ID. Antes de 2026.4.0, todos los marcadores del mismo objeto calculaban el hash a partir de la misma ruta y, a partir del segundo, se asignaba un ID desplazado.
 
 El componente se destruye si está por debajo del `PlayerSetup` local en la jerarquía, por lo que nunca se ejecuta en el avatar que lleva el jugador local. Las copias en los avatares de los jugadores remotos siguen funcionando.
 

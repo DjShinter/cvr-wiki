@@ -2,7 +2,7 @@
 title: "CVR Advanced Avatar Settings Trigger"
 description: "Volume de gatilho no avatar local que altera parâmetros das Advanced Avatar Settings na entrada, na permanência ou na saída de um CVR Pointer."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "0eb2b888ba3c"
+sourceHash: "989365eca0ba"
 ---
 
 Adicione o componente ao avatar para que o contato de um [CVR Pointer](cvr-pointer) com o volume altere um parâmetro das Advanced Avatar Settings. O componente pode simplesmente substituir um valor ou executar listas de tarefas distintas quando o ponteiro entra, quando sai e enquanto permanece no volume.
@@ -15,9 +15,9 @@ O componente aparece como "CVR Advanced Avatar Trigger" no menu Add Component, e
 
 No jogo, a classe herda de `CVRTrigger`. Em `Start`, ela chama `TriggerToContact.Create`, que desativa o componente de gatilho e adiciona ao mesmo GameObject um `ContactReceiver` com gizmo ciano e atuação apenas local.
 
-Se houver um collider no GameObject, o receptor copia a forma do collider. Em seguida, o jogo o desativa, a menos que outro componente pareça usá-lo. Na ausência de collider, o receptor usa uma caixa definida por `areaOffset` e `areaSize`. Em ambos os casos, o volume acompanha o osso ou GameObject ao qual está subordinado na hierarquia.
+Se houver um collider no GameObject, o receptor usa a forma do primeiro collider. Box Collider, Sphere Collider e Capsule Collider mantêm a forma original. Qualquer outro tipo vira uma cápsula ajustada aos limites do collider. Em seguida, o jogo desativa o collider, a menos que outro componente pareça usá-lo. Na ausência de collider, o receptor usa uma caixa definida por `areaOffset` e `areaSize`. Em ambos os casos, o volume acompanha o osso ou GameObject ao qual está subordinado na hierarquia.
 
-Os valores de `isLocalInteractable` e `isNetworkInteractable` passam, respectivamente, para `allowSelf` e `allowOthers` no receptor, que usa os valores de `allowedTypes` como tags de colisão.
+Os valores de `isLocalInteractable` e `isNetworkInteractable` passam, respectivamente, para `allowSelf` e `allowOthers` no receptor. No modo avançado, o receptor usa `allowedPointer` como filtro se a lista tiver entradas. Caso contrário, usa `allowedTypes`. O filtro considera apenas as primeiras 16 entradas e ignora diferenças entre maiúsculas e minúsculas. No modo simples, qualquer ponteiro pode disparar o gatilho, inclusive os que o jogo adiciona aos avatares e, com `isLocalInteractable` ativado, os das mãos e dos dedos do próprio avatar. A página [CVR Pointer](/cck/components/cvr-pointer) descreve esses ponteiros, o limite de 256 ponteiros e gatilhos no avatar local e as configurações que deixaram de funcionar quando o sistema substituiu os colliders do Unity na versão 2026r181.
 
 ## Campos [#fields]
 

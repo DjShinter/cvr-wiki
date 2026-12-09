@@ -3,7 +3,7 @@ title: "CVR World"
 description: "Composant principal requis pour l’envoi d’un monde. Il définit les points d’apparition, la hauteur de réapparition et la caméra de référence, ainsi que les règles, les déplacements, la gravité et les collisions si les paramètres avancés sont activés."
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
-sourceHash: "6731adc1e799"
+sourceHash: "69562181b912"
 ---
 
 Chaque monde doit contenir un unique composant `CVRWorld`, qui détermine où les joueurs apparaissent et réapparaissent, ainsi que les réglages de leurs caméras. Activez l’option Use Advanced Settings pour régler également les déplacements et la gravité, définir les règles du monde et configurer la matrice de collision des calques.
@@ -16,7 +16,7 @@ Modifier ce composant dans l’éditeur entraîne l’ajout, sur le même GameOb
 
 | Nom | Type | Valeur par défaut (CCK) | Description |
 | --- | --- | --- | --- |
-| `referenceCamera` | `GameObject` | aucun | Caméra dont les réglages sont copiés vers les caméras des joueurs. Ses composants d’écoute Steam Audio sont également copiés. Sans caméra de référence, le jeu utilise les réglages de caméra par défaut. |
+| `referenceCamera` | `GameObject` | aucun | Caméra dont les réglages sont copiés vers les caméras des joueurs. Ses composants d’écoute Steam Audio sont également copiés. Le masque de rendu de la caméra de référence est ignoré. Les joueurs voient toujours toutes les couches à l’exception des couches réservées (voir [Couches](/cck/layers)). Sans caméra de référence, le jeu utilise les réglages de caméra par défaut. |
 | `spawns` | `GameObject[]` | vide | Points d’apparition (position et rotation). Les entrées vides sont supprimées au chargement. Sans point d’apparition, le jeu utilise le Transform de `CVRWorld`. |
 | `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) ou `Random` (2). |
 | `spawnRadius` | `float` | `0.5` | Décalage aléatoire autour du point d’apparition. Le CCK l’initialise à `0.5` à l’ajout du composant. La valeur minimale est 0. |
@@ -100,6 +100,10 @@ La version du jeu fournit également les méthodes du tableau suivant.
 | `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Gèrent le registre des instances de [CVR Video Player](cvr-video-player). |
 | `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Renvoient les seuils de réapparition calculés. |
 | `GetReferenceCamera()` | Renvoie la `Camera` de `referenceCamera`, si elle existe (CCK). |
+
+## Distance à l’origine [#distance-from-the-origin]
+
+Le jeu maintient les joueurs à moins de 50 000 m de l’origine du monde. Il refuse toute téléportation au-delà de cette distance et fait réapparaître tout joueur ou siège qui la dépasse. La page [Limites de contenu](/cck/content-limits) recense les autres limites imposées par le jeu.
 
 ## Composants associés [#related]
 

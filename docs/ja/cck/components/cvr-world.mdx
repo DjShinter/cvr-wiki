@@ -3,7 +3,7 @@ title: "CVR World"
 description: "ワールドのアップロードに必須のコンポーネントです。スポーン地点、リスポーン高度、参照カメラを指定し、必要に応じてルールや移動、重力、衝突も設定できます。"
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
-sourceHash: "6731adc1e799"
+sourceHash: "69562181b912"
 ---
 
 どのワールドにも、プレイヤーのスポーン先とリスポーン先、カメラ設定を指定する `CVRWorld` が 1 つだけ必要です。Use Advanced Settings をオンにすると、ワールドのルールに加え、移動や重力の設定値、レイヤー間の衝突マトリクスも変更できます。
@@ -16,7 +16,7 @@ sourceHash: "6731adc1e799"
 
 | 名前 | 型 | 既定値（CCK） | 説明 |
 | --- | --- | --- | --- |
-| `referenceCamera` | `GameObject` | なし | 設定のコピー元となるカメラです。設定と Steam Audio のリスナーコンポーネントが、プレイヤーのカメラにコピーされます。未指定の場合は既定のカメラ設定が使われます。 |
+| `referenceCamera` | `GameObject` | なし | 設定のコピー元となるカメラです。設定と Steam Audio のリスナーコンポーネントが、プレイヤーのカメラにコピーされます。カリングマスクはコピーされず、プレイヤーのカメラには予約済みレイヤーを除くすべてのレイヤーが表示されます（[レイヤー](/cck/layers)を参照）。未指定の場合は既定のカメラ設定が使われます。 |
 | `spawns` | `GameObject[]` | 空 | スポーン地点の位置と向きです。読み込み時に空のエントリーが除かれます。地点がない場合は `CVRWorld` の Transform が使われます。 |
 | `spawnRule` | `SpawnRule` | `Random` | `Sequential`（1）または `Random`（2）です。 |
 | `spawnRadius` | `float` | `0.5` | スポーン位置を地点の周囲でランダムにずらす範囲です。コンポーネントの追加時に `0.5` が設定され、0 未満にはできません。 |
@@ -100,6 +100,10 @@ NaN や無限大が 1 つでも含まれていると、ゲームはログに警�
 | `GetVideoPlayer(...)`、`RegisterVideoPlayer`、`UnregisterVideoPlayer`、`ClearRegisteredVideoPlayers`、`ReannounceVideoPlayers` | [CVR Video Player](cvr-video-player) のインスタンスを管理します。 |
 | `GetRespawnHeight()`、`GetSafeRespawnHeight()` | 設定から求めたリスポーンのしきい値を返します。 |
 | `GetReferenceCamera()` | `referenceCamera` に `Camera` があれば返します（CCK）。 |
+
+## 原点からの距離 [#distance-from-the-origin]
+
+ゲームはプレイヤーがワールドの原点から 50,000 m 以内に収まるようにします。この距離を超える地点へのテレポートは拒否され、プレイヤーや座席が範囲外に出るとリスポーンします。ゲームが適用するほかの上限は、[コンテンツの上限](/cck/content-limits)で確認できます。
 
 ## 関連ページ [#related]
 

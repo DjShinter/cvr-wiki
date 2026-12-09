@@ -2,7 +2,7 @@
 title: "AI 辅助编写脚本"
 description: "使用 Claude、Gemini、ChatGPT 或本地 Ollama 模型编写可编译、可运行的 CVR WASM 脚本，附有沙箱规则、可直接粘贴的系统提示词和发布前检查清单。"
 tags: [wasm, ai, authoring]
-sourceHash: "f7555d36c612"
+sourceHash: "74bbd85c48e0"
 ---
 
 AI 助手可以编写 CVR WASM 脚本，前提是事先向它说明沙箱允许哪些操作。先为助手提供下方的系统提示词和 CVR 专用绑定范围的版本快照，再用文末的清单核对生成的脚本。脚本出现问题通常是因为漏加了 `[ExternallyVisible]`、沿用了 VRChat 的写法，或在道具和 avatar 脚本中调用了仅限世界使用的 API。
@@ -88,7 +88,11 @@ inside Wasmtime under the ChilloutVR client. Constraints you MUST respect:
     documentation for those types (Camera, Mesh, NavMeshAgent, etc.).
     Only the CVR-specific surface listed in
     https://cvr.wiki/wasm/ai-assisted-authoring#cvr-specific-binding-surface-snapshot
-    needs special treatment.
+    needs special treatment. Write the Unity 2022 member names the CCK
+    module offers (Rigidbody.velocity, drag, angularDrag, PhysicMaterial,
+    TMP_Text.enableWordWrapping); the game maps them to the Unity 6
+    members. Unity 6 names such as linearVelocity, linearDamping or
+    PhysicsMaterial do not compile.
 12. Fetch pages as Markdown by adding .md to the address, for example
     https://cvr.wiki/wasm/prop-scripting.md. Rendered pages may come back
     summarized without code blocks.

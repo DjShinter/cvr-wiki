@@ -2,7 +2,7 @@
 title: "AI를 활용한 WASM 스크립트 작성"
 description: "Claude, Gemini, ChatGPT 또는 로컬 Ollama 모델로 CVR WASM 스크립트를 작성할 때 필요한 샌드박스 규칙과 바로 쓸 수 있는 시스템 프롬프트, 컴파일과 실행을 확인하는 점검표를 제공합니다."
 tags: [wasm, ai, authoring]
-sourceHash: "f7555d36c612"
+sourceHash: "74bbd85c48e0"
 ---
 
 AI 도구로 CVR WASM 스크립트를 작성하려면 코드 작성을 요청하기 전에 샌드박스에서 허용하는 작업부터 알려야 합니다. 아래 시스템 프롬프트와 CVR 전용 API 목록을 제공한 뒤, 생성된 코드를 문서 끝부분의 점검표에 따라 검토합니다. AI가 작성한 스크립트가 동작하지 않는 경우는 대개 `[ExternallyVisible]`을 빠뜨렸거나 VRChat에서 쓰던 방식을 그대로 적용했거나 프롭이나 아바타에서 월드 전용 API를 호출했기 때문입니다.
@@ -88,7 +88,11 @@ inside Wasmtime under the ChilloutVR client. Constraints you MUST respect:
     documentation for those types (Camera, Mesh, NavMeshAgent, etc.).
     Only the CVR-specific surface listed in
     https://cvr.wiki/wasm/ai-assisted-authoring#cvr-specific-binding-surface-snapshot
-    needs special treatment.
+    needs special treatment. Write the Unity 2022 member names the CCK
+    module offers (Rigidbody.velocity, drag, angularDrag, PhysicMaterial,
+    TMP_Text.enableWordWrapping); the game maps them to the Unity 6
+    members. Unity 6 names such as linearVelocity, linearDamping or
+    PhysicsMaterial do not compile.
 12. Fetch pages as Markdown by adding .md to the address, for example
     https://cvr.wiki/wasm/prop-scripting.md. Rendered pages may come back
     summarized without code blocks.

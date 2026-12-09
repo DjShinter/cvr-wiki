@@ -3,7 +3,7 @@ title: "이벤트"
 description: "Unity MonoBehaviour 이벤트와 ChilloutVR 게임 이벤트를 Lua에서 처리하는 콜백을 정리한 문서입니다."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "e488b9d20509"
+sourceHash: "c58439b4a9af"
 ---
 
 이벤트와 같은 이름의 전역 함수를 정의하면 해당 이벤트가 발생할 때 게임이 그 함수를 호출합니다. 이벤트는 크게 두 종류로 나뉩니다. 게임 이벤트는 플레이어, 아바타, 인스턴스 연결, 프롭, VR 모드 전환을 다루며, Unity 이벤트는 게임 오브젝트와 `CVRLuaClientBehaviour` 컴포넌트가 모두 활성화된 동안에만 해당 컴포넌트를 통해 전달됩니다.
@@ -28,9 +28,7 @@ sourceHash: "e488b9d20509"
 | `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>([Avatar](avatar-api#avatar), [Player](player-api#player) 인수) | 원격 플레이어의 아바타가 로드되면 호출됩니다. |
 | `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>([Avatar](avatar-api#avatar), [Player](player-api#player) 인수) | 원격 플레이어가 사용하던 아바타가 해제되면 호출됩니다. |
 
-:::note[public-nightly 반영 예정]
-빌드 27128313(2026-12-03)부터는 게임이 착용자의 첫 자세와 아바타 설정을 기다리는 동안 원격 아바타가 비활성 상태로 유지되며, 대기가 끝난 뒤에야 `OnRemotePlayerAvatarLoaded`가 호출됩니다. 대기 중에 동기화 파라미터 한 세트가 모두 들어오면 게임은 이벤트를 호출하기 전에 파라미터가 아바타의 레이아웃과 일치하는지 확인해, 일치하는 경우에만 적용합니다. 따라서 이벤트가 호출됐더라도 파라미터 동기화 여부는 알 수 없습니다.
-:::
+게임이 착용자의 첫 자세와 아바타 설정을 기다리는 동안 원격 아바타가 비활성 상태로 유지되며, 대기가 끝난 뒤에야 `OnRemotePlayerAvatarLoaded`가 호출됩니다. 대기 중에 동기화 파라미터 한 세트가 모두 들어오면 게임은 이벤트를 호출하기 전에 파라미터가 아바타의 레이아웃과 일치하는지 확인해, 일치하는 경우에만 적용합니다. 따라서 이벤트가 호출됐더라도 파라미터 동기화 여부는 알 수 없습니다.
 
 ### 인스턴스 이벤트 [#instances-events]
 

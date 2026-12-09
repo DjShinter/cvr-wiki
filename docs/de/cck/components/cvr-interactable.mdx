@@ -3,7 +3,7 @@ title: "CVR Interactable"
 description: "Verknüpft Trigger und Aktionen für das Greifen von Objekten, Kollisionen, Zeigen auf Objekte, Eingaben, Timer, Cron, UI-Pointer, Zustandsautomaten, APF und Variablenpuffer."
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
-sourceHash: "18ca522b30ff"
+sourceHash: "f4bdbdd93eed"
 ---
 
 Mit dem CVR Interactable lassen sich in Props und Welten Abläufe ohne Skript auslösen. Die Komponente verwaltet eine Liste von Triggern, denen jeweils eine oder mehrere Aktionen zugeordnet sind. Wird ein Trigger etwa durch einen Klick, das Greifen eines Objekts, eine Kollision, einen Timer, eine Eingabe oder die Änderung einer Variablen ausgelöst, führt die Komponente die zugehörigen Aktionen aus. So lassen sich beispielsweise Objekte umschalten, Animator-Parameter setzen, Spieler teleportieren oder auf einen Sitz setzen, Methoden aufrufen und Variablenpuffer ändern.
@@ -82,7 +82,7 @@ Für die dem Instanzbesitzer vorbehaltenen Typen zählt der Besitzer, den der Sp
 | On Variable Buffer Update | Der Wert eines [CVR Variable Buffer](cvr-variable-buffer) ändert sich. | Value (Variablenpuffer) |
 | On Variable Buffer Comparison | Der Pufferwert ändert sich und die Vergleichsbedingung ist erfüllt. | Type, Value 1, Comparator, Value 2 |
 | On Cron | Die aktuelle Zeit entspricht dem Cron-Zeitplan. Die [Cron-Syntax](https://en.wikipedia.org/wiki/Cron) beschreibt das Format des Ausdrucks. | Cron Expression |
-| On Pointer Enter / Exit | Ein [CVR Pointer](cvr-pointer) gelangt in den Triggerbereich oder verlässt ihn. Das gilt für manuell eingerichtete Pointer ebenso wie für automatisch erzeugte Avatar-Pointer. | Allowed Pointers, Allowed Types |
+| On Pointer Enter / Exit | Ein Collider mit einem [CVR Pointer](cvr-pointer) gelangt in diesen Trigger-Collider oder verlässt ihn. Einzelheiten stehen unter [Pointer-Trigger](#pointer-triggers). | Allowed Pointers, Allowed Types |
 | On World Trigger | Für diesen Trigger gibt es noch keine Implementierung. Der Inspector weist darauf mit einer Warnung hin. | Trigger Index |
 | On Custom Trigger | `CustomTrigger` wird über ein UnityEvent, ein Animationsereignis oder ein Skript aufgerufen. | |
 | On Input Down / Up | Eine konfigurierte Taste wird gedrückt oder losgelassen, oder eine konfigurierte Eingabe beginnt oder endet. | Interaction Filter, Interaction Input, Interaction Input Modifier |
@@ -90,6 +90,10 @@ Für die dem Instanzbesitzer vorbehaltenen Typen zählt der Besitzer, den der Sp
 | On Became Visible / Invisible | Der Renderer auf diesem GameObject wird für eine Kamera sichtbar oder unsichtbar. Der Trigger setzt einen Renderer voraus. | |
 | On State Machine Enter / Exit | Ein `StateMachineCallbackSender` meldet den Eintritt in einen Animator-Zustand oder den Austritt daraus. Der Zustand gehört zu einem Animator weiter oben in der Hierarchie. | State Tag (bei leerem Feld zählen alle Zustände) |
 | On Unity UI Pointer Down / Up / Enter / Exit | Unity UI meldet ein Pointer-Ereignis auf diesem UI-Element. | |
+
+### Pointer-Trigger [#pointer-triggers]
+
+On Pointer Enter und On Pointer Exit verwenden weiterhin die Trigger-Callbacks von Unity. Sie werden daher nur ausgelöst, wenn am Pointer-Objekt ein aktiver Collider vorhanden ist. Das System für [CVR Pointer](/cck/components/cvr-pointer) selbst benötigt keine Collider mehr. Automatisch erzeugte Avatar-Pointer haben keinen Collider und lösen diese Trigger daher nie aus. Bei manuellen Pointern wird der Collider beim Laden deaktiviert, sofern am selben GameObject kein CVR Pickup Object, CVR Interactable, Physics Influencer oder CVR Movement Parent sitzt. Beim Vergleich von Allowed Types mit dem `type` des Pointers wird hier, anders als im Pointer-System, die Groß- und Kleinschreibung berücksichtigt.
 
 ### Vergleich von Variablenpuffern [#variable-buffer-comparison]
 
@@ -124,13 +128,9 @@ Beim Auslösen eines Triggers wird die zugehörige Liste von Aktionen ausgeführ
 | Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Teleportiert den Spieler an die Zielposition und übernimmt die Rotation des Ziels. |
 | Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Setzt den Spieler auf einen Sitz. Sitting Location bestimmt den Ursprung der Sitzanimation, Exit Location die Position, an die der Spieler beim Aufstehen versetzt wird. Bei aktiviertem Lock Controls werden die Fahreingaben an einen [CVR Movement Driver](cvr-movement-driver) oder CVR Wheel Hub Controller weiter oben in der Hierarchie des Sitzes übergeben. |
 
-:::note[Vorschau in public-nightly]
-Seit Build 27075534 (2026-12-02) verwendet jede Aktion Sit At Position den Sitz, den sie selbst erstellt hat. Wenn mehrere Aktionen dieselbe Sitting Location verwendeten, wurde der Spieler früher bei jeder dieser Aktionen auf den ersten Sitz dieses Objekts gesetzt. Dadurch galten dessen Exit Location und Sitzanimation für alle Aktionen und bei Aktionen aus verschiedenen CVR Interactable-Komponenten auch dessen Sitzereignisse.
-:::
+Jede Aktion Sit At Position verwendet den Sitz, den sie selbst erstellt hat. Dadurch behalten mehrere Aktionen mit derselben Sitting Location jeweils ihre eigene Exit Location, Sitzanimation und Sitzereignisse. Vor 2026.4.0 setzten alle diese Aktionen den Spieler auf den ersten Sitz des Objekts.
 
-:::note[Vorschau in public-nightly]
-Seit Build 27075534 (2026-12-02) ist die unter Overwrite Sit Animation gewählte Animation auch für andere Spieler sichtbar. Deren Clients setzen den Clip des Sitzes im Slot `LocSitting` des sitzenden Avatars ein. Wird der Avatar während des Sitzens geladen oder gewechselt, weisen die Clients den Clip erneut zu. Spielt der sitzende Spieler ein Emote ab und findet ein anderer Client keinen aktiven Sitz für ihn, weil dieser fehlt, ungültig oder deaktiviert ist, übernimmt der Client für den Avatar die übertragene Pose. So verbleibt der Avatar nicht in einem Zustand, in dem allein die Animation seine Pose bestimmt.
-:::
+Andere Spieler sehen die mit Overwrite Sit Animation festgelegte Animation. Ihr Client setzt den Clip des Sitzes in den Slot `LocSitting` des Avatars ein und wendet ihn erneut an, wenn der Avatar geladen oder gewechselt wird, während der Spieler sitzt (siehe [Override-Slots und Layer](/avatars/override-slots-and-layers/)).
 
 ### Animator [#animator]
 

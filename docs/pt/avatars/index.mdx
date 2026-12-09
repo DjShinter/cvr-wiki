@@ -2,7 +2,7 @@
 title: "Avatares"
 description: "Funcionamento do Animator dos avatares no ChilloutVR, com parâmetros principais, gestos das mãos, slots de substituição, rastreamento facial via OSC, fluxos e escrita de parâmetros e sincronização pelas Advanced Avatar Settings."
 tags: [avatars, runtime, animator, overview]
-sourceHash: "343d6b6561af"
+sourceHash: "5b26b7e68931"
 ---
 
 Estas páginas descrevem o funcionamento dos avatares em tempo de execução. A referência abrange os parâmetros que o jogo preenche no `Animator`, como os valores chegam aos outros jogadores, o significado dos valores de gesto, os slots de substituição e as camadas que o jogo usa e todos os mecanismos que podem alterar um parâmetro.
@@ -28,6 +28,11 @@ A maioria dos guias cita apenas um pequeno conjunto de parâmetros principais (`
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
+    title="OSC"
+    description="Ativação do OSC, portas e opções de inicialização, OSCQuery e todos os endereços de avatar, entrada e ChatBox que o jogo usa no envio e no recebimento."
+    href="/avatars/osc/"
+  />
+  <LinkCard
     title="Rastreamento facial via OSC"
     description="Envio de valores de ponto flutuante via OSC ao Animator e ao rastreamento facial, com os nomes dos parâmetros oculares e de Unified Expressions."
     href="/avatars/osc-face-tracking/"
@@ -46,6 +51,16 @@ A maioria dos guias cita apenas um pequeno conjunto de parâmetros principais (`
     title="Sincronização e perfis do AAS"
     description="Limite de 3200 bits para sincronização, layout dos parâmetros sincronizados, sufixos usados no menu AAS e critérios de salvamento em perfis."
     href="/avatars/aas-bookkeeping/"
+  />
+  <LinkCard
+    title="Dinâmica"
+    description="Dynamic Bones, Magica Cloth, zonas de vento, colisões entre objetos de conteúdo e efeitos dos filtros de conteúdo."
+    href="/avatars/dynamics/"
+  />
+  <LinkCard
+    title="Escala e culling"
+    description="Escala universal de avatares, critérios de culling e de redução da frequência de atualização em avatares remotos e o que continua em execução quando o jogo os oculta."
+    href="/avatars/scaling-and-culling/"
   />
 </CardGrid>
 

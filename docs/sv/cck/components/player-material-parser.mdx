@@ -3,7 +3,7 @@ title: "Player Material Parser"
 description: "Utfasad komponent som skrev spelarpositioner till ett material. Positionerna finns numera i globala shaderarrayer."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "fe4aaff44643"
+sourceHash: "9a4d637b5d05"
 ---
 
 Komponenten Player Material Parser är utfasad och saknar funktion i spelet. Fälten för målmaterial och egenskapsnamn finns kvar i CCK, men spelets `PlayerMaterialParser` är en tom klass. Shaders läser numera spelarpositionerna från globala shaderegenskaper.
@@ -45,9 +45,7 @@ float4 _CVR_PlayerRightFootPositions[255];
 
 Vid portering av en äldre shader behöver egenskapsnamnen få prefixet `_CVR_`, som saknades i de tidigare standardnamnen.
 
-:::note[Kommer i public-nightly]
-Från och med build 27075534 (2026-12-02) rapporterar andra spelare inte längre skelettbenens faktiska positioner. För bröstkorg, händer och fötter är XYZ-koordinaterna noll, men för händerna finns gestvärdet kvar i `w`. När en annan spelares avatar visas beräknas huvudpositionen genom att flytta rotpositionen uppåt längs rotobjektets egen axel med den ögonhöjd som överförs via nätverket. Även höftpositionen hämtas från nätverket, ur spelarens pose och utan att använda det renderade höftbenet. Om spelet har inaktiverat en annan spelares avatar finns bara rotpositionen kvar och både huvud- och höftpositionen är noll. En shader som läser arm- eller benpositioner för en annan spelares avatar får därför origo.
-:::
+Post `0` gäller den lokala spelaren och innehåller skelettbenens faktiska positioner. För andra spelare rapporteras inga faktiska benpositioner. XYZ-koordinaterna för bröstkorg, händer och fötter är noll, medan händerna behåller gestvärdet i `w`. När en annan spelares avatar visas beräknas huvudpositionen genom att flytta rotpositionen uppåt längs rotobjektets egen axel med den ögonhöjd som överförs via nätverket. Även höftpositionen hämtas från nätverket, ur spelarens pose och utan att använda det renderade höftbenet. Om spelet har inaktiverat en annan spelares avatar finns bara rotpositionen kvar och både huvud- och höftpositionen är noll. En shader som läser arm- eller benpositioner för en annan spelares avatar får därför origo. Före 2026.4.0 hämtades andra spelares positioner från de renderade skelettbenen.
 
 ## Källa [#source]
 

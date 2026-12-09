@@ -3,7 +3,7 @@ title: "Animator-lager och platser för ersättningsklipp"
 description: "Namnen på platserna för ersättningsklipp i Animator (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), spelets konstanter för lagernamn och hur äldre emotes styr handlagrens vikter."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "3271920252fd"
+sourceHash: "70408c688bcd"
 ---
 
 Spelet hämtar klippen för emotes, växlingslägen, sittanimationer och dödsanimationen från namngivna platser i avatarens `AnimatorOverrideController`. Det använder också fyra Animator-lager som det slår upp efter namn. När en äldre emote spelas upp sätter spelet lagervikten för både `LeftHand` och `RightHand` till `0` så att lagrens handanimationer inte påverkar emoten.
@@ -44,17 +44,18 @@ Menyn hämtar även namnen på växlingslägena från ersättningsklippen (`Avat
 
 ### `LocSitting` [#locsitting]
 
-När en sittplats tillhandahåller en egen sittanimation använder `CVRSeat` den här platsen. Metoden `PlayerSetup.SetSittingAnimation(AnimationClip clip)` vidarebefordrar animationsklippet med följande anrop.
+När en sittplats tillhandahåller en egen sittanimation i `overrideAnimation` använder `CVRSeat` den här platsen. När spelarens sittplats ändras tillämpar `PlayerBase.SetSeat` animationen.
 
 ```csharp
-base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
+if (overrideAnimation != null)
+    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
+else
+    AnimatorManager.RestoreOverrideAnimation("LocSitting");
 ```
 
-Standardkontrollern har inget klipp med det här namnet. Platsen är enbart avsedd för ett ersättningsklipp.
+Alla kopior av den sittande spelarens avatar får animationen, så att även andra spelare ser den. Andra klienter identifierar sittplatsen med hjälp av spelarens sittflagga och den rörelseförälder som spelaren är kopplad till. Spelet lägger tillbaka klippet om avataren läses in eller byts ut medan spelaren sitter kvar. Före 2026.4.0 fick bara bärarens egen avatarkopia sittanimationen.
 
-:::note[Kommer i public-nightly]
-Sedan build 27075534 (2026-12-02) använder alla kopior av en sittande spelares avatar sittplatsens anpassade sittanimation på platsen `LocSitting`, så att även andra spelare ser animationen. Om avataren läses in eller byts ut medan spelaren sitter kvar lägger spelet tillbaka sittanimationen.
-:::
+Standardkontrollern har inget klipp med det här namnet. Platsen är enbart avsedd för ett ersättningsklipp.
 
 ### `Emote3` (dödsanimation) [#emote3-death-animation]
 

@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "Ustawia właściwości materiałów jednego lub kilku rendererów na podstawie animowanych slotów. Jeden komponent obsługuje do szesnastu materiałów."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "832fd6a703a7"
+sourceHash: "ae755ef83581"
 ---
 
 CVR Material Driver udostępnia 16 slotów, z których każdy zawiera cztery wartości zmiennoprzecinkowe do animowania. Slot wiąże się z jedną właściwością wybranego materiału renderera, dzięki czemu można animować pojedynczy materiał siatki, nawet gdy kilka jej materiałów korzysta z tego samego shadera.
@@ -44,9 +44,7 @@ Przy każdym wywołaniu `Update` pozostałe zadania otrzymują wartości ze swoi
 
 Gra zapisuje wartości bezpośrednio we współdzielonym materiale renderera, bez odwołania do `Renderer.materials`. Dzięki temu nie tworzy osobnych kopii materiału dla poszczególnych rendererów, więc zmiana jest widoczna także na innych rendererach w tej samej zawartości, jeśli korzystają z tego materiału.
 
-:::note[Nowości w gałęzi public-nightly]
-Od buildu 26961388 (2026-11-27) gra ogranicza tworzenie osobnych kopii materiałów dla każdego wczytanego avatara i propa. Przy domyślnie włączonym ustawieniu eksperymentalnym `ExperimentalContentFilterMinimalInstancing` gra kopiuje materiał tylko wtedy, gdy korzysta on z tekstury renderowania, w zawartości znajduje się skrypt Lua lub WASM albo filtr zawartości u gracza oglądającego dany avatar lub prop podmienia jego shadery. W pozostałych przypadkach wszystkie wczytane kopie tego samego avatara lub propa korzystają ze wspólnego zasobu materiału z pakietu zawartości. CVR Material Driver zapisuje wartości we współdzielonym materiale, więc zmiana wywołana przez komponent Animator jednej kopii może być widoczna na wszystkich kopiach tego avatara lub propa w instancji.
-:::
+Gra ogranicza tworzenie osobnych kopii materiałów dla każdego wczytanego avatara i propa. Przy domyślnie włączonym ustawieniu eksperymentalnym `ExperimentalContentFilterMinimalInstancing` gra kopiuje materiał tylko wtedy, gdy korzysta on z tekstury renderowania, w zawartości znajduje się skrypt Lua lub WASM albo filtr zawartości u gracza oglądającego dany avatar lub prop podmienia jego shadery. W pozostałych przypadkach wszystkie wczytane kopie tego samego avatara lub propa korzystają ze wspólnego zasobu materiału z pakietu zawartości. CVR Material Driver zapisuje wartości we współdzielonym materiale, więc zmiana wywołana przez komponent Animator jednej kopii może być widoczna na wszystkich kopiach tego avatara lub propa w instancji. Przed wersją 2026.4.0 każda wczytana kopia miała osobne materiały, więc zmiany nie przenosiły się między kopiami.
 
 ## Powiązane komponenty [#related]
 

@@ -1,11 +1,12 @@
 ---
 title: "CVR Pointer"
-description: "Kennzeichnet einen Transform als Pointer für Trigger der Advanced Avatar Settings, Toggle-Trigger, Interactables und Kontakte."
+description: "Kennzeichnet einen Transform als Pointer für Avatar- und Spawnable-Trigger und beschreibt automatische Avatar-Pointer, Kollisionen ohne Collider, ihre Grenzen und inkompatible Konfigurationen."
+tags: [pointers, triggers, avatars, props, worlds]
 source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
-sourceHash: "9796a4c8069d"
+sourceHash: "c2068a49c010"
 ---
 
-Der CVR Pointer kennzeichnet ein GameObject als Auslöser für Trigger. Am Pointer werden der Typ als Zeichenkette in `type` und der zu übermittelnde Wert in `value` festgelegt. Trigger und Interactables, die diesen Typ zulassen, reagieren, wenn der Pointer ihren Bereich betritt, sich darin aufhält oder ihn verlässt.
+Der CVR Pointer kennzeichnet ein GameObject als Auslöser für Trigger. Am Pointer werden der Typ als Zeichenkette in `type` und der zu übermittelnde Wert in `value` festgelegt. Trigger, die diesen Typ zulassen, reagieren, wenn der Pointer ihren Bereich betritt, sich darin aufhält oder ihn verlässt. Das ist für Berührungsinteraktionen an Avataren und Props relevant und für ältere Konfigurationen, die seit der Umstellung des Kollisionssystems in 2026r181 nicht mehr reagieren.
 
 <Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
@@ -15,30 +16,139 @@ Die Komponente lässt sich pro GameObject nur einmal hinzufügen (`DisallowMulti
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
-| `type` | `string` | | Frei wählbarer Pointer-Typ, der in der Liste der zulässigen Typen eines Triggers stehen muss, damit dieser auf den Pointer reagiert. |
-| `value` | `float` | `0` | Wert, den Trigger und Kontaktempfänger vom Pointer auslesen können. Der Wert lässt sich animieren, da das Spiel Änderungen aus der Animation übernimmt. |
+| `type` | `string` | | Bezeichnung, nach der Trigger filtern. Groß- und Kleinschreibung spielt keine Rolle, sodass `LeftHand`, `lefthand` und `LEFTHAND` denselben Typ bezeichnen. |
+| `value` | `float` | `0` | Wert, den der Pointer übermittelt. Aufgaben mit `SetFromPointer` übernehmen ihn. Der Wert lässt sich animieren. Das Spiel übernimmt auch Änderungen bei deaktiviertem Pointer, sobald dieser wieder aktiv wird. |
 
-## Verhalten [#behaviour]
+## Kollisionen zwischen Pointern und Triggern [#how-pointers-and-triggers-collide]
 
-In `Start` ersetzt das Spiel den Pointer durch einen oder mehrere Kontaktsender (`PointerToContact.Create`). Jeder dieser Sender wird mit dem `type` des Pointers gekennzeichnet und übernimmt dessen `value`.
+Seit 2026r181 verwenden Pointer und Trigger weder Unity-Collider noch Trigger-Nachrichten von Unity. In `Start` wandelt das Spiel jeden CVR Pointer in einen Kontaktsender (`PointerToContact.Create`) und jeden [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) oder [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) in einen Kontaktempfänger (`TriggerToContact.Create`) um. Der Manager `NAK.Contacts.ContactManager` prüft in Hintergrundjobs jeden aktiven Sender anhand einfacher geometrischer Berechnungen gegen jeden aktiven Empfänger.
 
-Welche Form der Kontaktsender annimmt, hängt von den Komponenten am selben GameObject ab. Ist dort ein Collider vorhanden, übernimmt der Sender dessen Form. Der Collider bleibt nur aktiv, wenn ihn möglicherweise eine andere Komponente benötigt. Ohne Collider erzeugt das Spiel einen kleinen, punktförmigen Sender. Ist ein Particle System vorhanden, fungieren dessen Partikel über einen Pool aus zwei kugelförmigen Sendern mit einem Radius von jeweils `0.5` als Pointer. Liegt der Pointer in der Hierarchie unter einem [CVR Spawnable](cvr-spawnable), verknüpft das Spiel seinen Besitzer mit diesem Spawnable.
+Die Prüfung läuft einmal pro gerendertem Frame, nachdem alle Constraints angewendet wurden. Ihre Ergebnisse werden im nächsten Frame vor der Ausführung der Animatoren übernommen. Die Prüfung ist vom Physik-Takt entkoppelt, sodass auch Aufgaben beim Verlassen zuverlässig ausgelöst werden.
 
-Jede Änderung an `value`, etwa durch eine Animation, gibt das Spiel an die zugehörigen Kontaktsender weiter. Die Laufzeiteigenschaften `OwnerId` und `SourceContentType` werden bei der Einrichtung unverändert gelassen, da das Spiel sie beim Erstellen des Pointers selbst setzt.
+Unity-Layer und die Kollisionsmatrix der Physik haben keinen Einfluss. Die Prüfung auf eine Interaktion zwischen Pointer und Trigger umfasst folgende Schritte.
+
+1. Prüfen, ob sich die Formen überschneiden.
+2. Prüfen, ob die Besitzerregel erfüllt ist. Ein Pointer am selben Avatar oder Prop wie der Trigger zählt nur bei erlaubter Selbstinteraktion. Ein Pointer aus anderen Inhalten zählt nur, wenn der Trigger Interaktionen durch andere zulässt. Avatar-Trigger entnehmen diese Einstellungen `isLocalInteractable` und `isNetworkInteractable`. Spawnable Trigger lassen beides zu.
+3. Prüfen, ob die Typen übereinstimmen. Ohne Filter akzeptiert der Trigger jeden Pointer. Mit Filter muss mindestens ein Filtereintrag einem der Pointer-Typen entsprechen.
+
+Überschneiden sich mehrere Pointer mit demselben Trigger, steuert pro Frame nur einer von ihnen die Aufgaben beim Betreten und während des Aufenthalts. Clients, die dieselben Überschneidungen sehen, wählen denselben Pointer. Aufgaben beim Verlassen werden weiterhin für jeden Pointer ausgeführt, der den Bereich verlässt.
+
+### Formen [#shapes]
+
+Das Kontaktsystem unterstützt Kugeln, Kapseln und Quader. Pointer verwenden nur Kugeln oder Kapseln. Das Spiel liest nur den ersten Collider am GameObject aus und leitet daraus die Form ab.
+
+| Collider am GameObject | Form des Pointers | Form des Triggers |
+|----------------------------|-----------------|-----------------|
+| Keiner | Punkt (Kugel mit Radius `0`) am Ursprung des GameObjects | Quader aus `areaOffset` und `areaSize` |
+| Sphere Collider | Unveränderte Kugel | Unveränderte Kugel |
+| Capsule Collider | Unveränderte Kapsel | Unveränderte Kapsel |
+| Box Collider | Kapsel entlang der längsten Seite, mit der halben Länge der kürzesten Seite als Radius | Unveränderter Quader |
+| Mesh Collider oder anderer Collider | Kapsel um die Begrenzung des Colliders | Kapsel um die Begrenzung des Colliders |
+
+Die Formen folgen der Position, Drehung und Skalierung ihres GameObjects. Kugeln und Kapseln verwenden den Mittelwert der Skalierung über die drei Achsen, Quader werden auf jeder Achse separat skaliert.
+
+Nach dem Auslesen deaktiviert das Spiel den Collider, sofern sich am selben GameObject kein [CVR Pickup Object](/cck/components/cvr-pickup-object), [CVR Interactable](/cck/components/cvr-interactable), [Physics Influencer](/cck/components/physics-influencer) oder [CVR Movement Parent](/cck/components/cvr-movement-parent) befindet, der ihn möglicherweise benötigt. Für Pointer und Trigger werden keine Unity-Collider erzeugt.
+
+### Typabgleich [#type-matching]
+
+Beim Vergleich von Pointer-Typen und Triggerfiltern spielt die Groß- und Kleinschreibung keine Rolle. Triggerfilter gibt es nur im erweiterten Modus (`useAdvancedTrigger`). Im einfachen Modus akzeptiert ein Trigger jeden Pointer. Ein Avatar-Trigger verwendet `allowedPointer`, sofern Einträge vorhanden sind, andernfalls `allowedTypes`. Spawnable Trigger filtern nur anhand von `allowedTypes`. In beiden Listen zählen höchstens die ersten 16 Einträge. Ein Pointer mit leerem `type` passt nur zu Triggern ohne Filter oder zu Triggern, die genau diesen Pointer unter `allowedPointer` aufführen.
+
+### Partikel-Pointer [#particle-pointers]
+
+Befindet sich am GameObject auch ein Particle System, fungieren dessen Partikel als Pointer. Für jeden Trigger mit aktivem `allowParticleInteraction` fügt das Spiel einen ausgeblendeten Trigger-Collider hinzu und registriert ihn im Trigger-Modul jedes Partikel-Pointers. Das Modul muss manuell aktiviert und Enter auf Callback gesetzt werden. Sobald Partikel in einen dieser Collider eintreten, werden die ersten beiden in zwei kugelförmige Pointer übernommen. Deren Größe ergibt sich aus der Partikelgröße und Radius Scale im Modul. Sie bleiben 10 Frames lang aktiv. Partikel-Pointer verwenden weiterhin die Partikel-Trigger-Ereignisse von Unity und benötigen mehr Rechenzeit als gewöhnliche Pointer. Daher sollten sie sparsam eingesetzt werden.
+
+## Automatische Avatar-Pointer [#pointers-on-every-avatar]
+
+Seit 2026r181 fügt das Spiel beim Laden jedes humanoiden Avatars Pointer hinzu, sowohl am lokalen Avatar als auch an den Avataren anderer Spieler. Diese ausgeblendeten Objekte sind den Knochen untergeordnet und lassen sich nicht ändern. Damit ein Trigger auf sie reagiert, werden ihre Typen in `allowedTypes` eingetragen. Ein Pointer trägt mehrere Typen, sodass sich eine ganze Gruppe (`Finger`) oder ein einzelner Körperteil (`LeftIndex`) auswählen lässt.
+
+| Pointer | Typen | Form und Position |
+|---------|-------|---------------------|
+| Kopf | `Head` | Kugel auf dem Kopfknochen, bemessen nach der höchsten Position von Augen, Blickpunkt und Sprachposition |
+| Rumpf | `Torso` | Kapsel von der Wirbelsäule bis zum Hals, am Brustknochen |
+| Linke Hand | `Hand`, `LeftHand`, beim Greifen `Grab` | Kapsel vom Handgelenk über die Handfläche |
+| Rechte Hand | `Hand`, `RightHand`, beim Greifen `Grab` | Kapsel vom Handgelenk über die Handfläche |
+| Linker Fuß | `Foot`, `LeftFoot` | Kapsel vom Fußknochen bis zu den Zehen |
+| Rechter Fuß | `Foot`, `RightFoot` | Kapsel vom Fußknochen bis zu den Zehen |
+| Mund | `Mouth` | Kugel mit etwa 2 cm Radius an der Sprachposition |
+| Linker Zeigefinger | `Finger`, `LeftIndex`, `Index` | Kapsel am letzten Fingerglied |
+| Linker Mittelfinger | `Finger`, `LeftMiddle` | Kapsel am letzten Fingerglied |
+| Linker Ringfinger | `Finger`, `LeftRing` | Kapsel am letzten Fingerglied |
+| Linker kleiner Finger | `Finger`, `LeftLittle` | Kapsel am letzten Fingerglied |
+| Rechter Zeigefinger | `Finger`, `RightIndex`, `Index` | Kapsel am letzten Fingerglied |
+| Rechter Mittelfinger | `Finger`, `RightMiddle` | Kapsel am letzten Fingerglied |
+| Rechter Ringfinger | `Finger`, `RightRing` | Kapsel am letzten Fingerglied |
+| Rechter kleiner Finger | `Finger`, `RightLittle` | Kapsel am letzten Fingerglied |
+
+Daumen erhalten keinen Pointer. Fehlen die erforderlichen Knochen, wird der jeweilige Körperteil übersprungen. Der Rumpf benötigt Wirbelsäule und Hals, jede Hand ihren Daumen und mindestens einen Fingergrundknochen und jeder Fuß einen Zehenknochen oder ein untergeordnetes Objekt, dessen Name `toe` oder `_end` enthält. Avatare mit Generic-Rig erhalten keine automatischen Pointer. Der `value` dieser Pointer beträgt `1`, sodass eine Aufgabe mit `SetFromPointer` den Wert `1` schreibt.
+
+Die Pointer gehören zu dem Avatar, an dem sie sitzen. Bei aktivem `isLocalInteractable` lösen sie daher auch Trigger am selben Avatar aus. Bei einem Trigger im einfachen Modus oder im erweiterten Modus mit leerem Filter genügt eine Berührung durch die eigene Hand, den Kopf oder die Finger. Soll eine solche Berührung den Trigger nicht auslösen, lässt sich der Trigger über eine Liste in `allowedTypes` auf bestimmte Typen beschränken.
+
+### Greif-Pointer [#the-grab-pointer]
+
+Der Typ `Grab` ist für eine Hand nur aktiv, solange diese als greifend gilt. Der lokale Client entscheidet anhand des Gestenwerts. Als Greifen gilt ein Wert von `GestureLeft` oder `GestureRight` zwischen `0.5` und `1`, also eine mindestens halb geschlossene analoge Faust (siehe [Handgesten](/avatars/hand-gestures)). Werden die Hände durch Skelettdaten der Finger gesteuert, gilt es auch als Greifen, sobald alle fünf Finger mindestens zur Hälfte gekrümmt sind. Der Zustand wird über das Netzwerk übertragen, sodass alle Spieler denselben Greifzustand sehen.
+
+Vor 2026r181 folgte der lokale Greif-Pointer stattdessen der Grip-Eingabe. Der Greif-Pointer der linken Hand funktioniert deshalb inzwischen auch im Desktop-Modus, sobald als Geste eine Faust eingestellt ist.
+
+## Obergrenzen [#limits]
+
+Für das Kollisionssystem gelten feste Kapazitäten. Jeder aktive Pointer und Trigger zählt, einschließlich der automatisch erzeugten Avatar-Pointer.
+
+| Geltungsbereich | Obergrenze |
+|------|-------|
+| Lokaler Avatar | 256 aktive Pointer und Trigger |
+| Avatar eines anderen Spielers | 64 aktive Pointer |
+| Je Prop | 64 aktive Pointer und Trigger |
+| Welt | Keine eigene Obergrenze, es gilt die Gesamtgrenze der Szene |
+| Gesamte Szene | 4096 aktive Pointer und Trigger |
+| Filtereinträge je Trigger | 16 (`allowedTypes` oder `allowedPointer`) |
+| Partikel-Pointer | Zählt als 2 Pointer und wandelt pro Trigger-Ereignis höchstens 2 Partikel in Pointer um |
+| Pointer-Trigger-Paare pro Frame | 512 in der gesamten Szene, bereits bestehende Kontakte haben Vorrang |
+
+Avatar-Trigger existieren nur auf der lokalen Kopie des eigenen Avatars. Kopien auf anderen Clients enthalten ausschließlich Pointer. Auf diesen Kopien zählen bis zu 15 automatische Pointer zur Obergrenze von 64. Bei der Planung eigener Pointer ist das zu berücksichtigen, wenn andere Spieler sie verwenden sollen.
+
+Überschreitet ein Avatar oder Prop seine Obergrenze, meldet das Spiel seine ältesten aktiven Pointer und Trigger ab, um Platz zu schaffen. Dadurch können andere Pointer oder Trigger desselben Inhalts ohne Hinweis ausfallen. Sind in der gesamten Szene bereits 4096 Pointer und Trigger aktiv, werden keine weiteren registriert.
+
+## Welche Konfigurationen funktionieren nicht mehr? [#setups-that-stopped-working]
+
+Das Spiel konvertiert ältere Inhalte automatisch. Einige Konfigurationen waren jedoch vom Verhalten der Unity-Trigger abhängig und funktionieren seit 2026r181 nicht mehr.
+
+### Warum löst ein Pointer den Trigger am selben GameObject aus? [#pointer-and-trigger-on-the-same-gameobject]
+
+Einige Avatare platzieren einen Pointer und einen Trigger am selben GameObject und nutzten den Upload-Layer und den Layer-Wechsel bei der Inhaltsfilterung, damit beide einander nicht erkannten. Seit Layer bei dieser Prüfung keine Rolle mehr spielen, löst der Pointer den eigenen Trigger aus, sobald Selbstinteraktion erlaubt ist.
+
+Zur Korrektur wird der Trigger in den erweiterten Modus versetzt. Unter `allowedTypes` werden nur die gewünschten Typen aufgeführt, während der eigene Pointer einen anderen Typ erhält. Soll ein Avatar-Trigger nur auf andere Spieler reagieren, wird `isLocalInteractable` deaktiviert. Damit wird derselbe Zweck erfüllt wie zuvor durch die Layer-Konfiguration. Spawnable Trigger akzeptieren Pointer am selben Prop grundsätzlich, daher lässt sich deren Wirkung nur über den Typfilter einschränken.
+
+### Warum weicht die Form bei eigenen Collidern oder Mesh Collidern ab? [#custom-or-mesh-collider-shapes]
+
+Eigene Collider an einem Trigger waren nie vorgesehen. Mit dem Unity-Trigger-System schienen Mesh Collider und mehrere Collider am selben Objekt zu funktionieren, da jeder Collider eigene Ereignisse beim Betreten und Verlassen auslöste. Inzwischen wird nur der erste Collider gelesen und ein Mesh Collider durch eine grob an seine Begrenzung angepasste Kapsel ersetzt.
+
+Pro Trigger sollte ein Sphere Collider, Capsule Collider oder Box Collider verwendet werden, pro Pointer ein Sphere Collider oder Capsule Collider. Alternativ lässt sich der Collider entfernen und der Trigger mit `areaSize` und `areaOffset` bemessen. Unregelmäßige Formen lassen sich unter Beachtung der Obergrenzen auf mehrere Trigger an untergeordneten GameObjects verteilen.
+
+### Warum reagieren Pickups und Interactables ohne eigenen Collider nicht mehr? [#pickups-and-interactables-that-used-the-generated-collider]
+
+Pointer und Trigger erzeugten früher einen Unity-Collider, den manche Pickups und Interactables am selben GameObject für ihre Funktion nutzten. Dieser Collider entfällt, sodass ein solches Pickup nicht mehr gegriffen werden kann. Ein eigens für das Pickup hinzugefügter Collider bleibt aktiv. Da Pointer oder Trigger nun ebenfalls dessen Form übernehmen, kann sich das Verhalten beider Funktionen ändern.
+
+Das Pickup oder Interactable erhält einen eigenen Collider. Der Pointer oder Trigger wird auf ein untergeordnetes GameObject verschoben, damit beide Formen unabhängig voneinander bleiben.
+
+## Komponenten mit Pointer-Unterstützung [#consumers]
+
+| Komponente | Auswertung des Pointers |
+|-----------|----------------------|
+| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Kontaktempfänger am lokalen Avatar mit Filterung über `allowedPointer` oder `allowedTypes`. |
+| [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) | Kontaktempfänger an einem Prop, der über `allowedTypes` filtert und Synchronisierungswerte ändert. |
+| [CVR Interactable](/cck/components/cvr-interactable) | On Pointer Enter und On Pointer Exit verwenden weiterhin Unity-Trigger-Ereignisse. Sie erkennen daher nur Pointer, an deren GameObject ein Collider aktiv bleibt (siehe Abschnitt zu den Formen). Automatische Avatar-Pointer haben keinen Collider. Bei `allowedTypes` wird auf exakte Übereinstimmung einschließlich Groß- und Kleinschreibung geprüft. |
+| [CVR Toggle State Trigger](/cck/components/cvr-toggle-state-trigger) | Im aktuellen Spiel ohne Funktion. |
+
+## Tests [#testing]
+
+Die Laufzeit-Gizmos in den experimentellen Spieleinstellungen können Pointer und Trigger anzeigen. Sind sie aktiv, werden alle Pointer und Trigger im Umkreis von 15 m um die Kamera mit ihrer Form und ihrer Typenliste gezeichnet, einschließlich der automatisch erzeugten Avatar-Pointer. Damit lässt sich schnell feststellen, warum ein Trigger nicht ausgelöst wird.
+
+`OwnerId` und `SourceContentType` sind Laufzeiteigenschaften, die das Spiel beim Laden der Inhalte setzt. Sie bleiben bei der Einrichtung unverändert.
 
 :::caution[MagicaCloth]
 Eine MagicaCloth-Komponente am GameObject des Pointers oder an einem übergeordneten GameObject kann dessen Funktion beeinträchtigen. In diesem Fall meldet der CCK-Inspector einen Fehler.
 :::
 
-## Komponenten mit Pointer-Unterstützung [#consumers]
-
-| Komponente | Auswertung des Pointers |
-|------------|-------------------------|
-| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Filtert Pointer anhand der Liste zugelassener Typen. |
-| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Filtert die Pointer-Typen bei Interaktionen mit Toggles nach demselben Prinzip. |
-| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Filtert die Pointer-Typen nach demselben Prinzip, um Synchronisierungswerte eines Spawnables zu ändern. |
-| [CVR Interactable](cvr-interactable) | Über die Liste `allowedPointer` lässt sich einschränken, welche Pointer einen Pointer-Trigger auslösen dürfen. |
-
 ## Verwandte Themen [#related]
 
-Für die Verarbeitung der Pointer sind die Typen `ABI.CCK.Components.CVRPointer` und `NAK.Contacts.PointerToContact` in `Assembly-CSharp.dll` zuständig. Die Seiten zu [CVR Interactable](cvr-interactable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) und [CVR Toggle State Trigger](cvr-toggle-state-trigger) beschreiben, wie die jeweiligen Komponenten Pointer auswerten.
+Für die Verarbeitung der Pointer sind die Typen `ABI.CCK.Components.CVRPointer`, `NAK.Contacts.PointerToContact`, `NAK.Contacts.TriggerToContact`, `NAK.Contacts.ContactConversion`, `NAK.Contacts.ContactsTools` und `NAK.Contacts.ContactManager` in `Assembly-CSharp.dll` zuständig. Verwandte Themen sind [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger), [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) und [Handgesten](/avatars/hand-gestures).

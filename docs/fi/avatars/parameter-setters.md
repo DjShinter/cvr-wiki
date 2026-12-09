@@ -3,7 +3,7 @@ title: "Parametrien asettaminen"
 description: "Avatarin Animator-parametrien ajonaikaiset kirjoitustavat (OSC, AAS-valikko, profiilit, parametrivirrat, parametriohjaimet, kontaktit, anturit, Lua ja WASM) ja niiden vaikutus synkronointiin."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "5d923478d984"
+sourceHash: "28064f39525c"
 ---
 
 Kirjoitustapa ratkaisee, synkronoituuko avatarin Animator-parametrin uusi arvo. Useimmat kirjoitukset kulkevat metodin `AvatarAnimatorManager.SetParameter` kautta. Metodi ohittaa ydinparametrit ja animaatiokäyrien ohjaamat parametrit sekä päivittää AAS-synkronointidatan avatarin käyttäjän peliasiakkaassa. Paikallisella avatarilla `PlayerSetup.ChangeAnimatorParam` kutsuu tätä metodia ja päivittää myös valikot. Kontaktit, anturit ja WASM-skriptit asettavat arvot suoraan Unityn `Animator`-komponenttiin, jolloin muutos jää paikalliseksi.
@@ -17,6 +17,7 @@ Kirjoitustapa ratkaisee, synkronoituuko avatarin Animator-parametrin uusi arvo. 
 | Profiilit | `ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager` | `ApplyAdvancedSettingsFileProfile` kutsuu metodia `SetParameter` jokaiselle tallennetulle arvolle. | kyllä |
 | `CVRParameterStream` | `ABI.CCK.Components.CVRParameterStreamEntry` | `AvatarAnimator`-kohde kutsuu metodia `ChangeAnimatorParam` vain paikallisen pelaajan omalla avatarilla. Muilla kohteilla arvo kirjoitetaan Unityn `Animator`-komponenttiin, `CVRVariableBuffer`-puskuriin tai maailmaan tuotavan esineen arvoksi. Katso [Parametrivirrat](/avatars/parameter-streams/). | vain kohteella `AvatarAnimator` |
 | `CVRAnimatorDriver` | `ABI.CCK.Components.CVRAnimatorDriver` | Paikallisen avatarin Animatorilla kutsutaan metodia `AvatarAnimatorManager.SetParameter`. Muilla Animator-komponenteilla kutsutaan suoraan metodeja `Animator.SetFloat`/`SetInteger`/`SetBool`. | paikallisella avatarilla |
+| [Animator Driver -tilatoiminto](/cck/state-behaviours/animator-driver) | `ABI.CCK.Components.AnimatorDriver` | Paikallisen avatarin pääasiallisessa Animator-komponentissa tilaan saapumisen ja tilasta poistumisen tehtävät käyttävät samaa metodia kuin valikko, `PlayerSetup.ChangeAnimatorParam`. Muiden pelaajien avatarien kopioissa sekä propien ja maailmojen Animator-komponenteissa tehtävät kirjoittavat arvon suoraan Animatoriin. | Paikallisen avatarin pääasiallisessa Animator-komponentissa kyllä, muulloin muutos jää kullekin peliasiakkaalle paikalliseksi. |
 | Kontaktit (`ContactAnimator`) | `NAK.Contacts.ContactAnimator` | Kirjoittaa kontaktin arvon metodilla `Animator.SetFloat`, `SetInteger` tai `SetBool`. | ei |
 | Anturit (`Sensor`) | `Koneko.Sensors.Sensor` | Kirjoittaa parametrit `Distance` ja `BoxDistance`, etumerkillisen etäisyyden, kierron komponentit sekä kohdekohtaiset arvot metodilla `Animator.Set*`. | ei |
 | Lua | `ABI_RC.API.Avatar` | `Avatar.SetParameter` kutsuu paikallisella avatarilla metodia `ChangeAnimatorParam` ja muiden pelaajien avatarien kopioilla metodia `AvatarAnimatorManager.SetParameter` (muutos jää paikalliseksi). Katso [AvatarAPI](/lua/api/avatar-api#animator-parameters). | paikallisella avatarilla |
@@ -63,11 +64,11 @@ Parametri on vain luettavissa, jos sitä ohjaa animaatiokäyrä tai se on yksi 2
 
 Synkronointidataan kirjoitetaan parametriarvo vain, jos parametrille on varattu paikka. Paikkaa ei ole paikallisilla `#`-alkuisilla parametreilla, laukaisimilla eikä bittibudjetin ylittävillä parametreilla. Laukaisimet eivät siis koskaan muuta synkronointidataa, ja jos Advanced Avatar Settings ei ole käytössä, avatarin yhdelläkään parametrilla ei ole paikkaa synkronointidatassa. Synkronointirakenne kuvataan sivulla [AAS-synkronointi ja profiilit](/avatars/aas-bookkeeping/).
 
-:::note[Tulossa public-nightly-haaraan]
-Buildista 27075534 (2026-12-02) alkaen peli muistaa, minkä liukuluvun, kokonaisluvun tai totuusarvon se viimeksi kirjoitti kuhunkin parametriin. Peli ohittaa saman arvon toistuvat kirjoitukset tarkistamatta Animatorin nykyistä arvoa, kunnes se itse nollaa Animatorin esimerkiksi animaatioleikkeen korvaamisen jälkeen.
+## Toistuvien arvojen ohitus [#repeated-values-are-skipped]
 
-Jos kontakti, anturi tai Luan `Animator`-kirjoitusmetodi muuttaa parametrin arvoa sillä välin, aiempi arvo ei palaudu, vaikka se kirjoitettaisiin uudelleen metodilla `SetParameter` tai `ChangeAnimatorParam` tai parametriohjaimen kautta. Laukaisin kuitenkin aktivoituu jokaisella siihen kohdistuvalla kirjoituksella.
-:::
+Peli muistaa, minkä liukuluvun, kokonaisluvun tai totuusarvon se viimeksi kirjoitti kuhunkin parametriin. Peli ohittaa saman arvon toistuvat kirjoitukset tarkistamatta Animatorin nykyistä arvoa, kunnes se itse nollaa Animatorin esimerkiksi animaatioleikkeen korvaamisen jälkeen. Ohitettu kirjoitus ei laukaise muutostapahtumaa eikä muuta AAS-synkronointidataa.
+
+Jos kontakti, anturi tai Luan `Animator`-kirjoitusmetodi muuttaa parametrin arvoa sillä välin, aiempi arvo ei palaudu, vaikka se kirjoitettaisiin uudelleen metodilla `SetParameter` tai `ChangeAnimatorParam` tai parametriohjaimen kautta. Laukaisin aktivoituu jokaisella siihen kohdistuvalla kirjoituksella. Ennen versiota 2026.4.0 jokainen kirjoitus välittyi Animatoriin.
 
 ## OSC-kirjoitusten käsittely [#osc-dispatch]
 

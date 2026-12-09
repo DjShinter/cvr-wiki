@@ -3,7 +3,7 @@ title: "イベント"
 description: "Unity の MonoBehaviour イベントと ChilloutVR のゲームイベントに応じて呼び出される Lua コールバックの一覧です。"
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "e488b9d20509"
+sourceHash: "c58439b4a9af"
 ---
 
 処理したいイベントと同じ名前でグローバル関数を定義すると、イベントの発火時にゲームがその関数を呼び出します。イベントは、プレイヤーやアバター、インスタンスへの接続、プロップ、VR モードの切り替えを扱うゲームイベントと、`CVRLuaClientBehaviour` が配信する Unity イベントの 2 種類です。Unity イベントが発火するのは、そのコンポーネントがアクティブかつ有効な間に限られます。
@@ -28,9 +28,7 @@ sourceHash: "e488b9d20509"
 | `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>（引数：[Avatar](avatar-api#avatar)、[Player](player-api#player)） | リモートプレイヤーのアバターが読み込まれたときに呼び出されます。 |
 | `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>（引数：[Avatar](avatar-api#avatar)、[Player](player-api#player)） | リモートプレイヤーのアバターがクリアされたときに呼び出されます。 |
 
-:::note[public-nightly での変更予定]
-ビルド 27128313（2026年12月3日）以降、リモートプレイヤーのアバターは、そのプレイヤーから最初のポーズとアバター設定が届くのを待つ間、非アクティブのままです。この場合、`OnRemotePlayerAvatarLoaded` が発火するのは待機が終わってからです。待機中に同期パラメーター一式が届いた場合、ゲームはイベントの発火前にアバターの同期レイアウトと照合し、一致した場合に限って適用します。そのため、イベントの発火だけではパラメーターが同期されたかどうかは分かりません。
-:::
+リモートプレイヤーのアバターは、そのプレイヤーから最初のポーズとアバター設定が届くのを待つ間、非アクティブのままです。この場合、`OnRemotePlayerAvatarLoaded` が発火するのは待機が終わってからです。待機中に同期パラメーター一式が届いた場合、ゲームはイベントの発火前にアバターの同期レイアウトと照合し、一致した場合に限って適用します。そのため、イベントの発火だけではパラメーターが同期されたかどうかは分かりません。
 
 ### インスタンスのイベント [#instances-events]
 

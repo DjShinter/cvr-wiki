@@ -3,7 +3,7 @@ title: "Slots de substituição e camadas"
 description: "Slots de substituição de clipes no Animator (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), constantes com os nomes das camadas e controle das camadas das mãos durante emotes legados."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "3271920252fd"
+sourceHash: "70408c688bcd"
 ---
 
 Para reproduzir emotes e animações de assento e de morte ou aplicar alternâncias, o jogo procura o clipe de substituição no `AnimatorOverrideController` do avatar pelo nome do slot. O jogo também identifica quatro camadas do Animator pelo nome. Enquanto um emote legado está em reprodução, o jogo atribui às camadas `LeftHand` e `RightHand` o peso `0` para que os movimentos das mãos não interfiram na animação.
@@ -44,17 +44,18 @@ O menu também usa os nomes dos clipes de substituição como rótulos (`AvatarA
 
 ### `LocSitting` [#locsitting]
 
-Quando um assento fornece uma animação personalizada para a posição sentada, `CVRSeat` usa este slot. `PlayerSetup.SetSittingAnimation(AnimationClip clip)` aplica a substituição com a chamada abaixo.
+`CVRSeat` usa esse slot quando o assento fornece uma animação personalizada (`overrideAnimation`). Quando o jogador muda de assento, `PlayerBase.SetSeat` aplica a animação.
 
 ```csharp
-base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
+if (overrideAnimation != null)
+    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
+else
+    AnimatorManager.RestoreOverrideAnimation("LocSitting");
 ```
 
-O controlador padrão reserva esse slot apenas para substituições e não inclui um clipe com esse nome.
+A animação é aplicada em todas as cópias do avatar, de modo que os outros jogadores também a vejam. As cópias remotas identificam o assento pelo sinalizador de que o jogador está sentado e pelo objeto pai de movimento ao qual ele está vinculado. Se o avatar for carregado ou trocado enquanto o jogador continua sentado, o jogo reaplica o clipe. Antes da versão 2026.4.0, a animação do assento era aplicada apenas na cópia local do avatar.
 
-:::note[Prévia na public-nightly]
-A partir da build 27075534 (2026-12-02), o jogo aplica a animação personalizada do assento ao slot `LocSitting` em todas as cópias do avatar, inclusive as remotas, para que os outros jogadores também a vejam. Se o avatar for carregado ou trocado enquanto o jogador continua sentado, o jogo reaplica a animação.
-:::
+O controlador padrão reserva esse slot apenas para substituições e não inclui um clipe com esse nome.
 
 ### `Emote3` (animação de morte) [#emote3-death-animation]
 

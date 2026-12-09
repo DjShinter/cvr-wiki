@@ -3,7 +3,7 @@ title: "CVR Interactable"
 description: "Koppelt acties aan triggers voor vastpakken, botsingen, aanwijzen, invoer, timers, cron, UI-pointers, toestandsmachines, APF en variabelenbuffers."
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
-sourceHash: "18ca522b30ff"
+sourceHash: "f4bdbdd93eed"
 ---
 
 CVR Interactable voegt interactie en ander gedrag toe aan props en werelden zonder dat daar een script voor nodig is. De component bevat een lijst met triggers waaraan telkens een of meer acties zijn gekoppeld. Wanneer bijvoorbeeld een klik, een botsing, het vastpakken van een object, een aflopende timer, invoer of een wijziging van een variabele een trigger activeert, voert de component de bijbehorende acties uit. Die kunnen onder meer objecten aan- of uitzetten, Animator-parameters instellen, een speler teleporteren of laten plaatsnemen, methoden aanroepen of variabelenbuffers bijwerken.
@@ -82,7 +82,7 @@ Bij uitvoertypen die alleen voor de eigenaar zijn bedoeld, gaat het om de eigena
 | On Variable Buffer Update | De waarde in een [CVR Variable Buffer](cvr-variable-buffer) verandert. | Value (de buffer) |
 | On Variable Buffer Comparison | Een buffer verandert en na die wijziging is de vergelijking waar. | Type, Value 1, Comparator, Value 2 |
 | On Cron | Het huidige tijdstip komt overeen met het cronschema. Zie [de syntaxis van cron](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
-| On Pointer Enter / Exit | Een [CVR Pointer](cvr-pointer) komt het triggergebied binnen of verlaat het. Zowel handmatig ingestelde pointers als automatisch aangemaakte avatarpointers tellen mee. | Allowed Pointers, Allowed Types |
+| On Pointer Enter / Exit | Een collider met een [CVR Pointer](cvr-pointer) komt deze triggercollider binnen of verlaat die. Zie [Pointertriggers](#pointer-triggers). | Allowed Pointers, Allowed Types |
 | On World Trigger | De Inspector waarschuwt dat deze trigger niet is geïmplementeerd. | Trigger Index |
 | On Custom Trigger | Een UnityEvent, animatiegebeurtenis of script roept `CustomTrigger` aan. | |
 | On Input Down / Up | Een speler drukt een ingestelde toets of invoerknop in of laat die los. | Interaction Filter, Interaction Input, Interaction Input Modifier |
@@ -90,6 +90,10 @@ Bij uitvoertypen die alleen voor de eigenaar zijn bedoeld, gaat het om de eigena
 | On Became Visible / Invisible | De Renderer van dit GameObject wordt zichtbaar of onzichtbaar voor een camera. Voor deze trigger is een Renderer vereist. | |
 | On State Machine Enter / Exit | Een `StateMachineCallbackSender` op een toestand van de Animator hoger in de hiërarchie meldt dat de toestand actief wordt of eindigt. | State Tag (bij een lege waarde telt elke toestand mee) |
 | On Unity UI Pointer Down / Up / Enter / Exit | Unity meldt een pointergebeurtenis op dit UI-element. | |
+
+### Pointertriggers [#pointer-triggers]
+
+On Pointer Enter en Exit gebruiken nog steeds Unity-callbacks voor triggers. Ze gaan dus alleen af als het GameObject van de pointer een ingeschakelde collider heeft. Het [CVR Pointer](/cck/components/cvr-pointer)-systeem zelf heeft geen colliders meer nodig. Automatisch aangemaakte avatarpointers hebben er geen en activeren deze triggers nooit. Bij handmatig geplaatste pointers schakelt het spel de collider tijdens het laden uit, tenzij op hetzelfde GameObject een CVR Pickup Object, CVR Interactable, Physics Influencer of CVR Movement Parent zit. De vergelijking tussen Allowed Types en het `type` van de pointer is hoofdlettergevoelig, in tegenstelling tot de vergelijking in het pointersysteem.
 
 ### Vergelijkingen met een variabelenbuffer [#variable-buffer-comparison]
 
@@ -124,13 +128,9 @@ Bij activering doorloopt elke trigger de bijbehorende lijst met acties. De meest
 | Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Verplaatst de speler naar de opgegeven locatie met de bijbehorende rotatie. |
 | Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Laat de speler plaatsnemen. Sitting Location is het uitgangspunt van de zitanimatie en Exit Location bepaalt waar de speler bij het opstaan terechtkomt. Met Lock Controls gaat de invoer voor de voertuigbediening naar een [CVR Movement Driver](cvr-movement-driver) of CVR Wheel Hub Controller boven de zitplaats in de hiërarchie. |
 
-:::note[Vooruitblik op public-nightly]
-Sinds build 27075534 (2026-12-02) gebruikt elke Sit At Position-actie de zitplaats die de actie zelf aanmaakt. Als meerdere acties dezelfde Sitting Location gebruikten, nam de speler voorheen altijd plaats op de eerste zitplaats van dat object. Daardoor golden de Exit Location en zitanimatie van die eerste zitplaats voor al die acties. Als de acties op verschillende interactables stonden, gold dat ook voor de gebeurtenissen van die zitplaats.
-:::
+Elke actie van het type Sit At Position gebruikt de zitplaats die de actie zelf heeft aangemaakt. Acties met dezelfde Sitting Location behouden daardoor elk hun eigen Exit Location, zitanimatie en gebeurtenissen rond de zitplaats. Vóór 2026.4.0 plaatsten al deze acties de speler op de eerste zitplaats op dat GameObject.
 
-:::note[Vooruitblik op public-nightly]
-Sinds build 27075534 (2026-12-02) is de met Overwrite Sit Animation ingestelde zitanimatie ook zichtbaar voor andere spelers. Hun clients passen de clip van de zitplaats toe op het slot `LocSitting` van de avatar van de zittende speler en herhalen dat als de avatar tijdens het zitten wordt geladen of verandert. Speelt de zittende speler een emote af en kan de andere client geen actieve zitplaats vinden, bijvoorbeeld omdat die ontbreekt, ongeldig is of uitstaat, dan volgt de avatar de doorgestuurde pose en blijft die niet in een toestand waarin alleen de animatie wordt afgespeeld.
-:::
+Andere spelers zien ook de animatie uit Overwrite Sit Animation. Hun clients zetten de clip van de zitplaats in het slot `LocSitting` en stellen die opnieuw in als de avatar wordt geladen of gewisseld terwijl de speler blijft zitten (zie [Override-slots en Animator-lagen](/avatars/override-slots-and-layers/)).
 
 ### Animator [#animator]
 

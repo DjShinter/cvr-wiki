@@ -2,7 +2,7 @@
 title: "CVR Camera Helper"
 description: "Lar et kamera bytte erstatningsshader og lagre skjermbilder, opptil ett i sekundet."
 source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
-sourceHash: "a0519e30fce9"
+sourceHash: "adae924607fc"
 ---
 
 Med CVR Camera Helper kan et kamera gjengi bildet med en erstatningsshader og lagre skjermbilder fra renderteksturen i galleriet. Komponenten er beregnet på håndholdte kameraer og lagrer bare skjermbilder mens den lokale spilleren holder objektet kameraet hører til.
@@ -36,6 +36,8 @@ Alle tre vilkårene må være oppfylt for at `TakeScreenshot()` skal ta et skjer
 Ved hvert kall til `Update` setter komponenten shaderen fra `replacementShaders[selectedShader]` med `SetReplacementShader` hvis indeksen er gyldig, eller kaller `ResetReplacementShader` hvis `selectedShader` er `-1`.
 
 Det er spillet som utfører disse oppgavene. I CCK inneholder klassen bare feltene og en tom `TakeScreenshot()`.
+
+Som for alle kameraer som gjengir til en tekstur, sørger spillet for at kameraet ikke blir stående deaktivert når GameObject-et slås av og på. Se [Innholdsfiltrering](/cck/content-filtering#cameras-that-render-to-a-texture).
 
 ## Relaterte emner [#related]
 

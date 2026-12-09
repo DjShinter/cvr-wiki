@@ -3,7 +3,7 @@ title: "Player Material Parser"
 description: "Ancien composant d’écriture des positions des joueurs dans un matériau. Ces positions sont désormais accessibles aux shaders dans des tableaux globaux fournis par le jeu."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "fe4aaff44643"
+sourceHash: "9a4d637b5d05"
 ---
 
 Le composant Player Material Parser est obsolète et n’a plus d’effet en jeu. Si la classe du CCK conserve un matériau cible et des noms de propriétés, la classe `PlayerMaterialParser` est vide côté jeu, où les shaders accèdent désormais aux positions des joueurs par des propriétés globales.
@@ -45,9 +45,7 @@ float4 _CVR_PlayerRightFootPositions[255];
 
 Lors du portage d’un ancien shader, ajoutez aux noms des propriétés le préfixe `_CVR_`, que les anciens noms par défaut ne comportaient pas.
 
-:::note[À venir dans public-nightly]
-Depuis le build 27075534 (2 décembre 2026), le jeu ne fournit plus les positions réelles des os des joueurs distants. Les coordonnées XYZ du torse, des mains et des pieds valent zéro, mais `w` conserve la valeur du geste pour les mains. Pour calculer la position de la tête d’un avatar distant affiché, le jeu part de la racine et remonte le long de son axe vertical d’une distance égale à la hauteur des yeux transmise sur le réseau. Il tire la position des hanches de la pose reçue sur le réseau, indépendamment de la position de l’os des hanches dans le rendu. Lorsqu’il désactive un avatar distant, le jeu conserve uniquement la position de la racine et laisse celles de la tête et des hanches à zéro. Un shader qui lit les positions des membres d’un avatar distant obtient donc l’origine du repère.
-:::
+L’entrée `0` correspond au joueur local et contient les positions réelles de ses os. Le jeu ne fournit pas les positions réelles des os des joueurs distants. Les coordonnées XYZ du torse, des mains et des pieds valent zéro, mais `w` conserve la valeur du geste pour les mains. Pour calculer la position de la tête d’un avatar distant affiché, le jeu part de la racine et remonte le long de son axe vertical d’une distance égale à la hauteur des yeux transmise sur le réseau. Il tire la position des hanches de la pose reçue sur le réseau, indépendamment de la position de l’os des hanches dans le rendu. Lorsqu’il désactive un avatar distant, le jeu conserve uniquement la position de la racine et laisse celles de la tête et des hanches à zéro. Un shader qui lit les positions des membres d’un avatar distant obtient donc l’origine du repère. Avant la version 2026.4.0, les entrées distantes reprenaient les positions des os utilisés pour le rendu.
 
 ## Source [#source]
 

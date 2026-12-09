@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "Bruker animerbare verdier til å styre materialegenskaper på én eller flere gjengivelseskomponenter, med støtte for opptil 16 materialer per komponent."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "832fd6a703a7"
+sourceHash: "ae755ef83581"
 ---
 
 Med CVR Material Driver kan en animasjon styre ett materiale på en mesh selv om flere av materialene på meshen bruker samme shader. Komponenten har 16 plasser med fire animerbare flyttall hver, og du binder hver plass til én egenskap på ett av materialene til en gjengivelseskomponent.
@@ -44,9 +44,7 @@ Ved hver `Update` får de gjenværende oppføringene verdiene fra hver sin plass
 
 Spillet skriver direkte til det delte materialet og unngår dermed den separate kopien et oppslag via `Renderer.materials` ville opprettet for hver gjengivelseskomponent som styres. Endringen vises derfor også på andre gjengivelseskomponenter som bruker samme materiale i det samme innholdet.
 
-:::note[Kommer i public-nightly]
-Fra og med bygg 26961388 (2026-11-27) får ikke lenger alle innlastede avatarer og propper sin egen kopi av hvert materiale. Den eksperimentelle innstillingen `ExperimentalContentFilterMinimalInstancing` er på som standard. Når den er på, kopierer spillet bare et materiale hvis det bruker en rendertekstur, hvis innholdet har et Lua- eller WASM-skript, eller hvis innholdsfilteret til spilleren som ser innholdet, erstatter materialets shadere. For alle andre materialer bruker hver innlastede kopi av samme avatar eller prop det delte materialet fra pakken. Siden Material Driver skriver til det delte materialet, kan verdiene fra animasjonen på én kopi bli synlige på alle kopier av den samme avataren eller proppen i instansen.
-:::
+Spillet gir ikke alle innlastede avatarer og propper egne kopier av hvert materiale. Den eksperimentelle innstillingen `ExperimentalContentFilterMinimalInstancing` er på som standard. Når den er på, kopierer spillet bare et materiale hvis det bruker en rendertekstur, hvis innholdet har et Lua- eller WASM-skript, eller hvis innholdsfilteret til spilleren som ser innholdet, erstatter materialets shadere. For alle andre materialer bruker hver innlastede kopi av samme avatar eller prop det delte materialet fra pakken. Siden Material Driver skriver til det delte materialet, kan verdiene fra animasjonen på én kopi bli synlige på alle kopier av den samme avataren eller proppen i instansen. Før 2026.4.0 fikk hver innlastede kopi egne materialer, slik at endringene holdt seg til den kopien.
 
 ## Relaterte komponenter [#related]
 

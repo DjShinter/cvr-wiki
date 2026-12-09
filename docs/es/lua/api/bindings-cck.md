@@ -3,7 +3,7 @@ title: "Enlaces del CCK y de RCC"
 description: "Componentes del CCK y tipos de Realistic Car Controller que los módulos CVR.CCK y RCC exponen a los scripts de Lua de ChilloutVR."
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
-sourceHash: "3e9728a02135"
+sourceHash: "fd579258c6b3"
 ---
 
 Lua accede a los componentes del CCK y a los vehículos mediante dos módulos. `require("CVR.CCK")` expone 83 tipos de componentes del CCK, junto con sus enumeraciones y algunos constructores, mientras que `require("RCC")` expone 20 tipos de Realistic Car Controller. Al adaptar un script de una versión anterior, hay que tener en cuenta que `CVRAvatarPickupMarker`, `SpawnablePickupMarker` y `ControlPermission` del reproductor de video ya no están disponibles en la versión actual del juego.
@@ -58,9 +58,7 @@ Las tablas siguientes agrupan por función los 83 tipos del CCK que registra el 
 | `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Control de materiales y shaders durante la ejecución (`Type`). |
 | `CVRCustomRenderTextureUpdater` | Componente que actualiza una Custom Render Texture. |
 
-:::note[Próximamente en public-nightly]
-Desde la compilación 27128313 (2026-12-03), la clase envolvente de `CVRCustomRenderTextureUpdater` incluye la propiedad `updatePeriod : float`, que establece el intervalo en segundos entre actualizaciones. Con un valor de `0`, la textura se actualiza en cada fotograma. Los scripts de avatar, prop y mundo pueden leer la propiedad en componentes de cualquier propietario. Los scripts de eventos carecen de ese permiso. La escritura se limita a los componentes que forman parte del mismo contenido que el script (alcance `SELF`). La página de [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater) describe el componente.
-:::
+La clase envolvente de `CVRCustomRenderTextureUpdater` incluye la propiedad `updatePeriod : float`, que establece el intervalo en segundos entre actualizaciones. Con un valor de `0`, la textura se actualiza en cada fotograma. Los scripts de avatar, prop y mundo pueden leer la propiedad en componentes de cualquier propietario. Los scripts de eventos carecen de ese permiso. La escritura se limita a los componentes que forman parte del mismo contenido que el script (alcance `SELF`). La página de [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater) describe el componente.
 
 ### Interacción [#interaction]
 
@@ -104,8 +102,7 @@ Desde la compilación 27128313 (2026-12-03), la clase envolvente de `CVRCustomRe
 | `CVRFaceTracking` | Componente que da acceso a los parámetros de seguimiento facial. |
 | `CVRParticleSound` | Reproduce un sonido cuando se produce una colisión de partículas. |
 
-:::note[Próximamente en public-nightly]
-Desde la compilación 27075534 (2026-12-02), la clase envolvente de `CVRFaceTracking` incorpora los miembros de la tabla. Al igual que con las propiedades existentes, los scripts de avatar, prop y mundo pueden leerlos en componentes de cualquier propietario. Los scripts de eventos carecen de ese permiso. Solo se pueden modificar las dos propiedades `PauseBuiltIn` en componentes que formen parte del mismo contenido que el script (alcance `SELF`). El método estático está disponible a través de `CCK.CVRFaceTracking`. La página de [CVR Face Tracking](/cck/components/cvr-face-tracking) explica qué controlan estos miembros.
+La clase envolvente de `CVRFaceTracking` incluye los siguientes miembros además de los campos habituales del componente. Los scripts de avatar, prop y mundo pueden leerlos en componentes de cualquier propietario. Los scripts de eventos carecen de ese acceso. Las dos propiedades `PauseBuiltIn` solo se pueden modificar en componentes del contenido al que pertenece el script (ámbito `SELF`). La función auxiliar estática está disponible mediante `CCK.CVRFaceTracking`. Véase [CVR Face Tracking](/cck/components/cvr-face-tracking) para conocer la función de cada miembro.
 
 | Miembro | Descripción |
 | --- | --- |
@@ -113,8 +110,7 @@ Desde la compilación 27075534 (2026-12-02), la clase envolvente de `CVRFaceTrac
 | `PauseBuiltInGaze : bool` | Propiedad de lectura y escritura que indica si el componente puede suspender el movimiento ocular integrado al asignar una expresión de dirección de la mirada. |
 | `AnySyncExpressions(components, out eyes, out mouth) : bool` | Método estático que devuelve verdadero si algún componente activo de la lista, con el seguimiento facial habilitado, procesó en su última actualización local los ojos o la boca mientras había datos de seguimiento de la parte correspondiente. El procesamiento de los ojos requiere que se haya asignado `FaceMesh` y que el componente esté en modo Unified Expressions. El de la boca puede ocurrir en cualquiera de los dos modos. `eyes` y `mouth` indican qué parte se procesó. Solo se tienen en cuenta las copias locales. |
 
-En la compilación 27128313 (2026-12-03) se retiran los demás miembros incorporados en la compilación 27075534. La retirada afecta a `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions` y a los métodos estáticos `AnyBlinkingOverride` y `AnyGazeOverride`. Para adaptar un script de la compilación nocturna anterior que use estos miembros, hay que retirar las llamadas y referencias correspondientes.
-:::
+Los scripts escritos para las compilaciones nightly anteriores a 2026.4.0 deben prescindir de `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride` y `AnyGazeOverride`, ya que esos miembros se retiraron antes de la versión estable.
 
 ### Combate y daño [#combat--damage]
 

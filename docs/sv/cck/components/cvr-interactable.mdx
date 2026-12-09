@@ -3,7 +3,7 @@ title: "CVR Interactable"
 description: "Komponent för utlösare och åtgärder som kan reagera på grepp, kollisioner, pekning, insignaler, tidtagare, cron-scheman, pekarhändelser i gränssnittet, tillståndsmaskiner, APF och variabelbuffertar."
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
-sourceHash: "18ca522b30ff"
+sourceHash: "f4bdbdd93eed"
 ---
 
 Med komponenten CVR Interactable kan props och världar reagera på händelser utan skript. Komponenten innehåller en lista med utlösare, var och en med en eller flera åtgärder som körs när utlösaren aktiveras, exempelvis av ett klick, ett grepp, en kollision, en tidtagare, en insignal eller en variabeländring. Åtgärderna kan bland annat slå på eller av objekt, ändra Animator-parametrar, teleportera spelaren eller placera spelaren på ett säte, anropa metoder och ändra värden i variabelbuffertar.
@@ -82,7 +82,7 @@ I lägena där bara instansägaren får aktivera utlösaren används den ägare 
 | On Variable Buffer Update | Värdet i en [CVR Variable Buffer](cvr-variable-buffer)-komponent ändras. | Value (bufferten) |
 | On Variable Buffer Comparison | Värdet i bufferten ändras och jämförelsen ger sant. | Type, Value 1, Comparator, Value 2 |
 | On Cron | Den aktuella tidpunkten matchar schemat enligt [syntaxen för cron](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
-| On Pointer Enter / Exit | En komponent av typen [CVR Pointer](cvr-pointer) kommer in i utlösarvolymen eller lämnar den. Både manuellt tillagda pekare och pekare som skapas automatiskt för avatarer fungerar. | Allowed Pointers, Allowed Types |
+| On Pointer Enter / Exit | En collider med en [CVR Pointer](cvr-pointer) kommer in i eller lämnar utlösarens collider. Se [utlösare för pekare](#pointer-triggers). | Allowed Pointers, Allowed Types |
 | On World Trigger | Utlösaren saknar implementation, vilket markeras med en varning i Inspector. | Trigger Index |
 | On Custom Trigger | En Unity-händelse, en animationshändelse eller ett skript anropar `CustomTrigger`. | |
 | On Input Down / Up | Den angivna tangenten eller den kontroll som motsvarar insignalen trycks ned eller släpps. | Interaction Filter, Interaction Input, Interaction Input Modifier |
@@ -90,6 +90,10 @@ I lägena där bara instansägaren får aktivera utlösaren används den ägare 
 | On Became Visible / Invisible | Objektets Renderer blir synlig eller osynlig för en kamera. Objektet måste ha en Renderer. | |
 | On State Machine Enter / Exit | Ett beteende av typen `StateMachineCallbackSender` på ett Animator-tillstånd högre upp i hierarkin rapporterar att tillståndet har aktiverats eller lämnats. | State Tag (ett tomt fält matchar alla tillstånd) |
 | On Unity UI Pointer Down / Up / Enter / Exit | En pekarhändelse från Unity UI når det här gränssnittselementet. | |
+
+### Utlösare för pekare [#pointer-triggers]
+
+On Pointer Enter och On Pointer Exit använder fortfarande Unitys utlösaråteranrop och körs bara när pekarobjektet har en aktiv collider. Själva [CVR Pointer](/cck/components/cvr-pointer)-systemet behöver inte längre några colliders. Automatiskt skapade avatarpekare saknar collider och aktiverar aldrig de här utlösarna. En manuellt tillagd pekares collider stängs av vid inläsning, såvida inte CVR Pickup Object, CVR Interactable, Physics Influencer eller CVR Movement Parent finns på samma GameObject. Allowed Types jämförs skiftlägeskänsligt med pekarens `type`, medan pekarsystemet bortser från skiftläge.
 
 ### Jämförelse av variabelbuffertar [#variable-buffer-comparison]
 
@@ -124,13 +128,9 @@ När en utlösare aktiveras kör den sin lista med åtgärder, varav de flesta p
 | Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Teleporterar spelaren till målpositionen med den rotation som anges där. |
 | Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Placerar spelaren på ett säte. Sitting Location anger sittanimationens origo och Exit Location anger var spelaren hamnar när sätet lämnas. Med Lock Controls skickas spelarens styrsignaler vidare till en [CVR Movement Driver](cvr-movement-driver)-komponent eller en styrenhet för hjulnavet ovanför sätet i hierarkin. |
 
-:::note[Kommer i public-nightly]
-Från och med build 27075534 (2026-12-02) använder varje Sit At Position-åtgärd det säte som den själv har skapat. Om flera åtgärder delade samma Sitting Location placerades spelaren tidigare alltid på objektets första säte, vars Exit Location och sittanimation gällde för samtliga åtgärder. Om åtgärderna hörde till olika interaktiva objekt gällde även det första sätets händelser för alla.
-:::
+Varje Sit At Position-åtgärd använder det säte som den själv har skapat. Flera åtgärder kan därför dela Sitting Location och ändå behålla var sin Exit Location, sittanimation och uppsättning säteshändelser. Före 2026.4.0 placerade alla åtgärder spelaren på det första sätet på objektet.
 
-:::note[Kommer i public-nightly]
-Från och med build 27075534 (2026-12-02) syns sittanimationen som valts i Overwrite Sit Animation även för andra spelare. Deras klienter lägger in sätets animationsklipp på avatarens plats `LocSitting` och lägger in det på nytt om avataren läses in eller byts medan spelaren sitter. Om den sittande spelaren spelar upp en emote medan sätet saknas, är ogiltigt eller är avstängt på en annan spelares klient, återger den klienten den pose som den sittande spelarens klient skickar. Då fastnar avataren inte i ett läge där bara animationen visas.
-:::
+Sittanimationen som valts i Overwrite Sit Animation syns även för andra spelare. Deras klienter lägger in sätets animationsklipp på avatarens plats `LocSitting` och lägger in det på nytt om avataren läses in eller byts medan spelaren sitter. Se [Animator-lager och platser för ersättningsklipp](/avatars/override-slots-and-layers/).
 
 ### Animator [#animator]
 

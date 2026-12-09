@@ -2,7 +2,7 @@
 title: "CVR Movement Parent"
 description: "Associe le joueur à la plateforme mobile sur laquelle il se tient pour lui transmettre sa vitesse et, selon le réglage, sa rotation."
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
-sourceHash: "affb63474c36"
+sourceHash: "a147799484ed"
 ---
 
 Ajoutez le composant CVR Movement Parent au GameObject qui porte le Collider d’une plateforme mobile. Les joueurs qui se tiennent sur la plateforme se déplacent ainsi avec elle, en héritant de sa vitesse et, selon le réglage, de sa rotation.
@@ -55,9 +55,7 @@ Tant qu’un joueur se tient sur une plateforme, les autres clients l’affichen
 
 En jeu, la classe hérite de `RelativeSyncedBehaviour`, dont elle reprend la synchronisation de la position relative. Dans `Start`, elle détermine la valeur de `ApplyRelativeRotation` d’après `orientationMode`, de sorte que le joueur ne suit la rotation de la plateforme qu’en mode `RotateWithParent`. Elle active également `OnlyApplyRelativeHeading`, sauf si le même GameObject porte un composant [Gravity Zone](gravity-zone). Sans ce composant, seul le cap (lacet) est transmis au joueur. En sa présence, le joueur hérite de la rotation complète.
 
-:::note[À venir dans public-nightly]
-Depuis le build 27075534 du 2 décembre 2026, lorsqu’un GameObject porte plusieurs marqueurs de synchronisation relative (composants CVR Movement Parent ou sièges créés par des actions Sit At Position), le jeu génère chaque identifiant à partir du chemin de l’objet, auquel il ajoute l’indice du marqueur parmi ces composants. L’ordre des composants sur le GameObject détermine donc l’identifiant de chacun. Auparavant, tous les marqueurs produisaient la même empreinte à partir du chemin de l’objet, et le jeu attribuait un identifiant décalé aux marqueurs suivants.
-:::
+L’identifiant qui associe un marqueur au même objet sur tous les clients est l’empreinte du chemin de l’objet. Si un GameObject porte plusieurs marqueurs de synchronisation relative, qu’il s’agisse de parents de déplacement ou de sièges créés par des actions Sit At Position, le jeu ajoute au chemin de chaque marqueur son indice parmi ces composants. L’ordre des composants sur l’objet détermine donc l’identifiant attribué à chaque marqueur. Conservez cet ordre pour obtenir des identifiants stables d’un envoi à l’autre. Avant la version 2026.4.0, tous les marqueurs d’un même objet utilisaient le même chemin pour le calcul de l’empreinte et les suivants recevaient un identifiant décalé.
 
 Le composant se détruit s’il se trouve dans la hiérarchie du `PlayerSetup` local. Il reste donc sans effet sur l’avatar porté par le joueur local, tandis que les copies présentes sur les avatars des autres joueurs continuent de fonctionner.
 

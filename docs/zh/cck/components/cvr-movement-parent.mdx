@@ -2,7 +2,7 @@
 title: "CVR Movement Parent"
 description: "让站在移动平台上的玩家随平台移动并继承其速度，还可设置玩家是否随平台旋转。"
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
-sourceHash: "affb63474c36"
+sourceHash: "a147799484ed"
 ---
 
 将 CVR Movement Parent 添加到移动平台的碰撞体所在的 GameObject 上，站在平台上的玩家便会随平台移动并继承其速度，也可按设置随平台旋转。
@@ -55,9 +55,7 @@ CCK 组件只序列化上表所列的两个字段。游戏端另有布尔字段 
 
 游戏端的类继承自负责相对位置同步的 `RelativeSyncedBehaviour`。游戏会在 `Start` 时设置 `ApplyRelativeRotation`，其取值由 `orientationMode` 决定，只有选用 `RotateWithParent` 时，玩家才随平台旋转。若同一 GameObject 上没有 [Gravity Zone](gravity-zone)，游戏还会将 `OnlyApplyRelativeHeading` 设为真，玩家仅继承平台朝向（偏航角）。若有 Gravity Zone，玩家则继承完整旋转。
 
-:::note[public-nightly 分支预览]
-从构建版本 27075534（2026-12-02）起，同一 GameObject 上若有多个相对同步标记（CVR Movement Parent 组件或 Sit At Position 动作创建的座位），生成各标记的 ID 时会将其在这组组件中的索引加到对象路径上，因此 ID 取决于对象上的组件顺序。旧版本会用同一路径为所有标记计算哈希，再为后续标记分配偏移后的 ID。
-:::
+各客户端通过标记 ID 识别同一个对象，ID 由对象路径的哈希生成。同一 GameObject 上若有多个相对同步标记（CVR Movement Parent 组件或 Sit At Position 动作创建的座位），生成 ID 时会将各标记在这组组件中的索引加入对象路径。因此，对象上的组件顺序决定各标记的 ID。若要让 ID 在多次上传之间保持一致，应保留该顺序。2026.4.0 之前，同一对象上的所有标记都使用相同的路径计算哈希，后续标记则会获得偏移后的 ID。
 
 最后，如果组件位于本地 `PlayerSetup` 下，就会自行销毁，因此本地玩家正在使用的 avatar 不会运行该组件。远端玩家 avatar 上的组件副本仍可正常运行。
 

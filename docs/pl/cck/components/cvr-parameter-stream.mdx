@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "Przekazuje bieżące dane z gry, między innymi czas, sygnały sterowania, dane śledzenia oczu, prędkość obiektów z komponentem Rigidbody i dane o obrażeniach, do parametrów komponentu Animator, własnych wartości zmiennoprzecinkowych lub buforów zmiennych."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "6f73da23f48b"
+sourceHash: "25a671e1a10f"
 ---
 
 CVR Parameter Stream pozwala korzystać z bieżących danych gry w tworzonej zawartości bez pisania skryptów. Każdy wpis odczytuje jedną wartość, na przykład czas, sygnał sterowania, dane śledzenia oczu, prędkość z komponentu Rigidbody lub stan zdrowia. Przed zapisem może wykonać na niej operację z wartością stałą. Wynik trafia do parametru komponentu Animator, bufora zmiennych, komponentu Animator lokalnego avatara albo do synchronizowanej wartości propa.
@@ -77,6 +77,8 @@ Te typy korzystają z danych dostępnych bez dodatkowych komponentów.
 | Local Player Left Controller Type | Int | Typ lewego kontrolera według zestawienia [Typy kontrolerów](#controller-types). |
 | Local Player Right Controller Type | Int | Typ prawego kontrolera. |
 | Local Player Full Body Enabled | Bool | Informacja, czy włączono śledzenie całego ciała i czy dostępna jest wystarczająca liczba trackerów. |
+| Local Player Eye Tracking | Bool | Informacja o dostępności danych śledzenia oczu lokalnego gracza. |
+| Local Player Mouth Tracking | Bool | Informacja o dostępności danych śledzenia ust lokalnego gracza. |
 | ChatBox Is Typing | Bool | Informacja, czy lokalny gracz wpisuje tekst w oknie ChatBox. |
 
 #### Typy kontrolerów [#controller-types]
@@ -120,6 +122,7 @@ Sygnały sterowania można odczytywać bez dodatkowych komponentów.
 | Input Movement X / Y | Float | Sygnał sterujący ruchem, w zakresie od `-1` do `1`. |
 | Input Look X / Y | Float | Sygnał sterujący kierunkiem patrzenia, w zakresie od `-1` do `1`. |
 | Input Jump | Bool | Sygnał wyzwalający skok. |
+| Input Gesture Left / Right | Float | Wartość gestu dłoni, taka sama jak w parametrach `GestureLeft` i `GestureRight` komponentu Animator. Zobacz [Gesty dłoni](/avatars/hand-gestures/). |
 
 ### Sterowanie pojazdem [#input-car]
 
@@ -154,10 +157,12 @@ Z tych typów mogą korzystać wyłącznie avatary i propy.
 | Seed Owner | Int | Suma kontrolna CRC32 identyfikatora gracza korzystającego z avatara lub gracza, który przywołał obiekt. |
 | Seed Instance | Int | Liczba obliczona z identyfikatora instancji propa. |
 | Is Owner | Bool | `1`, jeśli lokalny gracz przywołał propa lub jest właścicielem avatara. |
+| Owner Primary Color R / G / B | Float | Składowa koloru podstawowego właściciela w zakresie od `0` do `1`. |
+| Owner Secondary Color R / G / B | Float | Składowa koloru dodatkowego właściciela. |
+| Owner Emission Color R / G / B | Float | Składowa koloru emisji właściciela. Gra używa koloru podstawowego, jeśli właściciel wskazał go jako kolor emisji, a w pozostałych przypadkach używa koloru dodatkowego. |
 
-:::note[Nowości w gałęzi public-nightly]
-Od buildu 27128313 (2026-12-03) strumienie avatarów i propów udostępniają też kolory właściciela, czyli gracza korzystającego z avatara lub gracza, który przywołał obiekt. Owner Primary Color, Owner Secondary Color i Owner Emission Color przekazują po trzy osobne składowe zmiennoprzecinkowe, R, G i B, każdą w zakresie od `0` do `1`. Gra jako kolor emisji przyjmuje kolor główny właściciela, jeśli właściciel tak go ustawił. W przeciwnym razie używa koloru dodatkowego. Identyfikatory tych strumieni podano na stronie [Strumienie parametrów](/avatars/parameter-streams/).
-:::
+Właścicielem jest gracz korzystający z avatara lub gracz, który przywołał propa. Strona [Strumienie parametrów](/avatars/parameter-streams/) podaje identyfikatory wszystkich typów.
+
 
 ### Transformacja [#transform]
 
@@ -169,6 +174,8 @@ Od buildu 27128313 (2026-12-03) strumienie avatarów i propów udostępniają te
 | Transform Global Rotation X / Y / Z | Float | Kąty Eulera w układzie współrzędnych świata, w zakresie od `0` do `360`. |
 | Transform Local Position X / Y / Z | Float | Składowe pozycji w lokalnym układzie współrzędnych. |
 | Transform Local Rotation X / Y / Z | Float | Kąty Eulera w lokalnym układzie współrzędnych, w zakresie od `0` do `360`. |
+| Transform Global Scale X / Y / Z | Float | Przybliżona skala w układzie współrzędnych świata. |
+| Transform Local Scale X / Y / Z | Float | Skala lokalna. |
 
 ### Obszar cieczy [#fluid-volume]
 
@@ -236,6 +243,8 @@ Strumień odczytuje dane z komponentu NavMeshAgent na tym samym obiekcie GameObj
 |---|---|---|
 | Is on ground | Bool | Informacja, czy noga ma kontakt z podłożem. |
 
+Przed wersją 2026.4.0 gra nie obsługiwała typów Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left i Input Gesture Right, sześciu typów skali transformacji ani dziewięciu typów kolorów właściciela. Wpisy tych typów przekazywały `0`. Zawartość utworzona za pomocą CCK 4.0.3-Preview.2-WASM korzysta z nich w wersji 2026.4.0 i nowszych.
+
 ## Operacje na wartościach [#value-application]
 
 W poniższych operacjach `value` to wartość odczytana przez strumień, `current` to bieżąca wartość w celu zapisu, a `static` to wartość pola `staticValue` danego wpisu.
@@ -260,25 +269,6 @@ Przy zapisie do celu `Animator` gra odczytuje parametr, lecz odrzuca odczytaną 
 :::
 
 Wpis po stronie gry rozpoznaje również typ strumienia `DateTimeSecondsUtc`, tryby zapisu `Clamp`, `Remap` i `ClampRemap` oraz dodatkowe pola od `staticValue2` do `staticValue4`. W CCK 4.0.3-Preview.2-WASM nadal nie można z nich korzystać, ponieważ ta wersja ani ich nie udostępnia, ani nie serializuje.
-
-## Typy strumieni bez obsługi w grze [#types-the-game-does-not-read-yet]
-
-CCK 4.0.3-Preview.2-WASM udostępnia w panelu Inspector poniższe typy strumieni. Omawiany build gry (public-scripting, identyfikator buildu 27001621) jeszcze ich nie obsługuje, więc wpis z takim typem przekazuje `0` do wybranej operacji, która przetwarza je jak każdą inną wartość. Zaczekaj z użyciem tych typów na build, który je obsługuje. Opisy w tabeli pochodzą z podpowiedzi CCK.
-
-| Typ strumienia | Grupa w panelu Inspector | Wartość według podpowiedzi CCK |
-|---|---|---|
-| Local Player Eye Tracking | General | `1`, gdy gra otrzymuje dane śledzenia oczu, także jeśli pochodzą ze wskaźnika promieniowego w trybie desktopowym lub z Tobii. W pozostałych przypadkach `0`. |
-| Local Player Mouth Tracking | General | `1`, gdy gra otrzymuje dane śledzenia ust, lub `0` w przeciwnym razie. |
-| Input Gesture Left / Right | Input | Kod gestu dłoni. `-1` Open Hand, `0` Neutral, `1` Fist, `2` Thumbs Up, `3` Gun, `4` Point, `5` Peace, `6` Rock n Roll. |
-| Transform Global Scale X / Y / Z | Transform | Składowe skali transformacji w układzie współrzędnych świata. |
-| Transform Local Scale X / Y / Z | Transform | Składowe skali transformacji w lokalnym układzie współrzędnych. |
-| Owner Primary Color R / G / B | User | Składowa koloru głównego gracza, który przywołał obiekt. |
-| Owner Secondary Color R / G / B | User | Składowa koloru dodatkowego gracza, który przywołał obiekt. |
-| Owner Emission Color R / G / B | User | Składowa koloru emisji gracza, który przywołał obiekt. |
-
-:::note[Nowości w gałęzi public-nightly]
-Od buildu 27075534 (2026-12-02) gra obsługuje strumienie Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left i Input Gesture Right, a także sześć typów dotyczących skali transformacji. Build 27128313 (2026-12-03) rozszerza tę obsługę o dziewięć typów dotyczących kolorów właściciela, opisanych we wcześniejszej uwadze.
-:::
 
 ## Powiązane komponenty [#related]
 

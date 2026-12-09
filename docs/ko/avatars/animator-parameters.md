@@ -3,7 +3,7 @@ title: "Animator 파라미터"
 description: "ChilloutVR이 아바타의 Animator에서 읽고 쓰는 파라미터 전체를 다룹니다. 핵심 파라미터 25개의 전달 방식과 로컬 전용 접두사 #, 스크립트에서 값을 읽는 방법을 설명합니다."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "627de9fda7c4"
+sourceHash: "033705b54b1a"
 ---
 
 게임이 아바타의 Animator에서 제어하는 핵심 파라미터 25개는 `AvatarDefinitions.CoreParameter`에 정의되어 있습니다. Animator에서 이름과 타입을 맞춰 선언하면 게임이 값을 쓰며, 스크립트나 OSC, AAS 메뉴에서는 이 값을 바꿀 수 없습니다. 다른 플레이어의 클라이언트는 핵심 값을 착용자의 이동 패킷에서 받거나 직접 계산하며, 그 밖의 파라미터는 [고급 아바타 설정(AAS)](/avatars/aas-bookkeeping/)을 통해 동기화됩니다.
@@ -28,7 +28,7 @@ sourceHash: "627de9fda7c4"
 | `GestureRightIdx` | `int` | 수신 측에서 계산 | 왼손과 같은 방식으로 오른손 값을 반올림합니다. |
 | `Toggle` | `int` | 이동 패킷(바이트) | 선택된 토글 상태를 `0`부터 `7`까지의 값으로 나타냅니다. |
 | `Emote` | `int` | 이동 패킷(바이트) | `0`은 재생할 이모트가 없음을 뜻하며, `1`부터 `8`까지는 각각 `Emote1`부터 `Emote8`까지를 재생합니다. 로컬 플레이어의 값은 0.1초 뒤 `0`으로 돌아갑니다. |
-| `CancelEmote` | `bool` | 이동 플래그 | 이모트를 중단해야 할 때 설정되며, 원격 아바타에서는 착용자가 움직일 때마다 설정됩니다. |
+| `CancelEmote` | `bool` | 수신 측에서 계산 | 이모트를 중단해야 할 때 설정됩니다. 원격 아바타에서는 아래 설명과 같이 매 프레임 계산합니다. |
 | `AFK` | `bool` | 이동 플래그 | VR AFK 감지가 켜진 상태에서 헤드셋을 벗었거나, AFK 토글을 켰으면 참입니다. |
 | `IsLocal` | `bool` | 수신 측에서 계산 | 아바타가 로컬이면 `true`, 원격이면 항상 `false`입니다. |
 | `IsFriend` | `bool` | 수신 측에서 계산 | 아바타를 보는 플레이어와 착용자가 친구인지 나타내며, 로컬 아바타에서는 항상 `false`입니다. |
@@ -38,15 +38,9 @@ sourceHash: "627de9fda7c4"
 | `VelocityX` | `float` | 수신 측에서 계산 | 월드 좌표계의 X축 속도로, 로컬 아바타에서는 컨트롤러의 속도를, 원격 아바타에서는 네트워크로 받은 루트의 속도를 사용합니다. |
 | `VelocityY` | `float` | 수신 측에서 계산 | 월드 좌표계에서 수직 방향인 Y축의 속도 |
 | `VelocityZ` | `float` | 수신 측에서 계산 | 월드 좌표계에서 Z축 방향의 속도 |
-| `IsAnimatorEnabled` | `bool` | 수신 측에서 계산 | 원격 아바타가 로드되면 `true`이며, 시야를 벗어나거나 거리 또는 등급 기준으로 컬링되는 동안에는 `false`입니다. 로컬 아바타에는 게임이 이 값을 쓰지 않으므로 기본값을 `true`로 설정합니다. |
+| `IsAnimatorEnabled` | `bool` | 수신 측에서 계산 | 아바타를 설정할 때부터 `true`입니다. 원격 아바타가 시야를 벗어나거나 거리 또는 등급 기준으로 컬링되는 동안에는 `false`입니다. |
 
-:::note[public-nightly 반영 예정]
-빌드 27075534(2026-12-02)부터 게임은 모든 핵심 값을 별도로 보관하고, 아바타를 설정할 때나 클립 오버라이드(착석 또는 사망 애니메이션)를 적용한 직후에 이 값으로 Animator 컨트롤러의 기본값을 덮어씁니다. 원격 아바타의 휴머노이드 아바타를 교체하거나 숨겨진 원격 아바타를 다시 표시할 때도 저장해 둔 값을 씁니다. 게임이 처음 보관하는 값은 `IsAnimatorEnabled`가 `true`, `DistanceTo`가 `-1`이므로, 이제 로컬 아바타도 설정할 때 `IsAnimatorEnabled`가 `true`로 기록되며 위 표에서 권장한 컨트롤러 기본값에 의존하지 않습니다.
-:::
-
-:::note[public-nightly 반영 예정]
-빌드 27075534(2026-12-02)부터 게임은 컨트롤러에 선언하지 않은 `GestureLeftIdx`와 `GestureRightIdx`도 추적하므로 Lua의 `Player.Core`에서 두 값을 항상 읽을 수 있습니다. 원격 아바타의 `CancelEmote`에는 착용자의 플래그를 적용하지 않고, 수신 클라이언트가 매 프레임 값을 계산합니다. 이모트가 재생 중인 상태에서 이동 입력이 있을 때만 `true`를 쓰며, 전투 사망 애니메이션이 재생 중이거나 이 조건을 충족하지 않으면 `false`를 씁니다. 숨겼던 원격 아바타를 다시 표시하거나 사망 애니메이션을 시작 또는 종료할 때는 프레임 갱신이 다시 실행될 때까지 게임이 이 값을 `true`로 강제합니다.
-:::
+게임은 모든 핵심 값을 별도로 보관하고, 아바타를 설정할 때나 클립 오버라이드(착석 또는 사망 애니메이션)를 적용한 직후, 원격 아바타의 휴머노이드 아바타를 교체할 때, 숨겨진 원격 아바타를 다시 표시할 때 보관한 값 전체를 Animator에 씁니다. 이때 핵심 파라미터의 컨트롤러 기본값은 덮어씁니다. 처음 보관하는 값은 `IsAnimatorEnabled`가 `true`, `DistanceTo`가 `-1`이므로 로컬을 포함한 모든 아바타는 설정 시 `IsAnimatorEnabled`에 `true`가 기록됩니다. 컨트롤러에 `GestureLeftIdx`와 `GestureRightIdx`를 선언하지 않아도 게임이 두 값을 따로 추적하므로 Lua의 `Player.Core`에서 항상 읽을 수 있습니다.
 
 ### 핵심 파라미터 변경 사항 [#what-changed]
 
@@ -54,15 +48,13 @@ sourceHash: "627de9fda7c4"
 
 ## 핵심 값의 전달과 계산 [#how-core-values-reach-other-players]
 
-이동 패킷은 `MovementX`, `MovementY`, `GestureLeft`, `GestureRight`를 부동 소수점 값으로, `Emote`와 `Toggle`을 바이트로, `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `CancelEmote`, `Swimming`, `AFK`를 플래그 비트로 전달합니다. 패킷을 받는 클라이언트는 매 프레임 자신이 로드한 착용자의 아바타에 이 값을 씁니다.
-
-나머지 값인 `GestureLeftIdx`, `GestureRightIdx`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z`, `IsAnimatorEnabled`는 수신 클라이언트가 자체 상태를 바탕으로 계산합니다.
+이동 패킷은 `MovementX`, `MovementY`, `GestureLeft`, `GestureRight`를 부동 소수점 값으로, `Emote`와 `Toggle`을 바이트로, `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `Swimming`, `AFK`를 플래그 비트로 전달합니다. 수신 클라이언트는 매 프레임 로드해 둔 착용자의 아바타에 이 값을 씁니다. 패킷에는 여전히 `CancelEmote` 비트가 포함되지만 수신 클라이언트는 이 비트를 적용하지 않습니다.
 
 원격 아바타에서 전투 사망 애니메이션이 재생 중이면, 재생이 끝날 때까지 이동 패킷의 `Grounded`와 `Emote`를 적용하지 않습니다.
 
-:::note[public-nightly 반영 예정]
-빌드 27075534(2026-12-02)부터 이동 패킷에 `CancelEmote` 비트가 계속 포함되더라도 수신 클라이언트는 그 비트를 적용하지 않습니다. 수신 클라이언트마다 이모트 재생 여부와 착용자의 이동 여부에 따라 `CancelEmote`를 계산하므로 이 값도 수신 측 계산에 해당합니다.
-:::
+나머지 값인 `GestureLeftIdx`, `GestureRightIdx`, `CancelEmote`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z`, `IsAnimatorEnabled`는 수신 클라이언트가 자체 상태를 바탕으로 계산합니다.
+
+원격 아바타는 매 프레임 이모트가 재생 중이고 이동 입력이 있을 때만 `CancelEmote`를 `true`로 설정합니다. 전투 사망 애니메이션이 재생 중이거나 위 조건을 충족하지 않으면 `false`로 설정합니다. 숨겼던 원격 아바타를 다시 표시하거나 사망 애니메이션을 시작 또는 종료할 때는 게임이 다음 프레임 갱신까지 이 값을 `true`로 강제합니다. 2026.4.0 이전에는 수신 클라이언트가 패킷에 담긴 착용자의 `CancelEmote` 플래그를 적용했습니다.
 
 ## 로컬 전용 접두사 `#` [#local-only--prefix]
 

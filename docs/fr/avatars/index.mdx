@@ -2,7 +2,7 @@
 title: "Avatars"
 description: "Fonctionnement de l’Animator des avatars en jeu dans ChilloutVR, des paramètres de base et des gestes des mains aux remplacements de clips, au suivi du visage par OSC, aux flux de paramètres, aux mécanismes d’écriture et à la synchronisation AAS."
 tags: [avatars, runtime, animator, overview]
-sourceHash: "343d6b6561af"
+sourceHash: "5b26b7e68931"
 ---
 
 Ces pages décrivent le fonctionnement d’un avatar en jeu. Elles précisent les paramètres que ChilloutVR renseigne dans l’`Animator`, la façon dont leurs valeurs parviennent aux autres joueurs et la signification de chaque valeur de geste. Elles indiquent aussi quels emplacements de remplacement et quelles couches le jeu utilise, et recensent les mécanismes qui peuvent modifier un paramètre.
@@ -28,6 +28,11 @@ La plupart des guides citent les mêmes paramètres de base (`MovementX`, `Movem
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
+    title="OSC"
+    description="Activation d’OSC, ports et options de lancement, OSCQuery et adresses d’avatar, de commandes et de ChatBox utilisées en émission et en réception."
+    href="/avatars/osc/"
+  />
+  <LinkCard
     title="Suivi du visage par OSC"
     description="Écriture des valeurs flottantes OSC dans l’Animator et le suivi du visage, avec les noms des paramètres des yeux et d’Unified Expressions."
     href="/avatars/osc-face-tracking/"
@@ -46,6 +51,16 @@ La plupart des guides citent les mêmes paramètres de base (`MovementX`, `Movem
     title="Synchronisation AAS"
     description="Le budget de 3 200 bits, la structure de synchronisation, les suffixes des paramètres associés au menu AAS et les règles d’enregistrement dans les profils."
     href="/avatars/aas-bookkeeping/"
+  />
+  <LinkCard
+    title="Simulation des mouvements secondaires"
+    description="Dynamic Bones, Magica Cloth, zones de vent, collisions entre contenus et effets des filtres de contenu."
+    href="/avatars/dynamics/"
+  />
+  <LinkCard
+    title="Échelle et masquage des avatars"
+    description="Mise à l’échelle universelle, masquage et réduction de la fréquence de mise à jour des avatars distants, et traitements maintenus sur un avatar masqué."
+    href="/avatars/scaling-and-culling/"
   />
 </CardGrid>
 

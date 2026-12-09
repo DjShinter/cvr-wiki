@@ -3,7 +3,7 @@ title: "覆盖槽位与动画层"
 description: "Animator 动画片段的覆盖槽位（Emote1..Emote8、ToggleDefault..ToggleState7、LocSitting）、游戏引用的动画层名称常量，以及旧版表情动作对手部动画层权重的影响。"
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "3271920252fd"
+sourceHash: "70408c688bcd"
 ---
 
 播放表情动作、切换状态、就座或播放死亡动画时，游戏会按指定槽位名在 avatar 的 `AnimatorOverrideController` 中查找覆盖动画片段。游戏还会按名称引用四个动画层。旧版表情动作播放期间，游戏会将 `LeftHand` 和 `RightHand` 层的权重设为 `0`，以免手部动画干扰表情动作。
@@ -44,17 +44,18 @@ sourceHash: "3271920252fd"
 
 ### `LocSitting` [#locsitting]
 
-如果座位提供了自定义坐姿动画，`CVRSeat` 会使用这个槽位，由 `PlayerSetup.SetSittingAnimation(AnimationClip clip)` 执行以下调用。
+如果座位提供了自定义坐姿动画（`overrideAnimation`），`CVRSeat` 会使用这个槽位。玩家所坐的座位发生变化时，`PlayerBase.SetSeat` 会按以下方式应用动画。
 
 ```csharp
-base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
+if (overrideAnimation != null)
+    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
+else
+    AnimatorManager.RestoreOverrideAnimation("LocSitting");
 ```
 
-游戏自带的控制器没有同名的默认动画片段，此槽位只用于接收覆盖动画。
+各客户端都会在就座玩家的 avatar 副本上执行此操作，因此其他玩家也能看到该坐姿动画。远端副本根据就座标志位和玩家所附着的移动父级识别座位。玩家保持就座时，如果 avatar 完成加载或被更换，游戏也会重新应用该动画片段。2026.4.0 之前，只有就座玩家自己客户端上的 avatar 副本会应用座位动画。
 
-:::note[public-nightly 分支更新]
-从构建版本 27075534（2026-12-02）起，各客户端都会在就座玩家的 avatar 上将座位提供的自定义坐姿动画写入 `LocSitting`，因此其他玩家也能在各自的客户端看到该动画。如果玩家保持就座时 avatar 完成加载或被更换，游戏还会重新应用此动画。
-:::
+游戏自带的控制器没有同名的默认动画片段，此槽位只用于接收覆盖动画。
 
 ### `Emote3`（死亡动画） [#emote3-death-animation]
 

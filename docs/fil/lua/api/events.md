@@ -3,7 +3,7 @@ title: "Mga Event"
 description: "Mga callback sa Lua para sa mga event na nagmumula sa Unity MonoBehaviour at sa mismong laro ng CVR."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "e488b9d20509"
+sourceHash: "c58439b4a9af"
 ---
 
 Upang makatugon ang Lua script sa isang event, kailangang may global na function itong kapangalan ng event, dahil iyon ang tatawagin ng laro. Saklaw ng mga event ng laro ang mga manlalaro, avatar, koneksiyon sa instance, prop at pagpapalit ng VR mode. Mula naman sa component na `CVRLuaClientBehaviour` ang mga event ng Unity, na ipinapasa lamang habang aktibo at naka-enable ang component.
@@ -28,9 +28,7 @@ Kailangang global ang mga function ng event at hindi maaaring tawagin ng ibang s
 | `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Mga argument: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Tinatawag kapag na-load na ang avatar ng isang remote na manlalaro. |
 | `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Mga argument: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Tinatawag kapag naalis ang avatar ng isang remote na manlalaro. |
 
-:::note[Mga paparating na pagbabago sa public-nightly]
-Mula sa build 27128313 (2026-12-03), kung hinihintay pa ng laro ang unang pose ng gumagamit ng remote na avatar at ang mga setting ng avatar, mananatiling inactive ang avatar at saka lamang magti-trigger ang `OnRemotePlayerAvatarLoaded` kapag tapos na ang paghihintay. Kung may dumating na kumpletong set ng mga naka-sync na parameter sa panahong iyon, susuriin muna ng laro kung tugma ito sa layout ng avatar bago tumakbo ang event. Ilalapat lamang ang mga parameter kung tugma ang mga ito, kaya hindi matitiyak mula sa event kung na-sync ang mga parameter.
-:::
+Kung hinihintay pa ng laro ang unang pose ng gumagamit ng remote na avatar at ang mga setting ng avatar, mananatiling inactive ang avatar at saka lamang magti-trigger ang `OnRemotePlayerAvatarLoaded` kapag tapos na ang paghihintay. Kung may dumating na kumpletong set ng mga naka-sync na parameter sa panahong iyon, susuriin muna ng laro kung tugma ito sa layout ng avatar bago tumakbo ang event. Ilalapat lamang ang mga parameter kung tugma ang mga ito, kaya hindi matitiyak mula sa event kung na-sync ang mga parameter.
 
 ### Mga event ng instance [#instances-events]
 

@@ -3,7 +3,7 @@ title: "Animator パラメーター"
 description: "ChilloutVR がアバターの Animator で読み書きする 25 個のコアパラメーターを一覧にし、リモート側での値の取得方法、ローカル専用の接頭辞 #、スクリプトからの参照方法を解説します。"
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "627de9fda7c4"
+sourceHash: "033705b54b1a"
 ---
 
 ゲームが値を管理するアバターの Animator パラメーターは、`AvatarDefinitions.CoreParameter` に定義された 25 個です。アバター側で名前と型を合わせて宣言しておくとゲームが値を書き込み、スクリプト、OSC、AAS メニューからは書き込めません。ほかのプレイヤーのクライアントは、パラメーターに応じて移動パケットから値を取得するか、受信側で値を計算します。コア以外のパラメーターを同期する仕組みは [Advanced Avatar Settings](/avatars/aas-bookkeeping/) です。
@@ -28,7 +28,7 @@ sourceHash: "627de9fda7c4"
 | `GestureRightIdx` | `int` | 受信側で計算 | 右手について同じ処理を行います。 |
 | `Toggle` | `int` | 移動パケット（1 バイト） | 選択中のトグルの状態で、`0` から `7` までの値を取ります。 |
 | `Emote` | `int` | 移動パケット（1 バイト） | `0` はエモートなし、`1` から `8` は `Emote1` から `Emote8` を再生します。ローカルプレイヤーでは 0.1 秒後に `0` に戻ります。 |
-| `CancelEmote` | `bool` | 移動フラグ | エモートを停止するときにセットされます。リモートアバターでは、プレイヤーが移動したときにもセットされます。 |
+| `CancelEmote` | `bool` | 受信側で計算 | エモートを停止するときにセットされます。リモートアバターでは毎フレーム計算します。詳細は後述します。 |
 | `AFK` | `bool` | 移動フラグ | VR の AFK 検出が有効でヘッドセットを外している場合、または AFK の切り替え操作を使った場合に真になります。 |
 | `IsLocal` | `bool` | 受信側で計算 | ローカルアバターでは `true`、リモート側のアバターではすべて `false` です。 |
 | `IsFriend` | `bool` | 受信側で計算 | 見ているプレイヤーが、このアバターを使うプレイヤーとフレンドかどうかを示します。ローカルアバターでは常に `false` です。 |
@@ -38,15 +38,9 @@ sourceHash: "627de9fda7c4"
 | `VelocityX` | `float` | 受信側で計算 | ワールド座標系での X 方向の速度です。ローカルアバターではコントローラーの速度、リモートアバターではネットワークから得たルートの速度を使います。 |
 | `VelocityY` | `float` | 受信側で計算 | ワールド座標系での Y 方向（上下）の速度です。 |
 | `VelocityZ` | `float` | 受信側で計算 | ワールド座標系での Z 方向の速度です。 |
-| `IsAnimatorEnabled` | `bool` | 受信側で計算 | リモートアバターの読み込み時に `true` になり、視界、距離、ランクに基づくカリング中は `false` になります。ローカルアバターにはゲームが値を書き込まないため、初期値を `true` にしてください。 |
+| `IsAnimatorEnabled` | `bool` | 受信側で計算 | セットアップ時に `true` になります。リモートアバターでは、視界、距離、ランクに基づくカリング中は `false` になります。 |
 
-:::note[public-nightly での変更予定]
-ビルド 27075534（2026-12-02）以降、ゲームはすべてのコアパラメーターの値を Animator とは別に保持します。アバターをセットアップしたときや、着席や死亡アニメーションのクリップを差し替えた直後、リモートアバターの Humanoid アバターを差し替えたとき、非表示だったリモートアバターを再表示したときには、保持している値を Animator に書き込み、コントローラーの既定値を上書きします。ゲームが保持する値は `IsAnimatorEnabled` が `true`、`DistanceTo` が `-1` から始まります。ローカルアバターのセットアップ時にも `IsAnimatorEnabled` に `true` が書き込まれるため、上の表にあるコントローラー側での既定値の設定は不要になります。
-:::
-
-:::note[public-nightly での変更予定]
-ビルド 27075534（2026-12-02）以降、ゲームはコントローラーに宣言がなくても `GestureLeftIdx` と `GestureRightIdx` の値を管理するため、Lua の `Player.Core` では常に両方を取得できます。リモートアバターの `CancelEmote` は、アバターを使用しているプレイヤーから届くフラグに代わり、受信側が毎フレームの通常更新で設定します。戦闘での死亡アニメーション中を除いて、エモートを再生中のプレイヤーに移動入力がある場合に限り `true` となり、それ以外は `false` です。非表示だったリモートアバターを再表示したときと、死亡アニメーションの開始時および終了時には、従来どおりゲームが `true` を設定し、次の通常更新までその値を保持します。
-:::
+ゲームはすべてのコアパラメーターの値を Animator とは別に保持し、アバターのセットアップ時、着席や死亡アニメーションのクリップを差し替えた直後、リモートアバターの Humanoid アバターを差し替えたとき、非表示だったリモートアバターを再表示したときに、その全値を Animator に書き込んでコントローラーの既定値を上書きします。ゲームが保持する値は `IsAnimatorEnabled` が `true`、`DistanceTo` が `-1` から始まるため、ローカルアバターを含むすべてのアバターで、セットアップ時に `IsAnimatorEnabled` に `true` が書き込まれます。`GestureLeftIdx` と `GestureRightIdx` は、コントローラーに宣言がなくてもゲームが値を保持するため、Lua の `Player.Core` では常に両方を取得できます。
 
 ### 変更点 [#what-changed]
 
@@ -54,15 +48,13 @@ sourceHash: "627de9fda7c4"
 
 ## コアパラメーターの伝達と受信側での計算 [#how-core-values-reach-other-players]
 
-移動パケットでは、`MovementX`、`MovementY`、`GestureLeft`、`GestureRight` を浮動小数点値、`Emote` と `Toggle` をそれぞれ 1 バイトの値、`Grounded`、`Sitting`、`Crouching`、`Flying`、`Prone`、`CancelEmote`、`Swimming`、`AFK` をフラグ用のビットとして送ります。受信側の各クライアントは、送信元プレイヤーのアバターを表示するために保持しているコピーに、受け取った値を毎フレーム書き込みます。
-
-残りの `GestureLeftIdx`、`GestureRightIdx`、`IsLocal`、`IsFriend`、`DistanceTo`、`VisemeIdx`、`VisemeLoudness`、`VelocityX/Y/Z`、`IsAnimatorEnabled` は、各クライアントが受信側で保持している状態をもとに計算します。
+移動パケットでは、`MovementX`、`MovementY`、`GestureLeft`、`GestureRight` を浮動小数点値、`Emote` と `Toggle` をそれぞれ 1 バイトの値、`Grounded`、`Sitting`、`Crouching`、`Flying`、`Prone`、`Swimming`、`AFK` をフラグ用のビットとして送ります。受信側の各クライアントは、送信元プレイヤーのアバターを表示するために保持しているコピーに、受け取った値を毎フレーム書き込みます。移動パケットには引き続き `CancelEmote` のビットも含まれますが、受信側はこのビットを適用しません。
 
 例外として、リモートアバターで戦闘時の死亡アニメーションを再生している間は、移動パケットの `Grounded` と `Emote` を適用せず、再生が終わってから適用を再開します。
 
-:::note[public-nightly での変更予定]
-ビルド 27075534（2026-12-02）以降も `CancelEmote` のビットは移動パケットで送られますが、受信側はそのビットを適用しません。送信元プレイヤーのエモートの再生状態と移動状況から受信側が `CancelEmote` を求めるため、この値も上記の受信側で計算するパラメーターに含まれます。
-:::
+残りの `GestureLeftIdx`、`GestureRightIdx`、`CancelEmote`、`IsLocal`、`IsFriend`、`DistanceTo`、`VisemeIdx`、`VisemeLoudness`、`VelocityX/Y/Z`、`IsAnimatorEnabled` は、各クライアントが受信側で保持している状態をもとに計算します。
+
+リモートアバターでは、戦闘時の死亡アニメーション中を除き、エモートの再生中にプレイヤーの移動入力がある場合に限って、毎フレームの更新で `CancelEmote` を `true` に設定します。それ以外の場合は `false` に設定します。非表示だったリモートアバターを再表示したときと、死亡アニメーションの開始時および終了時には、ゲームが次の通常更新まで強制的に `true` にします。2026.4.0 より前は、受信側が移動パケットに含まれる送信元プレイヤーの `CancelEmote` フラグを適用していました。
 
 ## ローカル専用の接頭辞 `#` [#local-only--prefix]
 

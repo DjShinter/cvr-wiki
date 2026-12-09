@@ -2,7 +2,7 @@
 title: "CVR Avatar"
 description: "挂在 avatar 根对象上的主组件，用于设置视点、语音发声位置、音素口型、眨眼及 Advanced Avatar Settings。"
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
-sourceHash: "0c32909f1231"
+sourceHash: "6fb9072bd0ef"
 ---
 
 每个 avatar 都必须在根对象上挂载内容描述组件 `CVRAvatar`。视点和语音发声位置都在这里设置，眼球转动、眨眼、音素口型、Advanced Tagging 和 Advanced Avatar Settings 也由该组件配置。
@@ -123,6 +123,8 @@ Advanced Tagging List 以 `List<CVRAvatarAdvancedTaggingEntry>` 保存，每个�
 | Joystick 2D | 在二维平面上选取位置，坐标的取值范围由 `Range Min` 和 `Range Max` 确定。 |
 | Joystick 3D | 在二维平面上选取两个坐标分量，再用竖向滑动条指定第三个分量。 |
 | Input Single / Input Vector 2 / Input Vector 3 | 提供数值输入框，分别接受 1、2 或 3 个浮点数。 |
+
+当前游戏版本还允许 Material Color 条目使用佩戴者的玩家颜色作为默认值。条目类型为 `Assembly-CSharp.dll` 中的 `ABI.CCK.Scripts.CVRAdvancedAvatarSettingMaterialColor`。其 `defaultSource` 字段默认为 `Custom`，即保留条目自身的默认值。`Primary`、`Secondary` 和 `Emission` 则分别使用佩戴者当前的主色、辅色和自发光颜色。CCK 4.0.3 Preview.2 尚未提供该字段，因此用此版本构建的条目均采用自身的默认值。
 
 ## 第一人称渲染设置（已弃用） [#first-person-render-settings-deprecated]
 

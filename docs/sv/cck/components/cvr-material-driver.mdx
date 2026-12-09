@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "Skriver animerbara värden till materialegenskaper på en eller flera renderare, med stöd för upp till 16 material per komponent."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "832fd6a703a7"
+sourceHash: "ae755ef83581"
 ---
 
 Komponenten CVR Material Driver har 16 animerbara platser som rymmer fyra flyttal vardera. Varje plats kopplas till en egenskap i ett av renderarens material, så att en animation kan styra ett enskilt material på meshen även när flera av materialen använder samma shader.
@@ -44,9 +44,7 @@ Vid varje `Update` läser de återstående posterna värdena från sina respekti
 
 Eftersom spelet skriver direkt till det delade materialet utan att läsa `Renderer.materials` skapas ingen separat materialkopia för varje renderare som styrs. Ändringen syns därför också på andra renderare i samma innehåll som använder materialet.
 
-:::note[Kommer i public-nightly]
-Från och med build 26961388 (2026-11-27) får en avatar eller prop som läses in inte längre automatiskt en egen kopia av varje material. När den experimentella inställningen `ExperimentalContentFilterMinimalInstancing` är aktiverad, vilket den är som standard, kopieras ett material bara om det använder en renderingstextur, om innehållet har ett Lua- eller WASM-skript eller om den betraktande spelarens innehållsfilter ersätter innehållets shaders. Övriga material förblir delade resurser från paketet och används av alla inlästa exemplar av samma avatar eller prop. Eftersom CVR Material Driver skriver till det delade materialet kan värdena därför slå igenom på alla exemplar av avataren eller propen i instansen, även på andra exemplar än det vars Animator styr värdena.
-:::
+En avatar eller prop som läses in får inte automatiskt en egen kopia av varje material. När den experimentella inställningen `ExperimentalContentFilterMinimalInstancing` är aktiverad, vilket den är som standard, kopieras ett material bara om det använder en renderingstextur, om innehållet har ett Lua- eller WASM-skript eller om den betraktande spelarens innehållsfilter ersätter innehållets shaders. Övriga material förblir delade resurser från paketet och används av alla inlästa exemplar av samma avatar eller prop. Eftersom CVR Material Driver skriver till det delade materialet kan värdena därför slå igenom på alla exemplar av avataren eller propen i instansen, även på andra exemplar än det vars Animator styr värdena. Före 2026.4.0 hade varje inläst exemplar egna material, så ändringarna spreds inte mellan exemplaren.
 
 ## Vidare läsning [#related]
 

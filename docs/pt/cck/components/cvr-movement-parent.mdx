@@ -2,7 +2,7 @@
 title: "CVR Movement Parent"
 description: "Faz o jogador acompanhar uma plataforma móvel e herdar a velocidade dela, com a opção de herdar também a rotação."
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
-sourceHash: "affb63474c36"
+sourceHash: "a147799484ed"
 ---
 
 Adicione um CVR Movement Parent ao collider de uma plataforma móvel para que os jogadores apoiados nela acompanhem o deslocamento. Com o componente, eles herdam a velocidade da plataforma e, conforme a configuração, também acompanham a rotação.
@@ -55,9 +55,7 @@ Enquanto o jogador está sobre a plataforma, os clientes remotos o veem na posi�
 
 A classe do jogo herda de `RelativeSyncedBehaviour`, que sincroniza a posição relativa. Em `Start`, a classe define `ApplyRelativeRotation` de acordo com `orientationMode`, de modo que o jogador só acompanhe a rotação no modo `RotateWithParent`. Se o GameObject não tiver um [Gravity Zone](gravity-zone), a classe ativa `OnlyApplyRelativeHeading` e o jogador herda apenas a rotação em torno do eixo vertical (yaw). Com o Gravity Zone, a rotação é herdada por completo.
 
-:::note[Prévia na public-nightly]
-Desde a build 27075534 (2026-12-02), quando há mais de um marcador de sincronização relativa no mesmo GameObject, o jogo gera o ID de cada marcador a partir do caminho do objeto e do índice do marcador entre esses componentes. A regra vale para componentes CVR Movement Parent e para assentos criados por ações Sit At Position. A ordem dos componentes passa, assim, a determinar o ID de cada marcador. Antes, o jogo calculava o hash do mesmo caminho para todos e recorria a IDs com deslocamento para os marcadores seguintes.
-:::
+O ID que vincula um marcador ao mesmo objeto em todos os clientes é um hash do caminho desse objeto. Quando o mesmo GameObject reúne mais de um marcador de sincronização relativa, como componentes CVR Movement Parent ou assentos criados por ações Sit At Position, o caminho usado para cada marcador inclui o índice desse marcador entre os componentes. Assim, a ordem dos componentes determina os IDs. Mantenha essa ordem para preservar os IDs entre envios. Antes da versão 2026.4.0, o jogo calculava o hash do mesmo caminho para todos e recorria a IDs com deslocamento para os marcadores seguintes.
 
 Por fim, se estiver abaixo do `PlayerSetup` local na hierarquia, o componente se destrói e, por isso, nunca funciona no avatar em uso pelo jogador local. As cópias nos avatares remotos continuam funcionando.
 

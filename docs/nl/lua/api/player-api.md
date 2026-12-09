@@ -3,7 +3,7 @@ title: "PlayerAPI"
 description: "Spelerslijsten, kernparameters van de Animator en posities via PlayerAPI en Player, met beweging, teleportatie en IK-besturing voor de lokale speler."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
-sourceHash: "29735b42b2a8"
+sourceHash: "d97cf38eb240"
 ---
 
 `PlayerAPI` geeft de spelers in de instantie terug als [Player](#player)-objecten, waarmee hun identiteit, kernparameters van de Animator en posities zijn op te vragen. Voor de lokale speler zijn er ook functies om te bewegen, te teleporteren, te vliegen, van avatar te wisselen en IK-gewichten in te stellen. Bij de meeste daarvan bepalen het eigenaarschap en de bewegingsinstellingen van de speler of een aanroep effect heeft. Zie [Spelersgebeurtenissen](./events#player-events) voor callbacks bij het betreden en verlaten van de instantie.
@@ -69,9 +69,7 @@ Via `Player.Core` zijn de kernparameters van de Animator van de avatar alleen ui
 | `Core.VisemeLoudness : float` | Geluidssterkte van het viseem, met een bereik van `0.0` tot `1.0`. |
 | `Core.DistanceTo : float` | Afstand tot de lokale speler in meters, dus altijd `0.0` voor de lokale speler zelf. |
 
-:::note[Vooruitblik op public-nightly]
-Sinds build 27075534 (2026-12-02) volgen `Core.GestureLeftIdx` en `Core.GestureRightIdx` de afgeronde gebaarwaarde ook zonder gelijknamige parameter in de Animator Controller van de avatar. Voorheen was die parameter nodig om de waarde bij te werken. Bij andere spelers is `Core.CancelEmote` normaal alleen `true` als de speler beweegt terwijl er een emote wordt afgespeeld, en anders `false`. Bij het opnieuw zichtbaar worden van de avatar of rond een sterfanimatie tijdens een gevecht kan het spel de waarde alsnog op `true` zetten. Die waarde blijft dan staan tot de volgende reguliere update.
-:::
+`Core.GestureLeftIdx` en `Core.GestureRightIdx` volgen de afgeronde gebaarwaarde ook zonder gelijknamige parameter in de Animator Controller van de avatar. Bij andere spelers is `Core.CancelEmote` normaal alleen `true` als de speler beweegt terwijl er een emote wordt afgespeeld, en anders `false`. Bij het opnieuw zichtbaar worden van de avatar of rond een sterfanimatie tijdens een gevecht kan het spel de waarde alsnog op `true` zetten tot de volgende reguliere update. Vóór 2026.4.0 werden de twee `Idx`-waarden alleen bijgewerkt als de controller ze declareerde.
 
 #### Gebaarwaarden [#gesture-values]
 

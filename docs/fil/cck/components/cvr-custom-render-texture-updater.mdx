@@ -1,11 +1,11 @@
 ---
 title: "CVR Custom Render Texture Updater"
-description: "Tinatawag ang Update() nang isang beses kada frame sa naka-assign na CustomRenderTexture."
+description: "Tinatawag ang Update() sa naka-assign na CustomRenderTexture kada frame o sa takdang pagitan."
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
-sourceHash: "361ed4560a79"
+sourceHash: "8d06f3dcb578"
 ---
 
-Sa bawat frame, isang beses tinatawag ng CVR Custom Render Texture Updater ang [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) sa naka-assign na [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html).
+Tinatawag ng CVR Custom Render Texture Updater ang [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) sa naka-assign na [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html). Kada frame ito bilang default, o hanggang isang beses kada `updatePeriod` na segundo.
 
 <Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
@@ -13,18 +13,16 @@ Sa bawat frame, isang beses tinatawag ng CVR Custom Render Texture Updater ang [
 
 | Field                 | Uri                   | Paglalarawan |
 |-----------------------|-----------------------|-------------|
-| `customRenderTexture` | `CustomRenderTexture` | Texture na ina-update kada frame. Nilalaktawan ng laro ang update hangga’t walang naka-assign na texture. |
-| `updatePeriod`        | `float`               | (Paparating sa public-nightly) Pagitan ng mga update sa segundo, na may default na `0`. Kada frame pa rin ina-update ang texture kung `0` o mas mababa ang value. |
+| `customRenderTexture` | `CustomRenderTexture` | Texture na ina-update. Nilalaktawan ng laro ang update hangga’t walang naka-assign na texture. |
+| `updatePeriod`        | `float`               | Pagitan ng mga update sa segundo, na may default na `0`. Kada frame ina-update ang texture kung `0` o mas mababa ang value. |
 
-:::note[Paparating sa public-nightly]
-Mula sa build 27128313 (2026-12-03), may field na `updatePeriod` ang component. Kapag mas mataas sa zero ang value nito, hanggang isang beses lamang maaaring ma-update ang texture sa bawat itinakdang pagitan, na sinusukat ayon sa oras ng laro (`Time.time`). Maliban sa mga event script, maaaring basahin ng mga Lua script ang `updatePeriod` sa anumang updater at itakda ang value nito kung nasa parehong content ang script at ang updater.
-:::
+Kapag positibo ang `updatePeriod`, ina-update ng component ang texture nang hanggang isang beses sa bawat itinakdang pagitan, ayon sa oras ng laro (`Time.time`). Nasa laro ang field mula 2026.4.0, pero hindi pa ito sine-serialize ng component sa CCK 4.0.3 preview 2, kaya `0` ang panimulang value ng content na binuo gamit iyon. Maliban sa mga event script, maaaring basahin ng mga Lua script ang `updatePeriod` sa anumang updater at itakda ito sa updater na nasa parehong content ng script.
 
 Kapag naka-block sa content filter ng manlalaro ang mga camera para sa isang content, inaalis din ng laro ang component na ito mula sa content na iyon ayon sa patakarang `Removable.Cameras`.
 
-:::note[Paparating sa public-nightly]
-Mula sa build 27128313 (2026-12-03), kapag naglo-load ang avatar o prop at binibigyan ito ng laro ng sariling kopya ng Custom Render Texture, kinokopya rin ang mga material para sa update at initialization kung may tinutukoy ang mga ito na render texture. Sa mga material na kinopya, nakaturo na ang mga reference sa mga kopya ng render texture ng content at hindi na sa mga orihinal na ginagamit din ng ibang content. Kung Realtime ang setting ng texture asset, inililipat ng laro ang kopya sa OnDemand at ina-update ito mula sa root na GameObject ng content ayon sa `updatePeriod` ng texture. Dahil dito, humihinto ang mga update habang inactive ang root. Kung babaguhin sa script ang `updateMode` o `updatePeriod` ng kopya, hindi nito ihihinto o babaguhin ang pagitan ng mga update na iyon.
-:::
+## Mga kopya ng render texture [#copied-render-textures]
+
+Kapag naglo-load ang avatar o prop at binibigyan ito ng laro ng sariling kopya ng Custom Render Texture, kinokopya rin ang mga material para sa update at initialization kung may tinutukoy ang mga ito na render texture. Sa mga material na kinopya, nakaturo na ang mga reference sa mga kopya ng render texture ng content at hindi na sa mga orihinal na ginagamit din ng ibang content. Kung Realtime ang setting ng texture asset, inililipat ng laro ang kopya sa OnDemand at ina-update ito mula sa root na GameObject ng content ayon sa sariling `updatePeriod` ng texture. Dahil dito, humihinto ang mga update habang inactive ang root. Kung babaguhin sa script ang `updateMode` o `updatePeriod` ng kopya, hindi nito ihihinto o babaguhin ang pagitan ng mga update na iyon.
 
 ## Mga kaugnay na pahina [#related]
 

@@ -3,7 +3,7 @@ title: "Synkronisering og profiler i AAS"
 description: "Synkronisering af avatarens Animator-parametre med Advanced Avatar Settings, herunder budgettet på 3200 bit, synkroniseringslayoutet, parameternavne i AAS-menuen og reglerne for lagring i profiler."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "01935c2abc87"
+sourceHash: "5ce2fa1c31f5"
 ---
 
 Spillet sender værdierne for avatarens egne Animator-parametre til andre spillere via Advanced Avatar Settings (AAS), når indstillingen er slået til på avataren. Parametrene deler et budget på 3200 bit, hvor hver synkroniseret float- eller int-parameter optager 32 bit, og hver gruppe på op til otte bool-parametre optager 8 bit. Hvis en parameter ikke kan rummes inden for budgettet, forbliver den lokal. Farvevælgere og joysticks i AAS-menuen kræver bestemte endelser på parameternavnene (`-r`/`-g`/`-b`, `-x`/`-y`/`-z`), og en profil gemmer kun parametre, der er knyttet til et menupunkt.
@@ -40,9 +40,7 @@ Efter opsætningen sorterer spillet de synkroniserede parametre, så float-param
 
 Hver gang spillet skriver til en synkroniseret parameter på klienten hos den spiller, der bruger avataren, opdaterer det nyttedataene og markerer den pågældende post som ændret. Klienten sender enten de fulde nyttedata sammen med layoutets hashværdi eller en delopdatering, der kun indeholder de ændrede poster med deres indeks. Modtageren accepterer kun de fulde nyttedata, hvis layoutets hashværdi og nyttedataenes størrelse stemmer med modtagerens egne værdier. Delopdateringer anvender den post for post. Kopier af avataren på andre klienter sender aldrig ændringer tilbage.
 
-:::note[Kommende ændring i public-nightly]
-Fra build 27128313 (2026-12-03) lader den modtagende klient avataren forblive inaktiv og udskyder opsætningen, mens den venter på den anden spillers første positur og indstillinger. Før aktiverede klienten avataren og skjulte den igen. Modtager klienten de fulde nyttedata i ventetiden, gemmer den dem og kontrollerer dem under opsætningen, før spillet melder avataren indlæst. Klienten anvender kun nyttedataene, hvis hashværdien for layoutet og nyttedataenes størrelse stemmer med klientens egne værdier. Da spillet aktiverer avataren før opsætningen, kører `Awake` og `OnEnable` på avatarens komponenter og scripts stadig, inden de modtagne værdier anvendes. Spillet melder også avataren indlæst, hvis klienten har afvist nyttedataene.
-:::
+Den modtagende klient lader avataren forblive inaktiv og udskyder opsætningen, mens den venter på den anden spillers første positur og indstillinger. Modtager klienten de fulde nyttedata i ventetiden, gemmer den dem og kontrollerer dem under opsætningen, før spillet melder avataren indlæst. Klienten anvender kun nyttedataene, hvis hashværdien for layoutet og nyttedataenes størrelse stemmer med klientens egne værdier. Da spillet aktiverer avataren før opsætningen, kører `Awake` og `OnEnable` på avatarens komponenter og scripts stadig, inden de modtagne værdier anvendes. Spillet melder også avataren indlæst, hvis klienten har afvist nyttedataene. Før 2026.4.0 aktiverede klienten avataren og skjulte den igen i ventetiden.
 
 ## Menupunkter og parameternavne i AAS [#aas-menu-entries-and-parameter-names]
 
@@ -69,7 +67,7 @@ public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
 
 En profil gemmer kun gyldige parametre, der er knyttet til et menupunkt i AAS, og som hverken er kerneparametre eller styres af en animationskurve. Hvis du kun styrer en parameter via scripts, Animator-drivere eller OSC, kan spillet stadig synkronisere den, hvis der er plads i budgettet, men den gemmes aldrig i en profil.
 
-Når en profil indlæses, bruger `ApplyAdvancedSettingsFileProfile(values)` metoden `SetParameter` til at indstille hver af de gemte værdier og opdaterer menuen med `SendAdvancedAvatarUpdate(name, value, markChange: false)`. Metoden `ApplyDefaultAASProfile()` gør det samme med avatarens standardværdier.
+Når en profil indlæses, bruger `ApplyAdvancedSettingsFileProfile(values)` metoden `SetParameter` til at indstille hver af de gemte værdier og opdaterer menuen med `SendAdvancedAvatarUpdate(name, value, markChange: false)`. Metoden `ApplyDefaultAASProfile()` gør det samme med avatarens standardværdier, og spillet kalder kun metoden under opsætningen af din egen avatar.
 
 ## Opslag i avatarens synkroniseringslayout [#inspecting-an-avatar]
 

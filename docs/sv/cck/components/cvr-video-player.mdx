@@ -1,9 +1,9 @@
 ---
 title: "CVR Video Player"
-description: "Synkroniserar videouppspelning över nätverket i världar och på props, med spellistor, inbyggt gränssnitt, flera ljudlägen och händelser för uppspelningen."
+description: "Nätverkssynkroniserad videospelare för världar och props, med spellistor, inbyggt gränssnitt, ljudlägen, uppspelningshändelser, valbar visning, regler för betrodda URL:er, avkodare och styrbehörigheter."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "41ad1fa5f090"
+sourceHash: "22e5cf555604"
 ---
 
 CVR Video Player synkroniserar videouppspelning i världar och på props, renderar bilden till en renderingstextur och kan visa videobibliotekets inbyggda gränssnitt. Ljudet kan spelas upp direkt, via Audio Source eller via separata högtalare i Room Scale-läget. Komponenten utlöser Unity-händelser när uppspelningen startar, tar slut eller pausas, och när URL:en ändras.
@@ -25,13 +25,9 @@ En prop kan innehålla högst en videospelare, och spelet tar bort eventuella ex
 | `ProjectionTexture` | `RenderTexture` | ingen | Textur som videon renderas till. Knappen Create Sample Render Texture i Inspector skapar en textur, och videon passas in i texturens bildförhållande med svarta kanter där det behövs. |
 | `subtitleTextComponents` | `List<Text>` | tom lista | CCK-fält för textkomponenter som visar undertexter. Den aktuella spelbuilden saknar ett motsvarande fält och visar i stället undertexterna i sitt eget gränssnitt. |
 
-:::note[Kommer i public-nightly]
-Från och med build 27128313 (2026-12-03) påverkar `localPlaybackSpeed` även uppspelningen för spelare som använder VLC-avkodaren. Tidigare godtog VLC bara den hastighet som redan gällde, så videon fortsatte att spelas upp i normal hastighet. Båda avkodarna hoppar nu över hastighetsändringen om skillnaden mellan det begärda och det aktuella värdet är högst 0,005. Vid spolning använder VLC nu exakt tidssökning i stället för snabb tidssökning.
-:::
+`localPlaybackSpeed` fungerar med båda avkodarna. Spelet hoppar över hastighetsändringen om den begärda hastigheten ligger inom 0,005 från den aktuella. Vid spolning använder VLC exakt tidssökning i stället för snabb tidssökning. Före 2026.4.0 ignorerade VLC hastigheten och fortsatte spela upp videon i normal hastighet.
 
-:::note[Kommer i public-nightly]
-Från och med build 27128313 (2026-12-03) inväntar videospelaren spelserverns svar på synkroniseringsbegäran när en spelare börjar titta med Network Sync aktiverat. Om servern nekar begäran spelas den URL som redan fanns i videospelaren upp lokalt. Uppspelningstiden skickas direkt till instansen när en video som inte är en direktsändning pausas, och även när synkroniseringen flyttar uppspelningen till en annan tidpunkt under pausen. Efter ett hopp som korrigerar en tidsavvikelse väntar videospelaren fem sekunder innan den gör en ny sådan korrigering.
-:::
+När en spelare börjar titta med Network Sync aktiverat inväntar videospelaren spelserverns svar på synkroniseringsbegäran. Om servern nekar begäran spelas den URL som redan fanns i videospelaren upp lokalt. Uppspelningstiden skickas direkt till instansen när en video som inte är en direktsändning pausas, och även när synkroniseringen flyttar uppspelningen till en annan tidpunkt under pausen. Efter ett hopp som korrigerar en tidsavvikelse väntar videospelaren fem sekunder innan den gör en ny sådan korrigering.
 
 ## Ljud [#audio]
 
@@ -73,9 +69,7 @@ Alternativet Set as Play On Awake Object anger vilken video som ska spelas upp v
 | `pausedPlayback` | När uppspelningen pausas. |
 | `setUrl` | När en ny URL anges. |
 
-:::note[Kommer i public-nightly]
-Från och med build 27128313 (2026-12-03) förblir en video pausad om den läses in färdigt medan uppspelningen är pausad. Då utlöses `pausedPlayback` i stället för `startedPlayback`, och med VLC-avkodaren spelas inget ljud förrän uppspelningen startar.
-:::
+En video förblir pausad om den läses in färdigt medan uppspelningen är pausad. Då utlöses `pausedPlayback` i stället för `startedPlayback`, och med VLC-avkodaren spelas inget ljud förrän uppspelningen startar.
 
 Händelsen `subtitleChange` utlöses i spelet när undertextraden ändras, men är ännu inte tillgänglig i CCK-komponenten. Innehållsfiltret granskar alla händelser enligt sina regler för Unity-händelser.
 
@@ -91,14 +85,74 @@ CCK-metoderna `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `Se
 | `SetMaxResolution(int)` | Sätter en övre gräns för strömmens upplösning, från 144 till 1440 och högre, med 720p som standard. |
 | `SetYTAudioOnly(bool)` | Styr om enbart ljudet i strömmen ska spelas upp. |
 | `SetBuiltinWhitelistUrl(string)` | Ställer in URL:en om den finns med i den inbyggda listan över tillåtna URL:er. För övriga URL:er misslyckas anropet. |
-| `SetControlPermission(permission)` | Anger vem som har behörighet att styra videospelaren (`ControlPermission`). |
+| `SetControlPermission(permission)` | Anger vem som har behörighet att styra videospelaren. Se [styrbehörighet](#control-permission). Kan inte anropas från CCK eller Lua. |
 | `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | Läser olika delar av videospelarens tillstånd. De flesta ger `null` fram till att videospelaren har initierats. |
 
-Det går att ange en URL lokalt högst 10 gånger per 20 sekunder. Om URL:en inte är betrodd enligt URL-reglerna måste spelaren bekräfta den innan videon spelas upp.
+Det går att ange en URL lokalt högst 10 gånger per 20 sekunder. URL:er som är längre än 2 000 tecken avvisas. Om en URL spelas upp direkt avgörs av betraktarens [inställning för Auto Play](#trusted-urls-and-auto-play).
+
+## Visning [#watching]
+
+Varje spelare väljer att titta på varje videospelare separat. Innan visningen börjar läser videospelaren inte in eller spelar upp något, men håller reda på instansens URL och uppspelningsläge. Play och Pause registrerar bara läget på en videospelare som betraktaren ännu inte tittar på.
+
+Vid start börjar videospelaren visa innehåll automatiskt om betraktarens allmänna inställning tillåter det för innehållstypen. Som standard är automatisk visning på för världar och av för props. En videospelare på en prop förblir därför tyst tills spelaren klickar på Watch. Visningen startar också när spelaren anger en egen URL. Spelkomponenten har fältet `watchByDefault` (standard `true`), som skulle kunna stänga av den automatiska starten, men CCK serialiserar inte fältet. Uppladdade videospelare följer därför alltid betraktarens inställning.
+
+## Betrodda URL:er och Auto Play [#trusted-urls-and-auto-play]
+
+Automatisk uppspelning beror på om betraktaren litar på URL:ens värd. Auto Play under General anger vilka URL:er som kräver en bekräftelse.
+
+| Auto Play | Värde | Beteende |
+|---|---|---|
+| Only Trusted URLs | `0` (standard) | URL:er från värdar i betraktarens betrodda lista eller den inbyggda listan spelas upp direkt. Övriga kräver bekräftelse. |
+| Always Ask | `1` | Alla URL:er kräver bekräftelse. |
+| Always Allow | `2` | Alla URL:er spelas upp direkt. HUD visar värdnamnet för en obetrodd URL. |
+
+Frågan visas i videospelarens gränssnitt och som en menyavisering som ligger kvar i 60 sekunder. Den visar vem som läste in URL:en och hela adressen samt alternativen Watch och Deny. Deny avbryter visningen på videospelaren. En URL som spelaren själv skriver in kräver aldrig bekräftelse. URL:er från spellistor följer de vanliga reglerna. Alla URL:er måste använda `http`, `https`, `rtsp`, `rtspt` eller `rtmp`.
+
+Den inbyggda listan omfattar `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `kick.com` och `mixcloud.com`. `SetBuiltinWhitelistUrl` kontrollerar bara mot den listan.
+
+### Syntax för betrodda värdar [#trusted-host-syntax]
+
+Spelarens betrodda värdar sparas i en spelinställning. Värdar som spelaren godkänner i videospelarens dialog läggs till där. URL:en omvandlas först till gemener och varje post matchas enbart mot URL:ens värd, utan sökvägen.
+
+| Post | Matchning |
+|---|---|
+| `example.com` | Exakt det värdnamnet, angivet med gemener. |
+| `*.example.com` | `example.com` och alla dess underdomäner. Ett `*` på annan plats matchar en godtycklig följd av tecken. |
+| `^media[0-9]+\.example\.com$` | Skiftlägesokänsligt reguljärt uttryck. Används när posten börjar med `^` och slutar med `$`. |
+
+Inställningen lagras som en JSON-lista med strängar. Vid manuell redigering av listan måste därför omvända snedstreck i reguljära uttryck dubbleras. Värdar som bara tillåts för sessionen glöms bort när spelaren går med i en annan instans. Den aktuella spelbuilden saknar blockeringslista. Alla värdar som inte är betrodda omfattas av Auto Play-reglerna.
+
+## Styrbehörighet [#control-permission]
+
+Behörigheten att styra en synkroniserad videospelare anges med `VideoPlayerLockOption`. Spelaren väljer nivån i videospelarens gränssnitt, och spelservern avgör vilka nivåer som erbjuds och vilken nivå spelaren har. En spelare kan välja nivåer upp till sin egen och bara om den egna nivån är minst lika hög som den som redan gäller.
+
+| Värde | Etikett |
+|---|---|
+| `1` | Everyone (standard) |
+| `2` | Group Members |
+| `4` | Instance Creator |
+| `8` | Prop Spawner |
+| `16` | Group Moderators |
+| `32` | Instance Moderators |
+| `64` | CVR Staff |
+
+Spelkomponenten har fortfarande `ControlPermission` och `SetControlPermission`. CCK 4.0.2 tog däremot bort uppräkningstypen `ControlPermission` ur CCK, och Lua förlorade åtkomsten till båda medlemmarna. Behörigheten kan därför inte ställas in från innehållet. Se [ändringsloggen för Lua i CCK 4.0.2](/lua/changelog/cck-4-0-2).
+
+## Avkodare [#decoders]
+
+Varje betraktare väljer avkodare med Video Decoder. Alternativen är AVPro (`0`, standard), VLC (`1`) och Disabled (`2`). Disabled tar bort alla videospelare vid inläsning. Videospelaren läser inställningen vid start, så en ändring gäller bara spelare som läses in därefter. Två startalternativ åsidosätter valet för alla användare på datorn om inställningen inte är Disabled.
+
+| Startalternativ | Effekt |
+|---|---|
+| `--force-avpro` | Använder alltid AVPro. |
+| `--force-libvlc` | Använder alltid VLC. |
+| `--disable-videoplayers` | Tar bort alla videospelare på samma sätt som Disabled. |
+
+Sidan om [Linux](/linux) beskriver när VLC passar bättre. Eftersom betraktaren väljer avkodare behöver videospelaren provas med båda.
 
 ## Medieformat och kodekar [#supported-media]
 
-Videospelaren använder AVPro Video för uppspelning. Vilka format och kodekar som fungerar framgår av [AVPros lista över medier som stöds](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html).
+Med AVPro framgår vilka format och kodekar som fungerar av [AVPros lista över medier som stöds](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html). VLC använder libVLC:s eget stöd för format.
 
 ## Vidare läsning [#related]
 
@@ -106,4 +160,4 @@ Närliggande komponenter är [CVR World](cvr-world), [CVR Audio Material Parser]
 
 ## Källa [#source]
 
-Implementationen finns i `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` och `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` i `Assembly-CSharp.dll`.
+Implementationen finns i `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyManager`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyEntry` och `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` i `Assembly-CSharp.dll`.

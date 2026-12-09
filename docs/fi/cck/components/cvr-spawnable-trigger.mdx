@@ -2,7 +2,7 @@
 title: "CVR Spawnable Trigger"
 description: "Avatarin lisäasetusten laukaisinta vastaava komponentti, joka muuttaa propin synkronointiarvoja, kun osoitin saapuu laukaisualueelle, pysyy siellä tai poistuu sieltä."
 source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
-sourceHash: "5f4c63654b60"
+sourceHash: "fac4321fdb0c"
 ---
 
 CVR Spawnable Trigger määrittää laukaisualueen, jolla [CVR Spawnable](cvr-spawnable) -komponentin synkronointiarvo muuttuu, kun [CVR Pointer](cvr-pointer) saapuu alueelle, pysyy siellä tai poistuu sieltä. Komponentti toimii propeissa pitkälti samoin kuin [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) avatareissa.
@@ -50,7 +50,9 @@ Laukaisin edellyttää, että samalla GameObjectilla tai ylempänä samassa obje
 
 Peli poistaa komponentin käytöstä metodissa `Start` ja luo sen tilalle kontaktivastaanottimen (`TriggerToContact.Create`). Jos GameObjectilla on törmäytin, vastaanotin käyttää sen muotoa ja peli poistaa törmäyttimen käytöstä, ellei toinen komponentti mahdollisesti vielä tarvitse sitä. Kun törmäytintä ei ole, vastaanottimen alue on kenttien `areaOffset` ja `areaSize` määrittämä laatikko. Pelissä komponenttiluokan kentät vastaavat tyypin `CVRTrigger` kenttiä.
 
-Kun `useAdvancedTrigger` on poissa käytöstä, laukaisin toimii perustilassa. Osoittimen saapuessa alueelle laukaisin ainoastaan asettaa indeksin `settingIndex` osoittaman synkronointiarvon kentän `settingValue` mukaiseksi. Tarkennetussa tilassa laukaisin suorittaa taulukoissa kuvatut saapumis-, poistumis- ja oleskelutehtävät ja ottaa huomioon vain kentän `allowedTypes` hyväksymät osoittimet.
+Kun `useAdvancedTrigger` on poissa käytöstä, laukaisin toimii perustilassa. Osoittimen saapuessa alueelle laukaisin ainoastaan asettaa indeksin `settingIndex` osoittaman synkronointiarvon kentän `settingValue` mukaiseksi. Tarkennetussa tilassa laukaisin suorittaa taulukoissa kuvatut saapumis-, poistumis- ja oleskelutehtävät ja ottaa huomioon vain kentän `allowedTypes` hyväksymät osoittimet kirjainkoosta riippumatta.
+
+Ilman suodatinta mikä tahansa osoitin aktivoi laukaisimen, myös pelin avatareille lisäämät osoittimet. Propin laukaisin hyväksyy myös saman propin osoittimet omistajuuden puolesta. Jokainen propin aktiivinen osoitin ja laukaisin lasketaan 64 komponentin yhteisrajaan. [CVR Pointer](/cck/components/cvr-pointer) kuvaa automaattisesti luodut avatarien osoittimet, rajat ja kokoonpanot, jotka lakkasivat toimimasta, kun järjestelmä korvasi Unityn törmäyttimet versiossa 2026r181.
 
 Synkronointiarvo muuttuu vain, jos peli arvioi propin ohjausvastuun kuuluvan paikalliselle peliasiakkaalle. Näin on, jos osoitin kuuluu propiin, joka on paikallisen pelaajan kädessä tai jota paikallinen peliasiakas synkronoi, tai jos osoitin on paikallisen pelaajan avatarissa. Ehto täyttyy myös silloin, kun maailman osoitin osuu paikallisen peliasiakkaan synkronoimaan propiin. Tarkista nämä ehdot ensin, jos laukaisin ei näytä reagoivan testissä.
 

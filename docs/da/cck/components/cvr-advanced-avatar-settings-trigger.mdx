@@ -2,7 +2,7 @@
 title: "CVR Advanced Avatar Settings Trigger"
 description: "Triggerzone på den lokale avatar, som ændrer parametre i Advanced Avatar Settings, når en CVR Pointer bevæger sig ind i zonen, opholder sig i den eller forlader den."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "0eb2b888ba3c"
+sourceHash: "989365eca0ba"
 ---
 
 Tilføj komponenten til din avatar, hvis kontakten med en [CVR Pointer](cvr-pointer) i en bestemt zone skal ændre en parameter i Advanced Avatar Settings. Triggeren kan enten overskrive en enkelt værdi eller køre særskilte opgavelister, når pointeren kommer ind i zonen, bliver i den eller forlader den.
@@ -15,9 +15,9 @@ Komponenten står som »CVR Advanced Avatar Trigger« i menuen Add Component, og
 
 I spillet nedarver klassen fra `CVRTrigger` og kalder i `Start` metoden `TriggerToContact.Create`, som slår triggerkomponenten fra og tilføjer en `ContactReceiver` på samme GameObject. Modtageren virker kun lokalt og vises med en cyanfarvet gizmo.
 
-Har objektet en collider, overtager modtageren dens form, hvorefter spillet slår collideren fra, medmindre en anden komponent ser ud til at bruge den. Uden en collider får modtageren form som en kasse med den forskydning og størrelse, der er angivet i `areaOffset` og `areaSize`. Zonen følger i begge tilfælde den knogle eller det GameObject, den ligger under i hierarkiet.
+Har GameObject en collider, overtager modtageren formen fra den første collider. Modtageren bevarer formen for Box Collider, Sphere Collider og Capsule Collider og bruger en kapsel omkring de øvrige collideres afgrænsning. Spillet slår derefter collideren fra, medmindre en anden komponent ser ud til at bruge den. Uden en collider bruger modtageren en kasse med forskydningen og størrelsen fra `areaOffset` og `areaSize`. Zonen følger i begge tilfælde den knogle eller det GameObject, den ligger under i hierarkiet.
 
-Spillet overfører `isLocalInteractable` og `isNetworkInteractable` til henholdsvis `allowSelf` og `allowOthers` på modtageren, mens værdierne fra `allowedTypes` bliver modtagerens kollisionsmærker.
+Spillet overfører `isLocalInteractable` og `isNetworkInteractable` til modtagerens `allowSelf` og `allowOthers`. I avanceret tilstand bruger modtageren `allowedPointer` som filter, hvis listen har poster, og ellers `allowedTypes`. Modtageren bruger kun de første 16 poster og ser bort fra forskelle på store og små bogstaver. I simpel tilstand udløser alle pointere triggeren, herunder dem spillet føjer til alle avatarer. Når `isLocalInteractable` er slået til, gælder det også pointerne på dine egne hænder og fingre. Se [CVR Pointer](/cck/components/cvr-pointer) for de automatisk tilføjede pointere, grænsen på 256 pointere og triggere på din egen avatar og de opsætninger, der holdt op med at virke, da systemet erstattede Unity-collidere i 2026r181.
 
 ## Felter [#fields]
 

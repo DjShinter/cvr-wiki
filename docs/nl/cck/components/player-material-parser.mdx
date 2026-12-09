@@ -3,7 +3,7 @@ title: "Player Material Parser"
 description: "Verouderde component voor het doorgeven van spelersposities aan een materiaal. Die posities zijn nu beschikbaar als globale shaderarrays."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "fe4aaff44643"
+sourceHash: "9a4d637b5d05"
 ---
 
 De component Player Material Parser is verouderd en heeft in het spel geen effect meer. De CCK-klasse bevat nog een doelmateriaal en namen van materiaaleigenschappen, terwijl de spelklasse `PlayerMaterialParser` leeg is. Het spel geeft spelersposities tegenwoordig door via globale shadereigenschappen.
@@ -45,9 +45,7 @@ float4 _CVR_PlayerRightFootPositions[255];
 
 Let bij het overzetten van een oude shader op het voorvoegsel `_CVR_`, dat in de oude standaardnamen van de eigenschappen ontbrak.
 
-:::note[Vooruitblik op public-nightly]
-Sinds build 27075534 (2026-12-02) geven andere spelers geen werkelijke boneposities meer door. De XYZ-waarden voor borst, handen en voeten zijn nul, al blijft de gebaarwaarde voor de handen behouden in `w`. Voor de hoofdpositie van een zichtbare avatar van een andere speler neemt het spel de positie van het hoofdobject als uitgangspunt. Het verschuift die positie omhoog langs de eigen verticale as van dat object, met de ooghoogte die via het netwerk binnenkomt als afstand. Voor de heuppositie gebruikt het spel de houding die het via het netwerk ontvangt en laat het de weergegeven heupbone buiten beschouwing. Als het spel de avatar van een andere speler uitschakelt, blijft alleen de positie van het hoofdobject over en staan ook de waarden voor hoofd en heup op nul. Een shader die de posities van ledematen van avatars van andere spelers uitleest, krijgt daardoor de oorsprong terug.
-:::
+Positie `0` bevat de werkelijke boneposities van de lokale speler. Voor andere spelers geeft het spel geen werkelijke boneposities door. De XYZ-waarden voor borst, handen en voeten zijn nul, terwijl voor handen de gebaarwaarde in `w` behouden blijft. Voor het hoofd van een zichtbare avatar van een andere speler verschuift het spel de positie van het hoofdobject omhoog langs de eigen verticale as van dat object, over de ooghoogte die via het netwerk binnenkomt. De heuppositie komt uit de netwerkpose. Schakelt het spel de avatar uit, dan blijft alleen de positie van het hoofdobject behouden en worden ook de waarden voor hoofd en heup nul. Een shader die de posities van ledematen van andere spelers uitleest, krijgt dus de oorsprong terug. Vóór 2026.4.0 kwamen de posities van andere spelers uit de weergegeven bones.
 
 ## Bron [#source]
 

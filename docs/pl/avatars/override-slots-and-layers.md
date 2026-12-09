@@ -3,7 +3,7 @@ title: "Sloty podmiany klipów i warstwy"
 description: "Sloty podmiany klipów (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), stałe określające nazwy warstw używanych przez grę i wpływ emotek starszego typu na wagi warstw dłoni."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "3271920252fd"
+sourceHash: "70408c688bcd"
 ---
 
 Gra obsługuje emotki, przełączniki oraz animacje siedzenia i śmierci, wyszukując w `AnimatorOverrideController` avatara sloty podmiany klipów o określonych nazwach. Po nazwie odwołuje się też do czterech warstw komponentu Animator. Na czas odtwarzania emotki starszego typu gra ustawia wagi warstw `LeftHand` i `RightHand` na `0`, żeby animacje dłoni nie zakłócały emotki.
@@ -44,17 +44,18 @@ Menu podobnie pobiera etykiety przełącznika z nazw klipów zastępczych (`Avat
 
 ### `LocSitting` [#locsitting]
 
-Komponent `CVRSeat` korzysta z tego slotu, gdy do siedzenia przypisano własną animację. Metoda `PlayerSetup.SetSittingAnimation(AnimationClip clip)` przypisuje klip poniższym wywołaniem.
+Komponent `CVRSeat` korzysta z tego slotu, gdy do siedzenia przypisano własną animację w polu `overrideAnimation`. Gdy gracz zmienia siedzenie, metoda `PlayerBase.SetSeat` stosuje animację w następujący sposób.
 
 ```csharp
-base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
+if (overrideAnimation != null)
+    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
+else
+    AnimatorManager.RestoreOverrideAnimation("LocSitting");
 ```
 
-W standardowym kontrolerze slot służy wyłącznie do podmiany, ponieważ nie ma domyślnego klipu o tej nazwie.
+Gra wykonuje tę operację w każdej kopii avatara, więc animację widzą także inni gracze. Zdalna kopia ustala, z którego siedzenia korzysta gracz, na podstawie flagi siedzenia i przypisanego obiektu nadrzędnego ruchu. Jeśli avatar wczyta się lub zostanie zmieniony, gdy gracz nadal siedzi, gra ponownie przypisuje klip. Przed wersją 2026.4.0 animacja siedzenia trafiała wyłącznie do lokalnej kopii avatara.
 
-:::note[Nowości w gałęzi public-nightly]
-Od buildu 27075534 (2026-12-02) niestandardowa animacja przypisana do siedzenia trafia do slotu `LocSitting` w każdej kopii avatara, dzięki czemu widzą ją też inni gracze. Jeśli avatar wczyta się lub gracz zmieni go podczas siedzenia, gra ponownie przypisuje animację.
-:::
+W standardowym kontrolerze slot służy wyłącznie do podmiany, ponieważ nie ma domyślnego klipu o tej nazwie.
 
 ### `Emote3` (animacja śmierci) [#emote3-death-animation]
 

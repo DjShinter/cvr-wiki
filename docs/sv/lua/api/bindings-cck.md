@@ -3,7 +3,7 @@ title: "CCK- och RCC-bindningar"
 description: "Lua-bindningar för CCK-komponenter och typer från Realistic Car Controller i ChilloutVR, via modulerna CVR.CCK och RCC."
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
-sourceHash: "3e9728a02135"
+sourceHash: "fd579258c6b3"
 ---
 
 Två moduler ger Lua-skript tillgång till CCK-komponenter och fordon. `require("CVR.CCK")` gör 83 CCK-komponenttyper tillgängliga tillsammans med deras uppräkningstyper och några konstruktorer, medan `require("RCC")` ger åtkomst till 20 typer från Realistic Car Controller. Vid portering av äldre skript behöver eventuella referenser till `CVRAvatarPickupMarker`, `SpawnablePickupMarker` eller videospelarens `ControlPermission` ses över, eftersom de inte längre är tillgängliga i den aktuella spelbuilden.
@@ -58,9 +58,7 @@ De 83 CCK-typer som modulen registrerar är grupperade efter användningsområde
 | `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Styrning av material och shaders vid körning (`Type`). |
 | `CVRCustomRenderTextureUpdater` | Uppdaterar en textur av typen Custom Render Texture (CRT). |
 
-:::note[Kommer i public-nightly]
-Från och med build 27128313 (2026-12-03) har omslagsklassen för `CVRCustomRenderTextureUpdater` egenskapen `updatePeriod : float`, som anger antalet sekunder mellan uppdateringarna (`0` ger en uppdatering varje bildruta). Avatar-, prop- och världsskript kan läsa värdet oavsett vem som äger komponenten, medan händelseskript saknar läsåtkomst. Värdet kan bara ändras på en komponent som tillhör skriptets eget innehåll (åtkomstomfånget `SELF`). Mer information finns på sidan om [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
-:::
+Omslagsklassen för `CVRCustomRenderTextureUpdater` har egenskapen `updatePeriod : float`, som anger antalet sekunder mellan uppdateringarna (`0` ger en uppdatering varje bildruta). Avatar-, prop- och världsskript kan läsa värdet oavsett vem som äger komponenten, medan händelseskript saknar läsåtkomst. Värdet kan bara ändras på en komponent som tillhör skriptets eget innehåll (åtkomstomfånget `SELF`). Mer information finns på sidan om [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 
 ### Interaktion [#interaction]
 
@@ -104,8 +102,7 @@ Från och med build 27128313 (2026-12-03) har omslagsklassen för `CVRCustomRend
 | `CVRFaceTracking` | Ger åtkomst till parametrar för ansiktsspårning. |
 | `CVRParticleSound` | Spelar upp ljud vid partikelkollisioner. |
 
-:::note[Kommer i public-nightly]
-Från och med build 27075534 (2026-12-02) har omslagsklassen för `CVRFaceTracking` medlemmarna nedan. Precis som för klassens befintliga egenskaper kan avatar-, prop- och världsskript läsa dem oavsett vem som äger komponenten, medan händelseskript saknar läsåtkomst. De två `PauseBuiltIn`-egenskaperna kan bara ändras på en komponent som tillhör skriptets eget innehåll (åtkomstomfånget `SELF`), och den statiska hjälpfunktionen är tillgänglig via `CCK.CVRFaceTracking`. Sidan om [CVR Face Tracking](/cck/components/cvr-face-tracking) beskriver vad medlemmarna styr.
+Utöver komponentens vanliga fält har omslagsklassen för `CVRFaceTracking` medlemmarna nedan. Avatar-, prop- och världsskript kan läsa dem oavsett vem som äger komponenten, medan händelseskript saknar läsåtkomst. De två `PauseBuiltIn`-egenskaperna kan bara ändras på en komponent som tillhör skriptets eget innehåll (åtkomstomfånget `SELF`), och den statiska hjälpfunktionen är tillgänglig via `CCK.CVRFaceTracking`. Sidan om [CVR Face Tracking](/cck/components/cvr-face-tracking) beskriver vad medlemmarna styr.
 
 | Medlem | Beskrivning |
 | --- | --- |
@@ -113,8 +110,7 @@ Från och med build 27075534 (2026-12-02) har omslagsklassen för `CVRFaceTracki
 | `PauseBuiltInGaze : bool` | Läs- och skrivbar egenskap som anger om komponenten får pausa de inbyggda ögonrörelserna när den mappar ett uttryck för blickriktning. |
 | `AnySyncExpressions(components, out eyes, out mouth) : bool` | Statisk metod som returnerar sant om minst en aktiv komponent i listan med ansiktsspårningen på bearbetade ögon- eller munuttryck vid sin senaste lokala uppdatering. Ögonbearbetningen räknas om `FaceMesh` var angiven, läget Unified Expressions var valt och det fanns ögonspårningsdata. Munbearbetningen räknas i båda lägena om det fanns munspårningsdata. `eyes` och `mouth` visar vilken bearbetning som gjordes. Kopior av andra klienters komponenter räknas aldrig. |
 
-I build 27128313 (2026-12-03) försvinner de övriga medlemmar som lades till i build 27075534, nämligen `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions` samt de statiska medlemmarna `AnyBlinkingOverride` och `AnyGazeOverride`. Skript som använder dem i den tidigare nattliga builden behöver uppdateras så att de inte längre refererar till de borttagna medlemmarna.
-:::
+Skript som skrevs för nattliga byggen före 2026.4.0 behöver uppdateras. Medlemmarna `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride` och `AnyGazeOverride` togs bort före den stabila versionen.
 
 ### Strid och skada [#combat--damage]
 

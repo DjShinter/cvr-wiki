@@ -1,11 +1,11 @@
 ---
 title: "CVR Custom Render Texture Updater"
-description: "Aktualisiert die zugewiesene Custom Render Texture einmal pro Frame mit Update()."
+description: "Aktualisiert die zugewiesene Custom Render Texture mit Update() pro Frame oder in einem festgelegten Intervall."
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
-sourceHash: "361ed4560a79"
+sourceHash: "8d06f3dcb578"
 ---
 
-Der CVR Custom Render Texture Updater ruft einmal pro Frame [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) für die zugewiesene [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) auf.
+Der CVR Custom Render Texture Updater ruft [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) für die zugewiesene [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) auf. Standardmäßig geschieht dies in jedem Frame, bei einem festgelegten Intervall höchstens einmal alle `updatePeriod` Sekunden.
 
 <Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
@@ -13,18 +13,16 @@ Der CVR Custom Render Texture Updater ruft einmal pro Frame [`Update()`](https:/
 
 | Name                  | Typ                   | Beschreibung |
 |-----------------------|-----------------------|-------------|
-| `customRenderTexture` | `CustomRenderTexture` | Textur, die in jedem Frame aktualisiert wird. Ist keine Textur zugewiesen, überspringt das Spiel die Aktualisierung. |
-| `updatePeriod`        | `float`               | Vorschau in public-nightly. Gibt den Abstand zwischen Aktualisierungen in Sekunden an. Beim Standardwert `0` sowie bei Werten von `0` oder darunter wird die Textur weiterhin pro Frame aktualisiert. |
+| `customRenderTexture` | `CustomRenderTexture` | Zu aktualisierende Textur. Ist keine Textur zugewiesen, überspringt das Spiel die Aktualisierung. |
+| `updatePeriod`        | `float`               | Gibt den Abstand zwischen Aktualisierungen in Sekunden an. Beim Standardwert `0` sowie bei Werten von `0` oder darunter wird die Textur pro Frame aktualisiert. |
 
-:::note[Vorschau in public-nightly]
-Seit Build 27128313 (2026-12-03) enthält die Komponente das Feld `updatePeriod`. Bei einem positiven Wert aktualisiert sie die Textur höchstens einmal pro Intervall, gemessen in Spielzeit (`Time.time`). Lua-Skripte können `updatePeriod` an jeder Instanz der Komponente lesen und an Instanzen in ihren eigenen Inhalten setzen. Für Ereignisskripte besteht dieser Zugriff nicht.
-:::
+Bei positivem `updatePeriod` aktualisiert die Komponente die Textur höchstens einmal pro Intervall, gemessen in Spielzeit (`Time.time`). Das Feld ist seit 2026.4.0 im Spiel vorhanden. Da die Komponente in CCK 4.0.3 preview 2 das Feld noch nicht serialisiert, beginnen damit erstellte Inhalte mit dem Wert `0`. Lua-Skripte können `updatePeriod` an jeder Instanz der Komponente lesen und an Instanzen in ihren eigenen Inhalten setzen. Für Ereignisskripte besteht dieser Zugriff nicht.
 
 Blockiert der Inhaltsfilter des Betrachters Kameras für den betreffenden Inhalt, entfernt das Spiel auch den CVR Custom Render Texture Updater nach der Regel `Removable.Cameras`.
 
-:::note[Vorschau in public-nightly]
-Erhält ein Avatar oder Prop beim Laden eine eigene Kopie einer Custom Render Texture, kopiert das Spiel seit Build 27128313 (2026-12-03) auch die Materialien für Aktualisierung und Initialisierung, sofern sie auf eine Render-Textur verweisen. Die Materialkopien verweisen dann auf die Render-Texturkopien dieses Inhalts statt auf die gemeinsam genutzten Originale. Ist für das Textur-Asset Realtime eingestellt, schaltet das Spiel die Kopie auf OnDemand um. Es aktualisiert die Kopie vom Wurzelobjekt des Inhalts aus im Intervall `updatePeriod` der Textur, sodass die Aktualisierung aussetzt, solange das Wurzelobjekt inaktiv ist. Auch wenn ein Skript später `updateMode` oder `updatePeriod` der Kopie ändert, laufen die Aktualisierungen im bisherigen Intervall weiter.
-:::
+## Kopien von Render-Texturen [#copied-render-textures]
+
+Erhält ein Avatar oder Prop beim Laden eine eigene Kopie einer Custom Render Texture, kopiert das Spiel auch die Materialien für Aktualisierung und Initialisierung, sofern sie auf eine Render-Textur verweisen. Die Materialkopien verweisen dann auf die Render-Texturkopien dieses Inhalts statt auf die gemeinsam genutzten Originale. Ist für das Textur-Asset Realtime eingestellt, schaltet das Spiel die Kopie auf OnDemand um. Es aktualisiert die Kopie vom Wurzelobjekt des Inhalts aus im Intervall `updatePeriod` der Textur, sodass die Aktualisierung aussetzt, solange das Wurzelobjekt inaktiv ist. Auch wenn ein Skript später `updateMode` oder `updatePeriod` der Kopie ändert, laufen die Aktualisierungen im bisherigen Intervall weiter.
 
 ## Verwandte Themen [#related]
 

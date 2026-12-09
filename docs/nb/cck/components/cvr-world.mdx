@@ -3,7 +3,7 @@ title: "CVR World"
 description: "Hovedkomponenten ved opplasting av en verden angir startpunkter, høydegrense for gjenoppliving og referansekamera, med valgfrie innstillinger for regler, bevegelse, tyngdekraft og kollisjoner."
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
-sourceHash: "6731adc1e799"
+sourceHash: "69562181b912"
 ---
 
 Hver verden må ha nøyaktig én `CVRWorld`, som bestemmer hvor spillerne starter og gjenopplives, og hvilke kamerainnstillinger de får. Hvis du slår på Use Advanced Settings, styrer komponenten også reglene i verdenen, bevegelsesinnstillingene, tyngdekraften og kollisjonsmatrisen for lagene.
@@ -16,7 +16,7 @@ Ved redigering legger komponenten til en [CVR Asset Info](cvr-asset-info) av typ
 
 | Navn | Type | Standardverdi (CCK) | Beskrivelse |
 | --- | --- | --- | --- |
-| `referenceCamera` | `GameObject` | ingen | Spillet kopierer både kamerainnstillingene og lytterkomponentene for Steam Audio til spillerkameraene. Hvis feltet er tomt, bruker spillet standardverdiene for kameraene. |
+| `referenceCamera` | `GameObject` | ingen | Spillet kopierer kamerainnstillingene og lytterkomponentene for Steam Audio til spillerkameraene. Det beholder sin egen culling mask, slik at spillerne alltid ser alle lag unntatt de reserverte. Se [Lag](/cck/layers). Hvis feltet er tomt, bruker spillet standardverdiene for kameraene. |
 | `spawns` | `GameObject[]` | tom | Posisjon og rotasjon for hvert startpunkt. Spillet fjerner tomme oppføringer ved innlasting og bruker posisjonen og rotasjonen til `CVRWorld` hvis listen da er tom. |
 | `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) velger startpunktene i rekkefølge, mens `Random` (2) velger tilfeldig. |
 | `spawnRadius` | `float` | `0.5` | Tilfeldig forskyvning fra startpunktet. Når du legger til komponenten, får feltet verdien `0.5`. Minste tillatte verdi er 0. |
@@ -100,6 +100,10 @@ Spillbuilden har i tillegg metodene nedenfor.
 | `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Vedlikeholder oversikten over instanser av [CVR Video Player](cvr-video-player). |
 | `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Returnerer de beregnede høydegrensene for gjenoppliving. |
 | `GetReferenceCamera()` | Returnerer `Camera` på `referenceCamera` hvis kameraet finnes (CCK). |
+
+## Avstand fra origo [#distance-from-the-origin]
+
+Spillet holder spillerne innenfor 50 000 m fra verdens origo. Det avviser teleportering forbi grensen og plasserer spillere eller seter som havner utenfor, på nytt. Se [Innholdsgrenser](/cck/content-limits) for de andre grensene spillet håndhever.
 
 ## Relaterte komponenter [#related]
 

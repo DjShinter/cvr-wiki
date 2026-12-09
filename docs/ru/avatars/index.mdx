@@ -2,7 +2,7 @@
 title: "Аватары"
 description: "Работа Animator аватара в ChilloutVR: основные параметры, жесты рук, слоты переопределения, отслеживание мимики через OSC, потоки параметров, запись и синхронизация через Advanced Avatar Settings."
 tags: [avatars, runtime, animator, overview]
-sourceHash: "343d6b6561af"
+sourceHash: "5b26b7e68931"
 ---
 
 В этом разделе описано, какие параметры игра записывает в `Animator` аватара и как другие игроки получают их значения. Здесь также приведены значения жестов, слоты переопределения и слои, которые использует игра, и все способы записи параметров.
@@ -28,6 +28,11 @@ sourceHash: "343d6b6561af"
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
+    title="OSC"
+    description="Включение OSC, порты и параметры запуска, OSCQuery и полный список адресов, по которым игра отправляет и принимает данные аватара, ввода и ChatBox."
+    href="/avatars/osc/"
+  />
+  <LinkCard
     title="Отслеживание мимики через OSC"
     description="Передача чисел с плавающей точкой из OSC в Animator и модули отслеживания мимики, имена параметров глаз и Unified Expressions."
     href="/avatars/osc-face-tracking/"
@@ -46,6 +51,16 @@ sourceHash: "343d6b6561af"
     title="Синхронизация и профили AAS"
     description="Схема синхронизации и лимит в 3200 бит, суффиксы в именах параметров меню AAS и условия сохранения параметров в профилях."
     href="/avatars/aas-bookkeeping/"
+  />
+  <LinkCard
+    title="Динамика аватаров"
+    description="Dynamic Bones, Magica Cloth, зоны ветра, взаимодействие коллайдеров и правила удаления компонентов фильтром контента."
+    href="/avatars/dynamics/"
+  />
+  <LinkCard
+    title="Масштабирование и отсечение"
+    description="Универсальное масштабирование аватаров, условия отсечения и снижения частоты обновления удалённых аватаров и работа компонентов после отсечения."
+    href="/avatars/scaling-and-culling/"
   />
 </CardGrid>
 

@@ -3,7 +3,7 @@ title: "Parametry komponentu Animator"
 description: "Odczyt i zapis parametrów komponentu Animator avatara w ChilloutVR, w tym 25 parametrów podstawowych, przekazywanie ich wartości innym graczom, prefiks # parametrów lokalnych oraz dostęp ze skryptów."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "627de9fda7c4"
+sourceHash: "033705b54b1a"
 ---
 
 Gra steruje 25 parametrami komponentu Animator avatara, wymienionymi w `AvatarDefinitions.CoreParameter`. Aby gra aktualizowała taki parametr, zadeklaruj go pod właściwą nazwą i z odpowiednim typem. Skrypty, OSC i menu AAS nie mogą zapisywać tych parametrów. Klienci innych graczy pobierają ich wartości z pakietu ruchu gracza korzystającego z avatara albo obliczają je u siebie, a za synchronizację pozostałych parametrów odpowiada funkcja [Advanced Avatar Settings](/avatars/aas-bookkeeping/) (AAS).
@@ -28,7 +28,7 @@ Wszystkie 25 parametrów podstawowych jest dla [zewnętrznych mechanizmów zapis
 | `GestureRightIdx` | `int` | obliczany lokalnie | Wartość dla prawej dłoni, obliczana na tej samej zasadzie. |
 | `Toggle` | `int` | pakiet ruchu (bajt) | Indeks wybranego stanu przełącznika, od `0` do `7`. |
 | `Emote` | `int` | pakiet ruchu (bajt) | Wartość `0` oznacza brak emotki, a wartości od `1` do `8` uruchamiają odpowiednio animacje od `Emote1` do `Emote8`. U lokalnego gracza parametr wraca do `0` po 0,1 s. |
-| `CancelEmote` | `bool` | flaga ruchu | Gra ustawia flagę, gdy ma przerwać emotkę, a w zdalnych kopiach avatara także za każdym razem, gdy gracz się poruszy. |
+| `CancelEmote` | `bool` | obliczany lokalnie | Gra ustawia parametr, gdy ma przerwać emotkę. W zdalnych kopiach avatara oblicza go w każdej klatce, zgodnie z opisem poniżej. |
 | `AFK` | `bool` | flaga ruchu | Gra ustawia flagę po użyciu przełącznika AFK lub po zdjęciu gogli, jeśli działa wykrywanie AFK w VR. |
 | `IsLocal` | `bool` | obliczany lokalnie | Wartość `true` dla lokalnego avatara i `false` dla każdej zdalnej kopii. |
 | `IsFriend` | `bool` | obliczany lokalnie | Informacja, czy gracz oglądający avatar ma na liście znajomych gracza, który z niego korzysta. Dla lokalnego avatara wartość zawsze wynosi `false`. |
@@ -38,15 +38,9 @@ Wszystkie 25 parametrów podstawowych jest dla [zewnętrznych mechanizmów zapis
 | `VelocityX` | `float` | obliczany lokalnie | Składowa X prędkości w układzie współrzędnych świata. Dla lokalnego avatara gra odczytuje ją z kontrolera, a dla zdalnej kopii pobiera prędkość obiektu głównego avatara przesyłaną przez sieć. |
 | `VelocityY` | `float` | obliczany lokalnie | Pionowa składowa Y prędkości w układzie współrzędnych świata. |
 | `VelocityZ` | `float` | obliczany lokalnie | Składowa Z prędkości w układzie współrzędnych świata. |
-| `IsAnimatorEnabled` | `bool` | obliczany lokalnie | Gra ustawia `true` po wczytaniu zdalnej kopii avatara, a `false` na czas jej ukrycia z powodu pola widzenia, odległości lub rangi. Ustaw domyślną wartość `true`, ponieważ gra nie zapisuje tego parametru dla lokalnego avatara. |
+| `IsAnimatorEnabled` | `bool` | obliczany lokalnie | Od konfiguracji avatara ma wartość `true`. W zdalnych kopiach przyjmuje `false`, gdy gra ukrywa avatar ze względu na pole widzenia, odległość lub rangę. |
 
-:::note[Nowości w gałęzi public-nightly]
-Od buildu 27075534 (2026-12-02) gra przechowuje własny zestaw wartości parametrów podstawowych. Zapisuje te wartości w komponencie Animator podczas konfiguracji avatara, po podmianie klipu animacji siedzenia lub śmierci, po zmianie przypisanego avatara humanoidalnego w zdalnej kopii oraz gdy ukryta zdalna kopia znów staje się widoczna. Za każdym razem nadpisuje wartości domyślne z kontrolera. W zestawie początkowo `IsAnimatorEnabled` ma wartość `true`, a `DistanceTo` ma wartość `-1`. Podczas konfiguracji lokalnego avatara gra zapisuje więc `IsAnimatorEnabled` jako `true` niezależnie od ustawienia domyślnego zalecanego w tabeli.
-:::
-
-:::note[Nowości w gałęzi public-nightly]
-Od buildu 27075534 (2026-12-02) gra śledzi wartości `GestureLeftIdx` i `GestureRightIdx` nawet wtedy, gdy kontroler nie deklaruje tych parametrów, więc `Player.Core` zawsze udostępnia je skryptom Lua. Podczas zwykłej aktualizacji zdalnej kopii w każdej klatce gra sama ustala wartość `CancelEmote`. Ustawia `true` tylko przy jednoczesnym odtwarzaniu emotki i aktywnym sygnale sterowania ruchem, o ile nie trwa animacja śmierci w walce, a w każdym innym przypadku ustawia `false`. Wcześniej stosowała flagę otrzymaną od klienta gracza korzystającego z avatara. Gra nadal wymusza `true`, gdy ukryta zdalna kopia znów staje się widoczna oraz na początku i na końcu animacji śmierci. Wymuszona wartość obowiązuje do następnej zwykłej aktualizacji.
-:::
+Gra przechowuje własny zestaw wartości parametrów podstawowych i zapisuje go w całości w komponencie Animator podczas konfiguracji avatara, po podmianie klipu animacji siedzenia lub śmierci, po zmianie przypisanego avatara humanoidalnego w zdalnej kopii oraz gdy ukryta zdalna kopia znów staje się widoczna. Za każdym razem nadpisuje wartości domyślne z kontrolera. Początkowo `IsAnimatorEnabled` ma w tym zestawie wartość `true`, a `DistanceTo` ma wartość `-1`, dlatego podczas konfiguracji każdego avatara, również lokalnego, gra zapisuje `IsAnimatorEnabled` jako `true`. Śledzi też w tym zestawie `GestureLeftIdx` i `GestureRightIdx`, nawet gdy kontroler ich nie deklaruje, więc `Player.Core` zawsze udostępnia je skryptom Lua.
 
 ### Zmiany w zestawie parametrów podstawowych [#what-changed]
 
@@ -54,15 +48,13 @@ Do parametrów podstawowych należą teraz `Swimming`, `AFK` i `IsAnimatorEnable
 
 ## Wartości parametrów podstawowych u innych graczy [#how-core-values-reach-other-players]
 
-Pakiet ruchu gracza zawiera `MovementX`, `MovementY`, `GestureLeft` i `GestureRight` w postaci wartości zmiennoprzecinkowych, `Emote` i `Toggle` w postaci bajtów, a `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `CancelEmote`, `Swimming` i `AFK` jako osobne bity flag. W każdej klatce klient odbiorcy zapisuje wartości z pakietu w swojej kopii avatara tego gracza.
-
-Na podstawie własnego stanu klient odbiorcy oblicza pozostałe wartości, czyli `GestureLeftIdx`, `GestureRightIdx`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z` oraz `IsAnimatorEnabled`.
+Pakiet ruchu gracza zawiera `MovementX`, `MovementY`, `GestureLeft` i `GestureRight` w postaci wartości zmiennoprzecinkowych, `Emote` i `Toggle` w postaci bajtów, a `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `Swimming` i `AFK` jako osobne bity flag. W każdej klatce klient odbiorcy zapisuje te wartości w swojej kopii avatara tego gracza. Pakiet nadal zawiera bit `CancelEmote`, który odbiorcy pomijają.
 
 Podczas animacji śmierci w walce gra nie stosuje wartości `Grounded` i `Emote` z pakietu w zdalnej kopii avatara. Wznawia ich stosowanie po zakończeniu animacji.
 
-:::note[Nowości w gałęzi public-nightly]
-Od buildu 27075534 (2026-12-02) odbiorcy pomijają bit `CancelEmote`, chociaż gra nadal wysyła go w pakiecie ruchu. Każdy klient odbiorcy sam oblicza `CancelEmote` na podstawie tego, czy avatar odtwarza emotkę i czy gracz się porusza, więc parametr należy do wartości obliczanych lokalnie.
-:::
+Na podstawie własnego stanu klient odbiorcy oblicza pozostałe wartości, czyli `GestureLeftIdx`, `GestureRightIdx`, `CancelEmote`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z` oraz `IsAnimatorEnabled`.
+
+Podczas aktualizacji zdalnej kopii w każdej klatce gra ustawia `CancelEmote` na `true` tylko wtedy, gdy jednocześnie trwa odtwarzanie emotki i gracz wysyła sygnał sterowania ruchem, o ile nie trwa animacja śmierci w walce. W pozostałych przypadkach ustawia `false`. Gra wymusza też `true`, gdy ukryta zdalna kopia znów staje się widoczna oraz na początku i na końcu animacji śmierci. Wymuszona wartość obowiązuje do następnej zwykłej aktualizacji. Przed wersją 2026.4.0 odbiorcy stosowali flagę `CancelEmote` z pakietu ruchu gracza.
 
 ## Prefiks `#` dla parametrów lokalnych [#local-only--prefix]
 

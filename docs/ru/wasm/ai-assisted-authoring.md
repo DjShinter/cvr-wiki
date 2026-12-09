@@ -2,7 +2,7 @@
 title: "Создание скриптов с помощью ИИ"
 description: "Как с помощью Claude, Gemini, ChatGPT или локальной модели в Ollama подготовить скрипт WASM, который собирается и работает в CVR. Правила песочницы, готовая системная инструкция и список проверок."
 tags: [wasm, ai, authoring]
-sourceHash: "f7555d36c612"
+sourceHash: "74bbd85c48e0"
 ---
 
 Чтобы ИИ-помощник мог написать рабочий скрипт WASM для CVR, ему нужно заранее сообщить, что разрешено в песочнице. Передайте помощнику системную инструкцию и перечень привязок к API CVR из этого руководства, а готовый скрипт проверьте по списку в конце страницы. Чаще всего сбой связан с отсутствием `[ExternallyVisible]`, использованием приёмов из VRChat или попыткой вызвать в скрипте предмета либо аватара API, доступный только в мирах.
@@ -88,7 +88,11 @@ inside Wasmtime under the ChilloutVR client. Constraints you MUST respect:
     documentation for those types (Camera, Mesh, NavMeshAgent, etc.).
     Only the CVR-specific surface listed in
     https://cvr.wiki/wasm/ai-assisted-authoring#cvr-specific-binding-surface-snapshot
-    needs special treatment.
+    needs special treatment. Write the Unity 2022 member names the CCK
+    module offers (Rigidbody.velocity, drag, angularDrag, PhysicMaterial,
+    TMP_Text.enableWordWrapping); the game maps them to the Unity 6
+    members. Unity 6 names such as linearVelocity, linearDamping or
+    PhysicsMaterial do not compile.
 12. Fetch pages as Markdown by adding .md to the address, for example
     https://cvr.wiki/wasm/prop-scripting.md. Rendered pages may come back
     summarized without code blocks.

@@ -3,7 +3,7 @@ title: "CVR Interactable"
 description: "Uniwersalny komponent do tworzenia interakcji za pomocą wyzwalaczy i akcji. Obsługuje m.in. chwytanie, kolizje, wskazywanie, sterowanie, timery, harmonogramy cron, wskaźniki UI, maszyny stanów, APF i bufory zmiennych."
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
-sourceHash: "18ca522b30ff"
+sourceHash: "f4bdbdd93eed"
 ---
 
 Komponent CVR Interactable pozwala tworzyć interakcje w propach i światach bez pisania skryptu. Każdy wyzwalacz na liście ma co najmniej jedną przypisaną akcję. Komponent wykonuje te akcje po uruchomieniu wyzwalacza, na przykład wskutek kliknięcia, chwycenia obiektu, kolizji, upływu określonego czasu, odebrania sygnału sterowania lub zmiany zmiennej. W ten sposób można między innymi włączać i wyłączać obiekty, ustawiać parametry komponentu Animator, teleportować lub sadzać gracza, wywoływać metody i zmieniać zawartość buforów zmiennych.
@@ -82,7 +82,7 @@ W trybach zastrzeżonych dla właściciela instancji o tym, kto nim jest, rozstr
 | On Variable Buffer Update | Zmienia się wartość w komponencie [CVR Variable Buffer](cvr-variable-buffer). | Value (bufor zmiennych) |
 | On Variable Buffer Comparison | Zmienia się wartość w buforze, a warunek porównania jest spełniony. | Type, Value 1, Comparator, Value 2 |
 | On Cron | Nadchodzi termin wynikający z harmonogramu cron. Zobacz [składnię wyrażeń cron](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
-| On Pointer Enter / Exit | Wskaźnik [CVR Pointer](cvr-pointer) wchodzi w obszar wyzwalacza lub go opuszcza. Dotyczy to zarówno wskaźników dodanych ręcznie, jak i tych generowanych automatycznie dla avatarów. | Allowed Pointers, Allowed Types |
+| On Pointer Enter / Exit | Kolider z komponentem [CVR Pointer](cvr-pointer) wchodzi w obszar kolidera wyzwalacza lub go opuszcza. Zobacz [Wyzwalacze wskaźników](#pointer-triggers). | Allowed Pointers, Allowed Types |
 | On World Trigger | Wyzwalacz nie jest zaimplementowany, o czym informuje ostrzeżenie w panelu Inspector. | Trigger Index |
 | On Custom Trigger | Zdarzenie UnityEvent, zdarzenie animacji lub skrypt wywołuje metodę `CustomTrigger`. | |
 | On Input Down / Up | Gracz naciska lub zwalnia skonfigurowany klawisz albo element sterowania. | Interaction Filter, Interaction Input, Interaction Input Modifier |
@@ -90,6 +90,10 @@ W trybach zastrzeżonych dla właściciela instancji o tym, kto nim jest, rozstr
 | On Became Visible / Invisible | Komponent Renderer tego obiektu GameObject staje się widoczny lub przestaje być widoczny dla którejś z kamer. Wyzwalacz wymaga obecności komponentu Renderer. | |
 | On State Machine Enter / Exit | `StateMachineCallbackSender` przypisany do stanu komponentu Animator wyżej w hierarchii zgłasza wejście w ten stan lub wyjście z niego. | State Tag (puste pole dopuszcza dowolny stan) |
 | On Unity UI Pointer Down / Up / Enter / Exit | Element interfejsu otrzymuje zdarzenie wskaźnika Unity UI. | |
+
+### Wyzwalacze wskaźników [#pointer-triggers]
+
+On Pointer Enter i On Pointer Exit nadal korzystają ze zdarzeń wyzwalaczy Unity, więc działają tylko wtedy, gdy obiekt wskaźnika ma włączony kolider. Sam system [CVR Pointer](/cck/components/cvr-pointer) nie wymaga już koliderów. Wskaźniki generowane automatycznie dla avatarów nie mają koliderów i nigdy nie aktywują tych wyzwalaczy. Kolider wskaźnika dodanego ręcznie gra wyłącza podczas wczytywania, chyba że na tym samym obiekcie GameObject znajduje się CVR Pickup Object, CVR Interactable, Physics Influencer lub CVR Movement Parent. W odróżnieniu od systemu wskaźników Allowed Types porównuje wpisy z polem `type` wskaźnika z uwzględnieniem wielkości liter.
 
 ### Porównywanie wartości bufora zmiennych [#variable-buffer-comparison]
 
@@ -124,13 +128,9 @@ Uruchomienie wyzwalacza powoduje wykonanie przypisanej mu listy akcji, z któryc
 | Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Teleportuje gracza, nadając mu pozycję i obrót wskazanego miejsca. |
 | Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Sadza gracza. Sitting Location wyznacza punkt odniesienia animacji, a Exit Location określa, gdzie gracz znajdzie się po wstaniu. Ustawienie Lock Controls przekazuje sygnały sterowania pojazdem do komponentu [CVR Movement Driver](cvr-movement-driver) lub kontrolera pojazdu umieszczonego wyżej niż siedzenie w hierarchii. |
 
-:::note[Nowości w gałęzi public-nightly]
-Od buildu 27075534 (2026-12-02) każda akcja Sit At Position korzysta z siedzenia, które sama utworzyła. Wcześniej akcje ze wspólnym Sitting Location sadzały gracza na pierwszym siedzeniu danego obiektu. Dla wszystkich obowiązywały zatem Exit Location i animacja pierwszego siedzenia, a gdy akcje należały do różnych komponentów CVR Interactable, dotyczyło to także zdarzeń związanych z siadaniem i wstawaniem.
-:::
+Każda akcja Sit At Position korzysta z siedzenia, które sama utworzyła. Dzięki temu akcje mające wspólne Sitting Location zachowują własne Exit Location, animację siedzenia i zdarzenia siedzenia. Przed wersją 2026.4.0 wszystkie sadzały gracza na pierwszym siedzeniu danego obiektu.
 
-:::note[Nowości w gałęzi public-nightly]
-Od buildu 27075534 (2026-12-02) animację z pola Overwrite Sit Animation widzą również inni gracze. Klient każdego z nich przypisuje klip siedzenia do slotu `LocSitting` avatara siedzącego gracza i ponawia przypisanie, jeśli w trakcie siedzenia avatar się wczyta lub zmieni. Gdy siedzący gracz odtwarza emotkę, a klient innego gracza nie znajduje dla niego aktywnego siedzenia (bo go brakuje, jest nieprawidłowe lub wyłączone), avatar przyjmuje pozę przesłaną przez siedzącego gracza, wychodząc ze stanu, w którym steruje nim wyłącznie animacja.
-:::
+Animację z pola Overwrite Sit Animation widzą również inni gracze. Klient każdego z nich przypisuje klip siedzenia do slotu `LocSitting` avatara siedzącego gracza i ponawia przypisanie, jeśli w trakcie siedzenia avatar się wczyta lub zmieni. Szczegóły opisuje strona [Sloty podmiany klipów i warstwy](/avatars/override-slots-and-layers/).
 
 ### Animator [#animator]
 

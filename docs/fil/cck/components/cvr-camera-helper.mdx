@@ -2,7 +2,7 @@
 title: "CVR Camera Helper"
 description: "Wrapper ng camera na nagpapalit ng replacement shader at nakakapag-save ng hanggang isang screenshot kada segundo."
 source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
-sourceHash: "a0519e30fce9"
+sourceHash: "adae924607fc"
 ---
 
 Sa tulong ng CVR Camera Helper, maaaring gumamit ang camera ng replacement shader sa pag-render at mag-save sa gallery ng screenshot mula sa render texture ng camera. Para ito sa mga camera na hawak ng manlalaro, kaya maaari lamang mag-save habang hawak ng lokal na manlalaro ang parent na pickup.
@@ -36,6 +36,8 @@ Gumagana lamang ang `TakeScreenshot()` kapag natugunan ang lahat ng sumusunod na
 Sa bawat `Update`, inilalapat ng component ang `replacementShaders[selectedShader]` gamit ang `SetReplacementShader` kung valid ang index. Kapag `-1` ang `selectedShader`, `ResetReplacementShader` ang tinatawag.
 
 Nasa laro ang implementasyon ng lahat ng ito. Mga field at isang walang lamang `TakeScreenshot()` lang ang nasa kopya ng class sa CCK.
+
+Gaya ng ibang camera na nagre-render sa texture, may proteksiyon ang camera ng helper upang hindi ito maiwang naka-disable kapag in-on o in-off ang GameObject nito. Tingnan ang [Pag-filter ng Content](/cck/content-filtering#cameras-that-render-to-a-texture).
 
 ## Mga kaugnay na pahina [#related]
 

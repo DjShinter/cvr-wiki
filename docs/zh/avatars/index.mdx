@@ -2,7 +2,7 @@
 title: "avatar"
 description: "ChilloutVR 中 avatar 的 Animator 运行机制，涵盖核心参数、手势、覆盖槽位、OSC 面部追踪、参数流、参数写入方式及 Advanced Avatar Settings 同步。"
 tags: [avatars, runtime, animator, overview]
-sourceHash: "343d6b6561af"
+sourceHash: "5b26b7e68931"
 ---
 
 avatar 在 ChilloutVR 中运行时，游戏会驱动其 `Animator`。以下页面介绍游戏写入的参数、其他玩家的客户端如何取得这些值、各手势值的含义、游戏使用的覆盖槽位和动画层，以及运行时修改参数的所有途径。
@@ -28,6 +28,11 @@ avatar 在 ChilloutVR 中运行时，游戏会驱动其 `Animator`。以下页�
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
+    title="OSC"
+    description="OSC 的启用方法、端口和启动选项、OSCQuery，以及游戏收发的所有 avatar、输入和 ChatBox 地址。"
+    href="/avatars/osc/"
+  />
+  <LinkCard
     title="OSC 面部追踪"
     description="OSC 浮点值如何同时驱动 Animator 和面部追踪，以及眼部与 Unified Expressions 的参数名。"
     href="/avatars/osc-face-tracking/"
@@ -46,6 +51,16 @@ avatar 在 ChilloutVR 中运行时，游戏会驱动其 `Animator`。以下页�
     title="AAS 参数同步与保存"
     description="3200 位同步预算与同步布局、AAS 菜单项使用的参数名后缀，以及参数保存到预设的条件。"
     href="/avatars/aas-bookkeeping/"
+  />
+  <LinkCard
+    title="动态模拟"
+    description="Dynamic Bones、Magica Cloth、风区、跨玩家碰撞，以及内容过滤器会移除的组件。"
+    href="/avatars/dynamics/"
+  />
+  <LinkCard
+    title="缩放与剔除"
+    description="通用 avatar 缩放、远端 avatar 的剔除与网络限流，以及剔除后仍会运行的功能。"
+    href="/avatars/scaling-and-culling/"
   />
 </CardGrid>
 

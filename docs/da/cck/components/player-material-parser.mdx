@@ -3,7 +3,7 @@ title: "Player Material Parser"
 description: "Udfaset komponent til at skrive spillernes positioner til et materiale. Spillet leverer nu positionerne i globale shaderarrays."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "fe4aaff44643"
+sourceHash: "9a4d637b5d05"
 ---
 
 Player Material Parser er udfaset og har ingen virkning i spillet. Klassen i CCK har stadig felter til materialet og navnene på dets egenskaber, men spillets `PlayerMaterialParser` er tom, for spillet giver nu shadere adgang til spillernes positioner gennem globale shaderegenskaber.
@@ -45,9 +45,7 @@ float4 _CVR_PlayerRightFootPositions[255];
 
 Når du tilpasser en ældre shader, skal du bruge præfikset `_CVR_`, som manglede i de tidligere standardnavne på shaderegenskaberne.
 
-:::note[Kommende ændringer i public-nightly]
-Fra build 27075534 (2026-12-02) sender andre spillere ikke længere deres avatarers faktiske knoglepositioner. XYZ-koordinaterne for bryst, hænder og fødder er derfor nul, men hændernes poster beholder gestusværdien i `w`. Når spillet viser en anden spillers avatar, tager det udgangspunkt i rodobjektets position og forskyder den op langs rodobjektets egen akse med den øjenhøjde, det har modtaget over netværket. Det giver hovedets position, mens hoftens position kommer fra den positur, spillet modtager over netværket, frem for fra den viste hofteknogle. Hvis spillet har deaktiveret avataren, bevarer det kun rodobjektets position og sætter hovedets og hoftens position til nul. En shader, der læser positioner for lemmer på andre spilleres avatarer, får dermed koordinatsystemets nulpunkt.
-:::
+Post `0` indeholder den lokale spillers faktiske knoglepositioner. For andre spillere leverer spillet ingen faktiske knoglepositioner. XYZ-koordinaterne for bryst, hænder og fødder er derfor nul, men hændernes poster beholder gestusværdien i `w`. Når spillet viser en anden spillers avatar, tager det udgangspunkt i rodobjektets position og forskyder den op langs rodobjektets egen akse med den øjenhøjde, det har modtaget over netværket. Det giver hovedets position, mens hoftens position kommer fra den positur, spillet modtager over netværket, frem for fra den viste hofteknogle. Hvis spillet har deaktiveret avataren, bevarer det kun rodobjektets position og sætter hovedets og hoftens position til nul. En shader, der læser positioner for lemmer på andre spilleres avatarer, får dermed koordinatsystemets nulpunkt. Før 2026.4.0 kom værdierne for andre spillere fra deres viste knogler.
 
 ## Kilde [#source]
 

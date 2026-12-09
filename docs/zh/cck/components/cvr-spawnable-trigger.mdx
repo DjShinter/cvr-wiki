@@ -2,7 +2,7 @@
 title: "CVR Spawnable Trigger"
 description: "作用类似 CVR Advanced Avatar Settings Trigger，可在指针进入、停留或离开触发区域时更新道具的同步值。"
 source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
-sourceHash: "5f4c63654b60"
+sourceHash: "fac4321fdb0c"
 ---
 
 CVR Spawnable Trigger 通过触发区域控制 [CVR Spawnable](cvr-spawnable) 的同步值，当 [CVR Pointer](cvr-pointer) 进入区域、在区域内停留或离开时，即可触发更新。它相当于道具版的 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)，两者的工作方式大体相同。
@@ -50,7 +50,9 @@ CVR Spawnable Trigger 通过触发区域控制 [CVR Spawnable](cvr-spawnable) �
 
 游戏在 `Start` 时禁用此组件，并通过 `TriggerToContact.Create` 创建接触接收器接替原组件。GameObject 上有碰撞体时，接收器沿用其形状，游戏随后禁用原碰撞体，除非其他组件仍可能用到它。没有碰撞体时，接收器采用 `areaOffset` 和 `areaSize` 定义的盒形区域。游戏端的类与 `CVRTrigger` 使用相同的字段。
 
-关闭 `useAdvancedTrigger` 时采用简单模式，唯一的动作是在指针进入时将 `settingIndex` 对应的同步值改为 `settingValue`。在高级模式下，触发器会按上表执行进入、离开和停留任务，并根据 `allowedTypes` 判定哪些指针可触发这些任务。
+关闭 `useAdvancedTrigger` 时采用简单模式，唯一的动作是在指针进入时将 `settingIndex` 对应的同步值改为 `settingValue`。在高级模式下，触发器会按上表执行进入、离开和停留任务，并根据 `allowedTypes` 判定哪些指针可触发这些任务，匹配时不区分大小写。
+
+未设置筛选条件时，任何指针都可以触发，包括游戏为每个 avatar 添加的指针，以及同一道具自身的指针。道具触发器始终允许同一道具上的指针参与匹配。道具上所有处于活动状态的指针和触发器均计入合计 64 个的上限。自动生成的 avatar 指针、各项上限以及 2026r181 改用此系统取代 Unity 碰撞体后失效的配置，详见 [CVR Pointer](/cck/components/cvr-pointer)。
 
 只有本地客户端可能是该道具的权威端时，触发器才会修改同步值。本地玩家握持指针所属的道具、本地客户端同步该道具、指针位于本地玩家的 avatar 上，或世界中的指针碰到本地客户端正在同步的道具，均符合这一判定。测试时如果触发器没有响应，先核对这些条件。
 

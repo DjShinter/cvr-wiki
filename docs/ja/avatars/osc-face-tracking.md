@@ -3,7 +3,7 @@ title: "OSC フェイストラッキング"
 description: "OSC の値を Animator とフェイストラッキング用バッファーの両方に書き込む仕組みと、ChilloutVR の OSC モジュールが認識する Unified Expressions の全パラメーター（目、眉、口、顎、舌）を解説します。"
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "8ac23679be27"
+sourceHash: "171e8157dead"
 ---
 
 `/avatar/parameters/<Name>` に届いた OSC の浮動小数点値は、アバターの Animator 用とフェイストラッキング用の両方のキューに入ります。目または口のトラッキングに該当する OSC モジュールが使われていれば、このページに挙げる名前を Animator に宣言していなくても、その名前で表情を動かせます。OSC の `int` と `bool` で更新できるのは Animator パラメーターだけです。目と口の OSC モジュールはそれぞれ、認識できるパラメーターが 5 秒間届かなければデータを返さなくなります。
@@ -120,6 +120,8 @@ NeckFlexRight        NeckFlexLeft
 
 OSC サーバーがバインドされると、`OSCAvatarModule.SetupOSCQuery` がアバターのすべてのパラメーターを `/avatar/parameters/...` 以下に公開します。アイトラッキングに OSC モジュールを使っていれば、`v2/` 付きの目のパラメーター（`v2/EyeLeftX`、`v2/EyeLidRight`、`v2/PupilDiameterRight` など）も公開します。口のトラッキングにも同じ仕組みがあり、いずれも公開にあたって Animator 側での宣言は不要です。クリエイターがすべての表情を宣言していなくても、リモートの OSCQuery クライアントから標準の `/avatar/parameters/` 経由でフェイストラッキングのデータを送信できます。
 
-:::note[public-nightly での変更予定]
-ビルド 27002562（2026-11-29）以降は、フェイストラッキングの値を `/tracking/face/v1` 宛ての OSC メッセージ 1 件にまとめて送信できます。引数にはちょうど 102 バイトのバイナリデータ（OSC の blob 型）を一つだけ指定し、Unified Expressions の各表情に 1 バイトずつ割り当てて、0 から 255 までの値を 0 から 1 に対応付けます。目の OSC モジュールは先頭の 26 バイトを、口の OSC モジュールは残りの 76 バイトを読み取ります。データの長さが 102 バイトと異なる場合、ゲームはそのデータを無視します。OSCQuery には、現在のアバター名を読み取り専用の文字列で返す `/avatar/name` と、読み取り専用のブール値を返す `/avatar/avatarfullfacetracking` も表示されます。後者は、アバターにフェイストラッキングがあり、名前が `v2/` で始まる同期パラメーターがなく、目または口の OSC モジュールが動作している場合に真になります。送信側のアプリはこの値を読み取り、バイナリデータにまとめるか、`/avatar/parameters/` 経由で送るかを判断できます。
-:::
+OSCQuery では、現在のアバター名を読み取り専用の文字列として公開する `/avatar/name` と、読み取り専用のブール値 `/avatar/avatarfullfacetracking` も公開します。後者が真になるのは、アバターがフェイストラッキングに対応し、名前が `v2/` で始まるか `/v2/` を含む同期パラメーターがなく、OSC の目または口のモジュールが動作している場合です。送信アプリはこのフラグを読み取って、次節のフェイストラッキング用 blob と `/avatar/parameters/` チャネルのどちらを使うかを判断できます。
+
+## フェイストラッキング用 blob [#face-blob]
+
+ゲームは、`/tracking/face/v1` 宛ての単一の OSC メッセージでもフェイストラッキングデータを受け取ります。引数はちょうど 102 バイトの blob 一つで、Unified Expressions のシェイプ 1 個につき 1 バイトを使い、0 から 255 を 0 から 1 に対応付けます。OSC の目のモジュールは先頭の 26 バイトを、口のモジュールは残りの 76 バイトを読み取ります。blob の長さが異なる場合や、引数が複数ある場合は、メッセージ全体を無視します。

@@ -3,7 +3,7 @@ title: "Parametrivirrat"
 description: "CVRParameterStreamEntry.Type-luettelon tietolähteet, joista CVRParameterStream voi ajon aikana välittää arvoja Animator-parametriin, muuttujapuskuriin, propin mukautettuun liukulukukenttään tai avatarin Animator-komponenttiin."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "52b56a6678ba"
+sourceHash: "964b4ade2b96"
 ---
 
 `CVRParameterStream` välittää sisällölle pelin tietoja, kuten kellonajan, VR-lasien tilan, verkkoviiveen, nopeuden ja terveyden. Kukin parametrivirran merkintä lukee arvon yhdestä alla kuvatuista lähteistä ja kirjoittaa tuloksen joko Animator-parametriin, `CVRVariableBuffer`-puskuriin, propin mukautettuun liukulukukenttään tai avatarin Animator-parametriin. Taulukot kattavat `CVRParameterStreamEntry.Type`-luettelotyypin kaikki arvot numeerisine tunnisteineen. Numeroinnissa on aukkoja, koska Unity serialisoi tunnisteet.
@@ -187,9 +187,15 @@ Arvot luetaan `stream.rigidBody`-kenttään sidotusta Rigidbody-komponentista.
 | `90001` | `SeedInstance` | Propin `instanceId`-tunnisteen CRC32. Käytettävissä vain propeissa. |
 | `90010` | `IsOwner` | `1`, jos paikallinen pelaaja omistaa kyseisen avatarin tai propin. |
 
-:::note[Tulossa public-nightly-haaraan]
-Buildista 27128313 (2026-12-03) lähtien yhdeksän uutta lähdettä lukee omistajan pelaajavärien kanava-arvot välillä `0` ... `1`. Lähteet ovat `OwnerPrimaryColorR`, `G` ja `B` (`90100` ... `90102`), `OwnerSecondaryColorR`, `G` ja `B` (`90103` ... `90105`) sekä `OwnerEmissionColorR`, `G` ja `B` (`90106` ... `90108`). Avatarin omistaja tunnistetaan kentästä `PlayerDescriptor.ownerId` tai sen puuttuessa paikallisesta `ownerId`-kentästä. Propin omistaja tunnistetaan propin `ownerId`-kentästä. Emissioväri on ensisijainen väri, jos omistaja on valinnut sen tähän käyttöön, ja muutoin toissijainen väri. Kun viittaus on tyyppiä `World`, näiden lähteiden arvoksi jää `0`. Jos omistaja ei ole instanssissa, lähteet palauttavat ChilloutVR:n oletusvärit.
-:::
+### Omistajan pelaajavärit [#owner-player-colors]
+
+Nämä yhdeksän lähdettä lukevat omistajan pelaajavärien kanava-arvot väliltä `0` ja `1`. Avatarin omistaja tunnistetaan kentästä `PlayerDescriptor.ownerId` tai sen puuttuessa paikallisesta `ownerId`-kentästä. Propin omistaja tunnistetaan propin `ownerId`-kentästä. Kun viittaus on tyyppiä `World`, arvoiksi jää `0`. Jos omistaja ei ole instanssissa, lähteet palauttavat ChilloutVR:n oletusvärit.
+
+| Tunniste | Lähde | Kuvaus |
+|----|--------|-------------|
+| `90100` ... `90102` | `OwnerPrimaryColorR`, `G`, `B` | Ensisijaisen värin kanavat. |
+| `90103` ... `90105` | `OwnerSecondaryColorR`, `G`, `B` | Toissijaisen värin kanavat. |
+| `90106` ... `90108` | `OwnerEmissionColorR`, `G`, `B` | Emissiovärin kanavat. Jos omistaja on valinnut emissioväriksi ensisijaisen värinsä, käytetään sitä. Muulloin käytetään toissijaista väriä. |
 
 ## Käsittelytavat [#application-modes]
 

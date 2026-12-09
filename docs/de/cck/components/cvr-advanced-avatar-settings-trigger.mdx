@@ -2,7 +2,7 @@
 title: "CVR Advanced Avatar Settings Trigger"
 description: "Triggerbereich am lokalen Avatar, der Parameter der Advanced Avatar Settings ändert, wenn ein CVR Pointer den Bereich betritt, sich darin aufhält oder ihn verlässt."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "0eb2b888ba3c"
+sourceHash: "989365eca0ba"
 ---
 
 Der CVR Advanced Avatar Settings Trigger legt am Avatar einen Bereich fest, in dem ein [CVR Pointer](cvr-pointer) bei Kontakt einen Parameter der Advanced Avatar Settings ändern kann. Im einfachen Modus wird beim Betreten ein einzelner Wert überschrieben. Im erweiterten Modus lassen sich getrennte Aufgabenlisten für das Betreten und Verlassen des Bereichs sowie für den Aufenthalt darin festlegen.
@@ -15,9 +15,9 @@ Die Komponente erscheint im Menü Add Component als „CVR Advanced Avatar Trigg
 
 Die Spielklasse erbt von `CVRTrigger` und ruft in `Start` die Methode `TriggerToContact.Create` auf. Diese deaktiviert den Trigger und fügt demselben GameObject einen `ContactReceiver` hinzu, der nur lokal arbeitet und ein cyanfarbenes Gizmo hat.
 
-Ist am GameObject ein Collider vorhanden, übernimmt der Empfänger dessen Form. Anschließend deaktiviert das Spiel den Collider, sofern keine andere Komponente ihn zu verwenden scheint. Fehlt ein Collider, bildet der Empfänger einen Quader mit dem Versatz `areaOffset` und der Größe `areaSize`. In beiden Fällen folgt der Triggerbereich dem übergeordneten Knochen oder GameObject.
+Ist am GameObject ein Collider vorhanden, übernimmt der Empfänger die Form des ersten Colliders. Box Collider, Sphere Collider und Capsule Collider behalten ihre Form. Für andere Collider wird eine Kapsel um deren Begrenzung verwendet. Anschließend deaktiviert das Spiel den Collider, sofern keine andere Komponente ihn zu verwenden scheint. Fehlt ein Collider, bildet der Empfänger einen Quader mit dem Versatz `areaOffset` und der Größe `areaSize`. In beiden Fällen folgt der Triggerbereich dem übergeordneten Knochen oder GameObject.
 
-Aus `isLocalInteractable` und `isNetworkInteractable` übernimmt der Empfänger die Werte für `allowSelf` und `allowOthers`. Seine Tags für die Kollisionserkennung stammen aus `allowedTypes`.
+Aus `isLocalInteractable` und `isNetworkInteractable` übernimmt der Empfänger die Werte für `allowSelf` und `allowOthers`. Im erweiterten Modus verwendet er `allowedPointer` als Filter, sofern die Liste Einträge enthält, andernfalls `allowedTypes`. Es zählen höchstens die ersten 16 Einträge, unabhängig von Groß- und Kleinschreibung. Im einfachen Modus löst jeder Pointer den Trigger aus, auch die vom Spiel hinzugefügten Avatar-Pointer. Bei aktivem `isLocalInteractable` zählen dazu auch die eigenen Hände und Finger. [CVR Pointer](/cck/components/cvr-pointer) beschreibt diese Pointer, die Obergrenze von 256 Pointern und Triggern am lokalen Avatar sowie Konfigurationen, die seit der Umstellung von Unity-Collidern in 2026r181 nicht mehr funktionieren.
 
 ## Felder [#fields]
 

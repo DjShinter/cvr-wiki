@@ -3,7 +3,7 @@ title: "AvatarAPI"
 description: "全局对象 AvatarAPI 与 Avatar 对象的用法，包括读取 avatar 的标识、身高、骨骼和 Animator 参数，以及请求 avatar 图片。"
 tags: [lua, api, avatar]
 source: "ABI_RC.API.Avatar (Assembly-CSharp.dll)"
-sourceHash: "09544e088ea5"
+sourceHash: "0be8ec55795d"
 ---
 
 通过全局对象 `AvatarAPI` 可访问两个 avatar 对象，其中 `AvatarAPI.LocalAvatar` 对应本地玩家的 avatar，`AvatarAPI.CurrentAvatar` 则对应当前脚本所在的 avatar。[Avatar](#avatar) 对象提供 ID、身高、人形骨骼和 Animator 参数，也可用来请求 avatar 图片。avatar 加载或清除时触发的回调见 [avatar 事件](./events#avatar-events)。
@@ -58,9 +58,7 @@ sourceHash: "09544e088ea5"
 
 `SetParameter` 与其他[参数写入方式](/avatars/parameter-setters/)遵循相同的规则，因此写入 `MovementX`、`GestureLeft` 等只读[核心参数](/avatars/animator-parameters/)时，游戏会忽略写入且不报错。写入本地 avatar 时，调用经由 `PlayerSetup.ChangeAnimatorParam`，游戏会将同步参数发给其他玩家，并更新 AAS 菜单。写入远端 avatar 时，变化只在执行脚本的客户端生效。
 
-:::note[public-nightly 即将推出的变更]
-自构建版本 27075534（2026-12-02）起，用 `SetParameter` 写入浮点、整数或布尔类型的参数时，只要传入值与游戏上次写入该参数的值相同，就会跳过写入，即使其间曾直接修改 Animator（例如通过 Lua 中 `Animator` 的参数写入方法）也一样。Trigger 参数不受此规则限制，每次调用都会重新触发。如果需要让重复写入的同一个值也能生效，应避免对同一个参数混用这两种写入方式。具体规则见[参数写入方式](/avatars/parameter-setters/)。
-:::
+用 `SetParameter` 写入浮点、整数或布尔类型的参数时，只要传入值与游戏上次写入该参数的值相同，就会跳过写入，即使其间曾直接修改 Animator（例如通过 Lua 中 `Animator` 的参数写入方法）也一样。Trigger 参数不受此规则限制，每次调用都会重新触发。如果需要让重复写入的同一个值也能生效，应避免对同一个参数混用这两种写入方式。具体规则见[参数写入方式](/avatars/parameter-setters/)。
 
 此方法的权限检查不限制脚本类型或所有者，因此世界脚本和道具脚本也能设置本地 avatar 的参数。
 

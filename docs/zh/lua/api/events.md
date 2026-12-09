@@ -3,7 +3,7 @@ title: "事件"
 description: "CVR 游戏事件与 Unity MonoBehaviour 事件在 Lua 中对应的回调。"
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "e488b9d20509"
+sourceHash: "c58439b4a9af"
 ---
 
 在脚本中定义与事件同名的全局函数，事件发生时游戏便会调用该函数。Lua 可接收两类事件。游戏事件涵盖玩家、avatar、实例连接、道具和 VR 模式切换。Unity 事件则由 `CVRLuaClientBehaviour` 组件转发，只有组件处于活动状态且已启用时才会触发。
@@ -28,9 +28,7 @@ sourceHash: "e488b9d20509"
 | `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>（参数：[Avatar](avatar-api#avatar)、[Player](player-api#player)） | 远端玩家的 avatar 加载完成时调用。 |
 | `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>（参数：[Avatar](avatar-api#avatar)、[Player](player-api#player)） | 游戏清除远端玩家的 avatar 时调用。 |
 
-:::note[public-nightly 即将推出的变更]
-从构建版本 27128313（2026-12-03）起，如果远端 avatar 需要等待佩戴者发来的首份位姿和 avatar 设置，游戏会让它在等待期间保持非活动状态，直到等待结束才触发 `OnRemotePlayerAvatarLoaded`。如果游戏在此期间收到了一整组同步参数，会在触发事件前将参数与 avatar 的同步布局比对，只有匹配时才会应用。因此，单凭该事件无法判断参数是否已同步。
-:::
+如果远端 avatar 需要等待佩戴者发来的首份位姿和 avatar 设置，游戏会让它在等待期间保持非活动状态，直到等待结束才触发 `OnRemotePlayerAvatarLoaded`。如果游戏在此期间收到了一整组同步参数，会在触发事件前将参数与 avatar 的同步布局比对，只有匹配时才会应用。因此，单凭该事件无法判断参数是否已同步。
 
 ### 实例事件 [#instances-events]
 

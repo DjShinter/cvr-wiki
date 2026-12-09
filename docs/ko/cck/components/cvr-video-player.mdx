@@ -1,9 +1,9 @@
 ---
 title: "CVR Video Player"
-description: "월드와 프롭에서 동영상 재생을 네트워크로 동기화하며, 재생 목록과 내장 UI, 여러 오디오 모드, 재생 이벤트를 지원합니다."
+description: "월드와 프롭용 네트워크 동영상 플레이어의 재생 목록, 내장 UI, 오디오 모드, 재생 이벤트, 시청 활성화, 신뢰 URL 규칙, 디코더, 조작 권한을 설명합니다."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "41ad1fa5f090"
+sourceHash: "22e5cf555604"
 ---
 
 CVR Video Player는 월드와 프롭에서 재생 상태를 동기화하는 동영상 플레이어로, 영상을 렌더 텍스처에 출력하며 필요에 따라 내장 라이브러리 UI를 표시할 수 있습니다. 오디오는 Direct, Audio Source, RoomScale 중 지정한 모드로 재생하고, 재생 시작, 종료, 일시 정지 또는 URL 변경 시 UnityEvent를 발생시킵니다.
@@ -25,13 +25,9 @@ CVR Video Player는 월드와 프롭에서 재생 상태를 동기화하는 동�
 | `ProjectionTexture` | `RenderTexture` | 없음 | 영상을 출력할 렌더 텍스처입니다. Inspector에서 Create Sample Render Texture로 만들 수 있으며, 영상의 종횡비가 텍스처와 다르면 원래 비율을 유지하도록 여백을 넣습니다. |
 | `subtitleTextComponents` | `List<Text>` | 비어 있음 | 자막을 표시할 텍스트 컴포넌트를 지정하는 CCK 필드입니다. 현재 게임 빌드에는 대응하는 필드가 없어 게임 자체 UI에 자막이 표시됩니다. |
 
-:::note[public-nightly 반영 예정]
-빌드 27128313(2026-12-03)부터 VLC 디코더에도 `localPlaybackSpeed`가 적용됩니다. 이전에는 VLC가 현재 재생 속도와 같은 값만 받아들였으므로 1배속으로만 재생했습니다. 이제 두 디코더 모두 요청한 속도와 현재 속도의 차이가 0.005 이내이면 속도를 그대로 유지하며, VLC의 재생 위치 탐색 방식도 빠른 탐색에서 정밀 탐색으로 바뀌었습니다.
-:::
+`localPlaybackSpeed`는 두 디코더에서 모두 적용됩니다. 요청한 속도와 현재 속도의 차이가 0.005 이내이면 게임은 속도를 그대로 유지하며, VLC에서는 정밀 탐색으로 재생 위치를 옮깁니다. 2026.4.0 이전에는 VLC가 속도 설정을 무시하고 1배속으로만 재생했습니다.
 
-:::note[public-nightly 반영 예정]
-빌드 27128313(2026-12-03)부터 Network Sync가 켜져 있으면 시청을 시작할 때 기존 URL을 즉시 재생하지 않고 동기화 요청에 대한 게임 서버의 응답을 기다립니다. 서버가 요청을 거절하면 기존 URL을 로컬에서 재생합니다. 라이브 방송이 아닌 영상을 일시 정지하면 현재 재생 위치를 인스턴스에 즉시 전송하며, 일시 정지 상태에서 동기화로 재생 위치가 바뀔 때도 즉시 전송합니다. 동기화 오차를 보정하기 위해 재생 위치를 옮긴 뒤에는 같은 방식으로 다시 보정하기까지 5초를 기다립니다.
-:::
+Network Sync가 켜져 있으면 시청을 시작할 때 기존 URL을 즉시 재생하지 않고 동기화 요청에 대한 게임 서버의 응답을 기다립니다. 서버가 요청을 거절하면 기존 URL을 로컬에서 재생합니다. 라이브 방송이 아닌 영상을 일시 정지하면 현재 재생 위치를 인스턴스에 즉시 전송하며, 일시 정지 상태에서 동기화로 재생 위치가 바뀔 때도 즉시 전송합니다. 동기화 오차를 보정하기 위해 재생 위치를 옮긴 뒤에는 같은 방식으로 다시 보정하기까지 5초를 기다립니다.
 
 ## 오디오 [#audio]
 
@@ -73,9 +69,7 @@ RoomScale 스피커에 지정할 수 있는 채널 타입(`AudioChannelMaskFlags
 | `pausedPlayback` | 영상 재생을 일시 정지할 때 |
 | `setUrl` | 새 URL을 설정할 때 |
 
-:::note[public-nightly 반영 예정]
-빌드 27128313(2026-12-03)부터는 동영상 플레이어가 일시 정지된 동안 영상 로드가 끝나도 일시 정지 상태를 유지하며, `startedPlayback` 대신 `pausedPlayback`을 발생시킵니다. VLC 디코더를 사용하면 재생을 시작할 때까지 소리도 출력되지 않습니다.
-:::
+동영상 플레이어가 일시 정지된 동안 영상 로드가 끝나도 일시 정지 상태를 유지하며, `startedPlayback` 대신 `pausedPlayback`을 발생시킵니다. VLC 디코더를 사용하면 재생을 시작할 때까지 소리도 출력되지 않습니다.
 
 게임 빌드에는 표시할 자막 줄이 바뀔 때 발생하는 `subtitleChange` 이벤트도 있지만, CCK 컴포넌트에는 아직 노출되지 않습니다. 이벤트는 모두 콘텐츠 필터의 UnityEvent 검사를 거칩니다.
 
@@ -91,14 +85,74 @@ UnityEvent에서 호출할 수 있는 CCK 메서드는 `Play()`, `Pause()`, `Pre
 | `SetMaxResolution(int)` | 스트림 해상도의 상한을 정합니다. 144부터 1440 이상의 값까지 지정할 수 있으며, 기본 상한은 720p입니다. |
 | `SetYTAudioOnly(bool)` | 스트림에서 오디오만 재생할지 지정합니다. |
 | `SetBuiltinWhitelistUrl(string)` | URL을 설정하며, 내장 URL 허용 목록에 없는 주소를 지정하면 실패합니다. |
-| `SetControlPermission(permission)` | 동영상 플레이어의 조작 권한을 부여할 대상을 변경합니다(`ControlPermission`). |
+| `SetControlPermission(permission)` | 동영상 플레이어를 조작할 수 있는 대상을 변경합니다. [조작 권한](#control-permission)에 자세한 조건이 나와 있습니다. CCK나 Lua에서는 호출할 수 없습니다. |
 | `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | 동영상 플레이어의 상태를 읽는 속성으로, 대부분 초기화가 끝나기 전까지 `null`을 반환합니다. |
 
-로컬에서 URL을 설정하는 호출은 20초에 최대 10회까지 허용됩니다. URL 정책에서 신뢰하지 않는 주소를 지정하면 게임이 재생 전에 사용자에게 확인을 요청합니다.
+로컬에서 URL을 설정하는 호출은 20초에 최대 10회까지 허용되며 2000자를 넘는 URL은 거부됩니다. 즉시 재생 여부는 시청자의 [Auto Play 설정](#trusted-urls-and-auto-play)에 따라 달라집니다.
+
+## 시청 활성화 [#watching]
+
+플레이어마다 동영상 플레이어별로 시청을 활성화합니다. 시청이 활성화되기 전에는 인스턴스의 URL과 재생 상태를 추적하더라도 미디어를 로드하거나 재생하지 않습니다. 이 상태에서 Play나 Pause를 조작해도 상태만 기록됩니다.
+
+동영상 플레이어가 시작될 때 시청자의 일반 설정에서 해당 콘텐츠 유형의 자동 시청을 허용하면 시청도 시작됩니다. 월드의 동영상 플레이어는 이 설정이 기본으로 켜져 있고 프롭은 꺼져 있으므로, 프롭의 플레이어는 UI에서 Watch를 누르기 전까지 소리를 내지 않습니다. URL을 직접 설정해도 시청이 시작됩니다. 게임의 컴포넌트에는 자동 시청을 끌 수 있는 `watchByDefault` 필드(기본값 `true`)가 있지만 CCK가 직렬화하지 않으므로 업로드한 플레이어는 항상 시청자의 설정을 따릅니다.
+
+## 신뢰 URL과 Auto Play [#trusted-urls-and-auto-play]
+
+URL을 확인 요청 없이 재생할 수 있는지는 호스트의 신뢰 여부와 General 설정의 Auto Play 옵션에 따라 결정됩니다.
+
+| Auto Play | 값 | 동작 |
+|---|---|---|
+| Only Trusted URLs | `0`(기본값) | 시청자의 신뢰 목록이나 내장 목록에 있는 호스트는 즉시 재생합니다. 그 외에는 먼저 확인을 요청합니다. |
+| Always Ask | `1` | 모든 URL에 대해 먼저 확인을 요청합니다. |
+| Always Allow | `2` | 모든 URL을 확인 요청 없이 재생하며, 신뢰하지 않는 호스트는 HUD에 표시합니다. |
+
+확인 요청에는 URL을 로드한 플레이어와 전체 URL이 표시되며 Watch와 Deny를 선택할 수 있습니다. 요청은 동영상 플레이어 UI와 60초간 유지되는 메뉴 알림에 표시됩니다. Deny를 선택하면 해당 플레이어의 시청이 중단됩니다. 재생 목록에서 가져온 URL과 달리 직접 입력한 URL은 확인을 요청하지 않습니다. 모든 URL은 `http`, `https`, `rtsp`, `rtspt`, `rtmp` 중 하나를 사용해야 합니다.
+
+내장 신뢰 목록에는 `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `kick.com`, `mixcloud.com`이 포함됩니다. `SetBuiltinWhitelistUrl`은 이 목록만 확인합니다.
+
+### 신뢰 호스트 구문 [#trusted-host-syntax]
+
+개인 신뢰 호스트 목록은 게임 설정에 저장되며, 동영상 플레이어의 확인 요청에서 신뢰하도록 선택한 호스트도 이 목록에 추가됩니다. 게임은 URL을 소문자로 바꾼 뒤 경로를 제외한 호스트만 각 항목과 비교합니다.
+
+| 항목 | 일치 범위 |
+|---|---|
+| `example.com` | 이 호스트와 정확히 일치합니다. 소문자로 작성합니다. |
+| `*.example.com` | `example.com` 및 모든 하위 도메인과 일치합니다. 다른 위치의 `*`는 임의의 문자열과 일치합니다. |
+| `^media[0-9]+\.example\.com$` | 항목이 `^`로 시작하고 `$`로 끝나면 대소문자를 구분하지 않는 정규식으로 해석합니다. |
+
+이 설정은 JSON 문자열 목록으로 저장되므로 직접 편집할 때는 정규식의 역슬래시를 두 번 씁니다. 세션에만 허용한 호스트는 다른 인스턴스에 입장하면 유지되지 않습니다. 현재 빌드에는 차단 목록이 없으며, 신뢰 목록에 없는 호스트에는 모두 Auto Play 규칙을 적용합니다.
+
+## 조작 권한 [#control-permission]
+
+동기화된 동영상 플레이어는 `VideoPlayerLockOption`으로 조작 권한을 정합니다. 플레이어는 동영상 플레이어 UI에서 권한을 선택하며, 게임 서버가 선택지와 각 플레이어의 권한 수준을 결정합니다. 현재 설정과 같거나 높은 수준의 권한이 있어야 변경할 수 있으며, 선택할 수 있는 상한은 해당 플레이어가 보유한 권한 수준입니다.
+
+| 값 | 표시 이름 |
+|---|---|
+| `1` | Everyone(기본값) |
+| `2` | Group Members |
+| `4` | Instance Creator |
+| `8` | Prop Spawner |
+| `16` | Group Moderators |
+| `32` | Instance Moderators |
+| `64` | CVR Staff |
+
+게임의 컴포넌트에는 여전히 `ControlPermission`과 `SetControlPermission`이 있습니다. 하지만 CCK 4.0.2에서 CCK의 `ControlPermission` 열거형이 제거되고 Lua에서도 두 멤버에 접근할 수 없게 되었으므로 콘텐츠에서 조작 권한을 설정할 수 없습니다. 변경 내역은 [CCK 4.0.2 Lua 변경 기록](/lua/changelog/cck-4-0-2)에 나와 있습니다.
+
+## 디코더 [#decoders]
+
+시청자는 Video Decoder 설정에서 AVPro(`0`, 기본값), VLC(`1`), Disabled(`2`) 중 하나를 선택합니다. Disabled를 선택하면 게임은 로드 시 모든 동영상 플레이어를 제거합니다. 플레이어는 시작할 때 이 설정을 읽으므로 설정을 바꾼 뒤 로드되는 플레이어부터 적용됩니다. Disabled가 아니면 디코더를 강제하는 두 실행 옵션이 해당 컴퓨터에서 설정에 우선합니다.
+
+| 실행 옵션 | 효과 |
+|---|---|
+| `--force-avpro` | 항상 AVPro를 사용합니다. |
+| `--force-libvlc` | 항상 VLC를 사용합니다. |
+| `--disable-videoplayers` | Disabled와 마찬가지로 모든 동영상 플레이어를 제거합니다. |
+
+VLC가 더 적합한 경우는 [Linux](/linux) 문서에 나와 있습니다. 시청자가 디코더를 선택하므로 동영상 플레이어를 두 디코더에서 모두 테스트합니다.
 
 ## 지원 미디어 [#supported-media]
 
-동영상 플레이어는 AVPro Video로 재생하므로 지원하는 형식과 코덱은 [AVPro 지원 미디어 목록](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html)에서 확인할 수 있습니다.
+AVPro가 지원하는 형식과 코덱은 [AVPro 지원 미디어 목록](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html)에 나와 있습니다. VLC를 선택한 시청자에게는 libVLC가 지원하는 형식이 적용됩니다.
 
 ## 관련 문서 [#related]
 
@@ -106,4 +160,4 @@ UnityEvent에서 호출할 수 있는 CCK 메서드는 `Play()`, `Pause()`, `Pre
 
 ## 소스 [#source]
 
-관련 타입은 `Assembly-CSharp.dll`의 `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils`, `ABI_RC.Core.Util.ContentFiltering.ContentPermissions`입니다.
+`Assembly-CSharp.dll`의 관련 타입은 `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyManager`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyEntry`, `ABI_RC.Core.Util.ContentFiltering.ContentPermissions`입니다.

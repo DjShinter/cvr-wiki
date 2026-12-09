@@ -3,7 +3,7 @@ title: "Player Material Parser"
 description: "Przestarzały komponent służył do zapisywania pozycji graczy w materiale. Gra udostępnia teraz te pozycje shaderom w globalnych tablicach."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "fe4aaff44643"
+sourceHash: "9a4d637b5d05"
 ---
 
 Komponent Player Material Parser jest przestarzały i nie wykonuje w grze żadnych operacji. Klasa w CCK nadal przechowuje materiał docelowy i nazwy właściwości, a klasa `PlayerMaterialParser` w grze jest pusta. Gra udostępnia teraz pozycje graczy w globalnych właściwościach shaderów.
@@ -45,9 +45,7 @@ float4 _CVR_PlayerRightFootPositions[255];
 
 Przy przenoszeniu starszego shadera uwzględnij prefiks `_CVR_`, którego nie było w dawnych domyślnych nazwach właściwości.
 
-:::note[Nowości w gałęzi public-nightly]
-Od buildu 27075534 (2026-12-02) gra nie udostępnia rzeczywistych pozycji kości innych graczy. Wpisy dla klatki piersiowej, dłoni i stóp mają zerowe współrzędne XYZ, ale wpisy dla dłoni zachowują wartość gestu w składowej `w`. Dla wyświetlanego avatara innego gracza gra wyznacza pozycję głowy, dodając do pozycji obiektu głównego wysokość oczu przesłaną przez sieć, mierzoną wzdłuż lokalnej osi pionowej tego obiektu. Pozycję bioder odczytuje z pozy przesłanej przez sieć zamiast z kości bioder renderowanego modelu. Jeśli gra wyłączy zdalną kopię avatara, zachowuje tylko wpis obiektu głównego, a pozycje głowy i bioder zeruje. Shader odczytujący pozycje kończyn avatara innego gracza otrzymuje więc współrzędne początku układu.
-:::
+Wpis `0` odpowiada lokalnemu graczowi i zawiera rzeczywiste pozycje kości. Gra nie udostępnia rzeczywistych pozycji kości innych graczy. Wpisy dla klatki piersiowej, dłoni i stóp mają zerowe współrzędne XYZ, ale wpisy dla dłoni zachowują wartość gestu w składowej `w`. Dla wyświetlanego avatara innego gracza gra wyznacza pozycję głowy, dodając do pozycji obiektu głównego wysokość oczu przesłaną przez sieć, mierzoną wzdłuż lokalnej osi pionowej tego obiektu. Pozycję bioder odczytuje z pozy przesłanej przez sieć zamiast z kości bioder renderowanego modelu. Jeśli gra wyłączy zdalną kopię avatara, zachowuje tylko wpis obiektu głównego, a pozycje głowy i bioder zeruje. Shader odczytujący pozycje kończyn avatara innego gracza otrzymuje więc współrzędne początku układu. Przed wersją 2026.4.0 wpisy innych graczy zawierały pozycje kości renderowanego modelu.
 
 ## Źródło [#source]
 

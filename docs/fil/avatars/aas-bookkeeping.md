@@ -3,7 +3,7 @@ title: "Pamamahala ng mga parameter ng AAS"
 description: "Mga parameter ng Animator na sini-sync ng Advanced Avatar Settings, paggamit ng budget na 3200 bits, ayos ng sync layout, mga pangalan ng parameter sa menu ng AAS at mga tuntunin sa pag-save sa profile."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "01935c2abc87"
+sourceHash: "5ce2fa1c31f5"
 ---
 
 Sa Advanced Avatar Settings (AAS) naipapasa sa ibang manlalaro ang mga value ng custom na parameter ng Animator. Nangyayari lamang ito kung naka-enable ang Advanced Avatar Settings sa avatar. Pinaghahatian ng mga parameter ang 3200 bits na nakalaan sa pag-sync. Kumokonsumo ng 32 bits ang bawat float o int at 8 bits ang bawat pangkat ng hanggang walong bool, kaya mananatiling lokal ang anumang hindi kasya. Kailangan ng mga entry sa menu para sa kulay at joystick ng mga parameter na may suffix sa pangalan (`-r`/`-g`/`-b`, `-x`/`-y`/`-z`), at mga parameter lamang na ginagamit ng isang entry sa menu ang sine-save sa mga profile.
@@ -40,9 +40,7 @@ Pagkatapos ng setup, pinagpapangkat ng laro ang mga parameter na sini-sync. Nauu
 
 Tuwing nagsusulat ang client ng gumagamit ng avatar sa isang parameter na sini-sync, ina-update nito ang payload at minamarkahan ang kaukulang entry bilang nabago. Ipinapadala nito ang buong payload kasama ang hash ng layout o kaya ay isang delta na naglilista lamang ng mga nabagong entry ayon sa index. Tinatanggap lamang ng kabilang client ang buong payload kung tugma sa sarili nitong kopya ang hash ng layout at laki ng payload, samantalang isa-isang inilalapat ang mga entry sa delta. Walang ipinapadalang pagbabago pabalik ang mga remote na kopya.
 
-:::note[Darating sa public-nightly]
-Simula sa build 27128313 (2026-12-03), kung kailangan pang hintayin ang unang pose at mga setting ng gumagamit ng remote na avatar, ipinagpapaliban ng tumatanggap na client ang setup at hinahayaan munang inactive ang avatar. Dati itong ina-activate bago itago muli. Kung may dumating na buong payload habang naghihintay ang client, itinatabi muna iyon at saka sinusuri sa setup, bago ipaalam ng laro na nag-load na ang remote na avatar. Inilalapat lamang ang payload kung tugma ang hash ng layout at laki ng payload. Dahil ina-activate ang avatar bago simulan ang setup, tumatakbo pa rin ang `Awake` at `OnEnable` ng mga component at script bago mailapat ang mga value. Nagpapadala pa rin ang laro ng abisong nag-load na ang avatar kahit tinanggihan ang payload.
-:::
+Habang hinihintay ang unang pose at mga setting ng gumagamit ng remote na avatar, pinananatili ng tumatanggap na client na inactive ang avatar at ipinagpapaliban ang setup nito. Itinatabi muna ang buong payload na dumarating habang naghihintay at sinusuri ito sa setup bago ipaalam ng laro na na-load na ang remote na avatar. Inilalapat lamang ito kung tugma ang layout hash at laki. Ina-activate ang avatar bago ang setup, kaya tumatakbo pa rin ang `Awake` at `OnEnable` ng mga component at script nito bago mailapat ang mga value. Ipinapadala rin ang abisong na-load na ang avatar kahit tinanggihan ang payload. Bago ang 2026.4.0, ina-activate muna ng tumatanggap na client ang avatar at muli itong itinatago habang naghihintay.
 
 ## Mga entry sa menu ng AAS at pangalan ng mga parameter [#aas-menu-entries-and-parameter-names]
 
@@ -69,7 +67,7 @@ public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
 
 Sine-save lamang ang parameter kung valid ito, ginagamit ng isang entry sa menu ng AAS, hindi kabilang sa mga core parameter at walang animation curve na kumokontrol dito. Kapag script, driver o OSC lamang ang kumokontrol sa isang parameter, maisi-sync pa rin ito kung kasya sa budget, pero hindi ito nase-save sa profile.
 
-Sa pag-load ng profile, tinatawag ng `ApplyAdvancedSettingsFileProfile(values)` ang `SetParameter` para sa bawat naka-save na value at ipinapaalam ang pagbabago sa menu gamit ang `SendAdvancedAvatarUpdate(name, value, markChange: false)`. Ganito rin inilalapat ng `ApplyDefaultAASProfile()` ang mga default na value ng avatar.
+Sa pag-load ng profile, tinatawag ng `ApplyAdvancedSettingsFileProfile(values)` ang `SetParameter` para sa bawat naka-save na value at ipinapaalam ang pagbabago sa menu gamit ang `SendAdvancedAvatarUpdate(name, value, markChange: false)`. Ganito rin inilalapat ng `ApplyDefaultAASProfile()` ang mga default na value ng avatar. Tinatawag lamang ito ng laro sa setup ng avatar ng lokal na manlalaro.
 
 ## Pagsusuri ng avatar [#inspecting-an-avatar]
 

@@ -3,7 +3,7 @@ title: "PlayerAPI"
 description: "Globalny obiekt PlayerAPI i typ Player udostępniają listy graczy, wartości parametrów podstawowych komponentu Animator i dane o położeniu, a dla lokalnego gracza także sterowanie ruchem, teleportacją i IK."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
-sourceHash: "29735b42b2a8"
+sourceHash: "d97cf38eb240"
 ---
 
 `PlayerAPI` udostępnia listy graczy w instancji. Każdego gracza reprezentuje obiekt [Player](#player), z którego można odczytać dane identyfikacyjne, wartości parametrów podstawowych komponentu Animator oraz pozycje. W przypadku lokalnego gracza API pozwala też sterować ruchem i lotem, teleportować gracza, zmieniać avatar i ustawiać wagi IK. Większość tych operacji zależy od kontekstu właściciela i ustawień ruchu lokalnego gracza. Funkcje obsługi zdarzeń wywoływane przy dołączeniu do instancji i jej opuszczeniu opisano w sekcji [Zdarzenia graczy](./events#player-events).
@@ -69,9 +69,7 @@ Właściwość `Player.Core` udostępnia wartości parametrów podstawowych komp
 | `Core.VisemeLoudness : float` | Głośność wizemu w zakresie od `0.0` do `1.0`. |
 | `Core.DistanceTo : float` | Odległość od lokalnego gracza wyrażona w metrach, dla niego samego zawsze równa `0.0`. |
 
-:::note[Nowości w gałęzi public-nightly]
-Od buildu 27075534 (2026-12-02) `Core.GestureLeftIdx` i `Core.GestureRightIdx` przyjmują zaokrągloną wartość gestu także wtedy, gdy kontroler animacji avatara nie ma parametru o odpowiadającej nazwie. Wcześniej aktualizacja wymagała obecności takiego parametru. U innych graczy `Core.CancelEmote` zwykle przyjmuje wartość `true` tylko wtedy, gdy gracz porusza się podczas odtwarzania emotki, a w pozostałych przypadkach ma wartość `false`. Przy ponownym wyświetleniu avatara lub przy animacji śmierci w walce gra może jednak wymusić `true` do kolejnej aktualizacji w zwykłym cyklu.
-:::
+`Core.GestureLeftIdx` i `Core.GestureRightIdx` przyjmują zaokrągloną wartość gestu także wtedy, gdy kontroler animacji avatara nie ma parametru o odpowiadającej nazwie. U innych graczy `Core.CancelEmote` zwykle przyjmuje wartość `true` tylko wtedy, gdy gracz porusza się podczas odtwarzania emotki, a w pozostałych przypadkach ma wartość `false`. Przy ponownym wyświetleniu avatara lub przy animacji śmierci w walce gra może jednak wymusić `true` do kolejnej aktualizacji w zwykłym cyklu. Przed wersją 2026.4.0 gra aktualizowała obie wartości `Idx` tylko wtedy, gdy kontroler deklarował odpowiednie parametry.
 
 #### Wartości gestów [#gesture-values]
 

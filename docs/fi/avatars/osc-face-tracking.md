@@ -3,7 +3,7 @@ title: "OSC-kasvonseuranta"
 description: "OSC-arvojen välitys Animatoriin ja kasvonseurantapuskuriin sekä luettelo kaikista ChilloutVR:n tunnistamista silmien, kulmakarvojen, suun, leuan ja kielen Unified Expressions -parametreista."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "8ac23679be27"
+sourceHash: "171e8157dead"
 ---
 
 Peli lisää jokaisen osoitteeseen `/avatar/parameters/<Name>` lähetetyn OSC-liukuluvun sekä avatarin Animator-parametrien jonoon että kasvonseurannan parametrien jonoon. Kun kasvonseurantaa hoitaa silmän- tai suunseurannan OSC-moduuli, tämän sivun parametrinimet ohjaavat seurantaa silloinkin, kun avatarin Animatorissa ei ole samannimisiä parametreja. OSC:n `int`- ja `bool`-arvot päivittävät vain Animator-parametrin. Kumpikin seurantamoduuli lakkaa ilmoittamasta seurantatietoa, jos se ei saa tunnistamaansa parametria viiteen sekuntiin.
@@ -120,8 +120,8 @@ Kumpikin moduuli pitää kirjaa siitä, milloin se viimeksi sai tunnistamansa pa
 
 Kun OSC-palvelin on sidottu osoitteeseen, `OSCAvatarModule.SetupOSCQuery` julkaisee kaikki avatarin parametrit polun `/avatar/parameters/...` alla. Jos silmänseurannan OSC-moduuli on käytössä, metodi lisää myös silmäparametrien `v2/`-alkuiset nimet, kuten `v2/EyeLeftX`, `v2/EyeLidRight` ja `v2/PupilDiameterRight`. Sama koskee suunseurannan OSC-moduulia. Kummassakin tapauksessa metodi lisää nimet, vaikka niitä ei olisi määritetty avatarin Animatorissa. Etäyhteydellä toimiva OSCQuery-asiakas voi siten lähettää kasvonseurantatietoa tavallisen `/avatar/parameters/`-kanavan kautta ilman, että avatarin tekijän tarvitsee määrittää jokaista ilmettä.
 
-:::note[Tulossa public-nightly-haaraan]
-Buildista 27002562 (2026-11-29) alkaen peli vastaanottaa kasvonseurantatiedot myös yhtenä OSC-viestinä osoitteessa `/tracking/face/v1`. Viestin ainoa argumentti on täsmälleen 102 tavun binäärilohko, jossa kutakin Unified Expressions -ilmettä vastaa yksi tavu. Peli skaalaa tavun arvon nollan ja yhden välille niin, että 0 vastaa nollaa ja 255 yhtä. Silmänseurannan OSC-moduuli lukee ensimmäiset 26 tavua ja suunseurannan OSC-moduuli loput 76. Peli hylkää muunpituiset lohkot.
+OSCQuery listaa myös osoitteet `/avatar/name` ja `/avatar/avatarfullfacetracking`. Ensimmäinen palauttaa nykyisen avatarin nimen merkkijonona. Jälkimmäinen palauttaa totuusarvon, joka on tosi, kun avatarilla on kasvonseuranta, minkään synkronoitavan parametrin nimi ei ala merkkijonolla `v2/` eikä sisällä merkkijonoa `/v2/` ja silmän- tai suunseurannan OSC-moduuli on käynnissä. Kumpikin osoite on vain luettavissa. Lähettävä sovellus voi valita totuusarvon perusteella alla kuvatun binäärilohkon tai kanavan `/avatar/parameters/`.
 
-OSCQuery tarjoaa lisäksi kaksi vain luettavaa arvoa. Osoitteesta `/avatar/name` saa nykyisen avatarin nimen merkkijonona. Osoitteen `/avatar/avatarfullfacetracking` totuusarvo on tosi, kun avatarissa on kasvonseuranta, avatarilla ei ole `v2/`-alkuista synkronoitavaa parametria ja silmän- tai suunseurannan OSC-moduuli on käynnissä. Lähettävä sovellus voi lukea totuusarvon ja valita sen perusteella binäärilohkon tai `/avatar/parameters/`-kanavan.
-:::
+## Kasvonseurannan binäärilohko [#face-blob]
+
+Peli vastaanottaa kasvonseurantatiedot myös yhtenä OSC-viestinä osoitteessa `/tracking/face/v1`. Viestin ainoa argumentti on täsmälleen 102 tavun binäärilohko, jossa kutakin Unified Expressions -ilmettä vastaa yksi tavu. Peli muuntaa arvot väliltä 0 ja 255 välille 0 ja 1. Silmänseurannan OSC-moduuli lukee ensimmäiset 26 tavua ja suunseurannan OSC-moduuli loput 76. Peli ohittaa muunpituiset lohkot ja viestit, joissa on useampi kuin yksi argumentti.

@@ -1,11 +1,11 @@
 ---
 title: "CVR Custom Render Texture Updater"
-description: "Werkt een toegewezen Custom Render Texture eenmaal per frame bij via Update()."
+description: "Werkt een toegewezen Custom Render Texture elk frame of met een ingesteld interval bij via Update()."
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
-sourceHash: "361ed4560a79"
+sourceHash: "8d06f3dcb578"
 ---
 
-CVR Custom Render Texture Updater roept eenmaal per frame [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) aan op de toegewezen [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html).
+CVR Custom Render Texture Updater roept [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) aan op de toegewezen [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html). Standaard gebeurt dit elk frame. Met een positief interval gebeurt het hoogstens eenmaal per `updatePeriod` seconden.
 
 <Badge text="Toegestaan voor avatars, props en werelden" variant="success" />
 
@@ -13,18 +13,16 @@ CVR Custom Render Texture Updater roept eenmaal per frame [`Update()`](https://d
 
 | Naam                  | Type                  | Beschrijving |
 |-----------------------|-----------------------|-------------|
-| `customRenderTexture` | `CustomRenderTexture` | Textuur die het spel elk frame bijwerkt. Zolang er geen textuur is toegewezen, slaat het spel de update over. |
-| `updatePeriod`        | `float`               | Aantal seconden tussen updates (vooruitblik op public-nightly). De standaardwaarde is `0`. Bij `0` of lager werkt de component de textuur elk frame bij. |
+| `customRenderTexture` | `CustomRenderTexture` | Bij te werken textuur. Zolang er geen textuur is toegewezen, slaat het spel de update over. |
+| `updatePeriod`        | `float`               | Aantal seconden tussen updates. De standaardwaarde is `0`. Bij `0` of lager werkt de component de textuur elk frame bij. |
 
-:::note[Vooruitblik op public-nightly]
-Vanaf build 27128313 (2026-12-03) heeft de component het veld `updatePeriod`. Staat daarin een positieve waarde, dan werkt de component de textuur hoogstens eenmaal per interval bij, gemeten in speeltijd (`Time.time`). Lua-scripts kunnen `updatePeriod` op elke updater uitlezen en de waarde instellen op updaters in hun eigen content. Deze toegang geldt niet voor Lua-gebeurtenisscripts.
-:::
+Bij een positieve `updatePeriod` werkt de component de textuur hoogstens eenmaal per interval bij, gemeten in speeltijd (`Time.time`). Het spel heeft dit veld sinds 2026.4.0, maar de component in CCK 4.0.3 preview 2 serialiseert het nog niet. Content die met die versie is gebouwd, begint daarom op `0`. Met uitzondering van gebeurtenisscripts kunnen Lua-scripts `updatePeriod` op elke updater uitlezen en instellen op updaters in hun eigen content.
 
 Blokkeert het contentfilter van de kijker camera’s voor de betreffende content, dan verwijdert het de component op grond van de regel `Removable.Cameras`.
 
-:::note[Vooruitblik op public-nightly]
-Als het spel bij het laden van een avatar of prop een eigen kopie van een Custom Render Texture maakt, kan het vanaf build 27128313 (2026-12-03) ook de bijbehorende materialen voor het bijwerken en initialiseren kopiëren. Dat gebeurt als die materialen naar een rendertextuur verwijzen. Het spel past de verwijzingen in de materiaalkopieën aan, zodat ze uitkomen bij de eigen rendertexturen van de content in plaats van bij de gedeelde oorspronkelijke texturen. Staat de textuurasset op Realtime, dan zet het spel de kopie op OnDemand en verzorgt het de updates vanuit het hoofdobject van de content, volgens het interval in `updatePeriod` van de textuur. Daardoor valt het bijwerken stil zolang dat hoofdobject inactief is. Latere wijzigingen aan `updateMode` of `updatePeriod` op de kopie vanuit een script stoppen de updates niet en veranderen het interval niet.
-:::
+## Kopieën van rendertexturen [#copied-render-textures]
+
+Als het spel bij het laden van een avatar of prop een eigen kopie van een Custom Render Texture maakt, kopieert het ook de materialen voor het bijwerken en initialiseren die naar een rendertextuur verwijzen. De materiaalkopieën verwijzen naar de rendertexturen van de betreffende content in plaats van naar de gedeelde oorspronkelijke texturen. Staat de textuurasset op Realtime, dan zet het spel de kopie op OnDemand en verzorgt het de updates vanuit het hoofdobject van de content, met de eigen `updatePeriod` van de textuur als interval. Zolang het hoofdobject inactief is, staat het bijwerken stil. Latere wijzigingen aan `updateMode` of `updatePeriod` op de kopie vanuit een script stoppen de updates niet en veranderen het interval niet.
 
 ## Verwante onderwerpen [#related]
 

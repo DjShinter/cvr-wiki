@@ -3,7 +3,7 @@ title: "AAS-Synchronisierung und Profile"
 description: "Synchronisierung eigener Animator-Parameter über Advanced Avatar Settings mit einem Budget von 3200 Bit, Aufbau der Nutzdaten, Namensregeln für AAS-Menüeinträge und Speicherung in Profilen."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "01935c2abc87"
+sourceHash: "5ce2fa1c31f5"
 ---
 
 Eigene Animator-Parameter werden nur dann an andere Spieler übertragen, wenn am Avatar die Advanced Avatar Settings (AAS) aktiviert sind. Für die Synchronisierung stehen insgesamt 3200 Bit zur Verfügung, von denen jeder Float- oder Int-Wert 32 Bit und jede Gruppe aus bis zu acht Bool-Werten 8 Bit belegt. Parameter, die nicht mehr ins Budget passen, bleiben lokal. Für Farb- und Joystick-Einträge im AAS-Menü sind Namenssuffixe vorgesehen (`-r`/`-g`/`-b`, `-x`/`-y`/`-z`), und in Profilen lassen sich nur Parameter speichern, die einem Menüeintrag zugeordnet sind.
@@ -40,9 +40,7 @@ Nach der Einrichtung ordnet das Spiel die synchronisierten Parameter nach Typ an
 
 Bei jedem Schreibzugriff auf einen synchronisierten Parameter aktualisiert der Client des Avatarträgers die Nutzdaten und markiert den betreffenden Eintrag als geändert. Er sendet entweder die vollständigen Nutzdaten samt Hash des Synchronisierungslayouts oder ein Delta, das nur die geänderten Einträge mit ihren Indizes enthält. Der empfangende Client übernimmt vollständige Nutzdaten nur, wenn Hash und Größe mit seinen eigenen übereinstimmen, und verarbeitet Deltas Eintrag für Eintrag. Von Kopien des Avatars auf anderen Clients werden keine Änderungen zurückgesendet.
 
-:::note[Vorschau in public-nightly]
-Seit Build 27128313 (2026-12-03) bleibt die Kopie eines Avatars auf dem empfangenden Client inaktiv, solange die erste Pose und die Einstellungen des Avatarträgers ausstehen. Erst danach wird sie eingerichtet. Zuvor wurde der Avatar während der Wartezeit aktiviert und anschließend wieder ausgeblendet. Gehen in dieser Zeit vollständige Nutzdaten ein, speichert der Client sie zwischen und prüft sie bei der Einrichtung, bevor das Spiel den Avatar als geladen meldet. Er übernimmt die Daten nur, wenn der Hash des Synchronisierungslayouts und die Größe übereinstimmen. Da der Avatar vor der Einrichtung aktiviert wird, werden `Awake` und `OnEnable` auf seinen Komponenten und Skripten weiterhin vor der Übernahme der Werte ausgeführt. Die Meldung erfolgt auch dann, wenn der Client die Nutzdaten verwirft.
-:::
+Die Kopie eines Avatars auf dem empfangenden Client bleibt inaktiv und wird erst eingerichtet, wenn die erste Pose und die Einstellungen des Avatarträgers vorliegen. Gehen währenddessen vollständige Nutzdaten ein, speichert der Client sie zwischen und prüft sie bei der Einrichtung, bevor das Spiel den Avatar als geladen meldet. Er übernimmt die Daten nur, wenn der Hash des Synchronisierungslayouts und die Größe übereinstimmen. Da der Avatar vor der Einrichtung aktiviert wird, werden `Awake` und `OnEnable` auf seinen Komponenten und Skripten weiterhin vor der Übernahme der Werte ausgeführt. Die Meldung erfolgt auch dann, wenn der Client die Nutzdaten verwirft. Vor 2026.4.0 wurde der Avatar während der Wartezeit aktiviert und anschließend wieder ausgeblendet.
 
 ## AAS-Menüeinträge und Parameternamen [#aas-menu-entries-and-parameter-names]
 
@@ -69,7 +67,7 @@ public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
 
 Ein Profil speichert nur gültige Parameter, die einem AAS-Menüeintrag zugeordnet sind. Kernparameter und von Animationskurven gesteuerte Parameter sind davon ausgenommen. Ein Parameter, der ausschließlich über Skripte, Driver oder OSC gesetzt wird, kann bei ausreichendem Bitbudget weiterhin synchronisiert werden, wird aber nie in einem Profil gespeichert.
 
-Beim Laden eines Profils setzt `ApplyAdvancedSettingsFileProfile(values)` jeden gespeicherten Wert über `SetParameter` und gibt ihn mit `SendAdvancedAvatarUpdate(name, value, markChange: false)` an das Menü weiter. Auf dieselbe Weise stellt `ApplyDefaultAASProfile()` die Standardwerte des Avatars ein.
+Beim Laden eines Profils setzt `ApplyAdvancedSettingsFileProfile(values)` jeden gespeicherten Wert über `SetParameter` und gibt ihn mit `SendAdvancedAvatarUpdate(name, value, markChange: false)` an das Menü weiter. Auf dieselbe Weise stellt `ApplyDefaultAASProfile()` die Standardwerte des Avatars ein. Das Spiel ruft diese Methode nur bei der Einrichtung des lokalen Avatars auf.
 
 ## Abfrage des Synchronisierungslayouts [#inspecting-an-avatar]
 

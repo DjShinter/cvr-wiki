@@ -2,7 +2,7 @@
 title: "CVR Advanced Avatar Settings Trigger"
 description: "Strefa wyzwalacza na lokalnym avatarze, która zmienia parametry Advanced Avatar Settings, gdy wskaźnik CVR Pointer wchodzi do strefy, pozostaje w niej lub ją opuszcza."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "0eb2b888ba3c"
+sourceHash: "989365eca0ba"
 ---
 
 Komponent dodaje do avatara strefę wyzwalacza, w której kontakt ze wskaźnikiem [CVR Pointer](cvr-pointer) zmienia parametr Advanced Avatar Settings (AAS). W trybie prostym wyzwalacz jednokrotnie nadpisuje wartość, a w trybie zaawansowanym wykonuje osobne listy zadań, gdy wskaźnik wchodzi do strefy, przebywa w niej lub ją opuszcza.
@@ -15,9 +15,9 @@ W menu Add Component komponent występuje pod nazwą „CVR Advanced Avatar Trig
 
 Klasa komponentu w grze dziedziczy po `CVRTrigger`. W metodzie `Start` wywołuje `TriggerToContact.Create`, które wyłącza komponent wyzwalacza i dodaje do tego samego obiektu GameObject odbiornik kontaktu `ContactReceiver`. Odbiornik działa tylko lokalnie i ma turkusowe gizmo.
 
-Gdy obiekt GameObject ma kolider, odbiornik przejmuje jego kształt, po czym gra wyłącza kolider, chyba że wykryje, że może z niego korzystać inny komponent. W razie braku kolidera odbiornik ma kształt prostopadłościanu o przesunięciu `areaOffset` i wymiarach `areaSize`. W obu przypadkach strefa porusza się wraz z kością lub obiektem GameObject, które są względem niej nadrzędne w hierarchii.
+Gdy obiekt GameObject ma kolider, odbiornik przejmuje kształt pierwszego kolidera. Kształt Box Collider, Sphere Collider lub Capsule Collider pozostaje bez zmian, a każdy inny kolider zastępuje kapsuła dopasowana do jego granic. Następnie gra wyłącza kolider, chyba że wykryje, że może z niego korzystać inny komponent. W razie braku kolidera odbiornik ma kształt prostopadłościanu o przesunięciu `areaOffset` i wymiarach `areaSize`. W obu przypadkach strefa porusza się wraz z kością lub obiektem GameObject, które są względem niej nadrzędne w hierarchii.
 
-Gra przypisuje wartości `isLocalInteractable` i `isNetworkInteractable` odpowiednio do pól `allowSelf` i `allowOthers` odbiornika, a wartości z `allowedTypes` wykorzystuje jako jego tagi kolizji.
+Gra przypisuje wartości `isLocalInteractable` i `isNetworkInteractable` odpowiednio do pól `allowSelf` i `allowOthers` odbiornika. W trybie zaawansowanym odbiornik filtruje wskaźniki według `allowedPointer`, jeśli lista zawiera wpisy, a w przeciwnym razie według `allowedTypes`. Uwzględnia tylko pierwszych 16 wpisów i pomija wielkość liter. W trybie prostym odbiornik działa bez filtra, więc wyzwalacz reaguje na każdy wskaźnik, także na te, które gra dodaje do każdego avatara. Dotyczy to również dłoni i palców lokalnego avatara, gdy włączono `isLocalInteractable`. Strona [CVR Pointer](/cck/components/cvr-pointer) opisuje te wskaźniki, łączny limit 256 wskaźników i wyzwalaczy na lokalnym avatarze oraz konfiguracje, które przestały działać po zastąpieniu koliderów Unity tym systemem w wersji 2026r181.
 
 ## Pola [#fields]
 

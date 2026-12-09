@@ -2,7 +2,7 @@
 title: "Creación de scripts con ayuda de IA"
 description: "Reglas del entorno aislado, prompt de sistema listo para pegar y lista de comprobación para generar scripts de WASM de CVR que compilen y funcionen con Claude, Gemini, ChatGPT o un modelo local de Ollama."
 tags: [wasm, ai, authoring]
-sourceHash: "f7555d36c612"
+sourceHash: "74bbd85c48e0"
 ---
 
 Para que un asistente de IA pueda escribir scripts de WASM de CVR que funcionen, primero necesita saber qué permite el entorno aislado. Esta guía reúne el prompt de sistema y la referencia de la API específica de CVR que se le proporcionan al asistente, además de una lista para revisar el resultado. La mayoría de los fallos se deben a que falta `[ExternallyVisible]`, se aplican convenciones de VRChat o se usan llamadas exclusivas de los mundos en scripts de props o avatares.
@@ -88,7 +88,11 @@ inside Wasmtime under the ChilloutVR client. Constraints you MUST respect:
     documentation for those types (Camera, Mesh, NavMeshAgent, etc.).
     Only the CVR-specific surface listed in
     https://cvr.wiki/wasm/ai-assisted-authoring#cvr-specific-binding-surface-snapshot
-    needs special treatment.
+    needs special treatment. Write the Unity 2022 member names the CCK
+    module offers (Rigidbody.velocity, drag, angularDrag, PhysicMaterial,
+    TMP_Text.enableWordWrapping); the game maps them to the Unity 6
+    members. Unity 6 names such as linearVelocity, linearDamping or
+    PhysicsMaterial do not compile.
 12. Fetch pages as Markdown by adding .md to the address, for example
     https://cvr.wiki/wasm/prop-scripting.md. Rendered pages may come back
     summarized without code blocks.

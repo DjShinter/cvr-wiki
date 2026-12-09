@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "Stelt via animeerbare slots materiaaleigenschappen in op een of meer renderers, met maximaal zestien materialen per component."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "832fd6a703a7"
+sourceHash: "ae755ef83581"
 ---
 
 De component CVR Material Driver biedt zestien animeerbare slots met elk vier floats. Elk slot is te koppelen aan één eigenschap van één materiaal op een renderer. Zo kan een animatie een specifiek materiaal op een mesh aansturen, ook als meerdere materialen van die mesh dezelfde shader gebruiken.
@@ -44,9 +44,7 @@ Bij elke `Update` krijgt elke resterende taak de waarden uit het bijbehorende sl
 
 Het spel schrijft rechtstreeks naar het gedeelde materiaal van de renderer. Doordat de aanroep van `Renderer.materials` achterwege blijft, ontstaat er geen aparte kopie per aangestuurde renderer. De wijziging is daardoor ook zichtbaar op andere renderers binnen dezelfde content die dat materiaal gebruiken.
 
-:::note[Vooruitblik op public-nightly]
-Sinds build 26961388 (2026-11-27) krijgt niet elke geladen avatar of prop meer een eigen kopie van elk materiaal. Als de experimentele instelling `ExperimentalContentFilterMinimalInstancing` aanstaat, wat standaard het geval is, kopieert het spel een materiaal alleen als het een rendertextuur gebruikt, als de content een Lua- of WASM-script bevat of als het contentfilter van de kijker de shaders vervangt. In alle andere gevallen gebruiken alle geladen exemplaren van dezelfde avatar of prop de gedeelde materiaalasset uit de bundel. Omdat CVR Material Driver naar dat gedeelde materiaal schrijft, kunnen de waarden zichtbaar worden op elk exemplaar van de avatar of prop in de instantie, ook als de Animator van slechts één exemplaar die waarden aanstuurt.
-:::
+Het spel geeft geladen avatars en props niet voor elk materiaal een eigen kopie. Met de experimentele instelling `ExperimentalContentFilterMinimalInstancing` aan, zoals standaard het geval is, kopieert het spel een materiaal alleen als het een rendertextuur gebruikt, als de content een Lua- of WASM-script bevat of als het contentfilter van de kijker de shaders ervan vervangt. In alle andere gevallen gebruiken alle geladen exemplaren van dezelfde avatar of prop het gedeelde materiaal uit de bundel. Waarden die de Material Driver schrijft, kunnen daardoor zichtbaar worden op elk exemplaar van de avatar of prop in de instantie. Vóór 2026.4.0 had elk geladen exemplaar eigen materialen en trad dit effect niet op.
 
 ## Verwante onderwerpen [#related]
 

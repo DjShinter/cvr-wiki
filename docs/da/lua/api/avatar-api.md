@@ -3,7 +3,7 @@ title: "AvatarAPI"
 description: "Den globale værdi AvatarAPI og objektet Avatar giver adgang til avatarens identitet, højde, knogler, Animator-parametre og billede."
 tags: [lua, api, avatar]
 source: "ABI_RC.API.Avatar (Assembly-CSharp.dll)"
-sourceHash: "09544e088ea5"
+sourceHash: "0be8ec55795d"
 ---
 
 `AvatarAPI` giver adgang til den lokale spillers avatar via `AvatarAPI.LocalAvatar` og til den avatar, scriptet kører på, via `AvatarAPI.CurrentAvatar`. Et [Avatar](#avatar)-objekt giver scriptet adgang til avatarens id, højde, humanoide knogler og Animator-parametre samt mulighed for at anmode om dens billede. De callbacks, som spillet kalder, når avataren indlæses eller fjernes, er beskrevet under [Avatarhændelser](./events#avatar-events).
@@ -58,9 +58,7 @@ Et `Avatar`-objekt er tilgængeligt via `AvatarAPI` eller via egenskaben `Player
 
 `SetParameter` følger de samme regler som de øvrige [metoder til ændring af parametre](/avatars/parameter-setters/), så spillet ignorerer forsøg på at skrive til skrivebeskyttede [kerneparametre](/avatars/animator-parameters/) som `MovementX` og `GestureLeft` uden at give besked. Når scriptet skriver til den lokale spillers avatar, går kaldet gennem `PlayerSetup.ChangeAnimatorParam`, så andre spillere modtager de synkroniserede parameterværdier, og AAS-menuen opdateres. Ændrer scriptet en parameter på en anden spillers avatar, gælder ændringen kun på den lokale klient.
 
-:::note[Kommende ændring i public-nightly]
-Fra build 27075534 (2026-12-02) springer `SetParameter` skrivningen til en parameter af typen float, int eller bool over, hvis værdien svarer til den, spillet sidst skrev til parameteren. Det gælder, selv om værdien i Animator i mellemtiden er ændret direkte, f.eks. med en skrivemetode på `Animator` fra Lua. Triggerparametre udløses fortsat ved hvert kald. Brug kun én skrivemetode pr. parameter, hvis det skal have virkning at skrive samme værdi igen. Reglerne er beskrevet under [Ændring af avatarparametre](/avatars/parameter-setters/).
-:::
+springer `SetParameter` skrivningen til en parameter af typen float, int eller bool over, hvis værdien svarer til den, spillet sidst skrev til parameteren. Det gælder, selv om værdien i Animator i mellemtiden er ændret direkte, f.eks. med en skrivemetode på `Animator` fra Lua. Triggerparametre udløses fortsat ved hvert kald. Brug kun én skrivemetode pr. parameter, hvis det skal have virkning at skrive samme værdi igen. Reglerne er beskrevet under [Ændring af avatarparametre](/avatars/parameter-setters/).
 
 Adgangskontrollen tillader kaldet for alle scripttyper uanset ejer, så både verdensscripts og propscripts kan ændre parametre på den lokale avatar.
 

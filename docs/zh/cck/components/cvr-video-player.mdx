@@ -1,9 +1,9 @@
 ---
 title: "CVR Video Player"
-description: "供世界和道具使用的网络同步视频播放器，提供播放列表、内置界面、多种音频模式和播放事件。"
+description: "供世界和道具使用的网络同步视频播放器，涵盖播放列表、内置界面、音频模式、播放事件、自主观看、URL 信任规则、解码器和控制权限。"
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "41ad1fa5f090"
+sourceHash: "22e5cf555604"
 ---
 
 CVR Video Player 为世界和道具提供同步视频播放功能。播放器将画面渲染到 RenderTexture，可显示内置的视频库界面，并可按 Direct、Audio Source 或 Room Scale 模式输出音频。播放开始、结束或暂停时，以及 URL 变化时，播放器均会触发相应的 UnityEvent。
@@ -25,13 +25,9 @@ CVR Video Player 为世界和道具提供同步视频播放功能。播放器将
 | `ProjectionTexture` | `RenderTexture` | 无 | 视频画面输出到这张纹理，可通过 Inspector 中的 Create Sample Render Texture 按钮创建。视频保持原有宽高比，必要时用黑边填充纹理中未被画面占用的区域。 |
 | `subtitleTextComponents` | `List<Text>` | 空 | CCK 用此字段指定显示字幕的文本组件。当前游戏版本没有对应字段，字幕由播放器自己的界面显示。 |
 
-:::note[public-nightly 分支预览]
-自构建版本 27128313（2026 年 12 月 3 日）起，使用 VLC 解码器时，`localPlaybackSpeed` 也能调整播放速度。此前 VLC 只接受与当前速度相同的值，因而始终以正常速度播放。两种解码器现在都会在请求速度与当前速度相差不超过 0.005 时跳过调速，VLC 也已改用精确定位，取代原先的快速定位。
-:::
+`localPlaybackSpeed` 对两种解码器均有效。请求速度与当前速度相差不超过 0.005 时，游戏会跳过调速。VLC 解码器改用精确定位，取代原先的快速定位。2026.4.0 之前，VLC 会忽略播放速度设置，始终以正常速度播放。
 
-:::note[public-nightly 分支预览]
-自构建版本 27128313（2026 年 12 月 3 日）起，启用 Network Sync 后，开始观看的客户端会等待游戏服务器回复同步请求，收到拒绝回复后才会在本地播放原有 URL 对应的视频。暂停非直播视频时，或在暂停期间执行同步定位时，播放器都会立即将当前播放进度发给实例。播放器通过跳转修正一次进度偏差后，会至少间隔 5 秒再进行下一次此类修正。
-:::
+启用 Network Sync 后，开始观看的客户端会等待游戏服务器回复同步请求，收到拒绝回复后才会在本地播放原有 URL 对应的视频。暂停非直播视频时，或在暂停期间执行同步定位时，播放器都会立即将当前播放进度发给实例。播放器通过跳转修正一次进度偏差后，会至少间隔 5 秒再进行下一次此类修正。
 
 ## 音频 [#audio]
 
@@ -73,9 +69,7 @@ Room Scale 模式可为扬声器指定以下声道（`AudioChannelMaskFlags`）�
 | `pausedPlayback` | 播放器进入暂停状态时。 |
 | `setUrl` | 播放器设定新 URL 时。 |
 
-:::note[public-nightly 分支预览]
-自构建版本 27128313（2026 年 12 月 3 日）起，若视频加载完成时播放器处于暂停状态，播放器会保持暂停，此时触发的事件为 `pausedPlayback`，取代原先的 `startedPlayback`。使用 VLC 解码器时，音频会在开始播放前一直保持静音。
-:::
+若视频加载完成时播放器处于暂停状态，播放器会继续暂停，此时会触发 `pausedPlayback`，不会触发 `startedPlayback`。使用 VLC 解码器时，音频也会一直保持静音，直至开始播放。
 
 游戏中还定义了 `subtitleChange` 事件，字幕切换到另一行时触发，CCK 组件暂未公开此事件。所有事件均须通过内容过滤器对 UnityEvent 的检查。
 
@@ -91,14 +85,74 @@ UnityEvent 可调用 CCK 提供的 `Play()`、`Pause()`、`Previous()`、`Next()
 | `SetMaxResolution(int)` | 设置视频流的分辨率上限，最低可设为 144，最高可设为 1440 或更高，默认为 720p。 |
 | `SetYTAudioOnly(bool)` | 设置是否仅使用音频流。 |
 | `SetBuiltinWhitelistUrl(string)` | 设置 URL，若该 URL 未列入内置白名单，则设置失败。 |
-| `SetControlPermission(permission)` | 通过 `ControlPermission` 指定哪些玩家可以操作播放器。 |
+| `SetControlPermission(permission)` | 指定哪些玩家可以操作播放器，详见[控制权限](#control-permission)。CCK 和 Lua 均无法调用。 |
 | `IsPlaying`、`PlayerState`、`Time`、`CurrentVideoUrl`、`CurrentPlaylist`、`CurrentPlaylistVideo` | 用于读取播放状态、进度和当前视频等信息的属性，其中大多数在播放器初始化之前返回 `null`。 |
 
-在本地设置 URL 的操作每 20 秒最多可调用 10 次。URL 若未获 URL 策略信任，则须经玩家确认后才能播放。
+在本地设置 URL 的操作每 20 秒最多可调用 10 次，超过 2000 个字符的 URL 会被拒绝。URL 是否立即播放取决于观看者的[自动播放设置](#trusted-urls-and-auto-play)。
+
+## 观看机制 [#watching]
+
+每位玩家可分别选择观看哪些视频播放器。开始观看前，播放器不会加载或播放任何内容，但仍会跟踪实例中的 URL 和播放状态。对尚未观看的播放器执行 Play 或 Pause 只会记录状态。
+
+视频播放器启动时，如果观看者的一般设置允许自动观看该类内容，就会自动开始观看。世界播放器默认允许，道具播放器默认关闭，因此道具播放器会保持静音，直到有人点击其界面中的 Watch。自行设置 URL 也会开始观看。游戏端组件的 `watchByDefault` 字段（默认 `true`）可用于关闭自动观看，但 CCK 不会序列化此字段，因此已上传的播放器始终遵循观看者的设置。
+
+## 受信任的 URL 与自动播放 [#trusted-urls-and-auto-play]
+
+URL 能否在无需确认的情况下播放取决于观看者是否信任其主机，具体行为由 General 设置下的 Auto Play 决定。
+
+| Auto Play | 值 | 行为 |
+|---|---|---|
+| Only Trusted URLs | `0`（默认） | 主机在观看者的信任列表或内置信任列表中时立即播放，其他 URL 必须先确认。 |
+| Always Ask | `1` | 所有 URL 均须先确认。 |
+| Always Allow | `2` | 所有 URL 均可直接播放，HUD 会显示不受信任的主机。 |
+
+确认提示会显示加载 URL 的玩家和完整 URL，并提供 Watch 和 Deny 选项。提示同时出现在播放器界面及菜单通知中，菜单通知会保留 60 秒。选择 Deny 会停止观看该播放器。观看者手动输入的 URL 无需确认，从播放列表选取的 URL 则仍遵循确认规则。所有 URL 必须使用 `http`、`https`、`rtsp`、`rtspt` 或 `rtmp`。
+
+内置信任列表包含 `*.youtube.com`、`*.youtu.be`、`*.vivo.sx`、`*.twitch.tv`、`*.soundcloud.com`、`*.chilloutvr.net`、`*.streamable.com`、`*.vimeo.com`、`*.dailymotion.com`、`*.google.com`、`*.googlevideo.com`、`*.vrcdn.live`、`*.vrcdn.video`、`kick.com` 和 `mixcloud.com`。`SetBuiltinWhitelistUrl` 只检查此列表。
+
+### 受信任主机的匹配语法 [#trusted-host-syntax]
+
+玩家的信任主机列表保存在游戏设置中，通过播放器提示设为信任的主机也会加入列表。匹配前会将 URL 转为小写，每个条目仅与主机部分匹配，路径不参与匹配。
+
+| 条目 | 匹配范围 |
+|---|---|
+| `example.com` | 仅匹配该主机。条目应使用小写。 |
+| `*.example.com` | 匹配 `example.com` 及其任意子域名。出现在其他位置的 `*` 匹配任意字符序列。 |
+| `^media[0-9]+\.example\.com$` | 不区分大小写的正则表达式匹配，适用于以 `^` 开头且以 `$` 结尾的条目。 |
+
+该设置保存为 JSON 字符串列表。手动编辑时，正则表达式中的反斜杠需写成两个。仅在当前会话允许的主机会在加入其他实例后清除。当前版本没有屏蔽列表，所有未受信任的主机均按 Auto Play 规则处理。
+
+## 控制权限 [#control-permission]
+
+同步播放器的控制权限由 `VideoPlayerLockOption` 指定。玩家可在播放器界面中选择，游戏服务器决定可选的级别和各玩家拥有的级别。玩家只能选择不高于自身的级别，且只有自身级别达到或超过当前设置的级别时才可更改。
+
+| 值 | 界面标签 |
+|---|---|
+| `1` | Everyone（默认） |
+| `2` | Group Members |
+| `4` | Instance Creator |
+| `8` | Prop Spawner |
+| `16` | Group Moderators |
+| `32` | Instance Moderators |
+| `64` | CVR Staff |
+
+游戏组件仍提供 `ControlPermission` 和 `SetControlPermission`，但 CCK 4.0.2 移除了 CCK 中的 `ControlPermission` 枚举，Lua 也无法再访问这两个成员，详见 [CCK 4.0.2 Lua 变更日志](/lua/changelog/cck-4-0-2)。因此无法从内容中设置控制权限。
+
+## 解码器 [#decoders]
+
+每位观看者可通过 Video Decoder 设置选择 AVPro（`0`，默认）、VLC（`1`）或 Disabled（`2`）。选择 Disabled 时，所有视频播放器都会在加载时移除。播放器在启动时读取设置，因此修改只对之后加载的播放器生效。除选择 Disabled 的情况外，以下两个用于指定解码器的启动选项会覆盖该设备上的设置。另有启动选项可禁用所有播放器。
+
+| 启动选项 | 效果 |
+|---|---|
+| `--force-avpro` | 始终使用 AVPro。 |
+| `--force-libvlc` | 始终使用 VLC。 |
+| `--disable-videoplayers` | 移除所有视频播放器，效果与 Disabled 相同。 |
+
+[Linux](/linux) 页面说明了哪些情况更适合使用 VLC。解码器由观看者自行选择，因此应使用两种解码器分别测试播放器。
 
 ## 支持的媒体格式 [#supported-media]
 
-播放功能由 AVPro Video 提供，支持的媒体格式和编解码器以 [AVPro 支持的媒体列表](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) 为准。
+使用 AVPro 时，支持的媒体格式和编解码器以 [AVPro 支持的媒体列表](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) 为准。使用 VLC 的观看者则采用 libVLC 自身支持的格式。
 
 ## 相关组件 [#related]
 
@@ -106,4 +160,4 @@ UnityEvent 可调用 CCK 提供的 `Play()`、`Pause()`、`Previous()`、`Next()
 
 ## 实现 [#source]
 
-实现位于 `Assembly-CSharp.dll`，涉及 `ABI.CCK.Components.CVRVideoPlayer`、`ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` 和 `ABI_RC.Core.Util.ContentFiltering.ContentPermissions`。
+实现位于 `Assembly-CSharp.dll`，涉及 `ABI.CCK.Components.CVRVideoPlayer`、`ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils`、`ABI_RC.VideoPlayer.Scripts.UrlPolicyManager`、`ABI_RC.VideoPlayer.Scripts.UrlPolicyEntry` 和 `ABI_RC.Core.Util.ContentFiltering.ContentPermissions`。

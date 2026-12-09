@@ -3,7 +3,7 @@ title: "CVR World"
 description: "Pangunahing component na kailangan sa bawat pag-upload ng world. Saklaw nito ang mga spawn point, respawn height, reference camera at mga opsyonal na setting para sa mga patakaran, paggalaw, gravity at collision."
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
-sourceHash: "6731adc1e799"
+sourceHash: "69562181b912"
 ---
 
 Kailangan ng bawat world ng eksaktong isang `CVRWorld`, na tumutukoy kung saan mag-spawn at mag-respawn ang mga manlalaro at kung aling mga setting ng camera ang gagamitin. I-on ang Use Advanced Settings upang makontrol din ng component ang mga patakaran ng world, ang mga value para sa paggalaw at gravity, at ang layer collision matrix.
@@ -16,7 +16,7 @@ Kapag in-edit ang component, nagdaragdag ito sa GameObject nito ng [CVR Asset In
 
 | Pangalan | Uri | Default (CCK) | Paglalarawan |
 | --- | --- | --- | --- |
-| `referenceCamera` | `GameObject` | wala | Camera na pinagmumulan ng mga setting at mga Steam Audio listener component na kinokopya sa mga camera ng manlalaro. Kapag walang nakatalagang reference camera, ginagamit ang mga default na value ng camera. |
+| `referenceCamera` | `GameObject` | wala | Camera na pinagmumulan ng mga setting at mga Steam Audio listener component na kinokopya sa mga camera ng manlalaro. Hindi kinokopya ang culling mask, kaya palaging nakikita ng mga manlalaro ang lahat ng layer maliban sa mga nakalaan sa laro (tingnan ang [Mga Layer](/cck/layers)). Kapag walang nakatalagang reference camera, ginagamit ang mga default na value ng camera. |
 | `spawns` | `GameObject[]` | walang laman | Mga spawn point na nagtatakda ng posisyon at rotation. Inaalis ang mga entry na walang laman sa pag-load. Kung walang natirang spawn point, ginagamit ang transform ng `CVRWorld`. |
 | `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) o `Random` (2). |
 | `spawnRadius` | `float` | `0.5` | Random na offset mula sa spawn point. `0.5` ang paunang value kapag idinagdag ang component, at hanggang 0 lang ito maaaring ibaba. |
@@ -100,6 +100,10 @@ Kasama rin sa build ng laro ang mga method na nasa talahanayan.
 | `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Pinangangasiwaan ang talaan ng mga instance ng [CVR Video Player](cvr-video-player). |
 | `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Ibinabalik ang mga aktuwal na limitasyon ng taas para sa respawn. |
 | `GetReferenceCamera()` | Ibinabalik ang `Camera` na nasa `referenceCamera`, kung mayroon (CCK). |
+
+## Distansiya mula sa origin [#distance-from-the-origin]
+
+Pinananatili ng laro ang mga manlalaro sa loob ng 50,000 m mula sa origin ng world. Tinatanggihan ang teleport na lalampas sa distansiyang iyon, at nire-respawn ang manlalaro o seat na mapunta sa labas nito. Nakalista ang iba pang limitasyong ipinapatupad ng laro sa [Mga Limitasyon sa Content](/cck/content-limits).
 
 ## Mga kaugnay na pahina [#related]
 
