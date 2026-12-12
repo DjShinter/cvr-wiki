@@ -45,6 +45,14 @@ With Network Sync on, a player who starts watching doesn't play the URL it alrea
 
 Room scale speakers use these channel types (`AudioChannelMaskFlags`): `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft`, `SideRight`.
 
+:::note[Coming in public-nightly]
+Since build 27348824 (2026-12-12), the VLC decoder keeps the video's own channel count (up to eight) instead of converting it to the viewer's speaker setup. In `RoomScale` each speaker plays its matching channel and stays silent when the video doesn't have that channel, so a stereo video only comes out of `FrontLeft` and `FrontRight` and a mono video only out of `FrontCenter`. In `Direct` and `AudioSource` modes, surround audio is mixed down when the viewer's output is stereo or mono.
+:::
+
+:::note[Coming in public-nightly]
+Since build 27348824 (2026-12-12), the audio source VLC creates in `AudioSource` mode sits exactly at the position and rotation of `customAudioSource`, where before the template's local offset was applied a second time. VLC also writes the player volume (0 to 1) to its audio sources every frame while a video plays, your room scale speakers included, so a volume you set or animate on those `AudioSource` components is overwritten.
+:::
+
 ## Playlists
 
 `entities` is a `List<CVRVideoPlayerPlaylist>`. Each playlist has a `playlistTitle`, a `playlistThumbnailUrl` and its `playlistVideos`, and each video in it (`CVRVideoPlayerPlaylistEntity`) has these fields:
@@ -106,6 +114,10 @@ A URL only plays without asking when the viewer trusts its host, and the Auto Pl
 | Always Allow | `2` | Every URL plays without asking, and the HUD shows the host of an untrusted one. |
 
 The question shows who loaded the URL and the full URL, in the player UI and as a menu notification that stays for 60 seconds, with Watch and Deny. Deny stops you watching that player. A URL you type in yourself, rather than one from a playlist, never asks. Every URL must use `http`, `https`, `rtsp`, `rtspt` or `rtmp`.
+
+:::note[Coming in public-nightly]
+Since build 27348824 (2026-12-12), a URL set with `SetUrl` from a UnityEvent no longer counts as one you entered yourself when the player handles it locally, which happens when Network Sync is off or you aren't connected to the game server. It follows the viewer's Auto Play setting like a playlist URL: an untrusted host asks first under Only Trusted URLs, every URL asks under Always Ask, and Always Allow still plays it straight away. The prompt and the player log name `UNITY_EVENT_CALL` as the requester.
+:::
 
 The built-in list trusts `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `kick.com` and `mixcloud.com`. `SetBuiltinWhitelistUrl` checks against this list only.
 
