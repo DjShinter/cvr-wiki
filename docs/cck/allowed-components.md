@@ -73,6 +73,10 @@ On props a `Canvas` must be in World Space, and on avatars and props a `Camera` 
 | Vegetation Studio Pro | | | `VegetationSystemPro`, `VegetationStudioManager`, `TerrainSystemPro`, `ColliderSystemPro`, the mask, touch react, mesh terrain and baking types, and `MapMagicInfiniteTerrain` |
 | Environment packages | | | Beautify (`Beautify`), Dynamic Fog and Mist, Volumetric Fog and Mist, Azure Sky (`Azure*` controllers and `AzureWeatherZone`), AQUAS (all 23 `AQUAS_` types), The Vegetation Engine (`TVEManager`, `TVEElement`, `TVEPrefab` and the `TVEGlobal*` types) |
 
+:::note[Coming in public-nightly]
+Since build 27348824 (2026-12-12), 87 world rules are gone: all 40 Cinemachine types, `GroupWeightManipulator`, `Beautify`, the 16 Dynamic Fog and Mist and Volumetric Fog and Mist types, and the 29 Gaia and Procedural Worlds types. The filter destroys these components when the world loads, so camera rigs, fog and post effects built on them stop working, and a `Beautify` on the reference camera is no longer copied to the player camera. Azure Sky, AQUAS, The Vegetation Engine and Vegetation Studio Pro keep their rules.
+:::
+
 For Magica Cloth 2, the cloth type decides the category: Bone Cloth and Bone Spring count as dynamic bones, Mesh Cloth as dynamic mesh.
 
 ## Viewer filter categories
@@ -97,6 +101,10 @@ Every player decides, separately for friends and for everyone else, which of the
 ## Unity Event targets
 
 Persistent calls on the UnityEvents of these components are checked when the content loads: [CVR Attachment](/cck/components/cvr-attachment), [CVR Interactable](/cck/components/cvr-interactable) (Method Call operations and the seat events), [CVR Snapping Point](/cck/components/cvr-snapping-point), [CVR Video Player](/cck/components/cvr-video-player), [Combat System](/cck/components/combat-system), [Game Instance Controller](/cck/components/game-instance-controller), [Object Health](/cck/components/object-health), the uGUI and TextMeshPro controls, `MPImage`, `SVGImage`, `EventTrigger`, `MagicaAvatar`, `MagicaPhysicsManager`, `RCC_UIDashboardObjects`, the Final IK `InteractionObject` and `VRIK` footstep events, Cinemachine camera events and `AzureTimeController`.
+
+:::note[Coming in public-nightly]
+Since build 27348824 (2026-12-12), the Cinemachine camera events drop out of this list, because the Cinemachine components themselves are no longer allowed.
+:::
 
 A call survives only if it has a target, the target's exact type and method are on `ABI_RC.Core.Util.UnityEventsHelper.AllowedEventFunctions` for this content type, and the target object sits inside the same avatar, prop or world. Anything else is switched off (its call state set to Off), not deleted. Properties below are their setters, which is how the Unity Event dropdown shows them. Old Rigidbody names are upgraded on load: `drag` becomes `linearDamping` and `angularDrag` becomes `angularDamping`, and the GameObject `active` setter becomes `SetActive`.
 

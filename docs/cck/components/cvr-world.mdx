@@ -22,6 +22,10 @@ When you edit the component it adds a [CVR Asset Info](cvr-asset-info) of type W
 | `respawnHeightY`         | `int`              | `-25`         | Players that fall below this world Y are respawned (see below).   |
 | `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn`     | Intended for objects below the respawn height: `Respawn` (1) or `Destroy` (2). The current game build doesn't read it. |
 
+:::note[Coming in public-nightly]
+Since build 27348824 (2026-12-12), a world without a usable `referenceCamera` always gets HDR on the player camera. Before, the default camera values left HDR as it was, so it could carry over from the previous world's reference camera.
+:::
+
 The editor also has an editor-only `portalReferenceTransform` for the portal preview. When it's empty, the preview uses the first spawn point, then the world object.
 
 :::note
@@ -47,6 +51,10 @@ These only apply when `useAdvancedSettings` is on. Otherwise the game falls back
 | `highlightProfile`             | `HighlightProfile` | none    | Highlight Plus profile for interactable outlines. Shown only when the Highlight Plus add-in is present. Falls back to the default profile. |
 
 Active rules (no flight, no props, no portals, no nameplates, no zoom, modified physics) are listed for players in the game menu.
+
+:::note[Coming in public-nightly]
+Since build 27348824 (2026-12-12), turning `enableZoom` off only disables the zoom input. The desktop view, UI and interaction cameras keep the player's own field of view setting instead of being forced to 60 degrees.
+:::
 
 `enableBuilder` is still serialized but hidden and unused. The old `fov` field is gone, since field of view is now a player accessibility setting.
 
