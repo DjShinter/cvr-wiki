@@ -23,6 +23,10 @@ It requires a [CVR Asset Info](cvr-asset-info) on the same GameObject (`[Require
 | `RightHand` | 3 |
 | `Hips` | 4 |
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), other players hear your voice up to a fixed 15 m from the voice position, with no player setting left to change that falloff distance. The old directional focus options are replaced by an optional focus ring, off by default: voices within its radius (2 m by default) play at full volume and fade over 1.5 m to the outside volume (10% by default).
+:::
+
 ## Avatar Customization
 
 Overrides (Animation Overrides) is a serialized `AnimatorOverrideController` you use to replace individual default animations. See [Override slots and layers](/avatars/override-slots-and-layers).
@@ -146,6 +150,10 @@ The game fills these in at runtime, and they aren't meant to be set in the edito
 | `restMeasurements` | Hidden rest pose measurements (eye and voice height, view and voice rest points). |
 
 `GetViewWorldPosition()`, `GetViewRelativePosition()` and `GetVoiceWorldPosition()` ask the wearer's player rig first and only fall back to `viewPosition` and `voicePosition` when there is no rig.
+
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), these methods and the internal avatar height lookup go through the descriptor's own `Player`. An avatar that isn't tied to a player returns its own `viewPosition` and `voicePosition` (relative to its transform for the world positions) instead of borrowing the local player's rig.
+:::
 
 ## Related
 

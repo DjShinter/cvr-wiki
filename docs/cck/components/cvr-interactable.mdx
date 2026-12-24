@@ -120,6 +120,10 @@ Each trigger runs a list of operations, and most of them act on a Targets list o
 | Teleport Object | Target Location | Moves the targets to the location's position and rotation. |
 | Delete Game Object | Target, To Destroy: Target or Children | Destroys the target or its children. |
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), Set Component Active skips an empty entry in Targets instead of applying the previous target's components again. A networked Spawn Object that receives fewer sync IDs than it needs generates new ones for the rest instead of failing.
+:::
+
 ### Player
 
 | Action | Settings | Effect |
@@ -144,6 +148,10 @@ Every animator action uses the first Animator on each target, plus a Parameter N
 | Set Animator Bool Random | True Chance (0.0 to 1.0) | Random bool. |
 | Set Animator Float / Int By Var | Variable Buffer Value | Copies a variable buffer's value. |
 | Set Animator Bool / Int / Float By APF | | Sets the parameter from the APF value that fired the trigger. |
+
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), Set Animator Bool Value skips a parameter that an animation curve controls, the same way the float and int value, random, By Var and By APF actions do.
+:::
 
 ### Variables, APF and properties
 

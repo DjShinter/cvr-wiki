@@ -47,6 +47,10 @@ The `Damage` component doesn't apply anything itself. The receiving `Health` com
 
 For falloff, the distance is measured from the damage source to the receiver and clamped to `falloffDistance`. When the receiver is the Combat System, the local player's position is used.
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), every particle collision event the receiver gets applies `damageAmount` and starts damage over time, without first matching it against the particle buffer. Falloff is skipped when `falloffDistance` is `0` or less, and a multiplier of `0` in `Stack` mode no longer causes a division by zero.
+:::
+
 A downed receiver takes no damage. In the Combat System, damage from players on your own team is ignored unless friendly fire is on.
 
 ## Related

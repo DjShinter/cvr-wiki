@@ -26,6 +26,10 @@ The component runs with a high `DefaultExecutionOrder (16000)` so that it update
 | Collision With Player | `CollisionWithPlayer` | Default `DisableWhileHeld`. Same values as on [CVR Pickup Object](cvr-pickup-object): `DisableWhileHeldAndColliding`, `DisableWhileHeld`, `DontDisable`. |
 | On Attach / On DeAttach | `UnityEvent` | Called when the attachment is made or released. Calls back into the component itself are disabled at `Start` through `UnityEventsHelper.DisableCallsToSelf`. |
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), an empty Snapping Point Types list accepts every snapping point type. Before, an empty list matched none, so add the types you want if the attachment should only snap to some points.
+:::
+
 `AttachmentType` values:
 
 | Value | Matches against |

@@ -32,6 +32,10 @@ The inspector groups the fields into Rules, Grip and Snap, and Physics.
 | `snappingReferences` | `List<SnappingReference>` | empty   | Points on the pickup that can snap to a [CVR Snapping Point](cvr-snapping-point). Each has `referencePoint` (`Transform`) and `allowedType` (`string`, matched against the snapping point's type). |
 | `ikReference`        | `Transform`               |         | Optional IK target for posing the hand while held. |
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), a pickup that loads while the player is in VR remembers its `[Desktop]` grip origin, so switching to desktop afterwards uses the desktop pose. Before, the desktop pose only applied when the pickup loaded in desktop mode.
+:::
+
 ### Physics
 
 | Name                    | Type                  | Default                        | Description |

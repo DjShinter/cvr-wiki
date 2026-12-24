@@ -45,6 +45,10 @@ With Network Sync on, a player who starts watching doesn't play the URL it alrea
 
 Room scale speakers use these channel types (`AudioChannelMaskFlags`): `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft`, `SideRight`.
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), the video player volume ducks by about 6 dB while a player whose voice reaches you at a quarter of full gain or more is talking, together with the avatar, prop and world volumes. Players can turn this off with an experimental audio setting that is on by default.
+:::
+
 ## Playlists
 
 `entities` is a `List<CVRVideoPlayerPlaylist>`. Each playlist has a `playlistTitle`, a `playlistThumbnailUrl` and its `playlistVideos`, and each video in it (`CVRVideoPlayerPlaylistEntity`) has these fields:
@@ -106,6 +110,10 @@ A URL only plays without asking when the viewer trusts its host, and the Auto Pl
 | Always Allow | `2` | Every URL plays without asking, and the HUD shows the host of an untrusted one. |
 
 The question shows who loaded the URL and the full URL, in the player UI and as a menu notification that stays for 60 seconds, with Watch and Deny. Deny stops you watching that player. A URL you type in yourself, rather than one from a playlist, never asks. Every URL must use `http`, `https`, `rtsp`, `rtspt` or `rtmp`.
+
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), trusting a host from the prompt, for good or for the session, uses the URL that prompt showed, even if a newer URL arrived over the network while it was open.
+:::
 
 The built-in list trusts `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `kick.com` and `mixcloud.com`. `SetBuiltinWhitelistUrl` checks against this list only.
 

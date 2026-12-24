@@ -61,6 +61,10 @@ The CCK's `Team` class also serializes `teamMemberReadyEvent` and `teamMemberUnR
 | `roundEnded`   | A round ends, followed by the winning team's `teamWinRoundEvent`.    |
 | `gameEnded`    | The game ends, followed by the winning team's `teamWinGameEvent`.    |
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), a new round resets each team's score to its `startingScore` instead of `0`.
+:::
+
 These serialized events go through the same content filter the game uses for other UnityEvents.
 
 ## Methods
@@ -88,6 +92,10 @@ If the same GameObject has an `Animator` with a controller assigned, the game wr
 | `teamScore0`, `teamScore1`, ... | Each team's current score, by position in `teams`.      |
 | `status`                      | Current game state: `0` waiting for players, `5` ready up, `7` round starting, `10` game in progress. |
 | `timer`                       | Round timer in seconds.                                   |
+
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), the `teamScore` parameters are written for every team whenever scores update, whether or not a scoreboard is linked. `TryJoinTeam` also ignores a negative index.
+:::
 
 ## Related
 

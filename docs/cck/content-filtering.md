@@ -52,6 +52,10 @@ The table lists what each filter removes, the `Removable` flag it sets on the co
 | `CustomShaders` | `CustomShaders` (262144) | Nothing is removed; shaders are replaced (see below) | 2 | 2 |
 | `Scripts` | `Scripts` (524288) | Lua scripts don't start | 1 | 1 |
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), the `LongRangeAudio` filter no longer removes audio sources with a Spatial Blend below `1`. Avatar and prop sources from content whose long range audio the viewer filters stay in place and are flagged as short range for the spatializer, which the game configures with a 15 m limit for them.
+:::
+
 When a player chooses **Show** on an avatar in self moderation, cameras, lights, dynamic bones, dynamic mesh, dynamics colliders and scripts stay even if the filter would remove them. Audio, particles, colliders and shader filtering still apply.
 
 Scripts only matter on the scripting branches. On the default `public` branch the Lua and WASM components have no rule in the allow list, so they are removed from every avatar, prop and world.
@@ -98,6 +102,10 @@ The tags come from the content's metadata, set when it is uploaded: `Gore`, `Hor
 
 On avatars, [Advanced Tagging](/cck/components/cvr-avatar) lets you tag single GameObjects. In the instance pass every entry whose tags the viewer filters is destroyed and its `fallbackGameObject` is switched on. Entries tagged `Explicit` or `Gore` are also removed when the viewer has mature content disabled, and already in the source pass when the account hasn't unlocked it.
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), the pass that removes `Explicit` and `Gore` entries for accounts without the mature content unlock skips avatars whose `enableAdvancedTagging` is off, so a filled list on an avatar with Advanced Tagging disabled no longer removes anything there.
+:::
+
 ## Custom shader filtering
 
 When `CustomShaders` is filtered for an avatar or prop, every material in that copy gets its own instance, and the instance's shader is looked up again by name with `Shader.Find`. If a shader with that name is found, the material uses it. If not, it falls back to Unity's `Standard` shader. Materials used only by animation material swaps are included, so swaps can't bring the original shader back. The avatar preview in the menus only applies the particle and custom shader filters.
@@ -126,6 +134,10 @@ Every bundle gets a set of `ContentFixes` when it is mounted:
 | `ShaderReplacement` | 2 | Compatibility version `NotSpi` | Allows the shader replacement described above. |
 | `TerrainFoliage` | 4 | Bundles built with Unity 2019 | In worlds with terrain, grass that loaded as `Legacy Shaders/Diffuse` is switched back to the bundle's `Hidden/TerrainEngine/Details/WavingDoublePass` shader. |
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), the game reads the full Unity version from the bundle header instead of only checking for Unity 2019, and adds a `GammaTextColors` fix (value 8) to every bundle built before Unity 6. It turns on `keepGammaVertexColors` on each TextMeshPro text component in that content.
+:::
+
 Worlds built before Unity 6 also have their TextMeshPro materials looked up again by shader name.
 
 ## Material instancing
@@ -145,6 +157,10 @@ In practice, anything that writes to a shared material changes every copy in the
 | Worlds | A `Camera` without a target texture is disabled. Objects on reserved layers move to `Default` (see [Layers](/cck/layers)). A scene without a `CVRWorld` has all its UnityEvent calls disabled. |
 | Props | Objects on layers props may not use move to `Default` (see [Layers](/cck/layers)). |
 | Avatars | Every object moves to the local or remote player layer. |
+
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), every avatar and prop `AudioSource` is spatialized whatever its Spatial Blend, and the game hands the spatializer a range limit of 40 m for avatar sources and 80 m for prop sources. Each source gets its category priority (128 for avatars, 192 for props, 64 for worlds) once when it loads, and the game no longer puts it back every frame, so a priority that an animation or a world script sets later stays.
+:::
 
 ## Making your content survive the filter
 

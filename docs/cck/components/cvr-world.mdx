@@ -22,6 +22,10 @@ When you edit the component it adds a [CVR Asset Info](cvr-asset-info) of type W
 | `respawnHeightY`         | `int`              | `-25`         | Players that fall below this world Y are respawned (see below).   |
 | `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn`     | Intended for objects below the respawn height: `Respawn` (1) or `Destroy` (2). The current game build doesn't read it. |
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), the reference camera's `SteamAudioListener` is no longer copied field by field. The game copies only `applyReverb`, `reverbType`, `useAllProbeBatches` and `probeBatches` while the player's listener is disabled, then enables it again.
+:::
+
 The editor also has an editor-only `portalReferenceTransform` for the portal preview. When it's empty, the preview uses the first spawn point, then the world object.
 
 :::note
@@ -45,6 +49,10 @@ These only apply when `useAdvancedSettings` is on. Otherwise the game falls back
 | `enableDepthNormals`           | `bool`             | `false` | Intended to render depth normals for shaders. The current game build doesn't read it. |
 | `allowExtremeFarClippingPlane` | `bool`             | `false` | Copy the reference camera's far clip plane without the usual cap. Formerly `allowCustomFarClippingPlane`. |
 | `highlightProfile`             | `HighlightProfile` | none    | Highlight Plus profile for interactable outlines. Shown only when the Highlight Plus add-in is present. Falls back to the default profile. |
+
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), `enableZoom` only applies with `useAdvancedSettings` on. Without advanced settings desktop zoom is always allowed, whatever the field holds.
+:::
 
 Active rules (no flight, no props, no portals, no nameplates, no zoom, modified physics) are listed for players in the game menu.
 
@@ -70,6 +78,10 @@ Active rules (no flight, no props, no portals, no nameplates, no zoom, modified 
 
 If any of these values is NaN or infinite, the game logs a warning and uses the defaults for all of them. If any value differs from its default, the world is flagged as having modified physics.
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), applying the movement settings clamps `sprintMultiplier` to at least `0.01` and `jumpHeight` and `airFriction` to at least `0`. This also covers values set at runtime through `SetSprintMultiplier`, `SetJumpHeight` and `SetAirFriction`.
+:::
+
 ## Advanced settings: collision matrix
 
 | Name                       | Type                             | Description                                                    |
@@ -78,6 +90,10 @@ If any of these values is NaN or infinite, the game logs a warning and uses the 
 | `collisionMatrix`          | `List<CVRCollisionListWrapper>`  | Triangular table of which layers collide with the content layers 16 to 31. All `true` by default. |
 
 `CaptureCollisionMatrix()` fills the table from the project's current physics settings. Collisions with layer 8 (the local player) also update the player controller's collision layers. Without a custom matrix, layers 5 and 15 don't collide with layers 16 to 31.
+
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), a `collisionMatrix` with missing rows or short rows no longer reads past the end of the list. Every missing entry counts as `true`, so those layer pairs collide.
+:::
 
 ## Object catalog
 
@@ -103,6 +119,22 @@ The game build adds these methods:
 ## Distance from the origin
 
 The game keeps players within 50,000 m of the world origin. A teleport past that distance is refused, and a player or seat that ends up farther away is respawned. [Content Limits](/cck/content-limits) lists the other limits the game enforces.
+
+## Audio
+
+World audio sources play on the game's world sound channel, and the viewer's audio filters never remove them (see [Content Filtering](/cck/content-filtering)). `AudioReverbZone` is allowed in worlds only.
+
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), enabled `AudioReverbZone` components in a world also add reverb to the voices you hear. The game picks the zone with the strongest influence at your listener (full inside Min Distance, fading out toward Max Distance), copies its room, decay, reflection and reverb settings to one shared voice reverb, and lowers the room level as the influence drops. Players can turn this off with an experimental audio setting that is on by default.
+:::
+
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), the game can occlude sound with world geometry, through an experimental audio setting that is on by default. It uses the exported data of the world's `SteamAudioStaticMesh` components when there is any, and otherwise takes a snapshot of the world's enabled, non-trigger colliders without a Rigidbody that are not part of a pickup or prop and sit on layer 0, 3 or 16 to 31, with the material of a parent `SteamAudioGeometry`. World audio sources that carry their own `SteamAudioSource` are left out of this occlusion.
+:::
+
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), the avatar, prop, world and video player volumes duck by about 6 dB while a player whose voice reaches you at a quarter of full gain or more is talking, and ease back afterwards. Players can turn this off with an experimental audio setting that is on by default.
+:::
 
 ## Related
 

@@ -32,7 +32,15 @@ The game-side class also has a `simulateSpeedOfSound` bool that delays playback 
 
 On `Start` the game decides how the audio is routed. Under a [CVR Avatar](cvr-avatar) it uses `Avatar`, under a [CVR Spawnable](cvr-spawnable) it uses `Spawnable` (spawnable wins if both are present), and anywhere else it uses `World`. That choice decides which volume category and audio filters apply. The component then destroys itself if `particleSystem` is unset, or if the particle system uses `Custom` simulation space without a custom simulation space transform.
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), the audio category comes from the avatar, prop or world the component was loaded with instead of a parent search on `Start`. The content filter removes the component on load when `particleSystem` is unset, both clip arrays are empty, or `Custom` simulation space has no transform, and sounds from an avatar or prop whose long range audio the viewer filters are flagged as short range.
+:::
+
 Every `Update` it compares the current particles with the previous frame's by their random seed. A new particle plays a spawn sound and a missing one plays a death sound, each through the game's one-shot audio manager at a random pitch between the min and max values. If the particle system simulates in `Local` or `Custom` space, the sound is parented to that transform and follows the particles; in `World` space it plays at a fixed world position.
+
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), the one-shot audio manager enforces its caps of 10 avatar, 25 prop and 50 world sounds playing at once. At the cap a new sound is dropped unless another piece of content holds at least two more of those slots than yours, in which case the oldest sound of whichever holds the most is cut. Destroying the component stops its sounds that are still playing, and avatar and prop sounds are always spatialized even when the reference source has `spatialize` off.
+:::
 
 You can preview the sounds in play mode, because the CCK's editor-side `Update` uses `AudioSource.PlayClipAtPoint`. Pitch and the reference sources only take effect in game, though, so a preview won't sound exactly like the uploaded result.
 

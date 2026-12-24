@@ -35,6 +35,10 @@ On enter and exit, a haptic zone with those events enabled sets all 40 points to
 
 Every `FixedUpdate`, each point decays by `0.05` toward zero. A coroutine sends the current values to the bHaptics SDK every 50 ms as two patterns, one for the front of the vest and one for the back.
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), an ordinary collider adds 20% of its distance-weighted value to the point's current intensity, capped at `1`, instead of scaling the whole sum by `0.2`, so contacts build up stronger vibration than before. The send loop starts again whenever the component is re-enabled, the bHaptics connection is closed while haptics aren't allowed, and a serialized `HapticPoints40` longer than 40 entries is cut to 40.
+:::
+
 ## Related
 
 See [CVR Haptic Zone](cvr-haptic-zone) and [CVR Avatar](cvr-avatar).

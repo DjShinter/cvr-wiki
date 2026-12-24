@@ -62,6 +62,10 @@ When the component deserializes, the packed data is unpacked into a dictionary o
 
 Type matching is strict for everything except Unity objects. A stored object matches any `UnityEngine.Object` type, so you can read it back as whichever specific type you need.
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), `SetValue` and `SetValueForce` also accept a `UnityEngine.Object` subclass such as `Transform` as `T`, where before only `T` of exactly `Object` stored an object. In this build `SetValue` on a key that already exists still returns `false` when the type doesn't match, but a matching write returns `true` without storing the new value, so use `SetValueForce` to change an existing key.
+:::
+
 ```csharp
 if (store.TryGetValue("spawnHeight", out float height))
     target.position += Vector3.up * height;

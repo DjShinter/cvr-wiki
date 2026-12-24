@@ -137,6 +137,10 @@ A call survives only if it has a target, the target's exact type and method are 
 | Realistic Car Controller | `RCC_CarControllerV3`: `enabled`, `CheckGrounded`, `CreateWheelColliders`, `DetachTrailer`, `GearShiftDown`, `GearShiftTo`, `GearShiftUp`, `InitGears`, `KillEngine`, `KillOrStartEngine`, `PreviewSmokeParticle`, `Repair`, `SetCanControl`, `SetExternalControl`, `StartEngine`, `SetBehavior`. `RCC_WheelCollider`: `enabled`, `ApplyBrakeTorque`, `ApplyMotorTorque`, `CreateWheelColliders`, `SetBehavior`. `RCC_Light`, `RCC_Exhaust`: `enabled`, `CreateWheelColliders`, `SetBehavior`. `RCC_TruckTrailer`: `enabled`, `AttachTrailer`, `DetachTrailer`. The dashboard types and `RCC_TrailerAttachPoint`: `enabled` |
 | WASM, scripting build only | `WasmRuntimeBehaviour`: `enabled`, `TriggerScriptEvent`, the five typed `TriggerScriptEvent` variants and the five `_InternalEvent*Arg` setters (see [Unity Events Rewiring](/wasm/unity-events-rewiring)) |
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), the `AudioSource` `priority` setter is no longer an allowed call for any content, and `spatialize` is allowed in worlds only. A Unity Event that sets either one on an avatar or prop source is switched off when the content loads.
+:::
+
 A few types are on the list with no allowed calls at all, among them the Dynamic Bone and Magica Cloth components, `CanvasRenderer` and `PlayerMaterialParser`. TextMeshPro text components (`TextMeshPro`, `TextMeshProUGUI`) are not targets, so you can't set their text from a Unity Event; `TMP_InputField.text` is the only TextMeshPro text you can set this way.
 
 ## Animation events

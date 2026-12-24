@@ -99,6 +99,10 @@ Put `[NoGizmo]` anywhere in a GameObject's name to stop the game from drawing ru
 
 The CCK's Build & Test button builds your content and hands the bundle to the running game through a `chilloutvr://test/...` link, so you can try it without uploading. It works for avatars, worlds and props, and the HUD shows "Loading local test avatar", "Loading local test prop" or "Loading local test world".
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), the game identifies a local test bundle by its file name, size and last write time, where it used only name and size before. A rebuild that comes out the same size is then treated as a new bundle instead of being matched to the one already loaded.
+:::
+
 A local test world disconnects you from your instance first. You end up alone in a local test instance, and the instance details page only says that no details are available.
 
 ### Local test avatars and other players

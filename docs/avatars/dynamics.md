@@ -18,6 +18,10 @@ None of the three ship with the CCK. You import the package from the Unity Asset
 | Magica Cloth 1 (`MagicaBoneCloth`, `MagicaBoneSpring`, `MagicaMeshCloth`, `MagicaMeshSpring`, `MagicaRenderDeformer`, `MagicaVirtualDeformer` and its colliders) | avatars, props, worlds | `MagicaAvatar`, `MagicaAvatarParts`, `MagicaPhysicsManager` and the Magica Cloth 1 wind components are allowed in worlds only. |
 | Unity `Cloth` | worlds only | Removed from avatars and props. |
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), disabling a `DynamicBone` that has already started puts its bones back to the local positions and rotations they had when it initialized, instead of leaving them in the simulated pose. Root bones keep their position, and a root with several children also keeps its rotation, so toggling dynamics off with an animation returns hair and tails to their rest pose.
+:::
+
 Magica Cloth 2 is a paid asset you buy separately. The game references it by its usual assembly name `MagicaClothV2`, so import the package as it comes and don't rename its assembly definition. The current game build doesn't record which Magica Cloth 2 version it ships, so the release notes are the place to check before you upgrade your project copy.
 
 ## Culling settings the game enforces
@@ -89,6 +93,10 @@ Wind sources are allowed on props and worlds only. Unity Wind Zones are no longe
 | `SphereDirectional` | Directional | Sphere | `MagicaAreaWind` with `radius` |
 | `BoxDirectional` | Directional | Box | `MagicaAreaWind` with `boxSize` |
 | `SphereRadial` | Spherical | Sphere radial | `MagicaAreaWind` with `radius` |
+
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), the wind the game samples for Dynamic Bones in the sphere modes uses `radius` times the zone's world X scale, so a scaled zone reaches as far as it looks. The Unity Wind Zone the game creates takes `directionAngleX` and `directionAngleY` as a local rotation, so it turns with the object like the other systems do.
+:::
 
 When the game converts existing components, a Unity Wind Zone set to Directional becomes `GlobalDirectional` and one set to Spherical becomes `SphereRadial`, keeping strength, turbulence and both pulse values. A `MagicaWindZone` keeps its mode, strength, turbulence, direction, attenuation, size and additive flag. A Magica Cloth 1 directional wind becomes `GlobalDirectional` and an area wind becomes `BoxDirectional` or `SphereDirectional`. Values the source doesn't have stay at the defaults above.
 

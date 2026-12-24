@@ -71,6 +71,10 @@ A downed player drops whatever they are holding and can't move or use interactab
 | `playerGotHitEvent` (PVP) | The local player is hit by a remote player's Damage component. |
 | `hitAnotherPlayerEvent` (PVP) | The local player hits a remote player with a Damage component. |
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), the game checks who was involved before firing these PVP events: `playerDownedEvent` and `playerGotHitEvent` fire only when the local player is the victim, and `hitAnotherPlayerEvent` fires only for a player-caused hit where the local player is the attacker.
+:::
+
 The base class also has a `damageReceivedEvent`, which is hidden in the inspector but still filtered by the game. Like any other serialized UnityEvent, all of these go through the game's event filter when the world loads.
 
 ## Shader globals

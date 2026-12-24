@@ -47,6 +47,10 @@ Not bound, and that includes the `Scene` struct earlier builds exposed. CVR load
 
 `AudioMixer`, `AudioMixerSnapshot` and `AudioListener` are no longer bound. `AudioMixerGroup` only shows up as the value of `AudioSource.outputAudioMixerGroup`, and setting that requires both the source and the group to be in your own content. An `AudioSource` added at runtime, or played through `AudioSource.PlayClipAtPoint`, is routed to the world mixer group automatically.
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), `AudioSource.SetSpatializerFloat` is not bound in worlds or props, so the call is an empty stub that returns `false`, and the game sets its own spatializer parameters on content sources. Prop and avatar scripts also lose the `priority` and `spatialize` setters (the getters stay), while world scripts keep both.
+:::
+
 ## Coroutines and yield instructions
 
 `Coroutine`, `MonoBehaviour.StartCoroutine` and the `WaitFor*` types have no binders, so timed work has to run from `Update` with your own timers, or from a small state machine you tick yourself.

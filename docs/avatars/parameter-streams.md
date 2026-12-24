@@ -79,6 +79,10 @@ The targets behave differently. `AvatarAnimator` only writes when the stream bel
 | `250` / `251` | `LocalPlayerLeftControllerType` / `LocalPlayerRightControllerType` | `eXRControllerType` enum value. |
 | `260` | `LocalPlayerFullBodyEnabled` | `BodySystem.FullBodyActive`. |
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), `LocalFPS` returns `0` on a frame whose `Time.deltaTime` is zero or negative, instead of dividing by it.
+:::
+
 ### Trigger, grip, grabbed object
 
 | ID | Source | Description |
@@ -215,3 +219,7 @@ These nine sources read the owner's player colors as `0` to `1` channel values. 
 | `200` | `Clamp` | `output = clamp(value, staticValue, staticValue2)` |
 | `201` | `Remap` | `output = remap(value, 0, 1, staticValue, staticValue2)` |
 | `202` | `ClampRemap` | clamp then remap with all four `staticValue*` operands |
+
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), `SubtractWithCurrent` reads the target's current value like the other Current modes, so it returns `value - currentTargetValue` instead of treating the current value as `0`. The Current modes on `Animator` targets also read the real parameter value now, where they used `0` before.
+:::

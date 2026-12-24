@@ -82,6 +82,10 @@ The bridge passes the chosen linker into `WasmVM.Setup`. The CCK editor test mod
 | Direct rendering | `Camera.Render*`, camera command buffers, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels`, `GraphicsBuffer.SetData` / `GetData`. |
 | CVR APIs | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage`. |
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), the `AudioSource.priority` and `AudioSource.spatialize` setters are world-only too, and `AudioSource.SetSpatializerFloat` is gone from both linkers. In a prop or avatar those setters do nothing, and `SetSpatializerFloat` returns `false` everywhere.
+:::
+
 The per-type lists are on [Bindings Surface](api/bindings-surface.mdx) and [UnityEngine Surface](api/unity-surface.md).
 
 A prop or avatar module that imports a world-only function still links, because `WasmVM.FillNonLinkedWithEmptyStubs` defines every unresolved function import as a stub that zeroes its results. The call does nothing and returns `0`, `false` or `default`. An object result comes back as handle `0`, and since only `-1` means null, the module wraps it as a non-null object. That is why a world-only call in a prop can hand you an object that only fails later.

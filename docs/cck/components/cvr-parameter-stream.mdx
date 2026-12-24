@@ -267,6 +267,10 @@ In the table below, `value` is the streamed value, `current` is the target's cur
 On `Animator` targets the game reads the parameter but throws the result away, so every "Current" operation treats `current` as `0`. They work as expected with Variable Buffer, Avatar Animator and Custom Float targets.
 :::
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), `Animator` targets read the parameter's current float value, so every "Current" operation works on them. Subtract With Current also reads the current value on every target type, where it used to treat `current` as `0` and return `value`.
+:::
+
 The game-side entry also knows a `DateTimeSecondsUtc` stream type, the `Clamp`, `Remap` and `ClampRemap` application types, and extra `staticValue2` to `staticValue4` fields. CCK 4.0.3-Preview.2-WASM still doesn't serialize or expose any of them, so they can't be used from the CCK yet.
 
 ## Related

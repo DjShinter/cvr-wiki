@@ -143,6 +143,10 @@ Some bindings go through guard classes instead of calling Unity directly. The gu
 | `WasmEngineGuards` | `Light.cullingMask` writes drop layers 13 to 15 (mask `57344`). `AudioClip.Create` needs 1 to 8 channels, 1000 to 192000 Hz, and at most 48,000,000 total samples. `AudioSource.PlayClipAtPoint` and `GameObject.AddComponent<AudioSource>` route output to the world audio mixer group. `Destroy` also removes the object from the content's cleanup list. |
 | `WasmInputGate` | `Input` reads return `0`, `false` or an empty string while CVR blocks input, for example while a menu has focus. |
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), the temporary source that `AudioSource.PlayClipAtPoint` creates is registered with the game's audio system for the script's context. From a world script it gets world priority, and from a prop script it gets prop priority, is always spatialized and is flagged for the 80 m prop range limit, although it still plays on the world mixer group. Avatar scripts still fail the access check before any source is created.
+:::
+
 When the world unloads, `WasmGlobalStateGuards.RestoreAll` resets the global state: `Time.timeScale = 1`, gravity back to `(0, -9.81, 0)`, all 2D layer collision masks, the shadow distance and cascades, plus the shader, texture and NavMesh cleanup above.
 
 ## Compatibility imports

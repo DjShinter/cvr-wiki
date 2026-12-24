@@ -33,6 +33,10 @@ That generated collider is the only one that counts as the volume's trigger (`Is
 
 `IsInside(point)` tests a point against the shape. With a box and `placeFromCenter` off, any point below the top face and within the X and Z bounds counts as inside, however far down it is. `GetStreamForce(position)` returns the stream direction times `streamStrength` for a directional stream, or the normalized offset from the volume's position times `streamStrength` for an outwards one.
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), voices you hear are muffled with a low-pass filter while your ears are under a fluid, or while the speaker's voice position is inside any enabled Fluid Volume, including ones on props. The filter fades in and out over a moment, and players can turn it off with an experimental audio setting that is on by default. Each volume registers itself in a global list on `Start` and leaves it when destroyed, which Lua can read through `CCK.FluidVolume.Active` (see [CCK and RCC Bindings](/lua/api/bindings-cck)).
+:::
+
 Disabling the volume counts as the player leaving it. If you want a thruster or propeller that only works underwater, a [Force Applicator](force-applicator) can be limited to the inside of a Fluid Volume.
 
 ## Shader properties

@@ -42,6 +42,10 @@ With `Raycast`, each shot casts a ray forward from the particle system's transfo
 
 Either way, the gun takes over emission. The particle system's own rate over time, rate over distance and bursts are turned off, and particles are emitted only when the gun fires.
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), the gun reads the emission module before it turns emission off, and each shot emits as many particles as the constant Rate over Time on the particle system, cut to a whole number and at least one. Set Rate over Time to `1` if you want one projectile per shot.
+:::
+
 ## Methods
 
 You call these from a [CVR Interactable](cvr-interactable), from a pickup's input events or from any UnityEvent.
@@ -56,6 +60,10 @@ You call these from a [CVR Interactable](cvr-interactable), from a pickup's inpu
 | `GrantReserveAmmo(int)`  | Adds rounds to the reserve, capped at `ammoCapacity`.                       |
 
 Firing with an empty magazine while no reload is running plays one of the empty sounds and sets `dryFire`. Shots, dry fires and reloads are all broadcast, so other players see and hear them too.
+
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), calling `Reload()` while a reload is already running does nothing, and destroying the gun cancels its pending reload and stops its sounds. Gun sounds count against the shared cap of 50 world one-shot sounds, and remote clients pick empty and reload sounds from the right lists and no longer count the magazine below zero.
+:::
 
 ## Animator parameters
 

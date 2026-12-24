@@ -69,6 +69,10 @@ The generated bindings send several Unity members through guard classes in the `
 | `WasmEngineGuards` | `Light.cullingMask` always clears layers 13 to 15 (mask `57344`). `AudioClip.Create` needs 1 to 8 channels, 1000 to 192000 Hz, and at most 48,000,000 samples times channels. `AddComponent<AudioSource>` routes the source to the world SFX mixer group. `Destroy` removes the object from the content's cleanup list. |
 | `WasmInputGate` | `Input.GetKey`, `GetAxis`, `GetMouseButton` and friends return default values while `WasmInputGate.BlockInput` is set. |
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), `AudioSource.PlayClipAtPoint` registers its temporary source with the game's audio system. A world script's clip gets world priority, and a prop script's clip gets prop priority, is always spatialized and is flagged for the 80 m prop range limit. An avatar script's call still fails the access check and plays nothing.
+:::
+
 When a world unloads, `WorldManager` calls `WasmGlobalStateGuards.RestoreAll()`. That resets `Time.timeScale` to 1 and gravity to `(0, -9.81, 0)`, restores the 2D layer collision masks and the shadow settings, and removes any NavMesh data, links and agent settings the script created.
 
 Most of the guarded members are world-only anyway, as listed in [Architecture](architecture.md#what-only-the-world-linker-has).

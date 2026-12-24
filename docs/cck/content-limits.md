@@ -66,6 +66,10 @@ The allowed layers are Default (0), TransparentFX (1), Ignore Raycast (2), Water
 | `CVRWorld` | Exactly one, required | If the scene has no [CVR World](/cck/components/cvr-world), the load fails. |
 | LOD bias | 2 at a 60 degree field of view | Set on every world load as `2 * tan(fov / 2) / tan(30)`, scaled by the active camera's field of view. |
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), the game enforces its one-shot sound caps, shared by all content of a kind: 10 avatar, 25 prop and 50 world sounds from [CVR Particle Sound](/cck/components/cvr-particle-sound) and [Gun Controller](/cck/components/gun-controller) playing at once. Past the cap a new sound is dropped, unless another piece of content holds at least two more slots than the one asking, in which case the oldest sound of whichever holds the most is cut.
+:::
+
 ## Pointers and triggers
 
 [CVR Pointer](/cck/components/cvr-pointer) and the trigger components no longer use Unity colliders. Each one becomes a contact sender or receiver in `NAK.Contacts.ContactManager`, and that system has fixed capacities from `NAK.Contacts.ContactLimits`.
@@ -109,6 +113,10 @@ The respawn height is a separate check, described on [CVR World](/cck/components
 ## Limits viewers set
 
 Some removals depend on the person looking at your content, not on the content. Each player's content filter settings decide, separately for friends and for everyone else, whether categories such as audio, audio filters, long range audio, particles, cameras, lights, colliders, dynamic bones, scripts or custom shaders are stripped from avatars and props. Which category each component falls into is listed on [Allowed Components](/cck/allowed-components). Long range audio is an audio source with a Spatial Blend below 1.
+
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), filtering long range audio no longer removes those sources. Every avatar and prop source is spatialized, and sources from content whose long range audio the viewer filters are flagged for a 15 m range limit instead (see [Content Filtering](/cck/content-filtering)).
+:::
 
 A player can also set a maximum download size. It only applies to avatars, is off by default (0), and never applies to your own avatar; an avatar over the size shows as "Blocked by Max Size".
 

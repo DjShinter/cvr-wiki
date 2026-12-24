@@ -93,6 +93,17 @@ The `CVRCustomRenderTextureUpdater` wrapper has an `updatePeriod : float` proper
 | `ScoreBoardController`, `ScoreBoardDisplayElementsTeam` | Scoreboard UI. |
 | `ControlPoint` | Capture-point objective. |
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), `CCK.FluidVolume` has two static properties on the game's registry of Fluid Volumes, readable and writable from any script except event scripts:
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `CCK.FluidVolume.Active` | `FluidVolume[]` | The registry array. It includes unused slots past `ActiveCount`, and a volume stays listed from its `Start` until it is destroyed, even while disabled. |
+| `CCK.FluidVolume.ActiveCount` | `int` | How many entries at the start of `Active` are in use. |
+
+Read only the first `ActiveCount` entries and check `enabled` yourself. Writing either property replaces the registry the game uses to muffle voices inside fluid, so treat both as read only.
+:::
+
 ### Haptics / face-tracking
 
 | Wrapped type | Summary |

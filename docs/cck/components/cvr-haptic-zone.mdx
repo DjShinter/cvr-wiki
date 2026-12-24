@@ -46,6 +46,10 @@ By default physics runs at 50 ticks per second, and the chest decays each point 
 
 On `Start`, if the GameObject has no collider yet, the game adds a trigger `BoxCollider` or `SphereCollider` built from `center` and `bounds` and stores it in the runtime-only `collider` field. The chest's on-stay check uses that stored collider, so let the zone create its own collider rather than adding one yourself.
 
+:::note[Coming in public-nightly]
+Since build 27458709 (2026-12-17), a collider you put on the GameObject yourself is stored in `collider` when that field is empty, so the chest's on-stay check works with it too. The game does not make that collider a trigger for you, so tick Is Trigger on it if players should pass through.
+:::
+
 In the editor the zone draws a yellow wire box or sphere gizmo.
 
 ## Related
