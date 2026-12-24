@@ -69,16 +69,18 @@ The CCK checks every face tracking component on an avatar when you build it. Err
 | An entry drives a parameter whose name does not start with `#`. Face tracking does not sync through the Advanced Avatar Settings, so only local parameters can be driven. | Error |
 | An entry drives a local parameter that is missing from the avatar's animator or is not a float. | Error |
 | A component uses a blendshape that is not on its Face Mesh. | Error |
-| A blendshape used by face tracking is also animated by a clip in the avatar's animator. The animation overrides face tracking on it, which can be intended. The result lists the clips, and each clip expands to the blendshapes it animates. | Info |
+| A blendshape used by face tracking is also animated by a clip in the avatar's animator. The result lists the clips, and each clip expands to the blendshapes it animates. The message says the animation overrides face tracking, but in the current game face tracking wins while the component is enabled (see Runtime behaviour). | Info |
 | The avatar's animator has synced parameters starting with `v2/` (or containing `/v2/`), so VRCFaceTracking uses its older parameter mode for this avatar. Parameters driven by an animation curve are not counted. The result lists them. | Warning |
 
 ## Runtime behaviour
 
 The current game build reads `version` and `ExpressionEntries`. When it loads an old-format component (`version` 0), `Awake` converts `FaceBlendShapes` into entries once, remapping the legacy and unified slot indices to its own expression IDs. A component built in the entries format is used as it is.
 
-On `Start` the game drops entries beyond the 37 Legacy or 144 Unified expressions, clamps each `expressionID` into that range, and looks up the blendshape index on `FaceMesh`. Entries whose blendshape isn't found still drive their parameter.
+On `Start` the game removes empty entries, drops entries beyond the 37 Legacy or 144 Unified expressions, clamps each `expressionID` into that range, and looks up the blendshape index on `FaceMesh`. Entries whose blendshape isn't found, or that have no blendshape name, still drive their parameter, and so do all entries when `FaceMesh` has no mesh assigned. A component with no `FaceMesh` at all is different: `Start` stops before it sets anything up, so it throws no error but drives neither blendshapes nor parameters.
 
 For the local player, mouth expressions update in both modes but eye expressions only update in Unified Expressions mode. A blendshape gets the tracked weight times `BlendShapeStrength`, so at the default strength of 100 a weight of 1 sets the blendshape to 100. Remote players' values arrive over the network and are applied the same way.
+
+The game applies face tracking once per frame after remote players' animators and your own animator and rig have updated. An enabled component writes its mapped blendshapes on every frame, using `0` when no tracking data is available and resetting them to `0` while `UseFacialTracking` is off, so an animation clip that animates one of those blendshapes has no visible effect while the component is enabled. To hand a blendshape back to an animation, disable the component (for example from the same animation) rather than only turning `UseFacialTracking` off. Before build 27541677 (2026-12-20) face tracking ran before the animators, so animated blendshapes won over it.
 
 An active Unified Expressions component whose entries map an eye-closed expression (`EyeClosedRight`, `EyeClosedLeft` or the blended `EyeClosed`) or an eye-look expression (the eight `EyeLook` directions) to a blendshape on `FaceMesh` or a valid parameter pauses the built-in blinking or eye movement while tracked eye data drives that avatar, locally and on remote copies. Set `PauseBuiltInBlinking` or `PauseBuiltInGaze` to `false` to keep the built-in behaviour. The 88 old-format slots convert to expression IDs that include neither group, so an old-format component is not affected, but an entries-format component that maps one of these expressions is.
 

@@ -29,11 +29,13 @@ On `Start`, as long as the size is valid, the component adds a trigger `BoxColli
 
 While a collider stays inside the box (`OnTriggerStay`), several kinds are ignored: colliders on the `PlayerLocal` (8) and `PlayerClone` (9) layers, non-primitive colliders (only box, sphere, capsule and convex mesh colliders count), and objects with a `PuppetMaster`, a [CVR Interactable](cvr-interactable) or a [CVR Pointer](cvr-pointer) of type `mouth`.
 
-For an ordinary collider, the closest point on it is compared with every chest point, and points near the contact get a distance-weighted value scaled by a local intensity of `0.2`. A [CVR Haptic Zone](cvr-haptic-zone) with its on-stay event enabled works differently: every chest point inside the zone's collider is set to the zone's on-stay intensity, either continuously or by chance on each tick in random mode.
+For an ordinary collider, the closest point on it is compared with every chest point. The game rounds that point to three decimals and only counts the contact when the same point wasn't seen on the previous physics tick, so a collider has to move to keep adding strength. When it counts, each point within half of `chestAreaSize.x` of the contact gains `0.2` times its closeness (`1` at the contact, `0` at that distance), capped at `1`. A contact that holds still adds once and then fades with the decay described below. Before build 27541677 (2026-12-20) the whole accumulated value was multiplied by `0.2` each time a contact counted, instead of adding `0.2` times the closeness. A [CVR Haptic Zone](cvr-haptic-zone) with its on-stay event enabled works differently: every chest point inside the zone's collider is set to the zone's on-stay intensity, either continuously or by chance on each tick in random mode.
 
 On enter and exit, a haptic zone with those events enabled sets all 40 points to its on-enter or on-exit intensity. An on-stay event with `once` timing also fires on enter.
 
-Every `FixedUpdate`, each point decays by `0.05` toward zero. A coroutine sends the current values to the bHaptics SDK every 50 ms as two patterns, one for the front of the vest and one for the back.
+Every `FixedUpdate`, each point decays by `0.05` toward zero. While the component is enabled, a coroutine sends the current values to the bHaptics SDK every 50 ms as two patterns, one for the front of the vest and one for the back. The coroutine starts again each time the component is enabled, so disabling and re-enabling the GameObject (for example with an avatar toggle) no longer stops the vest for good. Toggle the GameObject rather than the component itself: disabling only the component leaves the running coroutine alive, and enabling it again starts a second one, so the vest gets every update twice. When the user turns bHaptics off, the coroutine closes the connection to the SDK.
+
+If the serialized `HapticPoints40` array holds more than 40 points, the game cuts it to 40 when it loads.
 
 ## Related
 

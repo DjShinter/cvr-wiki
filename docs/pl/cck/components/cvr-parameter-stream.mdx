@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "Przekazuje bieżące dane z gry, między innymi czas, sygnały sterowania, dane śledzenia oczu, prędkość obiektów z komponentem Rigidbody i dane o obrażeniach, do parametrów komponentu Animator, własnych wartości zmiennoprzecinkowych lub buforów zmiennych."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "25a671e1a10f"
+sourceHash: "0a75220c8dbf"
 ---
 
 CVR Parameter Stream pozwala korzystać z bieżących danych gry w tworzonej zawartości bez pisania skryptów. Każdy wpis odczytuje jedną wartość, na przykład czas, sygnał sterowania, dane śledzenia oczu, prędkość z komponentu Rigidbody lub stan zdrowia. Przed zapisem może wykonać na niej operację z wartością stałą. Wynik trafia do parametru komponentu Animator, bufora zmiennych, komponentu Animator lokalnego avatara albo do synchronizowanej wartości propa.
@@ -65,7 +65,7 @@ Te typy korzystają z danych dostępnych bez dodatkowych komponentów.
 | Time Since AFK | Float | Liczba sekund od przejścia lokalnego gracza w stan AFK lub `0`, gdy gracz nie jest w tym stanie. |
 | Time Since Local Avatar Loaded | Float | Liczba sekund od zakończenia wczytywania lokalnego avatara. |
 | Local World Download Percentage | Float | Postęp pobierania kolejnego świata, od `0` do `1`. |
-| Local FPS | Float | Bieżąca liczba klatek na sekundę u lokalnego gracza. |
+| Local FPS | Float | Bieżąca liczba klatek na sekundę u lokalnego gracza, obliczana jako `1 / Time.deltaTime`; `0` w klatce, w której czas od poprzedniej klatki wynosi zero. |
 | Local Ping | Int | Czas odpowiedzi serwera gry mierzony przez klienta lokalnego (ping). |
 | Local Player Count | Int | Liczba graczy w bieżącej instancji sieciowej. |
 | Local Time Since First World Join | Float | Liczba sekund od pierwszego wejścia do świata po uruchomieniu gry. |
@@ -77,8 +77,8 @@ Te typy korzystają z danych dostępnych bez dodatkowych komponentów.
 | Local Player Left Controller Type | Int | Typ lewego kontrolera według zestawienia [Typy kontrolerów](#controller-types). |
 | Local Player Right Controller Type | Int | Typ prawego kontrolera. |
 | Local Player Full Body Enabled | Bool | Informacja, czy włączono śledzenie całego ciała i czy dostępna jest wystarczająca liczba trackerów. |
-| Local Player Eye Tracking | Bool | Informacja o dostępności danych śledzenia oczu lokalnego gracza. |
-| Local Player Mouth Tracking | Bool | Informacja o dostępności danych śledzenia ust lokalnego gracza. |
+| Local Player Eye Tracking | Bool | Informacja, czy lokalny gracz otrzymuje dane śledzenia oczu. |
+| Local Player Mouth Tracking | Bool | Informacja, czy lokalny gracz otrzymuje dane śledzenia ust. |
 | ChatBox Is Typing | Bool | Informacja, czy lokalny gracz wpisuje tekst w oknie ChatBox. |
 
 #### Typy kontrolerów [#controller-types]
@@ -122,7 +122,7 @@ Sygnały sterowania można odczytywać bez dodatkowych komponentów.
 | Input Movement X / Y | Float | Sygnał sterujący ruchem, w zakresie od `-1` do `1`. |
 | Input Look X / Y | Float | Sygnał sterujący kierunkiem patrzenia, w zakresie od `-1` do `1`. |
 | Input Jump | Bool | Sygnał wyzwalający skok. |
-| Input Gesture Left / Right | Float | Wartość gestu dłoni, taka sama jak w parametrach `GestureLeft` i `GestureRight` komponentu Animator. Zobacz [Gesty dłoni](/avatars/hand-gestures/). |
+| Input Gesture Left / Right | Float | Gest dłoni, taki sam jak wartość parametrów Animator `GestureLeft` i `GestureRight` (zob. [Gesty dłoni](/avatars/hand-gestures/)). |
 
 ### Sterowanie pojazdem [#input-car]
 
@@ -157,12 +157,11 @@ Z tych typów mogą korzystać wyłącznie avatary i propy.
 | Seed Owner | Int | Suma kontrolna CRC32 identyfikatora gracza korzystającego z avatara lub gracza, który przywołał obiekt. |
 | Seed Instance | Int | Liczba obliczona z identyfikatora instancji propa. |
 | Is Owner | Bool | `1`, jeśli lokalny gracz przywołał propa lub jest właścicielem avatara. |
-| Owner Primary Color R / G / B | Float | Składowa koloru podstawowego właściciela w zakresie od `0` do `1`. |
-| Owner Secondary Color R / G / B | Float | Składowa koloru dodatkowego właściciela. |
-| Owner Emission Color R / G / B | Float | Składowa koloru emisji właściciela. Gra używa koloru podstawowego, jeśli właściciel wskazał go jako kolor emisji, a w pozostałych przypadkach używa koloru dodatkowego. |
+| Owner Primary Color R / G / B | Float | Składowa głównego koloru właściciela, czyli gracza, który używa avatara lub przywołał propa, w zakresie od `0` do `1`. |
+| Owner Secondary Color R / G / B | Float | Składowa dodatkowego koloru właściciela, w zakresie od `0` do `1`. |
+| Owner Emission Color R / G / B | Float | Składowa koloru emisji właściciela: jego kolor główny, jeśli wybrał go do emisji, w przeciwnym razie kolor dodatkowy. |
 
-Właścicielem jest gracz korzystający z avatara lub gracz, który przywołał propa. Strona [Strumienie parametrów](/avatars/parameter-streams/) podaje identyfikatory wszystkich typów.
-
+Właścicielem jest gracz, który nosi avatar, lub gracz, który przywołał propa. [Strumienie parametrów](/avatars/parameter-streams/) zawiera identyfikatory wszystkich typów.
 
 ### Transformacja [#transform]
 
@@ -174,8 +173,8 @@ Właścicielem jest gracz korzystający z avatara lub gracz, który przywołał 
 | Transform Global Rotation X / Y / Z | Float | Kąty Eulera w układzie współrzędnych świata, w zakresie od `0` do `360`. |
 | Transform Local Position X / Y / Z | Float | Składowe pozycji w lokalnym układzie współrzędnych. |
 | Transform Local Rotation X / Y / Z | Float | Kąty Eulera w lokalnym układzie współrzędnych, w zakresie od `0` do `360`. |
-| Transform Global Scale X / Y / Z | Float | Przybliżona skala w układzie współrzędnych świata. |
-| Transform Local Scale X / Y / Z | Float | Skala lokalna. |
+| Transform Global Scale X / Y / Z | Float | Skala w świecie (lossy). |
+| Transform Local Scale X / Y / Z | Float | Skala w lokalnym układzie współrzędnych. |
 
 ### Obszar cieczy [#fluid-volume]
 
@@ -243,7 +242,7 @@ Strumień odczytuje dane z komponentu NavMeshAgent na tym samym obiekcie GameObj
 |---|---|---|
 | Is on ground | Bool | Informacja, czy noga ma kontakt z podłożem. |
 
-Przed wersją 2026.4.0 gra nie obsługiwała typów Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left i Input Gesture Right, sześciu typów skali transformacji ani dziewięciu typów kolorów właściciela. Wpisy tych typów przekazywały `0`. Zawartość utworzona za pomocą CCK 4.0.3-Preview.2-WASM korzysta z nich w wersji 2026.4.0 i nowszych.
+Przed wersją 2026.4.0 gra nie obsługiwała typów Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left i Input Gesture Right, sześciu typów skali Transform ani dziewięciu typów kolorów właściciela. Wpis używający któregokolwiek z nich przekazywał więc `0`. Zawartość zbudowana w CCK 4.0.3-Preview.2-WASM, która z nich korzysta, działa w wersji 2026.4.0 i nowszych.
 
 ## Operacje na wartościach [#value-application]
 
@@ -264,9 +263,7 @@ W poniższych operacjach `value` to wartość odczytana przez strumień, `curren
 | Mod | `value % abs(static)` (dla wartości ziarna reszta z dzielenia całkowitego) |
 | Pow | `value ^ static` |
 
-:::caution[Wartość bieżąca przy zapisie do komponentu Animator]
-Przy zapisie do celu `Animator` gra odczytuje parametr, lecz odrzuca odczytaną wartość. W konsekwencji we wszystkich operacjach z „Current” podstawia `current` równe `0`. Dla celów Variable Buffer, Avatar Animator i Custom Float operacje korzystają z rzeczywistej wartości bieżącej.
-:::
+Wszystkie cztery operacje „Current” odczytują `current` z celu przed zastosowaniem wartości. Cele Animator korzystają z `Animator.GetFloat` na nazwanym parametrze. Cele Avatar Animator odczytują parametr z Animatora lokalnego avatara według jego typu: float bez zmian, int zamieniany na float, a bool jako `1` lub `0`. Dla nazwy, której avatar nie ma, wynikiem jest `0`. Cele Variable Buffer odczytują wartość `value` bufora, a cele Custom Float odczytują synchronizowaną wartość. Przed buildem 27541677 (2026-12-20) cele Animator zawsze używały `0` jako `current`, a Subtract With Current używało `0` dla każdego typu celu, więc działało jak Override.
 
 Wpis po stronie gry rozpoznaje również typ strumienia `DateTimeSecondsUtc`, tryby zapisu `Clamp`, `Remap` i `ClampRemap` oraz dodatkowe pola od `staticValue2` do `staticValue4`. W CCK 4.0.3-Preview.2-WASM nadal nie można z nich korzystać, ponieważ ta wersja ani ich nie udostępnia, ani nie serializuje.
 

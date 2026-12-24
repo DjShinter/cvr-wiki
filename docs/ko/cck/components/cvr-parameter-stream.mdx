@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "시간, 입력, 눈 추적, Rigidbody 속도, 피해 등 게임 상태를 나타내는 값을 Animator 파라미터, 커스텀 부동 소수점 값 또는 CVR Variable Buffer에 전달합니다."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "25a671e1a10f"
+sourceHash: "0a75220c8dbf"
 ---
 
 CVR Parameter Stream을 사용하면 스크립트를 작성하지 않고도 플레이 중에 바뀌는 게임 값을 콘텐츠에 전달할 수 있습니다. 각 항목은 시간, 입력, 눈 추적, Rigidbody 속도, 체력 등의 값 중 하나를 읽어 필요에 따라 상수와 결합한 뒤, Animator 파라미터, CVR Variable Buffer, 로컬 아바타의 Animator, 프롭의 동기화 값 중 한 곳에 기록합니다.
@@ -65,7 +65,7 @@ CVR Parameter Stream을 사용하면 스크립트를 작성하지 않고도 플�
 | Time Since AFK | Float | 자리 비움 상태로 바뀐 뒤 흐른 시간(초)으로, 자리를 비우지 않은 상태에서는 `0`입니다. |
 | Time Since Local Avatar Loaded | Float | 로컬 아바타를 모두 불러온 뒤 흐른 시간(초) |
 | Local World Download Percentage | Float | 다음 월드의 다운로드 진행률(`0`에서 `1` 사이) |
-| Local FPS | Float | 로컬 클라이언트의 현재 FPS |
+| Local FPS | Float | 로컬 클라이언트의 현재 FPS입니다. `1 / Time.deltaTime`으로 계산하며, 델타 시간이 `0`인 프레임에서는 `0`입니다. |
 | Local Ping | Int | 로컬 클라이언트에서 게임 서버까지의 핑 |
 | Local Player Count | Int | 현재 접속한 온라인 인스턴스의 플레이어 수 |
 | Local Time Since First World Join | Float | 게임 실행 후 처음으로 월드에 들어간 시점부터 흐른 시간(초) |
@@ -77,8 +77,8 @@ CVR Parameter Stream을 사용하면 스크립트를 작성하지 않고도 플�
 | Local Player Left Controller Type | Int | 왼쪽 컨트롤러의 유형을 나타내며, 값의 대응 관계는 [컨트롤러 유형](#controller-types)에 나와 있습니다. |
 | Local Player Right Controller Type | Int | 오른쪽 컨트롤러의 유형 |
 | Local Player Full Body Enabled | Bool | 필요한 수의 트래커가 갖춰져 전신 추적이 활성화된 상태인지 나타냅니다. |
-| Local Player Eye Tracking | Bool | 로컬 플레이어의 눈 추적 데이터 수신 여부 |
-| Local Player Mouth Tracking | Bool | 로컬 플레이어의 입 추적 데이터 수신 여부 |
+| Local Player Eye Tracking | Bool | 로컬 플레이어의 눈 추적 데이터를 받고 있는지 나타냅니다. |
+| Local Player Mouth Tracking | Bool | 로컬 플레이어의 입 추적 데이터를 받고 있는지 나타냅니다. |
 | ChatBox Is Typing | Bool | ChatBox 입력 여부 |
 
 #### 컨트롤러 유형 [#controller-types]
@@ -122,7 +122,7 @@ CVR Parameter Stream을 사용하면 스크립트를 작성하지 않고도 플�
 | Input Movement X / Y | Float | 이동 입력값(`-1`에서 `1` 사이) |
 | Input Look X / Y | Float | 시점 조작 입력값(`-1`에서 `1` 사이) |
 | Input Jump | Bool | 점프 입력 여부 |
-| Input Gesture Left / Right | Float | 손동작을 나타내며 Animator 파라미터 `GestureLeft` 및 `GestureRight`와 값이 같습니다. 자세한 내용은 [손동작](/avatars/hand-gestures/)에 나와 있습니다. |
+| Input Gesture Left / Right | Float | 손동작 값으로, `GestureLeft`와 `GestureRight` 애니메이터 파라미터와 같은 값입니다([손동작](/avatars/hand-gestures/) 참고). |
 
 ### 차량 입력 [#input-car]
 
@@ -157,11 +157,11 @@ CVR Parameter Stream을 사용하면 스크립트를 작성하지 않고도 플�
 | Seed Owner | Int | 아바타를 착용한 플레이어 또는 프롭을 소환한 플레이어의 사용자 ID에 CRC32를 적용한 값 |
 | Seed Instance | Int | 프롭의 인스턴스 ID를 바탕으로 구한 수치 |
 | Is Owner | Bool | 로컬 플레이어의 아바타이거나 로컬 플레이어가 소환한 프롭이면 `1`입니다. |
-| Owner Primary Color R / G / B | Float | 소유자의 주 색상 채널(`0`부터 `1`까지) |
-| Owner Secondary Color R / G / B | Float | 소유자의 보조 색상 채널 |
-| Owner Emission Color R / G / B | Float | 소유자의 발광 색상 채널입니다. 소유자가 발광에 주 색상을 사용하도록 설정했으면 주 색상을, 그 외에는 보조 색상을 사용합니다. |
+| Owner Primary Color R / G / B | Float | 소유자의 주 색상에서 R, G, B 중 해당 채널의 값(`0`에서 `1` 사이) |
+| Owner Secondary Color R / G / B | Float | 소유자의 보조 색상에서 R, G, B 중 해당 채널의 값(`0`에서 `1` 사이) |
+| Owner Emission Color R / G / B | Float | 소유자의 발광 색상에서 R, G, B 중 해당 채널의 값(`0`에서 `1` 사이). 소유자가 주 색상을 발광에 쓰도록 설정했다면 주 색상, 아니면 보조 색상입니다. |
 
-소유자는 아바타를 착용한 플레이어 또는 프롭을 소환한 플레이어입니다. 모든 유형의 ID는 [파라미터 스트림](/avatars/parameter-streams/)에 나와 있습니다.
+소유자는 아바타를 착용한 플레이어 또는 프롭을 소환한 플레이어입니다. [파라미터 스트림](/avatars/parameter-streams/)에서 모든 유형의 ID를 확인할 수 있습니다.
 
 ### Transform [#transform]
 
@@ -173,7 +173,7 @@ CVR Parameter Stream을 사용하면 스크립트를 작성하지 않고도 플�
 | Transform Global Rotation X / Y / Z | Float | 월드 좌표계 기준 오일러 각(`0`에서 `360`까지) |
 | Transform Local Position X / Y / Z | Float | 로컬 좌표계 기준 위치 |
 | Transform Local Rotation X / Y / Z | Float | 로컬 좌표계 기준 오일러 각(`0`에서 `360`까지) |
-| Transform Global Scale X / Y / Z | Float | 월드 좌표계 기준 스케일(lossy) |
+| Transform Global Scale X / Y / Z | Float | 월드 좌표계 기준 스케일 |
 | Transform Local Scale X / Y / Z | Float | 로컬 좌표계 기준 스케일 |
 
 ### 유체 영역 [#fluid-volume]
@@ -242,7 +242,7 @@ CVR Parameter Stream을 사용하면 스크립트를 작성하지 않고도 플�
 |---|---|---|
 | Is on ground | Bool | 다리와 지면의 접촉 여부 |
 
-2026.4.0 이전에는 게임이 Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left와 Right, Transform 스케일 유형 6개, Owner 색상 유형 9개를 처리하지 않아 이 유형을 지정한 항목이 `0`을 전달했습니다. CCK 4.0.3-Preview.2-WASM에서 이 유형을 사용해 빌드한 콘텐츠는 2026.4.0부터 동작합니다.
+2026.4.0 이전 게임에는 Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left와 Right, Transform 스케일 6종, Owner 색상 9종을 처리하는 코드가 없었습니다. 그래서 이들을 사용하는 항목은 `0`을 기록했습니다. CCK 4.0.3-Preview.2-WASM으로 만든, 이 값들을 사용하는 콘텐츠는 2026.4.0 이상에서 동작합니다.
 
 ## 값 적용 방식 [#value-application]
 
@@ -263,9 +263,7 @@ CVR Parameter Stream을 사용하면 스크립트를 작성하지 않고도 플�
 | Mod | `value % abs(static)`(시드 값은 정수 나머지 연산으로 계산) |
 | Pow | `value ^ static` |
 
-:::caution[Animator 대상의 현재 값]
-대상이 `Animator`이면 게임은 파라미터를 읽지만 읽은 값을 사용하지 않으므로 이름에 Current가 들어가는 모든 연산에서 `current`를 `0`으로 처리합니다. 대상이 Variable Buffer, Avatar Animator 또는 Custom Float이면 이 연산에 실제 현재 값을 사용합니다.
-:::
+이름에 Current가 들어가는 네 가지 연산은 모두 적용 전에 대상에서 `current`를 읽습니다. 대상이 `Animator`이면 `Animator.GetFloat`로 지정한 파라미터를 읽고, `AvatarAnimator`이면 로컬 플레이어 아바타의 파라미터를 타입에 따라 읽습니다. float는 그대로, int는 float로 변환하고, bool은 `1` 또는 `0`으로 사용합니다. 아바타에 없는 이름은 `0`입니다. Variable Buffer 대상은 버퍼의 `value`를, Custom Float 대상은 동기화 값을 읽습니다. 빌드 27541677(2026-12-20) 이전에는 Animator 대상의 `current`가 항상 `0`이었고, Subtract With Current는 모든 대상 유형에서 `0`을 사용해 Override처럼 동작했습니다.
 
 게임에서는 스트림 유형 `DateTimeSecondsUtc`, 적용 유형 `Clamp`, `Remap`, `ClampRemap`, 추가 필드 `staticValue2`부터 `staticValue4`까지도 처리합니다. CCK 4.0.3-Preview.2-WASM은 이 유형과 필드를 직렬화하지도 Inspector에 표시하지도 않으므로 아직 CCK에서 사용할 수 없습니다.
 

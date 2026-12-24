@@ -3,19 +3,21 @@ title: "Game Instance Controller"
 description: "Afvikler holdbaserede spiltilstande med nedtælling til kampstart, runder, betingelser for rundernes afslutning og hændelser for de enkelte hold."
 tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
-sourceHash: "68f4211e4bd2"
+sourceHash: "c4ed0b6b4a65"
 ---
 
 Game Instance Controller afvikler holdkampe, som serveren holder styr på. Når du har føjet komponenten til et objekt i verdenen og defineret holdene, håndterer den spillernes klarmeldinger, afvikler runderne og afgør ud fra den valgte betingelse, hvornår spillet skal slutte. Komponenten udløser UnityEvents, når en kamp eller runde starter og slutter. En [Score Board Controller](score-board-controller) kan vise kampens status til spillerne, og [Combat System](combat-system) kan bruges sammen med controlleren i spiltilstande med eliminering.
 
 <Badge text="Tilladt i verdener" variant="success" />
 
+En verden kan bruge op til fem controllere. Spillet registrerer hver af dem hos serveren, når den starter, og igen hver gang, du opretter forbindelse til en instans. Controllere ud over den femte ignoreres med en advarsel i loggen. Giv hver controller sit eget `referenceID`, for en controller med et id, der allerede er registreret, ignoreres også.
+
 ## Globale felter [#global-fields]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 | --- | --- | --- | --- |
 | `referenceID` | `string` | nyt GUID | Komponenten opretter i `Reset()` det id, som serveren identificerer den med. Behold det id, komponenten genererer. |
-| `teams` | `List<Team>` | tom | Listen over hold med de holdfelter, der er beskrevet nedenfor. |
+| `teams` | `List<Team>` | tom | Listen over hold med de holdfelter, der er beskrevet nedenfor. Der må højst være 16. En controller med flere hold fjernes, når verdenen indlæses. |
 | `balanceTeamJoin` | `bool` | `false` | Placerer nye spillere på det hold, der har færrest spillere. |
 | `autoBalanceTeams` | `bool` | `false` | Giver mulighed for at flytte spillere mellem holdene, efterhånden som nye spillere kommer til. |
 | `readyPercentage` | `float` | `0.5` | Den andel af spillerne, som skal have meldt sig klar, for at nedtællingen til kampstart begynder. |
@@ -58,7 +60,7 @@ Klassen `Team` i CCK serialiserer også `teamMemberReadyEvent` og `teamMemberUnR
 | Navn | Tidspunkt |
 | --- | --- |
 | `gameStarted` | Ved kampstart på serveren. |
-| `roundStarted` | Ved rundestart, efter at spillet har sat alle holds pointtal til `0`, og Combat System om nødvendigt har fået spillerne til at respawne. |
+| `roundStarted` | Ved rundestart, efter at alle holds pointtal er sat til holdets `startingScore`, og Combat System om nødvendigt har fået spillerne til at respawne. |
 | `roundEnded` | Ved rundens afslutning, før spillet udløser vinderholdets `teamWinRoundEvent`. |
 | `gameEnded` | Ved kampens afslutning, før spillet udløser vinderholdets `teamWinGameEvent`. |
 
@@ -74,7 +76,7 @@ De offentlige metoder kan kobles til en brugerdefineret hændelse i [CVR Interac
 | `JoinTeamAutoBalance()` | Overlader valget af hold til serveren. |
 | `LeaveTeam()` | Fjerner spilleren fra det hold, spilleren er på. |
 | `StartGame()` | Beder serveren starte kampen uden at afvente spillernes klarmeldinger. |
-| `ToggleReady()` | Ændrer, om den lokale spiller er meldt klar. Et tryk på F4 kalder også metoden. |
+| `ToggleReady()` | Ændrer, om den lokale spiller er meldt klar. Der findes ingen tastaturgenvej til den, så giv spillerne en knap eller en interaktiv komponent, der kalder den. |
 | `OwnScore(int)` | Lægger den angivne værdi til pointene for den lokale spillers hold. |
 | `EnemyScore(int)` | Lægger den angivne værdi til pointene for hvert hold, som den lokale spiller ikke er med på. |
 
@@ -86,7 +88,7 @@ Hvis der sidder en `Animator` med en tilknyttet controller på samme GameObject,
 
 | Parameter | Værdi |
 | --- | --- |
-| `teamScore0`, `teamScore1`, ... | Hvert holds aktuelle pointtal, hvor parametrets nummer svarer til holdets placering i `teams`. |
+| `teamScore0`, `teamScore1`, ... | Hvert holds aktuelle pointtal, hvor parametrets nummer svarer til holdets placering i `teams`. Værdien skrives, uanset om en Score Board Controller er tilknyttet eller ej. |
 | `status` | Den aktuelle fase i spillet. Ved `0` venter spillet på spillere, ved `5` melder spillerne sig klar, ved `7` begynder runden, og ved `10` er kampen i gang. |
 | `timer` | Tiden på rundens ur, angivet i sekunder. |
 

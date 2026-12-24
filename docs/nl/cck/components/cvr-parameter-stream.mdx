@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "Geeft actuele spelwaarden zoals tijd, invoer, oogtracking, de snelheid van een Rigidbody en schade door aan Animator-parameters, aangepaste floatwaarden of variabelenbuffers."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "25a671e1a10f"
+sourceHash: "0a75220c8dbf"
 ---
 
 Met CVR Parameter Stream kan content zonder scripts reageren op actuele spelwaarden zoals tijd, invoer, oogtracking, de snelheid van een Rigidbody of gezondheid. Elke koppeling leest één waarde uit, combineert die desgewenst met een constante en schrijft het resultaat naar een Animator-parameter, een CVR Variable Buffer, de Animator van de lokale avatar of een synchronisatiewaarde van een spawnable.
@@ -65,7 +65,7 @@ Voor deze streamtypen is geen aanvullende component nodig.
 | Time Since AFK | Float | Seconden sinds de lokale speler AFK ging, of `0` als de speler niet AFK is. |
 | Time Since Local Avatar Loaded | Float | Seconden sinds de lokale avatar volledig is geladen. |
 | Local World Download Percentage | Float | Hoe ver de download van de volgende wereld is gevorderd, van `0` tot `1`. |
-| Local FPS | Float | Huidige framerate van de lokale client, uitgedrukt in frames per seconde. |
+| Local FPS | Float | Huidige framerate van de lokale client, berekend als `1 / Time.deltaTime`; `0` op een frame waarvan de delta time nul is. |
 | Local Ping | Int | Ping van de lokale client naar de spelserver. |
 | Local Player Count | Int | Het aantal spelers in de huidige online instantie. |
 | Local Time Since First World Join | Float | Seconden sinds de lokale speler na het starten van het spel voor het eerst een wereld betrad. |
@@ -77,8 +77,8 @@ Voor deze streamtypen is geen aanvullende component nodig.
 | Local Player Left Controller Type | Int | Type controller aan de linkerkant (zie [Controllertypen](#controller-types)). |
 | Local Player Right Controller Type | Int | Type controller aan de rechterkant. |
 | Local Player Full Body Enabled | Bool | Geeft aan of full-bodytracking actief is en er voldoende trackers beschikbaar zijn. |
-| Local Player Eye Tracking | Bool | Geeft aan of de lokale speler gegevens voor oogtracking ontvangt. |
-| Local Player Mouth Tracking | Bool | Geeft aan of de lokale speler gegevens voor mondtracking ontvangt. |
+| Local Player Eye Tracking | Bool | Geeft aan of de lokale speler gegevens van oogtracking ontvangt. |
+| Local Player Mouth Tracking | Bool | Geeft aan of de lokale speler gegevens van mondtracking ontvangt. |
 | ChatBox Is Typing | Bool | Geeft aan of de lokale speler tekst invoert in de ChatBox. |
 
 #### Controllertypen [#controller-types]
@@ -122,7 +122,7 @@ Voor deze streamtypen is geen aanvullende component nodig.
 | Input Movement X / Y | Float | Invoer voor bewegen, van `-1` tot `1`. |
 | Input Look X / Y | Float | Invoer voor rondkijken, tussen `-1` en `1`. |
 | Input Jump | Bool | Geeft aan of de speler invoer geeft om te springen. |
-| Input Gesture Left / Right | Float | Gebaar van de betreffende hand, met dezelfde waarde als de Animator-parameter `GestureLeft` of `GestureRight` (zie [Handgebaren](/avatars/hand-gestures/)). |
+| Input Gesture Left / Right | Float | Het gebaar van de hand, dezelfde waarde als de Animator-parameters `GestureLeft` en `GestureRight` (zie [Handgebaren](/avatars/hand-gestures/)). |
 
 ### Voertuigbediening [#input-car]
 
@@ -157,11 +157,11 @@ Deze streamtypen zijn uitsluitend beschikbaar op avatars en props.
 | Seed Owner | Int | CRC32 berekend uit de gebruikers-ID van de speler die de avatar draagt of de prop heeft gespawnd. |
 | Seed Instance | Int | Getal op basis van de instantie-ID van de prop. |
 | Is Owner | Bool | `1` als de lokale speler de prop heeft gespawnd of de eigen avatar draagt. |
-| Owner Primary Color R / G / B | Float | Een kanaal van de primaire spelerskleur van de eigenaar, van `0` tot `1`. |
-| Owner Secondary Color R / G / B | Float | Een kanaal van de secundaire spelerskleur van de eigenaar. |
-| Owner Emission Color R / G / B | Float | Een kanaal van de emissiekleur van de eigenaar. Dit is de primaire kleur als de eigenaar die voor emissie heeft gekozen, en anders de secundaire kleur. |
+| Owner Primary Color R / G / B | Float | Een kanaal van de primaire spelerkleur van de eigenaar, van `0` tot `1`. |
+| Owner Secondary Color R / G / B | Float | Een kanaal van de secundaire spelerkleur van de eigenaar. |
+| Owner Emission Color R / G / B | Float | Een kanaal van de emissiekleur van de eigenaar: hun primaire kleur als ze die voor emissie hebben gekozen, anders hun secundaire kleur. |
 
-De eigenaar is de speler die de avatar draagt of de prop heeft gespawnd. Zie [Parameterstreams](/avatars/parameter-streams/) voor de ID's van alle typen.
+De eigenaar is de speler die de avatar draagt of de prop heeft gespawnd. [Parameterstreams](/avatars/parameter-streams/) geeft de ID’s van alle typen.
 
 ### Transform [#transform]
 
@@ -173,7 +173,7 @@ Deze streamtypen lezen de Transform uit van het GameObject waarop CVR Parameter 
 | Transform Global Rotation X / Y / Z | Float | Eulerhoeken van `0` tot `360` in het wereldcoördinatenstelsel. |
 | Transform Local Position X / Y / Z | Float | Positie in het lokale coördinatenstelsel. |
 | Transform Local Rotation X / Y / Z | Float | Eulerhoeken van `0` tot `360` in het lokale coördinatenstelsel. |
-| Transform Global Scale X / Y / Z | Float | Schaal in het wereldcoördinatenstelsel (lossy scale). |
+| Transform Global Scale X / Y / Z | Float | Schaal in het wereldcoördinatenstelsel (lossy). |
 | Transform Local Scale X / Y / Z | Float | Lokale schaal. |
 
 ### Vloeistofvolumes [#fluid-volume]
@@ -242,7 +242,7 @@ Dit streamtype haalt de waarde op bij een [CVR Leg](cvr-leg) op hetzelfde of een
 |---|---|---|
 | Is on ground | Bool | Geeft aan of het been de grond raakt. |
 
-Vóór 2026.4.0 verwerkte het spel Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left en Right, de zes Transform-typen voor schaal en de negen Owner-typen voor kleuren niet. Een koppeling met zo’n type gaf daardoor `0` door. Content die deze typen gebruikt en met CCK 4.0.3-Preview.2-WASM is gebouwd, werkt vanaf 2026.4.0.
+Voor 2026.4.0 had het spel geen case voor Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left en Right, de zes Transform-schaaltypen en de negen kleurtypen van de eigenaar. Een koppeling die een van die types gebruikte, streamde daarom `0`. Content die met CCK 4.0.3-Preview.2-WASM is gebouwd en die ze gebruikt, werkt op 2026.4.0 en later.
 
 ## Bewerkingen op waarden [#value-application]
 
@@ -263,9 +263,7 @@ In de tabel staat `value` voor de uitgelezen waarde, `current` voor de huidige w
 | Mod | `value % abs(static)` (voor seedwaarden gebeurt de moduloberekening met gehele getallen) |
 | Pow | `value ^ static` |
 
-:::caution[Huidige waarde bij Animator-doelen]
-Bij `Animator`-doelen leest het spel de parameter uit zonder de uitgelezen waarde te gebruiken. Daardoor rekent elke bewerking met ‘Current’ met `current` op `0`. Bij Variable Buffer, Avatar Animator en Custom Float gebruiken die bewerkingen de huidige waarde van het doel, zoals in de tabel.
-:::
+Alle vier de bewerkingen met ‘Current’ lezen `current` uit het doel voordat de waarde wordt toegepast. Animator-doelen gebruiken `Animator.GetFloat` op de genoemde parameter. Avatar Animator-doelen lezen de parameter op de Animator van de avatar van de lokale speler, afhankelijk van het type: een float ongewijzigd, een int omgezet naar een float en een bool als `1` of `0`, met `0` voor een naam die de avatar niet heeft. Variable Buffer-doelen lezen de `value` van de buffer en Custom Float-doelen lezen de gesynchroniseerde waarde. Vóór build 27541677 (2026-12-20) gebruikten Animator-doelen altijd `0` voor `current`, en Subtract With Current gebruikte bij elk doeltype `0`, waardoor die bewerking zich gedroeg als Override.
 
 Een koppeling in het spel ondersteunt ook het streamtype `DateTimeSecondsUtc`, de bewerkingen `Clamp`, `Remap` en `ClampRemap` en de extra velden `staticValue2` tot en met `staticValue4`. CCK 4.0.3-Preview.2-WASM toont en serialiseert deze opties nog niet, waardoor ze via de CCK nog niet beschikbaar zijn.
 

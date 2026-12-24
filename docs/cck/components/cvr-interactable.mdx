@@ -115,8 +115,8 @@ Each trigger runs a list of operations, and most of them act on a Targets list o
 | Action | Settings | Effect |
 |--------|----------|--------|
 | Set Game Object Active | Set GameObject State: Enable, Disable, Toggle | Sets the active state of the targets. |
-| Set Component Active | Component Type, Set Component State | Enables, disables or toggles a component type on the targets. |
-| Spawn Object | Objects, Target Parent Object, Auto Pickup, Auto Attach | Instantiates scene objects or prefabs as children of the parent (scene origin if empty). Worlds only. |
+| Set Component Active | Component Type, Set Component State | Enables, disables or toggles a component type on the targets. Empty entries in Targets are skipped. |
+| Spawn Object | Objects, Target Parent Object, Auto Pickup, Auto Attach | Instantiates scene objects or prefabs as children of the parent (scene origin if empty). Worlds only. Remote copies use the sync IDs sent with the action, and if too few arrive the game generates new ones for the rest. |
 | Teleport Object | Target Location | Moves the targets to the location's position and rotation. |
 | Delete Game Object | Target, To Destroy: Target or Children | Destroys the target or its children. |
 
@@ -142,8 +142,10 @@ Every animator action uses the first Animator on each target, plus a Parameter N
 | Toggle Animator Bool Value | | Flips a bool. |
 | Set Animator Float / Int Random | Min Value, Max Value | Random value in the range. |
 | Set Animator Bool Random | True Chance (0.0 to 1.0) | Random bool. |
-| Set Animator Float / Int By Var | Variable Buffer Value | Copies a variable buffer's value. |
+| Set Animator Float / Int By Var | Variable Buffer Value | Float copies a variable buffer's value. Int does nothing in the current game, because the action has no handler. |
 | Set Animator Bool / Int / Float By APF | | Sets the parameter from the APF value that fired the trigger. |
+
+Set Animator Float, Bool and Int Value, the Float and Int Random actions, Set Animator Float By Var and Set Animator Int and Float By APF leave a parameter alone when an animation curve in the controller drives it (`Animator.IsParameterControlledByCurve`). Set Animator Bool Value only started doing this in build 27541677 (2026-12-20). Toggle Animator Bool Value, Set Animator Bool Random, Set Animator Bool By APF and Set Animator Trigger don't check.
 
 ### Variables, APF and properties
 

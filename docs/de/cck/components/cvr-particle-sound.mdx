@@ -2,7 +2,7 @@
 title: "CVR Particle Sound"
 description: "Spielt beim Erzeugen oder Verschwinden eines Partikels einen zufällig ausgewählten Audioclip an dessen Position ab."
 source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
-sourceHash: "616a68c44156"
+sourceHash: "9fc46557a577"
 ---
 
 Der CVR Particle Sound überwacht ein Particle System und spielt jedes Mal, wenn ein Partikel entsteht oder verschwindet, einen zufällig ausgewählten [Audioclip](https://docs.unity3d.com/ScriptReference/AudioClip.html) an dessen Position ab. So geht der Ton etwa bei Funken oder Einschlägen direkt von den Partikeln aus, auch wenn sich der Emitter an einer anderen Stelle befindet.
@@ -15,8 +15,8 @@ Da die Komponente zur filterbaren Kategorie `Audio` gehört, bleibt sie für Spi
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
-| `particleSystem` | `ParticleSystem` | | Pflichtfeld für das zu überwachende Partikelsystem. |
-| `spawnSound` | `AudioClip[]` | | Liste, aus der die Komponente für jedes neu erzeugte Partikel zufällig einen Audioclip auswählt. Bei leerer Liste wird beim Erzeugen kein Ton abgespielt. |
+| `particleSystem` | `ParticleSystem` | | Das zu überwachende Partikelsystem. Pflichtfeld; fehlt es, wird die Komponente beim Laden des Inhalts entfernt. |
+| `spawnSound` | `AudioClip[]` | | Clips, aus denen für jedes neue Partikel zufällig einer gewählt wird. Leer lassen, wenn beim Entstehen kein Ton erklingen soll. Mindestens eines der Felder `spawnSound` und `dieSound` muss einen Clip enthalten. |
 | `spawnPlaybackVolume` | `float` | `1` | Wiedergabelautstärke für neu erzeugte Partikel. |
 | `spawnAudioSourceReference` | `AudioSource` | | Optionale Audio Source, deren Einstellungen für Rolloff, Spatial Blend und 3D die Komponente bei der Wiedergabe für neu erzeugte Partikel übernimmt. |
 | `minSpawnAudioPitch` | `float` | `1` | Niedrigste mögliche Tonhöhe für neu erzeugte Partikel. |
@@ -31,9 +31,11 @@ Das boolesche Feld `simulateSpeedOfSound` in der Spielklasse verzögert die Wied
 
 ## Verhalten [#behaviour]
 
-In `Start` ordnet das Spiel die Töne einer Kategorie zu. Unter einem [CVR Avatar](cvr-avatar) gilt `Avatar`, unter einem [CVR Spawnable](cvr-spawnable) gilt `Spawnable` und in allen übrigen Fällen `World`. Sind beide Komponenten vorhanden, hat das Spawnable Vorrang. Aus der Zuordnung ergeben sich die Lautstärkekategorie und die Audiofilter. Anschließend entfernt sich die Komponente, falls `particleSystem` nicht zugewiesen ist oder das Partikelsystem den Simulationsraum `Custom` ohne eigenen Transform verwendet.
+Beim Laden des Inhalts entfernt der Inhaltsfilter die Komponente, wenn `particleSystem` nicht zugewiesen ist, wenn `spawnSound` und `dieSound` beide leer sind oder wenn das Partikelsystem den Simulationsraum `Custom` ohne eigenen Transform verwendet. Der Filter legt auch fest, wie der Ton geleitet wird, und zwar nach dem Inhalt, zu dem die Komponente gehört: Töne auf Avataren nutzen die Avatar-Kategorie, Töne auf Props die Prop-Kategorie und Töne in Welten die Welt-Kategorie. Daraus ergeben sich Lautstärkekategorie, Priorität und Reichweite des Spatializers (siehe [Inhaltsfilter](/cck/content-filtering#audio)). Auf Avataren und Props werden die Töne als Kurzstrecke markiert, wenn der Betrachter Long Range Audio filtert.
 
-In jedem `Update` erkennt die Komponente anhand der Zufallsstartwerte, welche Partikel seit dem letzten Frame hinzugekommen oder verschwunden sind. Für jedes davon spielt der Audio-Manager des Spiels den entsprechenden Ton einmalig ab, wobei die Tonhöhe innerhalb der jeweiligen Grenzen zufällig gewählt wird. In den Simulationsräumen `Local` und `Custom` ist die Wiedergabe an den zugehörigen Transform gebunden und folgt so den Partikeln. Bei `World` bleibt die Wiedergabeposition im Weltkoordinatensystem fest.
+Einmal pro Frame vergleicht das Spiel über seinen eigenen Frame-Treiber, nicht über das `Update` der Komponente, die aktuellen Partikel anhand ihrer Zufallsstartwerte mit denen des vorigen Frames. Ein neues Partikel spielt einen Entstehungston und ein verschwundenes einen Todeston, jeweils über den One-Shot-Audio-Manager des Spiels mit einer zufälligen Tonhöhe zwischen Minimal- und Maximalwert. In den Simulationsräumen `Local` und `Custom` ist der Ton an den zugehörigen Transform gebunden und folgt den Partikeln, bei `World` spielt er an einer festen Position in der Welt. Wird das Partikelsystem später zerstört, entfernt sich die Komponente selbst.
+
+Der One-Shot-Audio-Manager begrenzt, wie viele dieser Töne gleichzeitig spielen (10 für Avatare, 25 für Props und 50 für Welten, geteilt mit allem, was geladen ist), und ein Ton über dem Limit kann wegfallen. Die Regeln stehen unter [Inhaltslimits](/cck/content-limits#one-shot-sounds). Wird die Komponente zerstört, verstummen die Töne, die sie gestartet hat.
 
 Die Töne lassen sich im Play Mode vorhören, da die Editor-Fassung des CCK in `Update` die Methode `AudioSource.PlayClipAtPoint` aufruft. Die Vorschau kann vom Klang des hochgeladenen Inhalts abweichen, weil die Tonhöhe und die Einstellungen der als Vorlage zugewiesenen Audio Sources erst im Spiel berücksichtigt werden.
 

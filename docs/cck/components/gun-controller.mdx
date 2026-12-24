@@ -40,7 +40,7 @@ With `Particle`, the game enables collision on the particle system, adds layer 8
 
 With `Raycast`, each shot casts a ray forward from the particle system's transform against `hitMask`. Layer 8 is always added to the mask, and trigger colliders are ignored. A hit on a player or an Object Health deals damage at the hit point. The particle system still emits, but only for looks, with collision messages off.
 
-Either way, the gun takes over emission. The particle system's own rate over time, rate over distance and bursts are turned off, and particles are emitted only when the gun fires.
+Either way, the gun takes over emission. The particle system's own rate over time, rate over distance and bursts are turned off, and particles are emitted only when the gun fires. Each shot emits as many particles as the constant Rate over Time you set on the particle system, cut to a whole number and at least one, so set it to `1` if you want one projectile per shot.
 
 ## Methods
 
@@ -51,11 +51,13 @@ You call these from a [CVR Interactable](cvr-interactable), from a pickup's inpu
 | `Shoot()`                | Fires one shot right away, ignoring the firing mode and the fire delay. Still uses ammo. |
 | `ShootDown()`            | Trigger pressed. Starts firing per `firingMode`. In VR, also starts a reload when the magazine is empty. |
 | `ShootUp()`              | Trigger released. Stops full-auto fire.                                     |
-| `Reload()`               | Starts a reload. Moves up to `magazineSize - current` rounds from the reserve after `reloadTime`. Firing a shot cancels a running reload. |
+| `Reload()`               | Starts a reload. Moves up to `magazineSize - current` rounds from the reserve after `reloadTime`. Does nothing while a reload is already running. Firing a shot cancels a running reload. |
 | `GrantMagazineAmmo(int)` | Adds rounds to the magazine, capped at `magazineSize`.                      |
 | `GrantReserveAmmo(int)`  | Adds rounds to the reserve, capped at `ammoCapacity`.                       |
 
 Firing with an empty magazine while no reload is running plays one of the empty sounds and sets `dryFire`. Shots, dry fires and reloads are all broadcast, so other players see and hear them too.
+
+The shot, empty and reload sounds play as world sounds through the game's one shot audio manager, which caps world one shot sounds at 50 at once across the instance and can drop sounds past that (see [Content Limits](/cck/content-limits#one-shot-sounds)). Destroying the Gun Controller stops its sounds and cancels a pending reload.
 
 ## Animator parameters
 

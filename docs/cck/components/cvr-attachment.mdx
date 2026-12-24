@@ -17,7 +17,7 @@ The component runs with a high `DefaultExecutionOrder (16000)` so that it update
 | Attachment Type | `AttachmentType` flags | What the attachment can snap to. Any combination, default none. See below. |
 | Bone Type | `BoneType` flags | Bones to consider. You can select several, and the closest is picked. |
 | Tracker Type | `TrackerType` flags | `MainCamera`, `RightHand`, `LeftHand`, `AdditionalTracker`. The closest matching transform is picked. |
-| Snapping Point Types | `List<string>` | Filters which `CVRSnappingPoint.type` values this attachment accepts. |
+| Snapping Point Types | `List<string>` | Filters which `CVRSnappingPoint.type` values this attachment accepts. An empty list accepts every snapping point. Before build 27541677 (2026-12-20) an empty list matched none, so the attachment never snapped to a snapping point. |
 | Max Attachment Distance | `float` | Maximum distance from a candidate transform at which the attachment engages. `0` ignores distance. |
 | Normalize Bone Attachment | `bool` | For humanoid bone attachments, uses the IK system's `BoneCalibrationData` to convert the inspector position and rotation offsets into bone-local space scaled by the play-space scale, so placement stays consistent across avatars with different proportions. |
 | Use Fixed Position Offset | `bool` | Applies `positionOffset` directly instead of sampling the object's current offset from the attachment point. |

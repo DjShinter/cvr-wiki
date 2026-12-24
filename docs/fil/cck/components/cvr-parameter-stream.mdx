@@ -2,10 +2,10 @@
 title: "CVR Parameter Stream"
 description: "Ipinapasa sa mga parameter ng Animator, custom float o Variable Buffer ang mga value ng state ng laro gaya ng oras, input, eye tracking, velocity ng Rigidbody at damage."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "25a671e1a10f"
+sourceHash: "0a75220c8dbf"
 ---
 
-Naipapasa ng CVR Parameter Stream ang mga kasalukuyang value mula sa laro papunta sa content kahit walang script. Nagbabasa ang bawat entry ng isang value, gaya ng oras, input, eye tracking, velocity ng Rigidbody o health, na maaari nitong pagsamahin sa isang constant bago isulat ang resulta sa parameter ng Animator, Variable Buffer, Animator ng lokal na avatar o sync value ng spawnable.
+Naipapasa ng CVR Parameter Stream ang mga kasalukuyang value mula sa laro papunta sa content kahit walang script. Nagbabasa ang bawat entry ng isang value, gaya ng oras, input, eye tracking, velocity ng Rigidbody o health, at maaari itong pagsamahin sa isang constant bago isulat ang resulta sa parameter ng Animator, Variable Buffer, Animator ng lokal na avatar o sync value ng spawnable.
 
 <Badge text="Pinapayagan sa lokal na avatar at sa mga prop at world" variant="success" />
 
@@ -65,7 +65,7 @@ Gumagana ang mga stream type na ito kahit walang ibang component.
 | Time Since AFK | Float | Mga segundong lumipas mula nang maging AFK ang lokal na manlalaro, o `0` kapag hindi AFK ang manlalaro. |
 | Time Since Local Avatar Loaded | Float | Mga segundong lumipas mula nang makumpleto ang pag-load ng lokal na avatar. |
 | Local World Download Percentage | Float | Progreso ng pag-download ng susunod na world, mula `0` hanggang `1`. |
-| Local FPS | Float | FPS na kasalukuyang nakukuha ng lokal na manlalaro. |
+| Local FPS | Float | Kasalukuyang FPS ng lokal na manlalaro, na kinukuwenta bilang `1 / Time.deltaTime`. Ang value ay `0` sa frame na walang delta time. |
 | Local Ping | Int | Ping ng lokal na manlalaro sa server ng laro. |
 | Local Player Count | Int | Dami ng mga manlalaro sa online na instance na kinaroroonan. |
 | Local Time Since First World Join | Float | Mga segundong lumipas mula sa unang pagpasok sa world pagkatapos simulan ang laro. |
@@ -77,8 +77,8 @@ Gumagana ang mga stream type na ito kahit walang ibang component.
 | Local Player Left Controller Type | Int | Uri ng controller sa kaliwa, ayon sa talaan ng [Mga uri ng controller](#controller-types). |
 | Local Player Right Controller Type | Int | Uri ng controller sa kanan. |
 | Local Player Full Body Enabled | Bool | Kung naka-enable ang full-body tracking at sapat ang bilang ng mga tracker. |
-| Local Player Eye Tracking | Bool | Kung may natatanggap na eye tracking data ang lokal na manlalaro. |
-| Local Player Mouth Tracking | Bool | Kung may natatanggap na mouth tracking data ang lokal na manlalaro. |
+| Local Player Eye Tracking | Bool | Kung nakatatanggap ang lokal na manlalaro ng eye tracking data. |
+| Local Player Mouth Tracking | Bool | Kung nakatatanggap ang lokal na manlalaro ng mouth tracking data. |
 | ChatBox Is Typing | Bool | Kung nagta-type sa ChatBox ang lokal na manlalaro. |
 
 #### Mga uri ng controller [#controller-types]
@@ -122,7 +122,7 @@ Mababasa ang mga input na ito kahit walang ibang component.
 | Input Movement X / Y | Float | Value ng input para sa paggalaw, mula `-1` hanggang `1`. |
 | Input Look X / Y | Float | Value ng input para sa paglingon, mula `-1` hanggang `1`. |
 | Input Jump | Bool | Kung ginagamit ang kontrol para tumalon. |
-| Input Gesture Left / Right | Float | Galaw ng kamay, na kapareho ng value ng mga parameter na `GestureLeft` at `GestureRight` ng Animator (tingnan ang [Mga Galaw ng Kamay](/avatars/hand-gestures/)). |
+| Input Gesture Left / Right | Float | Gesture ng kamay, na kapareho ng value ng animator parameter na `GestureLeft` at `GestureRight` (tingnan ang [Hand Gestures](/avatars/hand-gestures/)). |
 
 ### Mga input sa pagmamaneho [#input-car]
 
@@ -157,11 +157,11 @@ Sa mga avatar at prop lamang gumagana ang mga stream type na ito.
 | Seed Owner | Int | CRC32 na kinuha sa user ID ng gumagamit ng avatar o ng nag-spawn ng prop. |
 | Seed Instance | Int | Numerong binuo mula sa instance ID ng prop. |
 | Is Owner | Bool | `1` kung ang lokal na manlalaro ang nag-spawn ng prop o kung sariling avatar ito ng lokal na manlalaro. |
-| Owner Primary Color R / G / B | Float | Channel ng pangunahing kulay ng may-ari, mula `0` hanggang `1`. |
-| Owner Secondary Color R / G / B | Float | Channel ng pangalawang kulay ng may-ari. |
-| Owner Emission Color R / G / B | Float | Channel ng kulay ng emission ng may-ari. Pangunahing kulay ito kung iyon ang pinili ng may-ari para sa emission, at pangalawang kulay sa ibang pagkakataon. |
+| Owner Primary Color R / G / B | Float | Value ng isang channel (R, G o B) ng primary color ng may-ari, mula `0` hanggang `1`. |
+| Owner Secondary Color R / G / B | Float | Value ng isang channel (R, G o B) ng secondary color ng may-ari. |
+| Owner Emission Color R / G / B | Float | Value ng isang channel (R, G o B) ng emission color ng may-ari: ang primary color niya kung iyon ang pinili niyang gamitin bilang emission, at kung hindi, ang secondary color. |
 
-Ang may-ari ay ang gumagamit ng avatar o ang nag-spawn ng prop. Nakalista ang ID ng bawat type sa [Mga Parameter Stream](/avatars/parameter-streams/).
+Ang may-ari ay ang gumagamit ng avatar o ang nag-spawn ng prop. Nakalista ang mga ID ng bawat stream type sa [Mga Parameter Stream](/avatars/parameter-streams/).
 
 ### Transform [#transform]
 
@@ -173,8 +173,8 @@ Mula sa transform na kinalalagyan ng CVR Parameter Stream kinukuha ang mga value
 | Transform Global Rotation X / Y / Z | Float | Mga Euler angle sa world space sa range na `0` hanggang `360`. |
 | Transform Local Position X / Y / Z | Float | Posisyon ng transform ayon sa local space. |
 | Transform Local Rotation X / Y / Z | Float | Mga Euler angle sa local space sa range na `0` hanggang `360`. |
-| Transform Global Scale X / Y / Z | Float | Scale sa world space (lossy). |
-| Transform Local Scale X / Y / Z | Float | Scale sa local space. |
+| Transform Global Scale X / Y / Z | Float | Scale ng transform ayon sa world space (lossy). |
+| Transform Local Scale X / Y / Z | Float | Scale ng transform ayon sa local space. |
 
 ### Mga value ng fluid volume [#fluid-volume]
 
@@ -242,7 +242,7 @@ Mula sa [CVR Leg](cvr-leg) sa parehong GameObject o sa parent nito kinukuha ang 
 |---|---|---|
 | Is on ground | Bool | Kung nakasayad sa lupa ang binti. |
 
-Bago ang 2026.4.0, hindi pinoproseso ng laro ang Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left at Right, ang anim na Transform scale type at ang siyam na Owner color type. `0` ang value na ipinapasa ng entry na gumagamit ng alinman sa mga ito. Gumagana ang mga type na ito sa 2026.4.0 at mga kasunod na bersiyon para sa content na binuo gamit ang CCK 4.0.3-Preview.2-WASM.
+Bago ang 2026.4.0, walang case ang laro para sa Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left at Right, anim na stream type para sa scale ng Transform, at siyam na stream type para sa kulay ng may-ari, kaya `0` ang ipinapasa ng entry na gumagamit ng alinman sa mga ito. Gumagana sa 2026.4.0 at mas bago ang content na ginawa gamit ang CCK 4.0.3-Preview.2-WASM at gumagamit ng mga ito.
 
 ## Paglalapat ng value [#value-application]
 
@@ -263,9 +263,7 @@ Sa talahanayan, tinutukoy ng `value` ang value mula sa stream, ng `current` ang 
 | Mod | `value % abs(static)` (modulo ng mga integer kapag seed ang value) |
 | Pow | `value ^ static` |
 
-:::caution[Kasalukuyang value sa mga target na Animator]
-Kapag `Animator` ang target, binabasa ng laro ang parameter pero itinatapon ang nabasang value, kaya ang `current` ay laging `0` sa bawat operasyong may "Current" sa pangalan. Gumagana ang mga operasyong iyon gaya ng inaasahan sa mga target na Variable Buffer, Avatar Animator at Custom Float.
-:::
+Binabasa ng lahat ng apat na operasyong "Current" ang `current` mula sa target bago ilapat ang value. Gumagamit ang mga target na Animator ng `Animator.GetFloat` sa pangalang parameter. Binabasa ng mga target na Avatar Animator ang parameter sa avatar ng lokal na manlalaro ayon sa uri nito: float bilang float, int na ginawang float, at bool bilang `1` o `0`, at `0` kung walang ganoong pangalan ang avatar. Ang `value` ng Variable Buffer ang binabasa sa mga target na Variable Buffer, at ang synced value naman sa mga target na Custom Float. Bago ang build 27541677 (2026-12-20), laging `0` ang `current` sa mga target na Animator, at `0` din ang ginagamit ng Subtract With Current sa lahat ng uri ng target, kaya kumikilos ito gaya ng Override.
 
 Kinikilala rin ng entry sa laro ang stream type na `DateTimeSecondsUtc`, ang mga application type na `Clamp`, `Remap` at `ClampRemap`, at ang mga karagdagang field na `staticValue2` hanggang `staticValue4`. Dahil hindi pa ipinapakita o sine-serialize ng CCK 4.0.3-Preview.2-WASM ang mga ito, hindi pa magagamit ang mga ito mula sa CCK.
 

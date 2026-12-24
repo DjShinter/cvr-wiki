@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "Leverer løbende spilværdier som tid, input, øjensporing, hastighed fra Rigidbody-komponenter og skadesdata til Animator-parametre, brugerdefinerede float-værdier eller variabelbuffere."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "25a671e1a10f"
+sourceHash: "0a75220c8dbf"
 ---
 
 CVR Parameter Stream gør løbende værdier fra spillet tilgængelige i indholdet uden brug af scripts. Hver post læser én værdi, f.eks. tid, input, øjensporing, en Rigidbody-komponents hastighed eller livspoint. Den kan kombinere værdien med en konstant, før den skriver resultatet til en Animator-parameter, en CVR Variable Buffer-komponent, den lokale spillers Animator på avataren eller en synkroniseringsværdi på en prop.
@@ -65,7 +65,7 @@ Strømtyperne i denne kategori fungerer uden andre komponenter.
 | Time Since AFK | Float | Sekunder, siden den lokale spiller fik status som AFK. Værdien er `0`, når spilleren ikke er AFK. |
 | Time Since Local Avatar Loaded | Float | Sekunder, siden spillet blev færdigt med at indlæse den lokale spillers avatar. |
 | Local World Download Percentage | Float | Hvor langt spillet er nået med at hente næste verden, angivet som en værdi fra `0` til `1`. |
-| Local FPS | Float | Den aktuelle billedfrekvens (FPS) på den lokale klient. |
+| Local FPS | Float | Den aktuelle billedfrekvens (FPS) på den lokale klient, beregnet som `1 / Time.deltaTime`. Værdien er `0` i et billede, hvor deltatiden er nul. |
 | Local Ping | Int | Den lokale klients ping til spilserveren. |
 | Local Player Count | Int | Antallet af spillere i den aktuelle onlineinstans. |
 | Local Time Since First World Join | Float | Sekunder, siden den lokale spiller gik ind i sin første verden efter at have startet spillet. |
@@ -122,7 +122,7 @@ Værdierne for input kræver ingen andre komponenter.
 | Input Movement X / Y | Float | Input til bevægelse langs X- eller Y-aksen, angivet fra `-1` til `1`. |
 | Input Look X / Y | Float | Input til blikretning langs X- eller Y-aksen, angivet fra `-1` til `1`. |
 | Input Jump | Bool | Om den lokale spiller giver input til et hop. |
-| Input Gesture Left / Right | Float | Håndens gestusværdi, som svarer til værdien i Animator-parametrene `GestureLeft` og `GestureRight`. Se [Håndgestusser](/avatars/hand-gestures/). |
+| Input Gesture Left / Right | Float | Håndgestussen, med samme værdi som Animator-parametrene `GestureLeft` og `GestureRight` (se [Håndgestus](/avatars/hand-gestures/)). |
 
 ### Input til køretøjer [#input-car]
 
@@ -157,11 +157,11 @@ Parameterstrømmen leverer kun disse værdier på avatarer og props.
 | Seed Owner | Int | CRC32-værdien af bruger-id'et for den spiller, der bruger avataren eller spawnede proppen. |
 | Seed Instance | Int | En talværdi, som spillet udleder af proppens instans-id. |
 | Is Owner | Bool | `1`, hvis den lokale spiller spawnede proppen eller selv bruger avataren. |
-| Owner Primary Color R / G / B | Float | En kanal i ejerens primære spillerfarve fra `0` til `1`. |
-| Owner Secondary Color R / G / B | Float | En kanal i ejerens sekundære spillerfarve. |
-| Owner Emission Color R / G / B | Float | En kanal i ejerens farve til lysudsendelse. Værdien kommer fra primærfarven, hvis ejeren har valgt den til lysudsendelse, og ellers fra sekundærfarven. |
+| Owner Primary Color R / G / B | Float | En farvekanal i ejerens primærfarve, fra `0` til `1`. |
+| Owner Secondary Color R / G / B | Float | En farvekanal i ejerens sekundærfarve. |
+| Owner Emission Color R / G / B | Float | En farvekanal i ejerens farve til lysudsendelse: primærfarven, hvis ejeren har valgt at bruge den til lysudsendelse, ellers sekundærfarven. |
 
-Ejeren er den spiller, der bruger avataren eller spawnede proppen. [Parameterstrømme](/avatars/parameter-streams/) viser id’erne for alle typerne.
+Ejeren er den spiller, der bruger avataren eller spawnede proppen. [Parameterstrømme](/avatars/parameter-streams/) viser id'erne for hver type.
 
 ### Transform [#transform]
 
@@ -173,8 +173,8 @@ Parameterstrømmen læser disse værdier fra Transform på det GameObject, hvor 
 | Transform Global Rotation X / Y / Z | Float | Objektets Euler-vinkler i verdensrummet, angivet fra `0` til `360`. |
 | Transform Local Position X / Y / Z | Float | Objektets position i lokale koordinater. |
 | Transform Local Rotation X / Y / Z | Float | Objektets Euler-vinkler i det lokale koordinatsystem, angivet fra `0` til `360`. |
-| Transform Global Scale X / Y / Z | Float | Objektets omtrentlige skalering i verdenskoordinater (lossy scale). |
-| Transform Local Scale X / Y / Z | Float | Objektets lokale skalering. |
+| Transform Global Scale X / Y / Z | Float | Skaleringen i verdenskoordinater (Unitys lossy-skala). |
+| Transform Local Scale X / Y / Z | Float | Skaleringen i lokale koordinater. |
 
 ### Væskevolumen [#fluid-volume]
 
@@ -242,7 +242,7 @@ Værdien kommer fra komponenten [CVR Leg](cvr-leg) på samme GameObject eller et
 |---|---|---|
 | Is on ground | Bool | Sand, hvis benet har kontakt med underlaget. |
 
-Før 2026.4.0 håndterede spillet hverken Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left og Right, de seks typer for skalering under Transform eller de ni typer for ejerfarve. En post med en af typerne leverede derfor `0`. Indhold bygget med CCK 4.0.3-Preview.2-WASM, som bruger typerne, fungerer fra 2026.4.0.
+Før 2026.4.0 havde spillet ingen understøttelse af Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left og Right, de seks Transform-skaleringstyper eller de ni farvetyper for ejeren, så en post, der brugte en af dem, leverede `0`. Indhold bygget med CCK 4.0.3-Preview.2-WASM, der bruger dem, virker fra 2026.4.0 og senere.
 
 ## Beregning af værdier [#value-application]
 
@@ -263,9 +263,7 @@ I beregningerne står `value` for værdien fra parameterstrømmen, `current` for
 | Mod | `value % abs(static)` (seedværdier beregnes med heltalsmodulo) |
 | Pow | `value ^ static` |
 
-:::caution[Aktuelle værdier på mål af typen Animator]
-For mål af typen `Animator` læser spillet parameteren og kasserer derefter resultatet, så alle operationer med »Current« bruger `current` som `0`. Med Variable Buffer, Avatar Animator og Custom Float bruger operationerne målets aktuelle værdi som forventet.
-:::
+Alle fire »Current«-operationer læser `current` fra målet, før værdien anvendes. Ved mål af typen Animator bruger spillet `Animator.GetFloat` på den angivne parameter. Ved mål af typen Avatar Animator læser spillet parameteren på den lokale spillers avatar efter type: et float som det er, et int omregnet til float og en bool som `1` eller `0`, og `0` for et navn, avataren ikke har. Mål af typen Variable Buffer læser bufferens `value`, og mål af typen Custom Float læser den synkroniserede værdi. Før build 27541677 (2026-12-20) brugte Animator-mål altid `0` som `current`, og Subtract With Current brugte `0` for alle måltyper, så den opførte sig som Override.
 
 Spillets poster understøtter desuden strømtypen `DateTimeSecondsUtc`, operationerne `Clamp`, `Remap` og `ClampRemap` samt felterne `staticValue2` til `staticValue4`. De kan endnu ikke bruges fra CCK, fordi CCK 4.0.3-Preview.2-WASM hverken viser eller serialiserer dem.
 

@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "Überträgt Spielwerte wie Zeit, Eingaben, Eye-Tracking, Rigidbody-Geschwindigkeit und Schadenswerte in Animator-Parameter, benutzerdefinierte Float-Werte oder Variablenpuffer."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "25a671e1a10f"
+sourceHash: "0a75220c8dbf"
 ---
 
 Mit einem CVR Parameter Stream lassen sich aktuelle Spielwerte ohne Skript in Inhalte übernehmen. Jeder Eintrag liest einen Wert, etwa die Uhrzeit, eine Eingabe, Eye-Tracking-Daten, die Geschwindigkeit eines Rigidbody oder die Lebenspunkte. Der Wert lässt sich mit einer Konstante verrechnen und wird in einen Animator-Parameter, einen Variablenpuffer, den Animator des lokalen Avatars oder einen Synchronisierungswert eines Spawnables geschrieben.
@@ -65,7 +65,7 @@ Für diese Stream-Typen ist keine zusätzliche Komponente erforderlich.
 | Time Since AFK | Float | Sekunden seit Beginn des AFK-Status. Außerhalb dieses Status beträgt der Wert `0`. |
 | Time Since Local Avatar Loaded | Float | Sekunden, seit der lokale Avatar vollständig geladen ist. |
 | Local World Download Percentage | Float | Fortschritt beim Herunterladen der nächsten Welt (`0` bis `1`). |
-| Local FPS | Float | Aktuelle Bildrate des lokalen Clients in Frames pro Sekunde. |
+| Local FPS | Float | Aktuelle Bildrate des lokalen Clients in Bildern pro Sekunde, berechnet als `1 / Time.deltaTime`. Bei einem Bild mit der Zeitdifferenz null ist der Wert `0`. |
 | Local Ping | Int | Ping des lokalen Clients zum Spielserver. |
 | Local Player Count | Int | Spielerzahl in der aktuellen Online-Instanz. |
 | Local Time Since First World Join | Float | Sekunden seit dem ersten Weltbeitritt nach dem Spielstart. |
@@ -77,8 +77,8 @@ Für diese Stream-Typen ist keine zusätzliche Komponente erforderlich.
 | Local Player Left Controller Type | Int | Typ des Controllers für die linke Hand (siehe [Controller-Typen](#controller-types)). |
 | Local Player Right Controller Type | Int | Typ des Controllers für die rechte Hand. |
 | Local Player Full Body Enabled | Bool | Gibt an, ob Full-Body-Tracking aktiv ist und genügend Tracker verfügbar sind. |
-| Local Player Eye Tracking | Bool | Gibt an, ob für den lokalen Spieler Eye-Tracking-Daten vorliegen. |
-| Local Player Mouth Tracking | Bool | Gibt an, ob für den lokalen Spieler Mund-Tracking-Daten vorliegen. |
+| Local Player Eye Tracking | Bool | Gibt an, ob Eye-Tracking-Daten vorliegen. |
+| Local Player Mouth Tracking | Bool | Gibt an, ob Mundtracking-Daten vorliegen. |
 | ChatBox Is Typing | Bool | Gibt an, ob der lokale Spieler gerade Text in der ChatBox eingibt. |
 
 #### Controller-Typen [#controller-types]
@@ -122,7 +122,7 @@ Die Eingabewerte sind ohne zusätzliche Komponente verfügbar.
 | Input Movement X / Y | Float | Eingabe für die Bewegung im Bereich von `-1` bis `1`. |
 | Input Look X / Y | Float | Eingabe für die Blickrichtung im Bereich von `-1` bis `1`. |
 | Input Jump | Bool | Gibt an, ob die Sprungeingabe aktiv ist. |
-| Input Gesture Left / Right | Float | Gestenwert der jeweiligen Hand. Entspricht den Animator-Parametern `GestureLeft` und `GestureRight` (siehe [Handgesten](/avatars/hand-gestures/)). |
+| Input Gesture Left / Right | Float | Die Geste der Hand, mit demselben Wert wie die Animator-Parameter `GestureLeft` und `GestureRight` (siehe [Handgesten](/avatars/hand-gestures/)). |
 
 ### Eingaben für die Fahrzeugsteuerung [#input-car]
 
@@ -157,11 +157,11 @@ Diese Typen sind ausschließlich auf Avataren und Props nutzbar.
 | Seed Owner | Int | CRC32-Prüfsumme der Benutzer-ID des Avatarträgers oder des Spielers, der das Prop gespawnt hat. |
 | Seed Instance | Int | Aus der Instanz-ID des Props abgeleiteter Wert. |
 | Is Owner | Bool | `1`, wenn der lokale Spieler das Prop gespawnt hat oder den Avatar trägt. |
-| Owner Primary Color R / G / B | Float | Farbkanal der primären Spielerfarbe des Besitzers im Bereich von `0` bis `1`. |
-| Owner Secondary Color R / G / B | Float | Farbkanal der sekundären Spielerfarbe des Besitzers. |
-| Owner Emission Color R / G / B | Float | Farbkanal der Emissionsfarbe des Besitzers. Hat der Besitzer die Primärfarbe als Emissionsfarbe gewählt, wird diese verwendet, andernfalls die Sekundärfarbe. |
+| Owner Primary Color R / G / B | Float | Ein Farbkanal der Primärfarbe des Besitzers, von `0` bis `1`. |
+| Owner Secondary Color R / G / B | Float | Ein Farbkanal der Sekundärfarbe des Besitzers. |
+| Owner Emission Color R / G / B | Float | Ein Farbkanal der Emissionsfarbe des Besitzers: seine Primärfarbe, wenn er sie für die Emission gewählt hat, andernfalls seine Sekundärfarbe. |
 
-Der Besitzer ist der Avatarträger oder der Spieler, der das Prop gespawnt hat. Die [Parameter-Streams](/avatars/parameter-streams/) führen die IDs aller Typen auf.
+Besitzer ist der Avatarträger oder der Spieler, der das Prop gespawnt hat. [Parameter-Streams](/avatars/parameter-streams/) listet die IDs aller Typen auf.
 
 ### Transform [#transform]
 
@@ -173,8 +173,8 @@ Die Werte stammen vom Transform des GameObjects, an dem sich der CVR Parameter S
 | Transform Global Rotation X / Y / Z | Float | Eulerwinkel im Weltkoordinatensystem im Bereich von `0` bis `360`. |
 | Transform Local Position X / Y / Z | Float | Position des Transforms im lokalen Koordinatensystem. |
 | Transform Local Rotation X / Y / Z | Float | Eulerwinkel im lokalen Koordinatensystem im Bereich von `0` bis `360`. |
-| Transform Global Scale X / Y / Z | Float | Näherungswert für die Skalierung im Weltkoordinatensystem (lossy scale). |
-| Transform Local Scale X / Y / Z | Float | Lokale Skalierung. |
+| Transform Global Scale X / Y / Z | Float | Skalierung im Weltkoordinatensystem (lossy scale). |
+| Transform Local Scale X / Y / Z | Float | Skalierung im lokalen Koordinatensystem. |
 
 ### Flüssigkeitsbereiche [#fluid-volume]
 
@@ -242,7 +242,7 @@ Der Stream liest den Wert aus einem [CVR Leg](cvr-leg) am selben oder an einem �
 |---|---|---|
 | Is on ground | Bool | Wahr, wenn das Bein Bodenkontakt hat. |
 
-Vor 2026.4.0 verarbeitete das Spiel Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left, Input Gesture Right, die sechs Skalierungstypen für Transform und die neun Typen für Besitzerfarben noch nicht. Einträge dieser Typen lieferten daher `0`. Mit CCK 4.0.3-Preview.2-WASM erstellte Inhalte, die diese Typen verwenden, funktionieren ab 2026.4.0.
+Vor 2026.4.0 besaß das Spiel keinen Fall für Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left und Right, die sechs Transform-Skalierungstypen und die neun Owner-Farbtypen. Ein Eintrag mit einem dieser Typen lieferte deshalb `0`. Inhalte, die mit CCK 4.0.3-Preview.2-WASM gebaut wurden und diese Typen verwenden, funktionieren ab 2026.4.0.
 
 ## Wertverarbeitung [#value-application]
 
@@ -263,9 +263,7 @@ Die Formeln verwenden `value` für den vom Stream gelesenen Wert, `current` für
 | Mod | `value % abs(static)` (für Zufallsstartwerte als Ganzzahl-Modulo berechnet). |
 | Pow | `value ^ static` |
 
-:::caution[Aktueller Wert bei Animator-Zielen]
-Bei `Animator`-Zielen verwirft das Spiel den ausgelesenen Parameterwert, sodass jede Operation mit „Current“ für `current` den Wert `0` verwendet. Bei Variable Buffer, Avatar Animator und Custom Float fließt der tatsächliche Zielwert in die Berechnung ein.
-:::
+Alle vier „Current“-Operationen lesen vor der Verrechnung `current` vom Ziel. Bei `Animator`-Zielen liest das Spiel den Parameter mit `Animator.GetFloat`. Bei Avatar-Animator-Zielen liest es den Parameter des lokalen Avatars je nach Typ: einen Float unverändert, einen Int als Float und einen Bool als `1` oder `0`. Ist der Name beim Avatar nicht vorhanden, ist der Wert `0`. Variable-Buffer-Ziele lesen den `value` des Puffers, Custom-Float-Ziele den synchronisierten Wert. Vor Build 27541677 (2026-12-20) verwendeten `Animator`-Ziele immer `0` als `current`, und Subtract With Current nutzte bei allen Zieltypen `0`, verhielt sich also wie Override.
 
 Das Spiel kennt für Einträge außerdem den Stream-Typ `DateTimeSecondsUtc`, die Operationen `Clamp`, `Remap` und `ClampRemap` sowie die zusätzlichen Felder `staticValue2` bis `staticValue4`. Da CCK 4.0.3-Preview.2-WASM diese Optionen weder anzeigt noch serialisiert, lassen sie sich dort noch nicht verwenden.
 

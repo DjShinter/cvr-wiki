@@ -3,19 +3,21 @@ title: "Game Instance Controller"
 description: "Permet de créer des modes de jeu en équipe avec un compte à rebours de lancement, des manches, des conditions de fin et des événements propres à chaque équipe."
 tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
-sourceHash: "68f4211e4bd2"
+sourceHash: "c4ed0b6b4a65"
 ---
 
 Le composant Game Instance Controller gère une partie en équipe dont le serveur suit l’état. Ajoutez-le à un GameObject du monde, puis définissez les équipes. Il prend en charge la phase où les joueurs se déclarent prêts, le déroulement des manches et l’application de la condition de fin. Il déclenche des UnityEvents au début et à la fin de chaque manche et de la partie. Associez-lui un composant [Score Board Controller](score-board-controller) pour afficher l’état de la partie aux joueurs. Pour un mode par élimination, utilisez-le avec le composant [Combat System](combat-system).
 
 <Badge text="Autorisé pour les mondes" variant="success" />
 
+Un monde peut utiliser jusqu’à cinq contrôleurs. Le jeu enregistre chacun d’eux auprès du serveur au lancement, puis à chaque connexion à une instance. Il ignore tout contrôleur au-delà du cinquième et affiche un avertissement dans le journal. Donnez à chaque contrôleur son propre `referenceID`, car un second contrôleur dont l’identifiant est déjà enregistré est ignoré lui aussi.
+
 ## Champs globaux [#global-fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
 | `referenceID` | `string` | nouveau GUID | Généré dans `Reset()`. Le serveur identifie le contrôleur grâce à cet identifiant. Évitez de le modifier à la main. |
-| `teams` | `List<Team>` | vide | Liste des équipes. Voir ci-dessous. |
+| `teams` | `List<Team>` | vide | Liste des équipes. Voir ci-dessous. Au plus 16 équipes : un contrôleur qui en contient davantage est supprimé au chargement du monde. |
 | `balanceTeamJoin` | `bool` | `false` | Les nouveaux joueurs rejoignent l’équipe la moins nombreuse. |
 | `autoBalanceTeams` | `bool` | `false` | Les joueurs peuvent changer d’équipe pour rééquilibrer les effectifs à l’arrivée de nouveaux joueurs. |
 | `readyPercentage` | `float` | `0.5` | Proportion de joueurs qui doivent se déclarer prêts pour lancer le compte à rebours. |
@@ -58,7 +60,7 @@ La classe `Team` du CCK sérialise également `teamMemberReadyEvent` et `teamMem
 | Nom | Moment du déclenchement |
 | --- | --- |
 | `gameStarted` | Le serveur lance la partie. |
-| `roundStarted` | Une manche commence. Le jeu remet d’abord les scores des équipes à `0` et Combat System fait réapparaître les joueurs si nécessaire. |
+| `roundStarted` | Une manche commence. Le jeu remet d’abord le score de chaque équipe à son `startingScore` et Combat System fait réapparaître les joueurs si nécessaire. |
 | `roundEnded` | Une manche se termine, puis `teamWinRoundEvent` se déclenche sur l’équipe gagnante. |
 | `gameEnded` | La partie se termine, puis `teamWinGameEvent` se déclenche sur l’équipe gagnante. |
 
@@ -74,7 +76,7 @@ Ces méthodes publiques peuvent être appelées depuis un événement personnali
 | `JoinTeamAutoBalance()` | Laisse le serveur choisir une équipe. |
 | `LeaveTeam()` | Quitte l’équipe actuelle. |
 | `StartGame()` | Demande au serveur de lancer la partie sans attendre que les joueurs soient prêts. |
-| `ToggleReady()` | Change l’état prêt ou non prêt du joueur local. La touche F4 appelle aussi cette méthode. |
+| `ToggleReady()` | Change l’état prêt ou non prêt du joueur local. Il n’existe pas de raccourci clavier pour cette méthode, prévoyez donc un bouton ou un élément interactif qui l’appelle. |
 | `OwnScore(int)` | Ajoute la valeur au score de l’équipe du joueur local. |
 | `EnemyScore(int)` | Ajoute la valeur au score de chaque équipe dont le joueur local ne fait pas partie. |
 
@@ -86,7 +88,7 @@ Si le même GameObject possède un composant `Animator` auquel un contrôleur d�
 
 | Paramètre | Valeur |
 | --- | --- |
-| `teamScore0`, `teamScore1`, ... | Score actuel de chaque équipe selon sa position dans `teams`. |
+| `teamScore0`, `teamScore1`, ... | Score actuel de chaque équipe selon sa position dans `teams`. La valeur est écrite même si aucun Score Board Controller n’est lié. |
 | `status` | État de la partie. `0` indique l’attente des joueurs, `5` la phase où ils se déclarent prêts, `7` le début d’une manche et `10` une partie en cours. |
 | `timer` | Temps de la manche en secondes. |
 

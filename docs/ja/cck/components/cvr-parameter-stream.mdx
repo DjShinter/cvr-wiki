@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "時刻や入力、アイトラッキング、Rigidbody の速度、ダメージなどの値を、Animator パラメーターやカスタム浮動小数点値、変数バッファーに書き込みます。"
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "25a671e1a10f"
+sourceHash: "0a75220c8dbf"
 ---
 
 CVR Parameter Stream を使うと、ゲーム内の値をスクリプトなしでコンテンツにリアルタイムで反映できます。各エントリーは時刻や入力、アイトラッキング、Rigidbody の速度、体力などから値を 1 つ読み取り、必要に応じて定数と組み合わせてから書き込みます。書き込み先には、Animator パラメーター、変数バッファー、ローカルアバターの Animator、スポーン可能なアイテムの同期値を指定できます。
@@ -65,7 +65,7 @@ CVR Parameter Stream を使うと、ゲーム内の値をスクリプトなし�
 | Time Since AFK | Float | AFK になってからの秒数です。AFK でなければ `0` です。 |
 | Time Since Local Avatar Loaded | Float | 自分のアバターの読み込みが完了してからの秒数です。 |
 | Local World Download Percentage | Float | 次のワールドのダウンロード進捗です。`0` から `1` までの値を取ります。 |
-| Local FPS | Float | 現在の自分の FPS です。 |
+| Local FPS | Float | 現在の自分の FPS です。`1 / Time.deltaTime` で求めます。デルタ時間が `0` のフレームでは `0` になります。 |
 | Local Ping | Int | 自分のクライアントからゲームサーバーへの ping です。 |
 | Local Player Count | Int | 現在のオンラインインスタンスのプレイヤー数です。 |
 | Local Time Since First World Join | Float | ゲーム起動後、最初にワールドに入ってからの秒数です。 |
@@ -77,8 +77,8 @@ CVR Parameter Stream を使うと、ゲーム内の値をスクリプトなし�
 | Local Player Left Controller Type | Int | 左コントローラーの種類です。[コントローラーの種類](#controller-types)を参照してください。 |
 | Local Player Right Controller Type | Int | 右コントローラーの種類です。 |
 | Local Player Full Body Enabled | Bool | 必要な数のトラッカーがそろい、フルボディトラッキングが有効になっているかを示します。 |
-| Local Player Eye Tracking | Bool | ローカルプレイヤーのアイトラッキングデータを取得できているかを示します。 |
-| Local Player Mouth Tracking | Bool | ローカルプレイヤーの口のトラッキングデータを取得できているかを示します。 |
+| Local Player Eye Tracking | Bool | 自分がアイトラッキングのデータを取得できているかを示します。 |
+| Local Player Mouth Tracking | Bool | 自分が口のトラッキングのデータを取得できているかを示します。 |
 | ChatBox Is Typing | Bool | ChatBox に入力中かを示します。 |
 
 #### コントローラーの種類 [#controller-types]
@@ -122,7 +122,7 @@ CVR Parameter Stream を使うと、ゲーム内の値をスクリプトなし�
 | Input Movement X / Y | Float | 移動入力です。`-1` から `1` までの値を取ります。 |
 | Input Look X / Y | Float | 視点操作の入力です。`-1` から `1` までの値を取ります。 |
 | Input Jump | Bool | ジャンプの入力です。 |
-| Input Gesture Left / Right | Float | 手のジェスチャーです。Animator パラメーターの `GestureLeft`、`GestureRight` と同じ値を取ります。[ハンドジェスチャー](/avatars/hand-gestures/)を参照してください。 |
+| Input Gesture Left / Right | Float | 手のジェスチャーです。`GestureLeft` と `GestureRight` のアニメーターパラメーターと同じ値になります（[ハンドジェスチャー](/avatars/hand-gestures/)を参照してください）。 |
 
 ### 乗り物の操作入力 [#input-car]
 
@@ -157,12 +157,11 @@ CVR Parameter Stream を使うと、ゲーム内の値をスクリプトなし�
 | Seed Owner | Int | アバターを着用しているユーザー、またはプロップをスポーンしたプレイヤーのユーザー ID から計算した CRC32 です。 |
 | Seed Instance | Int | プロップのインスタンス ID から求めた数値です。 |
 | Is Owner | Bool | 自分がスポーンしたプロップ、または自分のアバターなら `1` です。 |
-| Owner Primary Color R / G / B | Float | オーナーのプライマリカラーの各チャンネルです。`0` から `1` の値を取ります。 |
-| Owner Secondary Color R / G / B | Float | オーナーのセカンダリカラーの各チャンネルです。`0` から `1` の値を取ります。 |
-| Owner Emission Color R / G / B | Float | オーナーのエミッションカラーの各チャンネルです。オーナーがプライマリカラーを発光色として使う設定にしている場合はプライマリカラー、それ以外の場合はセカンダリカラーを使います。 |
+| Owner Primary Color R / G / B | Float | オーナーのプライマリカラーの R、G、B のいずれかの成分です。`0` から `1` の値を取ります。 |
+| Owner Secondary Color R / G / B | Float | オーナーのセカンダリカラーの R、G、B のいずれかの成分です。`0` から `1` の値を取ります。 |
+| Owner Emission Color R / G / B | Float | オーナーの発光色の R、G、B のいずれかの成分です。オーナーがプライマリカラーを発光に使う設定ならプライマリカラー、それ以外ならセカンダリカラーです。 |
 
-オーナーは、アバターを使用しているプレイヤーか、プロップをスポーンしたプレイヤーです。各ストリームの ID は[パラメーターストリーム](/avatars/parameter-streams/)で確認できます。
-
+オーナーとは、アバターを着用しているプレイヤー、またはプロップをスポーンしたプレイヤーです。[パラメーターストリーム](/avatars/parameter-streams/)で、すべての種類の ID を確認できます。
 
 ### Transform [#transform]
 
@@ -174,7 +173,7 @@ CVR Parameter Stream を使うと、ゲーム内の値をスクリプトなし�
 | Transform Global Rotation X / Y / Z | Float | ワールド座標系でのオイラー角です。`0` から `360` までの値を取ります。 |
 | Transform Local Position X / Y / Z | Float | ローカル座標系での位置です。 |
 | Transform Local Rotation X / Y / Z | Float | ローカル座標系でのオイラー角です。`0` から `360` までの値を取ります。 |
-| Transform Global Scale X / Y / Z | Float | ワールド座標系での概算スケールです。 |
+| Transform Global Scale X / Y / Z | Float | ワールド座標系でのスケールです。 |
 | Transform Local Scale X / Y / Z | Float | ローカルスケールです。 |
 
 ### 流体領域 [#fluid-volume]
@@ -243,7 +242,7 @@ CVR Parameter Stream と同じゲームオブジェクトまたは親階層に�
 |---|---|---|
 | Is on ground | Bool | 脚が接地しているかを示します。 |
 
-2026.4.0 より前のゲームには、Local Player Eye Tracking、Local Player Mouth Tracking、Input Gesture Left と Right、Transform のスケール 6 種類、オーナーの色 9 種類を読み取る処理がなく、これらを指定したエントリーは `0` を返していました。CCK 4.0.3-Preview.2-WASM でこれらを使ってビルドしたコンテンツは、2026.4.0 以降で動作します。
+2026.4.0 より前のゲームには、Local Player Eye Tracking、Local Player Mouth Tracking、Input Gesture Left と Right、Transform のスケールを表す 6 種類、Owner の色を表す 9 種類を処理する部分がありませんでした。そのため、これらを使うエントリーは `0` を書き込んでいました。CCK 4.0.3-Preview.2-WASM で作成し、これらを使うコンテンツは 2026.4.0 以降で正しく動作します。
 
 ## 値の適用 [#value-application]
 
@@ -264,9 +263,7 @@ CVR Parameter Stream と同じゲームオブジェクトまたは親階層に�
 | Mod | `value % abs(static)`（シード値の場合は整数の剰余） |
 | Pow | `value ^ static` |
 
-:::caution[Animator を書き込み先とする場合の現在値]
-書き込み先が `Animator` の場合、ゲームはパラメーターを読み取ったあとでその値を破棄するため、適用モード名に「Current」を含む演算では、いずれも `current` を `0` として計算します。書き込み先が Variable Buffer、Avatar Animator、Custom Float の場合、これらの演算には実際の現在値が使われます。
-:::
+適用モード名に「Current」を含む 4 つの演算は、いずれも書き込む前に書き込み先から `current` を読み取ります。Animator を書き込み先にする場合は、指定したパラメーターの値を `Animator.GetFloat` で読み取ります。Avatar Animator を書き込み先にする場合は、ローカルプレイヤーのアバターにあるパラメーターの型に従って値を読み取ります。Float はそのまま、Int は Float に変換し、Bool は `1` または `0` として扱います。アバターにない名前の場合は `0` です。Variable Buffer を書き込み先にする場合はバッファーの `value`、Custom Float を書き込み先にする場合は同期値を読み取ります。ビルド 27541677（2026-12-20）より前は、Animator を書き込み先とする場合の `current` は常に `0` で、Subtract With Current はすべての書き込み先で `0` を使っていたため、Override と同じ動作になっていました。
 
 ゲーム側のエントリーには、ストリームの種類に `DateTimeSecondsUtc`、適用モードに `Clamp`、`Remap`、`ClampRemap`、追加フィールドに `staticValue2` から `staticValue4` までが定義されています。CCK 4.0.3-Preview.2-WASM ではいずれもシリアライズの対象になっておらず、設定欄も表示されないため、このバージョンの CCK からは利用できません。
 

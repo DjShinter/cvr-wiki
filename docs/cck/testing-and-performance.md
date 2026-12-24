@@ -107,7 +107,7 @@ If you load a local test avatar while you are in an online instance, the game an
 
 While you wear a local test avatar the game does not send your Advanced Avatar Settings, so nobody receives your parameter values. Avatar switches are rate limited; if you build and test too quickly the HUD shows "Switching avatar too fast" with "Others still see your previous avatar".
 
-Reloading your avatar while you wear a local test avatar loads it again from the same file on disk instead of fetching your last uploaded avatar. If the file is gone (the CCK deletes the previous test bundle when it makes a new one), nothing is reloaded and the log says so.
+Reloading your avatar while you wear a local test avatar loads it again from the same file on disk instead of fetching your last uploaded avatar. If the file is gone (the CCK deletes the previous test bundle when it makes a new one), nothing is reloaded and the log says so. The game tells local test bundles apart by file name, size and last write time, so a rebuild that comes out the same size still loads as a new bundle.
 
 ## Spawning props offline
 

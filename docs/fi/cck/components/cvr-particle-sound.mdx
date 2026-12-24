@@ -2,7 +2,7 @@
 title: "CVR Particle Sound"
 description: "Valitsee äänileikkeen satunnaisesti ja toistaa sen hiukkasen kohdalla, kun hiukkanen syntyy tai katoaa."
 source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
-sourceHash: "616a68c44156"
+sourceHash: "9fc46557a577"
 ---
 
 CVR Particle Sound seuraa Particle System -komponentin hiukkasia. Aina kun hiukkanen syntyy tai katoaa, komponentti toistaa hiukkasen kohdalla satunnaisesti valitun [äänileikkeen](https://docs.unity3d.com/ScriptReference/AudioClip.html). Käytä komponenttia esimerkiksi kipinöihin tai osumatehosteisiin, joissa äänen on tarkoitus kuulua hiukkasista niiden lähettäjän sijaan.
@@ -15,8 +15,8 @@ Komponentti on merkitty poistettavaan `Audio`-luokkaan, joten pelaaja ei kuule s
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
-| `particleSystem` | `ParticleSystem` | | Seurattava hiukkasjärjestelmä. Pakollinen. |
-| `spawnSound` | `AudioClip[]` | | Leikkeet, joista arvotaan ääni kullekin uudelle hiukkaselle. Jätä tyhjäksi, jos et halua syntymisääniä. |
+| `particleSystem` | `ParticleSystem` | | Seurattava partikkelijärjestelmä. Pakollinen; ilman sitä komponentti poistetaan, kun sisältö latautuu. |
+| `spawnSound` | `AudioClip[]` | | Klipit, joista jokaiselle uudelle partikkelille arvotaan yksi. Jätä tyhjäksi, jos syntymisestä ei tule ääntä. Vähintään toisessa kentistä `spawnSound` ja `dieSound` on oltava klippi. |
 | `spawnPlaybackVolume` | `float` | `1` | Syntymisäänten voimakkuus. |
 | `spawnAudioSourceReference` | `AudioSource` | | Valinnainen AudioSource, jonka etäisyysvaimennusta, 2D- ja 3D-äänen sekoitussuhdetta ja muita 3D-asetuksia käytetään syntymisäänille. |
 | `minSpawnAudioPitch` | `float` | `1` | Syntymisäänen satunnaisen äänenkorkeuden alaraja. |
@@ -31,9 +31,11 @@ Pelin luokassa on totuusarvokenttä `simulateSpeedOfSound`, jolla toistoa voi vi
 
 ## Toiminta [#behaviour]
 
-Peli valitsee metodissa `Start`, mihin ääni ohjataan. Hierarkiassa [CVR Avatar](cvr-avatar) -komponentin alapuolella reitiksi tulee `Avatar` ja [CVR Spawnable](cvr-spawnable) -komponentin alapuolella `Spawnable`, joka on etusijalla, jos molemmat ehdot täyttyvät. Muulloin reitiksi tulee `World`. Reitti määrää, mitä äänenvoimakkuusluokkaa ja äänisuodattimia käytetään. Reitityksen jälkeen komponentti poistaa itsensä, jos `particleSystem`-kenttää ei ole asetettu tai jos hiukkasjärjestelmän `Custom`-simulointikoordinaatistolle ei ole määritetty Transform-komponenttia.
+Kun sisältö latautuu, sisältösuodatin poistaa komponentin, jos `particleSystem` puuttuu, jos sekä `spawnSound` että `dieSound` ovat tyhjiä tai jos partikkelijärjestelmä käyttää simulaatiotilaa `Custom` ilman omaa transformia. Suodatin päättää myös äänen reitityksen sen sisällön mukaan, johon komponentti kuuluu: avatarien äänet käyttävät avatarikategoriaa, propsien äänet prop-kategoriaa ja maailmojen äänet maailmakategoriaa. Valinta määrää äänenvoimakkuuskategorian, prioriteetin ja spatialisoijan kantaman (katso [Sisällön suodatus](/cck/content-filtering#audio)). Avatareissa ja propseissa äänet merkitään lyhyen kantaman ääniksi, kun katsoja suodattaa pitkän kantaman äänen.
 
-Komponentti vertaa jokaisessa `Update`-kutsussa hiukkasten siemenlukuja edellisen ruudun siemenlukuihin. Näin se tunnistaa uudet hiukkaset, joista kuuluu syntymisääni, ja kadonneet hiukkaset, joista kuuluu katoamisääni. Pelin kertatoistoja hallitseva äänijärjestelmä arpoo kullekin äänelle äänenkorkeuden asetetulta väliltä. Jos hiukkasjärjestelmän simulointikoordinaatisto on `Local` tai `Custom`, toistettava ääni sijoitetaan vastaavan Transform-komponentin alle hierarkiassa, jolloin ääni seuraa hiukkasia. Koordinaatistossa `World` ääni toistetaan kiinteässä kohdassa maailmaa.
+Kerran ruudussa peli vertaa nykyisiä partikkeleita edellisen ruudun partikkeleihin niiden satunnaissiemenen perusteella. Vertailu ajetaan pelin omasta ruutuajurista eikä komponentin `Update`-metodista. Uusi partikkeli soittaa syntymisäänen ja kadonnut kuolemaäänen, kumpikin pelin kertaäänten hallinnan kautta satunnaisella sävelkorkeudella minimi- ja maksimiarvon väliltä. Jos järjestelmä simuloi tilassa `Local` tai `Custom`, ääni liitetään siihen transformiin ja seuraa partikkeleita; tilassa `World` se soi kiinteässä kohdassa maailmaa. Jos partikkelijärjestelmä tuhotaan myöhemmin, komponentti poistaa itsensä.
+
+Kertaäänten hallinta rajoittaa, montako näistä äänistä soi kerralla (avatareille 10, propseille 25 ja maailmoille 50, yhteisesti kaikelle ladatulle), ja rajan ylittävä ääni voidaan jättää soittamatta. Säännöt ovat sivulla [Sisällön rajat](/cck/content-limits#one-shot-sounds). Komponentin tuhoaminen pysäyttää sen käynnistämät äänet.
 
 Ääniä voi esikuunnella editorin Play Mode -tilassa, jossa CCK:n `Update` toistaa ne metodilla `AudioSource.PlayClipAtPoint`. Äänenkorkeuden asetukset ja äänilähdeviitteet vaikuttavat kuitenkin vasta pelissä, joten lähetetyn sisällön ääni voi poiketa esikuuntelusta.
 

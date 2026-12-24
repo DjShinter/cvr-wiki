@@ -2,7 +2,7 @@
 title: "CVR Particle Sound"
 description: "每当粒子生成或消失，就在该粒子的位置播放随机选取的音频片段。"
 source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
-sourceHash: "616a68c44156"
+sourceHash: "9fc46557a577"
 ---
 
 CVR Particle Sound 监听 Particle System，每当有粒子生成或消失，便在该粒子的位置播放随机选取的[音频片段](https://docs.unity3d.com/ScriptReference/AudioClip.html)。制作火花或撞击效果时，可用此组件将发声位置从发射粒子的对象移到粒子本身。
@@ -15,8 +15,8 @@ CVR Particle Sound 监听 Particle System，每当有粒子生成或消失，便
 
 | 名称 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `particleSystem` | `ParticleSystem` | | 指定要监听的 Particle System。此项必填。 |
-| `spawnSound` | `AudioClip[]` | | 每当粒子生成，组件会从列表中随机选取一个音频片段。留空时不播放生成音效。 |
+| `particleSystem` | `ParticleSystem` | | 要监视的粒子系统。必填；未设置时，组件会在内容加载时被移除。 |
+| `spawnSound` | `AudioClip[]` | | 每个新粒子随机选用其中一个片段。不需要生成音效时留空。`spawnSound` 和 `dieSound` 中至少要有一个包含片段。 |
 | `spawnPlaybackVolume` | `float` | `1` | 生成音效的播放音量。 |
 | `spawnAudioSourceReference` | `AudioSource` | | 可指定一个 Audio Source，让生成音效沿用其距离衰减、Spatial Blend 和 3D 音频设置。 |
 | `minSpawnAudioPitch` | `float` | `1` | 随机选取生成音效音高时的下限。 |
@@ -31,9 +31,11 @@ CVR Particle Sound 监听 Particle System，每当有粒子生成或消失，便
 
 ## 运行方式 [#behaviour]
 
-游戏在 `Start` 时选择音频路由，以确定适用的音量类别和音频过滤设置。组件位于 [CVR Avatar](cvr-avatar) 下时采用 `Avatar`，位于 [CVR Spawnable](cvr-spawnable) 下时采用 `Spawnable`（两者同时存在时优先采用道具的路由），其余情况采用 `World`。如果未设置 `particleSystem`，或 Particle System 采用 `Custom` 模拟空间但未指定对应的 Transform，组件随后会销毁自身。
+内容加载时，如果 `particleSystem` 未设置、`spawnSound` 和 `dieSound` 都为空，或者粒子系统使用 `Custom` 模拟空间却没有自定义变换，内容过滤器就会移除该组件。过滤器还会根据组件所属的内容决定音频路由：头像上的声音使用头像类别，道具上的声音使用道具类别，世界中的声音使用世界类别。这一选择决定音量类别、优先级和空间化器的范围（见[内容过滤](/cck/content-filtering#audio)）。在头像和道具上，当观看者过滤远距离音频时，这些声音会被标记为近距离。
 
-每次执行 `Update` 时，组件都会根据随机种子比对当前帧和上一帧的粒子，为新增和消失的粒子分别播放生成音效和消失音效。两种音效都由游戏的单次音效管理器播放，音高在各自的上下限之间随机选取。在 `Local` 或 `Custom` 空间模拟时，音源会挂在对应的 Transform 下，随粒子移动。在 `World` 空间模拟时，音源则固定在播放时的世界坐标。
+游戏每帧一次，通过自身的帧驱动而不是组件的 `Update`，按随机种子把当前粒子与上一帧的粒子进行比较。新粒子播放生成音效，消失的粒子播放消亡音效，都通过游戏的单次音效管理器播放，音高在最小值和最大值之间随机。粒子系统在 `Local` 或 `Custom` 空间模拟时，声音挂在该变换下并跟随粒子；在 `World` 空间时，声音在世界中的固定位置播放。如果之后粒子系统被销毁，组件会移除自身。
+
+单次音效管理器会限制这些声音同时播放的数量（头像 10 个、道具 25 个、世界 50 个，由所有已加载的内容共享），超出上限的声音可能被丢弃。具体规则见[内容限制](/cck/content-limits#one-shot-sounds)。销毁组件会停止它启动的声音。
 
 在 Play Mode 下可以试听音效，因为 CCK 在编辑器端的 `Update` 中会调用 `AudioSource.PlayClipAtPoint`。音高和参考音源的设置只在游戏中生效，因此试听效果与上传后的实际效果会有差异。
 

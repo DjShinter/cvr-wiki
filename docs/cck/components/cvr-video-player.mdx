@@ -45,6 +45,12 @@ With Network Sync on, a player who starts watching doesn't play the URL it alrea
 
 Room scale speakers use these channel types (`AudioChannelMaskFlags`): `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft`, `SideRight`.
 
+With the VLC decoder the game keeps the media's own channel layout, up to eight channels. In `Direct` and `AudioSource` mode, surround audio is mixed down when the viewer's output is stereo or mono. In `RoomScale` mode each speaker plays only its own channel of the media and a speaker whose channel the media doesn't have stays silent, so a stereo video only comes out of the `FrontLeft` and `FrontRight` speakers and a mono one only out of `FrontCenter`. The game also makes every room scale speaker fully 3D (`spatialBlend` 1).
+
+In `AudioSource` mode with VLC, the generated source is a child of `customAudioSource` placed at its position and rotation, so it follows the template if you move it. During VLC playback the game sets the volume, mute and pitch of these sources every frame from the player's own volume and speed, and that includes the room scale speakers you placed. Animating or scripting their `AudioSource.volume` therefore has no effect while a video plays; change the player's volume with `SetVolume` instead.
+
+Players who turn on the experimental `AudioExperimentalDucking` setting (off by default) hear video player audio, along with avatar, prop and world audio, drop by about 6 dB while a nearby player is talking (see [CVR World](cvr-world#voice-reverb-and-occlusion)).
+
 ## Playlists
 
 `entities` is a `List<CVRVideoPlayerPlaylist>`. Each playlist has a `playlistTitle`, a `playlistThumbnailUrl` and its `playlistVideos`, and each video in it (`CVRVideoPlayerPlaylistEntity`) has these fields:
@@ -105,7 +111,7 @@ A URL only plays without asking when the viewer trusts its host, and the Auto Pl
 | Always Ask | `1` | Every URL asks first. |
 | Always Allow | `2` | Every URL plays without asking, and the HUD shows the host of an untrusted one. |
 
-The question shows who loaded the URL and the full URL, in the player UI and as a menu notification that stays for 60 seconds, with Watch and Deny. Deny stops you watching that player. A URL you type in yourself, rather than one from a playlist, never asks. Every URL must use `http`, `https`, `rtsp`, `rtspt` or `rtmp`.
+The question shows who loaded the URL and the full URL, in the player UI and as a menu notification that stays for 60 seconds, with Watch and Deny. Deny stops you watching that player. Trusting the host from the player UI, for good or for the session, uses the host of the URL that prompt showed, even if a newer URL arrived over the network while it was open. A URL you type in yourself, rather than one from a playlist, never asks. A URL set through `SetUrl` from a UnityEvent doesn't count as typed in: when it is handled locally (Network Sync off, or no connection to the instance) the prompt names `UNITY_EVENT_CALL` as the requester and the viewer's Auto Play rule applies. Every URL must use `http`, `https`, `rtsp`, `rtspt` or `rtmp`.
 
 The built-in list trusts `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `kick.com` and `mixcloud.com`. `SetBuiltinWhitelistUrl` checks against this list only.
 

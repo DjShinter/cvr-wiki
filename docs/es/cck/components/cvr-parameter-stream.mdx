@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "Envía datos del juego, como el tiempo, las entradas, el seguimiento ocular, la velocidad de un Rigidbody o el daño, a parámetros del Animator, valores de coma flotante personalizados o búferes de variables."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "25a671e1a10f"
+sourceHash: "0a75220c8dbf"
 ---
 
 CVR Parameter Stream incorpora al contenido datos del juego en tiempo real sin necesidad de scripts. Cada entrada lee un valor, como el tiempo, el estado de un control, el seguimiento ocular, la velocidad de un Rigidbody o la salud, y puede combinarlo con una constante antes de escribir el resultado en un parámetro del Animator, un CVR Variable Buffer, el Animator del avatar local o un valor sincronizado de un prop.
@@ -65,7 +65,7 @@ Los tipos de este grupo funcionan sin componentes adicionales.
 | Time Since AFK | Float | Segundos que lleva ausente el jugador local, o `0` si está presente. |
 | Time Since Local Avatar Loaded | Float | Segundos transcurridos desde que se completó la carga del avatar local. |
 | Local World Download Percentage | Float | Avance de la descarga del próximo mundo, de `0` a `1`. |
-| Local FPS | Float | Frecuencia de fotogramas actual del cliente local, en FPS. |
+| Local FPS | Float | Tus FPS actuales, calculados como `1 / Time.deltaTime`; `0` en un fotograma cuyo delta time es cero. |
 | Local Ping | Int | Latencia entre el cliente local y el servidor del juego. |
 | Local Player Count | Int | Cantidad de jugadores en la instancia en línea actual. |
 | Local Time Since First World Join | Float | Segundos desde la primera entrada a un mundo después de iniciar el juego. |
@@ -122,7 +122,7 @@ Las entradas se pueden leer sin componentes adicionales.
 | Input Movement X / Y | Float | Entrada de movimiento en una escala de `-1` a `1`. |
 | Input Look X / Y | Float | Entrada de cámara en una escala de `-1` a `1`. |
 | Input Jump | Bool | Entrada del control de salto. |
-| Input Gesture Left / Right | Float | Gesto de la mano, con el mismo valor que los parámetros `GestureLeft` y `GestureRight` del Animator. Véase [Gestos de las manos](/avatars/hand-gestures/). |
+| Input Gesture Left / Right | Float | El gesto de cada mano, con el mismo valor que los parámetros del Animator `GestureLeft` y `GestureRight` (véase [Gestos de mano](/avatars/hand-gestures/)). |
 
 ### Entradas de conducción [#input-car]
 
@@ -157,11 +157,11 @@ Estos tipos están disponibles solo en avatares y props.
 | Seed Owner | Int | Resultado de calcular el CRC32 del ID de usuario de quien lleva el avatar o de quien generó el prop. |
 | Seed Instance | Int | Número que se obtiene a partir del ID de instancia del prop. |
 | Is Owner | Bool | `1` si el jugador local generó el prop o si el avatar es suyo. |
-| Owner Primary Color R / G / B | Float | Canal del color primario de jugador del propietario, de `0` a `1`. |
-| Owner Secondary Color R / G / B | Float | Canal del color secundario de jugador del propietario. |
-| Owner Emission Color R / G / B | Float | Canal del color de emisión del propietario. Se usa su color primario si lo ha elegido para la emisión y el secundario en caso contrario. |
+| Owner Primary Color R / G / B | Float | Un canal del color primario de jugador del propietario, de `0` a `1`. |
+| Owner Secondary Color R / G / B | Float | Un canal del color secundario de jugador del propietario. |
+| Owner Emission Color R / G / B | Float | Un canal del color de emisión del propietario: su color primario si lo eligió para la emisión, o en caso contrario su color secundario. |
 
-El propietario es el jugador que lleva el avatar o que generó el prop. [Flujos de parámetros](/avatars/parameter-streams/) enumera los ID de todos los tipos.
+El propietario es quien lleva el avatar o quien generó el prop. [Flujos de parámetros](/avatars/parameter-streams/) enumera los ID de todos los tipos.
 
 ### Transformación [#transform]
 
@@ -173,8 +173,8 @@ Los valores proceden de la transformación del GameObject que contiene CVR Param
 | Transform Global Rotation X / Y / Z | Float | Rotación en el espacio del mundo, expresada en ángulos de Euler de `0` a `360`. |
 | Transform Local Position X / Y / Z | Float | Coordenadas de posición en el espacio local. |
 | Transform Local Rotation X / Y / Z | Float | Rotación en el espacio local, expresada en ángulos de Euler de `0` a `360`. |
-| Transform Global Scale X / Y / Z | Float | Escala aproximada en coordenadas del mundo. |
-| Transform Local Scale X / Y / Z | Float | Escala local. |
+| Transform Global Scale X / Y / Z | Float | Escala en el espacio del mundo (lossy, es decir, aproximada). |
+| Transform Local Scale X / Y / Z | Float | Escala en el espacio local. |
 
 ### Volumen de fluido [#fluid-volume]
 
@@ -242,7 +242,7 @@ Este tipo obtiene su valor de un [CVR Leg](cvr-leg) situado en el mismo GameObje
 |---|---|---|
 | Is on ground | Bool | Indica si la pata está en contacto con el suelo. |
 
-Antes de 2026.4.0, el juego no procesaba Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left y Right, los seis tipos de escala de Transform ni los nueve tipos de color del propietario. Si una entrada usaba uno de ellos, el flujo devolvía `0`. El contenido que los utiliza y se ha creado con CCK 4.0.3-Preview.2-WASM funciona a partir de 2026.4.0.
+Antes de la versión 2026.4.0, el juego no tenía caso para Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left y Right, los seis tipos de escala de Transform ni los nueve tipos de color del propietario, así que una entrada que usaba alguno de ellos devolvía `0`. El contenido creado con CCK 4.0.3-Preview.2-WASM que los utiliza funciona desde la versión 2026.4.0.
 
 ## Aplicación del valor [#value-application]
 
@@ -263,9 +263,7 @@ En las operaciones de la tabla, `value` representa el valor leído por el flujo,
 | Mod | `value % abs(static)` (módulo de enteros en el caso de las semillas) |
 | Pow | `value ^ static` |
 
-:::caution[Valor actual en destinos Animator]
-En los destinos `Animator`, el juego descarta el valor tras leer el parámetro, de modo que todas las operaciones cuyo nombre incluye Current toman `current` como `0`. Con los destinos Variable Buffer, Avatar Animator y Custom Float, esas operaciones usan el valor actual.
-:::
+Las cuatro operaciones "Current" leen `current` del destino antes de aplicar el valor. Los destinos Animator usan `Animator.GetFloat` sobre el parámetro indicado. Los destinos Avatar Animator leen el parámetro del avatar del jugador local según su tipo: un float tal cual, un int convertido a float y un bool como `1` o `0`, con `0` si el avatar no tiene un parámetro con ese nombre. Los destinos Variable Buffer leen el `value` del buffer, y los destinos Custom Float leen el valor sincronizado. Antes de la build 27541677 (2026-12-20), los destinos Animator usaban siempre `0` como `current`, y Subtract With Current usaba `0` en todos los tipos de destino, por lo que se comportaba como Override.
 
 La entrada del juego admite además el tipo de flujo `DateTimeSecondsUtc`, los tipos de aplicación `Clamp`, `Remap` y `ClampRemap`, y los campos `staticValue2` a `staticValue4`. Como CCK 4.0.3-Preview.2-WASM todavía no expone ni serializa ninguno de ellos, aún no se pueden usar desde el CCK.
 

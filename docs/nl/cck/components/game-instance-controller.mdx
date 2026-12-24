@@ -3,19 +3,21 @@ title: "Game Instance Controller"
 description: "Bestuurt speltypen voor teams, met een aftelling voor de start, rondes, eindvoorwaarden en gebeurtenissen per team."
 tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
-sourceHash: "68f4211e4bd2"
+sourceHash: "c4ed0b6b4a65"
 ---
 
 De component Game Instance Controller bestuurt een teamspel waarvan de server de voortgang bijhoudt. Plaats de component op een object in de wereld en stel de teams in. De controller regelt dan de fase waarin spelers aangeven dat ze klaar zijn, beheert de rondes en bewaakt de eindvoorwaarde. Bij het begin en einde van een ronde of spel roept de controller de bijbehorende UnityEvents aan. Gebruik een [Score Board Controller](score-board-controller) om de speltoestand aan spelers te tonen. Voor speltypen met uitschakeling werkt de controller samen met het [Combat System](combat-system).
 
 <Badge text="Toegestaan voor werelden" variant="success" />
 
+Een wereld kan maximaal vijf controllers gebruiken. Het spel registreert elke controller bij de server bij de start en opnieuw wanneer je met een instantie verbindt, en negeert elke controller na de vijfde (met een waarschuwing in het logboek). Geef elke controller een eigen `referenceID`, want een tweede controller met een ID dat al is geregistreerd, wordt ook genegeerd.
+
 ## Algemene velden [#global-fields]
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|-----------|--------------|
 | `referenceID` | `string` | nieuwe GUID | `Reset()` genereert het ID waarmee de server de controller bijhoudt. Laat de gegenereerde waarde ongemoeid. |
-| `teams` | `List<Team>` | leeg | Lijst van teams. De tabel met teamvelden beschrijft de instellingen per team. |
+| `teams` | `List<Team>` | leeg | Lijst van teams, zie hieronder. Maximaal 16: een controller met meer teams wordt verwijderd wanneer de wereld wordt geladen. De tabel met teamvelden beschrijft de instellingen per team. |
 | `balanceTeamJoin` | `bool` | `false` | Wijst nieuwe spelers toe aan het team met de minste spelers. |
 | `autoBalanceTeams` | `bool` | `false` | Bij het aansluiten van nieuwe spelers kunnen spelers naar een ander team worden overgeplaatst. |
 | `readyPercentage` | `float` | `0.5` | Aandeel van de spelers dat klaar moet zijn voordat de aftelling voor de start begint. |
@@ -58,7 +60,7 @@ De klasse `Team` in de CCK serialiseert ook `teamMemberReadyEvent` en `teamMembe
 | Naam | Wanneer |
 |------|---------|
 | `gameStarted` | Bij de start van het spel door de server. |
-| `roundStarted` | Bij het begin van een ronde, nadat het spel alle teamscores op `0` heeft gezet en het Combat System spelers zo nodig heeft laten respawnen. |
+| `roundStarted` | Bij het begin van een ronde, nadat de score van elk team is teruggezet naar de `startingScore` van dat team en het Combat System spelers zo nodig heeft laten respawnen. |
 | `roundEnded` | Aan het einde van een ronde, vóór `teamWinRoundEvent` van het winnende team. |
 | `gameEnded` | Aan het einde van het spel, vóór `teamWinGameEvent` van het winnende team. |
 
@@ -74,7 +76,7 @@ Deze openbare methoden zijn te koppelen aan een aangepaste gebeurtenis van een [
 | `JoinTeamAutoBalance()` | Laat de teamkeuze over aan de server. |
 | `LeaveTeam()` | Haalt de speler uit het huidige team. |
 | `StartGame()` | Vraagt de server het spel te starten zonder te wachten tot genoeg spelers klaar zijn. |
-| `ToggleReady()` | Zet de status van de lokale speler op klaar als die nog niet klaar is, en omgekeerd. Ook de F4-toets roept deze methode aan. |
+| `ToggleReady()` | Zet de status van de lokale speler op klaar als die nog niet klaar is, en omgekeerd. Er is geen sneltoets voor, dus geef spelers een knop of interactable die deze methode aanroept. |
 | `OwnScore(int)` | Telt de opgegeven waarde op bij de teamscore van de lokale speler. |
 | `EnemyScore(int)` | Telt de opgegeven waarde op bij de score van elk team waarvan de lokale speler geen deel uitmaakt. |
 
@@ -86,7 +88,7 @@ Als op hetzelfde GameObject een `Animator` met een toegewezen Animator Controlle
 
 | Parameter | Waarde |
 |-----------|--------|
-| `teamScore0`, `teamScore1`, ... | Actuele score per team, waarbij de positie in `teams` bepaalt welke parameter bij welk team hoort. |
+| `teamScore0`, `teamScore1`, ... | Actuele score per team, waarbij de positie in `teams` bepaalt welke parameter bij welk team hoort. Wordt geschreven, of er nu wel of geen Score Board Controller is gekoppeld. |
 | `status` | Actuele speltoestand. Bij `0` wacht het spel op spelers, bij `5` geven spelers aan of ze klaar zijn, bij `7` gaat de ronde van start en bij `10` loopt het spel. |
 | `timer` | Stand van de rondetimer in seconden. |
 

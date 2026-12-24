@@ -3,19 +3,21 @@ title: "Game Instance Controller"
 description: "Gestiona modos de juego por equipos con cuentas regresivas de inicio, rondas, condiciones de fin y eventos de equipo."
 tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
-sourceHash: "68f4211e4bd2"
+sourceHash: "c4ed0b6b4a65"
 ---
 
 El componente Game Instance Controller dirige las partidas por equipos, cuyo seguimiento está a cargo del servidor. Se añade a un objeto del mundo y, una vez definidos los equipos, se encarga de la fase en que los jugadores se marcan como listos, de las rondas y de la condición de fin. Al empezar y terminar cada partida y cada ronda, invoca los UnityEvents correspondientes. Para mostrar a los jugadores el estado de la partida, se combina con un [Score Board Controller](score-board-controller), y para los modos de eliminación funciona junto con el [Combat System](combat-system).
 
 <Badge text="Permitido en mundos" variant="success" />
 
+Un mundo puede usar hasta cinco controladores. El juego registra cada uno en el servidor cuando arranca y de nuevo cada vez que te conectas a una instancia, e ignora cualquier controlador a partir del sexto (con un aviso en el registro). Da a cada controlador su propio `referenceID`, porque también se ignora un segundo controlador con un ID que ya está registrado.
+
 ## Campos globales [#global-fields]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
 |--------|------|----------------------|-------------|
 | `referenceID` | `string` | GUID nuevo | El identificador se genera en `Reset()` y el servidor lo usa para reconocer el controlador, por lo que debe conservarse tal como se genera. |
-| `teams` | `List<Team>` | vacío | Lista de equipos, con los campos que se detallan en el apartado Campos de equipo. |
+| `teams` | `List<Team>` | vacío | Lista de equipos, con los campos que se detallan en el apartado Campos de equipo. Como máximo 16: un controlador con más se elimina al cargar el mundo. |
 | `balanceTeamJoin` | `bool` | `false` | Quienes se incorporan se unen al equipo con menos integrantes. |
 | `autoBalanceTeams` | `bool` | `false` | La incorporación de nuevos jugadores puede provocar la reasignación de jugadores a otro equipo. |
 | `readyPercentage` | `float` | `0.5` | Proporción de jugadores que deben marcarse como listos antes de que comience la cuenta regresiva de inicio. |
@@ -58,7 +60,7 @@ La clase `Team` del CCK también serializa `teamMemberReadyEvent` y `teamMemberU
 | Nombre | Momento de invocación |
 |--------|-------------------|
 | `gameStarted` | Cuando el servidor inicia la partida. |
-| `roundStarted` | Al empezar la ronda, una vez que se han restablecido a `0` las puntuaciones de todos los equipos y el Combat System ha hecho reaparecer a los jugadores si hacía falta. |
+| `roundStarted` | Empieza una ronda. Antes se restablece la puntuación de cada equipo a su `startingScore`, y el Combat System hace reaparecer a los jugadores si hace falta. |
 | `roundEnded` | Al terminar la ronda. A continuación se invoca `teamWinRoundEvent` en el equipo ganador. |
 | `gameEnded` | Al terminar la partida. A continuación se invoca `teamWinGameEvent` en el equipo ganador. |
 
@@ -74,7 +76,7 @@ Como los métodos son públicos, se pueden vincular a un evento personalizado de
 | `JoinTeamAutoBalance()` | Delega en el servidor la elección del equipo. |
 | `LeaveTeam()` | Retira al jugador del equipo al que pertenece en ese momento. |
 | `StartGame()` | Solicita al servidor que inicie la partida sin esperar a que los jugadores se marquen como listos. |
-| `ToggleReady()` | Marca al jugador local como listo si todavía no lo estaba y, si ya lo estaba, revierte ese estado. La tecla F4 también llama al método. |
+| `ToggleReady()` | Marca al jugador local como listo si todavía no lo estaba y, si ya lo estaba, revierte ese estado. No tiene atajo de teclado, así que da a los jugadores un botón o un interactable que lo llame. |
 | `OwnScore(int)` | Añade el valor indicado a la puntuación del equipo del jugador local. |
 | `EnemyScore(int)` | Añade el valor indicado a la puntuación de todos los equipos salvo el del jugador local. |
 
@@ -86,7 +88,7 @@ Si el mismo GameObject tiene un `Animator` con un controlador asignado, el juego
 
 | Parámetro | Valor |
 |-----------|-------|
-| `teamScore0`, `teamScore1`, ... | Puntuación de cada equipo en ese momento, según el orden de `teams`. |
+| `teamScore0`, `teamScore1`, ... | Puntuación de cada equipo en ese momento, según el orden de `teams`. Se escribe tanto si hay un Score Board Controller enlazado como si no. |
 | `status` | Estado de la partida. El valor `0` corresponde a la espera de jugadores, el `5` a la fase en que se marcan como listos, el `7` al inicio de la ronda y el `10` a la partida en curso. |
 | `timer` | Temporizador de la ronda, en segundos. |
 

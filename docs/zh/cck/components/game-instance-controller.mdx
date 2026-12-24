@@ -3,19 +3,21 @@ title: "Game Instance Controller"
 description: "管理团队对局的准备倒计时、回合流程、结束条件和队伍事件。"
 tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
-sourceHash: "68f4211e4bd2"
+sourceHash: "c4ed0b6b4a65"
 ---
 
 Game Instance Controller 用于运行由服务器跟踪状态的团队对局。将组件添加到世界中的对象上并配置队伍后，组件便会管理准备阶段和回合、判定结束条件，并在对局或回合开始和结束时触发 UnityEvent。可搭配 [Score Board Controller](score-board-controller) 向玩家显示对局状态，也可搭配 [Combat System](combat-system) 实现淘汰制玩法。
 
 <Badge text="已列入白名单（世界）" variant="success" />
 
+一个世界最多可以使用五个控制器。游戏会在每个控制器启动时向服务器注册，并在你每次连接到实例时再次注册；第五个之后的控制器会被忽略（日志中会有警告）。请为每个控制器设置各自的 `referenceID`，因为 ID 已被注册的第二个控制器同样会被忽略。
+
 ## 全局字段 [#global-fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `referenceID` | `string` | 新生成的 GUID | 由 `Reset()` 生成，供服务器识别和跟踪此控制器。不得手动修改。 |
-| `teams` | `List<Team>` | 空 | 参与对局的队伍，配置方式见下文。 |
+| `teams` | `List<Team>` | 空 | 参与对局的队伍，配置方式见下文。最多 16 个：超过的控制器会在世界加载时被移除。 |
 | `balanceTeamJoin` | `bool` | `false` | 启用后，新玩家会加入当前人数最少的队伍。 |
 | `autoBalanceTeams` | `bool` | `false` | 新玩家加入时，可将现有玩家调至其他队伍。 |
 | `readyPercentage` | `float` | `0.5` | 玩家就绪比例达到此值后，才会开始准备倒计时。 |
@@ -58,7 +60,7 @@ Game Instance Controller 用于运行由服务器跟踪状态的团队对局。�
 | 名称 | 触发时机 |
 | --- | --- |
 | `gameStarted` | 由服务器启动对局时触发。 |
-| `roundStarted` | 回合开始时触发。在此之前，游戏会先将各队伍的分数重置为 `0`，Combat System 也会按需让玩家重生。 |
+| `roundStarted` | 回合开始时触发。在此之前，每个队伍的分数会先重置为其 `startingScore`，Combat System 也会按需让玩家重生。 |
 | `roundEnded` | 回合结束时触发，之后再触发获胜队伍的 `teamWinRoundEvent`。 |
 | `gameEnded` | 对局结束时触发，之后再触发获胜队伍的 `teamWinGameEvent`。 |
 
@@ -74,7 +76,7 @@ Game Instance Controller 用于运行由服务器跟踪状态的团队对局。�
 | `JoinTeamAutoBalance()` | 由服务器选择玩家要加入的队伍。 |
 | `LeaveTeam()` | 退出当前所在的队伍。 |
 | `StartGame()` | 请求服务器直接开始对局，无需等待玩家就绪。 |
-| `ToggleReady()` | 切换本地玩家的准备状态，按 F4 也会调用此方法。 |
+| `ToggleReady()` | 切换本地玩家的准备状态。此方法没有键盘快捷键，请为玩家提供调用它的按钮或可交互物体。 |
 | `OwnScore(int)` | 为本地玩家所在的队伍加上指定分数。 |
 | `EnemyScore(int)` | 为本地玩家所在队伍以外的每支队伍加上指定分数。 |
 
@@ -86,7 +88,7 @@ Game Instance Controller 用于运行由服务器跟踪状态的团队对局。�
 
 | 参数 | 值 |
 | --- | --- |
-| `teamScore0`、`teamScore1` 等 | 按 `teams` 中的队伍顺序记录各队当前的分数。 |
+| `teamScore0`、`teamScore1` 等 | 按 `teams` 中的队伍顺序记录各队当前的分数。无论是否关联了 Score Board Controller 都会写入。 |
 | `status` | 当前对局状态，`0` 表示等待玩家，`5` 表示准备阶段，`7` 表示回合开始阶段，`10` 表示对局进行中。 |
 | `timer` | 回合计时，以秒为单位。 |
 

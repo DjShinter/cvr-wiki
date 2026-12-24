@@ -3,19 +3,21 @@ title: "Game Instance Controller"
 description: "Steuert Spielmodi für Teams mit Startcountdown, Runden, Endbedingungen und Ereignissen für einzelne Teams."
 tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
-sourceHash: "68f4211e4bd2"
+sourceHash: "c4ed0b6b4a65"
 ---
 
 Der Game Instance Controller organisiert ein Teamspiel, dessen Zustand der Server verwaltet. Sobald die Komponente an einem Objekt in der Welt eingerichtet ist und die Teams festgelegt sind, steuert sie die Bereitschaftsphase, die Runden und das Spielende anhand der gewählten Endbedingung. Zu Beginn und am Ende von Spiel und Runden löst sie UnityEvents aus. In Verbindung mit einem [Score Board Controller](score-board-controller) lässt sich den Spielern der Spielstand anzeigen. Für Ausscheidungsmodi arbeitet der Controller mit dem [Combat System](combat-system) zusammen.
 
 <Badge text="Freigegeben für Welten" variant="success" />
 
+Eine Welt kann bis zu fünf Controller verwenden. Das Spiel meldet jeden davon beim Start und erneut bei jeder Verbindung mit einer Instanz beim Server. Controller ab dem sechsten ignoriert es und schreibt dazu eine Warnung ins Log. Jedem Controller sollte eine eigene `referenceID` gegeben werden, denn ein zweiter Controller mit einer bereits registrierten ID wird ebenfalls ignoriert.
+
 ## Globale Felder [#global-fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
 | `referenceID` | `string` | neue GUID | `Reset()` erzeugt die ID, anhand derer der Server den Controller zuordnet. Die ID darf nicht von Hand geändert werden. |
-| `teams` | `List<Team>` | leer | Liste der Teams mit den im Abschnitt Teamfelder beschriebenen Einträgen. |
+| `teams` | `List<Team>` | leer | Liste der Teams mit den im Abschnitt Teamfelder beschriebenen Einträgen. Es sind höchstens 16 erlaubt. Ein Controller mit mehr Teams wird beim Laden der Welt entfernt. |
 | `balanceTeamJoin` | `bool` | `false` | Weist neu beitretende Spieler dem Team mit den wenigsten Mitgliedern zu. |
 | `autoBalanceTeams` | `bool` | `false` | Beim Beitritt neuer Spieler können bereits zugeteilte Spieler einem anderen Team zugewiesen werden. |
 | `readyPercentage` | `float` | `0.5` | Mindestanteil der Spieler, die ihre Bereitschaft melden müssen, bevor der Startcountdown beginnt. |
@@ -58,7 +60,7 @@ Das CCK serialisiert in der Klasse `Team` auch `teamMemberReadyEvent` und `teamM
 | Name | Auslöser |
 |------|----------------------|
 | `gameStarted` | Der Server startet das Spiel. |
-| `roundStarted` | Die Runde beginnt. Zuvor werden die Punktestände aller Teams auf `0` zurückgesetzt, und das Combat System löst bei Bedarf einen Respawn der Spieler aus. |
+| `roundStarted` | Die Runde beginnt. Zuvor wird der Punktestand jedes Teams auf seinen `startingScore` zurückgesetzt, und das Combat System löst bei Bedarf einen Respawn der Spieler aus. |
 | `roundEnded` | Die Runde endet. Anschließend wird für das Siegerteam `teamWinRoundEvent` ausgelöst. |
 | `gameEnded` | Das Spiel endet. Anschließend wird für das Siegerteam `teamWinGameEvent` ausgelöst. |
 
@@ -74,7 +76,7 @@ Die öffentlichen Methoden lassen sich mit einem benutzerdefinierten Ereignis ei
 | `JoinTeamAutoBalance()` | Überlässt die Teamwahl dem Server. |
 | `LeaveTeam()` | Meldet den Spieler aus seinem aktuellen Team ab. |
 | `StartGame()` | Fordert den Server auf, das Spiel zu starten, ohne Bereitschaftsmeldungen abzuwarten. |
-| `ToggleReady()` | Wechselt den Bereitschaftsstatus des lokalen Spielers. Die Methode lässt sich auch mit F4 aufrufen. |
+| `ToggleReady()` | Wechselt den Bereitschaftsstatus des lokalen Spielers. Dafür gibt es kein Tastenkürzel, daher sollte eine Schaltfläche oder ein interaktives Element den Aufruf übernehmen. |
 | `OwnScore(int)` | Addiert den Wert zum Punktestand des Teams, dem der lokale Spieler angehört. |
 | `EnemyScore(int)` | Addiert den Wert zum Punktestand aller Teams, denen der lokale Spieler nicht angehört. |
 
@@ -86,7 +88,7 @@ Ist einem `Animator` am selben GameObject ein Animator Controller zugewiesen, se
 
 | Parameter | Wert |
 |-----------|------|
-| `teamScore0`, `teamScore1`, ... | Aktueller Punktestand des jeweiligen Teams. Die Nummer entspricht seiner Position in `teams`. |
+| `teamScore0`, `teamScore1`, ... | Aktueller Punktestand des jeweiligen Teams. Die Nummer entspricht seiner Position in `teams`. Der Wert wird auch geschrieben, wenn kein Score Board Controller verknüpft ist. |
 | `status` | Spielstatus: `0` steht für das Warten auf Spieler, `5` für die Bereitschaftsphase, `7` für den Rundenstart und `10` für das laufende Spiel. |
 | `timer` | Rundenzeit in Sekunden. |
 

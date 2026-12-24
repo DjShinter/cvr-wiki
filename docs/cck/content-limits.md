@@ -7,7 +7,7 @@ source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
 
 Before an avatar, prop or world appears, the game runs it through a content filter that removes components it doesn't allow and enforces a handful of fixed caps. This page lists those caps per content type, so you know where the ceiling is before you build something that only works in the editor.
 
-Everything here was checked against the stable 2026.4.0 build (public, build 27217636) and the matching scripting build (public-scripting, build 27217775). Which components may exist at all is a separate list, covered on [Allowed Components](/cck/allowed-components).
+Everything here was checked against the public build 27541677 (December 20, 2026); the script startup rows come from the scripting build (public-scripting, build 27542724). Which components may exist at all is a separate list, covered on [Allowed Components](/cck/allowed-components).
 
 ## How the filter applies limits
 
@@ -64,7 +64,20 @@ The allowed layers are Default (0), TransparentFX (1), Ignore Raycast (2), Water
 | Tags | Reset | Every GameObject is set to `Untagged`. |
 | Cameras | Depth 1 to 99 | Depth is clamped. A camera without a Target Texture is kept but disabled. |
 | `CVRWorld` | Exactly one, required | If the scene has no [CVR World](/cck/components/cvr-world), the load fails. |
+| [Game Instance Controller](/cck/components/game-instance-controller) | 5 per world, 16 teams each | A controller with more than 16 teams is removed when the world loads. Past five registered controllers, the game ignores the rest. |
 | LOD bias | 2 at a 60 degree field of view | Set on every world load as `2 * tan(fov / 2) / tan(30)`, scaled by the active camera's field of view. |
+
+## One shot sounds
+
+[CVR Particle Sound](/cck/components/cvr-particle-sound) and [Gun Controller](/cck/components/gun-controller) play their clips through the game's one shot audio manager, `ABI_RC.Systems.Audio.CVROneShotAudioManager`. It caps how many of these sounds play at once across everything loaded, per category.
+
+| Category | Sounds at once |
+|----------|----------------|
+| Avatars | 10 |
+| Props | 25 |
+| Worlds | 50 |
+
+When a category is full, the game looks for another avatar, prop or world in that category that holds more one shot sounds than the requester would after this one. If it finds one, it stops the oldest sound of the one holding the most and plays the new one; if not, the new sound is dropped. A sound waiting on its speed of sound delay already counts. Each sound is released once it stops playing or once the clip length divided by the absolute pitch (treated as at least 0.1), plus one second, has passed since its scheduled start, whichever comes first. Destroying the particle sound or gun that started a sound stops it.
 
 ## Pointers and triggers
 
@@ -102,13 +115,13 @@ Mipmap streaming only affects textures imported with Streaming Mipmaps on. Skin 
 |-------|-------|----------------------|
 | Avatar height you set yourself | 0.2 m to 5 m | Gesture and menu scaling are clamped to `UniversalScaling.UserMinHeight` and `UserMaxHeight`. |
 | Avatar height from any other source | 0.01 m to 10,000 m | `AbsoluteMinHeight` and `AbsoluteMaxHeight`, used for heights set over OSC and by the game itself. |
-| Distance from the world origin | 50,000 m | `CVRTools.MaxWorldBounds`. A teleport or move that would end past it is refused, sitting in a seat past it respawns you, and a player who ends up past it is respawned. |
+| Distance from the world origin | 50,000 m | `CVRTools.MaxWorldBounds`. A teleport or move that would end past it is refused, sitting down in a seat that is past it does nothing, and a player who ends up past it is respawned. |
 
 The respawn height is a separate check, described on [CVR World](/cck/components/cvr-world).
 
 ## Limits viewers set
 
-Some removals depend on the person looking at your content, not on the content. Each player's content filter settings decide, separately for friends and for everyone else, whether categories such as audio, audio filters, long range audio, particles, cameras, lights, colliders, dynamic bones, scripts or custom shaders are stripped from avatars and props. Which category each component falls into is listed on [Allowed Components](/cck/allowed-components). Long range audio is an audio source with a Spatial Blend below 1.
+Some removals depend on the person looking at your content, not on the content. Each player's content filter settings decide, separately for friends and for everyone else, whether categories such as audio, audio filters, long range audio, particles, cameras, lights, colliders, dynamic bones, scripts or custom shaders are stripped from avatars and props. Which category each component falls into is listed on [Allowed Components](/cck/allowed-components). The long range audio category removes nothing; it marks avatar and prop audio as short range, as described on [Content Filtering](/cck/content-filtering#audio).
 
 A player can also set a maximum download size. It only applies to avatars, is off by default (0), and never applies to your own avatar; an avatar over the size shows as "Blocked by Max Size".
 
@@ -138,4 +151,4 @@ Some limits announced in earlier releases are not in the current build. The 1000
 
 ## Related
 
-The code behind this page is `ABI_RC.Core.Util.ContentFiltering.ContentFilter`, `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers`, `ABI_RC.Core.Util.ContentFiltering.ContentProfiles`, `ABI_RC.Core.Util.ContentFiltering.ContentPermissions`, `ABI_RC.Core.Util.ContentFiltering.AdvancedSafety`, `ABI_RC.Systems.ContentLoading.ContentLoadMeta`, `NAK.Contacts.ContactManager`, `NAK.Contacts.ContactLimits`, `ABI_RC.Systems.AvatarScaling.UniversalScaling` and `ABI_RC.Core.CVRTools` in `Assembly-CSharp.dll`. For which components survive the filter, see [Allowed Components](/cck/allowed-components); for script budgets, see [WASM Limits](/wasm/limits).
+The code behind this page is `ABI_RC.Core.Util.ContentFiltering.ContentFilter`, `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers`, `ABI_RC.Core.Util.ContentFiltering.ContentProfiles`, `ABI_RC.Core.Util.ContentFiltering.ContentPermissions`, `ABI_RC.Core.Util.ContentFiltering.AdvancedSafety`, `ABI_RC.Systems.ContentLoading.ContentLoadMeta`, `NAK.Contacts.ContactManager`, `NAK.Contacts.ContactLimits`, `ABI_RC.Systems.AvatarScaling.UniversalScaling`, `ABI_RC.Core.CVRTools`, `ABI_RC.Systems.Audio.CVROneShotAudioManager` and `ABI_RC.Systems.GameInstanceController.GameInstanceControllerManager` in `Assembly-CSharp.dll`. For which components survive the filter, see [Allowed Components](/cck/allowed-components); for script budgets, see [WASM Limits](/wasm/limits).

@@ -35,6 +35,10 @@ That generated collider is the only one that counts as the volume's trigger (`Is
 
 Disabling the volume counts as the player leaving it. If you want a thruster or propeller that only works underwater, a [Force Applicator](force-applicator) can be limited to the inside of a Fluid Volume.
 
+## Voices underwater
+
+Fluid Volumes can also muffle voices, but only for players who turn on the experimental audio setting `AudioExperimentalFluidVolumes`, which is off by default. With it on, a remote player's voice is low passed toward 400 Hz when the listener's ears are under the surface or when that player's voice position is inside any active, enabled Fluid Volume, so someone talking underwater sounds muffled from the shore too. The cutoff eases toward its target each frame rather than switching at once. Every Fluid Volume counts, whether it comes from the world or from a prop. The filter only affects player voices, not audio sources in your content.
+
 ## Shader properties
 
 If the GameObject has a Renderer, the game writes these properties to it every frame through a `MaterialPropertyBlock`, so a water shader can animate with the stream.
