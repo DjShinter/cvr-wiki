@@ -73,6 +73,10 @@ On props a `Canvas` must be in World Space, and on avatars and props a `Camera` 
 | Vegetation Studio Pro | | | `VegetationSystemPro`, `VegetationStudioManager`, `TerrainSystemPro`, `ColliderSystemPro`, the mask, touch react, mesh terrain and baking types, and `MapMagicInfiniteTerrain` |
 | Environment packages | | | Beautify (`Beautify`), Dynamic Fog and Mist, Volumetric Fog and Mist, Azure Sky (`Azure*` controllers and `AzureWeatherZone`), AQUAS (all 23 `AQUAS_` types), The Vegetation Engine (`TVEManager`, `TVEElement`, `TVEPrefab` and the `TVEGlobal*` types) |
 
+:::note[Coming in public-nightly]
+Since build 27612897 (2026-12-23), worlds keep only nine Vegetation Studio Pro types: `VegetationSystemPro`, `VegetationStudioManager`, `ColliderSystemPro`, `BiomeMaskArea`, `PersistentVegetationStorage`, `RuntimePrefabSpawner`, `RuntimeObjectInfo`, `VegetationItemInstanceInfo` and `UnityTerrain`. Every other one, including `TerrainSystemPro`, `QualityManager`, `WindController` and the mask, touch react, mesh terrain and baking types, is off the list and is removed when the world loads. AQUAS keeps only `AQUAS_Camera`, `AQUAS_Caustics`, `AQUAS_Container`, `AQUAS_Reflection`, `AQUAS_ReflectNot` and `AQUAS_UnderwaterParameters`, so buoyancy, ripples, bubbles, the projected grid and the underwater effects stop working. The Vegetation Engine loses `TVEElement` and `TVEPrefab` and keeps `TVEManager` and the `TVEGlobal*` types. The dropped AQUAS types and `MapMagicInfiniteTerrain` are gone from the game itself, so a world that still has them gets missing scripts there, which do nothing.
+:::
+
 For Magica Cloth 2, the cloth type decides the category: Bone Cloth and Bone Spring count as dynamic bones, Mesh Cloth as dynamic mesh.
 
 ## Viewer filter categories
