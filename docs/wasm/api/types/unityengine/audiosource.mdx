@@ -4,9 +4,9 @@ description: "UnityEngine.AudioSource for ChilloutVR WASM scripts: 46 bound memb
 tags: [wasm, api, "UnityEngine"]
 ---
 
-Plays AudioClips in the scene. Scripts start, stop and seek it, change volume and pitch, and shape its 3D falloff. World and prop scripts use it the same way, as long as the source belongs to your own content. Scripts in worlds and props can use 46 bound members. Avatar scripts are a different story in the current game build: 46 of the members throw there and none of them run.
+Plays AudioClips in the scene. Scripts start, stop and seek it, change volume and pitch, and shape its 3D falloff. World and prop scripts use it the same way, as long as the source belongs to your own content, except that only world scripts can set `priority` and `spatialize`. Scripts in worlds and props can use 46 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 43 of the members throw there and none of them run.
 
-<ApiAvailability world="works" prop="works" avatar="fails" />
+<ApiAvailability world="limited" prop="limited" avatar="limited" />
 
 The game keeps this component on avatars, props and worlds.
 
@@ -96,16 +96,16 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`playOnAwake`](#playonawake) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`PlayOneShot`](#playoneshot) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`PlayScheduled`](#playscheduled) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
-| [`priority`](#priority) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`priority`](#priority) | property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | read: own or other content; write: own content only |
 | [`reverbZoneMix`](#reverbzonemix) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`rolloffMode`](#rolloffmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`SetAmbisonicDecoderFloat`](#setambisonicdecoderfloat) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`SetCustomCurve`](#setcustomcurve) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`SetScheduledEndTime`](#setscheduledendtime) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`SetScheduledStartTime`](#setscheduledstarttime) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
-| [`SetSpatializerFloat`](#setspatializerfloat) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`SetSpatializerFloat`](#setspatializerfloat) | method | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
 | [`spatialBlend`](#spatialblend) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
-| [`spatialize`](#spatialize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`spatialize`](#spatialize) | property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | read: own or other content; write: own content only |
 | [`spatializePostEffects`](#spatializeposteffects) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`spread`](#spread) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`Stop`](#stop) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
@@ -402,7 +402,7 @@ Combine with [`AudioSource.GetSpectrumData`](/wasm/api/types/unityengine/audioso
 
 ### GetSpatializerFloat
 
-`GetSpatializerFloat` reads a numbered parameter of the active spatializer plugin and returns false when there is none. What each index means depends on the plugin. Written as a prop script.
+`GetSpatializerFloat` reads a numbered parameter of the active spatializer plugin and returns false when there is none. What each index means depends on the plugin. Scripts can only read these parameters, because `SetSpatializerFloat` is not bound in the current game build. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -417,16 +417,11 @@ public partial class SpatializerParam : WasmBehaviour
     public AudioClip[] songs;
     public TMP_Text label;
 
-    void Start()
-    {
-        speaker.spatialize = true;
-    }
-
     // Wire a Button's onClick or an interactable to this method.
     [ExternallyVisible]
     public void Report()
     {
-        if (speaker.GetSpatializerFloat(0, out float value))
+        if (speaker.spatialize && speaker.GetSpatializerFloat(0, out float value))
             label.text = "Parameter 0 = " + value;
         else
             label.text = "No spatializer parameter";
@@ -934,7 +929,7 @@ Combine with [`AudioSource.clip`](/wasm/api/types/unityengine/audiosource#clip),
 
 ### PlayClipAtPoint
 
-The static `PlayClipAtPoint` spawns a temporary source at a position and removes it when the clip ends. Reach for it for one off sounds when you have no AudioSource; the `speaker` field is not used in the script. Written as a prop script.
+The static `PlayClipAtPoint` spawns a temporary source at a position and removes it when the clip ends. The game counts that source as world audio when a world script plays it and as prop audio when a prop script does. Reach for it for one off sounds when you have no AudioSource; the `speaker` field is not used in the script. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1103,9 +1098,9 @@ Combine with [`AudioSettings.dspTime`](/wasm/api/types/unityengine/audiosettings
 
 ### priority
 
-`priority` goes from 0 (most important) to 256. When too many sources play, the low priority ones are culled first, so give alarms a low number. Written as a prop script.
+`priority` goes from 0 (most important) to 256. When too many sources play, the low priority ones are culled first, so give alarms a low number. Only world scripts can set it. The game gives the world's audio sources priority 64 when the world loads and doesn't reset it later, so the value your world script sets stays. In prop scripts the setter is not bound and does nothing, while reading `priority` still works. Avatar scripts throw on both, like every member with an access check. Written as a world script.
 
-<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+<ApiAvailability world="works" prop="limited" avatar="limited" access="read: own or other content; write: own content only" />
 
 ```csharp
 using UnityEngine;
@@ -1351,9 +1346,9 @@ Combine with [`AudioSource.PlayScheduled`](/wasm/api/types/unityengine/audiosour
 
 ### SetSpatializerFloat
 
-`SetSpatializerFloat` writes a numbered spatializer plugin parameter and returns whether it worked. Check the result before you rely on it. Written as a prop script.
+`SetSpatializerFloat` is not bound in the current game build. The call does nothing and returns false in worlds, props and avatars. To change how a source sounds in 3D, set bound members such as `spatialBlend`, `spread`, `minDistance` and `maxDistance`, as the slider here does with `spread`. Written as a prop script.
 
-<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
+<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
 
 ```csharp
 using UnityEngine;
@@ -1363,25 +1358,26 @@ using TMPro;
 public partial class SpatializerSet : WasmBehaviour
 {
     public AudioSource speaker;
-    public AudioClip[] songs;
     public TMP_Text label;
 
     void Start()
     {
-        speaker.spatialize = true;
+        speaker.spatialBlend = 1f;
     }
 
-    // Wire a Slider's onValueChanged (dynamic float) to this method.
+    // SetSpatializerFloat does nothing in the current game build and
+    // returns false, so shape the 3D sound with bound members instead.
+    // Wire a Slider's onValueChanged (dynamic float, 0 to 1) to this method.
     [ExternallyVisible]
     public void SetParam(float v)
     {
-        bool ok = speaker.SetSpatializerFloat(0, v);
-        label.text = ok ? "Set to " + v.ToString("0.00") : "Not supported";
+        speaker.spread = v * 180f;
+        label.text = "Spread " + speaker.spread.ToString("0") + " degrees";
     }
 }
 ```
 
-Combine with [`AudioSource.GetSpatializerFloat`](/wasm/api/types/unityengine/audiosource#getspatializerfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/setspatializerfloat).
+Combine with [`AudioSource.spread`](/wasm/api/types/unityengine/audiosource#spread), [`AudioSource.spatialBlend`](/wasm/api/types/unityengine/audiosource#spatialblend), [`AudioSource.GetSpatializerFloat`](/wasm/api/types/unityengine/audiosource#getspatializerfloat). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audiosource/setspatializerfloat).
 
 ### spatialBlend
 
@@ -1419,9 +1415,9 @@ Combine with [`AudioSource.minDistance`](/wasm/api/types/unityengine/audiosource
 
 ### spatialize
 
-`spatialize` routes the source through the spatializer plugin, giving head related 3D audio when one is active. Written as a prop script.
+`spatialize` routes the source through the spatializer plugin, giving head related 3D audio when one is active. Only world scripts can set it. In prop scripts the setter is not bound and does nothing, so read `spatialize` there instead. The game already switches it on for every avatar and prop audio source when the content loads. Avatar scripts throw on both, like every member with an access check. Written as a world script.
 
-<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+<ApiAvailability world="works" prop="limited" avatar="limited" access="read: own or other content; write: own content only" />
 
 ```csharp
 using UnityEngine;
@@ -1453,7 +1449,7 @@ Combine with [`AudioSource.spatializePostEffects`](/wasm/api/types/unityengine/a
 
 ### spatializePostEffects
 
-`spatializePostEffects` applies the spatializer after the filter components instead of before. It only matters together with `spatialize`. Written as a prop script.
+`spatializePostEffects` applies the spatializer after the filter components instead of before. It only matters while `spatialize` is on. A prop script can read `spatialize` but not set it, and the game already switched it on for the prop's audio sources when the prop loaded, so the report shows both. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1470,7 +1466,6 @@ public partial class PostFxSpatial : WasmBehaviour
 
     void Start()
     {
-        speaker.spatialize = true;
         speaker.spatializePostEffects = true;
     }
 
@@ -1478,7 +1473,8 @@ public partial class PostFxSpatial : WasmBehaviour
     [ExternallyVisible]
     public void Report()
     {
-        label.text = "Post effects: " + speaker.spatializePostEffects;
+        string state = speaker.spatialize ? "Spatializer on" : "Spatializer off";
+        label.text = state + ", post effects: " + speaker.spatializePostEffects;
     }
 }
 ```

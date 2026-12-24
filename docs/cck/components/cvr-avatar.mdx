@@ -12,7 +12,7 @@ It requires a [CVR Asset Info](cvr-asset-info) on the same GameObject (`[Require
 
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
-| View Position | `Vector3` | `(0, 0.1, 0)` | Local-space position the in-game viewport is rendered from, drawn in the editor as a green gizmo sphere. `GetViewWorldPosition` and `GetViewRelativePosition` fall back to it when no player rig is available. |
+| View Position | `Vector3` | `(0, 0.1, 0)` | Local-space position the in-game viewport is rendered from, drawn in the editor as a green gizmo sphere. `GetViewWorldPosition` and `GetViewRelativePosition` fall back to it when the descriptor is not bound to a player. |
 | Voice Position | `Vector3` | `(0, 0.15, 0)` | Local-space position your voice is transmitted from, drawn in the editor as a red gizmo sphere. Other players hear your voice up to a fixed 15 m from this point; there is no player setting for that distance. |
 | Voice Parent | enum | `Head` | The bone the voice source follows. Values below. |
 
@@ -145,7 +145,7 @@ The game fills these in at runtime, and they aren't meant to be set in the edito
 | `boneIndex` / `boneIndexRev` | Human body bone lookups. |
 | `restMeasurements` | Hidden rest pose measurements (eye and voice height, view and voice rest points). |
 
-`GetViewWorldPosition()`, `GetViewRelativePosition()` and `GetVoiceWorldPosition()` ask the avatar's own `Player` first. An avatar that isn't tied to a player returns its own `viewPosition` and `voicePosition` (offset from its transform for the world positions), never the local player's rig.
+`GetViewWorldPosition()`, `GetViewRelativePosition()` and `GetVoiceWorldPosition()` ask the `Player` the descriptor is bound to, local or remote, for its live positions. A descriptor with no bound `Player` never borrows the local player's values: it returns its own transform position plus `viewPosition` or `voicePosition` (or `viewPosition` alone for the relative query), and its avatar height falls back to `viewPosition.y`.
 
 ## Related
 

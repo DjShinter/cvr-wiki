@@ -45,7 +45,7 @@ Not bound, and that includes the `Scene` struct earlier builds exposed. CVR load
 
 ## Audio mixers and AudioListener
 
-`AudioMixer`, `AudioMixerSnapshot` and `AudioListener` are no longer bound. `AudioMixerGroup` only shows up as the value of `AudioSource.outputAudioMixerGroup`, and setting that requires both the source and the group to be in your own content. An `AudioSource` added at runtime, or played through `AudioSource.PlayClipAtPoint`, is routed to the world mixer group automatically.
+`AudioMixer`, `AudioMixerSnapshot` and `AudioListener` are no longer bound. `AudioMixerGroup` only shows up as the value of `AudioSource.outputAudioMixerGroup`, and setting that requires both the source and the group to be in your own content. An `AudioSource` added at runtime, or played through `AudioSource.PlayClipAtPoint`, is routed to the world mixer group automatically. The temporary source behind `PlayClipAtPoint` is also registered with the game's audio system, as world audio from a world script and as prop audio from a prop script.
 
 ## Coroutines and yield instructions
 
@@ -64,6 +64,7 @@ These exist, but only in the world linker, so from an avatar or prop they resolv
 | Object creation | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, render texture constructors and every texture constructor except the eight-argument `Texture2D` one, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
 | Global state setters | `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, `QualitySettings` shadow settings, NavMesh data and links |
 | GPU and direct rendering | `Graphics.Blit` and every `Graphics.DrawMeshInstanced` overload except the twelve-argument one that ends in `LightProbeProxyVolume`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, the `RenderParams` constructors, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
+| Audio source settings | The `AudioSource.priority` and `AudioSource.spatialize` setters (props can still read both; avatar scripts throw on the getters too, as on every checked member) |
 | Input and avatars | `Input`, `AvatarBuilder` |
 | CVR world APIs | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
 
@@ -79,6 +80,7 @@ A few names don't work anywhere, because the CCK WASM module and the game build 
 | `UnityEngine.PhysicsMaterial` | The game binds the Unity 6 name `PhysicsMaterial`, but the module only has the Unity 2022 name `PhysicMaterial`, so code that names `PhysicsMaterial` does not compile. Write `PhysicMaterial` instead: the game's compatibility imports pass those calls to `PhysicsMaterial`, so `new PhysicMaterial()`, its friction and bounciness properties, and assigning it to a collider in your own content work in worlds and props (see [Unity 2022 names](#unity-2022-names)). |
 | `Player.SetOriginPosition`, `Player.SetOriginRotation` | Bound, but always throw `NotImplementedException`. Use `LocalPlayer.CharacterController.SetPosition` and `SetRotation`. |
 | `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | Bound for worlds, but always throw `NotImplementedException`. In props and avatars they are stubs. |
+| `AudioSource.SetSpatializerFloat` | The module declares it, but the current game build no longer binds it in either linker. The call does nothing in worlds, props and avatars and returns `false`. `GetSpatializerFloat` still reads parameters; to change how a source sounds in 3D, set `spatialBlend`, `spread`, `minDistance` and `maxDistance` instead. |
 
 ## Unity 2022 names
 

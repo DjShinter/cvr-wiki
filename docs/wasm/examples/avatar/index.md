@@ -8,7 +8,7 @@ An avatar script runs on every client that loads the avatar, not only on the wea
 
 ## Current state on 4.0.3-Preview.2-WASM
 
-In the current game build (public-scripting 2026-12-08, build 27217775, the 2026.4.0 stable release with scripting), `CVRScriptContext` assigns contexts only for `CVRSpawnable` roots (prop) and `CVRWorld` roots (world). An avatar root (`CVRAvatar`) gets `None` for both the object and the owner context. Every binding that runs an access check therefore throws `WasmAccessDeniedException`, because `None` matches no required owner, not even `Any`.
+In the current game build (public-scripting 2026-12-20, build 27542724), `CVRScriptContext` assigns contexts only for `CVRSpawnable` roots (prop) and `CVRWorld` roots (world). An avatar root (`CVRAvatar`) gets `None` for both the object and the owner context. Every binding that runs an access check therefore throws `WasmAccessDeniedException`, because `None` matches no required owner, not even `Any`.
 
 That covers every Unity member except `Debug.Log*`, `Object.ToString` and `Object.GetHashCode` (so `transform.position`, `Time.time` and `GetComponent` all throw), plus the checked CVR calls such as `Player.GetUsername`, `LocalPlayer.Respawn` and `Avatar.SetCollisionExcludeLayers`. Objects inside the avatar are not recognised as `Self` scope, so writes such as `GameObject.SetActive` on the avatar's own children are rejected, and `WasmUtils.GetOwnerContext()` returns `None` rather than `Self` or `Other`.
 

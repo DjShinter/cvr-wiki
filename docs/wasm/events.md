@@ -222,7 +222,7 @@ A persistent call with no argument becomes `TriggerScriptEvent("Method")`.
 | `WasmRuntimeBehaviour` | Unity `MonoBehaviour` callbacks that route into the VM. |
 | `WasmVM` | `InitializeEvents`, per-event `Call*` methods, `CallGlobalOnPlayerEvent`, `CallOnReceiveMessage`, `CallOnWorldPermissionsChanged`. |
 
-The `*Forwarder` classes in `WasmScripting.Proxies` are the engine-side forwarders for the nine Unity events (`OnAnimatorIK`, `OnAnimatorMove`, `OnAudioFilterRead`, `OnCollisionStay`, `OnParticleCollision`, `OnRenderImage`, `OnRenderObject`, `OnTriggerStay`, `OnWillRenderObject`) that `WasmRuntimeBehaviour` attaches on demand.
+The `*Forwarder` classes in `WasmScripting.Proxies` are the engine-side forwarders for the nine Unity events (`OnAnimatorIK`, `OnAnimatorMove`, `OnAudioFilterRead`, `OnCollisionStay`, `OnParticleCollision`, `OnRenderImage`, `OnRenderObject`, `OnTriggerStay`, `OnWillRenderObject`) that `WasmRuntimeBehaviour` attaches on demand. The behaviour keeps its list of forwarders as a serialized field and only creates them when that list is empty, so a copy that already carries forwarders, such as one made with `Object.Instantiate`, does not get a second set. Destroying the behaviour destroys its forwarders too.
 
 ## Related
 

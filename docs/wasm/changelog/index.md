@@ -93,6 +93,14 @@ These `feature_wasm` client builds were announced without a new CCK package. The
 | 2026-11-24 | not posted | 4.0.2 Preview.3-Wasm.44 | Synced with `public-scripting` for GS2. Content built before the 4.0.2 binder change must be rebuilt. |
 | 2026-11-27 | not posted | 4.0.2 Preview.3-Wasm.44 | Synced with the latest nightly. Temporary Unity 2022 WASM bindings for anything removed in the Unity 6 client upgrade. |
 
+## Public-scripting client builds
+
+These `public-scripting` client builds shipped without a new CCK package and without a developer post, so each entry describes what the game build itself does differently.
+
+### 2026-12-20
+
+Build 27542724, used with CCK 4.0.3-Preview.2-WASM. `AudioSource.SetSpatializerFloat` is no longer bound, and the `priority` and `spatialize` setters become world-only. See [4.0.3 builds](./4-0-3.md#game-build-27542724).
+
 ## Notes
 
 **Dev post** sections quote the developer announcements from CVR's closed-testing channel, preserved as the builds shipped. There is no upstream official changelog file for the WASM CCK; these posts are the only linear record.

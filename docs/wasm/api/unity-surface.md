@@ -74,7 +74,7 @@ Seven binders have an empty `BindProp`: `Input`, `Graphics`, `GraphicsBuffer`, `
 
 ## World-only members
 
-Even in the shared binders, some members are kept out of the prop linker. They fall into object creation, global state and direct rendering.
+Even in the shared binders, some members are kept out of the prop linker. Most of them fall into object creation, global state and direct rendering, plus two audio settings.
 
 | Group | Members |
 | --- | --- |
@@ -92,8 +92,11 @@ Even in the shared binders, some members are kept out of the prop linker. They f
 | Direct rendering | `Camera.Render`, `RenderWithShader`, `RenderToCubemap`, `RenderDontRestore`, `SetTargetBuffers`, `SetupCurrent`, `CopyFrom`, and the `AddCommandBuffer` / `RemoveCommandBuffer` family |
 | Direct rendering | `ReflectionProbe.RenderProbe`, `BlendCubemap`, `UpdateCachedState` |
 | Direct rendering | `Texture2D.ReadPixels` |
+| Audio settings | The `AudioSource.priority` and `AudioSource.spatialize` setters |
 
-Reading these properties (for example `RenderSettings.fogColor` or `Time.timeScale`) still works from every content type; only the writes are world-only.
+Reading these properties (for example `RenderSettings.fogColor`, `Time.timeScale` or `AudioSource.priority`) still works in props; only the writes are world-only. Avatar scripts throw on the reads as well, because every getter with an access check fails for them (see [Access checks](#access-checks)).
+
+`AudioSource.SetSpatializerFloat` is missing from both linkers, so it is a stub for every content type and returns `false` (see [Not Exposed](not-exposed.md#in-the-module-but-not-callable)).
 
 ## Access checks
 
@@ -140,7 +143,7 @@ Some bindings go through guard classes instead of calling Unity directly. The gu
 | `WasmTextureGuards` | Texture constructors and `RenderTexture.GetTemporary` reject any dimension above 16384 and any texture over 1 GiB. Uninitialized texture creation (`createUninitialized: true`) throws. Temporaries that a script never released are released on world unload. |
 | `WasmShaderGuards` | `Shader.SetGlobal*` only accepts an id from `Shader.PropertyToID` for a name starting with `_CCK`, `_AudioTexture` or `_Udon`. Written globals are reset on world unload. |
 | `WasmGlobalStateGuards` | Gravity magnitude is capped at 1000 and must be finite. Shadow distance is clamped to 0..10000 and cascade splits to 0..1. Layer and area indices must be 0..31. NavMesh data, links and agent settings that scripts add are tracked, and `RemoveSettings` only removes settings this world created. |
-| `WasmEngineGuards` | `Light.cullingMask` writes drop layers 13 to 15 (mask `57344`). `AudioClip.Create` needs 1 to 8 channels, 1000 to 192000 Hz, and at most 48,000,000 total samples. `AudioSource.PlayClipAtPoint` and `GameObject.AddComponent<AudioSource>` route output to the world audio mixer group. `Destroy` also removes the object from the content's cleanup list. |
+| `WasmEngineGuards` | `Light.cullingMask` writes drop layers 13 to 15 (mask `57344`). `AudioClip.Create` needs 1 to 8 channels, 1000 to 192000 Hz, and at most 48,000,000 total samples. `AudioSource.PlayClipAtPoint` and `GameObject.AddComponent<AudioSource>` route output to the world audio mixer group. `PlayClipAtPoint` also registers its temporary source with the game's audio system, as world audio for a world script and as prop audio otherwise. `Destroy` also removes the object from the content's cleanup list. |
 | `WasmInputGate` | `Input` reads return `0`, `false` or an empty string while CVR blocks input, for example while a menu has focus. |
 
 When the world unloads, `WasmGlobalStateGuards.RestoreAll` resets the global state: `Time.timeScale = 1`, gravity back to `(0, -9.81, 0)`, all 2D layer collision masks, the shadow distance and cascades, plus the shader, texture and NavMesh cleanup above.

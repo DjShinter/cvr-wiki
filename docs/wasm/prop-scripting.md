@@ -7,7 +7,7 @@ source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
 
 Prop scripts link against the prop linker, which gives them physics queries, `Camera.main`, `Player.GetViewPoint()`, `CVR.CVRInput` and `Networking`. What trips most people up is input: `UnityEngine.Input` reads return `0` or `false` without an error, and the game never sends the `OnMouse*` events to scripts. The working pattern is to aim from `Camera.main` with a `GetViewPoint()` fallback, read clicks from `CVRInput.InteractRight` (left mouse button on desktop) and `CVRInput.GripRight` (right mouse button), and only handle input when `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
 
-Everything on this page was checked against the current game build (public-scripting 2026-12-08, build 27217775, the 2026.4.0 stable release with scripting) and CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86). Avatar scripts link against the same prop linker, so the world-only column applies to them too. Almost nothing in the "works" column runs in an avatar, though, because the current game build gives avatar scripts no owner context and every member with an access check throws there. That covers every Unity member except `Debug.Log*`, `Object.ToString` and `Object.GetHashCode`. In avatars, only the unchecked CVR getters, `Networking` and `WasmUtils.GetOwnerContext` run (see the avatar owner caveat on [Permissions](/wasm/permissions/)).
+Everything on this page was checked against the current game build (public-scripting 2026-12-20, build 27542724) and CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86). Avatar scripts link against the same prop linker, so the world-only column applies to them too. Almost nothing in the "works" column runs in an avatar, though, because the current game build gives avatar scripts no owner context and every member with an access check throws there. That covers every Unity member except `Debug.Log*`, `Object.ToString` and `Object.GetHashCode`. In avatars, only the unchecked CVR getters, `Networking` and `WasmUtils.GetOwnerContext` run (see the avatar owner caveat on [Permissions](/wasm/permissions/)).
 
 ## What "does nothing" means
 
@@ -28,6 +28,7 @@ In the table, reads are getters and read-only methods, which accept any object i
 | Constructors | Value and helper objects: `new MaterialPropertyBlock()`, `new Keyframe(...)`, `new AnimationCurve(...)`, `new Gradient()`, `new NavMeshPath()`, plus `new PhysicMaterial(...)` and the eight-argument `new Texture2D(...)` overload through the game's Unity 2022 compatibility imports | `new Material(...)`, `new Mesh()`, every other `new Texture2D(...)`, `new RenderTexture(...)`, `new Texture3D(...)`, `new Cubemap(...)`, `new AnimationClip()`, `new GameObject()`. A stubbed constructor returns an object with handle `0` that is not null but is not a real object | |
 | `UnityEngine.Rigidbody` | Reads on any body in the scene, including `velocity`, `drag` and `angularDrag`, which the game passes to the Unity 6 `linearVelocity`, `linearDamping` and `angularDamping`. Writes and `AddForce` on bodies inside your prop | | `linearVelocity`, `linearDamping` and the other Unity 6 names (missing from the CCK module, so the build fails to compile) |
 | `UnityEngine.Animator` | `GetFloat`, `GetBool`, `GetInteger` on any animator in the scene. `SetFloat`, `SetBool`, `SetTrigger` on animators inside your prop | | |
+| `UnityEngine.AudioSource` | `Play`, `Stop`, `PlayOneShot`, `PlayClipAtPoint`, every getter, and setters such as `volume`, `pitch`, `spatialBlend` and `spread` on sources inside your prop | Setting `priority` and `spatialize`. Reading both works | `SetSpatializerFloat` (the game no longer binds it, so it returns `false` everywhere) |
 | `UnityEngine.Input` | | Every member. Returns `0`, `false` or an empty string | |
 | `CVR.CVRInput` | Every read: `InteractRight`, `GripRight`, `Movement`, `Look`, `GetButtonDown`, `WasButtonDown`. See the caveats on [CVR Input](/wasm/api/cvr-input/) | `Set*` methods change only your own copy | |
 | `CVR.Player`, `CVR.LocalPlayer` | `LocalPlayer.PlayerObject`, `GetViewPoint`, `GetVoicePoint`, `GetNetworkId`, `GetUsername`, `GetCurrentHeight`, `GetSpawnedProps`, `LocalPlayer.Respawn`, `LocalPlayer.CharacterController` | | `SetOriginPosition` and `SetOriginRotation` are bound but throw `NotImplementedException` |
@@ -153,7 +154,7 @@ Anything else your script decides (a selection, a score, an order) stays local u
 
 Work through the likely causes in order:
 
-1. The call is world-only, so the prop linker stubs it (`Input`, `Physics.gravity` setter, `Instantiate`, `new Material(...)`, `FileStorage`).
+1. The call is world-only, so the prop linker stubs it (`Input`, `Physics.gravity` setter, `AudioSource.priority` and `spatialize` setters, `Instantiate`, `new Material(...)`, `FileStorage`), or the game no longer binds it at all (`AudioSource.SetSpatializerFloat`).
 2. The event is never sent (`OnMouse*`).
 3. The setter targets an object outside your prop. That throws rather than doing nothing, so look in `Player.log`.
 4. The message was dropped by the network budget (`Networking.WillMessageBeDropped` tells you in advance).
