@@ -2,7 +2,7 @@
 title: "CVR Particle Sound"
 description: "Laat bij het ontstaan of verdwijnen van een deeltje een willekeurige audioclip horen op de plek van dat deeltje."
 source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
-sourceHash: "616a68c44156"
+sourceHash: "9fc46557a577"
 ---
 
 CVR Particle Sound volgt een Particle System en speelt telkens wanneer een deeltje ontstaat of verdwijnt op die plek een willekeurige [audioclip](https://docs.unity3d.com/ScriptReference/AudioClip.html) af. Zo kunnen bijvoorbeeld vonken en inslagen zelf geluid maken, los van het object dat de deeltjes uitstoot.
@@ -15,8 +15,8 @@ Omdat de component onder de verwijderbare categorie `Audio` valt, horen spelers 
 
 | Naam                         | Type             | Standaard | Beschrijving |
 |------------------------------|------------------|---------|-------------|
-| `particleSystem`             | `ParticleSystem` |         | Deeltjessysteem dat de component volgt. Dit veld is verplicht. |
-| `spawnSound`                 | `AudioClip[]`    |         | Voor elk nieuw deeltje kiest de component willekeurig een clip uit deze lijst. Laat de lijst leeg als nieuwe deeltjes stil moeten blijven. |
+| `particleSystem`             | `ParticleSystem` |         | Deeltjessysteem dat de component volgt. Dit veld is verplicht; zonder dit veld wordt de component verwijderd wanneer de content wordt geladen. |
+| `spawnSound`                 | `AudioClip[]`    |         | Voor elk nieuw deeltje kiest de component willekeurig een clip uit deze lijst. Laat de lijst leeg als nieuwe deeltjes stil moeten blijven. Ten minste één van `spawnSound` en `dieSound` moet een clip bevatten. |
 | `spawnPlaybackVolume`        | `float`          | `1`     | Afspeelvolume voor nieuwe deeltjes. |
 | `spawnAudioSourceReference`  | `AudioSource`    |         | Optionele Audio Source waarvan de component de afstandsdemping, Spatial Blend en de 3D-instellingen overneemt voor het geluid van nieuwe deeltjes. |
 | `minSpawnAudioPitch`         | `float`          | `1`     | Laagste toonhoogte die de component kan kiezen voor een nieuw deeltje. |
@@ -31,9 +31,11 @@ De klasse in het spel heeft ook een booleaans veld `simulateSpeedOfSound` dat he
 
 ## Gedrag [#behaviour]
 
-Bij `Start` kiest het spel de audioroute. Het gebruikt `Avatar` onder een [CVR Avatar](cvr-avatar), `Spawnable` onder een [CVR Spawnable](cvr-spawnable) en `World` in alle andere gevallen. Zijn beide componenten aanwezig, dan krijgt de spawnable voorrang. De route bepaalt welke volumecategorie en audiofilters gelden. Daarna verwijdert de component zichzelf als `particleSystem` niet is ingesteld of als het deeltjessysteem in `Custom` simuleert zonder dat er een Transform voor die simulatieruimte is ingesteld.
+Bij het laden van de content verwijdert de contentfilter de component als `particleSystem` niet is ingesteld, als `spawnSound` en `dieSound` allebei leeg zijn, of als het deeltjessysteem in `Custom` simuleert zonder dat er een Transform voor die simulatieruimte is ingesteld. De filter bepaalt ook de audioroute op basis van de content waar de component bij hoort: geluiden van avatars gebruiken de volumecategorie voor avatars, geluiden van props de categorie voor props en geluiden van werelden de categorie voor werelden. Die keuze bepaalt welke volumecategorie, prioriteit en spatializerbereik gelden (zie [Contentfilter](/cck/content-filtering#audio)). Op avatars en props worden de geluiden als kort bereik gemarkeerd wanneer de kijker audio op lang bereik filtert.
 
-Bij elke `Update` vergelijkt de component de deeltjes van het huidige en het vorige frame aan de hand van hun willekeurige seeds. Voor een nieuw of verdwenen deeltje speelt het spel via het audiosysteem voor eenmalige geluiden de bijbehorende clip af met een willekeurige toonhoogte binnen de ingestelde grenzen. Bij simulatie in `Local` of `Custom` koppelt het spel het geluid aan de bijbehorende Transform, zodat het met de deeltjes meebeweegt. In `World` klinkt het op een vaste positie in het wereldcoördinatenstelsel.
+Eenmaal per frame, vanuit de eigen framedriver van het spel en niet vanuit de `Update` van de component, vergelijkt het spel de deeltjes van het huidige en het vorige frame aan de hand van hun willekeurige seeds. Voor een nieuw of verdwenen deeltje speelt het spel via het audiosysteem voor eenmalige geluiden de bijbehorende clip af met een willekeurige toonhoogte binnen de ingestelde grenzen. Bij simulatie in `Local` of `Custom` koppelt het spel het geluid aan de bijbehorende Transform, zodat het met de deeltjes meebeweegt. In `World` klinkt het op een vaste positie in het wereldcoördinatenstelsel. Wordt het deeltjessysteem later vernietigd, dan verwijdert de component zichzelf.
+
+De one-shot audiomanager begrenst hoeveel van deze geluiden tegelijk klinken (10 voor avatars, 25 voor props en 50 voor werelden, gedeeld door alles wat is geladen), en een geluid boven die limiet kan worden weggelaten. [Limieten voor content](/cck/content-limits#one-shot-sounds) beschrijft de regels. Wanneer je de component vernietigt, stopt het spel de geluiden die de component heeft gestart.
 
 In Play Mode is het geluid alvast te beluisteren, doordat de CCK in de editor tijdens `Update` de methode `AudioSource.PlayClipAtPoint` aanroept. De ingestelde toonhoogte en de instellingen van de opgegeven Audio Sources gelden pas in het spel, waardoor het geluid in de editor kan afwijken van wat er na het uploaden in het spel klinkt.
 

@@ -68,7 +68,7 @@ The targets behave differently. `AvatarAnimator` only writes when the stream bel
 | ID | Source | Description |
 |----|--------|-------------|
 | `150` | `LocalWorldDownloadPercentage` | Download progress fraction (`0..1`) when loading. |
-| `160` | `LocalFPS` | `1f / Time.deltaTime`. |
+| `160` | `LocalFPS` | `1f / Time.deltaTime`, or `0` when `Time.deltaTime` is not positive. |
 | `170` | `LocalPing` | `NetworkManager.GameNetworkPing`. |
 | `180` | `LocalPlayerCount` | `NetworkPlayers.Count + 1` (includes self). |
 | `190` / `200` | `LocalTimeSinceFirstWorldJoin` / `LocalTimeSinceWorldJoin` | Session/world join elapsed seconds. |
@@ -215,3 +215,5 @@ These nine sources read the owner's player colors as `0` to `1` channel values. 
 | `200` | `Clamp` | `output = clamp(value, staticValue, staticValue2)` |
 | `201` | `Remap` | `output = remap(value, 0, 1, staticValue, staticValue2)` |
 | `202` | `ClampRemap` | clamp then remap with all four `staticValue*` operands |
+
+The four `*Current` modes read `currentTargetValue` from the target on every update: `Animator.GetFloat` on the named parameter for `Animator` targets, the avatar parameter for `AvatarAnimator` targets (an int converted to a float, a bool as `1` or `0`), the buffer value on `VariableBuffer` targets and the synced value on `CustomFloat` targets. Before build 27541677 (2026-12-20), `Animator` targets always read `0`, and `SubtractWithCurrent` read `0` on every target.

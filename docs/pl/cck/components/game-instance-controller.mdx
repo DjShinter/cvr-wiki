@@ -3,19 +3,21 @@ title: "Game Instance Controller"
 description: "Steruje rozgrywką drużynową, w tym odliczaniem do startu, przebiegiem rund, warunkami zakończenia i zdarzeniami dotyczącymi drużyn."
 tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
-sourceHash: "68f4211e4bd2"
+sourceHash: "c4ed0b6b4a65"
 ---
 
 Komponent Game Instance Controller prowadzi rozgrywkę drużynową, której stan śledzi serwer. Dodaj komponent do obiektu w świecie i zdefiniuj drużyny. Kontroler obsługuje zgłaszanie gotowości, przebieg rund i warunek zakończenia, a zdarzenia UnityEvent wywołuje na początku i końcu zarówno całej rozgrywki, jak i każdej rundy. Współpracuje z komponentem [Score Board Controller](score-board-controller), który pokazuje graczom stan rozgrywki, oraz z [Combat System](combat-system) w trybach z eliminacją.
 
 <Badge text="Dozwolone w światach" variant="success" />
 
+Świat może korzystać z najwyżej pięciu kontrolerów. Gra rejestruje każdy z nich na serwerze po uruchomieniu i ponownie przy każdym połączeniu z instancją. Kontrolery ponad piąty są ignorowane, a w logu pojawia się ostrzeżenie. Każdy kontroler potrzebuje własnego `referenceID`, ponieważ drugi kontroler z identyfikatorem, który jest już zarejestrowany, również zostaje zignorowany.
+
 ## Pola globalne [#global-fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
 | `referenceID` | `string` | nowy GUID | Metoda `Reset()` tworzy identyfikator, po którym serwer rozpoznaje kontroler. Nie zmieniaj go ręcznie. |
-| `teams` | `List<Team>` | pusta lista | Lista drużyn, których pola opisano poniżej. |
+| `teams` | `List<Team>` | pusta lista | Lista drużyn, których pola opisano poniżej. Może zawierać najwyżej 16 drużyn: kontroler z większą liczbą drużyn zostaje usunięty podczas wczytywania świata. |
 | `balanceTeamJoin` | `bool` | `false` | Nowi gracze trafiają do najmniej licznej drużyny. |
 | `autoBalanceTeams` | `bool` | `false` | Gdy dołączają nowi gracze, serwer może przenieść osoby już uczestniczące w rozgrywce do innej drużyny. |
 | `readyPercentage` | `float` | `0.5` | Część graczy, która musi zgłosić gotowość, aby rozpoczęło się odliczanie do startu. |
@@ -58,7 +60,7 @@ Klasa `Team` w CCK serializuje również pola `teamMemberReadyEvent` i `teamMemb
 | Nazwa | Moment wywołania |
 |---|---|
 | `gameStarted` | Początek rozgrywki na polecenie serwera. |
-| `roundStarted` | Początek rundy. Gra najpierw ustawia wyniki wszystkich drużyn na `0`, a Combat System w razie potrzeby odradza graczy. |
+| `roundStarted` | Początek rundy. Gra najpierw ustawia wynik każdej drużyny na jej `startingScore`, a Combat System w razie potrzeby odradza graczy. |
 | `roundEnded` | Koniec rundy, po którym gra wywołuje `teamWinRoundEvent` zwycięskiej drużyny. |
 | `gameEnded` | Koniec rozgrywki, po którym gra wywołuje `teamWinGameEvent` zwycięskiej drużyny. |
 
@@ -74,7 +76,7 @@ Metody są publiczne, więc można je powiązać z niestandardowym zdarzeniem ko
 | `JoinTeamAutoBalance()` | Pozostawia wybór drużyny serwerowi. |
 | `LeaveTeam()` | Usuwa gracza z dotychczasowej drużyny. |
 | `StartGame()` | Zwraca się do serwera o rozpoczęcie rozgrywki bez czekania na zgłoszenia gotowości. |
-| `ToggleReady()` | Przełącza stan gotowości lokalnego gracza. Metoda jest wywoływana również po naciśnięciu F4. |
+| `ToggleReady()` | Przełącza stan gotowości lokalnego gracza. Nie ma skrótu klawiszowego, dlatego przygotuj dla graczy przycisk lub interaktywny element, który ją wywołuje. |
 | `OwnScore(int)` | Zmienia wynik drużyny lokalnego gracza, dodając do niego podaną wartość. |
 | `EnemyScore(int)` | Dodaje podaną wartość do wyników wszystkich drużyn poza drużyną lokalnego gracza. |
 
@@ -86,7 +88,7 @@ Jeśli na tym samym obiekcie GameObject znajduje się komponent `Animator` z prz
 
 | Parametr | Wartość |
 |---|---|
-| `teamScore0`, `teamScore1`, ... | Bieżące wyniki drużyn, przypisane do parametrów według kolejności drużyn na liście `teams`. |
+| `teamScore0`, `teamScore1`, ... | Bieżące wyniki drużyn, przypisane do parametrów według kolejności drużyn na liście `teams`. Wartości są zapisywane niezależnie od tego, czy połączono komponent Score Board Controller. |
 | `status` | Bieżący stan rozgrywki. Wartość `0` oznacza oczekiwanie na graczy, `5` zgłaszanie gotowości, `7` rozpoczęcie rundy, a `10` trwającą rozgrywkę. |
 | `timer` | Licznik czasu rundy wyrażony w sekundach. |
 

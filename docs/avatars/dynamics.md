@@ -75,9 +75,9 @@ Wind sources are allowed on props and worlds only. Unity Wind Zones are no longe
 | `mode` | `GlobalDirectional` | | Values below. |
 | `windMain` | `5` | `0` to `30` | Strength. |
 | `windTurbulence` | `1` | `0` to `1` | |
-| `radius` | `10` | | Sphere modes. |
+| `radius` | `10` | | Sphere modes. Multiplied by the zone's world scale on X (`lossyScale.x`), so scaling the object scales the sphere. |
 | `boxSize` | `(10, 10, 10)` | | Box mode. |
-| `directionAngleX`, `directionAngleY` | `0` | `-180` to `180` | Direction for the directional modes, relative to the object. |
+| `directionAngleX`, `directionAngleY` | `0` | `-180` to `180` | Direction for the directional modes, relative to the object. The Unity Wind Zone the game creates for it is a child that takes these angles as its local rotation, so Unity's wind turns with the object as well. |
 | `windPulseMagnitude` | `0.5` | `0` to `1` | Passed to Unity's wind. |
 | `windPulseFrequency` | `0.5` | `0` to `10` | Passed to Unity's wind and Magica Cloth 1. |
 | `attenuation` | ease in out from `1` to `0` | | Falloff across the area, from center to edge. |
@@ -107,6 +107,10 @@ Gravity zones and changed world gravity bend your dynamics too. The direction is
 ## Teleports
 
 When you teleport without interpolation (respawning is one case), your client bumps a continuity counter that travels in your movement packet. Your own client and every remote client then reset the Dynamic Bones, Magica Cloth 1 and Magica Cloth 2 on your avatar while keeping their current pose, so hair and cloth snap to the new position instead of stretching across the map or jittering. This is why the game turns off Magica's own teleport detection on avatars.
+
+## Disabling Dynamic Bones
+
+When a `DynamicBone` that the game is already simulating gets disabled, for example by an animation that toggles the component or its GameObject, the game puts its bones back to the local position and rotation they had when the component set up. The root bone keeps its position and only gets its rotation back when it doesn't branch into several children. Before build 27541677 (2026-12-20) the bones stayed in their last simulated pose.
 
 ## Content filters
 

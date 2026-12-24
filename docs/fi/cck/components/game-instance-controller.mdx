@@ -3,19 +3,21 @@ title: "Game Instance Controller"
 description: "Ohjaa joukkuepohjaisia pelitiloja, joissa on aloitusajastin, kierroksia, päättymisehtoja ja joukkuetapahtumia."
 tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
-sourceHash: "68f4211e4bd2"
+sourceHash: "c4ed0b6b4a65"
 ---
 
 Game Instance Controller ohjaa joukkuepeliä, jonka tilasta palvelin pitää kirjaa. Lisää komponentti maailmassa olevaan objektiin ja määritä joukkueet. Komponentti hoitaa valmiusvaiheen, kierrokset ja päättymisehdon tarkistamisen sekä laukaisee UnityEvent-tapahtumat pelin ja kierrosten alkaessa ja päättyessä. Pelin tilan voi näyttää pelaajille [Score Board Controller](score-board-controller) -komponentilla, ja eliminointitiloissa ohjain toimii yhdessä [Combat System](combat-system) -järjestelmän kanssa.
 
 <Badge text="Sallittu maailmoissa" variant="success" />
 
+Maailmassa voi olla enintään viisi ohjainta. Peli rekisteröi jokaisen palvelimelle, kun se käynnistyy, ja uudelleen aina kun yhdistät instanssiin, ja se ohittaa viidennen jälkeiset ohjaimet (lokiin tulee varoitus). Anna jokaiselle ohjaimelle oma `referenceID`, koska myös toinen ohjain, jonka ID on jo rekisteröity, ohitetaan.
+
 ## Koko pelin kentät [#global-fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 | --- | --- | --- | --- |
 | `referenceID` | `string` | uusi GUID-tunniste | Luodaan metodissa `Reset()`. Palvelin tunnistaa ohjaimen tästä tunnisteesta. Älä muokkaa sitä käsin. |
-| `teams` | `List<Team>` | tyhjä | Joukkueet. Katso kentät alta. |
+| `teams` | `List<Team>` | tyhjä | Joukkueet. Katso kentät alta. Enintään 16: ohjain, jossa on enemmän, poistetaan maailman latautuessa. |
 | `balanceTeamJoin` | `bool` | `false` | Uudet pelaajat liittyvät joukkueeseen, jossa on vähiten pelaajia. |
 | `autoBalanceTeams` | `bool` | `false` | Pelaajia voidaan siirtää toiseen joukkueeseen uusien pelaajien liittyessä. |
 | `readyPercentage` | `float` | `0.5` | Kuinka suuren osuuden pelaajista pitää olla valmiina, jotta aloitusajastin käynnistyy. |
@@ -58,7 +60,7 @@ CCK:n `Team`-luokka serialisoi myös kentät `teamMemberReadyEvent` ja `teamMemb
 | Nimi | Milloin |
 | --- | --- |
 | `gameStarted` | Palvelin aloittaa pelin. |
-| `roundStarted` | Kierros alkaa. Ensin kaikkien joukkueiden pisteet nollataan arvoon `0` ja Combat System palauttaa tarvittaessa pelaajat henkiin. |
+| `roundStarted` | Kierros alkaa. Ensin jokaisen joukkueen pisteet palautetaan sen arvoon `startingScore`, ja Combat System palauttaa tarvittaessa pelaajat henkiin. |
 | `roundEnded` | Kierros päättyy, minkä jälkeen voittajajoukkueen `teamWinRoundEvent` laukeaa. |
 | `gameEnded` | Peli päättyy, minkä jälkeen voittajajoukkueen `teamWinGameEvent` laukeaa. |
 
@@ -74,7 +76,7 @@ Metodit ovat julkisia, joten ne voi kytkeä [CVR Interactable](cvr-interactable)
 | `JoinTeamAutoBalance()` | Antaa palvelimen valita joukkueen. |
 | `LeaveTeam()` | Poistaa pelaajan nykyisestä joukkueesta. |
 | `StartGame()` | Pyytää palvelinta aloittamaan pelin odottamatta pelaajien valmiutta. |
-| `ToggleReady()` | Vaihtaa paikallisen pelaajan valmiustilan. Myös F4-näppäin kutsuu tätä metodia. |
+| `ToggleReady()` | Vaihtaa paikallisen pelaajan valmiustilan. Metodille ei ole pikanäppäintä, joten anna pelaajille painike tai interactable, joka kutsuu sitä. |
 | `OwnScore(int)` | Lisää annetun arvon paikallisen pelaajan joukkueen pisteisiin. |
 | `EnemyScore(int)` | Lisää annetun arvon kaikkien muiden joukkueiden pisteisiin. |
 
@@ -86,7 +88,7 @@ Jos samassa GameObjectissa on `Animator`-komponentti, jolle on määritetty Anim
 
 | Parametri | Arvo |
 | --- | --- |
-| `teamScore0`, `teamScore1`, ... | Kunkin joukkueen nykyiset pisteet kentän `teams` järjestyksessä. |
+| `teamScore0`, `teamScore1`, ... | Kunkin joukkueen nykyiset pisteet kentän `teams` järjestyksessä. Arvo kirjoitetaan riippumatta siitä, onko Score Board Controller linkitetty. |
 | `status` | Pelin nykyinen tila. Arvolla `0` odotetaan pelaajia, arvolla `5` odotetaan valmiutta, arvolla `7` kierros alkaa ja arvolla `10` peli on käynnissä. |
 | `timer` | Kierrosajastimen aika sekunteina. |
 

@@ -7,7 +7,7 @@ source: "ABI_RC.Core.Util.ContentFiltering.ContentProfiles (Assembly-CSharp.dll)
 
 The game keeps an allow list of component types for each kind of content, and anything not on it is destroyed when the content loads. Check this page when something works in the editor but is simply gone in game, or before you build a prop or avatar around a component that only worlds may use.
 
-The lists were taken from the stable 2026.4.0 build (public, build 27217636) and the scripting build (public-scripting, build 27217775). The per component badges on the [Components Reference](/cck/components/) come from the same list. Hard caps such as the 100 audio sources per avatar are on [Content Limits](/cck/content-limits).
+The lists were taken from the public build 27541677 (December 20, 2026). The rows marked for the scripting build come from the scripting build (public-scripting, build 27542724). The per component badges on the [Components Reference](/cck/components/) come from the same list. Hard caps such as the 100 audio sources per avatar are on [Content Limits](/cck/content-limits).
 
 ## How the allow list works
 
@@ -68,16 +68,16 @@ On props a `Canvas` must be in World Space, and on avatars and props a `Camera` 
 | Final IK | `AimIK`, `BipedIK`, `CCDIK`, `FABRIK`, `FABRIKRoot`, `FullBodyBipedIK`, `GrounderBipedIK`, `GrounderIK`, `IKExecutionOrder`, `LimbIK`, `LookAtIK`, `RotationLimitAngle`, `RotationLimitHinge`, `RotationLimitPolygonal`, `RotationLimitSpline`, `TwistRelaxer`, `VRIK` | | `AimController`, `AimIKJ`, `AimPoser`, `Amplifier`, `ArmIK`, `BodyTilt`, `CCDIKJ`, `EditorIK`, `FBBIKArmBending`, `FBBIKHeadEffector`, `FingerRig`, `GenericPoser`, `GrounderFBBIK`, `GrounderQuadruped`, `GrounderVRIK`, `HandPoser`, `HitReaction`, `HitReactionVRIK`, `IKJBoneParams`, `Inertia`, `InteractionObject`, `InteractionSystem`, `InteractionTarget`, `InteractionTrigger`, `LegIK`, `LookAtController`, `OffsetPose`, `PenetrationAvoidance`, `RagdollUtility`, `Recoil`, `ShoulderRotator`, `TrigonometricIK`, `VRIKLODController`, `VRIKRootController` |
 | Steam Audio | `SteamAudioSource` [Audio filters] | | `SteamAudioAmbisonicSource`, `SteamAudioBakedListener`, `SteamAudioBakedSource`, `SteamAudioDynamicObject`, `SteamAudioGeometry`, `SteamAudioListener`, `SteamAudioProbeBatch`, `SteamAudioStaticMesh` |
 | Realistic Car Controller | | `RCC_CarControllerV3`, `RCC_DashboardInputs`, `RCC_DashboardObjects`, `RCC_Exhaust`, `RCC_Light`, `RCC_SuspensionArm`, `RCC_TrailerAttachPoint`, `RCC_TruckTrailer`, `RCC_UIDashboardObjects`, `RCC_WheelCollider` | Every other `RCC_` type on the list (AI, waypoints, dashboard display and buttons, skidmarks, stations, teleporter and so on) |
-| Cinemachine | | | All 40 `Cinemachine` types on the list, plus `GroupWeightManipulator` |
-| Gaia | | | The Gaia and Procedural Worlds types, including `GaiaGlobal`, `GaiaSceneLighting`, `GaiaSceneWater`, `GaiaUnderwaterEffects`, `PWSkyPostProcessingManager`, `Spawner`, `Stamper`, `WorldMap` and the Kronnect `VolumetricFog` |
 | Vegetation Studio Pro | | | `VegetationSystemPro`, `VegetationStudioManager`, `TerrainSystemPro`, `ColliderSystemPro`, the mask, touch react, mesh terrain and baking types, and `MapMagicInfiniteTerrain` |
-| Environment packages | | | Beautify (`Beautify`), Dynamic Fog and Mist, Volumetric Fog and Mist, Azure Sky (`Azure*` controllers and `AzureWeatherZone`), AQUAS (all 23 `AQUAS_` types), The Vegetation Engine (`TVEManager`, `TVEElement`, `TVEPrefab` and the `TVEGlobal*` types) |
+| Environment packages | | | Azure Sky (`Azure*` controllers and `AzureWeatherZone`), AQUAS (all 23 `AQUAS_` types), The Vegetation Engine (`TVEManager`, `TVEElement`, `TVEPrefab` and the `TVEGlobal*` types) |
 
 :::note[Coming in public-nightly]
 Since build 27612897 (2026-12-23), worlds keep only nine Vegetation Studio Pro types: `VegetationSystemPro`, `VegetationStudioManager`, `ColliderSystemPro`, `BiomeMaskArea`, `PersistentVegetationStorage`, `RuntimePrefabSpawner`, `RuntimeObjectInfo`, `VegetationItemInstanceInfo` and `UnityTerrain`. Every other one, including `TerrainSystemPro`, `QualityManager`, `WindController` and the mask, touch react, mesh terrain and baking types, is off the list and is removed when the world loads. AQUAS keeps only `AQUAS_Camera`, `AQUAS_Caustics`, `AQUAS_Container`, `AQUAS_Reflection`, `AQUAS_ReflectNot` and `AQUAS_UnderwaterParameters`, so buoyancy, ripples, bubbles, the projected grid and the underwater effects stop working. The Vegetation Engine loses `TVEElement` and `TVEPrefab` and keeps `TVEManager` and the `TVEGlobal*` types. The dropped AQUAS types and `MapMagicInfiniteTerrain` are gone from the game itself, so a world that still has them gets missing scripts there, which do nothing.
 :::
 
 For Magica Cloth 2, the cloth type decides the category: Bone Cloth and Bone Spring count as dynamic bones, Mesh Cloth as dynamic mesh.
+
+Cinemachine (including `GroupWeightManipulator`), Gaia and Procedural Worlds, Beautify, Dynamic Fog and Mist and Volumetric Fog and Mist have no rules in the current build, so their components are removed from worlds like any other unlisted type. The player camera also no longer takes Beautify settings from the world's reference camera.
 
 ## Viewer filter categories
 
@@ -87,7 +87,7 @@ Every player decides, separately for friends and for everyone else, which of the
 |----------|-----------------|
 | Audio | `AudioSource` and [CVR Particle Sound](/cck/components/cvr-particle-sound). When this category is filtered, audio filters are removed too. |
 | Audio filters | The six Unity audio filters and `SteamAudioSource`. |
-| Long range audio | Any `AudioSource` with a Spatial Blend below 1. |
+| Long range audio | Nothing is removed. Audio sources and particle sounds on avatars and props are marked short range for the game's spatializer instead (see [Content Filtering](/cck/content-filtering#audio)). |
 | Particles | Particle systems, their renderers and force fields. |
 | Cameras | `Camera`, `Projector` and the render texture components marked Cameras above. |
 | Lights | `Light`, and the Lights module of particle systems. |
@@ -100,7 +100,7 @@ Every player decides, separately for friends and for everyone else, which of the
 
 ## Unity Event targets
 
-Persistent calls on the UnityEvents of these components are checked when the content loads: [CVR Attachment](/cck/components/cvr-attachment), [CVR Interactable](/cck/components/cvr-interactable) (Method Call operations and the seat events), [CVR Snapping Point](/cck/components/cvr-snapping-point), [CVR Video Player](/cck/components/cvr-video-player), [Combat System](/cck/components/combat-system), [Game Instance Controller](/cck/components/game-instance-controller), [Object Health](/cck/components/object-health), the uGUI and TextMeshPro controls, `MPImage`, `SVGImage`, `EventTrigger`, `MagicaAvatar`, `MagicaPhysicsManager`, `RCC_UIDashboardObjects`, the Final IK `InteractionObject` and `VRIK` footstep events, Cinemachine camera events and `AzureTimeController`.
+Persistent calls on the UnityEvents of these components are checked when the content loads: [CVR Attachment](/cck/components/cvr-attachment), [CVR Interactable](/cck/components/cvr-interactable) (Method Call operations and the seat events), [CVR Snapping Point](/cck/components/cvr-snapping-point), [CVR Video Player](/cck/components/cvr-video-player), [Combat System](/cck/components/combat-system), [Game Instance Controller](/cck/components/game-instance-controller), [Object Health](/cck/components/object-health), the uGUI and TextMeshPro controls, `MPImage`, `SVGImage`, `EventTrigger`, `MagicaAvatar`, `MagicaPhysicsManager`, `RCC_UIDashboardObjects`, the Final IK `InteractionObject` and `VRIK` footstep events and `AzureTimeController`.
 
 A call survives only if it has a target, the target's exact type and method are on `ABI_RC.Core.Util.UnityEventsHelper.AllowedEventFunctions` for this content type, and the target object sits inside the same avatar, prop or world. Anything else is switched off (its call state set to Off), not deleted. Properties below are their setters, which is how the Unity Event dropdown shows them. Old Rigidbody names are upgraded on load: `drag` becomes `linearDamping` and `angularDrag` becomes `angularDamping`, and the GameObject `active` setter becomes `SetActive`.
 
@@ -109,7 +109,7 @@ A call survives only if it has a target, the target's exact type and method are 
 | `GameObject` | `SetActive`, `active`; `name` in worlds only |
 | `Transform`, `RectTransform` | `LookAt`, `SetAsFirstSibling`, `SetAsLastSibling`, `SetSiblingIndex`; `SetParent` in worlds only |
 | `Animator` | `applyRootMotion`, `enabled`, `feetPivotActive`, `playbackTime`, `speed`, `stabilizeFeet`, `Play`, `PlayInFixedTime`, `ResetTrigger`, `SetTrigger`, `StartPlayback`, `StopPlayback`, `Update`, `WriteDefaultValues` |
-| `AudioSource` | `bypassEffects`, `bypassListenerEffects`, `bypassReverbZones`, `clip`, `dopplerLevel`, `enabled`, `ignoreListenerPause`, `ignoreListenerVolume`, `loop`, `maxDistance`, `minDistance`, `mute`, `panStereo`, `pitch`, `playOnAwake`, `priority`, `reverbZoneMix`, `spatialBlend`, `spatialize`, `spatializePostEffects`, `spread`, `time`, `timeSamples`, `volume`, `Pause`, `Play`, `PlayDelayed`, `PlayOneShot`, `Stop`, `UnPause` |
+| `AudioSource` | `bypassEffects`, `bypassListenerEffects`, `bypassReverbZones`, `clip`, `dopplerLevel`, `enabled`, `ignoreListenerPause`, `ignoreListenerVolume`, `loop`, `maxDistance`, `minDistance`, `mute`, `panStereo`, `pitch`, `playOnAwake`, `reverbZoneMix`, `spatialBlend`, `spatializePostEffects`, `spread`, `time`, `timeSamples`, `volume`, `Pause`, `Play`, `PlayDelayed`, `PlayOneShot`, `Stop`, `UnPause`; `spatialize` in worlds only. `priority` can't be set from any content |
 | `ParticleSystem` | `time`, `useAutoRandomSeed`, `Clear`, `Emit`, `Pause`, `Play`, `Simulate`, `Stop`, `TriggerSubEmitter` |
 | `ParticleSystemRenderer` | `allowOcclusionWhenDynamic`, `allowRoll`, `cameraVelocityScale`, `enabled`, `lengthScale`, `material`, `maxParticleSize`, `mesh`, `minParticleSize`, `normalDirection`, `probeAnchor`, `receiveShadows`, `rendererPriority`, `shadowBias`, `sharedMaterial`, `velocityScale` |
 | `ParticleSystemForceField` | `endRange`, `gravityFocus`, `length`, `multiplyDragByParticleSize`, `multiplyDragByParticleVelocity`, `startRange`, `vectorField` |

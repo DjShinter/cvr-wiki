@@ -3,19 +3,21 @@ title: "Game Instance Controller"
 description: "Styrer lagbaserte spillmoduser med nedtelling til kampstart, runder, sluttvilkår og hendelser for lagene."
 tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
-sourceHash: "68f4211e4bd2"
+sourceHash: "c4ed0b6b4a65"
 ---
 
 En Game Instance Controller-komponent styrer en lagkamp som serveren holder oversikt over. Når du har lagt komponenten på et objekt i verdenen og definert lagene, håndterer den fasen der spillerne melder seg klare, selve rundene og sluttvilkåret. Den utløser UnityEvents når en kamp eller runde starter eller slutter. Kombiner den med [Score Board Controller](score-board-controller) for å vise spillerne kampstatusen, og med [Combat System](combat-system) i spillmoduser med eliminering.
 
 <Badge text="Tillatt i verdener" variant="success" />
 
+En verden kan bruke opptil fem kontrollere. Spillet registrerer hver av dem hos serveren når den starter, og på nytt hver gang du kobler deg til en instans. Kontrollere etter den femte ignoreres, med en advarsel i loggen. Gi hver kontroller sin egen `referenceID`, for en kontroller med en ID som allerede er registrert, ignoreres også.
+
 ## Felt for hele kampen [#global-fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
 | `referenceID` | `string` | ny GUID | `Reset()` oppretter ID-en som serveren bruker til å identifisere kontrolleren. La verdien stå som den er. |
-| `teams` | `List<Team>` | tom | Lagene som deltar i kampen. Se lagfeltene nedenfor. |
+| `teams` | `List<Team>` | tom | Lagene som deltar i kampen. Se lagfeltene nedenfor. Det kan være høyst 16. En kontroller med flere lag fjernes når verdenen lastes. |
 | `balanceTeamJoin` | `bool` | `false` | Plasserer nye spillere på laget som har færrest spillere. |
 | `autoBalanceTeams` | `bool` | `false` | Lar spillet flytte spillere mellom lagene når nye spillere blir med. |
 | `readyPercentage` | `float` | `0.5` | Andelen som må melde seg klare for at nedtellingen til kampstart skal begynne. |
@@ -58,7 +60,7 @@ CCK-klassen `Team` serialiserer også `teamMemberReadyEvent` og `teamMemberUnRea
 | Navn | Når |
 | --- | --- |
 | `gameStarted` | Ved kampstart på serveren. |
-| `roundStarted` | Ved rundestart, etter at spillet har satt alle lagpoeng til `0` og Combat System har gjenopplivet spillere ved behov. |
+| `roundStarted` | Ved rundestart, etter at poengsummen for hvert lag er satt tilbake til lagets `startingScore`, og Combat System har gjenopplivet spillere ved behov. |
 | `roundEnded` | Ved rundeslutt, før vinnerlagets `teamWinRoundEvent` utløses. |
 | `gameEnded` | Ved kampslutt, før vinnerlagets `teamWinGameEvent` utløses. |
 
@@ -74,7 +76,7 @@ Siden metodene er offentlige, kan du koble dem til en egendefinert hendelse på 
 | `JoinTeamAutoBalance()` | Overlater lagvalget til serveren. |
 | `LeaveTeam()` | Melder spilleren ut av laget spilleren er på. |
 | `StartGame()` | Ber serveren starte kampen uten å vente på at spillerne melder seg klare. |
-| `ToggleReady()` | Veksler mellom klar og ikke klar for den lokale spilleren. F4 kaller også metoden. |
+| `ToggleReady()` | Veksler mellom klar og ikke klar for den lokale spilleren. Det finnes ingen tastatursnarvei for den, så gi spillerne en knapp eller en interaktiv komponent som kaller den. |
 | `OwnScore(int)` | Legger verdien til poengsummen til den lokale spillerens lag. |
 | `EnemyScore(int)` | Legger verdien til poengsummen til hvert lag som den lokale spilleren ikke er med på. |
 
@@ -86,7 +88,7 @@ Når samme GameObject har en `Animator` med en tilordnet Animator-kontroller, sk
 
 | Parameter | Verdi |
 | --- | --- |
-| `teamScore0`, `teamScore1`, ... | Gjeldende poengsum for hvert lag, der tallet i parameternavnet svarer til lagets plass i `teams`. |
+| `teamScore0`, `teamScore1`, ... | Gjeldende poengsum for hvert lag, der tallet i parameternavnet svarer til lagets plass i `teams`. Verdien skrives enten en Score Board Controller er koblet til eller ikke. |
 | `status` | Gjeldende kampstatus, der `0` betyr at spillet venter på spillere, `5` at spillerne melder seg klare, `7` at runden starter, og `10` at kampen pågår. |
 | `timer` | Verdien på rundens tidsur, i sekunder. |
 

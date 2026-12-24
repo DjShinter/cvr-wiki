@@ -2,7 +2,7 @@
 title: "CVR Particle Sound"
 description: "Reproduz um clipe de áudio escolhido ao acaso na posição em que cada partícula surge ou desaparece."
 source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
-sourceHash: "616a68c44156"
+sourceHash: "9fc46557a577"
 ---
 
 Sempre que uma partícula de um Particle System surge ou desaparece, o CVR Particle Sound sorteia um [clipe de áudio](https://docs.unity3d.com/ScriptReference/AudioClip.html) e o reproduz na posição da partícula. Use o componente em efeitos como faíscas ou impactos, quando o som deve vir das próprias partículas em vez do emissor.
@@ -15,8 +15,8 @@ Como o componente pertence à categoria removível `Audio`, quem usa um filtro d
 
 | Nome | Tipo | Valor padrão | Descrição |
 |---|---|---|---|
-| `particleSystem` | `ParticleSystem` | | Sistema de partículas a acompanhar. O campo é obrigatório. |
-| `spawnSound` | `AudioClip[]` | | Lista da qual o jogo sorteia um clipe para cada partícula emitida. Deixe o campo vazio para desativar os sons de emissão. |
+| `particleSystem` | `ParticleSystem` | | Sistema de partículas a observar. Obrigatório; sem ele, o componente é removido quando o conteúdo carrega. |
+| `spawnSound` | `AudioClip[]` | | Clipes dos quais um é sorteado para cada partícula nova. Deixe vazio para não tocar som no surgimento. Pelo menos um entre `spawnSound` e `dieSound` precisa ter um clipe. |
 | `spawnPlaybackVolume` | `float` | `1` | Volume dos sons de emissão. |
 | `spawnAudioSourceReference` | `AudioSource` | | Audio Source opcional do qual os sons de emissão herdam a atenuação com a distância, o valor de Spatial Blend e os ajustes 3D. |
 | `minSpawnAudioPitch` | `float` | `1` | Tom mais grave que o jogo pode sortear para os sons de emissão. |
@@ -31,9 +31,11 @@ A classe do jogo também tem o campo booleano `simulateSpeedOfSound`, que atrasa
 
 ## Comportamento [#behaviour]
 
-Em `Start`, o jogo consulta a hierarquia para determinar a categoria de volume e os filtros de áudio. Usa `Avatar` sob um [CVR Avatar](cvr-avatar) e `Spawnable` sob um [CVR Spawnable](cvr-spawnable), com prioridade para o segundo caso quando ambos estão presentes. Nos demais casos, usa `World`. Em seguida, o componente se destrói se `particleSystem` não estiver definido ou se o sistema de partículas usar o espaço de simulação `Custom` sem um transform associado a esse espaço.
+Quando o conteúdo carrega, o filtro de conteúdo remove o componente se `particleSystem` não estiver definido, se `spawnSound` e `dieSound` estiverem vazios, ou se o sistema de partículas usar o espaço de simulação `Custom` sem transform próprio. O filtro também decide o roteamento do áudio pelo conteúdo ao qual o componente pertence: sons de avatar usam a categoria de avatar, sons de prop a de prop e sons de mundo a de mundo. Essa escolha define a categoria de volume, a prioridade e o alcance do espacializador (veja [Filtragem de conteúdo](/cck/content-filtering#audio)). Em avatares e props, os sons são marcados como de curto alcance quando quem assiste filtra áudio de longo alcance.
 
-A cada `Update`, o componente usa a semente aleatória de cada partícula para comparar as partículas do quadro atual com as do anterior. Quando uma surge ou desaparece, o gerenciador de sons avulsos do jogo reproduz o som correspondente com um tom escolhido ao acaso entre o mínimo e o máximo. Nos espaços de simulação `Local` e `Custom`, o som fica vinculado ao transform do respectivo espaço e acompanha as partículas, enquanto em `World` é reproduzido em uma posição fixa no mundo.
+Uma vez por quadro, pelo driver de quadros do próprio jogo e não pelo `Update` do componente, o jogo compara as partículas atuais com as do quadro anterior pela semente aleatória. Uma partícula nova toca um som de surgimento e uma que sumiu toca um som de morte, cada um pelo gerenciador de sons pontuais do jogo com um tom aleatório entre os valores mínimo e máximo. Se o sistema simula no espaço `Local` ou `Custom`, o som fica preso a esse transform e acompanha as partículas; no espaço `World`, toca numa posição fixa do mundo. Se o sistema de partículas for destruído depois, o componente se remove.
+
+O gerenciador de sons pontuais limita quantos desses sons tocam ao mesmo tempo (10 para avatares, 25 para props e 50 para mundos, compartilhados por tudo o que está carregado), e um som acima do limite pode ser descartado. As regras estão em [Limites de conteúdo](/cck/content-limits#one-shot-sounds). Destruir o componente para os sons que ele iniciou.
 
 É possível ouvir uma prévia no Play Mode porque, no editor, o `Update` do CCK chama `AudioSource.PlayClipAtPoint`. Como o tom e as configurações das fontes de áudio de referência só se aplicam no jogo, a prévia pode soar diferente do conteúdo enviado.
 

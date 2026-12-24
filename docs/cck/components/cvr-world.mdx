@@ -15,7 +15,7 @@ When you edit the component it adds a [CVR Asset Info](cvr-asset-info) of type W
 
 | Name                     | Type               | Default (CCK) | Description                                                        |
 |--------------------------|--------------------|---------------|--------------------------------------------------------------------|
-| `referenceCamera`        | `GameObject`       | none          | Camera whose settings are copied to the player cameras. Its Steam Audio listener components are copied as well, but not its culling mask: players always see every layer except the reserved ones (see [Layers](/cck/layers)). Without one, default camera values are used. |
+| `referenceCamera`        | `GameObject`       | none          | Camera whose settings are copied to the player cameras. Its `SteamAudioListener` is copied as well, but only `applyReverb`, `reverbType`, `useAllProbeBatches` and `probeBatches` (plus its `SteamAudioBakedListener` when the reverb type is baked). Its culling mask is not copied: players always see every layer except the reserved ones (see [Layers](/cck/layers)). Without one, the game uses its default camera values, which include HDR on. |
 | `spawns`                 | `GameObject[]`     | empty         | Spawn points (position and rotation). Empty entries are removed at load. With none, the `CVRWorld` transform is used. |
 | `spawnRule`              | `SpawnRule`        | `Random`      | `Sequential` (1) or `Random` (2).                                  |
 | `spawnRadius`            | `float`            | `0.5`         | Random offset around the spawn point. Set to `0.5` when the component is added; can't go below 0. |
@@ -32,7 +32,7 @@ The respawn height the player controller actually uses is the lower of `respawnH
 
 ## Advanced settings: world rules
 
-These only apply when `useAdvancedSettings` is on. Otherwise the game falls back to its defaults, which allow flying, props, portals and nameplates and use the default highlight profile and collision matrix.
+These only apply when `useAdvancedSettings` is on. Otherwise the game falls back to its defaults, which allow flying, props, portals, nameplates and zoom and use the default highlight profile and collision matrix.
 
 | Name                           | Type               | Default | Description                                                    |
 |--------------------------------|--------------------|---------|----------------------------------------------------------------|
@@ -41,7 +41,7 @@ These only apply when `useAdvancedSettings` is on. Otherwise the game falls back
 | `allowPortals`                 | `bool`             | `true`  | Players can drop portals.                                      |
 | `allowFlying`                  | `bool`             | `true`  | Players can fly. When off, flying players are put back on the ground. |
 | `showNamePlates`               | `bool`             | `true`  | Show player nameplates.                                        |
-| `enableZoom`                   | `bool`             | `true`  | Desktop zoom. Applied even without advanced settings.          |
+| `enableZoom`                   | `bool`             | `true`  | Desktop zoom. Turning it off blocks the zoom input but keeps the player's own desktop field of view. |
 | `enableDepthNormals`           | `bool`             | `false` | Intended to render depth normals for shaders. The current game build doesn't read it. |
 | `allowExtremeFarClippingPlane` | `bool`             | `false` | Copy the reference camera's far clip plane without the usual cap. Formerly `allowCustomFarClippingPlane`. |
 | `highlightProfile`             | `HighlightProfile` | none    | Highlight Plus profile for interactable outlines. Shown only when the Highlight Plus add-in is present. Falls back to the default profile. |
@@ -55,20 +55,20 @@ Active rules (no flight, no props, no portals, no nameplates, no zoom, modified 
 | Name                                | Default | Description                                         |
 |-------------------------------------|---------|-----------------------------------------------------|
 | `baseMovementSpeed`                 | `2`     | Walk speed.                                         |
-| `sprintMultiplier`                  | `2`     | Sprint multiplier.                                  |
+| `sprintMultiplier`                  | `2`     | Sprint multiplier. Values below `0.01` are applied as `0.01`. |
 | `strafeMultiplier`                  | `1`     | Strafe multiplier.                                  |
 | `crouchMultiplier`                  | `0.5`   | Crouch speed multiplier.                            |
 | `proneMultiplier`                   | `0.3`   | Prone speed multiplier.                             |
 | `flyMultiplier`                     | `5`     | Flight speed multiplier.                            |
 | `inAirMovementMultiplier`           | `1`     | Air control multiplier.                             |
-| `jumpHeight`                        | `1`     | Jump impulse.                                       |
-| `airFriction`                       | `0.3`   | Friction while in the air, falling, or floating in zero gravity. |
+| `jumpHeight`                        | `1`     | Jump impulse. Negative values are applied as `0`.   |
+| `airFriction`                       | `0.3`   | Friction while in the air, falling, or floating in zero gravity. Negative values are applied as `0`. |
 | `gravity`                           | `18`    | Player gravity.                                     |
 | `objectGravity`                     | `9.81`  | Gravity for physics objects. Also sets `Physics.gravity`. |
 | `playerGravityAlignmentMode`        | `Auto`  | Default player alignment, same options as [Gravity Zone](gravity-zone). |
 | `playerGravityCustomAlignmentValue` | `0`     | Degrees per second for `Custom`. Clamped to 0 to 3600. |
 
-If any of these values is NaN or infinite, the game logs a warning and uses the defaults for all of them. If any value differs from its default, the world is flagged as having modified physics.
+If any of these values is NaN or infinite, the game logs a warning and uses the defaults for all of them. If any value differs from its default, the world is flagged as having modified physics. The clamps on `sprintMultiplier`, `jumpHeight` and `airFriction` also apply to values you set at runtime with `SetSprintMultiplier`, `SetJumpHeight` and `SetAirFriction`. They only affect what reaches the player controller, so the fields keep the values you set and still count toward that flag.
 
 ## Advanced settings: collision matrix
 
@@ -77,7 +77,17 @@ If any of these values is NaN or infinite, the game logs a warning and uses the 
 | `useCustomCollisionMatrix` | `bool`                           | Apply `collisionMatrix` instead of the default.                |
 | `collisionMatrix`          | `List<CVRCollisionListWrapper>`  | Triangular table of which layers collide with the content layers 16 to 31. All `true` by default. |
 
-`CaptureCollisionMatrix()` fills the table from the project's current physics settings. Collisions with layer 8 (the local player) also update the player controller's collision layers. Without a custom matrix, layers 5 and 15 don't collide with layers 16 to 31.
+`CaptureCollisionMatrix()` fills the table from the project's current physics settings. Collisions with layer 8 (the local player) also update the player controller's collision layers. Without a custom matrix, layers 5 and 15 don't collide with layers 16 to 31. If the custom table is missing rows or a row is too short, every missing entry counts as `true`, so those layer pairs collide.
+
+## Voice reverb and occlusion
+
+Two experimental audio settings let players hear your world's acoustics on voices. Both are off by default, so treat them as extras and don't build anything that depends on them.
+
+With `AudioExperimentalReverbZones` on, the `AudioReverbZone` components in your world also add reverb to remote players' voices. Each frame the game picks the active zone with the strongest influence at the listener: full strength inside its `minDistance`, fading to nothing at its `maxDistance`. It copies that zone's reverb parameters and scales the room level by the influence. Only one zone applies at a time, and reverb zones on avatars or props don't count.
+
+With `AudioExperimentalOcclusion` on, the game builds occlusion geometry for the world once, when the setting turns on or the world loads with it on. If the world has `SteamAudioStaticMesh` components with exported data, it uses those and nothing else. Otherwise it collects the world's colliders that are enabled, active, not triggers, not wheel colliders or character controllers, not attached to a Rigidbody, on layer 0, 3 or 16 to 31, and not under a pickup or a spawnable. The result is a snapshot: a collider that moves or turns off later still counts where it was when the geometry was built. World audio sources that carry their own `SteamAudioSource` are flagged to skip this occlusion.
+
+A third experimental setting, `AudioExperimentalDucking` (also off by default), lowers avatar, prop, world and video player audio by about 6 dB while a player whose voice reaches the listener at a quarter of full gain or more is talking, and eases it back afterwards.
 
 ## Object catalog
 

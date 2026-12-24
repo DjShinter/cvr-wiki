@@ -3,19 +3,21 @@ title: "Game Instance Controller"
 description: "準備タイマーやラウンドの進行、終了条件、チームごとのイベントを備えたチーム制ゲームを作れます。"
 tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
-sourceHash: "68f4211e4bd2"
+sourceHash: "c4ed0b6b4a65"
 ---
 
 Game Instance Controller は、サーバーが進行状況を管理するチーム制ゲームに使います。ワールド内のオブジェクトにこのコンポーネントを 1 つ追加してチームを設定すると、準備フェーズからラウンドの進行、終了条件の判定までを処理し、ゲームやラウンドの開始時と終了時に UnityEvent を発火させます。進行状況をプレイヤーに表示する場合は [Score Board Controller](score-board-controller) を組み合わせ、勝ち残り形式の場合は [Combat System](combat-system) と連携できます。
 
 <Badge text="許可対象：ワールド" variant="success" />
 
+ワールドに置けるコントローラーは最大 5 つです。ゲームは起動時と、インスタンスに接続するたびに各コントローラーをサーバーに登録します。5 つを超えるコントローラーは無視され、ログに警告が出力されます。登録済みの ID を持つ 2 つ目のコントローラーも無視されるため、コントローラーごとに別の `referenceID` を設定してください。
+
 ## ゲーム全体のフィールド [#global-fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
 | `referenceID` | `string` | 新しい GUID | `Reset()` で生成されます。サーバーはこの ID でコントローラーを識別します。手動で変更しないでください。 |
-| `teams` | `List<Team>` | 空 | チームのリストです。詳細は後述します。 |
+| `teams` | `List<Team>` | 空 | チームのリストです。詳細は後述します。上限は 16 チームで、16 を超えるコントローラーはワールドの読み込み時に削除されます。 |
 | `balanceTeamJoin` | `bool` | `false` | 新しく参加したプレイヤーを、最も人数の少ないチームに入れます。 |
 | `autoBalanceTeams` | `bool` | `false` | 新しいプレイヤーの参加に合わせて、既存のプレイヤーが別のチームに移されることがあります。 |
 | `readyPercentage` | `float` | `0.5` | 準備タイマーが始まるために必要な、準備完了のプレイヤーの割合です。 |
@@ -58,7 +60,7 @@ CCK の `Team` クラスは `teamMemberReadyEvent` と `teamMemberUnReadyEvent` 
 | 名前 | 発火するタイミング |
 | --- | --- |
 | `gameStarted` | サーバーがゲームを開始したときです。 |
-| `roundStarted` | ラウンドが始まったときです。先に全チームのスコアが `0` にリセットされ、必要に応じて Combat System がプレイヤーをリスポーンさせます。 |
+| `roundStarted` | ラウンドが始まったときです。先に全チームのスコアがそれぞれの `startingScore` にリセットされ、必要に応じて Combat System がプレイヤーをリスポーンさせます。 |
 | `roundEnded` | ラウンドが終わったときです。その後、勝利チームの `teamWinRoundEvent` が発火します。 |
 | `gameEnded` | ゲームが終わったときです。その後、勝利チームの `teamWinGameEvent` が発火します。 |
 
@@ -74,7 +76,7 @@ CCK の `Team` クラスは `teamMemberReadyEvent` と `teamMemberUnReadyEvent` 
 | `JoinTeamAutoBalance()` | 参加するチームをサーバーに選ばせます。 |
 | `LeaveTeam()` | 所属しているチームから抜けます。 |
 | `StartGame()` | 準備完了を待たずにゲームを開始するようサーバーに要求します。 |
-| `ToggleReady()` | ローカルプレイヤーの準備完了状態を切り替えます。F4 キーでも呼び出されます。 |
+| `ToggleReady()` | ローカルプレイヤーの準備完了状態を切り替えます。キーボードのショートカットはないため、プレイヤーがこのメソッドを呼び出せるボタンやインタラクタブルを用意してください。 |
 | `OwnScore(int)` | ローカルプレイヤーが所属するチームのスコアに、指定した値を加算します。 |
 | `EnemyScore(int)` | ローカルプレイヤーが所属していないすべてのチームのスコアに、指定した値を加算します。 |
 
@@ -86,7 +88,7 @@ CCK の `Team` クラスは `teamMemberReadyEvent` と `teamMemberUnReadyEvent` 
 
 | パラメーター | 値 |
 | --- | --- |
-| `teamScore0`、`teamScore1` など | 各チームの現在のスコアです。末尾の番号は `teams` 内の位置に対応します。 |
+| `teamScore0`、`teamScore1` など | 各チームの現在のスコアです。末尾の番号は `teams` 内の位置に対応します。Score Board Controller が接続されているかどうかに関係なく書き込まれます。 |
 | `status` | ゲームの現在の状態です。`0` はプレイヤー待ち、`5` は準備中、`7` はラウンド開始時、`10` はゲーム進行中です。 |
 | `timer` | ラウンドタイマーの秒数です。 |
 

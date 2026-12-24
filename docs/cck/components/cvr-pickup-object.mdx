@@ -28,7 +28,7 @@ The inspector groups the fields into Rules, Grip and Snap, and Physics.
 | Name                 | Type                      | Default | Description |
 |----------------------|---------------------------|---------|-------------|
 | `gripType`           | `GripType`                | `Free`  | `Free` (`1`): the object stays where it was grabbed and can be rotated and pushed or pulled. `Origin` (`2`): the object snaps so `gripOrigin` lines up with the hand. |
-| `gripOrigin`         | `Transform`               |         | Hand pose for `Origin` grip (shown only for that grip type). On desktop, a child named `[Desktop]` under it is used instead, so you can author a separate desktop pose. |
+| `gripOrigin`         | `Transform`               |         | Hand pose for `Origin` grip (shown only for that grip type). On desktop, a child named `[Desktop]` under it is used instead, so you can author a separate desktop pose. The game swaps between the two when the player switches between desktop and VR, whichever mode the pickup loaded in. |
 | `snappingReferences` | `List<SnappingReference>` | empty   | Points on the pickup that can snap to a [CVR Snapping Point](cvr-snapping-point). Each has `referencePoint` (`Transform`) and `allowedType` (`string`, matched against the snapping point's type). |
 | `ikReference`        | `Transform`               |         | Optional IK target for posing the hand while held. |
 

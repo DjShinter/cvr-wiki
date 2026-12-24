@@ -14,8 +14,8 @@ The component is tagged with the `Audio` removable category, so a viewer whose c
 
 | Name                         | Type             | Default | Description |
 |------------------------------|------------------|---------|-------------|
-| `particleSystem`             | `ParticleSystem` |         | The particle system to watch. Required. |
-| `spawnSound`                 | `AudioClip[]`    |         | Clips picked from at random for each new particle. Leave empty for no spawn sounds. |
+| `particleSystem`             | `ParticleSystem` |         | The particle system to watch. Required; without it the component is removed when the content loads. |
+| `spawnSound`                 | `AudioClip[]`    |         | Clips picked from at random for each new particle. Leave empty for no spawn sounds. At least one of `spawnSound` and `dieSound` must have a clip. |
 | `spawnPlaybackVolume`        | `float`          | `1`     | Volume of spawn sounds. |
 | `spawnAudioSourceReference`  | `AudioSource`    |         | Optional AudioSource whose settings (rolloff, spatial blend, 3D settings) are used for spawn sounds. |
 | `minSpawnAudioPitch`         | `float`          | `1`     | Lower bound of the random pitch for spawn sounds. |
@@ -30,9 +30,11 @@ The game-side class also has a `simulateSpeedOfSound` bool that delays playback 
 
 ## Behaviour
 
-On `Start` the game decides how the audio is routed. Under a [CVR Avatar](cvr-avatar) it uses `Avatar`, under a [CVR Spawnable](cvr-spawnable) it uses `Spawnable` (spawnable wins if both are present), and anywhere else it uses `World`. That choice decides which volume category and audio filters apply. The component then destroys itself if `particleSystem` is unset, or if the particle system uses `Custom` simulation space without a custom simulation space transform.
+When the content loads, the content filter removes the component if `particleSystem` is unset, if both `spawnSound` and `dieSound` are empty, or if the particle system uses `Custom` simulation space without a custom simulation space transform. The filter also decides how the audio is routed, from the content the component belongs to: avatar sounds use the avatar category, prop sounds the prop category and world sounds the world category. That choice decides which volume category, priority and spatializer range apply (see [Content Filtering](/cck/content-filtering#audio)). On avatars and props, the sounds are marked short range when the viewer filters long range audio.
 
-Every `Update` it compares the current particles with the previous frame's by their random seed. A new particle plays a spawn sound and a missing one plays a death sound, each through the game's one-shot audio manager at a random pitch between the min and max values. If the particle system simulates in `Local` or `Custom` space, the sound is parented to that transform and follows the particles; in `World` space it plays at a fixed world position.
+Once per frame, from the game's own frame driver rather than the component's `Update`, the game compares the current particles with the previous frame's by their random seed. A new particle plays a spawn sound and a missing one plays a death sound, each through the game's one shot audio manager at a random pitch between the min and max values. If the particle system simulates in `Local` or `Custom` space, the sound is parented to that transform and follows the particles; in `World` space it plays at a fixed world position. If the particle system is destroyed later, the component removes itself.
+
+The one shot audio manager caps how many of these sounds play at once (10 for avatars, 25 for props and 50 for worlds, shared by everything loaded), and a sound over the cap can be dropped; [Content Limits](/cck/content-limits#one-shot-sounds) has the rules. Destroying the component stops the sounds it started.
 
 You can preview the sounds in play mode, because the CCK's editor-side `Update` uses `AudioSource.PlayClipAtPoint`. Pitch and the reference sources only take effect in game, though, so a preview won't sound exactly like the uploaded result.
 

@@ -3,19 +3,21 @@ title: "Game Instance Controller"
 description: "Nagpapatakbo ng mga game mode na may mga team, ready timer, round, mga kondisyon sa pagtatapos at mga event ng team."
 tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
-sourceHash: "68f4211e4bd2"
+sourceHash: "c4ed0b6b4a65"
 ---
 
 Pinapatakbo ng Game Instance Controller ang larong pang-team na sinusubaybayan ng server. Ilagay ang component sa isang object sa world at itakda ang mga team. Pinangangasiwaan ng controller ang yugto ng paghihintay na mag-ready ang mga manlalaro at ang mga round, at sinusunod nito ang itinakdang kondisyon sa pagtatapos. Nagti-trigger ito ng mga UnityEvent sa pagsisimula at pagtatapos ng laro at ng bawat round. Ipares ito sa [Score Board Controller](score-board-controller) upang makita ng mga manlalaro ang kasalukuyang state ng laro. Sa mga elimination mode, gumagana ito kasama ng [Combat System](combat-system).
 
 <Badge text="Pinapayagan sa mga world" variant="success" />
 
+Hanggang limang controller ang puwede sa isang world. Inirerehistro ng laro ang bawat isa sa server kapag nagsimula ito at muli tuwing kumokonekta ka sa isang instance, at binabalewala nito ang anumang controller na lampas sa ikalima (may babala sa log). Bigyan ang bawat controller ng sariling `referenceID`, dahil binabalewala rin ang pangalawang controller na may ID na nakarehistro na.
+
 ## Mga global na field [#global-fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
 | `referenceID` | `string` | bagong GUID | Nabubuo sa `Reset()` at ginagamit ng server upang subaybayan ang controller. Huwag baguhin nang manu-mano ang ID. |
-| `teams` | `List<Team>` | walang laman | Listahan ng mga team. Tingnan ang mga field ng team sa ibaba. |
+| `teams` | `List<Team>` | walang laman | Listahan ng mga team. Tingnan ang mga field ng team sa ibaba. Hanggang 16 lang: tinatanggal kapag nag-load ang world ang controller na may higit pa. |
 | `balanceTeamJoin` | `bool` | `false` | Sa team na may pinakakaunting manlalaro napupunta ang bawat bagong kasali. |
 | `autoBalanceTeams` | `bool` | `false` | Maaaring ilipat ang mga manlalaro sa ibang team habang may mga bagong sumasali. |
 | `readyPercentage` | `float` | `0.5` | Bahagi ng kabuuang bilang ng manlalaro na kailangang mag-ready bago magsimula ang ready timer. |
@@ -58,7 +60,7 @@ Sine-serialize rin ng class na `Team` sa CCK ang `teamMemberReadyEvent` at `team
 | Pangalan | Kailan |
 | --- | --- |
 | `gameStarted` | Kapag sinimulan ng server ang laro. |
-| `roundStarted` | Sa pagsisimula ng round, pagkatapos i-reset sa `0` ang mga score ng lahat ng team. Nire-respawn din ng Combat System ang mga manlalaro kung kailangan. |
+| `roundStarted` | Nagsisimula ang round. Una, ibinabalik ang score ng bawat team sa `startingScore` nito, at nire-respawn ng Combat System ang mga manlalaro kung kailangan. |
 | `roundEnded` | Sa pagtatapos ng round, bago tawagin ang `teamWinRoundEvent` ng nanalong team. |
 | `gameEnded` | Sa pagtatapos ng laro, bago tawagin ang `teamWinGameEvent` ng nanalong team. |
 
@@ -74,7 +76,7 @@ Dahil public ang mga method na ito, puwedeng ikonekta ang mga ito sa custom even
 | `JoinTeamAutoBalance()` | Ipinauubaya sa server ang pagpili ng team. |
 | `LeaveTeam()` | Inaalis ang lokal na manlalaro sa kasalukuyang team. |
 | `StartGame()` | Hinihiling sa server na simulan ang laro nang hindi na hinihintay na mag-ready ang mga manlalaro. |
-| `ToggleReady()` | Binabago ang ready state ng lokal na manlalaro mula ready tungong hindi ready, o pabalik. Tinatawag din ang method kapag pinindot ang F4. |
+| `ToggleReady()` | Binabago ang ready state ng lokal na manlalaro mula ready tungong hindi ready, o pabalik. Walang keyboard shortcut para dito, kaya bigyan ang mga manlalaro ng button o interactable na tumatawag dito. |
 | `OwnScore(int)` | Idinaragdag ang ibinigay na value sa score ng team na kinabibilangan ng lokal na manlalaro. |
 | `EnemyScore(int)` | Dinadagdagan ng ibinigay na value ang score ng bawat team na hindi kinabibilangan ng lokal na manlalaro. |
 
@@ -86,7 +88,7 @@ Kung may `Animator` sa parehong GameObject at may naka-assign na controller dito
 
 | Parameter | Value |
 | --- | --- |
-| `teamScore0`, `teamScore1`, ... | Kasalukuyang score ng bawat team, ayon sa puwesto nito sa `teams`. |
+| `teamScore0`, `teamScore1`, ... | Kasalukuyang score ng bawat team, ayon sa puwesto nito sa `teams`. Isinusulat ito may naka-link man na Score Board Controller o wala. |
 | `status` | Kasalukuyang state ng laro. Sa `0`, naghihintay ng mga manlalaro. Sa `5`, naghihintay na mag-ready sila. Sa `7`, nagsisimula ang round. Sa `10`, tumatakbo na ang laro. |
 | `timer` | Timer ng round, na sinusukat sa segundo. |
 

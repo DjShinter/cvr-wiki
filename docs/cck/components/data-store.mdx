@@ -50,8 +50,8 @@ When the component deserializes, the packed data is unpacked into a dictionary o
 
 | Method                                       | Description                                                                                       |
 |----------------------------------------------|---------------------------------------------------------------------------------------------------|
-| `bool SetValue<T>(string key, T value)`      | Adds the key, or updates it if the stored type is exactly `T`. Returns `false` on a type mismatch. |
-| `bool SetValueForce<T>(string key, T value)` | Sets the key, replacing the stored type if it differs.                                            |
+| `bool SetValue<T>(string key, T value)`      | Adds the key if it doesn't exist. For an existing key it returns `false` on a type mismatch, and on a match it returns `true` without storing the new value, so the entry stays as it was. |
+| `bool SetValueForce<T>(string key, T value)` | Adds or replaces the key, replacing the stored type if it differs. Use this to change an existing key. |
 | `bool TryGetValue<T>(string key, out T value)` | Reads the value if the key exists and the type matches.                                         |
 | `bool HasKey(string key)`                    | Whether the key exists.                                                                           |
 | `bool HasKey<T>(string key)`                 | Whether the key exists with type `T`.                                                             |
@@ -60,7 +60,9 @@ When the component deserializes, the packed data is unpacked into a dictionary o
 | `string[] GetAllKeys()`                      | All current keys.                                                                                 |
 | `Type GetValueType(string key)`              | Stored type of a key, or `null` if it doesn't exist.                                              |
 
-Type matching is strict for everything except Unity objects. A stored object matches any `UnityEngine.Object` type, so you can read it back as whichever specific type you need.
+Type matching is strict for everything except Unity objects. A stored object matches any `UnityEngine.Object` type, so you can read it back as whichever specific type you need. You can also pass a specific type such as `Transform` to `SetValue` or `SetValueForce`, and it is stored as an object. Before build 27541677 (2026-12-20) both returned `false` for an object unless `T` was exactly `UnityEngine.Object`.
+
+`SetValue` only ever creates keys. `CVRDataStore` keeps each entry as a struct, and when the key already exists `SetValue` changes a copy of the entry that it never writes back, so the stored value stays the same even when the types match. To update a key, including one that holds an object, call `SetValueForce`, which writes the changed entry back.
 
 ```csharp
 if (store.TryGetValue("spawnHeight", out float height))

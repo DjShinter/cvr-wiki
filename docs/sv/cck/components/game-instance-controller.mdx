@@ -3,19 +3,21 @@ title: "Game Instance Controller"
 description: "Styr lagbaserade spellägen med startnedräkning efter klarmarkering, rundor, slutvillkor och laghändelser."
 tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
-sourceHash: "68f4211e4bd2"
+sourceHash: "c4ed0b6b4a65"
 ---
 
 Komponenten Game Instance Controller styr lagmatcher där servern håller reda på matchläget. När komponenten har lagts till på ett objekt i världen och lagen har definierats sköter den klarmarkeringen inför start, rundorna och slutvillkoret. Den utlöser också Unity-händelser när matcher och rundor börjar eller slutar. En [Score Board Controller](score-board-controller) visar matchläget för spelarna, och för elimineringslägen kan Game Instance Controller kombineras med [Combat System](combat-system).
 
 <Badge text="Tillåten i världar" variant="success" />
 
+En värld kan använda högst fem kontroller. Spelet registrerar varje kontroller hos servern när spelet startar och igen när du ansluter till en instans, och ignorerar varje kontroller efter den femte (med en varning i loggen). Ge varje kontroller ett eget `referenceID`, eftersom en andra kontroller med ett ID som redan är registrerat också ignoreras.
+
 ## Globala fält [#global-fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------|-----|---------------|-------------|
 | `referenceID` | `string` | nytt GUID | ID som genereras i `Reset()` och som servern använder för att identifiera komponenten. Värdet ska lämnas som det är. |
-| `teams` | `List<Team>` | tom | Matchens lag, med de fält som beskrivs nedan. |
+| `teams` | `List<Team>` | tom | Matchens lag, med de fält som beskrivs nedan. Högst 16: en kontroller med fler tas bort när världen läses in. |
 | `balanceTeamJoin` | `bool` | `false` | Placerar nya spelare i laget med färst spelare. |
 | `autoBalanceTeams` | `bool` | `false` | Tillåter att spelare flyttas mellan lagen när nya spelare ansluter. |
 | `readyPercentage` | `float` | `0.5` | Andel spelare som måste klarmarkera sig innan startnedräkningen börjar. |
@@ -58,7 +60,7 @@ I CCK serialiserar `Team` också `teamMemberReadyEvent` och `teamMemberUnReadyEv
 | Namn | När |
 |------|-----|
 | `gameStarted` | När servern startar matchen. |
-| `roundStarted` | När en runda börjar. Först återställs varje lags poäng till `0`, och Combat System låter spelarna spawna igen vid behov. |
+| `roundStarted` | När en runda börjar. Först återställs varje lags poäng till lagets `startingScore`, och Combat System låter spelarna spawna igen vid behov. |
 | `roundEnded` | När en runda avslutas, före det vinnande lagets `teamWinRoundEvent`. |
 | `gameEnded` | När matchen avslutas, före det vinnande lagets `teamWinGameEvent`. |
 
@@ -74,7 +76,7 @@ De publika metoderna kan kopplas till en anpassad händelse i en [CVR Interactab
 | `JoinTeamAutoBalance()` | Överlåter valet av lag åt servern. |
 | `LeaveTeam()` | Tar ut spelaren ur det lag som spelaren är med i. |
 | `StartGame()` | Begär att servern ska starta matchen utan att invänta spelarnas klarmarkering. |
-| `ToggleReady()` | Sätter eller tar bort den lokala spelarens klarmarkering. F4 anropar också metoden. |
+| `ToggleReady()` | Sätter eller tar bort den lokala spelarens klarmarkering. Det finns ingen tangentbordsgenväg för den, så ge spelarna en knapp eller ett interaktivt objekt som anropar metoden. |
 | `OwnScore(int)` | Adderar det angivna värdet till poängen för den lokala spelarens lag. |
 | `EnemyScore(int)` | Adderar det angivna värdet till poängen för alla lag där den lokala spelaren inte är medlem. |
 
@@ -86,7 +88,7 @@ Om samma GameObject har en `Animator` med en tilldelad Animator Controller skriv
 
 | Parameter | Värde |
 |-----------|-------|
-| `teamScore0`, `teamScore1`, ... | Lagens aktuella poäng, ordnade efter respektive lags position i `teams`. |
+| `teamScore0`, `teamScore1`, ... | Lagens aktuella poäng, ordnade efter respektive lags position i `teams`. Värdet skrivs oavsett om en Score Board Controller är kopplad. |
 | `status` | Matchläge där `0` står för väntan på spelare, `5` för klarmarkering, `7` för rundstart och `10` för pågående match. |
 | `timer` | Rundtid i sekunder. |
 

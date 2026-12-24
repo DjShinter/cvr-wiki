@@ -2,10 +2,10 @@
 title: "CVR Parameter Stream"
 description: "Välittää pelin ajantasaisia arvoja Animator-parametreihin, mukautettuihin liukulukuihin tai muuttujapuskureihin. Arvoja ovat esimerkiksi aika, syötteet, silmänseurantatiedot, Rigidbody-objektin nopeus ja vahinkotiedot."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "25a671e1a10f"
+sourceHash: "0a75220c8dbf"
 ---
 
-CVR Parameter Stream tuo pelin ajantasaiset arvot sisällön käyttöön ilman skriptejä. Kukin parametrivirran merkintä lukee yhden arvon, kuten ajan, ohjaussyötteen, silmänseurantatiedon, Rigidbody-objektin nopeuden tai terveyden, ja voi yhdistää sen vakioon ennen tuloksen kirjoittamista. Kohteena voi olla Animator-parametri, CVR Variable Buffer -komponentti, paikallisen pelaajan avatarin Animator-komponentti tai propin synkronointiarvo.
+CVR Parameter Stream tuo pelin ajantasaiset arvot sisällön käyttöön ilman skriptejä. Kukin merkintä lukee yhden arvon, kuten ajan, syötteen, silmänseurantatiedon, Rigidbody-objektin nopeuden tai terveyden, ja voi yhdistää sen vakioon. Tulos kirjoitetaan Animator-parametriin, CVR Variable Buffer -komponenttiin, paikallisen avatarin Animator-komponenttiin tai propin synkronointiarvoon.
 
 <Badge text="Sallittu paikallisessa avatarissa, propeissa ja maailmoissa" variant="success" />
 
@@ -65,7 +65,7 @@ Yleiset virtatyypit eivät edellytä muita komponentteja.
 | Time Since AFK | Float | Sekunnit siitä, kun siirryit AFK-tilaan. Muulloin `0`. |
 | Time Since Local Avatar Loaded | Float | Sekunnit siitä, kun avatarisi latautui valmiiksi. |
 | Local World Download Percentage | Float | Seuraavan maailman latauksen edistyminen (välillä `0` ja `1`). |
-| Local FPS | Float | Nykyinen ruudunpäivitysnopeutesi ruutuina sekunnissa. |
+| Local FPS | Float | Nykyinen ruudunpäivitysnopeutesi, joka lasketaan kaavalla `1 / Time.deltaTime`. Arvo on `0` ruudulla, jonka deltaTime on nolla. |
 | Local Ping | Int | Viiveesi pelipalvelimelle. |
 | Local Player Count | Int | Pelaajamäärä nykyisessä verkossa olevassa instanssissa. |
 | Local Time Since First World Join | Float | Sekunnit ensimmäisestä maailmaan liittymisestä pelin käynnistämisen jälkeen. |
@@ -77,8 +77,8 @@ Yleiset virtatyypit eivät edellytä muita komponentteja.
 | Local Player Left Controller Type | Int | Vasemman ohjaimen tyyppi. Katso [Ohjaintyypit](#controller-types). |
 | Local Player Right Controller Type | Int | Oikean ohjaimen tyyppi. |
 | Local Player Full Body Enabled | Bool | Onko koko kehon seuranta käytössä ja seurantalaitteita riittävästi. |
-| Local Player Eye Tracking | Bool | Onko silmänseurantatietoja saatavilla paikalliselta pelaajalta. |
-| Local Player Mouth Tracking | Bool | Onko suunseurantatietoja saatavilla paikalliselta pelaajalta. |
+| Local Player Eye Tracking | Bool | Saatko silmänseurantatietoja. |
+| Local Player Mouth Tracking | Bool | Saatko suunseurantatietoja. |
 | ChatBox Is Typing | Bool | Kirjoitatko parhaillaan ChatBoxiin. |
 
 #### Ohjaintyypit [#controller-types]
@@ -122,7 +122,7 @@ Parametrivirta lukee syötteet ilman muita komponentteja.
 | Input Movement X / Y | Float | Liikesyöte välillä `-1` ja `1`. |
 | Input Look X / Y | Float | Katselusuunnan syöte välillä `-1` ja `1`. |
 | Input Jump | Bool | Hyppysyöte. |
-| Input Gesture Left / Right | Float | Käden ele. Arvo vastaa Animatorin parametria `GestureLeft` tai `GestureRight` (katso [Käsieleet](/avatars/hand-gestures/)). |
+| Input Gesture Left / Right | Float | Käden ele. Arvo on sama kuin animaattorin parametreissa `GestureLeft` ja `GestureRight` (katso [Käsieleet](/avatars/hand-gestures/)). |
 
 ### Ajoneuvon syötteet [#input-car]
 
@@ -157,15 +157,15 @@ Nämä arvot ovat saatavilla vain avatareissa ja propeissa.
 | Seed Owner | Int | Avatarin käyttäjän tai esineen maailmaan tuoneen pelaajan käyttäjätunnisteen CRC32-tiiviste. |
 | Seed Instance | Int | Esineen instanssitunnisteesta johdettu luku. |
 | Is Owner | Bool | `1`, jos toit esineen maailmaan tai jos avatar on omasi. |
-| Owner Primary Color R / G / B | Float | Omistajan ensisijaisen pelaajavärin kanavan arvo väliltä `0` ja `1`. |
-| Owner Secondary Color R / G / B | Float | Omistajan toissijaisen pelaajavärin kanavan arvo. |
-| Owner Emission Color R / G / B | Float | Omistajan emissiovärin kanavan arvo. Jos omistaja on valinnut emissioväriksi ensisijaisen värinsä, käytetään sitä, muutoin toissijaista väriä. |
+| Owner Primary Color R / G / B | Float | Omistajan ensisijaisen värin R-, G- tai B-kanava välillä `0` ja `1`. |
+| Owner Secondary Color R / G / B | Float | Omistajan toissijaisen värin R-, G- tai B-kanava. |
+| Owner Emission Color R / G / B | Float | Omistajan emissiovärin R-, G- tai B-kanava. Emissioväri on omistajan ensisijainen väri, jos hän on valinnut sen emissiovärikseen, muuten toissijainen väri. |
 
-Omistaja on avatarin käyttäjä tai propin maailmaan tuonut pelaaja. Kaikkien tyyppien tunnisteet ovat sivulla [Parametrivirrat](/avatars/parameter-streams/).
+Omistaja on avatarin käyttäjä tai propin maailmaan tuonut pelaaja. [Parametrivirrat](/avatars/parameter-streams/) -sivulla on luettelo kaikkien tyyppien tunnisteista.
 
 ### Transform [#transform]
 
-Parametrivirta lukee nämä arvot saman GameObjectin Transform-komponentista.
+Nämä arvot luetaan siitä Transform-komponentista, johon parametrivirta on asetettu.
 
 | Virtatyyppi | Parametrityyppi | Kuvaus |
 |---|---|---|
@@ -173,7 +173,7 @@ Parametrivirta lukee nämä arvot saman GameObjectin Transform-komponentista.
 | Transform Global Rotation X / Y / Z | Float | Euler-kulmat maailmakoordinaatistossa välillä `0` ja `360`. |
 | Transform Local Position X / Y / Z | Float | Sijainti paikallisessa koordinaatistossa. |
 | Transform Local Rotation X / Y / Z | Float | Paikalliset Euler-kulmat välillä `0` ja `360`. |
-| Transform Global Scale X / Y / Z | Float | Likimääräinen skaala maailmakoordinaatistossa. |
+| Transform Global Scale X / Y / Z | Float | Skaala maailmakoordinaatistossa (lossy). |
 | Transform Local Scale X / Y / Z | Float | Paikallinen skaala. |
 
 ### Nestealue [#fluid-volume]
@@ -242,7 +242,7 @@ Parametrivirta lukee tiedon jalan maakosketuksesta samassa GameObjectissa tai yl
 |---|---|---|
 | Is on ground | Bool | Koskettaako jalka maata. |
 
-Ennen versiota 2026.4.0 peli ei käsitellyt tyyppejä Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left ja Input Gesture Right, kuutta Transform-skaalatyyppiä eikä yhdeksää omistajan värityyppiä. Niitä käyttävä merkintä välitti arvon `0`. CCK 4.0.3-Preview.2-WASM -versiolla koottu, näitä tyyppejä käyttävä sisältö toimii peliversiosta 2026.4.0 lähtien.
+Ennen versiota 2026.4.0 pelissä ei ollut käsittelyä tyypeille Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left ja Right, kuudelle Transform-skaalatyypille eikä yhdeksälle omistajan väritypille, joten merkintä, joka käytti jotakin niistä, välitti arvon `0`. CCK 4.0.3-Preview.2-WASM:lla tehty sisältö, joka käyttää niitä, toimii versiosta 2026.4.0 alkaen.
 
 ## Arvon käsittely [#value-application]
 
@@ -263,9 +263,7 @@ Taulukossa `value` on parametrivirran lukema arvo, `current` kohteen nykyinen ar
 | Mod | `value % abs(static)` (siemenluvuille kokonaislukujen jakojäännös) |
 | Pow | `value ^ static` |
 
-:::caution[Nykyisen arvon käsittely Animator-kohteissa]
-Peli lukee `Animator`-kohteesta parametrin arvon, mutta jättää sen käyttämättä, joten kaikissa Current-toiminnoissa `current` on `0`. Kohdetyypeillä Variable Buffer, Avatar Animator ja Custom Float samat toiminnot käyttävät kohteen nykyistä arvoa.
-:::
+Kaikki neljä Current-käsittelytapaa lukevat `current`-arvon kohteesta ennen arvon käyttämistä. Animator-kohteissa käytetään `Animator.GetFloat`-metodia nimettyyn parametriin. Avatar Animator -kohteissa luetaan paikallisen pelaajan avatarin parametri sen tyypin mukaan: float sellaisenaan, int muunnettuna liukuluvuksi ja bool arvona `1` tai `0`. Avatarissa olematon nimi antaa arvon `0`. Variable Buffer -kohteissa luetaan puskurin `value`, ja Custom Float -kohteissa luetaan synkronoitu arvo. Ennen buildia 27541677 (2026-12-20) Animator-kohteiden `current` oli aina `0`, ja Subtract With Current käytti arvoa `0` kaikissa kohdetyypeissä, joten se toimi kuten Override.
 
 Pelin toteutus tuntee lisäksi virtatyypin `DateTimeSecondsUtc`, käsittelytavat `Clamp`, `Remap` ja `ClampRemap` sekä lisäkentät `staticValue2` ja siitä eteenpäin kenttään `staticValue4` asti. CCK 4.0.3-Preview.2-WASM ei vielä serialisoi näitä tietoja eikä näytä niille asetuksia, joten ne eivät ole käytettävissä CCK:n kautta.
 

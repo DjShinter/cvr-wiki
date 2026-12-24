@@ -50,6 +50,8 @@ The translation logic is still present in the game-side class, so here is what i
 | `AudioClip` | Assigns the matching clip to `Source` without playing it. |
 | `GameObject` | Activates the matching translation's object and deactivates the others. |
 
+When neither the player's language nor `FallbackLanguage` has a translation, a `Text`, `TextMeshPro` or `AudioClip` entry is left as it is. A `GameObject` entry still runs and deactivates every translation's object.
+
 ## Source
 
 The code behind this page is `ABI.CCK.Components.CVRTranslatable` in `Assembly-CSharp.dll`, and `ABI.CCK.Scripts.Editor.CCK_CVRTranslatableEditor` in `Assembly-CSharp-Editor.dll`.

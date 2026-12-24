@@ -9,12 +9,14 @@ The Game Instance Controller runs a team game that the server keeps track of. Yo
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
+A world can use up to five controllers. The game registers each one with the server when it starts and again whenever you connect to an instance, and it ignores any controller past the fifth (with a warning in the log). Give every controller its own `referenceID`, since a second controller with an ID that is already registered is ignored as well.
+
 ## Global fields
 
 | Name                 | Type                 | Default   | Description                                                                 |
 |----------------------|----------------------|-----------|-----------------------------------------------------------------------------|
 | `referenceID`        | `string`             | new GUID  | Generated in `Reset()`. The server tracks the controller by this ID. Don't edit it by hand. |
-| `teams`              | `List<Team>`         | empty     | The teams, see below.                                                       |
+| `teams`              | `List<Team>`         | empty     | The teams, see below. At most 16: a controller with more is removed when the world loads. |
 | `balanceTeamJoin`    | `bool`               | `false`   | New players join the team with the fewest players.                          |
 | `autoBalanceTeams`   | `bool`               | `false`   | Players can be moved to another team as new players join.                   |
 | `readyPercentage`    | `float`              | `0.5`     | Fraction of players that must be ready before the ready timer starts.      |
@@ -57,7 +59,7 @@ The CCK's `Team` class also serializes `teamMemberReadyEvent` and `teamMemberUnR
 | Name           | When                                                                 |
 |----------------|----------------------------------------------------------------------|
 | `gameStarted`  | The server starts the game.                                          |
-| `roundStarted` | A round starts. All team scores are reset to `0` first, and the Combat System respawns players if needed. |
+| `roundStarted` | A round starts. Every team's score is reset to its `startingScore` first, and the Combat System respawns players if needed. |
 | `roundEnded`   | A round ends, followed by the winning team's `teamWinRoundEvent`.    |
 | `gameEnded`    | The game ends, followed by the winning team's `teamWinGameEvent`.    |
 
@@ -73,7 +75,7 @@ The methods are public, so you can wire them to a [CVR Interactable](cvr-interac
 | `JoinTeamAutoBalance()`    | Lets the server pick a team.                                        |
 | `LeaveTeam()`              | Leaves the current team.                                            |
 | `StartGame()`              | Asks the server to start the game without waiting for ready-up.     |
-| `ToggleReady()`            | Toggles the local player's ready state. The F4 key also calls this. |
+| `ToggleReady()`            | Toggles the local player's ready state. There is no keyboard shortcut for it, so give players a button or interactable that calls it. |
 | `OwnScore(int)`            | Adds the value to the local player's team score.                    |
 | `EnemyScore(int)`          | Adds the value to every team the local player is not in.            |
 
@@ -85,7 +87,7 @@ If the same GameObject has an `Animator` with a controller assigned, the game wr
 
 | Parameter                     | Value                                                     |
 |-------------------------------|-----------------------------------------------------------|
-| `teamScore0`, `teamScore1`, ... | Each team's current score, by position in `teams`.      |
+| `teamScore0`, `teamScore1`, ... | Each team's current score, by position in `teams`. Written whether or not a Score Board Controller is linked. |
 | `status`                      | Current game state: `0` waiting for players, `5` ready up, `7` round starting, `10` game in progress. |
 | `timer`                       | Round timer in seconds.                                   |
 

@@ -33,7 +33,7 @@ The table lists what each filter removes, the `Removable` flag it sets on the co
 |-----------------|------------------|-----------|----------------|--------------|
 | `LoudAudio` | `Audio` (1), also `AudioFilters` | `AudioSource`, [CVR Particle Sound](/cck/components/cvr-particle-sound) and all audio filters | 2 | 2 |
 | `AudioFilters` | `AudioFilters` (2) | Unity audio filters (chorus, distortion, echo, high pass, low pass, reverb) and `SteamAudioSource` | 1 | 1 |
-| `LongRangeAudio` | `LongRangeAudio` (4) | Every `AudioSource` whose Spatial Blend is below `1` | 2 | 2 |
+| `LongRangeAudio` | `LongRangeAudio` (4) | Nothing. `AudioSource` and [CVR Particle Sound](/cck/components/cvr-particle-sound) on the avatar or prop are marked short range instead (see [Audio](#audio)) | 2 | 2 |
 | `ParticleSystems` | `Particles` (8) | `ParticleSystem`, its renderer and force fields | 2 | 2 |
 | `Cameras` | `Cameras` (16) | `Camera`, `Projector`, [CVR Blitter](/cck/components/cvr-blitter), [CVR Blitter Controller](/cck/components/cvr-blitter-controller), [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater), [CVR Material Data Provider](/cck/components/cvr-material-data-provider), [CVR Render Controller](/cck/components/cvr-render-controller), [CVR Texture Property Parser](/cck/components/cvr-texture-property-parser) | 2 | 2 |
 | `Lights` | `Lights` (32) | `Light`, and the Lights module of particle systems is switched off | 2 | 2 |
@@ -61,6 +61,12 @@ On avatars, colliders that survive get a kinematic `Rigidbody` without gravity i
 ## Limits applied while filtering
 
 Some components are counted per loaded copy and anything over the cap is removed: 100 audio sources and 100 audio filters on avatars and props, and one video player per prop. The other numbers, and the experimental Advanced Safety limits a player can turn on, are on [Content Limits](/cck/content-limits).
+
+## Audio
+
+In the instance pass every `AudioSource` is routed to the avatar, prop or world mixer group and gets a starting priority: 64 for worlds, 128 for avatars and 192 for props. The game sets the priority once at load and doesn't reset it later.
+
+Audio sources on avatars and props are always set to spatialize, whatever their Spatial Blend, and go through the game's spatializer. The game gives the spatializer a range limit of 40 m for avatar sources, 80 m for prop sources and 15 m for short range sources. A source is short range when the viewer's `LongRangeAudio` filter removes long range audio for that avatar or prop; the source itself stays. World sources keep the spatialize setting you gave them. Sounds from [CVR Particle Sound](/cck/components/cvr-particle-sound) follow the same avatar, prop or world rules, based on the content they belong to.
 
 ## Blocked content and the fallback avatar
 
@@ -96,7 +102,7 @@ The tags come from the content's metadata, set when it is uploaded: `Gore`, `Hor
 
 `LoudAudio` and `LongRangeAudio` tags never block a whole avatar or prop. The audio filters in the table above work on the components, whatever the tags say.
 
-On avatars, [Advanced Tagging](/cck/components/cvr-avatar) lets you tag single GameObjects. In the instance pass every entry whose tags the viewer filters is destroyed and its `fallbackGameObject` is switched on. Entries tagged `Explicit` or `Gore` are also removed when the viewer has mature content disabled, and already in the source pass when the account hasn't unlocked it.
+On avatars, [Advanced Tagging](/cck/components/cvr-avatar) lets you tag single GameObjects. The entries only count while Enable Advanced Tagging (`enableAdvancedTagging`) is on; with it off, a filled list is ignored by every check below. In the instance pass every entry whose tags the viewer filters is destroyed and its `fallbackGameObject` is switched on. Entries tagged `Explicit` or `Gore` are also removed when the viewer has mature content disabled, and already in the source pass when the account hasn't unlocked it.
 
 ## Custom shader filtering
 
@@ -125,6 +131,7 @@ Every bundle gets a set of `ContentFixes` when it is mounted:
 | `ReadableColliderMeshes` | 1 | Every bundle | A `MeshCollider` whose mesh isn't readable gets a readable copy, unless it uses the default cooking options at a uniform scale. |
 | `ShaderReplacement` | 2 | Compatibility version `NotSpi` | Allows the shader replacement described above. |
 | `TerrainFoliage` | 4 | Bundles built with Unity 2019 | In worlds with terrain, grass that loaded as `Legacy Shaders/Diffuse` is switched back to the bundle's `Hidden/TerrainEngine/Details/WavingDoublePass` shader. |
+| `GammaTextColors` | 8 | Bundles built before Unity 6 | Every TextMeshPro text component gets `keepGammaVertexColors` switched on, so its vertex colours are not converted to linear space. |
 
 Worlds built before Unity 6 also have their TextMeshPro materials looked up again by shader name.
 
@@ -141,7 +148,7 @@ In practice, anything that writes to a shared material changes every copy in the
 | On | Change |
 |----|--------|
 | All content | Every GameObject tag becomes `Untagged`. UnityEvent calls without a target, calls to a type or method that isn't allowed for this kind of content, and calls into objects outside the content are switched off. |
-| Avatars and props | Renderers get sorting layer `0` and a sorting order of at most `1`. A `Camera` without a target texture is removed, and camera depth is clamped to `1` to `99`. Audio sources with a Spatial Blend of `1` are spatialized. |
+| Avatars and props | Renderers get sorting layer `0` and a sorting order of at most `1`. A `Camera` without a target texture is removed, and camera depth is clamped to `1` to `99`. Every audio source is set to spatialize (see [Audio](#audio)). |
 | Worlds | A `Camera` without a target texture is disabled. Objects on reserved layers move to `Default` (see [Layers](/cck/layers)). A scene without a `CVRWorld` has all its UnityEvent calls disabled. |
 | Props | Objects on layers props may not use move to `Default` (see [Layers](/cck/layers)). |
 | Avatars | Every object moves to the local or remote player layer. |
@@ -150,7 +157,7 @@ In practice, anything that writes to a shared material changes every copy in the
 
 | If you use | Do this |
 |------------|---------|
-| Audio | Set Spatial Blend to `1` unless the sound really must be heard everywhere, and stay under 100 sources. Don't rely on audio filters, since most players only allow them for friends. |
+| Audio | Stay under 100 sources, and design sounds to work within the spatializer's range limits (see [Audio](#audio)) instead of relying on Spatial Blend to make them heard everywhere. Don't rely on audio filters, since most players only allow them for friends. |
 | Cameras and projectors | Give every camera a target render texture, and make sure the content still looks right when cameras are filtered. |
 | Custom shaders | Keep `_MainTex` and `_Color` filled so the `Standard` fallback looks sensible, and use shaders that support SPI. |
 | Old uploads | Reupload with a current CCK. Content marked non-SPI or built with Unity 2019 goes through the legacy paths above. |

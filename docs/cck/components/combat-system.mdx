@@ -66,10 +66,12 @@ A downed player drops whatever they are holding and can't move or use interactab
 | `playerHitEvent` | The local player is hit by a [Damage](damage) component. |
 | `playerRespawnEvent` | The player respawns after being downed. |
 | `playerRevitalizeEvent` | The player gets health outside of regeneration. |
-| `playerDownedEvent` (PVP) | A remote player brings the local player's health to 0. |
-| `downedAnotherPlayerEvent` (PVP) | The local player brings a remote player's health to 0. |
-| `playerGotHitEvent` (PVP) | The local player is hit by a remote player's Damage component. |
-| `hitAnotherPlayerEvent` (PVP) | The local player hits a remote player with a Damage component. |
+| `playerDownedEvent` (PVP) | The server reports that the local player went down. |
+| `downedAnotherPlayerEvent` (PVP) | The server reports that the local player downed another player. |
+| `playerGotHitEvent` (PVP) | The server reports that the local player was hit. |
+| `hitAnotherPlayerEvent` (PVP) | The server reports that the local player hit another player. |
+
+`playerDownedEvent` and `playerGotHitEvent` fire only when the local player is the one downed or hit, whether or not another player caused it. `downedAnotherPlayerEvent` and `hitAnotherPlayerEvent` fire only when the server names the local player as the attacker.
 
 The base class also has a `damageReceivedEvent`, which is hidden in the inspector but still filtered by the game. Like any other serialized UnityEvent, all of these go through the game's event filter when the world loads.
 

@@ -30,7 +30,7 @@ The white side of the quad is the side that reflects. In the editor, any materia
 | `m_UseOcclusionCulling`  | `bool`             | `false` (CCK)   | Use Unity occlusion culling on the reflection camera. Forced off for legacy mirrors. |
 | `m_ClearFlags`           | `MirrorClearFlags` | `Skybox`        | `Skybox` (1) or `Color` (2). |
 | `m_CustomSkybox`         | `Material`         | none            | Skybox used in `Skybox` mode. Empty means the reflection camera's own skybox component is disabled. |
-| `m_CustomColor`          | `Color`            | `(19, 30, 47)`  | Background in `Color` mode. Use a fully transparent colour for cutout mirrors. |
+| `m_CustomColor`          | `Color`            | `(19, 30, 47)`  | Background in `Color` mode. The CCK stores this default as channel values of `19`, `30` and `47` in Unity's 0 to 1 colour range (the CCK's `Mirror` sample prefab uses the same values), so every channel is far above 1 and the background shows as white (brighter with HDR) until you pick your own colour. Use a fully transparent colour for cutout mirrors. |
 | `m_ClipPlaneOffset`      | `float`            | `0.001`         | Moves the reflection clip plane off the surface. |
 | `m_framesNeededToUpdate` | `int`              | `0`             | Frames between re-renders. `0` or `1` renders every frame, `2` every second frame, and so on. |
 | `m_ignoreLegacyBehaviour`| `bool`             | `true` on new components | Off marks the mirror as legacy (see below). Newly added mirrors set it on. |

@@ -2,7 +2,7 @@
 title: "CVR Particle Sound"
 description: "Pumipili ng random na audio clip at pine-play ito sa mismong posisyon ng particle sa paglitaw o pagkawala nito."
 source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
-sourceHash: "616a68c44156"
+sourceHash: "9fc46557a577"
 ---
 
 Sa tuwing may lumilitaw o nawawalang particle sa Particle System, pumipili ang CVR Particle Sound ng random na [Audio Clip](https://docs.unity3d.com/ScriptReference/AudioClip.html) at pine-play ito sa posisyon ng particle. Gamitin ang component kapag sa particle mismo dapat manggaling ang tunog, gaya ng tunog ng tilamsik ng apoy o ng pagtama. Sa ganitong setup, sa posisyon ng particle maririnig ang tunog kahit nasa ibang puwesto ang object na naglalabas nito.
@@ -15,8 +15,8 @@ Nasa kategoryang `Audio` ang component, kaya walang maririnig mula rito ang manl
 
 | Pangalan | Uri | Default | Paglalarawan |
 |---|---|---|---|
-| `particleSystem` | `ParticleSystem` | | Kailangang tukuyin ang Particle System na susubaybayan. |
-| `spawnSound` | `AudioClip[]` | | Mga clip na sapalarang pinipili para sa bawat bagong particle. Iwanang walang laman para walang tunog sa paglitaw. |
+| `particleSystem` | `ParticleSystem` | | Ang particle system na binabantayan. Kailangan; kung wala ito, tinatanggal ang component kapag nag-load ang content. |
+| `spawnSound` | `AudioClip[]` | | Mga clip na pinipili nang random para sa bawat bagong particle. Iwanang walang laman kung ayaw mo ng tunog sa paglitaw. Dapat may clip ang kahit isa sa `spawnSound` at `dieSound`. |
 | `spawnPlaybackVolume` | `float` | `1` | Volume ng mga tunog na pini-play sa paglitaw ng particle. |
 | `spawnAudioSourceReference` | `AudioSource` | | Opsyonal na AudioSource na pinagmumulan ng mga setting para sa tunog sa paglitaw, kabilang ang rolloff, spatial blend at mga setting ng 3D audio. |
 | `minSpawnAudioPitch` | `float` | `1` | Pinakamababang pitch na maaaring mapili para sa tunog sa paglitaw. |
@@ -31,9 +31,11 @@ May bool na `simulateSpeedOfSound` sa class ng laro na nagpapaantala sa playback
 
 ## Pag-andar ng component [#behaviour]
 
-Sa `Start`, tinutukoy ng laro kung saan dadaan ang audio. Ginagamit nito ang `Avatar` kung nasa ilalim ng [CVR Avatar](cvr-avatar) ang component, ang `Spawnable` kung nasa ilalim ng [CVR Spawnable](cvr-spawnable), at ang `World` sa ibang kaso. Kapag parehong naroon ang avatar at spawnable, ang spawnable ang nasusunod. Ito ang batayan ng kategorya ng volume at ng mga audio filter na ilalapat. Pagkatapos, inaalis ng component ang sarili nito kung walang nakatakdang `particleSystem` o kung `Custom` ang simulation space ng Particle System at walang nakatalagang transform para rito.
+Kapag nag-load ang content, tinatanggal ng content filter ang component kung walang `particleSystem`, kung parehong walang laman ang `spawnSound` at `dieSound`, o kung gumagamit ang particle system ng `Custom` na simulation space nang walang sariling transform. Ang filter din ang nagpapasya kung paano iruruta ang audio batay sa content na kinabibilangan ng component: avatar category para sa tunog ng avatar, prop category para sa prop, at world category para sa world. Ito ang nagtatakda ng volume category, priority at abot ng spatializer (tingnan ang [Content Filtering](/cck/content-filtering#audio)). Sa mga avatar at prop, minamarkahang short range ang mga tunog kapag fini-filter ng nanonood ang long range audio.
 
-Sa bawat `Update`, inihahambing ng component ang mga particle sa kasalukuyan at nakaraang frame batay sa random seed. Pini-play ng one-shot audio manager ng laro ang tunog na nakalaan sa paglitaw para sa bagong particle, at ang tunog na nakalaan sa pagkawala para sa particle na wala na. Sa bawat playback, sapalarang pumipili ng pitch mula sa itinakdang minimum hanggang sa maximum. Kapag `Local` o `Custom` ang simulation space, sumusunod ang tunog sa mga particle dahil nakakabit ito sa transform ng simulation. Sa `World` space, nakapirmi ang posisyon ng tunog sa world.
+Isang beses bawat frame, mula sa sariling frame driver ng laro at hindi mula sa `Update` ng component, ikinukumpara ng laro ang kasalukuyang mga particle sa mga particle ng nakaraang frame gamit ang random seed nila. Ang bagong particle ay nagpapatugtog ng spawn sound at ang nawalang particle ng death sound, bawat isa sa pamamagitan ng one shot audio manager ng laro sa random na pitch sa pagitan ng min at max. Kung nagsi-simulate ang particle system sa `Local` o `Custom` na space, nakakabit ang tunog sa transform na iyon at sumusunod sa mga particle; sa `World` na space, tumutugtog ito sa nakapirming posisyon sa world. Kapag nasira ang particle system pagkatapos, tinatanggal ng component ang sarili nito.
+
+Nililimitahan ng one shot audio manager kung ilan sa mga tunog na ito ang sabay-sabay na tumutugtog (10 para sa avatar, 25 para sa prop at 50 para sa world, hati ng lahat ng naka-load), at puwedeng hindi patugtugin ang tunog na lampas sa limit. Nasa [Content Limits](/cck/content-limits#one-shot-sounds) ang mga patakaran. Kapag sinira ang component, humihinto ang mga tunog na sinimulan nito.
 
 Puwedeng i-preview ang mga tunog sa Play Mode dahil gumagamit ang `Update` ng CCK sa editor ng `AudioSource.PlayClipAtPoint`. Sa laro lamang inilalapat ang pitch at ang mga setting mula sa mga reference na AudioSource, kaya hindi eksaktong katulad ng tunog sa in-upload na content ang maririnig sa preview.
 

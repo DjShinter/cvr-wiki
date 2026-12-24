@@ -64,7 +64,7 @@ These don't need any other component.
 | Time Since AFK | Float | Seconds since you went AFK; `0` while not AFK. |
 | Time Since Local Avatar Loaded | Float | Seconds since your avatar finished loading. |
 | Local World Download Percentage | Float | Download progress of the next world (`0` to `1`). |
-| Local FPS | Float | Your current FPS. |
+| Local FPS | Float | Your current FPS, worked out as `1 / Time.deltaTime`; `0` on a frame whose delta time is zero. |
 | Local Ping | Int | Your ping to the game server. |
 | Local Player Count | Int | Players in the current online instance. |
 | Local Time Since First World Join | Float | Seconds since the first world join after starting the game. |
@@ -263,9 +263,7 @@ In the table below, `value` is the streamed value, `current` is the target's cur
 | Mod | `value % abs(static)` (integer modulo for seed values) |
 | Pow | `value ^ static` |
 
-:::caution[Current value on Animator targets]
-On `Animator` targets the game reads the parameter but throws the result away, so every "Current" operation treats `current` as `0`. They work as expected with Variable Buffer, Avatar Animator and Custom Float targets.
-:::
+All four "Current" operations read `current` from the target before applying the value. Animator targets use `Animator.GetFloat` on the named parameter. Avatar Animator targets read the parameter on the local player's avatar by its type: a float as it is, an int converted to a float, and a bool as `1` or `0`, with `0` for a name the avatar doesn't have. Variable Buffer targets read the buffer's `value`, and Custom Float targets read the synced value. Before build 27541677 (2026-12-20), Animator targets always used `0` for `current`, and Subtract With Current used `0` on every target type, so it behaved like Override.
 
 The game-side entry also knows a `DateTimeSecondsUtc` stream type, the `Clamp`, `Remap` and `ClampRemap` application types, and extra `staticValue2` to `staticValue4` fields. CCK 4.0.3-Preview.2-WASM still doesn't serialize or expose any of them, so they can't be used from the CCK yet.
 

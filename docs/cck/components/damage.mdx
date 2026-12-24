@@ -22,7 +22,7 @@ source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
 | `armorMultiplier`             | `float`          | `1`                | Multiplier on damage to armor.                                      |
 | `shieldMultiplier`            | `float`          | `1`                | Multiplier on damage to shield.                                     |
 | `enableFalloff`               | `bool`           | `false`            | Reduce damage with distance.                                        |
-| `falloffDistance`             | `float`          | `5`                | Distance at which the falloff curve reaches its end.                |
+| `falloffDistance`             | `float`          | `5`                | Distance at which the falloff curve reaches its end. Falloff only applies when this is above `0`. |
 | `falloffCurve`                | `AnimationCurve` | linear 1 to 0      | Multiplier sampled at `distance / falloffDistance`.                 |
 | `falloffEffectDamageOverTime` | `bool`           | `false`            | Apply falloff to damage over time too.                              |
 
@@ -30,7 +30,7 @@ source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
 
 | Value        | Effect                                                                                  |
 |--------------|-----------------------------------------------------------------------------------------|
-| `Stack` (0)  | Hits shield first, then armor, then health, each with its own multiplier.               |
+| `Stack` (0)  | Hits shield first, then armor, then health, each with its own multiplier. A pool whose multiplier is `0` takes nothing and passes the damage on to the next one. |
 | `Shield` (1) | Only shield.                                                                            |
 | `Armor` (2)  | Only armor.                                                                             |
 | `Health` (3) | Only health.                                                                            |
@@ -43,9 +43,9 @@ The `Damage` component doesn't apply anything itself. The receiving `Health` com
 |-------|--------|
 | Trigger enter | Deals `damageAmount` once, and starts damage over time for `damageOverTimeDuration` seconds if `damageOverTimeAmount` is not zero. |
 | Trigger stay | With `damageOverTimeContact` on, deals `damageOverTimeAmount * deltaTime` every frame. |
-| Particle collision | Particles that collide with the receiver deal damage at the collision point. |
+| Particle collision | Every collision the particle system reports against the receiver deals `damageAmount` at the collision point and starts damage over time (when those amounts are not zero). |
 
-For falloff, the distance is measured from the damage source to the receiver and clamped to `falloffDistance`. When the receiver is the Combat System, the local player's position is used.
+For falloff, the distance is measured from the damage source to the receiver and clamped to `falloffDistance`. With `falloffDistance` at `0` or below, falloff is skipped and the full damage applies. When the receiver is the Combat System, the local player's position is used.
 
 A downed receiver takes no damage. In the Combat System, damage from players on your own team is ignored unless friendly fire is on.
 
