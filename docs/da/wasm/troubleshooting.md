@@ -2,7 +2,7 @@
 title: Fejlfinding
 description: De mest almindelige fejl under build og kørsel af CVR WASM-scripts med symptomer, årsager og løsninger.
 tags: [wasm, troubleshooting]
-sourceHash: "9e8248ab9852"
+sourceHash: "46b629471d2f"
 ---
 
 Fejlene på denne side er blandt dem, der oftest opstår under udvikling af CVR WASM-scripts. For hver fejl står der, hvordan den viser sig, hvad den skyldes, og hvad der skal ændres. Afsnittene dækker fejl under build i Unity og ved publicering med CCK, fejl under kørsel i CVR og fejl i scriptets håndtering af tilladelser, serialisering, netværk og lagring.
@@ -54,8 +54,8 @@ Kaldet har ingen virkning og efterlader ingen besked i loggen. Tabellen viser de
 | Årsag | Kontrol |
 | --- | --- |
 | Funktionen er forbeholdt verdener, men scriptet kører på en prop eller en avatar. Proplinkeren mangler funktionen, så importen er erstattet af en tom stub. | Se [Bindingskataloget](api/bindings-surface.mdx) og [Arkitektur](architecture.md#what-only-the-world-linker-has). |
-| Funktionen har slet ingen binding i det nuværende klientbuild. | Søg efter typens bindingsklasse i spillet, f.eks. `WasmScripting.Bindings.UnityEngine.TransformLinks`, eller blandt CVR's bindingsklasser, f.eks. `PlayerBindings`. |
-| Kun nogle af metodens overbelastninger har bindinger til props og avatarer, og scriptet kalder en anden. Det nuværende klientbuild har ingen medlemmer med den opdeling, så årsagen bliver kun relevant, hvis et senere build indfører den. | Statusmærket for medlemmet i [typereferencen](api/types/) angiver, hvilken overbelastning der virker. |
+| Funktionen har slet ingen binding i det nuværende klientbuild. | Søg efter typens bindingsklasse i spillet, f.eks. `WasmScripting.Bindings.UnityEngine.TransformLinks`. Se også i kompatibilitetsklassen `WasmScripting.Bindings.Legacy2022.Legacy2022Links` og i CVR's bindingsklasser, f.eks. `PlayerBindings`. |
+| Kun nogle af metodens overbelastninger har bindinger til props og avatarer, og scriptet kalder en anden. I det nuværende klientbuild gælder det `new Texture2D(...)` og `Graphics.DrawMeshInstanced`. For hver af dem har props kun adgang til den overbelastning, som kompatibilitetsimporterne til Unity 2022 tilføjer. | Statusmærket for medlemmet i [typereferencen](api/types/) angiver, hvilken overbelastning der virker. |
 | CCK-modulet erklærer API'et, men spillet har ingen binding til det (`CVR.CVRClone`). | Se [API'er uden bindinger](api/not-exposed.md#in-the-module-but-not-callable). |
 | Et kald til en stub med et objekt som returtype giver referencen `0`, som ikke er null. Kontrollen for null accepterer derfor referencen, og næste kald på den kan fejle eller ramme et andet objekt. | Kontrollér indholdstypen før kaldet, da en kontrol af returværdien ikke fanger problemet. |
 | Navnet på en hændelsesmetode stemmer ikke nøjagtigt overens med et navn i `UnityEvents` eller `GameEvents`. | Brug `OnWorldPermissionsChanged` frem for `OnPermissionsResult`. |

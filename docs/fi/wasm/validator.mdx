@@ -3,12 +3,12 @@ title: Skriptien tarkistin
 description: Editorissa voi tarkistaa heti, noudattaako C#-kielinen WasmBehaviour-skripti CVR:n WASM-hiekkalaatikon sääntöjä ja toimiiko se maailmoissa, propeissa ja avatareissa.
 tags: [wasm, tool, validator]
 full: true
-sourceHash: "0e169378b0bc"
+sourceHash: "47f9ae2d3f43"
 ---
 
 Liitä tai lataa C#-skripti editoriin tarkistettavaksi ennen koontia. Tarkistin tunnistaa kaikki skriptin käyttämät sidotut rajapinnan jäsenet. Maailmoille, propeille ja avatareille näytetään omat tuloksensa, joista käy ilmi, toimiiko jäsen, jääkö sen käyttö vaikutuksettomaksi, epäonnistuuko se vai poistaako peli kyseisen komponentin. Koska tarkistin myös kääntää skriptin CCK:n omalla WASM-koontimoduulilla, se ilmoittaa samat C#-kääntäjän virheet kuin Unity. Tekoälyasiakkaille tarkistukset ovat käytettävissä sekä rajapinnan että MCP-palvelimen kautta.
 
-Tarkistimen rajapintatiedot kattavat pelin nykyisen buildin sidonnat (Unity 6000.3.26f1) sekä CCK:n version 4.0.3-Preview.2-WASM tyngät (WASM-moduuli 0.0.86). Tiedot on tarkistettu public-scripting-haaran 28.11.2026 päivätyn buildin 27001621 perusteella. CCK tukee koonnissa Unity-versioita välillä 2021.3.19f1 ja 2022.3.61f1, mutta peli käyttää versiota 6000.3.26f1. Rajapinnan saatavuus ja dokumentaatiolinkit määräytyvät pelin käyttämän version mukaan.
+Tarkistimen rajapintatiedot kattavat pelin nykyisen buildin sidonnat (Unity 6000.3.26f1) sekä CCK:n version 4.0.3-Preview.2-WASM tyngät (WASM-moduuli 0.0.86). Tiedot on tarkistettu pelin public-scripting-haaran 8.12.2026 päivätyssä buildissa (koontitunnus 27217775, skriptausta tukeva vakaa 2026.4.0-julkaisu). CCK tukee koonnissa Unity-versioita välillä 2021.3.19f1 ja 2022.3.61f1, mutta peli käyttää versiota 6000.3.26f1. Rajapinnan saatavuus ja dokumentaatiolinkit määräytyvät pelin käyttämän version mukaan.
 
 <ScriptValidator />
 
@@ -20,7 +20,7 @@ Yläreunan kolmesta kortista käy ilmi, toimiiko skripti maailmassa, propissa ja
 | --- | --- |
 | Toimii | Jäsenelle on sidonta tässä sisältötyypissä, ja käyttöoikeustarkistus voi mennä läpi. |
 | Ei tee mitään | Jäsen on käytettävissä vain maailmoissa. Esineessä tai avatarissa kutsun sisältävä skripti kääntyy ja latautuu, mutta peli käyttää jäsenen tynkää. Se palauttaa nollan, epätoden, tyhjän arvon tai objektin (ei null), jonka kahva on `0`. Virhettä ei synny. Tarkistin merkitsee esineissä myös konstruktorit, joita voi käyttää vain maailmoissa, kuten `new Material(...)`. |
-| Aiheuttaa poikkeuksen | Kutsu aiheuttaa poikkeuksen. Nykyisessä pelin koontiversiossa tämä koskee kaikkia avatarissa käytettyjä jäseniä, joille tehdään käyttöoikeustarkistus, koska avatarin skripteillä ei ole omistajakontekstia. Tähän kuuluvat myös jäsenet, jotka aiheuttavat aina poikkeuksen `NotImplementedException` (`World.Name`, `Player.SetOriginPosition`), ja CCK-moduulista puuttuvat tyypit (`PhysicsMaterial`). |
+| Aiheuttaa poikkeuksen | Kutsu aiheuttaa poikkeuksen. Nykyisessä pelin koontiversiossa tämä koskee kaikkia avatarissa käytettyjä jäseniä, joille tehdään käyttöoikeustarkistus, koska avatarin skripteillä ei ole omistajakontekstia. Tähän kuuluvat myös jäsenet, jotka aiheuttavat aina poikkeuksen `NotImplementedException` (`World.Name`, `Player.SetOriginPosition`), ja CCK-moduulista puuttuvat tyypit. Käytä nimen `PhysicsMaterial` sijaan nimeä `PhysicMaterial`. |
 | Poistetaan | Komponentin tyyppi puuttuu tämän sisältötyypin sallittujen luettelosta, joten peli poistaa komponentin ladatusta sisällöstä eikä `GetComponent` löydä sitä. |
 | Rajoitettu | Jäsen toimii tässä vain osittain. Esineille ja avatareille on sidottu vain osa ylikuormituksista (esimerkiksi yksi `new Texture2D(...)`-ylikuormitus), tai komponentti säilyy vain omassa avatarissasi. |
 

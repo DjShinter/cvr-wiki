@@ -2,7 +2,7 @@
 title: "Avatarit"
 description: "Avatarien Animator-komponentit ChilloutVR:ssä. Ydinparametrit, käsieleet, korvauspaikat, OSC-kasvonseuranta, parametrivirrat, parametrien asettaminen ja synkronointi Advanced Avatar Settingsin kautta."
 tags: [avatars, runtime, animator, overview]
-sourceHash: "343d6b6561af"
+sourceHash: "5b26b7e68931"
 ---
 
 Sivuilla käsitellään avatarin toimintaa pelissä. Niillä kuvataan, mihin `Animator`-komponentin parametreihin peli kirjoittaa arvoja ja miten arvot välittyvät muille pelaajille. Sivuilta löytyvät myös eleiden arvojen merkitykset, pelin käyttämät korvauspaikat ja tasot sekä kaikki tavat, joilla parametrin arvo voi muuttua.
@@ -28,6 +28,11 @@ Useimmissa oppaissa toistuvat samat ydinparametrit, kuten `MovementX`, `Movement
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
+    title="OSC"
+    description="OSC:n käyttöönotto, portit, käynnistysparametrit ja OSCQuery sekä kaikki avatarin, ohjaussyötteiden ja ChatBoxin osoitteet, joista peli lähettää tai vastaanottaa viestejä."
+    href="/avatars/osc/"
+  />
+  <LinkCard
     title="OSC-kasvonseuranta"
     description="OSC-liukulukujen välittyminen Animatoriin ja kasvonseurantaan sekä silmänseurannan ja Unified Expressionsin parametrien nimet."
     href="/avatars/osc-face-tracking/"
@@ -46,6 +51,16 @@ Useimmissa oppaissa toistuvat samat ydinparametrit, kuten `MovementX`, `Movement
     title="AAS-synkronointi ja profiilit"
     description="Synkronoinnin 3 200 bitin budjetti, synkronointirakenne, AAS-valikon parametrien nimipäätteet ja profiiliin tallentamisen ehdot."
     href="/avatars/aas-bookkeeping/"
+  />
+  <LinkCard
+    title="Toissijainen liike"
+    description="Dynamic Bones, Magica Cloth, tuulialueet, sisältöjen väliset törmäykset ja sisältösuodattimien poistamat komponentit."
+    href="/avatars/dynamics/"
+  />
+  <LinkCard
+    title="Skaalaus ja näkyvyysrajaus"
+    description="Avatarien yleinen skaalaus, muiden pelaajien avatarien näkyvyysrajaus ja verkkotiedon rajoittaminen sekä rajauksen aikana toimivat osat."
+    href="/avatars/scaling-and-culling/"
   />
 </CardGrid>
 

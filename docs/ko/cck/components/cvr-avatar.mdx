@@ -2,7 +2,7 @@
 title: "CVR Avatar"
 description: "아바타의 루트에 추가해 시점, 음성 송출 위치, 비짐, 눈 깜박임, 고급 아바타 설정을 구성하는 기본 컴포넌트입니다."
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
-sourceHash: "0c32909f1231"
+sourceHash: "6fb9072bd0ef"
 ---
 
 `CVRAvatar`는 모든 아바타에 필요한 루트 디스크립터로, 아바타의 루트 게임 오브젝트에 추가합니다. 이 컴포넌트에서 시점과 음성 송출 위치, 시선 이동, 눈 깜박임, 비짐, 고급 태그 지정, 고급 아바타 설정(AAS)을 구성합니다.
@@ -123,6 +123,8 @@ Advanced Tagging List의 타입은 `List<CVRAvatarAdvancedTaggingEntry>`이며, 
 | Joystick 2D | 2D 평면에서 위치를 선택하는 입력으로, `Range Min`과 `Range Max`가 입력 범위를 정합니다. |
 | Joystick 3D | 2D 평면에 세로 슬라이더를 더해 3D 좌표를 지정합니다. |
 | Input Single / Input Vector 2 / Input Vector 3 | 부동 소수점 값을 각각 한 개, 두 개, 세 개 입력하는 숫자 필드 |
+
+현재 게임 빌드는 Material Color 항목의 기본값으로 아바타 착용자의 플레이어 색상을 사용할 수 있습니다. `Assembly-CSharp.dll`에 있는 항목 타입 `ABI.CCK.Scripts.CVRAdvancedAvatarSettingMaterialColor`의 `defaultSource` 필드에서 기본 설정인 `Custom`은 항목에 지정된 기본값을 유지하고, `Primary`, `Secondary`, `Emission`은 각각 착용자의 현재 주 색상, 보조 색상, 발광 색상을 사용합니다. CCK 4.0.3 Preview.2에는 아직 이 필드가 없으므로 이 버전으로 빌드한 항목은 모두 자체 기본값을 사용합니다.
 
 ## 1인칭 렌더링 설정(사용 비권장) [#first-person-render-settings-deprecated]
 

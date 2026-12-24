@@ -3,7 +3,7 @@ title: Käyttöoikeudet ja pääsynhallinta
 description: CVR rajaa WASM-skriptin käyttöoikeuksia maailman tai propin linkittäjällä ja tarkistaa sidonnoissa skriptin omistajakontekstin sekä kohdeobjektin käyttöalueen.
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "92bc3c43b6a5"
+sourceHash: "12ac8b74d05c"
 ---
 
 WASM-skriptin pääsyä rajapintoihin ja objekteihin rajataan kahdessa vaiheessa. Sisältötyyppi määrää ensin linkittäjän, joten vain maailmoille tarkoitetut rajapinnat puuttuvat propeista ja avatareista kokonaan. Sidonnassa `WasmAccessManager.CheckAccess` vertaa skriptin omistajakontekstia ja kohdeobjektin käyttöaluetta sidonnan koodissa määritettyihin maskeihin. Jos jompikumpi ei vastaa maskiaan, metodi aiheuttaa `WasmAccessDeniedException`-poikkeuksen.
@@ -43,7 +43,7 @@ Objektikontekstin luettelotyyppi on `CVRScriptObjectContext`. Omistajakontekstil
 Arvo `Avatar` on poistunut luettelotyypistä `CVRScriptObjectContext`, mutta laskentabudjetti määräytyy edelleen objektikontekstin mukaan. Budjetti kuvataan sivulla [Rajoitukset](limits.md#compute-budget).
 
 :::caution[Avatarien skriptit tässä buildissa]
-Avatarin juuriobjektin omistajakontekstiksi määräytyy `None`, johon yksikään omistajamaski ei täsmää. Maskikaan `Any` ei kata arvoa `None`. Siksi public-scripting-haaran buildissa 27001621 (2026-11-28) avatarin skriptin kutsut epäonnistuvat kaikissa sidonnoissa, jotka kutsuvat metodia `CheckAccess`. Skripti voi edelleen käyttää sidontoja, jotka ohittavat tarkistuksen. Näihin kuuluvat useimmat CVR:n lukumetodit, kuten `Player.GetAllPlayers` ja `Avatar.GetWearer`, sekä verkkokutsut. Generoidut Unity-sidonnat aiheuttavat `WasmAccessDeniedException`-poikkeuksen, vaikka skripti vain lukisi ominaisuutta, esimerkiksi `Transform.position`. Koska CCK:n testitila käyttää editorissa aina arvoja `Self` ja `Any`, ongelma ilmenee vasta peliasiakkaalla testattaessa.
+Avatarin juuriobjektin omistajakontekstiksi määräytyy `None`, johon yksikään omistajamaski ei täsmää. Maskikaan `Any` ei kata arvoa `None`. Siksi public-scripting-haaran buildissa 27217775 (2026-12-08) avatarin skriptin kutsut epäonnistuvat kaikissa sidonnoissa, jotka kutsuvat metodia `CheckAccess`. Skripti voi edelleen käyttää sidontoja, jotka ohittavat tarkistuksen. Näihin kuuluvat useimmat CVR:n lukumetodit, kuten `Player.GetAllPlayers` ja `Avatar.GetWearer`, sekä verkkokutsut. Generoidut Unity-sidonnat aiheuttavat `WasmAccessDeniedException`-poikkeuksen, vaikka skripti vain lukisi ominaisuutta, esimerkiksi `Transform.position`. Koska CCK:n testitila käyttää editorissa aina arvoja `Self` ja `Any`, ongelma ilmenee vasta peliasiakkaalla testattaessa.
 :::
 
 ## Kohdeobjektin käyttöalue [#scope-of-a-target-object]

@@ -3,12 +3,12 @@ title: Validador de scripts
 description: Editor interativo que verifica um script C# de WasmBehaviour segundo as regras da sandbox WASM do ChilloutVR e indica se o script funciona em mundos, props e avatares.
 tags: [wasm, tool, validator]
 full: true
-sourceHash: "0e169378b0bc"
+sourceHash: "47f9ae2d3f43"
 ---
 
 Para verificar um script C# antes de gerar a build, cole ou carregue o código no editor. O validador identifica todas as APIs com binding que o script usa e informa, separadamente para mundos, props e avatares, se cada uso funciona, fica sem efeito, falha ou depende de um componente que o jogo remove. Como compila o script com o próprio módulo de build WASM do CCK, o validador exibe os mesmos erros de compilação C# que o Unity exibiria. Clientes de IA podem executar as mesmas verificações pela API ou pelo servidor MCP.
 
-Os dados da API abrangem os bindings disponíveis na build atual do jogo (Unity 6000.3.26f1) e as implementações vazias do CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86). A verificação teve como referência a build 27001621 da branch public-scripting, de 2026-11-28. Enquanto o CCK oferece suporte às versões do Unity de 2021.3.19f1 a 2022.3.61f1 para gerar a build, o jogo é executado na versão 6000.3.26f1, que determina a disponibilidade da API e os links para a documentação.
+Os dados da API abrangem os bindings disponíveis na build atual do jogo (Unity 6000.3.26f1) e as implementações vazias do CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86). A verificação teve como referência a build 27217775 da branch public-scripting, publicada em 2026-12-08 e correspondente à versão estável 2026.4.0 com suporte a scripts. Enquanto o CCK oferece suporte às versões do Unity de 2021.3.19f1 a 2022.3.61f1 para gerar a build, o jogo é executado na versão 6000.3.26f1, que determina a disponibilidade da API e os links para a documentação.
 
 <ScriptValidator />
 
@@ -20,7 +20,7 @@ Os três cartões no topo indicam se o script funciona em um mundo, em um prop e
 | --- | --- |
 | Funciona (Works) | O membro tem binding para esse tipo de conteúdo e pode passar na verificação de acesso. |
 | Sem efeito (Does nothing) | O membro é exclusivo de mundos. Em um prop ou avatar, a chamada compila e carrega, mas o jogo usa uma implementação vazia. A chamada retorna zero, falso, um valor vazio ou um objeto não nulo com identificador interno `0`, sem lançar erro. O validador também sinaliza construtores exclusivos de mundos, como `new Material(...)`, em props. |
-| Lança exceção (Throws) | Na build atual do jogo, todo membro com verificação de acesso lança uma exceção ao rodar em um avatar, pois scripts de avatar não têm contexto de proprietário. Esse status também aparece para os poucos membros que lançam `NotImplementedException` em qualquer contexto (`World.Name`, `Player.SetOriginPosition`) e para tipos ausentes do módulo do CCK (`PhysicsMaterial`). |
+| Lança exceção (Throws) | Na build atual do jogo, todo membro com verificação de acesso lança uma exceção ao rodar em um avatar, pois scripts de avatar não têm contexto de proprietário. Esse status também aparece para os poucos membros que lançam `NotImplementedException` em qualquer contexto (`World.Name`, `Player.SetOriginPosition`) e para tipos ausentes do módulo do CCK. Para materiais de física, use `PhysicMaterial` no lugar de `PhysicsMaterial`. |
 | Removido (Stripped) | O tipo de componente está fora da lista de permissões desse tipo de conteúdo. O jogo o remove ao carregar o conteúdo, e `GetComponent` nunca encontra uma instância dele. |
 | Limitado (Limited) | Só parte do membro funciona nesse contexto. Pode ser que apenas algumas sobrecargas tenham binding para props e avatares, como uma das sobrecargas de `new Texture2D(...)`, ou que o jogo mantenha o componente apenas no seu próprio avatar. |
 

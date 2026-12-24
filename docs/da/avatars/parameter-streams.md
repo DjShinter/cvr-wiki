@@ -3,7 +3,7 @@ title: "Parameterstrømme"
 description: "Oversigt over alle datakilder i CVRParameterStreamEntry.Type, som CVR Parameter Stream under kørsel kan føre videre til en Animator-parameter, en variabelbuffer, en brugerdefineret float-værdi eller en parameter i en avatars Animator."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "52b56a6678ba"
+sourceHash: "964b4ade2b96"
 ---
 
 Med `CVRParameterStream` kan dit indhold reagere på data fra spillet, f.eks. klokkeslæt, headsettets tilstand, ping, hastighed eller livspoint. Hver post læser én af kilderne nedenfor og skriver resultatet til en Animator-parameter, en `CVRVariableBuffer`, en brugerdefineret float-værdi på en prop eller en parameter i en avatars Animator. Tabellerne dækker alle værdier i enumtypen `CVRParameterStreamEntry.Type` og viser deres numeriske id'er. Det er disse id'er, Unity serialiserer, og derfor er de ikke fortløbende.
@@ -187,9 +187,15 @@ Kilderne læser fra den Rigidbody-komponent, der er angivet i `stream.rigidBody`
 | `90001` | `SeedInstance` | Kun for props. CRC32 beregnet ud fra proppens `instanceId`. |
 | `90010` | `IsOwner` | `1`, når den spiller, der ser avataren eller proppen, også ejer den. |
 
-:::note[På vej i public-nightly]
-Fra build 27128313 (2026-12-03) kan ni ekstra kilder læse ejerens spillerfarver som værdier fra `0` til `1` for hver farvekanal. Det gælder `OwnerPrimaryColorR`, `G` og `B` (`90100` til `90102`), `OwnerSecondaryColorR`, `G` og `B` (`90103` til `90105`) og `OwnerEmissionColorR`, `G` og `B` (`90106` til `90108`). For en avatar bestemmes ejeren af `PlayerDescriptor.ownerId` eller, hvis feltet ikke er angivet, det lokale `ownerId`. For en prop bruges proppens `ownerId`. Farven til lysudsendelse er den primære farve, hvis ejeren har valgt den til formålet, og ellers den sekundære. Med en reference til `World` forbliver værdierne `0`. Hvis ejeren ikke er i instansen, returnerer kilderne ChilloutVRs standardfarver.
-:::
+### Ejerens spillerfarver [#owner-player-colors]
+
+Disse ni kilder læser ejerens spillerfarver som kanalværdier fra `0` til `1`. Ejerens id kommer fra avatarens `PlayerDescriptor.ownerId` (eller den lokale `ownerId`, hvis avataren ikke har et ejer-id) eller proppens `ownerId`. For en reference af typen `World` leverer kilderne altid `0`. Hvis ejeren ikke er i instansen, leverer de ChilloutVRs standardfarver.
+
+| Id | Kilde | Beskrivelse |
+|----|--------|-------------|
+| `90100` til `90102` | `OwnerPrimaryColorR`, `G`, `B` | Primærfarvens kanaler. |
+| `90103` til `90105` | `OwnerSecondaryColorR`, `G`, `B` | Sekundærfarvens kanaler. |
+| `90106` til `90108` | `OwnerEmissionColorR`, `G`, `B` | Kanalerne for lysudsendelse. Kilden bruger ejerens primærfarve, hvis ejeren har valgt den til lysudsendelse, og ellers sekundærfarven. |
 
 ## Operationer på kildeværdien [#application-modes]
 

@@ -3,7 +3,7 @@ title: Kompileringsfel och felsökning
 description: Felsökning av WASM-skript i ChilloutVR med hjälp av validerarens diagnoskoder, byggfel i Unity och meddelanden i spelloggen.
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "bd832f3ae8cf"
+sourceHash: "6f0f56cc9bef"
 ---
 
 Fel i WASM-skript kan uppstå vid validering, bygge eller körning. Valideraren på cvr.wiki visar diagnoskoder från C#-kompileringen (`CS` och `WASM`) och från ChilloutVR (`CVR`), medan Unitys Console visar vad som går fel när CCK bygger modulen. Det som händer när skriptet körs hamnar i spelets `Player.log`. Åtgärda först alla fel i valideraren och leta sedan efter byggfel i Unitys Console. Om skriptet kompileras men ändå inte fungerar behöver `Player.log` sparas före nästa omstart.
@@ -121,7 +121,7 @@ Knappen ”Open Logs Folder” finns i kategorin Support under Settings i huvudm
 
 ### Spelloggens format [#what-the-log-looks-like]
 
-Spelets egna loggrader innehåller en tidsstämpel och namnet på metoden som skrev raden, som i `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Rader från Unitys `Debug`-klass saknar tidsstämpel och följs ofta av några rader med stackspårning.
+Spelets egna loggrader innehåller en tidsstämpel och namnet på metoden som skrev raden, som i `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.` Rader från Unitys `Debug`-klass saknar tidsstämpel och följs ofta av några rader med stackspårning.
 
 `Debug.Log`, `Debug.LogWarning` och `Debug.LogError` har bindningar för alla innehållstyper och skickar meddelandet oförändrat till Unitys `Debug.Log`, `LogWarning` respektive `LogError`. Eftersom loggraden inte anger vilket skript som skrev den behöver varje meddelande börja med en sökbar tagg, exempelvis `[Door]`. Loggen blir mer användbar om skriptet anger värdena som styr logiken, exempelvis ägarkontext, spelar-ID:n och resultatet från `WorldPermissions.CurrentPermissions`, i stället för att bara ange att en viss kodrad har nåtts.
 

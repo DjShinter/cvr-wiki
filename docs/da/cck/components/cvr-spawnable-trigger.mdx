@@ -2,7 +2,7 @@
 title: "CVR Spawnable Trigger"
 description: "Svarer til CVR Advanced Avatar Settings Trigger for props og ændrer en props synkroniseringsværdier, når en pointer bevæger sig ind i, opholder sig i eller forlader triggerzonen."
 source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
-sourceHash: "5f4c63654b60"
+sourceHash: "fac4321fdb0c"
 ---
 
 CVR Spawnable Trigger definerer en triggerzone, der ændrer en synkroniseringsværdi på en [CVR Spawnable](cvr-spawnable), når en [CVR Pointer](cvr-pointer) bevæger sig ind i, opholder sig i eller forlader zonen. Komponenten fungerer for props stort set på samme måde som [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) gør for avatarer.
@@ -50,7 +50,9 @@ Der skal sidde en CVR Spawnable på samme GameObject eller på et overordnet obj
 
 Ved `Start` slår spillet komponenten fra og erstatter den med en kontaktmodtager (`TriggerToContact.Create`). Hvis der sidder en collider på samme GameObject, overtager modtageren dens form, og spillet slår collideren fra, medmindre en anden komponent kan have brug for den. Uden en collider bruger spillet den boks, som `areaOffset` og `areaSize` afgrænser. Klassen i spillet har de samme felter som `CVRTrigger`.
 
-I simpel tilstand, hvor `useAdvancedTrigger` er slået fra, reagerer triggeren kun, når en pointer kommer ind i zonen. Den erstatter da synkroniseringsværdien ved `settingIndex` med `settingValue`. I avanceret tilstand kører triggeren opgaverne i tabellerne, når en pointer bevæger sig ind i, opholder sig i eller forlader zonen, og `allowedTypes` afgør, hvilke pointere der kan udløse opgaverne.
+I simpel tilstand, hvor `useAdvancedTrigger` er slået fra, reagerer triggeren kun, når en pointer kommer ind i zonen. Den erstatter da synkroniseringsværdien ved `settingIndex` med `settingValue`. I avanceret tilstand kører triggeren opgaverne i tabellerne, når en pointer bevæger sig ind i, opholder sig i eller forlader zonen, og `allowedTypes` afgør, hvilke pointere der kan udløse opgaverne, uden at skelne mellem store og små bogstaver.
+
+Uden et filter udløser alle pointere triggeren, også dem spillet føjer til alle avatarer, og dem der sidder på samme prop. En spawnable-trigger tillader altid proppens egne pointere. Alle aktive pointere og triggere på en prop tæller med i dens grænse på 64. Se [CVR Pointer](/cck/components/cvr-pointer) for de automatisk tilføjede avatarpointere, grænserne og de opsætninger, der holdt op med at virke, da dette system erstattede Unity-collidere i 2026r181.
 
 Spillet ændrer kun værdien, hvis din klient sandsynligvis styrer proppens tilstand. Det gælder, hvis du holder eller synkroniserer den prop, pointeren tilhører, hvis pointeren sidder på din egen avatar, eller hvis en pointer i verdenen rammer en prop, du synkroniserer. Hvis triggeren ikke ser ud til at reagere under afprøvningen, så kontrollér først, om en af disse betingelser er opfyldt.
 

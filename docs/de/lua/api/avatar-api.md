@@ -3,7 +3,7 @@ title: "AvatarAPI"
 description: "Zugriff auf Avatar-ID, Größe, Knochen, Animator-Parameter und Avatarbild über die globale Variable AvatarAPI und das Avatar-Objekt."
 tags: [lua, api, avatar]
 source: "ABI_RC.API.Avatar (Assembly-CSharp.dll)"
-sourceHash: "09544e088ea5"
+sourceHash: "0be8ec55795d"
 ---
 
 Die globale Variable `AvatarAPI` bietet zwei Eigenschaften für den Zugriff auf Avatare. `AvatarAPI.LocalAvatar` verweist auf den Avatar des lokalen Spielers, während `AvatarAPI.CurrentAvatar` den Avatar bezeichnet, auf dem das Skript läuft. Ein [Avatar-Objekt](#avatar) ermöglicht es, die ID, die Größe, die Knochen des Humanoid-Rigs und die Animator-Parameter abzufragen sowie das Avatarbild anzufordern. Die Callbacks beim Laden und Entfernen sind unter [Avatar-Ereignisse](./events#avatar-events) dokumentiert.
@@ -58,9 +58,7 @@ Das Enum `HumanBodyBones` ist im Modul `UnityEngine` definiert. Einer seiner Wer
 
 Für `SetParameter` gelten dieselben Regeln wie für andere [Schreibzugriffe auf Animator-Parameter](/avatars/parameter-setters/). Da [Kernparameter](/avatars/animator-parameters/) wie `MovementX` und `GestureLeft` schreibgeschützt sind, werden Schreibversuche ohne Fehlermeldung ignoriert. Beim Avatar des lokalen Spielers verarbeitet `PlayerSetup.ChangeAnimatorParam` den Aufruf, sodass Änderungen an synchronisierten Parametern an andere Spieler übertragen werden und das AAS-Menü aktualisiert wird. Betrifft der Aufruf den Avatar eines anderen Spielers, ändert sich der Wert nur auf dem Client, auf dem der Aufruf erfolgt.
 
-:::note[Vorschau in public-nightly]
-Seit Build 27075534 (2026-12-02) bleibt `SetParameter` bei Float-, Int- und Bool-Parametern ohne Wirkung, wenn der übergebene Wert dem zuletzt vom Spiel geschriebenen Wert entspricht. Das gilt auch, wenn der Animator inzwischen direkt geändert wurde, etwa über einen Setter von `Animator` in Lua. Trigger-Parameter sind davon ausgenommen und werden bei jedem Aufruf erneut ausgelöst. Soll derselbe Wert bei einem weiteren Aufruf erneut wirksam werden, darf für den betreffenden Parameter nur eine der beiden Schreibmethoden verwendet werden. Weitere Einzelheiten stehen unter [Schreibzugriffe auf Animator-Parameter](/avatars/parameter-setters/).
-:::
+`SetParameter` bleibt bei Float-, Int- und Bool-Parametern ohne Wirkung, wenn der übergebene Wert dem zuletzt vom Spiel geschriebenen Wert entspricht. Das gilt auch, wenn der Animator inzwischen direkt geändert wurde, etwa über einen Setter von `Animator` in Lua. Trigger-Parameter sind davon ausgenommen und werden bei jedem Aufruf erneut ausgelöst. Soll derselbe Wert bei einem weiteren Aufruf erneut wirksam werden, darf für den betreffenden Parameter nur eine der beiden Schreibmethoden verwendet werden. Weitere Einzelheiten stehen unter [Schreibzugriffe auf Animator-Parameter](/avatars/parameter-setters/).
 
 Da die Zugriffsprüfung weder den Skripttyp noch den Besitzer einschränkt, können auch Welt- und Prop-Skripte Parameter am lokalen Avatar setzen.
 

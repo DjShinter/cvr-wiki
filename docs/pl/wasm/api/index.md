@@ -3,12 +3,12 @@ title: Dokumentacja API
 description: API dostępne dla skryptów WASM w CVR, nazewnictwo importów oraz różnice między powiązaniami dostępnymi w światach, propach i avatarach.
 tags: [wasm, api, reference]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a2f8c283798a"
+sourceHash: "6a68d70e660f"
 ---
 
 Skrypt C# może korzystać z typów Unity i niewielkiej grupy typów CVR (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking` i innych). Kompilator zamienia każde takie wywołanie na import WASM, który gra rozwiązuje za pomocą linkera świata w skryptach światów albo linkera propa w skryptach propów i avatarów. Linker świata zawiera wszystkie powiązania linkera propa, a dodatkowo udostępnia tworzenie obiektów, globalny stan renderowania i fizyki, obliczenia na GPU, `Input` oraz interfejsy World, WorldSettings, WorldPermissions i FileStorage.
 
-Dokumentacja dotyczy CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86) w połączeniu z buildem gry 27001621 (public-scripting, 28 listopada 2026 r.).
+Dokumentacja dotyczy CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86) w połączeniu z buildem gry (public-scripting 2026-12-08, build 27217775, stabilne wydanie 2026.4.0 z obsługą skryptów).
 
 ## Strony dokumentacji API [#pages-in-this-section]
 
@@ -56,15 +56,16 @@ Przy uruchomieniu gry `WasmManager` tworzy dwa obiekty `Linker`, które korzysta
 | Grupa powiązań | Skrypty światów | Skrypty propów | Skrypty avatarów |
 | --- | --- | --- | --- |
 | Generowane powiązania Unity (większość typów) | Tak | Tak, z kontrolą dostępu | Wyjątek (szczegóły poniżej) |
-| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, konstruktory `RenderParams` i wszystkie wywołania `Graphics` | Tak | Nie (puste implementacje) | Nie (puste implementacje) |
+| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, konstruktory `RenderParams` i wszystkie wywołania `Graphics` z wyjątkiem przeciążenia `DrawMeshInstanced` z dwunastoma argumentami | Tak | Nie (puste implementacje) | Nie (puste implementacje) |
 | Składowe wspólnych typów dostępne wyłącznie w światach (konstruktory obiektów, zapis stanu globalnego, bezpośrednie renderowanie) | Tak | Nie (puste implementacje) | Nie (puste implementacje) |
 | `Object.Instantiate`, `GameObject.AddComponent` (powiązania napisane ręcznie) | Tak | Nie (puste implementacje) | Nie (puste implementacje) |
+| Importy zapewniające zgodność z Unity 2022 (`Rigidbody.velocity`, `drag`, `PhysicMaterial`, `Object.GetInstanceID` i inne, zobacz [Importy zapewniające zgodność](unity-surface.md#compatibility-imports)) | Tak | Tak, z kontrolą dostępu | Wyjątek |
 | `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (powiązania napisane ręcznie, bez sprawdzania dostępu) | Tak | Tak | Tak |
 | `Object.Destroy`, `GameObject.GetComponent*` (powiązania napisane ręcznie) | Tak | Tak, z kontrolą dostępu | Wyjątek |
 | `CVR`: Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils | Tak | Tak | Tak (szczegóły poniżej) |
 | `CVR`: World, WorldSettings, WorldPermissions, FileStorage | Tak (każda składowa `World` zgłasza `NotImplementedException`) | Nie (puste implementacje) | Nie (puste implementacje) |
 
-W typach udostępnianych przez oba linkery tylko skrypty światów mogą wywoływać składowe Unity, które tworzą obiekty lub zmieniają stan globalny. Należą do nich między innymi `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`, `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, wszystkie metody zapisu właściwości `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, metody zapisu ustawień cieni w `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` i metody bufora poleceń. [Wykaz powiązań API](bindings-surface.mdx) podaje te składowe według typu.
+W typach udostępnianych przez oba linkery tylko skrypty światów mogą wywoływać składowe Unity, które tworzą obiekty lub zmieniają stan globalny. Należą do nich między innymi `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()` (wszystkie przeciążenia z wyjątkiem jednego), `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, wszystkie metody zapisu właściwości `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, metody zapisu ustawień cieni w `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` i metody bufora poleceń. [Wykaz powiązań API](bindings-surface.mdx) podaje te składowe według typu.
 
 Moduł propa lub avatara wczyta się nawet wtedy, gdy importuje funkcję dostępną tylko w świecie, ponieważ przed utworzeniem instancji `WasmVM.FillNonLinkedWithEmptyStubs` przypisuje pustą implementację do każdego nierozwiązanego importu. Taka implementacja zwraca `0`, `false`, wyzerowaną strukturę lub pusty ciąg znaków, nie wykonując operacji ani nie zgłaszając wyjątku. Jeśli funkcja ma zwrócić obiekt, moduł otrzymuje uchwyt `0` i tworzy dla niego obiekt opakowujący różny od null. Tylko `-1` oznacza null, więc porównanie wyniku z null nie wykryje, że skrypt nie otrzymał żądanego obiektu.
 
@@ -108,6 +109,7 @@ Jeśli wynik ma zmienną długość, jak ciąg znaków lub tablica, host wywołu
 | `CVRScriptContext` | Określanie kontekstu obiektu i kontekstu właściciela. |
 | `WasmAccessManager` | Obsługa uchwytów i ustalanie zakresu dostępu, `CheckAccess`. |
 | `RegisterBindings` | `RegisterWorld` i `RegisterProp`. |
+| `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Rejestracja importów zapewniających zgodność z Unity 2022 w obu linkerach. |
 
 ## Powiązane tematy [#related]
 

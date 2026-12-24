@@ -2,7 +2,7 @@
 title: "CVR Avatar"
 description: "Pangunahing component sa root ng avatar kung saan itinatakda ang posisyon ng view at boses, mga viseme, pagkurap at Advanced Avatar Settings."
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
-sourceHash: "0c32909f1231"
+sourceHash: "6fb9072bd0ef"
 ---
 
 Kailangan ng bawat avatar ang `CVRAvatar` bilang root descriptor, kaya ilagay ito sa root na GameObject ng avatar. Dito itinatakda ang posisyon ng view at boses, galaw ng mata, pagkurap, mga viseme, Advanced Tagging at Advanced Avatar Settings.
@@ -123,6 +123,8 @@ Maaaring itakda ang `SettingsType` sa `Toggle`, `Dropdown`, `Color`, `Slider`, `
 | Joystick 2D | 2D plane kung saan pumipili ng posisyon. Ang `Range Min` at `Range Max` ang nagtatakda ng scale. |
 | Joystick 3D | 2D plane na may patayong slider para makapili ng coordinate sa 3D. |
 | Input Single / Input Vector 2 / Input Vector 3 | Mga numeric na field na tumatanggap ng 1, 2 o 3 float. |
+
+Sa kasalukuyang build ng laro, maaari ring manggaling sa mga kulay ng gumagamit ng avatar ang default na kulay ng isang Material Color entry. May field na `defaultSource` ang type na `ABI.CCK.Scripts.CVRAdvancedAvatarSettingMaterialColor` sa `Assembly-CSharp.dll`. Pinananatili ng default na `Custom` ang sariling default na value ng entry, samantalang ginagamit ng `Primary`, `Secondary` at `Emission` ang kaukulang kasalukuyang kulay ng manlalaro. Wala pa ang field sa CCK 4.0.3 Preview.2, kaya sariling default na value ang ginagamit sa bawat entry na binuo gamit iyon.
 
 ## Mga setting ng first-person rendering (hindi na inirerekomendang gamitin) [#first-person-render-settings-deprecated]
 

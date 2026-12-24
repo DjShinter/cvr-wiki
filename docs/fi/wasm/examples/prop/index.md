@@ -2,7 +2,7 @@
 title: Propien WASM-esimerkit
 description: "Propin WASM-skriptin toiminnot ja rajoitukset sekä propeille sopivat toteutustavat."
 tags: [wasm, examples, prop]
-sourceHash: "e6a9eda3d479"
+sourceHash: "8fc481508a6d"
 ---
 
 Propin skripti suoritetaan jokaisella peliasiakkaalla, joka lataa propin. Käyttöaluetarkistus rajaa muutokset propin omaan hierarkiaan, joten skripti ei voi muuttaa maailmaa, avatareja eikä muita propeja. Vain propin maailmaan tuoneen pelaajan peliasiakas suorittaa skriptin omistajakontekstissa `Self` ja voi siten poistaa propin. Kun prop poistuu maailmasta, skriptin koko tila nollautuu.
@@ -17,7 +17,7 @@ Koska `LocalPlayer` ja `LocalPlayer.CharacterController` kuuluvat propien ja maa
 
 ## Propin skriptin rajoitukset [#what-prop-scripts-cannot-do]
 
-Rajapinnat `FileStorage`, `WorldPermissions`, `WorldSettings` ja `World` on sidottu vain maailmoille. Propin moduulissa niitä vastaavat tyngät, joiden kutsuminen ei tee mitään. Myös Unity-tyypit `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder` ja `Input` ovat käytettävissä vain maailmoissa. Propin skripti ei voi luoda objekteja, sillä `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` ja kaikki tekstuurikonstruktorit ovat propeissa tynkiä.
+Rajapinnat `FileStorage`, `WorldPermissions`, `WorldSettings` ja `World` on sidottu vain maailmoille. Propin moduulissa niitä vastaavat tyngät, joiden kutsuminen ei tee mitään. Myös Unity-tyypit `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder` ja `Input` on rajattu maailmoihin. Propeissa toimivat kuitenkin yksi `Graphics.DrawMeshInstanced`-ylikuormitus ja ominaisuus `RenderParams.lightProbeProxyVolume`. Myös objektien luonti on pääosin rajattu maailmoihin. Kutsut `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` ja tekstuurikonstruktorit ovat propeissa tynkiä. Poikkeuksia ovat `new PhysicMaterial(...)` ja kahdeksan argumentin `new Texture2D(...)`-ylikuormitus, jotka pelin Unity 2022 -yhteensopivuustuonnit sitovat myös propeille.
 
 Sidonta `Prop.Destroy()` edellyttää omistajakontekstia `Self`, joten kutsun voi tehdä vain propin maailmaan tuoneen pelaajan virtuaalikoneesta tai maailmaskriptistä. Muiden pelaajien peliasiakkailla kutsu on estetty. Propin skripti voi muuttaa vain oman juuriobjektinsa hierarkiaan kuuluvia Transform-komponentteja, ja kutsut `CVRInput.Set*` muuttavat syötearvoja vain maailman virtuaalikoneessa.
 

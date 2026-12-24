@@ -2,7 +2,7 @@
 title: "CVR Advanced Avatar Settings Trigger"
 description: "在本地 avatar 上定义触发区域，CVR Pointer 进入、离开或停留在区域内时，可更改 Advanced Avatar Settings（AAS）参数。"
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "0eb2b888ba3c"
+sourceHash: "989365eca0ba"
 ---
 
 将此组件添加到 avatar 上，即可在 [CVR Pointer](cvr-pointer) 接触指定区域时更改该 avatar 的 Advanced Avatar Settings（AAS）参数。可以只覆盖一次参数值，也可以分别为指针进入、离开和停留在区域内配置任务列表。
@@ -15,9 +15,9 @@ sourceHash: "0eb2b888ba3c"
 
 游戏端的类继承自 `CVRTrigger`，并在 `Start` 中调用 `TriggerToContact.Create` 禁用原触发器组件，同时在同一 GameObject 上添加 `ContactReceiver`。这个接触接收器仅在本地运行，使用青色辅助标记。
 
-如果 GameObject 带有碰撞体，接收器会沿用其形状，随后游戏会禁用该碰撞体，除非有迹象表明其他组件正在使用它。如果没有碰撞体，接收器会根据 `areaOffset` 和 `areaSize` 创建盒形区域。无论形状从何而来，区域都会随其父级骨骼或 GameObject 一起移动。
+如果 GameObject 带有碰撞体，接收器会采用第一个碰撞体的形状。Box Collider、Sphere Collider 和 Capsule Collider 保持原形，其他碰撞体则用包围其边界的胶囊体表示。随后游戏会禁用该碰撞体，除非有迹象表明其他组件正在使用它。如果没有碰撞体，接收器会根据 `areaOffset` 和 `areaSize` 创建盒形区域。无论形状从何而来，区域都会随其父级骨骼或 GameObject 一起移动。
 
-接收器以 `isLocalInteractable` 和 `isNetworkInteractable` 的值分别设置 `allowSelf` 和 `allowOthers`，并将 `allowedTypes` 用作碰撞标签。
+接收器以 `isLocalInteractable` 和 `isNetworkInteractable` 的值分别设置 `allowSelf` 和 `allowOthers`。高级模式下，有条目时用 `allowedPointer` 筛选，否则使用 `allowedTypes`，列表只取前 16 项，匹配时不区分大小写。简单模式不进行筛选，因此任何指针都可以触发，包括游戏为每个 avatar 添加的指针。启用 `isLocalInteractable` 时，本地玩家自己的手部和手指指针也能触发。游戏自动添加的指针、本地 avatar 上指针和触发器合计 256 个的上限，以及 2026r181 改用此系统取代 Unity 碰撞体后失效的配置，详见 [CVR Pointer](/cck/components/cvr-pointer)。
 
 ## 字段 [#fields]
 

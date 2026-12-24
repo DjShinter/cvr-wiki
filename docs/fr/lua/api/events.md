@@ -3,7 +3,7 @@ title: "Événements"
 description: "Fonctions de rappel que ChilloutVR appelle dans les scripts Lua pour transmettre les événements de MonoBehaviour et les événements propres au jeu."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "e488b9d20509"
+sourceHash: "c58439b4a9af"
 ---
 
 Pour traiter un événement, définissez une fonction globale du même nom, que le jeu appellera lorsque l’événement se produira. Les événements propres à ChilloutVR concernent les joueurs, les avatars, la connexion à l’instance, les props et les changements de mode VR. Les événements Unity, eux, sont relayés par le composant `CVRLuaClientBehaviour` et se déclenchent uniquement tant qu’il est actif et activé.
@@ -28,9 +28,7 @@ Ces fonctions de rappel doivent être globales, même si les autres scripts ne p
 | `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(arguments : [Avatar](avatar-api#avatar) et [Player](player-api#player)) | Appelé au chargement de l’avatar d’un joueur distant. |
 | `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(arguments : [Avatar](avatar-api#avatar) et [Player](player-api#player)) | Appelé au retrait de l’avatar d’un joueur distant. |
 
-:::note[À venir dans public-nightly]
-Depuis le build 27128313 (2026-12-03), un avatar distant reste inactif tant que le jeu attend la première pose et les paramètres d’avatar du joueur qui le porte. L’événement `OnRemotePlayerAvatarLoaded` se déclenche uniquement à la fin de cette attente. Si le jeu reçoit un ensemble complet de paramètres synchronisés entre-temps, il vérifie avant de déclencher l’événement que cet ensemble correspond à la structure de synchronisation de l’avatar. Comme le jeu applique l’ensemble seulement s’il correspond à cette structure, l’événement ne confirme pas que les paramètres ont été synchronisés.
-:::
+Un avatar distant reste inactif tant que le jeu attend la première pose et les paramètres d’avatar du joueur qui le porte. L’événement `OnRemotePlayerAvatarLoaded` se déclenche uniquement à la fin de cette attente. Si le jeu reçoit un ensemble complet de paramètres synchronisés entre-temps, il vérifie avant de déclencher l’événement que cet ensemble correspond à la structure de synchronisation de l’avatar. Comme le jeu applique l’ensemble seulement s’il correspond à cette structure, l’événement ne confirme pas que les paramètres ont été synchronisés.
 
 ### Événements d’instance [#instances-events]
 

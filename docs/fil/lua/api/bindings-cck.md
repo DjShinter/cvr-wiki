@@ -3,7 +3,7 @@ title: "Mga Binding ng CCK at RCC"
 description: "Mga component ng CCK at mga type ng Realistic Car Controller na magagamit sa Lua ng ChilloutVR mula sa mga module na CVR.CCK at RCC."
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
-sourceHash: "3e9728a02135"
+sourceHash: "fd579258c6b3"
 ---
 
 Dalawang module ang nagbibigay sa Lua ng access sa mga component ng CCK at sa mga sasakyan. Nagbibigay ang `require("CVR.CCK")` ng 83 type ng component ng CCK, kasama ang mga enum at ilang constructor, habang nagbibigay ang `require("RCC")` ng 20 type ng Realistic Car Controller. Sa pag-angkop ng lumang script, tandaan na hindi na magagamit sa kasalukuyang build ng laro ang `CVRAvatarPickupMarker`, `SpawnablePickupMarker` at ang `ControlPermission` ng video player.
@@ -58,9 +58,7 @@ Nirerehistro ng module ang 83 type ng CCK, na nakapangkat sa mga talahanayan ayo
 | `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Kinokontrol ang mga material o shader sa runtime (`Type`). |
 | `CVRCustomRenderTextureUpdater` | Nagre-refresh ng CRT. |
 
-:::note[Mga paparating na pagbabago sa public-nightly]
-Mula sa build 27128313 (2026-12-03), may property ang wrapper ng `CVRCustomRenderTextureUpdater` na `updatePeriod : float`, na nagtatakda ng pagitan ng mga update sa segundo (`0` para mag-update sa bawat frame). Mababasa ito ng mga avatar, prop at world script anuman ang may-ari ng component, habang walang access dito ang mga event script. Maaari lamang itakda ang property kung nasa content na kinalalagyan ng script ang component (saklaw na `SELF`). Tingnan ang [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
-:::
+May property ang wrapper ng `CVRCustomRenderTextureUpdater` na `updatePeriod : float`, na nagtatakda ng pagitan ng mga update sa segundo (`0` para mag-update sa bawat frame). Mababasa ito ng mga avatar, prop at world script anuman ang may-ari ng component, habang walang access dito ang mga event script. Maaari lamang itakda ang property kung nasa content na kinalalagyan ng script ang component (saklaw na `SELF`). Tingnan ang [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 
 ### Interaksiyon [#interaction]
 
@@ -104,8 +102,7 @@ Mula sa build 27128313 (2026-12-03), may property ang wrapper ng `CVRCustomRende
 | `CVRFaceTracking` | Nagbibigay ng access sa mga parameter ng face tracking. |
 | `CVRParticleSound` | Nagpe-play ng tunog kapag may collision ang particle. |
 
-:::note[Mga paparating na pagbabago sa public-nightly]
-Mula sa build 27075534 (2026-12-02), kasama sa wrapper ng `CVRFaceTracking` ang mga member sa ibaba. Gaya ng mga dati nang property ng wrapper, mababasa ang mga ito ng mga avatar, prop at world script anuman ang may-ari ng component, habang walang access dito ang mga event script. Maaari lamang itakda ang dalawang property na `PauseBuiltIn` kung nasa content na kinalalagyan ng script ang component (saklaw na `SELF`). Sa `CCK.CVRFaceTracking` naman magagamit ang static helper. Inilalarawan sa [CVR Face Tracking](/cck/components/cvr-face-tracking) kung ano ang kinokontrol ng mga member na ito.
+Bukod sa mga karaniwang field ng component, kasama sa wrapper ng `CVRFaceTracking` ang mga member sa ibaba. Mababasa ang mga ito ng mga avatar, prop at world script anuman ang may-ari ng component, habang walang access dito ang mga event script. Maaari lamang itakda ang dalawang property na `PauseBuiltIn` kung nasa content na kinalalagyan ng script ang component (saklaw na `SELF`). Sa `CCK.CVRFaceTracking` naman magagamit ang static helper. Inilalarawan sa [CVR Face Tracking](/cck/components/cvr-face-tracking) kung ano ang kinokontrol ng mga member na ito.
 
 | Member | Paglalarawan |
 | --- | --- |
@@ -113,8 +110,7 @@ Mula sa build 27075534 (2026-12-02), kasama sa wrapper ng `CVRFaceTracking` ang 
 | `PauseBuiltInGaze : bool` | Maaaring basahin o itakda. Nagsasaad kung maaaring i-pause ng component ang built-in na paggalaw ng mata kapag nagma-map ito ng expression para sa direksiyon ng tingin. |
 | `AnySyncExpressions(components, out eyes, out mouth) : bool` | Nagbabalik ng true ang static na method kung may kahit isang aktibong component sa listahan na naka-enable ang face tracking at nagproseso ng mga expression ng mata o bibig sa huling lokal na update nito habang may kaukulang tracking data. Para sa mata, kailangang may nakatakdang `FaceMesh` at nasa Unified Expressions mode ang component. Para sa bibig, maaaring alinmang mode. Ipinapakita ng `eyes` at `mouth` kung aling mga expression ang naproseso. Hindi kailanman binibilang ang mga remote na kopya. |
 
-Inalis sa build 27128313 (2026-12-03) ang iba pang member na idinagdag sa build 27075534, kabilang ang `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions` at `SyncUpdatedMouthExpressions`, pati ang mga static na `AnyBlinkingOverride` at `AnyGazeOverride`. Kung gumagamit ng mga member na ito ang script sa naunang nightly build, alisin ang mga reference sa kanila sa script.
-:::
+Sa mga script na ginawa para sa mga nightly build bago ang 2026.4.0, alisin ang `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride` at `AnyGazeOverride`. Inalis ang mga ito bago ang stable release.
 
 ### Combat at damage [#combat--damage]
 

@@ -3,12 +3,12 @@ title: CVR のカメラ
 description: "CVR が管理するカメラ（CVR.CVRCamera、CVRPlayerCamera、CVRPortableCamera）の CCK スタブが現行ビルドで動作しない理由と、カメラを扱うための代替 API を説明します。"
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
-sourceHash: "a15713160538"
+sourceHash: "a49f4c9fecbd"
 ---
 
 プレイヤーの視界は、ワールドとプロップに公開されている `UnityEngine.Camera.main` で取得できます（詳細は「[プレイヤーの視界と Camera.main](#the-players-view-cameramain)」を参照）。スクリプトが属するコンテンツ内のカメラを操作するには、バインド済みの `UnityEngine.Camera` 型を使います。
 
-CCK には現在も、`PlayerCamera` と `PortableCamera` を備えた `CVR.CVRCamera` が含まれています。ただし、対応するホストバインディングは CCK 4.0.3-Preview.2-WASM に含まれず、ゲームの public-scripting 2026-11-28 版（ビルド 27001621）でも登録されていません。これらの型を使ってスクリプトをコンパイルすることはできますが、ホスト側で実際のカメラに結び付ける処理がないため、機能の実装に使えるのはバインディングが再び提供されてからです。
+CCK には現在も、`PlayerCamera` と `PortableCamera` を備えた `CVR.CVRCamera` が含まれています。ただし、対応するホストバインディングは CCK 4.0.3-Preview.2-WASM に含まれず、ゲームの public-scripting 2026-12-08 版（ビルド 27217775、スクリプティング対応の安定版 2026.4.0）でも登録されていません。これらの型を使ってスクリプトをコンパイルすることはできますが、ホスト側で実際のカメラに結び付ける処理がないため、機能の実装に使えるのはバインディングが再び提供されてからです。
 
 ## スタブの宣言 [#what-the-stub-declares]
 

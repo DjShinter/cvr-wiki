@@ -3,7 +3,7 @@ title: Uprawnienia i kontrola dostępu
 description: Zakres dostępu skryptów WASM w CVR, od wyboru linkera świata lub propa po sprawdzanie kontekstu właściciela i zakresu obiektu w każdym powiązaniu.
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "92bc3c43b6a5"
+sourceHash: "12ac8b74d05c"
 ---
 
 Dostęp skryptu WASM zależy od dwóch warstw kontroli. Typ zawartości określa linker, dlatego API dostępne tylko w światach nie wchodzi w skład zestawu powiązań dla propów i avatarów. Następnie w poszczególnych powiązaniach `WasmAccessManager.CheckAccess` sprawdza, czy kontekst właściciela skryptu i zakres obiektu docelowego odpowiadają maskom wpisanym na stałe w kodzie powiązania. Jeśli maski nie obejmują tych wartości, metoda zgłasza `WasmAccessDeniedException`.
@@ -43,7 +43,7 @@ Konteksty opisuje typ wyliczeniowy `CVRScriptObjectContext` i pokrewne typy. W C
 Wartość `Avatar` nie należy już do typu `CVRScriptObjectContext`. Kontekst obiektu nadal decyduje jednak o budżecie czasu obliczeń (zob. [Limity](limits.md#compute-budget)).
 
 :::caution[Skrypty avatarów w tym buildzie]
-Dla obiektu głównego avatara kontekst właściciela ma wartość `None`. Żadna maska właściciela nie obejmuje `None`, nawet `Any`, więc w buildzie gry z gałęzi public-scripting z 2026-11-28 (identyfikator buildu 27001621) każde wywołanie powiązania, które korzysta z `CheckAccess`, kończy się w skrypcie avatara odmową dostępu. Nadal działają powiązania bez tej kontroli, w tym większość metod odczytu CVR, na przykład `Player.GetAllPlayers` i `Avatar.GetWearer`, oraz wywołania sieciowe. W wygenerowanych powiązaniach Unity nawet odczyt właściwości takiej jak `Transform.position` zgłasza `WasmAccessDeniedException`. Tryb testowy CCK w edytorze zawsze używa `Self` / `Any`, więc problem ujawnia się dopiero w kliencie gry.
+Dla obiektu głównego avatara kontekst właściciela ma wartość `None`. Żadna maska właściciela nie obejmuje `None`, nawet `Any`, więc w buildzie gry z gałęzi public-scripting z 2026-12-08 (identyfikator buildu 27217775) każde wywołanie powiązania, które korzysta z `CheckAccess`, kończy się w skrypcie avatara odmową dostępu. Nadal działają powiązania bez tej kontroli, w tym większość metod odczytu CVR, na przykład `Player.GetAllPlayers` i `Avatar.GetWearer`, oraz wywołania sieciowe. W wygenerowanych powiązaniach Unity nawet odczyt właściwości takiej jak `Transform.position` zgłasza `WasmAccessDeniedException`. Tryb testowy CCK w edytorze zawsze używa `Self` / `Any`, więc problem ujawnia się dopiero w kliencie gry.
 :::
 
 ## Zakres obiektu docelowego [#scope-of-a-target-object]

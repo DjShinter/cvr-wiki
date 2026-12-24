@@ -3,7 +3,7 @@ title: بنية WASM
 description: دمج Wasmtime في ChilloutVR، وتوزيع الربط بالمضيف بين أداة ربط العوالم وأداة ربط العناصر القابلة للاستدعاء، وتخصيص Store مستقل لكل جذر محتوى.
 tags: [wasm, architecture]
 source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
-sourceHash: "98627a8e8659"
+sourceHash: "00438b7d8e22"
 ---
 
 تنشئ ChilloutVR في كل جلسة كائن `Engine` واحدًا مشتركًا من Wasmtime وكائنَي `Linker`. تستخدم اللعبة أداة ربط العوالم لإنشاء مثيلات وحدات العوالم، وأداة ربط العناصر القابلة للاستدعاء لإنشاء مثيلات وحدات الأفاتارات والعناصر القابلة للاستدعاء. وتوفّر الأداة الثانية الربط نفسه باستثناء الاستيرادات المخصّصة للعوالم.
@@ -73,14 +73,14 @@ public static void BindWorld(Linker linker) {
 | عنصر قابل للاستدعاء | `SetupWasmOnGameObject` (مهمّة تحميل المحتوى) | `WasmManager.PropLinker` |
 | شخصية افتراضية | `SetupWasmOnGameObject` (مهمّة تحميل المحتوى) | `WasmManager.PropLinker` |
 
-وفي وضع الاختبار داخل محرّر CCK، يُتّخذ القرار نفسه استنادًا إلى `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
+يمرّر الجسر أداة الربط المختارة إلى `WasmVM.Setup`، ويختار وضع الاختبار داخل محرّر CCK أداة الربط بالطريقة نفسها استنادًا إلى `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
 
 ### الواجهات المخصّصة لأداة ربط العوالم [#what-only-the-world-linker-has]
 
 | الفئة | الأعضاء |
 | --- | --- |
-| أصناف ربط بكاملها | `Input` و`Graphics` و`GraphicsBuffer` و`ComputeBuffer` و`ComputeShader` و`RenderParams` و`AvatarBuilder`. |
-| إنشاء الكائنات | `Object.Instantiate*` و`GameObject.AddComponent`، وعمليات إنشاء مثل `new GameObject` و`new Material` و`new Mesh` و`new Texture2D` و`new RenderTexture` و`RenderTexture.GetTemporary` و`Sprite.Create` و`AudioClip.Create`. |
+| أصناف ربط بكاملها | `Input` و`Graphics` و`GraphicsBuffer` و`ComputeBuffer` و`ComputeShader` و`RenderParams` و`AvatarBuilder`. وتعيد استيرادات التوافق إلى أداة ربط العناصر القابلة للاستدعاء صيغة تحميل زائد واحدة من `Graphics.DrawMeshInstanced` والخاصية `RenderParams.lightProbeProxyVolume`. |
+| إنشاء الكائنات | `Object.Instantiate*` و`GameObject.AddComponent`، وعمليات إنشاء مثل `new GameObject` و`new Material` و`new Mesh` و`new Texture2D` (جميع صيغ التحميل الزائد عدا واحدة) و`new RenderTexture` و`RenderTexture.GetTemporary` و`Sprite.Create` و`AudioClip.Create`. |
 | دوال ضبط الحالة العمومية | دوال ضبط `RenderSettings.*` و`Shader.SetGlobal*` و`Physics.gravity` و`Physics2D.gravity` و`Time.timeScale`، وإعدادات الظلال في `QualitySettings`، و`Random.InitState`، وتسجيل بيانات `NavMesh` وروابطها، و`NavMeshSurface.BuildNavMesh`. |
 | التصيير المباشر | `Camera.Render*` ومخازن أوامر الكاميرا و`ReflectionProbe.RenderProbe` و`Texture2D.ReadPixels` و`GraphicsBuffer.SetData` و`GetData`. |
 | واجهات CVR البرمجية | `World` و`WorldSettings` و`WorldPermissions` و`FileStorage`. |
@@ -97,7 +97,7 @@ public static void BindWorld(Linker linker) {
 
 تمرّ استدعاءات Unity التي تتطلّب قيودًا إضافية عبر أصناف ضوابط الوسائط (`WasmEngineGuards` و`WasmGlobalStateGuards` و`WasmShaderGuards` و`WasmTextureGuards` و`WasmInputGate`)، فتتحقّق هذه الأصناف من صلاحية الوسائط وتحصر قيمها ضمن الحدود المقرّرة. وترد قائمتها في [قسم ضوابط الوسائط في صفحة الحدود](limits.md#guards).
 
-كانت نسخ اللعبة السابقة تسجّل صنف الربط `Legacy2022Links` في كلتا الأداتين للتوافق مع Unity 2022. ومع توقّف النسخة الحالية عن تسجيله، أصبحت أسماء الاستيراد القديمة تقابل تنفيذات صورية فارغة. وتسرد هذه الأسماء صفحة [الواجهات غير المتاحة](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds).
+تتضمّن اللعبة أيضًا صنف الربط `WasmScripting.Bindings.Legacy2022.Legacy2022Links` للتوافق مع Unity 2022. ويستدعيه كلٌّ من `RegisterWorld` و`RegisterProp` في نهايته، مع السماح بإعادة تعريف أسماء سبق تسجيلها في أداة الربط. ويتولّى الصنف في الأداتين معالجة أسماء الاستيراد القديمة التي لا تزال وحدة CCK تستخدمها، ومنها `Rigidbody_get_velocity_1` و`PhysicMaterial_*` و`Object_fn_GetInstanceID_1` ونحو 130 اسمًا آخر، وذلك باستدعاء أعضاء Unity 6 المقابلة. وترد القائمة في قسم [استيرادات التوافق](api/unity-surface.md#compatibility-imports).
 
 تأتي أسماء الاستيراد على صيغة `<Type>_<kind>_<Member>_<overload>`، كما في `Transform_get_position_1` و`Transform_set_position_1` و`Transform_fn_Find_1` و`GameObject_ctor_2`. وتندرج استيرادات واجهات CVR ضمن الوحدة `CVR` (`Player_fn_GetUserId_1`)، أما استيرادات واجهات Unity فتندرج ضمن وحدات تحمل أسماء نطاقاتها (`UnityEngine` و`TMPro` وغيرهما).
 

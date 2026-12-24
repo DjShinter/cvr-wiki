@@ -1,9 +1,9 @@
 ---
 title: "CVR Video Player"
-description: "Video player na naka-sync sa network para sa mga world at prop, na may mga playlist, built-in na UI, iba't ibang mode ng audio at mga event sa playback."
+description: "Video player na naka-sync sa network para sa mga world at prop, na may playlist, built-in na UI, mga mode ng audio, mga event sa playback, opsyon sa panonood, mga tuntunin para sa trusted URL, decoder at mga pahintulot sa pagkontrol."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "41ad1fa5f090"
+sourceHash: "22e5cf555604"
 ---
 
 Nagsi-sync ng playback sa mga world at prop ang CVR Video Player. Nagre-render ito ng video sa isang RenderTexture at puwedeng magpakita ng built-in na UI para sa library. Puwedeng i-play ang audio sa mode na Direct, Audio Source o RoomScale, at nagti-trigger ang component ng mga UnityEvent sa pagsisimula, pagtatapos o pag-pause ng playback at sa pagbabago ng URL.
@@ -25,13 +25,9 @@ Hanggang isang video player lamang ang pinapayagan sa bawat prop, kaya inaalis a
 | `ProjectionTexture` | `RenderTexture` | wala | Texture na pinagrere-renderan ng video. Gumagawa nito ang button na Create Sample Render Texture sa Inspector. Nilalagyan ng mga itim na bar ang video kung kailangan para magkasya sa aspect ratio ng texture. |
 | `subtitleTextComponents` | `List<Text>` | walang laman | Field ng CCK para sa mga label ng subtitle. Walang katumbas na field sa kasalukuyang build ng laro, na nagpapakita ng mga subtitle sa sarili nitong UI. |
 
-:::note[Mga paparating na pagbabago sa public-nightly]
-Mula sa build 27128313 (2026-12-03), gumagana na ang `localPlaybackSpeed` para sa mga manlalarong gumagamit ng VLC decoder. Dati, tinatanggap lamang ng VLC ang bilis na kapareho ng kasalukuyang bilis, kaya nananatili sa normal na bilis ang playback. Nilalaktawan na ng dalawang decoder ang pagbabago kung 0.005 o mas maliit ang diperensiya ng hiniling na bilis sa kasalukuyan. Sa VLC, pinalitan na ng tumpak na paglipat sa ibang punto sa video ang dating mabilis na paglipat.
-:::
+Gumagana ang `localPlaybackSpeed` sa parehong decoder. Nilalaktawan ng laro ang pagbabago ng bilis kung hindi hihigit sa 0.005 ang diperensiya sa kasalukuyang bilis. Precise seek ang ginagamit ng VLC decoder sa halip na fast seek. Bago ang 2026.4.0, binabalewala ng VLC ang itinakdang bilis at nagpapatuloy sa normal na bilis.
 
-:::note[Mga paparating na pagbabago sa public-nightly]
-Mula sa build 27128313 (2026-12-03), kapag naka-enable ang Network Sync at nagsimulang manood ang isang manlalaro, hinihintay muna ng video player ang sagot ng server ng laro sa kahilingan nitong mag-sync, kaya hindi nito agad pini-play ang URL na nakatakda na. Kung tanggihan ng server ang kahilingan, lokal na ipe-play ang URL na iyon. Agad na ipinapadala ng video player sa instance ang kasalukuyang oras sa video kapag na-pause ang video na hindi livestream o kapag lumipat ang player sa ibang punto sa video para mag-sync habang naka-pause. Kapag lumipat ang video player sa ibang punto sa video para itama ang diperensiya sa playback, naghihintay ito ng limang segundo bago muling gumawa ng ganoong pagwawasto.
-:::
+Kapag naka-on ang Network Sync, hinihintay muna ng video player ang sagot ng server ng laro sa sync request sa pagsisimula ng panonood. Kapag tinanggihan ng server ang request, lokal nitong pine-play ang URL na hawak na nito. Kung hindi livestream ang video, ipinapadala agad sa instance ang posisyon ng playback kapag na-pause ito o kapag inilapat ang sync seek habang naka-pause. Pagkatapos lumipat ng posisyon upang itama ang paglihis sa sync, naghihintay ang video player ng limang segundo bago muling magtama.
 
 ## Mga setting ng audio [#audio]
 
@@ -73,9 +69,7 @@ Para magtakda ng video na magpe-play sa pagsisimula, piliin ang Set as Play On A
 | `pausedPlayback` | Kapag na-pause ang playback. |
 | `setUrl` | Kapag may itinakdang bagong URL. |
 
-:::note[Mga paparating na pagbabago sa public-nightly]
-Mula sa build 27128313 (2026-12-03), kung matapos mag-load ang video habang naka-pause ang video player, mananatiling naka-pause ang video at `pausedPlayback` ang mati-trigger sa halip na `startedPlayback`. Kung VLC ang decoder, wala ring audio hanggang sa i-play ang video.
-:::
+Kung matapos mag-load ang video habang naka-pause ang video player, mananatiling naka-pause ang video at `pausedPlayback` ang mati-trigger sa halip na `startedPlayback`. Kung VLC ang decoder, wala ring audio hanggang sa i-play ang video.
 
 Nagti-trigger din ang build ng laro ng event na `subtitleChange` kapag nagbago ang linya ng subtitle, bagaman wala pa ito sa component ng CCK. Sinusuri ng content filter ang lahat ng event ayon sa mga patakaran nito para sa UnityEvent.
 
@@ -91,14 +85,74 @@ Mula sa mga UnityEvent, puwedeng tawagin ang mga method ng CCK na `Play()`, `Pau
 | `SetMaxResolution(int)` | Nagtatakda ng limitasyon sa resolution ng stream, mula 144 hanggang 1440 at mas mataas pa. Ang default ay 720p. |
 | `SetYTAudioOnly(bool)` | Nagtatakda kung audio lamang ang i-stream. |
 | `SetBuiltinWhitelistUrl(string)` | Nagtatakda ng URL kung nasa built-in na allowlist ito. Nabibigo ang tawag kung wala roon ang URL. |
-| `SetControlPermission(permission)` | Nagtatakda kung sino ang may pahintulot na gumamit ng mga kontrol ng video player (`ControlPermission`). |
+| `SetControlPermission(permission)` | Nagtatakda kung sino ang may pahintulot na gumamit ng mga kontrol ng video player. Tingnan ang [Pahintulot sa pagkontrol](#control-permission). Hindi matatawag mula sa CCK o Lua. |
 | `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | Mga getter para sa state ng video player. Karamihan ay nagbabalik ng `null` hanggang sa ma-initialize ang video player. |
 
-Hanggang 10 tawag kada 20 segundo lamang ang pinapayagan sa lokal na pagtatakda ng URL. Hihingi muna ang laro ng kumpirmasyon sa manlalaro bago mag-play mula sa isang URL na hindi pinagkakatiwalaan ng patakaran para sa mga URL.
+Hanggang 10 tawag kada 20 segundo ang pinapayagan sa lokal na pagtatakda ng URL. Tinatanggihan ang URL na mas mahaba sa 2000 character. Ang [setting na Auto Play](#trusted-urls-and-auto-play) ng manonood ang batayan kung magpe-play agad ang URL.
+
+## Panonood [#watching]
+
+Hiwalay na pinipili ng bawat manlalaro kung manonood sa bawat video player. Bago magsimula ang panonood, walang nilo-load o pine-play ang video player, bagaman sinusubaybayan pa rin nito ang URL at playback state ng instance. Itinatala lamang ng Play at Pause ang state kapag hindi pa ito pinanonood.
+
+Awtomatikong nagsisimula ang panonood sa pag-start ng video player kung pinapayagan ito ng pangkalahatang setting ng manonood para sa uri ng content. Bilang default, naka-on ito para sa mga video player ng world at naka-off para sa mga nasa prop, kaya walang tunog ang video player ng prop hangga't walang pumipili ng Watch sa UI nito. Nagsisimula rin ang panonood kapag ang manlalaro mismo ang nagtakda ng URL. May field na `watchByDefault` ang component sa laro (default na `true`) na maaaring pumigil sa awtomatikong pagsisimula. Hindi ito sine-serialize ng CCK, kaya palaging sinusunod ng mga na-upload na video player ang setting ng manonood.
+
+## Mga trusted URL at Auto Play [#trusted-urls-and-auto-play]
+
+Makakapag-play agad ang URL kapag pinagkakatiwalaan ng manonood ang host nito. Ang Auto Play sa General settings ang nagtatakda ng patakaran.
+
+| Auto Play | Value | Pag-andar |
+|---|---|---|
+| Only Trusted URLs | `0` (default) | Agad na nagpe-play ang mga host sa trusted list ng manonood o sa built-in na listahan. Humihingi muna ng kumpirmasyon para sa iba. |
+| Always Ask | `1` | Humihingi muna ng kumpirmasyon para sa bawat URL. |
+| Always Allow | `2` | Nagpe-play ang lahat ng URL nang walang kumpirmasyon at ipinapakita sa HUD ang host kung hindi ito pinagkakatiwalaan. |
+
+Ipinapakita ng prompt kung sino ang nag-load ng URL at ang buong URL, kasama ang Watch at Deny. Lumalabas ito sa UI ng video player at bilang abiso sa menu na nananatili nang 60 segundo. Pinahihinto ng Deny ang panonood sa video player na iyon. Walang prompt para sa URL na mismong inilagay ng manonood. Nalalapat ang patakaran sa URL mula sa playlist. Dapat gumamit ang bawat URL ng `http`, `https`, `rtsp`, `rtspt` o `rtmp`.
+
+Pinagkakatiwalaan ng built-in na listahan ang `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `kick.com` at `mixcloud.com`. Sa listahang ito lamang nagsusuri ang `SetBuiltinWhitelistUrl`.
+
+### Syntax ng mga trusted host [#trusted-host-syntax]
+
+Nasa setting ng laro ang personal na listahan ng mga trusted host. Idinaragdag dito ang host na piniling pagkatiwalaan sa prompt ng video player. Ginagawang lowercase muna ang URL at sa host lamang, bukod sa path, itinutugma ang bawat entry.
+
+| Entry | Katugma |
+|---|---|
+| `example.com` | Ang eksaktong host lamang. Isulat ito sa lowercase. |
+| `*.example.com` | `example.com` at alinman sa mga subdomain nito. Ang `*` sa ibang posisyon ay tumutugma sa anumang sunod-sunod na character. |
+| `^media[0-9]+\.example\.com$` | Regular expression na walang pagkakaiba ang malaki at maliit na titik, ginagamit kapag nagsisimula ang entry sa `^` at nagtatapos sa `$`. |
+
+Naka-store ang setting bilang JSON list ng mga string, kaya kailangang doblehin ang backslash sa regular expression kapag manu-manong ine-edit ang listahan. Nawawala ang pahintulot sa mga host na pinayagan para sa kasalukuyang session lamang kapag lumipat sa ibang instance. Walang block list sa kasalukuyang build, kaya saklaw ng mga tuntunin ng Auto Play ang lahat ng host na hindi pinagkakatiwalaan.
+
+## Pahintulot sa pagkontrol [#control-permission]
+
+Ang control permission na `VideoPlayerLockOption` ang nagtatakda kung sino ang makakagamit ng mga kontrol ng naka-sync na video player. Pinipili ito ng mga manlalaro sa UI ng video player, at ang server ng laro ang nagtatakda ng mga level na mapagpipilian at ng level ng bawat manlalaro. Maaari lamang pumili ng level na hindi mas mataas sa sariling level ng manlalaro, at kung ang level ng manlalaro ay hindi mas mababa sa kasalukuyang level ng video player.
+
+| Value | Label |
+|---|---|
+| `1` | Everyone (default) |
+| `2` | Group Members |
+| `4` | Instance Creator |
+| `8` | Prop Spawner |
+| `16` | Group Moderators |
+| `32` | Instance Moderators |
+| `64` | CVR Staff |
+
+Nasa component ng laro pa rin ang `ControlPermission` at `SetControlPermission`. Inalis sa CCK 4.0.2 ang enum na `ControlPermission` ng CCK at nawala rin ang access ng Lua sa pareho (tingnan ang [Lua changelog ng CCK 4.0.2](/lua/changelog/cck-4-0-2)). Kaya hindi maaaring magtakda ng pahintulot mula sa content.
+
+## Mga decoder [#decoders]
+
+Sa setting na Video Decoder pumipili ang bawat manonood ng AVPro (`0`, ang default), VLC (`1`) o Disabled (`2`). Kapag Disabled, inaalis ang bawat video player sa pag-load nito. Binabasa ng video player ang setting sa pagsisimula, kaya sa mga susunod na maglo-load lamang nalalapat ang pagbabago. Dalawang opsyon sa paglunsad ang pumapalit sa setting para sa lahat ng gumagamit ng computer, maliban kung Disabled ang setting.
+
+| Opsyon sa paglunsad | Epekto |
+|---|---|
+| `--force-avpro` | Palaging gamitin ang AVPro. |
+| `--force-libvlc` | Palaging gamitin ang VLC. |
+| `--disable-videoplayers` | Alisin ang bawat video player, gaya ng Disabled. |
+
+Inilalarawan sa [Linux](/linux) kung kailan mas angkop ang VLC. Subukan ang video player sa parehong decoder, dahil manonood ang pumipili kung alin ang gagamitin.
 
 ## Mga sinusuportahang media [#supported-media]
 
-AVPro Video ang ginagamit sa playback, kaya ang [listahan ng mga media na sinusuportahan ng AVPro](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) ang reperensiya para sa mga format at codec.
+Para sa AVPro, ang [listahan ng mga media na sinusuportahan ng AVPro](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) ang reperensiya sa mga format at codec. Sa VLC, ang mga format na sinusuportahan ng libVLC ang magagamit.
 
 ## Mga kaugnay na pahina [#related]
 
@@ -106,4 +160,4 @@ Tingnan din ang [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-ma
 
 ## Pinagmulan [#source]
 
-Saklaw ng pahinang ito ang `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` at `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` sa `Assembly-CSharp.dll`.
+Saklaw ng pahinang ito ang `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyManager`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyEntry` at `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` sa `Assembly-CSharp.dll`.

@@ -3,7 +3,7 @@ title: "PlayerAPI"
 description: "Den globala variabeln PlayerAPI och objekt av typen Player ger tillgång till spelarlistor, kärnparametrar och positioner samt styrning av den lokala spelarens rörelser, teleportering och IK."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
-sourceHash: "29735b42b2a8"
+sourceHash: "d97cf38eb240"
 ---
 
 `PlayerAPI` listar instansens spelare som [Player-objekt](#player) med uppgifter om varje spelares identitet, kärnparametrar och positioner. För den lokala spelaren finns även funktioner för rörelse, teleportering, flygning, avatarbyte och IK-vikter. De flesta av funktionerna omfattas av villkor som rör innehållets ägare och spelarens egna rörelseinställningar. Återanrop när spelare ansluter till eller lämnar instansen beskrivs under [Spelarhändelser](./events#player-events).
@@ -69,9 +69,7 @@ Ett `Player`-objekt representerar antingen den lokala spelaren eller en annan sp
 | `Core.VisemeLoudness : float` | Ljudstyrkan för visemet, från `0.0` till `1.0`. |
 | `Core.DistanceTo : float` | Avståndet i meter till den lokala spelaren, vars eget värde alltid är `0.0`. |
 
-:::note[Kommer i public-nightly]
-Från och med build 27075534 (2026-12-02) följer `Core.GestureLeftIdx` och `Core.GestureRightIdx` respektive avrundat gestvärde även om motsvarande parameter saknas i avatarens Animator Controller. Tidigare uppdaterades värdet bara om parametern fanns. För andra spelare är `Core.CancelEmote` normalt `true` bara när spelaren rör sig medan en emote spelas upp. I övrigt är värdet `false`. Spelet kan ändå sätta värdet till `true` fram till nästa ordinarie uppdatering när avataren visas igen eller i samband med en dödsanimation i strid.
-:::
+`Core.GestureLeftIdx` och `Core.GestureRightIdx` följer respektive avrundat gestvärde även om motsvarande parameter saknas i avatarens Animator Controller. För andra spelare är `Core.CancelEmote` normalt `true` bara när spelaren rör sig medan en emote spelas upp. I övrigt är värdet `false`. Spelet kan ändå sätta värdet till `true` fram till nästa ordinarie uppdatering när avataren visas igen eller i samband med en dödsanimation i strid. Före 2026.4.0 uppdaterades de båda `Idx`-värdena bara om kontrollern deklarerade dem.
 
 #### Gestvärden [#gesture-values]
 

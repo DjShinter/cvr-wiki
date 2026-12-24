@@ -3,7 +3,7 @@ title: "Mga Override Slot at Layer"
 description: "Mga pangalan ng clip override ng Animator (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), mga constant na ginagamit ng engine para sa mga pangalan ng layer, at pag-disable sa mga layer ng kamay habang tumatakbo ang lumang emote."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "3271920252fd"
+sourceHash: "70408c688bcd"
 ---
 
 Sa `AnimatorOverrideController` ng avatar hinahanap ng laro ang mga clip override para sa emote, toggle, pag-upo at animation ng pagkamatay, gamit ang nakatakdang pangalan ng bawat override. May apat ding layer ng Animator na tinutukoy ng laro sa pangalan. Habang tumatakbo ang isang lumang emote, itinatakda ng laro sa `0` ang weight ng `LeftHand` at `RightHand` upang hindi makagambala sa emote ang animation ng mga kamay.
@@ -44,17 +44,18 @@ Galing din sa pangalan ng mga ipinalit na clip ang mga label ng toggle sa menu (
 
 ### `LocSitting` [#locsitting]
 
-Kapag may custom na animation ng pag-upo ang upuan, ginagamit ng `CVRSeat` ang slot na ito. Ganito inilalapat ng `PlayerSetup.SetSittingAnimation(AnimationClip clip)` ang clip.
+Ginagamit ng `CVRSeat` ang slot na ito kapag may custom na animation ng pag-upo ang seat, na nakalagay sa `overrideAnimation` nito. Kapag nagbago ang seat na inuupuan ng manlalaro, inilalapat ito ng `PlayerBase.SetSeat`.
 
 ```csharp
-base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
+if (overrideAnimation != null)
+    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
+else
+    AnimatorManager.RestoreOverrideAnimation("LocSitting");
 ```
 
-Para lamang sa override ang slot na ito. Walang default na clip na ganito ang pangalan sa controller na kasama ng laro.
+Tumatakbo ito sa lahat ng kopya ng avatar, kaya nakikita rin ng ibang manlalaro ang animation ng pag-upo. Tinutukoy ng mga remote na kopya ang seat mula sa sitting flag ng manlalaro at sa movement parent na kinabibilangan nito. Muling inilalapat ang clip kapag nag-load o napalitan ang avatar habang nakaupo pa rin ang manlalaro. Bago ang 2026.4.0, sa lokal na kopya lamang ng avatar inilalapat ang animation ng seat.
 
-:::note[Mga paparating na pagbabago sa public-nightly]
-Simula sa build 27075534 (2026-12-02), inilalagay ng laro ang custom na animation ng upuan sa slot na `LocSitting` ng bawat kopya ng avatar, kaya nakikita rin ito ng ibang manlalaro. Muling inilalapat ng laro ang animation kung mag-load o mapalitan ang avatar habang nakaupo pa rin ang manlalaro.
-:::
+Para lamang sa override ang slot na ito. Walang default na clip na ganito ang pangalan sa controller na kasama ng laro.
 
 ### `Emote3` (animation ng pagkamatay) [#emote3-death-animation]
 

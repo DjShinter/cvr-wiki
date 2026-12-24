@@ -3,12 +3,12 @@ title: CVR 호스트 함수
 description: CVR WASM 모듈의 전체 임포트(Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage)를 정리하고, 함수별로 사용할 수 있는 링커와 접근 검사 조건을 설명합니다.
 tags: [wasm, api, cvr]
 source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
-sourceHash: "0faae41ce16c"
+sourceHash: "95a35387bbbf"
 ---
 
 WASM 스크립트가 플레이어나 프롭을 다루거나 네트워킹과 파일 저장소를 이용할 때 호출하는 CVR 전용 기능은 모두 `CVR` 모듈에서 임포트합니다. 이 모듈은 `Player_fn_GetUserId_1`과 같이 직접 작성한 호스트 함수 226개를 제공합니다. World, WorldSettings, WorldPermissions, FileStorage는 월드 스크립트에만 바인딩되고, 나머지는 월드, 프롭, 아바타 스크립트에 모두 바인딩됩니다. 읽기 접근자는 대부분 `CheckAccess`를 호출하지 않으며, 상태를 바꾸는 함수는 소유자와 범위를 검사합니다.
 
-아래 표는 CCK 4.0.3-Preview.2-WASM(WASM 모듈 0.0.86)과 게임의 2026-11-28 public-scripting 빌드(27001621)를 기준으로 합니다. CCK 모듈은 게임 함수 226개를 모두 게임에서 쓰는 이름 그대로 임포트하며, 게임에 정의가 없는 `CVRClone_*` 임포트도 12개 선언합니다. 따라서 `CVR.CVRClone`을 사용하는 코드는 컴파일되지만 어느 스크립트에서 호출해도 스텁만 실행됩니다. 자세한 동작은 [노출되지 않은 API](not-exposed.md#in-the-module-but-not-callable)에 나와 있습니다.
+아래 표는 CCK 4.0.3-Preview.2-WASM(WASM 모듈 0.0.86)과 게임의 2026-12-08 public-scripting 빌드(27217775, 스크립팅을 지원하는 2026.4.0 정식 릴리스)를 기준으로 합니다. CCK 모듈은 게임 함수 226개를 모두 게임에서 쓰는 이름 그대로 임포트하며, 게임에 정의가 없는 `CVRClone_*` 임포트도 12개 선언합니다. 따라서 `CVR.CVRClone`을 사용하는 코드는 컴파일되지만 어느 스크립트에서 호출해도 스텁만 실행됩니다. 자세한 동작은 [노출되지 않은 API](not-exposed.md#in-the-module-but-not-callable)에 나와 있습니다.
 
 ## 표기와 접근 규칙 [#conventions]
 

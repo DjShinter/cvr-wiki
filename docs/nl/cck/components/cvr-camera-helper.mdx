@@ -2,7 +2,7 @@
 title: "CVR Camera Helper"
 description: "Laat een camera met verschillende vervangende shaders renderen en slaat maximaal één schermafbeelding per seconde op."
 source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
-sourceHash: "a0519e30fce9"
+sourceHash: "adae924607fc"
 ---
 
 De component CVR Camera Helper laat een camera renderen met een vervangende shader en kan schermafbeeldingen uit de rendertextuur van die camera opslaan in de galerij. De component is bedoeld voor handcamera’s, omdat opslaan alleen werkt zolang de lokale speler het bovenliggende pickupobject vasthoudt.
@@ -36,6 +36,8 @@ De component CVR Camera Helper laat een camera renderen met een vervangende shad
 Bij elke `Update` past de component `replacementShaders[selectedShader]` toe met `SetReplacementShader` als de index geldig is. Staat `selectedShader` op `-1`, dan roept de component `ResetReplacementShader` aan.
 
 Het spel voert dit gedrag uit. De versie van de klasse in de CCK bevat alleen de velden en een lege methode `TakeScreenshot()`.
+
+Net als bij elke camera die naar een textuur rendert, voorkomt het spel dat de camera van deze component uitgeschakeld blijft nadat het GameObject uit en weer aan is gezet. Zie [Contentfilters](/cck/content-filtering#cameras-that-render-to-a-texture).
 
 ## Verwante onderwerpen [#related]
 

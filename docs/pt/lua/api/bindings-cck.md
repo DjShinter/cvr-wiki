@@ -3,7 +3,7 @@ title: "Bindings do CCK e do RCC"
 description: "Referência dos componentes do CCK e dos tipos do Realistic Car Controller que os módulos CVR.CCK e RCC expõem a scripts Lua no ChilloutVR."
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
-sourceHash: "3e9728a02135"
+sourceHash: "fd579258c6b3"
 ---
 
 Scripts Lua acessam componentes do CCK e interagem com veículos por meio de dois módulos. A chamada `require("CVR.CCK")` disponibiliza 83 tipos de componentes do CCK, além dos enums e de alguns construtores, enquanto `require("RCC")` expõe 20 tipos do Realistic Car Controller. Na adaptação de scripts antigos, considere que a build atual do jogo já não dá acesso a `CVRAvatarPickupMarker`, a `SpawnablePickupMarker` nem à propriedade `ControlPermission` do reprodutor de vídeo.
@@ -58,9 +58,7 @@ As tabelas a seguir agrupam por função os 83 tipos do CCK que o módulo regist
 | `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Permitem controlar materiais e shaders em tempo de execução (`Type`). |
 | `CVRCustomRenderTextureUpdater` | Atualiza o conteúdo de uma Custom Render Texture (CRT). |
 
-:::note[Prévia na public-nightly]
-Desde a build 27128313 (2026-12-03), o wrapper de `CVRCustomRenderTextureUpdater` expõe a propriedade `updatePeriod : float`, que indica quantos segundos se passam entre atualizações (`0` atualiza a cada quadro). A leitura está disponível para scripts de avatar, prop e mundo em componentes de qualquer proprietário e é vedada a scripts de evento. A escrita só é permitida em componentes do próprio conteúdo em que o script é executado (escopo `SELF`). Consulte [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
-:::
+O wrapper de `CVRCustomRenderTextureUpdater` expõe a propriedade `updatePeriod : float`, que indica quantos segundos se passam entre atualizações (`0` atualiza a cada quadro). A leitura está disponível para scripts de avatar, prop e mundo em componentes de qualquer proprietário e é vedada a scripts de evento. A escrita só é permitida em componentes do próprio conteúdo em que o script é executado (escopo `SELF`). Consulte [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 
 ### Interação [#interaction]
 
@@ -104,8 +102,7 @@ Desde a build 27128313 (2026-12-03), o wrapper de `CVRCustomRenderTextureUpdater
 | `CVRFaceTracking` | Dá acesso aos parâmetros de rastreamento facial. |
 | `CVRParticleSound` | Reproduz som em colisões de partículas. |
 
-:::note[Prévia na public-nightly]
-O wrapper de `CVRFaceTracking` passou a incluir os membros abaixo na build 27075534 (2026-12-02). Assim como nas propriedades que o wrapper já oferecia, a leitura está disponível para scripts de avatar, prop e mundo em componentes de qualquer proprietário e é vedada a scripts de evento. A escrita nas duas propriedades `PauseBuiltIn` é permitida apenas em componentes do próprio conteúdo em que o script é executado (escopo `SELF`), e a função auxiliar estática está disponível em `CCK.CVRFaceTracking`. A página [CVR Face Tracking](/cck/components/cvr-face-tracking) descreve o que esses membros controlam.
+Além dos campos usuais do componente, o wrapper de `CVRFaceTracking` inclui os membros abaixo. A leitura está disponível para scripts de avatar, prop e mundo em componentes de qualquer proprietário, com exceção dos scripts de evento. A escrita nas duas propriedades `PauseBuiltIn` é permitida apenas em componentes do próprio conteúdo em que o script é executado (escopo `SELF`), e a função auxiliar estática está disponível em `CCK.CVRFaceTracking`. A página [CVR Face Tracking](/cck/components/cvr-face-tracking) descreve o que esses membros controlam.
 
 | Membro | Descrição |
 | --- | --- |
@@ -113,8 +110,7 @@ O wrapper de `CVRFaceTracking` passou a incluir os membros abaixo na build 27075
 | `PauseBuiltInGaze : bool` | Propriedade de leitura e escrita que indica se o componente pode pausar o movimento dos olhos realizado pelo jogo ao mapear uma expressão que define a direção do olhar. |
 | `AnySyncExpressions(components, out eyes, out mouth) : bool` | Método estático que retorna verdadeiro se, na última atualização local, ao menos um componente ativo da lista com rastreamento facial habilitado executou a etapa dos olhos (com `FaceMesh` definido e no modo Unified Expressions) ou a etapa da boca (em qualquer um dos modos), em cada caso com os dados de rastreamento correspondentes disponíveis. Os valores de `eyes` e `mouth` indicam quais etapas foram executadas. A verificação exclui as cópias remotas. |
 
-A build 27128313 (2026-12-03) remove os demais membros introduzidos na build 27075534. A remoção afeta `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions` e os métodos estáticos `AnyBlinkingOverride` e `AnyGazeOverride`. Em scripts que usam esses membros na build noturna anterior, remova as referências a eles.
-:::
+Em scripts escritos para builds noturnas anteriores à versão 2026.4.0, remova as referências a `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride` e `AnyGazeOverride`. Esses membros foram removidos antes do lançamento da versão estável.
 
 ### Combate e dano [#combat--damage]
 

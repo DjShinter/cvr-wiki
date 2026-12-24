@@ -1,11 +1,12 @@
 ---
 title: "CVR Pointer"
-description: "Usa um transform como ponteiro de interação para acionar gatilhos das Advanced Avatar Settings, gatilhos de alternância, objetos interativos e contatos."
+description: "Usa um transform como ponteiro para acionar gatilhos de avatares e props. Abrange os ponteiros automáticos, o sistema de colisão sem colliders, seus limites e as configurações que deixaram de funcionar."
+tags: [pointers, triggers, avatars, props, worlds]
 source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
-sourceHash: "9796a4c8069d"
+sourceHash: "c2068a49c010"
 ---
 
-O CVR Pointer permite que um GameObject acione gatilhos. Defina o tipo do ponteiro em `type` e o valor em `value` para que os gatilhos e objetos interativos que aceitam esse tipo reajam à entrada, à permanência ou à saída do ponteiro.
+O CVR Pointer permite que um GameObject acione gatilhos. Defina o tipo do ponteiro em `type` e o valor em `value` para que os gatilhos que aceitam esse tipo reajam à entrada, à permanência ou à saída do ponteiro. Essas regras se aplicam à criação de interações por toque em avatares e props e ajudam a identificar por que uma configuração antiga deixou de responder após a mudança no sistema de colisão da versão 2026r181.
 
 <Badge text="Permitido em avatares, props e mundos" variant="success" />
 
@@ -15,30 +16,139 @@ Cada GameObject aceita apenas um CVR Pointer (`DisallowMultipleComponent`), que 
 
 | Nome | Tipo | Valor padrão | Descrição |
 |---|---|---|---|
-| `type` | `string` | | Rótulo de texto livre. Cada gatilho define os tipos permitidos e só reage aos ponteiros cujos tipos correspondem à lista. |
-| `value` | `float` | `0` | Valor do ponteiro que os gatilhos e receptores de contato podem ler. O campo pode ser animado, e o jogo acompanha as mudanças feitas pela animação. |
+| `type`  | `string` |         | Rótulo usado pelos gatilhos para filtrar ponteiros. A comparação ignora diferenças entre maiúsculas e minúsculas, portanto `LeftHand`, `lefthand` e `LEFTHAND` representam o mesmo tipo. |
+| `value` | `float`  | `0`     | Valor do ponteiro, copiado pelas tarefas configuradas com `SetFromPointer`. O campo pode ser animado. O jogo aplica até mudanças feitas com o ponteiro desativado, assim que ele for reativado. |
 
-## Comportamento [#behaviour]
+## Colisões entre ponteiros e gatilhos [#how-pointers-and-triggers-collide]
 
-Durante a execução, o ponteiro funciona por meio de emissores de contato. Em `Start`, o jogo converte o ponteiro em um ou mais emissores (`PointerToContact.Create`), cada um com o rótulo `type` e o `value` do ponteiro.
+Desde a versão 2026r181, ponteiros e gatilhos deixaram de usar colliders e mensagens de gatilho do Unity. Em `Start`, o jogo converte cada CVR Pointer em emissor de contato (`PointerToContact.Create`) e cada [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) ou [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) em receptor de contato (`TriggerToContact.Create`). O gerenciador `NAK.Contacts.ContactManager` verifica cada emissor ativo contra cada receptor ativo com cálculos geométricos simples em jobs em segundo plano.
 
-A forma do emissor depende dos demais componentes do GameObject. Se houver um collider, o emissor assume a forma dele, e o jogo desativa o collider, exceto se outro componente ainda puder precisar dele. Sem collider, o jogo usa um pequeno emissor pontual. Com um Particle System, as partículas funcionam como ponteiro por meio de um pool de dois emissores esféricos de raio `0.5`. Quando o ponteiro está abaixo de um [CVR Spawnable](cvr-spawnable) na hierarquia, o jogo vincula o proprietário do ponteiro ao objeto desse componente.
+A verificação ocorre uma vez por quadro renderizado, após o ajuste das posições pelas constraints. Os resultados são aplicados antes da execução dos componentes Animator no quadro seguinte. A verificação deixou de depender do passo da simulação física, e as tarefas de saída passaram a disparar de forma confiável.
 
-Sempre que o `value` do ponteiro muda, por exemplo por efeito de uma animação, os emissores recebem o novo valor. Como o jogo preenche as propriedades `OwnerId` e `SourceContentType` ao criar o ponteiro em tempo de execução, mantenha os valores definidos pelo jogo.
+As camadas e a matriz de colisão do Unity ficam fora da verificação. Para que o ponteiro interaja com o gatilho, as três condições precisam ser atendidas.
 
-:::caution[MagicaCloth]
-O Inspector do CCK exibe um erro quando há um componente MagicaCloth no GameObject do ponteiro ou em um GameObject pai, pois, nesse caso, o ponteiro pode deixar de funcionar como esperado.
-:::
+1. As formas se sobrepõem.
+2. A regra de propriedade permite a interação. Um ponteiro do mesmo avatar ou prop só conta se o gatilho permitir interação com o próprio conteúdo. Ponteiros de outros conteúdos só contam se o gatilho os aceitar. Gatilhos de avatar usam `isLocalInteractable` e `isNetworkInteractable`, enquanto gatilhos de props sempre permitem os dois casos.
+3. Os tipos correspondem. Um gatilho sem filtro aceita qualquer ponteiro. Se houver filtro, pelo menos uma entrada precisa corresponder a um dos tipos do ponteiro.
+
+Quando vários ponteiros se sobrepõem ao mesmo gatilho, apenas um aciona as tarefas de entrada e permanência em cada quadro. Todos os clientes que detectam a mesma sobreposição escolhem o mesmo ponteiro. As tarefas de saída continuam executando para cada ponteiro que sai.
+
+### Formas [#shapes]
+
+O sistema de contatos aceita esferas, cápsulas e caixas. Ponteiros só podem usar esferas ou cápsulas. O jogo lê apenas o primeiro collider no GameObject e determina a forma conforme a tabela.
+
+| Collider no GameObject | Forma do ponteiro | Forma do gatilho |
+|----------------------------|-----------------|-----------------|
+| Nenhum | Ponto na origem do GameObject (esfera de raio `0`) | Caixa definida por `areaOffset` e `areaSize` |
+| Sphere Collider | Mesma esfera | Mesma esfera |
+| Capsule Collider | Mesma cápsula | Mesma cápsula |
+| Box Collider | Cápsula ao longo do lado maior, com raio igual à metade do lado menor | Mesma caixa |
+| Mesh Collider ou outro tipo | Cápsula ajustada aos limites do collider | Cápsula ajustada aos limites do collider |
+
+As formas acompanham a posição, a rotação e a escala do GameObject. Esferas e cápsulas usam a média dos três eixos de escala. Caixas são dimensionadas eixo a eixo.
+
+Depois de ler o collider, o jogo o desativa, a menos que o GameObject também tenha um [CVR Pickup Object](/cck/components/cvr-pickup-object), [CVR Interactable](/cck/components/cvr-interactable), [Physics Influencer](/cck/components/physics-influencer) ou [CVR Movement Parent](/cck/components/cvr-movement-parent) que possa precisar dele. O jogo não gera colliders do Unity para os próprios ponteiros e gatilhos.
+
+### Correspondência de tipos [#type-matching]
+
+A comparação entre os tipos de ponteiro e os filtros de gatilho ignora diferenças entre maiúsculas e minúsculas. Os filtros só existem no modo avançado (`useAdvancedTrigger`). No modo simples, o gatilho aceita qualquer ponteiro. Em gatilhos de avatar, `allowedPointer` tem prioridade quando contém entradas, e `allowedTypes` só é usado quando a primeira lista está vazia. Gatilhos de props só filtram por `allowedTypes`. Cada lista é limitada às primeiras 16 entradas. Um ponteiro com `type` vazio só corresponde a gatilhos sem filtro ou que listem aquele ponteiro específico em `allowedPointer`.
+
+### Ponteiros de partículas [#particle-pointers]
+
+Quando o GameObject também tem um Particle System, as partículas assumem a função de ponteiro. Para cada gatilho com `allowParticleInteraction` ativado, o jogo adiciona um collider de gatilho oculto e o registra no módulo Trigger de cada ponteiro de partículas. Ative o módulo e defina Enter como Callback, pois o jogo não faz essa configuração. Quando partículas entram em um desses colliders, o jogo copia as duas primeiras para dois ponteiros esféricos cujos tamanhos dependem do tamanho das partículas e do valor de Radius Scale do módulo. Os ponteiros ficam ativos por 10 quadros. Como ainda dependem dos eventos de gatilho de partículas do Unity e têm custo maior que ponteiros comuns, use-os com moderação.
+
+## Ponteiros automáticos de avatares [#pointers-on-every-avatar]
+
+Desde a versão 2026r181, o jogo adiciona ponteiros a todo avatar humanoide ao carregar, inclusive o local. Esses ponteiros ficam em objetos ocultos subordinados aos ossos e não podem ser alterados. Para que um gatilho reaja a eles, inclua os tipos em `allowedTypes`. Cada ponteiro tem vários tipos, o que permite selecionar um grupo inteiro (`Finger`) ou uma parte específica (`LeftIndex`).
+
+| Ponteiro | Tipos | Forma e posição |
+|---------|-------|---------------------|
+| Cabeça | `Head` | Esfera apoiada no osso da cabeça, dimensionada pelo ponto mais alto entre os olhos, o ponto de visão e o ponto de voz |
+| Tronco | `Torso` | Cápsula da coluna até o pescoço, no osso do peito |
+| Mão esquerda | `Hand`, `LeftHand`, `Grab` durante a empunhadura | Cápsula do pulso ao longo da palma |
+| Mão direita | `Hand`, `RightHand`, `Grab` durante a empunhadura | Cápsula do pulso ao longo da palma |
+| Pé esquerdo | `Foot`, `LeftFoot` | Cápsula do osso do pé até os dedos |
+| Pé direito | `Foot`, `RightFoot` | Cápsula do osso do pé até os dedos |
+| Boca | `Mouth` | Esfera de raio aproximado de 2 cm na posição da voz |
+| Indicador esquerdo | `Finger`, `LeftIndex`, `Index` | Cápsula no segmento da ponta do dedo |
+| Dedo médio esquerdo | `Finger`, `LeftMiddle` | Cápsula no segmento da ponta do dedo |
+| Anelar esquerdo | `Finger`, `LeftRing` | Cápsula no segmento da ponta do dedo |
+| Dedo mínimo esquerdo | `Finger`, `LeftLittle` | Cápsula no segmento da ponta do dedo |
+| Indicador direito | `Finger`, `RightIndex`, `Index` | Cápsula no segmento da ponta do dedo |
+| Dedo médio direito | `Finger`, `RightMiddle` | Cápsula no segmento da ponta do dedo |
+| Anelar direito | `Finger`, `RightRing` | Cápsula no segmento da ponta do dedo |
+| Dedo mínimo direito | `Finger`, `RightLittle` | Cápsula no segmento da ponta do dedo |
+
+O jogo não adiciona ponteiros aos polegares e ignora partes sem os ossos necessários. O tronco precisa dos ossos da coluna e do pescoço, cada mão precisa do polegar e da base de pelo menos um dedo, e cada pé precisa de um osso dos dedos do pé ou de um filho cujo nome contenha `toe` ou `_end`. Avatares Generic, que não são humanoides, não recebem esses ponteiros. O `value` dos ponteiros automáticos é `1`, portanto tarefas `SetFromPointer` acionadas por eles gravam `1`.
+
+Como esses ponteiros pertencem ao próprio avatar, também podem acionar os gatilhos do avatar local com `isLocalInteractable` ativado. Assim, um gatilho em modo simples ou em modo avançado com filtros vazios dispara quando a mão, a cabeça ou os dedos do próprio avatar encostam nele. Configure uma lista em `allowedTypes` para restringir esse comportamento.
+
+### Ponteiro de empunhadura [#the-grab-pointer]
+
+`Grab` fica ativo para uma mão apenas enquanto ela conta como empunhada. O cliente local usa o valor do gesto para determinar esse estado. A empunhadura conta quando `GestureLeft` ou `GestureRight` está entre `0.5` e `1`, ou seja, quando o punho analógico está pelo menos meio fechado. Consulte [Gestos das mãos](/avatars/hand-gestures). Quando dados de rastreamento esquelético controlam os dedos, o jogo também considera a mão empunhada se os cinco dedos estiverem dobrados pelo menos até a metade. Os demais jogadores recebem o estado pela rede e veem a mesma empunhadura.
+
+Antes da versão 2026r181, o ponteiro local de empunhadura seguia a entrada de empunhadura. Com a mudança, o ponteiro da mão esquerda também funciona no modo Desktop sempre que o gesto fecha o punho.
+
+## Limites [#limits]
+
+O sistema de colisão tem capacidades fixas. Cada ponteiro e gatilho ativo entra na contagem, inclusive os ponteiros gerados nos avatares.
+
+| Escopo | Limite |
+|------|-------|
+| Avatar local | 256 ponteiros e gatilhos ativos |
+| Avatar de cada outro jogador | 64 ponteiros ativos |
+| Cada prop | 64 ponteiros e gatilhos ativos |
+| Mundo | Sem limite próprio, compartilha o total da cena |
+| Cena inteira | 4096 ponteiros e gatilhos ativos |
+| Entradas de filtro por gatilho | 16 (`allowedTypes` ou `allowedPointer`) |
+| Ponteiro de partículas | Conta como 2 ponteiros e converte até 2 partículas em ponteiros por evento de gatilho |
+| Pares de ponteiro e gatilho por quadro | 512 na cena inteira, com prioridade para pares que já se tocam |
+
+Gatilhos de avatar existem apenas na cópia local do próprio avatar. As cópias dos demais jogadores contêm apenas ponteiros. O limite de 64 nessas cópias inclui até 15 ponteiros gerados automaticamente. Considere essa contagem ao planejar os ponteiros que outros jogadores precisarão usar.
+
+Quando um avatar ou prop passa do limite, o jogo cancela o registro mais antigo entre os ponteiros e gatilhos ativos do conteúdo para abrir espaço. Com isso, outro ponteiro ou gatilho do mesmo conteúdo deixa de responder sem aviso. Quando a cena inteira chega a 4096, o jogo deixa de adicionar ponteiros e gatilhos.
+
+## Configurações afetadas pela mudança no sistema de colisão [#setups-that-stopped-working]
+
+O jogo converte o conteúdo antigo automaticamente. Algumas configurações dependiam do sistema de gatilhos do Unity e deixaram de funcionar na versão 2026r181.
+
+### Um ponteiro aciona o gatilho no mesmo GameObject? [#pointer-and-trigger-on-the-same-gameobject]
+
+Alguns avatares colocavam um ponteiro e um gatilho no mesmo GameObject e dependiam da camada definida no envio e da troca de camada durante a filtragem para evitar que os dois interagissem. Como o sistema deixou de considerar as camadas, o ponteiro passou a acionar o gatilho sempre que ele permite interação com o próprio conteúdo.
+
+Passe o gatilho para o modo avançado, liste em `allowedTypes` apenas os tipos que devem acioná-lo e atribua outro tipo ao ponteiro no mesmo objeto. Se o gatilho do avatar só deve reagir a outros jogadores, desative `isLocalInteractable` para reproduzir o efeito que a configuração de camada produzia. Como os gatilhos de props sempre aceitam os ponteiros do próprio prop, nesses casos use o filtro de tipos.
+
+### A forma de um collider personalizado ou Mesh Collider mudou? [#custom-or-mesh-collider-shapes]
+
+Usar um collider próprio no gatilho nunca foi um recurso previsto. No sistema de gatilhos do Unity, colliders de malha e vários colliders no mesmo objeto pareciam funcionar, pois cada collider gerava eventos próprios de entrada e saída. O jogo agora lê apenas o primeiro collider e aproxima colliders de malha com uma cápsula ao redor de seus limites.
+
+Use um Sphere Collider, Capsule Collider ou Box Collider por gatilho e apenas Sphere Collider ou Capsule Collider para ponteiros. Outra opção é remover o collider e dimensionar o gatilho com `areaSize` e `areaOffset`. Se a forma for irregular, divida-a entre vários gatilhos em GameObjects filhos e considere os limites descritos acima.
+
+### Um objeto que usava o collider gerado deixou de responder? [#pickups-and-interactables-that-used-the-generated-collider]
+
+Ponteiros e gatilhos geravam um collider do Unity, do qual alguns objetos interativos ou que podiam ser pegos no mesmo GameObject dependiam. Com a remoção desse collider, esses objetos podem deixar de responder, e um objeto antes acessível pela empunhadura pode deixar de ser pego. O jogo mantém ativo o collider adicionado para o objeto que pode ser pego, mas o ponteiro ou gatilho também passa a usar a forma dele, o que pode mudar o comportamento de ambos.
+
+Adicione um collider próprio ao objeto interativo ou que pode ser pego e mova o ponteiro ou gatilho para um GameObject filho, de modo que as duas formas fiquem independentes.
 
 ## Componentes que usam o ponteiro [#consumers]
 
 | Componente | Uso do ponteiro |
 |---|---|
-| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Só reage aos tipos de ponteiro permitidos. |
-| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Aplica o mesmo filtro às interações de alternância. |
-| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Aplica o mesmo filtro aos ponteiros que alteram os valores sincronizados do prop. |
-| [CVR Interactable](cvr-interactable) | Os gatilhos acionados por ponteiro podem restringir os tipos aceitos aos da lista `allowedPointer`. |
+| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Receptor de contato no avatar local. Filtra por `allowedPointer` ou `allowedTypes`. |
+| [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) | Receptor de contato em props. Filtra por `allowedTypes` e altera valores sincronizados. |
+| [CVR Interactable](/cck/components/cvr-interactable) | On Pointer Enter e On Pointer Exit ainda usam eventos de gatilho do Unity. Eles só detectam ponteiros cujo GameObject mantém um collider ativo, conforme descrito na seção de formas. Os ponteiros gerados nos avatares não têm collider. A comparação de `allowedTypes` é exata e distingue maiúsculas de minúsculas. |
+| [CVR Toggle State Trigger](/cck/components/cvr-toggle-state-trigger) | A build atual do jogo não executa nenhuma ação para esse componente. |
+
+## Testes [#testing]
+
+Os gizmos em tempo de execução nas configurações Experimental podem desenhar ponteiros e gatilhos. Quando ativos, mostram a forma e a lista de tipos de todos os ponteiros e gatilhos a até 15 m da câmera, inclusive os gerados nos avatares. Use os gizmos para identificar por que uma interação não dispara.
+
+O jogo preenche as propriedades `OwnerId` e `SourceContentType` em tempo de execução ao carregar o conteúdo. Mantenha os valores definidos pelo jogo.
+
+:::caution[MagicaCloth]
+O Inspector do CCK exibe um erro quando há um componente MagicaCloth no GameObject do ponteiro ou em um GameObject pai, pois, nesse caso, o ponteiro pode deixar de funcionar como esperado.
+:::
 
 ## Tópicos relacionados [#related]
 
-A implementação está nos tipos `ABI.CCK.Components.CVRPointer` e `NAK.Contacts.PointerToContact` em `Assembly-CSharp.dll`. Para configurar as interações com ponteiros, consulte [CVR Interactable](cvr-interactable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) e [CVR Toggle State Trigger](cvr-toggle-state-trigger).
+A implementação está nos tipos `ABI.CCK.Components.CVRPointer`, `NAK.Contacts.PointerToContact`, `NAK.Contacts.TriggerToContact`, `NAK.Contacts.ContactConversion`, `NAK.Contacts.ContactsTools` e `NAK.Contacts.ContactManager`, em `Assembly-CSharp.dll`. Para configurar interações, consulte [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger), [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) e [Gestos das mãos](/avatars/hand-gestures).

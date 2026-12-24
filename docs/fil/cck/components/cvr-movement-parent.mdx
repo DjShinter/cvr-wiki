@@ -2,7 +2,7 @@
 title: "CVR Movement Parent"
 description: "Pinananatili ang manlalaro sa ibabaw ng gumagalaw na platform at ipinapasa sa manlalaro ang velocity ng platform, pati ang rotation kung pinagana ito."
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
-sourceHash: "affb63474c36"
+sourceHash: "a147799484ed"
 ---
 
 Ilagay ang CVR Movement Parent sa collider ng gumagalaw na platform upang sumabay sa galaw nito ang mga manlalarong nakatayo roon. Nakukuha ng mga manlalaro ang velocity ng platform at maaari rin silang umikot kasabay nito.
@@ -55,9 +55,7 @@ Para sa mga remote na user, nakapirmi sa platform ang posisyon ng manlalarong na
 
 Nagmamana ang class sa laro mula sa `RelativeSyncedBehaviour`, na nangangasiwa sa pag-sync ng posisyon ng manlalaro batay sa platform. Sa `Start`, itinatakda ng class ang `ApplyRelativeRotation` ayon sa `orientationMode`, kaya sumusunod lamang ang rotation sa mode na `RotateWithParent`. Itinatakda rin nito sa true ang `OnlyApplyRelativeHeading` kung walang [Gravity Zone](gravity-zone) sa parehong GameObject. Direksiyon lang ng harap (yaw) ang namamana sa ganitong sitwasyon, samantalang buong rotation ang namamana kung may Gravity Zone.
 
-:::note[Mga paparating na pagbabago sa public-nightly]
-Mula sa build 27075534 (2026-12-02), kung may higit sa isang marker para sa relatibong pag-sync sa iisang GameObject (mga CVR Movement Parent o mga upuang ginawa ng action na Sit At Position), idinaragdag sa path ng object ang index ng bawat marker sa hanay ng mga component na iyon upang mabuo ang ID nito. Ang pagkakasunod ng mga component sa object ang nagtatakda ngayon ng ID ng bawat marker. Dati, iisang path ang hina-hash para sa lahat ng marker at gumagamit ng inusog na ID ang mga kasunod.
-:::
+Hash ng object path ang ID na ginagamit upang maitugma ang marker sa parehong object sa bawat client. Kapag may higit sa isang relative sync marker sa iisang GameObject, gaya ng movement parent o seat na ginawa ng Sit At Position action, idinaragdag sa path ng bawat marker ang index nito sa pangkat ng mga component na iyon. Kaya ang pagkakasunod ng mga component sa object ang batayan ng ID ng bawat marker. Panatilihin ang parehong pagkakasunod upang manatili ang mga ID sa mga susunod na upload. Bago ang 2026.4.0, iisang path ang hina-hash para sa lahat ng marker sa object at gumagamit ng inusog na ID ang mga kasunod na marker.
 
 Sa huli, inaalis ng component ang sarili nito kapag nasa ilalim ng lokal na `PlayerSetup`, kaya hindi ito kailanman tumatakbo sa avatar na suot ng lokal na manlalaro. Gumagana pa rin ang mga kopya nito sa mga remote na manlalaro.
 

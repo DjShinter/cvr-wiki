@@ -3,7 +3,7 @@ title: "Zdarzenia"
 description: "Funkcje obsługi zdarzeń Lua wywoływane w odpowiedzi na zdarzenia MonoBehaviour z Unity i zdarzenia gry ChilloutVR."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "e488b9d20509"
+sourceHash: "c58439b4a9af"
 ---
 
 Aby obsłużyć zdarzenie, zdefiniuj funkcję globalną o jego nazwie, a gra wywoła ją, gdy zdarzenie nastąpi. Zdarzenia gry dotyczą graczy, avatarów, połączenia z instancją, propów oraz przełączania trybu VR. Drugą grupę stanowią zdarzenia Unity, które komponent `CVRLuaClientBehaviour` przekazuje tylko wtedy, gdy jest aktywny i włączony.
@@ -28,9 +28,7 @@ Funkcja obsługi zdarzenia musi być globalna, choć inne skrypty nie mogą jej 
 | `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Argumenty: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Gdy gra wczyta avatar innego gracza. |
 | `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Argumenty: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Gdy gra usunie avatar innego gracza. |
 
-:::note[Nowości w gałęzi public-nightly]
-Od buildu 27128313 (2026-12-03), gdy gra czeka na pierwszą pozę gracza i ustawienia jego avatara, zdalna kopia avatara pozostaje nieaktywna przez cały czas oczekiwania. Gra wywołuje `OnRemotePlayerAvatarLoaded` dopiero po zakończeniu oczekiwania. Jeśli w tym czasie dotrze pełny zestaw synchronizowanych parametrów, gra przed wywołaniem zdarzenia sprawdzi, czy zestaw odpowiada układowi parametrów avatara, i zastosuje go tylko w razie zgodności. Samo zdarzenie nie potwierdza więc, że parametry zostały zsynchronizowane.
-:::
+Gdy gra czeka na pierwszą pozę gracza i ustawienia jego avatara, zdalna kopia avatara pozostaje nieaktywna przez cały czas oczekiwania. Gra wywołuje `OnRemotePlayerAvatarLoaded` dopiero po zakończeniu oczekiwania. Jeśli w tym czasie dotrze pełny zestaw synchronizowanych parametrów, gra przed wywołaniem zdarzenia sprawdzi, czy zestaw odpowiada układowi parametrów avatara, i zastosuje go tylko w razie zgodności. Samo zdarzenie nie potwierdza więc, że parametry zostały zsynchronizowane.
 
 ### Zdarzenia instancji [#instances-events]
 

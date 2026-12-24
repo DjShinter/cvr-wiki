@@ -3,7 +3,7 @@ title: "오버라이드 슬롯과 레이어"
 description: "Animator의 클립 오버라이드 이름(Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting)과 레이어 이름 상수, 레거시 이모트 재생 중에 손 레이어를 제어하는 방식을 설명합니다."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "3271920252fd"
+sourceHash: "70408c688bcd"
 ---
 
 게임은 이모트, 토글, 착석 애니메이션과 사망 애니메이션을 적용할 때 아바타의 `AnimatorOverrideController`에서 용도별로 정해진 클립 오버라이드 이름을 찾습니다. Animator 레이어 네 개도 이름으로 참조하는데, 레거시 이모트가 재생되는 동안에는 손동작이 이모트에 영향을 주지 않도록 `LeftHand`와 `RightHand` 레이어의 가중치를 `0`으로 설정합니다.
@@ -44,17 +44,18 @@ sourceHash: "3271920252fd"
 
 ### `LocSitting` [#locsitting]
 
-좌석에 커스텀 착석 애니메이션이 지정되어 있으면 `CVRSeat`가 이 슬롯을 사용하며, `PlayerSetup.SetSittingAnimation(AnimationClip clip)`에서 다음과 같이 클립을 지정합니다.
+좌석에 커스텀 착석 애니메이션(`overrideAnimation`)이 지정되어 있으면 `CVRSeat`는 이 슬롯을 사용합니다. 플레이어가 앉은 좌석이 바뀌면 `PlayerBase.SetSeat`가 다음과 같이 적용합니다.
 
 ```csharp
-base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
+if (overrideAnimation != null)
+    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
+else
+    AnimatorManager.RestoreOverrideAnimation("LocSitting");
 ```
 
-이 슬롯은 오버라이드 대상으로만 쓰이며, 게임의 기본 컨트롤러에는 이 이름의 기본 클립이 없습니다.
+모든 클라이언트에서 착석한 플레이어의 아바타에 이 동작을 적용하므로 다른 플레이어에게도 착석 애니메이션이 보입니다. 원격 복사본은 착석 플래그와 플레이어가 연결된 이동 부모를 바탕으로 좌석을 찾습니다. 계속 앉아 있는 동안 아바타를 불러오거나 교체하면 클립을 다시 적용합니다. 2026.4.0 이전에는 착석한 플레이어의 로컬 아바타에만 좌석 애니메이션을 적용했습니다.
 
-:::note[public-nightly 반영 예정]
-빌드 27075534(2026-12-02)부터 게임은 모든 클라이언트에서 착석한 플레이어의 아바타에 있는 `LocSitting` 슬롯에 좌석의 커스텀 착석 애니메이션을 적용하므로, 다른 플레이어에게도 같은 동작이 보입니다. 계속 앉아 있는 동안 아바타를 불러오거나 교체하면 게임이 착석 애니메이션을 다시 적용합니다.
-:::
+이 슬롯은 오버라이드 대상으로만 쓰이며, 게임의 기본 컨트롤러에는 이 이름의 기본 클립이 없습니다.
 
 ### `Emote3` 사망 애니메이션 오버라이드 [#emote3-death-animation]
 

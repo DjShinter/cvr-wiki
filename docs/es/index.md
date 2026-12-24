@@ -2,7 +2,7 @@
 title: cvr.wiki
 description: Referencia no oficial para la creación de contenido en ChilloutVR, con documentación sobre los componentes del CCK, los avatares y los scripts de WASM y Lua.
 tags: [cvr, overview]
-sourceHash: "a633c58d0920"
+sourceHash: "5d5b610eb5d4"
 ---
 
 cvr.wiki es una referencia no oficial para la creación de avatares, props, mundos y scripts de ChilloutVR. Las páginas se contrastan con la versión actual del CCK (4.0.3) y con la del juego. La tabla reúne las secciones de la guía para facilitar la consulta según el tipo de contenido o la tarea.
@@ -22,4 +22,4 @@ cvr.wiki es una referencia no oficial para la creación de avatares, props, mund
 
 El contenido se coteja con los paquetes del CCK y del CCK de WASM tal como se distribuyen, así como con la versión actual del juego. Cuando conviene consultar la clase documentada, la página indica su nombre en el campo `source:`, por ejemplo `ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)`, para que se pueda localizar directamente.
 
-cvr.wiki no está afiliada a Alpha Blend Interactive.
+cvr.wiki no está afiliada a Disconeering LLC, la empresa responsable de ChilloutVR, ni al ChilloutVR Team.

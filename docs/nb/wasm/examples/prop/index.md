@@ -2,7 +2,7 @@
 title: Eksempler for propper
 description: "Muligheter, begrensninger og anbefalte fremgangsmåter for WASM-skript på propper."
 tags: [wasm, examples, prop]
-sourceHash: "e6a9eda3d479"
+sourceHash: "8fc481508a6d"
 ---
 
 Et propskript kjører på hver klient som laster inn proppen, og tilgangskontrollen tillater bare skriving i proppens eget hierarki. Verdenen, avatarene og andre propper ligger utenfor dette tilgangsområdet. Klienten til spilleren som satte ut proppen, har eierkonteksten `Self` og kan fjerne proppen. Når proppen forsvinner, nullstilles hele skripttilstanden.
@@ -17,7 +17,7 @@ Propper og verdener deler bindingene for `LocalPlayer` og `LocalPlayer.Character
 
 ## Begrensninger for propskript [#what-prop-scripts-cannot-do]
 
-`FileStorage`, `WorldPermissions`, `WorldSettings` og `World` har bare bindinger for verdener, så kall til dem i en propmodul ender i stuber uten virkning. Unity-typene som er forbeholdt verdener, er også utilgjengelige (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`). Propskript kan heller ikke opprette objekter, siden `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` og alle teksturkonstruktører er stuber i propkonteksten.
+`FileStorage`, `WorldPermissions`, `WorldSettings` og `World` har bare bindinger for verdener, så kall til dem i en propmodul går til stubber uten virkning. Unity-typene som er forbeholdt verdener (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`), er også utilgjengelige, med unntak av én overlastet variant av `Graphics.DrawMeshInstanced` og `RenderParams.lightProbeProxyVolume`. Kall til `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` og teksturkonstruktørene går til stubber i propskript. Unntakene er `new PhysicMaterial(...)` og varianten av `new Texture2D(...)` med åtte argumenter, som får bindinger for propper gjennom spillets kompatibilitetsimporter for Unity 2022.
 
 Siden bindingen for `Prop.Destroy()` krever eierkonteksten `Self`, kan bare den virtuelle maskinen til spilleren som satte ut proppen, og verdensskript gjøre kallet. Propskript kan bare endre verdier i Transform-komponenter innenfor proppens eget hierarki. Skriving av inndata med `CVRInput.Set*` virker bare i virtuelle maskiner for verdener.
 

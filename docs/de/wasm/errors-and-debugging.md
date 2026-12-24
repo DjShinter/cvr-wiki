@@ -3,7 +3,7 @@ title: Compilerfehler und Debugging
 description: "Fehlerdiagnose für WASM-Skripte in ChilloutVR anhand der Kennungen des Skriptvalidators, der Build-Fehler in Unity und der Meldungen im Spiellog."
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "bd832f3ae8cf"
+sourceHash: "6f0f56cc9bef"
 ---
 
 Fehler in WASM-Skripten fallen an drei Stellen auf. Der Skriptvalidator auf cvr.wiki meldet Diagnosen des C#-Compilers (`CS` und `WASM`) sowie Verstöße gegen ChilloutVR-Regeln (`CVR`). Die Unity-Konsole zeigt Fehler beim Erstellen des Moduls mit dem CCK, während das Spiel Meldungen zur Laufzeit in `Player.log` schreibt. Zuerst sollten alle Validatorfehler behoben und anschließend die Build-Fehler in der Unity-Konsole untersucht werden. Lässt sich das Skript kompilieren, funktioniert aber im Spiel nicht, sollte `Player.log` vor dem nächsten Spielstart gesichert werden.
@@ -121,7 +121,7 @@ Im Hauptmenü befindet sich die Schaltfläche „Open Logs Folder“ unter Setti
 
 ### Aufbau der Logeinträge [#what-the-log-looks-like]
 
-Die Meldungen des Spiels enthalten einen Zeitstempel und die Methode, aus der die Meldung stammt, etwa `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Bei Einträgen aus Unitys Klasse `Debug` fehlt der Zeitstempel. Häufig folgen darauf einige Zeilen des Stacktraces.
+Die Meldungen des Spiels enthalten einen Zeitstempel und die Methode, aus der die Meldung stammt, etwa `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.` Bei Einträgen aus Unitys Klasse `Debug` fehlt der Zeitstempel. Häufig folgen darauf einige Zeilen des Stacktraces.
 
 `Debug.Log`, `Debug.LogWarning` und `Debug.LogError` sind in allen Inhaltstypen gebunden und übergeben den Text unverändert an Unitys `Debug.Log`, `LogWarning` und `LogError`. Da aus der Zeile nicht hervorgeht, welches Skript sie geschrieben hat, sollte jede Meldung mit einem durchsuchbaren Kürzel wie `[Door]` beginnen. Eine Meldung, die nur bestätigt, dass der Code bis zu einer bestimmten Stelle ausgeführt wurde, reicht zur Diagnose oft nicht aus. Aussagekräftiger sind Werte, von denen das Skript abhängt, etwa der Besitzerkontext, Spieler-IDs oder das Ergebnis von `WorldPermissions.CurrentPermissions`.
 

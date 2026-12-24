@@ -3,7 +3,7 @@ title: Недоступные API
 description: Недоступные для скриптов WASM API в CCK 4.0.3-Preview.2-WASM, результаты их вызова в CVR и возможные замены.
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "e901ebcda76f"
+sourceHash: "44e37b56b9ce"
 ---
 
 Скриптам WASM доступны только привязанные члены типов Unity, функции хоста `CVR` и несколько заглушек WASI. За пределами этого набора вызов либо не компилируется из-за отсутствия объявления в среде выполнения модуля, либо связывается с пустой заглушкой, которая возвращает нулевые значения. Ниже разобраны наиболее частые ограничения и указано, чем можно заменить недоступные вызовы.
@@ -62,9 +62,9 @@ sourceHash: "e901ebcda76f"
 
 | Группа | API |
 | --- | --- |
-| Создание объектов | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, конструкторы текстур и текстур рендеринга, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
+| Создание объектов | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, конструкторы текстур рендеринга и все конструкторы текстур, кроме `Texture2D` с восемью аргументами, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
 | Запись глобальных настроек | `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, настройки теней в `QualitySettings`, данные и связи NavMesh |
-| GPU и прямая отрисовка | `Graphics.Blit` и все перегрузки `Graphics.DrawMeshInstanced`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, конструкторы `RenderParams`, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
+| GPU и прямая отрисовка | `Graphics.Blit` и все перегрузки `Graphics.DrawMeshInstanced`, кроме перегрузки с двенадцатью аргументами, последний из которых имеет тип `LightProbeProxyVolume`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, конструкторы `RenderParams`, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
 | Ввод и аватары | `Input`, `AvatarBuilder` |
 | API миров CVR | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
 
@@ -72,36 +72,28 @@ sourceHash: "e901ebcda76f"
 
 ## Почему вызовы API не работают после успешной компиляции? [#in-the-module-but-not-callable]
 
-Из-за расхождений между модулем WASM для CCK и сборкой игры компилятор принимает некоторые вызовы, которые не работают ни в одном контексте.
+Из-за расхождений между модулем WASM для CCK и сборкой игры некоторые имена API недоступны ни в одном контексте.
 
 | API | Поведение в текущей сборке игры |
 | --- | --- |
 | `CVR.CVRClone` (`Create`, `GetCloneRoot`, `SetPosition` и остальные члены) | Модуль объявляет этот API, но импорты `CVRClone_*` отсутствуют в обоих компоновщиках. В мирах, предметах и аватарах любой вызов попадает в заглушку. Метод `Create` возвращает объект с дескриптором `0`, и копия не создаётся. |
-| `UnityEngine.PhysicsMaterial` и `PhysicMaterial` | Игра привязывает `PhysicsMaterial`, но модуль знает только имя `PhysicMaterial` из Unity 2022. Код с `PhysicsMaterial` не компилируется. В текущей сборке игры привязки `PhysicMaterial` уже нет, поэтому все вызовы `PhysicMaterial` попадают в заглушку. Скрипты не могут создавать или менять физические материалы. Назначайте их коллайдерам в редакторе. |
+| `UnityEngine.PhysicsMaterial` | Игра привязывает `PhysicsMaterial` из Unity 6, но модуль содержит только имя `PhysicMaterial` из Unity 2022, поэтому код с `PhysicsMaterial` не компилируется. Используйте `PhysicMaterial`. Импорты для совместимости перенаправляют обращения к `PhysicsMaterial`, поэтому в мирах и предметах работают `new PhysicMaterial()`, свойства трения и упругости, а также назначение материала коллайдеру в собственном контенте скрипта (см. [Имена из Unity 2022](#unity-2022-names)). |
 | `Player.SetOriginPosition`, `Player.SetOriginRotation` | Привязаны, но всегда выбрасывают `NotImplementedException`. Используйте `LocalPlayer.CharacterController.SetPosition` и `SetRotation`. |
 | `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | Привязаны для миров, но всегда выбрасывают `NotImplementedException`. В предметах и аватарах это заглушки. |
 
-## API Unity 2022 без привязок в текущей сборке [#unity-2022-names-the-game-no-longer-binds]
+## Имена из Unity 2022 [#unity-2022-names]
 
-Модуль WASM для CCK сгенерирован на основе прежнего набора привязок игры для Unity 2022 и до сих пор содержит эти объявления. В текущей сборке набор удалён, поэтому в обоих компоновщиках больше нет 125 функций хоста. Скрипт с таким вызовом всё ещё компилируется и загружается, но в мирах, предметах и аватарах вызов ничего не делает: пустая заглушка без ошибки возвращает `0`, `false`, нулевой вектор или объект с дескриптором `0`. Для новых имён, появившихся у части этих членов в Unity 6 (`linearVelocity`, `linearDamping`, `angularDamping`, `textWrappingMode`), привязок тоже нет. В [справочнике типов](/wasm/api/types/) для каждого такого члена указано, что вызов ничего не делает. Эти вызовы также отмечает [валидатор](../validator.mdx).
+Модуль WASM для CCK сгенерирован на основе Unity 2022 и содержит имена из этой версии (`Rigidbody.velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial`, `OffMeshLink` и другие), а игра работает на Unity 6. Для совместимости игра регистрирует импорты из класса `WasmScripting.Bindings.Legacy2022.Legacy2022Links` в `Assembly-CSharp.dll` в обоих компоновщиках. Благодаря этим импортам прежние имена работают в мирах и предметах с обычными проверками доступа. Например, обращения к `velocity`, `drag` и `angularDrag` перенаправляются к свойствам Unity 6 `linearVelocity`, `linearDamping` и `angularDamping`. Полный список импортов и соответствующих им членов приведён в разделе [Импорты для совместимости](unity-surface.md#compatibility-imports) справочника UnityEngine.
 
-| Что убрали | Чем заменить |
+В некоторых случаях обращение по этим именам приводит к ошибке или не даёт ожидаемого результата.
+
+| Ситуация | Поведение |
 | --- | --- |
-| `Rigidbody.velocity` | Читайте скорость через `rb.GetPointVelocity(rb.worldCenterOfMass)`. Меняйте её через `rb.AddForce(target - current, ForceMode.VelocityChange)`. Свойство `angularVelocity` по-прежнему работает. |
-| `Rigidbody.drag`, `angularDrag`, `SetDensity` | Задайте демпфирование и массу в Inspector. Для массы также можно использовать `mass`, у которого сохранилась привязка. |
-| `Rigidbody2D.velocity`, `drag`, `angularDrag`, `isKinematic` | Используйте `AddForce` и `bodyType`. Демпфирование задайте в Inspector. |
-| `ArticulationBody.velocity` | Среди привязанных членов замены нет. |
-| `Object.GetInstanceID`, `ColliderHit.instanceID`, `RaycastHit.colliderInstanceID` | Сравнивайте объекты напрямую, используйте `GetHashCode()` или читайте `RaycastHit.collider`. |
-| `PhysicMaterial` (все члены) | Назначайте материал коллайдеру в редакторе. |
-| `Physics.BakeMesh`, `Physics.autoSyncTransforms`, `Physics2D.autoSyncTransforms`, `Physics2D.velocityThreshold` | Среди привязанных членов замены нет. |
-| Методы `Physics2D` `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc`, `LinecastNonAlloc` и некоторые перегрузки `RaycastNonAlloc` и `GetRayIntersectionNonAlloc` | Используйте методы с выделением памяти, например `Physics2D.Raycast` и `Physics2D.BoxCast`. |
-| `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, свойства `AreaEffector2D` и `PointEffector2D` (`drag` и `angularDrag`) | Среди привязанных членов замены нет. |
-| `Light.shape`, `Light.cookieSize` | Задайте значения в Inspector. |
-| `ParticleSystem.SetTrails`, `RenderParams.lightProbeProxyVolume`, `Sprite.GetPhysicsShapeCount`, `GetPhysicsShapePointCount` | Среди привязанных членов замены нет. |
-| `OffMeshLink` (все члены), `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner`, `valid` | Используйте `NavMeshLink` из `Unity.AI.Navigation`. |
-| `TMP_Text.enableWordWrapping`, `enableKerning`, `SetText(string, bool)` | Задайте перенос строк и кернинг в Inspector. Метод `SetText(string)` и свойство `text` по-прежнему работают. |
-| поля типа `TMP_Asset` (`hashCode`, `instanceID`, `materialHashCode`), `TMP_FontAsset.version`, `TMP_SpriteAsset.version`, поля типа `TMP_CharacterInfo` (`spriteAsset` и `spriteIndex`), `TMP_TextInfo.Clear`, `ClearLineInfo` | Среди привязанных членов замены нет. |
-| `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`, `TMP_Dropdown.OptionData(string, Sprite)`, `Graphics.DrawMeshInstanced` с `LightProbeProxyVolume`, `BaseMeshEffect.ModifyMesh(Mesh)` | Используйте другие перегрузки того же члена. |
+| В коде указано имя из Unity 6, например `Rigidbody.linearVelocity`, `Rigidbody.linearDamping`, `Rigidbody.angularDamping`, `TMP_Text.textWrappingMode` или `PhysicsMaterial` | Код не компилируется, поскольку такого члена нет в модуле. Используйте имя из Unity 2022. |
+| `TMP_TextInfo.Clear` или `ClearLineInfo` | Привязки есть, но игра лишь проверяет доступ. Данные остаются без изменений. |
+| Вызов `Object.GetInstanceID` для объекта из внешнего контента | Вызов приводит к исключению `WasmAccessDeniedException`, поскольку требует области доступа `Self`. Для объектов из внешнего контента используйте прямое сравнение или `GetHashCode()`. |
+| Обращение по любому из этих имён в скрипте аватара | Вызов приводит к исключению, как и любое обращение к члену с проверкой доступа (см. [Разрешения](../permissions.md)). |
+| Обращение к членам `Rigidbody2D`, `ArticulationBody`, `AreaEffector2D` или `PointEffector2D` из скрипта предмета | Привязки есть, но игра сохраняет эти компоненты только в мирах, поэтому в самом предмете таких компонентов нет. |
 
 ## Привязки с ограничениями [#things-that-exist-but-are-restricted]
 

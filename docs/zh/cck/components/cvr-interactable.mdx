@@ -3,7 +3,7 @@ title: "CVR Interactable"
 description: "为抓取、碰撞、悬停、输入、计时器、cron、UI 指针、状态机、APF 和变量缓冲区配置触发器及相应操作的通用组件。"
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
-sourceHash: "18ca522b30ff"
+sourceHash: "f4bdbdd93eed"
 ---
 
 CVR Interactable 可为道具和世界配置交互逻辑，无需编写脚本。组件包含一组触发器，每个触发器关联一项或多项操作。点击、抓取、碰撞、计时结束、输入或变量变化等事件触发相应条目后，组件就会执行关联的操作，例如启用或停用对象、设置 Animator 参数、传送玩家或让玩家入座，也可以调用方法或修改变量缓冲区。
@@ -82,7 +82,7 @@ CVR Interactable 可为道具和世界配置交互逻辑，无需编写脚本。
 | On Variable Buffer Update | [CVR Variable Buffer](cvr-variable-buffer) 中的值发生变化。 | Value（指定变量缓冲区） |
 | On Variable Buffer Comparison | 变量缓冲区的值发生变化，且比较条件成立。 | Type、Value 1、Comparator、Value 2 |
 | On Cron | 当前时间符合 cron 调度条件，表达式写法见 [cron 语法](https://en.wikipedia.org/wiki/Cron)。 | Cron Expression |
-| On Pointer Enter / Exit | [CVR Pointer](cvr-pointer) 进入或离开触发区域，无论是手动添加的指针，还是 avatar 自动生成的指针，均可触发。 | Allowed Pointers、Allowed Types |
+| On Pointer Enter / Exit | 带有 [CVR Pointer](cvr-pointer) 的碰撞体进入或离开此触发器的碰撞体时触发。详见[指针触发器](#pointer-triggers)。 | Allowed Pointers、Allowed Types |
 | On World Trigger | 此类型尚未实现，选用时 Inspector 会给出警告。 | Trigger Index |
 | On Custom Trigger | UnityEvent、动画事件或脚本调用 `CustomTrigger`。 | |
 | On Input Down / Up | 指定按键或其他已配置的输入从松开变为按下，或从按下变为松开。 | Interaction Filter、Interaction Input、Interaction Input Modifier |
@@ -90,6 +90,10 @@ CVR Interactable 可为道具和世界配置交互逻辑，无需编写脚本。
 | On Became Visible / Invisible | 当前 GameObject 的 Renderer 对任一摄像机变为可见或不可见，要求对象上有 Renderer。 | |
 | On State Machine Enter / Exit | 当前对象上级的 Animator 进入或退出某个状态时，该状态上的 `StateMachineCallbackSender` 会报告这一变化。 | State Tag（留空可匹配任意状态） |
 | On Unity UI Pointer Down / Up / Enter / Exit | 当前 UI 元素上发生 Unity UI 指针事件。 | |
+
+### 指针触发器 [#pointer-triggers]
+
+On Pointer Enter 和 On Pointer Exit 仍使用 Unity 的触发回调，只有指针对象带有已启用的碰撞体时才会触发。[CVR Pointer](/cck/components/cvr-pointer) 系统本身已不需要碰撞体。avatar 自动生成的指针没有碰撞体，因此不会触发这些事件。手动添加的指针如果带有碰撞体，加载时也会被禁用，除非同一 GameObject 上还有 CVR Pickup Object、CVR Interactable、Physics Influencer 或 CVR Movement Parent。Allowed Types 与指针的 `type` 比较时区分大小写，指针系统自身的匹配则不区分大小写。
 
 ### 变量缓冲区比较 [#variable-buffer-comparison]
 
@@ -124,13 +128,9 @@ Type 设为 `Buffer -> Static` 时，Value 2 取浮点数，设为 `Buffer -> Bu
 | Teleport Player | Player Up Alignment（World Up、Target Up、Gravity、None）、Target Location、Relative Teleport、Preserve Velocity | 将玩家传送至目标位置，并将玩家的旋转设为目标旋转。 |
 | Sit At Position | Sitting Location、Exit Location、Overwrite Sit Animation、Lock Controls、On Enter Seat、On Exit Seat | 让玩家以 Sitting Location 为坐姿动画的原点入座，离座时前往 Exit Location。启用 Lock Controls 后，玩家的驾驶输入会交给座位上方层级的 [CVR Movement Driver](cvr-movement-driver) 或轮毂控制器。 |
 
-:::note[public-nightly 即将提供的功能]
-从构建版本 27075534（2026-12-02）起，每项 Sit At Position 操作都会使用由该操作创建的座位。此前，如果多项操作共用一个 Sitting Location，玩家无论通过哪项操作入座，都会坐到该对象上的第一个座位，因此各项操作都沿用该座位的 Exit Location 和坐姿动画，分属不同可交互对象的操作甚至会共用该座位的事件。
-:::
+每项 Sit At Position 操作都会使用由该操作创建的座位，因此多项操作即使共用一个 Sitting Location，也各自保留自己的 Exit Location、坐姿动画和座位事件。2026.4.0 之前，这些操作都会让玩家坐到该对象上的第一个座位。
 
-:::note[public-nightly 即将提供的功能]
-从构建版本 27075534（2026-12-02）起，其他玩家也能看到 Overwrite Sit Animation 指定的坐姿动画。观看者的客户端会将座位的动画片段应用到入座玩家的 avatar 副本的 `LocSitting` 槽位，入座期间加载或更换 avatar 时则会重新应用。如果入座玩家正在播放表情动作，而观看者的客户端因座位缺失、无效或停用而找不到可用的座位，avatar 副本就会采用入座玩家发送的位姿，避免一直停留在仅由动画驱动的状态。
-:::
+其他玩家也能看到 Overwrite Sit Animation 指定的坐姿动画。各客户端会将座位的动画片段应用到就座玩家 avatar 副本的 `LocSitting` 槽位。如果玩家保持就座时加载或更换 avatar，游戏会重新应用该动画，详见[覆盖槽位与动画层](/avatars/override-slots-and-layers/)。
 
 ### Animator [#animator]
 

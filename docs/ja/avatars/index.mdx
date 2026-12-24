@@ -2,7 +2,7 @@
 title: "アバター"
 description: "ChilloutVR がアバターの Animator を制御する仕組みを、コアパラメーター、ハンドジェスチャー、オーバーライドスロット、OSC フェイストラッキング、パラメーターストリーム、書き込み経路、Advanced Avatar Settings の同期から解説します。"
 tags: [avatars, runtime, animator, overview]
-sourceHash: "343d6b6561af"
+sourceHash: "5b26b7e68931"
 ---
 
 アバターの実行時にゲームが `Animator` のどのパラメーターに値を書き込み、ほかのプレイヤーにどう伝えるのかを解説します。ジェスチャー値の意味やゲームが参照するオーバーライドスロットとレイヤーに加え、パラメーターの値が変わるすべての経路を確認できます。
@@ -28,6 +28,11 @@ sourceHash: "343d6b6561af"
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
+    title="OSC"
+    description="OSC の有効化、ポートと起動オプション、OSCQuery、アバター、入力、ChatBox の送受信アドレスを解説します。"
+    href="/avatars/osc/"
+  />
+  <LinkCard
     title="OSC フェイストラッキング"
     description="OSC の浮動小数点値を Animator とフェイストラッキングの両方に渡す仕組みと、目のトラッキングおよび Unified Expressions で使う名前を解説します。"
     href="/avatars/osc-face-tracking/"
@@ -46,6 +51,16 @@ sourceHash: "343d6b6561af"
     title="AAS の同期と保存"
     description="3200 ビットの同期容量の配分と同期レイアウト、AAS メニューのパラメーター名に付ける接尾辞、プロファイルへの保存条件を解説します。"
     href="/avatars/aas-bookkeeping/"
+  />
+  <LinkCard
+    title="揺れもののシミュレーション"
+    description="Dynamic Bones、Magica Cloth、風の範囲、相互衝突、コンテンツフィルターによる除去を解説します。"
+    href="/avatars/dynamics/"
+  />
+  <LinkCard
+    title="スケーリングとカリング"
+    description="アバター共通のスケーリング、リモートアバターのカリングと更新頻度の制限、カリング中も続く処理を解説します。"
+    href="/avatars/scaling-and-culling/"
   />
 </CardGrid>
 

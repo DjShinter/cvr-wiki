@@ -3,7 +3,7 @@ title: "オーバーライドスロットとレイヤー"
 description: "Animator のオーバーライドスロット名（Emote1..Emote8、ToggleDefault..ToggleState7、LocSitting）とレイヤー名の定数、従来のエモート再生中の手のレイヤー制御を解説します。"
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "3271920252fd"
+sourceHash: "70408c688bcd"
 ---
 
 エモートやトグル、着席・死亡アニメーションに使うクリップは、ゲームがアバターの `AnimatorOverrideController` から所定のスロット名で探します。ゲームは Animator の 4 つのレイヤーも名前で参照し、従来のエモートの再生中は、手の動きとエモートが競合しないように `LeftHand` と `RightHand` のウェイトを `0` にします。
@@ -44,17 +44,18 @@ sourceHash: "3271920252fd"
 
 ### `LocSitting` [#locsitting]
 
-座席にカスタムの着席アニメーションが設定されていると、`CVRSeat` はこのスロットを使います。`PlayerSetup.SetSittingAnimation(AnimationClip clip)` では、次の呼び出しでクリップを差し替えます。
+座席にカスタムの着席アニメーション（`overrideAnimation`）が設定されていると、`CVRSeat` はこのスロットを使います。プレイヤーが座っている座席が変わると、`PlayerBase.SetSeat` が次のように適用します。
 
 ```csharp
-base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
+if (overrideAnimation != null)
+    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
+else
+    AnimatorManager.RestoreOverrideAnimation("LocSitting");
 ```
 
-標準コントローラーにはこの名前の既定クリップがなく、このスロットはオーバーライド先としてのみ使われます。
+アバターを使用しているプレイヤーと、ほかのプレイヤーの両方のクライアントでこの処理が実行されるため、着席アニメーションはほかのプレイヤーにも見えます。リモートクライアントは、着席フラグと、着席中のプレイヤーが追従している移動親から座席を特定します。着席したままアバターが読み込まれたり切り替わったりした場合も、クリップが再適用されます。2026.4.0 より前は、アバターを使用しているプレイヤーのクライアントでのみ、座席のアニメーションが適用されていました。
 
-:::note[public-nightly での変更予定]
-ビルド 27075534（2026-12-02）以降は、座っているプレイヤーのアバターを表示するすべてのクライアントで、座席のカスタム着席アニメーションをそのアバターの `LocSitting` スロットに設定するため、ほかのプレイヤーにも同じアニメーションが見えます。着席したままアバターが読み込まれたり切り替わったりしたときも、着席アニメーションが再適用されます。
-:::
+標準コントローラーにはこの名前の既定クリップがなく、このスロットはオーバーライド先としてのみ使われます。
 
 ### `Emote3`（死亡アニメーション） [#emote3-death-animation]
 

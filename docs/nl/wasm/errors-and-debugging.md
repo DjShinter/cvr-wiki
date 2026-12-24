@@ -3,7 +3,7 @@ title: Compileerfouten en foutopsporing
 description: Foutopsporing bij WASM-scripts voor ChilloutVR aan de hand van validatorcodes, buildfouten in Unity en logregels uit het spel.
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "bd832f3ae8cf"
+sourceHash: "6f0f56cc9bef"
 ---
 
 Bij een WASM-script kunnen problemen op drie momenten aan het licht komen. De scriptvalidator op cvr.wiki rapporteert codes van de C#-compiler (`CS` en `WASM`) en van ChilloutVR (`CVR`). De Unity Console toont fouten die optreden wanneer de CCK de module bouwt, terwijl `Player.log` vastlegt wat er tijdens het uitvoeren in het spel gebeurt. Los eerst alle fouten uit de validator op en raadpleeg daarna de Unity Console voor eventuele buildfouten. Compileert het script maar werkt het niet in het spel, bewaar dan `Player.log` voordat het spel opnieuw wordt gestart.
@@ -121,7 +121,7 @@ Open Settings in het hoofdmenu, kies Support en klik op “Open Logs Folder”. 
 
 ### Opbouw van logregels [#what-the-log-looks-like]
 
-Regels uit het logmechanisme van het spel bevatten een tijdstempel en de naam van de methode die de melding schrijft, zoals `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Regels uit de Unity-klasse `Debug` hebben geen tijdstempel en krijgen vaak enkele regels van een stacktrace mee.
+Regels uit het logmechanisme van het spel bevatten een tijdstempel en de naam van de methode die de melding schrijft, zoals `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.` Regels uit de Unity-klasse `Debug` hebben geen tijdstempel en krijgen vaak enkele regels van een stacktrace mee.
 
 `Debug.Log`, `Debug.LogWarning` en `Debug.LogError` hebben voor elk contenttype een binding en geven de tekst van het script ongewijzigd door aan `Debug.Log`, `LogWarning` en `LogError` van Unity. Omdat de regel het script niet vermeldt, is een herkenbare tag als `[Door]` aan het begin van elke melding handig om op te zoeken. Log ook waarden waarvan het script afhankelijk is, zoals de eigenaarscontext, speler-ID’s en het resultaat van `WorldPermissions.CurrentPermissions`, zodat de melding meer zegt dan alleen “got here”.
 

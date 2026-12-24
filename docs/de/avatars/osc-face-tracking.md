@@ -3,7 +3,7 @@ title: "Face-Tracking per OSC"
 description: "Verarbeitung von OSC-Parametern im Animator und im Puffer für das Face-Tracking sowie alle von den OSC-Modulen erkannten Unified-Expressions-Parameter für Augen, Brauen, Mund, Kiefer und Zunge."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "8ac23679be27"
+sourceHash: "171e8157dead"
 ---
 
 Jeder über OSC an `/avatar/parameters/<Name>` gesendete Float-Wert wird in zwei Warteschlangen eingereiht, eine für die Animator-Parameter des Avatars und eine für die Parameter des Face-Trackings. Ist das jeweilige OSC-Modul für Augen oder Mund als Face-Tracking-Modul aktiv, verarbeitet es die unten aufgeführten Parameter auch dann, wenn sie im Animator nicht deklariert sind. OSC-Werte vom Typ `int` oder `bool` erreichen nur den Animator. Sobald eines der beiden OSC-Module 5 s lang keinen ihm bekannten Parameter empfangen hat, meldet es keine Daten mehr.
@@ -120,6 +120,8 @@ Beide Module speichern den Zeitpunkt, zu dem sie zuletzt einen ihnen bekannten P
 
 Sobald ein OSC-Server gebunden ist, veröffentlicht `OSCAvatarModule.SetupOSCQuery` sämtliche Parameter des Avatars unter `/avatar/parameters/...`. Ist für die Augen das OSC-Modul aktiv, ergänzt die Methode die Augenparameter mit dem Präfix `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` und weitere). Für das OSC-Modul für den Mund gilt dasselbe. Die Namen sind auch dann verfügbar, wenn der Animator des Avatars sie nicht deklariert. Ein externer OSCQuery-Client kann die Daten für das Face-Tracking daher über den üblichen Kanal `/avatar/parameters/` senden, ohne dass für jeden Gesichtsausdruck ein Animator-Parameter angelegt werden muss.
 
-:::note[Vorschau in public-nightly]
-Seit Build 27002562 (2026-11-29) kann das Spiel sämtliche Daten für das Face-Tracking auch als einzelne OSC-Nachricht unter `/tracking/face/v1` empfangen. Das einzige Argument muss ein Blob mit genau 102 Byte sein. Jedes Byte steht für einen Ausdruck aus Unified Expressions und bildet den Wertebereich von 0 bis 255 auf 0 bis 1 ab. Das OSC-Modul für die Augen liest die ersten 26 Byte, das Modul für den Mund die übrigen 76 Byte. Blobs anderer Länge werden ignoriert. OSCQuery führt außerdem `/avatar/name`, den Namen des aktuellen Avatars als schreibgeschützte Zeichenkette, und `/avatar/avatarfullfacetracking`, einen schreibgeschützten Bool-Wert. Dieser ist wahr, wenn der Avatar Face-Tracking unterstützt, kein synchronisierter Parameter einen Namen mit dem Präfix `v2/` trägt und ein OSC-Modul für Augen oder Mund aktiv ist. Eine sendende Anwendung kann anhand dieses Werts entscheiden, ob sie den Blob oder den Kanal `/avatar/parameters/` verwendet.
-:::
+OSCQuery listet außerdem `/avatar/name`, den Namen des aktuellen Avatars als schreibgeschützten String, und `/avatar/avatarfullfacetracking` als schreibgeschützten Bool auf. Letzterer ist wahr, wenn der Avatar Face-Tracking unterstützt, kein synchronisierter Parametername mit `v2/` beginnt oder `/v2/` enthält und ein OSC-Modul für Augen oder Mund aktiv ist. Eine sendende Anwendung kann anhand des Flags zwischen dem unten beschriebenen Face-Tracking-Blob und dem Kanal `/avatar/parameters/` wählen.
+
+## Face-Tracking-Blob [#face-blob]
+
+Das Spiel nimmt Face-Tracking-Daten auch als einzelne OSC-Nachricht unter `/tracking/face/v1` entgegen. Ihr einziges Argument ist ein Blob mit genau 102 Bytes, ein Byte pro Blendshape aus Unified Expressions. Der Wertebereich von 0 bis 255 wird auf 0 bis 1 abgebildet. Das OSC-Augenmodul liest die ersten 26 Bytes, das OSC-Mundmodul die übrigen 76. Ein Blob mit abweichender Länge oder eine Nachricht mit mehreren Argumenten wird ignoriert.

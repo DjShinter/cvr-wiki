@@ -2,7 +2,7 @@
 title: cvr.wiki
 description: Epävirallinen opas ChilloutVR:n sisällöntuottajille CCK-komponenteista ja avatareista WASM- ja Lua-skriptaukseen asti.
 tags: [cvr, overview]
-sourceHash: "a633c58d0920"
+sourceHash: "5d5b610eb5d4"
 ---
 
 cvr.wiki on epävirallinen opas ChilloutVR:n sisällöntuottajille, olipa työn alla avatar, prop, maailma tai skripti. Tiedot on tarkistettu nykyisestä CCK-versiosta (4.0.3) ja pelin nykyisestä buildista. Valitse alta työn aiheeseen sopiva osio.
@@ -22,4 +22,4 @@ cvr.wiki on epävirallinen opas ChilloutVR:n sisällöntuottajille, olipa työn 
 
 Sivujen tiedot tarkistetaan julkaistuista CCK- ja WASM CCK -paketeista sekä pelin nykyisestä buildista. Tarvittaessa sivun `source:`-kentässä mainitaan käsiteltävä luokka, esimerkiksi `ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)`, jotta luokan voi etsiä itse.
 
-Sivusto toimii Alpha Blend Interactivesta riippumatta.
+Sivustolla ei ole sidoksia ChilloutVR:n taustalla olevaan Disconeering LLC -yhtiöön eikä ChilloutVR Team -tiimiin.

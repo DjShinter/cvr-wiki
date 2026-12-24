@@ -3,7 +3,7 @@ title: "CVR World"
 description: "Huvudkomponenten vid uppladdning av en värld. Den anger spawnpunkter, respawnhöjd och referenskamera samt vid behov regler och inställningar för rörelse, gravitation och kollisioner."
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
-sourceHash: "6731adc1e799"
+sourceHash: "69562181b912"
 ---
 
 Varje värld behöver exakt en `CVRWorld`, som styr var spelarna spawnar och spawnar igen samt vilka kamerainställningar de får. Med Use Advanced Settings aktiverat styr komponenten även världens regler, rörelse, gravitation och kollisionsmatris för lager.
@@ -16,7 +16,7 @@ När komponenten redigeras lägger den till en [CVR Asset Info](cvr-asset-info) 
 
 | Namn | Typ | Standardvärde (CCK) | Beskrivning |
 |------|-----|---------------------|-------------|
-| `referenceCamera` | `GameObject` | ingen | Spelet kopierar kamerans inställningar och lyssnarkomponenter för Steam Audio till spelarnas kameror. Om referenskameran saknas får spelarnas kameror standardinställningarna. |
+| `referenceCamera` | `GameObject` | ingen | Spelet kopierar kamerans inställningar och lyssnarkomponenter för Steam Audio till spelarnas kameror, medan kamerans culling mask lämnas utanför. Spelarna ser alltid alla lager utom de reserverade. Se [lager](/cck/layers). Om referenskameran saknas får spelarnas kameror standardinställningarna. |
 | `spawns` | `GameObject[]` | tom | Lista över spawnpunkternas positioner och rotationer. Spelet tar bort tomma poster vid inläsning och använder transformkomponenten för `CVRWorld` om listan därefter är tom. |
 | `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) eller `Random` (2). |
 | `spawnRadius` | `float` | `0.5` | Radie för den slumpmässiga förskjutningen från spawnpunkten. När komponenten läggs till får fältet värdet `0.5`, och det lägsta tillåtna värdet är 0. |
@@ -100,6 +100,10 @@ I spelbuilden finns även följande metoder.
 | `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Hanterar instanser av [CVR Video Player](cvr-video-player). |
 | `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Ger de respawnhöjder som faktiskt används. |
 | `GetReferenceCamera()` | Hämtar komponenten `Camera` från `referenceCamera` om den finns där (CCK). |
+
+## Avstånd från origo [#distance-from-the-origin]
+
+Spelet håller spelarna inom 50 000 m från världens origo. Teleportering utanför gränsen nekas, och spelare eller säten som hamnar längre bort spawnas om. Övriga gränser som spelet tillämpar finns under [innehållsgränser](/cck/content-limits).
 
 ## Vidare läsning [#related]
 

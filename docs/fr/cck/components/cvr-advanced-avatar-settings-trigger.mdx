@@ -2,7 +2,7 @@
 title: "CVR Advanced Avatar Settings Trigger"
 description: "Composant qui définit un volume de déclenchement sur l’avatar local et modifie ses paramètres avancés lorsqu’un CVR Pointer y entre, y reste ou en sort."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "0eb2b888ba3c"
+sourceHash: "989365eca0ba"
 ---
 
 Ajoutez ce déclencheur à un avatar pour que le contact d’un [CVR Pointer](cvr-pointer) avec la zone choisie modifie un paramètre de la fonction Advanced Avatar Settings. Le déclencheur peut effectuer un simple remplacement de valeur ou exécuter des listes de tâches distinctes à l’entrée du pointeur, à sa sortie et tant qu’il reste dans la zone.
@@ -15,9 +15,9 @@ Le composant figure sous le nom « CVR Advanced Avatar Trigger » dans le menu A
 
 Dans le jeu, la classe hérite de `CVRTrigger`. Dans `Start`, elle appelle `TriggerToContact.Create`, qui désactive le déclencheur et ajoute au même GameObject un `ContactReceiver`. Ce récepteur agit uniquement en local et possède un gizmo cyan.
 
-Si le GameObject possède un collider, le récepteur en reprend la forme, puis le jeu désactive ce collider, sauf si un autre composant semble s’en servir. En l’absence de collider, le récepteur prend la forme d’une boîte définie par `areaOffset` et `areaSize`. Quelle que soit sa forme, la zone suit les mouvements de l’os ou du GameObject auquel elle est rattachée.
+Si le GameObject possède un collider, le récepteur reprend la forme du premier collider. Les formes des composants Box Collider, Sphere Collider et Capsule Collider sont conservées. Pour tout autre collider, le récepteur utilise une capsule qui englobe ses limites. Ensuite, le jeu désactive ce collider, sauf si un autre composant semble s’en servir. En l’absence de collider, le récepteur prend la forme d’une boîte définie par `areaOffset` et `areaSize`. Quelle que soit sa forme, la zone suit les mouvements de l’os ou du GameObject auquel elle est rattachée.
 
-Les valeurs de `isLocalInteractable` et `isNetworkInteractable` alimentent respectivement `allowSelf` et `allowOthers` sur le récepteur, tandis que `allowedTypes` fournit les tags de collision.
+Les valeurs de `isLocalInteractable` et `isNetworkInteractable` alimentent respectivement `allowSelf` et `allowOthers` sur le récepteur. En mode avancé, le récepteur utilise `allowedPointer` comme filtre si cette liste contient des entrées, et `allowedTypes` dans le cas contraire. La comparaison porte sur les 16 premières entrées et ignore la casse. En mode simple, il n’y a aucun filtre. Tous les pointeurs activent donc le déclencheur, y compris ceux que le jeu ajoute à chaque avatar et, si `isLocalInteractable` est activé, ceux des mains et des doigts de l’avatar local. La page [CVR Pointer](/cck/components/cvr-pointer) décrit ces pointeurs, la limite de 256 pointeurs et déclencheurs sur l’avatar local et les configurations qui ont cessé de fonctionner lorsque ce système a remplacé les colliders de Unity en 2026r181.
 
 ## Champs [#fields]
 

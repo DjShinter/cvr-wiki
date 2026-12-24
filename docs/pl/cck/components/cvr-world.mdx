@@ -3,7 +3,7 @@ title: "CVR World"
 description: "Główny komponent wymagany przy przesyłaniu świata. Określa punkty pojawiania się, wysokość odradzania i kamerę referencyjną oraz udostępnia opcjonalne ustawienia zasad świata, ruchu, grawitacji i kolizji."
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
-sourceHash: "6731adc1e799"
+sourceHash: "69562181b912"
 ---
 
 Każdy świat wymaga dokładnie jednego komponentu `CVRWorld`, który określa miejsca pojawiania się i odradzania graczy oraz ustawienia ich kamer. Opcja Use Advanced Settings pozwala dodatkowo ustawić zasady świata, parametry ruchu, grawitację i macierz kolizji warstw.
@@ -16,7 +16,7 @@ Podczas edycji CVR World dodaje do tego samego obiektu GameObject wymagany przez
 
 | Nazwa | Typ | Wartość domyślna (CCK) | Opis |
 |---|---|---|---|
-| `referenceCamera` | `GameObject` | brak | Gra kopiuje ustawienia tej kamery wraz z komponentami nasłuchu Steam Audio do kamer graczy. Jeśli pole jest puste, stosuje domyślne ustawienia kamery. |
+| `referenceCamera` | `GameObject` | brak | Gra kopiuje ustawienia tej kamery wraz z komponentami nasłuchu Steam Audio do kamer graczy. Gra nie kopiuje maski renderowania, więc kamery graczy zawsze pokazują wszystkie warstwy poza zarezerwowanymi (zobacz [Warstwy](/cck/layers)). Jeśli pole jest puste, stosuje domyślne ustawienia kamery. |
 | `spawns` | `GameObject[]` | pusta tablica | Punkty pojawiania się określające pozycję i obrót graczy. Gra usuwa puste wpisy przy wczytywaniu, a jeśli nie zostanie żaden punkt, korzysta z transformacji komponentu `CVRWorld`. |
 | `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) lub `Random` (2). |
 | `spawnRadius` | `float` | `0.5` | Zakres losowego przesunięcia wokół punktu pojawiania się. Przy dodawaniu komponentu pole otrzymuje wartość `0.5`, a najniższa dopuszczalna wartość to 0. |
@@ -100,6 +100,10 @@ Poniższe metody udostępnia build gry.
 | `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Zarządzają rejestrem instancji komponentu [CVR Video Player](cvr-video-player). |
 | `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Zwracają wyznaczone wysokości odradzania. |
 | `GetReferenceCamera()` | W CCK zwraca komponent `Camera`, jeśli znajduje się on na obiekcie `referenceCamera`. |
+
+## Odległość od początku układu współrzędnych [#distance-from-the-origin]
+
+Gra utrzymuje graczy w promieniu 50 000 m od początku układu współrzędnych świata. Odrzuca teleportację poza ten promień, a gdy gracz lub siedzenie znajdzie się dalej, gra uruchamia odrodzenie. Pozostałe ograniczenia opisuje strona [Limity zawartości](/cck/content-limits).
 
 ## Powiązane komponenty [#related]
 

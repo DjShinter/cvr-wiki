@@ -3,7 +3,7 @@ title: "Override-slots en Animator-lagen"
 description: "De vaste namen van override-slots (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting) en Animator-lagen, met de regeling van de handlagen tijdens legacy-emotes."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "3271920252fd"
+sourceHash: "70408c688bcd"
 ---
 
 Voor emotes, schakelstanden, zit- en sterfanimaties zoekt het spel op de `AnimatorOverrideController` van de avatar naar clipoverrides met vaste namen. Van de vier Animator-lagen die het spel op naam aanspreekt, krijgen `LeftHand` en `RightHand` tijdens een legacy-emote het gewicht `0`, zodat de handanimaties de emote niet verstoren.
@@ -44,17 +44,18 @@ Ook voor schakelstanden ontleent het menu de labels aan de namen van de vervange
 
 ### `LocSitting` [#locsitting]
 
-Als een zitplaats een eigen zitanimatie levert, gebruikt `CVRSeat` dit slot en voert `PlayerSetup.SetSittingAnimation(AnimationClip clip)` de volgende aanroep uit.
+Als een zitplaats in `overrideAnimation` een eigen zitanimatie opgeeft, gebruikt `CVRSeat` dit slot. Zodra een speler van zitplaats wisselt, verwerkt `PlayerBase.SetSeat` de animatie als volgt.
 
 ```csharp
-base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
+if (overrideAnimation != null)
+    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
+else
+    AnimatorManager.RestoreOverrideAnimation("LocSitting");
 ```
 
-De standaardcontroller bevat geen standaardclip met deze naam, want het slot dient uitsluitend als doel voor een clipoverride.
+Het spel past de zitanimatie toe op alle kopieën van de avatar, zodat andere spelers de animatie ook zien. Hun clients leiden de zitplaats af uit de zitvlag en de movement parent waaraan de speler is gekoppeld. Als de avatar wordt geladen of gewisseld terwijl de speler blijft zitten, stelt het spel de clip opnieuw in. Vóór 2026.4.0 kreeg alleen de lokale kopie van de avatar de animatie van de zitplaats.
 
-:::note[Vooruitblik op public-nightly]
-Sinds build 27075534 (2026-12-02) gebruikt het spel de zitanimatie van de zitplaats in het slot `LocSitting` op alle kopieën van de betreffende avatar, zodat ook andere spelers de animatie zien. Als de avatar wordt geladen of gewisseld terwijl de speler blijft zitten, stelt het spel de zitanimatie opnieuw in.
-:::
+De standaardcontroller bevat geen standaardclip met deze naam, want het slot dient uitsluitend als doel voor een clipoverride.
 
 ### `Emote3` (sterfanimatie) [#emote3-death-animation]
 

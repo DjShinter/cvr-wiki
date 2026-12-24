@@ -3,7 +3,7 @@ title: "OSC 얼굴 추적"
 description: "OSC 파라미터를 Animator와 얼굴 추적 버퍼에 동시에 전달하는 방식과 ChilloutVR의 OSC 모듈이 인식하는 눈, 눈썹, 입, 턱, 혀의 Unified Expressions 파라미터 전체 목록을 설명합니다."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "8ac23679be27"
+sourceHash: "171e8157dead"
 ---
 
 `/avatar/parameters/<Name>`으로 보낸 OSC 부동 소수점 값은 아바타의 Animator 파라미터 큐와 얼굴 추적 파라미터 큐에 모두 들어갑니다. 따라서 OSC 눈 추적이나 입 추적 모듈을 사용 중이면 Animator에 파라미터를 선언하지 않아도 이 문서에 나온 이름으로 보낸 값이 얼굴 추적에 반영됩니다. OSC의 `int`와 `bool` 값은 Animator 파라미터에만 반영되며, 두 OSC 추적 모듈은 인식할 수 있는 파라미터가 5초 동안 들어오지 않으면 데이터가 없다고 보고합니다.
@@ -120,6 +120,8 @@ NeckFlexRight        NeckFlexLeft
 
 OSC 서버가 바인딩되면 `OSCAvatarModule.SetupOSCQuery`가 아바타의 모든 파라미터를 `/avatar/parameters/...` 아래에 공개합니다. 눈 추적에 OSC 모듈을 사용 중이면 `v2/` 접두사가 붙은 눈 파라미터(`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` 등)까지 공개하며, OSC 입 추적을 사용 중일 때도 같은 방식으로 이름을 추가합니다. 해당 이름이 아바타의 Animator에 없어도 공개되므로, 제작자가 표정마다 파라미터를 선언할 필요 없이 원격 OSCQuery 클라이언트가 표준 `/avatar/parameters/` 채널로 얼굴 추적 데이터를 보낼 수 있습니다.
 
-:::note[Coming in public-nightly]
-빌드 27002562(2026-11-29)부터 게임은 `/tracking/face/v1` 주소로 얼굴 추적 데이터를 OSC 메시지 하나에 담아 받을 수도 있습니다. 메시지의 유일한 인수는 정확히 102바이트인 바이너리 데이터입니다. Unified Expressions 표정마다 1바이트를 쓰며, 0부터 255까지의 값을 0부터 1까지의 값으로 변환합니다. OSC 눈 추적 모듈은 처음 26바이트를 읽고 OSC 입 추적 모듈은 나머지 76바이트를 읽습니다. 길이가 102바이트가 아니면 데이터를 무시합니다. OSCQuery는 현재 아바타 이름을 읽기 전용 문자열인 `/avatar/name`으로, 얼굴 추적 상태를 읽기 전용 불리언 값인 `/avatar/avatarfullfacetracking`으로 공개합니다. 아바타가 얼굴 추적을 지원하고 이름이 `v2/`로 시작하는 동기화 파라미터가 없으며 OSC 눈 또는 입 추적 모듈이 실행 중일 때 이 값이 참입니다. 송신 앱은 이 값을 읽어 바이너리 데이터로 보낼지 `/avatar/parameters/` 채널로 보낼지 결정할 수 있습니다.
-:::
+OSCQuery는 현재 아바타 이름을 읽기 전용 문자열인 `/avatar/name`으로, 얼굴 추적 상태를 읽기 전용 불리언 값인 `/avatar/avatarfullfacetracking`으로도 공개합니다. 아바타가 얼굴 추적을 지원하고, 이름이 `v2/`로 시작하거나 `/v2/`를 포함하는 동기화 파라미터가 없으며, OSC 눈 또는 입 추적 모듈이 실행 중일 때 이 값이 참입니다. 송신 앱은 이 값을 읽어 아래의 얼굴 추적 블롭과 `/avatar/parameters/` 채널 중 어느 쪽을 사용할지 결정할 수 있습니다.
+
+## 얼굴 추적 블롭 [#face-blob]
+
+게임은 `/tracking/face/v1` 주소에서 얼굴 추적 데이터를 OSC 메시지 하나로 받을 수도 있습니다. 메시지의 유일한 인수는 정확히 102바이트인 블롭으로, Unified Expressions 표정마다 1바이트를 사용하고 0부터 255까지의 값을 0부터 1까지의 값으로 변환합니다. OSC 눈 추적 모듈은 처음 26바이트를, OSC 입 추적 모듈은 나머지 76바이트를 읽습니다. 블롭 길이가 다르거나 인수가 둘 이상이면 메시지를 무시합니다.

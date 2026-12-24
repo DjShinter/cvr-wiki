@@ -2,7 +2,7 @@
 title: أعراف واجهة WASM البرمجية
 description: أسباب استخدام دوال Get وSet في أنواع CVR والإبقاء على الخصائص في أنواع Unity، ومواضع الواجهات التي تغيّرت في WASM.
 tags: [wasm, api, conventions]
-sourceHash: "a50cd7b5125a"
+sourceHash: "eef1bdecd454"
 ---
 
 تستخدم واجهات CVR دوال صريحة مثل `Get*()` و`Set*()` لإبراز كلفة تهيئة البيانات ونقلها في كل استدعاء، بينما يظلّ الوصول إلى الخصائص في UnityEngine وواجهات المكتبات بالصورة المعتادة. وما دامت واجهة WASM في مرحلة الاختبار المغلق، فهي عرضة للتغيير، وقد تؤدّي بعض التغييرات إلى تعطّل الشيفرة التي تعتمد على الواجهة السابقة. يُرجع إلى هذه الصفحة مثلًا عند تحوّل خاصية مستخدمة في نص برمجي إلى دالة.
@@ -63,7 +63,7 @@ portal.SetPosition(newPos);               // method
 bool     anchored = portal.IsAnchored();  // method
 ```
 
-ويحتفظ `CVR.World` أيضًا بخاصيتَي `Name` و`ContentId`، وقد تحلّ محلّهما دوال `Get*()` في نسخة تجريبية لاحقة. وفي نسخة اللعبة من فرع public-scripting بتاريخ 2026-11-28 (معرّف النسخة 27001621)، تطرح دوال المضيف الثلاث في `World` الاستثناء `NotImplementedException`.
+ويحتفظ `CVR.World` أيضًا بخاصيتَي `Name` و`ContentId`، وقد تحلّ محلّهما دوال `Get*()` في نسخة تجريبية لاحقة. وفي نسخة اللعبة من فرع public-scripting بتاريخ 2026-12-08 (معرّف النسخة 27217775)، تطرح دوال المضيف الثلاث في `World` الاستثناء `NotImplementedException`.
 
 ### الخصائص في UnityEngine وTMPro [#unityengine--tmpro-unchanged]
 

@@ -3,7 +3,7 @@ title: "OSC-ansiktssporing"
 description: "Fordeling av OSC-parametere til Animator og bufferen for ansiktssporing, med alle Unified Expressions-parametere OSC-modulene kjenner igjen for øyne, øyenbryn, munn, kjeve og tunge."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "8ac23679be27"
+sourceHash: "171e8157dead"
 ---
 
 Spillet legger hvert OSC-flyttall som sendes til `/avatar/parameters/<Name>`, i to køer, én for avatarens Animator-parametere og én for ansiktssporing. Når OSC-modulen for øye- eller munnsporing står for ansiktssporingen, styrer parameterne på denne siden ansiktsuttrykkene uavhengig av om avataren har Animator-parametere med de samme navnene. OSC-verdier av typen `int` og `bool` oppdaterer bare Animator-parameteren, og sporingsmodulene slutter å rapportere data hvis det går 5 sekunder uten at de mottar en parameter de kjenner igjen.
@@ -120,6 +120,8 @@ Begge modulene registrerer når de sist mottok en parameter de kjente igjen. Hvi
 
 Når OSC-serveren er bundet til en adresse, gjør `OSCAvatarModule.SetupOSCQuery` alle avatarparameterne tilgjengelige under `/avatar/parameters/...`. Hvis OSC-modulen står for øyesporingen, legger metoden også til navnene på øyeparameterne med prefikset `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` og så videre). Tilsvarende gjelder for munnsporing, og i begge tilfeller blir navnene tilgjengelige selv om de mangler i avatarens Animator. En ekstern OSCQuery-klient kan dermed sende ansiktssporingsdata gjennom standardkanalen `/avatar/parameters/` uten at du må opprette en parameter for hvert uttrykk på avataren.
 
-:::note[Kommer i public-nightly]
-Fra build 27002562 (2026-11-29) kan spillet også motta ansiktssporingsdata i én OSC-melding på `/tracking/face/v1`. Meldingens eneste argument er en binær datablokk på nøyaktig 102 byte, med én byte per uttrykk i Unified Expressions. Verdiene fra 0 til 255 tilsvarer verdier fra 0 til 1. OSC-modulen for øyesporing leser de første 26 bytene, og OSC-modulen for munnsporing leser de resterende 76. Spillet ignorerer blokker med en annen lengde. OSCQuery viser også `/avatar/name`, navnet på den aktive avataren som en skrivebeskyttet streng, og `/avatar/avatarfullfacetracking`, en skrivebeskyttet boolsk verdi. Verdien er sann når avataren har ansiktssporing, ingen synkroniserte parametere har prefikset `v2/`, og en OSC-modul for øye- eller munnsporing kjører. Appen som sender dataene, kan lese verdien for å velge mellom datablokken og kanalen `/avatar/parameters/`.
-:::
+OSCQuery viser også `/avatar/name`, navnet på gjeldende avatar som en skrivebeskyttet streng, og `/avatar/avatarfullfacetracking`, en skrivebeskyttet boolsk verdi. Verdien er sann når avataren har ansiktssporing, ingen av de synkroniserte parameterne har navn som begynner med `v2/` eller inneholder `/v2/`, og en OSC-modul for øyne eller munn kjører. En app som sender sporingsdata, kan lese flagget for å velge mellom blob-formatet nedenfor og kanalen `/avatar/parameters/`.
+
+## Ansiktssporingsdata i blob-format [#face-blob]
+
+Spillet kan også motta ansiktssporing som én OSC-melding på `/tracking/face/v1`. Det eneste argumentet er en blob på nøyaktig 102 byte, med én byte per form i Unified Expressions. Spillet mapper byteverdiene fra 0 til 255 til intervallet fra 0 til 1. OSC-modulen for øyne leser de første 26 bytene, og OSC-modulen for munn leser de resterende 76. Spillet ignorerer blobber med annen lengde og meldinger med mer enn ett argument.

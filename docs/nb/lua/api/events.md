@@ -3,7 +3,7 @@ title: "Hendelser"
 description: "Callbacks i Lua for MonoBehaviour-hendelser i Unity og for spillhendelser i ChilloutVR."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "e488b9d20509"
+sourceHash: "c58439b4a9af"
 ---
 
 Definer en global funksjon med samme navn som hendelsen, så kaller spillet funksjonen når hendelsen inntreffer. Hendelsene er delt i to grupper. Spillhendelser gjelder spillere, avatarer, tilkoblingen til instansen, propper og bytte av VR-modus, mens `CVRLuaClientBehaviour` videresender hendelser fra Unity. Unity-hendelsene utløses bare mens komponenten er både aktiv og aktivert.
@@ -28,9 +28,7 @@ Funksjonene som håndterer hendelser, må ligge i det globale virkeområdet, og 
 | `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(med et [Avatar-objekt](avatar-api#avatar) og et [Player-objekt](player-api#player) som argumenter) | Når spillet laster inn en annen spillers avatar. |
 | `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(med et [Avatar-objekt](avatar-api#avatar) og et [Player-objekt](player-api#player) som argumenter) | Når spillet fjerner en annen spillers avatar. |
 
-:::note[Kommer i public-nightly]
-Fra build 27128313 (2026-12-03) holder spillet en annen spillers avatar inaktiv hvis det må vente på spillerens første positur og avatarinnstillinger, og kaller først `OnRemotePlayerAvatarLoaded` når ventetiden er over. Hvis spillet mottar et fullstendig sett med synkroniserte parametere mens det venter, sammenligner det settet med avatarens parameteroppsett før hendelsen og tar bare settet i bruk hvis det passer til oppsettet. Hendelsen bekrefter derfor ikke at parameterne er synkronisert.
-:::
+Spillet holder en annen spillers avatar inaktiv hvis det må vente på spillerens første positur og avatarinnstillinger, og kaller først `OnRemotePlayerAvatarLoaded` når ventetiden er over. Hvis spillet mottar et fullstendig sett med synkroniserte parametere mens det venter, sammenligner det settet med avatarens parameteroppsett før hendelsen og tar bare settet i bruk hvis det passer til oppsettet. Hendelsen bekrefter derfor ikke at parameterne er synkronisert.
 
 ### Instanshendelser [#instances-events]
 

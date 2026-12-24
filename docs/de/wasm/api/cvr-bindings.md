@@ -3,12 +3,12 @@ title: CVR-Hostfunktionen
 description: Referenz aller Importe im CVR-WASM-Modul (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage) mit den zuständigen Linkern und den jeweiligen Zugriffsprüfungen.
 tags: [wasm, api, cvr]
 source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
-sourceHash: "0faae41ce16c"
+sourceHash: "95a35387bbbf"
 ---
 
 WASM-Skripte greifen über das Importmodul `CVR` auf die CVR-spezifischen Funktionen zu, von Spielern und Props bis hin zu Netzwerknachrichten und Dateispeicher. Das Modul enthält 226 manuell implementierte Hostfunktionen mit Namen wie `Player_fn_GetUserId_1`. Die Bindungen für World, WorldSettings, WorldPermissions und FileStorage stehen nur Weltskripten zur Verfügung, während alle übrigen Bindungen auch in Prop- und Avatarskripten verfügbar sind. Die meisten Getter kommen ohne `CheckAccess` aus. Funktionen, die den Zustand ändern, prüfen dagegen Besitzer und Geltungsbereich.
 
-Die Tabellen gelten für CCK 4.0.3-Preview.2-WASM mit WASM-Modul 0.0.86 und den Spiel-Build 27001621 vom 28.11.2026 aus dem Branch public-scripting. Das CCK-Modul importiert jede der 226 Spielfunktionen unter dem Namen, den das Spiel dafür verwendet. Zusätzlich deklariert es 12 `CVRClone_*`-Importe ohne Entsprechung im Spiel. Dadurch lässt sich Code mit `CVR.CVRClone` zwar kompilieren, der Typ bleibt jedoch in allen Skripten ein Stub (siehe [Nicht verfügbare APIs](not-exposed.md#in-the-module-but-not-callable)).
+Die Tabellen gelten für CCK 4.0.3-Preview.2-WASM mit WASM-Modul 0.0.86 und den Spiel-Build 27217775 vom 8. Dezember 2026 aus dem Branch public-scripting. Dieser Build entspricht der stabilen Version 2026.4.0 mit Skripting. Das CCK-Modul importiert jede der 226 Spielfunktionen unter dem Namen, den das Spiel dafür verwendet. Zusätzlich deklariert es 12 `CVRClone_*`-Importe ohne Entsprechung im Spiel. Dadurch lässt sich Code mit `CVR.CVRClone` zwar kompilieren, der Typ bleibt jedoch in allen Skripten ein Stub (siehe [Nicht verfügbare APIs](not-exposed.md#in-the-module-but-not-callable)).
 
 ## Konventionen [#conventions]
 

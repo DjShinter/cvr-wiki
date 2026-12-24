@@ -3,12 +3,12 @@ title: CVR-hostfuncties
 description: Overzicht van de imports in de CVR-module voor WASM (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage), de linkers die ze aanbieden en de bijbehorende toegangscontroles.
 tags: [wasm, api, cvr]
 source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
-sourceHash: "0faae41ce16c"
+sourceHash: "95a35387bbbf"
 ---
 
 Alle functies die WASM-scripts specifiek voor ChilloutVR kunnen aanroepen, lopen via de importmodule `CVR`. Dat geldt zowel voor het opvragen van spelers en props als voor netwerkcommunicatie en bestandsopslag. De module bevat 226 handgeschreven hostfuncties met namen als `Player_fn_GetUserId_1`. World, WorldSettings, WorldPermissions en FileStorage zijn uitsluitend beschikbaar voor wereldscripts. De overige bindings zijn beschikbaar voor wereld-, prop- en avatarscripts. De meeste getters slaan `CheckAccess` over, terwijl functies die de toestand wijzigen de eigenaarscontext en de scope controleren.
 
-Dit overzicht geldt voor CCK 4.0.3-Preview.2-WASM (WASM-module 0.0.86) in combinatie met de spelbuild op public-scripting van 2026-11-28 (build 27001621). De CCK-module importeert alle 226 functies onder dezelfde naam als in het spel. De module declareert bovendien 12 `CVRClone_*`-imports zonder implementatie in het spel. Aanroepen van `CVR.CVRClone` compileren daardoor, maar komen in elke context uit bij een stub. Zie [Niet beschikbaar](not-exposed.md#in-the-module-but-not-callable).
+Dit overzicht geldt voor CCK 4.0.3-Preview.2-WASM (WASM-module 0.0.86) in combinatie met de spelbuild op public-scripting van 2026-12-08 (build 27217775), de stabiele release 2026.4.0 met scripting. De CCK-module importeert alle 226 functies onder dezelfde naam als in het spel. De module declareert bovendien 12 `CVRClone_*`-imports zonder implementatie in het spel. Aanroepen van `CVR.CVRClone` compileren daardoor, maar komen in elke context uit bij een stub. Zie [Niet beschikbaar](not-exposed.md#in-the-module-but-not-callable).
 
 ## Naamgeving en tabelconventies [#conventions]
 

@@ -3,12 +3,12 @@ title: Funciones del anfitrión de CVR
 description: Catálogo de las importaciones del módulo WASM de CVR (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions y FileStorage), con los enlazadores que las incluyen y las comprobaciones de acceso que aplica cada función.
 tags: [wasm, api, cvr]
 source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
-sourceHash: "0faae41ce16c"
+sourceHash: "95a35387bbbf"
 ---
 
 El módulo de importación `CVR` reúne las funciones propias de ChilloutVR a las que pueden llamar los scripts, desde el acceso a jugadores y props hasta la comunicación en red y el almacenamiento de archivos. En total son 226 funciones del anfitrión escritas a mano, con nombres como `Player_fn_GetUserId_1`. Solo los scripts de mundo tienen acceso a World, WorldSettings, WorldPermissions y FileStorage, mientras que el resto de las funciones se enlaza para mundos, props y avatares. La mayoría de los métodos de lectura omiten `CheckAccess`, mientras que los de modificación comprueban el propietario y el alcance.
 
-Las tablas corresponden a CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86) y a la versión public-scripting 2026-11-28 del juego (ID de compilación 27001621). El módulo del CCK importa las 226 funciones con los nombres que tienen en el juego y declara otras 12 importaciones `CVRClone_*` que el juego no define. Por esa razón, el código que usa `CVR.CVRClone` compila, pero solo encuentra implementaciones vacías en todos los contextos. Este caso se describe en [API no expuesta](not-exposed.md#in-the-module-but-not-callable).
+Las tablas corresponden a CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86) y a la compilación public-scripting del 8 de diciembre de 2026 (ID 27217775), que corresponde a la versión estable 2026.4.0 con soporte para scripts. El módulo del CCK importa las 226 funciones con los nombres que tienen en el juego y declara otras 12 importaciones `CVRClone_*` que el juego no define. Por esa razón, el código que usa `CVR.CVRClone` compila, pero solo encuentra implementaciones vacías en todos los contextos. Este caso se describe en [API no expuesta](not-exposed.md#in-the-module-but-not-callable).
 
 ## Convenciones [#conventions]
 

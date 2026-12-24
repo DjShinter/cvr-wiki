@@ -2,7 +2,7 @@
 title: "CVR Camera Helper"
 description: "Obsługuje zmianę shaderów zastępczych kamery i zapis zrzutów ekranu, najwyżej jednego na sekundę."
 source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
-sourceHash: "a0519e30fce9"
+sourceHash: "adae924607fc"
 ---
 
 CVR Camera Helper umożliwia renderowanie obrazu kamery z użyciem shadera zastępczego i zapisywanie w galerii zrzutów pobieranych z tekstury renderowania tej kamery. Komponent jest przeznaczony do kamer ręcznych, a zapis działa tylko wtedy, gdy lokalny gracz trzyma nadrzędny obiekt do chwytania.
@@ -36,6 +36,8 @@ Zapis zrzutu metodą `TakeScreenshot()` wymaga spełnienia wszystkich trzech war
 Jeśli indeks jest prawidłowy, w każdym `Update` komponent ustawia shader `replacementShaders[selectedShader]` metodą `SetReplacementShader`. Metodę `ResetReplacementShader` wywołuje, gdy `selectedShader` ma wartość `-1`.
 
 Obsługa kamery i zrzutów działa w grze, a wersja klasy w CCK zawiera jedynie pola i pustą metodę `TakeScreenshot()`.
+
+Podobnie jak w przypadku innych kamer renderujących do tekstury, gra zabezpiecza kamerę tego komponentu przed pozostaniem w stanie wyłączonym po przełączeniu aktywności jej obiektu GameObject. Szczegóły opisuje strona [Filtrowanie zawartości](/cck/content-filtering#cameras-that-render-to-a-texture).
 
 ## Powiązane komponenty [#related]
 

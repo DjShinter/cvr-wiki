@@ -3,7 +3,7 @@ title: "CVR Interactable"
 description: "Gatilhos e ações em props e mundos para detectar quando o jogador aponta para um objeto ou o pega e para reagir a colisões, entradas, temporizadores, cron, ponteiros da interface, máquinas de estados, APF e buffers de variáveis."
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
-sourceHash: "18ca522b30ff"
+sourceHash: "f4bdbdd93eed"
 ---
 
 O CVR Interactable permite criar interações em props e mundos sem escrever scripts. Cada gatilho tem uma ou mais ações, que o componente executa quando ocorre o evento correspondente. O gatilho pode disparar, por exemplo, se o jogador clicar ou pegar um objeto, se houver uma colisão ou uma entrada, se um temporizador chegar ao fim ou se uma variável mudar. Entre outras possibilidades, as ações podem ativar ou desativar objetos, definir parâmetros do Animator, teleportar o jogador ou fazê-lo se sentar, chamar métodos e alterar buffers de variáveis.
@@ -82,7 +82,7 @@ Nos tipos que restringem o disparo ao proprietário, o jogo usa o proprietário 
 | On Variable Buffer Update | O valor de um [CVR Variable Buffer](cvr-variable-buffer) muda. | Value (o buffer) |
 | On Variable Buffer Comparison | O valor de um buffer muda e satisfaz a condição de comparação. | Type, Value 1, Comparator, Value 2 |
 | On Cron | O horário corresponde à expressão cron. Consulte a [sintaxe do cron](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
-| On Pointer Enter / Exit | Um [CVR Pointer](cvr-pointer) entra no gatilho ou sai dele. O gatilho aceita tanto os ponteiros configurados manualmente quanto os gerados automaticamente para avatares. | Allowed Pointers, Allowed Types |
+| On Pointer Enter / Exit | Um collider com um [CVR Pointer](cvr-pointer) entra no collider deste gatilho ou sai dele. Consulte [Gatilhos de ponteiro](#pointer-triggers). | Allowed Pointers, Allowed Types |
 | On World Trigger | O Inspector avisa que esse gatilho ainda não foi implementado. | Trigger Index |
 | On Custom Trigger | Um UnityEvent, um evento de animação ou um script chama `CustomTrigger`. | |
 | On Input Down / Up | Uma tecla configurada é pressionada ou solta, ou uma entrada configurada é acionada ou liberada. | Interaction Filter, Interaction Input, Interaction Input Modifier |
@@ -90,6 +90,10 @@ Nos tipos que restringem o disparo ao proprietário, o jogo usa o proprietário 
 | On Became Visible / Invisible | O Renderer deste GameObject passa a ser visível para alguma câmera ou deixa de ser visível para todas. O gatilho depende da presença desse componente. | |
 | On State Machine Enter / Exit | Um `StateMachineCallbackSender` em um estado do Animator acima deste objeto na hierarquia sinaliza a entrada ou a saída desse estado. | State Tag (em branco, aceita qualquer estado) |
 | On Unity UI Pointer Down / Up / Enter / Exit | O sistema de interface do Unity recebe um evento de ponteiro nesse elemento. | |
+
+### Gatilhos de ponteiro [#pointer-triggers]
+
+On Pointer Enter e On Pointer Exit ainda dependem dos callbacks de gatilho do Unity, por isso só disparam quando o objeto do ponteiro tem um collider ativo. O sistema de [CVR Pointer](/cck/components/cvr-pointer) dispensa colliders. Os ponteiros gerados automaticamente nos avatares não têm collider e nunca disparam esses gatilhos. Nos ponteiros manuais, o jogo desativa o collider ao carregar o conteúdo, exceto quando há um CVR Pickup Object, CVR Interactable, Physics Influencer ou CVR Movement Parent no mesmo GameObject. A comparação de Allowed Types com o `type` do ponteiro distingue maiúsculas de minúsculas, ao contrário da comparação no sistema de ponteiros.
 
 ### Comparação de buffers de variáveis [#variable-buffer-comparison]
 
@@ -124,13 +128,9 @@ Cada gatilho executa uma lista de operações, a maioria delas sobre os GameObje
 | Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Teleporta o jogador para o destino, com a posição e a rotação desse local. |
 | Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Faz o jogador se sentar. Sitting Location define a origem da animação, e Exit Location define para onde o jogador vai ao sair do assento. A opção Lock Controls encaminha os comandos de direção do jogador a um [CVR Movement Driver](cvr-movement-driver) ou a um CVR Wheel Hub Controller situado acima do assento na hierarquia. |
 
-:::note[Prévia na public-nightly]
-Desde a build 27075534 (2026-12-02), cada ação Sit At Position usa o assento que criou. Antes, quando várias ações usavam o mesmo objeto em Sitting Location, todas faziam o jogador se sentar no primeiro assento desse objeto. Com isso, o Exit Location e a animação do primeiro assento valiam para todas as ações. Quando elas pertenciam a componentes CVR Interactable diferentes, os eventos do primeiro assento também se aplicavam a todas.
-:::
+Cada ação Sit At Position usa o assento que criou. Assim, mesmo quando várias ações compartilham um Sitting Location, cada uma mantém seu Exit Location, sua animação de assento e seus eventos. Antes da versão 2026.4.0, todas faziam o jogador se sentar no primeiro assento do objeto.
 
-:::note[Prévia na public-nightly]
-Desde a build 27075534 (2026-12-02), os outros jogadores também veem a animação definida em Overwrite Sit Animation. Cada cliente remoto aplica o clipe do assento ao slot `LocSitting` do avatar sentado e volta a aplicá-lo se o avatar for carregado ou mudar enquanto o jogador estiver no assento. Se o jogador estiver sentado e reproduzindo um emote, mas o cliente remoto não encontrar um assento ativo para ele porque o assento está ausente, inválido ou desativado, o avatar segue a pose enviada pelo jogador, sem ficar restrito à animação.
-:::
+Os outros jogadores também veem a animação definida em Overwrite Sit Animation. Cada cliente remoto aplica o clipe do assento ao slot `LocSitting` do avatar sentado e volta a aplicá-lo se o avatar for carregado ou trocado enquanto o jogador estiver no assento. Consulte [Slots de substituição e camadas](/avatars/override-slots-and-layers/).
 
 ### Animator [#animator]
 

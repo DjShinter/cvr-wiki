@@ -2,7 +2,7 @@
 title: "CVR Camera Helper"
 description: "مكوّن يتيح للكاميرا التبديل بين المظلّلات البديلة وحفظ لقطات الشاشة بمعدل لا يتجاوز لقطة واحدة في الثانية."
 source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
-sourceHash: "a0519e30fce9"
+sourceHash: "adae924607fc"
 ---
 
 يعمل مكوّن CVR Camera Helper وسيطًا للكاميرا، إذ يتيح لها التصيير بمظلّل بديل ويحفظ لقطات الشاشة من نسيج تصييرها في المعرض. وهو مخصّص للكاميرات المحمولة باليد، لأن حفظ اللقطات مشروط بإمساك اللاعب المحلي بالكائن الأب القابل للإمساك.
@@ -36,6 +36,8 @@ sourceHash: "a0519e30fce9"
 عند كل استدعاء لـ`Update`، يطبّق المكوّن المظلّل `replacementShaders[selectedShader]` باستدعاء `SetReplacementShader` متى كان الفهرس صالحًا، ويستدعي `ResetReplacementShader` إذا كانت قيمة `selectedShader` تساوي `-1`.
 
 يُنفَّذ هذا السلوك كله داخل اللعبة، إذ يقتصر صنف CCK على الحقول ودالة `TakeScreenshot()` فارغة.
+
+كما في كل كاميرا تُصيّر إلى نسيج، تحمي اللعبة كاميرا هذا المكوّن من أن تظلّ معطّلة عند تبديل حالة تنشيط GameObject الذي يحملها. ترد التفاصيل في [ترشيح المحتوى](/cck/content-filtering#cameras-that-render-to-a-texture).
 
 ## صفحات ذات صلة [#related]
 

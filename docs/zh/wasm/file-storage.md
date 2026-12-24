@@ -3,7 +3,7 @@ title: 文件存储
 description: CVR 世界脚本的跨会话文件存储，包括磁盘布局、用户授权的存储配额和当前游戏版本的已知问题。
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1c1571744847"
+sourceHash: "e0f2cca18d79"
 ---
 
 跨会话保存数据仅向世界脚本开放，道具和 avatar 脚本均无法使用这项功能。游戏在本地应用数据目录下为每个世界单独存放文件，路径为 `ChilloutVR/WorldData/{worldId}/LocalStorage/`，并用各文件独有的 128 字节随机密钥做异或混淆。脚本按逻辑名称访问文件，游戏则以名称的哈希值作为磁盘上的文件名，因此这套接口用起来就像键值存储。存储配额由世界权限决定，默认是 4 MB，也可以申请更大的配额。
@@ -109,7 +109,7 @@ void OnWorldPermissionsChanged()
 
 ## 当前游戏版本的行为差异 [#differences-in-the-current-game-build]
 
-游戏中的 `FileStorageManager`（public-scripting 分支，构建号 27001621）早于 CCK 4.0.3-Preview.2-WASM 中的实现。编辑器的测试模式用的是 CCK 实现，因此脚本即使在 Play Mode 下能正常保存，进入游戏后仍可能失败。编写脚本时以表中的游戏行为为准。
+游戏中的 `FileStorageManager`（public-scripting 2026-12-08，构建号 27217775，即支持脚本的 2026.4.0 稳定版）仍早于 CCK 4.0.3-Preview.2-WASM 中的实现。编辑器的测试模式用的是 CCK 实现，因此脚本即使在 Play Mode 下能正常保存，进入游戏后仍可能失败。编写脚本时以表中的游戏行为为准。
 
 | 调用条件 | 当前游戏版本 | 编辑器中的 CCK 4.0.3-Preview.2-WASM |
 | --- | --- | --- |

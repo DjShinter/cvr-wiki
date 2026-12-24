@@ -3,12 +3,12 @@ title: Scriptvalidator
 description: Editor die direct controleert of een C#-script op basis van WasmBehaviour in de WASM-sandbox van ChilloutVR werkt voor werelden, props en avatars.
 tags: [wasm, tool, validator]
 full: true
-sourceHash: "0e169378b0bc"
+sourceHash: "47f9ae2d3f43"
 ---
 
 Plak of laad een C#-script in de editor om het vóór de build te controleren. De validator zoekt alle gebonden API-elementen op die het script gebruikt en geeft voor werelden, props en avatars afzonderlijk aan of elke aanroep werkt, niets doet of mislukt, of dat het spel de betrokken component verwijdert. De validator compileert het script ook met de WASM-buildmodule van de CCK, zodat de editor dezelfde C#-compileerfouten toont als Unity. Via een API of de MCP-server kunnen AI-clients dezelfde controles uitvoeren.
 
-De API-gegevens omvatten de beschikbare bindings van de huidige spelbuild (Unity 6000.3.26f1) en de stubs van CCK 4.0.3-Preview.2-WASM (WASM-module 0.0.86). Ze zijn gecontroleerd aan de hand van de public-scripting-build van 28 november 2026 (build 27001621). Voor het bouwen ondersteunt de CCK Unity 2021.3.19f1 tot en met 2022.3.61f1. Omdat het spel zelf op 6000.3.26f1 draait, bepaalt die versie welke API-elementen beschikbaar zijn en naar welke documentatie de validator verwijst.
+De API-gegevens omvatten de beschikbare bindings van de huidige spelbuild (Unity 6000.3.26f1) en de stubs van CCK 4.0.3-Preview.2-WASM (WASM-module 0.0.86). Ze zijn gecontroleerd aan de hand van de public-scripting-build van 8 december 2026 (build 27217775), de stabiele release 2026.4.0 met scripting. Voor het bouwen ondersteunt de CCK Unity 2021.3.19f1 tot en met 2022.3.61f1. Omdat het spel zelf op 6000.3.26f1 draait, bepaalt die versie welke API-elementen beschikbaar zijn en naar welke documentatie de validator verwijst.
 
 <ScriptValidator />
 
@@ -20,7 +20,7 @@ De drie kaarten bovenaan tonen per contenttype of het script werkt en lichten he
 | --- | --- |
 | Works | Voor dit contenttype is het API-element gebonden en kan een aanroep de toegangscontrole doorstaan. |
 | Does nothing | Het API-element is alleen beschikbaar in werelden. Een prop- of avatarscript met deze aanroep kan wel worden gecompileerd en geladen, maar het spel voert een stub uit die zonder foutmelding nul, false, een lege waarde of een object met handle `0` teruggeeft. Het object zelf is geen null. De validator meldt bij props ook constructors die alleen in werelden werken, zoals `new Material(...)`. |
-| Throws | De aanroep leidt tot een uitzondering. In de huidige build gebeurt dat bij elke aanroep van een API-element met een toegangscontrole vanuit een avatarscript, omdat dat script geen eigenaarscontext heeft. Dit geldt ook voor de paar API-elementen die in elke context een `NotImplementedException` geven (`World.Name`, `Player.SetOriginPosition`) en voor typen die in de CCK-module ontbreken (`PhysicsMaterial`). |
+| Throws | De aanroep leidt tot een uitzondering. In de huidige build gebeurt dat bij elke aanroep van een API-element met een toegangscontrole vanuit een avatarscript, omdat dat script geen eigenaarscontext heeft. Dit geldt ook voor de paar API-elementen die in elke context een `NotImplementedException` geven (`World.Name`, `Player.SetOriginPosition`) en voor typen die in de CCK-module ontbreken, zoals `PhysicsMaterial`. Gebruik voor dat type `PhysicMaterial`. |
 | Stripped | Omdat het componenttype voor dit contenttype niet op de toelatingslijst staat, verwijdert het spel de component uit de geladen content en kan `GetComponent` deze nooit vinden. |
 | Limited | Het API-element is hier beperkt bruikbaar doordat voor props en avatars slechts een deel van de overloads gebonden is (bijvoorbeeld één overload van `new Texture2D(...)`) of doordat het spel de component alleen op de lokale avatar behoudt. |
 

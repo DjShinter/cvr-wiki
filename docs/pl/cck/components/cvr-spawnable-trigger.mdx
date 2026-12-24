@@ -2,7 +2,7 @@
 title: "CVR Spawnable Trigger"
 description: "Wyzwalacz dla propów działający na wzór CVR Advanced Avatar Settings Trigger. Zmienia synchronizowane wartości propa, gdy wskaźnik wchodzi do strefy, przebywa w niej lub ją opuszcza."
 source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
-sourceHash: "5f4c63654b60"
+sourceHash: "fac4321fdb0c"
 ---
 
 CVR Spawnable Trigger wyznacza strefę, w której może się zmieniać synchronizowana wartość komponentu [CVR Spawnable](cvr-spawnable). Wyzwalacz reaguje, gdy wskaźnik [CVR Pointer](cvr-pointer) wchodzi do strefy, przebywa w niej lub ją opuszcza. W propach pełni tę samą funkcję co [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) w avatarach i działa na podobnych zasadach.
@@ -50,7 +50,9 @@ Na tym samym obiekcie GameObject lub na jego obiekcie nadrzędnym musi znajdowa�
 
 W `Start` gra wyłącza wyzwalacz i zastępuje go odbiornikiem kontaktu (`TriggerToContact.Create`). Jeśli obiekt GameObject ma kolider, odbiornik przejmuje jego kształt, a gra wyłącza kolider, chyba że może on być jeszcze potrzebny innemu komponentowi. Gdy kolidera brakuje, odbiornik korzysta z prostopadłościanu opisanego przez `areaOffset` i `areaSize`. Klasa w grze korzysta z tych samych pól co `CVRTrigger`.
 
-W trybie prostym, gdy `useAdvancedTrigger` jest wyłączone, wejście wskaźnika do strefy wyłącznie nadpisuje synchronizowaną wartość o indeksie `settingIndex` wartością `settingValue`. W trybie zaawansowanym wyzwalacz wykonuje zadania przy wejściu, wyjściu i podczas przebywania wskaźnika w strefie zgodnie z powyższymi tabelami, a pole `allowedTypes` określa, na które wskaźniki reaguje.
+W trybie prostym, gdy `useAdvancedTrigger` jest wyłączone, wejście wskaźnika do strefy wyłącznie nadpisuje synchronizowaną wartość o indeksie `settingIndex` wartością `settingValue`. W trybie zaawansowanym wyzwalacz wykonuje zadania przy wejściu, wyjściu i podczas przebywania wskaźnika w strefie zgodnie z powyższymi tabelami, a pole `allowedTypes` określa, na które wskaźniki reaguje, z pominięciem wielkości liter.
+
+Bez filtra wyzwalacz reaguje na każdy wskaźnik, również na wskaźniki dodawane przez grę do avatarów oraz na wskaźniki tego samego propa, które wyzwalacz propa zawsze dopuszcza. Do limitu 64 wlicza się każdy aktywny wskaźnik i wyzwalacz propa. Strona [CVR Pointer](/cck/components/cvr-pointer) opisuje generowane wskaźniki avatarów, limity oraz konfiguracje, które przestały działać po zastąpieniu koliderów Unity tym systemem w wersji 2026r181.
 
 Gra zmienia wartość tylko wtedy, gdy lokalny klient jest prawdopodobnie tym, który zarządza stanem propa. Ten warunek jest spełniony, gdy lokalny gracz trzyma lub synchronizuje propa, do którego należy wskaźnik, gdy wskaźnik znajduje się na avatarze lokalnego gracza lub gdy wskaźnik ze świata trafia w propa synchronizowanego przez lokalnego klienta. Jeśli wyzwalacz nie reaguje podczas sprawdzania konfiguracji, najpierw zweryfikuj te warunki.
 

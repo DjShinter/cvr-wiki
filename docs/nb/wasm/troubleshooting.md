@@ -2,7 +2,7 @@
 title: Feilsøking av WASM-skript
 description: Vanlige byggefeil og kjøretidsfeil i ChilloutVR, med symptomer, årsaker og løsninger.
 tags: [wasm, troubleshooting]
-sourceHash: "9e8248ab9852"
+sourceHash: "46b629471d2f"
 ---
 
 Denne veiledningen hjelper deg med å kjenne igjen, forstå og rette vanlige feil i WASM-skript for ChilloutVR. Feilene er ordnet etter når de viser seg. Noen oppstår under bygging i Unity eller når CCK publiserer modulen, mens andre viser seg når skriptet kjører i spillet. Veiledningen tar også for seg logikkfeil i håndteringen av tillatelser, serialisering, nettverk og lagring.
@@ -56,8 +56,8 @@ Når et kall verken har synlig effekt eller gir en oppføring i loggen, kan du b
 | Årsak | Kontroll |
 | --- | --- |
 | Et propskript eller avatarskript kaller en funksjon som bare er tilgjengelig i verdener. Proplenkeren mangler funksjonen, så verten bruker en tom stub for importen. | Sjekk [Bindingsoversikten](api/bindings-surface.mdx) og [Arkitektur](architecture.md#what-only-the-world-linker-has). |
-| Klienten har ingen binding for funksjonen. | Se etter bindingen for typen i spillet (for eksempel `WasmScripting.Bindings.UnityEngine.TransformLinks`) eller i CVRs bindingsklasser (blant annet `PlayerBindings`). |
-| Kallet bruker en overlastet variant som mangler binding for propper og avatarer, selv om andre varianter har binding. Ingen medlemmer har et slikt skille i gjeldende spillbuild, så dette gjelder bare hvis det innføres i en senere build. | Merket for medlemmet i [Typereferansen](api/types/) angir hvilken overlastet variant som virker. |
+| Klienten har ingen binding for funksjonen. | Se etter bindingen for typen i spillet (for eksempel `WasmScripting.Bindings.UnityEngine.TransformLinks`), i kompatibilitetsklassen `WasmScripting.Bindings.Legacy2022.Legacy2022Links` eller i CVRs bindingsklasser (blant annet `PlayerBindings`). |
+| Kallet bruker en overlastet variant som mangler binding for propper og avatarer, selv om andre varianter har binding. I gjeldende spillbuild gjelder dette `new Texture2D(...)` og `Graphics.DrawMeshInstanced`. For begge får propper bare den overlastede varianten som kompatibilitetsimportene for Unity 2022 legger til. | Merket for medlemmet i [Typereferansen](api/types/) angir hvilken overlastet variant som virker. |
 | CCK-modulen deklarerer API-et (`CVR.CVRClone`), men spillet har ingen binding for det. | Se [API-er som ikke er tilgjengelige](api/not-exposed.md#in-the-module-but-not-callable). |
 | Kallet til en stub ga en objektreferanse med håndtaket `0`. Verdien er ikke null, så den passerer nullsjekken, og neste kall kan mislykkes eller treffe et annet objekt. | Sjekk innholdstypen før kallet, slik at du slipper å basere deg på returverdien. |
 | Navnet på hendelsesmetoden avviker fra navnet i `UnityEvents` eller `GameEvents`. | Bruk `OnWorldPermissionsChanged` som metodenavn hvis metoden heter `OnPermissionsResult`. |

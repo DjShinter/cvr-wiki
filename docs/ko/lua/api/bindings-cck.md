@@ -3,7 +3,7 @@ title: "CCK 및 RCC 바인딩"
 description: "ChilloutVR Lua의 CVR.CCK와 RCC 모듈에서 제공하는 CCK 컴포넌트 및 Realistic Car Controller 타입 목록입니다."
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
-sourceHash: "3e9728a02135"
+sourceHash: "fd579258c6b3"
 ---
 
 Lua에서 CCK 컴포넌트와 차량을 다룰 때는 두 모듈을 사용합니다. `require("CVR.CCK")`로는 CCK 컴포넌트 타입 83개와 관련 열거형 및 일부 생성자를, `require("RCC")`로는 Realistic Car Controller 타입 20개를 사용할 수 있습니다. 이전 스크립트를 포팅할 때는 현재 게임 빌드에서 더 이상 접근할 수 없는 `CVRAvatarPickupMarker`, `SpawnablePickupMarker`, 동영상 플레이어의 `ControlPermission`이 있는지 확인합니다.
@@ -58,9 +58,7 @@ CCK = require("CVR.CCK")
 | `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | 머티리얼과 셰이더를 런타임에 제어하는 컴포넌트(`Type`) |
 | `CVRCustomRenderTextureUpdater` | 커스텀 렌더 텍스처를 갱신합니다. |
 
-:::note[public-nightly 반영 예정]
-빌드 27128313(2026-12-03)부터 `CVRCustomRenderTextureUpdater` 래퍼에 갱신 간격을 초 단위로 나타내는 `updatePeriod : float` 속성이 제공됩니다. 값이 `0`이면 매 프레임 갱신합니다. 아바타, 프롭, 월드 스크립트에서는 컴포넌트 소유자에 관계없이 읽을 수 있지만 이벤트 스크립트에서는 읽을 수 없습니다. 값을 설정할 수 있는 대상은 스크립트가 속한 콘텐츠 안의 컴포넌트로 한정됩니다(`SELF` 범위). 컴포넌트의 동작은 [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater) 문서에 나와 있습니다.
-:::
+`CVRCustomRenderTextureUpdater` 래퍼에 갱신 간격을 초 단위로 나타내는 `updatePeriod : float` 속성이 있습니다. 값이 `0`이면 매 프레임 갱신합니다. 아바타, 프롭, 월드 스크립트에서는 컴포넌트 소유자에 관계없이 읽을 수 있지만 이벤트 스크립트에서는 읽을 수 없습니다. 값을 설정할 수 있는 대상은 스크립트가 속한 콘텐츠 안의 컴포넌트로 한정됩니다(`SELF` 범위). 컴포넌트의 동작은 [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater) 문서에 나와 있습니다.
 
 ### 상호작용 [#interaction]
 
@@ -104,8 +102,7 @@ CCK = require("CVR.CCK")
 | `CVRFaceTracking` | 얼굴 추적 파라미터에 접근하는 컴포넌트 |
 | `CVRParticleSound` | 파티클 충돌 시 소리를 재생합니다. |
 
-:::note[public-nightly 반영 예정]
-빌드 27075534(2026-12-02)부터 `CVRFaceTracking` 래퍼에 아래 멤버가 추가됩니다. 기존 속성과 마찬가지로 아바타, 프롭, 월드 스크립트에서는 소유자에 관계없이 컴포넌트의 값을 읽을 수 있지만 이벤트 스크립트에서는 읽을 수 없습니다. 두 `PauseBuiltIn` 속성 모두 스크립트가 속한 콘텐츠 안의 컴포넌트에서만 값을 설정할 수 있으며(`SELF` 범위), 정적 헬퍼는 `CCK.CVRFaceTracking`을 통해 호출합니다. 각 멤버가 제어하는 동작은 [CVR Face Tracking](/cck/components/cvr-face-tracking) 문서에 나와 있습니다.
+`CVRFaceTracking` 래퍼에는 컴포넌트의 일반 필드 외에 아래 멤버도 있습니다. 아바타, 프롭, 월드 스크립트에서는 소유자에 관계없이 컴포넌트의 값을 읽을 수 있지만 이벤트 스크립트에서는 읽을 수 없습니다. 두 `PauseBuiltIn` 속성 모두 스크립트가 속한 콘텐츠 안의 컴포넌트에서만 값을 설정할 수 있으며(`SELF` 범위), 정적 헬퍼는 `CCK.CVRFaceTracking`을 통해 호출합니다. 각 멤버가 제어하는 동작은 [CVR Face Tracking](/cck/components/cvr-face-tracking) 문서에 나와 있습니다.
 
 | 멤버 | 설명 |
 | --- | --- |
@@ -113,8 +110,7 @@ CCK = require("CVR.CCK")
 | `PauseBuiltInGaze : bool` | 읽고 쓸 수 있는 속성으로, 컴포넌트가 시선 방향을 나타내는 표정을 매핑할 때 내장 시선 이동을 일시 정지할 수 있는지 설정합니다. |
 | `AnySyncExpressions(components, out eyes, out mouth) : bool` | 목록에 있는 활성 컴포넌트 중 얼굴 추적이 켜진 컴포넌트가 하나라도 마지막 로컬 갱신 때 눈이나 입 표정을 처리했다면 참을 반환하는 정적 메서드입니다. 눈 표정은 `FaceMesh`가 설정된 Unified Expressions 모드에서 눈 추적 데이터가 있을 때 처리하며, 입 표정은 두 모드 모두 입 추적 데이터가 있을 때 처리합니다. `eyes`와 `mouth`는 각각 눈과 입 표정의 처리 여부를 나타내며, 원격 복제본은 판정에 포함하지 않습니다. |
 
-빌드 27128313(2026-12-03)에서는 빌드 27075534에 추가됐던 멤버 중 `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`와 정적 멤버 `AnyBlinkingOverride`, `AnyGazeOverride`가 제거됩니다. 이전 나이틀리 빌드용 스크립트에서 이 멤버를 사용했다면 해당 참조나 호출을 제거해야 합니다.
-:::
+2026.4.0 이전 나이틀리 빌드용 스크립트에서 `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride`, `AnyGazeOverride`를 사용했다면 해당 참조를 제거합니다. 이 멤버들은 정식 릴리스 전에 제거되었습니다.
 
 ### 전투와 피해 [#combat--damage]
 

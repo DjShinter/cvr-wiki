@@ -1,11 +1,12 @@
 ---
 title: "CVR Pointer"
-description: "Markerer en transform som en pointer til triggere for avancerede avatarindstillinger og skiftetilstande samt til interaktive objekter og kontakter."
+description: "Markerer en transform som pointer til avatar- og spawnable-triggere. Beskriver også automatiske avatarpointere, kollision uden Unity-collidere, systemets grænser og berørte ældre opsætninger."
+tags: [pointers, triggers, avatars, props, worlds]
 source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
-sourceHash: "9796a4c8069d"
+sourceHash: "c2068a49c010"
 ---
 
-Med CVR Pointer kan et GameObject aktivere triggere. Når du har angivet en streng i `type` og en værdi i `value`, reagerer de triggere og interaktive objekter, der har typen på deres liste, når pointeren bevæger sig ind i, opholder sig i eller forlader deres område.
+Med CVR Pointer kan et GameObject udløse triggere. Angiv en streng i `type` og en værdi i `value`, så triggere, der accepterer typen, reagerer, når pointeren bevæger sig ind i, opholder sig i eller forlader deres område. Det gælder berøringsinteraktioner på avatarer og props, også i ældre opsætninger, der holdt op med at reagere, da kollisionssystemet blev ændret i 2026r181.
 
 <Badge text="Tilladt på avatarer og props samt i verdener" variant="success" />
 
@@ -15,30 +16,139 @@ Der kan kun sidde én CVR Pointer-komponent på hvert GameObject (`DisallowMulti
 
 | Navn | Type | Standard | Beskrivelse |
 |---|---|---|---|
-| `type` | `string` | | Frit valgt betegnelse for pointertypen. En trigger reagerer kun på pointere med en type, der står på dens liste over tilladte typer. |
-| `value` | `float` | `0` | Pointerens værdi, som triggere og kontaktmodtagere kan læse. Værdien kan styres af en animation, og spillet registrerer ændringerne. |
+| `type` | `string` |  | Betegnelse, som triggere filtrerer efter. Spillet skelner ikke mellem store og små bogstaver, så `LeftHand`, `lefthand` og `LEFTHAND` er samme type. |
+| `value` | `float` | `0` | Pointerens værdi, som opgaver med `SetFromPointer` kopierer. Spillet registrerer animerede ændringer, også mens pointeren er slået fra. Spillet anvender dem, når pointeren slås til igen. |
 
-## Virkemåde [#behaviour]
+## Kollision mellem pointere og triggere [#how-pointers-and-triggers-collide]
 
-I spillet fungerer pointeren som en eller flere kontaktsendere, som spillet opretter ved `Start` (`PointerToContact.Create`). Hver kontaktsender mærkes med pointerens `type` og overtager dens `value`.
+Siden 2026r181 bruger pointere og triggere hverken Unity-collidere eller Unitys triggerhændelser. I `Start` omdanner spillet hver CVR Pointer til en kontaktsender (`PointerToContact.Create`) og hver [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) og [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) til en kontaktmodtager (`TriggerToContact.Create`). `NAK.Contacts.ContactManager` kontrollerer alle aktive sendere mod alle aktive modtagere med enkle geometriske beregninger i baggrundsjob.
 
-De øvrige komponenter på samme GameObject afgør senderens form. Hvis der er en collider, overtager senderen dens form, og spillet slår collideren fra, medmindre en anden komponent kan have brug for den. Uden en collider bruger spillet en lille punktformet sender. Hvis der sidder et Particle System, fungerer partiklerne som pointer ved hjælp af en pulje på to kugleformede sendere, hver med radius `0.5`. Sidder pointeren under en [CVR Spawnable](cvr-spawnable), knytter spillet pointerens ejer til den komponent.
+Spillet kontrollerer kontakter én gang pr. renderet billede, efter at constraints har flyttet objekterne, og anvender resultaterne, før Animator-komponenterne kører ved næste billede. Kontrollen følger ikke længere fysiktrinnet, og opgaver ved udtræden udløses pålideligt.
 
-Hver gang pointerens `value` ændres, f.eks. af en animation, opdaterer spillet værdien på pointerens kontaktsendere. Lad egenskaberne `OwnerId` og `SourceContentType` stå urørt, da spillet udfylder dem, når det opretter pointeren under kørsel.
+Unity-lagene og fysikkens kollisionsmatrix påvirker ikke kontrollen. En pointer og en trigger interagerer, når de opfylder alle tre betingelser.
 
-:::caution[MagicaCloth]
-Hvis der sidder en MagicaCloth-komponent på pointerens GameObject eller et overordnet objekt, viser CCK en fejl i Inspector, fordi pointeren i så fald muligvis ikke fungerer som forventet.
-:::
+1. Formerne overlapper.
+2. Triggeren tillader kontakten efter ejerskabsreglen. En pointer fra samme avatar eller prop som triggeren tæller kun, hvis triggeren tillader interaktion med eget indhold. En pointer fra andet indhold tæller kun, hvis triggeren tillader interaktion med andre. Avatartriggere bruger `isLocalInteractable` og `isNetworkInteractable`, mens spawnable-triggere altid tillader begge.
+3. Typerne matcher. En trigger uden filter accepterer alle pointere. Med et filter skal mindst én filterpost matche en af pointerens typer.
+
+Når flere pointere overlapper samme trigger, styrer kun én pointer opgaverne ved indtræden og ophold i det pågældende billede. Klienter, der ser samme overlap, vælger samme pointer. Triggeren kører stadig opgaver ved udtræden for hver pointer, der forlader zonen.
+
+### Former [#shapes]
+
+Kontaktsystemet bruger kugler, kapsler og kasser. Pointere kan kun bruge kugler eller kapsler. Spillet læser kun den første collider på GameObject og vælger formen efter tabellen.
+
+| Collider på GameObject | Pointerens form | Triggerens form |
+|----------------------------|-----------------|-----------------|
+| Ingen | Et punkt (en kugle med radius `0`) ved GameObjects nulpunkt | En kasse ud fra `areaOffset` og `areaSize` |
+| Sphere Collider | Samme kugle | Samme kugle |
+| Capsule Collider | Samme kapsel | Samme kapsel |
+| Box Collider | En kapsel langs den længste side med en radius på halvdelen af den korteste side | Samme kasse |
+| Mesh Collider eller anden collider | En kapsel omkring colliderens afgrænsning | En kapsel omkring colliderens afgrænsning |
+
+Formerne følger GameObjects position, rotation og skalering. Kugler og kapsler bruger gennemsnittet af skaleringen på de tre akser, mens kasser skaleres langs hver akse for sig.
+
+Efter aflæsningen slår spillet collideren fra, medmindre en [CVR Pickup Object](/cck/components/cvr-pickup-object), [CVR Interactable](/cck/components/cvr-interactable), [Physics Influencer](/cck/components/physics-influencer) eller [CVR Movement Parent](/cck/components/cvr-movement-parent) sidder på samme GameObject og kan have brug for den. Spillet opretter ingen Unity-collider til selve pointeren eller triggeren.
+
+### Typefiltrering [#type-matching]
+
+Spillet skelner ikke mellem store og små bogstaver i pointertyper eller triggerfiltre. Triggere bruger kun filtre i avanceret tilstand (`useAdvancedTrigger`). En trigger i simpel tilstand accepterer alle pointere. Avatartriggere bruger `allowedPointer`, når listen har poster, og ellers `allowedTypes`. Spawnable-triggere bruger kun `allowedTypes`. Spillet læser kun de første 16 poster i den valgte liste. En pointer med tom `type` matcher kun triggere uden filter eller triggere med den specifikke pointer i `allowedPointer`.
+
+### Partikelpointere [#particle-pointers]
+
+Hvis GameObject også har et Particle System, fungerer partiklerne som pointer. Spillet føjer en skjult triggercollider til hver trigger med `allowParticleInteraction` slået til og registrerer collideren i Trigger-modulet på hver partikelpointer. Slå modulet til, og sæt Enter til Callback. Når partikler bevæger sig ind i en af colliderne, kopierer spillet de første to til kugleformede pointere, hvis størrelse følger partikelstørrelsen og modulets Radius Scale. Pointerne forbliver aktive i 10 billeder. Partikelpointere bruger stadig Unitys partikeltriggerhændelser og belaster spillet mere end almindelige pointere, så brug dem sparsomt.
+
+## Automatiske avatarpointere [#pointers-on-every-avatar]
+
+Siden 2026r181 føjer spillet pointere til alle Humanoid-avatarer ved indlæsning, også din egen. Pointerne sidder på skjulte objekter under knoglerne og kan ikke ændres. Angiv typerne i triggerens `allowedTypes` for at reagere på dem. Hver pointer har flere typer, så filteret kan matche en hel gruppe (`Finger`) eller en bestemt kropsdel (`LeftIndex`).
+
+| Pointer | Typer | Form og placering |
+|---------|-------|---------------------|
+| Hoved | `Head` | Kugle på hovedknoglen, dimensioneret efter det højeste punkt blandt øjnene, synspositionen og stemmepositionen |
+| Overkrop | `Torso` | Kapsel fra rygsøjlen til halsen, på brystknoglen |
+| Venstre hånd | `Hand`, `LeftHand`, `Grab` ved greb | Kapsel fra håndleddet hen over håndfladen |
+| Højre hånd | `Hand`, `RightHand`, `Grab` ved greb | Kapsel fra håndleddet hen over håndfladen |
+| Venstre fod | `Foot`, `LeftFoot` | Kapsel fra fodknoglen til tæerne |
+| Højre fod | `Foot`, `RightFoot` | Kapsel fra fodknoglen til tæerne |
+| Mund | `Mouth` | Kugle med en radius på ca. 2 cm ved stemmepositionen |
+| Venstre pegefinger | `Finger`, `LeftIndex`, `Index` | Kapsel på fingerens yderste led |
+| Venstre langfinger | `Finger`, `LeftMiddle` | Kapsel på fingerens yderste led |
+| Venstre ringfinger | `Finger`, `LeftRing` | Kapsel på fingerens yderste led |
+| Venstre lillefinger | `Finger`, `LeftLittle` | Kapsel på fingerens yderste led |
+| Højre pegefinger | `Finger`, `RightIndex`, `Index` | Kapsel på fingerens yderste led |
+| Højre langfinger | `Finger`, `RightMiddle` | Kapsel på fingerens yderste led |
+| Højre ringfinger | `Finger`, `RightRing` | Kapsel på fingerens yderste led |
+| Højre lillefinger | `Finger`, `RightLittle` | Kapsel på fingerens yderste led |
+
+Spillet opretter ingen pointere til tommelfingrene og springer kropsdele over, hvis de nødvendige knogler mangler. Overkroppen kræver rygsøjle og hals, hver hånd kræver sin tommelfinger og mindst én fingerrod, og hver fod kræver en tåknogle eller et underobjekt med `toe` eller `_end` i navnet. Avatarer med Generic-rig får ingen automatiske pointere. De automatiske pointere har `value` sat til `1`, så en `SetFromPointer`-opgave skriver `1`.
+
+Pointerne hører til deres avatar og kan derfor udløse din egen avatars triggere, når `isLocalInteractable` er slået til. En trigger i simpel tilstand eller i avanceret tilstand med tomme filtre reagerer derfor, når dit eget hoved, dine hænder eller fingre strejfer zonen. Udfyld `allowedTypes`, hvis triggeren kun skal reagere på bestemte typer.
+
+### Pointertypen Grab [#the-grab-pointer]
+
+Spillet slår kun `Grab` til for en hånd, mens den griber. Din klient bruger gestusværdien til at afgøre det. Hånden griber, når `GestureLeft` eller `GestureRight` ligger mellem `0.5` og `1`, så en analog knytnæve er mindst halvt lukket. Se [Håndgestusser](/avatars/hand-gestures). Hvis fingerknoglerne styres af sporingsdata, tæller det også som et greb, når alle fem fingre er bøjet mindst halvvejs. Andre spillere modtager tilstanden over netværket og ser samme greb.
+
+Før 2026r181 fulgte den lokale gribepointer inputtet fra grebsknappen. Nu virker venstre hånds gribepointer også i Desktop-tilstand, når håndgestussen er en knytnæve.
+
+## Grænser [#limits]
+
+Kollisionssystemet har faste grænser. Alle aktive pointere og triggere tæller med, også de automatisk oprettede avatarpointere.
+
+| Omfang | Grænse |
+|------|-------|
+| Din egen avatar | 256 aktive pointere og triggere |
+| Hver anden spillers avatar | 64 aktive pointere |
+| Hver prop | 64 aktive pointere og triggere |
+| Verden | Ingen særskilt grænse. Deler scenens samlede kapacitet. |
+| Hele scenen | 4096 aktive pointere og triggere |
+| Filterposter pr. trigger | 16 (`allowedTypes` eller `allowedPointer`) |
+| Partikelpointer | Tæller som 2 pointere og omdanner højst 2 partikler til pointere pr. triggerhændelse |
+| Par af pointer og trigger pr. billede | 512 i hele scenen. Par, der allerede overlapper, har forrang. |
+
+Avatartriggere findes kun på din egen kopi af avataren, så andre spilleres kopier har kun pointere. Op til 15 automatiske pointere tæller med blandt de 64 på disse kopier. Tag højde for dem, hvis andre spillere skal kunne bruge de pointere, du selv tilføjer.
+
+Hvis en avatar eller prop overskrider sin grænse, afregistrerer spillet de ældste aktive pointere og triggere i det pågældende indhold. De holder derfor op med at reagere uden varsel. Når scenen når 4096, registrerer spillet ikke flere pointere eller triggere.
+
+## Hvorfor virker visse ældre opsætninger ikke længere? [#setups-that-stopped-working]
+
+Spillet konverterer ældre indhold automatisk, men nogle opsætninger var afhængige af Unitys tidligere triggeradfærd og holdt op med at virke i 2026r181.
+
+### Hvorfor udløser en pointer triggeren på samme GameObject? [#pointer-and-trigger-on-the-same-gameobject]
+
+Nogle avatarer har en pointer og en trigger på samme GameObject og brugte uploadlaget og lagskiftet ved indholdsfiltrering til at holde dem adskilt. Lag har ikke længere betydning, så pointeren udløser triggeren på samme objekt, når interaktion med eget indhold er tilladt.
+
+Slå avanceret tilstand til, angiv de ønskede typer i `allowedTypes`, og giv din egen pointer en anden type. Slå `isLocalInteractable` fra, hvis en avatartrigger kun skal reagere på andre spillere, sådan som den tidligere lagopsætning gjorde. Spawnable-triggere accepterer altid pointere fra deres egen prop, så her er typefilteret den eneste måde at skelne på.
+
+### Hvorfor har en tilpasset collider eller Mesh Collider ændret form? [#custom-or-mesh-collider-shapes]
+
+Triggere var ikke beregnet til at få tilføjet egne collidere. Med Unitys triggersystem så Mesh Collider og kombinationer af flere collidere ud til at virke, og hver collider på objektet udløste sine egne hændelser ved ind- og udtræden. Spillet læser nu kun den første collider og bruger for Mesh Collider en kapsel omkring colliderens afgrænsning.
+
+Brug én Sphere Collider, Capsule Collider eller Box Collider pr. trigger, eller én Sphere Collider eller Capsule Collider pr. pointer. Du kan også fjerne triggerens collider og angive zonen med `areaSize` og `areaOffset`. Fordel en uregelmæssig form på flere triggere på underordnede GameObjects, og tag højde for grænserne ovenfor.
+
+### Hvorfor reagerer en pickup eller et interaktivt objekt ikke længere? [#pickups-and-interactables-that-used-the-generated-collider]
+
+Pointere og triggere oprettede tidligere en Unity-collider, som nogle pickups og interaktive objekter på samme GameObject var afhængige af. Spillet opretter ikke længere collideren, så en pickup, der brugte den, kan ikke gribes. Spillet lader en collider, du selv har tilføjet til en pickup, være slået til. Pointeren eller triggeren overtager nu også dens form, hvilket kan ændre interaktionen.
+
+Giv din pickup eller dit interaktive objekt sin egen collider, og flyt pointeren eller triggeren til et underordnet GameObject, så formerne er uafhængige.
 
 ## Komponenter med pointerinteraktion [#consumers]
 
 | Komponent | Brug af pointere |
-|---|---|
-| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Reagerer kun på de tilladte pointertyper. |
-| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Bruger samme filter for pointertyper til interaktioner, der skifter tilstand. |
-| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Bruger det samme filter, når en pointer ændrer en props synkroniseringsværdier. |
-| [CVR Interactable](cvr-interactable) | Triggere for pointere kan begrænses til de typer, der står på listen `allowedPointer`. |
+|-----------|----------------------|
+| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Kontaktmodtager på din egen avatar. Filtrerer efter `allowedPointer` eller `allowedTypes`. |
+| [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) | Kontaktmodtager på en prop. Filtrerer efter `allowedTypes` og ændrer synkroniseringsværdier. |
+| [CVR Interactable](/cck/components/cvr-interactable) | On Pointer Enter og On Pointer Exit bruger stadig Unitys triggerhændelser. De reagerer derfor kun på pointere, hvis GameObject beholder en aktiv collider som beskrevet under Former. Automatisk oprettede avatarpointere har ingen collider. Filteret `allowedTypes` kræver et præcist match og skelner mellem store og små bogstaver. |
+| [CVR Toggle State Trigger](/cck/components/cvr-toggle-state-trigger) | Det aktuelle spil reagerer ikke på komponenten. |
+
+## Test [#testing]
+
+Spillets indstillinger under Experimental kan vise gizmoer for pointere og triggere under kørsel. Med visningen slået til tegner spillet formen og listen over typer for hver pointer og trigger inden for 15 m af dit kamera, også de automatiske avatarpointere. Det gør det hurtigt at se, hvorfor en trigger ikke udløses.
+
+Lad `OwnerId` og `SourceContentType` stå urørt. Spillet udfylder dem, når det indlæser indholdet.
+
+:::caution[MagicaCloth]
+CCK viser en fejl i Inspector, hvis en MagicaCloth-komponent sidder på pointerens GameObject eller et overordnet objekt, fordi pointeren i så fald kan fungere anderledes end forventet.
+:::
 
 ## Relaterede sider [#related]
 
-Funktionen ligger i `ABI.CCK.Components.CVRPointer` og `NAK.Contacts.PointerToContact` i `Assembly-CSharp.dll`. Se [CVR Interactable](cvr-interactable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) og [CVR Toggle State Trigger](cvr-toggle-state-trigger) for de mest almindelige anvendelser.
+Implementeringen ligger i `ABI.CCK.Components.CVRPointer`, `NAK.Contacts.PointerToContact`, `NAK.Contacts.TriggerToContact`, `NAK.Contacts.ContactConversion`, `NAK.Contacts.ContactsTools` og `NAK.Contacts.ContactManager` i `Assembly-CSharp.dll`. Se også [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger), [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) og [Håndgestusser](/avatars/hand-gestures).

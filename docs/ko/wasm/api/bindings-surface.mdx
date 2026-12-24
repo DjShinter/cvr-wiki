@@ -2,12 +2,12 @@
 title: "바인딩 목록"
 description: "현재 게임 빌드에 바인딩된 모든 Unity, TMPro, CVR 타입과 멤버의 월드, 프롭, 아바타별 지원 여부와 접근 검사, 컴포넌트 허용 목록을 정리합니다."
 tags: [wasm, bindings, reference, explorer]
-sourceHash: "cb9e34e6ba30"
+sourceHash: "3b7260d6ff56"
 ---
 
 현재 게임 빌드에서 WASM 스크립트에 바인딩된 타입 333개와 멤버 4,276개를 검색할 수 있으며, 스크립트를 붙여 넣으면 이 목록의 API 가운데 무엇을 사용하는지도 확인할 수 있습니다. 타입과 멤버마다 월드, 프롭, 아바타의 지원 여부와 적용되는 접근 검사를 표시하고, 컴포넌트는 게임이 콘텐츠를 로드할 때 유지하는지도 보여 줍니다. 스크립트에서 호출할 수 있는 범위는 이 목록의 타입과 멤버로 한정됩니다.
 
-목록의 데이터는 Unity 6000.3.26f1로 실행되는 현재 게임 빌드와 CCK 4.0.3-Preview.2-WASM(WASM 모듈 0.0.86)에서 가져왔으며, 2026-11-28자 public-scripting 게임 빌드(27001621)에서 확인했습니다. 콘텐츠를 빌드할 때는 여전히 CCK가 지원하는 Unity 2021.3.19f1부터 2022.3.61f1까지의 버전을 사용합니다. 문서 링크는 Unity 6000.3 스크립팅 레퍼런스와 uGUI, TextMeshPro, AI Navigation 패키지 레퍼런스로 이어지며, CVR 타입의 링크는 [CVR 호스트 함수](cvr-bindings.md)로 연결됩니다.
+목록의 데이터는 Unity 6000.3.26f1로 실행되는 현재 게임 빌드와 CCK 4.0.3-Preview.2-WASM(WASM 모듈 0.0.86)에서 가져왔으며, 스크립팅을 지원하는 2026.4.0 정식 릴리스인 2026-12-08자 public-scripting 게임 빌드(27217775)에서 확인했습니다. 콘텐츠를 빌드할 때는 여전히 CCK가 지원하는 Unity 2021.3.19f1부터 2022.3.61f1까지의 버전을 사용합니다. 문서 링크는 Unity 6000.3 스크립팅 레퍼런스와 uGUI, TextMeshPro, AI Navigation 패키지 레퍼런스로 이어지며, CVR 타입의 링크는 [CVR 호스트 함수](cvr-bindings.md)로 연결됩니다.
 
 아래 탐색기에는 JavaScript가 필요합니다. JavaScript를 사용할 수 없는 환경에서는 [타입 레퍼런스](/wasm/api/types/)에서 타입별 문서를 확인할 수 있습니다. 예를 들어 [Physics](/wasm/api/types/unityengine/physics/)에는 `Raycast`, `SphereCast`, `OverlapSphere`의 모든 오버로드가 나와 있으며, 전체 목록은 JSON 파일 `/assets/wasm-api.json`에서도 확인할 수 있습니다. 프롭에 필요한 내용은 [프롭 스크립팅 가이드](../prop-scripting.md)에 간략히 정리되어 있습니다.
 
@@ -20,7 +20,7 @@ sourceHash: "cb9e34e6ba30"
 | 동작(Works) | 해당 콘텐츠 유형에 바인딩되어 있으며, 호출 대상이 배지와 함께 표시된 접근 검사를 통과하면 동작합니다. |
 | 일부 지원(Limited) | 일부 오버로드가 월드 전용이어서 호출할 수 없는 경우(프롭에서의 `new Texture2D(...)` 등), 읽기와 쓰기 중 하나만 가능한 경우, 로컬 아바타에서만 컴포넌트를 유지하는 경우에 표시됩니다. |
 | 동작 없음(Does nothing) | 월드 전용 호출이지만 프롭이나 아바타에서도 코드는 컴파일되고 로드됩니다. 게임은 실제 동작을 대신하는 스텁을 실행해 오류 없이 0, false, 빈 값 또는 핸들이 `0`인 오브젝트를 반환합니다. 이 오브젝트는 null이 아니지만 실제 오브젝트를 가리키지 않습니다. |
-| 예외 발생(Throws) | 호출 시 예외가 발생합니다. 아바타에서는 접근 검사가 있는 모든 멤버가 해당되며, `World.Name`, `Player.SetOriginPosition`처럼 바인딩된 모든 콘텐츠 유형에서 예외가 발생하는 멤버도 있습니다. CCK 모듈에 `UnityEngine.PhysicsMaterial` 클래스가 없어 이를 참조하는 코드는 컴파일되지 않으므로, 이 타입에도 같은 배지가 붙습니다. |
+| 예외 발생(Throws) | 호출 시 예외가 발생합니다. 아바타에서는 접근 검사가 있는 모든 멤버가 해당되며, `World.Name`, `Player.SetOriginPosition`처럼 바인딩된 모든 콘텐츠 유형에서 예외가 발생하는 멤버도 있습니다. CCK 모듈에 `UnityEngine.PhysicsMaterial` 클래스가 없어 이를 참조하는 코드는 컴파일되지 않으므로, 이 타입에도 같은 배지가 붙습니다. 이 경우 지원되는 `UnityEngine.PhysicMaterial`을 사용합니다. |
 | 로드 시 제거(Stripped) | 해당 콘텐츠 유형에서 허용하지 않는 컴포넌트로, 게임이 콘텐츠를 로드할 때 제거하므로 `GetComponent`로 찾을 수 없습니다. |
 | 허용 목록에 없음(Not whitelisted) | 이 컴포넌트 타입을 허용하는 규칙이 하나도 없어서 게임이 모든 콘텐츠 유형에서 제거합니다. |
 | 기본 클래스(Base class) | 컴포넌트의 추상 기본 클래스입니다. 이 타입으로 `GetComponent`를 호출하면 허용 목록에 있는 하위 클래스의 컴포넌트를 찾을 수 있습니다. |
@@ -65,7 +65,7 @@ sourceHash: "cb9e34e6ba30"
 | `CVR.WorldSettings` | 인스턴스 내 프롭과 플레이어의 표시 여부를 설정합니다. |
 | `CVR.FileStorage` | 월드에서 사용자마다 별도로 파일을 저장하는 기능입니다. 사용 방법은 [파일 저장소](../file-storage.md)에서 설명합니다. |
 
-`WasmScripting.WorldPermissions`도 월드 전용이며, 여러 콘텐츠 유형에서 쓸 수 있는 타입에도 월드에서만 동작하는 멤버가 많습니다. 오브젝트 생성자(`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, 모든 `new Texture2D` 오버로드), 전역 설정자(`Physics.gravity`의 설정자와 `RenderSettings`의 각 설정자 등), 직접 렌더링에 쓰는 멤버(`Camera.Render`, 커맨드 버퍼 메서드, `RenderParams` 생성자), NavMesh 베이크가 여기에 해당합니다. `new MaterialPropertyBlock()`, `new Keyframe(...)`, `new Gradient()`처럼 값을 만드는 생성자는 프롭에도 바인딩됩니다. 탐색기에서 ‘World-only members only’ 필터를 선택하면 월드 전용 멤버를 모두 볼 수 있습니다.
+`WasmScripting.WorldPermissions`도 월드 전용이며, 여러 콘텐츠 유형에서 쓸 수 있는 타입에도 월드에서만 동작하는 멤버가 많습니다. 오브젝트 생성자(`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, 인수가 8개인 오버로드를 제외한 모든 `new Texture2D` 오버로드), 전역 설정자(`Physics.gravity`의 설정자와 `RenderSettings`의 각 설정자 등), 직접 렌더링에 쓰는 멤버(`Camera.Render`, 커맨드 버퍼 메서드, `RenderParams` 생성자), NavMesh 베이크가 여기에 해당합니다. `new MaterialPropertyBlock()`, `new Keyframe(...)`, `new Gradient()`처럼 값을 만드는 생성자는 프롭에도 바인딩되며 `new PhysicMaterial()`도 프롭에서 사용할 수 있습니다. `Graphics`와 `RenderParams`도 월드 전용이지만, 게임의 Unity 2022 호환 임포트가 인수 12개를 받는 `Graphics.DrawMeshInstanced` 오버로드와 `RenderParams.lightProbeProxyVolume`을 프롭에도 바인딩합니다. 자세한 내용은 [호환성 임포트](unity-surface.md#compatibility-imports)에 나와 있습니다. 탐색기에서 ‘World-only members only’ 필터를 선택하면 월드 전용 멤버를 모두 볼 수 있습니다.
 
 ## CVR 타입 [#cvr-types]
 

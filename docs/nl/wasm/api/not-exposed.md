@@ -3,7 +3,7 @@ title: Niet beschikbaar
 description: API’s die CVR WASM-scripts in CCK 4.0.3-Preview.2-WASM niet kunnen gebruiken, het gedrag bij een aanroep en de beschikbare alternatieven.
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "e901ebcda76f"
+sourceHash: "44e37b56b9ce"
 ---
 
 Een WASM-script heeft uitsluitend toegang tot Unity-typen met een bindingklasse, de hostfuncties van `CVR` en enkele WASI-stubs. Bij een API buiten die selectie mislukt het compileren tegen de gastruntime of komt de aanroep uit bij een lege stub die nulwaarden teruggeeft. Hier staan de meest voorkomende beperkingen en de beschikbare alternatieven.
@@ -62,9 +62,9 @@ Omdat deze API’s alleen in de wereldlinker zijn gedefinieerd, komen aanroepen 
 
 | Groep | API’s |
 | --- | --- |
-| Aanmaken van objecten | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, constructors voor texturen en rendertexturen, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
+| Aanmaken van objecten | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, constructors voor rendertexturen en alle textuurconstructors behalve de `Texture2D`-constructor met acht argumenten, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
 | Wijzigen van de globale toestand | `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, schaduwinstellingen van `QualitySettings`, NavMesh-gegevens en -links |
-| GPU-bewerkingen en rechtstreeks renderen | `Graphics.Blit` en alle overloads van `Graphics.DrawMeshInstanced`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, de constructors van `RenderParams`, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
+| GPU-bewerkingen en rechtstreeks renderen | `Graphics.Blit` en alle overloads van `Graphics.DrawMeshInstanced` behalve de overload met twaalf argumenten met `LightProbeProxyVolume` als laatste argument, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, de constructors van `RenderParams`, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
 | Invoer en avatars | `Input`, `AvatarBuilder` |
 | CVR-API’s voor werelden | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
 
@@ -72,36 +72,28 @@ De volledige lijst staat onder [API-elementen die alleen in werelden beschikbaar
 
 ## Niet-werkende API’s in de module [#in-the-module-but-not-callable]
 
-Voor enkele API’s verschillen de definities van de CCK WASM-module en de build van het spel. Daardoor compileren aanroepen van die API’s wel, maar werken ze in geen enkel contenttype.
+Voor enkele API’s verschillen de definities van de CCK WASM-module en de build van het spel. Daardoor werken aanroepen van die API’s in geen enkel contenttype.
 
 | API | Gedrag in de huidige build van het spel |
 | --- | --- |
 | `CVR.CVRClone` (`Create`, `GetCloneRoot`, `SetPosition` en de overige API-elementen) | De module declareert deze API, terwijl de `CVRClone_*`-imports in beide linkers ontbreken. Daardoor handelt een stub elke aanroep af, zowel in werelden als in props en avatars. `Create` geeft een kloon met handle `0` terug zonder iets te klonen. |
-| `UnityEngine.PhysicsMaterial` en `PhysicMaterial` | Het spel heeft een binding voor `PhysicsMaterial`, maar de module kent alleen de Unity 2022-naam `PhysicMaterial`. Daardoor compileert code met `PhysicsMaterial` niet. De huidige build heeft voor `PhysicMaterial` geen binding meer, zodat elke aanroep van `PhysicMaterial` uitkomt bij een stub. Scripts kunnen fysicamateriaal dus niet aanmaken of wijzigen. Stel het materiaal in de editor op de collider in. |
+| `UnityEngine.PhysicsMaterial` | Het spel maakt een binding voor de Unity 6-naam `PhysicsMaterial`, terwijl de module alleen de Unity 2022-naam `PhysicMaterial` kent. Daardoor compileert code met `PhysicsMaterial` niet. Gebruik `PhysicMaterial`. De compatibiliteitsimports van het spel leiden die aanroepen door naar `PhysicsMaterial`. Daardoor werken `new PhysicMaterial()`, de eigenschappen voor wrijving en stuitergedrag en het toewijzen van het materiaal aan een collider binnen de eigen content in werelden en props (zie [Namen uit Unity 2022](#unity-2022-names)). |
 | `Player.SetOriginPosition`, `Player.SetOriginRotation` | Voor deze methoden bestaat een binding, maar elke aanroep leidt tot `NotImplementedException`. Gebruik `LocalPlayer.CharacterController.SetPosition` en `SetRotation`. |
 | `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | In werelden hebben deze API-elementen een binding die altijd tot `NotImplementedException` leidt. In props en avatars handelt een stub de aanroep af. |
 
-## Vervallen bindings uit Unity 2022 [#unity-2022-names-the-game-no-longer-binds]
+## Namen uit Unity 2022 [#unity-2022-names]
 
-De CCK WASM-module is gegenereerd op basis van de oude Unity 2022-bindings van het spel en kent die namen nog steeds. Doordat die set in de huidige build is vervallen, ontbreken 125 van deze hostfuncties in beide linkers. Een script dat zo’n functie aanroept, compileert en laadt nog steeds, maar in werelden, props en avatars komt de aanroep uit bij een lege stub. Die voert niets uit en geeft zonder foutmelding `0`, `false`, een nulvector of een object met handle `0` terug. Ook de vervangende namen uit Unity 6 (`linearVelocity`, `linearDamping`, `angularDamping`, `textWrappingMode`) hebben geen binding. De pagina’s in het [typenoverzicht](/wasm/api/types/) geven per API-element aan dat het niets uitvoert, en de [scriptvalidator](../validator.mdx) geeft daarbij een melding.
+De CCK WASM-module is gegenereerd voor Unity 2022 en biedt daardoor de oudere namen aan (`Rigidbody.velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial`, `OffMeshLink` en andere), terwijl het spel op Unity 6 draait. Het spel overbrugt dit verschil met de compatibiliteitsimports van `WasmScripting.Bindings.Legacy2022.Legacy2022Links` in `Assembly-CSharp.dll`, die het zowel in de wereldlinker als in de proplinker registreert. Daardoor werken deze namen in werelden en props met de gebruikelijke toegangscontroles. De namen `velocity`, `drag` en `angularDrag` verwijzen naar respectievelijk `linearVelocity`, `linearDamping` en `angularDamping` in Unity 6. De volledige lijst met koppelingen staat onder [Compatibiliteitsimports](unity-surface.md#compatibility-imports) op de pagina Beschikbare UnityEngine-API.
 
-| Vervallen API-element | Alternatief |
+In de volgende situaties gelden aanvullende beperkingen.
+
+| Situatie | Gedrag |
 | --- | --- |
-| `Rigidbody.velocity` | Lees de snelheid uit met `rb.GetPointVelocity(rb.worldCenterOfMass)` en wijzig die met `rb.AddForce(target - current, ForceMode.VelocityChange)`. `angularVelocity` blijft beschikbaar. |
-| `Rigidbody.drag`, `angularDrag`, `SetDensity` | Stel de demping en massa in via de Inspector, of gebruik `mass`, waarvoor nog een binding bestaat. |
-| `Rigidbody2D.velocity`, `drag`, `angularDrag`, `isKinematic` | Gebruik `AddForce` en `bodyType` en stel de demping in via de Inspector. |
-| `ArticulationBody.velocity` | Geen alternatief met een binding. |
-| `Object.GetInstanceID`, `ColliderHit.instanceID`, `RaycastHit.colliderInstanceID` | Vergelijk de objecten rechtstreeks, gebruik `GetHashCode()` of lees `RaycastHit.collider` uit. |
-| `PhysicMaterial` (alle API-elementen) | Stel het materiaal in op de collider in de editor. |
-| `Physics.BakeMesh`, `Physics.autoSyncTransforms`, `Physics2D.autoSyncTransforms`, `Physics2D.velocityThreshold` | Geen alternatief met een binding. |
-| `Physics2D` `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc`, `LinecastNonAlloc` en enkele overloads van `RaycastNonAlloc` en `GetRayIntersectionNonAlloc` | Gebruik casts die geheugen toewijzen, bijvoorbeeld `Physics2D.Raycast` en `Physics2D.BoxCast`. |
-| `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `AreaEffector2D` en `PointEffector2D` `drag` en `angularDrag` | Geen alternatief met een binding. |
-| `Light.shape`, `Light.cookieSize` | Stel de waarden in via de Inspector. |
-| `ParticleSystem.SetTrails`, `RenderParams.lightProbeProxyVolume`, `Sprite.GetPhysicsShapeCount`, `GetPhysicsShapePointCount` | Geen alternatief met een binding. |
-| `OffMeshLink` (alle API-elementen), `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner`, `valid` | Gebruik `NavMeshLink` uit `Unity.AI.Navigation`. |
-| `TMP_Text.enableWordWrapping`, `enableKerning`, `SetText(string, bool)` | Stel de regelafbreking en kerning in via de Inspector. `SetText(string)` en `text` blijven beschikbaar. |
-| `TMP_Asset` `hashCode`, `instanceID`, `materialHashCode`, `TMP_FontAsset.version`, `TMP_SpriteAsset.version`, `TMP_CharacterInfo` `spriteAsset` en `spriteIndex`, `TMP_TextInfo.Clear`, `ClearLineInfo` | Geen alternatief met een binding. |
-| `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`, `TMP_Dropdown.OptionData(string, Sprite)`, `Graphics.DrawMeshInstanced` met een `LightProbeProxyVolume`, `BaseMeshEffect.ModifyMesh(Mesh)` | Gebruik een andere overload van hetzelfde API-element. |
+| Code gebruikt een naam uit Unity 6, zoals `Rigidbody.linearVelocity`, `Rigidbody.linearDamping`, `Rigidbody.angularDamping`, `TMP_Text.textWrappingMode` of `PhysicsMaterial` | De code compileert niet, omdat het bijbehorende API-element in de module ontbreekt. Gebruik de naam uit Unity 2022. |
+| `TMP_TextInfo.Clear` of `ClearLineInfo` | Er is een binding, maar het spel voert alleen de toegangscontrole uit en wist niets. |
+| `Object.GetInstanceID` op een object uit andere content | De aanroep leidt tot `WasmAccessDeniedException`, omdat deze methode scope `Self` vereist. Vergelijk objecten uit andere content rechtstreeks of gebruik `GetHashCode()`. |
+| Een van deze namen in een avatarscript | De aanroep leidt tot een uitzondering, net als bij elk API-element met een toegangscontrole (zie [Rechten](../permissions.md)). |
+| API-elementen van `Rigidbody2D`, `ArticulationBody`, `AreaEffector2D` of `PointEffector2D` in een prop | Er zijn bindings voor deze aanroepen, maar het spel behoudt deze componenten alleen in werelden. In een prop ontbreken daardoor de componenten waarop de aanroepen werken. |
 
 ## Bindings met beperkte toegang [#things-that-exist-but-are-restricted]
 

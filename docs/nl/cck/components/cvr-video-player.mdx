@@ -1,9 +1,9 @@
 ---
 title: "CVR Video Player"
-description: "Videospeler voor werelden en props met netwerksynchronisatie, afspeellijsten, een ingebouwde interface, meerdere audiomodi en gebeurtenissen rond het afspelen."
+description: "Videospeler voor werelden en props met netwerksynchronisatie, afspeellijsten, een ingebouwde interface, audiomodi, afspeelgebeurtenissen, kijkopties, regels voor vertrouwde URL’s, decoders en bedieningsrechten."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "41ad1fa5f090"
+sourceHash: "22e5cf555604"
 ---
 
 De CVR Video Player speelt video gesynchroniseerd af in werelden en op props. De videospeler rendert het beeld naar een RenderTexture, kan de ingebouwde interface voor de videobibliotheek tonen en speelt geluid rechtstreeks af, via een Audio Source of in de modus RoomScale. De videospeler activeert UnityEvents bij het starten, beëindigen of pauzeren van het afspelen en bij een wijziging van de URL.
@@ -25,13 +25,9 @@ Het spel laat per prop maximaal één videospeler toe en verwijdert eventuele ex
 | `ProjectionTexture` | `RenderTexture` | geen | Uitvoertextuur die kan worden aangemaakt met de knop Create Sample Render Texture in de Inspector. De videospeler past het beeld met behoud van de beeldverhouding in de textuur en vult de resterende ruimte zo nodig met zwarte balken. |
 | `subtitleTextComponents` | `List<Text>` | leeg | CCK-veld voor tekstlabels waarin ondertitels verschijnen. In de huidige build toont het spel ondertitels in de eigen interface en heeft het geen overeenkomstig veld. |
 
-:::note[Vooruitblik op public-nightly]
-Vanaf build 27128313 (2026-12-03) past ook de VLC-decoder `localPlaybackSpeed` toe. Eerder accepteerde VLC alleen de snelheid die al was ingesteld, waardoor de video op normale snelheid bleef afspelen. Beide decoders laten de snelheid nu ongemoeid als de gevraagde snelheid hooguit 0,005 van de huidige afwijkt. Bij het springen naar een andere afspeelpositie geeft VLC nu voorrang aan nauwkeurigheid boven snelheid.
-:::
+`localPlaybackSpeed` werkt met beide decoders. Het spel slaat de wijziging over als de gevraagde snelheid hoogstens 0,005 afwijkt van de huidige snelheid. Met VLC wordt bij het zoeken de exacte afspeelpositie opgezocht, zonder de snellere benadering. Vóór 2026.4.0 negeerde VLC de ingestelde snelheid en bleef de video op normale snelheid afspelen.
 
-:::note[Vooruitblik op public-nightly]
-Vanaf build 27128313 (2026-12-03) stuurt de videospeler bij ingeschakelde Network Sync een synchronisatieverzoek zodra iemand begint te kijken. De videospeler wacht op antwoord van de spelserver en speelt de al bekende URL dus niet meteen af. Weigert de server het verzoek, dan speelt de videospeler die URL lokaal af. Bij het pauzeren van een video stuurt de videospeler de afspeelpositie direct naar de instantie, behalve bij een livestream. Dat gebeurt ook als synchronisatie de afspeelpositie wijzigt terwijl de video gepauzeerd is. Na een sprong om een verschil in afspeelpositie te corrigeren, wacht de videospeler vijf seconden voordat een volgende correctie mogelijk is.
-:::
+Met Network Sync aan speelt een videospeler die begint met kijken de al bekende URL niet meteen af. De speler wacht op het antwoord van de spelserver op het synchronisatieverzoek en speelt de URL lokaal af als de server het verzoek afwijst. Als een video die geen livestream is wordt gepauzeerd, deelt de videospeler de afspeelpositie direct met de instantie. Hetzelfde gebeurt bij een gesynchroniseerde sprong naar een andere afspeelpositie tijdens het pauzeren. Na een sprong om een tijdsverschil te corrigeren wacht de videospeler vijf seconden voordat die opnieuw zo’n correctie uitvoert.
 
 ## Audio [#audio]
 
@@ -73,9 +69,7 @@ Kies bij een video Set as Play On Awake Object om die als opstartvideo op te sla
 | `pausedPlayback` | Zodra het afspelen wordt gepauzeerd. |
 | `setUrl` | Zodra de videospeler een nieuwe URL krijgt. |
 
-:::note[Vooruitblik op public-nightly]
-Vanaf build 27128313 (2026-12-03) blijft een video gepauzeerd als het laden is voltooid terwijl de videospeler op pauze staat. In dat geval activeert de videospeler `pausedPlayback` in plaats van `startedPlayback`. Met de VLC-decoder blijft ook het geluid uit tot de video wordt afgespeeld.
-:::
+Een video die klaar is met laden terwijl de videospeler gepauzeerd is, blijft gepauzeerd en activeert `pausedPlayback` in plaats van `startedPlayback`. Met de VLC-decoder blijft ook het geluid stil tot het afspelen begint.
 
 Het spel activeert ook `subtitleChange` wanneer de ondertitelregel verandert, al is die gebeurtenis nog niet beschikbaar in de CCK-component. Op alle gebeurtenissen zijn de UnityEvent-controles van het contentfilter van toepassing.
 
@@ -91,14 +85,74 @@ De CCK biedt de methoden `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(st
 | `SetMaxResolution(int)` | Stelt een bovengrens in voor de resolutie van de stream, van 144 tot 1440 en hoger, met 720p als standaard. |
 | `SetYTAudioOnly(bool)` | Schakelt streams met alleen geluid in of uit. |
 | `SetBuiltinWhitelistUrl(string)` | Stelt een URL in als die op de ingebouwde toelatingslijst voor URL's staat. In alle andere gevallen mislukt de aanroep. |
-| `SetControlPermission(permission)` | Wijzigt de bedieningsrechten (`ControlPermission`) en bepaalt zo wie de videospeler mag bedienen. |
+| `SetControlPermission(permission)` | Wijzigt wie de videospeler mag bedienen. Zie [Bedieningsrechten](#control-permission). Niet beschikbaar vanuit de CCK of Lua. |
 | `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | Geven de toestand van de videospeler terug. De meeste geven `null` terug zolang de videospeler nog niet is geïnitialiseerd. |
 
-De videospeler staat per 20 seconden maximaal 10 lokale aanroepen toe om een URL in te stellen. Bij een URL die volgens het URL-beleid niet wordt vertrouwd, vraagt de videospeler de speler om bevestiging voordat het afspelen begint.
+De videospeler staat per 20 seconden maximaal 10 lokale aanroepen toe om een URL in te stellen en weigert URL’s van meer dan 2000 tekens. De [instelling Auto Play](#trusted-urls-and-auto-play) van de kijker bepaalt of de URL direct wordt afgespeeld.
+
+## Kijken [#watching]
+
+Elke speler kiest per videospeler of die wil kijken. Zolang een speler niet kijkt, laadt en speelt de videospeler niets af. De videospeler houdt wel de URL en afspeelstatus van de instantie bij. Play en Pause wijzigen dan alleen de vastgelegde status.
+
+Bij het starten schakelt de videospeler kijken automatisch in als de algemene instelling van de kijker voor dat contenttype dit toestaat. Die instelling staat standaard aan voor videospelers in werelden en uit voor videospelers op props. Een videospeler op een prop blijft dus stil totdat iemand op Watch klikt. Ook het instellen van een URL schakelt kijken in. De component in het spel heeft een veld `watchByDefault` (standaard `true`) waarmee automatisch kijken kan worden uitgeschakeld. De CCK serialiseert dat veld niet, zodat geüploade videospelers altijd de instelling van de kijker volgen.
+
+## Vertrouwde URL’s en Auto Play [#trusted-urls-and-auto-play]
+
+Een URL speelt zonder bevestiging af als de host volgens de kijker vertrouwd is. Auto Play onder de algemene instellingen bepaalt hoe het spel dit afhandelt.
+
+| Auto Play | Waarde | Gedrag |
+|---|---|---|
+| Only Trusted URLs | `0` (standaard) | URL’s op hosts uit de vertrouwde lijst van de kijker of de ingebouwde lijst spelen direct af. Voor overige URL’s vraagt het spel eerst om bevestiging. |
+| Always Ask | `1` | Het spel vraagt bij elke URL om bevestiging. |
+| Always Allow | `2` | Elke URL speelt zonder bevestiging. De HUD toont de host van een URL die niet vertrouwd is. |
+
+Het bevestigingsverzoek toont wie de URL heeft geladen en vermeldt de volledige URL. Het verschijnt in de interface van de videospeler en gedurende 60 seconden als menumelding met Watch en Deny. Deny schakelt kijken voor die videospeler uit. Bij een URL die de kijker zelf invoert, verschijnt geen bevestigingsverzoek. Elke URL moet `http`, `https`, `rtsp`, `rtspt` of `rtmp` gebruiken.
+
+De ingebouwde lijst vertrouwt `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `kick.com` en `mixcloud.com`. `SetBuiltinWhitelistUrl` controleert alleen deze lijst.
+
+### Notatie voor vertrouwde hosts [#trusted-host-syntax]
+
+De lijst met persoonlijke vertrouwde hosts is een spelinstelling. Het spel voegt hosts toe wanneer de kijker die via het bevestigingsverzoek van de videospeler vertrouwt. Bij het vergelijken zet het spel de URL eerst om naar kleine letters en vergelijkt alleen de hostnaam. Het pad telt niet mee.
+
+| Vermelding | Komt overeen met |
+|---|---|
+| `example.com` | Precies die host. Schrijf de naam in kleine letters. |
+| `*.example.com` | `example.com` en alle bijbehorende subdomeinen. Op andere posities staat `*` voor een willekeurige reeks tekens. |
+| `^media[0-9]+\.example\.com$` | Een reguliere expressie die hoofdletters negeert. Het spel gebruikt deze notatie als de vermelding begint met `^` en eindigt met `$`. |
+
+De instelling wordt opgeslagen als JSON-lijst met tekenreeksen. Verdubbel een backslash in een reguliere expressie bij handmatige bewerking van die lijst. Hosts die alleen voor de sessie zijn toegestaan, worden vergeten zodra de speler een andere instantie betreedt. De huidige spelbuild heeft geen blokkeerlijst. Voor elke host die niet vertrouwd is, gelden de regels van Auto Play.
+
+## Bedieningsrechten [#control-permission]
+
+Het bedieningsniveau van een gesynchroniseerde videospeler is vastgelegd als `VideoPlayerLockOption`. Spelers kiezen een niveau in de interface van de videospeler. De spelserver bepaalt welke niveaus beschikbaar zijn en welk niveau een speler heeft. Een speler kan alleen een niveau tot en met het eigen niveau kiezen, en alleen als het eigen niveau minstens gelijk is aan het huidige bedieningsniveau.
+
+| Waarde | Label |
+|---|---|
+| `1` | Everyone (standaard) |
+| `2` | Group Members |
+| `4` | Instance Creator |
+| `8` | Prop Spawner |
+| `16` | Group Moderators |
+| `32` | Instance Moderators |
+| `64` | CVR Staff |
+
+De spelcomponent heeft nog steeds `ControlPermission` en `SetControlPermission`. CCK 4.0.2 verwijderde echter de enum `ControlPermission` uit de CCK en Lua verloor toegang tot beide API-elementen (zie de [Lua-wijzigingen in CCK 4.0.2](/lua/changelog/cck-4-0-2)). Daardoor kan content het bedieningsniveau niet instellen.
+
+## Decoders [#decoders]
+
+Elke kijker kiest via Video Decoder voor AVPro (`0`, standaard), VLC (`1`) of Disabled (`2`). Disabled verwijdert videospelers tijdens het laden. De videospeler leest de instelling bij het opstarten, zodat een wijziging pas geldt voor videospelers die daarna laden. Twee startopties overschrijven de instelling op de betreffende computer, behalve als Disabled is ingesteld.
+
+| Startoptie | Effect |
+|---|---|
+| `--force-avpro` | Gebruikt altijd AVPro. |
+| `--force-libvlc` | Gebruikt altijd VLC. |
+| `--disable-videoplayers` | Verwijdert alle videospelers, net als Disabled. |
+
+De pagina [Linux](/linux) beschrijft wanneer VLC geschikter is. Test de videospeler met beide decoders, omdat elke kijker de decoder zelf kiest.
 
 ## Ondersteunde media [#supported-media]
 
-Omdat de videospeler AVPro Video gebruikt, staan de ondersteunde indelingen en codecs in de [lijst met ondersteunde media van AVPro](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html).
+Voor AVPro staan de ondersteunde indelingen en codecs in de [lijst met ondersteunde media van AVPro](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html). Bij VLC bepaalt libVLC welke indelingen worden ondersteund.
 
 ## Verwante onderwerpen [#related]
 
@@ -106,4 +160,4 @@ Verwante componenten zijn [CVR World](cvr-world), [CVR Audio Material Parser](cv
 
 ## Bron [#source]
 
-Deze pagina beschrijft `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` en `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` uit `Assembly-CSharp.dll`.
+Deze pagina beschrijft `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyManager`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyEntry` en `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` uit `Assembly-CSharp.dll`.

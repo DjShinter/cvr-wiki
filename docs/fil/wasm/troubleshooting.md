@@ -2,7 +2,7 @@
 title: Pag-aayos ng problema
 description: Mga karaniwang problema sa pag-build at pagpapatakbo ng mga CVR WASM script, kasama ang mga sintomas, sanhi at solusyon.
 tags: [wasm, troubleshooting]
-sourceHash: "9e8248ab9852"
+sourceHash: "46b629471d2f"
 ---
 
 Saklaw ng pahinang ito ang mga karaniwang problemang nararanasan sa pagsulat ng mga CVR WASM script. Sa bawat kaso, inilalarawan ang sintomas, sanhi at kailangang baguhin. Nakaayos ang mga problema ayon sa kung kailan o saan lumilitaw ang mga ito. Kabilang dito ang pag-build sa Unity at pag-publish sa CCK, pagpapatakbo sa CVR, at mga problema sa logic ng script na may kinalaman sa mga pahintulot, serialization, networking at storage.
@@ -54,8 +54,8 @@ Kapag walang epekto ang tawag at wala ring tala sa log, suriin ang mga karaniwan
 | Sanhi | Dapat suriin |
 | --- | --- |
 | Para lamang sa world ang function, ngunit nasa prop o avatar ang script. Wala ang function sa prop linker, kaya stub na walang ginagawa ang pumalit sa import. | [Saklaw ng mga Binding](api/bindings-surface.mdx) at [Arkitektura ng WASM](architecture.md#what-only-the-world-linker-has). |
-| Walang binding ang function sa client na ito. | Hanapin sa laro ang binder ng type (halimbawa, `WasmScripting.Bindings.UnityEngine.TransformLinks`) o ang mga binder class ng CVR (gaya ng `PlayerBindings`). |
-| Walang binding ang tinawag na overload dahil piling overload lamang ang may binding para sa mga prop at avatar. Wala pang member na ganito sa kasalukuyang build ng laro, kaya magiging mahalaga lamang ito kung may idagdag na ganoong member sa susunod na build. | Nakasaad sa badge ng member sa [Reperensiya ng mga type](api/types/) kung aling overload ang gumagana. |
+| Walang binding ang function sa client na ito. | Hanapin sa laro ang binder ng type (halimbawa, `WasmScripting.Bindings.UnityEngine.TransformLinks`), ang binder para sa compatibility na `WasmScripting.Bindings.Legacy2022.Legacy2022Links` o ang mga binder class ng CVR (gaya ng `PlayerBindings`). |
+| Walang binding ang tinawag na overload dahil piling overload lamang ang may binding para sa mga prop at avatar. Sa kasalukuyang build ng laro, ganito ang `new Texture2D(...)` at `Graphics.DrawMeshInstanced`. Para sa bawat isa, tanging ang overload na idinaragdag ng mga import para sa compatibility sa Unity 2022 ang may binding sa prop. | Nakasaad sa badge ng member sa [Reperensiya ng mga type](api/types/) kung aling overload ang gumagana. |
 | Idinedeklara ng CCK WASM module ang API, ngunit walang binding para rito sa laro (`CVR.CVRClone`). | [Mga API na Hindi Available](api/not-exposed.md#in-the-module-but-not-callable). |
 | Nagbalik ng object ang tawag na dumaan sa stub. Handle na `0` ang ibinabalik ng stub at hindi ito null, kaya lumalampas ang object sa pagsusuri para sa null. Maaaring mabigo ang susunod na tawag sa object o may ibang object itong maapektuhan. | Suriin muna ang uri ng content bago tumawag. Sa ganitong kaso, hindi sapat na suriin ang resulta pagkatapos tumawag. |
 | Hindi eksaktong tugma ang pangalan ng method ng event sa `UnityEvents` o `GameEvents`. | Gamitin ang `OnWorldPermissionsChanged` kapalit ng `OnPermissionsResult`. |

@@ -3,7 +3,7 @@ title: "Hændelser"
 description: "Lua-callbacks til hændelser fra Unitys MonoBehaviour og spilhændelser fra ChilloutVR."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "e488b9d20509"
+sourceHash: "c58439b4a9af"
 ---
 
 Når du definerer en global funktion med samme navn som en hændelse, kalder spillet den, hver gang hændelsen udløses. Hændelserne falder i to grupper. Spilhændelserne vedrører spillere, avatarer, instansforbindelsen, props og skift af VR-tilstand, mens Unity-hændelserne kommer fra komponenten `CVRLuaClientBehaviour` og kun udløses, når den er aktiv og slået til.
@@ -28,9 +28,7 @@ Hændelsesfunktioner skal være globale, og andre scripts kan ikke kalde dem via
 | `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Argumenter: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Kaldes, når spillet har indlæst en anden spillers avatar. |
 | `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Argumenter: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Kaldes, når spillet fjerner en anden spillers avatar. |
 
-:::note[Kommende ændring i public-nightly]
-Fra og med build 27128313 (2026-12-03) holder spillet en anden spillers avatar inaktiv, så længe det venter på spillerens første positur og avatarindstillinger, og kalder først `OnRemotePlayerAvatarLoaded`, når ventetiden er omme. Hvis spillet modtager et komplet sæt synkroniserede parametre i ventetiden, kontrollerer det inden kaldet, om sættet passer til avatarens synkroniseringslayout, og anvender det kun, hvis det passer. Selve kaldet fortæller derfor ikke, om parametrene er synkroniseret.
-:::
+Spillet holder en anden spillers avatar inaktiv, så længe det venter på spillerens første positur og avatarindstillinger, og kalder først `OnRemotePlayerAvatarLoaded`, når ventetiden er omme. Hvis spillet modtager et komplet sæt synkroniserede parametre i ventetiden, kontrollerer det inden kaldet, om sættet passer til avatarens synkroniseringslayout, og anvender det kun, hvis det passer. Selve kaldet fortæller derfor ikke, om parametrene er synkroniseret.
 
 ### Instanshændelser [#instances-events]
 

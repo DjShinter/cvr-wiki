@@ -2,10 +2,10 @@
 title: Доступный API UnityEngine
 description: Как игра генерирует и именует привязки Unity и TMPro, какие функции доступны только в мирах и как действуют проверки доступа и дополнительные ограничения.
 tags: [wasm, api, unity]
-sourceHash: "a862361b513a"
+sourceHash: "5b05b72aa3d9"
 ---
 
-Когда скрипт обращается к API Unity, вызов проходит через сгенерированный класс привязок. Для каждого типа с привязками создаётся один класс `<Type>Links` с методами `BindWorld` и `BindProp`, которые регистрируют функции в двух разных компоновщиках. Скриптам миров доступно около 6970 функций Unity, а скриптам аватаров и предметов около 6640. Разница приходится на создание объектов, изменение глобального состояния, вычисления на GPU и прямой рендеринг, доступные только мирам. Область доступа проверяется при каждом вызове, а там, где нужны дополнительные ограничения, классы проверок приводят значения к допустимому диапазону или отклоняют их.
+Когда скрипт обращается к API Unity, вызов проходит через сгенерированный класс привязок. Для каждого типа с привязками создаётся один класс `<Type>Links` с методами `BindWorld` и `BindProp`, которые регистрируют функции в двух разных компоновщиках. Скриптам миров доступно около 7100 функций Unity, а скриптам аватаров и предметов около 6770. Разница приходится на создание объектов, изменение глобального состояния, вычисления на GPU и прямой рендеринг, доступные только мирам. Область доступа проверяется при каждом вызове, а там, где нужны дополнительные ограничения, классы проверок приводят значения к допустимому диапазону или отклоняют их.
 
 На этой странице описана работа привязок, а полный список типов приведён в [каталоге привязок](bindings-surface.mdx).
 
@@ -16,7 +16,7 @@ sourceHash: "a862361b513a"
 | CCK и игра | `WasmScripting.Bindings.<Namespace>` (например, `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`) | Один сгенерированный класс привязок на тип |
 | CCK и игра | `WasmScripting.Bindings.Manual` | Написанные вручную `DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks` |
 | CCK и игра | `WasmScripting` | Классы проверок |
-| Только игра, public-nightly | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Импорты для совместимости с Unity 2022, которые сборка public-scripting не регистрирует |
+| Только игра | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Импорты для совместимости с Unity 2022, зарегистрированные в обоих компоновщиках |
 
 `WasmScripting.Bindings.RegisterBindings` обращается к каждому классу привязок. Код регистрации помечен в начале файла как сгенерированный автоматически. В клиенте работает игровая копия, а в CCK есть своя, чтобы скрипты можно было запускать в тестовом режиме редактора.
 
@@ -26,17 +26,17 @@ sourceHash: "a862361b513a"
 
 | Модуль импорта | Число функций (компоновщик для миров) |
 | --- | --- |
-| `UnityEngine` | Около 5110 |
-| `TMPro` | 620 |
-| `UnityEngine.UI` | 558 |
+| `UnityEngine` | Около 5200 |
+| `TMPro` | 639 |
+| `UnityEngine.UI` | 559 |
 | `UnityEngine.Rendering` | 248 |
-| `UnityEngine.AI` | 203 |
+| `UnityEngine.AI` | 224 |
 | `UnityEngine.Animations` | 137 |
 | `Unity.AI.Navigation` | 71 |
 | `UnityEngine.Playables` | 17 |
 | `UnityEngine.EventSystems` | 6 |
 
-В таблице указано число автоматически сгенерированных функций в сборке игры. Классы привязок, написанные вручную, добавляют к ним ещё несколько, в том числе `Debug_fn_Log_1` и `Object_fn_Instantiate_1`.
+В таблице указано число автоматически сгенерированных функций в сборке игры с учётом [импортов для совместимости](#compatibility-imports). Классы привязок, написанные вручную, добавляют к ним ещё несколько, в том числе `Debug_fn_Log_1` и `Object_fn_Instantiate_1`.
 
 Имена функций образуются по шаблону `<Type>_<kind>_<Member>_<overload>`.
 
@@ -71,7 +71,7 @@ public static void BindWorld(Linker linker) {
 
 ## Типы, доступные только в мирах [#world-only-types]
 
-Метод `BindProp` пуст у классов привязок для семи типов (`Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` и `AvatarBuilder`). Написанные вручную привязки `GraphicsBuffer.SetData` и `GetData` также доступны только в мирах. В ранних сборках класс привязок для совместимости с Unity 2022 открывал скриптам предметов доступ к перегрузке `Graphics.DrawMeshInstanced` с двенадцатью аргументами (последние три имеют типы `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`) и к `RenderParams.lightProbeProxyVolume`. Текущая сборка игры больше не регистрирует этот класс, поэтому обе привязки недоступны, а все вызовы `Graphics` из скриптов предметов обрабатывают заглушки.
+Метод `BindProp` пуст у классов привязок для семи типов: `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` и `AvatarBuilder`. Написанные вручную привязки `GraphicsBuffer.SetData` и `GetData` также доступны только в мирах. Класс привязок для совместимости регистрирует одинаковый набор функций в обоих компоновщиках, поэтому скриптам предметов доступны два члена этих типов: перегрузка `Graphics.DrawMeshInstanced` с двенадцатью аргументами (последние три имеют типы `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`) и свойство `RenderParams.lightProbeProxyVolume`. При вызове этой перегрузки `DrawMeshInstanced` в скрипте предмета меш, материал, блок свойств материала, камера и объём проб освещения должны находиться в собственном контенте скрипта. Вместо любого из этих объектов можно передать null. Остальные вызовы `Graphics` и все конструкторы `RenderParams` в скриптах предметов обрабатывают заглушки.
 
 ## Члены типов, доступные только в мирах [#world-only-members]
 
@@ -80,7 +80,7 @@ public static void BindWorld(Linker linker) {
 | Группа | Члены типов |
 | --- | --- |
 | Создание объектов | `Object.Instantiate` (все четыре перегрузки) и `GameObject.AddComponent` (привязки написаны вручную, `BindWorldOnly`) |
-| Создание объектов | Конструкторы `GameObject`, `Material`, `Mesh`, `Texture2D` (все перегрузки), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer`, `RenderParams`. Раньше `new PhysicMaterial(...)` был доступен предметам через класс привязок для совместимости. В текущей сборке игры привязки к нему нет ни в одном компоновщике. |
+| Создание объектов | Конструкторы `GameObject`, `Material`, `Mesh`, `Texture2D` (все перегрузки, кроме `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer`, `RenderParams`. Класс привязок для совместимости добавляет `new PhysicMaterial(...)` и конструктор `Texture2D` с восемью аргументами в оба компоновщика, поэтому они работают и в скриптах предметов. |
 | Создание объектов | Фабричные методы `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` и `ReleaseTemporary`, `Texture2D.PackTextures`, `Collider2D.CreateMesh` |
 | Глобальное состояние | Запись во все свойства `RenderSettings` (туман, рассеянное освещение, скайбокс, солнце и отражения) |
 | Глобальное состояние | `Shader.SetGlobal*` |
@@ -148,9 +148,22 @@ val.position = position;
 
 ## Импорты для совместимости [#compatibility-imports]
 
-В ранних сборках игры `Legacy2022Links.Register` вызывался в конце `RegisterWorld` и `RegisterProp`, причём компоновщики позволяли перекрывать уже зарегистрированные определения. Класс регистрировал около 130 имён импортов из прежних привязок Unity 2022, чтобы собранные с ними модули по-прежнему можно было скомпоновать. В их число входили имена `PhysicMaterial_*` (в Unity 6 тип называется `PhysicsMaterial`), `OffMeshLink_*`, `NavMeshLinkInstance_*`, прежние члены `Physics2D` и `Rigidbody2D`, а также несколько членов `TMP_Text`. Этот класс привязок всегда был только в игре, в CCK его не было.
+Модуль WASM для CCK сгенерирован на основе Unity 2022, а игра работает на Unity 6, где некоторые из этих членов получили новые имена или сигнатуры. Методы `RegisterBindings.RegisterWorld` и `RegisterBindings.RegisterProp` в конце вызывают `WasmScripting.Bindings.Legacy2022.Legacy2022Links.Register` с разрешением перекрывать уже зарегистрированные определения. Так в оба компоновщика добавляются одни и те же 134 функции. Этот класс привязок есть только в игре. Его регистрируют обе сборки, public-scripting и public-nightly.
 
-Сборка public-scripting, которую описывает вики, больше не регистрирует этот класс, а в public-nightly он по-прежнему регистрируется. Модуль WASM для CCK всё ещё импортирует эти имена, поэтому игра подставляет пустые заглушки. Скрипт с таким вызовом компилируется и загружается, но при выполнении вызов лишь возвращает значение по умолчанию. Список имён и их замен приведён в разделе [об импортах Unity 2022 без привязок](not-exposed.md#unity-2022-names-the-game-no-longer-binds).
+Большинство этих функций обрабатывают импорты, для которых в классах привязок Unity 6 нет определений, и перенаправляют вызовы к переименованным членам.
+
+| Имя в модуле CCK | Член, к которому обращается игра |
+| --- | --- |
+| `Rigidbody.velocity`, `ArticulationBody.velocity`, `Rigidbody2D.velocity` | `linearVelocity` |
+| `Rigidbody.drag`, `angularDrag` (также у `Rigidbody2D`, `AreaEffector2D`, `PointEffector2D`) | `linearDamping`, `angularDamping` |
+| `PhysicMaterial` (конструкторы и все свойства) | `PhysicsMaterial` |
+| `Physics2D.velocityThreshold` (только чтение) | `Physics2D.bounceThreshold` |
+
+Остальные функции обращаются к одноимённым членам: `Object.GetInstanceID`, `RaycastHit.colliderInstanceID`, `ColliderHit.instanceID`, `Rigidbody.SetDensity`, `Rigidbody2D.isKinematic`, `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `Light.shape` и `cookieSize`, `ParticleSystem.SetTrails`, `Sprite.GetPhysicsShapeCount` и `GetPhysicsShapePointCount`, `Physics.BakeMesh`, методы чтения `autoSyncTransforms` у `Physics` и `Physics2D`, запросы `Physics2D` `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc` и `LinecastNonAlloc`, а также четыре перегрузки `RaycastNonAlloc` и две перегрузки `GetRayIntersectionNonAlloc`. Сюда же относятся `OffMeshLink`, `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner` и `valid`, члены `TMP_Text`, `TMP_Asset`, `TMP_FontAsset`, `TMP_SpriteAsset` и `TMP_CharacterInfo` и несколько перегрузок (`TMP_Text.SetText(string, bool)`, `TMP_Dropdown.OptionData(string, Sprite)`, конструктор `Texture2D` с восемью аргументами, `BaseMeshEffect.ModifyMesh(Mesh)`). Для `TMP_TextInfo.Clear` и `ClearLineInfo` тоже есть привязки, но игра лишь проверяет доступ и оставляет данные без изменений.
+
+Девять функций заменяют привязки, уже зарегистрированные сгенерированными классами, поскольку модуль использует другие сигнатуры. Это `NavMeshLink.costModifier` (целое число в модуле, число с плавающей запятой в Unity 6), перегрузки `CommandBuffer` `EnableKeyword`, `DisableKeyword` и `SetKeyword`, принимающие `GlobalKeyword`, а также конструктор `GlobalKeyword` и его члены `Create`, `name` и `ToString`. Модуль представляет `GlobalKeyword` дескриптором, и функции совместимости принимают его в этом виде.
+
+Во всех функциях совместимости действует маска владельца `Any` и обычные маски области доступа. Для большинства операций чтения подходят целевые объекты в областях `Self` и `ExternalContent`, а запись свойств и вызов изменяющих методов требуют `Self`. Для некоторых операций чтения тоже требуется `Self`: это `Object.GetInstanceID`, чтение `hashCode`, `instanceID` и `materialHashCode` у `TMP_Asset`, а также `TMP_FontAsset.version` и `TMP_SpriteAsset.version`. Поэтому вызов `GetInstanceID` для объекта другого игрока или другого предмета приводит к исключению. В скриптах аватаров все эти функции выбрасывают исключение, как и другие вызовы с проверкой доступа.
 
 ## См. также [#related]
 

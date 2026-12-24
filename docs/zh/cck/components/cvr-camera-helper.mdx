@@ -2,7 +2,7 @@
 title: "CVR Camera Helper"
 description: "为摄像机提供替换着色器切换和截图功能，每秒最多保存一张截图。"
 source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
-sourceHash: "a0519e30fce9"
+sourceHash: "adae924607fc"
 ---
 
 CVR Camera Helper 可切换摄像机的替换着色器，并将摄像机的渲染纹理保存为图库中的截图。该组件适合制作手持相机，只有本地玩家正拿着相机所依附的可拾取对象时，才能保存截图。
@@ -36,6 +36,8 @@ CVR Camera Helper 可切换摄像机的替换着色器，并将摄像机的渲�
 每次执行 `Update` 时，若所选索引有效，组件会通过 `SetReplacementShader` 应用 `replacementShaders[selectedShader]`，而当 `selectedShader` 为 `-1` 时，则调用 `ResetReplacementShader` 恢复原有着色器。
 
 上述功能均由游戏实现，CCK 中的类仅声明字段并提供空的 `TakeScreenshot()` 方法。
+
+该组件的摄像机与所有输出到纹理的摄像机一样，受到保护，避免 GameObject 切换激活状态后仍处于禁用状态。详见[内容过滤](/cck/content-filtering#cameras-that-render-to-a-texture)。
 
 ## 相关组件 [#related]
 

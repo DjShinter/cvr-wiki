@@ -2,7 +2,7 @@
 title: Felsökning
 description: Vanliga byggfel och körfel i WASM-skript för CVR, med symtom och åtgärder.
 tags: [wasm, troubleshooting]
-sourceHash: "9e8248ab9852"
+sourceHash: "46b629471d2f"
 ---
 
 De vanligaste felen i WASM-skript för CVR beskrivs här utifrån hur de märks, varför de uppstår och vad som behöver ändras. Avsnitten omfattar fel vid bygge i Unity och publicering med CCK, körfel i CVR samt logikfel som rör behörigheter, serialisering, nätverk och fillagring.
@@ -54,8 +54,8 @@ När anropet varken får någon effekt eller ger en loggrad beror det oftast på
 | Orsak | Kontroll |
 | --- | --- |
 | Skriptet körs på en prop eller avatar, men funktionen är bara tillgänglig i världar. Eftersom proplänkaren saknar funktionen har importen ersatts med en tom stubb. | Tillgängliga bindningar beskrivs i [Bindningsöversikten](api/bindings-surface.mdx) och [Arkitektur](architecture.md#what-only-the-world-linker-has). |
-| Funktionen saknar helt bindning i den aktuella klienten. | Sök efter typens bindningsklass i spelet, exempelvis `WasmScripting.Bindings.UnityEngine.TransformLinks`, eller bland CVR:s egna bindningsklasser, däribland `PlayerBindings`. |
-| Anropet använder en överlagring som saknar bindning för props och avatarer, medan andra överlagringar har stöd. Ingen medlem har den uppdelningen i den aktuella spelbuilden, så den får betydelse först om en senare build inför den. | Etiketten på medlemmens sida i [typreferensen](api/types/) anger vilken överlagring som fungerar. |
+| Funktionen saknar helt bindning i den aktuella klienten. | Sök efter bindningen i spelets bindningsklass för typen, till exempel `WasmScripting.Bindings.UnityEngine.TransformLinks`, i kompatibilitetsklassen `WasmScripting.Bindings.Legacy2022.Legacy2022Links` eller bland CVR:s egna bindningsklasser, däribland `PlayerBindings`. |
+| Anropet använder en överlagring som saknar bindning för props och avatarer, medan andra överlagringar har stöd. I den aktuella spelbuilden gäller det `new Texture2D(...)` och `Graphics.DrawMeshInstanced`. För respektive medlem får props bara den överlagring som kompatibilitetsimporterna för Unity 2022 lägger till. | Etiketten på medlemmens sida i [typreferensen](api/types/) anger vilken överlagring som fungerar. |
 | API:t deklareras i CCK-modulen men saknar bindning i spelet (`CVR.CVRClone`). | Sådana API:er listas under [API:er som saknas](api/not-exposed.md#in-the-module-but-not-callable). |
 | Ett anrop till en stubb returnerade ett objekt. Handtaget `0` från stubben passerar nullkontrollen eftersom det inte är null. Nästa anrop med handtaget misslyckas eller påverkar ett annat objekt. | Det är innehållstypen som behöver kontrolleras före anropet. Returvärdet räcker inte som kontroll. |
 | Händelsemetodens namn avviker från namnet i `UnityEvents` eller `GameEvents`. | Rätt namn är `OnWorldPermissionsChanged` i stället för `OnPermissionsResult`. |

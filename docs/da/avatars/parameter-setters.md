@@ -3,7 +3,7 @@ title: "Ændring af avatarparametre"
 description: "Metoder til at ændre avatarens Animator-parametre under kørsel via OSC, AAS-menuen, profiler, parameterstrømme, Animator-drivere, kontakter, sensorer, Lua og WASM, samt reglerne for synkronisering af ændringerne."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "5d923478d984"
+sourceHash: "28064f39525c"
 ---
 
 Det afhænger af metoden, om en ændring af en avatarparameter synkroniseres. De fleste metoder ender i `AvatarAnimatorManager.SetParameter`, som springer kerneparametre og parametre styret af animationskurver over. Kører metoden på klienten hos den spiller, der bruger avataren, opdaterer den også nyttedataene til AAS-synkronisering. For den lokale avatar går kaldet via `PlayerSetup.ChangeAnimatorParam`, som også opdaterer menuerne. Når kontakter, sensorer og WASM kalder Unitys `Animator` direkte, gælder ændringen kun på den klient, der foretager kaldet.
@@ -17,6 +17,7 @@ Det afhænger af metoden, om en ændring af en avatarparameter synkroniseres. De
 | Profiler | `ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager` | `ApplyAdvancedSettingsFileProfile` anvender de gemte værdier ved at kalde `SetParameter` for hver af dem. | ja |
 | `CVRParameterStream` | `ABI.CCK.Components.CVRParameterStreamEntry` | Med målet `AvatarAnimator` kalder parameterstrømmen `ChangeAnimatorParam`, og det sker kun på den lokale spillers egen avatar. Med andre mål skriver den til Unitys `Animator`, en `CVRVariableBuffer` eller en værdi på en prop. Se [Parameterstrømme](/avatars/parameter-streams/). | kun med målet `AvatarAnimator` |
 | `CVRAnimatorDriver` | `ABI.CCK.Components.CVRAnimatorDriver` | Driveren kalder `AvatarAnimatorManager.SetParameter` på den lokale avatars Animator. På alle andre Animator-komponenter kalder driveren `Animator.SetFloat`, `SetInteger` eller `SetBool` direkte. | kun på den lokale avatar |
+| [Animator Driver som tilstandsadfærd](/cck/state-behaviours/animator-driver) | `ABI.CCK.Components.AnimatorDriver` | På hoved-Animator på din egen avatar kalder opgaverne ved indgang og udgang `PlayerSetup.ChangeAnimatorParam`, ligesom menuen gør. For andre klienters kopier, props og Animator-komponenter i verdener skriver opgaverne direkte til Animator. | Ja for hoved-Animator på din egen avatar. Ellers gælder værdien lokalt på hver klient. |
 | Kontakter (`ContactAnimator`) | `NAK.Contacts.ContactAnimator` | Skriver værdien fra kontakten via `Animator.SetFloat`, `SetInteger` eller `SetBool`. | nej |
 | Sensorer (`Sensor`) | `Koneko.Sensors.Sensor` | Skriver `Distance`, `BoxDistance`, afstands- og rotationskomponenter med fortegn samt værdier for de enkelte mål via `Animator.Set*`. | nej |
 | Lua | `ABI_RC.API.Avatar` | `Avatar.SetParameter` bruger `ChangeAnimatorParam` på den lokale avatar. På kopier af andre spilleres avatarer bruger metoden `AvatarAnimatorManager.SetParameter`, så ændringen kun gælder på klienten, hvor scriptet kører. Se [AvatarAPI](/lua/api/avatar-api#animator-parameters). | kun på den lokale avatar |
@@ -61,9 +62,9 @@ Skrivebeskyttelsen gælder parametre, som styres af en animationskurve, og alle 
 
 `AvatarAnimatorManager` har sine egne metoder til at skrive float-, int- og bool-værdier. Efter at have skrevet til Animator udløser metoden den relevante hændelse, `OnParameterChangedFloat`/`Int`/`Bool`, som OSC bruger til at sende værdien ud. På klienten hos den spiller, der bruger avataren, opdaterer metoden også parameterens post i nyttedataene til AAS-synkronisering og markerer den som ændret. Parametre uden en plads i synkroniseringslayoutet kommer ikke med. Det gælder lokale parametre med `#`, triggere, parametre, der ikke er plads til i budgettet, og alle parametre på avatarer, hvor Advanced Avatar Settings er slået fra. Triggere indgår aldrig i nyttedataene. Se [Synkronisering og profiler i AAS](/avatars/aas-bookkeeping/) for en beskrivelse af layoutet.
 
-:::note[Kommende ændring i public-nightly]
-Fra build 27075534 (2026-12-02) husker spillet den seneste float-, int- eller bool-værdi, det har skrevet til hver parameter. Indtil spillet selv nulstiller Animator, f.eks. efter udskiftning af et klip, springer det gentagelser af den gemte værdi over uden at læse den aktuelle værdi i Animator. Hvis en kontakt, en sensor eller et Lua-kald til `Animator` har ændret parameteren i mellemtiden, får et forsøg på at skrive den tidligere værdi via `SetParameter`, `ChangeAnimatorParam` eller en Animator-driver derfor ingen effekt. Triggere er undtaget og udløses ved hvert kald, der skriver til dem.
-:::
+## Gentagne parameterværdier [#repeated-values-are-skipped]
+
+Spillet husker den seneste float-, int- eller bool-værdi, det skrev til hver parameter, og springer en gentagelse af værdien over uden at læse den aktuelle værdi fra Animator. Det gælder, indtil spillet selv nulstiller Animator, f.eks. efter udskiftning af et klip. Når spillet springer en skrivning over, udløser det ingen ændringshændelse og lader AAS-nyttedataene være uændrede. Hvis kontakter, sensorer eller en skrivemetode på `Animator` i Lua ændrer Animator i mellemtiden, har det ingen virkning at skrive den tidligere værdi igen via `SetParameter`, `ChangeAnimatorParam` eller en Animator-driver. Triggerparametre udløses ved hver skrivning. Før 2026.4.0 nåede alle skrivninger frem til Animator.
 
 ## Behandling af OSC-beskeder [#osc-dispatch]
 

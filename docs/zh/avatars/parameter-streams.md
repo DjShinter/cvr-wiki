@@ -3,7 +3,7 @@ title: "参数流"
 description: "CVRParameterStreamEntry.Type 的完整数据源参考，涵盖 CVRParameterStream 组件可在运行时写入 Animator 参数、变量缓冲区、自定义浮点值或 avatar Animator 参数的数据。"
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "52b56a6678ba"
+sourceHash: "964b4ade2b96"
 ---
 
 需要在内容中使用时间、头显状态、网络延迟、速度或生命值等游戏数据时，可通过 `CVRParameterStream` 组件接入。每个条目从下文列出的一种数据源取值，再把结果写入 Animator 参数、`CVRVariableBuffer`、道具的自定义浮点值或 avatar 的 Animator 参数。下文列出了 `CVRParameterStreamEntry.Type` 的所有枚举值及其数字 ID。由于 Unity 会序列化这些 ID，编号并不连续。
@@ -187,9 +187,15 @@ sourceHash: "52b56a6678ba"
 | `90001` | `SeedInstance` | 对道具的 `instanceId` 计算 CRC32，仅适用于道具。 |
 | `90010` | `IsOwner` | 观看者就是该 avatar 或道具的所有者时取 `1`。 |
 
-:::note[public-nightly 分支的新增数据源]
-从构建版本 27128313（2026 年 12 月 3 日）起，新增的九个数据源按通道读取所有者的玩家颜色，每个通道的取值范围为 `0` 至 `1`。主色对应 `OwnerPrimaryColorR`、`G` 和 `B`（`90100` 至 `90102`），辅色对应 `OwnerSecondaryColorR`、`G` 和 `B`（`90103` 至 `90105`），自发光颜色对应 `OwnerEmissionColorR`、`G` 和 `B`（`90106` 至 `90108`）。游戏根据 avatar 的 `PlayerDescriptor.ownerId` 确定其所有者，缺少该值时使用本地 `ownerId`，道具则使用自身的 `ownerId`。自发光通道默认读取辅色，只有在所有者选择用主色作为自发光颜色时才读取主色。引用类型为 `World` 时，这些数据源的读数始终为 `0`。所有者不在当前实例内时，数据源会读取 ChilloutVR 的默认颜色。
-:::
+### 所有者的玩家颜色 [#owner-player-colors]
+
+这九个数据源按通道读取所有者的玩家颜色，取值范围为 `0` 至 `1`。avatar 的所有者由 `PlayerDescriptor.ownerId` 确定，缺少该值时使用本地 `ownerId`，道具则使用自身的 `ownerId`。引用类型为 `World` 时，读数始终为 `0`。所有者不在当前实例内时，读取 ChilloutVR 的默认颜色。
+
+| ID | 数据源 | 说明 |
+|----|--------|------|
+| `90100` 至 `90102` | `OwnerPrimaryColorR`、`G`、`B` | 主色通道。 |
+| `90103` 至 `90105` | `OwnerSecondaryColorR`、`G`、`B` | 辅色通道。 |
+| `90106` 至 `90108` | `OwnerEmissionColorR`、`G`、`B` | 自发光颜色通道。所有者选择用主色作为自发光颜色时读取主色，否则读取辅色。 |
 
 ## 应用模式 [#application-modes]
 

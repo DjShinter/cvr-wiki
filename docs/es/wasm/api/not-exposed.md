@@ -3,7 +3,7 @@ title: API no expuesta
 description: API fuera del alcance de los scripts WASM de CVR en el CCK 4.0.3-Preview.2-WASM, efectos de las llamadas y alternativas disponibles.
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "e901ebcda76f"
+sourceHash: "44e37b56b9ce"
 ---
 
 Un script de WASM solo puede acceder a los tipos de Unity que tienen una clase de enlace, a las funciones del anfitrión de `CVR` y a unas pocas implementaciones vacías de WASI. Las demás llamadas impiden compilar el script para el entorno de ejecución del módulo o se resuelven con una implementación vacía que pone a cero el resultado. A continuación se recogen las limitaciones más habituales y las alternativas disponibles en cada caso.
@@ -62,9 +62,9 @@ El enlazador de mundos es el único que define estas API, por lo que las llamada
 
 | Grupo | API |
 | --- | --- |
-| Creación de objetos | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, constructores de texturas y texturas de renderizado, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
+| Creación de objetos | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, constructores de texturas de renderizado y todos los constructores de texturas salvo el de ocho argumentos de `Texture2D`, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
 | Modificación del estado global | `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, ajustes de sombras de `QualitySettings`, datos y enlaces de NavMesh |
-| GPU y renderizado directo | `Graphics.Blit` y todas las sobrecargas de `Graphics.DrawMeshInstanced`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, constructores de `RenderParams`, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
+| GPU y renderizado directo | `Graphics.Blit` y todas las sobrecargas de `Graphics.DrawMeshInstanced` salvo la de doce argumentos, cuyo último parámetro es `LightProbeProxyVolume`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, constructores de `RenderParams`, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
 | Entradas y avatares | `Input`, `AvatarBuilder` |
 | API de mundo de CVR | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
 
@@ -72,36 +72,28 @@ La lista completa figura en el apartado [Miembros exclusivos de mundos](unity-su
 
 ## API del módulo no operativas [#in-the-module-but-not-callable]
 
-El módulo WASM del CCK y esta versión del juego difieren en algunos miembros de la API, por lo que ciertas llamadas compilan, pero no tienen efecto o lanzan una excepción en cualquier tipo de contenido.
+Algunos miembros de la API no funcionan en ningún tipo de contenido debido a diferencias entre el módulo WASM del CCK y la compilación del juego.
 
 | API | Comportamiento en la versión actual del juego |
 | --- | --- |
 | `CVR.CVRClone` (`Create`, `GetCloneRoot`, `SetPosition` y los demás miembros) | Aunque el módulo declara el tipo, ninguno de los enlazadores define las importaciones `CVRClone_*`, así que tanto en mundos como en props y avatares todas las llamadas se resuelven con implementaciones vacías. `Create` devuelve un clon con el identificador `0` sin crear ningún clon. |
-| `UnityEngine.PhysicsMaterial` y `PhysicMaterial` | El juego enlaza `PhysicsMaterial`, pero el módulo solo reconoce `PhysicMaterial`, el nombre de Unity 2022, así que las referencias a `PhysicsMaterial` impiden compilar el script. Como el juego ya no enlaza `PhysicMaterial`, las llamadas a `PhysicMaterial` se resuelven con implementaciones vacías. Los materiales de física se asignan al colisionador en el editor, puesto que los scripts no pueden crearlos ni modificarlos. |
+| `UnityEngine.PhysicsMaterial` | El juego enlaza `PhysicsMaterial`, el nombre de Unity 6, pero el módulo solo reconoce `PhysicMaterial`, el nombre de Unity 2022. Por eso, las referencias a `PhysicsMaterial` impiden compilar el script. La alternativa es `PhysicMaterial`: las importaciones de compatibilidad del juego redirigen esas llamadas a `PhysicsMaterial`. En mundos y props se puede usar `new PhysicMaterial()`, acceder a las propiedades de fricción y rebote y asignar el material a un colisionador del contenido al que pertenece el script. Véase [Nombres de Unity 2022](#unity-2022-names). |
 | `Player.SetOriginPosition`, `Player.SetOriginRotation` | Aunque están enlazados, siempre lanzan `NotImplementedException`. Las alternativas son `LocalPlayer.CharacterController.SetPosition` y `SetRotation`. |
 | `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | En mundos, los miembros están enlazados, pero siempre lanzan `NotImplementedException`. En props y avatares, las llamadas se resuelven con implementaciones vacías. |
 
-## Enlaces de Unity 2022 retirados del juego [#unity-2022-names-the-game-no-longer-binds]
+## Nombres de Unity 2022 [#unity-2022-names]
 
-El módulo WASM del CCK aún conserva los nombres de los enlaces de Unity 2022 a partir de los que se generó. La versión actual del juego retiró ese conjunto de enlaces, por lo que 125 de esas funciones del anfitrión han desaparecido de ambos enlazadores. Un script que llama a alguna de ellas sigue compilándose y cargándose, pero en mundos, props y avatares la llamada se resuelve con una implementación vacía que no hace nada y devuelve `0`, `false`, un vector con todos sus componentes a cero o un objeto con el identificador `0`, sin producir un error. Varios de estos miembros tienen sustitutos en Unity 6 (`linearVelocity`, `linearDamping`, `angularDamping`, `textWrappingMode`), que tampoco están enlazados. La página de cada miembro en la [referencia de tipos](/wasm/api/types/) indica que la llamada carece de efecto y el [validador de scripts](../validator.mdx) también la señala.
+El módulo WASM del CCK se generó para Unity 2022 y por eso conserva nombres como `Rigidbody.velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial` y `OffMeshLink`, aunque el juego se ejecuta con Unity 6. Para mantener la compatibilidad, el juego registra en los enlazadores de mundos y de props las importaciones de `WasmScripting.Bindings.Legacy2022.Legacy2022Links`, en `Assembly-CSharp.dll`. Estos nombres funcionan en mundos y props con las comprobaciones de acceso habituales. Los miembros `velocity`, `drag` y `angularDrag` corresponden a `linearVelocity`, `linearDamping` y `angularDamping` de Unity 6. La sección [Importaciones de compatibilidad](unity-surface.md#compatibility-imports) de la página de la API de UnityEngine recoge la lista completa y las equivalencias.
 
-| Miembro retirado | Alternativa |
+Algunas llamadas siguen sujetas a estas limitaciones.
+
+| Situación | Comportamiento |
 | --- | --- |
-| `Rigidbody.velocity` | La velocidad se puede leer con `rb.GetPointVelocity(rb.worldCenterOfMass)` y modificar con `rb.AddForce(target - current, ForceMode.VelocityChange)`. `angularVelocity` sigue disponible. |
-| `Rigidbody.drag`, `angularDrag`, `SetDensity` | La amortiguación y la masa se pueden configurar en el panel Inspector. Para la masa también está disponible `mass`, que sigue enlazado. |
-| `Rigidbody2D.velocity`, `drag`, `angularDrag`, `isKinematic` | Las alternativas son `AddForce` y `bodyType`. La amortiguación se configura en el panel Inspector. |
-| `ArticulationBody.velocity` | Sin alternativa enlazada. |
-| `Object.GetInstanceID`, `ColliderHit.instanceID`, `RaycastHit.colliderInstanceID` | Se pueden comparar los objetos directamente, llamar a `GetHashCode()` o leer `RaycastHit.collider`. |
-| `PhysicMaterial` (todos sus miembros) | El material se asigna al colisionador en el editor. |
-| `Physics.BakeMesh`, `Physics.autoSyncTransforms`, `Physics2D.autoSyncTransforms`, `Physics2D.velocityThreshold` | Sin alternativa enlazada. |
-| `Physics2D` `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc`, `LinecastNonAlloc` y algunas sobrecargas de `RaycastNonAlloc` y `GetRayIntersectionNonAlloc` | Están disponibles las variantes que asignan memoria, como `Physics2D.Raycast` y `Physics2D.BoxCast`. |
-| `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `AreaEffector2D` y `PointEffector2D` (sus miembros `drag` y `angularDrag`) | Sin alternativa enlazada. |
-| `Light.shape`, `Light.cookieSize` | Ambos ajustes se configuran en el panel Inspector. |
-| `ParticleSystem.SetTrails`, `RenderParams.lightProbeProxyVolume`, `Sprite.GetPhysicsShapeCount`, `GetPhysicsShapePointCount` | Sin alternativa enlazada. |
-| `OffMeshLink` (todos sus miembros), `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner`, `valid` | La alternativa es `NavMeshLink` de `Unity.AI.Navigation`. |
-| `TMP_Text.enableWordWrapping`, `enableKerning`, `SetText(string, bool)` | El ajuste de línea y el espaciado entre pares de caracteres se configuran en el panel Inspector. `SetText(string)` y `text` siguen disponibles. |
-| `TMP_Asset` (`hashCode`, `instanceID`, `materialHashCode`), `TMP_FontAsset.version`, `TMP_SpriteAsset.version`, `TMP_CharacterInfo` (`spriteAsset` y `spriteIndex`), `TMP_TextInfo.Clear`, `ClearLineInfo` | Sin alternativa enlazada. |
-| `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`, `TMP_Dropdown.OptionData(string, Sprite)`, `Graphics.DrawMeshInstanced` con un `LightProbeProxyVolume`, `BaseMeshEffect.ModifyMesh(Mesh)` | Están disponibles las demás sobrecargas de cada miembro. |
+| El script usa un nombre de Unity 6, como `Rigidbody.linearVelocity`, `Rigidbody.linearDamping`, `Rigidbody.angularDamping`, `TMP_Text.textWrappingMode` o `PhysicsMaterial`. | Como el módulo no incluye ese miembro, el script no compila. El código debe usar el nombre de Unity 2022. |
+| `TMP_TextInfo.Clear` o `ClearLineInfo` | Aunque ambos están enlazados, el juego solo comprueba el acceso y no borra ningún dato. |
+| `Object.GetInstanceID` aplicado a un objeto de otro contenido | La llamada lanza `WasmAccessDeniedException` porque requiere el alcance `Self`. Con objetos de otro contenido se pueden comparar las referencias directamente o usar `GetHashCode()`. |
+| Cualquiera de estos nombres en un script de avatar | La llamada lanza una excepción, como ocurre con todos los miembros sujetos a una comprobación de acceso. Véase [Permisos](../permissions.md). |
+| Miembros de `Rigidbody2D`, `ArticulationBody`, `AreaEffector2D` o `PointEffector2D` en un prop | Las llamadas están enlazadas, pero el juego solo conserva estos componentes en mundos, por lo que los props no tienen instancias en las que realizar las llamadas. |
 
 ## API con restricciones de acceso [#things-that-exist-but-are-restricted]
 

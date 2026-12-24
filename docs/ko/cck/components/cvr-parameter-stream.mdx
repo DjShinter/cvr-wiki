@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "시간, 입력, 눈 추적, Rigidbody 속도, 피해 등 게임 상태를 나타내는 값을 Animator 파라미터, 커스텀 부동 소수점 값 또는 CVR Variable Buffer에 전달합니다."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "6f73da23f48b"
+sourceHash: "25a671e1a10f"
 ---
 
 CVR Parameter Stream을 사용하면 스크립트를 작성하지 않고도 플레이 중에 바뀌는 게임 값을 콘텐츠에 전달할 수 있습니다. 각 항목은 시간, 입력, 눈 추적, Rigidbody 속도, 체력 등의 값 중 하나를 읽어 필요에 따라 상수와 결합한 뒤, Animator 파라미터, CVR Variable Buffer, 로컬 아바타의 Animator, 프롭의 동기화 값 중 한 곳에 기록합니다.
@@ -77,6 +77,8 @@ CVR Parameter Stream을 사용하면 스크립트를 작성하지 않고도 플�
 | Local Player Left Controller Type | Int | 왼쪽 컨트롤러의 유형을 나타내며, 값의 대응 관계는 [컨트롤러 유형](#controller-types)에 나와 있습니다. |
 | Local Player Right Controller Type | Int | 오른쪽 컨트롤러의 유형 |
 | Local Player Full Body Enabled | Bool | 필요한 수의 트래커가 갖춰져 전신 추적이 활성화된 상태인지 나타냅니다. |
+| Local Player Eye Tracking | Bool | 로컬 플레이어의 눈 추적 데이터 수신 여부 |
+| Local Player Mouth Tracking | Bool | 로컬 플레이어의 입 추적 데이터 수신 여부 |
 | ChatBox Is Typing | Bool | ChatBox 입력 여부 |
 
 #### 컨트롤러 유형 [#controller-types]
@@ -120,6 +122,7 @@ CVR Parameter Stream을 사용하면 스크립트를 작성하지 않고도 플�
 | Input Movement X / Y | Float | 이동 입력값(`-1`에서 `1` 사이) |
 | Input Look X / Y | Float | 시점 조작 입력값(`-1`에서 `1` 사이) |
 | Input Jump | Bool | 점프 입력 여부 |
+| Input Gesture Left / Right | Float | 손동작을 나타내며 Animator 파라미터 `GestureLeft` 및 `GestureRight`와 값이 같습니다. 자세한 내용은 [손동작](/avatars/hand-gestures/)에 나와 있습니다. |
 
 ### 차량 입력 [#input-car]
 
@@ -154,10 +157,11 @@ CVR Parameter Stream을 사용하면 스크립트를 작성하지 않고도 플�
 | Seed Owner | Int | 아바타를 착용한 플레이어 또는 프롭을 소환한 플레이어의 사용자 ID에 CRC32를 적용한 값 |
 | Seed Instance | Int | 프롭의 인스턴스 ID를 바탕으로 구한 수치 |
 | Is Owner | Bool | 로컬 플레이어의 아바타이거나 로컬 플레이어가 소환한 프롭이면 `1`입니다. |
+| Owner Primary Color R / G / B | Float | 소유자의 주 색상 채널(`0`부터 `1`까지) |
+| Owner Secondary Color R / G / B | Float | 소유자의 보조 색상 채널 |
+| Owner Emission Color R / G / B | Float | 소유자의 발광 색상 채널입니다. 소유자가 발광에 주 색상을 사용하도록 설정했으면 주 색상을, 그 외에는 보조 색상을 사용합니다. |
 
-:::note[public-nightly 반영 예정]
-빌드 27128313(2026-12-03)부터는 아바타와 프롭에서 소유자의 플레이어 색상도 스트림으로 전달합니다. Owner Primary Color, Owner Secondary Color, Owner Emission Color는 각각 R, G, B 채널을 `0`부터 `1`까지의 부동 소수점 값으로 따로 전달합니다. 소유자는 아바타를 착용한 플레이어 또는 프롭을 소환한 플레이어이며, 발광 색상에는 소유자가 발광에 주 색상을 사용하도록 설정했을 때 주 색상을 쓰고 그 외에는 보조 색상을 씁니다. 각 색상에 해당하는 ID는 [파라미터 스트림](/avatars/parameter-streams/)에 나와 있습니다.
-:::
+소유자는 아바타를 착용한 플레이어 또는 프롭을 소환한 플레이어입니다. 모든 유형의 ID는 [파라미터 스트림](/avatars/parameter-streams/)에 나와 있습니다.
 
 ### Transform [#transform]
 
@@ -169,6 +173,8 @@ CVR Parameter Stream을 사용하면 스크립트를 작성하지 않고도 플�
 | Transform Global Rotation X / Y / Z | Float | 월드 좌표계 기준 오일러 각(`0`에서 `360`까지) |
 | Transform Local Position X / Y / Z | Float | 로컬 좌표계 기준 위치 |
 | Transform Local Rotation X / Y / Z | Float | 로컬 좌표계 기준 오일러 각(`0`에서 `360`까지) |
+| Transform Global Scale X / Y / Z | Float | 월드 좌표계 기준 스케일(lossy) |
+| Transform Local Scale X / Y / Z | Float | 로컬 좌표계 기준 스케일 |
 
 ### 유체 영역 [#fluid-volume]
 
@@ -236,6 +242,8 @@ CVR Parameter Stream을 사용하면 스크립트를 작성하지 않고도 플�
 |---|---|---|
 | Is on ground | Bool | 다리와 지면의 접촉 여부 |
 
+2026.4.0 이전에는 게임이 Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left와 Right, Transform 스케일 유형 6개, Owner 색상 유형 9개를 처리하지 않아 이 유형을 지정한 항목이 `0`을 전달했습니다. CCK 4.0.3-Preview.2-WASM에서 이 유형을 사용해 빌드한 콘텐츠는 2026.4.0부터 동작합니다.
+
 ## 값 적용 방식 [#value-application]
 
 아래 연산에는 스트림에서 읽은 값 `value`, 대상의 현재 값 `current`, 항목의 상수 `static`을 사용합니다. 상수에는 해당 항목의 `staticValue`가 들어갑니다.
@@ -260,25 +268,6 @@ CVR Parameter Stream을 사용하면 스크립트를 작성하지 않고도 플�
 :::
 
 게임에서는 스트림 유형 `DateTimeSecondsUtc`, 적용 유형 `Clamp`, `Remap`, `ClampRemap`, 추가 필드 `staticValue2`부터 `staticValue4`까지도 처리합니다. CCK 4.0.3-Preview.2-WASM은 이 유형과 필드를 직렬화하지도 Inspector에 표시하지도 않으므로 아직 CCK에서 사용할 수 없습니다.
-
-## 기준 게임 빌드에서 아직 지원하지 않는 스트림 유형 [#types-the-game-does-not-read-yet]
-
-아래 스트림 유형은 CCK 4.0.3-Preview.2-WASM에서 Inspector에 추가됐지만, 이 문서의 기준인 게임 빌드(public-scripting, 빌드 27001621)는 아직 이 유형을 처리하지 않습니다. 해당 유형을 사용하는 항목은 `0`을 전달한 뒤 다른 값과 같은 방식으로 연산을 적용하므로, 게임 빌드에서 지원하기 전에는 이 유형에 의존하지 않습니다. 표의 값 설명은 CCK 도움말을 따릅니다.
-
-| 스트림 유형 | Inspector 그룹 | 값(CCK 도움말) |
-|---|---|---|
-| Local Player Eye Tracking | General | 로컬 플레이어의 눈 추적 데이터가 들어오면 `1`, 그 외에는 `0`입니다. 데스크톱 레이 포인터나 Tobii에서 받은 데이터도 포함합니다. |
-| Local Player Mouth Tracking | General | 로컬 플레이어의 입 추적 데이터가 들어오면 `1`, 그 외에는 `0`입니다. |
-| Input Gesture Left / Right | Input | 손동작을 나타내며, `-1`은 Open Hand, `0`은 Neutral, `1`은 Fist, `2`는 Thumbs Up, `3`은 Gun, `4`는 Point, `5`는 Peace, `6`은 Rock n Roll입니다. |
-| Transform Global Scale X / Y / Z | Transform | 월드 좌표계를 기준으로 한 트랜스폼의 스케일 |
-| Transform Local Scale X / Y / Z | Transform | 로컬 좌표계를 기준으로 한 트랜스폼의 스케일 |
-| Owner Primary Color R / G / B | User | 프롭을 소환한 플레이어의 주 색상 중 해당 채널의 값 |
-| Owner Secondary Color R / G / B | User | 프롭을 소환한 플레이어의 보조 색상 중 해당 채널의 값 |
-| Owner Emission Color R / G / B | User | 프롭을 소환한 플레이어의 발광 색상 중 해당 채널의 값 |
-
-:::note[public-nightly 반영 예정]
-게임은 빌드 27075534(2026-12-02)부터 Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left와 Input Gesture Right, Transform 스케일 유형 여섯 개를 처리합니다. 빌드 27128313(2026-12-03)부터는 앞서 소유자 색상 안내에서 설명한 Owner 색상 유형 아홉 개도 처리합니다.
-:::
 
 ## 관련 문서 [#related]
 

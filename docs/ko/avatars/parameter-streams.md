@@ -3,7 +3,7 @@ title: "파라미터 스트림"
 description: "CVRParameterStream이 런타임에 Animator 파라미터나 변수 버퍼, 사용자 지정 부동 소수점 값, 아바타 Animator에 전달할 수 있는 데이터 소스(CVRParameterStreamEntry.Type)의 전체 목록입니다."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "52b56a6678ba"
+sourceHash: "964b4ade2b96"
 ---
 
 콘텐츠에서 시간, 헤드셋 상태, 핑, 속도, 체력 등의 게임 데이터를 쓰려면 `CVRParameterStream` 컴포넌트로 값을 전달합니다. 스트림의 각 항목은 아래에 나오는 데이터 소스 하나에서 값을 읽어 Animator 파라미터, `CVRVariableBuffer`, 프롭의 사용자 지정 부동 소수점 값 또는 아바타 Animator의 파라미터에 씁니다. 표에는 `CVRParameterStreamEntry.Type` 열거형의 모든 값과 각 값의 숫자 ID를 정리했습니다. Unity가 직렬화에 사용하는 ID이므로 번호가 연속되지 않는 곳도 있습니다.
@@ -187,9 +187,15 @@ Rigidbody 관련 값은 `stream.rigidBody`에 연결된 컴포넌트에서 읽�
 | `90001` | `SeedInstance` | 프롭의 `instanceId`로 계산한 CRC32이며, 프롭에서만 사용합니다. |
 | `90010` | `IsOwner` | 아바타나 프롭을 보는 플레이어가 해당 콘텐츠의 소유자일 때 값이 `1`입니다. |
 
-:::note[public-nightly 반영 예정]
-빌드 27128313(2026-12-03)에서는 소유자의 플레이어 색상을 채널별로 읽는 데이터 소스가 9개 추가되었습니다. 각 채널은 `0`부터 `1`까지의 값을 가지며, 주 색상은 `OwnerPrimaryColorR`, `G`, `B`(`90100`~`90102`), 보조 색상은 `OwnerSecondaryColorR`, `G`, `B`(`90103`~`90105`), 발광 색상은 `OwnerEmissionColorR`, `G`, `B`(`90106`~`90108`)에서 읽습니다. 아바타의 소유자는 `PlayerDescriptor.ownerId`로 확인하되 이 값이 없으면 로컬 `ownerId`를 쓰며, 프롭의 소유자는 해당 프롭의 `ownerId`로 확인합니다. 소유자가 발광에 주 색상을 쓰도록 설정했다면 그 색상을 발광 색상으로 읽으며, 그 외에는 보조 색상을 읽습니다. `World`를 참조하면 이 소스들의 값은 항상 `0`이며, 소유자가 인스턴스에 없으면 ChilloutVR의 기본 색상을 읽습니다.
-:::
+### 소유자의 플레이어 색상 [#owner-player-colors]
+
+이 소스 9개는 소유자의 플레이어 색상을 채널별로 `0`부터 `1`까지의 값으로 읽습니다. 아바타의 소유자는 `PlayerDescriptor.ownerId`로 확인하되 이 값이 없으면 로컬 `ownerId`를 쓰며, 프롭의 소유자는 해당 프롭의 `ownerId`로 확인합니다. `World`를 참조하면 항상 `0`이며, 소유자가 인스턴스에 없으면 ChilloutVR의 기본 색상을 읽습니다.
+
+| ID | 소스 | 설명 |
+|----|--------|-------------|
+| `90100`~`90102` | `OwnerPrimaryColorR`, `G`, `B` | 주 색상 채널 |
+| `90103`~`90105` | `OwnerSecondaryColorR`, `G`, `B` | 보조 색상 채널 |
+| `90106`~`90108` | `OwnerEmissionColorR`, `G`, `B` | 발광 색상 채널입니다. 소유자가 발광에 주 색상을 사용하도록 설정했으면 주 색상을, 그 외에는 보조 색상을 사용합니다. |
 
 ## 값 적용 방식 [#application-modes]
 

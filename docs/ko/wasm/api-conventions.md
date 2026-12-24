@@ -2,7 +2,7 @@
 title: API 규칙
 description: CVR API에서 Get과 Set 메서드를 쓰는 이유, Unity API의 속성 접근 규칙, WASM API에서 이전되거나 제거된 항목을 설명합니다.
 tags: [wasm, api, conventions]
-sourceHash: "a50cd7b5125a"
+sourceHash: "eef1bdecd454"
 ---
 
 CVR API는 호출할 때마다 상호 운용을 위한 마샬링 비용이 든다는 점이 드러나도록 `Get*()`과 `Set*()` 메서드를 명시적으로 제공하며, UnityEngine과 라이브러리 API는 기존 방식대로 속성을 사용합니다. 비공개 테스트 중에는 제공되는 API가 계속 달라지고 기존 코드와 호환되지 않는 변경도 때때로 들어가므로, 속성으로 쓰던 API가 메서드로 바뀌었다면 이 문서에서 변경된 이름을 확인할 수 있습니다.
@@ -63,7 +63,7 @@ portal.SetPosition(newPos);               // method
 bool     anchored = portal.IsAnchored();  // method
 ```
 
-`CVR.World`의 `Name`과 `ContentId`도 아직 속성이지만 이후 프리뷰에서 `Get*()` 메서드로 바뀔 수 있습니다. 현재 public-scripting 2026-11-28 빌드(27001621)에서는 `World`의 호스트 함수 세 개가 모두 `NotImplementedException`을 발생시킵니다.
+`CVR.World`의 `Name`과 `ContentId`도 아직 속성이지만 이후 프리뷰에서 `Get*()` 메서드로 바뀔 수 있습니다. 현재 public-scripting 2026-12-08 빌드(27217775)에서는 `World`의 호스트 함수 세 개가 모두 `NotImplementedException`을 발생시킵니다.
 
 ### UnityEngine 및 TMPro의 속성 접근 [#unityengine--tmpro-unchanged]
 

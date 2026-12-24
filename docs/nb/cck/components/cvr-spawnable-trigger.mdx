@@ -2,7 +2,7 @@
 title: "CVR Spawnable Trigger"
 description: "Utløseren for propper som tilsvarer CVR Advanced Avatar Settings Trigger og endrer synkroniserte verdier når en peker kommer inn i volumet, blir værende eller går ut."
 source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
-sourceHash: "5f4c63654b60"
+sourceHash: "fac4321fdb0c"
 ---
 
 En CVR Spawnable Trigger-komponent endrer en synkronisert verdi i en [CVR Spawnable](cvr-spawnable) når en [CVR Pointer](cvr-pointer) kommer inn i triggervolumet, blir værende der eller forlater det. Hvis du har laget utløsere for avatarer, vil du kjenne igjen oppsettet fra [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger), som fungerer omtrent på samme måte.
@@ -50,7 +50,9 @@ Det må ligge en CVR Spawnable-komponent på samme GameObject som utløseren ell
 
 I `Start` deaktiverer spillet komponenten og oppretter en kontaktmottaker i stedet (`TriggerToContact.Create`). Hvis det sitter en collider på GameObject-et, overtar mottakeren formen, og spillet deaktiverer collideren med mindre en annen komponent kan ha bruk for den. Uten en collider bruker mottakeren boksen definert av `areaOffset` og `areaSize`. I spillet har klassen samme felt som `CVRTrigger`.
 
-Når `useAdvancedTrigger` er slått av, reagerer utløseren bare ved innpassering. Da overskriver den den synkroniserte verdien på indeks `settingIndex` med `settingValue`. I avansert modus kjører utløseren oppgavene for innpassering, utpassering og opphold som beskrevet i tabellene ovenfor. Listen `allowedTypes` avgjør hvilke pekere som kan aktivere utløseren.
+Når `useAdvancedTrigger` er slått av, reagerer utløseren bare ved innpassering. Da overskriver den den synkroniserte verdien på indeks `settingIndex` med `settingValue`. I avansert modus kjører utløseren oppgavene for innpassering, utpassering og opphold som beskrevet i tabellene ovenfor. Listen `allowedTypes` avgjør hvilke pekere som kan aktivere utløseren. Sammenligningen skiller ikke mellom store og små bokstaver.
+
+Uten filter aktiverer alle pekere utløseren, også de spillet legger til på hver avatar. CVR Spawnable Trigger godtar alltid pekere fra proppen den tilhører. Alle aktive pekere og utløsere på proppen teller mot grensen på 64. Se [CVR Pointer](/cck/components/cvr-pointer) for de automatisk genererte avatarpekerne, grensene og oppsettene som sluttet å virke da dette systemet erstattet Unity-collidere i 2026r181.
 
 Spillet endrer bare verdien når den lokale klienten trolig har styringsrett over proppen. Det gjelder når den lokale spilleren holder eller synkroniserer proppen som pekeren tilhører, når pekeren sitter på den lokale spillerens avatar, eller når en peker i verdenen treffer en prop som den lokale klienten synkroniserer. Hvis utløseren ser ut til å være uten virkning når du prøver den, kontrollerer du dette først.
 

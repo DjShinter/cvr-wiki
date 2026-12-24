@@ -3,7 +3,7 @@ title: "Gebeurtenissen"
 description: "Lua-callbacks voor spelgebeurtenissen van ChilloutVR en MonoBehaviour-gebeurtenissen van Unity."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "e488b9d20509"
+sourceHash: "c58439b4a9af"
 ---
 
 Definieer voor de afhandeling van een gebeurtenis een globale functie met de naam van die gebeurtenis. Het spel roept die functie aan zodra de gebeurtenis plaatsvindt. Spelgebeurtenissen betreffen spelers, avatars, de verbinding met de instantie, props en wisselingen van VR-modus. De tweede groep bestaat uit Unity-gebeurtenissen, die de component `CVRLuaClientBehaviour` alleen doorgeeft zolang die actief en ingeschakeld is.
@@ -28,9 +28,7 @@ De afhandelingsfuncties moeten globaal zijn en kunnen vanuit een ander script ni
 | `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Argumenten: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Zodra het spel de avatar van een andere speler heeft geladen. |
 | `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Argumenten: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Wanneer het spel de avatar van een andere speler verwijdert. |
 
-:::note[Vooruitblik op public-nightly]
-Vanaf build 27128313 (2026-12-03) blijft de avatar van een andere speler inactief zolang het spel wacht op de eerste pose en avatarinstellingen van de speler die de avatar draagt. Pas als het wachten voorbij is, roept het spel `OnRemotePlayerAvatarLoaded` aan. Is tijdens het wachten een volledige set gesynchroniseerde parameters binnengekomen, dan controleert het spel vóór de aanroep of die set bij de parameterindeling van de avatar past. Het past de set alleen toe als de indeling overeenkomt. De gebeurtenis geeft daarom geen uitsluitsel over de synchronisatie van de parameters.
-:::
+De avatar van een andere speler blijft inactief zolang het spel wacht op de eerste pose en avatarinstellingen van de speler die de avatar draagt. Pas als het wachten voorbij is, roept het spel `OnRemotePlayerAvatarLoaded` aan. Is tijdens het wachten een volledige set gesynchroniseerde parameters binnengekomen, dan controleert het spel vóór de aanroep of die set bij de parameterindeling van de avatar past. Het past de set alleen toe als de indeling overeenkomt. De gebeurtenis geeft daarom geen uitsluitsel over de synchronisatie van de parameters.
 
 ### Instantiegebeurtenissen [#instances-events]
 

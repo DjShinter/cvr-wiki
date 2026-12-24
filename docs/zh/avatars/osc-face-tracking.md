@@ -3,7 +3,7 @@ title: "OSC 面部追踪"
 description: "OSC 参数写入 Animator 和面部追踪缓冲区的机制，以及 CVR 的 OSC 模块支持的完整 Unified Expressions 参数列表，涵盖眼部、眉部、口部、下颌和舌头。"
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "8ac23679be27"
+sourceHash: "171e8157dead"
 ---
 
 发往 `/avatar/parameters/<Name>` 的每个 OSC 浮点值都会同时进入 avatar 的 Animator 参数队列和面部追踪参数队列。因此，只要当前选用的面部追踪模块是 OSC 眼部或口部追踪模块，即使 Animator 未声明本页列出的参数名，这些参数也能驱动对应的面部追踪模块。OSC 的 `int` 和 `bool` 值只会更新 Animator 参数。眼部和口部模块一旦连续 5 秒未收到可识别的参数，就会停止报告数据。
@@ -120,6 +120,8 @@ NeckFlexRight        NeckFlexLeft
 
 OSC 服务器绑定后，`OSCAvatarModule.SetupOSCQuery` 会在 `/avatar/parameters/...` 下公开 avatar 的所有参数。当前使用 OSC 眼部追踪模块时，还会注册带 `v2/` 前缀的眼部参数名，例如 `v2/EyeLeftX`、`v2/EyeLidRight`、`v2/PupilDiameterRight`。口部追踪模块也按同样的规则注册参数，即使这些名称未在 avatar 的 Animator 中声明。这样，远端 OSCQuery 客户端就可以通过标准的 `/avatar/parameters/` 通道发送面部追踪数据，创作者无需逐一声明每种表情。
 
-:::note[public-nightly 分支更新]
-从构建版本 27002562（2026-11-29）起，游戏也能通过 `/tracking/face/v1` 接收一条包含全部面部追踪数据的 OSC 消息。消息只接受一个参数，即长度恰好为 102 字节的二进制数据块，每个 Unified Expressions 表情占 1 字节，取值 0 到 255 映射为 0 到 1。OSC 眼部追踪模块读取前 26 字节，口部追踪模块读取其余 76 字节。游戏会忽略长度不符的数据块。OSCQuery 还列出两个只读项。`/avatar/name` 是当前 avatar 的名称，类型为字符串。`/avatar/avatarfullfacetracking` 为布尔值，只有当前 avatar 支持面部追踪、没有名称以 `v2/` 开头的同步参数，且 OSC 眼部或口部追踪模块正在运行时才为真。发送端应用可根据该标志选择发送二进制数据块或使用 `/avatar/parameters/` 通道。
-:::
+OSCQuery 还列出两个只读项。`/avatar/name` 是当前 avatar 的名称，类型为字符串。`/avatar/avatarfullfacetracking` 为布尔值，仅当 avatar 支持面部追踪、没有名称以 `v2/` 开头或包含 `/v2/` 的同步参数，且 OSC 眼部或口部追踪模块正在运行时才为真。发送端应用可根据该标志选择发送下文所述的面部追踪数据块，或使用 `/avatar/parameters/` 通道。
+
+## 面部追踪数据块 [#face-blob]
+
+游戏也能通过 `/tracking/face/v1` 接收一条包含全部面部追踪数据的 OSC 消息。消息的唯一参数是长度恰好为 102 字节的二进制数据块，每个 Unified Expressions 表情占 1 字节，取值 0 到 255 映射为 0 到 1。OSC 眼部追踪模块读取前 26 字节，OSC 口部追踪模块读取其余 76 字节。数据块长度不符或消息包含多个参数时，游戏会忽略该消息。

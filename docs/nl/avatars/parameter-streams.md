@@ -3,7 +3,7 @@ title: "Parameterstreams"
 description: "Overzicht van alle bronnen in CVRParameterStreamEntry.Type. Tijdens het spelen kan de component CVR Parameter Stream waarden uit die bronnen doorgeven aan een Animator-parameter, een variabelenbuffer, een eigen float van een spawnable of een parameter in de Animator van een avatar."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "52b56a6678ba"
+sourceHash: "964b4ade2b96"
 ---
 
 De component `CVRParameterStream` maakt spelgegevens zoals de tijd, de status van de headset, de ping, de snelheid en de gezondheid beschikbaar in de content. Elke koppeling leest een waarde uit een van de bronnen hieronder en schrijft het resultaat naar een Animator-parameter, een `CVRVariableBuffer`, een eigen float van een spawnable of een parameter van de Animator van een avatar. De tabellen tonen alle waarden van de enum `CVRParameterStreamEntry.Type` met hun numerieke ID's. Omdat Unity die ID's serialiseert, vertoont de nummering sprongen.
@@ -187,9 +187,15 @@ Deze bronnen halen hun waarden uit de Rigidbody die in `stream.rigidBody` is gek
 | `90001` | `SeedInstance` | CRC32 van de `instanceId`, uitsluitend beschikbaar voor spawnables. |
 | `90010` | `IsOwner` | `1` als de speler die de avatar of spawnable bekijkt ook de eigenaar ervan is. |
 
-:::note[Vooruitblik op public-nightly]
-Sinds build 27128313 (2026-12-03) lezen negen extra bronnen de spelerskleuren van de eigenaar uit, met waarden van `0` tot `1` per kleurkanaal. Het gaat om `OwnerPrimaryColorR`, `G` en `B` (`90100` tot `90102`), `OwnerSecondaryColorR`, `G` en `B` (`90103` tot `90105`) en `OwnerEmissionColorR`, `G` en `B` (`90106` tot `90108`). Bij een avatar bepalen de bronnen de eigenaar aan de hand van `PlayerDescriptor.ownerId` of, als die ontbreekt, de lokale `ownerId`. Bij een spawnable gebruiken ze de `ownerId` van de spawnable. De emissiekleur komt overeen met de primaire kleur als de eigenaar die als emissiekleur heeft ingesteld, en anders met de secundaire kleur. Bij een verwijzing naar `World` geven de bronnen altijd `0` terug. Is de eigenaar afwezig in de instantie, dan geven ze de standaardkleuren van ChilloutVR terug.
-:::
+### Spelerskleuren van de eigenaar [#owner-player-colors]
+
+Deze negen bronnen lezen de spelerskleuren van de eigenaar uit als kanaalwaarden van `0` tot `1`. Bij een avatar komt de eigenaar uit `PlayerDescriptor.ownerId` of, als die ontbreekt, uit de lokale `ownerId`. Bij een spawnable geldt de `ownerId` van de spawnable. Bij een verwijzing naar `World` geven de bronnen altijd `0` terug. Is de eigenaar afwezig in de instantie, dan geven ze de standaardkleuren van ChilloutVR terug.
+
+| ID | Bron | Beschrijving |
+|----|------|--------------|
+| `90100` tot `90102` | `OwnerPrimaryColorR`, `G`, `B` | Kanalen van de primaire kleur. |
+| `90103` tot `90105` | `OwnerSecondaryColorR`, `G`, `B` | Kanalen van de secundaire kleur. |
+| `90106` tot `90108` | `OwnerEmissionColorR`, `G`, `B` | Kanalen van de emissiekleur. Het spel gebruikt de primaire kleur als de eigenaar die als emissiekleur heeft ingesteld, en anders de secundaire kleur. |
 
 ## Bewerkingen [#application-modes]
 

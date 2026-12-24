@@ -2,10 +2,10 @@
 title: UnityEngine-rajapinta
 description: Unityn ja TMPro:n sidontojen muodostus ja nimet, maailmaskripteille varatut sidonnat sekä niiden käyttöoikeustarkistukset ja suojaukset.
 tags: [wasm, api, unity]
-sourceHash: "a862361b513a"
+sourceHash: "5b05b72aa3d9"
 ---
 
-Kun WASM-skripti käyttää Unityn tyyppiä, kutsu kulkee generoidun sidontaluokan kautta. Kullakin sidotulla tyypillä on oma `<Type>Links`-luokka, jonka metodit `BindWorld` ja `BindProp` rekisteröivät sidonnat eri linkittäjiin. Maailmaskripteillä on käytössään noin 6 970 Unity-funktiota, kun taas avatarien ja propien skripteillä niitä on noin 6 640. Ero syntyy siitä, että objektien luonti, globaalin tilan muuttaminen, GPU-laskenta ja suora renderöinti on varattu maailmaskripteille. Jokaisesta kutsusta tarkistetaan käyttöalue, ja riskialttiimmissa kutsuissa suojaluokka lisäksi rajaa arvoja tai hylkää ne.
+Kun WASM-skripti käyttää Unityn tyyppiä, kutsu kulkee generoidun sidontaluokan kautta. Kullakin sidotulla tyypillä on oma `<Type>Links`-luokka, jonka metodit `BindWorld` ja `BindProp` rekisteröivät sidonnat eri linkittäjiin. Maailmaskripteillä on käytössään noin 7 100 Unity-funktiota, kun taas avatarien ja propien skripteillä niitä on noin 6 770. Ero syntyy siitä, että objektien luonti, globaalin tilan muuttaminen, GPU-laskenta ja suora renderöinti on varattu maailmaskripteille. Jokaisesta kutsusta tarkistetaan käyttöalue, ja riskialttiimmissa kutsuissa suojaluokka lisäksi rajaa arvoja tai hylkää ne.
 
 Sidontojen toiminta kuvataan tällä sivulla, ja kaikki sidotut tyypit on lueteltu sivulla [Rajapinnan sidonnat](bindings-surface.mdx).
 
@@ -16,7 +16,7 @@ Sidontojen toiminta kuvataan tällä sivulla, ja kaikki sidotut tyypit on luetel
 | CCK ja peli | `WasmScripting.Bindings.<Namespace>` (esimerkiksi `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`) | Yksi generoitu sidontaluokka tyyppiä kohti |
 | CCK ja peli | `WasmScripting.Bindings.Manual` | Käsin kirjoitetut `DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks` |
 | CCK ja peli | `WasmScripting` | Suojaluokat |
-| Vain pelin public-nightly-haara | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Unity 2022:n yhteensopivuustuonnit, joita public-scripting-koontiversio ei rekisteröi |
+| Vain pelissä | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Unity 2022:n yhteensopivuustuonnit, jotka rekisteröidään kumpaankin linkittäjään |
 
 `WasmScripting.Bindings.RegisterBindings` kutsuu kaikkia sidontaluokkia, ja sen alussa oleva merkintä kertoo, että luokka generoidaan automaattisesti. CCK:ssa on oma kopio, jotta skriptejä voi suorittaa editorin testitilassa, ja peliasiakas käyttää pelin kopiota.
 
@@ -26,17 +26,17 @@ Kukin Unity-sidonta määritellään siinä WASM-tuontimoduulissa, joka on nimet
 
 | Tuontimoduuli | Funktioita maailman linkittäjässä |
 | --- | --- |
-| `UnityEngine` | Noin 5 110 |
-| `TMPro` | 620 |
-| `UnityEngine.UI` | 558 |
+| `UnityEngine` | Noin 5 200 |
+| `TMPro` | 639 |
+| `UnityEngine.UI` | 559 |
 | `UnityEngine.Rendering` | 248 |
-| `UnityEngine.AI` | 203 |
+| `UnityEngine.AI` | 224 |
 | `UnityEngine.Animations` | 137 |
 | `Unity.AI.Navigation` | 71 |
 | `UnityEngine.Playables` | 17 |
 | `UnityEngine.EventSystems` | 6 |
 
-Taulukon luvut koskevat pelin buildiin generoituja funktioita, joiden lisäksi käsin kirjoitetut sidontaluokat tarjoavat muutamia funktioita, kuten `Debug_fn_Log_1` ja `Object_fn_Instantiate_1`.
+Taulukon luvut kattavat pelin buildiin generoidut funktiot, mukaan lukien [yhteensopivuustuonnit](#compatibility-imports). Käsin kirjoitetut sidontaluokat tarjoavat lisäksi muutamia funktioita, kuten `Debug_fn_Log_1` ja `Object_fn_Instantiate_1`.
 
 Funktion nimi muodostuu kaavan `<Type>_<kind>_<Member>_<overload>` mukaan.
 
@@ -71,7 +71,7 @@ Funktio voi puuttua linkittäjästä ilman latausvirhettä, sillä ennen instans
 
 ## Vain maailmoissa käytettävät tyypit [#world-only-types]
 
-Metodi `BindProp` on tyhjä seitsemässä sidontaluokassa, jotka vastaavat tyyppejä `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` ja `AvatarBuilder`. Vain maailmaskriptit voivat käyttää myös käsin kirjoitettuja sidontoja `GraphicsBuffer.SetData` ja `GetData`. Aiemmissa buildeissa Unity 2022:n yhteensopivuussidontaluokka toi propien käyttöön kaksi jäsentä, 12 argumentin `Graphics.DrawMeshInstanced`-ylikuormituksen (jonka viimeiset argumentit ovat `Camera`, `LightProbeUsage` ja `LightProbeProxyVolume`) sekä ominaisuuden `RenderParams.lightProbeProxyVolume`. Pelin nykyinen build ei rekisteröi yhteensopivuussidontaluokkaa, joten kumpaakaan sidontaa ei enää ole ja kaikki propin skriptin `Graphics`-kutsut ohjautuvat tynkiin.
+Metodi `BindProp` on tyhjä seitsemässä sidontaluokassa, jotka vastaavat tyyppejä `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` ja `AvatarBuilder`. Vain maailmaskriptit voivat käyttää myös käsin kirjoitettuja sidontoja `GraphicsBuffer.SetData` ja `GetData`. Yhteensopivuussidontaluokka rekisteröi samat funktiot kumpaankin linkittäjään ja tuo siten propien käyttöön kaksi jäsentä. Ne ovat 12 argumentin `Graphics.DrawMeshInstanced`-ylikuormitus (jonka viimeiset argumentit ovat `Camera`, `LightProbeUsage` ja `LightProbeProxyVolume`) sekä ominaisuus `RenderParams.lightProbeProxyVolume`. Kun propin skripti kutsuu tätä `DrawMeshInstanced`-ylikuormitusta, polygoniverkon, materiaalin, ominaisuuslohkon, kameran ja valoluotaintilavuuden on joko kuuluttava propin omaan sisältöön tai oltava null-arvoja. Propissa kaikki muut `Graphics`-kutsut ja kaikki `RenderParams`-konstruktorit ovat tynkiä.
 
 ## Vain maailmoissa käytettävät jäsenet [#world-only-members]
 
@@ -80,7 +80,7 @@ Yhteisissäkin sidontaluokissa on jäseniä, jotka jäävät propin linkittäjä
 | Ryhmä | Jäsenet |
 | --- | --- |
 | Objektien luominen | `Object.Instantiate` (kaikki neljä ylikuormitusta) ja `GameObject.AddComponent` (käsin kirjoitettu, `BindWorldOnly`) |
-| Objektien luominen | Konstruktorit `GameObject`, `Material`, `Mesh`, `Texture2D` (kaikki ylikuormitukset), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer` ja `RenderParams`. Aiemmin `new PhysicMaterial(...)` oli esineiden käytössä yhteensopivuussidontaluokan kautta. Pelin nykyinen koontiversio ei sido sitä kumpaankaan linkittäjään. |
+| Objektien luominen | Konstruktorit `GameObject`, `Material`, `Mesh`, `Texture2D` (kaikki ylikuormitukset paitsi `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer` ja `RenderParams`. Yhteensopivuussidontaluokka lisää konstruktorin `new PhysicMaterial(...)` ja kahdeksan argumentin `Texture2D`-konstruktorin kumpaankin linkittäjään, joten ne toimivat myös propeissa. |
 | Objektien luominen | Tehdasmetodit `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` / `ReleaseTemporary`, `Texture2D.PackTextures` ja `Collider2D.CreateMesh` |
 | Globaali tila | Kaikki `RenderSettings`-kirjoitusmetodit (sumu, ympäristövalaistus, skybox, aurinko ja heijastukset) |
 | Globaali tila | `Shader.SetGlobal*` |
@@ -148,9 +148,22 @@ Kun maailma puretaan muistista, `WasmGlobalStateGuards.RestoreAll` palauttaa glo
 
 ## Yhteensopivuustuonnit [#compatibility-imports]
 
-Pelin aiemmissa buildeissa `Legacy2022Links.Register` rekisteröitiin sekä `RegisterWorld`- että `RegisterProp`-metodin lopussa, ja aiempien sidontojen korvaaminen linkittäjässä sallittiin. Jotta aiempien sidontojen mukaan kootut moduulit linkittyisivät edelleen, metodi määritteli noin 130 vanhan Unity 2022 -sidontaluokan mukaista tuontinimeä. Niihin kuuluivat `PhysicMaterial_*`-nimet (Unity 6:ssa tyypin nimi on `PhysicsMaterial`), `OffMeshLink_*`, `NavMeshLinkInstance_*`, vanhemmat `Physics2D`- ja `Rigidbody2D`-jäsenet sekä useat `TMP_Text`-jäsenet. Sidontaluokka sisältyi aina vain peliin.
+CCK:n WASM-moduuli on generoitu Unity 2022:n pohjalta, mutta peli käyttää Unity 6:ta, jossa useiden jäsenten nimi tai allekirjoitus on muuttunut. Sekä `RegisterBindings.RegisterWorld` että `RegisterBindings.RegisterProp` kutsuvat viimeiseksi metodia `WasmScripting.Bindings.Legacy2022.Legacy2022Links.Register`. Rekisteröinti sallii aiempien sidontojen korvaamisen, ja kumpaankin linkittäjään lisätään samat 134 funktiota. Sidontaluokka on vain pelissä, ja sen rekisteröivät sekä public-scripting- että public-nightly-haaran buildit.
 
-Tällä sivustolla käsitelty public-scripting-haaran build jättää sidontaluokan rekisteröimättä, mutta public-nightly-haarassa se rekisteröidään edelleen. Koska CCK:n WASM-moduuli tuo yhä kyseiset nimet, peli täyttää puuttuvat sidonnat tyhjillä tyngillä. Näitä tuonteja käyttävä skripti kääntyy ja latautuu, mutta kutsu palauttaa oletusarvon ilman muuta vaikutusta. Nimet ja niitä korvaavat jäsenet on lueteltu sivulla [Puuttuvat rajapinnat](not-exposed.md#unity-2022-names-the-game-no-longer-binds).
+Useimmat näistä funktioista vastaavat tuonteihin, joita yksikään Unity 6:n sidontaluokka ei määrittele, ja välittävät kutsun uudelleennimetylle jäsenelle.
+
+| Nimi CCK-moduulissa | Pelissä käytettävä jäsen |
+| --- | --- |
+| `Rigidbody.velocity`, `ArticulationBody.velocity`, `Rigidbody2D.velocity` | `linearVelocity` |
+| `Rigidbody.drag`, `angularDrag` (myös tyypeissä `Rigidbody2D`, `AreaEffector2D` ja `PointEffector2D`) | `linearDamping`, `angularDamping` |
+| `PhysicMaterial` (konstruktorit ja kaikki ominaisuudet) | `PhysicsMaterial` |
+| `Physics2D.velocityThreshold` (vain luku) | `Physics2D.bounceThreshold` |
+
+Muut funktiot kutsuvat samannimistä jäsentä. Näitä ovat `Object.GetInstanceID`, `RaycastHit.colliderInstanceID`, `ColliderHit.instanceID`, `Rigidbody.SetDensity`, `Rigidbody2D.isKinematic`, `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `Light.shape` ja `cookieSize`, `ParticleSystem.SetTrails`, `Sprite.GetPhysicsShapeCount` ja `GetPhysicsShapePointCount`, `Physics.BakeMesh` sekä tyyppien `Physics` ja `Physics2D` ominaisuuden `autoSyncTransforms` lukumetodit. Mukana ovat myös tyypin `Physics2D` törmäystestit `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc` ja `LinecastNonAlloc`, neljä `RaycastNonAlloc`- ja kaksi `GetRayIntersectionNonAlloc`-ylikuormitusta, `OffMeshLink`, `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner` ja `valid` sekä tyyppien `TMP_Text`, `TMP_Asset`, `TMP_FontAsset`, `TMP_SpriteAsset` ja `TMP_CharacterInfo` jäsenet. Yhteensopivuustuonteihin kuuluu lisäksi muutama ylikuormitus (`TMP_Text.SetText(string, bool)`, `TMP_Dropdown.OptionData(string, Sprite)`, kahdeksan argumentin `Texture2D`-konstruktori ja `BaseMeshEffect.ModifyMesh(Mesh)`). Metodit `TMP_TextInfo.Clear` ja `ClearLineInfo` on sidottu, mutta ne vain tarkistavat käyttöoikeuden tyhjentämättä mitään.
+
+Yhdeksän funktiota korvaa generoidun sidonnan, koska moduuli kutsuu niitä eri allekirjoituksella. Näitä ovat `NavMeshLink.costModifier` (moduulissa kokonaisluku, Unity 6:ssa liukuluku), tyypin `CommandBuffer` metodien `EnableKeyword`, `DisableKeyword` ja `SetKeyword` ylikuormitukset, jotka ottavat `GlobalKeyword`-tyyppisen argumentin, sekä tyypin `GlobalKeyword` konstruktori ja jäsenet `Create`, `name` ja `ToString`. Moduulissa `GlobalKeyword` esitetään kahvana, ja yhteensopivuusversiot hyväksyvät sen kahvana.
+
+Kaikki yhteensopivuusfunktiot käyttävät omistajamaskia `Any` ja tavallisia käyttöaluemaskeja. Useimmat lukumetodit hyväksyvät kohteen käyttöalueella `Self` tai `ExternalContent`, kun taas kirjoitusmetodit ja muut tilaa muuttavat metodit vaativat käyttöalueen `Self`. Käyttöalueen `Self` vaativat myös lukukutsu `Object.GetInstanceID`, tyypin `TMP_Asset` ominaisuuksien `hashCode`, `instanceID` ja `materialHashCode` lukumetodit sekä `TMP_FontAsset.version` ja `TMP_SpriteAsset.version`. Siksi `GetInstanceID` aiheuttaa poikkeuksen, jos kutsu kohdistuu toisen pelaajan tai toisen propin objektiin. Avatarissa kaikki yhteensopivuuskutsut aiheuttavat poikkeuksen muiden käyttöoikeudet tarkistavien kutsujen tavoin.
 
 ## Aiheesta lisää [#related]
 

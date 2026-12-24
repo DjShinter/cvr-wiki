@@ -3,7 +3,7 @@ title: Rechten en toegangscontrole
 description: De wereldlinker of proplinker bepaalt welke API's beschikbaar zijn. Per binding controleert CVR de eigenaarscontext van het WASM-script en de scope van het doelobject.
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "92bc3c43b6a5"
+sourceHash: "12ac8b74d05c"
 ---
 
 CVR bepaalt op twee niveaus waartoe een WASM-script toegang heeft. Het contenttype bepaalt eerst welke linker het script gebruikt, waardoor API's die uitsluitend voor werelden bedoeld zijn bij props en avatars ontbreken. Vervolgens toetst `WasmAccessManager.CheckAccess` in elke binding de eigenaarscontext van het script en de scope van het doelobject aan de maskers die in de binding zijn vastgelegd. Valt de eigenaarscontext of de scope buiten het bijbehorende masker, dan leidt de aanroep tot een `WasmAccessDeniedException`.
@@ -43,7 +43,7 @@ Voor deze contexten gebruikt de runtime `CVRScriptObjectContext` en de bijbehore
 De waarde `Avatar` is uit `CVRScriptObjectContext` verdwenen. De objectcontext bepaalt nog steeds het rekenbudget (zie [Limieten](limits.md#compute-budget)).
 
 :::caution[Avatarscripts in deze build]
-Het hoofdobject van een avatar krijgt de eigenaarscontext `None`. Geen enkel eigenaarsmasker laat `None` toe, ook `Any` niet. In public-scripting 2026-11-28 (build 27001621) kan een avatarscript daarom geen bindings gebruiken die `CheckAccess` aanroepen. Bindings die deze controle overslaan, blijven beschikbaar, waaronder de meeste CVR-getters, zoals `Player.GetAllPlayers` en `Avatar.GetWearer`, en de netwerkaanroepen. Bij de gegenereerde Unity-bindings leidt zelfs een aanroep van een eenvoudige getter als `Transform.position` tot een `WasmAccessDeniedException`. Omdat de testmodus van de CCK-editor altijd `Self` / `Any` gebruikt, wordt dit gedrag pas zichtbaar bij een test in de gameclient.
+Het hoofdobject van een avatar krijgt de eigenaarscontext `None`. Geen enkel eigenaarsmasker laat `None` toe, ook `Any` niet. In public-scripting 2026-12-08 (build 27217775) kan een avatarscript daarom geen bindings gebruiken die `CheckAccess` aanroepen. Bindings die deze controle overslaan, blijven beschikbaar, waaronder de meeste CVR-getters, zoals `Player.GetAllPlayers` en `Avatar.GetWearer`, en de netwerkaanroepen. Bij de gegenereerde Unity-bindings leidt zelfs een aanroep van een eenvoudige getter als `Transform.position` tot een `WasmAccessDeniedException`. Omdat de testmodus van de CCK-editor altijd `Self` / `Any` gebruikt, wordt dit gedrag pas zichtbaar bij een test in de gameclient.
 :::
 
 ## Scope van een doelobject [#scope-of-a-target-object]

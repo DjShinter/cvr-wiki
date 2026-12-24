@@ -3,7 +3,7 @@ title: Kääntäjän virheet ja virheenkorjaus
 description: ChilloutVR:n WASM-skriptien virheiden selvittäminen tarkistimen tunnisteiden, Unityn koontitulosteiden ja pelin lokin avulla.
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "bd832f3ae8cf"
+sourceHash: "6f0f56cc9bef"
 ---
 
 WASM-skriptin virheet voivat tulla ilmi tarkistuksessa, koonnissa tai vasta pelissä. cvr.wikin tarkistin näyttää C#-käännöksen virhetunnisteet (`CS` ja `WASM`) sekä ChilloutVR:n tarkistusten tunnisteet (`CVR`). Unityn Console-ikkunasta selviää, miksi moduulin koonti CCK:ssa epäonnistui, ja pelin lokitiedostoon `Player.log` kirjataan, mitä skriptin ajon aikana tapahtuu. Korjaa ensin kaikki tarkistimen ilmoittamat virheet ja etsi vasta sitten mahdollisia koontivirheitä Unityn Console-ikkunasta. Jos skripti kääntyy mutta ei toimi pelissä, ota `Player.log` talteen ennen pelin käynnistämistä uudelleen.
@@ -121,7 +121,7 @@ Avaa päävalikosta Settings ja valitse Support. Paina sitten ”Open Logs Folde
 
 ### Lokin sisältö [#what-the-log-looks-like]
 
-Pelin omissa lokimerkinnöissä on aikaleima ja ilmoituksen kirjanneen metodin nimi, kuten rivillä `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Unityn `Debug`-luokan kirjaamissa merkinnöissä aikaleimaa ei ole, ja merkintää seuraa usein muutama rivi kutsupinon tulostetta.
+Pelin omissa lokimerkinnöissä on aikaleima ja ilmoituksen kirjanneen metodin nimi, kuten rivillä `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.` Unityn `Debug`-luokan kirjaamissa merkinnöissä aikaleimaa ei ole, ja merkintää seuraa usein muutama rivi kutsupinon tulostetta.
 
 Metodien `Debug.Log`, `Debug.LogWarning` ja `Debug.LogError` sidonnat toimivat kaikissa sisältötyypeissä ja välittävät viestin sellaisenaan Unityn metodeille `Debug.Log`, `LogWarning` ja `LogError`. Koska lokirivistä ei selviä, mikä skripti viestin kirjoitti, lisää jokaisen viestin alkuun tunniste, jolla sen voi hakea, esimerkiksi `[Door]`. Kirjaa lokiin skriptin toimintaan vaikuttavat arvot, kuten omistajakonteksti, pelaajatunnisteet ja kutsun `WorldPermissions.CurrentPermissions` tulos, jotta lokista selviää muutakin kuin se, mihin kohtaan suoritus eteni.
 

@@ -3,7 +3,7 @@ title: "AvatarAPI"
 description: "A variável global AvatarAPI e o objeto Avatar dão acesso à identidade, à altura, aos ossos, aos parâmetros do Animator e à imagem de um avatar."
 tags: [lua, api, avatar]
 source: "ABI_RC.API.Avatar (Assembly-CSharp.dll)"
-sourceHash: "09544e088ea5"
+sourceHash: "0be8ec55795d"
 ---
 
 `AvatarAPI` dá acesso tanto ao avatar do jogador local, por `AvatarAPI.LocalAvatar`, quanto ao avatar em que o script é executado, por `AvatarAPI.CurrentAvatar`. O objeto [Avatar](#avatar) permite consultar o ID, a altura, os ossos humanoides e os parâmetros do Animator, além de solicitar a imagem do avatar. Os callbacks de carregamento e descarregamento estão descritos em [Eventos de avatar](./events#avatar-events).
@@ -58,9 +58,7 @@ O tipo `HumanBodyBones` faz parte do módulo `UnityEngine`, como mostra o exempl
 
 `SetParameter` segue as mesmas regras dos demais [mecanismos de escrita de parâmetros](/avatars/parameter-setters/), por isso o jogo ignora, sem emitir aviso, tentativas de alterar [parâmetros principais](/avatars/animator-parameters/) de somente leitura, como `MovementX` ou `GestureLeft`. Quando a chamada se refere ao avatar do jogador local, ela passa por `PlayerSetup.ChangeAnimatorParam`, o que faz os parâmetros sincronizados chegarem aos demais jogadores e atualiza o menu AAS. Se o avatar for de um jogador remoto, a alteração só vale no cliente local.
 
-:::note[Prévia na public-nightly]
-Desde a build 27075534 (2026-12-02), uma chamada a `SetParameter` para um parâmetro float, int ou bool não tem efeito quando o valor informado coincide com o último que o jogo gravou no parâmetro, mesmo que o Animator tenha sido alterado diretamente nesse intervalo, por exemplo com um método de escrita de `Animator` em Lua. Parâmetros do tipo Trigger são exceção e voltam a disparar a cada chamada. Para que a gravação repetida de um mesmo valor tenha efeito, use um único mecanismo de escrita por parâmetro. Consulte [Escrita de parâmetros](/avatars/parameter-setters/) para mais detalhes.
-:::
+Uma chamada a `SetParameter` para um parâmetro float, int ou bool não tem efeito quando o valor informado coincide com o último que o jogo gravou no parâmetro, mesmo que o Animator tenha sido alterado diretamente nesse intervalo, por exemplo com um método de escrita de `Animator` em Lua. Parâmetros do tipo Trigger são exceção e voltam a disparar a cada chamada. Para que a gravação repetida de um mesmo valor tenha efeito, use um único mecanismo de escrita por parâmetro. Consulte [Escrita de parâmetros](/avatars/parameter-setters/) para mais detalhes.
 
 A verificação de permissões aceita qualquer tipo de script e qualquer proprietário, portanto scripts de mundo e de prop também podem alterar os parâmetros do avatar local.
 

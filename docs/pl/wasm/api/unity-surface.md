@@ -2,10 +2,10 @@
 title: Zakres API UnityEngine
 description: "Generowanie i nazewnictwo powiązań Unity i TMPro, ich dostępność w skryptach światów oraz ograniczenia wynikające ze sprawdzania dostępu i klasy zabezpieczające."
 tags: [wasm, api, unity]
-sourceHash: "a862361b513a"
+sourceHash: "5b05b72aa3d9"
 ---
 
-Gdy skrypt korzysta z typu Unity, wywołanie przechodzi przez wygenerowaną klasę powiązań. Każdy udostępniony typ ma własną klasę `<Type>Links` z metodami `BindWorld` i `BindProp`, które rejestrują powiązania w dwóch osobnych linkerach. Skrypty światów mają do dyspozycji około 6970 funkcji Unity, a skrypty avatarów i propów około 6640. Różnica polega na tym, że tylko skrypty światów mogą tworzyć obiekty, zmieniać stan globalny, wykonywać obliczenia na GPU i bezpośrednio renderować. W każdym wywołaniu gra sprawdza zakres dostępu, a przy operacjach wymagających dodatkowych zabezpieczeń specjalne klasy ograniczają lub odrzucają wartości argumentów.
+Gdy skrypt korzysta z typu Unity, wywołanie przechodzi przez wygenerowaną klasę powiązań. Każdy udostępniony typ ma własną klasę `<Type>Links` z metodami `BindWorld` i `BindProp`, które rejestrują powiązania w dwóch osobnych linkerach. Skrypty światów mają do dyspozycji około 7100 funkcji Unity, a skrypty avatarów i propów około 6770. Różnica polega na tym, że tylko skrypty światów mogą tworzyć obiekty, zmieniać stan globalny, wykonywać obliczenia na GPU i bezpośrednio renderować. W każdym wywołaniu gra sprawdza zakres dostępu, a przy operacjach wymagających dodatkowych zabezpieczeń specjalne klasy ograniczają lub odrzucają wartości argumentów.
 
 Działanie powiązań opisano poniżej, a pełną listę udostępnionych typów zawiera [Wykaz powiązań API](bindings-surface.mdx).
 
@@ -16,7 +16,7 @@ Działanie powiązań opisano poniżej, a pełną listę udostępnionych typów 
 | CCK i gra | `WasmScripting.Bindings.<Namespace>` (np. `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`) | Osobna wygenerowana klasa powiązań dla każdego typu |
 | CCK i gra | `WasmScripting.Bindings.Manual` | Napisane ręcznie klasy `DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks` |
 | CCK i gra | `WasmScripting` | Klasy zabezpieczające |
-| Tylko w grze, w gałęzi public-nightly | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Importy zapewniające zgodność z Unity 2022, pomijane przy rejestracji w buildzie public-scripting |
+| Tylko w grze | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Importy zapewniające zgodność z Unity 2022, rejestrowane w obu linkerach |
 
 Rejestracja przez `WasmScripting.Bindings.RegisterBindings` obejmuje każdą klasę powiązań, a nagłówek wskazuje, że kod powstał automatycznie. CCK zawiera osobną kopię, dzięki której skrypty działają w trybie testowym edytora. Klient korzysta z kopii dołączonej do gry.
 
@@ -26,17 +26,17 @@ Powiązania Unity należą do modułów importu WASM, których nazwy odpowiadaj�
 
 | Moduł importu | Liczba funkcji w linkerze świata |
 | --- | --- |
-| `UnityEngine` | ok. 5110 |
-| `TMPro` | 620 |
-| `UnityEngine.UI` | 558 |
+| `UnityEngine` | ok. 5200 |
+| `TMPro` | 639 |
+| `UnityEngine.UI` | 559 |
 | `UnityEngine.Rendering` | 248 |
-| `UnityEngine.AI` | 203 |
+| `UnityEngine.AI` | 224 |
 | `UnityEngine.Animations` | 137 |
 | `Unity.AI.Navigation` | 71 |
 | `UnityEngine.Playables` | 17 |
 | `UnityEngine.EventSystems` | 6 |
 
-Podane liczby obejmują funkcje wygenerowane w buildzie gry. Klasy powiązań napisane ręcznie dodają jeszcze kilka funkcji, w tym `Debug_fn_Log_1` i `Object_fn_Instantiate_1`.
+Podane liczby obejmują funkcje wygenerowane w buildzie gry wraz z [importami zapewniającymi zgodność](#compatibility-imports). Klasy powiązań napisane ręcznie dodają jeszcze kilka funkcji, w tym `Debug_fn_Log_1` i `Object_fn_Instantiate_1`.
 
 Nazwy funkcji powstają według wzorca `<Type>_<kind>_<Member>_<overload>`.
 
@@ -71,7 +71,7 @@ Brak powiązania funkcji w linkerze nie powoduje błędu podczas wczytywania. Pr
 
 ## Typy dostępne tylko w światach [#world-only-types]
 
-Siedem klas powiązań ma pustą metodę `BindProp`. Klasy te odpowiadają typom `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` oraz `AvatarBuilder`. Wyłącznie w światach dostępne są również napisane ręcznie powiązania metod `GraphicsBuffer.SetData` i `GetData`. W starszych buildach gra udostępniała propom dwa elementy z tej grupy za pośrednictwem klasy zgodności z Unity 2022. Chodzi o przeciążenie `Graphics.DrawMeshInstanced` z dwunastoma argumentami (trzy ostatnie parametry mają typy `Camera`, `LightProbeUsage` i `LightProbeProxyVolume`) oraz o `RenderParams.lightProbeProxyVolume`. Bieżący build gry nie rejestruje już tej klasy, więc oba importy pozostają bez powiązania, a wszystkie wywołania `Graphics` w propach trafiają do pustych implementacji.
+Siedem klas powiązań ma pustą metodę `BindProp`. Klasy te odpowiadają typom `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` oraz `AvatarBuilder`. Wyłącznie w światach dostępne są również napisane ręcznie powiązania metod `GraphicsBuffer.SetData` i `GetData`. Klasa zapewniająca zgodność rejestruje te same funkcje w obu linkerach, dzięki czemu w propach są dostępne dwie składowe z tej grupy. To przeciążenie `Graphics.DrawMeshInstanced` z dwunastoma argumentami (trzy ostatnie parametry mają typy `Camera`, `LightProbeUsage` i `LightProbeProxyVolume`) oraz `RenderParams.lightProbeProxyVolume`. Przy wywołaniu tego przeciążenia `DrawMeshInstanced` z propa siatka, materiał, blok właściwości, kamera i wolumen sond światła muszą należeć do tej samej zawartości co skrypt albo mieć wartość null. W propach pozostałe wywołania `Graphics` oraz wszystkie konstruktory `RenderParams` trafiają do pustych implementacji.
 
 ## Składowe dostępne tylko w światach [#world-only-members]
 
@@ -80,7 +80,7 @@ Nawet w klasach powiązań wspólnych dla obu linkerów część składowych nie
 | Grupa | Składowe |
 | --- | --- |
 | Tworzenie obiektów | `Object.Instantiate` (wszystkie cztery przeciążenia) oraz `GameObject.AddComponent` (powiązania napisane ręcznie, `BindWorldOnly`) |
-| Tworzenie obiektów | Konstruktory typów `GameObject`, `Material`, `Mesh`, `Texture2D` (wszystkie przeciążenia), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer` i `RenderParams`. Powiązanie zapewniające zgodność z Unity 2022 udostępniało propom konstruktor `new PhysicMaterial(...)`, którego bieżący build gry nie udostępnia już żadnemu typowi zawartości. |
+| Tworzenie obiektów | Konstruktory typów `GameObject`, `Material`, `Mesh`, `Texture2D` (wszystkie przeciążenia z wyjątkiem `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer` i `RenderParams`. Klasa zapewniająca zgodność dodaje `new PhysicMaterial(...)` oraz konstruktor Texture2D z ośmioma argumentami do obu linkerów, dlatego oba konstruktory działają również w propach. |
 | Tworzenie obiektów | Metody fabryczne `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` i `ReleaseTemporary`, `Texture2D.PackTextures` oraz `Collider2D.CreateMesh` |
 | Stan globalny | Wszystkie metody zapisu właściwości `RenderSettings` (mgła, oświetlenie otoczenia, skybox, słońce i odbicia) |
 | Stan globalny | `Shader.SetGlobal*` |
@@ -148,9 +148,22 @@ Gdy gra wyładowuje świat, `WasmGlobalStateGuards.RestoreAll` przywraca stan gl
 
 ## Importy zapewniające zgodność [#compatibility-imports]
 
-We wcześniejszych buildach gra wywoływała `Legacy2022Links.Register` na końcu zarówno `RegisterWorld`, jak i `RegisterProp`, pozwalając przy tym zastępować definicje w linkerze. Klasa definiowała około 130 nazw importów ze starszych powiązań Unity 2022, dzięki czemu moduły zbudowane z użyciem wcześniejszego API nadal można było połączyć z linkerem. Obejmowała nazwy `PhysicMaterial_*` (w Unity 6 typ nazywa się `PhysicsMaterial`), `OffMeshLink_*` i `NavMeshLinkInstance_*`, starsze składowe `Physics2D` i `Rigidbody2D` oraz kilka składowych `TMP_Text`. Klasa zawsze występowała wyłącznie w grze, bez odpowiednika w CCK.
+Moduł WASM dla CCK wygenerowano na podstawie Unity 2022, a gra działa na Unity 6, w którym część składowych ma inne nazwy lub sygnatury. Zarówno `RegisterBindings.RegisterWorld`, jak i `RegisterBindings.RegisterProp` na końcu wywołują `WasmScripting.Bindings.Legacy2022.Legacy2022Links.Register` i pozwalają tej metodzie zastępować istniejące definicje w linkerze. Dzięki temu linker świata i linker propa otrzymują te same 134 funkcje. Klasa zapewniająca zgodność występuje tylko w grze i rejestrują ją zarówno buildy public-scripting, jak i public-nightly.
 
-Opisywany na tej stronie build public-scripting już nie rejestruje klasy zgodności. Rejestracja nadal odbywa się w gałęzi public-nightly. Moduł WASM dostarczany przez CCK nadal importuje te nazwy, więc gra podstawia pod nie puste implementacje. Skrypt korzystający z jednego z tych importów kompiluje się i wczytuje, ale wywołanie nie wykonuje operacji i zwraca wartość domyślną. Listę tych importów i ich zamienników zawiera strona [Niedostępne API](not-exposed.md#unity-2022-names-the-game-no-longer-binds).
+Większość tych funkcji obsługuje importy, których nie definiuje żadna klasa powiązań Unity 6, i przekazuje wywołania do składowych o nowych nazwach.
+
+| Nazwa w module CCK | Składowa wywoływana przez grę |
+| --- | --- |
+| `Rigidbody.velocity`, `ArticulationBody.velocity`, `Rigidbody2D.velocity` | `linearVelocity` |
+| `Rigidbody.drag`, `angularDrag` (również w typach `Rigidbody2D`, `AreaEffector2D` i `PointEffector2D`) | `linearDamping`, `angularDamping` |
+| `PhysicMaterial` (konstruktory i wszystkie właściwości) | `PhysicsMaterial` |
+| `Physics2D.velocityThreshold` (tylko odczyt) | `Physics2D.bounceThreshold` |
+
+Pozostałe funkcje wywołują składowe o tych samych nazwach. Są to `Object.GetInstanceID`, `RaycastHit.colliderInstanceID`, `ColliderHit.instanceID`, `Rigidbody.SetDensity`, `Rigidbody2D.isKinematic`, `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `Light.shape` i `cookieSize`, `ParticleSystem.SetTrails`, `Sprite.GetPhysicsShapeCount` i `GetPhysicsShapePointCount`, `Physics.BakeMesh` oraz metody odczytu wspólnej dla typów `Physics` i `Physics2D` właściwości `autoSyncTransforms`. W typie `Physics2D` dotyczy to metod rzutowania `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc` i `LinecastNonAlloc` oraz czterech przeciążeń `RaycastNonAlloc` i dwóch przeciążeń `GetRayIntersectionNonAlloc`. Do tej grupy należą też `OffMeshLink`, `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner` i `valid`, składowe typów `TMP_Text`, `TMP_Asset`, `TMP_FontAsset`, `TMP_SpriteAsset` i `TMP_CharacterInfo` oraz kilka przeciążeń (`TMP_Text.SetText(string, bool)`, `TMP_Dropdown.OptionData(string, Sprite)`, konstruktor `Texture2D` z ośmioma argumentami i `BaseMeshEffect.ModifyMesh(Mesh)`). Metody `TMP_TextInfo.Clear` i `ClearLineInfo` mają powiązania, ale jedynie sprawdzają dostęp i nie czyszczą danych.
+
+Dziewięć funkcji zastępuje powiązania z wygenerowanych klas, ponieważ moduł używa innych sygnatur. Chodzi o `NavMeshLink.costModifier` (liczba całkowita w module, liczba zmiennoprzecinkowa w Unity 6), przeciążenia typu `CommandBuffer` dla metod `EnableKeyword`, `DisableKeyword` i `SetKeyword`, które przyjmują `GlobalKeyword`, oraz konstruktor typu `GlobalKeyword` i jego składowe `Create`, `name` i `ToString`. Moduł reprezentuje `GlobalKeyword` za pomocą uchwytu i w tej postaci przyjmują go funkcje zapewniające zgodność.
+
+Każda funkcja zapewniająca zgodność używa maski właściciela `Any` i standardowych masek zakresu. Większość metod odczytu dopuszcza obiekty docelowe z zakresu `Self` lub `ExternalContent`, a metody zapisu i inne metody zmieniające stan wymagają zakresu `Self`. Niektóre odczyty również wymagają zakresu `Self`. Dotyczy to `Object.GetInstanceID`, odczytu właściwości typu `TMP_Asset` (`hashCode`, `instanceID` i `materialHashCode`) oraz `TMP_FontAsset.version` i `TMP_SpriteAsset.version`. Wywołanie `GetInstanceID` na obiekcie innego gracza lub innego propa zgłasza więc wyjątek. W avatarach wszystkie te funkcje zgłaszają wyjątek, tak jak pozostałe wywołania sprawdzające dostęp.
 
 ## Powiązane strony [#related]
 

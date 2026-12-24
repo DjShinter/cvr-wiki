@@ -3,7 +3,7 @@ title: "CVR Interactable"
 description: "つかむ操作や衝突、ホバー、入力のほか、タイマー、cron、UI ポインター、ステートマシン、APF、変数バッファーをきっかけにアクションを実行できる汎用コンポーネントです。"
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
-sourceHash: "18ca522b30ff"
+sourceHash: "f4bdbdd93eed"
 ---
 
 CVR Interactable は、スクリプトを書かずにプロップやワールドに動作を組み込める汎用コンポーネントです。クリック、オブジェクトをつかむ操作、衝突、タイマー、入力、変数の変化などをきっかけとするトリガーを一覧にまとめ、それぞれに 1 つ以上のアクションを設定します。トリガーが発火すると、対応するアクションが実行され、オブジェクトの有効と無効を切り替えたり、Animator パラメーターを設定したりできます。プレイヤーのテレポートや着席、メソッドの呼び出し、変数バッファーの変更にも使えます。
@@ -82,7 +82,7 @@ CVR Interactable は `IStateMachineCallbackReceiver` を実装しているため
 | On Variable Buffer Update | [CVR Variable Buffer](cvr-variable-buffer) の値が変わったときです。 | Value（バッファー） |
 | On Variable Buffer Comparison | バッファーの値が変わり、比較の結果が真になったときです。 | Type、Value 1、Comparator、Value 2 |
 | On Cron | cron のスケジュールに一致したときです。[cron の構文](https://en.wikipedia.org/wiki/Cron)を参照してください。 | Cron Expression |
-| On Pointer Enter / Exit | [CVR Pointer](cvr-pointer) がトリガー領域に入るか出たときです。手動で設定したポインターと、アバターに自動生成されるポインターの両方に対応します。 | Allowed Pointers、Allowed Types |
+| On Pointer Enter / Exit | [CVR Pointer](cvr-pointer) が付いたコライダーが、このトリガーのコライダーに入るか、そこから出るときです。[ポインタートリガー](#pointer-triggers)を参照してください。 | Allowed Pointers、Allowed Types |
 | On World Trigger | 未実装です。Inspector に警告が表示されます。 | Trigger Index |
 | On Custom Trigger | UnityEvent、アニメーションイベント、スクリプトなどから `CustomTrigger` が呼ばれたときです。 | |
 | On Input Down / Up | 設定したキーや入力を押すか離したときです。 | Interaction Filter、Interaction Input、Interaction Input Modifier |
@@ -90,6 +90,10 @@ CVR Interactable は `IStateMachineCallbackReceiver` を実装しているため
 | On Became Visible / Invisible | この GameObject の Renderer がいずれかのカメラに映るようになったとき、またはいずれのカメラにも映らなくなったときです。Renderer が必要です。 | |
 | On State Machine Enter / Exit | このオブジェクトより上の階層にある Animator ステートの `StateMachineCallbackSender` が、ステートへの進入または退出を通知したときです。 | State Tag（空欄ならすべてのステートに一致） |
 | On Unity UI Pointer Down / Up / Enter / Exit | この UI 要素で Unity UI のポインターイベントが発生したときです。 | |
+
+### ポインタートリガー [#pointer-triggers]
+
+On Pointer Enter と On Pointer Exit は引き続き Unity のトリガーコールバックを使うため、ポインターのオブジェクトに有効なコライダーがある場合に限って発火します。[CVR Pointer](/cck/components/cvr-pointer) のシステム自体はコライダーを必要としません。アバターに自動生成されるポインターにはコライダーがないため、これらのトリガーは発火しません。手動で配置したポインターのコライダーも、同じゲームオブジェクトに CVR Pickup Object、CVR Interactable、Physics Influencer、CVR Movement Parent のいずれかがない限り、読み込み時に無効になります。Allowed Types はポインターの `type` と照合され、ポインターシステムでの照合とは異なり、大文字と小文字を区別します。
 
 ### 変数バッファーの比較 [#variable-buffer-comparison]
 
@@ -124,13 +128,9 @@ Value 2 に固定の浮動小数点値を使う場合は Type を `Buffer -> Sta
 | Teleport Player | Player Up Alignment（World Up、Target Up、Gravity、None）、Target Location、Relative Teleport、Preserve Velocity | プレイヤーを指定先の位置と回転に合わせてテレポートさせます。 |
 | Sit At Position | Sitting Location、Exit Location、Overwrite Sit Animation、Lock Controls、On Enter Seat、On Exit Seat | プレイヤーを着席させます。Sitting Location は着席アニメーションの原点、Exit Location は席を離れるときの移動先です。Lock Controls を有効にすると、運転操作の入力が座席より上の階層にある [CVR Movement Driver](cvr-movement-driver) またはホイールハブのコントローラーに渡されます。 |
 
-:::note[public-nightly での変更予定]
-ビルド 27075534（2026-12-02）以降、Sit At Position はアクションごとに、そのアクションが作成した座席にプレイヤーを着席させます。以前は、複数のアクションで同じ Sitting Location を指定すると、いずれもそのオブジェクトの最初の座席を使うため、すべてのアクションに最初の座席の Exit Location と着席アニメーションが適用されていました。アクションが別々の CVR Interactable にある場合は、着席と離席のイベントにも最初の座席の設定が使われていました。
-:::
+各 Sit At Position アクションは自ら作成した座席を使うため、複数のアクションで同じ Sitting Location を共有していても、個別の Exit Location、着席アニメーション、座席イベントが使われます。2026.4.0 より前は、どのアクションもそのオブジェクト上の最初の座席にプレイヤーを座らせていました。
 
-:::note[public-nightly での変更予定]
-ビルド 27075534（2026-12-02）以降、Overwrite Sit Animation で指定した着席アニメーションがほかのプレイヤーの画面にも反映されます。表示する側のクライアントが、着席したプレイヤーのアバターの `LocSitting` スロットに座席のクリップを適用し、着席中にそのアバターが読み込まれたり切り替わったりした場合も適用し直します。着席したプレイヤーがエモートを再生している間に、座席の欠落、データの不備、座席の無効化によって表示する側のクライアントが有効な座席を見つけられない場合、アバターはアニメーションだけでポーズが決まる状態から、着席したプレイヤーのクライアントが送るポーズに従う状態に切り替わります。
-:::
+Overwrite Sit Animation で指定した着席アニメーションは、ほかのプレイヤーにも見えます。各クライアントは座席のクリップを着席プレイヤーのアバターの `LocSitting` スロットに適用し、着席したままアバターが読み込まれたり切り替わったりした場合も再適用します。詳しくは[オーバーライドスロットとレイヤー](/avatars/override-slots-and-layers/)を参照してください。
 
 ### Animator [#animator]
 

@@ -3,7 +3,7 @@ title: "Animator-parametre"
 description: "Animator-parametre, som ChilloutVR læser eller skriver på en avatar, med opslag i de 25 kerneparametre, deres overførsel til andre spillere, præfikset # for lokale parametre og adgangen fra scripts."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "627de9fda7c4"
+sourceHash: "033705b54b1a"
 ---
 
 ChilloutVR styrer de 25 kerneparametre fra `AvatarDefinitions.CoreParameter` på avatarens Animator. Deklarér en kerneparameter med det angivne navn og den angivne type, så skriver spillet værdien automatisk. Scripts, OSC og AAS-menuen kan ikke ændre den. På andre spilleres klienter kommer værdierne enten fra bevægelsespakken eller fra klientens egen beregning. Synkronisering af øvrige parametre foregår via [Advanced Avatar Settings](/avatars/aas-bookkeeping/).
@@ -28,7 +28,7 @@ Alle 25 kerneparametre er skrivebeskyttede over for de eksterne [metoder til æn
 | `GestureRightIdx` | `int` | beregnes lokalt | Spillet laver samme beregning for højre hånd. |
 | `Toggle` | `int` | bevægelsespakke (byte) | Den valgte skiftetilstand, angivet som et tal fra `0` til `7`. |
 | `Emote` | `int` | bevægelsespakke (byte) | Ved `0` afspilles ingen emote, mens værdierne `1` til `8` afspiller henholdsvis `Emote1` til `Emote8`. På den lokale avatar går værdien tilbage til `0` efter 0,1 s. |
-| `CancelEmote` | `bool` | bevægelsesflag | Spillet sætter flaget, når en emote skal afbrydes. På en anden spillers avatar sker det også, hver gang spilleren bevæger sig. |
+| `CancelEmote` | `bool` | beregnes lokalt | Spillet sætter værdien, når en emote skal afbrydes. Modtagerklienterne beregner den for hvert billede som beskrevet nedenfor. |
 | `AFK` | `bool` | bevægelsesflag | Sand, hvis spilleren har taget headsettet af med automatisk AFK-registrering i VR slået til eller selv har slået AFK til. |
 | `IsLocal` | `bool` | beregnes lokalt | `true` på den lokale avatar og `false` på alle andre klienters kopier af den. |
 | `IsFriend` | `bool` | beregnes lokalt | Angiver, om den lokale spiller er ven med spilleren, der bruger avataren. Værdien er altid `false` på den lokale avatar. |
@@ -38,15 +38,9 @@ Alle 25 kerneparametre er skrivebeskyttede over for de eksterne [metoder til æn
 | `VelocityX` | `float` | beregnes lokalt | Hastigheden langs X-aksen i verdenskoordinater, beregnet ud fra controllerens hastighed på den lokale avatar og ud fra rodobjektets netværkssynkroniserede hastighed på andre spilleres avatarer. |
 | `VelocityY` | `float` | beregnes lokalt | Den lodrette hastighed langs Y-aksen i verdenskoordinater. |
 | `VelocityZ` | `float` | beregnes lokalt | Hastighedskomponenten langs verdens Z-akse. |
-| `IsAnimatorEnabled` | `bool` | beregnes lokalt | Spillet sætter værdien til `true`, når en anden spillers avatar indlæses, og til `false`, mens avataren er frasorteret på grund af synsfelt, afstand eller rangfilter. Sæt standardværdien til `true`, da spillet aldrig skriver til parameteren på den lokale avatar. |
+| `IsAnimatorEnabled` | `bool` | beregnes lokalt | Spillet sætter værdien til `true` ved opsætningen. På andre spilleres avatarer er værdien `false`, mens spillet frasorterer avataren på grund af synsfelt, afstand eller rang. |
 
-:::note[Kommende ændring i public-nightly]
-Fra build 27075534 (2026-12-02) gemmer spillet en kopi af alle kerneværdier og skriver dem til Animator ved opsætning af avataren eller efter udskiftning af et klip til en sidde- eller dødsanimation. På andre spilleres avatarer gør spillet også dette, når den Avatar, der bruges til Humanoid-rigget, udskiftes, eller når en skjult avatar igen bliver synlig. I alle tilfælde overskriver spillet controllerens standardværdier for kerneparametrene. Spillets kopi starter med `IsAnimatorEnabled` på `true` og `DistanceTo` på `-1`, så spillet sætter nu `IsAnimatorEnabled` til `true` på den lokale avatar under opsætningen, uanset controllerens standardværdi.
-:::
-
-:::note[Kommende ændring i public-nightly]
-Fra build 27075534 (2026-12-02) registrerer spillet `GestureLeftIdx` og `GestureRightIdx`, selv hvis controlleren ikke deklarerer dem, så `Player.Core` i Lua altid leverer begge værdier. For andre spilleres avatarer beregner spillet nu `CancelEmote` ved den normale opdatering pr. billede ud fra spillerens bevægelsesinput frem for at anvende spillerens flag. Det sætter værdien til `true`, hvis en emote afspilles, og spilleren giver bevægelsesinput, så længe der ikke afspilles en dødsanimation i kamp. I andre tilfælde sætter den normale opdatering værdien til `false`. Når en skjult avatar bliver synlig igen, eller en dødsanimation begynder eller slutter, tvinger spillet stadig værdien til `true` frem til næste normale opdatering.
-:::
+Spillet gemmer sin egen kopi af alle kerneværdier og skriver hele kopien til Animator under opsætningen af en avatar, efter at det har erstattet et klip til en sidde- eller dødsanimation, når det udskifter den Avatar, som en anden spillers Humanoid-rig bruger, og når en skjult avatar bliver synlig igen. Spillet overskriver i alle tilfælde controllerens standardværdier for kerneparametrene. Kopien starter med `IsAnimatorEnabled` på `true` og `DistanceTo` på `-1`, så spillet skriver `true` til `IsAnimatorEnabled` ved opsætningen af alle avatarer, også din egen. Kopien holder styr på `GestureLeftIdx` og `GestureRightIdx`, selv hvis controlleren ikke deklarerer dem, så `Player.Core` i Lua altid leverer begge værdier.
 
 ### Ændringer i kerneparametrene [#what-changed]
 
@@ -54,15 +48,13 @@ Fra build 27075534 (2026-12-02) registrerer spillet `GestureLeftIdx` og `Gesture
 
 ## Overførsel af kerneværdier [#how-core-values-reach-other-players]
 
-Bevægelsespakken sender `MovementX`, `MovementY`, `GestureLeft` og `GestureRight` som float-værdier, `Emote` og `Toggle` som bytes og `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `CancelEmote`, `Swimming` og `AFK` som flagbit. For hvert billede skriver den modtagende klient værdierne til sin kopi af afsenderens avatar.
-
-Ud fra sin egen tilstand beregner hver modtager de øvrige værdier for `GestureLeftIdx`, `GestureRightIdx`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z` og `IsAnimatorEnabled`.
+Bevægelsespakken sender `MovementX`, `MovementY`, `GestureLeft` og `GestureRight` som float-værdier, `Emote` og `Toggle` som bytes og `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `Swimming` og `AFK` som flagbit. For hvert billede skriver den modtagende klient værdierne til sin kopi af afsenderens avatar. Pakken indeholder stadig et flagbit for `CancelEmote`, som modtagerne ser bort fra.
 
 Ved en dødsanimation i kamp sætter de modtagende klienter opdateringen af `Grounded` og `Emote` fra bevægelsespakken på pause, indtil animationen er færdig.
 
-:::note[Kommende ændring i public-nightly]
-Fra build 27075534 (2026-12-02) indeholder afsenderens bevægelsespakke stadig flagbittet for `CancelEmote`, men modtagerne ser bort fra det. De beregner selv `CancelEmote` ud fra, om afsenderen afspiller en emote og bevæger sig. Værdien hører derfor nu til de værdier, modtageren beregner lokalt.
-:::
+Ud fra sin egen tilstand beregner hver modtager de øvrige værdier for `GestureLeftIdx`, `GestureRightIdx`, `CancelEmote`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z` og `IsAnimatorEnabled`.
+
+På andre spilleres avatarer sætter spillet ved opdateringen for hvert billede kun `CancelEmote` til `true`, hvis en emote afspilles, spilleren giver bevægelsesinput, og der ikke afspilles en dødsanimation i kamp. Ellers sætter opdateringen værdien til `false`. Når en skjult avatar bliver synlig igen, eller en dødsanimation begynder eller slutter, tvinger spillet værdien til `true` frem til næste almindelige opdatering. Før 2026.4.0 anvendte modtagerne afsenderens eget `CancelEmote`-flag fra pakken.
 
 ## Præfikset `#` for lokale parametre [#local-only--prefix]
 

@@ -3,7 +3,7 @@ title: "ربط CCK وRCC"
 description: "مرجع مكوّنات CCK وأنواع Realistic Car Controller التي تتيحها وحدتا CVR.CCK وRCC لنصوص Lua في ChilloutVR."
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
-sourceHash: "3e9728a02135"
+sourceHash: "fd579258c6b3"
 ---
 
 تتيح وحدتان لنصوص Lua الوصول إلى مكوّنات CCK والمركبات. يوفّر `require("CVR.CCK")` الوصول إلى 83 نوعًا من مكوّنات CCK مع تعداداتها وبعض مُنشئاتها، فيما يوفّر `require("RCC")` الوصول إلى 20 نوعًا من Realistic Car Controller. وعند نقل نص برمجي قديم، يُراعى أن `CVRAvatarPickupMarker` و`SpawnablePickupMarker` و`ControlPermission` الخاص بمشغّل الفيديو لم تعد متاحة في النسخة الحالية من اللعبة.
@@ -57,9 +57,7 @@ CCK = require("CVR.CCK")
 | `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | تضبط الخامات والمظلّلات وقت التشغيل (`Type`). |
 | `CVRCustomRenderTextureUpdater` | يحدّث نسيج تصيير من نوع Custom Render Texture. |
 
-:::note[قريبًا في public-nightly]
-اعتبارًا من النسخة 27128313 (2026-12-03)، يتضمّن الصنف المغلّف `CVRCustomRenderTextureUpdater` الخاصية `updatePeriod : float`، التي تحدّد الفاصل بين التحديثات بالثواني، ويجري التحديث في كل إطار عند ضبطها على `0`. يمكن لنصوص الأفاتارات والعناصر القابلة للاستدعاء والعوالم قراءة الخاصية بصرف النظر عن مالك المكوّن، ولا تتاح قراءتها لنصوص الأحداث. ويقتصر ضبطها على المكوّنات الواقعة ضمن المحتوى الذي يتبعه النص البرمجي (نطاق `SELF`). وترد التفاصيل في صفحة [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
-:::
+يتضمّن الصنف المغلّف `CVRCustomRenderTextureUpdater` الخاصية `updatePeriod : float`، التي تحدّد الفاصل بين التحديثات بالثواني، ويجري التحديث في كل إطار عند ضبطها على `0`. يمكن لنصوص الأفاتارات والعناصر القابلة للاستدعاء والعوالم قراءة الخاصية بصرف النظر عن مالك المكوّن، ولا تتاح قراءتها لنصوص الأحداث. ويقتصر ضبطها على المكوّنات الواقعة ضمن المحتوى الذي يتبعه النص البرمجي (نطاق `SELF`). وترد التفاصيل في صفحة [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 
 ### التفاعل [#interaction]
 
@@ -103,8 +101,7 @@ CCK = require("CVR.CCK")
 | `CVRFaceTracking` | يتيح الوصول إلى معاملات تتبّع الوجه. |
 | `CVRParticleSound` | يشغّل صوتًا عند تصادم الجسيمات. |
 
-:::note[قريبًا في public-nightly]
-أضافت النسخة 27075534 (2026-12-02) إلى الصنف المغلّف `CVRFaceTracking` الأعضاء الواردة أدناه. وتسري عليها قواعد قراءة خصائص الصنف المغلّف الموجودة أصلًا، إذ يمكن لنصوص الأفاتارات والعناصر القابلة للاستدعاء والعوالم قراءتها بصرف النظر عن مالك المكوّن، ولا تتاح قراءتها لنصوص الأحداث. ويقتصر ضبط خاصيتَي `PauseBuiltIn` على المكوّنات الواقعة ضمن المحتوى الذي يتبعه النص البرمجي (نطاق `SELF`)، وتُستدعى الدالة المساعدة على مستوى النوع عبر `CCK.CVRFaceTracking`. وتبيّن صفحة [CVR Face Tracking](/cck/components/cvr-face-tracking) ما تتحكّم فيه هذه الأعضاء.
+يتضمّن الصنف المغلّف `CVRFaceTracking` الأعضاء الواردة أدناه إلى جانب حقول المكوّن المعتادة. ويمكن لنصوص الأفاتارات والعناصر القابلة للاستدعاء والعوالم قراءتها بصرف النظر عن مالك المكوّن، ولا تتاح قراءتها لنصوص الأحداث. ويقتصر ضبط خاصيتَي `PauseBuiltIn` على المكوّنات الواقعة ضمن المحتوى الذي يتبعه النص البرمجي (نطاق `SELF`)، وتُستدعى الدالة المساعدة على مستوى النوع عبر `CCK.CVRFaceTracking`. وتبيّن صفحة [CVR Face Tracking](/cck/components/cvr-face-tracking) ما تتحكّم فيه هذه الأعضاء.
 
 | العضو | الوصف |
 | --- | --- |
@@ -112,8 +109,7 @@ CCK = require("CVR.CCK")
 | `PauseBuiltInGaze : bool` | للقراءة والكتابة. تحدّد ما إذا كان بإمكان المكوّن إيقاف حركة العين المدمجة مؤقتًا عندما يربط تعبيرًا لاتجاه النظر. |
 | `AnySyncExpressions(components, out eyes, out mouth) : bool` | دالة على مستوى النوع. تُرجع قيمة منطقية صحيحة إذا كان هناك مكوّن نشط في القائمة مع تفعيل تتبّع الوجه، ونفّذ في آخر تحديث محلي مرحلة العينين مع توفّر بيانات تتبّعهما (بعد تعيين `FaceMesh` واستخدام وضع Unified Expressions)، أو مرحلة الفم مع توفّر بيانات تتبّعه (في أيّ من الوضعين). يبيّن `eyes` و`mouth` أيّ المرحلتين نُفّذت. تُستثنى النسخ البعيدة دائمًا. |
 
-أزالت النسخة 27128313 (2026-12-03) بقية الأعضاء التي أُضيفت في النسخة 27075534، وهي `IsLocal` و`OverridesBlinking` و`OverridesGaze` و`SyncUpdatedEyeExpressions` و`SyncUpdatedMouthExpressions`، وكذلك العضوان `AnyBlinkingOverride` و`AnyGazeOverride` على مستوى النوع. ويلزم حذف استخدام هذه الأعضاء من أي نص برمجي كان يعتمد عليها في النسخة الليلية السابقة.
-:::
+إذا كان النص البرمجي يعتمد على نسخ الاختبار الليلية السابقة لـ 2026.4.0، فيلزم حذف استخدام `IsLocal` و`OverridesBlinking` و`OverridesGaze` و`SyncUpdatedEyeExpressions` و`SyncUpdatedMouthExpressions` و`AnyBlinkingOverride` و`AnyGazeOverride`، إذ أُزيلت هذه الأعضاء قبل الإصدار المستقر.
 
 ### القتال والضرر [#combat--damage]
 

@@ -3,7 +3,7 @@ title: "طرق ضبط المعاملات"
 description: "مسارات الكتابة إلى معاملات Animator للأفاتار وقت التشغيل عبر OSC وقائمة AAS وملفات الإعدادات وتدفّقات المعاملات وبرامج تشغيل Animator والتلامس والمستشعرات وLua وWASM، وبيان المسارات التي تزامن القيم."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "5d923478d984"
+sourceHash: "28064f39525c"
 ---
 
 تتعدّد طرق ضبط معاملات الأفاتار، وتتوقّف مزامنة القيمة على مسار الكتابة. وتستدعي معظم المسارات الدالة `AvatarAnimatorManager.SetParameter`، التي تستبعد المعاملات الأساسية والخاضعة لمنحنيات الحركة وتحدّث حمولة بيانات مزامنة AAS لدى عميل اللاعب الذي يستخدم الأفاتار. وفي الأفاتار المحلي تستدعيها الدالة `PlayerSetup.ChangeAnimatorParam`، التي تتولّى أيضًا تحديث القوائم. أمّا مسارات التلامس والمستشعرات وWASM فتستدعي دوال مكوّن `Animator` في Unity مباشرة، فيقتصر أثر الكتابة على المكوّن لدى العميل المحلي.
@@ -17,6 +17,7 @@ sourceHash: "5d923478d984"
 | ملفات الإعدادات | `ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager` | تستدعي `ApplyAdvancedSettingsFileProfile` الدالة `SetParameter` لكل قيمة محفوظة. | نعم |
 | `CVRParameterStream` | `ABI.CCK.Components.CVRParameterStreamEntry` | يستدعي الهدف `AvatarAnimator` الدالة `ChangeAnimatorParam` على شخصية اللاعب المحلي وحدها. وتكتب سائر الأهداف إلى `Animator` في Unity أو إلى `CVRVariableBuffer` أو إلى قيمة تخص عنصرًا قابلًا للاستدعاء. انظر [تدفّقات المعاملات](/avatars/parameter-streams/). | للهدف `AvatarAnimator` فقط |
 | `CVRAnimatorDriver` | `ABI.CCK.Components.CVRAnimatorDriver` | يستدعي `AvatarAnimatorManager.SetParameter` على Animator للشخصية المحلية، ويستدعي `Animator.SetFloat` أو `SetInteger` أو `SetBool` مباشرة على أي Animator آخر. | على الشخصية المحلية |
+| [سلوك الحالة Animator Driver](/cck/state-behaviours/animator-driver) | `ABI.CCK.Components.AnimatorDriver` | في مكوّن Animator الرئيسي للأفاتار المحلي، تستدعي مهام الدخول والخروج `PlayerSetup.ChangeAnimatorParam` عبر المسار نفسه الذي تستخدمه القائمة. وفي النسخ البعيدة والعناصر القابلة للاستدعاء ومكوّنات Animator في العالم، يكتب السلوك القيمة مباشرة في المكوّن. | تتزامن في مكوّن Animator الرئيسي للأفاتار المحلي، وتبقى محلية لكل عميل في سائر الحالات. |
 | التلامس (`ContactAnimator`) | `NAK.Contacts.ContactAnimator` | يكتب قيمة التلامس باستخدام `Animator.SetFloat` أو `SetInteger` أو `SetBool`. | لا |
 | المستشعرات (`Sensor`) | `Koneko.Sensors.Sensor` | يكتب `Distance` و`BoxDistance` ومكوّنات المسافة ذات الإشارة ومكوّنات الدوران، والقيم الخاصة بكل هدف، باستخدام `Animator.Set*`. | لا |
 | Lua | `ABI_RC.API.Avatar` | تستدعي `Avatar.SetParameter` الدالة `ChangeAnimatorParam` على الشخصية المحلية، و`AvatarAnimatorManager.SetParameter` على النسخ البعيدة (يبقى التغيير محليًا). انظر [AvatarAPI](/lua/api/avatar-api#animator-parameters). | على الشخصية المحلية |
@@ -61,9 +62,9 @@ if (Parameters.TryGetValue(name, out var p) && p.isValid && !p.IsReadOnly)
 
 يعيد `AvatarAnimatorManager` تعريف دوال كتابة الأعداد ذات الفاصلة العائمة والأعداد الصحيحة والقيم المنطقية. فبعد أن يكتب القيمة في مكوّن Animator، يطلق الأحداث `OnParameterChangedFloat` و`Int` و`Bool`، التي يستخدمها نظام OSC لإرسال القيم. ويحدّث أيضًا خانة المعامل في حمولة بيانات AAS لدى عميل اللاعب الذي يستخدم الأفاتار ويؤشّر إلى تغيّرها. ويقتصر تحديث الحمولة على المعاملات التي لها خانة في تخطيط المزامنة، فتُستثنى المعاملات المحلية ذات البادئة `#` والمعاملات التي تتجاوز الميزانية وجميع معاملات الأفاتار الذي لا تكون فيه Advanced Avatar Settings مفعّلة. ولا تُكتب معاملات الإطلاق في الحمولة في أيّ حال. وترد تفاصيل التخطيط في [إدارة المزامنة في AAS](/avatars/aas-bookkeeping/).
 
-:::note[قريبًا في public-nightly]
-بدءًا من النسخة 27075534 (2026-12-02)، تحتفظ اللعبة بآخر قيمة كتبتها لكلّ معامل من نوع Float أو Int أو Bool، وتتجاوز أيّ محاولة لكتابة القيمة نفسها من غير أن تفحص القيمة الموجودة فعليًا في مكوّن Animator. ويستمرّ ذلك إلى أن تعيد اللعبة نفسها ضبط المكوّن، كما يحدث بعد استبدال مقطع حركة. فإذا غيّر أحد مكوّنات التلامس أو المستشعرات أو دالة ضبط `Animator` من Lua القيمة في أثناء ذلك، فلن تؤثّر إعادة كتابة القيمة السابقة عبر `SetParameter` أو `ChangeAnimatorParam` أو أحد برامج تشغيل Animator. وتُستثنى معاملات الإطلاق، إذ تُطلَق عند كلّ كتابة.
-:::
+## تجاوز القيم المكرّرة [#repeated-values-are-skipped]
+
+تحتفظ اللعبة بآخر قيمة كتبتها لكل معامل من نوع Float أو Int أو Bool، وتتجاوز أي محاولة لكتابة القيمة نفسها من غير فحص القيمة الحالية في Animator، إلى أن تعيد اللعبة نفسها ضبط المكوّن، كما يحدث بعد استبدال مقطع حركة. وعند تجاوز الكتابة، لا تطلق اللعبة حدث تغيير ولا تعدّل حمولة AAS. فإذا غيّر أحد مكوّنات التلامس أو المستشعرات أو دالة ضبط `Animator` من Lua القيمة في الأثناء، فلن تؤثّر إعادة كتابة القيمة السابقة عبر `SetParameter` أو `ChangeAnimatorParam` أو أحد برامج تشغيل Animator. وتُستثنى معاملات الإطلاق، إذ تُطلَق عند كل كتابة. قبل 2026.4.0، كانت كل عملية كتابة تصل إلى Animator.
 
 ## توجيه رسائل OSC [#osc-dispatch]
 

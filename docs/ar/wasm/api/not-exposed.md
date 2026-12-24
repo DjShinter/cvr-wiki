@@ -3,7 +3,7 @@ title: الواجهات غير المتاحة
 description: الواجهات التي لا تتيحها CVR لنصوص WASM في CCK 4.0.3-Preview.2-WASM، ونتائج محاولة استدعائها، والبدائل المتاحة.
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "e901ebcda76f"
+sourceHash: "44e37b56b9ce"
 ---
 
 لا تتيح اللعبة لنصوص WASM إلا أنواع Unity التي لها أصناف ربط، ودوال المضيف في `CVR`، وعددًا محدودًا من استيرادات WASI التي لها تنفيذ صوري. فإذا استدعى النص البرمجي واجهة خارج هذه المجموعة، فإمّا أن يتعذّر تصريفه باستخدام تعريفات بيئة التشغيل الضيفة، وإمّا أن يُربط الاستدعاء بتنفيذ صوري فارغ يصفّر النتيجة. وتعرض الأقسام التالية أبرز الواجهات التي لا يشملها الربط والبدائل المتاحة لها.
@@ -62,9 +62,9 @@ sourceHash: "e901ebcda76f"
 
 | المجموعة | الواجهات |
 | --- | --- |
-| إنشاء الكائنات | `Object.Instantiate` و`GameObject.AddComponent` و`new GameObject()` و`new Material()` و`new Mesh()` ومُنشئات الأنسجة وأنسجة التصيير و`Sprite.Create` و`AudioClip.Create` و`RenderTexture.GetTemporary` |
+| إنشاء الكائنات | `Object.Instantiate` و`GameObject.AddComponent` و`new GameObject()` و`new Material()` و`new Mesh()` ومُنشئات أنسجة التصيير وجميع مُنشئات الأنسجة باستثناء مُنشئ `Texture2D` ذي الوسائط الثمانية، و`Sprite.Create` و`AudioClip.Create` و`RenderTexture.GetTemporary` |
 | دوال ضبط الحالة العمومية | `RenderSettings.*` و`Shader.SetGlobal*` و`Physics.gravity` و`Time.timeScale` و`Random.InitState` وإعدادات الظلال في `QualitySettings` وبيانات NavMesh وروابطها |
-| معالج الرسوميات والتصيير المباشر | `Graphics.Blit` وجميع صيغ التحميل الزائد لـ `Graphics.DrawMeshInstanced`، و`GraphicsBuffer` و`ComputeBuffer` و`ComputeShader` ومُنشئات `RenderParams` و`Camera.Render*` و`ReflectionProbe.RenderProbe` و`Texture2D.ReadPixels` |
+| معالج الرسوميات والتصيير المباشر | `Graphics.Blit` وجميع صيغ التحميل الزائد لـ `Graphics.DrawMeshInstanced` باستثناء الصيغة ذات الاثني عشر وسيطًا، التي تنتهي بالوسيط `LightProbeProxyVolume`، و`GraphicsBuffer` و`ComputeBuffer` و`ComputeShader` ومُنشئات `RenderParams` و`Camera.Render*` و`ReflectionProbe.RenderProbe` و`Texture2D.ReadPixels` |
 | الإدخال والشخصيات الافتراضية | `Input` و`AvatarBuilder` |
 | واجهات العوالم في CVR | `World` و`WorldSettings` و`WorldPermissions` و`FileStorage` |
 
@@ -72,36 +72,28 @@ sourceHash: "e901ebcda76f"
 
 ## واجهات معلنة في الوحدة وغير متاحة عند الاستدعاء [#in-the-module-but-not-callable]
 
-قد يقبل المصرّف بعض الأسماء من دون أن تعمل استدعاءاتها في أيّ نوع من المحتوى، إذ تختلف تعريفات وحدة WASM في CCK عن التعريفات المتاحة في نسخة اللعبة.
+تختلف تعريفات وحدة WASM في CCK عن التعريفات المتاحة في نسخة اللعبة، فلا تعمل بعض الأسماء في أيّ نوع من المحتوى.
 
 | الواجهة | ما يحدث في بنية اللعبة الحالية |
 | --- | --- |
 | `CVR.CVRClone` (`Create` و`GetCloneRoot` و`SetPosition` وبقية الأعضاء) | تصرّح بها الوحدة، ولا يعرّف أيّ من الرابطين أي استيراد من نمط `CVRClone_*`. ترتبط جميع الاستدعاءات بتنفيذ صوري في العوالم والعناصر القابلة للاستدعاء والشخصيات الافتراضية. تعيد `Create` نسخة بالمرجع `0` من دون أن تنسخ أي كائن فعليًا. |
-| `UnityEngine.PhysicsMaterial` و`PhysicMaterial` | تربط اللعبة `PhysicsMaterial`، لكن الوحدة لا تحتوي إلا على الاسم `PhysicMaterial` من Unity 2022. لذلك يفشل تصريف الشيفرة التي تستخدم `PhysicsMaterial`. وبما أن بنية اللعبة الحالية أزالت ربط `PhysicMaterial`، فكل استدعاء لأعضاء `PhysicMaterial` يرتبط بتنفيذ صوري. لا تستطيع النصوص البرمجية إنشاء خامات التصادم أو تعديلها. اضبطها على مكوّن Collider في المحرّر. |
+| `UnityEngine.PhysicsMaterial` | تربط اللعبة `PhysicsMaterial`، وهو الاسم في Unity 6، لكن الوحدة لا تحتوي إلا على اسم Unity 2022، وهو `PhysicMaterial`، لذلك يفشل تصريف الشيفرة التي تستخدم `PhysicsMaterial`. ويمكن استخدام `PhysicMaterial` بدلًا منه، إذ تحيل استيرادات التوافق في اللعبة استدعاءاته إلى `PhysicsMaterial`. وبذلك يعمل `new PhysicMaterial()`، وتتاح خصائص الاحتكاك والارتداد وإسناد الخامة إلى مكوّن Collider ضمن المحتوى الذي ينتمي إليه النص البرمجي، في العوالم والعناصر القابلة للاستدعاء (التفاصيل في قسم [أسماء Unity 2022](#unity-2022-names)). |
 | `Player.SetOriginPosition`، `Player.SetOriginRotation` | الدالتان مربوطتان، وكلتاهما تطرح دائمًا استثناء `NotImplementedException`. استخدم `LocalPlayer.CharacterController.SetPosition` و`SetRotation`. |
 | `World.GetCurrentWorld`، `World.Name`، `World.ContentId` | هذه الأعضاء مربوطة للعوالم، وتطرح دائمًا استثناء `NotImplementedException`. أما في العناصر القابلة للاستدعاء والشخصيات الافتراضية، فلها تنفيذات صورية. |
 
-## أسماء Unity 2022 غير المربوطة في نسخة اللعبة الحالية [#unity-2022-names-the-game-no-longer-binds]
+## أسماء Unity 2022 [#unity-2022-names]
 
-وُلّدت وحدة WASM في CCK من تعريفات الربط الأقدم للعبة في Unity 2022، ولا تزال الأسماء الواردة فيها متاحة للتصريف. لكن نسخة اللعبة الحالية أزالت تلك التعريفات، فغابت 125 دالة مضيف عن أداتَي الربط. ويُصرَّف النص البرمجي الذي يستخدم إحدى هذه الدوال ويُحمَّل كالمعتاد، غير أن استدعاءها يُحال إلى تنفيذ صوري فارغ في العوالم والعناصر القابلة للاستدعاء والأفاتارات على السواء. فلا يترتّب عليه أي أثر، ويعيد `0` أو `false` أو متّجهًا صفريًا أو كائنًا يحمل المرجع `0` من دون الإبلاغ عن خطأ. ولا يتوفّر ربط لأسماء Unity 6 التي حلّت محلّ بعض تلك الأسماء، وهي `linearVelocity` و`linearDamping` و`angularDamping` و`textWrappingMode`. وتبيّن صفحة كل عضو معنيّ في [مرجع الأنواع](/wasm/api/types/) أن استدعاءه بلا أثر، كما تشير [أداة التحقق](../validator.mdx) إلى استخدامه.
+وُلّدت وحدة WASM في CCK استنادًا إلى Unity 2022، لذا تتيح الأسماء الأقدم مثل `Rigidbody.velocity` و`drag` و`angularDrag` و`Object.GetInstanceID` و`TMP_Text.enableWordWrapping` و`PhysicMaterial` و`OffMeshLink`، في حين تعمل اللعبة على Unity 6. وتوفّق اللعبة بين الإصدارين عبر استيرادات التوافق التي يوفّرها `WasmScripting.Bindings.Legacy2022.Legacy2022Links` في `Assembly-CSharp.dll`، وتسجّلها في أداتَي ربط العوالم والعناصر القابلة للاستدعاء. لذلك تعمل هذه الأسماء في العوالم والعناصر القابلة للاستدعاء مع التحقّق المعتاد من صلاحية الوصول، ويقابل `velocity` و`drag` و`angularDrag` كلٌّ من `linearVelocity` و`linearDamping` و`angularDamping` في Unity 6 على الترتيب. وترد القائمة الكاملة والأعضاء المقابلة في قسم [استيرادات التوافق](unity-surface.md#compatibility-imports) من صفحة الواجهات المربوطة من UnityEngine.
 
-| ما أُزيل | ما يمكنك استخدامه |
+تبقى بعض الحالات التي قد يختلف فيها السلوك عن المتوقّع.
+
+| الحالة | ما يحدث |
 | --- | --- |
-| `Rigidbody.velocity` | اقرأ السرعة باستخدام `rb.GetPointVelocity(rb.worldCenterOfMass)`، وغيّرها باستخدام `rb.AddForce(target - current, ForceMode.VelocityChange)`. لا تزال `angularVelocity` تعمل. |
-| `Rigidbody.drag`، `angularDrag`، `SetDensity` | اضبط التخميد والكتلة في Inspector، أو استخدم `mass` التي لا تزال مربوطة. |
-| `Rigidbody2D.velocity`، `drag`، `angularDrag`، `isKinematic` | استخدم `AddForce` و`bodyType`. اضبط التخميد في Inspector. |
-| `ArticulationBody.velocity` | لا بديل مربوط. |
-| `Object.GetInstanceID`، `ColliderHit.instanceID`، `RaycastHit.colliderInstanceID` | قارن الكائنات مباشرةً، أو استخدم `GetHashCode()`، أو اقرأ `RaycastHit.collider`. |
-| `PhysicMaterial` (جميع الأعضاء) | اضبط الخامة على مكوّن Collider في المحرّر. |
-| `Physics.BakeMesh`، `Physics.autoSyncTransforms`، `Physics2D.autoSyncTransforms`، `Physics2D.velocityThreshold` | لا بديل مربوط. |
-| `Physics2D`، وتشمل `BoxCastNonAlloc` و`CapsuleCastNonAlloc` و`CircleCastNonAlloc` و`LinecastNonAlloc` وبعض صيغ التحميل الزائد لـ `RaycastNonAlloc` و`GetRayIntersectionNonAlloc` | استخدم دوال الفحص التي تخصّص ذاكرة، مثل `Physics2D.Raycast` و`Physics2D.BoxCast`. |
-| `Collider2D.usedByComposite` و`ContactFilter2D.NoFilter` و`AreaEffector2D` و`PointEffector2D` (العضوان `drag` و`angularDrag` في النوعين الأخيرين) | لا بديل مربوط. |
-| `Light.shape`، `Light.cookieSize` | اضبطهما في Inspector. |
-| `ParticleSystem.SetTrails`، `RenderParams.lightProbeProxyVolume`، `Sprite.GetPhysicsShapeCount`، `GetPhysicsShapePointCount` | لا بديل مربوط. |
-| `OffMeshLink` (جميع الأعضاء)، `OffMeshLinkData.offMeshLink`، `NavMeshLinkInstance.Remove`، `owner`، `valid` | استخدم `NavMeshLink` من `Unity.AI.Navigation`. |
-| `TMP_Text.enableWordWrapping`، `enableKerning`، `SetText(string, bool)` | اضبط التفاف النص وتباعد أزواج المحارف في Inspector. لا تزال `SetText(string)` و`text` تعملان. |
-| `TMP_Asset` وأعضاؤه `hashCode` و`instanceID` و`materialHashCode`، و`TMP_FontAsset.version`، و`TMP_SpriteAsset.version`، و`TMP_CharacterInfo` وعضواه `spriteAsset` و`spriteIndex`، و`TMP_TextInfo.Clear` و`ClearLineInfo` | لا بديل مربوط. |
-| `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`، و`TMP_Dropdown.OptionData(string, Sprite)`، و`Graphics.DrawMeshInstanced` مع `LightProbeProxyVolume`، و`BaseMeshEffect.ModifyMesh(Mesh)` | استخدم صيغ التحميل الزائد الأخرى للعضو نفسه. |
+| استخدام اسم من Unity 6 مثل `Rigidbody.linearVelocity` أو `Rigidbody.linearDamping` أو `Rigidbody.angularDamping` أو `TMP_Text.textWrappingMode` أو `PhysicsMaterial` | يفشل التصريف لأن الوحدة لا تتضمّن العضو بهذا الاسم. الاسم المتاح هو اسم Unity 2022. |
+| `TMP_TextInfo.Clear` أو `ClearLineInfo` | الدالتان مربوطتان، لكن اللعبة لا تمسح أيّ بيانات عند استدعائهما وتكتفي بالتحقّق من صلاحية الوصول. |
+| استدعاء `Object.GetInstanceID` على كائن من محتوى آخر | يطرح الاستدعاء `WasmAccessDeniedException` لأنه يتطلّب النطاق `Self`. ويمكن مقارنة كائنات المحتوى الآخر مباشرةً أو استخدام `GetHashCode()`. |
+| استخدام أيّ من هذه الأسماء في نصّ برمجي لأفاتار | يطرح الاستدعاء استثناءً، شأنه شأن كل عضو يتحقّق من صلاحية الوصول (التفاصيل في صفحة [الأذونات](../permissions.md)). |
+| استدعاء أعضاء `Rigidbody2D` أو `ArticulationBody` أو `AreaEffector2D` أو `PointEffector2D` في عنصر قابل للاستدعاء | الاستدعاءات مربوطة، لكن اللعبة لا تُبقي هذه المكوّنات إلا في العوالم، فلا يجد نصّ العنصر مكوّنًا يستدعي عليه هذه الأعضاء. |
 
 ## واجهات متاحة بقيود [#things-that-exist-but-are-restricted]
 

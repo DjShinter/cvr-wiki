@@ -2,10 +2,10 @@
 title: Beschikbare UnityEngine-API
 description: De generatie en naamgeving van Unity- en TMPro-bindings, de extra mogelijkheden voor wereldscripts en de grenzen die toegangscontroles en beveiligingsklassen stellen.
 tags: [wasm, api, unity]
-sourceHash: "a862361b513a"
+sourceHash: "5b05b72aa3d9"
 ---
 
-Een aanroep op een Unity-type loopt via een gegenereerde bindingklasse. Voor elk type met bindings is er één klasse `<Type>Links` met de methoden `BindWorld` en `BindProp`, die de bindings in twee afzonderlijke linkers registreren. Wereldscripts beschikken over ongeveer 6.970 Unity-functies, tegenover ongeveer 6.640 voor avatar- en propscripts. Het verschil zit in het aanmaken van objecten, het wijzigen van de globale toestand, GPU-berekeningen en rechtstreeks renderen. Die mogelijkheden zijn voorbehouden aan wereldscripts. Bij elke aanroep controleert de binding de scope. Aanroepen met een hoger risico lopen bovendien via beveiligingsklassen die waarden begrenzen of weigeren.
+Een aanroep op een Unity-type loopt via een gegenereerde bindingklasse. Voor elk type met bindings is er één klasse `<Type>Links` met de methoden `BindWorld` en `BindProp`, die de bindings in twee afzonderlijke linkers registreren. Wereldscripts beschikken over ongeveer 7.100 Unity-functies, tegenover ongeveer 6.770 voor avatar- en propscripts. Het verschil zit in het aanmaken van objecten, het wijzigen van de globale toestand, GPU-berekeningen en rechtstreeks renderen. Die mogelijkheden zijn voorbehouden aan wereldscripts. Bij elke aanroep controleert de binding de scope. Aanroepen met een hoger risico lopen bovendien via beveiligingsklassen die waarden begrenzen of weigeren.
 
 Het volledige typenoverzicht staat in [Beschikbare bindings](bindings-surface.mdx). Hieronder staat hoe die bindings werken.
 
@@ -16,7 +16,7 @@ Het volledige typenoverzicht staat in [Beschikbare bindings](bindings-surface.md
 | CCK en spel | `WasmScripting.Bindings.<Namespace>` (bijvoorbeeld `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`) | Eén automatisch gegenereerde bindingklasse per type |
 | CCK en spel | `WasmScripting.Bindings.Manual` | De handgeschreven klassen `DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks` |
 | CCK en spel | `WasmScripting` | Klassen voor beveiligingscontroles |
-| Alleen in het spel op public-nightly | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Imports voor compatibiliteit met Unity 2022 die de build op public-scripting niet registreert. |
+| Alleen in het spel | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Compatibiliteitsimports voor Unity 2022 die het spel in beide linkers registreert. |
 
 `WasmScripting.Bindings.RegisterBindings` roept alle bindingklassen aan. Bovenaan het bestand staat dat het automatisch is gegenereerd. De kopie van de CCK maakt het mogelijk om scripts in de testmodus van de Unity-editor uit te voeren, terwijl de client de kopie uit het spel gebruikt.
 
@@ -26,17 +26,17 @@ De definitie van elke Unity-binding staat in een WASM-importmodule die de naam v
 
 | Importmodule | Aantal functies in de wereldlinker |
 | --- | --- |
-| `UnityEngine` | Ongeveer 5.110 |
-| `TMPro` | 620 |
-| `UnityEngine.UI` | 558 |
+| `UnityEngine` | Ongeveer 5.200 |
+| `TMPro` | 639 |
+| `UnityEngine.UI` | 559 |
 | `UnityEngine.Rendering` | 248 |
-| `UnityEngine.AI` | 203 |
+| `UnityEngine.AI` | 224 |
 | `UnityEngine.Animations` | 137 |
 | `Unity.AI.Navigation` | 71 |
 | `UnityEngine.Playables` | 17 |
 | `UnityEngine.EventSystems` | 6 |
 
-De aantallen slaan alleen op de gegenereerde functies in de build van het spel. Daarbovenop komen nog enkele functies uit handgeschreven bindingklassen (`Debug_fn_Log_1`, `Object_fn_Instantiate_1`, enzovoort).
+De aantallen omvatten de gegenereerde functies in de build van het spel, inclusief de [compatibiliteitsimports](#compatibility-imports). Daarbovenop komen nog enkele functies uit handgeschreven bindingklassen (`Debug_fn_Log_1`, `Object_fn_Instantiate_1`, enzovoort).
 
 De naam van een functie is opgebouwd als `<Type>_<kind>_<Member>_<overload>`.
 
@@ -71,7 +71,7 @@ Een functie zonder definitie in de linker veroorzaakt bij het laden geen fout, o
 
 ## Typen voor wereldscripts [#world-only-types]
 
-Voor zeven typen is `BindProp` leeg. Het gaat om `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` en `AvatarBuilder`. De handgeschreven methoden `GraphicsBuffer.SetData` en `GetData` zijn eveneens voorbehouden aan werelden. Via de bindingklasse voor compatibiliteit met Unity 2022 waren twee API-elementen in oudere builds nog wel beschikbaar voor props. Het ging om de overload van `Graphics.DrawMeshInstanced` met twaalf argumenten (de laatste drie zijn `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`) en om `RenderParams.lightProbeProxyVolume`. Doordat de huidige build die bindingklasse niet meer registreert, hebben beide API-elementen voor props geen binding meer en komt elke `Graphics`-aanroep vanuit een prop bij een stub uit.
+Voor zeven typen is `BindProp` leeg. Het gaat om `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` en `AvatarBuilder`. De handgeschreven methoden `GraphicsBuffer.SetData` en `GetData` zijn eveneens voorbehouden aan werelden. De compatibiliteitsklasse registreert dezelfde functies in beide linkers en maakt daardoor twee API-elementen van deze typen beschikbaar voor props. Het gaat om de overload van `Graphics.DrawMeshInstanced` met twaalf argumenten (de laatste drie zijn `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`) en om `RenderParams.lightProbeProxyVolume`. Bij een aanroep van die overload van `DrawMeshInstanced` vanuit een prop moeten de mesh, het materiaal, het property block, de camera en het probevolume elk bij de eigen content horen of null zijn. Alle overige aanroepen van `Graphics` en alle constructors van `RenderParams` komen in props uit bij een stub.
 
 ## API-elementen voor wereldscripts [#world-only-members]
 
@@ -80,7 +80,7 @@ Ook gedeelde bindingklassen bevatten API-elementen die buiten de proplinker blij
 | Groep | API-elementen |
 | --- | --- |
 | Objecten aanmaken | `Object.Instantiate` (alle vier de overloads) en `GameObject.AddComponent` (handgeschreven bindings in `BindWorldOnly`) |
-| Objecten aanmaken | Constructors voor `GameObject`, `Material`, `Mesh`, `Texture2D` (alle overloads), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer` en `RenderParams`. De compatibiliteitsklasse maakte `new PhysicMaterial(...)` eerder beschikbaar voor props. In de huidige build heeft die aanroep in geen enkele context een binding. |
+| Objecten aanmaken | Constructors voor `GameObject`, `Material`, `Mesh`, `Texture2D` (alle overloads behalve `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer` en `RenderParams`. De compatibiliteitsklasse voegt `new PhysicMaterial(...)` en de constructor voor `Texture2D` met acht argumenten toe aan beide linkers, zodat beide ook in props werken. |
 | Objecten aanmaken | Factorymethoden `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` en `ReleaseTemporary`, `Texture2D.PackTextures` en `Collider2D.CreateMesh` |
 | Globale toestand | Alle setters van `RenderSettings` (voor mist, omgevingslicht, skybox, zon en reflecties) |
 | Globale toestand | `Shader.SetGlobal*` |
@@ -148,9 +148,22 @@ Bij het ontladen van de wereld herstelt `WasmGlobalStateGuards.RestoreAll` de gl
 
 ## Compatibiliteitsimports [#compatibility-imports]
 
-Eerdere builds registreerden `Legacy2022Links.Register` aan het eind van zowel `RegisterWorld` als `RegisterProp`. De linker stond daarbij toe dat een nieuwe definitie een bestaande definitie met dezelfde naam overschreef. De klasse maakte ongeveer 130 importnamen uit de oude bindingklasse voor Unity 2022 beschikbaar om modules die tegen de vorige API waren gebouwd te blijven linken. Daaronder vielen de namen `PhysicMaterial_*` (het type heet in Unity 6 `PhysicsMaterial`), `OffMeshLink_*` en `NavMeshLinkInstance_*`, oudere API-elementen van `Physics2D` en `Rigidbody2D`, en enkele API-elementen van `TMP_Text`. Deze bindingklasse heeft alleen in het spel bestaan en maakte nooit deel uit van de CCK.
+De CCK WASM-module is gegenereerd voor Unity 2022, terwijl het spel op Unity 6 draait, waar verschillende API-elementen een andere naam of signatuur hebben. Zowel `RegisterBindings.RegisterWorld` als `RegisterBindings.RegisterProp` roept als laatste `WasmScripting.Bindings.Legacy2022.Legacy2022Links.Register` aan. Daarbij mag een nieuwe definitie een bestaande linkerdefinitie met dezelfde naam overschrijven. Zo krijgen de wereldlinker en de proplinker dezelfde 134 functies. Deze bindingklasse bestaat uitsluitend in het spel en wordt zowel in public-scripting als in public-nightly geregistreerd.
 
-De build op public-scripting waarop deze wiki zich baseert, registreert de klasse niet meer. De build op public-nightly doet dat nog wel. Omdat de WASM-module van de CCK die namen nog importeert, vult het spel ontbrekende definities in met lege stubs. Een script dat zo’n import gebruikt, compileert en laadt, maar de aanroep heeft geen effect en geeft een standaardwaarde terug. [Niet beschikbaar](not-exposed.md#unity-2022-names-the-game-no-longer-binds) vermeldt de betreffende imports en hun vervangers.
+De meeste van deze functies vullen imports in waarvoor geen Unity 6-bindingklasse een definitie biedt en geven de aanroep door aan het API-element met de nieuwe naam.
+
+| Naam in de CCK-module | API-element dat het spel aanroept |
+| --- | --- |
+| `Rigidbody.velocity`, `ArticulationBody.velocity`, `Rigidbody2D.velocity` | `linearVelocity` |
+| `Rigidbody.drag`, `angularDrag` (ook op `Rigidbody2D`, `AreaEffector2D`, `PointEffector2D`) | `linearDamping`, `angularDamping` |
+| `PhysicMaterial` (constructors en alle eigenschappen) | `PhysicsMaterial` |
+| `Physics2D.velocityThreshold` (alleen-lezen) | `Physics2D.bounceThreshold` |
+
+De overige functies roepen het gelijknamige API-element aan. Het gaat om `Object.GetInstanceID`, `RaycastHit.colliderInstanceID`, `ColliderHit.instanceID`, `Rigidbody.SetDensity`, `Rigidbody2D.isKinematic`, `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `Light.shape` en `cookieSize`, `ParticleSystem.SetTrails`, `Sprite.GetPhysicsShapeCount` en `GetPhysicsShapePointCount`, `Physics.BakeMesh`, de getters voor `autoSyncTransforms` van `Physics` en `Physics2D`, en de casts van `Physics2D` (`BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc` en `LinecastNonAlloc`), samen met vier overloads van `RaycastNonAlloc` en twee van `GetRayIntersectionNonAlloc`. Dit geldt ook voor `OffMeshLink`, `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner` en `valid`, de API-elementen van `TMP_Text`, `TMP_Asset`, `TMP_FontAsset`, `TMP_SpriteAsset` en `TMP_CharacterInfo`, en enkele overloads (`TMP_Text.SetText(string, bool)`, `TMP_Dropdown.OptionData(string, Sprite)`, de constructor voor `Texture2D` met acht argumenten en `BaseMeshEffect.ModifyMesh(Mesh)`). `TMP_TextInfo.Clear` en `ClearLineInfo` hebben een binding, maar voeren alleen de toegangscontrole uit en wissen dus niets.
+
+Negen functies vervangen een bestaande gegenereerde binding, omdat de module ze met een andere signatuur aanroept. Het gaat om `NavMeshLink.costModifier` (een geheel getal in de module, een float in Unity 6), de overloads `EnableKeyword`, `DisableKeyword` en `SetKeyword` van `CommandBuffer` die een `GlobalKeyword` aannemen, en de constructor van `GlobalKeyword` en de API-elementen `Create`, `name` en `ToString`. In de module is `GlobalKeyword` een handle. De compatibiliteitsfuncties accepteren die ook als handle.
+
+Elke compatibiliteitsfunctie gebruikt het eigenaarsmasker `Any` en de gebruikelijke scopemaskers. De meeste getters accepteren doelen binnen `Self` of `ExternalContent`, terwijl setters en methoden die iets wijzigen `Self` vereisen. Die strengere eis geldt ook voor enkele leesbewerkingen, namelijk `Object.GetInstanceID`, de getters `hashCode`, `instanceID` en `materialHashCode` van `TMP_Asset`, en `TMP_FontAsset.version` en `TMP_SpriteAsset.version`. Een aanroep van `GetInstanceID` op een object van een andere speler of prop leidt daarom tot een uitzondering. Op avatars leiden al deze aanroepen tot een uitzondering, net als andere aanroepen met een toegangscontrole.
 
 ## Verwante onderwerpen [#related]
 

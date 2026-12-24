@@ -1,11 +1,12 @@
 ---
 title: "CVR Pointer"
-description: "Gör en transformkomponent till en interaktionspekare som aktiverar utlösare för Advanced Avatar Settings och tillståndsväxlingar samt interaktiva objekt och kontakter."
+description: "Markerar en transformkomponent som pekare för avatar- och proputlösare och beskriver automatiska avatarpekare, kollisionssystemet utan colliders, dess gränser och konfigurationer som slutade fungera."
+tags: [pointers, triggers, avatars, props, worlds]
 source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
-sourceHash: "9796a4c8069d"
+sourceHash: "c2068a49c010"
 ---
 
-CVR Pointer gör ett GameObject till en pekare som kan aktivera utlösare. Pekaren har en typ som anges i `type` och förmedlar värdet i `value`. En utlösare eller ett interaktivt objekt som tillåter pekarens typ reagerar när pekaren kommer in i området, befinner sig där eller lämnar det.
+CVR Pointer gör ett GameObject till en pekare som kan aktivera utlösare. Pekaren har en typ som anges i `type` och förmedlar värdet i `value`. En utlösare som godtar typen reagerar när pekaren kommer in i området, befinner sig där eller lämnar det. Komponenten används för beröringsinteraktioner på avatarer och props. Äldre konfigurationer kan behöva justeras efter ändringen av kollisionssystemet i 2026r181.
 
 <Badge text="Tillåten på avatarer och props samt i världar" variant="success" />
 
@@ -15,30 +16,139 @@ Varje GameObject får ha högst en CVR Pointer-komponent (`DisallowMultipleCompo
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |-----|-----|--------------|-------------|
-| `type` | `string` | | Fritt vald etikett. En utlösare reagerar bara på pekare vars typ finns i dess lista över tillåtna typer. |
-| `value` | `float` | `0` | Värde som utlösare och kontaktmottagare kan läsa från pekaren. Värdet går att animera, och spelet läser av ändringarna från animationen. |
+| `type` | `string` | | Etikett som utlösare filtrerar på. Matchningen är skiftlägesokänslig, så `LeftHand`, `lefthand` och `LEFTHAND` räknas som samma typ. |
+| `value` | `float` | `0` | Värde som pekaren förmedlar och som uppgifter med `SetFromPointer` kopierar. Värdet kan animeras. Spelet läser även av ändringar som görs medan pekaren är inaktiverad och tillämpar dem när pekaren aktiveras igen. |
 
-## Beteende [#behaviour]
+## Kollisioner mellan pekare och utlösare [#how-pointers-and-triggers-collide]
 
-I spelet ersätts pekaren vid `Start` med en eller flera kontaktsändare (`PointerToContact.Create`). Varje sändare märks med pekarens `type` och förmedlar dess `value`.
+Sedan 2026r181 använder pekare och utlösare varken Unitys colliders eller dess utlösarmeddelanden. Vid `Start` gör spelet om varje CVR Pointer till en kontaktsändare (`PointerToContact.Create`) och varje [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) eller [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) till en kontaktmottagare (`TriggerToContact.Create`). `NAK.Contacts.ContactManager` använder enkla geometriska beräkningar i bakgrundsjobb för att testa varje aktiv sändare mot varje aktiv mottagare.
 
-Vilken form sändaren får beror på vilka komponenter som sitter på samma GameObject. Finns det en collider får sändaren samma form, och spelet stänger av collidern om ingen annan komponent kan behöva den. Utan collider används en liten punktformad sändare. Finns det en Particle System-komponent fungerar partiklarna som pekare via en pool med två sfäriska sändare med radien `0.5`. Om pekaren ligger under en [CVR Spawnable](cvr-spawnable) kopplas pekarens ägare till propen.
+Kontrollen körs en gång per renderad bildruta, efter att constraints har flyttat objekten. Resultaten tillämpas innan Animator-komponenterna körs i nästa bildruta. Kontrollen följer inte längre fysiksteget, och uppgifter vid utträde utlöses tillförlitligt.
 
-När pekarens `value` ändras, till exempel av en animation, får sändarna det nya värdet. Spelet fyller självt i egenskaperna `OwnerId` och `SourceContentType` när pekaren skapas vid körning. De ska lämnas orörda.
+Unitys lager och kollisionsmatris påverkar inte kontakten. En pekare och en utlösare interagerar när samtliga villkor är uppfyllda.
+
+1. Formerna överlappar.
+2. Ägarregeln är uppfylld. En pekare på samma avatar eller prop som utlösaren räknas bara när utlösaren tillåter egen interaktion. En pekare från annat innehåll räknas bara när utlösaren tillåter interaktion från andra. Avatarutlösare använder `isLocalInteractable` och `isNetworkInteractable`. Utlösare på props tillåter alltid båda.
+3. Typerna matchar. En utlösare utan filter godtar alla pekare. Med ett filter måste minst en post matcha någon av pekarens typer.
+
+När flera pekare överlappar samma utlösare styr bara en av dem uppgifterna vid inträde och under pågående kontakt i samma bildruta. Klienter som ser samma överlappning väljer samma pekare. Uppgifter vid utträde körs för varje pekare som lämnar området.
+
+### Former [#shapes]
+
+Kontaktsystemet använder sfärer, kapslar och boxar. Pekare kan bara vara sfärer eller kapslar. Spelet läser bara den första collidern på objektet och väljer form enligt tabellen.
+
+| Collider på GameObject | Pekarens form | Utlösarens form |
+|----------------------------|-----------------|-----------------|
+| Ingen | Punkt (sfär med radie `0`) vid GameObject-objektets origo | Box från `areaOffset` och `areaSize` |
+| Sphere Collider | Samma sfär | Samma sfär |
+| Capsule Collider | Samma kapsel | Samma kapsel |
+| Box Collider | Kapsel längs den längsta sidan, med halva den kortaste sidan som radie | Samma box |
+| Mesh Collider eller annan typ | Kapsel som omsluter colliderns begränsningsvolym | Kapsel som omsluter colliderns begränsningsvolym |
+
+Formerna följer GameObject-objektets position, rotation och skala. Sfärer och kapslar använder medelvärdet av skalans tre axlar, medan boxar skalas separat längs varje axel.
+
+När spelet har läst collidern inaktiveras den, såvida inte [CVR Pickup Object](/cck/components/cvr-pickup-object), [CVR Interactable](/cck/components/cvr-interactable), [Physics Influencer](/cck/components/physics-influencer) eller [CVR Movement Parent](/cck/components/cvr-movement-parent) finns på samma GameObject och kan behöva den. Spelet skapar ingen Unity-collider åt själva pekaren eller utlösaren.
+
+### Typmatchning [#type-matching]
+
+Pekartyper och utlösarfilter jämförs skiftlägesokänsligt. Filter finns bara i avancerat läge (`useAdvancedTrigger`). I enkelt läge godtas alla pekare. För en avatarutlösare används `allowedPointer` om den har poster och `allowedTypes` bara om den första listan är tom. Utlösare på props filtrerar enbart med `allowedTypes`. Bara de första 16 posterna i den använda listan räknas. En pekare med tom `type` matchar bara utlösare utan filter eller utlösare som anger just den pekaren i `allowedPointer`.
+
+### Partikelpekare [#particle-pointers]
+
+Om samma GameObject har ett Particle System fungerar partiklarna som pekare. För varje utlösare med `allowParticleInteraction` på lägger spelet till en dold utlösarcollider och registrerar den i modulen Trigger på varje partikelpekare. Modulen behöver aktiveras och Enter ställas in på Callback. När partiklar kommer in i en sådan collider kopieras de två första till sfäriska pekare vars storlek beror på partikelstorleken och modulens Radius Scale. Pekarna förblir aktiva i 10 bildrutor. De bygger fortfarande på Unitys partikelutlösarhändelser och kostar mer än vanliga pekare, så de bör användas sparsamt.
+
+## Pekare på humanoida avatarer [#pointers-on-every-avatar]
+
+Sedan 2026r181 lägger spelet till pekare på alla humanoida avatarer vid inläsning, både den egna och andra spelares. Pekarna är dolda objekt under avatarens skelettben och kan inte ändras. Utlösare kan reagera på dem genom att ange deras typer i `allowedTypes`. En pekare kan ha flera typer, så ett filter kan matcha en hel grupp (`Finger`) eller en enskild kroppsdel (`LeftIndex`).
+
+| Pekare | Typer | Form och placering |
+|---------|-------|---------------------|
+| Huvud | `Head` | Sfär på huvudbenet, dimensionerad efter den högsta av ögonens position, vypunkten och röstpositionen |
+| Bål | `Torso` | Kapsel från ryggraden till halsen, placerad på bröstbenet |
+| Vänster hand | `Hand`, `LeftHand`, `Grab` vid grepp | Kapsel från handleden över handflatan |
+| Höger hand | `Hand`, `RightHand`, `Grab` vid grepp | Kapsel från handleden över handflatan |
+| Vänster fot | `Foot`, `LeftFoot` | Kapsel från fotbenet till tårna |
+| Höger fot | `Foot`, `RightFoot` | Kapsel från fotbenet till tårna |
+| Mun | `Mouth` | Sfär med ungefär 2 cm radie vid röstpositionen |
+| Vänster pekfinger | `Finger`, `LeftIndex`, `Index` | Kapsel på fingertoppens segment |
+| Vänster långfinger | `Finger`, `LeftMiddle` | Kapsel på fingertoppens segment |
+| Vänster ringfinger | `Finger`, `LeftRing` | Kapsel på fingertoppens segment |
+| Vänster lillfinger | `Finger`, `LeftLittle` | Kapsel på fingertoppens segment |
+| Höger pekfinger | `Finger`, `RightIndex`, `Index` | Kapsel på fingertoppens segment |
+| Höger långfinger | `Finger`, `RightMiddle` | Kapsel på fingertoppens segment |
+| Höger ringfinger | `Finger`, `RightRing` | Kapsel på fingertoppens segment |
+| Höger lillfinger | `Finger`, `RightLittle` | Kapsel på fingertoppens segment |
+
+Tummarna får inga pekare. En kroppsdel hoppas över om ben som krävs saknas. Bålen behöver ryggrads- och halsben, varje hand behöver tummen och minst ett fingerbasben och varje fot behöver ett tåben eller ett underordnat objekt vars namn innehåller `toe` eller `_end`. Avatarer med generisk rigg får inga sådana pekare. Avatarpekarnas `value` är `1`, så en uppgift med `SetFromPointer` skriver `1` när den använder någon av dem.
+
+Pekarna tillhör avataren som bär dem och kan därför även aktivera den egna avatarens utlösare när `isLocalInteractable` är på. En utlösare i enkelt läge eller i avancerat läge med tomma filter kan aktiveras när avatarens egen hand, huvud eller fingrar vidrör den. En lista i `allowedTypes` kan begränsa vilka pekare som räknas.
+
+### Grepppekaren [#the-grab-pointer]
+
+`Grab` aktiveras bara medan handen räknas som gripande. Bärarens klient avgör det från gestvärdet. En hand greppar när `GestureLeft` eller `GestureRight` ligger mellan `0.5` och `1`, vilket motsvarar en analog knytnäve som är minst halvsluten. Se [handgester](/avatars/hand-gestures). När fingrarna styrs av skelettdata räknas handen också som gripande när alla fem fingrar har böjts minst halvvägs. Andra spelare får tillståndet över nätverket och ser samma grepp.
+
+Före 2026r181 följde den lokala grepppekaren greppinsignalen. Nu fungerar även vänster hands grepppekare i Desktop-läge när gesten är en knytnäve.
+
+## Gränser [#limits]
+
+Kollisionssystemet har fasta gränser. Alla aktiva pekare och utlösare räknas, även automatiskt skapade avatarpekare.
+
+| Innehåll eller funktion | Gräns |
+|------|-------|
+| Den egna avataren | 256 aktiva pekare och utlösare |
+| Varje annan spelares avatar | 64 aktiva pekare |
+| Varje prop | 64 aktiva pekare och utlösare |
+| Världen | Ingen egen gräns, delar scenens gräns |
+| Hela scenen | 4096 aktiva pekare och utlösare |
+| Filterposter per utlösare | 16 (`allowedTypes` eller `allowedPointer`) |
+| Partikelpekare | Räknas som 2 pekare och omvandlar högst 2 partiklar till pekare per utlösarhändelse |
+| Pekar- och utlösarpar per bildruta | 512 i hela scenen, med förtur för par som redan har kontakt |
+
+Avatarutlösare finns bara på bärarens egen kopia av avataren, så andra klienters kopior har enbart pekare. I deras gräns på 64 ingår upp till 15 automatiskt skapade pekare. Det minskar utrymmet för egna pekare som andra spelare ska kunna använda.
+
+När en avatar eller prop överskrider sin gräns avregistrerar spelet den äldsta aktiva kontakten på innehållet för att ge plats. En annan pekare eller utlösare på samma innehåll kan därför sluta fungera utan avisering. När scenen redan har 4096 kontakter läggs inga nya pekare eller utlösare till.
+
+## Vilka konfigurationer slutade fungera? [#setups-that-stopped-working]
+
+Spelet konverterar äldre innehåll automatiskt. Vissa konfigurationer förlitade sig dock på Unitys tidigare utlösarsystem och slutade fungera i 2026r181.
+
+### Varför aktiverar pekaren en utlösare på samma GameObject? [#pointer-and-trigger-on-the-same-gameobject]
+
+Vissa avatarer placerade en pekare och en utlösare på samma GameObject och förlitade sig på lagret vid uppladdning och lagerbytet under innehållsfiltreringen för att de inte skulle reagera på varandra. Lagren påverkar inte längre kontakten, så pekaren aktiverar nu den egna utlösaren så snart egen interaktion är tillåten.
+
+I avancerat läge kan utlösaren begränsas till önskade typer i `allowedTypes` och den egna pekaren få en annan typ. Om en avatarutlösare bara ska reagera på andra spelare kan `isLocalInteractable` stängas av, vilket motsvarar den tidigare lagerlösningen. Utlösare på props godtar alltid pekare på samma prop, så där krävs typfiltret.
+
+### Varför har en anpassad collider eller meshcollider ändrat form? [#custom-or-mesh-collider-shapes]
+
+En egen collider på en utlösare var aldrig en avsedd funktion. Med Unitys utlösarsystem kunde meshcolliders och kombinationer av flera colliders ändå verka fungera, och varje collider på objektet skapade sina egna inträdes- och utträdeshändelser. Nu läses bara den första collidern, och meshcolliders ersätts av en ungefärlig kapsel runt begränsningsvolymen.
+
+En utlösare kan använda en enda Sphere Collider, Capsule Collider eller Box Collider. En pekare kan använda Sphere Collider eller Capsule Collider. Utan collider kan utlösarens form anges med `areaSize` och `areaOffset`. En oregelbunden form kan delas upp på flera utlösare på underordnade GameObject, inom gränserna ovan.
+
+### Varför går ett objekt inte längre att greppa eller interagera med? [#pickups-and-interactables-that-used-the-generated-collider]
+
+Tidigare skapade pekare och utlösare en Unity-collider. Vissa greppbara eller interaktiva objekt på samma GameObject fungerade bara tack vare den. När den collidern saknas går ett sådant greppbart objekt inte längre att greppa. En collider som lagts till för det greppbara objektet förblir aktiverad, men pekaren eller utlösaren använder nu också dess form och kan därför reagera annorlunda.
+
+Det greppbara eller interaktiva objektet kan få en egen collider och pekaren eller utlösaren flyttas till ett underordnat GameObject. Då kan formerna anges oberoende av varandra.
+
+## Komponenter som använder pekare [#consumers]
+
+| Komponent | Användning |
+|-----------|----------------------|
+| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Kontaktmottagare på den egna avataren. Filtrerar med `allowedPointer` eller `allowedTypes`. |
+| [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) | Kontaktmottagare på en prop. Filtrerar med `allowedTypes` och ändrar synkvärden. |
+| [CVR Interactable](/cck/components/cvr-interactable) | On Pointer Enter och On Pointer Exit använder fortfarande Unitys utlösarhändelser och ser därför bara pekare vars GameObject har en aktiverad collider, enligt avsnittet om former. Automatiskt skapade avatarpekare saknar collider. Kontrollen mot `allowedTypes` kräver exakt matchning och är skiftlägeskänslig. |
+| [CVR Toggle State Trigger](/cck/components/cvr-toggle-state-trigger) | Används inte av den aktuella spelbuilden. |
+
+## Testning [#testing]
+
+Gizmon för pekare och utlösare kan aktiveras under Experimental i spelinställningarna. Då ritas formen och typlistan för varje pekare och utlösare inom 15 m från spelarens kamera, även för automatiska avatarpekare. Det gör det lätt att se varför en kontakt inte aktiveras.
+
+`OwnerId` och `SourceContentType` är egenskaper som spelet fyller i när innehållet läses in och ska lämnas orörda.
 
 :::caution[Pekare och MagicaCloth]
 En MagicaCloth-komponent på pekarens GameObject eller på ett föräldraobjekt kan störa pekarens funktion. Därför visar CCK ett fel i Inspector när en sådan komponent finns.
 :::
 
-## Komponenter som använder pekare [#consumers]
-
-| Komponent | Användning av pekare |
-|-----------|------------------|
-| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Reagerar bara på tillåtna pekartyper. |
-| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Använder samma typfilter för interaktioner som växlar tillstånd. |
-| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Använder samma typfilter när en props synkvärden ändras. |
-| [CVR Interactable](cvr-interactable) | Vilka pekare en utlösare reagerar på kan begränsas med listan `allowedPointer`. |
-
 ## Vidare läsning [#related]
 
-Pekaren och dess omvandling till kontaktsändare hanteras av `ABI.CCK.Components.CVRPointer` och `NAK.Contacts.PointerToContact` i `Assembly-CSharp.dll`. Närliggande komponenter beskrivs på sidorna [CVR Interactable](cvr-interactable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) och [CVR Toggle State Trigger](cvr-toggle-state-trigger).
+Implementationen finns i `ABI.CCK.Components.CVRPointer`, `NAK.Contacts.PointerToContact`, `NAK.Contacts.TriggerToContact`, `NAK.Contacts.ContactConversion`, `NAK.Contacts.ContactsTools` och `NAK.Contacts.ContactManager` i `Assembly-CSharp.dll`. Se även [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger), [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) och [handgester](/avatars/hand-gestures).

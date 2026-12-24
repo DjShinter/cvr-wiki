@@ -3,7 +3,7 @@ title: Архитектура WASM
 description: Как CVR встраивает Wasmtime, распределяет привязки хоста между компоновщиками для миров и предметов и создаёт отдельный Store для каждого корневого объекта контента.
 tags: [wasm, architecture]
 source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
-sourceHash: "98627a8e8659"
+sourceHash: "00438b7d8e22"
 ---
 
 В начале сеанса CVR создаёт общий `Engine` Wasmtime и два объекта `Linker`. При создании экземпляров модулей миров игра использует компоновщик для миров, а для предметов и аватаров выбирает второй компоновщик с тем же набором привязок за исключением импортов, доступных только в мирах. Каждый корневой объект контента со скомпилированным модулем получает собственные `Store` и `Instance`, а если вызов превышает лимит вычислительного времени в миллисекундах, Wasmtime прерывает выполнение по эпохам. Ниже описано, почему одна и та же функция может вести себя по-разному в предмете и в мире и что представляет собой дескриптор объекта.
@@ -71,14 +71,14 @@ public static void BindWorld(Linker linker) {
 | Предмет | `SetupWasmOnGameObject` (задача загрузчика контента) | `WasmManager.PropLinker` |
 | Аватар | `SetupWasmOnGameObject` (задача загрузчика контента) | `WasmManager.PropLinker` |
 
-В тестовом режиме редактора CCK выбирает компоновщик по той же схеме, опираясь на значение `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
+`WasmScriptingBridge` передаёт выбранный компоновщик в `WasmVM.Setup`. В тестовом режиме редактора CCK выбирает компоновщик по той же схеме, опираясь на значение `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
 
 ### Привязки, доступные только в компоновщике для миров [#what-only-the-world-linker-has]
 
 | Группа | Члены типов |
 | --- | --- |
-| Классы привязок целиком | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. |
-| Создание объектов | `Object.Instantiate*`, `GameObject.AddComponent`, а также конструкторы и фабричные методы, например `new GameObject`, `new Material`, `new Mesh`, `new Texture2D`, `new RenderTexture`, `RenderTexture.GetTemporary`, `Sprite.Create`, `AudioClip.Create`. |
+| Классы привязок целиком | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. Импорты для совместимости добавляют в компоновщик для предметов одну перегрузку `Graphics.DrawMeshInstanced` и свойство `RenderParams.lightProbeProxyVolume`. |
+| Создание объектов | `Object.Instantiate*`, `GameObject.AddComponent`, а также конструкторы и фабричные методы, например `new GameObject`, `new Material`, `new Mesh`, `new Texture2D` (все перегрузки, кроме одной), `new RenderTexture`, `RenderTexture.GetTemporary`, `Sprite.Create`, `AudioClip.Create`. |
 | Изменение глобального состояния | Запись в свойства `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Physics2D.gravity`, `Time.timeScale`, настройки теней `QualitySettings`, `Random.InitState`, регистрация данных и связей `NavMesh`, `NavMeshSurface.BuildNavMesh`. |
 | Прямой рендеринг | `Camera.Render*`, командные буферы камеры, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels`, `GraphicsBuffer.SetData` и `GetData`. |
 | API CVR | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage`. |
@@ -95,7 +95,7 @@ public static void BindWorld(Linker linker) {
 
 Вызовы Unity, для которых нужны дополнительные ограничения, проходят через классы проверок (`WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards`, `WasmInputGate`). Эти классы проверяют аргументы и приводят значения к допустимому диапазону. Подробнее см. [дополнительные проверки](limits.md#guards).
 
-Ранние сборки регистрировали в обоих компоновщиках класс привязок `Legacy2022Links` для совместимости с Unity 2022. В текущей сборке игры его больше не регистрируют, поэтому прежним именам импортов соответствуют пустые заглушки. Эти имена перечислены в разделе [об импортах Unity 2022 без привязок](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds).
+`RegisterWorld` и `RegisterProp` в конце вызывают игровой класс привязок для совместимости с Unity 2022, `WasmScripting.Bindings.Legacy2022.Legacy2022Links`. Компоновщики при этом разрешают перекрывать уже зарегистрированные определения. Класс обрабатывает прежние имена импортов, которые по-прежнему использует модуль CCK (`Rigidbody_get_velocity_1`, `PhysicMaterial_*`, `Object_fn_GetInstanceID_1` и ещё около 130), перенаправляя вызовы к членам Unity 6. В обоих компоновщиках действуют одни и те же привязки. Список приведён в разделе [Импорты для совместимости](api/unity-surface.md#compatibility-imports).
 
 Имена импортов образуются по шаблону `<Type>_<kind>_<Member>_<overload>`, например `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` и `GameObject_ctor_2`. Для API CVR используется модуль импорта `CVR` (`Player_fn_GetUserId_1`), а модуль импорта API Unity называется по соответствующему пространству имён (`UnityEngine`, `TMPro` и другие).
 

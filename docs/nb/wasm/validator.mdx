@@ -3,12 +3,12 @@ title: Skriptvalidator
 description: Skriptvalidatoren kontrollerer WasmBehaviour-skript skrevet i C# mot WASM-sandkassen i CVR og viser direkte i editoren om skriptet fungerer i verdener, propper og avatarer.
 tags: [wasm, tool, validator]
 full: true
-sourceHash: "0e169378b0bc"
+sourceHash: "47f9ae2d3f43"
 ---
 
 Lim inn eller last inn et C#-skript for å kontrollere det før du bygger. Validatoren finner alle API-er med binding som skriptet bruker, og viser om hver bruk fungerer, er uten virkning, fører til en feil eller gjelder en komponent spillet fjerner. Du får egne resultater for verdener, propper og avatarer. Validatoren kompilerer også skriptet med CCKs egen WASM-byggemodul, slik at du får de samme kompileringsfeilene i C# som i Unity. KI-klienter kan kjøre de samme kontrollene via API-et eller MCP-serveren.
 
-Validatoren bygger på bindingene i gjeldende spillbuild (Unity 6000.3.26f1) og stubbene i CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86). Opplysningene er kontrollert mot public-scripting fra 2026-11-28 (build 27001621). Innhold bygges med Unity-versjonene CCK støtter, fra 2021.3.19f1 til 2022.3.61f1. Spillet kjører imidlertid med 6000.3.26f1, så de tilgjengelige API-ene og lenkene til dokumentasjonen følger denne versjonen.
+Validatoren bygger på bindingene i gjeldende spillbuild (Unity 6000.3.26f1) og stubbene i CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86). Opplysningene er kontrollert mot public-scripting fra 2026-12-08 (build 27217775), den stabile utgaven 2026.4.0 med skriptstøtte. Innhold bygges med Unity-versjonene CCK støtter, fra 2021.3.19f1 til 2022.3.61f1. Spillet kjører imidlertid med 6000.3.26f1, så de tilgjengelige API-ene og lenkene til dokumentasjonen følger denne versjonen.
 
 <ScriptValidator />
 
@@ -20,7 +20,7 @@ De tre kortene øverst viser om skriptet fungerer i en verden, en prop eller en 
 | --- | --- |
 | Fungerer | Medlemmet har binding for innholdstypen, og kallet kan oppfylle vilkårene i tilgangskontrollen. |
 | Gjør ingenting | Medlemmet fungerer bare i verdener. I propper og avatarer kan skriptet med kallet kompileres og lastes inn, men spillet bruker en stub. Den returnerer tallet 0, den boolske verdien false, en tom verdi eller en referanse til et objekt med håndtak `0`. Selve objektreferansen er forskjellig fra null, og kallet gir ingen feil. Validatoren markerer også konstruktører som bare fungerer i verdener, som `new Material(...)` i en prop. |
-| Kaster unntak | I gjeldende spillbuild kaster alle kall til medlemmer med tilgangskontroll et unntak i avatarer, fordi avatarskript mangler eierkontekst. Merket gjelder også de få medlemmene som alltid kaster `NotImplementedException` (`World.Name`, `Player.SetOriginPosition`), og typer som mangler i CCK-modulen (`PhysicsMaterial`). |
+| Kaster unntak | I gjeldende spillbuild kaster alle kall til medlemmer med tilgangskontroll et unntak i avatarer, fordi avatarskript mangler eierkontekst. Merket gjelder også de få medlemmene som alltid kaster `NotImplementedException` (`World.Name`, `Player.SetOriginPosition`), og typer som mangler i CCK-modulen (`PhysicsMaterial`, der du må bruke `PhysicMaterial` i stedet). |
 | Fjernet | Hvis komponenttypen mangler på tillatelseslisten for innholdstypen, fjerner spillet komponenten ved innlasting. Da kan `GetComponent` aldri finne den. |
 | Begrenset | Merket betyr at bare enkelte overlastede varianter har binding for propper og avatarer, for eksempel én variant av `new Texture2D(...)`, eller at spillet bare beholder komponenten på avataren til den lokale spilleren. |
 

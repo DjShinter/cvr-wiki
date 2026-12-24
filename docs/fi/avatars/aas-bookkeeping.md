@@ -3,7 +3,7 @@ title: "AAS-synkronointi ja profiilit"
 description: "Avatarin Animator-parametrien synkronointiehdot Advanced Avatar Settingsissä, 3 200 bitin budjetti, synkronointirakenne, AAS-valikon nimeämissäännöt ja profiileihin tallennettavat arvot."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "01935c2abc87"
+sourceHash: "5ce2fa1c31f5"
 ---
 
 Advanced Avatar Settings (AAS) välittää avatarin omien Animator-parametrien arvot muille pelaajille. Parametrit voivat synkronoitua vain, kun AAS on käytössä, ja niiden synkronointiin on varattu yhteensä 3 200 bittiä. Kukin synkronoitava liuku- tai kokonaisluku vie 32 bittiä ja enintään kahdeksan totuusarvon ryhmä 8 bittiä. Parametrit, joille budjetissa ei ole tilaa, jäävät paikallisiksi. Väri- ja joystick-valinnat edellyttävät parametrinimiin päätteet (`-r`/`-g`/`-b`, `-x`/`-y`/`-z`), ja profiileihin tallentuvat ainoastaan AAS-valikon kohtiin kuuluvat parametrit.
@@ -40,9 +40,7 @@ Alustuksen jälkeen peli järjestää synkronoitavat parametrit niin, että ensi
 
 Kun avatarin käyttäjän peliasiakas kirjoittaa arvon synkronoitavaan parametriin, se päivittää synkronointidatan ja merkitsee parametrin muuttuneeksi. Lähetys sisältää joko koko synkronointidatan ja rakenteen tiivisteen tai vain muuttuneet arvot indekseineen. Vastaanottaja hyväksyy koko synkronointidatan vain, jos tiiviste vastaa sen itse laskemaa tiivistettä ja datan koko on odotettu. Erikseen lähetetyt muutokset se ottaa käyttöön parametri kerrallaan. Muiden pelaajien peliasiakkaat eivät lähetä avatarin kopioon tehtyjä muutoksia takaisin.
 
-:::note[Tulossa public-nightly-haaraan]
-Buildista 27128313 (2026-12-03) alkaen vastaanottaja jättää toisen pelaajan avatarin aktivoimatta ja alustamatta, jos pelaajan ensimmäisiä asento- ja asetustietoja on odotettava. Aiemmin vastaanottaja aktivoi avatarin ja piilotti sen sitten odotuksen ajaksi. Jos koko synkronointidata saapuu odotuksen aikana, vastaanottaja säilyttää sen alustukseen asti ja tarkistaa rakenteen tiivisteen ja datan koon ennen latautumisilmoitusta. Arvot otetaan käyttöön vain, jos molemmat täsmäävät. Koska peli aktivoi avatarin ennen alustusta, sen komponenttien ja skriptien `Awake` ja `OnEnable` suoritetaan edelleen ennen arvojen käyttöönottoa. Peli ilmoittaa avatarin latautuneen siinäkin tapauksessa, että synkronointidata hylätään.
-:::
+Jos toisen pelaajan avatar odottaa käyttäjänsä ensimmäisiä asento- ja asetustietoja, vastaanottaja pitää avatarin passiivisena ja alustamattomana odotuksen ajan. Jos koko synkronointidata saapuu odotuksen aikana, vastaanottaja säilyttää sen alustukseen asti ja tarkistaa rakenteen tiivisteen ja datan koon ennen latautumisilmoitusta. Arvot otetaan käyttöön vain, jos molemmat täsmäävät. Koska peli aktivoi avatarin ennen alustusta, sen komponenttien ja skriptien `Awake` ja `OnEnable` suoritetaan ennen arvojen käyttöönottoa. Peli ilmoittaa avatarin latautuneen myös silloin, kun synkronointidata hylätään. Ennen versiota 2026.4.0 vastaanottaja aktivoi avatarin ja piilotti sen sitten odotuksen ajaksi.
 
 ## AAS-valikon kohdat ja parametrien nimet [#aas-menu-entries-and-parameter-names]
 
@@ -69,7 +67,7 @@ public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
 
 Profiiliin tallennetaan vain kelvolliset parametrit, jotka kuuluvat AAS-valikkokohtaan, eivät ole ydinparametreja ja joiden arvoa animaatiokäyrä ei ohjaa. Pelkästään skriptien, parametriohjainten tai OSC:n kautta ohjattu parametri voi synkronoitua, jos budjetissa on tilaa, mutta profiiliin sitä ei tallenneta.
 
-Profiilia ladattaessa `ApplyAdvancedSettingsFileProfile(values)` asettaa kunkin tallennetun arvon metodilla `SetParameter` ja ilmoittaa arvosta valikolle kutsulla `SendAdvancedAvatarUpdate(name, value, markChange: false)`. `ApplyDefaultAASProfile()` ottaa avatarin oletusarvot käyttöön samalla tavalla.
+Profiilia ladattaessa `ApplyAdvancedSettingsFileProfile(values)` asettaa kunkin tallennetun arvon metodilla `SetParameter` ja ilmoittaa arvosta valikolle kutsulla `SendAdvancedAvatarUpdate(name, value, markChange: false)`. `ApplyDefaultAASProfile()` ottaa avatarin oletusarvot käyttöön samalla tavalla. Peli kutsuu sitä vain paikallisen pelaajan oman avatarin alustuksessa.
 
 ## Avatarin tarkastelu [#inspecting-an-avatar]
 

@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "Geeft actuele spelwaarden zoals tijd, invoer, oogtracking, de snelheid van een Rigidbody en schade door aan Animator-parameters, aangepaste floatwaarden of variabelenbuffers."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "6f73da23f48b"
+sourceHash: "25a671e1a10f"
 ---
 
 Met CVR Parameter Stream kan content zonder scripts reageren op actuele spelwaarden zoals tijd, invoer, oogtracking, de snelheid van een Rigidbody of gezondheid. Elke koppeling leest één waarde uit, combineert die desgewenst met een constante en schrijft het resultaat naar een Animator-parameter, een CVR Variable Buffer, de Animator van de lokale avatar of een synchronisatiewaarde van een spawnable.
@@ -77,6 +77,8 @@ Voor deze streamtypen is geen aanvullende component nodig.
 | Local Player Left Controller Type | Int | Type controller aan de linkerkant (zie [Controllertypen](#controller-types)). |
 | Local Player Right Controller Type | Int | Type controller aan de rechterkant. |
 | Local Player Full Body Enabled | Bool | Geeft aan of full-bodytracking actief is en er voldoende trackers beschikbaar zijn. |
+| Local Player Eye Tracking | Bool | Geeft aan of de lokale speler gegevens voor oogtracking ontvangt. |
+| Local Player Mouth Tracking | Bool | Geeft aan of de lokale speler gegevens voor mondtracking ontvangt. |
 | ChatBox Is Typing | Bool | Geeft aan of de lokale speler tekst invoert in de ChatBox. |
 
 #### Controllertypen [#controller-types]
@@ -120,6 +122,7 @@ Voor deze streamtypen is geen aanvullende component nodig.
 | Input Movement X / Y | Float | Invoer voor bewegen, van `-1` tot `1`. |
 | Input Look X / Y | Float | Invoer voor rondkijken, tussen `-1` en `1`. |
 | Input Jump | Bool | Geeft aan of de speler invoer geeft om te springen. |
+| Input Gesture Left / Right | Float | Gebaar van de betreffende hand, met dezelfde waarde als de Animator-parameter `GestureLeft` of `GestureRight` (zie [Handgebaren](/avatars/hand-gestures/)). |
 
 ### Voertuigbediening [#input-car]
 
@@ -154,10 +157,11 @@ Deze streamtypen zijn uitsluitend beschikbaar op avatars en props.
 | Seed Owner | Int | CRC32 berekend uit de gebruikers-ID van de speler die de avatar draagt of de prop heeft gespawnd. |
 | Seed Instance | Int | Getal op basis van de instantie-ID van de prop. |
 | Is Owner | Bool | `1` als de lokale speler de prop heeft gespawnd of de eigen avatar draagt. |
+| Owner Primary Color R / G / B | Float | Een kanaal van de primaire spelerskleur van de eigenaar, van `0` tot `1`. |
+| Owner Secondary Color R / G / B | Float | Een kanaal van de secundaire spelerskleur van de eigenaar. |
+| Owner Emission Color R / G / B | Float | Een kanaal van de emissiekleur van de eigenaar. Dit is de primaire kleur als de eigenaar die voor emissie heeft gekozen, en anders de secundaire kleur. |
 
-:::note[Vooruitblik op public-nightly]
-Sinds build 27128313 (2026-12-03) geeft het spel op avatars en props ook de kleuren van de eigenaar door. Voor Owner Primary Color, Owner Secondary Color en Owner Emission Color geeft het spel de kanalen R, G en B elk door als een afzonderlijke floatwaarde van `0` tot `1`. De eigenaar is de speler die de avatar draagt of de prop heeft gespawnd. Als de speler de primaire kleur heeft gekozen voor emissie, gebruikt het spel die als emissiekleur. Anders gebruikt het de secundaire kleur. Zie [Parameterstreams](/avatars/parameter-streams/) voor de bijbehorende ID’s.
-:::
+De eigenaar is de speler die de avatar draagt of de prop heeft gespawnd. Zie [Parameterstreams](/avatars/parameter-streams/) voor de ID's van alle typen.
 
 ### Transform [#transform]
 
@@ -169,6 +173,8 @@ Deze streamtypen lezen de Transform uit van het GameObject waarop CVR Parameter 
 | Transform Global Rotation X / Y / Z | Float | Eulerhoeken van `0` tot `360` in het wereldcoördinatenstelsel. |
 | Transform Local Position X / Y / Z | Float | Positie in het lokale coördinatenstelsel. |
 | Transform Local Rotation X / Y / Z | Float | Eulerhoeken van `0` tot `360` in het lokale coördinatenstelsel. |
+| Transform Global Scale X / Y / Z | Float | Schaal in het wereldcoördinatenstelsel (lossy scale). |
+| Transform Local Scale X / Y / Z | Float | Lokale schaal. |
 
 ### Vloeistofvolumes [#fluid-volume]
 
@@ -236,6 +242,8 @@ Dit streamtype haalt de waarde op bij een [CVR Leg](cvr-leg) op hetzelfde of een
 |---|---|---|
 | Is on ground | Bool | Geeft aan of het been de grond raakt. |
 
+Vóór 2026.4.0 verwerkte het spel Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left en Right, de zes Transform-typen voor schaal en de negen Owner-typen voor kleuren niet. Een koppeling met zo’n type gaf daardoor `0` door. Content die deze typen gebruikt en met CCK 4.0.3-Preview.2-WASM is gebouwd, werkt vanaf 2026.4.0.
+
 ## Bewerkingen op waarden [#value-application]
 
 In de tabel staat `value` voor de uitgelezen waarde, `current` voor de huidige waarde van het doel en `static` voor de constante in `staticValue` van de koppeling.
@@ -260,25 +268,6 @@ Bij `Animator`-doelen leest het spel de parameter uit zonder de uitgelezen waard
 :::
 
 Een koppeling in het spel ondersteunt ook het streamtype `DateTimeSecondsUtc`, de bewerkingen `Clamp`, `Remap` en `ClampRemap` en de extra velden `staticValue2` tot en met `staticValue4`. CCK 4.0.3-Preview.2-WASM toont en serialiseert deze opties nog niet, waardoor ze via de CCK nog niet beschikbaar zijn.
-
-## Streamtypen zonder ondersteuning in build 27001621 [#types-the-game-does-not-read-yet]
-
-CCK 4.0.3-Preview.2-WASM toont de streamtypen hieronder in de Inspector, maar de hier beschreven build van het spel (public-scripting, build 27001621) verwerkt ze nog niet. Een koppeling met een van die typen levert daarom `0` op en past daarop dezelfde bewerking toe als op andere waarden. Gebruik deze typen pas zodra de gebruikte build van het spel ze ondersteunt. De beschrijvingen in de tabel zijn afkomstig uit de helpteksten van de CCK.
-
-| Streamtype | Groep in de Inspector | Waarde (helptekst van de CCK) |
-|---|---|---|
-| Local Player Eye Tracking | General | `1` als de lokale client gegevens voor oogtracking ontvangt, ook via de raypointer op desktop of via Tobii, anders `0`. |
-| Local Player Mouth Tracking | General | `1` als de lokale client gegevens voor mondtracking ontvangt, anders `0`. |
-| Input Gesture Left / Right | Input | Waarde voor het handgebaar, met `-1` voor Open Hand, `0` voor Neutral, `1` voor Fist, `2` voor Thumbs Up, `3` voor Gun, `4` voor Point, `5` voor Peace en `6` voor Rock n Roll. |
-| Transform Global Scale X / Y / Z | Transform | Schaal van de Transform in het wereldcoördinatenstelsel. |
-| Transform Local Scale X / Y / Z | Transform | Schaal van de Transform in het lokale coördinatenstelsel. |
-| Owner Primary Color R / G / B | User | Kleurkanaal van de primaire kleur van de speler die de prop heeft gespawnd. |
-| Owner Secondary Color R / G / B | User | Kleurkanaal van de secundaire kleur van de speler die de prop heeft gespawnd. |
-| Owner Emission Color R / G / B | User | Kleurkanaal van de emissiekleur van de speler die de prop heeft gespawnd. |
-
-:::note[Vooruitblik op public-nightly]
-Sinds build 27075534 (2026-12-02) leest het spel Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left en Input Gesture Right en de zes streamtypen voor de schaal van de Transform uit. Vanaf build 27128313 (2026-12-03) komen daar de negen streamtypen voor de kleuren van de eigenaar bij, zoals eerder op deze pagina beschreven.
-:::
 
 ## Verwante onderwerpen [#related]
 

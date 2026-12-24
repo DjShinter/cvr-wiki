@@ -3,7 +3,7 @@ title: Architektura WASM
 description: Jak CVR osadza Wasmtime, rozdziela powiązania hosta między linker świata i linker propa oraz tworzy osobny Store dla każdego obiektu głównego zawartości.
 tags: [wasm, architecture]
 source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
-sourceHash: "98627a8e8659"
+sourceHash: "00438b7d8e22"
 ---
 
 Na początku każdej sesji CVR tworzy jeden współdzielony silnik Wasmtime (`Engine`) i dwa linkery (`Linker`). Gra tworzy instancje modułów światów przy użyciu linkera świata, a modułów propów i avatarów przy użyciu linkera propa, który zawiera ten sam zestaw powiązań z pominięciem importów dostępnych wyłącznie w światach. Każdy obiekt główny zawartości ze skompilowanym modułem ma własne `Store` i `Instance`. Jeśli wywołanie przekroczy budżet czasu obliczeń wyrażony w milisekundach, Wasmtime przerwie je za pomocą mechanizmu epok. Podział ten wyjaśnia różnice w działaniu wywołań w światach i propach. Strona opisuje również, jak działają uchwyty obiektów.
@@ -71,14 +71,14 @@ O tym, z którego linkera skorzysta maszyna wirtualna, decyduje `WasmScriptingBr
 | Prop | `SetupWasmOnGameObject` w ramach zadania wczytywania zawartości | `WasmManager.PropLinker` |
 | Avatar | `SetupWasmOnGameObject` w ramach zadania wczytywania zawartości | `WasmManager.PropLinker` |
 
-W trybie testowym edytora CCK stosuje tę samą regułę, wybierając linker na podstawie `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
+Ten mechanizm przekazuje wybrany linker do `WasmVM.Setup`. W trybie testowym edytora CCK stosuje tę samą regułę, wybierając linker na podstawie `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
 
 ### Powiązania dostępne wyłącznie w linkerze świata [#what-only-the-world-linker-has]
 
 | Grupa | Składowe |
 | --- | --- |
-| Pełne klasy powiązań | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. |
-| Tworzenie obiektów | `Object.Instantiate*` i `GameObject.AddComponent`, a także konstruktory takie jak `new GameObject`, `new Material`, `new Mesh`, `new Texture2D` i `new RenderTexture` oraz metody `RenderTexture.GetTemporary`, `Sprite.Create` i `AudioClip.Create`. |
+| Pełne klasy powiązań | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. Importy zapewniające zgodność udostępniają w linkerze propa jedno przeciążenie `Graphics.DrawMeshInstanced` oraz `RenderParams.lightProbeProxyVolume`. |
+| Tworzenie obiektów | `Object.Instantiate*` i `GameObject.AddComponent`, a także konstruktory takie jak `new GameObject`, `new Material`, `new Mesh`, `new Texture2D` (wszystkie przeciążenia z wyjątkiem jednego) i `new RenderTexture` oraz metody `RenderTexture.GetTemporary`, `Sprite.Create` i `AudioClip.Create`. |
 | Zapis stanu globalnego | Metody zapisu właściwości `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Physics2D.gravity`, `Time.timeScale`, ustawienia cieni w `QualitySettings`, `Random.InitState`, rejestracja danych i połączeń w `NavMesh` oraz `NavMeshSurface.BuildNavMesh`. |
 | Bezpośrednie renderowanie | `Camera.Render*`, bufory poleceń kamery, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` oraz `GraphicsBuffer.SetData` i `GetData`. |
 | API CVR | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage`. |
@@ -95,7 +95,7 @@ Wywołania, które wymagają specjalnego przygotowania danych do przekazania lub
 
 Wywołania Unity wymagające dodatkowych zabezpieczeń przechodzą przez klasy `WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards` i `WasmInputGate`, które sprawdzają argumenty i ograniczają ich wartości. Ich wykaz zawiera [sekcja o zabezpieczeniach na stronie Limity](limits.md#guards).
 
-We wcześniejszych buildach gra rejestrowała w obu linkerach również klasę `Legacy2022Links`, która zapewniała zgodność z Unity 2022. Bieżący build gry pomija tę rejestrację, dlatego starsze importy wskazują teraz puste implementacje. Ich wykaz zawiera strona [Niedostępne API](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds).
+Gra zawiera także klasę `WasmScripting.Bindings.Legacy2022.Legacy2022Links`, która zapewnia zgodność z Unity 2022. Zarówno `RegisterWorld`, jak i `RegisterProp` wywołują ją na końcu rejestracji i pozwalają jej zastępować istniejące definicje w linkerze. W obu linkerach klasa obsługuje ten sam zestaw starszych importów, których nadal używa moduł CCK (`Rigidbody_get_velocity_1`, `PhysicMaterial_*`, `Object_fn_GetInstanceID_1` i około 130 innych), przekazując wywołania do składowych Unity 6. Wykaz zawiera sekcja [Importy zapewniające zgodność](api/unity-surface.md#compatibility-imports).
 
 Nazwy importów mają format `<Type>_<kind>_<Member>_<overload>`, czego przykładami są `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` i `GameObject_ctor_2`. API CVR korzysta z modułu importu `CVR` (`Player_fn_GetUserId_1`), a API Unity korzystają z modułów, których nazwy odpowiadają przestrzeniom nazw (`UnityEngine`, `TMPro` itd.).
 

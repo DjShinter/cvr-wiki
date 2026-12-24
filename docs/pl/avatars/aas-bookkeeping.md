@@ -3,7 +3,7 @@ title: "Synchronizacja AAS i profile"
 description: "Zasady synchronizacji parametrów komponentu Animator przez Advanced Avatar Settings, budżet 3200 bitów, układ danych, nazwy parametrów powiązanych z menu AAS i zapis wartości w profilach."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "01935c2abc87"
+sourceHash: "5ce2fa1c31f5"
 ---
 
 Gra przekazuje innym graczom wartości własnych parametrów komponentu Animator tylko wtedy, gdy avatar ma włączoną funkcję Advanced Avatar Settings (AAS). Na synchronizację tych parametrów przypada łącznie 3200 bitów. Każda wartość zmiennoprzecinkowa lub całkowita zajmuje 32 bity, a grupa do ośmiu wartości logicznych zajmuje 8 bitów. Parametry, dla których zabraknie miejsca, pozostają lokalne. Pozycje menu służące do wyboru koloru lub obsługi joysticka wymagają nazw parametrów z odpowiednimi przyrostkami (`-r`/`-g`/`-b`, `-x`/`-y`/`-z`), a w profilach gra zapisuje tylko parametry powiązane z pozycjami menu.
@@ -40,9 +40,7 @@ Po zakończeniu konfiguracji gra porządkuje synchronizowane parametry według t
 
 Przy każdym zapisie synchronizowanego parametru klient gracza korzystającego z avatara aktualizuje pakiet danych AAS i oznacza odpowiedni wpis jako zmieniony. Wysyła pełny pakiet ze skrótem układu albo aktualizację obejmującą tylko zmienione wpisy, które wskazuje za pomocą indeksów. Klient odbiorcy przyjmuje pełny pakiet pod warunkiem zgodności skrótu układu i rozmiaru z lokalnymi danymi, a aktualizacje stosuje osobno dla każdego wpisu. Zdalne kopie avatara nigdy nie odsyłają zmian.
 
-:::note[Nowości w gałęzi public-nightly]
-Od buildu 27128313 (2026-12-03) klient odbiorcy odkłada aktywację i konfigurację zdalnej kopii avatara, jeśli musi poczekać na pierwszą pozę i ustawienia gracza korzystającego z avatara. Wcześniej klient aktywował tę kopię, po czym ponownie ją ukrywał. Pełny pakiet danych AAS odebrany w czasie oczekiwania klient zachowuje do konfiguracji, kiedy przed zgłoszeniem wczytania avatara sprawdza skrót układu i rozmiar pakietu. Stosuje wartości tylko wtedy, gdy oba się zgadzają. Ponieważ aktywacja poprzedza konfigurację, `Awake` i `OnEnable` w komponentach i skryptach avatara nadal wykonują się przed zastosowaniem tych wartości. Gra zgłasza wczytanie avatara także po odrzuceniu pakietu.
-:::
+Gdy zdalna kopia avatara czeka na pierwszą pozę i ustawienia gracza, klient odbiorcy pozostawia ją nieaktywną i odkłada jej konfigurację. Pełny pakiet danych odebrany w tym czasie czeka na sprawdzenie podczas konfiguracji, przed zgłoszeniem wczytania avatara. Gra stosuje pakiet tylko wtedy, gdy zgadzają się skrót układu i rozmiar danych. Aktywacja poprzedza konfigurację, więc `Awake` i `OnEnable` w komponentach i skryptach avatara nadal wykonują się przed zastosowaniem tych wartości. Gra zgłasza wczytanie również wtedy, gdy odrzuci pakiet. Przed wersją 2026.4.0 klient odbiorcy aktywował avatar, po czym ukrywał go na czas oczekiwania.
 
 ## Pozycje menu AAS i nazwy parametrów [#aas-menu-entries-and-parameter-names]
 
@@ -69,7 +67,7 @@ public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
 
 Do profilu trafiają tylko poprawne parametry powiązane z pozycją menu AAS, z wyłączeniem parametrów podstawowych i sterowanych krzywą animacji. Jeśli parametr obsługuje wyłącznie skrypt, sterownik lub OSC, może on nadal podlegać synchronizacji w granicach budżetu, ale gra nigdy nie zapisze jego wartości w profilu.
 
-Podczas wczytywania profilu metoda `ApplyAdvancedSettingsFileProfile(values)` dla każdej zapisanej wartości wywołuje `SetParameter` i aktualizuje menu przez `SendAdvancedAvatarUpdate(name, value, markChange: false)`. Metoda `ApplyDefaultAASProfile()` tak samo stosuje wartości domyślne avatara.
+Podczas wczytywania profilu metoda `ApplyAdvancedSettingsFileProfile(values)` dla każdej zapisanej wartości wywołuje `SetParameter` i aktualizuje menu przez `SendAdvancedAvatarUpdate(name, value, markChange: false)`. Metoda `ApplyDefaultAASProfile()` tak samo stosuje wartości domyślne avatara. Gra wywołuje ją tylko podczas konfiguracji avatara lokalnego gracza.
 
 ## Odczyt danych synchronizacji avatara [#inspecting-an-avatar]
 

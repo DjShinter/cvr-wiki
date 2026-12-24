@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "ينقل قيمًا من حالة اللعبة، كالوقت والمدخلات وبيانات تتبّع العينين وسرعة مكوّن Rigidbody والضرر، إلى معاملات Animator أو قيم مخصّصة بفاصلة عائمة أو مخازن متغيّرات."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "6f73da23f48b"
+sourceHash: "25a671e1a10f"
 ---
 
 ينقل مكوّن CVR Parameter Stream قيم اللعبة الآنية إلى المحتوى من دون الحاجة إلى نص برمجي. يقرأ كل إدخال في التدفّق قيمةً واحدةً، كالوقت أو إحدى قيم المدخلات أو بيانات تتبّع العينين أو سرعة مكوّن Rigidbody أو الصحة، وقد يدمجها مع قيمة ثابتة قبل كتابة الناتج في معامل Animator أو مخزن متغيّرات أو مكوّن Animator للأفاتار المحلي أو قيمة مزامنة لعنصر قابل للاستدعاء.
@@ -77,6 +77,8 @@ sourceHash: "6f73da23f48b"
 | Local Player Left Controller Type | Int | نوع وحدة التحكّم اليسرى. راجع [أنواع وحدات التحكّم](#controller-types). |
 | Local Player Right Controller Type | Int | نوع وحدة التحكّم اليمنى. |
 | Local Player Full Body Enabled | Bool | ما إذا كان تتبّع الجسم بالكامل مفعّلًا مع توفّر عدد كافٍ من أجهزة التتبّع. |
+| Local Player Eye Tracking | Bool | ما إذا كان العميل يتلقّى بيانات تتبّع العينين. |
+| Local Player Mouth Tracking | Bool | ما إذا كان العميل يتلقّى بيانات تتبّع الفم. |
 | ChatBox Is Typing | Bool | ما إذا كنت تكتب في ChatBox. |
 
 #### أنواع وحدات التحكّم [#controller-types]
@@ -120,6 +122,7 @@ sourceHash: "6f73da23f48b"
 | Input Movement X / Y | Float | إدخال الحركة، من `-1` إلى `1`. |
 | Input Look X / Y | Float | إدخال توجيه النظر، من `-1` إلى `1`. |
 | Input Jump | Bool | إدخال القفز. |
+| Input Gesture Left / Right | Float | إيماءة اليد، وهي نفس قيمة معامل Animator المقابل `GestureLeft` أو `GestureRight`. ترد التفاصيل في [إيماءات اليدين](/avatars/hand-gestures/). |
 
 ### مدخلات قيادة المركبة [#input-car]
 
@@ -154,10 +157,11 @@ sourceHash: "6f73da23f48b"
 | Seed Owner | Int | قيمة CRC32 لمعرّف المستخدم الذي يرتدي الشخصية الافتراضية أو الذي استدعى العنصر. |
 | Seed Instance | Int | عدد مشتقّ من معرّف مثيل العنصر القابل للاستدعاء. |
 | Is Owner | Bool | `1` إذا كنت أنت من استدعى العنصر أو كانت الشخصية الافتراضية شخصيتك. |
+| Owner Primary Color R / G / B | Float | إحدى قنوات اللون الأساسي للاعب المالك، من `0` إلى `1`. |
+| Owner Secondary Color R / G / B | Float | إحدى قنوات اللون الثانوي للاعب المالك. |
+| Owner Emission Color R / G / B | Float | إحدى قنوات لون الانبعاث لدى المالك، وهو لونه الأساسي إذا اختار استخدامه للانبعاث، وإلا فهو لونه الثانوي. |
 
-:::note[قريبًا في public-nightly]
-منذ النسخة 27128313 (2026-12-03)، تمرّر اللعبة في الأفاتارات والعناصر القابلة للاستدعاء ألوان اللاعب المالك أيضًا، وهي Owner Primary Color وOwner Secondary Color وOwner Emission Color. ولكل لون ثلاث قيم منفصلة بفاصلة عائمة، بواقع قيمة من `0` إلى `1` لكلّ من القنوات R وG وB. والمالك هنا هو اللاعب الذي يستخدم الأفاتار أو الذي استدعى العنصر، ويطابق لون الانبعاث لونه الأساسي إذا اختار استخدامه لهذا الغرض، ولونه الثانوي خلاف ذلك. ترد معرّفات هذه القيم في [تدفّقات المعاملات](/avatars/parameter-streams/).
-:::
+المالك هو اللاعب الذي يستخدم الأفاتار أو الذي استدعى العنصر. وتورد صفحة [تدفّقات المعاملات](/avatars/parameter-streams/) معرّفات الأنواع كلّها.
 
 ### Transform [#transform]
 
@@ -169,6 +173,8 @@ sourceHash: "6f73da23f48b"
 | Transform Global Rotation X / Y / Z | Float | زوايا أويلر بإحداثيات العالم، من `0` إلى `360`. |
 | Transform Local Position X / Y / Z | Float | الموضع بالإحداثيات المحلية. |
 | Transform Local Rotation X / Y / Z | Float | زوايا أويلر بالإحداثيات المحلية، من `0` إلى `360`. |
+| Transform Global Scale X / Y / Z | Float | المقياس التقريبي في إحداثيات العالم. |
+| Transform Local Scale X / Y / Z | Float | المقياس المحلي. |
 
 ### حيّز السائل [#fluid-volume]
 
@@ -236,6 +242,8 @@ sourceHash: "6f73da23f48b"
 |---|---|---|
 | Is on ground | Bool | ما إذا كانت الساق تلامس الأرض. |
 
+قبل 2026.4.0، لم تكن اللعبة تعالج Local Player Eye Tracking أو Local Player Mouth Tracking أو Input Gesture Left وInput Gesture Right أو أنواع التحجيم الستة في Transform أو أنواع ألوان المالك التسعة، فكانت تُرسل `0` لأي إدخال يستخدم أحدها. ويعمل المحتوى المبني باستخدام CCK 4.0.3-Preview.2-WASM والذي يستعمل هذه الأنواع على 2026.4.0 والإصدارات اللاحقة.
+
 ## عمليات تطبيق القيمة [#value-application]
 
 تدلّ `value` في الجدول على القيمة الواردة من التدفّق، وتدلّ `current` على قيمة الهدف الحالية، بينما تأخذ `static` قيمة الحقل `staticValue` من الإدخال.
@@ -260,25 +268,6 @@ sourceHash: "6f73da23f48b"
 :::
 
 يدعم الإدخال في اللعبة أيضًا نوع التدفّق `DateTimeSecondsUtc`، وعمليات التطبيق `Clamp` و`Remap` و`ClampRemap`، والحقول الإضافية من `staticValue2` إلى `staticValue4`. إلا أن CCK 4.0.3-Preview.2-WASM لا يعرض أيًّا منها ولا يُدرجها في التسلسل، لذلك لا يمكن استخدامها من CCK بعد.
-
-## أنواع التدفّق غير المدعومة في النسخة الموثّقة [#types-the-game-does-not-read-yet]
-
-يضيف CCK 4.0.3-Preview.2-WASM الأنواع الآتية إلى لوحة Inspector، لكن نسخة اللعبة الموثّقة (public-scripting، النسخة 27001621) لا تقرأ أيًّا منها. لذا فإن أي إدخال يستخدم أحد هذه الأنواع يمرّر القيمة `0` ويطبّقها كما يطبّق أي قيمة أخرى، وينبغي ألّا يُعتمَد على هذه الأنواع إلى أن تدعمها إحدى نسخ اللعبة. وينقل الجدول أوصافها من نصوص المساعدة في CCK.
-
-| نوع التدفّق | المجموعة في Inspector | القيمة (نص المساعدة في CCK) |
-|---|---|---|
-| Local Player Eye Tracking | General | `1` إذا كنت تتلقّى بيانات تتبّع العينين، بما فيها بيانات مؤشّر الشعاع في وضع سطح المكتب أو Tobii، وإلا فالقيمة `0`. |
-| Local Player Mouth Tracking | General | `1` إذا كنت تتلقّى بيانات تتبّع الفم، وإلا فالقيمة `0`. |
-| Input Gesture Left / Right | Input | إيماءة اليد. `-1` Open Hand، `0` Neutral، `1` Fist، `2` Thumbs Up، `3` Gun، `4` Point، `5` Peace، `6` Rock n Roll. |
-| Transform Global Scale X / Y / Z | Transform | مقياس Transform بإحداثيات العالم. |
-| Transform Local Scale X / Y / Z | Transform | مقياس Transform بالإحداثيات المحلية. |
-| Owner Primary Color R / G / B | User | قيمة إحدى قنوات اللون الأساسي للاعب الذي استدعى العنصر. |
-| Owner Secondary Color R / G / B | User | قيمة إحدى قنوات اللون الثانوي للاعب الذي استدعى العنصر. |
-| Owner Emission Color R / G / B | User | قيمة إحدى قنوات لون الانبعاث للاعب الذي استدعى العنصر. |
-
-:::note[قريبًا في public-nightly]
-تقرأ اللعبة منذ النسخة 27075534 (2026-12-02) الأنواع Local Player Eye Tracking وLocal Player Mouth Tracking وInput Gesture Left وInput Gesture Right، إضافةً إلى الأنواع الستة لمقياس Transform. ومنذ النسخة 27128313 (2026-12-03)، تقرأ أيضًا الأنواع التسعة لألوان المالك التي تتناولها الملاحظة السابقة في هذه الصفحة.
-:::
 
 ## صفحات ذات صلة [#related]
 

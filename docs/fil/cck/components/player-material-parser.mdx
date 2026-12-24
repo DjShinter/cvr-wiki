@@ -3,7 +3,7 @@ title: "Player Material Parser"
 description: "Hindi na inirerekomendang gamitin ang component na dating nagsusulat ng mga posisyon ng manlalaro sa isang material. Inilalagay na ngayon ng laro ang mga posisyon sa mga global na array para sa mga shader."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "fe4aaff44643"
+sourceHash: "9a4d637b5d05"
 ---
 
 Hindi na inirerekomendang gamitin ang Player Material Parser, na wala nang epekto sa laro. Nasa class ng CCK pa rin ang target na material at mga pangalan ng property, samantalang walang laman ang `PlayerMaterialParser` sa laro. Mula na sa mga global na property binabasa ng mga shader ang mga posisyon ng manlalaro.
@@ -45,9 +45,7 @@ float4 _CVR_PlayerRightFootPositions[255];
 
 Sa pag-port ng lumang shader, isama ang prefix na `_CVR_`, na wala sa mga dating default na pangalan ng property.
 
-:::note[Mga paparating na pagbabago sa public-nightly]
-Simula sa build 27075534 (2026-12-02), hindi na iniuulat ang aktuwal na posisyon ng mga bone ng mga remote na manlalaro. Zero ang XYZ ng mga entry para sa dibdib, mga kamay at mga paa, pero nasa `w` pa rin ng bawat entry ng kamay ang value ng galaw ng kamay. Kapag ipinapakita ang isang remote na avatar, nakukuha ang posisyon ng ulo sa pag-angat mula sa posisyon ng root, sa direksiyon ng sarili nitong axis at sa layong katumbas ng taas ng mata na natanggap mula sa network. Mula naman sa network pose ang entry ng balakang, kaya hindi ginagamit dito ang posisyon ng bone ng balakang na nire-render. Kapag naka-disable sa laro ang isang remote na avatar, ang entry lang ng root ang may posisyon at zero ang mga entry ng ulo at balakang. Kaya origin ang nakukuha ng shader kapag binabasa nito ang posisyon ng mga kamay at paa ng remote na avatar.
-:::
+Para sa lokal na manlalaro ang entry na `0`, na may aktuwal na mga posisyon ng bone. Sa mga remote na manlalaro, zero ang XYZ ng mga entry para sa dibdib, kamay at paa, pero nananatili sa `w` ng mga kamay ang value ng gesture. Kapag ipinapakita ang remote na avatar, ang entry para sa ulo ay ang posisyon ng root na iniangat sa sarili nitong axis ayon sa taas ng mata na natanggap sa network. Mula sa network pose ang entry para sa balakang sa halip na sa bone na nire-render. Kapag naka-disable ang remote na avatar, ang entry lamang ng root ang pinananatili at zero ang para sa ulo at balakang. Kaya origin ang nakukuha ng shader na nagbabasa ng mga limb ng remote na avatar. Bago ang 2026.4.0, mula sa mga bone na nire-render ang mga remote na entry.
 
 ## Pinagmulan [#source]
 

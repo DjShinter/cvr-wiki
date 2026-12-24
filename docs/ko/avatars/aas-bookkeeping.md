@@ -3,7 +3,7 @@ title: "AAS 동기화와 저장 규칙"
 description: "고급 아바타 설정(AAS)의 동기화 대상, 3200비트 한도와 동기화 레이아웃, 메뉴 항목별 파라미터 이름과 프로필 저장 규칙을 설명합니다."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "01935c2abc87"
+sourceHash: "5ce2fa1c31f5"
 ---
 
 고급 아바타 설정(AAS)은 커스텀 Animator 파라미터 값을 다른 플레이어에게 전달하는 기능입니다. 아바타에서 Advanced Avatar Settings를 켜면 동기화 대상 파라미터가 총 3200비트를 나눠 쓰는데, 부동 소수점과 정수는 파라미터 하나당 32비트, 불리언은 최대 8개를 묶어 8비트를 사용합니다. 한도에 들어가지 못한 파라미터는 로컬에만 남습니다. 색상과 조이스틱 메뉴 항목에서 값을 받으려면 파라미터 이름에 접미사(`-r`/`-g`/`-b`, `-x`/`-y`/`-z`)를 붙여야 하며, 프로필에는 메뉴 항목에 연결된 파라미터만 저장됩니다.
@@ -40,9 +40,7 @@ public const int AAS_BOOL_BYTE_BIT_USAGE = 8;
 
 착용자의 클라이언트는 동기화 대상 파라미터에 값을 쓸 때마다 페이로드를 갱신하고 해당 항목에 변경 표시를 남깁니다. 전송 시에는 전체 페이로드를 레이아웃 해시와 함께 보내거나, 바뀐 항목과 각 인덱스만 담은 변경분을 보냅니다. 수신 클라이언트는 레이아웃 해시와 페이로드 크기가 로컬에서 계산한 값과 일치할 때만 전체 페이로드를 받아들이며, 변경분은 항목별로 적용합니다. 원격 아바타는 변경 사항을 다시 보내지 않습니다.
 
-:::note[public-nightly 반영 예정]
-빌드 27128313(2026-12-03)부터 수신 클라이언트는 착용자의 첫 자세와 설정을 기다리는 동안 원격 아바타를 비활성 상태로 유지하고 설정도 미룹니다. 이전에는 아바타를 먼저 활성화한 뒤 다시 숨겼습니다. 대기 중에 전체 페이로드가 도착하면 보관해 두었다가 아바타를 설정하는 과정에서 검사하며, 레이아웃 해시와 크기가 일치할 때만 값을 적용합니다. 아바타를 설정하기 전에 활성화하므로 컴포넌트와 스크립트의 `Awake`와 `OnEnable`은 여전히 값 적용보다 먼저 실행됩니다. 게임은 이 검사를 마친 뒤 원격 아바타의 로드 완료를 알리며, 페이로드를 거부한 경우에도 알림을 보냅니다.
-:::
+수신 클라이언트는 착용자의 첫 자세와 설정을 기다려야 할 때 원격 아바타를 비활성 상태로 유지하고 설정도 미룹니다. 대기 중에 전체 페이로드가 도착하면 보관해 두었다가 아바타를 설정하는 과정에서 검사하며, 레이아웃 해시와 크기가 일치할 때만 값을 적용합니다. 아바타를 설정하기 전에 활성화하므로 컴포넌트와 스크립트의 `Awake`와 `OnEnable`은 여전히 값 적용보다 먼저 실행됩니다. 게임은 이 검사를 마친 뒤 원격 아바타의 로드 완료를 알리며, 페이로드를 거부한 경우에도 알림을 보냅니다. 2026.4.0 이전에는 수신 클라이언트가 대기 중에 아바타를 활성화한 뒤 다시 숨겼습니다.
 
 ## AAS 메뉴 항목과 파라미터 이름 [#aas-menu-entries-and-parameter-names]
 
@@ -69,7 +67,7 @@ public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
 
 프로필에는 AAS 메뉴 항목에 연결된 유효한 파라미터 중 핵심 파라미터와 애니메이션 커브로 제어되는 파라미터를 제외한 나머지만 저장됩니다. 스크립트, 드라이버 또는 OSC에서만 값을 바꾸는 파라미터는 비트 한도 안에 들면 동기화되지만 프로필에는 저장되지 않습니다.
 
-프로필을 불러오는 `ApplyAdvancedSettingsFileProfile(values)`는 저장된 값마다 `SetParameter`를 호출한 뒤 `SendAdvancedAvatarUpdate(name, value, markChange: false)`로 메뉴에도 값을 알립니다. 아바타의 기본값도 `ApplyDefaultAASProfile()`에서 같은 방식으로 적용합니다.
+프로필을 불러오는 `ApplyAdvancedSettingsFileProfile(values)`는 저장된 값마다 `SetParameter`를 호출한 뒤 `SendAdvancedAvatarUpdate(name, value, markChange: false)`로 메뉴에도 값을 알립니다. 아바타의 기본값도 `ApplyDefaultAASProfile()`에서 같은 방식으로 적용합니다. 게임은 로컬 플레이어의 아바타를 설정할 때만 이 메서드를 호출합니다.
 
 ## 아바타의 동기화 정보 확인 [#inspecting-an-avatar]
 

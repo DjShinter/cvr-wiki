@@ -3,7 +3,7 @@ title: Utilgjengelige API-er
 description: Oversikt over hvilke API-er WASM-skript i CVR mangler tilgang til med CCK 4.0.3-Preview.2-WASM, hvordan kall til dem oppfører seg, og hva du kan bruke i stedet.
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "e901ebcda76f"
+sourceHash: "44e37b56b9ce"
 ---
 
 WASM-skript har bare tilgang til Unity-typer med bindingsklasser, vertsfunksjonene i `CVR` og noen få WASI-stubber. Kall til andre API-er gir enten en feil når du kompilerer mot gjestens kjøremiljø eller går til en tom stub som nullstiller resultatet. Du finner de vanligste begrensningene og mulige alternativer nedenfor.
@@ -62,9 +62,9 @@ Bare verdenslenkeren har disse API-ene, så kall fra avatarskript og propskript 
 
 | Gruppe | API-er |
 | --- | --- |
-| Objektoppretting | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, konstruktører for teksturer og renderteksturer, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
+| Objektoppretting | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, konstruktører for renderteksturer og alle teksturkonstruktører unntatt varianten av `Texture2D` med åtte argumenter, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
 | Settere for global tilstand | `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, skyggeinnstillingene i `QualitySettings`, NavMesh-data og -forbindelser |
-| GPU og direkte gjengivelse | `Graphics.Blit` og alle overlastede varianter av `Graphics.DrawMeshInstanced`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, konstruktørene for `RenderParams`, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
+| GPU og direkte gjengivelse | `Graphics.Blit` og alle overlastede varianter av `Graphics.DrawMeshInstanced` unntatt den med tolv argumenter, der det siste er `LightProbeProxyVolume`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, konstruktørene for `RenderParams`, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
 | Inndata og avatarer | `Input`, `AvatarBuilder` |
 | CVR-API-er for verdener | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
 
@@ -72,36 +72,28 @@ Oversikten over UnityEngine har en fullstendig liste over [medlemmer som bare er
 
 ## Avvik mellom WASM-modulen og spillets bindinger [#in-the-module-but-not-callable]
 
-For noen API-er avviker deklarasjonene i CCKs WASM-modul fra spillbuildens bindinger. Dermed kan koden kompilere selv om kallene feiler eller er uten virkning for alle innholdstyper.
+Avvik mellom CCKs WASM-modul og spillbuilden gjør enkelte API-navn ubrukelige i alle innholdstyper.
 
 | API | Virkemåte i gjeldende spillbuild |
 | --- | --- |
 | `CVR.CVRClone` (`Create`, `GetCloneRoot`, `SetPosition` og øvrige medlemmer) | Typen er deklarert i modulen, men begge lenkerne mangler importene med mønsteret `CVRClone_*`. Kallene går derfor til stubber i verdener, propper og avatarer. `Create` returnerer en klone med håndtaket `0` uten å klone noe. |
-| `UnityEngine.PhysicsMaterial` og `PhysicMaterial` | Spillet har bindinger for `PhysicsMaterial`, mens modulen bare kjenner Unity 2022-navnet `PhysicMaterial`. Kode som bruker `PhysicsMaterial`, kompilerer derfor ikke. Siden gjeldende spillbuild ikke lenger binder `PhysicMaterial`, går alle kall til `PhysicMaterial` til stubber. Skript kan verken opprette eller endre fysikkmaterialer, så sett materialet på collideren i Unity-editoren. |
+| `UnityEngine.PhysicsMaterial` | Spillet binder Unity 6-navnet `PhysicsMaterial`, mens modulen bare kjenner Unity 2022-navnet `PhysicMaterial`. Kode som bruker `PhysicsMaterial`, kompilerer derfor ikke. Bruk `PhysicMaterial`, så videresender spillets kompatibilitetsimporter kallene til `PhysicsMaterial`. I verdener og propper kan du dermed bruke `new PhysicMaterial()`, lese og endre egenskapene for friksjon og sprett og tilordne materialet til en collider i eget innhold. Se [Navn fra Unity 2022](#unity-2022-names). |
 | `Player.SetOriginPosition`, `Player.SetOriginRotation` | Begge har binding, men kaster alltid `NotImplementedException`. Bruk `LocalPlayer.CharacterController.SetPosition` og `SetRotation` i stedet. |
 | `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | I verdener har medlemmene bindinger som alltid kaster `NotImplementedException`. I propper og avatarer går kallene til stubber. |
 
-## Unity 2022-navn uten binding i spillet [#unity-2022-names-the-game-no-longer-binds]
+## Navn fra Unity 2022 [#unity-2022-names]
 
-CCKs WASM-modul ble generert fra spillets eldre bindinger for Unity 2022 og bruker fortsatt navnene derfra. Gjeldende spillbuild har fjernet dette settet med bindinger, så begge lenkerne mangler 125 av vertsfunksjonene. Skript som bruker dem, kan fortsatt kompileres og lastes, men i verdener, propper og avatarer går kallene til tomme stubber som returnerer `0`, `false`, en nullvektor eller et objekt med håndtaket `0` uten å melde feil. Flere av navnene fikk erstatninger i Unity 6 (`linearVelocity`, `linearDamping`, `angularDamping`, `textWrappingMode`), som heller ikke har bindinger. Siden for hvert medlem i [typereferansen](/wasm/api/types/) viser at kallet er uten virkning, og [validatoren](../validator.mdx) melder fra om det.
+CCKs WASM-modul er generert for Unity 2022 og bruker derfor de eldre navnene (`Rigidbody.velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial`, `OffMeshLink` og flere), mens spillet kjører Unity 6. Spillet bruker `WasmScripting.Bindings.Legacy2022.Legacy2022Links` i `Assembly-CSharp.dll` til å registrere kompatibilitetsimporter i både verdenslenkeren og proplenkeren. Navnene fungerer dermed i verdener og propper med de vanlige tilgangskontrollene, og `velocity`, `drag` og `angularDrag` bruker henholdsvis `linearVelocity`, `linearDamping` og `angularDamping` i Unity 6. Avsnittet om [kompatibilitetsimporter](unity-surface.md#compatibility-imports) i oversikten over UnityEngine viser alle navnene og de tilsvarende medlemmene.
 
-| Fjernet binding | Alternativ |
+Noen kall har egne begrensninger.
+
+| Situasjon | Virkemåte |
 | --- | --- |
-| `Rigidbody.velocity` | Les hastigheten med `rb.GetPointVelocity(rb.worldCenterOfMass)` og endre den med `rb.AddForce(target - current, ForceMode.VelocityChange)`. `angularVelocity` kan fortsatt brukes. |
-| `Rigidbody.drag`, `angularDrag`, `SetDensity` | Angi demping og masse i Inspector. Massen kan du også sette med `mass`, som fortsatt har binding. |
-| `Rigidbody2D.velocity`, `drag`, `angularDrag`, `isKinematic` | Bruk `AddForce` og `bodyType`, og angi dempingen i Inspector. |
-| `ArticulationBody.velocity` | Ingen erstatning med binding. |
-| `Object.GetInstanceID`, `ColliderHit.instanceID`, `RaycastHit.colliderInstanceID` | Sammenlign objektene direkte, kall `GetHashCode()` eller hent verdien fra `RaycastHit.collider`. |
-| `PhysicMaterial` (alle medlemmer) | Angi fysikkmaterialet på collideren i Unity-editoren. |
-| `Physics.BakeMesh`, `Physics.autoSyncTransforms`, `Physics2D.autoSyncTransforms`, `Physics2D.velocityThreshold` | Ingen erstatning med binding. |
-| `Physics2D`-metodene `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc` og `LinecastNonAlloc`, samt enkelte overlastede varianter av `RaycastNonAlloc` og `GetRayIntersectionNonAlloc` | Bruk varianter som tildeler minne, for eksempel `Physics2D.Raycast` og `Physics2D.BoxCast`. |
-| `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter` og egenskapene til `AreaEffector2D` og `PointEffector2D` med navnene `drag` og `angularDrag` | Ingen erstatning med binding. |
-| `Light.shape`, `Light.cookieSize` | Angi begge verdiene i Inspector. |
-| `ParticleSystem.SetTrails`, `RenderParams.lightProbeProxyVolume`, `Sprite.GetPhysicsShapeCount`, `GetPhysicsShapePointCount` | Ingen erstatning med binding. |
-| `OffMeshLink` (alle medlemmer), `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner`, `valid` | Bruk `NavMeshLink` fra `Unity.AI.Navigation`. |
-| `TMP_Text.enableWordWrapping`, `enableKerning`, `SetText(string, bool)` | Angi linjebryting og tegnparjustering i Inspector. Du kan fortsatt bruke `SetText(string)` og `text`. |
-| Medlemmene i `TMP_Asset` som heter `hashCode`, `instanceID` og `materialHashCode`, i tillegg til `TMP_FontAsset.version`, `TMP_SpriteAsset.version`, medlemmene i `TMP_CharacterInfo` som heter `spriteAsset` og `spriteIndex`, samt `TMP_TextInfo.Clear` og `ClearLineInfo` | Ingen erstatning med binding. |
-| `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`, `TMP_Dropdown.OptionData(string, Sprite)`, `Graphics.DrawMeshInstanced` med en `LightProbeProxyVolume`, `BaseMeshEffect.ModifyMesh(Mesh)` | Velg en annen overlastet variant av samme medlem. |
+| Du bruker et Unity 6-navn som `Rigidbody.linearVelocity`, `Rigidbody.linearDamping`, `Rigidbody.angularDamping`, `TMP_Text.textWrappingMode` eller `PhysicsMaterial` | Koden kompilerer ikke fordi modulen mangler medlemmet. Bruk navnet fra Unity 2022. |
+| `TMP_TextInfo.Clear` eller `ClearLineInfo` | Begge har binding, men spillet kjører bare tilgangskontrollen og tømmer ingenting. |
+| `Object.GetInstanceID` på et objekt fra annet innhold | Kaster `WasmAccessDeniedException` fordi kallet krever tilgangsområdet `Self`. Sammenlign objektene direkte eller bruk `GetHashCode()` for annet innhold. |
+| Et av disse navnene i et avatarskript | Kaster unntak, som alle andre medlemmer med tilgangskontroll. Se [Tillatelser](../permissions.md). |
+| Medlemmer av `Rigidbody2D`, `ArticulationBody`, `AreaEffector2D` eller `PointEffector2D` i en prop | Kallene har bindinger, men spillet beholder disse komponentene bare i verdener. Et propskript har dermed ingen slike komponenter det kan bruke i kallene. |
 
 ## Bindinger med begrenset tilgang [#things-that-exist-but-are-restricted]
 

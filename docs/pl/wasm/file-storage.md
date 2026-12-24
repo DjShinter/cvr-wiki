@@ -3,7 +3,7 @@ title: Przechowywanie plików
 description: Zapis plików świata w CVR między sesjami, ich format na dysku, limit miejsca zatwierdzany przez użytkownika i problemy w bieżącym buildzie gry.
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1c1571744847"
+sourceHash: "e0f2cca18d79"
 ---
 
 Tylko skrypty światów mogą zapisywać dane, które pozostają na dysku między sesjami. Każdy świat ma osobny katalog `ChilloutVR/WorldData/{worldId}/LocalStorage/` w lokalnych danych aplikacji, a gra maskuje zawartość każdego pliku operacją XOR z losowym kluczem o długości 128 bajtów. Skrypt wskazuje plik po nazwie, z której gra wylicza skrót używany jako nazwa na dysku, więc mechanizm działa jak magazyn klucz-wartość. Limit miejsca wynika z uprawnień świata i domyślnie wynosi 4 MB, o ile wniosek nie przewiduje większej wartości.
@@ -109,7 +109,7 @@ W bieżącym buildzie gry `GetFiles` uwzględnia wszystkie pliki w `LocalStorage
 
 ## Różnice między grą a edytorem [#differences-in-the-current-game-build]
 
-Gra z gałęzi public-scripting (build 27001621) korzysta ze starszej wersji `FileStorageManager` niż CCK 4.0.3-Preview.2-WASM. W trybie testowym edytor używa wersji z CCK, więc zapis działający w Play Mode może się nie powieść w grze. Przy pisaniu skryptu kieruj się zachowaniem opisanym w kolumnie bieżącego buildu gry.
+Gra (public-scripting 2026-12-08, build 27217775, stabilne wydanie 2026.4.0 z obsługą skryptów) nadal korzysta ze starszej wersji `FileStorageManager` niż CCK 4.0.3-Preview.2-WASM. W trybie testowym edytor używa wersji z CCK, więc zapis działający w Play Mode może się nie powieść w grze. Przy pisaniu skryptu kieruj się zachowaniem opisanym w kolumnie bieżącego buildu gry.
 
 | Wywołanie | Bieżący build gry | CCK 4.0.3-Preview.2-WASM w edytorze |
 | --- | --- | --- |

@@ -3,12 +3,12 @@ title: Mga Host Function ng CVR
 description: "Reperensiya ng lahat ng import sa WASM module na CVR (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions at FileStorage), kasama ang mga linker na nagbibigay ng binding at ang mga pagsusuri ng access."
 tags: [wasm, api, cvr]
 source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
-sourceHash: "0faae41ce16c"
+sourceHash: "95a35387bbbf"
 ---
 
 Sa import module na `CVR` dumaraan ang lahat ng function na partikular sa CVR na maaaring tawagin ng script, mula sa mga function para sa mga manlalaro at prop hanggang sa networking at storage ng file. Naglalaman ang module ng 226 na host function na isinulat nang mano-mano, gaya ng `Player_fn_GetUserId_1`. Para lamang sa mga world script ang mga binding ng World, WorldSettings, WorldPermissions at FileStorage. Magagamit sa mga world, prop at avatar script ang iba pang binding. Nilalaktawan ng karamihan sa mga getter ang `CheckAccess`, samantalang sinusuri ng mga mutator ang may-ari at saklaw.
 
-Saklaw ng mga talahanayan ang CCK 4.0.3-Preview.2-WASM (bersiyon 0.0.86 ng WASM module) kapag ginagamit sa public-scripting na build ng laro noong 2026-11-28 (build 27001621). Ini-import ng module ng CCK ang lahat ng 226 na function ng laro sa mga pangalan ding ginagamit ng laro. Nagdedeklara rin ang module ng 12 import na `CVRClone_*` na walang depinisyon sa laro, kaya nai-compile ang `CVR.CVRClone` pero stub lamang ito sa lahat ng linker (tingnan ang [Mga API na Hindi Available](not-exposed.md#in-the-module-but-not-callable)).
+Saklaw ng mga talahanayan ang CCK 4.0.3-Preview.2-WASM (bersiyon 0.0.86 ng WASM module) kapag ginagamit sa public-scripting na build ng laro noong 2026-12-08 (build 27217775), ang stable release na 2026.4.0 na may suporta sa scripting. Ini-import ng module ng CCK ang lahat ng 226 na function ng laro sa mga pangalan ding ginagamit ng laro. Nagdedeklara rin ang module ng 12 import na `CVRClone_*` na walang depinisyon sa laro, kaya nai-compile ang `CVR.CVRClone` pero stub lamang ito sa lahat ng linker (tingnan ang [Mga API na Hindi Available](not-exposed.md#in-the-module-but-not-callable)).
 
 ## Mga kombensiyon sa reperensiya [#conventions]
 

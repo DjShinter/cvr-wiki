@@ -2,7 +2,7 @@
 title: Problemen en oplossingen
 description: De meest voorkomende build- en uitvoeringsproblemen met CVR WASM-scripts, met symptomen, oorzaken en oplossingen.
 tags: [wasm, troubleshooting]
-sourceHash: "9e8248ab9852"
+sourceHash: "46b629471d2f"
 ---
 
 Bij het schrijven van CVR WASM-scripts kunnen problemen ontstaan tijdens de build in Unity of bij het publiceren via de CCK, maar ook tijdens het uitvoeren in ChilloutVR. Per fase staan hier de meest voorkomende symptomen, oorzaken en oplossingen, ook voor fouten in de logica rond rechten, serialisatie, netwerkcommunicatie en opslag.
@@ -54,8 +54,8 @@ Als een aanroep geen effect heeft en het logbestand niets vermeldt, komen de vol
 | Oorzaak | Controle |
 | --- | --- |
 | Het script draait in een prop of avatar, maar de functie is alleen beschikbaar in werelden. Omdat de proplinker die functie niet bevat, verwijst de import naar een lege stub. | Raadpleeg [Beschikbare bindings](api/bindings-surface.mdx) en [Architectuur](architecture.md#what-only-the-world-linker-has). |
-| De client biedt voor deze functie helemaal geen binding. | Zoek in het spel naar de bindingklasse van het type, bijvoorbeeld `WasmScripting.Bindings.UnityEngine.TransformLinks`, of raadpleeg de CVR-bindingklassen, waaronder `PlayerBindings`. |
-| Slechts een deel van de overloads heeft een binding voor props en avatars, terwijl het script een andere overload aanroept. In de huidige build komt dit bij geen enkel API-element voor. Het speelt alleen als een toekomstige build zo'n onderscheid introduceert. | De badge bij het API-element in het [typenoverzicht](api/types/) vermeldt welke overload werkt. |
+| De client biedt voor deze functie helemaal geen binding. | Zoek in het spel naar de bindingklasse van het type, bijvoorbeeld `WasmScripting.Bindings.UnityEngine.TransformLinks`, de compatibiliteitsklasse `WasmScripting.Bindings.Legacy2022.Legacy2022Links` of de CVR-bindingklassen, waaronder `PlayerBindings`. |
+| Slechts een deel van de overloads heeft een binding voor props en avatars, terwijl het script een andere overload aanroept. In de huidige build geldt dit voor `new Texture2D(...)` en `Graphics.DrawMeshInstanced`. Voor elk daarvan is in props alleen de overload beschikbaar die de compatibiliteitsimports voor Unity 2022 toevoegen. | De badge bij het API-element in het [typenoverzicht](api/types/) vermeldt welke overload werkt. |
 | De CCK-module declareert de API, maar het spel biedt er geen binding voor (`CVR.CVRClone`). | Zie [Niet beschikbaar](api/not-exposed.md#in-the-module-but-not-callable). |
 | Een aanroep via een stub heeft een object opgeleverd. Doordat de stub handle `0` teruggeeft en die niet null is, slaagt de nullcontrole. De volgende aanroep mislukt dan of werkt op een ander object. | Controleer vóór de aanroep of de functie beschikbaar is voor het contenttype. Een controle van de retourwaarde achteraf volstaat niet. |
 | De naam van de gebeurtenisfunctie komt niet exact overeen met een waarde in `UnityEvents` of `GameEvents`. | Gebruik `OnWorldPermissionsChanged` in plaats van `OnPermissionsResult`. |

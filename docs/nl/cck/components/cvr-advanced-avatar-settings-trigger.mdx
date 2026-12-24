@@ -2,7 +2,7 @@
 title: "CVR Advanced Avatar Settings Trigger"
 description: "Triggergebied op de lokale avatar dat parameters van Advanced Avatar Settings wijzigt als een CVR Pointer het gebied binnenkomt, erin blijft of het verlaat."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "0eb2b888ba3c"
+sourceHash: "989365eca0ba"
 ---
 
 Voeg de component toe aan een avatar om een parameter van Advanced Avatar Settings te wijzigen wanneer een [CVR Pointer](cvr-pointer) een bepaald gebied raakt. De trigger kan één parameterwaarde overschrijven of aparte takenlijsten uitvoeren bij binnenkomst, bij vertrek en zolang de pointer in het gebied blijft.
@@ -15,9 +15,9 @@ De component staat in het menu Add Component onder de naam CVR Advanced Avatar T
 
 De klasse in het spel erft van `CVRTrigger` en roept in `Start` de methode `TriggerToContact.Create` aan. Die schakelt de triggercomponent uit en voegt op hetzelfde GameObject een `ContactReceiver` toe, die alleen lokaal werkt en een cyaankleurige gizmo heeft.
 
-Als het GameObject een collider heeft, neemt de contactontvanger de vorm daarvan over. Vervolgens schakelt het spel die collider uit, tenzij een andere component die lijkt te gebruiken. Zonder collider vormt de contactontvanger een rechthoekig volume op basis van `areaOffset` en `areaSize`. In beide gevallen beweegt het gebied mee met de bovenliggende bone of het bovenliggende GameObject.
+Als het GameObject een collider heeft, baseert de contactontvanger zijn vorm op de eerste collider. Bij een Box Collider, Sphere Collider of Capsule Collider neemt de ontvanger de vorm ongewijzigd over. Bij andere colliders gebruikt de ontvanger een capsule rond de begrenzing. Het spel schakelt de collider vervolgens uit, tenzij een andere component die lijkt te gebruiken. Zonder collider vormt de contactontvanger een rechthoekig volume op basis van `areaOffset` en `areaSize`. In beide gevallen beweegt het gebied mee met de bovenliggende bone of het bovenliggende GameObject.
 
-De waarden van `isLocalInteractable` en `isNetworkInteractable` gaan naar respectievelijk `allowSelf` en `allowOthers` op de contactontvanger. Uit `allowedTypes` neemt de ontvanger de tags voor botsingen over.
+De waarden van `isLocalInteractable` en `isNetworkInteractable` gaan naar respectievelijk `allowSelf` en `allowOthers` op de contactontvanger. In de geavanceerde stand filtert de ontvanger op `allowedPointer` als die lijst vermeldingen bevat, en anders op `allowedTypes`. Alleen de eerste 16 vermeldingen tellen mee en de vergelijking is ongevoelig voor hoofdletters. De eenvoudige stand heeft geen filter, waardoor elke pointer de trigger activeert. Dat geldt ook voor de pointers die het spel op elke avatar aanmaakt, inclusief die op de eigen handen en vingers zolang `isLocalInteractable` aanstaat. Zie [CVR Pointer](/cck/components/cvr-pointer) voor deze pointers, de limiet van 256 pointers en triggers op de lokale avatar en de configuraties die sinds de overgang van Unity-colliders naar dit systeem in 2026r181 niet meer werken.
 
 ## Velden [#fields]
 

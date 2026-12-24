@@ -3,7 +3,7 @@ title: "Emplacements de remplacement et couches"
 description: "Noms des emplacements de remplacement de clips (Emote1 à Emote8, ToggleDefault à ToggleState7 et LocSitting), constantes des noms de couches et désactivation des couches des mains pendant les emotes héritées."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "3271920252fd"
+sourceHash: "70408c688bcd"
 ---
 
 Pour jouer une emote ou une animation de siège ou de mort, ou encore pour changer d’état de bascule, le jeu recherche dans l’`AnimatorOverrideController` de l’avatar le nom de l’emplacement de remplacement correspondant. Il se réfère aussi par leur nom à quatre couches de l’Animator. Lorsqu’une emote héritée est en cours, le jeu fixe le poids des couches `LeftHand` et `RightHand` à `0` pour que les gestes des mains n’interfèrent pas avec l’animation.
@@ -44,17 +44,18 @@ Le menu nomme également les bascules d’après leurs clips de remplacement (`A
 
 ### `LocSitting` [#locsitting]
 
-Lorsqu’un siège fournit une animation personnalisée pour la position assise, `CVRSeat` utilise cet emplacement. La méthode `PlayerSetup.SetSittingAnimation(AnimationClip clip)` y affecte le clip avec l’appel ci-dessous.
+`CVRSeat` utilise cet emplacement lorsqu’un siège fournit une animation personnalisée pour la position assise (son champ `overrideAnimation`). Lorsque le siège occupé par un joueur change, `PlayerBase.SetSeat` applique l’animation.
 
 ```csharp
-base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
+if (overrideAnimation != null)
+    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
+else
+    AnimatorManager.RestoreOverrideAnimation("LocSitting");
 ```
 
-Cet emplacement sert uniquement de cible de remplacement, car le contrôleur d’animation fourni avec le jeu ne contient aucun clip par défaut de ce nom.
+Le jeu applique ce traitement à toutes les copies de l’avatar, ce qui permet aux autres joueurs de voir l’animation. Les copies distantes identifient le siège à partir de l’indicateur de position assise du joueur et du parent de déplacement auquel il est rattaché. Si l’avatar se charge ou est remplacé pendant que le joueur reste assis, le jeu réapplique le clip. Avant la version 2026.4.0, seule la copie locale recevait l’animation du siège.
 
-:::note[À venir dans public-nightly]
-Depuis le build 27075534 (2026-12-02), le jeu affecte l’animation personnalisée du siège à l’emplacement `LocSitting` aussi bien sur l’avatar local que sur ses copies distantes, de sorte que les autres joueurs la voient également. Si l’avatar se charge ou est remplacé pendant que le joueur reste assis, le jeu réapplique l’animation.
-:::
+Cet emplacement sert uniquement de cible de remplacement, car le contrôleur d’animation fourni avec le jeu ne contient aucun clip par défaut de ce nom.
 
 ### `Emote3` (animation de mort) [#emote3-death-animation]
 

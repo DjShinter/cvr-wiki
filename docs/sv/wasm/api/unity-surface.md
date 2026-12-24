@@ -2,10 +2,10 @@
 title: Tillgängliga delar av UnityEngine
 description: Hur spelet genererar och namnger bindningarna för Unity och TMPro, vilka bindningar som bara finns i världar och vilka gränser åtkomstkontrollerna och skyddsklasserna sätter.
 tags: [wasm, api, unity]
-sourceHash: "a862361b513a"
+sourceHash: "5b05b72aa3d9"
 ---
 
-När ett skript använder en Unity-typ går anropet via en genererad bindningsklass. För varje typ som har bindningar finns en klass med namnet `<Type>Links`, där metoderna `BindWorld` och `BindProp` registrerar funktioner i varsin länkare. Världsskript har tillgång till cirka 6 970 Unity-funktioner, medan avatar- och propskript har tillgång till cirka 6 640. Skillnaden ligger i att bara världsskript kan skapa objekt, ändra globalt tillstånd, göra GPU-beräkningar och rendera direkt. Åtkomstomfånget kontrolleras vid varje anrop, och anrop som innebär större risk går dessutom via skyddsklasser som begränsar eller avvisar värden.
+När ett skript använder en Unity-typ går anropet via en genererad bindningsklass. För varje typ som har bindningar finns en klass med namnet `<Type>Links`, där metoderna `BindWorld` och `BindProp` registrerar funktioner i varsin länkare. Världsskript har tillgång till cirka 7 100 Unity-funktioner, medan avatar- och propskript har tillgång till cirka 6 770. Skillnaden ligger i att bara världsskript kan skapa objekt, ändra globalt tillstånd, göra GPU-beräkningar och rendera direkt. Åtkomstomfånget kontrolleras vid varje anrop, och anrop som innebär större risk går dessutom via skyddsklasser som begränsar eller avvisar värden.
 
 Här beskrivs hur bindningarna fungerar. En fullständig lista över typerna med bindningar finns i [Bindningsöversikten](bindings-surface.mdx).
 
@@ -16,7 +16,7 @@ Här beskrivs hur bindningarna fungerar. En fullständig lista över typerna med
 | Både CCK och spelet | `WasmScripting.Bindings.<Namespace>` (exempelvis `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`) | En bindningsklass genereras för varje typ |
 | Både CCK och spelet | `WasmScripting.Bindings.Manual` | De handskrivna bindningsklasserna `DebugLinks`, `ObjectLinks`, `GameObjectLinks` och `GraphicsBufferLinks` |
 | Både CCK och spelet | `WasmScripting` | Skyddsklasser |
-| Bara i spelet, på public-nightly | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Kompatibilitetsimporter för Unity 2022, som inte registreras i public-scripting-builden |
+| Bara i spelet | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Kompatibilitetsimporter för Unity 2022 som registreras i båda länkarna |
 
 `WasmScripting.Bindings.RegisterBindings` anropar varje bindningsklass och har ett filhuvud som anger att koden är automatiskt genererad. CCK har en egen kopia så att skript kan köras i Unity-redigerarens testläge, medan spelklienten använder spelets kopia.
 
@@ -26,17 +26,17 @@ Unity-bindningarna definieras i importmoduler för WASM som får namn efter resp
 
 | Importmodul | Antal funktioner i världslänkaren |
 | --- | --- |
-| `UnityEngine` | cirka 5 110 |
-| `TMPro` | 620 |
-| `UnityEngine.UI` | 558 |
+| `UnityEngine` | cirka 5 200 |
+| `TMPro` | 639 |
+| `UnityEngine.UI` | 559 |
 | `UnityEngine.Rendering` | 248 |
-| `UnityEngine.AI` | 203 |
+| `UnityEngine.AI` | 224 |
 | `UnityEngine.Animations` | 137 |
 | `Unity.AI.Navigation` | 71 |
 | `UnityEngine.Playables` | 17 |
 | `UnityEngine.EventSystems` | 6 |
 
-Tabellen räknar de funktioner som genereras i spelbuilden. De handskrivna bindningsklasserna bidrar med ytterligare några (`Debug_fn_Log_1`, `Object_fn_Instantiate_1`, ...).
+Tabellen räknar de funktioner som genereras i spelbuilden, inklusive [kompatibilitetsimporterna](#compatibility-imports). De handskrivna bindningsklasserna bidrar med ytterligare några (`Debug_fn_Log_1`, `Object_fn_Instantiate_1`, ...).
 
 Mönstret för funktionsnamnen är `<Type>_<kind>_<Member>_<overload>`.
 
@@ -71,7 +71,7 @@ Modulen kan läsas in även om en funktion saknas i länkaren, eftersom `WasmVM`
 
 ## Typer med bindningar enbart för världsskript [#world-only-types]
 
-Metoden `BindProp` är tom i bindningsklasserna för sju typer, nämligen `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` och `AvatarBuilder`. Även de handskrivna bindningarna för `GraphicsBuffer.SetData` och `GetData` finns bara i världar. Via kompatibilitetsbindningarna för Unity 2022 kunde props i äldre builds ändå använda två av medlemmarna, dels överlagringen av `Graphics.DrawMeshInstanced` med tolv argument (den vars sista parametrar är `Camera`, `LightProbeUsage` och `LightProbeProxyVolume`), dels `RenderParams.lightProbeProxyVolume`. Eftersom den aktuella spelbuilden inte längre registrerar den bindningsklassen saknar båda medlemmarna nu bindning, och alla `Graphics`-anrop från props går till stubbar.
+Metoden `BindProp` är tom i bindningsklasserna för sju typer, nämligen `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` och `AvatarBuilder`. Även de handskrivna bindningarna för `GraphicsBuffer.SetData` och `GetData` finns bara i världar. Kompatibilitetsbindningarna registrerar samma funktioner i båda länkarna, så två av medlemmarna går att anropa från props. Det gäller överlagringen av `Graphics.DrawMeshInstanced` med tolv argument (den vars sista parametrar är `Camera`, `LightProbeUsage` och `LightProbeProxyVolume`) samt `RenderParams.lightProbeProxyVolume`. Vid anrop till den överlagringen av `DrawMeshInstanced` från ett propskript måste meshen, materialet, egenskapsblocket, kameran och probvolymen tillhöra propens eget innehåll eller vara null. Alla övriga anrop till `Graphics` och alla konstruktorer för `RenderParams` går till stubbar i props.
 
 ## Medlemmar med bindningar enbart för världsskript [#world-only-members]
 
@@ -80,7 +80,7 @@ Vissa medlemmar i de gemensamma bindningsklasserna registreras bara i världslä
 | Grupp | Medlemmar |
 | --- | --- |
 | Skapande av objekt | `Object.Instantiate` (samtliga fyra överlagringar) samt `GameObject.AddComponent` (handskriven bindning, `BindWorldOnly`) |
-| Skapande av objekt | Konstruktorer för `GameObject`, `Material`, `Mesh`, `Texture2D` (samtliga överlagringar), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer` och `RenderParams`. Props kunde tidigare använda `new PhysicMaterial(...)` via kompatibilitetsbindningarna, men i den aktuella spelbuilden saknar konstruktorn bindning för alla innehållstyper. |
+| Skapande av objekt | Konstruktorer för `GameObject`, `Material`, `Mesh`, `Texture2D` (alla överlagringar utom `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer` och `RenderParams`. Kompatibilitetsbindningarna lägger till `new PhysicMaterial(...)` och konstruktorn för `Texture2D` med åtta argument i båda länkarna, så båda fungerar i props. |
 | Skapande av objekt | Fabriksmetoderna `Sprite.Create` och `AudioClip.Create`, metodparet `RenderTexture.GetTemporary` och `ReleaseTemporary` samt `Texture2D.PackTextures` och `Collider2D.CreateMesh` |
 | Globalt tillstånd | Samtliga skrivmetoder i `RenderSettings` för dimma, omgivningsljus, skybox, sol och reflektioner |
 | Globalt tillstånd | `Shader.SetGlobal*` |
@@ -148,9 +148,22 @@ När världen tas ur minnet återställer `WasmGlobalStateGuards.RestoreAll` det
 
 ## Kompatibilitetsimporter [#compatibility-imports]
 
-I äldre spelbuilds anropades `Legacy2022Links.Register` i slutet av både `RegisterWorld` och `RegisterProp`. I respektive länkare kunde en ny bindning då skugga en tidigare bindning med samma namn. Klassen definierade cirka 130 importnamn från Unity 2022-bindningarna så att moduler som byggts mot de äldre bindningarna fortfarande gick att länka. Bland dem fanns namn som matchar `PhysicMaterial_*` (typen heter `PhysicsMaterial` i Unity 6), `OffMeshLink_*` och `NavMeshLinkInstance_*`, samt äldre medlemmar i `Physics2D` och `Rigidbody2D` och flera medlemmar i `TMP_Text`. Bindningsklassen har bara funnits i spelet och har aldrig ingått i CCK.
+CCK:s WASM-modul genererades för Unity 2022, medan spelet körs med Unity 6, där flera av medlemmarna har bytt namn eller fått en ny signatur. Både `RegisterBindings.RegisterWorld` och `RegisterBindings.RegisterProp` avslutas med ett anrop till `WasmScripting.Bindings.Legacy2022.Legacy2022Links.Register`. En ny bindning får då skugga en tidigare bindning med samma namn, och samma 134 funktioner registreras i både världslänkaren och proplänkaren. Bindningsklassen finns bara i spelet och registreras i både public-scripting- och public-nightly-builden.
 
-Den public-scripting-build som dokumenteras här registrerar inte längre bindningarna, medan de fortfarande registreras på public-nightly. Eftersom CCK:s WASM-modul fortfarande importerar de äldre namnen ersätter spelet importerna utan bindning med tomma stubbar. Ett skript som använder ett sådant namn kan därför både kompileras och läsas in, men anropet får ingen effekt och returnerar ett standardvärde. Namnen och deras ersättare listas i [API:er som saknas](not-exposed.md#unity-2022-names-the-game-no-longer-binds).
+De flesta funktionerna hanterar importer som saknas i Unity 6-bindningsklasserna och skickar anropet vidare till medlemmen med det nya namnet.
+
+| Namn i CCK-modulen | Medlem som spelet anropar |
+| --- | --- |
+| `Rigidbody.velocity`, `ArticulationBody.velocity`, `Rigidbody2D.velocity` | `linearVelocity` |
+| `Rigidbody.drag`, `angularDrag` (även i `Rigidbody2D`, `AreaEffector2D`, `PointEffector2D`) | `linearDamping`, `angularDamping` |
+| `PhysicMaterial` (konstruktorer och alla egenskaper) | `PhysicsMaterial` |
+| `Physics2D.velocityThreshold` (endast läsning) | `Physics2D.bounceThreshold` |
+
+Övriga funktioner anropar medlemmar med samma namn. Dit hör `Object.GetInstanceID`, `RaycastHit.colliderInstanceID`, `ColliderHit.instanceID`, `Rigidbody.SetDensity`, `Rigidbody2D.isKinematic`, `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `Light.shape` och `cookieSize`, `ParticleSystem.SetTrails`, `Sprite.GetPhysicsShapeCount` och `GetPhysicsShapePointCount`, `Physics.BakeMesh`. Både `Physics` och `Physics2D` har kompatibilitetsbindningar för läsmetoderna till `autoSyncTransforms`. I `Physics2D` ingår även sökmetoderna `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc` och `LinecastNonAlloc` samt fyra överlagringar av `RaycastNonAlloc` och två av `GetRayIntersectionNonAlloc`. Detsamma gäller `OffMeshLink`, `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner` och `valid` samt medlemmarna i `TMP_Text`, `TMP_Asset`, `TMP_FontAsset`, `TMP_SpriteAsset` och `TMP_CharacterInfo`. Bland överlagringarna finns `TMP_Text.SetText(string, bool)`, `TMP_Dropdown.OptionData(string, Sprite)`, konstruktorn för `Texture2D` med åtta argument och `BaseMeshEffect.ModifyMesh(Mesh)`. Både `TMP_TextInfo.Clear` och `ClearLineInfo` har bindningar, men anropen gör bara åtkomstkontrollen utan att rensa något.
+
+Nio av funktionerna ersätter bindningar som de genererade klasserna redan definierar, eftersom modulen anropar dem med en annan signatur. Det gäller `NavMeshLink.costModifier` (ett heltal i modulen och ett flyttal i Unity 6). För `CommandBuffer` gäller det de överlagringar av `EnableKeyword`, `DisableKeyword` och `SetKeyword` som tar ett `GlobalKeyword`. Även konstruktorn för `GlobalKeyword` och dess medlemmar `Create`, `name` och `ToString` får ersättningsbindningar. I modulen representeras `GlobalKeyword` av ett handtag, vilket kompatibilitetsbindningarna också hanterar.
+
+Alla kompatibilitetsfunktioner använder ägarkontexten `Any` och de vanliga maskerna för åtkomstomfång. De flesta läsmetoder godtar mål inom `Self` eller `ExternalContent`, medan skrivmetoder och metoder som ändrar tillstånd kräver `Self`. Några läsmetoder kräver också `Self`. Det gäller `Object.GetInstanceID` och läsmetoderna i `TMP_Asset` för `hashCode`, `instanceID` och `materialHashCode`. Kravet gäller också `TMP_FontAsset.version` och `TMP_SpriteAsset.version`. Ett anrop till `GetInstanceID` på en annan spelares eller props objekt kastar därför ett undantag. I avatarskript kastar alla kompatibilitetsfunktioner undantag, precis som andra anrop med åtkomstkontroll.
 
 ## Vidare läsning [#related]
 

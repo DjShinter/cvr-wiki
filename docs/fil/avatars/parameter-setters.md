@@ -3,7 +3,7 @@ title: "Mga Setter ng Parameter"
 description: "Lahat ng paraan ng pagsulat sa mga parameter ng Animator ng avatar sa runtime (OSC, menu ng AAS, mga profile, parameter stream, animator driver, contact, sensor, Lua at WASM), kasama ang mga paraang nagsi-sync ng value."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "5d923478d984"
+sourceHash: "28064f39525c"
 ---
 
 Depende sa paraang ginamit sa pagbabago ng parameter ng avatar kung magsi-sync ang value. Karamihan sa mga pagbabago ay dumadaan sa `AvatarAnimatorManager.SetParameter`, na lumalaktaw sa mga core parameter at sa mga parameter na kontrolado ng animation curve. Sa client ng gumagamit ng avatar, inilalagay rin nito ang mga value sa payload para sa pag-sync ng AAS. Para sa lokal na avatar, tinatawag ng `PlayerSetup.ChangeAnimatorParam` ang naturang method at ina-update rin ang mga menu. Sa mga paraang direktang tumatawag sa `Animator` ng Unity (contact, sensor at WASM), sa lokal na Animator lamang nagbabago ang value.
@@ -17,6 +17,7 @@ Depende sa paraang ginamit sa pagbabago ng parameter ng avatar kung magsi-sync a
 | Mga profile | `ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager` | Para sa bawat value na naka-save, tinatawag ng `ApplyAdvancedSettingsFileProfile` ang `SetParameter`. | oo |
 | `CVRParameterStream` | `ABI.CCK.Components.CVRParameterStreamEntry` | `AvatarAnimator` ang target na tumatawag sa `ChangeAnimatorParam`, at sa sariling avatar lamang ng lokal na manlalaro ito ginagawa. Nagsusulat naman ang iba pang target sa `Animator` ng Unity, sa `CVRVariableBuffer` o sa value ng spawnable (tingnan ang [Mga Parameter Stream](/avatars/parameter-streams/)). | sa target na `AvatarAnimator` lamang |
 | `CVRAnimatorDriver` | `ABI.CCK.Components.CVRAnimatorDriver` | Sa Animator ng lokal na avatar, tinatawag nito ang `AvatarAnimatorManager.SetParameter`. Para sa anumang ibang Animator, direkta nitong tinatawag ang `Animator.SetFloat`/`SetInteger`/`SetBool`. | sa lokal na avatar |
+| [State behaviour na Animator Driver](/cck/state-behaviours/animator-driver) | `ABI.CCK.Components.AnimatorDriver` | Sa pangunahing Animator ng lokal na avatar, tinatawag ng mga enter at exit task ang `PlayerSetup.ChangeAnimatorParam`, gaya ng menu. Direkta itong nagsusulat sa Animator ng mga remote na kopya, prop at world. | Oo sa pangunahing Animator ng lokal na avatar. Sa iba, sa bawat client lamang. |
 | Mga contact (`ContactAnimator`) | `NAK.Contacts.ContactAnimator` | Gumagamit ng `Animator.SetFloat`, `SetInteger` o `SetBool` upang isulat ang value ng contact. | hindi |
 | Mga sensor (`Sensor`) | `Koneko.Sensors.Sensor` | Isinusulat ang `Distance`, `BoxDistance`, distansiyang may positibo o negatibong value, mga component ng rotation at mga value ng bawat target gamit ang `Animator.Set*`. | hindi |
 | Lua | `ABI_RC.API.Avatar` | Sa lokal na avatar, tinatawag ng `Avatar.SetParameter` ang `ChangeAnimatorParam`. Sa remote na kopya, `AvatarAnimatorManager.SetParameter` ang tinatawag at sa lokal na kopya lamang nakikita ang pagbabago (tingnan ang [AvatarAPI](/lua/api/avatar-api#animator-parameters)). | sa lokal na avatar |
@@ -61,9 +62,9 @@ Read-only ang parameter kung kontrolado ito ng animation curve o kabilang ito sa
 
 Ino-override ng `AvatarAnimatorManager` ang mga setter para sa float, int at bool. Pagkatapos magsulat sa Animator, nagti-trigger ito ng `OnParameterChangedFloat`/`Int`/`Bool`, na ginagamit ng OSC sa pagpapadala ng mga value. Sa client ng gumagamit ng avatar, ina-update rin nito ang slot ng parameter sa payload ng AAS at minamarkahan ang slot bilang nabago. Nilalaktawan ang pag-update sa payload kapag walang slot para sa pag-sync, gaya ng sa mga lokal na parameter na may prefix na `#`, mga trigger, mga parameter na lampas sa budget at lahat ng parameter ng avatar na walang Advanced Avatar Settings. Hindi kailanman nagsusulat sa payload ang mga trigger. Ipinaliliwanag ang layout sa [Pamamahala ng mga parameter ng AAS](/avatars/aas-bookkeeping/).
 
-:::note[Darating sa public-nightly]
-Simula sa build 27075534 (2026-12-02), tinatandaan ng laro ang huling value na isinulat nito sa bawat float, int at bool na parameter. Kapag iyon din ang muling isinusulat, nilalaktawan ng laro ang pagsulat nang hindi sinusuri ang kasalukuyang value sa Animator, hanggang sa laro mismo ang mag-reset sa Animator (halimbawa, pagkatapos ng clip override). Kung binago ng contact, sensor o Lua setter ng `Animator` ang value sa pagitan ng dalawang pagsulat, walang epekto ang muling pagsulat ng naunang value gamit ang `SetParameter`, `ChangeAnimatorParam` o animator driver. Hindi sakop ng pagsusuring ito ang mga trigger, kaya ina-activate ang mga ito sa bawat pagsulat.
-:::
+## Paglaktaw sa paulit-ulit na value [#repeated-values-are-skipped]
+
+Tinatandaan ng laro ang huling float, int o bool na isinulat nito sa bawat parameter. Nilalaktawan nito ang pagsulat ng parehong value nang hindi tinitingnan ang kasalukuyang laman ng Animator, hanggang ang laro mismo ang mag-reset ng Animator, gaya ng pagkatapos ng clip override. Kapag nilaktawan ang pagsulat, wala ring change event o pagbabago sa payload ng AAS. Kung binago ng contact, sensor o setter ng Lua `Animator` ang Animator sa pagitan ng mga pagsulat, walang epekto ang muling pagsulat ng naunang value sa pamamagitan ng `SetParameter`, `ChangeAnimatorParam` o animator driver. Hindi saklaw nito ang mga trigger, na gumagana sa bawat pagsulat. Bago ang 2026.4.0, umaabot sa Animator ang bawat pagsulat.
 
 ## Pagproseso sa mga OSC queue [#osc-dispatch]
 

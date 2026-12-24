@@ -3,7 +3,7 @@ title: "Synchronisation AAS"
 description: "Paramètres de l’Animator synchronisés par Advanced Avatar Settings, calcul du budget de 3 200 bits, structure des données, noms attendus par le menu AAS et valeurs enregistrées dans les profils."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "01935c2abc87"
+sourceHash: "5ce2fa1c31f5"
 ---
 
 La fonctionnalité Advanced Avatar Settings (AAS) transmet aux autres joueurs les paramètres personnalisés de l’Animator. Lorsqu’elle est activée sur l’avatar, les paramètres synchronisés se partagent un budget de 3 200 bits. Chaque nombre flottant ou entier occupe 32 bits, tandis qu’un groupe de huit booléens au maximum en occupe 8. Les paramètres qui ne tiennent pas dans ce budget restent locaux. Les entrées de couleur et de joystick du menu exigent des suffixes dans les noms des paramètres (`-r`/`-g`/`-b`, `-x`/`-y`/`-z`), et seuls les paramètres associés à une entrée du menu sont enregistrés dans les profils.
@@ -40,9 +40,7 @@ Une fois l’initialisation terminée, le jeu ordonne les paramètres synchronis
 
 Sur le client du joueur qui porte l’avatar, chaque écriture dans un paramètre synchronisé actualise le bloc de données et marque l’entrée correspondante comme modifiée. Le client transmet soit le bloc complet avec l’empreinte de sa structure, soit une mise à jour différentielle qui désigne uniquement les entrées modifiées, par leur indice. Le destinataire accepte le bloc complet uniquement si l’empreinte et la taille correspondent à celles qu’il attend. Il applique les mises à jour différentielles entrée par entrée. Les copies distantes ne renvoient jamais leurs modifications.
 
-:::note[À venir dans public-nightly]
-Depuis le build 27128313 (2026-12-03), le client destinataire garde l’avatar distant inactif et en diffère l’initialisation tant qu’il attend la première pose et les premiers réglages du joueur qui le porte. Auparavant, il activait l’avatar, puis le masquait pendant l’attente. Si un bloc de données complet arrive entre-temps, le client le conserve et le vérifie à l’initialisation, avant que le jeu signale le chargement de l’avatar distant. Il applique ce bloc uniquement si son empreinte de structure et sa taille correspondent aux valeurs attendues. Comme l’avatar est activé avant son initialisation, ses composants et ses scripts exécutent toujours `Awake` et `OnEnable` avant l’application de ces valeurs. Le jeu signale aussi la fin du chargement si le bloc a été rejeté.
-:::
+Le client destinataire garde l’avatar distant inactif et en diffère l’initialisation tant qu’il attend la première pose et les premiers réglages du joueur qui le porte. Si un bloc de données complet arrive entre-temps, le client le conserve et le vérifie à l’initialisation, avant que le jeu signale le chargement de l’avatar distant. Il applique ce bloc uniquement si son empreinte de structure et sa taille correspondent aux valeurs attendues. Comme l’avatar est activé avant son initialisation, ses composants et ses scripts exécutent toujours `Awake` et `OnEnable` avant l’application de ces valeurs. Le jeu signale aussi la fin du chargement si le bloc a été rejeté. Avant la version 2026.4.0, le client destinataire activait l’avatar, puis le masquait pendant l’attente.
 
 ## Entrées du menu AAS et noms des paramètres [#aas-menu-entries-and-parameter-names]
 
@@ -69,7 +67,7 @@ public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
 
 Pour être enregistré dans un profil, un paramètre doit être valide, figurer dans une entrée du menu AAS et n’être ni un paramètre de base ni un paramètre piloté par une courbe d’animation. Un paramètre piloté uniquement par des scripts, des pilotes de l’Animator ou OSC est tout de même synchronisé s’il remplit les critères et tient dans le budget, mais sa valeur n’est jamais enregistrée dans un profil.
 
-Lors du chargement d’un profil, `ApplyAdvancedSettingsFileProfile(values)` applique chaque valeur enregistrée en appelant `SetParameter`, puis en informe le menu par `SendAdvancedAvatarUpdate(name, value, markChange: false)`. `ApplyDefaultAASProfile()` procède de la même manière avec les valeurs par défaut de l’avatar.
+Lors du chargement d’un profil, `ApplyAdvancedSettingsFileProfile(values)` applique chaque valeur enregistrée en appelant `SetParameter`, puis en informe le menu par `SendAdvancedAvatarUpdate(name, value, markChange: false)`. `ApplyDefaultAASProfile()` procède de la même manière avec les valeurs par défaut de l’avatar. Le jeu ne l’appelle qu’à l’initialisation de l’avatar local.
 
 ## Inspection d’un avatar [#inspecting-an-avatar]
 

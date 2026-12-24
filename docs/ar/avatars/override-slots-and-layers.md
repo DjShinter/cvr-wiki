@@ -3,7 +3,7 @@ title: "خانات الاستبدال والطبقات"
 description: "أسماء خانات استبدال مقاطع الحركة في Animator، من Emote1 إلى Emote8، ومن ToggleDefault إلى ToggleState7، وLocSitting، وثوابت أسماء الطبقات التي يستخدمها المحرّك، وتعطيل طبقتَي اليدين أثناء الحركات التعبيرية القديمة."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "3271920252fd"
+sourceHash: "70408c688bcd"
 ---
 
 تشغّل اللعبة الحركات التعبيرية وحالات التبديل وحركتَي الجلوس والموت بالبحث عن المقاطع البديلة بأسماء محدّدة في `AnimatorOverrideController` للأفاتار. كما تشير إلى أربع طبقات في مكوّن Animator بأسمائها، وتضبط وزن كلّ من طبقتَي `LeftHand` و`RightHand` على `0` أثناء تشغيل حركة تعبيرية قديمة حتى لا تتداخل معها حركة اليدين.
@@ -44,17 +44,18 @@ sourceHash: "3271920252fd"
 
 ### `LocSitting` [#locsitting]
 
-إذا وفّر المقعد حركة جلوس مخصّصة، استخدم المكوّن `CVRSeat` هذه الخانة، ويجري تعيين المقطع بالاستدعاء التالي داخل الدالة `PlayerSetup.SetSittingAnimation(AnimationClip clip)`.
+يستخدم `CVRSeat` هذه الخانة عندما يوفّر المقعد حركة جلوس مخصّصة في `overrideAnimation`. وعند تغيّر المقعد الذي يجلس فيه اللاعب، تطبّق `PlayerBase.SetSeat` الحركة كما يلي.
 
 ```csharp
-base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
+if (overrideAnimation != null)
+    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
+else
+    AnimatorManager.RestoreOverrideAnimation("LocSitting");
 ```
 
-تقتصر وظيفة هذه الخانة على تعيين مقطع بديل، إذ لا تحتوي وحدة التحكّم الأصلية على مقطع افتراضي بهذا الاسم.
+تطبّق اللعبة الحركة في جميع نسخ الأفاتار، فيراها اللاعبون الآخرون أيضًا. ويحدّد عملاؤهم المقعد من بتّ حالة الجلوس وكائن الحركة الأب الذي يتبعه اللاعب. وتعيد اللعبة تطبيق المقطع إذا حُمّل الأفاتار أو تبدّل بينما ظلّ اللاعب جالسًا. قبل 2026.4.0، كانت اللعبة تطبّق حركة المقعد في النسخة المحلية من الأفاتار وحدها.
 
-:::note[قريبًا في public-nightly]
-بدءًا من النسخة 27075534 (2026-12-02)، تضع اللعبة حركة الجلوس المخصّصة للمقعد في خانة `LocSitting` في جميع نسخ الأفاتار، فيراها اللاعبون الآخرون أيضًا. وتعيد تعيين الحركة إذا حُمّل الأفاتار أو تبدّل بينما ظلّ اللاعب جالسًا.
-:::
+لا تضمّ وحدة التحكّم القياسية مقطعًا افتراضيًا بهذا الاسم، فهذه الخانة مخصّصة لاستقبال مقطع بديل فقط.
 
 ### `Emote3` (حركة الموت) [#emote3-death-animation]
 

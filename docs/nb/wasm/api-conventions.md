@@ -2,7 +2,7 @@
 title: API-konvensjoner
 description: Forskjellen på Get- og Set-metodene i CVR og egenskapene i Unity, med en oversikt over endringer i WASM-API-et.
 tags: [wasm, api, conventions]
-sourceHash: "a50cd7b5125a"
+sourceHash: "eef1bdecd454"
 ---
 
 CVR-API-ene bruker egne `Get*()`- og `Set*()`-metoder for å gjøre det tydelig at hvert kall medfører ekstra arbeid med å klargjøre data for overføring. API-ene i UnityEngine og bibliotekene beholder den vanlige tilgangen via egenskaper. WASM-API-et er fortsatt under lukket testing og får iblant endringer som bryter kompatibiliteten. Hvis en egenskap du har brukt, er blitt erstattet av en metode, kan du finne det nye navnet her.
@@ -63,7 +63,7 @@ portal.SetPosition(newPos);               // method
 bool     anchored = portal.IsAnchored();  // method
 ```
 
-`CVR.World` har også beholdt egenskapene `Name` og `ContentId`, som kan bli `Get*()`-metoder i en senere forhåndsversjon. I spillbuilden fra public-scripting 2026-11-28 (build-ID 27001621) kaster alle tre vertsfunksjonene for `World` uansett `NotImplementedException`.
+`CVR.World` har også beholdt egenskapene `Name` og `ContentId`, som kan bli `Get*()`-metoder i en senere forhåndsversjon. I spillbuilden fra public-scripting 2026-12-08 (build-ID 27217775) kaster alle tre vertsfunksjonene for `World` uansett `NotImplementedException`.
 
 ### Egenskaper i UnityEngine og TMPro [#unityengine--tmpro-unchanged]
 

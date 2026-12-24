@@ -3,7 +3,7 @@ title: "PlayerAPI"
 description: "La variable global PlayerAPI y el objeto Player dan acceso a las listas de jugadores, los parámetros básicos del Animator y las posiciones, además del control del movimiento, el teletransporte y la cinemática inversa del jugador local."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
-sourceHash: "29735b42b2a8"
+sourceHash: "d97cf38eb240"
 ---
 
 La variable global `PlayerAPI` enumera los jugadores de la instancia y devuelve objetos [Player](#player), que permiten consultar la identidad, los parámetros básicos del Animator y las posiciones de cada jugador. En el caso del jugador local, también se pueden controlar el movimiento, el teletransporte, el vuelo, el cambio de avatar y los pesos de cinemática inversa (IK), aunque la mayoría de estas operaciones dependen del contexto de propietario y de los ajustes de movimiento del jugador. Los [eventos de jugador](./events#player-events) permiten ejecutar callbacks cuando alguien entra en la instancia o sale de ella.
@@ -69,9 +69,7 @@ Los miembros de esta sección funcionan con cualquier objeto `Player`, tanto si 
 | `Core.VisemeLoudness : float` | Intensidad del visema en una escala de `0.0` a `1.0`. |
 | `Core.DistanceTo : float` | Distancia en metros hasta el jugador local. Si se consulta en el propio jugador local, siempre vale `0.0`. |
 
-:::note[Próximamente en public-nightly]
-Desde la compilación 27075534 (2026-12-02), `Core.GestureLeftIdx` y `Core.GestureRightIdx` reflejan el valor redondeado del gesto aunque el controlador del Animator carezca del parámetro correspondiente, cuya presencia antes era necesaria para que se actualizaran. Para un jugador remoto, `Core.CancelEmote` normalmente solo vale `true` si el jugador se mueve mientras se reproduce un emote, y vale `false` en los demás casos. El juego también puede forzar el valor a `true` hasta la siguiente actualización ordinaria al volver a mostrar el avatar o en torno a una animación de muerte en combate.
-:::
+`Core.GestureLeftIdx` y `Core.GestureRightIdx` reflejan el valor redondeado del gesto aunque el controlador del avatar no declare parámetros con esos nombres. Para los jugadores remotos, `Core.CancelEmote` suele valer `true` solo si se está reproduciendo un emote y el jugador se mueve. En los demás casos vale `false`. El juego puede forzar el valor a `true` hasta la siguiente actualización normal al volver a mostrar el avatar o al comenzar o terminar una animación de muerte en combate. Antes de 2026.4.0, los dos valores `Idx` solo se actualizaban si el controlador los declaraba.
 
 #### Valores de los gestos [#gesture-values]
 

@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "Leverer løbende spilværdier som tid, input, øjensporing, hastighed fra Rigidbody-komponenter og skadesdata til Animator-parametre, brugerdefinerede float-værdier eller variabelbuffere."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "6f73da23f48b"
+sourceHash: "25a671e1a10f"
 ---
 
 CVR Parameter Stream gør løbende værdier fra spillet tilgængelige i indholdet uden brug af scripts. Hver post læser én værdi, f.eks. tid, input, øjensporing, en Rigidbody-komponents hastighed eller livspoint. Den kan kombinere værdien med en konstant, før den skriver resultatet til en Animator-parameter, en CVR Variable Buffer-komponent, den lokale spillers Animator på avataren eller en synkroniseringsværdi på en prop.
@@ -77,6 +77,8 @@ Strømtyperne i denne kategori fungerer uden andre komponenter.
 | Local Player Left Controller Type | Int | Typen for den venstre controller (se [Controllertyper](#controller-types)). |
 | Local Player Right Controller Type | Int | Typen for den højre controller. |
 | Local Player Full Body Enabled | Bool | Om den lokale spiller har slået helkropssporing til og har tilstrækkeligt mange trackere. |
+| Local Player Eye Tracking | Bool | Om den lokale spiller modtager data fra øjensporing. |
+| Local Player Mouth Tracking | Bool | Om den lokale spiller modtager data fra mundsporing. |
 | ChatBox Is Typing | Bool | Om den lokale spiller er i gang med at skrive i ChatBox. |
 
 #### Controllertyper [#controller-types]
@@ -120,6 +122,7 @@ Værdierne for input kræver ingen andre komponenter.
 | Input Movement X / Y | Float | Input til bevægelse langs X- eller Y-aksen, angivet fra `-1` til `1`. |
 | Input Look X / Y | Float | Input til blikretning langs X- eller Y-aksen, angivet fra `-1` til `1`. |
 | Input Jump | Bool | Om den lokale spiller giver input til et hop. |
+| Input Gesture Left / Right | Float | Håndens gestusværdi, som svarer til værdien i Animator-parametrene `GestureLeft` og `GestureRight`. Se [Håndgestusser](/avatars/hand-gestures/). |
 
 ### Input til køretøjer [#input-car]
 
@@ -154,10 +157,11 @@ Parameterstrømmen leverer kun disse værdier på avatarer og props.
 | Seed Owner | Int | CRC32-værdien af bruger-id'et for den spiller, der bruger avataren eller spawnede proppen. |
 | Seed Instance | Int | En talværdi, som spillet udleder af proppens instans-id. |
 | Is Owner | Bool | `1`, hvis den lokale spiller spawnede proppen eller selv bruger avataren. |
+| Owner Primary Color R / G / B | Float | En kanal i ejerens primære spillerfarve fra `0` til `1`. |
+| Owner Secondary Color R / G / B | Float | En kanal i ejerens sekundære spillerfarve. |
+| Owner Emission Color R / G / B | Float | En kanal i ejerens farve til lysudsendelse. Værdien kommer fra primærfarven, hvis ejeren har valgt den til lysudsendelse, og ellers fra sekundærfarven. |
 
-:::note[Kommende ændring i public-nightly]
-Fra build 27128313 (2026-12-03) kan spillet også levere ejerens spillerfarver på avatarer og props. Spillet leverer hver af farverne Owner Primary Color, Owner Secondary Color og Owner Emission Color som tre separate float-værdier for R, G og B fra `0` til `1`. Ejeren er den spiller, der bruger avataren eller spawnede proppen, og farven til lysudsendelse er ejerens sekundærfarve, medmindre ejeren har valgt at bruge primærfarven til det. [Parameterstrømme](/avatars/parameter-streams/) viser de tilhørende id'er.
-:::
+Ejeren er den spiller, der bruger avataren eller spawnede proppen. [Parameterstrømme](/avatars/parameter-streams/) viser id’erne for alle typerne.
 
 ### Transform [#transform]
 
@@ -169,6 +173,8 @@ Parameterstrømmen læser disse værdier fra Transform på det GameObject, hvor 
 | Transform Global Rotation X / Y / Z | Float | Objektets Euler-vinkler i verdensrummet, angivet fra `0` til `360`. |
 | Transform Local Position X / Y / Z | Float | Objektets position i lokale koordinater. |
 | Transform Local Rotation X / Y / Z | Float | Objektets Euler-vinkler i det lokale koordinatsystem, angivet fra `0` til `360`. |
+| Transform Global Scale X / Y / Z | Float | Objektets omtrentlige skalering i verdenskoordinater (lossy scale). |
+| Transform Local Scale X / Y / Z | Float | Objektets lokale skalering. |
 
 ### Væskevolumen [#fluid-volume]
 
@@ -236,6 +242,8 @@ Værdien kommer fra komponenten [CVR Leg](cvr-leg) på samme GameObject eller et
 |---|---|---|
 | Is on ground | Bool | Sand, hvis benet har kontakt med underlaget. |
 
+Før 2026.4.0 håndterede spillet hverken Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left og Right, de seks typer for skalering under Transform eller de ni typer for ejerfarve. En post med en af typerne leverede derfor `0`. Indhold bygget med CCK 4.0.3-Preview.2-WASM, som bruger typerne, fungerer fra 2026.4.0.
+
 ## Beregning af værdier [#value-application]
 
 I beregningerne står `value` for værdien fra parameterstrømmen, `current` for målets aktuelle værdi og `static` for den konstante værdi, der er angivet i postens `staticValue`.
@@ -260,25 +268,6 @@ For mål af typen `Animator` læser spillet parameteren og kasserer derefter res
 :::
 
 Spillets poster understøtter desuden strømtypen `DateTimeSecondsUtc`, operationerne `Clamp`, `Remap` og `ClampRemap` samt felterne `staticValue2` til `staticValue4`. De kan endnu ikke bruges fra CCK, fordi CCK 4.0.3-Preview.2-WASM hverken viser eller serialiserer dem.
-
-## Strømtyper uden understøttelse i det dokumenterede klientbuild [#types-the-game-does-not-read-yet]
-
-CCK 4.0.3-Preview.2-WASM viser strømtyperne i tabellen i Inspector, men spillet håndterer dem endnu ikke i det dokumenterede klientbuild (public-scripting, build 27001621). En post med en af typerne leverer derfor `0`, som posten derefter behandler på samme måde som enhver anden værdi. Vent med at bruge typerne, til et klientbuild understøtter dem. Tabellen gengiver CCK's hjælpetekster.
-
-| Strømtype | Gruppe i Inspector | Værdi (hjælpetekst fra CCK) |
-|---|---|---|
-| Local Player Eye Tracking | General | `1`, hvis spillet modtager øjensporingsdata for den lokale spiller, f.eks. fra strålepointeren i skrivebordstilstand eller fra Tobii. Ellers er værdien `0`. |
-| Local Player Mouth Tracking | General | `1`, hvis spillet modtager data fra den lokale spillers mundsporing, og ellers `0`. |
-| Input Gesture Left / Right | Input | Håndgestussens værdi er `-1` for Open Hand, `0` for Neutral, `1` for Fist, `2` for Thumbs Up, `3` for Gun, `4` for Point, `5` for Peace og `6` for Rock n Roll. |
-| Transform Global Scale X / Y / Z | Transform | Skaleringen i verdensrummet for objektets Transform. |
-| Transform Local Scale X / Y / Z | Transform | Skaleringen i lokale koordinater for objektets Transform. |
-| Owner Primary Color R / G / B | User | Værdien for én farvekanal i primærfarven hos den spiller, der spawnede proppen. |
-| Owner Secondary Color R / G / B | User | Værdien for én farvekanal i sekundærfarven hos den spiller, der spawnede proppen. |
-| Owner Emission Color R / G / B | User | Værdien for én farvekanal i farven til lysudsendelse hos den spiller, der spawnede proppen. |
-
-:::note[Kommende ændringer i public-nightly]
-Fra build 27075534 (2026-12-02) læser spillet Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left og Input Gesture Right samt de seks strømtyper for skalering i Transform. Fra build 27128313 (2026-12-03) understøtter spillet desuden de ni strømtyper for ejerens farver, som er beskrevet ovenfor.
-:::
 
 ## Relaterede sider [#related]
 

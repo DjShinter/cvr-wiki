@@ -2,7 +2,7 @@
 title: 故障排查
 description: CVR WASM 脚本常见构建和运行时问题的识别与处理方法。
 tags: [wasm, troubleshooting]
-sourceHash: "9e8248ab9852"
+sourceHash: "46b629471d2f"
 ---
 
 编写 CVR WASM 脚本时，可根据常见故障的表现定位原因，再按下文的方法处理。这里涵盖 Unity 和 CCK 发布阶段的构建问题、CVR 游戏内的运行时错误，以及权限、序列化、网络通信和存储方面的逻辑问题。
@@ -54,8 +54,8 @@ CCK 构建失败时，这条异常的正上方会有一行或多行 `error`，�
 | 原因 | 排查方法 |
 | --- | --- |
 | 脚本在道具或 avatar 上运行，却调用了仅供世界脚本使用的函数。道具链接器未提供该函数，因此导入项由空存根补齐。 | 对照[绑定列表](api/bindings-surface.mdx)和[运行时架构](architecture.md#what-only-the-world-linker-has)确认函数的适用范围。 |
-| 当前客户端完全没有为该函数提供绑定。 | 查找游戏中对应类型的绑定类（例如 `WasmScripting.Bindings.UnityEngine.TransformLinks`），或检查 `PlayerBindings` 等 CVR 绑定类。 |
-| 该成员只有部分重载向道具和 avatar 开放，脚本调用的是其中一个未开放的重载。当前游戏版本没有这样的成员，只有今后的版本引入此类限制时才需检查。 | 在该成员所属的[类型参考](api/types/)页中查看可用性标记，确认支持哪些重载。 |
+| 当前客户端完全没有为该函数提供绑定。 | 查找游戏中对应类型的绑定类（例如 `WasmScripting.Bindings.UnityEngine.TransformLinks`）、兼容绑定类 `WasmScripting.Bindings.Legacy2022.Legacy2022Links` 或 `PlayerBindings` 等 CVR 绑定类。 |
+| 该成员只有部分重载向道具和 avatar 开放，脚本调用的是其中一个未开放的重载。在当前游戏版本中，`new Texture2D(...)` 和 `Graphics.DrawMeshInstanced` 都属于这种情况。道具脚本只能调用 Unity 2022 兼容性导入项补充的对应重载。 | 在该成员所属的[类型参考](api/types/)页中查看可用性标记，确认支持哪些重载。 |
 | API 在 CCK 模块中有声明，游戏却未提供绑定（例如 `CVR.CVRClone`）。 | 查阅[未开放的 API](api/not-exposed.md#in-the-module-but-not-callable)。 |
 | 调用本应返回对象，空存根却返回句柄 `0`。这个句柄并非空值，因此能通过非空检查，但后续调用可能失败，也可能作用于无关对象。 | 在发起调用前检查内容类型，不能靠事后检查返回值来判断。 |
 | 事件方法名与 `UnityEvents` 或 `GameEvents` 中的名称未完全匹配。 | 方法名应为 `OnWorldPermissionsChanged`。如果用了 `OnPermissionsResult`，需更正。 |

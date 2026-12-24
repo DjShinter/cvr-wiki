@@ -3,7 +3,7 @@ title: "Tapahtumat"
 description: "Unityn MonoBehaviour-tapahtumista ja CVR:n pelitapahtumista välitettävät Lua-takaisinkutsut."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "e488b9d20509"
+sourceHash: "c58439b4a9af"
 ---
 
 Määritä tapahtuman käsittelyä varten tapahtuman niminen globaali funktio, jota peli kutsuu tapahtuman lauetessa. Pelitapahtumat koskevat pelaajia, avatareja, yhteyttä instanssiin, propeja ja VR-tilan vaihtoa. Toisen ryhmän muodostavat Unityn tapahtumat, jotka `CVRLuaClientBehaviour` välittää vain, kun komponentti on sekä aktiivinen että käytössä.
@@ -28,9 +28,7 @@ Tapahtumafunktioiden on oltava globaaleja, eikä toinen skripti voi kutsua niit�
 | `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Argumentit [Avatar](avatar-api#avatar), [Pelaaja](player-api#player)) | Toisen pelaajan avatar on latautunut. |
 | `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Argumentit [Avatar](avatar-api#avatar), [Pelaaja](player-api#player)) | Toisen pelaajan ladattu avatar poistetaan pelistä. |
 
-:::note[Tulossa public-nightly-haaraan]
-Buildista 27128313 (2026-12-03) alkaen toisen pelaajan avatar pysyy epäaktiivisena niin kauan kuin peli odottaa avatarin käyttäjän ensimmäistä asentoa ja avatarin asetuksia. `OnRemotePlayerAvatarLoaded` laukeaa vasta odotuksen päätyttyä. Jos peli saa odotuksen aikana synkronoitavat parametrit kokonaisuudessaan, se vertaa saapunutta joukkoa avatarin parametrirakenteeseen ennen tapahtuman laukeamista ja ottaa parametrit käyttöön vain, jos joukko vastaa rakennetta. Tapahtumasta ei siis voi päätellä, ovatko parametrit synkronoituneet.
-:::
+toisen pelaajan avatar pysyy epäaktiivisena niin kauan kuin peli odottaa avatarin käyttäjän ensimmäistä asentoa ja avatarin asetuksia. `OnRemotePlayerAvatarLoaded` laukeaa vasta odotuksen päätyttyä. Jos peli saa odotuksen aikana synkronoitavat parametrit kokonaisuudessaan, se vertaa saapunutta joukkoa avatarin parametrirakenteeseen ennen tapahtuman laukeamista ja ottaa parametrit käyttöön vain, jos joukko vastaa rakennetta. Tapahtumasta ei siis voi päätellä, ovatko parametrit synkronoituneet.
 
 ### Instanssin yhteystapahtumat [#instances-events]
 

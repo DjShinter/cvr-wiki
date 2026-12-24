@@ -2,14 +2,14 @@
 title: أمثلة سياق الأفاتار
 description: "ما تتيحه نصوص WASM البرمجية على الأفاتار في نسخة اللعبة الحالية، وحدودها والبدائل المتاحة."
 tags: [wasm, examples, avatar]
-sourceHash: "86c3497fd889"
+sourceHash: "d8da6dcc54a7"
 ---
 
 يعمل النص البرمجي على الأفاتار لدى كل عميل يحمّله، سواء أكان عميل اللاعب الذي يستخدم الأفاتار أم عميل أحد المشاهدين. وتستخدم وحدات الأفاتار مجموعة الربط نفسها المخصّصة للعناصر القابلة للاستدعاء، لذا لا تتوفّر `FileStorage` و`WorldPermissions` و`WorldSettings` و`World` في هذا السياق إلا بتنفيذ صوري لا يؤدّي عملًا. والأهم أن اللعبة في نسختها الحالية لا تعيّن لجذور الأفاتارات أي سياق للنص البرمجي، فيطرح كل استدعاء يتحقّق من صلاحية الوصول استثناءً. وتنبغي مراجعة القسم التالي قبل إعداد أي نص برمجي على الأفاتار.
 
 ## حالة الدعم في 4.0.3-Preview.2-WASM [#current-state-on-403-preview2-wasm]
 
-في نسخة اللعبة الحالية، لا يعيّن `CVRScriptContext` السياقات إلا لجذور العناصر القابلة للاستدعاء (`CVRSpawnable`) وجذور العوالم (`CVRWorld`). أمّا جذر الأفاتار (`CVRAvatar`) فيأخذ القيمة `None` في سياقَي الكائن والمالك، ولذلك يطرح كل ربط يتحقّق من صلاحية الوصول الاستثناء `WasmAccessDeniedException`، لأن `None` لا تطابق أي سياق مالك مطلوب، حتى `Any`.
+في نسخة اللعبة الحالية (فرع public-scripting بتاريخ 2026-12-08، معرّف النسخة 27217775، الإصدار المستقر 2026.4.0 الذي يدعم البرمجة النصية)، لا يعيّن `CVRScriptContext` السياقات إلا لجذور العناصر القابلة للاستدعاء (`CVRSpawnable`) وجذور العوالم (`CVRWorld`). أمّا جذر الأفاتار (`CVRAvatar`) فيأخذ القيمة `None` في سياقَي الكائن والمالك، ولذلك يطرح كل ربط يتحقّق من صلاحية الوصول الاستثناء `WasmAccessDeniedException`، لأن `None` لا تطابق أي سياق مالك مطلوب، حتى `Any`.
 
 يشمل التحقّق جميع أعضاء Unity باستثناء `Debug.Log*` و`Object.ToString` و`Object.GetHashCode`، ولهذا تطرح `transform.position` و`Time.time` و`GetComponent` استثناءً، شأنها شأن استدعاءات CVR التي تخضع للتحقّق، ومنها `Player.GetUsername` و`LocalPlayer.Respawn` و`Avatar.SetCollisionExcludeLayers`. ولأن اللعبة لا تعتبر الكائنات داخل الأفاتار جزءًا من نطاق `Self`، فهي ترفض عمليات الكتابة، مثل استدعاء `GameObject.SetActive` على الكائنات الفرعية للأفاتار. وتعيد `WasmUtils.GetOwnerContext()` القيمة `None` عوضًا عن `Self` أو `Other`.
 
@@ -29,7 +29,7 @@ sourceHash: "86c3497fd889"
 
 ## حدود نصوص الأفاتار البرمجية [#what-avatar-scripts-cannot-do]
 
-لا يشمل الربط في سياق الأفاتار `FileStorage` و`WorldPermissions` و`WorldSettings` و`World`، لذا تمرّ استدعاءاتها بلا أثر أو رسالة خطأ. وتغيب كذلك أنواع Unity التي يقتصر استخدامها على العوالم (`Graphics` و`GraphicsBuffer` و`ComputeBuffer` و`ComputeShader` و`RenderParams` و`AvatarBuilder` و`Input`).
+لا يشمل الربط في سياق الأفاتار `FileStorage` و`WorldPermissions` و`WorldSettings` و`World`، لذا تمرّ استدعاءاتها بلا أثر أو رسالة خطأ. وتغيب كذلك أنواع Unity التي يقتصر استخدامها على العوالم (`Graphics` و`GraphicsBuffer` و`ComputeBuffer` و`ComputeShader` و`RenderParams` و`AvatarBuilder` و`Input`). وتتضمّن أداة ربط العناصر القابلة للاستدعاء صيغة تحميل زائد واحدة من `Graphics.DrawMeshInstanced`، إلى جانب `RenderParams.lightProbeProxyVolume`. ويخضع كلاهما للتحقّق من صلاحية الوصول، لذا يطرحان استثناءً في نصوص الأفاتارات، شأنهما شأن أعضاء Unity 2022 التي تعمل الآن في العناصر القابلة للاستدعاء، مثل `Rigidbody.velocity` و`PhysicMaterial`.
 
 يرفض التحقّق من النطاق أي محاولة من النص البرمجي لتعديل كائن خارج جذر الأفاتار، ولا يتلقّى النص البرمجي حدث `OnWorldPermissionsChanged` لأن اللعبة تطلقه في الآلات الافتراضية للعوالم وحدها.
 

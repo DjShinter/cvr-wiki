@@ -3,7 +3,7 @@ title: Tilladelser og adgangskontrol
 description: Adgangskontrol for WASM-scripts i CVR, fra valget af linker til den enkelte bindings kontrol af ejerkontekst og adgangsområde.
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "92bc3c43b6a5"
+sourceHash: "12ac8b74d05c"
 ---
 
 CVR afgrænser et WASM-scripts adgang i to lag. Indholdstypen afgør først, hvilken linker scriptet bruger, så de API'er, der er forbeholdt verdener, slet ikke er tilgængelige for props og avatarer. I det næste lag sammenholder `WasmAccessManager.CheckAccess` scriptets ejerkontekst og målobjektets adgangsområde med de masker, som er fastlagt i den enkelte bindings kode. Metoden kaster `WasmAccessDeniedException`, hvis en af værdierne falder uden for den tilhørende maske.
@@ -43,7 +43,7 @@ Konteksterne er defineret i enumtypen `CVRScriptObjectContext` og de beslægtede
 `Avatar` indgår ikke længere som værdi i `CVRScriptObjectContext`, men det er stadig objektkonteksten, der afgør scriptets beregningsbudget (se [Grænser](limits.md#compute-budget)).
 
 :::caution[Avatarscripts i dette build]
-Avatarens rodobjekt får ejerkonteksten `None`, og ingen ejermaske matcher `None`, heller ikke `Any`. I klientbuildet public-scripting 2026-11-28 (build 27001621) fejler derfor alle kald fra avatarscripts til bindinger, der bruger `CheckAccess`. Avatarscripts kan stadig bruge bindinger uden adgangskontrol, bl.a. de fleste af CVR's læsemetoder som `Player.GetAllPlayers` og `Avatar.GetWearer` samt netværkskaldene. Selv almindelig læsning af en egenskab som `Transform.position` får den genererede Unity-binding til at kaste `WasmAccessDeniedException`. Fordi CCK's testtilstand i editoren altid bruger `Self` / `Any`, viser fejlen sig først, når du tester i selve klienten.
+Avatarens rodobjekt får ejerkonteksten `None`, og ingen ejermaske matcher `None`, heller ikke `Any`. I klientbuildet public-scripting 2026-12-08 (build 27217775) fejler derfor alle kald fra avatarscripts til bindinger, der bruger `CheckAccess`. Avatarscripts kan stadig bruge bindinger uden adgangskontrol, bl.a. de fleste af CVR's læsemetoder som `Player.GetAllPlayers` og `Avatar.GetWearer` samt netværkskaldene. Selv almindelig læsning af en egenskab som `Transform.position` får den genererede Unity-binding til at kaste `WasmAccessDeniedException`. Fordi CCK's testtilstand i editoren altid bruger `Self` / `Any`, viser fejlen sig først, når du tester i selve klienten.
 :::
 
 ## Målobjektets adgangsområde [#scope-of-a-target-object]

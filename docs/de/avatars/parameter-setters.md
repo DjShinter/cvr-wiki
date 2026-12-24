@@ -3,7 +3,7 @@ title: "Schreibzugriffe auf Avatar-Parameter"
 description: "Schreibzugriffe auf Animator-Parameter zur Laufzeit (OSC, AAS-Menü, Profile, Parameter-Streams, Animator-Driver, Kontakte, Sensoren, Lua und WASM) und ihre Auswirkungen auf die Synchronisierung."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "5d923478d984"
+sourceHash: "28064f39525c"
 ---
 
 Wie ein Avatar-Parameter gesetzt wird, bestimmt, ob die Änderung synchronisiert wird. Die meisten Schreibzugriffe laufen über `AvatarAnimatorManager.SetParameter`, das Kernparameter und von Animationskurven gesteuerte Parameter überspringt und auf dem Client des Avatarträgers die AAS-Nutzdaten aktualisiert. Beim lokalen Avatar ruft `PlayerSetup.ChangeAnimatorParam` diese Methode auf und aktualisiert zusätzlich die Menüs. Kontakte, Sensoren und WASM greifen direkt auf den `Animator` in Unity zu, sodass ihre Änderungen auf den jeweiligen Client beschränkt bleiben.
@@ -17,6 +17,7 @@ Wie ein Avatar-Parameter gesetzt wird, bestimmt, ob die Änderung synchronisiert
 | Profile | `ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager` | Beim Anwenden eines Profils setzt `ApplyAdvancedSettingsFileProfile` jeden gespeicherten Wert über `SetParameter`. | ja |
 | `CVRParameterStream` | `ABI.CCK.Components.CVRParameterStreamEntry` | Ist `AvatarAnimator` als Ziel eingestellt, wird `ChangeAnimatorParam` ausschließlich für den Avatar des lokalen Spielers aufgerufen. Bei anderen Zielen wird ein Wert in einem `Animator` von Unity, in einem `CVRVariableBuffer` oder am Spawnable gesetzt (siehe [Parameter-Streams](/avatars/parameter-streams/)). | nur beim Ziel `AvatarAnimator` |
 | `CVRAnimatorDriver` | `ABI.CCK.Components.CVRAnimatorDriver` | Für den Animator des lokalen Avatars wird `AvatarAnimatorManager.SetParameter` aufgerufen. An jedem anderen Animator wird der Wert direkt über `Animator.SetFloat`/`SetInteger`/`SetBool` gesetzt. | beim lokalen Avatar |
+| [Zustandsverhalten Animator Driver](/cck/state-behaviours/animator-driver) | `ABI.CCK.Components.AnimatorDriver` | Am Haupt-Animator des lokalen Avatars rufen die Aufgaben bei Eintritt und Austritt wie das Menü `PlayerSetup.ChangeAnimatorParam` auf. Bei Kopien anderer Avatare sowie bei Prop- und Welt-Animatoren setzen sie den Wert direkt am Animator. | ja, am Haupt-Animator des lokalen Avatars, sonst auf den jeweiligen Client beschränkt |
 | Kontakte (`ContactAnimator`) | `NAK.Contacts.ContactAnimator` | Der Kontaktwert wird direkt über `Animator.SetFloat`, `SetInteger` oder `SetBool` gesetzt. | nein |
 | Sensoren (`Sensor`) | `Koneko.Sensors.Sensor` | `Distance`, `BoxDistance`, vorzeichenbehaftete Abstands- und Rotationskomponenten sowie die Werte für einzelne Ziele werden über `Animator.Set*` gesetzt. | nein |
 | Lua | `ABI_RC.API.Avatar` | `Avatar.SetParameter` ruft beim lokalen Avatar `ChangeAnimatorParam` auf. Bei Kopien der Avatare anderer Spieler setzt `AvatarAnimatorManager.SetParameter` den Wert nur auf dem ausführenden Client (siehe [AvatarAPI](/lua/api/avatar-api#animator-parameters)). | beim lokalen Avatar |
@@ -61,9 +62,9 @@ Der Schreibschutz gilt für alle Parameter, die von einer Animationskurve gesteu
 
 `AvatarAnimatorManager` überschreibt die Methoden zum Setzen von Float-, Int- und Bool-Werten. Nach dem Schreibzugriff auf den Animator löst er `OnParameterChangedFloat`/`Int`/`Bool` aus. Über diese Ereignisse verschickt OSC die neuen Werte. Auf dem Client des Avatarträgers aktualisiert der Manager außerdem den zugehörigen Eintrag in den AAS-Nutzdaten und markiert ihn als geändert. Das setzt voraus, dass der Parameter einen Platz im Synchronisierungslayout hat. Für lokale Parameter mit dem Präfix `#` entfällt dieser Schritt ebenso wie für Parameter, die nicht mehr ins Bitbudget passen, und für sämtliche Parameter eines Avatars ohne Advanced Avatar Settings. Trigger bleiben grundsätzlich von den Nutzdaten ausgeschlossen. Der Aufbau der Nutzdaten ist unter [AAS-Synchronisierung und Profile](/avatars/aas-bookkeeping/) beschrieben.
 
-:::note[Vorschau in public-nightly]
-Seit Build 27075534 (2026-12-02) speichert das Spiel für jeden Float-, Int- und Bool-Parameter den zuletzt gesetzten Wert. Bis das Spiel den Animator selbst zurücksetzt, etwa nach einem Clip-Override, überspringt es Zugriffe mit demselben Wert, ohne den aktuellen Wert im Animator abzufragen. Ändert sich der Wert in der Zwischenzeit durch einen Kontakt, einen Sensor oder einen direkten Schreibzugriff aus Lua auf den `Animator`, bleibt daher jeder Versuch wirkungslos, den zuvor gespeicherten Wert über `SetParameter`, `ChangeAnimatorParam` oder einen Animator-Driver erneut zu setzen. Trigger werden bei jedem Schreibzugriff ausgelöst.
-:::
+## Überspringen wiederholter Werte [#repeated-values-are-skipped]
+
+Das Spiel merkt sich den zuletzt geschriebenen Wert jedes Float-, Int- und Bool-Parameters. Bis es den Animator selbst zurücksetzt, etwa nach einem Clip-Override, überspringt es einen erneuten Schreibzugriff mit demselben Wert, ohne den aktuellen Wert im Animator abzufragen. Ein übersprungener Schreibzugriff löst kein Änderungsereignis aus und lässt die AAS-Nutzdaten unverändert. Ändern Kontakte, Sensoren oder ein Lua-Setter von `Animator` den Wert zwischenzeitlich, bleibt ein erneuter Schreibzugriff mit dem früheren Wert über `SetParameter`, `ChangeAnimatorParam` oder einen Animator-Driver wirkungslos. Trigger sind davon ausgenommen und werden bei jedem Schreibzugriff ausgelöst. Vor 2026.4.0 wurde jeder Schreibzugriff an den Animator weitergegeben.
 
 ## Verarbeitung eingehender OSC-Werte [#osc-dispatch]
 

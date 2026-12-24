@@ -3,7 +3,7 @@ title: "Liaisons CCK et RCC"
 description: "Référence des composants du CCK et des types de Realistic Car Controller que les modules CVR.CCK et RCC exposent aux scripts Lua de ChilloutVR."
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
-sourceHash: "3e9728a02135"
+sourceHash: "fd579258c6b3"
 ---
 
 Deux modules permettent aux scripts Lua d’accéder aux composants du CCK et aux véhicules. L’appel à `require("CVR.CCK")` donne accès à 83 types de composants du CCK, à leurs énumérations et à quelques constructeurs, tandis que `require("RCC")` expose 20 types de Realistic Car Controller. Lors du portage d’un ancien script, gardez à l’esprit que la version actuelle du jeu ne donne plus accès à `CVRAvatarPickupMarker`, à `SpawnablePickupMarker` ni à la propriété `ControlPermission` du composant CVR Video Player.
@@ -58,9 +58,7 @@ Les tableaux ci-dessous regroupent par fonction les 83 types du CCK que le modul
 | `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Pilotage des matériaux et des shaders en jeu (`Type`). |
 | `CVRCustomRenderTextureUpdater` | Actualise une Custom Render Texture (CRT). |
 
-:::note[À venir dans public-nightly]
-Depuis le build 27128313 (2026-12-03), l’enveloppe de `CVRCustomRenderTextureUpdater` expose la propriété `updatePeriod : float`, qui fixe le nombre de secondes entre deux mises à jour de la texture. Une valeur de `0` entraîne une mise à jour à chaque image. Les scripts d’avatar, de prop et de monde peuvent lire cette propriété quel que soit le propriétaire du composant. Les scripts d’événement n’y ont pas accès. L’écriture est limitée aux composants qui appartiennent au même contenu que le script (portée `SELF`). La page du composant [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater) décrit ce réglage.
-:::
+L’enveloppe de `CVRCustomRenderTextureUpdater` expose la propriété `updatePeriod : float`, qui fixe le nombre de secondes entre deux mises à jour de la texture. Une valeur de `0` entraîne une mise à jour à chaque image. Les scripts d’avatar, de prop et de monde peuvent lire cette propriété quel que soit le propriétaire du composant. Les scripts d’événement n’y ont pas accès. L’écriture est limitée aux composants qui appartiennent au même contenu que le script (portée `SELF`). La page du composant [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater) décrit ce réglage.
 
 ### Interaction [#interaction]
 
@@ -104,8 +102,7 @@ Depuis le build 27128313 (2026-12-03), l’enveloppe de `CVRCustomRenderTextureU
 | `CVRFaceTracking` | Accès aux paramètres de suivi du visage. |
 | `CVRParticleSound` | Joue un son lors d’une collision de particules. |
 
-:::note[À venir dans public-nightly]
-Les membres du tableau ci-dessous sont disponibles dans l’enveloppe de `CVRFaceTracking` depuis le build 27075534 (2026-12-02). En lecture, ils obéissent aux mêmes règles que les propriétés déjà exposées. Les scripts d’avatar, de prop et de monde y ont accès quel que soit le propriétaire du composant, et les scripts d’événement en sont exclus. L’écriture des deux propriétés `PauseBuiltIn` est réservée aux composants qui appartiennent au même contenu que le script (portée `SELF`). La méthode statique est accessible depuis `CCK.CVRFaceTracking`. La page du composant [CVR Face Tracking](/cck/components/cvr-face-tracking) précise le rôle de ces membres.
+L’enveloppe de `CVRFaceTracking` expose les membres ci-dessous en plus des champs habituels du composant. Les scripts d’avatar, de prop et de monde peuvent les lire quel que soit le propriétaire du composant. Les scripts d’événement n’y ont pas accès. L’écriture des deux propriétés `PauseBuiltIn` est réservée aux composants qui appartiennent au même contenu que le script (portée `SELF`). La méthode statique est accessible depuis `CCK.CVRFaceTracking`. La page du composant [CVR Face Tracking](/cck/components/cvr-face-tracking) précise le rôle de ces membres.
 
 | Membre | Description |
 | --- | --- |
@@ -113,8 +110,7 @@ Les membres du tableau ci-dessous sont disponibles dans l’enveloppe de `CVRFac
 | `PauseBuiltInGaze : bool` | En lecture et en écriture. Autorise le composant à suspendre le mouvement intégré des yeux lorsqu’il applique une expression liée à la direction du regard. |
 | `AnySyncExpressions(components, out eyes, out mouth) : bool` | Méthode statique. Renvoie vrai si, lors de sa dernière mise à jour locale, au moins un composant actif de la liste dont le suivi du visage est activé a traité les yeux (`FaceMesh` renseigné, mode Unified Expressions) alors que des données de suivi oculaire étaient disponibles, ou a traité la bouche (dans l’un ou l’autre mode) alors que des données de suivi de la bouche étaient disponibles. `eyes` et `mouth` indiquent quelles parties du visage ont été traitées. Les copies distantes sont exclues. |
 
-Le build 27128313 (2026-12-03) supprime les autres membres introduits par le build 27075534, à savoir `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions` et les membres statiques `AnyBlinkingOverride` et `AnyGazeOverride`. Si un script s’appuie sur ces membres dans le build nocturne précédent, supprimez les références correspondantes.
-:::
+Pour adapter un script écrit pour les builds nocturnes antérieurs à la version 2026.4.0, supprimez les références à `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride` et `AnyGazeOverride`. Ces membres ont été retirés avant la publication de la version stable.
 
 ### Combat et dégâts [#combat--damage]
 

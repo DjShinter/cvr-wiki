@@ -2,7 +2,7 @@
 title: "CVR Movement Parent"
 description: "Pitää pelaajan liikkuvalla alustalla välittämällä pelaajalle alustan nopeuden ja asetuksesta riippuen myös sen kierron."
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
-sourceHash: "affb63474c36"
+sourceHash: "a147799484ed"
 ---
 
 Lisää CVR Movement Parent -komponentti liikkuvan alustan törmäyttimelle, jotta alustalla seisovat pelaajat kulkevat sen mukana. Komponentti välittää pelaajille alustan nopeuden ja asetuksesta riippuen myös sen kierron.
@@ -55,9 +55,7 @@ Kun pelaaja seisoo alustalla, muut pelaajat näkevät hänen pysyvän paikallaan
 
 Pelin luokka perii suhteellisen sijainnin synkronoinnin luokalta `RelativeSyncedBehaviour`. Komponentti asettaa `Start`-metodissa arvon `ApplyRelativeRotation` kentän `orientationMode` perusteella, joten pelaaja kääntyy alustan mukana vain tilassa `RotateWithParent`. Komponentti asettaa myös arvon `OnlyApplyRelativeHeading` todeksi, ellei samassa GameObjectissa ole [Gravity Zone](gravity-zone) -komponenttia. Kun Gravity Zone puuttuu, pelaajalle välittyy vain kierto pystyakselin ympäri. Koko kierto välittyy, jos Gravity Zone on samassa GameObjectissa.
 
-:::note[Tulossa public-nightly-haaraan]
-Buildista 27075534 (2026-12-02) alkaen peli lisää GameObjectin polkuun kunkin suhteellisen synkronoinnin merkinnän indeksin, jos samalla GameObjectilla on useita tällaisia merkintöjä. Merkintä voi olla CVR Movement Parent -komponentti tai **Sit At Position** -toiminnolla luotu istuin. Komponenttien järjestys objektissa määrää siten, minkä tunnisteen kukin merkintä saa. Aiemmin peli laski kaikille merkinnöille tiivisteen samasta polusta ja antoi myöhemmille merkinnöille siirrolla muodostetun varatunnisteen.
-:::
+Eri peliasiakkaat tunnistavat merkinnän samaksi objektin polusta lasketun tiivisteen perusteella. Jos samassa GameObjectissa on useita suhteellisen synkronoinnin merkintöjä (CVR Movement Parent -komponentteja tai Sit At Position -toiminnoilla luotuja istuimia), peli lisää kunkin merkinnän polkuun sen indeksin näiden komponenttien joukossa. Komponenttien järjestys määrää siten kunkin merkinnän tunnisteen. Säilytä järjestys, jotta tunnisteet pysyvät samoina uudelleenjulkaisuissa. Ennen versiota 2026.4.0 peli laski kaikille objektin merkinnöille tiivisteen samasta polusta ja antoi myöhemmille merkinnöille siirrolla muodostetun varatunnisteen.
 
 Käynnistyksen lopuksi komponentti poistaa itsensä, jos se on paikallisen `PlayerSetup`-objektin alla. Se ei siis koskaan toimi paikallisen pelaajan käytössä olevassa avatarissa, mutta muiden pelaajien avatareissa olevat kopiot toimivat.
 

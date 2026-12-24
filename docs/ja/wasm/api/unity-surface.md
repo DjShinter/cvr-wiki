@@ -2,10 +2,10 @@
 title: UnityEngine の公開 API
 description: Unity と TMPro のバインディングの生成方法と命名規則、ワールド専用の API、アクセスチェックとガードによる制限を説明します。
 tags: [wasm, api, unity]
-sourceHash: "a862361b513a"
+sourceHash: "5b05b72aa3d9"
 ---
 
-スクリプトから Unity の型を使うと、その型に対応する自動生成バインダーを経由して呼び出しが行われます。バインド対象の型ごとに `<Type>Links` クラスが 1 つあり、`BindWorld` と `BindProp` がそれぞれ別のリンカーにバインディングを登録します。オブジェクトの生成、グローバル状態の変更、GPU による計算、直接レンダリングはワールド専用のため、利用できる Unity 関数はワールドスクリプトで約 6,970 個、アバターとプロップのスクリプトで約 6,640 個です。呼び出しごとにスコープを確認し、影響が大きい処理では、さらにガードクラスが値を許容範囲に収めたり、無効な値を拒否したりします。
+スクリプトから Unity の型を使うと、その型に対応する自動生成バインダーを経由して呼び出しが行われます。バインド対象の型ごとに `<Type>Links` クラスが 1 つあり、`BindWorld` と `BindProp` がそれぞれ別のリンカーにバインディングを登録します。オブジェクトの生成、グローバル状態の変更、GPU による計算、直接レンダリングはワールド専用のため、利用できる Unity 関数はワールドスクリプトで約 7,100 個、アバターとプロップのスクリプトで約 6,770 個です。呼び出しごとにスコープを確認し、影響が大きい処理では、さらにガードクラスが値を許容範囲に収めたり、無効な値を拒否したりします。
 
 対応する型はすべて[バインディング一覧](bindings-surface.mdx)で確認できます。ここでは、それらの型をスクリプトから利用できる仕組みを説明します。
 
@@ -16,7 +16,7 @@ sourceHash: "a862361b513a"
 | CCK とゲーム | `WasmScripting.Bindings.<Namespace>`（例は `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`） | 型ごとに 1 つの自動生成バインダー |
 | CCK とゲーム | `WasmScripting.Bindings.Manual` | 手書きの `DebugLinks`、`ObjectLinks`、`GameObjectLinks`、`GraphicsBufferLinks` |
 | CCK とゲーム | `WasmScripting` | ガードクラス |
-| ゲームの public-nightly のみ | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Unity 2022 の互換インポート。public-scripting ビルドでは登録されません。 |
+| ゲームのみ | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Unity 2022 の互換インポート。両方のリンカーに登録されます。 |
 
 すべてのバインダーを呼び出す `WasmScripting.Bindings.RegisterBindings` は、ヘッダーに自動生成であることが明記されています。エディター内テストモードでは CCK に含まれるクラスを使ってスクリプトを実行し、ゲームクライアントではゲーム側のクラスを使います。
 
@@ -26,17 +26,17 @@ Unity のバインディングを定義する WASM インポートモジュー�
 
 | インポートモジュール | 関数の数（ワールド用リンカー） |
 | --- | --- |
-| `UnityEngine` | 約 5,110 |
-| `TMPro` | 620 |
-| `UnityEngine.UI` | 558 |
+| `UnityEngine` | 約 5,200 |
+| `TMPro` | 639 |
+| `UnityEngine.UI` | 559 |
 | `UnityEngine.Rendering` | 248 |
-| `UnityEngine.AI` | 203 |
+| `UnityEngine.AI` | 224 |
 | `UnityEngine.Animations` | 137 |
 | `Unity.AI.Navigation` | 71 |
 | `UnityEngine.Playables` | 17 |
 | `UnityEngine.EventSystems` | 6 |
 
-表の集計対象は、ゲームビルドで自動生成される関数です。これに加え、手書きのバインダーが `Debug_fn_Log_1` や `Object_fn_Instantiate_1` などの関数を数個登録します。
+表の集計対象は、[互換インポート](#compatibility-imports)を含む、ゲームビルドで自動生成される関数です。これに加え、手書きのバインダーが `Debug_fn_Log_1` や `Object_fn_Instantiate_1` などの関数を数個登録します。
 
 関数には `<Type>_<kind>_<Member>_<overload>` の形式で名前を付けます。
 
@@ -71,7 +71,7 @@ public static void BindWorld(Linker linker) {
 
 ## ワールド専用の型 [#world-only-types]
 
-`BindProp` が空なのは、`Input`、`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder` の 7 つのバインダーです。手書きの `GraphicsBuffer.SetData` と `GetData` もワールド専用です。以前のビルドでは Unity 2022 の互換バインダーにより、引数が 12 個の `Graphics.DrawMeshInstanced` のオーバーロード（最後の 3 引数が `Camera`、`LightProbeUsage`、`LightProbeProxyVolume`）と `RenderParams.lightProbeProxyVolume` もプロップで使えました。現在のゲームビルドでは互換バインダーを登録しないため、どちらもプロップ用のバインディングがなく、プロップスクリプトから呼び出す `Graphics` の関数はすべてスタブに置き換わります。
+`BindProp` が空なのは、`Input`、`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder` の 7 つのバインダーです。手書きの `GraphicsBuffer.SetData` と `GetData` もワールド専用です。互換バインダーは両方のリンカーに同じ関数を登録するため、これらの型のうち、引数が 12 個の `Graphics.DrawMeshInstanced` のオーバーロード（最後の 3 引数が `Camera`、`LightProbeUsage`、`LightProbeProxyVolume`）と `RenderParams.lightProbeProxyVolume` はプロップでも使えます。プロップでこの `DrawMeshInstanced` のオーバーロードを呼び出す場合、メッシュ、マテリアル、プロパティブロック、カメラ、プローブボリュームは、それぞれスクリプトが属するコンテンツ内にあるか、null である必要があります。プロップでは、`Graphics` のその他の呼び出しと `RenderParams` のすべてのコンストラクターがスタブになります。
 
 ## ワールド専用のメンバー [#world-only-members]
 
@@ -80,7 +80,7 @@ public static void BindWorld(Linker linker) {
 | 分類 | メンバー |
 | --- | --- |
 | オブジェクトの生成 | `Object.Instantiate`（4 つのオーバーロードすべて）と `GameObject.AddComponent`（手書きの `BindWorldOnly`） |
-| オブジェクトの生成 | コンストラクターは `GameObject`、`Material`、`Mesh`、`Texture2D`（すべてのオーバーロード）、`Texture2DArray`、`Texture3D`、`Cubemap`、`CubemapArray`、`RenderTexture`、`CustomRenderTexture`、`AnimationClip`、`AnimatorOverrideController`、`AvatarMask`、`Font`、`TextAsset`、`ComputeBuffer`、`GraphicsBuffer`、`RenderParams` です。`new PhysicMaterial(...)` は以前、互換バインダーを通じてプロップ用にバインドされていました。現在のゲームビルドでは、どのコンテンツ種別にもバインドされません。 |
+| オブジェクトの生成 | コンストラクターは `GameObject`、`Material`、`Mesh`、`Texture2D`（`Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)` を除くすべてのオーバーロード）、`Texture2DArray`、`Texture3D`、`Cubemap`、`CubemapArray`、`RenderTexture`、`CustomRenderTexture`、`AnimationClip`、`AnimatorOverrideController`、`AvatarMask`、`Font`、`TextAsset`、`ComputeBuffer`、`GraphicsBuffer`、`RenderParams` です。互換バインダーは `new PhysicMaterial(...)` と引数が 8 個の `Texture2D` コンストラクターを両方のリンカーに追加するため、この 2 つはプロップでも使えます。 |
 | オブジェクトの生成 | 生成用 API は `Sprite.Create`、`AudioClip.Create`、`RenderTexture.GetTemporary` と `ReleaseTemporary`、`Texture2D.PackTextures`、`Collider2D.CreateMesh` です。 |
 | グローバル状態 | `RenderSettings` のすべてのセッター（フォグ、環境光、スカイボックス、太陽、反射） |
 | グローバル状態 | `Shader.SetGlobal*` |
@@ -148,9 +148,22 @@ val.position = position;
 
 ## 互換インポート [#compatibility-imports]
 
-以前のゲームビルドでは、リンカーで同名の定義を上書きできるようにしたうえで、`Legacy2022Links.Register` を `RegisterWorld` と `RegisterProp` の末尾で呼び出していました。これにより、Unity 2022 のバインダーで使われていた約 130 個のインポート名を定義し直し、以前の公開 API を対象にビルドしたモジュールも引き続きリンクできるようにしていました。対象には `PhysicMaterial_*`（Unity 6 での型名は `PhysicsMaterial`）、`OffMeshLink_*`、`NavMeshLinkInstance_*`、旧来の `Physics2D` と `Rigidbody2D` のメンバー、`TMP_Text` の一部のメンバーが含まれます。この互換バインダーは、当初からゲームにのみ含まれていました。
+CCK の WASM モジュールは Unity 2022 を対象に生成されていますが、ゲームは Unity 6 で動作しており、一部のメンバーの名前やシグネチャが変わっています。`RegisterBindings.RegisterWorld` と `RegisterBindings.RegisterProp` は、リンカーで同名の定義の上書きを許可したうえで、どちらも最後に `WasmScripting.Bindings.Legacy2022.Legacy2022Links.Register` を呼び出します。これにより、ワールド用リンカーとプロップ用リンカーに同じ 134 個の関数が登録されます。このバインダーはゲームにのみ含まれ、public-scripting と public-nightly の両ビルドで登録されます。
 
-このページが対象とする public-scripting ビルドでは互換バインダーの登録が廃止されましたが、public-nightly では引き続き登録されます。CCK の WASM モジュールは今も旧来の名前をインポートしており、public-scripting ではゲームが対応するインポートを空のスタブで補います。そのため、該当の API を使うスクリプトはコンパイルもロードもできますが、呼び出しても何も起きず、既定値だけが返ります。該当する名前と代替 API は[公開されていない API](not-exposed.md#unity-2022-names-the-game-no-longer-binds)で確認できます。
+これらの関数の大半は、Unity 6 のバインダーが定義していないインポートに対応し、名前が変わったメンバーに呼び出しを渡します。
+
+| CCK モジュールでの名前 | ゲームが呼び出すメンバー |
+| --- | --- |
+| `Rigidbody.velocity`、`ArticulationBody.velocity`、`Rigidbody2D.velocity` | `linearVelocity` |
+| `Rigidbody.drag`、`angularDrag`（`Rigidbody2D`、`AreaEffector2D`、`PointEffector2D` の同名メンバーも含む） | `linearDamping`、`angularDamping` |
+| `PhysicMaterial`（コンストラクターとすべてのプロパティ） | `PhysicsMaterial` |
+| `Physics2D.velocityThreshold`（読み取り専用） | `Physics2D.bounceThreshold` |
+
+名前が変わっていないものは、同名のメンバーを呼び出します。対象は `Object.GetInstanceID`、`RaycastHit.colliderInstanceID`、`ColliderHit.instanceID`、`Rigidbody.SetDensity`、`Rigidbody2D.isKinematic`、`Collider2D.usedByComposite`、`ContactFilter2D.NoFilter`、`Light.shape` と `cookieSize`、`ParticleSystem.SetTrails`、`Sprite.GetPhysicsShapeCount` と `GetPhysicsShapePointCount`、`Physics.BakeMesh`、`Physics` と `Physics2D` の `autoSyncTransforms` ゲッター、`Physics2D` の `BoxCastNonAlloc`、`CapsuleCastNonAlloc`、`CircleCastNonAlloc`、`LinecastNonAlloc` と、`RaycastNonAlloc` のオーバーロード 4 つおよび `GetRayIntersectionNonAlloc` のオーバーロード 2 つ、`OffMeshLink`、`OffMeshLinkData.offMeshLink`、`NavMeshLinkInstance.Remove`、`owner`、`valid`、`TMP_Text`、`TMP_Asset`、`TMP_FontAsset`、`TMP_SpriteAsset`、`TMP_CharacterInfo` のメンバーです。ほかにも `TMP_Text.SetText(string, bool)`、`TMP_Dropdown.OptionData(string, Sprite)`、引数が 8 個の `Texture2D` コンストラクター、`BaseMeshEffect.ModifyMesh(Mesh)` の各オーバーロードがあります。`TMP_TextInfo.Clear` と `ClearLineInfo` はバインドされていますが、アクセスチェックだけを行い、データは消去しません。
+
+互換関数のうち 9 個は、モジュールが異なるシグネチャで呼び出すため、自動生成バインダーが定義したバインディングを上書きします。対象は、モジュールでは整数、Unity 6 では浮動小数点数を使う `NavMeshLink.costModifier`、`CommandBuffer` の `EnableKeyword`、`DisableKeyword`、`SetKeyword` のうち `GlobalKeyword` を受け取るオーバーロード、および `GlobalKeyword` のコンストラクター、`Create`、`name`、`ToString` です。モジュールでは `GlobalKeyword` をハンドルとして扱い、互換バインディングもハンドルとして受け取ります。
+
+すべての互換関数にはオーナー条件 `Any` と通常のスコープマスクが適用されます。大半のゲッターは `Self` または `ExternalContent` の対象を受け付けますが、セッターや状態を変更するメソッドには `Self` が必要です。読み取りでも `Self` が必要なものには、`Object.GetInstanceID`、`TMP_Asset` の `hashCode`、`instanceID`、`materialHashCode` の各ゲッター、`TMP_FontAsset.version`、`TMP_SpriteAsset.version` があります。このため、別のプレイヤーや別のプロップに属するオブジェクトに対して `GetInstanceID` を呼び出すと、例外が発生します。アバターでは、アクセスチェックのある他の呼び出しと同様に、これらの関数はすべて例外をスローします。
 
 ## 関連ページ [#related]
 

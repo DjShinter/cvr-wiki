@@ -3,7 +3,7 @@ title: "CVR Interactable"
 description: "Composant polyvalent qui associe des actions à la saisie d’objets, aux collisions, au survol, aux commandes, aux minuteurs, aux expressions cron, aux pointeurs d’interface, aux machines à états, aux événements APF et aux changements de tampons de variables."
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
-sourceHash: "18ca522b30ff"
+sourceHash: "f4bdbdd93eed"
 ---
 
 Le composant CVR Interactable permet de créer des interactions et des automatismes dans les props et les mondes sans écrire de script. Il contient une liste de déclencheurs, chacun associé à une ou plusieurs actions qui s’exécutent lorsque l’événement configuré survient, par exemple un clic, la saisie d’un objet, une collision, l’expiration d’un minuteur, une commande ou un changement de variable. Ces actions permettent notamment de changer l’état d’activation d’objets, de régler des paramètres de l’Animator, de téléporter un joueur ou de le faire asseoir, d’appeler des méthodes et de modifier des tampons de variables.
@@ -82,7 +82,7 @@ Dans les modes réservés au propriétaire, le joueur autorisé à déclencher l
 | On Variable Buffer Update | Un [CVR Variable Buffer](cvr-variable-buffer) change de valeur. | Value (le tampon) |
 | On Variable Buffer Comparison | Un tampon change de valeur et la comparaison est vraie. | Type, Value 1, Comparator, Value 2 |
 | On Cron | La date et l’heure correspondent à la planification. Voir la [syntaxe de cron](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
-| On Pointer Enter / Exit | Un [CVR Pointer](cvr-pointer) entre dans le volume de déclenchement ou en sort. Fonctionne avec les pointeurs ajoutés manuellement et ceux que le jeu génère pour les avatars. | Allowed Pointers, Allowed Types |
+| On Pointer Enter / Exit | Un collider muni d’un [CVR Pointer](cvr-pointer) entre dans ce collider de déclenchement ou en sort. Voir [Déclencheurs de pointeur](#pointer-triggers). | Allowed Pointers, Allowed Types |
 | On World Trigger | L’Inspector indique que ce déclencheur reste à implémenter. | Trigger Index |
 | On Custom Trigger | Un UnityEvent, un événement d’animation ou un script appelle `CustomTrigger`. | |
 | On Input Down / Up | Un joueur appuie sur la touche ou la commande configurée, ou la relâche. | Interaction Filter, Interaction Input, Interaction Input Modifier |
@@ -90,6 +90,10 @@ Dans les modes réservés au propriétaire, le joueur autorisé à déclencher l
 | On Became Visible / Invisible | Le Renderer de ce GameObject devient visible pour une caméra ou cesse d’être visible. Nécessite un Renderer. | |
 | On State Machine Enter / Exit | Un `StateMachineCallbackSender` placé sur un état d’un Animator situé plus haut dans la hiérarchie signale l’entrée dans l’état ou sa sortie. | State Tag (si le champ est vide, tous les états correspondent) |
 | On Unity UI Pointer Down / Up / Enter / Exit | Un événement de pointeur Unity UI se produit sur cet élément d’interface. | |
+
+### Déclencheurs de pointeur [#pointer-triggers]
+
+On Pointer Enter et On Pointer Exit reposent toujours sur les fonctions de rappel des colliders de déclenchement de Unity. Ils se déclenchent donc uniquement lorsque l’objet pointeur possède un collider activé. Le système [CVR Pointer](/cck/components/cvr-pointer) peut désormais fonctionner sans collider. Les pointeurs générés pour les avatars en sont dépourvus et n’activent jamais ces déclencheurs. Sauf si le même GameObject porte un CVR Pickup Object, un CVR Interactable, un Physics Influencer ou un CVR Movement Parent, le jeu désactive au chargement le collider d’un pointeur ajouté manuellement. La comparaison de Allowed Types avec le champ `type` du pointeur tient compte de la casse, contrairement à celle du système de pointeurs.
 
 ### Comparaison de tampons de variables [#variable-buffer-comparison]
 
@@ -124,13 +128,9 @@ Chaque déclencheur exécute une série d’opérations, dont la plupart s’app
 | Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Téléporte le joueur à la position et à la rotation de la destination. |
 | Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Fait asseoir le joueur. Sitting Location sert d’origine à l’animation et Exit Location détermine où le joueur se retrouve en quittant le siège. Lock Controls transmet ses commandes de conduite à un [CVR Movement Driver](cvr-movement-driver) ou à un contrôleur de moyeu de roue situé au-dessus du siège dans la hiérarchie. |
 
-:::note[À venir dans public-nightly]
-Depuis le build 27075534 (2026-12-02), chaque action Sit At Position utilise le siège qu’elle a créé. Auparavant, lorsque plusieurs actions désignaient le même objet dans le champ Sitting Location, elles installaient toutes le joueur sur le premier siège de cet objet, dont elles reprenaient l’animation et la position de sortie définie dans Exit Location. Si ces actions appartenaient à des composants CVR Interactable différents, elles reprenaient aussi les événements du premier siège.
-:::
+Chaque action Sit At Position utilise le siège qu’elle a créé. Si plusieurs actions partagent le même objet dans Sitting Location, chacune conserve donc sa propre position de sortie (Exit Location), son animation et ses événements de siège. Avant la version 2026.4.0, toutes installaient le joueur sur le premier siège de cet objet.
 
-:::note[À venir dans public-nightly]
-Depuis le build 27075534 (2026-12-02), les autres joueurs voient aussi l’animation définie dans Overwrite Sit Animation. Leur client applique le clip du siège à l’emplacement `LocSitting` de l’avatar du joueur assis et le réapplique si cet avatar se charge ou change pendant que le joueur est assis. Si une emote est en cours et que le client distant ne trouve aucun siège actif pour ce joueur (siège absent, invalide ou désactivé), l’avatar suit la pose transmise par le joueur au lieu de rester piloté uniquement par l’animation.
-:::
+Les autres joueurs voient aussi l’animation définie dans Overwrite Sit Animation. Leur client applique le clip du siège à l’emplacement `LocSitting` de l’avatar du joueur assis et le réapplique si cet avatar se charge ou change pendant que le joueur est assis (voir [Emplacements de remplacement et couches](/avatars/override-slots-and-layers/)).
 
 ### Animator [#animator]
 

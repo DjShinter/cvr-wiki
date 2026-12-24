@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "Nagtatakda ng mga value ng material property sa isa o higit pang Renderer mula sa mga slot na puwedeng i-animate, hanggang 16 na material bawat component."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "832fd6a703a7"
+sourceHash: "ae755ef83581"
 ---
 
 May 16 na slot sa CVR Material Driver na puwedeng i-animate, at bawat slot ay may apat na float. Bina-bind ang bawat slot sa iisang property ng isang material sa Renderer, kaya maaaring kontrolin ng animation ang isang material lamang sa mesh kahit iisa ang shader na ginagamit ng ilang material nito.
@@ -44,9 +44,7 @@ Sa bawat `Update`, natatanggap ng bawat natitirang task ang mga value ng slot ni
 
 Direktang nagsusulat ang laro sa shared na material ng renderer kaya hindi nito kailangang tawagin ang `Renderer.materials` at hindi gumagawa ng hiwalay na kopya para sa bawat renderer na kinokontrol. Dahil dito, makikita rin ang pagbabago sa iba pang renderer sa parehong content na gumagamit ng material na iyon.
 
-:::note[Mga paparating na pagbabago sa public-nightly]
-Mula sa build 26961388 (2026-11-27), hindi na gumagawa ang laro ng sariling kopya ng bawat material para sa bawat avatar at prop na naka-load. Naka-enable bilang default ang experimental na setting na `ExperimentalContentFilterMinimalInstancing`. Habang naka-enable ito, kinokopya lamang ang material kung gumagamit ito ng render texture, kung may Lua o WASM script ang content, o kung pinapalitan ng content filter ng manlalarong nakakakita sa avatar o prop ang mga shader ng content. Sa ibang sitwasyon, ang asset mula sa bundle ang nagsisilbing shared na material para sa lahat ng naka-load na kopya ng parehong avatar o prop. Dahil sa shared na material nagsusulat ang CVR Material Driver, maaaring lumitaw ang mga value sa lahat ng kopya ng avatar o prop na iyon sa instance, kahit sa isang kopya lamang itinakda ng Animator ang mga value.
-:::
+Hindi gumagawa ang laro ng sariling kopya ng bawat material para sa bawat avatar at prop na naka-load. Naka-enable bilang default ang experimental na setting na `ExperimentalContentFilterMinimalInstancing`. Habang naka-enable ito, kinokopya lamang ang material kung gumagamit ito ng render texture, kung may Lua o WASM script ang content, o kung pinapalitan ng content filter ng manlalarong nakakakita sa avatar o prop ang mga shader ng content. Sa ibang sitwasyon, ang asset mula sa bundle ang nagsisilbing shared na material para sa lahat ng naka-load na kopya ng parehong avatar o prop. Dahil sa shared na material nagsusulat ang CVR Material Driver, maaaring lumitaw ang mga value sa lahat ng kopya ng avatar o prop na iyon sa instance, kahit sa isang kopya lamang itinakda ng Animator ang mga value. Bago ang 2026.4.0, may sariling mga material ang bawat naka-load na kopya kaya hindi lumalabas sa ibang kopya ang pagbabago.
 
 ## Mga kaugnay na pahina [#related]
 

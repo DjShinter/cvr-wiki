@@ -2,10 +2,10 @@
 title: UnityEngine 바인딩 목록
 description: Unity와 TMPro 바인딩의 생성 방식과 이름 규칙, 월드 전용 바인딩, 접근 검사와 가드의 제한을 설명합니다.
 tags: [wasm, api, unity]
-sourceHash: "a862361b513a"
+sourceHash: "5b05b72aa3d9"
 ---
 
-스크립트가 Unity 타입의 멤버를 호출하면 자동 생성된 바인더를 거칩니다. 바인딩된 타입마다 `<Type>Links` 클래스가 하나씩 있으며, 이 클래스의 `BindWorld`와 `BindProp` 메서드는 서로 다른 두 링커에 바인딩을 등록합니다. 스크립트에서 쓸 수 있는 Unity 함수는 월드에서 약 6,970개, 아바타와 프롭에서 약 6,640개입니다. 오브젝트 생성, 전역 상태 변경, GPU 연산, 직접 렌더링 기능은 월드에만 제공되기 때문에 차이가 납니다. 모든 호출에서 대상의 범위를 검사하며, 별도 제한이 필요한 호출은 가드 클래스를 통해 값을 허용 범위로 조정하거나 거부합니다.
+스크립트가 Unity 타입의 멤버를 호출하면 자동 생성된 바인더를 거칩니다. 바인딩된 타입마다 `<Type>Links` 클래스가 하나씩 있으며, 이 클래스의 `BindWorld`와 `BindProp` 메서드는 서로 다른 두 링커에 바인딩을 등록합니다. 스크립트에서 쓸 수 있는 Unity 함수는 월드에서 약 7,100개, 아바타와 프롭에서 약 6,770개입니다. 오브젝트 생성, 전역 상태 변경, GPU 연산, 직접 렌더링 기능은 월드에만 제공되기 때문에 차이가 납니다. 모든 호출에서 대상의 범위를 검사하며, 별도 제한이 필요한 호출은 가드 클래스를 통해 값을 허용 범위로 조정하거나 거부합니다.
 
 바인딩된 타입 전체는 [바인딩 목록](bindings-surface.mdx)에 있으며, 이 문서에서는 그 바인딩이 어떻게 동작하는지 설명합니다.
 
@@ -16,7 +16,7 @@ sourceHash: "a862361b513a"
 | CCK와 게임 | `WasmScripting.Bindings.<Namespace>`(예: `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`) | 타입당 하나씩 자동 생성되는 바인더 |
 | CCK와 게임 | `WasmScripting.Bindings.Manual` | 직접 구현한 `DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks` |
 | CCK와 게임 | `WasmScripting` | 가드 클래스 |
-| 게임의 public-nightly 브랜치 | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Unity 2022 호환 임포트를 제공하며, public-scripting 빌드에서는 이 임포트를 등록하지 않습니다. |
+| 게임 전용 | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | 두 링커에 등록되는 Unity 2022 호환 임포트 |
 
 `WasmScripting.Bindings.RegisterBindings`는 모든 바인더를 호출하며, 코드 헤더에는 이 코드가 자동 생성되었다고 표시합니다. CCK에는 에디터 테스트 모드에서 스크립트를 실행할 수 있도록 같은 코드가 별도로 들어 있으며, 클라이언트에서는 게임에 포함된 코드를 실행합니다.
 
@@ -26,17 +26,17 @@ Unity 바인딩을 정의하는 WASM 임포트 모듈의 이름은 해당 .NET �
 
 | 임포트 모듈 | 함수 수 (월드 링커) |
 | --- | --- |
-| `UnityEngine` | 약 5,110개 |
-| `TMPro` | 620개 |
-| `UnityEngine.UI` | 558개 |
+| `UnityEngine` | 약 5,200개 |
+| `TMPro` | 639개 |
+| `UnityEngine.UI` | 559개 |
 | `UnityEngine.Rendering` | 248개 |
-| `UnityEngine.AI` | 203개 |
+| `UnityEngine.AI` | 224개 |
 | `UnityEngine.Animations` | 137개 |
 | `Unity.AI.Navigation` | 71개 |
 | `UnityEngine.Playables` | 17개 |
 | `UnityEngine.EventSystems` | 6개 |
 
-표에는 게임 빌드에서 자동 생성되는 함수만 집계했으며, 직접 구현한 바인더는 `Debug_fn_Log_1`, `Object_fn_Instantiate_1` 같은 함수를 몇 개 더 등록합니다.
+표에 표시된 함수 수는 게임 빌드에서 자동 생성되는 함수와 [호환 임포트](#compatibility-imports)를 집계한 값입니다. 직접 구현한 바인더는 `Debug_fn_Log_1`, `Object_fn_Instantiate_1` 같은 함수를 몇 개 더 등록합니다.
 
 바인더는 각 함수에 `<Type>_<kind>_<Member>_<overload>` 형식으로 이름을 붙입니다.
 
@@ -71,7 +71,7 @@ public static void BindWorld(Linker linker) {
 
 ## 월드 전용 타입 [#world-only-types]
 
-`BindProp` 메서드가 비어 있는 바인더는 `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`에 해당하는 일곱 개이며, 직접 구현한 `GraphicsBuffer.SetData`와 `GetData`도 월드에서만 쓸 수 있습니다. 이전 빌드에서는 Unity 2022 호환 바인더가 인수 12개를 받는 `Graphics.DrawMeshInstanced` 오버로드(마지막 세 인수는 `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`)와 `RenderParams.lightProbeProxyVolume`을 프롭에도 제공했습니다. 현재 게임 빌드는 호환 바인더를 등록하지 않아 두 멤버 모두 바인딩되지 않으며, 프롭에서 `Graphics`의 함수를 호출하면 언제나 스텁이 실행됩니다.
+`BindProp` 메서드가 비어 있는 바인더는 `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`에 해당하는 일곱 개이며, 직접 구현한 `GraphicsBuffer.SetData`와 `GetData`도 월드에서만 쓸 수 있습니다. 호환 바인더는 같은 함수를 두 링커에 등록하므로 인수 12개를 받는 `Graphics.DrawMeshInstanced` 오버로드(마지막 세 인수는 `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`)와 `RenderParams.lightProbeProxyVolume`은 프롭에서도 사용할 수 있습니다. 프롭에서 이 `DrawMeshInstanced` 오버로드를 호출할 때는 메시, 머티리얼, 프로퍼티 블록, 카메라, 프로브 볼륨이 각각 스크립트가 속한 콘텐츠 안에 있거나 null이어야 합니다. 프롭에서 나머지 `Graphics` 호출과 모든 `RenderParams` 생성자는 스텁으로 동작합니다.
 
 ## 월드 전용 멤버 [#world-only-members]
 
@@ -80,7 +80,7 @@ public static void BindWorld(Linker linker) {
 | 분류 | 멤버 |
 | --- | --- |
 | 오브젝트 생성 | `Object.Instantiate`의 오버로드 네 개 전체와 `GameObject.AddComponent`(직접 구현한 `BindWorldOnly` 바인딩) |
-| 오브젝트 생성 | `GameObject`, `Material`, `Mesh`, `Texture2D`(모든 오버로드), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer`, `RenderParams`의 생성자. 이전에는 호환 바인더를 통해 프롭에서도 `new PhysicMaterial(...)`을 사용할 수 있었지만, 현재 게임 빌드에서는 어느 링커에도 등록하지 않습니다. |
+| 오브젝트 생성 | `GameObject`, `Material`, `Mesh`, `Texture2D`(`Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`을 제외한 모든 오버로드), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer`, `RenderParams`의 생성자. 호환 바인더는 `new PhysicMaterial(...)`과 인수 8개를 받는 `Texture2D` 생성자를 두 링커에 모두 등록하므로 프롭에서도 사용할 수 있습니다. |
 | 오브젝트 생성 | 팩터리 메서드인 `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary`와 `ReleaseTemporary`, `Texture2D.PackTextures`, `Collider2D.CreateMesh` |
 | 전역 상태 | `RenderSettings`의 모든 설정자(안개, 환경광, 스카이박스, 태양, 반사) |
 | 전역 상태 | `Shader.SetGlobal*` |
@@ -148,9 +148,22 @@ val.position = position;
 
 ## Unity 2022 호환 임포트 [#compatibility-imports]
 
-이전 게임 빌드에서는 `RegisterWorld`와 `RegisterProp`의 마지막 단계에서 `Legacy2022Links.Register`로 호환 바인더를 등록했으며, 링커가 기존 정의를 덮어쓸 수 있도록 했습니다. 이 바인더는 이전 바인딩으로 빌드한 모듈도 계속 링크할 수 있게 Unity 2022 바인더의 임포트 이름 약 130개를 정의했습니다. 여기에는 `PhysicMaterial_*` 계열(Unity 6의 타입 이름은 `PhysicsMaterial`), `OffMeshLink_*`, `NavMeshLinkInstance_*`, 이전 `Physics2D`와 `Rigidbody2D` 멤버, 여러 `TMP_Text` 멤버가 포함됩니다. 이 호환 바인더는 게임에만 들어 있었으며 CCK에는 포함된 적이 없습니다.
+CCK WASM 모듈은 Unity 2022를 기준으로 생성되었지만, 게임은 Unity 6에서 실행되며 이 버전에서는 일부 멤버의 이름이나 시그니처가 달라졌습니다. `RegisterBindings.RegisterWorld`와 `RegisterBindings.RegisterProp`은 링커가 기존 정의를 덮어쓸 수 있도록 설정한 상태에서 마지막에 `WasmScripting.Bindings.Legacy2022.Legacy2022Links.Register`를 호출합니다. 이렇게 월드 링커와 프롭 링커에 같은 함수 134개를 등록합니다. 이 바인더는 게임에만 포함되며, public-scripting과 public-nightly 빌드 모두에서 등록됩니다.
 
-이 위키에서 다루는 public-scripting 빌드에서는 호환 바인더를 더 이상 등록하지 않지만, public-nightly에서는 계속 등록합니다. CCK WASM 모듈이 여전히 이 이름들을 임포트하므로 게임은 해당 임포트를 빈 스텁으로 채웁니다. 따라서 이런 이름을 사용하는 스크립트도 컴파일과 로드는 되지만, 호출하면 아무 동작도 하지 않고 기본값만 반환합니다. 해당 임포트 이름과 대체 API는 [노출되지 않은 API](not-exposed.md#unity-2022-names-the-game-no-longer-binds)에 정리되어 있습니다.
+이 함수의 대부분은 Unity 6 바인더에 정의가 없는 임포트를 처리하며, 이름이 바뀐 멤버로 호출을 전달합니다.
+
+| CCK 모듈의 이름 | 게임이 호출하는 멤버 |
+| --- | --- |
+| `Rigidbody.velocity`, `ArticulationBody.velocity`, `Rigidbody2D.velocity` | `linearVelocity` |
+| `Rigidbody.drag`, `angularDrag`(`Rigidbody2D`, `AreaEffector2D`, `PointEffector2D`에도 해당) | `linearDamping`, `angularDamping` |
+| `PhysicMaterial`(생성자와 모든 속성) | `PhysicsMaterial` |
+| `Physics2D.velocityThreshold`(읽기 전용) | `Physics2D.bounceThreshold` |
+
+나머지 함수는 이름이 같은 멤버를 호출합니다. 여기에는 `Object.GetInstanceID`, `RaycastHit.colliderInstanceID`, `ColliderHit.instanceID`, `Rigidbody.SetDensity`, `Rigidbody2D.isKinematic`, `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `Light.shape`과 `cookieSize`, `ParticleSystem.SetTrails`, `Sprite.GetPhysicsShapeCount`와 `GetPhysicsShapePointCount`, `Physics.BakeMesh`, `Physics`와 `Physics2D`의 `autoSyncTransforms` 읽기 접근자가 포함됩니다. `Physics2D`의 캐스트 메서드인 `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc`, `LinecastNonAlloc`과 `RaycastNonAlloc` 오버로드 4개, `GetRayIntersectionNonAlloc` 오버로드 2개도 여기에 해당합니다. 그 밖에 `OffMeshLink`, `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner`, `valid`, `TMP_Text`, `TMP_Asset`, `TMP_FontAsset`, `TMP_SpriteAsset`, `TMP_CharacterInfo`의 멤버와 일부 오버로드(`TMP_Text.SetText(string, bool)`, `TMP_Dropdown.OptionData(string, Sprite)`, 인수 8개를 받는 `Texture2D` 생성자, `BaseMeshEffect.ModifyMesh(Mesh)`)가 있습니다. `TMP_TextInfo.Clear`와 `ClearLineInfo`도 바인딩되지만 접근 검사만 수행하므로 데이터를 지우지 않습니다.
+
+모듈이 다른 시그니처로 호출하는 함수 9개는 자동 생성된 바인더의 기존 정의를 덮어씁니다. 여기에는 모듈에서 정수이고 Unity 6에서는 부동 소수점 값인 `NavMeshLink.costModifier`, `GlobalKeyword`를 인수로 받는 `CommandBuffer`의 `EnableKeyword`, `DisableKeyword`, `SetKeyword` 오버로드, `GlobalKeyword`의 생성자와 `Create`, `name`, `ToString`이 포함됩니다. 모듈은 `GlobalKeyword`를 핸들로 표현하며, 호환 함수도 이를 핸들로 처리합니다.
+
+모든 호환 함수는 소유자 조건으로 `Any`를 사용하고 일반적인 범위 마스크를 적용합니다. 대부분의 읽기 접근자는 `Self` 또는 `ExternalContent` 범위의 대상을 허용하며, 설정자와 상태를 변경하는 메서드는 `Self` 범위의 대상만 허용합니다. 일부 읽기 호출도 `Self`가 필요합니다. `Object.GetInstanceID`, `TMP_Asset`의 `hashCode`, `instanceID`, `materialHashCode` 읽기 접근자, `TMP_FontAsset.version`, `TMP_SpriteAsset.version`이 여기에 해당합니다. 따라서 다른 플레이어 또는 다른 프롭의 오브젝트에 `GetInstanceID`를 호출하면 예외가 발생합니다. 아바타에서는 접근 검사를 거치는 다른 호출과 마찬가지로 이 함수도 모두 예외를 발생시킵니다.
 
 ## 관련 문서 [#related]
 

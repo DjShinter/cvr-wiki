@@ -2,14 +2,14 @@
 title: WASM-exempel för avatarer
 description: Möjligheter och begränsningar för WASM-skript på avatarer i den aktuella spelbuilden, med lösningar för sådant som avatarskripten ännu inte kan göra.
 tags: [wasm, examples, avatar]
-sourceHash: "86c3497fd889"
+sourceHash: "d8da6dcc54a7"
 ---
 
 Ett avatarskript körs på varje klient som läser in avataren, inklusive klienten för spelaren som bär den. Avatarmoduler använder samma uppsättning bindningar som props, vilket innebär att `FileStorage`, `WorldPermissions`, `WorldSettings` och `World` är tomma stubbar. I den aktuella spelbuilden saknar avatarens rotobjekt dessutom skriptkontext helt, så alla anrop som gör en åtkomstkontroll kastar undantag. Gå igenom begränsningarna i nästa avsnitt innan ett skript läggs till på en avatar.
 
 ## Skriptstöd i 4.0.3-Preview.2-WASM [#current-state-on-403-preview2-wasm]
 
-I den aktuella spelbuilden tilldelar `CVRScriptContext` bara skriptkontext till rotobjekt med `CVRSpawnable` (prop) eller `CVRWorld` (värld). När rotobjektet har `CVRAvatar` blir både objektkontexten och ägarkontexten `None`. Alla bindningar som gör en åtkomstkontroll kastar då `WasmAccessDeniedException`, eftersom `None` inte uppfyller något krav på ägarkontext, inte ens `Any`.
+I den aktuella spelbuilden (public-scripting 2026-12-08, build 27217775, den stabila versionen 2026.4.0 med skriptstöd) tilldelar `CVRScriptContext` bara skriptkontext till rotobjekt med `CVRSpawnable` (prop) eller `CVRWorld` (värld). När rotobjektet har `CVRAvatar` blir både objektkontexten och ägarkontexten `None`. Alla bindningar som gör en åtkomstkontroll kastar då `WasmAccessDeniedException`, eftersom `None` inte uppfyller något krav på ägarkontext, inte ens `Any`.
 
 I Unity gäller det alla medlemmar utom `Debug.Log*`, `Object.ToString` och `Object.GetHashCode`. Det innebär att exempelvis `transform.position`, `Time.time` och `GetComponent` kastar undantag, liksom CVR-anrop med åtkomstkontroll, däribland `Player.GetUsername`, `LocalPlayer.Respawn` och `Avatar.SetCollisionExcludeLayers`. Eftersom objekt i avataren inte räknas till åtkomstomfånget `Self` stoppas även skrivningar till avatarens egna barnobjekt, som `GameObject.SetActive`. `WasmUtils.GetOwnerContext()` returnerar `None` där ägarkontexten annars skulle vara `Self` eller `Other`.
 
@@ -29,7 +29,7 @@ För att avgöra om den lokala spelaren bär avataren använder skriptet `WasmUt
 
 ## Funktioner som saknas i avatarskript [#what-avatar-scripts-cannot-do]
 
-Eftersom `FileStorage`, `WorldPermissions`, `WorldSettings` och `World` saknar bindningar för avatarer får anrop till dem ingen effekt och ger inget fel. Avatarskript har heller ingen tillgång till Unity-typer som bara fungerar i världar (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`).
+Eftersom `FileStorage`, `WorldPermissions`, `WorldSettings` och `World` saknar bindningar för avatarer får anrop till dem ingen effekt och ger inget fel. Avatarskript har heller ingen tillgång till Unity-typer som bara fungerar i världar (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`). Den överlagring av `Graphics.DrawMeshInstanced` som finns i proplänkaren och `RenderParams.lightProbeProxyVolume` har båda åtkomstkontroll. Anropen kastar därför undantag i avatarskript, precis som anrop med namn från Unity 2022 som nu fungerar i props (`Rigidbody.velocity`, `PhysicMaterial` med flera).
 
 Kontrollen av åtkomstomfånget hindrar avatarskript från att ändra objekt utanför avatarens egen hierarki. Avatarskript får heller aldrig händelsen `OnWorldPermissionsChanged`, eftersom den bara utlöses i virtuella maskiner för världar.
 

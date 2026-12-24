@@ -2,7 +2,7 @@
 title: "CVR Movement Parent"
 description: "Holder spilleren på en plattform i bevegelse og overfører plattformens hastighet og eventuelt rotasjonen."
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
-sourceHash: "affb63474c36"
+sourceHash: "a147799484ed"
 ---
 
 Med en CVR Movement Parent-komponent på samme GameObject som plattformens collider følger spillerne med når plattformen beveger seg. Så lenge de står på plattformen, arver de hastigheten og kan også rotere sammen med den.
@@ -55,9 +55,7 @@ Så lenge en spiller står på plattformen, ser andre spillere posisjonen i forh
 
 Spillklassen arver fra `RelativeSyncedBehaviour`, som synkroniserer spillerens posisjon i forhold til plattformen. Ved `Start` setter klassen `ApplyRelativeRotation` ut fra `orientationMode`, slik at spilleren bare arver rotasjonen med `RotateWithParent`. Klassen setter også `OnlyApplyRelativeHeading` til sann med mindre samme GameObject har en [Gravity Zone](gravity-zone)-komponent. Uten sonen arver spilleren bare rotasjonen rundt oppaksen (yaw), mens en slik sone gjør at hele rotasjonen følger med.
 
-:::note[Kommer i public-nightly]
-Fra og med build 27075534 (2026-12-02) avgjør komponentrekkefølgen hvilke ID-er markører for relativ synkronisering får når flere av dem ligger på samme GameObject. Det gjelder CVR Movement Parent-komponenter og seter som opprettes med handlingen Sit At Position. Når spillet genererer en ID, føyer det markørens indeks blant disse komponentene til objektstien. Tidligere brukte spillet samme sti til å beregne hashverdien for alle markørene, og markørene etter den første fikk en forskjøvet ID.
-:::
+ID-en som knytter en markør til samme objekt på alle klienter, er en hashverdi av objektstien. Hvis et GameObject har flere markører for relativ synkronisering, for eksempel CVR Movement Parent-komponenter eller seter fra Sit At Position-handlinger, føyer spillet hver markørs indeks blant disse komponentene til stien. Komponentrekkefølgen på objektet avgjør dermed hvilken ID hver markør får. Behold rekkefølgen hvis du vil at ID-ene skal være stabile mellom opplastinger. Før 2026.4.0 brukte spillet samme objektsti til å beregne hashverdien for alle markørene på objektet og ga markørene etter den første en forskjøvet ID.
 
 Til slutt fjerner komponenten seg selv hvis den ligger under den lokale `PlayerSetup`, slik at den aldri kjører på avataren til den lokale spilleren. Kopier på avatarene til spillere på andre klienter fungerer fortsatt.
 

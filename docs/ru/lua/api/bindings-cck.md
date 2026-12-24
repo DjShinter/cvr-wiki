@@ -3,7 +3,7 @@ title: "Привязки CCK и RCC"
 description: "Доступ из Lua к компонентам CCK и типам Realistic Car Controller в ChilloutVR через модули CVR.CCK и RCC."
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
-sourceHash: "3e9728a02135"
+sourceHash: "fd579258c6b3"
 ---
 
 Для работы с компонентами CCK и транспортом из Lua доступны два модуля. Вызов `require("CVR.CCK")` открывает доступ к 83 типам компонентов CCK, их перечислениям и нескольким конструкторам, а `require("RCC")` предоставляет 20 типов Realistic Car Controller. При переносе старого скрипта учтите, что в текущей сборке игры больше недоступны `CVRAvatarPickupMarker`, `SpawnablePickupMarker` и свойство видеопроигрывателя `ControlPermission`.
@@ -58,9 +58,7 @@ CCK = require("CVR.CCK")
 | `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Управляют материалами и шейдерами во время выполнения (`Type`). |
 | `CVRCustomRenderTextureUpdater` | Обновляет Custom Render Texture. |
 
-:::note[Предстоящие изменения в ветке public-nightly]
-Со сборки 27128313 (2026-12-03) у обёртки `CVRCustomRenderTextureUpdater` есть свойство `updatePeriod : float`, которое задаёт интервал между обновлениями в секундах. При значении `0` текстура обновляется каждый кадр. Скрипты аватаров, предметов и миров могут читать это свойство независимо от владельца компонента. Скриптам событий чтение недоступно. Запись разрешена только для компонентов того же контента, в котором работает скрипт (область доступа `SELF`). См. страницу компонента [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
-:::
+У обёртки `CVRCustomRenderTextureUpdater` есть свойство `updatePeriod : float`, которое задаёт интервал между обновлениями в секундах. При значении `0` текстура обновляется каждый кадр. Скрипты аватаров, предметов и миров могут читать это свойство независимо от владельца компонента. Скриптам событий чтение недоступно. Запись разрешена только для компонентов того же контента, в котором работает скрипт (область доступа `SELF`). См. страницу компонента [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 
 ### Взаимодействие [#interaction]
 
@@ -104,8 +102,7 @@ CCK = require("CVR.CCK")
 | `CVRFaceTracking` | Доступ к параметрам отслеживания мимики. |
 | `CVRParticleSound` | Воспроизводит звук при столкновении частиц. |
 
-:::note[Предстоящие изменения в ветке public-nightly]
-В сборке 27075534 (2026-12-02) в обёртку `CVRFaceTracking` добавлены члены из таблицы ниже. Как и в случае с прежними свойствами обёртки, скрипты аватаров, предметов и миров могут читать данные независимо от владельца компонента, а скриптам событий чтение недоступно. Оба свойства `PauseBuiltIn` можно менять только у компонентов того же контента, в котором работает скрипт (область доступа `SELF`). Статический метод вызывается через `CCK.CVRFaceTracking`. Назначение этих свойств и метода описано на странице компонента [CVR Face Tracking](/cck/components/cvr-face-tracking).
+Помимо обычных полей компонента, обёртка `CVRFaceTracking` содержит члены из таблицы ниже. Скрипты аватаров, предметов и миров могут читать их независимо от владельца компонента. Скриптам событий чтение недоступно. Оба свойства `PauseBuiltIn` можно менять только у компонентов того же контента, в котором работает скрипт (область доступа `SELF`). Статический метод вызывается через `CCK.CVRFaceTracking`. Назначение этих свойств и метода описано на странице компонента [CVR Face Tracking](/cck/components/cvr-face-tracking).
 
 | Член типа | Описание |
 | --- | --- |
@@ -113,8 +110,7 @@ CCK = require("CVR.CCK")
 | `PauseBuiltInGaze : bool` | Чтение и запись. Определяет, может ли компонент приостанавливать встроенное движение глаз, если у него настроено сопоставление выражения для направления взгляда. |
 | `AnySyncExpressions(components, out eyes, out mouth) : bool` | Статический метод. Возвращает истину, если хотя бы один активный компонент из списка с включённым отслеживанием мимики при последнем локальном обновлении обработал данные отслеживания глаз (режим Unified Expressions с заданным `FaceMesh`) или рта (любой режим). Значения `eyes` и `mouth` показывают, какие данные были обработаны. Удалённые копии не учитываются. |
 
-Остальные члены, появившиеся в сборке 27075534, удалены в сборке 27128313 (2026-12-03). Это `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions` и статические методы `AnyBlinkingOverride` и `AnyGazeOverride`. Удалите обращения к ним из скриптов, в которых они использовались на предыдущей ночной сборке.
-:::
+Если скрипт написан для ночных сборок до версии 2026.4.0, удалите обращения к `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride` и `AnyGazeOverride`. Эти члены были удалены до выхода стабильной версии.
 
 ### Бой и урон [#combat--damage]
 

@@ -3,7 +3,7 @@ title: Behörigheter och åtkomstkontroll
 description: Åtkomsten för WASM-skript i CVR styrs av världslänkaren eller proplänkaren och av hur varje bindning kontrollerar ägarkontext och åtkomstomfång.
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "92bc3c43b6a5"
+sourceHash: "12ac8b74d05c"
 ---
 
 Åtkomsten för ett WASM-skript avgörs i två steg. Först styr innehållstypen vilken länkare som används, vilket innebär att API:er som bara fungerar i världar saknas för props och avatarer. I nästa steg jämför `WasmAccessManager.CheckAccess` skriptets ägarkontext och målobjektets åtkomstomfång med bindningens hårdkodade masker. Om ägarkontexten eller åtkomstomfånget inte matchar sin mask kastas `WasmAccessDeniedException`.
@@ -43,7 +43,7 @@ Kontexterna representeras av `CVRScriptObjectContext` och de tillhörande upprä
 Värdet `Avatar` har tagits bort ur `CVRScriptObjectContext`, men objektkontexten avgör fortfarande vilken beräkningsbudget som gäller (se [Begränsningar](limits.md#compute-budget)).
 
 :::caution[Avatarskript i den aktuella spelbuilden]
-Avatarens rotobjekt ger skriptet ägarkontexten `None`. Värdet `None` matchar ingen ägarmask, inte ens `Any`, så i public-scripting från 2026-11-28 (build 27001621) misslyckas alla anrop från avatarskript till bindningar som kör `CheckAccess`. Bindningar utan den kontrollen går fortfarande att anropa från avatarskript. Dit hör nätverksanropen och de flesta av CVR:s läsmetoder, som `Player.GetAllPlayers` och `Avatar.GetWearer`. I de genererade Unity-bindningarna kastar även enkla läsmetoder som `Transform.position` undantaget `WasmAccessDeniedException`. Eftersom CCK:s testläge i Unity-redigeraren alltid använder `Self` / `Any` märks felet först vid test i spelklienten.
+Avatarens rotobjekt ger skriptet ägarkontexten `None`. Värdet `None` matchar ingen ägarmask, inte ens `Any`, så i public-scripting från 2026-12-08 (build 27217775) misslyckas alla anrop från avatarskript till bindningar som kör `CheckAccess`. Bindningar utan den kontrollen går fortfarande att anropa från avatarskript. Dit hör nätverksanropen och de flesta av CVR:s läsmetoder, som `Player.GetAllPlayers` och `Avatar.GetWearer`. I de genererade Unity-bindningarna kastar även enkla läsmetoder som `Transform.position` undantaget `WasmAccessDeniedException`. Eftersom CCK:s testläge i Unity-redigeraren alltid använder `Self` / `Any` märks felet först vid test i spelklienten.
 :::
 
 ## Målobjektets åtkomstomfång [#scope-of-a-target-object]

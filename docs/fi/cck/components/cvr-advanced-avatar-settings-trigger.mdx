@@ -2,7 +2,7 @@
 title: "CVR Advanced Avatar Settings Trigger"
 description: "Paikallisen avatarin laukaisualue, joka muuttaa Advanced Avatar Settings -parametreja, kun CVR Pointer saapuu alueelle, on sen sisällä tai poistuu sieltä."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "0eb2b888ba3c"
+sourceHash: "989365eca0ba"
 ---
 
 Lisää komponentti avatariin, kun Advanced Avatar Settings -parametrin on muututtava [CVR Pointer](cvr-pointer) -osoittimen osuessa laukaisualueelle. Laukaisin voi joko korvata yhden parametrin arvon tai suorittaa eri tehtäväluettelot sen mukaan, saapuuko osoitin alueelle, onko se jo alueella vai poistuuko se sieltä.
@@ -15,9 +15,9 @@ Komponentin nimi Add Component -valikossa on CVR Advanced Avatar Trigger. Samaan
 
 Pelin toteutus perii `CVRTrigger`-luokan. Sen `Start`-metodi kutsuu `TriggerToContact.Create`-metodia, joka poistaa laukaisinkomponentin käytöstä ja lisää samaan GameObjectiin `ContactReceiver`-komponentin. Kontaktivastaanotin toimii vain paikallisesti, ja sen gizmo on syaani.
 
-Jos GameObjectissa on törmäytin, vastaanotin käyttää sen muotoa, minkä jälkeen peli poistaa törmäyttimen käytöstä, ellei jokin muu komponentti näytä käyttävän sitä. Ilman törmäytintä vastaanottimen alue on kenttien `areaOffset` ja `areaSize` määrittämä laatikko. Muodosta riippumatta alue liikkuu sen luun tai GameObjectin mukana, jonka lapseksi se on asetettu.
+Jos GameObjectissa on törmäytin, vastaanotin käyttää ensimmäisen törmäyttimen muotoa (Box Collider, Sphere Collider ja Capsule Collider säilyttävät muotonsa, muista muodostetaan niiden rajat ympäröivä kapseli), minkä jälkeen peli poistaa törmäyttimen käytöstä, ellei jokin muu komponentti näytä käyttävän sitä. Ilman törmäytintä vastaanottimen alue on kenttien `areaOffset` ja `areaSize` määrittämä laatikko. Muodosta riippumatta alue liikkuu sen luun tai GameObjectin mukana, jonka lapseksi se on asetettu.
 
-Laukaisimen kenttien `isLocalInteractable` ja `isNetworkInteractable` arvot siirretään vastaanottimen kenttiin `allowSelf` ja `allowOthers`. Kentästä `allowedTypes` vastaanotin saa törmäystunnisteensa.
+Laukaisimen kenttien `isLocalInteractable` ja `isNetworkInteractable` arvot siirretään vastaanottimen kenttiin `allowSelf` ja `allowOthers`. Tarkennetussa tilassa vastaanotin käyttää suodattimena luetteloa `allowedPointer` tai sen ollessa tyhjä luetteloa `allowedTypes`. Vain 16 ensimmäistä kohtaa huomioidaan, eikä kirjainkoolla ole vertailussa väliä. Perustilassa suodatinta ei ole, joten mikä tahansa osoitin aktivoi laukaisimen, myös pelin kullekin avatarille lisäämät osoittimet. Kun `isLocalInteractable` on käytössä, myös paikallisen avatarin kädet ja sormet voivat aktivoida laukaisimen. [CVR Pointer](/cck/components/cvr-pointer) kuvaa nämä osoittimet, oman avatarin 256 osoittimen ja laukaisimen yhteisrajan sekä kokoonpanot, jotka lakkasivat toimimasta, kun järjestelmä korvasi Unityn törmäyttimet versiossa 2026r181.
 
 ## Kentät [#fields]
 

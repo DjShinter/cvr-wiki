@@ -2,7 +2,7 @@
 title: "CVR Advanced Avatar Settings Trigger"
 description: "Trigger volume sa lokal na avatar na nagbabago ng mga parameter ng Advanced Avatar Settings kapag pumasok, nanatili o lumabas sa volume ang isang CVR Pointer."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "0eb2b888ba3c"
+sourceHash: "989365eca0ba"
 ---
 
 Idagdag ang component sa avatar upang magbago ang isang parameter ng Advanced Avatar Settings kapag tumama ang [CVR Pointer](cvr-pointer) sa itinakdang bahagi ng avatar. Puwedeng gumamit ng isang simpleng override o magpatakbo ng magkakahiwalay na listahan ng mga task sa pagpasok at paglabas ng pointer, pati habang nasa loob ito ng volume.
@@ -15,9 +15,9 @@ Nakalista ang component bilang "CVR Advanced Avatar Trigger" sa menu na Add Comp
 
 Nagmamana sa `CVRTrigger` ang class na ginagamit ng laro. Sa `Start`, tinatawag nito ang `TriggerToContact.Create` upang i-disable ang trigger component at magdagdag ng `ContactReceiver` sa GameObject ding iyon. Lokal lamang ang receiver at cyan ang gizmo nito.
 
-Kapag may collider ang GameObject, kinokopya ng receiver ang hugis nito at saka dini-disable ng laro ang collider, maliban kung lumilitaw na ginagamit pa ito ng ibang component. Kung walang collider, hugis kahon ang receiver at nakabatay ito sa `areaOffset` at `areaSize`. Sa parehong kaso, sumasabay ang volume sa galaw ng bone o GameObject na nagsisilbing parent nito.
+Kapag may collider ang GameObject, kinokopya ng receiver ang hugis ng unang collider. Pinananatili ang hugis ng Box Collider, Sphere Collider at Capsule Collider, at ginagawang capsule na nakapalibot sa bounds ang iba pang hugis. Pagkatapos, dini-disable ng laro ang collider, maliban kung lumilitaw na ginagamit pa ito ng ibang component. Kung walang collider, hugis kahon ang receiver at nakabatay ito sa `areaOffset` at `areaSize`. Sa parehong kaso, sumasabay ang volume sa galaw ng bone o GameObject na nagsisilbing parent nito.
 
-Inililipat ang mga value ng `isLocalInteractable` at `isNetworkInteractable` sa `allowSelf` at `allowOthers` ng receiver, ayon sa pagkakasunod. Galing naman sa `allowedTypes` ang mga collision tag ng receiver.
+Inililipat ang mga value ng `isLocalInteractable` at `isNetworkInteractable` sa `allowSelf` at `allowOthers` ng receiver, ayon sa pagkakasunod. Sa advanced mode, `allowedPointer` ang filter kung may laman ito. Kung wala, ginagamit ang `allowedTypes`. Unang 16 na entry lamang ang ginagamit at walang pagkakaiba ang malaki at maliit na titik sa pagtutugma. Walang filter sa simple mode, kaya anumang pointer ang makapagpapagana sa trigger, kabilang ang mga idinaragdag ng laro sa bawat avatar at ang mga nasa kamay at daliri ng lokal na avatar kapag naka-on ang `isLocalInteractable`. Nasa [CVR Pointer](/cck/components/cvr-pointer) ang detalye ng mga pointer na ito, ang limitasyong 256 na pointer at trigger sa lokal na avatar at ang mga setup na tumigil sa paggana nang palitan ng sistemang ito ang mga Unity collider sa 2026r181.
 
 ## Mga field [#fields]
 

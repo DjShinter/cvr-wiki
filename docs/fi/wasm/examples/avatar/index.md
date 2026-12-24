@@ -2,14 +2,14 @@
 title: Avatarin WASM-esimerkit
 description: Avatarin WASM-skriptin käytettävissä olevat toiminnot, niiden rajoitukset pelin nykyisessä buildissa ja vaihtoehtoiset toteutustavat.
 tags: [wasm, examples, avatar]
-sourceHash: "86c3497fd889"
+sourceHash: "d8da6dcc54a7"
 ---
 
 Avatarin skripti suoritetaan jokaisella peliasiakkaalla, joka lataa avatarin. Tämä koskee sekä avatarin käyttäjän että katsojien peliasiakkaita. Avatarin moduuli käyttää samoja sidontoja kuin propin moduuli, joten `FileStorage`, `WorldPermissions`, `WorldSettings` ja `World` ovat avatarissa tyhjiä tynkiä. Pelin nykyisessä buildissa avatarin juuriobjekti jää lisäksi kokonaan ilman skriptikontekstia, minkä vuoksi kaikki käyttöoikeudet tarkistavat kutsut aiheuttavat poikkeuksen. Lue seuraava osio ennen avatarin skriptin toteuttamista.
 
 ## Tilanne versiossa 4.0.3-Preview.2-WASM [#current-state-on-403-preview2-wasm]
 
-Pelin nykyisessä buildissa `CVRScriptContext` määrittää kontekstit vain propin `CVRSpawnable`-juuriobjektille ja maailman `CVRWorld`-juuriobjektille. Avatarin juuriobjektilla (`CVRAvatar`) sekä objekti- että omistajakontekstin arvo on `None`, joten jokainen käyttöoikeudet tarkistava sidonta aiheuttaa poikkeuksen `WasmAccessDeniedException`. Arvo `None` ei täytä mitään omistajavaatimusta, vaikka vaatimuksena olisi `Any`.
+Pelin nykyisessä buildissa (public-scripting, 8.12.2026, koontitunnus 27217775, skriptausta tukeva vakaa 2026.4.0-julkaisu) `CVRScriptContext` määrittää kontekstit vain propin `CVRSpawnable`-juuriobjektille ja maailman `CVRWorld`-juuriobjektille. Avatarin juuriobjektilla (`CVRAvatar`) sekä objekti- että omistajakontekstin arvo on `None`, joten jokainen käyttöoikeudet tarkistava sidonta aiheuttaa poikkeuksen `WasmAccessDeniedException`. Arvo `None` ei täytä mitään omistajavaatimusta, vaikka vaatimuksena olisi `Any`.
 
 Unityn jäsenistä poikkeuksen aiheuttavat kaikki muut paitsi `Debug.Log*`, `Object.ToString` ja `Object.GetHashCode`. Käyttö estyy siis esimerkiksi jäseniltä `transform.position`, `Time.time` ja `GetComponent` sekä käyttöoikeudet tarkistavilta CVR-kutsuilta, kuten `Player.GetUsername`, `LocalPlayer.Respawn` ja `Avatar.SetCollisionExcludeLayers`. Avatarin omia objekteja ei lueta käyttöalueeseen `Self`, joten `GameObject.SetActive` hylätään myös silloin, kun kutsu kohdistuu avatarin omaan lapsiobjektiin. Lisäksi `WasmUtils.GetOwnerContext()` palauttaa aina arvon `None`, joten skripti ei saa arvoa `Self` eikä `Other`.
 
@@ -29,7 +29,7 @@ Skripti erottaa avatarin käyttäjän katsojista metodilla `WasmUtils.GetOwnerCo
 
 ## Avatarin skriptien rajoitukset [#what-avatar-scripts-cannot-do]
 
-`FileStorage`, `WorldPermissions`, `WorldSettings` ja `World` jäävät avatarissa ilman sidontoja, joten niihin kohdistuvilla kutsuilla ei ole vaikutusta eikä niistä tule virheilmoitusta. Avatarin skripti ei voi käyttää myöskään Unityn tyyppejä, jotka ovat käytettävissä vain maailmoissa (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`).
+`FileStorage`, `WorldPermissions`, `WorldSettings` ja `World` jäävät avatarissa ilman sidontoja, joten niihin kohdistuvilla kutsuilla ei ole vaikutusta eikä niistä tule virheilmoitusta. Avatarin skripti ei voi käyttää myöskään Unityn tyyppejä, jotka ovat käytettävissä vain maailmoissa (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`). Propin linkittäjässä on yksi `Graphics.DrawMeshInstanced`-ylikuormitus ja ominaisuus `RenderParams.lightProbeProxyVolume`. Niiden käyttöoikeudet tarkistetaan, joten ne aiheuttavat avatarissa poikkeuksen aivan kuten Unity 2022:n nimillä käytettävät jäsenet, esimerkiksi `Rigidbody.velocity` ja `PhysicMaterial`, jotka nyt toimivat propeissa.
 
 Jos objekti on avatarin oman juuriobjektin ulkopuolella, käyttöaluetarkistus estää skriptiä muuttamasta sitä. Avatarin skripti ei myöskään saa tapahtumaa `OnWorldPermissionsChanged`, joka laukeaa vain maailman virtuaalikoneissa.
 

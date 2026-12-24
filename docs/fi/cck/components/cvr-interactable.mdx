@@ -3,7 +3,7 @@ title: "CVR Interactable"
 description: "Yleiskäyttöinen komponentti, joka käynnistää toimintoja esimerkiksi tarttumisen, törmäyksen, osoittamisen, syötteen, ajastimen, cron-ajastuksen, käyttöliittymän osoitintapahtuman, tilakoneen, APF:n tai muuttujapuskurin perusteella."
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
-sourceHash: "18ca522b30ff"
+sourceHash: "f4bdbdd93eed"
 ---
 
 CVR Interactable -komponentilla voi toteuttaa propeihin ja maailmoihin toimintoja ilman skriptiä. Komponentin jokaiselle laukaisimelle voi määrittää yhden tai useamman toiminnon.
@@ -84,7 +84,7 @@ Kun laukaisimen voi aktivoida vain instanssin omistaja, peli käyttää pelipalv
 | On Variable Buffer Update | [CVR Variable Buffer](cvr-variable-buffer) muuttuu. | Value (muuttujapuskuri) |
 | On Variable Buffer Comparison | Puskuri muuttuu ja vertailuehto täyttyy. | Type, Value 1, Comparator, Value 2 |
 | On Cron | Ajankohta vastaa cron-ajastusta. Katso [cron-lausekkeiden syntaksi](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
-| On Pointer Enter / Exit | [CVR Pointer](cvr-pointer) saapuu laukaisualueelle tai poistuu siltä. Toimii sekä itse lisätyillä että avatarille automaattisesti luoduilla osoittimilla. | Allowed Pointers, Allowed Types |
+| On Pointer Enter / Exit | [CVR Pointer](cvr-pointer) -komponentin sisältävän objektin törmäytin saapuu tämän laukaisutörmäyttimen alueelle tai poistuu siltä. Katso [Osoitinlaukaisimet](#pointer-triggers). | Allowed Pointers, Allowed Types |
 | On World Trigger | Laukaisinta ei ole toteutettu. Inspector näyttää siitä varoituksen. | Trigger Index |
 | On Custom Trigger | Metodia `CustomTrigger` kutsutaan esimerkiksi UnityEventillä, animaatiotapahtumasta tai skriptistä. | |
 | On Input Down / Up | Pelaaja painaa määritettyä näppäintä tai muuta syötettä vastaavaa painiketta tai vapauttaa sen. | Interaction Filter, Interaction Input, Interaction Input Modifier |
@@ -92,6 +92,10 @@ Kun laukaisimen voi aktivoida vain instanssin omistaja, peli käyttää pelipalv
 | On Became Visible / Invisible | Tämän GameObjectin Renderer tulee jonkin kameran näkyviin tai katoaa sen näkyvistä. Edellyttää Renderer-komponenttia. | |
 | On State Machine Enter / Exit | Objektin yläpuolella hierarkiassa olevan Animatorin tilan `StateMachineCallbackSender` ilmoittaa tilaan siirtymisestä tai siitä poistumisesta. | State Tag (tyhjä vastaa mitä tahansa tilaa) |
 | On Unity UI Pointer Down / Up / Enter / Exit | Tässä käyttöliittymäelementissä tapahtuu Unity UI:n osoitintapahtuma. | |
+
+### Osoitinlaukaisimet [#pointer-triggers]
+
+On Pointer Enter ja On Pointer Exit käyttävät edelleen Unityn laukaisutapahtumia, joten ne aktivoituvat vain, jos osoittimen objektissa on käytössä oleva törmäytin. [CVR Pointer](/cck/components/cvr-pointer) -järjestelmä toimii ilman törmäyttimiä. Avatarien automaattisesti luoduilla osoittimilla ei ole törmäytintä, joten ne eivät aktivoi näitä laukaisimia. Peli poistaa itse lisätyn osoittimen törmäyttimen käytöstä latauksen yhteydessä, ellei samassa GameObjectissa ole CVR Pickup Object-, CVR Interactable-, Physics Influencer- tai CVR Movement Parent -komponenttia. Allowed Types -luetteloa verrataan osoittimen `type`-kenttään kirjainkoko huomioiden, toisin kuin osoitinjärjestelmässä.
 
 ### Muuttujapuskurin vertailu [#variable-buffer-comparison]
 
@@ -126,13 +130,9 @@ Kun laukaisin aktivoituu, komponentti suorittaa sen toimintolistassa olevat toim
 | Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Siirtää pelaajan annettuun sijaintiin ja kiertoon. |
 | Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Asettaa pelaajan istumaan. Sitting Location määrää istuma-animaation origon ja Exit Location paikan, johon pelaaja siirtyy noustessaan. Lock Controls ohjaa pelaajan ajosyötteet istuimen yläpuolella hierarkiassa olevalle [CVR Movement Driver](cvr-movement-driver) -komponentille tai pyörännavan ohjaimelle. |
 
-:::note[Tulossa public-nightly-haaraan]
-Buildista 27075534 (2026-12-02) alkaen kukin Sit At Position -toiminto käyttää itse luomaansa istuinta. Aiemmin kaikki samaa Sitting Location -objektia käyttävät toiminnot asettivat pelaajan objektin ensimmäiselle istuimelle, joten niissä kaikissa käytettiin ensimmäisen istuimen Exit Location -asetusta ja istuma-animaatiota. Jos toiminnot olivat eri CVR Interactable -komponenteissa, niissä käytettiin myös ensimmäisen istuimen tapahtumia.
-:::
+Kukin Sit At Position -toiminto käyttää itse luomaansa istuinta, joten samaa Sitting Location -objektia käyttävillä toiminnoilla säilyvät omat Exit Location -asetukset, istuma-animaatiot ja istuintapahtumat. Ennen versiota 2026.4.0 kaikki nämä toiminnot asettivat pelaajan objektin ensimmäiselle istuimelle.
 
-:::note[Tulossa public-nightly-haaraan]
-Buildista 27075534 (2026-12-02) alkaen Overwrite Sit Animation -asetuksessa määritetty istuma-animaatio näkyy myös muille pelaajille. Heidän peliasiakkaansa asettavat istuimen animaatioleikkeen istuvan pelaajan avatarin `LocSitting`-korvauspaikkaan ja tekevät sen uudelleen, jos avatar latautuu tai vaihtuu kesken istumisen. Jos istuva pelaaja toistaa eleanimaatiota ja toisen pelaajan peliasiakas ei löydä hänelle aktiivista istuinta, avatar seuraa istuvan pelaajan lähettämää asentoa. Näin avatar ei jää pelkän animaation varaan, jos istuin puuttuu, on virheellinen tai on poistettu käytöstä.
-:::
+Overwrite Sit Animation -asetuksessa määritetty istuma-animaatio näkyy myös muille pelaajille. Heidän peliasiakkaansa asettavat istuimen animaatioleikkeen istuvan pelaajan avatarin `LocSitting`-korvauspaikkaan ja tekevät sen uudelleen, jos avatar latautuu tai vaihtuu kesken istumisen. Katso [Korvauspaikat ja tasot](/avatars/override-slots-and-layers/).
 
 ### Animator [#animator]
 

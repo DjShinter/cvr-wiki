@@ -2,12 +2,12 @@
 title: "绑定列表"
 description: "当前游戏版本为 WASM 绑定的全部 Unity、TMPro 和 CVR 类型及成员，附有各项绑定在世界、道具和 avatar 中的可用性、访问检查规则及组件白名单。"
 tags: [wasm, bindings, reference, explorer]
-sourceHash: "cb9e34e6ba30"
+sourceHash: "3b7260d6ff56"
 ---
 
 当前游戏版本为 WASM 脚本绑定了 333 种类型，共 4,276 个成员。本页支持搜索所有绑定，也可以粘贴脚本，查出脚本用到了哪些已绑定的 API。各条目都标明类型或成员在世界、道具和 avatar 中是否可用、调用时会执行哪项访问检查，以及游戏加载内容后是否保留相应的组件。脚本只能调用列表中的类型和成员。
 
-数据来自采用 Unity 6000.3.26f1 的当前游戏版本和 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86），已与 public-scripting 分支 2026-11-28 的游戏版本（构建 ID 27001621）核对。构建内容仍需使用 CCK 支持的 Unity 版本，范围为 2021.3.19f1 至 2022.3.61f1。相关链接分别指向 Unity 6000.3 脚本参考、uGUI、TextMeshPro 和 AI Navigation 的包参考文档，以及 CVR 类型对应的 [CVR 宿主函数](cvr-bindings.md)。
+数据来自采用 Unity 6000.3.26f1 的当前游戏版本和 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86），已与 public-scripting 分支 2026-12-08 的游戏版本（构建 ID 27217775）核对，该构建是支持脚本的 2026.4.0 稳定版。构建内容仍需使用 CCK 支持的 Unity 版本，范围为 2021.3.19f1 至 2022.3.61f1。相关链接分别指向 Unity 6000.3 脚本参考、uGUI、TextMeshPro 和 AI Navigation 的包参考文档，以及 CVR 类型对应的 [CVR 宿主函数](cvr-bindings.md)。
 
 下方的绑定浏览器依赖 JavaScript。无法运行 JavaScript 时，可查阅[类型参考](/wasm/api/types/)中按类型编排的独立页面，例如 [Physics](/wasm/api/types/unityengine/physics/) 页列出了 `Raycast`、`SphereCast` 和 `OverlapSphere` 的全部重载，也可直接查看 `/assets/wasm-api.json` 中的 JSON 数据。如果只关注道具，可查阅篇幅更短的[道具脚本指南](../prop-scripting.md)。
 
@@ -20,7 +20,7 @@ sourceHash: "cb9e34e6ba30"
 | 可用（Works） | 已为此内容类型绑定，只要目标通过条目标明的访问检查，调用就会生效。 |
 | 部分可用（Limited） | 部分重载可能仅限世界使用（例如道具中不能用 `new Texture2D(...)`），属性可能只支持读取或只支持写入，组件也可能仅在本地 avatar 上保留。 |
 | 无效果（Does nothing） | 仅限世界使用。在道具或 avatar 中，调用代码可以编译并加载，但游戏只会执行占位实现，返回零、false、空值，或句柄为 `0` 的无效非空对象，且不会报错。 |
-| 抛出异常（Throws） | 在 avatar 中，任何需要访问检查的成员都会抛出异常。少数成员（如 `World.Name`、`Player.SetOriginPosition`）在已绑定的所有内容类型中都会抛出异常。`UnityEngine.PhysicsMaterial` 也用此标记，因为 CCK 模块缺少这个类，引用它的代码无法编译。 |
+| 抛出异常（Throws） | 在 avatar 中，任何需要访问检查的成员都会抛出异常。少数成员（如 `World.Name`、`Player.SetOriginPosition`）在已绑定的所有内容类型中都会抛出异常。`UnityEngine.PhysicsMaterial` 也用此标记，因为 CCK 模块缺少这个类，引用它的代码无法编译。请使用受支持的 `UnityEngine.PhysicMaterial`。 |
 | 已移除（Stripped） | 组件未列入该内容类型的白名单，游戏会在加载内容时将其移除，因此无法用 `GetComponent` 找到它。 |
 | 未列入白名单（Not whitelisted） | 组件类型没有对应的白名单规则，因此游戏会从所有内容类型中移除这类组件。 |
 | 基类（Base class） | 抽象组件基类。以该基类作为 `GetComponent` 的查找类型，可找到白名单允许的任意子类组件。 |
@@ -65,7 +65,7 @@ sourceHash: "cb9e34e6ba30"
 | `CVR.WorldSettings` | 控制同一世界实例中道具和玩家的可见性。 |
 | `CVR.FileStorage` | 在世界中按用户分别存储文件，详见[文件存储](../file-storage.md)。 |
 
-`WasmScripting.WorldPermissions` 同样仅限世界使用。许多共享类型也包含仅限世界的成员，例如创建对象的构造函数（`new GameObject`、`new Material`、`new Mesh`、`new RenderTexture` 和 `new Texture2D` 的所有重载）、用于修改全局状态的成员（如对 `Physics.gravity` 的写入操作和 `RenderSettings` 的写入方法）、直接渲染接口（`Camera.Render`、命令缓冲区方法和 `RenderParams` 构造函数），以及导航网格烘焙接口。道具脚本仍可用 `new MaterialPropertyBlock()`、`new Keyframe(...)` 和 `new Gradient()` 等构造函数创建值。在绑定浏览器中选择「World-only members only」，即可列出所有仅限世界的成员。
+`WasmScripting.WorldPermissions` 同样仅限世界使用。许多共享类型也包含仅限世界的成员，例如创建对象的构造函数（`new GameObject`、`new Material`、`new Mesh`、`new RenderTexture` 和 除八参数重载外的所有 `new Texture2D` 重载）、用于修改全局状态的成员（如对 `Physics.gravity` 的写入操作和 `RenderSettings` 的写入方法）、直接渲染接口（`Camera.Render`、命令缓冲区方法和 `RenderParams` 构造函数），以及导航网格烘焙接口。道具脚本仍可用 `new MaterialPropertyBlock()`、`new Keyframe(...)` 和 `new Gradient()` 等构造函数创建值，也可以调用 `new PhysicMaterial()`。`Graphics` 和 `RenderParams` 也仅限世界使用，但十二参数的 `Graphics.DrawMeshInstanced` 重载和 `RenderParams.lightProbeProxyVolume` 例外。游戏的 Unity 2022 兼容性导入也为道具绑定了这两个成员，详见[兼容性导入](unity-surface.md#compatibility-imports)。在绑定浏览器中选择「World-only members only」，即可列出所有仅限世界的成员。
 
 ## CVR 类型 [#cvr-types]
 

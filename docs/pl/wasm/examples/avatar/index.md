@@ -2,14 +2,14 @@
 title: Przykłady dla avatarów
 description: "Możliwości i ograniczenia skryptów WASM na avatarach w obecnym buildzie gry oraz sposoby pracy z tymi ograniczeniami."
 tags: [wasm, examples, avatar]
-sourceHash: "86c3497fd889"
+sourceHash: "d8da6dcc54a7"
 ---
 
 Skrypt avatara uruchamia się u każdego klienta, który wczyta avatar, zarówno u gracza korzystającego z avatara, jak i u pozostałych. Moduły avatarów korzystają z tego samego zestawu powiązań co moduły propów, dlatego `FileStorage`, `WorldPermissions`, `WorldSettings` i `World` mają w nich puste implementacje. W obecnym buildzie gry obiekty główne avatarów w ogóle nie otrzymują kontekstu skryptu, przez co każde wywołanie sprawdzające dostęp zgłasza wyjątek. Przed dodaniem skryptu do avatara przeczytaj następną sekcję.
 
 ## Stan w wersji 4.0.3-Preview.2-WASM [#current-state-on-403-preview2-wasm]
 
-W obecnym buildzie gry `CVRScriptContext` przypisuje kontekst tylko obiektom głównym propów z komponentem `CVRSpawnable` i światów z komponentem `CVRWorld`. W przypadku obiektu głównego avatara (`CVRAvatar`) zarówno kontekst obiektu, jak i kontekst właściciela mają wartość `None`. Każde powiązanie sprawdzające dostęp zgłasza więc wyjątek `WasmAccessDeniedException`, ponieważ `None` nie spełnia żadnego wymagania dotyczącego właściciela, nawet `Any`.
+W obecnym buildzie gry (public-scripting 2026-12-08, build 27217775, stabilne wydanie 2026.4.0 z obsługą skryptów) `CVRScriptContext` przypisuje kontekst tylko obiektom głównym propów z komponentem `CVRSpawnable` i światów z komponentem `CVRWorld`. W przypadku obiektu głównego avatara (`CVRAvatar`) zarówno kontekst obiektu, jak i kontekst właściciela mają wartość `None`. Każde powiązanie sprawdzające dostęp zgłasza więc wyjątek `WasmAccessDeniedException`, ponieważ `None` nie spełnia żadnego wymagania dotyczącego właściciela, nawet `Any`.
 
 Sprawdzanie dostępu obejmuje wszystkie składowe Unity poza `Debug.Log*`, `Object.ToString` i `Object.GetHashCode`. Wyjątek zgłaszają zatem między innymi `transform.position`, `Time.time` i `GetComponent`, a także wywołania CVR sprawdzające dostęp, takie jak `Player.GetUsername`, `LocalPlayer.Respawn` i `Avatar.SetCollisionExcludeLayers`. Gra nie zalicza obiektów z hierarchii avatara do zakresu `Self`, dlatego odrzuca próby zapisu, w tym wywołania `GameObject.SetActive` na obiektach podrzędnych avatara. Metoda `WasmUtils.GetOwnerContext()` zwraca `None` zamiast `Self` lub `Other`.
 
@@ -29,7 +29,7 @@ Skrypt ma rozpoznawać, czy lokalny gracz korzysta z avatara, za pomocą metody 
 
 ## Ograniczenia skryptów avatarów [#what-avatar-scripts-cannot-do]
 
-W zestawie powiązań dla avatarów brakuje `FileStorage`, `WorldPermissions`, `WorldSettings` i `World`, więc ich wywołania pozostają bez skutku i nie zgłaszają błędów. Niedostępne są również typy Unity zarezerwowane dla światów (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`).
+W zestawie powiązań dla avatarów brakuje `FileStorage`, `WorldPermissions`, `WorldSettings` i `World`, więc ich wywołania pozostają bez skutku i nie zgłaszają błędów. Niedostępne są również typy Unity zarezerwowane dla światów (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`). Linker propa zawiera jedno przeciążenie `Graphics.DrawMeshInstanced` oraz `RenderParams.lightProbeProxyVolume`. Oba powiązania sprawdzają dostęp, więc w avatarach ich wywołania zgłaszają wyjątek, tak jak wywołania składowych o nazwach z Unity 2022 (`Rigidbody.velocity`, `PhysicMaterial` i pozostałe), które działają teraz w propach.
 
 Sprawdzanie zakresu uniemożliwia skryptowi avatara zmianę obiektów spoza jego hierarchii. Skrypt nie odbiera też zdarzenia `OnWorldPermissionsChanged`, ponieważ gra przekazuje je wyłącznie maszynom wirtualnym świata.
 

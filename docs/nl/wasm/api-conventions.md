@@ -2,7 +2,7 @@
 title: API-conventies
 description: De reden voor Get- en Set-methoden bij CVR-typen en eigenschappen bij Unity-typen, met een overzicht van verplaatste onderdelen van de WASM-API.
 tags: [wasm, api, conventions]
-sourceHash: "a50cd7b5125a"
+sourceHash: "eef1bdecd454"
 ---
 
 De CVR-API's gebruiken expliciete `Get*()`- en `Set*()`-methoden om duidelijk te maken dat elke aanroep tijd kost, omdat die gegevens tussen de gastmodule en de host omzet. Eigenschappen van UnityEngine en van bibliotheken blijven op de gebruikelijke manier toegankelijk. Tijdens de besloten tests verandert de beschikbare API nog, soms op een manier die bestaande code breekt. Raadpleeg deze pagina wanneer een bestaande eigenschap door een methode lijkt te zijn vervangen.
@@ -63,7 +63,7 @@ portal.SetPosition(newPos);               // method
 bool     anchored = portal.IsAnchored();  // method
 ```
 
-Ook `CVR.World` heeft nog twee eigenschappen, `Name` en `ContentId`, die in een latere preview door `Get*()`-methoden kunnen worden vervangen. In de spelbuild public-scripting van 2026-11-28 (build 27001621) leiden alle drie de hostfuncties van `World` tot een `NotImplementedException`.
+Ook `CVR.World` heeft nog twee eigenschappen, `Name` en `ContentId`, die in een latere preview door `Get*()`-methoden kunnen worden vervangen. In de spelbuild public-scripting van 2026-12-08 (build 27217775) leiden alle drie de hostfuncties van `World` tot een `NotImplementedException`.
 
 ### Eigenschappen van UnityEngine en TMPro [#unityengine--tmpro-unchanged]
 

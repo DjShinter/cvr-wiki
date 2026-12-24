@@ -2,7 +2,7 @@
 title: Vianmääritys
 description: CVR:n WASM-skriptien yleisimpien koonti- ja ajonaikaisten ongelmien tunnistaminen ja korjaaminen.
 tags: [wasm, troubleshooting]
-sourceHash: "9e8248ab9852"
+sourceHash: "46b629471d2f"
 ---
 
 Tällä sivulla kuvataan CVR:n WASM-skriptien tavallisimmat ongelmat, niiden oireet ja syyt sekä keinot niiden korjaamiseen. Sivu käsittelee erikseen Unityssä tai CCK:n julkaisuvaiheessa ilmeneviä koontiongelmia, pelissä ilmeneviä ajonaikaisia ongelmia sekä käyttöoikeuksiin, serialisointiin, verkkoliikenteeseen ja tallennukseen liittyviä skriptilogiikan ongelmia.
@@ -54,8 +54,8 @@ Jos kutsulla ei ole vaikutusta eikä siitä jää lokimerkintää, käy läpi ta
 | Syy | Tarkistus |
 | --- | --- |
 | Funktio on käytettävissä vain maailmoissa ja kutsut sitä esineen tai avatarin skriptistä. Esineen linkittäjästä puuttuu funktio, joten tuonnin tilalla on tyhjä tynkä. | [Rajapinnan sidonnat](api/bindings-surface.mdx) ja [Arkkitehtuuri](architecture.md#what-only-the-world-linker-has). |
-| Funktiolla ei ole sidontaa tässä peliasiakkaassa. | Etsi pelistä tyypin sidontaluokka (esimerkiksi `WasmScripting.Bindings.UnityEngine.TransformLinks`) tai tarkista CVR:n sidontaluokat (`PlayerBindings` ja muut vastaavat). |
-| Vain osa ylikuormituksista on sidottu esineille ja avatareille, ja kutsuit jotakin muuta ylikuormitusta (nykyisessä pelin koontiversiossa tällaisia jäseniä ei ole, mutta niitä voi tulla myöhemmin). | Jäsenen kohdalla oleva merkintä [tyyppiviitteessä](api/types/) kertoo, mikä ylikuormitus toimii. |
+| Funktiolla ei ole sidontaa tässä peliasiakkaassa. | Etsi sidontaa pelin tyyppikohtaisesta sidontaluokasta (esimerkiksi `WasmScripting.Bindings.UnityEngine.TransformLinks`), yhteensopivuussidontaluokasta `WasmScripting.Bindings.Legacy2022.Legacy2022Links` tai CVR:n sidontaluokista (`PlayerBindings` ja muut vastaavat). |
+| Kutsu kohdistuu ylikuormitukseen, jota peli ei sido esineille eikä avatareille, vaikka osalle ylikuormituksista on sidonta. Nykyisessä pelin koontiversiossa tämä koskee kutsuja `new Texture2D(...)` ja `Graphics.DrawMeshInstanced`. Esineissä kummastakin on sidottu vain Unity 2022:n yhteensopivuustuontien lisäämä ylikuormitus. | Jäsenen kohdalla oleva merkintä [tyyppiviitteessä](api/types/) kertoo, mikä ylikuormitus toimii. |
 | CCK:n moduuli määrittelee rajapinnan, jolle pelissä ei ole sidontaa (`CVR.CVRClone`). | [Puuttuvat rajapinnat](api/not-exposed.md#in-the-module-but-not-callable). |
 | Tynkäkutsu palautti objektin. Tynkä palauttaa kahvan `0`, joka ei ole null. Null-tarkistus menee siis läpi, ja seuraava kutsu epäonnistuu tai kohdistuu eri objektiin. | Tarkista sisältötyyppi ennen kutsua. Pelkkä paluuarvon tarkistus ei riitä. |
 | Tapahtumametodin nimi poikkeaa luettelotyypissä `UnityEvents` tai `GameEvents` olevasta nimestä. | Käytä nimeä `OnWorldPermissionsChanged` nimen `OnPermissionsResult` tilalla. |

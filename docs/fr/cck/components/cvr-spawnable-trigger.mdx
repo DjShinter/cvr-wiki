@@ -2,7 +2,7 @@
 title: "CVR Spawnable Trigger"
 description: "Équivalent du composant CVR Advanced Avatar Settings Trigger pour les props, qui modifie une valeur synchronisée lorsqu’un pointeur entre dans la zone, y reste ou en sort."
 source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
-sourceHash: "5f4c63654b60"
+sourceHash: "fac4321fdb0c"
 ---
 
 Le composant CVR Spawnable Trigger définit un volume de déclenchement associé à un composant [CVR Spawnable](cvr-spawnable), dont il modifie une valeur synchronisée lorsqu’un composant [CVR Pointer](cvr-pointer) entre dans ce volume, y reste ou en sort. Il reprend ainsi, pour les props, l’essentiel du fonctionnement du composant [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
@@ -50,7 +50,9 @@ Le déclencheur identifie les valeurs à modifier par leur indice dans la liste 
 
 Dans `Start`, le jeu désactive le composant et lui substitue un récepteur de contact créé par `TriggerToContact.Create`. Si le GameObject possède un collider, le récepteur en reprend la forme, puis le jeu désactive le collider à moins qu’un autre composant puisse en avoir besoin. En l’absence de collider, le récepteur utilise la boîte définie par `areaOffset` et `areaSize`. Côté jeu, la classe du composant et `CVRTrigger` ont les mêmes champs.
 
-En mode simple, lorsque `useAdvancedTrigger` est désactivé, la seule action du déclencheur consiste à remplacer la valeur synchronisée d’indice `settingIndex` par `settingValue` à l’entrée du pointeur. Le mode avancé exécute les tâches d’entrée, de sortie et de présence détaillées dans les tableaux pour les pointeurs que le filtre `allowedTypes` laisse passer.
+En mode simple, lorsque `useAdvancedTrigger` est désactivé, la seule action du déclencheur consiste à remplacer la valeur synchronisée d’indice `settingIndex` par `settingValue` à l’entrée du pointeur. Le mode avancé exécute les tâches d’entrée, de sortie et de présence détaillées dans les tableaux pour les pointeurs que le filtre `allowedTypes` accepte, sans distinction de casse.
+
+Sans filtre, tout pointeur active le déclencheur, y compris les pointeurs que le jeu ajoute à chaque avatar et les pointeurs du même prop, qu’un déclencheur de prop accepte toujours. Chaque pointeur et déclencheur actif sur un prop compte dans sa limite de 64. La page [CVR Pointer](/cck/components/cvr-pointer) décrit les pointeurs générés sur les avatars, les limites et les configurations qui ont cessé de fonctionner lorsque ce système a remplacé les colliders de Unity en 2026r181.
 
 La valeur ne change que si le client local a vraisemblablement autorité sur le prop. C’est le cas lorsque le joueur local tient ou synchronise le prop auquel appartient le pointeur, lorsque le pointeur fait partie de son avatar ou lorsqu’un pointeur du monde touche un prop qu’il synchronise. Si le déclencheur semble sans effet lors d’un essai, vérifiez d’abord que l’une de ces conditions est remplie.
 

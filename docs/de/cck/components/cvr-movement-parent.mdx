@@ -2,7 +2,7 @@
 title: "CVR Movement Parent"
 description: "Hält Spieler auf einer beweglichen Plattform und lässt sie deren Geschwindigkeit und bei Bedarf deren Drehung übernehmen."
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
-sourceHash: "affb63474c36"
+sourceHash: "a147799484ed"
 ---
 
 Mit dem CVR Movement Parent können Spieler auf einer beweglichen Plattform mitfahren. Die Komponente wird am GameObject mit dem Collider der Plattform eingerichtet und überträgt deren Geschwindigkeit sowie bei Bedarf deren Drehung auf die darauf stehenden Spieler.
@@ -55,9 +55,7 @@ Solange ein Spieler auf der Plattform steht, bleibt seine Position auf anderen C
 
 Die Klasse im Spiel erbt von `RelativeSyncedBehaviour`, das die relative Position synchronisiert. Bei `Start` bestimmt die Komponente den Wert für `ApplyRelativeRotation` anhand von `orientationMode`, sodass der Spieler nur bei `RotateWithParent` der Drehung der Plattform folgt. Zusätzlich setzt die Komponente `OnlyApplyRelativeHeading` auf wahr, sofern sich keine [Gravity Zone](gravity-zone) am selben GameObject befindet. Ohne Gravity Zone übernimmt der Spieler nur die Drehung um die Hochachse (Yaw). Mit Gravity Zone übernimmt er die vollständige Drehung.
 
-:::note[Vorschau in public-nightly]
-Seit Build 27075534 (2026-12-02) fließt bei mehreren Markern für die relative Synchronisierung am selben GameObject neben dem Objektpfad auch der Index des jeweiligen Markers in die ID-Berechnung ein. Das betrifft Komponenten vom Typ CVR Movement Parent und Sitze, die durch Aktionen vom Typ Sit At Position entstehen. Die ID jedes Markers hängt damit von der Reihenfolge dieser Komponenten am GameObject ab. Zuvor wurde für alle Marker derselbe Pfad gehasht, sodass die nachfolgenden Marker eine verschobene ID erhielten.
-:::
+Damit alle Clients einen Marker demselben Objekt zuordnen, verwendet das Spiel als ID einen Hash des Objektpfads. Enthält ein GameObject mehrere Marker für die relative Synchronisierung, also Movement Parents oder durch Sit At Position erstellte Sitze, ergänzt das Spiel jeden Pfad um den Index des Markers unter diesen Komponenten. Die Reihenfolge der Komponenten am Objekt bestimmt somit die jeweilige ID. Damit die IDs über mehrere Uploads hinweg stabil bleiben, muss die Reihenfolge beibehalten werden. Vor 2026.4.0 ging für alle Marker am selben Objekt derselbe Pfad in die Hash-Berechnung ein, sodass spätere Marker eine verschobene ID erhielten.
 
 Liegt die Komponente in der Hierarchie unter dem lokalen `PlayerSetup`, zerstört sie sich abschließend selbst. Dadurch ist sie auf dem Avatar des lokalen Spielers nie aktiv, bleibt jedoch auf den Kopien der Avatare anderer Spieler funktionsfähig.
 

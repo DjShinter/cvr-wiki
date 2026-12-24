@@ -2,7 +2,7 @@
 title: Exemplos de scripts para props
 description: "Recursos e limites dos scripts WASM em props, com padrões para trabalhar nesse contexto."
 tags: [wasm, examples, prop]
-sourceHash: "e6a9eda3d479"
+sourceHash: "8fc481508a6d"
 ---
 
 O script de um prop é executado em todos os clientes que o carregam. A verificação de escopo permite alterações na hierarquia do próprio prop e impede alterações no mundo, em avatares e em outros props. No cliente de quem colocou o prop na cena, o script é executado no contexto de proprietário `Self`, que permite destruir o prop. Quando o prop sai da cena, o script perde todo o estado acumulado.
@@ -17,7 +17,7 @@ Como `LocalPlayer` e `LocalPlayer.CharacterController` estão no conjunto de bin
 
 ## Limites dos scripts de prop [#what-prop-scripts-cannot-do]
 
-Como `FileStorage`, `WorldPermissions`, `WorldSettings` e `World` só têm bindings para mundos, as chamadas correspondentes em módulos de prop chegam a implementações vazias e não produzem efeito. Os tipos do Unity exclusivos de mundos (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) também ficam indisponíveis, assim como a criação de objetos. Em um prop, `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` e todos os construtores de textura têm implementações vazias.
+Como `FileStorage`, `WorldPermissions`, `WorldSettings` e `World` só têm bindings para mundos, as chamadas correspondentes em módulos de prop chegam a implementações vazias e não produzem efeito. Os tipos do Unity exclusivos de mundos (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) também ficam indisponíveis, com exceção de uma sobrecarga de `Graphics.DrawMeshInstanced` e de `RenderParams.lightProbeProxyVolume`. A criação de objetos também é restrita. Em um prop, `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` e os construtores de textura têm implementações vazias. As exceções são `new PhysicMaterial(...)` e a sobrecarga de `new Texture2D(...)` com oito argumentos, que têm binding em props pelas importações do jogo para compatibilidade com o Unity 2022.
 
 O binding de `Prop.Destroy()` exige o contexto de proprietário `Self`, por isso a chamada só está disponível para a máquina virtual de quem colocou o prop na cena e para scripts de mundo. As alterações de transforms ficam restritas à hierarquia sob a raiz do prop, e a escrita de valores de entrada com `CVRInput.Set*` só surte efeito em máquinas virtuais de mundo.
 

@@ -3,12 +3,12 @@ title: API-Referenz
 description: Die verfügbaren Aufrufe und Importnamen für WASM-Skripte in CVR sowie die Unterschiede zwischen den Bindungen für Welten, Props und Avatare.
 tags: [wasm, api, reference]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a2f8c283798a"
+sourceHash: "6a68d70e660f"
 ---
 
 C#-Skripte können auf Unity-Typen und eine kleine Auswahl von CVR-Typen zugreifen (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking`, ...). Beim Kompilieren entsteht aus jedem Aufruf ein WASM-Import, den das Spiel bei Weltskripten über den Welt-Linker und bei Prop- und Avatarskripten über den Prop-Linker auflöst. Der Welt-Linker enthält sämtliche Bindungen des Prop-Linkers. Zusätzlich erlaubt er das Erstellen von Objekten und den Zugriff auf den globalen Render- und Physikzustand, auf Compute-Funktionen, auf `Input` sowie auf die APIs World, WorldSettings, WorldPermissions und FileStorage.
 
-Die Referenz beschreibt CCK 4.0.3-Preview.2-WASM (WASM-Modul 0.0.86) in Verbindung mit dem Spiel-Build public-scripting vom 28. November 2026 (Build 27001621).
+Die Referenz beschreibt CCK 4.0.3-Preview.2-WASM (WASM-Modul 0.0.86) in Verbindung mit dem Spiel-Build public-scripting vom 8. Dezember 2026 (Build 27217775). Dieser Build entspricht der stabilen Version 2026.4.0 mit Skripting.
 
 ## Übersicht der Referenzseiten [#pages-in-this-section]
 
@@ -56,15 +56,16 @@ Beim Start legt `WasmManager` zwei `Linker`-Objekte an, die sich eine `Engine` t
 | Bindungsgruppe | Weltskripte | Prop-Skripte | Avatarskripte |
 | --- | --- | --- | --- |
 | Generierte Bindungen für die meisten Unity-Typen | Ja | Ja, mit Zugriffsprüfung | Ausnahme beim Aufruf (siehe Hinweis zu Avataren) |
-| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, die Konstruktoren von `RenderParams` und alle `Graphics`-Aufrufe | Ja | Nein (Stubs) | Nein (Stubs) |
+| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, die Konstruktoren von `RenderParams` und alle `Graphics`-Aufrufe mit Ausnahme der Überladung von `DrawMeshInstanced` mit zwölf Argumenten | Ja | Nein (Stubs) | Nein (Stubs) |
 | Nur in Welten verfügbare API-Elemente von Typen, die in beiden Linkern gebunden sind (Objektkonstruktoren, globale Setter, direktes Rendern) | Ja | Nein (Stubs) | Nein (Stubs) |
 | `Object.Instantiate`, `GameObject.AddComponent` (manuell gebunden) | Ja | Nein (Stubs) | Nein (Stubs) |
+| Kompatibilitätsimporte für Unity 2022 (`Rigidbody.velocity`, `drag`, `PhysicMaterial`, `Object.GetInstanceID` und weitere, siehe [Kompatibilitätsimporte](unity-surface.md#compatibility-imports)) | Ja | Ja, mit Zugriffsprüfung | Ausnahme beim Aufruf |
 | `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (manuell gebunden, ohne Zugriffsprüfung) | Ja | Ja | Ja |
 | `Object.Destroy`, `GameObject.GetComponent*` (manuell gebunden) | Ja | Ja, mit Zugriffsprüfung | Ausnahme beim Aufruf |
 | `CVR` mit Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils | Ja | Ja | Ja (siehe Hinweis zu Avataren) |
 | `CVR` mit World, WorldSettings, WorldPermissions, FileStorage | Ja (jeder Aufruf eines API-Elements von `World` löst `NotImplementedException` aus) | Nein (Stubs) | Nein (Stubs) |
 
-Auch bei Unity-Typen, die in beiden Linkern gebunden sind, steht das Erstellen von Objekten oder das Ändern des globalen Zustands nur Weltskripten offen. Dazu zählen `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`, `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, sämtliche Setter von `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, die Setter für Schatteneinstellungen in `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` sowie die Methoden für Befehlspuffer. Die [Bindungsübersicht](bindings-surface.mdx) ordnet diese API-Elemente den jeweiligen Typen zu.
+Auch bei Unity-Typen, die in beiden Linkern gebunden sind, steht das Erstellen von Objekten oder das Ändern des globalen Zustands nur Weltskripten offen. Dazu zählen `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()` (alle Überladungen mit einer Ausnahme), `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, sämtliche Setter von `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, die Setter für Schatteneinstellungen in `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` sowie die Methoden für Befehlspuffer. Die [Bindungsübersicht](bindings-surface.mdx) ordnet diese API-Elemente den jeweiligen Typen zu.
 
 Auch wenn ein Prop- oder Avatar-Modul eine Funktion importiert, die nur in Welten verfügbar ist, lässt es sich laden. Vor der Instanziierung hinterlegt `WasmVM.FillNonLinkedWithEmptyStubs` für jeden nicht aufgelösten Import einen leeren Stub, der ohne weitere Wirkung oder Ausnahme `0`, `false`, ein mit Nullen initialisiertes Struct oder eine leere Zeichenkette zurückgibt. Bei einem Objektrückgabewert liefert der Stub das Handle `0`, das vom Modul in einem Objekt gekapselt wird, da nur `-1` für null steht. Eine Prüfung auf null erkennt daher nicht, dass der Aufruf das angeforderte Objekt nicht geliefert hat.
 
@@ -108,6 +109,7 @@ Für Rückgabewerte variabler Länge, etwa Zeichenketten oder Arrays, reserviert
 | `CVRScriptContext` | Bestimmung von Objekt- und Besitzerkontext. |
 | `WasmAccessManager` | Handle-Verwaltung, Bestimmung des Geltungsbereichs und `CheckAccess`. |
 | `RegisterBindings` | `RegisterWorld` und `RegisterProp`. |
+| `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Registriert die Kompatibilitätsimporte für Unity 2022 in beiden Linkern. |
 
 ## Verwandte Themen [#related]
 

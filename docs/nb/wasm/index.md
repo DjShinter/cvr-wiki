@@ -3,12 +3,12 @@ title: WASM-skripting
 description: WASM-skripting i ChilloutVR, der Wasmtime kjører C#-skript som WebAssembly i en sandkasse, med arkitektur, skriptveiledning, tillatelser, API-referanse og eksempler.
 tags: [wasm, scripting]
 source: "WasmScripting (Assembly-CSharp.dll)"
-sourceHash: "8315589578f0"
+sourceHash: "8b7df6cdf4ed"
 ---
 
 I ChilloutVR kjører C#-skript som WebAssembly-moduler i det innebygde kjøremiljøet Wasmtime. CCK kompilerer skriptene med NativeAOT-verktøykjeden fra forhåndsversjonen av .NET 10 og med WASI SDK 25, og klienten laster inn én modul for hvert rotobjekt, altså én per verden, prop eller avatar. Verdensskript har tilgang til hele API-et, mens API-et for propper og avatarer mangler funksjoner for objektoppretting, globale innstillinger og tjenester for verdener.
 
-Sidene i denne delen beskriver CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86) og spillbuilden fra 2026-11-28 på public-scripting (build-ID 27001621).
+Sidene i denne delen beskriver CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86) og spillbuilden fra 2026-12-08 på public-scripting (build-ID 27217775), den stabile utgaven 2026.4.0 med skriptstøtte.
 
 > WASM-innhold kan allerede kjøres på public-scripting, selv om CCK-versjonen som bygger innholdet, fortsatt er under lukket testing. Planen er å erstatte Lua-skripting i CVR med WASM, og både API-et og verktøykjeden endrer seg fortsatt fra én CCK-utgivelse til den neste.
 
@@ -18,9 +18,9 @@ Sidene i denne delen beskriver CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86) og s
 | --- | --- | --- | --- |
 | Lenker på vertssiden | Verdenslenker | Proplenker | Proplenker |
 | Beregningsbudsjett per kall | 10 til 200 ms | 2 til 50 ms | 2 til 50 ms |
-| Objektoppretting med `Instantiate`, `AddComponent`, `new GameObject`, `new Material`, `new Mesh`, `new Texture2D` og `new RenderTexture` | Ja | Nei | Nei |
+| Objektoppretting med `Instantiate`, `AddComponent`, `new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` og de fleste overlastede variantene av `new Texture2D` | Ja | Nei | Nei |
 | Globale innstillinger for gjengivelse, fysikk, tid og kvalitet | Ja | Nei | Nei |
-| `Input`, compute-shadere, `Graphics` | Ja | Nei | Nei |
+| `Input`, compute-shadere, `Graphics` (unntatt én overlastet variant av `DrawMeshInstanced`) | Ja | Nei | Nei |
 | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` | Ja | Nei | Nei |
 | API-ene Player, Prop, Portal, Networking og LocalPlayer | Ja | Ja | Bare medlemmer uten tilgangskontroll (lesemetodene og `Networking`) |
 | Unity-medlemmer med tilgangskontroll (nesten alle, inkludert `transform.position`) | Ja | Ja, for målobjekter som består tilgangskontrollen | Nei, kallene kaster unntak |
@@ -41,9 +41,9 @@ Skriptet kan bygges selv med kall til Unity-medlemmer som mangler binding eller 
 | Kan et propskript utføre en raycast? | Alle fysikkspørringer i `Physics` har bindinger for propper, også de overlastede variantene som tar `Ray` og `QueryTriggerInteraction`. Det er bare endring av `Physics.gravity` som er forbeholdt verdener. |
 | Hvilket synspunkt kan et propskript sikte fra? | Bruk `Camera.main`, som er skrivebeskyttet. Hvis den ikke er tilgjengelig, kan du bruke `LocalPlayer.PlayerObject.GetViewPoint()`. |
 | Hvilke klienter kjører koden for inndata? | Alle klienter kjører skriptet, så la det bare lese inndata når `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` er sant. Vilkåret er bare oppfylt på klienten til spilleren som satte ut proppen. |
-| Kan et propskript opprette objekter eller legge til komponenter? | `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` og alle konstruktørene for teksturer er stubber i propper. Bygg inn alt i proppen på forhånd og slå det av og på ved behov. Små verdiobjekter som `new MaterialPropertyBlock()` og `new Keyframe(...)` fungerer. |
+| Kan et propskript opprette objekter eller legge til komponenter? | `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` og teksturkonstruktørene er stubber i propper. Bygg inn alt i proppen på forhånd og slå det av og på ved behov. Små verdiobjekter som `new MaterialPropertyBlock()` og `new Keyframe(...)` fungerer. Det gjør også `new PhysicMaterial()` og varianten av `new Texture2D(...)` med åtte argumenter, som får bindinger for propper gjennom spillets kompatibilitetsimporter for Unity 2022. |
 | Hvilke medlemmer kan et avatarskript kalle? | Avatarskript kan bare bruke medlemmer uten tilgangskontroll. Det omfatter lesemetodene i CVR (`Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal` og lesemetodene i `CharacterController`) samt `Networking`, `WasmUtils.GetOwnerContext` og `Debug.Log*`. Alle andre kall, inkludert `transform.position` og `SetActive`, kaster `WasmAccessDeniedException` i gjeldende spillbuild. `GetOwnerContext()` returnerer `None`, og meldinger fra skriptkopien på klienten til spilleren som bruker avataren, når aldri andre klienter. Legg derfor logikk med synlig virkning eller nettverkstrafikk i en prop som er festet til avataren. Se [Av- og påslåing av tilbehør](/wasm/examples/avatar/accessory-toggle/). |
-| Fungerer `Rigidbody.velocity`? | Gjeldende spillbuild har fjernet bindingene til navnene fra Unity 2022 som fremdeles finnes i CCK-modulen (`velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping` og omtrent 110 andre). Navn fra Unity 6, som `linearVelocity`, har heller ingen binding. Kallene kan derfor kompileres, men har ingen virkning og returnerer standardverdier, også i verdener. Bruk `rb.GetPointVelocity(rb.worldCenterOfMass)` til å lese hastigheten og `AddForce(..., ForceMode.VelocityChange)` til å endre den. Se [Utilgjengelige API-er](/wasm/api/not-exposed/#unity-2022-names-the-game-no-longer-binds). |
+| Fungerer `Rigidbody.velocity`? | Ja, i verdener og propper. Spillet registrerer kompatibilitetsimporter for Unity 2022 i begge lenkerne, slik at navnene i CCK-modulen gir tilgang til medlemmene i Unity 6. Du kan lese og sette `linearVelocity` via `velocity`, og `drag` og `angularDrag` svarer til henholdsvis `linearDamping` og `angularDamping`. `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial` og rundt 60 andre medlemmer fungerer på samme måte. Som ved andre skriveoperasjoner må målobjektet ligge i eget innhold. Det samme kravet gjelder for `GetInstanceID`. I avatarskript kaster disse kallene unntak, som alle andre kall med tilgangskontroll. Se [Utilgjengelige API-er](/wasm/api/not-exposed/#unity-2022-names). |
 | Kan et skript styre en CVR Wheel Hub Controller-komponent? | CCKs kjøretøykomponenter har ingen WASM-bindinger, så skriptet kan ikke styre dem direkte. Bruk en Animator-komponent til å styre inndataene, les hastigheten via en CVR Parameter Stream-komponent eller styr `WheelCollider` selv. Se [CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller/#from-a-wasm-script). |
 | Kan en verden lagre filer? | Verdensskript kan bruke `FileStorage` når brukeren har gitt tillatelsen `FileStorageApiAllowed`. I gjeldende spillbuild krever filoppretting også `FileStorageReadRawFiles`. Dette kommer ikke fram i testmodus i Unity-editoren, siden den bruker nyere lagringskode. Se [Fillagring](/wasm/file-storage/#differences-in-the-current-game-build). |
 | Mottar spillere som blir med senere, nettverksmeldinger som allerede er sendt? | Spillet sender ikke tidligere meldinger på nytt. Be eieren om gjeldende tilstand i `Start`. Se [Nettverk](/wasm/networking/). |

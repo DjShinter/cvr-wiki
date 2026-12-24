@@ -2,7 +2,7 @@
 title: "CVR Movement Parent"
 description: "Holder spilleren på en bevægelig platform, så spilleren overtager platformens hastighed og eventuelt dens rotation."
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
-sourceHash: "affb63474c36"
+sourceHash: "a147799484ed"
 ---
 
 Tilføj CVR Movement Parent på det GameObject, der har den bevægelige platforms collider, så spillere på platformen følger med. De overtager platformens hastighed, og komponenten kan også få dem til at rotere med platformen.
@@ -55,9 +55,7 @@ Når en spiller står på en platform, ser andre spillere vedkommende blive stå
 
 Klassen i spillet arver fra `RelativeSyncedBehaviour`, som står for den relative synkronisering af positionen. I `Start` sætter komponenten `ApplyRelativeRotation` ud fra `orientationMode`, så spilleren kun roterer med platformen i tilstanden `RotateWithParent`. Komponenten sætter desuden `OnlyApplyRelativeHeading` til sand, medmindre der er en komponent af typen [Gravity Zone](gravity-zone) på samme GameObject. Uden en Gravity Zone følger spilleren kun drejningen om den lodrette akse (yaw), mens en Gravity Zone får spilleren til at følge hele rotationen.
 
-:::note[Kommende ændring i public-nightly]
-Når ét GameObject har flere markører til relativ synkronisering, føjer spillet fra build 27075534 (2026-12-02) hver markørs indeks blandt disse komponenter til objektets sti, når det genererer markørens id. Det gælder CVR Movement Parent-komponenter og sæder oprettet med Sit At Position. Rækkefølgen på objektet afgør dermed, hvilket id hver markør får. Tidligere brugte spillet den samme sti til at beregne hashværdien for alle markører, så markørerne efter den første fik et forskudt id.
-:::
+Spillet bruger en hashværdi af objektets sti som id, så en markør knyttes til det samme objekt på alle klienter. Hvis et GameObject har flere markører til relativ synkronisering, føjer spillet hver markørs indeks blandt disse komponenter til stien. Det gælder CVR Movement Parent-komponenter og sæder oprettet med Sit At Position. Komponenternes rækkefølge på objektet afgør dermed, hvilket id hver markør får. Behold rækkefølgen, hvis id’erne skal være stabile mellem uploads. Før 2026.4.0 brugte spillet samme sti til alle markører på objektet, så markørerne efter den første fik et forskudt id.
 
 Til sidst fjerner komponenten sig selv, hvis den sidder under den lokale `PlayerSetup`, så den aldrig kører på den lokale spillers avatar. Kopier af komponenten på andre spilleres avatarer virker stadig.
 

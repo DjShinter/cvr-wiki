@@ -3,7 +3,7 @@ title: "AvatarAPI"
 description: "Acceso al ID, la altura, los huesos, los parámetros del Animator y la imagen del avatar mediante la variable global AvatarAPI y el objeto Avatar."
 tags: [lua, api, avatar]
 source: "ABI_RC.API.Avatar (Assembly-CSharp.dll)"
-sourceHash: "09544e088ea5"
+sourceHash: "0be8ec55795d"
 ---
 
 `AvatarAPI` da acceso tanto al avatar del jugador local, mediante `AvatarAPI.LocalAvatar`, como al avatar en el que se ejecuta el script, mediante `AvatarAPI.CurrentAvatar`. El objeto [Avatar](#avatar) permite consultar el ID, la altura, los huesos del rig humanoide y los parámetros del Animator, además de solicitar la imagen del avatar. Los callbacks de carga y retirada se describen en [Eventos de avatar](./events#avatar-events).
@@ -58,9 +58,7 @@ La enumeración `HumanBodyBones` está en el módulo `UnityEngine`, del que se o
 
 `SetParameter` se rige por las mismas reglas que los demás [mecanismos de escritura de parámetros](/avatars/parameter-setters/), por lo que ignora sin aviso los intentos de modificar [parámetros básicos](/avatars/animator-parameters/) de solo lectura, como `MovementX` o `GestureLeft`. Si se modifica el avatar del jugador local, la llamada pasa por `PlayerSetup.ChangeAnimatorParam`, de modo que los cambios en los parámetros sincronizados llegan a los demás jugadores y el menú de AAS se actualiza. Si se modifica el avatar de un jugador remoto, el valor solo cambia en el cliente que ejecuta el script.
 
-:::note[Próximamente en public-nightly]
-Desde la compilación 27075534 (2026-12-02), una llamada a `SetParameter` sobre un parámetro de coma flotante, entero o booleano no tiene efecto si el valor coincide con el último que escribió el juego para ese parámetro, aunque el Animator se haya modificado directamente desde entonces, por ejemplo mediante un método de escritura de `Animator` desde Lua. Los parámetros de tipo Trigger quedan exentos de esta comprobación y se activan de nuevo con cada llamada. Si un valor repetido debe surtir efecto, conviene evitar que ambas formas de escritura se usen en el mismo parámetro. En [Escritura de parámetros](/avatars/parameter-setters/) se explica este comportamiento en detalle.
-:::
+Una llamada a `SetParameter` sobre un parámetro de coma flotante, entero o booleano no tiene efecto si el valor coincide con el último que escribió el juego para ese parámetro, aunque el Animator se haya modificado directamente desde entonces, por ejemplo mediante un método de escritura de `Animator` desde Lua. Los parámetros de tipo Trigger quedan exentos de esta comprobación y se activan de nuevo con cada llamada. Si un valor repetido debe surtir efecto, conviene evitar que ambas formas de escritura se usen en el mismo parámetro. En [Escritura de parámetros](/avatars/parameter-setters/) se explica este comportamiento en detalle.
 
 La comprobación de permisos admite scripts de cualquier tipo y propietario, por lo que un script de mundo o de prop también puede modificar los parámetros del avatar local.
 

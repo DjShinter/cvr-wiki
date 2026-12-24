@@ -3,7 +3,7 @@ title: Arkitektur
 description: Hur CVR integrerar Wasmtime, delar upp värdbindningarna mellan världslänkaren och proplänkaren och använder en egen Store för varje rotobjekt.
 tags: [wasm, architecture]
 source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
-sourceHash: "98627a8e8659"
+sourceHash: "00438b7d8e22"
 ---
 
 För varje session skapar CVR en gemensam `Engine` från Wasmtime och två instanser av `Linker`. Världslänkaren används när världsmoduler instansieras, medan prop- och avatarmoduler använder proplänkaren, som har samma bindningar förutom de importer som bara finns för världar. Varje rotobjekt med en kompilerad modul får en egen `Store` och `Instance`. När ett anrop överskrider beräkningsbudgeten, som anges i millisekunder, använder CVR Wasmtimes epoker för att avbryta det. Arkitekturen förklarar både varför ett anrop kan få olika resultat i en prop och i en värld och hur objekthandtagen fungerar.
@@ -71,14 +71,14 @@ public static void BindWorld(Linker linker) {
 | Prop | `SetupWasmOnGameObject` som en del av innehållsladdningen | `WasmManager.PropLinker` |
 | Avatar | `SetupWasmOnGameObject` som en del av innehållsladdningen | `WasmManager.PropLinker` |
 
-I Unity-redigerarens testläge gör CCK motsvarande val utifrån `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
+Bryggan skickar den valda länkaren till `WasmVM.Setup`. I Unity-redigerarens testläge gör CCK motsvarande val utifrån `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
 
 ### Bindningar som bara finns i världslänkaren [#what-only-the-world-linker-has]
 
 | Grupp | Medlemmar |
 | --- | --- |
-| Hela bindningsklasser | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. |
-| Skapande av objekt | `Object.Instantiate*`, `GameObject.AddComponent`, konstruktorer som `new GameObject`, `new Material`, `new Mesh`, `new Texture2D` och `new RenderTexture` samt fabriksmetoder som `RenderTexture.GetTemporary`, `Sprite.Create` och `AudioClip.Create`. |
+| Hela bindningsklasser | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. Kompatibilitetsimporterna lägger till en överlagring av `Graphics.DrawMeshInstanced` och `RenderParams.lightProbeProxyVolume` i proplänkaren. |
+| Skapande av objekt | `Object.Instantiate*`, `GameObject.AddComponent`, konstruktorer som `new GameObject`, `new Material`, `new Mesh`, `new Texture2D` (alla överlagringar utom en) och `new RenderTexture` samt fabriksmetoder som `RenderTexture.GetTemporary`, `Sprite.Create` och `AudioClip.Create`. |
 | Ändringar av globalt tillstånd | Skrivmetoder för `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Physics2D.gravity`, `Time.timeScale`, skugginställningarna i `QualitySettings`, `Random.InitState`, registrering av data och länkar i `NavMesh` samt `NavMeshSurface.BuildNavMesh`. |
 | Direkt rendering | `Camera.Render*`, kommandobuffertar för kameror, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` samt `GraphicsBuffer.SetData` och `GetData`. |
 | CVR-API:er | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage`. |
@@ -95,7 +95,7 @@ När ett anrop kräver särskild hantering av dataöverföringen eller särskild
 
 För Unity-anrop som innebär större risk begränsar och kontrollerar skyddsklasserna argumenten (`WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards`, `WasmInputGate`). Klasserna listas i [avsnittet om skyddsklasser i Begränsningar](limits.md#guards).
 
-Äldre builds registrerade även kompatibilitetsbindningarna för Unity 2022 från `Legacy2022Links` i både världs- och proplänkaren. Eftersom den aktuella spelbuilden inte registrerar dem går anrop med de äldre importnamnen nu till tomma stubbar. Namnen finns i [API:er som saknas](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds).
+Spelet har också en bindningsklass för kompatibilitet med Unity 2022, `WasmScripting.Bindings.Legacy2022.Legacy2022Links`. Både `RegisterWorld` och `RegisterProp` anropar klassen sist och låter dess bindningar skugga tidigare bindningar med samma namn. Klassen hanterar de äldre importnamn som CCK-modulen fortfarande använder (`Rigidbody_get_velocity_1`, `PhysicMaterial_*`, `Object_fn_GetInstanceID_1` och cirka 130 till) genom att anropa motsvarande medlemmar i Unity 6. Samma bindningar registreras i båda länkarna. Namnen finns i [Kompatibilitetsimporter](api/unity-surface.md#compatibility-imports).
 
 Mönstret för importnamnen är `<Type>_<kind>_<Member>_<overload>`, vilket syns i `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` och `GameObject_ctor_2`. CVR:s API:er använder importmodulen `CVR` (`Player_fn_GetUserId_1`), medan Unitys API:er använder moduler som får namn efter respektive namnrymd (`UnityEngine`, `TMPro`, ...).
 

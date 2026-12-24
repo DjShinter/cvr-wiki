@@ -3,7 +3,7 @@ title: "Synkronisering och profiler i AAS"
 description: "Synkronisering av avatarens Animator-parametrar via Advanced Avatar Settings, med bitbudgeten på 3200 bitar, synklayouten, AAS-menyns regler för parameternamn och vilka värden som sparas i profiler."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "01935c2abc87"
+sourceHash: "5ce2fa1c31f5"
 ---
 
 Advanced Avatar Settings (AAS) synkroniserar egna Animator-parametrar med andra spelare när funktionen är aktiverad på avataren. Parametrarna delar på en budget på 3200 bitar. Varje flyttal eller heltal tar 32 bitar och varje grupp om högst åtta booleska värden tar 8 bitar. Parametrar som hamnar utanför budgeten förblir lokala. Menyposter för färg och styrspak kräver suffix i parameternamnen (`-r`/`-g`/`-b`, `-x`/`-y`/`-z`), och profiler sparar bara parametrar som hör till en menypost.
@@ -40,9 +40,7 @@ När avataren har konfigurerats ordnar spelet de synkroniserade parametrarna eft
 
 Varje skrivning till en synkroniserad parameter på bärarens klient uppdaterar datablocket och markerar parameterns post som ändrad. Klienten skickar antingen hela datablocket med synklayoutens hashvärde eller en deltauppdatering som bara innehåller de ändrade posterna och deras index. Mottagaren godtar ett helt datablock bara om synklayoutens hashvärde och datablockets storlek stämmer med mottagarens egna värden, och tillämpar deltauppdateringar post för post. Andra spelares kopior av avataren skickar aldrig tillbaka ändringar.
 
-:::note[Kommer i public-nightly]
-Sedan build 27128313 (2026-12-03) låter mottagaren en annan spelares avatar förbli inaktiv och väntar med att konfigurera den om bärarens första pose och inställningar ännu inte har kommit fram. Tidigare aktiverade mottagaren avataren och dolde den sedan igen under väntan. Ett helt datablock som kommer fram under tiden hålls kvar och kontrolleras när avataren konfigureras, innan spelet meddelar att den är inläst. Värdena tillämpas bara om synklayoutens hashvärde och datablockets storlek stämmer. Eftersom avataren aktiveras före konfigurationen körs `Awake` och `OnEnable` fortfarande på dess komponenter och skript innan värdena tillämpas. Spelet meddelar att avataren är inläst även om datablocket avvisas.
-:::
+Mottagaren låter en annan spelares avatar förbli inaktiv och väntar med att konfigurera den om bärarens första pose och inställningar ännu inte har kommit fram. Ett helt datablock som kommer fram under tiden hålls kvar och kontrolleras när avataren konfigureras, innan spelet meddelar att den är inläst. Värdena tillämpas bara om synklayoutens hashvärde och datablockets storlek stämmer. Eftersom avataren aktiveras före konfigurationen körs `Awake` och `OnEnable` fortfarande på dess komponenter och skript innan värdena tillämpas. Spelet meddelar att avataren är inläst även om datablocket avvisas. Före 2026.4.0 aktiverade mottagaren avataren och dolde den sedan igen under väntan.
 
 ## AAS-menyposter och parameternamn [#aas-menu-entries-and-parameter-names]
 
@@ -69,7 +67,7 @@ public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
 
 Bara giltiga parametrar som hör till en post i AAS-menyn kan sparas, och endast om de varken är kärnparametrar eller styrs av en animationskurva. En parameter som bara styrs via skript, Animator-drivare eller OSC synkroniseras om den ryms inom budgeten, men sparas aldrig i en profil.
 
-När spelet läser in en profil anropar `ApplyAdvancedSettingsFileProfile(values)` metoden `SetParameter` för varje sparat värde och uppdaterar menyn via `SendAdvancedAvatarUpdate(name, value, markChange: false)`. `ApplyDefaultAASProfile()` tillämpar avatarens standardvärden på samma sätt.
+När spelet läser in en profil anropar `ApplyAdvancedSettingsFileProfile(values)` metoden `SetParameter` för varje sparat värde och uppdaterar menyn via `SendAdvancedAvatarUpdate(name, value, markChange: false)`. `ApplyDefaultAASProfile()` tillämpar avatarens standardvärden på samma sätt och anropas bara när spelet konfigurerar den lokala spelarens egen avatar.
 
 ## Avläsning av synklayouten [#inspecting-an-avatar]
 

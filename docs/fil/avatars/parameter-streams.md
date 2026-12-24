@@ -3,7 +3,7 @@ title: "Mga Parameter Stream"
 description: "Kumpletong talaan ng CVRParameterStreamEntry.Type at ng mga source ng data na binabasa ng CVRParameterStream para sa parameter ng Animator, variable buffer, custom float o Animator ng avatar sa runtime."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "52b56a6678ba"
+sourceHash: "964b4ade2b96"
 ---
 
 Ipinapasa ng component na `CVRParameterStream` sa content ang data mula sa laro, gaya ng oras, estado ng headset, ping, velocity at health. Bawat entry ay kumukuha ng value mula sa isa sa mga source sa ibaba, saka isinusulat ang resulta sa parameter ng Animator, sa `CVRVariableBuffer`, sa custom float ng spawnable o sa parameter ng Animator ng avatar. Nakalista sa mga talahanayan ang lahat ng value ng enum na `CVRParameterStreamEntry.Type`, kasama ang mga numerong ID na sine-serialize ng Unity. Ito ang dahilan ng mga puwang sa pagkakasunod-sunod ng mga ID.
@@ -187,9 +187,15 @@ Mula sa Rigidbody na naka-bind sa `stream.rigidBody` ang mga value na ito.
 | `90001` | `SeedInstance` | CRC32 ng `instanceId`. Para lamang ito sa spawnable. |
 | `90010` | `IsOwner` | `1` kung ang manlalarong nakakakita sa avatar o prop ang may-ari nito. |
 
-:::note[Mga paparating na source sa public-nightly]
-Mula sa build 27128313 (2026-12-03), may siyam na karagdagang source para sa mga kulay ng may-ari. Nagbibigay ang bawat isa ng value mula `0` hanggang `1` para sa isang color channel. Ito ang `OwnerPrimaryColorR`, `G` at `B` (`90100` hanggang `90102`), `OwnerSecondaryColorR`, `G` at `B` (`90103` hanggang `90105`) at `OwnerEmissionColorR`, `G` at `B` (`90106` hanggang `90108`). Tinutukoy ang may-ari mula sa `PlayerDescriptor.ownerId` ng avatar (o sa lokal na `ownerId` kung walang nakatakda sa avatar) o sa `ownerId` ng spawnable. Para sa emission color, ginagamit ang primary color kung iyon ang pinili ng may-ari para sa emission, at ang secondary color sa ibang pagkakataon. Kapag `World` ang reference, nananatiling `0` ang mga value ng mga source na ito. Ang mga default na kulay ng ChilloutVR ang mababasa kung wala sa instance ang may-ari.
-:::
+### Mga kulay ng may-ari [#owner-player-colors]
+
+Binabasa ng siyam na source na ito ang bawat channel ng kulay ng may-ari bilang value mula `0` hanggang `1`. Ang batayan ng may-ari ay ang `PlayerDescriptor.ownerId` ng avatar (ang lokal na `ownerId` kung wala nito) o ang `ownerId` ng spawnable. Sa reference na `World`, nananatiling `0` ang mga value. Kung wala sa instance ang may-ari, ginagamit ang mga default na kulay ng ChilloutVR.
+
+| ID | Source | Paglalarawan |
+|----|--------|-------------|
+| `90100` hanggang `90102` | `OwnerPrimaryColorR`, `G`, `B` | Mga channel ng pangunahing kulay. |
+| `90103` hanggang `90105` | `OwnerSecondaryColorR`, `G`, `B` | Mga channel ng pangalawang kulay. |
+| `90106` hanggang `90108` | `OwnerEmissionColorR`, `G`, `B` | Mga channel ng kulay ng emission. Pangunahing kulay ang ginagamit kung iyon ang pinili ng may-ari para sa emission, at pangalawang kulay sa ibang pagkakataon. |
 
 ## Mga mode ng paglalapat [#application-modes]
 

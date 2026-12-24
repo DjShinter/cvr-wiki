@@ -2,7 +2,7 @@
 title: "CVR Movement Parent"
 description: "플레이어가 움직이는 발판과 함께 이동하며 발판의 속도를 이어받고, 설정에 따라 함께 회전하도록 합니다."
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
-sourceHash: "affb63474c36"
+sourceHash: "a147799484ed"
 ---
 
 움직이는 발판의 콜라이더에 CVR Movement Parent를 추가하면 발판 위에 선 플레이어가 발판과 함께 이동하며 속도를 이어받습니다. 설정에 따라 발판이 회전할 때 플레이어도 함께 회전합니다.
@@ -55,9 +55,7 @@ CCK 컴포넌트가 직렬화하는 필드는 위 두 개뿐입니다. 게임에
 
 게임에서 사용하는 클래스는 상대 위치를 동기화하는 `RelativeSyncedBehaviour`를 상속합니다. `Start`에서 `orientationMode`에 따라 `ApplyRelativeRotation`을 설정하므로 `RotateWithParent`일 때만 플레이어가 발판의 회전을 따라갑니다. 같은 게임 오브젝트에 [Gravity Zone](gravity-zone)이 없으면 `OnlyApplyRelativeHeading`을 참으로 설정해 수평 방향 회전(요)만 적용하며, Gravity Zone이 있으면 전체 회전을 적용합니다.
 
-:::note[public-nightly 반영 예정]
-빌드 27075534(2026-12-02)부터는 한 게임 오브젝트에 상대 동기화 마커가 둘 이상 있으면 각 마커가 그중 몇 번째인지 나타내는 인덱스를 오브젝트 경로에 붙여 ID를 생성합니다. CVR Movement Parent와 Sit At Position 액션으로 만든 좌석이 이 마커에 해당합니다. 이전에는 모든 마커가 같은 경로를 해시하고 뒤쪽 마커의 ID에는 충돌을 피하도록 오프셋을 적용했습니다. 이제는 해당 오브젝트의 컴포넌트 순서에 따라 각 마커의 ID가 정해집니다.
-:::
+모든 클라이언트에서 마커를 같은 오브젝트에 연결하는 ID는 오브젝트 경로를 해시한 값입니다. 하나의 GameObject에 상대 동기화 마커(CVR Movement Parent 또는 Sit At Position 액션으로 만든 좌석)가 둘 이상 있으면 경로에 각 마커의 인덱스를 붙이므로, 오브젝트에 있는 컴포넌트의 순서에 따라 각 마커의 ID가 정해집니다. 업로드 사이에 ID를 유지하려면 이 순서를 그대로 유지합니다. 2026.4.0 이전에는 같은 오브젝트의 모든 마커가 같은 경로를 해시했고, 뒤쪽 마커의 ID에는 오프셋을 적용했습니다.
 
 이 컴포넌트는 로컬 `PlayerSetup` 아래에 있을 때 스스로 제거되므로 로컬 플레이어가 착용한 아바타에서는 동작하지 않습니다. 원격 플레이어의 아바타에 붙은 컴포넌트는 계속 동작합니다.
 

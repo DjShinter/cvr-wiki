@@ -3,12 +3,12 @@ title: 脚本验证器
 description: 在交互式编辑器中按 CVR WASM 沙箱的规则检查 C# WasmBehaviour 脚本，查看脚本能否在世界、道具和 avatar 中运行。
 tags: [wasm, tool, validator]
 full: true
-sourceHash: "0e169378b0bc"
+sourceHash: "47f9ae2d3f43"
 ---
 
 将 C# 脚本粘贴或载入编辑器，即可在构建前进行检查。验证器会找出脚本使用的所有已绑定 API，按世界、道具和 avatar 分别标明每处调用是可用、无效果、会失败，还是涉及被移除的组件。验证器还会用 CCK 自带的 WASM 构建模块编译脚本，并报告与 Unity 相同的 C# 编译错误。AI 客户端也可以通过 API 或 MCP 服务器执行同样的检查。
 
-API 数据涵盖当前游戏版本（Unity 6000.3.26f1）与 CCK 4.0.3-Preview.2-WASM 存根（WASM 模块 0.0.86）的绑定范围，已在 public-scripting 分支的 2026-11-28 游戏版本（构建 ID 27001621）上核对。构建内容时使用 CCK 支持的 Unity 版本，范围为 2021.3.19f1 至 2022.3.61f1。游戏本身使用 Unity 6000.3.26f1，因此 API 的可用性和文档链接均以这一版本为准。
+API 数据涵盖当前游戏版本（Unity 6000.3.26f1）与 CCK 4.0.3-Preview.2-WASM 存根（WASM 模块 0.0.86）的绑定范围，已在 public-scripting 分支的 2026-12-08 游戏版本（构建 ID 27217775，即支持脚本的 2026.4.0 稳定版）上核对。构建内容时使用 CCK 支持的 Unity 版本，范围为 2021.3.19f1 至 2022.3.61f1。游戏本身使用 Unity 6000.3.26f1，因此 API 的可用性和文档链接均以这一版本为准。
 
 <ScriptValidator />
 
@@ -20,7 +20,7 @@ API 数据涵盖当前游戏版本（Unity 6000.3.26f1）与 CCK 4.0.3-Preview.2
 | --- | --- |
 | 可用 | 该成员已为此内容类型绑定，且调用有可能通过访问检查。 |
 | 无效果 | 该成员仅限世界使用。在道具或 avatar 中，调用代码可以编译并加载，但游戏只执行占位实现，返回零、false、空值或句柄为 `0` 的非空对象，且不会报错。道具脚本使用 `new Material(...)` 等仅限世界的构造函数时，验证器也会标记这类调用。 |
-| 抛出异常 | 当前游戏版本中，avatar 脚本没有所有者上下文，因此调用任何带访问检查的成员都会抛出异常。少数成员在任何内容类型中都会抛出 `NotImplementedException`，例如 `World.Name`、`Player.SetOriginPosition`。使用 CCK 模块未提供的类型（例如 `PhysicsMaterial`）也会归入此类。 |
+| 抛出异常 | 当前游戏版本中，avatar 脚本没有所有者上下文，因此调用任何带访问检查的成员都会抛出异常。少数成员在任何内容类型中都会抛出 `NotImplementedException`，例如 `World.Name`、`Player.SetOriginPosition`。使用 CCK 模块未提供的类型也会归入此类，例如 `PhysicsMaterial`。此类型应写作 `PhysicMaterial`。 |
 | 已移除 | 该组件类型不在相应的内容白名单中，游戏会将其从载入的内容中移除，因此 `GetComponent` 始终找不到此类组件。 |
 | 部分可用 | 某些成员只有部分重载向道具和 avatar 提供绑定，例如 `new Texture2D(...)` 的其中一个重载。组件仅在本地 avatar 上保留时，也属于此类。 |
 

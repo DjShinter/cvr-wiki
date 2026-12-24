@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "Välittää pelin ajantasaisia arvoja Animator-parametreihin, mukautettuihin liukulukuihin tai muuttujapuskureihin. Arvoja ovat esimerkiksi aika, syötteet, silmänseurantatiedot, Rigidbody-objektin nopeus ja vahinkotiedot."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "6f73da23f48b"
+sourceHash: "25a671e1a10f"
 ---
 
 CVR Parameter Stream tuo pelin ajantasaiset arvot sisällön käyttöön ilman skriptejä. Kukin parametrivirran merkintä lukee yhden arvon, kuten ajan, ohjaussyötteen, silmänseurantatiedon, Rigidbody-objektin nopeuden tai terveyden, ja voi yhdistää sen vakioon ennen tuloksen kirjoittamista. Kohteena voi olla Animator-parametri, CVR Variable Buffer -komponentti, paikallisen pelaajan avatarin Animator-komponentti tai propin synkronointiarvo.
@@ -77,6 +77,8 @@ Yleiset virtatyypit eivät edellytä muita komponentteja.
 | Local Player Left Controller Type | Int | Vasemman ohjaimen tyyppi. Katso [Ohjaintyypit](#controller-types). |
 | Local Player Right Controller Type | Int | Oikean ohjaimen tyyppi. |
 | Local Player Full Body Enabled | Bool | Onko koko kehon seuranta käytössä ja seurantalaitteita riittävästi. |
+| Local Player Eye Tracking | Bool | Onko silmänseurantatietoja saatavilla paikalliselta pelaajalta. |
+| Local Player Mouth Tracking | Bool | Onko suunseurantatietoja saatavilla paikalliselta pelaajalta. |
 | ChatBox Is Typing | Bool | Kirjoitatko parhaillaan ChatBoxiin. |
 
 #### Ohjaintyypit [#controller-types]
@@ -120,6 +122,7 @@ Parametrivirta lukee syötteet ilman muita komponentteja.
 | Input Movement X / Y | Float | Liikesyöte välillä `-1` ja `1`. |
 | Input Look X / Y | Float | Katselusuunnan syöte välillä `-1` ja `1`. |
 | Input Jump | Bool | Hyppysyöte. |
+| Input Gesture Left / Right | Float | Käden ele. Arvo vastaa Animatorin parametria `GestureLeft` tai `GestureRight` (katso [Käsieleet](/avatars/hand-gestures/)). |
 
 ### Ajoneuvon syötteet [#input-car]
 
@@ -154,10 +157,11 @@ Nämä arvot ovat saatavilla vain avatareissa ja propeissa.
 | Seed Owner | Int | Avatarin käyttäjän tai esineen maailmaan tuoneen pelaajan käyttäjätunnisteen CRC32-tiiviste. |
 | Seed Instance | Int | Esineen instanssitunnisteesta johdettu luku. |
 | Is Owner | Bool | `1`, jos toit esineen maailmaan tai jos avatar on omasi. |
+| Owner Primary Color R / G / B | Float | Omistajan ensisijaisen pelaajavärin kanavan arvo väliltä `0` ja `1`. |
+| Owner Secondary Color R / G / B | Float | Omistajan toissijaisen pelaajavärin kanavan arvo. |
+| Owner Emission Color R / G / B | Float | Omistajan emissiovärin kanavan arvo. Jos omistaja on valinnut emissioväriksi ensisijaisen värinsä, käytetään sitä, muutoin toissijaista väriä. |
 
-:::note[Tulossa public-nightly-haaraan]
-Buildista 27128313 (2026-12-03) alkaen peli välittää avatareissa ja propeissa myös omistajan pelaajavärit. Omistaja on avatarin käyttäjä tai propin maailmaan tuonut pelaaja. Peli välittää väreistä Owner Primary Color, Owner Secondary Color ja Owner Emission Color erikseen R-, G- ja B-kanavien arvot liukulukuina välillä `0` ja `1`. Emissioväri on omistajan ensisijainen väri, jos omistaja on valinnut sen emissiovärikseen, ja muussa tapauksessa toissijainen väri. Värien tunnisteet löytyvät [Parametrivirrat](/avatars/parameter-streams/)-sivulta.
-:::
+Omistaja on avatarin käyttäjä tai propin maailmaan tuonut pelaaja. Kaikkien tyyppien tunnisteet ovat sivulla [Parametrivirrat](/avatars/parameter-streams/).
 
 ### Transform [#transform]
 
@@ -169,6 +173,8 @@ Parametrivirta lukee nämä arvot saman GameObjectin Transform-komponentista.
 | Transform Global Rotation X / Y / Z | Float | Euler-kulmat maailmakoordinaatistossa välillä `0` ja `360`. |
 | Transform Local Position X / Y / Z | Float | Sijainti paikallisessa koordinaatistossa. |
 | Transform Local Rotation X / Y / Z | Float | Paikalliset Euler-kulmat välillä `0` ja `360`. |
+| Transform Global Scale X / Y / Z | Float | Likimääräinen skaala maailmakoordinaatistossa. |
+| Transform Local Scale X / Y / Z | Float | Paikallinen skaala. |
 
 ### Nestealue [#fluid-volume]
 
@@ -236,6 +242,8 @@ Parametrivirta lukee tiedon jalan maakosketuksesta samassa GameObjectissa tai yl
 |---|---|---|
 | Is on ground | Bool | Koskettaako jalka maata. |
 
+Ennen versiota 2026.4.0 peli ei käsitellyt tyyppejä Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left ja Input Gesture Right, kuutta Transform-skaalatyyppiä eikä yhdeksää omistajan värityyppiä. Niitä käyttävä merkintä välitti arvon `0`. CCK 4.0.3-Preview.2-WASM -versiolla koottu, näitä tyyppejä käyttävä sisältö toimii peliversiosta 2026.4.0 lähtien.
+
 ## Arvon käsittely [#value-application]
 
 Taulukossa `value` on parametrivirran lukema arvo, `current` kohteen nykyinen arvo ja `static` merkinnän vakioarvo kentästä `staticValue`.
@@ -260,25 +268,6 @@ Peli lukee `Animator`-kohteesta parametrin arvon, mutta jättää sen käyttäm�
 :::
 
 Pelin toteutus tuntee lisäksi virtatyypin `DateTimeSecondsUtc`, käsittelytavat `Clamp`, `Remap` ja `ClampRemap` sekä lisäkentät `staticValue2` ja siitä eteenpäin kenttään `staticValue4` asti. CCK 4.0.3-Preview.2-WASM ei vielä serialisoi näitä tietoja eikä näytä niille asetuksia, joten ne eivät ole käytettävissä CCK:n kautta.
-
-## Pelin tukea odottavat virtatyypit [#types-the-game-does-not-read-yet]
-
-CCK 4.0.3-Preview.2-WASM lisää Inspectoriin alla luetellut virtatyypit. Seuratussa public-scripting-haaran buildissa 27001621 peli ei tunnista tyyppejä, joten niitä käyttävä merkintä välittää arvon `0` ja käsittelee sitä kuten muitakin arvoja. Käytä näitä virtatyyppejä vasta, kun käytössä oleva build tukee niitä. Taulukon kuvaukset ovat peräisin CCK:n ohjeteksteistä.
-
-| Virtatyyppi | Inspectorin ryhmä | Arvo (CCK:n ohjeteksti) |
-|---|---|---|
-| Local Player Eye Tracking | General | `1`, jos saat silmänseurantatietoja esimerkiksi työpöytätilan sädeosoittimelta tai Tobiilta. Muuten `0`. |
-| Local Player Mouth Tracking | General | `1`, jos saat suunseurantatietoja. Muuten `0`. |
-| Input Gesture Left / Right | Input | Käsiele on `-1` Open Hand, `0` Neutral, `1` Fist, `2` Thumbs Up, `3` Gun, `4` Point, `5` Peace tai `6` Rock n Roll. |
-| Transform Global Scale X / Y / Z | Transform | Transform-komponentin skaala maailmakoordinaatistossa. |
-| Transform Local Scale X / Y / Z | Transform | Transform-komponentin paikallinen skaala. |
-| Owner Primary Color R / G / B | User | Esineen maailmaan tuoneen pelaajan ensisijaisen värin kanava. |
-| Owner Secondary Color R / G / B | User | Esineen maailmaan tuoneen pelaajan toissijaisen värin kanava. |
-| Owner Emission Color R / G / B | User | Esineen maailmaan tuoneen pelaajan emissiovärin kanava. |
-
-:::note[Tulossa public-nightly-haaraan]
-Buildista 27075534 (2026-12-02) alkaen peli lukee arvot tyypeille Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left ja Input Gesture Right sekä kaikille kuudelle Transform-komponentin skaalaa kuvaavalle tyypille. Buildista 27128313 (2026-12-03) alkaen peli lukee myös yhdeksän omistajan värejä kuvaavan virtatyypin arvot. Näiden värien määräytyminen kuvataan aiemmassa huomautuksessa.
-:::
 
 ## Aiheesta lisää [#related]
 

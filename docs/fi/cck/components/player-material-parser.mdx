@@ -3,7 +3,7 @@ title: "Player Material Parser"
 description: "Pelaajien sijainnit materiaaliin kirjoittanut komponentti on vanhentunut, ja peli välittää sijainnit nykyään varjostimille globaaleissa taulukoissa."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "fe4aaff44643"
+sourceHash: "9a4d637b5d05"
 ---
 
 Player Material Parser on vanhentunut, eikä sillä ole pelissä vaikutusta. CCK:n luokassa ovat yhä kohdemateriaali ja ominaisuuksien nimet, mutta pelin `PlayerMaterialParser`-luokka on tyhjä. Peli välittää pelaajien sijainnit nykyään globaaleilla varjostinominaisuuksilla.
@@ -45,9 +45,7 @@ float4 _CVR_PlayerRightFootPositions[255];
 
 Huomioi vanhan varjostimen päivityksessä etuliite `_CVR_`, joka puuttui ominaisuuksien aiemmista oletusnimistä.
 
-:::note[Tulossa public-nightly-haaraan]
-Buildista 27075534 (2026-12-02) alkaen peli ei enää anna varjostimille muiden pelaajien luiden todellisia sijainteja. Rintakehän, käsien ja jalkaterien XYZ-koordinaatit ovat nollia, mutta käsien eleen arvo säilyy `w`-komponentissa. Kun toisen pelaajan avatar näkyy, pään sijainti lasketaan siirtämällä juuren sijaintia ylöspäin juuren omaa pystyakselia pitkin verkosta saadun silmänkorkeuden verran. Lantion sijainti saadaan verkossa välitetystä asennosta renderöidyn avatarin lantioluun sijaan. Jos peli on poistanut toisen pelaajan avatarin käytöstä, vain juuren sijainti säilyy ja pään sekä lantion sijaintiarvot ovat nollia. Muiden pelaajien raajojen sijaintia lukeva varjostin saa siten sijainniksi origon.
-:::
+Paikan `0` tiedot kuuluvat paikalliselle pelaajalle ja sisältävät luiden todelliset sijainnit. Peli ei anna varjostimille muiden pelaajien luiden todellisia sijainteja. Rintakehän, käsien ja jalkaterien XYZ-koordinaatit ovat nollia, mutta käsien eleen arvo säilyy `w`-komponentissa. Kun toisen pelaajan avatar näkyy, pään sijainti lasketaan siirtämällä juuren sijaintia ylöspäin juuren omaa pystyakselia pitkin verkosta saadun silmänkorkeuden verran. Lantion sijainti saadaan verkossa välitetystä asennosta renderöidyn avatarin lantioluun sijaan. Jos peli on poistanut toisen pelaajan avatarin käytöstä, vain juuren sijainti säilyy ja pään sekä lantion sijaintiarvot ovat nollia. Muiden pelaajien raajojen sijaintia lukeva varjostin saa siten sijainniksi origon. Ennen versiota 2026.4.0 muiden pelaajien tiedot luettiin renderöidyn avatarin luista.
 
 ## Lähdekoodi [#source]
 

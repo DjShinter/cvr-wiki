@@ -1,9 +1,9 @@
 ---
 title: "CVR Video Player"
-description: "Reproductor de video sincronizado en red para mundos y props, con listas de reproducción, una interfaz integrada, varios modos de audio y eventos de reproducción."
+description: "Reproductor de video sincronizado en red para mundos y props, con listas de reproducción, una interfaz integrada, modos de audio, eventos de reproducción, activación individual del visionado, reglas de URL de confianza, decodificadores y permisos de control."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "41ad1fa5f090"
+sourceHash: "22e5cf555604"
 ---
 
 CVR Video Player permite reproducir video de forma sincronizada en mundos y props. Renderiza el video en una RenderTexture, puede mostrar la interfaz integrada de la biblioteca y admite audio en los modos Direct, Audio Source y Room Scale. El componente activa UnityEvents al iniciar, terminar o pausar la reproducción y al cambiar la URL.
@@ -25,13 +25,9 @@ Cada prop admite como máximo un reproductor de video, por lo que el juego elimi
 | `ProjectionTexture` | `RenderTexture` | ninguna | Textura de salida. Se puede crear con el botón Create Sample Render Texture del Inspector. El reproductor ajusta el video a la relación de aspecto de la textura mediante bandas. |
 | `subtitleTextComponents` | `List<Text>` | vacío | Campo del CCK para las etiquetas de subtítulos. La versión actual del juego carece de un campo equivalente y muestra los subtítulos en su propia interfaz. |
 
-:::note[Próximamente en public-nightly]
-A partir de la compilación 27128313 (2026-12-03), el ajuste `localPlaybackSpeed` se aplica también con el decodificador VLC, que antes solo aceptaba la velocidad que ya tenía y, por tanto, seguía reproduciendo a velocidad normal. Ambos decodificadores omiten ahora el cambio si la velocidad solicitada difiere de la actual en 0,005 o menos. En VLC, el salto preciso sustituye al salto rápido al cambiar la posición de reproducción.
-:::
+`localPlaybackSpeed` funciona con ambos decodificadores. El juego omite el cambio de velocidad cuando la diferencia entre la velocidad solicitada y la actual no supera 0,005. El decodificador VLC usa el modo de búsqueda precisa. Antes de 2026.4.0, VLC ignoraba el ajuste de velocidad y reproducía el video a velocidad normal.
 
-:::note[Próximamente en public-nightly]
-A partir de la compilación 27128313 (2026-12-03), con Network Sync activado, cuando un jugador empieza a ver un video, el reproductor espera la respuesta del servidor del juego a la solicitud de sincronización antes de reproducir la URL que ya tenía. Si el servidor rechaza la solicitud, el reproductor usa esa URL para reproducir el video localmente. Cuando se pausa un video que no es una transmisión en directo, el reproductor envía enseguida la posición de reproducción a la instancia. También la envía de inmediato si se aplica un salto de sincronización mientras la reproducción está en pausa. Tras un salto para corregir un desfase, el reproductor espera cinco segundos antes de volver a aplicar esa corrección.
-:::
+Con Network Sync activado, cuando un jugador empieza a ver un video, su reproductor espera la respuesta del servidor del juego a la solicitud de sincronización. Si el servidor la rechaza, el reproductor reproduce localmente la URL que ya tenía. Al pausar un video que no sea una emisión en directo, el reproductor envía de inmediato la posición de reproducción a la instancia. También la envía cuando se aplica un salto sincronizado mientras está en pausa. Después de efectuar un salto para corregir un desfase, el reproductor espera cinco segundos antes de aplicar otra corrección.
 
 ## Audio [#audio]
 
@@ -73,9 +69,7 @@ Para elegir el video que se reproduce al iniciar el reproductor, se selecciona S
 | `pausedPlayback` | Pausa de la reproducción. |
 | `setUrl` | Asignación de una URL nueva. |
 
-:::note[Próximamente en public-nightly]
-A partir de la compilación 27128313 (2026-12-03), si un video termina de cargarse con el reproductor en pausa, el video queda en pausa y el reproductor activa `pausedPlayback` en lugar de `startedPlayback`. Con el decodificador VLC, el video también permanece en silencio hasta que se inicia su reproducción.
-:::
+Si un video termina de cargarse mientras el reproductor está en pausa, permanece en pausa y se ejecuta `pausedPlayback` en lugar de `startedPlayback`. Con el decodificador VLC, el video también permanece en silencio hasta que se reanuda la reproducción.
 
 El juego también dispone del evento `subtitleChange`, que se activa cuando cambia la línea de subtítulos y que el componente del CCK aún no expone. El filtro de contenido somete todos los eventos a sus comprobaciones de UnityEvent.
 
@@ -91,14 +85,74 @@ Desde los UnityEvents se puede llamar a los métodos del CCK `Play()`, `Pause()`
 | `SetMaxResolution(int)` | Fija el límite de resolución del flujo de video. Admite valores de 144 a 1440 y superiores, con 720p como valor predeterminado. |
 | `SetYTAudioOnly(bool)` | Permite configurar el uso de flujos de solo audio. |
 | `SetBuiltinWhitelistUrl(string)` | Establece una URL si figura en la lista integrada de URL permitidas y falla si la URL queda fuera de ella. |
-| `SetControlPermission(permission)` | Cambia el permiso que determina quién puede controlar el reproductor (`ControlPermission`). |
+| `SetControlPermission(permission)` | Cambia quién puede controlar el reproductor. Véase [Permiso de control](#control-permission). No está disponible desde el CCK ni desde Lua. |
 | `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | Miembros de consulta del estado. La mayoría devuelve `null` hasta que se inicializa el reproductor. |
 
-El reproductor admite hasta 10 llamadas para establecer una URL de forma local cada 20 segundos. Si la política de URL no considera fiable una dirección, el reproductor pide confirmación al usuario antes de reproducir el video.
+El reproductor admite hasta 10 llamadas para establecer una URL local cada 20 segundos y rechaza las URL de más de 2000 caracteres. El [ajuste Auto Play](#trusted-urls-and-auto-play) del espectador determina si la URL se reproduce de inmediato.
+
+## Activación del visionado [#watching]
+
+Cada jugador activa el visionado por separado para cada reproductor. Hasta entonces, el reproductor no carga ni reproduce ningún video, aunque mantiene la URL y el estado de reproducción de la instancia. Las acciones Play y Pause solo registran el estado mientras el visionado está desactivado.
+
+Al iniciarse, el reproductor activa el visionado si lo permite el ajuste general del espectador para ese tipo de contenido. El ajuste está activado de forma predeterminada para los mundos y desactivado para los props. Por eso, el reproductor de un prop permanece en silencio hasta que el espectador selecciona Watch en su interfaz. Introducir una URL manualmente también activa el visionado. El componente del juego tiene un campo `watchByDefault` (con valor predeterminado `true`) que permitiría desactivar el inicio automático. Como el CCK no lo serializa, los reproductores del contenido publicado siempre siguen el ajuste del espectador.
+
+## URL de confianza y Auto Play [#trusted-urls-and-auto-play]
+
+El ajuste Auto Play de la configuración general determina si se pide confirmación antes de reproducir una URL y cómo se tiene en cuenta la confianza en su host.
+
+| Auto Play | Valor | Comportamiento |
+|---|---|---|
+| Only Trusted URLs | `0` (predeterminado) | Las URL cuyos hosts figuran en la lista de confianza del espectador o en la integrada se reproducen de inmediato. Las demás requieren confirmación. |
+| Always Ask | `1` | Todas las URL requieren confirmación. |
+| Always Allow | `2` | Todas las URL se reproducen sin confirmación. Si el host no es de confianza, el HUD lo muestra. |
+
+La confirmación muestra quién cargó la URL y la dirección completa, tanto en la interfaz del reproductor como en una notificación del menú que permanece visible 60 segundos. Ambas ofrecen Watch y Deny. Deny desactiva el visionado en ese reproductor. El reproductor nunca solicita confirmación para una URL introducida por el propio espectador, a diferencia de las que proceden de una lista de reproducción. Todas las URL deben usar `http`, `https`, `rtsp`, `rtspt` o `rtmp`.
+
+La lista integrada incluye `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `kick.com` y `mixcloud.com`. `SetBuiltinWhitelistUrl` solo comprueba esta lista.
+
+### Sintaxis de hosts de confianza [#trusted-host-syntax]
+
+La lista personal de hosts de confianza se guarda en los ajustes del juego e incorpora los hosts que el espectador marca como fiables en el aviso del reproductor. El juego convierte primero la URL a minúsculas y compara cada entrada únicamente con el host, sin tener en cuenta la ruta.
+
+| Entrada | Coincidencia |
+|---|---|
+| `example.com` | Coincidencia exacta con el host. La entrada debe escribirse en minúsculas. |
+| `*.example.com` | `example.com` y cualquiera de sus subdominios. Un `*` en cualquier otra posición coincide con cualquier secuencia de caracteres. |
+| `^media[0-9]+\.example\.com$` | Expresión regular que no distingue mayúsculas de minúsculas. Se usa cuando la entrada empieza por `^` y termina en `$`. |
+
+El ajuste se guarda como una lista JSON de cadenas, por lo que al editarla a mano hay que duplicar las barras invertidas de las expresiones regulares. Los hosts permitidos solo para la sesión se olvidan al entrar en otra instancia. La versión actual no tiene una lista de bloqueo, de modo que las reglas de Auto Play se aplican a todos los hosts que no son de confianza.
+
+## Permiso de control [#control-permission]
+
+El permiso de control de un reproductor sincronizado, de tipo `VideoPlayerLockOption`, determina quién puede manejarlo. Los jugadores lo eligen en la interfaz del reproductor y el servidor del juego determina qué niveles se ofrecen y qué nivel tiene cada jugador. Un jugador solo puede seleccionar un nivel igual o inferior al suyo y solo si su nivel es igual o superior al configurado en ese momento.
+
+| Valor | Etiqueta |
+|---|---|
+| `1` | Everyone (predeterminado) |
+| `2` | Group Members |
+| `4` | Instance Creator |
+| `8` | Prop Spawner |
+| `16` | Group Moderators |
+| `32` | Instance Moderators |
+| `64` | CVR Staff |
+
+El componente del juego conserva `ControlPermission` y `SetControlPermission`, pero CCK 4.0.2 retiró la enumeración `ControlPermission` del CCK y Lua perdió acceso a ambos miembros. Por ello, el permiso no puede establecerse desde el contenido. Véase el [registro de cambios de Lua en CCK 4.0.2](/lua/changelog/cck-4-0-2).
+
+## Decodificadores [#decoders]
+
+Cada espectador elige el decodificador en Video Decoder: AVPro (`0`, valor predeterminado), VLC (`1`) o Disabled (`2`). Con Disabled, el juego retira todos los reproductores de video al cargar el contenido. El reproductor lee el ajuste al iniciarse, de modo que los cambios solo afectan a los reproductores que se carguen después. Dos opciones de inicio anulan el ajuste para todos los usuarios de ese equipo, salvo si el ajuste es Disabled.
+
+| Opción de inicio | Efecto |
+|---|---|
+| `--force-avpro` | Usa siempre AVPro. |
+| `--force-libvlc` | Usa siempre VLC. |
+| `--disable-videoplayers` | Retira todos los reproductores de video, igual que Disabled. |
+
+La página de [Linux](/linux) explica cuándo conviene usar VLC. Como la elección del decodificador depende de cada espectador, conviene probar el reproductor con ambos.
 
 ## Medios compatibles [#supported-media]
 
-Como el reproductor utiliza AVPro Video, la [lista de medios compatibles con AVPro](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) sirve de referencia para los formatos y códecs admitidos.
+Con AVPro, la [lista de medios compatibles con AVPro](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) sirve de referencia para los formatos y códecs admitidos. Si se usa VLC, la compatibilidad depende de libVLC.
 
 ## Componentes relacionados [#related]
 
@@ -106,4 +160,4 @@ También están relacionados [CVR World](cvr-world), [CVR Audio Material Parser]
 
 ## Código fuente [#source]
 
-La implementación se encuentra en los tipos `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` y `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` de `Assembly-CSharp.dll`.
+La implementación se encuentra en los tipos `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyManager`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyEntry` y `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` de `Assembly-CSharp.dll`.

@@ -3,12 +3,12 @@ title: API-naslag
 description: Beschikbare API-aanroepen in CVR WASM-scripts, de naamgeving van imports en de verschillen tussen bindings voor wereldscripts, propscripts en avatarscripts.
 tags: [wasm, api, reference]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a2f8c283798a"
+sourceHash: "6a68d70e660f"
 ---
 
 Een C#-script kan API-elementen van Unity-typen en van een beperkt aantal CVR-typen aanroepen (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking`, ...). De compiler zet elke aanroep om in een WASM-import, die het spel vervolgens opzoekt in de wereldlinker voor wereldscripts of in de proplinker voor propscripts en avatarscripts. De wereldlinker biedt alle bindings van de proplinker en daarnaast bindings voor het aanmaken van objecten, de globale toestand van rendering en fysica, compute-functies, `Input` en de API’s World, WorldSettings, WorldPermissions en FileStorage.
 
-De naslag gaat uit van CCK 4.0.3-Preview.2-WASM (WASM-module 0.0.86) in combinatie met de spelbuild public-scripting van 2026-11-28 (build 27001621).
+De naslag gaat uit van CCK 4.0.3-Preview.2-WASM (WASM-module 0.0.86) in combinatie met de spelbuild public-scripting van 2026-12-08 (build 27217775), de stabiele release 2026.4.0 met scripting.
 
 ## Naslagpagina’s [#pages-in-this-section]
 
@@ -56,15 +56,16 @@ Bij het opstarten maakt `WasmManager` twee `Linker`-objecten aan die dezelfde `E
 | Bindings | Wereldscripts | Propscripts | Avatarscripts |
 | --- | --- | --- | --- |
 | Gegenereerde Unity-bindings (de meeste typen) | Ja | Ja, mits de toegangscontrole slaagt | Leidt tot een uitzondering (zie de toelichting) |
-| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, de constructors van `RenderParams` en alle aanroepen van `Graphics` | Ja | Nee (stub) | Nee (stub) |
+| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, de constructors van `RenderParams` en alle aanroepen van `Graphics` behalve de overload van `DrawMeshInstanced` met twaalf argumenten | Ja | Nee (stub) | Nee (stub) |
 | API-elementen van gedeelde typen die uitsluitend in werelden beschikbaar zijn (objectconstructors, globale setters en rechtstreeks renderen) | Ja | Nee (stub) | Nee (stub) |
 | `Object.Instantiate`, `GameObject.AddComponent` (handgeschreven bindings) | Ja | Nee (stub) | Nee (stub) |
+| Compatibiliteitsimports voor Unity 2022 (`Rigidbody.velocity`, `drag`, `PhysicMaterial`, `Object.GetInstanceID` en andere, zie [Compatibiliteitsimports](unity-surface.md#compatibility-imports)) | Ja | Ja, mits de toegangscontrole slaagt | Leidt tot een uitzondering |
 | `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (handgeschreven bindings zonder toegangscontrole) | Ja | Ja | Ja |
 | `Object.Destroy`, `GameObject.GetComponent*` (handgeschreven bindings) | Ja | Ja, mits de toegangscontrole slaagt | Leidt tot een uitzondering |
 | `CVR`: Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils | Ja | Ja | Ja (zie de toelichting) |
 | `CVR`: World, WorldSettings, WorldPermissions, FileStorage | Ja (elke aanroep van een API-element van `World` leidt tot `NotImplementedException`) | Nee (stub) | Nee (stub) |
 
-Bij gedeelde Unity-typen zijn de API-elementen die objecten aanmaken of de globale toestand wijzigen voorbehouden aan wereldscripts. Dat geldt bijvoorbeeld voor `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`, `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, alle setters van `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, de setters voor schaduwinstellingen van `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` en de methoden voor commandobuffers. De pagina [Beschikbare bindings](bindings-surface.mdx) vermeldt deze per type.
+Bij gedeelde Unity-typen zijn de API-elementen die objecten aanmaken of de globale toestand wijzigen voorbehouden aan wereldscripts. Dat geldt bijvoorbeeld voor `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()` (alle overloads op één na), `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, alle setters van `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, de setters voor schaduwinstellingen van `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` en de methoden voor commandobuffers. De pagina [Beschikbare bindings](bindings-surface.mdx) vermeldt deze per type.
 
 Een prop- of avatarmodule wordt ook geladen als die een functie importeert die alleen in werelden beschikbaar is. Voordat het spel een instantie van de module maakt, koppelt `WasmVM.FillNonLinkedWithEmptyStubs` elke import zonder binding aan een lege stub. Die wist de retourwaarden, waardoor de aanroep niets uitvoert en zonder uitzondering `0`, `false`, een struct waarvan alle velden op nul staan of een lege tekenreeks teruggeeft. Hoort de aanroep een object op te leveren, dan geeft de stub handle `0` terug. Omdat alleen `-1` voor null staat, verpakt de module die handle in een object. Bij een controle op null lijkt het resultaat daardoor geldig, ook al ontbreekt het gevraagde object.
 
@@ -108,6 +109,7 @@ Bij resultaten van variabele lengte, zoals tekenreeksen en arrays, roept de host
 | `CVRScriptContext` | Bepaling van de objectcontext en eigenaarscontext. |
 | `WasmAccessManager` | Beheer van handles, bepaling van de scope en `CheckAccess`. |
 | `RegisterBindings` | `RegisterWorld` en `RegisterProp`. |
+| `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Compatibiliteitsimports voor Unity 2022 die het spel in beide linkers registreert. |
 
 ## Verwante onderwerpen [#related]
 

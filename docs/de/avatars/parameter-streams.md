@@ -3,7 +3,7 @@ title: "Parameter-Streams"
 description: "Alle Datenquellen aus CVRParameterStreamEntry.Type für Animator-Parameter, Variablenpuffer, benutzerdefinierte Float-Werte und Parameter des Avatar-Animators zur Laufzeit."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "52b56a6678ba"
+sourceHash: "964b4ade2b96"
 ---
 
 Mit der Komponente `CVRParameterStream` lassen sich Spieldaten wie Uhrzeit, Headset-Status, Ping, Geschwindigkeit und Lebenspunkte in Inhalten verwenden. Jeder Eintrag liest eine der unten aufgeführten Quellen und schreibt den verarbeiteten Wert in einen Animator-Parameter, einen `CVRVariableBuffer`, einen benutzerdefinierten Float-Wert des Spawnables oder einen Parameter des Avatar-Animators. Die Tabellen führen sämtliche Werte des Enums `CVRParameterStreamEntry.Type` mit ihren numerischen IDs auf. Da Unity die IDs serialisiert, ist ihre Nummerierung nicht fortlaufend.
@@ -187,9 +187,15 @@ Die Werte stammen von dem Rigidbody, der in `stream.rigidBody` zugewiesen ist.
 | `90001` | `SeedInstance` | CRC32 der `instanceId`, ausschließlich bei Spawnables verfügbar. |
 | `90010` | `IsOwner` | `1`, wenn der betrachtende Spieler Besitzer des Avatars oder Spawnables ist. |
 
-:::note[Vorschau in public-nightly]
-Seit Build 27128313 (2026-12-03) liefern neun weitere Quellen die Spielerfarben des Besitzers als Kanalwerte im Bereich von `0` bis `1`. Die Quellen für die Primärfarbe sind `OwnerPrimaryColorR`, `G` und `B` (`90100` bis `90102`), für die Sekundärfarbe `OwnerSecondaryColorR`, `G` und `B` (`90103` bis `90105`) und für die Emissionsfarbe `OwnerEmissionColorR`, `G` und `B` (`90106` bis `90108`). Bei einem Avatar bestimmt `PlayerDescriptor.ownerId` den Besitzer (fehlt die Angabe, gilt die lokale `ownerId`), bei einem Spawnable dessen `ownerId`. Als Emissionsfarbe dient standardmäßig die Sekundärfarbe, sofern der Besitzer dafür nicht die Primärfarbe ausgewählt hat. Bei einer `World`-Referenz bleiben die Kanalwerte bei `0`. Ist der Besitzer nicht in der Instanz, liefern die Quellen die Standardfarben von ChilloutVR.
-:::
+### Spielerfarben des Besitzers [#owner-player-colors]
+
+Diese neun Quellen lesen die Spielerfarben des Besitzers als Kanalwerte von `0` bis `1`. Bei Avataren bestimmt `PlayerDescriptor.ownerId` den Besitzer. Fehlt diese Angabe, gilt die lokale `ownerId`. Bei Spawnables gilt die `ownerId` des Spawnables. Bei einer `World`-Referenz bleiben die Werte auf `0`. Ist der Besitzer nicht in der Instanz, werden die Standardfarben von ChilloutVR verwendet.
+
+| ID | Quelle | Beschreibung |
+|----|--------|-------------|
+| `90100` bis `90102` | `OwnerPrimaryColorR`, `G`, `B` | Kanäle der Primärfarbe. |
+| `90103` bis `90105` | `OwnerSecondaryColorR`, `G`, `B` | Kanäle der Sekundärfarbe. |
+| `90106` bis `90108` | `OwnerEmissionColorR`, `G`, `B` | Kanäle der Emissionsfarbe. Hat der Besitzer die Primärfarbe als Emissionsfarbe gewählt, wird diese verwendet, andernfalls die Sekundärfarbe. |
 
 ## Verarbeitungsmodi [#application-modes]
 

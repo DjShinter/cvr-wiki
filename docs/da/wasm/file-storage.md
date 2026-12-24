@@ -3,7 +3,7 @@ title: Fillager
 description: Filformat og brugergodkendt kvote for data, som verdensscripts gemmer på tværs af sessioner, samt kendte fejl i det nuværende klientbuild.
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "1c1571744847"
+sourceHash: "e0f2cca18d79"
 ---
 
 Kun verdensscripts kan gemme data på tværs af sessioner. Spillet gemmer filerne i en særskilt mappe for hver verden, `ChilloutVR/WorldData/{worldId}/LocalStorage/`, under lokale programdata og maskerer hver fil med XOR ved hjælp af en tilfældig nøgle på 128 byte. Scriptet slår en fil op ved navn, mens spillet bruger navnets hashværdi som filnavn på disken, så fillageret i praksis fungerer som et nøgle-værdi-lager. Verdenstilladelserne fastsætter kvoten, som er 4 MB, medmindre anmodningen angiver en højere værdi.
@@ -109,7 +109,7 @@ I det nuværende klientbuild viser `GetFiles` alle filer i `LocalStorage/`, hvis
 
 ## Forskelle i det nuværende klientbuild [#differences-in-the-current-game-build]
 
-Klientbuildet (public-scripting, build 27001621) bruger en ældre udgave af `FileStorageManager` end CCK 4.0.3-Preview.2-WASM. Testtilstanden i Unity-editoren bruger CCK's udgave, så et script kan gemme filer i Play Mode og alligevel fejle i spillet. Skriv derfor dit script efter kolonnen for klientbuildet.
+Klientbuildet (public-scripting fra 2026-12-08, build 27217775, den stabile udgave 2026.4.0 med scripting) bruger stadig en ældre udgave af `FileStorageManager` end CCK 4.0.3-Preview.2-WASM. Testtilstanden i Unity-editoren bruger CCK's udgave, så et script kan gemme filer i Play Mode og alligevel fejle i spillet. Skriv derfor dit script efter kolonnen for klientbuildet.
 
 | Kald | Nuværende klientbuild | CCK 4.0.3-Preview.2-WASM i Unity-editoren |
 | --- | --- | --- |

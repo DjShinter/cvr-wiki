@@ -2,7 +2,7 @@
 title: "CVR Advanced Avatar Settings Trigger"
 description: "Triggervolum på den lokale avataren som endrer parametere i Advanced Avatar Settings når en CVR Pointer kommer inn i volumet, blir værende eller går ut."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "0eb2b888ba3c"
+sourceHash: "989365eca0ba"
 ---
 
 Legg komponenten på avataren når du vil at en [CVR Pointer](cvr-pointer) skal endre en parameter i Advanced Avatar Settings ved kontakt med et område. Du kan konfigurere én enkel overstyring eller gi utløseren egne oppgavelister for når pekeren kommer inn i området, forlater det eller blir værende.
@@ -15,9 +15,9 @@ Komponenten står som «CVR Advanced Avatar Trigger» i Add Component, og hvert 
 
 Spillets klasse arver fra `CVRTrigger` og kaller i `Start` metoden `TriggerToContact.Create`, som deaktiverer utløseren og legger til en `ContactReceiver` på samme GameObject. Mottakeren virker bare lokalt og har en cyanfarget gizmo.
 
-Har GameObject-et en collider, kopierer mottakeren formen, og spillet deaktiverer deretter collideren med mindre en annen komponent ser ut til å bruke den. Uten en collider får mottakeren en boksform som bestemmes av `areaOffset` og `areaSize`. I begge tilfeller følger området beinet eller GameObject-et det ligger under i hierarkiet.
+Har GameObject-et en collider, kopierer mottakeren formen til den første. Den beholder formen til Box, Sphere og Capsule Colliders og bruker en kapsel rundt yttergrensene for andre collidere. Spillet deaktiverer deretter collideren med mindre en annen komponent ser ut til å bruke den. Uten en collider får mottakeren en boksform som bestemmes av `areaOffset` og `areaSize`. I begge tilfeller følger området beinet eller GameObject-et det ligger under i hierarkiet.
 
-Verdiene fra `isLocalInteractable` og `isNetworkInteractable` går til henholdsvis `allowSelf` og `allowOthers` på mottakeren, som får kollisjonstaggene sine fra `allowedTypes`.
+Verdiene fra `isLocalInteractable` og `isNetworkInteractable` går til henholdsvis `allowSelf` og `allowOthers` på mottakeren. I avansert modus bruker mottakeren `allowedPointer` som filter hvis listen har oppføringer, ellers `allowedTypes`. Den bruker bare de første 16 oppføringene og skiller ikke mellom store og små bokstaver. I enkel modus har mottakeren ikke noe filter, så alle pekere aktiverer utløseren, også de spillet legger til på hver avatar. Det gjelder også dine egne hender og fingre mens `isLocalInteractable` er på. Se [CVR Pointer](/cck/components/cvr-pointer) for disse pekerne, grensen på 256 pekere og utløsere på din egen avatar og oppsettene som sluttet å virke da dette systemet erstattet Unity-collidere i 2026r181.
 
 ## Felt [#fields]
 

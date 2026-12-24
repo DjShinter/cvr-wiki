@@ -3,12 +3,12 @@ title: API 参考
 description: CVR WASM 脚本可调用的接口、导入项的命名规则，以及世界脚本与道具、avatar 脚本之间的绑定差异。
 tags: [wasm, api, reference]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a2f8c283798a"
+sourceHash: "6a68d70e660f"
 ---
 
 C# 脚本可以调用 Unity 类型和少量 CVR 类型，例如 `CVR.Player`、`CVR.Prop` 和 `WasmScripting.Networking`。这些调用会逐一编译为 WASM 导入项，由游戏按内容类型解析：世界脚本使用世界链接器，道具和 avatar 脚本共用道具链接器。世界链接器涵盖道具链接器的全部绑定，还开放对象创建、全局渲染和物理状态、计算功能、`Input`，以及 World、WorldSettings、WorldPermissions 和 FileStorage API。
 
-本节以 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86）搭配游戏的 public-scripting 2026-11-28 版本（构建 ID 27001621）时的行为为准。
+本节以 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86）搭配游戏的 public-scripting 2026-12-08 版本（构建 ID 27217775，即支持脚本的 2026.4.0 稳定版）时的行为为准。
 
 ## 本节页面 [#pages-in-this-section]
 
@@ -56,15 +56,16 @@ flowchart LR
 | 绑定类别 | 世界脚本 | 道具脚本 | avatar 脚本 |
 | --- | --- | --- | --- |
 | 自动生成的 Unity 绑定（涵盖大多数类型） | 可用 | 通过访问检查后可用 | 抛出异常（见下文） |
-| `Input`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`AvatarBuilder`、`RenderParams` 的构造函数，以及 `Graphics` 的全部调用 | 可用 | 仅有存根 | 仅有存根 |
+| `Input`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`AvatarBuilder`、`RenderParams` 的构造函数，以及 `Graphics` 中除接受 12 个参数的 `DrawMeshInstanced` 重载外的所有调用 | 可用 | 仅有存根 | 仅有存根 |
 | 共享类型中仅限世界的成员（对象构造函数、全局状态写入方法和直接渲染接口） | 可用 | 仅有存根 | 仅有存根 |
 | `Object.Instantiate`、`GameObject.AddComponent`（手写绑定） | 可用 | 仅有存根 | 仅有存根 |
+| Unity 2022 兼容性导入项（包括 `Rigidbody.velocity`、`drag`、`PhysicMaterial`、`Object.GetInstanceID` 等，见[兼容性导入项](unity-surface.md#compatibility-imports)） | 可用 | 通过访问检查后可用 | 抛出异常 |
 | `Debug.Log`、`Debug.LogWarning`、`Debug.LogError`（手写绑定，调用时不检查访问权限） | 可用 | 可用 | 可用 |
 | `Object.Destroy`、`GameObject.GetComponent*`（手写绑定） | 可用 | 通过访问检查后可用 | 抛出异常 |
 | `CVR`：Player、Avatar、AvatarPoint、LocalPlayer、LocalPlayer.CharacterController、Networking、Portal、Prop、WasmUtils | 可用 | 可用 | 可用（见下文） |
 | `CVR`：World、WorldSettings、WorldPermissions、FileStorage | 提供绑定，其中 `World` 的所有成员均抛出 `NotImplementedException` | 仅有存根 | 仅有存根 |
 
-共享类型中，只有世界脚本才能调用用于创建对象或修改全局状态的 Unity 成员，例如 `new GameObject()`、`new Material()`、`new Mesh()`、`new Texture2D()`、`new RenderTexture()`、`new AnimationClip()`、`RenderTexture.GetTemporary`、`Sprite.Create`、`RenderSettings` 的全部写入方法、`Shader.SetGlobal*`、`Physics.gravity`、`Time.timeScale`、`Random.InitState`、`QualitySettings` 中用于写入阴影设置的方法、`NavMesh.AddNavMeshData`、`NavMeshSurface.BuildNavMesh`、`Camera.Render` 和命令缓冲区方法。各类型的成员见[绑定列表](bindings-surface.mdx)。
+共享类型中，只有世界脚本才能调用用于创建对象或修改全局状态的 Unity 成员，例如 `new GameObject()`、`new Material()`、`new Mesh()`、`new Texture2D()`（其中一个重载除外）、`new RenderTexture()`、`new AnimationClip()`、`RenderTexture.GetTemporary`、`Sprite.Create`、`RenderSettings` 的全部写入方法、`Shader.SetGlobal*`、`Physics.gravity`、`Time.timeScale`、`Random.InitState`、`QualitySettings` 中用于写入阴影设置的方法、`NavMesh.AddNavMeshData`、`NavMeshSurface.BuildNavMesh`、`Camera.Render` 和命令缓冲区方法。各类型的成员见[绑定列表](bindings-surface.mdx)。
 
 道具或 avatar 模块即使导入了仅限世界的函数也能加载，因为 `WasmVM.FillNonLinkedWithEmptyStubs` 会在实例化之前为每个未解析的导入项补上空存根。调用存根不会执行实际操作或抛出异常，只会返回 `0`、`false`、各字段均为零的结构体或空字符串。需要留意的是，原本应返回对象的调用只会得到句柄 `0`。由于只有 `-1` 表示空句柄，模块仍会将这个值包装成非空对象。此时判空会得到非空结果，但返回值并非调用所请求的对象。
 
@@ -108,6 +109,7 @@ Unity 的读取方法通常要求作用域符合 `Self | ExternalContent`，写�
 | `CVRScriptContext` | 对象上下文与所有者上下文的判定逻辑。 |
 | `WasmAccessManager` | 句柄管理、作用域判定与 `CheckAccess`。 |
 | `RegisterBindings` | `RegisterWorld` 和 `RegisterProp`。 |
+| `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | 注册到两个链接器的 Unity 2022 兼容性导入项。 |
 
 ## 相关页面 [#related]
 

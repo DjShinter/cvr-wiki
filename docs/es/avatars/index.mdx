@@ -2,7 +2,7 @@
 title: "Avatares"
 description: "Funcionamiento del Animator de los avatares en ChilloutVR, con sus parámetros básicos, gestos, ranuras de sustitución, seguimiento facial por OSC, flujos y mecanismos de escritura de parámetros, y sincronización mediante Advanced Avatar Settings."
 tags: [avatars, runtime, animator, overview]
-sourceHash: "343d6b6561af"
+sourceHash: "5b26b7e68931"
 ---
 
 Estas páginas describen cómo controla ChilloutVR un avatar una vez que está en el juego. Explican qué parámetros escribe en su `Animator` y cómo llegan los valores a otros jugadores, además de recoger el significado de cada valor de gesto, las ranuras de sustitución y las capas que usa el juego y todos los mecanismos que pueden modificar un parámetro.
@@ -28,6 +28,11 @@ La mayoría de las guías solo recoge una parte de los parámetros básicos (`Mo
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
+    title="OSC"
+    description="Activación de OSC, puertos y opciones de inicio, OSCQuery y direcciones de avatar, entradas y ChatBox que el juego envía y recibe."
+    href="/avatars/osc/"
+  />
+  <LinkCard
     title="Seguimiento facial por OSC"
     description="Distribución de los valores de coma flotante de OSC entre el Animator y el seguimiento facial, con los nombres de los parámetros oculares y de Unified Expressions."
     href="/avatars/osc-face-tracking/"
@@ -46,6 +51,16 @@ La mayoría de las guías solo recoge una parte de los parámetros básicos (`Mo
     title="Sincronización y perfiles de AAS"
     description="Presupuesto de 3200 bits, distribución de los parámetros sincronizados, sufijos de los nombres que usa el menú de AAS y criterios de guardado en los perfiles."
     href="/avatars/aas-bookkeeping/"
+  />
+  <LinkCard
+    title="Dinámica"
+    description="Dynamic Bones, Magica Cloth, zonas de viento, colisiones entre componentes y elementos que retiran los filtros de contenido."
+    href="/avatars/dynamics/"
+  />
+  <LinkCard
+    title="Escalado y ocultación"
+    description="Escalado universal de avatares, criterios de ocultación y reducción de la frecuencia de actualización de los avatares remotos, y sistemas que siguen activos cuando un avatar se oculta."
+    href="/avatars/scaling-and-culling/"
   />
 </CardGrid>
 

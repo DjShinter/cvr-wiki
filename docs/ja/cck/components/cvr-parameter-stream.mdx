@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "時刻や入力、アイトラッキング、Rigidbody の速度、ダメージなどの値を、Animator パラメーターやカスタム浮動小数点値、変数バッファーに書き込みます。"
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "6f73da23f48b"
+sourceHash: "25a671e1a10f"
 ---
 
 CVR Parameter Stream を使うと、ゲーム内の値をスクリプトなしでコンテンツにリアルタイムで反映できます。各エントリーは時刻や入力、アイトラッキング、Rigidbody の速度、体力などから値を 1 つ読み取り、必要に応じて定数と組み合わせてから書き込みます。書き込み先には、Animator パラメーター、変数バッファー、ローカルアバターの Animator、スポーン可能なアイテムの同期値を指定できます。
@@ -77,6 +77,8 @@ CVR Parameter Stream を使うと、ゲーム内の値をスクリプトなし�
 | Local Player Left Controller Type | Int | 左コントローラーの種類です。[コントローラーの種類](#controller-types)を参照してください。 |
 | Local Player Right Controller Type | Int | 右コントローラーの種類です。 |
 | Local Player Full Body Enabled | Bool | 必要な数のトラッカーがそろい、フルボディトラッキングが有効になっているかを示します。 |
+| Local Player Eye Tracking | Bool | ローカルプレイヤーのアイトラッキングデータを取得できているかを示します。 |
+| Local Player Mouth Tracking | Bool | ローカルプレイヤーの口のトラッキングデータを取得できているかを示します。 |
 | ChatBox Is Typing | Bool | ChatBox に入力中かを示します。 |
 
 #### コントローラーの種類 [#controller-types]
@@ -120,6 +122,7 @@ CVR Parameter Stream を使うと、ゲーム内の値をスクリプトなし�
 | Input Movement X / Y | Float | 移動入力です。`-1` から `1` までの値を取ります。 |
 | Input Look X / Y | Float | 視点操作の入力です。`-1` から `1` までの値を取ります。 |
 | Input Jump | Bool | ジャンプの入力です。 |
+| Input Gesture Left / Right | Float | 手のジェスチャーです。Animator パラメーターの `GestureLeft`、`GestureRight` と同じ値を取ります。[ハンドジェスチャー](/avatars/hand-gestures/)を参照してください。 |
 
 ### 乗り物の操作入力 [#input-car]
 
@@ -154,10 +157,12 @@ CVR Parameter Stream を使うと、ゲーム内の値をスクリプトなし�
 | Seed Owner | Int | アバターを着用しているユーザー、またはプロップをスポーンしたプレイヤーのユーザー ID から計算した CRC32 です。 |
 | Seed Instance | Int | プロップのインスタンス ID から求めた数値です。 |
 | Is Owner | Bool | 自分がスポーンしたプロップ、または自分のアバターなら `1` です。 |
+| Owner Primary Color R / G / B | Float | オーナーのプライマリカラーの各チャンネルです。`0` から `1` の値を取ります。 |
+| Owner Secondary Color R / G / B | Float | オーナーのセカンダリカラーの各チャンネルです。`0` から `1` の値を取ります。 |
+| Owner Emission Color R / G / B | Float | オーナーのエミッションカラーの各チャンネルです。オーナーがプライマリカラーを発光色として使う設定にしている場合はプライマリカラー、それ以外の場合はセカンダリカラーを使います。 |
 
-:::note[public-nightly での変更予定]
-ビルド 27128313（2026-12-03）以降、アバターとプロップでは、オーナーのプレイヤーカラーも読み取れます。ここでのオーナーは、アバターを使用しているプレイヤー、またはプロップをスポーンしたプレイヤーです。Owner Primary Color、Owner Secondary Color、Owner Emission Color は、いずれも R、G、B の各成分を `0` から `1` の浮動小数点値として個別に返します。発光色として返るのは、オーナーがプライマリカラーを発光に使う設定にしていればその色、それ以外の場合はセカンダリカラーです。各ストリームの ID は[パラメーターストリーム](/avatars/parameter-streams/)で確認できます。
-:::
+オーナーは、アバターを使用しているプレイヤーか、プロップをスポーンしたプレイヤーです。各ストリームの ID は[パラメーターストリーム](/avatars/parameter-streams/)で確認できます。
+
 
 ### Transform [#transform]
 
@@ -169,6 +174,8 @@ CVR Parameter Stream を使うと、ゲーム内の値をスクリプトなし�
 | Transform Global Rotation X / Y / Z | Float | ワールド座標系でのオイラー角です。`0` から `360` までの値を取ります。 |
 | Transform Local Position X / Y / Z | Float | ローカル座標系での位置です。 |
 | Transform Local Rotation X / Y / Z | Float | ローカル座標系でのオイラー角です。`0` から `360` までの値を取ります。 |
+| Transform Global Scale X / Y / Z | Float | ワールド座標系での概算スケールです。 |
+| Transform Local Scale X / Y / Z | Float | ローカルスケールです。 |
 
 ### 流体領域 [#fluid-volume]
 
@@ -236,6 +243,8 @@ CVR Parameter Stream と同じゲームオブジェクトまたは親階層に�
 |---|---|---|
 | Is on ground | Bool | 脚が接地しているかを示します。 |
 
+2026.4.0 より前のゲームには、Local Player Eye Tracking、Local Player Mouth Tracking、Input Gesture Left と Right、Transform のスケール 6 種類、オーナーの色 9 種類を読み取る処理がなく、これらを指定したエントリーは `0` を返していました。CCK 4.0.3-Preview.2-WASM でこれらを使ってビルドしたコンテンツは、2026.4.0 以降で動作します。
+
 ## 値の適用 [#value-application]
 
 適用モードごとの計算式を次の表に示します。式中の `value` はストリームが読み取った値、`current` は書き込み先の現在値、`static` はエントリーで指定した `staticValue` です。
@@ -260,25 +269,6 @@ CVR Parameter Stream と同じゲームオブジェクトまたは親階層に�
 :::
 
 ゲーム側のエントリーには、ストリームの種類に `DateTimeSecondsUtc`、適用モードに `Clamp`、`Remap`、`ClampRemap`、追加フィールドに `staticValue2` から `staticValue4` までが定義されています。CCK 4.0.3-Preview.2-WASM ではいずれもシリアライズの対象になっておらず、設定欄も表示されないため、このバージョンの CCK からは利用できません。
-
-## 確認対象ビルドで未対応のストリーム [#types-the-game-does-not-read-yet]
-
-以下のストリームは CCK 4.0.3-Preview.2-WASM の Inspector に追加されましたが、確認対象のゲームビルド（public-scripting、ビルド 27001621）には、いずれも値を読み取る処理がありません。エントリーに指定すると `0` が返り、ほかの値と同じように、指定した適用モードで処理されます。対応するゲームビルドが出るまでは、これらのストリームに依存する設定を避けます。各項目の説明は CCK のヘルプテキストに基づきます。
-
-| ストリームの種類 | Inspector での分類 | 値（CCK のヘルプテキスト） |
-|---|---|---|
-| Local Player Eye Tracking | General | アイトラッキングのデータを取得できていれば `1`、それ以外は `0` です。デスクトップのレイポインターや Tobii からのデータも含みます。 |
-| Local Player Mouth Tracking | General | 口のトラッキングデータを取得できていれば `1`、それ以外は `0` です。 |
-| Input Gesture Left / Right | Input | 手のジェスチャーです。`-1` Open Hand、`0` Neutral、`1` Fist、`2` Thumbs Up、`3` Gun、`4` Point、`5` Peace、`6` Rock n Roll。 |
-| Transform Global Scale X / Y / Z | Transform | Transform のワールド座標系でのスケールです。 |
-| Transform Local Scale X / Y / Z | Transform | Transform のローカルスケールです。 |
-| Owner Primary Color R / G / B | User | スポーンしたプレイヤーのプライマリカラーの成分です。 |
-| Owner Secondary Color R / G / B | User | スポーンしたプレイヤーのセカンダリカラーの成分です。 |
-| Owner Emission Color R / G / B | User | スポーンしたプレイヤーの発光色の成分です。 |
-
-:::note[public-nightly での変更予定]
-ビルド 27075534（2026-12-02）以降、ゲームは Local Player Eye Tracking、Local Player Mouth Tracking、Input Gesture Left、Input Gesture Right に加え、Transform のスケールを取得する 6 種類の値を読み取ります。ビルド 27128313（2026-12-03）以降は、このページの前半で説明したオーナーのプレイヤーカラーの 9 種類にも対応しています。
-:::
 
 ## 関連ページ [#related]
 

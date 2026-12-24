@@ -3,7 +3,7 @@ title: "Overstyringsplasser og lag"
 description: "Navn på overstyringsplasser for animasjonsklipp (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), lagkonstantene spillet bruker, og styring av håndlagene under eldre emotes."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "3271920252fd"
+sourceHash: "70408c688bcd"
 ---
 
 Spillet slår opp navngitte overstyringsplasser i avatarens `AnimatorOverrideController` for å finne klipp til emotes, vekslevalg, sitteanimasjoner og dødsanimasjoner. Spillet viser også til fire Animator-lag ved navn. Når en eldre emote spilles av, setter spillet lagvekten for `LeftHand` og `RightHand` til `0` slik at håndlagene ikke påvirker bevegelsene i emote-klippet.
@@ -44,17 +44,18 @@ Menyen henter også navnene på vekslevalgene fra de overstyrte klippene, via `A
 
 ### `LocSitting` [#locsitting]
 
-Når et sete har en egendefinert sitteanimasjon, bruker `CVRSeat` denne overstyringsplassen. Følgende kall i `PlayerSetup.SetSittingAnimation(AnimationClip clip)` setter inn klippet.
+`CVRSeat` bruker denne plassen når et sete angir en egendefinert sitteanimasjon i `overrideAnimation`. Når setet spilleren bruker, endres, håndterer `PlayerBase.SetSeat` overstyringen slik:
 
 ```csharp
-base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
+if (overrideAnimation != null)
+    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
+else
+    AnimatorManager.RestoreOverrideAnimation("LocSitting");
 ```
 
-Plassen finnes bare som mål for overstyringer. Standardkontrolleren har derfor ikke noe standardklipp med dette navnet.
+Spillet gjør dette på alle kopier av avataren din, slik at andre spillere også ser sitteanimasjonen. Mottakerklientene finner setet via sitteflagget ditt og bevegelsesforelderen du er knyttet til. Spillet legger inn klippet på nytt hvis det laster inn eller bytter ut avataren din mens du fortsatt sitter. Før 2026.4.0 fikk bare din egen kopi av avataren setets animasjon.
 
-:::note[Kommer i public-nightly]
-Fra og med spillbuild 27075534 (2026-12-02) setter spillet setets egendefinerte sitteanimasjon inn på plassen `LocSitting` på alle klienter som har en kopi av avataren, slik at også andre spillere ser animasjonen. Hvis spillet laster inn eller bytter ut avataren mens spilleren fortsatt sitter, setter det animasjonen inn på nytt.
-:::
+Plassen finnes bare som mål for overstyringer. Standardkontrolleren har derfor ikke noe standardklipp med dette navnet.
 
 ### `Emote3` (dødsanimasjon) [#emote3-death-animation]
 

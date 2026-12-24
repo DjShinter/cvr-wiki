@@ -3,7 +3,7 @@ title: "Ereignisse"
 description: "Lua-Callbacks für Ereignisse von Unity MonoBehaviour und für Spielereignisse von ChilloutVR."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "e488b9d20509"
+sourceHash: "c58439b4a9af"
 ---
 
 Ist im Lua-Skript eine globale Funktion mit dem Namen eines Ereignisses definiert, ruft das Spiel sie beim Auftreten dieses Ereignisses auf. Die Spielereignisse betreffen Spieler, Avatare, die Verbindung zur Instanz, Props und den Wechsel des VR-Modus. Unity-Ereignisse leitet die Komponente `CVRLuaClientBehaviour` weiter, sofern sie aktiv und aktiviert ist.
@@ -28,9 +28,7 @@ Ereignisfunktionen müssen global definiert sein und lassen sich aus anderen Skr
 | `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Argumente: [Avatar](avatar-api#avatar), [Spieler](player-api#player)) | Beim Laden des Avatars eines anderen Spielers. |
 | `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Argumente: [Avatar](avatar-api#avatar), [Spieler](player-api#player)) | Beim Entfernen des Avatars eines anderen Spielers. |
 
-:::note[Vorschau in public-nightly]
-Seit Build 27128313 (2026-12-03) bleibt der Avatar eines anderen Spielers inaktiv, solange das Spiel auf die erste Pose und die Avatar-Einstellungen des Avatarträgers wartet. Erst nach dieser Wartezeit löst das Spiel `OnRemotePlayerAvatarLoaded` aus. Ist währenddessen ein vollständiger Satz synchronisierter Parameter eingegangen, gleicht das Spiel ihn vor dem Ereignis mit dem Synchronisierungslayout des Avatars ab und wendet die Parameter nur bei Übereinstimmung an. Aus dem Ereignis lässt sich daher nicht ableiten, ob die Parameter synchronisiert wurden.
-:::
+Der Avatar eines anderen Spielers bleibt inaktiv, solange das Spiel auf die erste Pose und die Avatar-Einstellungen des Avatarträgers wartet. Erst nach dieser Wartezeit löst das Spiel `OnRemotePlayerAvatarLoaded` aus. Ist währenddessen ein vollständiger Satz synchronisierter Parameter eingegangen, gleicht das Spiel ihn vor dem Ereignis mit dem Synchronisierungslayout des Avatars ab und wendet die Parameter nur bei Übereinstimmung an. Aus dem Ereignis lässt sich daher nicht ableiten, ob die Parameter synchronisiert wurden.
 
 ### Instanzereignisse [#instances-events]
 

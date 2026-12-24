@@ -3,7 +3,7 @@ title: "Synkronisering og profiler i AAS"
 description: "Synkronisering av Animator-parametere med Advanced Avatar Settings, med vilkår, bitbudsjett på 3200 biter, synkroniseringsoppsett, parameternavn for menyvalg og lagring i profiler."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "01935c2abc87"
+sourceHash: "5ce2fa1c31f5"
 ---
 
 Når Advanced Avatar Settings (AAS) er aktivert for en avatar, kan spillet synkronisere avatarens egendefinerte Animator-parametere med andre spillere. Parameterne deler et budsjett på 3200 biter, der hvert synkroniserte flyttall og heltall tar 32 biter og hver gruppe på opptil åtte boolske verdier tar 8 biter. Parametere som faller utenfor budsjettet, forblir lokale.
@@ -42,9 +42,7 @@ Når oppsettet er ferdig, sorterer spillet de synkroniserte parameterne slik at 
 
 Hver gang en verdi skrives til en synkronisert parameter på klienten til spilleren som bruker avataren, oppdaterer klienten AAS-pakken og merker oppføringen som endret. Den sender enten hele AAS-pakken med oppsettets hashverdi eller en pakke med bare de endrede oppføringene, angitt med indeks. Mottakerklienten godtar en full AAS-pakke bare hvis oppsettets hashverdi og pakkens størrelse stemmer med dens eget synkroniseringsoppsett. Når pakken bare inneholder endringer, oppdaterer mottakerklienten én oppføring om gangen. Avatarkopiene hos andre spillere sender aldri endringer tilbake.
 
-:::note[Kommer i public-nightly]
-Fra og med spillbuild 27128313 (2026-12-03) lar mottakerklienten avataren være inaktiv og utsetter oppsettet hvis den må vente på den første posituren og innstillingene fra spilleren som bruker avataren. Tidligere aktiverte klienten avataren og skjulte den igjen mens den ventet. Hvis en full AAS-pakke kommer i mellomtiden, holder klienten den tilbake og kontrollerer den under oppsettet, før spillet melder at avataren er lastet inn. Klienten bruker verdiene bare hvis oppsettets hashverdi og pakkens størrelse stemmer. Siden klienten aktiverer avataren før oppsettet, kjører `Awake` og `OnEnable` fortsatt på komponentene og skriptene før verdiene tas i bruk. Spillet melder også at avataren er lastet inn hvis pakken avvises.
-:::
+Hvis mottakerklienten må vente på den første posituren og innstillingene for en annen spillers avatar, lar den avataren være inaktiv og utsetter oppsettet. Kommer det en full AAS-pakke i mellomtiden, holder klienten den tilbake og kontrollerer den under oppsettet, før spillet melder at avataren er lastet inn. Klienten bruker verdiene bare hvis oppsettets hashverdi og pakkens størrelse stemmer. Klienten aktiverer avataren før oppsettet, slik at `Awake` og `OnEnable` på komponentene og skriptene fortsatt kjører før verdiene tas i bruk. Spillet sender også meldingen om innlasting hvis klienten avviser pakken. Før 2026.4.0 aktiverte mottakerklienten avataren og skjulte den igjen mens den ventet.
 
 ## Parameternavn for menyvalg i AAS [#aas-menu-entries-and-parameter-names]
 
@@ -71,7 +69,7 @@ public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
 
 Spillet lagrer bare gyldige parametere som er knyttet til et AAS-menyvalg. Kjerneparametere og parametere som styres av animasjonskurver, er unntatt. Parametere som bare styres av skript, Animator-drivere eller OSC, kan fremdeles synkroniseres hvis de får plass i bitbudsjettet, men spillet lagrer dem aldri i profiler.
 
-Når spillet laster inn en profil, kaller `ApplyAdvancedSettingsFileProfile(values)` metoden `SetParameter` for hver lagrede verdi og gir menyen beskjed med `SendAdvancedAvatarUpdate(name, value, markChange: false)`. `ApplyDefaultAASProfile()` setter avatarens standardverdier på samme måte.
+Når spillet laster inn en profil, kaller `ApplyAdvancedSettingsFileProfile(values)` metoden `SetParameter` for hver lagrede verdi og gir menyen beskjed med `SendAdvancedAvatarUpdate(name, value, markChange: false)`. `ApplyDefaultAASProfile()` setter avatarens standardverdier på samme måte. Spillet kaller bare denne metoden når det setter opp din egen avatar.
 
 ## Oppslag i avatarens synkroniseringsoppsett [#inspecting-an-avatar]
 

@@ -2,10 +2,10 @@
 title: Saklaw ng mga Binding ng UnityEngine
 description: Pagbuo at pagpapangalan ng mga binding ng Unity at TMPro, mga binding na para lamang sa world, at mga limitasyong ipinapatupad ng pagsusuri ng access at ng mga guard.
 tags: [wasm, api, unity]
-sourceHash: "a862361b513a"
+sourceHash: "5b05b72aa3d9"
 ---
 
-Dumadaan sa awtomatikong binuong binder ang bawat tawag ng script sa isang type ng Unity. May tig-isang class na `<Type>Links` ang bawat type na may binding, at ginagamit ang mga method nitong `BindWorld` at `BindProp` upang magrehistro ng mga binding sa dalawang magkahiwalay na linker. Humigit-kumulang 6,970 Unity function ang magagamit ng mga script sa world, at 6,640 naman sa avatar at prop. Sa world lamang magagamit ang mga function para sa paggawa ng object, pagbabago ng global na state, GPU compute at direktang pag-render. Sinusuri ang saklaw sa bawat tawag. Ang mga tawag na mas mapanganib ay dumadaan din sa mga guard class, na nag-aayos ng mga value ayon sa limitasyon o tumatanggi sa mga ito.
+Dumadaan sa awtomatikong binuong binder ang bawat tawag ng script sa isang type ng Unity. May tig-isang class na `<Type>Links` ang bawat type na may binding, at ginagamit ang mga method nitong `BindWorld` at `BindProp` upang magrehistro ng mga binding sa dalawang magkahiwalay na linker. Humigit-kumulang 7,100 Unity function ang magagamit ng mga script sa world, at 6,770 naman sa avatar at prop. Sa world lamang magagamit ang mga function para sa paggawa ng object, pagbabago ng global na state, GPU compute at direktang pag-render. Sinusuri ang saklaw sa bawat tawag. Ang mga tawag na mas mapanganib ay dumadaan din sa mga guard class, na nag-aayos ng mga value ayon sa limitasyon o tumatanggi sa mga ito.
 
 Nasa [Saklaw ng mga Binding](bindings-surface.mdx) ang buong listahan ng mga type na may binding. Dito inilalarawan kung paano gumagana ang mga binding na iyon.
 
@@ -16,7 +16,7 @@ Nasa [Saklaw ng mga Binding](bindings-surface.mdx) ang buong listahan ng mga typ
 | CCK at laro | `WasmScripting.Bindings.<Namespace>` (halimbawa, `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`) | Tig-isang awtomatikong binuong binder para sa bawat type |
 | CCK at laro | `WasmScripting.Bindings.Manual` | Mga binder na isinulat nang mano-mano (`DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks`) |
 | CCK at laro | `WasmScripting` | Mga guard class |
-| Sa laro lamang, sa public-nightly | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Mga import para sa compatibility sa Unity 2022 na hindi nirerehistro ng build ng public-scripting |
+| Sa laro lamang | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Mga import para sa compatibility sa Unity 2022 na nakarehistro sa parehong linker |
 
 Tinatawag ng `WasmScripting.Bindings.RegisterBindings` ang bawat binder, at nakasaad sa header nito na awtomatiko itong binuo. May sariling kopya ang CCK upang makapagpatakbo ng mga script sa test mode ng editor, at kopya ng laro ang ginagamit ng client.
 
@@ -26,17 +26,17 @@ Tinutukoy ang mga binding ng Unity sa mga WASM import module na kapangalan ng ka
 
 | Import module | Bilang ng mga function (world linker) |
 | --- | --- |
-| `UnityEngine` | Humigit-kumulang 5,110 |
-| `TMPro` | 620 |
-| `UnityEngine.UI` | 558 |
+| `UnityEngine` | Humigit-kumulang 5,200 |
+| `TMPro` | 639 |
+| `UnityEngine.UI` | 559 |
 | `UnityEngine.Rendering` | 248 |
-| `UnityEngine.AI` | 203 |
+| `UnityEngine.AI` | 224 |
 | `UnityEngine.Animations` | 137 |
 | `Unity.AI.Navigation` | 71 |
 | `UnityEngine.Playables` | 17 |
 | `UnityEngine.EventSystems` | 6 |
 
-Saklaw ng mga bilang na ito ang mga function na awtomatikong binuo sa build ng laro. May ilan pang idinaragdag ang mga binder na isinulat nang mano-mano (`Debug_fn_Log_1`, `Object_fn_Instantiate_1`, ...).
+Saklaw ng mga bilang na ito ang mga function na awtomatikong binuo sa build ng laro, kabilang ang [mga import para sa compatibility](#compatibility-imports). May ilan pang idinaragdag ang mga binder na isinulat nang mano-mano (`Debug_fn_Log_1`, `Object_fn_Instantiate_1`, ...).
 
 Nakaayos ang mga pangalan ng function ayon sa pattern na `<Type>_<kind>_<Member>_<overload>`.
 
@@ -71,7 +71,7 @@ Nakakapag-load ang module kahit may function na wala sa linker. Bago gumawa ng i
 
 ## Mga type na para lamang sa world [#world-only-types]
 
-Walang laman ang `BindProp` sa pitong binder, para sa mga type na `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` at `AvatarBuilder`. Para lamang din sa world ang mga binding na isinulat nang mano-mano para sa `GraphicsBuffer.SetData` / `GetData`. Sa mga naunang build, may dalawang binding na muling nagamit ng mga prop dahil sa binder para sa compatibility sa Unity 2022. Ito ang overload ng `Graphics.DrawMeshInstanced` na may labindalawang argument (ang nagtatapos sa `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`) at ang `RenderParams.lightProbeProxyVolume`. Dahil hindi na nirerehistro ng kasalukuyang build ng laro ang binder na iyon, wala nang binding ang dalawa at sa stub na lamang napupunta ang bawat tawag sa `Graphics` mula sa prop.
+Walang laman ang `BindProp` sa pitong binder, para sa mga type na `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` at `AvatarBuilder`. Para lamang din sa world ang mga binding na isinulat nang mano-mano para sa `GraphicsBuffer.SetData` / `GetData`. Iisang set ng mga function ang inirerehistro ng binder para sa compatibility sa dalawang linker, kaya magagamit muli sa prop ang dalawang member ng mga type na ito. Ang mga ito ay ang overload ng `Graphics.DrawMeshInstanced` na may labindalawang argument (ang nagtatapos sa `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`) at ang `RenderParams.lightProbeProxyVolume`. Kapag tinawag sa prop ang overload na iyon ng `DrawMeshInstanced`, kailangang nasa mismong content na nagpapatakbo ng script ang mesh, material, property block, camera at probe volume, o null ang mga value ng mga ito. Sa prop, sa stub napupunta ang lahat ng iba pang tawag sa `Graphics` at ang bawat constructor ng `RenderParams`.
 
 ## Mga member na para lamang sa world [#world-only-members]
 
@@ -80,7 +80,7 @@ May mga member na hindi isinasama sa prop linker kahit magagamit sa dalawang lin
 | Kategorya | Mga member |
 | --- | --- |
 | Paggawa ng object | `Object.Instantiate` (lahat ng apat na overload) at `GameObject.AddComponent` (binding na isinulat nang mano-mano, `BindWorldOnly`) |
-| Paggawa ng object | Mga constructor para sa `GameObject`, `Material`, `Mesh`, `Texture2D` (lahat ng overload), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer`, `RenderParams`. Sa mga naunang build, magagamit ng mga prop ang `new PhysicMaterial(...)` sa binder para sa compatibility. Sa kasalukuyang build ng laro, wala na itong binding para sa anumang uri ng content. |
+| Paggawa ng object | Mga constructor para sa `GameObject`, `Material`, `Mesh`, `Texture2D` (lahat ng overload maliban sa `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer`, `RenderParams`. Idinaragdag ng binder para sa compatibility ang `new PhysicMaterial(...)` at ang constructor ng `Texture2D` na may walong argument sa parehong linker, kaya magagamit ang dalawa sa prop. |
 | Paggawa ng object | Mga factory method, kabilang ang `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` / `ReleaseTemporary`, `Texture2D.PackTextures` at `Collider2D.CreateMesh` |
 | Global na state | Lahat ng setter ng `RenderSettings` (fog, ambient lighting, skybox, araw at mga repleksiyon) |
 | Global na state | `Shader.SetGlobal*` |
@@ -148,9 +148,22 @@ Sa pag-unload ng world, nire-reset ng `WasmGlobalStateGuards.RestoreAll` ang glo
 
 ## Mga import para sa compatibility [#compatibility-imports]
 
-Sa mga naunang build ng laro, nirerehistro ang `Legacy2022Links.Register` sa dulo ng `RegisterWorld` at `RegisterProp`, at pinapayagang mapalitan ng bagong binding ang nakarehistro nang binding na may parehong pangalan sa linker. Nagtatakda ito ng humigit-kumulang 130 pangalan ng import mula sa dating binder ng Unity 2022 upang makapag-link pa rin ang mga module na binuo para sa dating saklaw ng API. Kabilang dito ang mga pangalang `PhysicMaterial_*` (`PhysicsMaterial` na ang pangalan ng type sa Unity 6), `OffMeshLink_*`, `NavMeshLinkInstance_*`, mga dating member ng `Physics2D` at `Rigidbody2D`, at ilang member ng `TMP_Text`. Sa laro lamang isinama ang binder na ito at hindi ito kailanman isinama sa CCK.
+Binuo ang CCK WASM module para sa Unity 2022, samantalang sa Unity 6 tumatakbo ang laro. Sa Unity 6, nagbago ang pangalan o signature ng ilan sa mga member na iyon. Bilang huling hakbang, parehong tinatawag ng `RegisterBindings.RegisterWorld` at `RegisterBindings.RegisterProp` ang `WasmScripting.Bindings.Legacy2022.Legacy2022Links.Register`. Sa pagpaparehistrong ito, maaaring palitan ng bagong binding ang nakarehistro nang binding na may parehong pangalan. Iisang set ng 134 na function ang nairerehistro sa world linker at prop linker. Sa laro lamang kasama ang binder na ito. Pareho itong inirerehistro ng mga build na public-scripting at public-nightly.
 
-Hindi na nirerehistro ang binder sa build ng public-scripting na sinusubaybayan ng wiki, bagaman nirerehistro pa rin ito sa public-nightly. Dahil ini-import pa rin ng WASM module ng CCK ang mga pangalang iyon, tinutumbasan ng laro ang mga ito ng mga stub na walang ginagawa. Nako-compile at naglo-load pa rin ang script na gumagamit ng mga import na ito. Kapag tinawag ang isa sa mga ito, default na value lamang ang ibinabalik at walang ibang epekto ang tawag. Nakalista sa [Mga API na Hindi Available](not-exposed.md#unity-2022-names-the-game-no-longer-binds) ang mga pangalan at mga kapalit ng mga ito.
+Karamihan sa mga function na ito ay nagbibigay ng binding para sa mga import na walang depinisyon sa alinmang binder ng Unity 6. Ipinapasa ng mga ito ang tawag sa member na nagbago ng pangalan.
+
+| Pangalan sa CCK module | Member na tinatawag ng laro |
+| --- | --- |
+| `Rigidbody.velocity`, `ArticulationBody.velocity`, `Rigidbody2D.velocity` | `linearVelocity` |
+| `Rigidbody.drag`, `angularDrag` (nasa `Rigidbody2D`, `AreaEffector2D` at `PointEffector2D` din) | `linearDamping`, `angularDamping` |
+| `PhysicMaterial` (mga constructor at lahat ng property) | `PhysicsMaterial` |
+| `Physics2D.velocityThreshold` (para sa pagbasa lamang) | `Physics2D.bounceThreshold` |
+
+Tinatawag ng iba pang function ang member na may parehong pangalan. Kabilang dito ang `Object.GetInstanceID`, `RaycastHit.colliderInstanceID`, `ColliderHit.instanceID`, `Rigidbody.SetDensity`, `Rigidbody2D.isKinematic`, `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `Light.shape` at `cookieSize`, `ParticleSystem.SetTrails`, `Sprite.GetPhysicsShapeCount` at `GetPhysicsShapePointCount`, `Physics.BakeMesh`, at ang mga getter na `autoSyncTransforms` ng `Physics` at `Physics2D`. Kasama rin ang mga cast ng `Physics2D` na `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc` at `LinecastNonAlloc`, pati ang apat na overload ng `RaycastNonAlloc` at dalawang overload ng `GetRayIntersectionNonAlloc`. Saklaw din nito ang `OffMeshLink`, `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner` at `valid`, mga member ng `TMP_Text`, `TMP_Asset`, `TMP_FontAsset`, `TMP_SpriteAsset` at `TMP_CharacterInfo`, at ilang overload (`TMP_Text.SetText(string, bool)`, `TMP_Dropdown.OptionData(string, Sprite)`, ang constructor ng `Texture2D` na may walong argument, at `BaseMeshEffect.ModifyMesh(Mesh)`). May binding ang `TMP_TextInfo.Clear` at `ClearLineInfo`, pero pagsusuri lamang ng access ang ginagawa ng mga ito at wala silang binubura.
+
+Pinapalitan ng siyam na function ang mga binding na nakarehistro na mula sa mga awtomatikong binuong binder dahil ibang signature ang ginagamit ng module sa pagtawag sa mga ito. Kabilang dito ang `NavMeshLink.costModifier` (buong bilang sa module, float sa Unity 6), ang mga overload ng `EnableKeyword`, `DisableKeyword` at `SetKeyword` ng `CommandBuffer` na tumatanggap ng `GlobalKeyword`, pati ang constructor ng `GlobalKeyword` at ang mga member nitong `Create`, `name` at `ToString`. Handle ang `GlobalKeyword` sa module, kaya handle din ang tinatanggap ng mga bersiyon para sa compatibility.
+
+Ginagamit ng bawat function para sa compatibility ang `Any` bilang mask ng may-ari at ang mga karaniwang mask ng saklaw. Tumatanggap ang karamihan sa mga getter ng target na nasa `Self` o `ExternalContent`. Kailangan naman ng mga setter at method na nagbabago ng state ang `Self`. Kailangan din ang `Self` sa ilang pagbasa na mas mahigpit ang pagsusuri, kabilang ang `Object.GetInstanceID`, ang mga getter na `hashCode`, `instanceID` at `materialHashCode` ng `TMP_Asset`, at ang `TMP_FontAsset.version` at `TMP_SpriteAsset.version`. Kaya naglalabas ng exception ang `GetInstanceID` kapag tinawag sa object ng ibang manlalaro o ng ibang prop. Sa avatar, naglalabas ng exception ang lahat ng function na ito, gaya ng ibang tawag na dumaraan sa pagsusuri ng access.
 
 ## Mga kaugnay na pahina [#related]
 

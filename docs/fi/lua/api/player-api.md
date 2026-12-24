@@ -3,7 +3,7 @@ title: "PlayerAPI"
 description: "Globaali PlayerAPI-muuttuja ja Player-objekti Lua-skripteissä. Pelaajaluettelot, Animatorin ydinparametrien arvot ja sijaintitiedot sekä paikallisen pelaajan liikkumisen, teleporttauksen ja IK:n ohjaus."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
-sourceHash: "29735b42b2a8"
+sourceHash: "d97cf38eb240"
 ---
 
 `PlayerAPI` luettelee instanssin pelaajat ja palauttaa heitä vastaavat [Player](#player)-objektit, joista voi lukea tunnistetiedot, Animatorin ydinparametrien arvot ja sijaintitiedot. Rajapinnalla voi myös ohjata paikallisen pelaajan liikkumista, teleportata pelaajan, muuttaa lentotilaa, vaihtaa avataria ja säätää IK-painoja, mutta useimpien toimintojen käyttö riippuu omistajuudesta ja pelaajan liikkumisasetuksista. Instanssiin liittymisen ja sieltä poistumisen takaisinkutsut kuvataan kohdassa [Pelaajatapahtumat](./events#player-events).
@@ -69,9 +69,7 @@ sourceHash: "29735b42b2a8"
 | `Core.VisemeLoudness : float` | Viseemin äänenvoimakkuus välillä `0.0` ja `1.0`. |
 | `Core.DistanceTo : float` | Etäisyys paikalliseen pelaajaan metreinä. Paikallisella pelaajalla arvo on aina `0.0`. |
 
-:::note[Tulossa public-nightly-haaraan]
-Buildista 27075534 (2026-12-02) lähtien `Core.GestureLeftIdx` ja `Core.GestureRightIdx` saavat eleen pyöristetyn arvon, vaikka avatarin Animator-ohjaimessa ei olisi samannimistä parametria. Aiemmin arvot päivittyivät vain, jos kyseinen parametri oli määritetty. Muiden pelaajien kohdalla `Core.CancelEmote` on tavallisesti `true` vain, jos pelaaja liikkuu eleanimaation aikana, ja muulloin `false`. Kun avatar tulee uudelleen näkyviin tai kun taistelussa toistetaan kuolinanimaatio, peli voi silti pakottaa arvoksi `true` seuraavaan tavanomaiseen päivitykseen saakka.
-:::
+`Core.GestureLeftIdx` ja `Core.GestureRightIdx` saavat eleen pyöristetyn arvon, vaikka avatarin Animator-ohjaimessa ei olisi samannimistä parametria. Muiden pelaajien kohdalla `Core.CancelEmote` on tavallisesti `true` vain, jos pelaaja liikkuu eleanimaation aikana, ja muulloin `false`. Kun avatar tulee uudelleen näkyviin tai taistelun kuolinanimaatio alkaa tai päättyy, peli voi pakottaa arvoksi `true` seuraavaan tavanomaiseen päivitykseen saakka. Ennen versiota 2026.4.0 kumpikin `Idx`-arvo päivittyi vain, jos vastaava parametri oli määritetty ohjaimessa.
 
 #### Eleiden arvot [#gesture-values]
 

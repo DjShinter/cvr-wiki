@@ -2,7 +2,7 @@
 title: "CVR Advanced Avatar Settings Trigger"
 description: "ローカルアバターにトリガー領域を設け、CVR Pointer の進入時・滞在時・退出時に Advanced Avatar Settings のパラメーターを変更するコンポーネントです。"
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "0eb2b888ba3c"
+sourceHash: "989365eca0ba"
 ---
 
 [CVR Pointer](cvr-pointer) がトリガー領域に触れたときに Advanced Avatar Settings のパラメーターが変わるようにするには、アバターにこのコンポーネントを追加します。シンプルモードではパラメーターを 1 つ上書きし、詳細モードではポインターの進入時・退出時・滞在時にそれぞれ別のタスクリストを実行できます。
@@ -15,9 +15,9 @@ Add Component メニューでは **CVR Advanced Avatar Trigger** を選択しま
 
 ゲーム側のクラスは `CVRTrigger` を継承し、`Start` から `TriggerToContact.Create` を呼び出します。この処理でトリガーコンポーネントが無効になり、同じゲームオブジェクトに、シアンのギズモで示されるローカル専用の `ContactReceiver` が追加されます。
 
-ゲームオブジェクトにコライダーがある場合、コンタクト受信側はその形状をコピーします。ゲームはコピー後に元のコライダーを無効にしますが、ほかのコンポーネントが使用しているとみられる場合は有効なままにします。コライダーがない場合の判定領域は、`areaOffset` と `areaSize` で指定したボックスです。いずれの形状でも、判定領域は親のボーンまたはゲームオブジェクトに追従します。
+ゲームオブジェクトにコライダーがある場合、コンタクト受信側は最初のコライダーの形状を引き継ぎます。Box Collider、Sphere Collider、Capsule Collider はそのままの形状を使い、それ以外はコライダーの境界を囲むカプセルに変換します。ゲームは変換後に元のコライダーを無効にしますが、ほかのコンポーネントが使用しているとみられる場合は有効なままにします。コライダーがない場合の判定領域は、`areaOffset` と `areaSize` で指定したボックスです。いずれの形状でも、判定領域は親のボーンまたはゲームオブジェクトに追従します。
 
-コンタクト受信側では、`isLocalInteractable` と `isNetworkInteractable` の値をそれぞれ `allowSelf` と `allowOthers` に設定し、`allowedTypes` を衝突判定用のタグに使います。
+コンタクト受信側では、`isLocalInteractable` と `isNetworkInteractable` の値をそれぞれ `allowSelf` と `allowOthers` に設定します。詳細モードでは、`allowedPointer` に項目があればそれを、空なら `allowedTypes` をフィルターとして使います。比較対象は先頭の 16 項目までで、大文字と小文字は区別しません。シンプルモードにはフィルターがなく、ゲームが各アバターに追加するポインターを含め、どのポインターにも反応します。`isLocalInteractable` がオンなら、ローカルアバターの手や指にも反応します。自動生成されるポインター、ローカルアバター上のポインターとトリガーを合わせた 256 個の上限、および 2026r181 で Unity のコライダーからこの方式に移行した際に動作しなくなった構成については、[CVR Pointer](/cck/components/cvr-pointer) を参照してください。
 
 ## フィールド [#fields]
 

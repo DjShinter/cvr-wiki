@@ -3,7 +3,7 @@ title: 公開されていない API
 description: CCK 4.0.3-Preview.2-WASM の CVR 用 WASM スクリプトで利用できない API を、呼び出した場合の動作や代替手段とあわせて解説します。
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "e901ebcda76f"
+sourceHash: "44e37b56b9ce"
 ---
 
 WASM スクリプトから利用できる API は、バインダーが用意されている Unity の型、`CVR` のホスト関数、一部の WASI スタブに限られます。この範囲に含まれない API を使うと、ゲストランタイムを参照してコンパイルする段階で失敗するか、呼び出し先がゼロ値を返すだけの空のスタブになります。ここでは、よく遭遇する制限と、それぞれの代替手段を取り上げます。
@@ -62,9 +62,9 @@ WASM スクリプトから利用できる API は、バインダーが用意さ�
 
 | 分類 | API |
 | --- | --- |
-| オブジェクトの作成 | `Object.Instantiate`、`GameObject.AddComponent`、`new GameObject()`、`new Material()`、`new Mesh()`、テクスチャとレンダーテクスチャのコンストラクター、`Sprite.Create`、`AudioClip.Create`、`RenderTexture.GetTemporary` |
+| オブジェクトの作成 | `Object.Instantiate`、`GameObject.AddComponent`、`new GameObject()`、`new Material()`、`new Mesh()`、レンダーテクスチャのコンストラクターと、引数が 8 個の `Texture2D` を除くすべてのテクスチャコンストラクター、`Sprite.Create`、`AudioClip.Create`、`RenderTexture.GetTemporary` |
 | グローバル状態のセッター | `RenderSettings.*`、`Shader.SetGlobal*`、`Physics.gravity`、`Time.timeScale`、`Random.InitState`、`QualitySettings` の影の設定、NavMesh のデータとリンク |
-| GPU と直接レンダリング | `Graphics.Blit` と `Graphics.DrawMeshInstanced` の全オーバーロード、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams` のコンストラクター、`Camera.Render*`、`ReflectionProbe.RenderProbe`、`Texture2D.ReadPixels` |
+| GPU と直接レンダリング | `Graphics.Blit` と `Graphics.DrawMeshInstanced` のオーバーロード（引数が 12 個で最後の引数が `LightProbeProxyVolume` のものを除く）、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams` のコンストラクター、`Camera.Render*`、`ReflectionProbe.RenderProbe`、`Texture2D.ReadPixels` |
 | 入力とアバター | `Input`、`AvatarBuilder` |
 | CVR のワールド API | `World`、`WorldSettings`、`WorldPermissions`、`FileStorage` |
 
@@ -72,36 +72,28 @@ WASM スクリプトから利用できる API は、バインダーが用意さ�
 
 ## モジュールに宣言がある API が動作しないのはなぜですか？ [#in-the-module-but-not-callable]
 
-CCK の WASM モジュールとゲームビルドで API の定義が食い違っているため、一部の API はコンパイルできても、ワールド、プロップ、アバターのいずれでも機能しません。
+CCK の WASM モジュールとゲームビルドで API の定義が食い違っているため、一部の API はワールド、プロップ、アバターのいずれでも機能しません。
 
 | API | 現在のゲームビルドでの動作 |
 | --- | --- |
 | `CVR.CVRClone`（`Create`、`GetCloneRoot`、`SetPosition` など） | モジュールには宣言されていますが、どちらのリンカーにも `CVRClone_*` のインポートは定義されていません。ワールド、プロップ、アバターのいずれでも、すべての呼び出しはスタブになります。`Create` はハンドル `0` のクローンを返しますが、実際には何も複製されません。 |
-| `UnityEngine.PhysicsMaterial` と `PhysicMaterial` | ゲームは `PhysicsMaterial` をバインドしていますが、モジュールには Unity 2022 の名前である `PhysicMaterial` しかありません。`PhysicsMaterial` を使うコードはコンパイルできません。現在のゲームビルドには `PhysicMaterial` のバインディングもないため、`PhysicMaterial` の呼び出しはすべてスタブになります。スクリプトから物理マテリアルを作成、変更することはできません。エディターでコライダーに設定してください。 |
+| `UnityEngine.PhysicsMaterial` | ゲームは Unity 6 の名前である `PhysicsMaterial` をバインドしていますが、モジュールには Unity 2022 の名前である `PhysicMaterial` しかないため、`PhysicsMaterial` を使うコードはコンパイルできません。コードでは `PhysicMaterial` を使います。ゲーム側の互換インポートが呼び出しを `PhysicsMaterial` に渡すため、ワールドとプロップでは `new PhysicMaterial()` で物理マテリアルを作成し、摩擦や反発のプロパティを読み書きしたり、そのマテリアルをスクリプトが属するコンテンツ内のコライダーに割り当てたりできます。[Unity 2022 の API 名](#unity-2022-names)を参照してください。 |
 | `Player.SetOriginPosition`、`Player.SetOriginRotation` | バインドされていますが、常に `NotImplementedException` が発生します。`LocalPlayer.CharacterController.SetPosition` と `SetRotation` を使ってください。 |
 | `World.GetCurrentWorld`、`World.Name`、`World.ContentId` | ワールド用にバインドされていますが、常に `NotImplementedException` が発生します。プロップとアバターではスタブになります。 |
 
-## ゲーム側でバインディングが削除された Unity 2022 の API [#unity-2022-names-the-game-no-longer-binds]
+## Unity 2022 の API 名 [#unity-2022-names]
 
-CCK の WASM モジュールは、ゲームが Unity 2022 を使用していた時期のバインディングをもとに生成されているため、当時の API 名が残っています。現在のゲームビルドではそれらのバインディングが削除され、該当するホスト関数のうち 125 個がどちらのリンカーにも定義されていません。これらの関数を使うスクリプトはコンパイルも読み込みもできますが、ワールド、プロップ、アバターのどこで呼び出しても空のスタブに解決されます。実際の処理は行われず、エラーも出ないまま `0`、`false`、ゼロベクトル、またはハンドル `0` のオブジェクトが返ります。一部の API は Unity 6 で `linearVelocity`、`linearDamping`、`angularDamping`、`textWrappingMode` などに置き換わりましたが、こちらにもバインディングはありません。呼び出しても処理が行われないメンバーは、[型リファレンス](/wasm/api/types/)の各ページに明記されており、[バリデーター](../validator.mdx)でも検出できます。
+CCK の WASM モジュールは Unity 2022 を対象に生成されているため、`Rigidbody.velocity`、`drag`、`angularDrag`、`Object.GetInstanceID`、`TMP_Text.enableWordWrapping`、`PhysicMaterial`、`OffMeshLink` など、旧来の名前を提供しています。ゲームは Unity 6 で動作しており、`Assembly-CSharp.dll` にある `WasmScripting.Bindings.Legacy2022.Legacy2022Links` の互換インポートをワールド用とプロップ用の両方のリンカーに登録しています。このため、ワールドとプロップでは通常のアクセスチェックのもとで旧来の名前を使うことができ、`velocity`、`drag`、`angularDrag` は Unity 6 の `linearVelocity`、`linearDamping`、`angularDamping` にそれぞれ対応します。対象のメンバーと対応関係の一覧は、UnityEngine の公開 API の[互換インポート](unity-surface.md#compatibility-imports)にあります。
 
-| 廃止された API | 代替手段 |
+一部の呼び出しには、コンパイルや実行時の制約があります。
+
+| 状況 | 動作 |
 | --- | --- |
-| `Rigidbody.velocity` | `rb.GetPointVelocity(rb.worldCenterOfMass)` で読み取ります。変更するには `rb.AddForce(target - current, ForceMode.VelocityChange)` を使ってください。`angularVelocity` は引き続き使えます。 |
-| `Rigidbody.drag`、`angularDrag`、`SetDensity` | Inspector で減衰と質量を設定するか、引き続きバインドされている `mass` を使ってください。 |
-| `Rigidbody2D.velocity`、`drag`、`angularDrag`、`isKinematic` | `AddForce` と `bodyType` を使ってください。減衰は Inspector で設定してください。 |
-| `ArticulationBody.velocity` | バインドされている代替 API はありません。 |
-| `Object.GetInstanceID`、`ColliderHit.instanceID`、`RaycastHit.colliderInstanceID` | オブジェクトを直接比較するか、`GetHashCode()` を使うか、`RaycastHit.collider` を読み取ってください。 |
-| `PhysicMaterial`（すべてのメンバー） | エディターでコライダーに物理マテリアルを設定してください。 |
-| `Physics.BakeMesh`、`Physics.autoSyncTransforms`、`Physics2D.autoSyncTransforms`、`Physics2D.velocityThreshold` | バインドされている代替 API はありません。 |
-| `Physics2D` の `BoxCastNonAlloc`、`CapsuleCastNonAlloc`、`CircleCastNonAlloc`、`LinecastNonAlloc`、および `RaycastNonAlloc` と `GetRayIntersectionNonAlloc` の一部のオーバーロード | `Physics2D.Raycast` や `Physics2D.BoxCast` など、メモリを割り当てるキャストを使ってください。 |
-| `Collider2D.usedByComposite`、`ContactFilter2D.NoFilter`、`AreaEffector2D` と `PointEffector2D` の `drag` と `angularDrag` | バインドされている代替 API はありません。 |
-| `Light.shape`、`Light.cookieSize` | Inspector で設定してください。 |
-| `ParticleSystem.SetTrails`、`RenderParams.lightProbeProxyVolume`、`Sprite.GetPhysicsShapeCount`、`GetPhysicsShapePointCount` | バインドされている代替 API はありません。 |
-| `OffMeshLink`（すべてのメンバー）、`OffMeshLinkData.offMeshLink`、`NavMeshLinkInstance.Remove`、`owner`、`valid` | `Unity.AI.Navigation` の `NavMeshLink` を使ってください。 |
-| `TMP_Text.enableWordWrapping`、`enableKerning`、`SetText(string, bool)` | 折り返しとカーニングは Inspector で設定してください。`SetText(string)` と `text` は引き続き使えます。 |
-| `TMP_Asset` の `hashCode`、`instanceID`、`materialHashCode`、および `TMP_FontAsset.version`、`TMP_SpriteAsset.version`、`TMP_CharacterInfo` の `spriteAsset` と `spriteIndex`、`TMP_TextInfo.Clear`、`ClearLineInfo` | バインドされている代替 API はありません。 |
-| `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`、`TMP_Dropdown.OptionData(string, Sprite)`、`Graphics.DrawMeshInstanced` のうち `LightProbeProxyVolume` を受け取るもの、`BaseMeshEffect.ModifyMesh(Mesh)` | 同じメンバーのほかのオーバーロードを使ってください。 |
+| `Rigidbody.linearVelocity`、`Rigidbody.linearDamping`、`Rigidbody.angularDamping`、`TMP_Text.textWrappingMode`、`PhysicsMaterial` など、Unity 6 の名前を使う場合 | モジュールに該当するメンバーがないため、コンパイルできません。Unity 2022 の名前を使います。 |
+| `TMP_TextInfo.Clear` または `ClearLineInfo` | バインドされていますが、ゲームはアクセスチェックだけを行い、データは消去しません。 |
+| 別のコンテンツに属するオブジェクトに対する `Object.GetInstanceID` | スコープ `Self` が必要なため、`WasmAccessDeniedException` が発生します。別のコンテンツのオブジェクトは、直接比較するか、`GetHashCode()` を使います。 |
+| アバタースクリプトでこれらの名前を使う場合 | アクセスチェックのある他のメンバーと同様に、例外が発生します。[権限](../permissions.md)を参照してください。 |
+| プロップでの `Rigidbody2D`、`ArticulationBody`、`AreaEffector2D`、`PointEffector2D` のメンバー | 呼び出しはバインドされていますが、ゲームはこれらのコンポーネントをワールドにしか残さないため、プロップ内には呼び出しの対象となるコンポーネントがありません。 |
 
 ## スコープによって制限される API [#things-that-exist-but-are-restricted]
 

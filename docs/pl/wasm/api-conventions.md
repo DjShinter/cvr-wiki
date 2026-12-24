@@ -2,7 +2,7 @@
 title: Konwencje API WASM
 description: Dlaczego API CVR udostępnia metody Get i Set, typy Unity zachowują właściwości i gdzie znajdują się przeniesione elementy API WASM.
 tags: [wasm, api, conventions]
-sourceHash: "a50cd7b5125a"
+sourceHash: "eef1bdecd454"
 ---
 
 W API CVR metody `Get*()` i `Set*()` sygnalizują, że każde wywołanie wymaga przygotowania danych do przekazania między modułem WASM a hostem. W API UnityEngine i bibliotek nadal obowiązuje zwykły dostęp przez właściwości. Zakres API wciąż się zmienia w trakcie zamkniętych testów, a część zmian łamie zgodność wsteczną. Gdy właściwość okazuje się teraz metodą, na tej stronie można sprawdzić jej aktualną postać.
@@ -63,7 +63,7 @@ portal.SetPosition(newPos);               // method
 bool     anchored = portal.IsAnchored();  // method
 ```
 
-Typ `CVR.World` wciąż udostępnia `Name` i `ContentId` jako właściwości, choć w przyszłym wydaniu testowym mogą je zastąpić metody `Get*()`. W buildzie gry public-scripting z 2026-11-28 (identyfikator buildu 27001621) wszystkie trzy funkcje hosta dla `World` zgłaszają wyjątek `NotImplementedException`.
+Typ `CVR.World` wciąż udostępnia `Name` i `ContentId` jako właściwości, choć w przyszłym wydaniu testowym mogą je zastąpić metody `Get*()`. W buildzie gry public-scripting z 2026-12-08 (identyfikator buildu 27217775) wszystkie trzy funkcje hosta dla `World` zgłaszają wyjątek `NotImplementedException`.
 
 ### Właściwości UnityEngine i TMPro [#unityengine--tmpro-unchanged]
 

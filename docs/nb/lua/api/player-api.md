@@ -3,7 +3,7 @@ title: "PlayerAPI"
 description: "Spillerlister i den globale verdien PlayerAPI, kjerneparametere og posisjoner i Player-objektet og styring av bevegelse, teleportering og IK for den lokale spilleren."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
-sourceHash: "29735b42b2a8"
+sourceHash: "d97cf38eb240"
 ---
 
 `PlayerAPI` gir tilgang til spillerne i instansen som [Player-objekter](#player), med identitet, kjerneparametere og posisjoner for hver spiller. For den lokale spilleren kan skript også styre bevegelse, teleportering, flyging, avatarbytte og IK-vekter. Tilgangen til de fleste av disse funksjonene avhenger av skriptets eierkontekst og spillerens bevegelsesinnstillinger. Se [spillerhendelser](./events#player-events) for callbackene som kjøres når spillere blir med i eller forlater instansen.
@@ -69,9 +69,7 @@ Medlemmene i denne delen virker både når et `Player`-objekt representerer den 
 | `Core.VisemeLoudness : float` | Visemets lydstyrke, fra `0.0` til `1.0`. |
 | `Core.DistanceTo : float` | Avstand til den lokale spilleren, målt i meter. For den lokale spilleren er verdien alltid `0.0`. |
 
-:::note[Kommer i public-nightly]
-Fra og med spillbuild 27075534 (2026-12-02) følger `Core.GestureLeftIdx` og `Core.GestureRightIdx` de avrundede verdiene for håndbevegelsene også når avatarens Animator-kontroller mangler parametere med disse navnene. Tidligere oppdaterte spillet bare en verdi hvis den tilsvarende parameteren fantes. For andre spillere er `Core.CancelEmote` vanligvis `true` bare mens en emote spilles av samtidig som spilleren beveger seg, og `false` ellers. Spillet kan likevel sette verdien til `true` frem til neste ordinære oppdatering. Det kan skje når avataren vises igjen eller i forbindelse med en dødsanimasjon i kamp.
-:::
+`Core.GestureLeftIdx` og `Core.GestureRightIdx` følger de avrundede verdiene for håndbevegelsene også når avatarens Animator-kontroller mangler parametere med disse navnene. For andre spillere er `Core.CancelEmote` vanligvis `true` bare mens en emote spilles av samtidig som spilleren beveger seg, og `false` ellers. Spillet kan likevel sette verdien til `true` frem til neste ordinære oppdatering. Det kan skje når avataren vises igjen eller i forbindelse med en dødsanimasjon i kamp. Før 2026.4.0 oppdaterte spillet bare de to `Idx`-verdiene hvis kontrolleren deklarerte parameterne.
 
 #### Verdier for håndbevegelser [#gesture-values]
 

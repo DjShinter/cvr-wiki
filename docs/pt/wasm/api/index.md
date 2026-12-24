@@ -3,12 +3,12 @@ title: Referência da API
 description: APIs acessíveis a scripts WASM do CVR, convenções para os nomes das importações e diferenças entre os bindings de mundos, props e avatares.
 tags: [wasm, api, reference]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a2f8c283798a"
+sourceHash: "6a68d70e660f"
 ---
 
 Um script em C# pode chamar membros de tipos do Unity e de um pequeno conjunto de tipos do CVR (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking`, ...). Na compilação, cada chamada se torna uma importação WASM, que o jogo resolve pelo linker de mundos ou, no caso de props e avatares, pelo linker de props. O linker de mundos inclui tudo o que o linker de props oferece e também dá acesso à criação de objetos, ao estado global da renderização e da física, à computação na GPU, a `Input` e às APIs World, WorldSettings, WorldPermissions e FileStorage.
 
-Esta referência descreve o CCK 4.0.3-Preview.2-WASM, com o módulo WASM 0.0.86, em conjunto com a build 27001621 do jogo, publicada na branch public-scripting em 2026-11-28.
+Esta referência descreve o CCK 4.0.3-Preview.2-WASM, com o módulo WASM 0.0.86, em conjunto com a build 27217775 do jogo, publicada na branch public-scripting em 2026-12-08 e correspondente à versão estável 2026.4.0 com suporte a scripts.
 
 ## Páginas desta seção [#pages-in-this-section]
 
@@ -56,15 +56,16 @@ Na inicialização, `WasmManager` cria dois objetos `Linker` que compartilham um
 | Grupo de bindings | Scripts de mundos | Scripts de props | Scripts de avatares |
 | --- | --- | --- | --- |
 | Bindings gerados do Unity (a maioria dos tipos) | Sim | Sim, sujeito à verificação de acesso | Lança exceção (veja a observação abaixo) |
-| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, os construtores de `RenderParams` e todas as chamadas de `Graphics` | Sim | Não (implementações vazias) | Não (implementações vazias) |
+| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, os construtores de `RenderParams` e todas as chamadas de `Graphics`, exceto a sobrecarga de `DrawMeshInstanced` com doze argumentos | Sim | Não (implementações vazias) | Não (implementações vazias) |
 | Membros exclusivos de mundos em tipos compartilhados (construtores de objetos, métodos de escrita de estado global e renderização direta) | Sim | Não (implementações vazias) | Não (implementações vazias) |
 | `Object.Instantiate`, `GameObject.AddComponent` (manuais) | Sim | Não (implementações vazias) | Não (implementações vazias) |
+| Importações para compatibilidade com o Unity 2022 (`Rigidbody.velocity`, `drag`, `PhysicMaterial`, `Object.GetInstanceID` e outras, descritas em [Importações para compatibilidade com o Unity 2022](unity-surface.md#compatibility-imports)) | Sim | Sim, sujeito à verificação de acesso | Lança exceção |
 | `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (manuais, sem verificação de acesso) | Sim | Sim | Sim |
 | `Object.Destroy`, `GameObject.GetComponent*` (manuais) | Sim | Sim, sujeito à verificação de acesso | Lança exceção |
 | `CVR`: Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils | Sim | Sim | Sim (veja a observação abaixo) |
 | `CVR`: World, WorldSettings, WorldPermissions, FileStorage | Sim (todo membro de `World` lança `NotImplementedException`) | Não (implementações vazias) | Não (implementações vazias) |
 
-Nos tipos compartilhados, só o linker de mundos disponibiliza os membros do Unity que criam objetos ou alteram o estado global. Entre eles estão `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`, `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, todos os métodos de escrita de `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, os métodos que ajustam as sombras em `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` e os métodos que operam sobre buffers de comandos. A página [Bindings disponíveis](bindings-surface.mdx) reúne esses membros por tipo.
+Nos tipos compartilhados, só o linker de mundos disponibiliza os membros do Unity que criam objetos ou alteram o estado global. Entre eles estão `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()` (com exceção de uma sobrecarga), `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, todos os métodos de escrita de `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, os métodos que ajustam as sombras em `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` e os métodos que operam sobre buffers de comandos. A página [Bindings disponíveis](bindings-surface.mdx) reúne esses membros por tipo.
 
 O jogo consegue carregar um módulo de prop ou avatar mesmo quando ele importa uma função exclusiva de mundos. Antes de instanciar o módulo, `WasmVM.FillNonLinkedWithEmptyStubs` fornece uma implementação vazia para cada importação que o linker não resolve. Como essa implementação zera o resultado, a chamada não tem efeito nem lança exceção e retorna `0`, `false`, uma estrutura zerada ou uma string vazia. Nas chamadas que retornam objetos, o módulo recebe o identificador interno `0` e o trata como um objeto não nulo, pois apenas `-1` representa nulo. Por isso, a verificação de nulidade passa mesmo quando o resultado não representa o objeto solicitado.
 
@@ -108,6 +109,7 @@ Para devolver resultados de tamanho variável, como strings e arrays, o host cha
 | `CVRScriptContext` | Determina os contextos de objeto e de proprietário. |
 | `WasmAccessManager` | Identificadores internos, resolução de escopo, `CheckAccess`. |
 | `RegisterBindings` | `RegisterWorld` e `RegisterProp`. |
+| `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Importações para compatibilidade com o Unity 2022, registradas nos dois linkers. |
 
 ## Tópicos relacionados [#related]
 

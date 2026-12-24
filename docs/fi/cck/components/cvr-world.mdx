@@ -3,7 +3,7 @@ title: "CVR World"
 description: "Julkaistavan maailman pääkomponentti, joka määrittää aloituspisteet, palautuskorkeuden ja vertailukameran sekä tarvittaessa maailman säännöt ja liikkumis-, painovoima- ja törmäysasetukset."
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
-sourceHash: "6731adc1e799"
+sourceHash: "69562181b912"
 ---
 
 Jokaisessa maailmassa on oltava täsmälleen yksi `CVRWorld`-komponentti, joka määrää pelaajien aloitus- ja paluupaikat sekä heidän kameroidensa asetukset. Ota Use Advanced Settings -valinta käyttöön, jos komponentilla on määrä säätää myös maailman sääntöjä, liikkumista, painovoimaa ja tasojen törmäysmatriisia.
@@ -16,7 +16,7 @@ Kun komponenttia muokataan, se lisää GameObjectiinsa pelin vaatiman World-tyyp
 
 | Nimi | Tyyppi | Oletus (CCK) | Kuvaus |
 | --- | --- | --- | --- |
-| `referenceCamera` | `GameObject` | ei mitään | Kamera, jonka asetukset ja Steam Audio -kuuntelukomponentit kopioidaan pelaajien kameroihin. Jos kameraa ei ole määritetty, käytetään kameran oletusarvoja. |
+| `referenceCamera` | `GameObject` | ei mitään | Kamera, jonka asetukset ja Steam Audio -kuuntelukomponentit kopioidaan pelaajien kameroihin. Kameran näkyvyysmaskia ei kopioida, joten pelaajat näkevät kaikki varaamattomat tasot (katso [Tasot](/cck/layers)). Jos kameraa ei ole määritetty, käytetään kameran oletusarvoja. |
 | `spawns` | `GameObject[]` | tyhjä | Aloituspisteiden sijainnit ja kierrot. Tyhjät merkinnät poistetaan latauksessa. Jos pisteitä ei ole, sijainti ja kierto otetaan `CVRWorld`-objektista. |
 | `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) tai `Random` (2). |
 | `spawnRadius` | `float` | `0.5` | Satunnainen siirtymä aloituspisteen ympärillä. Komponenttia lisättäessä arvoksi asetetaan `0.5`. Pienin sallittu arvo on 0. |
@@ -100,6 +100,10 @@ Pelin buildissa on lisäksi taulukossa luetellut metodit.
 | `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Ylläpitävät tietoa [CVR Video Player](cvr-video-player) -instansseista. |
 | `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Palauttavat lasketut palautuskorkeuden rajat. |
 | `GetReferenceCamera()` | Palauttaa `Camera`-komponentin, jos sellainen on määritetty kentässä `referenceCamera` (CCK). |
+
+## Etäisyys origosta [#distance-from-the-origin]
+
+Peli pitää pelaajat enintään 50 000 metrin päässä maailman origosta. Peli estää teleportoinnin rajan ulkopuolelle ja palauttaa aloituspisteeseen pelaajan tai istuimen, joka päätyy sitä kauemmas. Muut pelin valvomat rajat on lueteltu sivulla [Sisällön rajat](/cck/content-limits).
 
 ## Aiheesta lisää [#related]
 

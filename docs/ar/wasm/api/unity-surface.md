@@ -2,10 +2,10 @@
 title: الواجهات المربوطة من UnityEngine
 description: توليد ربط Unity وTMPro في اللعبة وتسمية دواله، والواجهات المخصّصة لنصوص العوالم، والقيود التي تفرضها فحوص صلاحية الوصول وضوابط الوسائط.
 tags: [wasm, api, unity]
-sourceHash: "a862361b513a"
+sourceHash: "5b05b72aa3d9"
 ---
 
-تمرّ الاستدعاءات إلى واجهات Unity من النص البرمجي عبر أصناف ربط مولّدة، إذ يُخصّص لكل نوع مربوط صنف واحد اسمه `<Type>Links` يضمّ الدالتين `BindWorld` و`BindProp` للتسجيل في أداتَي ربط منفصلتَين. وتتوفّر لنصوص العوالم نحو 6,970 دالة من Unity، مقابل نحو 6,640 دالة لنصوص الأفاتارات والعناصر القابلة للاستدعاء، لأن إنشاء الكائنات وتغيير الحالة العمومية والحوسبة على معالج الرسوميات والتصيير المباشر لا تتاح إلا للعوالم. وتتحقّق اللعبة من النطاق في كل استدعاء، فيما تمرّ الاستدعاءات التي تتطلّب قيودًا إضافية عبر أصناف تحصر القيم ضمن حدود معيّنة أو ترفضها.
+تمرّ الاستدعاءات إلى واجهات Unity من النص البرمجي عبر أصناف ربط مولّدة، إذ يُخصّص لكل نوع مربوط صنف واحد اسمه `<Type>Links` يضمّ الدالتين `BindWorld` و`BindProp` للتسجيل في أداتَي ربط منفصلتَين. وتتوفّر لنصوص العوالم نحو 7,100 دالة من Unity، مقابل نحو 6,770 دالة لنصوص الأفاتارات والعناصر القابلة للاستدعاء، لأن إنشاء الكائنات وتغيير الحالة العمومية والحوسبة على معالج الرسوميات والتصيير المباشر لا تتاح إلا للعوالم. وتتحقّق اللعبة من النطاق في كل استدعاء، فيما تمرّ الاستدعاءات التي تتطلّب قيودًا إضافية عبر أصناف تحصر القيم ضمن حدود معيّنة أو ترفضها.
 
 توضّح هذه الصفحة آلية الربط، وترد قائمة الأنواع كاملةً في [الأنواع والأعضاء المربوطة](bindings-surface.mdx).
 
@@ -16,7 +16,7 @@ sourceHash: "a862361b513a"
 | CCK واللعبة | `WasmScripting.Bindings.<Namespace>` (مثل `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`) | صنف ربط مولّد لكل نوع |
 | CCK واللعبة | `WasmScripting.Bindings.Manual` | الأصناف المكتوبة يدويًا `DebugLinks` و`ObjectLinks` و`GameObjectLinks` و`GraphicsBufferLinks` |
 | CCK واللعبة | `WasmScripting` | أصناف ضوابط الوسائط |
-| اللعبة فقط، public-nightly | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | استيرادات التوافق مع Unity 2022، ولا تسجّلها بنية public-scripting |
+| اللعبة فقط | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | استيرادات التوافق مع Unity 2022، المسجّلة في أداتَي الربط |
 
 يستدعي `WasmScripting.Bindings.RegisterBindings` جميع أصناف الربط، وتبيّن ترويسة شيفرته أنه مولّد آليًا. ويضمّ CCK نسخته الخاصة كي يتمكّن وضع الاختبار في المحرّر من تشغيل النصوص البرمجية، فيما يعمل عميل اللعبة بنسخة اللعبة.
 
@@ -26,17 +26,17 @@ sourceHash: "a862361b513a"
 
 | وحدة الاستيراد | الدوال (رابط العوالم) |
 | --- | --- |
-| `UnityEngine` | نحو 5,110 |
-| `TMPro` | 620 |
-| `UnityEngine.UI` | 558 |
+| `UnityEngine` | نحو 5,200 |
+| `TMPro` | 639 |
+| `UnityEngine.UI` | 559 |
 | `UnityEngine.Rendering` | 248 |
-| `UnityEngine.AI` | 203 |
+| `UnityEngine.AI` | 224 |
 | `UnityEngine.Animations` | 137 |
 | `Unity.AI.Navigation` | 71 |
 | `UnityEngine.Playables` | 17 |
 | `UnityEngine.EventSystems` | 6 |
 
-تشمل هذه الأعداد الدوال المولّدة في نسخة اللعبة، وتضيف إليها أصناف الربط المكتوبة يدويًا بضع دوال أخرى (`Debug_fn_Log_1` و`Object_fn_Instantiate_1` وغيرها).
+تشمل هذه الأعداد الدوال المولّدة في نسخة اللعبة، بما فيها [استيرادات التوافق](#compatibility-imports)، وتضيف إليها أصناف الربط المكتوبة يدويًا بضع دوال أخرى (`Debug_fn_Log_1` و`Object_fn_Instantiate_1` وغيرها).
 
 تأتي أسماء الدوال على صيغة `<Type>_<kind>_<Member>_<overload>`.
 
@@ -71,7 +71,7 @@ public static void BindWorld(Linker linker) {
 
 ## الأنواع المخصّصة للعوالم [#world-only-types]
 
-تخلو الدالة `BindProp` من أي تنفيذ في أصناف ربط سبعة أنواع، هي `Input` و`Graphics` و`GraphicsBuffer` و`ComputeBuffer` و`ComputeShader` و`RenderParams` و`AvatarBuilder`. ويقتصر الربط المكتوب يدويًا للدالتين `GraphicsBuffer.SetData` و`GetData` على العوالم أيضًا. وكانت النسخ الأقدم تتيح عضوين من هذه الأنواع للعناصر القابلة للاستدعاء عبر صنف الربط للتوافق مع Unity 2022، هما صيغة التحميل الزائد ذات الاثني عشر وسيطًا من `Graphics.DrawMeshInstanced` (التي تنتهي وسائطها بـ `Camera` و`LightProbeUsage` و`LightProbeProxyVolume`) و`RenderParams.lightProbeProxyVolume`. ومع توقّف نسخة اللعبة الحالية عن تسجيل ذلك الصنف، أصبح العضوان بلا ربط، وصارت كل استدعاءات `Graphics` في نصوص العناصر القابلة للاستدعاء تمرّ عبر تنفيذات صورية.
+تخلو الدالة `BindProp` من أي تنفيذ في أصناف ربط سبعة أنواع، هي `Input` و`Graphics` و`GraphicsBuffer` و`ComputeBuffer` و`ComputeShader` و`RenderParams` و`AvatarBuilder`. ويقتصر الربط المكتوب يدويًا للدالتين `GraphicsBuffer.SetData` و`GetData` على العوالم أيضًا. ويسجّل صنف ربط التوافق الدوال نفسها في أداتَي الربط، فيعيد إتاحة عضوين من هذه الأنواع للعناصر القابلة للاستدعاء، هما صيغة التحميل الزائد ذات الاثني عشر وسيطًا من `Graphics.DrawMeshInstanced` (التي تنتهي وسائطها بـ `Camera` و`LightProbeUsage` و`LightProbeProxyVolume`) و`RenderParams.lightProbeProxyVolume`. وعند استخدام صيغة `DrawMeshInstanced` هذه في نصّ عنصر قابل للاستدعاء، يجب أن تكون قيمة كلٍّ من الشبكة والخامة وكتلة الخصائص والكاميرا وحيّز مسبار الإضاءة فارغة أو أن يشير كلٌّ منها إلى كائن ضمن المحتوى الذي ينتمي إليه النص البرمجي. وتمرّ سائر استدعاءات `Graphics` وجميع مُنشئات `RenderParams` عبر تنفيذات صورية في العناصر القابلة للاستدعاء.
 
 ## الأعضاء المخصّصة للعوالم [#world-only-members]
 
@@ -80,7 +80,7 @@ public static void BindWorld(Linker linker) {
 | الفئة | الأعضاء |
 | --- | --- |
 | إنشاء الكائنات | `Object.Instantiate` (صيغ التحميل الزائد الأربع) و`GameObject.AddComponent` (ربط يدوي، `BindWorldOnly`) |
-| إنشاء الكائنات | المُنشئات `GameObject` و`Material` و`Mesh` و`Texture2D` (جميع صيغ التحميل الزائد) و`Texture2DArray` و`Texture3D` و`Cubemap` و`CubemapArray` و`RenderTexture` و`CustomRenderTexture` و`AnimationClip` و`AnimatorOverrideController` و`AvatarMask` و`Font` و`TextAsset` و`ComputeBuffer` و`GraphicsBuffer` و`RenderParams`. كان صنف التوافق يربط `new PhysicMaterial(...)` للعناصر القابلة للاستدعاء، وأزالت بنية اللعبة الحالية ربطه من جميع السياقات. |
+| إنشاء الكائنات | المُنشئات `GameObject` و`Material` و`Mesh` و`Texture2D` (جميع صيغ التحميل الزائد باستثناء `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`) و`Texture2DArray` و`Texture3D` و`Cubemap` و`CubemapArray` و`RenderTexture` و`CustomRenderTexture` و`AnimationClip` و`AnimatorOverrideController` و`AvatarMask` و`Font` و`TextAsset` و`ComputeBuffer` و`GraphicsBuffer` و`RenderParams`. يضيف صنف ربط التوافق `new PhysicMaterial(...)` ومُنشئ `Texture2D` ذا الوسائط الثمانية إلى أداتَي الربط، فيعمل كلاهما في العناصر القابلة للاستدعاء. |
 | إنشاء الكائنات | دوال الإنشاء `Sprite.Create` و`AudioClip.Create` و`RenderTexture.GetTemporary` و`ReleaseTemporary` و`Texture2D.PackTextures` و`Collider2D.CreateMesh` |
 | الحالة العمومية | جميع دوال ضبط `RenderSettings` (الضباب والإضاءة المحيطية وخلفية السماء والشمس والانعكاسات) |
 | الحالة العمومية | `Shader.SetGlobal*` |
@@ -148,9 +148,22 @@ val.position = position;
 
 ## استيرادات التوافق [#compatibility-imports]
 
-كانت نسخ اللعبة السابقة تستدعي `Legacy2022Links.Register` في نهاية كلٍّ من `RegisterWorld` و`RegisterProp`، مع السماح بإعادة تعريف أسماء سبق تسجيلها في أداة الربط. وكان هذا الصنف، الذي اقتصر وجوده على اللعبة، يعرّف نحو 130 اسم استيراد من صنف ربط Unity 2022 الأقدم، حتى يستمرّ ربط الوحدات المبنيّة على الواجهات السابقة. وشملت هذه الأسماء `PhysicMaterial_*` (اسم النوع في Unity 6 هو `PhysicsMaterial`) و`OffMeshLink_*` و`NavMeshLinkInstance_*`، إلى جانب أعضاء أقدم من `Physics2D` و`Rigidbody2D` وعدّة أعضاء من `TMP_Text`.
+وُلّدت وحدة WASM في CCK استنادًا إلى Unity 2022، بينما تعمل اللعبة على Unity 6، حيث تغيّرت أسماء بعض تلك الأعضاء أو تواقيعها. ويستدعي كلٌّ من `RegisterBindings.RegisterWorld` و`RegisterBindings.RegisterProp` الدالة `WasmScripting.Bindings.Legacy2022.Legacy2022Links.Register` في نهايته، مع السماح بإعادة تعريف أسماء سبق تسجيلها. وبذلك تُسجَّل الدوال الـ134 نفسها في أداة ربط العوالم وأداة ربط العناصر القابلة للاستدعاء. ويقتصر وجود صنف الربط هذا على اللعبة، وتسجّله نسختا public-scripting وpublic-nightly.
 
-توقّفت نسخة public-scripting التي يتابعها الموقع عن تسجيل هذا الصنف، فيما تواصل نسخة public-nightly تسجيله. غير أن وحدة WASM في CCK لا تزال تستورد تلك الأسماء، فتوفّر اللعبة لها تنفيذات صورية فارغة تسمح بتصريف النص البرمجي وتحميله إذا استخدم إحدى هذه الدوال. ويعيد استدعاء الدالة عندئذٍ قيمة افتراضية من دون أن يُحدث أي أثر. وترد هذه الأسماء وبدائلها في صفحة [الواجهات غير المتاحة](not-exposed.md#unity-2022-names-the-game-no-longer-binds).
+تعالج معظم هذه الدوال استيرادات لا يعرّفها أيّ صنف ربط في Unity 6، وتحيل كل استدعاء إلى العضو المقابل باسمه الجديد.
+
+| الاسم في وحدة CCK | ما تشغّله اللعبة |
+| --- | --- |
+| `Rigidbody.velocity` و`ArticulationBody.velocity` و`Rigidbody2D.velocity` | `linearVelocity` |
+| `Rigidbody.drag` و`angularDrag` (وكذلك في `Rigidbody2D` و`AreaEffector2D` و`PointEffector2D`) | `linearDamping` و`angularDamping` |
+| `PhysicMaterial` (المُنشئات وجميع الخصائص) | `PhysicsMaterial` |
+| `Physics2D.velocityThreshold` (للقراءة فقط) | `Physics2D.bounceThreshold` |
+
+وتستدعي الدوال الباقية الأعضاء بأسمائها نفسها. وتشمل `Object.GetInstanceID` و`RaycastHit.colliderInstanceID` و`ColliderHit.instanceID` و`Rigidbody.SetDensity` و`Rigidbody2D.isKinematic` و`Collider2D.usedByComposite` و`ContactFilter2D.NoFilter` و`Light.shape` و`cookieSize` و`ParticleSystem.SetTrails` و`Sprite.GetPhysicsShapeCount` و`GetPhysicsShapePointCount` و`Physics.BakeMesh`. وتشمل أيضًا دوال قراءة الخاصية `autoSyncTransforms` في `Physics` و`Physics2D`، ودوال الفحص `BoxCastNonAlloc` و`CapsuleCastNonAlloc` و`CircleCastNonAlloc` و`LinecastNonAlloc` في `Physics2D`، إلى جانب أربع صيغ تحميل زائد من `RaycastNonAlloc` وصيغتين من `GetRayIntersectionNonAlloc`. وتضمّ القائمة كذلك `OffMeshLink` و`OffMeshLinkData.offMeshLink` و`NavMeshLinkInstance.Remove` و`owner` و`valid`، وأعضاء `TMP_Text` و`TMP_Asset` و`TMP_FontAsset` و`TMP_SpriteAsset` و`TMP_CharacterInfo`، وبعض صيغ التحميل الزائد (`TMP_Text.SetText(string, bool)` و`TMP_Dropdown.OptionData(string, Sprite)` ومُنشئ `Texture2D` ذو الوسائط الثمانية و`BaseMeshEffect.ModifyMesh(Mesh)`). وتتوفّر تعريفات الربط للدالتين `TMP_TextInfo.Clear` و`ClearLineInfo`، لكن اللعبة تكتفي بالتحقّق من صلاحية الوصول عند استدعائهما، فلا تمسحان أيّ بيانات.
+
+تحلّ تسع دوال محلّ تعريفات ربط سبق أن سجّلتها أصناف الربط المولّدة، لأن الوحدة تستخدم توقيعًا مختلفًا عند استدعائها. وتشمل `NavMeshLink.costModifier` (قيمتها عدد صحيح في الوحدة وعدد بفاصلة عائمة في Unity 6)، وصيغ التحميل الزائد من `EnableKeyword` و`DisableKeyword` و`SetKeyword` في `CommandBuffer` التي تأخذ `GlobalKeyword`، وكذلك مُنشئ `GlobalKeyword` وأعضاءه `Create` و`name` و`ToString`. وتمثّل الوحدة `GlobalKeyword` بمرجع، وتقبله دوال التوافق بهذه الصيغة.
+
+تستخدم جميع دوال التوافق قناع المالك `Any` وأقنعة النطاق المعتادة. فتقبل معظم دوال القراءة أهدافًا من النطاق `Self` أو `ExternalContent`، فيما تتطلّب دوال الضبط والتعديل النطاق `Self`. وتتطلّب بعض عمليات القراءة أيضًا النطاق `Self`، وهي `Object.GetInstanceID` ودوال قراءة `hashCode` و`instanceID` و`materialHashCode` في `TMP_Asset`، وكذلك `TMP_FontAsset.version` و`TMP_SpriteAsset.version`. لذلك يطرح `GetInstanceID` استثناءً عند استدعائه على كائن يخصّ لاعبًا آخر أو عنصرًا آخر قابلًا للاستدعاء. وفي الأفاتارات تطرح جميع دوال التوافق استثناءً، شأنها شأن كل استدعاء يتحقّق من صلاحية الوصول.
 
 ## صفحات ذات صلة [#related]
 

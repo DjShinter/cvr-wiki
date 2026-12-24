@@ -3,12 +3,12 @@ title: API 레퍼런스
 description: CVR WASM 스크립트에서 호출할 수 있는 API와 임포트 이름 규칙을 설명하고, 월드와 프롭 및 아바타에서 사용할 수 있는 바인딩을 비교합니다.
 tags: [wasm, api, reference]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "a2f8c283798a"
+sourceHash: "6a68d70e660f"
 ---
 
 C# 스크립트에서 Unity 타입과 일부 CVR 타입(`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking` 등)의 멤버를 호출하면 각 호출은 WASM 임포트로 컴파일됩니다. 게임은 콘텐츠 유형에 따라 두 링커 중 하나에서 임포트에 맞는 바인딩을 찾습니다. 월드 스크립트에는 월드 링커를, 프롭과 아바타 스크립트에는 프롭 링커를 사용합니다. 월드 링커는 프롭 링커의 모든 바인딩에 더해 오브젝트 생성, 전역 렌더링 및 물리 상태, GPU 연산, `Input`, World, WorldSettings, WorldPermissions, FileStorage API를 제공합니다.
 
-이 문서의 설명은 CCK 4.0.3-Preview.2-WASM(WASM 모듈 0.0.86)과 게임의 public-scripting 브랜치 빌드(2026-11-28, 빌드 27001621)를 기준으로 합니다.
+이 문서의 설명은 CCK 4.0.3-Preview.2-WASM(WASM 모듈 0.0.86)과 게임의 public-scripting 브랜치 빌드(2026-12-08, 빌드 27217775, 스크립팅을 지원하는 2026.4.0 정식 릴리스)를 기준으로 합니다.
 
 ## API 레퍼런스 문서 [#pages-in-this-section]
 
@@ -56,15 +56,16 @@ WASM 임포트는 바인딩된 타입의 C# 네임스페이스에 따라 모듈�
 | 바인딩 그룹 | 월드 스크립트 | 프롭 스크립트 | 아바타 스크립트 |
 | --- | --- | --- | --- |
 | 자동으로 생성하는 Unity 바인딩(대부분의 타입) | 사용 가능 | 접근 검사 통과 시 사용 가능 | 예외 발생(아래 설명 참고) |
-| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, `RenderParams` 생성자, 모든 `Graphics` 호출 | 사용 가능 | 스텁만 제공 | 스텁만 제공 |
+| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, `RenderParams` 생성자, 인수 12개를 받는 `DrawMeshInstanced` 오버로드를 제외한 모든 `Graphics` 호출 | 사용 가능 | 스텁만 제공 | 스텁만 제공 |
 | 공유 타입의 월드 전용 멤버(오브젝트 생성자, 전역 설정자, 직접 렌더링) | 사용 가능 | 스텁만 제공 | 스텁만 제공 |
 | `Object.Instantiate`, `GameObject.AddComponent`(직접 작성한 바인딩) | 사용 가능 | 스텁만 제공 | 스텁만 제공 |
+| Unity 2022 호환 임포트(`Rigidbody.velocity`, `drag`, `PhysicMaterial`, `Object.GetInstanceID` 등, [Unity 2022 호환 임포트](unity-surface.md#compatibility-imports) 참고) | 사용 가능 | 접근 검사 통과 시 사용 가능 | 예외 발생 |
 | `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`(직접 작성한 바인딩, 접근 검사 없음) | 사용 가능 | 사용 가능 | 사용 가능 |
 | `Object.Destroy`, `GameObject.GetComponent*`(직접 작성한 바인딩) | 사용 가능 | 접근 검사 통과 시 사용 가능 | 예외 발생 |
 | `CVR`의 Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils | 사용 가능 | 사용 가능 | 사용 가능(아래 설명 참고) |
 | `CVR`의 World, WorldSettings, WorldPermissions, FileStorage | 사용 가능(모든 `World` 멤버에서 `NotImplementedException` 발생) | 스텁만 제공 | 스텁만 제공 |
 
-공유 타입이라도 오브젝트를 생성하거나 전역 상태를 바꾸는 Unity 멤버는 월드 전용입니다. 생성자 중에서는 `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`, `new RenderTexture()`, `new AnimationClip()`이 이에 해당합니다. 그 밖에 `RenderTexture.GetTemporary`, `Sprite.Create`, 모든 `RenderSettings` 설정자, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, `QualitySettings`의 그림자 설정자, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render`, 커맨드 버퍼 메서드 등이 있으며, 타입별 멤버는 [바인딩 목록](bindings-surface.mdx)에 정리되어 있습니다.
+공유 타입이라도 오브젝트를 생성하거나 전역 상태를 바꾸는 Unity 멤버는 월드 전용입니다. 생성자 중에서는 `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`(오버로드 하나 제외), `new RenderTexture()`, `new AnimationClip()`이 이에 해당합니다. 그 밖에 `RenderTexture.GetTemporary`, `Sprite.Create`, 모든 `RenderSettings` 설정자, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, `QualitySettings`의 그림자 설정자, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render`, 커맨드 버퍼 메서드 등이 있으며, 타입별 멤버는 [바인딩 목록](bindings-surface.mdx)에 정리되어 있습니다.
 
 프롭이나 아바타 모듈이 월드 전용 함수를 임포트해도 모듈은 로드됩니다. 모듈의 인스턴스를 만들기 전에 `WasmVM.FillNonLinkedWithEmptyStubs`가 링커에서 찾지 못한 임포트를 모두 반환값을 0으로 채우는 스텁으로 정의하기 때문입니다. 스텁을 호출하면 아무 동작도 하지 않고 예외도 발생하지 않으며, 반환 타입에 따라 `0`, `false`, 모든 값이 0인 구조체, 빈 문자열을 돌려줍니다. 오브젝트를 반환하는 호출에서는 핸들 `0`이 돌아오지만, 모듈은 `-1`만 null로 처리하므로 이 핸들을 null이 아닌 오브젝트로 감쌉니다. 따라서 요청한 오브젝트를 받지 못했는데도 null 검사를 통과합니다.
 
@@ -108,6 +109,7 @@ Unity의 읽기 접근자는 대개 `Self | ExternalContent` 범위를 요구하
 | `CVRScriptContext` | 오브젝트 컨텍스트와 소유자 컨텍스트 결정 |
 | `WasmAccessManager` | 핸들 관리, 범위 판정, `CheckAccess` |
 | `RegisterBindings` | `RegisterWorld`, `RegisterProp` |
+| `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | 두 링커에 등록되는 Unity 2022 호환 임포트 |
 
 ## 관련 문서 [#related]
 

@@ -3,7 +3,7 @@ title: Mga API na Hindi Available
 description: Mga API na hindi magagamit ng mga CVR WASM script sa CCK 4.0.3-Preview.2-WASM, ang resulta ng pagtawag sa mga ito, at ang mga posibleng kapalit.
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "e901ebcda76f"
+sourceHash: "44e37b56b9ce"
 ---
 
 Mga type lamang ng Unity na may binder, mga host function ng `CVR` at ilang WASI stub ang maaaring tawagin ng WASM script. Sa labas ng saklaw na ito, maaaring mabigong mag-compile ang script para sa guest runtime o mapunta ang tawag sa stub na walang ginagawa at nagbabalik ng mga resultang naka-zero. Nakalista rito ang mga limitasyong pinakamalamang na makaharap sa pag-script, pati ang mga posibleng kapalit.
@@ -62,9 +62,9 @@ Sa world linker lamang naka-define ang mga API na ito, kaya sa mga stub na walan
 
 | Pangkat | Mga API |
 | --- | --- |
-| Paggawa ng object | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, mga constructor ng texture at render texture, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
+| Paggawa ng object | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, mga constructor ng render texture at lahat ng constructor ng texture maliban sa `Texture2D` na may walong argument, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
 | Mga setter ng global na state | `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, mga setting para sa shadow sa `QualitySettings`, pati data at mga link ng NavMesh |
-| GPU at direktang pag-render | `Graphics.Blit` at lahat ng overload ng `Graphics.DrawMeshInstanced`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, mga constructor ng `RenderParams`, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
+| GPU at direktang pag-render | `Graphics.Blit` at lahat ng overload ng `Graphics.DrawMeshInstanced` maliban sa may labindalawang argument na nagtatapos sa `LightProbeProxyVolume`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, mga constructor ng `RenderParams`, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
 | Input at mga avatar | `Input`, `AvatarBuilder` |
 | Mga API ng CVR para sa world | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
 
@@ -72,36 +72,28 @@ Makikita ang kumpletong listahan sa seksiyong [Mga miyembrong para lang sa world
 
 ## Mga hindi gumaganang API na deklarado sa module [#in-the-module-but-not-callable]
 
-May ilang API na tinatanggap sa pag-compile ngunit hindi gumagana sa anumang uri ng content, dahil magkaiba ang mga pangalang sinusuportahan ng CCK WASM module at ng build ng laro.
+Dahil magkaiba ang mga pangalang sinusuportahan ng CCK WASM module at ng build ng laro, may ilang API na hindi gumagana sa anumang uri ng content.
 
 | API | Resulta ng tawag sa kasalukuyang build ng laro |
 | --- | --- |
 | `CVR.CVRClone` (`Create`, `GetCloneRoot`, `SetPosition` at iba pa) | May deklarasyon sa module, ngunit walang import na `CVRClone_*` sa alinmang linker. Kaya sa stub napupunta ang bawat tawag mula sa world, prop o avatar. Nagbabalik ang `Create` ng clone na may handle na `0` kahit walang object na nako-clone. |
-| `UnityEngine.PhysicsMaterial` at `PhysicMaterial` | May binding sa laro ang `PhysicsMaterial`, ngunit `PhysicMaterial` lamang, ang pangalan sa Unity 2022, ang nasa module. Dahil dito, hindi magko-compile ang code na gumagamit ng `PhysicsMaterial`. Wala nang binding para sa `PhysicMaterial` sa kasalukuyang build ng laro, kaya sa stub napupunta ang bawat tawag sa `PhysicMaterial`. Itakda ang physics material sa collider sa Unity Editor dahil hindi maaaring gumawa o magbago ng physics material ang script. |
+| `UnityEngine.PhysicsMaterial` | May binding sa laro ang `PhysicsMaterial`, ang pangalan sa Unity 6. Sa module, `PhysicMaterial` lamang ang kinikilalang pangalan dahil iyon ang gamit sa Unity 2022, kaya hindi magko-compile ang code na gumagamit ng `PhysicsMaterial`. Maaaring gamitin ang `PhysicMaterial` dahil ipinapasa ng mga import para sa compatibility ang mga tawag nito sa `PhysicsMaterial`. Sa world at prop, gumagana ang `new PhysicMaterial()` at ang mga property nito para sa friction at bounciness. Maaari ring italaga ang material sa collider na nasa mismong content na nagpapatakbo ng script (tingnan ang [Mga pangalan mula sa Unity 2022](#unity-2022-names)). |
 | `Player.SetOriginPosition`, `Player.SetOriginRotation` | May mga binding na laging naglalabas ng `NotImplementedException`. Bilang kapalit, gamitin ang `LocalPlayer.CharacterController.SetPosition` at `SetRotation`. |
 | `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | May binding para sa world ang mga ito, ngunit bawat tawag ay naglalabas ng `NotImplementedException`. Sa prop at avatar, sa stub napupunta ang mga tawag. |
 
-## Mga pangalan mula sa Unity 2022 na wala nang binding sa laro [#unity-2022-names-the-game-no-longer-binds]
+## Mga pangalan mula sa Unity 2022 [#unity-2022-names]
 
-Nasa CCK WASM module pa rin ang mga pangalan mula sa lumang set ng mga binding ng laro para sa Unity 2022 dahil iyon ang ginamit sa pagbuo ng module. Inalis na ang set na iyon sa kasalukuyang build ng laro, kaya 125 sa mga host function na ito ang wala na sa parehong linker. Maaari pa ring ma-compile at mag-load ang script na gumagamit ng alinman sa mga function na ito, ngunit sa stub na walang ginagawa napupunta ang tawag, sa world man, prop o avatar. Nagbabalik ang stub ng `0`, `false`, vector na puro zero o object na may handle na `0`, nang walang error. Wala ring binding para sa mga pangalang ipinalit ng Unity 6 sa ilan sa mga ito (`linearVelocity`, `linearDamping`, `angularDamping`, `textWrappingMode`). Nakasulat sa pahina ng bawat member sa [Reperensiya ng mga Type](/wasm/api/types/) na walang ginagawa ang tawag, at minamarkahan din ito ng [Validator ng Script](../validator.mdx).
+Binuo ang CCK WASM module para sa Unity 2022, kaya ginagamit pa nito ang mga dating pangalan (`Rigidbody.velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial`, `OffMeshLink` at iba pa), samantalang Unity 6 ang ginagamit ng laro. Para gumana ang mga pangalang iyon, inirerehistro ng laro sa world linker at prop linker ang mga import para sa compatibility mula sa `WasmScripting.Bindings.Legacy2022.Legacy2022Links` sa `Assembly-CSharp.dll`. Kaya magagamit ang mga pangalang ito sa world at prop, at dumaraan pa rin ang mga tawag sa karaniwang pagsusuri ng access. Ang `velocity`, `drag` at `angularDrag` ay tumutugma sa `linearVelocity`, `linearDamping` at `angularDamping` ng Unity 6. Nasa seksiyong [Mga import para sa compatibility](unity-surface.md#compatibility-imports) ng pahinang Saklaw ng mga Binding ng UnityEngine ang kumpletong listahan at ang mga katumbas na member.
 
-| Inalis na API | Mga kapalit |
+May ilang sitwasyong may ibang resulta o karagdagang limitasyon.
+
+| Sitwasyon | Resulta |
 | --- | --- |
-| `Rigidbody.velocity` | Para basahin ang value, gamitin ang `rb.GetPointVelocity(rb.worldCenterOfMass)`, at para baguhin ito, gamitin ang `rb.AddForce(target - current, ForceMode.VelocityChange)`. Magagamit pa rin ang `angularVelocity`. |
-| `Rigidbody.drag`, `angularDrag`, `SetDensity` | Sa Inspector itakda ang damping at mass, o gamitin ang `mass`, na mayroon pa ring binding. |
-| `Rigidbody2D.velocity`, `drag`, `angularDrag`, `isKinematic` | Gamitin ang `AddForce` at `bodyType`, at sa Inspector itakda ang damping. |
-| `ArticulationBody.velocity` | Walang naka-bind na kapalit. |
-| `Object.GetInstanceID`, `ColliderHit.instanceID`, `RaycastHit.colliderInstanceID` | Ihambing nang direkta ang mga object, gamitin ang `GetHashCode()` o basahin ang `RaycastHit.collider`. |
-| `PhysicMaterial` (lahat ng member) | Sa Unity Editor, itakda ang material sa collider. |
-| `Physics.BakeMesh`, `Physics.autoSyncTransforms`, `Physics2D.autoSyncTransforms`, `Physics2D.velocityThreshold` | Walang naka-bind na kapalit. |
-| Mga member ng `Physics2D` na `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc` at `LinecastNonAlloc`, pati ang ilang overload ng `RaycastNonAlloc` at `GetRayIntersectionNonAlloc` | Gumamit ng cast na nag-a-allocate ng memory, gaya ng `Physics2D.Raycast` at `Physics2D.BoxCast`. |
-| `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, at mga field ng `AreaEffector2D` at `PointEffector2D` na `drag` at `angularDrag` | Walang naka-bind na kapalit. |
-| `Light.shape`, `Light.cookieSize` | Sa Inspector itakda ang dalawang value. |
-| `ParticleSystem.SetTrails`, `RenderParams.lightProbeProxyVolume`, `Sprite.GetPhysicsShapeCount`, `GetPhysicsShapePointCount` | Walang naka-bind na kapalit. |
-| `OffMeshLink` (lahat ng member), `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner`, `valid` | Gamitin ang `NavMeshLink` mula sa `Unity.AI.Navigation`. |
-| `TMP_Text.enableWordWrapping`, `enableKerning`, `SetText(string, bool)` | Sa Inspector itakda ang wrapping at kerning. Magagamit pa rin ang `SetText(string)` at `text`. |
-| Mga member ng `TMP_Asset` na `hashCode`, `instanceID` at `materialHashCode`, ang `TMP_FontAsset.version` at `TMP_SpriteAsset.version`, mga member ng `TMP_CharacterInfo` na `spriteAsset` at `spriteIndex`, at ang `TMP_TextInfo.Clear` at `ClearLineInfo` | Walang naka-bind na kapalit. |
-| `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`, `TMP_Dropdown.OptionData(string, Sprite)`, `Graphics.DrawMeshInstanced` na may `LightProbeProxyVolume`, `BaseMeshEffect.ModifyMesh(Mesh)` | Gumamit ng ibang overload ng parehong member. |
+| Paggamit ng pangalan mula sa Unity 6 gaya ng `Rigidbody.linearVelocity`, `Rigidbody.linearDamping`, `Rigidbody.angularDamping`, `TMP_Text.textWrappingMode` o `PhysicsMaterial` | Hindi magko-compile ang script dahil wala sa module ang member na iyon. Ang pangalan mula sa Unity 2022 ang magagamit. |
+| `TMP_TextInfo.Clear` o `ClearLineInfo` | May binding ang mga ito, pero sinusuri lamang ng laro ang access at wala itong binubura. |
+| `Object.GetInstanceID` sa object mula sa ibang content | Naglalabas ng `WasmAccessDeniedException` dahil kailangan ang saklaw na `Self`. Para sa object mula sa ibang content, maaaring direktang ihambing ang mga object o gamitin ang `GetHashCode()`. |
+| Paggamit ng alinman sa mga pangalang ito sa script ng avatar | Naglalabas ng exception, gaya ng bawat member na dumaraan sa pagsusuri ng access (tingnan ang [Mga Pahintulot](../permissions.md)). |
+| Paggamit ng mga member ng `Rigidbody2D`, `ArticulationBody`, `AreaEffector2D` o `PointEffector2D` sa prop | May binding ang mga tawag, pero sa world lamang pinananatili ng laro ang mga component na ito, kaya walang ganoong component sa prop na maaaring paggamitan ng mga tawag. |
 
 ## Mga binding na limitado ang access [#things-that-exist-but-are-restricted]
 

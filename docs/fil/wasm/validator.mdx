@@ -3,12 +3,12 @@ title: Validator ng Script
 description: Editor para sa agarang pagsusuri ng C# WasmBehaviour script ayon sa mga limitasyon ng CVR WASM sandbox, na may hiwalay na resulta para sa world, prop at avatar.
 tags: [wasm, tool, validator]
 full: true
-sourceHash: "0e169378b0bc"
+sourceHash: "47f9ae2d3f43"
 ---
 
 Mag-paste o mag-load ng C# script sa editor upang masuri ito bago mag-build. Sinusuri ng validator ang bawat paggamit ng API na may binding at ipinapakita nang magkahiwalay ang mga resulta para sa world, prop at avatar. Sa bawat resulta, makikita kung gagana ang tawag, kung wala itong epekto, kung mabibigo ito o kung tumutukoy ito sa component na inaalis ng laro. Dahil mismong WASM build module ng CCK ang nagko-compile sa script, lalabas dito ang mga error na ipapakita rin ng C# compiler sa Unity. Magagamit din ng mga AI client ang API o ang MCP server para sa parehong mga pagsusuri.
 
-Saklaw ng data ng API ang mga binding sa kasalukuyang build ng laro (Unity 6000.3.26f1) at ang mga stub ng CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86). Ginamit sa pagsusuri ng data ang public-scripting na build ng laro na may petsang 2026-11-28 (build 27001621). Para sa pag-build, sinusuportahan ng CCK ang Unity 2021.3.19f1 hanggang 2022.3.61f1. Sa 6000.3.26f1 naman tumatakbo ang laro, kaya ang bersiyong iyon ang batayan ng mga API na magagamit at ng mga link sa dokumentasyon.
+Saklaw ng data ng API ang mga binding sa kasalukuyang build ng laro (Unity 6000.3.26f1) at ang mga stub ng CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86). Ginamit sa pagsusuri ng data ang public-scripting na build ng laro na may petsang 2026-12-08 (build 27217775), ang stable release na 2026.4.0 na may suporta sa scripting. Para sa pag-build, sinusuportahan ng CCK ang Unity 2021.3.19f1 hanggang 2022.3.61f1. Sa 6000.3.26f1 naman tumatakbo ang laro, kaya ang bersiyong iyon ang batayan ng mga API na magagamit at ng mga link sa dokumentasyon.
 
 <ScriptValidator />
 
@@ -20,7 +20,7 @@ Ipinapakita ng tatlong card sa itaas kung gagana ang script sa world, prop at av
 | --- | --- |
 | Works | May binding ang member para sa ganitong uri ng content, at maaaring pumasa ang tawag sa pagsusuri ng access. |
 | Does nothing | Para lamang sa world ang member. Sa prop o avatar, nagko-compile at naglo-load ang script na may ganitong tawag, pero stub ang ginagamit ng laro. Nagbabalik ito ng zero, false, value na walang laman o non-null na object na may handle na `0` nang walang inilalabas na error. Minamarkahan din ng validator ang mga constructor na para lamang sa world, gaya ng `new Material(...)`, kapag ginamit sa prop. |
-| Throws | Naglalabas ng exception ang tawag. Sa kasalukuyang build ng laro, sakop nito ang lahat ng member na may pagsusuri ng access kapag tinawag sa avatar, dahil walang context ng may-ari ang mga script ng avatar. Sakop din nito ang ilang member na naglalabas ng `NotImplementedException` saanman tawagin (`World.Name`, `Player.SetOriginPosition`) at ang mga type na wala sa CCK module (`PhysicsMaterial`). |
+| Throws | Naglalabas ng exception ang tawag. Sa kasalukuyang build ng laro, sakop nito ang lahat ng member na may pagsusuri ng access kapag tinawag sa avatar, dahil walang context ng may-ari ang mga script ng avatar. Sakop din nito ang ilang member na naglalabas ng `NotImplementedException` saanman tawagin (`World.Name`, `Player.SetOriginPosition`) at ang mga type na wala sa CCK module (para sa `PhysicsMaterial`, `PhysicMaterial` ang magagamit na pangalan). |
 | Stripped | Inaalis ng laro ang component sa na-load na content dahil wala ang type nito sa allowlist para sa uring iyon ng content. Dahil dito, walang mahahanap na ganoong component ang `GetComponent`. |
 | Limited | May bahagi lamang ng member na gumagana. Halimbawa, ilan lamang sa mga overload ang may binding para sa prop at avatar, gaya ng isang overload ng `new Texture2D(...)`, o sa avatar lamang ng lokal na manlalaro pinananatili ang component. |
 

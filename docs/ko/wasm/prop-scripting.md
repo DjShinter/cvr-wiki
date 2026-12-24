@@ -3,12 +3,12 @@ title: "프롭 스크립팅 가이드"
 description: "CVR WASM 프롭 스크립트에서 호출할 수 있는 API의 범위와 플레이어 시점에 맞춘 조준, 클릭 입력, 레이캐스트, 소유자 전용 처리, 상태 동기화 방법을 설명합니다."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "3d8b09ce8629"
+sourceHash: "ed310eb22145"
 ---
 
 프롭 스크립트는 프롭 링커를 통해 물리 쿼리와 `Camera.main`, `Player.GetViewPoint()`, `CVR.CVRInput`, `Networking`을 사용할 수 있습니다. 흔히 막히는 부분은 입력 처리입니다. `UnityEngine.Input`으로 입력을 읽으면 오류 없이 `0` 또는 `false`만 반환되며, 게임은 `OnMouse*` 이벤트도 전달하지 않습니다. 조준 방향은 `Camera.main`을 기준으로 잡되 메인 카메라가 없으면 `GetViewPoint()`로 구합니다. 클릭은 `CVRInput.InteractRight`(데스크톱에서 마우스 왼쪽 버튼)와 `CVRInput.GripRight`(마우스 오른쪽 버튼)로 읽으며, `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`일 때만 입력을 처리합니다.
 
-이 페이지의 내용은 현재 게임 빌드(public-scripting, 2026-11-28, 빌드 27001621)와 CCK 4.0.3-Preview.2-WASM(WASM 모듈 0.0.86)에서 확인했습니다. 아바타 스크립트도 같은 프롭 링커를 사용하므로 아래 표의 월드 전용 항목이 아바타에도 그대로 적용됩니다. 다만 현재 게임 빌드는 아바타 스크립트에 소유자 컨텍스트를 부여하지 않아 접근 검사를 거치는 멤버를 호출하면 모두 예외가 발생하므로, 프롭에서 동작하는 기능도 아바타에서는 거의 사용할 수 없습니다. `Debug.Log*`, `Object.ToString`, `Object.GetHashCode`를 제외한 모든 Unity 멤버가 접근 검사를 거칩니다. CVR API 중 아바타에서 동작하는 것은 접근 검사가 없는 CVR 읽기 접근자와 `Networking`, `WasmUtils.GetOwnerContext`뿐입니다. 아바타의 소유자 컨텍스트에 관한 제약은 [권한과 접근 제어](/wasm/permissions/)에 설명되어 있습니다.
+이 페이지의 내용은 현재 게임 빌드(public-scripting 2026-12-08, 빌드 27217775, 스크립팅을 지원하는 2026.4.0 정식 릴리스)와 CCK 4.0.3-Preview.2-WASM(WASM 모듈 0.0.86)에서 확인했습니다. 아바타 스크립트도 같은 프롭 링커를 사용하므로 아래 표의 월드 전용 항목이 아바타에도 그대로 적용됩니다. 다만 현재 게임 빌드는 아바타 스크립트에 소유자 컨텍스트를 부여하지 않아 접근 검사를 거치는 멤버를 호출하면 모두 예외가 발생하므로, 프롭에서 동작하는 기능도 아바타에서는 거의 사용할 수 없습니다. `Debug.Log*`, `Object.ToString`, `Object.GetHashCode`를 제외한 모든 Unity 멤버가 접근 검사를 거칩니다. CVR API 중 아바타에서 동작하는 것은 접근 검사가 없는 CVR 읽기 접근자와 `Networking`, `WasmUtils.GetOwnerContext`뿐입니다. 아바타의 소유자 컨텍스트에 관한 제약은 [권한과 접근 제어](/wasm/permissions/)에 설명되어 있습니다.
 
 ## 스텁 호출과 접근 검사 실패 [#what-does-nothing-means]
 
@@ -26,7 +26,8 @@ sourceHash: "3d8b09ce8629"
 | `UnityEngine.RaycastHit` | `point`, `normal`, `distance`, `collider`, `transform`, `rigidbody`, `articulationBody`, `triangleIndex`, `barycentricCoordinate`, `textureCoord`, `textureCoord2`, `lightmapCoord`. 값을 읽을 때마다 호스트를 한 번 호출합니다. | | |
 | `UnityEngine.Camera` | `Camera.main`, `Camera.current`, `Camera.allCameras`, 모든 읽기 접근자, `ScreenPointToRay`, `ViewportPointToRay`, `WorldToScreenPoint` 등 변환 메서드. 설정자는 스크립트가 속한 프롭 안의 카메라에만 사용할 수 있습니다. | `Render`, `RenderWithShader`, `RenderToCubemap`, `CopyFrom`, 커맨드 버퍼 | `CVR.CVRCamera`([CVR 카메라](/wasm/api/cvr-camera/) 참조) |
 | `UnityEngine.Transform`, `GameObject` | 씬의 모든 오브젝트가 읽기 대상입니다(`position`, `rotation`, `forward`, `parent`, `Find`, `activeSelf`, `GetComponent`). 쓰기 대상은 스크립트가 속한 프롭 안의 오브젝트로 제한됩니다(`position`, `SetActive`, `SetParent`). | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()` | |
-| 생성자 | 값이나 헬퍼 오브젝트를 만드는 생성자(`new MaterialPropertyBlock()`, `new Keyframe(...)`, `new AnimationCurve(...)`, `new Gradient()`, `new NavMeshPath()`) | `new Material(...)`, `new Mesh()`, 모든 `new Texture2D(...)`, `new PhysicMaterial(...)`(현재는 바인딩 자체가 없음), `new RenderTexture(...)`, `new Texture3D(...)`, `new Cubemap(...)`, `new AnimationClip()`, `new GameObject()`. 스텁으로 대체된 생성자는 핸들이 `0`인 오브젝트를 반환하므로 null 검사로는 걸러지지 않지만, 이 핸들은 실제 오브젝트를 가리키지 않습니다. | |
+| 생성자 | 값이나 헬퍼 오브젝트를 만드는 생성자(`new MaterialPropertyBlock()`, `new Keyframe(...)`, `new AnimationCurve(...)`, `new Gradient()`, `new NavMeshPath()`)와 게임의 Unity 2022 호환 임포트가 제공하는 `new PhysicMaterial(...)`, 인수 8개를 받는 `new Texture2D(...)` 오버로드 | `new Material(...)`, `new Mesh()`, 나머지 `new Texture2D(...)` 오버로드, `new RenderTexture(...)`, `new Texture3D(...)`, `new Cubemap(...)`, `new AnimationClip()`, `new GameObject()`. 스텁으로 대체된 생성자는 핸들이 `0`인 오브젝트를 반환하므로 null 검사로는 걸러지지 않지만, 이 핸들은 실제 오브젝트를 가리키지 않습니다. | |
+| `UnityEngine.Rigidbody` | 씬의 모든 리지드바디에서 값을 읽을 수 있습니다. `velocity`, `drag`, `angularDrag`는 각각 게임이 Unity 6의 `linearVelocity`, `linearDamping`, `angularDamping`에 연결합니다. 값 변경과 `AddForce` 호출은 스크립트가 속한 프롭 내부의 리지드바디에만 가능합니다. | | `linearVelocity`, `linearDamping` 등 Unity 6 이름은 CCK 모듈에 없으므로 컴파일에 실패합니다. |
 | `UnityEngine.Animator` | 씬의 모든 Animator에서 `GetFloat`, `GetBool`, `GetInteger`를 사용할 수 있습니다. `SetFloat`, `SetBool`, `SetTrigger`는 스크립트가 속한 프롭 안의 Animator에서만 사용할 수 있습니다. | | |
 | `UnityEngine.Input` | | 모든 멤버가 스텁으로 대체되며 `0`, `false` 또는 빈 문자열을 반환합니다. | |
 | `CVR.CVRInput` | 모든 읽기 멤버(`InteractRight`, `GripRight`, `Movement`, `Look`, `GetButtonDown`, `WasButtonDown`). 사용 시 주의 사항은 [CVR 입력](/wasm/api/cvr-input/)에 나와 있습니다. | `Set*` 메서드는 호출한 VM이 가진 복사본만 바꿉니다. | |

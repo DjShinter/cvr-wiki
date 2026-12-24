@@ -3,7 +3,7 @@ title: "AvatarAPI"
 description: "Globalny obiekt AvatarAPI i typ Avatar udostępniają identyfikator, wysokość, kości, parametry komponentu Animator oraz obraz avatara."
 tags: [lua, api, avatar]
 source: "ABI_RC.API.Avatar (Assembly-CSharp.dll)"
-sourceHash: "09544e088ea5"
+sourceHash: "0be8ec55795d"
 ---
 
 `AvatarAPI` udostępnia dwa odwołania do avatarów. `AvatarAPI.LocalAvatar` wskazuje avatar lokalnego gracza, a `AvatarAPI.CurrentAvatar` wskazuje ten, na którym działa skrypt. Obiekt [Avatar](#avatar) pozwala odczytać identyfikator, wysokość, kości szkieletu humanoidalnego i parametry komponentu Animator, a także zlecić pobranie obrazu avatara. Funkcje wywoływane przy wczytaniu i usunięciu avatara opisano w sekcji [Zdarzenia avatara](./events#avatar-events).
@@ -58,9 +58,7 @@ Typ `HumanBodyBones` udostępnia moduł `UnityEngine`, a jedną z jego wartości
 
 `SetParameter` podlega tym samym regułom co inne [mechanizmy zapisu parametrów](/avatars/parameter-setters/). Ponieważ [parametry podstawowe](/avatars/animator-parameters/), takie jak `MovementX` czy `GestureLeft`, służą wyłącznie do odczytu, metoda pomija próby zapisu bez zgłaszania błędu. W przypadku avatara lokalnego gracza zapis odbywa się przez `PlayerSetup.ChangeAnimatorParam`, dzięki czemu wartości synchronizowanych parametrów docierają do innych graczy, a menu AAS się aktualizuje. W przypadku avatara innego gracza wartość zmienia się tylko w kliencie, który wykonuje skrypt.
 
-:::note[Nowości w gałęzi public-nightly]
-Od buildu 27075534 (2026-12-02) `SetParameter` pomija zapis do parametru typu Float, Int lub Bool, jeśli podana wartość jest taka sama jak ostatnia wartość zapisana przez grę, nawet gdy w międzyczasie parametr zmienił się bezpośrednio w komponencie Animator, np. po wywołaniu metody zapisu na obiekcie `Animator` w Lua. Parametry typu Trigger stanowią wyjątek, ponieważ każde wywołanie aktywuje je ponownie. Jeśli ponowny zapis tej samej wartości ma odnieść skutek, używaj tylko jednego z tych sposobów zapisu dla danego parametru. Szczegóły opisano na stronie [Mechanizmy zapisu parametrów](/avatars/parameter-setters/).
-:::
+`SetParameter` pomija zapis do parametru typu Float, Int lub Bool, jeśli podana wartość jest taka sama jak ostatnia wartość zapisana przez grę, nawet gdy w międzyczasie parametr zmienił się bezpośrednio w komponencie Animator, np. po wywołaniu metody zapisu na obiekcie `Animator` w Lua. Parametry typu Trigger stanowią wyjątek, ponieważ każde wywołanie aktywuje je ponownie. Jeśli ponowny zapis tej samej wartości ma odnieść skutek, używaj tylko jednego z tych sposobów zapisu dla danego parametru. Szczegóły opisano na stronie [Mechanizmy zapisu parametrów](/avatars/parameter-setters/).
 
 Reguła dostępu dopuszcza każdy typ skryptu niezależnie od właściciela, dlatego parametry lokalnego avatara może zmieniać również skrypt świata lub propa.
 

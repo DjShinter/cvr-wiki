@@ -2,7 +2,7 @@
 title: "CVR Camera Helper"
 description: "Vaihtaa kameran käyttämää korvaavaa varjostinta ja voi tallentaa kuvakaappauksen enintään kerran sekunnissa."
 source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
-sourceHash: "a0519e30fce9"
+sourceHash: "adae924607fc"
 ---
 
 CVR Camera Helper mahdollistaa renderöinnin korvaavalla varjostimella ja tallentaa kameran renderöintitekstuurista kuvakaappauksia galleriaan. Komponentti on tarkoitettu kädessä pidettäviin kameroihin, sillä tallennus toimii vain, kun paikallisella pelaajalla on kädessään tartuttava esine, jonka alla kamera on hierarkiassa.
@@ -36,6 +36,8 @@ CVR Camera Helper mahdollistaa renderöinnin korvaavalla varjostimella ja tallen
 Komponentti tarkistaa jokaisella `Update`-kutsulla valitun indeksin. Jos indeksi on kelvollinen, komponentti ottaa käyttöön varjostimen `replacementShaders[selectedShader]` metodilla `SetReplacementShader`. Komponentti kutsuu metodia `ResetReplacementShader`, kun `selectedShader` on `-1`.
 
 Kaikki edellä kuvattu toiminta on toteutettu pelissä. CCK:n versio luokasta sisältää vain kentät ja tyhjän `TakeScreenshot()`-metodin.
+
+Peli estää komponentin kameraa jäämästä pois käytöstä, kun sen GameObjectin aktiivisuus muuttuu. Sama suoja koskee kaikkia tekstuuriin renderöiviä kameroita. Katso [Sisällön suodatus](/cck/content-filtering#cameras-that-render-to-a-texture).
 
 ## Aiheesta lisää [#related]
 

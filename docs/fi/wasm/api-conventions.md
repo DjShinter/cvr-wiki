@@ -2,7 +2,7 @@
 title: WASM-rajapinnan käytännöt
 description: CVR-tyyppien Get- ja Set-metodien perusteet, Unity-tyyppien ominaisuudet sekä WASM-rajapinnassa siirtyneet jäsenet.
 tags: [wasm, api, conventions]
-sourceHash: "a50cd7b5125a"
+sourceHash: "eef1bdecd454"
 ---
 
 CVR:n rajapinnoissa erilliset `Get*()`- ja `Set*()`-metodit muistuttavat siitä, että tietojen muuntamisesta aiheutuu kustannuksia jokaisella kutsulla. UnityEnginen ja kirjastojen rajapinnoissa ominaisuudet toimivat edelleen tavalliseen tapaan. WASM-rajapinta muuttuu vielä suljetun testauksen aikana, ja osa muutoksista rikkoo yhteensopivuuden aiempien versioiden kanssa. Jos aiempi ominaisuus on muuttunut metodiksi, tarkista sen nimi tältä sivulta.
@@ -63,7 +63,7 @@ portal.SetPosition(newPos);               // method
 bool     anchored = portal.IsAnchored();  // method
 ```
 
-Myös `CVR.World`-tyypin `Name` ja `ContentId` ovat edelleen ominaisuuksia, mutta ne voivat muuttua `Get*()`-metodeiksi jossakin tulevassa esiversiossa. Pelin public-scripting-haaran 28.11.2026 päivätyssä buildissa (koontitunnus 27001621) kaikki kolme `World`-isäntäfunktiota aiheuttavat `NotImplementedException`-poikkeuksen.
+Myös `CVR.World`-tyypin `Name` ja `ContentId` ovat edelleen ominaisuuksia, mutta ne voivat muuttua `Get*()`-metodeiksi jossakin tulevassa esiversiossa. Pelin public-scripting-haaran 8.12.2026 päivätyssä buildissa (koontitunnus 27217775) kaikki kolme `World`-isäntäfunktiota aiheuttavat `NotImplementedException`-poikkeuksen.
 
 ### UnityEnginen ja TMPro:n ominaisuudet [#unityengine--tmpro-unchanged]
 

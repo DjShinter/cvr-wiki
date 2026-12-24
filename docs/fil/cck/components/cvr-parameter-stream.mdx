@@ -2,7 +2,7 @@
 title: "CVR Parameter Stream"
 description: "Ipinapasa sa mga parameter ng Animator, custom float o Variable Buffer ang mga value ng state ng laro gaya ng oras, input, eye tracking, velocity ng Rigidbody at damage."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "6f73da23f48b"
+sourceHash: "25a671e1a10f"
 ---
 
 Naipapasa ng CVR Parameter Stream ang mga kasalukuyang value mula sa laro papunta sa content kahit walang script. Nagbabasa ang bawat entry ng isang value, gaya ng oras, input, eye tracking, velocity ng Rigidbody o health, na maaari nitong pagsamahin sa isang constant bago isulat ang resulta sa parameter ng Animator, Variable Buffer, Animator ng lokal na avatar o sync value ng spawnable.
@@ -77,6 +77,8 @@ Gumagana ang mga stream type na ito kahit walang ibang component.
 | Local Player Left Controller Type | Int | Uri ng controller sa kaliwa, ayon sa talaan ng [Mga uri ng controller](#controller-types). |
 | Local Player Right Controller Type | Int | Uri ng controller sa kanan. |
 | Local Player Full Body Enabled | Bool | Kung naka-enable ang full-body tracking at sapat ang bilang ng mga tracker. |
+| Local Player Eye Tracking | Bool | Kung may natatanggap na eye tracking data ang lokal na manlalaro. |
+| Local Player Mouth Tracking | Bool | Kung may natatanggap na mouth tracking data ang lokal na manlalaro. |
 | ChatBox Is Typing | Bool | Kung nagta-type sa ChatBox ang lokal na manlalaro. |
 
 #### Mga uri ng controller [#controller-types]
@@ -120,6 +122,7 @@ Mababasa ang mga input na ito kahit walang ibang component.
 | Input Movement X / Y | Float | Value ng input para sa paggalaw, mula `-1` hanggang `1`. |
 | Input Look X / Y | Float | Value ng input para sa paglingon, mula `-1` hanggang `1`. |
 | Input Jump | Bool | Kung ginagamit ang kontrol para tumalon. |
+| Input Gesture Left / Right | Float | Galaw ng kamay, na kapareho ng value ng mga parameter na `GestureLeft` at `GestureRight` ng Animator (tingnan ang [Mga Galaw ng Kamay](/avatars/hand-gestures/)). |
 
 ### Mga input sa pagmamaneho [#input-car]
 
@@ -154,10 +157,11 @@ Sa mga avatar at prop lamang gumagana ang mga stream type na ito.
 | Seed Owner | Int | CRC32 na kinuha sa user ID ng gumagamit ng avatar o ng nag-spawn ng prop. |
 | Seed Instance | Int | Numerong binuo mula sa instance ID ng prop. |
 | Is Owner | Bool | `1` kung ang lokal na manlalaro ang nag-spawn ng prop o kung sariling avatar ito ng lokal na manlalaro. |
+| Owner Primary Color R / G / B | Float | Channel ng pangunahing kulay ng may-ari, mula `0` hanggang `1`. |
+| Owner Secondary Color R / G / B | Float | Channel ng pangalawang kulay ng may-ari. |
+| Owner Emission Color R / G / B | Float | Channel ng kulay ng emission ng may-ari. Pangunahing kulay ito kung iyon ang pinili ng may-ari para sa emission, at pangalawang kulay sa ibang pagkakataon. |
 
-:::note[Mga paparating na pagbabago sa public-nightly]
-Mula sa build 27128313 (2026-12-03), ipinapasa rin ng laro ang mga kulay ng may-ari ng avatar o prop sa Owner Primary Color, Owner Secondary Color at Owner Emission Color. Bawat kulay ay may magkakahiwalay na float para sa R, G at B, na may value mula `0` hanggang `1`. Ang tinutukoy na may-ari ay ang gumagamit ng avatar o ang nag-spawn ng prop. Primary color ang ginagamit na kulay ng emission kung iyon ang pinili ng may-ari para rito, at secondary color ang ginagamit kung hindi. Nakalista ang mga ID sa [Mga Parameter Stream](/avatars/parameter-streams/).
-:::
+Ang may-ari ay ang gumagamit ng avatar o ang nag-spawn ng prop. Nakalista ang ID ng bawat type sa [Mga Parameter Stream](/avatars/parameter-streams/).
 
 ### Transform [#transform]
 
@@ -169,6 +173,8 @@ Mula sa transform na kinalalagyan ng CVR Parameter Stream kinukuha ang mga value
 | Transform Global Rotation X / Y / Z | Float | Mga Euler angle sa world space sa range na `0` hanggang `360`. |
 | Transform Local Position X / Y / Z | Float | Posisyon ng transform ayon sa local space. |
 | Transform Local Rotation X / Y / Z | Float | Mga Euler angle sa local space sa range na `0` hanggang `360`. |
+| Transform Global Scale X / Y / Z | Float | Scale sa world space (lossy). |
+| Transform Local Scale X / Y / Z | Float | Scale sa local space. |
 
 ### Mga value ng fluid volume [#fluid-volume]
 
@@ -236,6 +242,8 @@ Mula sa [CVR Leg](cvr-leg) sa parehong GameObject o sa parent nito kinukuha ang 
 |---|---|---|
 | Is on ground | Bool | Kung nakasayad sa lupa ang binti. |
 
+Bago ang 2026.4.0, hindi pinoproseso ng laro ang Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left at Right, ang anim na Transform scale type at ang siyam na Owner color type. `0` ang value na ipinapasa ng entry na gumagamit ng alinman sa mga ito. Gumagana ang mga type na ito sa 2026.4.0 at mga kasunod na bersiyon para sa content na binuo gamit ang CCK 4.0.3-Preview.2-WASM.
+
 ## Paglalapat ng value [#value-application]
 
 Sa talahanayan, tinutukoy ng `value` ang value mula sa stream, ng `current` ang kasalukuyang value ng target at ng `static` ang `staticValue` ng entry.
@@ -260,25 +268,6 @@ Kapag `Animator` ang target, binabasa ng laro ang parameter pero itinatapon ang 
 :::
 
 Kinikilala rin ng entry sa laro ang stream type na `DateTimeSecondsUtc`, ang mga application type na `Clamp`, `Remap` at `ClampRemap`, at ang mga karagdagang field na `staticValue2` hanggang `staticValue4`. Dahil hindi pa ipinapakita o sine-serialize ng CCK 4.0.3-Preview.2-WASM ang mga ito, hindi pa magagamit ang mga ito mula sa CCK.
-
-## Mga stream type na hindi pa binabasa ng laro [#types-the-game-does-not-read-yet]
-
-Idinaragdag ng CCK 4.0.3-Preview.2-WASM sa Inspector ang mga stream type sa talahanayan. Walang case para sa alinman sa mga ito sa sinusubaybayang build ng laro (public-scripting, build 27001621), kaya `0` ang ipinapasa ng entry at inilalapat ng laro ang resultang iyon gaya ng ibang value. Huwag umasa sa mga stream type na ito hangga't walang build ng laro na sumusuporta sa mga ito. Mula sa help text ng CCK ang mga paglalarawan.
-
-| Stream type | Grupo sa Inspector | Value ayon sa help text ng CCK |
-|---|---|---|
-| Local Player Eye Tracking | General | `1` kapag nakatatanggap ng eye tracking data ang lokal na manlalaro, kasama ang data mula sa desktop ray pointer o Tobii, at `0` kapag walang natatanggap. |
-| Local Player Mouth Tracking | General | `1` kapag nakatatanggap ng mouth tracking data ang lokal na manlalaro at `0` kapag wala. |
-| Input Gesture Left / Right | Input | Mga value para sa galaw ng kamay (`-1` Open Hand, `0` Neutral, `1` Fist, `2` Thumbs Up, `3` Gun, `4` Point, `5` Peace, `6` Rock n Roll). |
-| Transform Global Scale X / Y / Z | Transform | Scale ng transform ayon sa world space. |
-| Transform Local Scale X / Y / Z | Transform | Scale ng transform ayon sa local space. |
-| Owner Primary Color R / G / B | User | Value ng isang channel ng primary color ng nag-spawn ng prop. |
-| Owner Secondary Color R / G / B | User | Value ng isang channel ng secondary color ng nag-spawn ng prop. |
-| Owner Emission Color R / G / B | User | Value ng isang channel ng kulay ng emission ng nag-spawn ng prop. |
-
-:::note[Mga paparating na pagbabago sa public-nightly]
-Binabasa na ng laro mula sa build 27075534 (2026-12-02) ang Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left at Right, pati ang anim na stream type para sa scale ng Transform. Mula naman sa build 27128313 (2026-12-03), binabasa na rin ang siyam na stream type para sa mga kulay ng may-ari (tingnan ang naunang tala sa pahinang ito).
-:::
 
 ## Mga kaugnay na pahina [#related]
 

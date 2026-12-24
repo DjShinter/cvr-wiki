@@ -3,12 +3,12 @@ title: CVR 摄像机
 description: "由 CVR 管理的摄像机在 CCK 中的存根（CVR.CVRCamera、CVRPlayerCamera 和 CVRPortableCamera）、这些接口在当前版本中不生效的原因及可用的替代接口。"
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
-sourceHash: "a15713160538"
+sourceHash: "a49f4c9fecbd"
 ---
 
 道具和世界脚本可以通过 `UnityEngine.Camera.main` 获取玩家视角（见[玩家视角](#the-players-view-cameramain)）。操作脚本所在内容中的摄像机时，则使用已绑定的 `UnityEngine.Camera` 类型。
 
-CCK 仍提供 `CVR.CVRCamera`，其中包含 `PlayerCamera` 和 `PortableCamera`，但 CCK 4.0.3-Preview.2-WASM 未提供相应的宿主绑定，游戏端的 public-scripting 版本（2026-11-28，构建 ID 27001621）也未注册这些绑定。因此，引用这些类型的脚本虽然能编译通过，宿主却无法把调用转给实际的摄像机。等绑定恢复后，再使用这些接口实现功能。
+CCK 仍提供 `CVR.CVRCamera`，其中包含 `PlayerCamera` 和 `PortableCamera`，但 CCK 4.0.3-Preview.2-WASM 未提供相应的宿主绑定，游戏端的 public-scripting 版本（2026-12-08，构建 ID 27217775，即支持脚本的 2026.4.0 稳定版）也未注册这些绑定。因此，引用这些类型的脚本虽然能编译通过，宿主却无法把调用转给实际的摄像机。等绑定恢复后，再使用这些接口实现功能。
 
 ## 存根声明 [#what-the-stub-declares]
 

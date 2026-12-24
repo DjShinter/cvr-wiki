@@ -3,7 +3,7 @@ title: "Animator-parameters"
 description: "De Animator-parameters die ChilloutVR op avatars leest of instelt, met de 25 kernparameters, de overdracht naar andere spelers, het lokale voorvoegsel # en toegang vanuit scripts."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
-sourceHash: "627de9fda7c4"
+sourceHash: "033705b54b1a"
 ---
 
 ChilloutVR kan op de Animator van een avatar de 25 parameters uit `AvatarDefinitions.CoreParameter` instellen. Als de naam en het type van een parameter overeenkomen met de definitie, stelt het spel de waarde in. Scripts, OSC en het AAS-menu kunnen die waarden niet wijzigen. De clients van andere spelers halen de waarden uit het bewegingspakket of berekenen ze zelf. De overige parameters worden gesynchroniseerd via [Advanced Avatar Settings](/avatars/aas-bookkeeping/).
@@ -28,7 +28,7 @@ Voor externe mechanismen zijn de 25 kernparameters alleen-lezen (zie [Schrijfmog
 | `GestureRightIdx` | `int` | lokale berekening | Dezelfde afronding voor het gebaar van de rechterhand. |
 | `Toggle` | `int` | bewegingspakket (byte) | Index van de geselecteerde schakelstand, van `0` tot en met `7`. |
 | `Emote` | `int` | bewegingspakket (byte) | Bij `0` speelt er geen emote. De waarden `1` tot en met `8` starten respectievelijk `Emote1` tot en met `Emote8`. Voor de lokale speler keert de waarde na 0,1 s terug naar `0`. |
-| `CancelEmote` | `bool` | bewegingsvlag | Het spel zet de vlag als een emote moet stoppen. Bij avatars van andere spelers gebeurt dat ook telkens wanneer de betreffende speler beweegt. |
+| `CancelEmote` | `bool` | lokale berekening | Het spel zet de vlag als een emote moet stoppen. Voor avatars van andere spelers berekent de client de waarde elk frame, zoals hieronder beschreven. |
 | `AFK` | `bool` | bewegingsvlag | Waar als VR-AFK-detectie aanstaat en de speler de headset niet draagt, of als de speler de AFK-schakelaar gebruikt. |
 | `IsLocal` | `bool` | lokale berekening | Op de lokale avatar `true`, op alle kopieën op andere clients `false`. |
 | `IsFriend` | `bool` | lokale berekening | Geeft aan of de lokale speler bevriend is met de speler die de avatar draagt. Voor de eigen avatar is de waarde altijd `false`. |
@@ -38,15 +38,9 @@ Voor externe mechanismen zijn de 25 kernparameters alleen-lezen (zie [Schrijfmog
 | `VelocityX` | `float` | lokale berekening | Snelheid langs de X-as in het wereldcoördinatenstelsel. Voor de lokale avatar telt de snelheid van de controller, voor avatars van andere spelers de snelheid van het hoofdobject zoals die via het netwerk binnenkomt. |
 | `VelocityY` | `float` | lokale berekening | Snelheid langs de verticale Y-as in het wereldcoördinatenstelsel. |
 | `VelocityZ` | `float` | lokale berekening | Snelheid langs de Z-as in het wereldcoördinatenstelsel. |
-| `IsAnimatorEnabled` | `bool` | lokale berekening | Het spel schrijft `true` zodra de avatar van een andere speler is geladen en `false` zolang die avatar buiten beeld, op afstand of op basis van rang wordt uitgefilterd. Stel voor de lokale avatar `true` in als standaardwaarde, omdat het spel deze parameter daar nooit instelt. |
+| `IsAnimatorEnabled` | `bool` | lokale berekening | Vanaf de initialisatie `true`. Voor avatars van andere spelers is de waarde `false` zolang het spel de avatar buiten beeld, op afstand of op basis van rang uitfiltert. |
 
-:::note[Vooruitblik op public-nightly]
-Sinds build 27075534 (2026-12-02) houdt het spel zelf de waarde van elke kernparameter bij. Het spel schrijft die waarden naar de Animator bij de initialisatie van een avatar, na een clipoverride voor een zit- of sterfanimatie, bij vervanging van de Humanoid-avatar van een andere speler en zodra een verborgen avatar van een andere speler weer zichtbaar wordt. Op die momenten overschrijft het de standaardwaarden in de controller. In de kopie die het spel bijhoudt, begint `IsAnimatorEnabled` op `true` en `DistanceTo` op `-1`. Het spel stelt daarom bij de initialisatie van de lokale avatar `IsAnimatorEnabled` in op `true` en is niet langer afhankelijk van de standaardwaarde die de tabel aanbeveelt.
-:::
-
-:::note[Vooruitblik op public-nightly]
-Sinds build 27075534 (2026-12-02) houdt het spel `GestureLeftIdx` en `GestureRightIdx` ook bij wanneer de controller die parameters niet declareert, zodat `Player.Core` in Lua beide altijd teruggeeft. Voor avatars van andere spelers gebruikt de reguliere update per frame de meegestuurde vlag niet meer. De update zet `CancelEmote` alleen op `true` als er een emote speelt en de speler bewegingsinvoer geeft, behalve tijdens een sterfanimatie in een gevecht. In alle overige gevallen zet de update de waarde op `false`. Het spel zet de waarde nog steeds zelf op `true` als een verborgen avatar van een andere speler weer zichtbaar wordt en bij het begin en einde van een sterfanimatie. Die waarde geldt tot de volgende reguliere update.
-:::
+Het spel houdt zelf alle kernwaarden bij en schrijft de volledige kopie naar de Animator bij de initialisatie van een avatar, na een clipoverride voor een zit- of sterfanimatie, bij vervanging van de Humanoid-avatar van een andere speler en zodra een verborgen avatar van een andere speler weer zichtbaar wordt. Op die momenten overschrijft het de standaardwaarden in de controller. De beginwaarden in de kopie zijn `true` voor `IsAnimatorEnabled` en `-1` voor `DistanceTo`, zodat het spel bij de initialisatie op elke avatar `IsAnimatorEnabled` op `true` zet. Het houdt `GestureLeftIdx` en `GestureRightIdx` ook bij wanneer de controller die parameters niet declareert, zodat `Player.Core` in Lua beide altijd teruggeeft.
 
 ### Wijzigingen aan de kernparameters [#what-changed]
 
@@ -54,15 +48,13 @@ Sinds build 27075534 (2026-12-02) houdt het spel `GestureLeftIdx` en `GestureRig
 
 ## Overdracht van kernwaarden naar andere spelers [#how-core-values-reach-other-players]
 
-Het bewegingspakket van een speler bevat `MovementX`, `MovementY`, `GestureLeft` en `GestureRight` als floats, `Emote` en `Toggle` als bytes en `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `CancelEmote`, `Swimming` en `AFK` als vlagbits. De ontvangende clients schrijven de waarden elk frame naar hun kopie van de avatar.
-
-Voor de overige waarden gaat elke ontvangende client uit van zijn eigen toestand. Dat geldt voor `GestureLeftIdx`, `GestureRightIdx`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z` en `IsAnimatorEnabled`.
+Het bewegingspakket van een speler bevat `MovementX`, `MovementY`, `GestureLeft` en `GestureRight` als floats, `Emote` en `Toggle` als bytes en `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `Swimming` en `AFK` als vlagbits. De ontvangende clients schrijven de waarden elk frame naar hun kopie van de avatar. Het pakket bevat nog steeds een bit voor `CancelEmote`, maar de ontvangers passen het niet toe.
 
 Een sterfanimatie in een gevecht vormt een uitzondering. De ontvangende clients nemen `Grounded` en `Emote` pas weer uit het bewegingspakket over wanneer de animatie is afgelopen.
 
-:::note[Vooruitblik op public-nightly]
-Sinds build 27075534 (2026-12-02) sturen clients het bit voor `CancelEmote` nog mee in het bewegingspakket, maar passen ontvangers het niet meer toe. Elke ontvanger kijkt zelf of bij de betreffende speler een emote speelt en of die speler beweegt. `CancelEmote` hoort daarmee bij de lokaal berekende waarden hierboven.
-:::
+Voor de overige waarden gaat elke ontvangende client uit van zijn eigen toestand. Dat geldt voor `GestureLeftIdx`, `GestureRightIdx`, `CancelEmote`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z` en `IsAnimatorEnabled`.
+
+Voor avatars van andere spelers zet de update per frame `CancelEmote` alleen op `true` als er een emote speelt en de speler bewegingsinvoer geeft, behalve tijdens een sterfanimatie in een gevecht. In alle overige gevallen wordt de waarde `false`. Het spel zet de waarde ook op `true` als een verborgen avatar van een andere speler weer zichtbaar wordt en bij het begin en einde van een sterfanimatie, tot de volgende reguliere update. Vóór 2026.4.0 namen ontvangers de `CancelEmote`-vlag van de speler over uit het bewegingspakket.
 
 ## Voorvoegsel `#` voor lokale parameters [#local-only--prefix]
 

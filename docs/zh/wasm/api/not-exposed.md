@@ -3,7 +3,7 @@ title: 未开放的 API
 description: CCK 4.0.3-Preview.2-WASM 中未向 CVR WASM 脚本开放的 API、调用结果及替代方案。
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "e901ebcda76f"
+sourceHash: "44e37b56b9ce"
 ---
 
 WASM 脚本只能访问有绑定类的 Unity 类型、`CVR` 宿主函数和少量 WASI 存根。超出这一范围的调用要么无法用模块运行时编译，要么会链接到只返回零值的空存根。下文列出最常遇到的限制及其替代方案。
@@ -62,9 +62,9 @@ CVR 自行加载世界场景。此命名空间中的类型均未绑定，旧版�
 
 | 类别 | API |
 | --- | --- |
-| 对象创建 | `Object.Instantiate`、`GameObject.AddComponent`、`new GameObject()`、`new Material()`、`new Mesh()`、纹理和渲染纹理的构造函数、`Sprite.Create`、`AudioClip.Create`、`RenderTexture.GetTemporary` |
+| 对象创建 | `Object.Instantiate`、`GameObject.AddComponent`、`new GameObject()`、`new Material()`、`new Mesh()`、渲染纹理的构造函数和除接受 8 个参数的 `Texture2D` 构造函数以外的所有纹理构造函数、`Sprite.Create`、`AudioClip.Create`、`RenderTexture.GetTemporary` |
 | 全局状态写入 | `RenderSettings.*`、`Shader.SetGlobal*`、`Physics.gravity`、`Time.timeScale`、`Random.InitState`、`QualitySettings` 中的阴影设置、导航网格数据与连接 |
-| GPU 和直接渲染 | `Graphics.Blit` 和 `Graphics.DrawMeshInstanced` 的所有重载、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams` 的构造函数、`Camera.Render*`、`ReflectionProbe.RenderProbe`、`Texture2D.ReadPixels` |
+| GPU 和直接渲染 | `Graphics.Blit` 和 `Graphics.DrawMeshInstanced` 的重载（最后一个参数为 `LightProbeProxyVolume` 的 12 参数重载除外）、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams` 的构造函数、`Camera.Render*`、`ReflectionProbe.RenderProbe`、`Texture2D.ReadPixels` |
 | 输入与 avatar | `Input`、`AvatarBuilder` |
 | CVR 世界 API | `World`、`WorldSettings`、`WorldPermissions`、`FileStorage` |
 
@@ -72,36 +72,28 @@ CVR 自行加载世界场景。此命名空间中的类型均未绑定，旧版�
 
 ## 模块中已声明但不可用的 API [#in-the-module-but-not-callable]
 
-CCK WASM 模块与游戏版本对部分接口的定义不一致，因此有些调用即便能通过编译，在任何内容类型中也无法生效。
+CCK WASM 模块与游戏版本对部分接口的定义不一致，因此部分接口在任何内容类型中都无法使用。
 
 | API | 此游戏版本中的行为 |
 | --- | --- |
 | `CVR.CVRClone`（`Create`、`GetCloneRoot`、`SetPosition` 等） | 模块声明了该类型，但两个链接器都未定义 `CVRClone_*` 导入项，因此世界、道具和 avatar 脚本调用这些成员时只会执行存根。`Create` 返回的克隆对象包装的是句柄 `0`，实际未创建任何克隆。 |
-| `UnityEngine.PhysicsMaterial` 和 `PhysicMaterial` | 游戏绑定的是 `PhysicsMaterial`，模块却只提供 Unity 2022 的名称 `PhysicMaterial`，所以引用 `PhysicsMaterial` 的代码无法通过编译。此游戏版本已经移除了 `PhysicMaterial` 的绑定，调用 `PhysicMaterial` 的任一成员都只会执行存根。脚本无法创建或修改物理材质，需在编辑器中为碰撞体设置材质。 |
+| `UnityEngine.PhysicsMaterial` | 游戏绑定的是 Unity 6 的名称 `PhysicsMaterial`，CCK 模块只提供 Unity 2022 的名称 `PhysicMaterial`，因此引用 `PhysicsMaterial` 的代码无法通过编译。改用 `PhysicMaterial`。游戏的兼容性导入项会将调用转给 `PhysicsMaterial`，因此世界和道具脚本都可以调用 `new PhysicMaterial()`，访问其摩擦和弹跳属性，并将该材质赋给脚本自身内容中的碰撞体。详见 [Unity 2022 的接口名称](#unity-2022-names)。 |
 | `Player.SetOriginPosition`、`Player.SetOriginRotation` | 两个方法均有绑定，调用时始终抛出 `NotImplementedException`。改用 `LocalPlayer.CharacterController.SetPosition` 和 `SetRotation`。 |
 | `World.GetCurrentWorld`、`World.Name`、`World.ContentId` | 世界脚本可以调用这些绑定，但每次调用都会抛出 `NotImplementedException`。道具和 avatar 脚本只能调用存根。 |
 
-## 不再绑定的 Unity 2022 接口 [#unity-2022-names-the-game-no-longer-binds]
+## Unity 2022 的接口名称 [#unity-2022-names]
 
-CCK WASM 模块基于游戏早期的 Unity 2022 绑定生成，仍保留这些名称，但此游戏版本已移除这套绑定，两个链接器中均缺少其中 125 个宿主函数。调用这些函数的脚本仍可编译和加载，但无论在世界、道具还是 avatar 脚本中，实际执行的都是空存根。这些调用不会执行实际操作或报错，只会返回 `0`、`false`、零向量或句柄为 `0` 的对象。Unity 6 中用于替代部分旧名称的接口（`linearVelocity`、`linearDamping`、`angularDamping`、`textWrappingMode`）同样未绑定。[类型参考](/wasm/api/types/)会在相应成员的页面标明哪些调用无效果，[验证器](../validator.mdx)也会标记这些调用。
+CCK WASM 模块基于 Unity 2022 生成，因此仍提供 `Rigidbody.velocity`、`drag`、`angularDrag`、`Object.GetInstanceID`、`TMP_Text.enableWordWrapping`、`PhysicMaterial`、`OffMeshLink` 等旧名称。游戏运行在 Unity 6 上，通过 `Assembly-CSharp.dll` 中的 `WasmScripting.Bindings.Legacy2022.Legacy2022Links` 提供兼容性导入项，并将其注册到世界链接器和道具链接器。这些接口在世界和道具脚本中可用，仍须通过常规访问检查。`velocity`、`drag` 和 `angularDrag` 分别对应 Unity 6 的 `linearVelocity`、`linearDamping` 和 `angularDamping`。完整列表及映射关系见 UnityEngine 绑定范围中的[兼容性导入项](unity-surface.md#compatibility-imports)。
 
-| 已移除 | 替代方案 |
+使用这些接口时还需留意以下情况。
+
+| 情况 | 行为 |
 | --- | --- |
-| `Rigidbody.velocity` | 用 `rb.GetPointVelocity(rb.worldCenterOfMass)` 读取速度，用 `rb.AddForce(target - current, ForceMode.VelocityChange)` 修改速度。`angularVelocity` 仍可用。 |
-| `Rigidbody.drag`、`angularDrag`、`SetDensity` | 在 Inspector 中设置阻尼和质量。质量也可通过仍有绑定的 `mass` 设置。 |
-| `Rigidbody2D.velocity`、`drag`、`angularDrag`、`isKinematic` | 改用 `AddForce` 和 `bodyType`，并在 Inspector 中设置阻尼。 |
-| `ArticulationBody.velocity` | 无已绑定的替代接口。 |
-| `Object.GetInstanceID`、`ColliderHit.instanceID`、`RaycastHit.colliderInstanceID` | 可直接比较对象、调用 `GetHashCode()` 或读取 `RaycastHit.collider`。 |
-| `PhysicMaterial`（所有成员） | 在编辑器中为碰撞体指定材质。 |
-| `Physics.BakeMesh`、`Physics.autoSyncTransforms`、`Physics2D.autoSyncTransforms`、`Physics2D.velocityThreshold` | 无已绑定的替代接口。 |
-| `Physics2D` 的 `BoxCastNonAlloc`、`CapsuleCastNonAlloc`、`CircleCastNonAlloc`、`LinecastNonAlloc`，以及 `RaycastNonAlloc` 和 `GetRayIntersectionNonAlloc` 的部分重载 | 改用会分配内存的检测方法，例如 `Physics2D.Raycast` 和 `Physics2D.BoxCast`。 |
-| `Collider2D.usedByComposite`、`ContactFilter2D.NoFilter`，以及 `AreaEffector2D` 和 `PointEffector2D` 的 `drag` 和 `angularDrag` | 无已绑定的替代接口。 |
-| `Light.shape`、`Light.cookieSize` | 在 Inspector 中设置相应属性。 |
-| `ParticleSystem.SetTrails`、`RenderParams.lightProbeProxyVolume`、`Sprite.GetPhysicsShapeCount`、`GetPhysicsShapePointCount` | 无已绑定的替代接口。 |
-| `OffMeshLink`（所有成员）、`OffMeshLinkData.offMeshLink`、`NavMeshLinkInstance.Remove`、`owner`、`valid` | 改用 `Unity.AI.Navigation` 中的 `NavMeshLink`。 |
-| `TMP_Text.enableWordWrapping`、`enableKerning`、`SetText(string, bool)` | 在 Inspector 中设置自动换行和字偶间距，仍可使用 `SetText(string)` 和 `text`。 |
-| `TMP_Asset` 的 `hashCode`、`instanceID` 和 `materialHashCode`，`TMP_FontAsset.version`，`TMP_SpriteAsset.version`，`TMP_CharacterInfo` 的 `spriteAsset` 和 `spriteIndex`，以及 `TMP_TextInfo.Clear` 和 `ClearLineInfo` | 无已绑定的替代接口。 |
-| `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`、`TMP_Dropdown.OptionData(string, Sprite)`、`Graphics.DrawMeshInstanced` 中带 `LightProbeProxyVolume` 参数的重载、`BaseMeshEffect.ModifyMesh(Mesh)` | 改用相应成员的其他重载。 |
+| 引用 `Rigidbody.linearVelocity`、`Rigidbody.linearDamping`、`Rigidbody.angularDamping`、`TMP_Text.textWrappingMode` 或 `PhysicsMaterial` 等 Unity 6 名称 | CCK 模块未提供这些成员，代码无法通过编译。改用 Unity 2022 的名称。 |
+| 调用 `TMP_TextInfo.Clear` 或 `ClearLineInfo` | 游戏为这两个方法提供了绑定，但调用时只执行访问检查，不会清除任何数据。 |
+| 对其他内容中的对象调用 `Object.GetInstanceID` | 该方法要求目标处于 `Self` 作用域，因此会抛出 `WasmAccessDeniedException`。处理其他内容中的对象时，可直接比较对象或调用 `GetHashCode()`。 |
+| 在 avatar 脚本中调用这些接口 | 与其他带访问检查的成员一样，调用会抛出异常。详见[权限](../permissions.md)。 |
+| 在道具脚本中调用 `Rigidbody2D`、`ArticulationBody`、`AreaEffector2D` 或 `PointEffector2D` 的成员 | 游戏提供了这些成员的绑定，但只在世界中保留这些组件，因此道具中没有可供调用的组件实例。 |
 
 ## 受作用域限制的绑定 [#things-that-exist-but-are-restricted]
 

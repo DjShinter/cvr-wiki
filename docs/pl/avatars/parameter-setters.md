@@ -3,7 +3,7 @@ title: "Mechanizmy zapisu parametrów"
 description: "Zapis parametrów komponentu Animator avatara w grze przez OSC, menu AAS, profile, strumienie parametrów, sterowniki, kontakty, czujniki, Lua i WASM oraz zakres synchronizacji w każdym z tych mechanizmów."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "5d923478d984"
+sourceHash: "28064f39525c"
 ---
 
 Gra pozwala zapisywać parametry avatara na kilka sposobów, a od wybranego mechanizmu zależy, czy zmiana trafi do innych graczy. Większość mechanizmów korzysta z metody `AvatarAnimatorManager.SetParameter`, która pomija parametry podstawowe i sterowane krzywą animacji, a na kliencie gracza korzystającego z avatara aktualizuje pakiet danych AAS. W przypadku lokalnego avatara metoda `PlayerSetup.ChangeAnimatorParam` zleca w ten sposób zapis i dodatkowo aktualizuje menu. Kontakty, czujniki i WASM odwołują się bezpośrednio do komponentu `Animator` Unity, więc ich zmiany pozostają na kliencie, który je wykonuje.
@@ -17,6 +17,7 @@ Gra pozwala zapisywać parametry avatara na kilka sposobów, a od wybranego mech
 | Profile | `ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager` | Przy wczytywaniu profilu metoda `ApplyAdvancedSettingsFileProfile` przekazuje każdą zapisaną wartość do `SetParameter`. | tak |
 | `CVRParameterStream` | `ABI.CCK.Components.CVRParameterStreamEntry` | Dla celu `AvatarAnimator` strumień wywołuje `ChangeAnimatorParam` wyłącznie na avatarze lokalnego gracza. Dla pozostałych celów zapisuje wartość w komponencie `Animator` Unity, w `CVRVariableBuffer` lub w propie. Cele opisuje strona [Strumienie parametrów](/avatars/parameter-streams/). | tylko dla celu `AvatarAnimator` |
 | `CVRAnimatorDriver` | `ABI.CCK.Components.CVRAnimatorDriver` | Sterownik korzysta z `AvatarAnimatorManager.SetParameter` dla komponentu Animator lokalnego avatara, a dla każdego innego wywołuje bezpośrednio `Animator.SetFloat`/`SetInteger`/`SetBool`. | na lokalnym avatarze |
+| [Animator Driver jako zachowanie stanu](/cck/state-behaviours/animator-driver) | `ABI.CCK.Components.AnimatorDriver` | W głównym komponencie Animator lokalnego avatara zadania wejścia i wyjścia wywołują `PlayerSetup.ChangeAnimatorParam`, tak samo jak menu. W zdalnych kopiach avatara, propach i światach zapis trafia bezpośrednio do komponentu Animator. | Tak w głównym komponencie Animator lokalnego avatara. W pozostałych przypadkach zapis jest lokalny dla danego klienta. |
 | Kontakty (`ContactAnimator`) | `NAK.Contacts.ContactAnimator` | Komponent zapisuje wartość kontaktu za pomocą `Animator.SetFloat`, `SetInteger` lub `SetBool`. | nie |
 | Czujniki (`Sensor`) | `Koneko.Sensors.Sensor` | Czujnik przekazuje `Distance`, `BoxDistance`, składowe odległości ze znakiem, składowe obrotu i wartości dla poszczególnych celów za pomocą metod `Animator.Set*`. | nie |
 | Lua | `ABI_RC.API.Avatar` | Metoda `Avatar.SetParameter` używa `ChangeAnimatorParam` na lokalnym avatarze. W zdalnych kopiach zapisuje przez `AvatarAnimatorManager.SetParameter`, więc zmiana pozostaje na kliencie wykonującym zapis. Szczegóły opisuje strona [AvatarAPI](/lua/api/avatar-api#animator-parameters). | na lokalnym avatarze |
@@ -61,9 +62,9 @@ Parametr jest dostępny tylko do odczytu, jeśli steruje nim krzywa animacji lub
 
 Klasa `AvatarAnimatorManager` nadpisuje metody zapisu wartości zmiennoprzecinkowych, całkowitych i logicznych. Po zapisaniu wartości w komponencie Animator zgłasza zdarzenia `OnParameterChangedFloat`/`Int`/`Bool`, z których korzysta OSC przy wysyłaniu wartości. Na kliencie gracza korzystającego z avatara aktualizuje też wpis parametru w pakiecie danych AAS i oznacza go jako zmieniony, o ile parametr ma przydzielone miejsce w układzie danych synchronizacji. Nie mają go parametry lokalne z prefiksem `#`, parametry przekraczające budżet ani żaden parametr avatara z wyłączoną funkcją Advanced Avatar Settings. Wyzwalacze nigdy nie trafiają do pakietu. Układ danych opisuje strona [Synchronizacja AAS i profile](/avatars/aas-bookkeeping/).
 
-:::note[Nowości w gałęzi public-nightly]
-Od buildu 27075534 (2026-12-02) gra zapamiętuje dla każdego parametru ostatnią zapisaną przez siebie wartość zmiennoprzecinkową, całkowitą lub logiczną. Dopóki sama nie zresetuje komponentu Animator, na przykład po podmianie klipu, pomija ponowny zapis tej samej wartości bez sprawdzania bieżącego stanu komponentu. Jeśli w tym czasie wartość zmieni kontakt, czujnik lub skrypt Lua przez metodę zapisu komponentu `Animator`, próba ponownego zapisania wcześniejszej wartości przez `SetParameter`, `ChangeAnimatorParam` lub sterownik komponentu Animator niczego nie zmieni. Wyzwalacze są wyjątkiem i uruchamiają się przy każdym zapisie.
-:::
+## Pomijanie powtórnego zapisu wartości [#repeated-values-are-skipped]
+
+Gra pamięta ostatnią zapisaną przez siebie wartość każdego parametru typu float, int lub bool. Dopóki sama nie zresetuje komponentu Animator, na przykład po podmianie klipu, pomija ponowny zapis tej samej wartości bez sprawdzania aktualnej wartości w komponencie. Pominięty zapis nie wywołuje zdarzenia zmiany ani nie modyfikuje danych AAS. Jeśli w międzyczasie kontakt, czujnik lub metoda zapisu `Animator` w Lua zmieni wartość bezpośrednio w komponencie, ponowny zapis wcześniejszej wartości przez `SetParameter`, `ChangeAnimatorParam` lub sterownik parametrów nie przyniesie skutku. Parametry typu Trigger uruchamiają się przy każdym zapisie. Przed wersją 2026.4.0 każdy zapis trafiał do komponentu Animator.
 
 ## Obsługa wiadomości OSC [#osc-dispatch]
 

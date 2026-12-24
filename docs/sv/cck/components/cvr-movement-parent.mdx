@@ -2,7 +2,7 @@
 title: "CVR Movement Parent"
 description: "Låter spelaren följa en rörlig plattform och ärva dess hastighet och, beroende på inställning, dess rotation."
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
-sourceHash: "affb63474c36"
+sourceHash: "a147799484ed"
 ---
 
 När komponenten CVR Movement Parent sitter på samma GameObject som en rörlig plattforms collider följer spelarna som står där med plattformen. De ärver plattformens hastighet och kan även följa dess rotation.
@@ -55,9 +55,7 @@ Så länge en spelare står på en plattform ser andra spelare positionen föran
 
 Klassen i spelet ärver från `RelativeSyncedBehaviour`, som sköter synkroniseringen av relativa positioner. Vid `Start` hämtar klassen inställningen för `ApplyRelativeRotation` från `orientationMode`, så att spelaren bara ärver rotationen i läget `RotateWithParent`. Klassen sätter också `OnlyApplyRelativeHeading` till sant om det saknas en [Gravity Zone](gravity-zone) på samma GameObject. Med en Gravity Zone ärver spelaren hela rotationen och utan den bara vridningen kring den uppåtriktade axeln (yaw).
 
-:::note[Kommer i public-nightly]
-Sedan build 27075534 (2026-12-02) lägger spelet till ett index i objektsökvägen när det genererar ID:n för flera markörer för relativ synkronisering på samma GameObject. Varje markör får indexet för sin plats bland sådana komponenter, så deras ordning på objektet avgör vilka ID:n markörerna får. Det gäller CVR Movement Parent-komponenter och säten som skapas med åtgärden Sit At Position. Tidigare användes samma objektsökväg för att beräkna hashvärdet för alla markörer, så markörerna efter den första fick förskjutna ID:n.
-:::
+Spelet använder ett hashvärde av objektsökvägen som ID för att koppla markören till samma objekt på varje klient. Om ett GameObject har flera markörer för relativ synkronisering, till exempel CVR Movement Parent-komponenter eller säten som skapats med Sit At Position, läggs markörens index bland de komponenterna till i sökvägen. Komponenternas ordning på objektet avgör därför vilket ID varje markör får. Ordningen behöver vara densamma för att ID:n ska förbli stabila mellan uppladdningar. Före 2026.4.0 beräknades hashvärdet från samma sökväg för alla markörer på objektet, så markörerna efter den första fick förskjutna ID:n.
 
 Om komponenten ligger under den lokala spelarens `PlayerSetup` förstör den till sist sig själv, vilket gör att den aldrig körs på den lokala avataren. Kopior på andra spelares avatarer fungerar fortfarande.
 

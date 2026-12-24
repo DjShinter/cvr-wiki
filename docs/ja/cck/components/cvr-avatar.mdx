@@ -2,7 +2,7 @@
 title: "CVR Avatar"
 description: "アバターのルートに追加し、視点や音声の位置、ビジーム、まばたき、Advanced Avatar Settings を設定します。"
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
-sourceHash: "0c32909f1231"
+sourceHash: "6fb9072bd0ef"
 ---
 
 `CVRAvatar` は、すべてのアバターでルートのゲームオブジェクトに必要となるディスクリプターです。このコンポーネントで、視点と音声の位置、目の動き、まばたき、ビジーム、Advanced Tagging、Advanced Avatar Settings を設定します。
@@ -123,6 +123,8 @@ Advanced Tagging List は `List<CVRAvatarAdvancedTaggingEntry>` 型で、リス�
 | Joystick 2D | 2 次元の平面で位置を指定します。`Range Min` と `Range Max` で値の範囲を設定します。 |
 | Joystick 3D | 2 次元の平面と縦方向のスライダーを使って、3 次元座標を指定します。 |
 | Input Single / Input Vector 2 / Input Vector 3 | 浮動小数点値を 1 個、2 個、または 3 個入力する欄です。 |
+
+現行のゲームビルドでは、Material Color 項目の既定値に、アバターを使用するプレイヤーのプレイヤーカラーを指定できます。`Assembly-CSharp.dll` の項目型 `ABI.CCK.Scripts.CVRAdvancedAvatarSettingMaterialColor` には `defaultSource` フィールドがあり、既定の `Custom` では項目自体の既定値を使い、`Primary`、`Secondary`、`Emission` ではプレイヤーが使用中の対応する色を使います。CCK 4.0.3 Preview.2 にはこのフィールドがまだないため、このバージョンでビルドした項目はすべて項目自体の既定値を使います。
 
 ## 一人称視点の描画設定（非推奨） [#first-person-render-settings-deprecated]
 

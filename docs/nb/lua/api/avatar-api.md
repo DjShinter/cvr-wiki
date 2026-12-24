@@ -3,7 +3,7 @@ title: "AvatarAPI"
 description: "Referanse for den globale verdien AvatarAPI og Avatar-objektet, med ID, høyde, bein, Animator-parametere og avatarbilde."
 tags: [lua, api, avatar]
 source: "ABI_RC.API.Avatar (Assembly-CSharp.dll)"
-sourceHash: "09544e088ea5"
+sourceHash: "0be8ec55795d"
 ---
 
 `AvatarAPI` gir tilgang til to avatarer. `AvatarAPI.LocalAvatar` viser til den lokale spillerens avatar, mens `AvatarAPI.CurrentAvatar` viser til avataren skriptet kjører på. Et [Avatar-objekt](#avatar) gir skriptet tilgang til avatarens ID, høyde, humanoidbein og Animator-parametere, og lar det be om avatarbildet. [Avatarhendelser](./events#avatar-events) beskriver hvilke funksjoner spillet kaller når det laster inn eller fjerner en avatar.
@@ -58,9 +58,7 @@ Typen `HumanBodyBones` ligger i `UnityEngine`-modulen, der `UnityEngine.HumanBod
 
 `SetParameter` følger de samme reglene som andre [parametersettere](/avatars/parameter-setters/). Skrivebeskyttede [kjerneparametere](/avatars/animator-parameters/) som `MovementX` og `GestureLeft` forblir uendret, og spillet gir ingen feilmelding. Når kallet gjelder den lokale spillerens avatar, går det via `PlayerSetup.ChangeAnimatorParam`, slik at synkroniserte parameterverdier når de andre spillerne og spillet oppdaterer AAS-menyen. Gjelder kallet en annen spillers avatar, endrer det bare verdien på klienten der skriptet kjører.
 
-:::note[Kommer i public-nightly]
-Fra og med spillbuild 27075534 (2026-12-02) lar `SetParameter` en parameter av typen flyttall, heltall eller boolsk verdi stå uendret hvis verdien i kallet er lik den spillet skrev sist. Det gjelder også hvis skriptet har endret Animator-komponenten direkte i mellomtiden, for eksempel via en `Animator`-setter i Lua. Triggerparametere er unntatt og utløses ved hvert kall. Hvis en gjentatt verdi skal få virkning, må du unngå å veksle mellom de to måtene å skrive til samme parameter på. Flere detaljer står under [Parametersettere](/avatars/parameter-setters/).
-:::
+`SetParameter` lar en parameter av typen flyttall, heltall eller boolsk verdi stå uendret hvis verdien i kallet er lik den spillet skrev sist. Det gjelder også hvis skriptet har endret Animator-komponenten direkte i mellomtiden, for eksempel via en `Animator`-setter i Lua. Triggerparametere er unntatt og utløses ved hvert kall. Hvis en gjentatt verdi skal få virkning, må du unngå å veksle mellom de to måtene å skrive til samme parameter på. Flere detaljer står under [Parametersettere](/avatars/parameter-setters/).
 
 Tilgangskontrollen tillater kall fra alle skripttyper uansett hvem som eier innholdet, så verdensskript og propskript kan også sette parametere på den lokale avataren.
 

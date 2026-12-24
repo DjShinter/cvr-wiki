@@ -2,10 +2,10 @@
 title: Umfang der UnityEngine-API
 description: Generierung und Benennung der Bindungen für Unity und TMPro, Einschränkungen nach Inhaltstyp sowie Zugriffsprüfungen und Schutzklassen.
 tags: [wasm, api, unity]
-sourceHash: "a862361b513a"
+sourceHash: "5b05b72aa3d9"
 ---
 
-Greift ein WASM-Skript auf einen Unity-Typ zu, läuft der Aufruf über einen generierten Binder. Für jeden gebundenen Typ gibt es eine Klasse `<Type>Links`, deren Methoden `BindWorld` und `BindProp` die Bindungen in zwei getrennten Linkern registrieren. Weltskripte können rund 6.970 Unity-Funktionen aufrufen, Avatar- und Prop-Skripte rund 6.640. Die Differenz ergibt sich aus Funktionen zur Objekterstellung, zum Ändern des globalen Zustands, für GPU-Berechnungen und zum direkten Rendern, die Weltskripten vorbehalten sind. Bei jedem Aufruf wird der Geltungsbereich geprüft. Bei Aufrufen, die den Betrieb stärker beeinträchtigen können, begrenzen Schutzklassen zudem die übergebenen Werte oder weisen sie zurück.
+Greift ein WASM-Skript auf einen Unity-Typ zu, läuft der Aufruf über einen generierten Binder. Für jeden gebundenen Typ gibt es eine Klasse `<Type>Links`, deren Methoden `BindWorld` und `BindProp` die Bindungen in zwei getrennten Linkern registrieren. Weltskripte können rund 7.100 Unity-Funktionen aufrufen, Avatar- und Prop-Skripte rund 6.770. Die Differenz ergibt sich aus Funktionen zur Objekterstellung, zum Ändern des globalen Zustands, für GPU-Berechnungen und zum direkten Rendern, die Weltskripten vorbehalten sind. Bei jedem Aufruf wird der Geltungsbereich geprüft. Bei Aufrufen, die den Betrieb stärker beeinträchtigen können, begrenzen Schutzklassen zudem die übergebenen Werte oder weisen sie zurück.
 
 Die [Bindungsübersicht](bindings-surface.mdx) führt alle gebundenen Typen auf. Im Folgenden ist beschrieben, wie diese Bindungen funktionieren.
 
@@ -16,7 +16,7 @@ Die [Bindungsübersicht](bindings-surface.mdx) führt alle gebundenen Typen auf.
 | CCK und Spiel | `WasmScripting.Bindings.<Namespace>` (etwa `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`) | Ein generierter Binder je Typ |
 | CCK und Spiel | `WasmScripting.Bindings.Manual` | Manuell geschriebene Binder `DebugLinks`, `ObjectLinks`, `GameObjectLinks` und `GraphicsBufferLinks` |
 | CCK und Spiel | `WasmScripting` | Schutzklassen |
-| Nur im Spiel, public-nightly | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Kompatibilitätsimporte für Unity 2022, die der Build public-scripting nicht registriert |
+| Nur im Spiel | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Kompatibilitätsimporte für Unity 2022, in beiden Linkern registriert |
 
 `WasmScripting.Bindings.RegisterBindings` ruft alle Binder auf und ist im Dateikopf als automatisch generiert gekennzeichnet. Im Testmodus des Editors führt das CCK die Skripte mit einer eigenen Kopie aus, während der Client die Fassung des Spiels verwendet.
 
@@ -26,17 +26,17 @@ Die Namen der WASM-Importmodule für Unity-Bindungen entsprechen den jeweiligen 
 
 | Importmodul | Funktionen (Welt-Linker) |
 | --- | --- |
-| `UnityEngine` | rund 5.110 |
-| `TMPro` | 620 |
-| `UnityEngine.UI` | 558 |
+| `UnityEngine` | rund 5.200 |
+| `TMPro` | 639 |
+| `UnityEngine.UI` | 559 |
 | `UnityEngine.Rendering` | 248 |
-| `UnityEngine.AI` | 203 |
+| `UnityEngine.AI` | 224 |
 | `UnityEngine.Animations` | 137 |
 | `Unity.AI.Navigation` | 71 |
 | `UnityEngine.Playables` | 17 |
 | `UnityEngine.EventSystems` | 6 |
 
-Die Zahlen beziehen sich auf die generierten Funktionen des Spiel-Builds. Über die manuell geschriebenen Binder kommen weitere Funktionen hinzu (`Debug_fn_Log_1`, `Object_fn_Instantiate_1`, ...).
+Die Zahlen beziehen sich auf die generierten Funktionen des Spiel-Builds einschließlich der [Kompatibilitätsimporte](#compatibility-imports). Über die manuell geschriebenen Binder kommen weitere Funktionen hinzu (`Debug_fn_Log_1`, `Object_fn_Instantiate_1`, ...).
 
 Die Funktionsnamen sind nach dem Muster `<Type>_<kind>_<Member>_<overload>` aufgebaut.
 
@@ -71,7 +71,7 @@ Eine fehlende Bindung verhindert das Laden des Moduls nicht, weil `WasmVM` vor d
 
 ## Typen mit Bindungen nur für Welten [#world-only-types]
 
-Bei sieben Bindern ist die Methode `BindProp` leer. Dazu gehören `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` und `AvatarBuilder`. Auch die manuell gebundenen Methoden `GraphicsBuffer.SetData` und `GetData` sind nur in Welten verfügbar. In älteren Builds stellte der Kompatibilitätsbinder für Unity 2022 zwei API-Elemente dieser Typen auch für Props bereit. Das waren die Überladung von `Graphics.DrawMeshInstanced` mit zwölf Argumenten (die letzten drei sind `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`) und `RenderParams.lightProbeProxyVolume`. Da der aktuelle Spiel-Build den Binder nicht mehr registriert, fehlt für beide die Bindung, und alle `Graphics`-Aufrufe in Props werden über Stubs abgewickelt.
+Bei sieben Bindern ist die Methode `BindProp` leer. Dazu gehören `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` und `AvatarBuilder`. Auch die manuell gebundenen Methoden `GraphicsBuffer.SetData` und `GetData` sind nur in Welten verfügbar. Der Kompatibilitätsbinder registriert dieselben Funktionen in beiden Linkern und stellt dadurch zwei API-Elemente dieser Typen auch für Props bereit. Das sind die Überladung von `Graphics.DrawMeshInstanced` mit zwölf Argumenten (die letzten drei sind `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`) und `RenderParams.lightProbeProxyVolume`. Damit sich diese Überladung von `DrawMeshInstanced` in einem Prop aufrufen lässt, müssen Mesh, Material, Eigenschaftsblock, Kamera und Probe-Volumen zum eigenen Inhalt gehören oder null sein. Für alle übrigen `Graphics`-Aufrufe sowie alle Konstruktoren von `RenderParams` stehen in Props nur Stubs zur Verfügung.
 
 ## API-Elemente mit Bindungen nur für Welten [#world-only-members]
 
@@ -80,7 +80,7 @@ Auch die gemeinsam genutzten Binder registrieren bestimmte API-Elemente nur im W
 | Gruppe | API-Elemente |
 | --- | --- |
 | Objekterstellung | `Object.Instantiate` (alle vier Überladungen) und `GameObject.AddComponent` (manuell gebunden, `BindWorldOnly`) |
-| Objekterstellung | Konstruktoren für `GameObject`, `Material`, `Mesh`, `Texture2D` (alle Überladungen), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer` und `RenderParams`. Der Kompatibilitätsbinder stellte früher auch `new PhysicMaterial(...)` für Props bereit. Im aktuellen Spiel-Build gibt es für diesen Konstruktor bei keinem Inhaltstyp eine Bindung. |
+| Objekterstellung | Konstruktoren für `GameObject`, `Material`, `Mesh`, `Texture2D` (alle Überladungen außer `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer` und `RenderParams`. Der Kompatibilitätsbinder registriert `new PhysicMaterial(...)` und den Konstruktor von `Texture2D` mit acht Argumenten in beiden Linkern, sodass sich beide auch in Props aufrufen lassen. |
 | Objekterstellung | Erstellungs- und Hilfsmethoden `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` und `ReleaseTemporary` sowie `Texture2D.PackTextures` und `Collider2D.CreateMesh` |
 | Globaler Zustand | Alle Setter von `RenderSettings` (Nebel, Umgebungsbeleuchtung, Skybox, Sonne, Reflexionen) |
 | Globaler Zustand | `Shader.SetGlobal*` |
@@ -148,9 +148,22 @@ Beim Entladen der Welt stellt `WasmGlobalStateGuards.RestoreAll` den globalen Zu
 
 ## Kompatibilitätsimporte [#compatibility-imports]
 
-Frühere Spiel-Builds führten `Legacy2022Links.Register` am Ende von `RegisterWorld` und `RegisterProp` aus. Dabei durfte der Linker bestehende Definitionen durch gleichnamige Definitionen überlagern. Die Registrierung stellte rund 130 Importnamen aus dem älteren Binder für Unity 2022 bereit, sodass sich auch Module, die mit der früheren API erstellt worden waren, weiterhin linken ließen. Dazu gehörten Namen mit `PhysicMaterial_*` (in Unity 6 heißt der Typ `PhysicsMaterial`), `OffMeshLink_*` und `NavMeshLinkInstance_*` sowie Namen für ältere API-Elemente von `Physics2D` und `Rigidbody2D` und für mehrere API-Elemente von `TMP_Text`. Der Binder war ausschließlich im Spiel enthalten.
+Das WASM-Modul des CCK wurde für Unity 2022 generiert, während das Spiel mit Unity 6 läuft. Dort haben sich bei mehreren dieser API-Elemente die Namen oder Signaturen geändert. `RegisterBindings.RegisterWorld` und `RegisterBindings.RegisterProp` rufen jeweils zum Schluss `WasmScripting.Bindings.Legacy2022.Legacy2022Links.Register` auf. Dabei dürfen bestehende Bindungen durch gleichnamige Bindungen ersetzt werden, sodass im Welt- und im Prop-Linker dieselben 134 Funktionen registriert werden. Der Binder ist ausschließlich im Spiel enthalten und wird sowohl von public-scripting als auch von public-nightly registriert.
 
-Der hier beschriebene Build public-scripting registriert den Binder nicht mehr, während public-nightly ihn weiterhin registriert. Da das CCK-WASM-Modul die Namen noch importiert, belegt das Spiel sie mit leeren Stubs. Dadurch lässt sich ein Skript, das einen dieser Namen verwendet, weiterhin kompilieren und laden. Der Aufruf bleibt wirkungslos und liefert einen Standardwert. Die betroffenen Namen und ihre Ersatzaufrufe stehen unter [Nicht verfügbare APIs](not-exposed.md#unity-2022-names-the-game-no-longer-binds).
+Die meisten dieser Funktionen bedienen Importe, für die kein Binder aus Unity 6 eine Bindung definiert, und leiten den Aufruf an das umbenannte API-Element weiter.
+
+| Name im CCK-Modul | Ziel im Spiel |
+| --- | --- |
+| `Rigidbody.velocity`, `ArticulationBody.velocity`, `Rigidbody2D.velocity` | `linearVelocity` |
+| `Rigidbody.drag`, `angularDrag` (auch bei `Rigidbody2D`, `AreaEffector2D`, `PointEffector2D`) | `linearDamping`, `angularDamping` |
+| `PhysicMaterial` (Konstruktoren und sämtliche Eigenschaften) | `PhysicsMaterial` |
+| `Physics2D.velocityThreshold` (nur lesbar) | `Physics2D.bounceThreshold` |
+
+Die restlichen Funktionen rufen das jeweilige gleichnamige API-Element auf. Dazu gehören `Object.GetInstanceID`, `RaycastHit.colliderInstanceID`, `ColliderHit.instanceID`, `Rigidbody.SetDensity`, `Rigidbody2D.isKinematic`, `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `Light.shape` und `cookieSize`, `ParticleSystem.SetTrails`, `Sprite.GetPhysicsShapeCount` und `GetPhysicsShapePointCount` sowie `Physics.BakeMesh`. Ebenfalls dazu zählen die Getter in `Physics` und `Physics2D` für `autoSyncTransforms`, die Abfragen in `Physics2D` mit `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc` und `LinecastNonAlloc` sowie vier Überladungen von `RaycastNonAlloc` und zwei von `GetRayIntersectionNonAlloc`. Hinzu kommen `OffMeshLink`, `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner` und `valid`, die API-Elemente von `TMP_Text`, `TMP_Asset`, `TMP_FontAsset`, `TMP_SpriteAsset` und `TMP_CharacterInfo` sowie einige Überladungen (`TMP_Text.SetText(string, bool)`, `TMP_Dropdown.OptionData(string, Sprite)`, der Konstruktor von `Texture2D` mit acht Argumenten und `BaseMeshEffect.ModifyMesh(Mesh)`). `TMP_TextInfo.Clear` und `ClearLineInfo` sind gebunden, führen jedoch nur die Zugriffsprüfung aus und löschen keine Daten.
+
+Neun Funktionen ersetzen Bindungen der generierten Binder, weil das Modul sie mit einer anderen Signatur aufruft. Betroffen sind `NavMeshLink.costModifier` (eine Ganzzahl im Modul und eine Gleitkommazahl in Unity 6), die Überladungen in `CommandBuffer` für `EnableKeyword`, `DisableKeyword` und `SetKeyword`, die ein `GlobalKeyword` entgegennehmen, sowie der Konstruktor von `GlobalKeyword` und dessen API-Elemente `Create`, `name` und `ToString`. Im Modul wird `GlobalKeyword` als Handle dargestellt, das die Kompatibilitätsfunktionen in dieser Form akzeptieren.
+
+Für alle Kompatibilitätsfunktionen gelten der Besitzerkontext `Any` und die üblichen Masken für den Geltungsbereich. Die meisten Getter akzeptieren Ziele in `Self` oder `ExternalContent`, während Setter und Methoden, die den Zustand ändern, `Self` erfordern. Einige Lesezugriffe setzen ebenfalls `Self` voraus. Dazu zählen `Object.GetInstanceID`, die Getter in `TMP_Asset` für `hashCode`, `instanceID` und `materialHashCode` sowie `TMP_FontAsset.version` und `TMP_SpriteAsset.version`. Ein Aufruf von `GetInstanceID` für ein Objekt eines anderen Spielers oder Props löst daher eine Ausnahme aus. In Avatarskripten lösen sämtliche dieser Funktionen wie alle Aufrufe mit Zugriffsprüfung eine Ausnahme aus.
 
 ## Verwandte Themen [#related]
 

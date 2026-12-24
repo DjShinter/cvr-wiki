@@ -2,7 +2,7 @@
 title: "Avatarer"
 description: "ChilloutVRs styring af avatarens Animator i spillet, herunder kerneparametre, håndgestusser, pladser til erstatningsklip, ansigtssporing via OSC, parameterstrømme, ændring af parametre og synkronisering via Advanced Avatar Settings."
 tags: [avatars, runtime, animator, overview]
-sourceHash: "343d6b6561af"
+sourceHash: "5b26b7e68931"
 ---
 
 Siderne beskriver, hvad der sker, når avataren er i brug i ChilloutVR. De gennemgår, hvilke parametre spillet skriver til avatarens `Animator`, hvordan værdierne når frem til andre spillere, hvad de enkelte gestusværdier betyder, hvilke pladser til erstatningsklip og Animator-lag spillet bruger, og hvilke metoder der kan ændre en parameterværdi.
@@ -28,6 +28,11 @@ I de fleste vejledninger går den samme håndfuld kerneparametre igen (`Movement
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
+    title="OSC"
+    description="Aktivering af OSC, porte, startparametre, OSCQuery og alle de adresser til avatarer, input og ChatBox, som spillet sender til og modtager på."
+    href="/avatars/osc/"
+  />
+  <LinkCard
     title="Ansigtssporing via OSC"
     description="Fordeling af float-værdier fra OSC til både Animator og ansigtssporing samt parameternavne for øjensporing og Unified Expressions."
     href="/avatars/osc-face-tracking/"
@@ -46,6 +51,16 @@ I de fleste vejledninger går den samme håndfuld kerneparametre igen (`Movement
     title="Synkronisering og profiler i AAS"
     description="Budgettet på 3200 bit, synkroniseringslayoutet, de endelser AAS-menuen kræver i parameternavne, og reglerne for at gemme parametre i profiler."
     href="/avatars/aas-bookkeeping/"
+  />
+  <LinkCard
+    title="Dynamik"
+    description="Dynamic Bones, Magica Cloth, vindzoner, kollision mellem komponenter og de komponenter, indholdsfiltrene fjerner."
+    href="/avatars/dynamics/"
+  />
+  <LinkCard
+    title="Skalering og frasortering"
+    description="Universel avatarskalering, frasortering og lavere opdateringsfrekvens for andre spilleres avatarer samt den adfærd, der fortsætter på frasorterede avatarer."
+    href="/avatars/scaling-and-culling/"
   />
 </CardGrid>
 

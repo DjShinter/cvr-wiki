@@ -3,7 +3,7 @@ title: "Escrita de parâmetros"
 description: "Escrita de parâmetros do Animator do avatar em tempo de execução por OSC, menu AAS, perfis, fluxos de parâmetros, drivers de animação, contatos, sensores, Lua e WASM, com indicação das alterações sincronizadas."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "5d923478d984"
+sourceHash: "28064f39525c"
 ---
 
 A sincronização de um parâmetro do avatar depende do mecanismo que escreve o valor. A maioria dos mecanismos passa por `AvatarAnimatorManager.SetParameter`, que ignora os parâmetros principais e os controlados por curvas de animação e, no cliente de quem usa o avatar, atualiza os dados de sincronização do AAS. No avatar local, `PlayerSetup.ChangeAnimatorParam` chama esse método e também atualiza os menus. Contatos, sensores e WASM escrevem diretamente no `Animator` do Unity, de modo que a alteração fica restrita ao Animator do cliente que fez a chamada.
@@ -17,6 +17,7 @@ A sincronização de um parâmetro do avatar depende do mecanismo que escreve o 
 | Perfis | `ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager` | Ao aplicar o perfil, `ApplyAdvancedSettingsFileProfile` chama `SetParameter` uma vez por valor salvo. | sim |
 | `CVRParameterStream` | `ABI.CCK.Components.CVRParameterStreamEntry` | O destino `AvatarAnimator` chama `ChangeAnimatorParam` somente no avatar do jogador local. Os demais destinos escrevem em um `Animator` do Unity, em um `CVRVariableBuffer` ou em um valor de um objeto que pode ser colocado na cena. Os destinos são descritos em [Fluxos de parâmetros](/avatars/parameter-streams/). | apenas para o destino `AvatarAnimator` |
 | `CVRAnimatorDriver` | `ABI.CCK.Components.CVRAnimatorDriver` | Se o destino for o Animator do avatar local, o driver chama `AvatarAnimatorManager.SetParameter`. Para os demais componentes Animator, o driver chama `Animator.SetFloat`/`SetInteger`/`SetBool` diretamente. | no avatar local |
+| [Comportamento de estado Animator Driver](/cck/state-behaviours/animator-driver) | `ABI.CCK.Components.AnimatorDriver` | No Animator principal do avatar local, as tarefas de entrada e saída chamam `PlayerSetup.ChangeAnimatorParam`, pelo mesmo caminho que o menu. Em cópias remotas, props e componentes Animator de mundos, o comportamento escreve diretamente no Animator. | No Animator principal do avatar local. Nos demais casos, a alteração fica restrita a cada cliente. |
 | Contatos (`ContactAnimator`) | `NAK.Contacts.ContactAnimator` | Grava o valor do contato por meio de `Animator.SetFloat`, `SetInteger` ou `SetBool`. | não |
 | Sensores (`Sensor`) | `Koneko.Sensors.Sensor` | Grava `Distance`, `BoxDistance`, os componentes da distância com sinal e da rotação, além dos valores por alvo, por meio de `Animator.Set*`. | não |
 | Lua | `ABI_RC.API.Avatar` | `Avatar.SetParameter` usa `ChangeAnimatorParam` para o avatar local e `AvatarAnimatorManager.SetParameter` para cópias remotas, caso em que a alteração fica restrita ao cliente que a fez. A [AvatarAPI](/lua/api/avatar-api#animator-parameters) detalha a chamada. | no avatar local |
@@ -61,9 +62,9 @@ O gerenciador considera de somente leitura os parâmetros controlados por curvas
 
 `AvatarAnimatorManager` redefine os métodos que escrevem valores de ponto flutuante, inteiros e booleanos. Após gravar o valor no Animator, o gerenciador dispara `OnParameterChangedFloat`/`Int`/`Bool`, que o OSC usa no envio de valores. No cliente de quem usa o avatar, o gerenciador também atualiza a entrada correspondente nos dados de sincronização do AAS e a marca como alterada. Essa etapa é omitida para parâmetros sem slot de sincronização, como os locais cujo nome começa com `#`, os do tipo Trigger, os que excedem o limite de bits e todos os parâmetros de avatares com as Advanced Avatar Settings desativadas. Parâmetros do tipo Trigger nunca alteram os dados de sincronização. O layout está descrito em [Sincronização e perfis do AAS](/avatars/aas-bookkeeping/).
 
-:::note[Prévia na public-nightly]
-A partir da build 27075534 (2026-12-02), o jogo guarda o último valor de ponto flutuante, inteiro ou booleano que escreveu em cada parâmetro. Até que o próprio jogo reinicialize o Animator, por exemplo após aplicar uma substituição de clipe, ele ignora escritas que repetem o valor registrado, sem consultar o valor atual no componente. Se um contato, um sensor ou um método Lua de escrita no `Animator` alterar o parâmetro nesse intervalo, escrever novamente o valor anterior por `SetParameter`, `ChangeAnimatorParam` ou um driver de animação não produz efeito. Os parâmetros do tipo Trigger são uma exceção e disparam a cada escrita.
-:::
+## Escritas com valores repetidos [#repeated-values-are-skipped]
+
+O jogo guarda o último valor de ponto flutuante, inteiro ou booleano que escreveu em cada parâmetro. Até que o próprio jogo reinicialize o Animator, por exemplo após aplicar uma substituição de clipe, ele ignora escritas que repetem o valor registrado, sem consultar o valor atual no componente. Uma escrita ignorada também deixa de emitir o evento de alteração e não modifica os dados de sincronização do AAS. Se um contato, um sensor ou um método Lua de escrita no `Animator` alterar o parâmetro nesse intervalo, escrever novamente o valor anterior por `SetParameter`, `ChangeAnimatorParam` ou um driver de animação não produz efeito. Os parâmetros do tipo Trigger são uma exceção e disparam a cada escrita. Antes da versão 2026.4.0, todas as escritas chegavam ao Animator.
 
 ## Processamento de mensagens OSC [#osc-dispatch]
 

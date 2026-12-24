@@ -3,7 +3,7 @@ title: "CCK 与 RCC 绑定"
 description: "供 ChilloutVR Lua 通过 CVR.CCK 和 RCC 模块访问的 CCK 组件及 Realistic Car Controller 类型。"
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
-sourceHash: "3e9728a02135"
+sourceHash: "fd579258c6b3"
 ---
 
 Lua 通过两个模块访问 CCK 组件和车辆。`require("CVR.CCK")` 提供 83 种 CCK 组件类型，以及相应的枚举和少量构造函数，`require("RCC")` 则提供 20 种 Realistic Car Controller 类型。移植旧脚本时需留意，当前游戏版本已不再开放 `CVRAvatarPickupMarker`、`SpawnablePickupMarker` 或视频播放器的 `ControlPermission`。
@@ -58,9 +58,7 @@ CCK = require("CVR.CCK")
 | `CVRMaterialDriver`、`CVRMaterialDriverTask`、`CVRMaterialUpdater`、`CVRGlobalMaterialPropertyUpdater`、`CVRGlobalShaderUpdater` | 用于在运行时驱动材质和着色器（`Type`）。 |
 | `CVRCustomRenderTextureUpdater` | 用于刷新 Custom Render Texture（CRT）。 |
 
-:::note[public-nightly 即将推出的变更]
-自构建版本 27128313（2026-12-03）起，`CVRCustomRenderTextureUpdater` 的包装类提供 `updatePeriod : float` 属性，以秒为单位指定更新间隔（`0` 表示每帧更新）。无论组件归谁所有，avatar、道具和世界脚本均可读取该属性，事件脚本则无法读取。只有组件位于脚本所在内容中时，脚本才能设置该属性（`SELF` 作用域）。详见 [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater)。
-:::
+`CVRCustomRenderTextureUpdater` 的包装类提供 `updatePeriod : float` 属性，以秒为单位指定更新间隔（`0` 表示每帧更新）。无论组件归谁所有，avatar、道具和世界脚本均可读取该属性，事件脚本则无法读取。只有组件位于脚本所在内容中时，脚本才能设置该属性（`SELF` 作用域）。详见 [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater)。
 
 ### 交互 [#interaction]
 
@@ -104,8 +102,7 @@ CCK = require("CVR.CCK")
 | `CVRFaceTracking` | 用于访问面部追踪参数。 |
 | `CVRParticleSound` | 在粒子发生碰撞时播放音效。 |
 
-:::note[public-nightly 即将推出的变更]
-自构建版本 27075534（2026-12-02）起，`CVRFaceTracking` 的包装类新增了下表所列成员。与现有属性一样，这些成员可由 avatar、道具和世界脚本读取，组件归谁所有均不影响读取权限，事件脚本则无法读取。两个 `PauseBuiltIn` 属性只能在脚本所在内容内的组件上设置（`SELF` 作用域）。通过 `CCK.CVRFaceTracking` 可调用静态辅助方法。各成员控制的行为见 [CVR Face Tracking](/cck/components/cvr-face-tracking)。
+除组件的常规字段外，`CVRFaceTracking` 的包装类还提供下表所列成员。无论组件归谁所有，avatar、道具和世界脚本均可读取这些成员，事件脚本则不能读取。两个 `PauseBuiltIn` 属性只能在脚本所在内容内的组件上设置（`SELF` 作用域）。通过 `CCK.CVRFaceTracking` 可调用静态辅助方法。各成员控制的行为见 [CVR Face Tracking](/cck/components/cvr-face-tracking)。
 
 | 成员 | 说明 |
 | --- | --- |
@@ -113,8 +110,7 @@ CCK = require("CVR.CCK")
 | `PauseBuiltInGaze : bool` | 可读写，决定组件在映射表示注视方向的表情时能否暂停内置的眼球转动。 |
 | `AnySyncExpressions(components, out eyes, out mouth) : bool` | 静态方法。列表中只要有一个处于活动状态且启用了面部追踪的组件，在最近一次本地更新中执行了眼部或嘴部处理，就返回 true。眼部处理要求有眼动追踪数据、已设置 `FaceMesh` 且处于 Unified Expressions 模式，嘴部处理要求有嘴部追踪数据，两种模式均可。`eyes` 和 `mouth` 分别表示有无组件执行对应的处理，远端副本不计入结果。 |
 
-构建版本 27128313（2026-12-03）移除了 27075534 新增的其余成员，即 `IsLocal`、`OverridesBlinking`、`OverridesGaze`、`SyncUpdatedEyeExpressions`、`SyncUpdatedMouthExpressions` 及静态成员 `AnyBlinkingOverride` 和 `AnyGazeOverride`。如果脚本在较早的 public-nightly 构建版本中用到了这些成员，必须移除相应引用。
-:::
+如果脚本针对 2026.4.0 之前的 nightly 构建编写，请移除对 `IsLocal`、`OverridesBlinking`、`OverridesGaze`、`SyncUpdatedEyeExpressions`、`SyncUpdatedMouthExpressions`、`AnyBlinkingOverride` 和 `AnyGazeOverride` 的引用。这些成员在稳定版发布前已移除。
 
 ### 战斗与伤害 [#combat--damage]
 

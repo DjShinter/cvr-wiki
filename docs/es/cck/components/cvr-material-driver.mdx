@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "Modifica propiedades de hasta dieciséis materiales de uno o más renderizadores a partir de ranuras animables."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "832fd6a703a7"
+sourceHash: "ae755ef83581"
 ---
 
 CVR Material Driver dispone de 16 ranuras animables, cada una con cuatro valores de coma flotante. Como cada ranura se vincula a una propiedad de un solo material del renderizador, una animación puede cambiar ese material aunque otros materiales de la malla usen el mismo shader.
@@ -44,9 +44,7 @@ En cada `Update`, las tareas restantes reciben los valores de su ranura y solo e
 
 Como el juego escribe en el material compartido del renderizador sin llamar a `Renderer.materials`, se evita crear una copia independiente para cada renderizador controlado. Por eso, los demás renderizadores del mismo contenido que usan ese material también reflejan el cambio.
 
-:::note[Próximamente en public-nightly]
-Desde la compilación 26961388 (2026-11-27), el juego ya no asigna a cada avatar o prop cargado su propia copia de cada material. Con el ajuste experimental `ExperimentalContentFilterMinimalInstancing` activado, como ocurre de forma predeterminada, el juego solo copia un material si este usa una textura de renderizado, si el contenido tiene un script de Lua o WASM, o si el filtro de contenido de quien lo ve sustituye sus shaders. En los demás casos, todas las copias cargadas del mismo avatar o prop usan el material compartido del paquete de recursos. Como CVR Material Driver escribe en ese material, los valores pueden verse en todas las copias de ese avatar o prop en la instancia, incluso en aquellas cuyo Animator no controla esos valores.
-:::
+El juego no crea una copia de cada material para cada avatar o prop cargado. Con el ajuste experimental `ExperimentalContentFilterMinimalInstancing` activado de forma predeterminada, solo se duplica un material si usa una textura de renderizado, si el contenido incluye un script de Lua o WASM o si el filtro de contenido del jugador sustituye sus shaders. Los demás materiales permanecen como recursos del paquete y los comparten todas las copias cargadas del mismo avatar o prop. Por ello, los valores que escribe CVR Material Driver pueden verse en todas esas copias de la instancia. Antes de 2026.4.0, los cambios quedaban en la copia cuyo Animator los controlaba, ya que cada copia cargada tenía sus propios materiales.
 
 ## Componentes relacionados [#related]
 

@@ -3,7 +3,7 @@ title: "CVR Interactable"
 description: "Component na nagpapatakbo ng mga action batay sa mga trigger gaya ng paghawak, collision, pag-hover, input, timer, cron, UI pointer, state machine, APF at variable buffer."
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
-sourceHash: "18ca522b30ff"
+sourceHash: "f4bdbdd93eed"
 ---
 
 Sa CVR Interactable, maaaring magtakda ng mangyayari sa isang prop o world kahit walang script. May isa o higit pang action ang bawat trigger sa listahan, at tumatakbo ang mga ito kapag nangyari ang katumbas na event, gaya ng pag-click, paghawak, collision, pag-abot sa takdang oras ng timer, input o pagbabago ng variable. Kabilang sa mga action ang pag-toggle ng mga object, pagtatakda ng mga parameter ng Animator, pag-teleport o pagpapaupo sa manlalaro, pagtawag sa mga method at pagbabago ng mga variable buffer.
@@ -82,7 +82,7 @@ Sa mga type na para lamang sa may-ari, ang tinutukoy ay ang may-ari ng instance 
 | On Variable Buffer Update | Nagbago ang value ng isang [CVR Variable Buffer](cvr-variable-buffer). | Value (ang buffer) |
 | On Variable Buffer Comparison | Nagbago ang buffer at true ang resulta ng paghahambing. | Type, Value 1, Comparator, Value 2 |
 | On Cron | Tumugma ang kasalukuyang oras sa itinakdang iskedyul. Para sa ekspresyon ng iskedyul, tingnan ang [syntax ng cron](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
-| On Pointer Enter / Exit | May [CVR Pointer](cvr-pointer) na pumasok o lumabas sa trigger. Gumagana ito sa mga pointer na manu-manong idinagdag at sa mga awtomatikong binubuo para sa avatar. | Allowed Pointers, Allowed Types |
+| On Pointer Enter / Exit | Pumapasok o lumalabas sa trigger collider ang collider na may [CVR Pointer](cvr-pointer). Tingnan ang [Mga pointer trigger](#pointer-triggers). | Allowed Pointers, Allowed Types |
 | On World Trigger | Wala pang implementation ang trigger na ito, kaya may warning sa Inspector. | Trigger Index |
 | On Custom Trigger | Tinawag ang `CustomTrigger` mula sa isang UnityEvent, animation event o script. | |
 | On Input Down / Up | Napindot o nabitiwan ang key o input na itinakda. | Interaction Filter, Interaction Input, Interaction Input Modifier |
@@ -90,6 +90,10 @@ Sa mga type na para lamang sa may-ari, ang tinutukoy ay ang may-ari ng instance 
 | On Became Visible / Invisible | Nakita ng alinmang camera ang Renderer ng GameObject na ito o nawala ito sa view ng camera. Kailangang may Renderer ang GameObject. | |
 | On State Machine Enter / Exit | Nag-ulat ng pagpasok o paglabas ang `StateMachineCallbackSender` sa isang state ng Animator na nasa itaas ng object sa hierarchy. | State Tag (tumutugma sa anumang state kung walang laman) |
 | On Unity UI Pointer Down / Up / Enter / Exit | May naganap na Unity UI pointer event sa UI element na ito. | |
+
+### Mga pointer trigger [#pointer-triggers]
+
+Gumagamit pa rin ng mga trigger callback ng Unity ang On Pointer Enter at On Pointer Exit, kaya kailangan ng naka-enable na collider sa object ng pointer. Sa mismong sistema ng [CVR Pointer](/cck/components/cvr-pointer), wala nang kailangang collider. Walang collider ang mga awtomatikong pointer ng avatar, kaya hindi nila napapagana ang mga trigger na ito. Dini-disable sa pag-load ang collider ng pointer na manu-manong idinagdag, maliban kung may CVR Pickup Object, CVR Interactable, Physics Influencer o CVR Movement Parent sa parehong GameObject. Sa pagtutugma ng Allowed Types sa `type` ng pointer, may pagkakaiba ang malaki at maliit na titik, taliwas sa pagtutugma sa mismong sistema ng pointer.
 
 ### Paghahambing ng mga value sa variable buffer [#variable-buffer-comparison]
 
@@ -124,13 +128,9 @@ Pinatatakbo ng bawat trigger ang mga action sa listahan nito. Karamihan sa mga a
 | Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Inililipat ang manlalaro sa posisyon at rotation na itinakda para sa teleport. |
 | Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Pinauupo ang manlalaro, gamit ang Sitting Location bilang origin ng animation at ang Exit Location bilang pupuntahan sa pagtayo. Kapag naka-enable ang Lock Controls, ipinapasa ang input ng manlalaro sa pagmamaneho sa [CVR Movement Driver](cvr-movement-driver) o sa wheel hub controller na nasa itaas ng upuan sa hierarchy. |
 
-:::note[Mga paparating na pagbabago sa public-nightly]
-Mula sa build 27075534 (2026-12-02), ginagamit ng bawat Sit At Position na action ang sarili nitong ginawang upuan. Dati, kapag iisa ang Sitting Location ng ilang action, sa unang upuan sa object na iyon pinauupo ng lahat ng action ang manlalaro. Dahil dito, ang Exit Location at animation sa pag-upo ng unang upuan ang ginagamit sa lahat, pati ang mga event ng unang upuan kung nasa magkakaibang interactable ang mga action.
-:::
+Ginagamit ng bawat Sit At Position action ang seat na ginawa nito. Kapag iisa ang Sitting Location ng ilang action, may sarili pa ring Exit Location, animation ng pag-upo at mga event ng seat ang bawat isa. Bago ang 2026.4.0, pinauupo ng lahat ng action ang manlalaro sa unang seat ng object na iyon.
 
-:::note[Mga paparating na pagbabago sa public-nightly]
-Mula sa build 27075534 (2026-12-02), nakikita na ng ibang manlalaro ang Overwrite Sit Animation ng nakaupong manlalaro. Inilalapat ng client ng bawat isa ang clip ng upuan sa slot na `LocSitting` ng avatar ng nakaupong manlalaro at inuulit ito kapag nag-load o nagbago ang avatar habang nakaupo pa ang manlalaro. Kung nagpe-play ng emote ang nakaupong manlalaro ngunit walang makitang aktibong upuan ang mga client na iyon (wala ang upuan, invalid ito o naka-disable), sinusundan ng avatar ang pose na ipinapadala ng nakaupong manlalaro, kaya hindi ito nananatili sa state na animation lamang ang ginagamit.
-:::
+Nakikita rin ng ibang manlalaro ang Overwrite Sit Animation dahil inilalapat ng kanilang mga client ang clip ng seat sa slot na `LocSitting` ng avatar ng nakaupong manlalaro. Muli itong inilalapat kapag nag-load o napalitan ang avatar habang nakaupo pa rin ang manlalaro (tingnan ang [Mga Override Slot at Layer](/avatars/override-slots-and-layers/)).
 
 ### Animator [#animator]
 

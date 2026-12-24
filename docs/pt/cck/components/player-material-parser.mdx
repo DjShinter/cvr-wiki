@@ -3,7 +3,7 @@ title: "Player Material Parser"
 description: "Componente obsoleto que gravava em um material as posições dos jogadores, hoje disponibilizadas pelo jogo em arrays globais de shader."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "fe4aaff44643"
+sourceHash: "9a4d637b5d05"
 ---
 
 O Player Material Parser é um componente obsoleto, sem efeito no jogo. Embora a classe do CCK ainda armazene o material de destino e os nomes das propriedades, `PlayerMaterialParser` é uma classe vazia no jogo, que hoje fornece as posições dos jogadores aos shaders por meio de propriedades globais.
@@ -45,9 +45,7 @@ float4 _CVR_PlayerRightFootPositions[255];
 
 Ao adaptar um shader antigo, inclua o prefixo `_CVR_`, que não fazia parte dos nomes padrão das propriedades.
 
-:::note[Prévia na public-nightly]
-A partir da build 27075534 (2026-12-02), as posições fornecidas para os jogadores remotos deixam de refletir as posições reais dos ossos. As coordenadas X, Y e Z das entradas do peito, das mãos e dos pés ficam zeradas, embora as mãos ainda tenham o valor do gesto em `w`. Para um avatar remoto visível, o jogo calcula a posição da cabeça subindo a partir da raiz, ao longo do eixo vertical da própria raiz, pela altura dos olhos recebida pela rede. Já a posição do quadril vem da pose recebida pela rede, sem usar o osso do quadril renderizado. Se o jogo desativar o avatar remoto, só a entrada da raiz conserva a posição, enquanto as da cabeça e do quadril ficam zeradas. Com isso, o shader que consulta os membros de avatares remotos recebe as coordenadas da origem.
-:::
+A entrada `0` corresponde ao jogador local e contém as posições reais dos ossos. As posições fornecidas para os jogadores remotos não refletem as posições reais dos ossos. As coordenadas X, Y e Z das entradas do peito, das mãos e dos pés ficam zeradas, embora as mãos ainda tenham o valor do gesto em `w`. Para um avatar remoto visível, o jogo calcula a posição da cabeça subindo a partir da raiz, ao longo do eixo vertical da própria raiz, pela altura dos olhos recebida pela rede. Já a posição do quadril vem da pose recebida pela rede, sem usar o osso do quadril renderizado. Se o jogo desativar o avatar remoto, só a entrada da raiz conserva a posição, enquanto as da cabeça e do quadril ficam zeradas. Com isso, o shader que consulta os membros de avatares remotos recebe as coordenadas da origem. Antes da versão 2026.4.0, as entradas remotas vinham dos ossos renderizados.
 
 ## Código-fonte [#source]
 

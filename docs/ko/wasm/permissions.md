@@ -3,7 +3,7 @@ title: 권한과 접근 제어
 description: CVR이 월드와 프롭에 각각 적용하는 링커, 소유자 및 범위 컨텍스트, 바인딩별 접근 검사로 WASM 스크립트의 접근을 제한하는 방식입니다.
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "92bc3c43b6a5"
+sourceHash: "12ac8b74d05c"
 ---
 
 WASM 스크립트의 접근 범위는 두 단계로 정해집니다. 먼저 콘텐츠 유형에 따라 링커가 정해지며, 프롭과 아바타에 쓰는 링커에는 월드 전용 API가 없습니다. 이어서 각 바인딩에서 `WasmAccessManager.CheckAccess`가 스크립트의 소유자 컨텍스트와 대상 오브젝트의 범위를 바인딩 코드에 지정된 마스크와 각각 대조합니다. 둘 중 하나라도 마스크에서 허용하지 않으면 `WasmAccessDeniedException`이 발생합니다.
@@ -43,7 +43,7 @@ CCK 4.0.2 Preview.3부터는 런타임에서 오브젝트 컨텍스트를 검사
 `Avatar`는 이제 `CVRScriptObjectContext`에서 빠졌지만, VM에 적용할 연산 한도는 여전히 오브젝트 컨텍스트에 따라 정해집니다. 컨텍스트별 연산 한도는 [제한](limits.md#compute-budget)에 정리되어 있습니다.
 
 :::caution[이 빌드의 아바타 스크립트 접근 제한]
-아바타 루트의 소유자 컨텍스트는 `None`으로 정해지는데, `Any`를 비롯한 어떤 소유자 마스크도 `None`을 허용하지 않습니다. 따라서 2026-11-28자 public-scripting 게임 빌드(27001621)에서는 아바타 스크립트가 `CheckAccess`를 호출하는 바인딩을 쓰면 모두 실패합니다. `Player.GetAllPlayers`와 `Avatar.GetWearer`를 비롯한 대부분의 CVR 읽기 접근자와 네트워킹 호출은 이 검사를 건너뛰므로 계속 쓸 수 있습니다. 반면 자동 생성된 Unity 바인딩은 `Transform.position`처럼 값만 읽는 경우에도 `WasmAccessDeniedException`을 발생시킵니다. CCK 에디터 테스트 모드는 항상 `Self` / `Any`를 사용하므로, 이 동작은 게임 클라이언트에서 테스트할 때만 확인할 수 있습니다.
+아바타 루트의 소유자 컨텍스트는 `None`으로 정해지는데, `Any`를 비롯한 어떤 소유자 마스크도 `None`을 허용하지 않습니다. 따라서 2026-12-08자 public-scripting 게임 빌드(27217775)에서는 아바타 스크립트가 `CheckAccess`를 호출하는 바인딩을 쓰면 모두 실패합니다. `Player.GetAllPlayers`와 `Avatar.GetWearer`를 비롯한 대부분의 CVR 읽기 접근자와 네트워킹 호출은 이 검사를 건너뛰므로 계속 쓸 수 있습니다. 반면 자동 생성된 Unity 바인딩은 `Transform.position`처럼 값만 읽는 경우에도 `WasmAccessDeniedException`을 발생시킵니다. CCK 에디터 테스트 모드는 항상 `Self` / `Any`를 사용하므로, 이 동작은 게임 클라이언트에서 테스트할 때만 확인할 수 있습니다.
 :::
 
 ## 대상 오브젝트의 범위 [#scope-of-a-target-object]

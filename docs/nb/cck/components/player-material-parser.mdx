@@ -3,7 +3,7 @@ title: "Player Material Parser"
 description: "Utfaset komponent som overførte spillerposisjoner til et materiale. Spillet legger nå posisjonene i globale shadertabeller."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "fe4aaff44643"
+sourceHash: "9a4d637b5d05"
 ---
 
 Player Material Parser er faset ut og har ingen virkning i spillet. CCK-klassen har fortsatt felt for materialet som skal motta posisjonene, og for egenskapsnavnene, mens spillets `PlayerMaterialParser` er en tom klasse. Shadere leser nå spillerposisjonene fra globale shaderegenskaper.
@@ -45,9 +45,7 @@ float4 _CVR_PlayerRightFootPositions[255];
 
 Når du tilpasser en eldre shader, må du legge til prefikset `_CVR_`, som mangler i de gamle standardnavnene på egenskapene.
 
-:::note[Kommer i public-nightly]
-Fra og med build 27075534 (2026-12-02) får spillet ikke lenger de faktiske beinposisjonene fra andre spillere. Oppføringene for bryst, hender og føtter har derfor null i alle tre posisjonskoordinatene (XYZ), men for hendene ligger verdien for håndbevegelsen fortsatt i `w`. Når spillet viser en annen spillers avatar, beregner det hodeposisjonen ved å forskyve rotposisjonen opp langs rotens egen akse. Avstanden tilsvarer øyehøyden spillet har mottatt over nettverket. Spillet bruker hofteposisjonen fra den mottatte posituren, uavhengig av hvor hoftebeinet ligger i den gjengitte avataren. Hvis spillet har deaktivert avataren, beholder det bare rotoppføringen og nullstiller oppføringene for hode og hofte. En shader som leser posisjonene til andre spilleres armer og bein, får dermed origo.
-:::
+Oppføring `0` gjelder den lokale spilleren og inneholder de faktiske beinposisjonene. For andre spillere rapporterer spillet ingen faktiske beinposisjoner. Oppføringene for bryst, hender og føtter har derfor null i alle tre posisjonskoordinatene (XYZ), men for hendene ligger verdien for håndbevegelsen fortsatt i `w`. Når spillet viser en annen spillers avatar, beregner det hodeposisjonen ved å forskyve rotposisjonen opp langs rotens egen akse. Avstanden tilsvarer øyehøyden spillet har mottatt over nettverket. Spillet bruker hofteposisjonen fra den mottatte posituren, uavhengig av hvor hoftebeinet ligger i den gjengitte avataren. Hvis spillet har deaktivert avataren, beholder det bare rotoppføringen og nullstiller oppføringene for hode og hofte. En shader som leser posisjonene til andre spilleres armer og bein, får dermed origo. Før 2026.4.0 kom oppføringene for andre spillere fra beina i den gjengitte avataren.
 
 ## Kilde [#source]
 

@@ -3,7 +3,7 @@ title: "CVR World"
 description: "Verplichte component voor elke wereldupload, met spawnpunten, een respawnhoogte, een referentiecamera en optionele instellingen voor wereldregels, beweging, zwaartekracht en botsingen."
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
-sourceHash: "6731adc1e799"
+sourceHash: "69562181b912"
 ---
 
 Elke wereld heeft precies één `CVRWorld` nodig, die vastlegt waar spelers spawnen en respawnen en welke camera-instellingen voor hen gelden. Schakel Use Advanced Settings in om ook de wereldregels, de instellingen voor beweging en zwaartekracht en de botsingsmatrix voor lagen te bepalen.
@@ -16,7 +16,7 @@ Bij het bewerken voegt de component de eveneens verplichte [CVR Asset Info](cvr-
 
 | Naam | Type | Standaard (CCK) | Beschrijving |
 |------|------|-----------------|--------------|
-| `referenceCamera` | `GameObject` | geen | De spelerscamera's nemen de instellingen en de listenercomponenten van Steam Audio over van deze camera. Zonder referentiecamera gebruikt het spel de standaardwaarden voor de camera. |
+| `referenceCamera` | `GameObject` | geen | De spelerscamera's nemen de instellingen en de listenercomponenten van Steam Audio over, met uitzondering van het cullingmasker. Spelers zien altijd alle lagen behalve de gereserveerde lagen (zie [Lagen](/cck/layers)). Zonder referentiecamera gebruikt het spel de standaardwaarden voor de camera. |
 | `spawns` | `GameObject[]` | leeg | Positie en rotatie van de spawnpunten. Het spel verwijdert bij het laden alle lege vermeldingen en gebruikt de Transform van `CVRWorld` als er geen spawnpunten overblijven. |
 | `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) of `Random` (2). |
 | `spawnRadius` | `float` | `0.5` | Willekeurige verschuiving ten opzichte van het spawnpunt. Bij het toevoegen van de component krijgt dit veld de waarde `0.5`, met 0 als ondergrens. |
@@ -100,6 +100,10 @@ De build van het spel bevat daarnaast de volgende methoden.
 | `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Beheren de registratie van instanties van [CVR Video Player](cvr-video-player). |
 | `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Leveren de berekende grenswaarden voor respawn op. |
 | `GetReferenceCamera()` | Geeft in de CCK de `Camera` op `referenceCamera` terug als daar een camera aanwezig is. |
+
+## Afstand tot de oorsprong [#distance-from-the-origin]
+
+Het spel houdt spelers binnen 50.000 m van de oorsprong van de wereld. Een teleport voorbij die afstand wordt geweigerd. Een speler of zitplaats die toch buiten die grens terechtkomt, wordt opnieuw gespawnd. Zie [Contentlimieten](/cck/content-limits) voor de overige limieten van het spel.
 
 ## Verwante onderwerpen [#related]
 

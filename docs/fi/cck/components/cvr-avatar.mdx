@@ -2,7 +2,7 @@
 title: "CVR Avatar"
 description: "Avatarin pakollinen juurikomponentti, joka määrittää näkymän ja puheäänen paikan, viseemit, silmien räpyttelyn ja avatarin lisäasetukset."
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
-sourceHash: "0c32909f1231"
+sourceHash: "6fb9072bd0ef"
 ---
 
 Lisää jokaisen avatarin juuriobjektiin `CVRAvatar`-komponentti. Siinä määritetään näkymän ja puheäänen sijainnit, silmien liikkeen ja räpyttelyn asetukset, viseemit, tarkennetut sisältötunnisteet sekä avatarin lisäasetukset.
@@ -123,6 +123,8 @@ Luettelotyyppiin `SettingsType` kuuluvat `Toggle`, `Dropdown`, `Color`, `Slider`
 | Joystick 2D | Sijainti valitaan kaksiulotteiselta tasolta, jonka asteikon `Range Min` ja `Range Max` määrittävät. |
 | Joystick 3D | Kolmiulotteinen koordinaatti valitaan kaksiulotteisen tason ja pystysuuntaisen liukusäätimen avulla. |
 | Input Single / Input Vector 2 / Input Vector 3 | Numerokentät yhden, kahden tai kolmen liukuluvun syöttämiseen. |
+
+Nykyisessä peliversiossa Material Color -valikkokohdan oletusarvo voi tulla myös avatarin käyttäjän pelaajaväreistä. Valikkokohdan tyypillä `ABI.CCK.Scripts.CVRAdvancedAvatarSettingMaterialColor` kokoonpanossa `Assembly-CSharp.dll` on kenttä `defaultSource`. Oletusvalinta `Custom` käyttää valikkokohdan omaa oletusarvoa. `Primary`, `Secondary` ja `Emission` käyttävät pelaajan vastaavaa nykyistä väriä. CCK 4.0.3 Preview.2 ei vielä sisällä kenttää, joten sillä kootut valikkokohdat käyttävät omaa oletusarvoaan.
 
 ## Ensimmäisen persoonan näkymän renderöintiasetukset (vanhentuneet) [#first-person-render-settings-deprecated]
 

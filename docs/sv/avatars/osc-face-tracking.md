@@ -3,7 +3,7 @@ title: "Ansiktsspårning via OSC"
 description: "OSC-parametrar i Animator och ansiktsspårningens buffert, med samtliga namn för ögon, ögonbryn, mun, käke och tunga som ChilloutVR:s OSC-moduler känner igen från Unified Expressions."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "8ac23679be27"
+sourceHash: "171e8157dead"
 ---
 
 När ett flyttal skickas via OSC till `/avatar/parameters/<Name>` köas det både för avatarens Animator och för ansiktsspårningen. När ansiktsspårningen använder OSC-modulen för ögon eller mun styr motsvarande parametrar på den här sidan spårningen även om de saknas i Animator. OSC-värden av typen `int` och `bool` uppdaterar bara Animator-parametern. Om det går 5 sekunder utan att en modul får en parameter som den känner igen slutar modulen rapportera data.
@@ -120,6 +120,8 @@ Båda modulerna håller reda på när de senast tog emot en parameter som de kä
 
 När OSC-servern har bundits till en adress gör `OSCAvatarModule.SetupOSCQuery` alla avatarens parametrar tillgängliga under `/avatar/parameters/...`. När OSC-modulen för ögonspårning är aktiv lägger metoden även till ögonparametrarnas namn med prefixet `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` och så vidare). Samma regel gäller OSC-modulen för munspårning, och namnen läggs till även om de saknas i avatarens Animator. En fjärransluten OSCQuery-klient kan därmed skicka ansiktsspårningsdata via standardkanalen `/avatar/parameters/` även när avataren saknar deklarationer för enskilda uttryck.
 
-:::note[Kommer i public-nightly]
-Sedan build 27002562 (2026-11-29) kan spelet också ta emot ansiktsspårningsdata i ett enda OSC-meddelande till `/tracking/face/v1`. Meddelandets enda argument är en blob på exakt 102 byte, med en byte per uttryck i Unified Expressions. Bytevärdena från 0 till 255 räknas om till intervallet från 0 till 1. OSC-modulen för ögonspårning läser de första 26 byte, medan OSC-modulen för munspårning läser resterande 76 byte. Spelet ignorerar en blob med annan längd. OSCQuery listar också `/avatar/name`, en skrivskyddad sträng med den aktuella avatarens namn, och `/avatar/avatarfullfacetracking`, ett skrivskyddat booleskt värde. Värdet är sant när avataren har ansiktsspårning och saknar synkroniserade parametrar med prefixet `v2/`, samtidigt som en OSC-modul för ögon- eller munspårning körs. Appen som skickar data kan läsa flaggan för att välja mellan att skicka en blob och att använda kanalen `/avatar/parameters/`.
-:::
+OSCQuery listar också `/avatar/name`, en skrivskyddad sträng med den aktuella avatarens namn, och `/avatar/avatarfullfacetracking`, ett skrivskyddat booleskt värde. Värdet är sant när avataren har ansiktsspårning och saknar synkroniserade parametrar vars namn börjar med `v2/` eller innehåller `/v2/`, samtidigt som en OSC-modul för ögon- eller munspårning körs. Appen som skickar data kan läsa flaggan för att välja mellan ansiktsblobben nedan och kanalen `/avatar/parameters/`.
+
+## Binärdata för ansiktsspårning [#face-blob]
+
+Spelet kan också ta emot ansiktsspårningsdata i ett enda OSC-meddelande till `/tracking/face/v1`. Meddelandets enda argument är en blob på exakt 102 byte, med en byte per uttryck i Unified Expressions. Bytevärdena 0 till 255 räknas om till intervallet 0 till 1. OSC-modulen för ögonspårning läser de första 26 byten och OSC-modulen för munspårning de återstående 76. Spelet ignorerar en blob med annan längd eller ett meddelande med fler än ett argument.

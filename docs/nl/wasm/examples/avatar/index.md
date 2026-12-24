@@ -2,14 +2,14 @@
 title: Voorbeelden voor avatars
 description: "De mogelijkheden van WASM-scripts op avatars in de huidige build en manieren om met de beperkingen om te gaan."
 tags: [wasm, examples, avatar]
-sourceHash: "86c3497fd889"
+sourceHash: "d8da6dcc54a7"
 ---
 
 Een avatarscript draait op elke client die de avatar laadt, ook bij andere spelers. Omdat avatarmodules dezelfde bindings gebruiken als props, zijn `FileStorage`, `WorldPermissions`, `WorldSettings` en `World` op avatars lege stubs. In de huidige build krijgt het hoofdobject van een avatar bovendien helemaal geen scriptcontext, waardoor elke aanroep met een toegangscontrole tot een uitzondering leidt. Lees daarom het volgende gedeelte voordat er een script voor een avatar wordt gemaakt.
 
 ## Stand van zaken in 4.0.3-Preview.2-WASM [#current-state-on-403-preview2-wasm]
 
-In de huidige build kent `CVRScriptContext` alleen een context toe aan hoofdobjecten met `CVRSpawnable` (prop) of `CVRWorld` (wereld). Het hoofdobject van een avatar (`CVRAvatar`) krijgt voor de objectcontext en de eigenaarscontext de waarde `None`. Daardoor leidt elke aanroep via een binding die een toegangscontrole uitvoert tot een `WasmAccessDeniedException`, want `None` komt met geen enkele vereiste eigenaarscontext overeen, zelfs niet met `Any`.
+In de huidige build (public-scripting, 8 december 2026, build 27217775, de stabiele release 2026.4.0 met scripting) kent `CVRScriptContext` alleen een context toe aan hoofdobjecten met `CVRSpawnable` (prop) of `CVRWorld` (wereld). Het hoofdobject van een avatar (`CVRAvatar`) krijgt voor de objectcontext en de eigenaarscontext de waarde `None`. Daardoor leidt elke aanroep via een binding die een toegangscontrole uitvoert tot een `WasmAccessDeniedException`, want `None` komt met geen enkele vereiste eigenaarscontext overeen, zelfs niet met `Any`.
 
 Dit geldt voor alle API-elementen van Unity behalve `Debug.Log*`, `Object.ToString` en `Object.GetHashCode`. Aanroepen zoals `transform.position`, `Time.time` en `GetComponent` leiden dus tot een uitzondering, net als CVR-aanroepen met een toegangscontrole, zoals `Player.GetUsername`, `LocalPlayer.Respawn` en `Avatar.SetCollisionExcludeLayers`. Omdat objecten binnen de avatar niet als onderdeel van de scope `Self` gelden, weigert de toegangscontrole ook schrijfacties op eigen onderliggende objecten, zoals `GameObject.SetActive`. `WasmUtils.GetOwnerContext()` geeft `None` terug in plaats van `Self` of `Other`.
 
@@ -29,7 +29,7 @@ Met `WasmUtils.GetOwnerContext()` kan het script de speler die de avatar draagt 
 
 ## Niet-beschikbare functies [#what-avatar-scripts-cannot-do]
 
-Omdat `FileStorage`, `WorldPermissions`, `WorldSettings` en `World` voor avatars geen bindings hebben, blijven aanroepen naar die typen zonder effect of melding. Ook Unity-typen die voorbehouden zijn aan werelden (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) zijn op avatars niet beschikbaar.
+Omdat `FileStorage`, `WorldPermissions`, `WorldSettings` en `World` voor avatars geen bindings hebben, blijven aanroepen naar die typen zonder effect of melding. Ook Unity-typen die voorbehouden zijn aan werelden (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) zijn op avatars niet beschikbaar. De proplinker bevat wel één overload van `Graphics.DrawMeshInstanced` en `RenderParams.lightProbeProxyVolume`, maar aanroepen daarvan leiden op avatars door de toegangscontrole tot een uitzondering. Hetzelfde geldt voor de namen uit Unity 2022 die nu in props werken, zoals `Rigidbody.velocity` en `PhysicMaterial`.
 
 De scopecontrole weigert wijzigingen aan objecten buiten de hiërarchie van het eigen hoofdobject. Een avatarscript ontvangt ook nooit `OnWorldPermissionsChanged`, omdat die gebeurtenis alleen in wereld-VM's optreedt.
 

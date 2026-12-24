@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "Steuert über animierbare Slots die Materialeigenschaften eines oder mehrerer Renderer und unterstützt bis zu 16 Materialien pro Komponente."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "832fd6a703a7"
+sourceHash: "ae755ef83581"
 ---
 
 Der CVR Material Driver stellt 16 animierbare Slots mit jeweils vier Float-Werten bereit. Da sich jeder Slot an eine einzelne Eigenschaft eines Renderer-Materials binden lässt, kann eine Animation gezielt ein Material eines Meshes steuern, selbst wenn mehrere seiner Materialien denselben Shader verwenden.
@@ -44,9 +44,7 @@ Bei jedem `Update` erhält jeder verbleibende Eintrag die Werte des zugehörigen
 
 Das Spiel schreibt direkt in das gemeinsam genutzte Material des Renderers und vermeidet so die separate Kopie pro gesteuertem Renderer, die ein Zugriff über `Renderer.materials` anlegen würde. Dadurch wirken sich Änderungen auch auf andere Renderer desselben Inhalts aus, sofern sie dieses Material verwenden.
 
-:::note[Vorschau in public-nightly]
-Seit Build 26961388 (2026-11-27) erhalten geladene Avatare und Props nur noch unter bestimmten Bedingungen eigene Materialkopien. Ist die experimentelle Einstellung `ExperimentalContentFilterMinimalInstancing` aktiv, was standardmäßig der Fall ist, legt das Spiel nur dann eine Kopie an, wenn das Material eine Render-Textur verwendet, der Inhalt ein Lua- oder WASM-Skript enthält oder der Inhaltsfilter des betrachtenden Spielers die Shader des Inhalts ersetzt. Alle übrigen Materialien bleiben gemeinsam genutzte Material-Assets aus dem Bundle, auf die jede geladene Kopie desselben Avatars oder Props zugreift. Da der CVR Material Driver in das gemeinsam genutzte Material schreibt, können die gesetzten Werte bei allen Kopien dieses Avatars oder Props in der Instanz sichtbar werden, auch wenn der Animator die Werte nur bei einer einzelnen Kopie steuert.
-:::
+Ob geladene Avatare und Props eigene Materialkopien erhalten, hängt vom jeweiligen Material und Inhalt ab. Bei der standardmäßig aktiven experimentellen Einstellung `ExperimentalContentFilterMinimalInstancing` wird ein Material nur kopiert, wenn es eine Render-Textur verwendet, wenn der Inhalt ein Lua- oder WASM-Skript enthält oder wenn der Inhaltsfilter des Betrachters seine Shader ersetzt. Alle übrigen Materialien bleiben gemeinsam genutzte Assets aus dem Bundle, die jede geladene Kopie desselben Avatars oder Props verwendet. Daher können die vom Material Driver gesetzten Werte an jeder Kopie dieses Avatars oder Props in der Instanz sichtbar werden. Vor 2026.4.0 hatte jede geladene Kopie eigene Materialien, sodass sich die Werte nur auf die vom jeweiligen Animator gesteuerte Kopie auswirkten.
 
 ## Verwandte Themen [#related]
 

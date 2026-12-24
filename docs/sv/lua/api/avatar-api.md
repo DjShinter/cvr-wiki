@@ -3,7 +3,7 @@ title: "AvatarAPI"
 description: "Den globala variabeln AvatarAPI och Avatar-objektet ger åtkomst till avatarens ID, höjd, ben i den humanoida riggen, Animator-parametrar och avatarbild."
 tags: [lua, api, avatar]
 source: "ABI_RC.API.Avatar (Assembly-CSharp.dll)"
-sourceHash: "09544e088ea5"
+sourceHash: "0be8ec55795d"
 ---
 
 Den globala variabeln `AvatarAPI` ger åtkomst till två avatarer. `AvatarAPI.LocalAvatar` är den lokala spelarens avatar, medan `AvatarAPI.CurrentAvatar` är avataren där skriptet körs. Ett [Avatar-objekt](#avatar) ger skriptet tillgång till avatarens ID, höjd, ben i den humanoida riggen och Animator-parametrar samt möjlighet att begära avatarbilden. [Avatarhändelser](./events#avatar-events) beskriver återanropen vid inläsning och borttagning av avatarer.
@@ -58,9 +58,7 @@ Ett `Avatar`-objekt kan hämtas via `AvatarAPI` eller via egenskapen `Player.Ava
 
 `SetParameter` följer samma regler som andra [skrivmetoder för parametrar](/avatars/parameter-setters/), så försök att ändra skrivskyddade [kärnparametrar](/avatars/animator-parameters/) som `MovementX` och `GestureLeft` ignoreras utan felmeddelande. När anropet gäller den lokala spelarens avatar går det via `PlayerSetup.ChangeAnimatorParam`, så att synkroniserade parametrar når andra spelare och AAS-menyn uppdateras. Gäller anropet en annan spelares avatar ändras värdet bara i den lokala klienten.
 
-:::note[Kommer i public-nightly]
-Från och med build 27075534 (2026-12-02) får `SetParameter` ingen effekt på flyttalsparametrar, heltalsparametrar eller booleska parametrar om värdet är detsamma som spelet senast skrev till parametern. Det gäller även om parametern däremellan har ändrats direkt i Animator, till exempel med en skrivmetod på `Animator` från Lua. Utlösarparametrar är undantagna och aktiveras vid varje anrop. Om en upprepad skrivning av samma värde behöver få effekt ska parametern bara ändras på ett av de två sätten. Mer information finns under [Skrivning till parametrar](/avatars/parameter-setters/).
-:::
+`SetParameter` har ingen effekt på flyttalsparametrar, heltalsparametrar eller booleska parametrar om värdet är detsamma som spelet senast skrev till parametern. Det gäller även om parametern däremellan har ändrats direkt i Animator, till exempel med en skrivmetod på `Animator` från Lua. Utlösarparametrar är undantagna och aktiveras vid varje anrop. Om en upprepad skrivning av samma värde behöver få effekt ska parametern bara ändras på ett av de två sätten. Mer information finns under [Skrivning till parametrar](/avatars/parameter-setters/).
 
 Åtkomstkontrollen tillåter alla skripttyper oavsett ägare, så även världs- och propskript kan ändra parametrar på den lokala spelarens avatar.
 

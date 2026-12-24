@@ -3,12 +3,12 @@ title: "プロップスクリプトの実装ガイド"
 description: "CVR の WASM プロップスクリプトで使える API とその制約を示し、視点に合わせた照準、クリックの検出、レイキャスト、オーナー専用の処理、状態の同期の実装例を紹介します。"
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "3d8b09ce8629"
+sourceHash: "ed310eb22145"
 ---
 
 プロップスクリプトでは、プロップ用リンカーを通じて物理クエリ、`Camera.main`、`Player.GetViewPoint()`、`CVR.CVRInput`、`Networking` を使えます。入力を扱う際は、`UnityEngine.Input` で読み取ってもエラーが出ずに `0` や `false` が返り、ゲームから `OnMouse*` イベントも配信されない点に注意が必要です。狙う方向は `Camera.main` から求め、カメラが取得できなければ `GetViewPoint()` で補います。クリックは `CVRInput.InteractRight`（デスクトップではマウスの左ボタン）と `CVRInput.GripRight`（同じく右ボタン）で検出し、`WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` を満たす場合に限って処理します。
 
-このページの内容はすべて、現行のゲームビルド（public-scripting、2026-11-28、ビルド 27001621）と CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）で確認済みです。アバタースクリプトも同じプロップ用リンカーを使うので、表の「ワールド専用」列はアバターにも当てはまります。一方、現行ビルドではアバタースクリプトにオーナーコンテキストが割り当てられず、アクセスチェックを伴うメンバーはすべて例外をスローするため、「プロップで使える機能」列のほとんどはアバターでは動作しません。Unity のメンバーでアクセスチェックを伴わないのは `Debug.Log*`、`Object.ToString`、`Object.GetHashCode` だけです。CVR 側でアバタースクリプトから使えるのは、アクセスチェックのない CVR のゲッターと `Networking`、`WasmUtils.GetOwnerContext` に限られます（[権限](/wasm/permissions/)のアバターのオーナーに関する注意事項を参照）。
+このページの内容はすべて、現行のゲームビルド（public-scripting 2026-12-08、ビルド 27217775、スクリプティング対応の安定版 2026.4.0）と CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）で確認済みです。アバタースクリプトも同じプロップ用リンカーを使うので、表の「ワールド専用」列はアバターにも当てはまります。一方、現行ビルドではアバタースクリプトにオーナーコンテキストが割り当てられず、アクセスチェックを伴うメンバーはすべて例外をスローするため、「プロップで使える機能」列のほとんどはアバターでは動作しません。Unity のメンバーでアクセスチェックを伴わないのは `Debug.Log*`、`Object.ToString`、`Object.GetHashCode` だけです。CVR 側でアバタースクリプトから使えるのは、アクセスチェックのない CVR のゲッターと `Networking`、`WasmUtils.GetOwnerContext` に限られます（[権限](/wasm/permissions/)のアバターのオーナーに関する注意事項を参照）。
 
 ## スタブの戻り値とアクセス拒否時の例外 [#what-does-nothing-means]
 
@@ -26,7 +26,8 @@ sourceHash: "3d8b09ce8629"
 | `UnityEngine.RaycastHit` | `point`、`normal`、`distance`、`collider`、`transform`、`rigidbody`、`articulationBody`、`triangleIndex`、`barycentricCoordinate`、`textureCoord`、`textureCoord2`、`lightmapCoord`。それぞれホスト呼び出しが発生します。 | | |
 | `UnityEngine.Camera` | `Camera.main`、`Camera.current`、`Camera.allCameras`、すべてのゲッター、`ScreenPointToRay`、`ViewportPointToRay`、`WorldToScreenPoint` などの変換メソッド。セッターは自分のプロップ内のカメラにだけ使えます。 | `Render`、`RenderWithShader`、`RenderToCubemap`、`CopyFrom`、コマンドバッファー | `CVR.CVRCamera`（[CVR のカメラ](/wasm/api/cvr-camera/)を参照） |
 | `UnityEngine.Transform`、`GameObject` | シーン内の任意のオブジェクトの読み取り（`position`、`rotation`、`forward`、`parent`、`Find`、`activeSelf`、`GetComponent`）。自分のプロップ内のオブジェクトへの書き込み（`position`、`SetActive`、`SetParent`）。 | `Object.Instantiate`、`GameObject.AddComponent`、`new GameObject()` | |
-| コンストラクター | 値や補助オブジェクトの作成（`new MaterialPropertyBlock()`、`new Keyframe(...)`、`new AnimationCurve(...)`、`new Gradient()`、`new NavMeshPath()`） | `new Material(...)`、`new Mesh()`、すべての `new Texture2D(...)`、`new PhysicMaterial(...)`（現在はどこにもバインドされていません）、`new RenderTexture(...)`、`new Texture3D(...)`、`new Cubemap(...)`、`new AnimationClip()`、`new GameObject()`。スタブに置き換えられたコンストラクターはハンドル `0` を持つオブジェクトを返します。null ではありませんが、実際のオブジェクトは参照していません。 | |
+| コンストラクター | 値や補助オブジェクトの作成（`new MaterialPropertyBlock()`、`new Keyframe(...)`、`new AnimationCurve(...)`、`new Gradient()`、`new NavMeshPath()`）。ゲーム側の Unity 2022 の互換インポートにより、`new PhysicMaterial(...)` と引数が 8 個の `new Texture2D(...)` オーバーロードも使えます。 | `new Material(...)`、`new Mesh()`、それ以外のすべての `new Texture2D(...)`、`new RenderTexture(...)`、`new Texture3D(...)`、`new Cubemap(...)`、`new AnimationClip()`、`new GameObject()`。スタブに置き換えられたコンストラクターはハンドル `0` を持つオブジェクトを返します。null ではありませんが、実際のオブジェクトは参照していません。 | |
+| `UnityEngine.Rigidbody` | シーン内の任意の剛体の読み取り。`velocity`、`drag`、`angularDrag` の呼び出しは、ゲーム側で Unity 6 の `linearVelocity`、`linearDamping`、`angularDamping` にそれぞれ渡されます。書き込みと `AddForce` は、スクリプトが属するプロップ内の剛体に使えます。 | | `linearVelocity`、`linearDamping` などの Unity 6 の名前（CCK モジュールに含まれていないため、使うとコンパイルに失敗します） |
 | `UnityEngine.Animator` | シーン内の任意の Animator に対する `GetFloat`、`GetBool`、`GetInteger`。プロップ内の Animator に対する `SetFloat`、`SetBool`、`SetTrigger`。 | | |
 | `UnityEngine.Input` | | すべてのメンバー。`0`、`false`、空文字列のいずれかを返します。 | |
 | `CVR.CVRInput` | すべての読み取り（`InteractRight`、`GripRight`、`Movement`、`Look`、`GetButtonDown`、`WasButtonDown`）。注意事項は [CVR の入力](/wasm/api/cvr-input/)を参照してください。 | `Set*` メソッドが変更するのは自分のコピーだけです。 | |

@@ -1,9 +1,9 @@
 ---
 title: "CVR Video Player"
-description: "Maailmojen ja propien verkossa synkronoitu videosoitin, jossa on soittolistat, sisäänrakennettu käyttöliittymä, useita äänitiloja ja toistotapahtumia."
+description: "Maailmojen ja propien verkossa synkronoitu videosoitin. Soittolistat, sisäänrakennettu käyttöliittymä, äänitilat, toistotapahtumat, katselun aloitus, luotettujen URL-osoitteiden säännöt, dekooderit ja ohjausoikeudet."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "41ad1fa5f090"
+sourceHash: "22e5cf555604"
 ---
 
 CVR Video Player on maailmoissa ja propeissa käytettävä synkronoitu videosoitin, joka renderöi videokuvan RenderTextureen ja voi näyttää sisäänrakennetun videokirjaston käyttöliittymän. Soittimen äänitilat ovat Direct, Audio Source ja Room Scale. Soitin laukaisee UnityEvent-tapahtuman toiston alkaessa, päättyessä tai siirtyessä tauolle sekä URL-osoitteen vaihtuessa.
@@ -25,13 +25,9 @@ Propissa voi olla enintään yksi videosoitin, sillä peli poistaa ylimääräis
 | `ProjectionTexture` | `RenderTexture` | ei asetettu | Tekstuuri, johon kuva piirretään. Voit luoda tekstuurin Inspectorin Create Sample Render Texture -painikkeella. Soitin sovittaa kuvan tekstuurin kuvasuhteeseen ja lisää tarvittaessa mustat reunat. |
 | `subtitleTextComponents` | `List<Text>` | tyhjä | CCK:n kenttä tekstityksen tekstikomponenteille. Nykyinen peliversio näyttää tekstitykset omassa käyttöliittymässään, eikä siinä ole vastaavaa kenttää. |
 
-:::note[Tulossa public-nightly-haaraan]
-Buildista 27128313 (2026-12-03) alkaen `localPlaybackSpeed` vaikuttaa toistoon myös VLC-dekooderia käytettäessä. Aiemmin VLC hyväksyi nopeusasetuksen vain, jos se vastasi jo käytössä olevaa nopeutta, joten video toistui normaalinopeudella. Kumpikin dekooderi jättää nyt nopeuden ennalleen, jos pyydetty arvo poikkeaa nykyisestä enintään 0,005. VLC käyttää nyt toistokohtaan siirtyessään tarkkaa tilaa nopean tilan sijaan.
-:::
+`localPlaybackSpeed` toimii kummallakin dekooderilla. Peli jättää nopeuden ennalleen, jos pyydetty arvo poikkeaa nykyisestä enintään 0,005. VLC-dekooderi käyttää toistokohtaan siirtyessään tarkkaa tilaa nopean tilan sijaan. Ennen versiota 2026.4.0 VLC ohitti nopeusasetuksen ja toisti videon normaalinopeudella.
 
-:::note[Tulossa public-nightly-haaraan]
-Buildista 27128313 (2026-12-03) alkaen soitin odottaa katselun alkaessa pelipalvelimen vastausta synkronointipyyntöön, jos Network Sync on käytössä. Jos palvelin hylkää pyynnön, soitin aloittaa paikallisen toiston aiemmin asetetusta URL-osoitteesta. Kun video pannaan tauolle, soitin lähettää toistokohdan heti instanssille, jos kyseessä ei ole suora lähetys. Soitin lähettää toistokohdan heti myös, jos synkronointi siirtää sitä tauon aikana. Korjattuaan synkronointieron vaihtamalla toistokohtaa soitin odottaa viisi sekuntia ennen seuraavaa vastaavaa korjausta.
-:::
+Kun Network Sync on käytössä, soitin ei toista aiemmin asetettua URL-osoitetta heti katselun alkaessa, vaan odottaa pelipalvelimen vastausta synkronointipyyntöön. Jos palvelin hylkää pyynnön, soitin aloittaa toiston kyseisestä osoitteesta paikallisesti. Kun video pannaan tauolle, soitin lähettää toistokohdan heti instanssille, jos kyseessä ei ole suora lähetys. Soitin lähettää toistokohdan heti myös, jos synkronointi siirtää sitä tauon aikana. Korjattuaan synkronointieron vaihtamalla toistokohtaa soitin odottaa viisi sekuntia ennen seuraavaa vastaavaa korjausta.
 
 ## Ääni [#audio]
 
@@ -73,9 +69,7 @@ Määritä käynnistyksen yhteydessä automaattisesti toistettava video valitsem
 | `pausedPlayback` | Toisto keskeytetään. |
 | `setUrl` | Uusi URL-osoite asetetaan. |
 
-:::note[Tulossa public-nightly-haaraan]
-Buildista 27128313 (2026-12-03) alkaen video jää tauolle, jos sen lataus valmistuu soittimen ollessa tauolla. Silloin soitin laukaisee tapahtuman `pausedPlayback` tapahtuman `startedPlayback` sijaan, ja VLC-dekooderia käytettäessä videon ääni kuuluu vasta toiston käynnistyessä.
-:::
+Video jää tauolle, jos sen lataus valmistuu soittimen ollessa tauolla. Soitin laukaisee tällöin tapahtuman `pausedPlayback` tapahtuman `startedPlayback` sijaan. VLC-dekooderilla ääni kuuluu vasta, kun toisto käynnistyy.
 
 Pelissä on lisäksi tekstitysrivin vaihtuessa laukeava `subtitleChange`-tapahtuma, joka puuttuu vielä CCK-komponentista. Sisältösuodatin tekee UnityEvent-tarkistukset kaikille tapahtumille.
 
@@ -91,14 +85,74 @@ UnityEvent-tapahtumista voi kutsua CCK:n metodeja `Play()`, `Pause()`, `Previous
 | `SetMaxResolution(int)` | Rajoittaa videovirran tarkkuutta (144:stä 1440:een ja sitä suurempiin tarkkuuksiin, oletus 720p). |
 | `SetYTAudioOnly(bool)` | Valitsee pelkän äänen sisältävät virrat. |
 | `SetBuiltinWhitelistUrl(string)` | Asettaa URL-osoitteen, jos se on sisäisessä sallittujen osoitteiden luettelossa. Muuten kutsu epäonnistuu. |
-| `SetControlPermission(permission)` | Määrittää, kuka voi ohjata soitinta (`ControlPermission`). |
+| `SetControlPermission(permission)` | Määrittää, kuka voi ohjata soitinta. Katso [Ohjausoikeus](#control-permission). Metodia ei voi kutsua CCK:sta eikä Luasta. |
 | `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | Palauttavat soittimen tilatietoja. Useimmat palauttavat arvon `null`, kunnes soitin on alustettu. |
 
-Peli rajoittaa URL-osoitteen paikallisen asettamisen enintään 10 kutsuun 20 sekunnissa. Jos URL-osoite ei ole osoitekäytännön mukaan luotettu, soitin pyytää käyttäjältä vahvistuksen ennen toiston aloittamista.
+Peli rajoittaa URL-osoitteen paikallisen asettamisen enintään 10 kutsuun 20 sekunnissa ja hylkää yli 2 000 merkin URL-osoitteet. Toiston välitön aloitus riippuu katsojan [Auto Play -asetuksesta](#trusted-urls-and-auto-play).
+
+## Katselu [#watching]
+
+Katselu aloitetaan erikseen kullekin pelaajalle ja videosoittimelle. Ennen katselun alkamista soitin ei lataa eikä toista sisältöä, mutta seuraa silti instanssin URL-osoitetta ja toistotilaa. Play ja Pause tallentavat vain toistotilan, jos katselu ei ole käynnissä.
+
+Kun videosoitin käynnistyy, katselu alkaa automaattisesti, jos katsojan yleinen asetus sallii sen kyseiselle sisältötyypille. Oletusarvoisesti asetus on käytössä maailman videosoittimille ja pois käytöstä propien videosoittimille, joten propin soitin pysyy hiljaa, kunnes katsoja napsauttaa sen käyttöliittymässä Watch. Myös URL-osoitteen asettaminen itse aloittaa katselun. Pelin komponentissa on kenttä `watchByDefault` (oletusarvo `true`), jolla automaattisen aloituksen voisi estää. CCK ei serialisoi kenttää, joten julkaistut soittimet noudattavat aina katsojan asetusta.
+
+## Luotetut URL-osoitteet ja Auto Play [#trusted-urls-and-auto-play]
+
+Soitin toistaa URL-osoitteen kysymättä lupaa vain, kun katsoja luottaa sen palvelinnimeen. Yleisten asetusten Auto Play määrittää, mitkä palvelinnimet katsotaan luotetuiksi.
+
+| Auto Play | Arvo | Toiminta |
+|---|---|---|
+| Only Trusted URLs | `0` (oletus) | Toisto alkaa heti, jos palvelinnimi on katsojan luotettujen luettelossa tai pelin sisäisessä luettelossa. Muuten soitin pyytää luvan. |
+| Always Ask | `1` | Soitin pyytää luvan jokaiselle URL-osoitteelle. |
+| Always Allow | `2` | Kaikki URL-osoitteet toistetaan kysymättä. Jos palvelinnimi ei ole luotettu, HUD näyttää sen. |
+
+Lupapyyntö näyttää koko URL-osoitteen ja sen ladanneen pelaajan sekä soittimen käyttöliittymässä että valikon ilmoituksessa, joka näkyy 60 sekuntia. Valitse Watch tai Deny. Deny lopettaa kyseisen soittimen katselun. Itse kirjoitettu osoite ohittaa lupapyynnön, toisin kuin soittolistalta tuleva osoite. Jokaisen URL-osoitteen on käytettävä jotakin protokollista `http`, `https`, `rtsp`, `rtspt` tai `rtmp`.
+
+Pelin sisäinen luettelo sisältää palvelinnimet `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `kick.com` ja `mixcloud.com`. `SetBuiltinWhitelistUrl` tarkistaa vain tämän luettelon.
+
+### Luotettujen palvelinnimien merkintätapa [#trusted-host-syntax]
+
+Peli tallentaa luotetut palvelinnimet asetukseen. Siihen lisätään myös videosoittimen lupapyynnössä luotetuiksi merkityt nimet. Peli muuntaa URL-osoitteen ensin pieniksi kirjaimiksi ja vertaa kutakin luettelon merkintää vain palvelinnimeen. Osoitteen polkua ei vertailla.
+
+| Merkintä | Vastaavuus |
+|---|---|
+| `example.com` | Täsmälleen kyseinen palvelinnimi. Kirjoita se pienillä kirjaimilla. |
+| `*.example.com` | `example.com` ja kaikki sen aliverkkotunnukset. Muualla oleva `*` vastaa mitä tahansa merkkijonoa. |
+| `^media[0-9]+\.example\.com$` | Kirjainkoosta riippumaton säännöllinen lauseke. Tätä tulkintaa käytetään, kun merkintä alkaa merkillä `^` ja päättyy merkkiin `$`. |
+
+Asetus tallennetaan JSON-merkkijonoluettelona. Jos muokkaat luetteloa käsin, kirjoita säännöllisen lausekkeen kenoviiva kaksinkertaisena. Vain istunnon ajaksi sallitut palvelinnimet unohtuvat, kun liityt toiseen instanssiin. Nykyisessä peliversiossa ei ole estoluetteloa, joten Auto Play -säännöt koskevat kaikkia palvelinnimiä, joita ei ole merkitty luotetuiksi.
+
+## Ohjausoikeus [#control-permission]
+
+Synkronoidun soittimen ohjausoikeus (`VideoPlayerLockOption`) määrää, kuka voi ohjata soitinta. Pelaajat valitsevat tason soittimen käyttöliittymässä, ja pelipalvelin päättää tarjolla olevat tasot ja kunkin pelaajan oman tason. Valitse enintään oman tasosi mukainen taso. Valinta on mahdollinen vain, jos oma tasosi on vähintään nykyisen ohjausoikeuden tasolla.
+
+| Arvo | Nimi |
+|---|---|
+| `1` | Everyone (oletus) |
+| `2` | Group Members |
+| `4` | Instance Creator |
+| `8` | Prop Spawner |
+| `16` | Group Moderators |
+| `32` | Instance Moderators |
+| `64` | CVR Staff |
+
+Pelin komponentissa ovat edelleen `ControlPermission` ja `SetControlPermission`. CCK 4.0.2 poisti CCK:n `ControlPermission`-luettelotyypin, ja samalla Lua menetti pääsyn kumpaankin jäseneen, joten ohjausoikeutta ei voi asettaa sisällöstä. Katso [CCK 4.0.2:n Lua-muutosloki](/lua/changelog/cck-4-0-2).
+
+## Dekooderit [#decoders]
+
+Katsoja valitsee dekooderin Video Decoder -asetuksella. Vaihtoehdot ovat AVPro (`0`, oletus), VLC (`1`) ja Disabled (`2`). Disabled poistaa kaikki videosoittimet latauksen yhteydessä. Videosoitin lukee asetuksen käynnistyessään, joten muutos koskee vain sen jälkeen latautuvia soittimia. Kaksi käynnistysparametria ohittaa dekooderivalinnan kaikilta kyseisen tietokoneen käyttäjiltä, ellei asetus ole Disabled.
+
+| Käynnistysparametri | Vaikutus |
+|---|---|
+| `--force-avpro` | Käyttää aina AVProta. |
+| `--force-libvlc` | Käyttää aina VLC:tä. |
+| `--disable-videoplayers` | Poistaa kaikki videosoittimet kuten Disabled. |
+
+[Linux](/linux)-sivu kertoo, milloin VLC on parempi valinta. Koska katsoja valitsee dekooderin, testaa soitin kummallakin.
 
 ## Tuetut mediamuodot [#supported-media]
 
-Soitin käyttää toistoon AVPro Videota, jonka [luettelosta käyvät ilmi tuetut mediamuodot ja koodekit](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html).
+AVProta käytettäessä formaatit ja koodekit löytyvät [AVPron tukemien mediamuotojen luettelosta](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html). VLC:tä käyttävillä katsojilla tuki määräytyy libVLC:n mukaan.
 
 ## Aiheesta lisää [#related]
 
@@ -106,4 +160,4 @@ Aiheeseen liittyvät komponentit ovat [CVR World](cvr-world), [CVR Audio Materia
 
 ## Lähde [#source]
 
-Toteutukseen liittyvät luokat `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` ja `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` ovat kokoonpanossa `Assembly-CSharp.dll`.
+Toteutukseen liittyvät luokat `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyManager`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyEntry` ja `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` ovat kokoonpanossa `Assembly-CSharp.dll`.

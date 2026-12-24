@@ -3,7 +3,7 @@ title: "Ranuras de sustitución y capas"
 description: "Nombres de las ranuras de sustitución de clips del Animator (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), constantes con los nombres de las capas y efecto de los emotes clásicos en las capas de las manos."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "3271920252fd"
+sourceHash: "70408c688bcd"
 ---
 
 Para reproducir un emote, cambiar de estado o animar al avatar cuando se sienta o muere, el juego busca nombres concretos de ranuras de sustitución en el `AnimatorOverrideController` del avatar. También identifica cuatro capas del Animator por su nombre. Durante un emote clásico, el peso de las capas `LeftHand` y `RightHand` baja a `0` para evitar que las animaciones de las manos interfieran con el emote.
@@ -44,17 +44,18 @@ El menú también toma los nombres de los clips de sustitución como etiquetas m
 
 ### `LocSitting` [#locsitting]
 
-`CVRSeat` usa esta ranura cuando el asiento proporciona una animación personalizada para la posición sentada. `PlayerSetup.SetSittingAnimation(AnimationClip clip)` asigna el clip a la ranura mediante la llamada siguiente.
+`CVRSeat` usa esta ranura cuando un asiento proporciona una animación personalizada para sentarse (su `overrideAnimation`). Cuando cambia el asiento que ocupa un jugador, `PlayerBase.SetSeat` aplica la animación:
 
 ```csharp
-base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
+if (overrideAnimation != null)
+    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
+else
+    AnimatorManager.RestoreOverrideAnimation("LocSitting");
 ```
 
-Esta ranura solo sirve para asignar una animación de sustitución, ya que el controlador de serie no incluye un clip predeterminado con ese nombre.
+La animación se aplica a todas las copias del avatar, de modo que los demás jugadores también la ven. Las copias remotas identifican el asiento a partir del indicador que señala si el jugador está sentado y del padre de movimiento al que está vinculado. Si el avatar se carga o se sustituye mientras el jugador sigue sentado, el juego vuelve a aplicar el clip. Antes de 2026.4.0, la animación del asiento solo se aplicaba a la copia local del avatar.
 
-:::note[Próximamente en public-nightly]
-Desde la compilación 27075534 (2026-12-02), el juego asigna la animación personalizada del asiento a `LocSitting` tanto en el avatar local como en las copias remotas, de modo que los demás jugadores también la ven. Si el avatar se carga o se cambia mientras el jugador sigue en el asiento, el juego vuelve a asignar esa animación.
-:::
+El controlador de serie no tiene un clip predeterminado con ese nombre. La ranura solo existe como destino de sustitución.
 
 ### `Emote3` (animación de muerte) [#emote3-death-animation]
 

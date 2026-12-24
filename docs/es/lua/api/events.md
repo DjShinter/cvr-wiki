@@ -3,7 +3,7 @@ title: "Eventos"
 description: "Callbacks de Lua que reciben los eventos de MonoBehaviour de Unity y los eventos del juego de ChilloutVR."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "e488b9d20509"
+sourceHash: "c58439b4a9af"
 ---
 
 Para responder a un evento, se define una función global con su mismo nombre, de modo que el juego pueda invocarla cuando ocurra. Los eventos del juego abarcan los jugadores, los avatares, la conexión con la instancia, los props y los cambios de modo de VR. Los de Unity llegan al script a través del componente `CVRLuaClientBehaviour` y solo se disparan mientras el componente está activo y habilitado.
@@ -28,9 +28,7 @@ Las funciones de evento deben ser globales y quedan excluidas de las llamadas en
 | `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Argumentos: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Al cargarse el avatar de un jugador remoto. |
 | `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Argumentos: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Al retirarse el avatar de un jugador remoto. |
 
-:::note[Próximamente en public-nightly]
-Desde la versión con ID de compilación 27128313 (2026-12-03), un avatar remoto permanece inactivo mientras el juego espera la primera pose de quien lo lleva y los ajustes del avatar. `OnRemotePlayerAvatarLoaded` solo se dispara cuando termina esa espera. Si durante la espera llega un conjunto completo de parámetros sincronizados, antes de disparar el evento el juego comprueba si el conjunto coincide con la distribución de los parámetros sincronizados del avatar y solo lo aplica si coincide. Por tanto, el evento por sí solo no confirma que los parámetros se hayan sincronizado.
-:::
+Un avatar remoto permanece inactivo mientras el juego espera la primera pose de quien lo lleva y los ajustes del avatar. `OnRemotePlayerAvatarLoaded` solo se dispara cuando termina esa espera. Si durante la espera llega un conjunto completo de parámetros sincronizados, antes de disparar el evento el juego comprueba si el conjunto coincide con la distribución de los parámetros sincronizados del avatar y solo lo aplica si coincide. Por tanto, el evento por sí solo no confirma que los parámetros se hayan sincronizado.
 
 ### Eventos de instancia [#instances-events]
 
