@@ -1,6 +1,6 @@
 {
   "type": "UnityEngine.AudioSource",
-  "summary": "Plays AudioClips in the scene. Scripts start, stop and seek it, change volume and pitch, and shape its 3D falloff. World and prop scripts use it the same way, as long as the source belongs to your own content.",
+  "summary": "Plays AudioClips in the scene. Scripts start, stop and seek it, change volume and pitch, and shape its 3D falloff. World and prop scripts use it the same way, as long as the source belongs to your own content, except that only world scripts can set `priority` and `spatialize`.",
   "example": {
     "title": "Prop jukebox with a song list",
     "target": "prop",
@@ -71,7 +71,7 @@
     "PlayClipAtPoint": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class WorldChime : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = \"Ring the bell\";\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        AudioSource.PlayClipAtPoint(songs[0], transform.position + Vector3.up, 1f);\n    }\n}\n",
-      "explanation": "The static `PlayClipAtPoint` spawns a temporary source at a position and removes it when the clip ends. Reach for it for one off sounds when you have no AudioSource; the `speaker` field is not used in the script.",
+      "explanation": "The static `PlayClipAtPoint` spawns a temporary source at a position and removes it when the clip ends. The game counts that source as world audio when a world script plays it and as prop audio when a prop script does. Reach for it for one off sounds when you have no AudioSource; the `speaker` field is not used in the script.",
       "combine": [
         "UnityEngine.AudioSource.PlayOneShot",
         "UnityEngine.Transform.position"
@@ -277,9 +277,9 @@
       ]
     },
     "priority": {
-      "target": "prop",
+      "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ImportantSound : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.priority = 32;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.priority = speaker.priority == 32 ? 200 : 32;\n        label.text = \"Priority \" + speaker.priority;\n    }\n}\n",
-      "explanation": "`priority` goes from 0 (most important) to 256. When too many sources play, the low priority ones are culled first, so give alarms a low number.",
+      "explanation": "`priority` goes from 0 (most important) to 256. When too many sources play, the low priority ones are culled first, so give alarms a low number. Only world scripts can set it. The game gives the world's audio sources priority 64 when the world loads and doesn't reset it later, so the value your world script sets stays. In prop scripts the setter is not bound and does nothing, while reading `priority` still works. Avatar scripts throw on both, like every member with an access check.",
       "combine": [
         "UnityEngine.AudioSource.isVirtual"
       ]
@@ -343,9 +343,9 @@
       ]
     },
     "spatialize": {
-      "target": "prop",
+      "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SpatializerOn : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.spatialBlend = 1f;\n        speaker.spatialize = true;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void Report()\n    {\n        label.text = speaker.spatialize ? \"Spatializer on\" : \"Spatializer off\";\n    }\n}\n",
-      "explanation": "`spatialize` routes the source through the spatializer plugin, giving head related 3D audio when one is active.",
+      "explanation": "`spatialize` routes the source through the spatializer plugin, giving head related 3D audio when one is active. Only world scripts can set it. In prop scripts the setter is not bound and does nothing, so read `spatialize` there instead. The game already switches it on for every avatar and prop audio source when the content loads. Avatar scripts throw on both, like every member with an access check.",
       "combine": [
         "UnityEngine.AudioSource.spatializePostEffects",
         "UnityEngine.AudioSource.spatialBlend"
@@ -353,25 +353,27 @@
     },
     "spatializePostEffects": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PostFxSpatial : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.spatialize = true;\n        speaker.spatializePostEffects = true;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void Report()\n    {\n        label.text = \"Post effects: \" + speaker.spatializePostEffects;\n    }\n}\n",
-      "explanation": "`spatializePostEffects` applies the spatializer after the filter components instead of before. It only matters together with `spatialize`.",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PostFxSpatial : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.spatializePostEffects = true;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void Report()\n    {\n        string state = speaker.spatialize ? \"Spatializer on\" : \"Spatializer off\";\n        label.text = state + \", post effects: \" + speaker.spatializePostEffects;\n    }\n}\n",
+      "explanation": "`spatializePostEffects` applies the spatializer after the filter components instead of before. It only matters while `spatialize` is on. A prop script can read `spatialize` but not set it, and the game already switched it on for the prop's audio sources when the prop loaded, so the report shows both.",
       "combine": [
         "UnityEngine.AudioSource.spatialize"
       ]
     },
     "GetSpatializerFloat": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SpatializerParam : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.spatialize = true;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void Report()\n    {\n        if (speaker.GetSpatializerFloat(0, out float value))\n            label.text = \"Parameter 0 = \" + value;\n        else\n            label.text = \"No spatializer parameter\";\n    }\n}\n",
-      "explanation": "`GetSpatializerFloat` reads a numbered parameter of the active spatializer plugin and returns false when there is none. What each index means depends on the plugin.",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SpatializerParam : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void Report()\n    {\n        if (speaker.spatialize && speaker.GetSpatializerFloat(0, out float value))\n            label.text = \"Parameter 0 = \" + value;\n        else\n            label.text = \"No spatializer parameter\";\n    }\n}\n",
+      "explanation": "`GetSpatializerFloat` reads a numbered parameter of the active spatializer plugin and returns false when there is none. What each index means depends on the plugin. Scripts can only read these parameters, because `SetSpatializerFloat` is not bound in the current game build.",
       "combine": [
         "UnityEngine.AudioSource.SetSpatializerFloat"
       ]
     },
     "SetSpatializerFloat": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SpatializerSet : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.spatialize = true;\n    }\n\n    // Wire a Slider's onValueChanged (dynamic float) to this method.\n    [ExternallyVisible]\n    public void SetParam(float v)\n    {\n        bool ok = speaker.SetSpatializerFloat(0, v);\n        label.text = ok ? \"Set to \" + v.ToString(\"0.00\") : \"Not supported\";\n    }\n}\n",
-      "explanation": "`SetSpatializerFloat` writes a numbered spatializer plugin parameter and returns whether it worked. Check the result before you rely on it.",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SpatializerSet : WasmBehaviour\n{\n    public AudioSource speaker;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.spatialBlend = 1f;\n    }\n\n    // SetSpatializerFloat does nothing in the current game build and\n    // returns false, so shape the 3D sound with bound members instead.\n    // Wire a Slider's onValueChanged (dynamic float, 0 to 1) to this method.\n    [ExternallyVisible]\n    public void SetParam(float v)\n    {\n        speaker.spread = v * 180f;\n        label.text = \"Spread \" + speaker.spread.ToString(\"0\") + \" degrees\";\n    }\n}\n",
+      "explanation": "`SetSpatializerFloat` is not bound in the current game build. The call does nothing and returns false in worlds, props and avatars. To change how a source sounds in 3D, set bound members such as `spatialBlend`, `spread`, `minDistance` and `maxDistance`, as the slider here does with `spread`.",
       "combine": [
+        "UnityEngine.AudioSource.spread",
+        "UnityEngine.AudioSource.spatialBlend",
         "UnityEngine.AudioSource.GetSpatializerFloat"
       ]
     },

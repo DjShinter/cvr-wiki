@@ -71,7 +71,7 @@ The game's runtime gizmo view draws the grip origin as the same hand-shaped wire
 | `SetRespawnHeight(float)` | Overrides the height below which the pickup resets. |
 | `ResetLocation()` | Moves back to the respawn pose, drops it if you hold it and zeroes velocity on a non-kinematic body. |
 | `GetTimeSinceGrabStart()` | Seconds since the current grab started (`GrabStartTime`). |
-| `IsTelepathicGrabbed` | True while the object is being flung to your hand. |
+| `IsTelepathicGrabbed` | True while the object is being flung to your hand. Disabling the pickup clears it. |
 | `Initialized` | True once `Start` has run. |
 
 ## Related

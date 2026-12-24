@@ -7,7 +7,7 @@ source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
 
 Your C# script calls Unity types and a small set of CVR types (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking`, ...). Each of those calls compiles to a WASM import, and the game resolves the import against one of two linkers: the world linker for world scripts, or the prop linker for props and avatars. The world linker has everything the prop linker has, plus object creation, global render and physics state, compute, `Input`, and the World, WorldSettings, WorldPermissions and FileStorage APIs.
 
-This section describes CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) against game build public-scripting 2026-12-08 (build 27217775), the 2026.4.0 stable release with scripting.
+This section describes CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) against game build public-scripting 2026-12-20 (build 27542724).
 
 ## Pages in this section
 
@@ -64,7 +64,7 @@ At startup `WasmManager` builds two `Linker` objects on one shared `Engine`. `Bi
 | `CVR`: Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils | Yes | Yes | Yes (see note) |
 | `CVR`: World, WorldSettings, WorldPermissions, FileStorage | Yes (every `World` member throws `NotImplementedException`) | No (stubbed) | No (stubbed) |
 
-The world-only members of shared types are the Unity members that create objects or change global state, for example `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()` (every overload but one), `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, all `RenderSettings` setters, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, the `QualitySettings` shadow setters, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` and the command-buffer methods. [Bindings Surface](bindings-surface.mdx) lists them per type.
+The world-only members of shared types are the Unity members that create objects or change global state, for example `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()` (every overload but one), `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, all `RenderSettings` setters, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, the `QualitySettings` shadow setters, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` and the command-buffer methods, plus the `AudioSource.priority` and `spatialize` setters. [Bindings Surface](bindings-surface.mdx) lists them per type.
 
 A prop or avatar module that imports a world-only function still loads. Before instantiation, `WasmVM.FillNonLinkedWithEmptyStubs` defines every unresolved import as a stub that zeroes its results, so the call does nothing and returns `0`, `false`, a zero struct or an empty string. It does not throw. Calls that return an object are the trap here: they get handle `0`, which the module wraps as a non-null object (only `-1` is null), so your null check passes and you are holding something that is not the object you asked for.
 
