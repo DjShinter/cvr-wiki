@@ -29,6 +29,10 @@ Event functions have to be global, and another script cannot call them through `
 
 A remote avatar that waits for its wearer's first pose and avatar settings stays inactive while the game waits for them, and `OnRemotePlayerAvatarLoaded` fires only once that wait is over. A full set of synced parameters that came in during the wait is checked against the avatar's layout before the event runs and applied only if it matches, so the event doesn't tell you that the parameters synced.
 
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), the Lookalike or fallback body shown for a loading, blocked or failed avatar doesn't count as an avatar, so putting it on or taking it off fires none of these events. `OnLocalPlayerAvatarLoaded` and `OnRemotePlayerAvatarLoaded` fire only when the real avatar loads, and there is no Lua event for the replacement body.
+:::
+
 ### Instances events
 
 | Event                             | Description                                           |

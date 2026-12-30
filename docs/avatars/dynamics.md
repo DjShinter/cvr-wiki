@@ -32,6 +32,10 @@ When an avatar or prop loads, the game rewrites the camera culling settings on M
 
 Your own avatar's cloth never pauses, so it keeps simulating while you look away or use a mirror. If you leave Magica Cloth 2 bone cloth on the default `AnimatorLinkage` culling mode, it follows the avatar's `Animator`, and the game sets remote avatar Animators to Cull Update Transforms. That maps to `Reset`, so bone cloth on other players' avatars resets when none of its renderers are visible.
 
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), the game sets remote avatar Animators to Always Animate instead of Cull Update Transforms, the same mode your own avatar uses. Bone cloth left on `AnimatorLinkage` then follows Always Animate on other players' avatars too, so it no longer resets while the avatar's renderers are off screen.
+:::
+
 On avatars the game also switches off Magica's own teleport handling (Magica Cloth 2 `teleportMode` is set to none, and Magica Cloth 1 `ResetAfterTeleport` is cleared) because it resets cloth itself, see [Teleports](#teleports) below.
 
 ## Intercollision

@@ -47,6 +47,10 @@ The game renders VR with single pass instanced (SPI) stereo. Older content that 
 | `NotSpi` avatars and props in an SPI world in VR | The game swaps their shaders for best effort replacements. The log marks this with the `AF0010` asset filter line described on [Game Logs](/logs/). |
 | Desktop | No mitigation runs. |
 
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), `NotSpi` avatars, props and worlds no longer get their shaders replaced in VR, so the `AF0010` line no longer appears and content with double wide shaders keeps them and can render in one eye only. Non-SPI content in the newer bundle format counts as modern, so such a world no longer switches VR to manual multi-pass. Test old content in VR and rebuild it with SPI shaders and a current CCK.
+:::
+
 Animated material swaps go through the same shader filtering as the materials an object starts with, so a material you swap in from an animation is replaced too.
 
 The Force Multi-Pass toggle in Developer Tools makes every world render with the manual multi-pass fallback, as if it were a `NotSpi` world. It only does anything in VR, it doubles the rendering work, and the game asks you to confirm the first time you turn it on. Use it to compare how your content looks with and without the fallback.
@@ -104,6 +108,10 @@ A local test world disconnects you from your instance first. You end up alone in
 ### Local test avatars and other players
 
 If you load a local test avatar while you are in an online instance, the game announces the switch to the server as a local test instead of sending the bundle. Other players never download your test build. Their clients show the placeholder avatar the game uses for content it cannot load, labelled "Content Incompatible", in your place.
+
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), other players see your avatar's Lookalike or a plain fallback body in your colours instead of that placeholder, and their nameplate for you shows "Incompatible". They still never download your test build.
+:::
 
 While you wear a local test avatar the game does not send your Advanced Avatar Settings, so nobody receives your parameter values. Avatar switches are rate limited; if you build and test too quickly the HUD shows "Switching avatar too fast" with "Others still see your previous avatar".
 

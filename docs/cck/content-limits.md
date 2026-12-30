@@ -125,6 +125,10 @@ Some removals depend on the person looking at your content, not on the content. 
 
 A player can also set a maximum download size. It only applies to avatars, is off by default (0), and never applies to your own avatar; an avatar over the size shows as "Blocked by Max Size".
 
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), the maximum download size becomes two limits, each set separately for avatars (`ContentFilterMaxDownloadSize`, `ContentFilterMaxDecompressedSize`) and props (`ContentFilterPropsMaxDownloadSize`, `ContentFilterPropsMaxDecompressedSize`): the download size defaults to 200 MiB and the decompressed size to 500 MiB, and `0` turns a limit off. A positive old limit carries over, but an old `0` does not, so out of the box an avatar or prop whose bundle is over 200 MiB, or unpacks to more than 500 MiB, is blocked. Your own avatar and anything the viewer force shows are never checked, but your own props are; see [Content Filtering](/cck/content-filtering#blocked-content-and-the-fallback-avatar) for the messages.
+:::
+
 The experimental Advanced Safety option (off by default, and skipped for friends unless the player turns that on) adds its own caps to avatars and props. These are the defaults:
 
 | Advanced Safety limit | Default |

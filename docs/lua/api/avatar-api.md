@@ -27,6 +27,10 @@ You get an `Avatar` either from `AvatarAPI` or from `Player.Avatar` on a [Player
 | `IsLoaded : bool` | Whether an avatar is loaded. |
 | `IsHuman : bool` | Whether the avatar's animator is humanoid. |
 
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), a player who is shown as a Lookalike or a fallback body because their avatar is loading, blocked or failed has no loaded avatar: `IsLoaded` is `false` and `AvatarID` is empty until the real avatar loads. An avatar that is loaded but hidden by culling still counts as loaded.
+:::
+
 ### Height
 
 | Method | Description |

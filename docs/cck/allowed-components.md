@@ -98,6 +98,10 @@ Every player decides, separately for friends and for everyone else, which of the
 | Scripts | Lua scripts are kept but never started. |
 | Custom shaders | Materials get their shaders replaced; nothing is removed. |
 
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), `WasmScripting.WasmRuntimeBehaviour` and `WasmScripting.WasmVMAnchor` fall under the Scripts category, so a viewer who filters scripts for your avatar or prop gets them removed and your WASM code doesn't run there. Force showing an avatar still keeps them; force showing a prop does not.
+:::
+
 ## Unity Event targets
 
 Persistent calls on the UnityEvents of these components are checked when the content loads: [CVR Attachment](/cck/components/cvr-attachment), [CVR Interactable](/cck/components/cvr-interactable) (Method Call operations and the seat events), [CVR Snapping Point](/cck/components/cvr-snapping-point), [CVR Video Player](/cck/components/cvr-video-player), [Combat System](/cck/components/combat-system), [Game Instance Controller](/cck/components/game-instance-controller), [Object Health](/cck/components/object-health), the uGUI and TextMeshPro controls, `MPImage`, `SVGImage`, `EventTrigger`, `MagicaAvatar`, `MagicaPhysicsManager`, `RCC_UIDashboardObjects`, the Final IK `InteractionObject` and `VRIK` footstep events and `AzureTimeController`.

@@ -80,6 +80,10 @@ These don't need any other component.
 | Local Player Mouth Tracking | Bool | Whether you are getting mouth tracking data. |
 | ChatBox Is Typing | Bool | Whether you are typing in the ChatBox. |
 
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), Time Since Local Avatar Loaded also restarts when the game puts the fallback body on you at the start of an avatar switch and when you wear a Lookalike to test it, and again once the avatar itself has loaded. Don't treat it as proof that your uploaded avatar is ready.
+:::
+
 #### Controller types
 
 `0` None, `1` Other, `2` Vive, `3` MixedReality, `4` HpMotion, `5` Index, `6` Oculus, `7` Pico, `8` XRHand, `9` ViveCosmos.

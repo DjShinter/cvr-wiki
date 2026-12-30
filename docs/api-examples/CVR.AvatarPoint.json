@@ -14,8 +14,8 @@
   "members": {
     "GetPointTransform": {
       "target": "prop",
-      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class HeadLamp : WasmBehaviour\n{\n    public Light lamp;\n\n    void LateUpdate()\n    {\n        Player owner = Prop.GetCurrentProp().GetSpawner();\n        Transform eyes = owner.GetViewPoint().GetPointTransform();\n        lamp.transform.SetPositionAndRotation(eyes.position + eyes.forward * 0.1f, eyes.rotation);\n    }\n}\n",
-      "explanation": "Returns the transform behind the point, which lets you read position and rotation in one go. The lamp uses it to follow its spawner's eyes.",
+      "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class HeadLamp : WasmBehaviour\n{\n    public Light lamp;\n\n    void LateUpdate()\n    {\n        Player owner = Prop.GetCurrentProp().GetSpawner();\n        Transform eyes = owner.GetViewPoint().GetPointTransform();\n        if (eyes == null) return;\n        lamp.transform.SetPositionAndRotation(eyes.position + eyes.forward * 0.1f, eyes.rotation);\n    }\n}\n",
+      "explanation": "Returns the avatar's own transform behind the point, which lets you read position and rotation in one go. It is `null` while the player has no avatar loaded, so check it before use; the position and rotation getters keep working in that case.",
       "combine": [
         "CVR.Player.GetViewPoint",
         "UnityEngine.Transform.SetPositionAndRotation"

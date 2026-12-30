@@ -38,6 +38,10 @@ A few prefixes help when you are looking for something specific:
 | `[Lua]` | Output and errors from Lua scripts, followed by the path of the object the script sits on and the script's name. |
 | `threw` | A WASM host function raised an exception inside a script. [Compiler Errors and Debugging](/wasm/errors-and-debugging/) explains these lines. |
 
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), the game no longer does best effort shader recovery for legacy non-SPI content, so `AF0010` lines no longer appear.
+:::
+
 `Debug.Log`, `Debug.LogWarning` and `Debug.LogError` from WASM scripts, and `print` from Lua scripts, all end up in the same file. The WASM ones carry no tag of their own, so start your messages with something you can search for, such as `[Door]`.
 
 ## Sharing a log

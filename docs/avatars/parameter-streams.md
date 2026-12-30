@@ -63,6 +63,10 @@ The targets behave differently. `AvatarAnimator` only writes when the stream bel
 | `401` | `AvatarUpright` | Dot product of avatar up vector with world up. |
 | `140` | `TimeSinceLocalAvatarLoaded` | `Time.time - timeAvatarLoaded`. |
 
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), `TimeSinceLocalAvatarLoaded` also restarts when the game puts the fallback body on you at the start of an avatar switch and when you wear a Lookalike to test it, then again when the avatar itself finishes loading. A small value no longer proves that your uploaded avatar is ready.
+:::
+
 ### Local player state
 
 | ID | Source | Description |

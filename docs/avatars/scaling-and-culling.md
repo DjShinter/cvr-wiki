@@ -36,6 +36,10 @@ AvatarTransform.localScale = new Vector3(s, s, s);
 
 Your height travels in your network root data as an eye height. Other clients apply it to their copy of your avatar the same way, from the eye height and root scale of their copy, and resize your player capsule to a height of at least `0.5` m and a radius of `height / 6` (at least `0.05` m). The remote scale is only driven for humanoid avatars, because it rides on the network IK rig.
 
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), other players also see universal scaling on generic (non humanoid) avatars, as long as the avatar has an `Animator` and its eye height is above zero. Only the network IK posing stays humanoid only.
+:::
+
 | Setting key | Default | Meaning |
 |-------------|---------|---------|
 | `AvatarHeight` | `0` (none saved) | Last chosen height in metres. |
@@ -103,7 +107,15 @@ Since the root is inactive, everything on the avatar stops: the Animator, Dynami
 
 If an avatar stays hidden for distance or rank reasons for longer than `ExperimentalDormantAvatarSeconds` (default `60`), the game unloads it completely and downloads and builds it again when it comes back into range. View culling never unloads.
 
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), a culled avatar is no longer simply gone. The viewer sees the avatar's Lookalike, a simplified body generated from your upload that follows the player's pose without running any of your avatar's components, or a plain fallback body in the player's colours if there is none or the viewer doesn't show Lookalikes for that player (see [Content Filtering](/cck/content-filtering#blocked-content-and-the-fallback-avatar)). Your avatar itself is still deactivated exactly as described above.
+:::
+
 Visible remote avatars are still subject to Unity's own culling: the game sets their Animator culling mode to Cull Update Transforms, so the state machine keeps running off screen but bones aren't written while none of the avatar's renderers are visible.
+
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), remote avatar Animators use Always Animate like your own, so bones keep being written while the avatar's renderers are off screen. Anything that follows the Animator's culling mode, such as Magica Cloth set to `AnimatorLinkage`, follows that change; hiding by culling still deactivates the whole avatar.
+:::
 
 ## Network IK interest
 

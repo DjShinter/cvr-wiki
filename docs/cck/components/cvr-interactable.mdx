@@ -90,6 +90,10 @@ The instance owner in the owner-only types is the one the game server tracks. A 
 | On State Machine Enter / Exit | A `StateMachineCallbackSender` on an animator state above this object reports enter or exit. | State Tag (empty matches any state) |
 | On Unity UI Pointer Down / Up / Enter / Exit | Unity UI pointer events on this UI element. | |
 
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), On Player Collider Exit fires on its own. Before, a collision exit was only handled when the interactable also had an On Collider Exit or On Player Trigger Exit action, so an interactable whose only exit action was On Player Collider Exit never ran it.
+:::
+
 ### Pointer triggers
 
 On Pointer Enter and Exit still use Unity trigger callbacks, so they only fire when the pointer object has an enabled collider. The [CVR Pointer](/cck/components/cvr-pointer) system itself no longer needs colliders: the auto-generated avatar pointers have none and never fire these triggers, and a manual pointer's collider is turned off at load unless a CVR Pickup Object, CVR Interactable, Physics Influencer or CVR Movement Parent sits on the same GameObject. Allowed Types is compared case-sensitively against the pointer's `type`, unlike the matching in the pointer system.

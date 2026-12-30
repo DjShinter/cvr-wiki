@@ -102,3 +102,7 @@ When an avatar is blocked, `CVRBlockedAvatarController` shows a hand mesh with s
 | any other non-zero value (for example the analog fist) | `4` |
 | `2` thumbs up | `5` |
 | `6` rock and roll | `6` |
+
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), the blocked avatar and its gesture driven hand mesh are gone, so this mapping no longer applies. A blocked avatar is shown as its Lookalike or a plain fallback body that follows the player's pose (see [Content Filtering](/cck/content-filtering#blocked-content-and-the-fallback-avatar)).
+:::

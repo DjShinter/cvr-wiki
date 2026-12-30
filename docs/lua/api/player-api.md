@@ -114,6 +114,10 @@ How each input device produces these values is covered in [Hand Gestures](/avata
 | `GetVoicePointPosition() : Vector3`    | Position of the voice point in the world. |
 | `GetVoicePointRotation() : Quaternion` | Rotation of the voice point in the world. |
 
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), while a remote player is shown as a Lookalike or fallback body (their avatar is loading, blocked or culled), these four functions return that body's view and voice points instead of the avatar's points or the fixed point 1.6 m above the player. Expect the values to move when the player switches between their avatar and the replacement body.
+:::
+
 ### Gravity
 
 | Name                              | Description                                    |

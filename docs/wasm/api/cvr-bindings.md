@@ -108,6 +108,10 @@ The points are built by `ABI_RC.Core.Player.AvatarTracking.PlayerAvatarPoint` an
 
 When the avatar is not humanoid, or while the point is flagged hidden (nothing in the current game build sets that flag), every getter falls back to a point 1.6 m above the player object with the player object's rotation, so the forward vector has no pitch. The reference and fallback transforms are game objects tagged `ABI_INTERNAL_OBJECT`. Their handles get scope `ExternalContent`, which means you can read them but not move them.
 
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), while a remote player is shown as a Lookalike or fallback body (their avatar is loading, blocked or culled), every position, rotation and direction getter reads that body's view or voice point instead of the avatar's reference transform or the 1.6 m fallback. `GetPointTransform()` still returns the avatar's reference transform, so it can be `null` or sit somewhere else than the values the other getters return; read positions through the getters. `Player.GetWornAvatar()` returns `null` only when the player has no full avatar loaded (still loading, blocked or failed); an avatar that is just hidden by culling stays loaded and is still returned, even while viewers see its Lookalike.
+:::
+
 ## Prop
 
 Linkers: all. C# type `CVR.Prop`, wrapping a `CVRSpawnable`.

@@ -17,6 +17,10 @@ A script's life starts with the `WasmVMAnchor` on the content root, which holds 
 
 If a world is processed late (`FilteredInCVRWorldAwake` is false), the bridge logs "World processing was done late, WASM will not be available for this world." and skips setup entirely.
 
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), the viewer's Scripts content filter decides whether an avatar or prop script starts at all. When it filters your content, the `WasmVMAnchor` and every `WasmRuntimeBehaviour` are removed while the content loads, so the module never loads and none of your events run. There is no WASM startup error for this; with the experimental content filter verbose logging setting on, the log lists the removed components; by default scripts run only on friends' content and your own. Force showing an avatar keeps its scripts, force showing a prop doesn't, and world scripts are never filtered.
+:::
+
 ## Setup (per VM)
 
 This is `WasmVM.Setup` in `WasmVM`, shortened:

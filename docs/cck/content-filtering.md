@@ -56,6 +56,10 @@ When a player chooses **Show** on an avatar in self moderation, cameras, lights,
 
 Scripts only matter on the scripting branches. On the default `public` branch the Lua and WASM components have no rule in the allow list, so they are removed from every avatar, prop and world.
 
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), the `Scripts` filter also covers WASM scripts on avatars and props. When it applies, the WASM components are removed while the content loads and no script runs for that viewer, with no error on your side; by default that means everyone except friends and the wearer or spawner. Showing an avatar from self moderation keeps its WASM scripts, but showing a prop does not, and worlds are never filtered.
+:::
+
 On avatars, colliders that survive get a kinematic `Rigidbody` without gravity if they don't already have one. On your own avatar, solid colliders under the hips bone are always removed so they can't push you around. Particle collision on avatars and props never hits layer 2 (`Ignore Raycast`), and collider force is capped at `1000000`.
 
 ## Limits applied while filtering
@@ -90,6 +94,22 @@ When an avatar can't or mustn't load, the wearer gets the game's fallback avatar
 
 The fallback avatar sits on the same player layers as a real avatar and goes through the same instance pass. Props have no fallback model: a blocked prop is simply not spawned, and the reason ("Prop Blocked by Self Moderation", "Blocked by Max Size", the tag names) appears as a HUD message. The max size check for props uses `ContentFilterPropsMaxDLSize`. Your own props skip the visibility filter, and a prop spawned by the system is never blocked.
 
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), the single maximum size is replaced by a download size limit (default 200 MiB) and a decompressed size limit (default 500 MiB), set separately for avatars and props, and `0` turns a limit off. Only an old maximum above `0` carries over, so players who had no limit get the 200 MiB default, and content that goes over shows "Blocked by Download Size" or "Blocked by Decompressed Size" (`MaxDownloadSize` 128, `MaxDecompressedSize` 256). Your own avatar and force shown avatars and props are never checked (your own props are), each other wearer's copy of an avatar is checked on its own, and content whose decompressed size the API doesn't report is never blocked by that limit.
+:::
+
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), the fallback avatar with text on it is gone. An avatar that is blocked, still loading or hidden by culling is shown as its Lookalike, a simplified body generated from the upload that follows the wearer's pose but runs none of the avatar's components, and viewers get a plain fallback body in the player's colours when there is no Lookalike or the reason rules one out (self moderation, a force hide, a load failure, or a mature, `Explicit`, `Suggestive`, `Violence`, `Gore` or `Horror` block unless the owner lets the Lookalike skip content tags). The reason now shows on the player's nameplate, for example "Loading", "Waiting for wearer", "Processing", "Failed to load", "Download size" or the tag name.
+:::
+
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), each viewer chooses whose Lookalikes appear with the `ContentFilterLookalikes` filter (default `2`, everyone's) and can pick Force Lookalike for a player or for an avatar, where the player choice wins. On the details page of an avatar you own you can preview its Lookalike, wear it locally (other players are told you are on a local test), enable or disable it and let it skip the avatar's content tags. Wearing the preview only works while your regular avatar is loaded and an owner preview exists for your platform, and if the server has replaced the Lookalike the game asks you to review the new one before you confirm settings again. Saved changes reach other players after you switch avatars or rejoin.
+:::
+
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), avatars, props and worlds that the server is still processing wait and then load on their own (an avatar shows "Processing" on the nameplate meanwhile), and when processing fails or is paused the game says "Processing it failed" or "Processing is paused for maintenance"; a networked prop whose processing fails is deleted by its spawner's client with "Your prop was removed". When your avatar fails to load on your own client, other players stop loading their copy and show the failed state, and they try again once your client reports the avatar ready.
+:::
+
 ## Mature content and content tags
 
 The tags come from the content's metadata, set when it is uploaded: `Gore`, `Horror`, `Jumpscare`, `Explicit` (nudity), `Suggestive`, `Violence`, `FlashingEffects`, `LoudAudio`, `ScreenEffects` and `LongRangeAudio`. The game checks them in this order:
@@ -122,6 +142,10 @@ ChilloutVR renders VR with single pass instanced (SPI) stereo. Shaders written f
 
 Switching between desktop and VR picks the strategy again and replaces shaders on anything still waiting for it. The API can also mark a non-SPI bundle to skip legacy mitigations, for example once it has been processed on the server, and the game then treats it as modern content. Desktop mode doesn't need any of this, so always test non-SPI content in VR, in a modern world.
 
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), non-SPI avatars, props and worlds no longer get their shaders replaced in VR, so content with double wide shaders keeps them and can render in one eye only. Non-SPI content in the newer bundle format is treated as modern content whatever the API says, so such a world no longer switches VR to manual multi pass, while older non-SPI worlds still do. Rebuild old content with SPI shaders and a current CCK.
+:::
+
 ## Legacy content fixes
 
 Every bundle gets a set of `ContentFixes` when it is mounted:
@@ -134,6 +158,10 @@ Every bundle gets a set of `ContentFixes` when it is mounted:
 | `GammaTextColors` | 8 | Bundles built before Unity 6 | Every TextMeshPro text component gets `keepGammaVertexColors` switched on, so its vertex colours are not converted to linear space. |
 
 Worlds built before Unity 6 also have their TextMeshPro materials looked up again by shader name.
+
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), no bundle gets any of the four fixes above. A mesh collider with a mesh that isn't readable keeps that mesh, Unity 2019 terrain grass keeps the shader it loaded with, and TextMeshPro text from before Unity 6 no longer gets `keepGammaVertexColors` switched on, so old text can show a different colour. The TextMeshPro material lookup for worlds built before Unity 6 stays.
+:::
 
 ## Material instancing
 

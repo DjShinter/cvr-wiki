@@ -101,6 +101,10 @@ Every player opts in to each video player separately. Until you watch a player, 
 
 When a video player starts, it begins watching on its own if the viewer's general setting for that kind of content allows it. That setting is on by default for world video players and off by default for prop video players, so a prop's player stays silent until someone clicks Watch in its UI. Setting a URL yourself also starts watching. The game-side component has a `watchByDefault` field (default `true`) that would turn the automatic start off, but the CCK doesn't serialize it, so uploaded players always follow the viewer's setting.
 
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), the `ProjectionTexture` turns black when the video player is disabled, when the viewer stops watching it and when its URL is cleared, instead of keeping the last frame. A thumbnail that finishes downloading after that no longer paints over the black screen. Pausing or stopping playback in other ways leaves the texture as it is.
+:::
+
 ## Trusted URLs and Auto Play
 
 A URL only plays without asking when the viewer trusts its host, and the Auto Play setting under General settings decides what that means:

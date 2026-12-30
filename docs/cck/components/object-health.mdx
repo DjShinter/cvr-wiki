@@ -28,6 +28,10 @@ Object Health makes any object damageable, whether it is a shooting target, a cr
 
 All of these values are `float`. Regeneration only runs while the object is not down.
 
+:::note[Coming in public-nightly]
+Since build 27773289 (2026-12-30), Object Health in a world keeps the `referenceID` it was built with instead of having it replaced at load. Each copy of a prop still gets its own generated ID.
+:::
+
 ## Damage numbers (UI)
 
 Added in CCK 4.0.2.
