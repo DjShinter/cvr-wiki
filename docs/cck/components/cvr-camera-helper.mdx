@@ -13,7 +13,7 @@ The Camera Helper wraps a camera so it can render with a replacement shader and 
 | Name                   | Type           | Default | Description |
 |------------------------|----------------|---------|-------------|
 | `cam`                  | `Camera`       |         | Camera used for rendering and screenshots. Required. |
-| `setAsMirroringCamera` | `bool`         | `false` | Marks the camera as a mirroring camera. Nothing in the class reads it. |
+| `setAsMirroringCamera` | `bool`         | `false` | Shown in the inspector as Mirroring Camera, but it has no effect in the current game build; the CCK's tooltip says the feature isn't implemented yet. |
 | `replacementShaders`   | `List<Shader>` | empty   | Shaders you can switch to through `selectedShader`. |
 | `selectedShader`       | `int`          | `-1`    | Index into `replacementShaders`. `-1` resets the camera to its own shaders. |
 
@@ -21,27 +21,22 @@ The Camera Helper wraps a camera so it can render with a replacement shader and 
 
 | Name                                      | Description |
 |-------------------------------------------|-------------|
-| `TakeScreenshot()`                        | Saves `cam.targetTexture` with `CVRPlatformGalleryHelper.TakePicture` and shows a "Taking screenshot" HUD message. Scripts can call it (`AvailableToScripting`, client, self scope). |
-| `AnimEventTakeScreenshot(AnimationEvent)` | Animation event entry point, gated by `AnimationEventsHelper.CanExecute`. |
+| `TakeScreenshot()`                        | Saves what the camera renders as a picture, the same way the game's own camera saves pictures, and shows a "Taking screenshot" HUD message. |
 
 ## Behaviour
 
-`TakeScreenshot()` only does something when all three of these are true:
+You can call `TakeScreenshot()` from Unity Events, from an animation event with the function name `TakeScreenshot` on a clip played by an Animator on the same GameObject, and on the scripting build from a Lua script in the same content. It only saves a picture when `cam` is assigned and has a `targetTexture`, at least one second has passed since the last picture, and the local player is holding a [CVR Pickup Object](cvr-pickup-object) that sits on this GameObject or a parent (the helper looks for it once, when it starts).
 
-1. `cam` is assigned and has a `targetTexture`.
-2. At least one second has passed since the last screenshot. The cooldown timer counts up in `Update` and resets on capture.
-3. A `CVRPickupObject` exists on this GameObject or a parent (it is looked up once in `Start`), and the local player is holding it.
+CVR Pickup Object isn't allowed on avatars, so on an avatar the helper never saves screenshots; the replacement shaders still work there.
 
-On every `Update` the component applies `replacementShaders[selectedShader]` with `SetReplacementShader` if the index is valid, or calls `ResetReplacementShader` when `selectedShader` is `-1`.
+Every frame, the camera renders with `replacementShaders[selectedShader]` as its replacement shader when the index is valid, or with its own shaders when `selectedShader` is `-1`. Animate `selectedShader` to switch looks, such as a night vision or thermal mode.
 
-All of this is implemented in the game. The CCK copy of the class only has the fields and an empty `TakeScreenshot()`.
+The picture is saved as a PNG in the player's Pictures folder, under ChilloutVR in a folder for the year and the month, with a name like `ChilloutVR-2026-12-24_18-30-00.png`, and the game log shows `Saved picture` followed by the full path. If the player's capture settings allow it, which they do by default, a copy also goes to their Steam screenshots.
+
+None of this happens in the editor, so test it in game. If saving fails, the game log shows `Picture capture failed:` followed by the reason.
 
 Like every camera that renders into a texture, the helper's camera is guarded against being left disabled when its GameObject is toggled; see [Content Filtering](/cck/content-filtering#cameras-that-render-to-a-texture).
 
 ## Related
 
 See [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) and [CVR Pickup Object](cvr-pickup-object).
-
-## Source
-
-`ABI.CCK.Components.CVRCameraHelper` in `Assembly-CSharp.dll`.

@@ -17,23 +17,22 @@ Spawnable Pickup Marker marks a spot in a world where players can preview and sp
 
 ## Deprecation
 
-The component is hidden from the Add Component menu (`[AddComponentMenu("/")]`, commented "Deprecated, use CVRContentPlacard instead"), but existing markers still show up in the inspector.
+The component is hidden from the Add Component menu, but existing markers still show up in the inspector.
 
 There the inspector shows "This component is deprecated. Use CVRContentPlacard instead." along with a Convert to CVRContentPlacard button. The button adds a `CVRContentPlacard` to the same GameObject (or reuses one that is already there), sets `contentType` to `Prop`, copies the GUID and removes the marker. It works on a multi-object selection and supports undo, so you can convert a whole row of pedestals in one go. The inspector also flags an empty GUID ("GUID is empty") or one it can't parse ("Invalid GUID").
 
 ## Runtime behaviour
 
-On `Start`, the game adds a `CVRContentPlacard` to the GameObject with `contentType = Prop` and `guid = spawnableGuid`, and every public method of the marker forwards to that placard.
+When the world loads, the game adds a [CVR Content Placard](cvr-content-placard) to the marker's GameObject, set to show the prop with the marker's GUID, so players see and use a placard. The marker's methods, which Unity Events can still call, act on that placard:
 
-| Method                       | Forwards to                                  |
+| Method                       | Does the same as                             |
 |------------------------------|----------------------------------------------|
 | `ShowSpawnableDetailsPage()` | `CVRContentPlacard.OpenDetails()`            |
 | `SelectSpawnableForSpawn()`  | `CVRContentPlacard.PrimaryAction()`          |
-| `TrySetGuid(string)`         | `CVRContentPlacard.TrySetContent(Prop, guid)`; returns `false` while the placard is still fetching the previous content. |
-| `SetGuid(string)`            | Calls `TrySetGuid` and drops the result.     |
+| `SetGuid(string)`            | `CVRContentPlacard.SetProp(string)`. While the placard is still loading the previous content, the change is refused and the log shows `The Content Placard is still loading the previous content.` |
 
 In the editor the marker is drawn as a magenta wireframe pedestal outline.
 
 ## Related
 
-[CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) is the avatar version and is deprecated the same way. The prop itself is a [CVR Spawnable](cvr-spawnable). The code is `ABI.CCK.Components.SpawnablePickupMarker` in `Assembly-CSharp.dll`, and `ABI.CCK.Components.CCK_SpawnablePickupMarkerEditor` in `Assembly-CSharp-Editor.dll`.
+[CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) is the avatar version and is deprecated the same way. The prop itself is a [CVR Spawnable](cvr-spawnable).

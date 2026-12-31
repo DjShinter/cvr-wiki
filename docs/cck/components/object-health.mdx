@@ -9,13 +9,13 @@ Object Health makes any object damageable, whether it is a shooting target, a cr
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
-`ObjectHealth` extends the CCK base class `Health` (`ABI.CCK.Scripts.Health`), the same class the [Combat System](combat-system) uses for players. The pool, regeneration and UI fields below all come from `Health`.
+Object Health has the same health, armor and shield pools, regeneration and UI fields as the [Combat System](combat-system) has for players, and takes damage the same way.
 
 ## Health, armor, and shield
 
 | Name                       | Default | Description                                         |
 |----------------------------|---------|-----------------------------------------------------|
-| `referenceID`              | new GUID | Generated in `Reset()`. At load the game replaces it with its own per-instance ID. |
+| `referenceID`              | new GUID | Generated when you add the component. A world keeps it as it is; in a prop, the game gives each spawned copy its own ID when it loads. |
 | `healthBaseAmount`         | `100`   | Health at start and after respawn.                  |
 | `healthMaxAmount`          | `100`   | Maximum health.                                     |
 | `healthRegenerationDelay`  | `0`     | Seconds after the last damage before regeneration starts. |
@@ -36,7 +36,7 @@ Added in CCK 4.0.2.
 |-----------------------|-------------|---------|---------------------------------------------------------------------|
 | `enableDamageNumbers` | `bool`      | `false` | Show a floating number at the hit point whenever damage is dealt.   |
 | `customDamageNumbers` | `bool`      | `false` | Spawn a per-object damage number particle system that uses the sheet and colors below. |
-| `damageNumberSheet`   | `Texture2D` | none    | Digit sprite sheet. The CCK ships examples as `numbers.png` and `numbers_alternative.png` in `Assets/CVR.CCK/Assets/Textures/`. |
+| `damageNumberSheet`   | `Texture2D` | none    | Digit sprite sheet. The CCK ships two examples with its textures, `numbers.png` and `numbers_alternative.png`. |
 | `damageColor`         | `Color`     | red     | Color for damage.                                                   |
 | `healingColor`        | `Color`     | green   | Color for healing (negative damage).                                |
 
@@ -70,7 +70,7 @@ Going down on its own only sets the down state and fires `downEvent`. Everything
 | `downEvent`    | Health reached zero.                   |
 | `respawnEvent` | The object respawned.                  |
 
-There is also `damageReceivedEvent` on `Health`, hidden in the inspector, which the game invokes whenever positive damage lands. All three events go through the content filter's UnityEvent checks.
+There is also a `damageReceivedEvent` that fires whenever positive damage lands, but the inspector doesn't show it. The calls on all three events are checked when the content loads, like every Unity Event (see [Allowed Components](/cck/allowed-components#unity-event-targets)).
 
 ## Methods
 
@@ -78,12 +78,18 @@ There is also `damageReceivedEvent` on `Health`, hidden in the inspector, which 
 |-------------|------------------------------------------------------|
 | `Respawn()` | Respawns the object as described above. Call it from a [CVR Interactable](cvr-interactable) or a UnityEvent. |
 
+## Showing health and testing
+
+On a prop, a [CVR Parameter Stream](cvr-parameter-stream) on the Object Health's GameObject or one of its children can feed Current Health, Current Armor or Current Shield into an animator parameter, which is how you drive a health bar without a script. In a world, outside a prop, the stream has no Object Health to read. On the scripting build, Lua scripts can read `currentHealth`, `currentArmor`, `currentShield` and `isDown` and call `Respawn()`, `Down()` and `DealDamageManually(amount)`. WASM scripts can't reach Object Health. While you test, turn on Enable Gizmos under Runtime Gizmos on the Experimental tab of the game's settings. With the Damage Raycaster gizmo type on (the default), every hit shows a damage number even when Enable Damage Numbers is off (see [Testing and Performance](/cck/testing-and-performance#runtime-gizmos)).
+
 ## Notes
 
-`Damage` can only reach the object through a collider, by trigger contact or particle collision, so make sure it has one. The game also indexes the object's own `Collider` so raycast hits from a [CVR Damage Raycaster](cvr-damage-raycaster) can find it.
+[Damage](damage) reaches the object by trigger contact or particle collision on its collider, so put a collider on the same GameObject as Object Health. A [CVR Damage Raycaster](cvr-damage-raycaster) only hits the object through the first collider on that GameObject. A [Gun Controller](gun-controller) in Raycast mode also counts colliders on child objects.
 
-Damage is applied locally on each client.
+Every client keeps its own health for the object and works out damage from what it sees, and nothing syncs it. Gun Controller shots reach everyone because the gun sends them. A hit that only happens on one client, or a `Respawn()` called by a Local Not Networked interactable, changes the object for that player alone, and a player who joins later sees it at its starting health. Use a world interactable with a networked broadcast type when everyone should see a respawn.
+
+Before build 27800784 (2026-12-31), an Object Health in a world threw an error as it started. Respawns tied to a Game Instance Controller's rounds or games never hooked up, and CVR Damage Raycaster hits didn't reach the object. Object Health in props was not affected.
 
 ## Related
 
-The round and game based respawn options need a [Game Instance Controller](game-instance-controller). The code is `ABI.CCK.Components.ObjectHealth` and `ABI.CCK.Scripts.Health` in `Assembly-CSharp.dll`.
+The round and game based respawn options need a [Game Instance Controller](game-instance-controller).

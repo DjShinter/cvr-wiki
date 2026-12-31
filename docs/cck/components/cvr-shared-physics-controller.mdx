@@ -12,15 +12,15 @@ Pickups, attachments, network sync and Physics Influencers all want to change a 
 
 There are none. The CCK component only exists so you can add it (once per GameObject) and reference it. Its inspector lists the supported components it found on the GameObject (`CVRAttachment`, `CVRPickupObject`, `PhysicsInfluencer`, `CVRObjectSync`, `CVRSpawnable`) and warns you if there aren't any.
 
-:::tip[Change defaults here, not on the Rigidbody]
-As the CCK inspector points out, change gravity and kinematic state through this component. The controller restores its own cached defaults after each override, so edits made directly on the Rigidbody get undone.
+:::tip[Changing gravity and kinematic state while the game runs]
+Set Use Gravity and Is Kinematic on the Rigidbody in the editor as usual; the controller takes them as its defaults when the object loads. To change them while the game runs, call `SetDefaultUseGravity(bool)` or `SetDefaultIsKinematic(bool)` on this component from a Unity Event, or set `DefaultUseGravity` and `DefaultIsKinematic` from Lua. A change made on the Rigidbody itself, for example by an animation, isn't known to the controller and can be overwritten the next time the object is grabbed, dropped, attached, synced or influenced.
 :::
 
 You don't need to add it by hand for the common cases: [CVR Pickup Object](cvr-pickup-object) and [CVR Object Sync](cvr-object-sync) both add the controller at runtime if it's missing.
 
 ## Behaviour
 
-On `Awake` the controller caches the Rigidbody's `useGravity`, `isKinematic` and `interpolation` as defaults and registers with the game's synced-object system. From then on, whenever a system reports a change, it recomputes the state using the first row that applies:
+When the object loads, the controller stores the Rigidbody's `useGravity`, `isKinematic` and `interpolation` as its defaults. From then on, whenever the object is grabbed, attached, synced or influenced, or that stops, it works out the state from the first row that applies:
 
 | State | Gravity | Kinematic | Player collision |
 |---|---|---|---|
@@ -42,7 +42,9 @@ How player collision comes back depends on the `CollisionWithPlayer` mode:
 
 If a pickup and an attachment are both active, the stricter of their two collision modes wins.
 
-## Runtime API
+## Unity Events and Lua
+
+Unity Events can call `SetDefaultUseGravity(bool)` and `SetDefaultIsKinematic(bool)`, which set the defaults below, and switch the component on and off. `SetDefaultPlayerCollisionMode` takes an enum, which Unity's event inspector doesn't offer. Lua scripts on the scripting build read the properties below and set the ones marked settable on a controller in their own content, `DefaultPlayerCollisionMode` included.
 
 | Member | Description |
 |---|---|
@@ -52,10 +54,7 @@ If a pickup and an attachment are both active, the stricter of their two collisi
 | `DefaultIsKinematic` | Default kinematic state; settable. |
 | `DefaultPlayerCollisionMode` | Default `CollisionWithPlayer` mode; settable. The game's initial default is `DisableWhileHeld`. |
 | `IsBeingPushed`, `IsPushedByPlayer`, `WasStruck` | Whether something local pushed or struck the object recently. |
-| `ResetToInitialState()` | Clears the attached, held, influenced and synced flags, re-enables the influencer and re-applies the defaults. |
-
-The CCK stub and the game class also have `SetDefaultUseGravity`, `SetDefaultIsKinematic` and `SetDefaultPlayerCollisionMode`. The game marks these and the other `Get*`/`Is*` methods `[Obsolete("Fix When Wasm")]`, so prefer the properties.
 
 ## Related
 
-The code behind this page is `ABI.CCK.Components.CVRSharedPhysicsController` and `ABI.CCK.Components.CollisionWithPlayer` in `Assembly-CSharp.dll`. See also [CVR Object Sync](cvr-object-sync), [CVR Pickup Object](cvr-pickup-object) and [Physics Influencer](physics-influencer).
+See also [CVR Object Sync](cvr-object-sync), [CVR Pickup Object](cvr-pickup-object) and [Physics Influencer](physics-influencer).

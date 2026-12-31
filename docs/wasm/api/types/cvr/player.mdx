@@ -68,8 +68,8 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`GetViewPoint`](#getviewpoint) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
 | [`GetVoicePoint`](#getvoicepoint) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
 | [`GetWornAvatar`](#getwornavatar) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
-| [`SetOriginPosition`](#setoriginposition) | method | <ApiAvailability world="fails" prop="fails" avatar="fails" note="Bound, but the current game build throws NotImplementedException on every call." compact /> | any target |
-| [`SetOriginRotation`](#setoriginrotation) | method | <ApiAvailability world="fails" prop="fails" avatar="fails" note="Bound, but the current game build throws NotImplementedException on every call." compact /> | any target |
+| [`SetOriginPosition`](#setoriginposition) | method | <ApiAvailability world="fails" prop="fails" avatar="fails" note="Bound, but not implemented in the current game build: every call throws, and your script receives a `WasmRemoteException` (catch `Exception`)." compact /> | any target |
+| [`SetOriginRotation`](#setoriginrotation) | method | <ApiAvailability world="fails" prop="fails" avatar="fails" note="Bound, but not implemented in the current game build: every call throws, and your script receives a `WasmRemoteException` (catch `Exception`)." compact /> | any target |
 
 ## Member examples
 
@@ -439,7 +439,7 @@ Combine with [`AvatarPoint.GetPointPosition`](/wasm/api/types/cvr/avatarpoint#ge
 
 ### GetWornAvatar
 
-Returns the `CVR.Avatar` the player has on right now. Write out `CVR.Avatar` in full, since `UnityEngine.Avatar` shares the short name. Written as a prop script.
+Returns the `CVR.Avatar` the player has on right now, or `null` while their avatar is not loaded on your client: still downloading, blocked by your filters, failed, or unloaded after staying hidden by distance for a while (also while you see their Lookalike or the default fallback). Before 2026.6.0 a blocked player returned the game's fallback avatar. Write out `CVR.Avatar` in full, since `UnityEngine.Avatar` shares the short name. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="works" access="none" />
 
@@ -468,9 +468,9 @@ Combine with [`Avatar.GetName`](/wasm/api/types/cvr/avatar#getname), [`Avatar.Ge
 
 ### SetOriginPosition
 
-`SetOriginPosition(Vector3)` is bound, but it throws `NotImplementedException` in the current game build. Wrap the call and fall back to `LocalPlayer.CharacterController.SetPosition`, which does move the player. Written as a world script.
+`SetOriginPosition(Vector3)` is bound, but it is not implemented in the current game build: the call throws, and the script receives a `WasmRemoteException` (catch `Exception`, not `NotImplementedException`). Wrap the call and fall back to `LocalPlayer.CharacterController.SetPosition`, which does move the player. Written as a world script.
 
-<ApiAvailability world="fails" prop="fails" avatar="fails" access="any target" note="Bound, but the current game build throws NotImplementedException on every call." />
+<ApiAvailability world="fails" prop="fails" avatar="fails" access="any target" note="Bound, but not implemented in the current game build: every call throws, and your script receives a `WasmRemoteException` (catch `Exception`)." />
 
 ```csharp
 using CVR;
@@ -501,9 +501,9 @@ Combine with [`CharacterController.SetPosition`](/wasm/api/types/cvr/characterco
 
 ### SetOriginRotation
 
-Throws `NotImplementedException` in the current game build. The button tries to turn the player toward the stage and uses `CharacterController.SetRotation` when the call fails. Written as a world script.
+Not implemented in the current game build: the call throws, and the script receives a `WasmRemoteException`. The button tries to turn the player toward the stage and uses `CharacterController.SetRotation` when the call fails. Written as a world script.
 
-<ApiAvailability world="fails" prop="fails" avatar="fails" access="any target" note="Bound, but the current game build throws NotImplementedException on every call." />
+<ApiAvailability world="fails" prop="fails" avatar="fails" access="any target" note="Bound, but not implemented in the current game build: every call throws, and your script receives a `WasmRemoteException` (catch `Exception`)." />
 
 ```csharp
 using CVR;

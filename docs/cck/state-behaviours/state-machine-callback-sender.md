@@ -5,7 +5,7 @@ tags: [cck, animator, state-behaviours, interactable, lua]
 source: "ABI.CCK.Components.StateMachineCallbackSender (Assembly-CSharp.dll)"
 ---
 
-StateMachineCallbackSender lets an animator state trigger logic outside the animator. When the state is entered or exited, it calls `OnStateMachineEnter` or `OnStateMachineExit` on a receiver object under the animator. Use it to run interactable actions or Lua code at a specific point in an animation, such as when a door finishes opening or a timer state ends.
+StateMachineCallbackSender lets an animator state trigger logic outside the animator. When the state is entered or exited, it notifies a receiver under the animator, a [CVR Interactable](/cck/components/cvr-interactable) or a Lua script. Use it to run interactable actions or Lua code at a specific point in an animation, such as when a door finishes opening or a timer state ends.
 
 ## Fields
 
@@ -18,17 +18,7 @@ The inspector has an object field next to the path. Drag the receiver object int
 
 ## Receivers
 
-A receiver is any component that implements `ABI.CCK.Components.IStateMachineCallbackReceiver`:
-
-```csharp
-public interface IStateMachineCallbackReceiver
-{
-    void OnStateMachineEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex);
-    void OnStateMachineExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex);
-}
-```
-
-Two components implement it.
+The receiver has to be one of these two CCK components. A `MonoBehaviour` of your own is removed when the content loads, and a WASM script on the scripting build gets no state machine event. To react to a state from a world or prop script, check it in `Update` with `Animator.GetCurrentAnimatorStateInfo`, or let an [Animator Driver](/cck/state-behaviours/animator-driver) set a parameter that the script reads with `GetBool` or `GetFloat`.
 
 | Receiver | What happens |
 | --- | --- |
@@ -39,7 +29,7 @@ The sender uses the first receiver component it finds on the target object.
 
 ## Enter and exit
 
-The sender looks up its receiver once, the first time the state is entered or exited. If nothing at `receiverPath` implements the interface at that moment, the sender stays silent for that animator from then on and does not look again, so make sure the receiver exists (it may be inactive) before the state first runs. After that, every enter calls `OnStateMachineEnter` and every exit calls `OnStateMachineExit` on the same receiver.
+The sender looks up its receiver once, the first time the state is entered or exited. If there is no CVR Interactable or CVR Lua Client Behaviour at `receiverPath` at that moment, the sender stays silent for that animator from then on and doesn't look again, so make sure the receiver exists (it may be inactive) before the state first runs. After that, every enter and exit goes to that same receiver.
 
 ## Sync rules
 

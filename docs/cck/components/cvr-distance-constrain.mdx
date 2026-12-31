@@ -9,7 +9,7 @@ Distance Constrain keeps a GameObject between a minimum and a maximum distance f
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
-In the inspector menu it appears as **ChilloutVR/CVR Distance Constraint**, while the class name keeps the older `Constrain` spelling.
+In the Add Component menu it appears as ChilloutVR/CVR Distance Constraint, while the component name keeps the older `Constrain` spelling.
 
 ## Fields
 
@@ -19,15 +19,17 @@ In the inspector menu it appears as **ChilloutVR/CVR Distance Constraint**, whil
 | `minDistance` | `float`     | `0`     | Closest the object may get to the target. `0` disables the lower bound. |
 | `maxDistance` | `float`     | `0`     | Farthest the object may move from the target. `0` disables the upper bound. |
 
-The CCK copy also serializes a private `currentDistance`. The component runs in edit mode and updates it every frame so you can watch the live distance in the inspector; the game doesn't use it.
+In the editor the inspector also shows Current Distance, the live distance to the target, so you can find good values by moving the object around.
 
 ## Behaviour
 
-In game, `OnEnable` registers the object with the game's constraint system as a keep-distance constraint between this transform and `target`, and `OnDisable` removes it.
+In game, the object is kept within the range while the component is enabled, and moves freely again when you disable it.
 
-You can animate the range. When an animation changes `minDistance` or `maxDistance`, `OnDidApplyAnimationProperties` pushes the new values to the constraint. On a remote player's avatar, the constraint is culled along with that player.
+You can animate the range: when an animation changes `minDistance` or `maxDistance`, the constraint uses the new values right away. On another player's avatar, the constraint pauses while that player is culled (see [Scaling and Culling](/avatars/scaling-and-culling)).
 
-The constraint is built when the component is enabled, so assign `target` before the object becomes active. Changing `target` at runtime does nothing until the component is disabled and enabled again, which is easy to miss.
+The target is read when the component is enabled, so assign `target` before the object becomes active. Changing `target` at runtime does nothing until the component is disabled and enabled again, which is easy to miss.
+
+If `target` is empty when the component is enabled, the constraint does nothing and nothing is logged. If `maxDistance` is above `0` but smaller than `minDistance`, the object is held at exactly `minDistance` from the target.
 
 :::caution[Usage with physics]
 The constraint moves the transform directly and doesn't play well with rigidbodies or other physics-driven objects. Use it on objects that are moved by animation or parenting.
@@ -40,7 +42,3 @@ With the object selected, the component draws a line from the target toward the 
 ## Related
 
 See [CVR Distance LOD](cvr-distance-lod) and [CVR Movement Parent](cvr-movement-parent).
-
-## Source
-
-`ABI.CCK.Components.CVRDistanceConstrain` in `Assembly-CSharp.dll`.

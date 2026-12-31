@@ -8,25 +8,25 @@ The Animator Driver copies values from 16 float slots into parameters on other [
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
+In the inspector each entry has an Animator, a Parameter picked from that animator's controller, and a Value, which is the slot you animate. The list holds up to 16 entries.
+
 ## Fields
 
 | Name                    | Type             | Description |
 |-------------------------|------------------|-------------|
 | `animatorParameter01` ... `animatorParameter16` | `float` | Animated slots, one per entry in `animators`. |
-| `animators`             | `List<Animator>` | Target animator per slot. The CCK caps the list at 16 in `OnValidate`. |
+| `animators`             | `List<Animator>` | Target animator per slot. The CCK caps the list at 16. |
 | `animatorParameters`    | `List<string>`   | Parameter name per slot. `-none-` or empty skips the slot. Kept the same length as `animators`. |
-| `animatorParameterType` | `List<int>`      | Parameter kind per slot, filled in by the editor from the target controller: `0` Float, `1` Int (rounded with `Mathf.RoundToInt`), `2` Bool (`value > 0.5`), `3` Trigger (fired when `value > 0.5`). `-1` marks an invalid slot. |
+| `animatorParameterType` | `List<int>`      | Parameter kind per slot, filled in by the editor from the target controller: `0` Float, `1` Int (rounded to the nearest whole number), `2` Bool (`value > 0.5`), `3` Trigger (fired when `value > 0.5`). `-1` marks an invalid slot. |
 
 ## Behaviour
 
-The game checks every slot in both `Update` and `OnDidApplyAnimationProperties`, and only writes a value when it differs from the last one applied to that slot. A slot is skipped if its animator is missing, disabled or has no controller, or if the parameter name is empty or `-none-`.
+A slot writes its value to the target whenever the value changes. The check runs every frame and again right after an animation moves the slots. Every slot starts out as if `0` had already been written, so a slot that stays at `0` writes nothing, and a Trigger slot fires each time its value changes to something above `0.5`.
 
-If the target is the local player's avatar animator, the value goes through `PlayerSetup.Instance.AnimatorManager.SetParameter` and is handled like any other avatar parameter. Any other animator is written directly with `SetFloat`, `SetInteger`, `SetBool` or `SetTrigger`. On those other animators, Float and Int writes are skipped when an animation curve controls the parameter (`IsParameterControlledByCurve`).
+A slot is skipped while its animator is missing, disabled or has no controller, or while its parameter is empty or `-none-`.
+
+When the target is the Animator of the avatar you are wearing, the value goes the same way as any other change to an avatar parameter: read-only parameters (the game's core parameters from [Animator Parameters](/avatars/animator-parameters), and any parameter an animation curve drives) stay as they are, and synced parameters reach other players (see [Parameter Setters](/avatars/parameter-setters)). Any other animator, including other players' avatars on your screen, is written directly, and there Float and Int parameters driven by an animation curve are left alone. The component runs on every client that has the content, so each player's copy drives its own animators.
 
 ## Related
 
 See [CVR Parameter Stream](cvr-parameter-stream) and [CVR Texture Property Parser](cvr-texture-property-parser).
-
-## Source
-
-`ABI.CCK.Components.CVRAnimatorDriver` in `Assembly-CSharp.dll`.

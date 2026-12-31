@@ -1,51 +1,108 @@
 ---
 title: "Bindings Catalog"
-description: "How ChilloutVR wraps .NET types for Lua, and the types in the _CVRSpecial, System, CVR and TextMeshPro modules plus the shared component helpers."
+description: "How Unity and ChilloutVR types look from Lua: the require modules, value types, creating objects, component lookups, and the System, CVR and TextMeshPro modules."
 tags: [lua, api, bindings, reference]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
 ---
 
-Lua can only reach a .NET type if it has a generated wrapper and a module registers it. `_CVRSpecial` is registered for every script, while `System`, `UnityEngine`, `UnityEngine.AI`, `UnityEngine.UI`, `CVR`, `CVR.CCK`, `TextMeshPro` and `RCC` are registered when you `require()` them. If a type is not listed in any module, Lua cannot use it.
+A Lua script can only use the types and members the game makes available to it. The game APIs such as `PlayerAPI` and `Storage` are [globals](./globals) that every script has. Unity types, CCK components and a few game types come from modules you load with `require`. If a type or member is not listed for Lua, your script can't use it, even when Unity has it.
 
-The module lists are split across three pages. On this one you will find how wrappers work, `_CVRSpecial`, `System`, `CVR`, `TextMeshPro`, the component helpers and the removed `CVR.Network` module. `UnityEngine`, `UnityEngine.AI` and `UnityEngine.UI` are on [UnityEngine Bindings](./bindings-unityengine), and `CVR.CCK` and `RCC` are on [CCK and RCC Bindings](./bindings-cck).
+The module lists are split across three pages. This one covers how the types behave in Lua, the game API objects, component lookups and the small `System`, `CVR` and `TextMeshPro` modules. [UnityEngine Bindings](./bindings-unityengine) covers `UnityEngine`, `UnityEngine.AI` and `UnityEngine.UI`, and [CCK and RCC Bindings](./bindings-cck) covers `CVR.CCK` and `RCC`.
 
-## How wrappers work
+## Modules
 
-Every module class (for example `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule` in `Assembly-CSharp.dll`) has a `RegisteredTypes` set, and each registered type has up to three wrapper classes.
-
-| Wrapper | Purpose |
-| --- | --- |
-| `_LUAINSTANCE_Scripted<Name>` | The per-instance wrapper, used for values you call methods on. |
-| `_LUASTATIC_Scripted<Name>` | The static side, reached as `Module.Name.StaticMember` after `require`. |
-| `_LUASTRUCT_Scripted<Name>` | Value-type wrappers for Unity structs such as `Vector3` or `Bounds`. They are passed by value. |
-
-Every property get, property set and method call on a wrapper runs `CheckIfCanAccessProperty` or `CheckIfCanAccessMethod` first, and [Context & Permissions](./context-and-permissions) explains how those checks narrow access. When you want to know whether Lua can call X on Y, the wrapper class is the authoritative answer. If a member is not on the wrapper, Lua cannot reach it, even if Unity has it.
-
-The member lists on these pages are summaries that name the members most scripts need, not every overload.
-
-## `_CVRSpecial` (always loaded)
-
-`LuaScriptFactory.ForLuaBehaviour` registers this module for every script and exposes the API objects as [globals](./globals), so you never `require` it.
-
-| Wrapped type | Purpose | Page |
+| Module | Load it with | What you get |
 | --- | --- | --- |
-| `ABI_RC.API.PlayerAPI` | `LocalPlayer`, `AllPlayers`, `RemotePlayers`, `PlayerCount`, `FindPlayerByUserId`, `FindPlayerByUsername`, `GetClosestPlayer`, `IsFriendsWith`. | [PlayerAPI](./player-api) |
-| `ABI_RC.API.Player` | One player, local or remote: identity, core parameters, positions, movement, teleport, flight, IK weights, profile picture. | [PlayerAPI](./player-api#player) |
-| `ABI_RC.API.Player.CoreParameters` | Read-only core animator values (`Player.Core`). | [PlayerAPI](./player-api#core-parameters) |
-| `ABI_RC.API.AvatarAPI` | `LocalAvatar`, `CurrentAvatar`. | [AvatarAPI](./avatar-api) |
-| `ABI_RC.API.Avatar` | One avatar: ID, wearer, height, bones, animator parameters, picture. | [AvatarAPI](./avatar-api#avatar) |
-| `ABI_RC.API.InstancesAPI` | `InstanceID`, `InstanceName`, `InstancePrivacy`, `IsConnected`, `IsHomeInstance`, `Ping`. | [InstancesAPI](./instances-api) |
-| `ABI_RC.API.SpawnableAPI` | `AllSpawnables`, `MySpawnables`, `OthersSpawnables`. | [SpawnableAPI](./spawnable-api) |
-| `ABI_RC.API.Spawnable` | One prop: IDs, spawner, root object, picture. | [SpawnableAPI](./spawnable-api#spawnable) |
-| `ABI_RC.API.WorldAPI` | `CurrentWorld`. | [WorldAPI](./world-api) |
-| `ABI_RC.API.World` | `WorldID`, picture. | [WorldAPI](./world-api#world) |
-| `ABI_RC.API.DebugAPI` | `RuntimeGizmos`. | [DebugAPI](./debug-api) |
-| `ABI_RC.API.RuntimeGizmosAPI` | Line, arrow, shape, collider, mesh and text gizmos. | [DebugAPI](./debug-api#runtimegizmos) |
-| `ABI_RC.Scripting.Persistence.PersistenceCollection` | The `Storage` global: `Public`, `Private`, `GetPublicStorage`. | [Storage](./storage) |
-| `ABI_RC.Scripting.Persistence.BasePersistentStorage` | Shared base of the storage bins. | [Storage](./storage#bin-members) |
-| `ABI_RC.Scripting.Persistence.PublicPersistentStorage` | Public bin: clear-text JSON, readable by other content. | [Storage](./storage#public-bin) |
-| `ABI_RC.Scripting.Persistence.PrivatePersistentStorage` | Private bin: encrypted, owner only. | [Storage](./storage#private-bin) |
-| `ABI_RC.Scripting.Persistence.PublicPersistentStorageReadonly` | Read-only view of another asset's public bin. | [Storage](./storage#read-only-public-bin) |
+| `UnityEngine` | `UnityEngine = require("UnityEngine")` | Math types, GameObjects and components, rendering, animation, physics, audio, particles. [UnityEngine Bindings](./bindings-unityengine). |
+| `UnityEngine.AI` | `AI = require("UnityEngine.AI")` | `NavMesh` and `NavMeshAgent`. [UnityEngine Bindings](./bindings-unityengine#unityengineai). |
+| `UnityEngine.UI` | `UI = require("UnityEngine.UI")` | uGUI components such as `Button`, `Text` and `Slider`. [UnityEngine Bindings](./bindings-unityengine#unityengineui). |
+| `CVR` | `CVR = require("CVR")` | Layer numbers, the content type and hand enums. [Below](#cvr). |
+| `CVR.CCK` | `CCK = require("CVR.CCK")` | CCK components and their enums. [CCK and RCC Bindings](./bindings-cck). |
+| `TextMeshPro` | `TMP = require("TextMeshPro")` | TextMeshPro text components. [Below](#textmeshpro). |
+| `RCC` | `RCC = require("RCC")` | Realistic Car Controller. [CCK and RCC Bindings](./bindings-cck#rcc-realistic-car-controller). |
+| `System` | `System = require("System")` | Nothing you call directly. [Below](#system). |
+
+`require` with any other name returns `nil`. Calling it again returns the same module. When a Bound Object is a component from one of these modules, the game loads that module for you so the object works, but you still need `require` to reach the module's types, enums and constructors.
+
+## Working with Unity types
+
+Wrapped types keep their Unity names and members, so Unity's own documentation is a good guide to what a member does. Lua uses the Unity 6 names, for example `Rigidbody.linearVelocity` and `linearDamping`. On a Rigidbody the older `velocity`, `drag` and `angularDrag` still work as aliases. Only part of each Unity type is available; the tables on the module pages name the useful members.
+
+Read a property with `object.property` and assign it the same way. Writes need the object to be inside your own content, as [Context & Permissions](./context-and-permissions#reading-and-changing-objects) explains.
+
+Vectors, quaternions, colours, rects and bounds are values. Reading `transform.position` gives you a copy, so changing `.x` on it does not move anything. Build the new value and assign the whole thing:
+
+```lua
+UnityEngine = require("UnityEngine")
+
+function Start()
+    local p = transform.position
+    transform.position = UnityEngine.Vector3(p.x, p.y + 1, p.z)
+end
+```
+
+The usual operators work on vectors and quaternions: you can add and subtract vectors, multiply or divide a vector by a number, multiply two quaternions, and multiply a quaternion by a vector to rotate it. `==` compares two values.
+
+```lua
+local forward = PlayerAPI.LocalPlayer.GetViewPointRotation() * UnityEngine.Vector3.forward
+local target = transform.position + forward * 2
+```
+
+To make a value, call its type or use the matching `New` function on the module: `UnityEngine.Vector3(1, 2, 3)` and `UnityEngine.NewVector3(1, 2, 3)` are the same. This works for `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Color32`, `Rect` and the integer vectors. Static members are on the type, for example `UnityEngine.Vector3.up`, `UnityEngine.Quaternion.Euler(0, 90, 0)` and `UnityEngine.Mathf.Clamp(x, 0, 1)`.
+
+`UnityEngine.GameObject("Name")` creates an object from any script, and the game removes it together with your content. The new object sits at the top of the scene rather than under your avatar or prop, though, so an avatar or prop script counts it as outside its content and can't change it afterwards. Creating meshes, `GameObject.Instantiate` and `GameObject.CreatePrimitive` only work in world scripts. Materials, `Texture2D`, `Texture3D` and `RenderTexture` can't be created from Lua at all.
+
+Enums are on the module: `UnityEngine.ForceMode.Impulse`, `UnityEngine.HumanBodyBones.Head`, `UnityEngine.QueryTriggerInteraction.Collide`, `CCK.PropPrivacy.owner`.
+
+A Unity method with an `out` parameter returns that value as an extra result instead of taking it as an argument. With an origin and a direction, `Physics.Raycast` has only one form: pass all five arguments (origin, direction, maximum distance, layer mask and trigger handling), and it returns whether something was hit and the `RaycastHit`:
+
+```lua
+local hit, info = UnityEngine.Physics.Raycast(origin, direction, 50, UnityEngine.Physics.AllLayers, UnityEngine.QueryTriggerInteraction.Ignore)
+if hit then
+    print(info.point.ToString())
+end
+```
+
+`typeof(value)` gives the type name of a wrapped value, `cast(value, "UnityEngine.Collider")` gives the same object as another type, and `IsValid(value)` tells you whether it still exists. [Globals](./globals#helper-functions) describes all three.
+
+## Game API objects
+
+These come from the globals rather than from `require`.
+
+| Object | What it is | Page |
+| --- | --- | --- |
+| `PlayerAPI` | Player lists and lookups: `LocalPlayer`, `AllPlayers`, `RemotePlayers`, `PlayerCount`, `FindPlayerByUserId`, `FindPlayerByUsername`, `GetClosestPlayer`, `IsFriendsWith`. | [PlayerAPI](./player-api) |
+| `Player` | One player, local or remote: identity, positions, movement, teleport, flight, IK weights, profile picture. | [PlayerAPI](./player-api#player) |
+| `Player.Core` | The player's core animator values, read only. | [PlayerAPI](./player-api#core-parameters) |
+| `AvatarAPI` | `LocalAvatar`, and `CurrentAvatar` in avatar scripts. | [AvatarAPI](./avatar-api) |
+| `Avatar` | One avatar: ID, wearer, height, bones, animator parameters, picture. | [AvatarAPI](./avatar-api#avatar) |
+| `InstancesAPI` | `InstanceID`, `InstanceName`, `InstancePrivacy`, `IsConnected`, `IsHomeInstance`, `Ping`. | [InstancesAPI](./instances-api) |
+| `SpawnableAPI` | `AllSpawnables`, `MySpawnables`, `OthersSpawnables`. | [SpawnableAPI](./spawnable-api) |
+| `Spawnable` | One prop: IDs, spawner, root object, picture. | [SpawnableAPI](./spawnable-api#spawnable) |
+| `WorldAPI` | `CurrentWorld`. | [WorldAPI](./world-api) |
+| `World` | `WorldID`, picture. | [WorldAPI](./world-api#world) |
+| `DebugAPI.RuntimeGizmos` | Lines, arrows, shapes, colliders, meshes and text drawn as debug gizmos. | [DebugAPI](./debug-api#runtimegizmos) |
+| `Storage` | `Public`, `Private` and `GetPublicStorage`. | [Storage](./storage) |
+| `Storage.Public`, `Storage.Private` | The two bins of your content, with the same members. | [Storage](./storage#bin-members) |
+| `Storage.Public` | Clear-text JSON, readable by other content. | [Storage](./storage#public-bin) |
+| `Storage.Private` | Encrypted, owner only. | [Storage](./storage#private-bin) |
+| The bin from `GetPublicStorage` | Read-only view of another asset's public bin. | [Storage](./storage#read-only-public-bin) |
+
+## Component helpers
+
+Every GameObject and most components have string-based component lookups. Pass the full type name, for example `"UnityEngine.Transform"`, `"TMPro.TextMeshPro"` or `"ABI.CCK.Components.CVRSpawnable"`. The name is not case sensitive. The TextMeshPro text components, the uGUI controls such as `Button`, `Slider` and `Toggle`, and most RCC parts have no lookups and no `gameObject`, so keep the GameObject you found them on.
+
+| Method | Returns |
+| --- | --- |
+| `GetComponent(typeName)` | The first component of that type, or `nil`. |
+| `GetComponentInChildren(typeName, includeInactive)` | The first match on the object or its children. |
+| `GetComponentInParent(typeName, includeInactive)` | The first match on the object or its parents. |
+| `GetComponents(typeName)` | An array of components. |
+| `GetComponentsInChildren(typeName, includeInactive)` | An array of matches on the object and its children. |
+| `GetComponentsInParent(typeName, includeInactive)` | An array of matches on the object and its parents. |
+| `TryGetComponent(typeName)` | `true` and the component, or `false` and `nil`. |
+
+`includeInactive` is optional. On a component it defaults to `false`. On a GameObject, `GetComponentInChildren` and `GetComponentInParent` default to `true` and the plural forms to `false`. If the type name doesn't match any type, the script log gets the warning `Type <name> not found in game.` and you get `nil` or an empty array. `GetComponentInChildren` on a GameObject is the exception: it logs nothing and raises an error, so check the names you pass to it. On a GameObject, a lookup that finds nothing gives you an empty object rather than `nil`; it compares equal to `nil` with `==` but counts as true in an `if`, so test the result with `IsValid(...)`. A component whose type has no Lua support comes back as `nil`. The lookups work on any object you can reach, but what they find outside your content is mostly read only. They are not cheap, so look a component up once and keep it. The [Getting Components](../recipes/getting-components) recipe tries each one.
 
 ## `System`
 
@@ -53,9 +110,7 @@ The member lists on these pages are summaries that name the members most scripts
 System = require("System")
 ```
 
-| Wrapped type | Summary |
-| --- | --- |
-| `System.ValueType` | Base of .NET value types. Registered so Unity structs round-trip through Lua. It has no members of its own. |
+The module holds `System.ValueType`, the base of .NET value types. It has no members of its own and exists so that Unity structs pass between Lua and the game. Most scripts never load it.
 
 ## `CVR`
 
@@ -63,17 +118,14 @@ System = require("System")
 CVR = require("CVR")
 ```
 
-| Wrapped type | Summary |
+| Member | What it is |
 | --- | --- |
-| `ABI_RC.Core.InteractionSystem.ControllerRay` | A controller or desktop interaction ray: its transform, direction, the other hand's ray and the usual component members. |
-| `ABI_RC.Core.CVRLayers` | Static layer indices used by CVR, for example `CVR.CVRLayers.PlayerNetwork`, `PlayerLocal`, `MirrorReflection`, `UI` and the `CVRContent1` to `CVRContent16` layers. Combine them with `bit32.lshift` into layer masks. |
+| `CVR.CVRLayers` | The layer numbers ChilloutVR uses, for example `CVRLayers.PlayerLocal`, `PlayerNetwork`, `PlayerClone`, `MirrorReflection`, `Water`, `UI`, `UIInternal`, `PassPlayer`, `BlockPlayer`, `CameraOnly` and the content layers `CVRContent1` to `CVRContent16`. Turn them into a layer mask with `bit32.lshift(1, layer)` and combine masks with `bit32.bor`. |
+| `CVR.CVRContentType` | `Avatar`, `World`, `Spawnable`. `Storage.GetPublicStorage` takes one of these. |
+| `CVR.CVRHand` | `Left`, `Right`. |
+| `ControllerRay` | A player's interaction ray, as you get it from the CCK pickup and interactable components: `hand`, `controllerTransform`, `RayDirection`, `otherRay`, `isDesktopRay`, `isHeadRay`, `isInteractionRay`. |
 
-The module also exposes two enums directly.
-
-| Enum | Values |
-| --- | --- |
-| `CVR.CVRContentType` | `Avatar`, `World`, `Spawnable`. Used by `Storage.GetPublicStorage`. |
-| `CVR.CVRHand` | The hand an interaction belongs to. |
+The [Viewpoint Raycast](../examples/viewpoint-raycast) example builds a layer mask from `CVR.CVRLayers`.
 
 ## `TextMeshPro`
 
@@ -81,34 +133,25 @@ The module also exposes two enums directly.
 TMP = require("TextMeshPro")
 ```
 
-| Wrapped type | Summary |
+The module wraps `TMPro.TMP_Text` and its two components, `TMPro.TextMeshPro` (text in the world) and `TMPro.TextMeshProUGUI` (text on a canvas). All three have the same small set of members:
+
+| Member | Description |
 | --- | --- |
-| `TMP_Text` | Base text class: `text`, `fontSize`, `fontStyle`, `color`, `alignment`, spacing properties, `richText`, `maxVisibleCharacters`, `maxVisibleWords`, `maxVisibleLines`, `pageToDisplay`, `margin`, `textInfo`, preferred and rendered sizes, `ForceMeshUpdate`, `SetText`. |
-| `TMPro.TextMeshPro` | World-space text component. Inherits everything above. |
-| `TextMeshProUGUI` | uGUI text component. Inherits everything above. |
+| `text : string` | The text. Setting it needs the text object inside your own content. |
+| `fontSize : float` | Font size. |
+| `color : Color` | Text colour. |
+| `alpha : float` | Text opacity. |
+| `outlineColor : Color32` | Outline colour. |
+| `outlineWidth : float` | Outline width. |
+| `alignment` | Text alignment. |
+| `SetText(text)` | Sets the text. Other overloads format up to eight numbers into `text`, or take a character array with an optional start and length. |
 
-`SetText(string)` no longer takes the `syncTextInputBox` flag. The other overloads either format up to eight numbers into the text or take a `StringBuilder` or character array.
-
-## Component helpers
-
-Every wrapper for a `Component` or `GameObject` gets string-based component lookups from `ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers` in `Assembly-CSharp.dll`. Pass the full type name, for example `"UnityEngine.Transform"` or `"TMPro.TextMeshPro"`.
-
-| Method | Returns |
-| --- | --- |
-| `GetComponent(typeName)` | The first component of that type, or `nil`. |
-| `GetComponentInChildren(typeName, includeInactive)` | The first match on the object or its children. |
-| `GetComponentInParent(typeName, includeInactive)` | The first match on the object or its parents. |
-| `GetComponents(typeName)` | An array of wrapped components. |
-| `GetComponentsInChildren(typeName, includeInactive)` | An array of matches on the object and its children. |
-| `GetComponentsInParent(typeName, includeInactive)` | An array of matches on the object and its parents. |
-| `TryGetComponent(typeName)` | `true` and the component, or `false` and `nil`. |
-
-`includeInactive` is optional and defaults to `false`. If the type name does not resolve, the helper logs a warning to the script log and returns `nil` or an empty array. The [Getting Components](../recipes/getting-components) recipe has examples.
+The TextMeshPro objects have no `gameObject` or `transform` in Lua, so keep the GameObject you found them on if you need it. The [outputting text](../recipes/outputting-text) recipe shows how to find and set one.
 
 ## `CVR.Network` (removed)
 
-Earlier game builds had a `CVR.Network` module with `IncomingScriptNetworkMessage`, `OutgoingScriptNetworkMessage` and `SubscribeToScriptMessages`. In the current game build the module registers no types and `require("CVR.Network")` returns `nil`, so Lua has no networking API at all.
+Earlier game builds had a `CVR.Network` module for sending script messages. In the current game build `require("CVR.Network")` returns `nil`, and Lua has no networking API at all: every player runs their own copy of a script, and the copies can't talk to each other. [Which players run your script](./context-and-permissions#which-players-run-your-script) explains how to show every player the same result anyway.
 
 ## Related
 
-[Globals](./globals) lists what is available without `require`, [Context & Permissions](./context-and-permissions) explains how every member access is checked, and [Events](./events) lists the Unity and CVR events forwarded to your script.
+[Globals](./globals) lists what you get without `require`, [Context & Permissions](./context-and-permissions) explains what you may change, and [Events](./events) lists the functions the game calls.

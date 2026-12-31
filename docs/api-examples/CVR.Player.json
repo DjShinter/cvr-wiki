@@ -116,7 +116,7 @@
     "SetOriginPosition": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class OriginReset : WasmBehaviour\n{\n    public Transform origin;\n\n    [ExternallyVisible]\n    public void ResetOrigin()\n    {\n        try\n        {\n            LocalPlayer.PlayerObject.SetOriginPosition(origin.position);\n        }\n        catch (System.Exception e)\n        {\n            Debug.LogWarning(\"SetOriginPosition failed: \" + e.Message);\n            LocalPlayer.CharacterController.SetPosition(origin.position, true);\n        }\n    }\n}\n",
-      "explanation": "`SetOriginPosition(Vector3)` is bound, but it throws `NotImplementedException` in the current game build. Wrap the call and fall back to `LocalPlayer.CharacterController.SetPosition`, which does move the player.",
+      "explanation": "`SetOriginPosition(Vector3)` is bound, but it is not implemented in the current game build: the call throws, and the script receives a `WasmRemoteException` (catch `Exception`, not `NotImplementedException`). Wrap the call and fall back to `LocalPlayer.CharacterController.SetPosition`, which does move the player.",
       "combine": [
         "CVR.CharacterController.SetPosition",
         "CVR.CharacterController.TeleportTo"
@@ -125,7 +125,7 @@
     "SetOriginRotation": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FaceStage : WasmBehaviour\n{\n    public Transform stage;\n\n    [ExternallyVisible]\n    public void Face()\n    {\n        Vector3 dir = stage.position - LocalPlayer.CharacterController.GetPosition();\n        dir.y = 0f;\n        Quaternion rot = Quaternion.LookRotation(dir);\n        try { LocalPlayer.PlayerObject.SetOriginRotation(rot); }\n        catch (System.Exception) { LocalPlayer.CharacterController.SetRotation(rot); }\n    }\n}\n",
-      "explanation": "Throws `NotImplementedException` in the current game build. The button tries to turn the player toward the stage and uses `CharacterController.SetRotation` when the call fails.",
+      "explanation": "Not implemented in the current game build: the call throws, and the script receives a `WasmRemoteException`. The button tries to turn the player toward the stage and uses `CharacterController.SetRotation` when the call fails.",
       "combine": [
         "CVR.CharacterController.SetRotation",
         "CVR.CharacterController.GetPosition"
@@ -134,7 +134,7 @@
     "GetWornAvatar": {
       "target": "prop",
       "code": "using CVR;\nusing TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AvatarInspector : WasmBehaviour\n{\n    public TMP_Text label;\n\n    [ExternallyVisible]\n    public void Inspect()\n    {\n        Player owner = Prop.GetCurrentProp().GetSpawner();\n        CVR.Avatar avatar = owner.GetWornAvatar();\n        if (avatar == null) { label.text = \"No avatar loaded\"; return; }\n        label.text = owner.GetUsername() + \" wears \" + avatar.GetName() + \"\\n\" + avatar.GetContentId();\n    }\n}\n",
-      "explanation": "Returns the `CVR.Avatar` the player has on right now. Write out `CVR.Avatar` in full, since `UnityEngine.Avatar` shares the short name.",
+      "explanation": "Returns the `CVR.Avatar` the player has on right now, or `null` while their avatar is not loaded on your client: still downloading, blocked by your filters, failed, or unloaded after staying hidden by distance for a while (also while you see their Lookalike or the default fallback). Before 2026.6.0 a blocked player returned the game's fallback avatar. Write out `CVR.Avatar` in full, since `UnityEngine.Avatar` shares the short name.",
       "combine": [
         "CVR.Avatar.GetName",
         "CVR.Avatar.GetContentId"

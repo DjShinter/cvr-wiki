@@ -1,128 +1,118 @@
 ---
-title: Build Pipeline
-description: How the CCK turns your C# scripts into a .wasm module with .NET 10 preview NativeAOT, WASI SDK 25 and CCK WASM module 0.0.86.
+title: Building
+description: What happens to your ChilloutVR WASM scripts when you press Build & Test or Build & Upload, what the first build installs, where build errors appear and how to read them, Debug and Release builds, and the CCK Wasm Project Descriptor.
 tags: [wasm, build]
 source: "WasmBuildUtility (Assembly-CSharp-Editor.dll)"
 ---
 
-Every time you build an avatar, prop or world with the CCK, `WasmBuildProcessor` gathers each `WasmBehaviour` and every script in `CCKWasmProjectDescriptor.includedScripts`, generates a `WasmModule.csproj` and runs `dotnet publish` on it. The resulting `Assets/WasmModule.wasm` is stored on the root's `WasmVMAnchor`. The toolchain (.NET 10 preview SDK, WASI SDK 25 and CCK WASM module 0.0.86) is downloaded the first time it is needed, into `ChilloutVR/CVRBuildTools/` under the local application data folder.
+Your scripts are compiled every time you build the world, prop or avatar with the CCK, whether you press Build & Test or Build & Upload in the CCK control panel. This page explains what the build does with your scripts, what the first build installs, how to read a failed build, and the settings on the CCK Wasm Project Descriptor.
 
-## Pinned tool versions
+## What happens when you build
 
-The versions are constants in `WasmBuildUtility`.
+The CCK works on a copy of your content, so your scene keeps its scripts and settings.
 
-```csharp
-private const string DotnetVersion          = "10.0.100-preview.5.25277.114";
-private const string WasiVersion            = "25.0";
-private const string CCKWasmModuleVersion   = "0.0.86";
-```
+1. It collects every script component in the content, on active and inactive objects, plus the scripts listed under Included Scripts on the project descriptor.
+2. It saves each script's inspector values (see [Serialization](serialization.md)) and reroutes the UnityEvent calls that target your scripts (see [Calling Scripts from Unity Events](unity-events-rewiring.md)).
+3. It installs the build tools if they are missing or outdated.
+4. It compiles all collected script files together into one module. The progress bar shows "Compiling Wasm" and "Compiling Scripts".
+5. It imports the result as `Assets/WasmModule.wasm` ("Importing Compiled Wasm Module") and packs it with the content.
 
-| Tool | Role |
-|------|------|
-| .NET SDK 10.0.100-preview | The NativeAOT compiler (ILC), targeting WASI/WASM. |
-| WASI SDK 25.0 | The `clang`/`wasm-ld` toolchain. |
-| CCK WASM module 0.0.86 (CCK 4.0.3-Preview.2-WASM) | `WasmModule.props` and the shim assemblies your scripts compile against. |
+Content without scripts skips the compile. After a successful build, Build & Test launches ChilloutVR with your content locally, and Build & Upload goes on to the upload.
 
-## Tool install location
+## The first build
 
-The tools go into `ChilloutVR/CVRBuildTools/` under `Environment.SpecialFolder.LocalApplicationData`, which is `%LOCALAPPDATA%` on Windows.
+The first build on a computer downloads three tools into a CVRBuildTools folder, and every later build reuses them:
+
+| Folder | Contents | Downloaded from |
+| --- | --- | --- |
+| `local-dotnet` | .NET SDK 10.0.100-preview.5.25277.114, the compiler | `dot.net` |
+| `wasi-sdk` | WASI SDK 25.0, the WebAssembly toolchain | `github.com` |
+| `CCKWasmModule` | CCK WASM module 0.0.86, the Unity and CVR API your scripts compile against | `files.chilloutvr.net` |
+
+The folder is `%LOCALAPPDATA%\ChilloutVR\CVRBuildTools` on Windows and `~/.local/share/ChilloutVR/CVRBuildTools` on Linux. The progress bar shows "Installing .NET SDK", "Installing WASI SDK" and "Installing CCK Wasm Module" while it downloads, and the first compile also downloads the compiler packages: the WebAssembly compiler from Microsoft's `dotnet-experimental` feed on `pkgs.dev.azure.com`, the rest from `nuget.org`. So the first build takes a few minutes and needs an internet connection that reaches both. When a CCK update pins newer versions, the next build downloads them again. The CCK installs the tools only in Windows and Linux editors.
+
+If an install fails, the Console shows `Failed to install .NET SDK 10.0.100-preview.5.25277.114`, `Failed to install WASI SDK 25.0` or `Failed to install latest CCK Wasm Module` with the reason. Check that the editor can reach the hosts above, delete the broken folder inside CVRBuildTools, and build again. If the first compile fails while it restores packages, check that the editor can reach `pkgs.dev.azure.com` and `nuget.org` as well.
+
+## Where build errors appear
+
+The compiler's errors appear as red lines in the Unity Console, one per problem, in this form:
 
 ```text
-CVRBuildTools
-  local-dotnet       dotnet SDK 10 preview
-  wasi-sdk           clang and sysroot, version pinned in .version
-  CCKWasmModule      WasmModule.props and shim assemblies, version pinned in .version
+<project>/Assets/Scripts/Door.cs(12,19): error CS1061: 'Transform' does not contain a definition for 'positon' and no accessible extension method 'positon' accepting a first argument of type 'Transform' could be found [<project>/Library/CCKWasmBuilds/<id>/WasmModule.csproj]
+WasmCompilationException: Failed To Compile Wasm. dotnet publish exited with code 1.
 ```
 
-`EnsureDotnetInstalled`, `EnsureWasiInstalled` and `EnsureCCKWasmModuleInstalled` in `WasmBuildUtility` each check the installed version and download the pinned one if it differs. The .NET SDK comes from the official `dotnet-install.ps1` or `dotnet-install.sh` script (x64), the WASI SDK from the `github.com/WebAssembly/wasi-sdk` releases, and the CCK WASM module as `release-0.0.86.zip` from `files.chilloutvr.net/wasm_module/`. If the `UseDevWasmModule` editor preference is set, the module download is skipped and the csproj imports `CCKWasmModule-dev` instead.
+The part before `: error` is the file with the line and column, then comes the error id and the message. The build then stops with `WasmCompilationException`, which repeats the compiler output, and a dialog titled "Script Compilation Failed" that only says "Check logs for more info", so always scroll up to the red lines. Yellow warning lines do not stop the build.
 
-## Generated csproj
+Unity compiles your scripts too, but against the full Unity API. The WASM compile uses the CCK WASM module instead, which is smaller, so code that Unity accepts can still fail here, most often with `CS0103` or `CS0246` for a type or member the sandbox does not have. Some errors point into files the build generated, such as `Door.WasmBehaviour.g.cs`; those come from your declarations, for example a `public readonly` field (`CS0192`) or a `private` event method in a base class (`CS0122`). [Compiler Errors and Debugging](errors-and-debugging.md) explains the common ids, and the [Script Validator](validator.mdx) reports the same errors without a Unity build.
 
-In the standard flow, where `externalProjectPath` is empty, `WasmBuildUtility.GenerateCsproj` writes this project file.
+If the compile succeeds but the module cannot be imported, the build stops with `FileNotFoundException: Compiled wasm module Assets/WasmModule.wasm was not found or failed to import.`
+
+## Debug and Release builds
+
+| Build | When it is used | What you get |
+| --- | --- | --- |
+| Release | Build & Test and Build & Upload, unless Enable Debugging is on | A smaller, faster module. Exception text has no stack trace. |
+| Debug | Enable Debugging on the project descriptor, and always in the CCK's test mode inside the editor | A larger, slower module. An exception your scripts log lists each method it passed through, with the file and line number, and quotes the statement that was running there. |
+
+A Debug build changes one behaviour you can see: every exception thrown inside a `try` block reaches your `catch` clauses wrapped in another exception, with the original as `InnerException`. A typed clause such as `catch (FormatException)` therefore never matches in a Debug build, and the wrapper's `Message` is not the original message. Catch `Exception` and read `e.GetBaseException()`, which is the same exception in both builds (see [How Scripts Run](architecture.md#when-your-script-throws)).
+
+Turn Enable Debugging on while you hunt an exception, and off again before you upload.
+
+## Reflection
+
+The module is built with reflection metadata removed, which keeps it small, so `Type.GetType`, `GetMethod`, `Activator.CreateInstance` and similar calls do not work. Enable Reflection on the project descriptor keeps the metadata, at the cost of a much larger module.
+
+## Project descriptor
+
+The CCK Wasm Project Descriptor is optional. Add it to the root of your content, the object with the CVR World, CVR Spawnable or CVR Avatar, with Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor when you need one of its settings. It stays in the editor and is not uploaded.
+
+| Field | What it does |
+| --- | --- |
+| Enable Debugging | Builds a Debug module (see above). |
+| Enable Reflection | Keeps reflection metadata in the module. |
+| Included Scripts | Script files compiled into the module even when no object in the content carries them. Each entry has a checkbox to switch it off. |
+| Project Defines | Extra compiler defines for `#if`, each with a checkbox. |
+| External Project Path | A folder with your own C# project to build instead of the generated one (see below). |
+
+Use Included Scripts for helper classes that are not components. Adding your own script classes at run time with `AddComponent<T>()` throws in the current game build, so put such scripts on objects instead. To add scripts quickly, select them in the Project window and use Assets > ChilloutVR > Add To Wasm Project Descriptor, then pick the content; the CCK adds the descriptor if it is missing.
+
+Project Defines are cleaned to letters, digits and underscores. Start each define with a letter or an underscore: when the CCK has to remove leading characters, the current CCK also cuts the same number of characters off the end. The content type defines that the build adds on its own are listed under [Compile defines](authoring.md#compile-defines).
+
+## External project path
+
+Set External Project Path when you want NuGet packages or your own project layout. The CCK then runs `dotnet publish` in that folder instead of generating a project. It does not add your scene's scripts to that project. The restore uses your own NuGet settings plus the two feeds that `WasmModule.props` adds, `nuget.org` and the `dotnet-experimental` feed on `pkgs.dev.azure.com`. Before each build it writes `UnityEventRegister.cs` into the folder, and afterwards it expects the module at `Assets/WasmModule.wasm` in your Unity project.
+
+Your project therefore has to import the CCK WASM module's `WasmModule.props`, keep the assembly name `WasmModule`, set `WasmOutputPath` to your Unity project's `Assets` folder, define the content type define itself, and compile `UnityEventRegister.cs` together with exactly the script classes your content uses. The build numbers script classes by name, so an extra `WasmBehaviour` class in the project that the content does not use makes the game create the wrong scripts.
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <WasmOutputPath>{Unity Application.dataPath}/</WasmOutputPath>
-    <DefineConstants>CVR_SCRIPTING_CONTEXT_{AVATAR|PROP|WORLD};{custom defines}</DefineConstants>
-    <!-- Added only if enableReflection == false on the descriptor: -->
-    <IlcDisableReflection>true</IlcDisableReflection>
+    <WasmOutputPath>{your Unity project}/Assets/</WasmOutputPath>
+    <DefineConstants>CVR_SCRIPTING_CONTEXT_WORLD</DefineConstants>
   </PropertyGroup>
-
   <ItemGroup>
-    <Compile Include="{absolute path 1}" />
-    <Compile Include="{absolute path 2}" />
-    <!-- ... one line per script path collected ... -->
+    <Compile Include="{your Unity project}/Assets/Scripts/World/*.cs" />
+    <PackageReference Include="{package}" Version="{version}" />
   </ItemGroup>
-
-  <Import Project="{CVRBuildTools/CCKWasmModule[-dev]}/WasmModule.props" />
+  <Import Project="{CVRBuildTools}/CCKWasmModule/WasmModule.props" />
 </Project>
 ```
 
-Most of the real configuration comes from the `WasmModule.props` import: the WASI/WASM target framework and RID, the shim assemblies for the Unity types and CVR API surface, the ILC options and the output path `{WasmOutputPath}WasmModule.wasm`.
+The Generate Project button asks for a folder and writes a starting `WasmModule.csproj` there with the output path and the import already set, reflection left on, no content type define and no script list. A project without a script list compiles every `.cs` file in its folder, which includes `UnityEventRegister.cs`.
 
-## Script discovery
+## Verbose Wasm Build
 
-`WasmBuildProcessor.BuildScripts` runs on `OnPreProcess{Avatar|Spawnable|World}` and works through these steps.
+The Settings tab of the CCK control panel has a Verbose Wasm Build toggle. With it on, every line the compiler prints goes to the Console, and the compiler writes a binary build log (`msbuild.binlog`) into the project folder. The generated project lives in `Library/CCKWasmBuilds/` inside your Unity project, in a folder named with an id the CCK gives each content.
 
-1. Go through every `WasmBehaviour` component in the current hierarchy. Its source `MonoScript` path goes into the compile set, a `WasmRuntimeBehaviour` is added in its place with `CCKCommonTools.AddComponentInPlace` (copying `enabled` and the serialized field data), and the original is destroyed once references and UnityEvents have been remapped.
-2. Go through `CCKWasmProjectDescriptor.includedScripts` and add each `MonoScript`'s file path, skipping abstract types and anything that does not descend from `WasmBehaviour`.
-3. Reflect over every resulting type. `ScanForUnityEvents` looks for a method whose name matches each `UnityEvents` enum flag and sets that bit, and `ScanForGameEvents` does the same for `GameEvents`. The result is stored in `WasmBehaviourInfo { behaviourId, definedEvents, definedGameEvents }`.
-4. Sort the classes by `WasmBuildUtility.GetHash` (FNV-1a of the class name) and number them from 0. That index is the `behaviourId`.
-5. Generate `UnityEventRegister.cs` from the `UnityEventSerializationContext` and put it next to the csproj. It registers every persistent event listener found in the scene.
-6. Run `dotnet publish -c Release`, or `-c Debug` when debugging or in Play Mode, with `--source https://api.nuget.org/v3/index.json` added for the generated project. Standard output and standard error are read line by line and logged as `Debug.LogWarning` (lines containing `: warning `), `Debug.LogError` (lines containing `: error `) or, with verbose builds on, plain `Debug.Log`. An error line or a nonzero exit code fails the build with `WasmCompilationException`.
-7. Import the resulting `Assets/WasmModule.wasm` (the build throws `FileNotFoundException` if it is missing or fails to import), add a `WasmVMAnchor` to the root if it has none, and set `moduleAsset`, `behaviourInfos`, the union of all `definedGameEvents`, and `bindingVersion` (`WasmBuildProcessor.CurrentBindingInterfaceVersion`, currently `1`).
+## Build output
 
-If no script paths were collected, the processor stops before compiling and the content ships without a module.
-
-## Project directory
-
-Without an external project, the generated project lives in `Library/CCKWasmBuilds/{localEditorIdentifier}/` inside your Unity project. The csproj and `UnityEventRegister.cs` are only rewritten when their content changes, which keeps unchanged builds incremental.
-
-## Prop and avatar modules
-
-Apart from the `CVR_SCRIPTING_CONTEXT_*` define, the build is the same for every content type. The difference shows up at load, where world modules link against the world linker and prop and avatar modules against the prop linker. A prop or avatar module that calls world-only APIs still builds and loads, and those calls simply do nothing. The [two linkers section of Architecture](architecture.md#two-linkers-world-and-prop) explains why.
-
-## External project path
-
-If `CCKWasmProjectDescriptor.externalProjectPath` is set, the pipeline skips csproj generation entirely and runs `dotnet publish` on your own project. That is the route to take when you want NuGet packages (you add the `<PackageReference>` lines yourself), your own folder layout, or a WASM module project that non-Unity tooling can also use. Your own project is published without the `--source` argument, so its restore uses the package sources from your NuGet configuration, while the generated project always restores from nuget.org.
-
-Before starting `dotnet`, the CCK removes any `MSBuildSDKsPath` variable from the environment the process inherits from the editor, so an SDK path set elsewhere on your machine does not redirect the build.
-
-## Debug vs Release
-
-| Configuration | When | Command | Result |
-|---------------|------|---------|--------|
-| Release | `enableDebugging == false`, not Play Mode | `dotnet publish -c Release` | Smaller, faster `.wasm` without debug info. |
-| Debug | `enableDebugging == true` or Play Mode | `dotnet publish -c Debug` | Larger `.wasm` with DWARF sections. Wasmtime's `WithDebugInfo(true)` in the `WasmManager` config makes the stack traces usable. |
-
-`CCKEditorPrefs.WasmVerboseBuild` adds `-bl` (binary log) to the publish command and logs every output line through `Debug.Log`.
-
-## Reflection
-
-By default the csproj sets `<IlcDisableReflection>true</IlcDisableReflection>`, which tells ILC to strip the reflection metadata tables. The module stays small, but any code path that reflects over types breaks. Turning on `CCKWasmProjectDescriptor.enableReflection` removes that property and publishes a module with full reflection, at the cost of a much larger file.
-
-## Unity event rewiring
-
-During `BuildScripts` the processor also scans every `SerializedProperty` of type `PersistentCall` (Unity's serialized event handler data). Any that target a `WasmBehaviour` instance are rewritten to target the replacement `WasmRuntimeBehaviour` with the method name as a string. [Unity Events Rewiring](unity-events-rewiring.md) has the details.
-
-## Output
-
-| Output | Description |
-|--------|-------------|
-| `Assets/WasmModule.wasm` | The module binary. Every build regenerates it, so do not commit or hand-edit it. |
-| `WasmVMAnchor` on the root GameObject | Points to the module at runtime and holds the behaviour metadata. |
-| `{projectDirectory}/UnityEventRegister.cs` | Rewritten when its content changes; registers persistent UnityEvent listeners. |
-| `{projectDirectory}/WasmModule.csproj` | Rewritten when its content changes. |
-
-## Common issues
-
-A build that sits at 50 % is usually the first-time install of the .NET SDK or WASI SDK. Look at the progress bar label: if it says "Installing .NET SDK", a download is still running.
-
-An `error CS0103` inside `WasmModule` classes comes from the fact that the csproj builds with `Microsoft.NET.Sdk`, not Unity's compiler, and types like `UnityEngine.Object` come from the `WasmModule.props` shim assemblies. Code whose namespaces don't match what the shim exposes fails here even when Unity's editor compile was happy.
-
-A few bindings still throw `NotImplementedException`, for example `Player.SetOriginPosition`; [CVR Host Functions](api/cvr-bindings.md) lists them. And if a call compiles but does nothing in a prop or avatar, it is world-only, which you can confirm on [Bindings Surface](api/bindings-surface.mdx).
+| Output | Notes |
+| --- | --- |
+| `Assets/WasmModule.wasm` | The module of the content you built last. Every build overwrites it, so do not edit it or keep it in version control. |
+| `Library/CCKWasmBuilds/<id>/WasmModule.csproj` | The generated project. Rewritten only when its content changes. |
+| `Library/CCKWasmBuilds/<id>/UnityEventRegister.cs` | Generated from the UnityEvent fields of your scripts. Rewritten only when it changes. |
 
 ## Related
 
-[Authoring](authoring.md) covers writing the scripts, [Runtime Lifecycle](runtime-lifecycle.md) what the module does once it is built, and [Limits](limits.md) what happens when a call takes too long.
+[Authoring](authoring.md) covers writing the scripts, [Compiler Errors and Debugging](errors-and-debugging.md) every error id and the game log, and [Troubleshooting](troubleshooting.md) the usual first-build problems.

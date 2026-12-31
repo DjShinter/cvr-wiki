@@ -4,40 +4,44 @@ description: "What a WASM script on a prop can and cannot do, and the patterns t
 tags: [wasm, examples, prop]
 ---
 
-A prop script runs on every client that loads the prop. Writes inside the prop's own hierarchy pass the scope check, and writes to the world, avatars or other props do not. The spawner's client runs with owner context `Self` and is the one that can destroy the prop, and all script state resets when the prop despawns.
+A prop script runs on every client that has the prop loaded and lets its scripts run (by default the spawner and their friends), not only on the spawner's. It can change objects inside its own prop but nothing outside it, it can tell whether it runs on the spawner's client, and all its state is gone when the prop is deleted.
 
 ## What prop scripts can do
 
-A prop script can read and write its own hierarchy. It receives Unity lifecycle and physics events, game events such as `OnPlayerJoined`, `OnPropSpawned` and `OnPropDespawned`, and `OnPlayerTriggerEnter(Player)` along with the other player trigger and collision events on its own colliders.
+A prop script can read and write objects under its own prop root. It receives the Unity lifecycle and physics events, game events such as `OnPlayerJoined`, `OnPropSpawned` and `OnPropDespawned`, and `OnPlayerTriggerEnter(Player)` with the other player trigger and collision events on its own colliders.
 
-To find the spawner, call `Prop.GetCurrentProp().GetSpawner()`, or check `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` to know whether this client is the spawner. From the spawner's client the script can call `Prop.Destroy()` on its own prop.
+To find the spawner, call `Prop.GetCurrentProp().GetSpawner()`. To know whether this copy runs on the spawner's client, check `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`: it is `Self` on the spawner's client and `Other` everywhere else. The spawner's copy can delete its own prop with `Prop.Destroy()`.
 
-`LocalPlayer` and `LocalPlayer.CharacterController` are bound on the shared prop and world binding set, so a prop such as a jump pad can launch the local player. A prop can also send and receive network messages with `WasmScripting.Networking` and read `CVR.CVRInput`, whose values describe the input of the user at this client. The [Prop Scripting Guide](../../prop-scripting.md) lists every prop capability member by member and shows how to aim, read clicks and raycast.
+`LocalPlayer` and `LocalPlayer.CharacterController` are available to props too, so a prop such as a jump pad can launch the local player. A prop can send and receive network messages with `Networking`, and every copy of the same spawned prop receives what the others send. It can read `CVR.CVRInput`, whose values always describe the input of the player at this client. The [Prop Scripting Guide](../../prop-scripting.md) goes through each capability and shows how to aim, read clicks and raycast.
 
 ## What prop scripts cannot do
 
-`FileStorage`, `WorldPermissions`, `WorldSettings` and `World` are only bound for worlds, so in a prop module the calls are empty stubs that do nothing. The world-only Unity types are out as well (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`), apart from one `Graphics.DrawMeshInstanced` overload and `RenderParams.lightProbeProxyVolume`. So is creating objects: `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` and the texture constructors are stubs in a prop. The exceptions are `new PhysicMaterial(...)` and the eight-argument `new Texture2D(...)` overload, which the game's Unity 2022 compatibility imports bind for props.
+`FileStorage`, `WorldPermissions`, `WorldSettings` and `World` are world-only. In a prop the calls compile but do nothing and return default values, with no error. Creating objects is world-only too: `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` and most `Texture2D` constructors do nothing in a prop, and a call that should hand back an object returns one that is not `null` but is not the object you asked for. Build everything the prop needs into it in Unity and switch parts on and off with `SetActive`. `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input` and the `Graphics` calls are world-only as well, so read the player's controls with `CVRInput` instead of `Input`. The exceptions that do run in props are `new PhysicMaterial(...)`, the eight-argument `new Texture2D(width, height, textureFormat, mipCount, linear, createUninitialized, ignoreMipmapLimit, mipmapLimitGroupName)` and the twelve-argument `Graphics.DrawMeshInstanced` that ends with a `LightProbeProxyVolume`; each [Type Reference](/wasm/api/types/) page marks which members run in props.
 
-A viewer's client cannot call `Prop.Destroy()`, because the binding requires owner context `Self`; only the spawner's VM (and world scripts) may call it. A prop script also cannot change transforms outside the prop's root, and it cannot write input, since `CVRInput.Set*` only takes effect in world VMs.
+`Prop.Destroy()` only works on the spawner's client. On any other client it throws an exception whose message says it requires the `Self` owner context. A prop script also cannot change objects outside its own prop (the world, avatars or other props), and `CVRInput.Set*` has no effect in a prop, since only world scripts can change the player's input.
 
 ## Patterns that work
 
-`WasmUtils.GetOwnerContext()` answers "am I the spawner": it is `Self` on the spawner's client and `Other` everywhere else. Put `[WasmSerialized]` on per-prop state you want to carry from the inspector into the runtime. `prop.GetRootTransform()` and `prop.GetRootObject()` are host calls, so cache them in `Start`.
+Read `WasmUtils.GetOwnerContext()` once in `Start` to know whether you are the spawner. Put `[SerializeField]` on private fields you want to set in the inspector. With `[WasmSerialized]` alone the field keeps the value from your code, because Unity does not show or save it. Cache `prop.GetRootTransform()` and `prop.GetRootObject()` in `Start` instead of asking every frame.
 
-For networked state, make the spawner authoritative and have other clients apply incoming messages only after checking the sender. A viewer's copy of the prop can load long after the spawner's, so have it ask the spawner for the current state in `Start`.
+For state everyone should see, make the spawner the authority and have other copies apply incoming messages only after checking the sender. A viewer's copy of the prop can load long after the spawner's, so have it ask the spawner for the current state from its own `Start`.
 
 ## Common mistakes
 
-Prop state does not survive a despawn. A respawned prop gets a fresh VM, and props have no storage API.
+Prop state does not survive deleting the prop. A prop spawned again starts from scratch, and props have no storage API.
 
-`OnPropSpawned` does not mean "I just spawned". It fires for every prop that spawns on this client, so use `Start` for your own prop coming alive.
+`OnPropSpawned` does not mean "I just spawned". It runs for every prop that spawns while your script is running, so use `Start` for your own prop coming alive.
 
-World-only calls don't throw in a prop. They silently return defaults, which can hide a bug, so check the [World Context](../world/index.md) list before you port world code. And `[DefaultExecutionOrder]` won't order you against Unity, because it only orders WASM behaviours within the same VM.
+World-only calls don't throw in a prop. They quietly return defaults, which can hide a bug, so check the [World Context](../world/index.md) list before you port world code. And `[DefaultExecutionOrder]` builds but has no effect in the current CCK, so call one script from another when order matters.
 
-## Included in this book
+## Test it
 
-In the [Dice Roller](/wasm/examples/prop/dice-roller/) the spawner rolls, everyone sees the same result, and late viewers request the current face.
+Build & Test does not spawn props in the current game build: ChilloutVR shows "Loading local test prop" and nothing appears. Upload the prop and spawn it instead; on your own client that is enough for logic that only the spawner sees. Anything synced needs a second client: join the same instance from another client, spawn the prop on one and check what the other sees, including after the other client rejoins. Use an account that is your friend, or set that client's Scripts filter for props to Show, or the second client won't run the prop's script at all.
+
+## Examples in this section
+
+In the [Dice Roller](/wasm/examples/prop/dice-roller/) the spawner rolls, everyone sees the same result, and late viewers ask for the current face.
 
 ## Related
 
-[Permissions](/wasm/permissions/) covers the access model, [Events](/wasm/events/#prop-events) the prop event signatures, [Networking](/wasm/networking/) owner-authoritative patterns, and [CVR Host Functions](/wasm/api/cvr-bindings/#prop) the exact binding names.
+[Permissions](/wasm/permissions/) covers the access model, [Events](/wasm/events/#prop-events) the prop event signatures, [Networking](/wasm/networking/) spawner-authoritative patterns, and [CVR API](/wasm/api/cvr-bindings/#prop) the `Prop` members.

@@ -9,20 +9,16 @@ The GI Material Updater refreshes realtime global illumination for the Renderer 
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
-It requires a [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) on the same GameObject (`[RequireComponent(typeof(Renderer))]`). Without this component, Unity's realtime GI doesn't pick up material emission that changes at runtime, for example from an animation or a [CVR Material Driver](cvr-material-driver).
+It needs a [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) on the same GameObject. Without this component, Unity's realtime GI doesn't pick up material emission that changes at runtime, for example from an animation or a [CVR Material Driver](cvr-material-driver).
 
 ## Fields
 
 | Name               | Type   | Default | Description |
 |--------------------|--------|---------|-------------|
-| `updateEveryFrame` | `bool` | `false` | When on, [`Renderer.UpdateGIMaterials`](https://docs.unity3d.com/ScriptReference/RendererExtensions.UpdateGIMaterials.html) is called in every `Update`. When off, the component does nothing. |
+| `updateEveryFrame` | `bool` | `false` | When on, [`Renderer.UpdateGIMaterials`](https://docs.unity3d.com/ScriptReference/RendererExtensions.UpdateGIMaterials.html) is called every frame. When off, the component does nothing. |
 
-The field is private and serialized, so you set it in the inspector. The call costs something every frame, so leave it off if the emission never changes.
+Set it in the inspector. The call costs something every frame, so leave it off if the emission never changes. In a prop or avatar the component is removed when the content loads.
 
 ## Related
 
 See [CVR Material Driver](cvr-material-driver) and [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Source
-
-`ABI.CCK.Components.CVRGIMaterialUpdater` in `Assembly-CSharp.dll`.

@@ -8,7 +8,7 @@ CVR Particle Sound watches a Particle System and plays a random [Audio Clip](htt
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
-The component is tagged with the `Audio` removable category, so a viewer whose content filter removes audio won't hear it at all.
+On avatars and props, the component is removed for a viewer who sets Loud Audio to Hide in their content filter settings, or to Friends when the content isn't a friend's, so they hear none of its sounds (see [Viewer filter categories](/cck/allowed-components#viewer-filter-categories)). Worlds are never filtered this way.
 
 ## Fields
 
@@ -26,18 +26,16 @@ The component is tagged with the `Audio` removable category, so a viewer whose c
 | `minDieAudioPitch`           | `float`          | `1`     | Lower bound of the random pitch for death sounds. |
 | `maxDieAudioPitch`           | `float`          | `1`     | Upper bound of the random pitch for death sounds. |
 
-The game-side class also has a `simulateSpeedOfSound` bool that delays playback by distance, but the CCK doesn't serialize it, so it stays `false` on anything you upload.
-
 ## Behaviour
 
-When the content loads, the content filter removes the component if `particleSystem` is unset, if both `spawnSound` and `dieSound` are empty, or if the particle system uses `Custom` simulation space without a custom simulation space transform. The filter also decides how the audio is routed, from the content the component belongs to: avatar sounds use the avatar category, prop sounds the prop category and world sounds the world category. That choice decides which volume category, priority and spatializer range apply (see [Content Filtering](/cck/content-filtering#audio)). On avatars and props, the sounds are marked short range when the viewer filters long range audio.
+When the content loads, the game removes the component if `particleSystem` is unset, if both `spawnSound` and `dieSound` are empty, or if the particle system uses `Custom` simulation space without a custom simulation space transform. The content the component belongs to decides how its sounds are treated: avatar sounds count as avatar audio, prop sounds as prop audio and world sounds as world audio, which sets the volume category, priority and spatializer range that apply (see [Content Filtering](/cck/content-filtering#audio)). On avatars and props, the sounds are marked short range when the viewer filters long range audio.
 
-Once per frame, from the game's own frame driver rather than the component's `Update`, the game compares the current particles with the previous frame's by their random seed. A new particle plays a spawn sound and a missing one plays a death sound, each through the game's one shot audio manager at a random pitch between the min and max values. If the particle system simulates in `Local` or `Custom` space, the sound is parented to that transform and follows the particles; in `World` space it plays at a fixed world position. If the particle system is destroyed later, the component removes itself.
+Once per frame the game compares the particles with those of the previous frame. Each new particle plays a spawn sound and each particle that is gone plays a death sound, as a one shot sound at a random pitch between the min and max values. A particle that is born and dies between two frames makes no sound, and nothing plays while the component is disabled. If the particle system simulates in `Local` or `Custom` space, the sound follows that transform and moves with the particles; in `World` space it plays at a fixed world position. If the particle system is destroyed later, the component removes itself.
 
-The one shot audio manager caps how many of these sounds play at once (10 for avatars, 25 for props and 50 for worlds, shared by everything loaded), and a sound over the cap can be dropped; [Content Limits](/cck/content-limits#one-shot-sounds) has the rules. Destroying the component stops the sounds it started.
+The game caps how many one shot sounds play at once (10 for avatars, 25 for props and 50 for worlds, shared by everything loaded), and a sound over the cap can be dropped; [Content Limits](/cck/content-limits#one-shot-sounds) has the rules. Destroying the component stops the sounds it started.
 
-You can preview the sounds in play mode, because the CCK's editor-side `Update` uses `AudioSource.PlayClipAtPoint`. Pitch and the reference sources only take effect in game, though, so a preview won't sound exactly like the uploaded result.
+In the editor's play mode the CCK plays the clips with Unity's `AudioSource.PlayClipAtPoint`, so you can preview them. Pitch and the reference sources only take effect in game, though, so a preview won't sound exactly like the uploaded result.
 
 ## Related
 
-The component is `ABI.CCK.Components.CVRParticleSound` in `Assembly-CSharp.dll`. For other ways to drive audio from content, see [CVR Audio Driver](cvr-audio-driver) and [CVR Audio Material Parser](cvr-audio-material-parser).
+For other ways to drive audio from content, see [CVR Audio Driver](cvr-audio-driver) and [CVR Audio Material Parser](cvr-audio-material-parser).

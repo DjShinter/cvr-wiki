@@ -9,6 +9,8 @@ A Score Board Controller connects legacy UI `Text` labels to a [Game Instance Co
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
+Props and avatars can't use it: the game removes it from them when they load.
+
 ## Fields
 
 | Name                     | Type                                   | Description                                         |
@@ -27,9 +29,9 @@ Each `ScoreBoardDisplayElementsTeam` entry has these fields.
 
 ## Behaviour
 
-The scoreboard has no update logic of its own. On `Start` it adds itself to the controller's `ScoreBoardControllers` list, and from then on the controller writes into the labels whenever the team list, the scores or the status change.
+The scoreboard has no logic of its own. Once it starts, the Game Instance Controller writes into its labels whenever the team list, the scores or the status change. One controller can drive several scoreboards.
 
-The status text comes from `GameInstanceController.GameStates`.
+The status labels show the controller's game state:
 
 | State | Text                  |
 |-------|-----------------------|
@@ -44,4 +46,4 @@ The fields are `UnityEngine.UI.Text` (legacy UI text), not TextMeshPro, so TextM
 
 ## Related
 
-For the rest of a game setup, see [Combat System](combat-system) and [Control Point](control-point). The code is `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` and `ABI.CCK.Components.GameInstanceController` in `Assembly-CSharp.dll`.
+For the rest of a game setup, see [Combat System](combat-system) and [Control Point](control-point).

@@ -14,12 +14,12 @@ The Audio Driver lets a single [AudioSource](https://docs.unity3d.com/ScriptRefe
 |------|------|---------|-------------|
 | `audioSource` | `AudioSource` | | Source the clips play on. The selected clip is assigned to `audioSource.clip`. |
 | `audioClips` | `List<AudioClip>` | empty | Clips to switch between. |
-| `selectedAudioClip` | `int` | `0` | Index of the selected clip. When an animation changes it, the component picks up the change in `OnDidApplyAnimationProperties` (and in `OnValidate` in the editor) and switches clips. |
+| `selectedAudioClip` | `int` | `0` | Index of the selected clip. When an animation changes it, the component switches to that clip, and in the editor it does the same when you change it in the inspector. |
 | `playOnSwitch` | `bool` | `true` | Plays the new clip as soon as the selection changes. |
 
 ## Methods
 
-Lua can call `PlaySound`, `PlayNext`, `PlayPrev` and `SelectRandomSound` through the `CVR.CCK` module.
+You can call these from Unity Events, such as a UI button or a [CVR Interactable](cvr-interactable) Method Call, and on the scripting build from Lua.
 
 | Method | Description |
 |--------|-------------|
@@ -28,16 +28,22 @@ Lua can call `PlaySound`, `PlayNext`, `PlayPrev` and `SelectRandomSound` through
 | `PlayNext()` | Selects the next clip, wrapping to `0`. Plays it if `playOnSwitch` is on. |
 | `PlayPrev()` | Selects the previous clip, wrapping to the last one. Plays it if `playOnSwitch` is on. |
 | `SelectRandomSound()` | Selects a random clip. Plays it if `playOnSwitch` is on. |
-| `SetAudioClip(int index)` | Selects a clip without playing it. Returns `false` if the index is out of range or the clip or source is missing. Not exposed to Lua. |
+
+No method selects a clip without playing it. If you need that, turn off `playOnSwitch` in the inspector: `PlaySound(int index)` then only selects the clip, and `PlaySound()` plays it.
 
 ## Animation events
 
-For [AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html) targets, use `AnimEventPlaySound`, `AnimEventPlayNext`, `AnimEventPlayPrev` and `AnimEventSelectRandomSound`. The game also still has `AnimEventSetAudioClip`, but it is marked `[Obsolete]`, is "no longer exposed on the CCK", and only exists for older content.
+Animation events on a clip played by an Animator on the same GameObject can use these function names. The game removes events with any other name when the content loads.
+
+| Function name | Effect |
+|---------------|--------|
+| `PlaySound` | Selects the clip whose index is the event's Int parameter, and plays it if `playOnSwitch` is on. |
+| `PlayNext` / `PlayPrev` | Same as the methods above. |
+| `SelectRandomSound` | Same as the method above. |
+| `SetAudioClip` | Selects the clip at the event's Int parameter without playing it. The CCK no longer offers it, but older content that uses it still works. |
+
+The driver runs on each player's client separately, so drive the index from something every player shares, such as a synced animator parameter, if everyone should hear the same clip. If a player's content filter removes audio from your avatar or prop, the driver has nothing to play for them.
 
 ## Related
 
 See [CVR Audio Material Parser](cvr-audio-material-parser) and [CVR Particle Sound](cvr-particle-sound).
-
-## Source
-
-`ABI.CCK.Components.CVRAudioDriver` in `Assembly-CSharp.dll`.

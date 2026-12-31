@@ -5,11 +5,11 @@ tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
 ---
 
-This is the multi-player version of the [RPG](rpg.md): a shared party of up to 64 players in a world. One player, the authority, holds the authoritative state (`List<PartyMember>`) and processes every action. Other players send `MSG_ATTACK`, `MSG_REST` or `MSG_JOIN_REQUEST` requests, and the authority validates them, applies them and broadcasts a full snapshot. The authority is the player with the lowest network id, which every client works out for itself from `Player.GetAllPlayers()`. State is in memory only, so it lasts while someone who holds the last snapshot is still in the instance and is gone once everyone leaves. Add `FileStorage` persistence if you want state that lasts longer. The script uses `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` and `Networking`.
+This is the multi-player version of the [RPG](rpg.md): a shared party of up to 64 players in a world. One player, the authority, holds the authoritative state (`List<PartyMember>`) and processes every action. Other players send `MSG_ATTACK`, `MSG_REST` or `MSG_JOIN_REQUEST` requests, and the authority validates them, applies them and broadcasts a full snapshot. The authority is the player with the lowest network id, which every client works out for itself from `Player.GetAllPlayers()`. State is in memory only, so it lasts while someone who holds the last snapshot is still in the instance and is gone once everyone leaves. Add `FileStorage` persistence if you want state that lasts longer. The script uses `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` and `Networking`, and it is written for a world.
 
 ## Scene setup
 
-Add two TMP labels, `partyLabel` to list every member's stats and `statusLabel` for action feedback, and two buttons, Attack and Rest, wired to the `[ExternallyVisible]` methods `OnAttackClicked` and `OnRestClicked`. Put a `NetworkedRpg` component on the world root.
+Add two TMP labels, `partyLabel` to list every member's stats and `statusLabel` for action feedback, and two buttons, Attack and Rest, wired to the `[ExternallyVisible]` methods `OnAttackClicked` and `OnRestClicked`. Put a `NetworkedRpg` component on a GameObject in the world and drag in both labels.
 
 ## Authority model
 
@@ -50,7 +50,7 @@ A 4-player snapshot is 77 bytes: 1 tag byte, 4 count bytes and 4 × 18 member by
 
 ## Design notes
 
-Store party state as a compact struct (`PartyMember`) with only the fields you actually replicate. Keep Unity handles such as `Player` or `Transform` out of the replicated state: send `netId` and resolve it locally through `Player.GetAllPlayers()` when you need the player. For identity, use `GetNetworkId()` (per session) or `GetUserId()` (persistent, needs `AccessUserIdentity`), never `GetUsername()`, because usernames change.
+Store party state as a compact struct (`PartyMember`) with only the fields you actually replicate. Keep object references such as `Player` or `Transform` out of the replicated state, since they only mean something on the client that holds them: send `netId` and resolve it locally through `Player.GetAllPlayers()` when you need the player. For identity, use `GetNetworkId()` (per session) or `GetUserId()` (persistent, needs `AccessUserIdentity`), never `GetUsername()`, because usernames change.
 
 The party survives a change of authority. When a player leaves, `OnPlayerLeft` calls `IsAuthority(player)` with the leaving player as the one to ignore, because they can still be listed while the event runs. If the authority was the one who left, the player with the next lowest network id now passes that check. It already holds the last snapshot it received, so it adds itself if missing, removes the leaving member and re-broadcasts. Snapshots are allowed to overwrite each other: if a late joiner's `MSG_JOIN_REQUEST` crosses a `MSG_STATE` in flight, they receive two states in quick succession and the second one wins.
 
@@ -60,11 +60,20 @@ Broadcast only when the state actually changes (an attack lands, a player joins 
 
 Think before you persist `party` to `FileStorage`. Persistence gets tangled up with what happens when the authority leaves and the state has to migrate, so only add it if the game design calls for it, and design around that question first.
 
+## Test it
+
+Upload the world and join the same instance from two or more clients (other players or second accounts); Build & Test only loads it on your own client.
+
+1. Every client's party label lists all members by network id.
+2. Press Attack on a client that is not the authority. Its XP rises on every client after the authority applies it.
+3. Have a new player join. They appear in the party with level 1.
+4. Have the authority leave. The next lowest network id takes over, keeps the party and removes the player who left.
+
 ## Validator
 
 Paste `NetworkedRpg.cs` into the [validator](../../validator.mdx) with the **World** context. It defines the game events `OnPlayerJoined` and `OnPlayerLeft`.
 
-`PartyMember` is a `[Serializable]` struct of primitives, which lets `List<PartyMember>` be `[WasmSerialized]`. Like every custom serializable type, it is declared `partial` so the CCK source generator can extend it.
+`PartyMember` is a `[Serializable]` struct of primitives, which lets `List<PartyMember>` be `[WasmSerialized]`. Like every custom serializable type, it is declared `partial` so the CCK can generate the code that saves it.
 
 ## Extending it
 
@@ -76,6 +85,8 @@ Paste `NetworkedRpg.cs` into the [validator](../../validator.mdx) with the **Wor
 | Party chat | A `MSG_CHAT` tag carrying a string, written with `BufferWriter.Write(string)`. The authority re-broadcasts it, which lets it filter spam. |
 
 ## Full source
+
+You can also download it as [/assets/examples/world/NetworkedRpg.cs](/assets/examples/world/NetworkedRpg.cs).
 
 ```csharp
 using System;
@@ -338,4 +349,4 @@ public partial class NetworkedRpg : WasmBehaviour
 
 ## Related
 
-[Networking](../../networking.md) covers SendType, addressing and MTU, and the [networking events](../../events.md#networking-events) section lists `OnPlayerJoined` and `OnPlayerLeft`, which drive the handoff. For a simpler state machine with a single authority, see [Turn-Based](turn-based.md).
+[Networking](../../networking.md) covers SendType, addressing and message size limits, and the [player events](../../events.md#player-events) section lists `OnPlayerJoined` and `OnPlayerLeft`, which drive the handoff. For a simpler state machine with a single authority, see [Turn-Based](turn-based.md).

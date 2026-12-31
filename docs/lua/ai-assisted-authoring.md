@@ -14,10 +14,14 @@ The block below goes into whatever your tool uses as a system prompt: a Claude p
 You are helping write a Lua script for ChilloutVR (CVR). It runs in the CVR
 client under a modified MoonSharp interpreter. Constraints you MUST respect:
 
-1. Only these standard libraries exist: basic functions (print, type, pairs,
-   tostring, select, ...), string, table, math, coroutine, bit32, metatables
-   and os time functions (os.time, os.clock, os.date). There is NO io, NO
-   os.execute, NO debug, NO load/loadstring/dofile, NO pcall/xpcall/error.
+1. The interpreter follows Lua 5.2. Only these standard libraries exist:
+   basic functions (print, type, pairs, tostring, select, error, assert,
+   ...), string, table, math, coroutine, bit32, metatables and os time
+   functions (os.time, os.clock, os.date). There is NO io, NO os.execute,
+   NO debug, NO load/loadstring/dofile and NO pcall/xpcall: errors cannot
+   be caught. An error inside an event stops the script for good, and an
+   error in top-level code skips the rest of the file. There are no // or
+   bitwise operators; use math.floor and bit32.
 2. require() only loads these modules: "System", "UnityEngine",
    "UnityEngine.AI", "UnityEngine.UI", "CVR", "CVR.CCK", "TextMeshPro", "RCC".
    Anything else returns nil.
@@ -28,12 +32,18 @@ client under a modified MoonSharp interpreter. Constraints you MUST respect:
    IsWornByMe (avatars only), IsSpawnedByMe (props only).
 4. The script is client-side. Every player runs their own copy. There is no
    Lua networking API; do not invent one.
-5. Entry points are global functions with Unity names (Start, Update,
-   FixedUpdate, LateUpdate, OnTriggerEnter, ...) and CVR events
-   (OnPlayerJoined, OnPlayerLeft, OnLocalPlayerAvatarLoaded,
-   OnRemotePlayerAvatarLoaded, OnInstanceConnected, OnSpawnableCreated, ...).
-6. Every wrapped member is gated by Environment x Object x Owner x Scope.
-   Writes usually require the target to be inside the script's own content.
+5. Entry points are global functions defined at the top level of the
+   file, with Unity names (Start, Update, FixedUpdate, LateUpdate,
+   OnTriggerEnter, ...) and CVR events (OnPlayerJoined, OnPlayerLeft,
+   OnLocalPlayerAvatarLoaded, OnRemotePlayerAvatarLoaded,
+   OnInstanceConnected, OnSpawnableCreated, ...). Each call has a 1 second
+   limit; never loop for long in one frame.
+   A script that handles events with Unity arguments (collisions,
+   triggers) must load UnityEngine = require("UnityEngine") first.
+6. A script can read almost anything but can only change objects inside
+   its own avatar, prop or world. Some calls only work for the content's
+   owner (IsWornByMe / IsSpawnedByMe) or only in worlds. A denied call
+   raises an error and stops the script, so check before calling.
 7. Persistence is Storage.Public / Storage.Private (Get*/Set*/HasValue/Clear).
    There is no Save() call; the game saves automatically.
 8. Reference documentation lives at https://cvr.wiki/lua. Read those pages
@@ -48,8 +58,8 @@ Have the model fetch these pages, or paste them into the conversation yourself.
 
 | Page | What it gives the model |
 | --- | --- |
-| `/lua/api/bindings/` and the linked module pages | Every type Lua can reach, by `require()` module. |
-| `/lua/api/context-and-permissions/` | The access model. Without it the model writes calls that throw at runtime. |
+| `/lua/api/bindings/` and the linked module pages | Every type Lua can reach, by `require()` module, with its common members. |
+| `/lua/api/context-and-permissions/` | What a script may change and who runs it. Without it the model writes calls that fail at runtime and stop the script. |
 | `/lua/api/globals/` | The real global names. |
 | `/lua/api/events/` | The event function names and arguments. |
 | `/lua/api/storage/` | Persistence, so the model does not reach for `io.open`. |
@@ -95,24 +105,24 @@ Asking the model to list its modules and events first, and to wait for your conf
 | --- | --- |
 | `require("socket")`, `require("http")`, `require("CVR.Network")` | None of these load, because Lua has no networking. |
 | `io.open`, `os.execute` | Not available. Use `Storage` for persistence and `UnityEngine.Time` or `os.time()` for time. |
-| `pcall` / `error` | The error-handling library is not loaded. Instead of catching errors, check values (for example with `IsValid`) before calling. |
+| `pcall` / `xpcall` | Not available. `error` and `assert` exist, but nothing can catch them, so they stop the script. Check values (for example with `IsValid`) before calling instead. |
 | `debug.*`, `load`, `loadstring` | Not available. |
 | Lower-case or invented globals (`players`, `boundObjects`, `PublicBin`) | The real names are listed in [Globals](/lua/api/globals/). |
-| Long coroutines for timing | The script is event driven, so timers in `Update()` are the better fit. |
-| Monkey-patching bound types | Wrapped Unity and CVR objects are userdata, and `setmetatable` on them fails. |
+| Long loops or coroutines for timing | Each event call has a 1 second limit, and passing it stops the script. Count time in `Update()` with `UnityEngine.Time.deltaTime` instead. |
+| Monkey-patching Unity or game objects | They are userdata, and `setmetatable` only works on tables. |
 
 ## Checklist before you ship
 
 1. Every `require(...)` is one of the eight loadable modules.
-2. Every method call appears in the bindings reference. Paste the script back to the model with the bindings page and ask it to flag anything it cannot trace.
-3. Only declarations and event functions run at the top level.
+2. Every type the script uses is on the bindings pages, and every member you can't find there has been tried in game. Those pages list the common members, not all of them, and a member that doesn't exist raises an error that you will see in the Lua console.
+3. Only declarations and event functions run at the top level, and every event function is a global defined there.
 4. No hard-coded secrets (see [Security](/lua/security/)).
 5. Owner-only calls are guarded with `IsWornByMe` or `IsSpawnedByMe`.
 6. The script writes only the storage keys you intend, because private bin data survives between sessions.
 
 ## When the model is stuck
 
-Give it the name of the wrapper class. The bindings pages list classes such as `_LUAINSTANCE_ScriptedCamera`, and a real name anchors the model much better than a description.
+Give it exact type and member names from the bindings pages, for example `UnityEngine.Camera` with `fieldOfView`, or `Player.TeleportPlayerTo` with its argument list. A real name anchors the model much better than a description.
 
 Before it writes the script, ask it how you would check in game that the script works. If that doesn't help either, try another model, since their blind spots differ.
 

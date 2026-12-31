@@ -7,7 +7,7 @@ source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.d
 
 Two modules give Lua access to CCK components and vehicles. `require("CVR.CCK")` exposes 83 CCK component types along with their enums and a few constructors, and `require("RCC")` exposes 20 Realistic Car Controller types. If you are porting an older script, note that `CVRAvatarPickupMarker`, `SpawnablePickupMarker` and the video player's `ControlPermission` are no longer reachable in the current game build.
 
-How wrappers work in general is explained in the [Bindings Catalog](./bindings), and what each component actually does is on the [CCK component pages](/cck/).
+The rows below summarise each type rather than list every member. How Unity and CCK types behave in Lua is explained in the [Bindings Catalog](./bindings), and what each component does is on the [CCK component pages](/cck/). You can read any component you can reach. Setting a field needs the component to be inside your own content, and so do most methods, but some methods work on anyone's component, for example `CVRSpawnable.SetValue`, most `CVRPickupObject` methods (`ForcePickup`, `ForceRelease`, `ResetLocation`, `SetAutoHold`, the respawn setters, `UseDown` and `UseUp`), `CVRAttachment.DeAttach`, the damage methods on `Health`, `ObjectHealth` and `CombatSystem`, `CVRAudioDriver.PlaySound`, and `CallGlobalFunction`, `Crash` and `Destroy` on a `CVRLuaClientBehaviour`. Scripts on other content can call these on your props too, so don't build a prop that breaks when one of them is called from outside.
 
 ## `CVR.CCK`
 
@@ -15,53 +15,53 @@ How wrappers work in general is explained in the [Bindings Catalog](./bindings),
 CCK = require("CVR.CCK")
 ```
 
-The module registers 83 CCK types. The tables below group them by purpose.
+The module has 83 CCK types, grouped by purpose below. A few of them only work in world scripts: `CVRVideoPlayer` and its playlists, and `CVRVariableBuffer`.
 
 ### Avatar & pickup
 
-| Wrapped type | Summary |
+| Type | Summary |
 | --- | --- |
-| `CVRAvatar` | The avatar root component. `voicePitch`, `voiceGain`, viseme settings, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`. |
+| `CVRAvatar` | The avatar root component: `viewPosition`, `voicePosition`, `voiceParent`, `useVisemeLipsync`, `visemeMode`, blink and eye movement settings, `WornByMe`, `WornByFriend`, `GetViewWorldPosition`, `GetVoiceWorldPosition`. |
 | `CVRAvatarAdvancedTaggingEntry` | One advanced-tagging entry on an avatar (tag type and tag mask). |
-| `CVRPickupObject` | Pickup component: `gripType`, `maximumGrabDistance`, `autoHold`, `disallowTheft`, `IsPickedUp`, `GrabbedBy`, `HeldBy`, `IsHeldByOther`, `IsGrabbedByMe`. |
-| `CVRAttachment` | Attaches an object to a bone or tracker: `AttachmentType`, `BoneType`, `TrackerType`. |
+| `CVRPickupObject` | Pickup component: `gripType`, `maximumGrabDistance`, `autoHold`, `disallowTheft`, `IsPickedUp`, `GrabbedBy`, `HeldBy`, `IsHeldByOther`, `IsGrabbedByMe`, `ControllerRay`. |
+| `CVRAttachment` | Attaches an object to a bone or tracker: `attachmentType`, `boneType`, `trackerType`, `IsAttached`, `Attach`, `DeAttach`. |
 | `Pickupable`, `SnappingReference`, `CVRSnappingPoint` | Prop pickup / snap support. |
 
 ### Advanced avatar settings
 
-| Wrapped type | Summary |
+| Type | Summary |
 | --- | --- |
 | `CVRAdvancedAvatarSettingsPointer` | Menu pointer instance. |
 | `CVRAdvancedAvatarSettingsTrigger` | AAS trigger zone / pointer target. |
 
 ### Spawnable / networked state
 
-| Wrapped type | Summary |
+| Type | Summary |
 | --- | --- |
-| `CVRSpawnable` | The prop root component. `props`, `subSyncs`, spawn metadata, `SpawnableType`, `PropPrivacy`. |
+| `CVRSpawnable` | The prop root component: `syncValues`, `subSyncs`, `SetValue`, `IsMine`, `SpawnedByMe`, `ownerId`, `propPrivacy`, `spawnableType`, `Delete`. `Delete()` on your own prop removes it for everyone when the spawner's client calls it and only hides it on other clients. `ForceUpdate` and `SetSyncTickRate` still exist so older scripts load, but they do nothing. |
 | `CVRSpawnableValue` | One synced value on a spawnable. |
 | `CVRSpawnableMenuValue` | Menu-bound spawnable value (created via `CCK.NewCVRSpawnableMenuValue()`). |
 | `CVRSpawnableSubSync` | Sub-transform sync on a spawnable (created via `CCK.NewCVRSpawnableSubSync()`). |
 | `CVRSpawnableTrigger` | Trigger zone on a spawnable. |
-| `CVRObjectSync`, `CVRObjectSyncTask` | Generic networked object syncer and its driver task (`TaskType`). |
-| `CVRParameterStream`, `CVRParameterStreamEntry` | Network-stream parameters: `ReferenceType`. |
-| `CVRVariableBuffer` | Shared variable buffer across scripts. |
+| `CVRObjectSync`, `CVRObjectSyncTask` | Syncs a world object's position, rotation, active state and holder for everyone in the instance. See [CVR Object Sync](/cck/components/cvr-object-sync). |
+| `CVRParameterStream`, `CVRParameterStreamEntry` | Feeds game values such as time, input or tracking into animator parameters, variable buffers or sync values. See [CVR Parameter Stream](/cck/components/cvr-parameter-stream). |
+| `CVRVariableBuffer` | A float value other CCK components can read and drive: `value`, `defaultValue`, `SetValue`. World scripts only. |
 
 ### Drivers
 
-| Wrapped type | Summary |
+| Type | Summary |
 | --- | --- |
-| `AnimatorDriver`, `AnimatorDriverTask`, `CVRAnimatorDriver` | Drive Animator parameters from CCK sources (`AnimatorType`). |
-| `BodyControl`, `BodyControlTask` | Body-IK enable/disable zones (`BodyMask`). |
-| `CVRAudioDriver`, `CVRAudioMaterialParser` | Audio-material driving (`AudioDataType`). |
-| `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Material/shader driving at runtime (`Type`). |
+| `AnimatorDriver`, `AnimatorDriverTask`, `CVRAnimatorDriver` | `AnimatorDriver` is the state behaviour that sets animator parameters when a state is entered or left, and `CVRAnimatorDriver` copies animated slots into other animators' parameters. See [Animator Driver](/cck/state-behaviours/animator-driver) and [CVR Animator Driver](/cck/components/cvr-animator-driver). |
+| `BodyControl`, `BodyControlTask` | The state behaviour that turns the local player's IK for a body part on or off. See [BodyControl](/cck/state-behaviours/body-control). |
+| `CVRAudioDriver`, `CVRAudioMaterialParser` | `CVRAudioDriver` switches an AudioSource between clips (`PlaySound`, `PlayNext`, `PlayPrev`); `CVRAudioMaterialParser` copies audio data into shader parameters. |
+| `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Set material and shader properties from animated slots, the object's velocity or global values. |
 | `CVRCustomRenderTextureUpdater` | Refreshes a CRT. |
 
-The `CVRCustomRenderTextureUpdater` wrapper has an `updatePeriod : float` property, the number of seconds between updates (`0` updates every frame). Avatar, prop and world scripts can read it for a component of any owner, but event scripts cannot, and it can only be set on a component inside your own content (`SELF` scope). See [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
+`CVRCustomRenderTextureUpdater` has an `updatePeriod : float` property, the number of seconds between updates (`0` updates every frame). Any script can read it; you can only set it on a component inside your own content. See [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 
 ### Interaction
 
-| Wrapped type | Summary |
+| Type | Summary |
 | --- | --- |
 | `CVRInteractable` | Marks an object as interactable. `CustomTrigger()` fires its custom-trigger actions, and `CustomTriggerAtIndex(int)` fires one action by index. |
 | `CVRInteractableAction` | One bind-able action (`ActionRegister`, `ExecutionType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`). |
@@ -69,11 +69,11 @@ The `CVRCustomRenderTextureUpdater` wrapper has an `updatePeriod : float` proper
 | `CVRToggleStatePointer`, `CVRToggleStateTrigger` | Toggle-state zones. |
 | `CVRAction` | Marker action component. |
 | `CVRPointer` | Pointer component (menu / interaction). |
-| `Interactable` | Base interactable from `ABI_RC.Core.InteractionSystem.Base`. |
+| `Interactable` | The base type of `CVRInteractable`, so a `CVRInteractable` has these read-only members too. `IsHovering` and `IsInteracting` tell you whether the local player is pointing at it or holding interact on it. `HoveringController` and `InteractingController` give the local player's [`ControllerRay`](./bindings#cvr) that does it (an empty object when there is none, so check `IsHovering` or `IsInteracting` first), and `HoveringControllers` and `InteractingControllers` list every such ray. `IsInteractable` says whether the interact button works on it at all, `CanInteract` whether it is free to use right now, `AllowMultipleInteractions` whether several rays can use it at once (never on a `CVRInteractable`), and `IsInteractableWithinRange(position)` whether `position` is close enough to use it. |
 
 ### World / instance
 
-| Wrapped type | Summary |
+| Type | Summary |
 | --- | --- |
 | `CVRBuilderSpawnable` | World-side spawnable registration. |
 | `CVRDataStore` | World data-store component. |
@@ -95,27 +95,27 @@ The `CVRCustomRenderTextureUpdater` wrapper has an `updatePeriod : float` proper
 
 ### Haptics / face-tracking
 
-| Wrapped type | Summary |
+| Type | Summary |
 | --- | --- |
 | `CVRHapticZone`, `CVRHapticAreaChest` | Haptic zones. |
 | `CVRFaceTracking` | Face-tracking parameter access. |
 | `CVRParticleSound` | Plays sound on particle collision. |
 
-The `CVRFaceTracking` wrapper has the members below besides the component's regular fields. Avatar, prop and world scripts can read them for a component of any owner, but event scripts cannot. The two `PauseBuiltIn` properties can only be set on a component inside your own content (`SELF` scope), and the static helper is reached through `CCK.CVRFaceTracking`. See [CVR Face Tracking](/cck/components/cvr-face-tracking) for what they control.
+`CVRFaceTracking` has the members below besides the component's regular fields. Any script can read them, and you can only set the two `PauseBuiltIn` properties on a component inside your own content. See [CVR Face Tracking](/cck/components/cvr-face-tracking) for what they control.
 
 | Member | Description |
 | --- | --- |
 | `PauseBuiltInBlinking : bool` | Read and write. Whether this component may pause the built-in blinking when it maps an eye-closed expression. |
 | `PauseBuiltInGaze : bool` | Read and write. Whether this component may pause the built-in eye movement when it maps an eye-look expression. |
-| `AnySyncExpressions(components, out eyes, out mouth) : bool` | Static. True when any active component in the list with facial tracking on, in its last local update, ran its eye pass (`FaceMesh` set, Unified Expressions mode) while eye tracking data was available, or its mouth pass (either mode) while mouth tracking data was available. `eyes` and `mouth` say which. Remote copies never count. |
+| `AnySyncExpressions(components) : bool, bool, bool` | Static, reached as `CCK.CVRFaceTracking.AnySyncExpressions`. It needs a C# list of face tracking components, and Lua can't build one: passing a table of the components you get from `GetComponent` raises an error. You can't use this helper from Lua in the current game build. |
 
 If you wrote a script against the nightly builds before 2026.4.0, drop `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride` and `AnyGazeOverride`: they were removed again before the stable release.
 
 ### Combat / damage
 
-| Wrapped type | Summary |
+| Type | Summary |
 | --- | --- |
-| `CombatSystem` | Combat ruleset (`RespawnBehavior`). |
+| `CombatSystem` | The world's combat rules: health, armor, shield and respawning for the local player. See [Combat System](/cck/components/combat-system). |
 | `Damage`, `DamageHit` | Damage events. |
 | `Health`, `ObjectHealth` | HP components. |
 | `GunController` | Gun controller. |
@@ -124,31 +124,31 @@ If you wrote a script against the nightly builds before 2026.4.0, drop `IsLocal`
 
 ### Video
 
-| Wrapped type | Summary |
+| Type | Summary |
 | --- | --- |
-| `CVRVideoPlayer` | Video player: `Play`, `Pause`, `Next`, `Previous`, `SetVideo`, `SetTime`, `IsPlaying`, `CurrentPlaylist`, `CurrentPlaylistVideo` (`PlayerState`). |
-| `CVRVideoPlayerPlaylist`, `CVRVideoPlayerPlaylistEntity` | Playlist playback. |
+| `CVRVideoPlayer` | World scripts only. Video player: `Play`, `Pause`, `Next`, `Previous`, `SetVideo`, `SetTime`, `IsPlaying`, `CurrentPlaylist`, `CurrentPlaylistVideo`, `PlayerState`. |
+| `CVRVideoPlayerPlaylist`, `CVRVideoPlayerPlaylistEntity` | World scripts only. Playlists and their entries. |
 
 ### Shaders
 
-| Wrapped type | Summary |
+| Type | Summary |
 | --- | --- |
 | `PlayerMaterialParser` | Parse per-player shader-global values. |
 
 ### Scripting bridge
 
-| Wrapped type | Summary |
+| Type | Summary |
 | --- | --- |
 | `CVRBaseLuaBehaviour` | Base class of any CVR Lua behaviour. See [Lua Behaviour](./lua-behaviour). |
 | `CVRLuaClientBehaviour` | Client-side Lua behaviour on props/avatars. |
-| `CVRBaseLuaBehaviour.BoundObject` | Struct: one row of `BoundObjects` (name and reference). |
+| `CVRBaseLuaBehaviour.BoundObject` | One Bound Objects entry (name and reference). |
 | `CVRAssetInfo` | `AssetType`, GUID, upload info on the asset root. |
 
-### CCK-module enums (accessed without a wrapper instance)
+### CCK enums
 
-`CVR_CCKLuaModule` registers these with `UserData.CreateStatic`, so you can write `CCK.PropPrivacy.Private` directly. The registered enums are `ActionRegister`, `ActionType`, `AnimatorType`, `AssetType`, `AttachmentType`, `AudioDataType`, `BodyMask`, `BoneType`, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`, `ExecutionType`, `GripType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`, `PlayerState`, `PropPrivacy`, `ReferenceType`, `RespawnBehavior`, `SpawnableType`, `Tags`, `TaskType`, `TrackerType`, `Type` (`CVRMaterialDriverTask.Type`).
+The module also holds the CCK enums, so you can write `CCK.PropPrivacy.owner` directly (the other value is `CCK.PropPrivacy.everyone`). The enums are `ActionRegister`, `ActionType`, `AnimatorType`, `AssetType`, `AttachmentType`, `AudioDataType`, `BodyMask`, `BoneType`, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`, `ExecutionType`, `GripType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`, `PlayerState`, `PropPrivacy`, `ReferenceType`, `RespawnBehavior`, `SpawnableType`, `Tags`, `TaskType`, `TrackerType`, `Type` (`CVRMaterialDriverTask.Type`).
 
-### CCK-module constructors
+### Creating CCK objects
 
 You get most CCK types from the scene, but a few can be created from Lua:
 
@@ -167,9 +167,9 @@ CCK.NewCVRSpawnableValue()
 RCC = require("RCC")
 ```
 
-| Wrapped type | Summary |
+| Type | Summary |
 | --- | --- |
-| `RCC` | Main facade. |
+| `RCC` | Main facade. Creating it and its static members only work in world scripts. |
 | `RCC_CarControllerV3` | Vehicle controller: throttle, brake, steer, gear, audio settings, wheel damage. |
 | `RCC_CarControllerV3.ConfigureVehicleSubsteps` | Physics substep config struct. |
 | `RCC_CarControllerV3.Gear` | Per-gear ratio struct. |

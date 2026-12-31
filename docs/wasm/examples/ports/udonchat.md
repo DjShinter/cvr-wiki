@@ -60,6 +60,10 @@ The filter is kept. It normalizes common leet substitutions (`1→i`, `3→e`, e
 4. Put `ChatEventHandler` on a sibling GameObject and wire its `logger` field to a `UdonChatLog`.
 5. Wire the `UdonChatLog`'s `output` to the log `Text`.
 
+## Test it
+
+The chat is a world script. Upload the world and join it with two clients. Type a message on one and press send: it appears in the log on both clients with the sender's username. Try a word from `badWords` and check that it never reaches the other client.
+
 ## Source
 
 The port is [`examples/ports/UdonChat/ChatController.cs`](/assets/examples/ports/UdonChat/ChatController.cs), [`examples/ports/UdonChat/ChatEventHandler.cs`](/assets/examples/ports/UdonChat/ChatEventHandler.cs) and [`examples/ports/UdonChat/UdonChatLog.cs`](/assets/examples/ports/UdonChat/UdonChatLog.cs).

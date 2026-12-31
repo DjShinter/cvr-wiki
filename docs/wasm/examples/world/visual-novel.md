@@ -5,7 +5,7 @@ tags: [wasm, examples, world, game, visual-novel]
 source: docs/examples/world/VisualNovel.cs
 ---
 
-This is a small engine for branching dialog, the kind you would use for a visual novel or a storyboard in a world. The story is an array of `DialogNode` structs you edit in the inspector, each with a speaker, text, a default next node, and two choice strings with goto indexes. The script reveals the text character by character, then shows either a continue button or a two-choice panel, depending on whether the current node defines choices. Everything happens locally in the scene, with no storage or networking.
+This is a small engine for branching dialog, the kind you would use for a visual novel or a storyboard in a world. The story is an array of `DialogNode` structs you edit in the inspector, each with a speaker, text, a default next node, and two choice strings with goto indexes. The script reveals the text character by character, then shows either a continue button or a two-choice panel, depending on whether the current node defines choices. Everything happens locally in the scene, with no storage or networking, so every player reads the story at their own pace. It is written for a world and uses nothing world-only, so it also runs in a prop.
 
 ## Scene setup
 
@@ -18,7 +18,7 @@ You need a world Canvas with these elements.
 | `continuePanel` | A button hosting `Advance` (`onClick` → `OnAdvanceClicked`). |
 | `choicePanel` | Two buttons with labels `choiceALabel`, `choiceBLabel`, wired to `OnChoiceAClicked` and `OnChoiceBClicked`. |
 
-Put a `VisualNovel` component on the world root and lay out the story in its `nodes[]` array. Each entry has `speaker`, `text`, and either `nextDefault` to continue in a line or `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` for a branch.
+Wire the buttons in their On Click () lists, then put a `VisualNovel` component on a GameObject in the world, drag in the labels and panels, and lay out the story in its `Nodes` array. Each entry has `speaker`, `text`, and either `nextDefault` to continue in a line or `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` for a branch.
 
 ## Shape
 
@@ -63,19 +63,23 @@ void Update()
 
 `OnAdvanceClicked` snaps to the full text if the reveal is still running, and otherwise moves to `nextDefault`. `OnChoiceAClicked` and `OnChoiceBClicked` jump to the goto index. All three are `public` and `[ExternallyVisible]` because buttons call them through UnityEvents.
 
-Because `DialogNode` holds strings, the CCK source generator emits serialization code for it, so declare it `partial` to let the generated half attach.
+The CCK generates the code that saves `DialogNode`'s inspector values, so declare it `partial` like the behaviour itself. Without `partial` the script still compiles, but no saving code is generated for the struct, and as soon as `Nodes` has an entry the CCK build stops with an `InvalidCastException` while it saves the inspector values.
 
-Source: `examples/world/VisualNovel.cs`.
+You can also download it as [/assets/examples/world/VisualNovel.cs](/assets/examples/world/VisualNovel.cs).
 
 ## Tips and common mistakes
 
-Keep all the dialog in the inspector as a single `DialogNode[]`, with no runtime parsing and no file reads per node. Loading it from `FileStorage` at runtime would cost a user permission and a host call per read for what is really a static asset.
+Keep all the dialog in the inspector as a single `DialogNode[]`, with no runtime parsing and no file reads per node. Loading it from `FileStorage` at runtime would need the player's permission and a file read per node for what is really a static asset.
 
-The reveal uses `Time.time` deltas in `Update` with a stored `revealStartTime`. That is cheap, and drift across a session doesn't matter for text pacing. Unity coroutines are not an option here, since `StartCoroutine` is not part of the bound surface. `Substring` allocates once per frame during a reveal, which is fine, but avoid allocating strings beyond that.
+The reveal uses `Time.time` deltas in `Update` with a stored `revealStartTime`. That is cheap, and drift across a session doesn't matter for text pacing. Unity coroutines are not an option here, since `StartCoroutine` is not available to scripts. `Substring` allocates once per frame during a reveal, which is fine, but avoid allocating strings beyond that.
 
-Storing `currentIndex` as `[WasmSerialized]` lets you set the starting node in the inspector while testing. Check `nextDefault`, `choiceAGoto` and `choiceBGoto` against `nodes.Length` before jumping, because invalid indexes silently do nothing.
+To pick the starting node in the inspector while testing, declare `currentIndex` with `[SerializeField]`. As written it is `[WasmSerialized]`, which Unity does not show, so the story always starts at node 0. Check `nextDefault`, `choiceAGoto` and `choiceBGoto` against `nodes.Length` before jumping, because invalid indexes silently do nothing.
 
 If you branch per user, don't use `Player.GetUsername()`, which is not a stable identity. For a per-user save, use `Player.GetUserId()` (needs the `AccessUserIdentity` permission) or simply `FileStorage`, which is already per user.
+
+## Test it
+
+Use Build & Test in the CCK's builder. The first node's text types itself out; press the continue button once to skip the reveal and again to move on. On a node with choices, both choice buttons appear and each jumps to its own node. If a button does nothing, check its goto index is inside the array.
 
 ## Validator
 

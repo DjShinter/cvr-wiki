@@ -27,17 +27,21 @@ On props, keep in mind that players can strip Fluid Volumes with their prop cont
 
 ## Behaviour
 
-You don't add a collider yourself. On `Start` the volume creates a child GameObject named `FluidTrigger` on layer 4 (Water) with a trigger collider. A box gets a `BoxCollider` sized `(extend.x, depth, extend.y)`, either centered or shifted down by half the depth depending on `placeFromCenter`. A sphere gets a `SphereCollider` with radius `depth`, and the child is scaled to the largest axis of the parent's scale so the sphere stays round.
+You don't add a collider yourself. When the volume starts, the game creates a child GameObject named `FluidTrigger` on layer 4 (Water) with a trigger collider. A box gets a `BoxCollider` sized `(extend.x, depth, extend.y)`, either centered or shifted down by half the depth depending on `placeFromCenter`. A sphere gets a `SphereCollider` with radius `depth`, and the child is scaled to the largest axis of the parent's scale so the sphere stays round.
 
-That generated collider is the only one that counts as the volume's trigger (`IsMainTrigger`); other colliders on the GameObject are ignored. Objects whose layer or colliders are set to ignore collisions with the volume are not affected at all.
+Only that generated collider counts as the volume. Other colliders on the GameObject are ignored, and objects whose layer or colliders are set to ignore collisions with it are not affected at all.
 
-`IsInside(point)` tests a point against the shape. With a box and `placeFromCenter` off, any point below the top face and within the X and Z bounds counts as inside, however far down it is. `GetStreamForce(position)` returns the stream direction times `streamStrength` for a directional stream, or the normalized offset from the volume's position times `streamStrength` for an outwards one.
+For buoyancy and for muffling voices, a box with Place From Center off counts every point below its top face and inside its X and Z bounds as under water, however far below the box it is. A directional stream pushes along Stream Angle with Stream Strength. An outwards stream pushes away from the GameObject's position, with the same strength at any distance. On the scripting build, Lua scripts can test a point with `IsInside(point)` and read the push at a position with `GetStreamForce(position)`.
 
 Disabling the volume counts as the player leaving it. If you want a thruster or propeller that only works underwater, a [Force Applicator](force-applicator) can be limited to the inside of a Fluid Volume.
 
+## Players
+
+A player starts swimming once about 80% of their height is under the surface, and stops when half of it or less is. Flying and seated players don't swim, and in water they can stand in, players simply walk. The stream only pushes players who are swimming. It uses the average of the streams of the volumes they touch and gets weaker the less of them is under water, so someone wading through a shallow stream isn't moved. The density only matters for [Physics Influencer](physics-influencer) buoyancy: players float the same way in any Fluid Volume. While a player swims, their avatar's `Swimming` parameter is on (see [Animator Parameters](/avatars/animator-parameters)).
+
 ## Voices underwater
 
-Fluid Volumes can also muffle voices, but only for players who turn on the experimental audio setting `AudioExperimentalFluidVolumes`, which is off by default. With it on, a remote player's voice is low passed toward 400 Hz when the listener's ears are under the surface or when that player's voice position is inside any active, enabled Fluid Volume, so someone talking underwater sounds muffled from the shore too. The cutoff eases toward its target each frame rather than switching at once. Every Fluid Volume counts, whether it comes from the world or from a prop. The filter only affects player voices, not audio sources in your content.
+Fluid Volumes can also muffle voices, but only for players who turn on Fluid Volumes Affect Voices (Settings, Audio, Experimental), which is off by default. With it on, a remote player's voice is low passed toward 400 Hz when the listener's ears are under the surface or when that player's voice position is inside any active, enabled Fluid Volume, so someone talking underwater sounds muffled from the shore too. The cutoff eases toward its target each frame rather than switching at once. Every Fluid Volume counts, whether it comes from the world or from a prop. The filter only affects player voices, not audio sources in your content.
 
 ## Shader properties
 
@@ -53,4 +57,4 @@ In the editor, gizmo drawing writes the same values into the Renderer's shared m
 
 ## Related
 
-To change gravity inside an area instead, see [Gravity Zone](gravity-zone). The code is `ABI.CCK.Components.FluidVolume` in `Assembly-CSharp.dll`.
+To change gravity inside an area instead, see [Gravity Zone](gravity-zone).

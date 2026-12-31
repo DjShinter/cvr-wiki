@@ -43,12 +43,14 @@ Which mesh is drawn, and how, follows from the fields:
 
 If `targetCamera` is the [CVR World](cvr-world) reference camera, the game swaps in the player's active camera when the component is enabled.
 
-The skybox is drawn in a command buffer at `CameraEvent.BeforeForwardOpaque`. While the component is enabled it sets the target camera's `clearFlags` to `Nothing`, and it puts the original value back when disabled. In VR with single-pass instanced rendering the skybox is drawn once per eye with that eye's offset, so it still looks infinitely far away.
+On an avatar or prop the field can only point at a camera inside that avatar or prop, and the game keeps such a camera only when it renders to a texture, so there the component can't change the player's own sky; use it for a camera of your own that renders to a texture. Without a camera the game logs `CustomSkyboxController requires a target Camera to be set!` and switches the component off.
 
-## Scripting properties
+The skybox is drawn before the camera's opaque geometry. While the component is enabled it sets the target camera's `clearFlags` to `Nothing`, and it puts the original value back when disabled. In VR with single-pass instanced rendering the skybox is drawn once per eye with that eye's offset, so it still looks infinitely far away.
 
-The properties `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (clamped `0` to `1`), `OriginTransform`, `AlignToWorldSpace`, `LocalPosition`, `LocalRotation` and `LocalScale` wrap the fields above. Setting any of them marks the command buffer for a rebuild, and the material and mesh setters also clear their cached value. If you need a rebuild without changing anything, `ForceUpdate()` clears both caches and rebuilds on the next render.
+## Changing it at runtime
+
+Unity Events can switch the component on and off and set `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (clamped `0` to `1`), `OriginTransform` and `AlignToWorldSpace`, properties that match the fields above. `LocalPosition`, `LocalRotation` and `LocalScale` are `Vector3` values, which Unity's event inspector doesn't offer. Lua scripts on the scripting build can read all ten and set them on a manipulator in their own content. A change shows the next time the camera renders. Lua can also call `ForceUpdate()` to rebuild the skybox without changing anything.
 
 ## Related
 
-The component is `ABI.CCK.Components.CVRSkyboxManipulator` in `Assembly-CSharp.dll`. See also [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) and [CVR World](cvr-world).
+See also [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) and [CVR World](cvr-world).

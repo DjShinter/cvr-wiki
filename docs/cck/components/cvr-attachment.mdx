@@ -8,23 +8,25 @@ CVR Attachment snaps a GameObject onto an avatar bone, a tracker or a [CVR Snapp
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
-The component runs with a high `DefaultExecutionOrder (16000)` so that it updates after most IK and animation work.
+Bones and trackers always mean those of the player whose client runs `Attach()`: an attachment can only attach to your own avatar or tracking on your client. Other players only see the object attached when the CVR Attachment sits on the prop's root or on a sub-sync transform of its [CVR Spawnable](cvr-spawnable), or, in a world, on the same GameObject as a [CVR Object Sync](cvr-object-sync). Anywhere else the attachment moves the object only on your own screen.
+
+Snapping points can be on your own avatar, on a prop or in the world. The game removes snapping points from other players' avatars on your client, so an attachment can't snap to those. The attached object follows its target late in the frame, after IK and animation, so it sits on the final pose.
 
 ## Fields
 
 | Field | Type | Description |
 |-------|------|-------------|
 | Attachment Type | `AttachmentType` flags | What the attachment can snap to. Any combination, default none. See below. |
-| Bone Type | `BoneType` flags | Bones to consider. You can select several, and the closest is picked. |
-| Tracker Type | `TrackerType` flags | `MainCamera`, `RightHand`, `LeftHand`, `AdditionalTracker`. The closest matching transform is picked. |
-| Snapping Point Types | `List<string>` | Filters which `CVRSnappingPoint.type` values this attachment accepts. An empty list accepts every snapping point. Before build 27541677 (2026-12-20) an empty list matched none, so the attachment never snapped to a snapping point. |
+| Bone Type | `BoneType` flags | Bones to consider. You can select several, and the closest is picked. Needs a humanoid avatar. |
+| Tracker Type | `TrackerType` flags | `MainCamera` (your view), `RightHand`, `LeftHand` (your controllers), `AdditionalTracker` (your extra trackers). The closest matching one is picked. |
+| Snapping Point Types | `List<string>` | Filters which `CVRSnappingPoint.type` values this attachment accepts, matching case exactly. An empty list accepts every snapping point. Before build 27541677 (2026-12-20) an empty list matched none, so the attachment never snapped to a snapping point. |
 | Max Attachment Distance | `float` | Maximum distance from a candidate transform at which the attachment engages. `0` ignores distance. |
-| Normalize Bone Attachment | `bool` | For humanoid bone attachments, uses the IK system's `BoneCalibrationData` to convert the inspector position and rotation offsets into bone-local space scaled by the play-space scale, so placement stays consistent across avatars with different proportions. |
+| Normalize Bone Attachment | `bool` | For bone attachments, reads the position and rotation offsets relative to the avatar's calibrated bone and scaled to the player's size, so placement stays consistent across avatars with different proportions. |
 | Use Fixed Position Offset | `bool` | Applies `positionOffset` directly instead of sampling the object's current offset from the attachment point. |
-| Use Fixed Rotation Offset | `bool` | Aligns to the attachment's rotation times `Quaternion.Euler(rotationOffset)` instead of keeping the object's current rotation. |
+| Use Fixed Rotation Offset | `bool` | Turns the object to the target's rotation plus `rotationOffset` instead of keeping its current rotation. |
 | Position Offset / Rotation Offset | `Vector3` | Offsets relative to the bone, tracker or snapping point. |
 | Collision With Player | `CollisionWithPlayer` | Default `DisableWhileHeld`. Same values as on [CVR Pickup Object](cvr-pickup-object): `DisableWhileHeldAndColliding`, `DisableWhileHeld`, `DontDisable`. |
-| On Attach / On DeAttach | `UnityEvent` | Called when the attachment is made or released. Calls back into the component itself are disabled at `Start` through `UnityEventsHelper.DisableCallsToSelf`. |
+| On Attach / On DeAttach | `UnityEvent` | Called when the attachment is made or released. Calls from these events back into the same Attachment are switched off when it starts, so an event can't attach or detach it again. |
 
 `AttachmentType` values:
 
@@ -34,29 +36,22 @@ The component runs with a high `DefaultExecutionOrder (16000)` so that it update
 | `Tracker` | A camera, controller or additional tracker. |
 | `SnappingPoint` | A `CVRSnappingPoint`. |
 
-The internal attach pass gives `SnappingPoint` priority, then `Tracker`, then `Bone`.
+When several types are ticked, a snapping point in range wins over a tracker, and a tracker over a bone.
 
 The valid `BoneType` bones are `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` and `Root` (the avatar root transform).
 
-## Runtime API
+## Attaching and releasing
 
-| Member | Description |
-|--------|-------------|
-| `Attach()` | Requests attachment; resolved on the next late-update pass. |
-| `Attach(InteractionContext)` | Variant used by interaction actions. Returns `bool`. |
-| `DeAttach()` | Releases; zeros the attached transform and fires `onDeattach`. |
-| `IsAttached()` | True while attached. For `SnappingPoint` attachments, also requires the target to be active and enabled. |
-| `ShouldSync(int depth = 0)` | Used by `CVRSpawnable` to decide whether this client is authoritative for the carrier prop. Follows `SnappingPoint` chains up to depth 10. |
-| `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | Animation-event entry points guarded by `InteractionContext.ShouldExecuteAttachment`. |
+Call `Attach()` and `DeAttach()` from a Unity Event (a [CVR Interactable](cvr-interactable) Method Call or a UI button) or from animation events with the function names `Attach` and `DeAttach`, on a clip played by an Animator on the same GameObject. `Attach()` looks for a target on the next update and does nothing if none is in range.
 
-There are also four read-only properties: `AttachedTransform`, `AttachedSnappingPoint`, `AttachedBone` (`HumanBodyBones?`) and `IsOnTracker`.
+In a prop that a player spawned, an `Attach` animation event, a CVR Interactable Method Call that calls `Attach()` or `DeAttach()`, and `Attach()` from Lua only run when the local player's setting for being attached without their own input allows it, which it does by default. When the setting blocks a Method Call, none of that Method Call's calls run. A world, and a prop baked into a world, ignore the setting. Spawn Object actions with Auto Attach also attach the new copy for the player who fired the trigger.
 
-When content loads, `onAttach` and `onDeattach` also go through the game's serialized-event filter.
+The object detaches when you call `DeAttach()`, when the component or its GameObject is disabled, or when the snapping point it sits on is disabled. While it is attached, CVR Interactables on the object and its children count as attached for their Attached input filter, and a snapping point's own events fire when the object snaps to it or leaves it.
+
+On the scripting build, a Lua script can call `IsAttached()` and `DeAttach()` on any attachment, and `Attach()` on one in its own content. `Attach()` from Lua returns `false` when that setting blocks it.
+
+On Attach and On DeAttach keep only the calls the game allows when the content loads (see [Allowed Components](/cck/allowed-components)).
 
 ## Related
 
 See [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) and [CVR Snapping Point](cvr-snapping-point).
-
-## Source
-
-`ABI.CCK.Components.CVRAttachment` in `Assembly-CSharp.dll`.

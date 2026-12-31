@@ -8,26 +8,26 @@ CVR Asset Info stores the upload GUID (`objectId`) of an avatar, world or spawna
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
 
-Although the CCK marks the class `[CVRComponent(ComponentStatus.Deprecated)]` and hides it from the Add Component menu, it is still in use: `CVRAvatar`, `CVRWorld` and `CVRSpawnable` add it to their GameObject and set `type`. A GameObject can only have one (`[DisallowMultipleComponent]`). The sources don't name a replacement.
+The CCK marks the component deprecated and hides it from the Add Component menu, but it is still required: CVR Avatar, CVR World and CVR Spawnable add it to their GameObject and set its type. A GameObject can only have one.
 
 ## Fields
 
 | Name | Type | Description |
 |------|------|-------------|
-| `type` | `AssetType` | `Avatar` (1), `World` (2) or `Spawnable` (3). In the editor, `Reset` and `OnValidate` set it from the descriptor on the same GameObject. |
-| `objectId` | `string` | The asset's GUID. The backend uses it to decide which record an upload updates. The game keeps `FormerlySerializedAs("guid")` for old assets. |
-| `unityVersion` | `string` | Hidden. Set to `Application.unityVersion` in the editor. |
-| `cckVersion` | `string` | Hidden. Set to the CCK's asset info version in the editor. |
+| `type` | `AssetType` | `Avatar` (1), `World` (2) or `Spawnable` (3). The CCK sets it from the CVR Avatar, CVR World or CVR Spawnable on the same GameObject. |
+| `objectId` | `string` | The asset's GUID. The backend uses it to decide which record an upload updates. Old assets that stored it under the name `guid` still load. |
+| `unityVersion` | `string` | Hidden. The Unity version the content was built with. |
+| `cckVersion` | `string` | Hidden. The CCK version the content was built with. |
 | `randomNum` | `string` | Hidden. CCK only. |
 | `localEditorIdentifier` | `string` | Editor only. A locally generated id the build panel uses to recognise content across scene loads. |
 
-In the game, `GetVersion()` parses `cckVersion` into a `CCKVersion`, and `GetUnityVersion()` returns `unityVersion` or, when that is empty, falls back to `2019.4` or `2021.3`. Lua scripts can read `type`, `objectId`, `unityVersion` and `cckVersion`.
+The game reads the stored CCK version to keep older content working; for example, [CVR Interactable](cvr-interactable) Teleport Player and Delete Game Object actions built with old CCKs get their reused fields reset. On the scripting build, Lua scripts can read `type`, `objectId`, `unityVersion` and `cckVersion`.
 
 ## Inspector
 
 While the component is detached, you type or paste an id into the field and attach it. A warning explains what attaching does, and the id is only accepted if it parses as a GUID.
 
-Once attached, the inspector shows the current GUID with a **Detach** button (it asks for confirmation) and a **Copy** button. Detaching clears `objectId` but leaves the old value in the text field so you can edit it. Copy puts the GUID on the clipboard, which is handy when you want to upload the same asset again from another project.
+Once attached, the inspector shows the current GUID with a Detach button (it asks for confirmation) and a Copy button. Detaching clears `objectId` but leaves the old value in the text field so you can edit it. Copy puts the GUID on the clipboard, which is handy when you want to upload the same asset again from another project.
 
 ## When the build panel refuses the GUID
 
@@ -35,12 +35,8 @@ When the content API answers that the attached GUID can't be used, the build pan
 
 ## Finding your asset's GUID
 
-On the Hub, open **My Content** and manage the matching asset type to see the GUIDs of everything you have uploaded.
+On the Hub, open My Content and manage the matching asset type to see the GUIDs of everything you have uploaded.
 
 ## Related
 
 See [CVR Avatar](cvr-avatar), [CVR World](cvr-world) and [CVR Spawnable](cvr-spawnable).
-
-## Source
-
-`ABI.CCK.Components.CVRAssetInfo` in `Assembly-CSharp.dll`, and `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` in `Assembly-CSharp-Editor.dll`.

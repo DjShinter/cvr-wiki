@@ -10,22 +10,12 @@ This is a legacy pointer and an empty subclass of [CVR Pointer](cvr-pointer). Po
 
 ## Behaviour
 
-In both the CCK and the game the class does nothing except inherit from `CVRPointer`:
-
-```csharp
-public class CVRAdvancedAvatarSettingsPointer : CVRPointer
-```
-
-Every field and all runtime behaviour therefore come from [CVR Pointer](cvr-pointer). The only thing the CCK version adds is an editor gizmo, a small cyan sphere with a radius of `0.015` drawn at the pointer's position.
+It has the same fields as [CVR Pointer](cvr-pointer) and behaves exactly like one in game, including in the filters of triggers and interactables. The only thing it adds is an editor gizmo, a small cyan sphere with a radius of `0.015` drawn at the pointer's position.
 
 :::note[Legacy]
-The CCK hides this component from the Add Component menu (`[AddComponentMenu("/")]`) without marking it deprecated, so existing pointers keep working. For new content, use [CVR Pointer](cvr-pointer).
+The CCK hides this component from the Add Component menu without marking it deprecated, so existing pointers keep working. For new content, use [CVR Pointer](cvr-pointer).
 :::
 
 ## Related
 
 See [CVR Pointer](cvr-pointer) and [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
-
-## Source
-
-`ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` in `Assembly-CSharp.dll`.

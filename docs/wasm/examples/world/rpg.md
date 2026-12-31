@@ -5,7 +5,7 @@ tags: [wasm, examples, world, game, rpg]
 source: docs/examples/world/RpgGame.cs
 ---
 
-This is a minimal RPG shell to build on. It has three action buttons (Attack, Heal, Rest), four stat labels (HP, Level, XP, Gold), automatic level-up when XP crosses a threshold, and saves backed by `FileStorage`. World storage is per world but the file contents are per local client, so each player has their own save. Enemy encounters, inventory and quests can go around the state it already tracks. It runs in a world, mainly because it needs `FileStorage`.
+This is a minimal RPG shell to build on. It has three action buttons (Attack, Heal, Rest), four stat labels (HP, Level, XP, Gold), automatic level-up when XP crosses a threshold, and saves backed by `FileStorage`. World storage is per world but the file contents are per local client, so each player has their own save. Enemy encounters, inventory and quests can go around the state it already tracks. It only works in a world, because it needs `FileStorage`; in a prop the save calls do nothing.
 
 ## Scene setup
 
@@ -13,7 +13,7 @@ Create a world Canvas with four TMP labels (`hpLabel`, `levelLabel`, `xpLabel`, 
 
 Add three gameplay buttons (Attack, Heal and Rest) wired to `OnAttackClicked`, `OnHealClicked` and `OnRestClicked`, plus a Reset button wired to `OnResetClicked`. All four methods are `public` and `[ExternallyVisible]`.
 
-Put the `RpgGame` component on the world root, wire all the labels and set `saveFileName` (default `rpg-save.bin`).
+Put the `RpgGame` component on a GameObject in the world, drag in all the labels and set `Save File Name` (default `rpg-save.bin`).
 
 ## Save format
 
@@ -27,7 +27,7 @@ Put the `RpgGame` component on the world root, wire all the labels and set `save
 [4 bytes ] xpForNext
 ```
 
-The save is 25 bytes. It is written with a `BufferWriter`, passed as `w.Span` to `FileStorage.WriteFile` and read back with `new BufferReader(file.Bytes)`, so each save and each load is one `FileStorage` host call.
+The save is 25 bytes. It is written with a `BufferWriter`, passed as `w.Span` to `FileStorage.WriteFile` and read back with `new BufferReader(file.Bytes)`, so each save and each load is one `FileStorage` call.
 
 ## Level-up curve
 
@@ -50,15 +50,22 @@ Each level-up grants +10 max HP, refills HP and raises the next-level cost by 50
 
 ## Tips and common mistakes
 
-Here every button press triggers a save, because the cost is trivial (25 bytes once per click). In general, save on meaningful state changes only, and never read or write on `Update`: a save per frame exceeds the quota quickly and does nothing useful. Don't call `FileStorage.GetTotalSize()` on every save to check the quota either. A write that would exceed it fails, and the `catch` reports it.
+Here every button press triggers a save, because the cost is trivial (25 bytes once per click). In general, save on meaningful state changes only, and never read or write on `Update`: a save per frame writes to disk on every frame, which costs frame time and uses up your script's time allowance. The quota only counts file sizes, so rewriting the same small file never fills it. Don't call `FileStorage.GetTotalSize()` on every save to check the quota either. A write that would exceed it fails, and the `catch` reports it.
 
 `StorageReady()` checks both `FileStorageApiAllowed` and `FileStorageReadRawFiles`, and the request goes out when either is missing, because the current game build cannot create the save file without both (see [File Storage](../../file-storage.md#differences-in-the-current-game-build)).
 
 If the save is corrupt, missing or has a different version, start fresh. The user's progress is lost, but the game stays playable.
 
-Keep state in primitives. `int` and `byte` pack densely with `BufferWriter`, so avoid serializable custom classes unless they really help authoring, and store HP as an integer rather than a `float` to avoid precision bugs and save bytes. Keep the save a snapshot instead of a format that grows without bound (for example "append every action"), and derive history from events or separate logs. Reflection-based serializers such as `Newtonsoft.Json` are out, because the module disables reflection by default; `BufferWriter` and `BufferReader` are the usual path.
+Keep state in primitives. `int` and `byte` pack densely with `BufferWriter`, so avoid serializable custom classes unless they really help authoring, and store HP as an integer rather than a `float` to avoid precision bugs and save bytes. Keep the save a snapshot instead of a format that grows without bound (for example "append every action"), and derive history from events or separate logs. Reflection-based serializers such as `Newtonsoft.Json` are out, because reflection is off unless you tick Enable Reflection on a `CCK Wasm Project Descriptor`; `BufferWriter` and `BufferReader` are the usual path.
 
 For random rolls use `UnityEngine.Random.Range(...)` with the namespace written out, because `using System;` also brings in `System.Random`.
+
+## Test it
+
+1. Use Build & Test in the CCK's builder and accept the permission prompt with File Storage and Read User Files on.
+2. Press Attack a few times until you level up, then Heal and Rest.
+3. Rejoin the world. Your level, XP and gold come back from the save.
+4. Press Reset to start over. To see the permission prompt again, delete the world's `WasmPermissions.json` as described in [05: File Storage Notepad](../05-file-storage-notepad.md#where-the-note-is-saved).
 
 ## Validator
 
@@ -74,6 +81,8 @@ Paste `RpgGame.cs` into the [validator](../../validator.mdx) with the **World** 
 | Multiplayer | [Networked RPG](networked-rpg.md) shows how to extend this into a shared-world multiplayer RPG. |
 
 ## Full source
+
+You can also download it as [/assets/examples/world/RpgGame.cs](/assets/examples/world/RpgGame.cs).
 
 ```csharp
 using System;

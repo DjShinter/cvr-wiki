@@ -11,6 +11,8 @@ Releases are listed newest first. Opt-in branches such as public-nightly get cha
 
 | Release | Stable since | Highlights for creators |
 | --- | --- | --- |
+| [2026.6.0](/releases/2026-6-0) | December 30, 2026 | Lookalikes, server-side processing of uploads, download and decompressed size filters, load status on nameplates, no more client patches for old content, and a Scripts filter that covers WASM. |
+| [2026.5.0](/releases/2026-5-0) | December 19, 2026 | Range caps for avatar and prop audio, a smaller world allow list, Game Instance Controller limits, experimental voice audio settings and many component and world fixes, plus hotfix 2026.5.1. |
 | [2026.4.0](/releases/2026-4-0) | December 7, 2026 | Rebuilt content loading, Custom Render Textures paused while culled, leaner material instancing, Magica Cloth 2 global collisions, seat sync and voice fixes. |
 | [2026.3.0](/releases/2026-3-0) | November 23, 2026 | Unity 6.3, Game Server 2 with partial prop sync, universal avatar scaling, new avatar culling and network IK, plus hotfix 2026.3.1. |
 | [2026r182](/releases/2026r182) | June 18, 2026 | Video player opt-in and URL prompts, Shader Performance Viewer, SteamVR skeletal finger tracking, CustomTriggerAtIndex, and four hotfixes that added CVR Content Placard and a video backend setting. |

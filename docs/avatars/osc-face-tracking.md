@@ -1,51 +1,30 @@
 ---
 title: "OSC Face Tracking"
-description: "How OSC parameters dual-write into both the animator and the face-tracking buffer, plus the full Unified Expressions parameter list (eye, brow, mouth, jaw, tongue) recognised by CVR's OSC modules."
+description: "How OSC face tracking reaches your avatar: floats on /avatar/parameters feed both the animator and face tracking, the eye and Unified Expressions names the OSC modules recognise, the v2/ prefix, the timeout, OSCQuery and the byte order of the face blob."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
 ---
 
-Every OSC float sent to `/avatar/parameters/<Name>` goes into two queues: the avatar animator parameter queue and the face-tracking parameter queue. So when the OSC eye or mouth tracking module is the active face-tracking module, the names on this page drive face tracking whether or not your animator declares them. `int` and `bool` OSC values only update the animator parameter, and the OSC eye and mouth modules stop reporting data after 5 s without a recognised parameter.
+Face tracking apps on your PC can drive your avatar's face over OSC in two ways: as individual floats on `/avatar/parameters/<Name>`, or as one 102 byte blob on `/tracking/face/v1`. The game reads either one when OSC is chosen as the face tracking module, and your avatar shows it through its [CVR Face Tracking](/cck/components/cvr-face-tracking) components. This page lists the names and the byte order; ports and the rest of the OSC surface are on [OSC](/avatars/osc/).
 
-## How the dual-write works
+## Turning it on
 
-`OSCAvatarModule.HandleIncoming` parses the address and value type:
+Pick OSC under Settings > Implementation > Face tracking > Eye Tracking Module and Mouth Tracking Module; each can be chosen on its own. OSC itself must be on (see [OSC](/avatars/osc/)). An OSC module reports data only while the OSC server runs, and stops reporting 5 s after the last recognised value, until new data arrives. The Local Player Eye Tracking and Local Player Mouth Tracking [parameter stream](/avatars/parameter-streams/) types read the same state.
 
-```csharp
-if (address.StartsWith("/avatar/parameters/"))
-{
-    string name = address.Substring("/avatar/parameters/".Length);
+## Floats feed the animator and face tracking
 
-    if (arg is int   i) _avatarIntParamQueue.Enqueue(...);
-    if (arg is float f)
-    {
-        _avatarFloatParamQueue.Enqueue(...);
-        _faceTrackingParamQueue.Enqueue(new FaceTrackingParameterPayload(name, f));
-    }
-    if (arg is bool  b) _avatarBoolParamQueue.Enqueue(...);
-    // a message with no argument goes to _avatarNullParamQueue and is applied as 1.0
-}
-```
+Every float sent to `/avatar/parameters/<Name>` does two things. It writes the animator parameter of that exact name if your avatar declares one, like any OSC parameter write. And it is handed to the active OSC face tracking modules, which match it by the last part of the name after the final `/`. So `/avatar/parameters/EyeLidRight` and `/avatar/parameters/v2/EyeLidRight` both drive the face tracking value for `EyeLidRight`, whether or not your animator declares either name.
 
-The face-tracking payload's hash comes from the last `/`-separated segment of the path:
-
-```csharp
-ParameterHash = Animator.StringToHash(
-    name.LastIndexOf('/') == -1 ? name : name.Substring(name.LastIndexOf('/') + 1));
-```
-
-That means `/avatar/parameters/EyeLidRight` and `/avatar/parameters/v2/EyeLidRight` resolve to the same face-tracking hash. The avatar animator queue, on the other hand, uses the full segment (`v2/EyeLidRight`) as the parameter name. Prefixed VRC-style names therefore won't collide with non-prefixed animator parameters unless your avatar declares a parameter literally called `v2/Foo`.
-
-On the animator side, the write always goes through `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)`, as described in [Parameter Setters](/avatars/parameter-setters/).
+On the animator side the full name counts: `v2/EyeLidRight` only writes a parameter literally called `v2/EyeLidRight`. Prefixed names therefore never collide with your own unprefixed parameters. Int and bool values, and messages with no argument, only write the animator parameter; face tracking takes floats only.
 
 ## Eye and brow parameters
 
-The OSC eye module (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`) recognises these names:
+The OSC eye module recognises these names:
 
 | Parameter | Effect |
 | --- | --- |
-| `EyeLeftX`, `EyeLeftY`, `EyeRightX`, `EyeRightY` | Gaze per eye, `-1` to `1`. Combined into the gaze point, and also split by sign into the look-left/right and look-up/down expressions. |
-| `EyeLidRight`, `EyeLidLeft` | Blink is `InverseLerp(0.75, 0, value)` (fully closed at `0`) and eye wide is `InverseLerp(0.75, 1, value)`. |
+| `EyeLeftX`, `EyeLeftY`, `EyeRightX`, `EyeRightY` | Gaze per eye, `-1` to `1`. Combined into the gaze point, and also split by sign into the look left, right, up and down expressions. |
+| `EyeLidRight`, `EyeLidLeft` | `0` is closed, `0.75` is open and relaxed, `1` is wide. Closing goes from `0.75` down to `0` and widening from `0.75` up to `1`. |
 | `EyeSquintRight`, `EyeSquintLeft` | Squint, written as is. |
 | `PupilDiameterRight`, `PupilDiameterLeft` | Pupil size per eye. The module tracks the smallest and largest value it has seen. Values above the midpoint drive pupil dilation and values below it drive constriction. |
 | `BrowPinchRight`, `BrowPinchLeft` | Brow pinch. |
@@ -53,11 +32,11 @@ The OSC eye module (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`) rec
 | `BrowInnerUpRight`, `BrowInnerUpLeft` | Inner brow raise. |
 | `BrowOuterUpRight`, `BrowOuterUpLeft` | Outer brow raise. |
 
-`PupilDiameterRight` and `PupilDiameterLeft` replace the single `PupilDilation` parameter from earlier game builds. Since the range is learned at runtime, the first values after the module starts may map unevenly.
+`PupilDiameterRight` and `PupilDiameterLeft` replace the single `PupilDilation` parameter from earlier game builds. Since the range is learned while the module runs, the first values after it starts may map unevenly.
 
-## Mouth, jaw, tongue (Unified Expressions)
+## Mouth, jaw and tongue (Unified Expressions)
 
-The OSC mouth module (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) maps each Unified Expressions v2 name to one mouth expression. It recognises these names:
+The OSC mouth module maps each Unified Expressions v2 name to one mouth expression. It recognises these names:
 
 ```text
 NoseSneerRight       NoseSneerLeft
@@ -92,9 +71,9 @@ NeckFlexRight        NeckFlexLeft
 
 `SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` and `NeckFlexLeft` are new in the current game build.
 
-### Bipolar mouth parameters
+### Signed mouth parameters
 
-A few parameters are a single signed float that the module splits into a pair of unified expression slots depending on the sign:
+A few parameters are a single signed float that the module splits into a pair of expressions depending on the sign:
 
 | Parameter | Positive value writes | Negative value writes |
 |-----------|-----------------------|-----------------------|
@@ -102,25 +81,39 @@ A few parameters are a single signed float that the module splits into a pair of
 | `CheekPuffSuckLeft` | puff left | suck left |
 | `JawX` | jaw right | jaw left |
 | `JawZ` | jaw forward | jaw back |
-| `MouthUpperX` | upper-right | upper-left |
-| `MouthLowerX` | lower-right | lower-left |
+| `MouthUpperX` | upper right | upper left |
+| `MouthLowerX` | lower right | lower left |
 | `TongueX` | tongue right | tongue left |
 | `TongueY` | tongue up | tongue down |
 | `TongueArchY` | arch up | arch down |
 | `TongueShape` | shape positive | shape negative |
 
-The animator parameter still receives the raw signed float. The splitting only happens on the face-tracking side.
+If your avatar declares one of these names, its animator parameter still receives the raw signed float. The splitting only happens on the face tracking side.
 
-## Timeout
+## OSCQuery
 
-Both modules remember when they last saw a recognised parameter. After 5 s without one, `IsDataAvailable()` returns `false` until new data arrives, and it also returns `false` while the OSC server is not running.
+OSCQuery lists every parameter your avatar declares under `/avatar/parameters/`. While the OSC eye module is running it also lists `v2/EyeLeftX`, `v2/EyeLeftY`, `v2/EyeRightX`, `v2/EyeRightY`, `v2/EyeLidRight` and `v2/EyeLidLeft`. If the avatar has a CVR Face Tracking component, it adds the other `v2/` eye names (`v2/EyeSquintRight`, `v2/PupilDiameterRight` and so on) while the OSC eye module runs, and every `v2/` mouth name while the OSC mouth module runs. A name is left out when one of your own parameters already ends with it. That way an OSCQuery aware app finds a channel for every shape even though you didn't declare them.
 
-## OSCQuery surface
-
-When an OSC server is bound, `OSCAvatarModule.SetupOSCQuery` exposes every parameter on the avatar under `/avatar/parameters/...`. If the active eye module is the OSC eye module, it also adds the `v2/` eye names (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` and so on), and the same goes for the mouth module, even when the avatar's animator doesn't declare those names. A remote OSCQuery client can then send face-tracking data through the standard `/avatar/parameters/` channel without the avatar author declaring every shape.
-
-OSCQuery also lists `/avatar/name`, the current avatar's name as a read-only string, and `/avatar/avatarfullfacetracking`, a read-only bool that is true when the avatar has face tracking, has no synced parameter whose name starts with `v2/` or contains `/v2/`, and an OSC eye or mouth module is running. A sending app can read that flag to decide between the face blob below and the `/avatar/parameters/` channel.
+OSCQuery also lists `/avatar/avatarfullfacetracking`, a read only bool that is true when the avatar has a CVR Face Tracking component, has no synced parameter whose name starts with `v2/` or contains `/v2/`, and an OSC eye or mouth module is running. A sending app can read that flag (the game also sends it after every avatar change) to decide between the face blob and the `/avatar/parameters/` channel.
 
 ## Face blob
 
-The game also takes face tracking as a single OSC message at `/tracking/face/v1` whose only argument is a blob of exactly 102 bytes, one byte per Unified Expressions shape, with 0 to 255 mapped to 0 to 1. The OSC eye module reads the first 26 bytes and the OSC mouth module the other 76. A blob of any other length, or a message with more than one argument, is ignored.
+The game also takes face tracking as a single OSC message at `/tracking/face/v1` whose only argument is a blob of exactly 102 bytes, one byte per Unified Expressions shape, with `0` to `255` mapped to `0` to `1`. The OSC eye module reads the first 26 bytes and the OSC mouth module the other 76. A blob of any other length, or a message with more than one argument, is ignored, and when several blobs arrive within one frame only the newest is used. The eye gaze is worked out from the four look shapes of each eye.
+
+| Bytes | Shapes, in order |
+|-------|------------------|
+| `0` to `7` | EyeLookOutRight, EyeLookInRight, EyeLookUpRight, EyeLookDownRight, EyeLookOutLeft, EyeLookInLeft, EyeLookUpLeft, EyeLookDownLeft |
+| `8` to `9` | EyeClosedRight, EyeClosedLeft |
+| `10` to `13` | EyeDilationRight, EyeDilationLeft, EyeConstrictRight, EyeConstrictLeft |
+| `14` to `17` | EyeSquintRight, EyeSquintLeft, EyeWideRight, EyeWideLeft |
+| `18` to `25` | BrowPinchRight, BrowPinchLeft, BrowLowererRight, BrowLowererLeft, BrowInnerUpRight, BrowInnerUpLeft, BrowOuterUpRight, BrowOuterUpLeft |
+| `26` to `35` | NasalDilationRight, NasalDilationLeft, NasalConstrictRight, NasalConstrictLeft, CheekSquintRight, CheekSquintLeft, CheekPuffRight, CheekPuffLeft, CheekSuckRight, CheekSuckLeft |
+| `36` to `43` | JawOpen, JawRight, JawLeft, JawForward, JawBackward, JawClench, JawMandibleRaise, MouthClosed |
+| `44` to `57` | LipSuckUpperRight, LipSuckUpperLeft, LipSuckLowerRight, LipSuckLowerLeft, LipSuckCornerRight, LipSuckCornerLeft, LipFunnelUpperRight, LipFunnelUpperLeft, LipFunnelLowerRight, LipFunnelLowerLeft, LipPuckerUpperRight, LipPuckerUpperLeft, LipPuckerLowerRight, LipPuckerLowerLeft |
+| `58` to `65` | MouthUpperUpRight, MouthUpperUpLeft, MouthUpperDeepenRight, MouthUpperDeepenLeft, NoseSneerRight, NoseSneerLeft, MouthLowerDownRight, MouthLowerDownLeft |
+| `66` to `85` | MouthUpperRight, MouthUpperLeft, MouthLowerRight, MouthLowerLeft, MouthCornerPullRight, MouthCornerPullLeft, MouthCornerSlantRight, MouthCornerSlantLeft, MouthFrownRight, MouthFrownLeft, MouthStretchRight, MouthStretchLeft, MouthDimpleRight, MouthDimpleLeft, MouthRaiserUpper, MouthRaiserLower, MouthPressRight, MouthPressLeft, MouthTightenerRight, MouthTightenerLeft |
+| `86` to `101` | TongueOut, TongueUp, TongueDown, TongueRight, TongueLeft, TongueRoll, TongueBendDown, TongueCurlUp, TongueSquish, TongueFlat, TongueTwistRight, TongueTwistLeft, SoftPalateClose, ThroatSwallow, NeckFlexRight, NeckFlexLeft |
+
+## Testing
+
+Turn on Settings > Implementation > OSC > Enable Verbose Logging and check the game log for `[Receiving] Found handler and Queued action for /tracking/face/v1` or for your parameter addresses (see [OSC](/avatars/osc/#testing-your-setup)). Other players only see your face move while they are close and looking at you, see [Scaling and Culling](/avatars/scaling-and-culling/#network-ik-interest).

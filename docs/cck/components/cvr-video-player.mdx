@@ -5,101 +5,114 @@ tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
 ---
 
-The CVR Video Player is the synced video player for worlds and props. It renders into a RenderTexture, can show the built-in library UI, plays audio in direct, Audio Source or room scale mode, and fires UnityEvents when playback starts, finishes or pauses and when the URL changes.
+The CVR Video Player plays a video or stream from a URL into a RenderTexture and keeps the URL, play state and time in sync for everyone in the instance. Use it for a cinema screen in a world or a TV prop: it can show the built-in library UI with your playlists, play audio in three ways, and fire Unity Events when playback starts, pauses or finishes.
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
-A prop can contain at most one video player, and any extra ones are removed at load. Players can also strip video players from props with their prop content filter.
+The game removes a video player from an avatar when the avatar loads. A prop keeps at most one video player and loses any extra ones, while a world can have as many as you need. Each viewer can also strip video players from props with the Video players category of their content filter (see [Allowed Components](/cck/allowed-components#viewer-filter-categories)).
+
+Every spawned copy of a prop gets its own copy of the projection texture, and the prop's materials that show it are switched to that copy, so two copies of the same prop show and sync their own videos.
 
 ## General
 
-| Name                   | Type            | Default | Description                                                     |
-|------------------------|-----------------|---------|-----------------------------------------------------------------|
-| `playerId`             | `string`        | new GUID | Hidden. Generated in `Reset()`. Identifies the player for sync. |
-| `syncEnabled`          | `bool`          | `true`  | Labelled Network Sync in the inspector. Syncs URL, play state and time with the instance. |
-| `autoplay`             | `bool`          | `false` | Labelled Play On Awake in the inspector. Plays `playOnAwakeObject` on start if nothing else is playing, or the first video of the first playlist if that isn't set. |
-| `interactiveUI`        | `bool`          | `true`  | Show the built-in library UI. Needs `videoPlayerUIPosition`.    |
-| `videoPlayerUIPosition`| `Transform`     | none    | Parent of the UI. Move or scale it to place the UI; an empty GameObject is fine. The editor draws a wire outline of the UI here. |
-| `localPlaybackSpeed`   | `float`         | `1`     | Playback speed, 0.5 to 2. `2` plays two seconds of video per second. |
-| `ProjectionTexture`    | `RenderTexture` | none    | Output texture. The inspector's Create Sample Render Texture button makes one. The video is letterboxed to the texture's aspect ratio. |
-| `subtitleTextComponents` | `List<Text>`  | empty   | CCK field for subtitle labels. The current game build has no matching field and shows subtitles in its own UI. |
+| Inspector label | Field | Default | Description |
+|---|---|---|---|
+| Network Sync | `syncEnabled` | `true` | Syncs the URL, play state and time with the instance. When off, every viewer's player is local. |
+| Network ID | `playerId` | new GUID | Identifies the player for sync. Create makes a new one. |
+| Use Interactive Library UI | `interactiveUI` | `true` | Shows the built-in library UI. Needs UI Position/Parent, otherwise the game turns it off. |
+| UI Position/Parent | `videoPlayerUIPosition` | none | Parent of the UI. Move or scale it to place the UI; an empty GameObject is fine. The editor draws a wire outline of the UI here. |
+| Projection Texture | `ProjectionTexture` | none | The texture the video is drawn into. Show it with any material. |
+| Play On Awake | `autoplay` | `false` | Plays the Play On Awake Object when the player starts, or the first video of the first playlist if you didn't pick one. |
+| Playback Speed | `localPlaybackSpeed` | `1` | Playback speed for every viewer. `0.5` plays half a second of video per second. |
+| Playback Volume | `playbackVolume` | `1` | Start volume, 0 to 1. |
+| (no label) | `subtitleTextComponents` | empty | CCK field for subtitle labels. The current game build ignores it and shows subtitles in its own UI. |
 
-`localPlaybackSpeed` works with both decoders. The game skips the rate change when the requested speed is within 0.005 of the current one, and seeks with the VLC decoder are precise rather than fast. Before 2026.4.0, VLC ignored the speed and kept playing at normal speed.
+Without a Projection Texture the inspector warns that no video will be drawn, and its Auto Create Render Texture button makes a 1920 by 1080 one for you. The video is letterboxed to the texture's aspect ratio.
 
-With Network Sync on, a player who starts watching doesn't play the URL it already had straight away. It waits for the game server's reply to its sync request, and if the server refuses, it plays that URL locally. Pausing a video that isn't a livestream sends its time to the instance right away, and so does a sync seek applied while paused. After the player jumps to correct drift, it waits five seconds before it makes another such correction.
+The game applies Playback Speed as stored with both decoders, but the inspector's slider only runs from 0 to 1, so you can slow a video down there and not speed it up. Before 2026.4.0 the VLC decoder ignored the speed.
+
+In a world, every video player needs its own Network ID. If you duplicate one, both copies keep the same ID; the CCK's build checks warn that "Some networked components have conflicting Network IDs." and Auto Fix gives the duplicates new IDs. An ID longer than 256 bytes can't be synced, and the game logs `This video player's id is over the 256 byte limit so it cannot be synced.` On a prop the game replaces the ID with the prop's own instance ID, so you don't need to manage it there.
+
+## How sync behaves
+
+With Network Sync on, Play, Pause, seeking and new URLs go through the game server and apply for everyone, including you, when the server sends them back. Without a connection to the instance, or with Network Sync off, they apply locally only. If the server refuses to sync a player, the game logs `The game server refused to sync video player <id>, it will stay local` and plays the URL it already had for you alone.
+
+A viewer whose position is more than five seconds away from the instance's time jumps to it. After a play, a seek or such a jump, the player waits five seconds before it corrects again. Livestreams are never corrected by time. Pausing a video that isn't a livestream sends its time to the instance right away.
+
+With Network Sync on, Play On Awake waits 10 seconds after the player starts, and 5 seconds more if other players are in the instance, and only plays if nobody set a URL in the meantime. That way a player who joins late gets the video everyone else is watching instead of restarting it. With Network Sync off, Play On Awake plays straight away.
 
 ## Audio
 
-| Name                    | Type                            | Default  | Description                                       |
-|-------------------------|---------------------------------|----------|---------------------------------------------------|
-| `playbackVolume`        | `float`                         | `1`      | Start volume, 0 to 1.                             |
-| `audioPlaybackMode`     | `AudioMode`                     | `Direct` | See the next table. Can be changed at runtime with `SetAudioMode`. |
-| `customAudioSource`     | `AudioSource`                   | none     | Template for the `AudioSource` mode.              |
-| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>`  | empty    | Speakers for `RoomScale`. Each entry has a `type` (channel) and an `audioSource`. |
+| Inspector label | Field | Default | Description |
+|---|---|---|---|
+| Audio Playback Mode | `audioPlaybackMode` | `Direct` | See the next table. Unity Events can change it with `SetAudioMode`. |
+| Custom Audio Source | `customAudioSource` | none | Template for the `AudioSource` mode. |
+| Room Scale Audio Sources | `roomScaleAudioSources` | empty | Speakers for `RoomScale`. Each entry has a channel `type` and an `audioSource`. |
 
-| `AudioMode`       | Behaviour                                                                                   |
-|-------------------|---------------------------------------------------------------------------------------------|
-| `Direct` (2)      | Plain 2D audio with no setup needed. (Value 1 was the old Direct2D mode.)                   |
-| `AudioSource` (3) | The game creates a child audio source at runtime and copies the settings of `customAudioSource` (falloff, range and so on), so the template itself can stay disabled. |
-| `RoomScale` (4)   | Experimental. One speaker per channel for 5.1 or 7.1 audio; stereo sounds worse in this mode. Start from the `VideoPlayerRoomScaleAudioPrefab` sample in `Assets/CVR.CCK/Samples/VideoPlayer/`. |
+| Mode | Value | Behaviour |
+|---|---|---|
+| `Direct` | `2` | Plain 2D audio with no setup needed. Value `1` was the old Direct2D mode. |
+| `AudioSource` | `3` | The game creates an audio source at runtime and copies the settings of Custom Audio Source (falloff, range and so on), so the template itself can stay disabled. |
+| `RoomScale` | `4` | Experimental. One speaker per channel for 5.1 or 7.1 audio; stereo sounds worse in this mode. Start from the `VideoPlayerRoomScaleAudioPrefab` sample that comes with the CCK. |
 
-Room scale speakers use these channel types (`AudioChannelMaskFlags`): `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft`, `SideRight`.
+Room scale speakers use the channel types `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` and `SideRight`.
 
-With the VLC decoder the game keeps the media's own channel layout, up to eight channels. In `Direct` and `AudioSource` mode, surround audio is mixed down when the viewer's output is stereo or mono. In `RoomScale` mode each speaker plays only its own channel of the media and a speaker whose channel the media doesn't have stays silent, so a stereo video only comes out of the `FrontLeft` and `FrontRight` speakers and a mono one only out of `FrontCenter`. The game also makes every room scale speaker fully 3D (`spatialBlend` 1).
+With the VLC decoder the game keeps the media's own channel layout, up to eight channels. In `Direct` and `AudioSource` mode, surround audio is mixed down when the viewer's output is stereo or mono. In `RoomScale` mode each speaker plays only its own channel and a speaker whose channel the media doesn't have stays silent, so a stereo video only comes out of the `FrontLeft` and `FrontRight` speakers and a mono one only out of `FrontCenter`. The game also makes every room scale speaker fully 3D (`spatialBlend` 1).
 
-In `AudioSource` mode with VLC, the generated source is a child of `customAudioSource` placed at its position and rotation, so it follows the template if you move it. During VLC playback the game sets the volume, mute and pitch of these sources every frame from the player's own volume and speed, and that includes the room scale speakers you placed. Animating or scripting their `AudioSource.volume` therefore has no effect while a video plays; change the player's volume with `SetVolume` instead.
+In `AudioSource` mode with VLC, the generated source is placed on Custom Audio Source as a child, at its position and rotation, so it follows the template if you move it. While VLC plays, the game sets the volume, mute and pitch of these sources and of your room scale speakers every frame from the player's volume and speed. Animating their `AudioSource.volume` therefore does nothing during playback; the volume comes from Playback Volume and the volume slider in the player UI.
 
-Players who turn on the experimental `AudioExperimentalDucking` setting (off by default) hear video player audio, along with avatar, prop and world audio, drop by about 6 dB while a nearby player is talking (see [CVR World](cvr-world#voice-reverb-and-occlusion)).
+Viewers can turn every video player down with the Video Players slider on the Audio page of the quick menu. Players who turn on Duck Content For Voices on the same page (off by default) hear video player audio, along with avatar, prop and world audio, drop by about 6 dB while a nearby player is talking (see [CVR World](cvr-world#voice-reverb-and-occlusion)).
 
 ## Playlists
 
-`entities` is a `List<CVRVideoPlayerPlaylist>`. Each playlist has a `playlistTitle`, a `playlistThumbnailUrl` and its `playlistVideos`, and each video in it (`CVRVideoPlayerPlaylistEntity`) has these fields:
+Playlists hold the videos the library UI offers. Each playlist has a title, a thumbnail URL and its videos, and each video has these fields:
 
-| Name                    | Type     | Description                                 |
-|-------------------------|----------|---------------------------------------------|
-| `videoTitle`            | `string` | Title shown in the UI.                      |
-| `videoUrl`              | `string` | Video URL.                                  |
-| `thumbnailUrl`          | `string` | Thumbnail URL.                              |
-| `introEndInSeconds`     | `int`    | Where the intro ends.                       |
-| `creditsStartInSeconds` | `int`    | Where the credits start.                    |
+| Name | Type | Description |
+|---|---|---|
+| `videoTitle` | `string` | Title shown in the UI. |
+| `videoUrl` | `string` | Video URL. |
+| `thumbnailUrl` | `string` | Thumbnail URL. |
+| `introEndInSeconds` | `int` | Where the intro ends. The current game build stores it but does nothing with it. |
+| `creditsStartInSeconds` | `int` | Where the credits start. When it is not `0`, the video counts as finished as soon as playback reaches it. |
 
-To make a video the one that plays on awake, use Set as Play On Awake Object on it, which stores it in `playOnAwakeObject`. Remove Play On Awake Object clears it again.
+To pick the video that plays on awake, use Set as Play On Awake Object on it; Remove Play on Awake Object clears it again.
+
+When a playlist video finishes, the player moves on to the next video of the same playlist, and after the last one it starts again at the first, so a playlist loops. Only the AVPro decoder reports the end of a video, though. For a viewer on VLC a video counts as finished only when it reaches its `creditsStartInSeconds` (which works with both decoders); without one their player doesn't move on by itself, and on a synced player they get the next video only when the client of a viewer on AVPro moves the player on.
+
+`Next` and `Previous` wrap around too: `Next` on the last video goes to the first, and `Previous` on the first goes to the last. A URL that doesn't come from a playlist has no next video, so `Next` and `Previous` do nothing then. Selecting the video that is already playing stops it and loads it again. Only a URL that is still loading is ignored when it is set a second time.
+
+Playlist URLs go through the same trust check as any other URL (see [Trusted URLs and Auto Play](#trusted-urls-and-auto-play)). For videos that play without a question on the default setting, use hosts on the built-in list.
 
 ## Events
 
-| Name               | When                                              |
-|--------------------|---------------------------------------------------|
-| `startedPlayback`  | Playback starts.                                  |
-| `finishedPlayback` | A video ends.                                     |
-| `pausedPlayback`   | Playback pauses.                                  |
-| `setUrl`           | A new URL is set.                                 |
+| Name | When |
+|---|---|
+| `startedPlayback` | Playback starts or resumes. With AVPro, a seek fires it too, unless the video is then within 3 seconds of its end. |
+| `finishedPlayback` | A video ends (AVPro only) or reaches `creditsStartInSeconds` (both decoders), or a playing video stops because a new URL replaced it, the URL was cleared, the viewer stopped watching or the component was disabled. With AVPro, a seek within 3 seconds of the end fires it too. |
+| `pausedPlayback` | Playback pauses. |
+| `setUrl` | A URL starts loading on this viewer's player, after it passed the trust check. |
 
-A video that finishes loading while the player is paused stays paused and fires `pausedPlayback` instead of `startedPlayback`. With the VLC decoder it also stays silent until you play it.
+The events run on each viewer's own player, so they only fire for viewers who are watching. The three playback events never fire twice in a row: a second `startedPlayback` without a pause or finish in between is skipped. A video that finishes loading while the player is paused stays paused and fires `pausedPlayback` instead of `startedPlayback`; with the VLC decoder it also stays silent until it plays.
 
-The game build also has a `subtitleChange` event that fires when the subtitle line changes, but the CCK component doesn't expose it yet. All events go through the content filter's UnityEvent checks.
+Every event target goes through the game's Unity Event checks, so only the calls listed on [Allowed Components](/cck/allowed-components) survive. The current game build also has a subtitle change event, but the CCK doesn't expose it.
 
 ## Methods
 
-From UnityEvents you can call the CCK methods `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` and `SetAudioMode(int)`. The game build adds more, including these:
+From Unity Events you can call `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` and `SetAudioMode(int)`. `SetNetworkSync(true)` also loads the instance's current URL again.
 
-| Member                              | Description                                                         |
-|-------------------------------------|---------------------------------------------------------------------|
-| `SetVolume(float)`                  | Change the volume.                                                  |
-| `SetTime(double)`                   | Seek.                                                               |
-| `SetVideo(playlist, video)`         | Select a playlist entry.                                            |
-| `SetMaxResolution(int)`             | Cap the stream resolution (144 to 1440 and up; default 720p).       |
-| `SetYTAudioOnly(bool)`              | Audio-only streams.                                                 |
-| `SetBuiltinWhitelistUrl(string)`    | Set a URL, but fail if it isn't on the built-in URL whitelist.      |
-| `SetControlPermission(permission)`  | Change who may control the player, see [Control permission](#control-permission). Not reachable from the CCK or Lua. |
-| `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | State getters. Most return `null` until the player is initialized. |
+On the scripting build, Lua scripts on a world can call `Play`, `Pause`, `Next`, `Previous`, `SetTime(double)`, `SetVideo(playlist, video)` and `SetBuiltinWhitelistUrl(string)` on a video player in their own world, and read `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` and `entities`, the playlists set up in the inspector (see [CCK and RCC Bindings](/lua/api/bindings-cck)). `SetBuiltinWhitelistUrl` only accepts a URL on the built-in list below and raises the Lua error `Attempted to Set a Whitelisted video URL via Scripting that's either invalid or not present on the built-in whitelist.` for anything else. Most of the state getters return `nil` until the player has initialized.
 
-Setting a URL locally is rate limited to 10 calls per 20 seconds, and a URL longer than 2000 characters is refused. Whether a URL plays straight away depends on the viewer's [Auto Play setting](#trusted-urls-and-auto-play).
+WASM scripts have no API for the video player: a script can't name the component, so it can't play, pause, seek or set a URL on it directly. To run script code when playback changes, wire `startedPlayback`, `pausedPlayback`, `finishedPlayback` or `setUrl` to an `[ExternallyVisible]` method of your script (see [Calling Scripts from Unity Events](/wasm/unity-events-rewiring)). For player controls, wire UI buttons straight to the video player's methods.
+
+Setting a URL is rate limited to 10 calls per 20 seconds on each client, counted across all video players, and a URL longer than 2000 characters is refused. Whether a URL plays straight away depends on the viewer's [Auto Play setting](#trusted-urls-and-auto-play).
 
 ## Watching
 
 Every player opts in to each video player separately. Until you watch a player, it loads and plays nothing, although it still keeps track of the URL and play state of the instance. Play and Pause on a player you aren't watching only record the state.
 
-When a video player starts, it begins watching on its own if the viewer's general setting for that kind of content allows it. That setting is on by default for world video players and off by default for prop video players, so a prop's player stays silent until someone clicks Watch in its UI. Setting a URL yourself also starts watching. The game-side component has a `watchByDefault` field (default `true`) that would turn the automatic start off, but the CCK doesn't serialize it, so uploaded players always follow the viewer's setting.
+When a video player starts, it begins watching on its own if the viewer's general setting for that kind of content allows it. That setting is on by default for world video players and off by default for prop video players, so a prop's player stays silent until someone clicks Watch in its UI. Setting a URL yourself also starts watching. You can't turn the automatic start off from the CCK; your players always follow the viewer's setting.
+
+When a viewer stops watching a player (Deny on the trust question counts), when its URL is cleared, or when the component or its GameObject is disabled, the game fills the Projection Texture with black, so the screen doesn't go on showing the last frame. A video's thumbnail that finishes downloading after that doesn't paint over the black. Pausing, and a video reaching its end, leave the last frame in place. Before build 27800784 (2026-12-31) the texture kept the last frame in every case.
 
 ## Trusted URLs and Auto Play
 
@@ -109,11 +122,11 @@ A URL only plays without asking when the viewer trusts its host, and the Auto Pl
 |---|---|---|
 | Only Trusted URLs | `0` (default) | Hosts on the viewer's trusted list or the built-in list play straight away. Anything else asks first. |
 | Always Ask | `1` | Every URL asks first. |
-| Always Allow | `2` | Every URL plays without asking, and the HUD shows the host of an untrusted one. |
+| Always Allow | `2` | Every URL plays without asking, and the HUD shows `VideoPlayer Untrusted URL Loaded` with the host of an untrusted one. |
 
-The question shows who loaded the URL and the full URL, in the player UI and as a menu notification that stays for 60 seconds, with Watch and Deny. Deny stops you watching that player. Trusting the host from the player UI, for good or for the session, uses the host of the URL that prompt showed, even if a newer URL arrived over the network while it was open. A URL you type in yourself, rather than one from a playlist, never asks. A URL set through `SetUrl` from a UnityEvent doesn't count as typed in: when it is handled locally (Network Sync off, or no connection to the instance) the prompt names `UNITY_EVENT_CALL` as the requester and the viewer's Auto Play rule applies. Every URL must use `http`, `https`, `rtsp`, `rtspt` or `rtmp`.
+The question shows who loaded the URL and the full URL, in the player UI and as a menu notification titled "Untrusted Video Requested" that stays for 60 seconds, with Watch and Deny. Deny stops you watching that player. Trusting the host from the player UI, for good or for the session, uses the host of the URL that prompt showed, even if a newer URL arrived over the network while it was open. A URL you type in yourself, rather than one from a playlist, never asks. A URL set through `SetUrl` from a Unity Event doesn't count as typed in: when it is handled locally (Network Sync off, or no connection to the instance) the prompt names `UNITY_EVENT_CALL` as the requester and the viewer's Auto Play rule applies. Every URL must use `http`, `https`, `rtsp`, `rtspt` or `rtmp`.
 
-The built-in list trusts `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `kick.com` and `mixcloud.com`. `SetBuiltinWhitelistUrl` checks against this list only.
+The built-in list trusts `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `*.potato.moe`, `kick.com` and `mixcloud.com`. `SetBuiltinWhitelistUrl` checks against this list only.
 
 ### Trusted host syntax
 
@@ -129,7 +142,7 @@ The setting is stored as a JSON list of strings, so a backslash in a regular exp
 
 ## Control permission
 
-Who may control a synced player is set by its control permission, a `VideoPlayerLockOption`. Players pick it in the video player UI, and the game server decides which levels are offered and which level you hold. You can only choose levels up to your own, and only while your level is at least the current one.
+A synced player has a control permission that says who may control it. Players pick it in the video player UI, and the game server decides which levels are offered and which level you hold. You can only choose levels up to your own, and only while your level is at least the current one.
 
 | Value | Label |
 |---|---|
@@ -141,7 +154,18 @@ Who may control a synced player is set by its control permission, a `VideoPlayer
 | `32` | Instance Moderators |
 | `64` | CVR Staff |
 
-The game component still has `ControlPermission` and `SetControlPermission`, but CCK 4.0.2 removed the CCK's `ControlPermission` enum and Lua lost access to both (see the [CCK 4.0.2 Lua changelog](/lua/changelog/cck-4-0-2)), so you can't set a permission from content.
+You can't set the permission from your content. The CCK has no field for it since CCK 4.0.2, and Lua can no longer reach it (see the [CCK 4.0.2 Lua changelog](/lua/changelog/cck-4-0-2)).
+
+## What viewers see
+
+Besides the library, the player UI keeps a log of who played, paused, seeked, set or cleared the URL. The video player can also show these HUD messages:
+
+| HUD title | Cause |
+|---|---|
+| `VideoPlayer URL Too Long` | You tried to set a URL over 2000 characters. |
+| `VideoPlayer Rate Limit` | You set more than 10 URLs in 20 seconds. The text says how long to wait. |
+| `VideoPlayer URL Invalid` | You tried to set a synced URL that is not a valid absolute address. |
+| `VideoPlayer Untrusted URL Loaded` | Your Auto Play is Always Allow and a URL from an untrusted host started loading. |
 
 ## Decoders
 
@@ -153,16 +177,16 @@ Each viewer picks the decoder with the Video Decoder setting: AVPro (`0`, the de
 | `--force-libvlc` | Always use VLC. |
 | `--disable-videoplayers` | Remove every video player, like Disabled. |
 
-The [Linux](/linux) page explains when VLC is the better choice. Since viewers choose the decoder, test your player with both.
+The [Linux](/linux) page explains when VLC is the better choice.
 
 ## Supported media
 
 With AVPro, the [AVPro supported media list](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) is the reference for formats and codecs. Viewers on VLC use libVLC's own format support instead.
 
+## Testing
+
+Test a synced player with two clients in the same instance: start, pause and seek on one and watch the other follow within a few seconds. Try each decoder, since viewers choose it, and look at a prop player from a client with default settings, where it waits for someone to click Watch. To see the trust question again after you trusted a host for good, remove the host from your trusted hosts in the settings; a host you allowed for the session is forgotten when you join another instance.
+
 ## Related
 
 See [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) and [CVR LTCGI Adapter](cvr-ltcgi-adapter).
-
-## Source
-
-The code behind this page is `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyManager`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyEntry` and `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` in `Assembly-CSharp.dll`.

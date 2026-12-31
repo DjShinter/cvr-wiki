@@ -6,7 +6,9 @@ tags: [lua, recipes]
 
 To listen for a game event, define a global function named after it. This script logs the instance, player and avatar events, and the full list of events is on the [Events](../api/events) page.
 
-You can put the script on a world, a prop or an avatar. Avatar and prop scripts run on every client that loads them, so each function starts with an `if` guard that returns early unless you are the avatar's wearer or the prop's spawner.
+You can put the script on a world, a prop or an avatar. With the component's run toggle on (the default), an avatar or prop script only runs for the wearer or spawner. Each function still starts with an `if` guard that returns early on anyone else's client, so the script keeps printing each event once even if you turn the toggle off and every client runs its own copy.
+
+To test it, upload the content, load it, and have a friend join, change avatar and leave, or change your own avatar. Each event prints a line in the Lua console of the main menu. A world script starts before you join the instance, so it gets `OnPlayerJoined` for every player who is already there, one call each as they appear after you join, and then for everyone who arrives later. An avatar or prop script that starts while players are already loaded, such as a prop you spawn, only hears about players who join after it, so read `PlayerAPI.RemotePlayers` in `Start` for the others.
 
 The `--#region` and `--#endregion` comments are optional. Some code editors recognize them as blocks you can collapse and expand.
 

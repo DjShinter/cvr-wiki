@@ -25,14 +25,14 @@ These are WASM projects that creators shared in CVR's testing community, with no
 | --- | --- |
 | World ID | `w+acebfff3-ec94-4d05-bdc0-cd3e72b6eee4` |
 | Source | https://github.com/NotAKidoS/chilloutvr-gameboy |
-| ROM folder | `%LOCALAPPDATA%/ChilloutVR/LocalStorage/acebfff3-ec94-4d05-bdc0-cd3e72b6eee4/` |
+| ROM folder | `%LOCALAPPDATA%\ChilloutVR\WorldData\<world ID>\LocalStorage\` in the current game build. The Open Storage Folder button on the world's permissions page opens it. |
 | Usage | Drop `.gb` files into the folder above. Press `Insert` in-game to cycle to the next detected ROM. |
 
 This is a complete Game Boy emulator running inside WASM scripting, with CPU emulation, PPU rendering, the MBC3 mapper and joypad mapping. It is a good look at how far the runtime can be pushed.
 
-The ROMs are found with `FileStorage.GetFiles()` and read as raw file contents, which is world-only and needs the `FileStorageReadRawFiles` permission. The CPU is emulated every frame inside `Update`, staying within the per-call epoch budget (50 ms for world VMs in the current game build), and the LCD is drawn into a `Texture2D`.
+The ROMs are found with `FileStorage.GetFiles()` and read as the player's own files, which works only in a world and needs the Read User Files permission (`FileStorageReadRawFiles`). The CPU is emulated every frame inside `Update`, staying within a world's time limit of at most 200 ms per call and about 200 ms per second (see [Limits](limits.md#compute-budget)), and the LCD is drawn into a `Texture2D`.
 
-For timing it uses `System.Diagnostics.Stopwatch`. The validator lists `System.Diagnostics` as a forbidden namespace because of `Process`, but `Stopwatch` is only a timer, so you can treat that warning as a false positive when Stopwatch is all you use.
+For timing it uses `System.Diagnostics.Stopwatch`, which builds and runs in a script. The validator still reports `using System.Diagnostics;` as error `CVR0002`, so the result fails. Write `System.Diagnostics.Stopwatch` out in full and leave out the `using`; the validator then reports nothing for it.
 
 Check it against the API moves above before building. The world needs `FileStorageApiAllowed` and `FileStorageReadRawFiles` to be requested and granted. The repository's `Assets/test_UdonProgramSources/` folder name is left over from history: the scripts were adapted from an earlier Udon (VRChat) port.
 
@@ -67,7 +67,7 @@ Of the seven scripts in the package, four need small edits for the current CCK.
 | `NetworkManager.cs` | Fix needed | Change `sender.Username` to `sender.GetUsername()`, which needs no permission. Only `GetUserId()` needs `AccessUserIdentity`. |
 | `PlayerClone.cs` | Fix needed | `LocalPlayer.GetPosition()` and `GetRotation()` moved to `LocalPlayer.CharacterController`. `GetPlaySpaceScale()` is unchanged. |
 | `PropDestroyer.cs` | Fix needed | Change `prop.RootTransform` to `prop.GetRootTransform()`. |
-| `SimpleLogger.cs` | Mostly OK | `System.IO.Path.GetFileNameWithoutExtension(filePath)` is string manipulation, not a filesystem call, but the validator flags `System.IO.Path` as forbidden. A small `LastIndexOf` helper instead removes the warning. |
+| `SimpleLogger.cs` | Mostly OK | `System.IO.Path.GetFileNameWithoutExtension(filePath)` only works on the string and builds fine, but the validator reports `System.IO.Path` as error `CVR0003`. A small `LastIndexOf` helper instead clears the error. |
 | `SmallWorld.cs` | OK | Already uses `GetPlaySpaceScale()`. |
 | `TextWall.cs` | Fix needed | `player.Username` appears in four places (`AddGlobalUserText`, `AddPlayerJoinedMessage`, `AddPlayerLeftMessage`, `AddPlayerRespawnedMessage`), and each becomes `player.GetUsername()`. |
 
@@ -103,7 +103,7 @@ The `PlayerClone.cs` lines show the shape of the call, and the variable names in
 
 ### Cross-reference against the sandbox validator
 
-Pasting an unmodified `TextWall.cs` into the [Script Validator](validator.mdx) reports `` `Player.Username` not found `` (4 hits) with the closest-match hint `GetUsername`, plus the informational line `Game events detected: OnPlayerJoined, OnPlayerLeft, OnPlayerRespawned`. The patched version shows only that informational line about events.
+Pasting an unmodified `TextWall.cs` into the [Script Validator](validator.mdx) fails the compile with `CS1061` ('Player' does not contain a definition for 'Username') at each of the four uses, and also shows the informational line `Game events detected: OnPlayerJoined, OnPlayerLeft, OnPlayerRespawned`. The patched version shows only that informational line about events.
 
 ## Simple Whitelist
 
@@ -135,6 +135,7 @@ public partial class Whitelist : WasmBehaviour
 
     private Player _localPlayer;
     private bool _permissionRequested;
+    private bool _checkNextFrame;
 
     private void Start()
     {
@@ -153,7 +154,16 @@ public partial class Whitelist : WasmBehaviour
 
     public void OnWorldPermissionsChanged()
     {
-        if (WorldPermissions.CurrentPermissions.AccessUserIdentity) WhitelistCheck();
+        // Right after the player presses Apply, GetUserId() still answers with the
+        // previous choice, so run the check on the next frame.
+        if (WorldPermissions.CurrentPermissions.AccessUserIdentity) _checkNextFrame = true;
+    }
+
+    private void Update()
+    {
+        if (!_checkNextFrame) return;
+        _checkNextFrame = false;
+        WhitelistCheck();
     }
 
     private void WhitelistCheck()
@@ -184,28 +194,38 @@ public partial class Whitelist : WasmBehaviour
 }
 ```
 
-Compared with the original, `UserId` became the method `GetUserId()`, and a single `WorldPermissions.Request(new WorldPermissions { AccessUserIdentity = true })` makes `GetUserId()` return the real id instead of the all-zero GUID. `OnWorldPermissionsChanged()` runs the check again once the user approves the prompt. If they deny it, the whitelist quietly ends up as "not whitelisted". The null, empty and all-zero checks return early without spamming the log.
+Compared with the original, `UserId` became the method `GetUserId()`, and a single `WorldPermissions.Request(new WorldPermissions { AccessUserIdentity = true })` makes `GetUserId()` return the real id instead of the all-zero GUID. When the player approves the prompt, `OnWorldPermissionsChanged()` schedules the check for the next frame, because inside that call `GetUserId()` still answers with the previous choice. If they deny it, the whitelist quietly ends up as "not whitelisted". The null, empty and all-zero checks return early without spamming the log.
 
 ### Consuming from another script
 
 ```csharp
+using UnityEngine;
+using WasmScripting;
+
+// World script. Shows the admin UI once the Whitelist has confirmed the local player.
 public partial class AdminPanel : WasmBehaviour
 {
     public Whitelist whitelist;
+    public GameObject adminUi;
 
-    private void Start()
+    private bool _shown;
+
+    private void Update()
     {
-        if (whitelist != null && whitelist.IsWhitelisted)
-            ShowAdminUi();
+        // The answer can arrive well after Start (the player may still be looking at
+        // the permission prompt), so keep checking the cached flag until it is true.
+        if (_shown || whitelist == null || !whitelist.IsWhitelisted) return;
+        _shown = true;
+        if (adminUi != null) adminUi.SetActive(true);
     }
 }
 ```
 
-`Whitelist.IsWhitelisted` caches the result of the first check, so other scripts can read it without making binding calls every frame.
+`Whitelist.IsWhitelisted` caches the result, so other scripts can check it cheaply every frame until the answer arrives.
 
 ## Permissions reminder
 
-Only the Whitelist pattern needs a permission. The Gimmicks world's `NetworkManager` and `TextWall` call `GetUsername()`, which works without one. The Whitelist uses `GetUserId()`, which needs `AccessUserIdentity`; without it you get the all-zero GUID, so the world has to request that flag. [World Permissions](world-permissions.md) describes the whole request and approval flow.
+Only the Whitelist pattern needs a permission. The Gimmicks world's `NetworkManager` and `TextWall` call `GetUsername()`, which works without one. The Whitelist uses `GetUserId()`, which needs `AccessUserIdentity`; without it you get the all-zero GUID, so the world has to request that flag. [World Permissions](world-permissions.md) describes what the player sees, partial answers and how to test the prompt again.
 
 ## Related
 

@@ -10,7 +10,7 @@ source: "ABI.CCK.Components.CVRAction (Assembly-CSharp.dll)"
 
 ## Status
 
-The CCK marks the class `[CVRComponent(ComponentStatus.Deprecated)]` and hides it from the Add Component menu with `[AddComponentMenu("/")]`, and a comment on that attribute says the component "was never added to the client". Since it isn't in the game's content filter allow list either, it does nothing at runtime. It is still in the CCK so that old prefabs deserialize.
+The CCK marks the component as deprecated and hides it from the Add Component menu. The game removes it from avatars, props and worlds when they load, so it never did anything in game. It is still in the CCK only so that old prefabs load without missing scripts.
 
 ## Fields
 
@@ -22,7 +22,3 @@ The CCK marks the class `[CVRComponent(ComponentStatus.Deprecated)]` and hides i
 ## Related
 
 See [CVR Interactable](cvr-interactable).
-
-## Source
-
-`ABI.CCK.Components.CVRAction` in `Assembly-CSharp.dll`.

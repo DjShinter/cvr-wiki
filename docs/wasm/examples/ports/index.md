@@ -26,15 +26,17 @@ Some Udon concepts have no direct CVR WASM equivalent, and any package that lean
 
 | Udon concept | What to do in CVR WASM |
 | --- | --- |
-| VRChat stations | There is no WASM station API. Use the CCK `CVRSeat` component and its `onEnterSeat` / `onExitSeat` UnityEvents. |
+| VRChat stations | There is no WASM station API. Add a CVR Interactable with a Sit At Position action and wire its On Enter Seat and On Exit Seat events to `[ExternallyVisible]` methods on your script. |
 | Hand transforms and tracking data | `VRCPlayerApi.GetTrackingData(LeftHand\|RightHand)` has no equivalent. Fall back to the head viewpoint from `Player.GetViewPoint()`, or drive motion from `CVRInput` axes. |
 | Bone positions | `VRCPlayerApi.GetBonePosition(HumanBodyBones.X)` has no equivalent. Use the scalar `Player.GetCurrentHeight()` or skip the feature. |
 | `UdonSynced` fields | All sync in WASM is explicit. Replace them with `Networking.SendMessage` and `Networking.OnReceiveMessage`, packing data with `BufferWriter` / `BufferReader`. |
 | `OnDeserialization` / `RequestSerialization` | No equivalent. Re-broadcast on state change. |
-| VRChat download helpers | CVR world permissions have an HTTP flag (`HttpApiAllowed` with `HttpAllowedDomains`) that the user must approve; there is no string or image downloader component. |
+| VRChat download helpers | There is no string or image downloader. The world permissions include an HTTPS Requests permission (`HttpApiAllowed` with `HttpAllowedDomains`), but the current CCK module has no API for scripts to make the requests. |
 
 The full matrix is on the mapping page.
 
 ## Running the ports
 
-The port sources are all served under `/assets/examples/ports/<package>/`. Drop the relevant `.cs` files into your CVR WASM Unity project's `Assets/` folder and wire the GameObject fields described on the package's page.
+The port sources are all served under `/assets/examples/ports/<package>/`. Drop the package's scripts into your Unity project's `Assets/` folder and wire the fields described on the package's page. All five are written for worlds.
+
+Build & Test in the CCK's builder loads the world on your own client, which is enough for OpenFlight and HnFClimbing. AAChair, PlayerPicker and UdonChat send messages between players, so upload the world and test them with a second client in the same instance (another player or a second account). Each page lists what to check.

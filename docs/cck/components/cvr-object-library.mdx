@@ -19,13 +19,4 @@ The CCK inspector can still edit both lists. New categories get an id of the for
 
 ## Status
 
-The class is registered with `[AddComponentMenu("")]`, which keeps it out of the Add Component menu. The CCK doesn't flag it `Deprecated`, but the game's content filter has no rule for it, so the game destroys it on load in every content type.
-
-## Source
-
-| Type | Assembly |
-|------|----------|
-| `ABI.CCK.Components.CVRObjectLibrary` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Scripts.Editor.CCK_CVRObjectLibraryEditor` | `Assembly-CSharp-Editor.dll` |
-| `ABI.CCK.Components.CVRObjectCatalogCategory` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Components.CVRObjectCatalogEntry` | `Assembly-CSharp.dll` |
+The component has no entry in the Add Component menu, so it only turns up in older projects. The game has no allow list rule for it and removes it from avatars, props and worlds when they load, which means nothing in the two lists reaches the game. The CCK doesn't mark it as deprecated.

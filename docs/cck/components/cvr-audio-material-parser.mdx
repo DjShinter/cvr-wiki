@@ -21,23 +21,21 @@ Use the Audio Material Parser when you want world visuals that react to music or
 | `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Left channel array names. |
 | `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Right channel array names. |
 | `volumeParameterName` | `string` | `_volume` | Source volume. |
-| `distanceParameterName` | `string` | `_distance` | Distance from the local player's rotation pivot to the source. |
+| `distanceParameterName` | `string` | `_distance` | Distance from the local player to the source. |
 | `pitchParameterName` | `string` | `_pitch` | Source pitch. |
 | `dopplerParameterName` | `string` | `_doppler` | Source doppler level. |
 | `spatialParameterName` | `string` | `_spatial` | Source spatial blend. |
 
-The CCK's default left channel names are lowercase (`_leftSamples1`). The game class defaults to `_LeftSamples1`, but what loads is the value the CCK serialized. Any parameter name you leave empty is skipped.
+The default names are lowercase (`_leftSamples1`, `_rightSamples1`). Any parameter name you leave empty is skipped.
 
 ## Behaviour
 
-Each frame the game samples 4096 values per channel and splits them into four consecutive arrays of `fragmentSize` floats (`L1`..`L4`, `R1`..`R4`). That means `fragmentSize * 4` shouldn't go above 4096; the default of `1024` uses the whole buffer.
+Each frame the game samples 4096 values per channel and splits them into four consecutive arrays of `fragmentSize` floats (`L1`..`L4`, `R1`..`R4`). Keep `fragmentSize` at `1024` or below. A larger value makes the copies run past the 4096 samples: an exception is logged every frame, and the later arrays, including the whole right channel, never get data (above 4096 none of them do). A smaller value only uses the first `fragmentSize * 4` samples of each channel.
 
 With separate sources, the scalar parameters are the average of the two sources and distance is measured to the midpoint between them. Nothing updates while a required source is unassigned.
+
+In the shader, declare each array as a uniform with that length, for example `float _leftSamples1[1024];` for the default size. Each player's client computes the values from its own copy of the audio.
 
 ## Related
 
 See [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) and [CVR Video Player](cvr-video-player).
-
-## Source
-
-`ABI.CCK.Components.CVRAudioMaterialParser` in `Assembly-CSharp.dll`.

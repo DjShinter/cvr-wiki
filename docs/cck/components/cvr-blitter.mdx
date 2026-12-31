@@ -8,7 +8,7 @@ A CVR Blitter blits `originTexture` through `blitMaterial` once per frame, just 
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
-`CVRBlitter` extends `CVRRenderComponent`, which is why a [CVR Blitter Controller](cvr-blitter-controller) or a [CVR Render Controller](cvr-render-controller) can run it.
+A [CVR Blitter Controller](cvr-blitter-controller) or a [CVR Render Controller](cvr-render-controller) can run it in a fixed order with other blitters. On avatars and props, each loaded copy gets its own instances of the blit material and render textures, so two players wearing the same avatar, or two copies of a prop, don't blit into the same texture.
 
 ## Fields
 
@@ -18,12 +18,12 @@ A CVR Blitter blits `originTexture` through `blitMaterial` once per frame, just 
 | `destinationTexture`   | `RenderTexture`   | Output in single-target mode. |
 | `blitMaterial`         | `Material`        | Material used for the blit. Required. |
 | `clearEveryFrame`      | `bool`            | Clears `destinationTexture` to transparent before each blit (single-target mode). |
-| `destinationTextures`  | `RenderTexture[]` | Outputs for multi-target mode. Empty entries are removed in `Start`. |
+| `destinationTextures`  | `RenderTexture[]` | Outputs for multi-target mode. Empty entries are removed when the component starts. |
 | `_MultiTargetBlitMode` | `bool`            | Switches to the multi-target GL pass. |
 
 ## Behaviour
 
-`Execute` does nothing while the component is disabled, while its GameObject is inactive, or when `originTexture` or `blitMaterial` is missing.
+The blit is skipped while the component is disabled, while its GameObject is inactive, or when `originTexture` or `blitMaterial` is missing.
 
 ### Single-target mode (default)
 
@@ -31,18 +31,14 @@ With no `destinationTexture`, it calls `Graphics.Blit(originTexture, blitMateria
 
 ### Multi-target mode
 
-Turning on `_MultiTargetBlitMode` makes the component bind the colour buffers of every texture in `destinationTextures` at once, using the depth buffer of `destinationTextures[0]`, and draw a full-screen quad with pass 0 of `blitMaterial`. For the duration of that pass the material's `_MainTex` points at `originTexture`; it is restored afterwards.
+Turn on `_MultiTargetBlitMode` to fill several render textures in one pass. Each frame the game draws a full-screen quad with the first pass of `blitMaterial` into every texture in `destinationTextures` at once, using the depth buffer of the first one. Write the fragment shader to return one colour per texture: `SV_Target0` goes to the first entry, `SV_Target1` to the second, and so on. `clearEveryFrame` and `destinationTexture` are ignored in this mode, and `originTexture` must still be set or nothing is drawn. Assign the texture you want to read to the material's `_MainTex` yourself; don't rely on the game swapping `originTexture` in.
 
 ## Execution order
 
-A blitter on its own runs in `Camera.onPreRender` for `Camera.main`. Once a [CVR Blitter Controller](cvr-blitter-controller) lists it, the controller calls `SetupBlitterForExternalControl()`, the blitter stops running itself, and the controller runs it in list order.
+A blitter on its own runs once per frame, just before the main camera renders. Once a [CVR Blitter Controller](cvr-blitter-controller) lists it, the blitter stops running itself and the controller runs it in list order.
 
-The content filter removes this component (rule `Removable.Cameras`) when the viewer's content filter blocks cameras for that content.
+If a player's content filter blocks cameras on your avatar or prop, the game removes this component for that player.
 
 ## Related
 
 See [CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) and [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Source
-
-`CVRBlitter` and `ABI.CCK.Components.CVRRenderComponent` in `Assembly-CSharp.dll`.

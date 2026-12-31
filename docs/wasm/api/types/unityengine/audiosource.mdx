@@ -1,10 +1,10 @@
 ---
 title: "AudioSource"
-description: "UnityEngine.AudioSource for ChilloutVR WASM scripts: 46 bound members, usable in worlds and props."
+description: "UnityEngine.AudioSource for ChilloutVR WASM scripts: 45 bound members, usable in worlds and props."
 tags: [wasm, api, "UnityEngine"]
 ---
 
-Plays AudioClips in the scene. Scripts start, stop and seek it, change volume and pitch, and shape its 3D falloff. World and prop scripts use it the same way, as long as the source belongs to your own content, except that only world scripts can set `priority` and `spatialize`. Scripts in worlds and props can use 46 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 43 of the members throw there and none of them run.
+Plays AudioClips in the scene. Scripts start, stop and seek it, change volume and pitch, and shape its 3D falloff. World and prop scripts use it the same way, as long as the source belongs to your own content, except that only world scripts can set `priority` and `spatialize`. Scripts in worlds and props can use 45 bound members. Avatar scripts are a different story in the current game build: 43 of the members throw there and none of them run.
 
 <ApiAvailability world="limited" prop="limited" avatar="limited" />
 

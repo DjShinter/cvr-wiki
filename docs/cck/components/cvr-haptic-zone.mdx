@@ -44,14 +44,12 @@ By default physics runs at 50 ticks per second, and the chest decays each point 
 
 ## Behaviour
 
-On `Start`, if the GameObject has no collider yet, the game adds a trigger `BoxCollider` or `SphereCollider` built from `center` and `bounds` and stores it in the runtime-only `collider` field. If the GameObject already has a collider, the zone uses that one instead and leaves `center`, `bounds` and `triggerForm` unused. The game doesn't turn it into a trigger, so tick Is Trigger yourself unless the zone should also block players and objects, and use a box, sphere, capsule or convex mesh collider so the point test works. The chest's on-stay check tests its points against the stored collider. Before build 27541677 (2026-12-20) a collider you added yourself was never stored, so on-stay events didn't work with it.
+When the zone starts, if the GameObject has no collider yet, the game adds a trigger `BoxCollider` or `SphereCollider` built from `center` and `bounds`. If the GameObject already has a collider, the zone uses that one instead and leaves `center`, `bounds` and `triggerForm` unused. The game doesn't turn it into a trigger, so tick Is Trigger yourself unless the zone should also block players and objects, and use a box, sphere, capsule or convex mesh collider so the on-stay point test works. Before build 27541677 (2026-12-20) on-stay events didn't work with a collider you added yourself.
+
+The zone only reacts to a [CVR Haptic Area Chest](cvr-haptic-area-chest), which is on the local player's avatar, so each player feels only their own vest; nothing is sent to other players.
 
 In the editor the zone draws a yellow wire box or sphere gizmo.
 
 ## Related
 
 See [CVR Haptic Area Chest](cvr-haptic-area-chest) and [CVR Pointer](cvr-pointer).
-
-## Source
-
-`ABI.CCK.Components.CVRHapticZone` in `Assembly-CSharp.dll`.

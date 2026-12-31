@@ -5,11 +5,11 @@ tags: [cck, components, locomotion, physics]
 source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
 ---
 
-The Movement Driver moves a Rigidbody from accelerate, strafe and steering inputs, ramping its speed with PID controllers, while a set of [CVR Legs](cvr-leg) hold the body up. If a seat with locked controls sits under it, the seated player can drive it with their own input.
+The Movement Driver moves a prop's Rigidbody from accelerate, strafe and steering inputs, ramping its speed up and down smoothly, while a set of [CVR Legs](cvr-leg) hold the body up. Put a seat with locked controls on it and the seated player can drive it with their own input, like a walker or a hover vehicle.
 
 <Badge text="Whitelisted: Props" variant="success" />
 
-It requires a [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) on the same GameObject (`[RequireComponent(typeof(Rigidbody))]`). There is no **Add Component** menu entry for it, so add it by name.
+It requires a [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) on the same GameObject, and Unity adds one when you add the component. It has no entry under ChilloutVR in the Add Component menu, so search for Movement Driver instead. The inspector shows a warning that flags it as an experimental component. In a world or on an avatar the game removes it when the content loads.
 
 ## Fields
 
@@ -17,7 +17,7 @@ It requires a [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.htm
 
 | Name   | Type           | Default | Description |
 |--------|----------------|---------|-------------|
-| `Legs` | `List<CVRLeg>` | empty   | Legs that apply their support force to this Rigidbody every physics tick. |
+| `Legs` | `List<CVRLeg>` | empty   | Legs that push this Rigidbody up on every physics step. See [CVR Leg](cvr-leg). |
 
 ### Speed
 
@@ -37,13 +37,13 @@ It requires a [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.htm
 | `inputAccelerate`       | `float` | `0`     | `-1` to `1`. Positive drives forward, negative reverse. |
 | `inputSteering`         | `float` | `0`     | `-1` to `1`. Applied directly as torque. |
 | `inputStrafe`           | `float` | `0`     | `-1` to `1`. Sideways movement. |
-| `useDefaultCarControls` | `bool`  | `false` | Read the inputs from the seated local player (see below). |
+| `useDefaultCarControls` | `bool`  | `false` | Fill the inputs from the seated player's controls (see below). |
 
-The inputs can be set from an animation, a [CVR Interactable](cvr-interactable) or a script.
+Without `useDefaultCarControls`, drive the inputs with an animation that animates these fields. There is no Unity Event or script access to them.
 
 ## Seat control
 
-A seat with lock controls enabled, placed on this GameObject or one of its children, registers itself as the driver's control seat; if there are several, the first one wins. With `useDefaultCarControls` on, the inputs are filled every frame while the local player sits in that seat:
+Add a [CVR Interactable](cvr-interactable) with a Sit At Position action, Lock Controls on, whose Sitting Location is this GameObject or one of its children. That seat becomes the driver's control seat; if there are several, the first one wins. With `useDefaultCarControls` on, the inputs are filled every frame while you sit in that seat:
 
 | Input | Set from |
 |-------|----------|
@@ -51,20 +51,19 @@ A seat with lock controls enabled, placed on this GameObject or one of its child
 | `inputSteering` | Steering. |
 | `inputStrafe` | The look stick's X axis in VR, or `Q` (left) and `E` (right) on desktop. |
 
-## Behaviour
+Accelerate, brake and steering are the same vehicle inputs a [CVR Parameter Stream](cvr-parameter-stream) reads as Input Car Accelerate, Input Car Brake and Input Car Steering, and its Input car table lists their keys and buttons. Only the seated player's client reads them. The prop's position reaches everyone else through the prop's normal sync, with the seated player driving it.
 
-Each `FixedUpdate` runs these steps:
+The inputs are only written while you sit in the control seat. When you get up they keep the values from your last frame in the seat, and the driver keeps applying them, so if you leave while still holding accelerate, brake, steering or strafe, the body keeps moving or turning on your client. Let go of the controls before you press the menu button to get up.
 
-1. Convert the Rigidbody's velocity to local space.
-2. Call `ApplyForce` with this Rigidbody on every leg in `Legs`.
-3. For forward and strafe separately, move a target speed toward `input * max speed` over `timeToTopSpeed`, or back toward zero over `timeToZeroSpeed` when that input is `0`.
-4. Turn the gap between target and current speed into a force with a PID controller (one for accelerating and one for braking on each axis, output clamped to `-10..10`), multiplied by the Rigidbody's mass.
-5. Apply that force in world space, plus a torque of `inputSteering * steerForce` around `transform.up`.
+## How it moves the body
+
+On every physics step the driver does the following:
+
+1. Each leg in `Legs` pushes the body up.
+2. For forward and sideways movement separately, a target speed moves toward the input times the matching maximum speed, taking `timeToTopSpeed` to go from zero to the maximum. When that input is `0`, the target falls back to zero over `timeToZeroSpeed`.
+3. A force pushes the Rigidbody toward that target speed. It is scaled by the body's mass, so the acceleration it produces is at most 10 m/s² on each axis whatever the mass.
+4. A torque of `inputSteering` times `steerForce` turns the body around its own up axis. The torque is not scaled by mass, so a heavier or larger body turns more slowly for the same `steerForce`.
 
 ## Related
 
 See [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) and [CVR Wheel Hub Controller](cvr-wheel-hub-controller).
-
-## Source
-
-`ABI.CCK.Components.CVRMovementDriver` and `ABI_RC.Core.InteractionSystem.CVRSeat` in `Assembly-CSharp.dll`.

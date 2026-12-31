@@ -9,6 +9,8 @@ A Wheel Controller goes next to a `WheelCollider`, which it requires. It passes 
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
+Avatars can't use it: the game removes it from avatars when they load.
+
 ## Control
 
 When a Wheel Hub Controller is assigned, it manages these values.
@@ -44,26 +46,16 @@ These are read by the hub and don't change the wheel on their own.
 | `sidewaysFriction`          | `float` | `1`     | Sideways friction stiffness in normal driving.                  |
 | `skidSteerSidewaysFriction` | `float` | `0.2`   | Sideways friction stiffness below the hub's low skid steering speed. |
 
-At runtime the game also keeps a `managingHub` reference, which the hub fills in.
-
 ## Behaviour
 
-On every physics step the drive values are copied into the `WheelCollider`. The vehicle substep count follows the physics rate, at about 250 substeps per second clamped to 1 to 20 per step.
+On every physics step the wheel writes `motorTorque`, `brakeTorque` and `steerAngle` into its `WheelCollider`, even without a hub, so anything else that sets those collider values directly is overwritten. The vehicle substep count follows the physics rate, at about 250 substeps per second clamped to 1 to 20 per step.
 
-On every frame the display transforms follow the wheel pose, except while the managing hub's Rigidbody is kinematic. That way an animated vehicle isn't overwritten. With runtime gizmos turned on, the game also draws the wheel with labels for motor, brake, angle, RPM and grounded state.
+On every frame the display transforms follow the wheel pose, except while the managing hub's Rigidbody is kinematic. That way an animated vehicle isn't overwritten. With [runtime gizmos](/cck/testing-and-performance#runtime-gizmos) turned on, the game also draws the wheel with labels for motor, brake, angle, RPM and grounded state, which helps when you tune a vehicle.
 
-## Methods and properties
+## Reading the wheel
 
-| Member                      | Description                                                              |
-|-----------------------------|--------------------------------------------------------------------------|
-| `IsGrounded()`              | `true` while the wheel touches a surface.                                |
-| `GetRPM()`                  | Current wheel RPM.                                                       |
-| `sidewaysFrictionStiffness` | Property that reads or sets the WheelCollider's sideways friction stiffness. |
+Content can't call the wheel's own methods: Unity Events can only switch it on and off (`enabled`), and neither Lua nor WASM scripts can name it. Use the hub's WheelHubController Is Grounded stream type in a [CVR Parameter Stream](cvr-parameter-stream) for the vehicle as a whole, or read `rpm` and `isGrounded` from the `WheelCollider` in a WASM script.
 
 ## Related
 
 See [CVR Wheel Hub Controller](cvr-wheel-hub-controller) and [CVR Parameter Stream](cvr-parameter-stream).
-
-## Source
-
-The component is `ABI.CCK.Components.CVRWheelController` in `Assembly-CSharp.dll`.

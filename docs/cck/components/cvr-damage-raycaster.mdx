@@ -8,7 +8,7 @@ The Damage Raycaster casts one ray for every new particle from the particle syst
 
 <Badge text="Whitelisted: Props, Worlds" variant="success" />
 
-It requires a [Damage](damage) component and a [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) on the same GameObject (`[RequireComponent]`).
+It needs a [Damage](damage) component and a [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) on the same GameObject, which Unity adds with it.
 
 ## Fields
 
@@ -18,24 +18,22 @@ It requires a [Damage](damage) component and a [ParticleSystem](https://docs.uni
 
 ## Behaviour
 
-Every `Update` goes through these steps:
+Every frame the raycaster goes through these steps:
 
-1. Read the particles and find the ones added since the last frame, identified by `randomSeed`.
+1. Find the particles that were born since the last frame.
 2. For each new particle, point the ray along the particle's normalized `totalVelocity`, or along the emitter's forward axis when the particle has no velocity.
 3. Pick the ray origin from the shape module. Sphere, Hemisphere and Circle shapes cast from the emitter's position. Other shapes cast from where the particle's velocity line crosses the emitter's forward plane, falling back to the emitter's position if the line never crosses it.
-4. Run `Physics.Raycast` against the particle system's collision mask (`collision.collidesWith`), ignoring triggers.
-5. If the ray hits the local player, send the damage to the [Combat System](combat-system). If it hits a collider registered by an [Object Health](object-health), send it to that component.
+4. Cast the ray against the layers in the particle system's Collision module (Collides With), ignoring trigger colliders.
+5. If the ray hits the local player, the world's [Combat System](combat-system) takes the damage. If it hits a collider of an [Object Health](object-health), that object takes it.
 
-If you enable runtime gizmos for this type, the game draws the cast rays so you can debug them.
+Every client casts its own rays, so each player's own client decides whether they were hit, and hits on players only count in a world that has a Combat System.
+
+To see the rays, turn on the game's experimental gizmos in the settings with the Damage Raycaster type enabled: rays that hit something that takes damage are drawn red, the rest white, and damage numbers appear at the hits.
 
 ### Rate limiting
 
-An internal `raycastBuffer` goes up by 1 for each cast and drains by `20 * deltaTime` every frame. While it is at 20 or above, new particles are skipped, which caps the number of casts on frames where lots of particles spawn at once.
+A raycaster casts at most 20 rays in a burst and about 20 rays per second after that. Particles born while that budget is used up cast no ray, so a particle system that spawns faster than that deals less damage than its particle count suggests.
 
 ## Related
 
 See [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) and [Object Health](object-health).
-
-## Source
-
-`ABI.CCK.Components.CVRDamageRaycaster` in `Assembly-CSharp.dll`.

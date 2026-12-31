@@ -5,16 +5,16 @@ tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
 ---
 
-`PlayerAPI` lists the players in the instance and hands you [Player](#player) objects. Every player gives you its identity, core animator values and positions. The local player also has movement, teleport, flight, avatar switching and IK weights, and most of those are gated by ownership and by the player's own movement settings. For join and leave callbacks, see [Player Events](./events#player-events).
+`PlayerAPI` lists the players in the instance and hands you [Player](#player) objects. Every player gives you its identity, core animator values and positions. The local player also has movement, teleport, flight, avatar switching and IK weights; some of those only work for the content's owner, and movement also depends on the player's own settings. Each client only ever moves its own local player, so a script can't push other players around. For join and leave callbacks, see [Player Events](./events#player-events).
 
 ## Static functions
 
 | Name | Description |
 | --- | --- |
-| `FindPlayerByUsername(string username) : Player` | The player with that username, or `nil`. |
+| `FindPlayerByUsername(string username) : Player` | The player with exactly that username (case sensitive), or `nil`. |
 | `FindPlayerByUserId(string userId) : Player` | The player with that user ID, or `nil`. |
-| `GetClosestPlayer(Vector3 position) : Player` | The player (local or remote) closest to `position`. |
-| `IsFriendsWith(string userId) : bool` | Whether the local player is friends with that user. |
+| `GetClosestPlayer(Vector3 position) : Player` | The player (local or remote) closest to `position`, or `nil` when nobody is within about 3 km. |
+| `IsFriendsWith(string userId) : bool` | Whether the local player is friends with that user. Also `true` for the local player's own user ID. |
 
 ## Static properties
 
@@ -114,6 +114,8 @@ How each input device produces these values is covered in [Hand Gestures](/avata
 | `GetVoicePointPosition() : Vector3`    | Position of the voice point in the world. |
 | `GetVoicePointRotation() : Quaternion` | Rotation of the voice point in the world. |
 
+While a remote player is shown on your client as their Lookalike or the fallback figure, these four read the view and voice points of that stand in, so they follow its head.
+
 ### Gravity
 
 | Name                              | Description                                    |
@@ -144,7 +146,7 @@ The members below only return values for the local player. On a remote player th
 
 Two checks apply on top of the [context rules](./context-and-permissions).
 
-The owner-only methods (`Respawn`, `SetFlight`, `SetImmobilized`, `SwitchAvatar`, `SetBodyControl*`) require the script's owner context to be local. That means any world script, an avatar script for its wearer (`IsWornByMe`), or a prop script for its spawner (`IsSpawnedByMe`). Any other script gets an access error.
+The owner-only methods (`Respawn`, `SetFlight`, `SetImmobilized`, `SwitchAvatar`, `SetBodyControl*`) only work when the local player owns the script's content. That means any world script, an avatar script on its wearer's client (`IsWornByMe`), or a prop script on its spawner's client (`IsSpawnedByMe`). Anywhere else the call raises `Access to method Respawn denied in a OTHER owner context.` and stops the script.
 
 The movement methods (`SetPosition`, `SetRotation`, `SetControllerVelocity`, `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint`, `TeleportPlayerTo`) can be called from any script, but the game only applies them when the player's *move without user input* setting allows the script's source. World scripts and world-spawned props are always allowed. For avatar and prop scripts the setting decides, and by default it allows content worn or spawned by the local player or a friend. On top of that, `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint` and most `TeleportPlayerTo` overloads only work from avatars and props when the world allows flight. If a movement call from your avatar seems to do nothing, these two settings are the first thing to check.
 

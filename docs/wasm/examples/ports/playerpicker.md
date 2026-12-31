@@ -27,7 +27,7 @@ The port uses two network messages.
 | `MSG_HOLD` | target network id | picker → target | target sets `beingHeld = true`, enters self-move |
 | `MSG_RELEASE` | target network id | picker → target | target sets `beingHeld = false`, stops self-move |
 
-On the target's client, `LateUpdate` moves its own player to the picker's transform each frame (zeroing velocity, then `SetPosition` and `SignalDiscontinuity`). Only that client does this, so no cross-client authority is involved.
+On the target's client, `LateUpdate` moves its own player to the `PlayerPicker` object's position each frame (zeroing velocity, then `SetPosition` and `SignalDiscontinuity`). Only that client does this, so no cross-client authority is involved.
 
 ## Why the inversion matters
 
@@ -35,10 +35,14 @@ The original moves the held player from the picker's side, but in CVR `LocalPlay
 
 ## Wiring
 
-1. Add `PlayerPicker` to a grab trigger volume or a handheld prop root.
-2. Hook a CCK button (or trigger volume) to `OnGrabClicked()` and `OnReleaseClicked()`.
+1. Add `PlayerPicker` to a world object the picker carries, such as a `CVR Pickup Object` with a `CVR Object Sync`. The held player is moved to this object's position on their own client every frame, so the object has to move on every client, which Object Sync does while someone holds it.
+2. Add a `CVR Interactable` to the same object (or use a UI `Button`) and wire one action's Method Call to `PlayerPicker.OnGrabClicked` and another to `OnReleaseClicked`, for example on the On Pickup Use Down and On Pickup Use Up triggers. Leave the Broadcast Type at Local Not Networked so only the picker's client runs them.
 3. Nothing extra is needed for the receiving side. The world script runs on every client, so the target's copy of `PlayerPicker` receives the message and moves its own player.
 4. Leave `whitelist` empty to allow everyone, or fill it with comma-separated user ids. The whitelist path calls `GetUserId()`, which returns an all-zero GUID unless the user granted the `AccessUserIdentity` world permission, so either request that once at startup (see [World Permissions](../../world-permissions.md)) or leave the whitelist empty.
+
+## Test it
+
+The picker is a world script, and it needs two players: upload the world and join it with two clients. Hold the `PlayerPicker` object within `Grab Radius` (1 m by default) of the other player's head and press the grab button; the distance is measured from that object, not from you. On the other client that player is moved to the object every frame, so they follow it as you carry it. Press release and they stop. If you filled `whitelist`, check that a player who is not on it cannot pick anyone up.
 
 ## Source
 

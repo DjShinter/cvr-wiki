@@ -6,13 +6,13 @@ source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
 
 `CVRAvatar` is the root descriptor every avatar needs. You put it on the avatar's root GameObject, and it is where you set the view and voice positions, eye movement, blinking, visemes, advanced tagging and advanced avatar settings.
 
-It requires a [CVR Asset Info](cvr-asset-info) on the same GameObject (`[RequireComponent]`), which the CCK adds for you. Being the root descriptor, `CVRAvatar` has no entry of its own in the content filter's per-component rules.
+It needs a [CVR Asset Info](cvr-asset-info) on the same GameObject, which the CCK adds for you. The game keeps the `CVRAvatar` on the root when the avatar loads; a second one deeper in the avatar is removed.
 
 ## General Avatar Settings
 
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
-| View Position | `Vector3` | `(0, 0.1, 0)` | Local-space position the in-game viewport is rendered from, drawn in the editor as a green gizmo sphere. `GetViewWorldPosition` and `GetViewRelativePosition` fall back to it when the descriptor is not bound to a player. |
+| View Position | `Vector3` | `(0, 0.1, 0)` | Where your first person view sits, relative to the avatar root, drawn in the editor as a green gizmo sphere. Put it between the avatar's eyes. Its height is also the avatar's natural eye height, which universal scaling measures every chosen height from, so a View Position that sits too high makes the avatar come out too small (see [Scaling and Culling](/avatars/scaling-and-culling)). |
 | Voice Position | `Vector3` | `(0, 0.15, 0)` | Local-space position your voice is transmitted from, drawn in the editor as a red gizmo sphere. Other players hear your voice up to a fixed 15 m from this point; there is no player setting for that distance. |
 | Voice Parent | enum | `Head` | The bone the voice source follows. Values below. |
 
@@ -23,28 +23,24 @@ It requires a [CVR Asset Info](cvr-asset-info) on the same GameObject (`[Require
 | `RightHand` | 3 |
 | `Hips` | 4 |
 
+Your voice gets quieter beyond 1 m and fades out completely between 11.25 m and 15 m. It is also directional: a listener behind the voice point hears you up to 35 percent quieter and muffled.
+
 ## Avatar Customization
 
 Overrides (Animation Overrides) is a serialized `AnimatorOverrideController` you use to replace individual default animations. See [Override slots and layers](/avatars/override-slots-and-layers).
 
 ## Eye Movement
 
-Use Eye Movement turns on automatic eye movement that focuses on nearby players, and it is on (`true`) by default. Eye Movement Interval is a `Vector2` holding the minimum and maximum seconds between refocus events. It defaults to `(5, 10)` and is clamped by `EyeMovementMinIntervalLimit` (1s) and `EyeMovementMaxIntervalLimit` (30s).
+Use Eye Movement (on by default) makes the eyes look at nearby players. Switch target interval (Seconds) sets the shortest and longest wait before they pick a new target, between 1 and 30 seconds (default 5 to 10). Eye Look Mode picks how the eyes move:
 
-Eye Movement Info is a serialized struct that decides how the eyes are driven:
+| Eye Look Mode | What it does |
+|---------------|--------------|
+| `Muscle` (default) | Turns the humanoid eye bones within the eye muscle limits of Unity's humanoid configuration. Needs a humanoid avatar with its eye bones set in that configuration, and no entries under Eyes; on a non-humanoid avatar the eyes don't move. |
+| `Transform` | Rotates the Eye Transform of each entry under Eyes, within that entry's angle limits. Add one entry per eye. |
+| `Blendshape` | Drives the Look Up, Look Down, Look In and Look Out blendshapes on each entry's Eye Skinned Mesh Renderer. Each entry also needs an Eye Position Transform at the eye. A blendshape reaches 100 when the eye turns as far as that direction's angle limit. |
+| `None` | No eye movement. |
 
-| Field | Description |
-|-------|-------------|
-| `type` | `CVRAvatarEyeLookMode` enum: `Muscle` (0), `None` (1), `Transform` (2), or `Blendshape` (3). Selects how eye movement is driven. |
-| `eyes` | Array of `EyeMovementInfoEye` entries. Each entry configures a single eye (fields below). |
-
-| `EyeMovementInfoEye` field | Description |
-|----------------------------|-------------|
-| `isLeft` | Left or right eye. |
-| `eyeTransform` | Transform rotated when `type` is `Transform`. |
-| `eyeSkinnedMeshRenderer` | Mesh used when `type` is `Blendshape`. |
-| `eyeAngleLimitDown` / `eyeAngleLimitUp` / `eyeAngleLimitIn` / `eyeAngleLimitOut` | Per-axis look limits in degrees (defaults: `-10`, `15`, `-20`, `20`; uniform default is `25`). |
-| `eyeBlendShapeUp` / `eyeBlendShapeDown` / `eyeBlendShapeIn` / `eyeBlendShapeOut` | Blendshape names used when `type` is `Blendshape`. |
+Tick Is Left on the left eye's entry. It decides which way is in and which is out, and [Parameter Streams](cvr-parameter-stream) read the first left and the first right entry. New Transform entries start at Down -10, Up 15, In -20 and Out 20 degrees, and new Blendshape entries at -25, 25, -25 and 25.
 
 :::tip[Toggle during runtime]
 You can turn eye movement off at runtime with an animation.
@@ -58,12 +54,14 @@ You can turn eye movement off at runtime with an animation.
 | Blink Blendshape | `string[4]` | | Blendshape names used as blink targets. |
 | Blink Gap | `Vector2` | `(3, 8)` | Minimum and maximum seconds between blinks. Limits: 0.1s to 30s. |
 | Blink Duration | `Vector2` | `(0.25, 0.35)` | Minimum and maximum time a blink is held. Limits: 0.1s to 3s. |
-| Blink Mode | `CVRAvatarEyeBlinkMode` | `Combined` | How the four shapes move. Values below. |
+| Blink Mode | `CVRAvatarEyeBlinkMode` | `Separate` when you add a CVR Avatar; avatars from older CCKs that never set it are `Combined` | How the blink shapes move. Values below. |
 
 | Blink Mode value | Behaviour |
 |-------|-----------|
-| `Combined (Legacy)` (`Combined`, default) | All four blink shapes move together. |
+| `Combined (Legacy)` (`Combined`) | All four blink shapes move together. |
 | `Separate` | Left and right eye shapes move separately. |
+
+In Separate mode the inspector shows two slots, Left Blink and Right Blink, and drives each eye's shape on its own, so tracked eyes can close one at a time; automatic blinks still close both together. Combined (Legacy) shows four slots, Blink 1 to Blink 4, and sets all of them to the higher of the two eye values; the CCK warns that this is legacy behaviour and not recommended.
 
 :::caution
 Blinking stops working if you animate the blendshapes you picked for it, so keep blink blendshapes separate from the ones your animations use.
@@ -83,7 +81,7 @@ Blinking stops working if you animate the blendshapes you picked for it, so keep
 |-------|-----------|
 | `Visemes` | 15 blendshape slots, one per phoneme. |
 | `SingleBlendshape` | A single blendshape driven by voice loudness. |
-| `JawBone` | Animates the jaw bone instead of blendshapes. |
+| `JawBone` | Rotates the humanoid jaw bone by voice loudness instead of using blendshapes. Silence holds the jaw where the rig's Jaw Close muscle at `1` puts it, full loudness where the muscle at `0` puts it. The game works out those two rotations once per avatar load and then writes only the jaw bone, every frame after the Animator, so an animation on the jaw bone has no effect while lip sync runs. Needs a humanoid rig with a jaw bone mapped. |
 
 :::caution
 Visemes stop working if you animate the blendshapes you picked for them, so keep viseme blendshapes separate from the ones your animations use.
@@ -101,17 +99,17 @@ Advanced Tagging List is a `List<CVRAvatarAdvancedTaggingEntry>`, and each entry
 
 | Field | Description |
 |-------|-------------|
-| `tags` | `Tags` flag enum. One entry can carry multiple tags at once. CCK names (with the game's name in brackets where it differs): `LoudAudio`, `LongRangeAudio`, `ScreenFx`, `FlashingColors` (`FlashingEffects`), `FlashingLights` (`FlashingEffects2`), `Violence`, `Gore`, `Suggestive`, `Nudity` (`Explicit`), `Horror`. The values (1 to 512) are the same on both sides. |
+| `tags` | `Tags` flags. One entry can carry several tags at once: `LoudAudio`, `LongRangeAudio`, `ScreenFx`, `FlashingColors`, `FlashingLights`, `Violence`, `Gore`, `Suggestive`, `Nudity`, `Horror`. |
 | `gameObject` | The GameObject to tag. |
 | `fallbackGameObject` | Optional object activated when `gameObject` is filtered out by a rule. |
 
 ## Advanced Avatar Settings
 
-Avatar Uses Advanced Settings turns on the AAS system for this avatar, and Avatar Settings points at the `CVRAdvancedAvatarSettings` asset that defines the inputs.
+Avatar Uses Advanced Settings (the Advanced Settings toggle in the inspector) turns on the Advanced Avatar Settings menu for this avatar. It is also the switch for parameter sync: with it off, none of your custom animator parameters reach other players. With it on, synced parameters share 3200 bits (32 per float or int, 8 per group of up to eight bools), and the inspector shows how many you use. The menu entries are stored on the CVR Avatar itself, not in a separate asset. Add them in this section, then press Create Controller to generate a copy of your base controller with the layers and parameters they need. See [AAS Bookkeeping](/avatars/aas-bookkeeping) for which parameters sync.
 
 ### Input types
 
-The `SettingsType` values are `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` and `InputVector3`. The classes behind them are the `CVRAdvancesAvatarSetting*` types in `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` in `Assembly-CSharp.dll`.
+The `SettingsType` values are `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` and `InputVector3`.
 
 | Input | What it does |
 |-------|--------------|
@@ -123,34 +121,20 @@ The `SettingsType` values are `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick
 | Joystick 3D | A 2D plane plus a vertical slider for a 3D coordinate. |
 | Input Single / Input Vector 2 / Input Vector 3 | Numeric input fields for 1, 2 or 3 floats. |
 
-The current game build can also take a Material Color entry's default from the wearer's player colours. The entry type, `ABI.CCK.Scripts.CVRAdvancedAvatarSettingMaterialColor` in `Assembly-CSharp.dll`, has a `defaultSource` field: `Custom` (the default) keeps the entry's own default value, while `Primary`, `Secondary` and `Emission` use the wearer's current player colour of that kind. CCK 4.0.3 Preview.2 does not have this field yet, so every entry built with it uses its own default value.
+Material Color entries always start from their own default value.
 
 ## First person render settings (deprecated)
 
-The CCK still has `enableCustomFPR` and `fprSettingsList` (`List<CVRAvatarFPREntry>`, each with `visibility` and `transform`). They are compiled only in the editor and labelled deprecated by the CCK, so they never reach a build. Use [FPR Exclusion](fpr-exclusion) instead.
+The CCK still has `enableCustomFPR` and `fprSettingsList` (`List<CVRAvatarFPREntry>`, each with `visibility` and `transform`). They exist only in the editor and are labelled deprecated, so they never reach a build. Use [FPR Exclusion](fpr-exclusion) instead.
 
 ## Animator update mode
 
 Since CCK 4.0.3-Preview.2-WASM the build checks the `Animator` on the avatar root and stops with an error when its Update Mode is anything other than Normal. The CCK's message says other modes are not supported and break some of the game's systems. The error has an autofix that sets the mode back to Normal (with Undo). Older CCKs built such avatars without a word.
 
-## Runtime-only data
+## Lua
 
-The game fills these in at runtime, and they aren't meant to be set in the editor:
-
-| Member | Description |
-|--------|-------------|
-| `WornByMe` / `WornByFriend`, `PuppetMaster`, `Player` | Who is wearing the avatar. |
-| `faceTrackingComponents` | The [CVR Face Tracking](cvr-face-tracking) components found on the avatar (`HasFaceTracking()`). |
-| `snappingPointTransforms`, `leftHandSender` / `rightHandSender` | Hidden data for hand contacts and snapping. `SetLeftGrabPointer(bool)` and `SetRightGrabPointer(bool)` toggle the grab tag on the hand senders. |
-| `boneIndex` / `boneIndexRev` | Human body bone lookups. |
-| `restMeasurements` | Hidden rest pose measurements (eye and voice height, view and voice rest points). |
-
-`GetViewWorldPosition()`, `GetViewRelativePosition()` and `GetVoiceWorldPosition()` ask the `Player` the descriptor is bound to, local or remote, for its live positions. A descriptor with no bound `Player` never borrows the local player's values: it returns its own transform position plus `viewPosition` or `voicePosition` (or `viewPosition` alone for the relative query), and its avatar height falls back to `viewPosition.y`.
+On the scripting build, a Lua script can read `WornByMe`, `WornByFriend` and the view, voice, eye movement, blink and viseme settings, and call `GetViewWorldPosition()`, `GetViewRelativePosition()` and `GetVoiceWorldPosition()`. These return the live view and voice positions of the player wearing the avatar, local or remote. On an avatar nobody wears, they return the root's position plus View Position or Voice Position (View Position alone for the relative one).
 
 ## Related
 
 See [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) and [CVR Face Tracking](cvr-face-tracking).
-
-## Source
-
-`ABI.CCK.Components.CVRAvatar`, `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` and `ABI.CCK.Components.CVRAvatarAdvancedTaggingEntry` in `Assembly-CSharp.dll`.

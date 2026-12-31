@@ -1,24 +1,24 @@
 ---
 title: "Avatars"
-description: "How the ChilloutVR game build drives avatar Animators: core parameters, hand gestures, override slots, OSC face tracking, parameter streams, parameter setters and Advanced Avatar Settings sync."
+description: "How the ChilloutVR game build drives avatar Animators: core parameters, hand gestures, override slots, OSC face tracking, parameter streams, parameter setters, Advanced Avatar Settings sync, culling and Lookalikes."
 tags: [avatars, runtime, animator, overview]
 ---
 
-These pages cover what happens to an avatar once it is running in the game: which parameters the game writes on your `Animator`, how their values reach other players, what each gesture value means, which override slots and layers the game uses, and every path that can change a parameter.
+These pages cover what happens to an avatar once it is running in the game: which parameters the game writes on your `Animator`, how their values reach other players, what each gesture value means, which override slots and layers the game uses, every path that can change a parameter, and what other players see in place of your avatar when they don't show it.
 
-Most guides list the same handful of core parameters (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` and so on), but that is only part of the set. The game also drives `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` and more, as long as you declare them with the matching name and type.
+Most guides list the same handful of core parameters (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` and so on), but that is only part of the set. The game also drives `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` and more, as long as you declare them with the matching name.
 
 ## Reference
 
 <CardGrid>
   <LinkCard
     title="Animator Parameters"
-    description="The 25 core parameters, how each reaches remote players, the # local prefix, and the Lua view."
+    description="The 25 core parameters, how each reaches remote players, the # local prefix, and reading them from Lua and WASM."
     href="/avatars/animator-parameters/"
   />
   <LinkCard
     title="Hand Gestures"
-    description="Gesture values -1 to 6, how each controller type produces them, and the blocked-avatar mapping."
+    description="Gesture values -1 to 6, how each controller type produces them, and how a Lookalike shows your hands."
     href="/avatars/hand-gestures/"
   />
   <LinkCard
@@ -33,17 +33,17 @@ Most guides list the same handful of core parameters (`MovementX`, `MovementY`, 
   />
   <LinkCard
     title="OSC Face Tracking"
-    description="How OSC floats feed both the animator and face tracking, plus the eye and Unified Expressions names."
+    description="How OSC floats feed both the animator and face tracking, the eye and Unified Expressions names, and the face blob byte order."
     href="/avatars/osc-face-tracking/"
   />
   <LinkCard
     title="Parameter Streams"
-    description="Every CVRParameterStreamEntry source you can pipe into an animator parameter."
+    description="Every Parameter Stream type with its saved number, what it reads, and the application modes."
     href="/avatars/parameter-streams/"
   />
   <LinkCard
     title="Parameter Setters"
-    description="Every path that writes avatar parameters (OSC, menus, streams, drivers, contacts, sensors, Lua, WASM) and which ones sync."
+    description="Every path that writes avatar parameters (menus, profiles, OSC, triggers, streams, drivers, Lua, WASM), which ones sync, and the rules they share."
     href="/avatars/parameter-setters/"
   />
   <LinkCard
@@ -58,11 +58,12 @@ Most guides list the same handful of core parameters (`MovementX`, `MovementY`, 
   />
   <LinkCard
     title="Scaling & Culling"
-    description="Universal avatar scaling, how remote avatars are culled and throttled, and what keeps running on a culled avatar."
+    description="Universal avatar scaling, how remote avatars are culled, drawn as Lookalikes and throttled, and what keeps running on a culled avatar."
     href="/avatars/scaling-and-culling/"
   />
+  <LinkCard
+    title="Lookalikes"
+    description="The lightweight copy other players see when your avatar isn't shown, the fallback figure, the nameplate status, your Lookalike settings and the player choices."
+    href="/avatars/lookalikes/"
+  />
 </CardGrid>
-
-<Aside type="note" title="Source">
-The parameter names come from `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions` in `Assembly-CSharp.dll`, and each page names the game class it documents in its `source:` field.
-</Aside>

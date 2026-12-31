@@ -4,9 +4,17 @@ description: "An avatar script that raycasts from the wearer's viewpoint against
 tags: [lua, example]
 ---
 
-This avatar script casts a ray from the wearer's viewpoint and prints what it hits. It only runs on an avatar and only for the wearer, and it destroys itself anywhere else.
+This avatar script casts a ray from where the wearer is looking and prints what it hits. It shows how to build a layer mask from `CVR.CVRLayers`, how `Physics.Raycast` returns its hit information, and how a script can check where it runs and remove itself when it is in the wrong place.
 
-The ray only hits remote player colliders and the water layer, and it only fires while your `Toggle` core parameter is `1`, which you can set in the Big Menu.
+The ray only hits remote players and the water layer, and it only fires while your `Toggle` core parameter is `1`. To set it, open the Quick Menu, go to Emotes & Toggles and press `State 1` under Toggles, the second button (your avatar may have renamed it, see [Toggle slots](/avatars/override-slots-and-layers#toggle-slots)). `Default` sets it back to `0`, and on desktop the toggle keybinds set it too.
+
+## Setup
+
+1. Add a `CVR Lua ClientBehaviour` to any GameObject inside your avatar, and leave "Run only for Avatar's Wearer" on.
+2. Create a CVR Lua Script with the code below and drag it into Script Asset.
+3. Upload the avatar.
+
+## Code
 
 ```lua
 
@@ -49,7 +57,7 @@ local maxDistance = 100.0
 function Update()
 
     -- Lets only fire raycasts when the Core parameter toggle is 1
-    -- You can set the toggles on the Big Menu
+    -- Set it with the Toggles buttons under Emotes & Toggles in the Quick Menu
     if PlayerAPI.LocalPlayer.Core.Toggle ~= 1 then return end
 
     -- Only raycast every 200 frames (let's not create a lot of spam)
@@ -93,6 +101,14 @@ end
 
 ```
 
+## How it works
+
+`Start` checks `RunningInAvatar` and `IsWornByMe` and calls `Script.Destroy` with a reason when either is false. With the run toggle on, only the wearer runs the script anyway; the checks keep it safe if someone copies it onto a prop or turns the toggle off. `Script.Destroy` writes its message to `Player.log` as an error and removes the script, so the script also disappears from the Lua console; look in `Player.log` to see why it left.
+
+Layer masks are numbers with one bit per layer. `bit32.lshift(1, layer)` makes the mask for one layer and `bit32.bor` combines two. `CVR.CVRLayers.PlayerNetwork` is the layer remote players are on.
+
+With a start point and a direction, `UnityEngine.Physics.Raycast` takes the distance, the layer mask and whether to hit triggers, and returns two values: `true` or `false`, and the hit information with `point`, `normal` and `distance`. Running it only every 200 frames keeps the log readable; a real script would raycast when it needs the answer.
+
 ## Expected output
 
 ```text
@@ -105,3 +121,5 @@ print: Hit point: (-1.61, 1.72, 5.73) | Hit normal: (-0.86, 0.00, -0.51) | Hit d
 print: Shooting the Raycast...
 
 ```
+
+To test it, wear the avatar, press `State 1` under Toggles on the Quick Menu's Emotes & Toggles page, and look at another player or at water. The Lua console in the main menu shows the lines above for your script. On anyone else's client the script never starts, because it only runs for the wearer.

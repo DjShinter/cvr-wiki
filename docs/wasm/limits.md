@@ -1,122 +1,120 @@
 ---
 title: Limits
-description: How much time, memory, storage and bandwidth a CVR WASM script gets, which Unity calls are clamped, and which WASM features are switched off.
+description: How much time, memory, storage and bandwidth a CVR WASM script gets, what happens when it goes over, which Unity calls the game clamps or refuses, and how to stay inside the limits.
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 ---
 
-Every call into a script runs on a millisecond budget drawn from a compute bucket that belongs to its VM. A world gets 10 to 200 ms per call from a 10 s bucket, while props and avatars get 2 to 50 ms from a 0.5 s bucket, and a call that runs over is trapped. On top of that, guard classes clamp the riskier Unity calls, file storage defaults to 4 MB per world, and networking is capped at 8 KB/s per VM.
+Every script runs under a few limits: a time allowance for each call into your code, guards on the riskier Unity calls, a storage quota per world and a network budget per content. This page lists the numbers, what you see when you go over them and how to stay inside them.
 
 ## Compute budget
 
-Source: `WasmScripting.WasmVM` (`StartEpochTimer`, `StopEpochTimer`); the CCK copy of the class uses the named locals below.
+Each loaded copy of your content (the world, each spawned prop, each avatar) has a time allowance shared by all its behaviours. Every call into your scripts draws from it: an `Update`, a physics callback, a player event, a received message. The time counted is wall-clock time from entering your code until it returns, including the time spent inside the Unity and CVR calls you make.
 
-Each `WasmVM` keeps a compute bucket measured in milliseconds. Before a call, the bucket refills for the wall-clock time that has passed since the last call (up to its capacity), and the call's budget is the bucket level clamped between a minimum and a maximum. Once the call returns, the time it actually spent is subtracted.
-
-| Setting | World VM | Prop or avatar VM |
+| Setting | World | Prop or avatar |
 | --- | --- | --- |
-| `maxBucketCapacity` | 10000 ms | 500 ms |
-| `bucketFillRate` | 200 ms per second | 50 ms per second |
-| `minEpochTime` (per-call floor) | 10 ms | 2 ms |
-| `maxEpochTime` (per-call ceiling) | 200 ms | 50 ms |
+| Allowance when full | 10000 ms | 500 ms |
+| Refill rate | 200 ms per second | 50 ms per second |
+| Shortest time a call may run | 10 ms | 2 ms |
+| Longest time a call may run | 200 ms | 50 ms |
 
-In practice a world script can average 200 ms of compute per second of wall time (20 %), and a prop or avatar script 50 ms per second (5 %). If you spend more than that the bucket drains and later calls only get the floor. Once the first frame has run, a single call never gets more than the ceiling and never less than the floor, even when the bucket is empty.
+Before each call the allowance refills for the time that has passed since the last one, up to the full amount. The call may then run for as long as the allowance holds, but never less than the shortest time and never more than the longest. Afterwards the time it used is taken off. In practice a world script can use about 200 ms of compute per second of real time (20 %), and a prop or avatar script about 50 ms (5 %). Spend more than that and the allowance runs dry, and every later call only gets the shortest time.
 
-The first frame is the exception. Until the first `PostFixedUpdate` dispatch completes, the budget is the whole bucket with no clamping, and since a fresh VM starts full, setup (`scripting_initialize`, `scripting_create_instance`, `scripting_deserialize_instance`) and the first frame of events can use up to 10 s on a world or 0.5 s on a prop or avatar. Keep in mind that the budget is wall-clock time from entering the guest to returning, so time spent inside host bindings counts against it too.
+The first frame is the exception. Until the first physics frame of your content has run, a call may use the whole allowance with no cap, so creating your behaviours, restoring their field values and the first round of events can take up to 10 s in a world or 0.5 s in a prop or avatar.
 
-Enforcement is done by the `WasmEpochTimer` thread in `WasmManager`, which waits for the budget and then calls `Engine.IncrementEpoch()`. The store's deadline is 1 epoch, so the guest traps at its next epoch check.
+### What a call that runs over does
 
-### What a trap does
+The game stops the call where it is, and the log shows a `TrapException`. What happens next depends on when it happened.
 
-It depends on when the trap happens. During setup (`CreateInstance` or `DeserializeInstance`) the VM catches the `TrapException`, logs it and sets `IsCrashed = true`, and a crashed VM receives no further events.
-
-During event dispatch (`Update`, physics, game events, script events) this game build does not catch the trap in `WasmVM`. The exception goes to Unity's log and the VM keeps receiving later events, which means a script that overruns every frame will also trap every frame.
-
-If you want to stop a VM on purpose, `WasmUtils.CrashVM()` (`WasmUtils_fn_CrashVM_1`) marks it crashed.
-
-### Variable FixedUpdate rate
-
-In CVR `Time.fixedDeltaTime` follows the user's display refresh rate, so it is not the same on every client. Read `Time.fixedDeltaTime` rather than assuming Unity's default of `0.02`.
-
-## WASM feature flags
-
-These are set in `WasmManager.Awake()`:
-
-| Feature | Setting |
+| When | What happens |
 | --- | --- |
-| Epoch interruption | Enabled |
-| Reference types | Enabled |
-| Multi-value | Enabled |
-| Bulk memory | Enabled |
-| Debug info | Enabled |
-| SIMD | Enabled |
-| WASM exceptions | Enabled (`WithWasmExceptions(true)` on the `CVR.Wasmtime` config) |
-| Threads | Not enabled |
+| While your behaviours are being created and their saved field values restored | The log shows `WasmVM threw a trap exception:` with the cause. The content's scripts are marked crashed and no behaviour in that content gets any more events. |
+| In any later event | The log shows a `TrapException`. The game keeps calling the content, but a module stopped in the middle of your code does not recover: every later call into that content fails at once with another `TrapException`, so none of its scripts run again until the content is loaded again. Whatever the interrupted call was updating stays half done. |
 
-## Memory
+An unhandled exception in your code is different: the game catches it at the end of the event, logs it and carries on (see [Compiler Errors and Debugging](errors-and-debugging.md#exceptions-in-your-script)). To stop your content's scripts on purpose, call `CVRUtils.CrashVM()` from the `CVR` namespace. The log shows `Purposely crashing the WasmVM.` and no behaviour in that content gets any more events. `CVRUtils` exists only in the WASM build, not in the CCK copy of the API that Unity compiles your scripts against, so keep the call inside `#if CVR_SCRIPTING_ENVIRONMENT`:
 
-There is no memory limit or store limiter configured, so Wasmtime's defaults apply and a runaway `memory.grow` is bounded only by Wasmtime's own limits and the host process.
+```csharp
+using CVR;
+using WasmScripting;
+
+public partial class CrashOnPurpose : WasmBehaviour
+{
+    [ExternallyVisible]
+    public void StopScripts()
+    {
+#if CVR_SCRIPTING_ENVIRONMENT
+        CVRUtils.CrashVM(); // exists only in the WASM build, not in the CCK copy Unity compiles
+#endif
+    }
+}
+```
+
+### Physics rate
+
+`FixedUpdate` does not run at Unity's usual 50 steps per second. The game sets `Time.fixedDeltaTime` from the headset's refresh rate in VR and from the frame rate limit on desktop (144 when there is none), between 30 and 144 steps per second, and lowers the rate in steps when frames take longer. It differs between players and can change while the game runs, so read `Time.fixedDeltaTime` instead of assuming a value.
+
+## Threads and memory
+
+Scripts are single threaded. There are no worker threads, and `async` code continues on the same thread, so `await` gives you no parallel work.
+
+The game sets no memory limit of its own for a script. Memory your script allocates is not handed back while the content stays loaded, even after the garbage collector frees it inside your script, so a large array allocated once keeps that memory for the whole session.
 
 ## Guards
 
-The generated bindings send several Unity members through guard classes in the `WasmScripting` namespace (the CCK ships copies of them). A violation throws `InvalidOperationException`, which your script sees as an ordinary exception.
+The game checks the arguments of a set of Unity calls that could hurt the game or other content. A refused call throws in your script with the message below (the log names it `InvalidOperationException`; [Exceptions in your script](errors-and-debugging.md#exceptions-in-your-script) shows how to catch it), and a clamped value is changed without an error. Most of these calls are world only anyway.
 
-| Guard | What it enforces |
-| --- | --- |
-| `WasmTextureGuards` | Texture dimensions up to 16384 per axis and at most 1 GiB per texture or render texture. Uninitialized texture creation (`createUninitialized: true`) is refused. `RenderTexture.GetTemporary` results are tracked and released on world unload. |
-| `WasmShaderGuards` | `Shader.SetGlobal*` only accepts property IDs from `Shader.PropertyToID` for names starting with `_CCK`, `_AudioTexture` or `_Udon`. Written globals are reset on world unload. |
-| `WasmGlobalStateGuards` | `Physics.gravity` and `Physics2D.gravity` magnitude capped at 1000; shadow distance clamped to 0 to 10000 and cascade splits to 0 to 1; values must be finite; NavMesh data, links and agent settings created by scripts are tracked. |
-| `WasmEngineGuards` | `Light.cullingMask` always clears layers 13 to 15 (mask `57344`). `AudioClip.Create` needs 1 to 8 channels, 1000 to 192000 Hz, and at most 48,000,000 samples times channels. `AddComponent<AudioSource>` routes the source to the world SFX mixer group. `AudioSource.PlayClipAtPoint` does the same for its temporary source and registers it with the game's audio system as world audio for a world script and as prop audio otherwise. `Destroy` removes the object from the content's cleanup list. |
-| `WasmInputGate` | `Input.GetKey`, `GetAxis`, `GetMouseButton` and friends return default values while `WasmInputGate.BlockInput` is set. |
+| Calls | Limit | Message when refused |
+| --- | --- | --- |
+| Creating textures and render textures | At most 16384 pixels per side and 1 GiB per texture | `Texture dimensions are out of range: ...`, `Texture size is too large to be constructed at runtime: ...` or `RenderTexture size is too large: ...` |
+| Creating textures with `createUninitialized: true` | Refused | `Uninitialized texture creation is not allowed (uninitialized GPU memory may hold stale data).` |
+| `Shader.SetGlobal*` | Only IDs that `Shader.PropertyToID` returned for a name starting with `_CCK`, `_AudioTexture` or `_Udon` | `Global shader properties must use an id returned by Shader.PropertyToID for a name starting with _CCK/_AudioTexture/_Udon.` |
+| Setting `Physics.gravity` or `Physics2D.gravity` | Magnitude at most 1000, and finite | `Physics.gravity magnitude is capped at 1000.` (or `Physics2D`) |
+| `QualitySettings.shadowDistance`, `shadowCascade2Split`, `shadowCascade4Split`, NavMesh area costs and `NavMesh.avoidancePredictionTime` | Must be finite. Shadow distance is clamped to 0 to 10000, the splits to 0 to 1 and the prediction time to 0 to 60 | `<setting> must be a finite number.` |
+| `Physics2D.SetLayerCollisionMask`, `NavMesh.SetAreaCost` | Layer or area index 0 to 31 | `Layer index must be 0..31.` or `Area index must be 0..31.` |
+| `NavMesh.RemoveSettings` | Only agent settings your world's scripts created | `Only agent settings created by this world's scripts can be removed.` |
+| `Light.cullingMask` | Layers 13 to 15 are always removed from the mask | None, the value is changed |
+| `AudioClip.Create` | 1 to 8 channels, 1000 to 192000 Hz, at least one sample, and at most 48,000,000 samples times channels | `AudioClip.Create: invalid length/channels/frequency.` or `AudioClip.Create: clip is too large to be created at runtime.` |
 
-When a world unloads, `WorldManager` calls `WasmGlobalStateGuards.RestoreAll()`. That resets `Time.timeScale` to 1 and gravity to `(0, -9.81, 0)`, restores the 2D layer collision masks and the shadow settings, and removes any NavMesh data, links and agent settings the script created.
+Audio sources a script adds with `AddComponent` are routed through the game's world sound effects mixer, and `AudioSource.PlayClipAtPoint` counts as world audio in a world script and as prop audio otherwise.
 
-Most of the guarded members are world-only anyway, as listed in [Architecture](architecture.md#what-only-the-world-linker-has).
+When a world unloads, the game undoes what world scripts changed globally: `Time.timeScale` goes back to 1, gravity to `(0, -9.81, 0)`, the 2D layer collision masks and the shadow settings to their defaults, global shader properties the script wrote are reset, temporary render textures it kept are released, and NavMesh data, links and agent settings it created are removed.
 
 ## File storage
 
-The full API is on [File Storage](file-storage.md). The limits are:
+The full API is on [File Storage](file-storage.md).
 
 | Limit | Value |
 | --- | --- |
-| Default quota | `4194304` bytes (4 MB) per world (`WorldPermissions.FileStorageStorageLimit`). The user can change the quota on the world permissions page. |
-| Permission | Requires the world permission `FileStorageApiAllowed`, and the API exists only in the world linker. Creating a file in the current game build also needs `FileStorageReadRawFiles`. |
-| File names and count | `MaxFileNameCharacterLimit` is 100 and `MaxFileLimit` is 1000 files (`FileStorageManager`). Characters from `Path.GetInvalidFileNameChars()` are removed before the length check. |
+| Quota | Whatever the player chose on the permissions page: 4 MB if they accepted your request's default, 0 if they never answered. Every saved file counts with its data plus 129 bytes plus its name. A write over the quota throws and writes nothing. |
+| Files | 1000 per world, the game's own index file included. |
+| File names | At most 100 characters, ASCII, without the characters Windows does not allow in file names. |
+| Where | World scripts only, after the player allowed File Storage. Creating a file in the current game build also needs Read User Files. |
 
 ## Networking
 
-These constants come from `WasmNetworkManager`; [Networking](networking.md) explains how the queue and batching use them.
+[Networking](networking.md) explains how the queue and batching use these numbers. Each loaded copy of a content has its own budget.
 
-| Constant | Value | Meaning |
+| Limit | Value | When you go over it |
 | --- | --- | --- |
-| `MaxBytesPerSecond` | 8192 | Sustained send rate per VM. The sent-bytes counter drains at this rate. |
-| `MaxBytesSendSpike` | 32768 | A batch is held back while it would push the counter above this. |
-| `MaxBytesQueued` | 262144 | Messages are dropped when the per-VM queue would exceed this. |
-| `MaxBatchBytes` | 8128 | Largest batch. A single message plus 15 bytes of headers must fit, so payloads above 8113 bytes are dropped. |
+| Message size | 8113 bytes of payload | Dropped when you call `SendMessage`, without an error |
+| Sustained rate | 8 KB per second | Messages wait in the queue |
+| Burst | 32 KB | Messages wait until the allowance refills |
+| Queue | 256 KB | New messages are dropped without an error |
 
 ## Startup cost
 
-The first CCK build on a machine downloads the .NET SDK, the WASI SDK and the CCK WASM module into the CVR build tools folder, and later builds reuse them. The client side works the same way: on first load it compiles the module and writes a serialized copy to the cache, and later loads deserialize that copy, which is much faster.
+The first CCK build on a machine downloads the .NET SDK, the WASI SDK and the CCK WASM module into the CVR build tools folder, and later builds reuse them. The game works the same way: the first time it loads your content it compiles the module and caches the result, and later loads use the cache, which is much faster.
 
-## Things to avoid
+## Staying inside the limits
 
 | Avoid | Why, and what to do instead |
 | --- | --- |
-| Long loops in a single event | On props and avatars 50 ms is the hard ceiling per call, and a drained bucket gives you 2 ms. |
-| Allocating large arrays every frame | Guest memory grows and never shrinks. |
-| Many host calls per frame per behaviour | Each one is a host transition. Cache values and batch the work. |
+| Long loops in a single event | On props and avatars 50 ms is the hard ceiling per call, and a drained allowance gives you 2 ms. Spread the work over several frames. |
+| Allocating large arrays every frame | Memory grows and is not handed back. Allocate once and reuse. |
+| Many Unity or CVR calls per frame per behaviour | Each one costs a trip into the game. Cache values and batch the work (see [Performance](performance.md)). |
 | Polling every player every frame | Keep your own list from `OnPlayerJoined` and `OnPlayerLeft`. |
-
-## Source
-
-| Type | Covers |
-| --- | --- |
-| `WasmVM` | Compute bucket and trap handling. |
-| `WasmManager` | Feature flags and the epoch timer thread. |
-| `WasmTextureGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmInputGate` | Guards. |
-| `WasmNetworkManager` | Networking constants. |
-| `FileStorageManager` | File count and name limits. |
+| Sending state every frame | Send when it changes, and keep frequent messages small. |
 
 ## Related
 
-[Architecture](architecture.md) shows where the timer and the linkers live, [Runtime Lifecycle](runtime-lifecycle.md) lists which calls draw from the bucket, and [Performance](performance.md) covers how to stay inside the budget.
+[Performance](performance.md) covers how to stay inside the compute budget, [Runtime Lifecycle](runtime-lifecycle.md) lists which calls draw from it, and [Compiler Errors and Debugging](errors-and-debugging.md) shows the log lines these limits produce.

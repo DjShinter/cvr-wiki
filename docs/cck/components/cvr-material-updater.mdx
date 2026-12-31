@@ -9,7 +9,7 @@ The Material Updater writes the object's movement into two shader vectors, `_CVR
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
-At `Start` the component looks for a [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) on its own GameObject, and without one it does nothing.
+When it starts, the component looks for a [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) on its own GameObject, and without one it does nothing. Each client computes the values from its own copy of the object, so they follow whatever the object does on that player's screen.
 
 ## Fields
 
@@ -29,7 +29,3 @@ Both are written with `Renderer.material.SetVector`, which gives the renderer it
 ## Related
 
 See [CVR Material Driver](cvr-material-driver) and [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Source
-
-`ABI.CCK.Components.CVRMaterialUpdater` in `Assembly-CSharp.dll`.

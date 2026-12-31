@@ -9,11 +9,13 @@ The Gun Controller turns a particle system into a networked weapon for the [Comb
 
 <Badge text="Whitelisted: Worlds" variant="success" />
 
+Props and avatars can't use it: the game removes it from them when they load. For a weapon prop, put a [Damage](damage) component and a [CVR Damage Raycaster](cvr-damage-raycaster) on the particle system instead.
+
 ## Fields
 
 | Name               | Type              | Default        | Description                                                  |
 |--------------------|-------------------|----------------|--------------------------------------------------------------|
-| `referenceID`      | `string`          | new GUID       | Generated in `Reset()`. Identifies the gun for network shots. Don't edit it. |
+| `referenceID`      | `string`          | new GUID       | Generated when you add the component. Identifies the gun for network shots. Don't edit it. |
 | `particleSystem`   | `ParticleSystem`  | none           | The projectile particle system. Required; without it the gun does nothing. |
 | `shootSounds`      | `List<AudioClip>` | empty          | One is picked at random per shot.                            |
 | `reloadSounds`     | `List<AudioClip>` | empty          | One is picked at random when a reload starts.                |
@@ -25,6 +27,8 @@ The Gun Controller turns a particle system into a networked weapon for the [Comb
 | `reloadTime`       | `float`           | `1`            | Seconds a reload takes.                                      |
 | `hitDetection`     | `HitDetection`    | `Particle`     | `Particle` (0) or `Raycast` (1), see below.                  |
 | `hitMask`          | `LayerMask`       | layers 0 and 8 | Layers the raycast can hit.                                  |
+
+Every Gun Controller needs its own `referenceID`. A gun you duplicate in Unity, or place again from the same prefab, keeps the same ID. Every other client then knows only one of those guns and plays the shots of both through it: the shot appears where it was fired, but only that gun's animator and ammo count react, and dry fire and reload sounds play at that gun. The CCK's build checks warn "Some networked components have conflicting Network IDs.", and Auto Fix gives each copy a new ID.
 
 ### Firing modes
 
@@ -44,7 +48,7 @@ Either way, the gun takes over emission. The particle system's own rate over tim
 
 ## Methods
 
-You call these from a [CVR Interactable](cvr-interactable), from a pickup's input events or from any UnityEvent.
+Call these only on the client of the player who fires. The usual setup is a [CVR Interactable](cvr-interactable) on the same GameObject as the gun's [CVR Pickup Object](cvr-pickup-object), with an On Pickup Use Down trigger whose Method Call runs `ShootDown()` and an On Pickup Use Up trigger that runs `ShootUp()`, both left at the Local Not Networked broadcast type. The gun sends every shot, dry fire and reload to the other players itself. If the call runs on every client instead (a Global Networked trigger, or an event that fires for everyone), each client fires and sends its own shot, so everyone sees one shot per player in the instance and the magazine empties that many times faster.
 
 | Method                   | Description                                                                 |
 |--------------------------|-----------------------------------------------------------------------------|
@@ -57,7 +61,7 @@ You call these from a [CVR Interactable](cvr-interactable), from a pickup's inpu
 
 Firing with an empty magazine while no reload is running plays one of the empty sounds and sets `dryFire`. Shots, dry fires and reloads are all broadcast, so other players see and hear them too.
 
-The shot, empty and reload sounds play as world sounds through the game's one shot audio manager, which caps world one shot sounds at 50 at once across the instance and can drop sounds past that (see [Content Limits](/cck/content-limits#one-shot-sounds)). Destroying the Gun Controller stops its sounds and cancels a pending reload.
+The shot, empty and reload sounds play as world sounds. Each client plays at most 50 world one shot sounds at once and can drop sounds past that (see [Content Limits](/cck/content-limits#one-shot-sounds)). Destroying the Gun Controller stops its sounds and cancels a pending reload.
 
 ## Animator parameters
 
@@ -77,4 +81,4 @@ The game sets `fire` and `dryFire` to `true` but never back to `false`. Make the
 
 ## Related
 
-[CVR Damage Raycaster](cvr-damage-raycaster) is the simpler option when you want one damage ray per particle and no ammo or firing logic. The component is `ABI.CCK.Components.GunController` in `Assembly-CSharp.dll`.
+[CVR Damage Raycaster](cvr-damage-raycaster) is the simpler option when you want one damage ray per particle and no ammo or firing logic.

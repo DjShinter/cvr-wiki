@@ -37,18 +37,14 @@ The Material Driver gives you 16 animatable slots of four floats each. You bind 
 
 ## Behaviour
 
-On `Start` the game resolves each task's material once, using the renderer's shared material at `Index`. A task with no renderer is removed by swapping the last task into its place, and that moves later tasks onto different slots. Keep every task's renderer assigned if you want the slot numbers to stay where you put them.
+When the driver starts, it picks each task's material once: the renderer's shared material at `Index`. A task with no renderer is removed, and the last task moves into its place, which puts that task on a different slot. Keep every task's renderer assigned if you want the slot numbers to stay where you put them.
 
-Every `Update` each remaining task receives the values of its slot, and a write only happens when a value changed. For `Float` only a change in X counts.
+Every frame each remaining task receives the values of its slot, and a write only happens when a value changed. For `Float` only a change in X counts.
 
-Because the game writes to the renderer's shared material instead of calling `Renderer.materials`, it doesn't create a separate copy for each driven renderer. The flip side is that other renderers in the same content using that material see the change too.
+The driver writes to the renderer's shared material, so it doesn't create a separate copy for each driven renderer. The flip side is that other renderers in the same content using that material see the change too.
 
-The game doesn't give every loaded avatar and prop its own copy of each material. With the experimental setting `ExperimentalContentFilterMinimalInstancing` on, which is the default, a material is only copied when it uses a render texture, when the content has a Lua or WASM script, or when the viewer's content filter replaces its shaders. Every other material stays the shared asset from the bundle, used by every loaded copy of the same avatar or prop. So the values the Material Driver writes can show on every copy of that avatar or prop in the instance, not only on the one whose animator drives them. Before 2026.4.0, every loaded copy had its own materials and this didn't happen.
+Loaded copies of an avatar or prop share most materials. With the Minimal Instancing setting on (Settings, Experimental, Content Filter; on by default), a copy only gets its own material when the material uses a render texture, when the content has a Lua or WASM script, or when the viewer's content filter replaces its shaders (see [Material instancing](/cck/content-filtering#material-instancing)). Every other material is shared by all loaded copies of that avatar or prop, so the values the Material Driver writes show on all of them, not only on the one whose animator drives them. If each copy needs its own look, animate the material property on the renderer instead, which Unity applies per renderer. Before 2026.4.0 every loaded copy had its own materials.
 
 ## Related
 
 See [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) and [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Source
-
-`ABI.CCK.Components.CVRMaterialDriver` and `ABI.CCK.Components.CVRMaterialDriverTask` in `Assembly-CSharp.dll`.

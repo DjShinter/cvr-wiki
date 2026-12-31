@@ -4,41 +4,45 @@ description: "What a WASM script in a world can do beyond a prop, what it still 
 tags: [wasm, examples, world]
 ---
 
-World scripts get the full binding set: everything props have, plus `FileStorage` (with permission), `WorldPermissions`, `WorldSettings`, `World` and the world-only Unity types. Writes to scene objects pass the scope check as long as the target is part of the loaded world scene. Most games belong in a world, because they need persistent storage and authoritative shared state.
+World scripts can do the most. They get everything props have, plus `FileStorage` (with the player's permission), `WorldPermissions`, `WorldSettings`, creating objects at runtime and the world-only Unity types, and they may change any object in the world's own scene. Most games belong in a world, because they need saved progress and state shared by everyone.
 
 ## What world scripts can do
 
-A world script can do everything a prop script can, and it can also move and tune the local player through `LocalPlayer.CharacterController`, with `TeleportTo`, `SetPosition`, `SetVelocity`, `AddForce`, `LaunchCharacter`, `SetImmobilized`, `SetJumpImpulse`, `SetMaxWalkSpeed`, `SetOverrideGravity`, `IgnoreCollision` and more. `LocalPlayer.Respawn()` respawns the player.
+A world script can do everything a prop script can, and that already includes moving and tuning the local player through `LocalPlayer.CharacterController` (`TeleportTo`, `SetPosition`, `SetVelocity`, `AddForce`, `LaunchCharacter`, `SetImmobilized`, `SetJumpImpulse`, `SetMaxWalkSpeed`, `SetOverrideGravity`, `IgnoreCollision` and more), respawning them with `LocalPlayer.Respawn()` and moving portals with `Portal.SetPosition` and `SetRotation`. What only a world gets is below.
 
-For per-world save data there is `FileStorage` (it needs `FileStorageApiAllowed`, plus `FileStorageReadRawFiles` to create files in the current game build), and `WorldPermissions.Request(...)` asks the user for identity, HTTP or storage access. `WorldSettings.SetPropVisibility` and `WorldSettings.SetPlayerVisibility` work. The other `WorldSettings` methods in the CCK stubs (`SetPropUsability`, `SetPenVisibility`, `SetPenUsability`) have no host binding yet and do nothing. A world script can also read `World.GetCurrentWorld().Name` and `ContentId`.
+For saved data per player and per world there is `FileStorage`. It needs the player to allow `FileStorageApiAllowed`, and in the current game build also `FileStorageReadRawFiles` before a new file can be created. `WorldPermissions.Request(...)` asks the player for user identity, file storage or HTTPS access, and `OnWorldPermissionsChanged` tells you what they chose. `WorldSettings.SetPropVisibility` and `WorldSettings.SetPlayerVisibility` work. The CCK's copy of `WorldSettings` has `SetPropUsability`, `SetPenVisibility` and `SetPenUsability` only inside a comment, so they exist neither in Unity nor in the script module, and a script that calls them does not compile. `World.GetCurrentWorld()` exists, but in the current game build it throws (the game log shows `NotImplementedException`), and so do `Name` and `ContentId`.
 
-It can read and write transforms in the world scene (scope `Self`), move portals with `Portal.SetPosition` / `SetRotation`, and use `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader` and `RenderParams`.
+A world script can read and write any object in the world's scene, create objects with `Instantiate`, `AddComponent`, `new GameObject()` and `new Material(...)`, and use `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader` and `RenderParams`.
 
-Writing input with `CVRInput.Set*` works inside an `OnInputReady()` method. World VMs copy the values back to the game right after that event, and without the method nothing is copied.
+A world script can also change the player's input. Inside a method named `OnInputReady()`, values you set with `CVRInput.Set*` replace the player's input for that frame. Outside `OnInputReady`, and in props and avatars, the writes have no effect.
 
 ## What world scripts still cannot do
 
-A world script cannot change a remote avatar's hierarchy, because avatars are external content and the scope check fails. It cannot move another player either: each client can only move its own local player, so send a message and let that player's client move itself.
+A world script cannot change props or avatars, even though they stand in the world: they are other people's content, and writing to them throws an exception that says the target is not your own content. Removing a prop is the exception. `prop.Destroy()` deletes a prop the local player spawned and hides anyone else's prop on this client only, the same as choosing Hide in the menu. A world script runs on every client, so calling it everywhere removes the prop for everyone ([CVR API](/wasm/api/cvr-bindings/#prop)). It cannot move another player either. Each client can only move its own local player, so send a message and let that player's client move itself.
 
-It cannot create portals or spawn props, and it cannot reach the raw filesystem or network outside `FileStorage`, `Networking` and the HTTP permission. It also cannot change when your scripts run relative to Unity or CVR systems, since `[DefaultExecutionOrder]` only orders behaviours within one VM.
+It cannot create portals or spawn props, and it cannot reach the file system or network outside `FileStorage` and `Networking`. The world permissions include an HTTPS Requests permission, but the current CCK module has no API for scripts to make the requests. `[DefaultExecutionOrder]` builds but has no effect in the current CCK, so it orders neither your own scripts nor anything else; when order matters, call one script from another.
 
 ## Patterns that work
 
-Request permissions once in `Start` and re-check them in `OnWorldPermissionsChanged`.
+Request permissions once in `Start` and react in `OnWorldPermissionsChanged`, which runs with the saved choices when the world loads and again whenever the player applies new ones.
 
-For shared state such as score, turn or game phase, give one player authority. `Networking.GetInstanceOwner()` can't do that in the current game build, because it returns no real player, so every client picks the player with the lowest network id from `Player.GetAllPlayers()` and they all land on the same one ([Networking](/wasm/networking#authority-patterns) has the helper). Check on every incoming message that the sender is the authority you expect (that player or a specific one). Pack messages with `BufferWriter` and read them with `BufferReader`. A 1-byte tag plus a few primitives beats JSON for size and determinism.
+For shared state such as score, turn or game phase, give one player authority. `Networking.GetInstanceOwner()` can't do that in the current game build, because it returns no real player, so every client picks the player with the lowest network id from `Player.GetAllPlayers()` and they all land on the same one ([Networking](/wasm/networking#authority-patterns) has the helper). On every incoming message, check that the sender is the authority you expect. Pack messages with `BufferWriter` and read them with `BufferReader`: a 1-byte tag plus a few values is smaller and more predictable than JSON.
 
-`FileStorage.WriteFile` rewrites the whole file, so save on meaningful events or on a debounced timer, never every frame. The same goes for the HUD: write TMP text when the state changes, not every frame. When your gameplay ends, reset what you changed on the player with `LocalPlayer.CharacterController.Reset()` or `ResetOverrideGravity()`.
+`FileStorage.WriteFile` rewrites the whole file, so save on meaningful events or on a timer, never every frame. The same goes for the HUD: write text when the state changes, not every frame. When your gameplay ends, undo what you changed on the player with `LocalPlayer.CharacterController.Reset()` or `ResetOverrideGravity()`.
 
 ## Common mistakes
 
-Avoid unbounded per-frame work such as searching player lists or creating temporary objects. Each host-to-guest call has an epoch budget (50 ms for world VMs in the current game build), and the VM traps when it runs out. [Performance](/wasm/performance/) covers how to stay inside it.
+Avoid unbounded work in a single event, such as searching long player lists or building large temporary objects every frame. Each call into your script gets a time budget, between 10 and 200 ms in a world, and a call that runs over is stopped with an error in the game log. [Limits](/wasm/limits/) has the numbers and [Performance](/wasm/performance/) covers how to stay inside them.
 
-`OnApplicationQuit` and the other disallowed events are never dispatched, and Unity's `[RuntimeInitializeOnLoadMethod]` won't run your code either. Use `Start`, or the CCK's `[WasmRuntimeInitializeOnLoadMethod]`.
+`OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause` and `OnGUI` are never called. Unity's `[RuntimeInitializeOnLoadMethod]` and the CCK's `[WasmRuntimeInitializeOnLoadMethod]` are not available to scripts and don't build, so put startup code in `Awake` or `Start`.
 
-`Time.time` resets with the scene, so it is no good for wall-clock time. Use `DateTimeOffset.UtcNow` for timing across sessions.
+`Time.time` counts seconds since the game started, so it is no good for time across sessions or for comparing between clients. Use `DateTimeOffset.UtcNow`, which gives real UTC time inside scripts.
 
-## Included in this book
+## Testing world scripts
+
+Build & Test in the CCK's builder loads the world on your own client. That covers single-player logic, saves and the permission prompt. For anything networked, upload the world and join the same instance from a second client (another player or a second account). To reset saved files and permission choices for a world, delete its folder under `%LOCALAPPDATA%\ChilloutVR\WorldData\`, as [05: File Storage Notepad](../05-file-storage-notepad.md) describes. Build & Test uses its own world ID, so its folder is not the uploaded world's.
+
+## Examples in this section
 
 | Example | What it shows |
 |---------|---------------|
@@ -51,4 +55,4 @@ Avoid unbounded per-frame work such as searching player lists or creating tempor
 
 ## Related
 
-[Permissions](/wasm/permissions/) covers the access model and [World Permissions](/wasm/world-permissions/) the capabilities the user approves. For save data see [File Storage](/wasm/file-storage/), and for cross-client messaging see [Networking](/wasm/networking/).
+[Permissions](/wasm/permissions/) covers the access model and [World Permissions](/wasm/world-permissions/) the choices the player makes. For save data see [File Storage](/wasm/file-storage/), and for messages between clients see [Networking](/wasm/networking/).

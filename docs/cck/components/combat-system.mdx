@@ -10,11 +10,11 @@ Put one Combat System in a world when you want players to have health, armor and
 
 ## Health, armor and shield
 
-`CombatSystem` extends `Health` (`ABI.CCK.Scripts.Health` in `Assembly-CSharp.dll`), the same base class [Object Health](object-health) uses, and every field in this table comes from there.
+[Object Health](object-health) has the same fields, and they work the same way there.
 
 | Field | Default | Description |
 |-------|---------|-------------|
-| `referenceID` | GUID on `Reset()` | Read-only identifier. Don't edit it. At runtime the game replaces it with the local player's id. |
+| `referenceID` | new GUID when added | Read-only identifier. Don't edit it. In game it is replaced with the local player's id. |
 | `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | Starting health at the beginning of a game or round, and the maximum health. |
 | `healthRegenerationDelay` / `Rate` / `Cap` | `0` | Seconds before regeneration starts, health per second, and the value where regeneration stops. |
 | `armorBaseAmount` / `armorMaxAmount` | `0` | Starting and maximum armor. |
@@ -22,19 +22,19 @@ Put one Combat System in a world when you want players to have health, armor and
 | `shieldBaseAmount` / `shieldMaxAmount` | `0` | Starting and maximum shield. |
 | `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | Same as health regeneration, for shield. |
 
-Regeneration starts once `delay` seconds have passed since the last damage, and only runs while the player isn't down and the rate is not zero.
+Regeneration starts once `Delay` seconds have passed since the last damage and adds `Rate` per second until the value reaches `Cap`. It only runs while the value is below `Cap` and the player isn't down. Every `Cap` defaults to `0`, so set it (usually to the max amount) or nothing regenerates.
 
 ## Damage numbers
 
-These fields sit under the `UI` header, which was added to `Health` in CCK 4.0.2.
+These fields are under the UI header in the inspector, since CCK 4.0.2.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `enableDamageNumbers` | `bool` | `false` | Shows a floating number at the hit position whenever damage is applied. |
+| `enableDamageNumbers` | `bool` | `false` | Shows a floating number whenever damage or healing is applied. Hits from a [Gun Controller](gun-controller), a [CVR Damage Raycaster](cvr-damage-raycaster) or a particle collision show it at the hit point. Trigger contact damage, damage over time and other damage without a hit point show it at the Combat System's own position in the world. |
 | `customDamageNumbers` | `bool` | `false` | Spawns a separate damage number particle system for this component, so it can use its own sheet and colours. |
-| `damageNumberSheet` | `Texture2D` | none | Digit sheet passed to the particle material as `_DamageNumberSheet`. Example sheets ship in `Assets/CVR.CCK/Assets/Textures/` (`numbers.png`, `numbers_alternative.png`). |
-| `damageColor` | `Color` | red | Passed as `_DamageColor`. |
-| `healingColor` | `Color` | green | Passed as `_HealingColor`. |
+| `damageNumberSheet` | `Texture2D` | none | Digit sheet the numbers are drawn from. The CCK ships two example sheets, `numbers.png` and `numbers_alternative.png`. |
+| `damageColor` | `Color` | red | Colour of damage numbers. |
+| `healingColor` | `Color` | green | Colour of healing numbers. |
 
 The sheet and the two colours are ignored unless `customDamageNumbers` is on.
 
@@ -42,7 +42,7 @@ The sheet and the two colours are ignored unless `customDamageNumbers` is on.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `friendlyFire` | `bool` | `false` | Lets players damage teammates. |
+| `friendlyFire` | `bool` | `false` | Lets players damage players on their own team. Players who haven't joined a [Game Instance Controller](game-instance-controller) team all count as one team, so with this off, damage caused by another player (through a Gun Controller they fire or a [CVR Pickup Object](cvr-pickup-object) they hold) does nothing outside a team game. Damage that comes from no player, such as a world hazard, always applies. Turn it on for free for all PvP without teams. |
 | `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | What happens after the player is downed. See below. |
 | `respawnPoint` | `Transform` | none | Target used by `RespawnOnPoint`. |
 | `respawnTime` | `float` | `10` | Seconds after being downed before the player respawns. A negative value disables automatic respawn. |
@@ -54,18 +54,18 @@ The sheet and the two colours are ignored unless `customDamageNumbers` is on.
 | `RespawnOnWorld` (0) | Respawns at the [CVR World](cvr-world) spawn point. |
 | `RespawnOnPoint` (1) | Teleports the player to `respawnPoint`. |
 | `RespawnInPlace` (2) | Revives the player where they went down. |
-| `None` (3) | No automatic respawn. Call `RespawnIfNecessary()` yourself. |
+| `None` (3) | No automatic respawn. The player stays down until a [Game Instance Controller](game-instance-controller) round starts, or a Lua script calls `RespawnIfNecessary()` on the scripting build. |
 
-A downed player drops whatever they are holding and can't move or use interactables until they respawn.
+A downed player drops whatever they are holding and can't move or use interactables until they respawn. Other players see their avatar play the game's death animation for the respawn time. When a Game Instance Controller round starts, every downed player respawns.
 
 ## Events
 
 | Event | Fires when |
 |-------|-----------|
 | `playerDownEvent` | The local player's health reaches 0. |
-| `playerHitEvent` | The local player is hit by a [Damage](damage) component. |
+| `playerHitEvent` | Damage or healing is applied to the local player. It fires once for a single hit, but on every frame while damage over time or contact damage is running, and also when a negative damage amount heals the player. Damage that Friendly Fire blocks, or that arrives while the player is down, doesn't fire it. |
 | `playerRespawnEvent` | The player respawns after being downed. |
-| `playerRevitalizeEvent` | The player gets health outside of regeneration. |
+| `playerRevitalizeEvent` | Never, in the current game build. |
 | `playerDownedEvent` (PVP) | The server reports that the local player went down. |
 | `downedAnotherPlayerEvent` (PVP) | The server reports that the local player downed another player. |
 | `playerGotHitEvent` (PVP) | The server reports that the local player was hit. |
@@ -73,30 +73,26 @@ A downed player drops whatever they are holding and can't move or use interactab
 
 `playerDownedEvent` and `playerGotHitEvent` fire only when the local player is the one downed or hit, whether or not another player caused it. `downedAnotherPlayerEvent` and `hitAnotherPlayerEvent` fire only when the server names the local player as the attacker.
 
-The base class also has a `damageReceivedEvent`, which is hidden in the inspector but still filtered by the game. Like any other serialized UnityEvent, all of these go through the game's event filter when the world loads.
+All of these are Unity Events: they run on the local player's client, and only the calls the game allows survive when the world loads (see [Allowed Components](/cck/allowed-components)).
 
 ## Shader globals
 
-The game sets these every frame:
+Apart from damage numbers, the game shows players nothing of their health, armor or shield, so you build the display yourself. In a world, read the shader globals below in a HUD or screen shader. On an avatar, a [CVR Parameter Stream](cvr-parameter-stream) entry of type Current Health, Current Armor or Current Shield reads the wearer's Combat System and can drive the avatar's animator.
 
-| Global | Value |
-|--------|-------|
-| `_CVRCombatSystemHealth` | `(currentHealth, healthMaxAmount, healthRegenerationDelay, Time.time - healthRegenerationTimer)` |
-| `_CVRCombatSystemArmor`  | `(currentArmor, armorMaxAmount, armorRegenerationDelay, Time.time - armorRegenerationTimer)` |
-| `_CVRCombatSystemShield` | `(currentShield, shieldMaxAmount, shieldRegenerationDelay, Time.time - shieldRegenerationTimer)` |
+The game sets these global vectors every frame with the local player's state:
+
+| Global | x | y | z | w |
+|--------|---|---|---|---|
+| `_CVRCombatSystemHealth` | current health | `healthMaxAmount` | `healthRegenerationDelay` | seconds since the last damage |
+| `_CVRCombatSystemArmor`  | current armor | `armorMaxAmount` | `armorRegenerationDelay` | seconds since the last damage |
+| `_CVRCombatSystemShield` | current shield | `shieldMaxAmount` | `shieldRegenerationDelay` | seconds since the last damage |
+
+Regeneration starts when w reaches z.
 
 ## Notes
 
-Only one combat system is active at a time, because the game sets the static `CombatSystem.Instance` in `Start`.
-
-The game-side `Health` also has a `controlMode` field (`Local` or `Server`), and regeneration and damage over time only tick in `Local` mode. The CCK doesn't serialize this field.
-
-`RespawnIfNecessary()` is public, so you can call it to force a respawn while the player is down.
+Use one Combat System per world. If there are several, the game only uses the one that started last.
 
 ## Related
 
 See [Damage](damage), [Object Health](object-health) and the [Game Instance Controller](game-instance-controller).
-
-## Source
-
-`ABI.CCK.Components.CombatSystem` and `ABI.CCK.Scripts.Health`, both in `Assembly-CSharp.dll`.

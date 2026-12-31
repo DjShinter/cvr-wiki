@@ -19,14 +19,12 @@ IK Angle Limit keeps a bone's rotation inside a cone around an axis, with an opt
 
 ## Behaviour
 
-On `Awake` the game adds a Final IK `RotationLimitAngle` to the same GameObject and copies the three values into it. Because they are copied again every `LateUpdate`, you can animate them.
+When the prop loads, the game adds a Final IK `RotationLimitAngle` to the same GameObject and copies the three values into it. It copies them again every frame, so you can animate them. On avatars and worlds the component is removed when the content loads.
+
+Use it on the bones of a [CVR Leg](cvr-leg): the leg's IK respects rotation limits on the bones in its Segments, so a limit on a joint such as the knee keeps the solver from bending it the wrong way. The limit is only kept on props, so a CVR Leg on an avatar or in a world can't use it.
 
 With the object selected, the editor draws the axis and a cyan cone showing the swing limit.
 
 ## Related
 
 See [CVR IK Hinge Limit](cvr-ik-hinge-limit) and [CVR Leg](cvr-leg).
-
-## Source
-
-`ABI.CCK.Components.CVRIKAngleLimit` in `Assembly-CSharp.dll`.

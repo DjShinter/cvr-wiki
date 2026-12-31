@@ -4,23 +4,23 @@ description: "Porting reference for VRChat creators: how UdonSharp base classes,
 tags: [wasm, udonsharp, porting, mapping]
 ---
 
-If you are coming from VRChat, most of what you know about UdonSharp carries over. UdonSharp compiles a restricted C# subset to VRChat's Udon bytecode, while CVR WASM scripting compiles a broader C# surface to WebAssembly through NativeAOT and runs it in Wasmtime. Both have you subclass a base behaviour, and both give you a `Player`-like API, player, prop and world events, and networked messaging.
+If you are coming from VRChat, most of what you know about UdonSharp carries over. UdonSharp compiles a restricted C# subset to VRChat's Udon bytecode, while CVR WASM scripting compiles nearly full C# to WebAssembly and the game runs it in a sandbox with a time limit per call. Both have you subclass a base behaviour, and both give you a `Player`-like API, player, prop and world events, and networked messaging.
 
 The two differ sharply in two places. Udon syncs fields for you, while WASM needs explicit messages for any shared state. And WASM handles generics, LINQ, inheritance, try/catch and binary serialization, none of which Udon does. The tables below map one onto the other so you can port scripts piece by piece.
 
-The comparison is based on UdonSharp (https://github.com/vrchat-community/UdonSharp) and, for the CVR side, the `CVR` and `WasmScripting` stub classes (`Assembly-CSharp.dll`) that ship with the CCK Wasm package.
+The comparison is based on UdonSharp (https://github.com/vrchat-community/UdonSharp) and, for the CVR side, the `CVR` and `WasmScripting` classes that scripts compile against, which ship with the CCK's WASM module.
 
 ## High-level architecture
 
 | | UdonSharp | CVR WASM |
 | --- | --- | --- |
 | Base class | `UdonSharpBehaviour : MonoBehaviour` | `WasmBehaviour : MonoBehaviour` (must be `partial`) |
-| Runtime | Udon VM (custom, stack-based) | Wasmtime 34 with epoch preemption |
-| Language subset | C# subset; no generics, no delegates (mostly), no LINQ, no try/catch | Full C# via NativeAOT (generics, LINQ, try/catch, async on single thread) |
+| Runtime | Udon VM (custom, stack-based) | WebAssembly in a sandbox, with a time limit per call (see [Limits](limits.md#compute-budget)) |
+| Language subset | C# subset; no generics, no delegates (mostly), no LINQ, no try/catch | Nearly full C# compiled ahead of time (generics, LINQ, try/catch, async on a single thread) |
 | Compile output | Udon assembly, stored in a `UdonSharpProgramAsset` (`.asset`) | `Assets/WasmModule.wasm` |
-| Per-object script count | One `UdonSharpBehaviour` per component | One VM per content root (avatar/prop/world), shared by many behaviours |
-| Reflection | Emulated via compiler-generated stubs | Disabled by default (`<IlcDisableReflection>true</IlcDisableReflection>`); opt-in per project |
-| Threading | Single-thread | Single-thread (WASM threads disabled) |
+| Per-object script count | One `UdonSharpBehaviour` per component | One script module per content (world, prop or avatar), shared by all its behaviours, with one time budget and one network channel |
+| Reflection | Emulated via compiler-generated stubs | Off by default; turn on `enableReflection` on the `CCKWasmProjectDescriptor` and accept a larger module |
+| Threading | Single-thread | Single-thread, no worker threads |
 
 On the CVR side, [Architecture](architecture.md), [Runtime Lifecycle](runtime-lifecycle.md) and [Authoring](authoring.md) go into each of these in more depth.
 
@@ -52,7 +52,7 @@ public partial class Foo : WasmBehaviour
 }
 ```
 
-The one thing people forget is `partial`. It is required on `WasmBehaviour` subclasses because the source generator emits a companion partial for the serialization plumbing (see [Authoring](authoring.md#create-a-behaviour)).
+The one thing people forget is `partial`. It is required on `WasmBehaviour` subclasses because the CCK generates the other half of the class, which restores inspector values and dispatches events (see [Authoring](authoring.md#create-a-behaviour)).
 
 ## Concepts
 
@@ -63,12 +63,12 @@ The one thing people forget is `partial`. It is required on `WasmBehaviour` subc
 | Player display name | `player.displayName` | `player.GetUsername()` |
 | Persistent user ID | `player.userId` (deprecated in public; not stable across sessions) | `player.GetUserId()`, requires `AccessUserIdentity` world permission |
 | Network ID | `player.playerId` (int) | `player.GetNetworkId()` (short) |
-| World / scene | `VRC.SDKBase.Utilities.IsValid(...)` | Scene is always "Self" scope from a world script; world getters on `CVR.World` |
+| Destroyed objects | `VRC.SDKBase.Utilities.IsValid(...)` | `obj == null` or `obj.IsDestroyed()`. A world script may change anything in its own world scene. |
 | Is owner? | `Networking.IsOwner(gameObject)` or `Networking.GetOwner(gameObject) == Networking.LocalPlayer` | No per-GameObject ownership. In a world, every client picks the same authority itself, the player with the lowest network id (see [Authority patterns](networking.md#authority-patterns)); `Networking.GetInstanceOwner()` returns no real player in the current game build. In a prop, `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` (the spawner) |
 | Transfer ownership | `Networking.SetOwner(player, gameObject)` | No first-class equivalent. With the lowest network id authority, the handoff happens on its own in `OnPlayerLeft` when the authority leaves. |
-| Log | `Debug.Log(...)` | `Debug.Log(...)` (bound manually by `WasmScripting.Bindings.Manual.DebugLinks`) |
+| Log | `Debug.Log(...)` | `Debug.Log(...)`, written to the game's `Player.log` (see [Compiler Errors and Debugging](errors-and-debugging.md#where-the-log-is)) |
 
-The full player API is under [Player in CVR Host Functions](api/cvr-bindings.md#player), and the ownership and scope rules are on [Permissions](permissions.md).
+The full player API is under [Player on the CVR API page](api/cvr-bindings.md#player), and the ownership and scope rules are on [Permissions](permissions.md).
 
 ## Event callbacks
 
@@ -79,7 +79,7 @@ The full player API is under [Player in CVR Host Functions](api/cvr-bindings.md#
 | `OnPlayerJoined(VRCPlayerApi)` | `OnPlayerJoined(CVR.Player)` | Parameter type differs |
 | `OnPlayerLeft(VRCPlayerApi)` | `OnPlayerLeft(CVR.Player)` | |
 | `OnPlayerRespawn(VRCPlayerApi)` | `OnPlayerRespawned(CVR.Player)` | Note the `-ed` suffix |
-| `OnPlayerTriggerEnter(VRCPlayerApi)` | `OnPlayerTriggerEnter(CVR.Player)` | Single argument in CVR, so it does not tell you which trigger. Use Unity's `OnTriggerEnter(Collider)` for per-trigger dispatch (see [Player events](events.md#player-events)). |
+| `OnPlayerTriggerEnter(VRCPlayerApi)` | `OnPlayerTriggerEnter(CVR.Player)` | Single argument in CVR, so it does not say which collider was entered, and Unity's `OnTriggerEnter(Collider)` never fires for player colliders. Put each trigger zone on its own GameObject with its own script (see [Player events](events.md#player-events)). |
 | `OnTriggerEnter(Collider)` | Same | Unity physics event, identical semantics |
 | `OnCollisionEnter(Collision)` | Same | |
 | `OnPickup`, `OnDrop` (VRCPickup) | No direct equivalent | CVR interaction is wired via `CVRPointer` / `CVRInteractable` + persistent UnityEvents |
@@ -88,7 +88,7 @@ The full player API is under [Player in CVR Host Functions](api/cvr-bindings.md#
 | `OnInputJump(bool, UdonInputEventArgs)` | `CVRInput`: read `CVRInput.GetButtonDown(CVRButton.Jump)` in `Update`, or subscribe to `OnInputReady` |
 | `OnAvatarEyeHeightChanged` | No direct equivalent | Read `LocalPlayer.PlayerObject.GetCurrentHeight()` and diff it yourself |
 | `OnStationEntered(VRCPlayerApi)` | No direct equivalent | CVR uses chair / seat components, not a built-in station API |
-| `VRCPlayerApi.IsUserInVR()` | No direct binding. `LocalPlayer.GetPlaySpaceOffset()` works as a heuristic, because `PlayerSetup.GetPlayerPlaySpaceOffset` returns `Vector3.zero` when `isUsingVr == false`, so it is always zero on desktop and non-zero once a VR user moves in their playspace. A stationary VR user at the exact tracking centre also reads zero. |
+| `VRCPlayerApi.IsUserInVR()` | No direct equivalent. `LocalPlayer.GetPlaySpaceOffset()` works as a heuristic: the game always reports a zero offset on desktop, and a non-zero one once a VR user moves in their playspace. A VR user standing still at the exact tracking centre also reads zero. |
 
 The full CVR event catalog is on [Events](events.md).
 
@@ -126,7 +126,7 @@ Udon handles the wire format, the serialization schedule and late-joiner sync fo
 ### Networked state: CVR's approach
 
 ```csharp
-// CVR WASM — explicit messaging
+// CVR WASM: explicit messaging
 using System;
 using UnityEngine;
 using WasmScripting;
@@ -134,7 +134,7 @@ using CVR;
 
 public partial class Counter : WasmBehaviour
 {
-    [WasmSerialized] private int count;
+    private int count;
     private const byte MSG_COUNT = 1;
 
     void Start()   { Networking.OnReceiveMessage += OnNet; }
@@ -218,7 +218,7 @@ SendCustomNetworkEvent(NetworkEventTarget.Owner, "MyOwnerOnlyEvent");
 ```
 
 ```csharp
-// CVR WASM — wrap the event name yourself
+// CVR WASM: wrap the event name yourself
 using var w = new BufferWriter(32);
 w.Write((byte)MSG_CUSTOM_EVENT);
 w.Write("MyEvent");
@@ -233,19 +233,19 @@ To send only to the authority, take the player from your `GetAuthority()` helper
 
 | UdonSharp | CVR WASM |
 | --- | --- |
-| `Input.GetKey(KeyCode.Space)` (in U# runs, though VRC restricts) | `CVR.CVRInput.GetButtonDown(CVRButton.Jump)` / `.WasPressedThisFrame(...)` |
+| `Input.GetKey(KeyCode.Space)` (in U# runs, though VRC restricts) | `CVR.CVRInput.GetButtonDown(CVRButton.Jump)`, compared with `WasButtonDown` to detect a press (`WasPressedThisFrame` also fires on release in the current CCK module) |
 | VRC input events (`OnInputJump`, `OnInputMoveHorizontal`, ...) | Read `CVRInput.Movement`, `CVRInput.Look`, `CVRInput.InteractRight`, etc. from `Update` |
 | Input set via `UdonInputEventArgs.floatValue` | Write with `CVRInput.SetMovement(...)`; only takes effect from world scripts |
 
-[CVR Input](api/cvr-input.md) explains the double-buffered memory model and which scripts may write.
+[CVR Input](api/cvr-input.md) explains when input values update and which scripts may write them.
 
 ## Storage
 
 | | UdonSharp | CVR WASM |
 | --- | --- | --- |
-| Persistent world save | None built-in; abuse URL/VRCString via external services | `WasmScripting.FileStorage`: world-only, per-world quota, encrypted on disk |
-| Per-player persistence | None built-in | Same as above; partition by `Player.GetUserId()` inside your save file |
-| In-session state | `[UdonSynced]` fields | `[WasmSerialized]` on private fields + `Networking.SendMessage` for cross-client sync |
+| Persistent world save | None built-in; abuse URL/VRCString via external services | `WasmScripting.FileStorage`: world scripts only, after the player allows it, within a quota they choose |
+| Per-player persistence | None built-in | Built into the above: files live on each player's own computer, so every save is already per player |
+| In-session state | `[UdonSynced]` fields | Plain fields, which every client keeps for itself, plus `Networking.SendMessage` to share them |
 
 For persistence inside a single world, CVR's storage is a real advantage. See [File Storage](file-storage.md) and the [Idle](examples/world/idle.md) and [RPG](examples/world/rpg.md) examples.
 
@@ -253,7 +253,7 @@ For persistence inside a single world, CVR's storage is a real advantage. See [F
 
 | | UdonSharp | CVR WASM |
 | --- | --- | --- |
-| Web requests | `VRCImageDownloader` / `VRCStringDownloader`, limited and domain-gated | No HTTP host function exists in this build. The `HttpApiAllowed` and `HttpAllowedDomains` world permissions are already stored. See [World Permissions](world-permissions.md). |
+| Web requests | `VRCImageDownloader` / `VRCStringDownloader`, limited and domain-gated | No HTTP API for scripts in the current game build. The `HttpApiAllowed` and `HttpAllowedDomains` world permissions exist but are only saved. See [World Permissions](world-permissions.md). |
 | Load textures from URL | `VRCImageDownloader.DownloadImage` | Not possible yet; ship the textures with the world |
 | Raw sockets | Not possible | Not possible |
 
@@ -263,16 +263,16 @@ For persistence inside a single world, CVR's storage is a real advantage. See [F
 | --- | --- | --- |
 | Generics (`List<T>`, `Dictionary<K,V>`) | Partial: built-ins only, no custom generics | Fully supported (via NativeAOT) |
 | LINQ | Not supported | Fully supported |
-| `try` / `catch` / `finally` | Limited / disabled | Fully supported; exceptions cross the WASM boundary back to the host |
-| `async` / `await` | Not supported | Supported at C# level but single-threaded (continuations on same invocation) |
-| Custom classes (non-behaviour) | Via `[System.Serializable]` with specific rules | Via `[WasmSerialized]` on the class; fields serialize per normal rules |
+| `try` / `catch` / `finally` | Limited / disabled | Fully supported. Catch `Exception` and read `e.GetBaseException()`, because game errors and Debug builds change the exception type (see [Exceptions in your script](errors-and-debugging.md#exceptions-in-your-script)) |
+| `async` / `await` | Not supported | Compiles, but everything runs on one thread, so it gives no parallel work |
+| Custom classes (non-behaviour) | Via `[System.Serializable]` with specific rules | Mark the class or struct `[System.Serializable]` and `partial`; every field in it must itself be serializable, or the whole type is skipped (see [Serialization](serialization.md#your-own-classes-and-structs)). `[WasmSerialized]` on a class also builds, but Unity then neither shows nor saves the field. |
 | Interfaces | Not supported | Supported |
 | Inheritance | Only direct `UdonSharpBehaviour` subclass (no intermediate abstract types) | Arbitrary inheritance chain, including abstract intermediates |
 | `struct` | Partial | Fully supported incl. readonly structs and record structs |
 | Delegates / `Action` / `Func` | Not supported | Supported |
-| Unsafe / pointers | Not supported | Not supported (blocked by WASM; no raw pointers anyway) |
-| Reflection | Emulated for `GetProgramVariable` / `SendCustomEvent` only | Disabled by default (`IlcDisableReflection=true`); opt-in per project |
-| `Span<T>` / `ReadOnlySpan<T>` | Not supported | Fully supported; used throughout the sandbox |
+| Unsafe / pointers | Not supported | Allowed; pointers point into your script's own memory |
+| Reflection | Emulated for `GetProgramVariable` / `SendCustomEvent` only | Off by default; `enableReflection` on the `CCKWasmProjectDescriptor` turns it on |
+| `Span<T>` / `ReadOnlySpan<T>` | Not supported | Fully supported; network messages and file contents arrive as spans |
 
 As a rule of thumb, if you hit a limitation in UdonSharp, the plain C# version probably works in WASM. The opposite is rarer.
 
@@ -284,9 +284,9 @@ As a rule of thumb, if you hit a limitation in UdonSharp, the plain C# version p
 | `[UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]` | N/A |
 | `[FieldChangeCallback("PropertyName")]` | Write it yourself by wrapping the field in a property whose setter has the side effects |
 | `[RecursiveMethod]` | Not needed, WASM supports ordinary recursion |
-| `[SerializeField]` | Works the same as in Unity |
+| `[SerializeField]` | Works the same as in Unity: the private field shows in the inspector and its value reaches the script |
 | `[HideInInspector]`, `[Header]`, `[Tooltip]`, `[Range]`, `[Space]` | Supported, but stripped from the WASM module unless `UNITY_EDITOR_ATTRIBUTES` is added to the project defines. See [Available Attributes](api/available-attributes.md). |
-| `[ExternallyVisible]` | Required on any method the host calls by name: UnityEvent persistent listeners (Button.onClick etc.), `CVRInteractable`, animation events. Leave it off and the call silently does nothing. Lifecycle events (`Start`, `Update`, ...) and game events (`OnPlayerJoined`, `OnPlayerLeft`, ...) are found by enum-name scans and do not need it. See [Unity Events Rewiring](unity-events-rewiring.md#externallyvisible-is-required). |
+| `[ExternallyVisible]` | Required on any method the game calls by name: UnityEvent persistent listeners (Button.onClick etc.) and `CVRInteractable` Method Call actions, on a public method with no argument or one `int`, `float`, `string`, `bool` or `Object` argument. Leave it off and the call silently does nothing. Animation events cannot call a script directly, because the game strips every animation event except a short built-in list; name the event `CustomTrigger` and put a `CVRInteractable` on the Animator's object, with an On Custom Trigger action that does a Method Call. Lifecycle events (`Start`, `Update`, ...) and game events (`OnPlayerJoined`, `OnPlayerLeft`, ...) are found by their names and do not need it. See [Unity Events Rewiring](unity-events-rewiring.md#externallyvisible-is-required). |
 
 ## Common porting patterns
 
@@ -313,11 +313,17 @@ public class Counter : UdonSharpBehaviour
 CVR (one authority, the lowest network id):
 
 ```csharp
+using System;
+using CVR;
+using TMPro;
+using WasmScripting;
+
+// World script. Any player can call Bump; the authority applies it and sends the count to everyone.
 public partial class Counter : WasmBehaviour
 {
-    [WasmSerialized] private int count;
-    public TMPro.TMP_Text display;
-    private const byte MSG = 1;
+    public TMP_Text display;
+    private int count;
+    private const byte MsgCount = 1, MsgBump = 2;
 
     void Start() { Networking.OnReceiveMessage += OnNet; Refresh(); }
     void OnDestroy() { Networking.OnReceiveMessage -= OnNet; }
@@ -325,19 +331,56 @@ public partial class Counter : WasmBehaviour
     [ExternallyVisible]
     public void Bump()
     {
-        if (!IsAuthority()) return;   // lowest network id helper from the Networking page
-        count++;
-        Broadcast();
+        if (IsAuthority()) { count++; Broadcast(); return; }
+        Player authority = GetAuthority();
+        if (authority == null) return;
+        using var w = new BufferWriter(1);
+        w.Write(MsgBump);
+        Networking.SendMessage(w, new short[] { authority.GetNetworkId() }, SendType.Reliable);
+    }
+
+    // Catch newcomers up, and let the next authority resend when the current one leaves.
+    public void OnPlayerJoined(Player player) { if (IsAuthority()) Broadcast(); }
+    public void OnPlayerLeft(Player player) { if (IsAuthority(player)) Broadcast(); }
+
+    void OnNet(Player sender, Span<byte> msg)
+    {
+        var r = new BufferReader(msg);
+        if (r.Remaining < 1) return;
+        r.Read(out byte tag);
+        if (tag == MsgBump && r.Remaining == 0 && IsAuthority()) { count++; Broadcast(); }
+        else if (tag == MsgCount && r.Remaining == 4 && sender == GetAuthority()) { r.Read(out count); Refresh(); }
+    }
+
+    void Broadcast()
+    {
+        using var w = new BufferWriter(8);
+        w.Write(MsgCount);
+        w.Write(count);
+        Networking.SendMessage(w, null, SendType.Reliable);
         Refresh();
     }
 
-    void OnNet(Player sender, System.Span<byte> msg) { /* accept only from GetAuthority(), then apply */ }
-    void Broadcast() { /* pack + Networking.SendMessage */ }
-    void Refresh()   { display.text = $"{count}"; }
+    void Refresh() { if (display != null) display.text = $"{count}"; }
+
+    // The lowest network id authority, as on the Networking page.
+    static Player GetAuthority(Player ignore = null)
+    {
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+            if (p != null && p != ignore && (best == null || p.GetNetworkId() < best.GetNetworkId())) best = p;
+        return best;
+    }
+
+    static bool IsAuthority(Player ignore = null)
+    {
+        Player authority = GetAuthority(ignore), me = LocalPlayer.PlayerObject;
+        return authority != null && me != null && authority == me;
+    }
 }
 ```
 
-The [Networked Counter example](examples/06-networked-counter.md) has the full CVR version to compare side by side.
+The [Networked Counter example](examples/06-networked-counter.md) walks through the authority pattern step by step.
 
 ### Player-list scoreboard
 
@@ -372,7 +415,7 @@ Udon has built-in stations (`VRCStation`) and CVR does not. Instead you use CVR'
 | VRChat's interactable layer (`OnInteract`, `OnPickup`, `OnPickupUseDown`) | CVR uses `CVRPointer` / `CVRInteractable` CCK components wired through persistent UnityEvents. |
 | Stations | No CVR built-in. Use CCK seat components. |
 | VRChat's quest-compat concept | WASM scripts ship identically on every platform, with no per-platform variants. |
-| URL loading | CVR has no HTTP binding yet, only the world permission flags for it. Rewrite downloads as bundled content for now. |
+| URL loading | CVR has no HTTP API for scripts yet, only the world permission flags for it. Rewrite downloads as bundled content for now. |
 | `OnPlayerHeldItemPickupDrop` | No equivalent. |
 
 ## Things CVR has that Udon doesn't
@@ -383,10 +426,10 @@ Udon has built-in stations (`VRCStation`) and CVR does not. Instead you use CVR'
 | Broad C# language surface | Generics, LINQ, async and full try/catch. |
 | Fine-grained events | `PostUpdate` / `PostLateUpdate` / `PostFixedUpdate`, which run after all Unity and CVR systems. |
 | `BufferWriter` / `BufferReader` | Compact binary packing for network messages. |
-| `WorldPermissions` API | User-approved capability tier (identity / HTTP / storage quota). |
+| `WorldPermissions` API | Capabilities the player approves per world: real user IDs, file storage and its quota. |
 | `CVRInput` with write access (world scripts only) | Drive the local player's input programmatically. |
-| One VM per content root (not per component) | Lets a world have hundreds of coordinated behaviours sharing state without VM-per-component overhead. |
-| Source-generator-driven serialization | Tighter than Udon's reflection-based sync. |
+| One script module per content (not per component) | Behaviours in a world share state directly, without a separate program per component. |
+| Inspector values baked at build time | Field values from the inspector reach the script without reflection. |
 
 ## Is a "translation layer" feasible?
 
@@ -396,4 +439,4 @@ What is practical is porting by hand, with this page as the guide and the exampl
 
 ## Related
 
-[Architecture](architecture.md) explains how the WASM runtime is put together, and [Permissions](permissions.md) covers the linker split plus owner and scope checks. [Events](events.md) is the full event catalog with signatures, and [Networking](networking.md) covers sending and receiving messages. [Examples](/wasm/examples/) has ready-to-test patterns for common gameplay needs, and [Not Exposed](api/not-exposed.md) lists what the sandbox denies on the CVR side.
+[Architecture](architecture.md) explains how the WASM runtime is put together, and [Permissions](permissions.md) covers what worlds, props and avatars may call and touch. [Events](events.md) is the full event catalog with signatures, and [Networking](networking.md) covers sending and receiving messages. [Examples](/wasm/examples/) has ready-to-test patterns for common gameplay needs, and [Not Exposed](api/not-exposed.md) lists what the sandbox denies on the CVR side.
