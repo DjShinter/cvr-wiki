@@ -11,7 +11,7 @@ CVR Animator Driver kopioi 16 liukulukukentän arvot muiden [Animator-komponentt
 
 Inspectorissa kullekin luettelon kohdalle määritetään Animator, sen ohjaimesta valittava Parameter sekä Value, joka on animoitava kenttä. Luettelossa voi olla enintään 16 kohtaa.
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Kuvaus |
 |-------------------------|------------------|-------------|
@@ -20,7 +20,7 @@ Inspectorissa kullekin luettelon kohdalle määritetään Animator, sen ohjaimes
 | `animatorParameters` | `List<string>` | Kunkin kentän kohdeparametrin nimi. Jos nimi on `-none-` tai tyhjä, kenttä ohitetaan. Luettelo pidetään yhtä pitkänä kuin `animators`. |
 | `animatorParameterType` | `List<int>` | Kunkin kentän parametrityyppi, jonka editori lukee kohteen ohjaimesta: `0` Float, `1` Int (pyöristetään lähimpään kokonaislukuun), `2` Bool (`value > 0.5`), `3` Trigger (laukeaa, kun `value > 0.5`). Arvo `-1` ilmaisee kelpaamattoman kentän. |
 
-## Toiminta
+## Toiminta [#behaviour]
 
 Kentän arvo kirjoitetaan kohteeseen aina, kun arvo muuttuu. Peli tarkistaa arvon jokaisella ruudulla ja uudelleen heti, kun animaatio on muuttanut kenttiä. Aluksi toiminta vastaa tilannetta, jossa jokaisesta kentästä olisi jo kirjoitettu arvo `0`. Jos kentän arvo pysyy arvossa `0`, mitään ei kirjoiteta. Trigger-parametri laukeaa aina, kun kentän arvo muuttuu arvoksi, joka on suurempi kuin `0.5`.
 
@@ -28,6 +28,6 @@ Kenttä ohitetaan, jos sen Animator puuttuu, on pois käytöstä tai sillä ei o
 
 Kun kohteena on paikallisen pelaajan käytössä olevan avatarin Animator, arvon muutos käsitellään muiden avatarin parametrimuutosten tavoin. Vain luettavissa olevat parametrit (sivulla [Animator-parametrit](/avatars/animator-parameters) kuvatut pelin ydinparametrit sekä animaatiokäyrien ohjaamat parametrit) säilyttävät arvonsa, ja synkronoidut parametrit välittyvät muille pelaajille (katso [Parametrien asettaminen](/avatars/parameter-setters)). Kaikissa muissa Animator-komponenteissa, myös muiden pelaajien paikallisesti näkyvissä avatareissa, arvot kirjoitetaan suoraan, mutta animaatiokäyrien ohjaamat Float- ja Int-parametrit ohitetaan. Komponentti toimii jokaisessa peliasiakkaassa, jossa sisältö on ladattu, joten kunkin pelaajan kopio ohjaa omia Animator-komponenttejaan.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [CVR Parameter Stream](cvr-parameter-stream) ja [CVR Texture Property Parser](cvr-texture-property-parser).

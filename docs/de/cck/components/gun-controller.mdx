@@ -12,7 +12,7 @@ Der Gun Controller macht ein Partikelsystem zu einer netzwerksynchronisierten Wa
 
 Das Spiel entfernt den Gun Controller beim Laden von Props und Avataren. Für ein Waffen-Prop werden stattdessen die Komponenten [Damage](damage) und [CVR Damage Raycaster](cvr-damage-raycaster) am Partikelsystem eingerichtet.
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
@@ -31,7 +31,7 @@ Das Spiel entfernt den Gun Controller beim Laden von Props und Avataren. Für ei
 
 Jeder Gun Controller benötigt eine eigene `referenceID`. Beim Duplizieren einer Waffe in Unity oder beim erneuten Platzieren desselben Prefabs bleibt die ID erhalten. Alle anderen Clients kennen dann nur eine der Waffen und geben die Schüsse beider Waffen über diese wieder. Der Schuss erscheint zwar an der Position, an der er abgegeben wurde, aber nur der Animator und der Munitionsstand der einen Waffe reagieren. Auch die Geräusche beim Leerschuss und beim Nachladen werden an dieser Waffe abgespielt. Bei der Build-Prüfung warnt das CCK mit "Some networked components have conflicting Network IDs.". Auto Fix weist jeder Kopie eine neue ID zu.
 
-### Feuermodi
+### Feuermodi [#firing-modes]
 
 | Wert | Verhalten bei `ShootDown()` |
 |------|-----------------------------|
@@ -39,7 +39,7 @@ Jeder Gun Controller benötigt eine eigene `referenceID`. Beim Duplizieren einer
 | `HalfAuto` (1) | Gibt einen Schuss ab, wenn die Wartezeit seit dem letzten Schuss verstrichen ist. Für den nächsten Schuss muss `ShootDown()` erneut aufgerufen werden. |
 | `FullAuto` (2) | Gibt alle `1 / firingRate` Sekunden einen Schuss ab, bis `ShootUp()` aufgerufen wird oder das Magazin leer ist. |
 
-### Treffererkennung
+### Treffererkennung [#hit-detection]
 
 Bei `Particle` aktiviert das Spiel die Kollisionsprüfung des Partikelsystems, ergänzt Layer 8 in den Kollisionslayern und aktiviert die Kollisionsmeldungen. Partikel, die einen Spieler oder ein Objekt mit der Komponente [Object Health](object-health) treffen, verursachen bei der Kollision Schaden.
 
@@ -47,7 +47,7 @@ Bei `Raycast` wird für jeden Schuss vom Transform des Partikelsystems ein Strah
 
 In beiden Modi übernimmt der Gun Controller die Emission. Die zeit- und streckenabhängigen Emissionsraten und die Partikelstöße des Partikelsystems werden deaktiviert. Partikel entstehen dann nur bei Schüssen. Pro Schuss entspricht die Anzahl ausgesendeter Partikel dem konstanten Wert von Rate over Time am Partikelsystem, abgerundet auf eine ganze Zahl und mit mindestens einem Partikel. Für ein Projektil pro Schuss wird das Feld daher auf `1` gesetzt.
 
-## Methoden
+## Methoden [#methods]
 
 Diese Methoden dürfen nur auf dem Client des schießenden Spielers aufgerufen werden. Üblicherweise befindet sich ein [CVR Interactable](cvr-interactable) am selben GameObject wie das [CVR Pickup Object](cvr-pickup-object) der Waffe. Der Trigger On Pickup Use Down ruft über Method Call die Methode `ShootDown()` auf, On Pickup Use Up ruft `ShootUp()` auf. Bei beiden bleibt der Broadcast-Typ auf Local Not Networked. Die Waffe meldet jeden Schuss, Leerschuss und Nachladevorgang selbstständig an die anderen Spieler. Wird der Aufruf stattdessen auf allen Clients ausgeführt (durch einen Trigger mit Global Networked oder ein Ereignis, das für alle ausgelöst wird), feuert jeder Client einen eigenen Schuss ab und sendet ihn an die anderen. Jeder Spieler sieht dann so viele Schüsse, wie Spieler in der Instanz sind, und das Magazin leert sich entsprechend schneller.
 
@@ -64,7 +64,7 @@ Bei einem Leerschuss ohne laufenden Nachladevorgang wird eines der Leerschussger
 
 Schuss-, Leerschuss- und Nachladegeräusche werden als Weltgeräusche abgespielt. Jeder Client gibt höchstens 50 einmalige Weltgeräusche gleichzeitig wieder und kann darüber hinausgehende Geräusche verwerfen (siehe [Inhaltsgrenzen](/cck/content-limits#one-shot-sounds)). Wird der Gun Controller zerstört, enden seine Geräusche und ein laufender Nachladevorgang wird abgebrochen.
 
-## Animator-Parameter
+## Animator-Parameter [#animator-parameters]
 
 Befindet sich auf dem GameObject des Gun Controllers ein `Animator` mit zugewiesenem Animator Controller, setzt das Spiel die folgenden Parameter. Bei den Namen ist die Groß- und Kleinschreibung zu beachten.
 
@@ -80,6 +80,6 @@ Befindet sich auf dem GameObject des Gun Controllers ein `Animator` mit zugewies
 
 Das Spiel setzt `fire` und `dryFire` auf `true` und setzt sie nie auf `false` zurück. Die Parameter müssen daher als Trigger-Parameter angelegt oder im Animator zurückgesetzt werden, da sie sonst nach dem ersten Schuss auf `true` bleiben.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Der [CVR Damage Raycaster](cvr-damage-raycaster) eignet sich für Waffen, die lediglich einen Schadensstrahl pro Partikel benötigen und ohne Munitionsverwaltung oder Schusslogik auskommen.

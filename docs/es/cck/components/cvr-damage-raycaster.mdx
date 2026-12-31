@@ -11,13 +11,13 @@ El CVR Damage Raycaster lanza un rayo por cada partícula nueva del sistema de p
 
 Necesita un componente [Damage](damage) y un [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) en el mismo GameObject. Unity los añade junto con el CVR Damage Raycaster.
 
-## Campos
+## Campos [#fields]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
 | `onlyCoverFromEmitter` | `bool` | `false` | Si está activado, cada rayo tiene como longitud máxima la distancia que debe recorrer para llegar a la partícula. Si está desactivado, los rayos tienen alcance ilimitado. Sirve para patrones en cono que deben limitarse al alcance de las partículas. |
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
 En cada fotograma, el CVR Damage Raycaster sigue estos pasos:
 
@@ -31,10 +31,10 @@ Cada cliente lanza sus propios rayos, por lo que el cliente de cada jugador dete
 
 Para ver los rayos, se activan los gizmos experimentales en los ajustes del juego, con el tipo Damage Raycaster habilitado. Los rayos que alcanzan algo que recibe daño aparecen en rojo, los demás en blanco, y las cifras de daño se muestran en los puntos de impacto.
 
-### Límite de rayos
+### Límite de rayos [#rate-limiting]
 
 Cada CVR Damage Raycaster lanza como máximo 20 rayos en una ráfaga y unos 20 rayos por segundo después. Las partículas generadas mientras se ha agotado ese cupo no lanzan ningún rayo, de modo que un sistema de partículas que genera partículas a mayor ritmo causa menos daño del que su cantidad sugiere.
 
-## Componentes relacionados
+## Componentes relacionados [#related]
 
 Véanse [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) y [Object Health](object-health).

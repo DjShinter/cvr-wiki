@@ -11,7 +11,7 @@ Dane pochodzą z bieżącego buildu gry korzystającego z Unity 6000.3.26f1 oraz
 
 Wyszukiwarka wymaga JavaScriptu. Bez niego można korzystać ze zwykłych stron [dokumentacji typów](/wasm/api/types/), po jednej dla każdego typu (na przykład [Physics](/wasm/api/types/unityengine/physics/) ze wszystkimi przeciążeniami metod `Raycast`, `SphereCast` i `OverlapSphere`), albo z pliku JSON pod adresem `/assets/wasm-api.json`. Informacje dotyczące samych propów zbiera krótszy [poradnik pisania skryptów WASM w propach](../prop-scripting.md).
 
-## Znaczenie oznaczeń
+## Znaczenie oznaczeń [#how-to-read-the-badges]
 
 | Oznaczenie | Znaczenie |
 | --- | --- |
@@ -29,7 +29,7 @@ Lista dozwolonych komponentów wskazuje rodzaje zawartości (avatar, prop, świa
 
 <BindingsExplorer />
 
-## Liczba typów i składowych według modułu
+## Liczba typów i składowych według modułu [#counts-by-module]
 
 | Moduł | Typy | Składowe | Składowe dostępne tylko w światach |
 | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ Wykaz pomija typy wyliczeniowe, ponieważ są przekazywane jako zwykłe liczby, 
 
 Nazwy typów zagnieżdżonych zapisuje się z kropką, zgodnie ze składnią C# (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). W komunikatach o błędach gra stosuje znak podkreślenia, na przykład `ParticleSystem_MainModule_get_duration_1`.
 
-## Typy dostępne wyłącznie w światach
+## Typy dostępne wyłącznie w światach [#world-only-types]
 
 Wszystkie składowe poniższych typów działają jedynie w skryptach światów. W propach i avatarach ich wywołania nie mają skutku.
 
@@ -68,10 +68,10 @@ Wszystkie składowe poniższych typów działają jedynie w skryptach światów.
 
 Wiele typów dostępnych również poza światami ma składowe zarezerwowane dla skryptów światów. Należą do nich konstruktory obiektów (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, wszystkie przeciążenia `new Texture2D` poza tym z ośmioma argumentami), elementy wspólnego stanu, takie jak `Physics.gravity` i metody zapisu właściwości `RenderSettings`, metody zapisu właściwości `AudioSource.priority` i `spatialize`, bezpośrednie renderowanie (`Camera.Render`, metody bufora poleceń, konstruktory `RenderParams`) oraz wypiekanie siatki nawigacji. Konstruktory wartości, takie jak `new MaterialPropertyBlock()`, `new Keyframe(...)` i `new Gradient()`, działają także w propach, podobnie jak `new PhysicMaterial()`. Typy `Graphics` i `RenderParams` również są dostępne tylko w światach, z wyjątkiem przeciążenia `Graphics.DrawMeshInstanced` z dwunastoma argumentami i właściwości `RenderParams.lightProbeProxyVolume`, których można używać także w propach (zobacz [Nazwy z Unity 2022](unity-surface.md#unity-2022-names)). Aby wyświetlić wszystkie składowe dostępne tylko w światach, wybierz w wyszukiwarce filtr „World-only members only”.
 
-## Typy ChilloutVR
+## Typy ChilloutVR [#chilloutvr-types]
 
 Wiersze CVR obejmują API ChilloutVR: `CVR.Player`, `CVR.LocalPlayer` i jego `CharacterController`, `CVR.Avatar`, `CVR.AvatarPoint`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, a także `FileStorage`, `WorldPermissions`, `WasmUtils` (przestrzeń nazw C# `WasmScripting`) oraz `Networking` (`WasmScripting` w Unity, `CVR` w buildzie), które wyszukiwarka również umieszcza w grupie CVR. W obrębie typu `WasmUtils` wykaz zawiera też `IsDestroyed`, `AddWasmBehaviour` i `CrashVM`. Do `IsDestroyed` służy wywołanie `obj.IsDestroyed()`, a do `CrashVM` wywołanie `CVR.CVRUtils.CrashVM()`, które na tym kliencie zatrzymuje wszystkie skrypty danego świata lub danej kopii propa albo avatara do ponownego wczytania zawartości. Z `AddWasmBehaviour` korzysta `GameObject.AddComponent<T>()`, gdy `T` jest jednym z własnych komponentów skryptu. Nawet przy oznaczeniu „Działa” to wywołanie zgłasza wyjątek w każdym rodzaju zawartości w bieżącym buildzie gry (działa tylko w trybie testowym CCK w Unity). Umieść skrypt na odpowiednim obiekcie w Unity i włączaj go za pomocą `enabled`, zgodnie z opisem na stronie [Niedostępne API](not-exposed.md#in-the-module-but-not-callable). Wykaz pomija narzędzia pomocnicze, które nie wywołują funkcji gry, takie jak `CVRInput`, `BufferWriter` i `BufferReader`. Cały zakres obejmuje strona [API CVR](cvr-bindings.md).
 
-## Powiązane tematy
+## Powiązane tematy [#related]
 
 Strona [Zakres API UnityEngine](unity-surface.md) opisuje składowe dostępne tylko w światach, ograniczenia i nazwy z Unity 2022. Strona [Niedostępne API](not-exposed.md) wskazuje brakujące elementy i ich zamienniki. [Walidator skryptów](../validator.mdx) sprawdza cały skrypt pod kątem tego zakresu API.

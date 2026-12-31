@@ -9,13 +9,13 @@ Skripti voi kutsua toisen skriptin funktiota, kun toisen skriptin `CVR Lua Clien
 
 Tässä laukaisualue välittää laskuriskriptille tiedon jokaisesta alueelle saapuvasta törmäyttimestä, ja laskuri palauttaa tähänastisten saapumiskertojen määrän. Molempien skriptien on kuuluttava samaan sisältöön (avatariin, propiin tai maailmaan), ja esimerkkiä on helpointa kokeilla maailmassa.
 
-## Käyttöönotto
+## Käyttöönotto [#setup]
 
 1. Luo GameObject nimeltä `Counter`, lisää siihen `CVR Lua ClientBehaviour` ja liitä komponenttiin alla oleva vastaanottava skripti.
 2. Luo GameObject nimeltä `Zone` ja lisää siihen `BoxCollider`, jonka Is Trigger -valinta on käytössä. Lisää `CVR Lua ClientBehaviour` ja liitä siihen alla oleva lähettävä skripti.
 3. Lisää objektin `Zone` Lua-komponentin Bound Objects -kenttään sidonta nimeltä `OtherScript`, vedä siihen `Counter` ja valitse C-painikkeella sen `CVRLuaClientBehaviour`-komponentti.
 
-## Vastaanottava skripti
+## Vastaanottava skripti [#receiving-script]
 
 ```lua
 local touches = 0
@@ -28,7 +28,7 @@ function RECEIVE_Touch(whoName)
 end
 ```
 
-## Lähettävä skripti
+## Lähettävä skripti [#sending-script]
 
 ```lua
 -- Load the Unity types that the trigger event passes in.
@@ -44,7 +44,7 @@ function OnTriggerEnter(other)
 end
 ```
 
-## Toimintaperiaate
+## Toimintaperiaate [#how-it-works]
 
 `CallGlobalFunction` suorittaa vastaanottajan funktion heti ja palauttaa sen tuloksen, joten muuttujaan `total` tulee vastaanottajan laskema määrä. Tällä tavalla voi kutsua vain globaaleja funktioita. Muuttuja `touches` on määritelty avainsanalla `local`, joten lähettäjä ei voi lukea eikä muuttaa sitä. Näin skriptin oma tila pysyy yksityisenä.
 
@@ -52,6 +52,6 @@ Jos kutsua ei voi suorittaa, se epäonnistuu ilman virheilmoitusta. Paluuarvo on
 
 Molemmat skriptit suoritetaan samalla peliasiakkaalla, eikä muille pelaajille lähetetä mitään. Komponenttiviitteen muut käytettävissä olevat jäsenet on lueteltu sivulla [Lua Behaviour](../api/lua-behaviour).
 
-## Testaus
+## Testaus [#test-it]
 
 Kävele alueelle. Päävalikon Lua-konsolissa näkyy laskurin viesti vastaanottavan skriptin nimen alla ja kokonaismäärä lähettävän skriptin nimen alla. Molemmat luvut kasvavat jokaisen alueelle saapuvan törmäyttimen myötä.

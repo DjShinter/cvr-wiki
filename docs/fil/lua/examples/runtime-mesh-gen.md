@@ -11,14 +11,14 @@ Kailangang world script ito. Sa world script lamang puwedeng gumawa ng mesh at g
 
 Para lamang sa demonstrasyon ang pag-alon. Mabigat sa pagproseso ang pag-update ng mesh sa update loop. Sa world na aktuwal na gagamitin, buuin nang isang beses ang mga mesh at panatilihing static ang mga ito.
 
-## Pag-set up
+## Pag-set up [#setup]
 
 1. Gumawa ng walang lamang GameObject sa world at dagdagan ito ng `MeshFilter`, `MeshRenderer` na may anumang material, at `MeshCollider`.
 2. Magdagdag dito ng `CVR Lua ClientBehaviour`.
 3. Sa Bound Objects, idagdag ang `meshFilter` at `meshCollider`. I-drag ang GameObject at gamitin ang C button upang piliin ang mga component na MeshFilter at MeshCollider, dahil ang mismong mga component ang kailangan ng script, hindi ang GameObject. Kung mga GameObject ang gustong i-bind, baguhin ang code upang tawagin ang `GetComponent` sa mga ito.
 4. Gumawa ng CVR Lua Script gamit ang code sa ibaba at i-drag ito sa Script Asset.
 
-## Code
+## Code [#code]
 
 ```lua
 
@@ -196,7 +196,7 @@ end
 
 ```
 
-## Pag-andar ng script
+## Pag-andar ng script [#how-it-works]
 
 Gumagawa ang `UnityEngine.Mesh()` ng mesh na wala pang laman, na nakalaan sa world at kasabay nitong inaalis. Ang mesh ay binubuo ng listahan ng mga posisyon ng vertex, listahan ng mga triangle na tumutukoy sa mga vertex sa pamamagitan ng index (tatlong index bawat triangle, nagsisimula sa `0` kahit nagsisimula sa `1` ang mga table sa Lua), at mga optional na normal. May sariling apat na vertex ang bawat face upang maituro nang diretso palabas ang mga normal nito. Kaya 24 na vertex ang kailangan ng cube sa halip na 8.
 
@@ -206,6 +206,6 @@ Hindi awtomatikong nakikita ng mesh collider ang mga pagbabago sa mesh nito, kay
 
 Kung may kulang na Bound Object, pinatitigil ng `Script.Destroy` ang script bago pa ito pumalya sa unang `nil` at inaalis ang component, kaya hindi na makikita ang script sa Lua console. Nasa `Player.log` ang mensahe nito (`No MeshCollider component found!` o `No MeshFilter component found!`) bilang error kasunod ng prefix na `[Lua]` ng script.
 
-## Pagsubok
+## Pagsubok [#test-it]
 
 I-build ang world. Makikita sa object ang isang cube na umaalon pataas at pababa sa buong lapad nito. Ang kasalukuyang hugis nito ang ginagamit sa collision sa manlalaro, at ipapakita sa Lua console sa Main Menu ang `Cube Mesh created and Wobble initialized successfully! Vertice Count: 24`. Kung wala sa listahan ng Lua console ang script, hanapin sa `Player.log` ang isa sa dalawang mensahe sa itaas.

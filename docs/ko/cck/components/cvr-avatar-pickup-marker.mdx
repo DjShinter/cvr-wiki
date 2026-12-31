@@ -9,19 +9,19 @@ CVR Avatar Pickup Marker는 플레이어가 아바타를 미리 보고 해당 �
 
 <Badge text="월드에서 사용 가능" variant="success" /> <Badge text="사용 비권장" variant="caution" />
 
-## 상태
+## 상태 [#status]
 
 CCK 4.0.2부터 Add Component 메뉴에서 이 컴포넌트가 숨겨지며 Inspector의 Convert to CVRContentPlacard 버튼 옆에 사용 비권장 경고가 표시됩니다. 버튼을 누르면 CVR Content Placard를 추가하거나 이미 있는 컴포넌트를 재사용해 콘텐츠 유형을 Avatar로 설정하고 같은 GUID를 지정한 뒤 마커를 제거합니다. 변환은 실행 취소할 수 있으며 여러 오브젝트를 한꺼번에 편집할 수도 있습니다.
 
 기존에 배치한 마커도 계속 동작합니다. 게임에서 각 마커와 같은 게임 오브젝트에 해당 아바타의 CVR Content Placard가 마련되므로 플레이어는 콘텐츠 카드를 보고 사용하며, 마커의 메서드도 카드에 적용됩니다.
 
-## 필드
+## 필드 [#fields]
 
 | 이름 | 타입 | 설명 |
 |--------------|----------|-------------|
 | `avatarGuid` | `string` | 표시할 아바타의 GUID |
 
-## 메서드
+## 메서드 [#methods]
 
 | 이름 | 설명 |
 |------|-------------|
@@ -33,6 +33,6 @@ CCK 4.0.2부터 Add Component 메뉴에서 이 컴포넌트가 숨겨지며 Insp
 Unity 이벤트에서 호출하면 `ShowAvatarDetailsPage()`와 `ChangeAvatar()`는 각각 3초에 한 번까지만 동작하며, 월드의 모든 콘텐츠 카드와 마커가 이 제한을 공유합니다.
 :::
 
-## 관련 문서
+## 관련 문서 [#related]
 
 [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker), [CVR Portal Marker](cvr-portal-marker)를 참고합니다.

@@ -11,7 +11,7 @@ De component CVR Asset Info bewaart de GUID voor uploads (`objectId`) van een av
 
 De CCK markeert de component als verouderd en verbergt die in het menu Add Component, maar de component blijft verplicht. CVR Avatar, CVR World en CVR Spawnable voegen die toe aan hun eigen GameObject en stellen het type in. Elk GameObject kan hooguit één exemplaar bevatten.
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Beschrijving |
 |------|------|-------------|
@@ -24,20 +24,20 @@ De CCK markeert de component als verouderd en verbergt die in het menu Add Compo
 
 Het spel leest de opgeslagen CCK-versie uit om oudere content te blijven ondersteunen. Zo herstelt het de waarden van hergebruikte velden bij de acties Teleport Player en Delete Game Object van een [CVR Interactable](cvr-interactable) die met een oude CCK-versie is gebouwd. In de build met scriptondersteuning kunnen Lua-scripts `type`, `objectId`, `unityVersion` en `cckVersion` uitlezen.
 
-## Inspector
+## Inspector [#inspector]
 
 Typ of plak een ID in het veld van een ongekoppelde component en koppel de GUID. Een waarschuwing legt de gevolgen van het koppelen uit. De Inspector accepteert de ID uitsluitend als die een geldige GUID is.
 
 Na het koppelen toont de Inspector de huidige GUID met de knoppen Detach en Copy. Detach vraagt om bevestiging en leegt daarna `objectId`, terwijl de oude waarde in het tekstveld beschikbaar blijft voor bewerking. Copy plaatst de GUID op het klembord, bijvoorbeeld om dezelfde asset opnieuw te uploaden vanuit een ander project.
 
-## Waarom weigert het buildpaneel de GUID?
+## Waarom weigert het buildpaneel de GUID? [#when-the-build-panel-refuses-the-guid]
 
 Als de content-API aangeeft dat de gekoppelde GUID niet bruikbaar is, toont het buildpaneel in plaats van de contentgegevens een foutmelding met een knop om de GUID los te koppelen. Sinds CCK 4.0.3-Preview.2-WASM maakt de melding onderscheid tussen twee situaties. Als de bijbehorende content is verwijderd, meldt het paneel dat de GUID is verwijderd en dat loskoppelen nodig is om de asset als nieuwe content te uploaden. Anders meldt het dat de GUID niet bij het aangemelde account hoort en dat het nodig is om naar het account van de eigenaar te wisselen of de GUID los te koppelen.
 
-## GUID van een asset
+## GUID van een asset [#finding-your-assets-guid]
 
 Open in de Hub My Content en ga naar het beheer van het betreffende assettype. Daar staan de GUID's van alle via het account geüploade assets van dat type.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [CVR Avatar](cvr-avatar), [CVR World](cvr-world) en [CVR Spawnable](cvr-spawnable).

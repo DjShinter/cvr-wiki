@@ -11,7 +11,7 @@ Les données proviennent de la version actuelle du jeu, qui utilise Unity 6000.3
 
 L’explorateur nécessite JavaScript. Si JavaScript est désactivé, consultez les pages de la [Référence des types](/wasm/api/types/), à raison d’une page par type (par exemple [Physics](/wasm/api/types/unityengine/physics/), avec toutes les surcharges de `Raycast`, `SphereCast` et `OverlapSphere`), ou le fichier JSON `/assets/wasm-api.json`. Pour les props, le [Guide des scripts de props](../prop-scripting.md) propose une synthèse plus courte.
 
-## Signification des indicateurs de disponibilité
+## Signification des indicateurs de disponibilité [#how-to-read-the-badges]
 
 | Indicateur | Signification |
 | --- | --- |
@@ -29,7 +29,7 @@ La liste d’autorisation des composants indique les types de contenu (avatar, p
 
 <BindingsExplorer />
 
-## Répartition des types et des membres par module
+## Répartition des types et des membres par module [#counts-by-module]
 
 | Module | Types | Membres | Membres réservés aux mondes |
 | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ Les énumérations sont transmises sous forme de simples nombres et ne sont donc
 
 Comme en C#, les types imbriqués s’écrivent avec un point (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). Dans les messages d’erreur du jeu, ils s’écrivent avec un trait de soulignement, comme dans `ParticleSystem_MainModule_get_duration_1`.
 
-## Types réservés aux mondes
+## Types réservés aux mondes [#world-only-types]
 
 Tous les membres de ces types fonctionnent uniquement dans les scripts de monde. Dans les props et les avatars, ils restent sans effet.
 
@@ -68,10 +68,10 @@ Tous les membres de ces types fonctionnent uniquement dans les scripts de monde.
 
 De nombreux types partagés possèdent aussi des membres réservés aux mondes. C’est le cas des constructeurs d’objets (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, toutes les surcharges de `new Texture2D` sauf celle à huit arguments), de l’état partagé comme `Physics.gravity` et des accesseurs en écriture de `RenderSettings`, ainsi que de ceux de `AudioSource.priority` et `spatialize`, du rendu direct (`Camera.Render`, les méthodes des tampons de commandes, les constructeurs de `RenderParams`) et du calcul du NavMesh. Les constructeurs de valeurs comme `new MaterialPropertyBlock()`, `new Keyframe(...)` et `new Gradient()` fonctionnent dans les props, tout comme `new PhysicMaterial()`. Les types `Graphics` et `RenderParams` sont également réservés aux mondes, à l’exception de la surcharge à douze arguments de `Graphics.DrawMeshInstanced` et de `RenderParams.lightProbeProxyVolume`, que les props peuvent aussi utiliser (voir [Noms de Unity 2022](unity-surface.md#unity-2022-names)). Pour afficher tous les membres réservés aux mondes, sélectionnez le filtre « World-only members only » dans l’explorateur.
 
-## Types de ChilloutVR
+## Types de ChilloutVR [#chilloutvr-types]
 
 Les entrées CVR correspondent à l’API de ChilloutVR. Elles regroupent `CVR.Player`, `CVR.LocalPlayer` et son `CharacterController`, `CVR.Avatar`, `CVR.AvatarPoint`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, ainsi que `FileStorage`, `WorldPermissions`, `WasmUtils` (espace de noms C# `WasmScripting`) et `Networking` (`WasmScripting` dans Unity, `CVR` dans le jeu compilé). Sous `WasmUtils`, l’explorateur répertorie aussi `IsDestroyed`, `AddWasmBehaviour` et `CrashVM`. Pour appeler `IsDestroyed`, utilisez `obj.IsDestroyed()`. L’appel à `CrashVM` se fait par `CVR.CVRUtils.CrashVM()`, qui arrête tous les scripts du monde ou de la copie concernée du prop ou de l’avatar sur ce client jusqu’au prochain chargement du contenu. `AddWasmBehaviour` est utilisé par `GameObject.AddComponent<T>()` lorsque `T` est un comportement défini par le créateur. Même si l’indicateur indique que le membre fonctionne, cet appel lève une exception dans tous les types de contenu de la version actuelle du jeu (il fonctionne uniquement dans le mode de test du CCK dans Unity). Placez le script sur son objet dans Unity et activez-le avec `enabled`, comme indiqué dans [API non exposées](not-exposed.md#in-the-module-but-not-callable). Les fonctions utilitaires qui ne font jamais appel au jeu, comme `CVRInput`, `BufferWriter` et `BufferReader`, ne figurent pas dans la liste. L’[API de CVR](cvr-bindings.md) couvre l’ensemble de l’API.
 
-## Pages associées
+## Pages associées [#related]
 
 La page [API UnityEngine disponible](unity-surface.md) décrit les membres réservés aux mondes, les limites et les noms de Unity 2022. La page [API non exposées](not-exposed.md) recense les membres manquants et indique lesquels utiliser à leur place. Le [Validateur de scripts](../validator.mdx) vérifie un script complet au regard de cette API.

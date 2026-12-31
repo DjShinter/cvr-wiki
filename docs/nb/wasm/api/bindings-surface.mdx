@@ -11,7 +11,7 @@ Dataene er hentet fra gjeldende spillbuild, som kjører Unity 6000.3.26f1, og fr
 
 Søkeverktøyet krever JavaScript. Uten JavaScript kan du bruke de vanlige sidene i [typereferansen](/wasm/api/types/), som har én side per type. Siden for [Physics](/wasm/api/types/unityengine/physics/) viser for eksempel alle overlastede varianter av `Raycast`, `SphereCast` og `OverlapSphere`. Du kan også bruke JSON-filen på `/assets/wasm-api.json`. Hvis du bare arbeider med propper, gir [veiledningen for propskript](../prop-scripting.md) en kortere oversikt.
 
-## Tilgjengelighetsmerker
+## Tilgjengelighetsmerker [#how-to-read-the-badges]
 
 | Merke | Betydning |
 | --- | --- |
@@ -29,7 +29,7 @@ På tillatelseslisten for komponenter står det hvilke innholdstyper (avatar, pr
 
 <BindingsExplorer />
 
-## Typer og medlemmer per modul
+## Typer og medlemmer per modul [#counts-by-module]
 
 | Modul | Typer | Medlemmer | Medlemmer som bare virker i verdener |
 | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ Enum-typer overføres som vanlige tall og er derfor utelatt fra oversikten. Alle
 
 Nøstede typer skrives med punktum som i C# (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). I feilmeldinger fra spillet står det understrek i stedet, som i `ParticleSystem_MainModule_get_duration_1`.
 
-## Typer for verdensskript
+## Typer for verdensskript [#world-only-types]
 
 Alle medlemmene av disse typene virker bare i verdensskript. I propper og avatarer har kallene ingen virkning.
 
@@ -68,10 +68,10 @@ Alle medlemmene av disse typene virker bare i verdensskript. I propper og avatar
 
 Mange felles typer har også medlemmer som bare virker i verdener. Det gjelder objektkonstruktører (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, alle overlastede varianter av `new Texture2D` unntatt den med åtte argumenter), felles tilstand som `Physics.gravity` og setterne i `RenderSettings`, setterne for `AudioSource.priority` og `spatialize`, direkte gjengivelse (`Camera.Render`, metodene for kommandobuffere, konstruktørene i `RenderParams`) og baking av NavMesh. Konstruktører for verdier som `new MaterialPropertyBlock()`, `new Keyframe(...)` og `new Gradient()` virker i propper, i likhet med `new PhysicMaterial()`. `Graphics` og `RenderParams` er også forbeholdt verdener, med unntak av den overlastede varianten av `Graphics.DrawMeshInstanced` med tolv argumenter og `RenderParams.lightProbeProxyVolume`, som også kan brukes i propper (se [navn i Unity 2022](unity-surface.md#unity-2022-names)). Velg filteret «World-only members only» i søkeverktøyet for å vise alle medlemmer som bare virker i verdener.
 
-## Typer i ChilloutVR
+## Typer i ChilloutVR [#chilloutvr-types]
 
 Radene under CVR utgjør ChilloutVRs API. De omfatter `CVR.Player`, `CVR.LocalPlayer` med `CharacterController`, `CVR.Avatar`, `CVR.AvatarPoint`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, samt `FileStorage`, `WorldPermissions`, `WasmUtils` (C#-navnerommet `WasmScripting`) og `Networking` (`WasmScripting` i Unity, `CVR` i spillbuilden), som også står under CVR. Under `WasmUtils` viser oversikten dessuten `IsDestroyed`, `AddWasmBehaviour` og `CrashVM`. Kall `IsDestroyed` med `obj.IsDestroyed()` og `CrashVM` med `CVR.CVRUtils.CrashVM()`. Sistnevnte stopper alle skript i verdenen din eller i den aktuelle kopien av proppen eller avataren på denne klienten til innholdet lastes inn på nytt. `AddWasmBehaviour` brukes av `GameObject.AddComponent<T>()` når `T` er en av dine egne skriptklasser. Selv om merket sier Fungerer, kaster kallet unntak i alle innholdstyper i gjeldende spillbuild (det virker bare i CCKs testmodus i Unity). Legg skriptet på objektet i Unity og aktiver det med `enabled`, som beskrevet under [Utilgjengelige API-er](not-exposed.md#in-the-module-but-not-callable). Hjelpefunksjoner og typer som aldri kaller spillet, som `CVRInput`, `BufferWriter` og `BufferReader`, står ikke i oversikten. [Vertsfunksjoner i CVR](cvr-bindings.md) dekker hele API-et.
 
-## Relaterte sider
+## Relaterte sider [#related]
 
 [Bindinger for UnityEngine og TMPro](unity-surface.md) forklarer hvilke medlemmer som bare virker i verdener, hvilke begrensninger som gjelder, og navnene i Unity 2022. [Utilgjengelige API-er](not-exposed.md) viser hva som mangler, og hvilke alternativer som finnes. [Skriptvalidatoren](../validator.mdx) kontrollerer et helt skript mot det tilgjengelige API-et.

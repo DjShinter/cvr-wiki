@@ -8,7 +8,7 @@ sourceHash: "51173e6f70c1"
 
 Het spel stelt via `GestureLeft` en `GestureRight` voor elke hand een floatwaarde van `-1` tot en met `6` in. Bij `-1` is de hand open, bij `0` staat de hand neutraal en van `0` tot en met `1` sluit de hand geleidelijk tot een vuist. De waarden `2` tot en met `6` staan achtereenvolgens voor duim omhoog, pistoolgebaar, wijzen, vredesteken en rockgebaar. Welke knoppen of vingerbewegingen een waarde opleveren, verschilt per type controller.
 
-## Gebaarwaarden
+## Gebaarwaarden [#gesture-values]
 
 De CCK gebruikt de volgende waarden en namen voor handgebaren:
 
@@ -25,11 +25,11 @@ De CCK gebruikt de volgende waarden en namen voor handgebaren:
 
 `GestureLeftIdx` en `GestureRightIdx` bevatten dezelfde waarde, afgerond op een geheel getal (zie [Animator-parameters](/avatars/animator-parameters/)). In Lua zijn deze waarden beschikbaar via `Player.Core` (zie [PlayerAPI](/lua/api/player-api#gesture-values)).
 
-## Gebaarherkenning per type controller
+## Gebaarherkenning per type controller [#per-device-behaviour]
 
 In VR kiest het spel voor elke hand een van drie invoerschema's op basis van het type controller. Valve Index-controllers en XR-handtracking gebruiken de buiging van de vingers, Vive-wands en Windows Mixed Reality-controllers gebruiken het trackpad en alle overige controllers, zoals Touch-controllers, volgen het standaardschema.
 
-### Standaardschema voor onder meer Touch-controllers
+### Standaardschema voor onder meer Touch-controllers [#default-touch-style-controllers]
 
 Voor controllers die niet onder Index, handtracking, Vive of Mixed Reality vallen, geldt het standaardschema. Het spel controleert of de duim op de thumbstick of een van de twee actieknoppen rust, of de trekker wordt aangeraakt of ingedrukt en of de greepknop wordt aangeraakt of ingedrukt.
 
@@ -45,7 +45,7 @@ Voor controllers die niet onder Index, handtracking, Vive of Mixed Reality valle
 
 Alle andere combinaties leveren `0` op. Voor een analoge vuist moeten alle drie de invoerbronnen actief zijn. De waarde volgt de as van de greepknop en is onafhankelijk van de stand van de trekker.
 
-### Vive en Windows Mixed Reality
+### Vive en Windows Mixed Reality [#vive-and-windows-mixed-reality]
 
 Het spel leest de trackpadinvoer (`Primary2DAxis`) als een hoek. De sector waarin de duim zich bevindt, bepaalt het gebaar. Binnen de dode zone in het midden van het trackpad (30% van de straal) volgt de analoge vuist de waarde van de trekker. Bij een greepknopwaarde boven `0.5` zonder klik op het trackpad is de gebaarwaarde `-1`.
 
@@ -59,7 +59,7 @@ Het spel leest de trackpadinvoer (`Primary2DAxis`) als een hoek. De sector waari
 | binnen de dode zone, zonder klik | waarde van de trekker | waarde van de trekker |
 | greepknop `> 0.5`, zonder klik | `-1` | `-1` |
 
-### Index en XR-handtracking
+### Index en XR-handtracking [#index-and-xr-hand-tracking]
 
 Het spel vergelijkt de buigwaarden van alle vijf de vingers (van `0` voor gestrekt tot `1` voor volledig gebogen) met de drempels `0.5` en `0.75`.
 
@@ -81,10 +81,10 @@ Bij XR-handtracking volgt het gebaar de tabel zolang zowel skeletinvoer voor geb
 
 In SteamVR is ook de binding `ControllerLockGestures` beschikbaar. Die zet de gebaarwaarden van beide handen vast tot de volgende keer dat de knop wordt ingedrukt.
 
-### Desktopmodus en gamepad
+### Desktopmodus en gamepad [#desktop-and-gamepad]
 
 Houd met de standaardtoetstoewijzingen Left Shift voor de linkerhand of Right Shift voor de rechterhand ingedrukt en druk op een cijfertoets van 1 tot en met 8. De gebaarwaarde is het cijfer min twee. De toets 1 geeft een open hand (`-1`), 2 de neutrale stand (`0`), 3 een gesloten vuist (`1`), 4 duim omhoog, 5 het pistoolgebaar, 6 wijzen, 7 het vredesteken en 8 het rockgebaar. De waarde blijft behouden tot een ander gebaar wordt ingesteld. Shift en 2 zetten de betreffende hand dus terug in de neutrale stand. Houd op een gamepad de linker- of rechterschouderknop ingedrukt en kies een richting op de D-pad. De acht richtingen komen vanaf boven met de klok mee overeen met 1 tot en met 8. Dit is de snelste manier om gebaaranimaties zonder headset te testen.
 
-## Handgebaren bij verborgen avatars
+## Handgebaren bij verborgen avatars [#when-a-viewer-doesnt-see-your-avatar]
 
 Als een andere speler een avatar niet ziet omdat deze geblokkeerd of gefilterd is, nog laadt of vanwege afstand verborgen is, verschijnt in plaats daarvan een [Lookalike](/avatars/lookalikes) of de vervangende figuur. Geen van beide leest `GestureLeft` of `GestureRight` uit. Ze nemen de vingerpose van de avatar over via netwerk-IK. Het resultaat van gebaaranimaties en vingertracking is dus zichtbaar zolang de client van de andere speler vingergegevens ontvangt. Daarvoor moet de speler binnen diens gezichtsveld en dichtbij genoeg zijn. Bij een avatar die vanwege afstand of rangorde verborgen is en als Lookalike wordt weergegeven, vraagt de client alleen lichaamsgegevens op, waardoor de vingers de bewegingen niet meer volgen.

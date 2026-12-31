@@ -11,13 +11,13 @@ De component CVR Damage Raycaster voert voor elk nieuw deeltje van het deeltjess
 
 De component vereist [Damage](damage) en een [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) op hetzelfde GameObject. Unity voegt beide automatisch toe.
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
 |---|---|---|---|
 | `onlyCoverFromEmitter` | `bool` | `false` | Aan: elke straal is slechts zo lang als de afstand die nodig is om het deeltje te bereiken. Uit: de stralen hebben een onbeperkt bereik. Schakel deze instelling in voor kegelvormige patronen waarbij de stralen niet verder mogen reiken dan de deeltjes. |
 
-## Gedrag
+## Gedrag [#behaviour]
 
 Elk frame doorloopt de raycaster de volgende stappen:
 
@@ -31,10 +31,10 @@ Elke client voert eigen raycasts uit. De client van elke speler bepaalt daardoor
 
 Schakel in de spelinstellingen de experimentele gizmo's in en activeer het type Damage Raycaster om de stralen te zien. Stralen die een doel raken dat schade oploopt, zijn rood. De overige stralen zijn wit. Bij de trefpunten verschijnen de schadegetallen.
 
-### Limiet op raycasts
+### Limiet op raycasts [#rate-limiting]
 
 Een raycaster voert maximaal 20 raycasts in één burst uit en daarna ongeveer 20 raycasts per seconde. Deeltjes die ontstaan terwijl dat budget is opgebruikt, leveren geen raycast op. Een deeltjessysteem dat sneller deeltjes spawnt, brengt daardoor minder schade toe dan het aantal deeltjes doet vermoeden.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) en [Object Health](object-health).

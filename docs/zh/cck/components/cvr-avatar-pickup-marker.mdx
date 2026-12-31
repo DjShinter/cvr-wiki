@@ -9,19 +9,19 @@ CVR Avatar Pickup Marker 用于在世界中标记可供玩家预览并切换 ava
 
 <Badge text="已列入白名单（世界）" variant="success" /> <Badge text="已弃用" variant="caution" />
 
-## 弃用与转换
+## 弃用与转换 [#status]
 
 自 CCK 4.0.2 起，Add Component 菜单中已隐藏此组件，其 Inspector 会在 Convert to CVRContentPlacard 按钮旁显示弃用警告。点击按钮后会添加 CVR Content Placard（如果已有该组件则直接使用），将内容类型设为 Avatar 并沿用同一 GUID，然后移除标记组件。转换操作支持撤销和同时编辑多个对象。
 
 已经放置的标记仍能正常使用。游戏会为每个标记在同一 GameObject 上添加对应 avatar 的 CVR Content Placard，玩家实际看到并使用的是展示牌，标记组件的方法也会作用于该展示牌。
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 说明 |
 |--------------|----------|-------------|
 | `avatarGuid` | `string` | 要展示的 avatar 的 GUID。 |
 
-## 方法
+## 方法 [#methods]
 
 | 名称 | 说明 |
 |------|-------------|
@@ -33,6 +33,6 @@ CVR Avatar Pickup Marker 用于在世界中标记可供玩家预览并切换 ava
 通过 Unity 事件调用时，`ShowAvatarDetailsPage()` 和 `ChangeAvatar()` 各自每 3 秒最多生效一次。此限制由世界中的所有展示牌和标记共享。
 :::
 
-## 相关组件
+## 相关组件 [#related]
 
 参见 [CVR Content Placard](cvr-content-placard)、[Spawnable Pickup Marker](spawnable-pickup-marker) 和 [CVR Portal Marker](cvr-portal-marker)。

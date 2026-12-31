@@ -10,7 +10,7 @@ Tumatakbo ang script ng prop sa bawat client kung saan naka-load ang prop at pin
 
 Sinuri ang lahat ng nasa pahinang ito sa kasalukuyang build ng laro (public-scripting 2026-12-31, build 27800895) at CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86). Pareho ang set ng mga tawag na magagamit sa mga script ng avatar at prop, pero walang itinatakdang may-ari para sa mga script ng avatar ang kasalukuyang build ng laro. Kaya halos lahat ng tawag sa Unity mula sa avatar ay naglalabas ng exception (`Debug.Log*`, `Object.ToString` at `Object.GetHashCode` lamang ang gumagana), at mga getter lamang ng CVR, `Networking` at `WasmUtils.GetOwnerContext` ang tumatakbo (tingnan ang [Mga object na maaaring gamitin ng script](/wasm/permissions/)).
 
-## May-ari ng prop
+## May-ari ng prop [#who-owns-a-prop]
 
 Tinutukoy ng `WasmUtils.GetOwnerContext()` kung saang client tumatakbo ang bawat kopya.
 
@@ -23,7 +23,7 @@ Pinapatakbo ng bawat kopya ang `Start`, `Update` at iba pang event, at puwedeng 
 
 Itinatakda ang may-ari kapag nag-load ang isang kopya at hindi na ito nagbabago habang tumatakbo ang kopya. Mahalaga ito kapag umalis ang nag-spawn.
 
-## Pag-alis ng nag-spawn
+## Pag-alis ng nag-spawn [#when-the-spawner-leaves]
 
 Inaalis ng laro ang mga prop ng manlalaro kapag iniutos ito ng server. Kung nananatili ang prop matapos umalis ang nag-spawn nito, patuloy na tumatakbo ang mga natitirang kopya bilang `Other`. Walang kopyang nagiging may-ari, hindi na tumatakbo sa anumang client ang code na nangangailangan ng may-ari, at ang `GetSpawner()` ay nagbabalik ng manlalarong katumbas ng `null` sa paghahambing. Natatanggap pa rin ng mga kopya ang `OnPlayerLeft` na may reference sa nag-spawn, kaya rito maaaring patigilin ang prop o itago ang mga kontrol na wala nang epekto.
 
@@ -49,7 +49,7 @@ public partial class SpawnerLeft : WasmBehaviour
 }
 ```
 
-## Mga gumagana sa prop
+## Mga gumagana sa prop [#what-works-in-a-prop]
 
 Ang mga getter at read-only na method ang ginagamit sa pagbasa. Gumagana ang mga ito sa anumang object sa scene maliban sa mga prefab asset. Ang mga setter at method na may binabago naman ay gumagana lamang sa mga object sa loob ng sariling prop, at naglalabas ng exception sa ibang object. Nako-compile at nalo-load sa prop ang isang tawag na para lamang sa world, pero wala itong epekto. Nagbabalik ito ng `0`, `false`, walang-lamang value, o object na hindi `null` pero pumapalya sa unang paggamit, nang walang exception o linya sa log. Para sa bawat member na may sariling badge, tingnan ang mga pahina ng bawat type sa [Reperensiya ng mga type](/wasm/api/types/).
 
@@ -76,7 +76,7 @@ Gumagana rin ang mga overload na tumatanggap ng ray. Parehong available ang `Phy
 
 Wala sa talahanayan ang `Player.GetUserId()` dahil nakadepende sa world ang sagot nito. Nagbabalik lamang ito ng tunay na mga user ID kapag pinayagan nang gamitin ang mga iyon sa kasalukuyang world, at ID na puro zero sa ibang pagkakataon.
 
-## Pagpuntirya mula sa view ng manlalaro
+## Pagpuntirya mula sa view ng manlalaro [#aim-from-the-players-view]
 
 Gumagana sa mga prop ang `Camera.main` at ibinabalik nito ang pangunahing camera ng laro, na siyang view ng lokal na manlalaro. Ginagamit ito ng laro sa pagpuntirya ng sariling desktop pointer, at sa desktop ay dumadaan sa crosshair ang forward vector nito. Nasa labas ng sariling prop ang camera, kaya maaaring basahin ang `transform.position` at `transform.forward`, pero ang pagtatakda ng anumang value rito ay naglalabas ng exception.
 
@@ -106,7 +106,7 @@ bool GetAim(out Vector3 origin, out Vector3 forward)
 }
 ```
 
-## Pagbasa ng mga click sa desktop at VR
+## Pagbasa ng mga click sa desktop at VR [#read-clicks-on-desktop-and-in-vr]
 
 Sa desktop, nakatalaga sa Interact ang kaliwang button ng mouse at sa Grab ang kanang button sa mga default na binding ng laro. Mula sa mga input na iyon nakukuha ang `CVRInput.InteractRight` at `CVRInput.GripRight`, pati ang mga bit na `CVRButton.InteractRight` at `CVRButton.GripRight`. Sa VR, mula naman sa trigger at grip ng kanang controller ang parehong mga field. Nakakatanggap ang bawat script, kabilang ang sa mga prop, ng mga bagong value ng `CVRInput` nang isang beses sa bawat input frame.
 
@@ -122,7 +122,7 @@ Walang flag ang `CVRInput` na nagsasaad na may nakabukas na menu o may tina-type
 
 Walang epekto sa prop ang `UnityEngine.Input.GetMouseButton` at palagi itong nagbabalik ng `false`.
 
-## Paggamit ng raycast mula sa prop
+## Paggamit ng raycast mula sa prop [#raycasting-from-a-prop]
 
 Pinagsasama-sama ng halimbawang ito ang mga naunang paraan. Ang kopya lamang ng nag-spawn ang nagpoproseso ng input, mula sa view ang puntirya, at sinusuri ang bawat hit bago sundan ng script ang hierarchy.
 
@@ -178,13 +178,13 @@ Para sa mga di-karaniwang sitwasyon ang pagsusuri ng saklaw. Sa kasalukuyang bui
 
 May ilang creator ng prop na nag-uulat ng mga error sa access kapag ginagamit ang transform ng manlalaro o game object na natamaan ng raycast. Hindi naglalabas ng ganoong error ang kasalukuyang build ng laro kapag nagbabasa ng value, kaya kung lumabas ito, suriin kung may binabago ang tawag. Kung na-destroy ang object matapos itong matamaan, `NullReferenceException` naman ang lalabas.
 
-## Pag-sync ng state at mga manlalarong sumali kalaunan
+## Pag-sync ng state at mga manlalarong sumali kalaunan [#syncing-state-and-late-joiners]
 
 Hiwalay sa networking ng script ang sariling sistema ng pag-sync ng prop ng laro at walang gastos dito ang script. Bago umasa rito para maipasa ang paggalaw na ginagawa ng script, subukan ito gamit ang dalawang client. Kung kailangang makita ng ibang manlalaro ang posisyon ng prop, puwede ring ipadala mismo ang posisyon gamit ang `Networking`.
 
 Anumang iba pang desisyon ng script (isang napili, score, pagkakasunod-sunod) ay nananatili sa isang client hanggang maipadala ito gamit ang `Networking.SendMessage`. May sariling budget ang bawat na-spawn na prop na 8 KB/s na tuloy-tuloy na rate, 32 KB na burst at 256 KB na queue, at sa mga kopya lamang ng mismong na-spawn na prop nakakarating ang mga mensahe nito. Walang muling ipinapadalang mensahe. Walang matatanggap na mga naunang mensahe ang isang client na nag-load ng prop kalaunan, kaya sa `Start`, ipahingi sa nag-spawn ang kasalukuyang state mula sa kopyang nahuling nag-load. Sa kopya ng nag-spawn, tanggapin ang mga kahilingan at sagutin ang nagpadala ng mga ito. May kumpletong halimbawa ng prop sa [Networking](networking.md#late-joiners), at ang [Dice Roller](/wasm/examples/prop/dice-roller/) ay gumagamit ng parehong paraan sa mas malaking script.
 
-## Bakit walang epekto ang tawag at walang abiso?
+## Bakit walang epekto ang tawag at walang abiso? [#why-a-call-silently-does-nothing]
 
 Suriin ang mga posibleng sanhi sa sumusunod na pagkakasunod-sunod.
 
@@ -196,13 +196,13 @@ Suriin ang mga posibleng sanhi sa sumusunod na pagkakasunod-sunod.
 
 Para sa mga sanhi na may kinalaman sa pag-build, tingnan ang [Pag-aayos ng problema](/wasm/troubleshooting/).
 
-## Gastos sa bawat frame
+## Gastos sa bawat frame [#cost-per-frame]
 
 May 2 hanggang 50 ms bawat tawag ang script ng prop mula sa 500 ms na budget na nadaragdagan ng 50 ms bawat segundo (tingnan ang [Mga limitasyon](/wasm/limits/)). Bawat paggamit ng member ng Unity ay isang tawag sa laro, kabilang ang bawat getter ng `RaycastHit`, kaya basahin nang isang beses ang `hit.point` sa isang lokal na variable. Nag-a-allocate ng bagong array sa bawat tawag ang `Physics.OverlapSphere`, `OverlapBox` at `OverlapCapsule` at walang NonAlloc na variant ang mga ito rito, kaya kung maaari, patakbuhin ang mga ito gamit ang timer sa halip na sa bawat frame. Kung kailangan ng maraming hit sa bawat frame, gumagana ang `RaycastNonAlloc`, `SphereCastNonAlloc`, `BoxCastNonAlloc` at `CapsuleCastNonAlloc`.
 
 I-cache ang `Camera.main`, `LocalPlayer.PlayerObject` at viewpoint, pero kunin muli ang mga ito kada isa o dalawang segundo, dahil maaaring magbago ang pangunahing camera kapag lumipat ang manlalaro sa desktop o VR. May karagdagang detalye sa [Bilis ng mga WASM script](/wasm/performance/).
 
-## Pagsubok sa script ng prop
+## Pagsubok sa script ng prop [#testing-a-prop-script]
 
 Sa test mode ng CCK sa editor, tumatakbo bilang may-ari ang bawat script. Ang `GetOwnerContext()` ay palaging nagbabalik ng `Self` doon, kaya hindi kailanman tumatakbo ang code para sa ibang kopya. Subukan ang mga bahaging iyon sa laro gamit ang naka-upload na prop at pangalawang client na may ibang account sa parehong instance. Kailangang kaibigan ng unang account ang pangalawang account, o naka-set sa Show ang filter nito na Scripts para sa mga prop, dahil sa default na filter, walang kopya ng script ng prop ang client ng ibang manlalarong hindi kaibigan.
 
@@ -212,6 +212,6 @@ Sa test mode ng CCK sa editor, tumatakbo bilang may-ari ang bawat script. Ang `G
 
 Isulat sa log ang `WasmUtils.GetOwnerContext()` sa `Start` na may tag, upang makita sa `Player.log` ng bawat client kung aling kopya iyon.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Nasa [Mga halimbawa sa context ng prop](/wasm/examples/prop/) ang mga dapat gawin at iwasan na may mga halimbawa. Maaaring hanapin ang bawat member sa [Saklaw ng mga Binding](/wasm/api/bindings-surface/). Saklaw ng [Networking](networking.md) ang mga mensahe sa pagitan ng mga kopya, at may paliwanag para sa mga assistant sa pag-code sa [Pagsulat ng Script sa Tulong ng AI](/wasm/ai-assisted-authoring/).

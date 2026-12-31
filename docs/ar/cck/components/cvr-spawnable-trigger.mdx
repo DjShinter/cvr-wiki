@@ -11,7 +11,7 @@ sourceHash: "53ab6abc84a4"
 
 يتطلّب حيّز التشغيل وجود مكوّن CVR Spawnable على GameObject نفسه أو كائن يعلوه في التسلسل الهرمي، ويحدّد قيم المزامنة بحسب فهارسها في قائمة `syncValues` لذلك المكوّن.
 
-## الحقول
+## الحقول [#fields]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
@@ -27,7 +27,7 @@ sourceHash: "53ab6abc84a4"
 | `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | فارغ | في الوضع المتقدّم، المهام التي تنفّذ في كل إطار ما دام المؤشّر داخل الحيّز. |
 | `sampleDirection` | `SampleDirection` | `XPositive` | المحور الذي تستخدمه مهام البقاء من نوع `SetFromPosition`: ‏`XPositive`، و`XNegative`، و`YPositive`، و`YNegative`، و`ZPositive`، و`ZNegative`. |
 
-### مهام دخول المؤشّر وخروجه
+### مهام دخول المؤشّر وخروجه [#enter-and-exit-tasks]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
@@ -37,7 +37,7 @@ sourceHash: "53ab6abc84a4"
 | `holdTime` | `float` | `0` | مدة بقاء المؤشّر المطلوبة قبل تنفيذ المهمة بالثواني. |
 | `updateMethod` | `UpdateMethod` | `Override` | يضبط `Override` (1) القيمة، ويغيّرها `Add` (2) و`Subtract` (3) بمقدار `settingValue`، ويبدّل `Toggle` (4) بين `0` و`settingValue`، وينسخ `SetFromPointer` (5) قيمة المؤشّر `value`. |
 
-### مهام بقاء المؤشّر في الحيّز
+### مهام بقاء المؤشّر في الحيّز [#stay-tasks]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
@@ -46,7 +46,7 @@ sourceHash: "53ab6abc84a4"
 | `maxValue` | `float` | `1` | الحدّ الأعلى في `SetFromPosition`. |
 | `updateMethod` | `UpdateMethod` | `SetFromPosition` | يستوفي `SetFromPosition` (1) القيمة بين الحدّين بحسب موضع المؤشّر على امتداد `sampleDirection`، ويغيّر `Add` (2) و`Subtract` (3) القيمة بمقدار `minValue` في الثانية، ويعتمد `SetFromDistance` (4) على مدى قرب المؤشّر، وينسخ `SetFromPointer` (5) قيمة المؤشّر `value`. |
 
-## السلوك
+## السلوك [#behaviour]
 
 تقرأ اللعبة شكل حيّز التشغيل مرّة واحدة عند بدء تشغيله. إذا وُجد مكوّن Collider على GameObject، يأخذ الحيّز شكله، ويُعطّل المكوّن Collider ما لم يوجد مكوّن آخر على GameObject قد يحتاج إليه (انظر [الأشكال](/cck/components/cvr-pointer#shapes)). وفي غيابه يُستخدم الصندوق المحدّد بالحقلين `areaOffset` و`areaSize`. بعد ذلك يظهر مكوّن حيّز التشغيل نفسه معطّلًا داخل اللعبة، لذا يجري تشغيل الحيّز وإيقافه بتفعيل GameObject وتعطيله، كما توضّح صفحة [CVR Pointer](/cck/components/cvr-pointer#switching-pointers-and-triggers-on-and-off).
 
@@ -56,7 +56,7 @@ sourceHash: "53ab6abc84a4"
 
 في غياب المرشّح، يفعّل أي مؤشّر حيّز التشغيل، بما في ذلك المؤشّرات التي تضيفها اللعبة إلى كل أفاتار والمؤشّرات الموجودة على العنصر نفسه، إذ يقبلها هذا المكوّن دائمًا. يُحتسب كل مؤشّر وحيّز تشغيل نشط على العنصر ضمن حدّه البالغ 64. تشرح صفحة [CVR Pointer](/cck/components/cvr-pointer) مؤشّرات الأفاتار التي تنشئها اللعبة والحدود والإعدادات التي توقّفت عن العمل عندما حلّ هذا النظام محل مكوّنات Collider في Unity في الإصدار 2026r181.
 
-## العميل الذي يغيّر القيمة
+## العميل الذي يغيّر القيمة [#which-client-changes-the-value]
 
 تغيّر المهمة قيمة المزامنة على عميل واحد، ثم تنقل مزامنة العنصر القيمة الجديدة إلى الجميع. لتفادي تطبيق التلامس نفسه لدى كل عميل، لا يطبّق العميل المهمة إلا إذا كان على الأرجح صاحب سلطة التحكّم في العنصر.
 
@@ -71,6 +71,6 @@ sourceHash: "53ab6abc84a4"
 
 في المحرّر، يظهر حيّز التشغيل المحدّد على هيئة صندوق سماوي اللون (أو كرة إذا اقتصرت مهام البقاء على `SetFromDistance`)، مع أسهم تبيّن اتجاه أخذ العيّنات.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
 انظر أيضًا [CVR Spawnable](cvr-spawnable) و[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) و[CVR Pointer](cvr-pointer).

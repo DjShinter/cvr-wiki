@@ -11,7 +11,7 @@ CVR Asset Info speichert die Upload-GUID (`objectId`) eines Avatars, einer Welt 
 
 Das CCK kennzeichnet die Komponente als veraltet und blendet sie im Menü Add Component aus. Sie bleibt jedoch erforderlich. CVR Avatar, CVR World und CVR Spawnable fügen sie ihrem GameObject hinzu und legen den Typ fest. Pro GameObject ist nur eine solche Komponente zulässig.
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Beschreibung |
 |------|------|-------------|
@@ -24,20 +24,20 @@ Das CCK kennzeichnet die Komponente als veraltet und blendet sie im Menü Add Co
 
 Das Spiel berücksichtigt die gespeicherte CCK-Version, um die Kompatibilität mit älteren Inhalten zu gewährleisten. Beispielsweise werden bei den Aktionen Teleport Player und Delete Game Object von [CVR Interactable](cvr-interactable), die mit älteren CCK-Versionen erstellt wurden, die anderweitig wiederverwendeten Felder zurückgesetzt. Im Build mit Skripting-Unterstützung können Lua-Skripte `type`, `objectId`, `unityVersion` und `cckVersion` lesen.
 
-## Inspector
+## Inspector [#inspector]
 
 Solange keine Verknüpfung besteht, lässt sich eine ID in das Textfeld eingeben oder einfügen und mit der Komponente verknüpfen. Ein Warnhinweis erläutert die Auswirkungen der Verknüpfung. Die ID wird nur akzeptiert, wenn sie sich als GUID interpretieren lässt.
 
 Nach der Verknüpfung zeigt der Inspector die aktuelle GUID sowie die Schaltflächen Detach (mit Bestätigungsabfrage) und Copy an. Beim Trennen wird `objectId` geleert, der bisherige Wert bleibt aber zur Bearbeitung im Textfeld erhalten. Copy kopiert die GUID in die Zwischenablage, etwa um dasselbe Asset aus einem anderen Projekt erneut hochzuladen.
 
-## Warum lehnt das Build-Panel die GUID ab?
+## Warum lehnt das Build-Panel die GUID ab? [#when-the-build-panel-refuses-the-guid]
 
 Meldet die Inhalts-API, dass die verknüpfte GUID nicht verwendet werden kann, zeigt das Build-Panel anstelle der Inhaltsdetails eine Fehlermeldung mit einer Schaltfläche zum Trennen der Verknüpfung an. Seit CCK 4.0.3-Preview.2-WASM unterscheidet die Meldung zwischen zwei Fällen. Wurde der zugehörige Inhalt gelöscht, weist die Meldung auf die gelöschte GUID hin und empfiehlt, die Verknüpfung für einen Upload als neuer Inhalt zu trennen. Andernfalls meldet sie, dass die GUID nicht zum angemeldeten Konto gehört und ein Wechsel zum Besitzerkonto oder das Trennen der Verknüpfung erforderlich ist.
 
-## GUID eines Assets ermitteln
+## GUID eines Assets ermitteln [#finding-your-assets-guid]
 
 Im Hub lassen sich unter My Content über die Verwaltung des jeweiligen Asset-Typs die GUIDs aller hochgeladenen Inhalte einsehen.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Siehe [CVR Avatar](cvr-avatar), [CVR World](cvr-world) und [CVR Spawnable](cvr-spawnable).

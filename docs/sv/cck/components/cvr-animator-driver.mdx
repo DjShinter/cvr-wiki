@@ -11,7 +11,7 @@ CVR Animator Driver för över värden från 16 flyttalsfält till parametrar i 
 
 Varje post i Inspector har fälten Animator, Parameter som väljs från den aktuella kontrollern, och Value som är det fält som animeras. Listan rymmer högst 16 poster.
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Beskrivning |
 |-------------------------|------------------|-------------|
@@ -20,7 +20,7 @@ Varje post i Inspector har fälten Animator, Parameter som väljs från den aktu
 | `animatorParameters` | `List<string>` | Parameternamn för respektive fält. Fältet hoppas över om namnet är `-none-` eller tomt. Listan hålls lika lång som `animators`. |
 | `animatorParameterType` | `List<int>` | Parametertyp för respektive fält, som fylls i av redigeraren utifrån målkomponentens Animator Controller: `0` Float, `1` Int (avrundas till närmaste heltal), `2` Bool (`value > 0.5`), `3` Trigger (utlöses när `value > 0.5`). `-1` anger ett ogiltigt fält. |
 
-## Beteende
+## Beteende [#behaviour]
 
 Varje fält skriver sitt värde till målet när värdet ändras. Kontrollen sker varje bildruta och direkt efter att en animation har ändrat fälten. Från början behandlas fälten som om `0` redan hade skrivits. Ett fält som ligger kvar på `0` skriver därför ingenting, och ett Trigger-fält utlöses varje gång värdet ändras till något över `0.5`.
 
@@ -28,6 +28,6 @@ Ett fält hoppas över så länge dess Animator-komponent saknas, är inaktivera
 
 Om målet är Animator-komponenten på den lokala spelarens avatar behandlas värdet som andra ändringar av avatarparametrar. Skrivskyddade parametrar (spelets kärnparametrar i [Animator-parametrar](/avatars/animator-parameters) och parametrar som styrs av animationskurvor) behåller sina värden, medan synkroniserade parametrar når andra spelare (se [Skrivning till parametrar](/avatars/parameter-setters)). Till övriga Animator-komponenter, även på andra spelares avatarer på den lokala klienten, skrivs värdet direkt, med undantag för Float- och Int-parametrar som styrs av en animationskurva. Komponenten körs på varje klient som har innehållet, så varje spelares kopia styr sina egna Animator-komponenter.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 Se [CVR Parameter Stream](cvr-parameter-stream) och [CVR Texture Property Parser](cvr-texture-property-parser).

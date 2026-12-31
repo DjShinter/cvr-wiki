@@ -12,14 +12,14 @@ Naglalagay ang Content Placard ng card sa world na nagpapakita ng avatar, prop, 
 
 Dumating ang component sa CCK 4.0.2 bilang kapalit ng [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) at [Spawnable Pickup Marker](spawnable-pickup-marker), na hindi na inirerekomendang gamitin. May button sa Inspector ng bawat marker para i-convert ito sa placard. Prefab ng laro ang card. Ang GameObject ang nagtatakda lamang ng puwesto nito at ng ipapakitang content. Makikita ang sakop ng card sa scene gizmo, na isang magentang frame na 1 x 1.5 unit na may pivot sa gitna ng ibabang gilid.
 
-## Mga field
+## Mga field [#fields]
 
 | Field | Uri | Default | Paglalarawan |
 |---------------|-----------------------|----------|----------------------------------------------------------------------|
 | `contentType` | `PlacardContentType` | `Avatar` | Uri ng content na tinutukoy ng `guid`. Label sa Inspector: Content Type. |
 | `guid` | `string` | walang laman | GUID ng content na ipapakita. Nagpapakita ng error ang Inspector kapag hindi valid na GUID ang value. |
 
-### PlacardContentType
+### PlacardContentType [#placardcontenttype]
 
 | Value | Kahulugan |
 |-----------|----------------------|
@@ -29,7 +29,7 @@ Dumating ang component sa CCK 4.0.2 bilang kapalit ng [CVR Avatar Pickup Marker]
 | `Group` | Group |
 | `Profile` | Profile ng user |
 
-## Mga public na method
+## Mga public na method [#public-methods]
 
 Maaaring tawagin ang mga ito mula sa Unity Events, gaya ng sa UI button o Method Call ng [CVR Interactable](cvr-interactable).
 
@@ -44,7 +44,7 @@ Maaaring tawagin ang mga ito mula sa Unity Events, gaya ng sa UI button o Method
 | `PrimaryAction()` | Isinasagawa ang pangunahing aksiyon ng card para sa lokal na manlalaro, na parang pinindot at kinumpirma ng manlalaro ang pangunahing button nito. |
 | `OpenDetails()` | Binubuksan ang pahina ng mga detalye ng ipinapakitang content sa menu ng lokal na manlalaro. |
 
-## Hitsura at interaksiyon sa card
+## Hitsura at interaksiyon sa card [#what-players-see]
 
 Nilo-load ng card ang content at ipinapakita ang larawan, pangalan at isang linya sa ilalim nito ("by" at pangalan ng creator, o mga pronoun o rank para sa profile). May bilugang label para sa uri ng content at isa pang label na Public, Shared o Private para sa mga avatar, prop at world, o ang join mode (Open, Request, Invite o Locked) at bilang ng miyembro para sa group. Sa kasalukuyang build ng laro, walang ikalawang label ang profile card. Sa linya lamang sa ilalim ng pangalan makikita ang mga pronoun, o ang rank kung walang pronoun. Kung hindi ma-load ang content, nakalagay sa card ang "Content unavailable" at "Failed to load".
 
@@ -52,7 +52,7 @@ Kapag pinapayagang gamitin ng manlalaro ang content, may pangunahing button at b
 
 Kapag tinawag mula sa Unity Event, nilalaktawan ng `PrimaryAction()` at `OpenDetails()` ang confirmation at wala silang ginagawa hangga't hindi pa naka-load ang card. Bawat isa ay gumagana nang hanggang isang beses kada tatlong segundo, na magkasamang binibilang sa lahat ng placard at marker. Kasama rin sa limitasyon para sa mga detalye ang mga aksiyong Display Detail Page ng [CVR Interactable](cvr-interactable).
 
-## Pag-load at pag-update ng card
+## Pag-load at pag-update ng card [#behaviour]
 
 Kapag nag-load ang world, inilalagay ng laro ang placard card bilang child ng GameObject at pinupunan ito batay sa `contentType` at `guid`. Walang ginagawa ang mga method sa editor, kaya subukan ang mga placard sa laro.
 
@@ -60,6 +60,6 @@ Habang nilo-load pa ng card ang naunang content, tinatanggihan ang pagbabago at 
 
 Kapag nanatiling naka-disable ang GameObject nang humigit-kumulang 67 segundo, inaalisan ng laman ang card upang mapalaya ang data nito. Sa muling pag-enable, pinupunan ulit ang card gamit ang naka-save na uri ng content at GUID.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tingnan ang [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) at [CVR Portal Marker](cvr-portal-marker).

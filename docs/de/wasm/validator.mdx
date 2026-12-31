@@ -12,7 +12,7 @@ Die API-Daten umfassen die Bindungen des aktuellen Spiel-Builds (Unity 6000.3.26
 
 <ScriptValidator />
 
-## Auswertung der Ergebnisse
+## Auswertung der Ergebnisse [#reading-the-result]
 
 Die drei Karten oben zeigen jeweils, ob das Skript in einer Welt, einem Prop oder einem Avatar funktioniert. Jede Karte enthält die Begründungen für das Ergebnis. Ein Klick auf eine Begründung setzt den Cursor in die betreffende Zeile. Der gewählte Modus bestimmt, was als Fehler gilt. Auto berücksichtigt alle drei Inhaltstypen und meldet nur Probleme als Fehler, die den Build oder das Laden des Skripts verhindern. Sobald der Einsatzort feststeht, lässt sich mit World, Prop oder Avatar jedes Problem für den gewählten Inhaltstyp als Fehler anzeigen.
 
@@ -26,7 +26,7 @@ Die drei Karten oben zeigen jeweils, ob das Skript in einer Welt, einem Prop ode
 
 Beim Verweilen des Mauszeigers über einem API-Element zeigt der Editor dessen Art, drei Kennzeichnungen zur Verfügbarkeit, eine verständliche Beschreibung der Zugriffsprüfung, die Positivliste der Komponente und einen Link zur entsprechenden Unity-Dokumentation an. Mit Strg+Leertaste oder durch Eingabe eines Punkts lassen sich Vorschläge für gebundene API-Elemente anzeigen. Die Tabelle unter dem Editor führt alle im Skript verwendeten API-Elemente mit denselben Kennzeichnungen auf.
 
-## Prüfumfang
+## Prüfumfang [#what-it-checks]
 
 Jede Diagnose hat eine feste ID, die auch andere Tools verwenden, wenn sie dieselben Prüfungen ausführen.
 
@@ -57,7 +57,7 @@ Jede Diagnose hat eine feste ID, die auch andere Tools verwenden, wenn sie diese
 
 Um die verwendeten APIs zu ermitteln, leitet der Validator die Typen von Variablen aus Deklarationen, Parametern, Feldern, Eigenschaften, `foreach`-Schleifen, Ausdrücken wie `var x = new T()` und `GetComponent<T>()` sowie den Rückgabetypen von CVR-Methoden ab. Er verfolgt Zugriffsketten wie `hit.collider.attachedRigidbody` und sucht API-Elemente auch in gebundenen Basistypen. Dadurch lässt sich `camera.transform` als `Component.transform` erkennen. Lese- und Schreibzugriffe auf Eigenschaften werden getrennt ausgewertet, da dafür häufig unterschiedliche Zugriffsprüfungen gelten.
 
-## Einschränkungen
+## Einschränkungen [#limitations]
 
 Die C#-Compilerfehler (IDs mit `CS` sowie `WASM`-IDs vom Quellcodegenerator des CCK) stammen aus einer tatsächlichen Kompilierung mit dem WASM-Modul des CCK. Dabei werden auch Überladungen, Argumenttypen und Einschränkungen für generische Typparameter geprüft. Die ChilloutVR-Prüfungen (IDs mit `CVR`) berücksichtigen jeweils nur ein Skript. Deshalb erscheinen Typen aus anderen Skripten im Editor als unbekannt, während sich über die API mehrere Dateien zugleich einreichen lassen. Kann der Validator den Typ eines Ausdrucks nicht bestimmen, etwa bei LINQ-Ketten oder den meisten Methodenrückgaben von Unity-Typen, endet die Auswertung der Zugriffskette an dieser Stelle ohne Meldung oder spekulative Typzuordnung.
 
@@ -65,17 +65,17 @@ Unity-Werttypen wie `Vector3`, `Quaternion` und `Color` sind im Skript selbst im
 
 Konstruktoren werden wie andere API-Elemente geprüft, sodass der Validator `new Material(...)` oder `new GameObject()` in einem Prop-Skript als wirkungslos meldet. Ein parameterloses `new` für einen Werttyp wie `Vector3` löst keinen Spielaufruf aus und wird deshalb auch nicht gemeldet.
 
-## Weitergabe eines Skripts
+## Weitergabe eines Skripts [#sharing-a-script]
 
 Nach einer Änderung im Editor enthält die Seitenadresse das Skript, sodass sich über die Adresse jederzeit derselbe Stand wieder öffnen lässt. Die Schaltfläche Copy link kopiert die Adresse in die Zwischenablage. Das Skript liegt komprimiert im Teil der Adresse nach `#`.
 
 Über `?example=<key>` lässt sich ein Beispiel direkt öffnen. Als Schlüssel sind `hello`, `counter`, `animator`, `notepad`, `netcounter`, `clicker`, `idle`, `visual-novel`, `turn-based`, `rpg`, `networked-rpg`, `avatar-toggle`, `prop-dice` und `bad` vorgesehen. Bei Beispielen für Avatare und Props wird zugleich der passende Inhaltstyp ausgewählt. So öffnet `/wasm/validator?example=rpg` das Grundgerüst für ein Einzelspieler-Rollenspiel.
 
-## Keine Speicherung der Skripte
+## Keine Speicherung der Skripte [#your-scripts-are-not-stored]
 
 Jedes im Validator geprüfte Skript wird zur Kompilierung an den Server von cvr.wiki gesendet. Dort wird es im Arbeitsspeicher kompiliert und zusammen mit der Antwort verworfen. Skripte und Ergebnisse werden weder gespeichert noch protokolliert.
 
-## API für KI-Clients
+## API für KI-Clients [#api-for-ai-clients]
 
 KI-Assistenten und Coding-Agenten können dieselben Prüfungen ausführen, sofern sie cvr.wiki erreichen. Viele KI-Sandboxen beschränken den Zugriff auf eine feste Liste von Websites. In diesem Fall sollte der Assistent das Skript bereitstellen und darum bitten, es in den obigen Validator einzufügen. Alternativ lässt sich `cvr.wiki` in den Einstellungen des Assistenten freigeben oder der MCP-Server als Connector hinzufügen.
 
@@ -100,6 +100,6 @@ curl -s https://cvr.wiki/api/validate \
   -d '{"target":"prop","code":"using WasmScripting; public partial class Hello : WasmBehaviour { void Start() { UnityEngine.Debug.Log(\"hi\"); } }"}'
 ```
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Die [Übersicht der API-Bindungen](api/bindings-surface.mdx) führt alle gebundenen Typen und API-Elemente mit denselben Kennzeichnungen auf. [Compilerfehler und Debugging](errors-and-debugging.md) und [Fehlerbehebung](troubleshooting.md) helfen bei der weiteren Fehlersuche. Die Grundlagen für die Prüfungen sind unter [Nicht verfügbare APIs](api/not-exposed.md), [Ereignisse](events.md), [Berechtigungen](permissions.md) und [API-Konventionen](api-conventions.md) beschrieben.

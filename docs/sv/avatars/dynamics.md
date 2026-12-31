@@ -8,7 +8,7 @@ sourceHash: "e823aa84bea6"
 
 Sekundär rörelse är allt som svänger, studsar eller fladdrar av sig självt, exempelvis hår, svansar, öron, kjolar och tyg. ChilloutVR använder tre system för detta, Dynamic Bones, Magica Cloth 1 och Magica Cloth 2. Här beskrivs hur spelet hanterar systemen när en avatar eller prop har lästs in, vilka inställningar för synlighetsgallring som åsidosätts, hur andra spelares händer påverkar dynamiken, hur vind och gravitation tillämpas och vad betraktarens innehållsfilter tar bort.
 
-## System som stöds
+## System som stöds [#supported-systems]
 
 Inget av de tre systemen ingår i CCK. Importera respektive paket från Unity Asset Store till projektet och använd komponenterna som vanligt. CCK har ingen tilläggsmodul för dem. Spelet har en egen kopia av varje system som används för att köra de sparade komponenterna.
 
@@ -21,7 +21,7 @@ Inget av de tre systemen ingår i CCK. Importera respektive paket från Unity As
 
 Magica Cloth 2 är en betald resurs som köps separat. Spelet refererar till den via det vanliga assemblynamnet `MagicaClothV2`, så importera paketet i originalskick och byt inte namn på assemblydefinitionen. Kontrollera i versionsanteckningarna vilken version av Magica Cloth 2 som ingår i spelet innan paketet i projektet uppdateras.
 
-## Spelets inställningar för synlighetsgallring
+## Spelets inställningar för synlighetsgallring [#culling-settings-the-game-enforces]
 
 När en avatar eller prop läses in skriver spelet över Magica-komponenternas inställningar för synlighetsgallring utifrån kameran. Värdena i Inspector gäller därför inte alltid i spelet.
 
@@ -35,7 +35,7 @@ Tyget på den egna avataren pausas aldrig, så simuleringen fortsätter när spe
 
 På avatarer stänger spelet också av Magicas egen teleporteringshantering (i Magica Cloth 2 sätts `teleportMode` till läget för ingen hantering och i Magica Cloth 1 avmarkeras `ResetAfterTeleport`), eftersom spelet självt återställer tyget. Se [Teleportering](#teleports) nedan.
 
-## Kollisioner mellan spelares innehåll
+## Kollisioner mellan spelares innehåll [#intercollision]
 
 Genom kollisioner mellan spelares innehåll kan en spelares colliders trycka undan en annan spelares Dynamic Bones och Magica Cloth 2. Varje betraktares inställningar under Settings > Interactions > Dynamic Bone Interaction styr detta helt, så funktionen kan inte tvingas på eller av från avataren. Magica Cloth 1 deltar inte.
 
@@ -51,21 +51,21 @@ En colliders placering bestäms av det närmaste humanoidbenet uppåt i föräld
 
 Spelet räknar bara avatarer som den lokala spelarens egna eller som vänners. Props får sin vänstatus från spelaren som spawnade dem. En prop som den lokala spelaren själv har spawnat räknas varken som egen eller som en väns. Med standardinställningen Friends påverkar den lokala spelarens händer därför inte tyget på spelarens egna props. För det krävs Everyone.
 
-### Handcolliders som standard
+### Handcolliders som standard [#default-hand-colliders]
 
 För att händerna ska fungera på alla humanoida avatarer lägger spelet till en Dynamic Bone-collider och en kapselcollider för Magica Cloth 2 på båda handbenen om ingen collider av respektive typ finns under handen. Storleken bestäms utifrån handbenens uppmätta längder. Om det redan finns en collider av rätt typ någonstans under handen används den och märks som handcollider i stället för att en ny läggs till. Egna handcolliders gör det möjligt att styra hur stora händerna upplevs när de påverkar andra spelares dynamik.
 
-### Colliders som delas
+### Colliders som delas [#which-colliders-are-shared]
 
 För Dynamic Bones undantas en collider om `Bound` är `Inside`, om den är en plancollider eller om storleken överstiger `0.5`. Storleken beräknas som den största skalningsfaktorn i världskoordinater multiplicerad med det största värdet av radien, den andra radien och höjden. För Magica Cloth 2 delas aldrig plancolliders.
 
 En Dynamic Bone-collider kan hållas privat genom att ange `NIC` inom hakparenteser i dess GameObject-namn, exempelvis `HandCollider [NIC]`. När collidern startar gör spelet en skiftlägeskänslig matchning mot mönstret `\[.*NIC.*\]` och stänger av kollisioner mellan spelares innehåll för den. Collidern påverkar då fortfarande de egna benen, men inga andras. Det finns ingen motsvarande namnmärkning för Magica Cloth 2-colliders.
 
-### Globala kollisioner i Magica Cloth 2
+### Globala kollisioner i Magica Cloth 2 [#global-collisions-for-magica-cloth-2]
 
 Sedan 2026.4.0 använder Magica Cloth 2 en gemensam pool av colliders för kollisioner mellan spelares innehåll, i stället för att lägga till varje tillåten collider på varje tyg. Varje tyg får bara colliders från avatarer och props vars referenspunkt ligger inom 3 m från tygets egen referenspunkt. Spelet uppdaterar poolen ungefär en gång i sekunden. Det förhindrar korta frysningar i välbesökta instanser där Global Interaction är aktiverat. Kollisioner mellan spelares Dynamic Bones har ingen sådan avståndsgräns.
 
-## Vind
+## Vind [#wind]
 
 En enda vindkälla i en prop eller värld räcker för alla system. Använd Unitys `WindZone` eller Magica Cloth 2-komponenten `MagicaWindZone` (vindkomponenterna i Magica Cloth 1 fungerar bara i världar). Vinden påverkar Unitys egen vind (terrängträd och allt annat som läser Unitys Wind Zones), Magica Cloth 1, Magica Cloth 2 och Dynamic Bones. När innehållet läses in lägger spelet till motsvarande vind för övriga system på samma objekt, med inställningarna i tabellen nedan. Vind från en Magica-komponent får dessutom Unitys vind att följa objektets rotation.
 
@@ -88,7 +88,7 @@ Värden som inte kopieras behåller spelets standardvärden. Styrkan är `5` (in
 | Box directional | Directional | Box | Area wind med boxstorleken |
 | Sphere radial | Spherical | Sphere radial | Area wind med radien |
 
-### Kombination av vindzoner i Dynamic Bones
+### Kombination av vindzoner i Dynamic Bones [#how-dynamic-bones-combine-zones]
 
 Dynamic Bones summerar vind på samma sätt som Magica Cloth 2. Varje bildruta samplar spelet vinden i en punkt per uppsättning Dynamic Bones (mittpunkten för avatarens eller propens ben), inte vid varje ben.
 
@@ -96,19 +96,19 @@ Dynamic Bones summerar vind på samma sätt som Magica Cloth 2. Varje bildruta s
 2. Använd den zon med minst volym bland de icke-additiva zonerna som grundkraft. En liten zon med vindbyar i en världsomspännande vind ersätter därmed den större zonens vind.
 3. Lägg till kraften från högst tre additiva zoner i den ordning de aktiverades. Ytterligare additiva zoner ignoreras.
 
-## Gravitation
+## Gravitation [#gravity]
 
 Gravitationszoner och ändrad gravitation i världen påverkar även dynamiken. Riktningen synkroniseras över nätverket. Spelarens klient skickar den gravitation som tillämpas på spelaren i rörelsedata, och alla andra klienter tillämpar riktningen på Dynamic Bones, Magica Cloth 1 och Magica Cloth 2 på sin kopia av avataren. Alla ser därför håret falla åt samma håll. Se [Gravity Zone](/cck/components/gravity-zone) för information om själva zonerna.
 
-## Teleportering
+## Teleportering [#teleports]
 
 Vid teleportering utan interpolering, exempelvis när spelaren spawnas igen, återställer både bärarens klient och alla andra klienter avatarens Dynamic Bones, Magica Cloth 1 och Magica Cloth 2 med bibehållen pose. Hår och tyg flyttas direkt till den nya positionen i stället för att sträckas ut över världen eller börja darra. Det är därför spelet stänger av Magicas egen teleporteringsdetektering på avatarer.
 
-## Inaktivering av Dynamic Bones
+## Inaktivering av Dynamic Bones [#disabling-dynamic-bones]
 
 När en `DynamicBone` som spelet redan simulerar inaktiveras, exempelvis av en animation som växlar komponenten eller dess GameObject, återställer spelet benens lokala positioner och rotationer till värdena från när komponenten konfigurerades. Rotbenet behåller sin position och får bara tillbaka sin rotation om det inte förgrenar sig i flera barn. Före build 27541677 (2026-12-20) behöll benen sin senaste simulerade pose.
 
-## Innehållsfilter
+## Innehållsfilter [#content-filters]
 
 Betraktarens innehållsfilter kan ta bort dynamik från en avatar eller prop innan den visas. Varje post under Removables i Settings > Content Filters kan ställas in på Hide, Friends eller Show. Standardvärdena finns i [Innehållsfiltrering](/cck/content-filtering). Tabellen visar vad varje filter tar bort från dynamiksystemen.
 
@@ -124,6 +124,6 @@ Före 2026.4.0 tog filtret Cloth Dynamics bara bort mesh cloth från Magica Clot
 
 Bygg avataren så att den fortfarande ser riktig ut när dynamiken tas bort. En kjol som bara ser ut som en kjol medan tyget simuleras ser trasig ut för betraktare som filtrerar bort det. Testa genom att ställa in Bone Dynamics och Cloth Dynamics på Hide och låta Filter Own Avatar vara aktiverat (det tillämpar filtren på den egna avataren och är på som standard). Ladda sedan om avataren och kontrollera utseendet i en spegel.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 [Skalning och synlighetsbegränsning](/avatars/scaling-and-culling) beskriver vad som händer med dynamiken på andra spelares avatarer när de döljs. [CVR Avatar](/cck/components/cvr-avatar) är rotkomponenten och [CVR Pointer](/cck/components/cvr-pointer) förklarar varför pekare inte bör placeras under Magica Cloth.

@@ -8,7 +8,7 @@ sourceHash: "43a646d50921"
 
 Para enviar un mensaje de red o guardar un archivo, los datos deben estar en forma de bytes. `WasmScripting.BufferWriter` empaqueta números, vectores, arreglos y cadenas en un búfer de bytes de capacidad ampliable, y `WasmScripting.BufferReader` recupera los valores en el mismo orden. Ambos se ejecutan dentro del script sin llamar al juego, por lo que funcionan en scripts de mundo, prop y avatar. Además, `Networking.SendMessage` tiene una sobrecarga que admite directamente un `BufferWriter`.
 
-## Miembros
+## Miembros [#members]
 
 ```csharp
 public class BufferWriter : IDisposable
@@ -55,7 +55,7 @@ public ref struct BufferReader
 
 Para pasar los bytes a otra función se debe usar `writer.Span`, nunca `writer.Buffer` ni `writer.Length`, ya que el búfer se toma de una reserva compartida de arreglos reutilizables y suele tener más capacidad de la que ocupan los datos.
 
-## Formato de los bytes
+## Formato de los bytes [#byte-layout]
 
 El código de envío y el de lectura deben usar los mismos tipos en el mismo orden, ya que los bytes no contienen información sobre el tipo de dato.
 
@@ -73,7 +73,7 @@ Los spans y los arreglos tienen formatos distintos, ya que solo el arreglo inclu
 
 Una lectura que excede los datos disponibles lanza `IndexOutOfRangeException` con el mensaje `Cannot read 4 byte(s) at position 10; only 2 byte(s) remain.` (con las cifras correspondientes). Un mensaje de otro cliente puede ser más corto de lo previsto, por ejemplo, después de un cambio de formato. Por eso, conviene comprobar `Remaining` antes de leer o incluir las lecturas en un bloque `try` y capturar `Exception` (en una build de depuración, un `catch (IndexOutOfRangeException)` nunca captura la excepción, véase [Errores que se pueden capturar](index.md#errors-you-can-catch)).
 
-## Envío y recepción
+## Envío y recepción [#sending-and-receiving]
 
 Este script funciona en mundos, props y avatares. Envía un mensaje de estado con una etiqueta y lo lee en los demás clientes.
 
@@ -117,7 +117,7 @@ public partial class PositionSync : WasmBehaviour
 
 Como `BufferReader` es un `ref struct`, no se puede guardar en un campo, someter a una conversión boxing ni conservar más allá de un `await`. El lector se crea dentro del manejador del mensaje y la lectura se completa allí mismo. Los datos que se necesiten después se copian a campos normales. El span del mensaje también es válido únicamente durante la ejecución del manejador.
 
-## Ampliación, retroceso y reserva de espacio
+## Ampliación, retroceso y reserva de espacio [#growing-rewinding-and-reserving]
 
 El escritor empieza con un arreglo de al menos `initialSize` bytes. Si una escritura va a alcanzar el final del búfer, toma de la reserva un arreglo del doble del tamaño necesario, copia en él el contenido anterior y devuelve el arreglo antiguo. Ajustar `initialSize` al tamaño habitual de los mensajes evita esas copias.
 
@@ -125,7 +125,7 @@ Al modificar `Position` se cambia la posición de la siguiente escritura. Como `
 
 Conviene que los mensajes de red sean pequeños. El juego descarta sin error cualquier mensaje individual que supere los 8113 bytes y cualquier mensaje que haga que la cola de envío supere los 262144 bytes (véase [Red](../networking.md)).
 
-## Guardado de archivos
+## Guardado de archivos [#saving-files]
 
 `FileStorage.WriteFile(string, Span<byte>)` admite el mismo span, por lo que el escritor también sirve para crear archivos de guardado en un mundo.
 
@@ -163,6 +163,6 @@ public partial class SaveGame : WasmBehaviour
 
 Si se escribe primero un número de versión, como en el ejemplo, una versión posterior del mundo aún puede leer los archivos de guardado antiguos. Para que funcione, el jugador debe conceder el permiso de almacenamiento de archivos. En la versión actual del juego, la primera llamada a `WriteFile` con un nombre nuevo también requiere `FileStorageReadRawFiles`. Los permisos y las cuotas se detallan en [Almacenamiento de archivos](../file-storage.md).
 
-## Temas relacionados
+## Temas relacionados [#related]
 
 Véanse [Red](../networking.md) y [Almacenamiento de archivos](../file-storage.md). En [Serialización](../serialization.md) se describe el sistema independiente de serialización de los campos del Inspector.

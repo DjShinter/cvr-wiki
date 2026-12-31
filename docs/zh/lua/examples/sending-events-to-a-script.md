@@ -9,13 +9,13 @@ sourceHash: "0b14f24bdf3d"
 
 本示例中的触发区域会向计数脚本报告每个进入区域的碰撞体，计数脚本则返回累计次数。两个脚本必须属于同一内容（avatar、道具或世界），在世界中最容易测试。
 
-## 配置
+## 配置 [#setup]
 
 1. 创建名为 `Counter` 的 GameObject，添加 `CVR Lua ClientBehaviour`，并为其设置下方的接收方脚本。
 2. 创建名为 `Zone` 的 GameObject，添加 `BoxCollider` 并勾选 Is Trigger，再添加 `CVR Lua ClientBehaviour`，为其设置下方的发送方脚本。
 3. 在 `Zone` 的脚本组件中添加名为 `OtherScript` 的 Bound Object，拖入 `Counter`，再通过 C 按钮选择其 `CVRLuaClientBehaviour` 组件。
 
-## 接收方脚本
+## 接收方脚本 [#receiving-script]
 
 ```lua
 local touches = 0
@@ -28,7 +28,7 @@ function RECEIVE_Touch(whoName)
 end
 ```
 
-## 发送方脚本
+## 发送方脚本 [#sending-script]
 
 ```lua
 -- Load the Unity types that the trigger event passes in.
@@ -44,7 +44,7 @@ function OnTriggerEnter(other)
 end
 ```
 
-## 实现原理
+## 实现原理 [#how-it-works]
 
 `CallGlobalFunction` 会立即执行接收方的函数并返回结果，因此 `total` 中保存的是接收方的计数值。这种方式只能调用全局函数。`touches` 声明为 `local`，发送方无法读取或修改它，因此可以通过这种声明方式将状态保留在脚本内部。
 
@@ -52,6 +52,6 @@ end
 
 两个脚本都在同一客户端上运行，调用不会向其他玩家发送数据。脚本组件引用提供的其他成员见 [Lua 脚本组件](../api/lua-behaviour)。
 
-## 测试
+## 测试 [#test-it]
 
 走入触发区域。主菜单中的 Lua 控制台会在接收方脚本的名称下显示计数脚本输出的消息，在发送方脚本的名称下显示累计次数。每有一个碰撞体进入区域，两处显示的计数都会增加。

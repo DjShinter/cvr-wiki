@@ -8,7 +8,7 @@ sourceHash: "51173e6f70c1"
 
 Spillet skriver håndbevegelsen for hver hånd til henholdsvis `GestureLeft` og `GestureRight` som et flyttall fra `-1` til `6`. Verdien `-1` betyr åpen hånd, `0` betyr nøytral hånd, og verdiene fra `0` til `1` angir en analog knyttneve. Fra `2` til `6` følger tommel opp, pistoltegn, peking med pekefingeren, V-tegn og rock and roll. Hvilke knapper eller grader av fingerbøy som gir de ulike verdiene, avhenger av kontrollertypen.
 
-## Verdier for håndbevegelser
+## Verdier for håndbevegelser [#gesture-values]
 
 Her er verdiene og navnene CCK bruker for dem:
 
@@ -25,11 +25,11 @@ Her er verdiene og navnene CCK bruker for dem:
 
 `GestureLeftIdx` og `GestureRightIdx` inneholder de samme verdiene avrundet til heltall (se [Animator-parametere](/avatars/animator-parameters/)). Lua leser dem via `Player.Core` (se [PlayerAPI](/lua/api/player-api#gesture-values)).
 
-## Håndbevegelser etter kontrollertype
+## Håndbevegelser etter kontrollertype [#per-device-behaviour]
 
 I VR velger spillet ett av tre oppsett ut fra kontrollertypen for hver hånd. Valve Index-kontrollere og XR-håndsporing bruker fingerbøy, Vive- og Windows Mixed Reality-kontrollere bruker berøringsflaten, og alle andre kontrollere (for eksempel Touch-lignende kontrollere) bruker standardoppsettet.
 
-### Standardoppsett (Touch-lignende kontrollere)
+### Standardoppsett (Touch-lignende kontrollere) [#default-touch-style-controllers]
 
 Standardoppsettet gjelder kontrollere utenom Index, håndsporing, Vive og Mixed Reality. Spillet registrerer om tommelen hviler på styrespaken eller en av de to knappene på oversiden, om avtrekkeren berøres eller trykkes inn, og om grepet berøres eller klemmes sammen.
 
@@ -45,7 +45,7 @@ Standardoppsettet gjelder kontrollere utenom Index, håndsporing, Vive og Mixed 
 
 Alle andre kombinasjoner gir `0`. En analog knyttneve krever at alle tre inndatasignalene er aktive, og følger grepaksen fremfor avtrekkeren.
 
-### Vive og Windows Mixed Reality
+### Vive og Windows Mixed Reality [#vive-and-windows-mixed-reality]
 
 Spillet leser berøringsflaten (`Primary2DAxis`) som en vinkel, slik at sektoren tommelen befinner seg i, avgjør håndbevegelsen. Innenfor dødsonen midt på berøringsflaten (30 % av radiusen) følger den analoge knyttneven verdien fra avtrekkeren. Hvis du klemmer grepet forbi `0.5` uten å trykke ned berøringsflaten, blir verdien `-1`.
 
@@ -59,7 +59,7 @@ Spillet leser berøringsflaten (`Primary2DAxis`) som en vinkel, slik at sektoren
 | innenfor dødsonen, uten trykk | avtrekkerverdi | avtrekkerverdi |
 | grep `> 0.5`, uten trykk | `-1` | `-1` |
 
-### Index og XR-håndsporing
+### Index og XR-håndsporing [#index-and-xr-hand-tracking]
 
 Spillet sammenligner graden av fingerbøy for hver av de fem fingrene (`0` for rett finger til `1` for helt bøyd finger) med tersklene `0.5` og `0.75`:
 
@@ -81,10 +81,10 @@ Med XR-håndsporing følger håndbevegelsen tabellen når både skjelettbasert h
 
 I SteamVR kan du også tilordne `ControllerLockGestures`, som låser håndbevegelsene for begge hender til du trykker på nytt.
 
-### Skrivebordsmodus og spillkontroller
+### Skrivebordsmodus og spillkontroller [#desktop-and-gamepad]
 
 Med standard tasteoppsett holder du venstre Shift for venstre hånd eller høyre Shift for høyre hånd og trykker på en talltast fra 1 til 8. Verdien blir tallet på tasten minus to. 1 gir åpen hånd (`-1`), 2 nøytral hånd (`0`), 3 helt lukket knyttneve (`1`), 4 tommel opp, 5 pistoltegn, 6 peking med pekefingeren, 7 V-tegn og 8 rock and roll. Verdien beholdes til du velger en ny, så Shift og 2 setter hånden tilbake til nøytral. På en spillkontroller holder du venstre eller høyre skulderknapp inne og trykker i en retning på retningskorset. De åtte retningene, med klokken fra opp, tilsvarer 1 til 8. Dette er den raskeste måten å teste håndbevegelsesanimasjoner på uten hodesett.
 
-## Håndbevegelser når avataren er skjult for andre
+## Håndbevegelser når avataren er skjult for andre [#when-a-viewer-doesnt-see-your-avatar]
 
 Når en annen spiller ikke ser avataren din (den er blokkert, filtrert, under innlasting eller skjult på grunn av avstand), ser spilleren din [Lookalike](/avatars/lookalikes) eller reservefiguren i stedet. Ingen av dem leser `GestureLeft` eller `GestureRight`. Begge kopierer i stedet avatarens fingerpositur fra nettverkssynkronisert IK, slik at resultatet av håndbevegelsesanimasjonene eller fingersporingen vises så lenge den andre spillerens klient mottar fingerdataene dine. Det krever at du er i synsfeltet og nær nok. Når en spiller er skjult på grunn av avstand eller rang og vises som en Lookalike, ber klienten som viser spilleren, bare om kroppsdata. Fingrene slutter da å følge avatarens fingerpositur.

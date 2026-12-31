@@ -9,13 +9,13 @@ O script de avatar lança um raio na direção do olhar de quem usa o avatar e r
 
 O raio só atinge jogadores remotos e a camada da água. O script só lança o raio enquanto o parâmetro principal `Toggle` tem o valor `1`. Para defini-lo, abra o Quick Menu, acesse Emotes & Toggles e pressione `State 1` em Toggles, o segundo botão (o avatar pode ter outro nome para esse botão, consulte [Slots de alternância](/avatars/override-slots-and-layers#toggle-slots)). `Default` restaura o valor `0`. No modo desktop, também é possível defini-lo pelos atalhos de teclado de alternância.
 
-## Configuração
+## Configuração [#setup]
 
 1. Adicione um `CVR Lua ClientBehaviour` a qualquer GameObject do avatar e mantenha a opção "Run only for Avatar's Wearer" ativada.
 2. Crie um CVR Lua Script com o código abaixo e arraste-o para Script Asset.
 3. Envie o avatar.
 
-## Código
+## Código [#code]
 
 ```lua
 
@@ -102,7 +102,7 @@ end
 
 ```
 
-## Funcionamento
+## Funcionamento [#how-it-works]
 
 `Start` verifica `RunningInAvatar` e `IsWornByMe` e chama `Script.Destroy` com o motivo do encerramento se qualquer um dos dois for falso. Com a opção de execução restrita ativada, somente quem usa o avatar executa o script. As verificações evitam a execução indevida caso alguém copie o script para um prop ou desative a opção. `Script.Destroy` registra a mensagem em `Player.log` como erro e remove o script, que também desaparece do console Lua. Consulte `Player.log` para saber o motivo.
 
@@ -110,7 +110,7 @@ Máscaras de camadas são números com um bit para cada camada. `bit32.lshift(1,
 
 Além de um ponto de origem e uma direção, `UnityEngine.Physics.Raycast` recebe a distância, a máscara de camadas e a indicação de que o raio deve ou não atingir gatilhos. A chamada retorna dois valores, `true` ou `false` e as informações da colisão com `point`, `normal` e `distance`. A execução a cada 200 quadros mantém o log legível. Em um script de uso real, lance o raio quando precisar do resultado.
 
-## Saída esperada
+## Saída esperada [#expected-output]
 
 ```text
 print: Starting the Viewpoint Raycaster example!

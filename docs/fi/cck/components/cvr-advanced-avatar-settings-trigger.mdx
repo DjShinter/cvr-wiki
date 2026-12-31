@@ -13,7 +13,7 @@ Komponentti löytyy Add Component -valikosta nimellä "CVR Advanced Avatar Trigg
 
 Laukaisin toimii ainoastaan paikallisen pelaajan omassa peliasiakkaassa ja käytössä olevassa avatarissa. Muiden pelaajien peliasiakkaissa näkyvissä avatarin kopioissa sitä ei ole. Laukaisimen tekemä muutos käsitellään samalla tavalla kuin Advanced Avatar Settings -valikosta tehty muutos. Valikko päivittyy sen mukaan, ja muut pelaajat näkevät tuloksen tavallisen parametrien synkronoinnin kautta. Käytä propeissa ja maailmoissa [CVR Spawnable Trigger](cvr-spawnable-trigger)- tai [CVR Interactable](cvr-interactable) -komponenttia.
 
-## Osoittimien tunnistus
+## Osoittimien tunnistus [#how-it-detects-pointers]
 
 Laukaisin toimii Unityn fysiikkajärjestelmästä riippumatta. Jos GameObjectissa on törmäytin, laukaisualue saa ensimmäisen törmäyttimen muodon. Box Collider, Sphere Collider ja Capsule Collider säilyttävät muotonsa, ja muiden törmäyttimien alueesta muodostetaan niiden rajat kattava kapseli. Sen jälkeen peli poistaa törmäyttimen käytöstä, ellei samassa GameObjectissa oleva CVR Pickup Object, CVR Interactable, Physics Influencer tai CVR Movement Parent tarvitse sitä. Ilman törmäytintä alue on laatikko, jonka kentät `areaOffset` ja `areaSize` määrittävät. Kummassakin tapauksessa alue liikkuu sen emona olevan luun tai GameObjectin mukana.
 
@@ -21,7 +21,7 @@ Laukaisin toimii Unityn fysiikkajärjestelmästä riippumatta. Jos GameObjectiss
 
 Laajennetussa tilassa Allowed Pointers rajaa sallitut osoittimet yksitellen, jos luettelo sisältää osoittimia. Muussa tapauksessa Allowed Types suodattaa osoittimen `type`-arvon perusteella kirjainkoosta riippumatta. Kummastakin luettelosta huomioidaan vain 16 ensimmäistä kohtaa. Perustilassa suodatusta ei ole, joten mikä tahansa osoitin aktivoi laukaisimen, myös pelin jokaiseen avatariin automaattisesti lisäämät osoittimet. Katso sivulta [CVR Pointer](/cck/components/cvr-pointer) tiedot näistä osoittimista, avatarin 256 osoittimen ja laukaisimen rajasta sekä kokoonpanoista, jotka lakkasivat toimimasta tämän järjestelmän korvattua Unityn törmäyttimet versiossa 2026r181.
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |------|------|---------|-------------|
@@ -41,7 +41,7 @@ Laajennetussa tilassa Allowed Pointers rajaa sallitut osoittimet yksitellen, jos
 
 Perustilassa osoittimen poistuminen alueelta ei muuta parametria, joten sen arvoksi jää `settingValue`, kunnes jokin muu toiminto muuttaa sitä. Jos parametrin on tarkoitus olla aktiivinen vain alueen kosketuksen ajan, ota `useAdvancedTrigger` käyttöön ja lisää samalle parametrille saapumistehtävä (`Override`, arvo 1) ja poistumistehtävä (`Override`, arvo 0).
 
-## Saapumis- ja poistumistehtävät
+## Saapumis- ja poistumistehtävät [#enter-and-exit-tasks]
 
 | Kenttä | Oletus | Kuvaus |
 |-------|---------|-------------|
@@ -53,7 +53,7 @@ Perustilassa osoittimen poistuminen alueelta ei muuta parametria, joten sen arvo
 
 Jos osoitin poistuu alueelta ennen vaaditun oleskeluajan täyttymistä, saapumistehtävä perutaan. Kun oleskeluaika on täyttynyt, tehtävä suoritetaan viiveen jälkeen, vaikka osoitin olisi poistunut. Jos osoitin saapuu alueelle tehtävän ollessa vielä odottamassa, tehtävän ajastus alkaa alusta eikä tehtävää lisätä jonoon toista kertaa.
 
-## Oleskelutehtävät
+## Oleskelutehtävät [#stay-tasks]
 
 | Kenttä | Oletus | Kuvaus |
 |-------|---------|-------------|
@@ -65,6 +65,6 @@ Jos osoitin poistuu alueelta ennen vaaditun oleskeluajan täyttymistä, saapumis
 Oleskelutehtävissä `Add` ja `Subtract` muutos sekunnissa määräytyy kentän `minValue` perusteella. Kenttää `maxValue` ei käytetä siihen.
 :::
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) ja [CVR Spawnable Trigger](cvr-spawnable-trigger).

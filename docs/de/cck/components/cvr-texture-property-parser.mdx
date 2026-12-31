@@ -11,7 +11,7 @@ Mit dem Texture Property Parser lassen sich Komponentenwerte anhand einer Render
 
 Die Komponente findet sich im Menü Add Component unter ChilloutVR/Texture Property Parser. Auf Avataren und Props gehört sie zur entfernbaren Kategorie `Cameras`, sodass der Inhaltsfilter anderer Spieler sie zusammen mit den Kameras entfernen kann.
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 |---|---|---|---|
@@ -20,7 +20,7 @@ Die Komponente findet sich im Menü Add Component unter ChilloutVR/Texture Prope
 | `globalTextureName` | `string` | leer | Name einer globalen Textur, die beispielsweise ein [CVR Global Shader Updater](cvr-global-shader-updater) setzt. Der Name muss auf eine Render-Textur verweisen. |
 | `tasks` | `List<CVRTexturePropertyParserTask>` | leer | Aufgaben zum Auslesen und Schreiben der Werte. |
 
-### Aufgabenfelder
+### Aufgabenfelder [#task-fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 |---|---|---|---|
@@ -34,7 +34,7 @@ Die Komponente findet sich im Menü Add Component unter ChilloutVR/Texture Prope
 | `typeIndex` | `int` | `0` | Typ der Eigenschaft, den das Spiel beim Start des Parsers ermittelt. |
 | `targetIndex` | `int` | `0` | Index der Vektor- oder Farbkomponente, die den Wert erhält. |
 
-## Unterstützte Eigenschaftstypen
+## Unterstützte Eigenschaftstypen [#supported-property-types]
 
 Vor dem Schreiben wird der Kanalwert auf den Bereich zwischen `minValue` und `maxValue` umgerechnet. Der umgerechnete Wert wird nicht zusätzlich begrenzt, sodass `minValue` auch größer als `maxValue` sein kann, um den Wertebereich umzukehren.
 
@@ -52,7 +52,7 @@ Vor dem Schreiben wird der Kanalwert auf den Bereich zwischen `minValue` und `ma
 Zur Steuerung von Animator-Parametern lässt sich ein Parameter eines [CVR Animator Driver](cvr-animator-driver) als Ziel einer Aufgabe festlegen.
 :::
 
-## Lesen und Schreiben
+## Lesen und Schreiben [#reading-and-writing]
 
 Beim Start des Parsers sucht jede Aufgabe auf ihrer Zielkomponente nach `propertyName`, zuerst unter den öffentlichen Feldern und anschließend unter den beschreibbaren öffentlichen Eigenschaften. Findet sie keinen passenden Eintrag, bleibt die Aufgabe ohne Wirkung. Dies gilt auch, wenn die Komponente fehlt oder `target` bzw. `component` auf ein Prefab-Asset statt auf ein Objekt im Inhalt verweisen. Das Ziel muss sich innerhalb desselben Avatars, Props oder derselben Welt befinden. Beim Laden des Inhalts setzt das Spiel `target` oder `component` zurück, wenn sie außerhalb des Inhalts liegen.
 
@@ -62,6 +62,6 @@ Bis die ersten Pixeldaten eintreffen, bei fehlender Textur oder wenn `x` und `y`
 
 Wird `texture` während des Betriebs auf eine andere Render-Textur gesetzt, lesen die Aufgaben nur noch Schwarz aus. Zum Wechseln der Textur eignet sich der Modus `GlobalTexture`. Sobald unter dem globalen Namen eine andere Render-Textur gesetzt wird, liest der Parser diese aus.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Der Parser wird meist zusammen mit einem [CVR Global Shader Updater](cvr-global-shader-updater) oder einem [CVR Animator Driver](cvr-animator-driver) eingesetzt. Eine weitere verwandte Komponente ist der [CVR Global Material Property Updater](cvr-global-material-property-updater).

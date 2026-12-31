@@ -8,18 +8,18 @@ sourceHash: "5d8062948b73"
 
 Dalawang avatar ang makukuha sa `AvatarAPI`. Ang `AvatarAPI.LocalAvatar` ay ang avatar ng lokal na manlalaro, at ang `AvatarAPI.CurrentAvatar` ay ang avatar kung saan tumatakbo ang script. Mula sa isang [Avatar](#avatar), mababasa ang ID, taas, mga humanoid bone at mga parameter ng Animator nito. Puwede ring humingi ng larawan nito. Nasa [Mga event ng avatar](./events#avatar-events) ang dokumentasyon ng mga callback sa pag-load at pag-clear.
 
-## Mga static na property
+## Mga static na property [#static-properties]
 
 | Pangalan | Paglalarawan |
 | --- | --- |
 | `LocalAvatar : Avatar` | Avatar ng lokal na manlalaro. |
 | `CurrentAvatar : Avatar` | Avatar kung saan tumatakbo ang script. Sa mga script ng avatar lamang ito magagamit. Kapag binasa ito sa script ng prop o world, lalabas ang error na `Access to property CurrentAvatar (get) denied in a PROP object context.` (o `WORLD`) at titigil ang script. |
 
-## Avatar
+## Avatar [#avatar]
 
 Makukuha ang isang `Avatar` mula sa `AvatarAPI` o sa `Player.Avatar` ng isang [Player](./player-api#player).
 
-### Mga property
+### Mga property [#properties]
 
 | Property | Paglalarawan |
 | --- | --- |
@@ -28,14 +28,14 @@ Makukuha ang isang `Avatar` mula sa `AvatarAPI` o sa `Player.Avatar` ng isang [P
 | `IsLoaded : bool` | Kung naka-load ang avatar ng manlalaro sa lokal na client. `false` habang naglo-load ito, habang Lookalike o fallback na pigura ang nakikita dahil na-block o nabigong mag-load ang avatar, at matapos i-unload ang nakatagong avatar (tingnan ang [Mga event ng avatar](./events#avatar-events)). |
 | `IsHuman : bool` | Kung humanoid ang Animator ng avatar. |
 
-### Taas
+### Taas [#height]
 
 | Method | Paglalarawan |
 | --- | --- |
 | `GetHeight() : float` | Taas ng avatar. Ibinabalik ang taas ng viewpoint kung walang naka-load na avatar. |
 | `GetInitialHeight() : float` | Paunang taas ng avatar. `1.6` kung walang naka-load na avatar. |
 
-### Mga bone
+### Mga bone [#bones]
 
 | Method | Paglalarawan |
 | --- | --- |
@@ -46,7 +46,7 @@ Makukuha ang isang `Avatar` mula sa `AvatarAPI` o sa `Player.Avatar` ng isang [P
 
 Ang `HumanBodyBones` ay mula sa module na `UnityEngine`, gaya ng `UnityEngine.HumanBodyBones.Head`.
 
-### Mga parameter ng Animator
+### Mga parameter ng Animator [#animator-parameters]
 
 | Method | Paglalarawan |
 | --- | --- |
@@ -62,7 +62,7 @@ Walang ginagawa ang `SetParameter` sa float, int o bool na parameter kapag katum
 
 Puwedeng tawagin ng anumang script ang `SetParameter`, anuman ang content na kinalalagyan nito o kung sino ang may-ari. Kaya puwede ring magtakda ng parameter sa lokal na avatar ang script ng world o prop. Kapag naka-on ang toggle para sa pagpapatakbo, sa client lamang ng gumagamit ng avatar tumatakbo ang script ng avatar. Kaya binabago ng `AvatarAPI.CurrentAvatar.SetParameter(...)` ang sariling avatar ng gumagamit nito at umaabot sa ibang manlalaro ang mga naka-sync na parameter.
 
-### Larawan ng avatar
+### Larawan ng avatar [#avatar-picture]
 
 Kailangang ma-download muna ang larawan, kaya walang ibinabalik na value ang `RequestImage` at tinatawag nito ang ibinigay na function kapag natapos ang kahilingan. Makikita ang paggamit nito sa halimbawang [Larawan sa profile at larawan ng avatar](../examples/player-profile-picture).
 

@@ -12,7 +12,7 @@ Cała dokumentacja w tej sekcji odpowiada wersji CCK 4.0.3-Preview.2-WASM (modu�
 
 > Stan prac: zawartość ze skryptami WASM działa już w gałęzi public-scripting, aktualizowanej zgodnie z wydaniem stabilnym, oraz w gałęzi public-nightly. Wersja CCK z obsługą WASM, potrzebna do budowania takiej zawartości, nadal jest w zamkniętych testach. WASM ma docelowo zastąpić obsługę skryptów Lua w CVR, a API i narzędzia kompilacji wciąż zmieniają się między wydaniami CCK.
 
-## Skrypty światów, propów i avatarów
+## Skrypty światów, propów i avatarów [#world-prop-and-avatar-scripts]
 
 | | Świat | Prop | Avatar |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ Wywołanie funkcji dostępnej wyłącznie w światach nie zakłóca kompilacji a
 
 Pracę nad skryptem propa zacznij od [poradnika pisania skryptów propów](/wasm/prop-scripting/). Opisuje on dostępne wywołania, celowanie i rzutowanie promieni z perspektywy gracza, odczyt kliknięć oraz wywołania, które nie dają efektu i nie zgłaszają błędu.
 
-## Dostępność API w skryptach
+## Dostępność API w skryptach [#before-you-write-code]
 
 Nie wszystkie składowe Unity są dostępne, a ich brak może ujawnić się na dwa sposoby. Użycie składowej, której nie zawiera moduł CCK, uniemożliwia zbudowanie zawartości, najczęściej z błędem `CS1061`, `CS0117`, `CS0103` lub `CS0246`. Jeśli składowa kompiluje się, ale nie działa w danym typie zawartości, jak w przypadku wywołania dostępnego wyłącznie w światach ze skryptu propa, błąd pozostaje niewidoczny. Składowa zwraca `0`, `false`, wektor zerowy, `null` lub referencję do obiektu, która mimo wartości innej niż `null` zawodzi już przy pierwszej próbie użycia. W żadnym z tych przypadków w logu nie pojawia się błąd. Przed użyciem składowej sprawdź jej dostępność na odpowiedniej stronie [dokumentacji typów](/wasm/api/types/) lub w [wykazie powiązań](/wasm/api/bindings-surface/). Tabela przedstawia przypadki, które najczęściej sprawiają trudność twórcom i asystentom AI.
 
@@ -51,17 +51,17 @@ Nie wszystkie składowe Unity są dostępne, a ich brak może ujawnić się na d
 | Czy skrypt świata może zapisywać pliki? | Tak, przez `FileStorage`, gdy gracz przyzna uprawnienie `FileStorageApiAllowed`. W bieżącym buildzie gry utworzenie pliku wymaga również `FileStorageReadRawFiles`, a tryb testowy edytora korzysta z nowszego kodu obsługi plików, przez co problem pozostaje niewidoczny. Zobacz [Przechowywanie plików](/wasm/file-storage/#differences-in-the-current-game-build). |
 | Czy gracze dołączający później otrzymują wcześniejsze wiadomości sieciowe? | Nie. Poproś klienta zarządzającego stanem o jego bieżącą wartość w `Start`. Zobacz [Komunikacja sieciowa](/wasm/networking/). |
 
-## Strony w formacie Markdown
+## Strony w formacie Markdown [#reading-these-pages-as-plain-text]
 
 Każda strona ma wersję Markdown pod tym samym adresem z dopisanym `.md`, na przykład https://cvr.wiki/wasm/events.md lub https://cvr.wiki/wasm/prop-scripting.md. Tę samą wersję serwer zwraca dla zwykłego adresu, jeśli żądanie zawiera nagłówek `Accept: text/markdown`. Plik https://cvr.wiki/llms.txt zawiera wykaz wszystkich stron, a pliki https://cvr.wiki/wasm/llms-full.txt i https://cvr.wiki/wasm/api/llms-full.txt zawierają po jednej kompletnej sekcji. Te wersje przydają się, gdy narzędzie zwraca jedynie streszczenie wyrenderowanej strony lub pomija bloki kodu.
 
-## Przewodnik po dokumentacji WASM
+## Przewodnik po dokumentacji WASM [#how-this-section-is-organized]
 
-### Pierwsze kroki
+### Pierwsze kroki [#start-here]
 
 Poradnik [Pierwszy skrypt WASM](/wasm/quickstart/) pokazuje, jak w kilka minut uruchomić skrypt „Hello, world!”. Do pracy z pomocą narzędzia AI skorzystaj z poradnika [Pisanie skryptów z pomocą AI](/wasm/ai-assisted-authoring/) oraz [generatora promptów](/wasm/prompt-builder/).
 
-### Podstawowe pojęcia
+### Podstawowe pojęcia [#concepts]
 
 | Strona | Zakres |
 | --- | --- |
@@ -78,19 +78,19 @@ Poradnik [Pierwszy skrypt WASM](/wasm/quickstart/) pokazuje, jak w kilka minut u
 
 W razie problemów skorzystaj ze stron [Rozwiązywanie problemów](/wasm/troubleshooting/) i [Błędy kompilatora i debugowanie](/wasm/errors-and-debugging/) oraz z [walidatora](/wasm/validator/). Przy przejściu z VRChat przeczytaj [Odpowiedniki funkcji UdonSharp](/wasm/udonsharp-mapping/).
 
-### Budowanie modułu
+### Budowanie modułu [#build]
 
 [Budowanie](/wasm/build-pipeline/) wyjaśnia, co dzieje się po naciśnięciu przycisku Build & Test lub Build & Upload, co jest instalowane przy pierwszym budowaniu, jak odczytywać błędy budowania oraz jakie ustawienia zawiera deskryptor projektu.
 
-### Wejście i wyjście
+### Wejście i wyjście [#io]
 
 [Komunikacja sieciowa](/wasm/networking/) omawia `SendType`, grupowanie wiadomości, budżety i skrypty diagnostyczne, a strona [Przechowywanie plików](/wasm/file-storage/) opisuje pliki przechowywane osobno dla każdego świata i obowiązujące w nim limity miejsca.
 
-### Wydajność
+### Wydajność [#performance]
 
 Strona [Wydajność](/wasm/performance/) omawia koszt wywołań funkcji gry, korzystanie z pamięci podręcznej, grupowanie operacji i ograniczanie przydziałów pamięci.
 
-### Dokumentacja API
+### Dokumentacja API [#api-reference]
 
 Lekturę dokumentacji zacznij od strony [Przegląd API](/wasm/api/).
 
@@ -102,6 +102,6 @@ Lekturę dokumentacji zacznij od strony [Przegląd API](/wasm/api/).
 | [Zakres API UnityEngine](/wasm/api/unity-surface/) | Składowe Unity, dla których istnieją powiązania, oraz składowe dostępne tylko w światach. |
 | [Niedostępne elementy API](/wasm/api/not-exposed/) | Ograniczenia środowiska izolowanego i dostępne zamienniki. |
 
-### Przykłady
+### Przykłady [#examples]
 
 [Spis przykładów](/wasm/examples/) obejmuje zestawy przykładów według kontekstu dla [avatarów](/wasm/examples/avatar/), [propów](/wasm/examples/prop/) i [światów](/wasm/examples/world/) oraz [porty skryptów UdonSharp](/wasm/examples/ports/). Skrypty innych twórców zebrano w sekcji [Przykłady od społeczności](/wasm/community-examples/).

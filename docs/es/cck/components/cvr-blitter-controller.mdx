@@ -9,13 +9,13 @@ Cuando varios componentes [CVR Blitter](cvr-blitter) dependen unos de otros, el 
 
 <Badge text="Permitido en avatares, props y mundos" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Campo | Tipo | Descripción |
 |---|---|---|
 | `cvrBlitters` | `List<CVRBlitter>` | Componentes CVR Blitter en el orden de ejecución. Se omiten las entradas vacías. |
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
 Los componentes de la lista dejan de ejecutarse por separado cuando el GameObject del controlador se activa por primera vez. A partir de ese momento, mientras está habilitado, el controlador los ejecuta en el orden de la lista una vez por fotograma, justo antes del renderizado de la cámara principal. Al deshabilitar el controlador, se pausa la ejecución de todos ellos.
 
@@ -23,6 +23,6 @@ Si el filtro de contenido de un jugador bloquea las cámaras de un avatar o un p
 
 Para establecer un orden de ejecución que incluya otros componentes de renderizado, como [CVR Material Data Provider](cvr-material-data-provider), se utiliza [CVR Render Controller](cvr-render-controller).
 
-## Componentes relacionados
+## Componentes relacionados [#related]
 
 Véanse [CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) y [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).

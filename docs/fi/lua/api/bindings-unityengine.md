@@ -10,7 +10,7 @@ Suurin osa skriptin toiminnasta skenessä tapahtuu näiden kolmen moduulin kautt
 
 Kustakin Unity-tyypistä on käytettävissä vain osa. Taulukoissa esitellään useimpien skriptien tarvitsemat jäsenet, ja osa metodien ylikuormituksista on jätetty pois. Jos jäsen ei ole käytettävissä, sen käyttö aiheuttaa virheen. Peli käyttää Unity 6:ta, joten Luassa on käytössä sen mukaiset nimet, kuten `Rigidbody.linearVelocity`, `linearDamping` ja `angularDamping` (vanhat nimet `velocity`, `drag` ja `angularDrag` toimivat edelleen rinnakkaisniminä), sekä uudempia jäseniä, kuten `GetEntityId` ja `Time.timeAsRational`. [Sidontaluettelo](./bindings) kuvaa arvojen, operaattorien ja konstruktorien toiminnan, ja [Konteksti ja käyttöoikeudet](./context-and-permissions) esittelee käyttöoikeussäännöt.
 
-## `UnityEngine`
+## `UnityEngine` [#unityengine]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -18,7 +18,7 @@ UnityEngine = require("UnityEngine")
 
 Tämä on moduuleista laajin, joten kukin taulukon rivi esittelee tyypin keskeiset jäsenet. Neljä tyyppiä toimii vain maailmaskripteissä: `Mesh`, `MeshFilter`, `CharacterController` ja `RenderSettings`. Avatarin tai propin skriptissä niiden käyttö aiheuttaa aina virheen.
 
-### Matematiikan ja geometrian perustyypit (tietuerakenteet)
+### Matematiikan ja geometrian perustyypit (tietuerakenteet) [#core-math--geometry-structs]
 
 Nämä ovat arvotyyppejä, joten arvoa luettaessa saadaan siitä kopio. Luo instanssi kutsumalla tyyppiä esimerkiksi muodossa `UnityEngine.Vector3(x, y, z)` tai vastaavalla funktiolla, kuten `UnityEngine.NewVector3(x, y, z)` tai `UnityEngine.NewQuaternion(x, y, z, w)`.
 
@@ -49,7 +49,7 @@ Nämä ovat arvotyyppejä, joten arvoa luettaessa saadaan siitä kopio. Luo inst
 | `WheelHit` | WheelCollider-komponentin kosketustiedot maasta. |
 | `LayerMask` | Tasojen bittimaskien aputoiminnot. |
 
-### Staattiset aputoiminnot
+### Staattiset aputoiminnot [#static-helpers]
 
 Näitä käytetään moduulin ainoan instanssin kautta, esimerkiksi muodossa `UnityEngine.Mathf.Sin(x)`.
 
@@ -66,7 +66,7 @@ Näitä käytetään moduulin ainoan instanssin kautta, esimerkiksi muodossa `Un
 | `RenderSettings` | Vain maailmaskripteissä. `skybox`, ympäristövalo (`ambientLight`, `ambientMode` ja niihin liittyvät jäsenet) sekä sumu (`fog`, `fogColor`, `fogDensity` ja niihin liittyvät jäsenet). |
 | `Compass` | Mobiililaitteen kompassi. Saatavilla, mutta ei välttämättä toimi tietokoneella. |
 
-### GameObject-hierarkia, komponentit ja Transformit
+### GameObject-hierarkia, komponentit ja Transformit [#gameobject-tree-components-transforms]
 
 | Sidottu tyyppi | Keskeiset jäsenet |
 | --- | --- |
@@ -76,7 +76,7 @@ Näitä käytetään moduulin ainoan instanssin kautta, esimerkiksi muodossa `Un
 | `RectTransform` | Lisäksi `anchoredPosition`, `anchoredPosition3D`, `sizeDelta`, `pivot`, `anchorMin`, `anchorMax`, `offsetMin` ja `offsetMax`. |
 | `Component`, `Behaviour`, `MonoBehaviour`, `ScriptableObject`, `StateMachineBehaviour`, `TrackedReference` | Kantaluokkien jäsenet, lähinnä `gameObject`, `transform` ja `enabled` sekä yhtäsuuruusvertailu. |
 
-### Renderöinti ja mesh
+### Renderöinti ja mesh [#rendering--mesh]
 
 | Sidottu tyyppi | Huomioita |
 | --- | --- |
@@ -93,7 +93,7 @@ Näitä käytetään moduulin ainoan instanssin kautta, esimerkiksi muodossa `Un
 | `Gradient` | `colorKeys`, `alphaKeys`, `Evaluate`, `mode`. |
 | `ScriptableCullingParameters` | Karsintaprosessin parametrien tietuerakenne. |
 
-### Animaatio
+### Animaatio [#animation]
 
 | Sidottu tyyppi | Huomioita |
 | --- | --- |
@@ -110,7 +110,7 @@ Näitä käytetään moduulin ainoan instanssin kautta, esimerkiksi muodossa `Un
 
 Myös tietuerakenteet `AnimatorClipInfo`, `AnimatorStateInfo` ja `AnimatorTransitionInfo` ovat käytettävissä sidontojen kautta. Animator-kyselyt palauttavat näitä arvotyyppejä.
 
-### Fysiikka
+### Fysiikka [#physics]
 
 | Sidottu tyyppi | Huomioita |
 | --- | --- |
@@ -124,7 +124,7 @@ Myös tietuerakenteet `AnimatorClipInfo`, `AnimatorStateInfo` ja `AnimatorTransi
 | `PhysicsMaterial2D` | 2D-fysiikkamateriaali. |
 | `PhysicsUpdateBehaviour2D` | 2D-fysiikan vaikutuskomponenttien kantatyyppi. |
 
-### 2D-fysiikka
+### 2D-fysiikka [#physics-2d]
 
 | Sidottu tyyppi | Huomioita |
 | --- | --- |
@@ -132,7 +132,7 @@ Myös tietuerakenteet `AnimatorClipInfo`, `AnimatorStateInfo` ja `AnimatorTransi
 | `AreaEffector2D`, `BuoyancyEffector2D`, `Effector2D` | 2D-fysiikan alueelliset vaikutuskomponentit. |
 | `BoxCollider2D`, `CapsuleCollider2D`, `CircleCollider2D`, `CompositeCollider2D`, `Collider2D` | 2D-törmäyttimien jäsenet `size`, `radius` ja `edgeRadius` sekä kosketuskyselyt. |
 
-### Ääni
+### Ääni [#audio]
 
 | Sidottu tyyppi | Huomioita |
 | --- | --- |
@@ -142,11 +142,11 @@ Myös tietuerakenteet `AnimatorClipInfo`, `AnimatorStateInfo` ja `AnimatorTransi
 | `AudioReverbZone` | Alueen tilakaiun esiasetus. |
 | `AudioBehaviour` | Kantaluokka. |
 
-### Hiukkaset
+### Hiukkaset [#particles]
 
 Tyypin `ParticleSystem` mukana ovat seuraavat moduulityypit: `Burst`, `ColliderData`, `CollisionModule`, `ColorBySpeedModule`, `ColorOverLifetimeModule`, `CustomDataModule`, `EmissionModule`, `EmitParams`, `ExternalForcesModule`, `ForceOverLifetimeModule`, `InheritVelocityModule`, `LifetimeByEmitterSpeedModule`, `LightsModule`, `LimitVelocityOverLifetimeModule`, `SubEmittersModule`, `MinMaxGradient`, `NoiseModule`, `Particle`, `PlaybackState`, `RotationBySpeedModule`, `RotationOverLifetimeModule`, `ShapeModule`, `SizeBySpeedModule`, `SizeOverLifetimeModule`, `TextureSheetAnimationModule`, `TrailModule`, `Trails` ja `VelocityOverLifetimeModule`. Kukin vastaa samannimistä Unityn moduulia ja tarjoaa sen vaihtovalinnat ja käyrät käyttöön.
 
-### Muut tyypit, skene ja resurssit
+### Muut tyypit, skene ja resurssit [#misc--scene--assets]
 
 | Sidottu tyyppi | Huomioita |
 | --- | --- |
@@ -154,7 +154,7 @@ Tyypin `ParticleSystem` mukana ovat seuraavat moduulityypit: `Burst`, `ColliderD
 | `TextMesh` | Vanhan järjestelmän 3D-teksti (`text`, `font`, `fontSize`, `color`, `alignment`). |
 | `BillboardAsset` | Puun tai muun 3D-kohteen korvaava tasokuva. |
 
-## `UnityEngine.AI`
+## `UnityEngine.AI` [#unityengineai]
 
 ```lua
 UnityEngineAI = require("UnityEngine.AI")
@@ -167,7 +167,7 @@ UnityEngineAI = require("UnityEngine.AI")
 | `NavMeshData` | Valmiiksi lasketun navigointiverkon resurssi. |
 | `NavMeshHit` | Metodien `SamplePosition` ja `Raycast` palauttama tietuerakenne (`position`, `normal`, `distance`, `mask`, `hit`). |
 
-## `UnityEngine.UI`
+## `UnityEngine.UI` [#unityengineui]
 
 ```lua
 UI = require("UnityEngine.UI")

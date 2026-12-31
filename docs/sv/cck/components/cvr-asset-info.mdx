@@ -11,7 +11,7 @@ CVR Asset Info lagrar det GUID (`objectId`) som används vid uppladdning av en a
 
 CCK markerar komponenten som utfasad och döljer den i menyn Add Component, men den krävs fortfarande. CVR Avatar, CVR World och CVR Spawnable lägger till den på sitt GameObject och anger dess typ. Varje GameObject får ha högst en sådan komponent.
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Beskrivning |
 |------|------|-------------|
@@ -24,20 +24,20 @@ CCK markerar komponenten som utfasad och döljer den i menyn Add Component, men 
 
 Spelet läser den sparade CCK-versionen för att äldre innehåll ska fortsätta fungera. Exempelvis återställs återanvända fält i åtgärderna Teleport Player och Delete Game Object i [CVR Interactable](cvr-interactable) när innehållet byggts med äldre CCK-versioner. I builden med skriptstöd kan Lua-skript läsa `type`, `objectId`, `unityVersion` och `cckVersion`.
 
-## Inspector
+## Inspector [#inspector]
 
 När komponenten saknar ett kopplat GUID går det att skriva eller klistra in ett ID i fältet och sedan koppla det. En varning förklarar vad kopplingen innebär. ID:t godtas bara om det går att tolka som ett GUID.
 
 När ett GUID har kopplats visas det i Inspector tillsammans med knapparna Detach och Copy. Detach kräver bekräftelse och tömmer sedan `objectId`, men det gamla värdet ligger kvar i textfältet och kan redigeras. Copy kopierar GUID:t till urklipp, vilket underlättar en ny uppladdning av samma resurs från ett annat projekt.
 
-## Varför avvisar byggpanelen GUID:t?
+## Varför avvisar byggpanelen GUID:t? [#when-the-build-panel-refuses-the-guid]
 
 Om innehålls-API:t svarar att det kopplade GUID:t inte kan användas visar byggpanelen ett felmeddelande med en knapp för att koppla loss GUID:t i stället för informationen om innehållet. Sedan CCK 4.0.3-Preview.2-WASM skiljer meddelandet mellan två fall. Om innehållet som hör till GUID:t har tagits bort anger meddelandet att GUID:t är raderat och måste kopplas loss för att resursen ska kunna laddas upp som nytt innehåll. Annars anger meddelandet att GUID:t inte tillhör det inloggade kontot och att ett byte till ägarens konto eller en bortkoppling av GUID:t krävs.
 
-## Resursens GUID
+## Resursens GUID [#finding-your-assets-guid]
 
 Öppna My Content i Hub och välj hanteringsvyn för rätt resurstyp för att se GUID för allt innehåll som har laddats upp från kontot.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 Se [CVR Avatar](cvr-avatar), [CVR World](cvr-world) och [CVR Spawnable](cvr-spawnable).

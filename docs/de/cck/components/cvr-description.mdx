@@ -10,7 +10,7 @@ Mit `CVRDescription` lässt sich an einem GameObject eine Notiz für die eigene 
 
 <Badge text="Nur im Editor" variant="note" />
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Beschreibung |
 | --- | --- | --- |
@@ -19,12 +19,12 @@ Mit `CVRDescription` lässt sich an einem GameObject eine Notiz für die eigene 
 | `type` | `int` | Symbol neben der Notiz: `0` None, `1` Info, `2` Warning, `3` Error. Das Feld heißt im Inspector Icon Type. |
 | `locked` | `bool` | Bei `true` zeigt der Inspector die fertige Notiz anstelle der Eingabefelder. |
 
-## Verhalten
+## Verhalten [#behaviour]
 
 Solange die Bearbeitung freigegeben ist, zeigt der Inspector ein Textfeld für die Beschreibung, das URL-Feld, ein Auswahlmenü für das Symbol und die Schaltfläche Lock info. Nach dem Sperren erscheint die Beschreibung mit dem gewählten Symbol in einem Hinweisfeld. Ist `url` gesetzt, erscheint zusätzlich die Schaltfläche Read more about this topic, die den hinterlegten Link öffnet. Da es keine Schaltfläche zum Entsperren gibt, muss der Inspector in den Modus Debug umgeschaltet werden, um `locked` erneut zu ändern.
 
 Der Build entfernt die Komponente vor dem Upload und die Build-Prüfungen überspringen sie. Sie gelangt daher nie ins Spiel.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Siehe [CCK Build Action](build-action).

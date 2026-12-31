@@ -8,11 +8,11 @@ sourceHash: "b5d2b85bf110"
 
 Puwedeng baguhin sa laro ang laki ng anumang avatar, kahit walang scaling menu na ginawa ang creator. Puwede ring itago ang anumang remote na avatar, palitan ito ng Lookalike o bawasan ang network data nito kapag hindi ito kailangan ng manlalarong tumitingin. Nakabatay sa dalawang prosesong ito ang root scale, pag-andar ng Animator at galaw ng mukha ng avatar sa screen ng ibang manlalaro.
 
-## Universal scaling
+## Universal scaling [#universal-scaling]
 
 Sa universal scaling, maaaring pumili ng taas ang gumagamit ng anumang avatar. Taas ng mata ng avatar sa metro ang tinutukoy rito. Sa pag-upload at pag-load ng avatar, ginagamit ng laro ang Y ng View Position ng [CVR Avatar](/cck/components/cvr-avatar) bilang natural na taas ng mata ng avatar. Dito ibinabatay ang bawat scale.
 
-### Range
+### Range [#range]
 
 Depende sa pinagmulan ng kahilingan ang lawak ng range na pinapayagan.
 
@@ -25,7 +25,7 @@ Hindi malilimitahan ng mga world ang pag-scale sa kasalukuyang build. May nakala
 
 Sa VR, gawin ang grip gamit ang dalawang kamay (magkuyom ng kamao) at ilapit ang mga ito sa isa't isa o paglayuin para mag-scale. Kapag naka-off ang Invert Scale Gesture, tumataas ang avatar sa paglapit ng dalawang kamay at bumababa sa paglayo ng mga ito. Baligtad ang paglalarawan nito sa tooltip ng setting sa menu. Kapag Grip + Trigger ang napili sa Avatar Scale Gesture, pindutin din ang dalawang trigger. Habang ginagawa ang gesture, ipinapakita ng laro ang taas sa pagitan ng mga kamay at eksaktong itinatapat ang taas sa natural na taas ng avatar kapag nalampasan ito.
 
-### Paglalapat ng scale
+### Paglalapat ng scale [#how-the-scale-is-applied]
 
 Sa client ng gumagamit ng avatar, itinatakda ng laro kada frame ang scale ng root ng avatar sa lahat ng tatlong axis. Ang value nito ay ang Y ng root scale noong na-upload ang avatar, na minumultiply sa napiling taas na hinati sa natural na taas ng mata. Y lamang ng root scale ang ginagamit, kaya nagiging pare-pareho ang scale sa lahat ng axis habang aktibo ang universal scaling kahit dati itong magkakaiba. Pagkatapos magbago ang scale, ina-adjust ng laro ang laki ng character collider (hindi bababa sa `0.05`), play space, portable camera, mga menu at mga ray ng controller.
 
@@ -45,13 +45,13 @@ Nasa Settings > Interactions > Avatar Scaling ang mga sumusunod na setting ng ma
 
 Naka-save bilang `AvatarHeight` ang huling napiling taas (`0` kapag walang naka-save).
 
-### Mga lumang scaling animation
+### Mga lumang scaling animation [#legacy-scaling-animations]
 
 May mga lumang avatar na nagbabago ng sariling laki sa pag-animate ng root scale gamit ang toggle o slider sa menu. Sinasalungat ito ng universal scaling, kaya sinusubaybayan ng laro ang mga pagbabago sa root scale. Kapag naka-on ang Detect Legacy Scaling at may pagbabago sa root scale na hindi isinulat ng laro, mahigit isang segundo pagkatapos ng huling pagbabago sa universal scale, lumilipat ang laro sa legacy mode. Humihinto ang laro sa pag-override ng root scale, hinahayaang gumana ang animation at itinatakda ang naka-save na taas ayon dito. Dahil iyon ang taas na natatanggap ng ibang manlalaro, nakikita rin nila ang laki ng avatar ayon sa animation.
 
 Sa susunod na paggamit ng slider, gesture o OSC, muling umiiral ang universal scaling at ino-override nito ang animation. Kapag naka-off ang Detect Legacy Scaling, tuloy-tuloy ang universal scaling at walang epekto ang mga animation ng root scale. Hindi rin gumagana ang detection sa unang segundo matapos ma-load ang avatar, kaya mao-override ang anumang root scale na itinakda ng default na state.
 
-### Mga OSC endpoint
+### Mga OSC endpoint [#osc-endpoints]
 
 Puwedeng gamitin ang OSC para ma-access ang scale. Nakalista rin sa OSCQuery ang mga read-only na value. Nasa [OSC at OSCQuery](/avatars/osc/) ang iba pang saklaw ng OSC.
 
@@ -62,7 +62,7 @@ Puwedeng gamitin ang OSC para ma-access ang scale. Nakalista rin sa OSCQuery ang
 | `/avatar/eyeheightmax` | palabas | float | Pinakamataas na taas na maaaring piliin ng manlalaro. |
 | `/avatar/eyeheightscalingallowed` | palabas | bool | Kung pinapayagan ang manual scaling. Palaging `true` sa kasalukuyang build, tingnan ang [Range](#range). |
 
-### Pag-set up ng scaling sa avatar
+### Pag-set up ng scaling sa avatar [#what-to-do-as-a-creator]
 
 1. Itakda ang View Position sa [CVR Avatar](/cck/components/cvr-avatar) sa tapat ng mga mata. Ito ang taas ng mata na batayan ng bawat scale, kaya magiging masyadong maliit ang avatar sa anumang napiling taas kung masyadong mataas ang viewpoint. Mahalaga rin ito sa mga generic na avatar, dahil ang mga generic na avatar lamang na may taas ng View Position na higit sa zero ang sine-scale ng mga client ng ibang manlalaro.
 2. Alisin ang mga toggle at slider para sa laki na nag-a-animate ng root scale. Gumagana ang universal scaling para sa lahat ng manlalaro, at hindi kailanman makikita ng mga manlalarong naka-off ang Detect Legacy Scaling ang naturang animation.
@@ -70,17 +70,17 @@ Puwedeng gamitin ang OSC para ma-access ang scale. Nakalista rin sa OSCQuery ang
 
 Para subukan ito, igalaw ang Avatar Height slider at obserbahan ang avatar sa salamin. Suriin din gamit ang pangalawang client kung pareho ang laki na nakikita ng ibang manlalaro.
 
-## Culling ng remote na avatar
+## Culling ng remote na avatar [#remote-avatar-culling]
 
 Para sa bawat remote na manlalaro, nagpapasya ang bawat client kung ire-render ang avatar at kung gaano karaming network data ang hihingin nito.
 
-### Mga camera na isinasaalang-alang
+### Mga camera na isinasaalang-alang [#cameras-that-count]
 
 Sinusuri ng laro ang bawat remote na manlalaro ayon sa view ng lokal na manlalaro at sa portable camera at path mode nito habang ginagamit ang mga ito. Kaya itinuturing na nasa screen ang mga manlalarong kinukunan ng mga ito kahit nakatingin sa ibang direksiyon ang lokal na manlalaro. Walang iba pang camera na kasama sa pagsusuri, kabilang ang mga salamin at ang mga camera sa mga world o prop. Kapag naka-on ang Cull Avatars by View, nakatago rin sa salamin o sa screen ng camera sa world ang isang manlalarong nasa labas ng view ng lokal na manlalaro (tingnan sa ibaba).
 
 Nasa view ang isang manlalaro kapag nasa loob ng `3` m ng alinman sa mga camera na iyon ang root nito, o kapag mas mababa sa humigit-kumulang 101 digri ang anggulo mula sa direksiyon ng tingin ng isang camera (dot product na hindi bababa sa `-0.2`). Malawak na cone ang sinusuri rito sa halip na frustum. Sa lahat ng paliwanag sa ibaba, sinusukat ang distansya mula sa pinakamalapit na camera na kasama sa pagsusuri.
 
-### Bakit naka-cull ang avatar?
+### Bakit naka-cull ang avatar? [#why-an-avatar-gets-culled]
 
 May setting para sa bawat dahilan sa ibaba sa Settings > Content Filters > Avatar Distance Disabling ng manlalarong tumitingin. Kapag naka-off ang tatlo, walang avatar na itinatago dahil sa culling, pero naka-on na ang pagtatago batay sa distansya sa mga default na setting. Sa bago o ni-reset na settings file, naka-on ang Disable Avatars at Distance sa `25` m at naka-on ang Filter Friends. Sine-save ng laro ang lahat ng setting, kabilang ang mga default, kaya nananatili ang mga naka-save na value ng mga manlalarong mayroon nang settings file bago ang 2026.6.0. Kung hindi nila binago ang mga setting na ito, nananatili ang dating default, naka-off ang pagtatago batay sa distansya sa `10` m at hindi saklaw ang mga kaibigan. Ang nasa ibaba ay ang mga default sa kasalukuyang build ng laro.
 
@@ -94,7 +94,7 @@ Naka-on bilang default ang Filter Friends (`ContentFilterBlockAvatarsAtDistanceD
 
 Hiwalay ang culling ng mga nameplate. Ipinapakita ang nameplate habang nasa view at nasa loob ng `25` m ang manlalaro.
 
-### Mga yugto ng culling ng avatar
+### Mga yugto ng culling ng avatar [#what-happens-when-an-avatar-is-culled]
 
 Habang nakatago ang avatar dahil sa distansya o rank, nire-render ng client ng manlalarong tumitingin ang [Lookalike](/avatars/lookalikes) o fallback na pigura bilang kapalit ng avatar. Nakabatay sa network IK ang pose nito, basta nasa view ang manlalaro o naka-off ang Cull Avatars by View. Walang nire-render para sa manlalarong itinago dahil sa Cull Avatars by View.
 
@@ -111,7 +111,7 @@ Patuloy na gumagana ang mga animation ng remote na avatar na hindi nakatago kahi
 
 Kapag naka-on ang Dehumanize Remote Avatars (nasa parehong seksiyon, naka-off bilang default), inaalis ng client ng manlalarong tumitingin ang humanoid rig sa mga avatar ng ibang manlalaro na may hanggang 256 layer at 1024 parameter habang kinokontrol ng network IK ang mga ito. Ibinabalik ang rig habang nagpe-play ang mga ito ng emote at pinananatili ang state ng Animator. Nagbababala ang menu na maaaring pansamantalang matigil ang emote at ma-reset ang mga transition na kasalukuyang nagpe-play.
 
-## Interest sa Network IK
+## Interest sa Network IK [#network-ik-interest]
 
 Bukod sa pagtatago ng avatar, mas kaunting tracking data ng isang manlalaro ang natatanggap ng client ng manlalarong tumitingin habang mas malayo ito sa mga camera na kasama sa pagsusuri. Mas nababawasan pa ang data habang nakatago ang avatar o wala ito sa view. Ang server ang nagtatakda ng eksaktong mga range ng distansya.
 
@@ -119,6 +119,6 @@ Para lamang sa mga manlalarong nasa view hinihingi ang data ng face tracking, ey
 
 Kapag hindi na kasama ang data ng mukha sa interest ng isang remote na avatar, dini-disable ng laro ang lip sync at galaw ng mata nito. Humihinto ang pag-update ng mga viseme, pagkurap, galaw ng mata at mga value ng [face tracking gamit ang OSC](/avatars/osc-face-tracking) sa kopyang iyon hanggang muling lumapit at mapunta sa view ang manlalaro. Isaalang-alang ito sa paggawa ng mga effect na umaasa sa mga parameter ng face tracking, dahil hindi makikita ng mga manlalarong nasa malayo o ng mga manlalarong nakatalikod sa avatar ang galaw ng mga ito.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Nakalista sa [Mga Parameter ng Animator](/avatars/animator-parameters) ang `IsAnimatorEnabled` at iba pang core parameter. Tinatalakay sa [Mga Lookalike](/avatars/lookalikes) ang nakikita ng ibang manlalaro bilang kapalit ng nakatagong avatar, at nasa [OSC at OSCQuery](/avatars/osc) ang iba pang saklaw ng OSC. Sa [CVR Avatar](/cck/components/cvr-avatar) itinatakda ang View Position.

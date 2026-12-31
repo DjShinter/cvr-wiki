@@ -9,7 +9,7 @@ sourceHash: "12a8fdc4abbc"
 
 CCK lisää komponentin tarvitseman [CVR Asset Info](cvr-asset-info) -komponentin samaan GameObjectiin automaattisesti. Avatarin latautuessa peli säilyttää juuressa olevan `CVRAvatar`-komponentin ja poistaa syvemmälle avatarin hierarkiaan mahdollisesti lisätyn toisen komponentin.
 
-## Avatarin yleiset asetukset
+## Avatarin yleiset asetukset [#general-avatar-settings]
 
 | Asetus | Tyyppi | Oletus | Kuvaus |
 |---------|------|---------|-------------|
@@ -26,11 +26,11 @@ CCK lisää komponentin tarvitseman [CVR Asset Info](cvr-asset-info) -komponenti
 
 Puheääni vaimenee yli metrin etäisyydellä ja häipyy kokonaan 11,25 ja 15 metrin välillä. Ääni on myös suuntaava. Puheäänen lähtöpisteen takana puhe kuuluu enimmillään 35 prosenttia hiljaisempana ja lisäksi tukahtuneena.
 
-## Avatarin mukautus
+## Avatarin mukautus [#avatar-customization]
 
 Overrides (Animation Overrides) on serialisoitu `AnimatorOverrideController`, jolla voi korvata yksittäisiä oletusanimaatioita. Katso [Korvauspaikat ja tasot](/avatars/override-slots-and-layers).
 
-## Silmien liike
+## Silmien liike [#eye-movement]
 
 Use Eye Movement -asetus (oletusarvoisesti käytössä) saa silmät katsomaan lähellä olevia pelaajia. Switch target interval (Seconds) määrittää lyhimmän ja pisimmän odotusajan ennen uuden kohteen valintaa. Arvot voivat olla 1 ja 30 sekunnin välillä (oletuksena 5 ja 10 sekunnin välillä). Eye Look Mode määrittää silmien liiketavan.
 
@@ -47,7 +47,7 @@ Valitse vasemman silmän kohdassa Is Left. Asetus määrää, kumpi suunta on si
 Silmien liikkeen voi poistaa käytöstä pelin aikana animaatiolla.
 :::
 
-## Silmien räpyttely
+## Silmien räpyttely [#blinking]
 
 | Asetus | Tyyppi | Oletus | Kuvaus |
 |---------|------|---------|-------------|
@@ -68,7 +68,7 @@ Separate-tilassa Inspector näyttää kaksi kenttää, Left Blink ja Right Blink
 Räpyttely lakkaa toimimasta, jos siihen valittuja blendshapeja animoidaan. Käytä räpyttelyyn ja omiin animaatioihin eri blendshapeja.
 :::
 
-## Viseemit
+## Viseemit [#visemes]
 
 | Asetus | Tyyppi | Oletus | Kuvaus |
 |---------|------|---------|-------------|
@@ -88,7 +88,7 @@ Räpyttely lakkaa toimimasta, jos siihen valittuja blendshapeja animoidaan. Käy
 Viseemit lakkaavat toimimasta, jos niihin valittuja blendshapeja animoidaan. Käytä viseemeihin ja omiin animaatioihin eri blendshapeja.
 :::
 
-## Tarkennetut sisältötunnisteet
+## Tarkennetut sisältötunnisteet [#advanced-tagging]
 
 Tarkennetuilla sisältötunnisteilla merkitään yksittäisiä GameObjecteja, jotta ne voidaan suodattaa erikseen avatarin yhteisistä tunnisteista riippumatta. Enable Advanced Tagging ottaa käyttöön kenttään `advancedTaggingList` perustuvan suodatuksen.
 
@@ -104,11 +104,11 @@ Advanced Tagging List on tyyppiä `List<CVRAvatarAdvancedTaggingEntry>`. Luettel
 | `gameObject` | Merkittävä GameObject. |
 | `fallbackGameObject` | Valinnainen varaobjekti, jonka peli aktivoi, kun sääntö suodattaa objektin `gameObject` pois. |
 
-## Advanced Avatar Settings
+## Advanced Avatar Settings [#advanced-avatar-settings]
 
 Avatar Uses Advanced Settings (Inspectorin Advanced Settings -valinta) ottaa käyttöön kyseisen avatarin Advanced Avatar Settings -valikon. Asetus kytkee myös parametrien synkronoinnin päälle. Kun se on pois käytöstä, yksikään sisällöntuottajan oma Animator-parametri ei välity muille pelaajille. Kun se on käytössä, synkronoiduilla parametreilla on yhteensä 3200 bitin budjetti (32 bittiä liukulukua tai kokonaislukua kohti, 8 bittiä enintään kahdeksan totuusarvon ryhmää kohti). Inspector näyttää, kuinka monta bittiä on käytössä. Valikon kohdat tallennetaan suoraan CVR Avatar -komponenttiin. Niille ei luoda erillistä resurssia. Lisää valikon kohdat tässä osiossa ja paina sitten Create Controller, niin CCK luo perusohjaimesta kopion, jossa on tarvittavat tasot ja parametrit. Katso synkronoitavat parametrit sivulta [AAS-synkronointi ja profiilit](/avatars/aas-bookkeeping).
 
-### Syötetyypit
+### Syötetyypit [#input-types]
 
 `SettingsType`-arvot ovat `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` ja `InputVector3`.
 
@@ -124,18 +124,18 @@ Avatar Uses Advanced Settings (Inspectorin Advanced Settings -valinta) ottaa kä
 
 Material Color -kohdat käyttävät alkutilassa aina omaa oletusarvoaan.
 
-## Ensimmäisen persoonan näkymän renderöintiasetukset (vanhentuneet)
+## Ensimmäisen persoonan näkymän renderöintiasetukset (vanhentuneet) [#first-person-render-settings-deprecated]
 
 CCK sisältää edelleen kentät `enableCustomFPR` ja `fprSettingsList` (tyyppiä `List<CVRAvatarFPREntry>`, kussakin kohdassa kentät `visibility` ja `transform`). Ne ovat olemassa vain editorissa ja ne on merkitty vanhentuneiksi, joten ne eivät koskaan päädy buildiin. Käytä niiden sijaan [FPR Exclusion](fpr-exclusion) -komponenttia.
 
-## Animatorin päivitystila
+## Animatorin päivitystila [#animator-update-mode]
 
 CCK:n versiosta 4.0.3-Preview.2-WASM lähtien koonti tarkistaa avatarin juuressa olevan `Animator`-komponentin ja keskeytyy virheeseen, jos sen Update Mode -asetuksena on jokin muu kuin Normal. CCK:n ilmoituksen mukaan muita tiloja ei tueta, ja ne estävät osaa pelin järjestelmistä toimimasta oikein. Virheilmoituksen automaattinen korjaustoiminto palauttaa tilaksi Normal (muutoksen voi kumota Undo-toiminnolla). Vanhat CCK-versiot kokosivat tällaiset avatarit ilmoittamatta ongelmasta.
 
-## Lua
+## Lua [#lua]
 
 Skriptausta tukevassa buildissa Lua-skripti voi lukea kentät `WornByMe` ja `WornByFriend` sekä näkymän, puheäänen, silmien liikkeen, räpyttelyn ja viseemien asetukset. Skripti voi myös kutsua metodeja `GetViewWorldPosition()`, `GetViewRelativePosition()` ja `GetVoiceWorldPosition()`. Ne palauttavat avataria käyttävän paikallisen tai muun pelaajan näkymän ja puheäänen senhetkiset sijainnit. Jos avatar ei ole kenenkään käytössä, metodit palauttavat juuren sijainnin ja View Position- tai Voice Position -arvon summan. Suhteellisen sijainnin metodi palauttaa pelkän View Position -arvon.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) ja [CVR Face Tracking](cvr-face-tracking).

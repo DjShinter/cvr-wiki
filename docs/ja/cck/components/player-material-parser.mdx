@@ -10,7 +10,7 @@ Player Material Parser は非推奨で、ゲーム内では何も処理しませ
 
 <Badge text="許可対象：アバター、プロップ、ワールド" variant="success" /> <Badge text="非推奨" variant="caution" />
 
-## フィールド（CCK）
+## フィールド（CCK） [#fields-cck]
 
 | 名前 | 型 | 既定値 |
 | --- | --- | --- |
@@ -24,11 +24,11 @@ Player Material Parser は非推奨で、ゲーム内では何も処理しませ
 | `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
 | `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
 
-## 動作
+## 動作 [#behaviour]
 
 CCK ではこのコンポーネントが非推奨になり、Add Component メニューからも非表示になっています。ゲームの許可リストに残っているのは、以前のコンテンツを引き続き読み込めるようにするためです。フィールドに何を設定しても、ゲームが `targetMaterial` に値を書き込むことはありません。
 
-## 代替機能
+## 代替機能 [#replacement]
 
 ゲームは毎フレーム、255 要素からなる次のグローバルな `Vector4` 配列を設定します。アバター、プロップ、ワールドのどのシェーダーからでも読み取れます。マテリアルのプロパティには追加せず、シェーダー内で宣言します。
 

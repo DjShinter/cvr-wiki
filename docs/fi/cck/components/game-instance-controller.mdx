@@ -12,7 +12,7 @@ Game Instance Controller ohjaa joukkuepeliä ja palvelin seuraa pelin tilaa. Lis
 
 Yhdessä maailmassa voi olla enintään viisi ohjainta. Peli rekisteröi kunkin ohjaimen palvelimelle sen käynnistyessä ja aina uudelleen, kun peliasiakas muodostaa yhteyden instanssiin. Jos ohjaimia on enemmän kuin viisi, peli ohittaa ylimääräiset ja kirjaa varoituksen lokiin. Anna kullekin ohjaimelle yksilöllinen `referenceID`, sillä peli ohittaa myös ohjaimen, jonka tunniste on jo rekisteröity.
 
-## Koko pelin kentät
+## Koko pelin kentät [#global-fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ Yhdessä maailmassa voi olla enintään viisi ohjainta. Peli rekisteröi kunkin 
 | `endScore` | `int` | `0` | Pistemäärä, jonka saavuttaminen päättää kierroksen. |
 | `endTime` | `int` | `0` | Kierroksen aikaraja sekunteina. |
 
-### Päättymisehdot
+### Päättymisehdot [#end-conditions]
 
 | Arvo | Merkitys |
 | --- | --- |
@@ -39,7 +39,7 @@ Yhdessä maailmassa voi olla enintään viisi ohjainta. Peli rekisteröi kunkin 
 | `Elimination` (3) | Vain Combat Systemissä. Kierros päättyy, kun jäljellä on yksi joukkue. |
 | `TimeOrElimination` (4) | Vain Combat Systemissä. Kierros päättyy, kun aika loppuu tai jäljellä on yksi joukkue, sen mukaan, kumpi tapahtuu ensin. |
 
-## Joukkueen kentät
+## Joukkueen kentät [#team-fields]
 
 | Nimi | Tyyppi | Kuvaus |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ Yhdessä maailmassa voi olla enintään viisi ohjainta. Peli rekisteröi kunkin 
 CCK:ssa kullakin joukkueella on myös `teamMemberReadyEvent` ja `teamMemberUnReadyEvent`, mutta pelin nykyisestä buildista nämä tapahtumat puuttuvat, joten ne eivät koskaan laukea.
 :::
 
-## Koko pelin tapahtumat
+## Koko pelin tapahtumat [#global-events]
 
 | Nimi | Milloin |
 | --- | --- |
@@ -66,7 +66,7 @@ CCK:ssa kullakin joukkueella on myös `teamMemberReadyEvent` ja `teamMemberUnRea
 
 Peli tarkistaa näihin tapahtumiin liitetyt kutsut maailman latautuessa ja poistaa käytöstä kutsut kohteisiin, joita ei sallita (katso [Sallitut komponentit](/cck/allowed-components#unity-event-targets)).
 
-## Metodit
+## Metodit [#methods]
 
 Näitä metodeja voi kutsua [CVR Interactable](cvr-interactable) -komponentista tai mistä tahansa maailman Unity-tapahtumasta esimerkiksi kunkin joukkueen liittymispainikkeesta. Liittymis-, poistumis-, valmius- ja pistekutsut koskevat pelaajaa, jonka peliasiakkaassa kutsu suoritetaan. Jätä siksi CVR Interactable -komponentin Broadcast Type -arvoksi Local Not Networked. Jos arvoksi valitaan Global Networked, jokainen peliasiakas suorittaa kutsun. Silloin liittymispainike liittää kaikki instanssin pelaajat kyseiseen joukkueeseen ja `OwnScore` lisää pisteet kerran jokaista pelaajaa kohti tämän omaan joukkueeseen.
 
@@ -82,7 +82,7 @@ Näitä metodeja voi kutsua [CVR Interactable](cvr-interactable) -komponentista 
 
 Peli lähettää pistemuutokset pelipalvelimelle pisteitä muuttavina arvoina. Ne toimivat vain, kun peliasiakkaalla on yhteys instanssiin, joten testaa pisteytystä instanssissa editorin sijaan.
 
-## Animator-parametrit
+## Animator-parametrit [#animator-integration]
 
 Jos samassa GameObjectissa on `Animator`-komponentti, jolla on Animator-ohjain, peli kirjoittaa siihen seuraavien parametrien arvot. Näin animaatiot voivat ohjata tulosnäyttöjä tai lähtölaskentaa ilman skriptausta.
 
@@ -92,6 +92,6 @@ Jos samassa GameObjectissa on `Animator`-komponentti, jolla on Animator-ohjain, 
 | `status` | Pelin nykyinen tila. Arvolla `0` odotetaan pelaajia, arvolla `5` odotetaan valmiutta, arvolla `7` kierros on alkamassa ja arvolla `10` peli on käynnissä. |
 | `timer` | Kierrosajastimen aika sekunteina. |
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Tähän ohjaimeen kuuluvan valtauspisteen asetukset tallennetaan [Control Point](control-point) -komponenttiin.

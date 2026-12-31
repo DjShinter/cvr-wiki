@@ -13,7 +13,7 @@ sourceHash: "4e1b5939b0d5"
 
 يمكن أن تقع نقاط التثبيت على الأفاتار المحلي أو عنصر قابل للاستدعاء أو في العالم. وتزيل اللعبة نقاط التثبيت من نُسخ أفاتارات اللاعبين الآخرين لدى العميل المحلي، فيتعذّر تثبيت الكائن بها. يتبع الكائن المثبّت هدفه في مرحلة متأخّرة من الإطار بعد الحركيات العكسية والحركة، ليستقرّ على الوضعية النهائية.
 
-## الحقول
+## الحقول [#fields]
 
 | الحقل | النوع | الوصف |
 |-------|------|-------------|
@@ -41,7 +41,7 @@ sourceHash: "4e1b5939b0d5"
 
 العظام المقبولة في `BoneType` هي `Hips` و`Spine` و`Chest` و`UpperChest` و`Neck` و`Head` و`LeftUpperLeg` و`LeftLowerLeg` و`LeftFoot` و`RightUpperLeg` و`RightLowerLeg` و`RightFoot` و`LeftShoulder` و`LeftArm` و`LeftForearm` و`LeftHand` و`RightShoulder` و`RightArm` و`RightForearm` و`RightHand` و`Root` (مكوّن Transform الجذري للأفاتار).
 
-## التثبيت وفكّه
+## التثبيت وفكّه [#attaching-and-releasing]
 
 يمكن استدعاء `Attach()` و`DeAttach()` من حدث Unity (إجراء Method Call في [CVR Interactable](cvr-interactable) أو زر في واجهة المستخدم)، أو من أحداث الحركة باسمَي الدالتين `Attach` و`DeAttach` في مقطع حركة يشغّله مكوّن Animator على GameObject نفسه. تبحث `Attach()` عن هدف عند التحديث التالي ولا تُحدث أي أثر إذا لم تجد هدفًا ضمن النطاق.
 
@@ -53,6 +53,6 @@ sourceHash: "4e1b5939b0d5"
 
 لا يبقى في On Attach وOn DeAttach عند تحميل المحتوى إلا الاستدعاءات التي تسمح بها اللعبة (انظر [المكوّنات المسموح بها](/cck/allowed-components)).
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
 ترد التفاصيل ذات الصلة في صفحات [CVR Pickup Object](cvr-pickup-object) و[CVR Avatar](cvr-avatar) و[CVR Snapping Point](cvr-snapping-point).

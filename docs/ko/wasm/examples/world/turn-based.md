@@ -8,13 +8,13 @@ sourceHash: "3803cce71134"
 
 네트워크 ID에 따라 참가자가 정해지는 3×3 틱택토 게임판입니다. ID가 가장 낮은 두 플레이어가 각각 X와 O를 맡습니다. 모든 수를 검증할 권한은 네트워크 ID가 가장 낮은 한 명에게 있으므로 X가 인스턴스에 있는 동안에는 X가 검증을 담당합니다. 칸을 누르면 클라이언트가 처리 권한을 가진 플레이어에게 `MSG_MOVE`를 보냅니다. 이 플레이어는 규칙에 맞는 수를 게임판에 반영하고 새 상태를 모두에게 브로드캐스트합니다. 한 명에게 처리 권한을 맡기는 턴제 게임을 작지만 완전한 형태로 구현한 예제입니다. 월드용으로 작성되었으며, 프롭에서도 사용할 수 있는 API만 호출하지만 공유 게임판은 월드에 배치하는 데 적합합니다.
 
-## 씬 설정
+## 씬 설정 [#scene-setup]
 
 월드에 Canvas를 만들고 버튼을 3×3 격자로 배치합니다. 각 버튼의 On Click ()에서 `TurnBasedGame` 컴포넌트의 `OnCellClicked(int)`를 호출하도록 연결합니다. 호출 항목에 왼쪽 위 칸의 `0`부터 오른쪽 아래 칸의 `8`까지 정적 정수 인수를 직접 입력합니다.
 
 각 칸에 `TextMeshProUGUI` 자식 오브젝트를 추가하고, 월드의 게임 오브젝트에 `TurnBasedGame` 컴포넌트를 붙인 뒤 `Cell Labels` 배열에 0번부터 8번까지 순서대로 연결합니다. 차례와 승자를 표시할 `statusLabel`(TMP)을 추가하고 Reset 버튼을 `OnResetClicked`에 연결합니다. 버튼에서 호출하는 두 메서드는 모두 `public`이며 `[ExternallyVisible]`이 지정되어 있습니다.
 
-## 메시지 프로토콜
+## 메시지 프로토콜 [#message-protocol]
 
 ```text
 MSG_MOVE  = 1   [1 byte tag][4 bytes cellIdx]
@@ -24,7 +24,7 @@ MSG_RESET = 3   [1 byte tag]
 
 모든 메시지는 `SendType.Reliable`로 전송합니다. 다른 플레이어가 보낸 수와 초기화 요청은 처리 권한을 가진 플레이어에게만 전달합니다(`new short[] { owner.GetNetworkId() }`, 여기서 `owner`는 `GetAuthority()`의 반환값입니다). 처리 권한을 가진 플레이어가 보내는 스냅샷은 모두에게 전달합니다(`playerIds: null`). 각 메시지는 `BufferWriter`로 작성하고 `BufferReader`로 읽습니다.
 
-## 수 검증과 게임판 갱신
+## 수 검증과 게임판 갱신 [#the-authority-loop]
 
 ```mermaid
 sequenceDiagram
@@ -39,7 +39,7 @@ sequenceDiagram
 
 일반 플레이어가 칸을 눌러도 로컬 게임판에 직접 수를 반영하지 않습니다. 게임판은 처리 권한을 가진 플레이어가 변경하거나 해당 플레이어가 보낸 `MSG_STATE`를 수신했을 때만 바뀝니다. 따라서 다른 플레이어의 화면이 한 프레임 늦더라도 게임 상태가 일관되게 유지됩니다.
 
-## 설계 고려 사항
+## 설계 고려 사항 [#design-notes]
 
 공유 상태를 변경할 수 있는 사람은 처리 권한을 가진 플레이어 한 명뿐입니다. 현재 게임 빌드의 `Networking.GetInstanceOwner()`는 자리표시자로, 실제 플레이어를 반환하지 않으므로 이 역할에 사용할 수 없습니다. 모든 클라이언트에서 `GetAuthority()`를 실행해 `Player.GetAllPlayers()`로 얻은 플레이어 중 네트워크 ID가 가장 낮은 사람을 선택합니다. 네트워크 ID는 서버에서 할당하며 모든 클라이언트에서 동일하므로 같은 플레이어가 선택됩니다. 게임판을 변경하는 모든 경로(`ApplyMove`, `ResetLocal`)는 `IsAuthority()` 검사를 통과한 분기나 처리 권한을 가진 플레이어가 받은 메시지의 핸들러 안에서만 호출됩니다. `OnCellClicked`는 처리 권한을 가진 플레이어가 칸을 눌렀을 때만 `board[]`를 직접 변경합니다. 해당 플레이어가 직접 수를 둘 수 있도록 마련한 경로이므로 다른 플레이어는 이 경로로 수를 반영할 수 없게 해야 합니다.
 
@@ -51,7 +51,7 @@ sequenceDiagram
 
 Unity는 `[WasmSerialized]`가 지정된 비공개 필드를 표시하지 않으므로 월드를 로드할 때마다 빈 게임판으로 시작합니다. Inspector에서 테스트용 게임판 상태를 설정하려면 `[SerializeField] private byte[] board = new byte[9];`로 선언합니다.
 
-## 동작 테스트
+## 동작 테스트 [#test-it]
 
 게임에 두 명이 필요하므로 월드를 업로드한 뒤 두 클라이언트에서 같은 인스턴스에 들어갑니다(다른 플레이어 또는 두 번째 계정). Build & Test는 로컬 클라이언트에서만 월드를 로드합니다.
 
@@ -60,11 +60,11 @@ Unity는 `[WasmSerialized]`가 지정된 비공개 필드를 표시하지 않으
 3. 같은 기호 세 개를 한 줄로 완성해 승자 메시지를 확인한 뒤 Reset을 누릅니다.
 4. 게임 도중 다른 클라이언트를 참가시킵니다. 해당 클라이언트의 월드가 준비되는 즉시 게임판에 현재 상태가 표시됩니다.
 
-## 검증기
+## 검증기 [#validator]
 
 `TurnBasedGame.cs`의 내용을 [검증기](../../validator.mdx)에 붙여 넣고 컨텍스트를 **World**로 설정합니다. 이 스크립트에서는 게임 이벤트 `OnPlayerJoined`와 `OnPlayerLeft`를 정의합니다.
 
-## 추가 실습
+## 추가 실습 [#extending-it]
 
 | 추가 기능 | 구현 아이디어 |
 | --- | --- |
@@ -74,7 +74,7 @@ Unity는 `[WasmSerialized]`가 지정된 비공개 필드를 표시하지 않으
 | 접속 종료 처리 | 게임 도중 X가 나가면 대기열의 다음 플레이어에게 자리를 넘기고 상태를 브로드캐스트합니다. |
 | 차례당 제한 시간 | 처리 권한을 가진 플레이어가 각 차례에 30초 제한을 적용하고 현재 차례인 플레이어가 시간 내에 수를 두지 않으면 패배로 처리합니다. |
 
-## 전체 소스
+## 전체 소스 [#full-source]
 
 [/assets/examples/world/TurnBasedGame.cs](/assets/examples/world/TurnBasedGame.cs)에서 다운로드할 수도 있습니다.
 
@@ -323,6 +323,6 @@ public partial class TurnBasedGame : WasmBehaviour
 }
 ```
 
-## 관련 문서
+## 관련 문서 [#related]
 
 [네트워킹](../../networking.md)에서는 네트워크 ID가 가장 낮은 플레이어에게 처리 권한을 맡기는 방식을 설명하고, [플레이어 이벤트](../../events.md#player-events)에는 `OnPlayerJoined`와 `OnPlayerLeft`가 정리되어 있습니다. 값 하나만 동기화하는 간단한 네트워킹 예제는 [예제 06. 네트워크 카운터](../06-networked-counter.md)에서 볼 수 있습니다.

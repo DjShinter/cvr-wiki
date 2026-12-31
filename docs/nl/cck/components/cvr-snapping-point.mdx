@@ -11,7 +11,7 @@ Een CVR Snapping Point is een bevestigingspunt waarop een vastgehouden [CVR Pick
 
 Op een avatar blijft het bevestigingspunt alleen op de lokale kopie behouden. Andere spelers kunnen dus geen pickupobjecten op de bevestigingspunten van die avatar laten vastklikken.
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
 |--------------|--------------|---------|-------------|
@@ -22,7 +22,7 @@ Op een avatar blijft het bevestigingspunt alleen op de lokale kopie behouden. An
 
 Bij selectie van het bevestigingspunt tekent de editor de straal als een witte bol in draadmodel met aslijnen. Een donkere bol met een 1,25 keer zo grote straal geeft aan waar het pickupobject loskomt.
 
-## Vastklikken van een vastgehouden pickupobject
+## Vastklikken van een vastgehouden pickupobject [#snapping-a-held-pickup]
 
 Zolang een speler een pickupobject vasthoudt, zoekt het spel het dichtstbijzijnde ingeschakelde bevestigingspunt dat met een van de referentiepunten overeenkomt en waar dat referentiepunt binnen het bereik van `distance` ligt. Het spel verplaatst het pickupobject zodat het referentiepunt samenvalt met het bevestigingspunt. Alleen de positie verandert. Het pickupobject behoudt de rotatie die de hand van de speler eraan geeft. Het blijft vastgeklikt totdat de hand het referentiepunt verder dan 1,25 keer `distance` van het bevestigingspunt zou brengen.
 
@@ -32,12 +32,12 @@ De client van de speler die het pickupobject vasthoudt, berekent het vastklikken
 
 Het spel leest `type` eenmaal uit bij het starten van het bevestigingspunt, zodat een latere wijziging geen effect heeft. Het leest `allowedType` van een referentiepunt telkens uit wanneer een speler het pickupobject oppakt. Een wijziging daarvan gaat dus in zodra de speler het opnieuw oppakt. Bij het uitschakelen van de component of het bijbehorende GameObject blijft het bevestigingspunt buiten gebruik totdat het weer wordt ingeschakeld.
 
-## Bevestigingen
+## Bevestigingen [#attachments]
 
 Een [CVR Attachment](cvr-attachment) met een bevestigingspunt als bevestigingstype activeert dezelfde gebeurtenissen. Bij bevestiging aan een GameObject met deze component treedt `onSnapped` op en bij het losmaken `onReleased`. De CVR Attachment kiest het dichtstbijzijnde actieve bevestigingspunt op basis van de eigen typenlijst en maximale bevestigingsafstand, onafhankelijk van `distance` van het bevestigingspunt.
 
 Net als bij andere CCK-gebeurtenissen controleert het spel de aanroepen van `onSnapped` en `onReleased` bij het laden van de content. Het schakelt aanroepen uit die niet zijn toegestaan of die objecten buiten de eigen content als doel hebben (zie [Toegestane componenten](/cck/allowed-components)).
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 De referentiepunten zelf worden ingesteld op het [CVR Pickup Object](cvr-pickup-object). De werking van bevestigingen staat beschreven bij [CVR Attachment](cvr-attachment).

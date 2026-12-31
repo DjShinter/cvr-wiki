@@ -12,14 +12,14 @@ Med CVR Content Placard kan du vise et innholdskort i verdenen der spillerne kan
 
 Komponenten kom i CCK 4.0.2 som erstatning for de nå utfasede [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) og [Spawnable Pickup Marker](spawnable-pickup-marker). Begge markørkomponentene har en knapp i Inspector for å konvertere dem til CVR Content Placard. Selve kortet er en prefab fra spillet. GameObject-et bestemmer bare plasseringen og innholdet, og en gizmo i scenen viser hvor stor plass kortet tar (en magentafarget ramme på 1 x 1,5 enheter med ankerpunkt midt på nederste kant).
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
 | `contentType` | `PlacardContentType` | `Avatar` | Innholdstypen som `guid` viser til. Feltet heter Content Type i Inspector. |
 | `guid` | `string` | tom | GUID-en til innholdet som skal vises. Inspector viser en feil hvis verdien ikke er en gyldig GUID. |
 
-### PlacardContentType
+### PlacardContentType [#placardcontenttype]
 
 | Verdi | Betydning |
 | --- | --- |
@@ -29,7 +29,7 @@ Komponenten kom i CCK 4.0.2 som erstatning for de nå utfasede [CVR Avatar Picku
 | `Group` | En gruppe |
 | `Profile` | En brukerprofil |
 
-## Offentlige metoder
+## Offentlige metoder [#public-methods]
 
 Du kan kalle metodene fra Unity Events, for eksempel fra en knapp i brukergrensesnittet eller via Method Call på en [CVR Interactable](cvr-interactable).
 
@@ -44,7 +44,7 @@ Du kan kalle metodene fra Unity Events, for eksempel fra en knapp i brukergrense
 | `PrimaryAction()` | Utfører hovedhandlingen på kortet for den lokale spilleren, som om spilleren trykket på hovedknappen og bekreftet valget. |
 | `OpenDetails()` | Åpner detaljsiden for innholdet som vises, i menyen til den lokale spilleren. |
 
-## Kortets innhold og funksjoner
+## Kortets innhold og funksjoner [#what-players-see]
 
 Kortet laster inn innholdet og viser bildet, navnet og en tekstlinje under navnet («by» og skaperens navn, eller pronomen eller rang for en profil). Et avrundet merke viser innholdstypen, og et annet viser Public, Shared eller Private for avatarer, propper og verdener, eller opptaksmodus (Open, Request, Invite eller Locked) og antall medlemmer for en gruppe. I gjeldende spillbuild har profilkort bare det første merket. Pronomen, eller rang hvis ingen pronomen er angitt, står bare på linjen under navnet. Hvis innholdet ikke kan lastes inn, viser kortet «Content unavailable» og «Failed to load».
 
@@ -52,7 +52,7 @@ Når spilleren har tilgang til å bruke innholdet, viser kortet en hovedknapp og
 
 Når `PrimaryAction()` og `OpenDetails()` kalles fra et Unity Event, hopper de over bekreftelsen. Metodene har ingen virkning før kortet er ferdig lastet inn. Hver av dem kan brukes høyst én gang hvert tredje sekund på tvers av alle innholdskort og markører. Begrensningen for detaljsiden gjelder også på tvers av Display Detail Page-handlingene i [CVR Interactable](cvr-interactable).
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
 Når verdenen lastes inn, plasserer spillet kortet under GameObject-et og fyller det med innhold ut fra `contentType` og `guid`. Metodene har ingen virkning i Unity-editoren, så test kortene i spillet.
 
@@ -60,6 +60,6 @@ Hvis kortet fortsatt laster inn det forrige innholdet, avvises endringen og logg
 
 Hvis GameObject-et er deaktivert i omtrent 67 sekunder, tømmer spillet kortet for å frigjøre dataene. Ved ny aktivering fylles kortet på nytt med den lagrede innholdstypen og GUID-en.
 
-## Relaterte emner
+## Relaterte emner [#related]
 
 Se også [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) og [CVR Portal Marker](cvr-portal-marker).

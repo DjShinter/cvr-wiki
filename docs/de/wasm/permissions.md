@@ -10,7 +10,7 @@ Ein Skript darf die meisten Objekte lesen, auf die es eine Referenz erhält. Än
 
 Davon unabhängig sind die [Weltberechtigungen](world-permissions.md), bei denen der Spieler einer Welt per Berechtigungsabfrage den Zugriff auf Dateispeicher, seine Benutzer-ID oder Webanfragen gestattet.
 
-## Zugriffsregeln im Überblick
+## Zugriffsregeln im Überblick [#the-rules-at-a-glance]
 
 | | Weltskript | Prop-Skript | Avatarskript (aktueller Spiel-Build) |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ Davon unabhängig sind die [Weltberechtigungen](world-permissions.md), bei denen
 | `Prop.Destroy()`, einziger Aufruf mit Besitzerbeschränkung | Auf jedem Client zulässig | Nur auf dem Client des Spielers, der das Prop gespawnt hat | Nie |
 | `WasmUtils.GetOwnerContext()` | `Any` | `Self` für den Spieler, der das Prop gespawnt hat, `Other` auf anderen Clients | `None` |
 
-## Eigene Inhalte
+## Eigene Inhalte [#what-counts-as-your-own-content]
 
 Für ein Weltskript zählen alle Objekte in der Weltszene zum eigenen Inhalt. Spieler, ihre Avatare, Props, Portale sowie die vom Spiel für seine Menüs und Systeme hinzugefügten Objekte gehören auch dann nicht zur Weltszene, wenn sie sich in der Welt befinden. Ein Weltskript darf sie daher lesen, aber nicht ändern.
 
@@ -30,13 +30,13 @@ Assets, die Feldern im Inspector zugewiesen werden, etwa Materialien, Meshes, Te
 
 Das Spiel legt beim ersten Referenzieren eines Objekts durch das Skript fest, ob es zum eigenen Inhalt gehört. Diese Zuordnung bleibt auch bei einer späteren Änderung des übergeordneten Objekts erhalten. `WasmUtils.GetScopeContext(obj)` gibt die Zuordnung zurück: `CVRScriptScopeContext.Self` für eigene Objekte, `ExternalContent` für alle übrigen erreichbaren Objekte und `None` für Prefab-Assets.
 
-## Lese- und Schreibzugriffe
+## Lese- und Schreibzugriffe [#reading-and-changing]
 
 Die meisten Getter von Unity-Objekten, etwa `transform.position`, `renderer.enabled` oder `light.color`, funktionieren sowohl auf eigenen als auch auf allen anderen erreichbaren Objekten. Schreibzugriffe über Setter und verändernde Methoden, etwa das Setzen von `transform.position`, `SetActive`, `Destroy` oder `AudioSource.Play`, sind auf eigene Objekte beschränkt. Für einzelne API-Elemente gelten abweichende Regeln, die auf der jeweiligen Seite der [Typreferenz](/wasm/api/types/) beschrieben sind.
 
 Die meisten CVR-Getter (`Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal`, die Getter von `LocalPlayer.CharacterController`) und die Aufrufe von `Networking` kommen ohne Zugriffsprüfung aus. Einige CVR-Aufrufe akzeptieren beliebige Ziele unabhängig von deren Besitzer: `LocalPlayer.Respawn()`, die Bewegungsmethoden von `LocalPlayer.CharacterController`, `Portal.SetPosition` und `SetRotation` sowie die Methoden für Kollisions-Layer von `Avatar` und `Prop` funktionieren in Welt- und Prop-Skripten auf jedem Client. Ein Prop-Skript läuft auf jedem Client, der das Prop geladen hat und dessen Skripte zulässt (standardmäßig auf dem Client des Spielers, der das Prop gespawnt hat, und den Clients seiner Freunde). Ein Aufruf von `LocalPlayer.CharacterController.MoveTo(...)` ohne entsprechende Einschränkung bewegt deshalb auf jedem dieser Clients den lokalen Spieler. Solche Aufrufe sollten nur auf dem vorgesehenen Client ausgeführt werden, beispielsweise über einen Schaltflächendruck, der nur beim betätigenden Spieler verarbeitet wird, oder nach einer Prüfung mit `WasmUtils.GetOwnerContext()`.
 
-## Verweigerte Aufrufe
+## Verweigerte Aufrufe [#when-a-call-is-refused]
 
 Ein verweigerter Aufruf löst eine Ausnahme aus. Zunächst schreibt das Spiel folgende Meldung ins Log:
 
@@ -59,7 +59,7 @@ Wird die Ausnahme nicht abgefangen, entfällt die restliche Verarbeitung des Ere
 
 Ist ein Aufruf für den Inhaltstyp nicht verfügbar, etwa `FileStorage.WriteFile` oder das Setzen von `RenderSettings.fog` in einem Prop, bleibt er ohne Wirkung, ohne Ausnahme und ohne Logeintrag. Aufrufe mit Rückgabewert liefern einen Standardwert. Daher sollte bereits vor solchen Aufrufen der Inhaltstyp geprüft werden, anstatt anschließend den Rückgabewert zu prüfen.
 
-## Avatarskripte
+## Avatarskripte [#avatar-scripts]
 
 Im aktuellen Spiel-Build laufen Avatarskripte auf allen Clients einschließlich des Clients des Avatarträgers ohne Besitzer. Dieser Zustand besteht keine Zugriffsprüfung, sodass jedes API-Element mit einer solchen Prüfung eine Ausnahme auslöst. Das betrifft nahezu alle Unity-API-Elemente, einschließlich Getter wie `transform.position` und `Time.deltaTime`, sowie `Player.GetUsername()`. Getter schlagen mit `... requires Any owner context, this script runs as None.` fehl. Änderungen an den Objekten des eigenen Avatars schlagen mit `... requires Self scope, the target object is ExternalContent.` fehl, weil auch diese Objekte nicht als eigener Inhalt gelten. Der CCK-Testmodus im Editor bildet dieses Verhalten nicht ab, weshalb ein dort funktionierendes Avatarskript im Spiel fehlschlagen kann.
 
@@ -92,9 +92,9 @@ public partial class AvatarReader : WasmBehaviour
 }
 ```
 
-## Anwendungsbeispiele
+## Anwendungsbeispiele [#worked-examples]
 
-### Bewegung eigener Prop-Objekte
+### Bewegung eigener Prop-Objekte [#a-prop-moving-its-own-parts]
 
 Ein Prop darf seine untergeordneten Objekte bewegen und andere Objekte lesen. Dieses Prop-Skript prüft vor dem Schreibzugriff, ob das Objekt zum eigenen Inhalt gehört, und fängt die Ausnahme dennoch ab, falls die Prüfung ein falsches Ergebnis geliefert hat:
 
@@ -131,7 +131,7 @@ public partial class PropMover : WasmBehaviour
 }
 ```
 
-### Aufrufe mit Besitzerbeschränkung
+### Aufrufe mit Besitzerbeschränkung [#owner-only-calls]
 
 `Prop.Destroy()` ist der einzige Aufruf mit Besitzerbeschränkung. Nur die Skriptkopie auf dem Client des Spielers, der das Prop gespawnt hat, oder ein Weltskript darf ihn ausführen. Auf dem Client dieses Spielers wird das Prop für alle entfernt. Auf einem anderen Client, etwa bei einem Weltskript, das auf einen Schaltflächendruck eines Spielers reagiert, wird das Prop nur lokal ausgeblendet. Durch vorheriges Prüfen des Besitzers lassen sich Ausnahmen auf den anderen Clients vermeiden:
 
@@ -153,7 +153,7 @@ public partial class PropCleaner : WasmBehaviour
 }
 ```
 
-### Spieler lesen und eigene Weltobjekte bewegen
+### Spieler lesen und eigene Weltobjekte bewegen [#a-world-reading-players-and-moving-its-own-objects]
 
 Ein Weltskript darf alle Spieler lesen, aber nur Objekte der Welt bewegen. Das folgende Skript markiert den Spieler mit der höchsten Position durch einen Pfeil:
 
@@ -195,7 +195,7 @@ public partial class PlayerTracker : WasmBehaviour
 }
 ```
 
-## Fehlerbehebung
+## Fehlerbehebung [#rules-of-thumb]
 
 | Symptom | Ursache und Abhilfe |
 | --- | --- |
@@ -206,6 +206,6 @@ public partial class PlayerTracker : WasmBehaviour
 | Keine Ausnahme, keine Wirkung | Der Aufruf ist nur in Welten verfügbar, das Skript läuft aber in einem Prop oder Avatar. `#if CVR_SCRIPTING_CONTEXT_WORLD` verwenden (siehe [Erstellung eines WASM-Skripts](authoring.md#compile-defines)). |
 | Funktioniert im Editor, aber nicht im Spiel | Im Editor-Testmodus läuft jedes Skript als Besitzer mit uneingeschränktem Zugriff. Tests im Spiel durchführen. Code mit Besitzerbeschränkung anhand eines hochgeladenen Builds und eines zweiten Clients testen, da Build & Test den Inhalt nur auf dem lokalen Client bereitstellt. |
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 [Skriptausführung](architecture.md) erläutert Inhaltstypen und Objektreferenzen, [Weltberechtigungen](world-permissions.md) die vom Spieler gewährten Berechtigungen und [CVR-API](api/cvr-bindings.md) die Regeln für die einzelnen CVR-Aufrufe.

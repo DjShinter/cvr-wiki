@@ -8,7 +8,7 @@ sourceHash: "253f04f45663"
 
 Instanssin jokaisen pelaajan peliasiakas suorittaa omaa kopiota skriptistä, eivätkä skriptin tekemät muutokset välity muille automaattisesti. `Networking.SendMessage` lähettää tavuja paikalliselta kopiolta samalle skriptille muiden pelaajien peliasiakkailla, ja `Networking.OnReceiveMessage` välittää muiden lähettämät viestit paikalliselle kopiolle. Skriptissä on määritettävä, mitä lähetetään, kuka vastaa mistäkin tilan osasta ja miten myöhemmin liittyvä pelaaja saa nykyisen tilan. Verkkoliikenne toimii samalla tavalla maailmoissa, propeissa ja avatareissa ilman erillistä käyttöoikeutta. Avatareja koskeva poikkeus kuvataan kohdassa [Avatarien skriptit](#avatar-scripts).
 
-## Rajapinta
+## Rajapinta [#the-api]
 
 Pelissä staattiset jäsenet kuuluvat luokkaan `CVR.Networking`, ja myös `SendType` kuuluu nimiavaruuteen `CVR`. CCK:n rajapintakopiossa, jota vasten Unity kääntää skriptit, molemmat kuuluvat nimiavaruuteen `WasmScripting`. Lisää siksi verkkoliikennettä käyttävän skriptin alkuun `using CVR;` ja `using WasmScripting;`. Älä kirjoita kumpaakaan nimiavaruutta tyyppien edelle.
 
@@ -44,7 +44,7 @@ public enum SendType { Unreliable, UnreliableSequenced, Reliable }
 
 Pakkaa ja pura viestien sisältö sivulla [BufferWriter ja BufferReader](api/buffer-reader-writer.md) kuvatuilla tyypeillä. `BufferWriter.Position` kertoo kirjoitettujen tavujen määrän. `Length` kertoo taustalla olevan puskurin koon, joka on yleensä suurempi. Mittaa siis viestin koko ominaisuudella `Position`.
 
-## Viestien lähetys ja vastaanotto
+## Viestien lähetys ja vastaanotto [#sending-and-receiving]
 
 Tilaa tapahtuma metodissa `Start` ja peruuta tilaus metodissa `OnDestroy`. Aloita jokainen viesti tunnistetavulla, jotta vastaanottaja tietää, mitä sen jälkeen tulee.
 
@@ -77,7 +77,7 @@ void OnMessage(Player sender, Span<byte> message)
 
 Viestin `message`-span-näkymä on voimassa vain tapahtumankäsittelijän suorituksen ajan, koska sen taustalla oleva muisti vapautetaan, kun käsittelijä palaa. Lue tarvittavat tiedot heti tai säilytä kopio kutsulla `message.ToArray()`. Jos käsittelijä aiheuttaa poikkeuksen, peli käsittelee sen ja kirjaa sen lokiin. Saman viestin muut käsittelijät ohitetaan. Jos lähettäjä ei vielä ole vastaanottavan peliasiakkaan tiedossa, peli hylkää viestin ennen kuin se saapuu skriptille.
 
-## Viestin vastaanottajat
+## Viestin vastaanottajat [#who-receives-a-message]
 
 Viesti menee instanssin muiden peliasiakkaiden samaan sisältöön. Maailman viesti menee maailman skriptille ja propin viesti kyseisen maailmaan tuodun propin kopioille. Samasta propista kahdesti maailmaan tuodut instanssit ovat erillisiä eivätkä saa toistensa viestejä.
 
@@ -90,7 +90,7 @@ Jos Scripts-sisältösuodatin on poistanut avatarin tai propin skriptin peliasia
 
 Paikallinen kopio saa viestin vain, jos kutsussa annetaan argumentti `loopback: true`. Tällöin `SendMessage` kutsuu paikallista tapahtumankäsittelijää heti osana omaa suoritustaan ja välittää lähettäjäksi arvon `LocalPlayer.PlayerObject`. Näin tapahtuu myös silloin, kun viesti hylätään kaikkien muiden osalta.
 
-## Luotettava ja epäluotettava toimitus
+## Luotettava ja epäluotettava toimitus [#reliable-or-unreliable]
 
 | `SendType` | Toimitustapa nykyisessä peliversiossa |
 | --- | --- |
@@ -100,7 +100,7 @@ Paikallinen kopio saa viestin vain, jos kutsussa annetaan argumentti `loopback: 
 
 Jos epäluotettavasti lähetettävien tietojen järjestyksellä on merkitystä, lisää jokaiseen viestiin järjestysnumero ja sivuuta hallussa olevaa tietoa vanhemmat viestit.
 
-## Koko- ja lähetysnopeusrajat
+## Koko- ja lähetysnopeusrajat [#size-and-rate-limits]
 
 Sisällön jokaisella ladatulla kopiolla on oma budjettinsa. Maailmalla, kullakin maailmaan tuodulla propilla ja kullakin avatarilla on siis erillinen budjetti.
 
@@ -115,19 +115,19 @@ Jonossa odottavien viestien järjestys säilyy, joten usein lähetettävien päi
 
 Pidä usein lähetettävät viestit pieninä ja käytä niille epäluotettavaa toimitustapaa. Lähetä tila sen muuttuessa joka ruudun sijaan. Jaa noin 8 kt:n rajan ylittävät viestit numeroituihin osiin, joista vastaanottaja kokoaa viestin.
 
-## Erälähetys ja lähetysjonon käsittely
+## Erälähetys ja lähetysjonon käsittely [#batching-and-flushing]
 
 `SendMessage` vain lisää viestin jonoon. Peli lähettää jonossa olevat viestit kerran verkkoaskeleella (40 kertaa sekunnissa, ellei instanssin taajuus poikkea siitä). Jonossa peräkkäin olevat viestit, joilla on sama toimitustapa ja samat vastaanottajat, kootaan enintään noin 8 kt:n lähetyseriksi. Jokainen viesti lisää otsaketietoihin 4 tavua ja jokainen lähetyserä 11 tavua. Nämä tavut lasketaan budjettiin.
 
 Jokainen lähetyserä osoitetaan muiden peliasiakkaiden samaan sisältöön sisällön juuriobjektin nimen perusteella. Maailmoilla ja propeilla juuriobjektin nimi on sama kaikilla peliasiakkailla, joten kopiot löytävät toisensa.
 
-### Avatarien skriptit
+### Avatarien skriptit [#avatar-scripts]
 
 Nykyisessä peliversiossa avatarin kopiot eivät löydä toisiaan tällä tavalla. Avatar on hierarkiassa käyttäjänsä pelaajaobjektin alla. Muut peliasiakkaat nimeävät pelaajaobjektin avatarin käyttäjän käyttäjätunnisteen mukaan, mutta käyttäjän oma peliasiakas antaa sille nimen `_PLAYERLOCAL`. Käyttäjän kopiolla on siksi eri osoite kuin muilla kopioilla. Käyttäjän avatarin lähettämät viestit eivät saavu muihin saman avatarin kopioihin, eivätkä käyttäjän kopiolle osoitetut viestit saavu perille. Kahden muun pelaajan peliasiakkailla olevilla kopioilla on sama osoite, joten ne voivat viestiä keskenään.
 
 Jokainen peliasiakas antaa omalle pelaajaobjektilleen saman nimen, joten avatarin käyttäjän kopion lähettämät viestit päätyvät kullakin muulla peliasiakkaalla sen paikallisen pelaajan avatariin, jos siinä on skriptejä, vaikka avatar olisi eri. Tapahtuman `OnReceiveMessage` tilannut avatarin skripti voi siis saada muiden pelaajien avatarien viestejä. Aloita jokainen avatarin viesti vain kyseisen avatarin käyttämällä tunnisteella, tarkista pituus ja sivuuta tunnistamattomat viestit. Jos avatarin toiminta edellyttää verkkoliikennettä, sijoita siitä vastaava koodi avatarin maailmaan tuomaan propiin, kuten esimerkissä [Asusteen kytkeminen](/wasm/examples/avatar/accessory-toggle/).
 
-## Vastuu jaetusta tilasta
+## Vastuu jaetusta tilasta [#authority-patterns]
 
 Jaettua tilaa on helpointa hallita, kun yksi tilasta vastaava pelaaja päivittää sitä ja muut vain lukevat. Maailmassa luonteva valinta olisi instanssin omistaja, mutta `Networking.GetInstanceOwner()` palauttaa nykyisessä peliversiossa objektin, joka ei viittaa oikeaan pelaajaan. Siksi ehto `GetInstanceOwner() == LocalPlayer.PlayerObject` ei toteudu millään peliasiakkaalla. Myöskään `OnInstanceOwnerChange` ei ratkaise ongelmaa, sillä tapahtuma laukeaa vasta omistajan vaihtuessa, eikä skripti saa sitä ennen tietoa omistajasta.
 
@@ -166,13 +166,13 @@ Salli jokainen tilan päivitys vain, jos `IsAuthority()` palauttaa toden. Hyväk
 
 Joillekin tilatiedoille sopii paremmin kaksi muuta mallia. Kun kukin pelaaja päivittää vain omaa tietoaan (esimerkiksi pistemäärää tai istumapaikkaa), yhteisestä tilasta vastaavaa pelaajaa ei tarvita. Kukin pelaaja lähettää oman arvonsa, ja vastaanottajat hyväksyvät tiedon vain kyseiseltä pelaajalta. Kun pelaajat lähettävät yksittäisiä toimintoja (esimerkiksi pyynnön lisätä piste), lähetä ne luotettavasti tilasta vastaavalle pelaajalle. Anna tämän peliasiakkaan toteuttaa toiminnot saapumisjärjestyksessä ja lähettää tulos muille. Sivun lopussa oleva esimerkki käyttää tätä mallia.
 
-## Myöhemmin liittyvät pelaajat
+## Myöhemmin liittyvät pelaajat [#late-joiners]
 
 Aiemmin lähetettyjä viestejä ei lähetetä uudelleen. Instanssiin liittyvä peliasiakas tai myöhemmin latautuva propin kopio saa vain latautumisensa jälkeen lähetetyt viestit. Viesti hylätään, jos sisältöä ei ole vielä ladattu vastaanottavalle peliasiakkaalle. Siksi nykyinen tila on lähetettävä uudelle pelaajalle.
 
 Maailmassa tilasta vastaavan pelaajan skripti lähettää tilan tapahtuman `OnPlayerJoined` yhteydessä. Tapahtuma laukeaa kaikilla instanssissa jo olevilla peliasiakkailla, kun uusi pelaaja liittyy, kuten yllä oleva apumetodi havainnollistaa. Propin kopio latautuu uuden pelaajan peliasiakkaalle usein vasta hetken kuluttua liittymisestä, jolloin tapahtuma on jo ohi. Anna siksi myöhemmin latautuvan kopion pyytää tila. Lähetä metodista `Start` pyyntö propin maailmaan tuoneelle pelaajalle ja anna tämän skriptin vastata pyynnön lähettäjälle. Alla oleva propiesimerkki toimii näin.
 
-## Vastaanotettujen viestien tarkistus
+## Vastaanotettujen viestien tarkistus [#checking-what-you-receive]
 
 Kuka tahansa instanssin pelaaja, jonka peliasiakkaalla sisältö on ladattu, voi lähettää sille mitä tahansa tavuja. Tarkista siksi jokainen viesti kuten muukin syöte.
 
@@ -183,13 +183,13 @@ Kuka tahansa instanssin pelaaja, jonka peliasiakkaalla sisältö on ladattu, voi
 | Jokainen arvo | Rajaa luvut käytetylle arvoalueelle ja hylkää taulukoiden rajojen ulkopuoliset indeksit. Älä varaa taulukoita tai merkkijonoja viestissä ilmoitetun määrän perusteella ilman ylärajaa. |
 | Viestille sallittu toiminta | Älä anna viestin kautta lähettäjälle mitään, mitä lähettäjälle ei muutenkaan annettaisi. |
 
-## Testaus
+## Testaus [#testing]
 
 Build & Test -maailma toimii ilman verkkoyhteyttä. Peli katkaisee yhteyden ennen maailman lataamista ja siirtää pelaajan paikalliseen testi-instanssiin (instanssin tietosivulla lukee "You are currently in a local test instance."). Muut pelaajat eivät voi liittyä siihen, eivätkä lähetetyt viestit poistu peliasiakkaalta. Testaa verkkoliikenne peliin lähetetyssä maailmassa.
 
 Käytä kahta peliasiakasta samassa instanssissa ja toisessa asiakkaassa eri käyttäjätiliä. Kirjaa jokainen lähetys ja vastaanotto lokiin lähettäjän verkkotunnisteen (`sender.GetNetworkId()`) kanssa. Testaa sitten tilanteet, jotka aiheuttavat ongelmia verkkoliikennettä käyttävissä skripteissä. Testaa pelaajan liittyminen tilan muuttumisen jälkeen, tilasta vastaavan pelaajan poistuminen ja propin tuominen maailmaan ennen toisen peliasiakkaan saapumista. Tarkista avatarin skriptien tapauksessa myös, osallistuuko avatarin käyttäjän kopio viestintään lainkaan.
 
-## Esimerkit
+## Esimerkit [#examples]
 
 Tämä maailmaskripti ylläpitää yhtä jaettua pistemäärää. Kuka tahansa pelaaja voi painaa painiketta. Tilasta vastaavan pelaajan skripti toteuttaa muutoksen ja lähettää uuden pistemäärän kaikille, lähettää nykyisen tilan myöhemmin liittyville pelaajille ja huolehtii vastuun siirrosta pelaajan poistuessa.
 
@@ -390,6 +390,6 @@ public partial class PropVariant : WasmBehaviour
 
 Esimerkeissä [Verkossa synkronoitava laskuri](examples/06-networked-counter.md), [Vuoropeli](examples/world/turn-based.md), [Verkossa pelattava roolipeli](examples/world/networked-rpg.md) ja [Nopanheitin](examples/prop/dice-roller.md) käytetään samoja malleja laajemmissa skripteissä.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 [BufferWriter ja BufferReader](api/buffer-reader-writer.md) käsittelee viestin sisällön pakkaamista, [Tapahtumat](events.md) luettelee tapahtumat `OnPlayerJoined` ja `OnPlayerLeft`, [Propin skriptausopas](prop-scripting.md) käsittelee propin maailmaan tuonutta pelaajaa ja muita propin kopioita, ja [Rajoitukset](limits.md) kokoaa kaikki budjetit yhteen.

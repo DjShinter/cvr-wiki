@@ -9,7 +9,7 @@ Komponenten anropar [`Update()`](https://docs.unity3d.com/ScriptReference/Custom
 
 <Badge text="Tillåten på avatarer och props samt i världar" variant="success" />
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Beskrivning |
 |-----------------------|-----------------------|-------------|
@@ -20,10 +20,10 @@ Om `updatePeriod` är positivt uppdaterar komponenten texturen högst en gång p
 
 Om en spelares innehållsfilter blockerar kameror på en avatar eller prop tar spelet bort den här komponenten för den spelaren.
 
-## Kopierade renderingstexturer
+## Kopierade renderingstexturer [#copied-render-textures]
 
 När en avatar eller prop läses in får varje kopia en egen kopia av Custom Render Texture, så att två spelare med samma avatar inte delar texturen. Kopians uppdaterings- och initieringsmaterial kopieras också om de refererar till en renderingstextur, och referenserna kopplas om till kopians egna renderingstexturer i stället för de delade originalen. En textur som är inställd på Realtime växlas till OnDemand och uppdateras av spelet enligt texturens eget Update Period så länge avatarens eller propens rotobjekt är aktivt. När rotobjektet blir inaktivt upphör alltså uppdateringarna. Att i efterhand ändra kopians `updateMode` eller `updatePeriod` via ett skript varken stoppar uppdateringarna eller ändrar deras intervall.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 Se även [CVR Blitter](cvr-blitter) och [CVR Global Shader Updater](cvr-global-shader-updater).

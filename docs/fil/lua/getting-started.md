@@ -8,13 +8,13 @@ sourceHash: "9325510391c0"
 
 Mga plain text file ang mga Lua script ng ChilloutVR na ine-edit sa labas ng Unity. VSCode na may extension na `sumneko.lua` (LuaLS) ang editor na sinusuportahan ng CCK. I-install ang dalawa, saka piliin ang *ChilloutVR CCK* > *Scripting* > *Set Up VSCode* sa Unity nang isang beses sa bawat project.
 
-## Mga kinakailangang tool
+## Mga kinakailangang tool [#install-the-tools]
 
 Kailangan ang gumaganang CCK project sa Unity at [Visual Studio Code](https://code.visualstudio.com/) na may extension na [sumneko.lua](https://marketplace.visualstudio.com/items?itemName=sumneko.lua).
 
 Para masubukan ang mga script sa laro, kailangan ding gamitin ang public-scripting o public-nightly na Steam branch dahil hindi nagpapatakbo ng mga script ang default na branch.
 
-## Pag-set up ng project
+## Pag-set up ng project [#configure-the-project]
 
 Isang beses lamang kailangan itong gawin sa bawat project.
 
@@ -27,11 +27,11 @@ Idinaragdag ng opsyon sa menu ang folder na `LuaStubs/Common` ng CCK sa `Lua.wor
 Sa CCK 4.0.3 Preview.2, ang tanging laman ng folder na `LuaStubs/Common` ay ang `config.json` nito at ang folder na `library` na walang laman. Nakukuha ng LuaLS ang folder pero wala itong nakukuhang depinisyon ng API, kaya hindi alam ng autocomplete ang API ng laro. Para sa aktuwal na API, gamitin ang [Reperensiya ng Lua API](/lua/api/) at ang [Katalogo ng mga binding](/lua/api/bindings/).
 :::
 
-## Pagbukas ng buong project sa VSCode
+## Pagbukas ng buong project sa VSCode [#open-the-project-not-the-file]
 
 Sa VSCode, buksan ang folder ng project (ang folder sa itaas ng `Assets`) sa halip na buksan nang paisa-isa ang mga `*.lua` file. Sa folder na iyon binabasa ng LuaLS ang mga setting ng workspace, at kung wala ang mga ito, hindi gagana ang autocomplete at linting.
 
-## Paggawa ng script
+## Paggawa ng script [#create-a-script]
 
 Sa Project window, i-right-click ang isang folder at piliin ang *Create* > *CVR Lua Script*. Ang bagong file, na pinangalanang `NewLuaScript.lua` hanggang palitan ang pangalan nito, ay nagmumula sa template ng CCK na may mga function na `Start()` at `Update()` na walang laman. I-drag ito sa field na Script Asset ng component na `CVR Lua ClientBehaviour`. Mga `.lua` file lamang ang tinatanggap ng field.
 

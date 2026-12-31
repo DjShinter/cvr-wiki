@@ -12,7 +12,7 @@ Gun Controller は、パーティクルシステムを使ってネットワー�
 
 プロップやアバターには使用できません。ゲームが読み込み時に除去します。武器のプロップを作る場合は、パーティクルシステムに [Damage](damage) と [CVR Damage Raycaster](cvr-damage-raycaster) を追加します。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |---|---|---|---|
@@ -31,7 +31,7 @@ Gun Controller は、パーティクルシステムを使ってネットワー�
 
 Gun Controller ごとに固有の `referenceID` が必要です。Unity 上で銃を複製したり、同じプレハブをもう一度配置したりすると ID が重複します。ほかのクライアントではそのうち 1 つの銃だけが認識され、両方の銃の射撃をその銃で処理します。弾は実際に射撃した位置に現れますが、Animator と残弾数が変化するのは認識された銃だけで、空撃ち音やリロード音もその銃の位置で再生されます。CCK のビルドチェックで「Some networked components have conflicting Network IDs.」と警告されるので、Auto Fix を使ってそれぞれに新しい ID を割り当てます。
 
-### 射撃モード
+### 射撃モード [#firing-modes]
 
 | 値 | `ShootDown()` を呼び出したときの動作 |
 |---|---|
@@ -39,7 +39,7 @@ Gun Controller ごとに固有の `referenceID` が必要です。Unity 上で�
 | `HalfAuto`（1） | 前回の発射から必要な時間が経過していれば 1 発撃ちます。次の射撃には再度 `ShootDown()` を呼び出す必要があります。 |
 | `FullAuto`（2） | `ShootUp()` が呼び出されるか、弾倉が空になるまで `1 / firingRate` 秒間隔で発射します。 |
 
-### 命中判定
+### 命中判定 [#hit-detection]
 
 `Particle` では、ゲームがパーティクルシステムの衝突判定を有効にし、衝突対象にレイヤー 8 を追加して衝突メッセージも有効にします。パーティクルがプレイヤーや [Object Health](object-health) のあるオブジェクトに衝突するとダメージを与えます。
 
@@ -47,7 +47,7 @@ Gun Controller ごとに固有の `referenceID` が必要です。Unity 上で�
 
 どちらの方式でも、銃がパーティクルの放出を制御します。パーティクルシステムの Rate over Time、Rate over Distance、Bursts は無効になり、射撃したときだけパーティクルが放出されます。1 発で放出されるパーティクルの数は、パーティクルシステムに設定した Rate over Time の定数を整数に切り捨てた値（最低 1 個）です。1 発につき弾を 1 個放出したい場合は `1` に設定します。
 
-## メソッド
+## メソッド [#methods]
 
 これらのメソッドは、射撃するプレイヤーのクライアントだけで呼び出します。通常は銃の [CVR Pickup Object](cvr-pickup-object) と同じ GameObject に [CVR Interactable](cvr-interactable) を追加します。On Pickup Use Down トリガーの Method Call で `ShootDown()` を、On Pickup Use Up トリガーで `ShootUp()` を呼び出し、どちらも配信方式は Local Not Networked のままにします。発射、空撃ち、リロードは銃がほかのプレイヤーに送信します。Global Networked のトリガーや全プレイヤーで発火するイベントを使うと、各クライアントがそれぞれ射撃して送信するため、インスタンスの人数分だけ弾が発射されたように見え、弾倉の消費速度も人数倍になります。
 
@@ -64,7 +64,7 @@ Gun Controller ごとに固有の `referenceID` が必要です。Unity 上で�
 
 発射音、空撃ち音、リロード音はいずれもワールドの音として再生されます。各クライアントはワールドのワンショット音を最大 50 個まで同時に再生でき、上限を超えた音は再生されないことがあります（[コンテンツの上限](/cck/content-limits#one-shot-sounds) を参照）。Gun Controller を破棄すると、効果音の再生が止まり、処理中のリロードも中断されます。
 
-## Animator パラメーター
+## Animator パラメーター [#animator-parameters]
 
 Gun Controller のある GameObject にコントローラーを割り当てた `Animator` が付いていれば、ゲームが次のパラメーターに書き込みます。名前の大文字と小文字は区別されます。
 
@@ -80,6 +80,6 @@ Gun Controller のある GameObject にコントローラーを割り当てた `
 
 ゲームは `fire` と `dryFire` に `true` を設定しますが、`false` には戻しません。トリガーパラメーターにするか Animator 内で値をリセットするようにします。そうしなければ最初の射撃後も `true` のままになります。
 
-## 関連ページ
+## 関連ページ [#related]
 
 パーティクル 1 個につき 1 本のダメージ判定用レイを飛ばすだけでよく、弾薬の管理や射撃制御が不要なら、[CVR Damage Raycaster](cvr-damage-raycaster) のほうが簡単に設定できます。

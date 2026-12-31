@@ -9,7 +9,7 @@ Ce composant appelle la méthode [`Update()`](https://docs.unity3d.com/ScriptRef
 
 <Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" />
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Description |
 |---|---|---|
@@ -20,10 +20,10 @@ Lorsque `updatePeriod` est positif, le composant actualise la texture au maximum
 
 Lorsque le filtre de contenu d’un joueur bloque les caméras d’un avatar ou d’un prop, le jeu retire ce composant pour ce joueur.
 
-## Copies des textures de rendu
+## Copies des textures de rendu [#copied-render-textures]
 
 Au chargement d’un avatar ou d’un prop, chaque exemplaire reçoit sa propre copie de la Custom Render Texture. Deux joueurs qui portent le même avatar disposent ainsi de textures distinctes. Si les matériaux de mise à jour et d’initialisation de l’exemplaire font référence à une texture de rendu, ils sont eux aussi dupliqués et renvoient aux textures propres à cet exemplaire au lieu des ressources d’origine partagées. Le jeu fait passer une texture réglée sur Realtime en mode OnDemand et l’actualise selon son propre réglage Update Period tant que le GameObject racine de l’avatar ou du prop est actif. Les mises à jour sont donc suspendues lorsque cette racine est inactive. Une modification ultérieure de `updateMode` ou de `updatePeriod` sur la copie par script ne permet ni de suspendre ces mises à jour ni d’en changer la cadence.
 
-## Composants associés
+## Composants associés [#related]
 
 Consultez aussi [CVR Blitter](cvr-blitter) et [CVR Global Shader Updater](cvr-global-shader-updater).

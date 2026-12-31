@@ -8,7 +8,7 @@ sourceHash: "6862615d6623"
 
 Każdy avatar, prop i świat przechodzi przez filtr zawartości, zanim pojawi się na scenie. Gra usuwa niedozwolone komponenty oraz te, które oglądający wyłączył w ustawieniach, w razie potrzeby podmienia shadery i tworzy osobne kopie materiałów dla wczytywanych obiektów. Znajomość działania filtra pozwala ustalić, dlaczego coś działa w edytorze, a znika w grze, i dostosować zawartość tak, aby zachowała zamierzony wygląd u innych graczy.
 
-## Etapy wczytywania zawartości
+## Etapy wczytywania zawartości [#what-happens-when-content-loads]
 
 1. Uwzględnij przetwarzanie przesłanej zawartości na serwerach ChilloutVR. Jeśli jeszcze trwa, gra czeka na jego zakończenie (zobacz [Przetwarzanie na serwerze](#server-processing)).
 2. Przed pobraniem avatara uwzględnij indywidualne ustawienia moderacji, tagi zawartości, ustawienie Show Avatars for oraz limity rozmiaru pliku i rozmiaru po dekompresji. Gra sprawdza na ich podstawie, czy w ogóle wyświetli avatar oglądającemu. Jeśli nie, pomija pobieranie i pokazuje model Lookalike gracza korzystającego z avatara lub postać zastępczą, a przyczynę podaje jako status na jego plakietce z nazwą (zobacz [Zablokowana zawartość, modele Lookalike i status na plakietce](#blocked-content-lookalikes-and-the-nameplate-status)). Gra zawsze pobiera własny avatar lokalnego gracza i pomija jego własne limity rozmiaru. Przy wczytywaniu nadal stosuje ustawienie zawartości dla dorosłych, a przy włączonej opcji Filter Own Avatar także filtry tagów (zobacz [Zawartość dla dorosłych i tagi zawartości](#mature-content-and-content-tags)). Jeśli zablokują avatar, lokalny gracz przyjmuje postać zastępczą w formie czerwonego hologramu.
@@ -19,7 +19,7 @@ Każdy avatar, prop i świat przechodzi przez filtr zawartości, zanim pojawi si
 
 W przypadku światów gra wykonuje etapy 4 i 5 razem podczas wczytywania sceny, a potem ponownie dla każdego prefabu, którego instancję utworzy. Ustawienia filtrów oglądającego nie dotyczą światów. Żadne z poniższych ustawień nie usuwa elementów świata.
 
-## Ustawienia filtrów
+## Ustawienia filtrów [#filter-settings]
 
 Każdy gracz ustawia filtry w menu Settings na karcie Content Filters, osobno dla avatarów i propów. Niektóre ustawienia kolizji avatarów znajdują się na karcie Interactions. Każdy filtr ma trzy opcje.
 
@@ -68,23 +68,23 @@ Każdy zachowany kolider avatara otrzymuje kinematyczny komponent `Rigidbody` be
 
 Ustawienie Show Lookalikes for (Nobody, Friends lub Everyone, domyślnie Everyone, zapisywane jako `ContentFilterLookalikes`) nie usuwa żadnych elementów. Decyduje, u których graczy zamiast niewyświetlanego avatara oglądający zobaczy model Lookalike. W przypadku pozostałych graczy zobaczy postać zastępczą (zobacz [Lookalikes](/avatars/lookalikes)).
 
-### Limity rozmiaru
+### Limity rozmiaru [#size-limits]
 
 Każdy gracz ustawia też po dwa limity rozmiaru dla avatarów i propów: limit rozmiaru pobierania, domyślnie `200` MB (`ContentFilterMaxDownloadSize`, dla propów `ContentFilterPropsMaxDownloadSize`), oraz limit rozmiaru po dekompresji, domyślnie `500` MB (`ContentFilterMaxDecompressedSize` i `ContentFilterPropsMaxDecompressedSize`). Jeden MB oznacza tutaj 1 048 576 bajtów. Rozmiar pobierania to rozmiar pliku. Rozmiar po dekompresji jest wartością zwracaną dla przesłanej zawartości przez serwery ChilloutVR, którą opis wydania 2026.6.0 określa jako szacowane użycie pamięci. Gra najpierw sprawdza rozmiar pobierania. Limit `0` oznacza brak ograniczenia, a zawartość bez podanego rozmiaru po dekompresji zawsze przechodzi tę kontrolę. Wartość ustawiona wcześniej jako jedyny limit rozmiaru pozostaje limitem rozmiaru pobierania gracza.
 
 Gra pomija oba limity dla własnego avatara gracza, avatara Build & Test, avatara lub propa z wymuszonym wyświetlaniem w indywidualnych ustawieniach moderacji oraz świata. Własne propy gracza podlegają jego limitom, gdy włączone jest ich filtrowanie (`PlayerLocalPropFiltering`, domyślnie włączone). Próba przywołania propa przekraczającego limit kończy się komunikatem Prop spawn refused, „Over your max download size” lub „Over your max decompressed size”. Jeśli mimo to prop pojawi się w grze i przekroczy limit, gra usuwa go z komunikatem Your prop was removed.
 
-## Limity sprawdzane podczas filtrowania
+## Limity sprawdzane podczas filtrowania [#limits-applied-while-filtering]
 
 Grę obowiązują limity liczby niektórych komponentów w każdej wczytanej kopii. Nadmiarowe komponenty są usuwane. Na avatar lub prop przypada do 100 źródeł dźwięku i 100 filtrów dźwięku, a na prop także jeden odtwarzacz wideo. Pozostałe wartości oraz eksperymentalne limity Advanced Safety, które gracz może włączyć, opisuje strona [Limity zawartości](/cck/content-limits).
 
-## Dźwięk
+## Dźwięk [#audio]
 
 Przy przygotowywaniu każdej kopii gra kieruje każdy komponent `AudioSource` do grupy miksera dla avatarów, propów lub światów i nadaje mu początkowy priorytet: 64 dla światów, 128 dla avatarów i 192 dla propów. Gra ustawia priorytet raz podczas wczytywania i nie przywraca tej wartości później.
 
 Źródła dźwięku avatarów i propów zawsze mają włączoną opcję Spatialize, niezależnie od wartości Spatial Blend, i korzystają z mechanizmu uprzestrzenniania dźwięku w grze. Mechanizm ogranicza zasięg do 40 m dla źródeł na avatarach, 80 m dla źródeł w propach i 15 m dla źródeł krótkiego zasięgu. Źródło otrzymuje krótki zasięg, gdy ustawienie Long Range Audio oglądającego ukrywa dźwięk dalekiego zasięgu dla danego avatara lub propa. Samo źródło pozostaje. Źródła w światach zachowują ustawioną przez twórcę wartość Spatialize. Dźwięki z komponentu [CVR Particle Sound](/cck/components/cvr-particle-sound) podlegają tym samym regułom, zależnie od rodzaju zawartości, do której należą.
 
-## Zablokowana zawartość, modele Lookalike i status na plakietce z nazwą gracza
+## Zablokowana zawartość, modele Lookalike i status na plakietce z nazwą gracza [#blocked-content-lookalikes-and-the-nameplate-status]
 
 Gdy gra nie może lub nie powinna wczytać avatara dla oglądającego, nie wyświetla już avatara zastępczego z wypisaną na nim przyczyną. Oglądający widzi model [Lookalike](/avatars/lookalikes) gracza lub postać zastępczą, czyli wbudowany w grę model zabarwiony kolorami tego gracza. Przyczyna pojawia się jako status na plakietce z nazwą gracza. Jeśli gracz korzysta z avatara typu Generic, humanoidalny model Lookalike lub postać zastępczą zastępuje wbudowany model zastępczy dla avatarów typu Generic.
 
@@ -110,7 +110,7 @@ Gdy gra nie może wczytać własnego avatara lokalnego gracza, gracz przyjmuje p
 
 Propy nie mają modelu zastępczego. Gra po prostu pomija przywołanie zablokowanego propa. W przypadku własnego propa na HUD pojawia się komunikat Your prop was removed z przyczyną („Prop Blocked by Self Moderation”, „Blocked by Download Size”, „Blocked by Decompressed Size” lub nazwy tagów). Własne propy omijają filtr widoczności, a prop przywołany przez system nigdy nie podlega blokadzie.
 
-## Zawartość dla dorosłych i tagi zawartości
+## Zawartość dla dorosłych i tagi zawartości [#mature-content-and-content-tags]
 
 Tagi pochodzą z metadanych ustawianych podczas przesyłania zawartości: `Gore`, `Horror`, `Jumpscare`, `Explicit` (nagość), `Suggestive`, `Violence`, `FlashingEffects`, `LoudAudio`, `ScreenEffects` i `LongRangeAudio`. Aby ustalić przyczynę blokady, sprawdź je w kolejności stosowanej przez grę.
 
@@ -128,7 +128,7 @@ Tagi `LoudAudio` i `LongRangeAudio` nigdy nie blokują całego avatara ani propa
 
 Opcja [Advanced Tagging](/cck/components/cvr-avatar) pozwala oznaczać pojedyncze obiekty GameObject avatara. Wpisy mają znaczenie tylko przy włączonej opcji Enable Advanced Tagging (`enableAdvancedTagging`). Gdy jest wyłączona, nawet uzupełniona lista nie ma wpływu na żadną z poniższych kontroli. Podczas przygotowywania kopii gra niszczy każdy element, którego tagi oglądający odfiltrowuje, i aktywuje jego `fallbackGameObject`. Usuwa również elementy oznaczone tagiem `Explicit` lub `Gore`, gdy oglądający ma wyłączoną zawartość dla dorosłych. Jeśli konto nie ma odblokowanego dostępu, gra usuwa je już przy wczytywaniu pakietu.
 
-## Przetwarzanie na serwerze
+## Przetwarzanie na serwerze [#server-processing]
 
 Serwery ChilloutVR przetwarzają przesłane avatary, propy i światy. Jeśli API informuje o trwającym przetwarzaniu, gra czeka na zakończenie zadania przed pobraniem pliku, bez limitu czasu. Według opisu wydania 2026.6.0 przetwarzanie dostosowuje zawartość do bieżącej wersji Unity i poprawia shadery bez obsługi SPI, aby renderowały się w VR. Gra wczytuje pakiet Build & Test z lokalnego dysku, więc nie podlega on przetwarzaniu.
 
@@ -142,25 +142,25 @@ Serwery ChilloutVR przetwarzają przesłane avatary, propy i światy. Jeśli API
 
 Przy odmowie przywołania propa może pojawić się też komunikat Prop spawn refused z tekstem „Prop is being processed”, „Processing it failed” lub „Processing is paused for maintenance”. Błąd przetwarzania świata trafia do logu jako `Server side processing failed for world <name> (<id>). This content will be unavailable. You can report this with job ID <id>`, wstrzymanie przetwarzania świata jako `Server side processing is paused for maintenance. World <name> (<id>) will be unavailable until it resumes`, a błąd przetwarzania propa jako `Prop <prop id> (<instance id>) failed processing, job <id>`. Podaj identyfikator zadania przy zgłaszaniu problemu z przetwarzaniem przesłanej zawartości.
 
-## Filtrowanie niestandardowych shaderów
+## Filtrowanie niestandardowych shaderów [#custom-shader-filtering]
 
 Jeśli ustawienie Custom Shaders ukrywa shadery avatara lub propa, gra tworzy osobną instancję każdego materiału danej kopii i ponownie wyszukuje shader materiału według nazwy za pomocą `Shader.Find`. Jeśli znajdzie shader o tej nazwie, materiał go użyje. W przeciwnym razie korzysta z shadera Unity `Standard`. Gra obejmuje tym również materiały używane wyłącznie przez animacje podmiany materiałów, więc animacja nie może przywrócić pierwotnego shadera. W podglądzie avatara w menu gra stosuje tylko filtry cząsteczek i niestandardowych shaderów.
 
 Shader `Standard` zachowuje właściwości materiału o zgodnych nazwach. Jeśli materiał przechowuje główną teksturę w `_MainTex`, a kolor w `_Color`, po podmianie zachowuje wygląd zbliżony do pierwotnego.
 
-## Shadery bez obsługi Single Pass Instanced
+## Shadery bez obsługi Single Pass Instanced [#shaders-without-single-pass-instanced-support]
 
 ChilloutVR renderuje obraz VR w trybie stereo Single Pass Instanced (SPI). Shadery napisane dla starszego trybu stereo double wide mogą być widoczne tylko w jednym oku. API nadal może oznaczyć przesłaną zawartość jako nieobsługującą SPI, ale strony ze szczegółami już o tym nie ostrzegają, a gra w żadnym świecie nie podmienia już shaderów takich avatarów i propów. Według opisu wydania 2026.6.0 serwery ChilloutVR poprawiają teraz zawartość bez SPI, aby renderowała się w trybie SPI.
 
 W świecie, który gra nadal traktuje jako nieobsługujący SPI, stosuje ręczny tryb wieloprzebiegowy w VR. Każde oko renderuje osobna kamera i włączone jest globalne słowo kluczowe shadera `CVR_NON_SPI_HACK`. W logu pojawia się wpis `World loaded, non-SPI world detected. Manual multi-pass mitigation strategy selected.` Przejście do VR w takim świecie nie wymaga już potwierdzenia. Zmiana nie wpływa na tryb desktopowy, więc testuj starszą zawartość w VR.
 
-## Poprawki zgodności starszej zawartości
+## Poprawki zgodności starszej zawartości [#legacy-content-fixes]
 
 Obecny build gry nie naprawia już starszych pakietów podczas wczytywania. Gra pozostawia `MeshCollider` bez zmian, nawet gdy jego siatka nie jest dostępna do odczytu. Zawartość oznaczona jako nieobsługująca SPI zachowuje shadery. W światach z Unity 2019 gra nie przywraca trawie na terenie shadera falującej trawy z pakietu. Tekst TextMeshPro w zawartości zbudowanej przed Unity 6 nie otrzymuje już `keepGammaVertexColors`. Według opisu wydania 2026.6.0 dostosowanie przesłanej zawartości do aktualnej wersji Unity odbywa się teraz na serwerach ChilloutVR (zobacz [Przetwarzanie na serwerze](#server-processing)). W światach zbudowanych przed Unity 6 gra nadal ponownie wyszukuje shadery materiałów TextMeshPro według nazwy.
 
 Unity musi odczytać siatkę, aby utworzyć z niej Mesh Collider z niestandardowymi ustawieniami Cooking Options lub niejednakową skalą w poszczególnych osiach. Włącz więc Read/Write dla takich siatek, ponieważ gra nie tworzy już kopii dostępnej do odczytu.
 
-## Tworzenie kopii materiałów
+## Tworzenie kopii materiałów [#material-instancing]
 
 Avatary i propy nie zawsze otrzymują osobną kopię każdego materiału. Przy włączonej opcji Minimal Instancing (Settings, Experimental, Content Filter, domyślnie włączona) wczytana kopia zawartości otrzymuje własną instancję tylko tych materiałów, które zawierają teksturę renderowania. Gra kopiuje wszystkie materiały, gdy zawartość ma skrypt Lua lub WASM, gdy filtr niestandardowych shaderów podmienia jej shadery albo gdy gracz wyłączy to ustawienie. Pozostałe materiały są współdzielonymi zasobami z pakietu, z których korzystają wszystkie wczytane kopie danego avatara lub propa.
 
@@ -168,7 +168,7 @@ Tekstury renderowania używane przez skopiowane materiały, cele kamer i wyjści
 
 W praktyce każdy zapis do współdzielonego materiału zmienia wszystkie kopie w instancji. Komponent [CVR Material Driver](/cck/components/cvr-material-driver) zapisuje do współdzielonego materiału. Aby zmienić wygląd pojedynczego avatara, animuj właściwości materiału bezpośrednio na rendererze. Unity stosuje je osobno dla każdego renderera, bez zmiany zasobu.
 
-## Pozostałe stałe reguły filtrowania
+## Pozostałe stałe reguły filtrowania [#other-things-the-filter-always-does]
 
 | Zawartość | Zmiana |
 |----|--------|
@@ -178,7 +178,7 @@ W praktyce każdy zapis do współdzielonego materiału zmienia wszystkie kopie 
 | Propy | Gra przenosi obiekty z warstw niedozwolonych dla propów na `Default` (zobacz [Warstwy](/cck/layers)). |
 | Avatary | Gra przenosi każdy obiekt na warstwę lokalnego lub innego gracza. |
 
-## Przygotowanie zawartości do filtrowania
+## Przygotowanie zawartości do filtrowania [#making-your-content-survive-the-filter]
 
 | Element | Zalecana konfiguracja |
 |------------|---------|
@@ -196,10 +196,10 @@ W praktyce każdy zapis do współdzielonego materiału zmienia wszystkie kopie 
 | UnityEvents | Wywołuj wyłącznie dozwolone cele w obrębie własnej zawartości. |
 | Współdzielone materiały | Uwzględnij, że zmiana materiału będzie widoczna na każdej kopii, chyba że materiał ma osobną instancję (zobacz powyższy opis). |
 
-## Kamery renderujące do tekstury
+## Kamery renderujące do tekstury [#cameras-that-render-to-a-texture]
 
 Gdy kamera zacznie renderować do `targetTexture`, gra wiąże jej działanie z obiektem GameObject, do którego należy. Po dezaktywacji obiektu gra wyłącza kamerę, jeśli była włączona, a po ponownym aktywowaniu obiektu włącza ją, nawet jeśli w międzyczasie skrypt lub animacja wyłączyły kamerę. Jeśli komponent takiej kamery zostanie wyłączony, gdy jego obiekt GameObject jest nieaktywny, kamera włączy się ponownie po aktywowaniu obiektu.
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Strona [Dozwolone komponenty](/cck/allowed-components) podaje komponenty zachowywane dla poszczególnych typów zawartości oraz sposób sprawdzenia, które zostały usunięte. [Limity zawartości](/cck/content-limits) opisują ograniczenia dla danej zawartości, [Warstwy](/cck/layers) reguły warstw, a [Lookalikes](/avatars/lookalikes) to, co gracze widzą zamiast niewyświetlanego avatara. Poszczególne strony w dziale [Komponenty CCK](/cck/components/) wskazują kategorię filtra danego komponentu.

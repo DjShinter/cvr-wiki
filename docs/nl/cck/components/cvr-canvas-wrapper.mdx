@@ -9,13 +9,13 @@ Voeg een Canvas Wrapper toe naast een `Canvas` om in te stellen vanaf welke afst
 
 <Badge text="Toegestaan voor props en werelden" variant="success" />
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
 |---|---|---|---|
 | `interactionDistance` | `float` | `100` | Maximale interactieafstand in meters, gemeten vanaf het beginpunt van de pointer van de speler tot het raakpunt. De CCK begrenst de waarde op `0` tot `100`. Het bereik van de pointer is sowieso maximaal 100 m. |
 
-## Aanroepen vanuit Unity Events
+## Aanroepen vanuit Unity Events [#unity-event-calls]
 
 Unity Events kunnen de volgende methode aanroepen. De waarde van `interactionDistance` is op die manier niet aan te passen. Stel die waarde daarom in de Inspector in.
 
@@ -23,7 +23,7 @@ Unity Events kunnen de volgende methode aanroepen. De waarde van `interactionDis
 |---|---|
 | `UpdateColliderForRenderMode()` | Schakelt de `BoxCollider` alleen in als het canvas op World Space staat en past de afmetingen aan die van de `RectTransform` aan. Roep de methode aan na een wijziging van de rendermodus of de afmetingen van het canvas tijdens het spelen. |
 
-## Gedrag
+## Gedrag [#behaviour]
 
 De component vereist een `Canvas` op hetzelfde GameObject. Als dat ontbreekt, schrijft de component `CVRCanvasWrapper requires a Canvas component on the GameObject.` naar het logbestand en verwijdert zichzelf.
 
@@ -39,6 +39,6 @@ De gegenereerde collider bestrijkt alleen de rechthoek van het canvas. Interacti
 Voeg deze component toe, schakel deze uit en geef het canvas geen eigen collider om te voorkomen dat spelers een canvas in het wereldcoördinatenstelsel kunnen bedienen. Een uitgeschakelde wrapper start nooit, waardoor er geen collider wordt toegevoegd en de pointer door het canvas heen gaat.
 :::
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) en [CVR Interactable](cvr-interactable).

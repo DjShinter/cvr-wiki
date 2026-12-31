@@ -26,7 +26,7 @@ Met `PlayerAPI` zijn de spelers in de instantie op te vragen als [Player](#playe
 | `RemotePlayers : List<Player>` | Alle andere spelers. |
 | `PlayerCount : int` | Aantal spelers, inclusief de lokale speler. |
 
-## Player
+## Player [#player]
 
 Een `Player` verwijst naar de lokale speler of een andere speler. De API-elementen in dit gedeelte werken voor beide. Controleer een eerder opgeslagen spelerreferentie met `IsValid(player)` vóór gebruik, want de referentie is ongeldig zodra de speler de instantie heeft verlaten.
 

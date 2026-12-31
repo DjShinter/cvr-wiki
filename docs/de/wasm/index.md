@@ -12,7 +12,7 @@ Die Dokumentation in diesem Bereich bezieht sich auf CCK 4.0.3-Preview.2-WASM (W
 
 > Status: WASM-Inhalte laufen bereits auf public-scripting, dem Branch, der der stabilen Version folgt, sowie auf public-nightly. Das für die Erstellung dieser Inhalte benötigte WASM-CCK befindet sich noch in einer geschlossenen Testphase. WASM soll das Lua-Skripting in CVR ablösen. Sowohl die API als auch die Toolchain ändern sich derzeit noch mit neuen CCK-Versionen.
 
-## Welt-, Prop- und Avatarskripte
+## Welt-, Prop- und Avatarskripte [#world-prop-and-avatar-scripts]
 
 | | Welt | Prop | Avatar |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ Aufrufe, die nur in Welten verfügbar sind, lassen sich auch für Props und Avat
 
 Die [Anleitung für Prop-Skripte](/wasm/prop-scripting/) beschreibt zum Einstieg, welche Aufrufe in Props verfügbar sind, wie das Zielen und Ausführen von Raycasts aus Spielersicht funktioniert, wie sich Mausklicks abfragen lassen und welche Aufrufe ohne Fehlermeldung wirkungslos bleiben.
 
-## Verfügbarkeit der API
+## Verfügbarkeit der API [#before-you-write-code]
 
 Die Unity-API ist nur teilweise verfügbar, wobei sich die Einschränkungen auf zwei Arten bemerkbar machen. Fehlt ein API-Element im CCK-Modul, schlägt der Build fehl, meist mit `CS1061`, `CS0117`, `CS0103` oder `CS0246`. Lässt sich ein Aufruf kompilieren, aber für den jeweiligen Inhaltstyp nicht ausführen, etwa ein Aufruf in einem Prop, der nur in Welten verfügbar ist, bleibt er ohne Fehlermeldung wirkungslos. Er gibt `0`, `false`, einen Nullvektor, `null` oder eine Objektreferenz zurück, die ungleich `null` ist, deren erste Verwendung jedoch fehlschlägt. In keinem dieser Fälle erscheint ein Fehler im Log. Vor der Verwendung eines API-Elements sollte deshalb die zugehörige Seite in der [Typreferenz](/wasm/api/types/) oder der [Übersicht der API-Bindungen](/wasm/api/bindings-surface/) geprüft werden. Die Tabelle klärt häufige Irrtümer bei der Skripterstellung durch Creator und KI-Assistenten.
 
@@ -51,17 +51,17 @@ Die Unity-API ist nur teilweise verfügbar, wobei sich die Einschränkungen auf 
 | Lassen sich in Welten Dateien speichern? | Mit `FileStorage` lassen sich Dateien speichern, sobald der Spieler die Berechtigung `FileStorageApiAllowed` erteilt hat. Zum Anlegen neuer Dateien ist im aktuellen Spiel-Build zusätzlich `FileStorageReadRawFiles` erforderlich. Im Testmodus des Editors fällt das Problem nicht auf, da dort eine neuere Fassung des Dateispeichers läuft. Einzelheiten unter [Dateispeicher](/wasm/file-storage/#differences-in-the-current-game-build). |
 | Erhalten später beitretende Spieler bereits versandte Netzwerknachrichten? | Bereits versandte Nachrichten werden nicht nachgeliefert. Der aktuelle Zustand sollte daher in `Start` beim zuständigen Client abgefragt werden. Einzelheiten unter [Netzwerk](/wasm/networking/). |
 
-## Zugriff auf die Markdown-Fassungen
+## Zugriff auf die Markdown-Fassungen [#reading-these-pages-as-plain-text]
 
 Die Markdown-Fassung jeder Seite ist unter der jeweiligen Adresse mit der Endung `.md` abrufbar, etwa unter https://cvr.wiki/wasm/events.md oder https://cvr.wiki/wasm/prop-scripting.md. Eine Anfrage an die reguläre Adresse mit dem Header `Accept: text/markdown` liefert dieselbe Fassung. Unter https://cvr.wiki/llms.txt sind alle Seiten verzeichnet. Die Dateien unter https://cvr.wiki/wasm/llms-full.txt und https://cvr.wiki/wasm/api/llms-full.txt enthalten jeweils einen vollständigen Bereich der Dokumentation. Diese Fassungen sind hilfreich, wenn ein Werkzeug die dargestellte Seite nur zusammenfasst oder Codeblöcke auslässt.
 
-## Aufbau des WASM-Bereichs
+## Aufbau des WASM-Bereichs [#how-this-section-is-organized]
 
-### Einstieg
+### Einstieg [#start-here]
 
 Der [Schnellstart](/wasm/quickstart/) führt in wenigen Minuten zu einem lauffähigen „Hello, world!“-Skript. Hinweise zur [KI-gestützten Skripterstellung](/wasm/ai-assisted-authoring/) und der [Prompt-Generator](/wasm/prompt-builder/) unterstützen die Arbeit mit KI-Werkzeugen.
 
-### Grundlagen
+### Grundlagen [#concepts]
 
 | Seite | Inhalt |
 | --- | --- |
@@ -78,19 +78,19 @@ Der [Schnellstart](/wasm/quickstart/) führt in wenigen Minuten zu einem lauffä
 
 Bei Problemen mit Skripten helfen die [Fehlerbehebung](/wasm/troubleshooting/), die Hinweise zu [Compilerfehlern und Debugging](/wasm/errors-and-debugging/) und der [Validator](/wasm/validator/). Für den Umstieg von VRChat dient die [UdonSharp-Zuordnung](/wasm/udonsharp-mapping/) als Einstieg.
 
-### Build
+### Build [#build]
 
 Die Seite [Build erstellen](/wasm/build-pipeline/) beschreibt den Ablauf bei Build & Test oder Build & Upload, die beim ersten Build installierten Werkzeuge, das Auswerten von Build-Fehlern und die Einstellungen des Projektdeskriptors.
 
-### Ein- und Ausgabe
+### Ein- und Ausgabe [#io]
 
 Die Seite [Netzwerk](/wasm/networking/) behandelt `SendType`, das Bündeln von Nachrichten, Übertragungsbudgets und Diagnoseabfragen. Die Seite [Dateispeicher](/wasm/file-storage/) erläutert die weltbezogene Dateispeicherung und die zugehörigen Speicherkontingente.
 
-### Performance
+### Performance [#performance]
 
 Die Seite [Performance](/wasm/performance/) erläutert den Aufwand für Aufrufe in das Spiel sowie Möglichkeiten, Werte zwischenzuspeichern, Arbeitsschritte zu bündeln und Speicherallokationen zu reduzieren.
 
-### API-Referenz
+### API-Referenz [#api-reference]
 
 Die [API-Übersicht](/wasm/api/) dient als Einstieg in die Referenz.
 
@@ -102,6 +102,6 @@ Die [API-Übersicht](/wasm/api/) dient als Einstieg in die Referenz.
 | [Umfang der UnityEngine-API](/wasm/api/unity-surface/) | Gebundene Unity-API-Elemente und Kennzeichnung derjenigen, die nur in Welten verfügbar sind |
 | [Nicht verfügbare APIs](/wasm/api/not-exposed/) | In der Sandbox fehlende Funktionen und verfügbare Alternativen |
 
-### Beispiele
+### Beispiele [#examples]
 
 Die [Beispielübersicht](/wasm/examples/) enthält Kurzbeispiele nach Inhaltstyp für [Avatare](/wasm/examples/avatar/), [Props](/wasm/examples/prop/) und [Welten](/wasm/examples/world/) sowie [UdonSharp-Portierungen](/wasm/examples/ports/). Skripte anderer Creator sind unter [Beispiele aus der Community](/wasm/community-examples/) gesammelt.

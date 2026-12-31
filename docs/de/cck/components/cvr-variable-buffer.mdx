@@ -11,13 +11,13 @@ Ein Variablenpuffer speichert einen einzelnen Float-Wert auf einem GameObject in
 
 Auf Avataren und Props lässt sich die Komponente nicht verwenden, weil das Spiel sie beim Laden dieser Inhalte entfernt.
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 |---|---|---|---|
 | `defaultValue` | `float` | `0` | Anfangswert des Variablenpuffers beim Laden der Welt. |
 
-## Lesen und Schreiben
+## Lesen und Schreiben [#reading-and-writing-it]
 
 | Zugriff über | Vorgehensweise |
 |---|---|
@@ -27,14 +27,14 @@ Auf Avataren und Props lässt sich die Komponente nicht verwenden, weil das Spie
 | Lua (Build mit Skripting-Unterstützung) | Weltskripte können `defaultValue` und `value` lesen sowie `SetValue` auf einem Variablenpuffer ihrer eigenen Welt aufrufen. |
 | WASM | Ein direkter Zugriff ist nicht möglich, da die WASM-API keine Klasse für die Komponente enthält. Um auf Änderungen zu reagieren, lässt sich an einem Interactable der Trigger On Variable Buffer Update mit einer Method Call-Aktion einrichten, die eine Skriptmethode aufruft (siehe [Skriptaufrufe aus Unity-Ereignissen](/wasm/unity-events-rewiring)). Wird im selben Trigger vor Method Call eine Aktion Set Animator Float By Var eingefügt, kann sie den Wert in einen Animator-Parameter kopieren, den das Skript mit `Animator.GetFloat` ausliest. |
 
-## Wertänderungen
+## Wertänderungen [#when-it-changes]
 
 Bei jedem Schreibzugriff wird der neue Wert gespeichert und den Interactables, die den Puffer verwenden, mitgeteilt. Daraufhin werden ihre On Variable Buffer Update-Trigger ausgeführt und ihre On Variable Buffer Comparison-Trigger prüfen die jeweilige Vergleichsbedingung. Ein Variablenpuffer meldet eine Änderung höchstens einmal alle 0,1 Sekunden. Ein weiterer Schreibzugriff innerhalb dieses Zeitfensters speichert zwar den Wert, löst aber keine Trigger aus. Die Meldung wird auch später nicht nachgeholt. Soll jeder Schreibzugriff eine Aktion auslösen, ist daher ein entsprechender zeitlicher Abstand erforderlich.
 
-## Synchronisierung
+## Synchronisierung [#sync]
 
 Der Variablenpuffer selbst wird nicht synchronisiert. Jeder Client speichert seinen eigenen Wert, ausgehend von `defaultValue`. Der Wert bleibt für alle gleich, wenn jeder Client dieselben Schreibzugriffe ausführt. Ein über das Netzwerk synchronisierter On Variable Buffer Update-Trigger überträgt zusammen mit dem Trigger auch den Pufferwert. Die übrigen Clients übernehmen diesen Wert vor Ausführung der Aktionen, ohne erneut ihre eigenen Trigger auszulösen. Später beitretende Spieler beginnen mit `defaultValue`. Unter [CVR Interactable](cvr-interactable) ist beschrieben, welche über das Netzwerk synchronisierten Trigger für diese Spieler erneut ausgeführt werden.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Verwandte Komponenten sind [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) und [CVR Object Sync](cvr-object-sync).

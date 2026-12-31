@@ -10,7 +10,7 @@ Além dos recursos da própria linguagem C#, scripts `WasmBehaviour` podem usar 
 
 Esta seção descreve o CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86 do CCK) e a build public-scripting de 2026-12-31 (build 27800895).
 
-## Chamadas disponíveis
+## Chamadas disponíveis [#what-you-can-call]
 
 | Parte da API | Namespaces | Conteúdo | Referência |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ Esta seção descreve o CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86 do CCK) e 
 
 Os demais recursos, como `Application`, `PlayerPrefs` e corrotinas, estão indisponíveis. A página [APIs não expostas](not-exposed.md) reúne as limitações mais comuns e as alternativas.
 
-## Código compatível com o Unity e a build
+## Código compatível com o Unity e a build [#write-code-that-compiles-in-unity-and-in-the-build]
 
 O script passa por duas compilações. O Unity compila o código com a versão da API incluída no CCK, o que permite editá-lo e preencher os campos no Inspector. Durante a build, o CCK compila novamente o código com a API usada pelo jogo, do módulo WASM 0.0.86 do CCK. A segunda compilação é a que determina se o código pode ser usado no jogo, e as duas APIs têm diferenças.
 
@@ -41,7 +41,7 @@ A build também define um dos símbolos `CVR_SCRIPTING_CONTEXT_WORLD`, `CVR_SCRI
 
 `CVR_SCRIPTING_ENVIRONMENT` é definida em toda build e nunca no Unity. Assim, `#if CVR_SCRIPTING_ENVIRONMENT` oculta do Unity os nomes exclusivos da build, e `#if !CVR_SCRIPTING_ENVIRONMENT` exclui da build o código exclusivo do Unity (consulte [Símbolos de compilação](../authoring.md#compile-defines)).
 
-## Leitura das páginas de tipos
+## Leitura das páginas de tipos [#reading-a-type-page]
 
 Cada tipo com binding tem uma página na [Referência de tipos](/wasm/api/types/). Cada membro apresenta três indicadores de disponibilidade, um para scripts de mundos, um para scripts de props e outro para scripts de avatares.
 
@@ -62,7 +62,7 @@ Cada tipo com binding tem uma página na [Referência de tipos](/wasm/api/types/
 
 A leitura e a escrita de uma mesma propriedade costumam ter regras diferentes. A leitura de `Transform.position` aceita objetos de outros conteúdos, mas a escrita exige que o objeto pertença ao mesmo conteúdo que o script. A página [Bindings disponíveis](bindings-surface.mdx) permite consultar essas informações de todos os membros em uma única busca e também indica se o jogo mantém cada tipo de componente em avatares, props e mundos.
 
-## Objetos do mesmo conteúdo que o script
+## Objetos do mesmo conteúdo que o script [#your-own-content]
 
 A maioria das chamadas que acessam um objeto verifica primeiro a qual conteúdo ele pertence.
 
@@ -113,7 +113,7 @@ public partial class SafeRotator : WasmBehaviour
 
 O Play Mode do Unity não testa essas regras. No editor, o CCK trata todos os objetos como parte do mesmo conteúdo que o script e considera todos os scripts proprietários. Assim, uma chamada que lança exceção no jogo funciona normalmente no editor. Teste scripts de mundos no jogo com Build & Test. Como Build & Test não coloca props na cena na build atual do jogo, envie o prop, coloque-o na cena e teste novamente em um segundo cliente que não o tenha colocado na cena. Esse cliente só executa o script do prop se o jogador for amigo de quem o colocou na cena ou tiver definido o filtro Scripts de props como Show.
 
-## Chamadas que não funcionam no contexto do script
+## Chamadas que não funcionam no contexto do script [#when-a-call-does-not-work-where-you-are]
 
 Há quatro resultados possíveis, dos quais apenas o primeiro se manifesta durante a build.
 
@@ -126,7 +126,7 @@ Há quatro resultados possíveis, dos quais apenas o primeiro se manifesta duran
 
 Código compartilhado que possa ser executado em um prop deve verificar `WasmUtils.GetObjectContext()` antes de chamar um membro exclusivo de mundos, pois depois da chamada não há indicação de que ela deixou de produzir efeito.
 
-### Exceções que podem ser capturadas
+### Exceções que podem ser capturadas [#errors-you-can-catch]
 
 Estas são as mensagens mais comuns.
 
@@ -146,7 +146,7 @@ O valor recebido pelo `catch` depende da forma de compilação. Em uma build nor
 
 O jogo também grava no log uma linha como `Transform_set_position_1 threw WasmAccessDeniedException, dispatching to the wasm module to handle.` e a exceção completa, independentemente de o script capturá-la. Exceções não capturadas também são registradas (quando ocorrem em `OnWorldPermissionsChanged`, aparecem como uma `TrapException`, conforme [Permissões do mundo](../world-permissions.md#when-your-script-learns-the-answer)). Em um evento destinado a todos os scripts do conteúdo, como `Update`, a exceção também encerra o evento para os demais scripts. Os comportamentos do mesmo mundo ou prop que ainda aguardavam `Update` deixam de recebê-lo naquele quadro.
 
-### Referências a objetos
+### Referências a objetos [#objects-you-hold]
 
 Os objetos obtidos pela API são referências a objetos do jogo, mantidas em uma tabela associada ao script no cliente local. Verifique essas referências com `== null`, que consulta o jogo para saber se o objeto ainda existe. Já `is null`, `?.` e `??` só verificam a variável C#. Um objeto destruído é considerado igual a `null`, e chamadas sobre ele lançam exceções.
 
@@ -154,7 +154,7 @@ Uma referência só tem significado dentro do script no cliente local, portanto 
 
 Todo o código do script é executado na thread principal do jogo, dentro do evento que o chamou. A reflexão fica desabilitada, a menos que seja habilitada no `CCKWasmProjectDescriptor`, o que aumenta bastante o tamanho do módulo.
 
-## Referência por assunto
+## Referência por assunto [#where-to-find-each-area]
 
 | Objetivo | Página |
 | --- | --- |

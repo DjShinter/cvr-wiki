@@ -9,13 +9,13 @@ Maaaring tumawag ang isang script sa function ng ibang script. I-bind ang `CVR L
 
 Sa halimbawang ito, iniuulat ng trigger zone sa script ng counter ang bawat collider na pumapasok dito, at ibinabalik ng counter ang bilang ng mga nakapasok. Kailangang nasa iisang content ang dalawang script (avatar, prop o world). Pinakamadali itong subukan sa world.
 
-## Pag-set up
+## Pag-set up [#setup]
 
 1. Gumawa ng GameObject na pinangalanang `Counter`, magdagdag ng `CVR Lua ClientBehaviour` at ilagay rito ang tumatanggap na script sa ibaba.
 2. Gumawa ng GameObject na pinangalanang `Zone` na may `BoxCollider` at naka-on ang Is Trigger, magdagdag ng `CVR Lua ClientBehaviour` at ilagay rito ang nagpapadalang script sa ibaba.
 3. Sa component ng `Zone`, magdagdag ng Bound Object na pinangalanang `OtherScript`, i-drag dito ang `Counter` at gamitin ang C button upang piliin ang component na `CVRLuaClientBehaviour` nito.
 
-## Tumatanggap na script
+## Tumatanggap na script [#receiving-script]
 
 ```lua
 local touches = 0
@@ -28,7 +28,7 @@ function RECEIVE_Touch(whoName)
 end
 ```
 
-## Nagpapadalang script
+## Nagpapadalang script [#sending-script]
 
 ```lua
 -- Load the Unity types that the trigger event passes in.
@@ -44,7 +44,7 @@ function OnTriggerEnter(other)
 end
 ```
 
-## Pag-andar ng mga script
+## Pag-andar ng mga script [#how-it-works]
 
 Agad na pinapatakbo ng `CallGlobalFunction` ang function ng tumatanggap na script at ibinabalik ang resulta nito, kaya nasa `total` ang bilang mula sa tumatanggap na script. Mga global na function lamang ang puwedeng tawagin sa ganitong paraan. Dahil `local` ang `touches`, hindi ito mababasa o mababago ng nagpapadalang script. Sa ganitong paraan pinananatiling pribado ang state ng script.
 
@@ -52,6 +52,6 @@ Walang abiso kapag hindi maisagawa ang tawag. `nil` ang ibinabalik kapag wala sa
 
 Sa iisang client tumatakbo ang dalawang script at walang ipinapadala sa ibang manlalaro. Nakalista sa [Lua Behaviour](../api/lua-behaviour) ang iba pang member na magagamit sa reference sa isang behaviour.
 
-## Pagsubok
+## Pagsubok [#test-it]
 
 Maglakad papasok sa zone. Sa Lua console sa Main Menu, lalabas ang mensahe ng counter sa ilalim ng pangalan ng tumatanggap na script at ang kabuuang bilang sa ilalim ng pangalan ng nagpapadalang script. Parehong tataas ang bilang sa bawat collider na pumapasok.

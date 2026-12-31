@@ -8,7 +8,7 @@ sourceHash: "1fc588844907"
 
 Med `FileStorage` kan et verdensskript lagre filer på spillerens datamaskin og lese dem inn igjen ved et senere besøk, for eksempel lagrede spill, innstillinger eller rekordresultater. Fillagringen fungerer bare i verdensskript, når spilleren har gitt tillatelse, og innenfor lagringskvoten spilleren har valgt. Filene blir liggende på den enkelte spillerens maskin. Hver spiller har sin egen kopi, og ingen data deles eller synkroniseres, så send det andre spillere trenger, via [nettverket](networking.md).
 
-## Forutsetninger
+## Forutsetninger [#before-you-can-use-it]
 
 Skriptet må være et verdensskript. I propper og avatarer kan alle kall til `FileStorage` kompileres, men er uten virkning. `FileExists` returnerer `false`, `ReadFile` returnerer en tom fil, `GetFiles` en tom tabell, kall som henter størrelser returnerer 0, og spillet forkaster alle skriveoperasjoner. Ingen av kallene kaster unntak.
 
@@ -16,7 +16,7 @@ Spilleren må også ha godkjent File Storage. Frem til da kaster alle kall unnta
 
 I gjeldende spillbuild må du også be om `FileStorageReadRawFiles`. Uten den tillatelsen kan skriptet ikke opprette nye filer, og det første kallet til `WriteFile` med et ubrukt navn kaster `ArgumentNullException`. For å lese og overskrive eksisterende filer holder det med `FileStorageApiAllowed`. Se [Forskjeller i gjeldende spillbuild](#differences-in-the-current-game-build) for detaljene.
 
-## API
+## API [#api]
 
 Alle medlemmene i `WasmScripting.FileStorage` er statiske. Filnavn er strenger, og innholdet består av byte. Du velger selv formatet.
 
@@ -38,7 +38,7 @@ Alle medlemmene i `WasmScripting.FileStorage` er statiske. Filnavn er strenger, 
 
 Unntakstypene på denne siden er de spillet oppgir i loggen. Skriptet fanger dem som `Exception`, og `e.GetBaseException().Message` gir deg feilmeldingen fra spillet ([Kompileringsfeil og feilsøking](errors-and-debugging.md#exceptions-in-your-script) forklarer hvorfor). Legg derfor lagringskoden i `try`/`catch`.
 
-## Lagringskvoten
+## Lagringskvoten [#the-quota]
 
 Lagringskvoten er verdien spilleren har lagret for `FileStorageStorageLimit` i verdenen. Den følger glidebryteren i svaret, er på 4 MB hvis spilleren beholdt standardverdien fra forespørselen, og er 0 hvis spilleren aldri har svart. `GetTotalCapacity()` returnerer kvoten, og `GetTotalSize()` returnerer hvor mye som er brukt.
 
@@ -52,7 +52,7 @@ Hver lagret fil teller med sin størrelse på disk, altså dataene pluss 129 byt
 
 Trenger du mer plass, kan du spørre på nytt med en høyere `FileStorageStorageLimit` (ett av trinnene på glidebryteren), eller vise spilleren til verdenens Permissions-side i hovedmenyen, der spilleren selv kan øke kvoten.
 
-## Filnavn
+## Filnavn [#file-names]
 
 Du angir filene ved navn, og spillet lagrer hver fil under et navn som er basert på en hashverdi av navnet. Alle filnavn ligger dermed på samme nivå uten undermapper. Legg eventuell gruppering inn i selve navnet, for eksempel `slot1-progress.bin`.
 
@@ -64,13 +64,13 @@ Du angir filene ved navn, og spillet lagrer hver fil under et navn som er basert
 | Bruk navn på høyst 100 tegn | Spillet forkorter lengre navn til 101 tegn. Når det finnes en fil med et navn på 101 tegn, kaster `GetFiles` et unntak. |
 | Det skilles mellom store og små bokstaver | `Save.bin` og `save.bin` er to forskjellige filer. |
 
-## Lesing av spillerens egne filer
+## Lesing av spillerens egne filer [#reading-the-players-own-files]
 
 Med `FileStorageReadRawFiles` (Read User Files i dialogboksen) finner `ReadFile` også filer som spilleren har kopiert inn i verdenens `LocalStorage`-mappe. Kallet slår dem opp etter filnavnet og returnerer dem slik de ligger på disk. De teller ikke med i lagringskvoten. Slik kan en verden laste innhold som spilleren selv stiller til rådighet, for eksempel ROM-filer til en emulator. En lagret fil med samme navn har forrang fremfor spillerens fil.
 
 `GetFiles` lister opp spillerens filer uansett om spilleren har godkjent Read User Files. Bare lesing krever tillatelsen. Dialogboksen forteller spillerne at verdener ikke kan endre disse filene, men i gjeldende spillbuild sletter `DeleteFile` spillerens fil hvis Read User Files er godkjent og kallet bruker filens navn. La derfor filene være i fred. `RenameFile` på en slik fil lagrer en kopi med det nye navnet, kaster deretter et unntak og lar spillerens fil ligge. Et kall til `WriteFile` med samme navn oppretter en lagret fil som deretter skjuler spillerens fil.
 
-## Forskjeller i gjeldende spillbuild
+## Forskjeller i gjeldende spillbuild [#differences-in-the-current-game-build]
 
 Lagringskoden i spillet på public-scripting, build 27800895, er eldre enn versjonen i CCK 4.0.3-Preview.2-WASM. Testmodus i Unity-editoren bruker CCKs versjon. Et skript som lagrer data som forventet i Unity-editoren, kan dermed feile i spillet. Ta utgangspunkt i kolonnen for spillbuilden når du skriver skriptet.
 
@@ -95,13 +95,13 @@ Lagringskoden i spillet på public-scripting, build 27800895, er eldre enn versj
 
 Frem til en spillbuild tar i bruk den nyere koden, be om `FileStorageReadRawFiles` sammen med `FileStorageApiAllowed`. Bruk korte filnavn med bare ASCII-tegn, og kall `FileExists` før `ReadFile`, `GetFileSize` eller `DeleteFile` (ett kall til `FileExists` oppretter også mappen som `GetTotalSize` trenger). Kontroller begge flaggene før du oppretter en fil. Skriv hele filen på nytt med `WriteFile(name, bytes)` når du vil endre data ved en bestemt forskyvning. Skal du legge til data på slutten, opprett filen med `WriteFile(name, bytes)` og bruk `WriteFile(name, bytes, GetFileSize(name))` først når filen finnes. Dette fungerer i spillbuilden fordi enhver forskyvning over 0 fører til at skrivingen fortsetter fra filslutten.
 
-## Sikker lagring
+## Sikker lagring [#saving-safely]
 
 Ved skriving av hele filen bruker spillet en midlertidig fil som deretter erstatter den gamle. I gjeldende spillbuild sletter spillet den gamle filen først og erstatter den selv om skrivingen mislyktes underveis (for eksempel hvis disken er full). En mislykket skriveoperasjon kan derfor etterlate en avkortet fil. En mislykket kvotekontroll er uproblematisk, fordi den kaster et unntak før noe endres. Hvis det får konsekvenser å miste en lagringsfil, behold to kopier og skriv til dem etter tur, som i eksemplet nedenfor. Legg også inn et versjonsnummer i dataene, slik at skriptet kan gjenkjenne en skadet eller utdatert fil.
 
 Spillet maskerer hver fil med en tilfeldig nøkkel som ligger i samme fil. Dialogboksen omtaler dette som kryptering, men det gjør bare at dataene ikke er umiddelbart lesbare. Alle kan lese eller redigere sine egne lagringsfiler. Hold hemmeligheter utenfor fillagringen, og kontroller alle verdiene du laster inn, siden spilleren kan endre dem.
 
-## Eksempel
+## Eksempel [#example]
 
 Dette verdensskriptet bruker to lagringsplasser, skriver til dem etter tur og laster inn den nyeste som kan leses uten feil. Kall `Save` fra en knapp eller fra egen kode etter en endring.
 
@@ -221,7 +221,7 @@ public partial class TwoSlotSave : WasmBehaviour
 
 [BufferWriter og BufferReader](api/buffer-reader-writer.md) gjør det enkelt å pakke dataene som byte, slik eksemplet viser. Eksemplet [Notisblokk med fillagring](examples/05-file-storage-notepad.md) lagrer tekst, og [Verdenstillatelser](world-permissions.md#complete-example) viser hvordan et skript med lagring av innstillinger kan fortsette å fungere når spilleren avslår fillagring.
 
-## Filplassering
+## Filplassering [#where-the-files-are]
 
 Hver verden har sin egen mappe, slik at hver verden har sin egen lagringskvote og sine egne filnavn.
 
@@ -232,6 +232,6 @@ Hver verden har sin egen mappe, slik at hver verden har sin egen lagringskvote o
 
 Knappen Open Storage Folder på verdenens tillatelsesside åpner mappen. Lagrede filer heter `<hash>.wasmdata`, så filnavnene sier deg ikke hvilke filer det er. En fil spilleren selv legger i mappen, beholder sitt eget navn. En Build & Test-økt bruker en annen verden-ID enn den publiserte verdenen. Hvis du vil begynne med tom lagring under testing, forlat verdenen, slett mappen `LocalStorage` og last inn verdenen igjen. Slett også `WasmPermissions.json` ved siden av mappen hvis du vil vise dialogboksen for tillatelser på nytt.
 
-## Se også
+## Se også [#related]
 
 [Verdenstillatelser](world-permissions.md) dekker forespørsler om fillagring og lagringskvoten. [Grenser](limits.md) samler alle grensene på ett sted, og [Tillatelser](permissions.md) forklarer hva et skript har tilgang til utenfor fillagringen.

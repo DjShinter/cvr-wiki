@@ -8,7 +8,7 @@ sourceHash: "9c23dab2c3fb"
 
 WASM-skripti on C#-luokka, joka perii luokan `WasmBehaviour` ja liitetään komponentiksi maailman, propin tai avatarin objektiin. Skripti kirjoitetaan pitkälti samoin kuin Unityn `MonoBehaviour`, mutta käännös hiekkalaatikossa toimivaksi moduuliksi asettaa omat vaatimuksensa. Tällä sivulla käsitellään näitä vaatimuksia ja skriptien yhteistoimintaa.
 
-## Käyttäytymiskomponentin luominen
+## Käyttäytymiskomponentin luominen [#create-a-behaviour]
 
 Valitse Project-ikkunassa Create > CVR Wasm Behavior (C#). Unity luo tämän mallin mukaisen tiedoston `NewWasmBehavior.cs`, jossa luokan nimi vastaa tiedoston nimeä.
 
@@ -34,7 +34,7 @@ public partial class NewWasmBehavior : WasmBehaviour
 
 Lisää skripti komponentiksi mihin tahansa sisällön objektiin ja käynnistä koonti. CCK löytää kaikki sisällön skriptikomponentit automaattisesti, myös epäaktiivisista objekteista, joten muita asetuksia ei tarvita. CCK Wasm Project Descriptor on valinnainen ja sisältää vain koontiasetuksia (katso [Koontiprosessi](build-pipeline.md#project-descriptor)).
 
-## Skriptiluokkien säännöt
+## Skriptiluokkien säännöt [#rules-for-script-classes]
 
 | Sääntö | Seuraus, jos sääntö ei täyty |
 | --- | --- |
@@ -48,7 +48,7 @@ Lisää skripti komponentiksi mihin tahansa sisällön objektiin ja käynnistä 
 
 Abstraktit kantaluokat ovat sallittuja, kunhan objekteihin liitettävät luokat ovat konkreettisia. Myös tiedostokohtainen nimiavaruus on tuettu.
 
-## Skriptien yhteistoiminta
+## Skriptien yhteistoiminta [#how-scripts-work-together]
 
 Kaikki saman sisällön skriptit toimivat samassa moduulissa, joten ne toimivat keskenään kuten Unityn skriptit. Kun kentän tyyppinä on toinen skriptiluokka, kenttä näkyy Inspectorissa ja sen arvona on pelissä kyseinen skriptiobjekti. `GetComponent<T>()`, `GetComponentInChildren<T>()`, `GetComponentInParent<T>()` ja niiden useita komponentteja palauttavat versiot löytävät oman sisällön skriptit luokan perusteella. `static`-kentät ovat yhteisiä kaikille sisällön skripteille. Toisen skriptin metodin kutsu on tavallinen C#-kutsu, josta ei aiheudu lisäkustannuksia.
 
@@ -96,7 +96,7 @@ public partial class Target : WasmBehaviour
 
 Attribuutin `[ExternallyVisible]` ansiosta käyttöliittymän painike tai CVR Interactable voi kutsua metodia `Hit` (katso [Skriptien kutsuminen Unity-tapahtumista](unity-events-rewiring.md)). Muiden sisältöjen skriptit eivät ole käytettävissä. Prop ei esimerkiksi voi löytää eikä kutsua maailmaskriptiä. Lähetä viesti [verkkorajapinnan](networking.md) kautta, jotta se tavoittaa saman sisällön kopiot muissa peliasiakkaissa.
 
-## Skriptien lisääminen ajon aikana
+## Skriptien lisääminen ajon aikana [#adding-scripts-at-run-time]
 
 Kutsu `AddComponent<T>()` omalla skriptiluokalla kääntyy ja toimii editorin CCK-testitilassa, mutta nykyisessä peliversiossa se aiheuttaa poikkeuksen maailmaskripteissä ja propien skripteissä. Lisää skripti Unityssa objektiin valmiiksi ja poista komponentin valintaruudun valinta. Aseta kentät koodista ja ota komponentti käyttöön asettamalla `enabled = true`. `OnEnable` suoritetaan heti ja `Start` ennen seuraavaa `Update`-kutsua. Seuraavat kaksi skriptiä toimivat maailmoissa ja propeissa.
 
@@ -136,7 +136,7 @@ public partial class Spinner : WasmBehaviour
 
 Unity-komponentteja, kuten `Light`, voi lisätä vain maailmoissa (katso [Vain maailmaskripteille sallitut kutsut](architecture.md#what-only-world-scripts-can-call)). Avatarin skripti ei voi lisätä mitään komponentteja nykyisessä peliversiossa.
 
-## Käännösaikaiset määrittelyt
+## Käännösaikaiset määrittelyt [#compile-defines]
 
 Koonti määrittää tasan yhden sisältötyyppiä kuvaavan symbolin. Näin muille sisältötyypeille tarkoitettu koodi voidaan jättää käännöksen ulkopuolelle.
 
@@ -178,7 +178,7 @@ public partial class Lamp : WasmBehaviour
 }
 ```
 
-## Ominaisuuksien rajoitukset
+## Ominaisuuksien rajoitukset [#what-is-not-available]
 
 | Ei käytettävissä | Korvaava toimintatapa |
 | --- | --- |
@@ -192,10 +192,10 @@ public partial class Lamp : WasmBehaviour
 | Skenen ulkopuolisten prefab-resurssien skriptit | Sijoita objekti skeneen tai propiin, tarvittaessa epäaktiivisena, ja kopioi se metodilla `Instantiate` (vain maailmoissa). |
 | Skriptin kenttien animointi `Animator`-komponentilla | Ohjaa arvoja koodista tai lue Animator-parametreja. |
 
-## Koontia edeltävät tarkistukset
+## Koontia edeltävät tarkistukset [#before-you-build]
 
 Tarkista, että jokainen objektiin liitetty skriptiluokka perii luokan `WasmBehaviour` ja on määritetty avainsanalla `partial`, että yhteisten skriptien vain maailmoissa toimivat kutsut ovat ehdon `#if CVR_SCRIPTING_CONTEXT_WORLD` sisällä ja että jokaisella painikkeen kutsumalla metodilla on attribuutti `[ExternallyVisible]`. [Skriptien tarkistin](validator.mdx) tarkistaa, täyttääkö skripti nämä säännöt, jo ennen Unityn koontia.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 [Tapahtumat](events.md) luettelee kaikki tapahtumat allekirjoituksineen. [Serialisointi](serialization.md) kertoo, mitkä kentät siirtyvät peliin, [Skriptin käyttöoikeudet](permissions.md) kuvaa, miksi kutsu saatetaan estää, ja [Koontiprosessi](build-pipeline.md) selittää, mitä koontia käynnistettäessä tapahtuu.

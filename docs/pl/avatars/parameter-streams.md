@@ -8,7 +8,7 @@ sourceHash: "add4fa130a4f"
 
 Komponent [CVR Parameter Stream](/cck/components/cvr-parameter-stream) przekazuje bieżące dane z gry, takie jak czas, stan wyciszenia mikrofonu, ping czy prędkość obiektu z komponentem Rigidbody, do parametrów komponentu Animator bez użycia skryptów. Na tej stronie zestawiono wszystkie typy strumieni wraz z numerami zapisywanymi przez CCK, źródłami i zakresami wartości, a następnie tryby zapisu. Dokumentacja komponentu opisuje jego pola, warunki aktualizacji oraz dodatkowe komponenty wymagane przez poszczególne kategorie strumieni.
 
-## Strumienie na avatarze
+## Strumienie na avatarze [#streams-on-an-avatar]
 
 Strumień parametrów na avatarze działa wyłącznie na lokalnej kopii u gracza korzystającego z avatara. Gra usuwa ten komponent z kopii wczytywanych u innych graczy. W przypadku avatara panel Inspector udostępnia dwa wyjścia:
 
@@ -23,14 +23,14 @@ Ponieważ strumień działa tylko na kliencie gracza korzystającego z avatara, 
 
 Większość typów aktualizuje się w każdej klatce. Wpisy zapisujące wartości w komponencie CVR Variable Buffer aktualizują się tylko w rzadszym cyklu aktualizacji, mniej więcej dwa razy na sekundę.
 
-## Czas
+## Czas [#time]
 
 | ID | Nazwa w panelu Inspector | Wartość |
 |----|----------------|-------|
 | `0` | Time Seconds | Czas lokalny w sekundach od północy, z milisekundami w części ułamkowej. |
 | `10` | Time Seconds Utc | Ta sama wartość według czasu UTC. |
 
-## Gogle, aktywność okna i przybliżenie
+## Gogle, aktywność okna i przybliżenie [#headset-focus-and-zoom]
 
 | ID | Nazwa w panelu Inspector | Wartość |
 |----|----------------|-------|
@@ -43,7 +43,7 @@ Większość typów aktualizuje się w każdej klatce. Wpisy zapisujące wartoś
 | `131` | Time Since Game Unfocused | Liczba sekund od utraty aktywności okna gry, `0`, gdy okno jest aktywne. |
 | `132` | Time Since AFK | Liczba sekund od przejścia gracza w stan AFK, `0` poza tym stanem. |
 
-## Oczy i synchronizacja ruchu ust
+## Oczy i synchronizacja ruchu ust [#eyes-and-lip-sync]
 
 | ID | Nazwa w panelu Inspector | Wartość |
 |----|----------------|-------|
@@ -52,7 +52,7 @@ Większość typów aktualizuje się w każdej klatce. Wpisy zapisujące wartoś
 | `100`, `110` | Eye Blinking Left, Right | Stopień zamknięcia danego oka, od `0` do `1`. |
 | `120` | Viseme Level | Poziom głośności używany do synchronizacji ruchu ust, równy wartości parametru podstawowego `VisemeLoudness`. |
 
-## Avatar i lokalny gracz
+## Avatar i lokalny gracz [#avatar-and-local-player]
 
 | ID | Nazwa w panelu Inspector | Wartość |
 |----|----------------|-------|
@@ -74,7 +74,7 @@ Większość typów aktualizuje się w każdej klatce. Wpisy zapisujące wartoś
 | `400` | Avatar Height | Wysokość punktu widoku (oczu) avatara w metrach, z uwzględnieniem skali. |
 | `401` | Avatar Upright | Bieżąca wysokość punktu widoku gracza podzielona przez jego wysokość w pozycji stojącej, od `0` do `1`. Wartość maleje podczas kucania, leżenia lub pochylania się. |
 
-## Dłonie i sygnały sterowania
+## Dłonie i sygnały sterowania [#hands-and-input]
 
 | ID | Nazwa w panelu Inspector | Wartość |
 |----|----------------|-------|
@@ -87,7 +87,7 @@ Większość typów aktualizuje się w każdej klatce. Wpisy zapisujące wartoś
 | `1120` | Input Jump | `1`, dopóki przycisk skoku jest wciśnięty. |
 | `1150`, `1151` | Input Gesture Left, Right | Gest danej dłoni, odpowiadający wartości parametru `GestureLeft` lub `GestureRight` (zob. [Gesty dłoni](/avatars/hand-gestures/)). |
 
-## Transform
+## Transform [#transform]
 
 Źródła odczytują transformację obiektu, na którym znajduje się komponent CVR Parameter Stream.
 
@@ -100,7 +100,7 @@ Większość typów aktualizuje się w każdej klatce. Wpisy zapisujące wartoś
 | od `530` do `532` | Transform Local Rotation X, Y, Z | Kąty Eulera w lokalnym układzie współrzędnych, od `0` do `360`. |
 | od `533` do `535` | Transform Local Scale X, Y, Z | Skala lokalna. |
 
-## Obszary cieczy
+## Obszary cieczy [#fluid-volumes]
 
 Na avatarze te źródła odczytują dane gracza, który z niego korzysta, a na propie korzystają z komponentu [Physics Influencer](/cck/components/physics-influencer) na obiekcie GameObject strumienia lub obiekcie nadrzędnym.
 
@@ -111,7 +111,7 @@ Na avatarze te źródła odczytują dane gracza, który z niego korzysta, a na p
 | `602` | Fluid Volume Time Since Entered | Liczba sekund od wejścia do cieczy. |
 | `603` | Fluid Volume Time Since Exit | Liczba sekund od wyjścia z cieczy. |
 
-## Instancja i menu
+## Instancja i menu [#instance-and-menus]
 
 | ID | Nazwa w panelu Inspector | Wartość |
 |----|----------------|-------|
@@ -124,7 +124,7 @@ Na avatarze te źródła odczytują dane gracza, który z niego korzysta, a na p
 | `3002` | Is Quick Menu Open | `1`, gdy Quick Menu jest otwarte. |
 | `10000` | ChatBox Is Typing | `1`, gdy wyświetla się wskaźnik pisania w czacie lokalnego gracza. |
 
-## Fizyka, pojazdy, walka i nawigacja
+## Fizyka, pojazdy, walka i nawigacja [#physics-vehicles-combat-and-navigation]
 
 Każde z tych źródeł odczytuje dane z komponentu na obiekcie GameObject strumienia lub obiekcie nadrzędnym. Przy braku tego komponentu wartość pozostaje równa `0`.
 
@@ -149,7 +149,7 @@ Każde z tych źródeł odczytuje dane z komponentu na obiekcie GameObject strum
 | `1904` | NavMeshAgent/OffMeshLink Type | `NavMeshAgent` | Typ bieżącego połączenia, o ile jest aktywne. |
 | `2000` | Leg/Is on ground | [CVR Leg](/cck/components/cvr-leg) | `1`, gdy dana stopa dotyka podłoża. |
 
-## Właściciel, ziarna i kolory gracza
+## Właściciel, ziarna i kolory gracza [#owner-seeds-and-player-colours]
 
 Te źródła działają na avatarach i propach, a w świecie zwracają zawsze `0`. Właścicielem jest gracz korzystający z avatara lub gracz, który przywołał prop.
 
@@ -164,7 +164,7 @@ Te źródła działają na avatarach i propach, a w świecie zwracają zawsze `0
 
 Suma kontrolna CRC32 jest liczbą całkowitą o wartości do około 4,3 miliarda. Typ zmiennoprzecinkowy float może dokładnie przechowywać liczby całkowite tylko do około 16,7 miliona, a połowa wszystkich wartości CRC32 w ogóle nie mieści się w zakresie parametru Int. Dlatego użyj ziaren w opisanym poniżej trybie `Mod`, który wykonuje obliczenia na liczbie całkowitej: Seed Owner w trybie `Mod` ze stałą wartością `4` przypisuje każdemu graczowi stałą liczbę od `0` do `3`. Jeśli właściciela nie ma w instancji, strumień zwraca domyślne kolory ChilloutVR.
 
-## Tryby zapisu
+## Tryby zapisu [#application-modes]
 
 Każdy wpis przed zapisem łączy wartość ze strumienia ze stałą (Static Value) lub z bieżącą wartością docelową.
 

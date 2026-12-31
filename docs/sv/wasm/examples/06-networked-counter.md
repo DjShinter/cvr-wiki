@@ -8,11 +8,11 @@ sourceHash: "23ef4113ad82"
 
 Exemplet bygger vidare på klickräknaren genom att dela värdet med alla i instansen. En enda spelare har skrivrätt, ändrar `count` och skickar det till alla, medan övriga klienter tillämpar uppdateringarna från den spelaren. Exemplet använder `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` och `BufferReader` samt visar hur skrivrätten överlåts när spelaren med skrivrätt lämnar instansen. Skriptet är skrivet för världar.
 
-## Scenkonfiguration
+## Scenkonfiguration [#scene-setup]
 
 Konfigurera scenen som i [02: Klickräknare](02-click-counter.md), med en Canvas i världskoordinater, en eller två Button-komponenter och en `TextMeshProUGUI` som visar värdet. Lägg till komponenten `NetworkedCounter` i stället för `ClickCounter`. Dra textkomponenten till `Display` och koppla knapparna till `OnClicked` och `OnResetClicked`.
 
-## Kod
+## Kod [#code]
 
 Det här skriptet är avsett för världar. Det fungerar även på props.
 
@@ -125,7 +125,7 @@ public partial class NetworkedCounter : WasmBehaviour
 
 Skriptet finns även att ladda ned som [/assets/examples/06_NetworkedCounter.cs](/assets/examples/06_NetworkedCounter.cs).
 
-## Tilldelning av skrivrätt
+## Tilldelning av skrivrätt [#the-authority-pattern]
 
 Två vanliga fel i nätverksskript uppstår när alla ändrar tillståndet samtidigt, så att ändringarna krockar och klienternas tillstånd börjar skilja sig åt, och när klienter utan skrivrätt skickar uppdateringar som andra klienter accepterar.
 
@@ -138,7 +138,7 @@ Fyra delar av koden är beroende av skrivrätten.
 3. Skicka värdet till nya spelare. `OnPlayerJoined` körs på varje klient när någon ansluter (även på den anslutande spelarens egen klient), och spelaren med skrivrätt skickar räknarens aktuella värde så att den nya spelaren får det.
 4. Synkronisera på nytt vid överlåtelse. `OnPlayerLeft` anropar `IsAuthority(player)` med spelaren som lämnar som `ignore`, eftersom den spelaren fortfarande kan finnas i listan medan händelsen hanteras. Klienten som tar över skrivrätten skickar genast sitt räknarvärde så att alla får samma värde.
 
-## Paketering av meddelandet
+## Paketering av meddelandet [#packing-the-message]
 
 Meddelandet består av en byte som anger meddelandetypen, följd av räknarvärdet.
 
@@ -150,19 +150,19 @@ Meddelandet består av en byte som anger meddelandetypen, följd av räknarvärd
 
 Den byte som anger meddelandetypen gör att protokollet kan utökas utan att äldre kod slutar fungera. Senare meddelandetyper kan använda `MSG_RESET = 2`, `MSG_SNAPSHOT = 3` och så vidare, eftersom händelsehanteraren ignorerar okända typvärden.
 
-## Val av sändningstyp
+## Val av sändningstyp [#choosing-a-send-type]
 
 Knapptryckningar är enskilda händelser, så skriptet anger `SendType.Reliable` för att alla klienter ska få varje uppdatering i rätt ordning. Om argumentet utelämnas använder `SendMessage` sändningstypen `SendType.Unreliable`. För kontinuerliga dataströmmar, till exempel en position per bildruta, passar `Unreliable` eller `UnreliableSequenced`.
 
-## Gränser
+## Gränser [#limits]
 
 Alla skript i en värld, eller i ett och samma spawnade exemplar av en prop, delar en sändningsbudget på cirka 8 KB per sekund med sändningstoppar på upp till 32 KB. Meddelanden som är större än 8113 byte kasseras utan felmeddelande. Avsändaren får inte sitt eget meddelande om inte `loopback: true` anges. [Nätverk](../networking.md) beskriver gränserna och reglerna för hur mottagare anges.
 
-## Innehållstyper
+## Innehållstyper [#where-it-works]
 
 Både världar och props kan använda `Networking`. På en prop kommunicerar varje klients kopia av samma spawnade prop med de övriga kopiorna. På en avatar når meddelandena från spelaren som bär avataren aldrig de andra spelarna i den aktuella spelbuilden ([Exempel för avatarer](avatar/index.md)).
 
-## Testning
+## Testning [#test-it]
 
 Build & Test läser bara in världen på den lokala klienten. Ladda därför upp världen och anslut till samma instans från två klienter (med en annan spelare eller ett andra konto).
 
@@ -172,7 +172,7 @@ Build & Test läser bara in världen på den lokala klienten. Ladda därför upp
 
 Om textkomponenterna visar olika värden, leta efter undantag i `HandleMessage` i respektive klients spellogg ([Spelloggar](/logs/)).
 
-## Utökningar
+## Utökningar [#extending-it]
 
 Med en räknare per spelare behövs ingen särskild spelare med skrivrätt. Byt till en `Dictionary<short, int>` där `Player.GetNetworkId()` ger nyckeln och låt varje spelare skicka sitt eget värde.
 

@@ -11,13 +11,13 @@ CVR Damage Raycaster は同じゲームオブジェクトのパーティクル�
 
 同じゲームオブジェクトに [Damage](damage) と [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) が必要です。CVR Damage Raycaster を追加すると、Unity がこれらのコンポーネントも追加します。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |------|------|---------|-------------|
 | `onlyCoverFromEmitter` | `bool` | `false` | オンにすると、各レイの長さがパーティクルの位置までの距離に制限されます。オフなら長さに制限はありません。円すい状の攻撃で、パーティクルの到達距離までに当たり判定を制限したいときに使います。 |
 
-## 動作
+## 動作 [#behaviour]
 
 毎フレーム、次の順序でレイキャストを処理します。
 
@@ -31,10 +31,10 @@ CVR Damage Raycaster は同じゲームオブジェクトのパーティクル�
 
 レイの軌跡を確認するには、ゲームの設定で実験的なギズモ機能をオンにし、Damage Raycaster の種類を有効にします。ダメージを与えたレイは赤、ほかのレイは白で描画され、命中位置にダメージ量が表示されます。
 
-### レイキャスト頻度の上限
+### レイキャスト頻度の上限 [#rate-limiting]
 
 一度に飛ばせるレイは最大 20 本で、その後は 1 秒あたり約 20 本までです。上限に達している間に生成されたパーティクルからはレイが飛ばないため、それ以上の頻度でパーティクルを発生させても、パーティクル数に見合うダメージは発生しません。
 
-## 関連ページ
+## 関連ページ [#related]
 
 [Combat System](combat-system)、[Damage](damage)、[Gun Controller](gun-controller)、[Object Health](object-health) も参照できます。

@@ -8,7 +8,7 @@ sourceHash: "88d2cd075136"
 
 Met `CVR.CVRInput` leest een script de besturing van de lokale speler uit: bewegen, rondkijken, interactie, grijpen, springen en sprinten, inclusief de waarden van het vorige invoerframe. De waarden zijn zonder extra kosten beschikbaar in wereldscripts, propscripts en avatarscripts, omdat het spel ze eenmaal per invoerframe aan het script doorgeeft. Een wereldscript kan de invoer ook overschrijven.
 
-## Herkomst van de invoer
+## Herkomst van de invoer [#whose-input-you-read]
 
 `CVRInput` geeft altijd de invoer van de speler achter de lokale computer terug. Een propscript of avatarscript draait op elke client die de prop of avatar heeft geladen en de scripts ervan toestaat. Elke kopie leest dus de besturing van de eigen lokale speler uit, ongeacht wie de prop heeft gespawnd of de avatar draagt. Bepaal eerst welke kopie op de invoer moet reageren.
 
@@ -42,7 +42,7 @@ public partial class ClickCounter : WasmBehaviour
 }
 ```
 
-## Knoptoewijzing op desktop en in VR
+## Knoptoewijzing op desktop en in VR [#which-button-is-which]
 
 | Veld en knop | Desktopmodus | VR |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ public partial class ClickCounter : WasmBehaviour
 
 In desktopmodus zijn de waarden voor interactie en grijpen `0` of `1`, terwijl ze in VR analoog zijn en van 0 tot 1 lopen. De kolom Desktopmodus toont de vaste toetsenbord- en muistoewijzingen van het spel. Deze zijn in de huidige spelbuild niet aanpasbaar. Als een speler Keyboard Sprint Mode op Always instelt, blijft Sprint continu actief, waardoor `CVRButton.Sprint` kan aangeven dat de toets is ingedrukt terwijl Shift niet wordt ingedrukt. `CVRInput` geeft niet door of er een menu openstaat of de speler aan het typen is. De [handleiding voor propscripts](../prop-scripting.md) beschrijft hoe een prop klikken kan negeren die voor een menu bedoeld zijn.
 
-## Invoerwaarden
+## Invoerwaarden [#reading]
 
 De waarden komen uit het meest recente invoerframe en zijn dus actueel in `Update` en latere gebeurtenissen.
 
@@ -93,7 +93,7 @@ public partial class InputRead : WasmBehaviour
 | `float InteractRight`, `float InteractLeft` | `LastInteractRight`, `LastInteractLeft` | `InteractRightDelta`, `InteractLeftDelta` |
 | `float GripRight`, `float GripLeft` | `LastGripRight`, `LastGripLeft` | `GripRightDelta`, `GripLeftDelta` |
 
-## Afwijkend gedrag in module 0.0.86
+## Afwijkend gedrag in module 0.0.86 [#caveats-in-module-0086]
 
 De hulpfuncties voor knoppen en de verschilwaarden in CCK WASM-module 0.0.86 werken anders dan hun namen suggereren.
 
@@ -113,7 +113,7 @@ bool pressed  = held && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool released = !held && CVRInput.WasButtonDown(CVRButton.InteractRight);
 ```
 
-## Knoppen
+## Knoppen [#buttons]
 
 ```csharp
 [Flags]
@@ -128,7 +128,7 @@ public enum CVRButton : ulong
 }
 ```
 
-## Invoeroverschrijving (wereldscripts)
+## Invoeroverschrijving (wereldscripts) [#overriding-world-scripts]
 
 ```csharp
 public static void SetButton(CVRButton button, bool state);
@@ -163,11 +163,11 @@ public partial class AutoWalk : WasmBehaviour
 
 Het spel interpreteert veranderingen van de interactie- en greepknoppen als indrukken en loslaten. Zo ontstaat een klik als een script een knop het ene frame aanzet en het volgende frame uitzet.
 
-## OnInputReady
+## OnInputReady [#oninputready]
 
 `void OnInputReady()` wordt eenmaal per invoerframe uitgevoerd voor elke ingeschakelde scriptinstantie die deze methode definieert, in alle wereldscripts, propscripts en avatarscripts op de client. Ondanks de naam is het dus een terugkerende gebeurtenis. De methode draait tijdens de invoerverwerking van het spel en heeft hetzelfde tijdsbudget als andere gebeurtenissen (zie [Limieten](../limits.md)). Houd de uitvoering daarom kort.
 
-## CVRInputStruct
+## CVRInputStruct [#cvrinputstruct]
 
 ```csharp
 public struct CVRInputStruct
@@ -184,6 +184,6 @@ public struct CVRInputStruct
 
 Deze struct bevat de gegevens van één invoerframe. Normaal gesproken volstaat het uitlezen van de eigenschappen van `CVRInput`.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 De pagina [Gebeurtenissen](../events.md) behandelt `OnInputReady` samen met de overige gebeurtenissen. Gebruik [LocalPlayer.CharacterController](character-controller.md) om de bewegingsfysica zelf te wijzigen. `UnityEngine.Input` werkt alleen in wereldscripts, zie [Beschikbare UnityEngine-API](unity-surface.md#input).

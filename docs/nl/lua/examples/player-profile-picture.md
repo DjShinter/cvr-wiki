@@ -16,7 +16,7 @@ Het script werkt in een wereld, op een prop of op een avatar, zolang beide vlakk
 3. Voeg onder Bound Objects de koppelingen `playerMeshRenderer` en `avatarMeshRenderer` toe. Sleep elk vlak naar de bijbehorende koppeling en selecteer met de knop C de Mesh Renderer-component, zodat de koppeling naar de renderer verwijst en het pictogram van de Mesh Renderer toont. Roep in het script `GetComponent("UnityEngine.MeshRenderer")` aan op de GameObjects als die rechtstreeks zijn gekoppeld.
 4. Maak een CVR Lua Script aan met de onderstaande code en sleep het naar Script Asset.
 
-## Code
+## Code [#code]
 
 ```lua
 UnityEngine = require "UnityEngine"

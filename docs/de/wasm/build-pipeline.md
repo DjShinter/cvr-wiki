@@ -8,7 +8,7 @@ sourceHash: "6bd203f7a9c0"
 
 Bei jedem Build einer Welt, eines Props oder eines Avatars mit dem CCK werden die Skripte kompiliert, unabhängig davon, ob im CCK Control Panel Build & Test oder Build & Upload ausgewählt wird. Diese Seite beschreibt die Verarbeitung der Skripte beim Build, die Installation beim ersten Build, die Auswertung von Build-Fehlern und die Einstellungen des CCK Wasm Project Descriptor.
 
-## Build-Ablauf
+## Build-Ablauf [#what-happens-when-you-build]
 
 Das CCK arbeitet mit einer Kopie des Inhalts, sodass die Skripte und Einstellungen in der Szene erhalten bleiben.
 
@@ -20,7 +20,7 @@ Das CCK arbeitet mit einer Kopie des Inhalts, sodass die Skripte und Einstellung
 
 Bei Inhalten ohne Skripte entfällt die Kompilierung. Nach einem erfolgreichen Build startet Build & Test ChilloutVR lokal mit dem Inhalt, während Build & Upload mit dem Upload fortfährt.
 
-## Erster Build
+## Erster Build [#the-first-build]
 
 Beim ersten Build auf einem Rechner werden drei Tools in einen Ordner namens CVRBuildTools heruntergeladen, die bei jedem weiteren Build wiederverwendet werden:
 
@@ -34,7 +34,7 @@ Unter Windows liegt der Ordner unter `%LOCALAPPDATA%\ChilloutVR\CVRBuildTools`, 
 
 Schlägt eine Installation fehl, erscheint in der Unity-Konsole die Meldung `Failed to install .NET SDK 10.0.100-preview.5.25277.114`, `Failed to install WASI SDK 25.0` oder `Failed to install latest CCK Wasm Module` zusammen mit der Ursache. Zur Behebung lässt sich prüfen, ob der Editor die oben genannten Hosts erreicht. Anschließend kann der fehlerhafte Unterordner in CVRBuildTools gelöscht und der Build erneut gestartet werden. Scheitert die erste Kompilierung beim Wiederherstellen der Pakete, ist zusätzlich die Erreichbarkeit von `pkgs.dev.azure.com` und `nuget.org` aus dem Editor zu prüfen.
 
-## Anzeige von Build-Fehlern
+## Anzeige von Build-Fehlern [#where-build-errors-appear]
 
 Compilerfehler erscheinen in der Unity-Konsole als rote Zeilen, jeweils eine pro Problem, in folgendem Format:
 
@@ -49,7 +49,7 @@ Unity kompiliert die Skripte ebenfalls, verwendet dafür aber die vollständige 
 
 Gelingt die Kompilierung, lässt sich das Modul jedoch nicht importieren, bricht der Build mit `FileNotFoundException: Compiled wasm module Assets/WasmModule.wasm was not found or failed to import.` ab.
 
-## Debug- und Release-Builds
+## Debug- und Release-Builds [#debug-and-release-builds]
 
 | Build | Verwendung | Ergebnis |
 | --- | --- | --- |
@@ -60,11 +60,11 @@ Ein Debug-Build verändert zudem das Verhalten bei der Ausnahmebehandlung. Jede 
 
 Für die Suche nach der Ursache einer Ausnahme empfiehlt es sich, Enable Debugging zu aktivieren und vor dem Upload wieder zu deaktivieren.
 
-## Reflection
+## Reflection [#reflection]
 
 Beim Build werden die Reflection-Metadaten entfernt, um das Modul klein zu halten. Aufrufe wie `Type.GetType`, `GetMethod`, `Activator.CreateInstance` und ähnliche funktionieren daher nicht. Mit Enable Reflection im Projektdeskriptor bleiben die Metadaten erhalten, wodurch das Modul deutlich größer wird.
 
-## Projektdeskriptor
+## Projektdeskriptor [#project-descriptor]
 
 Der CCK Wasm Project Descriptor ist optional. Falls eine seiner Einstellungen benötigt wird, lässt er sich über Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor dem Wurzelobjekt des Inhalts hinzufügen, also dem Objekt mit CVR World, CVR Spawnable oder CVR Avatar. Er verbleibt im Editor und wird nicht hochgeladen.
 
@@ -80,7 +80,7 @@ Included Scripts eignet sich für Hilfsklassen, die keine Komponenten sind. Das 
 
 Project Defines werden auf Buchstaben, Ziffern und Unterstriche beschränkt. Jedes Präprozessorsymbol sollte mit einem Buchstaben oder Unterstrich beginnen. Muss das aktuelle CCK Zeichen am Anfang entfernen, kürzt es auch das Ende um dieselbe Anzahl von Zeichen. Die beim Build automatisch ergänzten Symbole für den jeweiligen Inhaltstyp sind unter [Präprozessorsymbole](authoring.md#compile-defines) aufgeführt.
 
-## Externer Projektpfad
+## Externer Projektpfad [#external-project-path]
 
 External Project Path ermöglicht die Nutzung von NuGet-Paketen oder einer eigenen Projektstruktur. Das CCK führt dann `dotnet publish` in diesem Ordner aus, ohne ein Projekt zu generieren. Die Skripte aus der Szene werden dabei nicht automatisch in dieses Projekt aufgenommen. Zur Wiederherstellung der Pakete gelten die eigenen NuGet-Einstellungen und zusätzlich die beiden von `WasmModule.props` hinzugefügten Quellen, `nuget.org` und der Feed `dotnet-experimental` auf `pkgs.dev.azure.com`. Vor jedem Build schreibt das CCK `UnityEventRegister.cs` in den Ordner und erwartet anschließend das Modul unter `Assets/WasmModule.wasm` im Unity-Projekt.
 
@@ -102,11 +102,11 @@ Das eigene Projekt muss daher die Datei `WasmModule.props` des CCK-WASM-Moduls i
 
 Über die Schaltfläche Generate Project lässt sich ein Ordner auswählen, in dem das CCK eine vorbereitete `WasmModule.csproj` anlegt. Darin sind Ausgabepfad und Import bereits gesetzt. Reflection bleibt aktiviert, während das Präprozessorsymbol für den Inhaltstyp und die Skriptliste fehlen. Ein Projekt ohne Skriptliste kompiliert alle `.cs`-Dateien in seinem Ordner, einschließlich `UnityEventRegister.cs`.
 
-## Verbose Wasm Build
+## Verbose Wasm Build [#verbose-wasm-build]
 
 Auf dem Tab Settings des CCK Control Panel befindet sich die Einstellung Verbose Wasm Build. Ist sie aktiviert, erscheint jede Ausgabezeile des Compilers in der Unity-Konsole. Zusätzlich schreibt der Compiler ein binäres Build-Log (`msbuild.binlog`) in den Projektordner. Das generierte Projekt liegt unter `Library/CCKWasmBuilds/` im Unity-Projekt in einem Ordner, dessen Name der vom CCK für den jeweiligen Inhalt vergebenen ID entspricht.
 
-## Build-Ausgabe
+## Build-Ausgabe [#build-output]
 
 | Ausgabe | Beschreibung |
 | --- | --- |
@@ -114,6 +114,6 @@ Auf dem Tab Settings des CCK Control Panel befindet sich die Einstellung Verbose
 | `Library/CCKWasmBuilds/<id>/WasmModule.csproj` | Das generierte Projekt. Die Datei wird nur neu geschrieben, wenn sich ihr Inhalt ändert. |
 | `Library/CCKWasmBuilds/<id>/UnityEventRegister.cs` | Wird aus den UnityEvent-Feldern der Skripte generiert und nur bei Änderungen neu geschrieben. |
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Die [Skripterstellung](authoring.md) beschreibt den Aufbau von Skripten, [Compilerfehler und Debugging](errors-and-debugging.md) erläutert die einzelnen Fehlercodes und das Spiellog, und die [Fehlerbehebung](troubleshooting.md) behandelt häufige Probleme beim ersten Build.

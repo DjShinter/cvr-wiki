@@ -8,7 +8,7 @@ sourceHash: "43a646d50921"
 
 Les données à transmettre dans un message réseau ou à enregistrer dans un fichier doivent être converties en octets. `WasmScripting.BufferWriter` écrit des nombres, des vecteurs, des tableaux et des chaînes dans un tampon d’octets extensible. `WasmScripting.BufferReader` les relit dans le même ordre. Les deux fonctionnent directement dans le script, sans appel au jeu, et sont donc disponibles dans les scripts de monde, de prop et d’avatar. Une surcharge de `Networking.SendMessage` accepte directement un `BufferWriter`.
 
-## Membres
+## Membres [#members]
 
 ```csharp
 public class BufferWriter : IDisposable
@@ -55,7 +55,7 @@ public ref struct BufferReader
 
 Pour transmettre les octets, utilisez `writer.Span`. Évitez `writer.Buffer` et `writer.Length`, car le tampon est emprunté à une réserve partagée et sa taille dépasse généralement celle des données écrites.
 
-## Format binaire
+## Format binaire [#byte-layout]
 
 Le code d’envoi et celui de lecture doivent utiliser les mêmes types dans le même ordre, car les octets ne contiennent aucune indication sur leur type.
 
@@ -73,7 +73,7 @@ Les spans et les tableaux ont des formats différents : un tableau comporte un i
 
 Une lecture qui dépasse la fin du tampon lève une `IndexOutOfRangeException` avec le message `Cannot read 4 byte(s) at position 10; only 2 byte(s) remain.` (les nombres varient selon le cas). Un message provenant d’un autre client peut être plus court que prévu, par exemple après une modification du format. Vérifiez donc `Remaining` avant la lecture, ou placez les lectures dans un bloc `try` et interceptez `Exception` (dans une compilation de débogage, un `catch (IndexOutOfRangeException)` n’intercepte jamais cette erreur, voir [Erreurs qu’un script peut intercepter](index.md#errors-you-can-catch)).
 
-## Envoi et réception
+## Envoi et réception [#sending-and-receiving]
 
 Ce script fonctionne dans les mondes, les props et les avatars. Il envoie un message d’état muni d’un marqueur et le relit sur les autres clients :
 
@@ -117,7 +117,7 @@ public partial class PositionSync : WasmBehaviour
 
 `BufferReader` est une `ref struct`. Il ne peut donc pas être stocké dans un champ, converti en objet par boxing ou conservé au-delà d’un `await`. Créez-le dans le gestionnaire, terminez la lecture dans celui-ci et copiez les données utiles dans des champs ordinaires. Le span du message lui-même reste valide uniquement pendant l’exécution du gestionnaire.
 
-## Agrandissement, retour en arrière et réservation d’octets
+## Agrandissement, retour en arrière et réservation d’octets [#growing-rewinding-and-reserving]
 
 L’objet d’écriture dispose au départ d’un tableau d’au moins `initialSize` octets. Lorsqu’une écriture doit atteindre la fin du tableau, il emprunte un nouveau tableau deux fois plus grand que la taille nécessaire, y copie les données et rend l’ancien. Indiquez la taille habituelle des messages dans `initialSize` pour éviter ces copies.
 
@@ -125,7 +125,7 @@ Modifier `Position` déplace le point de la prochaine écriture. Comme `Span` s�
 
 Limitez la taille des messages réseau. Le jeu ignore sans erreur tout message de plus de 8 113 octets et tout message qui ferait dépasser 262 144 octets à la file d’attente d’envoi (voir [Réseau](../networking.md)).
 
-## Enregistrement de fichiers
+## Enregistrement de fichiers [#saving-files]
 
 `FileStorage.WriteFile(string, Span<byte>)` accepte le même span. L’objet d’écriture convient donc aussi aux fichiers de sauvegarde d’un monde :
 
@@ -163,6 +163,6 @@ public partial class SaveGame : WasmBehaviour
 
 Écrivez d’abord un numéro de version, comme dans cet exemple, pour qu’une version ultérieure du monde puisse encore lire les anciennes sauvegardes. Le joueur doit autoriser le stockage de fichiers pour que ces opérations fonctionnent. Dans la version actuelle du jeu, le premier appel à `WriteFile` avec un nouveau nom nécessite aussi `FileStorageReadRawFiles`. Consultez [Stockage de fichiers](../file-storage.md) pour les autorisations et les quotas.
 
-## Pages associées
+## Pages associées [#related]
 
 Voir [Réseau](../networking.md) et [Stockage de fichiers](../file-storage.md). La page [Sérialisation](../serialization.md) décrit le système distinct qui gère les champs de l’Inspector.

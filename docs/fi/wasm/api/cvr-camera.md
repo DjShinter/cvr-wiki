@@ -8,7 +8,7 @@ sourceHash: "6cbf98fef009"
 
 Käytä ominaisuutta `UnityEngine.Camera.main` pelaajan näkymän suunnasta tähtäämiseen tai katselusuunnan lukemiseen. Lisää esimerkiksi valvontamonitoria tai peiliä varten omaan sisältöön `Camera`-komponentti ja ohjaa sitä rajapinnassa käytettävissä olevilla Unityn jäsenillä. CCK näyttää Unityssa myös luokan `CVR.CVRCamera`, jolla on ominaisuudet `PlayerCamera` ja `PortableCamera`, mutta luokkaa käyttävän skriptin koonti epäonnistuu.
 
-## Pelaajan näkymä ja Camera.main
+## Pelaajan näkymä ja Camera.main [#the-players-view-cameramain]
 
 `Camera.main` toimii maailman ja propin skripteissä ja palauttaa pelin pääkameran, jonka kautta pelaaja näkee ympäristön. Peli lähettää omat näyttökoordinaatistosta lähtevät säteensä tästä kamerasta. Jokainen peliasiakas saa oman pelaajansa kameran, joten jokainen propin kopio seuraa kyseisen tietokoneen pelaajan näkymää. Avatarin skriptissä kutsu aiheuttaa poikkeuksen, kuten kaikki käyttöoikeustarkistuksen tekevät kutsut pelin nykyisessä buildissa.
 
@@ -47,13 +47,13 @@ Jokainen peliasiakas siirtää propin oman pelaajansa eteen, joten kaikki pelaaj
 
 Toinen tapa selvittää pelaajan katselusuunta on `Player.GetViewPoint()`, joka seuraa avatarin pääluuta kameran sijaan ja toimii myös muille pelaajille. Käytä ominaisuutta `Camera.main`, kun tähtäyksen on vastattava työpöytätilan tähtäinristikkoa, ja katselupistettä muille pelaajille (katso [AvatarPoint](cvr-bindings.md#avatarpoint) ja [Propien skriptausopas](../prop-scripting.md)).
 
-## Oman sisällön kamerat
+## Oman sisällön kamerat [#cameras-in-your-own-content]
 
 Maailman tai propin oma `Camera` kuuluu skriptin omaan sisältöön, joten skripti voi muuttaa sen leikkaustasoja, karsintamaskia, tyhjennysasetuksia, kuvakulmaa ja ominaisuutta `targetTexture`. Tämä toimii myös propeissa. Renderöinnin käynnistäminen erikseen skriptillä toimii vain maailmoissa. Metodeilla `Camera.Render`, `RenderWithShader`, `RenderToCubemap` ja komentopuskurin metodeilla ei ole vaikutusta propeissa (katso [Vain maailmoissa käytettävät jäsenet](unity-surface.md#world-only-members)).
 
 Piilota paikallisen avatarin pää tällaisen kameran kuvasta kutsulla `LocalPlayer.SetHeadHiddenCamera(camera, true)` (katso [LocalPlayer](cvr-bindings.md#localplayer)). Kameran on kuuluttava skriptin omaan sisältöön, ja kutsu toimii maailman ja propin skripteissä.
 
-## CVR.CVRCamera CCK:ssa
+## CVR.CVRCamera CCK:ssa [#cvrcvrcamera-in-the-cck]
 
 CCK:n Unity-versio rajapinnasta määrittelee seuraavat tyypit, joten ne näkyvät editorin automaattisessa täydennyksessä.
 
@@ -90,6 +90,6 @@ public enum CVRCameraRenderingMode { Normal, FakeMultiPass, MockHMD }
 
 Skriptin koonnissa käytettävä rajapinta, CCK:n WASM-moduuli 0.0.86, ei sisällä yhtäkään näistä tyypeistä eikä peli tarjoa niille toteutusta. Tyyppeihin viittaava skripti kääntyy Unityssa, mutta koonti epäonnistuu. `CVRCamera.PlayerCamera` aiheuttaa virheen CS0103 (`The name 'CVRCamera' does not exist in the current context`), jonkin näistä tyypeistä käyttö muuttujan tyyppinä aiheuttaa virheen CS0246 ja täydellinen nimi `CVR.CVRCamera` aiheuttaa virheen CS0234. Käytä ominaisuutta `Camera.main` ja oman sisällön kameroita.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [CVR-rajapinta](cvr-bindings.md), [UnityEngine-rajapinta](unity-surface.md) ja [Puuttuvat rajapinnat](not-exposed.md).

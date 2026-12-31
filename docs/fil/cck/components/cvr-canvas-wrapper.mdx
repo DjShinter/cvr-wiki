@@ -9,13 +9,13 @@ Idagdag ang Canvas Wrapper sa parehong GameObject ng `Canvas` upang maitakda ang
 
 <Badge text="Pinapayagan sa mga prop at world" variant="success" />
 
-## Mga field
+## Mga field [#fields]
 
 | Field | Uri | Default | Paglalarawan |
 |-----------------------|---------|---------|-------------|
 | `interactionDistance` | `float` | `100` | Pinakamalayong abot ng interaksiyon sa metro, mula sa pinagmulan ng pointer ng manlalaro hanggang sa puntong tinatamaan nito. Nililimitahan ng CCK ang value mula `0` hanggang `100`, at hanggang 100 m lamang talaga ang abot ng pointer. |
 
-## Mga tawag mula sa Unity Event
+## Mga tawag mula sa Unity Event [#unity-event-calls]
 
 Maaaring tawagin ng Unity Events ang method na ito. Hindi mababago ng mga ito ang `interactionDistance`, kaya itakda ito sa Inspector.
 
@@ -23,7 +23,7 @@ Maaaring tawagin ng Unity Events ang method na ito. Hindi mababago ng mga ito an
 |---------------------------------|-------------|
 | `UpdateColliderForRenderMode()` | Ine-enable ang `BoxCollider` kapag nasa World Space ang canvas at itinutugma ang sukat nito sa `RectTransform`. Tawagin ito pagkatapos magpalit ng render mode o baguhin ang sukat ng canvas sa runtime. |
 
-## Pag-set up ng collider at camera
+## Pag-set up ng collider at camera [#behaviour]
 
 Kailangan ng component ng `Canvas` sa parehong GameObject. Kung wala nito, itinatala ng component sa log ang `CVRCanvasWrapper requires a Canvas component on the GameObject.` at inaalis ang sarili.
 
@@ -39,6 +39,6 @@ Ang rect ng canvas lamang ang sakop ng ginawang collider, kaya kailangan ng sari
 Upang mapigilan ang interaksiyon ng mga manlalaro sa canvas na nasa world space, idagdag at i-disable ang component na ito at huwag lagyan ng sariling collider ang canvas. Hindi magsisimula ang naka-disable na wrapper, kaya walang idadagdag na collider at tatagos lang sa canvas ang pointer.
 :::
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tingnan ang [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) at [CVR Interactable](cvr-interactable).

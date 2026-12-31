@@ -11,14 +11,14 @@ Das Beispiel muss als Weltskript ausgeführt werden. Meshes lassen sich nur in W
 
 Die Bewegung der Eckpunkte dient ausschließlich der Veranschaulichung. Da die Aktualisierung eines Meshes in der Update-Schleife viel Rechenzeit kostet, sollten Meshes in einer Welt einmal erzeugt und anschließend unverändert verwendet werden.
 
-## Einrichtung
+## Einrichtung [#setup]
 
 1. In der Welt ein leeres GameObject erstellen und einen `MeshFilter`, einen `MeshRenderer` mit einem beliebigen Material sowie einen `MeshCollider` hinzufügen.
 2. Dem GameObject ein `CVR Lua ClientBehaviour` hinzufügen.
 3. Unter Bound Objects die Einträge `meshFilter` und `meshCollider` hinzufügen. Das GameObject in die Einträge ziehen und über die Schaltfläche C die Komponenten Mesh Filter und Mesh Collider auswählen, da das Skript die Komponenten selbst benötigt. Bei einer Bindung der GameObjects muss der Code so angepasst werden, dass er deren Komponenten mit `GetComponent` abruft.
 4. Ein CVR Lua Script mit dem folgenden Code erstellen und in Script Asset ziehen.
 
-## Code
+## Code [#code]
 
 ```lua
 
@@ -196,7 +196,7 @@ end
 
 ```
 
-## Funktionsweise
+## Funktionsweise [#how-it-works]
 
 `UnityEngine.Mesh()` erzeugt ein leeres Mesh, das zur Welt gehört und beim Entladen der Welt entfernt wird. Ein Mesh enthält eine Liste mit Eckpunktpositionen, eine Liste von Dreiecken, deren Indizes auf diese Positionen verweisen (drei Indizes pro Dreieck, beginnend bei `0`, obwohl Lua-Tabellen bei `1` beginnen), und optional Normalen. Jede Würfelfläche erhält vier eigene Eckpunkte, damit ihre Normalen senkrecht nach außen zeigen können. Deshalb benötigt ein Würfel 24 statt 8 Eckpunkte.
 
@@ -206,6 +206,6 @@ Ein Mesh Collider erkennt Änderungen an seinem Mesh nicht selbstständig. Das S
 
 Fehlt eines der gebundenen Objekte, beendet `Script.Destroy` das Skript, bevor ein Fehler beim ersten Zugriff auf `nil` entstehen kann, und entfernt die Komponente. Dadurch erscheint das Skript auch nicht mehr in der Lua-Konsole. Die Meldung (`No MeshCollider component found!` oder `No MeshFilter component found!`) steht in `Player.log` als Fehler hinter dem Skriptpräfix `[Lua]`.
 
-## Überprüfung im Spiel
+## Überprüfung im Spiel [#test-it]
 
 Nach dem Erstellen des Welt-Builds zeigt das Objekt einen Würfel, dessen Oberfläche sich über seine Breite wellenförmig auf und ab bewegt. Die Kollision entspricht der jeweils aktuellen Form. In der Lua-Konsole im Main Menu erscheint `Cube Mesh created and Wobble initialized successfully! Vertice Count: 24`. Fehlt das Skript gänzlich in der Lua-Konsole, lässt sich in `Player.log` nach einer der beiden oben genannten Fehlermeldungen suchen.

@@ -7,12 +7,12 @@ sourceHash: "13c1cd64a0a5"
 
 Maailmaskripti sinkauttaa paikallisen pelaajan ilmaan, kun pelaaja tekee kummallakin kädellä peukalo ylös -eleen. Esimerkki havainnollistaa, miten pelaajan eleet luetaan ominaisuudesta `Player.Core`, miten toiminto tehdään kerran elettä kohden eikä jokaisella ruudulla ja miten pelaajaa liikutetaan metodilla `LaunchCharacter`.
 
-## Käyttöönotto
+## Käyttöönotto [#setup]
 
 1. Lisää `CVR Lua ClientBehaviour` mihin tahansa maailman GameObjectiin.
 2. Luo alla olevasta koodista CVR Lua Script ja vedä se Script Asset -kenttään.
 
-## Koodi
+## Koodi [#code]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -41,16 +41,16 @@ function Update()
 end
 ```
 
-## Toimintaperiaate
+## Toimintaperiaate [#how-it-works]
 
 `Player.Core` sisältää pelaajan Animator-komponentin ydinparametrien arvot. `GestureLeftIdx` ja `GestureRightIdx` ilmaisevat kummankin käden eleen kokonaisluvuksi pyöristettynä. Arvo `2` tarkoittaa peukalo ylös -elettä, ja muut arvot on lueteltu kohdassa [Eleiden arvot](../api/player-api#gesture-values). Skripti säilyttää edellisen ruudun tilan muuttujassa `wasThumbsUp`, joten yhtäjaksoinen ele sinkauttaa pelaajan vain kerran.
 
 `LaunchCharacter(velocity, overrideVerticalVelocity)` lisää annetun nopeuden pelaajan liikkeeseen. Kun toinen argumentti on `true`, pystysuuntainen nopeus korvataan eikä nopeuksia lasketa yhteen. Hyppy ulottuu siis yhtä korkealle riippumatta siitä, seisooko pelaaja maassa vai putoaako tämä. Peli pitää maassa seisovan pelaajan maakosketuksessa, joten `PauseGroundConstraint()` vapauttaa pelaajan juuri ennen sinkaisua 0,1 sekunniksi. Jokainen peliasiakas suorittaa oman kopionsa maailmaskriptistä ja sinkauttaa vain paikallisen pelaajan.
 
-## Käyttö avatarissa tai propissa
+## Käyttö avatarissa tai propissa [#use-it-outside-a-world]
 
 Maailmaskriptinä esimerkki toimii aina. Avatarissa tai propissa `LaunchCharacter`, `PauseGroundConstraint` ja `AddForce` vaikuttavat vain, jos maailma sallii lentämisen ja pelaajan asetus liikkumisesta ilman omaa syötettä sallii kyseisen sisällön. Muussa tapauksessa niillä ei ole vaikutusta. Ehdot kuvataan kohdassa [Metodien käyttöoikeudet](../api/player-api#who-can-call-what).
 
-## Testaus
+## Testaus [#test-it]
 
 Kokoa maailma, liity siihen VR-tilassa ja tee peukalo ylös -ele molemmilla käsillä. Pelaaja lentää kerran ylöspäin. Laske kädet ja toista ele, niin pelaaja sinkoutuu uudelleen ilmaan. Päävalikon Lua-konsoli näyttää viestin joka kerta.

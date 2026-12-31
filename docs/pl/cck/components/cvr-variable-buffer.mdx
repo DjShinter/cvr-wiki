@@ -11,13 +11,13 @@ CVR Variable Buffer to bufor jednej wartości zmiennoprzecinkowej na obiekcie Ga
 
 Gra usuwa komponent z avatarów i propów podczas ich wczytywania, więc można go używać wyłącznie w światach.
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
 | `defaultValue` | `float` | `0` | Wartość początkowa bufora po wczytaniu świata. |
 
-## Odczyt i zapis
+## Odczyt i zapis [#reading-and-writing-it]
 
 | Źródło | Sposób dostępu |
 |---|---|
@@ -27,14 +27,14 @@ Gra usuwa komponent z avatarów i propów podczas ich wczytywania, więc można 
 | Lua (build skryptowy) | Skrypty świata mogą odczytywać `defaultValue` i `value` oraz wywoływać `SetValue` dla bufora w tym samym świecie. |
 | WASM | Brak bezpośredniego dostępu, ponieważ API WASM nie udostępnia klasy tego komponentu. Aby reagować na zmianę, dodaj do komponentu CVR Interactable wyzwalacz On Variable Buffer Update z akcją Method Call wywołującą metodę skryptu (patrz [Wywoływanie skryptów ze zdarzeń Unity](/wasm/unity-events-rewiring)). Akcja Set Animator Float By Var umieszczona przed Method Call w tym samym wyzwalaczu może skopiować wartość do parametru komponentu Animator, który skrypt odczyta za pomocą `Animator.GetFloat`. |
 
-## Reakcja na zmianę wartości
+## Reakcja na zmianę wartości [#when-it-changes]
 
 Każdy zapis przechowuje nową wartość i powiadamia komponenty CVR Interactable korzystające z bufora, dzięki czemu ich wyzwalacze On Variable Buffer Update uruchamiają się, a On Variable Buffer Comparison sprawdzają warunek porównania. Bufor zgłasza zmianę najwyżej raz na 0,1 sekundy. Drugi zapis w tym czasie nadal zmienia wartość, ale nie uruchamia żadnych wyzwalaczy ani nie wywołuje późniejszego powiadomienia. Jeśli każdy zapis ma wyzwalać reakcję, zachowaj odpowiednie odstępy między zapisami.
 
-## Synchronizacja
+## Synchronizacja [#sync]
 
 Sam bufor nie jest synchronizowany. Każdy klient przechowuje własną wartość, począwszy od `defaultValue`. Wartość pozostaje taka sama u wszystkich, gdy wszyscy klienci wykonują te same zapisy. Synchronizowany przez sieć wyzwalacz On Variable Buffer Update przesyła razem z wyzwoleniem wartość bufora. Pozostali klienci przyjmują tę wartość przed wykonaniem akcji, bez ponownego uruchamiania własnych wyzwalaczy. Gracze dołączający później zaczynają od `defaultValue`. Strona [CVR Interactable](cvr-interactable) wyjaśnia, które wyzwalacze sieciowe są u nich odtwarzane.
 
-## Powiązane komponenty
+## Powiązane komponenty [#related]
 
 Patrz [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) oraz [CVR Object Sync](cvr-object-sync).

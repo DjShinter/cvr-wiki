@@ -10,7 +10,7 @@ Sa tatlong module na ito dumadaan ang karamihan sa mga ginagawa ng script sa sce
 
 Bahagi lamang ng bawat type ng Unity ang magagamit. Nasa mga talahanayan ang mga member na karaniwang kailangan sa mga script at hindi kasama rito ang lahat ng overload. Lalabas ang error kapag ginamit ang member na hindi magagamit. Gumagamit ng Unity 6 ang laro, kaya nasa Lua ang mga pangalan mula sa Unity 6 gaya ng `Rigidbody.linearVelocity`, `linearDamping` at `angularDamping` (gumagana pa rin bilang alias ang lumang `velocity`, `drag` at `angularDrag`), pati ang mga mas bagong member gaya ng `GetEntityId` at `Time.timeAsRational`. Ipinaliliwanag sa [Katalogo ng mga binding](./bindings) kung paano gumagana ang mga value, operator at constructor, at nasa [Context at mga Pahintulot](./context-and-permissions) ang mga patakaran sa access.
 
-## `UnityEngine`
+## `UnityEngine` [#unityengine]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -18,7 +18,7 @@ UnityEngine = require("UnityEngine")
 
 Ito ang pinakamalaking module, kaya buod ng type ang nasa bawat hanay. Sa mga script ng world lamang gumagana ang apat na type na `Mesh`, `MeshFilter`, `CharacterController` at `RenderSettings`. Sa script ng avatar o prop, naglalabas ng error ang bawat paggamit sa mga ito.
 
-### Mga pangunahing struct para sa math at geometry
+### Mga pangunahing struct para sa math at geometry [#core-math--geometry-structs]
 
 Mga value ang mga ito, kaya kopya ang makukuha sa pagbasa. Para gumawa ng instance, tawagin ang type gaya ng `UnityEngine.Vector3(x, y, z)`, o gamitin ang katumbas na function gaya ng `UnityEngine.NewVector3(x, y, z)` at `UnityEngine.NewQuaternion(x, y, z, w)`.
 
@@ -49,7 +49,7 @@ Mga value ang mga ito, kaya kopya ang makukuha sa pagbasa. Para gumawa ng instan
 | `WheelHit` | Sample ng pagkakadikit ng wheel collider sa lupa. |
 | `LayerMask` | Mga helper para sa bitmask ng layer. |
 
-### Mga static na helper
+### Mga static na helper [#static-helpers]
 
 Magagamit ang mga ito mula sa singleton ng module, gaya ng `UnityEngine.Mathf.Sin(x)`.
 
@@ -66,7 +66,7 @@ Magagamit ang mga ito mula sa singleton ng module, gaya ng `UnityEngine.Mathf.Si
 | `RenderSettings` | Sa mga script ng world lamang. `skybox`, ambient light (`ambientLight`, `ambientMode` at mga kaugnay na member), fog (`fog`, `fogColor`, `fogDensity` at mga kaugnay na member). |
 | `Compass` | Compass para sa mobile. Magagamit ito, pero maaaring wala itong epekto sa desktop. |
 
-### Hierarchy ng GameObject, mga component at transform
+### Hierarchy ng GameObject, mga component at transform [#gameobject-tree-components-transforms]
 
 | Uri | Buod ng mga member |
 | --- | --- |
@@ -76,7 +76,7 @@ Magagamit ang mga ito mula sa singleton ng module, gaya ng `UnityEngine.Mathf.Si
 | `RectTransform` | Karagdagan ang `anchoredPosition`, `anchoredPosition3D`, `sizeDelta`, `pivot`, `anchorMin`, `anchorMax`, `offsetMin`, `offsetMax`. |
 | `Component`, `Behaviour`, `MonoBehaviour`, `ScriptableObject`, `StateMachineBehaviour`, `TrackedReference` | Mga member ng mga base class, pangunahin ang `gameObject`, `transform`, `enabled` at paghahambing kung magkapareho ang mga object. |
 
-### Rendering at mesh
+### Rendering at mesh [#rendering--mesh]
 
 | Uri | Mga detalye |
 | --- | --- |
@@ -93,7 +93,7 @@ Magagamit ang mga ito mula sa singleton ng module, gaya ng `UnityEngine.Mathf.Si
 | `Gradient` | `colorKeys`, `alphaKeys`, `Evaluate`, `mode`. |
 | `ScriptableCullingParameters` | Struct ng mga parameter para sa culling pipeline. |
 
-### Animation
+### Animation [#animation]
 
 | Uri | Mga detalye |
 | --- | --- |
@@ -110,7 +110,7 @@ Magagamit ang mga ito mula sa singleton ng module, gaya ng `UnityEngine.Mathf.Si
 
 May wrapper din ang mga struct na `AnimatorClipInfo`, `AnimatorStateInfo` at `AnimatorTransitionInfo`. Ito ang mga value type na ibinabalik ng mga query sa Animator.
 
-### Physics
+### Physics [#physics]
 
 | Uri | Mga detalye |
 | --- | --- |
@@ -124,7 +124,7 @@ May wrapper din ang mga struct na `AnimatorClipInfo`, `AnimatorStateInfo` at `An
 | `PhysicsMaterial2D` | Material para sa 2D physics. |
 | `PhysicsUpdateBehaviour2D` | Base class ng mga 2D effector. |
 
-### 2D physics
+### 2D physics [#physics-2d]
 
 | Uri | Mga detalye |
 | --- | --- |
@@ -132,7 +132,7 @@ May wrapper din ang mga struct na `AnimatorClipInfo`, `AnimatorStateInfo` at `An
 | `AreaEffector2D`, `BuoyancyEffector2D`, `Effector2D` | Mga effector para sa 2D field. |
 | `BoxCollider2D`, `CapsuleCollider2D`, `CircleCollider2D`, `CompositeCollider2D`, `Collider2D` | Mga 2D collider na may `size`, `radius`, `edgeRadius`, mga query para sa contact. |
 
-### Audio
+### Audio [#audio]
 
 | Uri | Mga detalye |
 | --- | --- |
@@ -142,11 +142,11 @@ May wrapper din ang mga struct na `AnimatorClipInfo`, `AnimatorStateInfo` at `An
 | `AudioReverbZone` | Preset ng reverb sa loob ng zone. |
 | `AudioBehaviour` | Base class. |
 
-### Mga particle
+### Mga particle [#particles]
 
 Kabilang sa `ParticleSystem` ang mga type ng module na ito: `Burst`, `ColliderData`, `CollisionModule`, `ColorBySpeedModule`, `ColorOverLifetimeModule`, `CustomDataModule`, `EmissionModule`, `EmitParams`, `ExternalForcesModule`, `ForceOverLifetimeModule`, `InheritVelocityModule`, `LifetimeByEmitterSpeedModule`, `LightsModule`, `LimitVelocityOverLifetimeModule`, `SubEmittersModule`, `MinMaxGradient`, `NoiseModule`, `Particle`, `PlaybackState`, `RotationBySpeedModule`, `RotationOverLifetimeModule`, `ShapeModule`, `SizeBySpeedModule`, `SizeOverLifetimeModule`, `TextureSheetAnimationModule`, `TrailModule`, `Trails`, `VelocityOverLifetimeModule`. Tumutugma ang bawat isa sa kapangalan nitong module ng Unity at nagbibigay ng access sa mga toggle at curve nito.
 
-### Mga scene, asset at iba pang type
+### Mga scene, asset at iba pang type [#misc--scene--assets]
 
 | Uri | Mga detalye |
 | --- | --- |
@@ -154,7 +154,7 @@ Kabilang sa `ParticleSystem` ang mga type ng module na ito: `Burst`, `ColliderDa
 | `TextMesh` | Lumang type para sa 3D text na may `text`, `font`, `fontSize`, `color`, `alignment`. |
 | `BillboardAsset` | Billboard para sa puno o impostor. |
 
-## `UnityEngine.AI`
+## `UnityEngine.AI` [#unityengineai]
 
 ```lua
 UnityEngineAI = require("UnityEngine.AI")
@@ -167,7 +167,7 @@ UnityEngineAI = require("UnityEngine.AI")
 | `NavMeshData` | Asset ng NavMesh na na-bake na. |
 | `NavMeshHit` | Struct ng resulta ng `SamplePosition` o `Raycast` na may `position`, `normal`, `distance`, `mask`, `hit`. |
 
-## `UnityEngine.UI`
+## `UnityEngine.UI` [#unityengineui]
 
 ```lua
 UI = require("UnityEngine.UI")

@@ -8,7 +8,7 @@ sourceHash: "43b9e84eaffb"
 
 En Lookalike er en forenklet kopi av en opplastet avatar som ChilloutVRs tjenere lager. Andre spilleres klienter viser den i stedet for avataren din når selve avataren ikke vises, enten fordi den lastes ned, er skjult på grunn av avstand, blokkeres av innholdsfiltre eller ikke finnes i en versjon for plattformen deres. Lookalikes krever ingen oppsett i Unity, men du bestemmer om andre spillere får se kopien av avataren din. Det er derfor nyttig å vite hvilke deler av avataren som vises på den.
 
-## Oppbygning av en Lookalike
+## Oppbygning av en Lookalike [#what-a-lookalike-is]
 
 CCK 4.0.3-Preview.2 har ingen komponent eller innstilling for Lookalikes. Tjenerne lager kopien fra opplastingen din. Når du tar på deg en avatar, laster alle klienter som kan vise din Lookalike, ned kopien på samme måte som annet innhold, slik at den er klar hvis selve avataren skjules. Klientene laster ned kopien selv om avataren overskrider størrelsesgrensene deres, fordi disse grensene bare gjelder selve avataren.
 
@@ -16,7 +16,7 @@ En Lookalike har opptil tre detaljnivåer. Hvert nivå består av én mesh med �
 
 Spillet gjengir en Lookalike med sin egen shader uavhengig av materialene dine. Verdens lyskilder og lysprober belyser kopien, uten refleksjonsprober. På PC får det mest detaljerte nivået full skyggelegging og både kaster og mottar skygger i sanntid. De to enklere nivåene, og alle nivåer på Android, bruker belysning per verteks og ingen skygger. Spillet gjengir andre spilleres Lookalikes på laget `PlayerNetwork` (10), akkurat som avatarene deres. Speil og kameraer som viser andre spillere, viser derfor også Lookalikes.
 
-## Når andre spillere ser en Lookalike
+## Når andre spillere ser en Lookalike [#when-other-players-see-it]
 
 For hver annen spiller med skjult avatar velger klienten én av tre figurer: spillerens Lookalike, reservefiguren eller den generiske erstatningsmodellen. Reservefiguren er spillets innebygde erstatning for avataren. Den får spillerens primære og sekundære spillerfarge og beveger seg på samme måte som en Lookalike.
 
@@ -42,7 +42,7 @@ Hvis du bruker en generisk avatar eller en avatar som din egen klient ikke klart
 
 Hvis din Lookalike blir tilgjengelig etter at du har tatt på deg avataren, bytter andre klienter til den så snart tjeneren sender den. Så lenge klientenes innstillinger for skjuling skjuler deg, utsetter de også nedlastingen av avataren din. Du vises dermed som en Lookalike til du er innenfor rekkevidde igjen.
 
-## Bevegelser
+## Bevegelser [#how-it-moves]
 
 Spillet setter posituren til en Lookalike for hvert bilde ut fra nettverkssynkronisert IK. Humanoidbeina, inkludert fingrene, følger posituren som den andre spillerens klient mottar fra deg. Hoftene følger også den nettverkssynkroniserte posituren, bortsett fra et kort øyeblikk etter at klienten din har byttet figuren du bruker, da de beholder hvileposisjonen. Bein utenfor humanoidriggen (hår, haler, ører, skjørt, tilbehør) forblir i hvileposituren.
 
@@ -52,7 +52,7 @@ Fingrene kopierer avatarens fingerpositur fra nettverkssynkronisert IK, slik at 
 
 Størrelsen følger den gjeldende øyehøyden din, slik at universell skalering også gjelder for kopien. En Lookalike fra en generisk avatar er en statisk modell skalert til din høyde. Når en Lookalike vises, ligger navneskiltet ditt over hodet på den, mens stemmen og synspunktet ditt følger hodet.
 
-## Detaljnivåer
+## Detaljnivåer [#detail-levels]
 
 Detaljnivået avhenger av hvor høy kopien ser ut på den andre spillerens skjerm, målt som hele figurens høyde i forhold til skjermhøyden fra det nærmeste kameraet som teller ved skjuling (se [Kameraer som teller](/avatars/scaling-and-culling#cameras-that-count)).
 
@@ -67,7 +67,7 @@ Detaljnivået avhenger av hvor høy kopien ser ut på den andre spillerens skjer
 
 Spillet laster inn de to enklere nivåene først. Det mest detaljerte nivået lastes bare inn når kopien er stor nok på skjermen til å trenge det, og fjernes fra minnet igjen omtrent 10 sekunder etter at det sist var nødvendig. Det kan ta litt tid før en Lookalike blir skarpere når noen går bort til den, og i en instans med mange spillere kan det ta noen bilder før nye Lookalikes vises.
 
-## Innholdsmerker og filtre
+## Innholdsmerker og filtre [#content-tags-and-filters]
 
 En annen spillers klient bruker bare din Lookalike når alle grunnene til at avataren din ikke vises, er blant disse: avataren lastes fortsatt inn eller skjules av Avatar Distance Disabling, Show Avatars for-innstillingen, grensen for nedlastingsstørrelse eller utpakket størrelse, filteret for Flashing Effects, Screen Effects eller Jumpscare, en inkompatibel opplasting eller en opplasting som fortsatt behandles, en Build & Test-avatar eller forhåndsvisning av Lookalike, eller Force Lookalike. I tillegg må spillerens Show Lookalikes for-innstilling omfatte deg, med mindre spilleren har valgt Force Lookalike for deg.
 
@@ -75,7 +75,7 @@ Vokseninnhold (en avatar merket med `Explicit` eller `Gore` når den andre spill
 
 Den offisielle siden om Lookalikes sier at kopien skjules når et innholdsmerke blokkeres. I den gjeldende spillbuilden gjelder dette Explicit, Suggestive, Violence, Gore og Horror. En spiller som blokkerer Flashing Effects, Screen Effects eller Jumpscare, ser fortsatt din Lookalike. Se [Innholdsfiltrering](/cck/content-filtering#mature-content-and-content-tags) for hele rekkefølgen på filterkontrollene.
 
-## Spillernes valg
+## Spillernes valg [#what-players-choose]
 
 | Valg | Hvor | Virkning |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ Den offisielle siden om Lookalikes sier at kopien skjules når et innholdsmerke 
 
 Force Lookalike viser alltid spillerens Lookalike med statusen Lookalike, også når Show Lookalikes for utelater spilleren. Klienten din laster aldri ned avataren i dette tilfellet. Vokseninnhold er unntaket. Hvis avataren er merket med `Explicit` eller `Gore` og du har slått av vokseninnhold, står det Mature på navneskiltet. Du ser da kopien bare hvis eieren har angitt at den genererte kopien er fri for avatarens innholdsmerker, og Show Lookalikes for omfatter spilleren. Ellers ser du reservefiguren. Force Hide viser reservefiguren med statusen Self Moderation, og Force Show legger til statusen Shown når avataren er lastet inn.
 
-## Status på navneskiltet
+## Status på navneskiltet [#the-nameplate-status]
 
 En kort statuslinje på spillerens navneskilt viser hvorfor avataren ikke vises, og hvor langt innlastingen har kommet. Linjen vises bare når selve navneskiltet er synlig, noe som krever at spilleren er i synsfeltet og innenfor 25 m. Hvis en spillers innlastede avatar er skjult på grunn av avstand, vises ingen status, med mindre du har valgt Force Show (Shown) eller kopien som vises i stedet, fortsatt lastes inn (Loading). Tekstene nedenfor er gjengitt slik spillet viser dem:
 
@@ -113,7 +113,7 @@ En kort statuslinje på spillerens navneskilt viser hvorfor avataren ikke vises,
 
 Når flere grunner gjelder samtidig, viser statusen den første i rekkefølgen Self Moderation, Visibility og deretter innholdsmerkene i rekkefølgen ovenfor, med tillegget ` +`, for eksempel `Visibility +`.
 
-## Dine Lookalike-innstillinger
+## Dine Lookalike-innstillinger [#your-lookalike-settings]
 
 Detaljsiden til hver av dine egne opplastede avatarer har et Lookalike-panel. Det finnes ikke for andres avatarer. Panelet viser kopien i hvilepositur på det mest detaljerte nivået spillet rakk å laste inn i løpet av omtrent 5 sekunder. Du kan rotere den ved å dra. Panelets to av/på-brytere lagres på ChilloutVRs tjenere for den aktuelle avataren. Etikettene nedenfor er de som brukes i den offisielle dokumentasjonen.
 
@@ -133,7 +133,7 @@ Ved lagring vises en av disse meldingene:
 
 Selve spillet kan ikke be om å få generert en ny kopi. Den offisielle [Lookalikes](https://docs.chilloutvr.net/cck/avatar/lookalikes/)-siden forklarer hvordan tjenerne genererer kopiene, hvordan du ber om en ny kopi i Community Hub, og hvilke materialer som gir dårlige resultater ved generering.
 
-## Bruk av egen Lookalike
+## Bruk av egen Lookalike [#wearing-your-lookalike]
 
 Wear Lookalike i panelet erstatter avataren du bruker, med en Lookalike på din egen klient, slik at du kan se den i et speil og bevege deg med den. Du må bruke en opplastet avatar som er ferdig innlastet. Spillet henter innstillingene dine på nytt, venter opptil 5 sekunder på det mest detaljerte nivået og bytter deretter avataren med kopien på en humanoidrigg som styres av IK (en Lookalike fra en generisk avatar brukes som en statisk modell). Spillet viser meldingen "Wearing lookalike locally".
 
@@ -147,25 +147,25 @@ Wear Lookalike i panelet erstatter avataren du bruker, med en Lookalike på din 
 
 Under forhåndsvisningen ser andre spillere deg som under en lokal test, med reservefiguren i spillerfargene dine, statusen Incompatible og uten at de mottar noen av avatarinnstillingene dine. Reload Avatar avslutter forhåndsvisningen ved å laste inn avataren du brukte før. Bytte av avatar avslutter den også.
 
-## Egen avatar under innlasting
+## Egen avatar under innlasting [#your-own-avatar-while-it-loads]
 
 Mens din egen avatar lastes ned og inn, bruker du reservefiguren i spillerfargene dine som et hologram, med en humanoidrigg styrt av IK. Høyden du har valgt, beholdes ved byttet. Ditt eget navneskilt viser Queued, Downloading N% og Loading. Hvis avataren ikke kan lastes inn eller blokkeres på din egen klient, uansett årsak bortsett fra innloggingsrommet, bruker du reservefiguren som et rødt hologram. I innloggingsrommet vises den vanlige reservefiguren med statusen Not logged in. Spillet sjekker aldri din egen avatar mot dine egne størrelsesgrenser.
 
 I skrivebordsmodus beholder visningen forskyvningen fra det gamle synspunktet mens du bruker figuren under innlasting. Når den nye avataren er lastet inn, glir visningen over til det nye synspunktet.
 
-## Visuelle egenskaper ved den genererte kopien
+## Visuelle egenskaper ved den genererte kopien [#what-a-bake-can-show]
 
 Utseendet til en Lookalike kommer utelukkende fra den genererte kopien, med én tekstur per detaljnivå gjengitt med spillets shader. Det som avhenger av dine shadere under kjøring, blendshapes eller animasjoner, kan ikke vises på kopien, og heller ikke partikler eller noe som tegnes av et skript. Generiske avatarer får også Lookalikes, som er statiske.
 
 Bryteren for innholdsmerkene lagres per genererte kopi, slik at den gjelder kopien du så i panelet. Hvis kopien mangler, er utilgjengelig eller skadet, vises reservefiguren i stedet. Selv når avataren ikke finnes i en versjon for en spillers plattform, vises kopien for spilleren dersom den er tilgjengelig.
 
-## Pekere, fremheving og skript
+## Pekere, fremheving og skript [#pointers-highlighting-and-scripts]
 
 På klienten din har en spiller som vises som Lookalike eller reservefiguren, ingen av avatarens collidere, pekere eller kontakter. Spillet legger heller ikke slike komponenter til erstatningsfiguren. Bare spillerkapselen gjenstår, så spillerens hender og hode kan ikke aktivere utløsere eller kontakter på klienten din før avataren vises. Reservefiguren du selv bruker mens avataren lastes inn, har en humanoidrigg og får derimot kontaktene spillet genererer.
 
 Skript har ingen avatar å forholde seg til for en spiller hvis avataren ikke er lastet inn på den aktuelle klienten. I WASM returnerer `Player.GetWornAvatar()` verdien `null` mens avataren lastes inn, venter på klienten til spilleren som bruker den, er blokkert eller filtrert bort, vises som følge av Force Lookalike eller er fjernet fra minnet etter å ha vært skjult for lenge. For en spiller som vises som Lookalike bare fordi avstand eller rang skjuler avataren, returnerer metoden fortsatt avataren med inaktivt rotobjekt frem til den fjernes fra minnet (se [Animator-parametere](/avatars/animator-parameters#scripting-view)). Lua-hendelsene for innlasting og fjerning av avatarer utløses bare for selve avatarene, aldri for en Lookalike eller reservefiguren. En annen spillers synspunkt og stemmepunkt (WASM `Player.GetViewPoint()` og `GetVoicePoint()`) følger hodet på kopien mens denne vises.
 
-## Logglinjer
+## Logglinjer [#log-lines]
 
 Disse linjene i `Player.log` (se [Spillogger](/logs/)) forklarer hvorfor en Lookalike ikke ble vist eller ikke kunne tas i bruk:
 
@@ -178,7 +178,7 @@ Disse linjene i `Player.log` (se [Spillogger](/logs/)) forklarer hvorfor en Look
 | `Could not display lookalike: <reason>` | Forhåndsvisningen i Lookalike-panelet mislyktes. |
 | `Avatar announced for <name>: reason ..., avatar <id>, number <n>, failed job <id>` | Tjeneren varslet om en avatar som ikke kunne ferdigbehandles. Oppgi jobb-ID-en når du rapporterer feilen. |
 
-## Testing
+## Testing [#testing]
 
 1. Åpne detaljsiden til den opplastede avataren din, åpne Lookalike-panelet og roter forhåndsvisningen for å kontrollere den genererte kopien.
 2. Trykk på Wear Lookalike og se deg selv i et speil mens du beveger deg for å se hvordan kopien bøyer seg.
@@ -186,6 +186,6 @@ Disse linjene i `Player.log` (se [Spillogger](/logs/)) forklarer hvorfor en Look
 4. Kontroller fra en konto som blokkerer avatarens innholdsmerker, hvis avataren har slike, før og etter at du endrer bryteren for merkene. Husk at andre spillere først mottar den lagrede endringen etter at du bytter avatar eller går inn i instansen på nytt.
 5. Sett Avatar Visibility tilbake til Use Content Filter.
 
-## Relaterte sider
+## Relaterte sider [#related]
 
 [Skalering og skjuling](/avatars/scaling-and-culling) tar for seg skjuling på grunn av avstand og generiske avatarer, [Innholdsfiltrering](/cck/content-filtering) beskriver filtrene og kontrollrekkefølgen, og [Test- og ytelsesverktøy](/cck/testing-and-performance#local-test-avatars-and-other-players) forklarer hva andre spillere ser mens du tester.

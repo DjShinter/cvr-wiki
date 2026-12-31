@@ -8,7 +8,7 @@ sourceHash: "a4d470851bbd"
 
 Bij een WASM-script kunnen op drie momenten fouten optreden. De validator op cvr.wiki meldt codes van de C#-compiler (`CS` en `WASM`) en van ChilloutVR (`CVR`). De Unity Console toont wat er misgaat wanneer de CCK de module bouwt, terwijl `Player.log` vastlegt wat er tijdens het uitvoeren in het spel gebeurt. Los eerst alle fouten uit de validator op en raadpleeg daarna de Unity Console voor eventuele buildfouten. Compileert een script wel maar werkt het niet, bewaar dan `Player.log` voordat het spel opnieuw wordt gestart.
 
-## Foutmeldingen per fase
+## Foutmeldingen per fase [#where-errors-come-from]
 
 Voordat een script in het spel werkt, doorloopt het drie controles. Elke controle meldt problemen op een andere plek.
 
@@ -20,7 +20,7 @@ Voordat een script in het spel werkt, doorloopt het drie controles. Elke control
 
 Doorloop de controles in deze volgorde. Een `CS`- of `WASM`-fout in de validator laat ook de CCK-build mislukken, omdat beide dezelfde compilatie uitvoeren (tenzij een script ontbreekt waarvan andere scripts afhankelijk zijn, zie `CS0246` hieronder). De `CVR`-controles zijn strenger dan de build. Een aanroep die alleen in werelden werkt, levert bij controle voor een prop wel een geslaagde build op, maar doet niets in het spel. Ook `System.IO.Path` leidt tot `CVR0003`, hoewel het compileert. Als de eerste twee controles slagen maar een script in het spel toch geen effect heeft, biedt alleen het logbestand van het spel nog aanknopingspunten.
 
-## ChilloutVR-controles (CVR-codes)
+## ChilloutVR-controles (CVR-codes) [#chilloutvr-checks-cvr-ids]
 
 De validator geeft deze codes terug met `source: "cvr"`. Elke code heeft een vaste betekenis. In de automatische modus geldt het eerste ernstniveau in de tabel. Bij selectie van een contenttype (`world`, `prop` of `avatar`) geldt voor de contenttypecontroles (`CVR0101` tot en met `CVR0104`) het tweede ernstniveau.
 
@@ -54,7 +54,7 @@ De validator geeft deze codes terug met `source: "cvr"`. Elke code heeft een vas
 
 Zodra een van beide bronnen een melding met ernstniveau Error afgeeft, krijgt `success` in het antwoord de waarde false. De CVR-controles lezen één bestand tegelijk. Een type dat in een ander script is gedeclareerd, leidt daarom tot `CVR0014` of `CVR0015` als niet alle bestanden samen in `files` worden meegestuurd.
 
-## C#-compileerfouten
+## C#-compileerfouten [#c-compiler-errors]
 
 De meldingen van `roslyn` komen uit de compilatie van het script met de WASM-module van de CCK. Unity toont daardoor tijdens de CCK-build dezelfde fouten. Hieronder staan de fouten die makers het vaakst tegenkomen, met letterlijke meldingen uit de validator en de bijbehorende oorzaak in ChilloutVR.
 
@@ -73,7 +73,7 @@ De meldingen van `roslyn` komen uit de compilatie van het script met de WASM-mod
 
 Waarschuwingen zoals `CS0169` (een veld wordt nooit gebruikt) houden de build niet tegen. `WASM0001` is de enige code van de brongenerator in versie 0.0.86 van de WASM-module van de CCK.
 
-## Buildfouten in Unity
+## Buildfouten in Unity [#build-errors-in-unity]
 
 Bij het bouwen of uploaden van content verzamelt de CCK de scripts, installeert zo nodig de toolchain en voert `dotnet publish` uit. Het [buildproces](build-pipeline.md) beschrijft de stappen en het gegenereerde project. Hieronder staat hoe problemen tijdens de build aan het licht komen.
 
@@ -99,11 +99,11 @@ Tijdens de build schrijft de CCK ook één regel met `[RewireUnityEvents]` voor 
 
 In de testmodus van de CCK draait de module in de editor en verschijnt de uitvoer van `Debug.Log` in de Unity Console. Dat is handig voor een snelle controle. Controleer het resultaat ook in het spel, omdat eigenaarschap en toegangscontroles daar anders werken, vooral bij avatarscripts (zie de uitleg bij [Rechten](permissions.md)). Ook gebruikt de testmodus nieuwere code voor bestandsopslag dan het spel ([Bestandsopslag](file-storage.md#differences-in-the-current-game-build)).
 
-## Foutopsporing in het spel
+## Foutopsporing in het spel [#runtime-debugging-in-the-game]
 
 Zodra de content in het spel staat, komen alle meldingen van het spel en het script terecht in het logbestand van Unity. [Logbestanden van het spel](/logs/) beschrijft het logbestand in het algemeen. Hieronder staan de meldingen die WASM-scripts daarin achterlaten.
 
-### Locatie van het logbestand
+### Locatie van het logbestand [#where-the-log-is]
 
 De huidige build van het spel schrijft `Player.log` naar de map voor permanente Unity-gegevens. Voor ChilloutVR is dat de map `ChilloutVR\ChilloutVR` onder `AppData\LocalLow`. In eigen foutmeldingen verwijst het spel naar `AppData\LocalLow\ChilloutVR\ChilloutVR\player.log`.
 
@@ -114,11 +114,11 @@ De huidige build van het spel schrijft `Player.log` naar de map voor permanente 
 
 Bij elke start maakt Unity een nieuw `Player.log` aan en hernoemt het vorige bestand tot `Player-prev.log`. Bewaar het logbestand daarom voordat het spel opnieuw wordt gestart. Na één herstart staat de sessie met het probleem nog in `Player-prev.log`. Na een tweede herstart is dat bestand overschreven.
 
-### Toegang tot de map met logbestanden
+### Toegang tot de map met logbestanden [#opening-the-logs-folder]
 
 Het hoofdmenu bevat een knop om de map te openen. Open Settings, kies de categorie Support en klik op "Open Logs Folder". Onder Windows opent de Verkenner met `Player.log` geselecteerd. Onder Proton start de knop de Verkenner van Wine. Aangezien de eigen bestandsbeheerder van de desktop daardoor mogelijk niet opent, is het eenvoudiger om de bovenstaande map rechtstreeks te openen.
 
-### Opbouw van logregels
+### Opbouw van logregels [#what-the-log-looks-like]
 
 Regels uit het logmechanisme van het spel bevatten een tijdstempel en de naam van de methode die de melding schrijft, bijvoorbeeld `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.` Regels uit de Unity-klasse `Debug` hebben geen tijdstempel en worden vaak gevolgd door enkele regels van een stacktrace.
 
@@ -126,7 +126,7 @@ Regels uit het logmechanisme van het spel bevatten een tijdstempel en de naam va
 
 Als het spel een aanroep weigert of als die mislukt, schrijft het een regel met `threw ... dispatching to the wasm module to handle.` in het logbestand en geeft het de uitzondering door aan het script. [Uitzonderingen in het script](#exceptions-in-your-script) laat zien hoe dat eruitziet en hoe de uitzondering kan worden opgevangen.
 
-### Uitzonderingen in het script
+### Uitzonderingen in het script [#exceptions-in-your-script]
 
 Als het spel een Unity- of CVR-aanroep weigert of als die mislukt, verschijnt in het logbestand een regel met de naam van de aanroep en het type uitzondering, gevolgd door de uitzondering zelf. De naam is de interne benaming van het spel voor de betreffende aanroep. `FileStorage_fn_FileExists_1` staat voor `FileStorage.FileExists` en `Transform_set_position_1` voor de setter van `transform.position`.
 
@@ -176,7 +176,7 @@ Een Debug-build helpt ook bij uitzonderingen die niet worden opgevangen. De fout
 
 Als de scriptcode een uitzondering niet opvangt, vangt de runtime deze aan het einde van de gebeurtenis op, legt die als fout vast en blijft de content draaien. Bij gebeurtenissen per frame heeft dat gevolgen voor meer dan één scriptinstantie. Elke ingeschakelde scriptinstantie krijgt `Update` (en eveneens `LateUpdate`, `FixedUpdate` en de gebeurtenissen na de updatefasen) binnen één ronde, achter elkaar in een volgorde die niet instelbaar is (zie [Uitvoeringsvolgorde](events.md#execution-order)). Een uitzondering in één instantie beëindigt de ronde, waardoor instanties die nog niet aan de beurt waren dat frame overslaan. Vang uitzonderingen op in code die elk frame aanroepen naar het spel doet. Er zijn twee afwijkende gevallen. Een uitzondering uit `OnWorldPermissionsChanged` wordt niet automatisch opgevangen, waardoor die gebeurtenis stopt bij het script waarin de uitzondering optrad en het logbestand een `TrapException` toont in plaats van de oorspronkelijke uitzondering (zie [Wereldrechten](world-permissions.md#when-your-script-learns-the-answer)). Een uitzondering in `OnAfterDeserialize`, een constructor of een veldinitialisatie stopt de hele module (zie [Uitvoering van scripts](architecture.md#when-your-script-throws)).
 
-### Zoektermen voor logregels
+### Zoektermen voor logregels [#log-lines-to-search-for]
 
 | Zoekterm | Betekenis | Vervolgstap |
 | --- | --- | --- |
@@ -203,7 +203,7 @@ Als de scriptcode een uitzondering niet opvangt, vangt de runtime deze aan het e
 
 Sommige problemen laten geen sporen na in het logbestand. Een aanroep die alleen in werelden werkt, heeft in een prop of avatar geen effect. Het spel verwerpt zonder logregel een netwerkbericht van meer dan 8113 bytes of een bericht dat niet meer in de wachtrij van 256 KB past. Een UnityEvent-doel zonder `[ExternallyVisible]` wordt nooit aangeroepen en het spel meldt nergens wanneer een speler een toestemmingsverzoek negeert. In die gevallen zijn de validator en eigen `Debug.Log`-regels met herkenbare tags de enige aanknopingspunten.
 
-## Werkwijze voor AI-assistenten
+## Werkwijze voor AI-assistenten [#for-ai-assistants]
 
 Volg als AI-assistent bij elk ChilloutVR-script voor een gebruiker de volgende stappen.
 
@@ -238,6 +238,6 @@ Also tell me:
 
 Een geslaagde compilatie bewijst niet dat een script ook werkt. De validator heeft namelijk geen zicht op de scène, de koppelingen in de Inspector of de andere spelers. Raad uitsluitend API’s aan die in de verkenner bij Beschikbare bindings of in de validator zijn gevonden. Citeer uit het logbestand alleen de regels die voor het probleem van belang zijn.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Bij de [Scriptvalidator](validator.mdx) staan de editor en de API-naslag. [Problemen en oplossingen](troubleshooting.md) groepeert veelvoorkomende problemen op symptoom. Het [buildproces](build-pipeline.md) legt uit hoe de build verloopt. De regels die tijdens het uitvoeren tot de logmeldingen leiden, staan onder [Limieten](limits.md), [Rechten](permissions.md), [Levenscyclus tijdens het uitvoeren](runtime-lifecycle.md) en [Netwerkcommunicatie](networking.md). [Scriptontwikkeling met AI](ai-assisted-authoring.md) bevat instructies voor AI-tools.

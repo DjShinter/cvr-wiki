@@ -10,14 +10,14 @@ El CVR Distance LOD activa GameObjects mientras el jugador local se encuentra de
 
 <Badge text="Permitido en mundos" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
 | `distance3D` | `bool` | `false` | Si está activado, se utiliza la distancia en 3D. Si está desactivado, el componente proyecta ambas posiciones sobre el plano perpendicular al vector vertical del jugador local y mide la distancia en 2D, sin tener en cuenta las diferencias de altura. |
 | `Groups` | `List<CVRDistanceLodGroup>` | vacía | Intervalos de distancias. |
 
-### CVRDistanceLodGroup
+### CVRDistanceLodGroup [#cvrdistancelodgroup]
 
 | Campo | Tipo | Descripción |
 |---|---|---|
@@ -29,14 +29,14 @@ El GameObject de un grupo está activo cuando la distancia medida es `>= MinDist
 
 La distancia se mide desde el GameObject que contiene el CVR Distance LOD y se utiliza esa misma distancia para todos los grupos. Como la medición no se realiza desde el GameObject de cada grupo, para activar o desactivar objetos situados en distintos lugares según su propia distancia es necesario asignar un CVR Distance LOD a cada uno. El GameObject que contiene el CVR Distance LOD y sus antecesores deben quedar fuera de los grupos. Si el intervalo desactiva uno de ellos, el CVR Distance LOD también se desactiva y deja de comprobar la distancia, de modo que el objeto permanece inactivo hasta que otro mecanismo lo reactive.
 
-## Frecuencia de actualización
+## Frecuencia de actualización [#update-cadence]
 
 La distancia se comprueba al iniciarse el componente, después una vez por segundo mientras permanece habilitado y cada vez que el jugador local se teletransporta. Por tanto, al cruzar a pie el límite de un intervalo, el cambio puede tardar hasta un segundo en hacerse visible. Cada cliente mide la distancia de su propio jugador, por lo que los objetos activos pueden variar entre jugadores.
 
-## Gizmos
+## Gizmos [#gizmos]
 
 Con el objeto seleccionado, el componente dibuja una esfera de contorno en `MaxDistance` por cada grupo. Las tres primeras son verde, amarilla y roja, respectivamente, y las siguientes son blancas. Si `distance3D` está desactivado, las esferas se aplanan hasta formar círculos.
 
-## Componentes relacionados
+## Componentes relacionados [#related]
 
 Véanse [CVR Distance Constrain](cvr-distance-constrain) y [CVR Movement Parent](cvr-movement-parent).

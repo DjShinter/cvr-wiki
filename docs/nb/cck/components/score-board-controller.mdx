@@ -12,7 +12,7 @@ En Score Board Controller kobler tekstfelt av den eldre typen `Text` i brukergre
 
 Komponenten fungerer bare i verdener. Spillet fjerner den fra propper og avatarer ved innlasting.
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Hver oppføring av typen `ScoreBoardDisplayElementsTeam` inneholder følgende fe
 | `playerLists` | `List<Text>` | Lagets spillerliste med ett navn per linje og prefikset `[R] ` for spillere som er klare, eller `[_] ` for dem som ikke er klare. |
 | `teamScore` | `List<Text>` | Lagets gjeldende poengsum. |
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
 Poengtavlen har ingen egen logikk. Etter oppstart oppdaterer Game Instance Controller tekstfeltene hver gang laglisten, poengsummene eller kampstatusen endres. Én kontroller kan styre flere poengtavler.
 
@@ -45,6 +45,6 @@ Statusfeltene viser kampstatusen fra kontrolleren:
 Feltene krever den eldre tekstkomponenten `UnityEngine.UI.Text`. Det er derfor ikke mulig å tilordne tekstfelt av typen TextMeshPro.
 :::
 
-## Relaterte komponenter
+## Relaterte komponenter [#related]
 
 Resten av kampoppsettet er beskrevet på sidene om [Combat System](combat-system) og [Control Point](control-point).

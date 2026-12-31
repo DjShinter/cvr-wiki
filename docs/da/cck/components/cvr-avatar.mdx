@@ -9,7 +9,7 @@ sourceHash: "12a8fdc4abbc"
 
 Komponenten kræver også [CVR Asset Info](cvr-asset-info) på samme GameObject, og CCK tilføjer den automatisk. Når avataren indlæses, beholder spillet `CVRAvatar` på rodobjektet. En ekstra forekomst længere nede i avatarens hierarki fjernes.
 
-## Generelle avatarindstillinger
+## Generelle avatarindstillinger [#general-avatar-settings]
 
 | Indstilling | Type | Standardværdi | Beskrivelse |
 |---------|------|---------|-------------|
@@ -26,11 +26,11 @@ Komponenten kræver også [CVR Asset Info](cvr-asset-info) på samme GameObject,
 
 Din stemme dæmpes fra en afstand på over 1 m og toner helt ud mellem 11,25 m og 15 m. Stemmen er også retningsbestemt. En lytter bag stemmepositionen hører din stemme op til 35 procent svagere og med dæmpede høje frekvenser.
 
-## Tilpasning af avataren
+## Tilpasning af avataren [#avatar-customization]
 
 Overrides (Animation Overrides) er en serialiseret `AnimatorOverrideController`, som du bruger til at erstatte individuelle standardanimationer. Se [Pladser til erstatningsklip og lag](/avatars/override-slots-and-layers).
 
-## Øjenbevægelser
+## Øjenbevægelser [#eye-movement]
 
 Use Eye Movement (slået til som standard) får øjnene til at se på spillere i nærheden. Switch target interval (Seconds) angiver den korteste og længste ventetid, før øjnene vælger et nyt mål, mellem 1 og 30 sekunder (som standard 5 til 10). Eye Look Mode angiver, hvordan øjnene bevæger sig:
 
@@ -47,7 +47,7 @@ Markér Is Left for elementet til venstre øje. Indstillingen bestemmer, hvilken
 Du kan slå øjenbevægelser fra under kørsel med en animation.
 :::
 
-## Blink
+## Blink [#blinking]
 
 | Indstilling | Type | Standardværdi | Beskrivelse |
 |---------|------|---------|-------------|
@@ -68,7 +68,7 @@ I tilstanden Separate viser Inspector to felter, Left Blink og Right Blink, og s
 Blink holder op med at virke, hvis du animerer de valgte blendshapes. Brug derfor separate blendshapes til blink og til dine animationer.
 :::
 
-## Visemer
+## Visemer [#visemes]
 
 | Indstilling | Type | Standardværdi | Beskrivelse |
 |---------|------|---------|-------------|
@@ -88,7 +88,7 @@ Blink holder op med at virke, hvis du animerer de valgte blendshapes. Brug derfo
 Visemer holder op med at virke, hvis du animerer de valgte blendshapes. Brug derfor separate blendshapes til visemer og til dine animationer.
 :::
 
-## Avanceret mærkning
+## Avanceret mærkning [#advanced-tagging]
 
 Avanceret mærkning tildeler indholdsmærker til specifikke GameObjects, så spillet kan filtrere dem individuelt, uafhængigt af avatarens overordnede mærke. Enable Advanced Tagging aktiverer filtrering ud fra `advancedTaggingList`.
 
@@ -104,11 +104,11 @@ Advanced Tagging List er en `List<CVRAvatarAdvancedTaggingEntry>`, hvor hvert el
 | `gameObject` | Det GameObject, der skal mærkes. |
 | `fallbackGameObject` | Valgfrit objekt, som aktiveres, når `gameObject` filtreres fra af en regel. |
 
-## Avancerede avatarindstillinger
+## Avancerede avatarindstillinger [#advanced-avatar-settings]
 
 Avatar Uses Advanced Settings (afkrydsningsfeltet Advanced Settings i Inspector) aktiverer menuen Advanced Avatar Settings for avataren. Indstillingen styrer også parametersynkronisering. Når den er slået fra, når ingen af dine brugerdefinerede Animator-parametre frem til andre spillere. Når den er slået til, deler de synkroniserede parametre 3200 bit (32 pr. float eller int, 8 pr. gruppe på op til otte bools), og Inspector viser, hvor mange bit du bruger. Menupunkterne gemmes på selve CVR Avatar og ikke i et separat asset. Tilføj dem i dette afsnit, og tryk derefter på Create Controller for at generere en kopi af din basiscontroller med de nødvendige lag og parametre. Se [Oversigt over AAS-parametre](/avatars/aas-bookkeeping) for oplysninger om, hvilke parametre der synkroniseres.
 
-### Inputtyper
+### Inputtyper [#input-types]
 
 Værdierne for `SettingsType` er `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` og `InputVector3`.
 
@@ -124,18 +124,18 @@ Værdierne for `SettingsType` er `Toggle`, `Dropdown`, `Color`, `Slider`, `Joyst
 
 Elementer af typen Material Color tager altid udgangspunkt i deres egen standardværdi.
 
-## Renderingsindstillinger for førstepersonsvisning (udfaset)
+## Renderingsindstillinger for førstepersonsvisning (udfaset) [#first-person-render-settings-deprecated]
 
 CCK har stadig `enableCustomFPR` og `fprSettingsList` (`List<CVRAvatarFPREntry>`, hvert element med `visibility` og `transform`). De findes kun i editoren og er markeret som udfasede, så de kommer aldrig med i et build. Brug [FPR Exclusion](fpr-exclusion) i stedet.
 
-## Update Mode for Animator
+## Update Mode for Animator [#animator-update-mode]
 
 Siden CCK 4.0.3-Preview.2-WASM har buildprocessen kontrolleret `Animator` på avatarens rodobjekt og stopper med en fejl, hvis Update Mode er andet end Normal. CCK's meddelelse forklarer, at andre tilstande ikke understøttes og får nogle af spillets systemer til at holde op med at virke. Fejlen kan rettes automatisk ved at sætte tilstanden tilbage til Normal (handlingen kan fortrydes med Undo). Ældre CCK-versioner byggede sådanne avatarer uden advarsel.
 
-## Lua
+## Lua [#lua]
 
 I buildet med scriptunderstøttelse kan et Lua-script læse `WornByMe`, `WornByFriend` og indstillingerne for synsposition, stemmeposition, øjenbevægelser, blink og visemer samt kalde `GetViewWorldPosition()`, `GetViewRelativePosition()` og `GetVoiceWorldPosition()`. Metoderne returnerer de aktuelle syns- og stemmepositioner for spilleren, der bruger avataren, uanset om det er den lokale spiller eller en anden spiller. Hvis ingen bruger avataren, returnerer de rodobjektets position plus View Position eller Voice Position (kun View Position for den relative position).
 
-## Relaterede sider
+## Relaterede sider [#related]
 
 Se [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) og [CVR Face Tracking](cvr-face-tracking).

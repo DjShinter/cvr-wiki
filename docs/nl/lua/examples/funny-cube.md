@@ -14,7 +14,7 @@ Deze prop draait om een willekeurige as. Elke 10 seconden springt de prop naar e
 3. Maak een CVR Lua Script met de naam `funnycube.lua` en de onderstaande code. Sleep het script naar het veld Script Asset.
 4. Upload de kubus als prop.
 
-## Code
+## Code [#code]
 
 ```lua
 -- First use case from the scripting team's notes: a cube that spins on a random

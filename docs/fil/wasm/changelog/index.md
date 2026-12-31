@@ -9,7 +9,7 @@ Nakatala rito ang bawat build ng CVR WASM CCK na inilabas sa branch para sa clos
 
 Nasa bawat tala ang changelog na inilathala ng mga developer at ang Steam build ID kung mayroon nito. Inalis ang mga key ng Steam branch at pinanatili ang mga pangalan ng branch at mga build ID. Ang mga tala na may tag na **[nakumpirma]** o **[wala sa anunsiyo]** ay mga obserbasyon mula sa paghahambing ng laman ng mga package at ng mga anunsiyo ng developer sa chat.
 
-## Mga bersiyon
+## Mga bersiyon [#versions]
 
 | Pahina | Saklaw |
 | --- | --- |
@@ -19,7 +19,7 @@ Nasa bawat tala ang changelog na inilathala ng mga developer at ang Steam build 
 | [Mga release build ng 4.0.0](./4-0-0-release.md) | Release-WASM.28 hanggang Release-WASM.34 |
 | [Mga preview build ng 4.0.0](./4-0-0-preview.md) | Preview.11.WASM.1 hanggang Preview.27-WASM.27 |
 
-## Pangunahing pagbabago sa bawat bersiyon
+## Pangunahing pagbabago sa bawat bersiyon [#at-a-glance]
 
 | Bersiyon | Build ID | Pangunahing pagbabago |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ Nasa bawat tala ang changelog na inilathala ng mga developer at ang Steam build 
 
 Lahat ng build na `Preview.27-WASM.2x` ay inilabas sa Steam branch na `feature_wasm`. Nauna ang ibang mga build bago pinag-isa ang mga release sa branch na ito. Sa `Release-WASM.28` unang inalis ang prefix na `Preview.N` sa pangalan ng file (`CCK_4.0.0_Release-WASM.28.unitypackage`). Inalis ang label na preview kahit patuloy pa ang pagdidisenyo ng mga API. Mula sa Release-WASM.35, `4.0.1` na ang bersiyon sa pangalan ng file. Bumalik sa label na preview ang serye ng 4.0.2, una bilang `CCK_WASM_4.0.2_Preview.N.unitypackage` at pagkatapos bilang `CCK_4.0.2_Preview.3-Wasm.44.unitypackage`. Walang inilathalang changelog ang mga developer mula Release-WASM.34, kaya mula lamang sa laman ng mga package ang mga tala para sa mga build na iyon. Walang package na `Release-WASM.37` sa archive.
 
-## Mga build ng client na walang bagong CCK
+## Mga build ng client na walang bagong CCK [#client-builds-without-a-cck]
 
 Inanunsiyo ang mga build na ito ng client ng `feature_wasm` nang walang bagong CCK package. Nasa kolum na CCK ang package na itinakdang gamitin sa bawat build.
 
@@ -94,24 +94,24 @@ Inanunsiyo ang mga build na ito ng client ng `feature_wasm` nang walang bagong C
 | 2026-11-24 | hindi inilathala | 4.0.2 Preview.3-Wasm.44 | Ini-sync sa `public-scripting` para sa GS2. Kailangang i-build muli ang content na na-build bago ang pagbabago sa binder sa 4.0.2. |
 | 2026-11-27 | hindi inilathala | 4.0.2 Preview.3-Wasm.44 | Ini-sync sa pinakabagong nightly build. May mga pansamantalang WASM binding ng Unity 2022 para sa mga API na inalis nang lumipat sa Unity 6 ang client. |
 
-## Mga build ng client sa public-scripting
+## Mga build ng client sa public-scripting [#public-scripting-client-builds]
 
 Inilabas ang mga build na ito ng client ng `public-scripting` nang walang bagong CCK package at walang anunsiyo mula sa mga developer, kaya ang bawat tala ay naglalarawan ng mga pagbabago sa mismong build ng laro.
 
-### 2026-12-31
+### 2026-12-31 [#2026-12-31]
 
 Build 27800895, na ginagamit kasama ng CCK 4.0.3-Preview.2-WASM. Walang pagbabago sa mga binding. Inaalis na ng content filter na Scripts ang mga WASM script sa mga avatar at prop sa mga client na gumagamit ng filter na iyon. Sumusunod na rin sa Lookalike ng remote na manlalaro ang mga getter ng avatar point. Tingnan ang [Mga build ng 4.0.3](./4-0-3.md#game-build-27800895).
 
-### 2026-12-20
+### 2026-12-20 [#2026-12-20]
 
 Build 27542724, na ginagamit kasama ng CCK 4.0.3-Preview.2-WASM. Wala nang binding para sa `AudioSource.SetSpatializerFloat` at sa world na lamang magagamit ang mga setter na `priority` at `spatialize`. Tingnan ang [Mga build ng 4.0.3](./4-0-3.md#game-build-27542724).
 
-## Mga tala
+## Mga tala [#notes]
 
 Sinisipi sa mga seksyong **Tala ng developer** ang mga anunsiyo sa channel ng CVR para sa closed testing, gaya ng pagkakalathala nang ilabas ang mga build. Walang opisyal na changelog file para sa WASM CCK mula sa mga developer, kaya ang mga anunsiyong ito lamang ang tala sa pagkakasunod-sunod ng mga pagbabago.
 
 Ang mga tag na **[nakumpirma]**, **[wala sa anunsiyo]** at **[pagwawasto]** ay tumutukoy sa mga obserbasyon mula sa pagsusuri ng mga inilabas na build at ng kasalukuyang build ng laro na wala sa mga anunsiyo ng developer. Kung may pagkakaiba sa anunsiyo at sa mismong build, ang build ang sinusunod at binabanggit sa tala ang pagkakaiba. Sadyang inalis ang mga key ng Steam branch. Pinanatili ang mga pangalan ng branch (`WASM`, `NAK`, `feature_wasm`) at mga build ID.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Inilalarawan sa [Mga Convention ng API](../api-conventions.md) ang kasalukuyang API matapos ang mga pagbabago. Nasa [Arkitektura ng WASM](../architecture.md) ang paliwanag sa kasalukuyang ayos ng runtime, at sa [Validator ng Script](../validator.mdx) puwedeng suriin ang code batay sa kasalukuyang saklaw ng API.

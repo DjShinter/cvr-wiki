@@ -11,13 +11,13 @@ En CVR Variable Buffer-komponent lagrer ett flyttall på et GameObject i en verd
 
 Avatarer og propper kan ikke bruke komponenten, fordi spillet fjerner den fra dem ved innlasting.
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 |---|---|---|---|
 | `defaultValue` | `float` | `0` | Bufferens startverdi når verdenen lastes inn. |
 
-## Lesing og skriving
+## Lesing og skriving [#reading-and-writing-it]
 
 | Fra | Fremgangsmåte |
 |---|---|
@@ -27,14 +27,14 @@ Avatarer og propper kan ikke bruke komponenten, fordi spillet fjerner den fra de
 | Lua (skriptbuild) | Verdensskript kan lese `defaultValue` og `value` og kalle `SetValue` på en buffer i sin egen verden. |
 | WASM | Ingen direkte tilgang, fordi WASM API-et mangler en klasse for komponenten. For å reagere på en endring gir du et interaktivt objekt utløseren On Variable Buffer Update med en Method Call-handling som kaller en metode i skriptet ditt (se [Kall til skript fra Unity-hendelser](/wasm/unity-events-rewiring)). En Set Animator Float By Var-handling plassert før Method Call i samme utløser kan kopiere verdien til en Animator-parameter som skriptet leser med `Animator.GetFloat`. |
 
-## Verdiendringer
+## Verdiendringer [#when-it-changes]
 
 Hver skriveoperasjon lagrer den nye verdien og varsler de interaktive objektene som bruker bufferen, slik at utløserne On Variable Buffer Update kjøres og On Variable Buffer Comparison kontrollerer sammenligningen. Buffere varsler om endringer høyst én gang per 0,1 sekund. En ny skriveoperasjon innenfor dette tidsrommet lagrer fortsatt verdien, men aktiverer ingen utløsere. Spillet sender heller ikke noe varsel om den senere, så la det gå tilstrekkelig tid mellom skriveoperasjonene hvis hver av dem skal utløse noe.
 
-## Synkronisering
+## Synkronisering [#sync]
 
 Selve bufferen synkroniseres ikke. Hver klient beholder sin egen verdi med `defaultValue` som startverdi. Verdien holder seg lik for alle når alle klientene gjør de samme skriveoperasjonene. En nettverkssynkronisert On Variable Buffer Update-utløser sender bufferens verdi sammen med utløseren. De andre klientene overtar verdien før de kjører handlingene, uten å aktivere sine egne utløsere på nytt. Spillere som blir med senere, starter med `defaultValue`. Siden om [CVR Interactable](cvr-interactable) forklarer hvilke nettverkssynkroniserte utløsere som kjøres på nytt for dem.
 
-## Relatert
+## Relatert [#related]
 
 Se [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) og [CVR Object Sync](cvr-object-sync).

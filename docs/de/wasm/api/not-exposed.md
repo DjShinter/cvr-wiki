@@ -8,7 +8,7 @@ sourceHash: "480103ba3e89"
 
 WASM-Skripte können ausschließlich die gebundenen Unity-Typen, die ChilloutVR-API und gewöhnliches C# nutzen. Die folgenden Abschnitte beschreiben häufige Lücken im API-Umfang, die jeweiligen Auswirkungen und verfügbare Alternativen.
 
-## Verhalten bei fehlenden APIs
+## Verhalten bei fehlenden APIs [#how-a-missing-api-behaves]
 
 Unity kompiliert das Skript gegen die vollständige Unity-API, sodass der Editor auch Aufrufe akzeptiert, die im Spiel fehlen. Das weitere Verhalten hängt von der Art der Einschränkung ab.
 
@@ -20,7 +20,7 @@ Unity kompiliert das Skript gegen die vollständige Unity-API, sodass der Editor
 
 Die [API-Referenz](index.md#when-a-call-does-not-work-where-you-are) beschreibt die einzelnen Fehlerfälle und die Fehlermeldungen.
 
-## Application, Screen, PlayerPrefs und das Laden von Daten
+## Application, Screen, PlayerPrefs und das Laden von Daten [#application-screen-playerprefs-and-loading]
 
 Für diese APIs fehlen die Bindungen. Code, der sie verwendet, lässt sich daher nicht für den Build kompilieren.
 
@@ -33,19 +33,19 @@ Für diese APIs fehlen die Bindungen. Code, der sie verwendet, lässt sich daher
 | `Resources.Load`, `AssetBundle` | Assets in Skriptfeldern referenzieren. Inhalte können nur Assets laden, die Bestandteil ihres Uploads waren |
 | `SceneManager`, `Scene` | Nicht verfügbar. Das Spiel lädt die Weltszenen selbst |
 
-## Objektsuche
+## Objektsuche [#finding-objects]
 
 `GameObject.Find(string)` funktioniert in Welten und Props und durchsucht die aktiven Objekte sämtlicher geladener Szenen. Die Methode kann daher auch Objekte fremder Inhalte zurückgeben, die sich nur lesen lassen. `GameObject.FindWithTag`, `FindGameObjectsWithTag`, `Object.FindObjectOfType`, `FindObjectsOfType`, `FindFirstObjectByType`, `FindObjectsByType` und `DontDestroyOnLoad` fehlen im Build. Benötigte Objekte lassen sich in Feldern referenzieren oder mit `Transform.Find` und `GetComponentsInChildren<T>()` unterhalb des eigenen Wurzelobjekts suchen.
 
-## Eingaben in Props und Avataren
+## Eingaben in Props und Avataren [#input-in-props-and-avatars]
 
 `UnityEngine.Input` ist nur in Welten verfügbar. In Props und Avataren lässt sich jeder Lesezugriff kompilieren und liefert `0`, `false` oder `null` im Fall von `Input.inputString`. Die Spielereingaben lassen sich über die in allen Inhaltstypen verfügbare [CVR-Eingabe](cvr-input.md) abfragen oder über Interaktionskomponenten mit UnityEvents erfassen (siehe [Umleitung von Unity-Ereignissen](../unity-events-rewiring.md)).
 
-## Audiomixer und AudioListener
+## Audiomixer und AudioListener [#audio-mixers-and-audiolistener]
 
 `AudioMixer`, `AudioMixerSnapshot` und `AudioListener` sind nicht gebunden. `AudioMixerGroup` kommt nur als Wert von `AudioSource.outputAudioMixerGroup` vor. Die Eigenschaft lässt sich nur setzen, wenn Audioquelle und Mixergruppe beide zum eigenen Inhalt gehören. Eine von einem Weltskript zur Laufzeit hinzugefügte `AudioSource` wird ebenso wie die von `AudioSource.PlayClipAtPoint` verwendete Audioquelle der Soundeffektausgabe der Welt zugeordnet.
 
-## Coroutinen und Invoke
+## Coroutinen und Invoke [#coroutines-and-invoke]
 
 `StartCoroutine`, `Invoke`, `InvokeRepeating`, `Coroutine` und die `WaitFor*`-Typen fehlen im Build. Zeitgesteuerte Abläufe lassen sich mit einem eigenen Timer in `Update` oder einem kleinen Zustandsautomaten steuern, der dort weiterschaltet.
 
@@ -69,11 +69,11 @@ public partial class Blinker : WasmBehaviour
 }
 ```
 
-## Eingeschränkter Umfang von UnityEngine.Rendering
+## Eingeschränkter Umfang von UnityEngine.Rendering [#most-of-unityenginerendering]
 
 Aus `UnityEngine.Rendering` sind neun Typen gebunden: `CommandBuffer`, `RenderTargetIdentifier`, `RenderTargetBinding`, `ShaderTagId`, `GlobalKeyword`, `LocalKeyword`, `LocalKeywordSpace`, `SortingGroup` und `SphericalHarmonicsL2`. Für `AsyncGPUReadbackRequest`, `GraphicsFence`, `RendererList`, `ScriptableCullingParameters` und die Raytracing-Typen fehlen die Bindungen. Befehlspuffer lassen sich nur in Welten an Kameras binden.
 
-## APIs nur für Welten
+## APIs nur für Welten [#world-only-apis]
 
 Die folgenden APIs existieren, stehen aber nur Weltskripten zur Verfügung. In Avataren und Props lassen sich die Aufrufe kompilieren, bleiben jedoch ohne Wirkung.
 
@@ -88,7 +88,7 @@ Die folgenden APIs existieren, stehen aber nur Weltskripten zur Verfügung. In A
 
 Unter [Nur in Welten verfügbare API-Elemente](unity-surface.md#world-only-members) steht die vollständige Liste.
 
-## Im Modul vorhanden, aber nicht nutzbar
+## Im Modul vorhanden, aber nicht nutzbar [#in-the-module-but-not-callable]
 
 Die folgenden Bezeichner existieren entweder nur in einer der beiden Kompilierungsumgebungen des Skripts oder in beiden, ohne im Spiel zu funktionieren.
 
@@ -107,7 +107,7 @@ Die folgenden Bezeichner existieren entweder nur in einer der beiden Kompilierun
 | `GameObject.AddComponent<T>()` mit einer eigenen Klasse auf Basis von `WasmBehaviour` | Löst in Welten und Props eine Ausnahme aus. Im Play Mode von Unity funktioniert der Aufruf, sodass der Fehler erst bei einem Test im Spiel erkennbar wird. Das Behaviour lässt sich bereits in Unity dem Objekt hinzufügen und bei Bedarf mit `enabled` aktivieren |
 | `[DefaultExecutionOrder]`, `[WasmRuntimeInitializeOnLoadMethod]` | Siehe [Verfügbare Attribute](available-attributes.md) |
 
-## Namen aus Unity 2022
+## Namen aus Unity 2022 [#unity-2022-names]
 
 Das WASM-Modul des CCK basiert auf Unity 2022 und stellt daher weiterhin die älteren Namen bereit (`Rigidbody.velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial`, `OffMeshLink` und weitere), während das Spiel mit Unity 6 läuft. Das Spiel leitet diese Namen an die entsprechenden API-Elemente von Unity 6 weiter, sodass `velocity`, `drag` und `angularDrag` auf `linearVelocity`, `linearDamping` und `angularDamping` zugreifen. Die Aufrufe funktionieren in Welten und Props unter den üblichen Regeln für eigene Inhalte. Die Seite zum Umfang der UnityEngine-API enthält unter [Namen aus Unity 2022](unity-surface.md#unity-2022-names) die vollständige Liste.
 
@@ -119,7 +119,7 @@ Das WASM-Modul des CCK basiert auf Unity 2022 und stellt daher weiterhin die äl
 | Einer dieser Namen in einem Avatarskript | Löst wie jedes API-Element mit Zugriffsprüfung eine Ausnahme aus |
 | `Rigidbody2D`, `ArticulationBody`, `AreaEffector2D` oder `PointEffector2D` in einem Prop | Die API-Elemente existieren, doch das Spiel behält diese Komponenten nur in Welten bei. In Props fehlen daher die Komponenten, auf denen sich die Aufrufe ausführen ließen |
 
-## Bindungen mit eingeschränktem Zugriff
+## Bindungen mit eingeschränktem Zugriff [#bound-but-restricted]
 
 Für diese Aufrufe gelten Zugriffsbeschränkungen. Bei `Object.Destroy` und `DestroyImmediate` muss das Zielobjekt zum eigenen Inhalt gehören. Auf Objekte fremder Inhalte ist nur Lesezugriff zulässig. Bei Prefab-Assets, die sich in keiner Szene befinden, werden sämtliche Aufrufe einschließlich Lesezugriffen und `Instantiate` verweigert. Um Kopien in einer Welt zu spawnen, lässt sich ein deaktiviertes Vorlagenobjekt in der Weltszene platzieren und instanziieren.
 
@@ -141,11 +141,11 @@ public partial class Spawner : WasmBehaviour
 }
 ```
 
-## ScriptableObject und Gizmos
+## ScriptableObject und Gizmos [#scriptableobject-and-gizmos]
 
 `ScriptableObject` lässt sich kompilieren, hat aber keine gebundenen API-Elemente, sodass ein Skript die Daten eines ScriptableObject-Assets nicht lesen kann. Gemeinsam genutzte Einstellungen lassen sich stattdessen in `[Serializable]`-Klassen mit `partial` oder in einem Behaviour für Einstellungen ablegen (siehe [Serialisierung](../serialization.md#your-own-classes-and-structs)). `Gizmos` existiert, damit sich Code mit `OnDrawGizmos` kompilieren lässt, doch im Spiel bleiben sämtliche `Gizmos`-Aufrufe ohne Wirkung.
 
-## Datei-, Netzwerk- und Systemzugriff
+## Datei-, Netzwerk- und Systemzugriff [#files-network-and-system-access]
 
 Ein Dateisystem ist nicht verfügbar. `System.IO` lässt sich kompilieren, hat jedoch keinen Zugriff auf Datenträger. In Welten lassen sich Daten über den [Dateispeicher](../file-storage.md) speichern. Auch ein Netzwerkzugriff ist abgesehen vom [Netzwerk](../networking.md) zwischen Skriptkopien nicht möglich. Weder Sockets noch HTTP sind verfügbar. Die Weltberechtigungen `HttpApiAllowed` und `HttpAllowedDomains` existieren, doch im aktuellen Spiel-Build fehlt die zugehörige HTTP-API.
 
@@ -158,11 +158,11 @@ Ein Dateisystem ist nicht verfügbar. `System.IO` lässt sich kompilieren, hat j
 | `System.Reflection.Emit` | Wird vom Compiler des CCK nicht unterstützt. Gewöhnliche Reflection ist standardmäßig deaktiviert und lässt sich im `CCKWasmProjectDescriptor` aktivieren, wodurch das Modul deutlich größer wird |
 | `System.Threading.Thread`, `Task`, `async` | Lassen sich kompilieren, doch das Skript läuft auf einem einzigen Thread und führt daher nichts parallel aus. Jeder Unity- und CVR-Aufruf muss vom Hauptthread ausgehen |
 
-## Nicht ausgelöste Ereignisse
+## Nicht ausgelöste Ereignisse [#events-that-never-run]
 
 Das Spiel ruft `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized` und `OnConnectedToServer` auf einem `WasmBehaviour` nie auf. Die verfügbaren Ereignisse sind unter [Ereignisse](../events.md) beschrieben.
 
-## Aufgaben und verfügbare APIs
+## Aufgaben und verfügbare APIs [#summary]
 
 | Aufgabe | API oder Vorgehen |
 | --- | --- |
@@ -175,6 +175,6 @@ Das Spiel ruft `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicatio
 | Ein Asset zur Laufzeit laden | Das Asset vor dem Build in einem Feld referenzieren |
 | Code auf einem anderen Thread ausführen | Nicht möglich |
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Die [Übersicht der API-Bindungen](bindings-surface.mdx) verzeichnet sämtliche Bindungen. Die Seite zum [Umfang der UnityEngine-API](unity-surface.md) behandelt nur in Welten verfügbare API-Elemente und Grenzwerte. Die Seite zu [Berechtigungen](../permissions.md) erläutert, unter welchen Bedingungen auch ein gebundener Aufruf eine Ausnahme auslösen kann.

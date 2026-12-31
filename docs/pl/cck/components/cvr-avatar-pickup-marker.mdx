@@ -9,19 +9,19 @@ CVR Avatar Pickup Marker wyznacza miejsce w świecie, w którym gracze mogą zob
 
 <Badge text="Dozwolone w światach" variant="success" /> <Badge text="Przestarzały" variant="caution" />
 
-## Stan komponentu
+## Stan komponentu [#status]
 
 Od wersji CCK 4.0.2 komponent jest ukryty w menu Add Component, a w panelu Inspector obok przycisku Convert to CVRContentPlacard pojawia się ostrzeżenie, że komponent jest przestarzały. Kliknięcie przycisku dodaje CVR Content Placard (lub wykorzystuje już obecny komponent), ustawia typ zawartości Avatar z tym samym identyfikatorem GUID, a następnie usuwa znacznik. Konwersja obsługuje cofanie zmian i edycję wielu obiektów naraz.
 
 Wcześniej umieszczone znaczniki nadal działają. W grze do obiektu GameObject każdego znacznika trafia CVR Content Placard wskazujący tego samego avatara. Gracze widzą kartę i korzystają z niej, a metody znacznika wykonują operacje na karcie.
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Opis |
 |--------------|----------|-------------|
 | `avatarGuid` | `string` | Identyfikator GUID wyświetlanego avatara. |
 
-## Metody
+## Metody [#methods]
 
 | Nazwa | Opis |
 |------|-------------|
@@ -33,6 +33,6 @@ Wcześniej umieszczone znaczniki nadal działają. W grze do obiektu GameObject 
 Metody `ShowAvatarDetailsPage()` i `ChangeAvatar()` wywoływane ze zdarzeń Unity działają każda najwyżej raz na trzy sekundy. Limit jest wspólny dla wszystkich kart i znaczników w świecie.
 :::
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Zobacz [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) i [CVR Portal Marker](cvr-portal-marker).

@@ -9,7 +9,7 @@ Med CVR Audio Driver kan én [Audio Source-komponent](https://docs.unity3d.com/S
 
 <Badge text="Tillatt i avatarer, propper og verdener" variant="success" />
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 |------|------|---------|-------------|
@@ -18,7 +18,7 @@ Med CVR Audio Driver kan én [Audio Source-komponent](https://docs.unity3d.com/S
 | `selectedAudioClip` | `int` | `0` | Indeksen til det valgte klippet. Når en animasjon endrer indeksen, bytter komponenten til klippet. I Unity-editoren skjer det samme når du endrer indeksen i Inspector. |
 | `playOnSwitch` | `bool` | `true` | Spiller av det nye klippet så snart valget endres. |
 
-## Metoder
+## Metoder [#methods]
 
 Disse metodene kan kalles fra Unity Events, for eksempel knapper i brukergrensesnittet eller en [CVR Interactable](cvr-interactable) Method Call, og i skriptbuilden også fra Lua.
 
@@ -32,7 +32,7 @@ Disse metodene kan kalles fra Unity Events, for eksempel knapper i brukergrenses
 
 Ingen av metodene er laget for å velge et klipp uten avspilling. Hvis du trenger dette, slå av `playOnSwitch` i Inspector. Da velger `PlaySound(int index)` bare klippet, mens `PlaySound()` spiller det av.
 
-## Animasjonshendelser
+## Animasjonshendelser [#animation-events]
 
 Animasjonshendelser på et klipp som spilles av en Animator på samme GameObject, kan bruke disse funksjonsnavnene. Spillet fjerner hendelser med andre navn når innholdet lastes inn.
 
@@ -45,6 +45,6 @@ Animasjonshendelser på et klipp som spilles av en Animator på samme GameObject
 
 Komponenten kjører separat på hver spillers klient. Hvis alle skal høre samme klipp, styr indeksen fra en verdi som alle spillere deler, for eksempel en synkronisert Animator-parameter. Hvis innholdsfilteret til en spiller fjerner lyd fra avataren eller proppen din, har komponenten ingen lyd å spille av for den spilleren.
 
-## Relaterte komponenter
+## Relaterte komponenter [#related]
 
 Se [CVR Audio Material Parser](cvr-audio-material-parser) og [CVR Particle Sound](cvr-particle-sound).

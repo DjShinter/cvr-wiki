@@ -7,7 +7,7 @@ sourceHash: "452207720110"
 
 Die hier vorgestellten WASM-Projekte stammen von Creators aus der CVR-Testcommunity. Zu jedem Projekt ist beschrieben, welche Funktionen es demonstriert und welche Aufrufe für das aktuelle CCK 4.0.3-Preview.2-WASM geändert werden müssen. In älteren Skripten betreffen die Inkompatibilitäten meist dieselben API-Elemente. Aus Eigenschaften wurden Methoden (aus `Player.Username` beispielsweise `GetUsername()`), `BufferReaderWriter` wurde in `BufferWriter` und `BufferReader` aufgeteilt, und die Bewegung des lokalen Spielers wird jetzt über `LocalPlayer.CharacterController` gesteuert.
 
-## Geänderte API-Aufrufe
+## Geänderte API-Aufrufe [#api-moves-to-check]
 
 | Alte API | Aktuelle API |
 | --- | --- |
@@ -20,7 +20,7 @@ Die hier vorgestellten WASM-Projekte stammen von Creators aus der CVR-Testcommun
 
 `LocalPlayer.PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera()` und `Respawn()` sind weiterhin über `LocalPlayer` verfügbar.
 
-## GB Emulator
+## GB Emulator [#gb-emulator]
 
 | Angabe | Wert |
 | --- | --- |
@@ -37,7 +37,7 @@ Zur Zeitmessung dient `System.Diagnostics.Stopwatch`, das sich in einem Skript e
 
 Vor dem Build sind die Aufrufe anhand der obigen Tabelle zu prüfen. Die Welt muss `FileStorageApiAllowed` und `FileStorageReadRawFiles` anfragen, und beide Berechtigungen müssen erteilt werden. Der Ordnername `Assets/test_UdonProgramSources/` im Repository hat historische Gründe. Die Skripte wurden aus einer früheren Udon-Portierung (VRChat) übernommen und angepasst.
 
-## Optime GBA
+## Optime GBA [#optime-gba]
 
 Quellcode unter https://github.com/Exterrata/CVROptimeGBA
 
@@ -49,7 +49,7 @@ Bei der Umstellung auf das aktuelle CCK wird `Proxies/` entfernt, damit der Quel
 
 Der hier vorliegende ältere Stand der Portierung muss für einen fehlerfreien Build mit dem aktuellen CCK entsprechend überarbeitet werden.
 
-## Example Gimmicks World
+## Example Gimmicks World [#example-gimmicks-world]
 
 | Angabe | Wert |
 | --- | --- |
@@ -60,7 +60,7 @@ Die Welt protokolliert die Spielerereignisse `join`, `leave` und `respawn` und b
 
 Vier der sieben enthaltenen Skripte benötigen geringfügige Anpassungen für das aktuelle CCK.
 
-### Skripte im Paket
+### Skripte im Paket [#scripts-in-the-package]
 
 | Skript | Status | Hinweise |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Vier der sieben enthaltenen Skripte benötigen geringfügige Anpassungen für da
 | `SmallWorld.cs` | Kompatibel | Verwendet bereits `GetPlaySpaceScale()`. |
 | `TextWall.cs` | Anpassung erforderlich | `player.Username` kommt an vier Stellen vor (`AddGlobalUserText`, `AddPlayerJoinedMessage`, `AddPlayerLeftMessage`, `AddPlayerRespawnedMessage`) und wird jeweils durch `player.GetUsername()` ersetzt. |
 
-### Erforderliche Anpassungen für das aktuelle CCK
+### Erforderliche Anpassungen für das aktuelle CCK [#required-edits-for-current-cck]
 
 ```csharp
 // NetworkManager.cs
@@ -102,15 +102,15 @@ Vier der sieben enthaltenen Skripte benötigen geringfügige Anpassungen für da
 
 Die Zeilen aus `PlayerClone.cs` veranschaulichen das Aufrufmuster. Die Variablennamen im Paket können abweichen. Wenn ein Skript außerdem Netzwerknachrichten mit `BufferReaderWriter` in einen Puffer schreibt, sind die zugehörigen Zeilen in der Tabelle am Seitenanfang zu beachten.
 
-### Prüfung mit dem Sandbox-Validator
+### Prüfung mit dem Sandbox-Validator [#cross-reference-against-the-sandbox-validator]
 
 Beim Einfügen der unveränderten Datei `TextWall.cs` in den [Skriptvalidator](validator.mdx) schlägt die Kompilierung an allen vier Aufrufstellen mit dem Fehler `CS1061` ('Player' does not contain a definition for 'Username') fehl. Zusätzlich erscheint die Hinweismeldung `Game events detected: OnPlayerJoined, OnPlayerLeft, OnPlayerRespawned`. Nach der Korrektur bleibt nur noch dieser Hinweis auf die Ereignisse.
 
-## Einfache Positivliste
+## Einfache Positivliste [#simple-whitelist]
 
 Mit diesem Muster lässt sich die Aktivierung eines GameObject oder die Ausführung eines Callbacks auf eine Liste von Benutzer-IDs beschränken. Beispiele sind Ausrüstung als Belohnung, Overlays für Administratoren oder Debug-Panels, die nur dem Entwicklungsteam angezeigt werden sollen.
 
-### Ursprüngliches Skriptfragment (veraltet)
+### Ursprüngliches Skriptfragment (veraltet) [#original-snippet-outdated]
 
 Das ursprünglich veröffentlichte Fragment greift auf die alte Eigenschaft `Player.UserId` zu und lässt sich daher mit dem aktuellen CCK nicht kompilieren.
 
@@ -120,7 +120,7 @@ if (whitelist == _localPlayer.UserId) { ... }
 
 Die Eigenschaft wurde durch die Methode `GetUserId()` ersetzt, die weiterhin die Weltberechtigung `AccessUserIdentity` voraussetzt. Ohne diese Berechtigung liefert das Spiel eine GUID aus Nullen (`00000000-0000-0000-0000-000000000000`) anstelle der tatsächlichen ID. Die Welt muss die Berechtigung deshalb zuerst anfragen.
 
-### Korrigierte Fassung für das aktuelle CCK
+### Korrigierte Fassung für das aktuelle CCK [#fixed-version-current-cck]
 
 ```csharp
 using UnityEngine;
@@ -197,7 +197,7 @@ public partial class Whitelist : WasmBehaviour
 
 Gegenüber der ursprünglichen Fassung ist `UserId` jetzt die Methode `GetUserId()`. Nach einmaliger Anfrage über `WorldPermissions.Request(new WorldPermissions { AccessUserIdentity = true })` liefert `GetUserId()` bei erteilter Berechtigung die tatsächliche ID anstelle der GUID aus Nullen. Sobald der Spieler die Anfrage bestätigt, setzt `OnWorldPermissionsChanged()` die Prüfung für den nächsten Frame an, da `GetUserId()` innerhalb dieses Aufrufs noch das Ergebnis der vorherigen Auswahl zurückgibt. Bei einer Ablehnung gilt der Spieler ohne weitere Meldung als nicht freigegeben. Bei einer fehlenden oder leeren ID oder einer GUID aus Nullen endet die Prüfung vorzeitig, ohne wiederholt Logmeldungen zu erzeugen.
 
-### Zugriff aus einem anderen Skript
+### Zugriff aus einem anderen Skript [#consuming-from-another-script]
 
 ```csharp
 using UnityEngine;
@@ -224,10 +224,10 @@ public partial class AdminPanel : WasmBehaviour
 
 `Whitelist.IsWhitelisted` hält das Prüfergebnis fest. Andere Skripte können es dadurch mit geringem Aufwand in jedem Frame abfragen, bis die Antwort vorliegt.
 
-## Erforderliche Berechtigungen
+## Erforderliche Berechtigungen [#permissions-reminder]
 
 Nur die Positivliste setzt eine Berechtigung voraus. Die Skripte `NetworkManager` und `TextWall` aus Example Gimmicks World rufen `GetUsername()` auf, wofür keine Berechtigung erforderlich ist. Die Positivliste verwendet `GetUserId()`, das `AccessUserIdentity` benötigt. Ohne diese Berechtigung liefert die Methode eine GUID aus Nullen, weshalb die Welt das entsprechende Flag anfragen muss. Unter [Weltberechtigungen](world-permissions.md) sind die Anzeige für den Spieler, die Möglichkeit zur teilweisen Zustimmung und das erneute Testen der Anfrage beschrieben.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Im [Skriptvalidator](validator.mdx) lassen sich die oben gezeigten Skripte darauf prüfen, welche Fehler mit dem aktuellen CCK auftreten. Die [API-Konventionen](api-conventions.md) erläutern, warum aus Eigenschaften `Get*()`-Methoden wurden. Der [Versionsverlauf des CCK](changelog/index.md) zeigt den Zeitpunkt der jeweiligen API-Änderungen. Die oben verwendeten Spieler-, Prop- und Netzwerkereignisse sind unter [Ereignisse](events.md) beschrieben.

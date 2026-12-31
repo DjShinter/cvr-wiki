@@ -8,7 +8,7 @@ sourceHash: "1db24a98b7f5"
 
 WASM-skripti noudattaa Unitysta tuttua järjestystä (`Awake`, `OnEnable`, `Start` ja sitten ruututapahtumat), mutta sitä edeltää muutama vaihe, joissa asetetaan Inspectorin arvot. Maailmaskriptit suoritetaan jokaisessa peliasiakkaassa, avatarien ja propien skriptit vain niissä peliasiakkaissa, joiden Scripts-sisältösuodatin sallii ne. Sivulla käydään läpi skriptin elinkaari lataamisesta poistamiseen sekä elinkaaren testaus.
 
-## Skriptien käynnistyminen
+## Skriptien käynnistyminen [#when-your-scripts-start]
 
 | Sisältö | Moduulin käynnistymisajankohta |
 | --- | --- |
@@ -57,7 +57,7 @@ public partial class LifecycleLogger : WasmBehaviour
 }
 ```
 
-## Ruututapahtumat
+## Ruututapahtumat [#every-frame]
 
 Jokainen aktiivisessa objektissa käyttöön otettu skripti saa ne ruututapahtumat, jotka se määrittelee.
 
@@ -75,7 +75,7 @@ Pelitapahtumat, kuten `OnPlayerJoined`, `OnPropSpawned` tai verkkoviestin saapum
 
 Yhden tapahtuman aikana skriptejä ei suoriteta määrätyssä järjestyksessä. Attribuutti `[DefaultExecutionOrder]` kääntyy, mutta sillä ei ole vaikutusta nykyisessä CCK:ssa (katso [Suoritusjärjestys](events.md#execution-order)).
 
-## Skriptien suorittajat
+## Skriptien suorittajat [#who-runs-your-code]
 
 Jokainen instanssin peliasiakas lataa maailman ja kaikki propit ja avatarit, joita pelaajan suodattimet eivät estä. Maailmaskriptit suoritetaan jokaisessa peliasiakkaassa. Avatarin ja propin skriptit suoritetaan vain, jos pelaajan Scripts-sisältösuodatin sallii ne. Pelaaja määrittää suodattimen Settings-asetusten Content Filters -välilehdellä erikseen avatareille ja propeille. Oletuksena suodatin sallii pelaajan oman ja hänen ystäviensä avatarien ja propien skriptit. Pelaajan peliasiakkaassa ei siis ole lainkaan kopiota skriptistä, jos avatarin käyttäjä tai propin maailmaan tuonut pelaaja ei ole hänen ystävänsä. Kun pelaaja pakottaa avatarin näkyviin omilla moderointivalinnoillaan, sen skriptit suoritetaan suodattimen asetuksesta riippumatta. Propin pakottaminen näkyviin ei vaikuta skriptien suoritukseen. Maailmoja ei suodateta koskaan.
 
@@ -93,13 +93,13 @@ Anna propin maailmaan tuoneen pelaajan peliasiakkaassa olevan kopion tehdä pä�
 
 Myöhemmin liittyvän pelaajan peliasiakas lataa sisällön alusta. Sen kopio aloittaa edellä kuvatusta vaiheesta 1 Inspectorin arvoilla eikä muiden peliasiakkaiden senhetkisestä tilasta, joten anna uusien pelaajien pyytää nykyinen tila siitä vastaavalta pelaajalta. Maailmassa `OnPlayerJoined` laukeaa myös jokaiselle instanssissa jo olevalle pelaajalle, koska peliasiakas lataa maailman ennen instanssiin yhdistämistä. Prop tai avatar latautuu vasta näiden pelaajien saavuttua, joten se ei saa heistä tapahtumaa `OnPlayerJoined`. Muodosta sen ensimmäinen pelaajaluettelo kutsulla `Player.GetAllPlayers()` metodissa `Start`. Ohita kummassakin tapauksessa luettelossa jo olevat pelaajat.
 
-## Ajon aikana luodut skriptit
+## Ajon aikana luodut skriptit [#scripts-created-while-running]
 
 Maailmaskripti voi kopioida objekteja metodilla `Instantiate`. Kopion jokainen skripti luodaan ja sille asetetaan koonnissa tallennetut Inspectorin arvot alkuperäisen objektin nykyisten kenttäarvojen sijaan. Sen jälkeen suoritetaan `Awake`, `OnEnable` ja `Start` kuten muillakin skripteillä. Alkuperäisen on oltava sisältöön kuuluva objekti, ei projektin prefab-resurssi.
 
 Kutsu `gameObject.AddComponent<MyScript>()` omalle skriptiluokalle aiheuttaa pelin nykyisessä buildissa poikkeuksen maailman ja propin skripteissä (se toimii vain CCK:n testitilassa editorissa). Lisää skripti objektiin Unityssa siten, että komponentti on poissa käytöstä, ja ota se käyttöön tarvittaessa. Tällöin suoritetaan `OnEnable`, ja `Start` suoritetaan ennen seuraavaa `Update`-kutsua.
 
-## Skriptien pysähtyminen
+## Skriptien pysähtyminen [#when-scripts-stop]
 
 Objektiin kohdistuva kutsu `SetActive(false)` tai skriptille tehtävä asetus `enabled = false` kutsuu metodia `OnDisable`. Skripti lakkaa saamasta ruututapahtumia, kunnes se otetaan uudelleen käyttöön. Kun omaan sisältöön kuuluvalle objektille kutsutaan metodia `Destroy` (maailman ja propin skripteissä), sen skriptien `OnDisable` ja `OnDestroy` suoritetaan ruudun lopussa.
 
@@ -115,7 +115,7 @@ Unity tuhoaa tällöin sisällön objektit, ja peli poistaa moduulin samassa vai
 
 Maailman purkautuessa peli palauttaa myös maailmaskriptien mahdollisesti muuttamat globaalit asetukset, kuten `Time.timeScale`, painovoiman, varjoasetukset, varjostimien globaalit arvot ja NavMesh-tiedot (katso [Rajoitukset](limits.md#guards)). Kun maailma ladataan uudelleen, moduuli aloittaa vaiheesta 1 Inspectorin arvoilla kuten ensimmäiselläkin latauskerralla. Pelaajan maailman käyttöoikeuspyynnössä tekemät valinnat säilyvät käyntien välillä (katso [Maailman käyttöoikeudet](world-permissions.md)).
 
-## Elinkaaren testaus
+## Elinkaaren testaus [#testing-the-lifecycle]
 
 Kokoa maailma tai avatar CCK:n ohjauspaneelin Build & Test -toiminnolla ja lataa se ChilloutVR:ään paikallisessa peliasiakkaassa, jossa suoritukseen pätevät pelin todelliset säännöt. Pelin nykyisessä buildissa Build & Test ei tuo propeja maailmaan, joten lähetä prop ja tuo se maailmaan skriptin testaamista varten. Myös CCK:n testitila Unity-editorissa suorittaa skriptit. Napsauta CCK:n ohjauspaneelin Builder-välilehdellä Selected Content -valikon oikealla puolella olevaa pientä nuolipainiketta ja valitse Test in PlayMode. Lopeta valitsemalla samasta valikosta Exit PlayMode. Skriptien `Debug.Log`-tulosteet näkyvät Unityn Console-ikkunassa, mutta siellä kaikki skriptit suoritetaan omistajina täydellä käyttöoikeudella. Pelissä ilmenevä käyttöoikeusvirhe tai avatarin skriptin aiheuttama poikkeus ei siis tule näkyviin editorissa.
 
@@ -123,6 +123,6 @@ Build & Test -sisältö on olemassa vain paikallisessa peliasiakkaassa. Testimaa
 
 Ota pelin loki talteen ennen pelin uudelleenkäynnistystä, koska jokainen käynnistys korvaa sen. Sivulla [Kääntäjän virheet ja virheenkorjaus](errors-and-debugging.md) kerrotaan lokin sijainti ja etsittävät rivit.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 [Tapahtumat](events.md) luettelee kaikki tapahtumat allekirjoituksineen, [Skriptien suoritus](architecture.md) kuvaa skriptien jakamat tiedot ja poikkeusten vaikutukset, [Serialisointi](serialization.md) kertoo, mitkä Inspectorin arvot välittyvät kenttiin, ja [Verkkoliikenne](networking.md) neuvoo pitämään peliasiakkaiden tilan synkronoituna.

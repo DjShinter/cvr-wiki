@@ -8,7 +8,7 @@ sourceHash: "43a646d50921"
 
 För att skicka nätverksmeddelanden eller spara filer behöver data först omvandlas till byte. `WasmScripting.BufferWriter` packar tal, vektorer, arrayer och strängar i en bytebuffert som kan växa, och `WasmScripting.BufferReader` läser tillbaka dem i samma ordning. Båda körs inuti skriptet utan anrop till spelet och fungerar därför i världs-, prop- och avatarskript. `Networking.SendMessage` har en överlagring som tar emot en `BufferWriter` direkt.
 
-## Medlemmar
+## Medlemmar [#members]
 
 ```csharp
 public class BufferWriter : IDisposable
@@ -55,7 +55,7 @@ public ref struct BufferReader
 
 Använd `writer.Span` när byte ska skickas vidare, aldrig `writer.Buffer` eller `writer.Length`. Bufferten lånas ur en gemensam pool och är vanligtvis större än datamängden.
 
-## Byteformat
+## Byteformat [#byte-layout]
 
 Koden som skriver och koden som läser måste använda samma typer i samma ordning. Datainnehållet anger inte vilka typer det innehåller.
 
@@ -73,7 +73,7 @@ Span och arrayer kan inte användas som utbytbara format. Arrayformatet har en f
 
 Läsning förbi slutet kastar `IndexOutOfRangeException` med meddelandet `Cannot read 4 byte(s) at position 10; only 2 byte(s) remain.` (med de aktuella talen). Ett meddelande från en annan klient kan vara kortare än förväntat, exempelvis efter en formatändring. Kontrollera därför `Remaining` före läsning eller omslut läsanropen med `try` och fånga `Exception` (i en felsökningsbuild matchar `catch (IndexOutOfRangeException)` aldrig, se [Fel som kan fångas](index.md#errors-you-can-catch)).
 
-## Sändning och mottagning
+## Sändning och mottagning [#sending-and-receiving]
 
 Följande skript fungerar i världar, props och avatarer. Det skickar ett tillståndsmeddelande med en typmarkering och läser tillbaka det på de andra klienterna.
 
@@ -117,7 +117,7 @@ public partial class PositionSync : WasmBehaviour
 
 Eftersom `BufferReader` är en `ref struct` går det inte att lagra läsaren i ett fält, boxa den eller behålla den över `await`. Skapa läsaren i händelsehanteraren, slutför läsningen där och kopiera de värden som behövs till vanliga fält. Även meddelandets span är giltigt enbart medan händelsehanteraren körs.
 
-## Utökning, tillbakaflyttning och reservering av utrymme
+## Utökning, tillbakaflyttning och reservering av utrymme [#growing-rewinding-and-reserving]
 
 Skrivaren börjar med en array på minst `initialSize` byte. Om en skrivning skulle nå slutet lånar den en array som är dubbelt så stor som det utrymme som behövs, kopierar över innehållet och lämnar tillbaka den gamla arrayen. Dessa kopieringar kan undvikas genom att ange den vanliga meddelandestorleken som `initialSize`.
 
@@ -125,7 +125,7 @@ Genom att ändra `Position` flyttas platsen för nästa skrivning. `Span` slutar
 
 Håll nätverksmeddelandena små. Spelet kasserar varje enskilt meddelande över 8113 byte och varje meddelande som skulle göra sändningskön större än 262144 byte utan att något fel uppstår (se [Nätverk](../networking.md)).
 
-## Sparfiler
+## Sparfiler [#saving-files]
 
 `FileStorage.WriteFile(string, Span<byte>)` tar emot samma span, så skrivaren fungerar lika bra för att spara filer i en värld.
 
@@ -163,6 +163,6 @@ public partial class SaveGame : WasmBehaviour
 
 Skriv ett versionsnummer först, som i exemplet, så att senare versioner av världen fortfarande kan läsa äldre sparfiler. Spelaren måste ge tillstånd till fillagring för att detta ska fungera. I den aktuella spelbuilden kräver det första anropet till `WriteFile` med ett nytt filnamn även `FileStorageReadRawFiles`. Se [Fillagring](../file-storage.md) för behörigheter och kvoter.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 Se [Nätverk](../networking.md) och [Fillagring](../file-storage.md). [Serialisering](../serialization.md) beskriver det separata systemet för fält i Inspector.

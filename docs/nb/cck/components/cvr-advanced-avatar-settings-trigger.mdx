@@ -13,7 +13,7 @@ I Add Component-menyen heter komponenten "CVR Advanced Avatar Trigger". Hvert Ga
 
 Utløseren kjører bare på din egen klient, på avataren du bruker. Andre spilleres kopier av avataren din har den ikke. Endringer fra utløseren behandles på samme måte som endringer fra Advanced Avatar Settings-menyen. Menyen oppdateres, og andre spillere ser resultatet gjennom vanlig parametersynkronisering. Bruk [CVR Spawnable Trigger](cvr-spawnable-trigger) eller [CVR Interactable](cvr-interactable) på propper og i verdener.
 
-## Registrering av pekere
+## Registrering av pekere [#how-it-detects-pointers]
 
 Utløseren bruker ikke fysikksystemet i Unity. Hvis GameObject-et har en collider, kopierer utløserområdet formen til den første collideren. Box Collider, Sphere Collider og Capsule Collider beholder formen sin, mens andre colliderformer blir til en kapsel rundt avgrensningsboksen. Spillet deaktiverer deretter collideren, med mindre CVR Pickup Object, CVR Interactable, Physics Influencer eller CVR Movement Parent på samme GameObject trenger den. Uten en collider får området form som en boks med `areaOffset` og `areaSize`. I begge tilfeller følger området beinet eller GameObject-et som det er underordnet.
 
@@ -21,7 +21,7 @@ Utløseren bruker ikke fysikksystemet i Unity. Hvis GameObject-et har en collide
 
 I avansert modus filtrerer Allowed Pointers etter bestemte pekere hvis listen har oppføringer. Ellers filtrerer Allowed Types etter pekerens `type`, uten å skille mellom store og små bokstaver. Bare de første 16 oppføringene i hver liste teller. I enkel modus finnes det ikke noe filter, så alle pekere kan aktivere utløseren, inkludert de spillet legger til på alle avatarer. Se [CVR Pointer](/cck/components/cvr-pointer) for mer om disse pekerne, grensen på 256 pekere og utløsere på avataren og hvilke oppsett som sluttet å fungere da dette systemet erstattet Unitys collidere i 2026r181.
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 |------|------|---------|-------------|
@@ -41,7 +41,7 @@ I avansert modus filtrerer Allowed Pointers etter bestemte pekere hvis listen ha
 
 I enkel modus skjer det ingenting når pekeren går ut, så parameteren beholder `settingValue` til noe annet endrer den. Hvis parameteren bare skal være på mens området berøres, slå på `useAdvancedTrigger` og legg til en oppgave ved innpassering (`Override`, verdi 1) og en ved utpassering (`Override`, verdi 0) for samme parameter.
 
-## Oppgaver ved inn- og utpassering
+## Oppgaver ved inn- og utpassering [#enter-and-exit-tasks]
 
 | Felt | Standardverdi | Beskrivelse |
 |-------|---------|-------------|
@@ -53,7 +53,7 @@ I enkel modus skjer det ingenting når pekeren går ut, så parameteren beholder
 
 Hvis pekeren går ut før holdetiden er over, avbrytes oppgaven ved innpassering. Når holdetiden er over, kjøres oppgaven etter forsinkelsen selv om pekeren har gått ut. Hvis en peker kommer inn mens en oppgave fortsatt venter, starter nedtellingen på nytt uten at en ny kjøring legges i kø.
 
-## Oppholdsoppgaver
+## Oppholdsoppgaver [#stay-tasks]
 
 | Felt | Standardverdi | Beskrivelse |
 |-------|---------|-------------|
@@ -65,6 +65,6 @@ Hvis pekeren går ut før holdetiden er over, avbrytes oppgaven ved innpassering
 For oppholdsoppgavene `Add` og `Subtract` kommer endringen per sekund fra `minValue`, ikke `maxValue`.
 :::
 
-## Relaterte komponenter
+## Relaterte komponenter [#related]
 
 Se [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) og [CVR Spawnable Trigger](cvr-spawnable-trigger).

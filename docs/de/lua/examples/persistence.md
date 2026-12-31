@@ -9,11 +9,11 @@ Dieses Beispiel zeigt, wie ein Weltskript für ein fiktives Rollenspiel Daten sp
 
 Die Daten liegen auf dem Rechner des jeweiligen Spielers und werden getrennt nach Spieler und Welt gespeichert. Jeder Spieler hat somit einen eigenen Spielstand, den er löschen oder bearbeiten kann.
 
-## Einrichtung
+## Einrichtung [#setup]
 
 In der Welt wird ein `CVR Lua ClientBehaviour` zu einem beliebigen GameObject hinzugefügt. Anschließend wird ein CVR Lua Script mit dem folgenden Code erstellt und in das Feld Script Asset gezogen. Das Skript benötigt keine Bound Objects.
 
-## Speichern und Laden von Daten
+## Speichern und Laden von Daten [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -88,7 +88,7 @@ function Start()
 end
 ```
 
-## Funktionsweise
+## Funktionsweise [#how-it-works]
 
 Für das Speichern auf dem Datenträger ist kein eigener Funktionsaufruf erforderlich. Mit `Set*` wird der Speicherbereich im Arbeitsspeicher geändert. Das Spiel schreibt geänderte Speicherbereiche selbstständig auf den Datenträger, höchstens alle 30 Sekunden sowie beim Entladen der Welt. Da `SetTable` eine Kopie von `PLAYERS` speichert, muss `SaveGame()` nach einer Änderung der Tabelle erneut aufgerufen werden.
 
@@ -96,11 +96,11 @@ Fehlt der Schlüssel `version`, existiert noch kein Spielstand, denn ein Speiche
 
 `SetTable` verwirft Werte, die sich nicht speichern lassen, etwa Funktionen und Userdata. Deshalb sollte `PLAYERS` ausschließlich Zahlen, Zeichenketten, boolesche Werte und Tabellen enthalten.
 
-## Überprüfung im Spiel
+## Überprüfung im Spiel [#test-it]
 
 Beim Betreten der Welt gibt die Lua-Konsole im Main Menu den Pfad und die Größe beider Speicherbereiche aus. Beim ersten Besuch wird der Spielstand angelegt. Sobald die Welt verlassen wird, schreibt das Spiel den Spielstand. Beim erneuten Betreten erkennt das Skript die Versionsnummer und lädt `PLAYERS`, ohne die Tabelle erneut anzulegen. Die Datei `public.json` unter dem ausgegebenen Pfad enthält die Einstellungen im Klartext. Um einen weiteren Erstbesuch zu testen, lässt sich bei geschlossenem Spiel der dortige Ordner der Welt löschen.
 
-## Öffentlicher Speicher eines anderen Assets
+## Öffentlicher Speicher eines anderen Assets [#reading-another-assets-public-bin]
 
 Auch der öffentliche Speicher anderer Inhalte lässt sich auslesen, ist bei diesem Zugriff jedoch schreibgeschützt. Die Einzelheiten stehen unter [Schreibgeschützter öffentlicher Speicher](../api/storage#read-only-public-bin).
 

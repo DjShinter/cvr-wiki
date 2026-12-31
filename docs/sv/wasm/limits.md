@@ -8,7 +8,7 @@ sourceHash: "10ec856e43ee"
 
 Alla skript omfattas av ett antal begränsningar. Varje skriptanrop får en tilldelad körtid, Unity-anrop som medför större risker omfattas av skyddskontroller, varje värld har en lagringskvot och varje innehållsobjekt har en nätverksbudget. Här beskrivs gränsvärdena, vad som händer när de överskrids och hur skript kan hålla sig inom gränserna.
 
-## Beräkningsbudget
+## Beräkningsbudget [#compute-budget]
 
 Varje inläst kopia av innehållet (världen, varje spawnad prop och varje avatar) har en tidspott som delas av alla dess skriptkomponenter. Varje skriptanrop belastar potten, oavsett om det gäller ett `Update`, ett fysikåteranrop, en spelarhändelse eller ett mottaget meddelande. Hela den faktiska tiden från det att skriptkoden börjar köras tills den returnerar räknas in, inklusive tiden för anrop till Unity och CVR.
 
@@ -23,7 +23,7 @@ Inför varje anrop fylls potten på i proportion till tiden som gått sedan för
 
 Den första bildrutan är ett undantag. Fram till dess att innehållets första fysikbildruta har körts får ett anrop använda hela potten utan övre gräns per anrop. Det innebär att skapandet av skriptkomponenterna, återställningen av deras fältvärden och den första omgången händelser kan ta upp till 10 s i en värld eller 0,5 s i en prop eller avatar.
 
-### Följder när ett anrop överskrider tidsgränsen
+### Följder när ett anrop överskrider tidsgränsen [#what-a-call-that-runs-over-does]
 
 Spelet avbryter anropet där det befinner sig och loggen visar ett `TrapException`. Vad som händer därefter beror på när avbrottet inträffade.
 
@@ -50,17 +50,17 @@ public partial class CrashOnPurpose : WasmBehaviour
 }
 ```
 
-### Fysikens uppdateringsfrekvens
+### Fysikens uppdateringsfrekvens [#physics-rate]
 
 `FixedUpdate` körs med en annan frekvens än Unitys vanliga 50 steg per sekund. Spelet ställer in `Time.fixedDeltaTime` utifrån headsetets uppdateringsfrekvens i VR och bildfrekvensgränsen i skrivbordsläge (144 om det saknas en gräns). Frekvensen ligger mellan 30 och 144 steg per sekund och sänks stegvis när bildrutorna tar längre tid. Den varierar mellan spelare och kan ändras medan spelet körs, så skriptet behöver läsa `Time.fixedDeltaTime` för att få det aktuella värdet.
 
-## Trådar och minne
+## Trådar och minne [#threads-and-memory]
 
 Skript körs i en enda tråd. Det finns inga arbetstrådar och `async`-kod fortsätter i samma tråd, så `await` ger ingen parallell körning.
 
 Spelet sätter ingen egen minnesgräns för ett skript. Minnet som skriptet allokerar lämnas inte tillbaka så länge innehållet är inläst, även om skräpinsamlaren frigör det inom skriptet. En stor array som allokeras en gång håller därför kvar minnet under hela sessionen.
 
-## Skyddskontroller
+## Skyddskontroller [#guards]
 
 Spelet kontrollerar argumenten till vissa Unity-anrop som kan påverka spelet eller annat innehåll negativt. Ett avvisat anrop kastar ett undantag i skriptet med något av meddelandena nedan. Loggen anger `InvalidOperationException` (se [Undantag i skriptet](errors-and-debugging.md#exceptions-in-your-script) för hur undantaget fångas). När ett värde begränsas ändras det utan att något fel rapporteras. De flesta av dessa anrop är ändå bara tillgängliga i världsskript.
 
@@ -80,7 +80,7 @@ Ljudkällor som ett skript lägger till med `AddComponent` leds genom spelets mi
 
 När världen tas ur minnet återställer spelet de globala ändringar som världsskripten gjort. `Time.timeScale` återgår till 1, gravitationen till `(0, -9.81, 0)` och 2D-lagrens kollisionsmasker och skugginställningarna till sina standardvärden. Globala shaderegenskaper som skriptet skrivit återställs, tillfälliga renderingstexturer som det behållit frigörs och NavMesh-data, länkar och agentinställningar som skriptet skapat tas bort.
 
-## Fillagring
+## Fillagring [#file-storage]
 
 Den fullständiga API-beskrivningen finns i [Fillagring](file-storage.md).
 
@@ -91,7 +91,7 @@ Den fullständiga API-beskrivningen finns i [Fillagring](file-storage.md).
 | Filnamn | Högst 100 tecken, endast ASCII och utan tecken som Windows förbjuder i filnamn. |
 | Innehållstyper | Bara världsskript, efter att spelaren godkänt File Storage. För att skapa en fil i den aktuella spelbuilden krävs även Read User Files. |
 
-## Nätverk
+## Nätverk [#networking]
 
 I [Nätverk](networking.md) beskrivs hur gränsvärdena används vid köhantering och paketering. Varje inläst kopia av innehållet har en egen budget.
 
@@ -102,11 +102,11 @@ I [Nätverk](networking.md) beskrivs hur gränsvärdena används vid köhanterin
 | Sändningstopp | 32 KB | Meddelandena väntar tills sändningsutrymmet fylls på igen |
 | Kö | 256 KB | Nya meddelanden kasseras utan att något fel rapporteras |
 
-## Kostnad vid första builden och modulinläsningen
+## Kostnad vid första builden och modulinläsningen [#startup-cost]
 
 Vid den första CCK-builden på en dator hämtas .NET SDK, WASI SDK och CCK:s WASM-modul till mappen för CVR:s byggverktyg, så att senare builds kan återanvända dem. Spelet fungerar på liknande sätt. Första gången innehållet läses in kompilerar spelet modulen och cachar resultatet. Senare inläsningar använder cachen, vilket går mycket snabbare.
 
-## Åtgärder för att hålla skript inom gränserna
+## Åtgärder för att hålla skript inom gränserna [#staying-inside-the-limits]
 
 | Att undvika | Orsak och möjliga åtgärder |
 | --- | --- |
@@ -116,6 +116,6 @@ Vid den första CCK-builden på en dator hämtas .NET SDK, WASI SDK och CCK:s WA
 | Avläsning av alla spelare i varje bildruta | Håll en egen lista uppdaterad med `OnPlayerJoined` och `OnPlayerLeft`. |
 | Sändning av tillstånd i varje bildruta | Skicka tillstånd när det ändras och håll meddelanden som skickas ofta små. |
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 [Prestanda](performance.md) beskriver hur skript kan hålla sig inom beräkningsbudgeten, [Modulens livscykel](runtime-lifecycle.md) anger vilka anrop som belastar den och [Kompileringsfel och felsökning](errors-and-debugging.md) visar vilka loggrader som gränserna ger upphov till.

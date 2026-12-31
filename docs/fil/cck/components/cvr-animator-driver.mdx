@@ -11,7 +11,7 @@ Kinokopya ng CVR Animator Driver ang mga value mula sa 16 na float slot papunta 
 
 Sa Inspector, bawat entry ay may Animator, Parameter na pinipili mula sa controller ng Animator na iyon, at Value, na siyang slot na ina-animate. Hanggang 16 na entry ang kasya sa listahan.
 
-## Mga field
+## Mga field [#fields]
 
 | Pangalan                    | Uri             | Paglalarawan |
 |-------------------------|------------------|-------------|
@@ -20,7 +20,7 @@ Sa Inspector, bawat entry ay may Animator, Parameter na pinipili mula sa control
 | `animatorParameters`    | `List<string>`   | Pangalan ng parameter sa bawat slot. Lalaktawan ang slot kung `-none-` o walang laman ang pangalan. Pinananatiling pareho ang haba nito at ng `animators`. |
 | `animatorParameterType` | `List<int>`      | Uri ng parameter sa bawat slot, na awtomatikong kinukuha ng editor mula sa target na controller: `0` Float, `1` Int (nira-round sa pinakamalapit na buong numero), `2` Bool (`value > 0.5`), `3` Trigger (nagti-trigger kapag `value > 0.5`). Tinutukoy ng `-1` ang invalid na slot. |
 
-## Behaviour ng component
+## Behaviour ng component [#behaviour]
 
 Isinusulat ng slot ang value nito sa target tuwing nagbabago ang value. Sinusuri ito kada frame at muli pagkatapos na baguhin ng animation ang mga slot. Nagsisimula ang bawat slot na parang naisulat na ang `0`, kaya walang isinusulat ang slot kung nananatili ito sa `0`. Nagti-trigger ang Trigger slot sa tuwing nagbabago ang value nito sa numerong mas mataas sa `0.5`.
 
@@ -28,6 +28,6 @@ Nilalaktawan ang slot habang wala o naka-disable ang Animator nito, wala itong c
 
 Kapag target ang Animator ng lokal na avatar, pareho ang proseso ng paglalapat ng value at ng iba pang pagbabago sa parameter ng avatar. Nananatili ang mga read-only na parameter (ang mga core parameter ng laro mula sa [Mga parameter ng Animator](/avatars/animator-parameters), at anumang parameter na kontrolado ng animation curve) at natatanggap ng ibang manlalaro ang mga naka-sync na parameter (tingnan ang [Mga setter ng parameter](/avatars/parameter-setters)). Direktang sinusulatan ang parameter ng anumang ibang Animator, kabilang ang mga avatar ng ibang manlalaro sa lokal na screen. Sa mga Animator na iyon, nilalaktawan ang mga Float at Int parameter na kontrolado ng animation curve. Tumatakbo ang component sa bawat client na may content, kaya kinokontrol ng kopya ng bawat manlalaro ang sarili nitong mga Animator.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tingnan ang [CVR Parameter Stream](cvr-parameter-stream) at [CVR Texture Property Parser](cvr-texture-property-parser).

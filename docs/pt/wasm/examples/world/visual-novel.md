@@ -8,7 +8,7 @@ sourceHash: "31eecae3d807"
 
 Este exemplo implementa um sistema simples de diálogos com ramificações para criar uma visual novel ou um storyboard em um mundo. A história é definida no Inspector em um array de estruturas `DialogNode`. Cada nó contém quem fala, o texto, o próximo nó por padrão e duas opções em strings, cada uma com um índice de destino. O script revela o texto caractere por caractere e depois exibe um botão para continuar ou um painel com duas opções, conforme o nó atual tenha ou não opções definidas. Tudo acontece localmente na cena, sem armazenamento nem comunicação pela rede, então cada jogador lê a história no próprio ritmo. O script foi escrito para mundos e também funciona em props, pois não usa nenhum recurso exclusivo de mundos.
 
-## Configuração da cena
+## Configuração da cena [#scene-setup]
 
 Crie um Canvas no mundo com os seguintes elementos.
 
@@ -21,7 +21,7 @@ Crie um Canvas no mundo com os seguintes elementos.
 
 Configure as chamadas dos botões nas respectivas listas On Click (), adicione o componente `VisualNovel` a um GameObject do mundo, arraste os rótulos e painéis para os campos correspondentes e organize a história no array `Nodes`. Cada entrada contém `speaker`, `text` e `nextDefault` para continuar a história em sequência ou `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` para criar uma ramificação.
 
-## Estrutura dos dados
+## Estrutura dos dados [#shape]
 
 ```csharp
 [Serializable]
@@ -48,7 +48,7 @@ Alguns exemplos de nós preenchidos como no Inspector do Unity:
 ...
 ```
 
-## Trechos do código
+## Trechos do código [#code-highlights]
 
 ```csharp
 void Update()
@@ -68,7 +68,7 @@ O CCK gera o código que salva os valores de `DialogNode` preenchidos no Inspect
 
 Também é possível baixar o arquivo [/assets/examples/world/VisualNovel.cs](/assets/examples/world/VisualNovel.cs).
 
-## Dicas e erros comuns
+## Dicas e erros comuns [#tips-and-common-mistakes]
 
 Mantenha todo o diálogo em um único `DialogNode[]` no Inspector para dispensar a interpretação dos dados em tempo de execução e a leitura de arquivos a cada nó. Carregar os diálogos de `FileStorage` em tempo de execução exigiria a permissão do jogador e uma leitura de arquivo por nó, embora se trate de um recurso estático.
 
@@ -78,15 +78,15 @@ Para escolher o nó inicial no Inspector durante os testes, declare `currentInde
 
 Se a história seguir caminhos diferentes conforme o usuário, não use `Player.GetUsername()`, pois o nome de usuário não é um identificador estável. Para salvar o progresso de cada usuário, use `Player.GetUserId()` (exige a permissão `AccessUserIdentity`) ou simplesmente `FileStorage`, que já separa os dados por usuário.
 
-## Teste do diálogo
+## Teste do diálogo [#test-it]
 
 Use Build & Test na ferramenta de build do CCK. O texto do primeiro nó aparece aos poucos. Pressione o botão de continuar uma vez para exibir todo o texto e outra vez para avançar. Ao chegar a um nó com opções, os dois botões aparecem e cada um leva ao nó correspondente. Se um botão não produzir efeito, verifique se o índice de destino está dentro dos limites do array.
 
-## Validador
+## Validador [#validator]
 
 Cole `VisualNovel.cs` no [validador](../../validator.mdx) com o contexto **World** selecionado. O script não define eventos do jogo, pois o diálogo funciona inteiramente na cena local.
 
-## Extensões do exemplo
+## Extensões do exemplo [#extending-it]
 
 | Extensão | Como fazer |
 | --- | --- |
@@ -96,7 +96,7 @@ Cole `VisualNovel.cs` no [validador](../../validator.mdx) com o contexto **World
 | Ramificações por sinalizadores | Adicione um estado `bool[] flags` e uma lógica condicional com `goto` em `TakeChoice`. |
 | Texto formatado | O TMP aceita tags no próprio texto, então insira `<color>` / `<b>` no texto do nó para formatar palavras específicas. |
 
-## Código-fonte completo
+## Código-fonte completo [#full-source]
 
 ```csharp
 using System;
@@ -213,6 +213,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 A página [Armazenamento de arquivos](../../file-storage.md) ajuda a implementar o salvamento do progresso, e [Eventos](../../events.md) apresenta os eventos que podem ser usados no lugar das corrotinas.

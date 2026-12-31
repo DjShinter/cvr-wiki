@@ -13,7 +13,7 @@ Content Creation Kit（CCK 4.0.3）に含まれるすべてのコンポーネン
 
 「使用可能な範囲」にはアバター、ローカルアバター（ローカルプレイヤーが装着しているアバターに限る）、プロップ、ワールドがあります。「使用不可」のコンポーネントはゲームがコンテンツの読み込み時に除去し、「エディター専用」のコンポーネントは CCK がビルド時に除去します。
 
-## 基本コンポーネント
+## 基本コンポーネント [#core]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |---|---|---|
@@ -25,7 +25,7 @@ Content Creation Kit（CCK 4.0.3）に含まれるすべてのコンポーネン
 | [CVR Builder Spawnable](cvr-builder-spawnable) | 使用不可 | 非推奨のビルダーモード用スポーンアイテムです。 |
 | [CVR World Modifiers](cvr-world-modifiers) | 使用不可 | メニューに表示されない旧式のコンポーネントで、ゲームでも読み込まれません。 |
 
-## インタラクション
+## インタラクション [#interaction]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |---|---|---|
@@ -41,7 +41,7 @@ Content Creation Kit（CCK 4.0.3）に含まれるすべてのコンポーネン
 | [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | プロップ、ワールド | 入力欄に対して CVR のキーボードを開くかどうかを指定します。 |
 | [CVR Canvas Wrapper](cvr-canvas-wrapper) | プロップ、ワールド | ワールド空間の UI キャンバスの操作可能距離とコライダーを設定します。 |
 
-## アニメーションと状態
+## アニメーションと状態 [#animation-and-state]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |---|---|---|
@@ -57,7 +57,7 @@ Content Creation Kit（CCK 4.0.3）に含まれるすべてのコンポーネン
 | [CVR Translatable](cvr-translatable) | 使用不可 | 言語ごとにテキストや音声、オブジェクトを切り替えるためのコンポーネントですが、ゲームが除去します。 |
 | [CVR Timeline Sync](cvr-timeline-sync) | 使用不可 | 機能のない旧式のコンポーネントです。 |
 
-## スクリプティング
+## スクリプティング [#scripting]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |---|---|---|
@@ -66,7 +66,7 @@ Content Creation Kit（CCK 4.0.3）に含まれるすべてのコンポーネン
 
 WASM のスクリプトは CCK コンポーネントの代わりに独自の `WasmBehaviour` クラスを作成します。詳細は [WASM スクリプティング](/wasm/) を参照します。Lua と同様、スクリプティング対応ビルド（public-scripting）でのみ実行でき、public ビルドでは除去されます。
 
-## 音声
+## 音声 [#audio]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |---|---|---|
@@ -74,7 +74,7 @@ WASM のスクリプトは CCK コンポーネントの代わりに独自の `Wa
 | [CVR Audio Material Parser](cvr-audio-material-parser) | ワールド | 音声のスペクトルや出力データをシェーダーパラメーターに渡します。 |
 | [CVR Particle Sound](cvr-particle-sound) | アバター、プロップ、ワールド | パーティクルが生成または消滅するとクリップを再生します。 |
 
-## レンダリングとマテリアル
+## レンダリングとマテリアル [#rendering-and-materials]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |---|---|---|
@@ -97,7 +97,7 @@ WASM のスクリプトは CCK コンポーネントの代わりに独自の `Wa
 | [CVR Camera Helper](cvr-camera-helper) | アバター、プロップ、ワールド | 置換シェーダーでカメラのスクリーンショットを撮影します。 |
 | [Player Material Parser](player-material-parser) | アバター、プロップ、ワールド | 非推奨です。現在はプレイヤーの位置がグローバルなシェーダー配列に格納されます。 |
 
-## 物理と領域
+## 物理と領域 [#physics-and-zones]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |---|---|---|
@@ -111,7 +111,7 @@ WASM のスクリプトは CCK コンポーネントの代わりに独自の `Wa
 | [CVR Haptic Area Chest](cvr-haptic-area-chest) | ローカルアバター、ワールド | bHaptics TactSuit X40 の 40 点の胸部ハプティック領域です。 |
 | [FPR Exclusion](fpr-exclusion) | ローカルアバター | 一人称視点でボーンチェーンの表示と非表示を切り替えます。 |
 
-## IK、移動、車両
+## IK、移動、車両 [#ik-locomotion-and-vehicles]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |---|---|---|
@@ -124,7 +124,7 @@ WASM のスクリプトは CCK コンポーネントの代わりに独自の `Wa
 | [CVR Wheel Controller](cvr-wheel-controller) | プロップ、ワールド | WheelCollider 1 個と、その車輪の表示を制御します。 |
 | [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | プロップ、ワールド | 車両の操作入力から車輪のトルク、ブレーキ、操舵を制御します。 |
 
-## ネットワークとメディア
+## ネットワークとメディア [#networking-and-media]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |---|---|---|
@@ -132,7 +132,7 @@ WASM のスクリプトは CCK コンポーネントの代わりに独自の `Wa
 | [CVR Video Player](cvr-video-player) | プロップ、ワールド | プレイリストとイベントを備えたネットワーク同期対応の動画プレイヤーです。 |
 | [CVR Face Tracking](cvr-face-tracking) | アバター、プロップ、ワールド | フェイストラッキング機器からブレンドシェイプを制御します。 |
 
-## ゲームプレイ
+## ゲームプレイ [#gameplay]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |---|---|---|
@@ -145,7 +145,7 @@ WASM のスクリプトは CCK コンポーネントの代わりに独自の `Wa
 | [Gun Controller](gun-controller) | ワールド | 弾倉や射撃モードのある遠距離武器を作ります。 |
 | [Control Point](control-point) | ワールド | 占領地点の設定用で、現在はまだゲームの処理で使われていません。 |
 
-## 旧式とエディター専用
+## 旧式とエディター専用 [#legacy-and-editor-only]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |---|---|---|

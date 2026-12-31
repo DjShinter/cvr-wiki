@@ -91,7 +91,7 @@ May ilang parameter na binubuo ng iisang float na may sign. Hinahati ito ng modu
 
 Kung naka-declare sa avatar ang isa sa mga pangalang ito, natatanggap pa rin ng parameter ng Animator ang orihinal na float kasama ang sign nito. Sa face tracking lamang nagaganap ang paghahati.
 
-## OSCQuery
+## OSCQuery [#oscquery]
 
 Inililista ng OSCQuery sa ilalim ng `/avatar/parameters/` ang bawat parameter na naka-declare sa avatar. Habang tumatakbo ang OSC module para sa mata, kasama rin sa listahan ang `v2/EyeLeftX`, `v2/EyeLeftY`, `v2/EyeRightX`, `v2/EyeRightY`, `v2/EyeLidRight` at `v2/EyeLidLeft`. Kung may component na CVR Face Tracking ang avatar, idinaragdag ang iba pang pangalang `v2/` para sa mata (`v2/EyeSquintRight`, `v2/PupilDiameterRight` at iba pa) habang tumatakbo ang OSC module para sa mata, at lahat ng pangalang `v2/` para sa bibig habang tumatakbo ang OSC module para sa bibig. Hindi isinasama ang isang pangalan kung mayroon nang parameter ng avatar na nagtatapos sa pangalang iyon. Kaya nakakahanap ang app na sumusuporta sa OSCQuery ng channel para sa bawat shape kahit hindi naka-declare ang mga ito sa avatar.
 

@@ -13,7 +13,7 @@ Nakalista ito bilang "CVR Advanced Avatar Trigger" sa menu na Add Component. Isa
 
 Tumatakbo lamang ang trigger sa client ng gumagamit ng avatar. Wala ito sa mga kopya ng avatar sa client ng ibang manlalaro. Inilalapat ang pagbabago na parang ginawa ito mula sa menu ng Advanced Avatar Settings. Nagbabago rin ang value sa menu, at nakikita ng ibang manlalaro ang resulta sa karaniwang pag-sync ng parameter. Sa mga prop at world, gamitin ang [CVR Spawnable Trigger](cvr-spawnable-trigger) o [CVR Interactable](cvr-interactable).
 
-## Detection ng mga pointer
+## Detection ng mga pointer [#how-it-detects-pointers]
 
 Hindi gumagamit ng Unity physics ang trigger. Kung may collider ang GameObject, kinokopya ng trigger area ang hugis ng unang collider. Pinananatili ang hugis ng Box, Sphere at Capsule Collider, at ginagawang capsule na nakapalibot sa bounds ang iba pang uri. Pagkatapos, dini-disable ng laro ang collider na iyon maliban kung kailangan ito ng CVR Pickup Object, CVR Interactable, Physics Influencer o CVR Movement Parent sa parehong GameObject. Kung walang collider, binubuo ang area bilang box gamit ang `areaOffset` at `areaSize`. Sa alinmang kaso, sumusunod ang area sa bone o GameObject na parent nito.
 
@@ -21,7 +21,7 @@ Pinapayagan ng `isLocalInteractable` ang mga pointer sa lokal na avatar na mag-t
 
 Sa advanced mode, nililimitahan ng Allowed Pointers ang mga puwedeng mag-trigger batay sa mismong pointer kung may mga entry ito. Kung wala, ginagamit ng Allowed Types ang `type` ng pointer, anuman ang laki o liit ng mga titik. Ang unang 16 na entry lamang ng alinmang listahan ang ginagamit. Walang filter sa simple mode, kaya puwedeng mag-trigger ang anumang pointer, kabilang ang mga pointer na idinaragdag ng laro sa bawat avatar. Tingnan ang [CVR Pointer](/cck/components/cvr-pointer) para sa mga pointer na iyon, sa limitasyong 256 na pointer at trigger sa avatar, at sa mga setup na hindi na gumana nang palitan ng sistemang ito ang mga collider ng Unity sa 2026r181.
 
-## Mga field
+## Mga field [#fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
 |------|------|---------|-------------|
@@ -41,7 +41,7 @@ Sa advanced mode, nililimitahan ng Allowed Pointers ang mga puwedeng mag-trigger
 
 Sa simple mode, walang nangyayari kapag lumabas ang pointer, kaya nananatili sa `settingValue` ang parameter hanggang sa baguhin ito ng ibang aksiyon. Para sa parameter na naka-on lamang habang may nakahawak sa area, i-on ang `useAdvancedTrigger` at magdagdag ng enter task (`Override`, value na 1) at exit task (`Override`, value na 0) para sa parehong parameter.
 
-## Mga enter at exit task
+## Mga enter at exit task [#enter-and-exit-tasks]
 
 | Field | Default | Paglalarawan |
 |-------|---------|-------------|
@@ -53,7 +53,7 @@ Sa simple mode, walang nangyayari kapag lumabas ang pointer, kaya nananatili sa 
 
 Kinakansela ang enter task kung lumabas ang pointer bago matapos ang hold time. Kapag lumipas na ang hold time, tatakbo ang task pagkatapos ng delay kahit lumabas na ang pointer. Kapag may pumasok na pointer habang naghihintay pa ang task, inuulit mula sa simula ang countdown nito sa halip na maglagay ng pangalawang pagpapatakbo sa queue.
 
-## Mga stay task
+## Mga stay task [#stay-tasks]
 
 | Field | Default | Paglalarawan |
 |-------|---------|-------------|
@@ -65,6 +65,6 @@ Kinakansela ang enter task kung lumabas ang pointer bago matapos ang hold time. 
 Sa mga stay task na `Add` at `Subtract`, sa `minValue` kinukuha ang rate kada segundo, hindi sa `maxValue`.
 :::
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tingnan ang [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) at [CVR Spawnable Trigger](cvr-spawnable-trigger).

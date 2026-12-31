@@ -8,7 +8,7 @@ sourceHash: "83fdd653a7cc"
 
 يغيّر `CVR.LocalPlayer.CharacterController` طريقة حركة اللاعب على هذا الحاسوب، ويُستخدم لإنشاء مناطق منخفضة الجاذبية ومنصّات القفز وزيادة السرعة والنقل الآني وضبط السباحة والطيران. وهو صنف ساكن يضمّ 138 عضوًا ويؤثّر دائمًا في اللاعب المحلي للعميل الذي ينفّذ سطر الشيفرة.
 
-## أنواع المحتوى المدعومة واللاعب المتأثّر
+## أنواع المحتوى المدعومة واللاعب المتأثّر [#where-it-works-and-whom-it-moves]
 
 تعمل جميع دوال القراءة (`Get*` و`Is*` و`Was*` و`Has*`، وكذلك `ConstrainVectorToPlane` و`ConstrainDirectionToPlane`) في نصوص العوالم والعناصر القابلة للاستدعاء والأفاتارات. وتعمل جميع الدوال التي تُحدث تغييرًا (دوال الضبط والقوى والنقل الآني و`PauseGroundConstraint` و`Reset`) في نصوص العوالم والعناصر القابلة للاستدعاء، وتطرح استثناءً في نصوص الأفاتارات في نسخة اللعبة الحالية.
 
@@ -16,7 +16,7 @@ sourceHash: "83fdd653a7cc"
 
 عندما يغادر اللاعب العالم، تستدعي اللعبة `Reset()`، فتظلّ التعديلات محصورة في العالم الذي أُجريت فيه. وداخل العالم نفسه تبقى التعديلات إلى أن تُستعاد القيم السابقة أو تُستدعى `Reset()` أو تُنفّذ إحدى دوال الضبط في `CVRWorld` (كما هو موضّح أدناه). تُقاس المسافات بالأمتار، والسرعات بالأمتار في الثانية، والمدد بالثواني، كما هو معتاد في Unity.
 
-## إعدادات الحركة في العالم
+## إعدادات الحركة في العالم [#the-worlds-movement-settings]
 
 يضبط مكوّن `CVRWorld` في العالم بعض القيم نفسها (راجع [CVRWorld](/cck/components/cvr-world#advanced-settings-movement-and-gravity)). عند تفعيل Advanced Settings، يحدّد Base Movement Speed سرعة المشي والسباحة والطيران، ويحدّد Jump Height دفعة القفز التي تساوي الجذر التربيعي لحاصل ضرب الارتفاع في 36. فالارتفاع الافتراضي 1 يعطي دفعة قدرها 6، بينما يعطي الارتفاع 2 دفعة قدرها 8.5 تقريبًا. وعند تعطيل Advanced Settings يكتب المكوّن القيمتين 2 و6. ويكتب القيم عند تحميل العالم، ثم يعيد كتابتها كلما استُدعيت `ApplyMovementSettings` أو إحدى دوال ضبط `CVRWorld` مثل `SetBaseMovementSpeed` أو `SetJumpHeight` أو `SetGravity` عبر حدث UnityEvent، فتُستبدل القيم الأربع التي ضبطها النص البرمجي.
 
@@ -24,7 +24,7 @@ sourceHash: "83fdd653a7cc"
 
 السرعات المذكورة هي السرعات الأساسية. فعند ركض اللاعب، تُضرب سرعة المشي والسباحة في معامل Sprint Multiplier الخاص بالعالم (2 افتراضيًا). وفي وضع القرفصاء والانبطاح يُستخدم معاملا Crouch وProne (0.5 و0.3) على الترتيب، باستثناء حالة تتبّع الجسم بالكامل. وتُطبّق معاملات Strafe وIn-Air Movement عند تحرّك اللاعب جانبيًا أو وجوده في الهواء. وتُضرب سرعة الطيران في Fly Multiplier (5 افتراضيًا، وفي VR لا يُطبّق إلا أثناء استمرار الضغط على زر القفز ما لم يُفعّل اللاعب VR Fast Flight)، ثم في 2.5 إضافية أثناء الركض. لذا يتيح `SetMaxFlySpeed(10f)` للاعب في وضع سطح المكتب الطيران بسرعة 50 مترًا في الثانية، أو 125 مترًا في الثانية أثناء الركض، بالمعاملات الافتراضية. وعند تفعيل Scale Movement Speed with Avatar Scale في إعدادات اللعبة، تُضرب جميع سرعات اللاعب أيضًا في `LocalPlayer.GetPlaySpaceScale()` مع حصر القيمة بين 0.05 و1، فتبطؤ حركته عند استخدام أفاتار صغير.
 
-## مكوّن Collider وحالة الأرض
+## مكوّن Collider وحالة الأرض [#collider-and-ground]
 
 | الإعداد | القراءة | الكتابة | القيمة بعد `Reset()` |
 | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ sourceHash: "83fdd653a7cc"
 | `bool IsConstrainedToPlane()`, `Vector3 GetPlaneConstraintNormal()` | القيد الحالي |
 | `Vector3 ConstrainVectorToPlane(Vector3 vector)`, `Vector3 ConstrainDirectionToPlane(Vector3 direction)` | إسقاط متّجهات النص البرمجي على ذلك المستوى |
 
-## المنصّات والكائنات الفيزيائية
+## المنصّات والكائنات الفيزيائية [#platforms-and-physics-objects]
 
 | الإعداد | القراءة | الكتابة | القيمة بعد `Reset()` |
 | --- | --- | --- | --- |
@@ -69,7 +69,7 @@ sourceHash: "83fdd653a7cc"
 
 تتيح `void IgnoreCollision(Collider collider, bool ignore)` للاعب المرور عبر مكوّن Collider معيّن أو استئناف التصادم معه.
 
-## السرعات والاحتكاك
+## السرعات والاحتكاك [#speeds-and-friction]
 
 | الإعداد | القراءة | الكتابة | القيمة بعد `Reset()` |
 | --- | --- | --- | --- |
@@ -98,7 +98,7 @@ sourceHash: "83fdd653a7cc"
 
 يمكن قراءة الحركة الحالية بواسطة `float GetSpeed()` و`float GetForwardSpeed()` و`float GetSidewaysSpeed()` و`float GetFallingTime()`.
 
-## القفز
+## القفز [#jumping]
 
 | الإعداد | القراءة | الكتابة | القيمة بعد `Reset()` |
 | --- | --- | --- | --- |
@@ -111,7 +111,7 @@ sourceHash: "83fdd653a7cc"
 
 تصف الدوال `float GetJumpInputHoldTime()` و`float GetJumpForceTimeRemaining()` و`int GetJumpCurrentCount()` القفزة الجارية. ويُستخدم الاستدعاء `SetJumpMaxCount(2)` لإتاحة القفز المزدوج للاعب.
 
-## القوى والسرعة المتّجهة
+## القوى والسرعة المتّجهة [#forces-and-velocity]
 
 ```csharp
 public static void ClearAccumulatedForces();
@@ -145,7 +145,7 @@ public partial class JumpPad : WasmBehaviour
 }
 ```
 
-## الموضع والدوران والنقل الآني
+## الموضع والدوران والنقل الآني [#position-rotation-and-teleport]
 
 ```csharp
 public static void TeleportTo(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity);
@@ -171,7 +171,7 @@ public static void SignalDiscontinuity();
 
 ترفض `TeleportTo` و`MoveTo` و`OffsetBy` المواضع المستهدفة على مسافة تزيد على 50,000 متر من أصل إحداثيات العالم أو التي تحتوي على قيمة ليست عددًا، وتكتب في السجلّ الرسالة `Attempted to teleport further than the maximum allowed bounds.` أو `Attempted to move player further than the maximum allowed bounds.` دون تحريك اللاعب.
 
-## الجاذبية وتثبيت اللاعب في مكانه
+## الجاذبية وتثبيت اللاعب في مكانه [#gravity-and-immobilize]
 
 ```csharp
 public static bool HasOverrideGravity();
@@ -190,7 +190,7 @@ public static void Reset();
 
 تكتب `Reset()` القيم الواردة في الجداول السابقة، وتلغي استبدال الجاذبية وقيد المستوى، وتحرّر قفل تثبيت اللاعب المشترك بين النصوص البرمجية. وتبقى كبسولة الحركة وطبقات التصادم على حالها.
 
-## مثال
+## مثال [#example]
 
 في هذا المثال، يُضاف نص برمجي لعالم إلى مكوّن Collider مضبوط كحيّز تشغيل لإنشاء منطقة منخفضة الجاذبية. يغيّر النص القفز والجاذبية لكل لاعب يدخلها على عميله الخاص، ويستعيد القيم عند خروجه منها.
 
@@ -228,6 +228,6 @@ public partial class LowGravityZone : WasmBehaviour
 
 يمكن اختبار المنطقة باستخدام Build & Test. يضع Build & Test اللاعب وحده في جلسة اختبار محلية، لذا للتأكّد من أن اللاعب الثاني لا يتأثّر إلا عند دخوله المنطقة بنفسه، يلزم رفع العالم والانضمام إلى الجلسة نفسها من عميل ثانٍ.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
 تغطي صفحة [واجهة CVR البرمجية](cvr-bindings.md#localplayer) بقية أعضاء `LocalPlayer`، بما فيها `Respawn()`. وتشرح صفحة [إدخال CVR](cvr-input.md) توجيه الحركة عبر المدخلات عوضًا عن وحدة التحكّم، بينما تعرض صفحة [الأحداث](../events.md) أحداث حيّز التشغيل.

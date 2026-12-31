@@ -7,7 +7,7 @@ sourceHash: "452207720110"
 
 Skapare i CVR:s community för testning har delat de här WASM-projekten. För varje projekt anges vad det demonstrerar och vilka anrop som behöver anpassas till aktuellt CCK, 4.0.3-Preview.2-WASM. De flesta äldre skript behöver ändras på samma punkter. Medlemmar som tidigare var egenskaper har blivit metoder (`Player.Username` är nu `GetUsername()`), `BufferReaderWriter` har delats upp i `BufferWriter` och `BufferReader`, och styrningen av den lokala spelarens rörelser har flyttats till `LocalPlayer.CharacterController`.
 
-## API-ändringar att kontrollera
+## API-ändringar att kontrollera [#api-moves-to-check]
 
 | Tidigare | Nuvarande |
 | --- | --- |
@@ -20,7 +20,7 @@ Skapare i CVR:s community för testning har delat de här WASM-projekten. För v
 
 `LocalPlayer.PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera()` och `Respawn()` ligger kvar på `LocalPlayer`.
 
-## GB Emulator
+## GB Emulator [#gb-emulator]
 
 | Fält | Värde |
 | --- | --- |
@@ -37,7 +37,7 @@ För tidmätningen används `System.Diagnostics.Stopwatch`, som går att kompile
 
 Kontrollera API-ändringarna ovan innan projektet byggs. Världen måste begära och beviljas `FileStorageApiAllowed` och `FileStorageReadRawFiles`. Mappen `Assets/test_UdonProgramSources/` i källkodsarkivet har kvar sitt äldre namn eftersom skripten anpassades från en tidigare portering till Udon (VRChat).
 
-## Optime GBA
+## Optime GBA [#optime-gba]
 
 Källkod: https://github.com/Exterrata/CVROptimeGBA
 
@@ -49,7 +49,7 @@ Vid övergång till aktuellt CCK kan `Proxies/` tas bort så att CCK:s kodgenera
 
 Det rör sig om en äldre version av projektet, som behöver arbetas om på det här sättet innan den går att bygga utan fel med aktuellt CCK.
 
-## Example Gimmicks World
+## Example Gimmicks World [#example-gimmicks-world]
 
 | Fält | Värde |
 | --- | --- |
@@ -60,7 +60,7 @@ Världen loggar händelserna `join`, `leave` och `respawn` för spelare och har 
 
 Fyra av de sju skripten i paketet behöver mindre ändringar för att fungera med aktuellt CCK.
 
-### Skript i paketet
+### Skript i paketet [#scripts-in-the-package]
 
 | Skript | Status | Kommentar |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Fyra av de sju skripten i paketet behöver mindre ändringar för att fungera me
 | `SmallWorld.cs` | Fungerar | Använder redan `GetPlaySpaceScale()`. |
 | `TextWall.cs` | Kräver ändring | `player.Username` förekommer på fyra ställen (`AddGlobalUserText`, `AddPlayerJoinedMessage`, `AddPlayerLeftMessage`, `AddPlayerRespawnedMessage`). Alla fyra ska ersättas med `player.GetUsername()`. |
 
-### Ändringar som krävs för aktuellt CCK
+### Ändringar som krävs för aktuellt CCK [#required-edits-for-current-cck]
 
 ```csharp
 // NetworkManager.cs
@@ -102,15 +102,15 @@ Fyra av de sju skripten i paketet behöver mindre ändringar för att fungera me
 
 Raderna för `PlayerClone.cs` visar hur metodanropen ser ut. Paketets variabelnamn kan skilja sig. Om skriptet även packar nätverksmeddelanden med `BufferReaderWriter` behöver det anpassas enligt buffertändringarna i tabellen längst upp på sidan.
 
-### Kontroll mot skriptvalideraren
+### Kontroll mot skriptvalideraren [#cross-reference-against-the-sandbox-validator]
 
 När en oförändrad `TextWall.cs` klistras in i [Skriptvalideraren](validator.mdx) misslyckas kompileringen med `CS1061` ('Player' does not contain a definition for 'Username') på alla fyra ställena där egenskapen används. Informationsraden `Game events detected: OnPlayerJoined, OnPlayerLeft, OnPlayerRespawned` visas också. Med den rättade versionen visas enbart informationsraden om händelserna.
 
-## Enkel lista över tillåtna användare
+## Enkel lista över tillåtna användare [#simple-whitelist]
 
 Ett enkelt sätt att begränsa åtkomsten till ett GameObject eller ett återanrop med en lista över användar-ID:n, till exempel för belöningsutrustning, administrativa överlägg eller felsökningspaneler som bara utvecklare ska kunna se.
 
-### Ursprungligt kodexempel (inaktuellt)
+### Ursprungligt kodexempel (inaktuellt) [#original-snippet-outdated]
 
 I det ursprungligen delade kodexemplet används den gamla egenskapen `Player.UserId`, som inte går att kompilera med aktuellt CCK.
 
@@ -120,7 +120,7 @@ if (whitelist == _localPlayer.UserId) { ... }
 
 Egenskapen har ersatts av `GetUserId()` och kräver fortfarande världsbehörigheten `AccessUserIdentity`. Utan behörigheten returnerar spelet ett GUID med enbart nollor (`00000000-0000-0000-0000-000000000000`) i stället för det faktiska ID:t. Världen måste därför först begära behörigheten.
 
-### Rättad version (aktuellt CCK)
+### Rättad version (aktuellt CCK) [#fixed-version-current-cck]
 
 ```csharp
 using UnityEngine;
@@ -197,7 +197,7 @@ public partial class Whitelist : WasmBehaviour
 
 I den här versionen har `UserId` ersatts av metoden `GetUserId()`. När spelaren har beviljat behörigheten som begärs med ett enda anrop till `WorldPermissions.Request(new WorldPermissions { AccessUserIdentity = true })` returnerar `GetUserId()` det riktiga ID:t i stället för ett GUID med enbart nollor. När spelaren godkänner begäran schemalägger `OnWorldPermissionsChanged()` kontrollen till nästa bildruta, eftersom `GetUserId()` fortfarande ger svar enligt det tidigare valet under själva händelseanropet. Om spelaren nekar betraktas spelaren som ej tillåten utan något meddelande. Vid nullvärden, tomma värden eller GUID med enbart nollor avbryts kontrollen direkt utan upprepade loggmeddelanden.
 
-### Användning från ett annat skript
+### Användning från ett annat skript [#consuming-from-another-script]
 
 ```csharp
 using UnityEngine;
@@ -224,10 +224,10 @@ public partial class AdminPanel : WasmBehaviour
 
 `Whitelist.IsWhitelisted` cachar resultatet så att andra skript kan kontrollera det varje bildruta med låg kostnad tills svaret kommer.
 
-## Behörigheter
+## Behörigheter [#permissions-reminder]
 
 Bland de här kodmönstren kräver bara listan över tillåtna användare en behörighet. `NetworkManager` och `TextWall` i Gimmicks-världen anropar `GetUsername()`, som fungerar utan behörighet. Listan använder `GetUserId()`, som kräver `AccessUserIdentity`. Utan den returneras ett GUID med enbart nollor, så världen måste begära behörighetsflaggan. [Världsbehörigheter](world-permissions.md) beskriver vad spelaren ser, hur partiella svar fungerar och hur behörighetsfrågan kan testas på nytt.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 Klistra in något av skripten ovan i [Skriptvalideraren](validator.mdx) för att se vilka fel som uppstår med aktuellt CCK. [API-konventioner](api-conventions.md) förklarar varför egenskaper har blivit `Get*()`-metoder, och [ändringsloggen för CCK](changelog/index.md) visar när respektive API flyttades. [Händelser](events.md) beskriver de spelar-, prop- och nätverkshändelser som används ovan.

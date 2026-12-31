@@ -12,7 +12,7 @@ Gun Controller 能将粒子系统配置成可联网同步的 [Combat System](com
 
 游戏加载道具和 avatar 时会移除该组件，因此这两类内容无法使用 Gun Controller。制作武器道具时，可在粒子系统上添加 [Damage](damage) 和 [CVR Damage Raycaster](cvr-damage-raycaster)。
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ Gun Controller 能将粒子系统配置成可联网同步的 [Combat System](com
 
 每个 Gun Controller 都必须有唯一的 `referenceID`。在 Unity 中复制枪械或再次放置同一预制件时，ID 会保持相同。其他客户端此时只能识别其中一把枪，并通过这把枪表现两把枪的射击效果。虽然射击效果仍出现在实际开火的位置，但只有被识别的那把枪的 Animator 和弹药数量会变化，空仓击发和换弹音效也会在这把枪的位置播放。CCK 的构建检查会提示“Some networked components have conflicting Network IDs.”，使用 Auto Fix 可为每个副本分配新的 ID。
 
-### 射击模式
+### 射击模式 [#firing-modes]
 
 | 值 | 调用 `ShootDown()` 时的行为 |
 | --- | --- |
@@ -39,7 +39,7 @@ Gun Controller 能将粒子系统配置成可联网同步的 [Combat System](com
 | `HalfAuto`（1） | 满足射击间隔要求时发射一发。再次调用 `ShootDown()` 才能发射下一发。 |
 | `FullAuto`（2） | 每隔 `1 / firingRate` 秒发射一发，直到调用 `ShootUp()` 或弹匣耗尽。 |
 
-### 命中检测
+### 命中检测 [#hit-detection]
 
 使用 `Particle` 时，游戏启用粒子系统的碰撞功能，将第 8 层加入碰撞层，并开启碰撞消息。粒子击中玩家或带有 [Object Health](object-health) 的对象时，通过碰撞造成伤害。
 
@@ -47,7 +47,7 @@ Gun Controller 能将粒子系统配置成可联网同步的 [Combat System](com
 
 两种模式下，粒子发射都由 Gun Controller 接管。粒子系统自身的 Rate over Time、Rate over Distance 和 Bursts 会被关闭，只有开火时才发射粒子。每次开火的粒子数量取自粒子系统中设置的 Rate over Time 常量值，截取整数部分且至少为一个。如果需要每次只发射一枚投射物，将该值设为 `1`。
 
-## 方法
+## 方法 [#methods]
 
 下列方法仅应在开火玩家的客户端上调用。通常将 [CVR Interactable](cvr-interactable) 添加到枪械的 [CVR Pickup Object](cvr-pickup-object) 所在的 GameObject 上，设置 On Pickup Use Down 触发器，通过 Method Call 调用 `ShootDown()`，再设置 On Pickup Use Up 触发器调用 `ShootUp()`，两者的广播类型均保持为 Local Not Networked。枪械自身会将每次射击、空仓击发和换弹同步给其他玩家。如果所有客户端都执行调用（例如使用 Global Networked 触发器，或对所有玩家触发的事件），每个客户端都会开火并发送自己的射击消息。所有玩家看到的射击次数将与实例中的玩家人数相同，弹匣也会以相应的倍数更快耗尽。
 
@@ -64,7 +64,7 @@ Gun Controller 能将粒子系统配置成可联网同步的 [Combat System](com
 
 开火、空仓击发和换弹音效均作为世界音效播放。每个客户端同时最多播放 50 个世界单次音效，超出限制的音效可能被丢弃（见[内容限制](/cck/content-limits#one-shot-sounds)）。销毁 Gun Controller 会停止其音效并取消尚未完成的换弹。
 
-## Animator 参数
+## Animator 参数 [#animator-parameters]
 
 如果 Gun Controller 所在的 GameObject 上有已配置控制器的 `Animator`，游戏会向其写入下列参数。参数名称区分大小写。
 
@@ -80,6 +80,6 @@ Gun Controller 能将粒子系统配置成可联网同步的 [Combat System](com
 
 游戏会将 `fire` 和 `dryFire` 设为 `true`，但不会再设回 `false`。将两者设为 Trigger 类型的参数，或在 Animator 中自行重置，否则第一次射击后就会一直保持 `true`。
 
-## 相关内容
+## 相关内容 [#related]
 
 如果只需每个粒子发射一条伤害射线，无需管理弹药或射击逻辑，[CVR Damage Raycaster](cvr-damage-raycaster) 的配置更简单。

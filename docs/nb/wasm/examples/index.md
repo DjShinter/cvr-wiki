@@ -7,7 +7,7 @@ sourceHash: "3527be6aa954"
 
 De seks fullstendige skriptene viser vanlige bruksområder for CVR WASM, fra enkel logging til tilstand som deles av alle i en instans. I tillegg finnes det egne eksempler for avatarer, propper og verdener, og [porteringer fra UdonSharp](/wasm/examples/ports/) for skapere som kommer fra VRChat. Alle eksemplene er laget for CCK 4.0.3-Preview.2-WASM og er kontrollert mot spillbuilden public-scripting 27800895.
 
-## Oppsett av eksemplene
+## Oppsett av eksemplene [#how-to-use-an-example]
 
 1. Importer CCK med pakken `CVR.CCK.Wasm` i Unity-prosjektet.
 2. Kopier skriptet for eksemplet til prosjektets `Assets/`-mappe. Alle skriptene er også tilgjengelige under `/assets/examples/` og kan lastes ned fra lenken på den aktuelle siden.
@@ -17,7 +17,7 @@ De seks fullstendige skriptene viser vanlige bruksområder for CVR WASM, fra enk
 
 Du trenger ingen `CCK Wasm Project Descriptor` til disse eksemplene. Under bygging kompilerer CCK alle `WasmBehaviour`-komponentene den finner i innholdet, til én modul. Legg bare til prosjektbeskrivelsen på innholdets rotobjekt hvis du vil kompilere ekstra skriptfiler, angi betingede kompileringssymboler for prosjektet eller slå på Enable Debugging eller Enable Reflection.
 
-## Eksempeloversikt
+## Eksempeloversikt [#the-examples]
 
 Hvert eksempel bygger litt videre på det foregående, så hvis WASM-skripting er nytt for deg, lønner det seg å gå gjennom dem i rekkefølge.
 
@@ -30,15 +30,15 @@ Hvert eksempel bygger litt videre på det foregående, så hvis WASM-skripting e
 | 05 | [Notisblokk med fillagring](/wasm/examples/05-file-storage-notepad/) | verden | `WorldPermissions.Request`, `FileStorage`, `TMP_InputField`, fortsatt bruk når spilleren avslår en forespørsel |
 | 06 | [Nettverkssynkronisert teller](/wasm/examples/06-networked-counter/) | verden | `Networking.SendMessage` og `OnReceiveMessage`, `BufferWriter` og `BufferReader`, styringsrett til én spiller med lavest nettverks-ID, overføring av styringsrett i `OnPlayerJoined` og `OnPlayerLeft` |
 
-## Eksempler etter innholdstype
+## Eksempler etter innholdstype [#context-packs]
 
 De mindre skriptene er gruppert etter hvilken innholdstype de kjører på, med egne sider for [avatarer](/wasm/examples/avatar/), [propper](/wasm/examples/prop/) og [verdener](/wasm/examples/world/).
 
-## Porteringer fra UdonSharp
+## Porteringer fra UdonSharp [#udonsharp-ports]
 
 Hvis du flytter et prosjekt fra VRChat, viser [porteringsoversikten](/wasm/examples/ports/) fem pakker fra fellesskapet (AAChair, OpenFlight, HnFClimbing, PlayerPicker, UdonChat) og [seks korte eksempler fra VRChat-dokumentasjonen](/wasm/examples/ports/snippets/) tilpasset CVR WASM, med forklaringer på hva som lot seg overføre og hva som måtte utelates.
 
-## Forutsetninger for bygging
+## Forutsetninger for bygging [#before-you-build]
 
 Når du bygger for første gang på en maskin, lastes byggeverktøyene ned til `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`. Det tar litt tid. Senere builds gjenbruker verktøyene.
 
@@ -46,10 +46,10 @@ Hvilke kall skriptet kan bruke, avhenger av hvor det kjører. Verdensskript har 
 
 Skriving fungerer bare på objekter i eget innhold. Et verdensskript kan endre objekter i scenen til verdenen, og et propskript kan endre objekter under sin egen prop. Forsøk på å endre andre objekter kaster et unntak som oppgir årsaken. [Tillatelser](/wasm/permissions/) beskriver reglene.
 
-## Testing
+## Testing [#testing]
 
 Build & Test i byggeverktøyet til CCK bygger en verden eller avatar og åpner den i ChilloutVR på din egen maskin. Spillet startes om nødvendig. Dette er den raskeste måten å sjekke de fleste eksemplene på. Propper er unntaket. I gjeldende spillbuild setter Build & Test dem ikke ut (ChilloutVR viser "Loading local test prop", men ingenting dukker opp). Last derfor opp proppen og sett den ut i spillet. Eksempler med nettverkssynkronisering krever en annen klient i samme instans (en annen spiller eller en annen konto), så last opp innholdet og bli med i samme instans fra begge klientene. For propper må den andre spilleren være vennen din eller sette Scripts-filteret for propper til Show for at klienten skal kjøre proppens skript. Utdata fra `Debug.Log` og unntak fra skriptet havner i spilloggen. [Spillogger](/logs/) viser hvor du finner den.
 
-## Relaterte emner
+## Relaterte emner [#related]
 
 [Skriptskriving](/wasm/authoring/) beskriver arbeidsflyten, [Hendelser](/wasm/events/) viser hvilke metodenavn du kan definere i skriptet, og [API-oversikten](/wasm/api/) viser hvor du finner typene hvert eksempel bruker.

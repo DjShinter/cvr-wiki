@@ -18,7 +18,7 @@ De beweging dient uitsluitend ter demonstratie. Een mesh bijwerken in de updatel
 3. Voeg onder Bound Objects de koppelingen `meshFilter` en `meshCollider` toe. Sleep het GameObject naar beide koppelingen en selecteer met de knop C respectievelijk de Mesh Filter en de Mesh Collider. Het script heeft de componenten zelf nodig. Pas bij een rechtstreekse koppeling met GameObjects de code aan om daarop `GetComponent` aan te roepen.
 4. Maak een CVR Lua Script aan met de onderstaande code en sleep het naar Script Asset.
 
-## Code
+## Code [#code]
 
 ```lua
 

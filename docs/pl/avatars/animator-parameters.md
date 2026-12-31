@@ -56,7 +56,7 @@ Pozostałe wartości klient odbiorcy oblicza na podstawie własnego stanu: `Gest
 
 Na lokalnym avatarze `CancelEmote` ma wartość `true`, gdy gracz steruje ruchem podczas odtwarzania emotki. Na avatarach innych graczy aktualizacja w każdej klatce ustawia `CancelEmote` na `true` tylko wtedy, gdy trwa odtwarzanie emotki, a gracz wysyła sygnał sterowania ruchem (z wyjątkiem animacji śmierci w walce). W pozostałych przypadkach ustawia `false`. Gra wymusza też `true` przy ponownym wyświetleniu ukrytego avatara innego gracza oraz na początku i końcu animacji śmierci, do kolejnej zwykłej aktualizacji. Przed wersją 2026.4.0 odbiorcy stosowali wartość `CancelEmote` z danych ruchu gracza korzystającego z avatara.
 
-## Prefiks `#` parametrów lokalnych [#local-only-prefix]
+## Prefiks `#` parametrów lokalnych [#local-only--prefix]
 
 Parametr o nazwie zaczynającej się od `#` jest lokalny. Parametry lokalne i parametry typu `Trigger` nigdy nie podlegają synchronizacji i nie zajmują miejsca w budżecie AAS. Stosuj prefiks `#` w nazwach parametrów stanu menu, przełączników do debugowania i innych parametrów, których wartość ma pozostać na lokalnym kliencie.
 

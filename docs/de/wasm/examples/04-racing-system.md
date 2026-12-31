@@ -8,7 +8,7 @@ sourceHash: "27b7f819629b"
 
 Das Rundenrennen für eine Welt besteht aus zwei Skripten, die zusammenarbeiten. An jedem Kontrollpunkt meldet ein `Checkpoint` im jeweiligen Triggerbereich, wenn der lokale Spieler ihn passiert. Ein zentraler `RaceController` prüft die Reihenfolge der Kontrollpunkte, zählt und misst die Runden und aktualisiert ein HUD mit TextMeshPro. Das Beispiel zeigt, wie sich Spieler in einem Trigger erkennen lassen und wie ein Skript ein anderes aufruft.
 
-## Einrichtung der Szene
+## Einrichtung der Szene [#scene-setup]
 
 1. In der Welt ein GameObject namens `Race` anlegen und `RaceController` hinzufügen.
 2. Für jeden Kontrollpunkt ein untergeordnetes GameObject anlegen, beispielsweise `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`. Jedem einen `BoxCollider` (oder einen anderen Collider) mit aktivierter Einstellung Is Trigger hinzufügen. Den Collider so bemessen, dass der Spieler ihn auf der Strecke passiert, und die Komponente `Checkpoint` hinzufügen. Collider und `Checkpoint` müssen sich am selben GameObject befinden.
@@ -16,7 +16,7 @@ Das Rundenrennen für eine Welt besteht aus zwei Skripten, die zusammenarbeiten.
 4. Neben der Strecke einen `Canvas` im Weltkoordinatensystem mit `TextMeshProUGUI`-Anzeigen für die Runde, die Zeit und die beste Rundenzeit sowie bei Bedarf einer Statuszeile anlegen. Die Anzeigen in die Felder `Lap Label`, `Time Label`, `Best Label` und `Status Label` am `RaceController` ziehen.
 5. Die Kontrollpunkt-Komponenten in Rennreihenfolge in `Ordered Checkpoints` ziehen und dabei mit der Start- und Ziellinie beginnen. Anschließend `Total Laps` festlegen (Standardwert `3`).
 
-## Checkpoint
+## Checkpoint [#checkpoint]
 
 Dieses Skript ist für Welten vorgesehen.
 
@@ -46,7 +46,7 @@ Spieler-Collider lösen in WASM-Skripten Unitys `OnTriggerEnter(Collider)` grund
 
 `raceController.ReportCheckpoint(index)` ist ein gewöhnlicher C#-Aufruf. Alle Skripte einer Welt werden zu einem gemeinsamen Modul kompiliert, sodass sie gegenseitige Referenzen in Feldern halten und ihre Methoden direkt aufrufen können.
 
-## RaceController
+## RaceController [#racecontroller]
 
 Dieses Skript ist für Welten vorgesehen.
 
@@ -221,7 +221,7 @@ Beide Skripte stehen auch unter [/assets/examples/04_Checkpoint.cs](/assets/exam
 
 `Update` aktualisiert die Zeitanzeige nur, wenn sich die angezeigten Hundertstelsekunden ändern. Dadurch fallen weniger Schreibzugriffe auf die Textanzeige an.
 
-## Zustandsautomat
+## Zustandsautomat [#the-state-machine]
 
 ```mermaid
 stateDiagram-v2
@@ -243,21 +243,21 @@ stateDiagram-v2
 
 Passiert der Spieler einen Kontrollpunkt außerhalb der vorgegebenen Reihenfolge, erscheint die Statusmeldung (`"Missed checkpoint N -- go back!"`), ohne dass die Runde zurückgesetzt wird. Für strengere Regeln lässt sich `ReportCheckpoint` so anpassen, dass die Runde zurückgesetzt oder die Rundenzeit für ungültig erklärt wird.
 
-## Lokale Rennauswertung auf dem Client
+## Lokale Rennauswertung auf dem Client [#why-this-is-client-local]
 
 Jeder Client führt eine eigene Kopie beider Skripte aus, meldet nur die Durchfahrten des lokalen Spielers und misst dessen Rennzeit selbst. Es werden bewusst keine Daten synchronisiert. Nur der eigene Client kann sicher feststellen, wann der Spieler einen Kontrollpunkt passiert hat. Dadurch entfallen Probleme bei der Reihenfolge der Ereignisse und der Zuständigkeit.
 
 Für eine gemeinsame Bestenliste lässt sich bei Abschluss der letzten Runde eine Nachricht über die Zielankunft mit `Networking.SendMessage` und `SendType.Reliable` senden. Jeder Client sammelt die Nachrichten und gibt die Ergebnisse in einer weiteren Textanzeige aus. Das Senden und Empfangen von Nachrichten wird unter [Netzwerk](../networking.md) beschrieben. [06: Vernetzter Klickzähler](06-networked-counter.md) enthält ein kleines Beispiel.
 
-## Unterstützte Inhaltstypen
+## Unterstützte Inhaltstypen [#where-it-works]
 
 Das Rennen ist für Welten vorgesehen. Die Triggerereignisse funktionieren auch in Props. Schreibzugriffe auf die HUD-Anzeigen sind jedoch nur möglich, wenn diese zum eigenen Inhalt gehören. Änderungen über `LocalPlayer.CharacterController`, wie beim vorgeschlagenen Countdown weiter unten, betreffen ausschließlich den Spieler am jeweiligen Client.
 
-## Test
+## Test [#test-it]
 
 Für den Test die Funktion Build & Test im CCK-Builder verwenden und im Spiel die Startlinie passieren. Die Rundenanzeige wechselt zu `Lap 1 / 3` und die Zeitmessung beginnt. Die Kontrollpunkte in der vorgesehenen Reihenfolge passieren und anschließend erneut die Startlinie überqueren, um eine Runde abzuschließen. Einen Kontrollpunkt absichtlich auslassen, um die Meldung "Missed checkpoint" zu sehen. Bleibt jede Reaktion aus, lässt sich prüfen, ob an jedem Kontrollpunkt Is Trigger am Collider aktiviert ist und dieser sich am selben GameObject wie der zugehörige `Checkpoint` befindet. Aufgetretene Ausnahmen sind im Spiellog zu finden ([Spiellogs](/logs/)).
 
-## Erweiterungen
+## Erweiterungen [#extending-it]
 
 | Erweiterung | Umsetzung |
 | --- | --- |

@@ -9,7 +9,7 @@ Met CVR Camera Helper kan een camera renderen met een vervangende shader en sche
 
 <Badge text="Toegestaan voor avatars, props en werelden" variant="success" />
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
 |---|---|---|---|
@@ -18,13 +18,13 @@ Met CVR Camera Helper kan een camera renderen met een vervangende shader en sche
 | `replacementShaders` | `List<Shader>` | leeg | Vervangende shaders waarnaar de camera via `selectedShader` kan overschakelen. |
 | `selectedShader` | `int` | `-1` | Index in `replacementShaders`. Bij `-1` schakelt de camera terug naar de eigen shaders. |
 
-## Methoden
+## Methoden [#methods]
 
 | Naam | Beschrijving |
 |---|---|
 | `TakeScreenshot()` | Slaat het gerenderde camerabeeld op dezelfde manier op als de camera van het spel en toont de melding "Taking screenshot" op de HUD. |
 
-## Gedrag
+## Gedrag [#behaviour]
 
 De methode `TakeScreenshot()` is aan te roepen vanuit Unity Events, via een animatiegebeurtenis met de functienaam `TakeScreenshot` op een animatieclip die een Animator op hetzelfde GameObject afspeelt en, in de scriptingbuild, vanuit een Lua-script in dezelfde content. De methode slaat alleen een afbeelding op als aan `cam` een camera met een `targetTexture` is toegewezen, er minstens één seconde is verstreken sinds de vorige opname en de lokale speler een [CVR Pickup Object](cvr-pickup-object) vasthoudt dat op dit GameObject of een bovenliggend object staat. De component zoekt het pickupobject eenmaal op bij het starten.
 
@@ -38,6 +38,6 @@ Deze functies werken alleen in het spel. Test de component daarom in het spel. A
 
 Net als bij andere camera's die naar een textuur renderen, voorkomt het spel dat de camera van deze component uitgeschakeld blijft nadat het GameObject uit en weer aan is gezet. Zie [Contentfilters](/cck/content-filtering#cameras-that-render-to-a-texture).
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) en [CVR Pickup Object](cvr-pickup-object).

@@ -8,7 +8,7 @@ sourceHash: "27b7f819629b"
 
 Cet exemple de course sur plusieurs tours dans un monde repose sur deux scripts complémentaires. À chaque point de passage, un script `Checkpoint` placé sur le volume de déclenchement signale le franchissement par le joueur local. Un seul script `RaceController` vérifie l’ordre de passage, compte les tours, les chronomètre et actualise un affichage tête haute réalisé avec TextMeshPro. L’exemple montre comment détecter les joueurs dans un volume de déclenchement et appeler un script depuis un autre.
 
-## Configuration de la scène
+## Configuration de la scène [#scene-setup]
 
 1. Créez un GameObject `Race` dans le monde et ajoutez-lui le composant `RaceController`.
 2. Créez sous celui-ci un GameObject enfant par point de passage, par exemple `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`. Sur chacun, ajoutez un composant `BoxCollider` (ou un autre collider), cochez Is Trigger, dimensionnez le volume pour que le joueur le traverse et ajoutez le composant `Checkpoint`. Le collider et le composant `Checkpoint` doivent se trouver sur le même GameObject.
@@ -16,7 +16,7 @@ Cet exemple de course sur plusieurs tours dans un monde repose sur deux scripts 
 4. Ajoutez un `Canvas` dans le repère du monde près de la piste, avec des libellés `TextMeshProUGUI` pour le numéro du tour, le temps au tour, le meilleur temps au tour et, éventuellement, un message d’état. Faites-les glisser dans les champs `Lap Label`, `Time Label`, `Best Label` et `Status Label` du composant `RaceController`.
 5. Renseignez `Ordered Checkpoints` en y faisant glisser les composants des points de passage dans l’ordre du parcours, en commençant par la ligne de départ et d’arrivée, puis indiquez le nombre de tours dans `Total Laps` (`3` par défaut).
 
-## Checkpoint
+## Checkpoint [#checkpoint]
 
 Ce script est destiné aux mondes.
 
@@ -46,7 +46,7 @@ Les colliders de joueurs ne déclenchent jamais l’événement Unity `OnTrigger
 
 `raceController.ReportCheckpoint(index)` est un simple appel en C# standard. Tous les scripts d’un même monde sont compilés dans le même module. Ils peuvent ainsi conserver des références les uns vers les autres dans leurs champs et appeler directement leurs méthodes respectives.
 
-## RaceController
+## RaceController [#racecontroller]
 
 Ce script est destiné aux mondes.
 
@@ -221,7 +221,7 @@ Les deux scripts sont aussi disponibles au téléchargement, [/assets/examples/0
 
 Pour limiter les écritures de texte, `Update` actualise le libellé du temps uniquement lorsque les centièmes de seconde affichés changent.
 
-## Machine à états
+## Machine à états [#the-state-machine]
 
 ```mermaid
 stateDiagram-v2
@@ -243,21 +243,21 @@ stateDiagram-v2
 
 Un point de passage franchi dans le désordre entraîne l’affichage d’un message d’état (`"Missed checkpoint N -- go back!"`), sans remise à zéro du tour. Pour appliquer des règles plus strictes, modifiez `ReportCheckpoint` afin de faire recommencer le tour ou d’en invalider le temps.
 
-## Chronométrage côté client
+## Chronométrage côté client [#why-this-is-client-local]
 
 Chaque client exécute sa propre copie des deux scripts, relève uniquement les passages de son joueur et dispose de son propre chronomètre. Aucune donnée de course n’est synchronisée. Ce choix repose sur le fait que seul le client du joueur connaît avec certitude le moment où ce dernier franchit un point de passage. Il évite les problèmes d’ordre des événements et d’attribution de l’autorité.
 
 Pour établir un classement commun à tous les joueurs, envoyez à la fin du dernier tour un message signalant que le joueur a terminé la course avec `Networking.SendMessage` et `SendType.Reliable`. Recueillez ces messages sur chaque client et affichez le résultat dans un autre libellé. La page [Réseau](../networking.md) décrit l’envoi et la réception des messages, et [06. Compteur synchronisé sur le réseau](06-networked-counter.md) en donne un exemple simple.
 
-## Compatibilité
+## Compatibilité [#where-it-works]
 
 La course est conçue pour un monde. Les événements de déclenchement fonctionnent aussi dans un prop, mais le script peut modifier uniquement les libellés d’affichage de son propre contenu. Les modifications apportées à `LocalPlayer.CharacterController`, comme dans le compte à rebours proposé plus bas, concernent uniquement le joueur local.
 
-## Test en jeu
+## Test en jeu [#test-it]
 
 Utilisez Build & Test dans l’outil de compilation du CCK. En jeu, franchissez la ligne de départ. Le libellé du tour affiche alors `Lap 1 / 3` et le chronomètre démarre. Passez les points dans l’ordre, puis franchissez à nouveau la ligne de départ pour terminer un tour. Sautez volontairement un point de passage pour voir le message « Missed checkpoint ». Si rien ne se passe, vérifiez que l’option Is Trigger est cochée sur chaque collider et que celui-ci se trouve sur le même GameObject que son composant `Checkpoint`. Recherchez également les exceptions dans le journal du jeu ([Journaux du jeu](/logs/)).
 
-## Extensions de l’exemple
+## Extensions de l’exemple [#extending-it]
 
 | Extension | Mise en œuvre |
 | --- | --- |

@@ -9,11 +9,11 @@ AI-assistenter kan skrive WASM-scripts til CVR, hvis de på forhånd får at vid
 
 CVR's WASM-scripts er C#-kode, der på forhånd kompileres til et WebAssembly-modul, som spillet kører i en sandbox. Scriptet har adgang til et begrænset og klart defineret API. AI-assistenter antager, at hele .NET-biblioteket og hele Unity er tilgængeligt. Derfor kan de skrive kode, der kompilerer i et almindeligt C#-projekt, men fejler under CCK-buildet eller ikke har nogen virkning i spillet, uden at der vises en fejl.
 
-## Dokumentation i Markdown-format
+## Dokumentation i Markdown-format [#give-the-assistant-the-raw-pages]
 
 Værktøjer til at hente websider returnerer ofte et resumé af den viste side uden kodeblokke, så giv assistenten Markdown-udgaverne i stedet. Tilføj `.md` til en sides adresse (f.eks. https://cvr.wiki/wasm/api/cvr-input.md), eller giv assistenten https://cvr.wiki/wasm/llms-full.txt og https://cvr.wiki/wasm/api/llms-full.txt for hele afsnit og https://cvr.wiki/llms.txt for sideoversigten. Til et propscript er [Vejledning i propscripts](prop-scripting.md) (https://cvr.wiki/wasm/prop-scripting.md) den korteste dækkende introduktion. Den viser, hvilke medlemmer af Physics, Camera, Input og CVR's API'er der er tilgængelige, og giver et eksempel på et fungerende raycast.
 
-## Forudsætninger for AI-genereret kode
+## Forudsætninger for AI-genereret kode [#what-the-ai-must-understand-before-it-writes-a-line]
 
 Indsæt teksten nedenfor i systemprompten: projektinstruktionerne i Claude, konteksten i en Gem i Gemini, Custom Instructions i ChatGPT eller `SYSTEM` i en Ollama Modelfile.
 
@@ -155,13 +155,13 @@ not work in game, ask for Player.log (or Player-prev.log if they restarted)
 and follow https://cvr.wiki/wasm/errors-and-debugging.md to read it.
 ```
 
-## Oversigt over CVR-specifikke bindinger
+## Oversigt over CVR-specifikke bindinger [#cvr-specific-binding-surface-snapshot]
 
 > Oversigten gælder CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86), så kontrollér den efter hver ny CCK-version. [Bindingskataloget](/wasm/api/bindings-surface/) viser Unitys API og markerer typer, der er forbeholdt verdener.
 
 Størstedelen af API'et kommer fra Unity. Camera, Mesh, Animator, NavMeshAgent, RectTransform, AudioSource, Material, Texture2D og de øvrige typer fungerer som beskrevet i Unitys dokumentation, bortset fra at medlemmer, der er forbeholdt verdener, ikke har nogen virkning i props og avatarer. Klasserne nedenfor er CVR's egne tilføjelser og findes derfor ikke i Unitys dokumentation. For alle andre typer skal AI-værktøjet følge Unitys dokumentation. Tabellerne viser, hvilke medlemmer der findes, hvilke argumenter de tager, og hvad de returnerer. De enkelte API-sider beskriver dem nærmere, så giv assistenten links til dem, inden den skriver mere kompliceret kode.
 
-### Navnerummet `WasmScripting`: basisklasse og tjenester under kørsel
+### Navnerummet `WasmScripting`: basisklasse og tjenester under kørsel [#wasmscripting-namespace-base-behaviour-and-runtime-services]
 
 `WasmBehaviour` er den basisklasse, dine scripts arver fra.
 
@@ -213,7 +213,7 @@ Størstedelen af API'et kommer fra Unity. Camera, Mesh, Animator, NavMeshAgent, 
 | `GetScopeContext` | `(UnityEngine.Object unityObject) → CVRScriptScopeContext` (Self / ExternalContent / None) |
 | `GetOwnerContext` | `() → CVRScriptOwnerContext` (verdener `Any`, props `Self` hos spilleren, der spawnede proppen, og `Other` hos andre, avatarer `None` i det aktuelle klientbuild) |
 
-### Navnerummet `CVR`: spillets API
+### Navnerummet `CVR`: spillets API [#cvr-namespace-game-side-surface]
 
 `Networking` er beskedbussen mellem klienter, der kører samme indhold. I spillet ligger den og `SendType` i navnerummet `CVR`, men i den udgave af API'et, som Unity kompilerer mod i CCK, ligger begge i `WasmScripting`. Brug derfor begge `using`-linjer. API'et virker i verdener, props og avatarer, også i avatarscripts, men den kopi af avataren, som spilleren selv bruger, kan ikke nå de øvrige kopier ([Netværk](/wasm/networking/#avatar-scripts)).
 
@@ -327,7 +327,7 @@ Størstedelen af API'et kommer fra Unity. Camera, Mesh, Animator, NavMeshAgent, 
 
 `CVRCamera`, `CVRPlayerCamera` og `CVRPortableCamera` findes kun i den udgave af API'et, som Unity kompilerer mod i CCK. Ingen af klasserne findes i det API, scriptet bygges mod. Et script, der bruger navnene, kompilerer derfor i Unity, men fejler under CCK-buildet (`CS0246` eller `CS0103`, eller `CS0234` ved brug af `CVR.CVRCamera`). Brug `Camera.main` og dine egne kameraer i stedet (se [CVR-kameraer](/wasm/api/cvr-camera/)). `CVRUtils.CrashVM()` stopper bevidst indholdets scripts. Metoden findes kun i WASM-buildet, så placér kaldet inden for `#if CVR_SCRIPTING_ENVIRONMENT`.
 
-### `WasmScripting.ProxyExtensions`
+### `WasmScripting.ProxyExtensions` [#wasmscriptingproxyextensions]
 
 | Medlem | Signatur |
 |---|---|
@@ -335,7 +335,7 @@ Størstedelen af API'et kommer fra Unity. Camera, Mesh, Animator, NavMeshAgent, 
 
 Her slutter oversigten over CVR's egne bindinger. Alle andre kald, som assistenten foreslår, skal stamme fra det almindelige UnityEngine-API eller de ovenstående dele af `WasmScripting`. Assistenten skal afvise at skrive kald til opdigtede medlemmer.
 
-## Referencer til assistenten
+## Referencer til assistenten [#urls-to-feed-the-ai-or-have-it-fetch]
 
 Følgende sider giver assistenten den mest relevante kontekst til arbejdet med scripts.
 
@@ -358,7 +358,7 @@ Følgende sider giver assistenten den mest relevante kontekst til arbejdet med s
 
 Hvis værktøjet kan hente kilder på nettet (Claude med WebFetch, Gemini med kildeopslag eller ChatGPT med websøgning), så bed det hente disse adresser, så det ikke behøver at basere sig på sine træningsdata.
 
-## Anvisninger for de enkelte værktøjer
+## Anvisninger for de enkelte værktøjer [#tool-specific-notes]
 
 | Værktøj | Placering af reglerne | Typiske problemer |
 | --- | --- | --- |
@@ -367,7 +367,7 @@ Hvis værktøjet kan hente kilder på nettet (Claude med WebFetch, Gemini med ki
 | ChatGPT (GPT-4o, o1, o3, 4.5) | Custom Instructions eller et Project. | Modeller med ræsonnement kan planlægge en tabel over beskedernes mærkebytes, så bed om netværksformatet før koden. 4o fungerer fint til scripts i én fil. Ved større løsninger hjælper det at planlægge først. |
 | Ollama og lokale modeller | Under `SYSTEM` i en Modelfile. Hold teksten kort, fordi lokale modeller hurtigere mister overblikket over konteksten. | Undgå modeller med under ca. 8 milliarder parametre til andet end helt enkle scripts. Del større opgaver op i etaper (planlæg brugen af API'et, skriv koden, gennemgå den), så hver etape kan rummes i et mindre kontekstvindue. |
 
-## Skabelon til en brugerbesked
+## Skabelon til en brugerbesked [#a-user-message-prompt-template]
 
 ```text
 Goal: <one sentence>
@@ -392,7 +392,7 @@ Before writing, list the bindings (which APIs from /wasm/api/*) and events
 
 Bed modellen angive, hvilke bindinger den vil bruge, og vente på din godkendelse. Så kan du opdage de fleste opdigtede API'er, før den skriver koden.
 
-## Hyppige fejl i AI-genereret kode
+## Hyppige fejl i AI-genereret kode [#common-pitfalls-ai-assistants-fall-into]
 
 Den hyppigste fejl uden fejlmeddelelse er, at en metode, som en Button er knyttet til, mangler `[ExternallyVisible]`. Koden ser korrekt ud, kan kompileres og uploades, men tryk på knappen har ingen virkning. Find alle metoder i den genererede kode, som `Button.onClick` peger på, og kontrollér, at de har attributten.
 
@@ -406,7 +406,7 @@ AI-værktøjer, der er trænet på VRChats UdonSharp, foreslår f.eks. `Networki
 
 AI-assistenter antager også, at `[WasmSerialized]` bevarer tilstanden mellem metodekald eller gemmer den mellem besøg. Attributten overfører kun et privat felts værdi fra editoren til buildet. Brug almindelige felter til tilstand under kørsel og `FileStorage` til data, der skal bevares mellem besøg.
 
-## Tjekliste før udgivelse
+## Tjekliste før udgivelse [#verification-checklist-before-you-ship]
 
 1. Kontrollér, at klassen er erklæret `public partial` og arver fra `WasmScripting.WasmBehaviour`.
 2. Kontrollér, at alle metoder, som faste hændelseslyttere i en UnityEvent kalder, er `public` og har `[ExternallyVisible]`, og at tilknytningerne i Inspector stemmer nøjagtigt overens med navnene i scriptet.
@@ -418,7 +418,7 @@ AI-assistenter antager også, at `[WasmSerialized]` bevarer tilstanden mellem me
 8. Kontrollér, at intet script tilføjer en af dine egne `WasmBehaviour`-klasser med `AddComponent<T>()`, som kaster en undtagelse i det aktuelle klientbuild. Placér scriptet på dets objekt i Unity, fjern markeringen i afkrydsningsfeltet, hvis det skal starte deaktiveret, og aktivér det fra koden med `enabled = true`.
 9. Test i selve spillet ud over Unitys Play Mode. Test en verden med Build & Test, en prop efter upload og spawn (Build & Test spawner ikke props i det aktuelle klientbuild), og netværkskode eller kode, der kun kører hos ejeren, med uploadet indhold og en anden klient.
 
-## Hvad gør du, hvis assistenten ikke kan løse problemet?
+## Hvad gør du, hvis assistenten ikke kan løse problemet? [#what-to-do-when-the-ai-is-stuck]
 
 Vis assistenten CVR's API-side for CVR-typerne (f.eks. `CVR.Player`), hvor de nøjagtige signaturer står, og typesiden for et Unity-medlem, som angiver, om det er bundet, og linker til Unitys dokumentation. Hvis det ikke er nok, så bed assistenten om et lille testprogram, der kun bruger de to eller tre bindinger, du er i tvivl om, og upload programmet. Jo mindre scriptet er, desto hurtigere finder du fejlen.
 
@@ -428,6 +428,6 @@ Hvis et script kompilerer, men opfører sig forkert i spillet, så giv assistent
 
 Prøv et andet værktøj, hvis assistenten fortsat sidder fast. Claude, Gemini og ChatGPT har forskellige svagheder, så en gennemgang med en anden assistent kan ofte hjælpe dig videre.
 
-## Relaterede sider
+## Relaterede sider [#see-also]
 
 [Introduktionen til WASM](/wasm/quickstart/) viser, hvordan du skriver et script i hånden, og [Scriptudvikling](/wasm/authoring/) dækker hele forløbet. [Omlægning af Unity-hændelser](/wasm/unity-events-rewiring/) gennemgår, hvordan `[ExternallyVisible]` fungerer fra opsætning til kørsel. [Tilladelser](/wasm/permissions/) beskriver, hvilke kald den enkelte indholdstype kan foretage, og hvilke objekter den kan få adgang til. [Fra UdonSharp til WASM](/wasm/udonsharp-mapping/) hjælper både assistenter og indholdsskabere, der kommer fra VRChat, og [Eksempler](/wasm/examples/) viser fremgangsmåder, assistenten kan lære af.

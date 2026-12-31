@@ -8,7 +8,7 @@ sourceHash: "43a646d50921"
 
 Når et skript sender en nettverksmelding eller lagrer en fil, trenger det dataene som byte. `WasmScripting.BufferWriter` pakker tall, vektorer, tabeller og strenger i en bytebuffer som utvides ved behov, mens `WasmScripting.BufferReader` leser verdiene i samme rekkefølge. Begge kjører i selve skriptet uten å kalle spillet og virker derfor i verdensskript, propskript og avatarskript. En overlastet variant av `Networking.SendMessage` tar imot en `BufferWriter` direkte.
 
-## Medlemmer
+## Medlemmer [#members]
 
 ```csharp
 public class BufferWriter : IDisposable
@@ -55,7 +55,7 @@ public ref struct BufferReader
 
 Bruk `writer.Span` når bytene skal videre, aldri `writer.Buffer` eller `writer.Length`. Skriveren låner bufferen fra en felles pool, og bufferen er vanligvis større enn datamengden.
 
-## Byteformat
+## Byteformat [#byte-layout]
 
 Koden som sender og leser dataene, må bruke de samme typene i samme rekkefølge, fordi bytene i seg selv ikke angir hvilke typer de representerer.
 
@@ -73,7 +73,7 @@ Tabeller og utsnitt av bufferen bruker ulike formater. Tabellformatet har et fla
 
 Ved forsøk på å lese forbi slutten kaster leseren `IndexOutOfRangeException` med meldingen `Cannot read 4 byte(s) at position 10; only 2 byte(s) remain.` (med de aktuelle tallene). En melding fra en annen klient kan være kortere enn forventet, for eksempel hvis du har endret formatet. Kontroller derfor `Remaining` før lesing, eller legg lesingen i en `try`-blokk og fang opp `Exception` (i en debugbuild fanger `catch (IndexOutOfRangeException)` aldri opp unntaket, se [Feil som kan fanges opp](index.md#errors-you-can-catch)).
 
-## Sending og mottak
+## Sending og mottak [#sending-and-receiving]
 
 Dette skriptet virker i verdener, propper og avatarer. Det sender en tilstandsmelding med et meldingsmerke og leser den på de andre klientene.
 
@@ -117,7 +117,7 @@ public partial class PositionSync : WasmBehaviour
 
 `BufferReader` er en `ref struct` og kan dermed verken lagres i et felt, bokses eller brukes både før og etter `await`. Opprett leseren i hendelsesbehandleren, fullfør lesingen der og kopier verdiene du trenger, til vanlige felt. Meldingsutsnittet er også bare gyldig mens hendelsesbehandleren kjører.
 
-## Utvidelse, tilbakespoling og reservering
+## Utvidelse, tilbakespoling og reservering [#growing-rewinding-and-reserving]
 
 Skriveren starter med en tabell på minst `initialSize` byte. Hvis en skriveoperasjon når slutten av tabellen, låner skriveren en tabell som er dobbelt så stor som nødvendig, kopierer innholdet og leverer tilbake den gamle tabellen. Sett `initialSize` til størrelsen på en typisk melding for å spare disse kopieringene.
 
@@ -125,7 +125,7 @@ Når du setter `Position`, flytter du stedet der neste skriveoperasjon begynner.
 
 Hold nettverksmeldingene små. Spillet forkaster uten feilmelding enkeltmeldinger på mer enn 8113 byte og meldinger som ville gjort sendekøen større enn 262144 byte (se [Nettverk](../networking.md)).
 
-## Fillagring
+## Fillagring [#saving-files]
 
 `FileStorage.WriteFile(string, Span<byte>)` tar imot det samme utsnittet, slik at skriveren også kan brukes til lagringsfiler i en verden.
 
@@ -163,6 +163,6 @@ public partial class SaveGame : WasmBehaviour
 
 Skriv et versjonsnummer først, som i eksemplet, slik at en senere versjon av verdenen fortsatt kan lese gamle lagringsfiler. Spilleren må gi tillatelse til fillagring før dette virker. I gjeldende spillbuild krever det første kallet til `WriteFile` med et nytt filnavn også `FileStorageReadRawFiles`. Se [Fillagring](../file-storage.md) for tillatelser og kvoter.
 
-## Relaterte sider
+## Relaterte sider [#related]
 
 Se [Nettverk](../networking.md) og [Fillagring](../file-storage.md). [Serialisering](../serialization.md) beskriver det separate systemet for felt i Inspector.

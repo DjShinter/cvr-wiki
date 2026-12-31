@@ -8,13 +8,13 @@ sourceHash: "3803cce71134"
 
 Ce morpion se joue sur une grille de 3×3 cases. Les rôles de X et O sont attribués, dans cet ordre, aux deux joueurs dont les identifiants réseau sont les plus petits. La validation de chaque coup revient au joueur dont l’identifiant réseau est le plus petit, c’est-à-dire X tant qu’il reste dans l’instance. Lorsqu’un joueur clique sur une case, son client envoie un message `MSG_MOVE` au joueur qui fait autorité. Celui-ci joue le coup s’il respecte les règles et diffuse le nouvel état de la grille à tous les joueurs. Cet exemple simple couvre le fonctionnement complet d’un jeu au tour par tour avec une seule autorité. Il est conçu pour un monde. Tous les appels du script sont aussi disponibles pour les props, mais un plateau de jeu partagé a sa place dans le monde.
 
-## Configuration de la scène
+## Configuration de la scène [#scene-setup]
 
 Créez un Canvas dans le monde et disposez-y neuf boutons en grille de 3×3. Dans la liste On Click () de chaque bouton, configurez un appel à `OnCellClicked(int)` sur le composant `TurnBasedGame` et saisissez un argument entier statique, de `0` pour la case en haut à gauche à `8` pour celle en bas à droite.
 
 Ajoutez un enfant doté d’un composant `TextMeshProUGUI` à chaque case, placez le composant `TurnBasedGame` sur un GameObject du monde et renseignez son tableau `Cell Labels` dans l’ordre des indices 0 à 8. Ajoutez un libellé `statusLabel` (TMP) pour indiquer le tour en cours et le vainqueur, ainsi qu’un bouton Reset relié à `OnResetClicked`. Les deux méthodes appelées par les boutons sont `public` et portent l’attribut `[ExternallyVisible]`.
 
-## Protocole des messages
+## Protocole des messages [#message-protocol]
 
 ```text
 MSG_MOVE  = 1   [1 byte tag][4 bytes cellIdx]
@@ -24,7 +24,7 @@ MSG_RESET = 3   [1 byte tag]
 
 Tous les messages utilisent `SendType.Reliable`. Les autres joueurs envoient leurs coups et leurs demandes de réinitialisation uniquement au joueur qui fait autorité (`new short[] { owner.GetNetworkId() }`, où `owner` est le résultat de `GetAuthority()`). Ce dernier diffuse les instantanés de l’état à tous les joueurs (`playerIds: null`). Chaque message est préparé avec un `BufferWriter` et lu avec un `BufferReader`.
 
-## Traitement des coups par l’autorité
+## Traitement des coups par l’autorité [#the-authority-loop]
 
 ```mermaid
 sequenceDiagram
@@ -39,7 +39,7 @@ sequenceDiagram
 
 Les autres joueurs ne peuvent pas modifier leur grille locale en cliquant sur une case. Seul le joueur qui fait autorité peut modifier directement la grille. Chez les autres joueurs, elle change à la réception d’un `MSG_STATE` envoyé par celui-ci. La partie reste ainsi cohérente même si l’affichage d’un autre joueur a une image de retard.
 
-## Choix de conception
+## Choix de conception [#design-notes]
 
 Seul le joueur qui fait autorité peut modifier l’état partagé. Dans la version actuelle du jeu, `Networking.GetInstanceOwner()` est une implémentation provisoire qui ne renvoie aucun joueur réel et ne peut donc pas servir à désigner l’autorité. Chaque client exécute `GetAuthority()`, qui sélectionne le joueur ayant le plus petit identifiant réseau parmi ceux renvoyés par `Player.GetAllPlayers()`. Les identifiants réseau sont attribués par le serveur et ont la même valeur sur tous les clients. Chaque client désigne donc le même joueur. Les méthodes qui modifient la grille (`ApplyMove`, `ResetLocal`) sont uniquement appelées dans une branche où `IsAuthority()` est vrai ou lors du traitement d’un message reçu par le joueur qui fait autorité. Dans `OnCellClicked`, le tableau `board[]` n’est modifié directement que si ce joueur est à l’origine du clic. Réservez cet accès direct à ses propres clics.
 
@@ -51,7 +51,7 @@ Un message `MSG_STATE` est envoyé à chaque coup valide plutôt qu’à chaque 
 
 Unity n’affiche pas les champs privés marqués `[WasmSerialized]`. La grille est donc vide à chaque chargement. Pour définir une position de test dans la fenêtre Inspector, déclarez le tableau sous la forme `[SerializeField] private byte[] board = new byte[9];`.
 
-## Tests en jeu
+## Tests en jeu [#test-it]
 
 La partie nécessite deux joueurs. Envoyez le monde et rejoignez la même instance depuis deux clients (avec un autre joueur ou un second compte). Build & Test ne charge le monde que sur le client local.
 
@@ -60,11 +60,11 @@ La partie nécessite deux joueurs. Envoyez le monde et rejoignez la même instan
 3. Complétez un alignement pour afficher le message de victoire, puis appuyez sur Reset.
 4. Faites rejoindre l’instance à un autre client en cours de partie. Sa grille affiche l’état actuel dès que sa copie du monde est prête.
 
-## Validateur
+## Validateur [#validator]
 
 Collez `TurnBasedGame.cs` dans le [validateur](../../validator.mdx) en sélectionnant le contexte **World**. Le script définit les événements de jeu `OnPlayerJoined` et `OnPlayerLeft`.
 
-## Pistes d’extension
+## Pistes d’extension [#extending-it]
 
 | Extension | Idée |
 | --- | --- |
@@ -74,7 +74,7 @@ Collez `TurnBasedGame.cs` dans le [validateur](../../validator.mdx) en sélectio
 | Gestion des déconnexions | Si X quitte l’instance en cours de partie, attribuez son rôle au joueur suivant dans la file d’attente et diffusez le nouvel état. |
 | Temps limité par tour | Le joueur qui fait autorité impose une limite de 30 secondes par tour. Le joueur dont c’est le tour perd par forfait s’il ne joue pas dans le délai imparti. |
 
-## Code source complet
+## Code source complet [#full-source]
 
 Le script est aussi disponible en téléchargement à l’adresse [/assets/examples/world/TurnBasedGame.cs](/assets/examples/world/TurnBasedGame.cs).
 
@@ -323,6 +323,6 @@ public partial class TurnBasedGame : WasmBehaviour
 }
 ```
 
-## Ressources connexes
+## Ressources connexes [#related]
 
 La page [Réseau](../../networking.md) décrit comment confier l’autorité au joueur dont l’identifiant réseau est le plus petit. La section [Événements des joueurs](../../events.md#player-events) répertorie `OnPlayerJoined` et `OnPlayerLeft`. Pour un exemple de synchronisation plus simple, limité à une seule valeur, consultez le [compteur synchronisé sur le réseau (exemple 06)](../06-networked-counter.md).

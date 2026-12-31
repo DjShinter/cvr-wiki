@@ -11,7 +11,7 @@ Uppgifterna kommer från den aktuella spelbuilden, som körs med Unity 6000.3.26
 
 Sökverktyget kräver JavaScript. Utan JavaScript finns [typreferensen](/wasm/api/types/) med en sida per typ (till exempel [Physics](/wasm/api/types/unityengine/physics/), med samtliga överlagringar av `Raycast`, `SphereCast` och `OverlapSphere`) samt JSON-filen på `/assets/wasm-api.json`. För arbete med enbart props finns en kortare översikt i [guiden till propskript](../prop-scripting.md).
 
-## Etiketternas betydelse
+## Etiketternas betydelse [#how-to-read-the-badges]
 
 | Etikett | Betydelse |
 | --- | --- |
@@ -29,7 +29,7 @@ Listan över tillåtna komponenter anger för vilka innehållstyper (avatar, pro
 
 <BindingsExplorer />
 
-## Antal per modul
+## Antal per modul [#counts-by-module]
 
 | Modul | Typer | Medlemmar | Medlemmar enbart för världar |
 | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ Uppräkningstyper listas inte eftersom de överförs som vanliga tal. Alla uppr�
 
 Nästlade typer skrivs med punkt precis som i C# (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). I spelets felmeddelanden används understreck, som i `ParticleSystem_MainModule_get_duration_1`.
 
-## Typer enbart för världar
+## Typer enbart för världar [#world-only-types]
 
 Samtliga medlemmar i dessa typer fungerar bara i världsskript. I props och avatarer har anropen ingen effekt.
 
@@ -68,10 +68,10 @@ Samtliga medlemmar i dessa typer fungerar bara i världsskript. I props och avat
 
 Även många gemensamma typer har medlemmar som bara fungerar i världar. Dit hör objektkonstruktorer (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, alla överlagringar av `new Texture2D` utom den med åtta argument), gemensamt tillstånd som `Physics.gravity` och skrivmetoderna i `RenderSettings`, skrivmetoderna för `AudioSource.priority` och `spatialize`, direkt rendering (`Camera.Render`, metoderna för kommandobuffertar, konstruktorerna för `RenderParams`) samt bakning av NavMesh. Konstruktorer som skapar värden, såsom `new MaterialPropertyBlock()`, `new Keyframe(...)` och `new Gradient()`, fungerar i props, liksom `new PhysicMaterial()`. `Graphics` och `RenderParams` fungerar också bara i världar, med undantag för överlagringen av `Graphics.DrawMeshInstanced` med tolv argument och `RenderParams.lightProbeProxyVolume`, som också kan användas i props (se [namn i Unity 2022](unity-surface.md#unity-2022-names)). Filtret "World-only members only" i sökverktyget visar samtliga medlemmar som bara fungerar i världar.
 
-## ChilloutVR-typer
+## ChilloutVR-typer [#chilloutvr-types]
 
 Raderna för CVR omfattar ChilloutVR:s API: `CVR.Player`, `CVR.LocalPlayer` och dess `CharacterController`, `CVR.Avatar`, `CVR.AvatarPoint`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, samt `FileStorage`, `WorldPermissions`, `WasmUtils` (C#-namnrymden `WasmScripting`) och `Networking` (`WasmScripting` i Unity, `CVR` i builden), som också listas under CVR. Under `WasmUtils` listas även `IsDestroyed`, `AddWasmBehaviour` och `CrashVM`. Metoden `IsDestroyed` nås via `obj.IsDestroyed()` och `CrashVM` via `CVR.CVRUtils.CrashVM()`, som stoppar alla skript i den egna världen eller i den aktuella kopian av propen eller avataren på klienten tills innehållet läses in på nytt. `AddWasmBehaviour` används av `GameObject.AddComponent<T>()` när `T` är en egen skriptkomponent. Även där etiketten visar Works kastar anropet ett undantag i varje innehållstyp i den aktuella spelbuilden (det fungerar bara i CCK:s testläge i Unity). Lägg i stället skriptet på objektet i Unity och aktivera det med `enabled`, enligt [API:er som saknas](not-exposed.md#in-the-module-but-not-callable). Hjälpklasser som aldrig anropar spelet, såsom `CVRInput`, `BufferWriter` och `BufferReader`, listas inte. [CVR:s API](cvr-bindings.md) beskriver hela gränssnittet.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 [Tillgängliga delar av UnityEngine](unity-surface.md) beskriver medlemmar som bara fungerar i världar, begränsningar och namn i Unity 2022. [API:er som saknas](not-exposed.md) beskriver vad som saknas och vilka alternativ som finns. [Skriptvalideraren](../validator.mdx) kontrollerar ett helt skript mot bindningsöversikten.

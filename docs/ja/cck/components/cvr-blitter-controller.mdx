@@ -9,13 +9,13 @@ sourceHash: "6c403cd4f86a"
 
 <Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
 |---------------|--------------------|-------------|
 | `cvrBlitters` | `List<CVRBlitter>` | 実行する CVR Blitter を実行順に指定します。空の項目はスキップされます。 |
 
-## 動作
+## 動作 [#behaviour]
 
 コントローラーのゲームオブジェクトが初めてアクティブになると、リストに登録した CVR Blitter は単独では実行されなくなります。以降はコントローラーが有効な間、毎フレーム、メインカメラの描画直前にリストの順に実行されます。コントローラーを無効にすると、登録したすべての CVR Blitter の処理が停止します。
 
@@ -23,6 +23,6 @@ sourceHash: "6c403cd4f86a"
 
 [CVR Material Data Provider](cvr-material-data-provider) など、ほかの描画コンポーネントも含めて実行順を指定する場合は、[CVR Render Controller](cvr-render-controller) を使います。
 
-## 関連ページ
+## 関連ページ [#related]
 
 [CVR Blitter](cvr-blitter)、[CVR Render Controller](cvr-render-controller)、[CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) も参照できます。

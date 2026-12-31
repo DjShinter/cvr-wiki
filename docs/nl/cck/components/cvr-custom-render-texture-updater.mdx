@@ -9,7 +9,7 @@ Deze component roept [`Update()`](https://docs.unity3d.com/ScriptReference/Custo
 
 <Badge text="Toegestaan voor avatars, props en werelden" variant="success" />
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Beschrijving |
 |---|---|---|
@@ -20,10 +20,10 @@ Bij een positieve `updatePeriod` werkt de component de textuur hoogstens eenmaal
 
 Als het contentfilter van een speler camera's op een avatar of prop blokkeert, verwijdert het spel deze component voor die speler.
 
-## Kopieën van rendertexturen
+## Kopieën van rendertexturen [#copied-render-textures]
 
 Bij het laden van een avatar of prop krijgt elke kopie een eigen exemplaar van de Custom Render Texture. Twee spelers met dezelfde avatar delen daardoor geen textuur. Ook de materialen voor het bijwerken en initialiseren van de textuur worden gekopieerd als ze naar een rendertextuur verwijzen. De materiaalkopieën verwijzen dan naar de rendertexturen van deze specifieke avatar of prop in plaats van naar de gedeelde oorspronkelijke texturen. Het spel zet een textuur die op Realtime staat over naar OnDemand en werkt die bij volgens de eigen Update Period van de textuur zolang het hoofdobject van de avatar of prop actief is. Als het hoofdobject inactief is, worden de updates gepauzeerd. Latere wijzigingen van `updateMode` of `updatePeriod` op die kopie vanuit een script stoppen de updates niet en veranderen het interval niet.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [CVR Blitter](cvr-blitter) en [CVR Global Shader Updater](cvr-global-shader-updater).

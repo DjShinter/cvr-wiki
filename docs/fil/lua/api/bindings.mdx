@@ -105,7 +105,7 @@ Sa bawat GameObject at karamihan sa mga component, puwedeng maghanap ng componen
 
 Opsyonal ang `includeInactive`. Sa component, `false` ang default na value nito. Sa GameObject, ang default para sa `GetComponentInChildren` at `GetComponentInParent` ay `true`, at `false` para sa mga method na nagbabalik ng maraming tugma. Kung walang type na tumutugma sa pangalan, isinusulat sa log ng script ang warning na `Type <name> not found in game.` at nagbabalik ng `nil` o walang lamang array. May pagbubukod para sa `GetComponentInChildren` sa GameObject. Naglalabas ito ng error nang walang isinusulat sa log, kaya suriin ang mga pangalang ipinapasa rito. Kapag walang nahanap sa GameObject, walang lamang object ang ibinabalik sa halip na `nil`. Katumbas ito ng `nil` kapag inihambing gamit ang `==` ngunit itinuturing na true sa `if`, kaya suriin ang resulta gamit ang `IsValid(...)`. Kung walang suporta sa Lua ang type ng component, `nil` ang ibinabalik. Gumagana ang paghahanap sa anumang object na maa-access ng script, ngunit kadalasan ay read-only ang mga component na nahanap sa labas ng sariling content ng script. Malaki ang gastos sa pagproseso ng mga paghahanap na ito, kaya hanapin nang isang beses ang component at itago ang reference. Makikita ang paggamit ng bawat method sa snippet na [Paghahanap ng mga component](../recipes/getting-components).
 
-## `System`
+## `System` [#system]
 
 ```lua
 System = require("System")
@@ -113,7 +113,7 @@ System = require("System")
 
 Nasa module ang `System.ValueType`, ang base ng mga .NET value type. Wala itong sariling member at naroon ito upang maipasa ang mga Unity struct sa pagitan ng Lua at ng laro. Hindi kailangang i-load ang module sa karamihan ng mga script.
 
-## `CVR`
+## `CVR` [#cvr]
 
 ```lua
 CVR = require("CVR")
@@ -128,7 +128,7 @@ CVR = require("CVR")
 
 Bumubuo ng layer mask mula sa `CVR.CVRLayers` ang halimbawang [Raycast mula sa viewpoint](../examples/viewpoint-raycast).
 
-## `TextMeshPro`
+## `TextMeshPro` [#textmeshpro]
 
 ```lua
 TMP = require("TextMeshPro")

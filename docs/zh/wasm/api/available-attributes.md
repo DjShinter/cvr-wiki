@@ -8,7 +8,7 @@ sourceHash: "34a4c0f9f1b7"
 
 WASM 脚本中的特性决定两件事：Inspector 中设置的哪些字段值会传入游戏中的脚本，以及按钮或其他 UnityEvent 可以调用哪些方法。CVR 添加的 `[WasmSerialized]`、`[NonWasmSerialized]` 和 `[ExternallyVisible]` 均位于 `WasmScripting` 命名空间中。部分 Unity 特性也能使用，但有几个常用特性会导致构建失败。
 
-## 传入脚本的字段
+## 传入脚本的字段 [#which-fields-reach-your-script]
 
 Inspector 中设置的值会在构建时保存，并在 `Awake` 运行前赋给相应的字段。以下字段会参与保存：
 
@@ -30,7 +30,7 @@ Inspector 中设置的值会在构建时保存，并在 `Awake` 运行前赋给�
 
 `[WasmSerialized]` 的注释将 `IList` 和 `IDictionary` 列为默认保存的类型。在当前 CCK 中，`List<T>` 字段会保存，但声明为 `IList<T>` 等接口类型的字段以及所有字典都会被跳过。详情见[序列化](../serialization.md)。
 
-## CVR 特性
+## CVR 特性 [#cvr-attributes]
 
 | 特性 | 适用对象 | 用途 |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Inspector 中设置的值会在构建时保存，并在 `Awake` 运行前赋给�
 | `[NonWasmSerialized]` | 字段 | 跳过公共字段 |
 | `[ExternallyVisible]` | 方法 | 允许按钮的 `onClick` 等 UnityEvent 按名称调用方法 |
 
-### 类上的 `[WasmSerialized]`
+### 类上的 `[WasmSerialized]` [#wasmserialized-on-a-class]
 
 用作字段类型的类必须标记 `[WasmSerialized]` 或 `[Serializable]`，并声明为 `partial`，因为 CCK 会向类本身添加保存字段值的代码。如果没有声明 `partial`，只要字段有值，CCK 就会在构建时抛出 `InvalidCastException`。此外，Unity 会为 Inspector 中显示的每个 `[Serializable]` 字段填充值。需要在 Inspector 中编辑这些值时，添加 `[Serializable]`，因为 Unity 在这里仅显示标记了 `[Serializable]` 的类。
 
@@ -78,17 +78,17 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-### `[ExternallyVisible]`
+### `[ExternallyVisible]` [#externallyvisible]
 
 UnityEvent 调用的每个方法都需要此特性，包括 `Button.onClick`、`Toggle.onValueChanged`、`Slider.onValueChanged` 和内容中其他 UnityEvent 的持久化监听器。构建时，无论方法是否有此特性，CCK 都会重新绑定监听器，使其按名称调用方法。但在游戏中，只有标记了此特性的方法才能按名称找到。缺少此特性时，Inspector 中的按钮看起来已绑定方法，但按下后不会执行任何操作，也不会报错。[Unity 事件重新绑定](../unity-events-rewiring.md)列出了方法可以接收的实参类型。
 
 Unity 消息（`Start`、`Update`、`OnTriggerEnter` 等）、CVR 事件（`OnPlayerJoined`、`OnInputReady` 等）、通过委托订阅的事件（如 `Networking.OnReceiveMessage`），以及自定义脚本行为之间的调用都不需要此特性。
 
-### `[WasmRuntimeInitializeOnLoadMethod]`
+### `[WasmRuntimeInitializeOnLoadMethod]` [#wasmruntimeinitializeonloadmethod]
 
 CCK 供 Unity 使用的 API 中将此特性声明为占位特性，没有任何代码读取它，WASM 构建所用的 API 也没有它。因此，使用此特性的脚本会因 CS0246 错误而构建失败。
 
-## Unity 特性
+## Unity 特性 [#unity-attributes]
 
 | 特性 | 在 WASM 脚本中的效果 |
 | --- | --- |
@@ -103,6 +103,6 @@ CCK 供 Unity 使用的 API 中将此特性声明为占位特性，没有任何�
 
 如果一个脚本行为必须先于另一个运行，可从前者调用后者，以确保顺序。例如，让一个脚本行为的 `Update` 调用另一个脚本行为的方法。
 
-## 相关页面
+## 相关页面 [#related]
 
 [序列化](../serialization.md)介绍哪些值会保存以及保存的时机，[Unity 事件重新绑定](../unity-events-rewiring.md)说明为何需要 `[ExternallyVisible]`，[脚本编写](../authoring.md)介绍这些特性在编写流程中的用途。

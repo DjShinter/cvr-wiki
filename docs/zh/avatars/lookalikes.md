@@ -8,7 +8,7 @@ sourceHash: "43b9e84eaffb"
 
 Lookalike 是 ChilloutVR 服务器为已上传的 avatar 制作的轻量副本。其他玩家的客户端在未显示原 avatar 时，会用它代替原 avatar，例如下载期间、因距离而隐藏时、被内容过滤器屏蔽时，或没有适用于观看者平台的版本时。Unity 中无需为此进行设置，但可以决定其他玩家能否获得 Lookalike，因此有必要了解它能呈现哪些效果，以及有哪些限制。
 
-## Lookalike 的构成
+## Lookalike 的构成 [#what-a-lookalike-is]
 
 CCK 4.0.3-Preview.2 中没有 Lookalike 组件或设置，服务器会根据上传的内容制作 Lookalike。佩戴 avatar 时，可能显示其 Lookalike 的观看者客户端会像下载其他内容一样下载它，以便在不显示原 avatar 时使用。即使 avatar 超出观看者设定的大小限制，观看者也会下载 Lookalike，因为限制只适用于原 avatar。
 
@@ -16,7 +16,7 @@ Lookalike 最多有三个细节层级，每个层级包含一个网格和一张�
 
 游戏使用自带的着色器绘制 Lookalike，不使用原 avatar 的材质。世界中的灯光和光照探针可对其照明，反射探针则不参与。在 PC 上，最高细节层级使用完整的着色效果，并投射和接收实时阴影。其余两个层级以及 Android 上的所有层级均使用逐顶点光照，无阴影。其他玩家的 Lookalike 和原 avatar 一样，绘制在 `PlayerNetwork` 层（10）上，所以能显示其他玩家的镜子和摄像机也能显示 Lookalike。
 
-## 其他玩家看到的形象
+## 其他玩家看到的形象 [#when-other-players-see-it]
 
 观看者的客户端对每位未显示原 avatar 的其他玩家，从三种形象中选择一种：该玩家的 Lookalike、备用形象或通用替代模型。备用形象是游戏内置的替代形象，使用该玩家设定的主色和辅色着色，动作方式与 Lookalike 相同。
 
@@ -42,7 +42,7 @@ Lookalike 最多有三个细节层级，每个层级包含一个网格和一张�
 
 如果佩戴 avatar 后，其 Lookalike 才变得可用，观看者会在服务器发送 Lookalike 后立即切换。观看者的剔除设置隐藏该玩家时，客户端还会暂缓下载原 avatar，因此会继续显示 Lookalike，直到玩家重新进入显示范围。
 
-## 动作表现
+## 动作表现 [#how-it-moves]
 
 Lookalike 每帧根据佩戴者的网络 IK 更新姿势。其人形骨骼（包括手指）跟随观看者客户端接收到的佩戴者姿势，髋部也跟随网络同步的姿势，但佩戴者客户端刚更换形象后的短暂时间内，髋部会保持静止位置。人形骨架之外的骨骼（头发、尾巴、耳朵、裙摆、配饰）保持静止姿势。
 
@@ -52,7 +52,7 @@ Lookalike 的手指通过网络 IK 复制原 avatar 的手指姿势，因此手�
 
 Lookalike 的大小随佩戴者当前的双眼高度变化，因此通用缩放也会作用于它。由通用 avatar 制作的 Lookalike 是按佩戴者高度缩放的静态模型。显示 Lookalike 时，佩戴者的头顶名牌位于其头部上方，语音发声位置和视点均跟随其头部。
 
-## 细节层级
+## 细节层级 [#detail-levels]
 
 观看者看到的细节层级取决于 Lookalike 在屏幕上呈现的高度，即从参与剔除判定且距离最近的摄像机观察时，其完整高度所占屏幕高度的比例（参见[参与判定的摄像机](/avatars/scaling-and-culling#cameras-that-count)）。
 
@@ -67,7 +67,7 @@ Lookalike 的大小随佩戴者当前的双眼高度变化，因此通用缩放�
 
 游戏先加载两个较低的细节层级，只有 Lookalike 在屏幕上足够大时才加载最高细节层级，并在最后一次需要该层级约 10 秒后将其释放。因此走近 Lookalike 时，可能需要稍等片刻才能看到清晰的形象。在人数较多的实例中，新的 Lookalike 也可能需要几帧才能显示。
 
-## 内容标签与过滤器
+## 内容标签与过滤器 [#content-tags-and-filters]
 
 只有在观看者未显示原 avatar 的所有原因均属于以下情况时，其客户端才会使用 Lookalike：avatar 仍在加载或被 Avatar Distance Disabling 隐藏、Show Avatars for 设置、下载或解压后的大小限制、Flashing Effects、Screen Effects 或 Jumpscare 标签过滤器、上传的内容不兼容或仍在处理、使用 Build & Test avatar 或预览 Lookalike，以及 Force Lookalike。此外，观看者的 Show Lookalikes for 设置必须包含佩戴者，除非观看者已为该玩家强制启用 Lookalike。
 
@@ -75,7 +75,7 @@ Lookalike 的大小随佩戴者当前的双眼高度变化，因此通用缩放�
 
 官方 Lookalike 文档称，屏蔽任一内容标签都会隐藏 Lookalike。当前游戏版本中，Explicit、Suggestive、Violence、Gore 和 Horror 符合这一描述，但观看者屏蔽 Flashing Effects、Screen Effects 或 Jumpscare 后仍可看到 Lookalike。完整的过滤检查顺序见[内容过滤](/cck/content-filtering#mature-content-and-content-tags)。
 
-## 玩家端设置
+## 玩家端设置 [#what-players-choose]
 
 | 选项 | 位置 | 作用 |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ Lookalike 的大小随佩戴者当前的双眼高度变化，因此通用缩放�
 
 Force Lookalike 始终显示该玩家的 Lookalike，名牌状态为 Lookalike，即使 Show Lookalikes for 设置未包含该玩家，本地客户端也不会下载其原 avatar。唯一的例外是成人内容：如果 avatar 带有 `Explicit` 或 `Gore` 标签，且观看者关闭了成人内容显示，则状态为 Mature。此时只有所有者标记此次烘焙不含原 avatar 的任何标签内容，且观看者的 Show Lookalikes for 设置包含佩戴者，才会显示 Lookalike，否则显示备用形象。Force Hide 会显示备用形象，状态为 Self Moderation。Force Show 则在 avatar 加载完成后显示 Shown 状态。
 
-## 头顶名牌状态
+## 头顶名牌状态 [#the-nameplate-status]
 
 玩家的 avatar 未显示的原因及加载进度会以简短的状态文字显示在其头顶名牌上。只有名牌本身可见时才会显示状态文字，即玩家必须处于视野内且距离不超过 25 m。已加载的 avatar 因距离被隐藏时，名牌上不会显示状态，除非观看者强制显示了该玩家（Shown），或替代显示的 Lookalike 仍在加载（Loading）。下表中的状态文字与游戏中的原文一致。
 
@@ -113,7 +113,7 @@ Force Lookalike 始终显示该玩家的 Lookalike，名牌状态为 Lookalike�
 
 存在多个原因时，状态会按 Self Moderation、Visibility、上表中的标签顺序显示第一个原因，并追加 ` +`，例如 `Visibility +`。
 
-## Lookalike 所有者设置
+## Lookalike 所有者设置 [#your-lookalike-settings]
 
 自己上传的 avatar 的详情页面中有 Lookalike 面板，其他人上传的 avatar 没有该面板。面板以静止姿势显示 Lookalike，采用游戏在约 5 秒内能够加载的最高细节层级，可通过拖动旋转预览。面板有两个开关，其设置针对该 avatar 保存在 ChilloutVR 服务器上。下表采用官方文档中的选项名称。
 
@@ -133,7 +133,7 @@ Force Lookalike 始终显示该玩家的 Lookalike，名牌状态为 Lookalike�
 
 游戏内无法请求重新烘焙。服务器如何烘焙 Lookalike、如何在 Community Hub 上申请重新烘焙，以及哪些材质的烘焙效果较差，见官方 [Lookalike](https://docs.chilloutvr.net/cck/avatar/lookalikes/) 文档。
 
-## 佩戴自己的 Lookalike
+## 佩戴自己的 Lookalike [#wearing-your-lookalike]
 
 面板中的 Wear Lookalike 可让本地玩家佩戴该 avatar 的 Lookalike，仅在本地客户端生效，以便在镜子中观察形象并测试动作。使用此功能前，必须佩戴已上传且加载完成的 avatar。游戏会重新获取 Lookalike 设置，等待最高细节层级加载（最多 5 秒），随后将 avatar 替换为 Lookalike，由本地玩家的 IK 驱动人形骨架（通用 avatar 的 Lookalike 则以静态模型佩戴），并显示“Wearing lookalike locally”。
 
@@ -147,25 +147,25 @@ Force Lookalike 始终显示该玩家的 Lookalike，名牌状态为 Lookalike�
 
 预览期间，其他玩家会将佩戴者视为本地测试中的玩家，看到以佩戴者的玩家颜色着色的备用形象，状态为 Incompatible，且不会收到任何 avatar 设置。选择 Reload Avatar 会重新加载预览前佩戴的 avatar 并结束预览，切换 avatar 也会结束预览。
 
-## 本地 avatar 加载期间的形象
+## 本地 avatar 加载期间的形象 [#your-own-avatar-while-it-loads]
 
 下载和加载本地 avatar 期间，本地玩家佩戴以玩家颜色着色的全息备用形象，由本地 IK 驱动人形骨架，切换时保留玩家选定的高度。本地头顶名牌会显示 Queued、Downloading N% 和 Loading 状态。除登录房间这一例外外，只要 avatar 在本地客户端无法加载或被屏蔽，无论原因是什么，本地玩家都会佩戴红色全息备用形象。登录房间内使用普通的备用形象，状态为 Not logged in。本地客户端不会根据自身的大小限制检查本地 avatar。
 
 在桌面模式下，佩戴加载期间的备用形象时，视野会保留相对于原视点的偏移量，待新 avatar 加载完成后再平滑过渡到新 avatar 的视点。
 
-## 烘焙能够呈现的效果
+## 烘焙能够呈现的效果 [#what-a-bake-can-show]
 
 Lookalike 的外观完全取决于烘焙结果，每个细节层级只有一张纹理，使用游戏自带的着色器绘制。凡是依赖原 avatar 在运行时使用的着色器、Blend Shape 或动画的效果，均无法在 Lookalike 上呈现，粒子和脚本绘制的内容也无法呈现。通用 avatar 同样会获得 Lookalike，其 Lookalike 为静态模型。
 
 标签开关按每次烘焙分别保存，因此只适用于面板中查看的那次烘焙。Lookalike 缺失、不可用或损坏时，会改为显示备用形象。如果 avatar 没有适用于观看者平台的版本，只要 Lookalike 可用，观看者仍然可以看到它。
 
-## 指针、高亮与脚本
+## 指针、高亮与脚本 [#pointers-highlighting-and-scripts]
 
 当本地客户端将其他玩家显示为 Lookalike 或备用形象时，该玩家原 avatar 的碰撞体、指针和接触检测组件均不存在于本地，游戏也不会为替代形象添加这些组件。仅保留玩家胶囊体，因此在原 avatar 显示之前，该玩家的手和头部无法在本地客户端激活触发器或接触检测。加载本地 avatar 时佩戴的备用形象采用人形骨架，并且会获得游戏自动生成的接触检测组件。
 
 对于 avatar 尚未在当前客户端加载的玩家，脚本无法获取其 avatar。avatar 仍在加载、等待佩戴者、被屏蔽或过滤、被强制显示为 Lookalike，或因隐藏时间过长而卸载时，WASM 的 `Player.GetWornAvatar()` 返回 `null`。如果玩家仅因距离或显示优先级而被隐藏并显示为 Lookalike，在原 avatar 卸载之前，该方法仍会返回原 avatar，但其根对象处于非活动状态（参见 [Animator 参数](/avatars/animator-parameters#scripting-view)）。Lua 的 avatar 加载和清除事件只会针对原 avatar 触发，Lookalike 和备用形象均不会触发这些事件。显示远端玩家的 Lookalike 时，该玩家的视点和语音点（WASM 的 `Player.GetViewPoint()` 和 `GetVoicePoint()`）均跟随 Lookalike 的头部。
 
-## 日志消息
+## 日志消息 [#log-lines]
 
 `Player.log`（参见[游戏日志](/logs/)）中的以下日志可用于排查 Lookalike 无法显示或佩戴的原因。
 
@@ -178,7 +178,7 @@ Lookalike 的外观完全取决于烘焙结果，每个细节层级只有一张�
 | `Could not display lookalike: <reason>` | Lookalike 面板中的预览失败。 |
 | `Avatar announced for <name>: reason ..., avatar <id>, number <n>, failed job <id>` | 服务器通知客户端某个 avatar 处理失败。报告问题时附上任务 ID。 |
 
-## 测试方法
+## 测试方法 [#testing]
 
 1. 打开自己上传的 avatar 的详情页面，进入 Lookalike 面板并旋转预览，检查烘焙结果。
 2. 按下 Wear Lookalike，在镜子前活动身体，观察 Lookalike 各部位的弯曲效果。
@@ -186,6 +186,6 @@ Lookalike 的外观完全取决于烘焙结果，每个细节层级只有一张�
 4. 如果 avatar 带有内容标签，使用屏蔽这些标签的账号，分别在更改标签开关前后进行检查。保存的变更只有在佩戴者切换 avatar 或重新加入实例后才会传给其他玩家。
 5. 将 Avatar Visibility 恢复为 Use Content Filter。
 
-## 相关文档
+## 相关文档 [#related]
 
 [缩放与剔除](/avatars/scaling-and-culling)介绍距离隐藏和通用 avatar，[内容过滤](/cck/content-filtering)介绍过滤器及其检查顺序，[测试与性能工具](/cck/testing-and-performance#local-test-avatars-and-other-players)介绍测试期间其他玩家看到的形象。

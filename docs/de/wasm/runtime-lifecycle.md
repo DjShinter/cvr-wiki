@@ -8,7 +8,7 @@ sourceHash: "1db24a98b7f5"
 
 Ein WASM-Skript folgt der aus Unity bekannten Reihenfolge (`Awake`, `OnEnable`, `Start`, anschließend die Frame-Ereignisse). Zuvor werden in einigen zusätzlichen Schritten die Inspector-Werte übernommen. Weltskripte laufen auf allen Clients, Avatar- und Prop-Skripte jedoch nur auf Clients, deren Inhaltsfilter Scripts die Ausführung erlaubt. Der folgende Ablauf beschreibt den Lebenszyklus eines Skripts vom Laden bis zum Entfernen sowie die Testmöglichkeiten.
 
-## Start der Skripte
+## Start der Skripte [#when-your-scripts-start]
 
 | Inhalt | Start des Moduls |
 | --- | --- |
@@ -57,7 +57,7 @@ public partial class LifecycleLogger : WasmBehaviour
 }
 ```
 
-## Ereignisse pro Frame
+## Ereignisse pro Frame [#every-frame]
 
 Jedes aktivierte Skript an einem aktiven Objekt erhält die von ihm definierten Frame-Ereignisse.
 
@@ -75,7 +75,7 @@ Spielereignisse wie `OnPlayerJoined`, `OnPropSpawned` oder eine Netzwerknachrich
 
 Innerhalb eines Ereignisses laufen die Skripte in keiner festgelegten Reihenfolge. `[DefaultExecutionOrder]` lässt sich zwar kompilieren, hat im aktuellen CCK aber keine Wirkung (siehe [Ausführungsreihenfolge](events.md#execution-order)).
 
-## Ausführende Clients
+## Ausführende Clients [#who-runs-your-code]
 
 Jeder Client in der Instanz lädt die Welt sowie alle Props und Avatare, die durch die Filter seines Spielers nicht blockiert werden. Weltskripte laufen auf jedem Client. Avatar- und Prop-Skripte werden nur ausgeführt, wenn der Inhaltsfilter Scripts des Spielers dies zulässt. Er lässt sich unter Settings im Tab Content Filters getrennt für Avatare und Props einstellen. Standardmäßig dürfen Skripte des eigenen Avatars und der eigenen Props sowie der Inhalte von Freunden ausgeführt werden. Ist ein Spieler mit dem Avatarträger bzw. dem Spieler, der das Prop gespawnt hat nicht befreundet, erhält sein Client keine Kopie des betreffenden Skripts. Wird die Anzeige eines Avatars über Self Moderation erzwungen, laufen dessen Skripte auf dem Client dieses Spielers unabhängig vom Filter. Bei Props gilt diese Ausnahme nicht. Welten unterliegen keinem solchen Filter.
 
@@ -93,13 +93,13 @@ Bei einem Prop sollte die Skriptkopie des Spielers, der es gespawnt hat, Entsche
 
 Bei einem später beitretenden Spieler wird der Inhalt neu geladen. Seine Kopie beginnt mit Schritt 1 des obigen Ablaufs und den Inspector-Werten, unabhängig vom bereits erreichten Zustand der anderen Clients. Später beitretende Clients sollten daher den aktuellen Zustand beim zuständigen Spieler anfragen. In einer Welt wird `OnPlayerJoined` auch für jeden bereits anwesenden Spieler ausgelöst, weil der Client die Welt vor der Verbindung mit der Instanz lädt. Props und Avatare werden erst geladen, wenn diese Spieler bereits vorhanden sind, und erhalten für sie kein `OnPlayerJoined`. Ihre erste Spielerliste sollte daher aus `Player.GetAllPlayers()` in `Start` aufgebaut werden. In beiden Fällen sind bereits erfasste Spieler zu überspringen.
 
-## Zur Laufzeit erstellte Skripte
+## Zur Laufzeit erstellte Skripte [#scripts-created-while-running]
 
 Ein Weltskript kann mit `Instantiate` Objekte kopieren. Jedes Skript an der Kopie wird neu erstellt und erhält die beim Build gespeicherten Inspector-Werte anstelle der aktuellen Feldwerte des Originals. Anschließend laufen wie bei jedem anderen Skript `Awake`, `OnEnable` und `Start`. Als Vorlage eignet sich ausschließlich ein Objekt im Inhalt selbst, da sich Prefab-Assets aus dem Projekt nicht verwenden lassen.
 
 `gameObject.AddComponent<MyScript>()` mit einer eigenen Skriptklasse löst im aktuellen Spiel-Build in Welt- und Prop-Skripten eine Ausnahme aus (der Aufruf funktioniert nur im Testmodus des CCK im Editor). Stattdessen lässt sich das Skript in Unity als deaktivierte Komponente am Objekt hinzufügen und bei Bedarf aktivieren. Dann läuft `OnEnable`, gefolgt von `Start` vor dem nächsten `Update`.
 
-## Ende der Skriptausführung
+## Ende der Skriptausführung [#when-scripts-stop]
 
 `SetActive(false)` an einem Objekt oder `enabled = false` an einem Skript ruft `OnDisable` auf. Bis zur erneuten Aktivierung erhält das Skript keine Frame-Ereignisse mehr. `Destroy` an einem Objekt des eigenen Inhalts (in Welt- und Prop-Skripten) ruft am Ende des Frames `OnDisable` und `OnDestroy` an dessen Skripten auf.
 
@@ -115,7 +115,7 @@ Unity zerstört daraufhin die Objekte des Inhalts, während das Spiel im selben 
 
 Beim Entladen einer Welt setzt das Spiel auch globale Einstellungen zurück, die Weltskripte geändert haben können, etwa `Time.timeScale`, Schwerkraft, Schatteneinstellungen, globale Shader-Werte und NavMesh-Daten (siehe [Grenzwerte](limits.md#guards)). Beim erneuten Laden der Welt beginnt das Modul wie beim ersten Besuch mit Schritt 1 und den Inspector-Werten. Die Auswahl des Spielers bei der Berechtigungsabfrage der Welt bleibt über mehrere Besuche hinweg erhalten (siehe [Weltberechtigungen](world-permissions.md)).
 
-## Test des Lebenszyklus
+## Test des Lebenszyklus [#testing-the-lifecycle]
 
 Über Build & Test im CCK Control Panel lässt sich eine Welt oder ein Avatar erstellen und auf dem eigenen Client in ChilloutVR laden, wo die tatsächlichen Regeln des Spiels gelten. Da Build & Test im aktuellen Spiel-Build keine Props spawnt, muss ein Prop zum Testen seines Skripts hochgeladen und gespawnt werden. Auch der Testmodus des CCK im Unity-Editor führt die Skripte aus. Er lässt sich im Tab Builder des CCK Control Panels über die kleine Pfeilschaltfläche rechts neben dem Auswahlfeld Selected Content und den Menüpunkt Test in PlayMode starten. Exit PlayMode im selben Menü beendet ihn. Die Ausgaben von `Debug.Log` erscheinen in der Unity-Konsole. Dort laufen jedoch alle Skripte im Besitzerkontext mit vollständigem Zugriff, sodass Zugriffsfehler oder Ausnahmen, die ein Avatarskript im Spiel auslöst, im Editor nicht sichtbar werden.
 
@@ -123,6 +123,6 @@ Beim Entladen einer Welt setzt das Spiel auch globale Einstellungen zurück, die
 
 Das Spiellog muss vor dem Neustart des Spiels gesichert werden, da es bei jedem Start ersetzt wird. Die Seite [Compilerfehler und Debugging](errors-and-debugging.md) beschreibt den Speicherort und die relevanten Logzeilen.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Die Seite [Ereignisse](events.md) enthält alle Ereignisse mit ihren Signaturen. Die Seite [Skriptausführung](architecture.md) erklärt, welche Daten die Skripte gemeinsam nutzen und wie sich Ausnahmen auswirken. Die [Serialisierung](serialization.md) beschreibt, welche Inspector-Werte in die Felder gelangen, und die Seite [Netzwerk](networking.md) erläutert die Synchronisierung zwischen Clients.

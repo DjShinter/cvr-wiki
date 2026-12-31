@@ -8,13 +8,13 @@ sourceHash: "3803cce71134"
 
 W grze w kółko i krzyżyk na planszy 3×3 o rolach decydują identyfikatory sieciowe. Dwaj gracze o najniższych identyfikatorach otrzymują odpowiednio role X i O. Poprawność każdego ruchu sprawdza jeden gracz zarządzający stanem, czyli osoba z najniższym identyfikatorem sieciowym (X, dopóki pozostaje w instancji). Gdy gracz klika pole, jego klient wysyła wiadomość `MSG_MOVE` do gracza zarządzającego stanem, który wykonuje ruch, jeśli jest dozwolony, i rozsyła nowy stan wszystkim uczestnikom. To niewielki, kompletny przykład gry turowej, w której za stan rozgrywki odpowiada jeden gracz. Skrypt jest przeznaczony do świata i korzysta wyłącznie z wywołań dostępnych również w propach, ale wspólna plansza powinna znajdować się w świecie.
 
-## Konfiguracja sceny
+## Konfiguracja sceny [#scene-setup]
 
 Utwórz w świecie obiekt z komponentem Canvas i siatką przycisków 3×3. Na liście On Click () każdego przycisku ustaw wywołanie metody `OnCellClicked(int)` komponentu `TurnBasedGame` ze stałym argumentem całkowitym wpisanym w pozycji listy, od `0` dla lewego górnego pola do `8` dla prawego dolnego.
 
 Do każdego pola dodaj obiekt podrzędny z komponentem `TextMeshProUGUI`, umieść komponent `TurnBasedGame` na obiekcie GameObject w świecie i uzupełnij jego tablicę `Cell Labels` w kolejności od 0 do 8. Dodaj etykietę `statusLabel` (TMP) na komunikaty o tym, czyja jest tura i kto wygrał, oraz przycisk Reset wywołujący `OnResetClicked`. Obie metody są `public` i mają atrybut `[ExternallyVisible]`.
 
-## Protokół wiadomości
+## Protokół wiadomości [#message-protocol]
 
 ```text
 MSG_MOVE  = 1   [1 byte tag][4 bytes cellIdx]
@@ -24,7 +24,7 @@ MSG_RESET = 3   [1 byte tag]
 
 Wszystkie wiadomości korzystają z `SendType.Reliable`. Wiadomości o ruchach i żądania resetu od innych graczy trafiają wyłącznie do gracza zarządzającego stanem (`new short[] { owner.GetNetworkId() }`, gdzie `owner` to wynik `GetAuthority()`). Migawki stanu od tego gracza trafiają do wszystkich (`playerIds: null`). Każdą wiadomość skrypt tworzy za pomocą `BufferWriter` i odczytuje za pomocą `BufferReader`.
 
-## Przebieg aktualizacji planszy
+## Przebieg aktualizacji planszy [#the-authority-loop]
 
 ```mermaid
 sequenceDiagram
@@ -39,7 +39,7 @@ sequenceDiagram
 
 Kliknięcia graczy nie zmieniają bezpośrednio ich lokalnych kopii planszy. Plansza zmienia się wyłącznie za pośrednictwem gracza zarządzającego stanem lub po odebraniu od niego wiadomości `MSG_STATE`. Dzięki temu rozgrywka pozostaje spójna, nawet gdy widok planszy u innego gracza jest opóźniony o jedną klatkę.
 
-## Uwagi projektowe
+## Uwagi projektowe [#design-notes]
 
 Tylko gracz zarządzający stanem może zmieniać wspólny stan gry. Funkcja `Networking.GetInstanceOwner()` nie nadaje się do ustalenia, kto ma pełnić tę rolę, ponieważ w obecnym buildzie gry ma zastępczą implementację i nie zwraca żadnego rzeczywistego gracza. Dlatego każdy klient wywołuje `GetAuthority()`, które wybiera z `Player.GetAllPlayers()` gracza o najniższym identyfikatorze sieciowym. Identyfikatory nadaje serwer i mają one takie same wartości u wszystkich klientów, więc każdy wybiera tego samego gracza. Metody zmieniające planszę (`ApplyMove`, `ResetLocal`) są wywoływane wyłącznie w gałęzi kodu, w której spełniony jest warunek `IsAuthority()`, lub podczas obsługi wiadomości odebranej przez gracza zarządzającego stanem. Metoda `OnCellClicked` zmienia `board[]` bezpośrednio tylko wtedy, gdy pole kliknie właśnie ten gracz. Zachowaj tę możliwość wyłącznie dla niego, ponieważ ta ścieżka służy do obsługi jego własnych kliknięć.
 
@@ -51,7 +51,7 @@ Przy równoczesnych ruchach nie ustalaj ich kolejności według znaczników czas
 
 Unity nie wyświetla pól prywatnych oznaczonych atrybutem `[WasmSerialized]`, więc przy każdym wczytaniu plansza jest pusta. Aby ustawić pozycję testową w panelu Inspector, zadeklaruj pole jako `[SerializeField] private byte[] board = new byte[9];`.
 
-## Testowanie
+## Testowanie [#test-it]
 
 Gra wymaga dwóch graczy, więc prześlij świat i dołącz do tej samej instancji z dwóch klientów (z pomocą drugiego gracza lub drugiego konta). Build & Test wczytuje świat tylko na lokalnym kliencie.
 
@@ -60,11 +60,11 @@ Gra wymaga dwóch graczy, więc prześlij świat i dołącz do tej samej instanc
 3. Ułóż trzy znaki w jednej linii, aby zobaczyć komunikat o zwycięstwie, a następnie naciśnij Reset.
 4. Dołącz z kolejnego klienta w trakcie rozgrywki. Jego plansza wyświetla aktualny stan, gdy tylko wczyta się jego kopia świata.
 
-## Walidator
+## Walidator [#validator]
 
 Wklej zawartość pliku `TurnBasedGame.cs` do [walidatora](../../validator.mdx) i wybierz kontekst **World**. Skrypt definiuje funkcje obsługi zdarzeń gry `OnPlayerJoined` i `OnPlayerLeft`.
 
-## Rozszerzenia
+## Rozszerzenia [#extending-it]
 
 | Rozszerzenie | Pomysł |
 | --- | --- |
@@ -74,7 +74,7 @@ Wklej zawartość pliku `TurnBasedGame.cs` do [walidatora](../../validator.mdx) 
 | Obsługa rozłączenia | Jeśli X opuści instancję w trakcie gry, przydziel jego rolę następnemu graczowi z kolejki i roześlij stan. |
 | Limit czasu na ruch | Gracz zarządzający stanem pilnuje limitu 30 sekund na turę. Gracz, którego tura trwa, przegrywa, jeśli nie wykona ruchu w tym czasie. |
 
-## Pełny kod źródłowy
+## Pełny kod źródłowy [#full-source]
 
 Plik można też pobrać bezpośrednio z [/assets/examples/world/TurnBasedGame.cs](/assets/examples/world/TurnBasedGame.cs).
 
@@ -323,6 +323,6 @@ public partial class TurnBasedGame : WasmBehaviour
 }
 ```
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Strona [Komunikacja sieciowa](../../networking.md) opisuje sposób wyboru gracza zarządzającego stanem na podstawie najniższego identyfikatora sieciowego, a sekcja [zdarzeń gracza](../../events.md#player-events) wymienia `OnPlayerJoined` i `OnPlayerLeft`. Prostszy przykład komunikacji sieciowej, w którym synchronizowana jest jedna wartość, znajduje się na stronie [Przykład 06. Licznik sieciowy](../06-networked-counter.md).

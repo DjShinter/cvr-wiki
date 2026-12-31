@@ -9,7 +9,7 @@ Komponentti kutsuu [`Update()`](https://docs.unity3d.com/ScriptReference/CustomR
 
 <Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Kuvaus |
 |-----------------------|-----------------------|-------------|
@@ -20,10 +20,10 @@ Kun `updatePeriod` on positiivinen, komponentti päivittää tekstuurin enintä�
 
 Jos pelaajan sisältösuodatin estää kamerat kyseisessä avatarissa tai propissa, peli poistaa komponentin kyseisen pelaajan peliasiakkaassa.
 
-## Renderöintitekstuurien kopiot
+## Renderöintitekstuurien kopiot [#copied-render-textures]
 
 Kun avatar tai prop latautuu, kukin kopio saa oman Custom Render Texture -tekstuurinsa. Näin kahden pelaajan sama avatar ei käytä yhtä yhteistä tekstuuria. Myös kopion päivitys- ja alustusmateriaalit kopioidaan, jos ne viittaavat renderöintitekstuuriin. Materiaalit viittaavat tällöin kyseisen kopion omiin renderöintitekstuureihin jaettujen alkuperäisten sijaan. Jos tekstuurin tilaksi on asetettu Realtime, peli vaihtaa sen tilaksi OnDemand ja päivittää tekstuuria sen oman Update Period -asetuksen mukaisin välein niin kauan kuin avatarin tai propin juuriobjekti on aktiivinen. Päivitykset keskeytyvät, kun juuriobjekti ei ole aktiivinen. Jos skripti myöhemmin muuttaa kopion asetusta `updateMode` tai `updatePeriod`, päivitykset jatkuvat entisin välein.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [CVR Blitter](cvr-blitter) ja [CVR Global Shader Updater](cvr-global-shader-updater).

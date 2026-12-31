@@ -8,7 +8,7 @@ sourceHash: "6cbf98fef009"
 
 Bruk `UnityEngine.Camera.main` når du skal sikte fra spillerens synsvinkel eller finne ut hvor spilleren ser. For egne kameraer, for eksempel et overvåkingskamera eller et speilkamera, legger du en `Camera` i innholdet ditt og styrer den med Unity-medlemmene som har bindinger. CCK viser også klassen `CVR.CVRCamera` med `PlayerCamera` og `PortableCamera` i Unity, men skript som bruker klassen, kan ikke bygges.
 
-## Spillerens kamerabilde med Camera.main
+## Spillerens kamerabilde med Camera.main [#the-players-view-cameramain]
 
 `Camera.main` fungerer i verdensskript og propskript og returnerer spillets hovedkamera, som spilleren ser gjennom. Spillet sender sine egne stråler fra skjermposisjoner ut fra dette kameraet. Hver klient får sin egen spillers kamera, så hver kopi av en prop følger synsvinkelen til spilleren på den aktuelle klienten. I avatarskript kaster kallet et unntak, i likhet med alle kall med tilgangskontroll i den gjeldende spillbuilden.
 
@@ -47,13 +47,13 @@ Hver klient flytter proppen foran sin egen spiller, så spillerne ser den på ul
 
 En annen måte å finne ut hvor en spiller ser, er å bruke `Player.GetViewPoint()`. Metoden følger avatarens hodebein i stedet for kameraet og fungerer også for spillere på andre klienter. Bruk helst `Camera.main` når sikteretningen må samsvare med trådkorset i skrivebordsmodus, og synspunktet for andre spillere (se [AvatarPoint](cvr-bindings.md#avatarpoint) og [veiledningen for propskript](../prop-scripting.md)).
 
-## Kameraer i eget innhold
+## Kameraer i eget innhold [#cameras-in-your-own-content]
 
 En `Camera` i verdenen eller proppen din er en del av skriptets eget innhold. Du kan derfor endre kameraets klippeplan, Culling Mask, Clear Flags, synsvinkel og `targetTexture` fra et skript. Dette kan også gjøres i propper. Bare verdensskript kan starte gjengivelsen manuelt. `Camera.Render`, `RenderWithShader`, `RenderToCubemap` og kommandobuffermetodene har ingen virkning i propper (se [Medlemmer bare for verdensskript](unity-surface.md#world-only-members)).
 
 Hvis du vil skjule hodet på den lokale avataren i bildet fra et slikt kamera, kall `LocalPlayer.SetHeadHiddenCamera(camera, true)` (se [LocalPlayer](cvr-bindings.md#localplayer)). Kameraet må ligge i skriptets eget innhold, og kallet fungerer i verdensskript og propskript.
 
-## CVR.CVRCamera i CCK
+## CVR.CVRCamera i CCK [#cvrcvrcamera-in-the-cck]
 
 Versjonen av API-et som CCK bruker i Unity, deklarerer disse typene. De dukker derfor opp i editorens autofullføring.
 
@@ -90,6 +90,6 @@ public enum CVRCameraRenderingMode { Normal, FakeMultiPass, MockHMD }
 
 API-et som skriptet bygges mot, CCK WASM-modul 0.0.86, inneholder ingen av typene, og spillet tilbyr ingen funksjonalitet for dem. Et skript som bruker navnene, kompileres i Unity, men byggingen mislykkes. `CVRCamera.PlayerCamera` gir CS0103 (`The name 'CVRCamera' does not exist in the current context`), en variabel av en av disse typene gir CS0246, og det fullstendige navnet `CVR.CVRCamera` gir CS0234. Bruk `Camera.main` og egne kameraer.
 
-## Relaterte sider
+## Relaterte sider [#related]
 
 Se [CVR-API](cvr-bindings.md), [Bindingsoversikt for UnityEngine](unity-surface.md) og [API-er som ikke er tilgjengelige](not-exposed.md).

@@ -10,7 +10,7 @@ Et propskript kjører på alle klienter som har lastet inn proppen og tillater a
 
 Alt på denne siden er kontrollert mot gjeldende spillbuild (public-scripting 2026-12-31, build 27800895) og CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86). Avatarskript har samme utvalg av kall som propskript, men gjeldende spillbuild gir dem ingen eier. Dermed kaster nesten alle Unity-kall et unntak i en avatar (bare `Debug.Log*`, `Object.ToString` og `Object.GetHashCode` fungerer), og av øvrige kall fungerer bare CVR-lesemetodene, `Networking` og `WasmUtils.GetOwnerContext` (se [Tillatelser](/wasm/permissions/)).
 
-## Proppens eier
+## Proppens eier [#who-owns-a-prop]
 
 `WasmUtils.GetOwnerContext()` angir hvilken eierkontekst hver kopi kjører i.
 
@@ -23,7 +23,7 @@ Alle kopier kjører `Start`, `Update` og de øvrige hendelsene, og hver kopi kan
 
 Eieren fastsettes når en kopi lastes inn, og forblir den samme så lenge kopien kjører. Dette har betydning når spilleren som satte ut proppen, forlater instansen.
 
-## Når spilleren som satte ut proppen, forlater instansen
+## Når spilleren som satte ut proppen, forlater instansen [#when-the-spawner-leaves]
 
 Spillet fjerner en spillers propper når serveren gir beskjed om det. Hvis en prop blir stående etter at spilleren som satte den ut, har forlatt instansen, fortsetter de gjenværende kopiene å kjøre som `Other`. Ingen kopi overtar eierskapet, kode som bare kjøres hos eieren, stopper på alle klienter, og `GetSpawner()` returnerer en spiller som ved sammenligning er lik `null`. Kopiene mottar fortsatt `OnPlayerLeft` for denne spilleren, så bruk hendelsen til å låse proppen i gjeldende tilstand eller skjule kontroller som ikke lenger har noen virkning.
 
@@ -49,7 +49,7 @@ public partial class SpawnerLeft : WasmBehaviour
 }
 ```
 
-## Tilgjengelige kall for propper
+## Tilgjengelige kall for propper [#what-works-in-a-prop]
 
 Lesekall omfatter lesemetoder og andre metoder som ikke endrer tilstanden, og fungerer på alle objekter i scenen unntatt prefab-ressurser. Skrivekall omfatter settere og metoder som endrer tilstanden. De fungerer bare på objekter i skriptets egen prop og kaster unntak på andre objekter. Et kall som er oppført som bare tilgjengelig i verdener, kompileres og lastes inn i en prop, men har ingen virkning. Det returnerer `0`, `false`, en tom verdi eller et objekt som ikke er `null`, men som ikke kan brukes. Selve kallet gir verken unntak eller logglinje. Se de enkelte typesidene i [Typereferanse](/wasm/api/types/) for medlemmer med egne merker.
 
@@ -76,7 +76,7 @@ De overlastede variantene som tar en stråle, fungerer også. Både `Physics.Ray
 
 `Player.GetUserId()` er ikke med i tabellen fordi returverdien avhenger av verdenen. Kallet returnerer faktiske bruker-ID-er først når verdenen har fått tillatelse til å bruke dem. Ellers returnerer det en ID bestående av bare nuller.
 
-## Sikting fra spillerens synspunkt
+## Sikting fra spillerens synspunkt [#aim-from-the-players-view]
 
 På propper returnerer `Camera.main` spillets hovedkamera, som viser scenen fra den lokale spillerens synspunkt. Spillet bruker dette kameraet til å sikte med pekeren i skrivebordsmodus, der kameraets retningsvektor går gjennom trådkorset. Kameraet ligger utenfor proppen, så skriptet kan lese `transform.position` og `transform.forward`, men alle forsøk på å endre kameraet kaster et unntak.
 
@@ -106,7 +106,7 @@ bool GetAim(out Vector3 origin, out Vector3 forward)
 }
 ```
 
-## Knappetrykk i skrivebordsmodus og VR
+## Knappetrykk i skrivebordsmodus og VR [#read-clicks-on-desktop-and-in-vr]
 
 Med spillets standardbindinger i skrivebordsmodus utløser venstre museknapp Interact og høyre museknapp Grab. Disse gir verdier til `CVRInput.InteractRight` og `CVRInput.GripRight` samt bitene `CVRButton.InteractRight` og `CVRButton.GripRight`. I VR kommer verdiene i de samme feltene fra avtrekkeren og grepet på høyre kontroller. Alle skript, også propskript, får nye verdier for `CVRInput` én gang per inndatabilde.
 
@@ -122,7 +122,7 @@ bool rightDown = CVRInput.GetButtonDown(CVRButton.GripRight);
 
 `UnityEngine.Input.GetMouseButton` har ingen virkning i en prop og returnerer alltid `false`.
 
-## Raycast fra en prop
+## Raycast fra en prop [#raycasting-from-a-prop]
 
 Eksemplet samler de ulike delene. Bare kopien hos spilleren som satte ut proppen, håndterer inndata. Siktet følger synspunktet, og skriptet kontrollerer hvert treff før det følger objekthierarkiet videre.
 
@@ -178,13 +178,13 @@ Kontrollen av tilgangsområdet fanger opp spesielle tilfeller. I gjeldende spill
 
 Noen innholdsskapere har meldt om tilgangsfeil ved bruk av Transform på en spiller eller et spillobjekt truffet av en raycast. I gjeldende spillbuild gir lesekall ingen slik feil. Hvis du får feilen, sjekk om kallet var et skrivekall. Et objekt som er ødelagt etter treffet, gir i stedet `NullReferenceException`.
 
-## Synkronisering av tilstand ved vanlig og senere innlasting
+## Synkronisering av tilstand ved vanlig og senere innlasting [#syncing-state-and-late-joiners]
 
 Spillets egen synkronisering av propper er uavhengig av skriptenes nettverkstrafikk og belaster ikke skriptets budsjett. Test med to klienter før du baserer deg på at den overfører bevegelser skriptet utfører. Hvis andre spillere må se hvor proppen er, kan du også sende posisjonen selv med `Networking`.
 
 Annen tilstand som skriptet bestemmer (et valg, en poengsum eller en rekkefølge), forblir på én klient til den sendes med `Networking.SendMessage`. Hver prop som er satt ut har sitt eget budsjett på 8 KB/s ved jevn sending, 32 KB ved en sendetopp og en kø på 256 KB. Meldingene når bare kopiene av akkurat den proppen. Tidligere meldinger sendes ikke på nytt. En klient som laster inn proppen senere, mottar derfor ingenting av det som allerede er sendt. La den nye kopien be spilleren som satte ut proppen, om gjeldende tilstand i `Start`, og la kopien hos denne spilleren ta imot forespørsler og svare avsenderen. [Nettverk](networking.md#late-joiners) har et fullstendig eksempel for propper, og [Terningkast](/wasm/examples/prop/dice-roller/) gjør det samme i et større skript.
 
-## Hvorfor har kallet ingen synlig virkning?
+## Hvorfor har kallet ingen synlig virkning? [#why-a-call-silently-does-nothing]
 
 Undersøk de mest sannsynlige årsakene i denne rekkefølgen.
 
@@ -196,13 +196,13 @@ Undersøk de mest sannsynlige årsakene i denne rekkefølgen.
 
 Se [Feilsøking](/wasm/troubleshooting/) for årsaker til feil under bygging.
 
-## Kostnad per bilde
+## Kostnad per bilde [#cost-per-frame]
 
 Et propskript får fra 2 til 50 ms per kall fra et tidsbudsjett på 500 ms som fylles opp med 50 ms per sekund (se [Grenser](/wasm/limits/)). Hver bruk av et Unity-medlem innebærer et kall til spillet, også hver lesemetode på `RaycastHit`. Les derfor `hit.point` én gang inn i en lokal variabel. `Physics.OverlapSphere`, `OverlapBox` og `OverlapCapsule` tildeler minne til en ny tabell ved hvert kall. De har ingen NonAlloc-varianter her, så bruk et tidsur til å kjøre dem med mellomrom hvis de ikke trengs for hvert bilde. Hvis skriptet trenger mange treff per bilde, fungerer `RaycastNonAlloc`, `SphereCastNonAlloc`, `BoxCastNonAlloc` og `CapsuleCastNonAlloc`.
 
 Mellomlagre `Camera.main`, `LocalPlayer.PlayerObject` og synspunktet, men oppdater dem med ett til to sekunders mellomrom. Hovedkameraet kan nemlig endres når spilleren bytter mellom skrivebordsmodus og VR. Se [Ytelse](/wasm/performance/) for mer om dette.
 
-## Testing av propskript
+## Testing av propskript [#testing-a-prop-script]
 
 CCKs testmodus i editoren kjører alle skript som eier. `GetOwnerContext()` er alltid `Self` der, så koden for de andre kopiene kjøres aldri. Test disse delene i spillet med den opplastede proppen og en ekstra klient på en annen konto i samme instans. Kontoen må være på vennelisten din, eller ha Scripts-filteret for propper satt til Show. Med standardfilteret har klienten til en fremmed ingen kopi av skriptet på proppen din.
 
@@ -212,6 +212,6 @@ CCKs testmodus i editoren kjører alle skript som eier. `GetOwnerContext()` er a
 
 Logg `WasmUtils.GetOwnerContext()` i `Start` med en tagg, slik at `Player.log` på hver klient viser hvilken kopi det var.
 
-## Relatert
+## Relatert [#related]
 
 [Eksempler for propper](/wasm/examples/prop/) viser hva som fungerer og hva du bør unngå. I [bindingsoversikten](/wasm/api/bindings-surface/) kan du søke etter hvert medlem. [Nettverk](networking.md) dekker meldinger mellom kopiene, og [Skriptskriving med AI](/wasm/ai-assisted-authoring/) har en innføring for kodeassistenter.

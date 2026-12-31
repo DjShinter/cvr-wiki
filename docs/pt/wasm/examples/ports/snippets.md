@@ -8,7 +8,7 @@ sourceHash: "cafdcfa439c0"
 
 Estes seis trechos de UdonSharp são comuns no início do aprendizado de criação de scripts para mundos do VRChat. Cada um aparece ao lado da versão adaptada para o CVR WASM, com uma explicação das mudanças.
 
-## 1. Rotação de um cubo
+## 1. Rotação de um cubo [#1-spinning-cube]
 
 O cubo gira em torno do eixo Y a 90°/s. É a adaptação mais simples do conjunto, pois só muda a classe base. Versão original em UdonSharp:
 
@@ -44,7 +44,7 @@ A classe base `UdonSharpBehaviour` passa a ser `WasmBehaviour`, e a classe preci
 
 Código-fonte: [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs).
 
-## 2. Configurações do jogador
+## 2. Configurações do jogador [#2-player-settings]
 
 Hoje é possível adaptar este exemplo quase diretamente. Os scripts de mundo do VRChat ajustam o movimento com `SetJumpImpulse`, `SetWalkSpeed`, `SetRunSpeed` e `SetGravityStrength` de `VRCPlayerApi`. O CVR disponibiliza o controlador de personagem local em `LocalPlayer.CharacterController`, com os métodos `SetJumpImpulse`, `SetMaxWalkSpeed` e `SetOverrideGravity`, mas sem um método específico para definir a velocidade de corrida. A adaptação também restaura o controlador em `OnDestroy`. Para referência, seguem as chamadas em UdonSharp:
 
@@ -74,7 +74,7 @@ O método `SetOverrideGravity` recebe o modo de alinhamento como `int`: `0` corr
 
 Código-fonte: [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs).
 
-## 3. Interação
+## 3. Interação [#3-interact]
 
 Ao clicar em um GameObject, ele é desativado. Em UdonSharp:
 
@@ -102,7 +102,7 @@ O CVR não oferece a possibilidade de sobrescrever `Interact()`. Adicione ao obj
 
 Código-fonte: [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs).
 
-## 4. Teletransporte do jogador
+## 4. Teletransporte do jogador [#4-teleport-player]
 
 Um clique teletransporta o jogador local até um transform. Em UdonSharp:
 
@@ -137,7 +137,7 @@ A chamada `Networking.LocalPlayer.TeleportTo(...)` passa a ser `LocalPlayer.Char
 
 Código-fonte: [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs).
 
-## 5. Lista de jogadores
+## 5. Lista de jogadores [#5-get-players]
 
 Este exemplo lista todos os jogadores da instância. Em UdonSharp:
 
@@ -175,7 +175,7 @@ Para obter todos os jogadores exceto o jogador local, use `Player.GetRemotePlaye
 
 Código-fonte: [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs).
 
-## 6. Comunicação entre comportamentos
+## 6. Comunicação entre comportamentos [#6-cross-behaviour-communication]
 
 O exemplo em Udon mostra quatro formas de comunicação: ler um campo de outro comportamento, chamar um método dele, enviar uma mensagem a todos e enviar uma mensagem ao proprietário (no CVR, o jogador que o script escolhe como autoridade). No WASM, as duas primeiras usam a sintaxe comum de C#, enquanto o envio pela rede continua explícito.
 
@@ -192,6 +192,6 @@ A adaptação coloca dois comportamentos (`CommsExample`, `AnotherExample`) no m
 
 Código-fonte: [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs).
 
-## Teste dos exemplos
+## Teste dos exemplos [#testing-the-snippets]
 
 Cada trecho é um script de mundo. Adicione-o a um GameObject em um mundo de teste, configure o `CVR Interactable` ou os campos necessários e use Build & Test no painel de build do CCK. Os exemplos de rotação, configurações do jogador, interação e teletransporte mostram o efeito imediatamente. O exemplo de lista de jogadores escreve no log do jogo ([Logs do jogo](/logs/)). A parte de rede do exemplo de comunicação entre comportamentos só pode ser observada com um segundo cliente na mesma instância. Envie o mundo para testar esse exemplo.

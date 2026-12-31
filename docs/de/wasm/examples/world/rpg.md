@@ -8,7 +8,7 @@ sourceHash: "170fd737bfe1"
 
 Dieses Beispiel dient als Grundgerüst für ein Rollenspiel. Es enthält drei Schaltflächen für Aktionen (Attack, Heal, Rest) und vier Anzeigen für Charakterwerte (HP, Level, XP, Gold). Beim Erreichen des Schwellenwerts für Erfahrungspunkte steigt der Charakter automatisch auf. Spielstände werden mit `FileStorage` gespeichert. Der Dateispeicher ist nach Welten getrennt, die Dateiinhalte liegen jedoch jeweils auf dem lokalen Client, sodass jeder Spieler einen eigenen Spielstand hat. Der vorhandene Spielzustand lässt sich um Begegnungen mit Gegnern, ein Inventar und Quests ergänzen. Das Skript funktioniert nur in Welten, da es `FileStorage` benötigt. In einem Prop bleiben die Speicheraufrufe wirkungslos.
 
-## Szeneneinrichtung
+## Szeneneinrichtung [#scene-setup]
 
 In der Welt wird ein Canvas mit vier TMP-Anzeigen für Charakterwerte (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) und einer Anzeige `statusLabel` für Rückmeldungen zu Aktionen erstellt.
 
@@ -16,7 +16,7 @@ Die Schaltflächen Attack, Heal und Rest werden mit `OnAttackClicked`, `OnHealCl
 
 Die Komponente `RpgGame` wird einem GameObject in der Welt hinzugefügt. Im Inspector werden alle Anzeigen per Drag-and-drop zugewiesen und `Save File Name` festgelegt (Standardwert `rpg-save.bin`).
 
-## Format des Spielstands
+## Format des Spielstands [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -30,7 +30,7 @@ Die Komponente `RpgGame` wird einem GameObject in der Welt hinzugefügt. Im Insp
 
 Der Spielstand ist 25 Byte groß. Das Skript schreibt ihn mit einem `BufferWriter`, übergibt die Daten als `w.Span` an `FileStorage.WriteFile` und liest sie mit `new BufferReader(file.Bytes)` wieder ein. Damit genügt für jeden Speicher- und Ladevorgang ein Aufruf von `FileStorage`.
 
-## Erfahrungspunkte und Stufenaufstiege
+## Erfahrungspunkte und Stufenaufstiege [#level-up-curve]
 
 ```csharp
 private void AddXp(int amount)
@@ -49,7 +49,7 @@ private void AddXp(int amount)
 
 Bei jedem Stufenaufstieg erhöht sich das Maximum der Lebenspunkte um 10, die Lebenspunkte werden vollständig aufgefüllt und für den nächsten Aufstieg sind 50 zusätzliche Erfahrungspunkte erforderlich. Die Werte lassen sich an das jeweilige Spiel anpassen. Wenn ein hoher Bonus an Erfahrungspunkten in einem Aufruf mehrere Schwellenwerte überschreitet, sorgt die `while`-Schleife dafür, dass jeder Stufenaufstieg berücksichtigt wird.
 
-## Hinweise zur Umsetzung und häufige Fehler
+## Hinweise zur Umsetzung und häufige Fehler [#tips-and-common-mistakes]
 
 Bei diesem Beispiel wird nach jedem Betätigen einer Schaltfläche gespeichert, da der Aufwand mit 25 Byte pro Klick gering ist. Im Allgemeinen sollte nur bei relevanten Zustandsänderungen gespeichert werden. In `Update` sind Lese- und Schreibzugriffe zu vermeiden. Ein Speichervorgang pro Frame bedeutet einen Schreibzugriff auf den Datenträger pro Frame, verlängert die Framezeit und beansprucht das Zeitbudget des Skripts. Für das Speicherkontingent zählen nur die Dateigrößen, sodass wiederholtes Überschreiben derselben kleinen Datei das Kontingent nicht ausschöpft. Auch ein Aufruf von `FileStorage.GetTotalSize()` zur Kontingentprüfung vor jedem Speichervorgang ist unnötig. Würde ein Schreibzugriff das Kontingent überschreiten, schlägt er fehl und der `catch`-Block meldet den Fehler.
 
@@ -61,18 +61,18 @@ Für den Spielzustand eignen sich primitive Typen. `int` und `byte` lassen sich 
 
 Bei Zufallswürfen ist der Namensraum in `UnityEngine.Random.Range(...)` auszuschreiben, da `using System;` auch `System.Random` verfügbar macht.
 
-## Funktionstest
+## Funktionstest [#test-it]
 
 1. Build & Test im CCK-Builder ausführen und die Berechtigungsanfrage mit aktivierten Optionen File Storage und Read User Files bestätigen.
 2. Attack bis zum nächsten Stufenaufstieg mehrmals betätigen, anschließend Heal und Rest.
 3. Die Welt erneut betreten. Stufe, Erfahrungspunkte und Gold werden aus dem Spielstand wiederhergestellt.
 4. Reset betätigen, um von vorn zu beginnen. Damit die Berechtigungsanfrage erneut erscheint, die Datei `WasmPermissions.json` der Welt wie unter [05: Notizblock mit Dateispeicher](../05-file-storage-notepad.md#where-the-note-is-saved) beschrieben löschen.
 
-## Validator
+## Validator [#validator]
 
 Zur Prüfung wird `RpgGame.cs` in den [Validator](../../validator.mdx) eingefügt und der Kontext **World** ausgewählt. In den Kontexten **Avatar** und **Prop** meldet der Validator, dass `FileStorage` und `WorldPermissions` nur in Welten verfügbar sind.
 
-## Erweiterungen
+## Erweiterungen [#extending-it]
 
 | Erweiterung | Umsetzung |
 | --- | --- |
@@ -81,7 +81,7 @@ Zur Prüfung wird `RpgGame.cs` in den [Validator](../../validator.mdx) eingefüg
 | Quests | Ein Array `byte[] questFlags`, dessen entsprechende Bits beim Aufheben eines Gegenstands oder beim Besuch eines Ortes geändert werden. |
 | Mehrspielermodus | Das [Mehrspieler-Rollenspiel](networked-rpg.md) zeigt, wie sich das Beispiel um einen gemeinsamen Spielzustand innerhalb einer Welt erweitern lässt. |
 
-## Vollständiger Quellcode
+## Vollständiger Quellcode [#full-source]
 
 Der Quellcode lässt sich auch als [/assets/examples/world/RpgGame.cs](/assets/examples/world/RpgGame.cs) herunterladen.
 
@@ -266,6 +266,6 @@ public partial class RpgGame : WasmBehaviour
 }
 ```
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 [Dateispeicher](../../file-storage.md) dokumentiert die API zum Speichern von Spielständen und [BufferReader und BufferWriter](../../api/buffer-reader-writer.md) die kompakte binäre Darstellung der Daten. Das [Idle-Spiel](idle.md) verwendet ein ähnliches Verfahren zum Speichern und Laden, das auf der verstrichenen Zeit beruht.

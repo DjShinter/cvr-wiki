@@ -10,7 +10,7 @@ sourceHash: "39eabaf4caf3"
 
 本节以 CCK 4.0.3-Preview.2-WASM（CCK WASM 模块 0.0.86）和游戏的 public-scripting 2026-12-31 版本（构建 ID 27800895）为准。
 
-## 可调用的接口
+## 可调用的接口 [#what-you-can-call]
 
 | 类别 | 命名空间 | 内容 | 参考页面 |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ sourceHash: "39eabaf4caf3"
 
 其他接口和功能均未开放，例如 `Application`、`PlayerPrefs` 和协程。[未开放的 API](not-exposed.md)列出了常见的缺失接口及替代方案。
 
-## Unity 与构建时的编译兼容性
+## Unity 与构建时的编译兼容性 [#write-code-that-compiles-in-unity-and-in-the-build]
 
 脚本会编译两次。Unity 使用 CCK 提供的 API 副本进行编译，以便编辑脚本并在 Inspector 中填写字段。构建时，CCK 会根据游戏实际使用的 API（CCK WASM 模块 0.0.86）再次编译脚本。最终以第二次编译为准，两次编译所使用的 API 并不完全一致。
 
@@ -41,7 +41,7 @@ sourceHash: "39eabaf4caf3"
 
 所有构建均会定义 `CVR_SCRIPTING_ENVIRONMENT`，Unity 中始终不定义。因此，`#if CVR_SCRIPTING_ENVIRONMENT` 可以使 Unity 跳过仅在构建时存在的名称，`#if !CVR_SCRIPTING_ENVIRONMENT` 则可以避免将仅供 Unity 编辑器使用的代码编入构建产物（见[条件编译符号](../authoring.md#compile-defines)）。
 
-## 类型参考的阅读方式
+## 类型参考的阅读方式 [#reading-a-type-page]
 
 每种已绑定的类型在[类型参考](/wasm/api/types/)中都有对应的页面。每个成员都有三个可用性标记，分别对应世界、道具和 avatar 脚本。
 
@@ -62,7 +62,7 @@ sourceHash: "39eabaf4caf3"
 
 同一属性的读写权限往往不同。例如读取 `Transform.position` 时可以访问其他内容，写入时则要求对象属于脚本所在的内容。[绑定列表](bindings-surface.mdx)提供了可统一搜索的成员访问说明，还标明游戏会在哪些内容类型（avatar、道具、世界）中保留各类组件。
 
-## 脚本所在的内容
+## 脚本所在的内容 [#your-own-content]
 
 大多数涉及对象的调用都会先检查对象属于哪项内容。
 
@@ -113,7 +113,7 @@ public partial class SafeRotator : WasmBehaviour
 
 Unity 的 Play Mode 无法测试上述访问限制。CCK 在编辑器中会将所有对象视为脚本所在的内容，所有脚本都具有所有者身份，因此游戏中会抛出异常的调用在编辑器中可能正常执行。测试世界脚本时，使用 Build & Test 在游戏中运行。当前游戏版本的 Build & Test 不会生成道具，因此需要上传道具并生成它，再通过另一个未生成该道具的客户端进行测试。只有该客户端的玩家是生成者的好友，或已将道具的 Scripts 过滤选项设为 Show，才会运行该道具的脚本。
 
-## 调用在当前内容类型中不可用时的表现
+## 调用在当前内容类型中不可用时的表现 [#when-a-call-does-not-work-where-you-are]
 
 共有四种不同的情况，只有第一种会在构建时表现出来。
 
@@ -126,7 +126,7 @@ Unity 的 Play Mode 无法测试上述访问限制。CCK 在编辑器中会将�
 
 可能被道具脚本使用的共享代码，应在调用仅限世界的成员前通过 `WasmUtils.GetObjectContext()` 检查内容类型，因为调用无效果时不会有后续提示。
 
-### 可捕获的异常
+### 可捕获的异常 [#errors-you-can-catch]
 
 下表列出了最常见的异常消息。
 
@@ -146,7 +146,7 @@ Unity 的 Play Mode 无法测试上述访问限制。CCK 在编辑器中会将�
 
 无论脚本是否捕获异常，游戏都会在日志中写入类似 `Transform_set_position_1 threw WasmAccessDeniedException, dispatching to the wasm module to handle.` 的内容及完整异常信息。未捕获的异常也会被记录（在 `OnWorldPermissionsChanged` 中抛出的异常会显示为 `TrapException`，见[世界权限](../world-permissions.md#when-your-script-learns-the-answer)）。如果异常发生在同时分发给多份脚本的事件中（例如 `Update`），还会终止该事件的后续分发。同一世界或道具中尚未收到 `Update` 的脚本行为会错过这一帧的事件。
 
-### 对象引用
+### 对象引用 [#objects-you-hold]
 
 API 返回的对象是指向游戏内对象的引用，保存在当前客户端为脚本维护的表中。用 `== null` 检查引用，游戏会判断对象是否仍然存在。`is null`、`?.` 和 `??` 仅检查 C# 变量本身。已销毁的对象与 `null` 比较时结果为相等，对其执行调用会抛出异常。
 
@@ -154,7 +154,7 @@ API 返回的对象是指向游戏内对象的引用，保存在当前客户端�
 
 脚本的所有代码均在游戏主线程上执行，执行范围限于触发代码的事件。反射默认关闭，可在 `CCKWasmProjectDescriptor` 中启用，但模块体积会大幅增加。
 
-## 各项功能的参考页面
+## 各项功能的参考页面 [#where-to-find-each-area]
 
 | 用途 | 页面 |
 | --- | --- |

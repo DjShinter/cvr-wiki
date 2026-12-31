@@ -11,14 +11,14 @@ Esimerkkiä on käytettävä maailmaskriptinä. Meshin luominen sekä tyyppien `
 
 Aaltoilu havainnollistaa vain meshin muokkaamista. Meshin päivittäminen päivityssilmukassa kuormittaa peliä, joten luo meshit varsinaisessa maailmassa kerran ja jätä ne sen jälkeen muuttumattomiksi.
 
-## Käyttöönotto
+## Käyttöönotto [#setup]
 
 1. Luo maailmaan tyhjä GameObject ja lisää siihen `MeshFilter`, `MeshRenderer` millä tahansa materiaalilla sekä `MeshCollider`.
 2. Lisää samaan objektiin `CVR Lua ClientBehaviour`.
 3. Lisää Bound Objects -kenttään `meshFilter` ja `meshCollider`. Vedä GameObject kenttään ja valitse C-painikkeella MeshFilter- ja MeshCollider-komponentit, sillä skripti tarvitsee juuri komponentit. Jos sidot GameObjectit, muuta koodia niin, että se kutsuu niiden metodia `GetComponent`.
 4. Luo alla olevasta koodista CVR Lua Script ja vedä se Script Asset -kenttään.
 
-## Koodi
+## Koodi [#code]
 
 ```lua
 
@@ -196,7 +196,7 @@ end
 
 ```
 
-## Toimintaperiaate
+## Toimintaperiaate [#how-it-works]
 
 `UnityEngine.Mesh()` luo tyhjän meshin, joka kuuluu maailmaan ja poistetaan sen mukana. Mesh koostuu kärkipisteiden sijaintien luettelosta, näihin sijainteihin indekseillä viittaavasta kolmioluettelosta (kolme indeksiä kolmiota kohden, numerointi alkaa arvosta `0`, vaikka Lua-taulut alkavat arvosta `1`) sekä valinnaisista normaaleista. Kuution joka tahkolla on omat neljä kärkipistettään, jotta normaalit voivat osoittaa suoraan tahkosta ulospäin. Siksi kuutio tarvitsee kahdeksan kärkipisteen sijaan 24 kärkipistettä.
 
@@ -206,6 +206,6 @@ Meshiin perustuva törmäytin ei tunnista meshin muutoksia, joten skripti poista
 
 Jos jompikumpi Bound Objects -kentän sidonnoista puuttuu, `Script.Destroy` pysäyttää skriptin ennen kuin ensimmäinen `nil` aiheuttaa virheen, ja poistaa komponentin. Skripti ei siis enää näy Lua-konsolissa. Metodin viesti (`No MeshCollider component found!` tai `No MeshFilter component found!`) näkyy virheenä tiedostossa `Player.log` skriptin `[Lua]`-etuliitteen jälkeen.
 
-## Testaus
+## Testaus [#test-it]
 
 Kokoa maailma. Objektissa näkyy kuutio, joka aaltoilee ylös ja alas koko leveydeltään. Pelaaja törmää kuution kulloiseenkin muotoon, ja päävalikon Lua-konsoli näyttää viestin `Cube Mesh created and Wobble initialized successfully! Vertice Count: 24`. Jos skripti puuttuu kokonaan Lua-konsolista, etsi tiedostosta `Player.log` jompaakumpaa edellä mainituista viesteistä.

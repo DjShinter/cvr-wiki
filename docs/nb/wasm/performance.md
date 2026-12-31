@@ -7,17 +7,17 @@ sourceHash: "adf1ab8b0383"
 
 Vanlig C#-kode i skriptet kjører raskt. Det som tar tid, er kall fra skriptet til Unity eller CVR. Mye av ytelsesarbeidet består derfor i å ta vare på verdier du har hentet, bruke kall som utfører flere operasjoner samtidig, og unngå minnetildeling i kode som kjører for hvert bilde. Alt dette belaster tidsbudsjettet som er beskrevet under [Grenser](limits.md#compute-budget).
 
-## Kostnaden ved kall til spillet
+## Kostnaden ved kall til spillet [#what-a-call-into-the-game-costs]
 
 Skriptet kjører i sin egen sandkasse. Hver gang skriptet bruker et medlem i Unity eller CVR, også ved lesing av en egenskap som `transform.position`, kopieres argumentene ut av sandkassen. Spillet kontrollerer tilgangen til objektet, utfører Unity-kallet og kopierer resultatet tilbake. Beregninger med `Vector3`, `Quaternion` og `Mathf`, arbeid med strenger og samlinger og LINQ over skriptets egne data foregår i skriptet uten denne overføringen.
 
 Et prop- eller avatarskript får høyst 50 ms per kall og omtrent 50 ms per sekund, mens et verdensskript får 200 ms per kall og omtrent 200 ms per sekund. Hvis skriptet bruker mer tid enn dette, tømmes tidsbudsjettet, og hvert kall får bare 2 ms (10 ms i en verden) til budsjettet fylles opp igjen.
 
-## Mellomlagring av verdier
+## Mellomlagring av verdier [#cache-what-you-fetched]
 
 Hver gang skriptet leser en egenskap fra spillet, påløper kostnaden for et nytt kall. Les verdien én gang inn i en lokal variabel og gjenbruk den.
 
-### Lite effektivt
+### Lite effektivt [#bad]
 
 ```csharp
 void Update()
@@ -28,7 +28,7 @@ void Update()
 }
 ```
 
-### Effektivt
+### Effektivt [#good]
 
 ```csharp
 void Update()
@@ -48,7 +48,7 @@ Ta vare på verdiene så lenge det er hensiktsmessig.
 
 Mellomlagrede Unity-objekter kan bli ødelagt mens skriptet kjører. Kontroller dem med `== null` (eller `IsDestroyed()`) før bruk, og oppdater referanser som kan endre seg, for eksempel `Camera.main` når en spiller bytter mellom skrivebordsmodus og VR.
 
-## Flere operasjoner i ett kall
+## Flere operasjoner i ett kall [#use-calls-that-do-more-at-once]
 
 Ett kall med alle dataene koster mindre enn flere separate kall til spillet.
 
@@ -59,7 +59,7 @@ Ett kall med alle dataene koster mindre enn flere separate kall til spillet.
 | Endring av `mesh.vertices[i]` i en løkke (hver lesing av `mesh.vertices` kopierer hele tabellen) | Behold en egen `Vector3[]` eller `List<Vector3>`, endre den i skriptet og send den til `mesh.SetVertices(...)` én gang. |
 | `renderer.material.SetFloat(...)` på mange gjengivelseskomponenter (hver bruk av `.material` lager en kopi av materialet) | Ta vare på en `MaterialPropertyBlock`, sett verdiene i den og bruk den med `renderer.SetPropertyBlock(block)`. |
 
-## Beregninger i skriptet
+## Beregninger i skriptet [#push-the-work-into-your-script]
 
 Beregninger, strengbehandling, sortering, tolking av data og LINQ over egne samlinger foregår i skriptet. Les verdiene du trenger én gang, utfør arbeidet og skriv resultatet tilbake én gang.
 
@@ -83,7 +83,7 @@ transform.localPosition = new Vector3(
     transform.localPosition.z);
 ```
 
-## Minnetildeling i kode som kjører for hvert bilde
+## Minnetildeling i kode som kjører for hvert bilde [#keep-allocations-out-of-per-frame-code]
 
 Hver `new T[]`, sammenslåing av strenger eller strenginterpolering og hvert LINQ-kall til `.ToArray()` tildeler minne. Minneoppryddingen kjører i skriptet på samme tråd, og omfattende minneopprydding kan føre til at et kall overskrider tidsgrensen. Minne som skriptet har lagt beslag på, frigis først når innholdet lastes ut.
 
@@ -106,13 +106,13 @@ void Update()
 }
 ```
 
-## Kall som skjer for hvert bilde
+## Kall som skjer for hvert bilde [#what-runs-every-frame-anyway]
 
 Så lenge innholdet har minst én aktivert skriptkomponent, kaller spillet `Update`, `PostUpdate`, `LateUpdate` og `PostLateUpdate` for hvert bilde, og `FixedUpdate` og `PostFixedUpdate` for hvert fysikksteg. Ved hvert kall går spillet gjennom alle aktiverte skriptkomponenter i innholdet, uansett om de definerer metoden. Kostnaden per komponent er liten, men merkbar med flere hundre komponenter. Deaktiver derfor skriptkomponenter (eller objektene deres) som ikke har arbeid å utføre, og samle koden som kjører for hvert bilde, i noen få komponenter.
 
 Andre hendelser kjøres bare for skriptkomponenter som definerer dem. Det gjelder kollisjons- og triggerhendelser (Stay-variantene for hvert fysikksteg så lenge noe er i kontakt), `OnWillRenderObject` og `OnRenderObject` for hvert kamera som gjengir objektet, samt spiller- og prophendelser. Selv en tom `OnTriggerStay` eller `OnCollisionStay` kalles for hvert fysikksteg. Slett hendelsesmetoder du ikke bruker.
 
-## Riktig fase for avlesing
+## Riktig fase for avlesing [#sample-at-the-right-phase]
 
 | Fase | Bruksområde |
 |-------|---------|
@@ -122,13 +122,13 @@ Andre hendelser kjøres bare for skriptkomponenter som definerer dem. Det gjelde
 
 Som en pekepinn gir 20 enkle skriptkomponenter med `Update` ved 60 Hz og to kall til spillet hver, 2400 kall per sekund. Det går fint. Med 200 skriptkomponenter med `Update` og 20 kall hver blir det 240 000 kall per sekund, noe som gir et målbart utslag.
 
-## Ytelsesmåling
+## Ytelsesmåling [#measuring]
 
 Det finnes ikke noe verktøy for ytelsesmåling av skript, så bruk tidsmåling i koden. Lesing av `Time.realtimeSinceStartup` før og etter en kodeblokk koster ett kall per avlesing, noe som er ubetydelig sammenlignet med arbeidet som måles. `System.Diagnostics.Stopwatch` fungerer også i skriptet og krever ingen kall til Unity. Begrens bruken av `Debug.Log` under målingen, siden hver logglinje også innebærer et kall, og spillet må skrive den til `Player.log`.
 
 Mål i spillet med Build & Test og Enable Debugging slått av på `CCKWasmProjectDescriptor`. CCKs testmodus i Unity bygger alltid en Debug-modul, og det samme skjer med Enable Debugging. En Debug-modul er ikke optimalisert og registrerer ekstra informasjon rundt hver instruksjon for å kunne rapportere feil. Den kjører derfor tregere enn modulen du laster opp.
 
-## Eksempel
+## Eksempel [#worked-example]
 
 Dette mønsteret kommer fra CVR-teamets egne råd.
 
@@ -149,6 +149,6 @@ private void OnWillRenderObject()
 
 Her blir det seks kall, mens den enklere varianten med `transform.position = Camera.current.transform.position;` etterfulgt av samme linje for `rotation` gir ti. Koden blir også lettere å lese.
 
-## Relatert
+## Relatert [#related]
 
 [Grenser](limits.md) beskriver beregningsbudsjettet og hva som skjer når et kall overskrider grensen. [Livssyklusen til skript](runtime-lifecycle.md) viser når de enkelte hendelsene kjøres, og [Hendelser](events.md) dekker hendelser etter en fase og kjørerekkefølgen.

@@ -8,7 +8,7 @@ sourceHash: "6c3a99053c37"
 
 Et verdensscript kan anmode spilleren om nogle valgfrie tilladelser, nemlig adgang til spillernes faktiske bruger-id'er, fillager med en lagerkvote og læsning af filer, som spilleren har lagt i verdenens lagermappe. Scriptet anmoder med `WorldPermissions.Request`, spilleren træffer sit valg på en side i Quick Menu, og scriptet modtager svaret i `OnWorldPermissionsChanged`. Kun verdensscripts kan anmode om tilladelser, og verdenen bør også fungere, hvis spilleren afslår.
 
-## Adgang med hver tilladelse
+## Adgang med hver tilladelse [#what-each-permission-unlocks]
 
 Tilladelserne er felter i klassen `WasmScripting.WorldPermissions`. Standardværdierne er de værdier, som `new WorldPermissions()` har, før du tildeler felterne andre værdier.
 
@@ -23,7 +23,7 @@ Tilladelserne er felter i klassen `WasmScripting.WorldPermissions`. Standardvær
 
 Spillerens valg om adgang til bruger-id'er gælder også uden for verdenens eget script. `Player.GetUserId()` returnerer en værdi ud fra valget for den verden, du befinder dig i. En prop på samme klient får derfor også adgang til faktiske id'er, når spilleren har givet verdenen tilladelse til det.
 
-## Anmodning om tilladelser
+## Anmodning om tilladelser [#asking]
 
 ```csharp
 public static void Request(WorldPermissions permissions);
@@ -94,7 +94,7 @@ public partial class AskOnce : WasmBehaviour
 }
 ```
 
-## Spillerens tilladelsesdialog
+## Spillerens tilladelsesdialog [#what-the-player-sees]
 
 En anmodning åbner Quick Menu med en dialog med titlen "World Requesting Permissions" og teksten "This World is requesting certain permissions to function fully. Would you like to review and approve the requested permissions?" Dialogen har to knapper, Review og Ignore.
 
@@ -112,7 +112,7 @@ Ignore lukker menuen. Spillet gemmer intet og giver ikke scriptet besked, så be
 
 Alle indstillinger har til at begynde med de værdier, scriptet anmodede om, men spilleren kan slå hver tilladelse til eller fra og flytte skyderen op eller ned, før vedkommende trykker på Apply. Spilleren kan altså godkende alle tilladelser, nogle af dem (f.eks. fillager uden Read User Files eller en mindre lagerkvote end ønsket) eller afslå dem alle. Scriptet skal kunne håndtere alle tilfælde.
 
-## Modtagelse af spillerens svar
+## Modtagelse af spillerens svar [#when-your-script-learns-the-answer]
 
 Definér en af de to former for hændelsen på en vilkårlig `WasmBehaviour` i verdenen.
 
@@ -127,17 +127,17 @@ Det nye valg gælder allerede for `FileStorage` inde i hændelsesmetoden, så sc
 
 Fang undtagelser i selve hændelsesmetoden. Ved de fleste hændelser fanger og logger spillet undtagelser, som scriptet ikke selv fanger. Ved denne hændelse stopper kaldet ved det pågældende script, og de scripts, der endnu ikke har modtaget hændelsen, bliver sprunget over (`WorldPermissions.CurrentPermissions` indeholder allerede det nye valg). Loggen viser en `TrapException` uden scriptets oprindelige undtagelse eller meddelelse. Dine scripts kører videre og modtager senere hændelser, men hvis det sker, efter at spilleren har trykket på Apply, bliver `Player.GetUserId()` ved med at returnere værdier ud fra det forrige valg, indtil verdenen indlæses igen.
 
-## Ændring eller tilbagekaldelse af tilladelser
+## Ændring eller tilbagekaldelse af tilladelser [#changing-or-revoking-a-choice-later]
 
 Spilleren kan til enhver tid ændre sit svar. Åbn verdenens detaljeside i hovedmenuen, og tryk på Permissions. Den samme side åbnes med de gemte valg, og Apply bliver tilgængelig, når spilleren ændrer noget. Hvis spilleren befinder sig i den pågældende verden, modtager scriptet straks `OnWorldPermissionsChanged`.
 
 Spilleren kan også tilbagekalde tilladelser. Når File Storage slås fra, kaster alle kald til `FileStorage` igen en undtagelse fra det øjeblik. Lad derfor scriptet stoppe med at gemme i hændelsesmetoden, før næste forsøg på at gemme fejler.
 
-## Props og avatarer
+## Props og avatarer [#props-and-avatars]
 
 API'et findes på props og avatarer, men har ingen praktisk virkning dér. `Request` kan kompileres og returnerer uden at åbne en dialog eller kaste en undtagelse. En prop modtager aldrig `OnWorldPermissionsChanged`, så dens `CurrentPermissions` beholder klassens standardværdier. Det samme gælder andre spilleres kopier af en avatar. I det nuværende klientbuild sender spillet dog verdenens `OnWorldPermissionsChanged` til avataren på klienten hos spilleren, der bruger den. Her afspejler `CurrentPermissions` altså verdenens tilladelser, selv om avataren stadig hverken kan anmode om tilladelser eller bruge `FileStorage`. Hvis flere indholdstyper deler kode, så omslut den del, der håndterer tilladelser, med `#if CVR_SCRIPTING_CONTEXT_WORLD`.
 
-## Test
+## Test [#testing]
 
 Spillet gemmer svaret i `WasmPermissions.json` i verdenens mappe ved siden af mappen `LocalStorage`, som fillageret bruger.
 
@@ -155,7 +155,7 @@ Verdenens id er det, der står under titlen på tilladelsessiden. Ved Build & Te
 
 Skriv det, som hændelsen giver scriptet, til loggen, f.eks. `Debug.Log("[Save] storage=" + p.FileStorageApiAllowed + " raw=" + p.FileStorageReadRawFiles + " limit=" + p.FileStorageStorageLimit)`, fordi spillet ikke selv skriver noget om tilladelsesdialogen til loggen. [Fejlfinding i WASM-scripts](errors-and-debugging.md#where-the-log-is) beskriver, hvor loggen findes.
 
-## Komplet eksempel
+## Komplet eksempel [#complete-example]
 
 Dette verdensscript husker musikkens lydstyrke fra besøg til besøg. Det virker også uden fillager, men lydstyrken nulstilles ved næste besøg, og et tekstfelt fortæller spilleren hvorfor. Med tilladelse til fillager, men uden Read User Files, kan scriptet opdatere en eksisterende gemmefil, men ikke oprette en i det nuværende klientbuild. Det fremgår også af teksten. Hvis spilleren vælger en værdi, før fillageret er tilladt, beholder scriptet værdien og gemmer den, når det får tilladelse. Hvis en skrivning mislykkes (fordi lagerkvoten er for lille, eller spilleren netop har slået fillageret fra), skriver scriptet fejlen til loggen, og skyderen virker stadig.
 
@@ -294,6 +294,6 @@ public partial class MusicVolumeSave : WasmBehaviour
 
 Tilknyt On Value Changed på en UI Slider til `SetVolume`, og tildel lydkilden til musikken og et tekstfelt i Inspector. Gennemgå derefter testtrinnene ovenfor. Skyderen bør virke med hvert svar, men kun med fuld tilladelse bør lydstyrken blive gendannet ved næste besøg.
 
-## Relaterede sider
+## Relaterede sider [#related]
 
 [Fillager](file-storage.md) gennemgår API'et, som disse tilladelser giver adgang til, dets lagerkvote og særreglerne i det nuværende klientbuild. [Tilladelser](permissions.md) beskriver de kontroller, som alle scripts er underlagt, uanset hvad spilleren tillader. [Netværk](networking.md) kræver ingen tilladelse overhovedet.

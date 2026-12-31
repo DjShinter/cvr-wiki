@@ -8,7 +8,7 @@ sourceHash: "6862615d6623"
 
 Alla avatarer, props och världar passerar spelets innehållsfilter innan de visas i scenen. Spelet tar bort otillåtna komponenter och komponenter som betraktaren har stängt av, byter vid behov ut shaders och kopierar material för varje inläst exemplar. Filtreringen förklarar varför något kan fungera i Unity-redigeraren men försvinna i spelet och vilka anpassningar som behövs för att andra spelare ska se innehållet så som det byggdes.
 
-## Inläsningsförlopp
+## Inläsningsförlopp [#what-happens-when-content-loads]
 
 1. Om ChilloutVR:s servrar fortfarande bearbetar uppladdningen väntar spelet tills bearbetningen är klar (se [Serverbearbetning](#server-processing)).
 2. Innan en avatar laddas ner kontrollerar spelet om betraktaren över huvud taget skulle visa den, utifrån individuell moderering, innehållstaggar, inställningen Show Avatars for samt gränserna för nedladdningsstorlek och dekomprimerad storlek. Om avataren inte ska visas laddas den inte ner. Betraktaren ser i stället en Lookalike av avataren eller reservfiguren, och orsaken visas som en status på bärarens namnskylt (se [Blockerat innehåll, Lookalikes och status på namnskylten](#blocked-content-lookalikes-and-the-nameplate-status)). Den egna avataren laddas alltid ner och kontrolleras aldrig mot de egna storleksgränserna. När den läses in gäller fortfarande spelarens inställning för vuxeninnehåll och, om Filter Own Avatar är aktiverat, spelarens taggfilter (se [Vuxeninnehåll och innehållstaggar](#mature-content-and-content-tags)). Om avataren blockeras får spelaren bära reservfiguren i form av ett rött hologram.
@@ -19,7 +19,7 @@ Alla avatarer, props och världar passerar spelets innehållsfilter innan de vis
 
 För världar utförs steg 4 och 5 tillsammans när scenen läses in och på nytt för varje prefab som skapas senare. Betraktarens filterinställningar tillämpas aldrig på världar, så ingen av inställningarna nedan tar bort världsinnehåll.
 
-## Filterinställningar
+## Filterinställningar [#filter-settings]
 
 Varje spelare ställer in filtren i Settings på fliken Content Filters, med separata listor för avatarer och props. Några kollisionsinställningar för avatarer finns på fliken Interactions. Varje filter har tre alternativ.
 
@@ -68,23 +68,23 @@ Colliders som finns kvar på avatarer får en kinematisk `Rigidbody` utan gravit
 
 Show Lookalikes for (Nobody, Friends eller Everyone, med Everyone som standard och inställningen sparad som `ContentFilterLookalikes`) tar inte bort något. Inställningen avgör vilka spelares Lookalikes som visas i stället för avatarer som inte visas. För övriga spelare visas reservfiguren (se [Lookalikes](/avatars/lookalikes)).
 
-### Storleksgränser
+### Storleksgränser [#size-limits]
 
 Varje spelare anger också två storleksgränser för avatarer och två för props. Gränsen för nedladdningsstorlek är som standard `200` MB (`ContentFilterMaxDownloadSize`, respektive `ContentFilterPropsMaxDownloadSize` för props) och gränsen för dekomprimerad storlek är `500` MB (`ContentFilterMaxDecompressedSize` respektive `ContentFilterPropsMaxDecompressedSize`). En MB motsvarar här 1 048 576 byte. Nedladdningsstorleken är filstorleken. Den dekomprimerade storleken är värdet som ChilloutVR:s servrar rapporterar för uppladdningen och som versionsinformationen för 2026.6.0 beskriver som uppskattad minnesanvändning. Spelet kontrollerar nedladdningsstorleken först. Gränsvärdet `0` betyder obegränsad storlek, och uppladdningar utan rapporterad dekomprimerad storlek godkänns alltid vid den kontrollen. Spelare som hade valt en gräns i den tidigare gemensamma storleksinställningen behåller den som gräns för nedladdningsstorleken.
 
 Den egna avataren storlekskontrolleras aldrig. Detsamma gäller Build & Test-avatarer, avatarer och props som spelaren valt Force Show för i den individuella modereringen samt världar. De egna storleksgränserna gäller för egna props så länge filtrering av egna props är aktiverad (`PlayerLocalPropFiltering`, på som standard). Försök att spawna en prop som överskrider en gräns avvisas med Prop spawn refused, "Over your max download size" eller "Over your max decompressed size". Om en prop ändå anländer och överskrider en gräns tas den bort med meddelandet Your prop was removed.
 
-## Gränser vid filtrering
+## Gränser vid filtrering [#limits-applied-while-filtering]
 
 Vissa komponenter räknas per inläst exemplar och överskjutande komponenter tas bort. Gränserna är 100 ljudkällor och 100 ljudfilter på avatarer och props samt en videospelare per prop. Övriga gränsvärden och de experimentella gränserna i Advanced Safety, som spelaren kan aktivera, beskrivs under [Innehållsgränser](/cck/content-limits).
 
-## Ljud
+## Ljud [#audio]
 
 När varje exemplar förbereds kopplas varje `AudioSource` till mixergruppen för avatarer, props eller världar och får en startprioritet. Prioriteten är 64 för världar, 128 för avatarer och 192 för props. Spelet anger prioriteten en gång vid inläsning och återställer den inte senare.
 
 Ljudkällor på avatarer och props får alltid rumsligt ljud oavsett värdet på Spatial Blend och går genom spelets spatialiserare. Spelet begränsar spatialiserarens räckvidd till 40 m för ljudkällor på avatarer, 80 m för ljudkällor på props och 15 m för ljudkällor med kort räckvidd. En ljudkälla får kort räckvidd när betraktarens inställning Long Range Audio döljer ljud med lång räckvidd för avataren eller propen. Själva ljudkällan finns kvar. Ljudkällor i världar behåller den angivna inställningen för rumsligt ljud. Ljud från [CVR Particle Sound](/cck/components/cvr-particle-sound) följer samma regler för avatarer, props eller världar beroende på vilket innehåll de tillhör.
 
-## Blockerat innehåll, Lookalikes och status på namnskylten
+## Blockerat innehåll, Lookalikes och status på namnskylten [#blocked-content-lookalikes-and-the-nameplate-status]
 
 När en avatar inte kan eller får läsas in för en betraktare visar spelet inte längre en ersättningsavatar med orsaken skriven direkt på den. Betraktaren ser bärarens [Lookalike](/avatars/lookalikes) eller reservfiguren, spelets inbyggda ersättningsfigur i bärarens spelarfärger, och orsaken visas som en statusrad på bärarens namnskylt. Om bäraren använder en generisk avatar ersätts en humanoid Lookalike eller reservfiguren av spelets generiska ersättningsmodell.
 
@@ -110,7 +110,7 @@ När den egna avataren inte kan läsas in får spelaren själv bära reservfigur
 
 Props saknar ersättningsmodell. En blockerad prop spawnas helt enkelt inte. För en egen prop visas Your prop was removed i HUD tillsammans med orsaken ("Prop Blocked by Self Moderation", "Blocked by Download Size", "Blocked by Decompressed Size" eller taggnamnen). Egna props omfattas inte av synlighetsfiltret och props som spawnas av systemet blockeras aldrig.
 
-## Vuxeninnehåll och innehållstaggar
+## Vuxeninnehåll och innehållstaggar [#mature-content-and-content-tags]
 
 Taggarna hämtas från innehållets metadata som anges vid uppladdning: `Gore`, `Horror`, `Jumpscare`, `Explicit` (nakenhet), `Suggestive`, `Violence`, `FlashingEffects`, `LoudAudio`, `ScreenEffects` och `LongRangeAudio`. Spelet kontrollerar dem i följande ordning.
 
@@ -128,7 +128,7 @@ Taggarna `LoudAudio` och `LongRangeAudio` blockerar aldrig en hel avatar eller p
 
 Med [Advanced Tagging](/cck/components/cvr-avatar) går det att märka enskilda GameObject på avatarer. Posterna gäller bara när Enable Advanced Tagging (`enableAdvancedTagging`) är aktiverat. Om inställningen är avstängd ignoreras även en ifylld lista vid alla kontroller nedan. När ett exemplar förbereds förstörs varje objekt vars taggar betraktaren filtrerar bort och dess `fallbackGameObject` aktiveras. Poster märkta med `Explicit` eller `Gore` tas även bort när betraktaren har stängt av vuxeninnehåll, och redan när paketet läses in om kontot saknar upplåsningen.
 
-## Serverbearbetning
+## Serverbearbetning [#server-processing]
 
 ChilloutVR:s servrar bearbetar uppladdade avatarer, props och världar. Om API:t rapporterar att en uppladdning fortfarande bearbetas väntar spelet tills jobbet är klart innan filen laddas ner, utan tidsgräns. Enligt versionsinformationen för 2026.6.0 reparerar bearbetningen innehåll för den aktuella Unity-versionen och modifierar shaders utan SPI så att de kan renderas i VR. Ett Build & Test-paket läses in från den lokala disken och bearbetas aldrig.
 
@@ -142,25 +142,25 @@ ChilloutVR:s servrar bearbetar uppladdade avatarer, props och världar. Om API:t
 
 När en prop inte får spawnas kan meddelandet Prop spawn refused även visas med "Prop is being processed", "Processing it failed" eller "Processing is paused for maintenance". I spelloggen anges misslyckad bearbetning av en värld som `Server side processing failed for world <name> (<id>). This content will be unavailable. You can report this with job ID <id>`, pausad bearbetning som `Server side processing is paused for maintenance. World <name> (<id>) will be unavailable until it resumes` och misslyckad bearbetning av en prop som `Prop <prop id> (<instance id>) failed processing, job <id>`. Ange jobb-ID vid rapportering av en misslyckad uppladdning.
 
-## Filtrering av anpassade shaders
+## Filtrering av anpassade shaders [#custom-shader-filtering]
 
 När inställningen Custom Shaders döljer shaders på en avatar eller prop får varje material i exemplaret en egen instans. Spelet söker på nytt efter instansens shader utifrån namnet med `Shader.Find`. Om en shader med samma namn hittas används den av materialet. Annars används Unitys shader `Standard`. Även material som enbart används vid animerade materialbyten omfattas, så ett materialbyte kan inte återinföra den ursprungliga shadern. Förhandsvisningen av avatarer i menyerna tillämpar bara filtren för partiklar och anpassade shaders.
 
 Eftersom `Standard` behåller egenskaper med samma namn återges materialet ungefär som avsett efter bytet om huvudtexturen lagras i `_MainTex` och färgen i `_Color`.
 
-## Shaders utan stöd för single pass instanced
+## Shaders utan stöd för single pass instanced [#shaders-without-single-pass-instanced-support]
 
 ChilloutVR renderar VR i stereo med single pass instanced (SPI). Shaders som skrivits för det äldre bredbildsläget för stereo kan visas i bara ett öga. API:t kan fortfarande märka uppladdningar som innehåll utan SPI, men detaljsidorna varnar inte längre för det och spelet ersätter inte längre shaders på avatarer och props utan SPI, oavsett värld. Enligt versionsinformationen för 2026.6.0 modifierar ChilloutVR:s servrar numera innehåll utan SPI så att det renderas med SPI.
 
 En värld som spelet fortfarande behandlar som en värld utan SPI renderas i VR med separata renderingspass som reservlösning. Varje öga renderas av en egen kamera och det globala shadernyckelordet `CVR_NON_SPI_HACK` är aktiverat. I spelloggen står `World loaded, non-SPI world detected. Manual multi-pass mitigation strategy selected.` Vid växling till VR i en sådan värld krävs inte längre någon bekräftelse. Skrivbordsläget påverkas inte, så testa äldre innehåll i VR.
 
-## Kompatibilitetsåtgärder för äldre innehåll
+## Kompatibilitetsåtgärder för äldre innehåll [#legacy-content-fixes]
 
 Den aktuella spelbuilden reparerar inte längre äldre paket vid inläsning. En `MeshCollider` vars mesh inte kan läsas lämnas som den är. Innehåll märkt som utan SPI behåller sina shaders. Gräs på terräng i världar byggda med Unity 2019 får inte längre tillbaka paketets shader för vajande gräs. TextMeshPro-text i innehåll som byggts före Unity 6 får inte längre `keepGammaVertexColors`. Enligt versionsinformationen för 2026.6.0 reparerar ChilloutVR:s servrar i stället uppladdningar för den aktuella Unity-versionen (se [Serverbearbetning](#server-processing)). För världar byggda före Unity 6 slås TextMeshPro-materialens shaders fortfarande upp på nytt utifrån shadernamnet.
 
 Unity måste kunna läsa en mesh för att bygga en Mesh Collider från den om collidern har andra inställningar än standardvärdena i Cooking Options eller om skalan är olikformig. Aktivera därför Read/Write för sådana meshar, eftersom spelet inte längre skapar en läsbar kopia.
 
-## Materialinstanser
+## Materialinstanser [#material-instancing]
 
 Avatarer och props får inte alltid en egen kopia av varje material. När Minimal Instancing (Settings, Experimental, Content Filter, aktiverat som standard) är aktiverat får ett inläst exemplar bara egna instanser av material som använder en renderingstextur. Alla material kopieras om innehållet har ett Lua- eller WASM-skript, om filtret för anpassade shaders ersätter innehållets shaders eller om spelaren stänger av inställningen. I övriga fall används paketets delade material av alla inlästa exemplar av samma avatar eller prop.
 
@@ -168,7 +168,7 @@ Renderingstexturer som används av kopierade material, kamerors renderingsmål o
 
 I praktiken påverkar varje skrivning till ett delat material alla exemplar i instansen. [CVR Material Driver](/cck/components/cvr-material-driver) skriver till det delade materialet. För att ge enskilda avatarer olika utseenden kan materialegenskaper i stället animeras på renderaren, där Unity tillämpar egenskaperna per renderare utan att ändra själva resursen.
 
-## Övriga ändringar som filtret alltid gör
+## Övriga ändringar som filtret alltid gör [#other-things-the-filter-always-does]
 
 | Innehåll | Ändring |
 |----|--------|
@@ -178,7 +178,7 @@ I praktiken påverkar varje skrivning till ett delat material alla exemplar i in
 | Props | Objekt på lager som props inte får använda flyttas till `Default` (se [Lager](/cck/layers)). |
 | Avatarer | Varje objekt flyttas till lagret för den lokala spelaren eller andra spelare. |
 
-## Anpassning till innehållsfiltret
+## Anpassning till innehållsfiltret [#making-your-content-survive-the-filter]
 
 | Egenskap | Anpassning |
 |------------|---------|
@@ -196,10 +196,10 @@ I praktiken påverkar varje skrivning till ett delat material alla exemplar i in
 | Unity-händelser | Anropa bara tillåtna mål inom det egna innehållet. |
 | Delade material | Räkna med att materialändringar visas på alla exemplar om materialet inte har en egen instans (se ovan). |
 
-## Kameror som renderar till en textur
+## Kameror som renderar till en textur [#cameras-that-render-to-a-texture]
 
 När en kamera har renderat till en `targetTexture` kopplar spelet kameran till dess GameObject. När objektet inaktiveras stängs kameran av om den var på. När objektet aktiveras igen slås kameran på, även om ett skript eller en animation stängde av den under tiden. En kamera som stängs av genom att kamerakomponenten inaktiveras medan dess GameObject är inaktivt slås därför på igen när objektet aktiveras.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 [Tillåtna komponenter](/cck/allowed-components) listar vilka komponenter varje innehållstyp får behålla och hur borttagna komponenter kan identifieras, [Innehållsgränser](/cck/content-limits) anger gränser per innehållstyp, [Lager](/cck/layers) beskriver lagerreglerna och [Lookalikes](/avatars/lookalikes) förklarar vad spelare ser i stället för en avatar som inte visas. Sidorna under [CCK:s komponentreferens](/cck/components/) anger vilken filterkategori varje komponent tillhör.

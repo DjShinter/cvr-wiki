@@ -7,7 +7,7 @@ sourceHash: "452207720110"
 
 Ibinahagi ng mga creator sa testing community ng CVR ang mga WASM project na ito. Nakasaad sa bawat halimbawa kung ano ang ipinapakita nito at kung aling mga tawag ang kailangang i-update para sa kasalukuyang CCK, 4.0.3-Preview.2-WASM. Kadalasan ay iisang hanay ng mga tawag ang nagdudulot ng problema sa mga lumang script. Naging mga method ang mga member na dating property (ang `Player.Username` ay `GetUsername()` na), hinati ang `BufferReaderWriter` sa `BufferWriter` at `BufferReader`, at inilipat sa `LocalPlayer.CharacterController` ang pagkontrol sa paggalaw ng lokal na manlalaro.
 
-## Mga pagbabago sa API na dapat suriin
+## Mga pagbabago sa API na dapat suriin [#api-moves-to-check]
 
 | Dating API | Kasalukuyang API |
 | --- | --- |
@@ -20,7 +20,7 @@ Ibinahagi ng mga creator sa testing community ng CVR ang mga WASM project na ito
 
 Nananatili ang `LocalPlayer.PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera()` at `Respawn()` sa `LocalPlayer`.
 
-## GB Emulator
+## GB Emulator [#gb-emulator]
 
 | Field | Value |
 | --- | --- |
@@ -37,7 +37,7 @@ Gumagamit ang emulator ng `System.Diagnostics.Stopwatch` para sukatin ang oras, 
 
 Bago mag-build, suriin ang script ayon sa mga pagbabago sa API sa itaas. Kailangang hilingin at ipagkaloob sa world ang `FileStorageApiAllowed` at `FileStorageReadRawFiles`. Napanatili ang pangalan ng folder na `Assets/test_UdonProgramSources/` sa repository dahil inangkop ang mga script mula sa isang naunang port para sa Udon (VRChat).
 
-## Optime GBA
+## Optime GBA [#optime-gba]
 
 Pinagmulan: https://github.com/Exterrata/CVROptimeGBA
 
@@ -49,7 +49,7 @@ Para iangkop ang port sa kasalukuyang CCK, alisin ang `Proxies/` at ipaubaya ang
 
 Lumang bersiyon ito ng project, kaya kailangan ang pagbabagong iyon upang ma-build nang maayos gamit ang kasalukuyang CCK.
 
-## Example Gimmicks World
+## Example Gimmicks World [#example-gimmicks-world]
 
 | Field | Value |
 | --- | --- |
@@ -60,7 +60,7 @@ Itinatala ng world ang mga event na `join`, `leave` at `respawn` ng mga manlalar
 
 Sa pitong script na nasa package, apat ang nangangailangan ng kaunting pagbabago para sa kasalukuyang CCK.
 
-### Mga script sa package
+### Mga script sa package [#scripts-in-the-package]
 
 | Script | Status | Mga tala |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Sa pitong script na nasa package, apat ang nangangailangan ng kaunting pagbabago
 | `SmallWorld.cs` | Maayos | `GetPlaySpaceScale()` na ang ginagamit. |
 | `TextWall.cs` | Kailangang ayusin | Lumilitaw ang `player.Username` sa apat na lugar (`AddGlobalUserText`, `AddPlayerJoinedMessage`, `AddPlayerLeftMessage`, `AddPlayerRespawnedMessage`). Palitan ang bawat isa ng `player.GetUsername()`. |
 
-### Mga kailangang pagbabago para sa kasalukuyang CCK
+### Mga kailangang pagbabago para sa kasalukuyang CCK [#required-edits-for-current-cck]
 
 ```csharp
 // NetworkManager.cs
@@ -102,15 +102,15 @@ Sa pitong script na nasa package, apat ang nangangailangan ng kaunting pagbabago
 
 Ipinapakita ng mga linya para sa `PlayerClone.cs` ang anyo ng tawag. Maaaring iba ang mga pangalan ng variable sa package. Kung gumagamit din ang isang script ng `BufferReaderWriter` para buuin ang mga mensahe sa network, ilapat ang mga pagbabago para sa buffer na nasa talahanayan sa itaas ng pahina.
 
-### Pagsusuri gamit ang validator ng sandbox
+### Pagsusuri gamit ang validator ng sandbox [#cross-reference-against-the-sandbox-validator]
 
 Kapag ni-paste sa [Validator ng Script](validator.mdx) ang `TextWall.cs` na wala pang pagbabago, mabibigo ang compilation dahil sa error na `CS1061` ('Player' does not contain a definition for 'Username') sa bawat isa sa apat na gamit. Lalabas din ang linyang pang-impormasyon na `Game events detected: OnPlayerJoined, OnPlayerLeft, OnPlayerRespawned`. Sa naayos na bersiyon, ang linyang pang-impormasyon tungkol sa mga event na lamang ang lumalabas.
 
-## Simpleng allowlist
+## Simpleng allowlist [#simple-whitelist]
 
 Isang simpleng pattern ito para malimitahan ang access sa GameObject o callback batay sa listahan ng mga user ID. Magagamit ito para sa gear na gantimpala, overlay para sa admin o debug panel na mga developer lamang ang dapat makakita.
 
-### Orihinal na snippet (lumang bersiyon)
+### Orihinal na snippet (lumang bersiyon) [#original-snippet-outdated]
 
 Ginagamit pa ng snippet mula sa orihinal na post ang lumang property na `Player.UserId`, kaya hindi ito nako-compile gamit ang kasalukuyang CCK.
 
@@ -120,7 +120,7 @@ if (whitelist == _localPlayer.UserId) { ... }
 
 Ang katumbas na method ngayon ay `GetUserId()`, na nangangailangan pa rin ng pahintulot sa world na `AccessUserIdentity`. Kung wala ang pahintulot na iyon, GUID na puro zero (`00000000-0000-0000-0000-000000000000`) ang ibinabalik ng laro sa halip na ang aktuwal na ID, kaya kailangang humingi muna ng pahintulot ang world.
 
-### Naayos na bersiyon para sa kasalukuyang CCK
+### Naayos na bersiyon para sa kasalukuyang CCK [#fixed-version-current-cck]
 
 ```csharp
 using UnityEngine;
@@ -197,7 +197,7 @@ public partial class Whitelist : WasmBehaviour
 
 Pinalitan ang orihinal na `UserId` ng method na `GetUserId()`. Sa isang tawag sa `WorldPermissions.Request(new WorldPermissions { AccessUserIdentity = true })`, ibinabalik na ng `GetUserId()` ang aktuwal na ID sa halip na GUID na puro zero. Kapag inaprubahan ng manlalaro ang prompt, itinatakda ng `OnWorldPermissionsChanged()` ang pagsusuri sa susunod na frame dahil sa loob ng tawag na iyon ay ang dating pinili pa rin ng manlalaro ang sinusunod ng `GetUserId()`. Kung tanggihan ang kahilingan, hindi mapapahintulutan ang manlalaro at walang abisong lalabas. Maagang natatapos ang pagsusuri kung null, walang laman o puro zero ang ID upang hindi paulit-ulit na maglabas ng mga mensahe sa log.
 
-### Paggamit ng resulta sa ibang script
+### Paggamit ng resulta sa ibang script [#consuming-from-another-script]
 
 ```csharp
 using UnityEngine;
@@ -224,10 +224,10 @@ public partial class AdminPanel : WasmBehaviour
 
 Iniimbak ng `Whitelist.IsWhitelisted` ang resulta sa cache, kaya puwedeng suriin ng ibang mga script ang value sa bawat frame nang maliit lang ang gastos sa computation hanggang makuha ang sagot.
 
-## Pahintulot na kailangan ng allowlist
+## Pahintulot na kailangan ng allowlist [#permissions-reminder]
 
 Sa mga pattern na ito, ang allowlist lamang ang nangangailangan ng pahintulot. Sa Example Gimmicks World, tumatawag ang `NetworkManager` at `TextWall` sa `GetUsername()`, na gumagana kahit walang pahintulot. Gumagamit naman ang allowlist ng `GetUserId()`, na nangangailangan ng `AccessUserIdentity`. Kung wala nito, GUID na puro zero ang ibinabalik, kaya kailangang hilingin ng world ang flag na iyon. Inilalarawan sa [Mga pahintulot sa world](world-permissions.md) kung ano ang nakikita ng manlalaro, ang mga sagot na bahagi lamang ng kahilingan ang inaprubahan, at kung paano muling subukan ang prompt.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 I-paste ang alinman sa mga script sa itaas sa [Validator ng Script](validator.mdx) para makita ang mga error na lumalabas gamit ang kasalukuyang CCK. Ipinaliliwanag sa [Mga Convention ng API](api-conventions.md) kung bakit naging mga method na `Get*()` ang mga property. Makikita sa [Changelog ng WASM CCK](changelog/index.md) kung kailan inilipat ang bawat API. Nasa [Mga Event](events.md) ang paliwanag sa mga event ng manlalaro, prop at network na ginamit sa mga halimbawa.

@@ -8,7 +8,7 @@ sourceHash: "9c23dab2c3fb"
 
 WASM スクリプトは、`WasmBehaviour` を継承する C# クラスです。ワールド、プロップ、アバター内のオブジェクトにコンポーネントとして追加します。基本的な書き方は Unity の `MonoBehaviour` と同じですが、サンドボックス内で動作するモジュールにコンパイルするため、いくつかの規則があります。このページでは、その規則と複数のスクリプトを連携させる方法を説明します。
 
-## ビヘイビアーの作成
+## ビヘイビアーの作成 [#create-a-behaviour]
 
 Project ウィンドウで Create > CVR Wasm Behavior (C#) を選択します。Unity は次のテンプレートをもとに `NewWasmBehavior.cs` を作成し、ファイル名と同じ名前をクラスに付けます。
 
@@ -34,7 +34,7 @@ public partial class NewWasmBehavior : WasmBehaviour
 
 コンテンツ内の任意のオブジェクトにスクリプトをコンポーネントとして追加し、ビルドします。CCK は非アクティブなオブジェクトも含め、コンテンツ内のすべてのスクリプトコンポーネントを自動で検出するため、ほかの設定は必要ありません。CCK Wasm Project Descriptor は任意で追加するコンポーネントで、ビルド設定だけを保持します（[ビルド](build-pipeline.md#project-descriptor)を参照）。
 
-## スクリプトクラスの定義規則
+## スクリプトクラスの定義規則 [#rules-for-script-classes]
 
 | 規則 | 守らない場合の動作 |
 | --- | --- |
@@ -48,7 +48,7 @@ public partial class NewWasmBehavior : WasmBehaviour
 
 オブジェクトに追加するクラスが具象クラスであれば、抽象基底クラスも使えます。ファイルスコープの名前空間にも対応しています。
 
-## スクリプト間の連携
+## スクリプト間の連携 [#how-scripts-work-together]
 
 同じコンテンツのスクリプトはすべて 1 つのモジュール内で実行されるため、Unity のスクリプトと同じように連携できます。独自のスクリプト型のフィールドは Inspector に表示され、ゲーム内では参照先のスクリプトオブジェクトが入ります。`GetComponent<T>()`、`GetComponentInChildren<T>()`、`GetComponentInParent<T>()` とそれぞれの複数形のメソッドで、同じコンテンツ内のスクリプトをクラスから検索できます。`static` フィールドはコンテンツ内の全スクリプトで共有されます。別のスクリプトのメソッドも通常の C# のメソッド呼び出しと同じで、追加の処理コストはありません。
 
@@ -96,7 +96,7 @@ public partial class Target : WasmBehaviour
 
 `[ExternallyVisible]` を付けると、UI のボタンや CVR Interactable から `Hit` を呼び出せます（[UnityEvent からのスクリプトの呼び出し](unity-events-rewiring.md)を参照）。ほかのコンテンツのスクリプトにはアクセスできません。例えば、プロップからワールドスクリプトを検索したり呼び出したりすることはできません。他のクライアント上にある同じコンテンツの複製と連携するには、[ネットワーク通信](networking.md)でメッセージを送信します。
 
-## 実行時のスクリプトの追加
+## 実行時のスクリプトの追加 [#adding-scripts-at-run-time]
 
 独自のスクリプトクラスを指定した `AddComponent<T>()` はコンパイルでき、CCK のエディター内テストモードでも動作しますが、現在のゲームビルドではワールドスクリプトとプロップスクリプトで例外が発生します。Unity であらかじめ対象のオブジェクトにスクリプトを追加してコンポーネントのチェックを外しておき、コードからフィールドを設定してから `enabled = true` で有効にします。有効にした時点で `OnEnable` が実行され、`Start` は次の `Update` の前に実行されます。次の 2 つのスクリプトはワールドとプロップで動作します。
 
@@ -136,7 +136,7 @@ public partial class Spinner : WasmBehaviour
 
 `Light` など Unity のコンポーネントを追加できるのはワールドだけです（[ワールドスクリプトだけが呼び出せる機能](architecture.md#what-only-world-scripts-can-call)を参照）。現在のゲームビルドでは、アバタースクリプトからはどのコンポーネントも追加できません。
 
-## プリプロセッサー定義
+## プリプロセッサー定義 [#compile-defines]
 
 ビルドではコンテンツ種別を示すシンボルが 1 つだけ定義されるため、その種別に適用できないコードをコンパイル対象から外せます。
 
@@ -178,7 +178,7 @@ public partial class Lamp : WasmBehaviour
 }
 ```
 
-## 利用できない機能
+## 利用できない機能 [#what-is-not-available]
 
 | 利用できない機能 | 代わりの方法 |
 | --- | --- |
@@ -192,10 +192,10 @@ public partial class Lamp : WasmBehaviour
 | シーン外のプレハブアセット上のスクリプト | オブジェクトをシーンまたはプロップ内に配置し、必要なら非アクティブにしておきます。`Instantiate` で複製します（ワールドのみ）。 |
 | スクリプトのフィールドをアニメーションで操作する `Animator` | コードから値を変更するか、Animator パラメーターを読み取ります。 |
 
-## ビルド前の確認
+## ビルド前の確認 [#before-you-build]
 
 オブジェクトに追加したすべてのクラスが `WasmBehaviour` を継承し、`partial` で宣言されていること、共有スクリプト内のワールド専用の呼び出しが `#if CVR_SCRIPTING_CONTEXT_WORLD` の条件内にあること、ボタンから呼び出すすべてのメソッドに `[ExternallyVisible]` が付いていることを確認します。[スクリプトバリデーター](validator.mdx)を使うと、Unity でビルドを始める前にこれらの規則を満たしているか確認できます。
 
-## 関連ページ
+## 関連ページ [#related]
 
 [イベント](events.md)ではすべてのイベントとそのシグネチャを、[シリアライズ](serialization.md)ではゲームに引き継がれるフィールドを確認できます。[スクリプトからアクセスできるもの](permissions.md)では呼び出しが拒否される理由を、[ビルド](build-pipeline.md)ではビルド時の処理を説明しています。

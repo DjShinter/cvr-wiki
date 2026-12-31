@@ -12,7 +12,7 @@ Dane API obejmują zakres powiązań w aktualnym buildzie gry (Unity 6000.3.26f1
 
 <ScriptValidator />
 
-## Interpretacja wyników
+## Interpretacja wyników [#reading-the-result]
 
 Trzy karty nad edytorem pokazują, czy skrypt zadziała w świecie, propie i avatarze. Każda karta zawiera uzasadnienie wyniku. Kliknięcie pozycji przenosi kursor do odpowiedniego wiersza. Od wybranego trybu zależy, co walidator uznaje za problem. Auto podaje wyniki dla wszystkich trzech typów zawartości, a jako błędy oznacza problemy uniemożliwiające zbudowanie lub wczytanie skryptu. Tryby World, Prop i Avatar oznaczają każdy problem w wybranym typie zawartości jako błąd, co ułatwia sprawdzenie skryptu o ustalonym przeznaczeniu.
 
@@ -26,7 +26,7 @@ Trzy karty nad edytorem pokazują, czy skrypt zadziała w świecie, propie i ava
 
 Najedź kursorem na element API w edytorze, aby wyświetlić jego rodzaj, trzy oznaczenia dostępności, opis warunków dostępu, informację o tym, w jakich typach zawartości komponent jest dozwolony, oraz link do strony dokumentacji Unity. Naciśnij Ctrl+Spacja lub wpisz kropkę, aby wyświetlić podpowiedzi z zakresu powiązań API. Tabela pod edytorem zestawia wszystkie elementy API używane przez skrypt i opatruje je tymi samymi oznaczeniami.
 
-## Zakres sprawdzania
+## Zakres sprawdzania [#what-it-checks]
 
 Każdy komunikat diagnostyczny ma stały kod, wspólny dla wszystkich narzędzi przeprowadzających te same sprawdzenia.
 
@@ -57,7 +57,7 @@ Strona [Błędy kompilacji i debugowanie](errors-and-debugging.md) omawia wszyst
 
 Walidator rozpoznaje użyte elementy API, ustalając typy zmiennych na podstawie deklaracji, parametrów, pól, właściwości, pętli `foreach`, konstrukcji `var x = new T()`, `GetComponent<T>()` i typów zwracanych przez metody CVR. Analizuje łańcuchy odwołań takie jak `hit.collider.attachedRigidbody` oraz wyszukuje składowe w typach bazowych objętych powiązaniami, co pozwala powiązać `camera.transform` z właściwością `Component.transform`. Rozróżnia odczyt i zapis właściwości, ponieważ przy tych operacjach często obowiązują różne warunki dostępu.
 
-## Ograniczenia
+## Ograniczenia [#limitations]
 
 Błędy kompilatora C# (kody zaczynające się od `CS` oraz kody `WASM` z generatora kodu źródłowego CCK) pochodzą z rzeczywistej kompilacji z użyciem modułu WASM z CCK, która sprawdza przeciążenia, typy argumentów i ograniczenia parametrów typów generycznych. Reguły ChilloutVR (kody zaczynające się od `CVR`) dotyczą pojedynczego skryptu, więc w edytorze typ zadeklarowany w innym skrypcie pozostaje nierozpoznany. API przyjmuje kilka plików jednocześnie. Jeśli walidator nie potrafi ustalić typu wyrażenia, np. łańcucha wywołań LINQ lub wyniku większości metod typów Unity, przerywa analizę w tym miejscu bez zgłaszania komunikatu i zgadywania typu.
 
@@ -65,17 +65,17 @@ Typy wartościowe Unity, takie jak `Vector3`, `Quaternion` i `Color`, mają impl
 
 Walidator sprawdza konstruktory tak samo jak inne składowe, więc `new Material(...)` lub `new GameObject()` w skrypcie propa oznacza jako wywołania bez efektu. Konstrukcja `new` bez parametrów dla typu wartościowego, takiego jak `Vector3`, nie wywołuje niczego po stronie gry, więc walidator jej nie oznacza.
 
-## Udostępnianie skryptu
+## Udostępnianie skryptu [#sharing-a-script]
 
 Po zmianie treści w edytorze adres strony zawiera aktualną wersję skryptu, dzięki czemu otwarcie tego adresu odtwarza zawartość edytora. Przycisk Copy link kopiuje adres do schowka. Skompresowany skrypt znajduje się w części adresu po znaku `#`.
 
 Aby otworzyć przykład bezpośrednio, użyj `?example=<key>`. Dostępne klucze to `hello`, `counter`, `animator`, `notepad`, `netcounter`, `clicker`, `idle`, `visual-novel`, `turn-based`, `rpg`, `networked-rpg`, `avatar-toggle`, `prop-dice` i `bad`. Przykłady dla avatarów i propów ustawiają również odpowiedni typ zawartości. Na przykład adres `/wasm/validator?example=rpg` otwiera szkielet gry RPG dla jednego gracza.
 
-## Przetwarzanie skryptów na serwerze
+## Przetwarzanie skryptów na serwerze [#your-scripts-are-not-stored]
 
 Każdy sprawdzany tutaj skrypt trafia na serwer cvr.wiki w celu kompilacji. Serwer kompiluje go w pamięci i usuwa wraz z odpowiedzią. Ani skrypty, ani wyniki nie są przechowywane ani zapisywane w logach.
 
-## API dla klientów AI
+## API dla klientów AI [#api-for-ai-clients]
 
 Asystenci AI i agenci programistyczni mogą wykonywać te same sprawdzenia, jeśli mają dostęp do cvr.wiki. Wiele środowisk izolowanych AI pozwala na dostęp wyłącznie do witryn z ustalonej listy. W przypadku braku dostępu asystent powinien przekazać skrypt i poprosić o wklejenie go do powyższego walidatora. Można też zezwolić na dostęp do `cvr.wiki` w ustawieniach asystenta lub dodać serwer MCP jako konektor.
 
@@ -100,6 +100,6 @@ curl -s https://cvr.wiki/api/validate \
   -d '{"target":"prop","code":"using WasmScripting; public partial class Hello : WasmBehaviour { void Start() { UnityEngine.Debug.Log(\"hi\"); } }"}'
 ```
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 [Wykaz powiązań API](api/bindings-surface.mdx) umożliwia przeglądanie wszystkich typów i składowych objętych powiązaniami, z tymi samymi oznaczeniami dostępności. Dalsze postępowanie po sprawdzeniu skryptu opisują strony [Błędy kompilacji i debugowanie](errors-and-debugging.md) i [Rozwiązywanie problemów](troubleshooting.md). Reguły sprawdzania wynikają z dokumentacji na stronach [Niedostępne elementy API](api/not-exposed.md), [Zdarzenia](events.md), [Uprawnienia i kontrola dostępu](permissions.md) oraz [Konwencje API](api-conventions.md).

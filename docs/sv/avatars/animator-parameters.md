@@ -8,7 +8,7 @@ sourceHash: "87bdd7d6ee31"
 
 Spelet styr 25 parametrar på avatarens Animator. Om en parameter med motsvarande namn deklareras i kontrollern skriver spelet värdet automatiskt. Skript, OSC och menyn Advanced Settings kan inte skriva till dem. På andra spelares klienter hämtas värdena från bärarens rörelsedata eller beräknas av mottagarens klient. Övriga parametrar synkroniseras via [Advanced Avatar Settings](/avatars/aas-bookkeeping/).
 
-## Kärnparametrar
+## Kärnparametrar [#core-parameters]
 
 Samtliga 25 kärnparametrar är skrivskyddade för alla andra sätt att skriva parametervärden (se [Skrivning till parametrar](/avatars/parameter-setters/)). Kolumnen Typ anger vilken sorts värde spelet skriver. En kärnparameter kan deklareras med en annan typ, eftersom spelet konverterar värdet på samma sätt som vid andra skrivningar. Int avrundas, Bool blir `true` vid `0.5` eller högre och Trigger aktiveras vid `0.5` eller högre och återställs under den gränsen. CCK:s standardkontroller `AvatarAnimator` deklarerar `Emote` och `Toggle` som Float och `CancelEmote` som Trigger.
 
@@ -42,11 +42,11 @@ Samtliga 25 kärnparametrar är skrivskyddade för alla andra sätt att skriva p
 
 Kontrollerns standardvärden för kärnparametrarna skrivs över av spelet när avataren konfigureras, efter att en sitt- eller dödsanimation har bytts in på en [plats för ersättningsklipp](/avatars/override-slots-and-layers/), när betraktarens inställning Dehumanize Remote Avatars tar bort eller återställer avatarens humanoidrigg och när en dold avatar hos en annan spelare visas igen. Vid konfigurationen är `IsAnimatorEnabled` satt till `true` på alla avatarer, även den lokala, och `DistanceTo` har värdet `-1` fram till den första uppdateringen. I Lua rapporterar `Player.Core` värdena för `GestureLeftIdx` och `GestureRightIdx` även om parametrarna inte är deklarerade i kontrollern.
 
-### Ändringar av kärnparametrarna
+### Ändringar av kärnparametrarna [#what-changed]
 
 `Swimming`, `AFK` och `IsAnimatorEnabled` är numera kärnparametrar. I äldre spelbuilds var `Swimming` och `AFK` skrivbara och enbart lokala. Nu är de skrivskyddade och når andra spelare via rörelseflaggorna. `IsAnimatorEnabled` är ny.
 
-## Överföring av kärnvärden till andra spelare
+## Överföring av kärnvärden till andra spelare [#how-core-values-reach-other-players]
 
 Bärarens rörelsedata innehåller `MovementX`, `MovementY`, `GestureLeft` och `GestureRight` som flyttal, `Emote` och `Toggle` som byte samt `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `Swimming` och `AFK` som flaggbitar. Varje mottagande klient skriver dessa värden till sin kopia av avataren varje bildruta. Bärarens värde för `CancelEmote` tillämpas inte hos mottagarna, som i stället beräknar det enligt villkoren nedan.
 
@@ -56,15 +56,15 @@ Varje mottagare beräknar de övriga värdena utifrån sitt eget tillstånd. Det
 
 På den egna avataren är `CancelEmote` satt till `true` medan en emote spelas upp och spelaren ger en insignal för rörelse. På andra spelares avatarer sätts `CancelEmote` till `true` vid uppdateringen varje bildruta bara medan en emote spelas upp och spelaren ger en insignal för rörelse, förutsatt att ingen dödsanimation från stridssystemet pågår. Annars sätts värdet till `false`. Spelet tvingar också värdet till `true` när en dold avatar visas igen och när en dödsanimation börjar eller slutar, fram till nästa ordinarie uppdatering. Före 2026.4.0 tillämpade mottagarna bärarens eget värde för `CancelEmote` från rörelsedata.
 
-## Prefixet `#` för lokala parametrar
+## Prefixet `#` för lokala parametrar [#local-only--prefix]
 
 En parameter vars namn börjar med `#` är lokal. Lokala parametrar och `Trigger`-parametrar synkroniseras aldrig och tar inga bitar ur AAS-budgeten. Använd ett namn med prefixet `#` för menytillstånd, felsökningsreglage eller annat som bara ska finnas på den egna klienten.
 
-## Synkronisering av övriga parametrar via AAS
+## Synkronisering av övriga parametrar via AAS [#everything-else-aas-sync]
 
 Advanced Avatar Settings synkroniserar parametrar som varken är lokala parametrar, utlösarparametrar eller kärnparametrar och som inte styrs av en animationskurva. Det förutsätter att kryssrutan Advanced Settings på [CVR Avatar](/cck/components/cvr-avatar) är markerad och att parametern ryms inom budgeten på 3200 bitar. [Synkronisering och profiler i AAS](/avatars/aas-bookkeeping/) beskriver villkoren närmare.
 
-## Åtkomst från skript
+## Åtkomst från skript [#scripting-view]
 
 Lua-skript kan läsa en del av dessa värden via `Player.Core` (se [PlayerAPI](/lua/api/player-api#core-parameters)), nämligen `MovementX`, `MovementY`, `Grounded`, `Crouching`, `Prone`, `Flying`, `Sitting`, `Swimming`, `GestureLeft`, `GestureLeftIdx`, `GestureRight`, `GestureRightIdx`, `Toggle`, `Emote`, `CancelEmote`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness` och `AFK`.
 

@@ -11,7 +11,7 @@ CVR Spawnable Trigger to strefa wyzwalacza, która zmienia synchronizowaną wart
 
 Wyzwalacz wymaga komponentu CVR Spawnable na tym samym obiekcie GameObject lub na obiekcie nadrzędnym. Wybiera synchronizowane wartości według ich indeksów na liście `syncValues` tego komponentu.
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
@@ -27,7 +27,7 @@ Wyzwalacz wymaga komponentu CVR Spawnable na tym samym obiekcie GameObject lub n
 | `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | pusta | Tryb zaawansowany: zadania wykonywane w każdej klatce, gdy wskaźnik pozostaje w strefie. |
 | `sampleDirection` | `SampleDirection` | `XPositive` | Oś używana przez zadania `SetFromPosition` podczas przebywania wskaźnika w strefie: `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
 
-### Zadania przy wejściu do strefy i wyjściu z niej
+### Zadania przy wejściu do strefy i wyjściu z niej [#enter-and-exit-tasks]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
@@ -37,7 +37,7 @@ Wyzwalacz wymaga komponentu CVR Spawnable na tym samym obiekcie GameObject lub n
 | `holdTime` | `float` | `0` | Czas w sekundach, przez który wskaźnik musi pozostać w strefie przed wykonaniem zadania. |
 | `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) ustawia wartość, `Add` (2) i `Subtract` (3) zmieniają ją o `settingValue`, `Toggle` (4) przełącza między `0` a `settingValue`, a `SetFromPointer` (5) kopiuje `value` wskaźnika. |
 
-### Zadania podczas przebywania wskaźnika w strefie
+### Zadania podczas przebywania wskaźnika w strefie [#stay-tasks]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
@@ -46,7 +46,7 @@ Wyzwalacz wymaga komponentu CVR Spawnable na tym samym obiekcie GameObject lub n
 | `maxValue` | `float` | `1` | Górna granica dla `SetFromPosition`. |
 | `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) interpoluje liniowo między minimum a maksimum według pozycji wskaźnika wzdłuż `sampleDirection`, `Add` (2) i `Subtract` (3) zmieniają wartość o `minValue` na sekundę, `SetFromDistance` (4) uwzględnia odległość wskaźnika, a `SetFromPointer` (5) kopiuje `value` wskaźnika. |
 
-## Działanie
+## Działanie [#behaviour]
 
 Przy uruchomieniu wyzwalacza gra odczytuje jego kształt tylko raz. Jeśli obiekt GameObject ma kolider, wyzwalacz przyjmuje jego kształt, a gra wyłącza kolider, chyba że może go potrzebować inny komponent tego obiektu (patrz [Kształty](/cck/components/cvr-pointer#shapes)). W przeciwnym razie korzysta z prostopadłościanu określonego przez `areaOffset` i `areaSize`. Od tej chwili sam komponent jest widoczny w grze jako wyłączony. Do włączania i wyłączania wyzwalacza użyj aktywności obiektu GameObject zgodnie z opisem na stronie [CVR Pointer](/cck/components/cvr-pointer#switching-pointers-and-triggers-on-and-off).
 
@@ -56,7 +56,7 @@ Zadanie wejścia z ustawionym `holdTime` jest anulowane, gdy wskaźnik opuści s
 
 Bez filtra każdy wskaźnik aktywuje wyzwalacz, w tym wskaźniki dodawane przez grę do każdego avatara oraz wskaźniki na tym samym propie, które wyzwalacz propa zawsze akceptuje. Każdy aktywny wskaźnik i wyzwalacz na propie wlicza się do jego limitu 64. Strona [CVR Pointer](/cck/components/cvr-pointer) opisuje wskaźniki generowane na avatarach, limity i konfiguracje, które przestały działać po zastąpieniu koliderów Unity tym systemem w wersji 2026r181.
 
-## Klient zmieniający wartość
+## Klient zmieniający wartość [#which-client-changes-the-value]
 
 Zadanie zmienia synchronizowaną wartość u jednego klienta, a synchronizacja propa przekazuje ją pozostałym graczom. Aby uniknąć powielania tego samego kontaktu przez wszystkich klientów, klient wykonuje zadanie tylko wtedy, gdy prawdopodobnie zarządza propem.
 
@@ -71,6 +71,6 @@ Jeśli podczas testu wyzwalacz wydaje się nie działać, najpierw sprawdź waru
 
 W edytorze zaznaczony wyzwalacz pokazuje turkusowy prostopadłościan (lub sferę, gdy jedyne zadania podczas przebywania w strefie to `SetFromDistance`). Strzałki wskazują kierunek pomiaru.
 
-## Powiązane komponenty
+## Powiązane komponenty [#related]
 
 Patrz także [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) oraz [CVR Pointer](cvr-pointer).

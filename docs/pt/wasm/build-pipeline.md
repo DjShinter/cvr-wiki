@@ -8,7 +8,7 @@ sourceHash: "6bd203f7a9c0"
 
 Os scripts são compilados a cada build de mundo, prop ou avatar no CCK, seja pelo botão Build & Test, seja pelo botão Build & Upload no painel de controle do CCK. Esta página explica como a build processa os scripts, o que a primeira build instala, como interpretar as falhas e quais configurações estão disponíveis no CCK Wasm Project Descriptor.
 
-## Etapas da build
+## Etapas da build [#what-happens-when-you-build]
 
 O CCK trabalha com uma cópia do conteúdo, de modo que a cena conserva os scripts e as configurações.
 
@@ -20,7 +20,7 @@ O CCK trabalha com uma cópia do conteúdo, de modo que a cena conserva os scrip
 
 Se o conteúdo não tem scripts, o CCK pula a compilação. Quando a build é concluída com sucesso, Build & Test inicia o ChilloutVR com o conteúdo local, enquanto Build & Upload prossegue com o envio.
 
-## Primeira build
+## Primeira build [#the-first-build]
 
 A primeira build em um computador baixa três ferramentas para uma pasta CVRBuildTools. As builds seguintes reutilizam essas ferramentas:
 
@@ -34,7 +34,7 @@ No Windows, a pasta fica em `%LOCALAPPDATA%\ChilloutVR\CVRBuildTools` e no Linux
 
 Se uma instalação falhar, o Console exibe `Failed to install .NET SDK 10.0.100-preview.5.25277.114`, `Failed to install WASI SDK 25.0` ou `Failed to install latest CCK Wasm Module`, acompanhado do motivo. Verifique se o editor consegue acessar os servidores anteriores, exclua a pasta da ferramenta cuja instalação falhou dentro de CVRBuildTools e gere a build novamente. Se a primeira compilação falhar durante a restauração dos pacotes, verifique também se o editor consegue acessar `pkgs.dev.azure.com` e `nuget.org`.
 
-## Localização dos erros de compilação
+## Localização dos erros de compilação [#where-build-errors-appear]
 
 Os erros do compilador aparecem como linhas vermelhas no Console do Unity, uma para cada problema, neste formato:
 
@@ -49,7 +49,7 @@ O Unity também compila os scripts, mas usa a API completa do Unity. A compilaç
 
 Se a compilação for concluída com sucesso, mas não for possível importar o módulo, a build é interrompida com `FileNotFoundException: Compiled wasm module Assets/WasmModule.wasm was not found or failed to import.`
 
-## Builds Debug e Release
+## Builds Debug e Release [#debug-and-release-builds]
 
 | Build | Quando é usada | Resultado |
 | --- | --- | --- |
@@ -60,11 +60,11 @@ Uma build Debug altera um comportamento perceptível nos scripts. Toda exceção
 
 Ative Enable Debugging para investigar uma exceção e desative a opção antes do envio.
 
-## Reflexão
+## Reflexão [#reflection]
 
 O módulo é compilado sem metadados de reflexão para reduzir seu tamanho. Por isso, `Type.GetType`, `GetMethod`, `Activator.CreateInstance` e chamadas semelhantes não funcionam. A opção Enable Reflection do descritor de projeto conserva os metadados, mas aumenta consideravelmente o tamanho do módulo.
 
-## Descritor de projeto
+## Descritor de projeto [#project-descriptor]
 
 O CCK Wasm Project Descriptor é opcional. Quando precisar de alguma de suas configurações, adicione-o à raiz do conteúdo, o objeto com o CVR World, o CVR Spawnable ou o CVR Avatar, pelo menu Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor. O componente permanece no editor e não é enviado.
 
@@ -80,7 +80,7 @@ Use Included Scripts para classes auxiliares que não são componentes. Na build
 
 Os símbolos de Project Defines são ajustados para conter apenas letras, dígitos e sublinhados. Comece cada símbolo com uma letra ou um sublinhado. Quando o CCK atual precisa remover caracteres do início, ele também corta a mesma quantidade de caracteres do final. Os símbolos de tipo de conteúdo que a build acrescenta automaticamente estão em [Símbolos de compilação](authoring.md#compile-defines).
 
-## Caminho do projeto externo
+## Caminho do projeto externo [#external-project-path]
 
 Configure External Project Path para usar pacotes NuGet ou uma estrutura de projeto personalizada. O CCK passa a executar `dotnet publish` nessa pasta, sem gerar um projeto. Os scripts da cena não são adicionados a esse projeto. A restauração usa as configurações de NuGet do projeto, além dos dois feeds acrescentados por `WasmModule.props`, `nuget.org` e o feed `dotnet-experimental` em `pkgs.dev.azure.com`. Antes de cada build, o CCK grava `UnityEventRegister.cs` na pasta e, ao final, espera encontrar o módulo em `Assets/WasmModule.wasm` no projeto do Unity.
 
@@ -102,11 +102,11 @@ O projeto precisa, portanto, importar o arquivo `WasmModule.props` do módulo WA
 
 O botão Generate Project solicita uma pasta e grava nela um arquivo `WasmModule.csproj` inicial, com o caminho de saída e a importação já configurados, reflexão ativada, sem símbolo de tipo de conteúdo e sem lista de scripts. Um projeto sem lista de scripts compila todos os arquivos `.cs` da pasta, incluindo `UnityEventRegister.cs`.
 
-## Verbose Wasm Build
+## Verbose Wasm Build [#verbose-wasm-build]
 
 A aba Settings do painel de controle do CCK tem a opção Verbose Wasm Build. Quando ativada, cada linha emitida pelo compilador aparece no Console, e o compilador grava um log binário da build (`msbuild.binlog`) na pasta do projeto. O projeto gerado fica em `Library/CCKWasmBuilds/`, dentro do projeto do Unity, em uma pasta cujo nome é um ID que o CCK atribui a cada conteúdo.
 
-## Arquivos gerados pela build
+## Arquivos gerados pela build [#build-output]
 
 | Arquivo | Observações |
 | --- | --- |
@@ -114,6 +114,6 @@ A aba Settings do painel de controle do CCK tem a opção Verbose Wasm Build. Qu
 | `Library/CCKWasmBuilds/<id>/WasmModule.csproj` | O projeto gerado. Só é regravado quando seu conteúdo muda. |
 | `Library/CCKWasmBuilds/<id>/UnityEventRegister.cs` | Gerado a partir dos campos UnityEvent dos scripts. Só é regravado quando muda. |
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 [Criação de scripts](authoring.md) aborda a escrita dos scripts, [Erros do compilador e depuração](errors-and-debugging.md) apresenta cada código de erro e o log do jogo, e [Solução de problemas](troubleshooting.md) explica os problemas mais comuns da primeira build.

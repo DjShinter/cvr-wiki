@@ -9,7 +9,7 @@ Sa CVR Camera Helper, puwedeng mag-render ang camera gamit ang replacement shade
 
 <Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
-## Mga field
+## Mga field [#fields]
 
 | Field | Uri | Default | Paglalarawan |
 |------------------------|----------------|---------|-------------|
@@ -18,13 +18,13 @@ Sa CVR Camera Helper, puwedeng mag-render ang camera gamit ang replacement shade
 | `replacementShaders` | `List<Shader>` | walang laman | Mga shader na mapipili gamit ang `selectedShader`. |
 | `selectedShader` | `int` | `-1` | Index sa `replacementShaders`. Kapag `-1`, muling ginagamit ng camera ang sarili nitong mga shader. |
 
-## Mga method
+## Mga method [#methods]
 
 | Method | Paglalarawan |
 |-------------------------------------------|-------------|
 | `TakeScreenshot()` | Sine-save bilang larawan ang nire-render ng camera sa parehong paraan ng pag-save ng sariling camera ng laro, at ipinapakita sa HUD ang mensaheng "Taking screenshot". |
 
-## Mga kondisyon at pagpapatakbo
+## Mga kondisyon at pagpapatakbo [#behaviour]
 
 Maaaring tawagin ang `TakeScreenshot()` mula sa Unity Events, mula sa animation event na may function name na `TakeScreenshot` sa clip na pine-play ng Animator sa parehong GameObject, at sa scripting build mula sa Lua script sa parehong content. Makakapag-save lamang ng larawan kung naka-assign ang `cam` at mayroon itong `targetTexture`, lumipas na ang hindi bababa sa isang segundo mula sa huling kuha, at hawak ng lokal na manlalaro ang isang [CVR Pickup Object](cvr-pickup-object) na nasa GameObject na ito o sa isang parent nito (isang beses lamang itong hinahanap ng helper sa pagsisimula).
 
@@ -38,6 +38,6 @@ Sa laro lamang nangyayari ang mga ito, kaya doon ito subukan. Kung mabigo ang pa
 
 Gaya ng lahat ng camera na nagre-render sa texture, may proteksiyon ang camera ng helper upang hindi maiwang naka-disable kapag in-on o in-off ang GameObject nito. Tingnan ang [Pag-filter ng Content](/cck/content-filtering#cameras-that-render-to-a-texture).
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tingnan ang [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) at [CVR Pickup Object](cvr-pickup-object).

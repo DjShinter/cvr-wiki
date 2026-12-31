@@ -8,7 +8,7 @@ sourceHash: "9c23dab2c3fb"
 
 Skrypt WASM to klasa C# dziedzicząca po `WasmBehaviour`, którą dodaje się jako komponent do obiektu w świecie, propie lub avatarze. Tworzenie takiej klasy przypomina pisanie skryptu Unity typu `MonoBehaviour`, ale obowiązuje kilka dodatkowych reguł związanych z kompilacją do modułu działającego w środowisku izolowanym. Na tej stronie opisano te reguły oraz sposoby współpracy skryptów.
 
-## Tworzenie komponentu skryptu
+## Tworzenie komponentu skryptu [#create-a-behaviour]
 
 W oknie Project wybierz Create > CVR Wasm Behavior (C#). Unity tworzy plik `NewWasmBehavior.cs` na podstawie poniższego szablonu. Nazwa klasy odpowiada nazwie pliku.
 
@@ -34,7 +34,7 @@ public partial class NewWasmBehavior : WasmBehaviour
 
 Dodaj skrypt jako komponent do dowolnego obiektu w zawartości i rozpocznij budowanie. CCK automatycznie znajduje wszystkie komponenty skryptów, również na nieaktywnych obiektach, więc dodatkowa konfiguracja nie jest potrzebna. Opcjonalny komponent CCK Wasm Project Descriptor służy wyłącznie do ustawiania opcji budowania (patrz [Budowanie](build-pipeline.md#project-descriptor)).
 
-## Reguły definiowania klas skryptów
+## Reguły definiowania klas skryptów [#rules-for-script-classes]
 
 | Reguła | Skutek jej naruszenia |
 | --- | --- |
@@ -48,7 +48,7 @@ Dodaj skrypt jako komponent do dowolnego obiektu w zawartości i rozpocznij budo
 
 Można używać abstrakcyjnych klas bazowych, o ile klasy dodawane do obiektów nie są abstrakcyjne. Działa również deklaracja przestrzeni nazw o zasięgu pliku.
 
-## Współpraca skryptów
+## Współpraca skryptów [#how-scripts-work-together]
 
 Wszystkie skrypty jednej zawartości działają w tym samym module, więc współpracują tak samo jak skrypty Unity. Pole o typie innego skryptu pojawia się w panelu Inspector, a w grze zawiera obiekt tego skryptu. Metody `GetComponent<T>()`, `GetComponentInChildren<T>()`, `GetComponentInParent<T>()` i ich odpowiedniki zwracające wiele wyników znajdują skrypty tej samej zawartości według klasy. Wszystkie skrypty zawartości współdzielą pola `static`. Wywołanie metody innego skryptu jest zwykłym wywołaniem C# i nie wiąże się z dodatkowym kosztem.
 
@@ -96,7 +96,7 @@ public partial class Target : WasmBehaviour
 
 Atrybut `[ExternallyVisible]` pozwala przyciskowi interfejsu lub komponentowi CVR Interactable wywołać metodę `Hit` (patrz [Wywoływanie skryptów ze zdarzeń Unity](unity-events-rewiring.md)). Skrypty należące do innej zawartości są niedostępne, więc prop nie może znaleźć ani wywołać skryptu świata. Aby skontaktować się z kopiami tej samej zawartości u innych klientów, wyślij wiadomość za pomocą [komunikacji sieciowej](networking.md).
 
-## Dodawanie skryptów podczas działania
+## Dodawanie skryptów podczas działania [#adding-scripts-at-run-time]
 
 Wywołanie `AddComponent<T>()` z własną klasą skryptu przechodzi kompilację i działa w trybie testowym CCK w edytorze, ale w obecnym buildzie gry skrypty światów i propów zgłaszają przy nim wyjątek. Dodaj wcześniej skrypt do obiektu w Unity, odznacz jego komponent, ustaw pola z poziomu kodu i włącz komponent przez `enabled = true`. W tym momencie uruchamia się `OnEnable`, a zdarzenie `Start` następuje przed kolejnym `Update`. Poniższe dwa skrypty działają w światach i propach.
 
@@ -136,7 +136,7 @@ public partial class Spinner : WasmBehaviour
 
 Dodawanie komponentów Unity, takich jak `Light`, działa tylko w światach (patrz [Wywołania dostępne tylko w skryptach światów](architecture.md#what-only-world-scripts-can-call)). W obecnym buildzie gry skrypty avatarów nie mogą dodawać żadnych komponentów.
 
-## Symbole preprocesora
+## Symbole preprocesora [#compile-defines]
 
 Podczas budowania CCK definiuje dokładnie jeden symbol odpowiadający typowi zawartości, dzięki czemu można pominąć kod, który nie dotyczy danego typu.
 
@@ -178,7 +178,7 @@ public partial class Lamp : WasmBehaviour
 }
 ```
 
-## Niedostępne funkcje
+## Niedostępne funkcje [#what-is-not-available]
 
 | Niedostępna funkcja | Rozwiązanie |
 | --- | --- |
@@ -192,10 +192,10 @@ public partial class Lamp : WasmBehaviour
 | Skrypty na prefabach będących zasobami poza sceną | Umieść obiekt na scenie lub w propie, w razie potrzeby jako nieaktywny, i skopiuj go za pomocą `Instantiate` (tylko w światach). |
 | Animowanie pól skryptu przez `Animator` | Zmieniaj wartości z poziomu kodu lub odczytuj parametry komponentu Animator. |
 
-## Kontrola projektu przed budowaniem
+## Kontrola projektu przed budowaniem [#before-you-build]
 
 Sprawdź, czy każda klasa skryptu na obiekcie dziedziczy po `WasmBehaviour` i ma deklarację `partial`, czy wywołania dostępne tylko w światach w kodzie współdzielonym znajdują się w bloku `#if CVR_SCRIPTING_CONTEXT_WORLD` oraz czy każda metoda wywoływana przez przycisk ma atrybut `[ExternallyVisible]`. [Walidator skryptów](validator.mdx) sprawdza zgodność z tymi regułami przed budowaniem w Unity.
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Strona [Zdarzenia](events.md) wymienia wszystkie zdarzenia wraz z sygnaturami, [Serializacja](serialization.md) opisuje pola przekazywane do gry, [Uprawnienia skryptów](permissions.md) wyjaśniają przyczyny odmowy wykonania wywołania, a [Budowanie](build-pipeline.md) przedstawia przebieg budowania.

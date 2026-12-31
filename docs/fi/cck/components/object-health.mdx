@@ -12,7 +12,7 @@ Object Health -komponentilla mistä tahansa objektista, esimerkiksi maalitaulust
 
 Object Health sisältää samat terveyden, panssarin ja suojakilven määrää, palautumista ja käyttöliittymää koskevat kentät kuin pelaajilla käytettävä [Combat System](combat-system). Myös vahingon käsittely toimii samalla tavalla.
 
-## Terveys, panssari ja suojakilpi
+## Terveys, panssari ja suojakilpi [#health-armor-and-shield]
 
 | Kenttä | Oletus | Kuvaus |
 |---|---|---|
@@ -29,7 +29,7 @@ Object Health sisältää samat terveyden, panssarin ja suojakilven määrää, 
 
 Kaikki nämä arvot ovat tyyppiä `float`. Palautuminen toimii vain, kun objekti ei ole kaatunut.
 
-## Käyttöliittymän vahinkoluvut
+## Käyttöliittymän vahinkoluvut [#damage-numbers-ui]
 
 Ominaisuus lisättiin CCK:n versiossa 4.0.2.
 
@@ -41,7 +41,7 @@ Ominaisuus lisättiin CCK:n versiossa 4.0.2.
 | `damageColor` | `Color` | punainen | Vahingon väri. |
 | `healingColor` | `Color` | vihreä | Parantumisen väri (negatiivinen vahinko). |
 
-## Toiminta objektin kaatuessa
+## Toiminta objektin kaatuessa [#down-behaviour]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
@@ -64,7 +64,7 @@ Ominaisuus lisättiin CCK:n versiossa 4.0.2.
 Kaatuessaan objekti vain siirtyy kaatuneeseen tilaan ja laukaisee tapahtuman `downEvent`. Kaikista muista toimista vastaa `Respawn()`, joka ensin palauttaa terveyden, panssarin ja suojakilven perusarvoihinsa. Valinnalla `Destroy` metodi tuhoaa GameObjectin. Ajastetussa sekä kierrokseen tai peliin sidotussa paluussa metodi siirtää objektin kohtaan `respawnPoint`. Valinnalla `Manual` objekti säilyy paikallaan. Lopuksi metodi laukaisee tapahtuman `respawnEvent`.
 :::
 
-## Tapahtumat
+## Tapahtumat [#events]
 
 | Tapahtuma | Ajankohta |
 |---|---|
@@ -73,17 +73,17 @@ Kaatuessaan objekti vain siirtyy kaatuneeseen tilaan ja laukaisee tapahtuman `do
 
 Myös tapahtuma `damageReceivedEvent` laukeaa aina, kun objektiin kohdistuu nollaa suurempi vahinko, mutta Inspector ei näytä sitä. Kaikkien kolmen tapahtuman kutsut tarkistetaan sisällön latautuessa muiden Unity-tapahtumien tavoin (katso [Sallitut komponentit](/cck/allowed-components#unity-event-targets)).
 
-## Metodit
+## Metodit [#methods]
 
 | Metodi | Kuvaus |
 |---|---|
 | `Respawn()` | Palauttaa objektin käyttöön edellä kuvatulla tavalla. Kutsu metodia [CVR Interactable](cvr-interactable) -komponentista tai UnityEvent-tapahtumasta. |
 
-## Terveyden näyttäminen ja testaus
+## Terveyden näyttäminen ja testaus [#showing-health-and-testing]
 
 Propissa Object Health -komponentin kanssa samalla GameObjectilla tai sen lapsiobjektilla oleva [CVR Parameter Stream](cvr-parameter-stream) voi välittää Current Health-, Current Armor- tai Current Shield -arvon Animator-parametriin. Näin terveyspalkkia voi ohjata ilman skriptiä. Maailmassa propin ulkopuolella parametrivirta ei voi lukea Object Health -komponenttia. Skriptausversiossa Lua-skriptit voivat lukea arvoja `currentHealth`, `currentArmor`, `currentShield` ja `isDown` sekä kutsua metodeja `Respawn()`, `Down()` ja `DealDamageManually(amount)`. WASM-skriptit eivät pääse käyttämään Object Health -komponenttia. Ota testausta varten pelin asetusten Experimental-välilehdellä Runtime Gizmos -osiossa käyttöön Enable Gizmos. Kun Damage Raycaster -gizmotyyppi on käytössä (oletusasetus), jokaisesta osumasta näkyy vahinkoluku, vaikka Enable Damage Numbers olisi pois käytöstä (katso [Testaus ja suorituskyky](/cck/testing-and-performance#runtime-gizmos)).
 
-## Huomioita
+## Huomioita [#notes]
 
 [Damage](damage) vahingoittaa objektia, kun laukaisutörmäytin koskettaa sen törmäytintä tai hiukkanen osuu siihen. Lisää siis törmäytin samalle GameObjectille kuin Object Health. [CVR Damage Raycaster](cvr-damage-raycaster) voi osua objektiin vain kyseisen GameObjectin ensimmäisen törmäyttimen kautta. Raycast-tilassa oleva [Gun Controller](gun-controller) huomioi myös lapsiobjektien törmäyttimet.
 
@@ -91,6 +91,6 @@ Jokainen peliasiakas ylläpitää objektin terveyttä itse ja laskee vahingot pa
 
 Ennen buildia 27800784 (2026-12-31) maailmassa oleva Object Health aiheutti käynnistyessään virheen. Game Instance Controller -komponentin kierroksiin tai peleihin sidotut paluut käyttöön eivät kytkeytyneet ohjaimeen, eivätkä CVR Damage Raycasterin osumat tavoittaneet objektia. Virhe ei koskenut propeissa olevaa Object Health -komponenttia.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Kierrokseen tai peliin sidotut paluuvaihtoehdot edellyttävät [Game Instance Controller](game-instance-controller) -komponenttia.

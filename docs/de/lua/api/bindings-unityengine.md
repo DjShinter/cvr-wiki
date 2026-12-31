@@ -10,7 +10,7 @@ Die meisten Zugriffe eines Skripts auf die Szene erfolgen über drei Module. `re
 
 Pro Unity-Typ ist nur ein Teil der API verfügbar. Die Tabellen nennen die API-Elemente, die für die meisten Skripte benötigt werden, ohne sämtliche Überladungen aufzuführen. Bei Verwendung eines nicht verfügbaren API-Elements tritt ein Fehler auf. Da das Spiel auf Unity 6 basiert, stehen in Lua die Bezeichnungen aus Unity 6 wie `Rigidbody.linearVelocity`, `linearDamping` und `angularDamping` zur Verfügung (die früheren Namen `velocity`, `drag` und `angularDrag` funktionieren weiterhin als Aliase). Hinzu kommen neuere API-Elemente wie `GetEntityId` und `Time.timeAsRational`. Die [Bindungsübersicht](./bindings) erläutert die Verwendung von Werten, Operatoren und Konstruktoren. Die Zugriffsregeln sind unter [Kontext und Berechtigungen](./context-and-permissions) beschrieben.
 
-## `UnityEngine`
+## `UnityEngine` [#unityengine]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -18,7 +18,7 @@ UnityEngine = require("UnityEngine")
 
 Für dieses umfangreichste Modul fasst jede Tabellenzeile die Funktionen eines Typs zusammen, ohne sämtliche API-Elemente aufzulisten. Vier Typen sind ausschließlich in Weltskripten verfügbar: `Mesh`, `MeshFilter`, `CharacterController` und `RenderSettings`. In Avatar- oder Prop-Skripten führt jede Verwendung dieser Typen zu einem Fehler.
 
-### Mathematische und geometrische Structs
+### Mathematische und geometrische Structs [#core-math--geometry-structs]
 
 Hier handelt es sich um Werttypen. Beim Lesen wird jeweils eine Kopie zurückgegeben. Instanzen lassen sich durch einen Aufruf des Typs erzeugen, etwa mit `UnityEngine.Vector3(x, y, z)`, oder über die entsprechende Funktion wie `UnityEngine.NewVector3(x, y, z)` und `UnityEngine.NewQuaternion(x, y, z, w)`.
 
@@ -49,7 +49,7 @@ Hier handelt es sich um Werttypen. Beim Lesen wird jeweils eine Kopie zurückgeg
 | `WheelHit` | Messwerte zum Bodenkontakt eines Wheel Collider. |
 | `LayerMask` | Hilfsfunktionen für Layer-Bitmasken. |
 
-### Statische Hilfsfunktionen
+### Statische Hilfsfunktionen [#static-helpers]
 
 Die statischen Hilfsfunktionen lassen sich über die Singleton-Instanz des Moduls aufrufen, beispielsweise mit `UnityEngine.Mathf.Sin(x)`.
 
@@ -66,7 +66,7 @@ Die statischen Hilfsfunktionen lassen sich über die Singleton-Instanz des Modul
 | `RenderSettings` | Nur in Weltskripten verfügbar. `skybox`, Umgebungslicht (`ambientLight`, `ambientMode` und verwandte Eigenschaften), Nebel (`fog`, `fogColor`, `fogDensity` und verwandte Eigenschaften). |
 | `Compass` | Kompass für Mobilgeräte. Die API ist verfügbar, kann im Desktop-Modus jedoch wirkungslos sein. |
 
-### GameObject-Hierarchie, Komponenten und Transforms
+### GameObject-Hierarchie, Komponenten und Transforms [#gameobject-tree-components-transforms]
 
 | Typ | API-Elemente (Auswahl) |
 | --- | --- |
@@ -76,7 +76,7 @@ Die statischen Hilfsfunktionen lassen sich über die Singleton-Instanz des Modul
 | `RectTransform` | Zusätzlich `anchoredPosition`, `anchoredPosition3D`, `sizeDelta`, `pivot`, `anchorMin`, `anchorMax`, `offsetMin`, `offsetMax`. |
 | `Component`, `Behaviour`, `MonoBehaviour`, `ScriptableObject`, `StateMachineBehaviour`, `TrackedReference` | API-Elemente der Basisklassen, vor allem `gameObject`, `transform`, `enabled` und Gleichheitsvergleich. |
 
-### Rendering und Meshes
+### Rendering und Meshes [#rendering--mesh]
 
 | Typ | Hinweise |
 | --- | --- |
@@ -93,7 +93,7 @@ Die statischen Hilfsfunktionen lassen sich über die Singleton-Instanz des Modul
 | `Gradient` | `colorKeys`, `alphaKeys`, `Evaluate`, `mode`. |
 | `ScriptableCullingParameters` | Struct mit Parametern für das Culling in der Render-Pipeline. |
 
-### Animation
+### Animation [#animation]
 
 | Typ | Hinweise |
 | --- | --- |
@@ -110,7 +110,7 @@ Die statischen Hilfsfunktionen lassen sich über die Singleton-Instanz des Modul
 
 Auch die Structs `AnimatorClipInfo`, `AnimatorStateInfo` und `AnimatorTransitionInfo` besitzen Wrapper. Es handelt sich um die Werttypen, die bei Abfragen am Animator zurückgegeben werden.
 
-### Physik
+### Physik [#physics]
 
 | Typ | Hinweise |
 | --- | --- |
@@ -124,7 +124,7 @@ Auch die Structs `AnimatorClipInfo`, `AnimatorStateInfo` und `AnimatorTransition
 | `PhysicsMaterial2D` | Physikmaterial für die 2D-Simulation. |
 | `PhysicsUpdateBehaviour2D` | Basisklasse für 2D-Effektoren. |
 
-### 2D-Physik
+### 2D-Physik [#physics-2d]
 
 | Typ | Hinweise |
 | --- | --- |
@@ -132,7 +132,7 @@ Auch die Structs `AnimatorClipInfo`, `AnimatorStateInfo` und `AnimatorTransition
 | `AreaEffector2D`, `BuoyancyEffector2D`, `Effector2D` | Effektoren für Kraftfelder in der 2D-Physik. |
 | `BoxCollider2D`, `CapsuleCollider2D`, `CircleCollider2D`, `CompositeCollider2D`, `Collider2D` | 2D-Collider mit `size`, `radius`, `edgeRadius` und Kontaktabfragen. |
 
-### Audio
+### Audio [#audio]
 
 | Typ | Hinweise |
 | --- | --- |
@@ -142,11 +142,11 @@ Auch die Structs `AnimatorClipInfo`, `AnimatorStateInfo` und `AnimatorTransition
 | `AudioReverbZone` | Hallvoreinstellung für eine Zone. |
 | `AudioBehaviour` | Basisklasse. |
 
-### Partikel
+### Partikel [#particles]
 
 Zu `ParticleSystem` gehören folgende Modultypen: `Burst`, `ColliderData`, `CollisionModule`, `ColorBySpeedModule`, `ColorOverLifetimeModule`, `CustomDataModule`, `EmissionModule`, `EmitParams`, `ExternalForcesModule`, `ForceOverLifetimeModule`, `InheritVelocityModule`, `LifetimeByEmitterSpeedModule`, `LightsModule`, `LimitVelocityOverLifetimeModule`, `SubEmittersModule`, `MinMaxGradient`, `NoiseModule`, `Particle`, `PlaybackState`, `RotationBySpeedModule`, `RotationOverLifetimeModule`, `ShapeModule`, `SizeBySpeedModule`, `SizeOverLifetimeModule`, `TextureSheetAnimationModule`, `TrailModule`, `Trails`, `VelocityOverLifetimeModule`. Sie entsprechen den gleichnamigen Unity-Modulen und stellen deren Schalter und Kurven bereit.
 
-### Szenen, Assets und weitere Typen
+### Szenen, Assets und weitere Typen [#misc--scene--assets]
 
 | Typ | Hinweise |
 | --- | --- |
@@ -154,7 +154,7 @@ Zu `ParticleSystem` gehören folgende Modultypen: `Burst`, `ColliderData`, `Coll
 | `TextMesh` | 3D-Text aus älteren Unity-Versionen mit `text`, `font`, `fontSize`, `color`, `alignment`. |
 | `BillboardAsset` | Billboard für Bäume und Impostors. |
 
-## `UnityEngine.AI`
+## `UnityEngine.AI` [#unityengineai]
 
 ```lua
 UnityEngineAI = require("UnityEngine.AI")
@@ -167,7 +167,7 @@ UnityEngineAI = require("UnityEngine.AI")
 | `NavMeshData` | Asset mit einem vorberechneten NavMesh. |
 | `NavMeshHit` | Rückgabe-Struct von `SamplePosition` bzw. `Raycast` mit `position`, `normal`, `distance`, `mask`, `hit`. |
 
-## `UnityEngine.UI`
+## `UnityEngine.UI` [#unityengineui]
 
 ```lua
 UI = require("UnityEngine.UI")

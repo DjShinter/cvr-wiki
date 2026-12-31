@@ -7,17 +7,17 @@ sourceHash: "adf1ab8b0383"
 
 Zwykły kod C# wykonywany w skrypcie jest szybki. Czas pochłaniają przede wszystkim wywołania Unity i CVR poza skryptem. Warto więc zachowywać pobrane wartości do ponownego użycia, korzystać z wywołań wykonujących kilka operacji naraz i unikać alokacji pamięci w kodzie wykonywanym co klatkę. Cały ten czas wlicza się do budżetu opisanego na stronie [Limity](limits.md#compute-budget).
 
-## Koszt wywołań do gry
+## Koszt wywołań do gry [#what-a-call-into-the-game-costs]
 
 Skrypt działa we własnym środowisku izolowanym. Każde odwołanie do składowej Unity lub CVR, w tym odczyt właściwości takiej jak `transform.position`, wymaga wyjścia poza to środowisko. Gra otrzymuje kopię argumentów, sprawdza uprawnienia skryptu do obiektu, wykonuje właściwe wywołanie Unity i przekazuje z powrotem kopię wyniku. Obliczenia na `Vector3`, `Quaternion` i `Mathf`, operacje na ciągach znaków i kolekcjach oraz zapytania LINQ na danych skryptu odbywają się w samym skrypcie.
 
 Skrypt propa lub avatara ma do dyspozycji najwyżej 50 ms na wywołanie i około 50 ms na sekundę, a skrypt świata odpowiednio 200 ms i około 200 ms. Jeśli skrypt zużywa czas szybciej, niż pula się uzupełnia, po jej wyczerpaniu otrzymuje tylko 2 ms (w świecie 10 ms) na wywołanie do czasu uzupełnienia puli.
 
-## Ponowne użycie odczytanych wartości
+## Ponowne użycie odczytanych wartości [#cache-what-you-fetched]
 
 Każdy odczyt właściwości z gry wiąże się z kosztem wywołania. Odczytaj wartość raz do zmiennej lokalnej i używaj jej ponownie.
 
-### Wielokrotny odczyt
+### Wielokrotny odczyt [#bad]
 
 ```csharp
 void Update()
@@ -28,7 +28,7 @@ void Update()
 }
 ```
 
-### Ponowne użycie wartości
+### Ponowne użycie wartości [#good]
 
 ```csharp
 void Update()
@@ -48,7 +48,7 @@ Zachowuj wartości tak długo, jak pozostają przydatne i aktualne.
 
 Obiekty Unity przechowywane w pamięci podręcznej mogą w międzyczasie zostać zniszczone. Przed użyciem sprawdź je za pomocą `== null` (lub `IsDestroyed()`) i odświeżaj wartości, które mogą się zmienić, na przykład `Camera.main` przy przejściu gracza z trybu desktopowego do VR lub odwrotnie.
 
-## Operacje zbiorcze
+## Operacje zbiorcze [#use-calls-that-do-more-at-once]
 
 Jedno wywołanie przekazujące wszystkie dane jest tańsze od kilku osobnych wywołań do gry.
 
@@ -59,7 +59,7 @@ Jedno wywołanie przekazujące wszystkie dane jest tańsze od kilku osobnych wyw
 | Zmiana `mesh.vertices[i]` w pętli (każdy odczyt `mesh.vertices` kopiuje całą tablicę) | Zachowaj własną tablicę `Vector3[]` lub listę `List<Vector3>`, zmodyfikuj ją w skrypcie i przekaż raz do `mesh.SetVertices(...)`. |
 | `renderer.material.SetFloat(...)` na wielu rendererach (każde odwołanie do `.material` tworzy kopię materiału) | Zachowaj obiekt `MaterialPropertyBlock`, ustaw jego wartości i zastosuj go za pomocą `renderer.SetPropertyBlock(block)`. |
 
-## Obliczenia wewnątrz skryptu
+## Obliczenia wewnątrz skryptu [#push-the-work-into-your-script]
 
 Obliczenia matematyczne, operacje na ciągach znaków, sortowanie, parsowanie i zapytania LINQ na kolekcjach skryptu odbywają się w samym skrypcie. Odczytaj potrzebne wartości raz, wykonaj obliczenia i zapisz wynik jednym wywołaniem.
 
@@ -83,7 +83,7 @@ transform.localPosition = new Vector3(
     transform.localPosition.z);
 ```
 
-## Alokacje pamięci poza kodem klatkowym
+## Alokacje pamięci poza kodem klatkowym [#keep-allocations-out-of-per-frame-code]
 
 Każde `new T[]`, łączenie lub interpolacja ciągów znaków i wywołanie LINQ `.ToArray()` wiąże się z alokacją. Mechanizm odśmiecania pamięci działa wewnątrz skryptu na tym samym, jedynym wątku. Dłuższy cykl odśmiecania może doprowadzić do przekroczenia limitu czasu wywołania. Pamięć przydzielona skryptowi w miarę wzrostu zapotrzebowania nie jest zwracana, dopóki zawartość pozostaje wczytana.
 
@@ -106,13 +106,13 @@ void Update()
 }
 ```
 
-## Zdarzenia wywoływane w każdej klatce
+## Zdarzenia wywoływane w każdej klatce [#what-runs-every-frame-anyway]
 
 Dopóki zawartość ma choć jeden włączony komponent skryptu, gra wywołuje w niej `Update`, `PostUpdate`, `LateUpdate` i `PostLateUpdate` w każdej klatce, a `FixedUpdate` i `PostFixedUpdate` w każdym kroku symulacji fizyki. Każde z tych wywołań obejmuje wszystkie włączone komponenty skryptów w danej zawartości, niezależnie od tego, czy definiują daną metodę. Koszt pojedynczego komponentu jest niewielki, lecz przy setkach komponentów się sumuje. Wyłącz więc niepotrzebne w danej chwili komponenty (lub ich obiekty) i skup logikę klatkową w kilku komponentach zamiast rozdzielać ją między wiele.
 
 Pozostałe zdarzenia trafiają tylko do komponentów skryptów, które je definiują. Dotyczy to zdarzeń kolizji i koliderów w trybie Is Trigger (warianty Stay w każdym kroku symulacji podczas kontaktu), `OnWillRenderObject` i `OnRenderObject` dla każdej kamery renderującej obiekt oraz zdarzeń graczy i propów. Nawet pozostawione puste metody `OnTriggerStay` lub `OnCollisionStay` są wywoływane w każdym kroku symulacji. Usuń nieużywane metody obsługi zdarzeń.
 
-## Dobór fazy aktualizacji
+## Dobór fazy aktualizacji [#sample-at-the-right-phase]
 
 | Faza | Zastosowanie |
 |-------|---------|
@@ -122,13 +122,13 @@ Pozostałe zdarzenia trafiają tylko do komponentów skryptów, które je defini
 
 Dla porównania 20 prostych komponentów skryptów z metodą `Update` wykonywaną z częstotliwością 60 Hz i dwoma wywołaniami do gry daje 2400 wywołań na sekundę, co bez trudu mieści się w limicie. Przy 200 komponentach z metodą `Update` i 20 wywołaniach w każdym jest to już 240 000 wywołań na sekundę, których koszt można zmierzyć.
 
-## Pomiar wydajności
+## Pomiar wydajności [#measuring]
 
 Skrypty nie mają profilera, więc do pomiarów służą zegary. Odczyt `Time.realtimeSinceStartup` przed blokiem kodu i po nim kosztuje po jednym wywołaniu, co jest pomijalne w stosunku do mierzonego czasu. `System.Diagnostics.Stopwatch` również działa wewnątrz skryptu i nie wymaga wywołania Unity. Ogranicz użycie `Debug.Log` podczas pomiarów, ponieważ każdy wpis w logu to kolejne wywołanie, które gra musi zapisać w `Player.log`.
 
 Wykonuj pomiary w grze za pomocą Build & Test z wyłączoną opcją Enable Debugging w komponencie `CCKWasmProjectDescriptor`. Tryb testowy CCK w Unity zawsze buduje moduł w konfiguracji Debug, podobnie jak włączenie Enable Debugging. Taki moduł nie jest zoptymalizowany i wykonuje dodatkowe operacje przy każdej instrukcji na potrzeby raportowania błędów, dlatego jest wolniejszy od przesyłanego buildu.
 
-## Przykład optymalizacji
+## Przykład optymalizacji [#worked-example]
 
 Poniższy wzorzec pochodzi z zaleceń zespołu CVR.
 
@@ -149,6 +149,6 @@ private void OnWillRenderObject()
 
 To sześć wywołań w porównaniu z dziesięcioma w prostej wersji, w której po instrukcji `transform.position = Camera.current.transform.position;` następuje analogiczna instrukcja dla `rotation`. Kod jest przy tym czytelniejszy.
 
-## Powiązana dokumentacja
+## Powiązana dokumentacja [#related]
 
 Strona [Limity](limits.md) opisuje budżet czasu obliczeń oraz skutki przekroczenia limitu wywołania, [Cykl działania skryptu](runtime-lifecycle.md) pokazuje, kiedy następują poszczególne zdarzenia, a [Zdarzenia](events.md) omawiają zdarzenia po zakończeniu fazy i kolejność wykonywania.

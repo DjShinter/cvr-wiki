@@ -8,7 +8,7 @@ sourceHash: "a4d470851bbd"
 
 WASM 스크립트에는 문제가 발생할 수 있는 단계가 세 가지 있습니다. cvr.wiki 검증기는 C# 컴파일러 진단 ID(`CS`, `WASM`)와 ChilloutVR 진단 ID(`CVR`)를 표시합니다. CCK에서 모듈을 빌드하는 중에 발생한 오류는 Unity Console에 표시되고, 런타임의 동작은 게임의 `Player.log`에 기록됩니다. 먼저 검증기의 오류를 모두 해결한 뒤 Unity Console에서 빌드 실패 원인을 확인합니다. 컴파일되는데도 스크립트가 동작하지 않으면 게임을 재시작하기 전에 `Player.log`를 확보합니다.
 
-## 단계별 오류 확인 위치
+## 단계별 오류 확인 위치 [#where-errors-come-from]
 
 스크립트는 게임에 들어가기까지 세 단계의 검사를 거치며 단계마다 문제를 확인하는 위치가 다릅니다.
 
@@ -20,7 +20,7 @@ WASM 스크립트에는 문제가 발생할 수 있는 단계가 세 가지 있�
 
 표의 순서대로 문제를 해결합니다. 검증기의 `CS` 또는 `WASM` 오류는 CCK 빌드에서도 발생합니다. 두 곳에서 같은 방식으로 컴파일하기 때문입니다(다른 스크립트가 참조하는 파일을 검증할 때 빠뜨린 경우는 아래의 `CS0246` 항목을 참고합니다). `CVR` 검사는 빌드보다 엄격합니다. 프롭에서 월드 전용 API를 호출하면 빌드는 성공해도 아무 동작도 일어나지 않으며, `System.IO.Path`도 빌드할 수 있지만 `CVR0003` 오류가 표시됩니다. 스크립트가 빌드되어도 런타임에 동작하지 않을 수 있으므로 앞의 두 단계에서 문제가 없다면 게임 로그에서 원인을 찾아야 합니다.
 
-## ChilloutVR 검사와 CVR 진단 ID
+## ChilloutVR 검사와 CVR 진단 ID [#chilloutvr-checks-cvr-ids]
 
 검증기는 이 진단에 `source: "cvr"`를 지정하며, 각 ID가 가리키는 의미는 달라지지 않습니다. 자동 모드에서는 표에 나온 첫 번째 심각도를 적용합니다. 콘텐츠 유형(`world`, `prop`, `avatar`)을 직접 선택하면 콘텐츠 유형 검사(`CVR0101`에서 `CVR0104`까지)의 심각도가 두 번째 값으로 높아집니다.
 
@@ -54,7 +54,7 @@ WASM 스크립트에는 문제가 발생할 수 있는 단계가 세 가지 있�
 
 두 출처 중 어느 쪽에서든 심각도가 오류인 진단이 하나라도 나오면 응답의 `success` 값은 false입니다. CVR 검사는 파일을 하나씩 읽으므로 다른 스크립트에 선언된 타입을 사용한다면 모든 파일을 `files`에 담아 함께 보내야 `CVR0014`나 `CVR0015`가 표시되지 않습니다.
 
-## C# 컴파일러 오류
+## C# 컴파일러 오류 [#c-compiler-errors]
 
 `roslyn` 진단은 CCK WASM 모듈로 스크립트를 컴파일할 때 발생하므로 Unity에서 CCK로 빌드할 때도 같은 오류가 출력됩니다. 다음 표에는 제작자가 자주 겪는 오류의 실제 검증기 메시지와 ChilloutVR에서 각 오류가 발생하는 원인을 정리했습니다.
 
@@ -73,7 +73,7 @@ WASM 스크립트에는 문제가 발생할 수 있는 단계가 세 가지 있�
 
 `CS0169`(사용되지 않는 필드) 같은 경고는 빌드를 중단시키지 않습니다. CCK WASM 모듈 0.0.86에서 정의하는 소스 생성기 진단 ID는 `WASM0001`뿐입니다.
 
-## Unity 빌드 오류
+## Unity 빌드 오류 [#build-errors-in-unity]
 
 콘텐츠를 빌드하거나 업로드하면 CCK가 스크립트를 수집하고 필요한 경우 빌드 도구 모음을 설치한 뒤 `dotnet publish`를 실행합니다. 각 단계와 생성되는 프로젝트는 [빌드 파이프라인](build-pipeline.md)에서 설명하며, 여기서는 문제가 생겼을 때 화면에 나타나는 내용을 다룹니다.
 
@@ -99,11 +99,11 @@ CCK는 빌드할 때 스크립트를 대상으로 하는 영구 UnityEvent 호�
 
 CCK 테스트 모드에서는 에디터 안에서 모듈이 실행되고 `Debug.Log` 출력이 Unity Console에 표시됩니다. 간단한 확인에는 편리하지만 게임에서도 동작을 확인해야 합니다. 게임에서는 소유권과 접근 검사 방식이 다르며 특히 아바타 스크립트에서 차이가 큽니다(이유는 [권한](permissions.md) 참고). 파일 저장소도 게임보다 최신 코드로 실행됩니다([파일 저장소](file-storage.md#differences-in-the-current-game-build) 참고).
 
-## 게임 런타임 디버깅
+## 게임 런타임 디버깅 [#runtime-debugging-in-the-game]
 
 게임에서 콘텐츠를 불러온 뒤 게임과 스크립트가 출력하는 메시지는 모두 Unity의 플레이어 로그에 기록됩니다. 로그 전반은 [게임 로그](/logs/)에서 설명하며, 여기서는 WASM 스크립트가 남기는 기록을 다룹니다.
 
-### 로그 저장 위치
+### 로그 저장 위치 [#where-the-log-is]
 
 현재 게임 빌드는 Unity의 영구 데이터 경로에 `Player.log`를 기록합니다. ChilloutVR에서는 `AppData\LocalLow` 아래의 `ChilloutVR\ChilloutVR` 폴더입니다. 게임 오류 메시지에서는 로그 경로를 `AppData\LocalLow\ChilloutVR\ChilloutVR\player.log`로 표기합니다.
 
@@ -114,11 +114,11 @@ CCK 테스트 모드에서는 에디터 안에서 모듈이 실행되고 `Debug.
 
 Unity는 게임을 실행할 때마다 새로운 `Player.log`를 기록하고 이전 로그의 이름을 `Player-prev.log`로 바꾸므로 게임을 다시 시작하기 전에 로그를 확보합니다. 이미 한 번 재시작했다면 문제가 발생한 세션의 로그는 `Player-prev.log`에 남아 있습니다. 한 번 더 재시작하면 해당 로그가 사라집니다.
 
-### 로그 폴더 열기
+### 로그 폴더 열기 [#opening-the-logs-folder]
 
 메인 메뉴에서 Settings를 열고 Support 항목의 "Open Logs Folder"를 누릅니다. Windows에서는 파일 탐색기가 열리며 `Player.log`가 선택됩니다. Proton에서는 이 버튼을 누르면 Wine 자체의 Explorer가 실행되어 데스크톱 파일 관리자가 열리지 않을 수 있으므로 위 경로로 직접 이동하는 편이 편리합니다.
 
-### 로그 기록 형식
+### 로그 기록 형식 [#what-the-log-looks-like]
 
 게임 자체 로거가 남기는 줄에는 기록 시각과 메시지를 출력한 메서드가 표시됩니다. 예를 들면 `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.`와 같습니다. Unity의 `Debug` 클래스가 남기는 줄에는 시각이 표시되지 않으며, 뒤에 스택 트레이스가 몇 줄 이어지는 경우가 많습니다.
 
@@ -126,7 +126,7 @@ Unity는 게임을 실행할 때마다 새로운 `Player.log`를 기록하고 �
 
 게임에서 호출을 거부하거나 호출에 실패하면 `threw ... dispatching to the wasm module to handle.`이라는 로그를 남기고 예외를 스크립트에 전달합니다. 로그 예시와 예외를 처리하는 방법은 [스크립트에서의 예외 처리](#exceptions-in-your-script)에 나와 있습니다.
 
-### 스크립트에서의 예외 처리
+### 스크립트에서의 예외 처리 [#exceptions-in-your-script]
 
 게임에서 Unity 또는 CVR API 호출을 거부하거나 호출에 실패하면 로그에 해당 호출과 예외 타입이 표시된 줄이 기록되고, 이어서 예외 자체가 기록됩니다. 여기에 표시되는 이름은 게임 내부에서 사용하는 호출 이름입니다. `FileStorage_fn_FileExists_1`은 `FileStorage.FileExists`, `Transform_set_position_1`은 `transform.position` 설정자입니다.
 
@@ -176,7 +176,7 @@ public partial class SafeMove : WasmBehaviour
 
 코드에서 예외를 잡지 않으면 이벤트가 끝날 때 스크립트 런타임이 예외를 잡아 오류로 기록하고 콘텐츠는 계속 실행됩니다. 다만 매 프레임 실행되는 이벤트에서는 한 비헤이비어의 호출만 영향을 받는 것이 아닙니다. 활성화된 모든 비헤이비어에 한 번의 순회로 `Update`(그리고 `LateUpdate`, `FixedUpdate`, 단계 후속 이벤트도 마찬가지)를 전달하며, 이때 각 비헤이비어의 실행 순서를 제어할 수 없습니다([실행 순서](events.md#execution-order) 참고). 따라서 하나에서 예외가 발생하면 순회가 중단되고 아직 실행 차례가 오지 않은 비헤이비어는 해당 프레임의 이벤트를 받지 못합니다. 매 프레임 게임 API를 호출하는 코드에서는 예외를 처리합니다. 두 가지 경우에는 동작이 다릅니다. `OnWorldPermissionsChanged`에서 발생한 예외는 런타임이 잡아 주지 않으므로 예외를 발생시킨 스크립트에서 이벤트 전달이 중단되고 로그에는 원래 예외 대신 `TrapException`이 표시됩니다([월드 권한](world-permissions.md#when-your-script-learns-the-answer) 참고). `OnAfterDeserialize`, 생성자 또는 필드 초기화 코드에서 발생한 예외는 모듈 전체를 중단시킵니다([WASM 스크립트 실행 방식](architecture.md#when-your-script-throws) 참고).
 
-### 로그 검색어와 해결 방법
+### 로그 검색어와 해결 방법 [#log-lines-to-search-for]
 
 | 검색어 | 의미 | 해결 방법 |
 | --- | --- | --- |
@@ -203,7 +203,7 @@ public partial class SafeMove : WasmBehaviour
 
 실패해도 로그에 기록되지 않는 경우가 있습니다. 프롭이나 아바타에서 월드 전용 API를 호출하면 아무 동작도 일어나지 않습니다. 8113바이트를 넘거나 256 KB 대기열 한도를 초과하는 네트워크 메시지는 로그 없이 폐기되며, `[ExternallyVisible]`이 없는 UnityEvent 대상은 호출되지 않습니다. 플레이어가 권한 요청을 무시한 경우에도 어디에도 기록이 남지 않습니다. 이런 문제를 확인할 수 있는 수단은 검증기와 스크립트에 직접 추가한 태그가 붙은 `Debug.Log` 메시지뿐입니다.
 
-## AI 도구의 스크립트 작성 및 디버깅 절차
+## AI 도구의 스크립트 작성 및 디버깅 절차 [#for-ai-assistants]
 
 AI 도구가 사용자를 대신해 ChilloutVR 스크립트를 작성할 때는 항상 다음 절차를 따릅니다.
 
@@ -238,6 +238,6 @@ Also tell me:
 
 검증기는 씬 구성, Inspector에서의 연결 상태, 다른 플레이어를 확인할 수 없으므로 컴파일에 성공했다는 이유만으로 스크립트가 동작한다고 단정하지 않습니다. 바인딩 목록 탐색기나 검증기에서 확인하지 못한 API는 추천하지 않으며 사용자에게 로그 전체를 돌려보내지 않고 관련된 줄만 인용합니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
 [스크립트 검증기](validator.mdx)에는 편집기와 검증기 API 레퍼런스가 있으며, [문제 해결](troubleshooting.md)에서는 자주 발생하는 오류를 증상별로 찾아볼 수 있습니다. 빌드 과정은 [빌드 파이프라인](build-pipeline.md)에서 설명합니다. 로그와 관련된 런타임 규칙은 [제한](limits.md), [권한](permissions.md), [런타임 생명 주기](runtime-lifecycle.md), [네트워킹](networking.md)에 나와 있으며, AI 도구에 제공할 지침은 [AI를 활용한 WASM 스크립트 작성](ai-assisted-authoring.md)에 정리되어 있습니다.

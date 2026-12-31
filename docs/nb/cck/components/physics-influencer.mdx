@@ -12,7 +12,7 @@ For at et objekt med Rigidbody i en verden eller prop skal påvirkes av tyngdekr
 
 Komponenten krever både Rigidbody og Collider på samme GameObject. Unity legger til Rigidbody når du legger til Physics Influencer. Hver seksjon i Inspector har en avkrysningsboks i overskriften som slår den aktuelle funksjonen av eller på.
 
-## Justering av massesenter
+## Justering av massesenter [#change-center-of-mass]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Komponenten krever både Rigidbody og Collider på samme GameObject. Unity legge
 
 Når `centerOfMass` er angitt, virker tyngdekraften i dette punktet fremfor i sentrum av Rigidbody.
 
-## Oppdrift
+## Oppdrift [#buoyancy]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ Når `centerOfMass` er angitt, virker tyngdekraften i dette punktet fremfor i se
 
 Knappen Recalculate Density and Volume i Inspector måler volumet ved å sette tettheten i Rigidbody-komponenten til 1 og deretter gjenopprette massen. Den samme beregningen skjer når du legger til komponenten. Bruk knappen på nytt hver gang du endrer colliderne eller massen. Tetthet `1` i Fluid Volume tilsvarer vann, så et objekt med tetthet under `1` flyter.
 
-## Lokal tyngdekraft
+## Lokal tyngdekraft [#local-gravity]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
@@ -48,7 +48,7 @@ Knappen Recalculate Density and Volume i Inspector måler volumet ved å sette t
 | `gentleAlignStability` | `float` | `0.3` | Demping. Komponenten deler verdien på `gentleAlignSpeed` (minst 0,01) for å forutsi og motvirke den aktuelle rotasjonen. |
 | `gentleAlignAxis` | `Vector3` | nullvektor | Lokal akse som dreiemomentet begrenses til. Med nullvektoren virker det om alle aksene. |
 
-## Bevegelig underlag
+## Bevegelig underlag [#movement-parent]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ Knappen Recalculate Density and Volume i Inspector måler volumet ved å sette t
 Begge feltene serialiseres, men gjeldende spillbuild leser dem ikke. De har derfor foreløpig ingen virkning.
 :::
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
 Physics Influencer overtar styringen av tyngdekraften for Rigidbody og legger til en [CVR Shared Physics Controller](cvr-shared-physics-controller) hvis objektet ikke har en fra før. Med Local Gravity aktivert faller objektet i henhold til tyngdekraften fra [Gravity Zone](gravity-zone) der det befinner seg, ganget med Gravity Factor. Utenfor sonene brukes Object Gravity for verdenen, ganget med Gravity Factor. Når Local Gravity er slått av, følger objektet alltid Object Gravity for verdenen.
 
@@ -67,7 +67,7 @@ I Fluid Volume flyter et objekt med lavere tetthet enn væsken, mens et objekt m
 
 Bare klienten som simulerer objektet, påfører disse kreftene. Mens en annen spiller holder objektet eller eier den synkroniserte posisjonen, følger den lokale klienten den synkroniserte posisjonen uten at Physics Influencer påfører krefter. Slå på Enable Gizmos under Runtime Gizmos i fanen Experimental i spillinnstillingene for å se hvordan dette fungerer (se [Testing og ytelse](/cck/testing-and-performance#runtime-gizmos)). Gizmoene viser massesenteret og tyngdekraften med en pil og en angivelse av styrken. Når oppdrift er aktivert, vises også målepunktene, grønne under vann og røde over.
 
-## Skrivebeskyttede egenskaper
+## Skrivebeskyttede egenskaper [#read-only-properties]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
@@ -80,6 +80,6 @@ Bare klienten som simulerer objektet, påfører disse kreftene. Mens en annen sp
 
 I skriptbuilden kan Lua-skript lese disse egenskapene. Metodene `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` og `GetTimeSinceExit()` returnerer de samme verdiene. Uten skript kan en [CVR Parameter Stream](cvr-parameter-stream) overføre objektets tilstand til Animator.
 
-## Relaterte komponenter
+## Relaterte komponenter [#related]
 
 Legg til en [Force Applicator](force-applicator) for å drive objektet fremover med en motor eller propell.

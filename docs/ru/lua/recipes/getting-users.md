@@ -7,7 +7,7 @@ sourceHash: "b7816a666406"
 
 Для поиска игроков используется глобальный объект `PlayerAPI`. Ниже приведены примеры типовых задач, а полный перечень членов объекта доступен в [справочнике PlayerAPI](../api/player-api).
 
-## Количество игроков
+## Количество игроков [#player-count]
 
 ```lua
 -- Includes the local player
@@ -16,7 +16,7 @@ local count = PlayerAPI.PlayerCount
 local count2 = #PlayerAPI.AllPlayers
 ```
 
-## Все игроки
+## Все игроки [#all-players]
 
 ```lua
 -- Everyone in the instance, including you
@@ -25,20 +25,20 @@ for _, player in ipairs(PlayerAPI.AllPlayers) do
 end
 ```
 
-## Удалённые игроки
+## Удалённые игроки [#remote-players]
 
 ```lua
 -- Everyone except you
 local others = PlayerAPI.RemotePlayers
 ```
 
-## Локальный игрок
+## Локальный игрок [#local-player]
 
 ```lua
 local me = PlayerAPI.LocalPlayer
 ```
 
-## Ближайший игрок
+## Ближайший игрок [#closest-player]
 
 ```lua
 -- Can return the local player if they are closest. If nobody is within about 3 km
@@ -46,7 +46,7 @@ local me = PlayerAPI.LocalPlayer
 local closest = PlayerAPI.GetClosestPlayer(transform.position)
 ```
 
-## Сохранение ссылок на игроков
+## Сохранение ссылок на игроков [#keeping-players-for-later]
 
 Списки обновляются, когда игроки входят в экземпляр мира и покидают его. Чтобы отслеживать конкретного игрока, сохраняйте его `UserID` и ищите его с помощью `PlayerAPI.FindPlayerByUserId`, поскольку имя пользователя может измениться. Как и другие методы поиска, этот метод возвращает пустой объект игрока вместо `nil`, если никто не найден. Сохранённая ссылка на игрока, который вышел, при сравнении равна `nil`. Поэтому для проверки результата используйте `IsValid` вместо `~= nil`.
 

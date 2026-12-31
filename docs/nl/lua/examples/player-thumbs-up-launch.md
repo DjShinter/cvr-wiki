@@ -12,7 +12,7 @@ Dit wereldscript lanceert de lokale speler de lucht in zodra die beide duimen op
 1. Voeg een `CVR Lua ClientBehaviour` toe aan een GameObject in de wereld.
 2. Maak een CVR Lua Script aan met de onderstaande code en sleep het naar Script Asset.
 
-## Code
+## Code [#code]
 
 ```lua
 UnityEngine = require("UnityEngine")

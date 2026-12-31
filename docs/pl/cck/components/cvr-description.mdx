@@ -10,7 +10,7 @@ Komponent `CVRDescription` pozwala pozostawić na obiekcie GameObject notatkę d
 
 <Badge text="Tylko w edytorze" variant="note" />
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Opis |
 |---------------|----------|-------------------------------------------------------------------------------------|
@@ -19,12 +19,12 @@ Komponent `CVRDescription` pozwala pozostawić na obiekcie GameObject notatkę d
 | `type` | `int` | Ikona wyświetlana obok notatki: `0` None, `1` Info, `2` Warning, `3` Error. Etykieta w panelu Inspector to Icon Type. |
 | `locked` | `bool` | Przy wartości `true` panel Inspector wyświetla gotową notatkę zamiast pól edycji. |
 
-## Działanie
+## Działanie [#behaviour]
 
 Gdy notatka jest odblokowana, panel Inspector wyświetla obszar tekstowy na opis, pole adresu URL, listę rozwijaną z ikonami i przycisk Lock info. Po zablokowaniu notatka pojawia się w polu pomocy z wybraną ikoną, a jeśli pole `url` jest uzupełnione, pojawia się też przycisk Read more about this topic, który otwiera podany link. Nie ma przycisku odblokowania, więc aby ponownie zmienić wartość `locked`, przełącz panel Inspector w tryb Debug.
 
 CCK usuwa komponent podczas budowania przed przesłaniem zawartości i pomija go podczas kontroli związanych z budowaniem, dlatego komponent nigdy nie trafia do gry.
 
-## Powiązane komponenty
+## Powiązane komponenty [#related]
 
 Zobacz [CCK Build Action](build-action).

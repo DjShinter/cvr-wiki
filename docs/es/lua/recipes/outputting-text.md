@@ -9,7 +9,7 @@ Para mostrar texto desde un script, se vincula el GameObject de texto con el nom
 
 Si se vincula el propio componente de texto en lugar de su GameObject (con el botón C junto a la entrada de Bound Objects), se puede omitir `GetComponent` y asignar el mensaje directamente a `BoundObjects.textGameObject.text`. El juego carga el módulo correspondiente a cada componente vinculado.
 
-## TextMeshPro (sin Canvas)
+## TextMeshPro (sin Canvas) [#textmeshpro-version-without-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -27,7 +27,7 @@ function Start()
 end
 ```
 
-## TextMeshPro (con Canvas)
+## TextMeshPro (con Canvas) [#textmeshpro-version-with-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -45,7 +45,7 @@ function Start()
 end
 ```
 
-## Unity UI Text clásico (desaconsejado)
+## Unity UI Text clásico (desaconsejado) [#legacy-unity-ui-text-not-recommended]
 
 ```lua
 UnityEngine = require("UnityEngine")

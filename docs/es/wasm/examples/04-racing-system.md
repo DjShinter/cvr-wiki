@@ -8,7 +8,7 @@ sourceHash: "27b7f819629b"
 
 Este ejemplo de una carrera por vueltas para mundos consta de dos scripts que trabajan juntos. En cada punto de control hay un `Checkpoint` en el volumen de activación que avisa cuando el jugador local lo atraviesa. Un único `RaceController` comprueba el orden de paso, cuenta las vueltas, las cronometra y actualiza un HUD de TextMeshPro. El ejemplo muestra cómo detectar jugadores en un activador y cómo llamar a un script desde otro.
 
-## Configuración de la escena
+## Configuración de la escena [#scene-setup]
 
 1. Crear un GameObject llamado `Race` en el mundo y añadirle `RaceController`.
 2. Crear un GameObject hijo por cada punto de control, por ejemplo `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`. En cada uno, añadir un `BoxCollider` (u otro colisionador) con Is Trigger marcado y un tamaño que permita al jugador atravesarlo, y añadir el componente `Checkpoint`. El colisionador y el `Checkpoint` deben estar en el mismo GameObject.
@@ -16,7 +16,7 @@ Este ejemplo de una carrera por vueltas para mundos consta de dos scripts que tr
 4. Añadir un `Canvas` en el espacio del mundo cerca de la pista, con etiquetas `TextMeshProUGUI` para la vuelta, el tiempo y el mejor tiempo de vuelta, además de una línea de estado opcional. Arrastrar las etiquetas a los campos `Lap Label`, `Time Label`, `Best Label` y `Status Label` del `RaceController`.
 5. Rellenar `Ordered Checkpoints` arrastrando los componentes de los puntos de control en el orden de la carrera, con la línea de salida y meta en primer lugar. Ajustar `Total Laps` (el valor predeterminado es `3`).
 
-## Checkpoint
+## Checkpoint [#checkpoint]
 
 Este script es para mundos.
 
@@ -46,7 +46,7 @@ En un script de WASM, los colisionadores de los jugadores nunca llegan al evento
 
 `raceController.ReportCheckpoint(index)` es una llamada normal de C#. Todos los scripts de un mundo se compilan en el mismo módulo, por lo que pueden guardar referencias entre sí en sus campos y llamar directamente a los métodos de los otros scripts.
 
-## RaceController
+## RaceController [#racecontroller]
 
 Este script es para mundos.
 
@@ -221,7 +221,7 @@ Ambos scripts también se pueden descargar desde [/assets/examples/04_Checkpoint
 
 `Update` solo actualiza la etiqueta del cronómetro cuando cambian las centésimas que se muestran, lo que reduce las escrituras de texto.
 
-## Máquina de estados
+## Máquina de estados [#the-state-machine]
 
 ```mermaid
 stateDiagram-v2
@@ -243,21 +243,21 @@ stateDiagram-v2
 
 Si el jugador cruza un punto de control fuera de orden, aparece el mensaje de estado (`"Missed checkpoint N -- go back!"`), pero la vuelta sigue en curso. Para aplicar reglas más estrictas, se puede modificar `ReportCheckpoint` de modo que reinicie la vuelta o invalide su tiempo.
 
-## Ejecución local de la carrera
+## Ejecución local de la carrera [#why-this-is-client-local]
 
 Cada cliente ejecuta su propia copia de los dos scripts, solo notifica el paso de su jugador por los puntos de control y lleva su propio cronómetro sin sincronizar datos. Es una decisión de diseño. El cliente del jugador que cruza un punto de control es el único que sabe con certeza cuándo lo ha hecho, por lo que así se evitan los problemas de orden y de autoridad.
 
 Para crear una clasificación común, al terminar la última vuelta se puede enviar un mensaje que anuncie la llegada a meta mediante `Networking.SendMessage` y `SendType.Reliable`. Cada cliente recopila los mensajes y muestra la clasificación en otra etiqueta. En [Red](../networking.md) se explica el envío y la recepción, y [06: Contador sincronizado en red](06-networked-counter.md) ofrece un ejemplo sencillo.
 
-## Compatibilidad por tipo de contenido
+## Compatibilidad por tipo de contenido [#where-it-works]
 
 La carrera está pensada para mundos. Los eventos de activación también funcionan en un prop, pero solo se puede modificar el texto de las etiquetas del HUD que forman parte del mismo contenido que el script. Los cambios realizados mediante `LocalPlayer.CharacterController`, como en la propuesta de cuenta regresiva de más abajo, solo afectan al jugador de ese cliente.
 
-## Pruebas
+## Pruebas [#test-it]
 
 Se puede probar la carrera con Build & Test en la herramienta de compilación del CCK. Al atravesar la línea de salida en el juego, la etiqueta de vueltas cambia a `Lap 1 / 3` y comienza el cronometraje. Al cruzar los puntos de control en orden y pasar de nuevo por la línea de salida, se completa una vuelta. Si se omite deliberadamente un punto de control, aparece el mensaje «Missed checkpoint». Si no hay respuesta, conviene comprobar que cada colisionador tenga Is Trigger marcado y esté en el mismo GameObject que su `Checkpoint`, y buscar excepciones en el registro del juego ([Registros del juego](/logs/)).
 
-## Ampliaciones del ejemplo
+## Ampliaciones del ejemplo [#extending-it]
 
 | Ampliación | Implementación |
 | --- | --- |

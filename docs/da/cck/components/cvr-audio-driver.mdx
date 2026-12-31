@@ -9,7 +9,7 @@ CVR Audio Driver lader én [AudioSource](https://docs.unity3d.com/ScriptReferenc
 
 <Badge text="Tilladt på avatarer og props samt i verdener" variant="success" />
 
-## Felter
+## Felter [#fields]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 |------|------|---------|-------------|
@@ -18,7 +18,7 @@ CVR Audio Driver lader én [AudioSource](https://docs.unity3d.com/ScriptReferenc
 | `selectedAudioClip` | `int` | `0` | Indeks for det valgte klip. Når en animation ændrer det, skifter komponenten til det pågældende klip. Det samme sker i editoren, når du ændrer værdien i Inspector. |
 | `playOnSwitch` | `bool` | `true` | Afspiller det nye klip, så snart valget ændres. |
 
-## Metoder
+## Metoder [#methods]
 
 Du kan kalde disse metoder fra Unity-hændelser, f.eks. fra en knap i brugerfladen eller en Method Call i [CVR Interactable](cvr-interactable), og fra Lua i buildet med scriptunderstøttelse.
 
@@ -32,7 +32,7 @@ Du kan kalde disse metoder fra Unity-hændelser, f.eks. fra en knap i brugerflad
 
 Ingen metode vælger et klip uden at afspille det. Hvis du har brug for det, skal du slå `playOnSwitch` fra i Inspector. Derefter vælger `PlaySound(int index)` kun klippet, og `PlaySound()` afspiller det.
 
-## Animationshændelser
+## Animationshændelser [#animation-events]
 
 Animationshændelser i et klip, der afspilles af en Animator på samme GameObject, kan bruge følgende funktionsnavne. Spillet fjerner hændelser med andre navne, når indholdet indlæses.
 
@@ -45,6 +45,6 @@ Animationshændelser i et klip, der afspilles af en Animator på samme GameObjec
 
 Komponenten kører separat på hver spillers klient. Styr derfor indekset med noget, alle spillere har til fælles, f.eks. en synkroniseret Animator-parameter, hvis alle skal høre samme klip. Hvis en spillers indholdsfilter fjerner lyd fra din avatar eller prop, har komponenten ingen lyd at afspille for den spiller.
 
-## Relaterede sider
+## Relaterede sider [#related]
 
 Se [CVR Audio Material Parser](cvr-audio-material-parser) og [CVR Particle Sound](cvr-particle-sound).

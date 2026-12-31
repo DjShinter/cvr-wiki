@@ -8,7 +8,7 @@ sourceHash: "1db24a98b7f5"
 
 Un script de WASM sigue el orden habitual de Unity (`Awake`, `OnEnable`, `Start` y después los eventos de fotograma), con unos pasos previos que aplican los valores del Inspector. Los scripts de mundo se ejecutan en todos los clientes. Los de avatar y prop solo se ejecutan en los clientes cuyo filtro de contenido Scripts los permite. Esta página describe el ciclo de vida de un script, desde la carga hasta su eliminación, y cómo comprobarlo.
 
-## Inicio de los scripts
+## Inicio de los scripts [#when-your-scripts-start]
 
 | Contenido | Inicio del módulo |
 | --- | --- |
@@ -57,7 +57,7 @@ public partial class LifecycleLogger : WasmBehaviour
 }
 ```
 
-## Eventos de cada fotograma
+## Eventos de cada fotograma [#every-frame]
 
 Cada script habilitado de un objeto activo recibe los eventos de fotograma que define.
 
@@ -75,7 +75,7 @@ Entre estos eventos llegan los del juego, como `OnPlayerJoined`, `OnPropSpawned`
 
 Dentro de un mismo evento, los scripts no se ejecutan en un orden fijo. `[DefaultExecutionOrder]` compila, pero no tiene efecto en el CCK actual (véase [Orden de ejecución](events.md#execution-order)).
 
-## Clientes que ejecutan el código
+## Clientes que ejecutan el código [#who-runs-your-code]
 
 Cada cliente de la instancia carga el mundo y los props y avatares que los filtros de su jugador no bloquean. Los scripts de mundo se ejecutan en todos los clientes. Los de avatar y prop solo se ejecutan donde el filtro de contenido Scripts del jugador los permite. Cada jugador lo configura en Settings, en la pestaña Content Filters, por separado para avatares y props. De forma predeterminada permite ejecutar los scripts del avatar y los props del propio jugador y los de sus amigos, por lo que un jugador que no sea amigo de quien lleva el avatar o de quien generó el prop carece por completo de una copia del script. Si un jugador fuerza la visualización de un avatar mediante la moderación personal, sus scripts se ejecutan en ese cliente independientemente del filtro. Forzar la visualización de un prop no tiene ese efecto. Nunca se filtran los mundos.
 
@@ -93,13 +93,13 @@ En un prop, conviene que la copia de quien lo generó tome las decisiones y las 
 
 Un jugador que entra más tarde carga el contenido desde el principio. Su copia empieza en el paso 1 anterior con los valores del Inspector, en lugar de asumir el estado actual de los demás clientes. Por eso, los clientes que entran más tarde deben solicitar el estado actual al jugador con autoridad. En un mundo, también se emite `OnPlayerJoined` por cada jugador que ya estaba en la instancia, porque el cliente carga el mundo antes de conectarse a ella. Los props y avatares se cargan cuando esos jugadores ya existen, de modo que no reciben `OnPlayerJoined` por ellos. Para construir su lista inicial de jugadores se usa `Player.GetAllPlayers()` en `Start`. En ambos casos se omiten los jugadores ya incluidos en la lista.
 
-## Creación de scripts durante la ejecución
+## Creación de scripts durante la ejecución [#scripts-created-while-running]
 
 Un script de mundo puede copiar objetos con `Instantiate`. Se crea cada script de la copia y se le asignan los valores del Inspector guardados al compilar, en lugar de los valores actuales de los campos del original. Después ejecuta `Awake`, `OnEnable` y `Start`, como cualquier otro script. El original debe ser un objeto del contenido y no un recurso prefab del proyecto.
 
 En la versión actual del juego, `gameObject.AddComponent<MyScript>()` lanza una excepción en los scripts de mundo y prop cuando se usa una clase de script propia (solo funciona en el modo de prueba del CCK en el editor). Se puede añadir el script al objeto en Unity y dejar su componente deshabilitado hasta que sea necesario. Al habilitarlo se ejecuta `OnEnable` y se llama a `Start` antes de su siguiente `Update`.
 
-## Finalización de los scripts
+## Finalización de los scripts [#when-scripts-stop]
 
 Al llamar a `SetActive(false)` en un objeto o asignar `enabled = false` en un script, se ejecuta `OnDisable` y el script deja de recibir eventos de fotograma hasta que vuelve a habilitarse. Al llamar a `Destroy` en un objeto del contenido (en scripts de mundo y prop), se ejecutan `OnDisable` y `OnDestroy` en sus scripts al final del fotograma.
 
@@ -115,7 +115,7 @@ Unity destruye entonces los objetos del contenido y el juego elimina el módulo 
 
 Al descargarse un mundo, el juego también restablece los ajustes globales que los scripts de mundo pueden haber modificado, como `Time.timeScale`, la gravedad, los ajustes de sombras, los valores globales de shaders y los datos de NavMesh (véase [Límites](limits.md#guards)). Si se vuelve a cargar el mundo, el módulo parte del paso 1 con los valores del Inspector, como en la primera carga. Las decisiones del jugador en el aviso de permisos del mundo se conservan entre visitas (véase [Permisos del mundo](world-permissions.md)).
 
-## Pruebas del ciclo de vida
+## Pruebas del ciclo de vida [#testing-the-lifecycle]
 
 Build & Test, en el panel de control del CCK, permite compilar un mundo o avatar y cargarlo en el cliente local de ChilloutVR, donde se ejecuta con las reglas del juego. En la versión actual del juego, Build & Test no genera props, por lo que para probar el script de un prop hay que subirlo y generarlo. El modo de prueba del CCK en el editor de Unity también ejecuta los scripts. En la pestaña Builder del panel de control del CCK, se pulsa el botón con una flecha pequeña a la derecha del menú desplegable Selected Content y se selecciona Test in PlayMode. Para detener la prueba se selecciona Exit PlayMode en el mismo menú. Los mensajes de `Debug.Log` de los scripts aparecen en la Console de Unity, pero allí todos los scripts se ejecutan con el contexto del propietario y acceso completo. Por tanto, un error de acceso o una excepción de un script de avatar en el juego no se manifiestan en el editor.
 
@@ -123,6 +123,6 @@ El contenido de Build & Test solo existe en el cliente local. Un mundo de prueba
 
 Hay que recopilar el registro del juego antes de reiniciarlo, ya que se sustituye cada vez que se abre. En [Errores de compilación y depuración](errors-and-debugging.md) se explica dónde se encuentra y qué líneas conviene buscar.
 
-## Temas relacionados
+## Temas relacionados [#related]
 
 [Eventos](events.md) contiene todos los eventos y sus firmas. [Funcionamiento de los scripts](architecture.md) explica qué comparten los scripts y cómo se gestionan las excepciones. [Serialización](serialization.md) indica qué valores del Inspector llegan a los campos y [Red](networking.md) explica cómo mantener sincronizados los clientes.

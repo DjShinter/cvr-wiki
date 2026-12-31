@@ -10,7 +10,7 @@ Tavallisen C#-koodin lisäksi `WasmBehaviour`-skripteissä voi käyttää Chillo
 
 Osio koskee CCK:n versiota 4.0.3-Preview.2-WASM (CCK:n WASM-moduuli 0.0.86) ja pelin public-scripting-haaran 31.12.2026 päivättyä buildia (koontitunnus 27800895).
 
-## Käytettävissä olevat kutsut
+## Käytettävissä olevat kutsut [#what-you-can-call]
 
 | Osa | Nimiavaruudet | Sisältö | Ohjeet |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ Osio koskee CCK:n versiota 4.0.3-Preview.2-WASM (CCK:n WASM-moduuli 0.0.86) ja p
 
 Muut toiminnot, kuten `Application`, `PlayerPrefs` ja korutiinit, puuttuvat kokonaan. Sivulla [Puuttuvat rajapinnat](not-exposed.md) esitellään tavallisimmat puuttuvat toiminnot ja korvaavat ratkaisut.
 
-## Koodin kääntyminen Unityssa ja koonnissa
+## Koodin kääntyminen Unityssa ja koonnissa [#write-code-that-compiles-in-unity-and-in-the-build]
 
 Skripti käännetään kahdesti. Unity käyttää käännöksessä CCK:n kopiota rajapinnasta, jotta skriptiä voi muokata ja sen kenttien arvot asettaa Inspector-ikkunassa. Koontivaiheessa CCK kääntää skriptin uudelleen pelissä käytettävää rajapintaa vasten (CCK:n WASM-moduuli 0.0.86). Skriptin toiminnan kannalta ratkaiseva on toinen käännös, sillä rajapinnat poikkeavat toisistaan.
 
@@ -41,7 +41,7 @@ Koonti määrittelee sisältötyypin perusteella myös yhden symboleista `CVR_SC
 
 Symboli `CVR_SCRIPTING_ENVIRONMENT` on määritelty jokaisessa buildissa, mutta Unityssa sitä ei määritellä. Ehto `#if CVR_SCRIPTING_ENVIRONMENT` piilottaa vain buildissa käytettävät nimet Unitylta ja `#if !CVR_SCRIPTING_ENVIRONMENT` jättää vain Unityssa käytettävän koodin pois buildista (katso [Esikääntäjän määrittelyt](../authoring.md#compile-defines)).
 
-## Tyyppisivujen lukeminen
+## Tyyppisivujen lukeminen [#reading-a-type-page]
 
 Jokaisella sidotulla tyypillä on oma sivu [tyyppiviitteessä](/wasm/api/types/). Kullakin jäsenellä on kolme saatavuusmerkintää, yksi maailmaskripteille, yksi propien skripteille ja yksi avatarien skripteille.
 
@@ -62,7 +62,7 @@ Jokaisella sidotulla tyypillä on oma sivu [tyyppiviitteessä](/wasm/api/types/)
 
 Saman ominaisuuden lukemiseen ja kirjoittamiseen pätevät usein eri ehdot. Ominaisuuden `Transform.position` voi lukea muusta sisällöstä, mutta kirjoittaminen edellyttää skriptin omaa sisältöä. Sivulta [Rajapinnan sidonnat](bindings-surface.mdx) voi hakea kaikkien jäsenten vastaavat tiedot sekä tarkistaa, säilyttääkö peli kunkin komponenttityypin avatareissa, propeissa ja maailmoissa.
 
-## Skriptin oma sisältö
+## Skriptin oma sisältö [#your-own-content]
 
 Useimmat objektiin kohdistuvat kutsut tarkistavat ensin, mihin sisältöön objekti kuuluu.
 
@@ -113,7 +113,7 @@ public partial class SafeRotator : WasmBehaviour
 
 Unityn Play Mode ei testaa näitä ehtoja. Editorissa CCK käsittelee kaikkia objekteja skriptin omana sisältönä ja jokaista skriptiä omistajana, joten pelissä poikkeuksen aiheuttava kutsu toimii siellä normaalisti. Testaa maailmaskriptit pelissä Build & Test -toiminnolla. Nykyisessä pelin buildissa Build & Test ei tuo propeja maailmaan, joten lähetä prop, tuo se maailmaan ja tarkista sen toiminta myös toisella peliasiakkaalla, joka ei tuonut propia maailmaan. Toinen peliasiakas suorittaa propin skriptin vain, jos sen pelaaja on propin maailmaan tuoneen pelaajan ystävä tai jos pelaaja on asettanut propien Scripts-suodattimen arvoksi Show.
 
-## Toimimattomat kutsut eri sisältötyypeissä
+## Toimimattomat kutsut eri sisältötyypeissä [#when-a-call-does-not-work-where-you-are]
 
 Seurauksia on neljä erilaista, joista vain ensimmäinen näkyy koonnin aikana.
 
@@ -126,7 +126,7 @@ Seurauksia on neljä erilaista, joista vain ensimmäinen näkyy koonnin aikana.
 
 Jos yhteistä koodia saatetaan käyttää propissa, tarkista sisältötyyppi metodilla `WasmUtils.GetObjectContext()` ennen vain maailmoissa käytettävän jäsenen kutsumista. Toimimattomasta kutsusta ei saa jälkikäteen ilmoitusta.
 
-### Siepattavat virheet
+### Siepattavat virheet [#errors-you-can-catch]
 
 Taulukossa ovat tavallisimmat virheilmoitukset.
 
@@ -146,7 +146,7 @@ Koontitapa määrää, mitä `catch` vastaanottaa. Tavallisessa buildissa (Build
 
 Peli kirjoittaa lokiinsa myös esimerkiksi rivin `Transform_set_position_1 threw WasmAccessDeniedException, dispatching to the wasm module to handle.` sekä koko poikkeuksen riippumatta siitä, sieppaako skripti sen. Myös sieppaamaton poikkeus kirjataan lokiin (tapahtumasta `OnWorldPermissionsChanged` se näkyy poikkeuksena `TrapException`, katso [Maailman käyttöoikeudet](../world-permissions.md#when-your-script-learns-the-answer)). Tapahtumassa, joka välitetään kaikille sisällön skripteille kerralla, kuten `Update`, sieppaamaton poikkeus päättää tapahtuman myös muiden skriptien osalta. Samassa maailmassa tai propissa vielä `Update`-kutsua odottavat käyttäytymiskomponentit jäävät sillä ruudulla ilman kutsua.
 
-### Objektiviitteet
+### Objektiviitteet [#objects-you-hold]
 
 Rajapinnan palauttamat objektit ovat viitteitä pelin objekteihin. Peli säilyttää viitteitä skriptikohtaisessa taulukossa kyseisessä peliasiakkaassa. Tarkista viitteet ehdolla `== null`, joka tarkistaa peliltä, onko objekti vielä olemassa. Ilmaukset `is null`, `?.` ja `??` tarkastelevat pelkkää C#-muuttujaa. Tuhottu objekti vertautuu samaksi kuin `null`, ja siihen kohdistuvat kutsut aiheuttavat poikkeuksen.
 
@@ -154,7 +154,7 @@ Viite on merkityksellinen vain kyseiselle skriptille sen omassa peliasiakkaassa.
 
 Kaikki skriptin koodi suoritetaan pelin pääsäikeessä koodin käynnistäneen tapahtumakutsun aikana. Reflektio on poissa käytöstä, ellei sitä oteta käyttöön kohteessa `CCKWasmProjectDescriptor`. Reflektion käyttöönotto kasvattaa moduulia huomattavasti.
 
-## Ohjeet käyttötarkoituksittain
+## Ohjeet käyttötarkoituksittain [#where-to-find-each-area]
 
 | Käyttötarkoitus | Sivu |
 | --- | --- |

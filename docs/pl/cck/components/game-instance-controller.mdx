@@ -12,7 +12,7 @@ Game Instance Controller prowadzi rozgrywkę drużynową, której stan śledzi s
 
 W jednym świecie może działać najwyżej pięć kontrolerów. Gra rejestruje je na serwerze przy uruchomieniu oraz przy każdym połączeniu z instancją. Kontrolery przekraczające limit są ignorowane, a gra zapisuje ostrzeżenie w logu. Nadaj każdemu kontrolerowi niepowtarzalny `referenceID`, ponieważ gra ignoruje również drugi kontroler o zarejestrowanym już identyfikatorze.
 
-## Pola globalne
+## Pola globalne [#global-fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
@@ -29,7 +29,7 @@ W jednym świecie może działać najwyżej pięć kontrolerów. Gra rejestruje 
 | `endScore` | `int` | `0` | Wynik kończący rundę. |
 | `endTime` | `int` | `0` | Czas do końca rundy w sekundach. |
 
-### Warunki zakończenia
+### Warunki zakończenia [#end-conditions]
 
 | Wartość | Znaczenie |
 |---|---|
@@ -39,7 +39,7 @@ W jednym świecie może działać najwyżej pięć kontrolerów. Gra rejestruje 
 | `Elimination` (3) | Tylko w Combat System. Runda kończy się, gdy pozostaje jedna drużyna. |
 | `TimeOrElimination` (4) | Tylko w Combat System. Decyduje upływ czasu lub eliminacja pozostałych drużyn, zależnie od tego, co nastąpi wcześniej. |
 
-## Pola drużyny
+## Pola drużyny [#team-fields]
 
 | Nazwa | Typ | Opis |
 |---|---|---|
@@ -55,7 +55,7 @@ W jednym świecie może działać najwyżej pięć kontrolerów. Gra rejestruje 
 W CCK każda drużyna ma też pola `teamMemberReadyEvent` i `teamMemberUnReadyEvent`, ale w obecnym buildzie gry takie zdarzenia nie istnieją, więc nigdy nie są wywoływane.
 :::
 
-## Zdarzenia globalne
+## Zdarzenia globalne [#global-events]
 
 | Nazwa | Moment wywołania |
 |---|---|
@@ -66,7 +66,7 @@ W CCK każda drużyna ma też pola `teamMemberReadyEvent` i `teamMemberUnReadyEv
 
 Podczas wczytywania świata gra sprawdza wywołania przypisane do tych zdarzeń i wyłącza te, które kierują do niedozwolonych celów (patrz [Dozwolone komponenty](/cck/allowed-components#unity-event-targets)).
 
-## Metody
+## Metody [#methods]
 
 Metody można wywołać z komponentu [CVR Interactable](cvr-interactable) lub dowolnego zdarzenia Unity w świecie, na przykład z osobnego przycisku dołączania do każdej drużyny. Dołączanie, opuszczanie drużyny, zgłaszanie gotowości i zmiana punktacji dotyczą gracza, na którego kliencie wykonuje się wywołanie. Dlatego pozostaw dla obiektu interaktywnego tryb rozsyłania Local Not Networked. W trybie Global Networked wywołanie wykona każdy klient. Przycisk dołączania przypisze wtedy do danej drużyny wszystkich graczy w instancji, a `OwnScore` doliczy punkty po jednym razie dla każdego gracza, do wyniku jego drużyny.
 
@@ -82,7 +82,7 @@ Metody można wywołać z komponentu [CVR Interactable](cvr-interactable) lub do
 
 Gra przesyła zmiany punktacji do serwera w postaci modyfikatorów wyniku. Działają one tylko przy aktywnym połączeniu z instancją, dlatego testuj punktację w instancji gry, poza edytorem.
 
-## Współpraca z komponentem Animator
+## Współpraca z komponentem Animator [#animator-integration]
 
 Jeżeli na tym samym obiekcie GameObject znajduje się `Animator` z przypisanym kontrolerem animacji, gra zapisuje w nim poniższe parametry. Dzięki temu wyświetlaniem wyników lub odliczaniem mogą sterować animacje, bez udziału skryptów.
 
@@ -92,6 +92,6 @@ Jeżeli na tym samym obiekcie GameObject znajduje się `Animator` z przypisanym 
 | `status` | Bieżący stan rozgrywki: `0` oczekiwanie na graczy, `5` zgłaszanie gotowości, `7` rozpoczęcie rundy, `10` trwająca rozgrywka. |
 | `timer` | Licznik czasu rundy w sekundach. |
 
-## Powiązane komponenty
+## Powiązane komponenty [#related]
 
 [Control Point](control-point) przechowuje ustawienia punktu przejęcia należącego do tego kontrolera.

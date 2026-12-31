@@ -11,7 +11,7 @@ CVR Texture Property Parser lar en rendertekstur styre verdier på vanlige kompo
 
 Komponenten ligger under ChilloutVR/Texture Property Parser i menyen Add Component. På avatarer og propper tilhører den den filtrerbare kategorien `Cameras`, slik at innholdsfilteret til spilleren som ser innholdet, kan fjerne den sammen med kameraene.
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 |---|---|---|---|
@@ -20,7 +20,7 @@ Komponenten ligger under ChilloutVR/Texture Property Parser i menyen Add Compone
 | `globalTextureName` | `string` | tom | Navn på en global tekstur, for eksempel en som er satt med [CVR Global Shader Updater](cvr-global-shader-updater). Navnet må vise til en rendertekstur. |
 | `tasks` | `List<CVRTexturePropertyParserTask>` | tom | Lese- og skriveoppgavene som skal utføres. |
 
-### Oppgavefelt
+### Oppgavefelt [#task-fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 |---|---|---|---|
@@ -34,7 +34,7 @@ Komponenten ligger under ChilloutVR/Texture Property Parser i menyen Add Compone
 | `typeIndex` | `int` | `0` | Egenskapens type, som spillet finner når komponenten starter. |
 | `targetIndex` | `int` | `0` | Hvilken delverdi i en vektor eller farge som skal settes. |
 
-## Støttede egenskapstyper
+## Støttede egenskapstyper [#supported-property-types]
 
 Før komponenten skriver verdien, regner den om kanalverdien til intervallet mellom `minValue` og `maxValue`. Omregningen avgrenser ikke resultatet, så `minValue` kan være større enn `maxValue` hvis du vil snu verdiområdet.
 
@@ -52,7 +52,7 @@ Før komponenten skriver verdien, regner den om kanalverdien til intervallet mel
 Hvis du vil styre Animator-parametere, lar du en oppgave vise til en parameter på en [CVR Animator Driver](cvr-animator-driver).
 :::
 
-## Lesing og skriving
+## Lesing og skriving [#reading-and-writing]
 
 Hver oppgave slår opp `propertyName` på komponenten ved oppstart. Den ser først etter offentlige felt og deretter etter skrivbare offentlige egenskaper. Hvis den ikke finner noen av delene, gjør den ingenting. Oppgaven gjør heller ingenting hvis komponenten mangler, eller hvis `target` eller `component` viser til en prefab-ressurs fremfor et objekt i innholdet ditt. Målet må ligge i samme avatar, prop eller verden. Når innholdet lastes inn, fjerner spillet referanser i `target` eller `component` som viser utenfor innholdet.
 
@@ -62,6 +62,6 @@ Frem til de første pikslene kommer, og når teksturen mangler eller `x` og `y` 
 
 Hvis du lar `texture` vise til en annen rendertekstur mens komponenten kjører, leser oppgavene svart. Bruk modusen `GlobalTexture` hvis du vil bytte tekstur. Når en annen rendertekstur blir satt med dette globale navnet, leser komponenten fra den nye teksturen.
 
-## Relatert
+## Relatert [#related]
 
 Komponenten brukes vanligvis sammen med [CVR Global Shader Updater](cvr-global-shader-updater) eller [CVR Animator Driver](cvr-animator-driver). Se også [CVR Global Material Property Updater](cvr-global-material-property-updater).

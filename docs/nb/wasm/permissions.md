@@ -10,7 +10,7 @@ Et skript kan lese de fleste objekter det får en referanse til, men kan bare en
 
 Disse reglene er uavhengige av [verdenstillatelsene](world-permissions.md), der spilleren blir bedt om å godkjenne at en verden kan bruke fillagring, spillerens bruker-ID eller nettforespørsler.
 
-## Oversikt over reglene
+## Oversikt over reglene [#the-rules-at-a-glance]
 
 | | Verdensskript | Propskript | Avatarskript (gjeldende spillbuild) |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ Disse reglene er uavhengige av [verdenstillatelsene](world-permissions.md), der 
 | `Prop.Destroy()`, det eneste kallet forbeholdt eieren | Tillatt på alle klienter | Bare på klienten til spilleren som satte ut proppen | Aldri |
 | `WasmUtils.GetOwnerContext()` | `Any` | `Self` hos spilleren som satte ut proppen, `Other` på andre klienter | `None` |
 
-## Skriptets eget innhold
+## Skriptets eget innhold [#what-counts-as-your-own-content]
 
 For et verdensskript regnes alle objekter i verdensscenen som eget innhold. Spillere, avatarene deres, propper, portaler og objektene spillet legger til for menyer og systemer, tilhører ikke verdensscenen selv om de befinner seg i verdenen. Et verdensskript kan derfor lese dem, men ikke endre dem.
 
@@ -30,13 +30,13 @@ Ressurser som du tilordner felt i Inspector, for eksempel materialer, mesher, te
 
 Spillet avgjør om et objekt tilhører skriptets eget innhold første gang skriptet får en referanse til objektet. Denne tilordningen endres ikke senere, selv om objektet får et annet overordnet objekt. `WasmUtils.GetScopeContext(obj)` returnerer `CVRScriptScopeContext.Self` for egne objekter, `ExternalContent` for alle andre objekter skriptet har tilgang til, og `None` for prefab-ressurser.
 
-## Lesing og endring
+## Lesing og endring [#reading-and-changing]
 
 De fleste lesemetoder på Unity-objekter, som `transform.position`, `renderer.enabled` eller `light.color`, fungerer på både egne objekter og alle andre objekter skriptet har tilgang til. Settere og metoder som endrer noe, for eksempel å sette `transform.position`, bruke `SetActive`, `Destroy` eller `AudioSource.Play`, fungerer bare på egne objekter. Noen medlemmer har andre regler. Disse står på de respektive sidene i [Typereferanse](/wasm/api/types/).
 
 De fleste CVR-lesemetoder (`Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal` og lesemetodene på `LocalPlayer.CharacterController`) og kall til `Networking` har ingen tilgangskontroll. Enkelte CVR-kall godtar alle målobjekter uavhengig av hvem de tilhører. `LocalPlayer.Respawn()`, bevegelseskallene på `LocalPlayer.CharacterController`, `Portal.SetPosition` og `SetRotation`, samt kallene for kollisjonslag på `Avatar` og `Prop`, fungerer fra verdens- og propskript på alle klienter. Propskript kjører på alle klienter som har lastet inn proppen og tillater at skriptene kjører (som standard klientene til spilleren som satte den ut, og spillerens venner). Et kall til `LocalPlayer.CharacterController.MoveTo(...)` uten kontroll i et propskript flytter dermed den lokale spilleren på hver av disse klientene. Kjør slike kall bare på klienten som skal utføre handlingen, for eksempel som følge av et knappetrykk, som bare kjøres hos spilleren som trykket, eller etter å ha kontrollert `WasmUtils.GetOwnerContext()`.
 
-## Avviste kall
+## Avviste kall [#when-a-call-is-refused]
 
 Et avvist kall kaster et unntak. Først skriver spillet følgende til loggen:
 
@@ -59,7 +59,7 @@ Hvis skriptet ikke fanger opp unntaket, hoppes resten av hendelsen over, og modu
 
 Kall som ikke finnes for innholdstypen, for eksempel `FileStorage.WriteFile` eller å sette `RenderSettings.fog` i en prop, har en annen virkemåte. De kaster ingen unntak, skriver ingenting til loggen og har ingen virkning. Kall med returverdi gir en standardverdi. Kontroller innholdstypen før slike kall fremfor å kontrollere returverdien etterpå.
 
-## Avatarskript
+## Avatarskript [#avatar-scripts]
 
 I gjeldende spillbuild kjører et avatarskript uten eier på alle klienter, også hos spilleren som bruker avataren. Alle tilgangskontroller avviser denne eierkonteksten, slik at alle medlemmer med tilgangskontroll kaster et unntak. Det gjelder nesten alle Unity-medlemmer, inkludert lesemetoder som `transform.position` og `Time.deltaTime`, og dessuten `Player.GetUsername()`. Lesemetoder mislykkes med `... requires Any owner context, this script runs as None.`, og endringer av avatarens egne objekter mislykkes med `... requires Self scope, the target object is ExternalContent.`, fordi heller ikke avatarens objekter regnes som skriptets eget innhold. CCKs testmodus i editoren gjenskaper ikke dette, så et avatarskript som fungerer der, kan mislykkes i spillet.
 
@@ -92,9 +92,9 @@ public partial class AvatarReader : WasmBehaviour
 }
 ```
 
-## Eksempler
+## Eksempler [#worked-examples]
 
-### Bevegelse av proppens egne deler
+### Bevegelse av proppens egne deler [#a-prop-moving-its-own-parts]
 
 Et propskript kan flytte underordnede objekter og lese alt annet. Her kontrollerer skriptet om et objekt tilhører proppen før det skriver til objektet, og fanger også opp unntaket dersom kontrollen ga feil svar.
 
@@ -131,7 +131,7 @@ public partial class PropMover : WasmBehaviour
 }
 ```
 
-### Kall forbeholdt eieren
+### Kall forbeholdt eieren [#owner-only-calls]
 
 `Prop.Destroy()` er det eneste kallet forbeholdt eieren. Bare kopien av propskriptet hos spilleren som satte ut proppen, eller et verdensskript, kan gjøre kallet. På klienten til spilleren som satte ut proppen, slettes den for alle. På en annen klient, for eksempel når et verdensskript reagerer på en spillers knappetrykk, skjules proppen bare på den klienten. Kontroller eieren først, slik at de andre klientene unngår unntaket.
 
@@ -153,7 +153,7 @@ public partial class PropCleaner : WasmBehaviour
 }
 ```
 
-### Lesing av spillerdata og flytting av verdensobjekter
+### Lesing av spillerdata og flytting av verdensobjekter [#a-world-reading-players-and-moving-its-own-objects]
 
 Et verdensskript kan lese alle spillere, men bare flytte objekter i verdenen. Dette skriptet retter en pil mot spilleren som står høyest.
 
@@ -195,7 +195,7 @@ public partial class PlayerTracker : WasmBehaviour
 }
 ```
 
-## Feilsøking
+## Feilsøking [#rules-of-thumb]
 
 | Symptom | Årsak og løsning |
 | --- | --- |
@@ -206,6 +206,6 @@ public partial class PlayerTracker : WasmBehaviour
 | Ingen unntak, ingenting skjer | Kallet er forbeholdt verdener, og skriptet ligger i en prop eller avatar. Bruk `#if CVR_SCRIPTING_CONTEXT_WORLD` (se [Skriptskriving](authoring.md#compile-defines)). |
 | Fungerer i editoren, men ikke i spillet | Testmodusen i editoren kjører alle skript som eier med full tilgang. Test i spillet, og test kode som er forbeholdt eieren, med en opplastet build og en ekstra klient, fordi innhold fra Build & Test bare finnes på din egen klient. |
 
-## Relatert
+## Relatert [#related]
 
 [Slik kjøres skript](architecture.md) beskriver innholdstypene og objektreferanser, [Verdenstillatelser](world-permissions.md) dekker funksjoner spilleren kan godkjenne, og [CVR API](api/cvr-bindings.md) beskriver reglene for hvert CVR-kall.

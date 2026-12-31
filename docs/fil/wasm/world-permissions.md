@@ -8,7 +8,7 @@ sourceHash: "6c3a99053c37"
 
 Maaaring humingi ang world script ng pahintulot sa manlalaro para sa ilang opsyonal na kakayahan. Kabilang dito ang pagkuha ng aktuwal na user ID ng mga manlalaro, paggamit ng storage ng file na may quota, at pagbasa ng mga file na inilagay ng manlalaro sa folder ng storage ng world. Sa `WorldPermissions.Request` humihingi ng pahintulot ang script, sa isang pahina ng Quick Menu nagpapasya ang manlalaro, at sa `OnWorldPermissionsChanged` natatanggap ng script ang sagot. Mga script ng world lamang ang maaaring humingi ng pahintulot, at dapat gumana pa rin ang world kahit tumanggi ang manlalaro.
 
-## Mga kakayahang pinapahintulutan
+## Mga kakayahang pinapahintulutan [#what-each-permission-unlocks]
 
 Mga field ng class na `WasmScripting.WorldPermissions` ang mga pahintulot. Ang mga default na value ay ang mga value ng `new WorldPermissions()` bago magtakda ng anuman.
 
@@ -23,7 +23,7 @@ Mga field ng class na `WasmScripting.WorldPermissions` ang mga pahintulot. Ang m
 
 Hindi limitado sa sariling script ng world ang pasya tungkol sa user ID. Nakabatay ang sagot ng `Player.GetUserId()` sa pasya para sa kasalukuyang world, kaya makakakuha rin ng aktuwal na ID ang prop sa parehong client kapag pinayagan na ang world.
 
-## Paghingi ng pahintulot
+## Paghingi ng pahintulot [#asking]
 
 ```csharp
 public static void Request(WorldPermissions permissions);
@@ -94,7 +94,7 @@ public partial class AskOnce : WasmBehaviour
 }
 ```
 
-## Mga nakikita ng manlalaro
+## Mga nakikita ng manlalaro [#what-the-player-sees]
 
 Binubuksan ng kahilingan ang Quick Menu na may dialog na pinamagatang "World Requesting Permissions" at may mensaheng "This World is requesting certain permissions to function fully. Would you like to review and approve the requested permissions?" May dalawang button, Review at Ignore.
 
@@ -112,7 +112,7 @@ Isinasara ng Ignore ang menu. Walang sine-save at walang abisong natatanggap ang
 
 Nagsisimula ang bawat toggle sa value na hiniling ng script, pero maaaring baguhin ng manlalaro ang alinman sa mga ito at itaas o ibaba ang slider bago pindutin ang Apply. Kaya maaaring payagan ang lahat, ang ilan lamang (storage na walang Read User Files, o quota na mas mababa sa hiniling), o wala. Kailangang kayanin ng script ang bawat sitwasyon.
 
-## Pagtanggap ng sagot sa script
+## Pagtanggap ng sagot sa script [#when-your-script-learns-the-answer]
 
 Ideklara ang alinman sa dalawang anyo ng event sa anumang `WasmBehaviour` sa world:
 
@@ -127,17 +127,17 @@ Sa loob ng event, nakalapat na sa `FileStorage` ang bagong pasya, kaya puwede na
 
 Hulihin ang mga exception sa loob ng event na ito. Sa karamihan ng mga event, hinuhuli at isinusulat sa log ang exception na hindi nahuli ng script, pero hindi ito ginagawa sa event na ito. Humihinto ang tawag sa mismong script na iyon, kaya hindi na ito matatanggap ng mga script na hindi pa natatawag (nasa `WorldPermissions.CurrentPermissions` na ang bagong pasya), at `TrapException` ang makikita sa log nang walang orihinal na exception o mensahe nito. Patuloy na tumatakbo ang mga script at natatanggap ang mga susunod na event, pero kung nangyari ito pagkatapos pindutin ng manlalaro ang Apply, batay pa rin sa nakaraang pasya ang sagot ng `Player.GetUserId()` hanggang ma-load muli ang world.
 
-## Pagbabago o pagbawi ng pahintulot pagkatapos magpasya
+## Pagbabago o pagbawi ng pahintulot pagkatapos magpasya [#changing-or-revoking-a-choice-later]
 
 Maaaring baguhin ng manlalaro ang sagot anumang oras. Sa main menu, buksan ang pahina ng mga detalye ng world at pindutin ang Permissions. Magbubukas ang parehong pahina na may mga naka-save na pasya, at magagamit ang Apply kapag may binago. Kung iyon ang kasalukuyang world ng manlalaro, matatanggap agad ng script ang `OnWorldPermissionsChanged`.
 
 Kasama rito ang pagbawi ng mga pahintulot. Kapag in-off ang File Storage, maglalabas muli ng exception ang bawat tawag sa `FileStorage` mula sa sandaling iyon, kaya ihinto ang pag-save sa event pa lang bago pa mabigo ang kasunod na pag-save.
 
-## Mga prop at avatar
+## Mga prop at avatar [#props-and-avatars]
 
 May API sa mga prop at avatar, pero wala itong kapaki-pakinabang na epekto roon. Nagko-compile ang `Request` at bumabalik nang walang prompt o exception. Hindi kailanman natatanggap ng prop ang `OnWorldPermissionsChanged`, kaya nananatili sa mga default na value ng class ang `CurrentPermissions` nito. Ganoon din sa mga kopya ng avatar sa client ng ibang manlalaro. Sa sariling client ng gumagamit ng avatar, ipinapadala ng kasalukuyang build ng laro sa avatar ang `OnWorldPermissionsChanged` ng world, kaya tumutugma roon ang `CurrentPermissions` sa mga pasya para sa world. Hindi pa rin maaaring humingi ng pahintulot ang avatar o gumamit ng `FileStorage`. Kung ginagamit ang parehong code sa iba't ibang uri ng content, ilagay ang bahagi para sa pahintulot sa loob ng `#if CVR_SCRIPTING_CONTEXT_WORLD`.
 
-## Pagsubok
+## Pagsubok [#testing]
 
 Sine-save ng laro ang sagot sa `WasmPermissions.json` sa loob ng folder ng world, katabi ng folder na `LocalStorage` na ginagamit para sa storage ng file.
 
@@ -155,7 +155,7 @@ Ang world ID ay ang nakalagay sa ilalim ng pamagat ng pahina ng mga pahintulot. 
 
 Isulat sa log ang ibinabalik ng event, gaya ng `Debug.Log("[Save] storage=" + p.FileStorageApiAllowed + " raw=" + p.FileStorageReadRawFiles + " limit=" + p.FileStorageStorageLimit)`, dahil walang isinusulat ang laro sa log tungkol sa prompt. Nasa [Mga error ng compiler at pag-debug ng mga script](errors-and-debugging.md#where-the-log-is) ang lokasyon nito.
 
-## Kumpletong halimbawa
+## Kumpletong halimbawa [#complete-example]
 
 Naaalala ng world script na ito ang volume ng musika sa pagitan ng mga pagbisita. Gumagana pa rin ito kahit walang access sa storage, pero bumabalik sa panimulang value ang volume sa susunod na pagbisita, at ipinapaliwanag ng isang label sa manlalaro ang dahilan. Kapag pinayagan ang storage pero hindi ang Read User Files, puwedeng i-update ng script ang kasalukuyang save pero hindi ito makakagawa ng bago sa kasalukuyang build ng laro, kaya ipinapakita rin iyon sa label. Pinapanatili ang value na pinili ng manlalaro bago payagan ang storage at sine-save ito kapag pinayagan na. Kapag nabigo ang pagsulat (masyadong maliit ang quota o kapapatay lang ng storage), isinusulat ito sa log habang patuloy na gumagana ang slider.
 
@@ -294,6 +294,6 @@ public partial class MusicVolumeSave : WasmBehaviour
 
 Ikonekta ang On Value Changed ng UI Slider sa `SetVolume` at i-assign ang source ng musika at text label sa Inspector. Pagkatapos, sundin ang mga hakbang sa pagsubok sa itaas. Dapat gumagana pa rin ang slider sa bawat sagot, at sa susunod na pagbisita ay dapat maibalik lamang ang volume kapag ibinigay ang buong pahintulot.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Nasa [Storage ng file](file-storage.md) ang API na magagamit kapag ibinigay ang mga pahintulot na ito, ang quota nito at ang mga kakaibang limitasyon sa kasalukuyang build ng laro. Inilalarawan sa [Mga Pahintulot at Pagkontrol sa Access](permissions.md) ang mga pagsusuring laging isinasagawa sa bawat script anuman ang pinayagan ng manlalaro, at hindi kailangan ng anumang pahintulot para sa [Networking](networking.md).

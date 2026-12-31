@@ -10,7 +10,7 @@ Naast gewone C#-code kunnen scripts op een `WasmBehaviour` gebruikmaken van de C
 
 Deze naslag beschrijft CCK 4.0.3-Preview.2-WASM (CCK WASM-module 0.0.86) en de spelbuild public-scripting van 2026-12-31 (build 27800895).
 
-## Beschikbare API's
+## Beschikbare API's [#what-you-can-call]
 
 | Onderdeel | Naamruimten | Inhoud | Naslag |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ Deze naslag beschrijft CCK 4.0.3-Preview.2-WASM (CCK WASM-module 0.0.86) en de s
 
 Overige API's, zoals `Application`, `PlayerPrefs` en coroutines, ontbreken volledig. De pagina [Niet beschikbaar](not-exposed.md) vermeldt de meest voorkomende ontbrekende API's en de alternatieven.
 
-## Compilatie in Unity en tijdens de build
+## Compilatie in Unity en tijdens de build [#write-code-that-compiles-in-unity-and-in-the-build]
 
 Een script wordt tweemaal gecompileerd. Unity compileert tegen de versie van de API in de CCK, zodat het script te bewerken is en de velden in de Inspector ingevuld kunnen worden. Tijdens het bouwen compileert de CCK het script opnieuw, ditmaal tegen de API die het spel uitvoert, CCK WASM-module 0.0.86. De tweede compilatie is doorslaggevend en beide API's komen niet volledig overeen.
 
@@ -41,7 +41,7 @@ Bij het bouwen wordt ook een van de symbolen `CVR_SCRIPTING_CONTEXT_WORLD`, `CVR
 
 `CVR_SCRIPTING_ENVIRONMENT` is in elke build gedefinieerd en in Unity nooit. Met `#if CVR_SCRIPTING_ENVIRONMENT` blijven namen die alleen in de build bestaan buiten Unity en met `#if !CVR_SCRIPTING_ENVIRONMENT` blijft code die alleen in Unity werkt buiten de build (zie [Preprocessorsymbolen voor compilatie](../authoring.md#compile-defines)).
 
-## Indeling van de typepagina's
+## Indeling van de typepagina's [#reading-a-type-page]
 
 Elk type met een binding heeft een pagina in het [typenoverzicht](/wasm/api/types/). Elk API-element krijgt drie labels, één voor wereldscripts, één voor propscripts en één voor avatarscripts.
 
@@ -62,7 +62,7 @@ Elk type met een binding heeft een pagina in het [typenoverzicht](/wasm/api/type
 
 Voor het uitlezen en instellen van dezelfde eigenschap gelden vaak verschillende regels. Zo is `Transform.position` uit te lezen bij andere content, maar alleen in te stellen bij eigen content. [Beschikbare bindings](bindings-surface.mdx) maakt deze informatie voor alle API-elementen in één zoekfunctie toegankelijk en geeft ook aan welke componenttypen het spel op avatars, props en werelden behoudt.
 
-## Eigen content
+## Eigen content [#your-own-content]
 
 Bij de meeste aanroepen op een object controleert het spel eerst bij welke content het object hoort.
 
@@ -113,7 +113,7 @@ public partial class SafeRotator : WasmBehaviour
 
 De Play Mode van Unity test geen van deze regels. In de editor behandelt de CCK elk object als eigen content en elk script als eigenaar, waardoor een aanroep die in het spel tot een uitzondering leidt daar gewoon werkt. Test wereldscripts met Build & Test in het spel. In de huidige spelbuild spawnt Build & Test geen props. Upload de prop daarom, spawn deze en controleer de werking opnieuw vanaf een tweede client die de prop niet heeft gespawnd. Die client voert het propscript alleen uit als de speler een vriend is van de speler die de prop heeft gespawnd of het filter Scripts voor props op Show heeft ingesteld.
 
-## Aanroepen die niet werken in de scriptcontext
+## Aanroepen die niet werken in de scriptcontext [#when-a-call-does-not-work-where-you-are]
 
 Er zijn vier mogelijke uitkomsten. Alleen de eerste is al tijdens het bouwen zichtbaar.
 
@@ -126,7 +126,7 @@ Er zijn vier mogelijke uitkomsten. Alleen de eerste is al tijdens het bouwen zic
 
 Gedeelde code die ook in een prop kan belanden, moet met `WasmUtils.GetObjectContext()` de context controleren voordat een API-element wordt aangeroepen dat alleen in werelden werkt. Achteraf volgt namelijk geen melding dat de aanroep niets heeft gedaan.
 
-### Af te vangen fouten
+### Af te vangen fouten [#errors-you-can-catch]
 
 De volgende meldingen komen het vaakst voor.
 
@@ -146,7 +146,7 @@ Wat het `catch`-blok ontvangt, hangt af van de manier waarop het script is gebou
 
 Het spel schrijft ook een regel zoals `Transform_set_position_1 threw WasmAccessDeniedException, dispatching to the wasm module to handle.` en de volledige uitzondering naar het logbestand, ongeacht of het script de uitzondering afvangt. Ook een niet-afgevangen uitzondering komt in het logbestand terecht (vanuit `OnWorldPermissionsChanged` verschijnt deze als een `TrapException`, zie [Wereldrechten](../world-permissions.md#when-your-script-learns-the-answer)). Bij een gebeurtenis voor alle eigen scripts tegelijk, zoals `Update`, breekt het spel die gebeurtenis ook af voor de overige scripts. Scriptinstanties in dezelfde wereld of prop die nog op `Update` wachten, krijgen deze gebeurtenis dat frame niet.
 
-### Objectreferenties
+### Objectreferenties [#objects-you-hold]
 
 Objecten die de API teruggeeft, zijn referenties naar objecten in het spel. Het spel bewaart ze op de client in een tabel voor het script. Controleer ze met `== null`, zodat het spel nagaat of het object nog bestaat. `is null`, `?.` en `??` controleren alleen de C#-variabele. Een vernietigd object is bij vergelijking gelijk aan `null` en aanroepen op dat object leiden tot een uitzondering.
 
@@ -154,7 +154,7 @@ Een referentie heeft alleen betekenis binnen het script op de betreffende client
 
 Alle code draait op de hoofdthread van het spel, binnen de gebeurtenis die de code heeft aangeroepen. Reflectie is uitgeschakeld tenzij deze op de `CCKWasmProjectDescriptor` wordt ingeschakeld, waardoor de module aanzienlijk groter wordt.
 
-## Naslag per onderwerp
+## Naslag per onderwerp [#where-to-find-each-area]
 
 | Doel | Pagina |
 | --- | --- |

@@ -12,7 +12,7 @@ De API-gegevens omvatten de beschikbare bindings van de huidige spelbuild (Unity
 
 <ScriptValidator />
 
-## Validatieresultaten
+## Validatieresultaten [#reading-the-result]
 
 De drie kaarten bovenaan geven aan of het script werkt in een wereld, een prop en een avatar. Elke kaart licht het resultaat toe. Een klik op een toelichting verplaatst de cursor naar de bijbehorende regel. De gekozen modus bepaalt wat als probleem telt. Auto toont de resultaten voor alle drie de contenttypen en markeert alleen problemen die het bouwen of laden verhinderen als fout. Kies World, Prop of Avatar zodra het beoogde contenttype vaststaat, zodat elk probleem voor dat type als fout telt.
 
@@ -26,7 +26,7 @@ De drie kaarten bovenaan geven aan of het script werkt in een wereld, een prop e
 
 Houd de muisaanwijzer boven een API-element in de editor om te zien om welk soort element het gaat, met de drie beschikbaarheidslabels, een uitleg van de toegangscontrole in gewone taal, de toelatingslijst voor de component en een link naar de bijbehorende Unity-documentatie. Druk op Ctrl+Space of typ een punt voor aanvulsuggesties op basis van de beschikbare bindings. De tabel onder de editor bevat alle API-elementen die het script gebruikt, met dezelfde labels.
 
-## Controles en meldingen
+## Controles en meldingen [#what-it-checks]
 
 Elke melding heeft een vast ID dat ook in andere tools voor dezelfde controle geldt.
 
@@ -57,7 +57,7 @@ Elke melding heeft een vast ID dat ook in andere tools voor dezelfde controle ge
 
 De validator bepaalt de typen van variabelen aan de hand van declaraties, parameters, velden, eigenschappen, `foreach`-lussen, `var x = new T()`, `GetComponent<T>()` en de retourtypen van CVR-methoden. De validator volgt ketens zoals `hit.collider.attachedRigidbody` en zoekt API-elementen ook op in de gebonden basistypen, zodat `camera.transform` uitkomt bij `Component.transform`. De validator maakt onderscheid tussen het uitlezen en instellen van een eigenschap, omdat voor die handelingen vaak verschillende toegangscontroles gelden.
 
-## Beperkingen
+## Beperkingen [#limitations]
 
 De C#-compileerfouten (ID's beginnend met `CS` en `WASM`-ID's van de CCK-brongenerator) komen voort uit een daadwerkelijke compilatie met de WASM-module van de CCK. Daarbij worden ook overloads, argumenttypen en beperkingen voor generieke typen gecontroleerd. De ChilloutVR-controles (ID's beginnend met `CVR`) bekijken één script tegelijk. Een type uit een ander script verschijnt daardoor in de editor als onbekend. De API accepteert meerdere bestanden tegelijk. Bij expressies waarvan de validator het type niet kan bepalen, zoals LINQ-ketens of de meeste resultaten van methoden op Unity-typen, volgt de validator de keten vanaf dat punt niet verder en verschijnt er geen melding of schatting van het type.
 
@@ -65,17 +65,17 @@ Unity-waardetypen zoals `Vector3`, `Quaternion` en `Color` zijn in het script ze
 
 Voor constructors gelden dezelfde controles als voor andere API-elementen. Zo meldt de validator dat `new Material(...)` of `new GameObject()` in een propscript niets doet. Een `new` zonder parameters voor een waardetype zoals `Vector3` leidt nooit tot een melding, omdat er geen aanroep in het spel plaatsvindt.
 
-## Links naar scripts
+## Links naar scripts [#sharing-a-script]
 
 Vanaf de eerste wijziging bewaart de editor het script in het pagina-adres. Bij het openen van het adres verschijnt steeds de code zoals die in de editor staat. Gebruik Copy link om dat adres op het klembord te zetten. Het script staat gecomprimeerd in het deel na `#`.
 
 Open een voorbeeld rechtstreeks met `?example=<key>`. De beschikbare sleutels zijn `hello`, `counter`, `animator`, `notepad`, `netcounter`, `clicker`, `idle`, `visual-novel`, `turn-based`, `rpg`, `networked-rpg`, `avatar-toggle`, `prop-dice` en `bad`. Bij voorbeelden voor avatars en props selecteert de editor ook het bijbehorende contenttype. Zo opent `/wasm/validator?example=rpg` een basisopzet voor een RPG voor één speler.
 
-## Tijdelijke verwerking van scripts
+## Tijdelijke verwerking van scripts [#your-scripts-are-not-stored]
 
 De editor stuurt elk te controleren script naar de server van cvr.wiki. De server compileert het script in het geheugen en verwijdert het samen met het antwoord. Scripts en resultaten worden nooit opgeslagen of in logbestanden vastgelegd.
 
-## API voor AI-clients
+## API voor AI-clients [#api-for-ai-clients]
 
 AI-assistenten en codeeragents kunnen dezelfde controles uitvoeren als ze toegang hebben tot cvr.wiki. Veel AI-sandboxes laten alleen websites op een vaste lijst toe. Bij zo'n beperking kan de assistent het script aanleveren met het verzoek het in de validator hierboven te plakken. Eventueel kan `cvr.wiki` worden toegestaan in de instellingen van de assistent of kan de MCP-server als connector worden toegevoegd.
 
@@ -100,6 +100,6 @@ curl -s https://cvr.wiki/api/validate \
   -d '{"target":"prop","code":"using WasmScripting; public partial class Hello : WasmBehaviour { void Start() { UnityEngine.Debug.Log(\"hi\"); } }"}'
 ```
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Het overzicht [Beschikbare bindings](api/bindings-surface.mdx) toont alle gebonden typen en API-elementen met dezelfde beschikbaarheidslabels. [Compileerfouten en foutopsporing](errors-and-debugging.md) en [Problemen en oplossingen](troubleshooting.md) bieden verdere hulp als de validator geen uitsluitsel geeft. De achterliggende controles staan beschreven in [Niet beschikbaar](api/not-exposed.md), [Gebeurtenissen](events.md), [Rechten](permissions.md) en [API-conventies](api-conventions.md).

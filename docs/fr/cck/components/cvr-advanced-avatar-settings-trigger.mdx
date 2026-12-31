@@ -13,7 +13,7 @@ Le composant figure sous le nom « CVR Advanced Avatar Trigger » dans le menu A
 
 Le déclencheur fonctionne uniquement sur le client local, pour l’avatar que porte le joueur. Il est absent des copies de cet avatar chez les autres joueurs. Il modifie les paramètres comme le ferait le menu Advanced Avatar Settings : le menu répercute la modification et les autres joueurs en voient le résultat grâce à la synchronisation habituelle des paramètres. Pour les props et les mondes, utilisez le composant [CVR Spawnable Trigger](cvr-spawnable-trigger) ou [CVR Interactable](cvr-interactable).
 
-## Détection des pointeurs
+## Détection des pointeurs [#how-it-detects-pointers]
 
 Le déclencheur n’utilise pas le système physique de Unity. Si le GameObject contient un collider, la zone de déclenchement reprend la forme du premier collider : les composants Box Collider, Sphere Collider et Capsule Collider conservent leur forme, tandis que les autres sont remplacés par une capsule qui englobe leurs limites. Le jeu désactive ensuite ce collider, sauf si un composant CVR Pickup Object, CVR Interactable, Physics Influencer ou CVR Movement Parent du même GameObject en a besoin. Sans collider, la zone est une boîte définie par `areaOffset` et `areaSize`. Dans les deux cas, elle suit les mouvements de l’os ou du GameObject auquel elle est rattachée.
 
@@ -21,7 +21,7 @@ Le déclencheur n’utilise pas le système physique de Unity. Si le GameObject 
 
 En mode avancé, la liste Allowed Pointers filtre les pointeurs individuellement si elle contient des entrées. Sinon, le filtre Allowed Types utilise le `type` du pointeur, sans distinction de casse. Seules les 16 premières entrées de chaque liste sont prises en compte. Le mode simple ne filtre aucun pointeur : même ceux que le jeu ajoute à chaque avatar peuvent activer le déclencheur. La page [CVR Pointer](/cck/components/cvr-pointer) décrit ces pointeurs, la limite de 256 pointeurs et déclencheurs sur un avatar ainsi que les configurations devenues incompatibles lorsque ce système a remplacé les colliders Unity dans la version 2026r181.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 |------|------|---------|-------------|
@@ -41,7 +41,7 @@ En mode avancé, la liste Allowed Pointers filtre les pointeurs individuellement
 
 En mode simple, la sortie du pointeur n’a aucun effet. Le paramètre conserve donc `settingValue` jusqu’à ce qu’un autre mécanisme le modifie. Pour activer un paramètre uniquement pendant le contact, activez `useAdvancedTrigger` et ajoutez une tâche d’entrée (`Override`, valeur 1) et une tâche de sortie (`Override`, valeur 0) pour le même paramètre.
 
-## Tâches d’entrée et de sortie
+## Tâches d’entrée et de sortie [#enter-and-exit-tasks]
 
 | Champ | Valeur par défaut | Description |
 |-------|---------|-------------|
@@ -53,7 +53,7 @@ En mode simple, la sortie du pointeur n’a aucun effet. Le paramètre conserve 
 
 Si le pointeur sort avant la fin de la durée de maintien, la tâche d’entrée est annulée. Une fois cette durée écoulée, la tâche s’exécute après son délai, même si le pointeur est sorti. Si un pointeur entre alors qu’une tâche est encore en attente, son compte à rebours repart de zéro sans qu’une deuxième exécution soit mise en attente.
 
-## Tâches de présence
+## Tâches de présence [#stay-tasks]
 
 | Champ | Valeur par défaut | Description |
 |-------|---------|-------------|
@@ -65,6 +65,6 @@ Si le pointeur sort avant la fin de la durée de maintien, la tâche d’entrée
 Pour les tâches de présence `Add` et `Subtract`, le rythme de variation par seconde dépend de `minValue` et non de `maxValue`.
 :::
 
-## Composants associés
+## Composants associés [#related]
 
 Voir [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) et [CVR Spawnable Trigger](cvr-spawnable-trigger).

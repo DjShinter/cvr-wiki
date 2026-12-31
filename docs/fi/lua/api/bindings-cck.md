@@ -10,7 +10,7 @@ Lua saa CCK-komponentit ja ajoneuvot käyttöön kahden moduulin kautta. `requir
 
 Taulukoissa esitellään kunkin tyypin keskeiset ominaisuudet. Unityn ja CCK:n tyyppien toimintaa Luassa käsitellään [sidontaluettelossa](./bindings) ja komponenttien toimintaa [CCK-komponenttien sivuilla](/cck/). Skripti voi lukea kaikkia komponentteja, joihin sillä on pääsy. Kentän asettaminen ja useimmat metodikutsut edellyttävät, että komponentti kuuluu skriptin omaan sisältöön. Osa metodeista kuitenkin toimii kaikissa komponenteissa. Näitä ovat esimerkiksi `CVRSpawnable.SetValue`, useimmat `CVRPickupObject`-metodit (`ForcePickup`, `ForceRelease`, `ResetLocation`, `SetAutoHold`, palautusasetusten kirjoitusmetodit, `UseDown` ja `UseUp`), `CVRAttachment.DeAttach`, tyyppien `Health`, `ObjectHealth` ja `CombatSystem` vahinkometodit, `CVRAudioDriver.PlaySound` sekä metodit `CallGlobalFunction`, `Crash` ja `Destroy` komponentissa `CVRLuaClientBehaviour`. Myös muun sisällön skriptit voivat kutsua näitä metodeja propissa, joten varmista, että prop toimii myös ulkopuolisen kutsun jälkeen.
 
-## `CVR.CCK`
+## `CVR.CCK` [#cvrcck]
 
 ```lua
 CCK = require("CVR.CCK")
@@ -18,7 +18,7 @@ CCK = require("CVR.CCK")
 
 Moduulin 83 CCK-tyyppiä on ryhmitelty käyttötarkoituksen mukaan. Niistä `CVRVideoPlayer` soittolistoineen sekä `CVRVariableBuffer` toimivat vain maailmaskripteissä.
 
-### Avatarit ja tartuttavat esineet
+### Avatarit ja tartuttavat esineet [#avatar--pickup]
 
 | Sidottu tyyppi | Kuvaus |
 | --- | --- |
@@ -28,14 +28,14 @@ Moduulin 83 CCK-tyyppiä on ryhmitelty käyttötarkoituksen mukaan. Niistä `CVR
 | `CVRAttachment` | Kiinnittää objektin luuhun tai seurantalaitteeseen. Jäsenet `attachmentType`, `boneType`, `trackerType`, `IsAttached`, `Attach` ja `DeAttach`. |
 | `Pickupable`, `SnappingReference`, `CVRSnappingPoint` | Propeihin tarttumista ja niiden kiinnittämistä tukevat tyypit. |
 
-### Advanced Avatar Settings
+### Advanced Avatar Settings [#advanced-avatar-settings]
 
 | Sidottu tyyppi | Kuvaus |
 | --- | --- |
 | `CVRAdvancedAvatarSettingsPointer` | Valikon osoitininstanssi. |
 | `CVRAdvancedAvatarSettingsTrigger` | AAS:n laukaisualue tai osoittimen kohde. |
 
-### Propit ja verkossa synkronoitava tila
+### Propit ja verkossa synkronoitava tila [#spawnable--networked-state]
 
 | Sidottu tyyppi | Kuvaus |
 | --- | --- |
@@ -48,7 +48,7 @@ Moduulin 83 CCK-tyyppiä on ryhmitelty käyttötarkoituksen mukaan. Niistä `CVR
 | `CVRParameterStream`, `CVRParameterStreamEntry` | Välittää pelin arvoja, kuten ajan, syötteen tai seurantatietoja, Animator-parametreihin, muuttujapuskureihin tai synkronointiarvoihin. Katso [CVR Parameter Stream](/cck/components/cvr-parameter-stream). |
 | `CVRVariableBuffer` | Liukulukuarvo, jota muut CCK-komponentit voivat lukea ja ohjata. Jäsenet `value`, `defaultValue` ja `SetValue`. Vain maailmaskripteissä. |
 
-### Ohjaimet
+### Ohjaimet [#drivers]
 
 | Sidottu tyyppi | Kuvaus |
 | --- | --- |
@@ -60,7 +60,7 @@ Moduulin 83 CCK-tyyppiä on ryhmitelty käyttötarkoituksen mukaan. Niistä `CVR
 
 Tyypin `CVRCustomRenderTextureUpdater` ominaisuus `updatePeriod : float` määrittää päivitysvälin sekunteina (`0` päivittää tekstuurin jokaisella ruudunpäivityksellä). Kaikki skriptit voivat lukea ominaisuuden. Sen arvon voi asettaa vain skriptin omaan sisältöön kuuluvassa komponentissa. Katso [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 
-### Vuorovaikutus
+### Vuorovaikutus [#interaction]
 
 | Sidottu tyyppi | Kuvaus |
 | --- | --- |
@@ -72,7 +72,7 @@ Tyypin `CVRCustomRenderTextureUpdater` ominaisuus `updatePeriod : float` määri
 | `CVRPointer` | Valikossa ja muussa vuorovaikutuksessa käytettävä osoitinkomponentti. |
 | `Interactable` | Tyypin `CVRInteractable` kantatyyppi. Myös tyypillä `CVRInteractable` on seuraavat vain luettavat jäsenet. `IsHovering` ja `IsInteracting` ilmaisevat, osoittaako paikallinen pelaaja objektia tai pitääkö hän vuorovaikutuspainiketta painettuna sen kohdalla. `HoveringController` ja `InteractingController` palauttavat paikallisen pelaajan kyseiseen vuorovaikutukseen käyttämän [`ControllerRay`](./bindings#cvr)-säteen (tyhjän objektin, jos sädettä ei ole, joten tarkista ensin `IsHovering` tai `IsInteracting`). `HoveringControllers` ja `InteractingControllers` luettelevat kaikki vastaavat säteet. `IsInteractable` ilmaisee, toimiiko vuorovaikutuspainike objektissa ylipäätään, `CanInteract` ilmaisee, onko objekti juuri nyt käytettävissä, ja `AllowMultipleInteractions` ilmaisee, voiko useampi säde käyttää objektia samanaikaisesti (ei koskaan tyypin `CVRInteractable` kohdalla). `IsInteractableWithinRange(position)` ilmaisee, onko `position` riittävän lähellä objektin käyttöä varten. |
 
-### Maailma ja instanssi
+### Maailma ja instanssi [#world--instance]
 
 | Sidottu tyyppi | Kuvaus |
 | --- | --- |
@@ -94,7 +94,7 @@ Tyypin `CVRCustomRenderTextureUpdater` ominaisuus `updatePeriod : float` määri
 | `ScoreBoardController`, `ScoreBoardDisplayElementsTeam` | Tulostaulun käyttöliittymä. |
 | `ControlPoint` | Pelin tavoitteena toimiva valtauspiste. |
 
-### Haptiikka ja kasvonseuranta
+### Haptiikka ja kasvonseuranta [#haptics--face-tracking]
 
 | Sidottu tyyppi | Kuvaus |
 | --- | --- |
@@ -112,7 +112,7 @@ Tyypillä `CVRFaceTracking` on komponentin tavallisten kenttien lisäksi seuraav
 
 Jos skripti on kirjoitettu versiota 2026.4.0 edeltäville yökoonneille, poista viittaukset jäseniin `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride` ja `AnyGazeOverride`. Ne poistettiin ennen vakaata julkaisua.
 
-### Taistelu ja vahinko
+### Taistelu ja vahinko [#combat--damage]
 
 | Sidottu tyyppi | Kuvaus |
 | --- | --- |
@@ -123,20 +123,20 @@ Jos skripti on kirjoitettu versiota 2026.4.0 edeltäville yökoonneille, poista 
 | `ForceApplicator` | Työntövoiman tai takaiskun lähde. |
 | `PhysicsInfluencer` | Objektikohtainen vaikutus fysiikkaan. |
 
-### Video
+### Video [#video]
 
 | Sidottu tyyppi | Kuvaus |
 | --- | --- |
 | `CVRVideoPlayer` | Vain maailmaskripteissä. Videosoittimen jäsenet `Play`, `Pause`, `Next`, `Previous`, `SetVideo`, `SetTime`, `IsPlaying`, `CurrentPlaylist`, `CurrentPlaylistVideo` ja `PlayerState`. |
 | `CVRVideoPlayerPlaylist`, `CVRVideoPlayerPlaylistEntity` | Vain maailmaskripteissä. Soittolistat ja niiden merkinnät. |
 
-### Varjostimet
+### Varjostimet [#shaders]
 
 | Sidottu tyyppi | Kuvaus |
 | --- | --- |
 | `PlayerMaterialParser` | Tulkitsee pelaajakohtaiset globaalit varjostinarvot. |
 
-### Lua-komponentit ja skriptien resurssit
+### Lua-komponentit ja skriptien resurssit [#scripting-bridge]
 
 | Sidottu tyyppi | Kuvaus |
 | --- | --- |
@@ -145,11 +145,11 @@ Jos skripti on kirjoitettu versiota 2026.4.0 edeltäville yökoonneille, poista 
 | `CVRBaseLuaBehaviour.BoundObject` | Yksi Bound Objects -merkintä (nimi ja viite). |
 | `CVRAssetInfo` | Resurssin juuriobjektin tiedot (`AssetType`, GUID-tunniste ja lähetystiedot). |
 
-### CCK:n luettelotyypit
+### CCK:n luettelotyypit [#cck-enums]
 
 Moduuli sisältää myös CCK:n luettelotyypit, joten arvon voi ilmaista suoraan muodossa `CCK.PropPrivacy.owner` (toinen arvo on `CCK.PropPrivacy.everyone`). Luettelotyypit ovat `ActionRegister`, `ActionType`, `AnimatorType`, `AssetType`, `AttachmentType`, `AudioDataType`, `BodyMask`, `BoneType`, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`, `ExecutionType`, `GripType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`, `PlayerState`, `PropPrivacy`, `ReferenceType`, `RespawnBehavior`, `SpawnableType`, `Tags`, `TaskType`, `TrackerType` ja `Type` (`CVRMaterialDriverTask.Type`).
 
-### CCK-objektien luominen
+### CCK-objektien luominen [#creating-cck-objects]
 
 Useimpien CCK-tyyppien instanssit saadaan skenestä, mutta muutamia voi luoda suoraan Luasta.
 
@@ -162,7 +162,7 @@ CCK.NewCVRSpawnableSubSync()
 CCK.NewCVRSpawnableValue()
 ```
 
-## `RCC` (Realistic Car Controller)
+## `RCC` (Realistic Car Controller) [#rcc-realistic-car-controller]
 
 ```lua
 RCC = require("RCC")

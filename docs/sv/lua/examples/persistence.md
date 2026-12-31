@@ -9,11 +9,11 @@ Exemplet visar den del av ett världsskript för ett fiktivt rollspel som sparar
 
 Data sparas på varje spelares egen dator, separat för varje spelare och värld. Varje spelare har därmed en egen sparfil som går att ta bort eller ändra.
 
-## Konfiguration
+## Konfiguration [#setup]
 
 Lägg till en `CVR Lua ClientBehaviour` på valfritt GameObject i världen, skapa en CVR Lua Script-resurs med koden nedan och dra den till Script Asset. Skriptet behöver inga poster under Bound Objects.
 
-## Sparning och inläsning
+## Sparning och inläsning [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -88,7 +88,7 @@ function Start()
 end
 ```
 
-## Funktion
+## Funktion [#how-it-works]
 
 API:et har ingen särskild funktion för att spara till disk. `Set*` ändrar lagringsutrymmet i minnet och spelet skriver självt ändrade lagringsutrymmen till disk, högst en gång var 30:e sekund samt när världen tas ur minnet. `SetTable` lagrar en kopia av `PLAYERS`, så anropa `SaveGame()` igen efter att tabellen har ändrats.
 
@@ -96,11 +96,11 @@ Om nyckeln `version` saknas finns det ingen sparfil ännu, eftersom ett lagrings
 
 `SetTable` utelämnar värden som inte går att lagra, till exempel funktioner och userdata. Använd därför bara tal, strängar, booleska värden och tabeller i `PLAYERS`.
 
-## Testning
+## Testning [#test-it]
 
 Anslut till världen och kontrollera Lua-konsolen i huvudmenyn. Där skrivs sökvägen och storleken ut för båda lagringsutrymmena. Vid första besöket skapas sparfilen. Lämna världen så att spelet skriver sparfilen till disk och anslut igen. Skriptet hittar då versionen och läser in `PLAYERS` som redan finns. Öppna `public.json` på den angivna sökvägen för att se inställningarna i klartext. Stäng spelet och ta bort världens mapp på den sökvägen för att testa ett första besök på nytt.
 
-## Läsåtkomst till en annan resurs offentliga lagringsutrymme
+## Läsåtkomst till en annan resurs offentliga lagringsutrymme [#reading-another-assets-public-bin]
 
 Det går även att läsa andra innehållsresursers offentliga lagringsutrymmen, som då är skrivskyddade. Mer information finns under [Skrivskyddat offentligt lagringsutrymme](../api/storage#read-only-public-bin).
 

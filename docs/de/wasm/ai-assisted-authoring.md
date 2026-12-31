@@ -9,11 +9,11 @@ KI-Assistenten können CVR-WASM-Skripte erstellen, wenn ihnen vorab die Grenzen 
 
 CVR-WASM-Skripte werden vor der Ausführung aus C# in ein WebAssembly-Modul kompiliert, das im Spiel innerhalb einer Sandbox läuft. Der API-Umfang ist begrenzt und genau definiert. KI-Assistenten setzen häufig die vollständige .NET-Bibliothek und sämtliche Unity-APIs voraus. Dadurch entsteht Code, der sich in einem gewöhnlichen C#-Projekt kompilieren lässt, beim CCK-Build jedoch Fehler verursacht oder zur Laufzeit ohne Wirkung bleibt.
 
-## Markdown-Seiten als Grundlage für den KI-Assistenten
+## Markdown-Seiten als Grundlage für den KI-Assistenten [#give-the-assistant-the-raw-pages]
 
 Werkzeuge zum Abruf von Webseiten liefern häufig eine Zusammenfassung der gerenderten Seite, in der die Codeblöcke fehlen. Daher sollten die Markdown-Fassungen verwendet werden. Dazu wird `.md` an die jeweilige Seitenadresse angehängt (zum Beispiel https://cvr.wiki/wasm/api/cvr-input.md). Ganze Abschnitte sind unter https://cvr.wiki/wasm/llms-full.txt und https://cvr.wiki/wasm/api/llms-full.txt abrufbar, das Seitenverzeichnis ist unter https://cvr.wiki/llms.txt abrufbar. Für Prop-Skripte bietet der [Leitfaden für WASM-Skripte für Props](prop-scripting.md) (https://cvr.wiki/wasm/prop-scripting.md) die kürzeste verlässliche Einführung. Er führt für Physics, Camera, Input und die CVR-APIs die verfügbaren API-Elemente auf und enthält ein funktionierendes Raycast-Muster.
 
-## Vorgaben für die KI vor der Skripterstellung
+## Vorgaben für die KI vor der Skripterstellung [#what-the-ai-must-understand-before-it-writes-a-line]
 
 Der folgende Text wird als Systemprompt hinterlegt, etwa in den Projektanweisungen von Claude, im Kontext eines Gems in Gemini, in den benutzerdefinierten Anweisungen von ChatGPT oder unter `SYSTEM` im Modelfile von Ollama.
 
@@ -155,13 +155,13 @@ not work in game, ask for Player.log (or Player-prev.log if they restarted)
 and follow https://cvr.wiki/wasm/errors-and-debugging.md to read it.
 ```
 
-## Übersicht der CVR-spezifischen API-Bindungen (Versionsstand)
+## Übersicht der CVR-spezifischen API-Bindungen (Versionsstand) [#cvr-specific-binding-surface-snapshot]
 
 > Diese Übersicht bezieht sich auf CCK 4.0.3-Preview.2-WASM (WASM-Modul 0.0.86) und sollte nach jeder neuen CCK-Version erneut abgeglichen werden. Die Unity-API ist unter [Übersicht der API-Bindungen](/wasm/api/bindings-surface/) aufgeführt. Typen, die nur in Welten verfügbar sind, sind dort gekennzeichnet.
 
 Der größte Teil der API stammt aus Unity. Camera, Mesh, Animator, NavMeshAgent, RectTransform, AudioSource, Material, Texture2D und die übrigen Typen verhalten sich wie in der Unity-Dokumentation beschrieben, mit der Einschränkung, dass ausschließlich für Welten verfügbare API-Elemente in Props und Avataren wirkungslos bleiben. Die folgenden Klassen wurden von CVR ergänzt und sind daher in der Unity-Dokumentation nicht zu finden. Für alle anderen Typen sollte ein KI-Assistent die Unity-Dokumentation heranziehen. Die Tabellen geben einen Überblick über die vorhandenen API-Elemente, ihre Argumente und Rückgabewerte. Vor der Erstellung komplexerer Skripte sollten dem Assistenten die jeweiligen API-Referenzseiten mit den ausführlichen Beschreibungen vorliegen.
 
-### Namensraum `WasmScripting`: Basisklasse und Laufzeitdienste
+### Namensraum `WasmScripting`: Basisklasse und Laufzeitdienste [#wasmscripting-namespace-base-behaviour-and-runtime-services]
 
 `WasmBehaviour` ist die Basisklasse, von der die Skripte erben.
 
@@ -213,7 +213,7 @@ Mit `WorldPermissions` lassen sich zur Laufzeit Berechtigungen beim Spieler anfr
 | `GetScopeContext` | `(UnityEngine.Object unityObject) → CVRScriptScopeContext` (Self / ExternalContent / None) |
 | `GetOwnerContext` | `() → CVRScriptOwnerContext` (Welten `Any`, Props `Self` beim Spieler, der das Prop gespawnt hat, sonst `Other`, Avatare im aktuellen Spiel-Build `None`) |
 
-### Namensraum `CVR`: API für den Zugriff auf das Spiel
+### Namensraum `CVR`: API für den Zugriff auf das Spiel [#cvr-namespace-game-side-surface]
 
 `Networking` dient zum Nachrichtenaustausch zwischen Clients, die denselben Inhalt ausführen. Im Spiel liegen diese Klasse und `SendType` im Namensraum `CVR`, in der CCK-Fassung der API, gegen die Unity kompiliert, jedoch in `WasmScripting`. Daher sind beide `using`-Anweisungen erforderlich. Der Nachrichtenaustausch funktioniert in Welten, Props und Avataren, einschließlich Avatar-Skripten. Die Kopie des Avatars beim Avatarträger kann jedoch die anderen Kopien nicht erreichen ([Netzwerk](/wasm/networking/#avatar-scripts)).
 
@@ -327,7 +327,7 @@ Mit `WorldPermissions` lassen sich zur Laufzeit Berechtigungen beim Spieler anfr
 
 `CVRCamera`, `CVRPlayerCamera` und `CVRPortableCamera` existieren nur in der CCK-Fassung der API, gegen die Unity kompiliert. Da diese Typen in der API für den WASM-Build fehlen, lässt sich ein Skript mit diesen Typen zwar in Unity kompilieren, der anschließende CCK-Build scheitert jedoch (`CS0246` oder `CS0103`, beziehungsweise `CS0234` bei der Schreibweise `CVR.CVRCamera`). Für den Kamerazugriff sind `Camera.main` und eigene Kameras vorgesehen (Einzelheiten unter [CVR-Kameras](/wasm/api/cvr-camera/)). `CVRUtils.CrashVM()` beendet gezielt die Skripte des Inhalts und steht nur im WASM-Build zur Verfügung. Der Aufruf muss daher innerhalb von `#if CVR_SCRIPTING_ENVIRONMENT` stehen.
 
-### `WasmScripting.ProxyExtensions`
+### `WasmScripting.ProxyExtensions` [#wasmscriptingproxyextensions]
 
 | API-Element | Signatur |
 |---|---|
@@ -335,7 +335,7 @@ Mit `WorldPermissions` lassen sich zur Laufzeit Berechtigungen beim Spieler anfr
 
 Diese Übersicht umfasst die gesamte CVR-spezifische API. Weitere vom Assistenten vorgeschlagene Aufrufe müssen durch die reguläre UnityEngine-API oder die oben aufgeführte API von `WasmScripting` gedeckt sein. Erfundenen Code darf der Assistent nicht erzeugen.
 
-## Dokumentationslinks für den KI-Assistenten
+## Dokumentationslinks für den KI-Assistenten [#urls-to-feed-the-ai-or-have-it-fetch]
 
 Die folgenden Seiten liefern genügend fachlichen Kontext für die Skripterstellung.
 
@@ -358,7 +358,7 @@ Die folgenden Seiten liefern genügend fachlichen Kontext für die Skripterstell
 
 Unterstützt der KI-Assistent den Abruf von Webseiten (Claude mit WebFetch, Gemini mit Grounding, ChatGPT mit Websuche), sollte er diese URLs abrufen und seine Antworten auf die Dokumentation stützen, ohne auf seine Trainingsdaten angewiesen zu sein.
 
-## Einrichtung nach KI-Assistent
+## Einrichtung nach KI-Assistent [#tool-specific-notes]
 
 | Assistent | Ablageort der Vorgaben | Besonderheiten |
 | --- | --- | --- |
@@ -367,7 +367,7 @@ Unterstützt der KI-Assistent den Abruf von Webseiten (Claude mit WebFetch, Gemi
 | ChatGPT (GPT-4o, o1, o3, 4.5) | Benutzerdefinierte Anweisungen oder ein Projekt. | Die Reasoning-Modelle eignen sich für den Entwurf einer Tabelle der Nachrichtentags. Das Übertragungsformat sollte deshalb vor der Codeerstellung angefordert werden. Für Skripte in einer einzelnen Datei genügt 4o, bei größeren Entwürfen empfiehlt sich eine vorherige Planungsphase. |
 | Ollama und lokale Modelle | `SYSTEM` im Modelfile. Die Vorgaben sollten kurz sein, da lokale Modelle den Zusammenhang bei längerem Kontext schneller verlieren. | Für Aufgaben, die über ein sehr einfaches Skript hinausgehen, sollten Modelle mit weniger als etwa acht Milliarden Parametern vermieden werden. Größere Aufgaben lassen sich in Durchgänge mit kleinerem Kontext aufteilen (API-Umfang planen, Code erstellen, Ergebnis prüfen). |
 
-## Prompt-Vorlage für eine Skriptanfrage
+## Prompt-Vorlage für eine Skriptanfrage [#a-user-message-prompt-template]
 
 ```text
 Goal: <one sentence>
@@ -392,7 +392,7 @@ Before writing, list the bindings (which APIs from /wasm/api/*) and events
 
 Wenn das Modell zunächst die vorgesehenen Bindungen auflistet und eine Bestätigung abwartet, lassen sich die meisten erfundenen API-Aufrufe bereits vor der Codeerstellung erkennen.
 
-## Typische Fehler in KI-generierten Skripten
+## Typische Fehler in KI-generierten Skripten [#common-pitfalls-ai-assistants-fall-into]
 
 Die häufigste Fehlerursache für wirkungslose Aufrufe ohne Fehlermeldung ist ein fehlendes `[ExternallyVisible]` an der Zielmethode einer Button-Komponente. Der Code sieht korrekt aus, lässt sich kompilieren und hochladen. Beim Betätigen der Schaltfläche bleibt der Aufruf jedoch aus. Deshalb sollten im KI-generierten Code alle Zielmethoden von `Button.onClick` auf das Attribut geprüft werden.
 
@@ -406,7 +406,7 @@ Mit UdonSharp-Code aus VRChat trainierte KI-Assistenten erzeugen Aufrufe und Att
 
 KI-Assistenten gehen außerdem häufig davon aus, dass `[WasmSerialized]` den Laufzeitzustand zwischen Methodenaufrufen oder zwischen Weltbesuchen erhält. Das Attribut übernimmt lediglich den Editorwert eines privaten Felds in den Build. Für den Laufzeitzustand genügen gewöhnliche Felder. Daten, die über einen Weltbesuch hinaus erhalten bleiben sollen, werden über `FileStorage` gespeichert.
 
-## Checkliste vor der Veröffentlichung
+## Checkliste vor der Veröffentlichung [#verification-checklist-before-you-ship]
 
 1. Prüfen, ob die Klasse als `public partial` deklariert ist und von `WasmScripting.WasmBehaviour` erbt.
 2. Prüfen, ob jede Zielmethode eines persistenten UnityEvent-Listeners als `public` deklariert ist und `[ExternallyVisible]` trägt. Die Verknüpfungen im Inspector mit den genauen Methodennamen im Skript abgleichen.
@@ -418,7 +418,7 @@ KI-Assistenten gehen außerdem häufig davon aus, dass `[WasmSerialized]` den La
 8. Sicherstellen, dass kein Skript eine eigene `WasmBehaviour`-Klasse mit `AddComponent<T>()` hinzufügt, da dieser Aufruf im aktuellen Spiel-Build eine Ausnahme auslöst. Das Skript in Unity am vorgesehenen Objekt hinzufügen, das Kontrollkästchen bei Bedarf deaktivieren und das Skript dann im Code mit `enabled = true` einschalten.
 9. Zusätzlich zum Play Mode von Unity im Spiel testen. Eine Welt mit Build & Test testen, ein Prop hochladen und spawnen (Build & Test spawnt im aktuellen Spiel-Build keine Props) und sämtliche Netzwerkfunktionen sowie auf den Besitzer beschränkte Abläufe mit hochgeladenem Inhalt und einem zweiten Client prüfen.
 
-## Fehlerbehebung mit KI-Assistenten
+## Fehlerbehebung mit KI-Assistenten [#what-to-do-when-the-ai-is-stuck]
 
 Für CVR-Typen (zum Beispiel `CVR.Player`) kann dem Assistenten die CVR-API-Referenz mit den genauen Signaturen vorgelegt werden. Bei API-Elementen aus Unity gibt die jeweilige Typseite Auskunft über die vorhandenen Bindungen und verweist auf die Unity-Dokumentation. Reichen diese Angaben nicht aus, kann der Assistent ein kleines Testprogramm erstellen, das nur die zwei oder drei fraglichen Bindungen verwendet. Dieses Programm wird hochgeladen. Je kleiner das Skript ist, desto schneller lässt sich die Ursache eingrenzen.
 
@@ -428,6 +428,6 @@ Lässt sich ein Skript kompilieren, verhält es sich im Spiel aber fehlerhaft, k
 
 Kann ein KI-Assistent ein Problem nicht lösen, lohnt sich der Versuch mit einem anderen Modell. Claude, Gemini und ChatGPT übersehen unterschiedliche Fehler, sodass eine unabhängige zweite Einschätzung bei der Lösung helfen kann.
 
-## Verwandte Themen
+## Verwandte Themen [#see-also]
 
 Der [Schnellstart](/wasm/quickstart/) führt durch das manuelle Schreiben eines Skripts, während der Leitfaden zur [Skripterstellung](/wasm/authoring/) den gesamten Lebenszyklus behandelt. Die [Umleitung von Unity-Ereignissen](/wasm/unity-events-rewiring/) erklärt die Funktion von `[ExternallyVisible]` über den gesamten Aufruf hinweg. Die Seite zu [Berechtigungen](/wasm/permissions/) beschreibt, welche Aufrufe und Objektzugriffe für die jeweiligen Inhaltstypen zulässig sind. Die [UdonSharp-Zuordnung](/wasm/udonsharp-mapping/) unterstützt KI-Assistenten und Skriptersteller beim Umstieg von VRChat. Die [Beispiele](/wasm/examples/) enthalten Muster, an denen sich der Assistent orientieren kann.

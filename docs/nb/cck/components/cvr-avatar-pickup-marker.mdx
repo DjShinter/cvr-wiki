@@ -9,19 +9,19 @@ CVR Avatar Pickup Marker markerer et sted i verdenen der spillere kan forhåndsv
 
 <Badge text="Tillatt i verdener" variant="success" /> <Badge text="Utfaset" variant="caution" />
 
-## Status
+## Status [#status]
 
 Fra CCK 4.0.2 er komponenten skjult i Add Component-menyen, og Inspector viser en advarsel om utfasing ved siden av knappen Convert to CVRContentPlacard. Når du klikker på knappen, legger CCK til en CVR Content Placard (eller gjenbruker en som allerede finnes), setter innholdstypen til Avatar med samme GUID og fjerner markøren. Konverteringen støtter angrefunksjonen og redigering av flere objekter samtidig.
 
 Markører som du allerede har plassert, fungerer fortsatt. I spillet får hver markør en CVR Content Placard for avataren på samme GameObject. Spillerne ser og bruker innholdskortet, og markørens metoder virker på kortet.
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Beskrivelse |
 |--------------|----------|-------------|
 | `avatarGuid` | `string` | GUID-en til avataren som skal vises. |
 
-## Metoder
+## Metoder [#methods]
 
 | Navn | Beskrivelse |
 |------|-------------|
@@ -33,6 +33,6 @@ Markører som du allerede har plassert, fungerer fortsatt. I spillet får hver m
 Ved kall fra Unity Events kan `ShowAvatarDetailsPage()` og `ChangeAvatar()` hver kjøres høyst én gang hvert tredje sekund. Grensen deles av alle innholdskort og markører i verdenen.
 :::
 
-## Relaterte komponenter
+## Relaterte komponenter [#related]
 
 Se [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) og [CVR Portal Marker](cvr-portal-marker).

@@ -13,7 +13,7 @@ Luut ja seurantalaitteet kuuluvat aina pelaajalle, jonka peliasiakas suorittaa k
 
 Kiinnityspisteitä voi olla omassa avatarissa, propissa tai maailmassa. Peli poistaa muiden pelaajien avatarien kiinnityspisteet paikallisesta peliasiakkaasta, joten niihin ei voi kiinnittyä. Kiinnitetty objekti seuraa kohdetta ruudun päivityksen loppuvaiheessa IK:n ja animaation jälkeen, joten se asettuu lopullisen asennon mukaisesti.
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Kuvaus |
 |-------|------|-------------|
@@ -41,7 +41,7 @@ Jos useita tyyppejä on valittu, etäisyysrajan sisällä oleva kiinnityspiste o
 
 Sallitut `BoneType`-luut ovat `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` ja `Root` (avatarin juuren Transform).
 
-## Kiinnittäminen ja irrottaminen
+## Kiinnittäminen ja irrottaminen [#attaching-and-releasing]
 
 Kutsu metodeja `Attach()` ja `DeAttach()` Unityn tapahtumasta ([CVR Interactable](cvr-interactable) -komponentin Method Call tai käyttöliittymän painike) tai käytä animaatiotapahtumien funktionimiä `Attach` ja `DeAttach` animaatioleikkeessä, jota samassa GameObjectissa oleva Animator toistaa. `Attach()` etsii kohteen seuraavalla päivityskerralla. Jos sopivaa kohdetta ei ole etäisyysrajan sisällä, mitään ei tapahdu.
 
@@ -53,6 +53,6 @@ Skriptausta tukevassa buildissa Lua-skripti voi kutsua metodeja `IsAttached()` j
 
 Sisällön latautuessa On Attach- ja On DeAttach -tapahtumiin jäävät vain pelin sallimat kutsut (katso [Sallitut komponentit](/cck/allowed-components)).
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) ja [CVR Snapping Point](cvr-snapping-point).

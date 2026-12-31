@@ -8,7 +8,7 @@ sourceHash: "1fc588844907"
 
 Mit `FileStorage` kann ein Weltskript Dateien auf dem Computer des Spielers speichern und sie bei einem späteren Besuch wieder einlesen, etwa für Spielstände, Einstellungen oder Bestleistungen. Der Dateispeicher lässt sich ausschließlich in Weltskripten nutzen, nachdem der Spieler die Berechtigung erteilt hat, und nur im Rahmen des gewählten Speicherkontingents. Jeder Spieler hat eine eigene Kopie der Dateien auf seinem Computer. Da die Dateien weder gemeinsam genutzt noch synchronisiert werden, müssen Daten, die andere Spieler benötigen, über das [Netzwerk](networking.md) übertragen werden.
 
-## Voraussetzungen
+## Voraussetzungen [#before-you-can-use-it]
 
 Das Skript muss ein Weltskript sein. In Props und Avataren lässt sich jeder `FileStorage`-Aufruf kompilieren, bleibt jedoch ohne Wirkung. `FileExists` liefert `false`, `ReadFile` eine leere Datei, `GetFiles` ein leeres Array und die Größenabfragen liefern 0. Schreibvorgänge werden verworfen. In keinem dieser Fälle wird eine Ausnahme ausgelöst.
 
@@ -16,7 +16,7 @@ Der Spieler muss zudem den Dateispeicher freigegeben haben. Bis dahin löst jede
 
 Im aktuellen Spiel-Build sollte zusätzlich `FileStorageReadRawFiles` angefordert werden. Ohne diese Berechtigung lässt sich keine neue Datei anlegen, da der erste Aufruf von `WriteFile` mit einem noch nicht vergebenen Namen eine `ArgumentNullException` auslöst. Zum Lesen und Überschreiben vorhandener Dateien genügt `FileStorageApiAllowed`. Einzelheiten stehen unter [Unterschiede im aktuellen Spiel-Build](#differences-in-the-current-game-build).
 
-## API
+## API [#api]
 
 Alle API-Elemente von `WasmScripting.FileStorage` sind statisch. Dateinamen werden als Zeichenketten und Dateiinhalte als Bytes übergeben. Das Skript legt das Datenformat fest.
 
@@ -38,7 +38,7 @@ Alle API-Elemente von `WasmScripting.FileStorage` sind statisch. Dateinamen werd
 
 Die auf dieser Seite genannten Ausnahmetypen entsprechen den Angaben im Spiellog. Das Skript fängt sie als `Exception` ab und erhält über `e.GetBaseException().Message` die Fehlermeldung des Spiels. Die Gründe dafür erläutert die Seite [Compilerfehler und Debugging](errors-and-debugging.md#exceptions-in-your-script). Zugriffe auf den Dateispeicher sollten daher in `try`/`catch` eingebettet werden.
 
-## Speicherkontingent
+## Speicherkontingent [#the-quota]
 
 Das Speicherkontingent entspricht dem für die Welt gespeicherten Wert von `FileStorageStorageLimit`, den der Spieler in der Berechtigungsabfrage über den Schieberegler gewählt hat. Es beträgt 4 MB, wenn der Standardwert der Anfrage übernommen wurde, und 0, wenn der Spieler noch nie geantwortet hat. `GetTotalCapacity()` liefert das Kontingent und `GetTotalSize()` die bereits belegte Größe.
 
@@ -52,7 +52,7 @@ Jede gespeicherte Datei wird mit ihrer Größe auf dem Datenträger angerechnet,
 
 Für mehr Speicherplatz lässt sich die Berechtigung mit einem höheren Wert von `FileStorageStorageLimit` (einer der Stufen des Schiebereglers) erneut anfordern. Alternativ kann der Spieler das Kontingent selbst auf der Seite Permissions der Welt im Main Menu erhöhen.
 
-## Dateinamen
+## Dateinamen [#file-names]
 
 Das Skript spricht Dateien über ihren Namen an. Auf dem Datenträger benennt das Spiel jede Datei nach dem Hashwert ihres Namens. Da der Dateispeicher keine Unterordner unterstützt, lassen sich zusammengehörige Dateien über ihre Namen gruppieren, etwa mit `slot1-progress.bin`.
 
@@ -64,13 +64,13 @@ Das Skript spricht Dateien über ihren Namen an. Auf dem Datenträger benennt da
 | Dateinamen auf höchstens 100 Zeichen beschränken | Längere Namen werden auf 101 Zeichen gekürzt. Sobald eine Datei mit einem 101 Zeichen langen Namen vorhanden ist, löst `GetFiles` eine Ausnahme aus. |
 | Groß- und Kleinschreibung werden unterschieden | `Save.bin` und `save.bin` sind zwei verschiedene Dateien. |
 
-## Lesen spielereigener Dateien
+## Lesen spielereigener Dateien [#reading-the-players-own-files]
 
 Mit `FileStorageReadRawFiles` (Read User Files in der Berechtigungsabfrage) findet `ReadFile` auch Dateien, die der Spieler selbst in den Ordner `LocalStorage` der Welt kopiert hat, und liest deren unveränderten Inhalt anhand des Dateinamens ein. Solche Dateien werden nicht auf das Speicherkontingent angerechnet. Auf diese Weise kann eine Welt vom Spieler bereitgestellte Inhalte laden, etwa ROMs für einen Emulator. Eine gespeicherte Datei gleichen Namens hat Vorrang vor der Datei des Spielers.
 
 `GetFiles` listet die Dateien des Spielers unabhängig von der Freigabe von Read User Files auf. Die Berechtigung ist nur für das Lesen erforderlich. Laut Berechtigungsabfrage können Welten diese Dateien nicht verändern, im aktuellen Spiel-Build löscht `DeleteFile` bei erteilter Berechtigung Read User Files jedoch auch die Datei des Spielers. Solche Dateien sollten daher unangetastet bleiben. `RenameFile` speichert bei einer solchen Datei eine Kopie unter dem neuen Namen, löst dann eine Ausnahme aus und lässt die Datei des Spielers bestehen. Ein Aufruf von `WriteFile` mit demselben Namen legt eine gespeicherte Datei an, die fortan Vorrang vor der Datei des Spielers hat.
 
-## Unterschiede im aktuellen Spiel-Build
+## Unterschiede im aktuellen Spiel-Build [#differences-in-the-current-game-build]
 
 Der Dateispeicher im public-scripting-Build 27800895 ist älter als die Fassung in CCK 4.0.3-Preview.2-WASM. Der Testmodus im Unity-Editor verwendet die CCK-Fassung. Auch wenn ein Skript im Editor erfolgreich speichert, kann es im Spiel zu Fehlern kommen. Bei der Skripterstellung ist daher die Spalte für das Spiel maßgeblich.
 
@@ -95,13 +95,13 @@ Der Dateispeicher im public-scripting-Build 27800895 ist älter als die Fassung 
 
 Bis das Spiel die neuere Implementierung übernimmt, sollte `FileStorageReadRawFiles` zusammen mit `FileStorageApiAllowed` angefordert werden. Dateinamen sollten kurz sein und nur ASCII-Zeichen enthalten. `FileExists` sollte vor `ReadFile`, `GetFileSize` oder `DeleteFile` aufgerufen werden. Ein Aufruf von `FileExists` legt zugleich den von `GetTotalSize` benötigten Ordner an. Vor dem Anlegen einer Datei sind beide Berechtigungen zu prüfen. Änderungen am Dateiinhalt sollten mit `WriteFile(name, bytes)` die gesamte Datei ersetzen. Zum Anhängen von Daten wird die Datei zunächst mit `WriteFile(name, bytes)` angelegt. Erst danach lässt sich `WriteFile(name, bytes, GetFileSize(name))` verwenden, da der Spiel-Build bei jedem Offset größer als 0 am Dateiende weiterschreibt.
 
-## Sicheres Speichern
+## Sicheres Speichern [#saving-safely]
 
 Bei einem vollständigen Schreibvorgang wird zunächst eine temporäre Datei angelegt, die anschließend die alte Datei ersetzt. Im aktuellen Spiel-Build wird die alte Datei zuerst gelöscht und auch dann ersetzt, wenn der Schreibvorgang vorzeitig fehlgeschlagen ist, etwa bei einem vollen Datenträger. Dadurch kann eine unvollständige Datei zurückbleiben. Wird das Speicherkontingent überschritten, löst bereits die Prüfung vor dem Schreiben eine Ausnahme aus, sodass die Datei erhalten bleibt. Wenn der Verlust eines Spielstands problematisch wäre, sollten wie im folgenden Beispiel zwei Kopien abwechselnd beschrieben werden. Eine Versionsnummer in den Daten hilft, beschädigte oder veraltete Dateien zu erkennen.
 
 Das Spiel maskiert jede Datei mit einem zufälligen Schlüssel, der in derselben Datei gespeichert ist. Die Berechtigungsabfrage bezeichnet dies als Verschlüsselung, doch die Daten werden lediglich oberflächlich verschleiert. Jeder Spieler kann seine eigenen Spielstände lesen oder bearbeiten. Vertrauliche Daten gehören daher nicht in den Dateispeicher. Da Spieler die gespeicherten Werte verändern können, sollte jeder geladene Wert geprüft werden.
 
-## Beispiel
+## Beispiel [#example]
 
 Dieses Weltskript verwaltet zwei Speicherplätze, beschreibt sie abwechselnd und lädt den neuesten fehlerfrei lesbaren Spielstand. Nach einer Änderung lässt sich `Save` über eine Schaltfläche oder aus einem Skript aufrufen.
 
@@ -221,7 +221,7 @@ public partial class TwoSlotSave : WasmBehaviour
 
 Mit [BufferWriter und BufferReader](api/buffer-reader-writer.md) lassen sich die Daten wie in diesem Beispiel kompakt als Bytefolge speichern. Das Beispiel [Notizblock mit Dateispeicher](examples/05-file-storage-notepad.md) speichert Text, während die Seite [Weltberechtigungen](world-permissions.md#complete-example) ein Beispiel für Einstellungen enthält, das auch bei verweigertem Dateispeicher funktioniert.
 
-## Speicherorte der Dateien
+## Speicherorte der Dateien [#where-the-files-are]
 
 Jede Welt hat einen eigenen Ordner und damit ein eigenes Speicherkontingent und einen eigenen Namensraum.
 
@@ -232,6 +232,6 @@ Jede Welt hat einen eigenen Ordner und damit ein eigenes Speicherkontingent und 
 
 Die Schaltfläche Open Storage Folder auf der Berechtigungsseite der Welt öffnet den Ordner. Gespeicherte Dateien heißen `<hash>.wasmdata`, sodass sie sich anhand ihres Namens nicht zuordnen lassen. Eine vom Spieler in den Ordner kopierte Datei behält ihren ursprünglichen Namen. Eine Sitzung mit Build & Test verwendet eine eigene Welt-ID, unabhängig von der veröffentlichten Welt. Um einen Test ohne vorhandene Daten zu beginnen, wird die Welt verlassen, der Ordner `LocalStorage` gelöscht und die Welt erneut geladen. Wird zusätzlich die daneben liegende Datei `WasmPermissions.json` gelöscht, erscheint die Berechtigungsabfrage erneut.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Die Seite [Weltberechtigungen](world-permissions.md) behandelt die Anforderung des Dateispeichers und das Speicherkontingent. [Grenzwerte](limits.md) fasst sämtliche Grenzwerte zusammen und die Seite [Zugriffsrechte von Skripten](permissions.md) beschreibt, worauf ein Skript außerhalb des Dateispeichers zugreifen darf.

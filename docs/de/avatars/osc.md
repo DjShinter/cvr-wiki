@@ -8,13 +8,13 @@ sourceHash: "6c745cd2124d"
 
 Über den OSC-Server von ChilloutVR können Anwendungen auf dem PC Parameter des lokalen Avatars steuern, den Avatar wechseln, den Spieler bewegen und Text in die ChatBox eingeben. Das Spiel meldet den Anwendungen die Parameterwerte des Avatars zurück. Die Schnittstelle dient zur Erstellung von Avataren für OSC-Anwendungen wie Face-Tracking, Herzfrequenzmessung, Musikvisualisierung oder Controller-Anwendungen sowie zur Entwicklung solcher Anwendungen. [Face-Tracking per OSC](/avatars/osc-face-tracking/) beschreibt die Parameternamen und den Face-Tracking-Blob im Detail.
 
-## Aktivierung von OSC
+## Aktivierung von OSC [#turning-osc-on]
 
 Der Schalter Settings > Implementation > OSC > Enable OSC (Einstellung `ImplementationOSCServerEnabled`) ist standardmäßig aktiviert. Beim Umschalten startet oder stoppt der Server sofort, ohne Neustart des Spiels. Beim Spielstart mit `--safe-mode` wird die Einstellung deaktiviert und in diesem Zustand gespeichert. Nach einer Sitzung im abgesicherten Modus muss die Einstellung daher erneut aktiviert werden. Im Log erscheint in diesem Fall `OSC has been disabled in the settings, this happens when starting the game in safe mode.`
 
 Im selben Abschnitt befindet sich Enable Verbose Logging (`ImplementationOSCVerboseLoggingEnabled`, standardmäßig aus). Bei aktivierter Option protokolliert das Spiel alle empfangenen und gesendeten Nachrichten, alle von keinem Teil des Servers angenommenen Nachrichten sowie die Gründe für abgelehnte Werte. Bleibt eine Anwendung ohne Wirkung, sollte zuerst diese Option aktiviert werden. Unter [Funktionsprüfung](#testing-your-setup) sind die relevanten Logzeilen aufgeführt.
 
-## Ports, Zieladresse und Startargumente
+## Ports, Zieladresse und Startargumente [#ports-host-and-launch-arguments]
 
 Das Spiel empfängt UDP auf allen Netzwerkschnittstellen und sendet über denselben Socket. Antworten kommen daher vom Empfangsport.
 
@@ -27,7 +27,7 @@ Das Spiel empfängt UDP auf allen Netzwerkschnittstellen und sendet über densel
 
 Ungültige Werte und Werte außerhalb des zulässigen Bereichs werden protokolliert und ignoriert, sodass der Standardwert erhalten bleibt. Belegt eine andere Anwendung Port 9000, startet der Server nicht. Das Log weist dann darauf hin, über `--osc-listener-port=` einen anderen Port zu wählen. Startargumente werden in Steam unter Eigenschaften > Allgemein > Startoptionen des Spiels eingetragen, beispielsweise `--osc-listener-port=9010 --osc-sender-port=9011`.
 
-## OSCQuery
+## OSCQuery [#oscquery]
 
 Beim Serverstart startet das Spiel auch einen OSCQuery-Dienst. Der Dienstname besteht aus dem Präfix, einem Bindestrich und sechs zufälligen Hexadezimalziffern, beispielsweise `ChilloutVR-GameClient-3FA91C`. Er ändert sich bei jedem Serverstart. `--osc-query-prefix=` ersetzt nur das Präfix. Der zufällige Suffix wird immer angehängt. Ein anderes Präfix kann bei OSC-Anwendungen helfen, die nach einem bestimmten Dienstnamen suchen und ChilloutVR nicht erkennen.
 
@@ -46,7 +46,7 @@ Das Spiel sucht auch nach anderen Anwendungen, die `_oscjson._tcp` ankündigen. 
 
 Dienste mit Namen, die mit `ChilloutVR-GameClient` beginnen, werden unabhängig von der Groß- und Kleinschreibung übersprungen. Sie gehören zu anderen ChilloutVR-Clients, beispielsweise einem zweiten Client auf demselben PC. Das Spiel sendet ihnen keine Nachrichten und protokolliert `Ignoring the service <name> because it's another ChilloutVR client`. Ein mit einem anderen `--osc-query-prefix=` gestarteter Client erfüllt diese Bedingung nicht und wird wie jede andere Anwendung behandelt.
 
-## Werttypen
+## Werttypen [#value-types]
 
 | OSC-Typ | Tag | Verwendung im Spiel |
 | --- | --- | --- |
@@ -59,11 +59,11 @@ Dienste mit Namen, die mit `ChilloutVR-GameClient` beginnen, werden unabhängig 
 
 Bundles werden angenommen und in einzelne Nachrichten zerlegt. Bei Adresspräfixen wie `/avatar/parameters/` und `/input/` spielt die Groß- und Kleinschreibung keine Rolle. Das Spiel wendet empfangene Nachrichten einmal pro Frame an, jeweils getrennt nach Nachrichtenart. Nachrichten derselben Art, beispielsweise Schreibzugriffe auf Float-Parameter, werden in der Empfangsreihenfolge verarbeitet. Jede Art wird jedoch als eigener Block verarbeitet. Bei einem Int- und einem Float-Schreibzugriff im selben Frame ist die Reihenfolge daher nicht garantiert. Gehen innerhalb eines Frames mehr als 8192 Parameternachrichten desselben Typs oder mehr als 1024 Nachrichten einer Eingabeart ein, werden die überschüssigen Nachrichten verworfen. Nur die ersten 128 Float-Werte eines Frames werden zusätzlich an das Face-Tracking weitergegeben.
 
-## Avatar-Adressen
+## Avatar-Adressen [#avatar-addresses]
 
 Diese Adressen betreffen ausschließlich den lokalen Avatar.
 
-### Empfangene Nachrichten
+### Empfangene Nachrichten [#received]
 
 | Adresse | Argumente | Wirkung |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Diese Adressen betreffen ausschließlich den lokalen Avatar.
 | `/avatar/profile/change` | `s` Profilname | Lädt das angegebene Profil der Advanced Avatar Settings. `default` lädt die Standardwerte. Unbekannte Namen werden ignoriert. Das Log listet die Profilnamen des aktuellen Avatars auf. |
 | `/avatar/eyeheight` | `f` in Metern | Setzt die Augenhöhe, siehe [Skalierung](#scaling). |
 
-### Gesendete Nachrichten
+### Gesendete Nachrichten [#sent]
 
 | Adresse | Typ | Zeitpunkt |
 | --- | --- | --- |
@@ -84,11 +84,11 @@ Diese Adressen betreffen ausschließlich den lokalen Avatar.
 | `/avatar/eyeheightmin`, `/avatar/eyeheightmax` | `f` | Beim Laden des Avatars und beim Verlassen einer Welt. Die Werte lauten immer `0.2` und `5`, entsprechend dem Bereich des Reglers im Spiel, da Welten im aktuellen Spiel-Build keinen eigenen Bereich festlegen können. |
 | `/avatar/eyeheightscalingallowed` | `T`/`F` | Zu denselben Zeitpunkten wie in der vorherigen Zeile. Im aktuellen Spiel-Build immer `true`. |
 
-### Nur über OSCQuery
+### Nur über OSCQuery [#oscquery-only]
 
 `/avatar/name` enthält den Namen des aktuellen Avatars als schreibgeschützte Zeichenkette. Das Spiel sendet diesen Wert nie als Nachricht. Er lässt sich über OSCQuery abfragen und wird beim Neuaufbau des Avatar-Knotens aktualisiert. Auch `/avatar/avatarfullfacetracking` lässt sich dort lesen.
 
-### Parameter
+### Parameter [#parameters]
 
 Der Text hinter `/avatar/parameters/` entspricht genau dem Namen des Animator-Parameters, einschließlich Schrägstrichen und Groß- und Kleinschreibung. Beispielsweise spricht `/avatar/parameters/v2/JawOpen` einen Parameter namens `v2/JawOpen` an. Das Spiel sucht den Namen im Animator des lokalen Avatars. Ist der Parameter dort nicht deklariert, wird die Nachricht selbst bei ausführlicher Protokollierung ohne Fehlermeldung verworfen. Float-Werte werden in diesem Fall dennoch an die Face-Tracking-Module weitergegeben. Dadurch funktioniert Face-Tracking per OSC auch bei Avataren, die nicht jeden Gesichtsausdruck deklarieren (siehe [Face-Tracking per OSC](/avatars/osc-face-tracking/)). Nachrichten mit mehreren Argumenten oder einem Argument vom Typ String werden abgelehnt.
 
@@ -115,21 +115,21 @@ Die Tabelle folgt den Regeln unter [Animator-Parameter](/avatars/animator-parame
 
 Das Spiel meldet jeden deklarierten Parameter, dessen Wert sich durch den spieleigenen Schreibzugriff tatsächlich ändert. Dazu zählen Kernparameter wie `GestureLeft` oder `MovementY`, Änderungen im Menü, Animator-Driver, Parameter-Streams, Trigger, Lua und die Rückmeldung eigener OSC-Schreibzugriffe. Schreibzugriffe, die den letzten Wert lediglich wiederholen, sowie direkte Schreibzugriffe auf den `Animator` von Unity werden nicht gemeldet. Ein Parameter wird nur gesendet, wenn sein Wert vom zuletzt gesendeten Wert abweicht. Beim Avatarwechsel wird dieser Speicher geleert, sodass der neu geladene Avatar jeden Wert beim nächsten Schreibzugriff erneut meldet.
 
-## Skalierung
+## Skalierung [#scaling]
 
 `/avatar/eyeheight` fordert eine Augenhöhe in Metern an. Bei einer nicht endlichen Zahl wird die Anfrage ignoriert, ansonsten wird der Wert auf `0.01` bis `10000` Meter begrenzt. Der Wertebereich ist größer als der Bereich von `0.2` bis `5` Metern des Reglers im Spiel, den auch `/avatar/eyeheightmin` und `/avatar/eyeheightmax` melden. Im aktuellen Spiel-Build können Welten keinen der beiden Wertebereiche einschränken (siehe [Wertebereich](/avatars/scaling-and-culling/#range)). Unter [Skalierung und Culling](/avatars/scaling-and-culling/) ist beschrieben, wie die Augenhöhe die Skalierung des Avatars bestimmt.
 
-## Face-Tracking
+## Face-Tracking [#face-tracking]
 
 `/tracking/face/v1` nimmt genau ein Blob-Argument mit 102 Bytes entgegen, je ein Byte pro Gesichtsausdruck aus Unified Expressions. Andere Nachrichten werden ignoriert. Pro Frame wird nur der neueste Blob verwendet. Die OSC-Tracking-Module für Augen und Mund lesen den Blob. Float-Werte für das Face-Tracking können auch über `/avatar/parameters/` eingehen.
 
 Das Spiel sendet `/avatar/avatarfullfacetracking` als `true`, wenn der aktuelle Avatar eine Komponente [CVR Face Tracking](/cck/components/cvr-face-tracking) besitzt, kein synchronisierter Parametername mit `v2/` beginnt oder `/v2/` enthält und mindestens eines der OSC-Tracking-Module für Augen oder Mund läuft. Eine sendende Anwendung kann anhand dieses Flags zwischen dem Blob und einzelnen Parametern wählen. Die Byte-Reihenfolge des Blobs, die Parameternamen und die zusätzlichen `v2/`-Einträge in OSCQuery sind unter [Face-Tracking per OSC](/avatars/osc-face-tracking/) aufgeführt.
 
-## Eingabeadressen
+## Eingabeadressen [#input-addresses]
 
 `/input/<name>` steuert eine Eingabequelle, die parallel zu Tastatur und Controllern arbeitet. Bei den Namen spielt die Groß- und Kleinschreibung keine Rolle. Jeder Wert bleibt bis zum Empfang eines neuen Werts erhalten. Eine Taste bleibt daher gedrückt, bis `F` oder `0` gesendet wird.
 
-### Achsen
+### Achsen [#axes]
 
 Eine Achse nimmt einen Float, einen Int oder eine numerische Zeichenkette an. Der Wert wird auf `-1` bis `1` begrenzt.
 
@@ -142,7 +142,7 @@ Eine Achse nimmt einen Float, einen Int oder eine numerische Zeichenkette an. De
 | `MoveHoldFB` | Scrollwert zum Wegschieben und Heranziehen gehaltener Objekte. |
 | `GripLeftValue`, `GripRightValue` | Analoger Grip, zusätzlich auf `0` bis `1` begrenzt. |
 
-### Tasten
+### Tasten [#buttons]
 
 Eine Taste akzeptiert `T`/`F`, einen Int `0` oder `1`, einen Float `0` oder `1` sowie die Zeichenketten `0`, `1`, `true` oder `false`. Andere Werte werden abgelehnt. Die meisten Tasten wirken beim Drücken, also beim Wechsel von aus zu an.
 
@@ -171,7 +171,7 @@ Eine Taste akzeptiert `T`/`F`, einen Int `0` oder `1`, einen Float `0` oder `1` 
 | `PanicButton` | Blendet die Avatare aller anderen Spieler aus und entfernt alle Props. Zur Wiederherstellung kann ein erneuter Instanzbeitritt erforderlich sein. |
 | `QuitGame` | Beendet das Spiel. |
 
-### Werte
+### Werte [#values]
 
 Ein Wert wird als Float, Int oder numerische Zeichenkette angenommen und nur angewendet, wenn er vom zuvor gesendeten Wert abweicht.
 
@@ -183,7 +183,7 @@ Ein Wert wird als Float, Int oder numerische Zeichenkette angenommen und nur ang
 
 Alle 44 Eingabenamen erscheinen in OSCQuery unter `/input` als Knoten mit reinem Schreibzugriff.
 
-## ChatBox
+## ChatBox [#chatbox]
 
 Die ChatBox verfügt über zwei Adressen. Beide setzen eine aktive ChatBox und die aktivierte Einstellung Settings > Audio & Comms > ChatBox > Enable OSC Msgs (`ChatBoxOSCMessagesEnabled`, standardmäßig an) voraus. Spieler, die diese Einstellung deaktivieren, sehen auch keine OSC-Nachrichten anderer Spieler, sofern keine Ausnahme für den jeweiligen Spieler festgelegt ist.
 
@@ -194,7 +194,7 @@ Die ChatBox verfügt über zwei Adressen. Beide setzen eine aktive ChatBox und d
 
 Für die Flags sind echte Bool-Werte erforderlich. Ints werden abgelehnt. Bei ChatBox-Nachrichten mit falscher Anzahl oder falschem Typ der Argumente wird auch bei deaktivierter ausführlicher Protokollierung eine Warnung ausgegeben, die mit `Attempted to send a ChatBox Msg`, `Attempted to set the ChatBox isTyping` oder `Attempted to set ChatBox typing notify value` beginnt und das fehlerhafte Argument nennt. Für diese Nachrichten gelten die üblichen ChatBox-Grenzen. Erlaubt sind höchstens 256 Zeichen, nach der Kodierung höchstens 1300 Bytes (ein Nicht-ASCII-Zeichen beansprucht bis zu 4 Bytes) sowie maximal vier Nachrichten innerhalb beliebiger zehn Sekunden. Weitere Nachrichten werden ohne Meldung verworfen. Außer Zeilenumbrüchen und Tabulatoren werden alle Steuerzeichen entfernt. Andere Spieler sehen OSC-Nachrichten in einer blaugrünen Blase.
 
-## Beispiel einer minimalen Anwendung
+## Beispiel einer minimalen Anwendung [#a-minimal-tool]
 
 Dieses Python-Beispiel verwendet das Paket `python-osc`. Es setzt einen Float- und einen Bool-Parameter am lokalen Avatar und sendet eine ChatBox-Nachricht. `HairColor-r` und `HatOn` stehen für Parameter, die am Avatar deklariert sind.
 
@@ -218,7 +218,7 @@ dispatcher.map("/avatar/parameters/*", lambda address, *args: print(address, arg
 BlockingOSCUDPServer(("127.0.0.1", 9001), dispatcher).serve_forever()
 ```
 
-## Funktionsprüfung
+## Funktionsprüfung [#testing-your-setup]
 
 Im Spiellog (Speicherort siehe [Spiellogs](/logs/)) kann nach folgenden Zeilen gesucht werden.
 

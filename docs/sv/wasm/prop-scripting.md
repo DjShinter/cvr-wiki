@@ -10,7 +10,7 @@ Ett propskript körs på varje klient där propen är inläst och skriptkörning
 
 Uppgifterna på sidan är kontrollerade mot nuvarande spelbuild (public-scripting 2026-12-31, build 27800895) och CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86). Avatarskript har tillgång till samma anrop som propskript, men nuvarande spelbuild ger dem ingen ägare. Nästan alla Unity-anrop i avatarskript kastar därför undantag (bara `Debug.Log*`, `Object.ToString` och `Object.GetHashCode` fungerar). Utöver dessa fungerar bara CVR:s läsmetoder, `Networking` och `WasmUtils.GetOwnerContext` (se [Behörigheter](/wasm/permissions/)).
 
-## Propens ägare
+## Propens ägare [#who-owns-a-prop]
 
 `WasmUtils.GetOwnerContext()` anger var varje skriptkopia körs.
 
@@ -23,7 +23,7 @@ Alla skriptkopior kör `Start`, `Update` och övriga metoder, och varje kopia ka
 
 Ägaren fastställs när en kopia läses in och ändras aldrig under körningen. Det får betydelse när spelaren som spawnade propen lämnar instansen.
 
-## När spelaren som spawnade propen lämnar instansen
+## När spelaren som spawnade propen lämnar instansen [#when-the-spawner-leaves]
 
 Spelet tar bort en spelares props när servern begär det. Om en prop finns kvar efter att spelaren som spawnade den har lämnat instansen fortsätter de återstående kopiorna att köras som `Other`. Ingen kopia tar över ägarskapet, kod som kräver att skriptet är ägare upphör att köras på alla klienter och `GetSpawner()` returnerar en spelare som vid jämförelse är lika med `null`. Kopiorna får fortfarande `OnPlayerLeft` för spelaren som spawnade propen, så där går det att stanna propen eller dölja reglage som inte längre har någon funktion.
 
@@ -49,7 +49,7 @@ public partial class SpawnerLeft : WasmBehaviour
 }
 ```
 
-## Tillgängliga anrop i props
+## Tillgängliga anrop i props [#what-works-in-a-prop]
 
 Läsningar omfattar läsmetoder och skrivskyddade metoder. De fungerar på alla objekt i scenen utom prefabresurser. Skrivningar omfattar skrivmetoder och andra metoder som ändrar objekt. De fungerar bara på objekt i den egna propen och kastar undantag på andra objekt. Ett anrop som bara fungerar i världar går att kompilera och läsa in i en prop men har ingen effekt. Det ger `0`, `false`, ett tomt värde eller ett objekt som inte är `null` men som ger fel vid första användningen, utan att kasta ett undantag eller skriva en loggrad vid anropet. För medlemmar med egna etiketter finns uppgifterna på respektive sida i [Typreferensen](/wasm/api/types/).
 
@@ -76,7 +76,7 @@ Läsningar omfattar läsmetoder och skrivskyddade metoder. De fungerar på alla 
 
 `Player.GetUserId()` finns inte i tabellen eftersom resultatet beror på den aktuella världen. Metoden returnerar riktiga användar-ID:n bara när världen har fått behörighet att använda dem, annars returneras ett ID som består av nollor.
 
-## Sikte utifrån spelarens vy
+## Sikte utifrån spelarens vy [#aim-from-the-players-view]
 
 `Camera.main` fungerar i props och returnerar spelets huvudkamera, som ger den lokala spelarens vy. Spelet använder kameran för att rikta sin egen pekare i skrivbordsläge, där kamerans framåtvektor går genom hårkorset. Kameran ligger utanför den egna propen, så skriptet får läsa `transform.position` och `transform.forward`, men varje försök att ändra kameran kastar ett undantag.
 
@@ -106,7 +106,7 @@ bool GetAim(out Vector3 origin, out Vector3 forward)
 }
 ```
 
-## Knapptryckningar i skrivbordsläge och VR
+## Knapptryckningar i skrivbordsläge och VR [#read-clicks-on-desktop-and-in-vr]
 
 I skrivbordsläge motsvarar vänster musknapp Interact och höger musknapp Grab enligt spelets standardinställningar. Åtgärderna ger värdena i `CVRInput.InteractRight` och `CVRInput.GripRight` samt flaggbitarna `CVRButton.InteractRight` och `CVRButton.GripRight`. I VR hämtas motsvarande värden från avtryckaren och greppknappen på höger handkontroll. Alla skript, även propskript, får nya värden i `CVRInput` vid varje uppdatering av insignalerna.
 
@@ -122,7 +122,7 @@ bool rightDown = CVRInput.GetButtonDown(CVRButton.GripRight);
 
 `UnityEngine.Input.GetMouseButton` har ingen effekt i en prop och returnerar alltid `false`.
 
-## Stråltest från en prop
+## Stråltest från en prop [#raycasting-from-a-prop]
 
 Följande exempel kombinerar delarna. Enbart skriptkopian hos spelaren som spawnade propen hanterar insignaler, siktet utgår från spelarens vy och varje träff kontrolleras innan skriptet följer det träffade objektets hierarki.
 
@@ -178,13 +178,13 @@ Kontrollen av åtkomstomfånget fångar upp ovanliga fall. I nuvarande spelbuild
 
 Vissa propskapare rapporterar åtkomstfel vid anrop till transformkomponenten på en spelare eller ett spelobjekt som träffats av ett stråltest. Nuvarande spelbuild ger inte detta fel vid läsning. Om det uppstår, kontrollera om anropet var en skrivning. Ett objekt som har förstörts efter träffen ger i stället `NullReferenceException`.
 
-## Synkronisering och spelare som ansluter senare
+## Synkronisering och spelare som ansluter senare [#syncing-state-and-late-joiners]
 
 Spelets egen propsynkronisering är skild från skriptens nätverkstrafik och kostar inget för skriptet. Innan skriptet förlitar sig på att den överför rörelser som skriptet utför bör beteendet kontrolleras med två klienter. Om andra spelare måste se var propen befinner sig kan positionen även skickas direkt med `Networking`.
 
 Andra tillstånd som skriptet bestämmer (ett val, en poängställning, en ordningsföljd) stannar på en klient tills de skickas med `Networking.SendMessage`. Varje spawnad prop har en egen budget på 8 KB/s över tid, med sändningstoppar på upp till 32 KB och en kö på 256 KB. Meddelandena når bara kopiorna av just den spawnade propen. Inga meddelanden skickas på nytt, så en klient som läser in propen senare får inga tidigare meddelanden. Låt den nya kopian begära aktuellt tillstånd i `Start` från spelaren som spawnade propen och låt den spelarens skriptkopia ta emot förfrågningar och svara avsändaren. [Nätverk](networking.md#late-joiners) innehåller ett fullständigt propexempel och [Tärningskast](/wasm/examples/prop/dice-roller/) gör samma sak i ett större skript.
 
-## Varför får anropet ingen effekt och varför loggas inget?
+## Varför får anropet ingen effekt och varför loggas inget? [#why-a-call-silently-does-nothing]
 
 Gå igenom de tänkbara orsakerna i följande ordning.
 
@@ -196,13 +196,13 @@ Gå igenom de tänkbara orsakerna i följande ordning.
 
 Problem under byggprocessen behandlas i [Felsökning](/wasm/troubleshooting/).
 
-## Kostnad per bildruta
+## Kostnad per bildruta [#cost-per-frame]
 
 Ett propskript får mellan 2 och 50 ms per anrop ur en tidspott på 500 ms som fylls på med 50 ms per sekund (se [Begränsningar](/wasm/limits/)). Varje åtkomst till en Unity-medlem innebär ett anrop till spelet, även för läsmetoderna i `RaycastHit`. Läs därför `hit.point` en gång och spara värdet i en lokal variabel. `Physics.OverlapSphere`, `OverlapBox` och `OverlapCapsule` allokerar en ny array vid varje anrop och saknar NonAlloc-varianter här. Styr därför anropen med en tidtagare när de inte behöver göras varje bildruta. För test med många träffar per bildruta fungerar `RaycastNonAlloc`, `SphereCastNonAlloc`, `BoxCastNonAlloc` och `CapsuleCastNonAlloc`.
 
 Cacha `Camera.main`, `LocalPlayer.PlayerObject` och vypunkten, men uppdatera referenserna varje eller varannan sekund, eftersom huvudkameran kan bytas ut när spelaren växlar mellan skrivbordsläge och VR. Mer information finns i [Prestanda](/wasm/performance/).
 
-## Test av propskript
+## Test av propskript [#testing-a-prop-script]
 
 CCK:s testläge i Unity-redigeraren kör alla skript som ägare. Där är `GetOwnerContext()` alltid `Self`, så koden för övriga kopior körs aldrig. Testa de delarna i spelet med den uppladdade propen och en andra klient med ett annat konto i samma instans. Kontona måste vara vänner eller filtret Scripts för props på det andra kontot vara inställt på Show, eftersom standardfiltret innebär att en klient hos en obekant spelare saknar en kopia av propens skript.
 
@@ -212,6 +212,6 @@ CCK:s testläge i Unity-redigeraren kör alla skript som ägare. Där är `GetOw
 
 Logga `WasmUtils.GetOwnerContext()` i `Start` med en tagg, så att det framgår i varje klients `Player.log` vilken skriptkopia som kördes.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 [WASM-exempel för props](/wasm/examples/prop/) visar fungerande arbetssätt och sådana som bör undvikas. Samtliga medlemmar finns i den sökbara [Bindningsöversikten](/wasm/api/bindings-surface/), [Nätverk](networking.md) beskriver meddelanden mellan kopiorna och [AI-stöd för WASM-skript](/wasm/ai-assisted-authoring/) innehåller ett underlag för kodassistenter.

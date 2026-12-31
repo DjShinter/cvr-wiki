@@ -9,13 +9,13 @@ Lisää CVR Canvas Wrapper samaan GameObjectiin kuin `Canvas`, kun käyttöliitt
 
 <Badge text="Sallittu propeissa ja maailmoissa" variant="success" />
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |-----------------------|---------|---------|-------------|
 | `interactionDistance` | `float` | `100` | Suurin vuorovaikutusetäisyys metreinä pelaajan osoittimen lähtöpisteestä sen osumapisteeseen. CCK rajaa arvon välille `0` ja `100`, ja osoitin ulottuu joka tapauksessa enintään 100 metrin päähän. |
 
-## Unity-tapahtumien metodikutsut
+## Unity-tapahtumien metodikutsut [#unity-event-calls]
 
 Unity-tapahtumasta voi kutsua seuraavaa metodia. Kenttää `interactionDistance` ei voi muuttaa Unity-tapahtumilla, joten aseta sen arvo Inspectorissa.
 
@@ -23,7 +23,7 @@ Unity-tapahtumasta voi kutsua seuraavaa metodia. Kenttää `interactionDistance`
 |---------------------------------|-------------|
 | `UpdateColliderForRenderMode()` | Ottaa `BoxCollider`-komponentin käyttöön vain, kun Canvas on World Space -tilassa, ja sovittaa sen `RectTransform`-komponentin mittoihin. Kutsu metodia renderöintitilan vaihtamisen tai Canvasin koon muuttamisen jälkeen ajon aikana. |
 
-## Toiminta
+## Toiminta [#behaviour]
 
 Komponentti tarvitsee `Canvas`-komponentin samaan GameObjectiin. Jos se puuttuu, peli kirjaa lokiin `CVRCanvasWrapper requires a Canvas component on the GameObject.` ja CVR Canvas Wrapper poistaa itsensä.
 
@@ -39,6 +39,6 @@ Luotu törmäytin kattaa vain Canvasin suorakulmion, joten `Canvas`-komponentin 
 Estä maailmakoordinaatistossa olevan käyttöliittymän käyttö lisäämällä tämä komponentti, poistamalla se käytöstä ja jättämällä Canvas ilman omaa törmäytintä. Käytöstä poistettu CVR Canvas Wrapper ei käynnisty, joten törmäytintä ei lisätä ja osoitin kulkee Canvasin läpi.
 :::
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) ja [CVR Interactable](cvr-interactable).

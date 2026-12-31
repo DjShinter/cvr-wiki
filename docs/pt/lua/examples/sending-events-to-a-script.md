@@ -9,13 +9,13 @@ Um script pode chamar uma função de outro script vinculando o `CVR Lua ClientB
 
 Neste exemplo, uma zona de gatilho comunica a entrada de cada collider a um script contador, que retorna quantos colliders já entraram. Os dois scripts precisam estar no mesmo conteúdo (avatar, prop ou mundo), e o teste é mais simples em um mundo.
 
-## Configuração
+## Configuração [#setup]
 
 1. Crie um GameObject chamado `Counter`, adicione um `CVR Lua ClientBehaviour` e atribua a ele o script receptor abaixo.
 2. Crie um GameObject chamado `Zone` com um `BoxCollider` e a opção Is Trigger ativada. Adicione um `CVR Lua ClientBehaviour` e atribua a ele o script emissor abaixo.
 3. No componente de `Zone`, adicione uma entrada em Bound Objects chamada `OtherScript`, arraste `Counter` para ela e use o botão C para selecionar o componente `CVRLuaClientBehaviour`.
 
-## Script receptor
+## Script receptor [#receiving-script]
 
 ```lua
 local touches = 0
@@ -28,7 +28,7 @@ function RECEIVE_Touch(whoName)
 end
 ```
 
-## Script emissor
+## Script emissor [#sending-script]
 
 ```lua
 -- Load the Unity types that the trigger event passes in.
@@ -44,7 +44,7 @@ function OnTriggerEnter(other)
 end
 ```
 
-## Funcionamento
+## Funcionamento [#how-it-works]
 
 `CallGlobalFunction` executa a função do receptor imediatamente e retorna seu resultado. Assim, `total` contém a contagem atual do receptor. Somente funções globais podem ser chamadas dessa forma. Como `touches` é `local`, o emissor não pode ler nem alterar essa variável, o que permite manter o estado de um script privado.
 
@@ -52,6 +52,6 @@ Quando não é possível executar a chamada, ela falha sem gerar erro no emissor
 
 Os dois scripts são executados no mesmo cliente e nenhum dado é enviado aos outros jogadores. A página [Componente Lua](../api/lua-behaviour) lista os demais membros disponíveis na referência ao componente.
 
-## Teste
+## Teste [#test-it]
 
 Entre na zona de gatilho. O console Lua no menu principal mostra a mensagem do contador sob o nome do script receptor e o total sob o nome do script emissor. Os dois valores aumentam a cada collider que entra na zona.

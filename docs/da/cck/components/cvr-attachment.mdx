@@ -13,7 +13,7 @@ Knogle og tracker henviser altid til den spiller, hvis klient kører `Attach()`.
 
 Fastgørelsespunkter kan sidde på din egen avatar, på en prop eller i verdenen. Spillet fjerner fastgørelsespunkter fra andre spilleres avatarer på din klient, så fastgørelse til dem er ikke mulig. Det fastgjorte objekt følger sit mål sent i billedopdateringen, efter IK og animation, så det sidder på den endelige positur.
 
-## Felter
+## Felter [#fields]
 
 | Felt | Type | Beskrivelse |
 |-------|------|-------------|
@@ -41,7 +41,7 @@ Hvis flere typer er valgt, har et fastgørelsespunkt inden for rækkevidde forra
 
 Gyldige knogler for `BoneType` er `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` og `Root` (avatarens rodtransform).
 
-## Fastgørelse og frigørelse
+## Fastgørelse og frigørelse [#attaching-and-releasing]
 
 Kald `Attach()` og `DeAttach()` fra en Unity-hændelse (en Method Call i [CVR Interactable](cvr-interactable) eller en knap i brugerfladen) eller fra animationshændelser med funktionsnavnene `Attach` og `DeAttach` i et klip, der afspilles af en Animator på samme GameObject. `Attach()` søger efter et mål ved næste opdatering og gør ingenting, hvis intet mål er inden for rækkevidde.
 
@@ -53,6 +53,6 @@ I buildet med scriptunderstøttelse kan et Lua-script kalde `IsAttached()` og `D
 
 On Attach og On DeAttach beholder kun de kald, spillet tillader, når indholdet indlæses (se [Tilladte komponenter](/cck/allowed-components)).
 
-## Relaterede sider
+## Relaterede sider [#related]
 
 Se [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) og [CVR Snapping Point](cvr-snapping-point).

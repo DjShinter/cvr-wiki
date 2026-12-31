@@ -11,7 +11,7 @@ CVR Snapping Point to punkt, do którego dopasowuje się trzymany obiekt z kompo
 
 W przypadku avatara gra zachowuje punkt mocowania tylko w lokalnej kopii. Kopie avatara u innych graczy nie zawierają tego komponentu, więc tylko osoba nosząca avatar może dopasowywać przedmioty do jego punktów mocowania.
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
@@ -22,7 +22,7 @@ W przypadku avatara gra zachowuje punkt mocowania tylko w lokalnej kopii. Kopie 
 
 Po zaznaczeniu punktu edytor pokazuje jego promień jako białą sferę siatkową z liniami osi. Ciemna sfera o promieniu 1,25 razy większym wskazuje granicę, po której przekroczeniu obiekt przestaje być przyciągany.
 
-## Dopasowanie trzymanego obiektu
+## Dopasowanie trzymanego obiektu [#snapping-a-held-pickup]
 
 Gdy gracz trzyma obiekt do chwytania, gra szuka najbliższego włączonego punktu mocowania, który pasuje do jednego z punktów odniesienia obiektu, a punkt odniesienia znajduje się w zasięgu `distance`. Następnie przesuwa obiekt tak, aby oba punkty się pokryły. Zmienia się tylko pozycja, a obrót nadal zależy od ułożenia dłoni gracza. Obiekt pozostaje dopasowany, dopóki pozycja dłoni nie odpowiada położeniu punktu odniesienia w odległości większej niż 1,25 wartości `distance`.
 
@@ -32,12 +32,12 @@ Dopasowanie oblicza klient gracza trzymającego obiekt i tylko ten klient wywoł
 
 Gra odczytuje `type` tylko raz przy uruchomieniu punktu mocowania, więc późniejsze zmiany nie mają skutku. Pole `allowedType` punktu odniesienia jest odczytywane przy każdym chwyceniu obiektu, więc zmiana obowiązuje od następnego chwycenia. Wyłączenie komponentu lub jego obiektu GameObject powoduje, że punkt nie działa aż do ponownego włączenia.
 
-## Mocowania
+## Mocowania [#attachments]
 
 Komponent [CVR Attachment](cvr-attachment) ustawiony na typ mocowania do punktu mocowania wywołuje te same zdarzenia: `onSnapped` przy przymocowaniu do obiektu GameObject z tym komponentem oraz `onReleased` przy odłączeniu. Mocowanie wybiera najbliższy aktywny punkt według własnej listy typów i maksymalnej odległości mocowania, niezależnie od wartości `distance` punktu.
 
 Podobnie jak przy innych zdarzeniach CCK, gra sprawdza wywołania przypisane do `onSnapped` i `onReleased` podczas wczytywania zawartości. Wyłącza niedozwolone wywołania oraz te, których obiekty docelowe znajdują się poza daną zawartością (patrz [Dozwolone komponenty](/cck/allowed-components)).
 
-## Powiązane komponenty
+## Powiązane komponenty [#related]
 
 Punkty odniesienia konfiguruje się w komponencie [CVR Pickup Object](cvr-pickup-object), a mocowania opisano na stronie [CVR Attachment](cvr-attachment).

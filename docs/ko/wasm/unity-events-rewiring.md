@@ -8,7 +8,7 @@ sourceHash: "817bbde9f529"
 
 월드나 프롭에서는 일반 Unity 스크립트와 마찬가지로 Inspector에서 UI `Button`, `Toggle`, `Slider`, `Dropdown`, 입력 필드, CVR Interactable 등 UnityEvent가 있는 컴포넌트를 스크립트의 메서드에 연결할 수 있습니다. 메서드는 `public`이어야 하고 `[ExternallyVisible]` 특성이 필요하며, 인수가 없거나 `int`, `float`, `string`, `bool`, `UnityEngine.Object` 중 한 타입의 인수를 받아야 합니다. 애니메이션 이벤트에서는 직접 호출할 수 없습니다([호출할 수 있는 이벤트](#where-the-call-can-come-from) 참고).
 
-## 초기 설정
+## 초기 설정 [#setting-it-up]
 
 1. 매개변수가 없거나 지원하는 타입의 매개변수 하나를 받는 `public` 메서드를 작성하고 `[ExternallyVisible]`을 붙입니다.
 2. `Button` 등 이벤트가 있는 컴포넌트를 선택하고 이벤트(On Click) 아래의 + 버튼을 누릅니다.
@@ -30,7 +30,7 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-## 필수 특성 `[ExternallyVisible]`
+## 필수 특성 `[ExternallyVisible]` [#externallyvisible-is-required]
 
 게임은 이름으로 메서드를 호출하며, `[ExternallyVisible]`이 붙은 메서드만 이 방식으로 찾을 수 있습니다. 특성이 빠져도 Inspector에 메서드가 표시되고 빌드도 성공하며 오류가 발생하지 않습니다. 그러나 런타임에 호출해도 아무 동작도 하지 않습니다. 이 특성은 private 메서드에도 적용되지만 Unity의 함수 목록에는 public 메서드만 표시되므로 `public`으로 선언합니다.
 
@@ -38,7 +38,7 @@ public partial class Panel : WasmBehaviour
 
 `Update`나 `OnPlayerJoined`와 같은 Unity 및 게임 이벤트, `Networking.OnReceiveMessage`에 구독한 메서드, 스크립트끼리 직접 호출하는 메서드에는 이 특성이 필요 없습니다.
 
-## 인수 타입
+## 인수 타입 [#argument-types]
 
 | 매개변수 타입 | Inspector에서 지정하는 정적 값 | 이벤트에서 받는 동적 값 |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ public partial class Panel : WasmBehaviour
 
 메서드 호출 외에도 UnityEvent에서 `enabled` 체크박스를 통해 스크립트를 활성화하거나 비활성화할 수 있습니다. 상속받은 메서드 중 게임에서 의미가 없는 `SendMessage`, `SendMessageUpwards`, `BroadcastMessage`, `CancelInvoke`, `StopCoroutine`, `StopAllCoroutines` 호출은 빌드 중 비활성화됩니다.
 
-## 호출할 수 있는 이벤트
+## 호출할 수 있는 이벤트 [#where-the-call-can-come-from]
 
 | 호출 소스 | 연결 방법 |
 | --- | --- |
@@ -63,7 +63,7 @@ public partial class Panel : WasmBehaviour
 | 월드 및 프롭의 애니메이션 이벤트 | 직접 호출할 수 없습니다. 콘텐츠 로드 시 게임은 허용하는 소수의 CVR 컴포넌트 함수 목록에 없는 함수를 지정한 애니메이션 이벤트를 모두 제거하므로 스크립트의 메서드 이름을 지정해도 이벤트가 전달되지 않습니다. CVR Interactable의 커스텀 트리거를 이용하는 방법만 가능합니다. 애니메이션 이벤트의 함수 이름을 `CustomTrigger`로 지정하고 `Animator`와 같은 게임 오브젝트에 CVR Interactable을 추가한 뒤 On Custom Trigger 액션에서 Method Call로 메서드를 호출하도록 설정합니다. |
 | 콘텐츠 내 다른 컴포넌트 | 게임에서 해당 콘텐츠 유형에 허용하는 컴포넌트의 모든 UnityEvent를 사용할 수 있습니다. [허용 컴포넌트](/cck/allowed-components)에 콘텐츠 유형별로 유지되는 컴포넌트와 이벤트 호출이 나와 있습니다. |
 
-## 메서드를 실행하는 클라이언트
+## 메서드를 실행하는 클라이언트 [#which-client-runs-the-method]
 
 UnityEvent는 이벤트가 발생한 클라이언트에서만 실행되며 다른 클라이언트로 아무 데이터도 전송하지 않습니다. UI를 클릭하면 클릭한 플레이어의 클라이언트에서만 메서드가 실행됩니다. 모든 플레이어에게 결과를 보여 주려면 다음과 같이 네트워크 메시지를 보내고 각 클라이언트에서 수신한 메시지를 처리합니다.
 
@@ -102,7 +102,7 @@ public partial class ClickBroadcaster : WasmBehaviour
 
 반대로 스크립트에 선언한 `UnityEvent` 필드에서 코드로 이벤트를 발생시키는 방식은 [UnityEvent 필드](serialization.md#unityevent-fields)에 설명되어 있습니다. 현재 CCK에서는 이 필드에 연결된 리스너가 실행되지 않습니다.
 
-## 호출해도 아무 동작도 하지 않습니까?
+## 호출해도 아무 동작도 하지 않습니까? [#when-the-call-does-nothing]
 
 빌드 후 Unity Console을 확인하고 클릭 후 게임 로그를 확인합니다. 빌드 중 재연결된 호출마다 `[RewireUnityEvents] Panel.OnButtonClicked() -> TriggerScriptEvent` 또는 `[RewireUnityEvents] Panel.OnSliderChanged (event-defined, Float) -> setter+trigger` 같은 로그가 한 줄씩 남습니다.
 
@@ -119,6 +119,6 @@ public partial class ClickBroadcaster : WasmBehaviour
 
 메서드 첫 줄에 태그를 포함한 `Debug.Log`를 추가하면 게임 로그에서 메서드가 실행되었는지 확인할 수 있습니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
 [이벤트](events.md)에는 게임이 이름으로 호출하는 이벤트 목록이 있으며 [WASM 스크립트 작성](authoring.md)에서는 스크립트 클래스 작성 규칙을, [컴파일러 오류와 디버깅](errors-and-debugging.md)에서는 게임 로그 위치를 확인할 수 있습니다.

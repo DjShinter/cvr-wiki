@@ -9,11 +9,11 @@ Ito ang bahagi ng world script para sa pag-save at pag-load ng data ng isang hal
 
 Sa sariling computer ng bawat manlalaro naka-save ang data, nang hiwalay para sa bawat manlalaro at world. May sariling save file ang bawat manlalaro at puwede niya itong burahin o baguhin.
 
-## Pag-set up
+## Pag-set up [#setup]
 
 Magdagdag ng `CVR Lua ClientBehaviour` sa anumang GameObject sa world, gumawa ng CVR Lua Script gamit ang code sa ibaba at i-drag ito sa Script Asset. Walang kailangang Bound Objects ang script.
 
-## Pag-save at pag-load
+## Pag-save at pag-load [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -88,7 +88,7 @@ function Start()
 end
 ```
 
-## Pag-andar ng script
+## Pag-andar ng script [#how-it-works]
 
 Walang tinatawag na function para mag-save ang script dahil walang ganoong function. Binabago ng `Set*` ang bin sa memory, at awtomatikong isinusulat ng laro sa disk ang mga bin na nagbago, hanggang isang beses kada 30 segundo at kapag inaalis sa memory ang world. Kopya ng `PLAYERS` ang sine-save ng `SetTable`, kaya tawagin muli ang `SaveGame()` matapos baguhin ang table.
 
@@ -96,11 +96,11 @@ Kung walang key na `version`, wala pang save file, dahil walang laman ang bin ka
 
 Tinatanggal ng `SetTable` ang mga value na hindi nito kayang i-save, gaya ng mga function at userdata, kaya mga number, string, boolean at table lamang ang ilagay sa `PLAYERS`.
 
-## Pagsubok
+## Pagsubok [#test-it]
 
 Sumali sa world at suriin ang Lua console sa Main Menu. Ipinapakita rito ang path at laki ng dalawang bin. Gumagawa ng save file sa unang pagbisita. Umalis sa world upang maisulat ng laro ang save file, at sumali muli. Makikita ng script ang bersiyon at ilo-load nito ang `PLAYERS` sa halip na gumawa muli nito. Buksan ang `public.json` sa path na ipinakita upang makita ang mga setting sa plain text. Para masubukan muli ang unang pagbisita, isara ang laro at burahin ang folder ng world sa path na iyon.
 
-## Pagbasa sa public bin ng ibang asset
+## Pagbasa sa public bin ng ibang asset [#reading-another-assets-public-bin]
 
 Puwede ring basahin ang public bin ng ibang content, pero hindi puwedeng magsulat dito. Nasa [Read-only na public bin](../api/storage#read-only-public-bin) ang mga detalye.
 

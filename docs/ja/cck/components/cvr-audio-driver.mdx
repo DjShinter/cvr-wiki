@@ -9,7 +9,7 @@ Audio Driver は 1 つの [AudioSource](https://docs.unity3d.com/ScriptReference
 
 <Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |------|------|---------|-------------|
@@ -18,7 +18,7 @@ Audio Driver は 1 つの [AudioSource](https://docs.unity3d.com/ScriptReference
 | `selectedAudioClip` | `int` | `0` | 選択したクリップのインデックス。アニメーションで値が変化すると、そのクリップに切り替わります。エディターで Inspector から変更した場合も同様です。 |
 | `playOnSwitch` | `bool` | `true` | 選択が変わるとすぐに新しいクリップを再生します。 |
 
-## メソッド
+## メソッド [#methods]
 
 UI ボタンや [CVR Interactable](cvr-interactable) の Method Call などの UnityEvent から呼び出せます。スクリプティング対応ビルドでは Lua からも呼び出せます。
 
@@ -32,7 +32,7 @@ UI ボタンや [CVR Interactable](cvr-interactable) の Method Call などの U
 
 クリップの選択だけを行う専用のメソッドはありません。選択と再生を別々に行うには、Inspector で `playOnSwitch` を無効にします。その状態では `PlaySound(int index)` でクリップを選択し、`PlaySound()` で再生できます。
 
-## アニメーションイベント
+## アニメーションイベント [#animation-events]
 
 同じ GameObject の Animator で再生するクリップのアニメーションイベントには、次の関数名を指定できます。これら以外の名前を指定したイベントはコンテンツの読み込み時にゲームが除去します。
 
@@ -45,6 +45,6 @@ UI ボタンや [CVR Interactable](cvr-interactable) の Method Call などの U
 
 このコンポーネントは各プレイヤーのクライアントで個別に動作します。全員に同じクリップを聞かせるには、同期対象の Animator パラメーターなど、全プレイヤーが共有する値でインデックスを操作します。プレイヤーのコンテンツフィルターでアバターやプロップの音声が除去された場合、そのプレイヤーには再生されません。
 
-## 関連ページ
+## 関連ページ [#related]
 
 [CVR Audio Material Parser](cvr-audio-material-parser)、[CVR Particle Sound](cvr-particle-sound) を参照してください。

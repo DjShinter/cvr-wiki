@@ -11,7 +11,7 @@ CVR Texture Property Parser は、レンダーテクスチャを使ってほか�
 
 追加するには Add Component メニューで ChilloutVR/Texture Property Parser を選択します。アバターとプロップでは除去対象の `Cameras` カテゴリーに属するため、表示する側のプレイヤーのコンテンツフィルターによってカメラとともに除去されることがあります。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |---|---|---|---|
@@ -20,7 +20,7 @@ CVR Texture Property Parser は、レンダーテクスチャを使ってほか�
 | `globalTextureName` | `string` | 空 | グローバルテクスチャの名前です。たとえば [CVR Global Shader Updater](cvr-global-shader-updater) で設定した名前を指定できます。その名前がレンダーテクスチャを指している必要があります。 |
 | `tasks` | `List<CVRTexturePropertyParserTask>` | 空 | 実行する読み取りと書き込みのリストです。 |
 
-### タスクのフィールド
+### タスクのフィールド [#task-fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |---|---|---|---|
@@ -34,7 +34,7 @@ CVR Texture Property Parser は、レンダーテクスチャを使ってほか�
 | `typeIndex` | `int` | `0` | プロパティの型です。CVR Texture Property Parser の起動時にゲームが判定します。 |
 | `targetIndex` | `int` | `0` | ベクトルや色のどの成分に書き込むかを指定します。 |
 
-## 対応するプロパティの型
+## 対応するプロパティの型 [#supported-property-types]
 
 書き込む前に、チャンネルの値を `minValue` と `maxValue` の間に換算します。換算時に値を範囲内に制限する処理はないため、値の増減を反転させたい場合は `minValue` を `maxValue` より大きく設定できます。
 
@@ -52,7 +52,7 @@ CVR Texture Property Parser は、レンダーテクスチャを使ってほか�
 Animator パラメーターを制御するには、タスクの書き込み先に [CVR Animator Driver](cvr-animator-driver) のパラメーターを指定します。
 :::
 
-## 読み取りと書き込み
+## 読み取りと書き込み [#reading-and-writing]
 
 起動時に各タスクは、対象のコンポーネントから `propertyName` に一致するメンバーを探します。公開フィールド、書き込み可能な公開プロパティの順に調べ、どちらも見つからなければ何もしません。コンポーネントが見つからない場合や、`target` または `component` がコンテンツ内のオブジェクトではなくプレハブアセットを指している場合も同様です。書き込み先は同じアバター、プロップ、ワールド内にある必要があります。ゲームはコンテンツの読み込み時に、その外部を指す `target` や `component` の参照をクリアします。
 
@@ -62,6 +62,6 @@ CVR Texture Property Parser がアクティブかつ有効な間は、各タス�
 
 実行中に `texture` の参照先を別のレンダーテクスチャへ変更すると、タスクは黒を読み取るようになります。テクスチャの切り替えには `GlobalTexture` モードを使います。同じグローバルテクスチャ名に別のレンダーテクスチャを設定すると、新しいテクスチャが読み取られます。
 
-## 関連ページ
+## 関連ページ [#related]
 
 通常は [CVR Global Shader Updater](cvr-global-shader-updater) や [CVR Animator Driver](cvr-animator-driver) と組み合わせて使います。[CVR Global Material Property Updater](cvr-global-material-property-updater) も参照できます。

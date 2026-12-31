@@ -11,7 +11,7 @@ CVR Spawnable Trigger は、[CVR Spawnable](cvr-spawnable) の同期値を変更
 
 トリガーと同じ GameObject またはその親に CVR Spawnable が必要です。変更対象の同期値は、その CVR Spawnable の `syncValues` リスト内のインデックスで指定します。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |---|---|---|---|
@@ -27,7 +27,7 @@ CVR Spawnable Trigger は、[CVR Spawnable](cvr-spawnable) の同期値を変更
 | `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | 空 | 詳細モードでポインターが領域内にいる間、毎フレーム実行するタスクです。 |
 | `sampleDirection` | `SampleDirection` | `XPositive` | 滞在時の `SetFromPosition` タスクが参照する軸と方向です。`XPositive`、`XNegative`、`YPositive`、`YNegative`、`ZPositive`、`ZNegative` から選びます。 |
 
-### 進入時と退出時のタスク
+### 進入時と退出時のタスク [#enter-and-exit-tasks]
 
 | 名前 | 型 | 既定値 | 説明 |
 |---|---|---|---|
@@ -37,7 +37,7 @@ CVR Spawnable Trigger は、[CVR Spawnable](cvr-spawnable) の同期値を変更
 | `holdTime` | `float` | `0` | タスクの実行に必要なポインターの滞在時間を秒で指定します。 |
 | `updateMethod` | `UpdateMethod` | `Override` | `Override`（1）は値を上書きし、`Add`（2）と `Subtract`（3）は `settingValue` だけ加算または減算します。`Toggle`（4）は `0` と `settingValue` を切り替え、`SetFromPointer`（5）はポインターの `value` をコピーします。 |
 
-### 滞在時のタスク
+### 滞在時のタスク [#stay-tasks]
 
 | 名前 | 型 | 既定値 | 説明 |
 |---|---|---|---|
@@ -46,7 +46,7 @@ CVR Spawnable Trigger は、[CVR Spawnable](cvr-spawnable) の同期値を変更
 | `maxValue` | `float` | `1` | `SetFromPosition` の上限です。 |
 | `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition`（1）は `sampleDirection` に沿ったポインターの位置に応じて下限と上限の間を線形補間します。`Add`（2）と `Subtract`（3）は 1 秒あたり `minValue` だけ加算または減算します。`SetFromDistance`（4）はポインターの近さに応じて値を設定し、`SetFromPointer`（5）はポインターの `value` をコピーします。 |
 
-## 動作
+## 動作 [#behaviour]
 
 ゲームはトリガーの起動時に形状を一度だけ読み取ります。GameObject にコライダーが付いていれば、その形状がトリガーに使われ、同じ GameObject のほかのコンポーネントが必要とする可能性がある場合を除いて、コライダーは無効になります（[形状](/cck/components/cvr-pointer#shapes)を参照）。コライダーがなければ `areaOffset` と `areaSize` で指定した直方体を使います。以降はゲーム内でコンポーネント自体が無効と表示されるため、[CVR Pointer](/cck/components/cvr-pointer#switching-pointers-and-triggers-on-and-off) の説明に従って GameObject の有効状態を切り替え、トリガーをオン・オフします。
 
@@ -56,7 +56,7 @@ CVR Spawnable Trigger は、[CVR Spawnable](cvr-spawnable) の同期値を変更
 
 フィルターがなければ、ゲームが各アバターに追加するポインターを含め、どのポインターにも反応します。CVR Spawnable Trigger は同じプロップに付いているポインターも常に判定対象にします。プロップごとの上限である 64 個には、アクティブなポインターとトリガーの両方が含まれます。自動生成されるアバターのポインターや各種上限、2026r181 で Unity のコライダーからこの方式に移行した際に動作しなくなった構成については、[CVR Pointer](/cck/components/cvr-pointer) で確認できます。
 
-## 値を変更するクライアント
+## 値を変更するクライアント [#which-client-changes-the-value]
 
 タスクは 1 つのクライアントで同期値を変更し、その値がプロップの同期によって全員に伝わります。同じ接触による変更を全クライアントで重複して適用しないよう、プロップの更新権限があると見なされる場合に限ってタスクを適用します。
 
@@ -71,6 +71,6 @@ CVR Spawnable Trigger は、[CVR Spawnable](cvr-spawnable) の同期値を変更
 
 Unity エディターでトリガーを選択すると、領域がシアンの直方体で表示されます。滞在時のタスクが `SetFromDistance` だけの場合は球になります。サンプリング方向は矢印で示されます。
 
-## 関連ページ
+## 関連ページ [#related]
 
 関連するコンポーネントは [CVR Spawnable](cvr-spawnable)、[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)、[CVR Pointer](cvr-pointer) です。

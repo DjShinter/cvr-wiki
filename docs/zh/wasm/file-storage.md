@@ -8,7 +8,7 @@ sourceHash: "1fc588844907"
 
 `FileStorage` 允许世界脚本在玩家电脑上保存文件，下次访问世界时再读取，可用于保存游戏存档、设置或最高分。这项功能仅限世界脚本使用，须经玩家授权，并受玩家选择的存储配额限制。每位玩家的文件都保存在各自的电脑上，文件不会共享或同步，因此其他玩家需要的数据应通过[网络通信](networking.md)发送。
 
-## 使用条件
+## 使用条件 [#before-you-can-use-it]
 
 脚本必须是世界脚本。在道具或 avatar 脚本中，所有 `FileStorage` 调用都能通过编译，但运行时不会产生实际效果：`FileExists` 返回 `false`，`ReadFile` 返回空文件，`GetFiles` 返回空数组，查询大小时返回 0，写入操作则会被丢弃，这些调用均不会抛出异常。
 
@@ -16,7 +16,7 @@ sourceHash: "1fc588844907"
 
 在当前游戏版本中，还需一并申请 `FileStorageReadRawFiles`。缺少这项权限时无法创建尚不存在的文件，首次对新文件名调用 `WriteFile` 会抛出 `ArgumentNullException`。读取和覆盖已有文件则只需 `FileStorageApiAllowed`。详见[当前游戏版本的行为差异](#differences-in-the-current-game-build)。
 
-## API
+## API [#api]
 
 `WasmScripting.FileStorage` 的所有成员均为静态成员。文件名使用字符串，文件内容采用字节数据，格式由脚本自行决定。
 
@@ -38,7 +38,7 @@ sourceHash: "1fc588844907"
 
 本页所列异常类型是游戏日志中显示的类型。脚本应以 `Exception` 捕获异常，并通过 `e.GetBaseException().Message` 获取游戏的异常消息（原因见[编译错误与调试](errors-and-debugging.md#exceptions-in-your-script)），因此应将存储操作放在 `try`/`catch` 中。
 
-## 存储配额
+## 存储配额 [#the-quota]
 
 存储配额为玩家针对该世界保存的 `FileStorageStorageLimit`，即回应授权申请时滑动条上的数值。如果玩家保留申请中的默认值，配额为 4 MB，如果从未回应，则为 0。`GetTotalCapacity()` 返回配额，`GetTotalSize()` 返回已用空间。
 
@@ -52,7 +52,7 @@ sourceHash: "1fc588844907"
 
 需要更多空间时，可以增大 `FileStorageStorageLimit`（选择滑动条中的一档）并重新申请，或引导玩家在主菜单中打开该世界的 Permissions 页面，自行提高配额。
 
-## 文件命名规则
+## 文件命名规则 [#file-names]
 
 脚本按名称访问文件，游戏根据每个名称的哈希值为磁盘上的文件命名。所有文件名都处于同一层级，不支持子文件夹，因此可将分组信息写入文件名，例如 `slot1-progress.bin`。
 
@@ -64,13 +64,13 @@ sourceHash: "1fc588844907"
 | 名称长度不超过 100 个字符 | 更长的名称会被截断至 101 个字符。一旦存在名称长达 101 个字符的文件，`GetFiles` 就会抛出异常。 |
 | 名称区分大小写 | `Save.bin` 和 `save.bin` 是两个文件。 |
 
-## 读取玩家自行放入的文件
+## 读取玩家自行放入的文件 [#reading-the-players-own-files]
 
 获得 `FileStorageReadRawFiles`（授权提示中的 Read User Files）后，`ReadFile` 也能按文件名查找玩家复制到世界的 `LocalStorage` 文件夹中的文件，并返回磁盘上的原始内容。这些文件不占用配额。世界可借此加载玩家提供的内容，比如模拟器所需的 ROM。如果脚本保存的文件与玩家放入的文件同名，则优先读取前者。
 
 无论玩家是否允许 Read User Files，`GetFiles` 都会列出玩家的文件，只有读取时才需要此权限。授权提示告知玩家世界无法修改这些文件，但在当前游戏版本中，获得 Read User Files 权限后，对这类文件名调用 `DeleteFile` 会删除玩家的文件，因此应避免操作这些文件。对其调用 `RenameFile` 会以新名称保存一份副本，随后抛出异常，玩家的原文件仍会保留。以同名调用 `WriteFile` 会创建一个脚本保存的文件，此后它将遮蔽玩家放入的原文件。
 
-## 当前游戏版本的行为差异
+## 当前游戏版本的行为差异 [#differences-in-the-current-game-build]
 
 public-scripting 构建 27800895 中的文件存储实现早于 CCK 4.0.3-Preview.2-WASM 中的实现。Unity 编辑器的测试模式使用 CCK 中的实现，因此即使脚本在编辑器中可以正常保存，进入游戏后仍可能失败。编写脚本时应以表格中的游戏行为为准。
 
@@ -95,13 +95,13 @@ public-scripting 构建 27800895 中的文件存储实现早于 CCK 4.0.3-Previe
 
 在游戏采用新版实现之前，一并申请 `FileStorageReadRawFiles` 和 `FileStorageApiAllowed`，使用较短且仅含 ASCII 字符的文件名，先调用 `FileExists`，再调用 `ReadFile`、`GetFileSize` 或 `DeleteFile`（调用一次 `FileExists` 还会创建 `GetTotalSize` 所需的文件夹），创建文件前检查两项权限标志，并使用 `WriteFile(name, bytes)` 重写整个文件，避免按偏移量修改文件。需要追加数据时，先用 `WriteFile(name, bytes)` 创建文件，待文件存在后再调用 `WriteFile(name, bytes, GetFileSize(name))`。当前游戏版本会将偏移量大于 0 的写入作为追加操作处理，因此这种方法可以生效。
 
-## 安全保存数据
+## 安全保存数据 [#saving-safely]
 
 整文件写入会先将数据写入临时文件，再用它替换旧文件。在当前游戏版本中，游戏会先删除旧文件，即使写入中途失败（例如磁盘已满），也会继续替换文件，因此写入失败后可能只剩下一个数据不完整的文件。配额检查失败时则会在改动任何文件前抛出异常。如果丢失存档的代价较高，可参照下方示例保留两份副本并交替写入，同时在数据中存入版本号，以便识别损坏或过时的文件。
 
 游戏使用存放在文件内部的随机密钥混淆该文件的数据。授权提示将这一处理称为加密，但它只能防止随手查看文件时直接看出数据内容，任何玩家都能读取或编辑自己的存档。避免在文件存储中保存机密信息，并检查读出的每个值，因为玩家可能修改这些值。
 
-## 示例
+## 示例 [#example]
 
 下面的世界脚本保留两个存档槽位，交替写入，并加载最新且可正常读取的一份存档。将 `Save` 绑定到按钮，或在数据发生变化后通过脚本调用。
 
@@ -221,7 +221,7 @@ public partial class TwoSlotSave : WasmBehaviour
 
 可以像本例一样使用 [BufferWriter 和 BufferReader](api/buffer-reader-writer.md) 方便地封装字节数据。[文件存储记事本](examples/05-file-storage-notepad.md)示例演示了文本保存，[世界权限](world-permissions.md#complete-example)则提供了一个保存设置的示例，即使玩家拒绝存储权限也能继续运行。
 
-## 文件位置
+## 文件位置 [#where-the-files-are]
 
 每个世界都有单独的文件夹，各自拥有独立的存储配额和文件命名空间。
 
@@ -232,6 +232,6 @@ public partial class TwoSlotSave : WasmBehaviour
 
 世界权限页面上的 Open Storage Folder 按钮可打开该文件夹。脚本保存的文件名采用 `<hash>.wasmdata` 的形式，因此无法通过磁盘上的文件名区分对应数据，而玩家自行放入的文件会保留原名。Build & Test 会话使用单独的世界 ID，与已发布的世界分开。测试时若要清空数据，先离开世界，删除 `LocalStorage` 文件夹，再重新加载世界。如需再次显示授权提示，再删除与该文件夹同级的 `WasmPermissions.json`。
 
-## 相关页面
+## 相关页面 [#related]
 
 [世界权限](world-permissions.md)介绍存储权限的申请和配额，[限制](limits.md)汇总各项限制，[脚本的访问范围](permissions.md)说明脚本在文件存储之外可访问的内容。

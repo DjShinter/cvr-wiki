@@ -12,14 +12,14 @@ CVR Content Placard を使うと、ワールド内にアバター、プロップ
 
 CCK 4.0.2 で、現在は非推奨となった [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) と [Spawnable Pickup Marker](spawnable-pickup-marker) の後継として追加されました。どちらのマーカーも Inspector のボタンで CVR Content Placard に変換できます。カード本体にはゲーム側のプレハブが使われ、配置したゲームオブジェクトでは位置と表示内容だけを指定します。シーンのギズモには下辺中央をピボットとする 1 × 1.5 ユニットのマゼンタ色の枠が表示され、カードの占める範囲を確認できます。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |---------------|-----------------------|----------|----------------------------------------------------------------------|
 | `contentType` | `PlacardContentType` | `Avatar` | `guid` で指定するコンテンツの種類です。Inspector の表示名は Content Type です。 |
 | `guid` | `string` | 空 | 紹介するコンテンツの GUID です。GUID として無効な値を入力すると Inspector にエラーが表示されます。 |
 
-### PlacardContentType
+### PlacardContentType [#placardcontenttype]
 
 | 値 | 意味 |
 |-----------|----------------------|
@@ -29,7 +29,7 @@ CCK 4.0.2 で、現在は非推奨となった [CVR Avatar Pickup Marker](cvr-av
 | `Group` | グループ |
 | `Profile` | ユーザーのプロファイル |
 
-## 公開メソッド
+## 公開メソッド [#public-methods]
 
 UI ボタンや [CVR Interactable](cvr-interactable) の Method Call などの UnityEvent から次のメソッドを呼び出せます。
 
@@ -44,7 +44,7 @@ UI ボタンや [CVR Interactable](cvr-interactable) の Method Call などの U
 | `PrimaryAction()` | ローカルプレイヤーがカードのメインボタンを押して確認したときと同じ操作を実行します。 |
 | `OpenDetails()` | 表示中のコンテンツの詳細ページをローカルプレイヤーのメニューで開きます。 |
 
-## プレイヤーに表示される内容
+## プレイヤーに表示される内容 [#what-players-see]
 
 カードはコンテンツを読み込み、画像、名前、名前の下に補足情報（「by」に続くクリエイター名、プロファイルの場合は代名詞またはランク）を表示します。コンテンツ種別を示す丸みのあるラベルと、その横にもう 1 つのラベルが付きます。アバター、プロップ、ワールドの場合は Public、Shared、Private のいずれか、グループの場合は参加方式（Open、Request、Invite、Locked）とメンバー数が表示されます。現在のゲームビルドではプロファイルに 2 つ目のラベルはなく、代名詞（未設定の場合はランク）は名前の下の補足情報にだけ表示されます。コンテンツを読み込めなかった場合は「Content unavailable」「Failed to load」と表示されます。
 
@@ -52,7 +52,7 @@ UI ボタンや [CVR Interactable](cvr-interactable) の Method Call などの U
 
 UnityEvent から `PrimaryAction()` と `OpenDetails()` を呼び出すと、確認画面を経由せずに実行されます。カードの読み込みが完了するまではどちらも動作しません。すべてのカードとマーカーで呼び出し頻度を共有しており、それぞれ 3 秒につき最大 1 回実行できます。詳細ページを開く際の制限は、[CVR Interactable](cvr-interactable) の Display Detail Page アクションとも共通です。
 
-## 動作
+## 動作 [#behaviour]
 
 ワールドの読み込み時に、ゲームは配置したゲームオブジェクトの子としてカードを生成し、`contentType` と `guid` に従って表示内容を設定します。エディター内でメソッドを呼び出しても何も起きないため、カードの動作はゲーム内で確認します。
 
@@ -60,6 +60,6 @@ UnityEvent から `PrimaryAction()` と `OpenDetails()` を呼び出すと、確
 
 ゲームオブジェクトが約 67 秒間非アクティブなままだと、データを解放するためにカードの内容が消去されます。再びアクティブにすると、保存済みのコンテンツ種別と GUID から表示内容が復元されます。
 
-## 関連ページ
+## 関連ページ [#related]
 
 [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker)、[Spawnable Pickup Marker](spawnable-pickup-marker)、[CVR Portal Marker](cvr-portal-marker) も参照できます。

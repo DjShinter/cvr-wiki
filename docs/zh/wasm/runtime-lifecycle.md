@@ -8,7 +8,7 @@ sourceHash: "1db24a98b7f5"
 
 WASM 脚本遵循 Unity 常见的执行顺序（`Awake`、`OnEnable`、`Start`，随后是帧事件），并在此之前通过几个步骤应用 Inspector 中的设置值。世界脚本在所有客户端上运行，avatar 和道具脚本则仅在 Scripts 内容过滤设置允许的客户端上运行。本页介绍脚本从加载到移除的整个生命周期，最后说明测试方法。
 
-## 脚本启动时机
+## 脚本启动时机 [#when-your-scripts-start]
 
 | 内容 | 模块启动时机 |
 | --- | --- |
@@ -57,7 +57,7 @@ public partial class LifecycleLogger : WasmBehaviour
 }
 ```
 
-## 逐帧执行
+## 逐帧执行 [#every-frame]
 
 活动对象上每个已启用的脚本都会收到自身定义的帧事件。
 
@@ -75,7 +75,7 @@ public partial class LifecycleLogger : WasmBehaviour
 
 同一个事件内，各脚本的执行顺序不固定。当前 CCK 中，`[DefaultExecutionOrder]` 可以编译，但没有效果（见[执行顺序](events.md#execution-order)）。
 
-## 脚本运行端
+## 脚本运行端 [#who-runs-your-code]
 
 实例中的每个客户端都会加载世界，以及各自玩家的内容过滤设置未屏蔽的所有道具和 avatar。世界脚本在每个客户端上运行。avatar 和道具脚本仅在玩家的 Scripts 内容过滤设置允许的客户端上运行。每位玩家可在 Settings 的 Content Filters 选项卡中分别为 avatar 和道具设置此选项。默认情况下，允许玩家自身及好友的 avatar 和道具上的脚本运行，因此佩戴者或生成者的非好友客户端上完全没有该脚本的副本。玩家通过个人屏蔽设置对 avatar 使用 Force Show 时，不论过滤设置如何，avatar 上的脚本都会在该玩家的客户端运行。对道具使用 Force Show 则没有这种效果。世界不受内容过滤限制。
 
@@ -93,13 +93,13 @@ public partial class LifecycleLogger : WasmBehaviour
 
 后加入的玩家会重新加载内容，其客户端副本从上述第 1 步开始，使用 Inspector 中的设置值，无法直接获得其他客户端已更新的状态，因此应让后加入的玩家向权威端请求当前状态。在世界中，`OnPlayerJoined` 也会对实例中已有的每位玩家触发，因为客户端会先加载世界，再连接到实例。道具或 avatar 加载时，这些玩家已存在，因此不会为他们收到 `OnPlayerJoined`。通过 `Player.GetAllPlayers()` 建立初始玩家列表，在 `Start` 中执行即可。无论哪种方式，都应跳过列表中已有的玩家。
 
-## 运行时创建脚本
+## 运行时创建脚本 [#scripts-created-while-running]
 
 世界脚本可用 `Instantiate` 复制对象。副本上的每个脚本都会被创建，并取得构建时保存的 Inspector 设置值，原对象当前的字段值不会传给副本。随后与其他脚本一样执行 `Awake`、`OnEnable` 和 `Start`。原对象必须是内容中的对象，不能是项目中的预制件资源。
 
 当前游戏版本中，用 `gameObject.AddComponent<MyScript>()` 添加自定义脚本类的组件时，世界和道具脚本都会抛出异常（只有 CCK 在编辑器中的测试模式支持这种调用）。在 Unity 中预先将脚本添加到对象上并禁用组件，需要时再启用。启用时会执行 `OnEnable`，随后 `Start` 会先于下一次 `Update` 执行。
 
-## 脚本停止运行
+## 脚本停止运行 [#when-scripts-stop]
 
 对对象调用 `SetActive(false)` 或将脚本设为 `enabled = false` 时，会调用 `OnDisable`，该脚本的帧事件也会停止，直到再次启用。世界和道具脚本对所在内容中的对象调用 `Destroy` 时，该对象上的脚本会在帧末执行 `OnDisable` 和 `OnDestroy`。
 
@@ -115,7 +115,7 @@ public partial class LifecycleLogger : WasmBehaviour
 
 世界卸载时，游戏也会重置世界脚本可能修改过的全局设置，例如 `Time.timeScale`、重力、阴影设置、全局着色器值和 NavMesh 数据（见[限制](limits.md#guards)）。再次加载世界时，模块会像首次加载一样，从第 1 步开始使用 Inspector 中的设置值。玩家在世界权限提示框中作出的选择会保留到下次访问（见[世界权限](world-permissions.md)）。
 
-## 生命周期测试
+## 生命周期测试 [#testing-the-lifecycle]
 
 在 CCK 控制面板中使用 Build & Test 构建世界或 avatar，并在本地客户端的 ChilloutVR 中加载，使脚本按实际游戏规则运行。当前游戏版本中 Build & Test 无法生成道具，因此需要上传道具并生成后再测试其脚本。CCK 在 Unity 编辑器中的测试模式也能运行脚本。在 CCK 控制面板的 Builder 选项卡中，点击 Selected Content 下拉菜单右侧的小箭头按钮，选择 Test in PlayMode。停止测试时，在同一菜单中选择 Exit PlayMode。脚本的 `Debug.Log` 输出会显示在 Unity 的 Console 中，但此模式下所有脚本都以所有者身份运行，拥有完整访问权限，因此游戏中的访问错误或 avatar 脚本抛出的异常在编辑器中不会出现。
 
@@ -123,6 +123,6 @@ Build & Test 的内容仅存在于本地客户端。测试世界会将本地玩�
 
 重启游戏前收集游戏日志，因为每次启动都会覆盖日志。[编译错误排查与运行时调试](errors-and-debugging.md)说明了日志位置及需要关注的内容。
 
-## 相关页面
+## 相关页面 [#related]
 
 [事件](events.md)列出了全部事件及其签名，[脚本的运行方式](architecture.md)介绍脚本共享的内容和异常处理方式，[序列化](serialization.md)说明 Inspector 中哪些设置值会传给字段，[网络通信](networking.md)介绍如何保持各客户端的状态同步。

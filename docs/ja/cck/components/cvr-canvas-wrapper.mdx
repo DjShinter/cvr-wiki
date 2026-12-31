@@ -9,13 +9,13 @@ sourceHash: "6cfa3dbe1584"
 
 <Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |-----------------------|---------|---------|-------------|
 | `interactionDistance` | `float` | `100` | 操作可能な最大距離です。プレイヤーのポインターの始点から当たった点までの距離をメートルで指定します。CCK では `0` から `100` の範囲に制限され、ポインター自体も 100 m より遠くには届きません。 |
 
-## UnityEvent からの呼び出し
+## UnityEvent からの呼び出し [#unity-event-calls]
 
 次のメソッドは UnityEvent から呼び出せます。`interactionDistance` は UnityEvent から変更できないため、Inspector で設定します。
 
@@ -23,7 +23,7 @@ sourceHash: "6cfa3dbe1584"
 |---------------------------------|-------------|
 | `UpdateColliderForRenderMode()` | キャンバスの描画モードが World Space の場合に限り `BoxCollider` を有効にし、サイズを `RectTransform` に合わせます。実行時に描画モードやキャンバスのサイズを変更した後に呼び出します。 |
 
-## 動作
+## 動作 [#behaviour]
 
 同じゲームオブジェクトに `Canvas` が必要です。付いていない場合は、ログに `CVRCanvasWrapper requires a Canvas component on the GameObject.` と出力され、CVR Canvas Wrapper が自動的に削除されます。
 
@@ -39,6 +39,6 @@ sourceHash: "6cfa3dbe1584"
 プレイヤーがワールド空間のキャンバスを操作できないようにするには、このコンポーネントを追加して無効にし、キャンバス自体にもコライダーを付けないようにします。無効な CVR Canvas Wrapper は動作を開始しないため、コライダーが追加されずポインターがキャンバスを通過します。
 :::
 
-## 関連ページ
+## 関連ページ [#related]
 
 [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) と [CVR Interactable](cvr-interactable) も参照できます。

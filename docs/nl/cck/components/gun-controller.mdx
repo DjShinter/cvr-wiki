@@ -12,7 +12,7 @@ De component Gun Controller maakt van een deeltjessysteem een wapen met netwerks
 
 Het spel verwijdert deze component van props en avatars bij het laden. Gebruik voor een wapen als prop een component [Damage](damage) en een [CVR Damage Raycaster](cvr-damage-raycaster) op het deeltjessysteem.
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|-----------|--------------|
@@ -31,7 +31,7 @@ Het spel verwijdert deze component van props en avatars bij het laden. Gebruik v
 
 Elke Gun Controller heeft een uniek `referenceID` nodig. Bij het dupliceren van een wapen in Unity of het opnieuw plaatsen van dezelfde prefab blijft het ID gelijk. Andere clients kennen dan slechts één van die wapens en verwerken de schoten van beide wapens via dat ene wapen. Het schot verschijnt op de plek waar het is afgevuurd, maar alleen de Animator en de munitieteller van het bij die clients bekende wapen reageren. Ook klinken de geluiden voor herladen en schieten zonder munitie vanaf dat wapen. De CCK geeft bij de buildcontrole de waarschuwing "Some networked components have conflicting Network IDs." Auto Fix geeft elk exemplaar een nieuw ID.
 
-### Schietstanden
+### Schietstanden [#firing-modes]
 
 | Waarde | Gedrag bij `ShootDown()` |
 |--------|------------------------|
@@ -39,7 +39,7 @@ Elke Gun Controller heeft een uniek `referenceID` nodig. Bij het dupliceren van 
 | `HalfAuto` (1) | Lost één schot als de minimale tijd tussen schoten verstreken is. Roep voor het volgende schot opnieuw `ShootDown()` aan. |
 | `FullAuto` (2) | Lost elke `1 / firingRate` seconden een schot totdat `ShootUp()` wordt aangeroepen of het magazijn leeg is. |
 
-### Trefferdetectie
+### Trefferdetectie [#hit-detection]
 
 Bij `Particle` schakelt het spel de botsingsdetectie van het deeltjessysteem in, voegt het laag 8 toe aan de botsingslagen en activeert het botsingsmeldingen. Deeltjes die tegen een speler of een object met [Object Health](object-health) botsen, brengen bij de botsing schade toe.
 
@@ -47,7 +47,7 @@ Bij `Raycast` vertrekt bij elk schot een straal naar voren vanuit de Transform v
 
 In beide gevallen regelt het wapen de uitstoot van deeltjes. Het spel schakelt de normale uitstoot van het deeltjessysteem per tijdseenheid, per afstandseenheid en in bursts uit. Alleen wanneer het wapen schiet, worden deeltjes uitgestoten. Het aantal deeltjes per schot komt overeen met de constante waarde van Rate over Time op het deeltjessysteem, naar beneden afgerond op een geheel getal met een minimum van één. Stel deze waarde in op `1` voor één projectiel per schot.
 
-## Methoden
+## Methoden [#methods]
 
 Roep deze methoden alleen aan op de client van de speler die schiet. Plaats voor de gebruikelijke configuratie een [CVR Interactable](cvr-interactable) op hetzelfde GameObject als het [CVR Pickup Object](cvr-pickup-object) van het wapen. Voeg een trigger On Pickup Use Down toe met een Method Call die `ShootDown()` uitvoert en een trigger On Pickup Use Up die `ShootUp()` uitvoert. Laat het uitvoertype van beide triggers op Local Not Networked staan. Het wapen geeft zelf elk schot, elke poging om zonder munitie te schieten en elke herlaadactie door aan andere spelers. Als de aanroep op elke client wordt uitgevoerd (via een trigger met Global Networked of een gebeurtenis die voor iedereen wordt geactiveerd), lost elke client een eigen schot en stuurt dat door. Iedereen ziet dan één schot per speler in de instantie en het magazijn raakt evenredig sneller leeg.
 
@@ -64,7 +64,7 @@ Bij een poging om met een leeg magazijn te schieten terwijl het wapen niet herla
 
 De geluiden voor schieten, een leeg magazijn en herladen klinken als wereldgeluiden. Elke client kan maximaal 50 eenmalige wereldgeluiden tegelijk afspelen. Geluiden boven die limiet kunnen wegvallen (zie [Contentlimieten](/cck/content-limits#one-shot-sounds)). Bij het vernietigen van de Gun Controller stoppen de bijbehorende geluiden en wordt een lopende herlaadactie afgebroken.
 
-## Animator-parameters
+## Animator-parameters [#animator-parameters]
 
 Als het GameObject met de Gun Controller ook een `Animator` met een controller bevat, stelt het spel daarin de volgende parameters in. De namen zijn hoofdlettergevoelig.
 
@@ -80,6 +80,6 @@ Als het GameObject met de Gun Controller ook een `Animator` met een controller b
 
 Het spel zet `fire` en `dryFire` op `true` en zet ze nooit terug op `false`. Maak er triggerparameters van of stel in de Animator in dat de parameters worden teruggezet. Anders blijven ze na het eerste schot op `true` staan.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 De [CVR Damage Raycaster](cvr-damage-raycaster) is een eenvoudiger alternatief voor één raycast per deeltje die schade toebrengt, zonder munitiebeheer of schietlogica.

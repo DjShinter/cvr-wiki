@@ -11,7 +11,7 @@ CVR Blitter voert eenmaal per frame een blit uit met `originTexture` als brontex
 
 Een [CVR Blitter Controller](cvr-blitter-controller) of [CVR Render Controller](cvr-render-controller) kan de component samen met andere blitters in een vaste volgorde uitvoeren. Elke geladen kopie van een avatar of prop krijgt een eigen exemplaar van het blitmateriaal en de rendertexturen. Twee spelers met dezelfde avatar of twee kopieën van dezelfde prop schrijven daardoor niet naar dezelfde textuur.
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Beschrijving |
 |---|---|---|
@@ -22,24 +22,24 @@ Een [CVR Blitter Controller](cvr-blitter-controller) of [CVR Render Controller](
 | `destinationTextures` | `RenderTexture[]` | Uitvoertexturen bij gebruik van meerdere renderdoelen. Bij het starten verwijdert de component lege vermeldingen. |
 | `_MultiTargetBlitMode` | `bool` | Schakelt over naar de GL-renderpass voor meerdere renderdoelen. |
 
-## Gedrag
+## Gedrag [#behaviour]
 
 De component slaat de blit over als die is uitgeschakeld, het GameObject inactief is of `originTexture` of `blitMaterial` ontbreekt.
 
-### Eén renderdoel (standaard)
+### Eén renderdoel (standaard) [#single-target-mode-default]
 
 Als `destinationTexture` niet is ingesteld, schrijft de component via `Graphics.Blit(originTexture, blitMaterial)` naar het huidige renderdoel. Anders voert de component een blit uit van `originTexture` naar `destinationTexture` via `blitMaterial`. Zijn bron en doel dezelfde textuur, dan voert de component de blit eerst uit naar een tijdelijke textuur en kopieert vervolgens het resultaat terug.
 
-### Meerdere renderdoelen
+### Meerdere renderdoelen [#multi-target-mode]
 
 Schakel `_MultiTargetBlitMode` in om meerdere rendertexturen in één renderpass te vullen. Elk frame tekent het spel met de eerste pass van `blitMaterial` een vierhoek die het hele scherm vult, tegelijk in alle texturen in `destinationTextures`. Daarbij gebruikt het de dieptebuffer van de eerste textuur. Zorg dat de fragmentshader één kleur per textuur teruggeeft: `SV_Target0` gaat naar de eerste textuur, `SV_Target1` naar de tweede, enzovoort. In deze modus hebben `clearEveryFrame` en `destinationTexture` geen effect. Wijs wel een textuur toe aan `originTexture`, anders wordt er niets getekend. Wijs de uit te lezen textuur zelf toe aan `_MainTex` van het materiaal. Het spel vult die niet automatisch in met `originTexture`.
 
-## Uitvoeringsvolgorde
+## Uitvoeringsvolgorde [#execution-order]
 
 Een zelfstandig werkende blitter wordt eenmaal per frame uitgevoerd, vlak voordat de hoofdcamera rendert. Zodra een blitter in de lijst van een [CVR Blitter Controller](cvr-blitter-controller) staat, stopt de zelfstandige uitvoering en voert de controller de blitter in de volgorde van de lijst uit.
 
 Als het contentfilter van een speler camera's op een avatar of prop blokkeert, verwijdert het spel deze component voor die speler.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) en [CVR Global Shader Updater](cvr-global-shader-updater).

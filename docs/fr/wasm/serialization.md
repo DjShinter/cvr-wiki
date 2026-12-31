@@ -8,7 +8,7 @@ sourceHash: "5145a39ff112"
 
 Les valeurs définies pour un script dans la fenêtre Inspector de Unity sont enregistrées à la compilation. Le jeu les rétablit dans les champs à chaque chargement du contenu, avant `Awake`. La sérialisation sert uniquement à transmettre les valeurs de l’éditeur au jeu. Les modifications effectuées par le script en jeu ne sont pas enregistrées et chaque chargement repart des valeurs de l’Inspector. Pour conserver des données d’une visite à l’autre, un script de monde doit les écrire avec le [stockage de fichiers](file-storage.md).
 
-## Champs inclus dans la sérialisation
+## Champs inclus dans la sérialisation [#which-fields-are-included]
 
 | Champ | Inclus |
 | --- | --- |
@@ -58,7 +58,7 @@ public partial class FieldsDemo : WasmBehaviour
 }
 ```
 
-## Types pris en charge
+## Types pris en charge [#supported-types]
 
 | Catégorie | Types |
 | --- | --- |
@@ -72,13 +72,13 @@ public partial class FieldsDemo : WasmBehaviour
 
 Les types suivants ne sont pas pris en charge et leurs champs sont ignorés sans avertissement : `decimal`, `Dictionary` et les autres types de collections, les tableaux ou listes contenant des tableaux ou des listes (`int[][]`, `List<int[]>`), les classes génériques personnalisées et les champs dont le type est une interface. Le type `UnityEvent<T>` ne compile pas du tout.
 
-## Classes et structures personnalisées
+## Classes et structures personnalisées [#your-own-classes-and-structs]
 
 Marquez la classe ou la structure avec `[System.Serializable]` et `partial`. Unity a besoin de `[Serializable]` pour afficher le type dans l’Inspector, tandis que la compilation génère le code qui l’enregistre dans l’autre partie de la déclaration `partial`. L’attribut `[WasmSerialized]` sur une classe fonctionne également à la compilation, mais Unity n’affiche ni n’enregistre alors le champ. Cet attribut ne peut pas du tout être appliqué à une structure.
 
 Chaque champ d’instance du type doit lui-même être inclus selon les règles précédentes : être public et de type pris en charge, ou porter l’attribut `[SerializeField]`. Un seul champ privé auxiliaire, un champ marqué `[NonSerialized]` ou `[NonWasmSerialized]`, ou une seule propriété automatique suffit à rendre le type entier incompatible. Tous les champs de ce type sont alors ignorés sans avertissement. Conservez les données auxiliaires dans le script lui-même ou dans un second type qui ne sera pas sérialisé. Les méthodes et les champs `static` et `const` ne posent aucun problème.
 
-## Références aux objets et aux ressources
+## Références aux objets et aux ressources [#references-to-objects-and-assets]
 
 Un champ de référence contient une référence à l’objet en jeu (voir [Fonctionnement des scripts](architecture.md#object-references-are-handles)). Les opérations possibles dépendent de l’objet référencé.
 
@@ -92,13 +92,13 @@ Un champ de référence contient une référence à l’objet en jeu (voir [Fonc
 
 Les champs `AnimationCurve` et `Gradient` contiennent des références directes aux copies de ces objets dans le jeu. Ainsi, `speedCurve.Evaluate(t)` effectue un appel au jeu. Mettez les résultats en cache si ces évaluations sont fréquentes.
 
-## Champs UnityEvent
+## Champs UnityEvent [#unityevent-fields]
 
 Un champ `public UnityEvent` compile et affiche la liste habituelle des événements dans l’Inspector. Cependant, dans le CCK actuel, la compilation ne raccorde pas les gestionnaires ajoutés dans cette liste. Un appel à `Invoke()` sur le champ ne produit aucun effet, quels que soient les gestionnaires, et ni la compilation ni le jeu ne signalent le problème. Appelez directement les méthodes nécessaires depuis le script, par exemple au moyen d’un champ qui référence l’autre script.
 
 Dans l’autre sens, un bouton d’interface ou un composant CVR Interactable peut appeler le script avec des arguments. La page [Redirection des événements Unity](unity-events-rewiring.md) explique comment procéder.
 
-## Exécution de code lors de la sérialisation
+## Exécution de code lors de la sérialisation [#running-code-around-serialization]
 
 Deux événements permettent d’intervenir à ces étapes. `OnBeforeSerialize` s’exécute dans l’éditeur Unity pendant la compilation, juste avant la lecture des valeurs. Il permet de calculer des données qui seront intégrées au build. `OnAfterDeserialize` s’exécute dans le jeu juste après l’application des valeurs et avant `Awake`. Une exception dans `OnAfterDeserialize` arrête le module entier. Limitez donc cette méthode à des opérations simples.
 
@@ -126,11 +126,11 @@ public partial class BuildTimeTable : WasmBehaviour
 }
 ```
 
-## Attributs de l’Inspector
+## Attributs de l’Inspector [#inspector-attributes]
 
 Le module reconnaît les attributs Unity suivants, qui peuvent donc être utilisés sur les champs : `[SerializeField]`, `[HideInInspector]`, `[Header]`, `[Space]`, `[Tooltip]`, `[Range]`, `[ColorUsage]`, ainsi que sur les classes `[RequireComponent]` et `[DefaultExecutionOrder]` (ce dernier compile mais reste sans effet, voir [Ordre d’exécution](events.md#execution-order)). D’autres attributs Unity, tels que `[TextArea]`, `[Min]`, `[ContextMenu]` ou `[FormerlySerializedAs]`, compilent dans Unity mais font échouer la compilation WASM avec `CS0246`. Pour les utiliser dans l’éditeur, placez-les derrière `#if !CVR_SCRIPTING_ENVIRONMENT` (voir [Écriture d’un script WASM](authoring.md#compile-defines)).
 
-## Données non enregistrées
+## Données non enregistrées [#what-is-not-saved]
 
 | Données | Comportement |
 | --- | --- |
@@ -140,6 +140,6 @@ Le module reconnaît les attributs Unity suivants, qui peuvent donc être utilis
 | Champs `static` | Partagés par tous les scripts d’un même contenu et réinitialisés à chaque chargement du contenu. |
 | Champs de types non pris en charge | La valeur définie par leur initialiseur. |
 
-## Ressources complémentaires
+## Ressources complémentaires [#related]
 
 La page [Écriture d’un script WASM](authoring.md) explique comment employer ces attributs lors de l’écriture d’un script, la page [Cycle de vie d’un script](runtime-lifecycle.md) précise à quel moment les valeurs sont appliquées et la page [Événements](events.md) recense tous les événements.

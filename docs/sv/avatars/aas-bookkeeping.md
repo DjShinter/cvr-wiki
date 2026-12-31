@@ -8,13 +8,13 @@ sourceHash: "9c2cdfe2d684"
 
 Advanced Avatar Settings (AAS) överför egna Animator-parametrar till andra spelare. Egna parametrar synkroniseras bara när kryssrutan Advanced Settings på [CVR Avatar](/cck/components/cvr-avatar) är markerad (rutan i rubriken till det utfällbara avsnittet Advanced Settings). De delar på 3200 bitar. Varje synkroniserat flyttal eller heltal tar 32 bitar och varje grupp om högst åtta booleska värden tar 8 bitar. Parametrar som inte får plats förblir lokala. Menyposter för färg och styrspak kräver suffix i parameternamnen (`-r`, `-g`, `-b` och `-x`, `-y`, `-z`), och bara parametrar som hör till en menypost sparas i profiler.
 
-## Villkor för synkronisering
+## Villkor för synkronisering [#which-parameters-sync]
 
 När avataren läses in går spelet igenom parametrarna i avatarens `Animator` en gång, i kontrollerns ordning. För att en parameter ska synkroniseras måste alla villkor vara uppfyllda. Kryssrutan Advanced Settings på CVR Avatar ska vara markerad, namnet får inte börja med `#`, parametern får varken vara av typen Trigger, vara en [kärnparameter](/avatars/animator-parameters/) eller styras av en animationskurva, och den måste fortfarande få plats i budgeten.
 
 Menyn Advanced Settings påverkar inte vilka parametrar som synkroniseras. Alla parametrar i kontrollern som uppfyller villkoren räknas, även oanvända parametrar som ligger kvar. Om kryssrutan Advanced Settings är avmarkerad synkroniseras inga egna parametrar alls.
 
-## Bitbudget
+## Bitbudget [#bit-budget]
 
 | Parametertyp | Bitåtgång |
 | --- | --- |
@@ -27,7 +27,7 @@ Spelet kontrollerar en parameter i taget i kontrollerns ordning. En parameter so
 
 CCK visar bitåtgången i det utfällbara avsnittet Advanced Settings på CVR Avatar som `(current, generated) of 3200 Synced Bits used`. Det första talet gäller den befintliga kontrollern i Animation Overrides. Det andra anger bitåtgången för den kontroller som CCK skulle generera från menyposterna. CCK räknar även med parametrar som styrs av animationskurvor, medan spelet utelämnar dem. CCK:s värde kan därför vara något högre än den faktiska bitåtgången i spelet.
 
-## Överföring av värden till andra spelare
+## Överföring av värden till andra spelare [#how-values-reach-other-players]
 
 Andra spelares klienter tillämpar bärarens värden bara om deras kopia av avataren har samma synkroniserade parametrar, med samma namn och typer i samma ordning. Det är fallet när alla har läst in samma uppladdning. En kopia som avviker, oftast för att klienten fortfarande har en äldre version, ignorerar värdena och behåller sina standardvärden. Klienten skriver då den andra loggraden under [Synkroniseringsfel](#when-sync-fails).
 
@@ -37,7 +37,7 @@ Om en annan spelares klient har läst in avataren innan bärarens egen klient ä
 
 Under tiden visas bärarens [Lookalike](/avatars/lookalikes) eller reservfigur med texten Waiting for wearer under namnskylten. En väntande kopia hindrar inte längre andra avatarer från att läsas in på den klienten. Om bärarens klient rapporterar att inläsningen misslyckades, exempelvis för att ett skript inte blir klart med sin konfiguration eller för att bärarens egna filter blockerar avataren, avbryter andra klienter inläsningen. De visar reservfiguren som ett rött hologram med texten Failed to load under bärarens namnskylt. När bärarens klient senare rapporterar att avataren har lästs in gör de ett nytt inläsningsförsök. Under nedladdningen rapporterar bärarens klient förloppet minst var tjugonde sekund så länge nedladdningen går framåt. En långsam nedladdning ser därför inte längre ut som en misslyckad inläsning för andra spelare.
 
-## Menyposter i Advanced Settings och parameternamn
+## Menyposter i Advanced Settings och parameternamn [#advanced-settings-entries-and-parameter-names]
 
 Spelet läser varje post i Advanced Settings och registrerar utifrån postens parameternamn vilka Animator-parametrar den styr.
 
@@ -50,7 +50,7 @@ Spelet läser varje post i Advanced Settings och registrerar utifrån postens pa
 
 En färgväljare med namnet `HairColor` behöver därmed flyttalsparametrarna `HairColor-r`, `HairColor-g` och `HairColor-b` i kontrollern. En ensam parameter med namnet `HairColor` får inget värde från färgväljaren. Kopplingen till en menypost är en förutsättning för att parametern ska kunna sparas i en profil.
 
-## Profiler
+## Profiler [#profiles]
 
 En profil sparar alla parametrar som hör till en menypost och som varken är kärnparametrar eller styrs av en animationskurva, med det värde de har när spelaren sparar. En parameter som bara styrs via utlösare, Animator-drivare, parameterströmmar eller OSC synkroniseras om den ryms inom budgeten, men sparas aldrig i en profil.
 
@@ -58,7 +58,7 @@ När avataren läses in tillämpar spelet först menyposternas standardvärden o
 
 Spelet lagrar varje avatars profiler i en fil, `<avatar id>.advavtr`, i mappen `AvatarsAdvancedSettingsProfiles` under spelets datamapp (mappen där `Player.log` finns, se [Spelloggar](/logs/)). Ta bort filen för att återställa avatarens standardvärden och radera alla sparade profiler. En sparad profil håller bara reda på parameternamnen, så efter ett namnbyte tillämpar äldre profiler inte längre värdet på parametern.
 
-## Synkroniseringsfel
+## Synkroniseringsfel [#when-sync-fails]
 
 Följande rader i spelloggen visar att ett fel har uppstått.
 

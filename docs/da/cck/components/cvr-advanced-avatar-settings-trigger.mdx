@@ -13,7 +13,7 @@ I menuen Add Component hedder komponenten "CVR Advanced Avatar Trigger". Et Game
 
 Triggeren kører kun på din egen klient for den avatar, du bruger. Andre spilleres kopier af din avatar har den ikke. En ændring fra triggeren behandles på samme måde som en ændring i menuen Advanced Avatar Settings. Menuen opdateres, og andre spillere ser resultatet via den normale parametersynkronisering. Brug i stedet [CVR Spawnable Trigger](cvr-spawnable-trigger) eller [CVR Interactable](cvr-interactable) på props og i verdener.
 
-## Registrering af pointere
+## Registrering af pointere [#how-it-detects-pointers]
 
 Triggeren bruger ikke Unitys fysiksystem. Hvis GameObject har en collider, overtager triggerzonen formen på den første collider. Box Collider, Sphere Collider og Capsule Collider beholder deres form, mens andre typer erstattes af en kapsel omkring colliderens afgrænsning. Spillet deaktiverer derefter collideren, medmindre CVR Pickup Object, CVR Interactable, Physics Influencer eller CVR Movement Parent på samme GameObject har brug for den. Uden en collider dannes zonen som en boks ud fra `areaOffset` og `areaSize`. I begge tilfælde følger zonen den knogle eller det GameObject, den er underordnet.
 
@@ -21,7 +21,7 @@ Med `isLocalInteractable` kan pointere på din egen avatar aktivere triggeren, h
 
 I avanceret tilstand filtrerer Allowed Pointers efter specifikke pointere, hvis listen har elementer. Ellers filtrerer Allowed Types efter pointerens `type` uden at skelne mellem store og små bogstaver. Kun de første 16 elementer på hver liste tæller. I simpel tilstand er der intet filter, så alle pointere kan aktivere triggeren, også dem spillet tilføjer til alle avatarer. Se [CVR Pointer](/cck/components/cvr-pointer) for oplysninger om disse pointere, grænsen på 256 pointere og triggere på din avatar samt de opsætninger, der holdt op med at virke, da systemet erstattede Unitys collidere i 2026r181.
 
-## Felter
+## Felter [#fields]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 |------|------|---------|-------------|
@@ -41,7 +41,7 @@ I avanceret tilstand filtrerer Allowed Pointers efter specifikke pointere, hvis 
 
 I simpel tilstand sker der ingenting, når pointeren forlader zonen. Parameteren beholder derfor `settingValue`, indtil noget andet ændrer den. Hvis en parameter kun skal være slået til, mens zonen berøres, skal du slå `useAdvancedTrigger` til og føje en indgangsopgave (`Override`, værdi 1) og en udgangsopgave (`Override`, værdi 0) til den samme parameter.
 
-## Opgaver ved indgang og udgang
+## Opgaver ved indgang og udgang [#enter-and-exit-tasks]
 
 | Felt | Standardværdi | Beskrivelse |
 |-------|---------|-------------|
@@ -53,7 +53,7 @@ I simpel tilstand sker der ingenting, når pointeren forlader zonen. Parameteren
 
 Hvis pointeren forlader zonen, før opholdstiden er gået, annulleres indgangsopgaven. Når opholdstiden er gået, køres opgaven efter sin forsinkelse, selv om pointeren har forladt zonen. En pointer, der kommer ind i zonen, mens en opgave stadig venter, starter opgavens nedtælling forfra i stedet for at sætte en ekstra kørsel i kø.
 
-## Opgaver under ophold i zonen
+## Opgaver under ophold i zonen [#stay-tasks]
 
 | Felt | Standardværdi | Beskrivelse |
 |-------|---------|-------------|
@@ -65,6 +65,6 @@ Hvis pointeren forlader zonen, før opholdstiden er gået, annulleres indgangsop
 Ved opholdsopgaver med `Add` og `Subtract` angiver `minValue` ændringen pr. sekund, ikke `maxValue`.
 :::
 
-## Relaterede sider
+## Relaterede sider [#related]
 
 Se [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) og [CVR Spawnable Trigger](cvr-spawnable-trigger).

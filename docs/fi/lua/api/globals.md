@@ -8,7 +8,7 @@ sourceHash: "8d13ebf7a767"
 
 Jokaisella skriptillä on aluksi käytössään samat globaalit muuttujat ja funktiot: `require`, apufunktiot `cast`, `typeof` ja `IsValid`, skriptin suorituspaikan ilmaisevat liput, skriptin omat objektit `gameObject`, `transform`, `BoundObjects` ja `Script`, paikallinen pysyvä tallennus `Storage` sekä kuusi pelin rajapintaobjektia. Älä käytä näitä nimiä omille muuttujille. Muut toiminnot saa käyttöön kutsulla `require(...)`.
 
-## Moduulit
+## Moduulit [#modules]
 
 `require(moduleName)` lataa moduulin ja palauttaa sen. Uusi kutsu palauttaa saman moduulin.
 
@@ -32,7 +32,7 @@ CCK = require("CVR.CCK")
 local coolVector = UnityEngine.NewVector3(1, 2, 3)
 ```
 
-## Apufunktiot
+## Apufunktiot [#helper-functions]
 
 | Funktio | Kuvaus |
 | --- | --- |
@@ -44,7 +44,7 @@ local coolVector = UnityEngine.NewVector3(1, 2, 3)
 
 Skriptin `print`-tulosteet, pelin varoitukset ja skriptin virheet näkyvät kahdessa paikassa. Pelin `Player.log`-tiedostossa jokainen rivi alkaa merkinnällä `[Lua]`, jota seuraavat skriptin sisältävän objektin polku ja objektin nimi. Pelin päävalikon Lua-konsolissa kaikki käynnissä olevat skriptit näkyvät skriptiresurssien nimillä. Sivulla [Pelin lokit](/logs/) kerrotaan, mistä `Player.log` löytyy.
 
-## Kontekstiliput
+## Kontekstiliput [#context-flags]
 
 | Globaali muuttuja | Kuvaus |
 | --- | --- |
@@ -58,7 +58,7 @@ Skriptin `print`-tulosteet, pelin varoitukset ja skriptin virheet näkyvät kahd
 
 Kun komponentin suoritusta rajoittava vaihtovalinta on käytössä (oletus), avatarin tai propin skripti suoritetaan vain avatarin käyttäjän tai propin maailmaan tuoneen pelaajan peliasiakkaalla. Tällöin `IsWornByMe` ja `IsSpawnedByMe` ovat kyseisissä sisältötyypeissä aina `true`. Lipuilla on merkitystä vasta, kun vaihtovalinta poistetaan käytöstä. Sen toiminta kuvataan sivulla [Konteksti ja käyttöoikeudet](./context-and-permissions#which-players-run-your-script).
 
-## Skriptin omat objektit
+## Skriptin omat objektit [#the-scripts-own-objects]
 
 | Globaali muuttuja | Kuvaus |
 | --- | --- |
@@ -70,7 +70,7 @@ Kun komponentin suoritusta rajoittava vaihtovalinta on käytössä (oletus), ava
 | [`Script`](./lua-behaviour) | Skriptiä suorittava `CVRLuaClientBehaviour`. Esimerkiksi `Script.Destroy("done")`. |
 | [`Storage`](./storage) | Sisällön paikallinen pysyvä tallennus. |
 
-### Bound Objects
+### Bound Objects [#bound-objects]
 
 Bound Objects -kentän kautta skripti saa viitteet oman sisältönsä muihin objekteihin. Paina komponentissa Add Bound Object -painiketta, kirjoita nimi vasempaan sarakkeeseen ja vedä objekti oikeaan sarakkeeseen. GameObjectin vieressä olevalla C-painikkeella voi valita jonkin sen komponenteista varsinaisen GameObjectin sijaan. Skriptissä merkintää vastaa `BoundObjects.<name>`.
 
@@ -88,7 +88,7 @@ Joidenkin merkintöjen arvoksi tulee `nil`. Skriptin loki kertoo syyn.
 
 Tarkista merkintä ennen käyttöä esimerkiksi lauseella `if not BoundObjects.Door then return end`, jotta puuttuva sidonta ei aiheuta virhettä ja pysäytä skriptiä.
 
-## Pelin rajapinnat
+## Pelin rajapinnat [#game-apis]
 
 | Globaali muuttuja | Kuvaus | Esimerkki |
 | --- | --- | --- |
@@ -99,7 +99,7 @@ Tarkista merkintä ennen käyttöä esimerkiksi lauseella `if not BoundObjects.D
 | [`WorldAPI`](./world-api) | Nykyinen maailma. | `print(WorldAPI.CurrentWorld.WorldID)` |
 | [`DebugAPI`](./debug-api) | Ajonaikaiset gizmot. | `DebugAPI.RuntimeGizmos.DrawSphere(pos, 0.1)` |
 
-## Vakiokirjasto
+## Vakiokirjasto [#standard-library]
 
 Skriptit suoritetaan MoonSharpissa, joka on Lua 5.2 -tulkki. Skriptien käytössä on osa vakiokirjastosta.
 

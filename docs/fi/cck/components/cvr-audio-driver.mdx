@@ -9,7 +9,7 @@ CVR Audio Driver mahdollistaa useiden äänileikkeiden vaihtamisen yhdellä [Aud
 
 <Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |------|------|---------|-------------|
@@ -18,7 +18,7 @@ CVR Audio Driver mahdollistaa useiden äänileikkeiden vaihtamisen yhdellä [Aud
 | `selectedAudioClip` | `int` | `0` | Valitun leikkeen indeksi. Komponentti vaihtaa leikkeen, kun animaatio muuttaa indeksiä. Editorissa leike vaihtuu myös silloin, kun indeksiä muutetaan Inspectorissa. |
 | `playOnSwitch` | `bool` | `true` | Käynnistää uuden leikkeen toiston heti valinnan vaihtuessa. |
 
-## Metodit
+## Metodit [#methods]
 
 Kutsu näitä metodeja Unityn tapahtumista, esimerkiksi käyttöliittymän painikkeesta tai [CVR Interactable](cvr-interactable) -komponentin Method Call -toiminnosta, sekä skriptausta tukevassa buildissa Luasta.
 
@@ -32,7 +32,7 @@ Kutsu näitä metodeja Unityn tapahtumista, esimerkiksi käyttöliittymän paini
 
 Pelkästään leikkeen valintaan tarkoitettua metodia ei ole. Jos valinta ja toisto on tarpeen tehdä erikseen, poista Inspectorissa `playOnSwitch` käytöstä. Tällöin `PlaySound(int index)` vain valitsee leikkeen ja `PlaySound()` käynnistää sen toiston.
 
-## Animaatiotapahtumat
+## Animaatiotapahtumat [#animation-events]
 
 Animaatiotapahtumat leikkeessä, jota samassa GameObjectissa oleva Animator toistaa, voivat käyttää näitä funktionimiä. Peli poistaa sisällön latautuessa kaikki tapahtumat, joiden nimi on jokin muu.
 
@@ -45,6 +45,6 @@ Animaatiotapahtumat leikkeessä, jota samassa GameObjectissa oleva Animator tois
 
 Komponentti toimii kunkin pelaajan peliasiakkaassa erikseen. Jos kaikkien pelaajien on tarkoitus kuulla sama leike, ohjaa indeksiä yhteisellä arvolla, esimerkiksi synkronoidulla Animator-parametrilla. Jos pelaajan sisältösuodatin poistaa avatarin tai propin äänet, komponentilla ei ole kyseiselle pelaajalle mitään toistettavaa.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [CVR Audio Material Parser](cvr-audio-material-parser) ja [CVR Particle Sound](cvr-particle-sound).

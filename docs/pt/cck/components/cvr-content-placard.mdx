@@ -12,14 +12,14 @@ O CVR Content Placard insere no mundo um cartão que exibe um avatar, prop, mund
 
 O componente chegou no CCK 4.0.2 para substituir os marcadores hoje obsoletos [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) e [Spawnable Pickup Marker](spawnable-pickup-marker). O Inspector de cada marcador tem um botão para convertê-lo em um cartão de conteúdo. O cartão em si é um prefab do jogo. O GameObject define apenas a posição e o conteúdo exibido, e o gizmo na cena (uma moldura magenta de 1 × 1,5 unidades, com pivô no centro da base) indica o espaço ocupado pelo cartão.
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
 |---------------|-----------------------|----------|----------------------------------------------------------------------|
 | `contentType` | `PlacardContentType` | `Avatar` | Tipo de conteúdo ao qual `guid` se refere. Rótulo no Inspector: Content Type. |
 | `guid` | `string` | vazio | GUID do conteúdo a exibir. O Inspector mostra um erro se o valor não for um GUID válido. |
 
-### PlacardContentType
+### PlacardContentType [#placardcontenttype]
 
 | Valor | Significado |
 |-----------|----------------------|
@@ -29,7 +29,7 @@ O componente chegou no CCK 4.0.2 para substituir os marcadores hoje obsoletos [C
 | `Group` | Um grupo |
 | `Profile` | Um perfil de usuário |
 
-## Métodos públicos
+## Métodos públicos [#public-methods]
 
 É possível chamar estes métodos por meio de eventos do Unity, como os de um botão da interface ou uma ação Method Call do [CVR Interactable](cvr-interactable).
 
@@ -44,7 +44,7 @@ O componente chegou no CCK 4.0.2 para substituir os marcadores hoje obsoletos [C
 | `PrimaryAction()` | Executa a ação principal do cartão para o jogador local, como se ele pressionasse o botão principal e confirmasse a ação. |
 | `OpenDetails()` | Abre a página de detalhes do conteúdo exibido no menu do jogador local. |
 
-## Apresentação aos jogadores
+## Apresentação aos jogadores [#what-players-see]
 
 O cartão carrega o conteúdo e exibe a imagem, o nome e uma linha de texto abaixo dele (o texto "by" seguido do nome do criador ou, no caso de um perfil, os pronomes ou a classificação do usuário). Também exibe um selo com o tipo de conteúdo e um segundo selo com Public, Shared ou Private para avatares, props e mundos. No caso de um grupo, o segundo selo indica o modo de ingresso (Open, Request, Invite ou Locked) e o número de membros. Na build atual do jogo, o cartão de perfil não tem um segundo selo. Os pronomes, ou a classificação quando não há pronomes, aparecem apenas na linha abaixo do nome. Se não for possível carregar o conteúdo, o cartão exibe "Content unavailable" e "Failed to load".
 
@@ -52,7 +52,7 @@ Quando o jogador tem permissão para usar o conteúdo, o cartão exibe um botão
 
 As chamadas a `PrimaryAction()` e `OpenDetails()` por eventos do Unity dispensam a confirmação e só têm efeito depois que o cartão termina de carregar. Cada método funciona no máximo uma vez a cada três segundos, com um limite compartilhado entre todos os cartões e marcadores. O limite para abrir detalhes também é compartilhado com as ações Display Detail Page do [CVR Interactable](cvr-interactable).
 
-## Comportamento
+## Comportamento [#behaviour]
 
 Ao carregar o mundo, o jogo cria o cartão como filho do GameObject do componente e o preenche com os dados de `contentType` e `guid`. Os métodos não têm efeito no editor, portanto teste os cartões no jogo.
 
@@ -60,6 +60,6 @@ Enquanto o cartão ainda está carregando o conteúdo anterior, o jogo recusa um
 
 Se o GameObject permanecer desativado por cerca de 67 segundos, o jogo esvazia o cartão para liberar os dados. Ao reativá-lo, o jogo preenche novamente o cartão a partir do tipo e do GUID armazenados.
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 Consulte [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) e [CVR Portal Marker](cvr-portal-marker).

@@ -11,7 +11,7 @@ Hay dos diferencias fundamentales. Udon sincroniza los campos automáticamente, 
 
 La comparación se basa en UdonSharp (https://github.com/vrchat-community/UdonSharp) y, para CVR, en las clases `CVR` y `WasmScripting` contra las que se compilan los scripts, incluidas en el módulo WASM del CCK.
 
-## Arquitectura general
+## Arquitectura general [#high-level-architecture]
 
 | | UdonSharp | WASM de CVR |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ La comparación se basa en UdonSharp (https://github.com/vrchat-community/UdonSh
 
 Los apartados [Arquitectura](architecture.md), [Ciclo de vida del script](runtime-lifecycle.md) y [Creación de scripts](authoring.md) explican estos aspectos de CVR con más detalle.
 
-## Equivalencia de clases base
+## Equivalencia de clases base [#base-class-mapping]
 
 ```csharp
 // UdonSharp (VRChat)
@@ -55,7 +55,7 @@ public partial class Foo : WasmBehaviour
 
 Es habitual olvidar `partial`. Las clases que heredan de `WasmBehaviour` lo requieren porque el CCK genera el resto de la clase, que restaura los valores del Inspector y despacha los eventos (véase [Creación de scripts](authoring.md#create-a-behaviour)).
 
-## Conceptos
+## Conceptos [#concepts]
 
 | Concepto | UdonSharp | WASM de CVR |
 | --- | --- | --- |
@@ -71,7 +71,7 @@ Es habitual olvidar `partial`. Las clases que heredan de `WasmBehaviour` lo requ
 
 La API completa de jugadores figura en [Player en la página de la API de CVR](api/cvr-bindings.md#player) y las reglas de propiedad y alcance se describen en [Permisos](permissions.md).
 
-## Callbacks de eventos
+## Callbacks de eventos [#event-callbacks]
 
 | Evento de UdonSharp | Equivalente en WASM de CVR | Observaciones |
 | --- | --- | --- |
@@ -93,11 +93,11 @@ La API completa de jugadores figura en [Player en la página de la API de CVR](a
 
 El catálogo completo de eventos de CVR está en [Eventos](events.md).
 
-## Comunicación en red
+## Comunicación en red [#networking]
 
 La comunicación en red es el aspecto en el que más difieren ambos sistemas.
 
-### Estado sincronizado en red en Udon
+### Estado sincronizado en red en Udon [#networked-state-udons-approach]
 
 ```csharp
 // UdonSharp
@@ -124,7 +124,7 @@ public class Counter : UdonSharpBehaviour
 
 Udon se encarga del formato de transmisión, la programación de la serialización y la sincronización de los jugadores que entran más tarde. En CVR, el script debe implementar esa parte.
 
-### Estado sincronizado en red en CVR
+### Estado sincronizado en red en CVR [#networked-state-cvrs-approach]
 
 ```csharp
 // CVR WASM: explicit messaging
@@ -196,7 +196,7 @@ public partial class Counter : WasmBehaviour
 
 El protocolo, el SendType y la comprobación de que el remitente tiene autoridad se definen en el script. El equipo de ChilloutVR considera que esto es una ventaja porque el uso del ancho de banda es predecible y no hay actividad de red implícita, aunque requiere más código de preparación. El [ejemplo del contador sincronizado en red](examples/06-networked-counter.md) incluye una versión completa. [BufferReader y BufferWriter](api/buffer-reader-writer.md) explica el empaquetado de datos y [Comunicación en red](networking.md) recoge los presupuestos y las reglas de descarte.
 
-### Modelo de propiedad
+### Modelo de propiedad [#ownership-model]
 
 | | UdonSharp | WASM de CVR |
 | --- | --- | --- |
@@ -210,7 +210,7 @@ CVR tiene un propietario de instancia, pero la API de scripts no permite consult
 
 Para comprobar si el jugador local generó un prop, se usa `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`. En el cliente actual, los scripts de avatar tienen el contexto de propietario `None` (véase [Permisos](permissions.md)).
 
-### Eventos personalizados entre clientes
+### Eventos personalizados entre clientes [#custom-events-across-clients]
 
 ```csharp
 // UdonSharp
@@ -230,7 +230,7 @@ Networking.SendMessage(w,
 
 Para enviar un mensaje solo a la autoridad, se obtiene el jugador con la función auxiliar `GetAuthority()` y se pasa `new short[] { owner.GetNetworkId() }` como `playerIds`.
 
-## Entradas
+## Entradas [#input]
 
 | UdonSharp | WASM de CVR |
 | --- | --- |
@@ -240,7 +240,7 @@ Para enviar un mensaje solo a la autoridad, se obtiene el jugador con la funció
 
 [Entradas de CVR](api/cvr-input.md) explica cuándo se actualizan los valores de entrada y qué scripts pueden escribirlos.
 
-## Almacenamiento
+## Almacenamiento [#storage]
 
 | | UdonSharp | WASM de CVR |
 | --- | --- | --- |
@@ -250,7 +250,7 @@ Para enviar un mensaje solo a la autoridad, se obtiene el jugador con la funció
 
 El almacenamiento de CVR facilita la persistencia dentro de un mismo mundo. Véanse [Almacenamiento de archivos](file-storage.md) y los ejemplos de [Idle](examples/world/idle.md) y [RPG](examples/world/rpg.md).
 
-## HTTP y entrada/salida externa
+## HTTP y entrada/salida externa [#http--external-io]
 
 | | UdonSharp | WASM de CVR |
 | --- | --- | --- |
@@ -258,7 +258,7 @@ El almacenamiento de CVR facilita la persistencia dentro de un mismo mundo. Véa
 | Carga de texturas desde una URL | `VRCImageDownloader.DownloadImage` | Aún no es posible. Las texturas deben incluirse con el mundo |
 | Sockets sin procesar | No es posible | No es posible |
 
-## Características del lenguaje
+## Características del lenguaje [#language-features]
 
 | Característica | UdonSharp | WASM de CVR |
 | --- | --- | --- |
@@ -277,7 +277,7 @@ El almacenamiento de CVR facilita la persistencia dentro de un mismo mundo. Véa
 
 Por lo general, si una limitación de UdonSharp impide usar una característica, es probable que su versión normal de C# funcione en WASM. Lo contrario es menos frecuente.
 
-## Atributos
+## Atributos [#attributes]
 
 | Atributo de UdonSharp | Equivalente en WASM de CVR |
 | --- | --- |
@@ -289,9 +289,9 @@ Por lo general, si una limitación de UdonSharp impide usar una característica,
 | `[HideInInspector]`, `[Header]`, `[Tooltip]`, `[Range]`, `[Space]` | Admitidos, pero se eliminan del módulo WASM si no se añade `UNITY_EDITOR_ATTRIBUTES` a los símbolos del preprocesador del proyecto. Véase [Atributos disponibles](api/available-attributes.md). |
 | `[ExternallyVisible]` | Es obligatorio en todo método que el juego invoque por nombre mediante escuchas persistentes de UnityEvent (Button.onClick, etc.) y acciones Method Call de `CVRInteractable`. El método debe ser público, sin argumentos o con un solo argumento de tipo `int`, `float`, `string`, `bool` u `Object`. Sin el atributo, la llamada no tiene efecto ni genera errores. Los eventos de animación no pueden llamar directamente a un script, porque el juego elimina todos los eventos de animación salvo los de una lista reducida integrada. El evento debe llamarse `CustomTrigger` y el objeto del Animator debe tener un `CVRInteractable` con una acción On Custom Trigger que realice un Method Call. Los eventos del ciclo de vida (`Start`, `Update`, ...) y los del juego (`OnPlayerJoined`, `OnPlayerLeft`, ...) se detectan por sus nombres y no requieren el atributo. Véase [Llamadas a scripts desde eventos de Unity](unity-events-rewiring.md#externallyvisible-is-required). |
 
-## Patrones habituales de adaptación
+## Patrones habituales de adaptación [#common-porting-patterns]
 
-### Contador con sincronización manual
+### Contador con sincronización manual [#manual-sync-counter]
 
 Udon:
 
@@ -383,7 +383,7 @@ public partial class Counter : WasmBehaviour
 
 El [ejemplo del contador sincronizado en red](examples/06-networked-counter.md) explica paso a paso el patrón de autoridad.
 
-### Marcador basado en la lista de jugadores
+### Marcador basado en la lista de jugadores [#player-list-scoreboard]
 
 Udon:
 
@@ -404,11 +404,11 @@ if (players != null)
 
 `Player.GetAllPlayers()` funciona en mundos, props y avatares. Si se conserva una lista de jugadores, se puede actualizar mediante los eventos del juego `OnPlayerJoined` / `OnPlayerLeft` en lugar de consultarla repetidamente.
 
-### Estaciones y sillas
+### Estaciones y sillas [#station--chair]
 
 Udon incorpora estaciones (`VRCStation`), una función para la que CVR dispone de sus propios componentes de silla y asiento (`CVRSeat` del CCK), vinculados a un `WasmBehaviour` mediante UnityEvents. El componente gestiona la acción de sentarse y el script de WASM solo escucha el UnityEvent.
 
-## Funciones sin equivalencia directa
+## Funciones sin equivalencia directa [#things-that-dont-port-cleanly]
 
 | Función de Udon | Situación en CVR |
 | --- | --- |
@@ -419,7 +419,7 @@ Udon incorpora estaciones (`VRCStation`), una función para la que CVR dispone d
 | Carga desde URL | CVR todavía carece de API HTTP para scripts y solo dispone de los indicadores de permisos de mundo correspondientes. Por ahora, los recursos que se descargarían deben incluirse en el paquete de contenido. |
 | `OnPlayerHeldItemPickupDrop` | Sin equivalente. |
 
-## Funciones adicionales de CVR
+## Funciones adicionales de CVR [#things-cvr-has-that-udon-doesnt]
 
 | Función | Aplicación |
 | --- | --- |
@@ -432,12 +432,12 @@ Udon incorpora estaciones (`VRCStation`), una función para la que CVR dispone d
 | Un módulo de scripts por contenido (en vez de uno por componente) | Los comportamientos de un mundo comparten estado directamente, sin un programa independiente por componente. |
 | Valores del Inspector incorporados durante la compilación | Los valores de los campos del Inspector llegan al script sin reflexión. |
 
-## Viabilidad de una capa de traducción
+## Viabilidad de una capa de traducción [#is-a-translation-layer-feasible]
 
 Un traductor literal de código de UdonSharp a WASM resulta poco práctico por las diferencias fundamentales entre los entornos de ejecución. La propiedad por GameObject de Udon carece de un equivalente directo en WASM, y la alternativa adecuada depende de si el diseño recurre a una sola autoridad (el jugador con el ID de red más bajo), a la autoridad de quien generó el prop o a un modelo distribuido entre pares. Cada campo `[UdonSynced]` exige decisiones de diseño que un traductor no puede deducir, como la frecuencia de difusión, el envío de diferencias o de una instantánea y la sincronización de quienes entran más tarde. Además, como Udon desactiva los genéricos, LINQ y try/catch, su código nunca los utiliza. Al adaptar código en el sentido inverso, estas características pueden impedir que funcione.
 
 Con esta guía y los ejemplos es viable adaptar el código a mano. Los [ejemplos](/wasm/examples/) muestran patrones conocidos de Udon, como el contador de clics, el juego por turnos, el estado sincronizado en red y el almacenamiento de archivos. El [validador de scripts](validator.mdx) señala los errores más comunes al adaptar código de UdonSharp, como el acceso a propiedades (`player.displayName` en lugar de `player.GetUsername()`), las llamadas relativas a la propiedad y los tipos sin enlace de la API.
 
-## Páginas relacionadas
+## Páginas relacionadas [#related]
 
 [Arquitectura](architecture.md) explica cómo se organiza el entorno de ejecución de WASM y [Permisos](permissions.md) recoge a qué pueden llamar y acceder los mundos, props y avatares. [Eventos](events.md) reúne el catálogo completo con sus firmas y [Comunicación en red](networking.md) explica el envío y la recepción de mensajes. [Ejemplos](/wasm/examples/) incluye patrones listos para probar en situaciones habituales de juego y [API no expuesta](api/not-exposed.md) enumera lo que bloquea el entorno aislado de CVR.

@@ -14,7 +14,7 @@ Le jeu retire ce composant des avatars à leur chargement. Pour les props, le fi
 
 Les objets soumis à la physique ne réagissent aux zones de gravité que s’ils possèdent un composant [Physics Influencer](physics-influencer) avec la gravité locale activée. C’est le premier point à vérifier lorsqu’un corps rigide ne réagit pas à une zone.
 
-## Configuration de la zone
+## Configuration de la zone [#zone-configuration]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ Les objets soumis à la physique ne réagissent aux zones de gravité que s’il
 | `gravityDirection` | `GravityDirection` | `DirectionY` | Réglage réservé à la boîte. Pour toutes les autres formes, l’Inspector impose `TowardsCenter`. Valeurs possibles : `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) ou `TowardsCenter` (4). |
 | `customZoneShapeMesh` | `Mesh` | aucun | Maillage du volume, uniquement pour `Custom`. |
 
-### Formes
+### Formes [#shapes]
 
 | `ZoneShape` | Colliders de déclenchement générés |
 | --- | --- |
@@ -41,11 +41,11 @@ Les colliders sont placés sur un GameObject enfant généré et nommé `trigger
 
 Si aucun maillage n’est renseigné pour `Custom`, l’Inspector affiche l’erreur « Custom Mesh cannot be null! ». En jeu, la zone inscrit le message `The Gravity Zone <name> has the zone shape set to Custom, but hasn't provided a Mesh. It will be destroyed.` dans le journal, puis se supprime. Il est inutile d’ajouter un `MeshCollider` manuellement. Le jeu construit le collider de déclenchement convexe à partir de `customZoneShapeMesh` sur l’objet enfant `trigger` généré.
 
-### Direction de la gravité
+### Direction de la gravité [#which-way-is-down]
 
 `DirectionX`, `DirectionY` et `DirectionZ` exercent une attraction dans le sens négatif de l’axe local X, Y ou Z de la zone. Orientez la zone par rotation pour choisir la direction de la gravité, qui pointe par défaut vers son bas local. Avec `TowardsCenter`, la direction dépend de la forme. Pour une sphère, la gravité pointe vers le centre, pour une capsule ou un cylindre, vers le point le plus proche sur l’axe central, et pour un maillage personnalisé, vers la position de la zone. Dans une boîte, le jeu choisit parmi les six directions des axes locaux celle qui pointe le plus directement du joueur ou de l’objet vers le centre. Les limites entre ces directions suivent les diagonales du repère local sans tenir compte de Size. Chaque face ne peut donc servir de sol que si les trois valeurs de Size sont égales. Pour obtenir une boîte allongée, gardez des valeurs de Size identiques sur tous les axes et modifiez l’échelle du GameObject. La direction varie progressivement à proximité de ces diagonales. Sur une boîte réglée sur TowardsCenter, laissez Center à zéro, car un décalage peut orienter la gravité à l’opposé du centre.
 
-## Configuration générale
+## Configuration générale [#general-configuration]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -61,7 +61,7 @@ Si aucun maillage n’est renseigné pour `Custom`, l’Inspector affiche l’er
 
 Avec `Relative`, le coefficient s’applique à la gravité de base du monde, celle des joueurs pour les joueurs et celle des objets (9,81 par défaut) pour les objets. Le résultat des autres zones n’entre jamais dans ce calcul.
 
-### Modes d’alignement des joueurs
+### Modes d’alignement des joueurs [#player-alignment-modes]
 
 | Valeur | Comportement |
 | --- | --- |
@@ -72,14 +72,14 @@ Avec `Relative`, le coefficient s’applique à la gravité de base du monde, ce
 
 Seul le mode `Auto` respecte les préférences du joueur. Pour tout autre mode, l’Inspector affiche un avertissement, car une réorientation imposée peut provoquer le mal des transports. Si plusieurs zones se chevauchent, le mode d’alignement appliqué est celui de la zone de plus haute priorité dans laquelle se trouve le joueur. À priorité égale, une zone de remplacement l’emporte sur les zones additives. Entre zones de même type et de même priorité, celle dont le centre est le plus proche l’emporte. Ainsi, une zone additive de priorité supérieure à toutes les zones de remplacement qui contiennent le joueur impose son mode d’alignement, tandis que son attraction s’ajoute à celle de la zone de remplacement.
 
-## Activation et désactivation des zones
+## Activation et désactivation des zones [#turning-zones-on-and-off]
 
 Tous les réglages hors configuration de la forme sont lus en continu. Une animation qui modifie `strength` ou `priority` prend donc effet immédiatement. Pour désactiver une zone, désactivez le composant ou son GameObject, par exemple avec une animation ou un Unity Event qui appelle `GameObject.SetActive`. Tout ce qui se trouve dans la zone cesse immédiatement d’être soumis à sa gravité et retrouve celle des zones restantes ou du monde.
 
-## Gizmos dans l’éditeur
+## Gizmos dans l’éditeur [#editor-gizmos]
 
 La rubrique repliable Editor Gizmos rassemble des options réservées à l’éditeur qui s’appliquent simultanément à toutes les zones. Draw Gizmos commande l’affichage des gizmos, Gravity Visual Animation active ou désactive l’animation des flux (le contour reste visible dans les deux cas) et Opacity règle leur opacité de 0 à 1.
 
-## Composants associés
+## Composants associés [#related]
 
 Le composant [Fluid Volume](fluid-volume) sert à gérer l’eau et la flottabilité. Pour exercer une poussée sur un seul corps rigide, utilisez le composant [Force Applicator](force-applicator). La gravité de base du monde se règle sur le composant [CVR World](cvr-world).

@@ -12,7 +12,7 @@ Namamahala ang Game Instance Controller sa larong may mga team na sinusubaybayan
 
 Puwedeng magkaroon ng hanggang limang controller sa isang world. Inirerehistro ng laro ang bawat controller sa server sa pagsisimula nito at sa tuwing kumokonekta ang manlalaro sa instance. Hindi pinapansin ng laro ang anumang controller na lampas sa ikalima at naglalabas ito ng warning sa log. Magtalaga ng natatanging `referenceID` sa bawat controller, dahil hindi rin pinapansin ang pangalawang controller kung nakarehistro na ang ID nito.
 
-## Mga global na field
+## Mga global na field [#global-fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ Puwedeng magkaroon ng hanggang limang controller sa isang world. Inirerehistro n
 | `endScore` | `int` | `0` | Score na magtatapos sa round. |
 | `endTime` | `int` | `0` | Bilang ng segundo bago matapos ang round. |
 
-### Mga kondisyon sa pagtatapos
+### Mga kondisyon sa pagtatapos [#end-conditions]
 
 | Value | Kahulugan |
 | --- | --- |
@@ -39,7 +39,7 @@ Puwedeng magkaroon ng hanggang limang controller sa isang world. Inirerehistro n
 | `Elimination` (3) | Para lamang sa Combat System. Matatapos ang round kapag iisa na lang ang natitirang team. |
 | `TimeOrElimination` (4) | Para lamang sa Combat System. Matatapos ang round sa takdang oras o sa elimination, alinman ang mauna. |
 
-## Mga field ng team
+## Mga field ng team [#team-fields]
 
 | Pangalan | Uri | Paglalarawan |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ Puwedeng magkaroon ng hanggang limang controller sa isang world. Inirerehistro n
 May `teamMemberReadyEvent` at `teamMemberUnReadyEvent` din ang bawat team sa CCK, pero wala ang mga event na ito sa kasalukuyang build ng laro kaya hindi kailanman nati-trigger ang mga ito.
 :::
 
-## Mga global na event
+## Mga global na event [#global-events]
 
 | Pangalan | Kailan |
 | --- | --- |
@@ -66,7 +66,7 @@ May `teamMemberReadyEvent` at `teamMemberUnReadyEvent` din ang bawat team sa CCK
 
 Sinusuri ang mga tawag sa mga event na ito kapag nag-load ang world. Dini-disable ang mga tawag sa mga target na hindi pinapayagan (tingnan ang [Mga pinapayagang component](/cck/allowed-components#unity-event-targets)).
 
-## Mga method
+## Mga method [#methods]
 
 Puwedeng tawagin ang mga method mula sa [CVR Interactable](cvr-interactable) o anumang Unity Event sa world, halimbawa, mula sa button para sumali sa bawat team. Ang mga tawag para sa pagsali, pag-alis, pag-ready at pagbabago ng score ay para sa manlalarong may client na nagpapatakbo sa mga ito, kaya iwan sa Local Not Networked ang broadcast type ng interactable. Sa Global Networked, pinapatakbo ng bawat client ang tawag. Ilalagay ng button para sa pagsali ang lahat ng manlalaro sa instance sa iisang team, at magdaragdag ang `OwnScore` ng mga puntos nang isang beses para sa bawat manlalaro sa kani-kanilang team.
 
@@ -82,7 +82,7 @@ Puwedeng tawagin ang mga method mula sa [CVR Interactable](cvr-interactable) o a
 
 Ipinapadala sa server ng laro ang mga pagbabago sa score bilang mga score modifier. Gumagana lamang ang mga ito habang nakakonekta sa isang instance, kaya doon subukan ang pagbabago ng score sa halip na sa editor.
 
-## Integrasyon sa Animator
+## Integrasyon sa Animator [#animator-integration]
 
 Kung may `Animator` na may naka-assign na controller sa parehong GameObject, isinusulat dito ng laro ang mga sumusunod na parameter. Magagamit ang animation para kontrolin ang pagpapakita ng score o countdown nang walang script.
 
@@ -92,6 +92,6 @@ Kung may `Animator` na may naka-assign na controller sa parehong GameObject, isi
 | `status` | Kasalukuyang state ng laro: `0` kapag naghihintay ng mga manlalaro, `5` kapag naghihintay na mag-ready ang mga manlalaro, `7` kapag magsisimula na ang round, `10` kapag kasalukuyang nagaganap ang laro. |
 | `timer` | Timer ng round sa segundo. |
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Sa [Control Point](control-point) nakaimbak ang mga setting ng capture point na sakop ng controller na ito.

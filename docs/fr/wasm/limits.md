@@ -8,7 +8,7 @@ sourceHash: "10ec856e43ee"
 
 Chaque script est soumis à plusieurs limites. Il dispose d’un temps de calcul pour chaque appel, de garde-fous sur les appels Unity les plus risqués, d’un quota de stockage par monde et d’un budget réseau par contenu. Cette page indique les valeurs de ces limites, les conséquences d’un dépassement et les moyens de le prévenir.
 
-## Budget de calcul
+## Budget de calcul [#compute-budget]
 
 Chaque copie chargée d’un contenu (le monde, chaque prop présent et chaque avatar) dispose d’une réserve de calcul commune à tous ses comportements. Chaque appel de script y puise, qu’il s’agisse d’un `Update`, d’une fonction de rappel de physique, d’un événement lié à un joueur ou de la réception d’un message. Le jeu mesure le temps réel écoulé entre l’entrée dans le code du script et son retour, y compris la durée des appels à Unity et à CVR.
 
@@ -23,7 +23,7 @@ Avant chaque appel, la réserve se reconstitue en fonction du temps écoulé dep
 
 La première image fait exception. Jusqu’à l’exécution du premier pas de simulation physique du contenu, un appel peut utiliser toute la réserve sans plafond. La création des comportements, la restauration des valeurs de leurs champs et les premiers événements peuvent ainsi prendre jusqu’à 10 s dans un monde ou 0,5 s dans un prop ou un avatar.
 
-### Conséquences d’un dépassement de durée
+### Conséquences d’un dépassement de durée [#what-a-call-that-runs-over-does]
 
 Le jeu interrompt l’appel en cours et le journal affiche une `TrapException`. Les conséquences dépendent du moment où survient l’interruption.
 
@@ -50,17 +50,17 @@ public partial class CrashOnPurpose : WasmBehaviour
 }
 ```
 
-### Fréquence de la simulation physique
+### Fréquence de la simulation physique [#physics-rate]
 
 `FixedUpdate` ne suit pas la fréquence habituelle de Unity de 50 pas par seconde. Le jeu détermine `Time.fixedDeltaTime` à partir de la fréquence de rafraîchissement du casque en VR et de la limite de fréquence d’images en mode bureau (144 en l’absence de limite). Il maintient la fréquence entre 30 et 144 pas par seconde et l’abaisse par paliers lorsque les images prennent plus de temps à s’afficher. Cette fréquence varie selon le joueur et peut changer en cours de jeu. Lisez donc `Time.fixedDeltaTime` pour connaître sa valeur effective.
 
-## Threads et mémoire
+## Threads et mémoire [#threads-and-memory]
 
 Les scripts s’exécutent sur un seul thread. Ils ne disposent d’aucun thread de travail supplémentaire et le code `async` continue sur le même thread. Le mot-clé `await` ne permet donc pas d’exécuter du travail en parallèle.
 
 Le jeu ne fixe pas de limite de mémoire propre à chaque script. La mémoire allouée reste réservée tant que le contenu est chargé, même après sa libération par le ramasse-miettes au sein du script. Un seul grand tableau suffit donc à immobiliser cette mémoire pour toute la session.
 
-## Garde-fous
+## Garde-fous [#guards]
 
 Le jeu contrôle les arguments de certains appels Unity susceptibles de nuire à son fonctionnement ou à celui d’autres contenus. Un appel refusé lève une exception dans le script avec l’un des messages ci-dessous (le journal l’identifie comme une `InvalidOperationException` et la rubrique [Exceptions dans le script](errors-and-debugging.md#exceptions-in-your-script) explique comment l’intercepter). Lorsqu’une valeur est ramenée dans les limites, la modification se fait sans erreur. La plupart de ces appels sont de toute façon réservés aux mondes.
 
@@ -80,7 +80,7 @@ Les sources audio qu’un script ajoute avec `AddComponent` passent par le mixeu
 
 Au déchargement d’un monde, le jeu annule les modifications globales apportées par ses scripts. `Time.timeScale` revient à 1, la gravité à `(0, -9.81, 0)`, les masques de collision des calques 2D et les paramètres d’ombre retrouvent leurs valeurs par défaut. Les propriétés globales de shader modifiées par le script sont réinitialisées, les textures de rendu temporaires qu’il a conservées sont libérées et les données NavMesh, liens et paramètres d’agents qu’il a créés sont supprimés.
 
-## Stockage de fichiers
+## Stockage de fichiers [#file-storage]
 
 La page [Stockage de fichiers](file-storage.md) décrit l’ensemble de l’API.
 
@@ -91,7 +91,7 @@ La page [Stockage de fichiers](file-storage.md) décrit l’ensemble de l’API.
 | Noms de fichiers | Au plus 100 caractères ASCII, sans les caractères interdits par Windows dans les noms de fichiers. |
 | Disponibilité | Scripts de monde uniquement, avec l’autorisation File Storage accordée par le joueur. La création d’un fichier exige aussi Read User Files dans la version actuelle du jeu. |
 
-## Réseau
+## Réseau [#networking]
 
 La page [Échanges réseau](networking.md) explique comment la file d’attente et le regroupement par lots utilisent ces valeurs. Chaque copie chargée d’un contenu dispose de son propre budget.
 
@@ -102,11 +102,11 @@ La page [Échanges réseau](networking.md) explique comment la file d’attente 
 | Envoi en pointe | 32 Ko | Messages en attente jusqu’à la reconstitution de la réserve |
 | File d’attente | 256 Ko | Nouveaux messages écartés sans erreur |
 
-## Coût au démarrage
+## Coût au démarrage [#startup-cost]
 
 Lors de la première compilation sur une machine, le CCK télécharge le SDK .NET, le SDK WASI et le module WASM du CCK dans le dossier des outils de compilation de CVR. Les compilations suivantes les réutilisent. Le jeu suit un principe similaire. Au premier chargement du contenu, il compile le module et met le résultat en cache. Les chargements suivants utilisent ce cache, ce qui les accélère considérablement.
 
-## Respect des limites
+## Respect des limites [#staying-inside-the-limits]
 
 | À éviter | Pourquoi et comment faire |
 | --- | --- |
@@ -116,6 +116,6 @@ Lors de la première compilation sur une machine, le CCK télécharge le SDK .NE
 | L’interrogation de chaque joueur à chaque image | Tenez une liste des joueurs à jour à partir de `OnPlayerJoined` et `OnPlayerLeft`. |
 | L’envoi de l’état à chaque image | Envoyez uniquement les changements d’état et limitez la taille des messages fréquents. |
 
-## Voir aussi
+## Voir aussi [#related]
 
 La page [Performances](performance.md) explique comment respecter le budget de calcul. La page [Cycle de vie à l’exécution](runtime-lifecycle.md) indique quels appels y puisent et la page [Erreurs de compilation et débogage](errors-and-debugging.md) présente les messages que ces limites produisent dans le journal.

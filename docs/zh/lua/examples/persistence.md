@@ -9,11 +9,11 @@ sourceHash: "d7ad74bd9d82"
 
 数据保存在各玩家自己的电脑上，按玩家和世界分别存储，因此每位玩家都有自己的存档，也可以自行删除或修改存档。
 
-## 配置
+## 配置 [#setup]
 
 在世界中的任意 GameObject 上添加 `CVR Lua ClientBehaviour`，使用下方代码创建 CVR Lua Script，并将脚本拖入 Script Asset 字段。脚本无需设置 Bound Objects。
 
-## 存档读写
+## 存档读写 [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -88,7 +88,7 @@ function Start()
 end
 ```
 
-## 实现原理
+## 实现原理 [#how-it-works]
 
 脚本无需调用保存函数，API 并未提供此类函数。`Set*` 会修改内存中的存储区，游戏会自动将发生变化的存储区写入磁盘，两次定期写入至少相隔 30 秒，卸载世界时也会写入。`SetTable` 保存的是 `PLAYERS` 的副本，因此修改表后，需要再次调用 `SaveGame()`。
 
@@ -96,11 +96,11 @@ end
 
 `SetTable` 会丢弃无法存储的值，例如函数和 userdata，因此 `PLAYERS` 中只应存放数值、字符串、布尔值和表。
 
-## 测试
+## 测试 [#test-it]
 
 加入世界后，查看主菜单中的 Lua 控制台，其中会输出两个存储区的路径和大小。首次访问时会创建存档。离开世界后，游戏会写入存档。再次加入时，脚本会找到版本号并加载 `PLAYERS`，无需重新创建。打开输出路径下的 `public.json` 即可查看以明文保存的设置。要重新测试首次访问的情况，可在关闭游戏后删除该路径下对应世界的文件夹。
 
-## 读取其他资源的公共存储区
+## 读取其他资源的公共存储区 [#reading-another-assets-public-bin]
 
 其他内容的公共存储区也可以访问，但仅限读取。具体用法见[只读公共存储区](../api/storage#read-only-public-bin)。
 

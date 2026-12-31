@@ -13,7 +13,7 @@ Los huesos y rastreadores siempre corresponden al jugador cuyo cliente ejecuta `
 
 Los puntos de acoplamiento pueden estar en el avatar local, en un prop o en el mundo. El juego elimina los puntos de acoplamiento de los avatares remotos en el cliente local, por lo que no es posible acoplar objetos a ellos. El objeto acoplado sigue su destino al final del fotograma, después de la IK y la animación, para ajustarse a la pose final.
 
-## Campos
+## Campos [#fields]
 
 | Campo | Tipo | Descripción |
 |-------|------|-------------|
@@ -41,7 +41,7 @@ Si se marcan varios tipos, un punto de acoplamiento que esté al alcance tiene p
 
 Los huesos válidos de `BoneType` son `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` y `Root` (la transformación raíz del avatar).
 
-## Acoplamiento y desacoplamiento
+## Acoplamiento y desacoplamiento [#attaching-and-releasing]
 
 Se puede llamar a `Attach()` y `DeAttach()` desde un evento de Unity (una acción Method Call de [CVR Interactable](cvr-interactable) o un botón de interfaz) o desde eventos de animación con los nombres de función `Attach` y `DeAttach`, en un clip reproducido por un Animator del mismo GameObject. `Attach()` busca un destino en la siguiente actualización y no hace nada si no encuentra ninguno al alcance.
 
@@ -53,6 +53,6 @@ En la versión con soporte para scripts, un script de Lua puede llamar a `IsAtta
 
 On Attach y On DeAttach solo conservan las llamadas que permite el juego al cargar el contenido (véase [Componentes permitidos](/cck/allowed-components)).
 
-## Componentes relacionados
+## Componentes relacionados [#related]
 
 Véanse [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) y [CVR Snapping Point](cvr-snapping-point).

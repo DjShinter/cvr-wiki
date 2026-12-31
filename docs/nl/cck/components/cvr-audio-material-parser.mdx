@@ -9,7 +9,7 @@ Met de component CVR Audio Material Parser kunnen visuele effecten in een wereld
 
 <Badge text="Toegestaan voor werelden" variant="success" />
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Standaardwaarde | Beschrijving |
 |------|------|---------|-------------|
@@ -29,7 +29,7 @@ Met de component CVR Audio Material Parser kunnen visuele effecten in een wereld
 
 De standaardnamen beginnen met een kleine letter (`_leftSamples1`, `_rightSamples1`). De component slaat parameters met een lege naam over.
 
-## Gedrag
+## Gedrag [#behaviour]
 
 Elk frame neemt het spel 4096 samples per kanaal en verdeelt die op volgorde over vier arrays van elk `fragmentSize` floats (`L1`..`L4`, `R1`..`R4`). Houd `fragmentSize` op maximaal `1024`. Bij een grotere waarde probeert het spel buiten de 4096 samples te kopiëren. Elk frame verschijnt dan een uitzondering in het logbestand en de latere arrays, waaronder alle arrays van het rechterkanaal, ontvangen geen gegevens. Boven 4096 ontvangt geen enkele array gegevens. Bij een kleinere waarde gebruikt het spel alleen de eerste `fragmentSize * 4` samples per kanaal.
 
@@ -37,6 +37,6 @@ Bij afzonderlijke audiobronnen neemt de component voor de losse parameters het g
 
 Declareer elke array in de shader als uniform met de betreffende lengte, bijvoorbeeld `float _leftSamples1[1024];` voor de standaardlengte. Elke client berekent de waarden op basis van de eigen kopie van het geluid.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) en [CVR Video Player](cvr-video-player).

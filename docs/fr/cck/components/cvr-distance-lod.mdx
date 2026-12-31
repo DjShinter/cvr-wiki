@@ -10,14 +10,14 @@ Le composant CVR Distance LOD active des GameObjects lorsque la distance au joue
 
 <Badge text="Autorisé pour les mondes" variant="success" />
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 |---|---|---|---|
 | `distance3D` | `bool` | `false` | Si ce réglage est activé, le composant mesure la distance en 3D. Sinon, il projette les deux positions sur le plan perpendiculaire au vecteur vertical du joueur local et mesure la distance en 2D, ce qui exclut les différences de hauteur. |
 | `Groups` | `List<CVRDistanceLodGroup>` | vide | Plages de distances. |
 
-### CVRDistanceLodGroup
+### CVRDistanceLodGroup [#cvrdistancelodgroup]
 
 | Nom | Type | Description |
 |---|---|---|
@@ -29,14 +29,14 @@ Le GameObject d’un groupe est actif lorsque la distance mesurée est `>= MinDi
 
 La distance est mesurée depuis le GameObject qui porte le composant CVR Distance LOD et cette même mesure est utilisée pour tous les groupes. Pour activer ou désactiver des objets répartis à différents endroits en fonction de leur distance respective, attribuez un composant CVR Distance LOD à chacun. Évitez d’inscrire le GameObject du composant ou l’un de ses parents dans un groupe. Si la plage de distances entraîne sa désactivation, le composant cesse lui aussi de fonctionner et de vérifier la distance. L’objet reste alors inactif jusqu’à ce qu’un autre mécanisme le réactive.
 
-## Fréquence de mise à jour
+## Fréquence de mise à jour [#update-cadence]
 
 La distance est vérifiée au démarrage du composant, puis une fois par seconde tant qu’il est activé, ainsi qu’à chaque téléportation du joueur local. Lorsque le joueur franchit une borne de la plage en marchant, le changement peut donc prendre jusqu’à une seconde avant d’être visible. Le client de chaque joueur mesure la distance propre à ce joueur, de sorte que les objets actifs peuvent différer d’un joueur à l’autre.
 
-## Gizmos
+## Gizmos [#gizmos]
 
 Lorsque l’objet est sélectionné, le composant dessine pour chaque groupe une sphère filaire de rayon `MaxDistance`. Les trois premières sphères sont respectivement vertes, jaunes et rouges, les suivantes blanches. Si `distance3D` est désactivé, les sphères sont aplaties pour former des cercles.
 
-## Composants associés
+## Composants associés [#related]
 
 Consultez aussi [CVR Distance Constrain](cvr-distance-constrain) et [CVR Movement Parent](cvr-movement-parent).

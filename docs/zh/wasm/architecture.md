@@ -8,7 +8,7 @@ sourceHash: "a2be016b7f87"
 
 构建世界、道具或 avatar 时，CCK 会将其中的所有脚本编译到同一个 WebAssembly 模块，游戏会在内容旁的沙箱中运行该模块。本页介绍脚本之间可以共享哪些数据、可以访问哪些对象、对象引用与常规 Unity 的行为有何不同、一次调用能执行多久，以及代码抛出异常时游戏如何处理。
 
-## 每份内容一个模块
+## 每份内容一个模块 [#one-module-per-content]
 
 世界、道具或 avatar 的每个已加载副本都有独立运行的模块副本。
 
@@ -24,7 +24,7 @@ sourceHash: "a2be016b7f87"
 
 每个客户端独立运行模块副本，因此 `Start` 会在每个客户端上各执行一次，不同客户端的随机数可能不同，字段的修改也只发生在执行代码的客户端上。确定由哪个客户端担任权威端（见[运行时生命周期](runtime-lifecycle.md#who-runs-your-code)），再通过[网络通信](networking.md)通知其他客户端。
 
-## 脚本的访问范围
+## 脚本的访问范围 [#what-a-script-can-reach]
 
 调用能否生效由三项规则决定。
 
@@ -34,7 +34,7 @@ sourceHash: "a2be016b7f87"
 
 当前游戏版本中的 avatar 脚本是特殊情况，凡是执行所有权检查的成员均会抛出异常，其中包括几乎所有 Unity 成员。见 [avatar 脚本](permissions.md#avatar-scripts)。
 
-### 仅限世界脚本调用的接口
+### 仅限世界脚本调用的接口 [#what-only-world-scripts-can-call]
 
 | 类别 | 成员 |
 | --- | --- |
@@ -48,7 +48,7 @@ sourceHash: "a2be016b7f87"
 
 在道具或 avatar 中调用仅限世界的接口时，返回的是默认值，如 `0`、`false`、零向量或 `null`。如果接口返回对象，得到的对象引用并非 `null`，但没有指向可用的目标，第一次对它发起调用就可能失败或作用于错误的对象。使用 `#if CVR_SCRIPTING_CONTEXT_WORLD` 将这类调用排除在道具和 avatar 的构建之外（见[编写 WASM 脚本](authoring.md#compile-defines)），不要依赖返回值来判断调用是否有效。
 
-## 对象引用采用句柄
+## 对象引用采用句柄 [#object-references-are-handles]
 
 脚本中的 `GameObject`、`Transform`、`Player` 等游戏对象实际上是一个小型句柄，游戏会在每次调用时根据句柄查找对象。这带来三项影响。
 
@@ -90,13 +90,13 @@ public partial class LastPresser : WasmBehaviour
 }
 ```
 
-## 单线程与逐次调用
+## 单线程与逐次调用 [#one-thread-one-call-at-a-time]
 
 游戏在 Unity 主线程上逐次调用模块，模块自身没有线程。因此无需使用锁，但也无法在一次调用内等待。`StartCoroutine`、`Invoke` 和 `InvokeRepeating` 均不存在，无法通过编译。如果 `async` 方法在某个 `await` 处需要等待，之后也没有机制让它恢复执行，因为游戏只在发送事件时运行模块。可在 `Update` 中自设计时器，将工作分摊到多个帧中执行。
 
 每次调用绑定接口时都会检查当前是否处于主线程，否则会抛出 `InvalidOperationException`，消息为 `<member> must be called from the main thread.`。正常的事件代码不会遇到这种情况。
 
-## 时间预算
+## 时间预算 [#the-time-budget]
 
 游戏每次调用模块都有时间限制，例如对所有脚本执行一次 `Update` 或发送一次触发器事件。时长上限由随时间补充的预算决定。
 
@@ -111,7 +111,7 @@ public partial class LastPresser : WasmBehaviour
 
 调用超出时限时，游戏会立即中断执行。此后的任何代码均不会执行，包括 `catch` 和 `finally`，而此次调用中尚未轮到的脚本也会错过该次执行机会。游戏会记录 `TrapException` 并继续发送事件，但代码执行途中被中断的模块无法恢复。之后对该内容的每次调用都会立即失败并再次抛出 `TrapException`，因此必须重新加载内容，其中的脚本才能再次执行。应将时限视为不可逾越的上限，超时的后果远不止跳过一帧。如果游戏在创建脚本并应用 Inspector 字段值时超出时限，还会停止发送事件（见下文）。
 
-## 脚本抛出异常时的行为
+## 脚本抛出异常时的行为 [#when-your-script-throws]
 
 未被捕获的异常如何处理，取决于抛出异常的位置。
 
@@ -152,10 +152,10 @@ public partial class SafeCall : WasmBehaviour
 
 若要主动停止模块，可调用 `CVR.CVRUtils.CrashVM()`。游戏会记录 `Purposely crashing the WasmVM.`，之后不再向该内容发送事件。该类只存在于模块中，Unity 编辑器中没有这个类，因此应将调用放在 `#if CVR_SCRIPTING_ENVIRONMENT` 内。
 
-## 反射默认关闭
+## 反射默认关闭 [#reflection-is-off]
 
 CCK 构建模块时会移除反射元数据，以减小模块体积。在运行时按名称查找类型或成员的代码，例如 `Type.GetType`、`GetMethod` 或 `Activator.CreateInstance`，均无法使用。改用 `switch` 或委托表，也可以在项目描述符中启用 Enable Reflection，但模块体积会大幅增加（见[构建流程](build-pipeline.md#project-descriptor)）。
 
-## 相关页面
+## 相关页面 [#related]
 
 [运行时生命周期](runtime-lifecycle.md)介绍脚本各部分的执行时机，[权限与访问控制](permissions.md)介绍所有权规则，[事件](events.md)列出所有可接收的事件，[限制](limits.md)列出时间、存储和网络通信方面的具体限额。

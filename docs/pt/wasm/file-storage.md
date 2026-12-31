@@ -8,7 +8,7 @@ sourceHash: "1fc588844907"
 
 A API `FileStorage` permite que um script de mundo salve arquivos no computador do jogador e os leia em uma visita posterior, por exemplo, para recuperar partidas salvas, configurações ou recordes. Funciona apenas em scripts de mundo, com a permissão do jogador e dentro da cota que ele escolheu. Cada jogador tem uma cópia dos arquivos no próprio computador. Como os dados não são compartilhados nem sincronizados, use [Rede](networking.md) para enviar aos demais jogadores as informações de que precisam.
 
-## Requisitos de uso
+## Requisitos de uso [#before-you-can-use-it]
 
 O script precisa ser de um mundo. Em props e avatares, as chamadas a `FileStorage` compilam mas não têm efeito: `FileExists` retorna `false`, `ReadFile` retorna um arquivo vazio, `GetFiles` retorna um array vazio, as consultas de tamanho retornam 0 e as gravações são descartadas, tudo sem lançar exceções.
 
@@ -16,7 +16,7 @@ O jogador também precisa autorizar o armazenamento de arquivos. Até que isso a
 
 Na build atual do jogo, solicite também `FileStorageReadRawFiles`. Sem essa permissão, não é possível criar um arquivo: a primeira chamada a `WriteFile` com um nome novo lança `ArgumentNullException`. Para ler e sobrescrever arquivos existentes, basta `FileStorageApiAllowed`. Consulte os detalhes em [Diferenças na build atual do jogo](#differences-in-the-current-game-build).
 
-## API
+## API [#api]
 
 Todos os membros de `WasmScripting.FileStorage` são estáticos. Os nomes dos arquivos são strings e o conteúdo é uma sequência de bytes, com formato à escolha do criador do script.
 
@@ -38,7 +38,7 @@ O tipo `CVRFile` tem dois membros, `Bytes` e `int Length`. No jogo, `Bytes` é u
 
 Os tipos de exceção citados nesta página são os que o jogo identifica no log. O script os captura como `Exception`, e `e.GetBaseException().Message` fornece a mensagem do jogo (consulte [Erros de compilação e depuração de scripts WASM](errors-and-debugging.md#exceptions-in-your-script) para entender o motivo). Envolva o código de armazenamento em `try`/`catch`.
 
-## Cota de armazenamento
+## Cota de armazenamento [#the-quota]
 
 A cota corresponde ao valor de `FileStorageStorageLimit` que o jogador salvou para o mundo, ou seja, o valor selecionado no controle deslizante ao responder à solicitação. É de 4 MB se o jogador manteve o padrão da solicitação e de 0 se nunca respondeu. `GetTotalCapacity()` retorna a cota e `GetTotalSize()` retorna o total em uso.
 
@@ -52,7 +52,7 @@ Cada arquivo salvo ocupa na cota o seu tamanho em disco, que corresponde aos dad
 
 Para obter mais espaço, solicite novamente a permissão com um valor maior de `FileStorageStorageLimit` (um dos valores do controle deslizante) ou indique ao jogador a página Permissions do mundo no menu principal, onde ele mesmo pode aumentar a cota.
 
-## Nomes de arquivos
+## Nomes de arquivos [#file-names]
 
 O script identifica cada arquivo pelo nome, que o jogo transforma em um hash usado como nome do arquivo em disco. O armazenamento reúne todos os nomes em um único nível, sem subpastas. Para agrupar arquivos, use o próprio nome, como em `slot1-progress.bin`.
 
@@ -64,13 +64,13 @@ O script identifica cada arquivo pelo nome, que o jogo transforma em um hash usa
 | Use nomes de até 100 caracteres | Nomes maiores são truncados em 101 caracteres. A partir do momento em que existe um arquivo com nome de 101 caracteres, `GetFiles` lança uma exceção. |
 | Os nomes diferenciam maiúsculas de minúsculas | `Save.bin` e `save.bin` são dois arquivos distintos. |
 
-## Leitura dos arquivos do jogador
+## Leitura dos arquivos do jogador [#reading-the-players-own-files]
 
 Com `FileStorageReadRawFiles` (Read User Files na solicitação de permissão), `ReadFile` também localiza pelo nome os arquivos que o jogador copiou para a pasta `LocalStorage` do mundo e retorna o conteúdo tal como está no disco. Esses arquivos não ocupam espaço na cota. Dessa forma, um mundo pode carregar conteúdo fornecido pelo jogador, como as ROMs de um emulador. Um arquivo salvo pelo script com o mesmo nome tem prioridade sobre o arquivo do jogador.
 
 `GetFiles` lista os arquivos do jogador independentemente de ele ter autorizado Read User Files. A permissão é necessária apenas para a leitura. A solicitação informa ao jogador que os mundos não podem modificar esses arquivos, mas, na build atual do jogo, uma chamada a `DeleteFile` com esse nome apaga o arquivo do jogador se Read User Files estiver autorizada. Evite alterar esses arquivos. Uma chamada a `RenameFile` salva uma cópia com o novo nome, depois lança uma exceção e mantém o arquivo do jogador. Uma chamada a `WriteFile` com o mesmo nome cria um arquivo salvo que passa a ocultar o arquivo do jogador.
 
-## Diferenças na build atual do jogo
+## Diferenças na build atual do jogo [#differences-in-the-current-game-build]
 
 O código de armazenamento do jogo na build 27800895 da branch public-scripting é mais antigo que a versão do CCK 4.0.3-Preview.2-WASM, e o modo de teste no editor do Unity usa a versão do CCK. Um script que salva arquivos normalmente no editor ainda pode falhar no jogo, então escreva o código de acordo com a coluna da build do jogo.
 
@@ -95,13 +95,13 @@ O código de armazenamento do jogo na build 27800895 da branch public-scripting 
 
 Até que uma build do jogo incorpore o código mais recente, solicite `FileStorageReadRawFiles` junto com `FileStorageApiAllowed`, use nomes curtos com caracteres ASCII, chame `FileExists` antes de `ReadFile`, `GetFileSize` ou `DeleteFile` (uma única chamada a `FileExists` também cria a pasta necessária para `GetTotalSize`) e verifique os dois sinalizadores antes de criar um arquivo. Para alterar um trecho do arquivo, regrave o arquivo inteiro com `WriteFile(name, bytes)` em vez de gravar a partir de um deslocamento. Para acrescentar dados, crie o arquivo com `WriteFile(name, bytes)` e use `WriteFile(name, bytes, GetFileSize(name))` somente quando ele já existir. Isso funciona na build do jogo porque qualquer deslocamento maior que 0 acrescenta os dados ao fim.
 
-## Gravação segura
+## Gravação segura [#saving-safely]
 
 Uma gravação completa usa um arquivo temporário que depois substitui o arquivo anterior. Na build atual do jogo, o arquivo antigo é apagado primeiro e a substituição ocorre mesmo quando a gravação falha antes de terminar (por exemplo, quando o disco está cheio). Assim, uma falha de gravação pode deixar um arquivo incompleto. Se a verificação da cota falhar, a chamada lança uma exceção antes de modificar qualquer arquivo. Se for importante preservar os dados salvos, mantenha duas cópias e alterne as gravações entre elas, como no exemplo abaixo, e inclua um número de versão nos dados para identificar arquivos danificados ou desatualizados.
 
 O jogo mascara cada arquivo com uma chave aleatória armazenada no próprio arquivo. A solicitação de permissão informa que os dados são criptografados, mas essa técnica apenas dificulta uma leitura casual. Qualquer jogador pode ler ou editar os próprios arquivos salvos. Mantenha informações sigilosas fora do armazenamento e valide todos os valores carregados, pois o jogador pode alterá-los.
 
-## Exemplo
+## Exemplo [#example]
 
 Este script de mundo mantém dois slots de salvamento, alterna as gravações entre eles e carrega o mais recente que contém dados válidos. Chame `Save` a partir de um botão ou de outro trecho do script após uma alteração.
 
@@ -221,7 +221,7 @@ public partial class TwoSlotSave : WasmBehaviour
 
 [BufferWriter e BufferReader](api/buffer-reader-writer.md) facilitam o empacotamento dos bytes, como neste exemplo. O [exemplo de bloco de notas com armazenamento de arquivos](examples/05-file-storage-notepad.md) salva texto, e [Permissões de mundo](world-permissions.md#complete-example) apresenta um exemplo de salvamento de configurações que continua funcionando quando o jogador recusa a permissão de armazenamento.
 
-## Localização dos arquivos
+## Localização dos arquivos [#where-the-files-are]
 
 Cada mundo recebe uma pasta própria, com sua própria cota e seu próprio conjunto de nomes de arquivos.
 
@@ -232,6 +232,6 @@ Cada mundo recebe uma pasta própria, com sua própria cota e seu próprio conju
 
 O botão Open Storage Folder na página de permissões do mundo abre a pasta. Os arquivos salvos recebem o nome `<hash>.wasmdata`, o que impede identificá-los pelo nome. Os arquivos que o jogador coloca na pasta mantêm o nome original. Uma sessão de Build & Test usa um ID de mundo próprio, diferente do ID do mundo publicado. Para reiniciar o armazenamento durante um teste, saia do mundo, apague a pasta `LocalStorage` e carregue o mundo novamente. Apague também o arquivo `WasmPermissions.json` que fica ao lado da pasta para que a solicitação de permissão volte a aparecer.
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 [Permissões de mundo](world-permissions.md) explica como solicitar armazenamento e definir a cota, [Limites](limits.md) reúne todos os limites e [Permissões](permissions.md) explica o que um script pode acessar fora do armazenamento.

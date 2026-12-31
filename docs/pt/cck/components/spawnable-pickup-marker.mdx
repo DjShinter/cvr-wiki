@@ -10,19 +10,19 @@ O Spawnable Pickup Marker marca um local no mundo onde os jogadores podem visual
 
 <Badge text="Permitido em mundos" variant="success" /> <Badge text="Obsoleto" variant="caution" />
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Descrição |
 | --- | --- | --- |
 | `spawnableGuid` | `string` | GUID do prop a exibir. |
 
-## Obsolescência e conversão
+## Obsolescência e conversão [#deprecation]
 
 O componente fica oculto no menu Add Component, mas os marcadores existentes ainda aparecem no Inspector.
 
 O Inspector exibe a mensagem "This component is deprecated. Use CVRContentPlacard instead." junto com o botão Convert to CVRContentPlacard. O botão adiciona um `CVRContentPlacard` ao mesmo GameObject (ou reutiliza um que já exista), define `contentType` como `Prop`, copia o GUID e remove o marcador. A conversão funciona com vários objetos selecionados e permite desfazer a operação, de modo que é possível converter uma fileira inteira de pedestais de uma só vez. O Inspector também indica se o GUID está vazio ("GUID is empty") ou se não é possível interpretá-lo ("Invalid GUID").
 
-## Comportamento em tempo de execução
+## Comportamento em tempo de execução [#runtime-behaviour]
 
 Ao carregar o mundo, o jogo adiciona ao GameObject do marcador um [CVR Content Placard](cvr-content-placard) configurado para exibir o prop com o GUID do marcador. Os jogadores passam a ver e usar um cartão de conteúdo. Os métodos do marcador, que ainda podem ser chamados por Unity Events, atuam sobre esse cartão:
 
@@ -34,6 +34,6 @@ Ao carregar o mundo, o jogo adiciona ao GameObject do marcador um [CVR Content P
 
 No editor, o marcador aparece como o contorno magenta de um pedestal em wireframe.
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 O [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) é a versão para avatares e está obsoleto da mesma forma. O prop em si é um [CVR Spawnable](cvr-spawnable).

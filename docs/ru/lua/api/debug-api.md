@@ -14,13 +14,13 @@ sourceHash: "384fd560a15c"
 
 Вызов метода отрисовки в любом другом месте, например в `Update`, вызывает ошибку `Invalid attempt to use RuntimeGizmos outside of the designated gizmos callback context.` и останавливает скрипт.
 
-## DebugAPI
+## DebugAPI [#debugapi]
 
 | Свойство | Описание |
 | --- | --- |
 | `RuntimeGizmos` | Объект для отрисовки гизмо, описанный ниже. |
 
-## RuntimeGizmos
+## RuntimeGizmos [#runtimegizmos]
 
 ### Свойства [#properties]
 

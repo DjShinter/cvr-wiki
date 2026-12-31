@@ -13,7 +13,7 @@ Os ossos e rastreadores são sempre os do jogador cujo cliente executa `Attach()
 
 Os pontos de encaixe podem estar no avatar local, em um prop ou no mundo. O jogo remove os pontos de encaixe dos avatares dos outros jogadores no cliente local, impossibilitando o encaixe nesses pontos. O objeto encaixado acompanha o alvo no fim de cada quadro, após a IK e a animação, de forma que fica alinhado à pose final.
 
-## Campos
+## Campos [#fields]
 
 | Campo | Tipo | Descrição |
 |-------|------|-------------|
@@ -41,7 +41,7 @@ Quando vários tipos estão selecionados, um ponto de encaixe dentro do alcance 
 
 Os ossos válidos em `BoneType` são `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` e `Root` (o transform raiz do avatar).
 
-## Encaixe e soltura
+## Encaixe e soltura [#attaching-and-releasing]
 
 Chame `Attach()` e `DeAttach()` por meio de um evento do Unity (uma ação Method Call do [CVR Interactable](cvr-interactable) ou um botão de interface) ou de eventos de animação com os nomes de função `Attach` e `DeAttach`, em um clipe reproduzido por um Animator no mesmo GameObject. `Attach()` procura um alvo na próxima atualização e não produz efeito se nenhum estiver dentro do alcance.
 
@@ -53,6 +53,6 @@ Na build com suporte a scripts, um script Lua pode chamar `IsAttached()` e `DeAt
 
 Ao carregar o conteúdo, o jogo mantém em On Attach e On DeAttach apenas as chamadas permitidas (consulte [Componentes permitidos](/cck/allowed-components)).
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 Consulte [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) e [CVR Snapping Point](cvr-snapping-point).

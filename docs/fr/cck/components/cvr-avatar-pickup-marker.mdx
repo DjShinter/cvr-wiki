@@ -9,19 +9,19 @@ Le composant CVR Avatar Pickup Marker indique un emplacement dans le monde où l
 
 <Badge text="Autorisé pour les mondes" variant="success" /> <Badge text="Obsolète" variant="caution" />
 
-## Statut
+## Statut [#status]
 
 Depuis CCK 4.0.2, le composant est masqué dans le menu Add Component et son Inspector affiche un avertissement d’obsolescence à côté du bouton Convert to CVRContentPlacard. Ce bouton ajoute un composant CVR Content Placard, ou réutilise celui qui se trouve déjà sur l’objet, avec le type de contenu Avatar et le même GUID, puis retire le marqueur. La conversion peut être annulée et fonctionne sur plusieurs objets sélectionnés à la fois.
 
 Les marqueurs déjà placés continuent de fonctionner. En jeu, chaque marqueur reçoit sur le même GameObject un composant CVR Content Placard qui correspond à son avatar. Les joueurs voient donc cette fiche et interagissent avec elle, et les méthodes du marqueur agissent sur celle-ci.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Description |
 |--------------|----------|-------------|
 | `avatarGuid` | `string` | GUID de l’avatar à présenter. |
 
-## Méthodes
+## Méthodes [#methods]
 
 | Nom | Description |
 |------|-------------|
@@ -33,6 +33,6 @@ Les marqueurs déjà placés continuent de fonctionner. En jeu, chaque marqueur 
 Lorsqu’elles sont appelées depuis des événements Unity, `ShowAvatarDetailsPage()` et `ChangeAvatar()` fonctionnent chacune au maximum une fois toutes les trois secondes. Cette limite est commune à toutes les fiches et à tous les marqueurs du monde.
 :::
 
-## Composants associés
+## Composants associés [#related]
 
 Voir [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) et [CVR Portal Marker](cvr-portal-marker).

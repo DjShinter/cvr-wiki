@@ -9,7 +9,7 @@ CVR Custom Render Texture Updater は [`Update()`](https://docs.unity3d.com/Scri
 
 <Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
 |-----------------------|-----------------------|-------------|
@@ -20,10 +20,10 @@ CVR Custom Render Texture Updater は [`Update()`](https://docs.unity3d.com/Scri
 
 表示する側のプレイヤーのコンテンツフィルターでアバターやプロップのカメラが禁止されている場合、そのプレイヤーのクライアントではこのコンポーネントが除去されます。
 
-## 複製されたレンダーテクスチャ
+## 複製されたレンダーテクスチャ [#copied-render-textures]
 
 アバターやプロップの読み込み時には、それぞれのコピーに専用の Custom Render Texture が複製されるため、同じアバターを使用している 2 人のプレイヤーがテクスチャを共有することはありません。更新用と初期化用のマテリアルも、レンダーテクスチャを参照している場合は個別に複製されます。その参照先には共有の元テクスチャではなく、個々のコピー専用のレンダーテクスチャが設定されます。Realtime に設定したテクスチャは OnDemand に切り替わり、アバターやプロップのルートがアクティブな間、ゲームがテクスチャ自身の Update Period の設定に従って更新します。ルートが非アクティブな間は更新も止まります。その後、スクリプトからコピーの `updateMode` や `updatePeriod` を変更しても、この更新処理の停止や間隔の変更はできません。
 
-## 関連ページ
+## 関連ページ [#related]
 
 [CVR Blitter](cvr-blitter) と [CVR Global Shader Updater](cvr-global-shader-updater) も参照できます。

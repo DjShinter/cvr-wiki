@@ -11,7 +11,7 @@ Ang CVR Spawnable Trigger ay isang trigger volume na nagbabago ng sync value ng 
 
 Kailangan ng trigger ng CVR Spawnable sa parehong GameObject o sa isang parent nito, at pinipili nito ang mga sync value ayon sa index sa listahang `syncValues` ng spawnable.
 
-## Mga field
+## Mga field [#fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
 |---|---|---|---|
@@ -27,7 +27,7 @@ Kailangan ng trigger ng CVR Spawnable sa parehong GameObject o sa isang parent n
 | `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | walang laman | Advanced mode, mga task na tumatakbo kada frame habang nasa loob ang pointer. |
 | `sampleDirection` | `SampleDirection` | `XPositive` | Axis na ginagamit ng mga task na `SetFromPosition` habang nasa loob ang pointer. Mga opsyon ang `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` at `ZNegative`. |
 
-### Mga task sa pagpasok at paglabas ng pointer
+### Mga task sa pagpasok at paglabas ng pointer [#enter-and-exit-tasks]
 
 | Pangalan | Uri | Default | Paglalarawan |
 |---|---|---|---|
@@ -37,7 +37,7 @@ Kailangan ng trigger ng CVR Spawnable sa parehong GameObject o sa isang parent n
 | `holdTime` | `float` | `0` | Tagal sa segundo na dapat manatili ang pointer bago tumakbo ang task. |
 | `updateMethod` | `UpdateMethod` | `Override` | Itinatakda ng `Override` (1) ang value, idinaragdag ng `Add` (2) o ibinabawas ng `Subtract` (3) ang `settingValue`, pinagpapalit ng `Toggle` (4) ang `0` at `settingValue`, at kinokopya ng `SetFromPointer` (5) ang `value` ng pointer. |
 
-### Mga task habang nasa loob ang pointer
+### Mga task habang nasa loob ang pointer [#stay-tasks]
 
 | Pangalan | Uri | Default | Paglalarawan |
 |---|---|---|---|
@@ -46,7 +46,7 @@ Kailangan ng trigger ng CVR Spawnable sa parehong GameObject o sa isang parent n
 | `maxValue` | `float` | `1` | Mataas na hangganan para sa `SetFromPosition`. |
 | `updateMethod` | `UpdateMethod` | `SetFromPosition` | Ini-interpolate ng `SetFromPosition` (1) ang value sa pagitan ng minimum at maximum ayon sa posisyon ng pointer sa direksiyong `sampleDirection`. Binabago ng `Add` (2) at `Subtract` (3) ang value nang katumbas ng `minValue` kada segundo. Nakabatay sa lapit ng pointer ang `SetFromDistance` (4), at kinokopya ng `SetFromPointer` (5) ang `value` ng pointer. |
 
-## Pag-andar ng component
+## Pag-andar ng component [#behaviour]
 
 Isang beses binabasa ng laro ang hugis ng trigger sa pagsisimula nito. Kung may collider sa GameObject, ginagamit ng trigger ang hugis ng collider at dini-disable ang collider maliban kung maaaring kailanganin ito ng ibang component sa GameObject (tingnan ang [Mga hugis](/cck/components/cvr-pointer#shapes)). Kung walang collider, ginagamit ang box na tinutukoy ng `areaOffset` at `areaSize`. Mula noon, lalabas na naka-disable sa laro ang mismong component, kaya i-enable o i-disable ang GameObject para paganahin o patayin ang trigger, gaya ng paliwanag sa [CVR Pointer](/cck/components/cvr-pointer#switching-pointers-and-triggers-on-and-off).
 
@@ -56,7 +56,7 @@ Kinakansela ang task sa pagpasok ng pointer na may `holdTime` kung lumabas ang p
 
 Kung walang filter, anumang pointer ang makapagpapagana sa trigger, kasama ang mga pointer na idinaragdag ng laro sa bawat avatar at ang mga pointer sa mismong prop, na palaging tinatanggap ng spawnable trigger. Kasama ang bawat aktibong pointer at trigger sa limitasyong 64 bawat prop. Tingnan ang [CVR Pointer](/cck/components/cvr-pointer) para sa mga awtomatikong pointer ng avatar, mga limitasyon at mga setup na tumigil sa paggana nang palitan ng sistemang ito ang mga Unity collider sa 2026r181.
 
-## Client na nagbabago ng value
+## Client na nagbabago ng value [#which-client-changes-the-value]
 
 Binabago ng task ang sync value sa isang client, saka ipinapadala sa lahat ang bagong value sa pamamagitan ng pag-sync ng prop. Para hindi ilapat ng bawat client ang iisang pagdikit ng pointer, inilalapat lamang ng client ang task kapag malamang na ito ang may kontrol sa prop.
 
@@ -71,6 +71,6 @@ Kung tila walang epekto ang trigger sa pagsubok, suriin muna ang talahanayang it
 
 Kapag napili ang trigger sa editor, iginuguhit ang box nito sa kulay cyan (o sphere kung puro `SetFromDistance` ang mga task habang nasa loob ang pointer), na may mga arrow para sa direksiyon ng pag-sample.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tingnan din ang [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) at [CVR Pointer](cvr-pointer).

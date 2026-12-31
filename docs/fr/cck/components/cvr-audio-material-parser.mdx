@@ -9,7 +9,7 @@ Le composant CVR Audio Material Parser permet de créer des effets visuels dans 
 
 <Badge text="Autorisé pour les mondes" variant="success" />
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 |------|------|---------|-------------|
@@ -29,7 +29,7 @@ Le composant CVR Audio Material Parser permet de créer des effets visuels dans 
 
 Les noms par défaut commencent par une minuscule après le trait de soulignement (`_leftSamples1`, `_rightSamples1`). Les paramètres dont le nom est laissé vide sont ignorés.
 
-## Comportement
+## Comportement [#behaviour]
 
 À chaque image, le jeu échantillonne 4096 valeurs par canal et les répartit en quatre tableaux consécutifs de `fragmentSize` flottants (`L1`..`L4`, `R1`..`R4`). Maintenez `fragmentSize` à `1024` au maximum. Une valeur plus grande entraîne un dépassement des 4096 échantillons lors de la copie : une exception est consignée à chaque image et les derniers tableaux, dont l’ensemble du canal droit, ne reçoivent jamais de données (au-delà de 4096, aucun tableau n’en reçoit). Avec une valeur plus petite, seuls les `fragmentSize * 4` premiers échantillons de chaque canal sont utilisés.
 
@@ -37,6 +37,6 @@ Avec des sources séparées, les paramètres scalaires sont calculés en prenant
 
 Dans le shader, déclarez chaque tableau en tant que variable uniforme de cette longueur, par exemple `float _leftSamples1[1024];` pour la taille par défaut. Chaque client calcule les valeurs à partir de sa propre copie du son.
 
-## Composants associés
+## Composants associés [#related]
 
 Voir [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) et [CVR Video Player](cvr-video-player).

@@ -11,7 +11,7 @@ Chaque prop possède à sa racine un composant CVR Spawnable. Celui-ci définit 
 
 La restriction indiquée dans le badge peut surprendre pour un composant de prop. Le jeu conserve systématiquement le composant à la racine du prop, car il décrit le contenu. La liste d’autorisation concerne uniquement les composants `CVRSpawnable` supplémentaires, que le jeu accepte dans les mondes pour les props intégrés et retire ailleurs. Lors de l’ajout du composant, le CCK ajoute aussi un composant [CVR Asset Info](cvr-asset-info) de type `Spawnable` s’il est absent.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ La restriction indiquée dans le badge peut surprendre pour un composant de prop
 | `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Champ masqué. `StandaloneSpawnable` (`0`) ou `WorldSpawnable` (`1`) pour un prop intégré à un monde. |
 | `preGeneratedInstanceId` | `string` | vide | Champ masqué. Identifiant d’instance fixe utilisé par les props intégrés aux mondes. |
 
-## Budget de synchronisation
+## Budget de synchronisation [#sync-budget]
 
 L’Inspector du CCK autorise au total 40 valeurs synchronisées. Une valeur occupe un emplacement et chaque axe synchronisé d’une synchronisation secondaire compte pour `precision / 4`, soit 1 pour `Full`, 0,5 pour `Half` et 0,25 pour `Quarter`. Le total des synchronisations secondaires est arrondi à l’entier supérieur. Les boutons d’ajout disparaissent lorsque le total général dépasse 39. Une précision réduite permet donc de synchroniser davantage d’axes avec le même budget.
 
@@ -31,7 +31,7 @@ Le jeu applique le même budget en octets, soit 160 octets par prop. Une valeur 
 
 Une liste de plus de 160 entrées est ignorée dans son intégralité au chargement du prop, y compris les entrées qui auraient tenu dans le budget. Le journal affiche alors `A spawnable carries <n> sync values, more than the 160 that can sync. All of them were dropped` (ou le message équivalent pour les synchronisations secondaires). Une synchronisation secondaire dont la précision est invalide est ignorée et le journal indique cette précision.
 
-## Valeurs synchronisées
+## Valeurs synchronisées [#sync-values]
 
 Chaque entrée de `syncValues` est de type `CVRSpawnableValue`.
 
@@ -60,7 +60,7 @@ Les sources temporelles et les sources `Spawner*` sont évaluées uniquement par
 
 Une valeur synchronisée est modifiée sur le client à l’origine de la modification (par un déclencheur, un élément interactif, un flux de paramètres, une des sources précédentes ou un script Lua). La synchronisation du prop transmet ensuite la nouvelle valeur aux autres joueurs. Tant qu’un autre client modifie la même valeur, le client local suit celle qu’il reçoit et ignore ses propres modifications automatiques provenant des déclencheurs, des flux de paramètres, des sources précédentes, de Lua et des actions interactives qui ne résultent pas d’une commande du joueur local.
 
-## Synchronisations secondaires
+## Synchronisations secondaires [#sub-syncs]
 
 Chaque entrée de `subSyncs` est de type `CVRSpawnableSubSync`.
 
@@ -75,15 +75,15 @@ Lorsque le prop est sélectionné, le gizmo représente la limite de chaque sync
 
 La position et la rotation de la racine du prop sont toujours synchronisées. Un composant [CVR Pickup Object](cvr-pickup-object) ou [CVR Attachment](cvr-attachment) synchronise l’identité du joueur qui tient l’objet uniquement s’il se trouve à la racine ou sur un Transform soumis à une synchronisation secondaire.
 
-## Chargement du prop
+## Chargement du prop [#when-the-prop-loads]
 
 Le jeu ajoute un composant [CVR Shared Physics Controller](cvr-shared-physics-controller) s’il est absent, initialise chaque valeur synchronisée à sa `startValue`, repère l’objet saisissable à la racine et les fixations dans la hiérarchie de ses enfants, puis adopte l’état que le prop possède déjà dans l’instance.
 
-## Suppression du prop
+## Suppression du prop [#deleting-the-prop]
 
 Un événement d’animation qui appelle la fonction `DestroyProp` ou `DestroyThis` sur un Animator à la racine du prop supprime celui-ci. Si le joueur qui a fait apparaître le prop déclenche l’événement, le prop est supprimé pour tous les joueurs. Sur le client d’un autre joueur, il est seulement masqué pour ce joueur. Les props intégrés à un monde ne peuvent pas être supprimés ainsi.
 
-## Écriture de scripts
+## Écriture de scripts [#scripting]
 
 Les scripts Lua de la version avec scripts peuvent utiliser les membres suivants.
 
@@ -101,6 +101,6 @@ Les scripts Lua de la version avec scripts peuvent utiliser les membres suivants
 
 L’API WASM ne propose aucune classe pour le composant CVR Spawnable, les scripts ne peuvent donc ni lire ni définir directement ses valeurs synchronisées. Un script de prop peut lire une valeur synchronisée dans le paramètre de l’Animator qui la reçoit, avec `Animator.GetFloat` (`GetBool` ou `GetInteger` selon le type de paramètre). `Prop.GetCurrentProp().Destroy()` supprime le prop selon les mêmes règles que `Delete()`. Dans un script de prop, seule la copie exécutée par le joueur qui a fait apparaître le prop peut appeler cette méthode. Dans toutes les autres copies, l’appel lève une exception et le journal du jeu indique `WasmAccessDeniedException` (voir [API CVR](/wasm/api/cvr-bindings#prop)). Pour transmettre un état déterminé par le script, utilisez `Networking.SendMessage` (voir [Scripts de prop](/wasm/prop-scripting#syncing-state-and-late-joiners)).
 
-## Voir aussi
+## Voir aussi [#related]
 
 Consultez [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) et [Spawnable Pickup Marker](spawnable-pickup-marker).

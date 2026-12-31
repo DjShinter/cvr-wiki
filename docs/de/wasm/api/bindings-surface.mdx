@@ -11,7 +11,7 @@ Die Daten stammen aus dem aktuellen Spiel-Build mit Unity 6000.3.26f1 und aus CC
 
 Die interaktive Übersicht setzt JavaScript voraus. Ohne JavaScript lassen sich die Angaben auf den einzelnen Seiten der [Typreferenz](/wasm/api/types/) nachschlagen, etwa unter [Physics](/wasm/api/types/unityengine/physics/) mit sämtlichen Überladungen von `Raycast`, `SphereCast` und `OverlapSphere`, oder als JSON unter `/assets/wasm-api.json` abrufen. Für Props bietet der [Leitfaden für Prop-Skripte](../prop-scripting.md) eine kompaktere Übersicht.
 
-## Bedeutung der Kennzeichnungen
+## Bedeutung der Kennzeichnungen [#how-to-read-the-badges]
 
 | Kennzeichnung | Bedeutung |
 | --- | --- |
@@ -29,7 +29,7 @@ Die Positivliste für Komponenten gibt an, bei welchen Inhaltstypen (Avatar, Pro
 
 <BindingsExplorer />
 
-## Anzahl der Bindungen pro Modul
+## Anzahl der Bindungen pro Modul [#counts-by-module]
 
 | Modul | Typen | API-Elemente | API-Elemente nur in Welten |
 | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ Enums fehlen in der Übersicht, da sie als reine Zahlen übergeben werden und si
 
 Verschachtelte Typen sind wie in C# mit einem Punkt zwischen den Typnamen angegeben (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). In Fehlermeldungen des Spiels steht dafür ein Unterstrich, etwa in `ParticleSystem_MainModule_get_duration_1`.
 
-## Ausschließlich in Welten verfügbare Typen
+## Ausschließlich in Welten verfügbare Typen [#world-only-types]
 
 Sämtliche API-Elemente dieser Typen funktionieren nur in Weltskripten. In Props und Avataren bleiben sie ohne Wirkung.
 
@@ -68,10 +68,10 @@ Sämtliche API-Elemente dieser Typen funktionieren nur in Weltskripten. In Props
 
 Auch viele Typen, die in mehreren Inhaltstypen nutzbar sind, enthalten ausschließlich in Welten verfügbare API-Elemente. Dazu gehören Objektkonstruktoren (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, alle Überladungen von `new Texture2D` außer der Variante mit acht Argumenten), globale Einstellungen wie `Physics.gravity` und die Setter von `RenderSettings`, die Setter `AudioSource.priority` und `spatialize`, direktes Rendern (`Camera.Render`, die Methoden des Befehlspuffers, die Konstruktoren von `RenderParams`) sowie das Backen von NavMeshes. Konstruktoren für Werte wie `new MaterialPropertyBlock()`, `new Keyframe(...)` und `new Gradient()` funktionieren ebenso wie `new PhysicMaterial()` auch in Props. `Graphics` und `RenderParams` sind ebenfalls auf Welten beschränkt, abgesehen von der Überladung von `Graphics.DrawMeshInstanced` mit zwölf Argumenten und `RenderParams.lightProbeProxyVolume`, die auch in Props nutzbar sind (siehe [Bezeichnungen in Unity 2022](unity-surface.md#unity-2022-names)). Der Filter „World-only members only“ beschränkt die Übersicht auf ausschließlich in Welten verfügbare API-Elemente.
 
-## ChilloutVR-Typen
+## ChilloutVR-Typen [#chilloutvr-types]
 
 Die CVR-Einträge umfassen die ChilloutVR-API mit `CVR.Player`, `CVR.LocalPlayer` und dessen `CharacterController`, `CVR.Avatar`, `CVR.AvatarPoint`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings` sowie `FileStorage`, `WorldPermissions`, `WasmUtils` (C#-Namensraum `WasmScripting`) und `Networking` (`WasmScripting` in Unity, `CVR` im Build), die ebenfalls unter CVR aufgeführt sind. Unter `WasmUtils` führt die Übersicht außerdem `IsDestroyed`, `AddWasmBehaviour` und `CrashVM` auf. Der Aufruf von `IsDestroyed` erfolgt über `obj.IsDestroyed()` und der von `CrashVM` über `CVR.CVRUtils.CrashVM()`. Letzterer beendet auf diesem Client alle Skripte der betreffenden Welt bzw. der jeweiligen Kopie des Props oder Avatars, bis der Inhalt erneut geladen wird. `AddWasmBehaviour` wird von `GameObject.AddComponent<T>()` verwendet, wenn `T` eines der selbst definierten Behaviours ist. Auch bei der Kennzeichnung „Verfügbar“ löst dieser Aufruf im aktuellen Spiel-Build in jedem Inhaltstyp eine Ausnahme aus (er funktioniert nur im Testmodus des CCK in Unity). Wie unter [Nicht verfügbare APIs](not-exposed.md#in-the-module-but-not-callable) beschrieben, wird das Skript daher in Unity dem vorgesehenen Objekt hinzugefügt und bei Bedarf über `enabled` aktiviert. Hilfsfunktionen ohne Aufrufe an das Spiel, etwa `CVRInput`, `BufferWriter` und `BufferReader`, fehlen in der Übersicht. Die [CVR-API](cvr-bindings.md) dokumentiert den gesamten API-Umfang.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Die Seite zum [Umfang der UnityEngine-API](unity-surface.md) erläutert ausschließlich in Welten verfügbare API-Elemente, Grenzen und Bezeichnungen in Unity 2022. Unter [Nicht verfügbare APIs](not-exposed.md) sind fehlende APIs und Alternativen aufgeführt. Der [Skriptvalidator](../validator.mdx) prüft ein vollständiges Skript anhand der verfügbaren API-Bindungen.

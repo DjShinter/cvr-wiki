@@ -11,7 +11,7 @@ CVR Asset Info 保存 avatar、世界或可生成道具的上传 GUID（`objectI
 
 CCK 将此组件标记为已弃用，并从 Add Component 菜单中隐藏，但内容仍需要此组件。CVR Avatar、CVR World 和 CVR Spawnable 会将它添加到各自所在的 GameObject 上，并设置其类型。每个 GameObject 上只能添加一个。
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 说明 |
 |------|------|-------------|
@@ -24,20 +24,20 @@ CCK 将此组件标记为已弃用，并从 Add Component 菜单中隐藏，但�
 
 游戏会读取已保存的 CCK 版本以兼容旧内容。例如，使用旧版 CCK 构建的 [CVR Interactable](cvr-interactable) 中，Teleport Player 和 Delete Game Object 操作中已改作他用的字段会被重置。在脚本版游戏中，Lua 脚本可以读取 `type`、`objectId`、`unityVersion` 和 `cckVersion`。
 
-## Inspector
+## Inspector [#inspector]
 
 组件未关联 GUID 时，在字段中输入或粘贴 ID，再执行关联操作。界面会显示警告，说明关联操作的效果，且只有能解析为 GUID 的 ID 才会被接受。
 
 关联后，Inspector 会显示当前 GUID，以及 Detach（需要确认）和 Copy 按钮。解除关联会清除 `objectId`，但旧值会保留在文本字段中以便编辑。Copy 会将 GUID 复制到剪贴板，便于从另一个项目重新上传同一资源。
 
-## 为什么构建面板拒绝已关联的 GUID？
+## 为什么构建面板拒绝已关联的 GUID？ [#when-the-build-panel-refuses-the-guid]
 
 当内容 API 返回已关联的 GUID 无法使用时，构建面板会显示错误及解除关联按钮，取代原本的内容详情。从 CCK 4.0.3-Preview.2-WASM 起，错误消息会区分两种情况。如果 GUID 对应的内容已删除，消息会说明该 GUID 已删除，需解除关联后作为新内容上传。否则，消息会说明 GUID 不属于当前登录的账号，需要切换到所有者账号或解除关联。
 
-## 资源 GUID 的查询位置
+## 资源 GUID 的查询位置 [#finding-your-assets-guid]
 
 在 Hub 中打开 My Content，进入对应资源类型的管理页面，即可查看所有已上传资源的 GUID。
 
-## 相关组件
+## 相关组件 [#related]
 
 参见 [CVR Avatar](cvr-avatar)、[CVR World](cvr-world) 和 [CVR Spawnable](cvr-spawnable)。

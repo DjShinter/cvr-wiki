@@ -10,7 +10,7 @@ O Player Material Parser está obsoleto e não tem efeito no jogo. As posições
 
 <Badge text="Permitido em avatares, props e mundos" variant="success" /> <Badge text="Obsoleto" variant="caution" />
 
-## Campos (CCK)
+## Campos (CCK) [#fields-cck]
 
 | Nome | Tipo | Valor padrão |
 | --- | --- | --- |
@@ -24,11 +24,11 @@ O Player Material Parser está obsoleto e não tem efeito no jogo. As posições
 | `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
 | `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
 
-## Comportamento
+## Comportamento [#behaviour]
 
 O CCK marca o componente como obsoleto e o oculta do menu Add Component. O jogo só o mantém na lista de permissões para continuar carregando conteúdo antigo. Independentemente dos valores dos campos, o jogo nunca grava dados em `targetMaterial`.
 
-## Propriedades globais de shader
+## Propriedades globais de shader [#replacement]
 
 A cada quadro, o jogo preenche os arrays globais de `Vector4` abaixo, com 255 elementos cada. Qualquer shader de um avatar, prop ou mundo pode lê-los. Declare os arrays no shader sem adicioná-los às propriedades do material.
 

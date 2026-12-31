@@ -11,7 +11,7 @@ CVR Blitter는 메인 카메라가 렌더링하기 직전에 프레임당 한 �
 
 [CVR Blitter Controller](cvr-blitter-controller)나 [CVR Render Controller](cvr-render-controller)를 사용하면 다른 블리터와 함께 정해진 순서대로 실행할 수 있습니다. 아바타와 프롭은 로드할 때마다 블릿용 머티리얼과 렌더 텍스처의 독립된 인스턴스를 할당받습니다. 따라서 두 플레이어가 같은 아바타를 착용하거나 같은 프롭을 두 개 소환해도 동일한 텍스처에 블릿하지 않습니다.
 
-## 필드
+## 필드 [#fields]
 
 | 이름 | 타입 | 설명 |
 |------------------------|-------------------|-------------|
@@ -22,24 +22,24 @@ CVR Blitter는 메인 카메라가 렌더링하기 직전에 프레임당 한 �
 | `destinationTextures` | `RenderTexture[]` | 다중 대상 모드의 출력 텍스처 목록입니다. 컴포넌트가 시작될 때 빈 항목을 제거합니다. |
 | `_MultiTargetBlitMode` | `bool` | 다중 대상 GL 패스로 전환합니다. |
 
-## 동작
+## 동작 [#behaviour]
 
 컴포넌트가 비활성화되어 있거나 게임 오브젝트가 비활성 상태이면 블릿을 건너뜁니다. `originTexture` 또는 `blitMaterial`이 지정되지 않은 경우에도 실행하지 않습니다.
 
-### 단일 대상 모드(기본값)
+### 단일 대상 모드(기본값) [#single-target-mode-default]
 
 `destinationTexture`를 따로 지정하지 않으면 `Graphics.Blit(originTexture, blitMaterial)`을 호출해 현재 렌더 대상에 기록합니다. 지정한 경우에는 `originTexture`를 `destinationTexture`에 블릿하면서 `blitMaterial`을 적용합니다. 원본과 출력 대상이 같은 텍스처이면 먼저 임시 텍스처에 블릿한 뒤 결과를 원본에 복사합니다.
 
-### 다중 대상 모드
+### 다중 대상 모드 [#multi-target-mode]
 
 한 패스로 여러 렌더 텍스처를 채우려면 `_MultiTargetBlitMode`를 켭니다. 게임은 매 프레임 `blitMaterial`의 첫 번째 패스로 화면 전체를 덮는 쿼드를 그려 `destinationTextures`의 모든 텍스처에 동시에 기록합니다. 이때 첫 번째 텍스처의 깊이 버퍼를 사용합니다. 프래그먼트 셰이더에서 텍스처마다 색상을 하나씩 반환하도록 작성합니다. `SV_Target0`은 첫 번째 항목, `SV_Target1`은 두 번째 항목에 대응하며 이후에도 같은 순서로 이어집니다. 이 모드에서는 `clearEveryFrame`과 `destinationTexture`를 무시하지만, `originTexture`는 반드시 지정해야 그리기가 실행됩니다. 읽어 올 텍스처는 머티리얼의 `_MainTex`에 직접 지정합니다. 게임이 자동으로 `originTexture`를 연결해 주는 것에 의존하면 안 됩니다.
 
-## 실행 순서
+## 실행 순서 [#execution-order]
 
 블리터를 단독으로 사용하면 매 프레임 메인 카메라의 렌더링 직전에 한 번 실행됩니다. [CVR Blitter Controller](cvr-blitter-controller)의 목록에 등록하면 개별 실행이 중단되고 컨트롤러가 목록 순서에 따라 실행합니다.
 
 플레이어의 콘텐츠 필터에서 해당 아바타나 프롭의 카메라를 차단하면 게임은 그 플레이어의 클라이언트에서 이 컴포넌트를 제거합니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
 [CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater), [CVR Global Shader Updater](cvr-global-shader-updater)에서 관련 기능을 다룹니다.

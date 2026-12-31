@@ -8,7 +8,7 @@ sourceHash: "0defd506ec88"
 
 Dieser Notizblock für Welten speichert Text über mehrere Besuche hinweg auf dem Computer des Spielers. Der Spieler gibt Text in ein `TMP_InputField` ein und kann ihn über die Schaltflächen Save, Load und Clear mit `FileStorage` in einer Datei speichern, daraus laden und löschen. Beim ersten Laden fordert das Skript die Berechtigung für den Dateispeicher mit einem Speicherkontingent von 64 KB an. Auch bei einer Ablehnung bleibt es mit einer entsprechenden Statusmeldung funktionsfähig. Dateispeicher gibt es nur in Welten.
 
-## Einrichtung der Szene
+## Einrichtung der Szene [#scene-setup]
 
 1. In der Welt einen `Canvas` im Weltkoordinatensystem anlegen.
 2. Darunter ein `TMP_InputField` für die Texteingabe hinzufügen und bei Bedarf die mehrzeilige Eingabe aktivieren.
@@ -18,7 +18,7 @@ Dieser Notizblock für Welten speichert Text über mehrere Besuche hinweg auf de
 6. In der Liste On Value Changed (String) des Eingabefeldes einen Eintrag mit `Notepad` als Ziel hinzufügen und im oberen dynamischen Abschnitt `OnTextChanged` auswählen, damit bei jedem Tastendruck der aktuelle Text übergeben wird.
 7. In der Liste On Click () der jeweiligen Schaltfläche `OnSaveClicked`, `OnLoadClicked` oder `OnClearClicked` auswählen.
 
-## Code
+## Code [#code]
 
 Dieses Skript ist für Welten vorgesehen.
 
@@ -172,13 +172,13 @@ Das Skript steht auch unter [/assets/examples/05_Notepad.cs](/assets/examples/05
 
 Skripte können auf `TMP_InputField` einschließlich `text` und `SetTextWithoutNotify` zugreifen. Beim Laden oder Leeren verwendet das Skript `SetTextWithoutNotify`, damit die Änderung des Feldinhalts über On Value Changed keinen erneuten Aufruf von `OnTextChanged` auslöst. Wie jeder Schreibzugriff ist dies nur bei einem Eingabefeld möglich, das zur eigenen Welt gehört.
 
-## Anzeige für den Spieler
+## Anzeige für den Spieler [#what-the-player-sees]
 
 `WorldPermissions.Request(...)` in `Start` öffnet das Quick Menu mit der Abfrage "World Requesting Permissions" und den Schaltflächen Review und Ignore. Sie fragt den Spieler, ob er die Berechtigungen prüfen möchte. Review öffnet die Seite Configure World Permissions mit den angeforderten Voreinstellungen für File Storage, Read User Files und einen Schieberegler für das Speicherkontingent mit der Anzeige "File Storage Limit: 64 KB". Der Spieler kann jede Einstellung ändern und mit Apply bestätigen.
 
 Das Spiel zeigt die Abfrage höchstens einmal pro Weltladevorgang an und nur, wenn die angeforderten Berechtigungen von den zuvor für diese Welt gespeicherten Einstellungen des Spielers abweichen. Dabei werden alle Felder einschließlich des Speicherkontingents berücksichtigt. Hat der Spieler den Schieberegler auf einen anderen Wert gestellt, gilt die nächste Anfrage nach einem erneuten Beitritt als abweichend und löst die Abfrage erneut aus.
 
-## Ablauf der Berechtigungsanfrage
+## Ablauf der Berechtigungsanfrage [#permission-flow]
 
 1. Beim Laden der Welt liest das Spiel die für diese Welt gespeicherten Einstellungen des Spielers und ruft `OnWorldPermissionsChanged` mit diesen Einstellungen auf. Die Methode wird anhand ihres Namens erkannt und benötigt daher kein Attribut. Beim ersten Besuch ist noch keine Berechtigung erteilt.
 2. `Start` sendet die Anfrage. Sie umfasst `FileStorageReadRawFiles`, weil das erstmalige Speichern einer neuen Datei im aktuellen Spiel-Build ohne diese Berechtigung eine Ausnahme auslöst (siehe [Dateispeicher](../file-storage.md#differences-in-the-current-game-build)). Der `try`/`catch`-Block beim Speichern meldet diesen Fall in der Statuszeile.
@@ -187,13 +187,13 @@ Das Spiel zeigt die Abfrage höchstens einmal pro Weltladevorgang an und nur, we
 
 Der Spieler kann die Berechtigungsseite der Welt später erneut über das Spielmenü öffnen. Sobald er eine Änderung bestätigt, empfängt das Skript nochmals `OnWorldPermissionsChanged`. Unter [Weltberechtigungen](../world-permissions.md) ist die Abfrage ausführlich beschrieben.
 
-## Was geschieht, wenn die Berechtigung fehlt?
+## Was geschieht, wenn die Berechtigung fehlt? [#when-permission-is-denied]
 
 Bei deaktiviertem File Storage lösen alle Aufrufe von `FileStorage` außer `GetTotalCapacity()` eine Ausnahme aus. Die Meldung lautet `File Storage API is currently not permitted.`, gefolgt von `You must request permissions from the user and the user must accept.` in einer zweiten Zeile. Deshalb prüfen Save und Load zuerst `WorldPermissions.CurrentPermissions.FileStorageApiAllowed`. Jeder Ereignishandler fängt Ausnahmen bei Dateizugriffen mit `try`/`catch` ab (Clear verlässt sich allein auf die Ausnahmebehandlung). Lehnt der Spieler die Anfrage ab oder deaktiviert er die Berechtigung später, bleibt die Benutzeroberfläche bedienbar. Save, Load und Clear zeigen die Ursache des Fehlers in der Statuszeile an.
 
 Weitere Fehlerquellen sind das Speicherkontingent (ein Schreibzugriff, der das Limit überschreiten würde, löst die Ausnahme `The directory size limit was reach...` aus), die Begrenzung auf 1000 Dateien und die Dateinamen. Unzulässige Zeichen werden aus Dateinamen entfernt, Namen werden auf ungefähr 100 Zeichen gekürzt und Namen mit der Endung `.wasmdata` werden abgelehnt. Im aktuellen Spiel-Build löst `ReadFile` bei einer nicht existierenden Datei eine Ausnahme aus, weshalb das Skript zuerst `FileExists` prüft.
 
-## Speicherort der Notiz
+## Speicherort der Notiz [#where-the-note-is-saved]
 
 Das Spiel legt die Daten jeder Welt unter `%LOCALAPPDATA%\ChilloutVR\WorldData\` in einem nach der ID der Welt benannten Ordner ab. Das Skript speichert seine Dateien verschlüsselt im Unterordner `LocalStorage`. Die Berechtigungseinstellungen des Spielers liegen daneben in `WasmPermissions.json`. Die Schaltfläche Open Storage Folder auf der Berechtigungsseite öffnet den Ordner `LocalStorage`.
 
@@ -201,20 +201,20 @@ Build & Test weist der Welt eine eigene ID zu, die sich von der ID der hochgelad
 
 Um beim Test von vorne zu beginnen, lässt sich `WasmPermissions.json` löschen, sodass die Abfrage erneut erscheint. Durch Löschen des gesamten Ordners wird auch die gespeicherte Notiz entfernt.
 
-## Unterstützte Inhaltstypen
+## Unterstützte Inhaltstypen [#where-it-works]
 
 `FileStorage`, `WorldPermissions` und `OnWorldPermissionsChanged` sind für Welten vorgesehen. In einem Prop lassen sich die Aufrufe kompilieren, bleiben aber ohne Wirkung. `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` bleibt `false`, sodass dieses Skript dauerhaft "Waiting for storage permission..." anzeigt. Bei einem Avatar löst im aktuellen Spiel-Build bereits der Schreibzugriff auf die Statusanzeige eine Ausnahme aus, sodass überhaupt keine Anzeige erfolgt. Die eigene Kopie des Avatars beim Avatarträger empfängt zwar das Ereignis `OnWorldPermissionsChanged` der Welt, die Aufrufe von `FileStorage` bleiben aber ohne Wirkung ([Weltberechtigungen](../world-permissions.md#props-and-avatars)). Die Textverarbeitung und `Encoding.UTF8` funktionieren in allen Inhaltstypen.
 
 `FileStorage` ist je Spieler und Welt getrennt. Jeder Spieler hat eine eigene `notepad.txt` auf seinem Computer, die kein anderer Spieler lesen kann.
 
-## Test
+## Test [#test-it]
 
 1. Im CCK-Builder Build & Test verwenden. Beim Laden der Welt erscheint die Berechtigungsabfrage. Review auswählen, prüfen, ob File Storage und Read User Files aktiviert sind, und Apply auswählen. In der Statuszeile erscheint "No saved note." (das Skript setzt zunächst "Permission granted.", ersetzt die Meldung aber beim Laden noch im selben Frame).
 2. Einen Text eingeben und Save auswählen. Die Statuszeile zeigt die Anzahl der gespeicherten Bytes an.
 3. Der Welt erneut beitreten und Load auswählen (oder abwarten, da das Skript beim Start lädt). Der gespeicherte Text erscheint erneut.
 4. `WasmPermissions.json` wie oben beschrieben löschen, der Welt erneut beitreten und diesmal Ignore auswählen. Save, Load und Clear melden nun die fehlende Berechtigung, anstatt ohne Fehlermeldung zu scheitern.
 
-## Erweiterungen
+## Erweiterungen [#extending-it]
 
 | Erweiterung | Umsetzung |
 | --- | --- |

@@ -14,7 +14,7 @@ El juego elimina este componente de los avatares al cargarlos. En los props, los
 
 Los objetos sujetos a la física solo responden a las zonas de gravedad si disponen de un [Physics Influencer](physics-influencer) con la gravedad local activada. Esta suele ser la causa de que un cuerpo rígido no reaccione a la zona.
 
-## Configuración de la zona
+## Configuración de la zona [#zone-configuration]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
@@ -24,7 +24,7 @@ Los objetos sujetos a la física solo responden a las zonas de gravedad si dispo
 | `gravityDirection` | `GravityDirection` | `DirectionY` | Solo para cajas. El Inspector establece `TowardsCenter` para todas las demás formas. Admite `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) o `TowardsCenter` (4). |
 | `customZoneShapeMesh` | `Mesh` | ninguna | Malla de la zona, solo con `Custom`. |
 
-### Formas
+### Formas [#shapes]
 
 | `ZoneShape` | Colisionadores de activación generados |
 |---|---|
@@ -41,11 +41,11 @@ Los colisionadores se generan en un objeto hijo llamado `trigger`, en la capa 2 
 
 Si no se asigna una malla a `Custom`, el Inspector muestra el error «Custom Mesh cannot be null!» y, dentro del juego, la zona registra `The Gravity Zone <name> has the zone shape set to Custom, but hasn't provided a Mesh. It will be destroyed.` y se elimina. No hace falta añadir un `MeshCollider` manualmente, ya que el juego genera el colisionador de activación convexo a partir de `customZoneShapeMesh` en el objeto hijo `trigger`.
 
-### Dirección de la gravedad
+### Dirección de la gravedad [#which-way-is-down]
 
 `DirectionX`, `DirectionY` y `DirectionZ` atraen hacia el sentido negativo del eje local X, Y o Z de la zona. Para orientar la atracción basta con girar la zona. De forma predeterminada, atrae hacia abajo en su espacio local. La dirección de `TowardsCenter` depende de la forma. En una esfera apunta hacia el centro, en una cápsula o un cilindro hacia el punto más cercano del eje central y en una malla personalizada hacia la posición de la zona. En una caja, atrae en la dirección de uno de los seis sentidos de los ejes locales de la zona, el que más se aproxima a la dirección desde el jugador u objeto hacia el centro. Los límites entre estas direcciones no dependen de Size y siguen las diagonales del espacio local de la zona. Por eso, todas las caras pueden servir de suelo solo si los tres valores de Size son iguales. Para obtener una caja alargada, se mantienen iguales los valores de Size en los tres ejes y se escala el GameObject. Cerca de las diagonales, la dirección cambia gradualmente. En una caja con TowardsCenter, Center debe permanecer a cero, ya que con un desplazamiento la atracción puede apuntar en sentido contrario al centro.
 
-## Configuración general
+## Configuración general [#general-configuration]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
@@ -61,7 +61,7 @@ Si no se asigna una malla a `Custom`, el Inspector muestra el error «Custom Mes
 
 Con `Relative`, el multiplicador se aplica a la gravedad base del mundo, es decir, a la gravedad de los jugadores para los jugadores y a la de los objetos para los objetos (9,81 de forma predeterminada). Nunca multiplica el resultado de otras zonas.
 
-### Modos de alineación de los jugadores
+### Modos de alineación de los jugadores [#player-alignment-modes]
 
 | Valor | Comportamiento |
 |---|---|
@@ -72,14 +72,14 @@ Con `Relative`, el multiplicador se aplica a la gravedad base del mundo, es deci
 
 `Auto` es el único modo que respeta el ajuste personal del jugador. Al seleccionar otro modo, el Inspector advierte de que la alineación forzada puede causar mareo. Cuando se superponen varias zonas, el jugador sigue el modo de alineación de la zona de mayor prioridad en la que se encuentra. A igual prioridad, una zona que anula otras prevalece sobre las aditivas. Entre zonas del mismo tipo y prioridad, prevalece la que tenga el centro más cercano. Así, una zona aditiva con mayor prioridad que todas las zonas en modo Override en las que se encuentra el jugador conserva el control de la alineación, mientras su atracción se suma a la de la zona en modo Override.
 
-## Activación y desactivación de zonas
+## Activación y desactivación de zonas [#turning-zones-on-and-off]
 
 Todos los ajustes salvo los de la forma se leen continuamente, por lo que una animación que modifica `strength` o `priority` surte efecto de inmediato. Para desactivar una zona se desactiva el componente o su GameObject, por ejemplo, mediante una animación o un UnityEvent que llame a `GameObject.SetActive`. Todo lo que hay dentro deja de estar sujeto a esa zona de inmediato y vuelve a responder a las zonas restantes o a la gravedad del mundo.
 
-## Gizmos del editor
+## Gizmos del editor [#editor-gizmos]
 
 La sección desplegable Editor Gizmos contiene opciones exclusivas del editor que se aplican a todas las zonas a la vez. Draw Gizmos controla la visibilidad de los gizmos, Gravity Visual Animation activa o desactiva la animación del flujo (el borde sigue visible en ambos casos) y Opacity ajusta su opacidad de 0 a 1.
 
-## Componentes relacionados
+## Componentes relacionados [#related]
 
 Para el agua y la flotabilidad se utiliza [Fluid Volume](fluid-volume). Para empujar un solo cuerpo rígido se utiliza [Force Applicator](force-applicator). La gravedad base del mundo se establece en [CVR World](cvr-world).

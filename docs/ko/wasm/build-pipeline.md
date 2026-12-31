@@ -8,7 +8,7 @@ sourceHash: "6bd203f7a9c0"
 
 CCK 제어판에서 Build & Test 또는 Build & Upload로 월드, 프롭, 아바타를 빌드할 때마다 스크립트도 컴파일됩니다. 빌드 시 스크립트를 처리하는 과정, 첫 빌드에서 설치하는 도구, 빌드 실패 시 오류 확인 방법과 CCK Wasm Project Descriptor의 설정을 설명합니다.
 
-## 빌드 과정
+## 빌드 과정 [#what-happens-when-you-build]
 
 CCK는 콘텐츠의 복사본으로 작업하므로 씬의 스크립트와 설정은 그대로 유지됩니다.
 
@@ -20,7 +20,7 @@ CCK는 콘텐츠의 복사본으로 작업하므로 씬의 스크립트와 설�
 
 스크립트가 없는 콘텐츠는 컴파일을 건너뜁니다. 빌드에 성공하면 Build & Test는 콘텐츠를 로컬에서 실행한 상태로 ChilloutVR을 시작하고, Build & Upload는 업로드를 진행합니다.
 
-## 최초 빌드
+## 최초 빌드 [#the-first-build]
 
 컴퓨터에서 처음 빌드할 때 CVRBuildTools 폴더에 다음 세 가지 도구를 다운로드합니다. 이후 빌드에서는 설치된 도구를 재사용합니다.
 
@@ -34,7 +34,7 @@ Windows에서는 폴더 경로가 `%LOCALAPPDATA%\ChilloutVR\CVRBuildTools`이�
 
 설치에 실패하면 Console에 `Failed to install .NET SDK 10.0.100-preview.5.25277.114`, `Failed to install WASI SDK 25.0` 또는 `Failed to install latest CCK Wasm Module`과 실패 원인이 표시됩니다. 에디터에서 위 호스트에 접속할 수 있는지 확인하고 CVRBuildTools 내부의 설치에 실패한 폴더를 삭제한 뒤 다시 빌드합니다. 첫 컴파일에서 패키지를 복원하다 실패하면 에디터에서 `pkgs.dev.azure.com`과 `nuget.org`에도 접속할 수 있는지 확인합니다.
 
-## 빌드 오류 표시 위치
+## 빌드 오류 표시 위치 [#where-build-errors-appear]
 
 컴파일러 오류는 Unity Console에 문제마다 한 줄씩 다음과 같은 형식의 빨간색 로그로 표시됩니다.
 
@@ -49,7 +49,7 @@ Unity도 스크립트를 컴파일하지만 전체 Unity API를 참조합니다.
 
 컴파일에 성공해도 모듈을 임포트할 수 없으면 `FileNotFoundException: Compiled wasm module Assets/WasmModule.wasm was not found or failed to import.` 오류와 함께 빌드가 중단됩니다.
 
-## Debug 및 Release 빌드
+## Debug 및 Release 빌드 [#debug-and-release-builds]
 
 | 빌드 | 사용 조건 | 결과 |
 | --- | --- | --- |
@@ -60,11 +60,11 @@ Debug 빌드에서는 한 가지 동작이 달라집니다. `try` 블록 내부�
 
 예외의 원인을 찾을 때는 Enable Debugging을 켜고 업로드하기 전에 다시 끕니다.
 
-## 리플렉션
+## 리플렉션 [#reflection]
 
 모듈 크기를 줄이기 위해 빌드 시 리플렉션 메타데이터를 제거하므로 `Type.GetType`, `GetMethod`, `Activator.CreateInstance`와 같은 호출은 동작하지 않습니다. 프로젝트 디스크립터에서 Enable Reflection을 켜면 메타데이터가 유지되지만 모듈 크기가 훨씬 커집니다.
 
-## 프로젝트 디스크립터
+## 프로젝트 디스크립터 [#project-descriptor]
 
 CCK Wasm Project Descriptor는 선택 사항입니다. 설정이 필요한 경우 CVR World, CVR Spawnable 또는 CVR Avatar가 있는 콘텐츠 루트에 Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor로 추가합니다. 이 컴포넌트는 에디터에만 남으며 업로드되지 않습니다.
 
@@ -80,7 +80,7 @@ CCK Wasm Project Descriptor는 선택 사항입니다. 설정이 필요한 경�
 
 Project Defines에 입력한 기호에서는 영문자, 숫자, 밑줄을 제외한 문자가 제거됩니다. 각 기호는 영문자나 밑줄로 시작하도록 지정합니다. 현재 CCK에서는 기호 앞부분의 문자를 제거할 때 끝부분에서도 같은 수의 문자를 잘라냅니다. 빌드 시 자동으로 추가되는 콘텐츠 유형 기호는 [전처리기 기호](authoring.md#compile-defines)에 정리되어 있습니다.
 
-## 외부 프로젝트 경로
+## 외부 프로젝트 경로 [#external-project-path]
 
 NuGet 패키지를 사용하거나 프로젝트 구조를 직접 구성하려면 External Project Path를 설정합니다. CCK는 프로젝트를 생성하는 대신 해당 폴더에서 `dotnet publish`를 실행합니다. 씬의 스크립트를 해당 프로젝트에 자동으로 추가하지는 않습니다. 패키지를 복원할 때는 프로젝트의 NuGet 설정과 `WasmModule.props`에서 추가하는 두 피드인 `nuget.org` 및 `dotnet-experimental`(`pkgs.dev.azure.com`)을 사용합니다. 빌드할 때마다 해당 폴더에 `UnityEventRegister.cs`를 작성하며, 빌드된 모듈은 Unity 프로젝트의 `Assets/WasmModule.wasm`에 있어야 합니다.
 
@@ -102,11 +102,11 @@ NuGet 패키지를 사용하거나 프로젝트 구조를 직접 구성하려면
 
 Generate Project 버튼을 누르면 폴더를 선택할 수 있으며 해당 위치에 초기 `WasmModule.csproj`가 생성됩니다. 출력 경로와 임포트 항목은 미리 설정되고 리플렉션은 활성화되어 있으며, 콘텐츠 유형 기호와 스크립트 목록은 포함되지 않습니다. 스크립트 목록이 없는 프로젝트는 해당 폴더의 모든 `.cs` 파일을 컴파일하므로 `UnityEventRegister.cs`도 포함됩니다.
 
-## Verbose Wasm Build
+## Verbose Wasm Build [#verbose-wasm-build]
 
 CCK 제어판의 Settings 탭에 Verbose Wasm Build 토글이 있습니다. 켜면 컴파일러 출력의 모든 줄이 Console에 표시되며, 컴파일러가 프로젝트 폴더에 바이너리 빌드 로그(`msbuild.binlog`)를 작성합니다. 자동 생성 프로젝트는 Unity 프로젝트 내부의 `Library/CCKWasmBuilds/`에 있으며, CCK가 콘텐츠마다 부여하는 ID가 폴더 이름으로 사용됩니다.
 
-## 빌드 결과물
+## 빌드 결과물 [#build-output]
 
 | 결과물 | 설명 |
 | --- | --- |
@@ -114,6 +114,6 @@ CCK 제어판의 Settings 탭에 Verbose Wasm Build 토글이 있습니다. 켜�
 | `Library/CCKWasmBuilds/<id>/WasmModule.csproj` | 자동 생성 프로젝트입니다. 내용이 변경된 경우에만 다시 작성합니다. |
 | `Library/CCKWasmBuilds/<id>/UnityEventRegister.cs` | 스크립트의 UnityEvent 필드에서 생성합니다. 내용이 변경된 경우에만 다시 작성합니다. |
 
-## 관련 문서
+## 관련 문서 [#related]
 
 [WASM 스크립트 작성](authoring.md)에서는 스크립트 작성법을, [컴파일러 오류와 디버깅](errors-and-debugging.md)에서는 각 오류 ID와 게임 로그를, [문제 해결](troubleshooting.md)에서는 첫 빌드에서 흔히 겪는 문제를 설명합니다.

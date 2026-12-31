@@ -12,7 +12,7 @@ WASM 脚本允许在世界、道具和 avatar 中使用 C# 脚本。`WasmBehavio
 
 > 当前状态：WASM 内容已经可以在跟随稳定版的 public-scripting 分支和 public-nightly 分支上运行，但构建这些内容所需的 WASM CCK 仍处于封闭测试阶段。CVR 计划用 WASM 取代 Lua 脚本，目前 API 和工具链仍会随 CCK 版本变化。
 
-## 世界、道具和 avatar 的脚本
+## 世界、道具和 avatar 的脚本 [#world-prop-and-avatar-scripts]
 
 | | 世界 | 道具 | avatar |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ WASM 脚本允许在世界、道具和 avatar 中使用 C# 脚本。`WasmBehavio
 
 编写道具脚本时，可先查阅[道具脚本指南](/wasm/prop-scripting/)，了解道具可调用的接口、从玩家视点瞄准和进行射线检测的方法、点击输入的读取方式，以及哪些调用无效果且不会报错。
 
-## 编写前的 API 兼容性检查
+## 编写前的 API 兼容性检查 [#before-you-write-code]
 
 并非所有 Unity 成员都可用，调用不可用成员时有两种失败情况。CCK 模块中不存在的成员会导致构建失败，通常报错为 `CS1061`、`CS0117`、`CS0103` 或 `CS0246`。可以通过编译但不支持当前内容类型的成员（例如在道具中调用仅限世界使用的接口）会在运行时静默失败，返回 `0`、`false`、零向量、`null`，或返回一个非 `null`、直到首次使用才失败的对象引用。这些情况均不会记录错误日志。在使用某个成员前，先在[类型参考](/wasm/api/types/)或[绑定列表](/wasm/api/bindings-surface/)中查阅该成员的说明。下表列出创作者和 AI 助手最常误判的情况。
 
@@ -51,17 +51,17 @@ WASM 脚本允许在世界、道具和 avatar 中使用 C# 脚本。`WasmBehavio
 | 世界能否保存文件？ | 世界脚本可以使用 `FileStorage` 保存文件，前提是玩家授予 `FileStorageApiAllowed`。当前游戏版本还须获得 `FileStorageReadRawFiles` 才能创建文件，而编辑器测试模式使用较新的存储实现，因此测试时不会显现这一问题。详见[文件存储](/wasm/file-storage/#differences-in-the-current-game-build)。 |
 | 后加入的玩家能否收到此前发送的网络消息？ | 不能。可在 `Start` 中向负责管理状态的客户端请求当前状态。详见[网络通信](/wasm/networking/)。 |
 
-## 页面的纯文本版本
+## 页面的纯文本版本 [#reading-these-pages-as-plain-text]
 
 在任一页面的地址末尾加上 `.md`，即可访问该页面的 Markdown 版本，例如 https://cvr.wiki/wasm/events.md 或 https://cvr.wiki/wasm/prop-scripting.md 。请求原地址时附带 `Accept: text/markdown`，也会返回同一版本。https://cvr.wiki/llms.txt 列出了所有页面，https://cvr.wiki/wasm/llms-full.txt 和 https://cvr.wiki/wasm/api/llms-full.txt 则分别将对应栏目的全部内容汇集到一个文件中。如果工具只返回渲染后页面的摘要，或省略了代码块，可使用这些纯文本文件。
 
-## 栏目导览
+## 栏目导览 [#how-this-section-is-organized]
 
-### 快速入门
+### 快速入门 [#start-here]
 
 按照[快速入门](/wasm/quickstart/)操作，几分钟内即可运行一个“Hello, world!”脚本。借助 AI 工具编写脚本时，可先查阅 [AI 辅助编写脚本](/wasm/ai-assisted-authoring/)，再使用[提示词生成器](/wasm/prompt-builder/)。
 
-### 基本概念
+### 基本概念 [#concepts]
 
 | 页面 | 内容 |
 | --- | --- |
@@ -78,19 +78,19 @@ WASM 脚本允许在世界、道具和 avatar 中使用 C# 脚本。`WasmBehavio
 
 遇到问题时，可查阅[故障排查](/wasm/troubleshooting/)、[编译错误与调试](/wasm/errors-and-debugging/)，并使用[验证器](/wasm/validator/)检查脚本。熟悉 VRChat 的创作者可查阅 [UdonSharp 对照表](/wasm/udonsharp-mapping/)。
 
-### 构建
+### 构建 [#build]
 
 [构建流程](/wasm/build-pipeline/)介绍点击 Build & Test 或 Build & Upload 后的处理流程、首次构建时安装的工具、构建错误的查看方法，以及项目描述符设置。
 
-### 输入与输出
+### 输入与输出 [#io]
 
 [网络通信](/wasm/networking/)介绍 `SendType`、批处理、预算和探测方法，[文件存储](/wasm/file-storage/)则说明各世界独立的文件及存储配额。
 
-### 性能
+### 性能 [#performance]
 
 [性能](/wasm/performance/)介绍调用游戏接口的开销，以及缓存、批处理和减少内存分配的方法。
 
-### API 参考
+### API 参考 [#api-reference]
 
 从 [API 概览](/wasm/api/)进入参考文档。
 
@@ -102,6 +102,6 @@ WASM 脚本允许在世界、道具和 avatar 中使用 C# 脚本。`WasmBehavio
 | [UnityEngine 绑定范围](/wasm/api/unity-surface/) | 哪些 Unity 成员已绑定，哪些成员仅限世界使用。 |
 | [未开放的 API](/wasm/api/not-exposed/) | 沙箱中未开放的接口及其替代用法。 |
 
-### 示例
+### 示例 [#examples]
 
 [示例索引](/wasm/examples/)收录了 [avatar](/wasm/examples/avatar/)、[道具](/wasm/examples/prop/)和[世界](/wasm/examples/world/)各自的上下文包，以及 [UdonSharp 移植版](/wasm/examples/ports/)。其他创作者编写的脚本可在[社区示例](/wasm/community-examples/)中查阅。

@@ -8,13 +8,13 @@ sourceHash: "6c745cd2124d"
 
 O ChilloutVR executa um pequeno servidor OSC que permite a aplicativos no computador controlar os parâmetros do avatar, trocar de avatar, movimentar o jogador e digitar no ChatBox. O jogo também informa a esses aplicativos os valores dos parâmetros do avatar. Esta referência é útil para preparar avatares para ferramentas OSC (rastreamento facial, frequência cardíaca, visualizadores de música e aplicativos de controle) ou desenvolver ferramentas desse tipo. A página [Rastreamento facial via OSC](/avatars/osc-face-tracking/) detalha os nomes dos parâmetros de rastreamento facial e o bloco de dados faciais.
 
-## Ativação do OSC
+## Ativação do OSC [#turning-osc-on]
 
 A opção Settings > Implementation > OSC > Enable OSC (configuração `ImplementationOSCServerEnabled`) vem ativada por padrão. Alterar essa opção inicia ou interrompe o servidor imediatamente, sem precisar reiniciar o jogo. A inicialização do jogo com `--safe-mode` desativa a opção e a salva nesse estado. Reative-a após uma sessão no modo seguro. Quando ocorre a desativação, o log registra `OSC has been disabled in the settings, this happens when starting the game in safe mode.`.
 
 A mesma seção contém a opção Enable Verbose Logging (`ImplementationOSCVerboseLoggingEnabled`, desativada por padrão). Quando ativa, o log do jogo registra cada mensagem recebida e enviada, cada mensagem que nenhuma parte do servidor aceitou e o motivo da rejeição de um valor. Ative essa opção primeiro quando uma ferramenta parecer não produzir efeito. A seção [Teste da configuração](#testing-your-setup) lista as linhas que devem aparecer no log.
 
-## Portas, host e argumentos de inicialização
+## Portas, host e argumentos de inicialização [#ports-host-and-launch-arguments]
 
 O jogo recebe tráfego UDP em todas as interfaces de rede e usa o mesmo socket para enviar dados. Por isso, as respostas saem pela porta de escuta.
 
@@ -27,7 +27,7 @@ O jogo recebe tráfego UDP em todas as interfaces de rede e usa o mesmo socket p
 
 O jogo registra valores inválidos ou fora do intervalo no log, ignora esses valores e mantém o padrão. Se outro programa já estiver usando a porta 9000, o servidor não inicia e o log orienta a escolher outra porta com `--osc-listener-port=`. Na Steam, adicione os argumentos em Propriedades > Geral > Opções de inicialização do jogo, por exemplo, `--osc-listener-port=9010 --osc-sender-port=9011`.
 
-## OSCQuery
+## OSCQuery [#oscquery]
 
 Ao iniciar o servidor, o jogo também inicia um serviço OSCQuery. O nome do serviço é composto pelo prefixo, um hífen e seis dígitos hexadecimais aleatórios, como em `ChilloutVR-GameClient-3FA91C`, e muda a cada inicialização do servidor. `--osc-query-prefix=` substitui apenas o prefixo. O sufixo aleatório sempre é acrescentado. Alterar o prefixo ajuda quando aplicativos OSC procuram um nome de serviço específico e não reconhecem o ChilloutVR.
 
@@ -46,7 +46,7 @@ O jogo também procura outros aplicativos que anunciam `_oscjson._tcp`. Para cad
 
 O jogo ignora serviços cujo nome começa com `ChilloutVR-GameClient` (sem distinguir maiúsculas de minúsculas), pois correspondem a outros clientes do ChilloutVR, como um segundo cliente no mesmo computador. O jogo não envia mensagens a esses serviços e registra `Ignoring the service <name> because it's another ChilloutVR client` no log. Um cliente iniciado com outro valor em `--osc-query-prefix=` não se enquadra nesse critério e recebe o mesmo tratamento que qualquer outro aplicativo.
 
-## Tipos de valor
+## Tipos de valor [#value-types]
 
 | Tipo OSC | Tag | Uso no jogo |
 | --- | --- | --- |
@@ -59,11 +59,11 @@ O jogo ignora serviços cujo nome começa com `ChilloutVR-GameClient` (sem disti
 
 O jogo aceita bundles e extrai as mensagens de cada um. A comparação de prefixos de endereços, como `/avatar/parameters/` e `/input/`, ignora diferenças entre maiúsculas e minúsculas. O jogo aplica as mensagens recebidas uma vez por quadro, um tipo de cada vez. As mensagens de um mesmo tipo (por exemplo, escritas de parâmetros de ponto flutuante) são aplicadas na ordem de chegada, mas cada tipo é processado em um lote distinto. Por isso, evite depender da ordem entre uma escrita de inteiro e uma de ponto flutuante no mesmo quadro. Quando chegam mais de 8192 mensagens de um mesmo tipo de parâmetro (ou 1024 de um mesmo tipo de entrada) em um quadro, o jogo descarta o excedente. Apenas os primeiros 128 valores de ponto flutuante de cada quadro também são encaminhados ao rastreamento facial.
 
-## Endereços de avatar
+## Endereços de avatar [#avatar-addresses]
 
 Esses endereços afetam exclusivamente o avatar local.
 
-### Endereços de recebimento
+### Endereços de recebimento [#received]
 
 | Endereço | Argumentos | Efeito |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Esses endereços afetam exclusivamente o avatar local.
 | `/avatar/profile/change` | Nome do perfil em `s` | Carrega o perfil de Advanced Avatar Settings indicado. `default` carrega os valores padrão. O jogo ignora nomes desconhecidos e lista no log os nomes dos perfis do avatar atual. |
 | `/avatar/eyeheight` | Altura em metros em `f` | Define a altura dos olhos. Consulte [Escala](#scaling). |
 
-### Endereços de envio
+### Endereços de envio [#sent]
 
 | Endereço | Tipo | Momento do envio |
 | --- | --- | --- |
@@ -84,11 +84,11 @@ Esses endereços afetam exclusivamente o avatar local.
 | `/avatar/eyeheightmin`, `/avatar/eyeheightmax` | `f` | Ao carregar o avatar e ao sair de um mundo. Sempre informam `0.2` e `5`, os limites do controle deslizante no jogo, pois os mundos não podem definir limites próprios na build atual. |
 | `/avatar/eyeheightscalingallowed` | `T`/`F` | Nos mesmos casos da linha anterior. Sempre `true` na build atual. |
 
-### Endereços exclusivos do OSCQuery
+### Endereços exclusivos do OSCQuery [#oscquery-only]
 
 `/avatar/name` é uma string de somente leitura com o nome do avatar atual. O jogo nunca envia esse valor como mensagem. Consulte-o pelo OSCQuery, que o atualiza quando o nó do avatar é reconstruído. `/avatar/avatarfullfacetracking` também pode ser lido por esse serviço.
 
-### Parâmetros
+### Parâmetros [#parameters]
 
 O texto após `/avatar/parameters/` corresponde ao nome exato do parâmetro do Animator, inclusive as barras (`/avatar/parameters/v2/JawOpen` se refere a um parâmetro chamado `v2/JawOpen`) e a distinção entre maiúsculas e minúsculas. O jogo procura o nome no Animator do avatar local. Se o avatar não declarar o parâmetro, o jogo descarta a mensagem sem erro, mesmo com o log detalhado ativado. Ainda assim, os valores de ponto flutuante são encaminhados aos módulos de rastreamento facial, o que permite o rastreamento via OSC em avatares que não declaram todas as formas de expressão facial (consulte [Rastreamento facial via OSC](/avatars/osc-face-tracking/)). O jogo rejeita mensagens com mais de um argumento ou com um argumento do tipo string.
 
@@ -115,21 +115,21 @@ A tabela segue as regras descritas em [Parâmetros do Animator](/avatars/animato
 
 O jogo informa o valor de um parâmetro declarado sempre que ele muda de fato por meio do mecanismo de escrita de parâmetros do próprio jogo. Isso inclui parâmetros principais como `GestureLeft` ou `MovementY`, alterações pelo menu, drivers do Animator, fluxos de parâmetros, triggers, Lua e os valores gravados via OSC que o jogo envia de volta. Uma escrita que apenas repete o último valor não é informada, assim como qualquer operação que defina valores diretamente no `Animator` do Unity. O jogo só envia um parâmetro quando o valor difere do último enviado e limpa esse registro ao trocar de avatar. Assim, após uma troca, o jogo volta a informar cada valor à medida que é gravado.
 
-## Escala
+## Escala [#scaling]
 
 `/avatar/eyeheight` solicita uma altura dos olhos em metros. O jogo ignora a solicitação se o número não for finito. Caso contrário, limita o valor ao intervalo de `0.01` a `10000` metros. Esse intervalo é maior que o de `0.2` a `5` metros permitido pelo controle deslizante no jogo, que corresponde aos valores informados por `/avatar/eyeheightmin` e `/avatar/eyeheightmax`. Na build atual, os mundos não podem restringir nenhum dos dois intervalos (consulte [Intervalo](/avatars/scaling-and-culling/#range)). A página [Escala e culling](/avatars/scaling-and-culling/) explica como a altura determina a escala do avatar.
 
-## Rastreamento facial
+## Rastreamento facial [#face-tracking]
 
 `/tracking/face/v1` aceita um único argumento do tipo bloco de dados binários de exatamente 102 bytes, um byte por forma de Unified Expressions. O jogo ignora mensagens nesse endereço com qualquer outro formato e usa apenas o bloco mais recente em cada quadro. Os módulos OSC de rastreamento ocular e da boca leem esses dados. Os valores de ponto flutuante usados no rastreamento facial também podem chegar por `/avatar/parameters/`.
 
 O jogo envia `/avatar/avatarfullfacetracking` como `true` quando o avatar atual tem um componente [CVR Face Tracking](/cck/components/cvr-face-tracking), nenhum parâmetro sincronizado tem um nome com prefixo `v2/` (ou contém `/v2/`) e um dos módulos OSC de rastreamento ocular ou da boca está em execução. O aplicativo que envia os dados pode consultar esse sinalizador para escolher entre o bloco de dados faciais e os parâmetros individuais. A ordem dos bytes do bloco, os nomes dos parâmetros e as entradas adicionais com prefixo `v2/` listadas pelo OSCQuery estão em [Rastreamento facial via OSC](/avatars/osc-face-tracking/).
 
-## Endereços de entrada
+## Endereços de entrada [#input-addresses]
 
 `/input/<name>` alimenta uma fonte de entrada que funciona em conjunto com o teclado e os controles. Os nomes são reconhecidos independentemente de maiúsculas e minúsculas. Cada valor permanece ativo até o envio de um novo valor. Assim, um botão continua pressionado até receber `F` ou `0`.
 
-### Eixos
+### Eixos [#axes]
 
 Um eixo aceita um valor de ponto flutuante, um inteiro ou uma string numérica, limitado ao intervalo de `-1` a `1`.
 
@@ -142,7 +142,7 @@ Um eixo aceita um valor de ponto flutuante, um inteiro ou uma string numérica, 
 | `MoveHoldFB` | Valor de rolagem usado para empurrar e puxar objetos segurados. |
 | `GripLeftValue`, `GripRightValue` | Empunhadura analógica, limitada novamente ao intervalo de `0` a `1`. |
 
-### Botões
+### Botões [#buttons]
 
 Um botão aceita `T`/`F`, um inteiro `0` ou `1`, um valor de ponto flutuante `0` ou `1`, ou as strings `0`, `1`, `true` ou `false`. O jogo rejeita qualquer outro valor. A maioria dos botões atua no momento do acionamento (a passagem de solto para pressionado).
 
@@ -171,7 +171,7 @@ Um botão aceita `T`/`F`, um inteiro `0` ou `1`, um valor de ponto flutuante `0`
 | `PanicButton` | Oculta os avatares dos demais jogadores e remove todos os props. Pode ser necessário entrar novamente na instância para restaurá-los. |
 | `QuitGame` | Encerra o jogo. |
 
-### Valores
+### Valores [#values]
 
 Um valor aceita um número de ponto flutuante, um inteiro ou uma string numérica. O jogo só o aplica quando ele difere do valor enviado anteriormente.
 
@@ -183,7 +183,7 @@ Um valor aceita um número de ponto flutuante, um inteiro ou uma string numéric
 
 Os 44 nomes de entrada aparecem no OSCQuery sob `/input` como nós de somente escrita.
 
-## ChatBox
+## ChatBox [#chatbox]
 
 O ChatBox tem dois endereços. Ambos exigem que o ChatBox e a opção Settings > Audio & Comms > ChatBox > Enable OSC Msgs (`ChatBoxOSCMessagesEnabled`, ativada por padrão) estejam ativos. Jogadores que desativam essa opção também deixam de ver as mensagens OSC de outras pessoas, a menos que configurem uma exceção por usuário.
 
@@ -194,7 +194,7 @@ O ChatBox tem dois endereços. Ambos exigem que o ChatBox e a opção Settings >
 
 Os sinalizadores precisam ser valores booleanos. O jogo rejeita inteiros. Uma mensagem para o ChatBox com número ou tipo incorreto de argumentos gera um aviso no log que começa com `Attempted to send a ChatBox Msg`, `Attempted to set the ChatBox isTyping` ou `Attempted to set ChatBox typing notify value` e identifica o argumento inválido, mesmo com o log detalhado desativado. As mensagens enviadas dessa forma seguem os limites normais do ChatBox: até 256 caracteres, até 1300 bytes após a codificação (um caractere fora do conjunto ASCII ocupa até 4 bytes) e até 4 mensagens em qualquer intervalo de 10 segundos (o jogo descarta o excedente sem aviso). O jogo remove caracteres de controle, exceto quebras de linha e tabulações, e os outros jogadores veem as mensagens OSC em um balão verde-azulado.
 
-## Exemplo de ferramenta simples
+## Exemplo de ferramenta simples [#a-minimal-tool]
 
 Este exemplo em Python usa o pacote `python-osc`. Ele define um parâmetro de ponto flutuante e um booleano no avatar e envia uma mensagem pelo ChatBox. `HairColor-r` e `HatOn` representam parâmetros declarados pelo avatar.
 
@@ -218,7 +218,7 @@ dispatcher.map("/avatar/parameters/*", lambda address, *args: print(address, arg
 BlockingOSCUDPServer(("127.0.0.1", 9001), dispatcher).serve_forever()
 ```
 
-## Teste da configuração
+## Teste da configuração [#testing-your-setup]
 
 Abra o log do jogo (a página [Logs do jogo](/logs/) indica onde encontrá-lo) e procure as seguintes linhas.
 

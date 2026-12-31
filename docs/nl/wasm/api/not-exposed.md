@@ -8,7 +8,7 @@ sourceHash: "480103ba3e89"
 
 Een WASM-script kan uitsluitend gebruikmaken van Unity-typen met een binding, de ChilloutVR-API en gewone C#-code. Hieronder staan de beperkingen die het vaakst voorkomen, de gevolgen voor het script en de beschikbare alternatieven.
 
-## Gedrag bij ontbrekende API's
+## Gedrag bij ontbrekende API's [#how-a-missing-api-behaves]
 
 Unity compileert het script tegen de volledige Unity-API. Daardoor accepteert de editor ook API-elementen die in het spel ontbreken. De gevolgen hangen af van het soort beperking.
 
@@ -20,7 +20,7 @@ Unity compileert het script tegen de volledige Unity-API. Daardoor accepteert de
 
 De [API-naslag](index.md#when-a-call-does-not-work-where-you-are) beschrijft de mogelijke uitkomsten en de foutmeldingen.
 
-## Application, Screen, PlayerPrefs en het laden van assets
+## Application, Screen, PlayerPrefs en het laden van assets [#application-screen-playerprefs-and-loading]
 
 Voor geen van deze API's bestaat een binding. Code die ze gebruikt, veroorzaakt een buildfout.
 
@@ -33,19 +33,19 @@ Voor geen van deze API's bestaat een binding. Code die ze gebruikt, veroorzaakt 
 | `Resources.Load`, `AssetBundle` | Verwijs in de velden van het script naar de assets. Content kan alleen assets laden die bij de upload zijn opgenomen |
 | `SceneManager`, `Scene` | Niet beschikbaar. Het spel laadt de wereldscènes zelf |
 
-## Objecten zoeken
+## Objecten zoeken [#finding-objects]
 
 `GameObject.Find(string)` werkt in werelden en props en doorzoekt de actieve objecten van alle geladen scènes. De methode kan daardoor ook objecten uit andere content teruggeven, die een script wel mag uitlezen maar niet mag wijzigen. `GameObject.FindWithTag`, `FindGameObjectsWithTag`, `Object.FindObjectOfType`, `FindObjectsOfType`, `FindFirstObjectByType`, `FindObjectsByType` en `DontDestroyOnLoad` ontbreken in de build. Verwijs in velden naar de benodigde objecten of zoek onder het eigen hoofdobject met `Transform.Find` en `GetComponentsInChildren<T>()`.
 
-## Invoer in props en avatars
+## Invoer in props en avatars [#input-in-props-and-avatars]
 
 `UnityEngine.Input` werkt alleen in werelden. In props en avatars compileert elke leesaanroep en geeft deze `0`, `false` of `null` bij `Input.inputString` terug. Lees de besturing van de speler uit met [CVR-invoer](cvr-input.md), dat in elk contenttype werkt, of gebruik interactiecomponenten met UnityEvents (zie [Omleiding van UnityEvent-aanroepen](../unity-events-rewiring.md)).
 
-## Audiomixers en AudioListener
+## Audiomixers en AudioListener [#audio-mixers-and-audiolistener]
 
 Voor `AudioMixer`, `AudioMixerSnapshot` en `AudioListener` bestaat geen binding. `AudioMixerGroup` komt alleen voor als de waarde van `AudioSource.outputAudioMixerGroup`. Die eigenschap is alleen in te stellen als zowel de audiobron als de mixergroep bij de eigen content hoort. Het geluid van een `AudioSource` die een wereldscript tijdens het uitvoeren toevoegt, gaat naar de uitvoer voor geluidseffecten van de wereld. Hetzelfde geldt voor de audiobron van `AudioSource.PlayClipAtPoint`.
 
-## Coroutines en Invoke
+## Coroutines en Invoke [#coroutines-and-invoke]
 
 `StartCoroutine`, `Invoke`, `InvokeRepeating`, `Coroutine` en de `WaitFor*`-typen ontbreken in de build. Voer tijdgestuurde acties uit vanuit `Update` met een eigen timer of werk daar een kleine toestandsmachine bij.
 
@@ -69,11 +69,11 @@ public partial class Blinker : WasmBehaviour
 }
 ```
 
-## Beperkte ondersteuning voor UnityEngine.Rendering
+## Beperkte ondersteuning voor UnityEngine.Rendering [#most-of-unityenginerendering]
 
 Negen typen uit `UnityEngine.Rendering` hebben een binding: `CommandBuffer`, `RenderTargetIdentifier`, `RenderTargetBinding`, `ShaderTagId`, `GlobalKeyword`, `LocalKeyword`, `LocalKeywordSpace`, `SortingGroup` en `SphericalHarmonicsL2`. Voor `AsyncGPUReadbackRequest`, `GraphicsFence`, `RendererList`, `ScriptableCullingParameters` en de raytracingtypen ontbreekt een binding. Alleen wereldscripts kunnen een commandobuffer aan een camera koppelen.
 
-## API's voor wereldscripts
+## API's voor wereldscripts [#world-only-apis]
 
 Deze API's zijn uitsluitend bruikbaar in wereldscripts. In avatars en props compileren de aanroepen wel, maar doen ze niets.
 
@@ -88,7 +88,7 @@ Deze API's zijn uitsluitend bruikbaar in wereldscripts. In avatars en props comp
 
 De volledige lijst staat onder [API-elementen die alleen in werelden beschikbaar zijn](unity-surface.md#world-only-members).
 
-## API-elementen in de module zonder werkende aanroep
+## API-elementen in de module zonder werkende aanroep [#in-the-module-but-not-callable]
 
 Deze namen bestaan slechts in één van de twee omgevingen waarin het script wordt gecompileerd, of bestaan in beide maar werken niet in het spel.
 
@@ -107,7 +107,7 @@ Deze namen bestaan slechts in één van de twee omgevingen waarin het script wor
 | `GameObject.AddComponent<T>()` met een eigen klasse van het type `WasmBehaviour` | Leidt in werelden en props tot een uitzondering. In de Play Mode van Unity werkt de aanroep, waardoor de fout alleen bij een test in het spel zichtbaar wordt. Voeg de scriptinstantie in Unity toe aan het object en schakel deze op het gewenste moment in met `enabled` |
 | `[DefaultExecutionOrder]`, `[WasmRuntimeInitializeOnLoadMethod]` | Zie [Beschikbare attributen](available-attributes.md) |
 
-## Namen uit Unity 2022
+## Namen uit Unity 2022 [#unity-2022-names]
 
 De CCK WASM-module is gebaseerd op Unity 2022 en gebruikt daardoor de oudere namen (`Rigidbody.velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial`, `OffMeshLink` en andere), terwijl het spel op Unity 6 draait. Het spel leidt deze namen door naar de API-elementen van Unity 6, zodat `velocity`, `drag` en `angularDrag` respectievelijk `linearVelocity`, `linearDamping` en `angularDamping` aansturen. Ze werken in werelden en props met de gebruikelijke toegangsregels voor eigen content. De volledige lijst staat onder [Namen uit Unity 2022](unity-surface.md#unity-2022-names) op de pagina Beschikbare UnityEngine-API.
 
@@ -119,7 +119,7 @@ De CCK WASM-module is gebaseerd op Unity 2022 en gebruikt daardoor de oudere nam
 | Een van deze namen in een avatarscript | Leidt tot een uitzondering, net als elk API-element met een toegangscontrole |
 | `Rigidbody2D`, `ArticulationBody`, `AreaEffector2D` of `PointEffector2D` in een prop | De API-elementen bestaan, maar het spel behoudt deze componenten alleen in werelden. In een prop ontbreken daardoor de componenten waarop de aanroepen werken |
 
-## API-elementen met beperkte toegang
+## API-elementen met beperkte toegang [#bound-but-restricted]
 
 Deze API-elementen werken binnen bepaalde grenzen. Voor `Object.Destroy` en `DestroyImmediate` moet het object bij de eigen content horen. Aanroepen op objecten uit andere content mogen deze objecten alleen uitlezen. Bij prefabassets die in geen enkele scène staan, wordt elke aanroep geweigerd, ook bij uitlezen en bij `Instantiate`. Gebruik daarom voor het spawnen van kopieën in een wereld een uitgeschakeld sjabloonobject in de scène van de wereld en maak daar instanties van.
 
@@ -141,11 +141,11 @@ public partial class Spawner : WasmBehaviour
 }
 ```
 
-## ScriptableObject en Gizmos
+## ScriptableObject en Gizmos [#scriptableobject-and-gizmos]
 
 `ScriptableObject` compileert, maar heeft geen API-elementen met een binding. Een script kan daardoor de gegevens in een ScriptableObject-asset niet uitlezen. Bewaar gedeelde instellingen in `[Serializable]` `partial`-klassen of op een scriptinstantie voor instellingen (zie [Serialisatie](../serialization.md#your-own-classes-and-structs)). `Gizmos` bestaat om code met `OnDrawGizmos` te kunnen bouwen, maar elke aanroep van `Gizmos` doet niets in het spel.
 
-## Toegang tot bestanden, het netwerk en het systeem
+## Toegang tot bestanden, het netwerk en het systeem [#files-network-and-system-access]
 
 Er is geen bestandssysteem beschikbaar. `System.IO` compileert, maar er wordt niets naar een schijf geschreven. Bewaar gegevens in werelden met [Bestandsopslag](../file-storage.md). Ook netwerktoegang ontbreekt, met uitzondering van [Netwerkcommunicatie](../networking.md) tussen kopieën van hetzelfde script. Sockets en HTTP zijn niet beschikbaar. De wereldrechten `HttpApiAllowed` en `HttpAllowedDomains` bestaan, maar de huidige spelbuild heeft daarvoor nog geen HTTP-API.
 
@@ -158,11 +158,11 @@ Er is geen bestandssysteem beschikbaar. `System.IO` compileert, maar er wordt ni
 | `System.Reflection.Emit` | Wordt niet ondersteund door de compiler van de CCK. Gewone reflectie is uitgeschakeld tenzij deze op de `CCKWasmProjectDescriptor` wordt ingeschakeld, waardoor de module aanzienlijk groter wordt |
 | `System.Threading.Thread`, `Task`, `async` | Compileren wel, maar het script heeft slechts één thread, waardoor niets parallel draait. Elke Unity- en CVR-aanroep moet vanuit de hoofdthread gebeuren |
 
-## Gebeurtenissen die nooit worden uitgevoerd
+## Gebeurtenissen die nooit worden uitgevoerd [#events-that-never-run]
 
 Het spel roept `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized` en `OnConnectedToServer` nooit aan op een `WasmBehaviour`. Zie [Gebeurtenissen](../events.md) voor de gebeurtenissen die het spel wel aanroept.
 
-## Overzicht van alternatieven
+## Overzicht van alternatieven [#summary]
 
 | Doel | Beschikbare mogelijkheid |
 | --- | --- |
@@ -175,6 +175,6 @@ Het spel roept `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicatio
 | Een asset laden tijdens het uitvoeren | Verwijs vóór het bouwen naar de asset in een veld |
 | Code op een andere thread uitvoeren | Niet mogelijk |
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 [Beschikbare bindings](bindings-surface.mdx) bevat het overzicht van alle bindings. De pagina [Beschikbare UnityEngine-API](unity-surface.md) beschrijft de API-elementen die alleen in werelden werken en de bijbehorende limieten. [Rechten](../permissions.md) legt uit waarom ook een aanroep met een binding tot een uitzondering kan leiden.

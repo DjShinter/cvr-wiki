@@ -9,13 +9,13 @@ När flera [CVR Blitter](cvr-blitter)-komponenter är beroende av varandra kan C
 
 <Badge text="Tillåten på avatarer och props samt i världar" variant="success" />
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Beskrivning |
 |---------------|--------------------|-------------|
 | `cvrBlitters` | `List<CVRBlitter>` | Komponenter i den ordning de ska köras. Tomma poster hoppas över. |
 
-## Beteende
+## Beteende [#behaviour]
 
 Komponenterna i listan slutar köras på egen hand första gången det GameObject som styr dem blir aktivt. Därefter kör CVR Blitter Controller dem i listans ordning en gång per bildruta, precis innan huvudkameran renderar, så länge den är aktiverad. Om kontrollkomponenten inaktiveras pausas alla komponenter i listan.
 
@@ -23,6 +23,6 @@ Om en spelares innehållsfilter blockerar kameror på en avatar eller prop tar s
 
 För en gemensam körordning med andra renderingskomponenter som [CVR Material Data Provider](cvr-material-data-provider) används [CVR Render Controller](cvr-render-controller).
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 Se även [CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) och [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).

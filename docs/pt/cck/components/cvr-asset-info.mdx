@@ -11,7 +11,7 @@ O CVR Asset Info guarda o GUID de envio (`objectId`) de um avatar, mundo ou obje
 
 O CCK marca o componente como obsoleto e o oculta no menu Add Component, embora ele continue obrigatório. O CVR Avatar, o CVR World e o CVR Spawnable adicionam o componente ao mesmo GameObject e definem seu tipo. Cada GameObject admite apenas uma instância.
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Descrição |
 |------|------|-------------|
@@ -24,20 +24,20 @@ O CCK marca o componente como obsoleto e o oculta no menu Add Component, embora 
 
 O jogo lê a versão do CCK armazenada no componente para manter a compatibilidade com conteúdo antigo. Por exemplo, nas ações Teleport Player e Delete Game Object do [CVR Interactable](cvr-interactable) geradas com versões antigas do CCK, o jogo redefine os campos que passaram a ter outra finalidade. Na build com suporte a scripts, os scripts Lua podem ler `type`, `objectId`, `unityVersion` e `cckVersion`.
 
-## Inspector
+## Inspector [#inspector]
 
 Enquanto o componente estiver sem vínculo, digite ou cole um ID no campo e vincule-o. Um aviso explica o efeito do vínculo, e o campo só aceita um ID válido no formato GUID.
 
 Após o vínculo, o Inspector mostra o GUID atual, o botão Detach, que pede confirmação, e o botão Copy. Ao desvincular, o componente limpa `objectId` e mantém o valor anterior no campo de texto para edição. Copy coloca o GUID na área de transferência, o que facilita o reenvio do mesmo recurso a partir de outro projeto.
 
-## Por que o painel de build rejeita o GUID?
+## Por que o painel de build rejeita o GUID? [#when-the-build-panel-refuses-the-guid]
 
 Quando a API de conteúdo indica que o GUID vinculado não pode ser usado, o painel de build exibe um erro com um botão para desvincular o GUID no lugar dos detalhes do conteúdo. Desde o CCK 4.0.3-Preview.2-WASM, a mensagem distingue dois casos. Se o conteúdo associado ao GUID foi excluído, a mensagem informa que o GUID foi excluído e orienta a desvinculá-lo para fazer um envio como conteúdo novo. Caso contrário, informa que o GUID não pertence à conta conectada e que é preciso entrar na conta do proprietário ou desvincular o GUID.
 
-## Consulta ao GUID de um recurso
+## Consulta ao GUID de um recurso [#finding-your-assets-guid]
 
 No Hub, abra My Content e acesse o gerenciamento do tipo de recurso correspondente para consultar os GUIDs de todo o conteúdo enviado.
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 Consulte [CVR Avatar](cvr-avatar), [CVR World](cvr-world) e [CVR Spawnable](cvr-spawnable).

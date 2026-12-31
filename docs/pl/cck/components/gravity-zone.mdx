@@ -14,7 +14,7 @@ W avatarach komponent jest niedozwolony. Gra usuwa go podczas ich wczytywania. G
 
 Obiekty fizyczne reagują na strefy grawitacji tylko wtedy, gdy mają komponent [Physics Influencer](physics-influencer) z włączoną lokalną grawitacją. Niespełnienie tego warunku jest typową przyczyną braku reakcji obiektu z komponentem Rigidbody na strefę.
 
-## Ustawienia kształtu strefy
+## Ustawienia kształtu strefy [#zone-configuration]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
@@ -24,7 +24,7 @@ Obiekty fizyczne reagują na strefy grawitacji tylko wtedy, gdy mają komponent 
 | `gravityDirection` | `GravityDirection` | `DirectionY` | Ustawienie dostępne tylko dla prostopadłościanu. Dla pozostałych kształtów edytor ustawia `TowardsCenter`. Dostępne wartości to `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) lub `TowardsCenter` (4). |
 | `customZoneShapeMesh` | `Mesh` | brak | Siatka strefy, tylko dla `Custom`. |
 
-### Kształty strefy
+### Kształty strefy [#shapes]
 
 | `ZoneShape` | Generowane kolidery w trybie Is Trigger |
 |---|---|
@@ -41,11 +41,11 @@ Kolidery znajdują się na generowanym obiekcie podrzędnym o nazwie `trigger` n
 
 Jeśli dla `Custom` nie przypisano siatki, panel Inspector wyświetla błąd "Custom Mesh cannot be null!", a w grze strefa zapisuje w logu komunikat `The Gravity Zone <name> has the zone shape set to Custom, but hasn't provided a Mesh. It will be destroyed.` i usuwa się. Nie trzeba dodawać własnego `MeshCollider`. Gra tworzy wypukły kolider w trybie Is Trigger na podstawie `customZoneShapeMesh` na generowanym obiekcie podrzędnym `trigger`.
 
-### Kierunek grawitacji
+### Kierunek grawitacji [#which-way-is-down]
 
 Tryby `DirectionX`, `DirectionY` i `DirectionZ` przyciągają w stronę ujemnej lokalnej osi X, Y lub Z strefy. Obróć strefę, aby nadać grawitacji odpowiedni kierunek. Domyślnie przyciąga w dół w lokalnym układzie współrzędnych. Działanie `TowardsCenter` zależy od kształtu. W kuli grawitacja przyciąga do jej środka, w kapsule lub walcu do najbliższego punktu na osi środkowej, a w przypadku własnej siatki do pozycji strefy. W prostopadłościanie gra wybiera spośród sześciu lokalnych kierunków osi ten, który najdokładniej wskazuje środek z pozycji gracza lub obiektu. Granice między kierunkami przebiegają wzdłuż przekątnych w lokalnym układzie współrzędnych strefy, niezależnie od Size. Każda ściana może więc pełnić funkcję podłogi tylko wtedy, gdy wszystkie trzy wartości Size są równe. Aby uzyskać wydłużony prostopadłościan, pozostaw równe wartości Size na wszystkich osiach i przeskaluj GameObject. W pobliżu przekątnych kierunek grawitacji zmienia się płynnie. Dla prostopadłościanu z ustawieniem TowardsCenter pozostaw Center równe zeru, ponieważ przesunięcie może spowodować, że grawitacja będzie odpychać od środka.
 
-## Ustawienia ogólne
+## Ustawienia ogólne [#general-configuration]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
@@ -61,7 +61,7 @@ Tryby `DirectionX`, `DirectionY` i `DirectionZ` przyciągają w stronę ujemnej 
 
 W trybie `Relative` mnożnik odnosi się do bazowej grawitacji świata, czyli grawitacji graczy w przypadku graczy, a w przypadku obiektów do grawitacji obiektów (domyślnie 9,81). Nigdy nie mnoży wypadkowej grawitacji innych stref.
 
-### Tryby ustawiania gracza względem grawitacji
+### Tryby ustawiania gracza względem grawitacji [#player-alignment-modes]
 
 | Wartość | Działanie |
 |---|---|
@@ -72,14 +72,14 @@ W trybie `Relative` mnożnik odnosi się do bazowej grawitacji świata, czyli gr
 
 Tylko tryb `Auto` uwzględnia ustawienie gracza. Wybór innego trybu powoduje wyświetlenie ostrzeżenia w panelu Inspector, ponieważ wymuszona zmiana orientacji może wywołać chorobę lokomocyjną. Jeśli kilka stref się nakłada, obowiązuje tryb ustawiania gracza ze strefy o najwyższym priorytecie, w której się znajduje. Przy równym priorytecie pierwszeństwo ma strefa w trybie zastępowania. Wśród stref tego samego rodzaju i o tym samym priorytecie decyduje najbliższy środek. Strefa w trybie sumowania o wyższym priorytecie niż wszystkie strefy w trybie zastępowania, w których znajduje się gracz, zachowuje więc swój tryb ustawiania gracza, a jej grawitacja sumuje się z grawitacją strefy w trybie zastępowania.
 
-## Włączanie i wyłączanie stref
+## Włączanie i wyłączanie stref [#turning-zones-on-and-off]
 
 Wszystkie ustawienia poza kształtem gra odczytuje na bieżąco, więc animacja zmieniająca `strength` lub `priority` wywołuje natychmiastowy efekt. Aby wyłączyć strefę, dezaktywuj komponent lub jego GameObject, na przykład animacją lub zdarzeniem Unity wywołującym `GameObject.SetActive`. Gracze i obiekty wewnątrz strefy od razu przestają podlegać jej działaniu i przejmują grawitację pozostałych stref lub świata.
 
-## Gizma w edytorze
+## Gizma w edytorze [#editor-gizmos]
 
 Rozwijana sekcja Editor Gizmos zawiera ustawienia działające wyłącznie w edytorze i wspólne dla wszystkich stref. Draw Gizmos włącza i wyłącza gizma, Gravity Visual Animation przełącza animację przepływu (obrys pozostaje widoczny w obu przypadkach), a Opacity określa krycie w zakresie od 0 do 1.
 
-## Powiązane komponenty
+## Powiązane komponenty [#related]
 
 Za wodę i wyporność odpowiada [Fluid Volume](fluid-volume). Do przyłożenia siły do pojedynczego obiektu z komponentem Rigidbody służy [Force Applicator](force-applicator). Bazową grawitację świata ustawia się w komponencie [CVR World](cvr-world).

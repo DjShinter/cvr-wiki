@@ -8,7 +8,7 @@ sourceHash: "88d2cd075136"
 
 Con `CVR.CVRInput`, un script puede consultar los controles del jugador en el equipo local. Incluye el movimiento, la entrada de cámara, la interacción, el agarre, el salto y la carrera, así como los valores del fotograma de entrada anterior. La lectura funciona en scripts de mundos, props y avatares sin costo alguno, ya que el juego proporciona los valores al script una vez por fotograma de entrada. Los scripts de mundo también pueden sustituir las entradas.
 
-## Jugador al que corresponden las entradas
+## Jugador al que corresponden las entradas [#whose-input-you-read]
 
 `CVRInput` siempre informa de las entradas del jugador local. Un script de prop o avatar se ejecuta en todos los clientes que tienen cargado ese contenido y permiten ejecutar sus scripts. Por tanto, cada copia lee los controles de su jugador local, independientemente de quién haya generado el prop o lleve el avatar. Antes de reaccionar a las entradas, conviene determinar qué copia del script debe hacerlo.
 
@@ -42,7 +42,7 @@ public partial class ClickCounter : WasmBehaviour
 }
 ```
 
-## Correspondencia de botones
+## Correspondencia de botones [#which-button-is-which]
 
 | Campo y botón | Modo escritorio | VR |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ public partial class ClickCounter : WasmBehaviour
 
 En modo escritorio, los valores de interacción y agarre son `0` o `1`. En VR son analógicos, de 0 a 1. La columna de modo escritorio recoge las asignaciones fijas de teclado y mouse del juego, que no se pueden cambiar en la versión actual. Si un jugador configura Keyboard Sprint Mode en Always, Sprint queda pulsado permanentemente, por lo que `CVRButton.Sprint` puede indicar una pulsación aunque no se pulse Shift. `CVRInput` no indica si hay un menú abierto ni si el jugador está escribiendo. La [Guía de scripts para props](../prop-scripting.md) explica cómo evitar que un prop responda a los clics destinados a un menú.
 
-## Lectura de entradas
+## Lectura de entradas [#reading]
 
 Los valores corresponden al último fotograma de entrada, de modo que ya están actualizados cuando se ejecutan `Update` y los eventos posteriores.
 
@@ -93,7 +93,7 @@ public partial class InputRead : WasmBehaviour
 | `float InteractRight`, `float InteractLeft` | `LastInteractRight`, `LastInteractLeft` | `InteractRightDelta`, `InteractLeftDelta` |
 | `float GripRight`, `float GripLeft` | `LastGripRight`, `LastGripLeft` | `GripRightDelta`, `GripLeftDelta` |
 
-## Particularidades del módulo 0.0.86
+## Particularidades del módulo 0.0.86 [#caveats-in-module-0086]
 
 En la versión 0.0.86 del módulo WASM del CCK, los métodos auxiliares de botones y las variaciones entre fotogramas tienen un comportamiento distinto del que sugieren sus nombres.
 
@@ -113,7 +113,7 @@ bool pressed  = held && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool released = !held && CVRInput.WasButtonDown(CVRButton.InteractRight);
 ```
 
-## Botones
+## Botones [#buttons]
 
 ```csharp
 [Flags]
@@ -128,7 +128,7 @@ public enum CVRButton : ulong
 }
 ```
 
-## Sustitución de entradas (scripts de mundo)
+## Sustitución de entradas (scripts de mundo) [#overriding-world-scripts]
 
 ```csharp
 public static void SetButton(CVRButton button, bool state);
@@ -163,11 +163,11 @@ public partial class AutoWalk : WasmBehaviour
 
 El juego detecta las pulsaciones y liberaciones de los botones de interacción y agarre a partir de sus cambios de estado. Así, forzar el estado pulsado durante un fotograma y soltar el botón en el siguiente equivale a un clic.
 
-## OnInputReady
+## OnInputReady [#oninputready]
 
 `void OnInputReady()` se ejecuta una vez por fotograma de entrada en cada comportamiento activo que lo define, en todos los scripts de mundo, prop y avatar del cliente. Por tanto, a pesar de su nombre, no es un evento que se ejecute una sola vez durante la inicialización. Forma parte de la actualización de entradas del juego y dispone del mismo presupuesto de tiempo que los demás eventos (véase [Límites](../limits.md)), por lo que conviene que su ejecución sea breve.
 
-## CVRInputStruct
+## CVRInputStruct [#cvrinputstruct]
 
 ```csharp
 public struct CVRInputStruct
@@ -184,6 +184,6 @@ public struct CVRInputStruct
 
 Esta estructura contiene los datos de un fotograma de entrada. Lo habitual es leer dichos datos mediante las propiedades de `CVRInput`.
 
-## Documentación relacionada
+## Documentación relacionada [#related]
 
 La página [Eventos](../events.md) describe `OnInputReady` junto con los demás eventos. Para modificar la física del movimiento en lugar de las entradas, se utiliza [LocalPlayer.CharacterController](character-controller.md). `UnityEngine.Input` solo funciona en scripts de mundo (véase [API de UnityEngine](unity-surface.md#input)).

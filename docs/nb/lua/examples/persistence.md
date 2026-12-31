@@ -9,11 +9,11 @@ Dette eksemplet viser hvordan et verdensskript i et tenkt rollespill lagrer og l
 
 Dataene ligger på spillerens egen maskin, med egne lagre for hver spiller og verden. Hver spiller har dermed sine egne lagringsdata og kan slette eller redigere dem.
 
-## Oppsett
+## Oppsett [#setup]
 
 Legg til en `CVR Lua ClientBehaviour` på et valgfritt GameObject i verdenen. Opprett et CVR Lua Script med koden nedenfor, og dra skriptet til Script Asset. Skriptet trenger ingen oppføringer i Bound Objects.
 
-## Lagring og innlasting
+## Lagring og innlasting [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -88,7 +88,7 @@ function Start()
 end
 ```
 
-## Virkemåte
+## Virkemåte [#how-it-works]
 
 Det finnes ingen egen lagringsfunksjon som skriptet må kalle. `Set*` endrer lageret i minnet, og spillet skriver selv endrede lagre til disk, høyst hvert 30. sekund og når verdenen lastes ut. `SetTable` lagrer en kopi av `PLAYERS`, så kall `SaveGame()` på nytt etter at du har endret tabellen.
 
@@ -96,11 +96,11 @@ Hvis nøkkelen `version` mangler, er det ennå ikke lagret noen data, siden et l
 
 `SetTable` utelater verdier det ikke kan lagre, for eksempel funksjoner og userdata. Bruk derfor bare tall, strenger, boolske verdier og tabeller i `PLAYERS`.
 
-## Testing
+## Testing [#test-it]
 
 Gå inn i verdenen og sjekk Lua-konsollen i hovedmenyen. Skriptet skriver ut stien og størrelsen til begge lagrene. Ved første besøk oppretter skriptet lagringsdataene. Forlat verdenen, slik at spillet skriver dataene til disk, og gå inn igjen. Nå finner skriptet versjonsnummeret og laster inn `PLAYERS` fra lageret. Åpne `public.json` på stien i utskriften for å se innstillingene i klartekst. Lukk deretter spillet og slett mappen for verdenen på den oppgitte stien for å teste et førstegangsbesøk på nytt.
 
-## Lesing av andre ressursers offentlige lagre
+## Lesing av andre ressursers offentlige lagre [#reading-another-assets-public-bin]
 
 Du kan også lese det offentlige lageret til annet innhold, men du har ikke skrivetilgang til det. Se [Skrivebeskyttet offentlig lager](../api/storage#read-only-public-bin) for detaljer.
 

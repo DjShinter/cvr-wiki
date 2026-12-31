@@ -8,7 +8,7 @@ sourceHash: "add4fa130a4f"
 
 Een [CVR Parameter Stream](/cck/components/cvr-parameter-stream) geeft actuele spelgegevens, zoals de tijd, de microfoonstatus van de speler, de ping of de snelheid van een Rigidbody, zonder scripts door aan Animator-parameters. Deze pagina vermeldt alle streamtypen met het nummer dat de CCK ervoor opslaat, de gegevens die elk type uitleest en het bijbehorende waardebereik, gevolgd door de mogelijke bewerkingen. De componentpagina behandelt de velden, de updatevoorwaarden en de andere componenten die per categorie nodig zijn.
 
-## Parameterstreams op een avatar
+## Parameterstreams op een avatar [#streams-on-an-avatar]
 
 Een parameterstream op een avatar draait uitsluitend op de lokale kopie van de eigen avatar. Tijdens het laden verwijdert het spel de component uit de kopieën bij andere spelers. Voor avatars biedt de Inspector twee uitvoermogelijkheden.
 
@@ -23,14 +23,14 @@ Omdat de parameterstream alleen op de client van de speler die de avatar draagt 
 
 De meeste typen worden elk frame bijgewerkt. Koppelingen die naar een CVR Variable Buffer schrijven, worden alleen tijdens de langzame update bijgewerkt, ongeveer tweemaal per seconde.
 
-## Tijd
+## Tijd [#time]
 
 | ID | Naam in de Inspector | Waarde |
 |----|----------------|-------|
 | `0` | Time Seconds | Lokale tijd in seconden sinds middernacht, met milliseconden in het breukdeel. |
 | `10` | Time Seconds Utc | Dezelfde waarde in UTC. |
 
-## Headset, vensterfocus en zoom
+## Headset, vensterfocus en zoom [#headset-focus-and-zoom]
 
 | ID | Naam in de Inspector | Waarde |
 |----|----------------|-------|
@@ -43,7 +43,7 @@ De meeste typen worden elk frame bijgewerkt. Koppelingen die naar een CVR Variab
 | `131` | Time Since Game Unfocused | Seconden sinds het spelvenster de focus verloor, `0` zolang het focus heeft. |
 | `132` | Time Since AFK | Seconden sinds de speler AFK is gegaan, `0` als de speler niet AFK is. |
 
-## Ogen en lipsynchronisatie
+## Ogen en lipsynchronisatie [#eyes-and-lip-sync]
 
 | ID | Naam in de Inspector | Waarde |
 |----|----------------|-------|
@@ -52,7 +52,7 @@ De meeste typen worden elk frame bijgewerkt. Koppelingen die naar een CVR Variab
 | `100`, `110` | Eye Blinking Left, Right | Mate waarin het betreffende oog gesloten is, van `0` tot `1`. |
 | `120` | Viseme Level | De luidheid voor lipsynchronisatie, dezelfde waarde als de kernparameter `VisemeLoudness`. |
 
-## Avatar en lokale speler
+## Avatar en lokale speler [#avatar-and-local-player]
 
 | ID | Naam in de Inspector | Waarde |
 |----|----------------|-------|
@@ -74,7 +74,7 @@ De meeste typen worden elk frame bijgewerkt. Koppelingen die naar een CVR Variab
 | `400` | Avatar Height | De hoogte van het kijkpunt (oogniveau) van de lokale avatar in meters, inclusief schaling. |
 | `401` | Avatar Upright | De huidige kijkpunthoogte gedeeld door de hoogte bij rechtop staan, van `0` tot `1`. De waarde daalt als de speler hurkt, plat gaat liggen of vooroverbuigt. |
 
-## Handen en invoer
+## Handen en invoer [#hands-and-input]
 
 | ID | Naam in de Inspector | Waarde |
 |----|----------------|-------|
@@ -87,7 +87,7 @@ De meeste typen worden elk frame bijgewerkt. Koppelingen die naar een CVR Variab
 | `1120` | Input Jump | `1` zolang de springknop ingedrukt is. |
 | `1150`, `1151` | Input Gesture Left, Right | Het gebaar van de betreffende hand, dezelfde waarde als `GestureLeft` en `GestureRight` (zie [Handgebaren](/avatars/hand-gestures/)). |
 
-## Transform
+## Transform [#transform]
 
 Deze typen lezen de Transform van het GameObject waarop de component Parameter Stream staat.
 
@@ -100,7 +100,7 @@ Deze typen lezen de Transform van het GameObject waarop de component Parameter S
 | `530` tot `532` | Transform Local Rotation X, Y, Z | Eulerhoeken in het lokale coördinatenstelsel, van `0` tot `360`. |
 | `533` tot `535` | Transform Local Scale X, Y, Z | Lokale schaal. |
 
-## Vloeistofvolumes
+## Vloeistofvolumes [#fluid-volumes]
 
 Op een avatar lezen deze typen gegevens van de lokale speler uit. Op een prop lezen ze de [Physics Influencer](/cck/components/physics-influencer) op het GameObject van de parameterstream of een bovenliggend object uit.
 
@@ -111,7 +111,7 @@ Op een avatar lezen deze typen gegevens van de lokale speler uit. Op een prop le
 | `602` | Fluid Volume Time Since Entered | Seconden sinds het betreden van een vloeistof. |
 | `603` | Fluid Volume Time Since Exit | Seconden sinds het verlaten van een vloeistof. |
 
-## Instantie en menu's
+## Instantie en menu's [#instance-and-menus]
 
 | ID | Naam in de Inspector | Waarde |
 |----|----------------|-------|
@@ -124,7 +124,7 @@ Op een avatar lezen deze typen gegevens van de lokale speler uit. Op een prop le
 | `3002` | Is Quick Menu Open | `1` zolang het Quick Menu geopend is. |
 | `10000` | ChatBox Is Typing | `1` zolang de typindicator van de lokale speler zichtbaar is. |
 
-## Fysica, voertuigen, gevechten en navigatie
+## Fysica, voertuigen, gevechten en navigatie [#physics-vehicles-combat-and-navigation]
 
 Elk van deze typen leest een component op het GameObject van de parameterstream of een bovenliggend object uit. Zonder die component blijft de waarde `0`.
 
@@ -149,7 +149,7 @@ Elk van deze typen leest een component op het GameObject van de parameterstream 
 | `1904` | NavMeshAgent/OffMeshLink Type | `NavMeshAgent` | Het type van de huidige link, zolang er een actief is. |
 | `2000` | Leg/Is on ground | [CVR Leg](/cck/components/cvr-leg) | `1` zolang de betreffende voet de grond raakt. |
 
-## Eigenaar, seeds en spelerskleuren
+## Eigenaar, seeds en spelerskleuren [#owner-seeds-and-player-colours]
 
 Deze typen werken op avatars en props en blijven in een wereld `0`. De eigenaar is de speler die de avatar draagt of de speler die de prop heeft gespawnd.
 
@@ -164,7 +164,7 @@ Deze typen werken op avatars en props en blijven in een wereld `0`. De eigenaar 
 
 Een CRC32 is een geheel getal tot ongeveer 4,3 miljard. Een float kan alleen gehele getallen tot ongeveer 16,7 miljoen exact opslaan. Bovendien past de helft van alle CRC32-waarden überhaupt niet in een Int-parameter. Gebruik seeds daarom met de onderstaande bewerking `Mod`, die met het gehele getal rekent. Seed Owner met `Mod` en een constante waarde van `4` levert voor elke speler een vaste waarde van `0` tot `3` op. Als de eigenaar niet in de instantie aanwezig is, worden de standaardkleuren van ChilloutVR uitgelezen.
 
-## Bewerkingen
+## Bewerkingen [#application-modes]
 
 Elke koppeling combineert de bronwaarde met een constante (Static Value) of met de actuele waarde van het doel voordat het resultaat wordt geschreven.
 

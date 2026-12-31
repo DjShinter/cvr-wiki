@@ -11,7 +11,7 @@ VRChat에서 UdonSharp를 사용했다면 기존 지식 대부분을 CVR WASM에
 
 비교 기준은 UdonSharp(https://github.com/vrchat-community/UdonSharp)와 CCK의 WASM 모듈에 포함되어 스크립트 컴파일에 사용되는 `CVR` 및 `WasmScripting` 클래스입니다.
 
-## 전체 구조
+## 전체 구조 [#high-level-architecture]
 
 | | UdonSharp | CVR WASM |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ VRChat에서 UdonSharp를 사용했다면 기존 지식 대부분을 CVR WASM에
 
 CVR에서 각 기능이 동작하는 방식은 [WASM 스크립트 실행 방식](architecture.md), [스크립트 생명 주기](runtime-lifecycle.md), [WASM 스크립트 작성](authoring.md)에 자세히 나와 있습니다.
 
-## 기본 클래스 대응
+## 기본 클래스 대응 [#base-class-mapping]
 
 ```csharp
 // UdonSharp (VRChat)
@@ -55,7 +55,7 @@ public partial class Foo : WasmBehaviour
 
 빠뜨리기 쉬운 선언은 `partial`입니다. CCK가 Inspector 값을 복원하고 이벤트를 전달하는 나머지 클래스 코드를 생성하므로 `WasmBehaviour` 하위 클래스에는 이 선언이 필요합니다([WASM 스크립트 작성](authoring.md#create-a-behaviour) 참고).
 
-## 주요 개념
+## 주요 개념 [#concepts]
 
 | 개념 | UdonSharp | CVR WASM |
 | --- | --- | --- |
@@ -71,7 +71,7 @@ public partial class Foo : WasmBehaviour
 
 전체 플레이어 API는 [CVR API의 Player 항목](api/cvr-bindings.md#player), 소유권과 범위에 적용되는 규칙은 [스크립트의 접근 범위](permissions.md)에서 확인할 수 있습니다.
 
-## 이벤트 콜백
+## 이벤트 콜백 [#event-callbacks]
 
 | UdonSharp 이벤트 | 대응하는 CVR WASM 이벤트 | 설명 |
 | --- | --- | --- |
@@ -93,11 +93,11 @@ public partial class Foo : WasmBehaviour
 
 CVR에서 제공하는 모든 이벤트는 [이벤트](events.md)에 정리되어 있습니다.
 
-## 네트워킹
+## 네트워킹 [#networking]
 
 두 환경의 차이는 네트워킹에서 가장 두드러집니다.
 
-### Udon의 네트워크 상태 관리
+### Udon의 네트워크 상태 관리 [#networked-state-udons-approach]
 
 ```csharp
 // UdonSharp
@@ -124,7 +124,7 @@ public class Counter : UdonSharpBehaviour
 
 Udon은 전송 데이터 형식과 직렬화 시점, 나중에 들어온 플레이어의 상태 동기화까지 처리합니다. CVR에서는 이 부분을 직접 구현합니다.
 
-### CVR의 네트워크 상태 관리
+### CVR의 네트워크 상태 관리 [#networked-state-cvrs-approach]
 
 ```csharp
 // CVR WASM: explicit messaging
@@ -196,7 +196,7 @@ public partial class Counter : WasmBehaviour
 
 메시지 프로토콜을 설계하고 SendType을 선택한 뒤 송신자에게 처리 권한이 있는지 검사합니다. CVR 개발팀은 전송 대역폭을 예측할 수 있고 스크립트에서 요청하지 않은 처리가 발생하지 않는다는 점을 장점으로 봅니다. 다만 반복적으로 작성해야 할 코드가 늘어납니다. 완성된 코드는 [네트워크 카운터 예제](examples/06-networked-counter.md)에 있으며, 데이터 패킹 방법은 [BufferReader와 BufferWriter](api/buffer-reader-writer.md), 전송 한도와 메시지 폐기 규칙은 [네트워킹](networking.md)에서 확인할 수 있습니다.
 
-### 소유권 모델
+### 소유권 모델 [#ownership-model]
 
 | | UdonSharp | CVR WASM |
 | --- | --- | --- |
@@ -210,7 +210,7 @@ CVR에도 인스턴스 소유자가 있지만 현재 게임 빌드에서는 스�
 
 프롭이 로컬 플레이어의 소유인지 확인하려면 `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`를 사용합니다. 로컬 플레이어가 해당 프롭을 소환했음을 뜻합니다. 현재 클라이언트에서 아바타 스크립트의 소유자 컨텍스트는 `None`입니다([스크립트의 접근 범위](permissions.md) 참고).
 
-### 클라이언트 간 커스텀 이벤트
+### 클라이언트 간 커스텀 이벤트 [#custom-events-across-clients]
 
 ```csharp
 // UdonSharp
@@ -230,7 +230,7 @@ Networking.SendMessage(w,
 
 처리 권한을 가진 플레이어에게만 보내려면 직접 작성한 `GetAuthority()` 보조 메서드로 플레이어를 가져온 뒤 `new short[] { owner.GetNetworkId() }`를 `playerIds`로 전달합니다.
 
-## 입력
+## 입력 [#input]
 
 | UdonSharp | CVR WASM |
 | --- | --- |
@@ -240,7 +240,7 @@ Networking.SendMessage(w,
 
 입력값이 갱신되는 시점과 입력값을 쓸 수 있는 스크립트는 [CVR 입력](api/cvr-input.md)에 나와 있습니다.
 
-## 데이터 저장
+## 데이터 저장 [#storage]
 
 | | UdonSharp | CVR WASM |
 | --- | --- | --- |
@@ -250,7 +250,7 @@ Networking.SendMessage(w,
 
 한 월드 내에서 데이터를 지속적으로 보존할 수 있다는 점은 CVR 저장 기능의 큰 장점입니다. [파일 저장소](file-storage.md)와 [방치형 게임](examples/world/idle.md), [RPG](examples/world/rpg.md) 예제를 참고할 수 있습니다.
 
-## HTTP 및 외부 입출력
+## HTTP 및 외부 입출력 [#http--external-io]
 
 | | UdonSharp | CVR WASM |
 | --- | --- | --- |
@@ -258,7 +258,7 @@ Networking.SendMessage(w,
 | URL에서 텍스처 로드 | `VRCImageDownloader.DownloadImage` | 아직 불가능하므로 텍스처를 월드에 포함해 배포합니다. |
 | 원시 소켓 | 사용 불가 | 사용 불가 |
 
-## 언어 기능
+## 언어 기능 [#language-features]
 
 | 기능 | UdonSharp | CVR WASM |
 | --- | --- | --- |
@@ -277,7 +277,7 @@ Networking.SendMessage(w,
 
 대체로 UdonSharp의 제약에 막히는 코드는 일반 C#으로 작성하면 WASM에서 동작할 가능성이 높습니다. 반대의 경우는 드뭅니다.
 
-## 특성
+## 특성 [#attributes]
 
 | UdonSharp 특성 | 대응하는 CVR WASM 기능 |
 | --- | --- |
@@ -289,9 +289,9 @@ Networking.SendMessage(w,
 | `[HideInInspector]`, `[Header]`, `[Tooltip]`, `[Range]`, `[Space]` | 지원하지만 프로젝트 전처리기 기호에 `UNITY_EDITOR_ATTRIBUTES`를 추가하지 않으면 WASM 모듈에서 제거됩니다. [WASM 스크립트용 C# 특성](api/available-attributes.md) 참고 |
 | `[ExternallyVisible]` | UnityEvent의 영구 리스너(Button.onClick 등), `CVRInteractable`의 Method Call 액션처럼 게임이 이름으로 호출하는 모든 메서드에 필요합니다. 인수가 없거나 `int`, `float`, `string`, `bool`, `Object` 중 한 타입의 인수를 받는 public 메서드에 붙입니다. 특성이 빠지면 호출해도 아무 동작도 하지 않습니다. 게임은 소수의 내장 애니메이션 이벤트를 제외한 모든 애니메이션 이벤트를 제거하므로 스크립트를 직접 호출할 수 없습니다. 이벤트 이름을 `CustomTrigger`로 설정하고 Animator가 있는 오브젝트에 `CVRInteractable`을 추가한 뒤 Method Call을 실행하는 On Custom Trigger 액션을 연결합니다. 생명 주기 이벤트(`Start`, `Update`, ...)와 게임 이벤트(`OnPlayerJoined`, `OnPlayerLeft`, ...)는 이름으로 찾아 호출하며 이 특성이 필요 없습니다. [Unity 이벤트에서 스크립트 호출](unity-events-rewiring.md#externallyvisible-is-required) 참고 |
 
-## 자주 사용하는 포팅 방식
+## 자주 사용하는 포팅 방식 [#common-porting-patterns]
 
-### 수동 동기화 카운터
+### 수동 동기화 카운터 [#manual-sync-counter]
 
 Udon:
 
@@ -383,7 +383,7 @@ public partial class Counter : WasmBehaviour
 
 [네트워크 카운터 예제](examples/06-networked-counter.md)에서 처리 권한을 정하는 방식을 단계별로 설명합니다.
 
-### 플레이어 목록을 이용한 점수판
+### 플레이어 목록을 이용한 점수판 [#player-list-scoreboard]
 
 Udon:
 
@@ -404,11 +404,11 @@ if (players != null)
 
 `Player.GetAllPlayers()`는 월드, 프롭, 아바타에서 동작합니다. 계속 유지할 목록이라면 반복해서 조회하는 대신 `OnPlayerJoined` / `OnPlayerLeft` 게임 이벤트에서 갱신합니다.
 
-### Station 및 의자
+### Station 및 의자 [#station--chair]
 
 Udon은 Station(`VRCStation`)을 기본으로 제공하지만 CVR은 자체 의자 및 좌석 컴포넌트(CCK의 `CVRSeat`)를 사용하고 UnityEvent로 `WasmBehaviour`에 연결합니다. WASM 스크립트에서는 착석 동작 자체를 처리하지 않고 UnityEvent만 받습니다.
 
-## 포팅이 까다로운 기능
+## 포팅이 까다로운 기능 [#things-that-dont-port-cleanly]
 
 | Udon 기능 | CVR 지원 현황 |
 | --- | --- |
@@ -419,7 +419,7 @@ Udon은 Station(`VRCStation`)을 기본으로 제공하지만 CVR은 자체 의�
 | URL 로드 | CVR에는 아직 스크립트용 HTTP API가 없으며 해당 월드 권한 플래그만 있습니다. 현재는 다운로드하는 데이터를 콘텐츠에 포함하도록 변경합니다. |
 | `OnPlayerHeldItemPickupDrop` | 대응하는 기능 없음 |
 
-## Udon에 없는 CVR 기능
+## Udon에 없는 CVR 기능 [#things-cvr-has-that-udon-doesnt]
 
 | 기능 | 용도 |
 | --- | --- |
@@ -432,12 +432,12 @@ Udon은 Station(`VRCStation`)을 기본으로 제공하지만 CVR은 자체 의�
 | 콘텐츠당 스크립트 모듈 하나(컴포넌트별로 분리되지 않음) | 월드의 비헤이비어가 컴포넌트마다 별도의 프로그램을 사용하지 않고 상태를 직접 공유합니다. |
 | 빌드 시 저장되는 Inspector 값 | 리플렉션 없이 Inspector의 필드 값이 스크립트에 전달됩니다. |
 
-## 변환 계층의 실현 가능성
+## 변환 계층의 실현 가능성 [#is-a-translation-layer-feasible]
 
 UdonSharp 코드를 WASM으로 그대로 변환하는 도구는 런타임 구조가 근본적으로 달라 실용적이지 않습니다. Udon의 GameObject별 소유권은 WASM에 정확히 대응하는 기능이 없으며, 단일 플레이어(최저 네트워크 ID), 프롭을 소환한 플레이어, 분산 피어 투 피어 중 어떤 방식으로 처리 권한을 정하느냐에 따라 대체 구현이 달라집니다. 각 `[UdonSynced]` 필드의 전송 주기, 변경분 또는 스냅샷 전송, 나중에 들어온 플레이어 처리 방식도 설계해야 하므로 변환 도구가 임의로 정할 수 없습니다. 또한 Udon에서 제네릭, LINQ, 예외 처리(try/catch)를 사용할 수 없으므로 Udon 코드는 이런 기능을 사용하지 않으며, 반대 방향으로 포팅하면 코드가 동작하지 않을 위험이 있습니다.
 
 이 문서와 예제를 참고해 직접 포팅하는 방식이 현실적입니다. [예제](/wasm/examples/)는 클릭 카운터, 턴제 게임, 네트워크 상태 관리, 파일 저장소 등 Udon에서 익숙한 구현 방식을 다룹니다. [스크립트 검증기](validator.mdx)는 UdonSharp에서 포팅할 때 자주 생기는 문제를 찾아냅니다. 속성 접근(`player.displayName` 대신 `player.GetUsername()` 사용), 소유권 관련 호출, 바인딩되지 않은 타입 등이 이에 해당합니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
 [WASM 스크립트 실행 방식](architecture.md)에서는 WASM 런타임의 구조를, [스크립트의 접근 범위](permissions.md)에서는 월드, 프롭, 아바타 스크립트가 호출하거나 접근할 수 있는 대상을 설명합니다. [이벤트](events.md)에는 전체 이벤트 목록과 시그니처가 있으며 [네트워킹](networking.md)에서 메시지를 보내고 받는 방법을 확인할 수 있습니다. [예제](/wasm/examples/)는 게임 플레이에 자주 필요한 기능을 바로 테스트할 수 있는 코드로 제공하며, [노출되지 않은 API](api/not-exposed.md)는 CVR 샌드박스에서 차단하는 기능을 정리합니다.

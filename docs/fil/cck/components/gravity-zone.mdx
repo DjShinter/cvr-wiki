@@ -14,7 +14,7 @@ Hindi magagamit ang component sa avatar dahil inaalis ito ng laro kapag nag-load
 
 Walang epekto ang mga Gravity Zone sa mga physics object maliban kung may [Physics Influencer](physics-influencer) ang mga ito na naka-enable ang lokal na gravity. Kadalasan, ito ang kailangang suriin kapag hindi tumutugon sa zone ang isang Rigidbody.
 
-## Mga setting ng zone
+## Mga setting ng zone [#zone-configuration]
 
 | Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ Walang epekto ang mga Gravity Zone sa mga physics object maliban kung may [Physi
 | `gravityDirection` | `GravityDirection` | `DirectionY` | Para lamang sa box. Itinatakda ng Inspector sa `TowardsCenter` ang lahat ng iba pang hugis. `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) o `TowardsCenter` (4). |
 | `customZoneShapeMesh` | `Mesh` | wala | Para lamang sa `Custom`. Mesh ng zone. |
 
-### Mga hugis
+### Mga hugis [#shapes]
 
 | `ZoneShape` | Mga awtomatikong ginagawang trigger collider |
 | --- | --- |
@@ -41,11 +41,11 @@ Inilalagay ang mga collider sa awtomatikong ginagawang child na `trigger` sa lay
 
 Kung walang mesh ang `Custom`, ipinapakita ng Inspector ang error na "Custom Mesh cannot be null!". Sa laro, lumalabas ang `The Gravity Zone <name> has the zone shape set to Custom, but hasn't provided a Mesh. It will be destroyed.` sa log at inaalis ang zone. Hindi kailangang magdagdag ng sariling `MeshCollider` dahil ginagawa ng laro ang convex na trigger mula sa `customZoneShapeMesh` sa awtomatikong ginawang child na `trigger`.
 
-### Direksiyon ng gravity
+### Direksiyon ng gravity [#which-way-is-down]
 
 Humihila ang `DirectionX`, `DirectionY` at `DirectionZ` patungo sa negatibong X, Y o Z axis ng zone sa local space. Ikutin ang zone para itapat ang direksiyon ng hatak. Sa default, nakaturo ito pababa ayon sa local space ng zone. Depende sa hugis ang direksiyon ng `TowardsCenter`. Sa sphere, patungo ito sa gitna, sa capsule o cylinder naman sa pinakamalapit na punto sa gitnang axis, at sa custom na mesh sa mismong posisyon ng zone. Sa box, sa anim na direksiyon sa mga axis ng local space ng zone, ang may pinakadirektang turo mula sa manlalaro o object patungo sa gitna ang sinusunod. Hindi nakabatay sa Size ang paghahati sa mga direksiyong iyon. Nasa mga diagonal ito ng local space ng zone, kaya bawat face ay magagamit bilang sahig kung magkakapareho ang tatlong value ng Size. Para sa box na pahaba, panatilihing magkakapareho ang Size sa lahat ng axis at i-scale ang GameObject. Unti-unting nagbabago ang direksiyon malapit sa mga diagonal. Panatilihin sa zero ang Center ng box na naka-set sa TowardsCenter, dahil kung may offset ay maaaring tumuro palayo sa gitna ang hatak.
 
-## Mga pangkalahatang setting
+## Mga pangkalahatang setting [#general-configuration]
 
 | Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
@@ -61,7 +61,7 @@ Humihila ang `DirectionX`, `DirectionY` at `DirectionZ` patungo sa negatibong X,
 
 Sa `Relative`, sa batayang gravity ng world inilalapat ang multiplier, ibig sabihin, player gravity para sa mga manlalaro at object gravity (9.81 ang default) para sa mga object. Hindi kailanman mina-multiply ang resulta ng iba pang zone.
 
-### Mga mode ng pag-ayon ng manlalaro sa gravity
+### Mga mode ng pag-ayon ng manlalaro sa gravity [#player-alignment-modes]
 
 | Value | Epekto |
 | --- | --- |
@@ -72,14 +72,14 @@ Sa `Relative`, sa batayang gravity ng world inilalapat ang multiplier, ibig sabi
 
 Tanging `Auto` ang mode na sumusunod sa sariling setting ng manlalaro. Nagpapakita ng warning ang Inspector kapag pumili ng ibang mode dahil maaaring magdulot ng motion sickness ang sapilitang pag-ikot. Kapag nag-overlap ang ilang zone, sinusunod ng manlalaro ang alignment mode ng zone na may pinakamataas na priority sa mga zone na kinalalagyan niya. Kung pareho ang priority, nangingibabaw ang override zone sa mga additive zone. Sa mga zone na magkakapareho ng uri at priority, nangingibabaw ang may pinakamalapit na gitna. Kaya kung mas mataas ang priority ng additive zone kaysa sa lahat ng override zone na kinalalagyan ng manlalaro, ang alignment mode nito ang masusunod habang idinaragdag ang hatak nito sa hatak ng override zone.
 
-## Pag-enable at pag-disable ng mga zone
+## Pag-enable at pag-disable ng mga zone [#turning-zones-on-and-off]
 
 Patuloy na binabasa ang lahat ng setting maliban sa hugis, kaya agad na may epekto ang animation na nagbabago sa `strength` o `priority`. Para ihinto ang epekto ng zone, i-disable ang component o ang GameObject nito, halimbawa gamit ang animation o Unity Event na tumatawag sa `GameObject.SetActive`. Agad na nawawala ang epekto ng zone sa lahat ng nasa loob at ang gravity ng mga natitirang zone o ng world ang muling nasusunod.
 
-## Mga gizmo sa editor
+## Mga gizmo sa editor [#editor-gizmos]
 
 Nasa foldout na Editor Gizmos ang mga opsyon na para lamang sa editor at nalalapat sa lahat ng zone nang sabay-sabay. Ino-on o ino-off ng Draw Gizmos ang mga gizmo, habang ang Gravity Visual Animation naman ang nagto-toggle sa animation ng daloy ng gravity (mananatiling nakikita ang border). Itinatakda ng Opacity ang opacity ng mga gizmo mula 0 hanggang 1.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Para sa tubig at buoyancy, tingnan ang [Fluid Volume](fluid-volume). Para sa paglalapat ng tulak sa iisang Rigidbody, tingnan ang [Force Applicator](force-applicator). Itinatakda ang batayang gravity ng world sa [CVR World](cvr-world).

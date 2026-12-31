@@ -12,7 +12,7 @@ Le composant Score Board Controller associe les libellés `Text` de l’ancien s
 
 Le composant est réservé aux mondes. Le jeu le retire des props et des avatars lors de leur chargement.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Description |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Chaque entrée `ScoreBoardDisplayElementsTeam` comprend les champs suivants.
 | `playerLists` | `List<Text>` | Liste des membres de l’équipe, avec un nom par ligne précédé de `[R] ` si le joueur est prêt ou de `[_] ` sinon. |
 | `teamScore` | `List<Text>` | Score actuel de l’équipe. |
 
-## Comportement
+## Comportement [#behaviour]
 
 Le tableau des scores repose entièrement sur le composant Game Instance Controller. Une fois le tableau initialisé, le contrôleur actualise ses libellés dès que la liste des équipes, les scores ou l’état de la partie changent. Un même contrôleur peut piloter plusieurs tableaux des scores.
 
@@ -45,6 +45,6 @@ Les libellés d’état affichent l’état de la partie indiqué par le contrô
 Les champs attendent des libellés de type `UnityEngine.UI.Text` (ancien système d’interface Unity). Il est donc impossible de leur attribuer des libellés TextMeshPro.
 :::
 
-## Composants associés
+## Composants associés [#related]
 
 Pour les autres aspects de la configuration d’une partie, consultez les fiches des composants [Combat System](combat-system) et [Control Point](control-point).

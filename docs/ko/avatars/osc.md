@@ -27,7 +27,7 @@ Settings > Implementation > OSC > Enable OSC(설정 키 `ImplementationOSCServer
 
 유효하지 않거나 범위를 벗어난 값은 로그에 기록한 뒤 무시하며 기본값을 유지합니다. 다른 프로그램이 이미 9000번 포트를 사용 중이면 서버를 시작할 수 없으며, 로그에서 `--osc-listener-port=`로 다른 포트를 지정하도록 안내합니다. Steam에서 게임의 속성 > 일반 > 실행 옵션에 `--osc-listener-port=9010 --osc-sender-port=9011`과 같이 실행 인수를 추가합니다.
 
-## OSCQuery
+## OSCQuery [#oscquery]
 
 서버가 시작되면 게임에서 OSCQuery 서비스도 시작합니다. 서비스 이름은 `ChilloutVR-GameClient-3FA91C`처럼 접두사에 하이픈과 무작위 16진수 여섯 자리를 붙인 형태이며 서버가 시작될 때마다 바뀝니다. `--osc-query-prefix=`로는 접두사만 바꿀 수 있고 무작위 접미사는 항상 붙습니다. 특정 서비스 이름을 찾는 OSC 앱에서 ChilloutVR을 인식하지 못할 때 접두사를 바꾸면 도움이 됩니다.
 
@@ -183,7 +183,7 @@ OSC로 값을 설정할 때는 AAS 메뉴와 동일한 파라미터 설정 경�
 
 44개 입력 이름은 모두 OSCQuery의 `/input` 아래에 쓰기 전용 노드로 표시됩니다.
 
-## ChatBox
+## ChatBox [#chatbox]
 
 ChatBox에는 두 가지 주소가 있습니다. 두 주소를 모두 사용하려면 ChatBox가 활성화되어 있고 Settings > Audio & Comms > ChatBox > Enable OSC Msgs(`ChatBoxOSCMessagesEnabled`, 기본값 켜짐)도 켜져 있어야 합니다. 이 설정을 끈 플레이어는 사용자별로 예외를 지정하지 않는 한 다른 플레이어가 보낸 OSC 메시지도 볼 수 없습니다.
 

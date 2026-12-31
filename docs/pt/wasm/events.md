@@ -8,7 +8,7 @@ sourceHash: "7af89165bcaf"
 
 Um script recebe um evento quando tem um método com o nome e a assinatura do evento, da mesma forma que o Unity chama `Update` em um `MonoBehaviour`. Esta página reúne todos os eventos que o jogo envia, quando e onde cada um é disparado, além dos eventos do Unity que compilam, mas nunca são executados no ChilloutVR.
 
-## Recebimento de eventos pelo script
+## Recebimento de eventos pelo script [#how-your-script-receives-events]
 
 Escreva um método de instância com o nome e os parâmetros exatos das tabelas abaixo. O método pode ser `private`. Não use `override`, pois causa erro de compilação. Um método com o nome correto, mas com outros tipos de parâmetros, também compila, porém a chamada falha em tempo de execução e gera um erro no log. Copie as assinaturas exatamente como aparecem nas tabelas.
 
@@ -16,7 +16,7 @@ Os métodos de evento podem ficar em uma classe base compartilhada por vários s
 
 Os eventos não são transmitidos pela rede. Cada cliente os dispara para sua própria cópia do conteúdo, e as tabelas indicam em quais clientes cada evento é disparado. Salvo indicação em contrário, todos os eventos são disparados em scripts de mundos, props e avatares, mas os scripts de avatar não podem chamar a maior parte da API dentro desses eventos (consulte [Scripts de avatar](permissions.md#avatar-scripts)). O jogo ignora os eventos que nenhum script do conteúdo define, com uma exceção. Enquanto houver algum script ativado no conteúdo, o jogo chama o módulo para executar `Update`, `LateUpdate`, `FixedUpdate` e os três eventos `Post`, mesmo que nenhum script os defina.
 
-## Eventos do ciclo de vida
+## Eventos do ciclo de vida [#lifecycle-events]
 
 | Evento | Assinatura | Quando é disparado |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Os eventos não são transmitidos pela rede. Cada cliente os dispara para sua pr
 
 A página [Ciclo de vida em tempo de execução](runtime-lifecycle.md) apresenta a ordem completa e o que acontece quando o conteúdo é removido. A página [Serialização](serialization.md#running-code-around-serialization) contém um exemplo dos dois eventos de serialização.
 
-## Eventos por quadro
+## Eventos por quadro [#frame-events]
 
 | Evento | Assinatura | Quando é disparado |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ A página [Ciclo de vida em tempo de execução](runtime-lifecycle.md) apresenta
 
 Os eventos por quadro chegam a todos os scripts ativados em objetos ativos, em todos os clientes.
 
-## Eventos de física
+## Eventos de física [#physics-events]
 
 O Unity envia esses eventos aos scripts do GameObject que contém o collider ou do GameObject com o `Rigidbody` ao qual o collider pertence. Assim como no Unity, os eventos também chegam aos scripts desativados.
 
@@ -66,7 +66,7 @@ O Unity envia esses eventos aos scripts do GameObject que contém o collider ou 
 
 Quando o collider de um jogador ou qualquer collider dentro de um prop toca o collider do objeto do script, o jogo envia os [eventos de jogadores](#player-events) ou os [eventos de props](#prop-events) descritos abaixo. Nesse caso, `OnTriggerEnter` ou `OnCollisionEnter` não é disparado.
 
-## Eventos de renderização
+## Eventos de renderização [#rendering-events]
 
 | Evento | Assinatura | Disparado na build atual do jogo |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ Quando o collider de um jogador ou qualquer collider dentro de um prop toca o co
 
 Os eventos de renderização são executados uma vez por câmera, e várias câmeras podem renderizar a cena no mesmo quadro (espelhos, câmera portátil). Mantenha o processamento desses eventos bem reduzido.
 
-## Eventos de animação, áudio e transform
+## Eventos de animação, áudio e transform [#animation-audio-and-transform-events]
 
 | Evento | Assinatura | Disparado na build atual do jogo |
 | --- | --- | --- |
@@ -89,11 +89,11 @@ Os eventos de renderização são executados uma vez por câmera, e várias câm
 | `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` | Nunca. |
 | `OnTransformParentChanged` | `void OnTransformParentChanged()` | Nunca. |
 
-## Eventos do mouse
+## Eventos do mouse [#mouse-events]
 
 `OnMouseEnter`, `OnMouseOver`, `OnMouseExit`, `OnMouseDown`, `OnMouseUp`, `OnMouseUpAsButton` e `OnMouseDrag` compilam, mas nunca são disparados, em nenhum tipo de conteúdo, seja no modo desktop ou em VR. Para reagir a cliques, use um `Button` da interface ou um CVR Interactable que chame um método do script (consulte [Redirecionamento de eventos do Unity](unity-events-rewiring.md)). Outra opção é ler `CVRInput` e lançar um raio pelo próprio script (consulte o [Guia de scripts para props](prop-scripting.md#raycasting-from-a-prop)).
 
-## Eventos de jogadores
+## Eventos de jogadores [#player-events]
 
 | Evento | Assinatura | Quando é disparado |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ Os eventos de renderização são executados uma vez por câmera, e várias câm
 
 Os três primeiros eventos chegam a todos os scripts ativados que os definem. Os eventos de gatilho e colisão chegam apenas ao script do GameObject tocado e não indicam qual dos colliders desse objeto foi tocado. Para distinguir as zonas, coloque cada uma em um GameObject separado. O jogador correspondente ao `Player` recebido pode já ter saído no momento em que o script usa esse valor. Por isso, inicie o manipulador com `if (player == null) return;`.
 
-## Eventos de props
+## Eventos de props [#prop-events]
 
 | Evento | Assinatura | Quando é disparado |
 | --- | --- | --- |
@@ -162,14 +162,14 @@ public partial class TriggerZone : WasmBehaviour
 }
 ```
 
-## Eventos de portais
+## Eventos de portais [#portal-events]
 
 | Evento | Assinatura | Quando é disparado |
 | --- | --- | --- |
 | `OnPortalCreated` | `void OnPortalCreated(Portal portal)` | Em todos os clientes, quando um portal aparece na instância. |
 | `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` | Em todos os clientes, quando um portal se fecha. |
 
-## Proprietário da instância e mensagens de rede
+## Proprietário da instância e mensagens de rede [#instance-owner-and-network-messages]
 
 | Evento | Assinatura | Quando é disparado |
 | --- | --- | --- |
@@ -208,7 +208,7 @@ public partial class NetListener : WasmBehaviour
 
 O delegate é acionado para cada mensagem que o conteúdo recebe, mesmo que o script inscrito esteja desativado. A página [Rede](networking.md) aborda o envio, os limites e quem entra depois.
 
-## Evento de permissões do mundo
+## Evento de permissões do mundo [#world-permissions-event]
 
 | Evento | Assinatura | Quando é disparado |
 | --- | --- | --- |
@@ -235,11 +235,11 @@ public partial class PermissionsWatcher : WasmBehaviour
 }
 ```
 
-## Eventos que nunca são executados
+## Eventos que nunca são executados [#events-that-never-run]
 
 `OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` e `OnApplicationPause(bool)` têm implementações vazias em `WasmBehaviour`, portanto defini-los não tem efeito. Callbacks do editor, como `OnValidate`, `Reset` e `OnDrawGizmos`, são executados no componente dentro do editor do Unity, onde o script é um componente comum, mas nunca no jogo.
 
-## Ordem de execução
+## Ordem de execução [#execution-order]
 
 `[DefaultExecutionOrder]` compila, mas não tem efeito no CCK atual. A build atribui a mesma ordem a todos os scripts, por isso não há garantia de qual script será executado primeiro dentro de um evento. Isso vale para os eventos por quadro, os eventos `Post`, `OnInputReady`, `OnInstanceOwnerChange` e os eventos de jogadores, props e portais que chegam a todos os scripts. Também vale para `Awake`, `OnEnable`, `Start`, `OnDisable`, `OnDestroy` e os eventos de gatilho e colisão, que o Unity chama por objeto. Também não há uma ordem definida entre esses scripts e os sistemas do próprio jogo ou de outros conteúdos. Quando um script precisar ser executado antes de outro, faça o primeiro chamar o segundo ou execute a segunda parte em um evento `Post`, depois que todos os scripts tiverem concluído a fase correspondente. No exemplo abaixo, para mundos ou props, o script gerenciador chama diretamente os scripts que dependem dele.
 
@@ -283,10 +283,10 @@ public partial class Follower : WasmBehaviour
 
 Se um script lançar uma exceção em um dos eventos compartilhados e não a capturar, os scripts que ainda não tiveram a vez deixam de receber esse evento naquele quadro (consulte [Execução de scripts](architecture.md#when-your-script-throws)).
 
-## Chamadas a métodos por eventos do Unity
+## Chamadas a métodos por eventos do Unity [#calling-your-methods-from-unity-events]
 
 Em um mundo ou prop, um `Button`, `Toggle` ou `Slider` da interface, ou um CVR Interactable, pode chamar um método do script quando o vínculo é configurado no Inspector. O método precisa ser `public`, ter o atributo `[ExternallyVisible]` e não receber argumentos ou receber apenas um argumento do tipo `int`, `float`, `string`, `bool` ou `UnityEngine.Object`. Os eventos de animação não podem chamá-lo diretamente. A página [Redirecionamento de eventos do Unity](unity-events-rewiring.md) explica a configuração e o que verificar quando a chamada não produz efeito.
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 A página [Ciclo de vida em tempo de execução](runtime-lifecycle.md) apresenta esses eventos na ordem em que ocorrem, do carregamento à remoção do conteúdo. A página [Permissões e controle de acesso](permissions.md) explica por que uma chamada dentro de um evento pode lançar uma exceção, e a página [Desempenho](performance.md) explica como reduzir o custo dos eventos por quadro.

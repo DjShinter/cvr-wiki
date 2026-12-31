@@ -8,7 +8,7 @@ sourceHash: "add4fa130a4f"
 
 [CVR Parameter Stream](/cck/components/cvr-parameter-stream)은 시각, 마이크 음소거 상태, 핑, 리지드바디의 속력 등 실시간 게임 데이터를 스크립트 없이 Animator 파라미터에 전달하는 컴포넌트입니다. 이 문서에서는 모든 스트림 유형의 CCK 저장 번호와 읽는 값, 값의 범위를 정리하고 값 적용 방식을 설명합니다. 컴포넌트의 필드와 업데이트 조건, 각 유형에 필요한 다른 컴포넌트는 컴포넌트 문서에서 확인할 수 있습니다.
 
-## 아바타의 파라미터 스트림
+## 아바타의 파라미터 스트림 [#streams-on-an-avatar]
 
 아바타의 CVR Parameter Stream은 착용자의 클라이언트에 있는 복사본에서만 실행됩니다. 게임이 다른 플레이어의 클라이언트에 아바타를 로드할 때 해당 컴포넌트를 제거합니다. 아바타의 Inspector에서는 두 가지 출력을 선택할 수 있습니다.
 
@@ -23,14 +23,14 @@ Avatar Animator 출력은 [파라미터 설정 규칙](/avatars/parameter-setter
 
 대부분의 유형은 매 프레임 업데이트됩니다. CVR Variable Buffer에 값을 쓰는 항목은 느린 업데이트 주기에 맞춰 약 1초에 두 번만 업데이트됩니다.
 
-## 시간
+## 시간 [#time]
 
 | ID | Inspector 이름 | 값 |
 |----|----------------|-------|
 | `0` | Time Seconds | 현지 시각 기준 자정부터 경과한 시간(초)이며, 소수부는 밀리초를 나타냅니다. |
 | `10` | Time Seconds Utc | UTC 기준으로 같은 값을 읽습니다. |
 
-## 헤드셋, 창 포커스, 확대 배율
+## 헤드셋, 창 포커스, 확대 배율 [#headset-focus-and-zoom]
 
 | ID | Inspector 이름 | 값 |
 |----|----------------|-------|
@@ -43,7 +43,7 @@ Avatar Animator 출력은 [파라미터 설정 규칙](/avatars/parameter-setter
 | `131` | Time Since Game Unfocused | 게임 창이 포커스를 잃은 뒤 경과한 시간(초)이며, 포커스가 있는 동안에는 `0`입니다. |
 | `132` | Time Since AFK | 자리 비움 상태에 들어간 뒤 경과한 시간(초)이며, 자리 비움 상태가 아닐 때는 `0`입니다. |
 
-## 눈과 립싱크
+## 눈과 립싱크 [#eyes-and-lip-sync]
 
 | ID | Inspector 이름 | 값 |
 |----|----------------|-------|
@@ -52,7 +52,7 @@ Avatar Animator 출력은 [파라미터 설정 규칙](/avatars/parameter-setter
 | `100`, `110` | Eye Blinking Left, Right | 해당 눈을 감은 정도로, 범위는 `0`부터 `1`까지입니다. |
 | `120` | Viseme Level | 립싱크의 음량으로, 핵심 파라미터인 `VisemeLoudness`와 같은 값입니다. |
 
-## 아바타와 로컬 플레이어
+## 아바타와 로컬 플레이어 [#avatar-and-local-player]
 
 | ID | Inspector 이름 | 값 |
 |----|----------------|-------|
@@ -74,7 +74,7 @@ Avatar Animator 출력은 [파라미터 설정 규칙](/avatars/parameter-setter
 | `400` | Avatar Height | 스케일을 반영한 아바타 시점(눈)의 높이(미터)입니다. |
 | `401` | Avatar Upright | 현재 시점 높이를 서 있을 때의 높이로 나눈 값입니다. 범위는 `0`부터 `1`까지이며, 웅크리거나 엎드리거나 몸을 기울이면 값이 줄어듭니다. |
 
-## 손과 입력
+## 손과 입력 [#hands-and-input]
 
 | ID | Inspector 이름 | 값 |
 |----|----------------|-------|
@@ -87,7 +87,7 @@ Avatar Animator 출력은 [파라미터 설정 규칙](/avatars/parameter-setter
 | `1120` | Input Jump | 점프 입력을 누르고 있는 동안 `1`입니다. |
 | `1150`, `1151` | Input Gesture Left, Right | 해당 손의 손동작으로, `GestureLeft`와 `GestureRight`와 같은 값입니다([손동작](/avatars/hand-gestures/) 참고). |
 
-## Transform
+## Transform [#transform]
 
 CVR Parameter Stream 컴포넌트가 배치된 게임 오브젝트의 Transform에서 값을 읽습니다.
 
@@ -100,7 +100,7 @@ CVR Parameter Stream 컴포넌트가 배치된 게임 오브젝트의 Transform�
 | `530`~`532` | Transform Local Rotation X, Y, Z | 로컬 좌표계에서의 오일러 각, `0`부터 `360`까지 |
 | `533`~`535` | Transform Local Scale X, Y, Z | 로컬 스케일 |
 
-## 유체 영역
+## 유체 영역 [#fluid-volumes]
 
 아바타에서는 착용자의 값을 읽고, 프롭에서는 스트림이 배치된 게임 오브젝트나 상위 오브젝트에 있는 [Physics Influencer](/cck/components/physics-influencer)의 값을 읽습니다.
 
@@ -111,7 +111,7 @@ CVR Parameter Stream 컴포넌트가 배치된 게임 오브젝트의 Transform�
 | `602` | Fluid Volume Time Since Entered | 유체에 들어간 뒤 경과한 시간(초) |
 | `603` | Fluid Volume Time Since Exit | 유체에서 나온 뒤 경과한 시간(초) |
 
-## 인스턴스와 메뉴
+## 인스턴스와 메뉴 [#instance-and-menus]
 
 | ID | Inspector 이름 | 값 |
 |----|----------------|-------|
@@ -124,7 +124,7 @@ CVR Parameter Stream 컴포넌트가 배치된 게임 오브젝트의 Transform�
 | `3002` | Is Quick Menu Open | Quick Menu가 열려 있는 동안 `1`입니다. |
 | `10000` | ChatBox Is Typing | 로컬 플레이어의 채팅 입력 표시가 나타나는 동안 `1`입니다. |
 
-## 물리, 차량, 전투, 내비게이션
+## 물리, 차량, 전투, 내비게이션 [#physics-vehicles-combat-and-navigation]
 
 각 유형은 스트림이 배치된 게임 오브젝트나 상위 오브젝트의 컴포넌트에서 값을 읽으며 해당 컴포넌트가 없으면 `0`으로 유지됩니다.
 
@@ -149,7 +149,7 @@ CVR Parameter Stream 컴포넌트가 배치된 게임 오브젝트의 Transform�
 | `1904` | NavMeshAgent/OffMeshLink Type | `NavMeshAgent` | 활성화된 링크가 있을 때 해당 링크의 타입 |
 | `2000` | Leg/Is on ground | [CVR Leg](/cck/components/cvr-leg) | 해당 발이 지면에 닿아 있는 동안 `1`입니다. |
 
-## 소유자, 시드, 플레이어 색상
+## 소유자, 시드, 플레이어 색상 [#owner-seeds-and-player-colours]
 
 아바타와 프롭에서 동작하며 월드에서는 `0`으로 유지됩니다. 소유자는 아바타의 착용자 또는 프롭을 소환한 플레이어입니다.
 
@@ -164,7 +164,7 @@ CVR Parameter Stream 컴포넌트가 배치된 게임 오브젝트의 Transform�
 
 CRC32는 최대 약 43억까지의 정수입니다. 부동 소수점 타입은 약 1670만까지의 정수만 정확히 표현할 수 있고 CRC32 값의 절반은 Int 파라미터의 범위에도 들어가지 않습니다. 따라서 시드에는 아래의 정수 연산을 사용하는 `Mod` 방식을 적용합니다. Seed Owner에 `Mod`를 적용하고 고정값을 `4`로 설정하면 각 플레이어마다 `0`부터 `3`까지의 값 중 하나가 일정하게 유지됩니다. 소유자가 인스턴스에 없으면 ChilloutVR의 기본 색상을 읽습니다.
 
-## 값 적용 방식
+## 값 적용 방식 [#application-modes]
 
 각 항목은 스트림에서 읽은 값을 고정값(Static Value) 또는 대상의 현재 값과 조합한 뒤 결과를 씁니다.
 

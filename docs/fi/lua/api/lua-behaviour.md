@@ -8,13 +8,13 @@ sourceHash: "2b20db67a9ba"
 
 Globaali `Script`-muuttuja viittaa skriptiä suorittavaan `CVR Lua ClientBehaviour` -komponenttiin. Sen kautta voi pysäyttää skriptin (`Crash`, `Destroy`) ja selvittää, missä se suoritetaan (`GetPath`, `GetOwnerID`, `GetObjectID`). Jos skriptillä on viite toiseen skriptiin, se voi lukea tämän globaaleja muuttujia ja kutsua sen globaaleja funktioita. Skriptit viestivät keskenään tällä tavalla, sillä Luassa ei ole omaa viestinvälitystä.
 
-## Viittaus komponenttiin
+## Viittaus komponenttiin [#getting-a-behaviour]
 
 `Script` viittaa skriptin omaan komponenttiin. Sido toisen skriptin `CVR Lua ClientBehaviour` -komponentti [Bound Objects](./globals#bound-objects) -kentässä (valitse C-painikkeella itse komponentti GameObjectin sijaan) tai hae komponentti GameObjectista kutsulla `GetComponent("ABI.CCK.Components.CVRLuaClientBehaviour")`. Kummallakin tavalla saa käyttöön samat jäsenet.
 
 Alla kuvattujen jäsenten lisäksi käytettävissä ovat komponentin tavalliset jäsenet `gameObject`, `transform`, `name`, `tag`, `enabled` (arvoa voi muuttaa vain skriptin omaan sisältöön kuuluvissa komponenteissa), `isActiveAndEnabled`, `CompareTag` ja `GetComponent`-metodit.
 
-## Ominaisuudet
+## Ominaisuudet [#properties]
 
 | Nimi | Kuvaus |
 | --- | --- |
@@ -26,7 +26,7 @@ Alla kuvattujen jäsenten lisäksi käytettävissä ovat komponentin tavalliset 
 | `IsScriptInitialized : bool` | Ilmaisee, onko skripti latautunut. |
 | `Globals : Table` | Skriptin globaalit muuttujat ja funktiot sisältävä taulu. |
 
-## Metodit
+## Metodit [#methods]
 
 | Metodi | Kuvaus |
 | --- | --- |
@@ -43,7 +43,7 @@ Alla kuvattujen jäsenten lisäksi käytettävissä ovat komponentin tavalliset 
 
 Metodit `Crash` ja `Destroy` ovat hyödyllisiä, jos skripti ei pysty toimimaan esimerkiksi puuttuvan Bound Objects -viitteen tai väärän sisältötyypin vuoksi. Ilman viestiä `Crash` kirjaa lokiin tekstin `The Lua Script called the Crash(msg) function.` ja `Destroy` tekstin `The Lua Script called the $Destroy`. Pysäytetty skripti ei käynnisty uudelleen ennen kuin sisältö ladataan uudestaan.
 
-## Toisen skriptin funktion kutsuminen
+## Toisen skriptin funktion kutsuminen [#calling-another-script]
 
 `CallGlobalFunction` suorittaa toisen skriptin funktion heti ja palauttaa sen tuloksen. Molemmat skriptit suoritetaan samalla peliasiakkaalla, eikä muille pelaajille lähetetä mitään. Kutsuihin sovelletaan seuraavia sääntöjä.
 
@@ -56,7 +56,7 @@ Metodit `Crash` ja `Destroy` ovat hyödyllisiä, jos skripti ei pysty toimimaan 
 
 Tällä tavalla voi käyttää vain globaaleja muuttujia ja funktioita. Toinen skripti ei voi kutsua eikä lukea avainsanalla `local` määritettyjä funktioita ja muuttujia. Tämä on tärkein tapa pitää skriptin sisäiset tiedot yksityisinä. Mikä tahansa skripti, jolla on viite komponenttiin, voi kutsua sen globaaleja funktioita, lukea sen globaaleja muuttujia jäsenen `Globals` kautta, pysäyttää skriptin kutsulla `Crash` tai poistaa komponentin kutsulla `Destroy`. Tämä koskee myös muiden avatarien ja propien sekä maailman skriptejä. Nämä kutsut eivät rajoitu kutsuvan skriptin omaan sisältöön, joten tarkista vastaanotetut argumentit ja säilytä yksityiseksi tarkoitettu tila `local`-muuttujissa (katso [Tietoturva](../security#rule-1-scope)).
 
-## Esimerkki
+## Esimerkki [#example]
 
 ```lua
 -- Caller: OtherScript is a CVRLuaClientBehaviour bound in BoundObjects

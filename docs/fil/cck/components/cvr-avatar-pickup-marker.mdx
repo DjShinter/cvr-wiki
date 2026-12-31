@@ -9,19 +9,19 @@ Minamarkahan ng CVR Avatar Pickup Marker ang isang puwesto sa world kung saan pu
 
 <Badge text="Pinapayagan sa mga world" variant="success" /> <Badge text="Hindi na inirerekomendang gamitin" variant="caution" />
 
-## Katayuan
+## Katayuan [#status]
 
 Simula sa CCK 4.0.2, nakatago na ang component sa menu na Add Component at nagpapakita ang Inspector nito ng warning na hindi na ito inirerekomendang gamitin, katabi ng button na Convert to CVRContentPlacard. Kapag pinindot ito, nagdaragdag ng CVR Content Placard (o ginagamit ang mayroon na), itinatakda ang uri ng content nito sa Avatar gamit ang parehong GUID, at inaalis ang marker. Puwedeng i-undo ang conversion at gamitin ito sa pag-edit ng maraming object nang sabay-sabay.
 
 Gumagana pa rin ang mga marker na nailagay na. Sa laro, nagkakaroon ang bawat marker ng CVR Content Placard para sa avatar nito sa parehong GameObject. Placard ang nakikita at ginagamit ng mga manlalaro, at dito kumikilos ang mga method ng marker.
 
-## Mga field
+## Mga field [#fields]
 
 | Pangalan         | Uri     | Paglalarawan |
 |--------------|----------|-------------|
 | `avatarGuid` | `string` | GUID ng avatar na ipapakita. |
 
-## Mga method
+## Mga method [#methods]
 
 | Pangalan | Paglalarawan |
 |------|-------------|
@@ -33,6 +33,6 @@ Gumagana pa rin ang mga marker na nailagay na. Sa laro, nagkakaroon ang bawat ma
 Kapag tinatawag mula sa mga Unity Event, gumagana ang `ShowAvatarDetailsPage()` at `ChangeAvatar()` nang hanggang isang beses bawat isa kada tatlong segundo. Pinagsasaluhan ang limitasyong ito ng lahat ng placard at marker sa world.
 :::
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tingnan ang [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) at [CVR Portal Marker](cvr-portal-marker).

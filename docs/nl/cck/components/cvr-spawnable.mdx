@@ -11,7 +11,7 @@ Elke prop heeft een CVR Spawnable op het hoofdobject. Die bepaalt op welke hoogt
 
 De vermelding van werelden bij een propcomponent kan verwarrend zijn. Op het hoofdobject van een prop beschrijft deze component de content en blijft die altijd behouden. De toelatingslijst geldt alleen voor extra `CVRSpawnable`-componenten, die het spel in werelden toestaat (spawnables in een wereld) en overal elders verwijdert. Bij het toevoegen van de component komt er ook een [CVR Asset Info](cvr-asset-info) van het type `Spawnable` bij als die ontbreekt.
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
 |--------------------------|-----------------------------|-----------------------|-------------|
@@ -23,7 +23,7 @@ De vermelding van werelden bij een propcomponent kan verwarrend zijn. Op het hoo
 | `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Verborgen veld. `StandaloneSpawnable` (`0`) of `WorldSpawnable` (`1`) voor een in de wereld ingebouwde prop. |
 | `preGeneratedInstanceId` | `string` | leeg | Verborgen veld voor de vaste instantie-ID van spawnables in een wereld. |
 
-## Synchronisatiebudget
+## Synchronisatiebudget [#sync-budget]
 
 In de Inspector van de CCK is ruimte voor in totaal 40 gesynchroniseerde waarden. Een synchronisatiewaarde telt voor 1 mee. Bij een onderliggende synchronisatie telt elke gesynchroniseerde as mee voor `precision / 4`, oftewel 1 bij `Full`, 0,5 bij `Half` en 0,25 bij `Quarter`. De CCK rondt het subtotaal van de onderliggende synchronisaties naar boven af. De knoppen voor het toevoegen van waarden of synchronisaties verdwijnen zodra het totaal boven 39 uitkomt. Met een lagere precisie passen dus meer assen binnen hetzelfde budget.
 
@@ -31,7 +31,7 @@ Het spel hanteert hetzelfde budget in bytes. Per prop zijn 160 bytes beschikbaar
 
 Bij het laden van de prop vervalt een lijst met meer dan 160 vermeldingen in zijn geheel, inclusief de vermeldingen die binnen de limiet vallen. In het logbestand verschijnt dan `A spawnable carries <n> sync values, more than the 160 that can sync. All of them were dropped` (of de variant voor onderliggende synchronisaties). Bij een ongeldige precisie wordt de betreffende onderliggende synchronisatie overgeslagen en vermeldt het logbestand de precisie.
 
-## Synchronisatiewaarden
+## Synchronisatiewaarden [#sync-values]
 
 Elke vermelding in `syncValues` is van het type `CVRSpawnableValue`.
 
@@ -60,7 +60,7 @@ Alleen de client van de speler die de prop heeft gespawnd, verwerkt de tijdbronn
 
 Een synchronisatiewaarde verandert op de client waar de wijziging ontstaat (door een trigger, interactable, parameterstream, bovenstaande bron of Lua-script). De prop synchroniseert vervolgens de nieuwe waarde met alle andere clients. Zolang de client van een andere speler dezelfde waarde wijzigt, verwerpt de lokale client eigen automatische wijzigingen (van triggers, parameterstreams, bovenstaande bronnen, Lua en interactable-acties die zonder invoer van de lokale speler worden uitgevoerd) en neemt die de wijzigingen van de andere client over.
 
-## Onderliggende synchronisaties
+## Onderliggende synchronisaties [#sub-syncs]
 
 Elke vermelding in `subSyncs` is van het type `CVRSpawnableSubSync`.
 
@@ -75,15 +75,15 @@ Bij selectie van de prop tekent de gizmo de begrenzing van elke onderliggende sy
 
 Het hoofdobject van de prop synchroniseert altijd zijn positie en rotatie. Een [CVR Pickup Object](cvr-pickup-object) of [CVR Attachment](cvr-attachment) synchroniseert alleen wie het object vasthoudt als de component op het hoofdobject of een onderliggende gesynchroniseerde Transform staat.
 
-## Laden van de prop
+## Laden van de prop [#when-the-prop-loads]
 
 Het spel voegt bij het laden zo nodig een [CVR Shared Physics Controller](cvr-shared-physics-controller) toe, stelt elke synchronisatiewaarde in op `startValue` en zoekt het pickupobject op het hoofdobject en de bevestigingen daaronder op. Vervolgens neemt de prop de toestand over die deze al in de instantie heeft.
 
-## Verwijderen van de prop
+## Verwijderen van de prop [#deleting-the-prop]
 
 Een animatiegebeurtenis met de functienaam `DestroyProp` of `DestroyThis` op een Animator op het hoofdobject verwijdert de prop. Als de lokale speler de prop heeft gespawnd, verdwijnt die voor iedereen. Op elke andere client wordt de prop alleen voor de betreffende speler verborgen. Props die deel uitmaken van een wereld kunnen op deze manier niet worden verwijderd.
 
-## Scripts
+## Scripts [#scripting]
 
 Lua-scripts op de scriptingbuild kunnen de volgende API-elementen gebruiken.
 
@@ -101,6 +101,6 @@ Lua-scripts op de scriptingbuild kunnen de volgende API-elementen gebruiken.
 
 WASM-scripts beschikken niet over een klasse voor CVR Spawnable en kunnen de synchronisatiewaarden daarom niet rechtstreeks uitlezen of instellen. Een propscript kan een synchronisatiewaarde wel uitlezen uit de Animator-parameter waarin die wordt geschreven, met `Animator.GetFloat` (`GetBool` of `GetInteger` voor de betreffende parametertypen). `Prop.GetCurrentProp().Destroy()` verwijdert de prop volgens dezelfde regels als `Delete()`. Alleen de kopie van het propscript op de client van de speler die de prop heeft gespawnd, mag deze methode aanroepen. In elke andere kopie leidt de aanroep tot een uitzondering en vermeldt het logbestand van het spel `WasmAccessDeniedException` (zie [CVR-API](/wasm/api/cvr-bindings#prop)). Verstuur de toestand die het script zelf bepaalt met `Networking.SendMessage` (zie [Handleiding voor propscripts](/wasm/prop-scripting#syncing-state-and-late-joiners)).
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Zie [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) en [Spawnable Pickup Marker](spawnable-pickup-marker).

@@ -15,7 +15,7 @@ De straal raakt alleen andere spelers en de waterlaag. De raycast wordt uitsluit
 2. Maak een CVR Lua Script aan met de onderstaande code en sleep het naar Script Asset.
 3. Upload de avatar.
 
-## Code
+## Code [#code]
 
 ```lua
 

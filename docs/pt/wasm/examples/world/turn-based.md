@@ -8,13 +8,13 @@ sourceHash: "3803cce71134"
 
 Neste jogo da velha com um tabuleiro de 3×3, os IDs de rede determinam quem joga: os dois jogadores com os menores IDs de rede assumem os papéis de X e O. Uma única autoridade valida todas as jogadas. Essa função cabe ao jogador com o menor ID de rede, ou seja, X enquanto estiver na instância. Quando um jogador clica em uma casa, o cliente envia um `MSG_MOVE` à autoridade, que aplica a jogada se for válida e envia o novo estado a todos. O exemplo é pequeno, mas implementa um jogo completo por turnos com uma única autoridade. O script foi escrito para mundos e usa apenas chamadas que também estão disponíveis em props, mas um tabuleiro compartilhado deve ficar no mundo.
 
-## Configuração da cena
+## Configuração da cena [#scene-setup]
 
 Crie um Canvas no mundo com uma grade de 3×3 botões. Na lista On Click () de cada botão, configure uma chamada a `OnCellClicked(int)` no componente `TurnBasedGame`, com um argumento inteiro fixo preenchido na entrada, de `0` na casa superior esquerda a `8` na inferior direita.
 
 Adicione um `TextMeshProUGUI` a um GameObject filho de cada casa, coloque o componente `TurnBasedGame` em um GameObject do mundo e preencha o array `Cell Labels` na ordem de 0 a 8. Adicione um `statusLabel` (TMP) para indicar de quem é a vez e quem venceu, além de um botão Reset ligado a `OnResetClicked`. Os dois métodos chamados pelos botões são `public` e têm o atributo `[ExternallyVisible]`.
 
-## Protocolo de mensagens
+## Protocolo de mensagens [#message-protocol]
 
 ```text
 MSG_MOVE  = 1   [1 byte tag][4 bytes cellIdx]
@@ -24,7 +24,7 @@ MSG_RESET = 3   [1 byte tag]
 
 Todas as mensagens usam `SendType.Reliable`. As jogadas e os pedidos dos demais jogadores para reiniciar a partida são enviados apenas à autoridade (`new short[] { owner.GetNetworkId() }`, em que `owner` é o resultado de `GetAuthority()`), enquanto as cópias do estado enviadas pela autoridade chegam a todos (`playerIds: null`). O script monta cada mensagem com um `BufferWriter` e a lê com um `BufferReader`.
 
-## Processamento das jogadas pela autoridade
+## Processamento das jogadas pela autoridade [#the-authority-loop]
 
 ```mermaid
 sequenceDiagram
@@ -39,7 +39,7 @@ sequenceDiagram
 
 Os jogadores nunca alteram diretamente a cópia local do tabuleiro ao clicar. O tabuleiro só muda por ação da autoridade ou quando o cliente recebe um `MSG_STATE` da autoridade. Assim, a partida permanece consistente mesmo quando outro jogador vê o tabuleiro com um quadro de atraso.
 
-## Decisões de implementação
+## Decisões de implementação [#design-notes]
 
 Somente a autoridade pode escrever no estado compartilhado. `Networking.GetInstanceOwner()` não pode cumprir essa função, pois na build atual do jogo é uma implementação provisória que não retorna um jogador real. Por isso, cada cliente executa `GetAuthority()`, que escolhe o jogador com o menor ID de rede entre os retornados por `Player.GetAllPlayers()`. Os IDs de rede vêm do servidor e são iguais em todos os clientes, então todos escolhem o mesmo jogador. Os métodos que alteram o tabuleiro (`ApplyMove`, `ResetLocal`) só são chamados em um ramo condicionado a `IsAuthority()` ou no manipulador de uma mensagem recebida pela autoridade. `OnCellClicked` só altera `board[]` diretamente quando o clique vem da autoridade. Reserve esse caminho aos cliques da própria autoridade.
 
@@ -51,7 +51,7 @@ Não tente ordenar jogadas simultâneas pelo horário. Vale a ordem local da aut
 
 O Unity não exibe campos privados com `[WasmSerialized]`, por isso o tabuleiro começa vazio a cada carregamento. Para montar uma posição de teste no Inspector, declare o campo como `[SerializeField] private byte[] board = new byte[9];`.
 
-## Teste da partida
+## Teste da partida [#test-it]
 
 A partida exige dois jogadores. Envie o mundo e entre na mesma instância com dois clientes (outro jogador ou uma segunda conta), pois Build & Test carrega o mundo apenas no cliente local.
 
@@ -60,11 +60,11 @@ A partida exige dois jogadores. Envie o mundo e entre na mesma instância com do
 3. Complete uma linha para ver a mensagem de vitória e pressione Reset.
 4. Faça outro cliente entrar durante a partida. O tabuleiro deve exibir o estado atual assim que a cópia do mundo desse cliente estiver pronta.
 
-## Validador
+## Validador [#validator]
 
 Cole `TurnBasedGame.cs` no [validador](../../validator.mdx) com o contexto **World** selecionado. O script define os eventos do jogo `OnPlayerJoined` e `OnPlayerLeft`.
 
-## Extensões do exemplo
+## Extensões do exemplo [#extending-it]
 
 | Extensão | Ideia |
 | --- | --- |
@@ -74,7 +74,7 @@ Cole `TurnBasedGame.cs` no [validador](../../validator.mdx) com o contexto **Wor
 | Tratamento de desconexões | Se X sair durante a partida, coloque o próximo jogador da fila no lugar e envie a atualização a todos. |
 | Tempo para jogar | A autoridade impõe um temporizador de 30 segundos por turno, e o jogador da vez perde a partida se não jogar a tempo. |
 
-## Código-fonte completo
+## Código-fonte completo [#full-source]
 
 Também é possível baixar o arquivo [/assets/examples/world/TurnBasedGame.cs](/assets/examples/world/TurnBasedGame.cs).
 
@@ -323,6 +323,6 @@ public partial class TurnBasedGame : WasmBehaviour
 }
 ```
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 A página [Rede](../../networking.md) explica o padrão de autoridade baseado no menor ID de rede, e a seção [eventos de jogador](../../events.md#player-events) apresenta `OnPlayerJoined` e `OnPlayerLeft`. Para um exemplo mais simples com um único valor em rede, consulte [Exemplo 06: Contador em rede](../06-networked-counter.md).

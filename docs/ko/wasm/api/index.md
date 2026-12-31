@@ -10,7 +10,7 @@ sourceHash: "39eabaf4caf3"
 
 이 절의 설명은 CCK 4.0.3-Preview.2-WASM(CCK WASM 모듈 0.0.86)과 게임의 public-scripting 2026-12-31 빌드(27800895)를 기준으로 합니다.
 
-## 호출할 수 있는 API
+## 호출할 수 있는 API [#what-you-can-call]
 
 | 구분 | 네임스페이스 | 구성 | 관련 문서 |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ sourceHash: "39eabaf4caf3"
 
 `Application`, `PlayerPrefs`, 코루틴 등 이외의 기능은 제공되지 않습니다. 자주 사용하는 API 중 지원되지 않는 항목과 대체 방법은 [노출되지 않은 API](not-exposed.md)에 정리되어 있습니다.
 
-## Unity와 빌드에서 모두 컴파일되는 코드 작성
+## Unity와 빌드에서 모두 컴파일되는 코드 작성 [#write-code-that-compiles-in-unity-and-in-the-build]
 
 스크립트는 두 번 컴파일됩니다. Unity는 CCK에 포함된 API를 기준으로 컴파일하므로 스크립트를 편집하고 Inspector에서 필드 값을 설정할 수 있습니다. 빌드할 때 CCK는 게임에서 실행하는 API인 CCK WASM 모듈 0.0.86을 기준으로 다시 컴파일합니다. 실제 게임에서는 두 번째 컴파일 결과를 사용하며 두 API의 내용은 정확히 일치하지 않습니다.
 
@@ -41,7 +41,7 @@ sourceHash: "39eabaf4caf3"
 
 `CVR_SCRIPTING_ENVIRONMENT`는 모든 빌드에서 정의되며 Unity에서는 정의되지 않습니다. 따라서 `#if CVR_SCRIPTING_ENVIRONMENT`로 Unity에서 빌드 전용 이름을 제외하고 `#if !CVR_SCRIPTING_ENVIRONMENT`로 빌드에서 Unity 전용 코드를 제외할 수 있습니다([전처리기 기호](../authoring.md#compile-defines) 참조).
 
-## 타입 문서 읽는 방법
+## 타입 문서 읽는 방법 [#reading-a-type-page]
 
 바인딩된 모든 타입은 [타입 레퍼런스](/wasm/api/types/)에 개별 문서가 있습니다. 멤버마다 월드, 프롭, 아바타 스크립트의 지원 여부를 나타내는 배지 세 개가 표시됩니다.
 
@@ -62,7 +62,7 @@ sourceHash: "39eabaf4caf3"
 
 같은 속성도 읽기와 쓰기의 조건이 서로 다른 경우가 많습니다. `Transform.position`은 다른 콘텐츠의 값도 읽을 수 있지만 쓰려면 스크립트가 속한 콘텐츠여야 합니다. [바인딩 목록](bindings-surface.mdx)에서는 모든 멤버의 동일한 정보를 한곳에서 검색할 수 있으며, 게임이 아바타, 프롭, 월드에 각 컴포넌트 타입을 유지하는지도 확인할 수 있습니다.
 
-## 스크립트가 속한 콘텐츠
+## 스크립트가 속한 콘텐츠 [#your-own-content]
 
 오브젝트를 다루는 대부분의 호출은 먼저 그 오브젝트가 어느 콘텐츠에 속하는지 검사합니다.
 
@@ -113,7 +113,7 @@ public partial class SafeRotator : WasmBehaviour
 
 Unity의 Play Mode에서는 이러한 접근 조건을 검증할 수 없습니다. 에디터에서 CCK는 모든 오브젝트를 스크립트가 속한 콘텐츠로, 모든 스크립트를 소유자로 취급하므로 게임에서 예외가 발생하는 호출도 정상적으로 동작합니다. 월드 스크립트는 Build & Test로 게임에서 테스트합니다. 현재 게임 빌드에서 Build & Test는 프롭을 소환하지 않으므로 프롭을 업로드하고 소환한 후 소환한 플레이어가 아닌 두 번째 클라이언트에서 다시 확인합니다. 해당 플레이어가 소환한 플레이어의 친구이거나 프롭의 Scripts 필터를 Show로 설정했을 때만 두 번째 클라이언트에서 프롭 스크립트가 실행됩니다.
 
-## 현재 콘텐츠에서 지원되지 않는 호출의 동작
+## 현재 콘텐츠에서 지원되지 않는 호출의 동작 [#when-a-call-does-not-work-where-you-are]
 
 네 가지 결과가 발생할 수 있으며 빌드 중에 확인할 수 있는 것은 첫 번째뿐입니다.
 
@@ -126,7 +126,7 @@ Unity의 Play Mode에서는 이러한 접근 조건을 검증할 수 없습니�
 
 프롭에서도 사용할 수 있는 공용 코드라면 월드 전용 멤버를 호출하기 전에 `WasmUtils.GetObjectContext()`로 콘텐츠 유형을 검사해야 합니다. 호출한 뒤에는 아무 동작도 하지 않았는지 확인할 방법이 없기 때문입니다.
 
-### 처리할 수 있는 오류
+### 처리할 수 있는 오류 [#errors-you-can-catch]
 
 자주 발생하는 오류 메시지는 다음과 같습니다.
 
@@ -146,7 +146,7 @@ Unity의 Play Mode에서는 이러한 접근 조건을 검증할 수 없습니�
 
 예외 처리 여부와 관계없이 게임은 `Transform_set_position_1 threw WasmAccessDeniedException, dispatching to the wasm module to handle.` 같은 로그 줄과 예외의 전체 내용을 기록합니다. 처리하지 않은 예외도 로그에 기록됩니다(`OnWorldPermissionsChanged`에서 발생하면 `TrapException`으로 표시됩니다. [월드 권한](../world-permissions.md#when-your-script-learns-the-answer) 참조). `Update`처럼 여러 스크립트에 한꺼번에 전달되는 이벤트에서 예외가 발생하면 나머지 스크립트에 대한 이벤트 전달도 중단됩니다. 같은 월드나 프롭에서 아직 `Update`를 받지 못한 비헤이비어는 해당 프레임에 이벤트를 받지 못합니다.
 
-### 오브젝트 참조
+### 오브젝트 참조 [#objects-you-hold]
 
 API에서 받은 오브젝트는 게임 내부 오브젝트에 대한 참조이며 해당 클라이언트의 스크립트용 테이블에 보관됩니다. `== null`로 검사하면 게임에 오브젝트가 아직 존재하는지 확인할 수 있습니다. `is null`, `?.`, `??`는 C# 변수만 확인합니다. 파괴된 오브젝트는 `null`과 같다고 판정되며 호출하면 예외가 발생합니다.
 
@@ -154,7 +154,7 @@ API에서 받은 오브젝트는 게임 내부 오브젝트에 대한 참조이�
 
 모든 코드는 호출한 이벤트가 실행되는 동안 게임의 메인 스레드에서 실행됩니다. `CCKWasmProjectDescriptor`에서 활성화하지 않는 한 리플렉션은 꺼져 있으며, 활성화하면 모듈 크기가 크게 늘어납니다.
 
-## 기능별 문서
+## 기능별 문서 [#where-to-find-each-area]
 
 | 작업 | 문서 |
 | --- | --- |

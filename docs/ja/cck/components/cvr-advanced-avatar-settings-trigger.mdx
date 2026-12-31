@@ -13,7 +13,7 @@ Add Component メニューでは「CVR Advanced Avatar Trigger」という名前
 
 トリガーはローカルクライアントで装着中のアバターに対してのみ動作します。他のプレイヤーのクライアントにあるアバターのコピーには含まれません。トリガーによる変更は Advanced Avatar Settings メニューでの変更と同じように適用されます。メニューにも反映され、通常のパラメーター同期を通じて他のプレイヤーにも結果が見えます。プロップやワールドでは [CVR Spawnable Trigger](cvr-spawnable-trigger) または [CVR Interactable](cvr-interactable) を使います。
 
-## ポインターの検出方法
+## ポインターの検出方法 [#how-it-detects-pointers]
 
 トリガーは Unity の物理演算を使いません。GameObject にコライダーがある場合、トリガー領域は最初のコライダーの形状に合わせます。Box Collider、Sphere Collider、Capsule Collider の場合はその形状を維持し、それ以外では境界を囲むカプセルになります。同じ GameObject にある CVR Pickup Object、CVR Interactable、Physics Influencer、CVR Movement Parent がそのコライダーを必要としている場合を除き、ゲームはコライダーを無効にします。コライダーがない場合は `areaOffset` と `areaSize` で定義したボックスになります。どちらの場合も、親となるボーンや GameObject の動きに領域が追従します。
 
@@ -21,7 +21,7 @@ Add Component メニューでは「CVR Advanced Avatar Trigger」という名前
 
 詳細モードでは、Allowed Pointers に項目があれば指定したポインターだけを受け付けます。項目がなければ Allowed Types でポインターの `type` を大文字と小文字を区別せずに判定します。どちらのリストも最初の 16 項目までが有効です。シンプルモードではフィルターがなく、ゲームがすべてのアバターに追加するポインターを含め、どのポインターでも発火します。これらのポインターやアバター上のポインターとトリガーの 256 個の上限、2026r181 で Unity のコライダーからこの方式に切り替わった際に動作しなくなった構成については [CVR Pointer](/cck/components/cvr-pointer) を参照してください。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |------|------|---------|-------------|
@@ -41,7 +41,7 @@ Add Component メニューでは「CVR Advanced Avatar Trigger」という名前
 
 シンプルモードではポインターが退出しても何も起こらないため、別の処理で変更されるまでパラメーターは `settingValue` のままです。領域に触れている間だけパラメーターをオンにするには、`useAdvancedTrigger` を有効にし、同じパラメーターに対して進入時のタスク（`Override`、値 1）と退出時のタスク（`Override`、値 0）を追加します。
 
-## 進入時と退出時のタスク
+## 進入時と退出時のタスク [#enter-and-exit-tasks]
 
 | フィールド | 既定値 | 説明 |
 |-------|---------|-------------|
@@ -53,7 +53,7 @@ Add Component メニューでは「CVR Advanced Avatar Trigger」という名前
 
 必要な滞在時間が経過する前にポインターが退出すると、進入時のタスクはキャンセルされます。滞在時間を満たした後は、ポインターが退出しても待機時間の経過後にタスクが実行されます。タスクの実行待ちにポインターが進入すると、2 回目の実行が予約されることはなく、そのタスクのカウントダウンが最初から始まります。
 
-## 滞在時のタスク
+## 滞在時のタスク [#stay-tasks]
 
 | フィールド | 既定値 | 説明 |
 |-------|---------|-------------|
@@ -65,6 +65,6 @@ Add Component メニューでは「CVR Advanced Avatar Trigger」という名前
 滞在時のタスクの `Add` と `Subtract` では、毎秒の変化量に `minValue` を使い、`maxValue` は使いません。
 :::
 
-## 関連ページ
+## 関連ページ [#related]
 
 [CVR Pointer](cvr-pointer)、[CVR Toggle State Trigger](cvr-toggle-state-trigger)、[CVR Spawnable Trigger](cvr-spawnable-trigger) を参照してください。

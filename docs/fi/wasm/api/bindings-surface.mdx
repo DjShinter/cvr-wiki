@@ -11,7 +11,7 @@ Tiedot perustuvat pelin nykyiseen buildiin, jossa käytetään Unityn versiota 6
 
 Hakunäkymä edellyttää JavaScriptiä. Ilman JavaScriptiä käytössä ovat [tyyppiviitteen](/wasm/api/types/) tyyppikohtaiset sivut (esimerkiksi [Physics](/wasm/api/types/unityengine/physics/), jossa ovat kaikki metodien `Raycast`, `SphereCast` ja `OverlapSphere` ylikuormitukset) tai JSON-tiedosto osoitteessa `/assets/wasm-api.json`. Pelkästään propeja käsittelevä [propien skriptausopas](../prop-scripting.md) kokoaa olennaiset tiedot lyhyemmin.
 
-## Saatavuusmerkintöjen tulkinta
+## Saatavuusmerkintöjen tulkinta [#how-to-read-the-badges]
 
 | Merkintä | Merkitys |
 | --- | --- |
@@ -29,7 +29,7 @@ Sallittujen komponenttien luettelosta käy ilmi, missä sisältötyypeissä (ava
 
 <BindingsExplorer />
 
-## Tyyppien ja jäsenten määrät moduuleittain
+## Tyyppien ja jäsenten määrät moduuleittain [#counts-by-module]
 
 | Moduuli | Tyypit | Jäsenet | Vain maailmoissa käytettävät jäsenet |
 | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ Luettelotyyppejä ei ole luettelossa, sillä niiden arvot välitetään tavallis
 
 Sisäkkäisen tyypin nimi erotetaan ulomman tyypin nimestä pisteellä kuten C#:ssa (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). Pelin virheilmoituksissa erottimena on alaviiva, kuten nimessä `ParticleSystem_MainModule_get_duration_1`.
 
-## Vain maailmoissa käytettävät tyypit
+## Vain maailmoissa käytettävät tyypit [#world-only-types]
 
 Näiden tyyppien kaikki jäsenet toimivat ainoastaan maailmaskripteissä. Propeissa ja avatareissa niiden kutsuilla ei ole vaikutusta.
 
@@ -68,10 +68,10 @@ Näiden tyyppien kaikki jäsenet toimivat ainoastaan maailmaskripteissä. Propei
 
 Monilla yhteisillä tyypeillä on myös vain maailmoissa käytettäviä jäseniä. Näitä ovat objektien konstruktorit (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` ja kaikki `new Texture2D`-ylikuormitukset kahdeksan argumentin versiota lukuun ottamatta), jaettu tila kuten `Physics.gravity` ja `RenderSettings`-tyypin kirjoitusmetodit, ominaisuuksien `AudioSource.priority` ja `spatialize` kirjoitusmetodit, suora renderöinti (`Camera.Render`, komentopuskurien metodit ja `RenderParams`-konstruktorit) sekä NavMeshin laskenta. Arvojen luomiseen käytettävät konstruktorit, kuten `new MaterialPropertyBlock()`, `new Keyframe(...)` ja `new Gradient()`, toimivat myös propeissa, samoin `new PhysicMaterial()`. Myös `Graphics` ja `RenderParams` toimivat vain maailmoissa lukuun ottamatta `Graphics.DrawMeshInstanced`-metodin 12 argumentin ylikuormitusta ja jäsentä `RenderParams.lightProbeProxyVolume`, joita voi käyttää myös propeissa (katso [Unity 2022:n nimet](unity-surface.md#unity-2022-names)). Valitse hakunäkymässä suodatin "World-only members only", niin luetteloon jäävät vain maailmoissa käytettävät jäsenet.
 
-## ChilloutVR:n tyypit
+## ChilloutVR:n tyypit [#chilloutvr-types]
 
 CVR-rivit kattavat ChilloutVR:n rajapinnan tyypit `CVR.Player`, `CVR.LocalPlayer` ja sen `CharacterController`, `CVR.Avatar`, `CVR.AvatarPoint`, `CVR.Prop`, `CVR.Portal`, `CVR.World` ja `CVR.WorldSettings`. Hakunäkymässä CVR:n kohdalla on myös `FileStorage`, `WorldPermissions`, `WasmUtils` (C#:n nimiavaruudessa `WasmScripting`) sekä `Networking` (Unityssa `WasmScripting`, buildissa `CVR`). Tyypin `WasmUtils` kohdalla luetellaan lisäksi `IsDestroyed`, `AddWasmBehaviour` ja `CrashVM`. Metodia `IsDestroyed` kutsutaan muodossa `obj.IsDestroyed()` ja metodia `CrashVM` muodossa `CVR.CVRUtils.CrashVM()`. Jälkimmäinen pysäyttää maailman kaikki skriptit tai kyseisen propin tai avatarin kopion kaikki skriptit tällä peliasiakkaalla, kunnes sisältö ladataan uudelleen. `AddWasmBehaviour` on metodi, jota `GameObject.AddComponent<T>()` käyttää, kun `T` on oma käyttäytymiskomponentin tyyppi. Kutsu aiheuttaa pelin nykyisessä buildissa poikkeuksen kaikissa sisältötyypeissä myös siellä, missä merkintä on Works (se toimii vain CCK:n testitilassa Unityssa). Liitä skripti objektiin Unityssa ja ota se käyttöön ominaisuudella `enabled`, kuten sivulla [Puuttuvat rajapinnat](not-exposed.md#in-the-module-but-not-callable) kuvataan. Apuluokkia, jotka eivät kutsu peliä lainkaan, kuten `CVRInput`, `BufferWriter` ja `BufferReader`, ei luetella tässä. Koko rajapinta on kuvattu sivulla [CVR-rajapinta](cvr-bindings.md).
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 [UnityEngine-rajapinta](unity-surface.md) käsittelee vain maailmoissa käytettäviä jäseniä, rajoituksia ja Unity 2022:n nimiä. [Puuttuvat rajapinnat](not-exposed.md) esittelee puuttuvat rajapinnat ja niiden vastineet. [Skriptien tarkistin](../validator.mdx) tarkistaa kokonaisen skriptin kutsut tämän sivun rajapintaa vasten.

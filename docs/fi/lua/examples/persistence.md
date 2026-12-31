@@ -9,11 +9,11 @@ Esimerkki on kuvitteellisen roolipelin maailmaskriptin osa, joka tallentaa ja la
 
 Tiedot tallentuvat kunkin pelaajan omalle tietokoneelle pelaaja- ja maailmakohtaisesti. Jokaisella pelaajalla on siis oma tallennuksensa, jota pelaaja voi muokata tai jonka voi poistaa.
 
-## Käyttöönotto
+## Käyttöönotto [#setup]
 
 Lisää `CVR Lua ClientBehaviour` mihin tahansa maailman GameObjectiin, luo alla olevasta koodista CVR Lua Script ja vedä se Script Asset -kenttään. Skripti ei tarvitse sidontoja Bound Objects -kenttään.
 
-## Tallennus ja lataus
+## Tallennus ja lataus [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -88,7 +88,7 @@ function Start()
 end
 ```
 
-## Toimintaperiaate
+## Toimintaperiaate [#how-it-works]
 
 Erillistä tallennusfunktiota ei ole. `Set*` muuttaa tallennustilan sisältöä muistissa, ja peli kirjoittaa muuttuneet tallennustilat automaattisesti levylle enintään kerran 30 sekunnissa sekä maailman latauksen purkamisen yhteydessä. `SetTable` tallentaa kopion taulusta `PLAYERS`, joten kutsu funktiota `SaveGame()` uudelleen taulun muokkaamisen jälkeen.
 
@@ -96,11 +96,11 @@ Jos avain `version` puuttuu, tallennusta ei vielä ole, sillä tallennustila on 
 
 `SetTable` jättää pois arvot, joita se ei voi tallentaa, kuten funktiot ja userdata-arvot. Säilytä siis taulussa `PLAYERS` vain lukuja, merkkijonoja, totuusarvoja ja tauluja.
 
-## Testaus
+## Testaus [#test-it]
 
 Liity maailmaan ja tarkista päävalikon Lua-konsoli, johon skripti tulostaa molempien tallennustilojen polut ja koot. Ensimmäisellä käynnillä syntyy uusi tallennus. Poistu maailmasta, jolloin peli kirjoittaa tallennuksen levylle, ja liity uudelleen. Skripti löytää versionumeron ja lataa taulun `PLAYERS` luomatta sitä uudelleen. Avaa tulostetussa polussa oleva `public.json`, niin asetukset näkyvät tavallisena tekstinä. Sulje peli ja poista kyseisestä sijainnista maailman kansio, jos haluat testata ensimmäistä käyntiä uudelleen.
 
-## Toisen resurssin julkisen tallennustilan lukeminen
+## Toisen resurssin julkisen tallennustilan lukeminen [#reading-another-assets-public-bin]
 
 Skripti voi lukea myös muun sisällön julkista tallennustilaa, mutta siihen ei voi kirjoittaa. Tarkemmat tiedot ovat kohdassa [Vain luettavissa oleva julkinen tallennustila](../api/storage#read-only-public-bin).
 

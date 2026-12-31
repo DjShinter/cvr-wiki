@@ -8,7 +8,7 @@ sourceHash: "43a646d50921"
 
 Verkkoviestien lähettämiseen ja tiedostojen tallentamiseen tarvitaan tiedot tavuina. `WasmScripting.BufferWriter` pakkaa luvut, vektorit, taulukot ja merkkijonot kasvavaan tavupuskuriin, josta `WasmScripting.BufferReader` lukee ne takaisin samassa järjestyksessä. Molemmat toimivat skriptin sisällä ilman kutsuja peliin, joten ne ovat käytettävissä maailman, propin ja avatarin skripteissä. Metodilla `Networking.SendMessage` on ylikuormitus, joka hyväksyy suoraan `BufferWriter`-objektin.
 
-## Julkiset jäsenet
+## Julkiset jäsenet [#members]
 
 ```csharp
 public class BufferWriter : IDisposable
@@ -55,7 +55,7 @@ Tyypin `T` on oltava hallitsematon tyyppi, esimerkiksi luku, `bool`, `char`, lue
 
 Välitä tavut aina ominaisuuden `writer.Span` kautta. Älä käytä ominaisuuksia `writer.Buffer` tai `writer.Length`, sillä puskuri on lainattu yhteisestä taulukkovarannosta ja siihen mahtuu yleensä enemmän tavuja kuin siihen on kirjoitettu.
 
-## Tavumuoto
+## Tavumuoto [#byte-layout]
 
 Lähetys- ja vastaanottokoodissa on käytettävä samoja tyyppejä samassa järjestyksessä, sillä tavut eivät sisällä tietoa arvojen tyypeistä.
 
@@ -73,7 +73,7 @@ Taulukon ja span-näkymän tavumuodot eroavat toisistaan, sillä vain taulukossa
 
 Puskurin lopun yli lukeminen aiheuttaa poikkeuksen `IndexOutOfRangeException`, johon liittyy ilmoitus `Cannot read 4 byte(s) at position 10; only 2 byte(s) remain.` (lukuarvot riippuvat tilanteesta). Toisen peliasiakkaan viesti voi olla odotettua lyhyempi esimerkiksi tavumuodon muuttamisen jälkeen. Tarkista siis `Remaining` ennen lukemista tai sijoita lukukutsut `try`-lohkoon ja sieppaa `Exception` (virheenkorjausbuildissa `catch (IndexOutOfRangeException)` ei koskaan sieppaa poikkeusta, katso [Siepattavat virheet](index.md#errors-you-can-catch)).
 
-## Lähettäminen ja vastaanottaminen
+## Lähettäminen ja vastaanottaminen [#sending-and-receiving]
 
 Seuraava maailmoissa, propeissa ja avatareissa toimiva skripti lähettää viestitunnisteella varustetun tilaviestin, jonka se lukee muilla peliasiakkailla takaisin arvoiksi.
 
@@ -117,7 +117,7 @@ public partial class PositionSync : WasmBehaviour
 
 Koska `BufferReader` on `ref struct`, sitä ei voi tallentaa kenttään eikä pakata objektiksi, eikä se voi säilyä käytössä `await`-kohdan yli. Luo lukija tapahtumankäsittelijässä, lue arvot loppuun samassa käsittelijässä ja kopioi tarvittavat arvot tavallisiin kenttiin. Myös viestin span-näkymä on kelvollinen vain käsittelijän suorituksen ajan.
 
-## Puskurin kasvattaminen, kirjoituskohdan siirtäminen ja tilan varaaminen
+## Puskurin kasvattaminen, kirjoituskohdan siirtäminen ja tilan varaaminen [#growing-rewinding-and-reserving]
 
 Kirjoittaja lainaa aluksi vähintään `initialSize` tavun kokoisen taulukon. Jos kirjoitus ulottuisi puskurin loppuun asti, kirjoittaja lainaa taulukon, joka on kaksi kertaa tarvittavan tilan kokoinen, kopioi siihen vanhan sisällön ja palauttaa vanhan taulukon varantoon. Aseta siis `initialSize`-arvoksi viestin tyypillinen koko, jotta kopiointeja ei tarvita.
 
@@ -125,7 +125,7 @@ Ominaisuuden `Position` asettaminen siirtää seuraavan kirjoituksen kohtaa. Kos
 
 Pidä verkkoviestit pieninä. Peli hylkää virhettä ilmoittamatta kaikki yli 8 113 tavun viestit sekä viestit, joiden lisääminen ylittäisi lähetysjonon 262 144 tavun rajan (katso [Verkkoliikenne](../networking.md)).
 
-## Tiedostotallennus
+## Tiedostotallennus [#saving-files]
 
 `FileStorage.WriteFile(string, Span<byte>)` hyväksyy saman span-näkymän, joten kirjoittaja soveltuu myös maailman tallennustiedostojen kirjoittamiseen.
 
@@ -163,6 +163,6 @@ public partial class SaveGame : WasmBehaviour
 
 Kirjoita ensimmäiseksi versionumero kuten esimerkissä, jotta maailman myöhempi versio pystyy lukemaan vanhoja tallennuksia. Pelaajan on ensin annettava tiedostotallennuksen käyttöoikeus. Pelin nykyisessä buildissa ensimmäinen uudella tiedostonimellä tehty `WriteFile`-kutsu edellyttää myös käyttöoikeutta `FileStorageReadRawFiles`. Käyttöoikeudet ja tallennuskiintiöt on kuvattu sivulla [Tiedostotallennustila](../file-storage.md).
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [Verkkoliikenne](../networking.md) ja [Tiedostotallennustila](../file-storage.md). [Serialisointi](../serialization.md) käsittelee Inspector-kenttien erillistä serialisointijärjestelmää.

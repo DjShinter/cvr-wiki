@@ -12,7 +12,7 @@ Batay ang buong seksiyong ito sa CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) a
 
 > Status: Gumagana na ang WASM content sa public-scripting branch, na sumusunod sa stable release, at sa public-nightly. Nasa closed testing pa ang WASM CCK na ginagamit sa pag-build ng content na ito. Planong palitan ng WASM ang pag-script sa Lua sa CVR, at nagbabago pa ang API at toolchain sa pagitan ng mga release ng CCK.
 
-## Mga script ng world, prop at avatar
+## Mga script ng world, prop at avatar [#world-prop-and-avatar-scripts]
 
 | | World | Prop | Avatar |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ Kapag mula sa prop o avatar ang tawag na para lamang sa world, nako-compile at n
 
 Para sa pagsulat ng script ng prop, magsimula sa [Gabay sa pag-script para sa mga prop](/wasm/prop-scripting/). Tinalakay roon kung ano ang maaaring tawagin ng prop, kung paano tumutok at mag-raycast mula sa view ng manlalaro, kung paano basahin ang mga click at kung aling mga tawag ang walang ginagawa o abiso.
 
-## Mga dapat suriin bago magsulat ng code
+## Mga dapat suriin bago magsulat ng code [#before-you-write-code]
 
 May mga member ng Unity na hindi magagamit, at sa dalawang paraan nagkakaroon ng problema. Kung wala sa module ng CCK ang member, nabibigo ang build, karaniwang may error na `CS1061`, `CS0117`, `CS0103` o `CS0246`. Kung nako-compile ang member pero hindi gumagana sa uri ng content na gumagamit nito, gaya ng tawag na para lamang sa world mula sa prop, nabibigo ang tawag nang walang abiso. Maaaring ibalik nito ang `0`, `false`, vector na zero ang bawat component, `null`, o reference sa object na hindi `null` ngunit hindi gagana sa unang paggamit. Walang isinusulat na error sa log sa alinman sa mga kasong ito. Bago umasa sa isang member, suriin ang kaukulang pahina sa [Reperensiya ng mga type](/wasm/api/types/) o sa [Saklaw ng mga binding](/wasm/api/bindings-surface/). Nasa talahanayan ang mga tanong na madalas mali ang sagot ng mga tao at AI assistant.
 
@@ -51,17 +51,17 @@ May mga member ng Unity na hindi magagamit, at sa dalawang paraan nagkakaroon ng
 | Makapagse-save ba ng file ang world? | Oo, gamit ang `FileStorage` kapag pinayagan na ng manlalaro ang `FileStorageApiAllowed`. Sa kasalukuyang build ng laro, kailangan din ang `FileStorageReadRawFiles` sa paggawa ng file. Mas bagong code para sa storage ang ginagamit sa test mode ng editor kaya hindi roon lumilitaw ang problema. Tingnan ang [Storage ng file](/wasm/file-storage/#differences-in-the-current-game-build). |
 | Natatanggap ba ng mga manlalarong sumali kalaunan ang mga naunang mensahe sa network? | Hindi. Hingin sa client na namamahala ang kasalukuyang state sa `Start`. Tingnan ang [Networking](/wasm/networking/). |
 
-## Mga pahina sa plain text
+## Mga pahina sa plain text [#reading-these-pages-as-plain-text]
 
 May kopya sa Markdown ang bawat pahina sa address nito na dinagdagan ng `.md`, gaya ng https://cvr.wiki/wasm/events.md o https://cvr.wiki/wasm/prop-scripting.md. Parehong kopya ang ibinabalik kung gagamitin ang karaniwang address na may `Accept: text/markdown` sa kahilingan. Nasa https://cvr.wiki/llms.txt ang talaan ng lahat ng pahina, at pinagsasama sa tig-isang file sa https://cvr.wiki/wasm/llms-full.txt at https://cvr.wiki/wasm/api/llms-full.txt ang buong nilalaman ng mga seksiyon. Magagamit ang mga ito kapag buod lamang ng nakikitang pahina ang ibinabalik ng isang tool o nawawala ang mga code block.
 
-## Nilalaman ng seksiyon
+## Nilalaman ng seksiyon [#how-this-section-is-organized]
 
-### Pagsisimula
+### Pagsisimula [#start-here]
 
 Sa [Mabilisang pagsisimula](/wasm/quickstart/), makapagpapatakbo ng script na "Hello, world!" sa loob ng ilang minuto. Para sa tulong ng AI sa pagsulat ng script, basahin ang [Pagsulat ng Script sa Tulong ng AI](/wasm/ai-assisted-authoring/) at gamitin ang [Paggawa ng prompt](/wasm/prompt-builder/).
 
-### Mga konsepto
+### Mga konsepto [#concepts]
 
 | Pahina | Saklaw |
 | --- | --- |
@@ -78,19 +78,19 @@ Sa [Mabilisang pagsisimula](/wasm/quickstart/), makapagpapatakbo ng script na "H
 
 Kapag may problema, sangguniin ang [Pag-aayos ng problema](/wasm/troubleshooting/), [Mga error ng compiler at pag-debug](/wasm/errors-and-debugging/) at ang [Validator](/wasm/validator/). Para sa paglipat mula sa VRChat, basahin ang [Pagtutugma ng mga feature ng UdonSharp at CVR WASM](/wasm/udonsharp-mapping/).
 
-### Pag-build
+### Pag-build [#build]
 
 Ipinapaliwanag sa [Pag-build](/wasm/build-pipeline/) ang nangyayari kapag pinindot ang Build & Test o Build & Upload, ang ini-install sa unang build, kung paano basahin ang mga error sa build at ang mga setting ng project descriptor.
 
-### Input at output
+### Input at output [#io]
 
 Tinalakay sa [Networking](/wasm/networking/) ang `SendType`, batching, mga budget at probe, at sa [Storage ng file](/wasm/file-storage/) ang mga file at quota ng bawat world.
 
-### Performance
+### Performance [#performance]
 
 Tinalakay sa [Bilis ng mga WASM script](/wasm/performance/) ang gastos ng mga tawag sa laro, pag-cache, batching at pagbabawas ng mga allocation.
 
-### Reperensiya ng API
+### Reperensiya ng API [#api-reference]
 
 Magsimula sa [Reperensiya ng API](/wasm/api/).
 
@@ -102,6 +102,6 @@ Magsimula sa [Reperensiya ng API](/wasm/api/).
 | [Saklaw ng UnityEngine](/wasm/api/unity-surface/) | Mga member ng Unity na may binding at mga member na para lamang sa world. |
 | [Mga API na Hindi Available](/wasm/api/not-exposed/) | Mga hindi magagamit sa sandbox at ang mga maaaring gamitin bilang kapalit. |
 
-### Mga halimbawa
+### Mga halimbawa [#examples]
 
 Nasa [Mga halimbawa ng WASM](/wasm/examples/) ang mga pangkat ng halimbawa ayon sa context para sa [avatar](/wasm/examples/avatar/), [prop](/wasm/examples/prop/) at [world](/wasm/examples/world/), pati ang mga [port mula sa UdonSharp](/wasm/examples/ports/). Tinipon sa [Mga halimbawa mula sa komunidad](/wasm/community-examples/) ang mga script na isinulat ng ibang creator.

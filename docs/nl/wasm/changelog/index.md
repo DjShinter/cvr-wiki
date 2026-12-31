@@ -9,7 +9,7 @@ Dit overzicht volgt alle builds van de CVR WASM CCK op de besloten testbranch, v
 
 Per build is het door de ontwikkelaars gepubliceerde wijzigingsoverzicht opgenomen, waar beschikbaar met het bijbehorende Steam-build-ID. Sleutels voor Steam-branches zijn weggelaten, de branchnamen en build-ID's staan wel vermeld. De aanduidingen **[geverifieerd]** en **[niet aangekondigd]** verwijzen naar bevindingen uit vergelijking van de pakketten met de chatberichten van de ontwikkelaars.
 
-## Versies
+## Versies [#versions]
 
 | Pagina | Versiebereik |
 | --- | --- |
@@ -19,7 +19,7 @@ Per build is het door de ontwikkelaars gepubliceerde wijzigingsoverzicht opgenom
 | [4.0.0-releasebuilds](./4-0-0-release.md) | Release-WASM.28 t/m Release-WASM.34 |
 | [4.0.0-previewbuilds](./4-0-0-preview.md) | Preview.11.WASM.1 t/m Preview.27-WASM.27 |
 
-## Belangrijkste wijzigingen per build
+## Belangrijkste wijzigingen per build [#at-a-glance]
 
 | Versie | Build-ID | Belangrijkste wijziging |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ Per build is het door de ontwikkelaars gepubliceerde wijzigingsoverzicht opgenom
 
 De volledige reeks `Preview.27-WASM.2x` verscheen op de Steam-branch `feature_wasm`. Voordien waren de tests nog niet op deze branch samengebracht. Met `Release-WASM.28` verdwijnt het voorvoegsel `Preview.N` voor het eerst uit de bestandsnaam (`CCK_4.0.0_Release-WASM.28.unitypackage`). De naam draagt daarmee geen previewlabel meer, hoewel de API's nog in ontwikkeling zijn. Sinds Release-WASM.35 bevat de bestandsnaam `4.0.1`. In de 4.0.2-reeks keert het previewlabel terug met `CCK_WASM_4.0.2_Preview.N.unitypackage` en vervolgens met `CCK_4.0.2_Preview.3-Wasm.44.unitypackage`. Vanaf Release-WASM.34 ontbreken wijzigingsoverzichten van de ontwikkelaars. De beschrijvingen zijn vanaf die versie volledig gebaseerd op de inhoud van de pakketten. In het archief is geen pakket `Release-WASM.37` aanwezig.
 
-## Clientbuilds zonder nieuw CCK-pakket
+## Clientbuilds zonder nieuw CCK-pakket [#client-builds-without-a-cck]
 
 Voor de volgende aangekondigde clientbuilds op `feature_wasm` verscheen geen nieuw CCK-pakket. De kolom CCK vermeldt het pakket dat bij de clientbuild hoort.
 
@@ -94,24 +94,24 @@ Voor de volgende aangekondigde clientbuilds op `feature_wasm` verscheen geen nie
 | 2026-11-24 | niet gepubliceerd | 4.0.2 Preview.3-Wasm.44 | Voor GS2 gelijkgetrokken met `public-scripting`. Content uit de periode vóór de wijziging van de bindings in 4.0.2 moet opnieuw worden gebouwd. |
 | 2026-11-27 | niet gepubliceerd | 4.0.2 Preview.3-Wasm.44 | Gelijkgetrokken met de recentste nightly. Tijdelijke WASM-bindings voor Unity 2022 vervangen de onderdelen die bij het bijwerken van de client naar Unity 6 zijn verwijderd. |
 
-## Clientbuilds op public-scripting
+## Clientbuilds op public-scripting [#public-scripting-client-builds]
 
 Deze clientbuilds op `public-scripting` verschenen zonder nieuw CCK-pakket of bericht van de ontwikkelaars. De beschrijvingen geven aan welke veranderingen in het spel zelf zijn vastgesteld.
 
-### 2026-12-31
+### 2026-12-31 [#2026-12-31]
 
 Build 27800895 hoort bij CCK 4.0.3-Preview.2-WASM. De bindings zijn gelijk gebleven. Het contentfilter Scripts verwijdert nu WASM-scripts van avatars en props op clients waarop dat filter actief is. De getters voor avatarpunten volgen de Lookalike van een andere speler. Zie [4.0.3-builds](./4-0-3.md#game-build-27800895).
 
-### 2026-12-20
+### 2026-12-20 [#2026-12-20]
 
 Build 27542724 hoort bij CCK 4.0.3-Preview.2-WASM. De binding voor `AudioSource.SetSpatializerFloat` is vervallen, en de setters voor `priority` en `spatialize` werken alleen nog in werelden. Zie [4.0.3-builds](./4-0-3.md#game-build-27542724).
 
-## Verantwoording
+## Verantwoording [#notes]
 
 De rubrieken **Ontwikkelaarsbericht** citeren de aankondigingen in het besloten testkanaal van CVR ten tijde van de uitgave. Voor de WASM CCK bestaat geen officieel wijzigingsbestand. Alleen deze berichten vormen een chronologisch verslag van de wijzigingen.
 
 De aanduidingen **[geverifieerd]**, **[niet aangekondigd]** en **[correctie]** markeren bevindingen uit onderzoek van de uitgebrachte pakketten en de huidige spelbuild, buiten de berichten van de ontwikkelaars om. Bij een afwijking tussen een bericht en de uitgebrachte build is de build leidend en staat het verschil vermeld. Steam-branchsleutels zijn bewust weggelaten. De branchnamen (`WASM`, `NAK`, `feature_wasm`) en build-ID's staan wel vermeld.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 [API-conventies](../api-conventions.md) beschrijft de API zoals die er na de herzieningen uitziet, [Architectuur](../architecture.md) behandelt de huidige runtime en de interactieve [Scriptvalidator](../validator.mdx) controleert scripts aan de hand van de huidige momentopname van de beschikbare API.

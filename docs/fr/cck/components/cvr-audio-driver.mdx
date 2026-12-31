@@ -9,7 +9,7 @@ Le composant CVR Audio Driver permet à un seul [AudioSource](https://docs.unity
 
 <Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" />
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 |------|------|---------|-------------|
@@ -18,7 +18,7 @@ Le composant CVR Audio Driver permet à un seul [AudioSource](https://docs.unity
 | `selectedAudioClip` | `int` | `0` | Indice du clip sélectionné. Lorsqu’une animation modifie cet indice, le composant passe au clip correspondant. Dans l’éditeur, sa modification dans l’Inspector produit le même effet. |
 | `playOnSwitch` | `bool` | `true` | Lance la lecture du nouveau clip dès que la sélection change. |
 
-## Méthodes
+## Méthodes [#methods]
 
 Ces méthodes sont accessibles depuis les événements Unity, par exemple ceux d’un bouton d’interface ou d’une action Method Call d’un composant [CVR Interactable](cvr-interactable), ainsi que depuis Lua dans la version avec scripts.
 
@@ -32,7 +32,7 @@ Ces méthodes sont accessibles depuis les événements Unity, par exemple ceux d
 
 Aucune méthode n’est dédiée à la sélection d’un clip sans lecture. Pour obtenir ce comportement, désactivez `playOnSwitch` dans l’Inspector : `PlaySound(int index)` sélectionne alors seulement le clip et `PlaySound()` lance sa lecture.
 
-## Événements d’animation
+## Événements d’animation [#animation-events]
 
 Les événements d’animation d’un clip lu par un Animator sur le même GameObject peuvent utiliser les noms de fonctions suivants. Le jeu retire les événements de tout autre nom au chargement du contenu.
 
@@ -45,6 +45,6 @@ Les événements d’animation d’un clip lu par un Animator sur le même GameO
 
 Le composant s’exécute indépendamment sur le client de chaque joueur. Pour que tout le monde entende le même clip, pilotez l’indice à partir d’une donnée partagée, comme un paramètre synchronisé de l’Animator. Si le filtre de contenu d’un joueur retire le son de l’avatar ou du prop, le composant ne pourra rien lui faire entendre.
 
-## Composants associés
+## Composants associés [#related]
 
 Voir [CVR Audio Material Parser](cvr-audio-material-parser) et [CVR Particle Sound](cvr-particle-sound).

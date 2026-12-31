@@ -8,7 +8,7 @@ sourceHash: "34a4c0f9f1b7"
 
 WASM 스크립트의 특성은 Inspector에서 설정한 필드 값 중 게임에서 스크립트로 전달할 값과 버튼 등의 UnityEvent로 호출할 수 있는 메서드를 결정합니다. CVR은 `[WasmSerialized]`, `[NonWasmSerialized]`, `[ExternallyVisible]`을 `WasmScripting` 네임스페이스에 추가합니다. Unity 특성도 여러 가지를 사용할 수 있지만, 흔히 쓰는 특성 중 일부는 빌드 오류를 일으킵니다.
 
-## 스크립트에 전달되는 필드
+## 스크립트에 전달되는 필드 [#which-fields-reach-your-script]
 
 Inspector에서 설정한 값은 빌드할 때 저장되며, `Awake`가 실행되기 전에 각 필드에 들어갑니다. 저장 대상은 다음과 같습니다.
 
@@ -30,7 +30,7 @@ Inspector에서 설정한 값은 빌드할 때 저장되며, `Awake`가 실행�
 
 `[WasmSerialized]`의 주석에는 `IList`와 `IDictionary`도 기본적으로 저장된다고 나와 있습니다. 현재 CCK에서는 `List<T>` 타입 필드를 저장하지만, `IList<T>` 등의 인터페이스 타입 필드와 모든 딕셔너리는 건너뜁니다. 자세한 내용은 [직렬화](../serialization.md)에 나와 있습니다.
 
-## CVR 특성
+## CVR 특성 [#cvr-attributes]
 
 | 특성 | 적용 대상 | 동작 |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Inspector에서 설정한 값은 빌드할 때 저장되며, `Awake`가 실행�
 | `[NonWasmSerialized]` | 필드 | 공개 필드를 저장 대상에서 제외합니다. |
 | `[ExternallyVisible]` | 메서드 | 버튼의 `onClick` 같은 UnityEvent에서 메서드를 이름으로 호출할 수 있게 합니다. |
 
-### 클래스에 사용하는 `[WasmSerialized]`
+### 클래스에 사용하는 `[WasmSerialized]` [#wasmserialized-on-a-class]
 
 필드 타입으로 사용하는 클래스에는 `[WasmSerialized]` 또는 `[Serializable]`가 필요하며, CCK가 클래스 자체에 저장 코드를 추가하므로 `partial`로 선언해야 합니다. `partial`을 빠뜨리면 필드에 값이 들어 있는 경우 CCK가 빌드 중 `InvalidCastException`을 발생시킵니다. Unity는 Inspector에 표시하는 모든 `[Serializable]` 필드에 값을 채웁니다. Inspector에서 값을 편집하려면 `[Serializable]`을 붙입니다. Unity는 `[Serializable]`이 붙은 클래스만 Inspector에 표시합니다.
 
@@ -78,17 +78,17 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-### `[ExternallyVisible]`
+### `[ExternallyVisible]` [#externallyvisible]
 
 UnityEvent에서 호출하는 메서드에는 모두 이 특성이 필요합니다. `Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged`와 콘텐츠에 있는 다른 UnityEvent의 영구 리스너가 여기에 해당합니다. 빌드할 때 CCK는 특성 유무와 관계없이 리스너를 재연결해 메서드를 이름으로 호출하도록 합니다. 그러나 게임에서는 이 특성이 붙은 메서드만 이름으로 찾을 수 있습니다. 특성이 없으면 Inspector에서 버튼이 연결된 것처럼 보여도 실제로 누르면 오류 없이 아무 동작도 하지 않습니다. 메서드가 받을 수 있는 인수 타입은 [Unity 이벤트 재연결](../unity-events-rewiring.md)에 나와 있습니다.
 
 Unity 메시지(`Start`, `Update`, `OnTriggerEnter` 등), CVR 이벤트(`OnPlayerJoined`, `OnInputReady` 등), `Networking.OnReceiveMessage`처럼 구독하는 델리게이트, 직접 작성한 비헤이비어 간 호출에는 이 특성이 필요하지 않습니다.
 
-### `[WasmRuntimeInitializeOnLoadMethod]`
+### `[WasmRuntimeInitializeOnLoadMethod]` [#wasmruntimeinitializeonloadmethod]
 
 CCK의 Unity용 API에는 이 특성이 자리표시자로 선언되어 있지만 아무 코드도 이를 읽지 않습니다. WASM 빌드용 API에는 특성 자체가 없으므로 사용하면 CS0246 오류로 빌드에 실패합니다.
 
-## Unity 특성
+## Unity 특성 [#unity-attributes]
 
 | 특성 | WASM 스크립트에서의 동작 |
 | --- | --- |
@@ -103,6 +103,6 @@ CCK의 Unity용 API에는 이 특성이 자리표시자로 선언되어 있지�
 
 한 비헤이비어가 다른 비헤이비어보다 먼저 실행되어야 한다면 첫 번째 비헤이비어의 `Update`에서 두 번째 비헤이비어의 메서드를 호출해 순서를 제어합니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
 [직렬화](../serialization.md)에서는 어떤 값이 언제 저장되는지, [Unity 이벤트 재연결](../unity-events-rewiring.md)에서는 `[ExternallyVisible]`이 필요한 이유를 설명합니다. 작업 과정에서 각 특성을 언제 쓰는지는 [WASM 스크립트 작성](../authoring.md)에 나와 있습니다.

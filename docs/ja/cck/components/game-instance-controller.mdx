@@ -12,7 +12,7 @@ Game Instance Controller は、サーバーで進行状況を管理するチー�
 
 1 つのワールドで使えるコントローラーは最大 5 個です。ゲームは動作開始時とインスタンスに接続するたびに各コントローラーをサーバーに登録します。6 個目以降は無視され、ログに警告が出ます。登録済みの ID と重複するコントローラーも無視されるため、それぞれ異なる `referenceID` を持たせます。
 
-## ゲーム全体のフィールド
+## ゲーム全体のフィールド [#global-fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |---|---|---|---|
@@ -29,7 +29,7 @@ Game Instance Controller は、サーバーで進行状況を管理するチー�
 | `endScore` | `int` | `0` | ラウンドが終了するスコアです。 |
 | `endTime` | `int` | `0` | ラウンドが終了するまでの秒数です。 |
 
-### 終了条件
+### 終了条件 [#end-conditions]
 
 | 値 | 意味 |
 |---|---|
@@ -39,7 +39,7 @@ Game Instance Controller は、サーバーで進行状況を管理するチー�
 | `Elimination`（3） | Combat System 専用です。残り 1 チームになると終了します。 |
 | `TimeOrElimination`（4） | Combat System 専用です。制限時間に達するか、残り 1 チームになるか、先に満たした条件で終了します。 |
 
-## チームのフィールド
+## チームのフィールド [#team-fields]
 
 | 名前 | 型 | 説明 |
 |---|---|---|
@@ -55,7 +55,7 @@ Game Instance Controller は、サーバーで進行状況を管理するチー�
 CCK では各チームに `teamMemberReadyEvent` と `teamMemberUnReadyEvent` も用意されていますが、現在のゲームビルドには対応するイベントがないため発火しません。
 :::
 
-## ゲーム全体のイベント
+## ゲーム全体のイベント [#global-events]
 
 | 名前 | 発火するタイミング |
 |---|---|
@@ -66,7 +66,7 @@ CCK では各チームに `teamMemberReadyEvent` と `teamMemberUnReadyEvent` �
 
 ワールドの読み込み時に、各イベントに設定した呼び出しが検査され、許可されていない対象への呼び出しは無効になります（[使用可能なコンポーネント](/cck/allowed-components#unity-event-targets) を参照）。
 
-## メソッド
+## メソッド [#methods]
 
 [CVR Interactable](cvr-interactable) やワールド内の任意の UnityEvent から呼び出せます。たとえば、各チームに参加ボタンを用意できます。チームへの参加や離脱、準備完了状態やスコアの変更は、メソッドを実行したクライアントのプレイヤーについて処理されるため、CVR Interactable の配信方式は Local Not Networked のままにします。Global Networked ではすべてのクライアントで実行されるため、参加ボタンを押すとインスタンス内の全プレイヤーがそのチームに入り、`OwnScore` では各プレイヤーが所属するチームにそれぞれ 1 回ずつ加点されます。
 
@@ -82,7 +82,7 @@ CCK では各チームに `teamMemberReadyEvent` と `teamMemberUnReadyEvent` �
 
 スコアの変更は増減値としてゲームサーバーに送信されます。インスタンスに接続している間だけ有効なので、得点処理のテストはゲーム内のインスタンスで行います。
 
-## Animator との連携
+## Animator との連携 [#animator-integration]
 
 同じ GameObject にコントローラーを割り当てた `Animator` があれば、ゲームが次のパラメーターに値を書き込みます。スクリプトを使わずに、アニメーションでスコアやカウントダウンの表示を制御できます。
 
@@ -92,6 +92,6 @@ CCK では各チームに `teamMemberReadyEvent` と `teamMemberUnReadyEvent` �
 | `status` | ゲームの現在の状態です。`0` はプレイヤー待ち、`5` は準備中、`7` はラウンド開始時、`10` はゲーム進行中です。 |
 | `timer` | ラウンドタイマーの値（秒）です。 |
 
-## 関連ページ
+## 関連ページ [#related]
 
 このコントローラーに属する占領地点の設定は [Control Point](control-point) に保持します。

@@ -12,7 +12,7 @@ Gun Controller tekee hiukkasjärjestelmästä verkossa toimivan aseen [Combat Sy
 
 Peli poistaa Gun Controller -komponentin propeista ja avatareista niiden latautuessa, joten komponenttia ei voi käyttää niissä. Jos tarkoituksena on tehdä aseprop, lisää hiukkasjärjestelmään [Damage](damage)- ja [CVR Damage Raycaster](cvr-damage-raycaster) -komponentit.
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ Peli poistaa Gun Controller -komponentin propeista ja avatareista niiden latautu
 
 Jokainen Gun Controller tarvitsee yksilöllisen tunnisteen `referenceID`. Unityssa monistetulla aseella tai samasta prefabista uudelleen lisätyllä aseella on sama tunniste kuin alkuperäisellä aseella. Tällöin muiden pelaajien peliasiakkaat tunnistavat vain yhden näistä aseista ja toistavat molempien laukaukset sen kautta. Laukaus näkyy oikeassa paikassa, mutta vain kyseisen aseen Animator ja patruunalaskuri reagoivat, ja tyhjän lippaan äänet ja latausäänet kuuluvat kyseisestä aseesta. CCK:n koontitarkistukset antavat varoituksen "Some networked components have conflicting Network IDs." Auto Fix antaa jokaiselle kopiolle uuden tunnisteen.
 
-### Tulitilat
+### Tulitilat [#firing-modes]
 
 | Arvo | Toiminta kutsuttaessa metodia `ShootDown()` |
 | --- | --- |
@@ -39,7 +39,7 @@ Jokainen Gun Controller tarvitsee yksilöllisen tunnisteen `referenceID`. Unitys
 | `HalfAuto` (1) | Ampuu yhden laukauksen, jos vähimmäislaukausväli on kulunut. Kutsu metodia `ShootDown()` uudelleen seuraavaa laukausta varten. |
 | `FullAuto` (2) | Ampuu `1 / firingRate` sekunnin välein, kunnes metodia `ShootUp()` kutsutaan tai lipas tyhjenee. |
 
-### Osumantunnistus
+### Osumantunnistus [#hit-detection]
 
 Tilassa `Particle` peli ottaa hiukkasjärjestelmän törmäykset käyttöön, lisää tason 8 sen törmäystasoihin ja ottaa käyttöön törmäysviestit. Pelaajaan tai [Object Health](object-health) -komponentilla varustettuun objektiin osuvat hiukkaset aiheuttavat vahinkoa törmäyksessä.
 
@@ -47,7 +47,7 @@ Tilassa `Raycast` jokaisella laukauksella tehdään sädetesti hiukkasjärjestel
 
 Kummassakin tilassa ase ohjaa hiukkasten tuottamista. Peli poistaa hiukkasjärjestelmän omat Rate over Time-, Rate over Distance- ja Bursts-toiminnot käytöstä, jolloin hiukkasia syntyy vain aseen lauetessa. Kukin laukaus tuottaa hiukkasia hiukkasjärjestelmässä määritetyn Rate over Time -vakioarvon mukaisen määrän, alaspäin kokonaisluvuksi pyöristettynä ja vähintään yhden. Jos laukauksesta halutaan yksi ammus, aseta arvoksi `1`.
 
-## Metodit
+## Metodit [#methods]
 
 Kutsu näitä metodeja vain ampuvan pelaajan peliasiakkaassa. Tavallisessa kokoonpanossa [CVR Interactable](cvr-interactable) -komponentti lisätään samaan GameObjectiin kuin aseen [CVR Pickup Object](cvr-pickup-object) -komponentti. Sen On Pickup Use Down -laukaisimen Method Call kutsuu metodia `ShootDown()` ja On Pickup Use Up -laukaisin metodia `ShootUp()`. Jätä kummankin Broadcast Type -arvoksi Local Not Networked. Ase välittää itse jokaisen laukauksen, tyhjällä lippaalla tehdyn laukaisuyrityksen ja latauksen muille pelaajille. Jos kutsu sen sijaan suoritetaan kaikissa peliasiakkaissa (Global Networked -laukaisin tai kaikille laukeava tapahtuma), kukin peliasiakas ampuu ja välittää oman laukauksensa. Kaikki näkevät siten yhden laukauksen jokaista instanssin pelaajaa kohti ja lipas tyhjenee yhtä monta kertaa nopeammin.
 
@@ -64,7 +64,7 @@ Jos aseella yritetään ampua tyhjällä lippaalla eikä lataus ole käynnissä,
 
 Laukausäänet, tyhjän lippaan äänet ja latausäänet toistetaan maailman ääninä. Kukin peliasiakas toistaa enintään 50 maailman kertaääntä samanaikaisesti ja voi jättää ylimääräiset äänet toistamatta (katso [Sisällön rajoitukset](/cck/content-limits#one-shot-sounds)). Gun Controller -komponentin tuhoaminen pysäyttää sen äänet ja keskeyttää mahdollisen keskeneräisen latauksen.
 
-## Animator-parametrit
+## Animator-parametrit [#animator-parameters]
 
 Jos Gun Controller -komponentin GameObjectissa on `Animator`, jolla on Animator-ohjain, peli kirjoittaa siihen seuraavat parametrit. Parametrien nimissä isot ja pienet kirjaimet erotetaan toisistaan.
 
@@ -80,6 +80,6 @@ Jos Gun Controller -komponentin GameObjectissa on `Animator`, jolla on Animator-
 
 Peli asettaa parametrit `fire` ja `dryFire` arvoon `true` eikä koskaan palauta niitä arvoon `false`. Määritä ne laukaisinparametreiksi tai nollaa ne Animator-ohjaimessa, sillä muuten niiden arvoksi jää `true` ensimmäisen laukauksen jälkeen.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 [CVR Damage Raycaster](cvr-damage-raycaster) on yksinkertaisempi vaihtoehto, kun kutakin hiukkasta kohti tarvitaan yksi vahinkoa aiheuttava säde eikä patruunoiden tai ampumisen ohjausta tarvita.

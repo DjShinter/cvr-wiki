@@ -10,14 +10,14 @@ CVR Distance LOD pitää GameObjectit aktiivisina, kun paikallinen pelaaja on m�
 
 <Badge text="Sallittu maailmoissa" variant="success" />
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |--------------|-----------------------------|---------|-------------|
 | `distance3D` | `bool` | `false` | Kun asetus on käytössä, etäisyys mitataan kolmiulotteisesti. Muussa tapauksessa molemmat sijainnit projisoidaan paikallisen pelaajan ylös osoittavaa vektoria vastaan kohtisuoralle tasolle. Etäisyys mitataan tasossa kaksiulotteisesti, joten korkeuserot eivät vaikuta siihen. |
 | `Groups` | `List<CVRDistanceLodGroup>` | tyhjä | Etäisyysvälit. |
 
-### CVRDistanceLodGroup
+### CVRDistanceLodGroup [#cvrdistancelodgroup]
 
 | Kenttä | Tyyppi | Kuvaus |
 |---------------|--------------|-------------|
@@ -29,14 +29,14 @@ Ryhmän GameObject on aktiivinen, kun mitattu etäisyys täyttää ehdot `>= Min
 
 Etäisyys mitataan siitä GameObjectista, johon CVR Distance LOD on lisätty, ja samaa etäisyyttä käytetään kaikille ryhmille. Etäisyyttä ei mitata kunkin ryhmän omasta GameObjectista, joten eri paikoissa olevat objektit tarvitsevat kukin oman CVR Distance LOD -komponenttinsa, jos niiden aktiivisuutta halutaan ohjata niiden oman etäisyyden perusteella. Älä lisää ryhmään CVR Distance LOD -komponentin omaa GameObjectia tai sen yläobjektia. Jos etäisyysraja poistaa tällaisen objektin käytöstä, myös CVR Distance LOD lakkaa toimimasta eikä enää tarkista etäisyyttä. Objekti pysyy sen vuoksi pois käytöstä, kunnes jokin muu aktivoi sen uudelleen.
 
-## Päivitysväli
+## Päivitysväli [#update-cadence]
 
 Komponentti tarkistaa etäisyyden käynnistyessään, sen jälkeen kerran sekunnissa käytössä ollessaan ja lisäksi aina paikallisen pelaajan teleportatessa. Kun pelaaja ylittää etäisyysvälin rajan kävellen, objektin tilan muuttuminen voi kestää jopa sekunnin. Kunkin pelaajan peliasiakas mittaa etäisyyden itsenäisesti, joten eri pelaajilla voi olla eri objektit aktiivisina.
 
-## Gizmot
+## Gizmot [#gizmos]
 
 Kun objekti on valittuna, komponentti piirtää kullekin ryhmälle rautalankapallon, jonka säde on `MaxDistance`. Kolmen ensimmäisen ryhmän pallot ovat järjestyksessä vihreä, keltainen ja punainen. Neljännestä alkaen pallot ovat valkoisia. Kun `distance3D` on pois käytöstä, pallot litistyvät ympyröiksi.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [CVR Distance Constrain](cvr-distance-constrain) ja [CVR Movement Parent](cvr-movement-parent).

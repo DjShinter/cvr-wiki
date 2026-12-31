@@ -8,13 +8,13 @@ sourceHash: "9325510391c0"
 
 ChilloutVR:s Lua-skript är vanliga textfiler som redigeras utanför Unity. CCK har stöd för redigeraren VSCode med tillägget `sumneko.lua` (LuaLS). Installera båda och välj sedan *ChilloutVR CCK* > *Scripting* > *Set Up VSCode* i Unity en gång per projekt.
 
-## Installation av verktygen
+## Installation av verktygen [#install-the-tools]
 
 Ett fungerande CCK-projekt i Unity samt [Visual Studio Code](https://code.visualstudio.com/) med tillägget [sumneko.lua](https://marketplace.visualstudio.com/items?itemName=sumneko.lua) krävs.
 
 För att testa skript i spelet krävs även Steam-grenen public-scripting eller public-nightly, eftersom standardgrenen inte kör skript.
 
-## Projektkonfiguration
+## Projektkonfiguration [#configure-the-project]
 
 Konfigurationen behöver bara göras en gång per projekt.
 
@@ -27,11 +27,11 @@ Menyvalet lägger till CCK:s mapp `LuaStubs/Common` under `Lua.workspace.library
 I CCK 4.0.3 Preview.2 levereras `LuaStubs/Common` med bara filen `config.json` och en tom mapp med namnet `library`. LuaLS får därför tillgång till mappen men inga API-definitioner, så spelets API saknas helt bland kodförslagen. Det faktiska API:et beskrivs i [API-referensen](/lua/api/) och [Bindningskatalogen](/lua/api/bindings/).
 :::
 
-## Projektmappen i VSCode
+## Projektmappen i VSCode [#open-the-project-not-the-file]
 
 Öppna projektmappen (mappen som innehåller `Assets`) i VSCode i stället för enskilda `*.lua`-filer. LuaLS läser arbetsytans inställningar från den mappen, och utan dem fungerar varken kodförslag eller kodkontroll.
 
-## Nytt Lua-skript
+## Nytt Lua-skript [#create-a-script]
 
 Högerklicka på en mapp i fönstret Project och välj *Create* > *CVR Lua Script*. Den nya filen, som heter `NewLuaScript.lua` tills den får ett nytt namn, skapas från CCK:s mall med de tomma funktionerna `Start()` och `Update()`. Dra filen till fältet Script Asset på en `CVR Lua ClientBehaviour`-komponent. Fältet accepterar bara `.lua`-filer.
 

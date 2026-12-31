@@ -7,7 +7,7 @@ sourceHash: "0dd4bb909fad"
 
 WASM-scripts gebruiken de gebruikelijke Unity-API: `UnityEngine`, `UnityEngine.UI`, `TMPro`, `UnityEngine.AI`, `Unity.AI.Navigation`, `UnityEngine.Animations`, `UnityEngine.Rendering`, `UnityEngine.Playables` en `UnityEngine.EventSystems`. Het grootste deel werkt zoals in Unity. Deze pagina beschrijft de verschillen: welke objecten een script mag wijzigen, welke mogelijkheden alleen wereldscripts hebben, welke limieten het spel aan bepaalde aanroepen stelt en welke oudere Unity-namen nodig zijn. [Beschikbare bindings](bindings-surface.mdx) bevat alle gebonden API-elementen. Elk type heeft een eigen pagina in het [typenoverzicht](/wasm/api/types/).
 
-## Objecten uitlezen en wijzigen
+## Objecten uitlezen en wijzigen [#reading-and-changing-objects]
 
 API-elementen die alleen gegevens uitlezen (getters en methoden die uitsluitend een waarde teruggeven) werken op eigen content en op andere content in de scène. API-elementen die iets wijzigen (setters en methoden zoals `SetActive`, `AddForce` of `Play`) werken alleen op eigen content. Objecten die als argument worden doorgegeven, ondergaan dezelfde controle. Bij `renderer.sharedMaterial = material` moeten dus zowel de renderer als het materiaal tot de eigen content behoren. Statische API-elementen zoals `Physics.Raycast`, `Time.time` of `Camera.main` hebben geen doelobject en werken in alle wereld- en propscripts. De [API-naslag](index.md#your-own-content) beschrijft wat als eigen content geldt.
 
@@ -15,11 +15,11 @@ Assets waarnaar de velden van het script verwijzen (materialen, meshes, texturen
 
 Een geweigerde aanroep leidt tot een uitzondering met een melding zoals `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` In de huidige spelbuild leiden in avatarscripts alle API-elementen met een toegangscontrole tot een uitzondering, ook bij het uitlezen. Alleen `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.ToString` en `Object.GetHashCode` werken daar.
 
-### Objecten uit raycasts en overlapqueries
+### Objecten uit raycasts en overlapqueries [#objects-returned-by-raycasts-and-overlaps]
 
 `Physics.Raycast`, `OverlapSphere` en de overige queries kunnen colliders van spelers, avatars, andere props en het spel zelf teruggeven. Het script kan van al deze colliders de `transform`, `gameObject`, `parent` of `position` uitlezen, ongeacht de eigenaar. Een aanroep leidt tot een uitzondering bij een poging om zo'n collider te wijzigen (als andere content) of als het object sinds de query is vernietigd. Controleer `WasmUtils.GetScopeContext(hit.collider)` voordat een geraakt object wordt gewijzigd. De [Handleiding voor propscripts](../prop-scripting.md) bevat een uitgewerkt raycastvoorbeeld.
 
-## Typen voor wereldscripts
+## Typen voor wereldscripts [#world-only-types]
 
 Alle API-elementen van deze typen werken uitsluitend in wereldscripts. In props en avatars compileren de aanroepen wel, maar hebben ze geen effect.
 
@@ -31,7 +31,7 @@ Alle API-elementen van deze typen werken uitsluitend in wereldscripts. In props 
 | `Graphics` | Rechtstreeks tekenen en `Blit`. Eén overload is ook beschikbaar voor props: de variant van `DrawMeshInstanced` met twaalf argumenten die eindigt op `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`. In props moeten de mesh, het materiaal, het property block, de camera en het probevolume tot de eigen content behoren of `null` zijn |
 | `RenderParams` | Alle constructors en eigenschappen behalve `lightProbeProxyVolume`, dat ook in props werkt |
 
-## API-elementen voor wereldscripts
+## API-elementen voor wereldscripts [#world-only-members]
 
 De volgende API-elementen van gedeelde typen werken uitsluitend in wereldscripts. Daarmee worden objecten aangemaakt, instellingen voor de hele instantie gewijzigd of beelden rechtstreeks gerenderd. In props en avatars compileren de aanroepen wel, maar hebben ze geen effect.
 
@@ -57,7 +57,7 @@ Propscripts kunnen deze eigenschappen wel uitlezen, bijvoorbeeld `RenderSettings
 
 `AudioSource.SetSpatializerFloat` heeft in geen enkel contenttype effect en geeft `false` terug (zie [Niet beschikbaar](not-exposed.md#in-the-module-but-not-callable)).
 
-## Limieten en veiligheidsregels
+## Limieten en veiligheidsregels [#limits-and-safety-rules]
 
 Het spel controleert of begrenst de waarden bij sommige aanroepen. Waarden buiten het toegestane bereik leiden tot een uitzondering met de aangegeven melding (het spel registreert deze als een `InvalidOperationException`) of worden zonder melding begrensd.
 
@@ -99,15 +99,15 @@ public partial class GlobalPulse : WasmBehaviour
 }
 ```
 
-## Herstel van instellingen bij het verlaten van de wereld
+## Herstel van instellingen bij het verlaten van de wereld [#what-resets-when-the-world-unloads]
 
 Wanneer de speler de wereld verlaat, herstelt het spel de gedeelde toestand zodat wijzigingen niet doorwerken in de volgende wereld. `Time.timeScale` wordt weer 1, de zwaartekracht wordt `(0, -9.81, 0)` in 3D en 2D, alle 2D-laagbotsingsmaskers gelden weer voor alle lagen en de schaduwafstand wordt 50 met vier cascades en de standaardcascadegrenzen. Globale shadereigenschappen die scripts hebben ingesteld, worden gewist. Het spel geeft tijdelijke rendertexturen vrij die nog niet zijn vrijgegeven en verwijdert door scripts toegevoegde NavMesh-gegevens, links en agentinstellingen. Ook de bewegingsinstellingen van de lokale speler worden hersteld, zie [LocalPlayer.CharacterController](character-controller.md). Binnen de wereld gebeurt dit niet automatisch. Herstel daarom de instellingen zodra de door het script bestuurde scène is afgelopen.
 
-## Invoer
+## Invoer [#input]
 
 `UnityEngine.Input` (`GetKey`, `GetKeyDown`, `GetAxis`, `GetButton`, `GetMouseButton`, `anyKey`, `inputString` en de overige API-elementen) werkt alleen in wereldscripts. De huidige spelbuild onderdrukt deze invoer niet. Een toets die de speler tijdens menubediening indrukt, bereikt dus ook het script. Negeer zo nodig toetsaanslagen wanneer de eigen interface niet in gebruik is. `Input` biedt geen bruikbare informatie over VR-controllers en is helemaal niet beschikbaar in props en avatars. Daardoor is [CVR Input](cvr-input.md) meestal geschikter.
 
-## Unity 2022-namen
+## Unity 2022-namen [#unity-2022-names]
 
 De WASM-module van de CCK is gebaseerd op Unity 2022, terwijl het spel Unity 6 gebruikt, waarin verschillende API-elementen zijn hernoemd. Gebruik in het script de Unity 2022-namen. Het spel koppelt die aan de API-elementen van Unity 6. In werelden en props gelden de gebruikelijke regels voor eigen content. In avatars leiden ze net als alle API-elementen met een toegangscontrole tot een uitzondering.
 
@@ -126,6 +126,6 @@ Ook de volgende API-elementen werken met hun Unity 2022-naam: `Object.GetInstanc
 | `Object.GetInstanceID`, bij `TMP_Asset` de getters `hashCode`, `instanceID` en `materialHashCode`, `TMP_FontAsset.version` of `TMP_SpriteAsset.version` op andere content | Uitzondering omdat deze leesacties eigen content vereisen. Vergelijk objecten met `==` of gebruik `GetHashCode()` |
 | `TMP_TextInfo.Clear` of `ClearLineInfo` | De aanroepen worden uitgevoerd, maar wissen niets |
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 [Beschikbare bindings](bindings-surface.mdx) bevat alle gebonden typen en API-elementen, [Niet beschikbaar](not-exposed.md) beschrijft wat ontbreekt en [CVR-API](cvr-bindings.md) behandelt de ChilloutVR-typen.

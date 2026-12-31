@@ -8,7 +8,7 @@ sourceHash: "a4d470851bbd"
 
 WASM-skripti voi epäonnistua kolmessa eri vaiheessa. cvr.wikin tarkistin ilmoittaa C#-kääntäjän virhetunnisteet (`CS` ja `WASM`) sekä ChilloutVR:n omat tunnisteet (`CVR`). Unityn Console-ikkuna kertoo, mikä meni vikaan CCK:n kootessa moduulia, ja pelin `Player.log`-tiedosto tallentaa ajonaikaiset tapahtumat. Korjaa ensin kaikki tarkistimen ilmoittamat virheet ja selvitä sitten koontivirheet Unityn Console-ikkunasta. Jos skripti kääntyy mutta ei toimi, ota `Player.log` talteen ennen pelin uudelleenkäynnistystä.
 
-## Virheiden lähteet
+## Virheiden lähteet [#where-errors-come-from]
 
 Skripti tarkistetaan matkalla peliin kolmessa vaiheessa. Jokaisessa vaiheessa ongelmat ilmoitetaan eri paikassa.
 
@@ -20,7 +20,7 @@ Skripti tarkistetaan matkalla peliin kolmessa vaiheessa. Jokaisessa vaiheessa on
 
 Käy vaiheet läpi tässä järjestyksessä. Tarkistimen ilmoittama `CS`- tai `WASM`-virhe estää myös CCK:n koonnin, koska molemmat perustuvat samaan käännökseen (paitsi jos tarkistettavista skripteistä puuttuu muiden käyttämä skripti, katso jäljempänä `CS0246`). `CVR`-tarkistukset ovat koontia tiukempia. Vain maailmoissa käytettävä kutsu kääntyy propin skriptissä mutta ei tee mitään, ja `System.IO.Path` aiheuttaa ilmoituksen `CVR0003`, vaikka koonti onnistuu. Skripti voi jäädä ajon aikana kokonaan toimettomaksi onnistuneesta koonnista huolimatta. Kun kaksi ensimmäistä vaihetta sujuvat virheittä, ongelmaa voi enää selvittää pelin lokista.
 
-## ChilloutVR:n tarkistukset (CVR-tunnisteet)
+## ChilloutVR:n tarkistukset (CVR-tunnisteet) [#chilloutvr-checks-cvr-ids]
 
 Tarkistin ilmoittaa nämä tunnisteet lähdemerkinnällä `source: "cvr"`. Kunkin tunnisteen merkitys pysyy samana. Automaattisessa tilassa tarkistuksissa käytetään taulukon ensimmäistä vakavuustasoa. Kun valittuna on sisältötyyppi (`world`, `prop` tai `avatar`), sisältötyyppikohtaisten tarkistusten (`CVR0101` alkaen tunnisteeseen `CVR0104` asti) vakavuustaso nousee taulukon toiseen arvoon.
 
@@ -54,7 +54,7 @@ Tarkistin ilmoittaa nämä tunnisteet lähdemerkinnällä `source: "cvr"`. Kunki
 
 Vastauksen `success` on epätosi heti, jos kummasta tahansa lähteestä tulee yksikin virhetason diagnostiikkailmoitus. CVR-tarkistukset lukevat yhden tiedoston kerrallaan, joten toisessa skriptissä määritetyistä tyypeistä tulee ilmoitus `CVR0014` tai `CVR0015`, elleivät kaikki tiedostot sisälly samaan pyyntöön kentässä `files`.
 
-## C#-kääntäjän virheet
+## C#-kääntäjän virheet [#c-compiler-errors]
 
 Lähteen `roslyn` diagnostiikkailmoitukset syntyvät, kun skripti käännetään CCK:n WASM-moduulia vasten. Unity ilmoittaa siis samat virheet CCK:n koonnin aikana. Taulukossa on sisällöntuottajien yleisimmin kohtaamia virheitä tarkistimen todellisine ilmoituksineen ja niiden syyt ChilloutVR:ssä.
 
@@ -73,7 +73,7 @@ Lähteen `roslyn` diagnostiikkailmoitukset syntyvät, kun skripti käännetään
 
 Varoitukset, kuten käyttämättömästä kentästä kertova `CS0169`, eivät keskeytä koontia. CCK:n WASM-moduulin version 0.0.86 lähdekoodigeneraattori määrittelee ainoastaan tunnisteen `WASM0001`.
 
-## Koontivirheet Unityssä
+## Koontivirheet Unityssä [#build-errors-in-unity]
 
 Sisältöä koottaessa tai lähetettäessä CCK kerää skriptit, asentaa tarvittaessa työkaluketjun ja ajaa komennon `dotnet publish`. [Koontiprosessi](build-pipeline.md) kuvaa koonnin vaiheet ja generoidun projektin. Koontivirheen sattuessa tietoja ongelmasta saa seuraavista kohdista.
 
@@ -99,11 +99,11 @@ CCK kirjaa koonnin aikana yhden `[RewireUnityEvents]`-rivin jokaisesta skriptiin
 
 CCK:n testitilassa moduuli suoritetaan editorissa ja sen `Debug.Log`-tulosteet näkyvät Unityn Console-ikkunassa. Testitila sopii nopeisiin tarkistuksiin, mutta varmista toiminta myös pelissä. Omistajuus ja käyttöoikeustarkistukset toimivat pelissä eri tavoin, etenkin avatarien skripteissä ([Käyttöoikeudet](permissions.md) selittää syyn). Myös tiedostotallennuksen toteutus on editorissa peliä uudempi ([Tiedostotallennus](file-storage.md#differences-in-the-current-game-build)).
 
-## Ajonaikainen virheenkorjaus pelissä
+## Ajonaikainen virheenkorjaus pelissä [#runtime-debugging-in-the-game]
 
 Kun sisältö on pelissä, sekä peli että skripti kirjaavat ilmoituksensa Unityn pelilokiin. [Pelin lokit](/logs/) käsittelee lokia yleisesti. Tässä osiossa käsitellään WASM-skriptien lokimerkintöjä.
 
-### Lokitiedoston sijainti
+### Lokitiedoston sijainti [#where-the-log-is]
 
 Pelin nykyinen build tallentaa tiedoston `Player.log` Unityn pysyvien tietojen hakemistoon, joka on ChilloutVR:ssä `ChilloutVR\ChilloutVR`-kansio hakemistossa `AppData\LocalLow`. Pelin omissa virheilmoituksissa tiedoston polku on `AppData\LocalLow\ChilloutVR\ChilloutVR\player.log`.
 
@@ -114,11 +114,11 @@ Pelin nykyinen build tallentaa tiedoston `Player.log` Unityn pysyvien tietojen h
 
 Unity luo jokaisella pelin käynnistyskerralla uuden `Player.log`-tiedoston ja nimeää edellisen uudelleen tiedostoksi `Player-prev.log`. Ota siis loki talteen ennen pelin uudelleenkäynnistystä. Yhden uudelleenkäynnistyksen jälkeen loki ongelman ilmenemisen ajalta on vielä tiedostossa `Player-prev.log`. Toisen uudelleenkäynnistyksen jälkeen se on poissa.
 
-### Lokikansion avaaminen
+### Lokikansion avaaminen [#opening-the-logs-folder]
 
 Päävalikossa on painike lokikansion avaamiseen. Avaa Settings, valitse Support ja paina Open Logs Folder. Windowsissa avautuu tällöin Resurssienhallinta, jossa `Player.log` on valittuna. Protonissa painike käynnistää Winen oman resurssienhallinnan, jolloin työpöydän tiedostonhallinta ei välttämättä avaudu. Avaa siksi yllä mainittu kansio suoraan.
 
-### Lokin sisältö
+### Lokin sisältö [#what-the-log-looks-like]
 
 Pelin omissa lokiriveissä on aikaleima ja ilmoituksen kirjannut metodi, esimerkiksi `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.` Unityn `Debug`-luokan kirjaamilla riveillä ei ole aikaleimaa. Niitä seuraa usein muutama rivi kutsupinon tulostetta.
 
@@ -126,7 +126,7 @@ Metodeilla `Debug.Log`, `Debug.LogWarning` ja `Debug.LogError` on sidonnat kaiki
 
 Kun peli hylkää kutsun tai kutsu epäonnistuu, peli kirjaa rivin `threw ... dispatching to the wasm module to handle.` ja välittää poikkeuksen skriptille. Kohdassa [Skriptin poikkeukset](#exceptions-in-your-script) on esimerkki tästä sekä ohje poikkeuksen sieppaamiseen.
 
-### Skriptin poikkeukset
+### Skriptin poikkeukset [#exceptions-in-your-script]
 
 Kun peli hylkää Unityn tai CVR:n rajapintakutsun tai kutsu epäonnistuu, lokiin kirjataan kutsun ja poikkeuksen tyypin nimet sekä itse poikkeus. Kutsun nimi on pelin sisäinen nimi skriptin tekemälle kutsulle. Esimerkiksi `FileStorage_fn_FileExists_1` tarkoittaa kutsua `FileStorage.FileExists` ja `Transform_set_position_1` ominaisuuden `transform.position` kirjoitusmetodia.
 
@@ -176,7 +176,7 @@ Virheenkorjausbuild auttaa myös selvittämään sieppaamatta jääneitä poikke
 
 Jos skriptin koodi ei sieppaa poikkeusta, skriptien ajoympäristö sieppaa sen tapahtuman lopussa, kirjaa virheen lokiin ja sisällön ajo jatkuu. Ruuduittain välitettävissä tapahtumissa seuraukset eivät rajoitu yhteen käyttäytymiskomponenttiin. Jokainen käytössä oleva käyttäytymiskomponentti saa tapahtuman `Update` (samoin `LateUpdate`, `FixedUpdate` ja jälkivaiheiden tapahtumat) yhdellä kierroksella peräkkäin sellaisessa järjestyksessä, johon sisällöntuottaja ei voi vaikuttaa (katso [Suoritusjärjestys](events.md#execution-order)). Yhden komponentin poikkeus päättää kierroksen ja loput komponentit jäävät kyseisellä ruudulla ilman tapahtumaa. Sieppaa poikkeukset ruuduittain ajettavassa koodissa, joka tekee kutsuja pelin rajapintoihin. Tästä on kaksi poikkeusta. Ajoympäristö ei sieppaa tapahtuman `OnWorldPermissionsChanged` poikkeusta, joten tapahtuman välittäminen päättyy poikkeuksen aiheuttaneeseen skriptiin ja lokissa näkyy poikkeuksen sijaan `TrapException` (katso [Maailman käyttöoikeudet](world-permissions.md#when-your-script-learns-the-answer)). Poikkeus metodissa `OnAfterDeserialize`, konstruktorissa tai kentän alustuksessa pysäyttää koko moduulin (katso [Skriptien suoritus](architecture.md#when-your-script-throws)).
 
-### Lokista haettavat rivit
+### Lokista haettavat rivit [#log-lines-to-search-for]
 
 | Hakusana | Merkitys | Korjaus |
 | --- | --- | --- |
@@ -203,7 +203,7 @@ Jos skriptin koodi ei sieppaa poikkeusta, skriptien ajoympäristö sieppaa sen t
 
 Kaikista ongelmista ei synny lokimerkintää. Vain maailmoissa käytettävällä kutsulla ei ole vaikutusta propissa tai avatarissa. Yli 8 113 tavun kokoiset verkkoviestit sekä 256 kilotavun jonoon mahtumattomat viestit hylätään ilman lokimerkintää. UnityEvent-kutsua ei koskaan tehdä metodiin, jolta puuttuu `[ExternallyVisible]`, eikä pelaajan sivuuttamasta käyttöoikeuspyynnöstä tule mitään ilmoitusta. Tällaisten ongelmien selvittämiseen on käytettävissä vain tarkistin ja skriptiin lisätyt tunnisteelliset `Debug.Log`-rivit.
 
-## Ohjeet tekoälyavustajille
+## Ohjeet tekoälyavustajille [#for-ai-assistants]
 
 Noudata seuraavia vaiheita aina, kun kirjoitat käyttäjälle ChilloutVR-skriptejä tekoälyavustajana.
 
@@ -238,6 +238,6 @@ Also tell me:
 
 Tarkistin ei näe skeneä, Inspectorin kytkentöjä eikä muita pelaajia, joten älä väitä skriptin toimivan pelkän onnistuneen käännöksen perusteella. Suosittele vain rajapintoja, jotka löytyvät Rajapinnan sidonnat -sivun selaimesta tai tarkistimesta. Lainaa käyttäjälle lokista vain ongelman kannalta olennaiset rivit.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 [Skriptien tarkistin](validator.mdx) sisältää editorin ja sen rajapintaviitteen. [Vianmääritys](troubleshooting.md) kokoaa yleiset ongelmat oireittain. [Koontiprosessi](build-pipeline.md) kuvaa koonnin kulun. Lokirivien taustalla olevia ajonaikaisia sääntöjä käsitellään sivuilla [Rajoitukset](limits.md), [Käyttöoikeudet](permissions.md), [Ajonaikainen elinkaari](runtime-lifecycle.md) ja [Verkkoliikenne](networking.md). Tekoälytyökalujen ohjeet ovat sivulla [Skriptien kirjoittaminen tekoälyn avulla](ai-assisted-authoring.md).

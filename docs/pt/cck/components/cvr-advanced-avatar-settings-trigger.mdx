@@ -13,7 +13,7 @@ No menu Add Component, o componente aparece com o nome "CVR Advanced Avatar Trig
 
 O gatilho só funciona no cliente local, no avatar em uso pelo jogador local. As cópias do avatar nos clientes dos outros jogadores não têm esse componente. As alterações têm o mesmo efeito de uma alteração feita no menu Advanced Avatar Settings. O menu reflete o novo valor, e os outros jogadores veem o resultado pela sincronização normal de parâmetros. Em props e mundos, use [CVR Spawnable Trigger](cvr-spawnable-trigger) ou [CVR Interactable](cvr-interactable).
 
-## Detecção de ponteiros
+## Detecção de ponteiros [#how-it-detects-pointers]
 
 O gatilho funciona independentemente da física do Unity. Se o GameObject tiver um collider, a área do gatilho copia a forma do primeiro collider. Box Collider, Sphere Collider e Capsule Collider mantêm a forma original, e qualquer outro tipo assume a forma de uma cápsula ajustada aos limites do collider. Em seguida, o jogo desativa esse collider, a menos que um CVR Pickup Object, CVR Interactable, Physics Influencer ou CVR Movement Parent no mesmo GameObject precise dele. Na ausência de collider, a área é uma caixa definida por `areaOffset` e `areaSize`. Em ambos os casos, a área acompanha o osso ou GameObject do qual é filha na hierarquia.
 
@@ -21,7 +21,7 @@ O gatilho funciona independentemente da física do Unity. Se o GameObject tiver 
 
 No modo avançado, se Allowed Pointers tiver entradas, o campo filtra os ponteiros individualmente. Caso contrário, Allowed Types filtra pelo `type` do ponteiro, sem distinguir maiúsculas de minúsculas. Apenas as primeiras 16 entradas de cada lista são consideradas. No modo simples, não há filtro, de modo que qualquer ponteiro dispara o gatilho, inclusive os que o jogo adiciona a todos os avatares. Consulte [CVR Pointer](/cck/components/cvr-pointer) para conhecer esses ponteiros, o limite de 256 ponteiros e gatilhos no avatar local e as configurações que deixaram de funcionar quando esse sistema substituiu os colliders do Unity na versão 2026r181.
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
 |------|------|---------|-------------|
@@ -41,7 +41,7 @@ No modo avançado, se Allowed Pointers tiver entradas, o campo filtra os ponteir
 
 No modo simples, a saída do ponteiro não produz efeito e o parâmetro mantém `settingValue` até que outra ação o altere. Para manter um parâmetro ativo apenas enquanto houver contato com a área, ative `useAdvancedTrigger` e adicione uma tarefa de entrada (`Override`, valor 1) e outra de saída (`Override`, valor 0) para o mesmo parâmetro.
 
-## Tarefas de entrada e saída
+## Tarefas de entrada e saída [#enter-and-exit-tasks]
 
 | Campo | Padrão | Descrição |
 |-------|---------|-------------|
@@ -53,7 +53,7 @@ No modo simples, a saída do ponteiro não produz efeito e o parâmetro mantém 
 
 Se o ponteiro sair antes de completar o tempo de permanência exigido, a tarefa de entrada é cancelada. Depois de cumprido esse tempo, a tarefa é executada após o atraso configurado, mesmo que o ponteiro já tenha saído. Se um ponteiro entrar enquanto uma tarefa ainda aguarda a execução, a contagem regressiva dessa tarefa recomeça, sem agendar uma segunda execução.
 
-## Tarefas de permanência
+## Tarefas de permanência [#stay-tasks]
 
 | Campo | Padrão | Descrição |
 |-------|---------|-------------|
@@ -65,6 +65,6 @@ Se o ponteiro sair antes de completar o tempo de permanência exigido, a tarefa 
 Nas tarefas de permanência com `Add` e `Subtract`, o valor de `minValue` determina a taxa por segundo, independentemente de `maxValue`.
 :::
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 Consulte [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) e [CVR Spawnable Trigger](cvr-spawnable-trigger).

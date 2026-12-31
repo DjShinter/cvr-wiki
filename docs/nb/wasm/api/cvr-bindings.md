@@ -10,7 +10,7 @@ Med typene i ChilloutVR-API-et kan skriptet finne spillere, propper, avatarer og
 
 Tabellene gjelder CCK 4.0.3-Preview.2-WASM (CCK WASM-modul 0.0.86) sammen med spillbuilden public-scripting fra 2026-12-31 (build 27800895).
 
-## Tabellforklaring
+## Tabellforklaring [#reading-the-tables]
 
 Kolonnen Fungerer i viser hvor kallet har virkning. «alle» betyr verdensskript, propskript og avatarskript. «verden, prop» betyr at medlemmet kontrollerer tilgangen. Kallet fungerer i verdener og propper, men kaster et unntak i avatarskript fordi disse mangler en eier i den gjeldende spillbuilden og alle tilgangskontroller krever en eier (se [Eget innhold](index.md#your-own-content)). «verden» betyr bare verdensskript. I en prop eller avatar kompileres kallet fortsatt, men det har ingen virkning og returnerer en standardverdi.
 
@@ -20,7 +20,7 @@ Et kall virker på din egen klient. Spillet sender bare endringen til andre spil
 
 Legg inn både `using CVR;` og `using WasmScripting;` øverst i skriptene dine. `Networking` og `SendType` ligger i `WasmScripting` når Unity kompilerer skriptet, og i `CVR` når CCK bygger det. Et fullstendig kvalifisert navn gir derfor feil i én av kompileringene.
 
-## Player
+## Player [#player]
 
 `CVR.Player` representerer én spiller i instansen, enten deg selv eller en annen spiller.
 
@@ -44,7 +44,7 @@ Legg inn både `using CVR;` og `using WasmScripting;` øverst i skriptene dine. 
 
 `GetUserId()` følger spillerens valg for verdenen spilleren befinner seg i, også i propskript. I skriptets `OnWorldPermissionsChanged` rett etter at spilleren har godtatt forespørselen, returnerer metoden fortsatt den tomme ID-en. Spillet tar først i bruk det nye valget etter at det har kalt skriptene. Les derfor ID-en senere, for eksempel i neste `Update`. Se [Verdenstillatelser](../world-permissions.md).
 
-## LocalPlayer
+## LocalPlayer [#localplayer]
 
 `CVR.LocalPlayer` er en statisk klasse for spilleren på denne klienten. Bevegelse og fysikk styres gjennom `LocalPlayer.CharacterController`, som er beskrevet under [LocalPlayer.CharacterController](character-controller.md).
 
@@ -58,7 +58,7 @@ Legg inn både `using CVR;` og `using WasmScripting;` øverst i skriptene dine. 
 
 `Respawn()` og alle setterne i `CharacterController` påvirker spilleren på klienten som kjører kodelinjen. I en prop gjelder det alle spillere hvis klienter kjører propskriptet (som standard spilleren som satte ut proppen, og vedkommendes venner). En prop som kaller `LocalPlayer.Respawn()` i `Start`, gjenoppliver derfor alle disse spillerne. Eldre skript som kaller `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation`, `SetImmobilized` eller `IgnoreCollision`, må bruke variantene i `LocalPlayer.CharacterController`.
 
-## Avatar
+## Avatar [#avatar]
 
 `CVR.Avatar` representerer en avatar som er lastet inn i instansen. Unity har også en klasse med navnet `Avatar`, så i et skript med både `using CVR;` og `using UnityEngine;` må du skrive `CVR.Avatar`. Ellers mislykkes byggingen med CS0104.
 
@@ -75,7 +75,7 @@ Legg inn både `using CVR;` og `using WasmScripting;` øverst i skriptene dine. 
 | `LayerMask GetCollisionExcludeLayers()` | Lagmasken sist satt gjennom dette API-et | alle | `0` til noe setter masken. Metoden leser ikke colliderne |
 | `void ResetCollisionExcludeLayers()` | Tømmer masken for ekskluderte lag på alle avatarens collidere | verden, prop | Fjerner alle ekskluderte lag, også de avataren hadde ved opplasting |
 
-## AvatarPoint
+## AvatarPoint [#avatarpoint]
 
 `CVR.AvatarPoint` representerer et sporet punkt på en spillers avatar. Hent et slikt punkt med `Player.GetViewPoint()` eller `Player.GetVoicePoint()`. Ingen av medlemmene kontrollerer tilgangen, så alle fungerer i verdensskript, propskript og avatarskript.
 
@@ -100,7 +100,7 @@ Hvis avataren til en spiller synkroniseres over nettverket som en generisk avata
 
 På den lokale spilleren er reservefiguren som brukes under innlasting eller etter en innlastingsfeil eller blokkering, og spillerens egen Lookalike under forhåndsvisning, satt opp som en avatar. Punktene og `GetPointTransform()` følger derfor disse figurene. Punktenes transformobjekter ligger utenfor skriptets eget innhold, så skriptet kan lese dem, men kan ikke flytte dem.
 
-## Prop
+## Prop [#prop]
 
 `CVR.Prop` representerer en prop som er satt ut i instansen.
 
@@ -147,7 +147,7 @@ public partial class TimedProp : WasmBehaviour
 }
 ```
 
-## Portal
+## Portal [#portal]
 
 `CVR.Portal` representerer en portal i instansen. Skriptet mottar portaler i `OnPortalCreated(Portal portal)` og `OnPortalDestroyed(Portal portal)`, se [Hendelser](../events.md).
 
@@ -164,7 +164,7 @@ public partial class TimedProp : WasmBehaviour
 
 En `Portal` skiller seg fra de andre typene ved at referansen aldri gir likhet med `null` etter at portalen er lukket. Bruk testen `portal.RootObject == null` for å sjekke om portalen er borte.
 
-## Networking
+## Networking [#networking]
 
 `Networking` sender byte mellom kopiene av skriptet på ulike klienter. [Nettverk](../networking.md) beskriver levering, nettverksbudsjetter og mønstre for fordeling av styringsrett.
 
@@ -182,7 +182,7 @@ En `Portal` skiller seg fra de andre typene ved at referansen aldri gir likhet m
 
 Spillet forkaster meldinger på mer enn 8113 byte og meldinger som ville økt meldingskøen til over 262144 byte, uten å gi noen feilmelding. Det samme skjer med alt du sender mens klienten er frakoblet. `SendType` har verdiene `Unreliable`, `UnreliableSequenced` og `Reliable`. I den gjeldende spillbuilden sendes `UnreliableSequenced` på samme måte som `Unreliable`. Med `loopback: true` kjører også skriptets egen `OnReceiveMessage` med én gang, med den lokale spilleren som avsender, uten at meldingen går over nettverket.
 
-## WasmUtils
+## WasmUtils [#wasmutils]
 
 `WasmScripting.WasmUtils` gir informasjon om selve skriptet og om objekter. Ingen av medlemmene kontrollerer tilgangen.
 
@@ -196,7 +196,7 @@ Verdiene er `CVRScriptObjectContext.None` 0, `Avatar` 1, `Prop` 2 og `World` 4, 
 
 `WasmScripting.ProxyExtensions` legger til `bool IsDestroyed(this object obj)`, som returnerer sann når objektet ikke lenger finnes. Dette er samme test som `obj == null`. Det ser ut som om du kan legge til en av dine egne `WasmBehaviour`-klasser med `GameObject.AddComponent<T>()`, men kallet kaster et unntak i den gjeldende spillbuilden (se [API-er som ikke er tilgjengelige](not-exposed.md#in-the-module-but-not-callable)). `CVR.CVRUtils.CrashVM()` fungerer i spillet. Metoden stanser alle skriptene i verdenen din, eller i denne kopien av proppen eller avataren din, på denne klienten til innholdet lastes inn igjen. Metoden finnes bare i API-et som brukes under bygging, så legg kallet innenfor `#if CVR_SCRIPTING_ENVIRONMENT` for å unngå kompileringsfeil i Unity (se [Grenser](../limits.md#what-a-call-that-runs-over-does)).
 
-## World
+## World [#world]
 
 `CVR.World` er ment å beskrive den gjeldende verdenen. Alle tre medlemmene har bindinger bare for verdensskript, og ingen er implementert i den gjeldende spillbuilden. Kallet kaster et unntak, og skriptet mottar `WasmRemoteException` med meldingen "The method or operation is not implemented." En `catch (NotImplementedException)` fanger aldri opp dette unntaket. Fang opp `Exception`.
 
@@ -206,7 +206,7 @@ Verdiene er `CVRScriptObjectContext.None` 0, `Avatar` 1, `Prop` 2 og `World` 4, 
 | `string Name { get; }` | Verdenens navn |
 | `string ContentId { get; }` | Verdenens innholds-ID |
 
-## WorldSettings
+## WorldSettings [#worldsettings]
 
 `CVR.WorldSettings` skjuler propper eller andre spillere for den lokale spilleren. Begge medlemmene fungerer bare i verdensskript. I propper og avatarer har de ingen virkning. [Verdensinnstillinger](world-settings.md) beskriver hva spilleren ser.
 
@@ -215,7 +215,7 @@ Verdiene er `CVRScriptObjectContext.None` 0, `Avatar` 1, `Prop` 2 og `World` 4, 
 | `static void SetPropVisibility(bool visibility)` | `false` fjerner den lokale spillerens egne propper, skjuler alle andres og hindrer at nye propper settes ut på denne klienten |
 | `static void SetPlayerVisibility(bool visibility)` | `false` skjuler alle andre spillere på denne klienten |
 
-## WorldPermissions
+## WorldPermissions [#worldpermissions]
 
 `WasmScripting.WorldPermissions` ber spilleren om tilgang til bruker-ID-er og fillagring. Forespørsler fungerer bare i verdensskript. [Verdenstillatelser](../world-permissions.md) viser dialogen og hvor spillet lagrer valgene.
 
@@ -232,7 +232,7 @@ Verdiene er `CVRScriptObjectContext.None` 0, `Avatar` 1, `Prop` 2 og `World` 4, 
 
 Spillerens svar kommer i `void OnWorldPermissionsChanged(WorldPermissions permissions)`, som kjører på alle skriptkomponenter i verdenen, enten de er aktivert eller ikke. Hvis du ikke trenger argumentet, fungerer også `void OnWorldPermissionsChanged()`.
 
-## FileStorage
+## FileStorage [#filestorage]
 
 `WasmScripting.FileStorage` leser og skriver filer som tilhører denne verdenen på spillerens datamaskin. Det fungerer bare i verdensskript. Fram til spilleren har gitt tillatelse til fillagring, kaster alle kall unntatt `GetTotalCapacity()` et unntak med meldingen `File Storage API is currently not permitted.` [Fillagring](../file-storage.md) beskriver filnavn, lagringskvoter og feil.
 
@@ -254,10 +254,10 @@ I den gjeldende spillbuilden finner spillet bare et navn som ennå ikke har en t
 
 `CVRFile` har `int Length` og `Bytes`. `Bytes` er en `Span<byte>` i builden og en `byte[]` i Unity, så bruk verdien som et utsnitt av bufferen (`new BufferReader(file.Bytes)`, `file.Bytes.Length`). Da kompileres koden i begge tilfeller.
 
-## CVRInput og øvrige API-er
+## CVRInput og øvrige API-er [#cvrinput-and-the-rest]
 
 `CVR.CVRInput` leser den lokale spillerens bevegelser, blikkretning og knappetrykk og lar et verdensskript overstyre dem. Se [CVR-inndata](cvr-input.md). `CVR.CVRClone` og `CVR.CVRCamera` finnes i enkelte utgaver av API-et, men kan ikke brukes i denne builden. Se [API-er som ikke er tilgjengelige](not-exposed.md#in-the-module-but-not-callable) og [CVR-kameraer](cvr-camera.md).
 
-## Relaterte sider
+## Relaterte sider [#related]
 
 [API-referansen](index.md) forklarer regelen for eget innhold og hva som skjer når kall mislykkes. [Typereferansen](/wasm/api/types/) har en side per type med merker som viser hvor medlemmene er tilgjengelige. [Tillatelser](../permissions.md) beskriver tilgangskontrollene nærmere.

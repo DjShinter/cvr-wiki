@@ -9,7 +9,7 @@ sourceHash: "431d6f134f50"
 
 При привязке непосредственно текстового компонента вместо его игрового объекта (кнопка C рядом с записью в Bound Objects) можно обойтись без `GetComponent` и задать значение `BoundObjects.textGameObject.text` напрямую. Игра сама подключает нужный модуль для привязанного компонента.
 
-## TextMeshPro (без Canvas)
+## TextMeshPro (без Canvas) [#textmeshpro-version-without-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -27,7 +27,7 @@ function Start()
 end
 ```
 
-## TextMeshPro (с Canvas)
+## TextMeshPro (с Canvas) [#textmeshpro-version-with-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -45,7 +45,7 @@ function Start()
 end
 ```
 
-## Устаревший Unity UI Text (не рекомендуется)
+## Устаревший Unity UI Text (не рекомендуется) [#legacy-unity-ui-text-not-recommended]
 
 ```lua
 UnityEngine = require("UnityEngine")

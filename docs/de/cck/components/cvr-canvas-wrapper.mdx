@@ -9,13 +9,13 @@ Der CVR Canvas Wrapper wird neben einem `Canvas` am selben GameObject hinzugefü
 
 <Badge text="Freigegeben für Props und Welten" variant="success" />
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 | --- | --- | --- | --- |
 | `interactionDistance` | `float` | `100` | Maximale Interaktionsreichweite in Metern, gemessen vom Ursprung des Pointers des Spielers bis zur Trefferposition. Das CCK begrenzt den Wert auf `0` bis `100`. Die Reichweite des Pointers beträgt ohnehin höchstens 100 m. |
 
-## Aufrufe über Unity-Ereignisse
+## Aufrufe über Unity-Ereignisse [#unity-event-calls]
 
 Die folgende Methode lässt sich über Unity-Ereignisse aufrufen. Der Wert von `interactionDistance` lässt sich darüber nicht ändern und wird im Inspector festgelegt.
 
@@ -23,7 +23,7 @@ Die folgende Methode lässt sich über Unity-Ereignisse aufrufen. Der Wert von `
 | --- | --- |
 | `UpdateColliderForRenderMode()` | Aktiviert den `BoxCollider` ausschließlich im Modus World Space und passt seine Größe an den `RectTransform` an. Nach einem Wechsel des Render-Modus oder einer Größenänderung des Canvas zur Laufzeit ist die Methode aufzurufen. |
 
-## Verhalten
+## Verhalten [#behaviour]
 
 Die Komponente benötigt ein `Canvas` am selben GameObject. Fehlt es, schreibt der CVR Canvas Wrapper `CVRCanvasWrapper requires a Canvas component on the GameObject.` ins Log und entfernt sich selbst.
 
@@ -39,6 +39,6 @@ Der erzeugte Collider deckt nur das Canvas-Rechteck ab. Interaktive Elemente au�
 Um Spielerinteraktionen mit einem Canvas im Weltkoordinatensystem zu unterbinden, wird die Komponente hinzugefügt und deaktiviert. Am Canvas selbst darf kein Collider vorhanden sein. Ein deaktivierter Wrapper startet nicht, sodass kein Collider hinzugefügt wird und der Pointer durch das Canvas hindurchgeht.
 :::
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Siehe [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) und [CVR Interactable](cvr-interactable).

@@ -10,7 +10,7 @@ Zwei Module ermöglichen aus Lua den Zugriff auf CCK-Komponenten und Fahrzeuge. 
 
 Die folgenden Tabellen fassen die Funktionen der einzelnen Typen zusammen und führen nur eine Auswahl ihrer API-Elemente auf. Die [Bindungsübersicht](./bindings) erläutert die Verwendung von Unity- und CCK-Typen in Lua. Die [CCK-Komponentenreferenz](/cck/) beschreibt die einzelnen Komponenten. Alle erreichbaren Komponenten lassen sich lesen. Schreibzugriffe auf Felder und die meisten Methoden sind auf Komponenten innerhalb desselben Inhalts wie das Skript beschränkt. Einige Methoden funktionieren jedoch unabhängig vom Besitzer der Komponente, etwa `CVRSpawnable.SetValue`, die meisten Methoden von `CVRPickupObject` (`ForcePickup`, `ForceRelease`, `ResetLocation`, `SetAutoHold`, die Setter für den Respawn, `UseDown` und `UseUp`), `CVRAttachment.DeAttach`, die Methoden zur Schadensverarbeitung von `Health`, `ObjectHealth` und `CombatSystem`, `CVRAudioDriver.PlaySound` sowie `CallGlobalFunction`, `Crash` und `Destroy` an einem `CVRLuaClientBehaviour`. Auch Skripte auf anderen Inhalten können diese Methoden an einem Prop aufrufen. Bei der Erstellung eines Props muss daher sichergestellt werden, dass solche externen Aufrufe seine Funktion nicht beeinträchtigen.
 
-## `CVR.CCK`
+## `CVR.CCK` [#cvrcck]
 
 ```lua
 CCK = require("CVR.CCK")
@@ -18,7 +18,7 @@ CCK = require("CVR.CCK")
 
 Die 83 CCK-Typen des Moduls sind nachfolgend nach Einsatzgebiet gruppiert. Einige lassen sich ausschließlich in Weltskripten verwenden, nämlich `CVRVideoPlayer` und dessen Playlists sowie `CVRVariableBuffer`.
 
-### Avatare und Pickups
+### Avatare und Pickups [#avatar--pickup]
 
 | Typ | Kurzbeschreibung |
 | --- | --- |
@@ -28,14 +28,14 @@ Die 83 CCK-Typen des Moduls sind nachfolgend nach Einsatzgebiet gruppiert. Einig
 | `CVRAttachment` | Befestigt ein Objekt an einem Knochen oder Tracker. Verfügbar sind `attachmentType`, `boneType`, `trackerType`, `IsAttached`, `Attach` und `DeAttach`. |
 | `Pickupable`, `SnappingReference`, `CVRSnappingPoint` | Funktionen zum Greifen und Einrasten von Props. |
 
-### Advanced Avatar Settings
+### Advanced Avatar Settings [#advanced-avatar-settings]
 
 | Typ | Kurzbeschreibung |
 | --- | --- |
 | `CVRAdvancedAvatarSettingsPointer` | Instanz eines Pointers für das Menü. |
 | `CVRAdvancedAvatarSettingsTrigger` | AAS-Triggerbereich, der als Ziel für den Pointer dient. |
 
-### Spawnables und Netzwerksynchronisierung
+### Spawnables und Netzwerksynchronisierung [#spawnable--networked-state]
 
 | Typ | Kurzbeschreibung |
 | --- | --- |
@@ -48,7 +48,7 @@ Die 83 CCK-Typen des Moduls sind nachfolgend nach Einsatzgebiet gruppiert. Einig
 | `CVRParameterStream`, `CVRParameterStreamEntry` | Überträgt Spielwerte wie Zeit, Eingaben oder Tracking-Daten an Animator-Parameter, Variablenpuffer oder Synchronisierungswerte. Siehe [CVR Parameter Stream](/cck/components/cvr-parameter-stream). |
 | `CVRVariableBuffer` | Float-Wert, den andere CCK-Komponenten lesen und steuern können, mit `value`, `defaultValue` und `SetValue`. Nur in Weltskripten verfügbar. |
 
-### Driver
+### Driver [#drivers]
 
 | Typ | Kurzbeschreibung |
 | --- | --- |
@@ -60,7 +60,7 @@ Die 83 CCK-Typen des Moduls sind nachfolgend nach Einsatzgebiet gruppiert. Einig
 
 `CVRCustomRenderTextureUpdater` besitzt die Eigenschaft `updatePeriod : float`, die das Aktualisierungsintervall in Sekunden angibt (`0` für eine Aktualisierung in jedem Frame). Jedes Skript kann die Eigenschaft lesen. Schreibzugriffe sind auf Komponenten im selben Inhalt wie das Skript beschränkt. Siehe [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 
-### Interaktion
+### Interaktion [#interaction]
 
 | Typ | Kurzbeschreibung |
 | --- | --- |
@@ -72,7 +72,7 @@ Die 83 CCK-Typen des Moduls sind nachfolgend nach Einsatzgebiet gruppiert. Einig
 | `CVRPointer` | Pointer-Komponente für Menüs und Interaktionen. |
 | `Interactable` | Basistyp von `CVRInteractable`, dessen schreibgeschützte API-Elemente auch an einem `CVRInteractable` verfügbar sind. `IsHovering` und `IsInteracting` geben an, ob der lokale Spieler auf das Objekt zeigt bzw. die Interaktionstaste dafür gedrückt hält. `HoveringController` und `InteractingController` liefern den dafür verwendeten [`ControllerRay`](./bindings#cvr) des lokalen Spielers (ein leeres Objekt, wenn kein Strahl vorhanden ist, daher muss zuerst `IsHovering` bzw. `IsInteracting` geprüft werden). `HoveringControllers` und `InteractingControllers` listen alle entsprechenden Strahlen auf. `IsInteractable` gibt an, ob die Interaktionstaste für das Objekt überhaupt funktioniert, `CanInteract`, ob es aktuell zur Interaktion frei ist, `AllowMultipleInteractions`, ob mehrere Strahlen gleichzeitig damit interagieren können (bei einem `CVRInteractable` nie), und `IsInteractableWithinRange(position)`, ob `position` innerhalb der Interaktionsreichweite liegt. |
 
-### Welten und Instanzen
+### Welten und Instanzen [#world--instance]
 
 | Typ | Kurzbeschreibung |
 | --- | --- |
@@ -94,7 +94,7 @@ Die 83 CCK-Typen des Moduls sind nachfolgend nach Einsatzgebiet gruppiert. Einig
 | `ScoreBoardController`, `ScoreBoardDisplayElementsTeam` | Benutzeroberfläche der Spielstandsanzeige. |
 | `ControlPoint` | Eroberungspunkt als Spielziel. |
 
-### Haptik und Face-Tracking
+### Haptik und Face-Tracking [#haptics--face-tracking]
 
 | Typ | Kurzbeschreibung |
 | --- | --- |
@@ -112,7 +112,7 @@ Neben den regulären Feldern der Komponente bietet `CVRFaceTracking` die nachste
 
 Aus Skripten für Nightly-Builds vor 2026.4.0 müssen `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride` und `AnyGazeOverride` entfernt werden, da sie noch vor der stabilen Version wieder entfernt wurden.
 
-### Kampf und Schaden
+### Kampf und Schaden [#combat--damage]
 
 | Typ | Kurzbeschreibung |
 | --- | --- |
@@ -123,20 +123,20 @@ Aus Skripten für Nightly-Builds vor 2026.4.0 müssen `IsLocal`, `OverridesBlink
 | `ForceApplicator` | Erzeugt Schub oder Rückstoß. |
 | `PhysicsInfluencer` | Physikeinwirkung auf einzelne Objekte. |
 
-### Videowiedergabe
+### Videowiedergabe [#video]
 
 | Typ | Kurzbeschreibung |
 | --- | --- |
 | `CVRVideoPlayer` | Nur in Weltskripten verfügbar. Videoplayer mit `Play`, `Pause`, `Next`, `Previous`, `SetVideo`, `SetTime`, `IsPlaying`, `CurrentPlaylist`, `CurrentPlaylistVideo` und `PlayerState`. |
 | `CVRVideoPlayerPlaylist`, `CVRVideoPlayerPlaylistEntity` | Nur in Weltskripten verfügbar. Playlists und deren Einträge. |
 
-### Shader
+### Shader [#shaders]
 
 | Typ | Kurzbeschreibung |
 | --- | --- |
 | `PlayerMaterialParser` | Liest die globalen Shader-Werte je Spieler ein. |
 
-### Lua-Anbindung
+### Lua-Anbindung [#scripting-bridge]
 
 | Typ | Kurzbeschreibung |
 | --- | --- |
@@ -145,11 +145,11 @@ Aus Skripten für Nightly-Builds vor 2026.4.0 müssen `IsLocal`, `OverridesBlink
 | `CVRBaseLuaBehaviour.BoundObject` | Einzelner Eintrag unter Bound Objects (Name und Referenz). |
 | `CVRAssetInfo` | `AssetType`, GUID und Upload-Informationen am Wurzelobjekt des Assets. |
 
-### CCK-Enums
+### CCK-Enums [#cck-enums]
 
 Die CCK-Enums sind ebenfalls im Modul enthalten, sodass sich `CCK.PropPrivacy.owner` direkt verwenden lässt (der andere Wert ist `CCK.PropPrivacy.everyone`). Verfügbar sind `ActionRegister`, `ActionType`, `AnimatorType`, `AssetType`, `AttachmentType`, `AudioDataType`, `BodyMask`, `BoneType`, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`, `ExecutionType`, `GripType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`, `PlayerState`, `PropPrivacy`, `ReferenceType`, `RespawnBehavior`, `SpawnableType`, `Tags`, `TaskType`, `TrackerType` und `Type` (`CVRMaterialDriverTask.Type`).
 
-### Erstellung von CCK-Objekten
+### Erstellung von CCK-Objekten [#creating-cck-objects]
 
 Instanzen der meisten CCK-Typen werden aus der Szene abgerufen. Einige lassen sich direkt aus Lua erzeugen:
 
@@ -162,7 +162,7 @@ CCK.NewCVRSpawnableSubSync()
 CCK.NewCVRSpawnableValue()
 ```
 
-## `RCC` (Realistic Car Controller)
+## `RCC` (Realistic Car Controller) [#rcc-realistic-car-controller]
 
 ```lua
 RCC = require("RCC")

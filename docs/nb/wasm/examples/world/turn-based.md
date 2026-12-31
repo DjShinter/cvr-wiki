@@ -8,13 +8,13 @@ sourceHash: "3803cce71134"
 
 Dette er et brett med 3 × 3 ruter for tre på rad. De to spillerne med lavest nettverks-ID får henholdsvis X og O. Spilleren med lavest nettverks-ID har styringsrett og godkjenner alle trekk (altså X så lenge X er i instansen). Når en spiller klikker på en rute, sender klienten en `MSG_MOVE`-melding til spilleren med styringsrett, som utfører trekket hvis det er lovlig og sender den nye tilstanden til alle. Eksemplet viser et lite, komplett turbasert spill med én spiller som har styringsrett. Det er laget for verdener. Skriptet bruker bare kall som også er tilgjengelige for propper, men et felles spillebrett hører hjemme i verdenen.
 
-## Sceneoppsett
+## Sceneoppsett [#scene-setup]
 
 Opprett en Canvas-komponent i verdenen med knapper i et rutenett på 3 × 3. La On Click () på hver knapp kalle `OnCellClicked(int)` på `TurnBasedGame`-komponenten. Skriv inn et fast heltallsargument i hver oppføring, fra `0` for ruten øverst til venstre til `8` for ruten nederst til høyre.
 
 Gi hver rute et underordnet objekt med `TextMeshProUGUI`, legg `TurnBasedGame`-komponenten på et GameObject i verdenen og fyll ut tabellen `Cell Labels` i rekkefølge fra 0 til 8. Legg til et tekstfelt, `statusLabel` (TMP), som viser hvem som har tur og hvem som vinner, samt en Reset-knapp koblet til `OnResetClicked`. Begge metodene knappene kaller, er `public` og har attributtet `[ExternallyVisible]`.
 
-## Meldingsprotokoll
+## Meldingsprotokoll [#message-protocol]
 
 ```text
 MSG_MOVE  = 1   [1 byte tag][4 bytes cellIdx]
@@ -24,7 +24,7 @@ MSG_RESET = 3   [1 byte tag]
 
 Alle meldinger bruker `SendType.Reliable`. Meldinger om trekk og tilbakestilling fra andre spillere går bare til spilleren med styringsrett (`new short[] { owner.GetNetworkId() }`, der `owner` er resultatet av `GetAuthority()`), mens øyeblikksbildene fra denne spilleren går til alle (`playerIds: null`). Skriptet bygger hver melding med en `BufferWriter` og leser den med en `BufferReader`.
 
-## Trekkbehandling
+## Trekkbehandling [#the-authority-loop]
 
 ```mermaid
 sequenceDiagram
@@ -39,7 +39,7 @@ sequenceDiagram
 
 Spillerne skriver aldri direkte til brettet på sin egen klient når de klikker. Brettet endres bare av spilleren med styringsrett eller gjennom en innkommende `MSG_STATE`-melding fra denne spilleren. Slik forblir spilltilstanden konsistent selv om visningen hos en annen spiller ligger ett bilde etter.
 
-## Hensyn ved utformingen
+## Hensyn ved utformingen [#design-notes]
 
 Bare spilleren med styringsrett kan skrive til den delte tilstanden. `Networking.GetInstanceOwner()` kan ikke brukes til å utpeke denne spilleren, fordi metoden i gjeldende spillbuild er en plassholder som ikke returnerer noen reell spiller. Derfor kjører hver klient `GetAuthority()`, som velger spilleren med lavest nettverks-ID blant dem `Player.GetAllPlayers()` returnerer. Nettverks-ID-ene kommer fra serveren og er like på alle klienter, slik at alle velger samme spiller. Metodene som endrer brettet (`ApplyMove`, `ResetLocal`), kalles bare i en gren der `IsAuthority()` er oppfylt eller i en meldingsbehandler for en melding spilleren med styringsrett har mottatt. `OnCellClicked` endrer bare `board[]` direkte når spilleren som klikker, har styringsrett. Denne kodeveien er beregnet på spillerens egne klikk, så ikke la andre spillere bruke den.
 
@@ -51,7 +51,7 @@ Ikke prøv å sortere samtidige trekk etter tidsstempel. Det er rekkefølgen på
 
 Unity viser ikke private felt med `[WasmSerialized]`, så brettet er tomt ved hver innlasting. Hvis du vil sette opp en teststilling i Inspector, deklarerer du feltet som `[SerializeField] private byte[] board = new byte[9];`.
 
-## Testing
+## Testing [#test-it]
 
 Spillet krever to spillere. Last derfor opp verdenen og gå inn i samme instans fra to klienter (med en annen spiller eller en konto til). Build & Test laster bare verdenen på din egen klient.
 
@@ -60,11 +60,11 @@ Spillet krever to spillere. Last derfor opp verdenen og gå inn i samme instans 
 3. Få tre på rad slik at vinnerbeskjeden vises, og trykk deretter på Reset.
 4. La en annen klient komme inn midt i spillet. Brettet på den klienten viser gjeldende tilstand så snart klientens kopi av verdenen er klar.
 
-## Validering
+## Validering [#validator]
 
 Lim inn `TurnBasedGame.cs` i [validatoren](../../validator.mdx) med konteksten **World**. Skriptet definerer spillhendelsene `OnPlayerJoined` og `OnPlayerLeft`.
 
-## Mulige utvidelser
+## Mulige utvidelser [#extending-it]
 
 | Utvidelse | Idé |
 | --- | --- |
@@ -74,7 +74,7 @@ Lim inn `TurnBasedGame.cs` i [validatoren](../../validator.mdx) med konteksten *
 | Håndtering av frakobling | Hvis X forlater spillet midt i en runde, lar du neste spiller i køen overta og sender tilstanden til alle. |
 | Tidsgrense per trekk | La spilleren med styringsrett håndheve en tidsgrense på 30 sekunder per tur. Spilleren som har tur, taper hvis trekket ikke gjøres innen fristen. |
 
-## Fullstendig kildekode
+## Fullstendig kildekode [#full-source]
 
 Du kan også laste ned skriptet fra [/assets/examples/world/TurnBasedGame.cs](/assets/examples/world/TurnBasedGame.cs).
 
@@ -323,6 +323,6 @@ public partial class TurnBasedGame : WasmBehaviour
 }
 ```
 
-## Videre lesing
+## Videre lesing [#related]
 
 [Nettverk](../../networking.md) forklarer mønsteret der spilleren med lavest nettverks-ID får styringsrett. I avsnittet om [spillerhendelser](../../events.md#player-events) finner du `OnPlayerJoined` og `OnPlayerLeft`. Et enklere nettverkssynkronisert eksempel med én verdi finner du i [Eksempel 06: Nettverkssynkronisert teller](../06-networked-counter.md).

@@ -7,7 +7,7 @@ sourceHash: "0dd4bb909fad"
 
 스크립트에서는 일반 Unity API인 `UnityEngine`, `UnityEngine.UI`, `TMPro`, `UnityEngine.AI`, `Unity.AI.Navigation`, `UnityEngine.Animations`, `UnityEngine.Rendering`, `UnityEngine.Playables`, `UnityEngine.EventSystems`를 사용합니다. 대부분의 API는 Unity에서와 동일하게 동작합니다. 이 문서에서는 변경할 수 있는 오브젝트의 소유 범위, 월드 전용 API, 게임이 일부 호출에 적용하는 제한과 사용해야 하는 이전 Unity 이름을 설명합니다. [바인딩 목록](bindings-surface.mdx)에는 바인딩된 모든 멤버가 나와 있으며, 각 타입의 문서는 [타입 레퍼런스](/wasm/api/types/)에서 확인할 수 있습니다.
 
-## 오브젝트 읽기와 변경
+## 오브젝트 읽기와 변경 [#reading-and-changing-objects]
 
 값을 읽는 멤버(읽기 접근자와 값을 반환하기만 하는 메서드)는 스크립트가 속한 콘텐츠와 씬의 다른 콘텐츠 모두에서 사용할 수 있습니다. 값을 바꾸는 멤버(설정자나 `SetActive`, `AddForce`, `Play` 같은 메서드)는 스크립트가 속한 콘텐츠에서만 사용할 수 있습니다. 인수로 넘기는 오브젝트에도 같은 검사가 적용되므로 `renderer.sharedMaterial = material`에서 렌더러와 머티리얼이 모두 스크립트가 속한 콘텐츠에 있어야 합니다. `Physics.Raycast`, `Time.time`, `Camera.main` 같은 정적 멤버는 대상 오브젝트가 없으므로 모든 월드와 프롭 스크립트에서 동작합니다. 어떤 오브젝트가 스크립트가 속한 콘텐츠로 간주되는지는 [API 레퍼런스](index.md#your-own-content)에 나와 있습니다.
 
@@ -15,11 +15,11 @@ sourceHash: "0dd4bb909fad"
 
 호출이 거부되면 `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` 같은 메시지와 함께 예외가 발생합니다. 현재 게임 빌드에서는 아바타 스크립트의 경우 값을 읽기만 해도 접근 검사가 있는 모든 멤버에서 예외가 발생하며, `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.ToString`, `Object.GetHashCode`만 실행됩니다.
 
-### 레이캐스트 및 겹침 검사에서 반환되는 오브젝트
+### 레이캐스트 및 겹침 검사에서 반환되는 오브젝트 [#objects-returned-by-raycasts-and-overlaps]
 
 `Physics.Raycast`, `OverlapSphere` 등의 쿼리는 플레이어, 아바타, 다른 프롭, 게임 자체의 콜라이더를 반환할 수 있습니다. 콜라이더가 어디에 속하든 `transform`, `gameObject`, `parent`, `position`을 읽을 수 있습니다. 다른 콘텐츠에 속한 콜라이더를 변경하거나 쿼리 이후 파괴된 오브젝트를 호출하면 예외가 발생합니다. 검출한 오브젝트를 변경하기 전에 `WasmUtils.GetScopeContext(hit.collider)`를 확인합니다. 실제 레이캐스트 예제는 [프롭 스크립팅 가이드](../prop-scripting.md)에 나와 있습니다.
 
-## 월드 전용 타입
+## 월드 전용 타입 [#world-only-types]
 
 다음 타입의 멤버는 월드 스크립트에서만 동작합니다. 프롭과 아바타에서는 컴파일되지만 아무 동작도 하지 않습니다.
 
@@ -31,7 +31,7 @@ sourceHash: "0dd4bb909fad"
 | `Graphics` | 직접 그리기 및 `Blit`. `DrawMeshInstanced`의 12개 인수를 받는 오버로드 하나는 공통으로 제공되며, 마지막 세 인수는 `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`입니다. 프롭에서 호출할 때 메시, 머티리얼, 속성 블록, 카메라, 프로브 볼륨이 모두 스크립트가 속한 콘텐츠에 있거나 `null`이어야 합니다. |
 | `RenderParams` | 프롭에서도 사용할 수 있는 `lightProbeProxyVolume`을 제외한 모든 생성자와 속성 |
 
-## 월드 전용 멤버
+## 월드 전용 멤버 [#world-only-members]
 
 공통으로 제공되는 타입 중 다음 멤버는 월드 스크립트에서만 동작합니다. 오브젝트 생성, 인스턴스 전체가 공유하는 상태 변경, 직접 렌더링에 해당합니다. 프롭과 아바타에서는 컴파일되지만 아무 동작도 하지 않습니다.
 
@@ -57,7 +57,7 @@ sourceHash: "0dd4bb909fad"
 
 `AudioSource.SetSpatializerFloat`는 모든 콘텐츠 유형에서 아무 동작도 하지 않고 `false`를 반환합니다([노출되지 않은 API](not-exposed.md#in-the-module-but-not-callable) 참조).
 
-## 제한과 안전 규칙
+## 제한과 안전 규칙 [#limits-and-safety-rules]
 
 게임은 일부 호출에서 값을 검사하거나 허용 범위로 제한합니다. 한도를 벗어난 값을 사용하면 표에 나온 메시지와 함께 예외가 발생하고(게임 로그에는 `InvalidOperationException`으로 기록), 또는 별도의 메시지 없이 값이 허용 범위로 조정됩니다.
 
@@ -99,15 +99,15 @@ public partial class GlobalPulse : WasmBehaviour
 }
 ```
 
-## 월드 언로드 시 초기화되는 값
+## 월드 언로드 시 초기화되는 값 [#what-resets-when-the-world-unloads]
 
 플레이어가 월드를 나가면 다음 월드에 영향을 주지 않도록 게임이 공유 상태를 원래대로 되돌립니다. `Time.timeScale`은 1로, 3D와 2D의 중력은 `(0, -9.81, 0)`으로, 모든 2D 레이어 충돌 마스크는 전체 레이어로 초기화되고, 그림자 거리는 50, 캐스케이드는 4개와 기본 분할값으로 돌아갑니다. 스크립트가 설정했던 전역 셰이더 속성은 초기화되고 해제하지 않은 임시 렌더 텍스처는 해제되며, 스크립트가 추가한 NavMesh 데이터, 링크, 에이전트 설정은 제거됩니다. 로컬 플레이어의 이동 설정도 초기화됩니다([LocalPlayer.CharacterController](character-controller.md) 참조). 같은 월드 안에서는 자동으로 초기화되지 않으므로 스크립트로 구현한 연출이 끝나면 직접 값을 복원합니다.
 
-## 입력
+## 입력 [#input]
 
 `UnityEngine.Input`(`GetKey`, `GetKeyDown`, `GetAxis`, `GetButton`, `GetMouseButton`, `anyKey`, `inputString` 등)은 월드 스크립트에서만 동작합니다. 현재 게임 빌드에서는 읽는 입력값을 차단하지 않으므로 메뉴를 사용하는 중에 플레이어가 누른 키도 스크립트에 전달됩니다. 문제가 된다면 스크립트에서 구현한 UI를 사용하지 않을 때는 키 입력을 직접 무시합니다. `Input`으로는 VR 컨트롤러에 대한 유용한 정보를 얻을 수 없고 프롭과 아바타에서는 아예 사용할 수 없으므로 대체로 [CVR 입력](cvr-input.md)을 사용하는 편이 좋습니다.
 
-## Unity 2022 이름
+## Unity 2022 이름 [#unity-2022-names]
 
 CCK WASM 모듈은 Unity 2022를 기반으로 제작되었지만 게임은 Unity 6에서 실행되며, Unity 6에서는 일부 멤버 이름이 변경되었습니다. 스크립트에서는 Unity 2022 이름을 사용해야 하며 게임이 해당 Unity 6 멤버를 호출합니다. 월드와 프롭에서는 일반적인 콘텐츠 소유권 규칙에 따라 동작하며, 아바타에서는 접근 검사가 있는 모든 멤버와 마찬가지로 예외가 발생합니다.
 
@@ -126,6 +126,6 @@ CCK WASM 모듈은 Unity 2022를 기반으로 제작되었지만 게임은 Unity
 | 다른 콘텐츠에서 `Object.GetInstanceID`, `TMP_Asset`의 `hashCode`, `instanceID`, `materialHashCode` 읽기 접근자, `TMP_FontAsset.version` 또는 `TMP_SpriteAsset.version` 사용 | 스크립트가 속한 콘텐츠에서만 읽을 수 있으므로 예외가 발생합니다. 대신 `==`로 오브젝트를 비교하거나 `GetHashCode()`를 사용합니다. |
 | `TMP_TextInfo.Clear` 또는 `ClearLineInfo` | 실행되지만 아무것도 지우지 않음 |
 
-## 관련 문서
+## 관련 문서 [#related]
 
 바인딩된 모든 타입과 멤버는 [바인딩 목록](bindings-surface.mdx)에, 누락된 API는 [노출되지 않은 API](not-exposed.md)에, ChilloutVR의 타입은 [CVR API](cvr-bindings.md)에 나와 있습니다.

@@ -8,7 +8,7 @@ sourceHash: "add4fa130a4f"
 
 Le composant [CVR Parameter Stream](/cck/components/cvr-parameter-stream) transmet des données du jeu en temps réel aux paramètres d’un Animator sans nécessiter de script, par exemple l’heure, l’état du micro, le ping ou la vitesse d’un corps rigide. Cette page recense tous les types de flux avec leur identifiant enregistré par le CCK, les données lues et la plage de valeurs, puis les modes d’application. La page du composant décrit les champs, les conditions de mise à jour et les autres composants nécessaires selon la catégorie.
 
-## Flux sur un avatar
+## Flux sur un avatar [#streams-on-an-avatar]
 
 Un composant CVR Parameter Stream sur un avatar s’exécute uniquement sur la copie locale du joueur qui le porte. Le jeu le retire des copies chargées chez les autres joueurs. Pour un avatar, l’Inspector propose deux sorties.
 
@@ -23,14 +23,14 @@ Comme seul le client du joueur qui porte l’avatar exécute le flux, tous les t
 
 La plupart des types sont mis à jour à chaque image. Les entrées qui écrivent dans un composant CVR Variable Buffer ne sont mises à jour que lors du cycle lent, environ deux fois par seconde.
 
-## Temps
+## Temps [#time]
 
 | ID | Nom dans l’Inspector | Valeur |
 |----|----------------|-------|
 | `0` | Time Seconds | Heure locale du joueur, en secondes écoulées depuis minuit, avec les millisecondes dans la partie décimale. |
 | `10` | Time Seconds Utc | Même valeur en UTC. |
 
-## Casque, état de la fenêtre et zoom
+## Casque, état de la fenêtre et zoom [#headset-focus-and-zoom]
 
 | ID | Nom dans l’Inspector | Valeur |
 |----|----------------|-------|
@@ -43,7 +43,7 @@ La plupart des types sont mis à jour à chaque image. Les entrées qui écriven
 | `131` | Time Since Game Unfocused | Secondes écoulées depuis que le jeu a perdu le focus, `0` tant qu’il l’a. |
 | `132` | Time Since AFK | Secondes écoulées depuis le passage en AFK, `0` tant que le joueur n’est pas AFK. |
 
-## Yeux et synchronisation labiale
+## Yeux et synchronisation labiale [#eyes-and-lip-sync]
 
 | ID | Nom dans l’Inspector | Valeur |
 |----|----------------|-------|
@@ -52,7 +52,7 @@ La plupart des types sont mis à jour à chaque image. Les entrées qui écriven
 | `100`, `110` | Eye Blinking Left, Right | Degré de fermeture de l’œil correspondant, de `0` à `1`. |
 | `120` | Viseme Level | Intensité de la synchronisation labiale du joueur, identique à la valeur du paramètre de base `VisemeLoudness`. |
 
-## Avatar et joueur local
+## Avatar et joueur local [#avatar-and-local-player]
 
 | ID | Nom dans l’Inspector | Valeur |
 |----|----------------|-------|
@@ -74,7 +74,7 @@ La plupart des types sont mis à jour à chaque image. Les entrées qui écriven
 | `400` | Avatar Height | Hauteur du point de vue de l’avatar (hauteur des yeux) en mètres, mise à l’échelle comprise. |
 | `401` | Avatar Upright | Hauteur actuelle du point de vue du joueur divisée par sa hauteur en position debout, de `0` à `1`. La valeur diminue lorsque le joueur s’accroupit, s’allonge ou se penche. |
 
-## Mains et commandes
+## Mains et commandes [#hands-and-input]
 
 | ID | Nom dans l’Inspector | Valeur |
 |----|----------------|-------|
@@ -87,7 +87,7 @@ La plupart des types sont mis à jour à chaque image. Les entrées qui écriven
 | `1120` | Input Jump | `1` tant que la commande de saut est maintenue. |
 | `1150`, `1151` | Input Gesture Left, Right | Geste de la main correspondante, identique à la valeur de `GestureLeft` et de `GestureRight` (voir [Gestes des mains](/avatars/hand-gestures/)). |
 
-## Transform
+## Transform [#transform]
 
 Ces sources lisent le composant Transform du GameObject qui porte le composant CVR Parameter Stream.
 
@@ -100,7 +100,7 @@ Ces sources lisent le composant Transform du GameObject qui porte le composant C
 | `530` à `532` | Transform Local Rotation X, Y, Z | Angles d’Euler dans le repère local, de `0` à `360`. |
 | `533` à `535` | Transform Local Scale X, Y, Z | Échelle locale. |
 
-## Volumes de fluide
+## Volumes de fluide [#fluid-volumes]
 
 Sur un avatar, ces sources lisent les données du joueur qui le porte. Sur un prop, elles lisent celles du composant [Physics Influencer](/cck/components/physics-influencer) situé sur le GameObject du flux ou sur un de ses parents.
 
@@ -111,7 +111,7 @@ Sur un avatar, ces sources lisent les données du joueur qui le porte. Sur un pr
 | `602` | Fluid Volume Time Since Entered | Secondes écoulées depuis l’entrée dans un fluide. |
 | `603` | Fluid Volume Time Since Exit | Secondes écoulées depuis la sortie d’un fluide. |
 
-## Instance et menus
+## Instance et menus [#instance-and-menus]
 
 | ID | Nom dans l’Inspector | Valeur |
 |----|----------------|-------|
@@ -124,7 +124,7 @@ Sur un avatar, ces sources lisent les données du joueur qui le porte. Sur un pr
 | `3002` | Is Quick Menu Open | `1` tant que le menu rapide est ouvert. |
 | `10000` | ChatBox Is Typing | `1` tant que l’indicateur de saisie du joueur est visible. |
 
-## Physique, véhicules, combat et navigation
+## Physique, véhicules, combat et navigation [#physics-vehicles-combat-and-navigation]
 
 Chacune de ces sources lit les données d’un composant situé sur le GameObject du flux ou sur un de ses parents. Sa valeur reste à `0` en l’absence du composant.
 
@@ -149,7 +149,7 @@ Chacune de ces sources lit les données d’un composant situé sur le GameObjec
 | `1904` | NavMeshAgent/OffMeshLink Type | `NavMeshAgent` | Type du lien actuel, tant qu’un lien est actif. |
 | `2000` | Leg/Is on ground | [CVR Leg](/cck/components/cvr-leg) | `1` tant que ce pied touche le sol. |
 
-## Propriétaire, graines et couleurs du joueur
+## Propriétaire, graines et couleurs du joueur [#owner-seeds-and-player-colours]
 
 Ces sources fonctionnent sur les avatars et les props, et renvoient toujours `0` dans un monde. Le propriétaire est le joueur qui porte l’avatar ou celui qui a fait apparaître le prop.
 
@@ -164,7 +164,7 @@ Ces sources fonctionnent sur les avatars et les props, et renvoient toujours `0`
 
 Un CRC32 est un entier pouvant atteindre environ 4,3 milliards. Un float ne représente exactement les entiers que jusqu’à environ 16,7 millions, et la moitié des valeurs CRC32 ne tiennent pas du tout dans un paramètre Int. Utilisez donc les graines avec le mode `Mod` ci-dessous, qui effectue le calcul sur l’entier. Seed Owner associé à `Mod` et à une valeur constante de `4` attribue à chaque joueur un nombre stable de `0` à `3`. Si le propriétaire est absent de l’instance, les sources de couleur renvoient les couleurs par défaut de ChilloutVR.
 
-## Modes d’application
+## Modes d’application [#application-modes]
 
 Chaque entrée combine la valeur du flux avec une constante (Static Value) ou avec la valeur actuelle de la cible avant d’écrire le résultat.
 

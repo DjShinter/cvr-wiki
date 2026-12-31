@@ -13,7 +13,7 @@ sourceHash: "75538540b9da"
 
 「可用于」一栏列出的范围包括 avatar、本地 avatar（仅限本地玩家当前使用的 avatar）、道具和世界。「不允许」表示游戏在加载时移除该组件，「仅限编辑器」表示 CCK 在构建时将其移除。
 
-## 核心组件
+## 核心组件 [#core]
 
 | 组件 | 可用于 | 用途 |
 |-----------|------------|---------|
@@ -25,7 +25,7 @@ sourceHash: "75538540b9da"
 | [CVR Builder Spawnable](cvr-builder-spawnable) | 不允许 | 建造模式的可生成道具组件，已弃用。 |
 | [CVR World Modifiers](cvr-world-modifiers) | 不允许 | 旧版隐藏组件，游戏不会加载。 |
 
-## 交互
+## 交互 [#interaction]
 
 | 组件 | 可用于 | 用途 |
 |-----------|------------|---------|
@@ -41,7 +41,7 @@ sourceHash: "75538540b9da"
 | [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | 道具、世界 | 控制使用输入框时是否打开 CVR 键盘。 |
 | [CVR Canvas Wrapper](cvr-canvas-wrapper) | 道具、世界 | 设置世界空间 UI 中 Canvas 的交互距离与碰撞体。 |
 
-## 动画与状态
+## 动画与状态 [#animation-and-state]
 
 | 组件 | 可用于 | 用途 |
 |-----------|------------|---------|
@@ -57,7 +57,7 @@ sourceHash: "75538540b9da"
 | [CVR Translatable](cvr-translatable) | 不允许 | 根据语言切换文本、音频或对象，游戏会移除此组件。 |
 | [CVR Timeline Sync](cvr-timeline-sync) | 不允许 | 旧版空组件。 |
 
-## 脚本
+## 脚本 [#scripting]
 
 | 组件 | 可用于 | 用途 |
 |-----------|------------|---------|
@@ -66,7 +66,7 @@ sourceHash: "75538540b9da"
 
 WASM 脚本通过自行编写的 `WasmBehaviour` 类实现，无需使用专门的 CCK 组件，详见 [WASM 脚本](/wasm/)。与 Lua 一样，WASM 脚本仅在脚本版游戏（public-scripting）中运行，并会在公开版游戏中被移除。
 
-## 音频
+## 音频 [#audio]
 
 | 组件 | 可用于 | 用途 |
 |-----------|------------|---------|
@@ -74,7 +74,7 @@ WASM 脚本通过自行编写的 `WasmBehaviour` 类实现，无需使用专门�
 | [CVR Audio Material Parser](cvr-audio-material-parser) | 世界 | 向着色器参数写入音频频谱或输出数据。 |
 | [CVR Particle Sound](cvr-particle-sound) | avatar、道具、世界 | 在粒子生成或消失时播放音频片段。 |
 
-## 渲染与材质
+## 渲染与材质 [#rendering-and-materials]
 
 | 组件 | 可用于 | 用途 |
 |-----------|------------|---------|
@@ -97,7 +97,7 @@ WASM 脚本通过自行编写的 `WasmBehaviour` 类实现，无需使用专门�
 | [CVR Camera Helper](cvr-camera-helper) | avatar、道具、世界 | 通过替换着色器让摄像机生成截图。 |
 | [Player Material Parser](player-material-parser) | avatar、道具、世界 | 已弃用，玩家位置现由全局着色器数组提供。 |
 
-## 物理与区域
+## 物理与区域 [#physics-and-zones]
 
 | 组件 | 可用于 | 用途 |
 |-----------|------------|---------|
@@ -111,7 +111,7 @@ WASM 脚本通过自行编写的 `WasmBehaviour` 类实现，无需使用专门�
 | [CVR Haptic Area Chest](cvr-haptic-area-chest) | 本地 avatar、世界 | 为 bHaptics TactSuit X40 提供含 40 个触觉点的胸部触觉区域。 |
 | [FPR Exclusion](fpr-exclusion) | 本地 avatar | 在本地玩家的第一人称视角中显示或隐藏骨骼链。 |
 
-## IK、移动与载具
+## IK、移动与载具 [#ik-locomotion-and-vehicles]
 
 | 组件 | 可用于 | 用途 |
 |-----------|------------|---------|
@@ -124,7 +124,7 @@ WASM 脚本通过自行编写的 `WasmBehaviour` 类实现，无需使用专门�
 | [CVR Wheel Controller](cvr-wheel-controller) | 道具、世界 | 控制单个 WheelCollider 及对应的外观。 |
 | [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | 道具、世界 | 根据载具输入控制车轮驱动扭矩、制动和转向。 |
 
-## 网络与媒体
+## 网络与媒体 [#networking-and-media]
 
 | 组件 | 可用于 | 用途 |
 |-----------|------------|---------|
@@ -132,7 +132,7 @@ WASM 脚本通过自行编写的 `WasmBehaviour` 类实现，无需使用专门�
 | [CVR Video Player](cvr-video-player) | 道具、世界 | 可联网同步的视频播放器，支持播放列表与事件。 |
 | [CVR Face Tracking](cvr-face-tracking) | avatar、道具、世界 | 根据面部追踪硬件的输入驱动 Blend Shape。 |
 
-## 玩法
+## 玩法 [#gameplay]
 
 | 组件 | 可用于 | 用途 |
 |-----------|------------|---------|
@@ -145,7 +145,7 @@ WASM 脚本通过自行编写的 `WasmBehaviour` 类实现，无需使用专门�
 | [Gun Controller](gun-controller) | 世界 | 提供带弹匣和射击模式的远程武器。 |
 | [Control Point](control-point) | 世界 | 保存占领点设置，当前尚无游戏逻辑使用该组件。 |
 
-## 旧版组件与编辑器专用组件
+## 旧版组件与编辑器专用组件 [#legacy-and-editor-only]
 
 | 组件 | 可用于 | 用途 |
 |-----------|------------|---------|

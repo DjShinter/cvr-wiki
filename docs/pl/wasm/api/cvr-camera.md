@@ -8,7 +8,7 @@ sourceHash: "6cbf98fef009"
 
 Do celowania z perspektywy gracza i odczytu kierunku jego spojrzenia służy `UnityEngine.Camera.main`. W przypadku własnych kamer, na przykład kamery monitoringu lub lustra, dodaj komponent `Camera` do tworzonej zawartości i steruj nim za pomocą dostępnych w powiązaniach składowych Unity. CCK udostępnia też w Unity klasę `CVR.CVRCamera` z właściwościami `PlayerCamera` i `PortableCamera`, ale skrypt, który z niej korzysta, nie przechodzi procesu budowania.
 
-## Widok gracza z Camera.main
+## Widok gracza z Camera.main [#the-players-view-cameramain]
 
 `Camera.main` działa w skryptach światów i propów. Zwraca główną kamerę gry, przez którą gracz obserwuje świat. Gra wyznacza z niej także własne promienie wychodzące z ekranu. Każdy klient otrzymuje kamerę swojego lokalnego gracza, więc w propie każda kopia skryptu podąża za widokiem gracza przy danym komputerze. W skryptach avatarów wywołanie zgłasza wyjątek, podobnie jak każde wywołanie sprawdzające dostęp w bieżącym buildzie gry.
 
@@ -47,13 +47,13 @@ Każdy klient przemieszcza prop przed swoim lokalnym graczem, więc każdy gracz
 
 Kierunek spojrzenia gracza można też odczytać przez `Player.GetViewPoint()`, który podąża za kością głowy avatara niezależnie od kamery i działa również dla innych graczy. Gdy kierunek celowania ma pokrywać się z celownikiem w trybie desktopowym, użyj `Camera.main`, a dla innych graczy korzystaj z punktu widoku (zobacz [AvatarPoint](cvr-bindings.md#avatarpoint) i [Skrypty WASM w propach](../prop-scripting.md)).
 
-## Kamery w zawartości, do której należy skrypt
+## Kamery w zawartości, do której należy skrypt [#cameras-in-your-own-content]
 
 Komponent `Camera` w obrębie świata lub propa, do którego należy skrypt, jest częścią tej samej zawartości. Skrypt może więc ustawiać płaszczyzny odcinania, maskę renderowania, flagi czyszczenia obrazu, pole widzenia i `targetTexture`. Dotyczy to również propów. Ręczne renderowanie jest dostępne tylko w światach. `Camera.Render`, `RenderWithShader`, `RenderToCubemap` i metody obsługi bufora poleceń nie mają żadnego efektu w propach (zobacz [Składowe dostępne tylko w światach](unity-surface.md#world-only-members)).
 
 Aby ukryć głowę lokalnego avatara w obrazie z takiej kamery, wywołaj `LocalPlayer.SetHeadHiddenCamera(camera, true)` (zobacz [LocalPlayer](cvr-bindings.md#localplayer)). Kamera musi należeć do zawartości skryptu, a wywołanie działa w skryptach światów i propów.
 
-## CVR.CVRCamera w CCK
+## CVR.CVRCamera w CCK [#cvrcvrcamera-in-the-cck]
 
 Wersja API dostarczana przez CCK do Unity deklaruje poniższe typy, więc pojawiają się one w podpowiedziach edytora kodu.
 
@@ -90,6 +90,6 @@ public enum CVRCameraRenderingMode { Normal, FakeMultiPass, MockHMD }
 
 API używane podczas budowania skryptu (moduł WASM CCK 0.0.86) nie zawiera żadnego z tych typów, a gra nie udostępnia ich działania. Skrypt odwołujący się do nich przechodzi kompilację w Unity, ale budowanie kończy się błędem. Odwołanie `CVRCamera.PlayerCamera` powoduje błąd CS0103 (`The name 'CVRCamera' does not exist in the current context`), zmienna jednego z tych typów powoduje błąd CS0246, a pełna nazwa `CVR.CVRCamera` powoduje błąd CS0234. Korzystaj z `Camera.main` i kamer należących do tworzonej zawartości.
 
-## Powiązane tematy
+## Powiązane tematy [#related]
 
 Zobacz [API CVR](cvr-bindings.md), [Zakres API UnityEngine](unity-surface.md) i [Niedostępne API](not-exposed.md).

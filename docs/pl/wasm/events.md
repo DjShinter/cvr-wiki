@@ -8,7 +8,7 @@ sourceHash: "7af89165bcaf"
 
 Skrypt otrzymuje zdarzenie, jeśli zawiera metodę o odpowiedniej nazwie i sygnaturze, podobnie jak Unity wywołuje `Update` w komponencie `MonoBehaviour`. Poniższy wykaz obejmuje wszystkie zdarzenia przekazywane przez grę, warunki ich występowania oraz zdarzenia Unity, które kompilują się, lecz nigdy nie występują w ChilloutVR.
 
-## Obsługa zdarzeń w skrypcie
+## Obsługa zdarzeń w skrypcie [#how-your-script-receives-events]
 
 Zdefiniuj metodę instancji o dokładnie takiej nazwie i parametrach jak w poniższych tabelach. Metoda może być oznaczona jako `private`. Nie oznaczaj jej jako `override`, ponieważ spowoduje to błąd kompilacji. Metoda o poprawnej nazwie, ale innych typach parametrów, również się skompiluje, lecz próba jej wywołania w grze zakończy się błędem widocznym w logu. Zachowaj więc dokładne sygnatury.
 
@@ -16,7 +16,7 @@ Metody obsługi zdarzeń mogą znajdować się w klasie bazowej wspólnej dla ki
 
 Zdarzenia nie są synchronizowane przez sieć. Każdy klient zgłasza je dla własnej kopii zawartości, a tabele wskazują, u których klientów występują poszczególne zdarzenia. Jeśli nie zaznaczono inaczej, każde zdarzenie występuje w skryptach światów, propów i avatarów. Skrypty avatarów nie mogą jednak wywoływać z nich większości API (zob. [Skrypty avatarów](permissions.md#avatar-scripts)). Gra pomija zdarzenia, których nie obsługuje żaden skrypt w obrębie zawartości, z jednym wyjątkiem. Dopóki którykolwiek skrypt w tej zawartości jest włączony, gra wywołuje w module zdarzenia `Update`, `LateUpdate`, `FixedUpdate` oraz trzy zdarzenia `Post`, niezależnie od tego, czy skrypty je definiują.
 
-## Zdarzenia cyklu życia
+## Zdarzenia cyklu życia [#lifecycle-events]
 
 | Zdarzenie | Sygnatura | Moment wystąpienia |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Zdarzenia nie są synchronizowane przez sieć. Każdy klient zgłasza je dla wł
 
 Strona [Cykl życia skryptu](runtime-lifecycle.md) przedstawia pełną kolejność zdarzeń oraz przebieg usuwania zawartości. W sekcji [Serializacja](serialization.md#running-code-around-serialization) znajduje się przykład obsługi obu zdarzeń związanych z serializacją.
 
-## Zdarzenia klatkowe
+## Zdarzenia klatkowe [#frame-events]
 
 | Zdarzenie | Sygnatura | Moment wystąpienia |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ Strona [Cykl życia skryptu](runtime-lifecycle.md) przedstawia pełną kolejnoś
 
 Zdarzenia klatkowe trafiają do każdego włączonego skryptu na aktywnym obiekcie, u każdego klienta.
 
-## Zdarzenia fizyki
+## Zdarzenia fizyki [#physics-events]
 
 Unity przekazuje je skryptom na obiekcie GameObject z koliderem lub na obiekcie GameObject z komponentem `Rigidbody`, do którego należy kolider. Tak jak w Unity, zdarzenia trafiają również do wyłączonych skryptów.
 
@@ -66,7 +66,7 @@ Unity przekazuje je skryptom na obiekcie GameObject z koliderem lub na obiekcie 
 
 Gdy kolider gracza lub dowolny kolider wewnątrz propa zetknie się z koliderem obiektu skryptu, gra przekazuje odpowiednie [zdarzenie gracza](#player-events) lub [zdarzenie propa](#prop-events) opisane poniżej. W takim przypadku `OnTriggerEnter` i `OnCollisionEnter` nie występują.
 
-## Zdarzenia renderowania
+## Zdarzenia renderowania [#rendering-events]
 
 | Zdarzenie | Sygnatura | Występowanie w bieżącym buildzie gry |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ Gdy kolider gracza lub dowolny kolider wewnątrz propa zetknie się z koliderem 
 
 Zdarzenia renderowania występują raz na kamerę. Ponieważ w jednej klatce może renderować kilka kamer (lustra, przenośna kamera), ogranicz wykonywane w nich operacje do minimum.
 
-## Zdarzenia animacji, dźwięku i transformacji
+## Zdarzenia animacji, dźwięku i transformacji [#animation-audio-and-transform-events]
 
 | Zdarzenie | Sygnatura | Występowanie w bieżącym buildzie gry |
 | --- | --- | --- |
@@ -89,11 +89,11 @@ Zdarzenia renderowania występują raz na kamerę. Ponieważ w jednej klatce mo�
 | `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` | Nigdy. |
 | `OnTransformParentChanged` | `void OnTransformParentChanged()` | Nigdy. |
 
-## Zdarzenia myszy
+## Zdarzenia myszy [#mouse-events]
 
 `OnMouseEnter`, `OnMouseOver`, `OnMouseExit`, `OnMouseDown`, `OnMouseUp`, `OnMouseUpAsButton` i `OnMouseDrag` kompilują się, ale nie występują w żadnym typie zawartości, ani w trybie desktopowym, ani w VR. Aby reagować na kliknięcia, użyj przycisku `Button` w interfejsie lub komponentu CVR Interactable wywołującego metodę skryptu (zob. [Wywoływanie skryptów ze zdarzeń Unity](unity-events-rewiring.md)). Można też odczytywać `CVRInput` i samodzielnie rzutować promień (zob. [Poradnik pisania skryptów w propach](prop-scripting.md#raycasting-from-a-prop)).
 
-## Zdarzenia graczy
+## Zdarzenia graczy [#player-events]
 
 | Zdarzenie | Sygnatura | Moment wystąpienia |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ Zdarzenia renderowania występują raz na kamerę. Ponieważ w jednej klatce mo�
 
 Pierwsze trzy zdarzenia trafiają do każdego włączonego skryptu, który je definiuje. Zdarzenia koliderów w trybie Is Trigger i kolizji trafiają wyłącznie do skryptu na obiekcie GameObject, z którym nastąpił kontakt, i nie wskazują, którego z jego koliderów dotyczył. Aby rozróżniać strefy, umieść każdą na osobnym obiekcie GameObject. W chwili użycia otrzymanego obiektu `Player` jego gracz mógł już opuścić instancję, więc rozpocznij obsługę od `if (player == null) return;`.
 
-## Zdarzenia propów
+## Zdarzenia propów [#prop-events]
 
 | Zdarzenie | Sygnatura | Moment wystąpienia |
 | --- | --- | --- |
@@ -162,14 +162,14 @@ public partial class TriggerZone : WasmBehaviour
 }
 ```
 
-## Zdarzenia portali
+## Zdarzenia portali [#portal-events]
 
 | Zdarzenie | Sygnatura | Moment wystąpienia |
 | --- | --- | --- |
 | `OnPortalCreated` | `void OnPortalCreated(Portal portal)` | U każdego klienta, gdy w instancji pojawia się portal. |
 | `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` | U każdego klienta, gdy portal się zamyka. |
 
-## Właściciel instancji i wiadomości sieciowe
+## Właściciel instancji i wiadomości sieciowe [#instance-owner-and-network-messages]
 
 | Zdarzenie | Sygnatura | Moment wystąpienia |
 | --- | --- | --- |
@@ -208,7 +208,7 @@ public partial class NetListener : WasmBehaviour
 
 Gra wywołuje delegat dla każdej wiadomości otrzymanej przez zawartość, niezależnie od tego, czy subskrybujący skrypt jest włączony. Strona [Komunikacja sieciowa](networking.md) opisuje wysyłanie wiadomości, limity i obsługę graczy, którzy dołączają później.
 
-## Zdarzenie uprawnień świata
+## Zdarzenie uprawnień świata [#world-permissions-event]
 
 | Zdarzenie | Sygnatura | Moment wystąpienia |
 | --- | --- | --- |
@@ -235,11 +235,11 @@ public partial class PermissionsWatcher : WasmBehaviour
 }
 ```
 
-## Niedostępne zdarzenia
+## Niedostępne zdarzenia [#events-that-never-run]
 
 `OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` i `OnApplicationPause(bool)` mają puste implementacje w `WasmBehaviour`, więc ich definiowanie nie daje efektu. Funkcje obsługi zdarzeń edytora, takie jak `OnValidate`, `Reset` i `OnDrawGizmos`, działają na komponencie w edytorze Unity, gdzie skrypt jest zwykłym komponentem, lecz nigdy w grze.
 
-## Kolejność wykonywania
+## Kolejność wykonywania [#execution-order]
 
 `[DefaultExecutionOrder]` kompiluje się, ale nie daje efektu w bieżącym CCK. Podczas budowania wszystkie skrypty otrzymują tę samą kolejność wykonywania, więc w obrębie jednego zdarzenia ich kolejność jest nieokreślona. Dotyczy to zdarzeń klatkowych, zdarzeń `Post`, `OnInputReady`, `OnInstanceOwnerChange` oraz zdarzeń graczy, propów i portali przekazywanych wszystkim skryptom, a także `Awake`, `OnEnable`, `Start`, `OnDisable`, `OnDestroy` oraz zdarzeń koliderów w trybie Is Trigger i kolizji, które Unity wywołuje osobno dla każdego obiektu. Nie ma również ustalonej kolejności wykonywania skryptów względem systemów gry ani pozostałej zawartości. Jeśli jeden skrypt musi wykonać się przed drugim, pierwszy powinien wywołać metodę drugiego. Drugą część można też wykonać w zdarzeniu `Post`, które występuje po zakończeniu odpowiedniej fazy przez wszystkie skrypty. W poniższym przykładzie dla świata lub propa skrypt zarządzający sam wywołuje podległe skrypty:
 
@@ -283,10 +283,10 @@ public partial class Follower : WasmBehaviour
 
 Jeśli skrypt zgłosi wyjątek podczas jednego ze zdarzeń wspólnych dla wielu skryptów i go nie przechwyci, skrypty oczekujące jeszcze na swoją kolej nie otrzymają tego zdarzenia w danej klatce (zob. [Działanie skryptów](architecture.md#when-your-script-throws)).
 
-## Wywoływanie metod skryptu ze zdarzeń Unity
+## Wywoływanie metod skryptu ze zdarzeń Unity [#calling-your-methods-from-unity-events]
 
 W świecie lub propie przycisk `Button`, przełącznik `Toggle`, suwak `Slider` lub komponent CVR Interactable może wywołać metodę skryptu po skonfigurowaniu połączenia w panelu Inspector. Metoda musi być oznaczona jako `public`, mieć atrybut `[ExternallyVisible]` i nie przyjmować żadnego argumentu lub przyjmować jeden argument typu `int`, `float`, `string`, `bool` albo `UnityEngine.Object`. Zdarzenia animacji nie mogą wywołać jej bezpośrednio. Strona [Wywoływanie skryptów ze zdarzeń Unity](unity-events-rewiring.md) opisuje konfigurację i sposób diagnozowania niedziałających wywołań.
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 [Cykl życia skryptu](runtime-lifecycle.md) przedstawia kolejność zdarzeń od wczytania do usunięcia zawartości, [Zakres dostępu skryptu](permissions.md) wyjaśnia, dlaczego wywołanie wewnątrz obsługi zdarzenia może zgłosić wyjątek, a [Wydajność](performance.md) opisuje, jak ograniczyć koszt obsługi zdarzeń klatkowych.

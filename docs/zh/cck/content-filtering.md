@@ -8,7 +8,7 @@ sourceHash: "6862615d6623"
 
 所有 avatar、道具和世界在进入场景前都会经过游戏的内容过滤器。游戏会移除不允许使用的组件和观看者已关闭的组件，必要时替换着色器，并为加载的各个副本复制材质。了解这些规则，有助于排查编辑器中正常显示的内容为何在游戏中消失，以及如何调整内容，让其他玩家也能看到制作时预期的效果。
 
-## 内容加载流程
+## 内容加载流程 [#what-happens-when-content-loads]
 
 1. 如果 ChilloutVR 服务器仍在处理上传的内容，游戏会先等待处理完成（见[服务器处理](#server-processing)）。
 2. 在下载 avatar 前，游戏会根据个人屏蔽设置、内容标签、Show Avatars for 设置，以及下载大小和解压后大小限制，判断观看者是否会显示该 avatar。如果不会显示，则不下载，观看者会看到佩戴者的 Lookalike 或备用形象，原因会显示在佩戴者的头顶名牌上（见[内容屏蔽、Lookalike 和名牌状态](#blocked-content-lookalikes-and-the-nameplate-status)）。本地玩家自己的 avatar 始终会下载，不受自身大小限制的约束，但加载时仍受成人内容设置影响。开启 Filter Own Avatar 时，内容标签过滤设置也会生效（见[成人内容和内容标签](#mature-content-and-content-tags)）。如果因此被屏蔽，本地玩家会使用呈红色全息影像的备用形象。
@@ -19,7 +19,7 @@ sourceHash: "6862615d6623"
 
 世界在加载场景时会同时执行第 4 和第 5 步，此后每次实例化预制件时也会再次执行这两步。世界不受观看者的过滤设置影响，以下设置均不会从世界中移除内容。
 
-## 过滤设置
+## 过滤设置 [#filter-settings]
 
 每位玩家可在 Settings 的 Content Filters 选项卡中分别设置 avatar 和道具的过滤规则。avatar 的部分碰撞设置位于 Interactions 选项卡。每项过滤设置均有三个选项。
 
@@ -68,23 +68,23 @@ avatar 上保留下来的碰撞体如果尚未配有刚体，游戏会为其添�
 
 Show Lookalikes for（可选 Nobody、Friends 或 Everyone，默认为 Everyone，保存为 `ContentFilterLookalikes`）不会移除任何内容。该设置决定哪些玩家的 avatar 未显示时会显示其 Lookalike，其余玩家则显示备用形象（见 [Lookalike](/avatars/lookalikes)）。
 
-### 大小限制
+### 大小限制 [#size-limits]
 
 每位玩家还可分别为 avatar 和道具设置两项大小限制。下载大小默认为 `200` MB（`ContentFilterMaxDownloadSize`，道具为 `ContentFilterPropsMaxDownloadSize`），解压后大小默认为 `500` MB（`ContentFilterMaxDecompressedSize` 和 `ContentFilterPropsMaxDecompressedSize`）。此处 1 MB 等于 1,048,576 字节。下载大小即文件大小，解压后大小则以 ChilloutVR 服务器针对上传内容报告的数值为准，2026.6.0 版本更新说明将其描述为预计内存占用量。游戏先检查下载大小，限制值为 `0` 表示不限大小。服务器未报告解压后大小的上传内容始终能通过该项检查。玩家在旧版单一大小设置中选定的限制值会保留为下载大小限制。
 
 本地 avatar、Build & Test 的 avatar、玩家通过个人屏蔽设置强制显示的 avatar 或道具，以及世界均不受大小检查约束。只要本地道具过滤（`PlayerLocalPropFiltering`，默认开启）处于开启状态，本地玩家自己的道具也必须符合自身设置的大小限制。如果超出其中一项限制，游戏会拒绝生成道具，显示 Prop spawn refused，并附上 "Over your max download size" 或 "Over your max decompressed size"。如果超出限制的道具仍被加载，游戏会将其移除并显示 Your prop was removed。
 
-## 过滤时执行的数量限制
+## 过滤时执行的数量限制 [#limits-applied-while-filtering]
 
 部分组件按加载的副本计数，超出上限的组件会被移除。avatar 和道具各允许 100 个音源和 100 个音频滤镜，每个道具仅允许一个视频播放器。其他数量限制，以及玩家可开启的实验性 Advanced Safety 限制，见[内容限制](/cck/content-limits)。
 
-## 音频
+## 音频 [#audio]
 
 准备各个副本时，游戏会将每个 `AudioSource` 路由至 avatar、道具或世界的音频混音器组，并设置初始优先级，世界为 64，avatar 为 128，道具为 192。加载时仅设置一次优先级，此后不会重置。
 
 无论 Spatial Blend 如何设置，avatar 和道具上的音源都会启用空间化，并经过游戏的空间化插件处理。游戏为该插件设定的距离上限分别为 avatar 音源 40 米、道具音源 80 米、短距离音源 15 米。观看者通过 Long Range Audio 设置屏蔽某个 avatar 或道具的远距离音频时，游戏会将其音源设为短距离音源，音源本身仍会保留。世界中的音源保留制作时的 Spatialize 设置。[CVR Particle Sound](/cck/components/cvr-particle-sound) 播放的声音也遵循所属内容类型对应的规则。
 
-## 内容屏蔽、Lookalike 和名牌状态
+## 内容屏蔽、Lookalike 和名牌状态 [#blocked-content-lookalikes-and-the-nameplate-status]
 
 观看者无法或不允许加载某个 avatar 时，游戏不再使用印有原因文字的替代 avatar。观看者会看到佩戴者的 [Lookalike](/avatars/lookalikes) 或备用形象。备用形象是游戏内置的替代模型，使用佩戴者设置的玩家颜色着色，原因则作为状态文字显示在佩戴者的头顶名牌上。如果佩戴者使用通用 avatar，人形 Lookalike 或备用形象会替换为游戏的通用替代模型。
 
@@ -110,7 +110,7 @@ Show Lookalikes for（可选 Nobody、Friends 或 Everyone，默认为 Everyone�
 
 道具没有备用模型，被屏蔽时直接不生成。本地玩家自己的道具被屏蔽时，HUD 会显示 Your prop was removed，并附上原因（"Prop Blocked by Self Moderation"、"Blocked by Download Size"、"Blocked by Decompressed Size" 或标签名称）。本地玩家自己的道具跳过可见性过滤，系统生成的道具则始终不会被屏蔽。
 
-## 成人内容和内容标签
+## 成人内容和内容标签 [#mature-content-and-content-tags]
 
 内容标签来自上传时设置的元数据，包括 `Gore`、`Horror`、`Jumpscare`、`Explicit`（裸体）、`Suggestive`、`Violence`、`FlashingEffects`、`LoudAudio`、`ScreenEffects` 和 `LongRangeAudio`。游戏按以下顺序检查。
 
@@ -128,7 +128,7 @@ Show Lookalikes for（可选 Nobody、Friends 或 Everyone，默认为 Everyone�
 
 avatar 的 [Advanced Tagging](/cck/components/cvr-avatar) 功能支持对单个 GameObject 设置标签。只有开启 Enable Advanced Tagging（`enableAdvancedTagging`）时，列表中的条目才会生效。关闭后，即使列表中有条目，以下各项检查也会忽略它们。准备副本时，游戏会销毁带有观看者所过滤标签的全部条目对应的对象，并激活相应的 `fallbackGameObject`。观看者关闭成人内容时，带有 `Explicit` 或 `Gore` 标签的条目对应的对象也会被移除。如果账号尚未解锁成人内容，则会提前在加载资源包时移除它们。
 
-## 服务器处理
+## 服务器处理 [#server-processing]
 
 ChilloutVR 服务器会处理上传的 avatar、道具和世界。如果 API 显示上传内容仍在处理，游戏会等待处理完成后再下载文件，等待时间没有上限。根据 2026.6.0 版本更新说明，服务器会修复内容与当前 Unity 版本的兼容性问题，并修补非 SPI 着色器，使其能够在 VR 中正常渲染。Build & Test 的资源包直接从本地磁盘加载，始终不会经过服务器处理。
 
@@ -142,25 +142,25 @@ ChilloutVR 服务器会处理上传的 avatar、道具和世界。如果 API 显
 
 道具生成被拒绝时，还可能显示 Prop spawn refused，并附上 "Prop is being processed"、"Processing it failed" 或 "Processing is paused for maintenance"。世界处理失败时，日志记录 `Server side processing failed for world <name> (<id>). This content will be unavailable. You can report this with job ID <id>`。世界暂停处理时，日志记录 `Server side processing is paused for maintenance. World <name> (<id>) will be unavailable until it resumes`。道具处理失败时，日志记录 `Prop <prop id> (<instance id>) failed processing, job <id>`。报告上传内容处理失败的问题时，提供处理任务 ID。
 
-## 自定义着色器过滤
+## 自定义着色器过滤 [#custom-shader-filtering]
 
 通过 Custom Shaders 设置隐藏 avatar 或道具的自定义着色器时，游戏会为该副本中的所有材质分别创建独立实例，并通过 `Shader.Find` 按名称重新查找材质实例所用的着色器。如果能找到同名着色器，材质就使用该着色器，否则回退到 Unity 的 `Standard` 着色器。仅通过动画切换使用的材质也会经过处理，因此切换材质无法恢复原着色器。菜单中的 avatar 预览仅应用粒子和自定义着色器过滤。
 
 由于 `Standard` 会保留名称相同的属性，如果材质也使用 `_MainTex` 保存主纹理、使用 `_Color` 保存颜色，回退后通常仍能维持大致相同的外观。
 
-## 不支持单通道实例化的着色器
+## 不支持单通道实例化的着色器 [#shaders-without-single-pass-instanced-support]
 
 ChilloutVR 在 VR 模式下采用单通道实例化（SPI）立体渲染。为旧版双倍宽度立体渲染路径编写的着色器可能只在一只眼中显示。API 仍可将上传内容标记为非 SPI，但详情页面已不再显示相关警告，游戏也不再在任何世界中替换非 SPI avatar 和道具的着色器。根据 2026.6.0 版本更新说明，ChilloutVR 服务器现在会修补非 SPI 内容，使其能够在 SPI 下正常渲染。
 
 游戏仍认定为非 SPI 的世界，在 VR 模式下会采用手动多通道渲染作为兼容方案，每只眼由独立的摄像机渲染，并启用全局着色器关键字 `CVR_NON_SPI_HACK`。日志会记录 `World loaded, non-SPI world detected. Manual multi-pass mitigation strategy selected.`。在这类世界中切换到 VR 模式已无需确认。桌面模式不受影响，因此应在 VR 模式下测试旧版内容。
 
-## 旧版内容修复
+## 旧版内容修复 [#legacy-content-fixes]
 
 当前游戏版本已不再在加载时修复旧版资源包。如果 `MeshCollider` 使用的网格不可读，则保持原样。标记为非 SPI 的内容也会保留原着色器。使用 Unity 2019 构建的世界中，地形上的草不再恢复使用资源包里的草地摆动着色器。使用 Unity 6 之前的版本构建的内容中，TextMeshPro 文本也不再设置 `keepGammaVertexColors`。根据 2026.6.0 版本更新说明，这些与当前 Unity 版本相关的兼容性问题改由 ChilloutVR 服务器修复（见[服务器处理](#server-processing)）。不过，使用 Unity 6 之前的版本构建的世界仍会按着色器名称重新查找 TextMeshPro 材质所用的着色器。
 
 如果 Mesh Collider 使用非默认的 Cooking Options 或采用非等比缩放，Unity 必须读取网格才能构建碰撞体。因此应为这类网格开启 Read/Write，游戏已不再创建可读的网格副本。
 
-## 材质实例化
+## 材质实例化 [#material-instancing]
 
 avatar 和道具的各个副本不一定会分别复制所有材质。开启 Minimal Instancing 时（位于 Settings 的 Experimental 下的 Content Filter 中，默认开启），加载的副本仅会为含有渲染纹理的材质创建独立实例。如果内容含有 Lua 或 WASM 脚本、自定义着色器过滤替换了着色器，或玩家关闭了此设置，游戏则会复制所有材质。其余材质仍直接使用资源包中的共享材质，由该 avatar 或道具的所有已加载副本共用。
 
@@ -168,7 +168,7 @@ avatar 和道具的各个副本不一定会分别复制所有材质。开启 Min
 
 实际制作时需要注意，对共享材质的任何写入都会改变实例中的所有副本。[CVR Material Driver](/cck/components/cvr-material-driver) 写入的就是共享材质。如果需要各 avatar 拥有独立外观，应通过动画修改渲染器上的材质属性，Unity 会将变更应用到各个渲染器，而不会改动材质资源本身。
 
-## 过滤器始终执行的其他处理
+## 过滤器始终执行的其他处理 [#other-things-the-filter-always-does]
 
 | 内容 | 变更 |
 |----|--------|
@@ -178,7 +178,7 @@ avatar 和道具的各个副本不一定会分别复制所有材质。开启 Min
 | 道具 | 位于不允许道具使用的层上的对象移到 `Default`（见[层](/cck/layers)）。 |
 | avatar | 所有对象均移到本地或远端玩家层。 |
 
-## 适应过滤规则的制作方式
+## 适应过滤规则的制作方式 [#making-your-content-survive-the-filter]
 
 | 使用的功能 | 配置建议 |
 |------------|---------|
@@ -196,10 +196,10 @@ avatar 和道具的各个副本不一定会分别复制所有材质。开启 Min
 | UnityEvents | 只调用自身内容中允许使用的目标。 |
 | 共享材质 | 除非材质已实例化，否则材质改动会显示在所有副本上（见上文）。 |
 
-## 渲染到纹理的摄像机
+## 渲染到纹理的摄像机 [#cameras-that-render-to-a-texture]
 
 摄像机向 `targetTexture` 渲染后，游戏会将其启用状态与所属 GameObject 的激活状态关联。停用该 GameObject 时，如果摄像机已启用，游戏会将其禁用。再次激活 GameObject 时，游戏会启用摄像机，即使在此期间脚本或动画已经禁用了摄像机。因此，在 GameObject 处于非活动状态时禁用这类摄像机组件，重新激活 GameObject 后摄像机仍会开启。
 
-## 相关内容
+## 相关内容 [#related]
 
 [允许使用的组件](/cck/allowed-components)列出了各类内容可保留的组件，以及如何查看哪些组件被移除。[内容限制](/cck/content-limits)介绍各类内容的数量上限，[层](/cck/layers)介绍层规则，[Lookalike](/avatars/lookalikes)介绍玩家未显示某个 avatar 时所看到的替代形象。[CCK 组件](/cck/components/)下的各个组件页面注明了各组件所属的过滤类别。

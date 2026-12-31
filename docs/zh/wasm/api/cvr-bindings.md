@@ -20,7 +20,7 @@ sourceHash: "3dac43cd83bc"
 
 在脚本顶部同时添加 `using CVR;` 和 `using WasmScripting;`。`Networking` 和 `SendType` 在 Unity 编译脚本时位于 `WasmScripting` 命名空间，在 CCK 构建时则位于 `CVR` 命名空间，因此使用完全限定名会导致其中一端编译失败。
 
-## Player
+## Player [#player]
 
 `CVR.Player` 表示实例中的一名玩家，包括本地玩家和其他玩家。
 
@@ -44,7 +44,7 @@ sourceHash: "3dac43cd83bc"
 
 即使在道具脚本中，`GetUserId()` 也遵循玩家为当前所在世界作出的权限选择。玩家刚接受权限提示时，在 `OnWorldPermissionsChanged` 中读取仍会返回空 ID，因为游戏会等到脚本回调结束后才应用新选择。稍后再读取，例如在下一次 `Update` 中。详见[世界权限](../world-permissions.md)。
 
-## LocalPlayer
+## LocalPlayer [#localplayer]
 
 `CVR.LocalPlayer` 是对应当前客户端玩家的静态类。移动和物理相关功能集中在 `LocalPlayer.CharacterController` 中，详见 [LocalPlayer.CharacterController](character-controller.md)。
 
@@ -58,7 +58,7 @@ sourceHash: "3dac43cd83bc"
 
 `Respawn()` 和所有 `CharacterController` 写入方法都会作用于执行该行代码的客户端上的玩家。道具中，凡运行该道具脚本的客户端（默认是生成者和其好友）都会受到影响。因此，如果道具调用 `LocalPlayer.Respawn()` 的位置是 `Start`，这些玩家都会重生。旧脚本中对 `LocalPlayer.SetPosition`、`SetVelocity`、`SetRotation`、`SetImmobilized` 或 `IgnoreCollision` 的调用需要改为 `LocalPlayer.CharacterController` 下的对应方法。
 
-## Avatar
+## Avatar [#avatar]
 
 `CVR.Avatar` 表示实例中已加载的 avatar。Unity 也有一个 `Avatar` 类，因此脚本同时使用 `using CVR;` 和 `using UnityEngine;` 时，需要写成 `CVR.Avatar`，否则构建会报错 CS0104。
 
@@ -75,7 +75,7 @@ sourceHash: "3dac43cd83bc"
 | `LayerMask GetCollisionExcludeLayers()` | 上一次通过此 API 设置的层遮罩 | 全部 | 设置前为 `0`。不读取碰撞体自身的设置 |
 | `void ResetCollisionExcludeLayers()` | 清除 avatar 所有碰撞体的排除层 | 世界、道具 | 清空排除层，并不会恢复 avatar 上传时的设置 |
 
-## AvatarPoint
+## AvatarPoint [#avatarpoint]
 
 `CVR.AvatarPoint` 是玩家 avatar 上随追踪数据移动的点，可通过 `Player.GetViewPoint()` 或 `Player.GetVoicePoint()` 获取。这些成员均无访问检查，因此适用于世界、道具和 avatar 脚本。
 
@@ -100,7 +100,7 @@ sourceHash: "3dac43cd83bc"
 
 本地玩家在 avatar 加载中、加载失败或被屏蔽时使用的备用形象，以及预览中的 Lookalike，都按 avatar 的方式设置。因此，本地玩家的视点、语音点及 `GetPointTransform()` 的返回值也随这些形象更新。这些点的 Transform 位于脚本所在内容之外，只能读取，无法移动。
 
-## Prop
+## Prop [#prop]
 
 `CVR.Prop` 表示实例中生成的道具。
 
@@ -147,7 +147,7 @@ public partial class TimedProp : WasmBehaviour
 }
 ```
 
-## Portal
+## Portal [#portal]
 
 `CVR.Portal` 表示实例中的传送门。脚本通过 `OnPortalCreated(Portal portal)` 和 `OnPortalDestroyed(Portal portal)` 接收传送门对象，详见[事件](../events.md)。
 
@@ -164,7 +164,7 @@ public partial class TimedProp : WasmBehaviour
 
 与其他类型不同，传送门关闭后，`Portal` 与 `null` 比较仍不相等。改用 `portal.RootObject == null` 判断。
 
-## Networking
+## Networking [#networking]
 
 `Networking` 在不同客户端的脚本副本之间传送字节数据。[网络通信](../networking.md) 介绍了投递规则、发送预算以及权威端的选取与同步方式。
 
@@ -182,7 +182,7 @@ public partial class TimedProp : WasmBehaviour
 
 长度超过 8113 字节的消息，或入队后会使发送队列超过 262144 字节的消息，都会被直接丢弃，且不会报错。客户端未连接时发送的所有消息也一样。`SendType` 有 `Unreliable`、`UnreliableSequenced` 和 `Reliable` 三种取值，当前游戏版本以相同的方式发送 `UnreliableSequenced` 和 `Unreliable`。设置 `loopback: true` 时，本地的 `OnReceiveMessage` 也会立即执行，发送方为本地玩家，无需经过网络。
 
-## WasmUtils
+## WasmUtils [#wasmutils]
 
 `WasmScripting.WasmUtils` 用于查询脚本自身和对象的相关信息。其中所有成员均无访问检查。
 
@@ -196,7 +196,7 @@ public partial class TimedProp : WasmBehaviour
 
 `WasmScripting.ProxyExtensions` 提供扩展方法 `bool IsDestroyed(this object obj)`，对象已不存在时返回真，与 `obj == null` 的判断相同。对自定义的 `WasmBehaviour` 类调用 `GameObject.AddComponent<T>()` 进行添加看似可用，但当前游戏版本会抛出异常（见[未开放的 API](not-exposed.md#in-the-module-but-not-callable)）。`CVR.CVRUtils.CrashVM()` 在游戏中可以使用，调用后会停止当前客户端上该世界的所有脚本，或该道具、avatar 副本的所有脚本，直到内容重新加载。此方法仅存在于构建时使用的 API 中，因此须将调用放在 `#if CVR_SCRIPTING_ENVIRONMENT` 内，否则 Unity 编译会失败（见[限制](../limits.md#what-a-call-that-runs-over-does)）。
 
-## World
+## World [#world]
 
 `CVR.World` 用于描述当前世界。三个成员均仅为世界脚本提供绑定，且当前游戏版本均未实现。调用会抛出 `WasmRemoteException`，消息为 "The method or operation is not implemented."。`catch (NotImplementedException)` 始终无法捕获此异常，应捕获 `Exception`。
 
@@ -206,7 +206,7 @@ public partial class TimedProp : WasmBehaviour
 | `string Name { get; }` | 世界的名称 |
 | `string ContentId { get; }` | 世界的内容 ID |
 
-## WorldSettings
+## WorldSettings [#worldsettings]
 
 `CVR.WorldSettings` 用于对本地玩家隐藏道具或其他玩家。两个成员都仅限世界脚本使用，在道具和 avatar 中调用无效果。[世界设置](world-settings.md) 介绍了玩家实际看到的效果。
 
@@ -215,7 +215,7 @@ public partial class TimedProp : WasmBehaviour
 | `static void SetPropVisibility(bool visibility)` | 传入 `false` 时移除本地玩家生成的道具，隐藏其他玩家生成的道具，并阻止当前客户端生成道具 |
 | `static void SetPlayerVisibility(bool visibility)` | 传入 `false` 时在当前客户端隐藏其他所有玩家 |
 
-## WorldPermissions
+## WorldPermissions [#worldpermissions]
 
 `WasmScripting.WorldPermissions` 向玩家申请访问用户 ID 和文件存储的权限。只有世界脚本可以申请权限。[世界权限](../world-permissions.md) 展示了权限提示，并说明玩家的选择保存在何处。
 
@@ -232,7 +232,7 @@ public partial class TimedProp : WasmBehaviour
 
 玩家的选择通过 `void OnWorldPermissionsChanged(WorldPermissions permissions)` 传给世界中的每个脚本行为，无论该行为是否启用。无需使用参数时，也可以定义 `void OnWorldPermissionsChanged()`。
 
-## FileStorage
+## FileStorage [#filestorage]
 
 `WasmScripting.FileStorage` 读写玩家电脑上属于当前世界的文件。仅限世界脚本使用，在玩家授予文件存储权限前，除 `GetTotalCapacity()` 外的所有调用都会抛出异常，消息为 `File Storage API is currently not permitted.`。[文件存储](../file-storage.md) 介绍了文件命名、配额和错误处理。
 

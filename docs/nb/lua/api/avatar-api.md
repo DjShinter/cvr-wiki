@@ -15,7 +15,7 @@ sourceHash: "5d8062948b73"
 | `LocalAvatar : Avatar` | Den lokale spillerens avatar. |
 | `CurrentAvatar : Avatar` | Avataren skriptet kjører på. Bare tilgjengelig i avatarskript. Hvis et prop- eller verdensskript leser egenskapen, oppstår feilen `Access to property CurrentAvatar (get) denied in a PROP object context.` (eller `WORLD`), og skriptet stopper. |
 
-## Avatar
+## Avatar [#avatar]
 
 Et `Avatar`-objekt kan hentes fra `AvatarAPI` eller via `Player.Avatar` på et [Player-objekt](./player-api#player).
 

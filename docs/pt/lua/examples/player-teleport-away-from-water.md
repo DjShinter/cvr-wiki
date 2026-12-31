@@ -7,13 +7,13 @@ sourceHash: "4aacf3572580"
 
 O script de mundo teletransporta o jogador local para um ponto fixo assim que ele fica totalmente submerso, como em um mundo que devolve o jogador à margem quando ele mergulha na parte mais funda. O exemplo mostra como consultar o estado do jogador local a cada quadro e movê-lo com `TeleportPlayerTo`.
 
-## Configuração
+## Configuração [#setup]
 
 1. O mundo precisa ter água em que o jogador possa nadar, criada com um [Fluid Volume](/cck/components/fluid-volume) do CCK. Sem esse componente, o jogador nunca fica submerso.
 2. Adicione um `CVR Lua ClientBehaviour` a qualquer GameObject do mundo, como um objeto vazio chamado `Scripts`.
 3. Crie um CVR Lua Script com o código abaixo e arraste-o para Script Asset. Substitua `(0, 10, 0)` pelas coordenadas de um ponto seguro do mundo.
 
-## Código
+## Código [#code]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -34,16 +34,16 @@ function Update()
 end
 ```
 
-## Funcionamento
+## Funcionamento [#how-it-works]
 
 O valor de `ImmersionDepth` varia de `0` (fora da água) a `1` (totalmente submerso) e só está disponível para o jogador local. Cada jogador executa uma cópia do script de mundo que só move o jogador local daquele cliente. Assim, o teletransporte de cada jogador é realizado pelo próprio cliente.
 
 Neste exemplo, `TeleportPlayerTo(position, interpolate, updateGround, preserveVelocity)` move o jogador instantaneamente, sem interpolação, atualiza o contato com o chão no destino e descarta a velocidade anterior para que o jogador pare de afundar após o teletransporte.
 
-## Uso fora de mundos
+## Uso fora de mundos [#use-it-outside-a-world]
 
 Mantenha o exemplo como script de mundo, pois scripts de mundo sempre podem mover o jogador. Um script de avatar ou prop pode chamar a mesma função, mas o jogo só aplica o movimento se o mundo permitir o voo e se a configuração do jogador para movimento sem acionamento dos controles autorizar o avatar ou prop (por padrão, o conteúdo do próprio jogador e dos amigos). Caso contrário, a chamada não tem efeito nem gera erro. Consulte as regras em [Permissões de chamada](../api/player-api#who-can-call-what).
 
-## Teste
+## Teste [#test-it]
 
 Gere a build do mundo, pule na água e nade para baixo até ficar totalmente submerso. O jogador chega à posição de destino e o console Lua no menu principal mostra a mensagem "Teleporting" uma vez por teletransporte.

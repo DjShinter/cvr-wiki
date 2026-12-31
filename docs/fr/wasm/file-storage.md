@@ -8,7 +8,7 @@ sourceHash: "1fc588844907"
 
 Avec `FileStorage`, un script de monde peut enregistrer des fichiers sur l’ordinateur du joueur et les relire lors d’une visite ultérieure, par exemple pour conserver une partie, des paramètres ou des records. Cette API est réservée aux scripts de monde, sous réserve de l’accord du joueur et dans la limite du quota choisi. Chaque joueur conserve sa propre copie des fichiers sur son ordinateur, sans partage ni synchronisation. Pour transmettre aux autres joueurs les données dont ils ont besoin, utilisez le [réseau](networking.md).
 
-## Prérequis
+## Prérequis [#before-you-can-use-it]
 
 Le script doit appartenir à un monde. Dans un prop ou un avatar, chaque appel à `FileStorage` compile mais reste sans effet, sans lever d’exception. `FileExists` renvoie `false`, `ReadFile` un fichier vide, `GetFiles` un tableau vide, les appels qui donnent une taille renvoient 0 et les écritures sont ignorées.
 
@@ -16,7 +16,7 @@ Le joueur doit également avoir autorisé le stockage de fichiers. Tant que ce n
 
 Dans la version actuelle du jeu, demandez aussi `FileStorageReadRawFiles`. Sans cette autorisation, il est impossible de créer un fichier qui n’existe pas encore. Le premier appel à `WriteFile` avec un nouveau nom lève une exception `ArgumentNullException`. Pour lire ou réécrire un fichier existant, `FileStorageApiAllowed` suffit. La rubrique [Particularités de la version actuelle du jeu](#differences-in-the-current-game-build) détaille ce comportement.
 
-## API
+## API [#api]
 
 Tous les membres de `WasmScripting.FileStorage` sont statiques. Les noms de fichiers sont des chaînes de caractères et leur contenu se compose d’octets. Le choix du format est libre.
 
@@ -38,7 +38,7 @@ Tous les membres de `WasmScripting.FileStorage` sont statiques. Les noms de fich
 
 Les types d’exceptions indiqués sur cette page sont ceux que le jeu mentionne dans le journal. Le script les intercepte sous le type `Exception` et `e.GetBaseException().Message` permet de récupérer le message du jeu (voir [Erreurs de compilation et débogage](errors-and-debugging.md#exceptions-in-your-script)). Encadrez donc les opérations de stockage avec `try`/`catch`.
 
-## Quota
+## Quota [#the-quota]
 
 Le quota correspond à la valeur de `FileStorageStorageLimit` enregistrée par le joueur pour le monde. Il dépend du réglage du curseur au moment de répondre à la demande, soit 4 Mo si le joueur conserve la valeur proposée par défaut, ou 0 s’il n’a jamais répondu. `GetTotalCapacity()` renvoie le quota et `GetTotalSize()` indique l’espace occupé.
 
@@ -52,7 +52,7 @@ Chaque fichier enregistré est comptabilisé selon sa taille sur le disque, soit
 
 Pour disposer de plus d’espace, renouvelez la demande avec une valeur de `FileStorageStorageLimit` supérieure (choisie parmi les paliers du curseur) ou indiquez au joueur la page Permissions du monde dans le menu principal, où il peut augmenter lui-même le quota.
 
-## Noms de fichiers
+## Noms de fichiers [#file-names]
 
 Le script désigne les fichiers par leur nom. Le jeu calcule l’empreinte de chaque nom et l’utilise comme nom de fichier sur le disque. Tous les noms appartiennent donc au même espace, sans sous-dossiers. Pour regrouper des fichiers, indiquez leur groupe dans leur nom, comme dans `slot1-progress.bin`.
 
@@ -64,13 +64,13 @@ Le script désigne les fichiers par leur nom. Le jeu calcule l’empreinte de ch
 | Limitez les noms à 100 caractères | Les noms plus longs sont tronqués à 101 caractères. Dès qu’il existe un fichier dont le nom comporte 101 caractères, `GetFiles` lève une exception. |
 | Les noms sont sensibles à la casse | `Save.bin` et `save.bin` désignent deux fichiers distincts. |
 
-## Lecture des fichiers du joueur
+## Lecture des fichiers du joueur [#reading-the-players-own-files]
 
 Avec l’autorisation `FileStorageReadRawFiles` (Read User Files dans la demande), `ReadFile` retrouve également les fichiers que le joueur a copiés dans le dossier `LocalStorage` du monde, à partir de leur nom, et les renvoie tels qu’ils figurent sur le disque. Ils ne sont pas comptabilisés dans le quota. Un monde peut ainsi charger du contenu fourni par le joueur, comme les ROM d’un émulateur. Si le script a enregistré un fichier du même nom, ce dernier est prioritaire.
 
 `GetFiles` répertorie les fichiers du joueur même si celui-ci refuse Read User Files. Seule leur lecture nécessite cette autorisation. La demande d’autorisation indique aux joueurs que les mondes ne peuvent pas modifier ces fichiers. Pourtant, dans la version actuelle du jeu, si Read User Files est accordée, `DeleteFile` supprime effectivement le fichier du joueur qui porte le nom indiqué. Évitez donc d’y toucher. Un appel à `RenameFile` sur un tel fichier enregistre une copie sous le nouveau nom, puis lève une exception et laisse le fichier du joueur en place. Un appel à `WriteFile` avec le même nom crée un fichier enregistré par le script qui masque ensuite celui du joueur.
 
-## Particularités de la version actuelle du jeu
+## Particularités de la version actuelle du jeu [#differences-in-the-current-game-build]
 
 Le code de stockage du jeu dans public-scripting (build 27800895) est antérieur à celui du CCK 4.0.3-Preview.2-WASM. Le mode de test dans l’éditeur Unity utilise le code du CCK. Un script qui enregistre correctement ses fichiers dans l’éditeur peut donc échouer en jeu. Tenez compte du comportement indiqué dans la colonne du jeu.
 
@@ -95,13 +95,13 @@ Le code de stockage du jeu dans public-scripting (build 27800895) est antérieur
 
 Tant que le jeu n’intègre pas le code plus récent, demandez `FileStorageReadRawFiles` avec `FileStorageApiAllowed`, utilisez des noms courts composés de caractères ASCII et appelez `FileExists` avant `ReadFile`, `GetFileSize` ou `DeleteFile` (un appel à `FileExists` crée aussi le dossier nécessaire à `GetTotalSize`). Vérifiez les deux indicateurs d’autorisation avant de créer un fichier et réécrivez le fichier entier avec `WriteFile(name, bytes)` pour éviter l’écriture à une position donnée. Pour ajouter des données à la fin, créez le fichier avec `WriteFile(name, bytes)` et attendez qu’il existe pour utiliser `WriteFile(name, bytes, GetFileSize(name))`. Cette méthode fonctionne dans la version du jeu, puisque toute position supérieure à 0 entraîne un ajout en fin de fichier.
 
-## Fiabilité des sauvegardes
+## Fiabilité des sauvegardes [#saving-safely]
 
 Lors d’une écriture complète, le jeu crée un fichier temporaire qui vient ensuite remplacer l’ancien. Dans la version actuelle du jeu, l’ancien fichier est d’abord supprimé, puis le remplacement a lieu même si l’écriture échoue en cours de route (par exemple si le disque est plein). Un fichier tronqué peut donc subsister après un échec. Si le contrôle du quota échoue, le jeu lève une exception avant de toucher aux fichiers. Lorsque la perte d’une sauvegarde aurait des conséquences importantes, conservez deux copies et écrivez dans chacune à tour de rôle, comme dans l’exemple ci-dessous. Incluez un numéro de version dans les données pour reconnaître un fichier endommagé ou obsolète.
 
 Le jeu masque chaque fichier avec une clé aléatoire stockée dans ce même fichier. La demande d’autorisation présente ce procédé comme un chiffrement, alors qu’il sert uniquement à rendre les données illisibles au premier coup d’œil. Chacun peut lire ou modifier ses propres sauvegardes. Évitez d’y stocker des secrets et contrôlez toutes les valeurs chargées, car le joueur peut les modifier.
 
-## Exemple
+## Exemple [#example]
 
 Ce script de monde conserve deux emplacements de sauvegarde, écrit dans chacun à tour de rôle et charge le plus récent dont les données sont valides. Appelez `Save` depuis un bouton ou depuis le code du jeu après une modification.
 
@@ -221,7 +221,7 @@ public partial class TwoSlotSave : WasmBehaviour
 
 [BufferWriter et BufferReader](api/buffer-reader-writer.md) facilitent le regroupement des données en une suite d’octets, comme dans cet exemple. L’exemple du [bloc-notes avec stockage de fichiers](examples/05-file-storage-notepad.md) enregistre du texte. La page [Autorisations des mondes](world-permissions.md#complete-example) propose une sauvegarde de paramètres qui reste fonctionnelle si le joueur refuse le stockage.
 
-## Emplacement des fichiers
+## Emplacement des fichiers [#where-the-files-are]
 
 Chaque monde possède son propre dossier, avec son propre quota et ses propres noms de fichiers.
 
@@ -232,6 +232,6 @@ Chaque monde possède son propre dossier, avec son propre quota et ses propres n
 
 Le bouton Open Storage Folder de la page des autorisations du monde ouvre ce dossier. Les fichiers enregistrés portent le nom `<hash>.wasmdata`, ce qui empêche de les reconnaître à leur nom, tandis qu’un fichier déposé par le joueur conserve son nom d’origine. Une session Build & Test utilise son propre identifiant de monde, distinct de celui du monde publié. Pour repartir de zéro lors des tests, quittez le monde, supprimez le dossier `LocalStorage`, puis chargez de nouveau le monde. Supprimez également le fichier `WasmPermissions.json` situé à côté de ce dossier pour faire réapparaître la demande d’autorisation.
 
-## Voir aussi
+## Voir aussi [#related]
 
 La page [Autorisations des mondes](world-permissions.md) explique comment demander l’accès au stockage et au quota. La page [Limites](limits.md) rassemble toutes les limites et la page [Autorisations](permissions.md) précise à quels éléments un script peut accéder en dehors du stockage.

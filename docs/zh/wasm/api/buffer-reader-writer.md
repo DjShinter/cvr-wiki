@@ -8,7 +8,7 @@ sourceHash: "43a646d50921"
 
 发送网络消息或保存文件时，需要将数据转换为字节。`WasmScripting.BufferWriter` 将数值、向量、数组和字符串写入可扩容的字节缓冲区，`WasmScripting.BufferReader` 则按相同顺序读回这些值。两者均在脚本内运行，无需调用游戏，因此在世界、道具和 avatar 脚本中均可使用。`Networking.SendMessage` 还提供可直接接收 `BufferWriter` 的重载。
 
-## 成员
+## 成员 [#members]
 
 ```csharp
 public class BufferWriter : IDisposable
@@ -55,7 +55,7 @@ public ref struct BufferReader
 
 向其他接口传递字节时，只能使用 `writer.Span`，不要使用 `writer.Buffer` 或 `writer.Length`。缓冲区从共享数组池中租用，通常比实际写入的数据更长。
 
-## 字节布局
+## 字节布局 [#byte-layout]
 
 写入和读取代码必须以相同的顺序使用相同的类型，因为字节数据本身不包含类型信息。
 
@@ -73,7 +73,7 @@ public ref struct BufferReader
 
 读取超出末尾时会抛出 `IndexOutOfRangeException`，错误消息为 `Cannot read 4 byte(s) at position 10; only 2 byte(s) remain.`（具体数值取决于实际情况）。其他客户端发来的消息可能比预期更短，例如消息格式发生变更后。因此，读取前应检查 `Remaining`，也可以将读取操作放入 `try` 中并捕获 `Exception`（调试版本中 `catch (IndexOutOfRangeException)` 始终无法匹配，参见[可捕获的异常](index.md#errors-you-can-catch)）。
 
-## 发送与接收
+## 发送与接收 [#sending-and-receiving]
 
 以下脚本适用于世界、道具和 avatar，可发送带标记的状态消息，并在其他客户端上读回消息：
 
@@ -117,7 +117,7 @@ public partial class PositionSync : WasmBehaviour
 
 `BufferReader` 是 `ref struct`，不能作为字段存储、装箱或跨 `await` 保留。应在处理函数内创建读取器并完成读取，将后续仍需使用的数据复制到普通字段中。消息的跨度本身也只在处理函数执行期间有效。
 
-## 扩容、回退与预留空间
+## 扩容、回退与预留空间 [#growing-rewinding-and-reserving]
 
 写入器最初使用长度至少为 `initialSize` 字节的数组。当写入操作将到达数组末尾时，写入器会租用所需容量两倍的新数组，将旧内容复制过去，再归还旧数组。因此，将 `initialSize` 设为常用消息的大小可减少这类复制操作。
 
@@ -125,7 +125,7 @@ public partial class PositionSync : WasmBehaviour
 
 网络消息应尽量精简。游戏会直接丢弃超过 8113 字节的单条消息，或者会使发送队列超过 262144 字节的消息，不会报错（参见[网络通信](../networking.md)）。
 
-## 保存文件
+## 保存文件 [#saving-files]
 
 `FileStorage.WriteFile(string, Span<byte>)` 接收同样的跨度，因此在世界中同样可以用写入器写入存档文件：
 
@@ -163,6 +163,6 @@ public partial class SaveGame : WasmBehaviour
 
 如上例所示，首先写入版本号，以便世界更新后仍能读取旧存档。玩家必须先授予文件存储权限，才能使用这些功能。在当前游戏版本中，第一次使用新文件名调用 `WriteFile` 还需要 `FileStorageReadRawFiles` 权限。有关权限和配额的说明，参见[文件存储](../file-storage.md)。
 
-## 相关页面
+## 相关页面 [#related]
 
 参见[网络通信](../networking.md)和[文件存储](../file-storage.md)。[序列化](../serialization.md)介绍 Inspector 字段所用的另一套机制。

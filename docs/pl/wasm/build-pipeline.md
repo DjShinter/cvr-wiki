@@ -8,7 +8,7 @@ sourceHash: "6bd203f7a9c0"
 
 CCK kompiluje skrypty przy każdym budowaniu świata, propa lub avatara, zarówno po wybraniu Build & Test, jak i Build & Upload w panelu CCK. Na tej stronie opisano przetwarzanie skryptów podczas budowania, instalację przy pierwszym uruchomieniu tego procesu, odczytywanie błędów oraz ustawienia komponentu CCK Wasm Project Descriptor.
 
-## Przebieg budowania
+## Przebieg budowania [#what-happens-when-you-build]
 
 CCK pracuje na kopii zawartości, więc skrypty i ustawienia na scenie pozostają bez zmian.
 
@@ -20,7 +20,7 @@ CCK pracuje na kopii zawartości, więc skrypty i ustawienia na scenie pozostaj�
 
 W przypadku zawartości bez skryptów CCK pomija kompilację. Po udanym budowaniu Build & Test uruchamia grę ChilloutVR z zawartością wczytaną lokalnie, a Build & Upload rozpoczyna przesyłanie.
 
-## Pierwsze budowanie
+## Pierwsze budowanie [#the-first-build]
 
 Podczas pierwszego budowania na danym komputerze CCK pobiera trzy narzędzia do folderu CVRBuildTools. Kolejne buildy korzystają z już pobranych narzędzi.
 
@@ -34,7 +34,7 @@ W Windows jest to folder `%LOCALAPPDATA%\ChilloutVR\CVRBuildTools`, a w Linuksie
 
 Jeśli instalacja się nie powiedzie, w panelu Console pojawia się komunikat `Failed to install .NET SDK 10.0.100-preview.5.25277.114`, `Failed to install WASI SDK 25.0` lub `Failed to install latest CCK Wasm Module` wraz z przyczyną błędu. Sprawdź, czy edytor ma dostęp do wymienionych wyżej serwerów, usuń folder niepoprawnie zainstalowanego narzędzia z CVRBuildTools i ponów budowanie. Jeśli pierwsza kompilacja kończy się błędem podczas przywracania pakietów, sprawdź również dostęp edytora do `pkgs.dev.azure.com` oraz `nuget.org`.
 
-## Komunikaty o błędach budowania
+## Komunikaty o błędach budowania [#where-build-errors-appear]
 
 Błędy kompilatora pojawiają się w panelu Console w Unity jako czerwone wiersze, po jednym dla każdego problemu, w następującej postaci.
 
@@ -49,7 +49,7 @@ Unity również kompiluje skrypty, korzystając z pełnego API Unity. Kompilacja
 
 Jeśli kompilacja się powiedzie, ale nie można zaimportować modułu, budowanie kończy się komunikatem `FileNotFoundException: Compiled wasm module Assets/WasmModule.wasm was not found or failed to import.`
 
-## Konfiguracje Debug i Release
+## Konfiguracje Debug i Release [#debug-and-release-builds]
 
 | Konfiguracja | Kiedy jest używana | Wynik |
 | --- | --- | --- |
@@ -60,11 +60,11 @@ Build Debug zmienia jedno widoczne w kodzie zachowanie. Każdy wyjątek zgłoszo
 
 Włącz Enable Debugging na czas szukania przyczyny wyjątku i wyłącz ponownie przed przesłaniem zawartości.
 
-## Refleksja
+## Refleksja [#reflection]
 
 Podczas budowania usuwane są metadane refleksji, co zmniejsza rozmiar modułu. Z tego powodu `Type.GetType`, `GetMethod`, `Activator.CreateInstance` i podobne wywołania nie działają. Opcja Enable Reflection w deskryptorze projektu pozwala zachować metadane kosztem znacznie większego modułu.
 
-## Deskryptor projektu
+## Deskryptor projektu [#project-descriptor]
 
 Komponent CCK Wasm Project Descriptor jest opcjonalny. Aby skorzystać z jego ustawień, dodaj go do obiektu głównego zawartości, czyli obiektu z komponentem CVR World, CVR Spawnable lub CVR Avatar, za pomocą Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor. Deskryptor pozostaje w edytorze i nie jest przesyłany do gry.
 
@@ -80,7 +80,7 @@ Użyj Included Scripts dla klas pomocniczych, które nie są komponentami. W obe
 
 CCK usuwa z Project Defines wszystkie znaki poza literami, cyframi i podkreśleniami. Rozpoczynaj każdy symbol od litery lub podkreślenia. Jeśli CCK musi usunąć znaki z początku, w obecnej wersji usuwa również tyle samo znaków z końca. Symbole typu zawartości dodawane automatycznie podczas budowania wymieniono w sekcji [Symbole preprocesora](authoring.md#compile-defines).
 
-## Ścieżka do projektu zewnętrznego
+## Ścieżka do projektu zewnętrznego [#external-project-path]
 
 Ustaw External Project Path, aby korzystać z pakietów NuGet lub własnego układu projektu. CCK uruchamia wtedy `dotnet publish` w tym folderze zamiast generować projekt. Nie dodaje do niego skryptów ze sceny. Przywracanie pakietów korzysta z ustawień NuGet własnego projektu oraz dwóch źródeł dodawanych przez `WasmModule.props`, czyli `nuget.org` i źródła `dotnet-experimental` na `pkgs.dev.azure.com`. Przed każdym budowaniem CCK zapisuje w folderze plik `UnityEventRegister.cs`, a po jego zakończeniu oczekuje modułu pod ścieżką `Assets/WasmModule.wasm` w projekcie Unity.
 
@@ -102,11 +102,11 @@ Projekt musi więc importować plik `WasmModule.props` z modułu WASM CCK, zacho
 
 Przycisk Generate Project otwiera wybór folderu i zapisuje w nim początkowy plik `WasmModule.csproj` z ustawioną już ścieżką wyjściową i importem, włączoną refleksją, bez symbolu typu zawartości i bez listy skryptów. Projekt bez listy skryptów kompiluje każdy plik `.cs` w swoim folderze, w tym `UnityEventRegister.cs`.
 
-## Verbose Wasm Build
+## Verbose Wasm Build [#verbose-wasm-build]
 
 Na karcie Settings w panelu CCK znajduje się przełącznik Verbose Wasm Build. Po jego włączeniu każdy wiersz wyjścia kompilatora trafia do panelu Console, a kompilator zapisuje binarny log budowania (`msbuild.binlog`) w folderze projektu. Wygenerowany projekt znajduje się w katalogu `Library/CCKWasmBuilds/` wewnątrz projektu Unity, w folderze nazwanym identyfikatorem nadanym przez CCK danej zawartości.
 
-## Wyniki budowania
+## Wyniki budowania [#build-output]
 
 | Plik wyjściowy | Uwagi |
 | --- | --- |
@@ -114,6 +114,6 @@ Na karcie Settings w panelu CCK znajduje się przełącznik Verbose Wasm Build. 
 | `Library/CCKWasmBuilds/<id>/WasmModule.csproj` | Wygenerowany projekt. CCK zapisuje go ponownie tylko po zmianie treści. |
 | `Library/CCKWasmBuilds/<id>/UnityEventRegister.cs` | Plik generowany z pól UnityEvent w skryptach. CCK zapisuje go ponownie tylko po zmianie treści. |
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Strona [Pisanie skryptów](authoring.md) opisuje tworzenie skryptów, [Błędy kompilatora i debugowanie](errors-and-debugging.md) omawia wszystkie kody błędów i log gry, a [Rozwiązywanie problemów](troubleshooting.md) przedstawia typowe problemy przy pierwszym budowaniu.

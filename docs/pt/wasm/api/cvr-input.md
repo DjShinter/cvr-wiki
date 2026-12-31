@@ -8,7 +8,7 @@ sourceHash: "88d2cd075136"
 
 Com `CVR.CVRInput`, o script pode ler os comandos do jogador local: movimento, direção do olhar, interação, empunhadura, salto e corrida, além dos valores do quadro de entrada anterior. A leitura funciona em scripts de mundos, props e avatares e não tem custo adicional, pois o jogo fornece os valores ao script uma vez por quadro de entrada. Scripts de mundos também podem substituir a entrada.
 
-## Jogador a que a entrada corresponde
+## Jogador a que a entrada corresponde [#whose-input-you-read]
 
 `CVRInput` sempre informa os comandos do jogador que está usando o computador local. Um script de prop ou avatar é executado em cada cliente que tem o prop ou avatar carregado e permite a execução dos scripts. Cada cópia lê os controles do jogador local, independentemente de quem colocou o prop na cena ou usa o avatar. Antes de agir sobre a entrada, determine qual cópia deve reagir.
 
@@ -42,7 +42,7 @@ public partial class ClickCounter : WasmBehaviour
 }
 ```
 
-## Mapeamento dos botões
+## Mapeamento dos botões [#which-button-is-which]
 
 | Campo e botão | Modo desktop | VR |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ public partial class ClickCounter : WasmBehaviour
 
 No modo desktop, os valores de interação e empunhadura são `0` ou `1`. Em VR, são analógicos e variam de 0 a 1. A coluna do modo desktop mostra o mapeamento fixo do teclado e do mouse, que não pode ser alterado na build atual do jogo. Quando o jogador define Keyboard Sprint Mode como Always, a ação Sprint fica sempre ativa, de modo que `CVRButton.Sprint` pode indicar que o botão está pressionado mesmo sem pressionar Shift. `CVRInput` não informa se há um menu aberto ou se o jogador está digitando. O [Guia de criação de scripts para props](../prop-scripting.md) mostra como fazer um prop ignorar cliques destinados a um menu.
 
-## Leitura dos valores
+## Leitura dos valores [#reading]
 
 Os valores correspondem ao quadro de entrada mais recente, portanto já estão atualizados durante `Update` e nos eventos posteriores.
 
@@ -93,7 +93,7 @@ public partial class InputRead : WasmBehaviour
 | `float InteractRight`, `float InteractLeft` | `LastInteractRight`, `LastInteractLeft` | `InteractRightDelta`, `InteractLeftDelta` |
 | `float GripRight`, `float GripLeft` | `LastGripRight`, `LastGripLeft` | `GripRightDelta`, `GripLeftDelta` |
 
-## Particularidades do módulo 0.0.86
+## Particularidades do módulo 0.0.86 [#caveats-in-module-0086]
 
 No módulo WASM 0.0.86 do CCK, os métodos auxiliares de botões e as diferenças entre quadros têm comportamentos que os nomes não sugerem.
 
@@ -113,7 +113,7 @@ bool pressed  = held && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool released = !held && CVRInput.WasButtonDown(CVRButton.InteractRight);
 ```
 
-## Botões
+## Botões [#buttons]
 
 ```csharp
 [Flags]
@@ -128,7 +128,7 @@ public enum CVRButton : ulong
 }
 ```
 
-## Substituição da entrada (scripts de mundos)
+## Substituição da entrada (scripts de mundos) [#overriding-world-scripts]
 
 ```csharp
 public static void SetButton(CVRButton button, bool state);
@@ -163,11 +163,11 @@ public partial class AutoWalk : WasmBehaviour
 
 O jogo interpreta as mudanças de estado dos botões de interação e empunhadura como ações de pressionar e soltar. Portanto, ativar um botão em um quadro e desativá-lo no seguinte produz um clique.
 
-## OnInputReady
+## OnInputReady [#oninputready]
 
 `void OnInputReady()` é executado uma vez por quadro de entrada em cada comportamento habilitado que define o evento, em todos os scripts de mundos, props e avatares do cliente. Apesar do nome, o evento não é exclusivo da inicialização. A execução ocorre durante a atualização da entrada do jogo, com o mesmo limite de tempo dos demais eventos (consulte [Limites](../limits.md)). Mantenha o código desse evento curto.
 
-## CVRInputStruct
+## CVRInputStruct [#cvrinputstruct]
 
 ```csharp
 public struct CVRInputStruct
@@ -184,6 +184,6 @@ public struct CVRInputStruct
 
 Essa estrutura representa um quadro de entrada. Normalmente, basta ler as propriedades de `CVRInput`.
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 A página [Eventos](../events.md) descreve `OnInputReady` junto aos demais eventos. Para alterar a física do movimento em vez da entrada, use [LocalPlayer.CharacterController](character-controller.md). `UnityEngine.Input` funciona apenas em scripts de mundos, conforme a página [API exposta do UnityEngine](unity-surface.md#input).

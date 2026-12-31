@@ -11,13 +11,13 @@ CVR Damage Raycaster lähettää yhden säteen jokaista samassa GameObjectissa o
 
 Komponentti tarvitsee samaan GameObjectiin [Damage](damage)- ja [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html)-komponentit, jotka Unity lisää sen mukana.
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |------|------|---------|-------------|
 | `onlyCoverFromEmitter` | `bool` | `false` | Käytössä: säteen pituus vastaa matkaa, jonka säde kulkisi hiukkaseen asti. Poissa käytöstä: säteen pituutta ei rajoiteta. Käytä asetusta kartiokuvioissa, joissa hiukkanen määrää säteen kantaman. |
 
-## Toiminta
+## Toiminta [#behaviour]
 
 Komponentti toimii joka ruudussa seuraavasti.
 
@@ -31,10 +31,10 @@ Jokainen peliasiakas lähettää omat säteensä, joten pelaajan oma peliasiakas
 
 Ota pelin asetuksissa kokeelliset gizmot käyttöön ja valitse Damage Raycaster -tyyppi, jotta säteet näkyvät. Vahinkoa ottavaan kohteeseen osuvat säteet näkyvät punaisina ja muut valkoisina. Osumakohtiin ilmestyvät vahinkoluvut.
 
-### Sädetestien määrän rajoitus
+### Sädetestien määrän rajoitus [#rate-limiting]
 
 Komponentti lähettää kerralla enintään 20 sädettä ja sen jälkeen noin 20 sädettä sekunnissa. Kun sallittu määrä on käytetty, sillä välin syntyvät hiukkaset eivät lähetä säteitä. Tätä nopeammin hiukkasia synnyttävä järjestelmä aiheuttaa siis vähemmän vahinkoa kuin hiukkasten määrästä voisi päätellä.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) ja [Object Health](object-health).

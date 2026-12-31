@@ -9,7 +9,7 @@ Käytä CVR Audio Material Parser -komponenttia, kun maailman visuaalisten tehos
 
 <Badge text="Sallittu maailmoissa" variant="success" />
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |------|------|---------|-------------|
@@ -29,7 +29,7 @@ Käytä CVR Audio Material Parser -komponenttia, kun maailman visuaalisten tehos
 
 Oletusnimet alkavat pienellä kirjaimella (`_leftSamples1`, `_rightSamples1`). Jos parametrin nimi jätetään tyhjäksi, parametri ohitetaan.
 
-## Toiminta
+## Toiminta [#behaviour]
 
 Peli ottaa jokaisella ruudulla 4096 näytettä kanavaa kohti ja jakaa ne neljään peräkkäiseen taulukkoon, joissa kussakin on `fragmentSize` liukulukua (`L1`..`L4`, `R1`..`R4`). Pidä kentän `fragmentSize` arvo enintään arvossa `1024`. Suuremmalla arvolla kopiointi ylittää 4096 näytteen rajan. Lokiin kirjataan poikkeus jokaisella ruudulla, eivätkä myöhemmät taulukot, koko oikea kanava mukaan lukien, koskaan saa tietoja. Yli 4096:n arvolla yksikään taulukko ei saa tietoja. Pienemmällä arvolla kustakin kanavasta käytetään vain ensimmäiset `fragmentSize * 4` näytettä.
 
@@ -37,6 +37,6 @@ Erillisiä äänilähteitä käytettäessä yksittäiset liukulukuparametrit ova
 
 Määritä varjostimessa jokainen taulukko vastaavan pituiseksi uniform-muuttujaksi, esimerkiksi oletuskoolla `float _leftSamples1[1024];`. Kukin peliasiakas laskee arvot paikallisesti toistettavan äänen perusteella.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) ja [CVR Video Player](cvr-video-player).

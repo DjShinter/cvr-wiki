@@ -13,7 +13,7 @@ CVR Attachment は、指定した最大距離内にあるアバターのボー�
 
 スナップポイントはローカルアバター、プロップ、ワールドに設置できます。ローカルクライアントでは他のプレイヤーのアバターからスナップポイントが除去されるため、それらには取り付けられません。取り付けたオブジェクトはフレームの終盤、IK とアニメーションの処理後に対象に追従し、最終的なポーズに合わせて配置されます。
 
-## フィールド
+## フィールド [#fields]
 
 | フィールド | 型 | 説明 |
 |-------|------|-------------|
@@ -41,7 +41,7 @@ CVR Attachment は、指定した最大距離内にあるアバターのボー�
 
 `BoneType` で指定できるボーンは `Hips`、`Spine`、`Chest`、`UpperChest`、`Neck`、`Head`、`LeftUpperLeg`、`LeftLowerLeg`、`LeftFoot`、`RightUpperLeg`、`RightLowerLeg`、`RightFoot`、`LeftShoulder`、`LeftArm`、`LeftForearm`、`LeftHand`、`RightShoulder`、`RightArm`、`RightForearm`、`RightHand`、`Root`（アバターのルート Transform）です。
 
-## 取り付けと取り外し
+## 取り付けと取り外し [#attaching-and-releasing]
 
 UnityEvent（[CVR Interactable](cvr-interactable) の Method Call や UI ボタン）から `Attach()` と `DeAttach()` を呼び出します。同じ GameObject の Animator で再生するクリップのアニメーションイベントからも、関数名に `Attach` と `DeAttach` を指定して呼び出せます。`Attach()` は次の更新で対象を探し、範囲内に候補がなければ何もしません。
 
@@ -53,6 +53,6 @@ UnityEvent（[CVR Interactable](cvr-interactable) の Method Call や UI ボタ�
 
 On Attach と On DeAttach には、コンテンツの読み込み時にゲームが許可した呼び出しのみが残ります（[使用可能なコンポーネント](/cck/allowed-components) を参照）。
 
-## 関連ページ
+## 関連ページ [#related]
 
 [CVR Pickup Object](cvr-pickup-object)、[CVR Avatar](cvr-avatar)、[CVR Snapping Point](cvr-snapping-point) を参照してください。

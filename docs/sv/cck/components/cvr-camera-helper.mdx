@@ -9,7 +9,7 @@ CVR Camera Helper utökar en kamera så att den kan rendera med en ersättningss
 
 <Badge text="Tillåten på avatarer och props samt i världar" variant="success" />
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------------------------|----------------|---------|-------------|
@@ -18,13 +18,13 @@ CVR Camera Helper utökar en kamera så att den kan rendera med en ersättningss
 | `replacementShaders` | `List<Shader>` | tom | Shaders som kan väljas via `selectedShader`. |
 | `selectedShader` | `int` | `-1` | Index i `replacementShaders`. Värdet `-1` återställer kamerans egna shaders. |
 
-## Metoder
+## Metoder [#methods]
 
 | Namn | Beskrivning |
 |-------------------------------------------|-------------|
 | `TakeScreenshot()` | Sparar det som kameran renderar som en bild, på samma sätt som spelets egen kamera, och visar HUD-meddelandet "Taking screenshot". |
 
-## Beteende
+## Beteende [#behaviour]
 
 `TakeScreenshot()` kan anropas från Unity-händelser, från en animationshändelse med funktionsnamnet `TakeScreenshot` i ett klipp som spelas upp av en Animator på samma GameObject och, i builden med skriptstöd, från ett Lua-skript i samma innehåll. En bild sparas bara om `cam` är tilldelad och har en `targetTexture`, minst en sekund har gått sedan föregående bild och den lokala spelaren håller i ett gripbart objekt med komponenten [CVR Pickup Object](cvr-pickup-object) på samma GameObject eller ett föräldraobjekt. Komponenten söker efter det gripbara objektet en gång vid start.
 
@@ -38,6 +38,6 @@ Funktionerna måste testas i spelet eftersom de inte körs i redigeraren. Om det
 
 Precis som andra kameror som renderar till en textur skyddas kameran från att förbli inaktiverad när dess GameObject slås av och på. Se [innehållsfiltrering](/cck/content-filtering#cameras-that-render-to-a-texture).
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 Se även [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) och [CVR Pickup Object](cvr-pickup-object).

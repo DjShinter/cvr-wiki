@@ -14,7 +14,7 @@ Beim Laden von Avataren entfernt das Spiel diese Komponente. Bei Props können S
 
 Physikobjekte reagieren nur dann auf Gravity Zones, wenn ein [Physics Influencer](physics-influencer) mit aktivierter lokaler Schwerkraft vorhanden ist. Eine fehlende Aktivierung ist die häufigste Ursache dafür, dass ein Rigidbody nicht auf eine Zone reagiert.
 
-## Zonenkonfiguration
+## Zonenkonfiguration [#zone-configuration]
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
@@ -24,7 +24,7 @@ Physikobjekte reagieren nur dann auf Gravity Zones, wenn ein [Physics Influencer
 | `gravityDirection` | `GravityDirection` | `DirectionY` | Nur für Quader. Der Inspector setzt bei allen anderen Formen `TowardsCenter`. Verfügbar sind `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) und `TowardsCenter` (4). |
 | `customZoneShapeMesh` | `Mesh` | keines | Nur für `Custom`. Mesh für die Zone. |
 
-### Formen
+### Formen [#shapes]
 
 | `ZoneShape` | Erzeugte Trigger-Collider |
 |-------------|--------------------------|
@@ -41,11 +41,11 @@ Die Collider befinden sich auf einem automatisch erzeugten untergeordneten GameO
 
 Fehlt bei `Custom` ein Mesh, zeigt der Inspector die Fehlermeldung "Custom Mesh cannot be null!" an. Im Spiel schreibt die Zone `The Gravity Zone <name> has the zone shape set to Custom, but hasn't provided a Mesh. It will be destroyed.` ins Log und entfernt sich selbst. Ein eigener `MeshCollider` ist überflüssig, da das Spiel den konvexen Trigger aus `customZoneShapeMesh` auf dem automatisch erzeugten untergeordneten GameObject `trigger` erstellt.
 
-### Schwerkraftrichtung
+### Schwerkraftrichtung [#which-way-is-down]
 
 `DirectionX`, `DirectionY` und `DirectionZ` richten die Schwerkraft entlang der negativen lokalen X-, Y- bzw. Z-Achse der Zone aus. Die Richtung lässt sich daher durch Drehen der Zone festlegen. Standardmäßig wirkt die Schwerkraft im lokalen Koordinatensystem nach unten. Bei `TowardsCenter` hängt die Richtung von der Form ab. Bei einer Kugel wirkt sie zum Mittelpunkt hin, bei einer Kapsel oder einem Zylinder zum nächstgelegenen Punkt auf der Mittelachse und bei einem benutzerdefinierten Mesh zur Position der Zone. Bei einem Quader wirkt die Schwerkraft in derjenigen der sechs lokalen Achsenrichtungen, die vom Spieler oder Objekt am direktesten zum Zentrum führt. Die Grenzen zwischen diesen Richtungsbereichen verlaufen unabhängig von Size entlang der Diagonalen im lokalen Koordinatensystem der Zone. Deshalb können nur bei drei gleichen Size-Werten alle Flächen als Boden dienen. Für einen gestreckten Quader werden für Size auf allen Achsen gleiche Werte verwendet und stattdessen das GameObject skaliert. In der Nähe der Diagonalen geht die Richtung fließend in die jeweils benachbarte Richtung über. Bei einem Quader mit TowardsCenter muss Center auf null bleiben, da die Schwerkraft bei einem Versatz vom Zentrum weg zeigen kann.
 
-## Allgemeine Einstellungen
+## Allgemeine Einstellungen [#general-configuration]
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
@@ -61,7 +61,7 @@ Fehlt bei `Custom` ein Mesh, zeigt der Inspector die Fehlermeldung "Custom Mesh 
 
 Bei `Relative` bezieht sich der Multiplikator auf die Basisschwerkraft der Welt, also für Spieler auf die Spielerschwerkraft und für Objekte auf die Objektschwerkraft (standardmäßig 9,81). Die resultierende Schwerkraft anderer Zonen wird dabei nie multipliziert.
 
-### Ausrichtungsmodi für Spieler
+### Ausrichtungsmodi für Spieler [#player-alignment-modes]
 
 | Wert | Verhalten |
 |------|-----------|
@@ -72,14 +72,14 @@ Bei `Relative` bezieht sich der Multiplikator auf die Basisschwerkraft der Welt,
 
 Nur `Auto` berücksichtigt die Einstellung des Spielers. Bei allen anderen Modi zeigt der Inspector eine Warnung an, da eine erzwungene Ausrichtung Bewegungsübelkeit verursachen kann. Bei mehreren überlappenden Zonen gilt für den Spieler der Ausrichtungsmodus der Zone mit der höchsten Priorität, in der er sich befindet. Bei gleicher Priorität hat eine Override-Zone Vorrang vor additiven Zonen. Bei Zonen gleicher Art und Priorität hat die Zone mit dem nächstgelegenen Zentrum Vorrang. Eine additive Zone mit höherer Priorität als alle Override-Zonen, in denen sich der Spieler befindet, bestimmt also weiterhin die Ausrichtung, während ihre Schwerkraft zur Schwerkraft der Override-Zone addiert wird.
 
-## Aktivieren und Deaktivieren von Zonen
+## Aktivieren und Deaktivieren von Zonen [#turning-zones-on-and-off]
 
 Alle Einstellungen mit Ausnahme der Form werden laufend ausgewertet. Eine Animation, die `strength` oder `priority` ändert, wirkt sich daher sofort aus. Zum Abschalten einer Zone lässt sich die Komponente oder ihr GameObject deaktivieren, beispielsweise mit einer Animation oder einem Unity-Ereignis, das `GameObject.SetActive` aufruft. Die Zone wirkt dann sofort auf nichts mehr in ihrem Bereich, sodass für Spieler und Objekte wieder die übrigen Zonen oder die Schwerkraft der Welt gelten.
 
-## Gizmos im Editor
+## Gizmos im Editor [#editor-gizmos]
 
 Der aufklappbare Abschnitt Editor Gizmos enthält Einstellungen, die nur im Editor und für alle Zonen gemeinsam gelten. Draw Gizmos schaltet die Gizmos ein oder aus. Gravity Visual Animation schaltet die Animation der Schwerkraftrichtung um, wobei der Rand in beiden Fällen sichtbar bleibt. Opacity legt die Deckkraft zwischen 0 und 1 fest.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Wasser und Auftrieb lassen sich mit einem [Fluid Volume](fluid-volume) simulieren. Für Schub auf einen einzelnen Rigidbody eignet sich ein [Force Applicator](force-applicator). Die Basisschwerkraft der Welt wird in der Komponente [CVR World](cvr-world) festgelegt.

@@ -98,11 +98,11 @@ Poniższe buildy klienta z gałęzi `feature_wasm` ogłoszono bez wydania nowego
 
 Te buildy klienta z gałęzi `public-scripting` wydano bez nowego pakietu CCK i bez wpisu deweloperów, dlatego opisy dotyczą zmian w działaniu samej gry.
 
-### 2026-12-31
+### 2026-12-31 [#2026-12-31]
 
 Build 27800895 współpracuje z CCK 4.0.3-Preview.2-WASM. Zakres powiązań pozostał bez zmian. Filtr zawartości Scripts usuwa teraz skrypty WASM z avatarów i propów u graczy korzystających z tego filtra. Metody odczytu punktów avatara uwzględniają model Lookalike innego gracza. Więcej informacji w opisie [buildów 4.0.3](./4-0-3.md#game-build-27800895).
 
-### 2026-12-20
+### 2026-12-20 [#2026-12-20]
 
 Build 27542724 współpracuje z CCK 4.0.3-Preview.2-WASM. Usunięto powiązanie `AudioSource.SetSpatializerFloat`, a metody zapisu `priority` i `spatialize` są odtąd dostępne tylko w światach. Więcej informacji w opisie [buildów 4.0.3](./4-0-3.md#game-build-27542724).
 

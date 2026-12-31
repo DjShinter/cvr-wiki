@@ -12,7 +12,7 @@ El Gun Controller convierte un sistema de partículas en un arma sincronizada en
 
 El juego elimina este componente de los props y avatares al cargarlos. Para crear un arma como prop, se añaden un [Damage](damage) y un [CVR Damage Raycaster](cvr-damage-raycaster) al sistema de partículas.
 
-## Campos
+## Campos [#fields]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
@@ -31,7 +31,7 @@ El juego elimina este componente de los props y avatares al cargarlos. Para crea
 
 Cada Gun Controller necesita un `referenceID` único. Al duplicar un arma en Unity o colocar varias instancias del mismo prefab, se conserva el ID. Los clientes remotos reconocen entonces una sola de esas armas y reproducen los disparos de ambas a través de ella. Cada disparo aparece en el lugar desde el que se efectuó, pero solo reaccionan el Animator y el contador de munición del arma reconocida, y en ella se reproducen los sonidos de disparo sin munición y recarga. Las comprobaciones de compilación del CCK muestran la advertencia «Some networked components have conflicting Network IDs.». Auto Fix asigna un ID nuevo a cada copia.
 
-### Modos de disparo
+### Modos de disparo [#firing-modes]
 
 | Valor | Comportamiento al llamar a `ShootDown()` |
 |---|---|
@@ -39,7 +39,7 @@ Cada Gun Controller necesita un `referenceID` único. Al duplicar un arma en Uni
 | `HalfAuto` (1) | Efectúa un disparo si ha transcurrido el intervalo mínimo entre disparos. Hace falta otra llamada a `ShootDown()` para el siguiente. |
 | `FullAuto` (2) | Dispara cada `1 / firingRate` segundos hasta que se llama a `ShootUp()` o se vacía el cargador. |
 
-### Detección de impactos
+### Detección de impactos [#hit-detection]
 
 Con `Particle`, el juego activa las colisiones del sistema de partículas, añade la capa 8 a sus capas de colisión y activa los mensajes de colisión. Las partículas que chocan con un jugador o un [Object Health](object-health) infligen daño al producirse la colisión.
 
@@ -47,7 +47,7 @@ Con `Raycast`, cada disparo lanza un rayo hacia delante desde la transformación
 
 En ambos modos, el arma controla la emisión. Se desactivan las tasas de emisión por tiempo y distancia y las ráfagas del sistema de partículas, que solo emite cuando el arma dispara. Cada disparo emite tantas partículas como indica el valor constante de Rate over Time del sistema, truncado a un número entero con un mínimo de una partícula. Para obtener un proyectil por disparo, se establece el valor en `1`.
 
-## Métodos
+## Métodos [#methods]
 
 Estos métodos deben ejecutarse solo en el cliente del jugador que dispara. La configuración habitual consiste en añadir un [CVR Interactable](cvr-interactable) al mismo GameObject que el [CVR Pickup Object](cvr-pickup-object) del arma, con un activador On Pickup Use Down cuyo Method Call ejecuta `ShootDown()` y otro On Pickup Use Up que ejecuta `ShootUp()`, ambos con el tipo de difusión Local Not Networked. El arma se encarga de comunicar a los demás jugadores cada disparo, intento de disparo sin munición y recarga. Si la llamada se ejecuta en todos los clientes (por un activador Global Networked o un evento que se invoca para todos), cada cliente efectúa y envía su propio disparo. Todos ven un disparo por cada jugador de la instancia y el cargador se vacía ese mismo número de veces más rápido.
 
@@ -64,7 +64,7 @@ Al intentar disparar con el cargador vacío y sin una recarga en curso, se repro
 
 Los sonidos de disparo, cargador vacío y recarga se reproducen como sonidos del mundo. Cada cliente reproduce hasta 50 sonidos puntuales del mundo a la vez y puede descartar los que superen ese límite (véase [Límites de contenido](/cck/content-limits#one-shot-sounds)). Al destruir el Gun Controller, se detienen sus sonidos y se cancela cualquier recarga pendiente.
 
-## Parámetros del Animator
+## Parámetros del Animator [#animator-parameters]
 
 Si el GameObject del Gun Controller tiene un `Animator` con un controlador asignado, el juego escribe en él los parámetros siguientes. Los nombres distinguen mayúsculas de minúsculas.
 
@@ -80,6 +80,6 @@ Si el GameObject del Gun Controller tiene un `Animator` con un controlador asign
 
 El juego establece `fire` y `dryFire` en `true`, pero nunca los restablece a `false`. Para evitar que permanezcan en `true` tras el primer disparo, se pueden configurar como parámetros de tipo Trigger o restablecer desde el Animator.
 
-## Componentes relacionados
+## Componentes relacionados [#related]
 
 El [CVR Damage Raycaster](cvr-damage-raycaster) es la opción más sencilla cuando basta con un rayo que inflija daño por partícula, sin gestionar munición ni aplicar lógica de disparo.

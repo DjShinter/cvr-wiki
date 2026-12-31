@@ -11,7 +11,7 @@ sourceHash: "56aabed08014"
 
 绑定浏览器需要 JavaScript 才能运行。无法运行时，可查阅[类型参考](/wasm/api/types/)中按类型编排的普通页面，例如 [Physics](/wasm/api/types/unityengine/physics/) 页包含 `Raycast`、`SphereCast` 和 `OverlapSphere` 的全部重载，也可查看 `/assets/wasm-api.json` 中的 JSON 数据。如果只关注道具，可查阅更简短的[道具脚本指南](../prop-scripting.md)。
 
-## 可用性标记
+## 可用性标记 [#how-to-read-the-badges]
 
 | 标记 | 含义 |
 | --- | --- |
@@ -29,7 +29,7 @@ sourceHash: "56aabed08014"
 
 <BindingsExplorer />
 
-## 各模块的绑定数量
+## 各模块的绑定数量 [#counts-by-module]
 
 | 模块 | 类型 | 成员 | 仅限世界的成员 |
 | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ sourceHash: "56aabed08014"
 
 嵌套类型沿用 C# 的写法，以点号分隔（`Camera.GateFitParameters`、`ParticleSystem.MainModule`）。游戏的错误消息会改用下划线，例如 `ParticleSystem_MainModule_get_duration_1`。
 
-## 仅限世界的类型
+## 仅限世界的类型 [#world-only-types]
 
 以下类型的所有成员都仅适用于世界脚本，在道具和 avatar 中调用均无效果。
 
@@ -68,10 +68,10 @@ sourceHash: "56aabed08014"
 
 许多共享类型也包含仅限世界使用的成员，包括创建对象的构造函数（`new GameObject`、`new Material`、`new Mesh`、`new RenderTexture`、除八参数重载外的所有 `new Texture2D` 重载）、共享状态（如 `Physics.gravity` 和 `RenderSettings` 的写入方法）、`AudioSource.priority` 和 `spatialize` 的写入方法、直接渲染接口（`Camera.Render`、命令缓冲区方法、`RenderParams` 构造函数）以及导航网格烘焙接口。道具脚本可以用 `new MaterialPropertyBlock()`、`new Keyframe(...)` 和 `new Gradient()` 等构造函数创建值，也可以调用 `new PhysicMaterial()`。`Graphics` 和 `RenderParams` 同样仅限世界使用，但道具也可使用十二参数的 `Graphics.DrawMeshInstanced` 重载和 `RenderParams.lightProbeProxyVolume`（参见 [Unity 2022 中的名称](unity-surface.md#unity-2022-names)）。将绑定浏览器的筛选条件设为「World-only members only」，即可列出所有仅限世界的成员。
 
-## ChilloutVR 类型
+## ChilloutVR 类型 [#chilloutvr-types]
 
 CVR 条目对应 ChilloutVR API，其中包括 `CVR.Player`、`CVR.LocalPlayer` 及其 `CharacterController`、`CVR.Avatar`、`CVR.AvatarPoint`、`CVR.Prop`、`CVR.Portal`、`CVR.World`、`CVR.WorldSettings`。绑定浏览器还将 `FileStorage`、`WorldPermissions`、`WasmUtils`（C# 命名空间为 `WasmScripting`）以及 `Networking`（在 Unity 中为 `WasmScripting`，在游戏版本中为 `CVR`）归入 CVR。`WasmUtils` 下还列出 `IsDestroyed`、`AddWasmBehaviour` 和 `CrashVM`。`IsDestroyed` 的调用方式为 `obj.IsDestroyed()`，`CrashVM` 的调用方式为 `CVR.CVRUtils.CrashVM()`，后者会停止当前客户端上该世界、道具副本或 avatar 副本的全部脚本，直至内容重新加载。`AddWasmBehaviour` 供 `GameObject.AddComponent<T>()` 在 `T` 为自定义脚本行为时使用。即使标记为 Works，当前游戏版本中该调用也会在所有内容类型中抛出异常（仅在 Unity 中的 CCK 测试模式下可用）。可在 Unity 中预先将脚本放到对象上，再通过 `enabled` 启用，详见[未开放的 API](not-exposed.md#in-the-module-but-not-callable)。`CVRInput`、`BufferWriter` 和 `BufferReader` 等无需调用游戏的辅助功能未在浏览器中列出，完整的接口范围见 [CVR API](cvr-bindings.md)。
 
-## 相关页面
+## 相关页面 [#related]
 
 [UnityEngine 绑定范围](unity-surface.md)介绍仅限世界的成员、各项限制以及 Unity 2022 中的名称。[未开放的 API](not-exposed.md)列出缺少的接口及替代方案。[脚本验证器](../validator.mdx)可根据此处的绑定范围检查整个脚本。

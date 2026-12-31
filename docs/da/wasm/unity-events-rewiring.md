@@ -8,7 +8,7 @@ sourceHash: "817bbde9f529"
 
 I en verden eller prop kan du i Inspector knytte en `Button`, `Toggle`, `Slider`, `Dropdown` eller et inputfelt i brugerfladen, en CVR Interactable eller en anden komponent med en UnityEvent til en metode i dit script, ligesom med et almindeligt Unity-script. Metoden skal være `public`, have attributten `[ExternallyVisible]` og tage enten intet argument eller ét argument af typen `int`, `float`, `string`, `bool` eller `UnityEngine.Object`. Animationshændelser kan ikke kalde metoden direkte (se [Kilder til kaldet](#where-the-call-can-come-from)).
 
-## Opsætning
+## Opsætning [#setting-it-up]
 
 1. Skriv en `public` metode uden parametre eller med én parameter af en understøttet type, og tilføj attributten `[ExternallyVisible]`.
 2. Vælg komponenten med hændelsen, f.eks. `Button`, og tryk på + under hændelsen (On Click).
@@ -30,7 +30,7 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-## Krav om `[ExternallyVisible]`
+## Krav om `[ExternallyVisible]` [#externallyvisible-is-required]
 
 Spillet kalder metoden ved navn og kan kun finde metoder med attributten `[ExternallyVisible]` på den måde. Hvis attributten mangler, vises der ingen fejl. Metoden vises i Inspector, buildet lykkes, og under kørsel har kaldet ingen virkning. Attributten virker også på private metoder, men Unity viser kun offentlige metoder på listen over funktioner, så gør metoden `public`.
 
@@ -38,7 +38,7 @@ Giv hver metode, du vil kalde på denne måde, sit eget navn. Modulet kender kun
 
 Attributten er unødvendig ved Unity- og spilhændelser som `Update` eller `OnPlayerJoined`, ved metoder, du tilmelder som hændelseslyttere på `Networking.OnReceiveMessage`, og ved kald mellem dine egne scripts.
 
-## Argumenttyper
+## Argumenttyper [#argument-types]
 
 | Parametertype | Fast værdi fra Inspector | Dynamisk værdi fra hændelsen |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ I tre tilfælde mislykkes kaldet under kørsel. Spillet skriver en fejl i loggen
 
 Ud over at kalde dine metoder kan en UnityEvent slå scriptet til og fra via afkrydsningsfeltet `enabled`. Under build deaktiveres kald til de nedarvede metoder, som ikke har nogen funktion i spillet, nemlig `SendMessage`, `SendMessageUpwards`, `BroadcastMessage`, `CancelInvoke`, `StopCoroutine` og `StopAllCoroutines`.
 
-## Kilder til kaldet
+## Kilder til kaldet [#where-the-call-can-come-from]
 
 | Kilde | Tilknytning |
 | --- | --- |
@@ -63,7 +63,7 @@ Ud over at kalde dine metoder kan en UnityEvent slå scriptet til og fra via afk
 | Animationshændelser i verdener og props | Et direkte kald virker ikke. Når indholdet indlæses, fjerner spillet alle animationshændelser, hvis funktion ikke står på spillets korte liste over funktioner fra CVR-komponenterne. En animationshændelse med dit metodenavn når derfor aldrig frem. Brug den brugerdefinerede trigger i CVR Interactable. Giv animationshændelsens funktion navnet `CustomTrigger`, tilføj en CVR Interactable til samme GameObject som `Animator`, og tilføj en On Custom Trigger-handling med en Method Call, der kalder metoden. |
 | Andre komponenter i dit indhold | Enhver UnityEvent på en komponent, som spillet bevarer for den pågældende indholdstype. [Tilladte komponenter](/cck/allowed-components) viser, hvilke komponenter spillet bevarer for hver indholdstype, og hvilke hændelseskald der bevares. |
 
-## Klienten, der kører metoden
+## Klienten, der kører metoden [#which-client-runs-the-method]
 
 En UnityEvent kører på den klient, hvor hændelsen udløses, og sender intet til andre klienter. Når en spiller klikker på et element i brugerfladen, kører metoden kun hos den pågældende spiller. Hvis alle skal opleve resultatet, skal du sende en netværksbesked og lade hver klient reagere på den, som i dette eksempel.
 
@@ -102,7 +102,7 @@ public partial class ClickBroadcaster : WasmBehaviour
 
 Det omvendte forløb, hvor et `UnityEvent`-felt i scriptet udløses fra kode, er beskrevet under [UnityEvent-felter](serialization.md#unityevent-fields). Hændelseslytterne på feltet kører aldrig med det nuværende CCK.
 
-## Hvorfor har kaldet ingen virkning?
+## Hvorfor har kaldet ingen virkning? [#when-the-call-does-nothing]
 
 Kontrollér Unitys Console efter build og spillets log efter et klik. Under build skrives én linje til loggen pr. omlagt kald, f.eks. `[RewireUnityEvents] Panel.OnButtonClicked() -> TriggerScriptEvent` eller `[RewireUnityEvents] Panel.OnSliderChanged (event-defined, Float) -> setter+trigger`.
 
@@ -119,6 +119,6 @@ Kontrollér Unitys Console efter build og spillets log efter et klik. Under buil
 
 Tilføj et kald til `Debug.Log` med et genkendeligt mærke som første linje i metoden, så spillets log viser, om metoden overhovedet kørte.
 
-## Relaterede sider
+## Relaterede sider [#related]
 
 [Hændelser](events.md) viser de hændelser, spillet kalder ved navn, [Udvikling af et WASM-script](authoring.md) beskriver reglerne for scriptklasser, og [Kompileringsfejl og fejlfinding](errors-and-debugging.md) viser, hvor spillets log findes.

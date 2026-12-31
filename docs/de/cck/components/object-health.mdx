@@ -12,7 +12,7 @@ Object Health macht beliebige Objekte wie Schießziele, Kisten oder zerstörbare
 
 Object Health verwendet dieselben Werte für Lebenspunkte, Rüstung und Schild sowie dieselben Felder für Regeneration und Anzeige wie das [Combat System](combat-system) bei Spielern. Auch Schaden wird auf dieselbe Weise verarbeitet.
 
-## Lebenspunkte, Rüstung und Schild
+## Lebenspunkte, Rüstung und Schild [#health-armor-and-shield]
 
 | Name | Standardwert | Beschreibung |
 |------|--------------|--------------|
@@ -29,7 +29,7 @@ Object Health verwendet dieselben Werte für Lebenspunkte, Rüstung und Schild s
 
 Alle diese Werte haben den Typ `float`. Die Regeneration erfolgt nur, solange sich das Objekt nicht im Ausfallzustand befindet.
 
-## Anzeige von Schadenszahlen (UI)
+## Anzeige von Schadenszahlen (UI) [#damage-numbers-ui]
 
 Seit CCK 4.0.2 verfügbar.
 
@@ -41,7 +41,7 @@ Seit CCK 4.0.2 verfügbar.
 | `damageColor` | `Color` | Rot | Farbe für Schaden. |
 | `healingColor` | `Color` | Grün | Farbe für Heilung (negativer Schaden). |
 
-## Verhalten beim Ausfall
+## Verhalten beim Ausfall [#down-behaviour]
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
@@ -64,7 +64,7 @@ Seit CCK 4.0.2 verfügbar.
 Beim Ausfall selbst wird nur der Ausfallzustand gesetzt und `downEvent` ausgelöst. Alle weiteren Vorgänge erfolgen in `Respawn()`, das zunächst Lebenspunkte, Rüstung und Schild auf ihre Grundwerte zurücksetzt. Bei `Destroy` wird das GameObject anschließend zerstört, bei zeit-, runden- oder spielabhängigen Optionen an `respawnPoint` versetzt und bei `Manual` weder zerstört noch versetzt. Abschließend wird `respawnEvent` ausgelöst.
 :::
 
-## Ereignisse
+## Ereignisse [#events]
 
 | Name | Zeitpunkt |
 |------|-----------|
@@ -73,17 +73,17 @@ Beim Ausfall selbst wird nur der Ausfallzustand gesetzt und `downEvent` ausgelö
 
 Das zusätzliche Ereignis `damageReceivedEvent` wird bei jedem Schaden mit positivem Wert ausgelöst, erscheint jedoch nicht im Inspector. Wie bei allen Unity-Ereignissen werden die Aufrufe aller drei Ereignisse beim Laden des Inhalts geprüft (siehe [Zulässige Komponenten](/cck/allowed-components#unity-event-targets)).
 
-## Methoden
+## Methoden [#methods]
 
 | Name | Beschreibung |
 |------|--------------|
 | `Respawn()` | Führt den oben beschriebenen Respawn aus. Die Methode lässt sich über ein [CVR Interactable](cvr-interactable) oder ein UnityEvent aufrufen. |
 
-## Anzeige der Lebenspunkte und Tests
+## Anzeige der Lebenspunkte und Tests [#showing-health-and-testing]
 
 Bei einem Prop kann ein [CVR Parameter Stream](cvr-parameter-stream) auf dem GameObject von Object Health oder einem seiner untergeordneten GameObjects Current Health, Current Armor oder Current Shield in einen Animator-Parameter übertragen. Damit lässt sich ein Lebenspunktebalken ohne Skript steuern. In einer Welt außerhalb eines Props kann der Parameter-Stream keine Daten von Object Health auslesen. Im Build mit Skripting-Unterstützung können Lua-Skripte `currentHealth`, `currentArmor`, `currentShield` und `isDown` auslesen sowie `Respawn()`, `Down()` und `DealDamageManually(amount)` aufrufen. WASM-Skripte haben keinen Zugriff auf Object Health. Zum Testen lässt sich in den Spieleinstellungen auf der Registerkarte Experimental unter Runtime Gizmos die Option Enable Gizmos aktivieren. Ist der Gizmo-Typ Damage Raycaster aktiviert (Standard), erscheint bei jedem Treffer eine Schadenszahl, auch wenn Enable Damage Numbers deaktiviert ist (siehe [Werkzeuge für Tests und Leistungsanalyse](/cck/testing-and-performance#runtime-gizmos)).
 
-## Hinweise
+## Hinweise [#notes]
 
 Schaden durch [Damage](damage) erreicht das Objekt über Trigger-Kontakt oder Partikelkollisionen am Collider. Dazu muss sich ein Collider auf demselben GameObject wie Object Health befinden. Ein [CVR Damage Raycaster](cvr-damage-raycaster) trifft das Objekt ausschließlich über den ersten Collider dieses GameObjects. Ein [Gun Controller](gun-controller) im Modus Raycast berücksichtigt auch Collider auf untergeordneten Objekten.
 
@@ -91,6 +91,6 @@ Jeder Client verwaltet die Lebenspunkte des Objekts selbst und berechnet den Sch
 
 Vor Build 27800784 (2026-12-31) trat beim Start einer Object-Health-Komponente in einer Welt ein Fehler auf. Respawns in Abhängigkeit von Runden oder Spielen eines Game Instance Controllers wurden dadurch nicht eingerichtet und Treffer eines CVR Damage Raycaster erreichten das Objekt nicht. Object Health in Props war davon nicht betroffen.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Für runden- und spielabhängige Respawn-Optionen wird ein [Game Instance Controller](game-instance-controller) benötigt.

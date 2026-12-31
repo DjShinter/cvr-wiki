@@ -20,7 +20,7 @@ sourceHash: "3dac43cd83bc"
 
 Добавьте в начало скриптов обе директивы, `using CVR;` и `using WasmScripting;`. При компиляции скрипта в Unity типы `Networking` и `SendType` находятся в пространстве имён `WasmScripting`, а при сборке через CCK в пространстве имён `CVR`. Поэтому полное имя типа в одном из случаев приведёт к ошибке.
 
-## Player
+## Player [#player]
 
 `CVR.Player` представляет одного из игроков в экземпляре мира, локального или удалённого.
 
@@ -44,7 +44,7 @@ sourceHash: "3dac43cd83bc"
 
 Метод `GetUserId()` учитывает решение игрока о разрешениях текущего мира, в том числе при вызове из скрипта предмета. В обработчике `OnWorldPermissionsChanged`, сразу после подтверждения запроса игроком, он ещё возвращает пустой идентификатор, поскольку игра применяет новое решение после вызова скриптов. Прочитайте идентификатор позже, например в следующем `Update`. См. [Разрешения мира](../world-permissions.md).
 
-## LocalPlayer
+## LocalPlayer [#localplayer]
 
 `CVR.LocalPlayer` представляет собой статический класс для игрока на данном компьютере. За движение и физику отвечает `LocalPlayer.CharacterController`, которому посвящена отдельная страница [LocalPlayer.CharacterController](character-controller.md).
 
@@ -58,7 +58,7 @@ sourceHash: "3dac43cd83bc"
 
 Метод `Respawn()` и каждый метод записи `CharacterController` действуют на игрока, на клиенте которого выполняется соответствующая строка кода. В предмете это каждый игрок, на клиенте которого работает его скрипт (по умолчанию разместивший предмет игрок и его друзья), поэтому вызов `LocalPlayer.Respawn()` в `Start` скрипта предмета приводит к возрождению всех этих игроков. В старых скриптах, где вызываются `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation`, `SetImmobilized` или `IgnoreCollision`, нужно использовать соответствующие методы `LocalPlayer.CharacterController`.
 
-## Avatar
+## Avatar [#avatar]
 
 `CVR.Avatar` представляет загруженный аватар в экземпляре мира. В Unity тоже есть класс `Avatar`, поэтому в скрипте с обеими директивами `using CVR;` и `using UnityEngine;` указывайте `CVR.Avatar`, иначе сборка завершится ошибкой CS0104.
 
@@ -75,7 +75,7 @@ sourceHash: "3dac43cd83bc"
 | `LayerMask GetCollisionExcludeLayers()` | Последняя маска, заданная через этот API | Везде | `0`, пока маска не задана. Метод не считывает настройки коллайдеров |
 | `void ResetCollisionExcludeLayers()` | Очищает набор исключаемых слоёв всех коллайдеров аватара | Мир, предмет | Полностью убирает исключения, без восстановления настроек загруженного аватара |
 
-## AvatarPoint
+## AvatarPoint [#avatarpoint]
 
 `CVR.AvatarPoint` представляет отслеживаемую точку на аватаре игрока. Её можно получить через `Player.GetViewPoint()` или `Player.GetVoicePoint()`. Все члены этого типа работают в скриптах миров, предметов и аватаров, поскольку для них нет проверок доступа.
 
@@ -100,7 +100,7 @@ sourceHash: "3dac43cd83bc"
 
 Замещающая фигура локального игрока, отображаемая при загрузке аватара, после ошибки загрузки или блокировки, а также его Lookalike при предварительном просмотре устроены как обычный аватар. Точки локального игрока и результат `GetPointTransform()` соответствуют этой модели. Transform точек находятся за пределами собственного контента скрипта, поэтому доступны только для чтения.
 
-## Prop
+## Prop [#prop]
 
 `CVR.Prop` представляет предмет, размещённый в экземпляре мира.
 
@@ -147,7 +147,7 @@ public partial class TimedProp : WasmBehaviour
 }
 ```
 
-## Portal
+## Portal [#portal]
 
 `CVR.Portal` представляет портал в экземпляре мира. Скрипт получает порталы в обработчиках `OnPortalCreated(Portal portal)` и `OnPortalDestroyed(Portal portal)`, см. [События](../events.md).
 
@@ -164,7 +164,7 @@ public partial class TimedProp : WasmBehaviour
 
 В отличие от других типов, ссылка на `Portal` при сравнении никогда не равна `null` после закрытия портала. Используйте проверку `portal.RootObject == null`.
 
-## Networking
+## Networking [#networking]
 
 `Networking` позволяет передавать байты между копиями скрипта на разных клиентах. На странице [Сетевой обмен](../networking.md) описаны доставка сообщений, лимиты и схемы управления общим состоянием.
 
@@ -182,7 +182,7 @@ public partial class TimedProp : WasmBehaviour
 
 Сообщение длиной больше 8113 байт или сообщение, после добавления которого размер очереди превысил бы 262144 байта, отбрасывается без ошибки. То же самое происходит со всеми сообщениями, отправленными в отсутствие подключения клиента. Тип `SendType` содержит значения `Unreliable`, `UnreliableSequenced` и `Reliable`. В текущей сборке игры сообщения с `UnreliableSequenced` отправляются так же, как с `Unreliable`. При `loopback: true` локальный обработчик `OnReceiveMessage` тоже вызывается сразу, без передачи по сети, с локальным игроком в качестве отправителя.
 
-## WasmUtils
+## WasmUtils [#wasmutils]
 
 `WasmScripting.WasmUtils` позволяет получить сведения о самом скрипте и об объектах. Ни один из его членов не выполняет проверку доступа.
 
@@ -196,7 +196,7 @@ public partial class TimedProp : WasmBehaviour
 
 `WasmScripting.ProxyExtensions` добавляет метод `bool IsDestroyed(this object obj)`, который возвращает true, когда объект перестаёт существовать. Это та же проверка, что и `obj == null`. Возможность добавить компонент собственного класса `WasmBehaviour` через `GameObject.AddComponent<T>()` видна в API, но в текущей сборке игры такой вызов выбрасывает исключение (см. [Недоступный API](not-exposed.md#in-the-module-but-not-callable)). Вызов `CVR.CVRUtils.CrashVM()` работает в игре: он останавливает все скрипты мира или данной копии предмета либо аватара на локальном клиенте до повторной загрузки контента. Метод есть только в API для сборки, поэтому поместите вызов внутрь условия `#if CVR_SCRIPTING_ENVIRONMENT`, иначе компиляция в Unity завершится ошибкой (см. [Ограничения](../limits.md#what-a-call-that-runs-over-does)).
 
-## World
+## World [#world]
 
 `CVR.World` предназначен для получения сведений о текущем мире. Все три члена доступны только скриптам миров, но ни один из них в текущей сборке игры не реализован. При вызове скрипт получает исключение `WasmRemoteException` с сообщением "The method or operation is not implemented." Конструкция `catch (NotImplementedException)` такое исключение не перехватит. Перехватывайте `Exception`.
 
@@ -206,7 +206,7 @@ public partial class TimedProp : WasmBehaviour
 | `string Name { get; }` | Имя мира |
 | `string ContentId { get; }` | Идентификатор контента мира |
 
-## WorldSettings
+## WorldSettings [#worldsettings]
 
 `CVR.WorldSettings` позволяет скрывать предметы или других игроков для локального игрока. Оба члена работают только в скриптах миров. В предметах и аватарах вызовы ничего не делают. На странице [Настройки мира](world-settings.md) описано, что при этом видит игрок.
 
@@ -215,7 +215,7 @@ public partial class TimedProp : WasmBehaviour
 | `static void SetPropVisibility(bool visibility)` | При `false` удаляет предметы локального игрока, скрывает все чужие предметы и запрещает размещение предметов на локальном клиенте |
 | `static void SetPlayerVisibility(bool visibility)` | При `false` скрывает всех остальных игроков на локальном клиенте |
 
-## WorldPermissions
+## WorldPermissions [#worldpermissions]
 
 `WasmScripting.WorldPermissions` запрашивает у игрока разрешение на доступ к идентификаторам пользователей и файловому хранилищу. Запрос возможен только из скриптов миров. На странице [Разрешения мира](../world-permissions.md) показано окно запроса разрешений и описано, где сохраняются решения игрока.
 
@@ -232,7 +232,7 @@ public partial class TimedProp : WasmBehaviour
 
 Ответ игрока поступает в `void OnWorldPermissionsChanged(WorldPermissions permissions)`. Этот обработчик вызывается у всех компонентов WASM мира, включённых и выключенных. Если аргумент не нужен, можно использовать `void OnWorldPermissionsChanged()`.
 
-## FileStorage
+## FileStorage [#filestorage]
 
 `WasmScripting.FileStorage` читает и записывает файлы текущего мира на компьютере игрока. Он работает только в скриптах миров. Пока игрок не разрешил доступ к файловому хранилищу, каждый вызов, кроме `GetTotalCapacity()`, выбрасывает исключение с сообщением `File Storage API is currently not permitted.` На странице [Файловое хранилище](../file-storage.md) описаны имена файлов, квоты и ошибки.
 

@@ -8,13 +8,13 @@ sourceHash: "0eeb88ef122b"
 
 In dit idle-spel groeit de voorraad grondstoffen met `perSecond` per seconde, ook wanneer de speler niet in de wereld is. Zodra de speler terugkeert, berekent het script de offline voortgang aan de hand van een opgeslagen Unix-tijdstempel in milliseconden. Het script gebruikt `BufferWriter` en `BufferReader` voor een compact binair opslagbestand via `FileStorage`. Daarvoor is het wereldrecht `FileStorageApiAllowed` nodig en in de huidige build ook `FileStorageReadRawFiles`. Het voorbeeld werkt alleen in werelden, omdat `FileStorage` en `WorldPermissions` uitsluitend daar beschikbaar zijn. In een prop hebben de aanroepen geen effect.
 
-## Scèneconfiguratie
+## Scèneconfiguratie [#scene-setup]
 
 1. Maak een Canvas in het wereldcoördinatenstelsel met twee labels van het type `TextMeshProUGUI`, één voor de grondstoffen en één voor statusmeldingen.
 2. Voeg de knoppen Save, Load en Reset toe. Koppel hun On Click () in die volgorde aan `OnSaveClicked`, `OnLoadClicked` en `OnResetClicked`.
 3. Voeg de component `Idle` toe aan een GameObject in de wereld, sleep de labels naar `Resource Label` en `Status Label` en stel de opbrengst per seconde in bij `Per Second`. Behoud dezelfde waarde voor `Save File Name` (standaard `idle-save.bin`), want bij een latere wijziging begint het spel met een nieuw opslagbestand.
 
-## Indeling van het opslagbestand
+## Indeling van het opslagbestand [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -24,7 +24,7 @@ In dit idle-spel groeit de voorraad grondstoffen met `perSecond` per seconde, oo
 
 Elk opslagbestand beslaat 17 bytes. Het script verzorgt zelf de binaire indeling, zodat slechts één bestandsbewerking nodig is voor het opslaan, `FileStorage.WriteFile(saveFileName, w.Span)`, en één voor het laden, `FileStorage.ReadFile`.
 
-## Offline voortgang
+## Offline voortgang [#offline-progress]
 
 Sla `(resources, lastTickUnixMs)` samen op, zodat ook het tijdstip van de opgeslagen voorraad bekend is. Bij het laden doorloopt het script de volgende stappen.
 
@@ -35,7 +35,7 @@ Sla `(resources, lastTickUnixMs)` samen op, zodat ook het tijdstip van de opgesl
 
 Daarna hoeft de `Update`-lus alleen de voortgang bij te houden terwijl de speler online is. De voorraad groeit dan in realtime vanaf de laatste update.
 
-## Tips en veelgemaakte fouten
+## Tips en veelgemaakte fouten [#tips-and-common-mistakes]
 
 Gebruik `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()` voor de werkelijke tijd. Deze methode geeft binnen scripts de actuele UTC-tijd. `Time.time` is hiervoor ongeschikt, omdat die klok vanaf het opstarten van het spel telt en geen rekening houdt met de afwezigheid van de speler.
 
@@ -45,17 +45,17 @@ Begin het opslagbestand met een versiebyte. Met die ene byte kunnen oudere opsla
 
 Voer elke bestandsbewerking alleen uit als `StorageReady()` beide rechten, `FileStorageApiAllowed` en `FileStorageReadRawFiles`, bevestigt. Zo blijft het spel bruikbaar in een nieuwe wereld of wanneer een speler toestemming weigert. Houd ook rekening met een ontbrekend bestand. Controleer bij een eerste bezoek met `FileExists` of er een opslagbestand bestaat en begin zo nodig met de beginwaarden. In de huidige build leidt `ReadFile` bij een ontbrekend bestand tot een uitzondering in plaats van een lege `CVRFile`. Het script vraagt toestemming zodra een van beide rechten ontbreekt, omdat de huidige build beide nodig heeft om een opslagbestand aan te maken (zie [Bestandsopslag](../../file-storage.md#differences-in-the-current-game-build)).
 
-## Testprocedure
+## Testprocedure [#test-it]
 
 1. Gebruik Build & Test in de builder van de CCK. Accepteer het toestemmingsverzoek met File Storage en Read User Files ingeschakeld en controleer of de voorraad groeit.
 2. Druk op Save, verlaat de wereld, wacht een minuut en keer terug. De voorraad bevat nu ook de opbrengst tijdens de afwezigheid.
 3. Druk op Reset om het opslagbestand te verwijderen. Verwijder het bestand `WasmPermissions.json` van de wereld om het toestemmingsverzoek opnieuw te zien, zoals beschreven in [05: Kladblok met bestandsopslag](../05-file-storage-notepad.md#where-the-note-is-saved).
 
-## Scriptvalidator
+## Scriptvalidator [#validator]
 
 Plak `Idle.cs` in de [scriptvalidator](../../validator.mdx) en selecteer de context **World**. Bij **Avatar** of **Prop** meldt de validator dat `FileStorage` en `WorldPermissions` alleen in werelden beschikbaar zijn.
 
-## Uitbreidingen
+## Uitbreidingen [#extending-it]
 
 | Uitbreiding | Aanpak |
 | --- | --- |
@@ -64,7 +64,7 @@ Plak `Idle.cs` in de [scriptvalidator](../../validator.mdx) en selecteer de cont
 | Upgrades die `perSecond` vermenigvuldigen | Bewaar de gekochte niveaus in een `int[]` en bereken de opbrengst per seconde opnieuw bij het laden. |
 | Ranglijst | Verstuur `resources` af en toe naar iedereen met `Networking.SendMessage` en zet bij elke stand de gebruikersnaam van de afzender via `GetUsername()`. |
 
-## Volledige broncode
+## Volledige broncode [#full-source]
 
 Het script is ook te downloaden via [/assets/examples/world/Idle.cs](/assets/examples/world/Idle.cs).
 
@@ -211,6 +211,6 @@ public partial class Idle : WasmBehaviour
 }
 ```
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 [Bestandsopslag](../../file-storage.md) beschrijft de opslag-API, [Wereldrechten](../../world-permissions.md) het verloop van het toestemmingsverzoek en [BufferReader en BufferWriter](../../api/buffer-reader-writer.md) de binaire indeling van gegevens.

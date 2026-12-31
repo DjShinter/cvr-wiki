@@ -8,7 +8,7 @@ sourceHash: "c3506eb6581b"
 
 In dit voorbeeld telt een knop in het wereldcoördinatenstelsel het aantal klikken. Een TextMeshPro-label toont het totaal. Het voorbeeld laat zien hoe een UI-knop of een andere UnityEvent een scriptmethode aanroept. Selecteer de methode in de lijst On Click van de knop. De methode moet `public` zijn en het attribuut `[ExternallyVisible]` hebben. Het voorbeeld is bedoeld voor een wereld, maar werkt ook in een prop.
 
-## Scèneconfiguratie
+## Scèneconfiguratie [#scene-setup]
 
 1. Maak in de wereld een `Canvas` aan met de rendermodus World Space.
 2. Voeg een `Button` (`UnityEngine.UI.Button`) en een `TextMeshProUGUI`-label toe als onderliggende objecten. Een tweede `Button` om de teller op nul te zetten is optioneel.
@@ -17,7 +17,7 @@ In dit voorbeeld telt een knop in het wereldcoördinatenstelsel het aantal klikk
 
 Het script bewaart geen referentie naar de knop. `UnityEngine.UI.Button` is niet beschikbaar voor scripts, waardoor het toevoegen van listeners via code niet mogelijk is. De koppeling wordt in de Inspector ingesteld.
 
-## Code
+## Code [#code]
 
 Dit script werkt in een wereld of prop.
 
@@ -73,7 +73,7 @@ public partial class ClickCounter : WasmBehaviour
 
 Het script is ook te downloaden als [/assets/examples/02_ClickCounter.cs](/assets/examples/02_ClickCounter.cs).
 
-## Aanroep van de methode bij een klik
+## Aanroep van de methode bij een klik [#how-the-click-reaches-your-method]
 
 Tijdens de build leidt de CCK alle UnityEvent-items die naar een script verwijzen om, zodat het spel de methode bij naam kan aanroepen. Voor elk verwerkt item verschijnt in de Unity-console een regel met `[RewireUnityEvents]`. In het spel voert een klik de methode uit zoals bij elke andere gebeurtenis.
 
@@ -87,17 +87,17 @@ Daarvoor gelden twee voorwaarden. De methode moet `public` zijn om in de keuzeli
 
 Een methode kan geen argument of één argument van het type `int`, `float`, `string`, `bool` of `UnityEngine.Object` ontvangen. Naast een vaste waarde die in het item is ingevuld, kan het argument ook afkomstig zijn van de gebeurtenis zelf, bijvoorbeeld de `float` van On Value Changed bij een `Slider` of de `string` van een invoerveld. [Gebeurtenissen](../events.md#calling-your-methods-from-unity-events) beschrijft alle regels.
 
-## Beschikbaarheid
+## Beschikbaarheid [#where-it-works]
 
 In een wereld maakt het label deel uit van de wereldscène, waardoor het script de tekst mag wijzigen. Bij een prop geldt hetzelfde zolang het label zich binnen de prop bevindt. Een wijziging van `text` op een label in andere content leidt tot een uitzondering die meldt dat het doelobject niet tot de eigen content behoort. Op een avatar leidt het wijzigen van het label in de huidige build van het spel tot een uitzondering ([Voorbeelden voor avatars](avatar/index.md)).
 
 Elke client houdt een eigen teller bij. Andere spelers zien de klikken van de lokale speler niet. [06: Gesynchroniseerde teller](06-networked-counter.md) deelt de tellerstand met andere spelers.
 
-## Test
+## Test [#test-it]
 
 Gebruik Build & Test in de CCK-builder. Klik in het spel met de laser of muis op de knop, controleer of de tellerstand in het label stijgt en druk daarna op de resetknop. Als een klik geen effect heeft, controleer dan of het item in On Click () nog naar `ClickCounter` verwijst en of de methode `[ExternallyVisible]` heeft. Zoek vervolgens in het logbestand van het spel ([Logbestanden van het spel](/logs/)) naar een uitzondering.
 
-## Mogelijke varianten
+## Mogelijke varianten [#things-to-try]
 
 Voeg een tweede `TextMeshProUGUI` toe om de verstreken tijd sinds de laatste klik te tonen. Bereken die aan de hand van `Time.time` in `Update`. Koppel On Value Changed (Single) van een `Slider` aan een nieuwe, als `public` gedeclareerde methode met het attribuut `[ExternallyVisible]` en de signatuur `void SetStep(float)`. Selecteer het dynamische item om de waarde van de schuifregelaar door te geven. Combineer dit voorbeeld met [05: Kladblok met bestandsopslag](05-file-storage-notepad.md) om de tellerstand tussen sessies te bewaren.
 

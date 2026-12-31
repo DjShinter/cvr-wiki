@@ -8,7 +8,7 @@ sourceHash: "a2be016b7f87"
 
 Bij het bouwen van een wereld, prop of avatar compileert de CCK alle bijbehorende scripts tot één WebAssembly-module. Het spel voert die module naast de content uit in een sandbox. Deze pagina beschrijft wat scripts onderling delen, waartoe ze toegang hebben, waarom objectreferenties iets anders werken dan in gewone Unity-code, hoelang een aanroep mag duren en hoe het spel met uitzonderingen omgaat.
 
-## Eén module per content
+## Eén module per content [#one-module-per-content]
 
 Elk geladen exemplaar van een wereld, prop of avatar krijgt een eigen actieve kopie van de module.
 
@@ -24,7 +24,7 @@ Het contentfilter Scripts van een speler bepaalt of de scripts van een avatar of
 
 Omdat elke client een eigen exemplaar uitvoert, draait `Start` eenmaal per client, verschillen willekeurige getallen per client en verandert een veld alleen op de client die de code uitvoert. Bepaal welke client de regie heeft (zie [Levenscyclus tijdens het uitvoeren](runtime-lifecycle.md#who-runs-your-code)) en gebruik [Netwerkcommunicatie](networking.md) om de overige clients te informeren.
 
-## Toegang vanuit scripts
+## Toegang vanuit scripts [#what-a-script-can-reach]
 
 Drie regels bepalen of een aanroep werkt.
 
@@ -34,7 +34,7 @@ Het eigenaarschap bepaalt welke objecten een script mag wijzigen. De meeste gett
 
 Avatarscripts vormen in de huidige spelbuild een bijzonder geval. Elk API-element met een eigenaarscontrole leidt in avatarscripts tot een uitzondering. Dat geldt voor vrijwel alle Unity-API-elementen. Zie [Avatarscripts](permissions.md#avatar-scripts).
 
-### Aanroepen voor wereldscripts
+### Aanroepen voor wereldscripts [#what-only-world-scripts-can-call]
 
 | Groep | API-elementen |
 | --- | --- |
@@ -48,7 +48,7 @@ Het toevoegen van een eigen script met `gameObject.AddComponent<MyScript>()` lei
 
 Een aanroep die alleen voor werelden beschikbaar is, geeft in een prop of avatar een standaardwaarde terug, zoals `0`, `false`, een nulvector of `null`. Als de aanroep een object teruggeeft, ontstaat een objectreferentie die niet `null` is, maar nergens bruikbaar naar verwijst. De eerste aanroep daarop mislukt of werkt op het verkeerde object. Sluit dergelijke aanroepen met `#if CVR_SCRIPTING_CONTEXT_WORLD` uit van prop- en avatarbuilds (zie [Ontwikkeling van WASM-scripts](authoring.md#compile-defines)), zodat controle van de retourwaarde niet nodig is.
 
-## Objectreferenties als handles
+## Objectreferenties als handles [#object-references-are-handles]
 
 Een `GameObject`, `Transform`, `Player` of ander spelobject wordt in het script vertegenwoordigd door een kleine handle waarmee het spel bij elke aanroep het object opzoekt. Dat heeft drie gevolgen.
 
@@ -90,13 +90,13 @@ public partial class LastPresser : WasmBehaviour
 }
 ```
 
-## Eén thread en één aanroep tegelijk
+## Eén thread en één aanroep tegelijk [#one-thread-one-call-at-a-time]
 
 Het spel roept de module vanuit de hoofdthread van Unity aan, steeds één aanroep tegelijk. De module heeft geen eigen threads. Een lock is overbodig en wachten binnen een aanroep is niet mogelijk. `StartCoroutine`, `Invoke` en `InvokeRepeating` bestaan niet en veroorzaken een compilatiefout. Een `async`-methode die bij een `await` moet wachten, kan later niet worden hervat, omdat het spel de module alleen uitvoert wanneer het een gebeurtenis verstuurt. Verdeel het werk via `Update` over meerdere frames met eigen timers.
 
 Elke gebonden aanroep controleert of deze op de hoofdthread draait. Zo niet, dan volgt een `InvalidOperationException` met de melding `<member> must be called from the main thread.` Bij gewone gebeurtenisafhandeling komt deze melding niet voor.
 
-## Tijdsbudget
+## Tijdsbudget [#the-time-budget]
 
 Elke aanroep van de module, zoals één `Update` voor alle scripts of één triggergebeurtenis, heeft een tijdslimiet. Die limiet is afhankelijk van een budget dat in de loop van de tijd wordt aangevuld.
 
@@ -111,7 +111,7 @@ Een wereldscript kan daardoor gemiddeld 20% van de werkelijke tijd gebruiken en 
 
 Wanneer een aanroep de limiet overschrijdt, breekt het spel de uitvoering onmiddellijk af. Vanaf dat punt wordt niets meer uitgevoerd, ook geen `catch` of `finally`. Scripts die tijdens die aanroep nog niet aan de beurt waren, worden overgeslagen. Het spel registreert een `TrapException` in het logbestand en blijft gebeurtenissen versturen, maar een module die midden in de uitvoering van de code is gestopt, herstelt zich niet. Elke volgende aanroep van die content mislukt direct met opnieuw een `TrapException`, zodat geen van de scripts meer draait totdat de content opnieuw is geladen. Behandel de limiet als een harde bovengrens, want de gevolgen beperken zich niet tot één overgeslagen frame. Als de limiet wordt bereikt terwijl het spel de scripts aanmaakt en de waarden uit de Inspector toepast, stopt het spel ook met het versturen van gebeurtenissen (zie hieronder).
 
-## Uitzonderingen in scripts
+## Uitzonderingen in scripts [#when-your-script-throws]
 
 Het gevolg van een niet-afgevangen uitzondering hangt af van de plaats waar die optreedt.
 
@@ -152,10 +152,10 @@ public partial class SafeCall : WasmBehaviour
 
 Roep `CVR.CVRUtils.CrashVM()` aan om de eigen module bewust te stoppen. Het spel registreert `Purposely crashing the WasmVM.` in het logbestand en verstuurt geen gebeurtenissen meer naar die content. De klasse bestaat alleen in de module en niet in de Unity-editor. Plaats de aanroep daarom binnen `#if CVR_SCRIPTING_ENVIRONMENT`.
 
-## Reflectie uitgeschakeld
+## Reflectie uitgeschakeld [#reflection-is-off]
 
 De CCK bouwt de module standaard zonder reflectiemetadata, zodat deze klein blijft. Code die tijdens het uitvoeren op naam naar typen of API-elementen zoekt, zoals `Type.GetType`, `GetMethod` of `Activator.CreateInstance`, werkt niet. Gebruik een `switch` of een tabel met delegates, of schakel Enable Reflection in de projectdescriptor in. Houd in dat laatste geval rekening met een veel grotere module (zie [Buildproces](build-pipeline.md#project-descriptor)).
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 [Levenscyclus tijdens het uitvoeren](runtime-lifecycle.md) behandelt wanneer elk deel van het script draait, [Toegang tot objecten vanuit scripts](permissions.md) beschrijft de regels voor eigenaarschap, [Gebeurtenissen](events.md) bevat alle gebeurtenissen die scripts kunnen ontvangen en [Limieten](limits.md) geeft de grenzen voor uitvoeringstijd, opslag en netwerkcommunicatie.

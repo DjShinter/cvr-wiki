@@ -8,7 +8,7 @@ sourceHash: "7af89165bcaf"
 
 Tumatanggap ng event ang script kapag may method ito na tumutugma sa pangalan at signature ng event, gaya ng pagtawag ng Unity sa `Update` ng isang `MonoBehaviour`. Nakalista sa pahinang ito ang lahat ng event na ipinapadala ng laro, kung kailan at saan tinatawag ang bawat isa, at ang mga event ng Unity na nako-compile pero hindi tumatakbo sa ChilloutVR.
 
-## Pagtanggap ng mga event sa script
+## Pagtanggap ng mga event sa script [#how-your-script-receives-events]
 
 Sumulat ng instance method na may eksaktong pangalan at mga parameter mula sa mga talahanayan sa ibaba. Puwedeng `private` ang method. Huwag lagyan ng `override` dahil hindi ito mako-compile. Nako-compile rin ang method na tama ang pangalan pero iba ang mga type ng parameter, subalit mabibigo ang tawag sa runtime at may lalabas na error sa log, kaya kopyahin nang eksakto ang mga signature.
 
@@ -16,7 +16,7 @@ Puwedeng nasa base class ang mga method ng event na ginagamit ng ilang script. G
 
 Hindi ipinapasa sa network ang mga event. Tinatawag ng bawat client ang mga ito para sa sariling kopya ng content, at nakasaad sa mga talahanayan kung sa aling mga client tinatawag ang bawat event. Maliban kung may ibang nakasaad, tinatawag ang bawat event sa mga script ng world, prop at avatar, pero hindi matatawagan ng mga script ng avatar ang karamihan sa API mula sa loob ng mga event (tingnan ang [Mga script ng avatar](permissions.md#avatar-scripts)). Nilalaktawan ng laro ang mga event na hindi idineklara ng anumang script sa content, maliban sa isang sitwasyon. Habang may kahit isang naka-enable na script sa content, tumatawag ang laro sa module para sa `Update`, `LateUpdate`, `FixedUpdate` at tatlong `Post` event kahit walang script na nagdeklara sa mga ito.
 
-## Mga event ng lifecycle
+## Mga event ng lifecycle [#lifecycle-events]
 
 | Event | Signature | Kailan tinatawag |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Hindi ipinapasa sa network ang mga event. Tinatawag ng bawat client ang mga ito 
 
 Nasa [Lifecycle ng script](runtime-lifecycle.md) ang buong pagkakasunod-sunod at ang nangyayari kapag inaalis ang content. May halimbawa para sa dalawang event ng serialization sa [Serialization](serialization.md#running-code-around-serialization).
 
-## Mga event sa bawat frame
+## Mga event sa bawat frame [#frame-events]
 
 | Event | Signature | Kailan tinatawag |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ Nasa [Lifecycle ng script](runtime-lifecycle.md) ang buong pagkakasunod-sunod at
 
 Natatanggap ng bawat naka-enable na script sa active na object ang mga event sa bawat frame, sa lahat ng client.
 
-## Mga event ng physics
+## Mga event ng physics [#physics-events]
 
 Ipinapadala ng Unity ang mga event na ito sa mga script ng GameObject na may collider, o ng GameObject na may `Rigidbody` na kinabibilangan ng collider. Gaya sa Unity, natatanggap din ang mga ito ng mga naka-disable na script.
 
@@ -66,7 +66,7 @@ Ipinapadala ng Unity ang mga event na ito sa mga script ng GameObject na may col
 
 Kapag dumikit sa collider ng object na may script ang collider ng manlalaro o anumang collider sa loob ng prop, ang ipinapadala ng laro ay ang mga [event ng manlalaro](#player-events) o [event ng prop](#prop-events) sa ibaba. Hindi tinatawag para rito ang `OnTriggerEnter` o `OnCollisionEnter`.
 
-## Mga event ng pag-render
+## Mga event ng pag-render [#rendering-events]
 
 | Event | Signature | Tinatawag sa kasalukuyang build ng laro |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ Kapag dumikit sa collider ng object na may script ang collider ng manlalaro o an
 
 Tumatakbo nang isang beses kada camera ang mga event ng pag-render, at maaaring mag-render ang ilang camera sa iisang frame (mga salamin, portable na camera), kaya limitahan ang ginagawa ng mga method na ito.
 
-## Mga event ng animation, audio at transform
+## Mga event ng animation, audio at transform [#animation-audio-and-transform-events]
 
 | Event | Signature | Tinatawag sa kasalukuyang build ng laro |
 | --- | --- | --- |
@@ -89,11 +89,11 @@ Tumatakbo nang isang beses kada camera ang mga event ng pag-render, at maaaring 
 | `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` | Hindi kailanman. |
 | `OnTransformParentChanged` | `void OnTransformParentChanged()` | Hindi kailanman. |
 
-## Mga event ng mouse
+## Mga event ng mouse [#mouse-events]
 
 Nako-compile ang `OnMouseEnter`, `OnMouseOver`, `OnMouseExit`, `OnMouseDown`, `OnMouseUp`, `OnMouseUpAsButton` at `OnMouseDrag` pero hindi kailanman tinatawag sa anumang uri ng content, sa desktop man o VR. Upang tumugon sa pag-click, gumamit ng `Button` sa UI o CVR Interactable na tumatawag sa method ng script (tingnan ang [Pagtawag sa mga Script mula sa UnityEvent](unity-events-rewiring.md)), o basahin ang `CVRInput` at mag-raycast mula sa script (tingnan ang [Gabay sa pag-script para sa prop](prop-scripting.md#raycasting-from-a-prop)).
 
-## Mga event ng manlalaro
+## Mga event ng manlalaro [#player-events]
 
 | Event | Signature | Kailan tinatawag |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ Nako-compile ang `OnMouseEnter`, `OnMouseOver`, `OnMouseExit`, `OnMouseDown`, `O
 
 Natatanggap ng bawat naka-enable na script na nagdeklara sa mga ito ang unang tatlong event. Ang mga event ng trigger at collision ay ipinapadala lamang sa script ng GameObject na nadikitan, at walang impormasyon kung alin sa mga collider nito ang nadikitan. Ilagay ang bawat zone sa sariling GameObject kung kailangang matukoy ang pinagkaiba ng mga ito. Posibleng nakaalis na ang manlalarong tinutukoy ng natanggap na `Player` bago pa ito magamit, kaya simulan ang handler sa `if (player == null) return;`.
 
-## Mga event ng prop
+## Mga event ng prop [#prop-events]
 
 | Event | Signature | Kailan tinatawag |
 | --- | --- | --- |
@@ -162,14 +162,14 @@ public partial class TriggerZone : WasmBehaviour
 }
 ```
 
-## Mga event ng portal
+## Mga event ng portal [#portal-events]
 
 | Event | Signature | Kailan tinatawag |
 | --- | --- | --- |
 | `OnPortalCreated` | `void OnPortalCreated(Portal portal)` | Sa bawat client, kapag may lumabas na portal sa instance. |
 | `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` | Sa bawat client, kapag nagsara ang portal. |
 
-## May-ari ng instance at mga mensahe sa network
+## May-ari ng instance at mga mensahe sa network [#instance-owner-and-network-messages]
 
 | Event | Signature | Kailan tinatawag |
 | --- | --- | --- |
@@ -208,7 +208,7 @@ public partial class NetListener : WasmBehaviour
 
 Tinatawag ang delegate para sa bawat mensaheng natatanggap ng content, naka-enable man o hindi ang script na nag-subscribe. Tinatalakay sa [Networking](networking.md) ang pagpapadala, mga limitasyon at mga manlalarong sumali kalaunan.
 
-## Event ng mga pahintulot sa world
+## Event ng mga pahintulot sa world [#world-permissions-event]
 
 | Event | Signature | Kailan tinatawag |
 | --- | --- | --- |
@@ -235,11 +235,11 @@ public partial class PermissionsWatcher : WasmBehaviour
 }
 ```
 
-## Mga event na hindi kailanman tumatakbo
+## Mga event na hindi kailanman tumatakbo [#events-that-never-run]
 
 Walang ginagawa ang `OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` at `OnApplicationPause(bool)` sa `WasmBehaviour`, kaya walang epekto ang pagdeklara sa mga ito. Ang mga callback ng editor gaya ng `OnValidate`, `Reset` at `OnDrawGizmos` ay tumatakbo sa component sa Unity Editor, kung saan karaniwang component ang script, pero hindi kailanman sa laro.
 
-## Pagkakasunod ng pagpapatakbo
+## Pagkakasunod ng pagpapatakbo [#execution-order]
 
 Nako-compile ang `[DefaultExecutionOrder]`, pero wala itong epekto sa kasalukuyang CCK. Pare-pareho ang order na ibinibigay ng build sa bawat script, kaya walang maaasahang pagkakasunod-sunod ng pagpapatakbo ng mga script sa loob ng iisang event. Saklaw nito ang mga event sa bawat frame, mga `Post` event, `OnInputReady`, `OnInstanceOwnerChange` at mga event ng manlalaro, prop at portal na ipinapadala sa lahat ng script, pati ang `Awake`, `OnEnable`, `Start`, `OnDisable`, `OnDestroy` at mga event ng trigger at collision na tinatawag ng Unity sa bawat object. Wala ring itinatakdang pagkakasunod-sunod ng mga script kaugnay ng sariling mga system ng laro o ibang content. Kapag kailangang mauna ang isang script sa isa pa, ipatawag sa unang script ang pangalawa, o gawin ang pangalawang bahagi sa isang `Post` event, na tumatakbo pagkatapos matapos ng bawat script ang katumbas na phase. Sa world o prop na ito, ang manager mismo ang nagpapatakbo sa mga follower nito.
 
@@ -283,10 +283,10 @@ public partial class Follower : WasmBehaviour
 
 Kapag naglabas ng exception ang isang script sa isa sa mga event na ipinapadala sa lahat at hindi nito sinalo ang exception, hindi matatanggap ng mga script na hindi pa natatawag ang event para sa frame na iyon (tingnan ang [Pagpapatakbo ng mga script](architecture.md#when-your-script-throws)).
 
-## Pagtawag sa mga method mula sa mga event ng Unity
+## Pagtawag sa mga method mula sa mga event ng Unity [#calling-your-methods-from-unity-events]
 
 Sa world o prop, puwedeng tumawag sa method ng script ang `Button`, `Toggle` o `Slider` sa UI, o isang CVR Interactable, kapag ikinonekta ito sa Inspector. Kailangang `public` ang method, may `[ExternallyVisible]` at walang argument o may iisang argument na `int`, `float`, `string`, `bool` o `UnityEngine.Object`. Hindi ito direktang matatawagan ng mga animation event. Ipinaliliwanag sa [Pagtawag sa mga Script mula sa UnityEvent](unity-events-rewiring.md) ang pag-set up at ang dapat suriin kapag walang nangyayari sa pagtawag.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Nasa [Lifecycle ng script](runtime-lifecycle.md) ang pagkakasunod-sunod ng mga event mula sa pag-load hanggang sa pag-alis. Ipinaliliwanag sa [Mga bagay na maaaring ma-access ng script](permissions.md) kung bakit maaaring maglabas ng exception ang isang tawag sa loob ng event, at nasa [Performance](performance.md) ang mga paraan para hindi maging mabigat ang mga event sa bawat frame.

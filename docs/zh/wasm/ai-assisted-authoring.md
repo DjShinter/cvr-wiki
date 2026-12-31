@@ -9,11 +9,11 @@ AI 助手可以编写 CVR WASM 脚本，但必须事先告知助手沙箱允许�
 
 CVR WASM 脚本是提前编译为 WebAssembly 模块的 C# 代码，由游戏在沙箱中运行。脚本可调用的 API 范围有限，且有明确的定义。AI 助手往往认为完整的 .NET 库和 Unity API 都可使用，因而生成一些能在普通 C# 项目中编译，但无法通过 CCK 构建或运行时没有任何效果的代码。
 
-## 原始文档的获取方式
+## 原始文档的获取方式 [#give-the-assistant-the-raw-pages]
 
 网页读取工具常常只返回渲染后页面的摘要，省略其中的代码块。因此，应让助手读取 Markdown 版本。在任意页面地址后加上 `.md`（例如 https://cvr.wiki/wasm/api/cvr-input.md），也可提供 https://cvr.wiki/wasm/llms-full.txt 和 https://cvr.wiki/wasm/api/llms-full.txt 获取整个章节，或使用 https://cvr.wiki/llms.txt 获取页面索引。编写道具脚本时，[道具脚本指南](prop-scripting.md)（https://cvr.wiki/wasm/prop-scripting.md）是最简明且准确的参考，其中列出了 Physics、Camera、Input 和 CVR API 各成员的可用性，并给出了可用的射线检测写法。
 
-## AI 编写代码前必须了解的规则
+## AI 编写代码前必须了解的规则 [#what-the-ai-must-understand-before-it-writes-a-line]
 
 将以下内容粘贴到系统提示词中，例如 Claude 的项目指令、Gemini 的 Gem 上下文、ChatGPT 的自定义指令或 Ollama Modelfile 中的 `SYSTEM`。
 
@@ -155,13 +155,13 @@ not work in game, ask for Player.log (or Player-prev.log if they restarted)
 and follow https://cvr.wiki/wasm/errors-and-debugging.md to read it.
 ```
 
-## CVR 专用绑定范围（快照）
+## CVR 专用绑定范围（快照） [#cvr-specific-binding-surface-snapshot]
 
 > 此快照适用于 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86），每次 CCK 更新后都应重新核对。[绑定列表](/wasm/api/bindings-surface/)列出了 Unity 的绑定，并标明仅限世界的类型。
 
 大部分 API 都来自 Unity。Camera、Mesh、Animator、NavMeshAgent、RectTransform、AudioSource、Material、Texture2D 等类型的行为均符合 Unity 文档的说明，但仅限世界的成员在道具及 avatar 中没有效果。下面这些类由 CVR 添加，因此无法在 Unity 文档中查到。其他 API 则应让 AI 工具以 Unity 文档为准。各表简要列出可用的成员、参数和返回值。各 API 的专门页面有详细说明，在编写较复杂的代码前，应先让 AI 阅读对应页面。
 
-### `WasmScripting` 命名空间：脚本行为基类和运行时服务
+### `WasmScripting` 命名空间：脚本行为基类和运行时服务 [#wasmscripting-namespace-base-behaviour-and-runtime-services]
 
 `WasmBehaviour` 是脚本继承的基类。
 
@@ -213,7 +213,7 @@ and follow https://cvr.wiki/wasm/errors-and-debugging.md to read it.
 | `GetScopeContext` | `(UnityEngine.Object unityObject) → CVRScriptScopeContext`（Self / ExternalContent / None） |
 | `GetOwnerContext` | `() → CVRScriptOwnerContext`（世界为 `Any`，道具在生成者客户端为 `Self`，其他客户端为 `Other`，avatar 在当前游戏版本中为 `None`） |
 
-### `CVR` 命名空间：游戏 API
+### `CVR` 命名空间：游戏 API [#cvr-namespace-game-side-surface]
 
 `Networking` 是运行同一内容的客户端之间的消息总线。在游戏中，它与 `SendType` 均位于 `CVR` 命名空间中，而 Unity 编译时使用的 CCK API 版本仍将它们放在 `WasmScripting` 中，因此应同时写上两条 `using` 语句。世界、道具及 avatar 脚本均可使用此接口，但佩戴者客户端中的 avatar 副本无法向其他客户端中的副本发送消息（见[网络通信](/wasm/networking/#avatar-scripts)）。
 
@@ -327,7 +327,7 @@ and follow https://cvr.wiki/wasm/errors-and-debugging.md to read it.
 
 `CVRCamera`、`CVRPlayerCamera` 和 `CVRPortableCamera` 仅存在于 Unity 编译时使用的 CCK API 版本中。WASM 脚本构建所用的 API 不包含这些类型，因此引用它们的脚本能在 Unity 中编译，却无法通过 CCK 构建（错误为 `CS0246` 或 `CS0103`，或 `CS0234`（写成 `CVR.CVRCamera` 时））。应改用 `Camera.main` 和内容中的摄像机（详情见 [CVR 摄像机](/wasm/api/cvr-camera/)）。`CVRUtils.CrashVM()` 用于主动停止内容中的脚本，仅存在于 WASM 构建中，因此应将其放在 `#if CVR_SCRIPTING_ENVIRONMENT` 内。
 
-### `WasmScripting.ProxyExtensions`
+### `WasmScripting.ProxyExtensions` [#wasmscriptingproxyextensions]
 
 | 成员 | 签名 |
 |---|---|
@@ -335,7 +335,7 @@ and follow https://cvr.wiki/wasm/errors-and-debugging.md to read it.
 
 以上就是 CVR 专用 API 的全部绑定范围。如果 AI 尝试调用其他接口，该接口必须来自标准 UnityEngine 或上述标准 `WasmScripting` API，否则便是凭空编造的接口，AI 应拒绝生成此类调用。
 
-## 供 AI 查阅的文档地址
+## 供 AI 查阅的文档地址 [#urls-to-feed-the-ai-or-have-it-fetch]
 
 以下页面值得纳入 AI 助手的上下文。
 
@@ -358,7 +358,7 @@ and follow https://cvr.wiki/wasm/errors-and-debugging.md to read it.
 
 如果工具支持网页浏览，例如启用了 WebFetch 的 Claude、能检索外部资料的 Gemini 或支持网页浏览的 ChatGPT，应要求它读取上述网址，避免仅凭训练数据作答。
 
-## 各工具的配置与注意事项
+## 各工具的配置与注意事项 [#tool-specific-notes]
 
 | 工具 | 约束内容的设置位置 | 注意事项 |
 | --- | --- | --- |
@@ -367,7 +367,7 @@ and follow https://cvr.wiki/wasm/errors-and-debugging.md to read it.
 | ChatGPT (GPT-4o, o1, o3, 4.5) | 自定义指令或项目。 | 推理模型擅长规划消息标签表，可先要求模型写明传输格式，再编写代码。4o 足以应对单文件脚本，规模较大的设计宜先单独规划一轮。 |
 | Ollama 和本地模型 | Modelfile 中的 `SYSTEM`，尽量缩短内容，因为本地模型更容易丢失上下文。 | 除了极简单的脚本之外，尽量避免使用参数量低于约 80 亿的模型。将较大的任务分成规划 API 范围、编写代码和审查等阶段，使每个阶段都能在较小的上下文中完成。 |
 
-## 用户消息提示词模板
+## 用户消息提示词模板 [#a-user-message-prompt-template]
 
 ```text
 Goal: <one sentence>
@@ -392,7 +392,7 @@ Before writing, list the bindings (which APIs from /wasm/api/*) and events
 
 要求模型先列出计划使用的绑定，等待确认后再编写代码，可以及早发现大部分凭空编造的 API。
 
-## AI 生成脚本中的常见问题
+## AI 生成脚本中的常见问题 [#common-pitfalls-ai-assistants-fall-into]
 
 最常见的无报错故障是 Button 的目标方法漏加 `[ExternallyVisible]`。代码看起来正常，也能编译和上传，但点击按钮时没有任何反应。检查 AI 生成的代码中每个 `Button.onClick` 指向的方法，确认均标记了此特性。
 
@@ -406,7 +406,7 @@ Before writing, list the bindings (which APIs from /wasm/api/*) and events
 
 AI 助手还容易误以为 `[WasmSerialized]` 可以在方法调用之间保留运行时状态，或在两次访问之间保存状态。此特性只会将私有字段在编辑器中的值写入构建结果。运行时状态应保存在普通字段中，需要在下次访问时保留的数据则应通过 `FileStorage` 保存。
 
-## 发布前检查清单
+## 发布前检查清单 [#verification-checklist-before-you-ship]
 
 1. 确认类声明为 `public partial`，并继承 `WasmScripting.WasmBehaviour`。
 2. 确认 UnityEvent 持久化监听器指向的每个方法均声明为 `public`，并标记 `[ExternallyVisible]`，且 Inspector 中绑定的方法名与脚本中的名称完全一致。
@@ -418,7 +418,7 @@ AI 助手还容易误以为 `[WasmSerialized]` 可以在方法调用之间保留
 8. 确认脚本没有将自定义的 `WasmBehaviour` 类通过 `AddComponent<T>()` 添加到对象上，这种调用在当前游戏版本中会抛出异常。在 Unity 中预先将脚本挂到对应对象上，如果初始状态应为禁用，则取消勾选，由代码通过 `enabled = true` 启用。
 9. 确认已在游戏中测试。世界可用 Build & Test 测试，道具需上传并生成后测试（当前游戏版本中的 Build & Test 不会生成道具），涉及联网或仅所有者可执行的代码需上传内容并使用第二个客户端测试。仅在 Unity 的 Play Mode 下测试是不够的。
 
-## AI 辅助故障排查
+## AI 辅助故障排查 [#what-to-do-when-the-ai-is-stuck]
 
 将 CVR API 中对应类型的页面交给助手（例如 `CVR.Player`），其中列有确切签名。对于 Unity 成员，则提供对应的类型页面，页面会说明成员是否已绑定，并附有 Unity 文档链接。如果仍无法解决问题，让助手编写一个仅使用两三个待确认绑定的小型测试脚本，再上传测试。脚本越小，越容易迅速定位问题。
 
@@ -428,6 +428,6 @@ AI 助手还容易误以为 `[WasmSerialized]` 可以在方法调用之间保留
 
 如果某个工具始终无法解决问题，可换用另一个工具重新分析。Claude、Gemini 和 ChatGPT 容易忽略的问题各不相同，多一个独立的分析结果往往能帮助定位问题。
 
-## 另请参阅
+## 另请参阅 [#see-also]
 
 [快速入门](/wasm/quickstart/)介绍如何手动编写脚本，[脚本编写](/wasm/authoring/)涵盖整个脚本生命周期。[Unity 事件重新绑定](/wasm/unity-events-rewiring/)完整说明 `[ExternallyVisible]` 的作用，[权限](/wasm/permissions/)则介绍各类内容可以调用哪些接口和访问哪些对象。来自 VRChat 的创作者和 AI 助手均可查阅 [UdonSharp 对照表](/wasm/udonsharp-mapping/)，也可让 AI 参考[示例](/wasm/examples/)中的写法。

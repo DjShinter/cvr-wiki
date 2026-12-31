@@ -12,7 +12,7 @@ El Object Health permite que cualquier objeto, como un blanco de tiro, una caja 
 
 El Object Health cuenta con las mismas reservas de salud, armadura y escudo y los mismos campos de regeneración e interfaz que el [Combat System](combat-system) para los jugadores. También recibe daño de la misma manera.
 
-## Salud, armadura y escudo
+## Salud, armadura y escudo [#health-armor-and-shield]
 
 | Campo | Valor predeterminado | Descripción |
 |---|---|---|
@@ -29,7 +29,7 @@ El Object Health cuenta con las mismas reservas de salud, armadura y escudo y lo
 
 Todos estos valores son de tipo `float`. La regeneración solo actúa mientras el objeto no esté derribado.
 
-## Cifras de daño en la interfaz
+## Cifras de daño en la interfaz [#damage-numbers-ui]
 
 Disponibles desde la versión 4.0.2 del CCK.
 
@@ -41,7 +41,7 @@ Disponibles desde la versión 4.0.2 del CCK.
 | `damageColor` | `Color` | rojo | Color del daño. |
 | `healingColor` | `Color` | verde | Color de la curación (daño negativo). |
 
-## Comportamiento al quedar derribado
+## Comportamiento al quedar derribado [#down-behaviour]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
@@ -64,7 +64,7 @@ Disponibles desde la versión 4.0.2 del CCK.
 Cuando el objeto queda derribado, solo pasa al estado de derribado e invoca `downEvent`. El resto ocurre en `Respawn()`, que restaura la salud, la armadura y el escudo a sus valores base. A continuación, destruye el GameObject con `Destroy`, lo traslada a `respawnPoint` con las opciones de tiempo, ronda o partida, o prescinde de ambas acciones con `Manual`. Por último, invoca `respawnEvent`.
 :::
 
-## Eventos
+## Eventos [#events]
 
 | Evento | Condición de invocación |
 |---|---|
@@ -73,17 +73,17 @@ Cuando el objeto queda derribado, solo pasa al estado de derribado e invoca `dow
 
 También existe el evento `damageReceivedEvent`, que se invoca cada vez que el objeto recibe una cantidad positiva de daño, aunque el Inspector no lo muestra. Al cargar el contenido, el juego comprueba las llamadas de los tres eventos, como las de cualquier UnityEvent (véase [Componentes permitidos](/cck/allowed-components#unity-event-targets)).
 
-## Métodos
+## Métodos [#methods]
 
 | Método | Descripción |
 |---|---|
 | `Respawn()` | Hace reaparecer el objeto según el comportamiento descrito anteriormente. Se puede llamar desde un [CVR Interactable](cvr-interactable) o un UnityEvent. |
 
-## Visualización de la salud y pruebas
+## Visualización de la salud y pruebas [#showing-health-and-testing]
 
 En un prop, un [CVR Parameter Stream](cvr-parameter-stream) situado en el GameObject del Object Health o en uno de sus hijos puede transmitir Current Health, Current Armor o Current Shield a un parámetro del Animator. Así se puede controlar una barra de salud sin scripts. En un mundo, fuera de un prop, el flujo de parámetros no encuentra ningún Object Health del que leer los valores. En la versión con soporte para scripts, los scripts de Lua pueden leer `currentHealth`, `currentArmor`, `currentShield` e `isDown`, además de llamar a `Respawn()`, `Down()` y `DealDamageManually(amount)`. Los scripts de WASM no pueden acceder a Object Health. Para las pruebas, se activa Enable Gizmos en Runtime Gizmos, en la pestaña Experimental de los ajustes del juego. Con el tipo de gizmo Damage Raycaster activado (el valor predeterminado), cada impacto muestra una cifra de daño aunque Enable Damage Numbers esté desactivado (véase [Pruebas y rendimiento](/cck/testing-and-performance#runtime-gizmos)).
 
-## Notas
+## Notas [#notes]
 
 Los componentes [Damage](damage) afectan al objeto por contacto con un activador o por colisión de partículas con su colisionador, por lo que se necesita un colisionador en el mismo GameObject que Object Health. Un [CVR Damage Raycaster](cvr-damage-raycaster) solo alcanza el objeto a través del primer colisionador de ese GameObject. Un [Gun Controller](gun-controller) en modo Raycast también tiene en cuenta los colisionadores de los objetos hijos.
 
@@ -91,6 +91,6 @@ Cada cliente mantiene su propio valor de salud del objeto, calcula el daño seg�
 
 Antes de la versión con ID de compilación 27800784 (2026-12-31), un Object Health de un mundo producía un error al iniciarse. Las reapariciones asociadas a rondas o partidas de un Game Instance Controller no llegaban a configurarse y los impactos de CVR Damage Raycaster no alcanzaban el objeto. El problema no afectaba a Object Health en props.
 
-## Componentes relacionados
+## Componentes relacionados [#related]
 
 Las opciones de reaparición asociadas a rondas o partidas necesitan un [Game Instance Controller](game-instance-controller).

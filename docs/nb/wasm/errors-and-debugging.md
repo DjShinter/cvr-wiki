@@ -8,7 +8,7 @@ sourceHash: "a4d470851bbd"
 
 Feil i et WASM-skript kan vise seg på tre steder. Validatoren på cvr.wiki rapporterer koder fra C#-kompilatoren (`CS` og `WASM`) og ChilloutVR (`CVR`), Console i Unity viser hva som gikk galt da CCK bygde modulen, og spillets `Player.log` viser hva som skjer under kjøring. Rett først alle feilene i validatoren, og se deretter i Console etter byggefeil. Hvis skriptet kompilerer, men ikke virker, ta vare på `Player.log` før du starter spillet på nytt.
 
-## Feilkilder
+## Feilkilder [#where-errors-come-from]
 
 Et skript går gjennom tre kontroller på vei inn i spillet. Hver av dem rapporterer problemer på sitt sted.
 
@@ -20,7 +20,7 @@ Et skript går gjennom tre kontroller på vei inn i spillet. Hver av dem rapport
 
 Gå gjennom kontrollene i denne rekkefølgen. En `CS`- eller `WASM`-feil fra validatoren stopper også CCK-byggingen fordi begge bruker samme kompilering (med mindre du utelot et skript som de andre bruker, se `CS0246` nedenfor). Kontrollene for `CVR` er strengere enn byggekontrollen. Et kall som bare virker i verdener, lar seg bygge også i et skript som validatoren kontrollerer som propskript, men har da ingen virkning. Tilsvarende gir `System.IO.Path` meldingen `CVR0003` selv om byggingen lykkes. Et skript som lar seg bygge, kan fortsatt være uten virkning i spillet. Når de to første kontrollene er i orden, gjenstår spilloggen.
 
-## ChilloutVR-kontroller (CVR-koder)
+## ChilloutVR-kontroller (CVR-koder) [#chilloutvr-checks-cvr-ids]
 
 Validatoren rapporterer disse kodene med `source: "cvr"`. En kode har alltid samme betydning. I automatisk modus har hver kontroll den første alvorlighetsgraden som står i tabellen. Når du velger en innholdstype (`world`, `prop` eller `avatar`), får kontrollene av innholdstype (`CVR0101` til `CVR0104`) den andre alvorlighetsgraden.
 
@@ -54,7 +54,7 @@ Validatoren rapporterer disse kodene med `source: "cvr"`. En kode har alltid sam
 
 Verdien av `success` i svaret blir false så snart en kontrollmelding fra en av kildene har alvorlighetsgraden feil. CVR-kontrollene leser én fil om gangen. En type som er deklarert i et annet av skriptene dine, gir derfor `CVR0014` eller `CVR0015` med mindre du sender alle filene samlet i `files`.
 
-## Kompileringsfeil i C#
+## Kompileringsfeil i C# [#c-compiler-errors]
 
 Kontrollmeldingene fra `roslyn` kommer fra kompilering av skriptet med CCKs WASM-modul, og er dermed de samme som Unity viser under CCK-byggingen. Tabellen viser de vanligste feilene innholdsskapere møter, med faktiske meldinger fra validatoren og forklaring på hvorfor de oppstår i ChilloutVR.
 
@@ -73,7 +73,7 @@ Kontrollmeldingene fra `roslyn` kommer fra kompilering av skriptet med CCKs WASM
 
 Advarsler som `CS0169` (et felt brukes aldri) stopper ikke byggingen. `WASM0001` er den eneste koden kildekodegeneratoren i versjon 0.0.86 av CCKs WASM-modul definerer.
 
-## Byggefeil i Unity
+## Byggefeil i Unity [#build-errors-in-unity]
 
 Når du bygger eller laster opp innhold, samler CCK inn skriptene, installerer verktøykjeden ved behov og kjører `dotnet publish`. [Byggeprosessen for WASM](build-pipeline.md) beskriver trinnene og prosjektet som genereres. Her ser du hvilke meldinger som vises hvis noe går galt.
 
@@ -99,11 +99,11 @@ Under byggingen logger CCK også én linje med `[RewireUnityEvents]` for hvert v
 
 I CCKs testmodus kjører modulen i editoren og meldingene fra `Debug.Log` vises i Console i Unity. Det egner seg til raske kontroller, men bekreft resultatet i spillet. Eierskap og tilgangskontroller virker annerledes der, særlig for avatarskript ([Tillatelser og tilgangskontroll](permissions.md) forklarer hvorfor). Koden for fillagring i testmodus er også nyere enn den i spillet ([Fillagring](file-storage.md#differences-in-the-current-game-build)).
 
-## Feilsøking i spillet
+## Feilsøking i spillet [#runtime-debugging-in-the-game]
 
 Når innholdet er i spillet, går alle meldingene fra spillet og skriptet til Unitys spillerlogg. [Spillogger](/logs/) beskriver loggen generelt. Her dreier det seg om sporene WASM-skript etterlater i loggen.
 
-### Loggplassering
+### Loggplassering [#where-the-log-is]
 
 Gjeldende spillbuild skriver `Player.log` til Unitys mappe for varige data, som i ChilloutVR er mappen `ChilloutVR\ChilloutVR` under `AppData\LocalLow`. Spillets egne feilmeldinger oppgir filstien som `AppData\LocalLow\ChilloutVR\ChilloutVR\player.log`.
 
@@ -114,11 +114,11 @@ Gjeldende spillbuild skriver `Player.log` til Unitys mappe for varige data, som 
 
 Hver gang spillet starter, oppretter Unity en ny `Player.log` og gir den forrige loggen navnet `Player-prev.log`. Ta derfor vare på loggen før du starter spillet på nytt. Hvis du allerede har startet spillet på nytt én gang, ligger loggen for økten med feilen i `Player-prev.log`. Etter neste omstart er den borte.
 
-### Åpning av loggmappen
+### Åpning av loggmappen [#opening-the-logs-folder]
 
 Åpne Settings i hovedmenyen, velg kategorien Support og trykk på «Open Logs Folder». På Windows åpner dette Filutforsker med `Player.log` markert. Med Proton starter knappen Wines egen Explorer, som ikke nødvendigvis åpner skrivebordsmiljøets filbehandler. Da er det enklere å åpne mappen ovenfor direkte.
 
-### Loggformat
+### Loggformat [#what-the-log-looks-like]
 
 Linjene fra spillets egen loggfunksjon har et tidsstempel og navnet på metoden som rapporterte meldingen, for eksempel `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.` Linjene fra Unitys `Debug`-klasse har ikke tidsstempel og etterfølges ofte av noen linjer med stakkspor.
 
@@ -126,7 +126,7 @@ Linjene fra spillets egen loggfunksjon har et tidsstempel og navnet på metoden 
 
 Når spillet avviser et kall eller kallet feiler, logger spillet en linje med `threw ... dispatching to the wasm module to handle.` og sender unntaket videre til skriptet. [Unntak i skriptet](#exceptions-in-your-script) viser hvordan dette ser ut, og hvordan du fanger opp unntaket.
 
-### Unntak i skriptet
+### Unntak i skriptet [#exceptions-in-your-script]
 
 Når spillet avviser et Unity- eller CVR-kall eller kallet feiler, får loggen en linje med navnet på kallet og unntakstypen, etterfulgt av selve unntaket. Navnet er spillets interne navn på kallet du gjorde. `FileStorage_fn_FileExists_1` tilsvarer `FileStorage.FileExists`, og `Transform_set_position_1` tilsvarer setteren til `transform.position`.
 
@@ -176,7 +176,7 @@ En Debug-build er også nyttig når et unntak ikke fanges opp. Feilmeldingen i l
 
 Hvis ingen del av koden din fanger opp et unntak, fanger kjøremiljøet det opp på slutten av hendelsen og logger det som en feil. Innholdet kjører videre. For hendelser som inntreffer for hvert bilde, rammer dette også andre skriptkomponenter. Alle aktiverte skriptkomponenter mottar `Update` (og på samme måte `LateUpdate`, `FixedUpdate` og hendelsene etter hver fase) i én gjennomgang, etter hverandre i en rekkefølge du ikke kan styre (se [Kjørerekkefølge](events.md#execution-order)). Et unntak i én komponent avslutter dermed gjennomgangen, og komponentene som ennå ikke har fått sin tur, går glipp av hendelsen for dette bildet. Fang opp unntak i kode som kaller spillet for hvert bilde. Det finnes to unntak fra denne håndteringen. Kjøremiljøet fanger ikke opp unntak fra `OnWorldPermissionsChanged`, så hendelsen stopper ved skriptet som kastet unntaket, og loggen viser `TrapException` i stedet for unntaket ditt (se [Verdenstillatelser](world-permissions.md#when-your-script-learns-the-answer)). Et unntak fra `OnAfterDeserialize`, en konstruktør eller en feltinitialisator stopper hele modulen (se [Kjøring av skript](architecture.md#when-your-script-throws)).
 
-### Logglinjer for feilsøking
+### Logglinjer for feilsøking [#log-lines-to-search-for]
 
 | Søketekst | Betydning | Tiltak |
 | --- | --- | --- |
@@ -203,7 +203,7 @@ Hvis ingen del av koden din fanger opp et unntak, fanger kjøremiljøet det opp 
 
 Noen feil etterlater ingen spor i loggen. Et kall til et API for verdener har ingen virkning i en prop eller avatar. En nettverksmelding på mer enn 8113 byte, eller som får køen til å overstige 256 KB, forkastes uten en logglinje. En metode uten `[ExternallyVisible]` blir aldri kalt fra en UnityEvent, og hvis spilleren ignorerer en forespørsel om tillatelse, rapporteres det ingen steder. I disse tilfellene må du basere feilsøkingen på validatoren og dine egne merkede meldinger fra `Debug.Log`.
 
-## Veiledning for AI-assistenter
+## Veiledning for AI-assistenter [#for-ai-assistants]
 
 Følg denne fremgangsmåten hver gang du som AI-assistent skriver ChilloutVR-skript for en bruker.
 
@@ -238,6 +238,6 @@ Also tell me:
 
 En vellykket kompilering bekrefter bare at skriptet lar seg bygge. Validatoren har ingen tilgang til scenen, koblingene i Inspector eller de andre spillerne. Påstå derfor ikke at skriptet virker bare fordi det kompilerer. Anbefal bare API-er du har funnet i bindingsoversikten eller validatoren. Siter de relevante logglinjene for brukeren i stedet for å gjengi hele loggen.
 
-## Relaterte sider
+## Relaterte sider [#related]
 
 [Skriptvalidatoren](validator.mdx) har en editor og tilhørende API-referanse. [Feilsøking](troubleshooting.md) grupperer vanlige feil etter symptom. [Byggeprosessen for WASM](build-pipeline.md) beskriver hvordan byggingen foregår. Reglene under kjøring som ligger bak loggmeldingene, er beskrevet under [Grenser](limits.md), [Tillatelser og tilgangskontroll](permissions.md), [Livssyklusen til skript](runtime-lifecycle.md) og [Nettverk](networking.md). [AI-assistert skriptskriving](ai-assisted-authoring.md) gir veiledning til AI-verktøy.

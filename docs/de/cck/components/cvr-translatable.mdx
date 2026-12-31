@@ -13,13 +13,13 @@ CVR Translatable enthält Sprachvarianten eines Textes, TextMeshPro-Textes, Audi
 Da das Spiel keine Freigaberegel für `CVRTranslatable` besitzt, entfernt es die Komponente beim Laden von Avataren, Props und Welten. Texte, Audioclips und Objekte bleiben damit so erhalten, wie sie im Editor eingestellt wurden. Die Komponente ist noch im CCK-Menü vorhanden und nicht als veraltet gekennzeichnet, hat aber im aktuellen Spiel-Build keine Wirkung.
 :::
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Beschreibung |
 |---|---|---|
 | `Translatables` | `List<ObjectTranslatable_t>` | Ein Eintrag pro zu übersetzendem Ziel. |
 
-### ObjectTranslatable_t
+### ObjectTranslatable_t [#objecttranslatable_t]
 
 | Name | Typ | Standardwert | Beschreibung |
 |---|---|---|---|
@@ -32,7 +32,7 @@ Da das Spiel keine Freigaberegel für `CVRTranslatable` besitzt, entfernt es die
 
 Der Typ `TextMeshPro` und das Feld `TmpText` existieren im CCK nur, wenn das Präprozessorsymbol `CCK_ADDIN_TRANSLATABLE_TMP` definiert ist.
 
-### Translation_t
+### Translation_t [#translation_t]
 
 | Name | Typ | Standardwert | Beschreibung |
 |---|---|---|---|

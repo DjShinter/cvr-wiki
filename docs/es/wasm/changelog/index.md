@@ -98,11 +98,11 @@ Estas versiones del cliente de la rama `feature_wasm` se anunciaron sin un nuevo
 
 Estas versiones del cliente de la rama `public-scripting` se publicaron sin un nuevo paquete del CCK ni un anuncio del equipo de desarrollo. Por ello, cada entrada describe los cambios observados en la versión del juego.
 
-### 2026-12-31
+### 2026-12-31 [#2026-12-31]
 
 Compilación 27800895, compatible con el CCK 4.0.3-Preview.2-WASM. Sin cambios en los enlaces de la API. El filtro de contenido Scripts elimina ahora los scripts de WASM de avatares y props en los clientes que aplican dicho filtro, y los métodos de lectura de los puntos del avatar siguen el Lookalike de un jugador remoto. Véanse las [versiones 4.0.3](./4-0-3.md#game-build-27800895).
 
-### 2026-12-20
+### 2026-12-20 [#2026-12-20]
 
 Compilación 27542724, compatible con el CCK 4.0.3-Preview.2-WASM. `AudioSource.SetSpatializerFloat` deja de estar disponible y solo se permite modificar `priority` y `spatialize` desde mundos. Véanse las [versiones 4.0.3](./4-0-3.md#game-build-27542724).
 

@@ -8,7 +8,7 @@ sourceHash: "0defd506ec88"
 
 Denne notisblokken lagrer tekst på spillerens datamaskin mellom besøk i verdenen. Spilleren skriver i et `TMP_InputField`. Knappene Save, Load og Clear lagrer teksten i en fil via `FileStorage`, leser den tilbake og sletter filen. Ved første innlasting ber skriptet spilleren om tillatelse til fillagring med en lagringskvote på 64 KB. Hvis spilleren avslår, fortsetter skriptet å fungere og viser en statusmelding. Fillagring er bare tilgjengelig i verdener.
 
-## Sceneoppsett
+## Sceneoppsett [#scene-setup]
 
 1. Opprett et `Canvas` i verdenskoordinater i verdenen.
 2. Legg til et underordnet objekt med et `TMP_InputField` for tekstinntasting. Feltet kan ha flere linjer.
@@ -18,7 +18,7 @@ Denne notisblokken lagrer tekst på spillerens datamaskin mellom besøk i verden
 6. Legg til en oppføring i listen On Value Changed (String) på inndatafeltet med `Notepad` som mål. Velg `OnTextChanged` fra den dynamiske delen øverst, slik at feltet sender gjeldende tekst ved hvert tastetrykk.
 7. Velg henholdsvis `OnSaveClicked`, `OnLoadClicked` og `OnClearClicked` i listen On Click () på hver knapp.
 
-## Kode
+## Kode [#code]
 
 Skriptet er beregnet på verdener.
 
@@ -172,13 +172,13 @@ Du kan også laste ned skriptet som [/assets/examples/05_Notepad.cs](/assets/exa
 
 Skript har tilgang til `TMP_InputField`, inkludert `text` og `SetTextWithoutNotify`. Når skriptet laster inn tekst eller tømmer feltet, bruker det `SetTextWithoutNotify` slik at skrivingen til feltet ikke utløser On Value Changed og dermed et nytt kall til `OnTextChanged`. Som ved andre skriveoperasjoner må inndatafeltet ligge i din egen verden.
 
-## Tillatelsesdialogen i spillet
+## Tillatelsesdialogen i spillet [#what-the-player-sees]
 
 `WorldPermissions.Request(...)` i `Start` åpner Quick Menu med dialogen "World Requesting Permissions", som spør om spilleren vil gjennomgå tillatelsene. Spilleren kan velge Review eller Ignore. Review åpner siden Configure World Permissions, der File Storage og Read User Files er forhåndsinnstilt etter forespørselen og glidebryteren for lagringskvoten viser "File Storage Limit: 64 KB". Spilleren kan endre alle disse innstillingene og trykker deretter på Apply.
 
 Spillet viser forespørselen høyst én gang per innlasting av verdenen, og bare når forespørselen avviker fra tillatelsene spilleren tidligere lagret for denne verdenen. Alle feltene teller med, også lagringskvoten. Hvis spilleren har flyttet glidebryteren til en annen verdi, regnes neste forespørsel etter et nytt besøk som forskjellig, og spillet viser dialogen igjen.
 
-## Tillatelsesforløp
+## Tillatelsesforløp [#permission-flow]
 
 1. Merk at når verdenen lastes inn, leser spillet valgene spilleren har lagret for verdenen, og kjører `OnWorldPermissionsChanged` med disse tillatelsene. Spillet finner metoden etter navn, så den trenger ikke noe attributt. Ved første besøk er ingen tillatelser gitt ennå.
 2. Send forespørselen fra `Start`. Forespørselen inkluderer `FileStorageReadRawFiles` fordi gjeldende spillbuild kaster et unntak første gang skriptet lagrer en ny fil uten denne tillatelsen (se [fillagring](../file-storage.md#differences-in-the-current-game-build)). Med `try`/`catch` rundt lagringskallet vises feilen på statuslinjen.
@@ -187,13 +187,13 @@ Spillet viser forespørselen høyst én gang per innlasting av verdenen, og bare
 
 Spilleren kan senere åpne tillatelsessiden for verdenen fra spillets meny. Skriptet mottar da `OnWorldPermissionsChanged` på nytt når spilleren tar i bruk en endring. Siden om [verdenstillatelser](../world-permissions.md) beskriver forespørselen i detalj.
 
-## Håndtering av avslag
+## Håndtering av avslag [#when-permission-is-denied]
 
 Alle kall til `FileStorage` unntatt `GetTotalCapacity()` kaster et unntak når File Storage er slått av. Meldingen er `File Storage API is currently not permitted.`, fulgt av `You must request permissions from the user and the user must accept.` på neste linje. Derfor sjekker Save og Load først `WorldPermissions.CurrentPermissions.FileStorageApiAllowed`, og alle hendelsesbehandlerne legger filkallene i `try`/`catch` (Clear baserer seg bare på catch-blokken). Hvis spilleren avslår eller senere slår av tillatelsen, fungerer brukergrensesnittet fortsatt, og Save, Load og Clear viser hva som gikk galt på statuslinjen.
 
 Andre mulige feil gjelder lagringskvoten (et skrivekall som ville overskride grensen, kaster et unntak med meldingen `The directory size limit was reach...`), grensen på 1000 filer og filnavn. Spillet fjerner tegn som ikke er tillatt i filnavn, forkorter navn til omtrent 100 tegn og avviser navn som ender på `.wasmdata`. I gjeldende spillbuild kaster `ReadFile` et unntak hvis filen ikke finnes, så skriptet sjekker `FileExists` først.
 
-## Lagringsplassering
+## Lagringsplassering [#where-the-note-is-saved]
 
 Spillet lagrer dataene for hver verden under `%LOCALAPPDATA%\ChilloutVR\WorldData\`, i en mappe med verdens-ID-en som navn. Filene skriptet skriver, lagres kryptert i undermappen `LocalStorage`, mens spillerens valg av tillatelser lagres i `WasmPermissions.json` ved siden av denne mappen. Knappen Open Storage Folder på tillatelsessiden åpner mappen `LocalStorage`.
 
@@ -201,20 +201,20 @@ Build & Test gir verdenen en egen ID som er forskjellig fra ID-en til den opplas
 
 Hvis du vil begynne på nytt under testing, kan du slette `WasmPermissions.json` for å få forespørselen igjen, eller hele mappen for å fjerne det lagrede notatet også.
 
-## Støttede innholdstyper
+## Støttede innholdstyper [#where-it-works]
 
 `FileStorage`, `WorldPermissions` og `OnWorldPermissionsChanged` er beregnet på verdener. I en prop kompileres kallene uten at de får noen virkning. `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` forblir `false`, så skriptet blir stående med meldingen "Waiting for storage permission...". På en avatar kaster selv skrivingen til statusfeltet et unntak i gjeldende spillbuild, slik at ingenting vises. Avatarkopien på klienten til spilleren som bruker avataren, mottar riktignok verdenens `OnWorldPermissionsChanged`, men kallene til `FileStorage` har fortsatt ingen virkning (se [verdenstillatelser](../world-permissions.md#props-and-avatars)). Tekstbehandlingen og `Encoding.UTF8` fungerer i alle innholdstyper.
 
 `FileStorage` er avgrenset til hver spiller og hver verden. Alle spillere har sin egen `notepad.txt` på sin egen datamaskin, og ingen andre kan lese den.
 
-## Testing
+## Testing [#test-it]
 
 1. Bruk Build & Test i byggeverktøyet til CCK. Tillatelsesforespørselen vises når verdenen lastes inn. Trykk på Review, sjekk at File Storage og Read User Files er slått på, og trykk på Apply. Statuslinjen viser "No saved note." (skriptet setter først "Permission granted.", men erstatter meldingen under innlasting i samme bilde).
 2. Skriv inn noe og trykk på Save. Statuslinjen viser hvor mange byte som ble lagret.
 3. Gå inn i verdenen igjen og trykk på Load (eller bare vent, siden skriptet laster inn teksten ved oppstart). Teksten kommer tilbake.
 4. Slett `WasmPermissions.json` som beskrevet ovenfor, gå inn i verdenen igjen og trykk denne gangen på Ignore. Save, Load og Clear melder nå fra om den manglende tillatelsen, slik at feilen blir synlig.
 
-## Mulige utvidelser
+## Mulige utvidelser [#extending-it]
 
 | Utvidelse | Framgangsmåte |
 | --- | --- |

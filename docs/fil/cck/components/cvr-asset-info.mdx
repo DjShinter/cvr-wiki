@@ -11,7 +11,7 @@ Iniimbak ng CVR Asset Info ang GUID para sa pag-upload (`objectId`) ng avatar, w
 
 Minamarkahan ito ng CCK bilang hindi na inirerekomendang gamitin at itinatago sa menu na Add Component, pero kailangan pa rin ito. Idinaragdag ito ng CVR Avatar, CVR World at CVR Spawnable sa kanilang GameObject at itinatakda ang type nito. Isa lamang nito ang puwedeng ilagay sa bawat GameObject.
 
-## Mga field
+## Mga field [#fields]
 
 | Pangalan | Uri | Paglalarawan |
 |------|------|-------------|
@@ -24,20 +24,20 @@ Minamarkahan ito ng CCK bilang hindi na inirerekomendang gamitin at itinatago sa
 
 Binabasa ng laro ang nakaimbak na bersiyon ng CCK upang patuloy na gumana ang lumang content. Halimbawa, nire-reset ang mga field na muling ginamit para sa mga action na Teleport Player at Delete Game Object ng [CVR Interactable](cvr-interactable) na binuo gamit ang mga lumang CCK. Sa scripting build, mababasa ng mga Lua script ang `type`, `objectId`, `unityVersion` at `cckVersion`.
 
-## Inspector
+## Inspector [#inspector]
 
 Habang detached ang component, i-type o i-paste ang ID sa field at i-attach ito. Ipinapaliwanag ng isang warning ang epekto ng pag-attach, at tinatanggap lamang ang ID kung valid itong GUID.
 
 Kapag naka-attach na, ipinapakita sa Inspector ang kasalukuyang GUID kasama ang mga button na Detach (na humihingi ng kumpirmasyon) at Copy. Nililinis ng Detach ang `objectId` pero iniiwan ang lumang value sa text field para ma-edit ito. Kinokopya ng Copy ang GUID sa clipboard, na kapaki-pakinabang kapag muling ia-upload ang parehong asset mula sa ibang project.
 
-## Bakit tinatanggihan ng build panel ang GUID?
+## Bakit tinatanggihan ng build panel ang GUID? [#when-the-build-panel-refuses-the-guid]
 
 Kapag sumagot ang content API na hindi puwedeng gamitin ang naka-attach na GUID, nagpapakita ang build panel ng error na may button para i-detach ito kapalit ng mga detalye ng content. Simula sa CCK 4.0.3-Preview.2-WASM, magkaiba ang mensahe para sa dalawang sitwasyon. Kung na-delete na ang content na kaugnay ng GUID, nakasaad na na-delete na ang GUID at kailangang i-detach ito upang makapag-upload bilang bagong content. Kung hindi, nakasaad na hindi pag-aari ng kasalukuyang naka-log in na account ang GUID at kailangang lumipat sa account ng may-ari o i-detach ang GUID.
 
-## Lokasyon ng GUID ng asset
+## Lokasyon ng GUID ng asset [#finding-your-assets-guid]
 
 Sa Hub, buksan ang My Content at pumunta sa pamamahala ng kaukulang uri ng asset upang makita ang mga GUID ng lahat ng na-upload na asset.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tingnan ang [CVR Avatar](cvr-avatar), [CVR World](cvr-world) at [CVR Spawnable](cvr-spawnable).

@@ -11,7 +11,7 @@ Le composant CVR Spawnable Trigger crée un volume de déclenchement qui modifie
 
 Un composant CVR Spawnable doit être présent sur le même GameObject ou sur un parent. Le déclencheur sélectionne les valeurs synchronisées par leur indice dans la liste `syncValues` de ce composant.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ Un composant CVR Spawnable doit être présent sur le même GameObject ou sur un
 | `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | vide | Mode avancé : tâches exécutées à chaque image tant qu’un pointeur est dans le volume. |
 | `sampleDirection` | `SampleDirection` | `XPositive` | Axe utilisé par les tâches de présence `SetFromPosition` : `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
 
-### Tâches d’entrée et de sortie
+### Tâches d’entrée et de sortie [#enter-and-exit-tasks]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ Un composant CVR Spawnable doit être présent sur le même GameObject ou sur un
 | `holdTime` | `float` | `0` | Durée de présence du pointeur requise avant l’exécution de la tâche, en secondes. |
 | `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) remplace la valeur, `Add` (2) et `Subtract` (3) l’augmentent ou la diminuent de `settingValue`, `Toggle` (4) alterne entre `0` et `settingValue`, `SetFromPointer` (5) copie le champ `value` du pointeur. |
 
-### Tâches de présence
+### Tâches de présence [#stay-tasks]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -46,7 +46,7 @@ Un composant CVR Spawnable doit être présent sur le même GameObject ou sur un
 | `maxValue` | `float` | `1` | Borne supérieure pour `SetFromPosition`. |
 | `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) interpole linéairement entre les bornes selon la position du pointeur sur l’axe `sampleDirection`, `Add` (2) et `Subtract` (3) augmentent ou diminuent la valeur de `minValue` par seconde, `SetFromDistance` (4) utilise la proximité du pointeur, `SetFromPointer` (5) copie le champ `value` du pointeur. |
 
-## Fonctionnement
+## Fonctionnement [#behaviour]
 
 À l’initialisation du déclencheur, le jeu lit sa forme une seule fois. Si le GameObject possède un collider, le déclencheur en reprend la forme et le jeu désactive le collider, sauf si un autre composant du GameObject peut en avoir besoin (voir [Formes](/cck/components/cvr-pointer#shapes)). En l’absence de collider, le jeu utilise la boîte définie par `areaOffset` et `areaSize`. Le composant lui-même apparaît ensuite désactivé en jeu. Activez ou désactivez son GameObject pour commander le déclencheur, comme l’explique la page [CVR Pointer](/cck/components/cvr-pointer#switching-pointers-and-triggers-on-and-off).
 
@@ -56,7 +56,7 @@ Une tâche d’entrée assortie d’un `holdTime` est annulée si le pointeur so
 
 Sans filtre, tout pointeur active le déclencheur, y compris les pointeurs que le jeu ajoute à chaque avatar et ceux du même prop, qu’un déclencheur de prop accepte toujours. Chaque pointeur et chaque déclencheur actif sur un prop compte dans sa limite de 64. La page [CVR Pointer](/cck/components/cvr-pointer) détaille les pointeurs générés sur les avatars, les limites et les configurations devenues incompatibles lorsque ce système a remplacé les colliders Unity dans la version 2026r181.
 
-## Client chargé de modifier la valeur
+## Client chargé de modifier la valeur [#which-client-changes-the-value]
 
 Une tâche modifie la valeur sur un seul client, puis la synchronisation du prop transmet cette valeur à tous les joueurs. Pour éviter que tous les clients traitent le même contact, chacun exécute la tâche uniquement s’il est vraisemblablement responsable du prop.
 
@@ -71,6 +71,6 @@ Si un déclencheur semble sans effet pendant un test, vérifiez d’abord ces co
 
 Dans l’éditeur, le déclencheur sélectionné représente sa boîte en cyan (ou une sphère s’il ne comporte que des tâches de présence `SetFromDistance`), avec des flèches indiquant l’axe de mesure.
 
-## Voir aussi
+## Voir aussi [#related]
 
 Consultez également [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) et [CVR Pointer](cvr-pointer).

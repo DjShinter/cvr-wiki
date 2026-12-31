@@ -8,7 +8,7 @@ sourceHash: "10ec856e43ee"
 
 Alle scripts har en tidspulje til kald af koden, ekstra kontrol af de mere risikable Unity-kald, en lagerkvote pr. verden og et netværksbudget pr. indhold. Her kan du se de konkrete grænser, hvad der sker ved en overskridelse, og hvordan du holder scriptet inden for dem.
 
-## Beregningsbudget
+## Beregningsbudget [#compute-budget]
 
 Hver indlæst kopi af dit indhold (verdenen, hver spawnet prop og hver avatar) har en tidspulje, som alle dens scriptkomponenter deler. Alle kald til dine scripts trækker på puljen, både et `Update`, en fysikcallback, en spillerhændelse og en modtaget besked. Spillet måler den faktiske tid fra kaldet til din kode, til den returnerer, inklusive den tid, der bruges på de Unity- og CVR-kald, scriptet foretager.
 
@@ -23,7 +23,7 @@ Før hvert kald fylder spillet puljen op svarende til den tid, der er gået side
 
 Det første billede er en undtagelse. Indtil det første fysiktrin for indholdet er gennemført, kan et kald bruge hele tidspuljen uden den normale maksimumsgrænse. Oprettelsen af scriptkomponenterne, gendannelsen af deres feltværdier og de første hændelser kan derfor tage op til 10 s i en verden eller 0,5 s på en prop eller avatar.
 
-### Konsekvenser ved overskridelse af tidsbudgettet
+### Konsekvenser ved overskridelse af tidsbudgettet [#what-a-call-that-runs-over-does]
 
 Spillet afbryder kaldet med det samme, og loggen viser en `TrapException`. Hvad der derefter sker, afhænger af tidspunktet for afbrydelsen.
 
@@ -50,17 +50,17 @@ public partial class CrashOnPurpose : WasmBehaviour
 }
 ```
 
-### Fysikfrekvens
+### Fysikfrekvens [#physics-rate]
 
 `FixedUpdate` kører ikke med Unitys normale frekvens på 50 trin pr. sekund. Spillet fastlægger `Time.fixedDeltaTime` ud fra headsettets opdateringsfrekvens i VR og ud fra grænsen for billedfrekvensen i skrivebordstilstand (144, hvis der ingen grænse er). Frekvensen ligger mellem 30 og 144 trin pr. sekund, og spillet sænker den trinvist, når billederne tager længere tid at beregne. Frekvensen varierer mellem spillere og kan ændre sig, mens spillet kører, så læs `Time.fixedDeltaTime` i stedet for at regne med en fast værdi.
 
-## Tråde og hukommelse
+## Tråde og hukommelse [#threads-and-memory]
 
 Scripts kører i én tråd. Der er ingen arbejdstråde, og kode med `async` fortsætter på samme tråd, så `await` gør det ikke muligt at udføre arbejde parallelt.
 
 Spillet sætter ingen særskilt hukommelsesgrænse for scripts. Den hukommelse, scriptet allokerer, frigives først, når indholdet fjernes fra hukommelsen, også selv om garbage collectoren har frigivet den internt i scriptet. Et stort array, der allokeres én gang, optager derfor hukommelsen under hele sessionen.
 
-## Ekstra kontrol af Unity-kald
+## Ekstra kontrol af Unity-kald [#guards]
 
 Spillet kontrollerer argumenterne i en række Unity-kald, der kan påvirke spillet eller andet indhold negativt. Et afvist kald kaster en undtagelse med den angivne meddelelse i scriptet (loggen viser typen `InvalidOperationException`. Se [Undtagelser i dit script](errors-and-debugging.md#exceptions-in-your-script) for at læse, hvordan den fanges). Hvis en værdi blot begrænses til et interval, ændrer spillet den uden en fejlmeddelelse. De fleste af disse kald er i forvejen forbeholdt verdener.
 
@@ -80,7 +80,7 @@ Lydkilder, som et script tilføjer med `AddComponent`, føres gennem spillets mi
 
 Når en verden fjernes fra hukommelsen, gendanner spillet de globale indstillinger, som verdensscripts har ændret. `Time.timeScale` sættes tilbage til 1, tyngdekraften til `(0, -9.81, 0)` og 2D-lagenes kollisionsmasker og skyggeindstillingerne til deres standardværdier. Spillet nulstiller de globale shaderværdier, som scriptet har ændret, frigiver de midlertidige renderteksturer, scriptet har beholdt, og fjerner de NavMesh-data, forbindelser og agentindstillinger, det har oprettet.
 
-## Fillager
+## Fillager [#file-storage]
 
 Hele API'et er beskrevet på siden [Fillager](file-storage.md).
 
@@ -91,7 +91,7 @@ Hele API'et er beskrevet på siden [Fillager](file-storage.md).
 | Filnavne | Højst 100 tegn, ASCII, uden tegn, som Windows ikke tillader i filnavne. |
 | Tilgængelighed | Kun verdensscripts, efter at spilleren har givet tilladelsen File Storage. I det nuværende klientbuild kræver oprettelse af en fil også Read User Files. |
 
-## Netværk
+## Netværk [#networking]
 
 [Netværk](networking.md) beskriver, hvordan grænserne gælder for køen og samlingen af beskeder. Hver indlæst kopi af et stykke indhold har sit eget budget.
 
@@ -102,11 +102,11 @@ Hele API'et er beskrevet på siden [Fillager](file-storage.md).
 | Kortvarig spidsbelastning | 32 KB | Beskederne venter, til der igen er plads i budgettet |
 | Kø | 256 KB | Nye beskeder kasseres uden fejlmeddelelse |
 
-## Første build og indlæsning
+## Første build og indlæsning [#startup-cost]
 
 Første gang CCK bygger på en maskine, henter det .NET SDK, WASI SDK og CCK's WASM-modul til mappen med CVR's buildværktøjer. De genbruges ved senere builds. Spillet fungerer på samme måde. Første gang det indlæser dit indhold, kompilerer det modulet og gemmer resultatet i cachen. Ved senere indlæsninger bruger spillet cachen, hvilket går meget hurtigere.
 
-## Overholdelse af grænserne
+## Overholdelse af grænserne [#staying-inside-the-limits]
 
 | Undgå | Konsekvenser og alternativer |
 | --- | --- |
@@ -116,6 +116,6 @@ Første gang CCK bygger på en maskine, henter det .NET SDK, WASI SDK og CCK's W
 | Forespørgsler på alle spillere i hvert billede | Vedligehold din egen liste ved hjælp af `OnPlayerJoined` og `OnPlayerLeft`. |
 | Afsendelse af tilstand i hvert billede | Send tilstanden, når den ændrer sig, og hold hyppige beskeder små. |
 
-## Relaterede sider
+## Relaterede sider [#related]
 
 [Ydeevne](performance.md) beskriver, hvordan du holder scriptet inden for beregningsbudgettet. [Kørselsforløb](runtime-lifecycle.md) viser, hvilke kald der trækker på budgettet, og [Kompileringsfejl og fejlfinding](errors-and-debugging.md) viser de loglinjer, som grænserne kan give anledning til.

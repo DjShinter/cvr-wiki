@@ -7,7 +7,7 @@ sourceHash: "cc44eca42811"
 
 ChilloutVR uruchamia skrypty [Lua](https://lua.org/about.html) za pomocą zmodyfikowanego interpretera [MoonSharp](https://moonsharp.org). Wystarczy napisać plik `.lua`, przypisać go do avatara, propa lub świata za pomocą komponentu `CVR Lua ClientBehaviour` i przesłać zawartość przez CCK. Lua sprawdza się przy prostych zachowaniach reagujących na graczy i zdarzenia, na przykład w drzwiach otwieranych dla właściciela, propie podążającym za graczem lub świecie zapamiętującym ustawienie.
 
-## Miejsce wykonywania skryptów
+## Miejsce wykonywania skryptów [#where-scripts-run]
 
 Skrypty działają tylko u graczy korzystających z gałęzi Steam wymagających ręcznego włączenia: public-scripting, aktualizowanej zgodnie z wydaniem stabilnym, oraz public-nightly. Domyślna gałąź public usuwa komponenty Lua z całej zawartości, dlatego zawartość powinna działać również bez skryptu.
 
@@ -21,7 +21,7 @@ Każdy gracz uruchamia własną kopię skryptu na swoim komputerze. W bieżącym
 
 Gracze mogą też blokować skrypty avatarów i propów za pomocą filtra Scripts w ustawieniach filtrów zawartości. Domyślnie zezwala on na skrypty tylko w avatarach używanych i propach przywołanych przez znajomych. Własna zawartość podlega tym samym regułom co zawartość znajomych. W ten sposób nie można blokować skryptów światów. Szczegóły opisuje strona [Kontekst i uprawnienia](/lua/api/context-and-permissions/).
 
-## Możliwości skryptów
+## Możliwości skryptów [#what-a-script-can-do]
 
 Skrypt definiuje funkcje wywoływane przez grę w odpowiedzi na zdarzenia Unity, takie jak `Start`, `Update` i kolizje, oraz zdarzenia gry, takie jak dołączenie gracza, wczytanie avatara czy zmiana stanu połączenia z instancją. W tych funkcjach może korzystać z globalnych interfejsów API gry (`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`), trwałego zapisu lokalnego przez `Storage` oraz typów Unity i CCK wczytywanych za pomocą `require(...)`.
 
@@ -31,7 +31,7 @@ Skrypty nie mogą przechwytywać błędów, ponieważ funkcje `pcall` i `xpcall`
 
 Nazwę zapisuje się jako *Lua*, od portugalskiego słowa oznaczającego księżyc. Nie jest to skrótowiec.
 
-## Pierwsze kroki
+## Pierwsze kroki [#start-here]
 
 | Strona | Zawartość |
 | --- | --- |
@@ -41,6 +41,6 @@ Nazwę zapisuje się jako *Lua*, od portugalskiego słowa oznaczającego księż
 | [Bezpieczeństwo skryptów](/lua/security/) | Możliwości i ograniczenia zabezpieczeń w skryptach działających po stronie klienta. |
 | [Pisanie skryptów z pomocą AI](/lua/ai-assisted-authoring/) | Dostosowanie skryptów pisanych przez modele językowe do dostępnego API. |
 
-## Przykłady i przepisy
+## Przykłady i przepisy [#examples-and-recipes]
 
 [Przykłady](/lua/examples/) zawierają kompletne skrypty wraz z opisem konfiguracji, od rzutowania promieni i trwałego zapisu danych po generowanie siatek podczas działania gry. [Przepisy](/lua/recipes/) przedstawiają krótkie fragmenty kodu do typowych zadań. Zmiany API w kolejnych wersjach gry opisuje [Dziennik zmian](/lua/changelog/).

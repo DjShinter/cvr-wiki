@@ -9,7 +9,7 @@ O `CVRAvatar` é o descritor da raiz obrigatório em todos os avatares. Adicione
 
 O componente exige um [CVR Asset Info](cvr-asset-info) no mesmo GameObject, que o CCK adiciona automaticamente. Ao carregar o avatar, o jogo mantém o `CVRAvatar` da raiz e remove uma segunda instância que esteja em um nível inferior da hierarquia.
 
-## General Avatar Settings
+## General Avatar Settings [#general-avatar-settings]
 
 | Configuração | Tipo | Padrão | Descrição |
 |---------|------|---------|-------------|
@@ -26,11 +26,11 @@ O componente exige um [CVR Asset Info](cvr-asset-info) no mesmo GameObject, que 
 
 O volume da voz diminui a partir de 1 m e chega gradualmente a zero entre 11,25 m e 15 m. A voz também é direcional. Quem escuta atrás do ponto de voz ouve um som abafado e com volume até 35% menor.
 
-## Avatar Customization
+## Avatar Customization [#avatar-customization]
 
 O campo Overrides (Animation Overrides) contém um `AnimatorOverrideController` serializado que permite substituir animações padrão individualmente. Consulte [Slots de substituição e camadas](/avatars/override-slots-and-layers).
 
-## Eye Movement
+## Eye Movement [#eye-movement]
 
 Ativada por padrão, a opção Use Eye Movement faz os olhos do avatar olharem para jogadores próximos. O campo Switch target interval (Seconds) define os tempos mínimo e máximo de espera antes de escolher um novo alvo, entre 1 e 30 segundos (por padrão, de 5 a 10). Eye Look Mode determina como os olhos se movem.
 
@@ -47,7 +47,7 @@ Marque Is Left na entrada correspondente ao olho esquerdo. Essa opção determin
 É possível desativar o movimento dos olhos em tempo de execução por meio de uma animação.
 :::
 
-## Blinking
+## Blinking [#blinking]
 
 | Configuração | Tipo | Padrão | Descrição |
 |---------|------|---------|-------------|
@@ -68,7 +68,7 @@ No modo Separate, o Inspector mostra dois slots, Left Blink e Right Blink, e con
 As piscadas deixam de funcionar se uma animação controlar os blendshapes destinados a elas. Reserve blendshapes exclusivos para as piscadas.
 :::
 
-## Visemes
+## Visemes [#visemes]
 
 | Configuração | Tipo | Padrão | Descrição |
 |---------|------|---------|-------------|
@@ -88,7 +88,7 @@ As piscadas deixam de funcionar se uma animação controlar os blendshapes desti
 Os visemas deixam de funcionar se uma animação controlar os blendshapes destinados a eles. Reserve blendshapes exclusivos para os visemas.
 :::
 
-## Advanced Tagging
+## Advanced Tagging [#advanced-tagging]
 
 Advanced Tagging permite atribuir tags de conteúdo a GameObjects específicos, para que o filtro possa atuar sobre cada um independentemente das tags do avatar. Enable Advanced Tagging ativa a filtragem com base em `advancedTaggingList`.
 
@@ -104,11 +104,11 @@ O campo Advanced Tagging List é uma `List<CVRAvatarAdvancedTaggingEntry>`. Cada
 | `gameObject` | GameObject que recebe as tags. |
 | `fallbackGameObject` | Objeto opcional que o jogo ativa quando uma regra do filtro bloqueia `gameObject`. |
 
-## Advanced Avatar Settings
+## Advanced Avatar Settings [#advanced-avatar-settings]
 
 Avatar Uses Advanced Settings (a opção Advanced Settings no Inspector) habilita o menu Advanced Avatar Settings para o avatar. A opção também controla a sincronização de parâmetros. Quando está desativada, nenhum parâmetro personalizado do Animator chega aos outros jogadores. Quando está ativada, os parâmetros sincronizados compartilham um limite de 3200 bits (32 por float ou int e 8 por grupo de até oito bools), e o Inspector mostra quantos bits estão em uso. O próprio CVR Avatar armazena as entradas do menu, sem precisar de um asset separado. Adicione as entradas nessa seção e clique em Create Controller para gerar uma cópia do controlador base com as camadas e os parâmetros necessários. Consulte [Sincronização e perfis do AAS](/avatars/aas-bookkeeping) para saber quais parâmetros são sincronizados.
 
-### Tipos de entrada
+### Tipos de entrada [#input-types]
 
 Os valores de `SettingsType` são `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` e `InputVector3`.
 
@@ -124,18 +124,18 @@ Os valores de `SettingsType` são `Toggle`, `Dropdown`, `Color`, `Slider`, `Joys
 
 As entradas Material Color sempre começam com o próprio valor padrão.
 
-## Configurações de renderização em primeira pessoa (obsoletas)
+## Configurações de renderização em primeira pessoa (obsoletas) [#first-person-render-settings-deprecated]
 
 O CCK ainda contém `enableCustomFPR` e `fprSettingsList` (`List<CVRAvatarFPREntry>`, com `visibility` e `transform` em cada entrada). Esses campos existem apenas no editor e estão marcados como obsoletos, por isso ficam fora da build. Use [FPR Exclusion](fpr-exclusion).
 
-## Modo de atualização do Animator
+## Modo de atualização do Animator [#animator-update-mode]
 
 Desde o CCK 4.0.3-Preview.2-WASM, o processo de build verifica o `Animator` da raiz do avatar e é interrompido com um erro se Update Mode tiver qualquer valor diferente de Normal. A mensagem do CCK informa que os outros modos não são compatíveis e causam falhas em alguns sistemas do jogo. O erro oferece uma correção automática que restaura Normal, com possibilidade de desfazer a alteração por meio de Undo. Versões anteriores do CCK geravam a build desses avatares sem emitir aviso.
 
-## Lua
+## Lua [#lua]
 
 Na build com suporte a scripts, um script Lua pode ler `WornByMe`, `WornByFriend` e as configurações dos pontos de vista e de voz, do movimento dos olhos, das piscadas e dos visemas. Também pode chamar `GetViewWorldPosition()`, `GetViewRelativePosition()` e `GetVoiceWorldPosition()`. Esses métodos retornam as posições atuais da visão e da voz do jogador local ou remoto que usa o avatar. Quando ninguém usa o avatar, os métodos retornam a posição da raiz somada a View Position ou Voice Position, conforme o caso (apenas View Position no método de posição relativa).
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 Consulte [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) e [CVR Face Tracking](cvr-face-tracking).

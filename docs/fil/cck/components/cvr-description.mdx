@@ -10,7 +10,7 @@ Ang `CVRDescription` ay tala sa GameObject na puwedeng gamiting paalala ng creat
 
 <Badge text="Sa editor lamang" variant="note" />
 
-## Mga field
+## Mga field [#fields]
 
 | Field | Uri | Paglalarawan |
 |---------------|----------|-------------------------------------------------------------------------------------|
@@ -19,12 +19,12 @@ Ang `CVRDescription` ay tala sa GameObject na puwedeng gamiting paalala ng creat
 | `type` | `int` | Icon sa tabi ng tala: `0` None, `1` Info, `2` Warning, `3` Error. Label sa Inspector: Icon Type. |
 | `locked` | `bool` | Kapag `true`, ang natapos na tala ang ipinapakita ng Inspector sa halip na mga field para sa pag-edit. |
 
-## Pag-edit at pag-lock ng tala
+## Pag-edit at pag-lock ng tala [#behaviour]
 
 Habang naka-unlock ang tala, makikita sa Inspector ang text area para sa paglalarawan, field para sa URL, popup para sa icon at button na Lock info. Kapag naka-lock na ito, nasa help box ang paglalarawan kasama ang napiling icon at, kung nakatakda ang `url`, may button na Read more about this topic na nagbubukas sa link. Walang button para i-unlock ang tala, kaya kailangang lumipat sa Debug mode ng Inspector upang muling ma-edit ang `locked`.
 
 Inaalis ang component sa build bago ang upload at nilalaktawan ito sa mga pagsusuri ng build, kaya hindi ito nakakarating sa laro.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tingnan ang [CCK Build Action](build-action).

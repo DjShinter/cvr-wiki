@@ -91,7 +91,7 @@ NeckFlexRight        NeckFlexLeft
 
 아바타에 이 이름으로 파라미터를 선언해 두었다면 Animator 파라미터에는 여전히 부호 있는 원래 값이 전달됩니다. 표정을 나누는 처리는 얼굴 추적에만 적용됩니다.
 
-## OSCQuery
+## OSCQuery [#oscquery]
 
 OSCQuery는 아바타에 선언한 모든 파라미터를 `/avatar/parameters/` 아래에 표시합니다. OSC 눈 추적 모듈이 실행 중이면 `v2/EyeLeftX`, `v2/EyeLeftY`, `v2/EyeRightX`, `v2/EyeRightY`, `v2/EyeLidRight`, `v2/EyeLidLeft`도 표시합니다. 아바타에 CVR Face Tracking 컴포넌트가 있으면 OSC 눈 추적 모듈이 실행 중일 때 다른 `v2/` 눈 파라미터 이름(`v2/EyeSquintRight`, `v2/PupilDiameterRight` 등)을 추가하고, OSC 입 추적 모듈이 실행 중일 때는 모든 `v2/` 입 파라미터 이름을 추가합니다. 직접 선언한 파라미터 중 해당 이름으로 끝나는 것이 이미 있으면 그 이름은 추가하지 않습니다. 따라서 OSCQuery를 지원하는 앱은 아바타에 모든 표정을 파라미터로 선언하지 않아도 각 표정에 값을 보낼 채널을 찾을 수 있습니다.
 

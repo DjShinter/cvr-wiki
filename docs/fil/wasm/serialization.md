@@ -8,7 +8,7 @@ sourceHash: "5145a39ff112"
 
 Nase-save sa pag-build ang mga value ng script na itinakda sa Inspector ng Unity. Inilalagay muli ng laro ang mga value sa mga field kapag nilo-load ang content, bago ang `Awake`. Ito lamang ang ginagawa ng serialization, ang paglipat ng mga value mula sa editor papunta sa laro. Hindi nase-save ang anumang pagbabagong ginagawa ng script habang tumatakbo, at sa bawat pag-load ay nagsisimula muli sa mga value sa Inspector. Para mapanatili ang data sa pagitan ng mga pagbisita, kailangang isulat ito ng script ng world gamit ang [Storage ng file](file-storage.md).
 
-## Mga field na kasama sa serialization
+## Mga field na kasama sa serialization [#which-fields-are-included]
 
 | Field | Kasama |
 | --- | --- |
@@ -58,7 +58,7 @@ public partial class FieldsDemo : WasmBehaviour
 }
 ```
 
-## Mga suportadong type
+## Mga suportadong type [#supported-types]
 
 | Kategorya | Mga type |
 | --- | --- |
@@ -72,13 +72,13 @@ public partial class FieldsDemo : WasmBehaviour
 
 Hindi suportado ang mga sumusunod, at nilalaktawan ang mga field na may ganitong mga type nang walang warning. Kabilang dito ang `decimal`, `Dictionary` at iba pang collection type, mga array o list na naglalaman ng mga array o list (`int[][]`, `List<int[]>`), mga sariling generic class, at mga field na interface ang type. Hindi talaga nako-compile ang `UnityEvent<T>`.
 
-## Mga sariling class at struct
+## Mga sariling class at struct [#your-own-classes-and-structs]
 
 Lagyan ang class o struct ng `[System.Serializable]` at `partial`. Kailangan ng Unity ang `[Serializable]` para ipakita ang type sa Inspector, at ginagawa ng build sa kabilang `partial` na bahagi ang code na magse-save nito. Gumagana rin sa build ang `[WasmSerialized]` sa isang class, pero hindi na ipinapakita o sine-save ng Unity ang field, at hindi maaaring ilagay ang attribute na ito sa struct.
 
 Kailangang kasama rin sa serialization ang bawat instance field ng type ayon sa mga tuntunin sa itaas. Dapat public ang field at suportado ang type nito, o mayroon itong `[SerializeField]`. Sapat na ang isang private helper field, isang field na may `[NonSerialized]` o `[NonWasmSerialized]`, o isang auto-property para hindi na masuportahan ang buong type, at lalaktawan nang walang warning ang bawat field na may ganoong type. Ilagay na lang ang helper state sa script mismo o sa pangalawang type na hindi sine-serialize. Walang problema sa mga method, `static` field at `const` field.
 
-## Mga reference sa object at asset
+## Mga reference sa object at asset [#references-to-objects-and-assets]
 
 Naglalaman ang reference field ng handle sa object sa laro (tingnan ang [Pagpapatakbo ng mga script](architecture.md#object-references-are-handles)). Depende sa tinutukoy ng reference kung ano ang maaaring gawin dito.
 
@@ -92,13 +92,13 @@ Naglalaman ang reference field ng handle sa object sa laro (tingnan ang [Pagpapa
 
 Dumarating ang mga field na `AnimationCurve` at `Gradient` bilang mga reference sa aktuwal na kopya sa laro, kaya tawag sa laro ang `speedCurve.Evaluate(t)`. I-cache ang mga resulta kung madalas na kinukuwenta ang mga ito.
 
-## Mga field ng UnityEvent
+## Mga field ng UnityEvent [#unityevent-fields]
 
 Nako-compile ang field na `public UnityEvent` at ipinapakita ang karaniwang listahan ng mga event sa Inspector, pero sa kasalukuyang CCK, hindi ikinakabit ng build ang mga listener na idinagdag doon. Walang ginagawa ang pagtawag sa `Invoke()` sa field anuman ang mga listener nito, at walang ibinibigay na warning ang build o ang laro. Direktang tawagin mula sa script ang mga kailangang method, halimbawa gamit ang field na tumutukoy sa ibang script.
 
 Gumagana naman ang kabaligtaran, ang pagtawag ng UI button o CVR Interactable sa script, pati ang pagpasa ng mga argument. Tinatalakay ito sa [Pag-redirect ng mga UnityEvent](unity-events-rewiring.md).
 
-## Pagpapatakbo ng code bago at pagkatapos ng serialization
+## Pagpapatakbo ng code bago at pagkatapos ng serialization [#running-code-around-serialization]
 
 May dalawang event na maaaring gamitin. Tumatakbo ang `OnBeforeSerialize` sa Unity Editor habang nagbi-build, bago basahin ang mga value, kaya maaaring magkalkula ng data na maisasama sa build. Tumatakbo ang `OnAfterDeserialize` sa laro agad pagkatapos mailapat ang mga value at bago ang `Awake`. Kapag nagkaroon ng exception sa `OnAfterDeserialize`, hihinto ang buong module, kaya panatilihing simple ito.
 
@@ -126,11 +126,11 @@ public partial class BuildTimeTable : WasmBehaviour
 }
 ```
 
-## Mga attribute sa Inspector
+## Mga attribute sa Inspector [#inspector-attributes]
 
 Kinikilala ng module ang mga sumusunod na attribute ng Unity, kaya maaaring gamitin ang mga ito sa mga field. Kabilang dito ang `[SerializeField]`, `[HideInInspector]`, `[Header]`, `[Space]`, `[Tooltip]`, `[Range]`, `[ColorUsage]` at, sa mga class, ang `[RequireComponent]` at `[DefaultExecutionOrder]` (na nako-compile pero walang epekto, tingnan ang [Pagkakasunod ng pagpapatakbo](events.md#execution-order)). Nako-compile sa Unity ang iba pang attribute nito gaya ng `[TextArea]`, `[Min]`, `[ContextMenu]` o `[FormerlySerializedAs]`, pero nagdudulot ang mga ito ng error na `CS0246` sa WASM build. Ilagay ang mga ito sa loob ng `#if !CVR_SCRIPTING_ENVIRONMENT` kung kailangan sa editor (tingnan ang [Paggawa ng WASM script](authoring.md#compile-defines)).
 
-## Mga hindi nase-save
+## Mga hindi nase-save [#what-is-not-saved]
 
 | Ano | Resulta |
 | --- | --- |
@@ -140,6 +140,6 @@ Kinikilala ng module ang mga sumusunod na attribute ng Unity, kaya maaaring gami
 | Mga `static` field | Pinagsasaluhan ng lahat ng script ng iisang content at nire-reset sa bawat pag-load ng content. |
 | Mga field na hindi suportado ang type | Ang value mula sa initializer ng bawat field. |
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Ipinapaliwanag sa [Paggawa ng WASM script](authoring.md) kung saan ginagamit ang mga attribute na ito sa pagsulat ng script, at sa [Lifecycle ng script](runtime-lifecycle.md) kung kailan inilalapat ang mga value. Nasa [Mga Event](events.md) naman ang buong listahan ng mga event.

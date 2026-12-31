@@ -9,14 +9,14 @@ Humihingi ang script ng larawan sa profile ng lokal na manlalaro at ng larawan n
 
 Gumagana ito sa world, prop o avatar, basta bahagi ng iisang content ang dalawang plane. Sariling mga larawan ang makikita ng bawat manlalarong nagpapatakbo ng script. Sa avatar o prop na naka-on ang toggle para sa pagpapatakbo ng script, ang gumagamit ng avatar o nag-spawn ng prop lamang ang nagpapatakbo nito, kaya orihinal na material ng mga plane ang makikita ng ibang manlalaro.
 
-## Pag-set up
+## Pag-set up [#setup]
 
 1. Gumawa ng dalawang plane sa loob ng content, isa para sa larawan sa profile at isa para sa larawan ng avatar. Lagyan ang mga ito ng material na may shader na gumagamit ng texture na `_MainTex`, gaya ng Standard o Unlit/Texture ng Unity.
 2. Magdagdag ng `CVR Lua ClientBehaviour` sa anumang GameObject sa parehong content.
 3. Sa Bound Objects, idagdag ang `playerMeshRenderer` at `avatarMeshRenderer`. I-drag ang bawat plane, saka gamitin ang C button upang piliin ang Mesh Renderer component nito, para ang renderer mismo ang nasa entry at hindi ang GameObject (icon ng Mesh Renderer ang ipapakita sa entry). Kung mga GameObject ang naka-bind, tawagin ang `GetComponent("UnityEngine.MeshRenderer")` sa mga ito sa script.
 4. Gumawa ng CVR Lua Script gamit ang code sa ibaba at i-drag ito sa Script Asset.
 
-## Code
+## Code [#code]
 
 ```lua
 UnityEngine = require "UnityEngine"
@@ -74,7 +74,7 @@ function OnAvatarImage(texture, avatar, avatarMeshRenderer)
 end
 ```
 
-## Pag-andar ng script
+## Pag-andar ng script [#how-it-works]
 
 Agad na bumabalik ang `RequestProfileImage` at `RequestImage`. Tatawagin ang ipinasa na function kapag na-download na ang larawan. Ang unang argument ay ang texture, o `nil` kung nabigo ang pag-download, at ang pangalawa ay ang user ID (para sa `RequestProfileImage`) o avatar ID (para sa `RequestImage`). Binabalot ng mga anonymous na function dito ang mismong mga handler upang maipasa rin sa mga ito ang kaukulang manlalaro at renderer.
 
@@ -82,6 +82,6 @@ Humihingi ang pangalawang argument na `true` ng `Texture` sa halip na `Texture2D
 
 Sinusuri muna ang `player.Avatar.IsLoaded` bago humingi ng larawan ng avatar, dahil wala pang larawang makukuha kung naglo-load pa ang manlalaro.
 
-## Pagsubok
+## Pagsubok [#test-it]
 
 I-load ang content. Pagkaraan ng ilang sandali, makikita sa unang plane ang larawan sa profile ng lokal na manlalaro at sa pangalawa ang larawan ng kasalukuyang avatar nito. Ipapakita rin sa Lua console sa Main Menu ang mga linyang may "Requesting" at "Received". Kung walang lumabas na larawan sa isang plane, hanapin sa console ang "it was nil", na nangangahulugang nabigo ang pag-download, at suriin kung gumagamit ng `_MainTex` ang material ng plane.

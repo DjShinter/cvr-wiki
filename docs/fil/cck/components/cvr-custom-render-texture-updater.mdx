@@ -9,7 +9,7 @@ Tinatawag ng component na ito ang [`Update()`](https://docs.unity3d.com/ScriptRe
 
 <Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
-## Mga field
+## Mga field [#fields]
 
 | Field | Uri | Paglalarawan |
 |-----------------------|-----------------------|-------------|
@@ -20,10 +20,10 @@ Kapag positibo ang `updatePeriod`, ina-update ng component ang texture nang hang
 
 Kapag naka-block sa content filter ng manlalaro ang mga camera ng isang avatar o prop, inaalis ng laro ang component na ito para sa manlalarong iyon.
 
-## Mga kopya ng render texture
+## Mga kopya ng render texture [#copied-render-textures]
 
 Kapag nag-load ang avatar o prop, bawat instance nito ay may sariling kopya ng Custom Render Texture, kaya magkahiwalay ang texture ng dalawang manlalarong gumagamit ng parehong avatar. Binibigyan din ng sariling kopya ang mga material para sa update at initialization kung may reference ang mga ito sa render texture. Nakaturo ang mga material na iyon sa mga render texture ng kopyang ito sa halip na sa mga pinagsasaluhang orihinal. Kapag naka-set sa Realtime ang texture, inililipat ito sa OnDemand at ina-update ng laro ayon sa sariling Update Period ng texture habang active ang root ng avatar o prop, kaya humihinto ang update habang inactive ang root. Kung babaguhin sa script ang `updateMode` o `updatePeriod` ng kopya pagkatapos nito, hindi mahihinto o mababago ang pagitan ng mga update na iyon.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tingnan ang [CVR Blitter](cvr-blitter) at [CVR Global Shader Updater](cvr-global-shader-updater).

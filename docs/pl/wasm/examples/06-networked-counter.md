@@ -8,11 +8,11 @@ sourceHash: "23ef4113ad82"
 
 Ten przykład rozwija licznik kliknięć, udostępniając jego wartość wszystkim graczom w instancji. Stanem zarządza jeden gracz, który zmienia `count` i rozsyła jego wartość, a pozostali klienci stosują otrzymane od niego aktualizacje. Skrypt korzysta z `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` i `BufferReader` oraz przekazuje zarządzanie stanem, gdy gracz pełniący tę rolę opuszcza instancję. Przykład jest przeznaczony do użycia w świecie.
 
-## Konfiguracja sceny
+## Konfiguracja sceny [#scene-setup]
 
 Przygotuj scenę tak jak w przykładzie [02: Licznik kliknięć](02-click-counter.md), z komponentem Canvas renderowanym w układzie współrzędnych świata, jednym lub dwoma komponentami Button oraz komponentem `TextMeshProUGUI` do wyświetlania wartości licznika. Dodaj jednak `NetworkedCounter` zamiast `ClickCounter`. Przeciągnij etykietę do pola `Display` i przypisz przyciskom metody `OnClicked` i `OnResetClicked`.
 
-## Kod
+## Kod [#code]
 
 Skrypt jest przeznaczony do użycia w świecie. Działa również w propie.
 
@@ -125,7 +125,7 @@ public partial class NetworkedCounter : WasmBehaviour
 
 Skrypt można również pobrać jako [/assets/examples/06_NetworkedCounter.cs](/assets/examples/06_NetworkedCounter.cs).
 
-## Zarządzanie stanem licznika
+## Zarządzanie stanem licznika [#the-authority-pattern]
 
 Dwa częste błędy w skryptach sieciowych to dopuszczanie wszystkich klientów do zmiany stanu, co prowadzi do konfliktów i rozbieżności między klientami, oraz przyjmowanie aktualizacji od klientów, którzy nie zarządzają stanem.
 
@@ -138,7 +138,7 @@ Wynik tego wyboru decyduje o działaniu czterech części kodu.
 3. Gracze, którzy dołączają później, otrzymują wartość. Metoda `OnPlayerJoined` jest wywoływana na każdym kliencie, gdy ktoś dołącza do instancji (również na kliencie dołączającego gracza), a klient zarządzający stanem wysyła bieżącą wartość licznika, aby dotarła również do nowego gracza.
 4. Po przekazaniu zarządzania stanem klienci ponownie się synchronizują. Metoda `OnPlayerLeft` wywołuje `IsAuthority(player)`, przekazując wychodzącego gracza jako `ignore`, ponieważ podczas obsługi zdarzenia gracz może nadal figurować na liście. Klient, który przejmuje zarządzanie stanem, natychmiast wysyła swoją wartość licznika, dzięki czemu wszyscy klienci przyjmują tę samą wartość.
 
-## Format binarny wiadomości
+## Format binarny wiadomości [#packing-the-message]
 
 Wiadomość zaczyna się od jednobajtowego znacznika, po którym następuje wartość licznika:
 
@@ -150,19 +150,19 @@ Wiadomość zaczyna się od jednobajtowego znacznika, po którym następuje wart
 
 Jednobajtowy znacznik pozwala rozszerzać protokół bez zakłócania działania starszego kodu. Kolejne rodzaje wiadomości mogą używać znaczników `MSG_RESET = 2`, `MSG_SNAPSHOT = 3` itd., ponieważ funkcja obsługi pomija nieznane znaczniki.
 
-## Wybór trybu wysyłania
+## Wybór trybu wysyłania [#choosing-a-send-type]
 
 Kliknięcia przycisku są odrębnymi zdarzeniami, więc skrypt przekazuje `SendType.Reliable`, aby każdy klient otrzymał wszystkie aktualizacje we właściwej kolejności. Gdy argument jest pominięty, `SendMessage` używa `SendType.Unreliable`. Do ciągłych strumieni danych, takich jak pozycja w każdej klatce, nadaje się `Unreliable` lub `UnreliableSequenced`.
 
-## Limity
+## Limity [#limits]
 
 Wszystkie skrypty w danym świecie lub jednej przywołanej kopii propa mają wspólny limit ruchu wychodzącego wynoszący około 8 KB na sekundę, z chwilowym limitem wysyłania do 32 KB. Wiadomość większa niż 8113 bajtów jest odrzucana bez zgłaszania błędu. Nadawca otrzymuje własną wiadomość tylko wtedy, gdy przekazano `loopback: true`. Limity i zasady wskazywania odbiorców podaje strona [Komunikacja sieciowa](../networking.md).
 
-## Obsługiwane typy zawartości
+## Obsługiwane typy zawartości [#where-it-works]
 
 Z `Networking` mogą korzystać zarówno światy, jak i propy. W propie każda kopia tego samego przywołanego propa komunikuje się z pozostałymi kopiami. W obecnym buildzie gry wiadomości wysyłane przez gracza korzystającego z avatara nigdy nie docierają do innych graczy ([Przykłady skryptów w kontekście avatara](avatar/index.md)).
 
-## Testowanie
+## Testowanie [#test-it]
 
 Funkcja Build & Test wczytuje świat tylko na lokalnym kliencie. Prześlij więc świat i dołącz do tej samej instancji z dwóch klientów (z udziałem innego gracza lub drugiego konta).
 
@@ -172,7 +172,7 @@ Funkcja Build & Test wczytuje świat tylko na lokalnym kliencie. Prześlij więc
 
 Jeśli etykiety pokazują różne wartości, sprawdź w logu gry każdego klienta ([Logi gry](/logs/)), czy wystąpiły wyjątki w `HandleMessage`.
 
-## Rozszerzenia przykładu
+## Rozszerzenia przykładu [#extending-it]
 
 Osobne liczniki dla poszczególnych graczy nie wymagają wyznaczania gracza zarządzającego stanem. Użyj `Dictionary<short, int>`, za klucze przyjmij wyniki `Player.GetNetworkId()` i skonfiguruj skrypt tak, aby każdy gracz rozsyłał własną wartość.
 

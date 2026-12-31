@@ -12,7 +12,7 @@ CVR Distance Constrain pitää GameObjectin etäisyyden kohteen Transform-kompon
 
 Add Component -valikossa komponentin nimi on ChilloutVR/CVR Distance Constraint, mutta komponentin nimessä säilyy vanhempi kirjoitusasu `Constrain`.
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |---------------|-------------|---------|------------------------------------------------------------|
@@ -22,7 +22,7 @@ Add Component -valikossa komponentin nimi on ChilloutVR/CVR Distance Constraint,
 
 Editorin Inspectorissa näkyy lisäksi Current Distance eli ajantasainen etäisyys kohteeseen. Kokeile sopivia arvoja liikuttamalla objektia editorissa.
 
-## Toiminta
+## Toiminta [#behaviour]
 
 Pelissä objektin etäisyys pysyy rajoissa niin kauan kuin komponentti on käytössä. Objekti voi taas liikkua vapaasti, kun komponentti poistetaan käytöstä.
 
@@ -36,10 +36,10 @@ Jos `target` on tyhjä, kun komponentti otetaan käyttöön, rajoitteella ei ole
 Rajoite muuttaa Transform-komponenttia suoraan ja sopii huonosti yhteen Rigidbody-objektien ja muiden fysiikan ohjaamien objektien kanssa. Käytä rajoitetta objekteissa, joita liikutetaan animaatiolla tai jotka liikkuvat yläobjektinsa mukana.
 :::
 
-## Gizmot
+## Gizmot [#gizmos]
 
 Kun objekti on valittuna, komponentti piirtää viivan kohteesta objektia kohti. Viiva on punainen etäisyyteen `minDistance` asti ja vihreä sallitulla välillä etäisyyteen `maxDistance` saakka. Jos ylärajaa ei ole, vihreä osuus jatkuu pitkänä säteenä. Viivaa ei piirretä, jos `maxDistance` on muu kuin nolla ja pienempi kuin `minDistance`.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [CVR Distance LOD](cvr-distance-lod) ja [CVR Movement Parent](cvr-movement-parent).

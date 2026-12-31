@@ -9,7 +9,7 @@ CVR Audio Material Parser służy do tworzenia efektów wizualnych w świecie, k
 
 <Badge text="Dozwolone w światach" variant="success" />
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |------|------|---------|-------------|
@@ -29,7 +29,7 @@ CVR Audio Material Parser służy do tworzenia efektów wizualnych w świecie, k
 
 Nazwy domyślne zaczynają się od małej litery po podkreśleniu (`_leftSamples1`, `_rightSamples1`). Komponent pomija każdy parametr, którego pole nazwy jest puste.
 
-## Działanie
+## Działanie [#behaviour]
 
 W każdej klatce gra pobiera 4096 próbek z każdego kanału i rozdziela je na cztery tablice po `fragmentSize` kolejnych liczb zmiennoprzecinkowych (`L1`..`L4`, `R1`..`R4`). Ustaw `fragmentSize` na `1024` lub mniej. Większa wartość powoduje przekroczenie zakresu 4096 próbek podczas kopiowania. W każdej klatce gra zapisuje wyjątek w logu, a kolejne tablice, w tym cały prawy kanał, nie otrzymują danych (powyżej 4096 żadna tablica nie otrzymuje danych). Przy mniejszej wartości gra wykorzystuje tylko pierwsze `fragmentSize * 4` próbek każdego kanału.
 
@@ -37,6 +37,6 @@ Przy osobnych źródłach parametry skalarne są średnimi wartościami z obu ź
 
 Zadeklaruj każdą tablicę w shaderze jako parametr uniform o takiej długości, na przykład `float _leftSamples1[1024];` przy domyślnym rozmiarze. Klient każdego gracza oblicza wartości na podstawie własnej kopii odtwarzanego dźwięku.
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Zobacz [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) i [CVR Video Player](cvr-video-player).

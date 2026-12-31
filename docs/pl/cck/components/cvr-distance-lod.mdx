@@ -10,14 +10,14 @@ CVR Distance LOD aktywuje obiekty GameObject, gdy lokalny gracz znajduje się w 
 
 <Badge text="Dozwolone w światach" variant="success" />
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |--------------|-----------------------------|---------|-------------|
 | `distance3D` | `bool` | `false` | Po włączeniu komponent mierzy pełną odległość w 3D. Przy wyłączonej opcji rzutuje obie pozycje na płaszczyznę prostopadłą do wektora skierowanego w górę względem lokalnego gracza i mierzy odległość w 2D, pomijając różnicę wysokości. |
 | `Groups` | `List<CVRDistanceLodGroup>` | pusta lista | Grupy z przedziałami odległości. |
 
-### CVRDistanceLodGroup
+### CVRDistanceLodGroup [#cvrdistancelodgroup]
 
 | Nazwa | Typ | Opis |
 |---------------|--------------|-------------|
@@ -29,14 +29,14 @@ Obiekt GameObject z danej grupy jest aktywny, gdy zmierzona odległość spełni
 
 Komponent mierzy odległość od obiektu GameObject, na którym się znajduje, i wykorzystuje ten sam pomiar dla wszystkich grup. Nie mierzy odległości od obiektu przypisanego do każdej grupy, więc aby przełączać aktywność obiektów w różnych miejscach zależnie od ich własnej odległości od gracza, dodaj każdemu osobny CVR Distance LOD. Nie przypisuj do grupy obiektu GameObject samego komponentu CVR Distance LOD ani żadnego z jego obiektów nadrzędnych. Gdy obiekt stanie się nieaktywny po przekroczeniu granicy przedziału, CVR Distance LOD również przestanie działać i sprawdzać odległość. Obiekt pozostanie nieaktywny, dopóki coś innego go nie włączy.
 
-## Częstotliwość aktualizacji
+## Częstotliwość aktualizacji [#update-cadence]
 
 Komponent sprawdza odległość przy uruchomieniu, następnie raz na sekundę, dopóki pozostaje włączony, oraz przy każdej teleportacji lokalnego gracza. Po przekroczeniu granicy przedziału pieszo zmiana stanu obiektu może więc nastąpić z opóźnieniem do sekundy. Klient każdego gracza dokonuje własnego pomiaru odległości, więc aktywne obiekty mogą się różnić między graczami.
 
-## Gizma
+## Gizma [#gizmos]
 
 Po zaznaczeniu obiektu komponent rysuje dla każdej grupy sferę o promieniu `MaxDistance` w postaci siatki linii. Sfery pierwszych trzech grup mają kolejno kolor zielony, żółty i czerwony, a począwszy od czwartej, biały. Gdy `distance3D` jest wyłączone, sfery są spłaszczone do okręgów.
 
-## Powiązane komponenty
+## Powiązane komponenty [#related]
 
 Zobacz [CVR Distance Constrain](cvr-distance-constrain) i [CVR Movement Parent](cvr-movement-parent).

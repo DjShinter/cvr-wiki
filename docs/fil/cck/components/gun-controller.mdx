@@ -12,7 +12,7 @@ Ginagamit ang Gun Controller upang gawing armas na gumagamit ng networking ang i
 
 Hindi puwedeng gamitin ang component sa mga prop at avatar dahil inaalis ito ng laro sa pag-load ng mga ito. Para sa prop na armas, maglagay ng [Damage](damage) component at [CVR Damage Raycaster](cvr-damage-raycaster) sa particle system.
 
-## Mga field
+## Mga field [#fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ Hindi puwedeng gamitin ang component sa mga prop at avatar dahil inaalis ito ng 
 
 Kailangan ng natatanging `referenceID` ang bawat Gun Controller. Kapag dinuplicate ang armas sa Unity o naglagay ng isa pa mula sa parehong prefab, pareho ang ID ng mga kopya. Iisang armas lamang ang nakikilala ng ibang mga client at dito nila pinapadaan ang mga putok ng dalawang armas. Lalabas ang putok kung saan ito pinaputok, pero ang Animator at bilang ng bala ng iisang armas lamang ang magbabago. Sa armas ding iyon manggagaling ang mga tunog ng dry fire at reload. Maglalabas ang mga build check ng CCK ng warning na "Some networked components have conflicting Network IDs.", at magbibigay ang Auto Fix ng bagong ID sa bawat kopya.
 
-### Mga firing mode
+### Mga firing mode [#firing-modes]
 
 | Value | Epekto ng `ShootDown()` |
 | --- | --- |
@@ -39,7 +39,7 @@ Kailangan ng natatanging `referenceID` ang bawat Gun Controller. Kapag dinuplica
 | `HalfAuto` (1) | Isang putok kung lumipas na ang takdang pagitan ng mga putok. Para sa susunod na putok, tawagin ulit ang `ShootDown()`. |
 | `FullAuto` (2) | Pumuputok kada `1 / firingRate` segundo hanggang sa tawagin ang `ShootUp()` o maubos ang bala sa magazine. |
 
-### Hit detection
+### Hit detection [#hit-detection]
 
 Sa `Particle`, ine-enable ng laro ang collision ng particle system, idinaragdag ang layer 8 sa mga collision layer nito at ino-on ang mga collision message. Naglalapat ng damage sa mismong collision ang mga particle na tumatama sa manlalaro o sa [Object Health](object-health).
 
@@ -47,7 +47,7 @@ Sa `Raycast`, bawat putok ay nagka-cast ng ray pasulong mula sa transform ng par
 
 Sa parehong mode, ang armas ang kumokontrol sa emission. Naka-off ang sariling Rate over Time, Rate over Distance at Bursts ng particle system, kaya kapag pumuputok lamang ang armas naglalabas ng mga particle. Ang bilang ng particle na inilalabas bawat putok ay batay sa constant na Rate over Time na itinakda sa particle system, na tinatanggalan ng fractional na bahagi at hindi bababa sa isa. Kaya itakda ito sa `1` para sa isang projectile bawat putok.
 
-## Mga method
+## Mga method [#methods]
 
 Tawagin lamang ang mga method na ito sa client ng manlalarong nagpapaputok. Karaniwang inilalagay ang [CVR Interactable](cvr-interactable) sa parehong GameObject ng [CVR Pickup Object](cvr-pickup-object) ng armas. Sa trigger na On Pickup Use Down, ang Method Call ay nagpapatakbo sa `ShootDown()`, at sa On Pickup Use Up naman sa `ShootUp()`. Iwan sa Local Not Networked ang broadcast type ng parehong trigger. Ang armas mismo ang nagpapadala ng bawat putok, dry fire at reload sa ibang manlalaro. Kung sa bawat client tatakbo ang tawag (gamit ang Global Networked na trigger o event na nati-trigger para sa lahat), magpapaputok at magpapadala ng sariling putok ang bawat client. Makakakita ang lahat ng tig-isang putok sa bawat manlalaro sa instance at bibilis ang pagkaubos ng bala sa magazine ayon sa dami ng manlalaro.
 
@@ -64,7 +64,7 @@ Kung magtatangkang magpaputok nang walang bala sa magazine at walang isinasagawa
 
 Mga world sound ang tunog ng putok, ng walang lamang magazine at ng reload. Hanggang 50 world one shot sound lang ang sabay-sabay na pine-play ng bawat client at maaaring hindi i-play ang mga tunog na lampas dito (tingnan ang [Mga limitasyon ng content](/cck/content-limits#one-shot-sounds)). Kapag na-destroy ang Gun Controller, humihinto ang mga tunog nito at nakakansela ang nakabinbing reload.
 
-## Mga parameter ng Animator
+## Mga parameter ng Animator [#animator-parameters]
 
 Kung may `Animator` na may controller sa GameObject ng Gun Controller, doon isinusulat ng laro ang mga sumusunod na parameter. Mahalaga ang eksaktong paggamit ng malalaki at maliliit na titik sa mga pangalan.
 
@@ -80,6 +80,6 @@ Kung may `Animator` na may controller sa GameObject ng Gun Controller, doon isin
 
 Itinatakda ng laro ang `fire` at `dryFire` sa `true` pero hindi na ibinabalik ang mga ito sa `false`. Gamitin ang mga ito bilang trigger parameter o i-reset sa Animator, dahil kung hindi ay mananatiling `true` ang mga ito pagkatapos ng unang putok.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Mas simpleng opsyon ang [CVR Damage Raycaster](cvr-damage-raycaster) kung isang ray lang na naglalapat ng damage sa bawat particle ang kailangan, at hindi kailangan ang pamamahala ng bala o pagpapaputok.

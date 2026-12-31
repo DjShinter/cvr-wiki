@@ -11,7 +11,7 @@ CVR Blitter kopiuje teksturę `originTexture` z użyciem materiału `blitMateria
 
 Kontroler [CVR Blitter Controller](cvr-blitter-controller) lub [CVR Render Controller](cvr-render-controller) może uruchamiać ten komponent w ustalonej kolejności z innymi komponentami CVR Blitter. Każda wczytana kopia avatara lub propa otrzymuje własne instancje materiału używanego do kopiowania i tekstur renderowania. Dzięki temu dwie kopie tego samego propa lub dwa avatary graczy korzystających z tego samego modelu zapisują wyniki do osobnych tekstur.
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Opis |
 |------------------------|-------------------|-------------|
@@ -22,24 +22,24 @@ Kontroler [CVR Blitter Controller](cvr-blitter-controller) lub [CVR Render Contr
 | `destinationTextures` | `RenderTexture[]` | Tekstury wyjściowe w trybie z wieloma celami. Komponent usuwa puste wpisy przy uruchomieniu. |
 | `_MultiTargetBlitMode` | `bool` | Przełącza na przebieg GL z wieloma celami. |
 
-## Działanie
+## Działanie [#behaviour]
 
 Komponent pomija kopiowanie, gdy jest wyłączony, jego obiekt GameObject jest nieaktywny lub brakuje wartości w polu `originTexture` albo `blitMaterial`.
 
-### Tryb z jednym celem (domyślny)
+### Tryb z jednym celem (domyślny) [#single-target-mode-default]
 
 Jeśli pole `destinationTexture` jest puste, komponent wywołuje `Graphics.Blit(originTexture, blitMaterial)`, co zapisuje wynik do bieżącego celu renderowania. W przeciwnym razie kopiuje `originTexture` do `destinationTexture` z użyciem materiału `blitMaterial`. Jeśli tekstura źródłowa i docelowa są tą samą teksturą, komponent najpierw renderuje do tekstury tymczasowej, a następnie kopiuje wynik z powrotem.
 
-### Tryb z wieloma celami
+### Tryb z wieloma celami [#multi-target-mode]
 
 Włącz `_MultiTargetBlitMode`, aby wypełniać kilka tekstur renderowania w jednym przebiegu. W każdej klatce gra rysuje czworokąt na całą powierzchnię ekranu za pomocą pierwszego przebiegu materiału `blitMaterial` do wszystkich tekstur z `destinationTextures` jednocześnie, korzystając z bufora głębokości pierwszej z nich. Zaimplementuj shader fragmentów tak, aby zwracał po jednym kolorze na teksturę. Wartość `SV_Target0` trafia do pierwszej pozycji na liście, `SV_Target1` do drugiej itd. W tym trybie gra ignoruje `clearEveryFrame` i `destinationTexture`, ale pole `originTexture` nadal musi być uzupełnione, aby cokolwiek zostało narysowane. Przypisz teksturę do odczytu bezpośrednio do właściwości `_MainTex` materiału. Gra nie podstawi tam automatycznie tekstury `originTexture`.
 
-## Kolejność wykonania
+## Kolejność wykonania [#execution-order]
 
 Samodzielny CVR Blitter uruchamia się raz na klatkę, tuż przed renderowaniem przez główną kamerę. Gdy komponent znajdzie się na liście [CVR Blitter Controller](cvr-blitter-controller), kontroler przejmuje jego uruchamianie zgodnie z kolejnością na liście.
 
 Jeśli filtr zawartości innego gracza blokuje kamery w oglądanym avatarze lub propie, gra usuwa u tego gracza również ten komponent.
 
-## Powiązane komponenty
+## Powiązane komponenty [#related]
 
 Zobacz [CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) i [CVR Global Shader Updater](cvr-global-shader-updater).

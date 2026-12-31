@@ -8,11 +8,11 @@ sourceHash: "24d9ba3af489"
 
 Cette version multijoueur du [jeu de rôle](rpg.md) permet de réunir jusqu’à 64 joueurs dans un groupe au sein d’un monde. Un seul joueur fait autorité. Il détient l’état de référence (`List<PartyMember>`) et traite chaque action. Les autres joueurs lui envoient des requêtes `MSG_ATTACK`, `MSG_REST` ou `MSG_JOIN_REQUEST`, qu’il valide et applique avant de diffuser un instantané complet de l’état. Le rôle revient au joueur dont l’identifiant réseau est le plus petit, que chaque client détermine à partir de `Player.GetAllPlayers()`. L’état est conservé uniquement en mémoire. Il subsiste donc tant qu’un joueur possédant le dernier instantané reste dans l’instance, puis disparaît lorsque tout le monde l’a quittée. Pour le conserver au-delà de cette durée, ajoutez un stockage persistant avec `FileStorage`. Le script utilise `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` et `Networking` et s’exécute dans un monde.
 
-## Configuration de la scène
+## Configuration de la scène [#scene-setup]
 
 Ajoutez deux libellés TMP, `partyLabel` pour présenter les caractéristiques de chaque membre et `statusLabel` pour afficher le résultat des actions. Ajoutez deux boutons, Attack et Rest, et associez-les respectivement aux méthodes `[ExternallyVisible]` `OnAttackClicked` et `OnRestClicked`. Placez un composant `NetworkedRpg` sur un GameObject du monde, puis glissez les deux libellés dans les champs correspondants.
 
-## Attribution de l’autorité
+## Attribution de l’autorité [#authority-model]
 
 Le propriétaire de l’instance serait le candidat naturel pour ce rôle, mais dans la version actuelle du jeu, `Networking.GetInstanceOwner()` est une implémentation provisoire qui ne renvoie aucun joueur réel. Une comparaison telle que `GetInstanceOwner() == LocalPlayer.PlayerObject` est donc toujours fausse sur tous les clients. Le script désigne lui-même le joueur qui fait autorité. `GetAuthority()` renvoie le joueur dont l’identifiant réseau est le plus petit parmi les résultats de `Player.GetAllPlayers()`. Le serveur attribuant les identifiants réseau et tous les clients recevant les mêmes valeurs, chacun désigne le même joueur. Évitez de vous fier à l’ordre des résultats de `GetAllPlayers()`, car il varie d’un client à l’autre.
 
@@ -28,7 +28,7 @@ sequenceDiagram
   Note over E: Check sender == GetAuthority(),<br/>replace party[] with the payload, refresh the UI
 ```
 
-## Protocole des messages
+## Protocole des messages [#message-protocol]
 
 | Marqueur | Nom | Expéditeur → Destinataire | Bloc de données |
 | --- | --- | --- | --- |
@@ -49,7 +49,7 @@ Les données de chaque membre occupent 18 octets.
 
 Pour quatre joueurs, un instantané occupe 77 octets, dont 1 pour le marqueur, 4 pour le nombre de membres et 4 × 18 pour leurs données. Le `BufferWriter` est créé avec exactement cette capacité (`5 + party.Count * 18`), qui augmente si nécessaire.
 
-## Choix de conception
+## Choix de conception [#design-notes]
 
 Représentez l’état du groupe par une structure compacte (`PartyMember`) contenant uniquement les champs à répliquer. Excluez les références à des objets, comme `Player` ou `Transform`, de l’état répliqué, car elles n’ont de sens que sur le client qui les détient. Envoyez `netId` et retrouvez localement le joueur à partir de `Player.GetAllPlayers()` lorsque nécessaire. Pour identifier un joueur, utilisez `GetNetworkId()` (pour une session) ou `GetUserId()` (identifiant persistant, qui exige `AccessUserIdentity`), jamais `GetUsername()`, car le nom d’utilisateur peut changer.
 
@@ -61,7 +61,7 @@ Diffusez l’état uniquement lorsqu’il change (une attaque atteint sa cible, 
 
 Avant de rendre `party` persistant avec `FileStorage`, réfléchissez à la façon dont l’état sera transféré lorsque le joueur qui fait autorité quittera l’instance. N’ajoutez un stockage persistant que si les besoins du jeu le justifient, et prévoyez d’abord ce transfert dans la conception.
 
-## Test du jeu
+## Test du jeu [#test-it]
 
 Envoyez le monde et rejoignez la même instance depuis au moins deux clients (d’autres joueurs ou des comptes secondaires). Build & Test charge le monde uniquement sur le client local.
 
@@ -70,13 +70,13 @@ Envoyez le monde et rejoignez la même instance depuis au moins deux clients (d�
 3. Faites rejoindre l’instance à un nouveau joueur. Il apparaît dans le groupe au niveau 1.
 4. Faites quitter l’instance au joueur qui fait autorité. Le joueur dont l’identifiant réseau est désormais le plus petit prend le relais, conserve le groupe et en retire le joueur parti.
 
-## Validateur
+## Validateur [#validator]
 
 Collez `NetworkedRpg.cs` dans le [validateur](../../validator.mdx) avec le contexte **World**. Le script définit les événements de jeu `OnPlayerJoined` et `OnPlayerLeft`.
 
 `PartyMember` est une structure de types primitifs portant l’attribut `[Serializable]`, ce qui permet de marquer `List<PartyMember>` avec `[WasmSerialized]`. Comme tout type sérialisable personnalisé, elle est déclarée `partial` pour que le CCK puisse générer le code de sauvegarde.
 
-## Pistes d’extension
+## Pistes d’extension [#extending-it]
 
 | Extension | Idée |
 | --- | --- |
@@ -85,7 +85,7 @@ Collez `NetworkedRpg.cs` dans le [validateur](../../validator.mdx) avec le conte
 | Inventaire et attribution de butin | Conservez les objets dans un tableau distinct pour chaque membre (un champ de type tableau empêcherait `PartyMember` de rester une structure simple) et envoyez une mise à jour différentielle lorsque du butin est attribué. |
 | Messagerie de groupe | Un marqueur `MSG_CHAT` accompagné d’une chaîne écrite avec `BufferWriter.Write(string)`. Le joueur qui fait autorité rediffuse le message, ce qui lui permet de filtrer le spam. |
 
-## Code source complet
+## Code source complet [#full-source]
 
 Le fichier est également disponible au téléchargement sous [/assets/examples/world/NetworkedRpg.cs](/assets/examples/world/NetworkedRpg.cs).
 
@@ -348,6 +348,6 @@ public partial class NetworkedRpg : WasmBehaviour
 }
 ```
 
-## Voir aussi
+## Voir aussi [#related]
 
 La page [Réseau](../../networking.md) présente SendType, l’adressage et les limites de taille des messages, et la section [Événements liés aux joueurs](../../events.md#player-events) répertorie `OnPlayerJoined` et `OnPlayerLeft`, qui permettent le transfert d’autorité. Pour un exemple de machine à états plus simple avec un seul joueur faisant autorité, consultez [Jeu au tour par tour](turn-based.md).

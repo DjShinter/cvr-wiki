@@ -11,13 +11,13 @@ Der CVR Damage Raycaster sendet für jedes neu erzeugte Partikel des zugehörige
 
 Voraussetzung sind die Komponente [Damage](damage) und ein [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) am selben GameObject. Unity fügt beide Komponenten zusammen mit dem Raycaster hinzu.
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 | --- | --- | --- | --- |
 | `onlyCoverFromEmitter` | `bool` | `false` | Ist die Einstellung aktiviert, reicht jeder Strahl nur bis zur Entfernung des jeweiligen Partikels. Bei deaktivierter Einstellung ist die Reichweite unbegrenzt. Die Einstellung eignet sich für kegelförmige Streumuster, die auf die Reichweite der Partikel begrenzt sein sollen. |
 
-## Verhalten
+## Verhalten [#behaviour]
 
 Der Raycaster durchläuft in jedem Frame die folgenden Schritte.
 
@@ -31,10 +31,10 @@ Jeder Client führt eigene Raycasts aus. Ob ein Spieler getroffen wurde, bestimm
 
 Zur Anzeige der Strahlen lassen sich in den Spieleinstellungen die experimentellen Gizmos und deren Typ Damage Raycaster aktivieren. Strahlen, die ein Ziel treffen, das Schaden erleidet, erscheinen rot, alle übrigen weiß. An den Trefferpositionen erscheinen Schadenszahlen.
 
-### Begrenzung der Raycast-Anzahl
+### Begrenzung der Raycast-Anzahl [#rate-limiting]
 
 Ein Raycaster führt in kurzer Folge höchstens 20 Raycasts und anschließend etwa 20 Raycasts pro Sekunde aus. Partikel, die bei ausgeschöpftem Budget entstehen, lösen keinen Raycast aus. Ein Partikelsystem mit einer höheren Erzeugungsrate verursacht deshalb weniger Schaden, als die Partikelzahl erwarten lässt.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Siehe [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) und [Object Health](object-health).

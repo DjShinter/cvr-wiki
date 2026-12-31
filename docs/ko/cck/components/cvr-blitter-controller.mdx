@@ -9,13 +9,13 @@ sourceHash: "6c403cd4f86a"
 
 <Badge text="아바타, 프롭, 월드에서 사용 가능" variant="success" />
 
-## 필드
+## 필드 [#fields]
 
 | 이름 | 타입 | 설명 |
 |---------------|--------------------|-------------|
 | `cvrBlitters` | `List<CVRBlitter>` | 실행할 블리터를 순서대로 등록합니다. 빈 항목은 건너뜁니다. |
 
-## 동작
+## 동작 [#behaviour]
 
 컨트롤러가 붙은 게임 오브젝트가 처음 활성화되면 목록에 등록된 블리터의 개별 실행이 중단됩니다. 이후 컨트롤러가 활성화된 동안에는 매 프레임 메인 카메라가 렌더링하기 직전에 목록 순서대로 블리터를 실행합니다. 컨트롤러를 비활성화하면 등록된 모든 블리터의 실행이 멈춥니다.
 
@@ -23,6 +23,6 @@ sourceHash: "6c403cd4f86a"
 
 [CVR Material Data Provider](cvr-material-data-provider) 등의 다른 렌더링 컴포넌트와 함께 블리터의 실행 순서를 지정하려면 [CVR Render Controller](cvr-render-controller)를 사용합니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
 [CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater)에서 관련 렌더링 기능을 다룹니다.

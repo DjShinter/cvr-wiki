@@ -9,13 +9,13 @@ Avatarin skripti lähettää säteen käyttäjän katselupisteestä katselusuunt
 
 Säde osuu vain muihin pelaajiin ja veden tasolla oleviin kohteisiin. Skripti tekee sädetestin vain, kun ydinparametrin `Toggle` arvo on `1`. Avaa Quick Menu, siirry sivulle Emotes & Toggles ja paina Toggles-osion toista painiketta, `State 1` (painikkeen nimi voi olla avatarissa toinen, katso [Vaihtovalintojen korvauspaikat](/avatars/override-slots-and-layers#toggle-slots)). Painike `Default` palauttaa arvoksi `0`. Työpöytätilassa arvoa voi muuttaa myös vaihtovalintojen pikanäppäimillä.
 
-## Käyttöönotto
+## Käyttöönotto [#setup]
 
 1. Lisää `CVR Lua ClientBehaviour` mihin tahansa avatarin GameObjectiin ja jätä "Run only for Avatar's Wearer" käyttöön.
 2. Luo alla olevasta koodista CVR Lua Script ja vedä se Script Asset -kenttään.
 3. Lähetä avatar.
 
-## Koodi
+## Koodi [#code]
 
 ```lua
 
@@ -102,7 +102,7 @@ end
 
 ```
 
-## Toimintaperiaate
+## Toimintaperiaate [#how-it-works]
 
 `Start` tarkistaa arvot `RunningInAvatar` ja `IsWornByMe` ja kutsuu metodia `Script.Destroy` syyn sisältävällä viestillä, jos jompikumpi arvo on epätosi. Suoritusvalinnan ollessa käytössä skripti suoritetaan joka tapauksessa vain avatarin käyttäjän peliasiakkaalla. Tarkistukset estävät tarpeettoman suorituksen myös, jos skripti kopioidaan propiin tai suoritusvalinta poistetaan käytöstä. `Script.Destroy` kirjoittaa viestinsä virheenä tiedostoon `Player.log` ja poistaa skriptin, jolloin skripti katoaa myös Lua-konsolista. Poiston syy selviää tiedostosta `Player.log`.
 
@@ -110,7 +110,7 @@ Tasomaskit ovat lukuja, joissa on yksi bitti tasoa kohden. `bit32.lshift(1, laye
 
 Alkupisteen ja suunnan lisäksi `UnityEngine.Physics.Raycast` ottaa argumenteikseen etäisyyden, tasomaskin ja tiedon siitä, osuuko säde myös laukaisutörmäyttimiin. Metodi palauttaa kaksi arvoa, `true` tai `false` sekä osumatiedot, joissa on `point`, `normal` ja `distance`. Sädetesti tehdään vain joka 200. ruudulla, jotta loki pysyy luettavana. Varsinaisessa skriptissä testi tehtäisiin silloin, kun tulosta tarvitaan.
 
-## Esimerkkituloste
+## Esimerkkituloste [#expected-output]
 
 ```text
 print: Starting the Viewpoint Raycaster example!

@@ -12,7 +12,7 @@ Os dados da API abrangem os bindings disponíveis na build atual do jogo (Unity 
 
 <ScriptValidator />
 
-## Leitura dos resultados
+## Leitura dos resultados [#reading-the-result]
 
 Os três cartões no topo indicam se o script funciona em um mundo, em um prop e em um avatar. Cada cartão apresenta os motivos do resultado. Clique em um motivo para posicionar o cursor na linha correspondente. O modo selecionado determina o que conta como problema. Auto apresenta os resultados dos três tipos de conteúdo e reserva a classificação de erro para problemas que impedem a compilação ou o carregamento do script. Os modos World, Prop e Avatar tratam todo problema no tipo de conteúdo selecionado como erro, o que é útil quando o destino do script já está definido.
 
@@ -26,7 +26,7 @@ Os três cartões no topo indicam se o script funciona em um mundo, em um prop e
 
 Passe o ponteiro sobre uma API no editor para consultar sua categoria, os três indicadores de disponibilidade, uma explicação da verificação de acesso em linguagem simples, a lista de permissões do componente e um link para a documentação do Unity. Pressione Ctrl+Space ou digite um ponto para obter sugestões de preenchimento automático com base nos bindings disponíveis. A tabela abaixo do editor reúne todas as APIs usadas pelo script com os mesmos indicadores.
 
-## Verificações do validador
+## Verificações do validador [#what-it-checks]
 
 Cada diagnóstico tem um ID estável, também usado por outras ferramentas que executam as mesmas verificações.
 
@@ -57,7 +57,7 @@ A página [Erros de compilação e depuração](errors-and-debugging.md) explica
 
 Para identificar as APIs usadas, o validador determina o tipo das variáveis a partir de declarações, parâmetros, campos, propriedades, laços `foreach`, expressões como `var x = new T()`, chamadas a `GetComponent<T>()` e tipos de retorno dos métodos do CVR. A análise percorre cadeias como `hit.collider.attachedRigidbody` e procura membros nos tipos base com binding, identificando `camera.transform` como um acesso a `Component.transform`. Também distingue a leitura da escrita de propriedades, pois as duas operações costumam passar por verificações de acesso diferentes.
 
-## Limitações
+## Limitações [#limitations]
 
 Os erros de compilação C# (IDs que começam com `CS` e IDs `WASM` do gerador de código-fonte do CCK) vêm de uma compilação com o módulo WASM do CCK, que verifica as sobrecargas, os tipos de argumentos e as restrições de tipos genéricos. As verificações do ChilloutVR (IDs que começam com `CVR`) analisam um script por vez, por isso o editor considera desconhecido um tipo declarado em outro script. A API aceita vários arquivos de uma só vez. Quando o validador não consegue determinar o tipo de uma expressão, como em cadeias LINQ ou nos resultados da maioria dos métodos de tipos do Unity, a análise da cadeia termina sem diagnóstico e sem presumir um tipo.
 
@@ -65,17 +65,17 @@ Tipos por valor do Unity, como `Vector3`, `Quaternion` e `Color`, são implement
 
 O validador verifica os construtores da mesma forma que os demais membros, então sinaliza `new Material(...)` ou `new GameObject()` em scripts de props como chamadas sem efeito. Um `new` sem parâmetros para um tipo por valor como `Vector3` não gera nenhuma chamada ao jogo e nunca é sinalizado.
 
-## Compartilhamento de scripts
+## Compartilhamento de scripts [#sharing-a-script]
 
 A partir da primeira alteração, o editor mantém o script no endereço da página, de modo que o endereço sempre reproduz o código exibido. O botão Copy link coloca esse endereço na área de transferência. O script fica compactado no trecho após `#`.
 
 Para abrir diretamente um exemplo, use `?example=<key>`. As chaves são `hello`, `counter`, `animator`, `notepad`, `netcounter`, `clicker`, `idle`, `visual-novel`, `turn-based`, `rpg`, `networked-rpg`, `avatar-toggle`, `prop-dice` e `bad`. Os exemplos de avatares e props também selecionam o tipo de conteúdo correspondente. Por exemplo, `/wasm/validator?example=rpg` abre a estrutura inicial de um RPG para um jogador.
 
-## Compilação e descarte dos scripts
+## Compilação e descarte dos scripts [#your-scripts-are-not-stored]
 
 O editor envia cada script verificado nesta página ao servidor da cvr.wiki para compilação em memória. Ao enviar a resposta, o servidor descarta o script. Nem os scripts nem os resultados são armazenados ou registrados em log.
 
-## API para clientes de IA
+## API para clientes de IA [#api-for-ai-clients]
 
 Assistentes de IA e agentes de programação podem executar as mesmas verificações quando têm acesso à cvr.wiki. Muitas sandboxes de IA restringem o acesso a uma lista fixa de sites. Nesse caso, o assistente deve fornecer o script e pedir que o código seja colado no validador acima. Também é possível permitir o acesso a `cvr.wiki` nas configurações do assistente ou adicionar o servidor MCP como conector.
 
@@ -100,6 +100,6 @@ curl -s https://cvr.wiki/api/validate \
   -d '{"target":"prop","code":"using WasmScripting; public partial class Hello : WasmBehaviour { void Start() { UnityEngine.Debug.Log(\"hi\"); } }"}'
 ```
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 O explorador de [Bindings disponíveis](api/bindings-surface.mdx) lista todos os tipos e membros com binding, com os mesmos indicadores. As páginas [Erros de compilação e depuração](errors-and-debugging.md) e [Solução de problemas](troubleshooting.md) ajudam a investigar problemas além dos que o validador identifica. As verificações têm como referência as páginas [APIs não expostas](api/not-exposed.md), [Eventos](events.md), [Permissões e controle de acesso](permissions.md) e [Convenções da API](api-conventions.md).

@@ -8,7 +8,7 @@ sourceHash: "27b7f819629b"
 
 In dit voorbeeld vormen twee scripts samen een race over meerdere rondes in een wereld. Op elk triggergebied meldt een `Checkpoint` wanneer de lokale speler het checkpoint passeert. Een centrale `RaceController` controleert de volgorde, telt de rondes, meet de rondetijden en werkt de TextMeshPro-HUD bij. Het voorbeeld laat zien hoe een script spelers in een trigger detecteert en een ander script aanroept.
 
-## Scèneconfiguratie
+## Scèneconfiguratie [#scene-setup]
 
 1. Maak in de wereld een GameObject met de naam `Race` en voeg `RaceController` toe.
 2. Voeg per checkpoint een onderliggend GameObject toe, bijvoorbeeld `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`. Voeg aan elk object een `BoxCollider` (of een andere collider) toe, vink Is Trigger aan en kies de afmetingen zo dat de speler erdoorheen gaat. Voeg ook de component `Checkpoint` toe. De collider en de `Checkpoint` moeten op hetzelfde GameObject staan.
@@ -16,7 +16,7 @@ In dit voorbeeld vormen twee scripts samen een race over meerdere rondes in een 
 4. Voeg bij het parcours een `Canvas` in het wereldcoördinatenstelsel toe met `TextMeshProUGUI`-labels voor de ronde, de tijd en de snelste rondetijd, plus eventueel een statusregel. Sleep de labels naar `Lap Label`, `Time Label`, `Best Label` en `Status Label` op de `RaceController`.
 5. Vul `Ordered Checkpoints` door de checkpointcomponenten in de volgorde van de race naar de lijst te slepen, met de start- en finishlijn als eerste. Stel `Total Laps` in (standaard `3`).
 
-## Checkpoint
+## Checkpoint [#checkpoint]
 
 Dit script is bedoeld voor een wereld.
 
@@ -46,7 +46,7 @@ Colliders van spelers bereiken Unity's `OnTriggerEnter(Collider)` nooit in een W
 
 `raceController.ReportCheckpoint(index)` is een gewone C#-aanroep. De CCK bouwt alle scripts in één wereld samen in dezelfde module, zodat ze in velden naar elkaar kunnen verwijzen en elkaars methoden rechtstreeks kunnen aanroepen.
 
-## RaceController
+## RaceController [#racecontroller]
 
 Dit script is bedoeld voor een wereld.
 
@@ -221,7 +221,7 @@ Beide scripts zijn ook te downloaden via [/assets/examples/04_Checkpoint.cs](/as
 
 `Update` wijzigt het tijdlabel alleen als de weergegeven honderdsten van een seconde veranderen, zodat het script minder vaak tekst hoeft te schrijven.
 
-## Toestandsmachine
+## Toestandsmachine [#the-state-machine]
 
 ```mermaid
 stateDiagram-v2
@@ -243,21 +243,21 @@ stateDiagram-v2
 
 Als de speler een checkpoint in de verkeerde volgorde passeert, verschijnt de statusmelding (`"Missed checkpoint N -- go back!"`) en loopt de ronde door. Pas voor strengere regels `ReportCheckpoint` zo aan dat de methode de ronde opnieuw start of de rondetijd ongeldig maakt.
 
-## Lokale verwerking per client
+## Lokale verwerking per client [#why-this-is-client-local]
 
 Elke client voert een eigen kopie van beide scripts uit, meldt alleen passages van de eigen speler en houdt een eigen racetijd bij. Er wordt bewust niets gesynchroniseerd. Alleen de client van de speler kan met zekerheid vaststellen wanneer die een checkpoint passeerde, zodat clients onderling geen volgorde hoeven af te stemmen of een beslissende client hoeven aan te wijzen.
 
 Verstuur voor een gezamenlijk klassement na de laatste ronde met `Networking.SendMessage` en `SendType.Reliable` een bericht dat de speler zojuist is gefinisht. Verzamel die berichten op elke client en toon ze in een apart label. [Netwerkcommunicatie](../networking.md) beschrijft het verzenden en ontvangen van berichten. [06: Gesynchroniseerde teller](06-networked-counter.md) is een klein voorbeeld.
 
-## Ondersteunde contenttypen
+## Ondersteunde contenttypen [#where-it-works]
 
 De race is bedoeld voor een wereld. De triggergebeurtenissen werken ook in een prop, maar de HUD-labels zijn alleen te wijzigen als ze tot de eigen content behoren. Wijzigingen via `LocalPlayer.CharacterController`, zoals bij de aftelling hieronder, hebben alleen invloed op de speler op de betreffende client.
 
-## Testprocedure
+## Testprocedure [#test-it]
 
 Gebruik Build & Test in de builder van de CCK. Loop in het spel over de startlijn. Het rondelabel verandert in `Lap 1 / 3` en de tijd begint te lopen. Passeer de checkpoints in de juiste volgorde en ga opnieuw over de startlijn om een ronde af te ronden. Sla opzettelijk een checkpoint over om de melding "Missed checkpoint" te zien. Als er niets gebeurt, controleer dan of bij de collider van elk checkpoint Is Trigger is aangevinkt en of de collider op hetzelfde GameObject staat als de bijbehorende `Checkpoint`. Controleer ook het logbestand van het spel op uitzonderingen ([Logbestanden van het spel](/logs/)).
 
-## Mogelijke uitbreidingen
+## Mogelijke uitbreidingen [#extending-it]
 
 | Uitbreiding | Aanpak |
 | --- | --- |

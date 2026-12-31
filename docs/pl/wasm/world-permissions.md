@@ -8,7 +8,7 @@ sourceHash: "6c3a99053c37"
 
 Skrypt świata może poprosić gracza o kilka dodatkowych uprawnień, które pozwalają pobierać rzeczywiste identyfikatory użytkowników, przechowywać pliki w ramach określonego limitu miejsca oraz odczytywać pliki umieszczone przez gracza w katalogu przechowywania plików danego świata. Skrypt składa wniosek za pomocą `WorldPermissions.Request`, gracz podejmuje decyzję na stronie w szybkim menu, a skrypt otrzymuje odpowiedź w zdarzeniu `OnWorldPermissionsChanged`. O uprawnienia mogą występować tylko skrypty świata, a świat powinien działać również wtedy, gdy gracz odmówi zgody.
 
-## Możliwości wynikające z poszczególnych uprawnień
+## Możliwości wynikające z poszczególnych uprawnień [#what-each-permission-unlocks]
 
 Uprawnienia to pola klasy `WasmScripting.WorldPermissions`. Wartości domyślne to początkowe wartości pól obiektu utworzonego za pomocą `new WorldPermissions()`.
 
@@ -23,7 +23,7 @@ Uprawnienia to pola klasy `WasmScripting.WorldPermissions`. Wartości domyślne 
 
 Decyzja w sprawie dostępu do identyfikatorów użytkowników wykracza poza skrypt samego świata. Wynik `Player.GetUserId()` zależy od ustawień uprawnień aktualnie wczytanego świata. Gdy świat otrzyma dostęp do rzeczywistych identyfikatorów, prop na tym samym kliencie również je otrzymuje.
 
-## Wnioskowanie o uprawnienia
+## Wnioskowanie o uprawnienia [#asking]
 
 ```csharp
 public static void Request(WorldPermissions permissions);
@@ -94,7 +94,7 @@ public partial class AskOnce : WasmBehaviour
 }
 ```
 
-## Widok gracza
+## Widok gracza [#what-the-player-sees]
 
 Wniosek otwiera szybkie menu z oknem zatytułowanym „World Requesting Permissions” i komunikatem „This World is requesting certain permissions to function fully. Would you like to review and approve the requested permissions?”. Okno zawiera dwa przyciski, Review i Ignore.
 
@@ -112,7 +112,7 @@ Ignore zamyka menu. Gra niczego nie zapisuje ani nie powiadamia skryptu, więc b
 
 Początkowo wszystkie przełączniki odpowiadają wnioskowi, ale przed naciśnięciem Apply gracz może dowolnie je przestawić oraz zwiększyć lub zmniejszyć limit za pomocą suwaka. Odpowiedź może więc oznaczać pełną zgodę, częściową zgodę (miejsce na pliki bez Read User Files lub limit niższy od wnioskowanego) bądź całkowitą odmowę. Skrypt musi obsługiwać każdy z tych przypadków.
 
-## Otrzymywanie odpowiedzi w skrypcie
+## Otrzymywanie odpowiedzi w skrypcie [#when-your-script-learns-the-answer]
 
 Zdefiniuj jedną z dwóch postaci funkcji obsługi zdarzenia w dowolnym komponencie skryptu `WasmBehaviour` w świecie.
 
@@ -127,17 +127,17 @@ Podczas obsługi zdarzenia nowa decyzja już obowiązuje w `FileStorage`, więc 
 
 Przechwytuj wyjątki wewnątrz funkcji obsługi tego zdarzenia. Przy większości zdarzeń gra przechwytuje i zapisuje w logu wyjątki, które wydostaną się z kodu skryptu. W tym przypadku wywołanie zatrzymuje się na skrypcie zgłaszającym wyjątek, a kolejne skrypty nie otrzymują zdarzenia (`WorldPermissions.CurrentPermissions` zawiera już nową decyzję). W logu pojawia się `TrapException` bez pierwotnego wyjątku ani jego komunikatu. Skrypty nadal działają i otrzymują kolejne zdarzenia, ale jeśli do wyjątku dojdzie po naciśnięciu Apply przez gracza, `Player.GetUserId()` zwraca wyniki zgodne z poprzednią decyzją aż do ponownego wczytania świata.
 
-## Późniejsza zmiana lub cofnięcie zgody
+## Późniejsza zmiana lub cofnięcie zgody [#changing-or-revoking-a-choice-later]
 
 Gracz może zmienić odpowiedź w dowolnej chwili. W menu głównym otwórz stronę szczegółów świata i naciśnij Permissions. Otworzy się ta sama strona z zapisanymi decyzjami, a przycisk Apply stanie się dostępny po zmianie ustawień. Jeśli gracz przebywa w tym świecie, skrypt od razu otrzymuje `OnWorldPermissionsChanged`.
 
 Dotyczy to również cofnięcia uprawnień. Po wyłączeniu File Storage każde wywołanie `FileStorage` ponownie zgłasza wyjątek. Zatrzymaj więc zapisywanie danych już w funkcji obsługi zdarzenia, zanim kolejny zapis zakończy się błędem.
 
-## Propy i avatary
+## Propy i avatary [#props-and-avatars]
 
 API jest dostępne w propach i avatarach, ale ma tam ograniczoną przydatność. Wywołanie `Request` kompiluje się i kończy działanie bez wyświetlenia prośby ani zgłoszenia wyjątku. Prop nigdy nie otrzymuje `OnWorldPermissionsChanged`, więc jego `CurrentPermissions` zachowuje domyślne wartości klasy. Tak samo zachowują się kopie avatara u innych graczy. Na kliencie gracza korzystającego z avatara aktualny build gry przekazuje do avatara zdarzenie świata `OnWorldPermissionsChanged`, więc jego `CurrentPermissions` odzwierciedla decyzje dotyczące świata. Avatar nadal nie może prosić o uprawnienia ani używać `FileStorage`. Jeśli kod jest wspólny dla różnych typów zawartości, obejmij część dotyczącą uprawnień dyrektywą `#if CVR_SCRIPTING_CONTEXT_WORLD`.
 
-## Testowanie
+## Testowanie [#testing]
 
 Gra zapisuje odpowiedź w pliku `WasmPermissions.json` w katalogu świata, obok katalogu `LocalStorage` używanego do przechowywania plików.
 
@@ -155,7 +155,7 @@ Identyfikator świata widnieje pod tytułem strony uprawnień. Sesja Build & Tes
 
 Zapisz w logu informacje otrzymane w zdarzeniu, np. `Debug.Log("[Save] storage=" + p.FileStorageApiAllowed + " raw=" + p.FileStorageReadRawFiles + " limit=" + p.FileStorageStorageLimit)`, ponieważ gra sama nie zapisuje w logu niczego na temat prośby o uprawnienia. Strona [Błędy kompilacji i debugowanie](errors-and-debugging.md#where-the-log-is) wskazuje lokalizację logu.
 
-## Kompletny przykład
+## Kompletny przykład [#complete-example]
 
 Ten skrypt świata zapamiętuje głośność muzyki między wizytami. Bez zgody na przechowywanie plików nadal działa, lecz głośność przy następnej wizycie wraca do wartości początkowej, a etykieta tekstowa wyjaśnia graczowi przyczynę. Gdy gracz zezwoli na przechowywanie plików, ale wyłączy Read User Files, skrypt może aktualizować istniejący zapis, jednak w aktualnym buildzie gry nie może utworzyć nowego, o czym również informuje. Wartość wybrana przez gracza przed przyznaniem uprawnień zostaje zachowana i zapisana po otrzymaniu zgody. Gdy zapis się nie powiedzie (limit jest za mały lub gracz przed chwilą cofnął zgodę), skrypt zapisuje błąd w logu, a suwak nadal działa.
 
@@ -294,6 +294,6 @@ public partial class MusicVolumeSave : WasmBehaviour
 
 Podłącz zdarzenie On Value Changed komponentu Slider interfejsu użytkownika do `SetVolume`, a w panelu Inspector przypisz źródło dźwięku muzyki i etykietę tekstową. Następnie przeprowadź powyższe testy. Suwak powinien działać niezależnie od odpowiedzi, a jedynie pełna zgoda powinna przywracać głośność przy następnej wizycie.
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 [Przechowywanie plików](file-storage.md) opisuje API dostępne po przyznaniu tych uprawnień, limit miejsca i szczegóły działania w aktualnym buildzie gry. [Uprawnienia i kontrola dostępu](permissions.md) omawia sprawdzanie dostępu, któremu podlega każdy skrypt niezależnie od decyzji gracza, a [Komunikacja sieciowa](networking.md) nie wymaga żadnych dodatkowych uprawnień.

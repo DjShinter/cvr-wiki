@@ -9,7 +9,7 @@ Mit dem Audio Material Parser lassen sich visuelle Effekte einer Welt durch Musi
 
 <Badge text="Freigegeben für Welten" variant="success" />
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|------|---------|-------------|
@@ -29,7 +29,7 @@ Mit dem Audio Material Parser lassen sich visuelle Effekte einer Welt durch Musi
 
 Die Standardnamen beginnen mit einem Kleinbuchstaben (`_leftSamples1`, `_rightSamples1`). Parameter mit leerem Namen werden übersprungen.
 
-## Verhalten
+## Verhalten [#behaviour]
 
 Pro Frame erfasst das Spiel 4096 Werte je Kanal und verteilt sie der Reihe nach auf vier Arrays mit jeweils `fragmentSize` Float-Werten (`L1`..`L4`, `R1`..`R4`). Der Wert für `fragmentSize` sollte bei höchstens `1024` liegen. Bei einem größeren Wert überschreitet der Kopiervorgang die Grenzen der 4096 Abtastwerte. Dabei wird in jedem Frame eine Ausnahme protokolliert und die nachfolgenden Arrays einschließlich des gesamten rechten Kanals erhalten keine Daten (bei Werten über 4096 erhält keines der Arrays Daten). Bei einem kleineren Wert werden nur die ersten `fragmentSize * 4` Abtastwerte jedes Kanals verwendet.
 
@@ -37,6 +37,6 @@ Bei getrennten Quellen entsprechen die einzelnen Float-Parameter dem Mittelwert 
 
 Im Shader wird jedes Array als Uniform mit der entsprechenden Länge deklariert, beispielsweise `float _leftSamples1[1024];` für die Standardgröße. Jeder Client berechnet die Werte aus seiner eigenen Kopie der Audiodaten.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Siehe [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) und [CVR Video Player](cvr-video-player).

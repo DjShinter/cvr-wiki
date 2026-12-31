@@ -7,7 +7,7 @@ sourceHash: "0dd4bb909fad"
 
 WASM-Skripte verwenden die gewöhnliche Unity-API: `UnityEngine`, `UnityEngine.UI`, `TMPro`, `UnityEngine.AI`, `Unity.AI.Navigation`, `UnityEngine.Animations`, `UnityEngine.Rendering`, `UnityEngine.Playables` und `UnityEngine.EventSystems`. Der größte Teil verhält sich genauso wie in Unity. Diese Seite beschreibt die Unterschiede bei den veränderbaren Objekten, den ausschließlich Weltskripten vorbehaltenen Funktionen, den vom Spiel vorgegebenen Grenzen einzelner Aufrufe und den zu verwendenden älteren Unity-Bezeichnern. Die [Übersicht der API-Bindungen](bindings-surface.mdx) führt alle gebundenen API-Elemente auf. Für jeden Typ gibt es eine Seite in der [Typreferenz](/wasm/api/types/).
 
-## Lesen und Ändern von Objekten
+## Lesen und Ändern von Objekten [#reading-and-changing-objects]
 
 Lesende API-Elemente (Getter und Methoden, die lediglich einen Wert zurückgeben) akzeptieren eigene und fremde Inhalte in der Szene. Schreibende API-Elemente (Setter und Methoden wie `SetActive`, `AddForce` oder `Play`) erfordern eigene Inhalte. Die als Argumente übergebenen Objekte unterliegen derselben Prüfung, sodass bei `renderer.sharedMaterial = material` sowohl der Renderer als auch das Material zum eigenen Inhalt gehören müssen. Statische API-Elemente wie `Physics.Raycast`, `Time.time` oder `Camera.main` haben kein Zielobjekt und funktionieren in allen Welt- und Prop-Skripten. Die [API-Referenz](index.md#your-own-content) erläutert, was als eigener Inhalt gilt.
 
@@ -15,11 +15,11 @@ Assets, auf die das Skript über seine Felder verweist (Materialien, Meshes, Tex
 
 Ein verweigerter Aufruf löst eine Ausnahme mit einer Meldung wie `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` aus. In Avatarskripten löst im aktuellen Spiel-Build jedes API-Element mit Zugriffsprüfung eine Ausnahme aus, auch beim Lesen. Dort funktionieren lediglich `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.ToString` und `Object.GetHashCode`.
 
-### Bei Raycasts und Überlappungsabfragen gefundene Objekte
+### Bei Raycasts und Überlappungsabfragen gefundene Objekte [#objects-returned-by-raycasts-and-overlaps]
 
 `Physics.Raycast`, `OverlapSphere` und die übrigen Abfragen können Collider von Spielern, Avataren, anderen Props und dem Spiel selbst zurückgeben. `transform`, `gameObject`, `parent` und `position` eines solchen Colliders lassen sich unabhängig von dessen Zugehörigkeit lesen. Ein Aufruf löst eine Ausnahme aus, wenn eine Änderung an einem solchen Objekt versucht wird (es zählt zu fremden Inhalten) oder wenn das Objekt seit der Abfrage zerstört wurde. Vor Änderungen an getroffenen Objekten muss der Geltungsbereich mit `WasmUtils.GetScopeContext(hit.collider)` geprüft werden. Der [Leitfaden für Prop-Skripting](../prop-scripting.md) enthält ein vollständiges Raycast-Beispiel.
 
-## Nur in Welten verfügbare Typen
+## Nur in Welten verfügbare Typen [#world-only-types]
 
 Alle API-Elemente dieser Typen funktionieren ausschließlich in Weltskripten. In Props und Avataren lassen sie sich kompilieren, bleiben aber wirkungslos.
 
@@ -31,7 +31,7 @@ Alle API-Elemente dieser Typen funktionieren ausschließlich in Weltskripten. In
 | `Graphics` | Direktes Zeichnen und `Blit`. Eine Überladung ist auch in Props verfügbar: `DrawMeshInstanced` mit zwölf Argumenten, deren letzte drei `Camera`, `LightProbeUsage`, `LightProbeProxyVolume` sind. In Props müssen Mesh, Material, Property Block, Kamera und Probe Volume zum eigenen Inhalt gehören oder `null` sein |
 | `RenderParams` | Alle Konstruktoren und Eigenschaften außer `lightProbeProxyVolume`, das auch in Props verfügbar ist |
 
-## Nur in Welten verfügbare API-Elemente
+## Nur in Welten verfügbare API-Elemente [#world-only-members]
 
 Die folgenden API-Elemente von gemeinsam verfügbaren Typen funktionieren ausschließlich in Weltskripten. Sie erstellen Objekte, ändern den von der gesamten Instanz gemeinsam genutzten Zustand oder rendern direkt. In Props und Avataren lassen sie sich kompilieren, bleiben aber wirkungslos.
 
@@ -57,7 +57,7 @@ Die Eigenschaften lassen sich weiterhin in Props lesen, etwa `RenderSettings.fog
 
 `AudioSource.SetSpatializerFloat` bleibt bei allen Inhaltstypen wirkungslos und gibt `false` zurück (siehe [Nicht verfügbare APIs](not-exposed.md#in-the-module-but-not-callable)).
 
-## Grenzwerte und Sicherheitsregeln
+## Grenzwerte und Sicherheitsregeln [#limits-and-safety-rules]
 
 Das Spiel prüft bei einigen Aufrufen die Werte oder begrenzt sie auf den zulässigen Bereich. Werte außerhalb der Grenzen lösen entweder eine Ausnahme mit der angegebenen Meldung aus (das Spiel protokolliert sie als `InvalidOperationException`) oder werden ohne Meldung begrenzt.
 
@@ -99,15 +99,15 @@ public partial class GlobalPulse : WasmBehaviour
 }
 ```
 
-## Zurücksetzen beim Entladen der Welt
+## Zurücksetzen beim Entladen der Welt [#what-resets-when-the-world-unloads]
 
 Wenn der Spieler die Welt verlässt, setzt das Spiel den gemeinsam genutzten Zustand zurück, damit er sich nicht auf die nächste Welt auswirkt. `Time.timeScale` wird auf 1 gesetzt, die Schwerkraft in 3D und 2D auf `(0, -9.81, 0)`, jede 2D-Layer-Kollisionsmaske auf alle Layer und die Schattendistanz auf 50 mit vier Kaskaden und der Standardaufteilung. Globale Shader-Eigenschaften, die Skripte gesetzt haben, werden gelöscht, noch nicht freigegebene temporäre Render-Texturen werden freigegeben und von Skripten hinzugefügte NavMesh-Daten, Verbindungen und Agenteneinstellungen werden entfernt. Auch die Bewegungseinstellungen des lokalen Spielers werden zurückgesetzt, siehe [LocalPlayer.CharacterController](character-controller.md). Innerhalb der Welt erfolgt kein automatisches Zurücksetzen. Nach Ende einer skriptgesteuerten Szene müssen die Einstellungen daher per Skript wiederhergestellt werden.
 
-## Input
+## Input [#input]
 
 `UnityEngine.Input` (`GetKey`, `GetKeyDown`, `GetAxis`, `GetButton`, `GetMouseButton`, `anyKey`, `inputString` und die übrigen API-Elemente) funktioniert nur in Weltskripten. Im aktuellen Spiel-Build werden diese Eingaben nicht unterdrückt. Ein Tastendruck während der Nutzung eines Menüs erreicht daher auch das Skript. Falls dies unerwünscht ist, müssen Tastendrücke im Skript ignoriert werden, solange die eigene Benutzeroberfläche nicht in Benutzung ist. Da `Input` keine brauchbaren Informationen zu VR-Controllern liefert und in Props und Avataren ganz fehlt, sind [CVR-Eingabe](cvr-input.md) meist die bessere Wahl.
 
-## Bezeichner aus Unity 2022
+## Bezeichner aus Unity 2022 [#unity-2022-names]
 
 Das WASM-Modul des CCK basiert auf Unity 2022, während das Spiel Unity 6 verwendet, wo mehrere API-Elemente umbenannt wurden. Skripte müssen die Namen aus Unity 2022 verwenden, die das Spiel an die entsprechenden API-Elemente von Unity 6 weiterleitet. Sie funktionieren in Welten und Props nach den üblichen Regeln für eigene Inhalte und lösen in Avataren wie alle API-Elemente mit Zugriffsprüfung Ausnahmen aus.
 
@@ -126,6 +126,6 @@ Auch die folgenden API-Elemente funktionieren in ihrer Form aus Unity 2022: `Obj
 | `Object.GetInstanceID`, die Getter von `TMP_Asset` für `hashCode`, `instanceID` und `materialHashCode`, `TMP_FontAsset.version` oder `TMP_SpriteAsset.version` bei fremden Inhalten | Ausnahme, da diese Lesezugriffe eigene Inhalte erfordern. Objekte lassen sich stattdessen mit `==` vergleichen oder über `GetHashCode()` einen Hashwert abfragen |
 | `TMP_TextInfo.Clear` oder `ClearLineInfo` | Lassen sich ausführen, löschen aber nichts |
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Die [Übersicht der API-Bindungen](bindings-surface.mdx) führt alle gebundenen Typen und API-Elemente auf. Unter [Nicht verfügbare APIs](not-exposed.md) sind fehlende APIs beschrieben und unter [CVR-API](cvr-bindings.md) die ChilloutVR-Typen.

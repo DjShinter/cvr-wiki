@@ -8,7 +8,7 @@ sourceHash: "6c3a99053c37"
 
 Ett världsskript kan begära spelarens godkännande för åtkomst till spelarnas faktiska användar-ID:n, fillagring med en lagringskvot och läsning av filer som spelaren har lagt i världens lagringsmapp. Skriptet använder `WorldPermissions.Request` för att begära behörigheter, spelaren gör sina val på en sida i Quick Menu och skriptet får svaret genom `OnWorldPermissionsChanged`. Bara världsskript kan begära dessa behörigheter, och världen bör fungera även om spelaren säger nej.
 
-## Behörigheternas effekter
+## Behörigheternas effekter [#what-each-permission-unlocks]
 
 Behörigheterna är fält i klassen `WasmScripting.WorldPermissions`. Standardvärdena är de värden som objektet får med `new WorldPermissions()` innan något fält ändras.
 
@@ -23,7 +23,7 @@ Behörigheterna är fält i klassen `WasmScripting.WorldPermissions`. Standardv�
 
 Valet för användar-ID gäller även utanför världens eget skript. `Player.GetUserId()` returnerar värden enligt valet för den aktuella världen, så en prop på samma klient får också faktiska ID:n när behörigheten har beviljats för världen.
 
-## Begäran om behörigheter
+## Begäran om behörigheter [#asking]
 
 ```csharp
 public static void Request(WorldPermissions permissions);
@@ -94,7 +94,7 @@ public partial class AskOnce : WasmBehaviour
 }
 ```
 
-## Behörighetssidan för spelaren
+## Behörighetssidan för spelaren [#what-the-player-sees]
 
 En begäran öppnar Quick Menu med en dialogruta med titeln "World Requesting Permissions" och texten "This World is requesting certain permissions to function fully. Would you like to review and approve the requested permissions?" Där finns knapparna Review och Ignore.
 
@@ -112,7 +112,7 @@ Ignore stänger menyn. Inga val sparas och skriptet får inget meddelande, så e
 
 Alla av/på-knappar är förinställda enligt begäran, men spelaren kan ändra var och en av dem och höja eller sänka lagringskvoten innan Apply väljs. Skriptet måste alltså kunna hantera att spelaren godkänner allt, bara en del (exempelvis fillagring utan Read User Files eller en lägre lagringskvot än den begärda) eller ingenting alls.
 
-## Skriptets mottagning av svaret
+## Skriptets mottagning av svaret [#when-your-script-learns-the-answer]
 
 Definiera någon av följande varianter av händelsen på en valfri `WasmBehaviour` i världen.
 
@@ -127,17 +127,17 @@ När händelsehanteraren körs gäller spelarens nya val redan för `FileStorage
 
 Fånga undantag i själva händelsehanteraren. Vid de flesta händelser fångas och loggas undantag som lämnar skriptkoden, men här avbryts anropet vid skriptet som kastar undantaget. Skripten som ännu inte har fått händelsen går miste om den (`WorldPermissions.CurrentPermissions` innehåller redan det nya valet), och i loggen visas en `TrapException` utan det ursprungliga undantaget eller dess meddelande. Skripten fortsätter att köras och får senare händelser. Om det inträffar efter att spelaren har valt Apply fortsätter dock `Player.GetUserId()` att returnera värden enligt det tidigare valet tills världen läses in igen.
 
-## Senare ändring eller återkallelse av behörigheter
+## Senare ändring eller återkallelse av behörigheter [#changing-or-revoking-a-choice-later]
 
 Spelaren kan ändra sitt svar när som helst. Öppna världens detaljsida i huvudmenyn och välj Permissions. Samma sida öppnas med de sparade valen, och Apply blir tillgängligt när något ändras. Om spelaren befinner sig i den berörda världen får skriptet omedelbart `OnWorldPermissionsChanged`.
 
 Det gäller även när behörigheter återkallas. När File Storage stängs av kastar alla anrop till `FileStorage` återigen undantag från och med det att valet tillämpas. Stoppa därför fortsatt sparning i händelsehanteraren, innan nästa sparförsök misslyckas.
 
-## Props och avatarer
+## Props och avatarer [#props-and-avatars]
 
 API:t finns på props och avatarer men har ingen användbar effekt där. `Request` går att kompilera och returnerar utan att visa någon förfrågan eller kasta ett undantag. En prop får aldrig `OnWorldPermissionsChanged`, så dess `CurrentPermissions` behåller klassens standardvärden. Detsamma gäller kopior av avataren hos andra spelare. På klienten hos spelaren som bär avataren skickar den aktuella spelbuilden dock världens `OnWorldPermissionsChanged` till avataren, så dess `CurrentPermissions` återspeglar världens val. Avataren kan fortfarande varken begära behörigheter eller använda `FileStorage`. Om flera innehållstyper delar kod, omge den del som hanterar behörigheter med `#if CVR_SCRIPTING_CONTEXT_WORLD`.
 
-## Testning
+## Testning [#testing]
 
 Spelet sparar svaret i `WasmPermissions.json` i världens mapp, bredvid mappen `LocalStorage` som används för fillagring.
 
@@ -155,7 +155,7 @@ Världens ID visas under titeln på behörighetssidan. Vid Build & Test tilldela
 
 Logga de värden som händelsen ger, exempelvis med `Debug.Log("[Save] storage=" + p.FileStorageApiAllowed + " raw=" + p.FileStorageReadRawFiles + " limit=" + p.FileStorageStorageLimit)`, eftersom själva spelet inte skriver något om behörighetsförfrågan i loggen. [Kompileringsfel och felsökning](errors-and-debugging.md#where-the-log-is) beskriver var loggen finns.
 
-## Fullständigt exempel
+## Fullständigt exempel [#complete-example]
 
 Det här världsskriptet sparar musikvolymen mellan besök. Det fungerar även utan fillagring, men volymen återställs vid nästa besök och en textetikett förklarar varför för spelaren. Med fillagring men utan Read User Files kan skriptet uppdatera en befintlig sparfil, men inte skapa någon ny i den aktuella spelbuilden. Även detta anges i texten. Ett värde som spelaren har valt innan fillagring tilläts behålls och sparas så snart behörigheten beviljas. Om skrivningen misslyckas (för att lagringskvoten är för liten eller fillagring just har stängts av) loggas felet utan att reglaget slutar fungera.
 
@@ -294,6 +294,6 @@ public partial class MusicVolumeSave : WasmBehaviour
 
 Koppla On Value Changed på en Slider i gränssnittet till `SetVolume` och tilldela musikens ljudkälla och en textetikett i Inspector. Gå sedan igenom teststegen ovan. Reglaget ska fungera vid alla svar, och bara om spelaren godkänner hela begäran ska volymen återställas till det sparade värdet vid nästa besök.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 [Fillagring](file-storage.md) beskriver API:t som behörigheterna ger tillgång till, lagringskvoten och särdragen i den aktuella spelbuilden. [Behörigheter](permissions.md) beskriver de kontroller som varje skript omfattas av oavsett vilka behörigheter spelaren beviljar. [Nätverksanrop](networking.md) kräver inga sådana behörigheter.

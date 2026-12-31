@@ -10,7 +10,7 @@ ChilloutVR 스크립트에서 플레이어, 프롭, 아바타, 포털을 찾거�
 
 아래 표는 CCK 4.0.3-Preview.2-WASM(CCK WASM 모듈 0.0.86)과 게임의 2026-12-31 public-scripting 빌드(27800895)를 기준으로 합니다.
 
-## 표 읽는 법
+## 표 읽는 법 [#reading-the-tables]
 
 사용 범위 열은 호출이 실제로 동작하는 콘텐츠 유형을 나타냅니다. '전체'는 월드, 프롭, 아바타 스크립트를 뜻합니다. '월드, 프롭'으로 표시된 멤버는 접근 검사를 거칩니다. 현재 게임 빌드에서는 아바타 스크립트에 소유자가 지정되지 않고 모든 접근 검사에는 소유자가 필요하므로, 월드와 프롭에서만 동작하고 아바타에서 호출하면 예외가 발생합니다([스크립트가 속한 콘텐츠](index.md#your-own-content) 참조). '월드'는 월드 스크립트 전용입니다. 프롭이나 아바타에서 호출해도 컴파일은 되지만 아무 동작도 하지 않고 기본값을 반환합니다.
 
@@ -20,7 +20,7 @@ ChilloutVR 스크립트에서 플레이어, 프롭, 아바타, 포털을 찾거�
 
 스크립트 상단에 `using CVR;`과 `using WasmScripting;`을 모두 넣습니다. `Networking`과 `SendType`은 Unity에서 스크립트를 컴파일할 때는 `WasmScripting`에, CCK로 빌드할 때는 `CVR`에 속하므로 네임스페이스까지 지정하면 둘 중 한쪽에서 컴파일에 실패합니다.
 
-## Player
+## Player [#player]
 
 `CVR.Player`는 로컬 플레이어를 포함해 인스턴스 내 플레이어 한 명을 나타냅니다.
 
@@ -44,7 +44,7 @@ ChilloutVR 스크립트에서 플레이어, 프롭, 아바타, 포털을 찾거�
 
 `GetUserId()`는 프롭 스크립트에서도 플레이어가 현재 월드에 대해 지정한 권한 설정을 따릅니다. 플레이어가 권한 요청을 수락한 직후 `OnWorldPermissionsChanged` 안에서 호출하면 여전히 빈 ID를 반환합니다. 게임이 스크립트를 호출한 뒤에 새 설정을 적용하기 때문입니다. 다음 `Update` 등 이후 시점에 읽습니다. [월드 권한](../world-permissions.md)을 참조합니다.
 
-## LocalPlayer
+## LocalPlayer [#localplayer]
 
 `CVR.LocalPlayer`는 현재 컴퓨터의 플레이어를 다루는 정적 클래스입니다. 이동과 물리 동작을 제어하는 `LocalPlayer.CharacterController`의 멤버는 [LocalPlayer.CharacterController](character-controller.md) 문서에 따로 정리되어 있습니다.
 
@@ -58,7 +58,7 @@ ChilloutVR 스크립트에서 플레이어, 프롭, 아바타, 포털을 찾거�
 
 `Respawn()`과 모든 `CharacterController` 설정자는 해당 코드를 실행하는 클라이언트의 플레이어에게 적용됩니다. 프롭에서는 스크립트를 실행하는 모든 클라이언트의 플레이어(기본값은 소환한 플레이어와 그 친구들)가 해당하므로, `LocalPlayer.Respawn()`을 `Start`에서 호출하는 프롭은 이들을 모두 재소환합니다. 기존 스크립트가 `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation`, `SetImmobilized`, `IgnoreCollision`을 호출한다면 `LocalPlayer.CharacterController`에 있는 해당 멤버를 사용해야 합니다.
 
-## Avatar
+## Avatar [#avatar]
 
 `CVR.Avatar`는 인스턴스에 로드된 아바타를 나타냅니다. Unity에도 `Avatar` 클래스가 있으므로 `using CVR;`과 `using UnityEngine;`을 함께 쓰는 스크립트에서는 `CVR.Avatar`로 지정해야 합니다. 그렇지 않으면 빌드 시 CS0104 오류가 발생합니다.
 
@@ -75,7 +75,7 @@ ChilloutVR 스크립트에서 플레이어, 프롭, 아바타, 포털을 찾거�
 | `LayerMask GetCollisionExcludeLayers()` | 이 API로 마지막에 설정한 마스크 | 전체 | 값을 설정하기 전까지는 `0`입니다. 콜라이더의 실제 설정값을 읽지는 않습니다. |
 | `void ResetCollisionExcludeLayers()` | 아바타의 모든 콜라이더에서 충돌 제외 레이어를 해제합니다. | 월드, 프롭 | 업로드 당시 설정값으로 복원하는 대신 충돌 제외 레이어를 모두 비웁니다. |
 
-## AvatarPoint
+## AvatarPoint [#avatarpoint]
 
 `CVR.AvatarPoint`는 플레이어의 아바타에서 위치와 회전을 추적하는 지점입니다. `Player.GetViewPoint()` 또는 `Player.GetVoicePoint()`로 가져옵니다. 아래 멤버는 접근 검사를 거치지 않으므로 월드, 프롭, 아바타 스크립트에서 모두 동작합니다.
 
@@ -100,7 +100,7 @@ ChilloutVR 스크립트에서 플레이어, 프롭, 아바타, 포털을 찾거�
 
 로컬 플레이어의 아바타가 로드 중이거나 로드에 실패했거나 차단되어 착용하게 되는 대체 모델과 미리보기 중의 Lookalike는 일반 아바타와 같은 방식으로 설정됩니다. 따라서 시점과 음성 지점, `GetPointTransform()`의 반환값도 해당 모델을 따라갑니다. 지점의 트랜스폼은 스크립트가 속한 콘텐츠 밖에 있으므로 읽을 수만 있고 이동시킬 수는 없습니다.
 
-## Prop
+## Prop [#prop]
 
 `CVR.Prop`은 인스턴스에 소환된 프롭을 나타냅니다.
 
@@ -147,7 +147,7 @@ public partial class TimedProp : WasmBehaviour
 }
 ```
 
-## Portal
+## Portal [#portal]
 
 `CVR.Portal`은 인스턴스 내 포털을 나타냅니다. 스크립트는 `OnPortalCreated(Portal portal)`과 `OnPortalDestroyed(Portal portal)` 이벤트에서 포털을 받습니다. [이벤트](../events.md)를 참조합니다.
 
@@ -164,7 +164,7 @@ public partial class TimedProp : WasmBehaviour
 
 다른 타입과 달리 `Portal`은 포털이 닫힌 뒤에도 `null`과 비교하면 항상 거짓입니다. 대신 `portal.RootObject == null`을 검사합니다.
 
-## Networking
+## Networking [#networking]
 
 `Networking`은 서로 다른 클라이언트에서 실행되는 같은 스크립트 사이에 바이트 데이터를 전송합니다. 전달 방식, 전송 한도, 처리 권한을 정하는 방법은 [네트워킹](../networking.md)에서 다룹니다.
 
@@ -182,7 +182,7 @@ public partial class TimedProp : WasmBehaviour
 
 메시지 크기가 8113바이트를 넘거나 메시지를 추가했을 때 전송 대기열이 262144바이트를 넘으면 오류 없이 메시지가 폐기됩니다. 클라이언트의 연결이 끊긴 동안 보낸 메시지도 모두 폐기됩니다. `SendType`에는 `Unreliable`, `UnreliableSequenced`, `Reliable`이 있으며, 현재 게임 빌드에서는 `UnreliableSequenced`도 `Unreliable`과 같은 방식으로 전송됩니다. `loopback: true`를 넘기면 네트워크를 거치지 않고 로컬 플레이어를 송신자로 하여 로컬 스크립트의 `OnReceiveMessage`도 즉시 실행됩니다.
 
-## WasmUtils
+## WasmUtils [#wasmutils]
 
 `WasmScripting.WasmUtils`는 스크립트 자체와 오브젝트에 관한 정보를 제공합니다. 모든 멤버에서 접근 검사 없이 읽을 수 있습니다.
 
@@ -196,7 +196,7 @@ public partial class TimedProp : WasmBehaviour
 
 `WasmScripting.ProxyExtensions`가 제공하는 `bool IsDestroyed(this object obj)`는 오브젝트가 더 이상 존재하지 않으면 참을 반환합니다. `obj == null`과 같은 검사입니다. 직접 작성한 `WasmBehaviour` 클래스를 `GameObject.AddComponent<T>()`로 추가하는 기능은 사용 가능한 것처럼 보이지만 현재 게임 빌드에서는 예외가 발생합니다([노출되지 않은 API](not-exposed.md#in-the-module-but-not-callable) 참조). `CVR.CVRUtils.CrashVM()`은 게임에서 실제로 동작합니다. 로컬 클라이언트에서 해당 월드나 프롭, 아바타의 모든 스크립트를 콘텐츠가 다시 로드될 때까지 중지합니다. 빌드용 API에만 있으므로 호출을 `#if CVR_SCRIPTING_ENVIRONMENT` 안에 넣어야 Unity 컴파일에 실패하지 않습니다([제한](../limits.md#what-a-call-that-runs-over-does) 참조).
 
-## World
+## World [#world]
 
 `CVR.World`는 현재 월드의 정보를 제공하기 위한 타입입니다. 세 멤버는 모두 월드 스크립트에만 바인딩되어 있으며 현재 게임 빌드에서는 아직 구현되지 않았습니다. 호출하면 "The method or operation is not implemented."라는 메시지가 담긴 `WasmRemoteException`이 스크립트에 전달됩니다. `catch (NotImplementedException)`으로는 처리할 수 없으므로 `Exception`을 처리합니다.
 
@@ -206,7 +206,7 @@ public partial class TimedProp : WasmBehaviour
 | `string Name { get; }` | 월드 이름 |
 | `string ContentId { get; }` | 월드의 콘텐츠 ID |
 
-## WorldSettings
+## WorldSettings [#worldsettings]
 
 `CVR.WorldSettings`는 로컬 플레이어에게 프롭이나 다른 플레이어가 보이지 않게 하는 기능을 제공합니다. 두 멤버 모두 월드 스크립트에서만 동작하며 프롭이나 아바타에서는 아무 동작도 하지 않습니다. 플레이어에게 어떻게 보이는지는 [월드 설정](world-settings.md)에 나와 있습니다.
 
@@ -215,7 +215,7 @@ public partial class TimedProp : WasmBehaviour
 | `static void SetPropVisibility(bool visibility)` | `false`를 넘기면 로컬 플레이어가 소환한 프롭을 제거하고 다른 플레이어의 프롭을 숨기며, 로컬 클라이언트에서 프롭 소환을 차단합니다. |
 | `static void SetPlayerVisibility(bool visibility)` | `false`를 넘기면 로컬 클라이언트에서 다른 모든 플레이어를 숨깁니다. |
 
-## WorldPermissions
+## WorldPermissions [#worldpermissions]
 
 `WasmScripting.WorldPermissions`는 사용자 ID와 파일 저장소에 접근할 수 있도록 플레이어에게 권한을 요청합니다. 권한 요청은 월드 스크립트에서만 동작합니다. 권한 요청 창과 선택한 설정의 저장 위치는 [월드 권한](../world-permissions.md)에 나와 있습니다.
 
@@ -232,7 +232,7 @@ public partial class TimedProp : WasmBehaviour
 
 플레이어가 선택한 권한은 월드의 모든 비헤이비어에서 활성화 여부와 관계없이 실행되는 `void OnWorldPermissionsChanged(WorldPermissions permissions)`로 전달됩니다. 인수가 필요 없으면 `void OnWorldPermissionsChanged()`를 사용해도 됩니다.
 
-## FileStorage
+## FileStorage [#filestorage]
 
 `WasmScripting.FileStorage`는 플레이어의 컴퓨터에서 현재 월드에 속한 파일을 읽고 씁니다. 월드 스크립트에서만 동작하며 플레이어가 파일 저장소 권한을 부여하기 전에는 `GetTotalCapacity()`를 제외한 모든 호출에서 `File Storage API is currently not permitted.`라는 메시지와 함께 예외가 발생합니다. 파일 이름, 할당량, 오류는 [파일 저장소](../file-storage.md)에서 다룹니다.
 
@@ -254,10 +254,10 @@ public partial class TimedProp : WasmBehaviour
 
 `CVRFile`에는 `int Length`와 `Bytes`가 있습니다. `Bytes`는 빌드에서는 `Span<byte>`, Unity에서는 `byte[]`이므로 스팬으로 사용하면 두 환경에서 모두 컴파일됩니다(`new BufferReader(file.Bytes)`, `file.Bytes.Length`).
 
-## CVRInput과 기타 API
+## CVRInput과 기타 API [#cvrinput-and-the-rest]
 
 `CVR.CVRInput`은 로컬 플레이어의 이동, 시선, 버튼 입력을 읽고 월드 스크립트에서 해당 입력을 오버라이드할 수 있게 합니다. 자세한 사용법은 [CVR 입력](cvr-input.md)에 나와 있습니다. `CVR.CVRClone`과 `CVR.CVRCamera`는 일부 버전의 API에 나타나지만 현재 빌드에서는 사용할 수 없습니다. [노출되지 않은 API](not-exposed.md#in-the-module-but-not-callable)와 [CVR 카메라](cvr-camera.md)를 참조합니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
 [API 레퍼런스](index.md)에서는 스크립트가 속한 콘텐츠의 접근 규칙과 호출 실패 시의 동작을 설명합니다. [타입 레퍼런스](/wasm/api/types/)에는 타입별 페이지와 사용 범위를 나타내는 배지가 있으며, [권한](../permissions.md)에서는 접근 검사를 자세히 다룹니다.

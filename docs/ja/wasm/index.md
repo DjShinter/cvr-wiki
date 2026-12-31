@@ -12,7 +12,7 @@ WASM スクリプティングでは、ワールド、プロップ、アバター
 
 > 現在の状況：WASM コンテンツは、安定版に追従する public-scripting ブランチと public-nightly の両方ですでに動作しますが、コンテンツをビルドするための WASM 対応 CCK はまだクローズドテスト中です。将来的には CVR の Lua スクリプティングを置き換える予定で、API とツールチェーンは今も CCK のリリースごとに変わります。
 
-## ワールド、プロップ、アバターのスクリプト
+## ワールド、プロップ、アバターのスクリプト [#world-prop-and-avatar-scripts]
 
 | | ワールド | プロップ | アバター |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ WASM スクリプティングでは、ワールド、プロップ、アバター
 
 プロップスクリプトを作成する場合は、まず [プロップのスクリプティングガイド](/wasm/prop-scripting/) を参照します。プロップから呼び出せる API、プレイヤーの視点を基準に狙いを定めてレイキャストする方法、クリック入力の取得方法、エラーを出さず何も処理しない呼び出しを説明しています。
 
-## 実装前の確認事項
+## 実装前の確認事項 [#before-you-write-code]
 
 Unity のすべてのメンバーが使えるわけではなく、実装されていない機能は 2 通りの失敗の仕方があります。CCK のモジュールに存在しないメンバーを使うとビルドが失敗し、通常は `CS1061`、`CS0117`、`CS0103`、`CS0246` のいずれかのエラーが出ます。プロップでワールド専用のメンバーを呼び出した場合など、コンパイルは通っても対象のコンテンツ種別では動作しないメンバーは、エラーを出さずに失敗します。返り値は `0`、`false`、ゼロベクトル、`null`、または `null` ではないものの、最初に使った時点で失敗するオブジェクト参照のいずれかで、どの場合もエラーはログに記録されません。メンバーを使う前に [型リファレンス](/wasm/api/types/) や [バインディング一覧](/wasm/api/bindings-surface/) の該当ページで確認します。次の表では、人や AI アシスタントが特に間違えやすい点を取り上げます。
 
@@ -51,17 +51,17 @@ Unity のすべてのメンバーが使えるわけではなく、実装され�
 | ワールドでファイルを保存できますか？ | `FileStorage` を使えます。プレイヤーによる `FileStorageApiAllowed` の許可が必要です。現行のゲームビルドではファイルを作成するために `FileStorageReadRawFiles` も必要です。エディター内のテストモードでは新しいストレージの実装が動くため、この問題は表面化しません。[ファイルストレージ](/wasm/file-storage/#differences-in-the-current-game-build) を参照します。 |
 | 途中参加したプレイヤーにも、それ以前のネットワークメッセージが届きますか？ | 届きません。`Start` で更新権限を持つクライアントに現在の状態を問い合わせます。[ネットワーク通信](/wasm/networking/) を参照します。 |
 
-## プレーンテキスト版
+## プレーンテキスト版 [#reading-these-pages-as-plain-text]
 
 各ページの Markdown 版は、https://cvr.wiki/wasm/events.md や https://cvr.wiki/wasm/prop-scripting.md のように、アドレスの末尾に `.md` を付けると取得できます。通常のアドレスに `Accept: text/markdown` を指定してリクエストしても、同じ内容が返ります。全ページの一覧は https://cvr.wiki/llms.txt にあり、https://cvr.wiki/wasm/llms-full.txt と https://cvr.wiki/wasm/api/llms-full.txt では、それぞれのセクション全体を 1 つのファイルで取得できます。ツールがレンダリング後のページの要約しか返さなかったり、コードブロックを省いたりする場合に便利です。
 
-## WASM セクションの構成
+## WASM セクションの構成 [#how-this-section-is-organized]
 
-### 入門
+### 入門 [#start-here]
 
 [クイックスタート](/wasm/quickstart/) の手順に沿って進めると、数分で「Hello, world!」のスクリプトを実行できます。AI ツールの支援を受けて作成する場合は、[AI を使ったスクリプトの作成](/wasm/ai-assisted-authoring/) を参照し、[プロンプトビルダー](/wasm/prompt-builder/) を使います。
 
-### 基本概念
+### 基本概念 [#concepts]
 
 | ページ | 内容 |
 | --- | --- |
@@ -78,19 +78,19 @@ Unity のすべてのメンバーが使えるわけではなく、実装され�
 
 問題が起きたときは [トラブルシューティング](/wasm/troubleshooting/)、[コンパイルエラーとデバッグ](/wasm/errors-and-debugging/)、[スクリプトバリデーター](/wasm/validator/) を参照します。VRChat での制作経験がある場合は [UdonSharp との対応表](/wasm/udonsharp-mapping/) を参照します。
 
-### ビルド
+### ビルド [#build]
 
 [ビルド](/wasm/build-pipeline/) では、Build & Test や Build & Upload を押したときの処理、初回のビルドでインストールされるもの、ビルドエラーの読み方、プロジェクトディスクリプターの設定を説明しています。
 
-### 入出力
+### 入出力 [#io]
 
 [ネットワーク通信](/wasm/networking/) では `SendType`、バッチ処理、通信上限、送信可否の事前確認を説明しています。[ファイルストレージ](/wasm/file-storage/) ではワールドごとのファイルと容量上限を説明しています。
 
-### パフォーマンス
+### パフォーマンス [#performance]
 
 [パフォーマンス](/wasm/performance/) では、ゲーム側の処理を呼び出すコスト、キャッシュ、バッチ処理、メモリ割り当てを抑える方法を扱います。
 
-### API リファレンス
+### API リファレンス [#api-reference]
 
 API を調べるときは、まず [API リファレンスの概要](/wasm/api/) を確認します。
 
@@ -102,6 +102,6 @@ API を調べるときは、まず [API リファレンスの概要](/wasm/api/)
 | [UnityEngine の公開 API](/wasm/api/unity-surface/) | バインドされている Unity のメンバーと、ワールド専用のメンバー。 |
 | [公開されていない API](/wasm/api/not-exposed/) | サンドボックスで使えない機能と、代わりに使える機能。 |
 
-### サンプル
+### サンプル [#examples]
 
 [サンプル一覧](/wasm/examples/) には、[アバター](/wasm/examples/avatar/)、[プロップ](/wasm/examples/prop/)、[ワールド](/wasm/examples/world/) のコンテンツ種別ごとのサンプル集と、[UdonSharp からの移植例](/wasm/examples/ports/) が掲載されています。ほかのクリエイターが作成したスクリプトは [コミュニティの WASM サンプル](/wasm/community-examples/) にまとめられています。

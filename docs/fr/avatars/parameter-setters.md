@@ -8,7 +8,7 @@ sourceHash: "d9a181474632"
 
 Les paramètres de l’Animator d’un avatar peuvent être modifiés depuis le menu Advanced Settings, par des applications OSC, par des composants du CCK sur l’avatar ou par des scripts. La visibilité d’une modification pour les autres joueurs dépend du mécanisme d’écriture utilisé et du paramètre concerné. Cette page permet de diagnostiquer les modifications visibles uniquement sur l’écran du joueur qui porte l’avatar, ou les écritures qui semblent sans effet.
 
-## Mécanismes d’écriture
+## Mécanismes d’écriture [#who-can-change-a-parameter]
 
 | Mécanisme | Configuration | Visible par les autres joueurs |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ Les composants CVR Parameter Stream et CVR Advanced Avatar Settings Trigger s’
 
 Le comportement d’état Animator Driver s’exécute aussi sur les copies des autres joueurs, où il modifie uniquement leur propre copie, sauf si l’option Local Only est cochée. Son tableau des [règles de synchronisation](/cck/state-behaviours/animator-driver#sync-rules) couvre tous les types d’Animator. De même, un composant CVR Animator Driver qui cible l’`Animator` principal de l’avatar écrit dans le paramètre sur la copie de chaque joueur qui voit l’avatar, chaque fois que l’animation sur sa copie modifie la valeur de l’emplacement.
 
-## Règles communes aux mécanismes d’écriture
+## Règles communes aux mécanismes d’écriture [#rules-every-path-shares]
 
 Le jeu utilise le même mécanisme d’écriture pour le menu, les profils, OSC, le déclencheur, la sortie Avatar Animator d’un flux, le comportement d’état Animator Driver et Lua. Un composant CVR Animator Driver qui cible l’`Animator` principal de l’avatar passe également par ce mécanisme, mais uniquement sur le client du joueur qui porte l’avatar. Les règles suivantes s’appliquent alors.
 
@@ -41,22 +41,22 @@ Le jeu utilise le même mécanisme d’écriture pour le menu, les profils, OSC,
 
 Deux composants échappent à certaines de ces règles. Un composant CVR Animator Driver fait passer un emplacement Bool à `true` uniquement au-dessus de `0.5`. Un emplacement Trigger s’active directement sur l’`Animator` chaque fois que sa valeur change et dépasse `0.5`, sans les vérifications précédentes. La sortie Sub Animator d’un flux de paramètres écrit directement dans son `Animator`. Les valeurs Int sont tronquées à l’entier au lieu d’être arrondies, un Bool vaut `true` à partir de `0.5`, les paramètres Trigger ne sont jamais modifiés et les paramètres pilotés par une courbe sont ignorés. Sur les copies des autres joueurs, le composant CVR Animator Driver écrit directement dans leur `Animator`. Les emplacements Float et Int ignorent uniquement les paramètres pilotés par une courbe, tandis que les emplacements Bool et Trigger n’en ignorent aucun. Un emplacement du pilote peut donc aussi modifier sur ces copies un paramètre de base comme `Grounded` ou un booléen piloté par une courbe.
 
-## Écritures de valeurs répétées
+## Écritures de valeurs répétées [#repeated-values-are-skipped]
 
 Le jeu mémorise la dernière valeur flottante, entière ou booléenne qu’il a écrite pour chaque paramètre. Il ignore toute écriture qui répète cette valeur sans vérifier celle que contient actuellement l’`Animator`. Une écriture ignorée n’est ni transmise aux autres joueurs ni signalée par OSC. Les déclencheurs échappent à cette règle et s’activent à chaque écriture.
 
 Ce comportement pose problème uniquement lorsque l’`Animator` est modifié à l’insu du jeu, par exemple lorsqu’un script Lua appelle directement les méthodes d’écriture de l’`Animator` de Unity. Une nouvelle écriture de la valeur précédente par l’un des mécanismes de cette page reste alors sans effet tant que la valeur ne change pas. Évitez de combiner ces deux types d’écriture sur un même paramètre. Le jeu oublie les valeurs mémorisées chaque fois qu’il reconstitue le contrôleur, notamment lorsqu’il remplace une animation de siège ou de mort dans un [emplacement de remplacement](/avatars/override-slots-and-layers/), lorsqu’un avatar distant masqué redevient visible ou lorsque le client d’un joueur qui voit cet avatar lui retire ou lui restitue son rig humanoïde (Dehumanize Remote Avatars). Avant la version 2026.4.0, chaque écriture était transmise à l’`Animator`.
 
-## Affichage dans les menus
+## Affichage dans les menus [#what-the-menus-show]
 
 Les commandes Advanced Settings du menu rapide et du menu principal reflètent les modifications effectuées par les menus eux-mêmes, OSC, le déclencheur, la sortie Avatar Animator d’un flux, le comportement d’état Animator Driver et Lua. Un composant CVR Animator Driver modifie le paramètre sans en informer les menus. Une entrée du menu dans laquelle écrit aussi un pilote peut donc afficher une valeur périmée.
 
 La page des paramètres de l’avatar dans le menu principal comporte une option Auto Apply Changes à côté du bouton Apply Changes (réglage `AvatarSettingsAutoApply`, activé par défaut). Lorsque cette option est désactivée, une modification apportée sur cette page apparaît uniquement sur l’avatar de prévisualisation jusqu’à ce que le joueur appuie sur Apply Changes. Elle atteint alors l’avatar réel et les autres joueurs.
 
-## Scripts WASM
+## Scripts WASM [#wasm-scripts]
 
 Dans le build de scripting actuel (public-scripting, build 27800895), un script WASM ne peut pas écrire dans les paramètres d’un avatar. Dans un script d’avatar, chaque méthode d’écriture de l’`Animator` (`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`) lève une exception, car le jeu n’attribue aux scripts d’avatar ni contexte de propriétaire ni contenu propre. Le journal du jeu indique une erreur `WasmAccessDeniedException`, mais le script reçoit une `WasmScripting.WasmRemoteException` qui contient le message du jeu, par exemple `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`. Interceptez-la donc en tant qu’`Exception` (voir [Exceptions dans un script](/wasm/errors-and-debugging#exceptions-in-your-script)). Un script de monde ou de prop peut appeler ces méthodes d’écriture uniquement sur des Animator appartenant à son propre monde ou prop. Il n’a donc accès à aucun avatar en écriture. Utilisez une entrée Advanced Settings ou Lua, qui fonctionne également uniquement dans le build de scripting. La lecture est possible depuis les scripts de monde et de prop, voir [Paramètres de l’Animator](/avatars/animator-parameters/#scripting-view).
 
-## Tests
+## Tests [#testing]
 
 Pour vérifier quelles écritures aboutissent, activez Settings > Implementation > OSC > Enable Verbose Logging. Le jeu inscrit alors dans le journal chaque paramètre d’avatar qu’il envoie par OSC. Un paramètre n’est envoyé que si une écriture l’a effectivement modifié, de sorte qu’une écriture ignorée ne produit aucune ligne (voir [OSC](/avatars/osc/)). Pour vérifier ce que voient les autres joueurs, rejoignez la même instance avec un second client ou demandez à une autre personne de vérifier. Portez l’avatar envoyé au service, car un avatar Build & Test ne transmet aucune valeur de paramètre et apparaît comme Incompatible aux autres joueurs. Leur copie de l’avatar reflète exactement les valeurs synchronisées, à l’exclusion des modifications restées locales.

@@ -11,7 +11,7 @@ Ein CVR Spawnable Trigger definiert einen Triggerbereich, der einen Synchronisie
 
 Voraussetzung ist ein CVR Spawnable am selben oder an einem übergeordneten GameObject. Der Trigger greift über den jeweiligen Index in dessen Liste `syncValues` auf die Synchronisierungswerte zu.
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 |---|---|---|---|
@@ -27,7 +27,7 @@ Voraussetzung ist ein CVR Spawnable am selben oder an einem übergeordneten Game
 | `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | leer | Erweiterter Modus: Aufgaben, die pro Frame ausgeführt werden, solange sich ein Pointer im Triggerbereich befindet. |
 | `sampleDirection` | `SampleDirection` | `XPositive` | Achsenrichtung zur Positionsauswertung bei Aufenthaltsaufgaben vom Typ `SetFromPosition`: `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
 
-### Aufgaben beim Betreten und Verlassen
+### Aufgaben beim Betreten und Verlassen [#enter-and-exit-tasks]
 
 | Name | Typ | Standardwert | Beschreibung |
 |---|---|---|---|
@@ -37,7 +37,7 @@ Voraussetzung ist ein CVR Spawnable am selben oder an einem übergeordneten Game
 | `holdTime` | `float` | `0` | Mindestdauer in Sekunden, die sich der Pointer im Triggerbereich aufhalten muss, damit die Aufgabe ausgeführt wird. |
 | `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) setzt den Wert, `Add` (2) und `Subtract` (3) erhöhen bzw. verringern ihn um `settingValue`. `Toggle` (4) schaltet zwischen `0` und `settingValue` um, `SetFromPointer` (5) übernimmt `value` vom Pointer. |
 
-### Aufgaben während des Aufenthalts
+### Aufgaben während des Aufenthalts [#stay-tasks]
 
 | Name | Typ | Standardwert | Beschreibung |
 |---|---|---|---|
@@ -46,7 +46,7 @@ Voraussetzung ist ein CVR Spawnable am selben oder an einem übergeordneten Game
 | `maxValue` | `float` | `1` | Obergrenze für `SetFromPosition`. |
 | `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) interpoliert anhand der Pointer-Position entlang `sampleDirection` linear zwischen Unter- und Obergrenze. `Add` (2) und `Subtract` (3) ändern den Wert um `minValue` pro Sekunde. `SetFromDistance` (4) wertet die Nähe des Pointers aus, `SetFromPointer` (5) übernimmt dessen `value`. |
 
-## Verhalten
+## Verhalten [#behaviour]
 
 Beim Start des Triggers liest das Spiel einmal dessen Form aus. Befindet sich am GameObject ein Collider, übernimmt der Trigger dessen Form. Das Spiel deaktiviert den Collider, sofern ihn keine andere Komponente am GameObject benötigen könnte (siehe [Formen](/cck/components/cvr-pointer#shapes)). Ohne Collider ergibt sich der Triggerbereich aus dem Quader mit `areaOffset` und `areaSize`. Die Triggerkomponente selbst erscheint danach im Spiel als deaktiviert. Der Trigger lässt sich über das GameObject ein- und ausschalten, wie unter [CVR Pointer](/cck/components/cvr-pointer#switching-pointers-and-triggers-on-and-off) beschrieben.
 
@@ -56,7 +56,7 @@ Eine Aufgabe beim Betreten mit gesetztem `holdTime` wird abgebrochen, wenn der P
 
 Ohne Filter löst jeder Pointer den Trigger aus, auch die vom Spiel an jedem Avatar angelegten Pointer sowie Pointer am selben Prop, die ein Spawnable Trigger grundsätzlich akzeptiert. Jeder aktive Pointer und Trigger an einem Prop zählt zur Obergrenze von 64. Unter [CVR Pointer](/cck/components/cvr-pointer) sind die automatisch erzeugten Avatar-Pointer, die Obergrenzen und die Konfigurationen beschrieben, die seit der Ablösung der Unity-Collider durch dieses System in 2026r181 nicht mehr funktionieren.
 
-## Zuständigkeit für Wertänderungen
+## Zuständigkeit für Wertänderungen [#which-client-changes-the-value]
 
 Eine Aufgabe ändert den Synchronisierungswert auf einem Client, woraufhin das Prop den neuen Wert an alle anderen Clients überträgt. Damit nicht alle Clients denselben Kontakt anwenden, führt ein Client die Aufgabe nur aus, wenn er voraussichtlich für das Prop zuständig ist.
 
@@ -71,6 +71,6 @@ Bleibt der Trigger im Test ohne erkennbare Wirkung, sind zunächst die Bedingung
 
 Bei ausgewähltem Trigger zeichnet der Editor den Quader cyanfarben (bei ausschließlich `SetFromDistance`-Aufgaben während des Aufenthalts eine Kugel) und markiert die Auswertungsrichtung mit Pfeilen.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Verwandte Komponenten sind [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) und [CVR Pointer](cvr-pointer).

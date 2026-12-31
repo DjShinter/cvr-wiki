@@ -12,7 +12,7 @@ Med Object Health kan et objekt ta skade, enten det er en skyteskive, en kasse e
 
 Object Health har de samme verdiene for helse, rustning og skjold og de samme feltene for regenerering og brukergrensesnitt som [Combat System](combat-system) har for spillere. Skade behandles på samme måte.
 
-## Helse, rustning og skjold
+## Helse, rustning og skjold [#health-armor-and-shield]
 
 | Navn | Standardverdi | Beskrivelse |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ Object Health har de samme verdiene for helse, rustning og skjold og de samme fe
 
 Alle disse verdiene er av typen `float`. Regenerering skjer bare så lenge objektet ikke er slått ut.
 
-## Skadetall i brukergrensesnittet
+## Skadetall i brukergrensesnittet [#damage-numbers-ui]
 
 Tilgjengelig fra CCK 4.0.2.
 
@@ -41,7 +41,7 @@ Tilgjengelig fra CCK 4.0.2.
 | `damageColor` | `Color` | rød | Farge for skade. |
 | `healingColor` | `Color` | grønn | Farge for helbredelse (negativ skade). |
 
-## Virkemåte ved null helse
+## Virkemåte ved null helse [#down-behaviour]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
@@ -64,7 +64,7 @@ Tilgjengelig fra CCK 4.0.2.
 Når objektet blir slått ut, registrerer spillet bare tilstanden og utløser `downEvent`. Alt annet skjer i `Respawn()`, som setter helse, rustning og skjold tilbake til grunnverdiene. Deretter ødelegger metoden GameObject-et med `Destroy` eller flytter det til `respawnPoint` ved tidsstyrt gjenoppliving eller gjenoppliving knyttet til en runde eller kamp. Med `Manual` blir objektet stående. Til slutt utløser metoden `respawnEvent`.
 :::
 
-## Hendelser
+## Hendelser [#events]
 
 | Navn | Når |
 | --- | --- |
@@ -73,17 +73,17 @@ Når objektet blir slått ut, registrerer spillet bare tilstanden og utløser `d
 
 Spillet utløser også `damageReceivedEvent` hver gang objektet tar skade med en verdi større enn null, men hendelsen vises ikke i Inspector. Ved innlasting av innholdet kontrollerer spillet kallene i alle tre hendelsene etter de samme reglene som for andre Unity-hendelser (se [Tillatte komponenter](/cck/allowed-components#unity-event-targets)).
 
-## Metoder
+## Metoder [#methods]
 
 | Navn | Beskrivelse |
 | --- | --- |
 | `Respawn()` | Gjenoppliver objektet som beskrevet ovenfor. Kall metoden fra en [CVR Interactable](cvr-interactable)-komponent eller en UnityEvent. |
 
-## Visning av helse og testing
+## Visning av helse og testing [#showing-health-and-testing]
 
 På en prop kan en [CVR Parameter Stream](cvr-parameter-stream) på samme GameObject som Object Health eller på et av de underordnede objektene skrive Current Health, Current Armor eller Current Shield til en Animator-parameter. Slik kan du styre en helsemåler uten skript. I en verden, utenfor en prop, har parameterstrømmen ingen Object Health å lese fra. I skriptbuilden kan Lua-skript lese `currentHealth`, `currentArmor`, `currentShield` og `isDown` og kalle `Respawn()`, `Down()` og `DealDamageManually(amount)`. WASM-skript har ikke tilgang til Object Health. Slå på Enable Gizmos under Runtime Gizmos i fanen Experimental i spillinnstillingene når du tester. Når gizmotypen Damage Raycaster er aktivert (standard), vises et skadetall ved hvert treff selv om Enable Damage Numbers er slått av (se [Testing og ytelse](/cck/testing-and-performance#runtime-gizmos)).
 
-## Merknader
+## Merknader [#notes]
 
 [Damage](damage) når objektet via triggerkontakt eller partikkelkollisjon med collideren, så plasser en Collider på samme GameObject som Object Health. En [CVR Damage Raycaster](cvr-damage-raycaster) kan bare treffe objektet via den første collideren på dette GameObject-et. En [Gun Controller](gun-controller) i modusen Raycast registrerer også collidere på underordnede objekter.
 
@@ -91,6 +91,6 @@ Hver klient holder rede på sin egen helseverdi for objektet og beregner skaden 
 
 Før build 27800784 (2026-12-31) oppstod det en feil ved oppstart av Object Health i en verden. Gjenoppliving knyttet til runder eller kamper i en Game Instance Controller fungerte ikke, og treff fra CVR Damage Raycaster nådde ikke objektet. Feilen påvirket ikke Object Health i propper.
 
-## Relaterte komponenter
+## Relaterte komponenter [#related]
 
 Alternativene for gjenoppliving knyttet til runder og kamper krever en [Game Instance Controller](game-instance-controller).

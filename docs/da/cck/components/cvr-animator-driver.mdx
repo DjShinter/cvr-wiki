@@ -11,7 +11,7 @@ CVR Animator Driver kopierer værdier fra 16 float-felter til parametre på andr
 
 I Inspector har hvert element felterne Animator, Parameter, som vælges fra den pågældende Animators controller, og Value, som er det felt, du animerer. Listen kan indeholde op til 16 elementer.
 
-## Felter
+## Felter [#fields]
 
 | Navn | Type | Beskrivelse |
 |-------------------------|------------------|-------------|
@@ -20,7 +20,7 @@ I Inspector har hvert element felterne Animator, Parameter, som vælges fra den 
 | `animatorParameters` | `List<string>` | Parameternavn for hvert felt. `-none-` eller et tomt navn springer feltet over. Listen holdes lige så lang som `animators`. |
 | `animatorParameterType` | `List<int>` | Parametertype for hvert felt, som editoren udfylder ud fra målcontrolleren: `0` Float, `1` Int (afrundes til nærmeste heltal), `2` Bool (`value > 0.5`), `3` Trigger (aktiveres ved `value > 0.5`). `-1` angiver et ugyldigt felt. |
 
-## Opdatering af parametre
+## Opdatering af parametre [#behaviour]
 
 Et felt skriver sin værdi til målparameteren, hver gang værdien ændres. Kontrollen sker for hvert billede og igen, lige efter en animation har ændret felterne. Hvert felt starter, som om `0` allerede var skrevet. Et felt, der forbliver på `0`, skriver derfor ingenting, og et Trigger-felt aktiveres, hver gang værdien ændres til noget over `0.5`.
 
@@ -28,6 +28,6 @@ Et felt springes over, så længe dets Animator mangler, er deaktiveret eller ik
 
 Når målet er Animator på den avatar, du bruger, behandles værdien på samme måde som enhver anden ændring af en avatarparameter. Skrivebeskyttede parametre (spillets kerneparametre fra [Animator-parametre](/avatars/animator-parameters) samt parametre styret af en animationskurve) beholder deres værdier, og synkroniserede parametre når frem til andre spillere (se [Metoder til at skrive parameterværdier](/avatars/parameter-setters)). Komponentens værdier skrives direkte til alle andre Animator-komponenter, herunder dem på andre spilleres avatarer på din skærm. Her beholder Float- og Int-parametre, der styres af en animationskurve, deres værdier. Komponenten kører på alle klienter, som har indholdet, så hver spillers kopi styrer sine egne Animator-komponenter.
 
-## Relaterede sider
+## Relaterede sider [#related]
 
 Se [CVR Parameter Stream](cvr-parameter-stream) og [CVR Texture Property Parser](cvr-texture-property-parser).

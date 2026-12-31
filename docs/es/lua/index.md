@@ -7,7 +7,7 @@ sourceHash: "cc44eca42811"
 
 ChilloutVR ejecuta scripts de [Lua](https://lua.org/about.html) mediante una versión modificada del intérprete [MoonSharp](https://moonsharp.org). Se escribe un archivo `.lua`, se añade a un avatar, prop o mundo mediante el componente `CVR Lua ClientBehaviour` y se sube el contenido con el CCK. Lua sirve para crear comportamientos sencillos que reaccionan a los jugadores y a los eventos, como una puerta que se abre para su propietario, un prop que sigue al jugador o un mundo que conserva un ajuste.
 
-## Ejecución de los scripts
+## Ejecución de los scripts [#where-scripts-run]
 
 Los scripts solo se ejecutan para los jugadores que seleccionan una de las ramas opcionales de Steam, public-scripting, que sigue la versión estable, o public-nightly. La rama public predeterminada elimina los componentes de Lua de todo el contenido, por lo que conviene comprobar que el contenido sigue funcionando sin el script.
 
@@ -21,7 +21,7 @@ Cada jugador ejecuta una copia independiente del script en su equipo. La versió
 
 Los jugadores también pueden bloquear los scripts de avatares y props mediante el filtro Scripts de los ajustes del filtro de contenido. De forma predeterminada, solo permite ejecutar scripts de avatares que llevan los amigos o de props que estos generan, e incluye también el contenido propio. Este filtro no permite bloquear los scripts de mundo. La página [Contexto y permisos](/lua/api/context-and-permissions/) explica los detalles.
 
-## Funciones y acceso de los scripts
+## Funciones y acceso de los scripts [#what-a-script-can-do]
 
 Un script define funciones que el juego llama al producirse eventos de Unity, como `Start`, `Update` y las colisiones, o eventos del juego, como la entrada de un jugador, la carga de un avatar o un cambio en la conexión a la instancia. Dentro de estas funciones, el script dispone de las API globales del juego (`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`), de persistencia local mediante `Storage` y de tipos de Unity y del CCK que se cargan con `require(...)`.
 
@@ -31,7 +31,7 @@ Los scripts no pueden capturar errores porque `pcall` y `xpcall` no están dispo
 
 El nombre se escribe *Lua*, palabra portuguesa que significa «luna». No es una sigla.
 
-## Primeros pasos
+## Primeros pasos [#start-here]
 
 | Página | Contenido |
 | --- | --- |
@@ -41,6 +41,6 @@ El nombre se escribe *Lua*, palabra portuguesa que significa «luna». No es una
 | [Seguridad para creadores](/lua/security/) | Alcance y límites de la protección que ofrece un script ejecutado en el cliente. |
 | [Creación de scripts con ayuda de IA](/lua/ai-assisted-authoring/) | Uso exclusivo de las API disponibles al generar scripts con modelos de lenguaje. |
 
-## Ejemplos y recetas
+## Ejemplos y recetas [#examples-and-recipes]
 
 Los [ejemplos](/lua/examples/) contienen scripts completos y su configuración, desde lanzamientos de rayos y persistencia de datos hasta generación de mallas durante la ejecución. Las [recetas](/lua/recipes/) ofrecen fragmentos breves de código para tareas habituales. El [historial de cambios](/lua/changelog/) recoge los cambios de la API entre versiones del juego.

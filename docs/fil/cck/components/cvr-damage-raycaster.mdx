@@ -11,13 +11,13 @@ Nagka-cast ang Damage Raycaster ng isang ray para sa bawat bagong particle mula 
 
 Kailangan nito ng [Damage](damage) at [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) sa parehong GameObject, na awtomatikong idinaragdag ng Unity kasama nito.
 
-## Mga field
+## Mga field [#fields]
 
 | Field | Uri | Default | Paglalarawan |
 |------|------|---------|-------------|
 | `onlyCoverFromEmitter` | `bool` | `false` | Kapag naka-on, hanggang sa distansyang kailangan upang maabot ang particle ang haba ng bawat ray. Kapag naka-off, walang limitasyon ang haba ng mga ray. Gamitin ito para sa mga cone pattern na hanggang sa abot lamang ng particle. |
 
-## Proseso ng raycast
+## Proseso ng raycast [#behaviour]
 
 Kada frame, ganito gumagana ang raycaster:
 
@@ -31,10 +31,10 @@ Bawat client ay nagka-cast ng sarili nitong mga ray, kaya ang sariling client ng
 
 Upang makita ang mga ray, i-on ang mga experimental na gizmo sa mga setting ng laro at i-enable ang type na Damage Raycaster. Pula ang mga ray na tumatama sa anumang tumatanggap ng damage at puti ang iba, at makikita ang mga numero ng damage sa mga puntong tinamaan.
 
-### Limitasyon sa bilang ng mga raycast
+### Limitasyon sa bilang ng mga raycast [#rate-limiting]
 
 Hanggang 20 ray ang puwedeng i-cast ng isang raycaster sa isang burst at humigit-kumulang 20 ray kada segundo pagkatapos nito. Walang ray na ika-cast para sa mga particle na nabuo habang ubos na ang budget na iyon, kaya mas kaunti ang damage ng particle system na mas mabilis mag-spawn kaysa sa inaasahan batay sa bilang ng mga particle nito.
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tingnan ang [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) at [Object Health](object-health).

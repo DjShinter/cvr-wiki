@@ -8,11 +8,11 @@ sourceHash: "24d9ba3af489"
 
 [RPG](rpg.md)의 멀티플레이어 버전으로, 월드에서 최대 64명의 플레이어가 하나의 파티를 구성합니다. 처리 권한을 가진 플레이어 한 명이 기준이 되는 상태(`List<PartyMember>`)를 보관하고 모든 행동을 처리합니다. 다른 플레이어는 `MSG_ATTACK`, `MSG_REST`, `MSG_JOIN_REQUEST` 요청을 보내고, 처리 권한을 가진 플레이어는 요청을 검증하고 반영한 뒤 전체 스냅샷을 브로드캐스트합니다. 처리 권한은 네트워크 ID가 가장 낮은 플레이어에게 있으며 각 클라이언트가 `Player.GetAllPlayers()`에서 직접 찾습니다. 상태는 메모리에만 저장하므로 마지막 스냅샷을 가진 플레이어가 인스턴스에 남아 있는 동안 유지되며 모두 나가면 사라집니다. 더 오래 유지하려면 `FileStorage`를 이용해 데이터를 저장하는 기능을 추가합니다. 이 스크립트는 `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()`, `Networking`을 사용하며 월드용으로 작성되었습니다.
 
-## 씬 설정
+## 씬 설정 [#scene-setup]
 
 모든 파티원의 능력치를 표시할 `partyLabel`과 행동 결과를 표시할 `statusLabel`, 두 개의 TMP 레이블을 추가합니다. Attack과 Rest 버튼을 추가해 `[ExternallyVisible]` 특성이 붙은 메서드 `OnAttackClicked`, `OnRestClicked`에 각각 연결합니다. 월드의 게임 오브젝트에 `NetworkedRpg` 컴포넌트를 추가하고 두 레이블을 끌어다 놓습니다.
 
-## 처리 권한 모델
+## 처리 권한 모델 [#authority-model]
 
 `Networking.GetInstanceOwner()`로 처리 권한을 가진 플레이어를 정하는 것이 자연스럽지만, 현재 게임 빌드에서는 실제 플레이어를 반환하지 않는 자리표시자이므로 `GetInstanceOwner() == LocalPlayer.PlayerObject`와 같은 조건은 어느 클라이언트에서도 참이 되지 않습니다. 따라서 스크립트에서 직접 처리 권한을 가진 플레이어를 정합니다. `GetAuthority()`는 `Player.GetAllPlayers()`에서 네트워크 ID가 가장 낮은 플레이어를 반환합니다. 네트워크 ID는 서버가 할당하며 모든 클라이언트에서 같은 값으로 보이므로 모두 같은 플레이어를 선택합니다. `GetAllPlayers()`의 반환 순서는 클라이언트마다 다르므로 이 용도로 사용하지 않습니다.
 
@@ -28,7 +28,7 @@ sequenceDiagram
   Note over E: Check sender == GetAuthority(),<br/>replace party[] with the payload, refresh the UI
 ```
 
-## 메시지 프로토콜
+## 메시지 프로토콜 [#message-protocol]
 
 | 태그 | 이름 | 송신자 → 수신자 | 페이로드 |
 | --- | --- | --- | --- |
@@ -49,7 +49,7 @@ sequenceDiagram
 
 4인 파티의 스냅샷은 77바이트입니다. 태그 1바이트, 파티원 수 4바이트, 파티원 데이터 4 × 18바이트로 구성됩니다. `BufferWriter`는 정확히 이 용량(`5 + party.Count * 18`)으로 생성하며 필요한 경우 용량이 늘어납니다.
 
-## 설계 시 주의 사항
+## 설계 시 주의 사항 [#design-notes]
 
 실제로 동기화할 필드만 포함하는 작은 구조체(`PartyMember`)에 파티 상태를 저장합니다. `Player`나 `Transform` 같은 오브젝트 참조는 이를 보유한 클라이언트에서만 의미가 있으므로 동기화할 상태에 넣지 않습니다. `netId`를 전송하고 해당 플레이어가 필요할 때 로컬에서 `Player.GetAllPlayers()`를 통해 찾습니다. 플레이어를 식별할 때는 세션별로 부여되는 `GetNetworkId()` 또는 영구적인 `GetUserId()`(`AccessUserIdentity` 권한 필요)를 사용합니다. 사용자 이름은 바뀔 수 있으므로 `GetUsername()`은 식별에 사용하지 않습니다.
 
@@ -61,7 +61,7 @@ sequenceDiagram
 
 `party`를 `FileStorage`에 저장하기 전에 저장 기능이 필요한지 검토합니다. 처리 권한을 가진 플레이어가 나갔을 때 상태를 어떻게 인계할지와도 관계가 있으므로 게임 설계상 필요한 경우에만 추가하고, 먼저 상태 인계 방식을 정합니다.
 
-## 동작 테스트
+## 동작 테스트 [#test-it]
 
 월드를 업로드하고 두 개 이상의 클라이언트(다른 플레이어 또는 두 번째 계정)에서 같은 인스턴스에 들어옵니다. Build & Test는 로컬 클라이언트에만 월드를 로드합니다.
 
@@ -70,13 +70,13 @@ sequenceDiagram
 3. 새 플레이어를 입장시킵니다. 파티에 레벨 1로 표시됩니다.
 4. 처리 권한을 가진 플레이어를 나가게 합니다. 그다음으로 네트워크 ID가 낮은 플레이어가 처리 권한을 넘겨받아 파티를 유지하고 나간 플레이어를 제거합니다.
 
-## 검증기
+## 검증기 [#validator]
 
 `NetworkedRpg.cs`를 [검증기](../../validator.mdx)에 붙여 넣고 컨텍스트를 **World**로 설정합니다. 스크립트에서 정의하는 게임 이벤트는 `OnPlayerJoined`와 `OnPlayerLeft`입니다.
 
 `PartyMember`는 기본 타입으로 구성된 `[Serializable]` 구조체이므로 `List<PartyMember>`에 `[WasmSerialized]`를 지정할 수 있습니다. 직렬화할 수 있는 모든 사용자 정의 타입과 마찬가지로 CCK에서 저장에 필요한 코드를 생성할 수 있도록 `partial`로 선언합니다.
 
-## 확장 방법
+## 확장 방법 [#extending-it]
 
 | 추가 기능 | 구현 아이디어 |
 | --- | --- |
@@ -85,7 +85,7 @@ sequenceDiagram
 | 인벤토리와 전리품 드롭 | 파티원마다 별도 배열에 아이템을 보관합니다(`PartyMember`에 배열 필드를 넣으면 단순 구조체로 유지할 수 없습니다). 전리품이 나오면 변경분을 전송합니다. |
 | 파티 채팅 | `MSG_CHAT` 태그에 `BufferWriter.Write(string)`으로 기록한 문자열을 담습니다. 처리 권한을 가진 플레이어가 다시 브로드캐스트하므로 스팸을 걸러낼 수 있습니다. |
 
-## 전체 소스
+## 전체 소스 [#full-source]
 
 [/assets/examples/world/NetworkedRpg.cs](/assets/examples/world/NetworkedRpg.cs)에서 다운로드할 수도 있습니다.
 
@@ -348,6 +348,6 @@ public partial class NetworkedRpg : WasmBehaviour
 }
 ```
 
-## 관련 문서
+## 관련 문서 [#related]
 
 [네트워킹](../../networking.md)에서는 SendType, 수신자 지정, 메시지 크기 제한을 다룹니다. [플레이어 이벤트](../../events.md#player-events)에는 처리 권한 인계에 쓰이는 `OnPlayerJoined`와 `OnPlayerLeft`가 나와 있습니다. 한 플레이어가 처리 권한을 맡는 더 단순한 상태 머신은 [턴제 게임](turn-based.md)에서 확인할 수 있습니다.

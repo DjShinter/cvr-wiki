@@ -9,13 +9,13 @@ Kapag nakadepende sa isa't isa ang ilang [CVR Blitter](cvr-blitter), puwedeng ga
 
 <Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
-## Mga field
+## Mga field [#fields]
 
 | Field | Uri | Paglalarawan |
 |---------------|--------------------|-------------|
 | `cvrBlitters` | `List<CVRBlitter>` | Mga blitter ayon sa pagkakasunod ng pagpapatakbo. Nilalaktawan ang mga entry na walang laman. |
 
-## Pagpapatakbo ng mga blitter
+## Pagpapatakbo ng mga blitter [#behaviour]
 
 Sa unang pagkakataong maging active ang GameObject ng controller, humihinto ang mga nakalistang blitter sa sariling pagpapatakbo. Mula noon, habang naka-enable ang controller, pinapatakbo nito ang mga blitter ayon sa ayos ng listahan nang isang beses kada frame, bago mismo mag-render ang pangunahing camera. Kapag naka-disable ang controller, nakahinto ang lahat ng blitter nito.
 
@@ -23,6 +23,6 @@ Kapag naka-block sa content filter ng manlalaro ang mga camera ng isang avatar o
 
 Para maisama sa pagkakasunod-sunod ang ibang component sa pag-render gaya ng [CVR Material Data Provider](cvr-material-data-provider), gamitin ang [CVR Render Controller](cvr-render-controller).
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Tingnan ang [CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) at [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).

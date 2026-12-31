@@ -8,7 +8,7 @@ sourceHash: "31eecae3d807"
 
 Dit voorbeeld biedt een compact systeem voor vertakkende dialogen, bijvoorbeeld voor een visual novel of storyboard in een wereld. Het verhaal bestaat uit een array van `DialogNode`-structs die in de Inspector te bewerken is. Elk dialoogknooppunt bevat de spreker, de tekst, het knooppunt dat standaard volgt en twee tekenreeksen met keuzeteksten en de bijbehorende indices van de doelknooppunten. Het script laat de tekst teken voor teken verschijnen. Daarna toont het een knop om verder te gaan of een paneel met twee opties als er keuzes voor het huidige knooppunt zijn ingesteld. Alles verloopt lokaal in de scène, zonder opslag of netwerkcommunicatie, zodat iedere speler het verhaal in eigen tempo leest. Het script is bedoeld voor een wereld en gebruikt geen functies die uitsluitend in werelden beschikbaar zijn. Het werkt daarom ook in een prop.
 
-## Scèneconfiguratie
+## Scèneconfiguratie [#scene-setup]
 
 Voeg aan de wereld een Canvas toe met de volgende onderdelen.
 
@@ -21,7 +21,7 @@ Voeg aan de wereld een Canvas toe met de volgende onderdelen.
 
 Stel de aanroepen bij On Click () van de knoppen in. Voeg vervolgens de component `VisualNovel` toe aan een GameObject in de wereld, sleep de labels en panelen naar de bijbehorende velden en stel het verhaal samen in de array `Nodes`. Vul per element `speaker` en `text` in, met daarnaast `nextDefault` voor een rechtlijnig verhaalverloop of `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` voor een vertakking.
 
-## Opbouw van een dialoogknooppunt
+## Opbouw van een dialoogknooppunt [#shape]
 
 ```csharp
 [Serializable]
@@ -48,7 +48,7 @@ De volgende voorbeelden tonen hoe enkele dialoogknooppunten in de Inspector van 
 ...
 ```
 
-## Tekstweergave en overgangen
+## Tekstweergave en overgangen [#code-highlights]
 
 ```csharp
 void Update()
@@ -68,7 +68,7 @@ De CCK genereert code om de waarden van `DialogNode` uit de Inspector op te slaa
 
 Het bestand is ook beschikbaar als download via [/assets/examples/world/VisualNovel.cs](/assets/examples/world/VisualNovel.cs).
 
-## Tips en veelgemaakte fouten
+## Tips en veelgemaakte fouten [#tips-and-common-mistakes]
 
 Bewaar de volledige dialoog in de Inspector als één `DialogNode[]`. Zo hoeft het script tijdens het uitvoeren geen tekst te ontleden of per knooppunt bestanden te lezen. Om deze statische asset tijdens het uitvoeren via `FileStorage` te laden, zou toestemming van de speler nodig zijn en zou het script voor elk knooppunt een bestand moeten lezen.
 
@@ -78,15 +78,15 @@ Declareer `currentIndex` met `[SerializeField]` om tijdens het testen het startk
 
 Gebruik voor vertakkingen per gebruiker geen `Player.GetUsername()`, omdat de gebruikersnaam kan veranderen. Gebruik voor opslag per gebruiker `Player.GetUserId()` (met het recht `AccessUserIdentity`) of eenvoudigweg `FileStorage`, dat de opslag al per gebruiker scheidt.
 
-## Testprocedure
+## Testprocedure [#test-it]
 
 Gebruik Build & Test in de builder van de CCK. De tekst van het eerste knooppunt verschijnt teken voor teken. Druk eenmaal op de vervolgknop om direct de volledige tekst te zien en nogmaals om naar het volgende knooppunt te gaan. Bij een knooppunt met keuzes verschijnen beide keuzeknoppen, die elk naar hun eigen doelknooppunt leiden. Controleer bij een knop die niets doet of de bijbehorende doelindex binnen de grenzen van de array valt.
 
-## Scriptvalidator
+## Scriptvalidator [#validator]
 
 Plak `VisualNovel.cs` in de [scriptvalidator](../../validator.mdx) met de context **World**. Het script definieert geen spelgebeurtenissen, omdat de dialoog volledig lokaal verloopt.
 
-## Uitbreidingen
+## Uitbreidingen [#extending-it]
 
 | Uitbreiding | Aanpak |
 | --- | --- |
@@ -96,7 +96,7 @@ Plak `VisualNovel.cs` in de [scriptvalidator](../../validator.mdx) met de contex
 | Vertakkingen op basis van vlaggen | Voeg `bool[] flags` toe om de toestand van de vlaggen bij te houden en maak de `goto`-logica in `TakeChoice` afhankelijk van die waarden. |
 | Tekstopmaak | TMP ondersteunt richtext-tags. Gebruik `<color>` / `<b>` in de tekst van het knooppunt om afzonderlijke woorden op te maken. |
 
-## Volledige broncode
+## Volledige broncode [#full-source]
 
 ```csharp
 using System;
@@ -213,6 +213,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 [Bestandsopslag](../../file-storage.md) komt van pas bij het toevoegen van voortgangsopslag. [Gebeurtenissen](../../events.md) beschrijft de gebeurtenissen die als alternatief voor coroutines kunnen dienen.

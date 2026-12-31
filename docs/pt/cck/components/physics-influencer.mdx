@@ -12,7 +12,7 @@ Um corpo rígido em um mundo ou prop só responde à gravidade do [Gravity Zone]
 
 O componente exige um Rigidbody e um Collider no mesmo GameObject. O Unity adiciona o Rigidbody ao incluir o componente. No Inspector, cada seção tem uma caixa de seleção no cabeçalho para ativá-la ou desativá-la.
 
-## Alteração do centro de massa
+## Alteração do centro de massa [#change-center-of-mass]
 
 | Nome | Tipo | Descrição |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ O componente exige um Rigidbody e um Collider no mesmo GameObject. O Unity adici
 
 Quando `centerOfMass` está definido, a gravidade passa a atuar no ponto indicado pelo campo, em vez do centro do Rigidbody.
 
-## Empuxo
+## Empuxo [#buoyancy]
 
 | Nome | Tipo | Valor padrão | Descrição |
 | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ Quando `centerOfMass` está definido, a gravidade passa a atuar no ponto indicad
 
 O botão Recalculate Density and Volume do Inspector mede o volume ajustando a densidade do Rigidbody para 1 e restaurando a massa em seguida. O mesmo cálculo ocorre ao adicionar o componente. Use o botão novamente sempre que alterar os colliders ou a massa. A densidade `1` de um Fluid Volume corresponde à água, portanto objetos com densidade inferior a `1` flutuam nesse volume.
 
-## Gravidade local
+## Gravidade local [#local-gravity]
 
 | Nome | Tipo | Valor padrão | Descrição |
 | --- | --- | --- | --- |
@@ -48,7 +48,7 @@ O botão Recalculate Density and Volume do Inspector mede o volume ajustando a d
 | `gentleAlignStability` | `float` | `0.3` | Amortecimento. O componente divide esse valor por `gentleAlignSpeed` (mínimo de 0,01) para prever e compensar a rotação atual. |
 | `gentleAlignAxis` | `Vector3` | zero | Eixo local ao qual o torque fica restrito. O vetor zero permite atuar em todos os eixos. |
 
-## Plataforma móvel
+## Plataforma móvel [#movement-parent]
 
 | Nome | Tipo | Descrição |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ O botão Recalculate Density and Volume do Inspector mede o volume ajustando a d
 Os dois campos são serializados, mas a build atual do jogo não os lê, por isso ainda não têm efeito.
 :::
 
-## Comportamento
+## Comportamento [#behaviour]
 
 O Physics Influencer assume o controle da gravidade do Rigidbody e adiciona um [CVR Shared Physics Controller](cvr-shared-physics-controller) se o objeto ainda não tiver um. Com Local Gravity ativa, a gravidade aplicada ao objeto é a do [Gravity Zone](gravity-zone) em que ele está, multiplicada por Gravity Factor. Fora das zonas, aplica-se o valor de Object Gravity do mundo multiplicado pelo mesmo fator. Com Local Gravity desativada, vale sempre o valor de Object Gravity do mundo.
 
@@ -67,7 +67,7 @@ Em um Fluid Volume, um objeto com densidade inferior à do fluido flutua, enquan
 
 Somente o cliente que simula o objeto aplica essas forças. Enquanto outro jogador segura o objeto ou é proprietário de sua posição sincronizada, o cliente local acompanha essa posição e o Physics Influencer não aplica forças. Para observar o funcionamento, ative Enable Gizmos na seção Runtime Gizmos da aba Experimental das configurações do jogo (consulte [Testes e desempenho](/cck/testing-and-performance#runtime-gizmos)). O jogo desenha o centro de massa, uma seta que indica a gravidade e sua intensidade e, com o empuxo ativo, os pontos de amostragem, em verde abaixo da água e em vermelho acima dela.
 
-## Propriedades de somente leitura
+## Propriedades de somente leitura [#read-only-properties]
 
 | Nome | Tipo | Descrição |
 | --- | --- | --- |
@@ -80,6 +80,6 @@ Somente o cliente que simula o objeto aplica essas forças. Enquanto outro jogad
 
 Na build com suporte a scripts, scripts Lua podem ler essas propriedades. Os métodos `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` e `GetTimeSinceExit()` retornam os mesmos valores. Sem scripts, um [CVR Parameter Stream](cvr-parameter-stream) pode transmitir o estado do objeto a um Animator.
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 Para impulsionar o objeto com um motor ou uma hélice, adicione um [Force Applicator](force-applicator).

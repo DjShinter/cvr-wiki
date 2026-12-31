@@ -10,7 +10,7 @@ Puwedeng basahin ng script ang karamihan sa mga bagay na makukuhanan nito ng ref
 
 Hiwalay ang mga patakarang ito sa [Mga pahintulot sa world](world-permissions.md), ang prompt kung saan pumapayag ang manlalaro na gumamit ang world ng storage ng file, ng user ID ng manlalaro o ng mga web request.
 
-## Mga patakaran sa access
+## Mga patakaran sa access [#the-rules-at-a-glance]
 
 | | Script ng world | Script ng prop | Script ng avatar (kasalukuyang build ng laro) |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ Hiwalay ang mga patakarang ito sa [Mga pahintulot sa world](world-permissions.md
 | `Prop.Destroy()`, ang tanging tawag na para lamang sa may-ari | Pinapayagan sa bawat client | Sa client lamang ng nag-spawn | Hindi kailanman |
 | `WasmUtils.GetOwnerContext()` | `Any` | `Self` para sa nag-spawn, `Other` sa ibang client | `None` |
 
-## Saklaw ng sariling content
+## Saklaw ng sariling content [#what-counts-as-your-own-content]
 
 Para sa script ng world, kabilang sa sariling content nito ang bawat object sa scene ng world. Hindi bahagi ng scene ng world ang mga manlalaro, ang kanilang mga avatar, mga prop, portal at mga object na idinaragdag ng laro para sa mga menu at system nito, kahit nasa loob ng world ang mga iyon. Kaya nababasa ang mga ito ng script ng world, pero hindi nito maaaring baguhin ang mga iyon.
 
@@ -30,13 +30,13 @@ Itinuturing na sariling content ang mga asset na inilalagay sa mga field sa Insp
 
 Sa unang pagkuha ng script ng reference sa isang object, tinutukoy ng laro kung kabilang ito sa sariling content ng script. Hindi na nagbabago ang sagot kahit ilipat ang object sa ibang parent. Ibinabalik ng `WasmUtils.GetScopeContext(obj)` ang sagot: `CVRScriptScopeContext.Self` para sa sariling mga object, `ExternalContent` para sa iba pang maaabot na object, at `None` para sa mga prefab asset.
 
-## Pagbasa at pagbabago ng mga object
+## Pagbasa at pagbabago ng mga object [#reading-and-changing]
 
 Karamihan sa mga getter sa mga object ng Unity, gaya ng `transform.position`, `renderer.enabled` o `light.color`, ay gumagana sa sariling mga object ng script at sa lahat ng iba pang object na maaabot nito. Ang mga setter at method na may binabago, gaya ng pagtatakda ng `transform.position`, `SetActive`, `Destroy` o `AudioSource.Play`, ay gumagana lamang sa sariling mga object. May ilang member na may ibang patakaran, na nakasaad sa kani-kanilang pahina sa [Reperensiya ng mga type](/wasm/api/types/).
 
 Walang anumang pagsusuri ng access sa karamihan sa mga getter ng CVR (`Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal`, at mga getter ng `LocalPlayer.CharacterController`) at sa mga tawag sa `Networking`. May ilang tawag sa CVR na tumatanggap ng anumang target kahit sino ang may-ari nito. Gumagana ang `LocalPlayer.Respawn()`, mga tawag sa `LocalPlayer.CharacterController` para sa paggalaw, `Portal.SetPosition` at `SetRotation`, at mga tawag sa `Avatar` at `Prop` para sa collision layer, mula sa mga script ng world at prop sa bawat client. Tumatakbo ang script ng prop sa bawat client kung saan naka-load ang prop at pinapayagang tumakbo ang mga script nito (bilang default, sa client ng nag-spawn at ng mga kaibigan niya). Kung walang pagsusuri bago tawagin ang `LocalPlayer.CharacterController.MoveTo(...)` sa prop, gagalaw ang lokal na manlalaro sa bawat isa sa mga client na iyon. Isagawa lamang ang mga ganitong tawag sa client na dapat kumilos, halimbawa mula sa pagpindot ng button, na tumatakbo lamang para sa manlalarong pumindot, o matapos suriin ang `WasmUtils.GetOwnerContext()`.
 
-## Mga tinanggihang tawag
+## Mga tinanggihang tawag [#when-a-call-is-refused]
 
 Naglalabas ng exception ang isang tinanggihang tawag. Itinatala muna ito ng laro sa log.
 
@@ -59,7 +59,7 @@ Kung hindi sinalo ang exception, nilalaktawan ang natitirang code ng event na iy
 
 Iba ang mangyayari sa tawag na hindi available sa uri ng content, gaya ng `FileStorage.WriteFile` o pagtatakda ng `RenderSettings.fog` sa prop. Walang exception, walang log at walang epekto, at kung may ibinabalik na value ang tawag, default na value ang ibinabalik nito. Suriin ang uri ng content bago isagawa ang ganitong mga tawag sa halip na suriin ang resulta pagkatapos.
 
-## Mga script ng avatar
+## Mga script ng avatar [#avatar-scripts]
 
 Sa kasalukuyang build ng laro, tumatakbo ang script ng avatar nang walang may-ari sa bawat client, kabilang ang client ng gumagamit ng avatar. Hindi pumapasa sa anumang pagsusuri ng access ang ganoong script, kaya naglalabas ng exception ang bawat member na may ganitong pagsusuri. Halos lahat ng member ng Unity ay kasama rito, maging ang mga getter gaya ng `transform.position` at `Time.deltaTime`, pati ang `Player.GetUsername()`. Naglalabas ng `... requires Any owner context, this script runs as None.` ang mga pumapalyang getter, at ng `... requires Self scope, the target object is ExternalContent.` ang pagtatangkang baguhin ang sariling mga object ng avatar, dahil hindi rin itinuturing na sariling content nito ang mga object ng avatar. Hindi ganito ang pag-andar sa test mode ng CCK sa editor, kaya puwedeng pumalya sa laro ang script ng avatar kahit gumagana ito roon.
 
@@ -92,9 +92,9 @@ public partial class AvatarReader : WasmBehaviour
 }
 ```
 
-## Mga halimbawa
+## Mga halimbawa [#worked-examples]
 
-### Paggalaw ng sariling mga bahagi ng prop
+### Paggalaw ng sariling mga bahagi ng prop [#a-prop-moving-its-own-parts]
 
 Puwedeng igalaw ng prop ang mga child nito at basahin ang iba pang object. Sinusuri ng script ng prop na ito kung sariling object nito ang target bago baguhin ang value, at sinasalo pa rin ang exception sakaling mali ang resulta ng pagsusuri.
 
@@ -131,7 +131,7 @@ public partial class PropMover : WasmBehaviour
 }
 ```
 
-### Mga tawag na para lamang sa may-ari
+### Mga tawag na para lamang sa may-ari [#owner-only-calls]
 
 Ang `Prop.Destroy()` ang tanging tawag na para lamang sa may-ari. Ang kopya lamang ng script ng prop sa client ng nag-spawn, o isang script ng world, ang maaaring tumawag dito. Sa client ng nag-spawn, binubura nito ang prop para sa lahat. Sa ibang client, halimbawa sa script ng world na tumutugon sa pagpindot ng button ng isang manlalaro, itinatago lamang nito ang prop sa client na iyon. Suriin muna ang may-ari upang walang exception sa ibang client.
 
@@ -153,7 +153,7 @@ public partial class PropCleaner : WasmBehaviour
 }
 ```
 
-### Pagbasa ng data ng mga manlalaro at paggalaw ng sariling mga object ng world
+### Pagbasa ng data ng mga manlalaro at paggalaw ng sariling mga object ng world [#a-world-reading-players-and-moving-its-own-objects]
 
 Puwedeng basahin ng script ng world ang bawat manlalaro, pero mga object lamang ng world ang maaari nitong igalaw. Itinuturo ng sumusunod na script ang isang arrow sa manlalarong nakatayo sa pinakamataas na posisyon.
 
@@ -195,7 +195,7 @@ public partial class PlayerTracker : WasmBehaviour
 }
 ```
 
-## Mga karaniwang problema at solusyon
+## Mga karaniwang problema at solusyon [#rules-of-thumb]
 
 | Sintomas | Sanhi at solusyon |
 | --- | --- |
@@ -206,6 +206,6 @@ public partial class PlayerTracker : WasmBehaviour
 | Walang exception at walang nangyayari | Para lamang sa world ang tawag at nasa prop o avatar ang script. Gamitin ang `#if CVR_SCRIPTING_CONTEXT_WORLD` (tingnan ang [Paggawa ng WASM script](authoring.md#compile-defines)). |
 | Gumagana sa editor pero hindi sa laro | Sa test mode ng editor, tumatakbo ang bawat script bilang may-ari at may ganap na access. Magsubok sa laro. Subukan ang code na para lamang sa may-ari gamit ang naka-upload na build at pangalawang client, dahil sa sariling client lamang umiiral ang content ng Build & Test. |
 
-## Mga kaugnay na pahina
+## Mga kaugnay na pahina [#related]
 
 Ipinapaliwanag sa [Pagpapatakbo ng mga script](architecture.md) ang mga uri ng content at mga reference sa object, sa [Mga pahintulot sa world](world-permissions.md) ang mga kakayahang pinapayagan ng manlalaro, at sa [API ng CVR](api/cvr-bindings.md) ang mga patakaran para sa bawat tawag sa CVR.

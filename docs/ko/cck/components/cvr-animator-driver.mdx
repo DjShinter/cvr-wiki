@@ -11,7 +11,7 @@ CVR Animator Driver는 부동 소수점 슬롯 16개에 담긴 값을 다른 [An
 
 Inspector의 각 항목에는 Animator, 해당 Animator의 컨트롤러에서 선택할 Parameter, 애니메이션으로 제어할 슬롯인 Value가 있습니다. 최대 16개 항목을 추가할 수 있습니다.
 
-## 필드
+## 필드 [#fields]
 
 | 이름 | 타입 | 설명 |
 |-------------------------|------------------|-------------|
@@ -20,7 +20,7 @@ Inspector의 각 항목에는 Animator, 해당 Animator의 컨트롤러에서 �
 | `animatorParameters` | `List<string>` | 슬롯별 파라미터 이름입니다. `-none-`이거나 비어 있으면 슬롯을 건너뜁니다. 목록 길이는 `animators`와 같게 유지됩니다. |
 | `animatorParameterType` | `List<int>` | 대상 컨트롤러에서 슬롯별 파라미터의 종류를 읽어 에디터가 채웁니다. `0`은 Float, `1`은 Int(가장 가까운 정수로 반올림), `2`는 Bool(`value > 0.5`), `3`은 Trigger(`value > 0.5`일 때 발동)이며 `-1`은 유효하지 않은 슬롯을 뜻합니다. |
 
-## 동작
+## 동작 [#behaviour]
 
 슬롯의 값이 바뀔 때마다 대상 파라미터에 값을 씁니다. 매 프레임 확인하며 애니메이션으로 슬롯이 변경된 직후에도 다시 확인합니다. 각 슬롯의 초기 상태는 이미 `0`을 쓴 것과 같으므로 계속 `0`인 슬롯은 아무 값도 쓰지 않습니다. Trigger 슬롯은 값이 바뀔 때마다 새로운 값이 `0.5`를 초과하면 발동합니다.
 
@@ -28,6 +28,6 @@ Inspector의 각 항목에는 Animator, 해당 Animator의 컨트롤러에서 �
 
 대상이 로컬 플레이어가 착용한 아바타의 Animator라면 다른 아바타 파라미터를 변경할 때와 같은 방식으로 값이 적용됩니다. 읽기 전용 파라미터([Animator 파라미터](/avatars/animator-parameters)에서 다루는 게임의 핵심 파라미터와 애니메이션 커브가 제어하는 파라미터)는 기존 값을 유지하고, 동기화 대상 파라미터는 다른 플레이어에게도 전달됩니다([파라미터 설정 경로](/avatars/parameter-setters) 참고). 다른 플레이어의 아바타를 비롯해 화면에 표시되는 그 밖의 Animator에는 값을 직접 쓰되, 애니메이션 커브가 제어하는 Float 및 Int 파라미터는 그대로 둡니다. 콘텐츠를 불러온 모든 클라이언트에서 컴포넌트가 실행되므로 각 플레이어의 화면에서는 해당 클라이언트의 Animator가 제어됩니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
 [CVR Parameter Stream](cvr-parameter-stream)과 [CVR Texture Property Parser](cvr-texture-property-parser)를 참고합니다.

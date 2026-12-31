@@ -11,7 +11,7 @@ Jokaisen propin juuriobjektissa on CVR Spawnable -komponentti. Se määrää kor
 
 Maailmoja koskeva merkintä voi vaikuttaa yllättävältä propin komponentin kohdalla. Propin juuressa komponentti kuvaa sisältöä, joten peli säilyttää sen aina. Sallittujen komponenttien luettelo koskee vain ylimääräisiä `CVRSpawnable`-komponentteja, jotka peli sallii maailmoissa (maailmaan sisällytetyt propit) ja poistaa muualta. Kun komponentti lisätään, CCK lisää myös tyypin `Spawnable` [CVR Asset Info](cvr-asset-info) -komponentin, jos se puuttuu.
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
@@ -23,7 +23,7 @@ Maailmoja koskeva merkintä voi vaikuttaa yllättävältä propin komponentin ko
 | `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Piilotettu. `StandaloneSpawnable` (`0`) tai maailmaan valmiiksi sisällytetyn propin `WorldSpawnable` (`1`). |
 | `preGeneratedInstanceId` | `string` | tyhjä | Piilotettu. Maailmaan sisällytetyn propin kiinteä instanssitunniste. |
 
-## Synkronointibudjetti
+## Synkronointibudjetti [#sync-budget]
 
 CCK:n Inspector sallii yhteensä 40 synkronoitavaa arvoa. Yksi synkronointiarvo vie yhden yksikön ja kukin lapsisynkronoinnin synkronoitava akseli `precision / 4` yksikköä, eli tarkkuudella `Full` yhden, tarkkuudella `Half` 0,5 ja tarkkuudella `Quarter` 0,25 yksikköä. Lapsisynkronointien summa pyöristetään ylöspäin, ja lisäyspainikkeet katoavat, kun kokonaismäärä ylittää 39. Pienemmällä lapsisynkronoinnin tarkkuudella samaan budjettiin mahtuu siis enemmän akseleita.
 
@@ -31,7 +31,7 @@ Peli valvoo samaa budjettia tavuina. Propia kohti on käytettävissä 160 tavua.
 
 Jos luettelossa on yli 160 merkintää, peli hylkää koko luettelon propin latautuessa. Lokissa näkyy `A spawnable carries <n> sync values, more than the 160 that can sync. All of them were dropped` (tai vastaava viesti lapsisynkronoinneista). Jos lapsisynkronoinnin tarkkuus on virheellinen, sitä ei synkronoida ja lokiin kirjataan kyseinen tarkkuus.
 
-## Synkronointiarvot
+## Synkronointiarvot [#sync-values]
 
 Luettelon `syncValues` kukin merkintä on tyyppiä `CVRSpawnableValue`.
 
@@ -60,7 +60,7 @@ Vain propin maailmaan tuoneen pelaajan peliasiakas laskee aika- ja `Spawner*`-l�
 
 Synkronointiarvo muuttuu siinä peliasiakkaassa, jossa muutos tehdään (laukaisimella, CVR Interactable- tai CVR Parameter Stream -komponentilla, yllä kuvatulla lähteellä tai Lua-skriptillä), ja propin synkronointi välittää uuden arvon kaikille muille. Kun toisen pelaajan peliasiakas muuttaa samaa arvoa, paikallinen peliasiakas sivuuttaa omat automaattiset muutoksensa (laukaisimista, parametrivirroista, yllä kuvatuista lähteistä, Luasta ja muusta kuin paikallisen pelaajan omasta syötteestä käynnistyvistä vuorovaikutustoiminnoista) ja seuraa toisen peliasiakkaan arvoa.
 
-## Lapsisynkronoinnit
+## Lapsisynkronoinnit [#sub-syncs]
 
 Luettelon `subSyncs` kukin merkintä on tyyppiä `CVRSpawnableSubSync`.
 
@@ -75,15 +75,15 @@ Kun prop on valittu, gizmo piirtää kunkin pienempää tarkkuutta käyttävän 
 
 Propin juuriobjektin sijainti ja kierto synkronoidaan aina. [CVR Pickup Object](cvr-pickup-object)- tai [CVR Attachment](cvr-attachment) -komponentti synkronoi tiedon esinettä pitelevästä pelaajasta vain, jos komponentti on juuriobjektissa tai lapsisynkronoinnin Transform-objektissa.
 
-## Propin latautuminen
+## Propin latautuminen [#when-the-prop-loads]
 
 Peli lisää [CVR Shared Physics Controller](cvr-shared-physics-controller) -komponentin, jos se puuttuu, asettaa jokaisen synkronointiarvon kentän `startValue` mukaiseksi, etsii juuriobjektin tartuttavan esineen ja sen alla olevat kiinnitykset sekä ottaa sitten käyttöön propin senhetkisen tilan instanssissa.
 
-## Propin poistaminen
+## Propin poistaminen [#deleting-the-prop]
 
 Propin juuriobjektin Animatorissa animaatiotapahtuma, jonka funktion nimi on `DestroyProp` tai `DestroyThis`, poistaa propin. Jos tapahtuma suoritetaan propin maailmaan tuoneen pelaajan peliasiakkaassa, se poistuu kaikilta. Muiden pelaajien peliasiakkaissa prop vain piilotetaan kyseiseltä pelaajalta. Maailmaan sisällytettyjä propeja ei voi poistaa tällä tavalla.
 
-## Skriptaus
+## Skriptaus [#scripting]
 
 Skriptausversion Lua-skriptit voivat käyttää seuraavia jäseniä.
 
@@ -101,6 +101,6 @@ Skriptausversion Lua-skriptit voivat käyttää seuraavia jäseniä.
 
 WASM-skripteillä ei ole CVR Spawnable -komponenttia vastaavaa luokkaa, joten sen synkronointiarvoja ei voi lukea tai asettaa suoraan. Propin skripti voi lukea synkronointiarvon Animator-parametrista, johon se kirjoitetaan, metodilla `Animator.GetFloat` (tai parametrin tyypin mukaan metodilla `GetBool` tai `GetInteger`). `Prop.GetCurrentProp().Destroy()` poistaa propin samoin ehdoin kuin `Delete()`. Propin skriptissä kutsu on sallittu vain propin maailmaan tuoneen pelaajan kopiossa. Kaikissa muissa kopioissa kutsu aiheuttaa poikkeuksen, ja pelin lokissa näkyy `WasmAccessDeniedException` (katso [CVR API](/wasm/api/cvr-bindings#prop)). Lähetä skriptin määrittämä tila metodilla `Networking.SendMessage` (katso [Propien skriptaus](/wasm/prop-scripting#syncing-state-and-late-joiners)).
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) ja [Spawnable Pickup Marker](spawnable-pickup-marker).

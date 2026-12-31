@@ -8,7 +8,7 @@ sourceHash: "a2be016b7f87"
 
 Lors de la compilation d’un monde, d’un prop ou d’un avatar, le CCK regroupe tous ses scripts dans un seul module WebAssembly, que le jeu exécute dans un bac à sable associé au contenu. Cette page explique ce que les scripts partagent, à quoi ils ont accès, en quoi les références aux objets diffèrent de celles d’Unity, combien de temps peut durer un appel et ce qui se passe lorsqu’un script lève une exception.
 
-## Un module par contenu
+## Un module par contenu [#one-module-per-content]
 
 Chaque copie chargée d’un monde, d’un prop ou d’un avatar dispose de sa propre instance du module en cours d’exécution.
 
@@ -24,7 +24,7 @@ Le filtre de contenu Scripts d’un joueur détermine si les scripts d’un avat
 
 Puisque chaque client exécute sa propre copie, `Start` s’exécute une fois sur chaque client, les nombres aléatoires diffèrent d’un client à l’autre et toute modification d’un champ reste propre au client qui a exécuté le code. Déterminez quel client fait autorité (voir [Cycle de vie à l’exécution](runtime-lifecycle.md#who-runs-your-code)) et utilisez le [réseau](networking.md) pour informer les autres.
 
-## Accès d’un script
+## Accès d’un script [#what-a-script-can-reach]
 
 Trois règles déterminent si un appel fonctionne.
 
@@ -34,7 +34,7 @@ La règle de propriété détermine quels objets le script peut modifier. La plu
 
 Dans la version actuelle du jeu, les scripts d’avatar constituent un cas particulier. Tout membre qui effectue un contrôle de propriétaire lève une exception, ce qui concerne la quasi-totalité des membres Unity. Voir [Scripts d’avatar](permissions.md#avatar-scripts).
 
-### Appels réservés aux scripts de monde
+### Appels réservés aux scripts de monde [#what-only-world-scripts-can-call]
 
 | Groupe | Membres |
 | --- | --- |
@@ -48,7 +48,7 @@ Dans la version actuelle du jeu, l’ajout d’un script propre au contenu avec 
 
 Un appel réservé aux mondes renvoie dans un prop ou un avatar une valeur par défaut comme `0`, `false`, un vecteur nul ou `null`. Si l’appel doit renvoyer un objet, il fournit une référence qui n’est pas `null` mais qui ne désigne aucun objet utile. Le premier appel sur cette référence échoue ou agit sur le mauvais objet. Excluez ces appels des compilations de props et d’avatars avec `#if CVR_SCRIPTING_CONTEXT_WORLD` (voir [Écriture d’un script WASM](authoring.md#compile-defines)) plutôt que de vérifier le résultat.
 
-## Références aux objets
+## Références aux objets [#object-references-are-handles]
 
 Dans le script, un `GameObject`, un `Transform`, un `Player` ou tout autre objet du jeu est représenté par une référence de petite taille que le jeu utilise pour retrouver l’objet à chaque appel. Ce fonctionnement a trois conséquences.
 
@@ -90,13 +90,13 @@ public partial class LastPresser : WasmBehaviour
 }
 ```
 
-## Un seul thread et un appel à la fois
+## Un seul thread et un appel à la fois [#one-thread-one-call-at-a-time]
 
 Le jeu appelle le module depuis le thread principal d’Unity, à raison d’un appel à la fois. Le module ne possède aucun thread propre. Aucun verrou n’est nécessaire, mais il est également impossible de se mettre en attente au cours d’un appel. `StartCoroutine`, `Invoke` et `InvokeRepeating` n’existent pas et ne compilent pas. Une méthode `async` qui doit attendre à un `await` ne dispose d’aucun mécanisme de reprise, car le jeu n’exécute le module que lorsqu’il lui transmet un événement. Répartissez le travail sur plusieurs images depuis `Update` à l’aide de minuteurs propres au script.
 
 Chaque appel exposé vérifie qu’il s’exécute sur le thread principal et lève sinon une exception `InvalidOperationException` avec le message `<member> must be called from the main thread.` Ce cas ne se présente pas dans le code ordinaire de gestion des événements.
 
-## Budget de temps
+## Budget de temps [#the-time-budget]
 
 Chaque appel au module, par exemple un `Update` pour l’ensemble des scripts ou un événement de déclenchement, est limité dans le temps. Cette limite dépend d’un budget qui se reconstitue au fil du temps.
 
@@ -111,7 +111,7 @@ En moyenne, un script de monde peut donc occuper 20 % du temps réel, contre 5 %
 
 Lorsqu’un appel dépasse sa limite, le jeu l’interrompt immédiatement. Rien ne s’exécute après ce point, y compris les blocs `catch` et `finally`. Les scripts qui n’ont pas encore eu leur tour pendant cet appel ne seront pas exécutés. Le jeu journalise une `TrapException` et continue de transmettre les événements, mais un module interrompu au milieu de son code ne peut plus reprendre. Chaque appel ultérieur sur ce contenu échoue aussitôt avec une nouvelle `TrapException`. Aucun de ses scripts ne s’exécute de nouveau avant le rechargement du contenu. Considérez cette limite comme un plafond strict, car le dépassement a des conséquences qui persistent au-delà de l’image courante. Si la limite est atteinte pendant que le jeu crée les scripts et applique les valeurs de l’inspecteur, le jeu cesse également de transmettre les événements (voir ci-dessous).
 
-## Exceptions dans les scripts
+## Exceptions dans les scripts [#when-your-script-throws]
 
 Les conséquences d’une exception non interceptée dépendent de l’endroit où elle est levée.
 
@@ -152,10 +152,10 @@ public partial class SafeCall : WasmBehaviour
 
 Pour arrêter volontairement le module, appelez `CVR.CVRUtils.CrashVM()`. Le jeu journalise `Purposely crashing the WasmVM.` et ne transmet plus aucun événement à ce contenu. Cette classe existe uniquement dans le module et est absente de l’éditeur Unity. Placez donc l’appel dans un bloc `#if CVR_SCRIPTING_ENVIRONMENT`.
 
-## Réflexion désactivée
+## Réflexion désactivée [#reflection-is-off]
 
 Le CCK compile le module en retirant les métadonnées de réflexion pour réduire sa taille. Le code qui recherche des types ou des membres par leur nom à l’exécution, par exemple `Type.GetType`, `GetMethod` ou `Activator.CreateInstance`, ne fonctionne pas. Utilisez un `switch` ou une table de délégués, ou activez Enable Reflection dans le descripteur du projet, ce qui augmente considérablement la taille du module (voir [Chaîne de compilation](build-pipeline.md#project-descriptor)).
 
-## Pages associées
+## Pages associées [#related]
 
 La page [Cycle de vie à l’exécution](runtime-lifecycle.md) explique quand chaque partie du script s’exécute, [Autorisations](permissions.md) détaille la règle de propriété, [Événements](events.md) répertorie chaque événement disponible et [Limites](limits.md) indique les limites de temps, de stockage et de réseau.

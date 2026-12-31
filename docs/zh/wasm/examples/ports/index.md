@@ -7,11 +7,11 @@ sourceHash: "bc40654b6ced"
 
 以下五个软件包来自 VRChat 社区，已从 UdonSharp 移植到 CVR WASM，各自附有源码，并说明了哪些功能得以保留、哪些实现需要调整。有 UdonSharp 使用经验时，可以先通过 [UdonSharp 与 CVR WASM 对照](/wasm/udonsharp-mapping/) 了解 API 的对应关系，再参考本节各页面中的实际写法。
 
-## 代码片段
+## 代码片段 [#snippets]
 
 如果只需移植某种常见写法，可参考 [UdonSharp 代码片段移植示例](/wasm/examples/ports/snippets/)，其中将 VRChat 文档中的六段简短代码（如旋转立方体、传送、获取玩家和跨脚本行为通信）与各自的 CVR WASM 版本并排展示。
 
-## 移植软件包
+## 移植软件包 [#the-packages]
 
 | 软件包 | 核心功能 | 移植情况 |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ sourceHash: "bc40654b6ced"
 | [PlayerPicker](/wasm/examples/ports/playerpicker/) | 抓起并移动其他玩家 | 调整了实现，CVR 通过显式收发消息完成 |
 | [UdonChat](/wasm/examples/ports/udonchat/) | 通过键盘在世界内聊天 | 仅移植控制器，键盘 UI 留作练习 |
 
-## 通用移植限制
+## 通用移植限制 [#what-doesnt-translate-regardless-of-package]
 
 Udon 的部分机制在 CVR WASM 中没有直接的对应实现。依赖这些机制的软件包都需要实际调整逻辑，单靠查找并替换代码无法完成移植。
 
@@ -36,7 +36,7 @@ Udon 的部分机制在 CVR WASM 中没有直接的对应实现。依赖这些�
 
 完整的对应关系列在上文提到的 API 对照页中。
 
-## 移植版的运行配置
+## 移植版的运行配置 [#running-the-ports]
 
 各移植版的源码均可从 `/assets/examples/ports/<package>/` 获取。将相应软件包的脚本放入 Unity 项目的 `Assets/` 文件夹，并按该软件包页面的说明配置字段。五个软件包均面向世界编写。
 

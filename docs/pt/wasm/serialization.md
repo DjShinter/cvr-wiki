@@ -8,7 +8,7 @@ sourceHash: "5145a39ff112"
 
 Os valores configurados em um script no Inspector do Unity são salvos durante a build, e o jogo os restaura nos campos quando o conteúdo carrega, antes de `Awake`. A serialização serve exclusivamente para levar os valores do editor ao jogo. Nenhuma alteração feita pelo script em tempo de execução é salva, e cada carregamento parte novamente dos valores do Inspector. Para conservar dados entre visitas, um script de mundo precisa gravá-los com o [armazenamento de arquivos](file-storage.md).
 
-## Campos incluídos
+## Campos incluídos [#which-fields-are-included]
 
 | Campo | Incluído |
 | --- | --- |
@@ -58,7 +58,7 @@ public partial class FieldsDemo : WasmBehaviour
 }
 ```
 
-## Tipos compatíveis
+## Tipos compatíveis [#supported-types]
 
 | Categoria | Tipos |
 | --- | --- |
@@ -72,13 +72,13 @@ public partial class FieldsDemo : WasmBehaviour
 
 Os seguintes tipos não são compatíveis, e os campos desses tipos são ignorados sem aviso: `decimal`, `Dictionary` e os demais tipos de coleção, arrays ou listas de arrays ou listas (`int[][]`, `List<int[]>`), classes genéricas personalizadas e campos cujo tipo é uma interface. `UnityEvent<T>` nem chega a compilar.
 
-## Classes e estruturas personalizadas
+## Classes e estruturas personalizadas [#your-own-classes-and-structs]
 
 Marque a classe ou estrutura com `[System.Serializable]` e `partial`. O Unity precisa de `[Serializable]` para exibir o tipo no Inspector, e a build gera o código que o salva na outra parte da declaração `partial`. O atributo `[WasmSerialized]` em uma classe também funciona para a build, mas nesse caso o Unity não exibe nem salva o campo. Esse atributo não pode ser aplicado a uma estrutura.
 
 Cada campo de instância do tipo precisa atender às regras de inclusão acima. Deve ser público e de um tipo compatível, ou ter `[SerializeField]`. Basta um campo auxiliar privado, um campo marcado com `[NonSerialized]` ou `[NonWasmSerialized]`, ou uma propriedade automática para que o tipo inteiro seja incompatível, e todos os campos desse tipo sejam ignorados sem aviso. Mantenha o estado auxiliar no próprio script ou em um segundo tipo que não passe pela serialização. Métodos e campos `static` e `const` são permitidos.
 
-## Referências a objetos e assets
+## Referências a objetos e assets [#references-to-objects-and-assets]
 
 Um campo de referência contém um identificador interno que aponta para o objeto no jogo (consulte [Execução de scripts](architecture.md#object-references-are-handles)). As operações disponíveis dependem do alvo da referência:
 
@@ -92,13 +92,13 @@ Um campo de referência contém um identificador interno que aponta para o objet
 
 Os campos `AnimationCurve` e `Gradient` chegam como referências à cópia em uso no jogo, portanto `speedCurve.Evaluate(t)` é uma chamada ao jogo. Se as avaliações forem frequentes, guarde os resultados em cache.
 
-## Campos UnityEvent
+## Campos UnityEvent [#unityevent-fields]
 
 Um campo `public UnityEvent` compila e exibe a lista habitual de eventos no Inspector, mas no CCK atual a build não conecta os listeners adicionados ali. A chamada `Invoke()` no campo não faz nada, independentemente dos listeners, e nem a build nem o jogo emitem um aviso. Chame os métodos necessários a partir do script, por exemplo, por meio de um campo que referencia o outro script.
 
 O sentido inverso, em que um botão da interface ou um CVR Interactable chama o script, funciona com argumentos e está descrito em [Chamadas a scripts por eventos do Unity](unity-events-rewiring.md).
 
-## Execução de código antes e depois da serialização
+## Execução de código antes e depois da serialização [#running-code-around-serialization]
 
 Dois eventos permitem executar código nessas etapas. `OnBeforeSerialize` é executado no editor do Unity durante a build, logo antes da leitura dos valores, o que permite calcular dados que serão incluídos na build. `OnAfterDeserialize` é executado no jogo logo após a aplicação dos valores e antes de `Awake`. Uma exceção em `OnAfterDeserialize` interrompe o módulo inteiro, então mantenha esse código simples.
 
@@ -126,11 +126,11 @@ public partial class BuildTimeTable : WasmBehaviour
 }
 ```
 
-## Atributos do Inspector
+## Atributos do Inspector [#inspector-attributes]
 
 O módulo reconhece os seguintes atributos do Unity, que podem ser usados nos campos: `[SerializeField]`, `[HideInInspector]`, `[Header]`, `[Space]`, `[Tooltip]`, `[Range]`, `[ColorUsage]` e, nas classes, `[RequireComponent]` e `[DefaultExecutionOrder]` (que compila, mas não tem efeito, consulte [Ordem de execução](events.md#execution-order)). Outros atributos do Unity, como `[TextArea]`, `[Min]`, `[ContextMenu]` ou `[FormerlySerializedAs]`, compilam no Unity, mas causam falha na build WASM com `CS0246`. Se forem necessários no editor, proteja-os com `#if !CVR_SCRIPTING_ENVIRONMENT` (consulte [Criação de um script WASM](authoring.md#compile-defines)).
 
-## Dados que não são salvos
+## Dados que não são salvos [#what-is-not-saved]
 
 | Dados | Comportamento |
 | --- | --- |
@@ -140,6 +140,6 @@ O módulo reconhece os seguintes atributos do Unity, que podem ser usados nos ca
 | Campos `static` | São compartilhados por todos os scripts de um mesmo conteúdo e reinicializados a cada carregamento do conteúdo. |
 | Campos de tipos incompatíveis | Mantêm o valor do inicializador. |
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 A página [Criação de um script WASM](authoring.md) mostra como usar esses atributos ao escrever um script, [Ciclo de vida em tempo de execução](runtime-lifecycle.md) descreve quando os valores são aplicados, e [Eventos](events.md) reúne a lista completa de eventos.

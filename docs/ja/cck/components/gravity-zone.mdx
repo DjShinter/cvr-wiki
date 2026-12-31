@@ -14,7 +14,7 @@ Gravity Zone は、軸に沿って、または中心に向かって重力が働�
 
 物理オブジェクトが Gravity Zone の影響を受けるには、[Physics Influencer](physics-influencer) を追加してローカル重力を有効にする必要があります。Rigidbody が重力領域に反応しない場合は、多くの場合これが原因です。
 
-## 領域の設定
+## 領域の設定 [#zone-configuration]
 
 | 名前 | 型 | 既定値 | 説明 |
 |---|---|---|---|
@@ -24,7 +24,7 @@ Gravity Zone は、軸に沿って、または中心に向かって重力が働�
 | `gravityDirection` | `GravityDirection` | `DirectionY` | 箱形専用です。ほかの形状では Inspector が `TowardsCenter` に設定します。`DirectionX`（1）、`DirectionY`（2）、`DirectionZ`（3）、`TowardsCenter`（4）から選べます。 |
 | `customZoneShapeMesh` | `Mesh` | なし | `Custom` 専用です。領域の形状に使うメッシュです。 |
 
-### 形状
+### 形状 [#shapes]
 
 | `ZoneShape` | 生成されるトリガーコライダー |
 |---|---|
@@ -41,11 +41,11 @@ Gravity Zone は、軸に沿って、または中心に向かって重力が働�
 
 `Custom` でメッシュを指定していないと Inspector に「Custom Mesh cannot be null!」とエラーが表示されます。ゲーム内では `The Gravity Zone <name> has the zone shape set to Custom, but hasn't provided a Mesh. It will be destroyed.` とログに出力され、領域が除去されます。別途 `MeshCollider` を用意する必要はありません。ゲームが `customZoneShapeMesh` を使い、生成した子オブジェクト `trigger` に凸形状のトリガーを作ります。
 
-### 重力の方向
+### 重力の方向 [#which-way-is-down]
 
 `DirectionX`、`DirectionY`、`DirectionZ` は領域のローカル X、Y、Z 軸の負方向に引き寄せます。領域を回転させて重力の方向を調整します。既定ではローカル座標の下方向に引き寄せます。`TowardsCenter` の方向は形状によって異なり、球形では中心点、カプセル形や円柱形では中心軸上の最も近い点、カスタムメッシュでは領域自体の位置に引き寄せます。箱形の場合は、領域のローカル 3 軸の正負 6 方向のうち、プレイヤーやオブジェクトから中心への方向に最も近い方向へ引き寄せます。各方向の境界は Size に関係なく領域のローカル空間の対角線に沿っているため、6 面すべてを床として使うには Size の 3 値を等しくする必要があります。長方形の箱にする場合は Size を全軸で等しく保ち、GameObject のスケールで調整します。対角線付近では重力の方向が滑らかに変わります。箱形で TowardsCenter を設定する場合は Center をゼロにします。オフセットがあると中心から離れる方向に重力が働くことがあります。
 
-## 一般設定
+## 一般設定 [#general-configuration]
 
 | 名前 | 型 | 既定値 | 説明 |
 |---|---|---|---|
@@ -61,7 +61,7 @@ Gravity Zone は、軸に沿って、または中心に向かって重力が働�
 
 `Relative` の倍率が適用されるのはワールドの基準重力です。プレイヤーにはプレイヤー用の重力、オブジェクトにはオブジェクト用の重力（既定値は 9.81）を使います。ほかの領域で計算された重力には倍率が掛かりません。
 
-### プレイヤーの向きの調整モード
+### プレイヤーの向きの調整モード [#player-alignment-modes]
 
 | 値 | 動作 |
 |---|---|
@@ -72,14 +72,14 @@ Gravity Zone は、軸に沿って、または中心に向かって重力が働�
 
 プレイヤー側の設定が反映されるのは `Auto` の場合だけです。向きを強制すると酔いを引き起こすことがあるため、ほかのモードでは Inspector に警告が表示されます。複数の領域が重なった場合、プレイヤーはその時点で入っている領域のうち、最も優先度が高い領域の設定に従います。優先度が同じなら上書き領域が加算領域より優先され、同じ種類で優先度も同じなら中心が最も近い領域が優先されます。したがって、プレイヤーがいるどの上書き領域よりも優先度が高い加算領域では、その加算領域の設定で向きを調整し、重力は上書き領域の重力に加えられます。
 
-## 領域の有効化と無効化
+## 領域の有効化と無効化 [#turning-zones-on-and-off]
 
 形状以外の設定は継続して読み取られるため、アニメーションで `strength` や `priority` を変更するとすぐに反映されます。領域を無効にするには、アニメーションや `GameObject.SetActive` を呼び出す UnityEvent などでコンポーネントまたは GameObject を無効にします。領域内のすべての対象がすぐに解放され、残りの領域の重力またはワールドの重力が適用されます。
 
-## エディターのギズモ
+## エディターのギズモ [#editor-gizmos]
 
 Editor Gizmos を展開すると、全領域に共通するエディター専用の設定が表示されます。Draw Gizmos でギズモの表示を切り替え、Gravity Visual Animation で流れのアニメーションを切り替えます（輪郭はどちらの場合も表示されます）。Opacity では不透明度を 0 から 1 の範囲で指定します。
 
-## 関連ページ
+## 関連ページ [#related]
 
 水や浮力については [Fluid Volume](fluid-volume)、単一の Rigidbody に力を加える場合は [Force Applicator](force-applicator) を参照します。ワールドの基準重力は [CVR World](cvr-world) で設定します。

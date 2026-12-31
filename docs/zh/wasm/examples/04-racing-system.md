@@ -8,7 +8,7 @@ sourceHash: "27b7f819629b"
 
 这个世界竞速示例由两个相互配合的脚本实现。每个检查点的触发区域上都有一个 `Checkpoint`，本地玩家通过时由它报告。整个赛道共用一个 `RaceController`，负责核对检查点的通过顺序、记录圈数和单圈用时，并更新 TextMeshPro HUD。此示例演示如何检测进入触发区域的玩家，以及如何在一个脚本中调用另一个脚本。
 
-## 场景配置
+## 场景配置 [#scene-setup]
 
 1. 在世界中创建名为 `Race` 的 GameObject，并添加 `RaceController`。
 2. 为每个检查点创建一个子 GameObject，例如 `Checkpoint_Start`、`Checkpoint_1`、`Checkpoint_2`。为每个对象添加 `BoxCollider`（或其他碰撞体），勾选 Is Trigger，调整尺寸，使玩家经过时能穿过触发区域，再添加 `Checkpoint` 组件。碰撞体和 `Checkpoint` 必须位于同一个 GameObject 上。
@@ -16,7 +16,7 @@ sourceHash: "27b7f819629b"
 4. 在赛道旁添加一个世界空间的 `Canvas`，用 `TextMeshProUGUI` 文本标签显示圈数、用时和最佳单圈用时，也可添加状态栏。将它们分别拖入 `RaceController` 上的 `Lap Label`、`Time Label`、`Best Label` 和 `Status Label`。
 5. 按比赛顺序将检查点组件拖入 `Ordered Checkpoints`，将起终点放在第一项，再设置 `Total Laps`（默认为 `3`）。
 
-## Checkpoint
+## Checkpoint [#checkpoint]
 
 此脚本用于世界。
 
@@ -46,7 +46,7 @@ public partial class Checkpoint : WasmBehaviour
 
 `raceController.ReportCheckpoint(index)` 是普通的 C# 方法调用。同一世界中的所有脚本都构建到同一个模块中，因此可以在字段中保存对其他脚本的引用，并直接调用彼此的方法。
 
-## RaceController
+## RaceController [#racecontroller]
 
 此脚本用于世界。
 
@@ -221,7 +221,7 @@ public partial class RaceController : WasmBehaviour
 
 `Update` 仅在显示的百分之一秒数值发生变化时才更新计时标签，以减少文本写入次数。
 
-## 状态机
+## 状态机 [#the-state-machine]
 
 ```mermaid
 stateDiagram-v2
@@ -243,21 +243,21 @@ stateDiagram-v2
 
 如果玩家未按顺序通过检查点，脚本会显示状态消息（`"Missed checkpoint N -- go back!"`），但不会重置本圈。若需采用更严格的规则，可以修改 `ReportCheckpoint`，在这种情况下重置本圈或将本圈成绩判为无效。
 
-## 本地客户端的判定与计时
+## 本地客户端的判定与计时 [#why-this-is-client-local]
 
 各客户端独立运行两个脚本的副本，只报告本地玩家通过检查点的情况，各自计时，不同步任何状态。这是有意采用的设计。只有玩家所在的客户端才能准确判断该玩家何时通过检查点，因此无需处理各端的事件顺序或权威端问题。
 
 如需制作所有玩家共用的排行榜，可以在最后一圈结束时通过 `Networking.SendMessage` 以 `SendType.Reliable` 发送表示本地玩家完赛的消息，在各客户端上汇总收到的消息，并用另一个文本标签显示结果。消息收发方式见[网络通信](../networking.md)，[06：联网计数器](06-networked-counter.md) 提供了一个简短的示例。
 
-## 适用范围
+## 适用范围 [#where-it-works]
 
 竞速系统面向世界设计。触发器事件在道具中也可用，但只能写入脚本所在内容中的 HUD 文本标签。通过 `LocalPlayer.CharacterController` 修改玩家状态（如下文的倒计时方案）也只会影响当前客户端的玩家。
 
-## 测试
+## 测试 [#test-it]
 
 在 CCK 的构建界面使用 Build & Test。进入游戏后穿过起点线，圈数标签会变为 `Lap 1 / 3`，计时随即开始。按顺序通过各检查点，再穿过起终点线，即可完成一圈。故意跳过一个检查点，可以看到「Missed checkpoint」消息。如果没有反应，检查每个检查点的碰撞体是否已勾选 Is Trigger，且与对应的 `Checkpoint` 位于同一个 GameObject 上，并查看游戏日志中是否有异常（见[游戏日志](/logs/)）。
 
-## 扩展示例
+## 扩展示例 [#extending-it]
 
 | 扩展功能 | 实现方法 |
 | --- | --- |

@@ -11,7 +11,7 @@ CVR Asset Info przechowuje identyfikator GUID (`objectId`) używany przy przesy�
 
 CCK oznacza komponent jako przestarzały i ukrywa go w menu Add Component, ale nadal jest on wymagany. CVR Avatar, CVR World i CVR Spawnable dodają go do swojego obiektu GameObject i ustawiają jego typ. Na jednym obiekcie GameObject może znajdować się tylko jeden taki komponent.
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Opis |
 |------|------|-------------|
@@ -24,20 +24,20 @@ CCK oznacza komponent jako przestarzały i ukrywa go w menu Add Component, ale n
 
 Gra odczytuje zapisaną wersję CCK, aby zapewnić działanie starszej zawartości. Przykładowo przywraca początkowe wartości pól o zmienionym przeznaczeniu w akcjach Teleport Player i Delete Game Object komponentu [CVR Interactable](cvr-interactable) zbudowanych w starszych wersjach CCK. W buildzie skryptowym skrypty Lua mogą odczytywać `type`, `objectId`, `unityVersion` i `cckVersion`.
 
-## Panel Inspector
+## Panel Inspector [#inspector]
 
 Jeśli komponent nie ma przypisanego identyfikatora, wpisz lub wklej go w polu tekstowym i przypisz do komponentu. Ostrzeżenie wyjaśnia skutki przypisania identyfikatora. Edytor akceptuje tylko wartości o poprawnym formacie GUID.
 
 Po przypisaniu identyfikatora panel Inspector pokazuje bieżący GUID oraz przyciski Detach (wymaga potwierdzenia) i Copy. Odłączenie identyfikatora czyści `objectId`, lecz pozostawia poprzednią wartość w polu tekstowym do edycji. Przycisk Copy kopiuje GUID do schowka, co ułatwia ponowne przesłanie tego samego zasobu z innego projektu.
 
-## Dlaczego panel budowania odrzuca GUID?
+## Dlaczego panel budowania odrzuca GUID? [#when-the-build-panel-refuses-the-guid]
 
 Jeśli API zawartości zgłosi, że nie można użyć przypisanego GUID, panel budowania zamiast szczegółów zawartości pokazuje błąd i przycisk do odłączenia identyfikatora. Od wersji CCK 4.0.3-Preview.2-WASM komunikat rozróżnia dwie sytuacje. Jeśli powiązaną zawartość usunięto, wskazuje, że GUID został usunięty i trzeba go odłączyć przed przesłaniem zasobu jako nowej zawartości. W przeciwnym razie informuje, że GUID nie należy do konta używanego w bieżącej sesji i należy przełączyć się na konto właściciela lub odłączyć identyfikator.
 
-## Identyfikatory GUID zasobów
+## Identyfikatory GUID zasobów [#finding-your-assets-guid]
 
 W Hubie otwórz My Content i przejdź do zarządzania odpowiednim typem zasobu, aby wyświetlić identyfikatory GUID wszystkich przesłanych zasobów tego typu.
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Zobacz [CVR Avatar](cvr-avatar), [CVR World](cvr-world) i [CVR Spawnable](cvr-spawnable).

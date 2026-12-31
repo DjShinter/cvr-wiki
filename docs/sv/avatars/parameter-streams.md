@@ -8,7 +8,7 @@ sourceHash: "add4fa130a4f"
 
 En [CVR Parameter Stream](/cck/components/cvr-parameter-stream)-komponent överför aktuella spelvärden till Animator-parametrar utan skript, till exempel klockslag, mikrofonens status, spelarens ping eller en fysikkropps fart. Sidan beskriver varje strömtyp med det nummer som CCK sparar, vilket värde den läser och värdeintervallet, följt av de tillgängliga operationerna. På komponentsidan beskrivs fälten, uppdateringsvillkoren och vilka andra komponenter som krävs för varje kategori.
 
-## Parameterströmmar på avatarer
+## Parameterströmmar på avatarer [#streams-on-an-avatar]
 
 En parameterström på en avatar körs bara på bärarens egen kopia. Spelet tar bort komponenten när andra spelare läser in sina kopior. För avatarer finns två utgångar i Inspector.
 
@@ -23,14 +23,14 @@ Eftersom bara bärarens klient kör parameterströmmen hämtar alla typer som l�
 
 De flesta typer uppdateras varje bildruta. Poster som skriver till en CVR Variable Buffer-komponent uppdateras bara vid den långsamma uppdateringen, ungefär två gånger per sekund.
 
-## Klockslag
+## Klockslag [#time]
 
 | ID | Namn i Inspector | Värde |
 |----|----------------|-------|
 | `0` | Time Seconds | Lokalt klockslag i sekunder sedan midnatt, med millisekunder som decimaldel. |
 | `10` | Time Seconds Utc | Motsvarande klockslag i UTC. |
 
-## Headset, fönsterfokus och zoom
+## Headset, fönsterfokus och zoom [#headset-focus-and-zoom]
 
 | ID | Namn i Inspector | Värde |
 |----|----------------|-------|
@@ -43,7 +43,7 @@ De flesta typer uppdateras varje bildruta. Poster som skriver till en CVR Variab
 | `131` | Time Since Game Unfocused | Sekunder sedan spelet förlorade fokus, `0` medan det har fokus. |
 | `132` | Time Since AFK | Sekunder sedan spelaren blev AFK, `0` medan spelaren inte är AFK. |
 
-## Ögonrörelser och läppsynk
+## Ögonrörelser och läppsynk [#eyes-and-lip-sync]
 
 | ID | Namn i Inspector | Värde |
 |----|----------------|-------|
@@ -52,7 +52,7 @@ De flesta typer uppdateras varje bildruta. Poster som skriver till en CVR Variab
 | `100`, `110` | Eye Blinking Left, Right | Hur mycket respektive öga är slutet, från `0` till `1`. |
 | `120` | Viseme Level | Ljudstyrkan för läppsynken, samma värde som kärnparametern `VisemeLoudness`. |
 
-## Avatar och lokal spelare
+## Avatar och lokal spelare [#avatar-and-local-player]
 
 | ID | Namn i Inspector | Värde |
 |----|----------------|-------|
@@ -74,7 +74,7 @@ De flesta typer uppdateras varje bildruta. Poster som skriver till en CVR Variab
 | `400` | Avatar Height | Avatarens ögonhöjd (vypunktens höjd) i meter, inklusive skalning. |
 | `401` | Avatar Upright | Spelarens aktuella vyhöjd dividerad med höjden i stående ställning, från `0` till `1`. Värdet sjunker när spelaren hukar sig, lägger sig ned eller lutar sig. |
 
-## Händer och insignaler
+## Händer och insignaler [#hands-and-input]
 
 | ID | Namn i Inspector | Värde |
 |----|----------------|-------|
@@ -87,7 +87,7 @@ De flesta typer uppdateras varje bildruta. Poster som skriver till en CVR Variab
 | `1120` | Input Jump | `1` medan hoppknappen hålls nedtryckt. |
 | `1150`, `1151` | Input Gesture Left, Right | Gesten för respektive hand, samma värden som för `GestureLeft` och `GestureRight` (se [Handgester](/avatars/hand-gestures/)). |
 
-## Transform
+## Transform [#transform]
 
 Värdena hämtas från transformkomponenten på samma GameObject som Parameter Stream-komponenten.
 
@@ -100,7 +100,7 @@ Värdena hämtas från transformkomponenten på samma GameObject som Parameter S
 | `530` till `532` | Transform Local Rotation X, Y, Z | Lokala eulervinklar, från `0` till `360`. |
 | `533` till `535` | Transform Local Scale X, Y, Z | Lokal skala. |
 
-## Vätskevolymer
+## Vätskevolymer [#fluid-volumes]
 
 På en avatar hämtas värdena från den lokala spelaren och på en prop från komponenten [Physics Influencer](/cck/components/physics-influencer) på parameterströmmens GameObject eller ett föräldraobjekt.
 
@@ -111,7 +111,7 @@ På en avatar hämtas värdena från den lokala spelaren och på en prop från k
 | `602` | Fluid Volume Time Since Entered | Sekunder sedan spelaren eller propen kom in i vätskan. |
 | `603` | Fluid Volume Time Since Exit | Sekunder sedan spelaren eller propen lämnade vätskan. |
 
-## Instans och menyer
+## Instans och menyer [#instance-and-menus]
 
 | ID | Namn i Inspector | Värde |
 |----|----------------|-------|
@@ -124,7 +124,7 @@ På en avatar hämtas värdena från den lokala spelaren och på en prop från k
 | `3002` | Is Quick Menu Open | `1` medan Quick Menu är öppen. |
 | `10000` | ChatBox Is Typing | `1` medan indikatorn som visar att spelaren skriver är synlig. |
 
-## Fysik, fordon, strid och navigering
+## Fysik, fordon, strid och navigering [#physics-vehicles-combat-and-navigation]
 
 Varje typ läser en komponent på parameterströmmens GameObject eller ett föräldraobjekt. Saknas komponenten förblir värdet `0`.
 
@@ -149,7 +149,7 @@ Varje typ läser en komponent på parameterströmmens GameObject eller ett för�
 | `1904` | NavMeshAgent/OffMeshLink Type | `NavMeshAgent` | Typen för den aktuella länken medan en länk är aktiv. |
 | `2000` | Leg/Is on ground | [CVR Leg](/cck/components/cvr-leg) | `1` medan den aktuella foten har markkontakt. |
 
-## Ägare, frövärden och spelarfärger
+## Ägare, frövärden och spelarfärger [#owner-seeds-and-player-colours]
 
 Typerna fungerar på avatarer och props. I en värld förblir värdena `0`. Ägaren är spelaren som bär avataren eller som spawnade propen.
 
@@ -164,7 +164,7 @@ Typerna fungerar på avatarer och props. I en värld förblir värdena `0`. Äga
 
 Ett CRC32-värde är ett heltal på upp till ungefär 4,3 miljarder. Flyttal kan bara representera alla heltal exakt upp till cirka 16,7 miljoner, och hälften av alla CRC32-värden ryms över huvud taget inte i en Int-parameter. Använd därför frövärden med operationen `Mod` nedan, som räknar med heltal. Seed Owner med `Mod` och det statiska värdet `4` ger varje spelare ett stabilt värde från `0` till `3`. Om ägaren saknas i instansen används ChilloutVR:s standardfärger.
 
-## Operationer
+## Operationer [#application-modes]
 
 Varje post kombinerar värdet från parameterströmmen med en konstant (Static Value) eller målets aktuella värde innan resultatet skrivs.
 

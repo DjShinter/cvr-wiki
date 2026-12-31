@@ -8,7 +8,7 @@ sourceHash: "a2be016b7f87"
 
 Ao gerar a build de um mundo, prop ou avatar, o CCK compila todos os scripts desse conteúdo em um único módulo WebAssembly. O jogo executa o módulo em uma sandbox associada ao conteúdo. Esta página explica o que os scripts compartilham, a quais recursos têm acesso, por que as referências a objetos funcionam de forma um pouco diferente do Unity, quanto tempo uma chamada pode durar e como o jogo trata as exceções do código.
 
-## Um módulo por conteúdo
+## Um módulo por conteúdo [#one-module-per-content]
 
 Cada cópia carregada de um mundo, prop ou avatar recebe uma cópia independente do módulo em execução.
 
@@ -24,7 +24,7 @@ O filtro de conteúdo Scripts de cada jogador determina se os scripts de um avat
 
 Como cada cliente executa uma cópia independente, `Start` é executado uma vez em cada cliente, os números aleatórios variam entre clientes e as alterações em um campo só ocorrem no cliente que executou o código. Defina qual cliente tem autoridade (veja [Ciclo de vida em tempo de execução](runtime-lifecycle.md#who-runs-your-code)) e use a [Rede](networking.md) para avisar os demais.
 
-## Recursos acessíveis por scripts
+## Recursos acessíveis por scripts [#what-a-script-can-reach]
 
 Três regras determinam se uma chamada funciona.
 
@@ -34,7 +34,7 @@ A regra de propriedade determina quais objetos podem ser alterados. A maioria do
 
 Os scripts de avatar são um caso especial na build atual do jogo. Todo membro que verifica a propriedade do objeto lança uma exceção nesses scripts, o que inclui quase todos os membros do Unity. Veja [Scripts de avatar](permissions.md#avatar-scripts).
 
-### Chamadas exclusivas de scripts de mundo
+### Chamadas exclusivas de scripts de mundo [#what-only-world-scripts-can-call]
 
 | Grupo | Membros |
 | --- | --- |
@@ -48,7 +48,7 @@ Na build atual do jogo, adicionar um script do próprio conteúdo com `gameObjec
 
 Uma chamada exclusiva de mundos em um prop ou avatar retorna um valor padrão, como `0`, `false`, um vetor zerado ou `null`. Se o retorno for um objeto, a referência retornada é diferente de `null`, mas não aponta para um objeto utilizável. A primeira chamada nessa referência falha ou atua sobre o objeto errado. Exclua essas chamadas das compilações para props e avatares com `#if CVR_SCRIPTING_CONTEXT_WORLD` (veja [Criação de um script WASM](authoring.md#compile-defines)) para evitar depender da verificação do resultado.
 
-## Identificadores internos de objetos
+## Identificadores internos de objetos [#object-references-are-handles]
 
 Um `GameObject`, `Transform`, `Player` ou outro objeto do jogo em um script é representado por um pequeno identificador interno que o jogo consulta a cada chamada. Isso tem três consequências.
 
@@ -90,13 +90,13 @@ public partial class LastPresser : WasmBehaviour
 }
 ```
 
-## Uma thread e uma chamada por vez
+## Uma thread e uma chamada por vez [#one-thread-one-call-at-a-time]
 
 O jogo chama o módulo a partir da thread principal do Unity, uma chamada por vez, e o módulo não tem threads próprias. Não é necessário usar bloqueios de sincronização, mas também não é possível aguardar dentro de uma chamada. `StartCoroutine`, `Invoke` e `InvokeRepeating` não existem e não compilam. Um método `async` que precisa aguardar em um `await` não tem como ser retomado depois, porque o jogo só executa o módulo ao enviar um evento. Distribua o trabalho entre vários quadros em `Update` usando temporizadores do próprio script.
 
 Toda chamada com binding verifica se é executada na thread principal e, caso contrário, lança `InvalidOperationException` com a mensagem `<member> must be called from the main thread.` Isso não ocorre no código de eventos executado normalmente.
 
-## Limite de processamento
+## Limite de processamento [#the-time-budget]
 
 Cada chamada ao módulo, como um `Update` para todos os scripts ou um evento de gatilho, tem um limite de tempo. O limite é calculado a partir de uma cota de processamento que se recompõe ao longo do tempo.
 
@@ -111,7 +111,7 @@ Em média, um script de mundo pode usar 20% do tempo real e um script de prop ou
 
 Quando uma chamada ultrapassa o limite, o jogo a interrompe imediatamente. Nada depois daquele ponto é executado, inclusive `catch` e `finally`, e os scripts cuja vez ainda não chegou perdem essa chamada. O jogo registra uma `TrapException` no log e continua enviando eventos, mas um módulo interrompido no meio do código não se recupera. Toda chamada posterior a esse conteúdo falha imediatamente com outra `TrapException`, então nenhum de seus scripts volta a ser executado até que o conteúdo seja carregado novamente. Considere esse limite absoluto, pois excedê-lo tem consequências além da perda de um quadro. Se o limite for atingido enquanto o jogo cria os scripts e aplica os valores do Inspector, ele também deixa de enviar eventos (veja abaixo).
 
-## Tratamento de exceções
+## Tratamento de exceções [#when-your-script-throws]
 
 O que acontece com uma exceção não capturada depende de onde ela é lançada.
 
@@ -152,10 +152,10 @@ public partial class SafeCall : WasmBehaviour
 
 Para interromper o módulo de propósito, chame `CVR.CVRUtils.CrashVM()`. O jogo registra `Purposely crashing the WasmVM.` no log e deixa de enviar eventos ao conteúdo. A classe existe apenas no módulo e está ausente no editor do Unity, então coloque a chamada dentro de `#if CVR_SCRIPTING_ENVIRONMENT`.
 
-## Reflexão desativada
+## Reflexão desativada [#reflection-is-off]
 
 O CCK compila o módulo sem os metadados de reflexão, o que reduz seu tamanho. O código que busca tipos ou membros pelo nome em tempo de execução, como `Type.GetType`, `GetMethod` ou `Activator.CreateInstance`, não funciona. Use um `switch` ou uma tabela de delegates. É possível também ativar Enable Reflection no descritor de projeto, o que aumenta consideravelmente o tamanho do módulo (veja [Pipeline de build](build-pipeline.md#project-descriptor)).
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 [Ciclo de vida em tempo de execução](runtime-lifecycle.md) explica quando cada parte do script é executada. [Permissões](permissions.md) descreve a regra de propriedade, [Eventos](events.md) reúne os eventos disponíveis e [Limites](limits.md) informa os limites de tempo, armazenamento e rede.

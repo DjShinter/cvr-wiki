@@ -8,17 +8,17 @@ sourceHash: "02034ee2f5f5"
 
 Apps til ansigtssporing på din computer kan styre avatarens ansigt via OSC på to måder, enten med enkelte float-værdier på `/avatar/parameters/<Name>` eller med en samlet blob på 102 bytes på `/tracking/face/v1`. Spillet læser begge formater, når OSC er valgt som modul til ansigtssporing, og avataren viser udtrykkene via sine [CVR Face Tracking](/cck/components/cvr-face-tracking)-komponenter. Her finder du navnene og rækkefølgen af bytes. Porte og de øvrige OSC-funktioner er beskrevet på siden [OSC](/avatars/osc/).
 
-## Aktivering
+## Aktivering [#turning-it-on]
 
 Vælg OSC under Settings > Implementation > Face tracking > Eye Tracking Module og Mouth Tracking Module. De to moduler kan vælges uafhængigt af hinanden. Selve OSC skal være slået til (se [OSC](/avatars/osc/)). Et OSC-modul leverer kun data, mens OSC-serveren kører. 5 s efter den seneste genkendte værdi holder modulet op med at levere data, indtil der kommer nye. Typerne Local Player Eye Tracking og Local Player Mouth Tracking i [parameterstrømme](/avatars/parameter-streams/) læser samme tilstand.
 
-## Float-værdier til Animator og ansigtssporing
+## Float-værdier til Animator og ansigtssporing [#floats-feed-the-animator-and-face-tracking]
 
 Hver float-værdi, der sendes til `/avatar/parameters/<Name>`, bruges to steder. Spillet skriver værdien til Animator-parameteren med præcis det navn, hvis avataren deklarerer den, ligesom ved andre parameterændringer via OSC. Spillet sender også værdien videre til de aktive OSC-moduler til ansigtssporing, som genkender den ud fra den sidste del af navnet efter den sidste `/`. Både `/avatar/parameters/EyeLidRight` og `/avatar/parameters/v2/EyeLidRight` styrer derfor værdien for `EyeLidRight` i ansigtssporingen, uanset om din Animator deklarerer et af de to navne.
 
 For Animator gælder hele navnet. `v2/EyeLidRight` skriver kun til en parameter, der hedder nøjagtigt `v2/EyeLidRight`. Navne med præfiks kommer derfor aldrig i konflikt med dine egne parametre uden præfiks. Int- og bool-værdier samt beskeder uden argument skrives kun til Animator-parameteren. Ansigtssporing modtager kun float-værdier.
 
-## Parametre for øjne og øjenbryn
+## Parametre for øjne og øjenbryn [#eye-and-brow-parameters]
 
 OSC-modulet til øjensporing genkender følgende navne.
 
@@ -35,7 +35,7 @@ OSC-modulet til øjensporing genkender følgende navne.
 
 `PupilDiameterRight` og `PupilDiameterLeft` erstatter den fælles parameter `PupilDilation` fra tidligere klientbuilds. Da modulet fastlægger intervallet under kørsel, kan de første værdier efter opstart give ujævne ændringer i pupilstørrelsen.
 
-## Mund, kæbe og tunge (Unified Expressions)
+## Mund, kæbe og tunge (Unified Expressions) [#mouth-jaw-and-tongue-unified-expressions]
 
 OSC-modulet til mundsporing knytter hvert navn fra Unified Expressions v2 til ét mundudtryk. Modulet genkender følgende navne.
 
@@ -72,7 +72,7 @@ NeckFlexRight        NeckFlexLeft
 
 `SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` og `NeckFlexLeft` er nye i det aktuelle klientbuild.
 
-### Mundparametre med fortegn
+### Mundparametre med fortegn [#signed-mouth-parameters]
 
 Enkelte parametre består af én float-værdi med fortegn, som modulet fordeler på to udtryk afhængigt af fortegnet.
 
@@ -91,13 +91,13 @@ Enkelte parametre består af én float-værdi med fortegn, som modulet fordeler 
 
 Hvis avataren deklarerer et af disse navne, modtager dens Animator-parameter stadig den oprindelige float-værdi med fortegn. Opdelingen i to udtryk sker kun i ansigtssporingen.
 
-## OSCQuery
+## OSCQuery [#oscquery]
 
 OSCQuery viser alle de parametre, avataren deklarerer, under `/avatar/parameters/`. Mens OSC-modulet til øjensporing kører, viser OSCQuery også `v2/EyeLeftX`, `v2/EyeLeftY`, `v2/EyeRightX`, `v2/EyeRightY`, `v2/EyeLidRight` og `v2/EyeLidLeft`. Hvis avataren har en CVR Face Tracking-komponent, tilføjer OSCQuery de øvrige øjenparametre med præfikset `v2/` (`v2/EyeSquintRight`, `v2/PupilDiameterRight` osv.), mens OSC-modulet til øjensporing kører, og alle mundparametre med præfikset `v2/`, mens OSC-modulet til mundsporing kører. OSCQuery udelader et navn, hvis en af dine egne parametre allerede ender på det. Dermed finder en app med understøttelse af OSCQuery en kanal til hvert udtryk, selvom du ikke har deklareret dem.
 
 OSCQuery viser også `/avatar/avatarfullfacetracking`, en skrivebeskyttet bool-værdi, der er sand, når avataren har en CVR Face Tracking-komponent, ingen af dens synkroniserede parametre har et navn, der begynder med `v2/` eller indeholder `/v2/`, og et OSC-modul til øjen- eller mundsporing kører. En afsenderapp kan læse flaget (spillet sender det også efter hvert avatarskift) for at vælge mellem blobben til ansigtssporing og kanalen `/avatar/parameters/`.
 
-## Blob til ansigtssporing
+## Blob til ansigtssporing [#face-blob]
 
 Spillet kan også modtage ansigtssporing som én OSC-besked på `/tracking/face/v1`, hvis eneste argument er en blob på præcis 102 bytes, én byte pr. udtryk i Unified Expressions. Intervallet fra `0` til `255` omsættes til intervallet fra `0` til `1`. OSC-modulet til øjensporing læser de første 26 bytes, mens OSC-modulet til mundsporing læser de resterende 76. Spillet ignorerer en blob med en anden længde og beskeder med mere end ét argument. Hvis der kommer flere blobs inden for samme billede, bruges kun den nyeste. Spillet beregner blikretningen ud fra de fire blikudtryk for hvert øje.
 
@@ -115,6 +115,6 @@ Spillet kan også modtage ansigtssporing som én OSC-besked på `/tracking/face/
 | `66` til `85` | MouthUpperRight, MouthUpperLeft, MouthLowerRight, MouthLowerLeft, MouthCornerPullRight, MouthCornerPullLeft, MouthCornerSlantRight, MouthCornerSlantLeft, MouthFrownRight, MouthFrownLeft, MouthStretchRight, MouthStretchLeft, MouthDimpleRight, MouthDimpleLeft, MouthRaiserUpper, MouthRaiserLower, MouthPressRight, MouthPressLeft, MouthTightenerRight, MouthTightenerLeft |
 | `86` til `101` | TongueOut, TongueUp, TongueDown, TongueRight, TongueLeft, TongueRoll, TongueBendDown, TongueCurlUp, TongueSquish, TongueFlat, TongueTwistRight, TongueTwistLeft, SoftPalateClose, ThroatSwallow, NeckFlexRight, NeckFlexLeft |
 
-## Afprøvning
+## Afprøvning [#testing]
 
 Slå Settings > Implementation > OSC > Enable Verbose Logging til, og søg i spillets log efter `[Receiving] Found handler and Queued action for /tracking/face/v1` eller dine parameteradresser (se [OSC](/avatars/osc/#testing-your-setup)). Andre spillere ser kun dit ansigt bevæge sig, når de befinder sig tæt på dig og kigger på dig. Se [Skalering og frasortering](/avatars/scaling-and-culling/#network-ik-interest).

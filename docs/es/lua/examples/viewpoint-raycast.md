@@ -9,13 +9,13 @@ Este script de avatar lanza un rayo en la dirección en la que mira quien lleva 
 
 El rayo solo detecta jugadores remotos y la capa de agua. Únicamente se lanza mientras el parámetro básico `Toggle` del jugador vale `1`. Para ajustar este valor, se abre Quick Menu, se accede a Emotes & Toggles y se pulsa `State 1` en Toggles, el segundo botón (el avatar puede tener otro nombre para ese botón, véase [Ranuras de estados seleccionables](/avatars/override-slots-and-layers#toggle-slots)). `Default` restablece el valor a `0`. En modo Desktop también se puede cambiar mediante las teclas asignadas a Toggles.
 
-## Configuración
+## Configuración [#setup]
 
 1. Añadir un `CVR Lua ClientBehaviour` a cualquier GameObject del avatar y mantener activada la casilla «Run only for Avatar's Wearer».
 2. Crear un CVR Lua Script con el código siguiente y arrastrarlo a Script Asset.
 3. Subir el avatar.
 
-## Código
+## Código [#code]
 
 ```lua
 
@@ -102,7 +102,7 @@ end
 
 ```
 
-## Funcionamiento
+## Funcionamiento [#how-it-works]
 
 `Start` comprueba `RunningInAvatar` y `IsWornByMe` y llama a `Script.Destroy` con el motivo si cualquiera de los dos valores es falso. Con la casilla de ejecución activada, solo quien lleva el avatar ejecuta el script. Las comprobaciones evitan que funcione si alguien lo copia a un prop o desactiva la casilla. `Script.Destroy` escribe su mensaje en `Player.log` como un error y elimina el script, que también desaparece de la consola de Lua. El motivo de su eliminación se puede consultar en `Player.log`.
 
@@ -110,7 +110,7 @@ Las máscaras de capas son números con un bit por capa. `bit32.lshift(1, layer)
 
 A partir de un punto de origen y una dirección, `UnityEngine.Physics.Raycast` recibe la distancia, la máscara de capas y la opción que indica si debe detectar los activadores, y devuelve dos valores, `true` o `false` y la información del impacto con `point`, `normal` y `distance`. Limitar los lanzamientos a uno cada 200 fotogramas facilita la lectura del registro. En un script real, se lanzaría el rayo cuando fuera necesario conocer el resultado.
 
-## Salida esperada
+## Salida esperada [#expected-output]
 
 ```text
 print: Starting the Viewpoint Raycaster example!

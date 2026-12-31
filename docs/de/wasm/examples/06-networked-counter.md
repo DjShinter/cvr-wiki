@@ -8,11 +8,11 @@ sourceHash: "23ef4113ad82"
 
 Dieses Beispiel erweitert den Klickzähler um einen gemeinsamen Zählerstand für alle Spieler einer Instanz. Der zuständige Spieler ändert `count` und sendet den Wert an alle, sodass die übrigen Clients die Aktualisierungen von diesem Spieler übernehmen. Das Beispiel verwendet `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` und `BufferReader` und berücksichtigt den Wechsel der Zuständigkeit, wenn der zuständige Spieler die Instanz verlässt. Es ist für Welten konzipiert.
 
-## Einrichtung der Szene
+## Einrichtung der Szene [#scene-setup]
 
 Der Aufbau entspricht [02: Klickzähler](02-click-counter.md), mit einem Canvas im Weltkoordinatensystem, einer oder zwei Button-Komponenten und einem `TextMeshProUGUI` für die Anzeige. Als Zählerkomponente wird `NetworkedCounter` anstelle von `ClickCounter` hinzugefügt. Die Textanzeige wird in `Display` gezogen und die Schaltflächen werden mit `OnClicked` und `OnResetClicked` verbunden.
 
-## Code
+## Code [#code]
 
 Dieses Skript ist für Welten vorgesehen. Es läuft auch in Props.
 
@@ -125,7 +125,7 @@ public partial class NetworkedCounter : WasmBehaviour
 
 Das Skript steht auch unter [/assets/examples/06_NetworkedCounter.cs](/assets/examples/06_NetworkedCounter.cs) zum Download bereit.
 
-## Zuständigkeit für den Zählerstand
+## Zuständigkeit für den Zählerstand [#the-authority-pattern]
 
 Zwei typische Fehler treten bei Netzwerkskripten auf. Wenn alle Clients den Zustand ändern, entstehen Konflikte und die Zustände der Clients weichen voneinander ab. Außerdem können nicht zuständige Clients Aktualisierungen senden, die andere Clients übernehmen.
 
@@ -138,7 +138,7 @@ Vier Stellen im Code hängen von der Zuständigkeit ab.
 3. Neu beigetretene Spieler erhalten den Zählerstand. `OnPlayerJoined` wird beim Beitritt eines Spielers auf allen Clients aufgerufen, auch auf dem eigenen Client beim eigenen Beitritt. Der zuständige Client sendet den aktuellen Zählerstand, damit ihn der neu beigetretene Spieler übernimmt.
 4. Bei einem Wechsel der Zuständigkeit wird der Zählerstand erneut synchronisiert. `OnPlayerLeft` ruft `IsAuthority(player)` mit dem Spieler, der die Instanz verlässt, als `ignore` auf, weil dieser während des Ereignisses noch in der Liste stehen kann. Der nun zuständige Client sendet sofort seinen Zählerstand, sodass alle Clients wieder denselben Wert übernehmen.
 
-## Serialisierung der Nachricht
+## Serialisierung der Nachricht [#packing-the-message]
 
 Die Nachricht besteht aus einem Tag-Byte, gefolgt vom Zählerstand.
 
@@ -150,19 +150,19 @@ Die Nachricht besteht aus einem Tag-Byte, gefolgt vom Zählerstand.
 
 Das Tag-Byte ermöglicht Erweiterungen des Protokolls, ohne die Funktion älteren Codes zu beeinträchtigen. Für weitere Nachrichten lassen sich `MSG_RESET = 2`, `MSG_SNAPSHOT = 3` und so weiter verwenden, da der Ereignishandler unbekannte Tags ignoriert.
 
-## Wahl des Sendetyps
+## Wahl des Sendetyps [#choosing-a-send-type]
 
 Klicks auf Schaltflächen sind einzelne Ereignisse. Das Skript verwendet daher `SendType.Reliable`, damit jeder Client jede Aktualisierung in der richtigen Reihenfolge erhält. Fehlt dieses Argument, verwendet `SendMessage` den Standardwert `SendType.Unreliable`. Für kontinuierliche Datenströme, beispielsweise eine Positionsangabe pro Frame, eignen sich `Unreliable` oder `UnreliableSequenced`.
 
-## Grenzwerte
+## Grenzwerte [#limits]
 
 Alle Skripte einer Welt oder einer gespawnten Kopie eines Props teilen sich ein Versandbudget von etwa 8 KB pro Sekunde mit einem Kurzzeitlimit von 32 KB. Nachrichten mit mehr als 8113 Bytes werden ohne Fehlermeldung verworfen. Der Absender empfängt seine eigene Nachricht nur, wenn `loopback: true` übergeben wird. Unter [Netzwerk](../networking.md) sind die Grenzwerte und Regeln zur Adressierung aufgeführt.
 
-## Unterstützte Inhaltstypen
+## Unterstützte Inhaltstypen [#where-it-works]
 
 `Networking` lässt sich sowohl in Welten als auch in Props verwenden. Bei einem Prop kommunizieren die Kopien desselben gespawnten Props miteinander. Bei Avataren erreichen die Nachrichten des Avatarträgers im aktuellen Spiel-Build die anderen Spieler grundsätzlich nicht ([Beispiele im Avatarkontext](avatar/index.md)).
 
-## Test
+## Test [#test-it]
 
 Build & Test lädt die Welt nur auf dem eigenen Client. Für den Test muss die Welt daher hochgeladen und dieselbe Instanz mit zwei Clients betreten werden (mit einem weiteren Spieler oder einem zweiten Konto).
 
@@ -172,7 +172,7 @@ Build & Test lädt die Welt nur auf dem eigenen Client. Für den Test muss die W
 
 Falls die Anzeigen voneinander abweichen, lassen sich die Spiellogs aller beteiligten Clients ([Spiellogs](/logs/)) auf Ausnahmen in `HandleMessage` prüfen.
 
-## Erweiterungen
+## Erweiterungen [#extending-it]
 
 Bei einem eigenen Zähler pro Spieler erübrigt sich eine zentrale Zuständigkeit. Die Zählerstände lassen sich in einem `Dictionary<short, int>` mit `Player.GetNetworkId()` als Schlüssel ablegen, und jeder Spieler sendet seinen eigenen Wert.
 

@@ -12,7 +12,7 @@ Game Instance Controller styrer lagkamper der serveren holder rede på kampstatu
 
 En verden kan ha opptil fem kontrollere. Spillet registrerer hver kontroller hos serveren ved oppstart og hver gang du kobler deg til en instans. Hvis det finnes flere enn fem kontrollere, ignorerer spillet de overskytende og skriver en advarsel i loggen. Gi hver kontroller en egen `referenceID`. Spillet ignorerer også kontrollere med en ID som allerede er registrert.
 
-## Felt for hele kampen
+## Felt for hele kampen [#global-fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ En verden kan ha opptil fem kontrollere. Spillet registrerer hver kontroller hos
 | `endScore` | `int` | `0` | Poengsum som avslutter runden. |
 | `endTime` | `int` | `0` | Antall sekunder før runden avsluttes. |
 
-### Sluttvilkår
+### Sluttvilkår [#end-conditions]
 
 | Verdi | Betydning |
 | --- | --- |
@@ -39,7 +39,7 @@ En verden kan ha opptil fem kontrollere. Spillet registrerer hver kontroller hos
 | `Elimination` (3) | Bare for Combat System. Runden avsluttes når bare ett lag står igjen. |
 | `TimeOrElimination` (4) | Bare for Combat System. Runden avsluttes når tiden er ute eller ett lag står igjen, avhengig av hva som skjer først. |
 
-## Felt for hvert lag
+## Felt for hvert lag [#team-fields]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ En verden kan ha opptil fem kontrollere. Spillet registrerer hver kontroller hos
 I CCK har hvert lag også `teamMemberReadyEvent` og `teamMemberUnReadyEvent`. Gjeldende spillbuild har ingen slike hendelser, så de utløses aldri.
 :::
 
-## Hendelser for hele kampen
+## Hendelser for hele kampen [#global-events]
 
 | Navn | Når |
 | --- | --- |
@@ -66,7 +66,7 @@ I CCK har hvert lag også `teamMemberReadyEvent` og `teamMemberUnReadyEvent`. Gj
 
 Når verdenen lastes inn, kontrollerer spillet kallene som er knyttet til disse hendelsene, og deaktiverer kall til mål som ikke er tillatt (se [Tillatte komponenter](/cck/allowed-components#unity-event-targets)).
 
-## Metoder
+## Metoder [#methods]
 
 Du kan kalle disse metodene fra en [CVR Interactable](cvr-interactable) eller en hvilken som helst UnityEvent i verdenen, for eksempel fra en knapp for å bli med på hvert lag. Kall for innmelding, utmelding, klarmelding og poeng gjelder spilleren på klienten som kjører dem. Behold derfor distribusjonstypen Local Not Networked på det interaktive objektet. Med Global Networked kjører alle klientene kallet. Da melder én innmeldingsknapp alle spillerne i instansen inn på samme lag, og `OwnScore` legger til poengene én gang per spiller, på laget til hver enkelt spiller.
 
@@ -82,7 +82,7 @@ Du kan kalle disse metodene fra en [CVR Interactable](cvr-interactable) eller en
 
 Spillet sender poengendringer til spillserveren som poengjusteringer. De virker bare når du er koblet til en instans. Test derfor poengberegningen i en instans fremfor i Unity-editoren.
 
-## Integrasjon med Animator
+## Integrasjon med Animator [#animator-integration]
 
 Hvis samme GameObject har en `Animator` med en tilordnet Animator-kontroller, skriver spillet parameterne nedenfor til den. Du kan dermed styre poengvisning eller nedtelling med animasjoner uten skript.
 
@@ -92,6 +92,6 @@ Hvis samme GameObject har en `Animator` med en tilordnet Animator-kontroller, sk
 | `status` | Gjeldende kampstatus. `0` betyr at spillet venter på spillere, `5` at spillerne melder seg klare, `7` at runden starter og `10` at kampen pågår. |
 | `timer` | Rundens tidsur i sekunder. |
 
-## Relaterte komponenter
+## Relaterte komponenter [#related]
 
 En [Control Point](control-point)-komponent lagrer innstillingene for et kontrollpunkt som tilhører denne kontrolleren.

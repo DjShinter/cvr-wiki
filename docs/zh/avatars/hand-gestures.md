@@ -8,7 +8,7 @@ sourceHash: "51173e6f70c1"
 
 游戏将左右手的手势分别写入 `GestureLeft` 和 `GestureRight`，取值为 `-1` 到 `6` 的浮点数。其中 `-1` 表示张开手掌，`0` 表示中立，`0` 到 `1` 表示力度连续变化的握拳，`2` 到 `6` 依次表示竖起拇指、手枪手势、伸出食指、V 字手势和摇滚手势。不同类型的手柄采用不同的按键和手指弯曲度来判定手势，下文按设备分别说明。
 
-## 手势值
+## 手势值 [#gesture-values]
 
 下表列出各手势的取值及 CCK 中对应的名称。
 
@@ -25,11 +25,11 @@ sourceHash: "51173e6f70c1"
 
 `GestureLeftIdx` 和 `GestureRightIdx` 保存对应手势值四舍五入后的整数（参见 [Animator 参数](/avatars/animator-parameters/)）。Lua 可通过 `Player.Core` 读取这两个值（参见 [PlayerAPI](/lua/api/player-api#gesture-values)）。
 
-## 各设备的手势判定
+## 各设备的手势判定 [#per-device-behaviour]
 
 在 VR 中，游戏根据每只手使用的手柄类型选择三种判定规则之一。Valve Index 手柄和 XR 手部追踪根据手指弯曲度判定，Vive 和 Windows Mixed Reality 手柄使用触控板，其余手柄（例如 Touch 类手柄）使用默认规则。
 
-### 默认规则（Touch 类手柄）
+### 默认规则（Touch 类手柄） [#default-touch-style-controllers]
 
 Index、手部追踪、Vive 和 Mixed Reality 以外的输入设备均采用默认规则。游戏检测拇指是否接触摇杆或任一正面按键、扳机是否被触碰或按下（无论按下多少），以及握持键是否被触碰或握紧（无论握紧多少）。
 
@@ -45,7 +45,7 @@ Index、手部追踪、Vive 和 Mixed Reality 以外的输入设备均采用默�
 
 其余组合均得到 `0`。只有三种输入同时有效时，才会得到力度连续变化的握拳手势，且力度取决于握持轴而非扳机。
 
-### Vive 和 Windows Mixed Reality
+### Vive 和 Windows Mixed Reality [#vive-and-windows-mixed-reality]
 
 游戏将触控板输入（`Primary2DAxis`）换算为角度，按拇指所在的扇区判定手势。在触控板中央的死区内（半径的 30%），握拳力度随扳机输入连续变化。如果未按下触控板且握持输入超过 `0.5`，手势值为 `-1`。
 
@@ -59,7 +59,7 @@ Index、手部追踪、Vive 和 Mixed Reality 以外的输入设备均采用默�
 | 位于死区内，未按下触控板 | 扳机输入值 | 扳机输入值 |
 | 握持输入 `> 0.5`，未按下触控板 | `-1` | `-1` |
 
-### Index 和 XR 手部追踪
+### Index 和 XR 手部追踪 [#index-and-xr-hand-tracking]
 
 游戏将五根手指的弯曲度（`0` 表示伸直，`1` 表示完全弯曲）分别与 `0.5` 和 `0.75` 比较。
 
@@ -81,10 +81,10 @@ Index、手部追踪、Vive 和 Mixed Reality 以外的输入设备均采用默�
 
 在 SteamVR 中还可绑定 `ControllerLockGestures`，锁定双手的手势，直到再次按下。
 
-### 桌面模式和游戏手柄
+### 桌面模式和游戏手柄 [#desktop-and-gamepad]
 
 使用默认键位时，按住左 Shift 键控制左手，或按住右 Shift 键控制右手，再按 1 到 8 中的任一数字键。手势值为数字键上的数字减 2：1 对应张开手掌（`-1`），2 对应中立（`0`），3 对应完全握拳（`1`），4 对应竖起拇指，5 对应手枪手势，6 对应伸出食指，7 对应 V 字手势，8 对应摇滚手势。手势会保持到下次设置，因此按住 Shift 并按 2 可将对应的手恢复为中立状态。使用游戏手柄时，按住左或右肩键，再按方向键。八个方向从上方开始顺时针对应 1 到 8。这是在没有头显的情况下测试手势动画最快的方法。
 
-## 观看者未显示 avatar 时的手势
+## 观看者未显示 avatar 时的手势 [#when-a-viewer-doesnt-see-your-avatar]
 
 观看者未显示某个 avatar 时（avatar 被屏蔽、过滤、仍在加载或因距离而隐藏），会看到对应的 [Lookalike](/avatars/lookalikes) 或备用形象，两者均不读取 `GestureLeft` 或 `GestureRight`。它们通过网络 IK 复制原 avatar 的手指姿势，因此手势动画或手指追踪对原 avatar 手指产生的效果也会呈现出来，但前提是观看者的客户端仍在接收该玩家的手指数据。这要求玩家处于观看者的视野内且距离足够近。如果玩家因距离或显示优先级而被隐藏，改为显示 Lookalike，观看者的客户端只会请求身体数据，手指便不再跟随。

@@ -9,19 +9,19 @@ Avatar Pickup Marker は、プレイヤーがアバターをプレビューし�
 
 <Badge text="許可対象：ワールド" variant="success" /> <Badge text="非推奨" variant="caution" />
 
-## 非推奨化と互換性
+## 非推奨化と互換性 [#status]
 
 CCK 4.0.2 以降は Add Component メニューに表示されず、Inspector に非推奨の警告と Convert to CVRContentPlacard ボタンが表示されます。このボタンを押すと CVR Content Placard が追加されます（すでにあれば再利用されます）。コンテンツ種別が Avatar に設定され、同じ GUID が引き継がれた後、マーカーが削除されます。変換は Undo と複数オブジェクトの編集に対応しています。
 
 すでに設置したマーカーは引き続き動作します。ゲーム内では各マーカーと同じ GameObject に、指定したアバターの CVR Content Placard が追加されます。プレイヤーにはこの Placard が見え、操作も Placard に対して行われます。マーカーのメソッドも Placard に作用します。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前         | 型     | 説明 |
 |--------------|----------|-------------|
 | `avatarGuid` | `string` | 表示するアバターの GUID。 |
 
-## メソッド
+## メソッド [#methods]
 
 | 名前 | 説明 |
 |------|-------------|
@@ -33,6 +33,6 @@ CCK 4.0.2 以降は Add Component メニューに表示されず、Inspector に
 UnityEvent から呼び出す場合、`ShowAvatarDetailsPage()` と `ChangeAvatar()` はそれぞれ 3 秒に 1 回まで実行でき、この制限はワールド内のすべての Placard とマーカーで共有されます。
 :::
 
-## 関連ページ
+## 関連ページ [#related]
 
 [CVR Content Placard](cvr-content-placard)、[Spawnable Pickup Marker](spawnable-pickup-marker)、[CVR Portal Marker](cvr-portal-marker) を参照してください。

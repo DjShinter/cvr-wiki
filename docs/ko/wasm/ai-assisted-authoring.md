@@ -9,11 +9,11 @@ AI를 활용해 CVR WASM 스크립트를 작성하려면 먼저 샌드박스에�
 
 CVR WASM 스크립트는 미리 WebAssembly 모듈로 컴파일한 C# 코드이며, 게임은 이 모듈을 샌드박스에서 실행합니다. 스크립트에서 호출할 수 있는 API는 범위가 작고 명확합니다. AI 도구는 .NET 라이브러리 전체와 모든 Unity API를 사용할 수 있다고 가정하는 경우가 많아, 일반 C# 프로젝트에서는 컴파일되지만 CCK 빌드에 실패하거나 런타임에 오류 없이 아무 동작도 하지 않는 코드를 작성하기도 합니다.
 
-## AI에 제공할 원시 문서
+## AI에 제공할 원시 문서 [#give-the-assistant-the-raw-pages]
 
 웹 문서를 가져오는 도구는 렌더링된 페이지를 요약하면서 코드 블록을 누락하는 경우가 많으므로 Markdown 사본을 읽도록 지시합니다. 페이지 주소 끝에 `.md`를 붙입니다(예: https://cvr.wiki/wasm/api/cvr-input.md). 섹션 전체를 읽으려면 다음 주소(https://cvr.wiki/wasm/llms-full.txt 및 https://cvr.wiki/wasm/api/llms-full.txt)를, 페이지 목록을 보려면 페이지 색인(https://cvr.wiki/llms.txt)을 제공합니다. 프롭 스크립트를 작성할 때는 [프롭 스크립팅 가이드](prop-scripting.md) (https://cvr.wiki/wasm/prop-scripting.md)가 필요한 내용을 가장 간결하고 정확하게 정리합니다. Physics, Camera, Input, CVR API에서 사용할 수 있는 멤버와 실제로 동작하는 레이캐스트 방식을 다룹니다.
 
-## 코드 작성 전에 AI가 알아야 할 제약 조건
+## 코드 작성 전에 AI가 알아야 할 제약 조건 [#what-the-ai-must-understand-before-it-writes-a-line]
 
 아래 내용을 시스템 프롬프트에 붙여 넣습니다. Claude의 프로젝트 지침, Gemini의 Gem 컨텍스트, ChatGPT의 맞춤 지침 또는 Ollama Modelfile의 `SYSTEM`에 넣으면 됩니다.
 
@@ -155,13 +155,13 @@ not work in game, ask for Player.log (or Player-prev.log if they restarted)
 and follow https://cvr.wiki/wasm/errors-and-debugging.md to read it.
 ```
 
-## CVR 전용 바인딩 목록(스냅샷)
+## CVR 전용 바인딩 목록(스냅샷) [#cvr-specific-binding-surface-snapshot]
 
 > 이 목록은 CCK 4.0.3-Preview.2-WASM(WASM 모듈 0.0.86)을 기준으로 하므로 CCK가 업데이트될 때마다 다시 확인합니다. Unity 쪽 API는 [바인딩 목록](/wasm/api/bindings-surface/)에 정리되어 있으며 월드 전용 타입도 표시되어 있습니다.
 
 API 대부분은 Unity API입니다. Camera, Mesh, Animator, NavMeshAgent, RectTransform, AudioSource, Material, Texture2D 등은 Unity 문서에 나오는 대로 동작하지만 월드 전용 멤버는 프롭과 아바타에서 아무 동작도 하지 않습니다. 아래 클래스는 CVR에서 추가했으므로 Unity 문서에 나오지 않습니다. 그 외 API는 AI 도구가 Unity 문서를 기준으로 사용하도록 합니다. 각 표에는 멤버의 존재 여부와 받는 인수, 반환값을 확인하는 데 필요한 정보만 담았습니다. 상세한 동작은 각 API 문서에서 설명하므로 복잡한 코드를 작성하기 전에 AI에 해당 문서의 링크를 제공합니다.
 
-### `WasmScripting` 네임스페이스: 기본 비헤이비어와 런타임 기능
+### `WasmScripting` 네임스페이스: 기본 비헤이비어와 런타임 기능 [#wasmscripting-namespace-base-behaviour-and-runtime-services]
 
 `WasmBehaviour`는 스크립트가 상속하는 기본 클래스입니다.
 
@@ -213,7 +213,7 @@ API 대부분은 Unity API입니다. Camera, Mesh, Animator, NavMeshAgent, RectT
 | `GetScopeContext` | `(UnityEngine.Object unityObject) → CVRScriptScopeContext` (Self / ExternalContent / None) |
 | `GetOwnerContext` | `() → CVRScriptOwnerContext` (월드는 `Any`, 프롭은 소환한 플레이어에게서 `Self`, 나머지에게서 `Other`, 아바타는 현재 게임 빌드에서 `None`) |
 
-### `CVR` 네임스페이스: 게임 API
+### `CVR` 네임스페이스: 게임 API [#cvr-namespace-game-side-surface]
 
 `Networking`은 같은 콘텐츠를 실행하는 클라이언트 간의 메시지 버스입니다. 게임에서는 이 타입과 `SendType`이 `CVR` 네임스페이스에 있지만, Unity에서 컴파일할 때 참조하는 CCK API에는 `WasmScripting`에 있으므로 두 `using` 문을 모두 사용합니다. 월드와 프롭뿐 아니라 아바타 스크립트에서도 동작하지만, 착용자 클라이언트의 아바타에서는 다른 클라이언트의 같은 아바타로 메시지를 보낼 수 없습니다([네트워킹](/wasm/networking/#avatar-scripts) 참조).
 
@@ -327,7 +327,7 @@ API 대부분은 Unity API입니다. Camera, Mesh, Animator, NavMeshAgent, RectT
 
 `CVRCamera`, `CVRPlayerCamera`, `CVRPortableCamera`는 Unity에서 컴파일할 때 참조하는 CCK API에만 있습니다. 스크립트 빌드용 API에는 세 타입 모두 없으므로 코드에 쓰면 Unity에서는 컴파일되지만 CCK 빌드에 실패합니다(`CS0246` 또는 `CS0103`, 또는 `CS0234`(`CVR.CVRCamera`로 쓴 경우)). `Camera.main`과 직접 설정한 카메라를 사용합니다(자세한 내용은 [CVR 카메라](/wasm/api/cvr-camera/) 참조). `CVRUtils.CrashVM()`은 콘텐츠의 스크립트를 의도적으로 중지합니다. WASM 빌드에만 있으므로 `#if CVR_SCRIPTING_ENVIRONMENT` 안에서 사용합니다.
 
-### `WasmScripting.ProxyExtensions`
+### `WasmScripting.ProxyExtensions` [#wasmscriptingproxyextensions]
 
 | 멤버 | 시그니처 |
 |---|---|
@@ -335,7 +335,7 @@ API 대부분은 Unity API입니다. Camera, Mesh, Animator, NavMeshAgent, RectT
 
 위 목록은 CVR 전용 API 전체를 다룹니다. AI가 이 밖의 API를 호출하려 한다면 표준 UnityEngine이나 앞에서 설명한 표준 `WasmScripting` API인지 확인하고, 실제로 존재하지 않는 API를 임의로 만들어 쓰지 않도록 지시합니다.
 
-## AI에 제공할 참고 문서 주소
+## AI에 제공할 참고 문서 주소 [#urls-to-feed-the-ai-or-have-it-fetch]
 
 아래 문서는 컨텍스트를 차지하는 분량만큼 참고할 가치가 있습니다.
 
@@ -358,7 +358,7 @@ API 대부분은 Unity API입니다. Camera, Mesh, Animator, NavMeshAgent, RectT
 
 사용하는 도구가 웹에 접근할 수 있다면(Claude의 WebFetch, Gemini의 그라운딩, ChatGPT의 웹 검색 등) AI가 학습 데이터에 의존하지 않고 위 주소의 문서를 직접 읽도록 지시합니다.
 
-## 도구별 참고 사항
+## 도구별 참고 사항 [#tool-specific-notes]
 
 | 도구 | 제약 조건을 넣을 위치 | 주의할 점 |
 | --- | --- | --- |
@@ -367,7 +367,7 @@ API 대부분은 Unity API입니다. Camera, Mesh, Animator, NavMeshAgent, RectT
 | ChatGPT (GPT-4o, o1, o3, 4.5) | 맞춤 지침 또는 프로젝트 | 추론 모델은 메시지 태그 표를 잘 설계하므로 코드를 작성하기 전에 메시지의 전송 형식을 정하도록 요청합니다. 파일 하나로 끝나는 스크립트에는 4o로 충분하며, 규모가 큰 작업은 설계부터 진행하는 편이 좋습니다. |
 | Ollama 및 로컬 모델 | Modelfile의 `SYSTEM`. 로컬 모델은 컨텍스트를 더 빨리 놓치므로 간결하게 작성합니다. | 아주 간단한 스크립트가 아니라면 파라미터가 약 80억 개 미만인 모델은 피합니다. 규모가 큰 작업은 각 단계가 작은 컨텍스트에 들어가도록 API 계획, 작성, 검토로 나눕니다. |
 
-## 사용자 메시지용 프롬프트 양식
+## 사용자 메시지용 프롬프트 양식 [#a-user-message-prompt-template]
 
 ```text
 Goal: <one sentence>
@@ -392,7 +392,7 @@ Before writing, list the bindings (which APIs from /wasm/api/*) and events
 
 모델에 사용할 바인딩을 먼저 나열하고 확인을 받을 때까지 코드 작성을 기다리도록 요청하면, 임의로 만들어 낸 API를 대부분 걸러낼 수 있습니다.
 
-## AI가 생성한 스크립트의 흔한 오류
+## AI가 생성한 스크립트의 흔한 오류 [#common-pitfalls-ai-assistants-fall-into]
 
 오류가 드러나지 않는 가장 흔한 원인은 Button의 대상 메서드에 `[ExternallyVisible]`이 빠진 경우입니다. 코드가 올바르게 보이고 컴파일과 업로드가 끝나도 버튼을 누르면 아무 반응이 없습니다. AI가 작성한 코드에서 `Button.onClick`의 대상 메서드를 모두 찾아 이 특성이 붙어 있는지 확인합니다.
 
@@ -406,7 +406,7 @@ VRChat의 UdonSharp를 학습한 AI 도구는 CVR에서 사용할 수 없는 `Ne
 
 AI 도구는 `[WasmSerialized]`가 메서드 호출 사이의 런타임 상태를 유지하거나 월드를 다시 방문할 때까지 데이터를 보존한다고 가정하기도 합니다. 이 특성은 비공개 필드의 에디터 값을 빌드에 포함하는 역할만 합니다. 런타임 상태는 일반 필드에 두고, 재방문 시에도 유지할 데이터는 `FileStorage`로 저장합니다.
 
-## 배포 전 점검표
+## 배포 전 점검표 [#verification-checklist-before-you-ship]
 
 1. 클래스가 `public partial`로 선언되어 있고 `WasmScripting.WasmBehaviour`를 상속하는지 확인합니다.
 2. UnityEvent의 영구 리스너가 호출하는 메서드가 모두 `public`으로 선언되어 있고 `[ExternallyVisible]`이 붙어 있는지, Inspector에 연결한 이름이 스크립트의 이름과 정확히 일치하는지 확인합니다.
@@ -418,7 +418,7 @@ AI 도구는 `[WasmSerialized]`가 메서드 호출 사이의 런타임 상태�
 8. 직접 작성한 `WasmBehaviour` 클래스를 `AddComponent<T>()`로 추가하는 코드가 없는지 확인합니다. 현재 게임 빌드에서는 이 호출이 예외를 발생시킵니다. Unity에서 스크립트를 대상 오브젝트에 미리 붙이고 비활성 상태로 시작하려면 체크를 해제한 뒤 코드에서 `enabled = true`로 활성화합니다.
 9. Unity의 Play Mode 외에도 게임에서 테스트했는지 확인합니다. 월드는 Build & Test로 테스트하고, 프롭은 업로드한 뒤 소환합니다(현재 게임 빌드에서는 Build & Test로 프롭이 소환되지 않습니다). 네트워크 코드나 소유자 전용 코드는 업로드한 콘텐츠와 두 번째 클라이언트로 테스트합니다.
 
-## AI가 스크립트 문제를 해결하지 못합니까?
+## AI가 스크립트 문제를 해결하지 못합니까? [#what-to-do-when-the-ai-is-stuck]
 
 CVR 타입(예: `CVR.Player`)은 정확한 시그니처가 나오는 CVR API 문서를, Unity 멤버는 바인딩 여부와 Unity 문서 링크가 나오는 해당 타입 페이지를 AI에 제공합니다. 그래도 해결되지 않으면 동작이 확실하지 않은 바인딩 두세 개만 사용하는 작은 테스트 프로그램을 요청해 업로드합니다. 스크립트가 작을수록 문제를 빨리 찾을 수 있습니다.
 
@@ -428,6 +428,6 @@ CVR 타입(예: `CVR.Player`)은 정확한 시그니처가 나오는 CVR API 문
 
 한 도구에서 계속 문제를 해결하지 못하면 다른 도구로 검토합니다. Claude, Gemini, ChatGPT가 놓치는 부분은 서로 다르므로 다른 도구의 의견을 받아 해결의 실마리를 찾는 경우가 많습니다.
 
-## 관련 문서
+## 관련 문서 [#see-also]
 
 [빠른 시작](/wasm/quickstart/)에서는 스크립트를 직접 작성하는 방법을, [WASM 스크립트 작성](/wasm/authoring/)에서는 작성부터 실행까지 전체 과정을 다룹니다. [Unity 이벤트 재연결](/wasm/unity-events-rewiring/)에서는 `[ExternallyVisible]`이 적용되는 전 과정을 설명하고, [권한](/wasm/permissions/)에서는 콘텐츠 유형마다 호출할 수 있는 API와 접근할 수 있는 대상을 다룹니다. [UdonSharp ↔ CVR WASM 대응표](/wasm/udonsharp-mapping/)는 VRChat 방식에 익숙한 AI와 제작자가 코드를 이식할 때 도움이 되며, [예제](/wasm/examples/)에는 AI가 참고할 수 있는 구현 방식이 나와 있습니다.

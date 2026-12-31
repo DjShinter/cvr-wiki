@@ -8,7 +8,7 @@ sourceHash: "43b9e84eaffb"
 
 Un Lookalike est une copie allégée d’un avatar envoyé, créée par les serveurs de ChilloutVR. Le jeu des autres joueurs l’affiche à la place de l’avatar lorsqu’il est en cours de téléchargement, masqué à distance, bloqué par leurs filtres ou indisponible sur leur plateforme. Aucune configuration dans Unity n’est nécessaire. Le propriétaire de l’avatar décide si les autres joueurs peuvent voir son Lookalike, dont les possibilités d’affichage sont limitées.
 
-## Caractéristiques d’un Lookalike
+## Caractéristiques d’un Lookalike [#what-a-lookalike-is]
 
 Le CCK 4.0.3-Preview.2 ne comporte aucun composant ni paramètre pour les Lookalikes. Les serveurs génèrent le Lookalike à partir de l’avatar envoyé. Lorsqu’un joueur équipe un avatar, le client de chaque joueur susceptible d’afficher son Lookalike le télécharge comme tout autre contenu, afin de pouvoir l’afficher dès que l’avatar lui-même est masqué. Le téléchargement du Lookalike a lieu même si l’avatar dépasse les limites de taille définies par le joueur qui le regarde, car ces limites s’appliquent uniquement à l’avatar.
 
@@ -16,7 +16,7 @@ Un Lookalike comporte jusqu’à trois niveaux de détail. Chaque niveau se comp
 
 Le jeu affiche le Lookalike avec son propre shader, sans utiliser les matériaux de l’avatar. Il bénéficie des lumières du monde et des sondes d’éclairage, mais pas des sondes de réflexion. Sur PC, le niveau le plus détaillé bénéficie d’un ombrage complet, projette des ombres en temps réel et en reçoit. Les deux niveaux plus simples, ainsi que tous les niveaux sur Android, utilisent un éclairage par sommet sans ombres. Les Lookalikes des autres joueurs sont affichés sur le calque `PlayerNetwork` (10), comme leurs avatars. Ils apparaissent donc aussi dans les miroirs et les caméras qui montrent les autres joueurs.
 
-## Conditions d’affichage aux autres joueurs
+## Conditions d’affichage aux autres joueurs [#when-other-players-see-it]
 
 Pour chaque autre joueur dont l’avatar est masqué, le jeu choisit l’une de trois représentations : le Lookalike du joueur, la silhouette de secours ou le modèle générique de remplacement. La silhouette de secours est un modèle de remplacement intégré au jeu. Elle prend les couleurs principale et secondaire du joueur et se déplace de la même manière qu’un Lookalike.
 
@@ -42,7 +42,7 @@ Si un joueur porte un avatar générique, ou un avatar pour lequel son propre cl
 
 Si le Lookalike devient disponible alors que le joueur porte déjà l’avatar, les autres clients l’affichent dès que le serveur le leur envoie. Tant que leurs réglages de masquage cachent le joueur, ils diffèrent aussi le téléchargement de l’avatar. Le Lookalike reste donc affiché jusqu’à ce que le joueur revienne à portée.
 
-## Mouvements du Lookalike
+## Mouvements du Lookalike [#how-it-moves]
 
 À chaque image, le jeu calcule la pose du Lookalike à partir des données de cinématique inverse (IK) synchronisées sur le réseau. Les os humanoïdes, y compris ceux des doigts, suivent la pose reçue par le client qui affiche le joueur. Les hanches suivent également la pose transmise, sauf pendant un bref instant après le changement de corps sur le client du joueur, où elles restent en position de repos. Les os extérieurs au rig humanoïde (cheveux, queue, oreilles, jupe, accessoires) conservent leur pose de repos.
 
@@ -52,7 +52,7 @@ Ses doigts reproduisent la pose des doigts de l’avatar à partir de l’IK syn
 
 La taille du Lookalike suit la hauteur actuelle des yeux du joueur, de sorte que la mise à l’échelle universelle s’applique aussi à lui. Le Lookalike d’un avatar générique est un modèle statique mis à l’échelle selon la taille du joueur. Lorsqu’un Lookalike est affiché, l’étiquette de nom du joueur se trouve au-dessus de sa tête, que suivent également sa voix et son point de vue.
 
-## Niveaux de détail
+## Niveaux de détail [#detail-levels]
 
 Le niveau de détail affiché dépend de la hauteur apparente du Lookalike à l’écran, exprimée par le rapport entre sa hauteur totale et celle de l’écran, depuis la caméra la plus proche prise en compte pour le masquage (voir [Caméras prises en compte](/avatars/scaling-and-culling#cameras-that-count)).
 
@@ -67,7 +67,7 @@ Le niveau de détail affiché dépend de la hauteur apparente du Lookalike à l�
 
 Le jeu charge d’abord les deux niveaux les plus simples, puis le plus détaillé uniquement lorsque la taille du Lookalike à l’écran le justifie. Il décharge ce dernier environ 10 secondes après sa dernière utilisation. Un Lookalike peut mettre un instant à devenir plus net lorsqu’un joueur s’en approche. Dans une instance très fréquentée, l’apparition de nouveaux Lookalikes peut prendre quelques images.
 
-## Étiquettes et filtres de contenu
+## Étiquettes et filtres de contenu [#content-tags-and-filters]
 
 Le jeu n’affiche le Lookalike que si toutes les raisons qui empêchent l’affichage de l’avatar figurent parmi les suivantes : avatar en cours de chargement ou masqué par Avatar Distance Disabling, paramètre Show Avatars for, limite de taille au téléchargement ou après décompression, filtre des étiquettes Flashing Effects, Screen Effects ou Jumpscare, avatar envoyé incompatible ou encore en cours de traitement, avatar Build & Test ou prévisualisation du Lookalike, ou option Force Lookalike. Le paramètre Show Lookalikes for doit aussi inclure le joueur qui porte l’avatar, sauf si l’affichage de son Lookalike a été forcé.
 
@@ -75,7 +75,7 @@ Le filtre de contenu pour adultes (avatar portant l’étiquette `Explicit` ou `
 
 La page officielle consacrée aux Lookalikes indique que le blocage de n’importe quelle étiquette de contenu masque le Lookalike. Dans la version actuelle du jeu, cela vaut pour Explicit, Suggestive, Violence, Gore et Horror, mais le Lookalike reste visible pour un joueur qui bloque Flashing Effects, Screen Effects ou Jumpscare. La page [Filtrage du contenu](/cck/content-filtering#mature-content-and-content-tags) indique l’ordre complet des contrôles.
 
-## Choix des joueurs
+## Choix des joueurs [#what-players-choose]
 
 | Choix | Emplacement | Effet |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ La page officielle consacrée aux Lookalikes indique que le blocage de n’impor
 
 Force Lookalike affiche systématiquement le Lookalike du joueur concerné avec l’état Lookalike, même si le paramètre Show Lookalikes for l’exclut, et son avatar n’est jamais téléchargé sur le client. Seul le contenu pour adultes fait exception. Si l’avatar porte l’étiquette `Explicit` ou `Gore` alors que le contenu pour adultes est désactivé, l’état affiché est Mature et le Lookalike n’apparaît que si le propriétaire a indiqué que le résultat de sa génération ne reprend aucune des étiquettes de l’avatar et que Show Lookalikes for inclut le joueur. Dans le cas contraire, la silhouette de secours apparaît. Force Hide affiche la silhouette de secours avec l’état Self Moderation, tandis que Force Show ajoute l’état Shown une fois l’avatar chargé.
 
-## État sur l’étiquette de nom
+## État sur l’étiquette de nom [#the-nameplate-status]
 
 Le motif de masquage de l’avatar d’un joueur et sa progression de chargement figurent sur une courte ligne d’état de son étiquette de nom. Cette ligne n’apparaît que si l’étiquette de nom elle-même est visible, ce qui exige que le joueur se trouve dans le champ de vision et dans un rayon de 25 m. Aucun état ne s’affiche lorsque l’avatar chargé est masqué par la distance, sauf si son affichage a été forcé (Shown) ou si le Lookalike qui le remplace est encore en cours de chargement (Loading). Le tableau reprend les textes tels qu’ils apparaissent en jeu.
 
@@ -113,7 +113,7 @@ Le motif de masquage de l’avatar d’un joueur et sa progression de chargement
 
 Lorsque plusieurs motifs s’appliquent, l’état affiche le premier selon l’ordre Self Moderation, Visibility, puis les étiquettes dans l’ordre indiqué ci-dessus, et ajoute ` +`, par exemple `Visibility +`.
 
-## Paramètres du Lookalike
+## Paramètres du Lookalike [#your-lookalike-settings]
 
 Un panneau Lookalike figure sur la page de détails des avatars envoyés par le joueur lui-même. Il est absent de la page des avatars d’autres personnes. Le panneau affiche le Lookalike dans sa pose de repos, au niveau de détail le plus élevé que le jeu a pu charger en environ 5 secondes. Il suffit de faire glisser le modèle pour le faire pivoter. Deux options sont enregistrées sur les serveurs de ChilloutVR pour cet avatar. Les libellés ci-dessous sont ceux de la documentation officielle.
 
@@ -133,7 +133,7 @@ L’enregistrement affiche l’un des messages suivants.
 
 Le jeu ne permet pas de demander une nouvelle génération. La page officielle [Lookalikes](https://docs.chilloutvr.net/cck/avatar/lookalikes/) explique comment les serveurs génèrent les Lookalikes, comment demander une nouvelle génération sur le Community Hub et quels matériaux se prêtent mal à cette opération.
 
-## Port de son propre Lookalike
+## Port de son propre Lookalike [#wearing-your-lookalike]
 
 Le bouton Wear Lookalike du panneau permet de porter le Lookalike de l’avatar sur le client local uniquement, afin de l’observer dans un miroir et de se déplacer avec lui. Il faut porter un avatar envoyé dont le chargement est terminé. Le jeu récupère à nouveau les paramètres du Lookalike, attend jusqu’à 5 secondes pour obtenir le niveau de détail le plus élevé, puis remplace l’avatar par le Lookalike sur un rig humanoïde piloté par la cinématique inverse (IK) locale (le Lookalike d’un avatar générique est porté sous forme de modèle statique) et affiche « Wearing lookalike locally ».
 
@@ -147,25 +147,25 @@ Le bouton Wear Lookalike du panneau permet de porter le Lookalike de l’avatar 
 
 Pendant la prévisualisation, les autres joueurs voient le joueur comme s’il effectuait un test local : la silhouette de secours à ses couleurs, avec l’état Incompatible. Ils ne reçoivent aucun paramètre de son avatar. Le bouton Reload Avatar met fin à la prévisualisation en rechargeant l’avatar porté précédemment. Un changement d’avatar met aussi fin à la prévisualisation.
 
-## Avatar local pendant son chargement
+## Avatar local pendant son chargement [#your-own-avatar-while-it-loads]
 
 Pendant le téléchargement et le chargement de l’avatar local, le joueur porte la silhouette de secours à ses couleurs sous forme d’hologramme, sur un rig humanoïde piloté par son IK. La taille choisie est conservée lors du changement de corps. L’étiquette de nom du joueur local affiche les états Queued, Downloading N% et Loading. Si son avatar ne peut pas se charger ou est bloqué sur son propre client, pour quelque raison que ce soit hors de la salle de connexion, le joueur porte la silhouette de secours sous forme d’hologramme rouge. Dans la salle de connexion, il porte la silhouette de secours ordinaire, avec l’état Not logged in. Le client local n’applique jamais ses propres limites de taille à son propre avatar.
 
 En mode bureau, la vue conserve son décalage par rapport à l’ancien point de vue tant que la silhouette de chargement est portée, puis rejoint progressivement le point de vue du nouvel avatar une fois celui-ci chargé.
 
-## Possibilités de rendu à la génération
+## Possibilités de rendu à la génération [#what-a-bake-can-show]
 
 L’apparence d’un Lookalike dépend entièrement du résultat de sa génération : une texture par niveau de détail, affichée avec le shader du jeu. Tout ce qui dépend des shaders de l’avatar en jeu, de ses blendshapes ou de ses animations ne peut pas y apparaître, pas plus que les particules ou les éléments affichés par un script. Les avatars génériques bénéficient eux aussi de Lookalikes, sous forme de modèles statiques.
 
 L’option relative aux étiquettes est enregistrée pour chaque résultat de génération. Elle concerne donc le Lookalike affiché dans le panneau au moment du réglage. Si le Lookalike est absent, indisponible ou endommagé, la silhouette de secours le remplace. Un joueur dont la plateforme ne dispose d’aucune version de l’avatar voit tout de même son Lookalike lorsqu’il est disponible.
 
-## Pointeurs, surbrillance et scripts
+## Pointeurs, surbrillance et scripts [#pointers-highlighting-and-scripts]
 
 Lorsqu’un joueur est représenté par un Lookalike ou une silhouette de secours sur un client, aucun collider, pointeur ou contact de son avatar n’y est présent. Le jeu n’en ajoute pas au modèle de remplacement. Seule la capsule du joueur subsiste. Ses mains et sa tête ne peuvent donc pas activer de déclencheurs ou de contacts sur ce client tant que son avatar n’est pas affiché. La silhouette de secours que le joueur local porte pendant le chargement de son propre avatar est dotée d’un rig humanoïde et reçoit les contacts générés par le jeu.
 
 Pour les scripts, un joueur dont l’avatar n’est pas chargé sur le client ne porte aucun avatar. En WASM, `Player.GetWornAvatar()` renvoie `null` tant que l’avatar est en cours de chargement, attend que le client du joueur qui le porte soit prêt, est bloqué ou filtré, est forcé en mode Lookalike ou a été déchargé après être resté masqué trop longtemps. Pour un joueur représenté par un Lookalike uniquement en raison de sa distance ou de son rang, la méthode renvoie encore son avatar, dont la racine est inactive, jusqu’à son déchargement (voir [Paramètres de l’Animator](/avatars/animator-parameters#scripting-view)). Les événements Lua de chargement et de retrait d’avatar ne se déclenchent que pour les véritables avatars, jamais pour un Lookalike ou la silhouette de secours. Le point de vue et le point vocal d’un joueur distant (WASM `Player.GetViewPoint()` et `GetVoicePoint()`) suivent la tête du Lookalike tant que celui-ci est affiché.
 
-## Lignes du journal
+## Lignes du journal [#log-lines]
 
 Les lignes suivantes de `Player.log` (voir [Journaux du jeu](/logs/)) permettent de comprendre pourquoi un Lookalike n’a pas pu être affiché ou porté.
 
@@ -178,7 +178,7 @@ Les lignes suivantes de `Player.log` (voir [Journaux du jeu](/logs/)) permettent
 | `Could not display lookalike: <reason>` | La prévisualisation dans le panneau Lookalike a échoué. |
 | `Avatar announced for <name>: reason ..., avatar <id>, number <n>, failed job <id>` | Le serveur a annoncé un avatar dont le traitement a échoué. Indiquez l’identifiant de la tâche lors du signalement. |
 
-## Tests
+## Tests [#testing]
 
 1. Ouvrez la page de détails de l’avatar envoyé, ouvrez son panneau Lookalike et faites pivoter l’aperçu pour vérifier le résultat de la génération.
 2. Appuyez sur Wear Lookalike et observez les déformations du Lookalike dans un miroir pendant que vous bougez.
@@ -186,6 +186,6 @@ Les lignes suivantes de `Player.log` (voir [Journaux du jeu](/logs/)) permettent
 4. Si l’avatar porte des étiquettes de contenu, vérifiez le résultat depuis un compte qui les bloque, avant et après avoir modifié l’option relative aux étiquettes. Gardez à l’esprit que les autres joueurs ne reçoivent une modification enregistrée qu’après un changement d’avatar ou une reconnexion à l’instance.
 5. Rétablissez Avatar Visibility sur Use Content Filter.
 
-## Pages associées
+## Pages associées [#related]
 
 La page [Échelle et masquage des avatars](/avatars/scaling-and-culling) traite du masquage à distance et des avatars génériques, [Filtrage du contenu](/cck/content-filtering) décrit les filtres et l’ordre de leurs contrôles, et [Outils d’essai et de mesure des performances](/cck/testing-and-performance#local-test-avatars-and-other-players) explique ce que voient les autres joueurs pendant un test.

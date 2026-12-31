@@ -10,7 +10,7 @@ Näillä ChilloutVR:n tyypeillä skripti voi hakea pelaajia, propeja, avatareja 
 
 Taulukot koskevat CCK:n versiota 4.0.3-Preview.2-WASM (CCK:n WASM-moduuli 0.0.86) ja pelin public-scripting-haaran 31.12.2026 päivättyä buildia (koontitunnus 27800895).
 
-## Taulukoiden lukeminen
+## Taulukoiden lukeminen [#reading-the-tables]
 
 Toimii-sarake kertoo, missä sisältötyypeissä kutsu vaikuttaa. ”Kaikki” tarkoittaa maailman, propin ja avatarin skriptejä. Merkintä ”maailma, prop” tarkoittaa, että jäsen tekee käyttöoikeustarkistuksen. Se toimii maailmoissa ja propeissa, mutta aiheuttaa avatarin skriptissä poikkeuksen, koska pelin nykyisessä buildissa avatarin skripteillä ei ole omistajaa ja jokainen tarkistus vaatii omistajan (katso [Oma sisältö](index.md#your-own-content)). Merkintä ”maailma” tarkoittaa vain maailmaskriptejä. Propissa tai avatarissa tällainen kutsu kääntyy, mutta sillä ei ole vaikutusta ja se palauttaa oletusarvon.
 
@@ -20,7 +20,7 @@ Kutsu vaikuttaa paikalliseen peliasiakkaaseen. Tietoja välitetään muille pela
 
 Lisää skriptin alkuun sekä `using CVR;` että `using WasmScripting;`. `Networking` ja `SendType` kuuluvat `WasmScripting`-nimiavaruuteen Unityn kääntäessä skriptiä ja `CVR`-nimiavaruuteen CCK:n kootessa sitä. Täydellinen tyyppinimi aiheuttaa siksi virheen toisessa näistä vaiheista.
 
-## Player
+## Player [#player]
 
 `CVR.Player` vastaa yhtä instanssin pelaajaa, paikallista pelaajaa tai jotakuta muuta.
 
@@ -44,7 +44,7 @@ Lisää skriptin alkuun sekä `using CVR;` että `using WasmScripting;`. `Networ
 
 `GetUserId()` noudattaa pelaajan nykyiselle maailmalle tekemää käyttöoikeusvalintaa myös propien skripteissä. Metodi palauttaa tyhjän käyttäjätunnisteen vielä `OnWorldPermissionsChanged`-tapahtuman aikana heti käyttöoikeuskyselyn hyväksymisen jälkeen, koska peli ottaa uuden valinnan käyttöön vasta skriptikutsujen jälkeen. Lue tunniste myöhemmin, esimerkiksi seuraavassa `Update`-kutsussa. Katso [Maailman käyttöoikeudet](../world-permissions.md).
 
-## LocalPlayer
+## LocalPlayer [#localplayer]
 
 `CVR.LocalPlayer` on paikallista pelaajaa koskeva staattinen luokka. Liikkumista ja fysiikkaa käsittelevästä luokasta `LocalPlayer.CharacterController` kerrotaan omalla sivullaan [LocalPlayer.CharacterController](character-controller.md).
 
@@ -58,7 +58,7 @@ Lisää skriptin alkuun sekä `using CVR;` että `using WasmScripting;`. `Networ
 
 `Respawn()` ja kaikki luokan `CharacterController` kirjoitusmetodit vaikuttavat koodirivin suorittavaan pelaajaan. Propissa tämä tarkoittaa jokaista pelaajaa, jonka peliasiakas suorittaa propin skriptiä (oletuksena propin maailmaan tuonut pelaaja ja hänen ystävänsä). Jos prop kutsuu metodia `LocalPlayer.Respawn()` metodissa `Start`, kaikki nämä pelaajat palaavat aloituspisteeseen. Jos vanha skripti kutsuu metodeja `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation`, `SetImmobilized` tai `IgnoreCollision`, vaihda ne luokan `LocalPlayer.CharacterController` vastineisiin.
 
-## Avatar
+## Avatar [#avatar]
 
 `CVR.Avatar` on instanssiin ladattu avatar. Unityssa on myös luokka `Avatar`. Kun skripti sisältää sekä direktiivin `using CVR;` että direktiivin `using UnityEngine;`, käytä nimeä `CVR.Avatar`, muuten koonti epäonnistuu virheeseen CS0104.
 
@@ -75,7 +75,7 @@ Lisää skriptin alkuun sekä `using CVR;` että `using WasmScripting;`. `Networ
 | `LayerMask GetCollisionExcludeLayers()` | Viimeksi tämän rajapinnan kautta asetettu tasomaski | kaikki | `0`, kunnes maski asetetaan. Metodi ei lue törmäyttimien asetuksia |
 | `void ResetCollisionExcludeLayers()` | Tyhjentää kaikkien avatarin törmäyttimien poissuljetut tasot | maailma, prop | Tyhjentää asetukset kokonaan palauttamatta avatarin julkaisuhetken asetuksia |
 
-## AvatarPoint
+## AvatarPoint [#avatarpoint]
 
 `CVR.AvatarPoint` on pelaajan avatarissa seurattava piste. Sen saa metodilla `Player.GetViewPoint()` tai `Player.GetVoicePoint()`. Yksikään jäsenistä ei tee käyttöoikeustarkistusta, joten kaikki toimivat maailman, propin ja avatarin skripteissä.
 
@@ -100,7 +100,7 @@ Jos pelaajan avatarin tyyppi välitetään verkossa Generic-avatarina, muut pela
 
 Paikallisen pelaajan varahahmo avatarin latauksen aikana, epäonnistuneen latauksen tai eston jälkeen sekä Lookalike esikatselun aikana on määritetty avatarin tavoin. Pisteet ja `GetPointTransform()` seuraavat siis niitä. Pisteiden Transformit ovat skriptin oman sisällön ulkopuolella, joten niitä voi lukea, mutta ei siirtää.
 
-## Prop
+## Prop [#prop]
 
 `CVR.Prop` on instanssiin tuotu prop.
 
@@ -147,7 +147,7 @@ public partial class TimedProp : WasmBehaviour
 }
 ```
 
-## Portal
+## Portal [#portal]
 
 `CVR.Portal` on instanssissa oleva portaali. Skripti saa portaalit tapahtumissa `OnPortalCreated(Portal portal)` ja `OnPortalDestroyed(Portal portal)`, katso [Tapahtumat](../events.md).
 
@@ -164,7 +164,7 @@ public partial class TimedProp : WasmBehaviour
 
 Muista tyypeistä poiketen `Portal` ei portaalin sulkeuduttua koskaan ole vertailussa yhtä suuri kuin `null`. Tarkista sen sijaan `portal.RootObject == null`.
 
-## Networking
+## Networking [#networking]
 
 `Networking` lähettää tavuja skriptin eri peliasiakkailla toimivien kopioiden välillä. Viestien toimituksesta, budjeteista ja ohjausvastuun jakamisesta kerrotaan sivulla [Verkkoliikenne](../networking.md).
 
@@ -182,7 +182,7 @@ Muista tyypeistä poiketen `Portal` ei portaalin sulkeuduttua koskaan ole vertai
 
 Yli 8113 tavun viesti tai viesti, joka kasvattaisi lähetysjonon yli 262144 tavuun, hylätään ilman virheilmoitusta. Myös kaikki peliasiakkaan ollessa ilman verkkoyhteyttä lähetetyt viestit hylätään. `SendType` sisältää arvot `Unreliable`, `UnreliableSequenced` ja `Reliable`. Pelin nykyinen build lähettää arvolla `UnreliableSequenced` samoin kuin arvolla `Unreliable`. Kun käytetään argumenttia `loopback: true`, myös paikallinen `OnReceiveMessage` suoritetaan heti, lähettäjänä paikallinen pelaaja, ilman verkkoliikennettä.
 
-## WasmUtils
+## WasmUtils [#wasmutils]
 
 `WasmScripting.WasmUtils` kertoo skriptistä itsestään sekä objekteista. Yksikään sen jäsenistä ei tee käyttöoikeustarkistusta.
 
@@ -196,7 +196,7 @@ Arvot ovat `CVRScriptObjectContext.None` 0, `Avatar` 1, `Prop` 2, `World` 4, `CV
 
 `WasmScripting.ProxyExtensions` lisää metodin `bool IsDestroyed(this object obj)`, joka palauttaa toden, kun objektia ei enää ole. Tarkistus vastaa vertailua `obj == null`. Oman `WasmBehaviour`-luokan lisääminen metodilla `GameObject.AddComponent<T>()` näyttää mahdolliselta, mutta aiheuttaa poikkeuksen pelin nykyisessä buildissa (katso [Puuttuvat rajapinnat](not-exposed.md#in-the-module-but-not-callable)). `CVR.CVRUtils.CrashVM()` toimii pelissä ja pysäyttää maailman tai kyseisen propin tai avatarin kopion kaikki skriptit paikallisella peliasiakkaalla, kunnes sisältö ladataan uudelleen. Metodi on käytettävissä vain koonnissa käytettävässä rajapinnassa, joten rajaa kutsu ehdon `#if CVR_SCRIPTING_ENVIRONMENT` sisälle, muuten käännös epäonnistuu Unityssa (katso [Rajoitukset](../limits.md#what-a-call-that-runs-over-does)).
 
-## World
+## World [#world]
 
 `CVR.World` on tarkoitettu nykyisen maailman tietojen hakemiseen. Kaikki kolme jäsentä ovat käytettävissä vain maailmaskripteissä, eikä yhtäkään ole toteutettu pelin nykyisessä buildissa. Skripti saa kutsusta `WasmRemoteException`-poikkeuksen, jonka viesti on "The method or operation is not implemented." `catch (NotImplementedException)` ei koskaan sieppaa tätä poikkeusta. Sieppaa `Exception`.
 
@@ -206,7 +206,7 @@ Arvot ovat `CVRScriptObjectContext.None` 0, `Avatar` 1, `Prop` 2, `World` 4, `CV
 | `string Name { get; }` | Maailman nimi |
 | `string ContentId { get; }` | Maailman sisältötunniste |
 
-## WorldSettings
+## WorldSettings [#worldsettings]
 
 `CVR.WorldSettings` piilottaa propit tai muut pelaajat paikalliselta pelaajalta. Molemmat jäsenet toimivat vain maailmaskripteissä, ja propeissa ja avatareissa niillä ei ole vaikutusta. Sivulla [Maailman asetukset](world-settings.md) kerrotaan, mitä pelaaja näkee.
 
@@ -215,7 +215,7 @@ Arvot ovat `CVRScriptObjectContext.None` 0, `Avatar` 1, `Prop` 2, `World` 4, `CV
 | `static void SetPropVisibility(bool visibility)` | `false` poistaa paikallisen pelaajan omat propit, piilottaa muiden propit ja estää propien tuomisen maailmaan paikallisella peliasiakkaalla |
 | `static void SetPlayerVisibility(bool visibility)` | `false` piilottaa kaikki muut pelaajat paikallisella peliasiakkaalla |
 
-## WorldPermissions
+## WorldPermissions [#worldpermissions]
 
 `WasmScripting.WorldPermissions` pyytää pelaajalta käyttöoikeutta käyttäjätunnisteisiin ja tiedostotallennukseen. Käyttöoikeuksien pyytäminen toimii vain maailmaskripteissä. Sivulla [Maailman käyttöoikeudet](../world-permissions.md) esitellään käyttöoikeuskysely ja valintojen tallennuspaikka.
 
@@ -232,7 +232,7 @@ Arvot ovat `CVRScriptObjectContext.None` 0, `Avatar` 1, `Prop` 2, `World` 4, `CV
 
 Pelaajan vastaus saapuu tapahtumaan `void OnWorldPermissionsChanged(WorldPermissions permissions)`, joka suoritetaan maailman jokaisessa käyttäytymiskomponentissa riippumatta siitä, onko komponentti käytössä. Jos argumenttia ei tarvita, myös `void OnWorldPermissionsChanged()` toimii.
 
-## FileStorage
+## FileStorage [#filestorage]
 
 `WasmScripting.FileStorage` lukee ja kirjoittaa maailmalle kuuluvia tiedostoja pelaajan tietokoneella. Rajapinta toimii vain maailmaskripteissä. Kaikki kutsut paitsi `GetTotalCapacity()` aiheuttavat poikkeuksen viestillä `File Storage API is currently not permitted.`, kunnes pelaaja on myöntänyt käyttöoikeuden tiedostotallennukseen. Tiedostonimet, tallennuskiintiöt ja virheet on kuvattu sivulla [Tiedostotallennus](../file-storage.md).
 
@@ -254,10 +254,10 @@ Pelin nykyinen build löytää nimen, jolla ei vielä ole tiedostoa, vain, jos p
 
 `CVRFile` sisältää jäsenet `int Length` ja `Bytes`. `Bytes` on kootussa skriptissä `Span<byte>` ja Unityssa `byte[]`. Käytä sitä span-näkymänä (`new BufferReader(file.Bytes)`, `file.Bytes.Length`), jolloin skripti kääntyy molemmissa.
 
-## CVRInput ja muut rajapinnat
+## CVRInput ja muut rajapinnat [#cvrinput-and-the-rest]
 
 `CVR.CVRInput` lukee paikallisen pelaajan liikkumista, katselusuuntaa ja painikkeita koskevat syötteet ja sallii maailmaskriptin korvata ne. Rajapinnasta kerrotaan omalla sivullaan [CVR:n syötteet](cvr-input.md). `CVR.CVRClone` ja `CVR.CVRCamera` ovat mukana joissakin rajapinnan versioissa, mutta niitä ei voi käyttää tässä buildissa. Katso [Puuttuvat rajapinnat](not-exposed.md#in-the-module-but-not-callable) ja [CVR:n kamerat](cvr-camera.md).
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 [Rajapintaviitteessä](index.md) kuvataan omaa sisältöä koskeva sääntö ja epäonnistuneiden kutsujen toiminta. [Tyyppiviitteessä](/wasm/api/types/) jokaisella tyypillä on oma sivunsa saatavuusmerkintöineen, ja sivulla [Käyttöoikeudet](../permissions.md) käsitellään käyttöoikeustarkistuksia tarkemmin.

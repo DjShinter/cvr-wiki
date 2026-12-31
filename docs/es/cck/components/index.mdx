@@ -13,7 +13,7 @@ El primer paso para configurar un avatar, un mundo o un prop consiste en añadir
 
 Los valores de «Permitido en» son avatares, avatar local (solo el avatar que lleva el jugador local), props y mundos. «No permitido» indica que el juego elimina el componente al cargar el contenido, mientras que «Solo en el editor» indica que el CCK lo elimina al compilar.
 
-## Componentes principales
+## Componentes principales [#core]
 
 | Componente | Permitido en | Función |
 |---|---|---|
@@ -25,7 +25,7 @@ Los valores de «Permitido en» son avatares, avatar local (solo el avatar que l
 | [CVR Builder Spawnable](cvr-builder-spawnable) | No permitido | Prop obsoleto del modo de construcción. |
 | [CVR World Modifiers](cvr-world-modifiers) | No permitido | Componente antiguo y oculto que el juego no carga. |
 
-## Interacción
+## Interacción [#interaction]
 
 | Componente | Permitido en | Función |
 |---|---|---|
@@ -41,7 +41,7 @@ Los valores de «Permitido en» son avatares, avatar local (solo el avatar que l
 | [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Props, mundos | Controla si el teclado de CVR se abre para un campo de entrada. |
 | [CVR Canvas Wrapper](cvr-canvas-wrapper) | Props, mundos | Distancia de interacción y colisionador para componentes Canvas de interfaz en el espacio del mundo. |
 
-## Animación y estado
+## Animación y estado [#animation-and-state]
 
 | Componente | Permitido en | Función |
 |---|---|---|
@@ -57,7 +57,7 @@ Los valores de «Permitido en» son avatares, avatar local (solo el avatar que l
 | [CVR Translatable](cvr-translatable) | No permitido | Cambia textos, sonidos u objetos según el idioma. El juego lo elimina al cargar el contenido. |
 | [CVR Timeline Sync](cvr-timeline-sync) | No permitido | Componente antiguo con implementación vacía. |
 
-## Scripts
+## Scripts [#scripting]
 
 | Componente | Permitido en | Función |
 |---|---|---|
@@ -66,7 +66,7 @@ Los valores de «Permitido en» son avatares, avatar local (solo el avatar que l
 
 Los scripts de WASM se definen mediante clases propias de tipo `WasmBehaviour`, en lugar de un componente del CCK. Véase [Scripts de WASM](/wasm/). Al igual que los de Lua, solo se ejecutan en la versión con soporte para scripts (public-scripting), y la versión pública los elimina.
 
-## Audio
+## Audio [#audio]
 
 | Componente | Permitido en | Función |
 |---|---|---|
@@ -74,7 +74,7 @@ Los scripts de WASM se definen mediante clases propias de tipo `WasmBehaviour`, 
 | [CVR Audio Material Parser](cvr-audio-material-parser) | Mundos | Escribe datos del espectro o de la salida de audio en parámetros de shader. |
 | [CVR Particle Sound](cvr-particle-sound) | Avatares, props, mundos | Reproduce clips al generarse o desaparecer las partículas. |
 
-## Renderizado y materiales
+## Renderizado y materiales [#rendering-and-materials]
 
 | Componente | Permitido en | Función |
 |---|---|---|
@@ -97,7 +97,7 @@ Los scripts de WASM se definen mediante clases propias de tipo `WasmBehaviour`, 
 | [CVR Camera Helper](cvr-camera-helper) | Avatares, props, mundos | Capturas de cámara con shaders de reemplazo. |
 | [Player Material Parser](player-material-parser) | Avatares, props, mundos | Obsoleto. Ahora los shaders reciben las posiciones de los jugadores en arreglos globales. |
 
-## Física y zonas
+## Física y zonas [#physics-and-zones]
 
 | Componente | Permitido en | Función |
 |---|---|---|
@@ -111,7 +111,7 @@ Los scripts de WASM se definen mediante clases propias de tipo `WasmBehaviour`, 
 | [CVR Haptic Area Chest](cvr-haptic-area-chest) | Avatar local, mundos | Zona háptica de cuarenta puntos en el torso para bHaptics TactSuit X40. |
 | [FPR Exclusion](fpr-exclusion) | Avatar local | Muestra u oculta cadenas de huesos en la vista en primera persona. |
 
-## IK, locomoción y vehículos
+## IK, locomoción y vehículos [#ik-locomotion-and-vehicles]
 
 | Componente | Permitido en | Función |
 |---|---|---|
@@ -124,7 +124,7 @@ Los scripts de WASM se definen mediante clases propias de tipo `WasmBehaviour`, 
 | [CVR Wheel Controller](cvr-wheel-controller) | Props, mundos | Controla un WheelCollider y la representación visual de la rueda. |
 | [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Props, mundos | Convierte las entradas del vehículo en par motor, frenado y dirección de las ruedas. |
 
-## Red y contenido multimedia
+## Red y contenido multimedia [#networking-and-media]
 
 | Componente | Permitido en | Función |
 |---|---|---|
@@ -132,7 +132,7 @@ Los scripts de WASM se definen mediante clases propias de tipo `WasmBehaviour`, 
 | [CVR Video Player](cvr-video-player) | Props, mundos | Reproductor de video sincronizado en red, con listas de reproducción y eventos. |
 | [CVR Face Tracking](cvr-face-tracking) | Avatares, props, mundos | Controla los blendshapes mediante dispositivos de seguimiento facial. |
 
-## Mecánicas de juego
+## Mecánicas de juego [#gameplay]
 
 | Componente | Permitido en | Función |
 |---|---|---|
@@ -145,7 +145,7 @@ Los scripts de WASM se definen mediante clases propias de tipo `WasmBehaviour`, 
 | [Gun Controller](gun-controller) | Mundos | Arma a distancia con cargadores y modos de disparo. |
 | [Control Point](control-point) | Mundos | Ajustes de un punto de captura que aún no utiliza la lógica del juego. |
 
-## Componentes antiguos y exclusivos del editor
+## Componentes antiguos y exclusivos del editor [#legacy-and-editor-only]
 
 | Componente | Permitido en | Función |
 |---|---|---|

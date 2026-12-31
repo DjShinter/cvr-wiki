@@ -11,13 +11,13 @@ CVR Variable Buffer säilyttää yhden liukuluvun maailman GameObjectissa. Arvoa
 
 Komponenttia ei voi käyttää avatareissa tai propeissa, sillä peli poistaa sen niistä latauksen yhteydessä.
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
 | `defaultValue` | `float` | `0` | Puskurin alkuarvo maailman latautuessa. |
 
-## Lukeminen ja kirjoittaminen
+## Lukeminen ja kirjoittaminen [#reading-and-writing-it]
 
 | Lähde | Käyttötapa |
 |---|---|
@@ -27,14 +27,14 @@ Komponenttia ei voi käyttää avatareissa tai propeissa, sillä peli poistaa se
 | Lua (skriptausversio) | Maailman skriptit voivat lukea kenttiä `defaultValue` ja `value` sekä kutsua metodia `SetValue` oman maailmansa puskurille. |
 | WASM | Suora käyttö ei onnistu, sillä WASM-rajapinnassa ei ole komponentille luokkaa. Lisää muutokseen reagoimista varten CVR Interactable -komponenttiin On Variable Buffer Update -laukaisin ja Method Call -toiminto, joka kutsuu skriptin metodia (katso [Skriptien kutsuminen Unity-tapahtumista](/wasm/unity-events-rewiring)). Saman laukaisimen Method Call -toimintoa edeltävä Set Animator Float By Var -toiminto voi kopioida arvon Animator-parametriin, jonka skripti lukee metodilla `Animator.GetFloat`. |
 
-## Arvon muutokset
+## Arvon muutokset [#when-it-changes]
 
 Jokainen kirjoitus tallentaa uuden arvon ja ilmoittaa muutoksesta puskuria käyttäville CVR Interactable -komponenteille, jolloin niiden On Variable Buffer Update -laukaisimet suoritetaan ja On Variable Buffer Comparison -laukaisimet tarkistavat vertailuehtonsa. Puskuri ilmoittaa muutoksesta enintään kerran 0,1 sekunnissa. Tänä aikana tehty toinen kirjoitus tallentaa arvon, mutta ei aktivoi laukaisimia eikä siitä ilmoiteta jälkikäteenkään. Jätä siis kirjoitusten väliin riittävästi aikaa, jos jokaisen muutoksen pitää käynnistää toiminto.
 
-## Synkronointi
+## Synkronointi [#sync]
 
 Puskuri itsessään ei synkronoidu. Jokainen peliasiakas säilyttää oman arvonsa, jonka alkuarvo on `defaultValue`. Arvo pysyy samana kaikilla, kun jokainen peliasiakas tekee samat kirjoitukset. Verkossa synkronoitava On Variable Buffer Update -laukaisin lähettää puskurin arvon laukaisimen mukana, ja muut peliasiakkaat ottavat arvon käyttöön ennen toimintojen suorittamista aktivoimatta omia laukaisimiaan uudelleen. Myöhemmin liittyvät pelaajat aloittavat arvosta `defaultValue`. Sivulla [CVR Interactable](cvr-interactable) kerrotaan, mitkä verkossa synkronoitavat laukaisimet toistetaan heille.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) ja [CVR Object Sync](cvr-object-sync).

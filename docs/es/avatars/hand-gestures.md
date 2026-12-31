@@ -8,7 +8,7 @@ sourceHash: "51173e6f70c1"
 
 El juego escribe el gesto de cada mano en `GestureLeft` y `GestureRight` como un valor de coma flotante de `-1` a `6`. El valor `-1` corresponde a la mano abierta, `0` a la posición neutra y el intervalo de `0` a `1` al cierre gradual del puño. Los valores de `2` a `6` corresponden, en ese orden, al pulgar hacia arriba, la mano en forma de pistola, el índice extendido, la señal de victoria y los cuernos del rock. Los botones y el grado de flexión de los dedos que producen cada valor dependen del tipo de mando.
 
-## Valores de los gestos
+## Valores de los gestos [#gesture-values]
 
 Estos son los valores y los nombres que utiliza el CCK:
 
@@ -25,11 +25,11 @@ Estos son los valores y los nombres que utiliza el CCK:
 
 `GestureLeftIdx` y `GestureRightIdx` contienen los mismos valores redondeados a un entero (véase [Parámetros del Animator](/avatars/animator-parameters/)). En Lua se pueden leer a través de `Player.Core` (véase [PlayerAPI](/lua/api/player-api#gesture-values)).
 
-## Comportamiento según el dispositivo
+## Comportamiento según el dispositivo [#per-device-behaviour]
 
 En VR, el juego selecciona uno de tres esquemas de entrada según el tipo de mando de cada mano. Los mandos Valve Index y el seguimiento de manos en XR se basan en la flexión de los dedos, los mandos Vive y Windows Mixed Reality utilizan el panel táctil y los demás mandos (por ejemplo, los de tipo Touch) emplean el esquema predeterminado.
 
-### Esquema predeterminado (mandos tipo Touch)
+### Esquema predeterminado (mandos tipo Touch) [#default-touch-style-controllers]
 
 El esquema predeterminado se aplica a los mandos que no se identifican como Index, seguimiento de manos, Vive o Mixed Reality. El juego comprueba si el pulgar está en contacto con la palanca analógica o con alguno de los dos botones frontales del mando, y si hay algún contacto o presión en el gatillo y en el agarre.
 
@@ -45,7 +45,7 @@ El esquema predeterminado se aplica a los mandos que no se identifican como Inde
 
 Cualquier otra combinación da `0`. El cierre gradual del puño requiere que estén activas las tres entradas y su valor lo determina el eje de agarre con independencia del gatillo.
 
-### Vive y Windows Mixed Reality
+### Vive y Windows Mixed Reality [#vive-and-windows-mixed-reality]
 
 El juego interpreta como un ángulo el valor del panel táctil (`Primary2DAxis`). El gesto depende del sector del panel en el que se apoya el pulgar. Dentro de la zona muerta del centro del panel (el 30 % de su radio), el valor del gatillo determina el grado de cierre del puño. Si se aprieta el agarre por encima de `0.5` sin pulsar el panel táctil, el gesto toma el valor `-1`.
 
@@ -59,7 +59,7 @@ El juego interpreta como un ángulo el valor del panel táctil (`Primary2DAxis`)
 | dentro de la zona muerta, sin pulsar el panel | valor del gatillo | valor del gatillo |
 | agarre `> 0.5`, sin pulsar el panel | `-1` | `-1` |
 
-### Index y seguimiento de manos en XR
+### Index y seguimiento de manos en XR [#index-and-xr-hand-tracking]
 
 El juego compara el grado de flexión de cada uno de los cinco dedos (de `0` para un dedo extendido a `1` para un dedo completamente flexionado) con los umbrales `0.5` y `0.75`.
 
@@ -81,10 +81,10 @@ Con el seguimiento de manos en XR, el gesto se determina según la tabla mientra
 
 En SteamVR también se puede asignar `ControllerLockGestures`, que congela los gestos de ambas manos hasta que se vuelve a pulsar el control asignado.
 
-### Modo escritorio y gamepad
+### Modo escritorio y gamepad [#desktop-and-gamepad]
 
 Con las asignaciones de teclas predeterminadas, se mantiene pulsada la tecla Left Shift para la mano izquierda o Right Shift para la derecha y se pulsa una tecla numérica del 1 al 8. El valor del gesto es el número de la tecla menos dos: 1 para la mano abierta (`-1`), 2 para la posición neutra (`0`), 3 para el puño cerrado (`1`), 4 para el pulgar hacia arriba, 5 para la mano en forma de pistola, 6 para el índice extendido, 7 para la señal de victoria y 8 para los cuernos del rock. El gesto se mantiene hasta que se selecciona otro, por lo que Shift y 2 devuelven la mano a la posición neutra. Con un gamepad se mantiene pulsado el botón lateral superior izquierdo o derecho y se pulsa una dirección de la cruceta. Las ocho direcciones, en sentido horario desde arriba, corresponden a los números del 1 al 8. Es la forma más rápida de probar animaciones de gestos sin visor.
 
-## Gestos de los avatares ocultos
+## Gestos de los avatares ocultos [#when-a-viewer-doesnt-see-your-avatar]
 
 Cuando otro jugador no ve un avatar (porque está bloqueado, filtrado, todavía se está cargando o está oculto por distancia), ve en su lugar el [Lookalike](/avatars/lookalikes) o la figura de sustitución. Ninguno de los dos lee `GestureLeft` ni `GestureRight`. Ambos copian la pose de los dedos del avatar a partir de los datos de cinemática inversa (IK) recibidos por la red, por lo que reproducen los movimientos de los dedos que generan las animaciones de gestos o el seguimiento de dedos, siempre que el cliente del espectador reciba esos datos. Para ello, quien lleva el avatar debe estar dentro del campo de visión del espectador y lo bastante cerca. Si un jugador está oculto por distancia o por su posición en la clasificación y se representa mediante un Lookalike, el cliente del espectador solo solicita datos del cuerpo, de modo que los dedos dejan de seguir su pose.

@@ -9,7 +9,7 @@ El CVR Camera Helper permite que una cámara renderice con un shader de reemplaz
 
 <Badge text="Permitido en avatares, props y mundos" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
@@ -18,13 +18,13 @@ El CVR Camera Helper permite que una cámara renderice con un shader de reemplaz
 | `replacementShaders` | `List<Shader>` | vacía | Shaders de reemplazo que se pueden seleccionar mediante `selectedShader`. |
 | `selectedShader` | `int` | `-1` | Índice en `replacementShaders`. Con `-1`, la cámara vuelve a sus propios shaders. |
 
-## Métodos
+## Métodos [#methods]
 
 | Método | Descripción |
 |---|---|
 | `TakeScreenshot()` | Guarda lo que renderiza la cámara como una imagen, del mismo modo que la cámara del juego, y muestra el mensaje «Taking screenshot» en el HUD. |
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
 Se puede llamar a `TakeScreenshot()` desde eventos de Unity, desde un evento de animación con el nombre de función `TakeScreenshot` en un clip que reproduce un Animator del mismo GameObject y, en la versión con soporte para scripts, desde un script de Lua del mismo contenido. Solo se guarda una imagen si se ha asignado `cam` y tiene una `targetTexture`, ha pasado al menos un segundo desde la última captura y el jugador local sostiene un [CVR Pickup Object](cvr-pickup-object) situado en el mismo GameObject o en uno de sus antecesores (el CVR Camera Helper lo busca una sola vez, al iniciarse).
 
@@ -38,6 +38,6 @@ Este comportamiento solo está disponible en el juego, por lo que las pruebas de
 
 Como en todas las cámaras que renderizan en una textura, el juego evita que la cámara del CVR Camera Helper quede deshabilitada al activar o desactivar su GameObject. Véase [Filtrado de contenido](/cck/content-filtering#cameras-that-render-to-a-texture).
 
-## Componentes relacionados
+## Componentes relacionados [#related]
 
 Véanse [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) y [CVR Pickup Object](cvr-pickup-object).

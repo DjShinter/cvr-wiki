@@ -11,7 +11,7 @@ De gegevens komen uit de huidige spelbuild, die Unity 6000.3.26f1 gebruikt, en u
 
 Voor de interactieve verkenner is JavaScript nodig. Zonder JavaScript zijn de afzonderlijke pagina's van het [typenoverzicht](/wasm/api/types/) beschikbaar, één per type (bijvoorbeeld [Physics](/wasm/api/types/unityengine/physics/), met alle overloads van `Raycast`, `SphereCast` en `OverlapSphere`), of de JSON-gegevens op `/assets/wasm-api.json`. De [handleiding voor propscripts](../prop-scripting.md) biedt een korter overzicht voor props.
 
-## Betekenis van de labels
+## Betekenis van de labels [#how-to-read-the-badges]
 
 | Label | Betekenis |
 | --- | --- |
@@ -29,7 +29,7 @@ De toelatingslijst voor componenten vermeldt op welke contenttypen (avatar, prop
 
 <BindingsExplorer />
 
-## Aantallen per module
+## Aantallen per module [#counts-by-module]
 
 | Module | Typen | API-elementen | API-elementen alleen voor werelden |
 | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ Enums staan niet in het overzicht omdat ze als gewone getallen worden doorgegeve
 
 Geneste typen worden met een punt geschreven, zoals in C# (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). Foutmeldingen van het spel gebruiken een underscore, bijvoorbeeld `ParticleSystem_MainModule_get_duration_1`.
 
-## Typen alleen voor werelden
+## Typen alleen voor werelden [#world-only-types]
 
 Alle API-elementen van deze typen werken uitsluitend in wereldscripts. In props en avatars hebben ze geen effect.
 
@@ -68,10 +68,10 @@ Alle API-elementen van deze typen werken uitsluitend in wereldscripts. In props 
 
 Veel gedeelde typen bevatten ook API-elementen die uitsluitend in werelden werken. Dit geldt voor objectconstructors (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, alle overloads van `new Texture2D` behalve die met acht argumenten), gedeelde toestand zoals `Physics.gravity` en de setters van `RenderSettings`, de setters van `AudioSource.priority` en `spatialize`, rechtstreeks renderen (`Camera.Render`, de commandobuffermethoden, de constructors van `RenderParams`) en het bakken van een NavMesh. Constructors voor waarden zoals `new MaterialPropertyBlock()`, `new Keyframe(...)` en `new Gradient()` werken ook in props, evenals `new PhysicMaterial()`. Ook `Graphics` en `RenderParams` werken alleen in werelden, met uitzondering van de overload van `Graphics.DrawMeshInstanced` met twaalf argumenten en `RenderParams.lightProbeProxyVolume`, die ook in props werken (zie [Unity 2022-benamingen](unity-surface.md#unity-2022-names)). Selecteer het filter "World-only members only" in de verkenner om alle API-elementen te tonen die alleen in werelden werken.
 
-## ChilloutVR-typen
+## ChilloutVR-typen [#chilloutvr-types]
 
 De vermeldingen onder CVR vormen de ChilloutVR-API. Het gaat om `CVR.Player`, `CVR.LocalPlayer` met zijn `CharacterController`, `CVR.Avatar`, `CVR.AvatarPoint`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, en ook `FileStorage`, `WorldPermissions`, `WasmUtils` (C#-naamruimte `WasmScripting`) en `Networking` (`WasmScripting` in Unity, `CVR` in de build), die de verkenner eveneens onder CVR vermeldt. Onder `WasmUtils` staan ook `IsDestroyed`, `AddWasmBehaviour` en `CrashVM`. De functie `IsDestroyed` is beschikbaar via `obj.IsDestroyed()` en `CrashVM` via `CVR.CVRUtils.CrashVM()`. Die laatste aanroep stopt op deze client alle scripts van de betreffende wereld of van die kopie van de prop of avatar, totdat de content opnieuw wordt geladen. De functie `AddWasmBehaviour` wordt gebruikt door `GameObject.AddComponent<T>()` wanneer `T` een eigen scriptklasse is. Zelfs met het label Works leidt die aanroep in de huidige spelbuild bij elk contenttype tot een uitzondering (alleen in de testmodus van de CCK in Unity werkt die). Plaats het script in Unity op het bijbehorende object en schakel het in via `enabled`, zoals beschreven bij [Niet beschikbaar](not-exposed.md#in-the-module-but-not-callable). Hulpfuncties die het spel nooit aanroepen, zoals `CVRInput`, `BufferWriter` en `BufferReader`, staan niet in het overzicht. De [CVR-API](cvr-bindings.md) behandelt de volledige beschikbare API.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 Bij [Beschikbare UnityEngine-API](unity-surface.md) staan API-elementen die alleen in werelden werken, limieten en de Unity 2022-benamingen. [Niet beschikbaar](not-exposed.md) beschrijft welke onderdelen ontbreken en welke alternatieven er zijn. Met de [scriptvalidator](../validator.mdx) is een volledig script aan de hand van deze API te controleren.

@@ -15,7 +15,7 @@ Het script werkt op een avatar, een prop of een wereld, zolang het te verbergen 
 2. Klik onder Bound Objects op Add Bound Object, voer `TargetGameObject` in als naam en sleep het te verbergen object naar het waardeveld.
 3. Maak een CVR Lua Script met de onderstaande code en sleep dit naar Script Asset.
 
-## Code
+## Code [#code]
 
 ```lua
 -- Start is called before the first frame update

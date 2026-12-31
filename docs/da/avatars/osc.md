@@ -8,13 +8,13 @@ sourceHash: "6c745cd2124d"
 
 ChilloutVR har en lille OSC-server, så programmer på din computer kan styre din avatars parametre, skifte avatar, styre dine bevægelser og skrive i ChatBox. Spillet sender avatarens parameterværdier tilbage til programmerne. Funktionen er relevant, når du bygger avatarer til OSC-værktøjer (ansigtssporing, pulsmåling, musikvisualisering eller controllerapps) eller udvikler sådan et værktøj selv. [Ansigtssporing via OSC](/avatars/osc-face-tracking/) gennemgår parameternavne og blobben til ansigtssporing i detaljer.
 
-## Aktivering af OSC
+## Aktivering af OSC [#turning-osc-on]
 
 Indstillingen Settings > Implementation > OSC > Enable OSC (`ImplementationOSCServerEnabled`) er slået til som standard. Når indstillingen ændres, starter eller stopper serveren med det samme uden genstart af spillet. Hvis du starter spillet med `--safe-mode`, slår spillet indstillingen fra og gemmer ændringen. Slå derfor indstillingen til igen efter en session i sikker tilstand. Når det sker, står der `OSC has been disabled in the settings, this happens when starting the game in safe mode.` i loggen.
 
 Samme afsnit indeholder Enable Verbose Logging (`ImplementationOSCVerboseLoggingEnabled`, slået fra som standard). Når den er slået til, viser spillets log alle modtagne og sendte beskeder, alle beskeder, som ingen del af serveren accepterede, og årsagen til afviste værdier. Slå først den indstilling til, hvis et værktøj tilsyneladende ikke reagerer. [Afprøvning af opsætningen](#testing-your-setup) viser, hvilke loglinjer du skal søge efter.
 
-## Porte, vært og startparametre
+## Porte, vært og startparametre [#ports-host-and-launch-arguments]
 
 Spillet lytter efter UDP på alle netværksgrænseflader og sender fra samme socket, så svarene kommer fra modtagerporten.
 
@@ -27,7 +27,7 @@ Spillet lytter efter UDP på alle netværksgrænseflader og sender fra samme soc
 
 Spillet skriver ugyldige værdier og værdier uden for intervallet til loggen, ignorerer dem og beholder standardværdien. Hvis et andet program allerede bruger port 9000, kan serveren ikke starte, og loggen beder dig vælge en anden port med `--osc-listener-port=`. Tilføj startparametre i Steam under spillets Properties > General > Launch Options, f.eks. `--osc-listener-port=9010 --osc-sender-port=9011`.
 
-## OSCQuery
+## OSCQuery [#oscquery]
 
 Når serveren starter, starter spillet også en OSCQuery-tjeneste. Navnet består af præfikset, en bindestreg og seks tilfældige hexadecimale cifre, f.eks. `ChilloutVR-GameClient-3FA91C`. Navnet ændres, hver gang serveren starter. `--osc-query-prefix=` erstatter kun præfikset. Spillet tilføjer altid det tilfældige suffiks. Et andet præfiks kan hjælpe, hvis en OSC-app leder efter et bestemt tjenestenavn og ikke genkender ChilloutVR.
 
@@ -46,7 +46,7 @@ Spillet søger også efter andre apps, som annoncerer `_oscjson._tcp`. For hver 
 
 Spillet springer tjenester over, hvis navn begynder med `ChilloutVR-GameClient` (uanset store og små bogstaver), fordi de tilhører andre ChilloutVR-klienter, f.eks. en ekstra klient på samme computer. Spillet sender ingen beskeder til dem og skriver `Ignoring the service <name> because it's another ChilloutVR client` i loggen. En klient, der startes med et andet `--osc-query-prefix=`, genkendes ikke af kontrollen og behandles som enhver anden app.
 
-## Værdityper
+## Værdityper [#value-types]
 
 | OSC-type | Mærke | Anvendelse |
 | --- | --- | --- |
@@ -59,11 +59,11 @@ Spillet springer tjenester over, hvis navn begynder med `ChilloutVR-GameClient` 
 
 Spillet accepterer bundter og pakker de enkelte beskeder ud. Adressepræfikser som `/avatar/parameters/` og `/input/` skelner ikke mellem store og små bogstaver. Spillet anvender modtagne beskeder én gang pr. billede, grupperet efter type. Beskeder af samme type (f.eks. skrivning af float-parametre) anvendes i modtagelsesrækkefølge, men hver type behandles samlet. Regn derfor ikke med en bestemt rækkefølge mellem skrivning af en int- og en float-værdi inden for samme billede. Hvis der kommer mere end 8192 parameterbeskeder af samme type (1024 af samme inputtype) inden for et billede, kasserer spillet de overskydende beskeder. Kun de første 128 float-værdier pr. billede sendes også videre til ansigtssporing.
 
-## Avataradresser
+## Avataradresser [#avatar-addresses]
 
 Disse adresser påvirker kun din egen avatar.
 
-### Modtagne beskeder
+### Modtagne beskeder [#received]
 
 | Adresse | Argumenter | Virkning |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Disse adresser påvirker kun din egen avatar.
 | `/avatar/profile/change` | Profilnavn som `s` | Indlæser den angivne profil i Advanced Avatar Settings. `default` indlæser standardværdierne. Spillet ignorerer ukendte navne og viser den aktuelle avatars profilnavne i loggen. |
 | `/avatar/eyeheight` | Meter som `f` | Angiver din øjenhøjde, se [Skalering](#scaling). |
 
-### Sendte beskeder
+### Sendte beskeder [#sent]
 
 | Adresse | Type | Tidspunkt |
 | --- | --- | --- |
@@ -84,11 +84,11 @@ Disse adresser påvirker kun din egen avatar.
 | `/avatar/eyeheightmin`, `/avatar/eyeheightmax` | `f` | Ved indlæsning af en avatar, og når du forlader en verden. De angiver altid `0.2` og `5`, intervallet på spillets skyder, fordi verdener ikke kan angive deres eget interval i det aktuelle klientbuild. |
 | `/avatar/eyeheightscalingallowed` | `T`/`F` | Samme tidspunkter som ovenfor. Altid `true` i det aktuelle klientbuild. |
 
-### Adgang kun via OSCQuery
+### Adgang kun via OSCQuery [#oscquery-only]
 
 `/avatar/name` er en skrivebeskyttet streng med den aktuelle avatars navn. Spillet sender aldrig adressen som en besked. Læs værdien via OSCQuery, som opdaterer den, når avatarnoden opbygges på ny. `/avatar/avatarfullfacetracking` kan også læses der.
 
-### Parametre
+### Parametre [#parameters]
 
 Teksten efter `/avatar/parameters/` er Animator-parameterens nøjagtige navn med eventuelle skråstreger (`/avatar/parameters/v2/JawOpen` peger på en parameter med navnet `v2/JawOpen`) og samme store og små bogstaver. Spillet slår navnet op i avatarens Animator. Hvis avataren ikke deklarerer parameteren, kasserer spillet beskeden uden at melde fejl, også med detaljeret logning slået til. Spillet sender stadig en float-værdi videre til modulerne til ansigtssporing i det tilfælde, så ansigtssporing via OSC virker på avatarer, der ikke deklarerer alle udtryk (se [Ansigtssporing via OSC](/avatars/osc-face-tracking/)). Spillet afviser beskeder med mere end ét argument eller med et strengargument.
 
@@ -115,21 +115,21 @@ Tabellen følger [Animator-parametre](/avatars/animator-parameters/) og [Synkron
 
 Spillet sender værdien for en deklareret parameter, hver gang den faktisk ændres via spillets egen metode til at skrive parameterværdier. Det omfatter kerneparametre som `GestureLeft` og `MovementY`, menuændringer, Animator-drivere, parameterstrømme, triggere, Lua og dine egne ændringer via OSC, som sendes tilbage til dig. Spillet rapporterer hverken skrivninger, der blot gentager den seneste værdi, eller ændringer foretaget direkte på Unitys `Animator`. Spillet sender kun en parameter, når værdien afviger fra den senest sendte værdi. Ved avatarskift nulstiller spillet sin registrering af de sendte værdier, så den nye avatar rapporterer hver værdi igen, efterhånden som den skrives.
 
-## Skalering
+## Skalering [#scaling]
 
 `/avatar/eyeheight` anmoder om en øjenhøjde i meter. Spillet ignorerer tallet, hvis det ikke er endeligt, og begrænser ellers værdien til intervallet fra `0.01` til `10000` meter. Det er bredere end intervallet fra `0.2` til `5` meter på spillets skyder, som rapporteres af `/avatar/eyeheightmin` og `/avatar/eyeheightmax`. Verdener kan ikke indsnævre nogen af intervallerne i det aktuelle klientbuild (se [Interval](/avatars/scaling-and-culling/#range)). [Skalering og frasortering](/avatars/scaling-and-culling/) forklarer, hvordan højden omsættes til avatarens størrelse.
 
-## Ansigtssporing
+## Ansigtssporing [#face-tracking]
 
 `/tracking/face/v1` modtager ét blobargument på præcis 102 bytes, én byte pr. udtryk i Unified Expressions. Spillet ignorerer alt andet og bruger kun den nyeste blob pr. billede. OSC-modulerne til øjen- og mundsporing læser den. Float-værdier til ansigtssporing kan også komme via `/avatar/parameters/`.
 
 Spillet sender `/avatar/avatarfullfacetracking` som `true`, når den aktuelle avatar har en [CVR Face Tracking](/cck/components/cvr-face-tracking)-komponent, ingen af dens synkroniserede parametre har et navn, der begynder med `v2/` (eller indeholder `/v2/`), og et OSC-modul til øjen- eller mundsporing kører. En afsender kan læse flaget for at vælge mellem blobben og enkelte parametre. Rækkefølgen af bytes i blobben, parameternavnene og de ekstra `v2/`-poster i OSCQuery findes på siden [Ansigtssporing via OSC](/avatars/osc-face-tracking/).
 
-## Inputadresser
+## Inputadresser [#input-addresses]
 
 `/input/<name>` sender værdier til en inputkilde, der fungerer sammen med dit tastatur og dine controllere. Navnene skelner ikke mellem store og små bogstaver. Hver værdi bevares, indtil du sender en ny, så en knap forbliver trykket ned, indtil du sender `F` eller `0`.
 
-### Akser
+### Akser [#axes]
 
 En akse accepterer en float, en int eller en streng med et tal. Spillet begrænser værdien til intervallet fra `-1` til `1`.
 
@@ -142,7 +142,7 @@ En akse accepterer en float, en int eller en streng med et tal. Spillet begræns
 | `MoveHoldFB` | Rulleværdi til at skubbe eller trække objekter, spilleren holder. |
 | `GripLeftValue`, `GripRightValue` | Analogt greb. Værdien begrænses yderligere til intervallet fra `0` til `1`. |
 
-### Knapper
+### Knapper [#buttons]
 
 En knap accepterer `T`/`F`, en int med værdien `0` eller `1`, en float med værdien `0` eller `1` eller strengene `0`, `1`, `true` eller `false`. Spillet afviser andre værdier. De fleste knapper reagerer ved trykket (overgangen fra sluppet til trykket ned).
 
@@ -171,7 +171,7 @@ En knap accepterer `T`/`F`, en int med værdien `0` eller `1`, en float med vær
 | `PanicButton` | Skjuler alle andre spilleres avatarer og fjerner alle props. Det kan være nødvendigt at gå ind i instansen igen for at få dem tilbage. |
 | `QuitGame` | Afslutter spillet. |
 
-### Værdier
+### Værdier [#values]
 
 Et værdiinput accepterer en float, en int eller en streng med et tal. Spillet anvender kun værdien, når den afviger fra den senest sendte værdi.
 
@@ -183,7 +183,7 @@ Et værdiinput accepterer en float, en int eller en streng med et tal. Spillet a
 
 OSCQuery viser alle 44 inputnavne under `/input` som noder, der kun kan skrives til.
 
-## ChatBox
+## ChatBox [#chatbox]
 
 ChatBox har to adresser. Begge kræver, at ChatBox og Settings > Audio & Comms > ChatBox > Enable OSC Msgs (`ChatBoxOSCMessagesEnabled`, slået til som standard) er slået til. Spillere, der slår indstillingen fra, ser heller ikke andres OSC-beskeder, medmindre de angiver en undtagelse for den enkelte bruger.
 
@@ -194,7 +194,7 @@ ChatBox har to adresser. Begge kræver, at ChatBox og Settings > Audio & Comms >
 
 Flagene skal være egentlige booleske værdier. Spillet afviser heltal. Hvis der er et forkert antal argumenter eller en forkert argumenttype i en ChatBox-besked, skriver spillet en advarsel, der begynder med `Attempted to send a ChatBox Msg`, `Attempted to set the ChatBox isTyping` eller `Attempted to set ChatBox typing notify value` og angiver det ugyldige argument, også med detaljeret logning slået fra. Beskeder sendt på denne måde følger de almindelige grænser for ChatBox. Højst 256 tegn, højst 1300 bytes efter kodning (et tegn uden for ASCII fylder op til 4 bytes) og højst 4 beskeder inden for 10 sekunder (overskydende beskeder kasseres uden advarsel). Spillet fjerner kontroltegn bortset fra linjeskift og tabulatorer. Andre spillere ser OSC-beskeder i en blågrøn boble.
 
-## Eksempel på et enkelt værktøj
+## Eksempel på et enkelt værktøj [#a-minimal-tool]
 
 Dette Python-eksempel bruger pakken `python-osc`. Det angiver en float-parameter og en bool-parameter på din avatar og sender en ChatBox-besked. `HairColor-r` og `HatOn` repræsenterer parametre, som avataren deklarerer.
 
@@ -218,7 +218,7 @@ dispatcher.map("/avatar/parameters/*", lambda address, *args: print(address, arg
 BlockingOSCUDPServer(("127.0.0.1", 9001), dispatcher).serve_forever()
 ```
 
-## Afprøvning af opsætningen
+## Afprøvning af opsætningen [#testing-your-setup]
 
 Åbn spillets log (se placeringen på siden [Spillets log](/logs/)), og søg efter disse linjer.
 

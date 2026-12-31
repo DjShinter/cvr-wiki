@@ -13,13 +13,13 @@ CVR Translatable は、通常のテキスト、TextMeshPro のテキスト、オ
 ゲームの許可リストには `CVRTranslatable` のルールがないため、アバター、プロップ、ワールドの読み込み時にコンポーネントが除去されます。テキスト、クリップ、オブジェクトはエディターで設定した状態のままになります。CCK のメニューには引き続き表示され、非推奨にも指定されていませんが、現在のゲームビルドでは効果がありません。
 :::
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
 |---|---|---|
 | `Translatables` | `List<ObjectTranslatable_t>` | 翻訳対象ごとに 1 つのエントリーを登録します。 |
 
-### ObjectTranslatable_t
+### ObjectTranslatable_t [#objecttranslatable_t]
 
 | 名前 | 型 | 既定値 | 説明 |
 |---|---|---|---|
@@ -32,7 +32,7 @@ CVR Translatable は、通常のテキスト、TextMeshPro のテキスト、オ
 
 CCK に `TextMeshPro` 型と `TmpText` フィールドが存在するのは、`CCK_ADDIN_TRANSLATABLE_TMP` が定義されている場合に限ります。
 
-### Translation_t
+### Translation_t [#translation_t]
 
 | 名前 | 型 | 既定値 | 説明 |
 |---|---|---|---|

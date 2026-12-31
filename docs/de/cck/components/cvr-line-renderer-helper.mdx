@@ -10,19 +10,19 @@ Der Line Renderer Helper überträgt in jedem Frame die Positionen einer Liste v
 
 <Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
 | `lineRenderer` | `LineRenderer` | Ziellinie. Ohne Zuweisung bleibt die Komponente ohne Wirkung. |
 | `points` | `List<Transform>` | Transforms, deren Positionen in Listenreihenfolge die Stützpunkte der Linie bilden. |
 
-## Verhalten
+## Verhalten [#behaviour]
 
 Beim Start der Komponente wird die Anzahl der Stützpunkte auf die Anzahl der Einträge in `points` gesetzt. Anschließend übernimmt die Komponente in jedem Frame nach der Animation und IK die Positionen der belegten Einträge der Reihe nach als Stützpunkte. Falls die Linie keine Weltkoordinaten verwendet, rechnet die Komponente die Positionen zuvor in das lokale Koordinatensystem des Line Renderers um. Werden zur Laufzeit weitere Einträge hinzugefügt, ändert sich die Anzahl der Stützpunkte nicht.
 
 Leere Einträge werden übersprungen, zählen aber trotzdem zu `positionCount`. Dadurch verbleiben die letzten Stützpunkte an ihren bisherigen Positionen. Um dies zu vermeiden, müssen alle Einträge belegt oder leere Einträge aus der Liste entfernt werden.
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Weitere Informationen unter [CVR Material Updater](cvr-material-updater).

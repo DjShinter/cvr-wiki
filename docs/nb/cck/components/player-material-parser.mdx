@@ -10,7 +10,7 @@ Player Material Parser er utfaset og har ingen funksjon i spillet. Alle shadere 
 
 <Badge text="Tillatt i avatarer, propper og verdener" variant="success" /> <Badge text="Utfaset" variant="caution" />
 
-## Felt i CCK
+## Felt i CCK [#fields-cck]
 
 | Navn | Type | Standardverdi |
 | --- | --- | --- |
@@ -24,11 +24,11 @@ Player Material Parser er utfaset og har ingen funksjon i spillet. Alle shadere 
 | `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
 | `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
 CCK markerer komponenten som utfaset og skjuler den i menyen Add Component. Spillet beholder den på tillatelseslisten bare for at eldre innhold fortsatt skal kunne lastes inn. Den skriver aldri til `targetMaterial`, uansett hvilke verdier du angir i feltene.
 
-## Globale shadertabeller
+## Globale shadertabeller [#replacement]
 
 Spillet oppdaterer disse globale `Vector4`-tabellene med 255 oppføringer hver for hvert bilde. Alle shadere på avatarer, propper og verdener kan lese dem. Deklarer tabellene i shaderen uten å legge dem til i materialets egenskaper.
 

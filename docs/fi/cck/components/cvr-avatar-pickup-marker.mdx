@@ -9,19 +9,19 @@ CVR Avatar Pickup Marker merkitsee maailmaan kohdan, jossa pelaajat voivat esika
 
 <Badge text="Sallittu maailmoissa" variant="success" /> <Badge text="Vanhentunut" variant="caution" />
 
-## Komponentin tila
+## Komponentin tila [#status]
 
 CCK:n versiosta 4.0.2 lähtien komponentti on piilotettu Add Component -valikosta. Sen Inspectorissa näkyy vanhentumisvaroitus Convert to CVRContentPlacard -painikkeen vieressä. Painikkeen napsautus lisää CVR Content Placard -komponentin (tai käyttää jo olemassa olevaa komponenttia), määrittää sen sisältötyypiksi Avatar ja antaa sille saman GUID-tunnisteen. Tämän jälkeen vanha merkintäkomponentti poistetaan. Muunnos tukee kumoamista ja usean objektin samanaikaista muokkausta.
 
 Aiemmin sijoitetut merkintäkomponentit toimivat edelleen. Pelissä jokainen niistä saa samalle GameObjectille omaa avatariaan vastaavan CVR Content Placard -komponentin. Pelaajat näkevät sisältökortin ja käyttävät sitä, ja vanhan merkintäkomponentin metodit kohdistuvat siihen.
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Kuvaus |
 |--------------|----------|-------------|
 | `avatarGuid` | `string` | Näytettävän avatarin GUID-tunniste. |
 
-## Metodit
+## Metodit [#methods]
 
 | Nimi | Kuvaus |
 |------|-------------|
@@ -33,6 +33,6 @@ Aiemmin sijoitetut merkintäkomponentit toimivat edelleen. Pelissä jokainen nii
 Unityn tapahtumista kutsuttuina `ShowAvatarDetailsPage()` ja `ChangeAvatar()` toimivat kumpikin enintään kerran kolmessa sekunnissa. Rajoitus on yhteinen kaikille maailman sisältökorteille ja merkintäkomponenteille.
 :::
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Katso [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) ja [CVR Portal Marker](cvr-portal-marker).

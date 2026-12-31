@@ -8,7 +8,7 @@ sourceHash: "9c23dab2c3fb"
 
 Ett WASM-skript är en C#-klass som ärver från `WasmBehaviour` och läggs som en komponent på ett objekt i en värld, prop eller avatar. Skriptet skrivs ungefär som en `MonoBehaviour` i Unity, men kompileringen till en modul som körs i en sandlåda ställer vissa krav. Här beskrivs reglerna och hur flera skript kan samarbeta.
 
-## Skriptkomponentens klass
+## Skriptkomponentens klass [#create-a-behaviour]
 
 Välj Create > CVR Wasm Behavior (C#) i fönstret Project. Unity skapar `NewWasmBehavior.cs` från följande mall, där klassen får samma namn som filen.
 
@@ -34,7 +34,7 @@ public partial class NewWasmBehavior : WasmBehaviour
 
 Lägg skriptet som en komponent på ett valfritt objekt i innehållet och bygg det. CCK hittar automatiskt alla skriptkomponenter i innehållet, även på inaktiva objekt, så ingen ytterligare konfiguration behövs. CCK Wasm Project Descriptor är valfri och innehåller bara bygginställningar (se [Byggprocessen](build-pipeline.md#project-descriptor)).
 
-## Regler för skriptklasser
+## Regler för skriptklasser [#rules-for-script-classes]
 
 | Regel | Följd om regeln inte följs |
 | --- | --- |
@@ -48,7 +48,7 @@ Lägg skriptet som en komponent på ett valfritt objekt i innehållet och bygg d
 
 Abstrakta basklasser fungerar så länge klasserna som läggs på objekt inte är abstrakta. Filomfattande namnrymder fungerar också.
 
-## Samarbete mellan skript
+## Samarbete mellan skript [#how-scripts-work-together]
 
 Alla skript inom ett och samma innehåll körs i samma modul och kan därför samarbeta som vanliga Unity-skript. Ett fält med ett eget skript som typ visas i Inspector och innehåller en referens till det andra skriptobjektet i spelet. `GetComponent<T>()`, `GetComponentInChildren<T>()`, `GetComponentInParent<T>()` och deras varianter för flera komponenter hittar skript i det egna innehållet efter klass. Alla skript i innehållet delar `static`-fält. Ett metodanrop till ett annat skript är ett vanligt C#-anrop utan extra kostnad.
 
@@ -96,7 +96,7 @@ public partial class Target : WasmBehaviour
 
 Med `[ExternallyVisible]` kan en knapp i gränssnittet eller en CVR Interactable-komponent anropa `Hit` (se [Anrop till skript från Unity-händelser](unity-events-rewiring.md)). Skript i annat innehåll går inte att komma åt. En prop kan exempelvis varken hitta eller anropa ett världsskript. Använd [Nätverk](networking.md) för att skicka meddelanden till innehållets kopior på andra klienter.
 
-## Skriptkomponenter vid körning
+## Skriptkomponenter vid körning [#adding-scripts-at-run-time]
 
 `AddComponent<T>()` med en egen skriptklass går att kompilera och fungerar i CCK:s testläge i redigeraren, men kastar ett undantag i världs- och propskript i den aktuella spelbuilden. Lägg i stället skriptet på objektet i Unity med komponentens kryssruta avmarkerad, sätt fälten från koden och aktivera komponenten med `enabled = true`. Då körs `OnEnable` direkt och `Start` före nästa `Update`. Följande två skript fungerar i världar och props.
 
@@ -136,7 +136,7 @@ public partial class Spinner : WasmBehaviour
 
 Unity-komponenter som `Light` kan bara läggas till i världar (se [Anrop enbart för världsskript](architecture.md#what-only-world-scripts-can-call)). Avatarskript kan inte lägga till några komponenter i den aktuella spelbuilden.
 
-## Preprocessorsymboler vid kompilering
+## Preprocessorsymboler vid kompilering [#compile-defines]
 
 Byggprocessen definierar exakt en symbol för innehållstypen, så kod som inte gäller för den aktuella typen kan utelämnas.
 
@@ -178,7 +178,7 @@ public partial class Lamp : WasmBehaviour
 }
 ```
 
-## Funktioner som saknar stöd
+## Funktioner som saknar stöd [#what-is-not-available]
 
 | Funktion utan stöd | Alternativ |
 | --- | --- |
@@ -192,10 +192,10 @@ public partial class Lamp : WasmBehaviour
 | Skript på prefabresurser utanför scenen | Lägg objektet i scenen eller propen, inaktivt vid behov, och kopiera det med `Instantiate` (bara i världar). |
 | Animering av skriptfält med en `Animator` | Styr värdena från koden eller läs Animator-parametrar. |
 
-## Byggförberedelser
+## Byggförberedelser [#before-you-build]
 
 Kontrollera att varje skriptklass på ett objekt ärver från `WasmBehaviour` och är `partial`, att anrop som bara fungerar i världar ligger bakom `#if CVR_SCRIPTING_CONTEXT_WORLD` i gemensamma skript och att alla metoder som anropas av knappar har attributet `[ExternallyVisible]`. [Skriptvalideraren](validator.mdx) kontrollerar att skriptet följer reglerna innan innehållet byggs i Unity.
 
-## Vidare läsning
+## Vidare läsning [#related]
 
 [Händelser](events.md) listar alla händelser med deras signaturer, [Serialisering](serialization.md) beskriver vilka fält som följer med in i spelet, [Skriptets åtkomst](permissions.md) förklarar varför anrop kan nekas och [Byggprocessen](build-pipeline.md) beskriver vad som händer när innehållet byggs.

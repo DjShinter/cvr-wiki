@@ -7,7 +7,7 @@ sourceHash: "0dd4bb909fad"
 
 Skripti käyttää tavallisia Unityn rajapintoja: `UnityEngine`, `UnityEngine.UI`, `TMPro`, `UnityEngine.AI`, `Unity.AI.Navigation`, `UnityEngine.Animations`, `UnityEngine.Rendering`, `UnityEngine.Playables` ja `UnityEngine.EventSystems`. Suurin osa niistä toimii kuten Unityssa. Sivulla kuvataan eroavaisuudet, kuten skriptin oikeus muuttaa eri objekteja, vain maailmaskripteille varatut toiminnot, pelin asettamat kutsukohtaiset rajoitukset ja käytettävät vanhemman Unity-version nimet. Sivulla [Rajapinnan sidonnat](bindings-surface.mdx) luetellaan kaikki sidotut jäsenet, ja kullekin tyypille on oma sivu [tyyppiviitteessä](/wasm/api/types/).
 
-## Objektien lukeminen ja muuttaminen
+## Objektien lukeminen ja muuttaminen [#reading-and-changing-objects]
 
 Tietoa lukevat jäsenet (lukumetodit ja vain tietoa palauttavat metodit) hyväksyvät kohteekseen sekä oman sisällön että skenen muun sisällön. Tilaa muuttavat jäsenet (kirjoitusmetodit ja esimerkiksi `SetActive`, `AddForce` ja `Play`) edellyttävät omaan sisältöön kuuluvaa kohdetta. Sama tarkistus tehdään myös argumentteina annettaville objekteille, joten esimerkiksi lauseessa `renderer.sharedMaterial = material` sekä renderöijän että materiaalin on kuuluttava omaan sisältöön. Staattisilla jäsenillä, kuten `Physics.Raycast`, `Time.time` ja `Camera.main`, ei ole kohdeobjektia, joten ne toimivat kaikissa maailman ja propin skripteissä. Sivulla [Rajapintaviite](index.md#your-own-content) määritellään, mikä kuuluu omaan sisältöön.
 
@@ -15,11 +15,11 @@ Resurssit, joihin skripti viittaa kentistään (materiaalit, meshit, tekstuurit 
 
 Hylätty kutsu aiheuttaa poikkeuksen, jonka viesti voi olla esimerkiksi `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Avatarin skripteissä jokainen käyttöoikeudet tarkistava jäsen aiheuttaa pelin nykyisessä buildissa poikkeuksen, myös pelkät lukukutsut. Vain `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.ToString` ja `Object.GetHashCode` toimivat.
 
-### Säde- ja päällekkäisyystestien palauttamat objektit
+### Säde- ja päällekkäisyystestien palauttamat objektit [#objects-returned-by-raycasts-and-overlaps]
 
 `Physics.Raycast`, `OverlapSphere` ja muut kyselyt voivat palauttaa pelaajien, avatarien, muiden propien ja pelin omia törmäyttimiä. Tällaisen törmäyttimen ominaisuudet `transform`, `gameObject`, `parent` ja `position` ovat luettavissa riippumatta siitä, mihin sisältöön törmäytin kuuluu. Kutsu aiheuttaa poikkeuksen, jos skripti yrittää muuttaa törmäytintä sen kuuluessa muuhun sisältöön tai jos objekti on tuhottu kyselyn jälkeen. Tarkista `WasmUtils.GetScopeContext(hit.collider)` ennen muutoksia osumakohteeseen. Sivulla [Propien skriptausopas](../prop-scripting.md) on toimiva esimerkki sädetestistä.
 
-## Vain maailmoissa käytettävät tyypit
+## Vain maailmoissa käytettävät tyypit [#world-only-types]
 
 Näiden tyyppien kaikki jäsenet toimivat vain maailmaskripteissä. Propeissa ja avatareissa kutsut kääntyvät, mutta niillä ei ole vaikutusta.
 
@@ -31,7 +31,7 @@ Näiden tyyppien kaikki jäsenet toimivat vain maailmaskripteissä. Propeissa ja
 | `Graphics` | Suora piirtäminen ja `Blit`. Yksi ylikuormitus on käytettävissä myös propeissa, 12 argumentin `DrawMeshInstanced`, jonka viimeiset argumentit ovat `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`. Propissa meshin, materiaalin, ominaisuuslohkon, kameran ja valoluotaintilavuuden on kuuluttava omaan sisältöön tai oltava `null` |
 | `RenderParams` | Kaikki konstruktorit ja ominaisuudet paitsi `lightProbeProxyVolume`, joka toimii myös propeissa |
 
-## Vain maailmoissa käytettävät jäsenet
+## Vain maailmoissa käytettävät jäsenet [#world-only-members]
 
 Seuraavat yhteisten tyyppien jäsenet toimivat vain maailmaskripteissä. Ne luovat objekteja, muuttavat koko instanssin jakamaa tilaa tai renderöivät suoraan. Propeissa ja avatareissa kutsut kääntyvät, mutta niillä ei ole vaikutusta.
 
@@ -57,7 +57,7 @@ Propeissa näitä ominaisuuksia, esimerkiksi `RenderSettings.fogColor`, `Time.ti
 
 `AudioSource.SetSpatializerFloat` ei tee mitään missään sisältötyypissä ja palauttaa arvon `false` (katso [Puuttuvat rajapinnat](not-exposed.md#in-the-module-but-not-callable)).
 
-## Rajoitukset ja turvasäännöt
+## Rajoitukset ja turvasäännöt [#limits-and-safety-rules]
 
 Peli tarkistaa tai rajaa joidenkin kutsujen argumentteja. Sallitun alueen ulkopuolella oleva arvo joko aiheuttaa kutsussa poikkeuksen taulukossa annetulla viestillä (peli kirjaa sen lokiin `InvalidOperationException`-poikkeuksena) tai rajataan sallitulle välille ilman ilmoitusta.
 
@@ -99,15 +99,15 @@ public partial class GlobalPulse : WasmBehaviour
 }
 ```
 
-## Maailmasta poistuttaessa palautuva tila
+## Maailmasta poistuttaessa palautuva tila [#what-resets-when-the-world-unloads]
 
 Kun pelaaja poistuu maailmasta, peli palauttaa jaetun tilan, jottei se siirry seuraavaan maailmaan. `Time.timeScale` palautuu arvoon 1, painovoima arvoon `(0, -9.81, 0)` sekä 3D- että 2D-fysiikassa, kaikki 2D-tasojen törmäysmaskit kattamaan kaikki tasot ja varjoetäisyys arvoon 50 neljällä varjokaskadilla ja oletusjakokohdilla. Skriptien kirjoittamat varjostimien globaalit ominaisuudet nollataan, vapauttamatta jätetyt tilapäiset renderöintitekstuurit vapautetaan ja skriptien lisäämät NavMesh-tiedot, linkit ja agenttiasetukset poistetaan. Myös paikallisen pelaajan liikkumisasetukset palautetaan (katso [LocalPlayer.CharacterController](character-controller.md)). Maailman sisällä asetukset eivät palaudu itsestään, joten palauta arvot skriptistä, kun skriptattu kohtaus on ohi.
 
-## Syötteet
+## Syötteet [#input]
 
 `UnityEngine.Input` (`GetKey`, `GetKeyDown`, `GetAxis`, `GetButton`, `GetMouseButton`, `anyKey`, `inputString` ja muut) toimii vain maailmaskripteissä. Pelin nykyisessä buildissa mikään ei suodata näitä lukukutsuja, joten myös valikkoa käytettäessä painetut näppäimet välittyvät skriptille. Jos tällä on merkitystä, jätä näppäinpainallukset huomiotta, kun skriptin oma käyttöliittymä ei ole käytössä. `Input` ei tarjoa käyttökelpoista tietoa VR-ohjaimista eikä ole lainkaan käytettävissä propeissa tai avatareissa, joten [CVR:n syötteet](cvr-input.md) on yleensä parempi vaihtoehto.
 
-## Unity 2022:n nimet
+## Unity 2022:n nimet [#unity-2022-names]
 
 CCK:n WASM-moduuli on tehty Unity 2022:n pohjalta, mutta peli käyttää Unity 6:ta, jossa useita jäseniä on nimetty uudelleen. Käytä skriptissä Unity 2022:n nimiä, jotka peli ohjaa vastaaville Unity 6:n jäsenille. Ne toimivat maailmoissa ja propeissa tavallisten omaa sisältöä koskevien sääntöjen mukaan ja aiheuttavat avatareissa poikkeuksen muiden käyttöoikeudet tarkistavien jäsenten tavoin.
 
@@ -126,6 +126,6 @@ Myös seuraavat jäsenet toimivat Unity 2022:n mukaisessa muodossaan: `Object.Ge
 | Muulle sisällölle kutsutaan metodia `Object.GetInstanceID` tai tyypin `TMP_Asset` ominaisuuksien `hashCode`, `instanceID` ja `materialHashCode` lukumetodeja tai luetaan ominaisuutta `TMP_FontAsset.version` tai `TMP_SpriteAsset.version` | Syntyy poikkeus, sillä nämä lukukutsut edellyttävät omaa sisältöä. Vertaa objekteja operaattorilla `==` tai käytä metodia `GetHashCode()` |
 | `TMP_TextInfo.Clear` tai `ClearLineInfo` | Suoritetaan, mutta ei tyhjennä mitään |
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
 Sivulla [Rajapinnan sidonnat](bindings-surface.mdx) luetellaan kaikki sidotut tyypit ja jäsenet, sivulla [Puuttuvat rajapinnat](not-exposed.md) kuvataan puuttuvat toiminnot ja sivulla [CVR-rajapinta](cvr-bindings.md) ChilloutVR:n tyypit.

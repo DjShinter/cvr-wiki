@@ -8,7 +8,7 @@ sourceHash: "1db24a98b7f5"
 
 Et WASM-skript følger den kjente rekkefølgen fra Unity (`Awake`, `OnEnable`, `Start` og deretter hendelser per bilde), med noen ekstra trinn først for å sette verdiene fra Inspector. Verdensskript kjører på alle klienter. Avatar- og propskript kjører bare på klienter der innholdsfilteret Scripts tillater det. Denne siden følger skriptet fra innlasting til fjerning og forklarer til slutt hvordan du tester livssyklusen.
 
-## Oppstart av skript
+## Oppstart av skript [#when-your-scripts-start]
 
 | Innhold | Når modulen starter |
 | --- | --- |
@@ -57,7 +57,7 @@ public partial class LifecycleLogger : WasmBehaviour
 }
 ```
 
-## Hendelser per bilde
+## Hendelser per bilde [#every-frame]
 
 Alle aktiverte skript på aktive objekter mottar hendelsene per bilde som de definerer.
 
@@ -75,7 +75,7 @@ Spillhendelser som `OnPlayerJoined`, `OnPropSpawned` og mottak av nettverksmeldi
 
 Innenfor én hendelse kjører skriptene i ubestemt rekkefølge. `[DefaultExecutionOrder]` kompilerer, men har ingen virkning i gjeldende CCK (se [Kjørerekkefølge](events.md#execution-order)).
 
-## Kjøring på ulike klienter
+## Kjøring på ulike klienter [#who-runs-your-code]
 
 Alle klienter i instansen laster inn verdenen og alle propper og avatarer som spillerens filtre ikke blokkerer. Verdensskript kjører på alle klienter. Avatar- og propskript kjører bare der spillerens innholdsfilter Scripts tillater det. Hver spiller stiller inn filteret i Settings, på fanen Content Filters, separat for avatarer og propper. Som standard tillater filteret skript på spillerens egne avatarer og propper og på vennenes innhold. En spiller som ikke er venn med den som bruker avataren eller satte ut proppen, får derfor ingen kopi av skriptet. Når en spiller tvinger frem visning av en avatar ved egenmoderering, kjører avatarens skript på spillerens klient uansett filterinnstilling. Tilsvarende tvungen visning av en prop har ingen slik virkning. Verdener filtreres aldri.
 
@@ -93,13 +93,13 @@ For en prop lar du kopien hos spilleren som satte den ut, ta avgjørelsene og gi
 
 En spiller som blir med senere, laster inn innholdet på nytt. Kopien begynner på trinn 1 ovenfor med verdiene fra Inspector, uavhengig av tilstanden de andre klientene har kommet til. La derfor nye spillere be klienten med styringsrett om gjeldende tilstand. I en verden utløses `OnPlayerJoined` også for alle spillere som allerede var i instansen, fordi klienten laster inn verdenen før den kobler seg til instansen. En prop eller avatar lastes inn etter at disse spillerne finnes, og mottar derfor ikke `OnPlayerJoined` for dem. Bygg den første spillerlisten fra `Player.GetAllPlayers()` i `Start`. Hopp i begge tilfeller over spillere som allerede er med i listen.
 
-## Oppretting av skript under kjøring
+## Oppretting av skript under kjøring [#scripts-created-while-running]
 
 Et verdensskript kan kopiere objekter med `Instantiate`. Hvert skript på kopien opprettes med verdiene som ble lagret fra Inspector under bygging, uavhengig av de gjeldende feltverdiene i originalen, og kjører deretter `Awake`, `OnEnable` og `Start` som alle andre skript. Originalen må være et objekt i innholdet ditt. Prefab-ressurser fra prosjektet kan ikke brukes.
 
 `gameObject.AddComponent<MyScript>()` med en av dine egne skriptklasser kaster unntak i verdens- og propskript i gjeldende spillbuild (det fungerer bare i CCKs testmodus i editoren). Legg skriptet på objektet i Unity med komponenten deaktivert, og aktiver den når du trenger den. Da kjøres `OnEnable`, og `Start` kjøres før neste `Update`.
 
-## Avslutning av skript
+## Avslutning av skript [#when-scripts-stop]
 
 `SetActive(false)` på et objekt eller `enabled = false` på et skript kaller `OnDisable`, og hendelser per bilde stopper for skriptet frem til det aktiveres igjen. `Destroy` på et objekt i innholdet ditt (verdens- og propskript) kaller `OnDisable` og `OnDestroy` på objektets skript på slutten av bildet.
 
@@ -115,7 +115,7 @@ Unity destruerer da objektene i innholdet, og spillet fjerner modulen i samme tr
 
 Når en verden lastes ut, tilbakestiller spillet også de globale innstillingene som verdensskript kan ha endret, som `Time.timeScale`, tyngdekraft, skyggeinnstillinger, globale shaderverdier og NavMesh-data (se [Grenser](limits.md#guards)). Når du laster inn verdenen igjen, starter modulen fra trinn 1 med verdiene fra Inspector, som ved første innlasting. Spillet husker likevel spillerens valg i dialogboksen for verdenstillatelser mellom besøk (se [Verdenstillatelser](world-permissions.md)).
 
-## Testing av livssyklusen
+## Testing av livssyklusen [#testing-the-lifecycle]
 
 Bruk Build & Test i kontrollpanelet i CCK til å bygge en verden eller avatar og laste den inn i ChilloutVR på din egen klient, der den kjører under de faktiske spillreglene. I gjeldende spillbuild setter Build & Test ikke ut propper, så last opp en prop og sett den ut for å teste skriptet. Testmodusen i CCK i Unity-editoren kjører også skriptene. Klikk på den lille pilknappen til høyre for rullegardinmenyen Selected Content på fanen Builder i kontrollpanelet i CCK, og velg Test in PlayMode. Velg Exit PlayMode i samme meny for å avslutte. Meldingene skriptene skriver med `Debug.Log`, vises i Console i Unity. Der kjører imidlertid alle skript som eier med full tilgang, så tilgangsfeil eller unntak som avatarskript kaster i spillet, kommer ikke frem i editoren.
 
@@ -123,6 +123,6 @@ Innhold fra Build & Test finnes bare på din egen klient. En testverden plassere
 
 Ta vare på spilloggen før du starter spillet på nytt, siden hver oppstart erstatter den. [Kompileringsfeil og feilsøking](errors-and-debugging.md) forklarer hvor den ligger og hvilke linjer du bør se etter.
 
-## Relatert
+## Relatert [#related]
 
 [Hendelser](events.md) inneholder alle hendelsene og signaturene deres, [Kjøring av skript](architecture.md) beskriver hva skriptene deler og hvordan unntak håndteres, [Serialisering](serialization.md) viser hvilke verdier fra Inspector som når feltene, og [Nettverk](networking.md) forklarer hvordan klientene holdes synkronisert.

@@ -8,11 +8,11 @@ sourceHash: "23ef4113ad82"
 
 Dette eksemplet bygger videre på klikktelleren og deler tellerverdien med alle i instansen. Én spiller har styringsrett og endrer `count` og sender verdien til alle. De andre klientene tar i bruk oppdateringene de mottar fra denne spilleren. Eksemplet bruker `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` og `BufferReader`, og overfører styringsretten når spilleren som har den, forlater instansen. Skriptet er skrevet for verdener.
 
-## Sceneoppsett
+## Sceneoppsett [#scene-setup]
 
 Sett opp scenen som i [02: Klikkteller](02-click-counter.md), med et Canvas i verdenskoordinater, én eller to Button-komponenter og et `TextMeshProUGUI`-tekstfelt for tellerverdien. Bruk komponenten `NetworkedCounter` der klikktelleren bruker `ClickCounter`. Dra tekstfeltet inn i `Display` og koble knappene til `OnClicked` og `OnResetClicked`.
 
-## Kode
+## Kode [#code]
 
 Skriptet er beregnet på verdener. Det fungerer også i en prop.
 
@@ -125,7 +125,7 @@ public partial class NetworkedCounter : WasmBehaviour
 
 Du kan også laste ned skriptet som [/assets/examples/06_NetworkedCounter.cs](/assets/examples/06_NetworkedCounter.cs).
 
-## Valg og overføring av styringsrett
+## Valg og overføring av styringsrett [#the-authority-pattern]
 
 To vanlige feil i nettverksskript oppstår når alle kan endre samme tilstand, slik at oppdateringer kommer i konflikt og klientene ender med ulike verdier, eller når klienter uten styringsrett sender oppdateringer som andre klienter godtar.
 
@@ -138,7 +138,7 @@ Fire deler av koden bygger på dette valget.
 3. Send verdien til nye spillere. `OnPlayerJoined` kjører på alle klienter når noen blir med (også på din egen klient når du blir med), og spilleren med styringsrett sender gjeldende tellerverdi slik at den nye spilleren får den.
 4. Synkroniser på nytt når styringsretten overføres. `OnPlayerLeft` kaller `IsAuthority(player)` med spilleren som forlater instansen som `ignore`, siden denne spilleren fortsatt kan stå i listen mens hendelsen behandles. Klienten som overtar styringsretten, sender straks sin tellerverdi, slik at alle klienter får samme verdi.
 
-## Pakking av meldingen
+## Pakking av meldingen [#packing-the-message]
 
 Meldingen består av én byte med meldingskoden, fulgt av tellerverdien.
 
@@ -150,19 +150,19 @@ Meldingen består av én byte med meldingskoden, fulgt av tellerverdien.
 
 Meldingskoden på én byte gjør det mulig å utvide protokollen uten at eldre kode slutter å fungere. Nye meldingstyper kan for eksempel bruke `MSG_RESET = 2`, `MSG_SNAPSHOT = 3` og så videre. Hendelsesbehandleren ignorerer ukjente meldingskoder.
 
-## Valg av sendetype
+## Valg av sendetype [#choosing-a-send-type]
 
 Knappeklikk er enkelthendelser, så skriptet bruker `SendType.Reliable` for å sikre at alle klientene mottar hver oppdatering i riktig rekkefølge. Hvis du utelater argumentet, bruker `SendMessage` sendetypen `SendType.Unreliable`. Bruk `Unreliable` eller `UnreliableSequenced` for kontinuerlige datastrømmer, for eksempel en posisjon for hvert bilde.
 
-## Grenser
+## Grenser [#limits]
 
 Alle skriptene i verdenen eller i én kopi av en prop som er satt ut, deler et felles budsjett for utgående trafikk på omtrent 8 KB per sekund, med korte puljer på opptil 32 KB. Spillet forkaster meldinger på over 8113 byte uten en feilmelding. Avsenderen mottar bare sin egen melding hvis du angir `loopback: true`. Siden om [nettverk](../networking.md) beskriver grensene og reglene for adressering.
 
-## Støttede innholdstyper
+## Støttede innholdstyper [#where-it-works]
 
 Både verdener og propper kan bruke `Networking`. Hver kopi av den samme proppen som er satt ut, kommuniserer med de andre kopiene. På en avatar når meldingene fra spilleren som bruker avataren, aldri frem til de andre spillerne i gjeldende spillbuild (se [eksempler for avatarer](avatar/index.md)).
 
-## Testing
+## Testing [#test-it]
 
 Build & Test laster bare inn verdenen på din egen klient, så last opp verdenen og bli med i samme instans fra to klienter (en annen spiller eller en annen konto).
 
@@ -172,7 +172,7 @@ Build & Test laster bare inn verdenen på din egen klient, så last opp verdenen
 
 Hvis tekstfeltene viser ulike verdier, se etter unntak i `HandleMessage` i [spilloggen](/logs/) til hver klient.
 
-## Mulige utvidelser
+## Mulige utvidelser [#extending-it]
 
 Hvis hver spiller har sin egen teller, trengs ingen felles styringsrett. Bytt til en `Dictionary<short, int>` med `Player.GetNetworkId()` som nøkkel, og la hver spiller sende sin egen verdi.
 

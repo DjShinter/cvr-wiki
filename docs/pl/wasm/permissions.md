@@ -10,7 +10,7 @@ Skrypt może odczytywać większość obiektów, do których uzyska referencję,
 
 Odrębnym mechanizmem są [Uprawnienia świata](world-permissions.md), czyli zgody, których gracz udziela na przechowywanie plików, dostęp do identyfikatora użytkownika lub wysyłanie żądań internetowych.
 
-## Reguły dostępu w skrócie
+## Reguły dostępu w skrócie [#the-rules-at-a-glance]
 
 | | Skrypt świata | Skrypt propa | Skrypt avatara (obecny build gry) |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ Odrębnym mechanizmem są [Uprawnienia świata](world-permissions.md), czyli zgo
 | `Prop.Destroy()`, jedyne wywołanie zastrzeżone dla właściciela | Dozwolone na każdym kliencie | Tylko na kliencie gracza, który przywołał propa | Nigdy |
 | `WasmUtils.GetOwnerContext()` | `Any` | `Self` na kliencie gracza, który przywołał propa, `Other` na pozostałych klientach | `None` |
 
-## Zawartość, do której należy skrypt
+## Zawartość, do której należy skrypt [#what-counts-as-your-own-content]
 
 W przypadku skryptu świata do jego zawartości należą wszystkie obiekty sceny świata. Gracze, ich avatary, propy, portale oraz obiekty dodawane przez grę na potrzeby menu i innych systemów nie należą do sceny świata, nawet gdy się w nim znajdują. Skrypt świata może więc je odczytywać, ale nie może ich zmieniać.
 
@@ -30,13 +30,13 @@ Zasoby przypisane do pól w panelu Inspector, takie jak materiały, siatki, teks
 
 Gra określa przynależność obiektu w chwili, gdy skrypt po raz pierwszy uzyskuje do niego referencję. Wynik pozostaje taki sam nawet po przeniesieniu obiektu pod inny obiekt nadrzędny. Metoda `WasmUtils.GetScopeContext(obj)` zwraca `CVRScriptScopeContext.Self` dla obiektów zawartości skryptu, `ExternalContent` dla pozostałych dostępnych obiektów i `None` dla prefabów jako zasobów projektu.
 
-## Odczyt i zmiana obiektów
+## Odczyt i zmiana obiektów [#reading-and-changing]
 
 Większość metod odczytu właściwości obiektów Unity, takich jak `transform.position`, `renderer.enabled` czy `light.color`, działa na obiektach zawartości skryptu oraz wszystkich innych obiektach, do których ma on dostęp. Metody zapisu właściwości i metody zmieniające stan, takie jak zapis `transform.position`, `SetActive`, `Destroy` czy `AudioSource.Play`, działają tylko na obiektach zawartości skryptu. Od tej reguły istnieje kilka wyjątków. Zasady dostępu do poszczególnych składowych podano w [Dokumentacji typów](/wasm/api/types/).
 
 Większość metod odczytu CVR (w typach `Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal` i `LocalPlayer.CharacterController`) oraz wywołania `Networking` w ogóle nie sprawdzają dostępu. Niektóre wywołania CVR przyjmują dowolny obiekt docelowy, niezależnie od jego przynależności. `LocalPlayer.Respawn()`, metody ruchu w `LocalPlayer.CharacterController`, `Portal.SetPosition` i `SetRotation` oraz metody zmiany warstw kolizji w `Avatar` i `Prop` działają w skryptach świata i propa na każdym kliencie. Skrypt propa działa na każdym kliencie, który wczytał propa i zezwala na jego skrypty (domyślnie na kliencie gracza, który przywołał propa, i klientach jego znajomych). Wywołanie `LocalPlayer.CharacterController.MoveTo(...)` bez dodatkowego warunku przesunie więc lokalnego gracza na każdym z tych klientów. Wykonuj takie wywołania wyłącznie na kliencie, którego ma dotyczyć akcja, na przykład w reakcji na naciśnięcie przycisku, które uruchamia skrypt tylko u gracza naciskającego przycisk, albo po sprawdzeniu `WasmUtils.GetOwnerContext()`.
 
-## Odmowa dostępu
+## Odmowa dostępu [#when-a-call-is-refused]
 
 Odmowa wykonania wywołania powoduje wyjątek. Gra najpierw zapisuje wpis w logu.
 
@@ -59,7 +59,7 @@ Jeśli skrypt nie przechwyci wyjątku, dalsza obsługa danego zdarzenia zostaje 
 
 Inaczej działa wywołanie niedostępne dla danego typu zawartości, np. `FileStorage.WriteFile` lub zapis `RenderSettings.fog` w propie. Nie zgłasza wyjątku, nie zapisuje niczego w logu i nie wywołuje żadnego efektu. Jeśli zwraca wynik, jest to wartość domyślna. Sprawdź typ zawartości przed takim wywołaniem zamiast sprawdzać jego wynik.
 
-## Skrypty avatarów
+## Skrypty avatarów [#avatar-scripts]
 
 W obecnym buildzie gry skrypt avatara działa bez właściciela na każdym kliencie, w tym u gracza używającego avatara. Żadne sprawdzanie dostępu nie dopuszcza takiego kontekstu, więc każda składowa, która sprawdza dostęp, zgłasza wyjątek. Dotyczy to niemal wszystkich składowych Unity, w tym metod odczytu takich jak `transform.position` i `Time.deltaTime`, a także `Player.GetUsername()`. Metody odczytu kończą się komunikatem `... requires Any owner context, this script runs as None.`, a próby zmiany obiektów samego avatara komunikatem `... requires Self scope, the target object is ExternalContent.`, ponieważ obiekty avatara również nie należą do zawartości skryptu. Tryb testowy CCK w edytorze nie odtwarza tego zachowania, więc działający w nim skrypt avatara może w grze zgłaszać błędy.
 
@@ -92,9 +92,9 @@ public partial class AvatarReader : WasmBehaviour
 }
 ```
 
-## Przykłady
+## Przykłady [#worked-examples]
 
-### Przesuwanie elementów propa
+### Przesuwanie elementów propa [#a-prop-moving-its-own-parts]
 
 Skrypt propa może przesuwać jego obiekty podrzędne i odczytywać pozostałe obiekty. Poniższy skrypt przed zapisem sprawdza, czy obiekt należy do propa, a na wypadek błędnego wyniku sprawdzenia przechwytuje również wyjątek.
 
@@ -131,7 +131,7 @@ public partial class PropMover : WasmBehaviour
 }
 ```
 
-### Wywołania zastrzeżone dla właściciela
+### Wywołania zastrzeżone dla właściciela [#owner-only-calls]
 
 `Prop.Destroy()` to jedyne wywołanie zastrzeżone dla właściciela. Może je wykonać tylko kopia skryptu propa na kliencie gracza, który go przywołał, lub skrypt świata. Na kliencie gracza, który przywołał propa, usuwa go u wszystkich. Na dowolnym innym kliencie, na przykład w skrypcie świata reagującym na naciśnięcie przycisku przez gracza, tylko ukrywa propa na tym kliencie. Sprawdź najpierw kontekst właściciela, aby nie doszło do zgłoszenia wyjątku na pozostałych klientach.
 
@@ -153,7 +153,7 @@ public partial class PropCleaner : WasmBehaviour
 }
 ```
 
-### Odczyt danych graczy i przesuwanie obiektów świata
+### Odczyt danych graczy i przesuwanie obiektów świata [#a-world-reading-players-and-moving-its-own-objects]
 
 Skrypt świata może odczytywać dane każdego gracza, lecz przesuwać wyłącznie obiekty świata. Poniższy skrypt wskazuje strzałką najwyżej stojącego gracza.
 
@@ -195,7 +195,7 @@ public partial class PlayerTracker : WasmBehaviour
 }
 ```
 
-## Rozwiązywanie problemów
+## Rozwiązywanie problemów [#rules-of-thumb]
 
 | Objaw | Przyczyna i rozwiązanie |
 | --- | --- |
@@ -206,6 +206,6 @@ public partial class PlayerTracker : WasmBehaviour
 | Brak wyjątku i efektu | Wywołanie jest dostępne tylko w światach, a skrypt działa w propie lub avatarze. Użyj `#if CVR_SCRIPTING_CONTEXT_WORLD` (zob. [Pisanie skryptów](authoring.md#compile-defines)). |
 | Skrypt działa w edytorze, ale nie w grze | W trybie testowym edytora każdy skrypt działa jako skrypt właściciela z pełnym dostępem. Przetestuj go w grze, a kod zastrzeżony dla właściciela sprawdź z przesłanym buildem i drugim klientem, ponieważ zawartość Build & Test istnieje wyłącznie na lokalnym kliencie. |
 
-## Powiązana dokumentacja
+## Powiązana dokumentacja [#related]
 
 Strona [Działanie skryptów](architecture.md) omawia typy zawartości i referencje do obiektów, [Uprawnienia świata](world-permissions.md) funkcje wymagające zgody gracza, a [API CVR](api/cvr-bindings.md) reguły poszczególnych wywołań CVR.

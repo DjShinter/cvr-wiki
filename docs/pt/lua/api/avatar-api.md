@@ -8,18 +8,18 @@ sourceHash: "5d8062948b73"
 
 `AvatarAPI` dá acesso a dois avatares. `AvatarAPI.LocalAvatar` corresponde ao avatar do jogador local, e `AvatarAPI.CurrentAvatar` ao avatar em que o script é executado. Com um objeto [Avatar](#avatar), é possível consultar o ID, a altura, os ossos humanoides e os parâmetros do Animator, além de solicitar a imagem do avatar. Os callbacks de carregamento e descarregamento estão descritos em [Eventos de avatar](./events#avatar-events).
 
-## Propriedades estáticas
+## Propriedades estáticas [#static-properties]
 
 | Nome | Descrição |
 | --- | --- |
 | `LocalAvatar : Avatar` | Avatar do jogador local. |
 | `CurrentAvatar : Avatar` | Avatar em que o script é executado. Disponível apenas em scripts de avatar. Em scripts de prop ou mundo, a leitura gera o erro `Access to property CurrentAvatar (get) denied in a PROP object context.` (ou `WORLD`) e interrompe a execução do script. |
 
-## Avatar
+## Avatar [#avatar]
 
 É possível obter um `Avatar` por meio de `AvatarAPI` ou de `Player.Avatar` em um objeto [Player](./player-api#player).
 
-### Propriedades
+### Propriedades [#properties]
 
 | Propriedade | Descrição |
 | --- | --- |
@@ -28,14 +28,14 @@ sourceHash: "5d8062948b73"
 | `IsLoaded : bool` | Indica se o avatar do jogador está carregado no cliente local. Retorna `false` durante o carregamento, enquanto o cliente exibe o Lookalike ou a figura substituta devido a um bloqueio ou falha no carregamento, e após o descarregamento de um avatar oculto (consulte [Eventos de avatar](./events#avatar-events)). |
 | `IsHuman : bool` | Indica se o Animator do avatar é humanoide. |
 
-### Altura
+### Altura [#height]
 
 | Método | Descrição |
 | --- | --- |
 | `GetHeight() : float` | Altura do avatar. Se não houver um avatar carregado, retorna a altura do ponto de vista. |
 | `GetInitialHeight() : float` | Altura inicial do avatar. Retorna `1.6` se não houver um avatar carregado. |
 
-### Ossos
+### Ossos [#bones]
 
 | Método | Descrição |
 | --- | --- |
@@ -46,7 +46,7 @@ sourceHash: "5d8062948b73"
 
 O tipo `HumanBodyBones` faz parte do módulo `UnityEngine`, como em `UnityEngine.HumanBodyBones.Head`.
 
-### Parâmetros do Animator
+### Parâmetros do Animator [#animator-parameters]
 
 | Método | Descrição |
 | --- | --- |
@@ -62,7 +62,7 @@ Uma chamada a `SetParameter` para um parâmetro float, int ou bool não tem efei
 
 Qualquer script pode chamar `SetParameter`, independentemente do conteúdo em que é executado ou de quem seja o proprietário. Assim, scripts de mundo ou prop também podem alterar parâmetros do avatar local. Com a opção de execução ativada, um script de avatar só é executado para quem usa o avatar. Portanto, `AvatarAPI.CurrentAvatar.SetParameter(...)` altera o próprio avatar dessa pessoa, e os parâmetros sincronizados chegam aos demais jogadores.
 
-### Imagem do avatar
+### Imagem do avatar [#avatar-picture]
 
 Como é necessário baixar a imagem primeiro, `RequestImage` não retorna nenhum valor e chama a função informada quando a solicitação termina. O [exemplo de perfil do jogador e imagem do avatar](../examples/player-profile-picture) demonstra o uso do método.
 

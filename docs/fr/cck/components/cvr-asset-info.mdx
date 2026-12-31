@@ -11,7 +11,7 @@ Le composant CVR Asset Info conserve le GUID d’envoi (`objectId`) d’un avata
 
 Le CCK signale que le composant est obsolète et le masque du menu Add Component. Il reste cependant obligatoire : les composants CVR Avatar, CVR World et CVR Spawnable l’ajoutent sur leur GameObject et définissent son type. Un GameObject ne peut en contenir qu’un.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Description |
 |------|------|-------------|
@@ -24,20 +24,20 @@ Le CCK signale que le composant est obsolète et le masque du menu Add Component
 
 Le jeu lit la version du CCK enregistrée afin de préserver la compatibilité des anciens contenus. Par exemple, les champs réutilisés des actions Teleport Player et Delete Game Object du composant [CVR Interactable](cvr-interactable) sont réinitialisés lorsque le contenu a été compilé avec un ancien CCK. Dans la version avec scripts, les scripts Lua peuvent lire `type`, `objectId`, `unityVersion` et `cckVersion`.
 
-## Inspector
+## Inspector [#inspector]
 
 Lorsque le composant n’est associé à aucun GUID, saisissez ou collez un identifiant dans le champ, puis associez-le. Un avertissement explique les conséquences de cette association. L’identifiant est accepté uniquement s’il correspond au format GUID.
 
 Une fois le GUID associé, l’Inspector affiche sa valeur ainsi que les boutons Detach (avec demande de confirmation) et Copy. La dissociation efface `objectId` tout en conservant l’ancienne valeur dans le champ de texte pour permettre sa modification. Le bouton Copy copie le GUID dans le presse-papiers, ce qui permet de renvoyer facilement la même ressource depuis un autre projet.
 
-## Pourquoi le panneau de compilation refuse-t-il le GUID ?
+## Pourquoi le panneau de compilation refuse-t-il le GUID ? [#when-the-build-panel-refuses-the-guid]
 
 Lorsque l’API de contenu indique que le GUID associé ne peut pas être utilisé, le panneau de compilation affiche une erreur et un bouton de dissociation à la place des détails du contenu. Depuis CCK 4.0.3-Preview.2-WASM, le message distingue deux cas. Si le contenu associé au GUID a été supprimé, il indique que le GUID a été supprimé et qu’il faut le dissocier pour envoyer un nouveau contenu. Sinon, il indique que le GUID n’appartient pas au compte connecté et qu’il faut se connecter au compte propriétaire ou dissocier le GUID.
 
-## GUID des ressources dans le Hub
+## GUID des ressources dans le Hub [#finding-your-assets-guid]
 
 Dans le Hub, ouvrez My Content et accédez à la gestion du type de ressource correspondant pour consulter les GUID de tous les contenus envoyés.
 
-## Composants associés
+## Composants associés [#related]
 
 Voir [CVR Avatar](cvr-avatar), [CVR World](cvr-world) et [CVR Spawnable](cvr-spawnable).

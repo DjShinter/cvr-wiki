@@ -7,7 +7,7 @@ sourceHash: "b7816a666406"
 
 プレイヤーの検索に必要な機能はグローバル名 `PlayerAPI` にまとまっています。ここではよく使う処理のコード例を紹介します。すべてのメンバーは [PlayerAPI](../api/player-api) のページで確認できます。
 
-## プレイヤーの人数
+## プレイヤーの人数 [#player-count]
 
 ```lua
 -- Includes the local player
@@ -16,7 +16,7 @@ local count = PlayerAPI.PlayerCount
 local count2 = #PlayerAPI.AllPlayers
 ```
 
-## 全プレイヤー
+## 全プレイヤー [#all-players]
 
 ```lua
 -- Everyone in the instance, including you
@@ -25,20 +25,20 @@ for _, player in ipairs(PlayerAPI.AllPlayers) do
 end
 ```
 
-## リモートプレイヤー
+## リモートプレイヤー [#remote-players]
 
 ```lua
 -- Everyone except you
 local others = PlayerAPI.RemotePlayers
 ```
 
-## ローカルプレイヤー
+## ローカルプレイヤー [#local-player]
 
 ```lua
 local me = PlayerAPI.LocalPlayer
 ```
 
-## 指定位置に最も近いプレイヤー
+## 指定位置に最も近いプレイヤー [#closest-player]
 
 ```lua
 -- Can return the local player if they are closest. If nobody is within about 3 km
@@ -46,7 +46,7 @@ local me = PlayerAPI.LocalPlayer
 local closest = PlayerAPI.GetClosestPlayer(transform.position)
 ```
 
-## プレイヤーの情報の保持と再取得
+## プレイヤーの情報の保持と再取得 [#keeping-players-for-later]
 
 プレイヤーが参加したり退出したりすると一覧の内容が変わります。特定のプレイヤーを後から取得するには、変更される可能性があるユーザー名の代わりに `UserID` を保存しておき、`PlayerAPI.FindPlayerByUserId` で検索します。ほかの検索メソッドと同様に、一致するプレイヤーがいない場合は `nil` ではなく空のプレイヤーオブジェクトを返します。また、保持していたプレイヤーが退出した場合は `nil` との比較で等しいと判定されます。そのため、結果の確認には `~= nil` ではなく `IsValid` を使います。
 

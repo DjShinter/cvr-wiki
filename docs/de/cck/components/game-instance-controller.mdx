@@ -12,7 +12,7 @@ Der Game Instance Controller steuert ein Teamspiel, dessen Zustand auf dem Serve
 
 Pro Welt sind bis zu fünf Controller möglich. Das Spiel registriert jeden Controller beim Start und bei jeder Verbindung mit einer Instanz erneut beim Server. Ab dem sechsten Controller ignoriert das Spiel weitere Controller und gibt eine Warnung im Log aus. Jeder Controller benötigt eine eigene `referenceID`, da das Spiel auch Controller mit einer bereits registrierten ID ignoriert.
 
-## Globale Felder
+## Globale Felder [#global-fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
@@ -29,7 +29,7 @@ Pro Welt sind bis zu fünf Controller möglich. Das Spiel registriert jeden Cont
 | `endScore` | `int` | `0` | Erforderliche Punktzahl für das Rundenende. |
 | `endTime` | `int` | `0` | Rundendauer in Sekunden. |
 
-### Endbedingungen
+### Endbedingungen [#end-conditions]
 
 | Wert | Bedeutung |
 |------|-----------|
@@ -39,7 +39,7 @@ Pro Welt sind bis zu fünf Controller möglich. Das Spiel registriert jeden Cont
 | `Elimination` (3) | Nur mit Combat System. Die Runde endet, sobald nur noch ein Team übrig ist. |
 | `TimeOrElimination` (4) | Nur mit Combat System. Die Runde endet beim Ablauf der Zeit oder sobald nur noch ein Team übrig ist, je nachdem, was zuerst eintritt. |
 
-## Teamfelder
+## Teamfelder [#team-fields]
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
@@ -55,7 +55,7 @@ Pro Welt sind bis zu fünf Controller möglich. Das Spiel registriert jeden Cont
 Im CCK verfügt jedes Team zusätzlich über `teamMemberReadyEvent` und `teamMemberUnReadyEvent`. Diese Ereignisse fehlen jedoch im aktuellen Spiel-Build und werden daher nie ausgelöst.
 :::
 
-## Globale Ereignisse
+## Globale Ereignisse [#global-events]
 
 | Name | Auslöser |
 |------|----------|
@@ -66,7 +66,7 @@ Im CCK verfügt jedes Team zusätzlich über `teamMemberReadyEvent` und `teamMem
 
 Beim Laden der Welt werden die Aufrufe dieser Ereignisse geprüft und Aufrufe mit unzulässigen Zielen deaktiviert (siehe [Zulässige Komponenten](/cck/allowed-components#unity-event-targets)).
 
-## Methoden
+## Methoden [#methods]
 
 Die Methoden lassen sich über ein [CVR Interactable](cvr-interactable) oder ein beliebiges Unity-Ereignis in der Welt aufrufen, beispielsweise über eine Schaltfläche für den Beitritt zu jedem Team. Die Aufrufe für Beitritt, Verlassen, Bereitschaft und Punktevergabe gelten jeweils für den Spieler, auf dessen Client sie ausgeführt werden. Daher muss der Broadcast-Typ des Interactables auf Local Not Networked bleiben. Bei Global Networked führt jeder Client den Aufruf aus. Eine Beitrittsschaltfläche weist dann alle Spieler der Instanz demselben Team zu, und `OwnScore` addiert für jeden Spieler einmal die Punkte zum Punktestand seines jeweiligen Teams.
 
@@ -82,7 +82,7 @@ Die Methoden lassen sich über ein [CVR Interactable](cvr-interactable) oder ein
 
 Änderungen am Punktestand werden als Punktedifferenzen an den Spielserver gesendet. Da dies eine Verbindung mit einer Instanz voraussetzt, muss die Punktevergabe in einer laufenden Instanz geprüft werden.
 
-## Animator-Anbindung
+## Animator-Anbindung [#animator-integration]
 
 Ist einem `Animator` am selben GameObject ein Animator Controller zugewiesen, setzt das Spiel darin die folgenden Parameter. Dadurch lassen sich Punktestände oder ein Countdown über Animationen ohne Skripte darstellen.
 
@@ -92,6 +92,6 @@ Ist einem `Animator` am selben GameObject ein Animator Controller zugewiesen, se
 | `status` | Aktueller Spielstatus: `0` Warten auf Spieler, `5` Bereitschaftsphase, `7` Rundenstart, `10` laufendes Spiel. |
 | `timer` | Rundenzeit in Sekunden. |
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
 Ein [Control Point](control-point) speichert die Einstellungen eines Eroberungspunkts, der diesem Controller zugeordnet ist.

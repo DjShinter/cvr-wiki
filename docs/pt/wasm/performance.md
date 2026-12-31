@@ -7,17 +7,17 @@ sourceHash: "adf1ab8b0383"
 
 As operações em C# executadas dentro do script são rápidas. O que consome tempo são as chamadas do script ao Unity ou ao CVR. Por isso, três práticas concentram a maior parte das recomendações desta página. Mantenha em cache os dados já consultados, use chamadas que realizam várias operações de uma vez e evite alocações no código executado a cada quadro. Todo esse tempo é descontado da cota descrita em [Limites](limits.md#compute-budget).
 
-## Custo de uma chamada ao jogo
+## Custo de uma chamada ao jogo [#what-a-call-into-the-game-costs]
 
 O script é executado em uma sandbox própria. Cada acesso a um membro do Unity ou do CVR, inclusive a leitura de uma propriedade como `transform.position`, sai da sandbox. O jogo recebe uma cópia dos argumentos, verifica se o script tem acesso ao objeto, executa a chamada ao Unity e devolve uma cópia do resultado. Operações matemáticas com `Vector3`, `Quaternion` e `Mathf`, strings, coleções e LINQ sobre os dados do próprio script são processadas localmente, sem essa comunicação com o jogo.
 
 Scripts de props e avatares dispõem de até 50 ms por chamada e cerca de 50 ms por segundo. Scripts de mundos dispõem de 200 ms por chamada e cerca de 200 ms por segundo. Se um script consumir tempo mais rápido do que essa taxa, esgota a cota e passa a ter apenas 2 ms por chamada (ou 10 ms em mundos) até que a cota seja reposta.
 
-## Cache dos valores consultados
+## Cache dos valores consultados [#cache-what-you-fetched]
 
 Consultar uma propriedade do jogo toda vez que o valor é usado repete o custo da comunicação. Leia a propriedade uma vez em uma variável local e reutilize o valor.
 
-### Exemplo inadequado
+### Exemplo inadequado [#bad]
 
 ```csharp
 void Update()
@@ -28,7 +28,7 @@ void Update()
 }
 ```
 
-### Exemplo recomendado
+### Exemplo recomendado [#good]
 
 ```csharp
 void Update()
@@ -48,7 +48,7 @@ Mantenha os valores em cache pelo maior período em que ainda sejam válidos.
 
 Objetos do Unity mantidos em cache podem ser destruídos. Verifique-os com `== null` (ou `IsDestroyed()`) antes de usá-los e atualize as referências que podem mudar, como `Camera.main` quando o jogador alterna entre o modo desktop e VR.
 
-## Agrupamento de operações em uma chamada
+## Agrupamento de operações em uma chamada [#use-calls-that-do-more-at-once]
 
 Uma chamada que transmite todos os dados tem custo menor do que várias chamadas que se comunicam com o jogo separadamente.
 
@@ -59,7 +59,7 @@ Uma chamada que transmite todos os dados tem custo menor do que várias chamadas
 | Alterar `mesh.vertices[i]` em um loop (cada leitura de `mesh.vertices` copia o array inteiro) | Mantenha um `Vector3[]` ou `List<Vector3>` no script, faça as alterações nele e passe o resultado a `mesh.SetVertices(...)` uma vez. |
 | `renderer.material.SetFloat(...)` em vários renderizadores (cada acesso a `.material` cria uma cópia do material) | Mantenha um `MaterialPropertyBlock`, defina os valores e aplique-os com `renderer.SetPropertyBlock(block)`. |
 
-## Processamento dentro do script
+## Processamento dentro do script [#push-the-work-into-your-script]
 
 Cálculos, manipulação de strings, ordenação, análise de dados e operações LINQ sobre as coleções do próprio script são executados inteiramente no script. Leia os valores necessários uma vez, processe-os e grave o resultado de uma só vez.
 
@@ -83,7 +83,7 @@ transform.localPosition = new Vector3(
     transform.localPosition.z);
 ```
 
-## Alocações no código executado a cada quadro
+## Alocações no código executado a cada quadro [#keep-allocations-out-of-per-frame-code]
 
 Cada `new T[]`, concatenação ou interpolação de strings e chamada LINQ a `.ToArray()` aloca memória. O coletor de lixo é executado dentro do script, na mesma thread, e uma coleta grande pode fazer uma chamada ultrapassar o limite de tempo. A memória adicional ocupada pelo script não é devolvida enquanto o conteúdo permanece carregado.
 
@@ -106,13 +106,13 @@ void Update()
 }
 ```
 
-## Eventos processados a cada quadro
+## Eventos processados a cada quadro [#what-runs-every-frame-anyway]
 
 Enquanto um conteúdo tiver pelo menos um comportamento habilitado, o jogo o chama a cada quadro para executar `Update`, `PostUpdate`, `LateUpdate` e `PostLateUpdate`, e a cada passo da física para executar `FixedUpdate` e `PostFixedUpdate`. Cada chamada percorre todos os comportamentos habilitados no conteúdo, mesmo os que não definem o método correspondente. O custo por comportamento é baixo, mas se acumula quando há centenas deles. Desabilite os comportamentos (ou os objetos que os contêm) que não têm trabalho a fazer e concentre a lógica executada por quadro em poucos comportamentos.
 
 Os demais eventos só são executados nos comportamentos que os definem. É o caso dos eventos de colisão e de gatilho (as variantes Stay a cada passo da física enquanto houver contato), de `OnWillRenderObject` e `OnRenderObject` para cada câmera que renderiza o objeto, e dos eventos de jogadores e props. Mesmo um `OnTriggerStay` ou `OnCollisionStay` vazio é chamado a cada passo da física. Remova os métodos de evento que não são usados.
 
-## Momento da leitura dos dados
+## Momento da leitura dos dados [#sample-at-the-right-phase]
 
 | Fase | Finalidade |
 |-------|---------|
@@ -122,13 +122,13 @@ Os demais eventos só são executados nos comportamentos que os definem. É o ca
 
 Para ter uma noção da escala, 20 comportamentos simples com `Update` a 60 Hz e duas chamadas ao jogo cada um fazem 2.400 chamadas por segundo, um volume que o jogo suporta com folga. Já 200 comportamentos com `Update` e 20 chamadas cada um fazem 240.000 chamadas por segundo, com impacto mensurável.
 
-## Medição de desempenho
+## Medição de desempenho [#measuring]
 
 Como não há uma ferramenta de perfil de desempenho para scripts, use temporizadores. Ler `Time.realtimeSinceStartup` no início e no fim de um trecho de código custa uma chamada por leitura, um custo desprezível em relação ao que se mede. `System.Diagnostics.Stopwatch` também funciona dentro do script, sem realizar chamadas ao Unity. Use `Debug.Log` com moderação durante a medição, pois cada linha de log também exige uma chamada e o jogo precisa gravá-la em `Player.log`.
 
 Faça a medição no jogo com Build & Test, mantendo a opção Enable Debugging desativada no `CCKWasmProjectDescriptor`. O modo de teste do CCK no Unity sempre gera um módulo Debug, assim como a opção Enable Debugging. O módulo Debug não passa por otimização e registra informações adicionais em cada instrução para os relatórios de erros, por isso é mais lento do que o módulo enviado.
 
-## Exemplo prático
+## Exemplo prático [#worked-example]
 
 Este padrão vem das orientações da própria equipe do CVR.
 
@@ -149,6 +149,6 @@ private void OnWillRenderObject()
 
 São seis chamadas, enquanto a versão direta, com `transform.position = Camera.current.transform.position;` seguida da mesma linha para `rotation`, faz dez. A lógica também fica mais fácil de ler.
 
-## Tópicos relacionados
+## Tópicos relacionados [#related]
 
 [Limites](limits.md) descreve o limite de processamento e o que acontece quando uma chamada o ultrapassa, [Ciclo de vida em tempo de execução](runtime-lifecycle.md) mostra quando cada evento é executado e [Eventos](events.md) aborda os eventos de fim de fase e a ordem de execução.

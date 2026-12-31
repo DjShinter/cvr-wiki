@@ -8,7 +8,7 @@ sourceHash: "5145a39ff112"
 
 Unity Inspector에서 스크립트에 설정한 값은 빌드할 때 저장되며, 콘텐츠가 로드되면 게임에서 `Awake`가 실행되기 전에 해당 필드에 값을 복원합니다. 직렬화의 역할은 에디터에서 설정한 값을 게임으로 전달하는 데 한정됩니다. 스크립트 실행 중 변경된 값은 저장되지 않으며 로드할 때마다 Inspector 값으로 다시 시작합니다. 다음 방문까지 데이터를 보존하려면 월드 스크립트에서 [파일 저장소](file-storage.md)를 사용해 기록해야 합니다.
 
-## 직렬화 대상 필드
+## 직렬화 대상 필드 [#which-fields-are-included]
 
 | 필드 | 직렬화 여부 |
 | --- | --- |
@@ -58,7 +58,7 @@ public partial class FieldsDemo : WasmBehaviour
 }
 ```
 
-## 지원 타입
+## 지원 타입 [#supported-types]
 
 | 분류 | 타입 |
 | --- | --- |
@@ -72,13 +72,13 @@ public partial class FieldsDemo : WasmBehaviour
 
 다음 타입은 지원하지 않으며 해당 타입의 필드는 경고 없이 건너뜁니다. `decimal`, `Dictionary`와 그 밖의 컬렉션 타입, 배열이나 리스트를 요소로 갖는 배열 또는 리스트(`int[][]`, `List<int[]>`), 직접 작성한 제네릭 클래스, 인터페이스 타입의 필드가 이에 해당합니다. `UnityEvent<T>`는 컴파일 자체가 되지 않습니다.
 
-## 커스텀 클래스 및 구조체
+## 커스텀 클래스 및 구조체 [#your-own-classes-and-structs]
 
 클래스나 구조체에 `[System.Serializable]`과 `partial`을 지정합니다. Unity에서 해당 타입을 Inspector에 표시하려면 `[Serializable]`이 필요하며, 빌드 과정에서 저장에 필요한 코드를 `partial` 클래스 또는 구조체의 나머지 부분에 생성합니다. 클래스에 `[WasmSerialized]`를 붙여도 빌드에서 사용할 수 있지만 이 경우 Unity에서 필드를 표시하거나 저장하지 않으며, 구조체에는 이 특성을 붙일 수 없습니다.
 
 해당 타입의 모든 인스턴스 필드가 앞에서 설명한 직렬화 조건을 충족해야 합니다. 지원 타입의 공개 필드거나 `[SerializeField]`가 붙어 있어야 합니다. 비공개 보조 필드, `[NonSerialized]` 또는 `[NonWasmSerialized]`가 붙은 필드, 자동 구현 속성이 하나라도 있으면 타입 전체가 지원 대상에서 제외되며 이 타입을 사용하는 모든 필드는 경고 없이 건너뜁니다. 보조 상태는 스크립트 자체에 보관하거나 직렬화하지 않을 별도 타입에 보관합니다. 메서드, `static` 필드, `const` 필드는 있어도 됩니다.
 
-## 오브젝트 및 에셋 참조
+## 오브젝트 및 에셋 참조 [#references-to-objects-and-assets]
 
 참조 필드는 게임 내 오브젝트의 핸들을 보관합니다([WASM 스크립트 실행 방식](architecture.md#object-references-are-handles) 참고). 참조 대상에 따라 할 수 있는 작업이 달라집니다.
 
@@ -92,13 +92,13 @@ public partial class FieldsDemo : WasmBehaviour
 
 `AnimationCurve`와 `Gradient` 필드는 게임에 존재하는 복제본을 직접 참조하므로 `speedCurve.Evaluate(t)`는 게임으로 전달되는 호출입니다. 자주 계산한다면 결과를 캐시에 저장합니다.
 
-## UnityEvent 필드
+## UnityEvent 필드 [#unityevent-fields]
 
 `public UnityEvent` 필드는 컴파일되고 Inspector에 일반적인 이벤트 목록도 표시되지만 현재 CCK에서는 빌드할 때 여기에 추가한 리스너를 연결하지 않습니다. 어떤 리스너를 등록했든 필드에서 `Invoke()`를 호출해도 아무 동작도 하지 않으며 빌드와 게임 모두 경고를 표시하지 않습니다. 다른 스크립트를 참조하는 필드 등을 이용해 필요한 메서드를 스크립트에서 직접 호출합니다.
 
 반대로 UI 버튼이나 CVR Interactable에서 스크립트를 호출하는 경우에는 인수를 전달할 수 있습니다. 자세한 방법은 [Unity 이벤트에서 스크립트 호출](unity-events-rewiring.md)에 나와 있습니다.
 
-## 직렬화 전후의 코드 실행
+## 직렬화 전후의 코드 실행 [#running-code-around-serialization]
 
 직렬화 전후에 코드를 실행할 수 있는 이벤트가 두 가지 있습니다. `OnBeforeSerialize`는 빌드 중 Unity 에디터에서 값을 읽기 직전에 실행되므로 빌드 결과에 포함할 데이터를 계산할 수 있습니다. `OnAfterDeserialize`는 게임에서 값이 적용된 직후, `Awake` 전에 실행됩니다. `OnAfterDeserialize`에서 예외가 발생하면 모듈 전체가 중단되므로 코드를 단순하게 유지합니다.
 
@@ -126,11 +126,11 @@ public partial class BuildTimeTable : WasmBehaviour
 }
 ```
 
-## Inspector 특성
+## Inspector 특성 [#inspector-attributes]
 
 모듈에서 인식하는 Unity 특성은 필드에 붙일 수 있는 `[SerializeField]`, `[HideInInspector]`, `[Header]`, `[Space]`, `[Tooltip]`, `[Range]`, `[ColorUsage]`와 클래스에 붙일 수 있는 `[RequireComponent]`, `[DefaultExecutionOrder]`입니다(마지막 특성은 컴파일되지만 효과가 없습니다. [실행 순서](events.md#execution-order) 참고). `[TextArea]`, `[Min]`, `[ContextMenu]`, `[FormerlySerializedAs]` 같은 다른 Unity 특성은 Unity에서는 컴파일되지만 WASM 빌드에서는 `CS0246` 오류가 발생합니다. 에디터에서 사용해야 한다면 `#if !CVR_SCRIPTING_ENVIRONMENT` 조건 안에 넣습니다([WASM 스크립트 작성](authoring.md#compile-defines) 참고).
 
-## 저장되지 않는 데이터
+## 저장되지 않는 데이터 [#what-is-not-saved]
 
 | 데이터 | 동작 |
 | --- | --- |
@@ -140,6 +140,6 @@ public partial class BuildTimeTable : WasmBehaviour
 | `static` 필드 | 하나의 콘텐츠에 속한 모든 스크립트에서 공유하며 콘텐츠를 로드할 때마다 초기화됩니다. |
 | 지원하지 않는 타입의 필드 | 필드 초기화 코드에서 지정한 값이 들어 있습니다. |
 
-## 관련 문서
+## 관련 문서 [#related]
 
 [WASM 스크립트 작성](authoring.md)에는 스크립트를 작성할 때 이러한 특성을 어떻게 사용하는지, [스크립트 생명 주기](runtime-lifecycle.md)에는 값이 적용되는 시점, [이벤트](events.md)에는 전체 이벤트 목록이 나와 있습니다.

@@ -10,7 +10,7 @@ Skrypt propa działa na każdym kliencie, który wczytał propa i zezwala na wyk
 
 Wszystkie informacje na tej stronie sprawdzono w aktualnym buildzie gry (public-scripting z 2026-12-31, build 27800895) i CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86). Skrypty avatarów mają dostęp do tego samego zestawu wywołań co skrypty propów, lecz w obecnym buildzie gry nie mają właściciela. W avatarze niemal każde wywołanie Unity zgłasza więc wyjątek (działają tylko `Debug.Log*`, `Object.ToString` i `Object.GetHashCode`), a poza tym działają jedynie metody odczytu CVR, `Networking` i `WasmUtils.GetOwnerContext` (zob. [Zakres dostępu skryptu](/wasm/permissions/)).
 
-## Właściciel propa
+## Właściciel propa [#who-owns-a-prop]
 
 Metoda `WasmUtils.GetOwnerContext()` określa kontekst właściciela każdej kopii.
 
@@ -23,7 +23,7 @@ Każda kopia wykonuje `Start`, `Update` i pozostałe metody oraz może przesuwa�
 
 Gra ustala właściciela przy wczytaniu kopii i nie zmienia go podczas jej działania. Ma to znaczenie, gdy gracz, który przywołał propa, opuszcza instancję.
 
-## Wyjście gracza, który przywołał propa
+## Wyjście gracza, który przywołał propa [#when-the-spawner-leaves]
 
 Gra usuwa propy gracza po otrzymaniu polecenia od serwera. Jeśli prop pozostanie w instancji po wyjściu gracza, który go przywołał, pozostałe kopie nadal działają w kontekście `Other`. Żadna z nich nie przejmuje roli właściciela, kod wymagający tego kontekstu przestaje działać na każdym kliencie, a `GetSpawner()` zwraca obiekt gracza, który w porównaniu jest równy `null`. Kopie nadal otrzymują zdarzenie `OnPlayerLeft` dotyczące tego gracza. W jego obsłudze można zatrzymać działanie propa lub ukryć elementy sterujące, które przestały działać.
 
@@ -49,7 +49,7 @@ public partial class SpawnerLeft : WasmBehaviour
 }
 ```
 
-## API dostępne w propie
+## API dostępne w propie [#what-works-in-a-prop]
 
 Odczyt obejmuje metody odczytu właściwości i pozostałe metody, które nie zmieniają stanu. Działają na dowolnym obiekcie sceny z wyjątkiem prefabów jako zasobów projektu. Zapis obejmuje metody zapisu właściwości i metody zmieniające stan. Działają tylko na obiektach propa, do którego należy skrypt, a dla pozostałych obiektów zgłaszają wyjątek. Wywołanie oznaczone jako dostępne wyłącznie w świecie kompiluje się i wczytuje w propie, ale nie daje efektu. Zwraca `0`, `false`, pustą wartość albo obiekt różny od `null`, którego pierwsze użycie kończy się błędem. Samo wywołanie nie zgłasza wyjątku ani nie zostawia wpisu w logu. Oznaczenia poszczególnych składowych znajdują się na stronach typów w [Dokumentacji typów](/wasm/api/types/).
 
@@ -76,7 +76,7 @@ Przeciążenia przyjmujące promień również działają. Dostępna jest zarów
 
 Metody `Player.GetUserId()` nie ujęto w tabeli, ponieważ jej wynik zależy od świata. Zwraca rzeczywiste identyfikatory użytkowników dopiero po udzieleniu bieżącemu światu odpowiedniego uprawnienia, a w przeciwnym razie zwraca identyfikator złożony z samych zer.
 
-## Celowanie z widoku gracza
+## Celowanie z widoku gracza [#aim-from-the-players-view]
 
 W propach `Camera.main` zwraca główną kamerę gry, która odpowiada za widok lokalnego gracza. Gra ustala za jej pomocą kierunek własnego wskaźnika w trybie desktopowym. W tym trybie wektor kierunku na wprost kamery przechodzi przez celownik. Kamera znajduje się poza propem, więc skrypt może odczytać `transform.position` i `transform.forward`, lecz każda próba zapisu zgłasza wyjątek.
 
@@ -106,7 +106,7 @@ bool GetAim(out Vector3 origin, out Vector3 forward)
 }
 ```
 
-## Odczyt kliknięć w trybie desktopowym i w VR
+## Odczyt kliknięć w trybie desktopowym i w VR [#read-clicks-on-desktop-and-in-vr]
 
 W domyślnym układzie sterowania w trybie desktopowym lewy przycisk myszy uruchamia akcję Interact, a prawy akcję Grab. Sygnały trafiają do `CVRInput.InteractRight` i `CVRInput.GripRight` oraz bitów `CVRButton.InteractRight` i `CVRButton.GripRight`. W VR te same pola odzwierciedlają stan spustu i chwytu prawego kontrolera. Każdy skrypt, w tym skrypt propa, otrzymuje aktualne wartości `CVRInput` raz na klatkę sterowania.
 
@@ -122,7 +122,7 @@ bool rightDown = CVRInput.GetButtonDown(CVRButton.GripRight);
 
 `UnityEngine.Input.GetMouseButton` w propie nie daje efektu i zawsze zwraca `false`.
 
-## Rzutowanie promienia z propa
+## Rzutowanie promienia z propa [#raycasting-from-a-prop]
 
 Poniższy przykład łączy te mechanizmy. Sterowanie obsługuje wyłącznie kopia na kliencie gracza, który przywołał propa. Kierunek celowania wynika z widoku gracza, a skrypt sprawdza każde trafienie przed przejściem po hierarchii obiektów.
 
@@ -178,13 +178,13 @@ Sprawdzanie zakresu dostępu uwzględnia przypadki szczególne. W obecnym buildz
 
 Niektórzy twórcy propów zgłaszają błędy dostępu przy odwołaniach do transformacji graczy lub obiektów GameObject trafionych promieniem. W obecnym buildzie gry odczyt nie powoduje takiego błędu, więc w razie jego wystąpienia sprawdź, czy wywołanie dotyczyło zapisu. Obiekt zniszczony po trafieniu powoduje inny wyjątek, `NullReferenceException`.
 
-## Synchronizacja stanu i gracze dołączający później
+## Synchronizacja stanu i gracze dołączający później [#syncing-state-and-late-joiners]
 
 Wbudowana synchronizacja propów w grze działa niezależnie od komunikacji sieciowej skryptów i nie obciąża skryptu. Przed oparciem na niej synchronizacji ruchu wywołanego przez skrypt sprawdź jej działanie na dwóch klientach. Jeśli inni gracze muszą widzieć położenie propa, skrypt może również samodzielnie przesyłać pozycję przez `Networking`.
 
 Pozostałe dane ustalane przez skrypt (wybór, wynik, kolejność) pozostają na jednym kliencie do chwili wysłania przez `Networking.SendMessage`. Każdy przywołany prop ma własny limit ciągłego wysyłania 8 KB/s, chwilowy limit wysyłania 32 KB i kolejkę o pojemności 256 KB. Jego wiadomości trafiają wyłącznie do kopii tego konkretnego propa. Gra nie odtwarza wcześniejszych wiadomości, więc klient, który wczyta propa później, nie otrzyma żadnych przesłanych wcześniej danych. Dodaj w `Start` żądanie bieżącego stanu, które później wczytana kopia wyśle do gracza, który przywołał propa. W kopii u tego gracza obsłuż żądanie i odpowiedz nadawcy. Strona [Komunikacja sieciowa](networking.md#late-joiners) zawiera kompletny przykład propa, a [Rzut kością](/wasm/examples/prop/dice-roller/) pokazuje to samo w większym skrypcie.
 
-## Dlaczego wywołanie nie daje efektu i nie zgłasza błędu?
+## Dlaczego wywołanie nie daje efektu i nie zgłasza błędu? [#why-a-call-silently-does-nothing]
 
 Sprawdź prawdopodobne przyczyny w następującej kolejności.
 
@@ -196,13 +196,13 @@ Sprawdź prawdopodobne przyczyny w następującej kolejności.
 
 Przyczyny związane z budowaniem opisano na stronie [Rozwiązywanie problemów](/wasm/troubleshooting/).
 
-## Koszt obliczeń na klatkę
+## Koszt obliczeń na klatkę [#cost-per-frame]
 
 Skrypt propa otrzymuje od 2 do 50 ms na wywołanie z puli 500 ms uzupełnianej w tempie 50 ms na sekundę (zob. [Limity](/wasm/limits/)). Dostęp do każdej składowej Unity, w tym każdej właściwości `RaycastHit`, wymaga wywołania do gry, więc odczytaj `hit.point` raz do zmiennej lokalnej. `Physics.OverlapSphere`, `OverlapBox` i `OverlapCapsule` alokują nową tablicę przy każdym wywołaniu. Nie mają tu wariantów NonAlloc, więc w miarę możliwości wykonuj je w odmierzanych odstępach czasu zamiast w każdej klatce. Jeśli skrypt potrzebuje wielu trafień w jednej klatce, dostępne są `RaycastNonAlloc`, `SphereCastNonAlloc`, `BoxCastNonAlloc` i `CapsuleCastNonAlloc`.
 
 Zachowuj w pamięci podręcznej `Camera.main`, `LocalPlayer.PlayerObject` i punkt widoku, lecz odświeżaj wartości co sekundę lub dwie, ponieważ główna kamera może się zmienić przy przejściu gracza między trybem desktopowym a VR. Więcej szczegółów zawiera strona [Wydajność](/wasm/performance/).
 
-## Testowanie skryptu propa
+## Testowanie skryptu propa [#testing-a-prop-script]
 
 W trybie testowym CCK w edytorze każdy skrypt działa w kontekście właściciela. `GetOwnerContext()` zawsze zwraca tam `Self`, dlatego kod przeznaczony dla pozostałych kopii nigdy się nie wykonuje. Przetestuj te części w grze, korzystając z przesłanego propa i drugiego klienta na innym koncie w tej samej instancji. Konta muszą znajdować się na swoich listach znajomych lub drugie konto musi mieć ustawiony filtr Scripts dla propów na Show. Przy domyślnym filtrze klient nieznajomego nie ma bowiem kopii skryptu propa.
 
@@ -212,6 +212,6 @@ W trybie testowym CCK w edytorze każdy skrypt działa w kontekście właścicie
 
 Zapisz wynik `WasmUtils.GetOwnerContext()` w logu w metodzie `Start` z etykietą, aby w `Player.log` każdego klienta było widać kontekst danej kopii.
 
-## Powiązana dokumentacja
+## Powiązana dokumentacja [#related]
 
 Rozdział [Przykłady skryptów propów](/wasm/examples/prop/) pokazuje sprawdzone rozwiązania i przykłady błędów, [Wykaz powiązań](/wasm/api/bindings-surface/) pozwala wyszukać każdą składową, [Komunikacja sieciowa](networking.md) omawia wiadomości między kopiami, a [Tworzenie skryptów z pomocą AI](/wasm/ai-assisted-authoring/) zawiera wskazówki dla asystentów programowania.

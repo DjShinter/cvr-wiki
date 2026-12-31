@@ -8,7 +8,7 @@ sourceHash: "83fdd653a7cc"
 
 Met `CVR.LocalPlayer.CharacterController` is de beweging van de lokale speler aan te passen, bijvoorbeeld voor zones met lage zwaartekracht, springplatforms, snelheidsboosts, teleports en instellingen voor zwemmen en vliegen. Het is een statische klasse met 138 API-elementen die altijd betrekking hebben op de lokale speler van de client die de code uitvoert.
 
-## Beschikbaarheid en betrokken spelers
+## Beschikbaarheid en betrokken spelers [#where-it-works-and-whom-it-moves]
 
 Alle getters (`Get*`, `Is*`, `Was*`, `Has*`, en `ConstrainVectorToPlane` en `ConstrainDirectionToPlane`) werken in wereldscripts, propscripts en avatarscripts. Alle aanroepen die iets wijzigen (setters, krachten, teleports, `PauseGroundConstraint`, `Reset`) werken in wereldscripts en propscripts en leiden in de huidige spelbuild tot een uitzondering in avatarscripts.
 
@@ -16,7 +16,7 @@ De aanroepen wijzigen alleen de lokale speler. Wereldscripts draaien echter op e
 
 Wanneer de speler de wereld verlaat, roept het spel `Reset()` aan, zodat de aanpassingen niet doorwerken in de volgende wereld. Binnen de wereld blijven ze van kracht totdat een script ze terugzet, `Reset()` aanroept of een setter van `CVRWorld` wordt uitgevoerd (zie hieronder). Net als elders in Unity gelden meters voor afstanden, meters per seconde voor snelheden en seconden voor tijdsduren.
 
-## Bewegingsinstellingen van de wereld
+## Bewegingsinstellingen van de wereld [#the-worlds-movement-settings]
 
 De component `CVRWorld` van de wereld stelt enkele van dezelfde waarden in (zie [CVRWorld](/cck/components/cvr-world#advanced-settings-movement-and-gravity)). Als Advanced Settings aanstaat, bepaalt Base Movement Speed de loop-, zwem- en vliegsnelheid. Jump Height bepaalt de sprongimpuls, gelijk aan de vierkantswortel van 36 maal de hoogte. De standaardhoogte van 1 geeft een impuls van 6, en een hoogte van 2 ongeveer 8,5. Zonder Advanced Settings schrijft de component de waarden 2 en 6. Dat gebeurt bij het laden van de wereld en telkens wanneer een UnityEvent `ApplyMovementSettings` of een van de setters van `CVRWorld` aanroept, zoals `SetBaseMovementSpeed`, `SetJumpHeight` of `SetGravity`. De vier waarden die het script heeft ingesteld, worden daarbij overschreven.
 
@@ -24,7 +24,7 @@ De component `CVRWorld` van de wereld stelt enkele van dezelfde waarden in (zie 
 
 De snelheden zijn basissnelheden. Tijdens het sprinten vermenigvuldigt het spel de loop- en zwemsnelheid met de Sprint Multiplier van de wereld (standaard 2). Bij hurken en plat op de grond liggen gelden de factoren Crouch en Prone (0,5 en 0,3), behalve bij full-bodytracking. De factoren Strafe en In-Air Movement gelden bij zijwaarts bewegen en bewegen in de lucht. Het spel vermenigvuldigt de vliegsnelheid met Fly Multiplier (standaard 5, in VR alleen zolang de speler de springknop ingedrukt houdt, tenzij VR Fast Flight aanstaat) en tijdens sprinten nog eens met 2,5. Met de standaardfactoren kan een speler in desktopmodus door `SetMaxFlySpeed(10f)` met 50 m/s vliegen, of met 125 m/s tijdens het sprinten. Als de speler in de spelinstellingen Scale Movement Speed with Avatar Scale aanzet, vermenigvuldigt het spel alle snelheden bovendien met `LocalPlayer.GetPlaySpaceScale()`, begrensd tussen 0,05 en 1. Met een kleine avatar beweegt de speler daardoor langzamer.
 
-## Collider en grondcontact
+## Collider en grondcontact [#collider-and-ground]
 
 | Instelling | Lezen | Schrijven | Waarde na `Reset()` |
 | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ Met `void PauseGroundConstraint(float seconds = 0.1f)` kan de speler gedurende d
 | `bool IsConstrainedToPlane()`, `Vector3 GetPlaneConstraintNormal()` | De huidige begrenzing |
 | `Vector3 ConstrainVectorToPlane(Vector3 vector)`, `Vector3 ConstrainDirectionToPlane(Vector3 direction)` | Projecteert eigen vectoren op dat vlak |
 
-## Platforms en fysicaobjecten
+## Platforms en fysicaobjecten [#platforms-and-physics-objects]
 
 | Instelling | Lezen | Schrijven | Waarde na `Reset()` |
 | --- | --- | --- | --- |
@@ -69,7 +69,7 @@ Met `void PauseGroundConstraint(float seconds = 0.1f)` kan de speler gedurende d
 
 Met `void IgnoreCollision(Collider collider, bool ignore)` kan de speler door een bepaalde collider heen bewegen of er weer mee botsen.
 
-## Snelheden en wrijving
+## Snelheden en wrijving [#speeds-and-friction]
 
 | Instelling | Lezen | Schrijven | Waarde na `Reset()` |
 | --- | --- | --- | --- |
@@ -98,7 +98,7 @@ Met `void IgnoreCollision(Collider collider, bool ignore)` kan de speler door ee
 
 De huidige beweging is uit te lezen met `float GetSpeed()`, `float GetForwardSpeed()`, `float GetSidewaysSpeed()` en `float GetFallingTime()`.
 
-## Springen
+## Springen [#jumping]
 
 | Instelling | Lezen | Schrijven | Waarde na `Reset()` |
 | --- | --- | --- | --- |
@@ -111,7 +111,7 @@ De huidige beweging is uit te lezen met `float GetSpeed()`, `float GetForwardSpe
 
 `float GetJumpInputHoldTime()`, `float GetJumpForceTimeRemaining()` en `int GetJumpCurrentCount()` geven informatie over de huidige sprong. Roep voor een dubbele sprong `SetJumpMaxCount(2)` aan.
 
-## Krachten en snelheidsvector
+## Krachten en snelheidsvector [#forces-and-velocity]
 
 ```csharp
 public static void ClearAccumulatedForces();
@@ -145,7 +145,7 @@ public partial class JumpPad : WasmBehaviour
 }
 ```
 
-## Positie, rotatie en teleports
+## Positie, rotatie en teleports [#position-rotation-and-teleport]
 
 ```csharp
 public static void TeleportTo(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity);
@@ -171,7 +171,7 @@ public static void SignalDiscontinuity();
 
 `TeleportTo`, `MoveTo` en `OffsetBy` weigeren een doel op meer dan 50.000 m van de oorsprong van de wereld of een doel dat geen getal is. Het spel verplaatst de speler dan niet en schrijft `Attempted to teleport further than the maximum allowed bounds.` of `Attempted to move player further than the maximum allowed bounds.` naar het logbestand.
 
-## Zwaartekracht en bewegingsblokkade
+## Zwaartekracht en bewegingsblokkade [#gravity-and-immobilize]
 
 ```csharp
 public static bool HasOverrideGravity();
@@ -190,7 +190,7 @@ public static void Reset();
 
 `Reset()` schrijft de waarden uit de bovenstaande tabellen, wist de aangepaste zwaartekracht en de vlakbegrenzing en geeft de gedeelde bewegingsblokkade van scripts vrij. De bewegingscapsule en de botsingslagen blijven ongewijzigd.
 
-## Voorbeeld
+## Voorbeeld [#example]
 
 Deze zone met lage zwaartekracht bestaat uit een wereldscript op een triggercollider. Het past de sprong en zwaartekracht aan op de eigen client van elke speler die de zone betreedt en herstelt de waarden wanneer de speler de zone verlaat.
 
@@ -228,6 +228,6 @@ public partial class LowGravityZone : WasmBehaviour
 
 Test de zone met Build & Test. Een via Build & Test gestarte wereld draait in een lokale testinstantie met één speler. Upload de wereld en neem vanaf een tweede client deel aan dezelfde instantie om te controleren of de aanpassingen voor de tweede speler pas gelden zodra die zelf de zone betreedt.
 
-## Verwante onderwerpen
+## Verwante onderwerpen [#related]
 
 De [CVR-API](cvr-bindings.md#localplayer) behandelt de overige API-elementen van `LocalPlayer`, waaronder `Respawn()`. [CVR-invoer](cvr-input.md) beschrijft hoe beweging via invoer is aan te sturen zonder de controller rechtstreeks te gebruiken. De triggergebeurtenissen staan bij [Gebeurtenissen](../events.md).

@@ -8,7 +8,7 @@ sourceHash: "cafdcfa439c0"
 
 Dette er seks kodebiter i UdonSharp som mange møter når de begynner å skrive verdensskript for VRChat. Hver kodebit vises sammen med porteringen til CVR WASM og en forklaring på endringene.
 
-## 1. Roterende kube
+## 1. Roterende kube [#1-spinning-cube]
 
 Kuben roterer 90° per sekund rundt Y-aksen. Dette er den enkleste porteringen, siden bare basisklassen endres. Originalen i UdonSharp ser slik ut.
 
@@ -44,7 +44,7 @@ Bytt fra `UdonSharpBehaviour` til `WasmBehaviour` og deklarer klassen som `parti
 
 Kildekode: [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs).
 
-## 2. Innstillinger for spillerbevegelse
+## 2. Innstillinger for spillerbevegelse [#2-player-settings]
 
 Dette eksemplet kan nå porteres med svært få endringer. Verdensskript i VRChat bruker `SetJumpImpulse`, `SetWalkSpeed`, `SetRunSpeed` og `SetGravityStrength` på `VRCPlayerApi`. CVR gir tilgang til den lokale spillerkontrolleren gjennom `LocalPlayer.CharacterController`, med metodene `SetJumpImpulse`, `SetMaxWalkSpeed` og `SetOverrideGravity`. Det finnes ingen egen metode for å angi løpefart. Porteringen tilbakestiller dessuten kontrolleren i `OnDestroy`. Til sammenligning ser kallene i UdonSharp slik ut.
 
@@ -74,7 +74,7 @@ void Start()
 
 Kildekode: [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs).
 
-## 3. Deaktivering av objekt ved klikk
+## 3. Deaktivering av objekt ved klikk [#3-interact]
 
 Når spilleren klikker på et GameObject, deaktiveres det. I UdonSharp ser koden slik ut.
 
@@ -102,7 +102,7 @@ CVR har ingen overstyring av `Interact()`. Legg til en `CVRInteractable` fra CCK
 
 Kildekode: [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs).
 
-## 4. Teleportering av spiller
+## 4. Teleportering av spiller [#4-teleport-player]
 
 Et klikk teleporterer den lokale spilleren til målet som en Transform-komponent angir. I UdonSharp ser koden slik ut.
 
@@ -137,7 +137,7 @@ public void OnInteracted()
 
 Kildekode: [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs).
 
-## 5. Spillerliste
+## 5. Spillerliste [#5-get-players]
 
 Eksemplet lister opp alle i instansen. I UdonSharp ser koden slik ut.
 
@@ -175,7 +175,7 @@ Bruk `Player.GetRemotePlayers()` hvis du vil hente alle unntatt den lokale spill
 
 Kildekode: [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs).
 
-## 6. Kommunikasjon mellom skriptkomponenter
+## 6. Kommunikasjon mellom skriptkomponenter [#6-cross-behaviour-communication]
 
 Udon-eksemplet viser fire fremgangsmåter for å lese et felt på en annen skriptkomponent, kalle metoden dens, sende til alle og sende til eieren (i CVR velger skriptet selv hvem som har styringsrett). I WASM blir de to første vanlig C#, mens nettverksmeldingene fortsatt må sendes eksplisitt.
 
@@ -192,6 +192,6 @@ Det trengs mer kode enn i Udon-versjonen. Modulen har som standard ingen refleks
 
 Kildekode: [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs).
 
-## Testing av kodebitene
+## Testing av kodebitene [#testing-the-snippets]
 
 Hver kodebit er et verdensskript. Legg skriptet til på et GameObject i en testverden, koble til `CVR Interactable` eller feltene det trenger, og bruk Build & Test i CCKs byggepanel. Eksemplene med roterende kube, spillerinnstillinger, deaktivering og teleportering viser virkningen med en gang, mens eksemplet med spillerlisten skriver til spilloggen ([Spillogger](/logs/)). Nettverksdelen av eksemplet på kommunikasjon mellom skriptkomponenter krever en ekstra klient i samme instans. Last opp verdenen for å teste dette eksemplet.
