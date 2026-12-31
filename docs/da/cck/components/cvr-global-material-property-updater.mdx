@@ -1,12 +1,12 @@
 ---
 title: "CVR Global Material Property Updater"
-description: "Skriver en shaderegenskab på et delt materialeasset, så ændringen gælder for alle renderere, der deler materialet."
+description: "Skriver en shaderegenskab på et delt materialeasset, så ændringen slår igennem på alle renderere, der bruger materialet."
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater (Assembly-CSharp.dll)"
-sourceHash: "aed41ab65de7"
+sourceHash: "66256bfe29d0"
 ---
 
-CVR Global Material Property Updater skriver en enkelt shaderegenskab på selve materialeassetet, så alle renderere, der deler materialet, bruger den nye værdi. Styr værdien med en animation eller med handlingen Set Property i en [CVR Interactable](cvr-interactable).
+Komponenten ændrer én shaderegenskab på selve materialeassetet frem for på den enkelte renderers materialeinstans. Alle renderere, der deler materialet, får dermed den nye værdi. Styr egenskaben med en animation eller handlingen Set Property i en [CVR Interactable](cvr-interactable).
 
 <Badge text="Tilladt på props og i verdener" variant="success" />
 
@@ -14,41 +14,39 @@ CVR Global Material Property Updater skriver en enkelt shaderegenskab på selve 
 
 | Navn | Type | Standardværdi | Beskrivelse |
 |------|------|---------------|-------------|
-| `material` | `Material` | ingen | Materialeassetet, som komponenten skal ændre. Står feltet tomt under kørsel, fjerner komponenten sig selv i `Start`. Feltet kan ikke animeres. |
-| `propertyName` | `string` | tom | Navnet på den shaderegenskab, der skal ændres, f.eks. `_EmissionStrength`. Feltet kan ikke animeres. |
-| `propertyType` | `PropertyType` | `paramFloat` | Vælger den metode, komponenten bruger til at skrive værdien. Feltet kan ikke animeres. |
-| `intValueAnimatable` | `int` | | Felt til at animere værdien for `paramInt`. |
-| `floatValueAnimatable` | `float` | | Felt til at animere værdien for `paramFloat`. |
-| `vector4ValueAnimatable` | `Vector4` | | Felt til at animere værdien for `paramVector4`. |
-| `integerValueAnimatable` | `int` | | Felt til at animere værdien for `paramInteger`. |
+| `material` | `Material` | ingen | Materialet, der skal ændres. Hvis feltet er tomt ved start, fjerner komponenten sig selv. Feltet kan ikke animeres. |
+| `propertyName` | `string` | tom | Shaderegenskabens navn, f.eks. `_EmissionStrength`. Feltet kan ikke animeres. |
+| `propertyType` | `PropertyType` | `paramFloat` | Valg af skrivemetode. Feltet kan ikke animeres. |
+| `intValueAnimatable` | `int` | | Animeret værdi for `paramInt`. |
+| `floatValueAnimatable` | `float` | | Animeret værdi for `paramFloat`. |
+| `vector4ValueAnimatable` | `Vector4` | | Animeret værdi for `paramVector4`. |
+| `integerValueAnimatable` | `int` | | Animeret værdi for `paramInteger`. |
 
-Når der ikke optages en animation, kopierer `OnValidate` materialets aktuelle egenskabsværdi til det felt i editoren, som kan animere egenskaben. På den måde viser Inspector den værdi, materialet allerede har.
+I editoren udfylder Inspector det relevante animationsfelt med materialets aktuelle egenskabsværdi, undtagen når du optager en animation. Feltets udgangspunkt er derfor den værdi, materialet allerede har.
 
 :::tip[Shaderegenskabens navn]
-Åbn shaderens kildekode, eller vælg shaderassetet i Unity. De fleste shadere deklarerer deres egenskaber øverst i blokken `Properties`.
+Åbn shaderens kildekode, eller vælg shaderassetet i Unity. I de fleste shadere står egenskabsdeklarationerne øverst i blokken `Properties`.
 :::
 
 ### PropertyType [#propertytype]
 
 | Værdi | Skrivemetode | Bemærkninger |
-|-------|--------|--------------|
-| `paramInt` | `Material.SetInt` | Understøttes af hensyn til ældre indhold. Unity gemmer shaderegenskaber af typen `Int` som flydende kommatal, så nyere indhold bruger `paramFloat` til dem. |
+|-------|-------------|--------------|
+| `paramInt` | `Material.SetInt` | Ældre metode, som bevares af hensyn til eksisterende indhold. Unitys shaderegenskaber af typen `Int` er i praksis flydende kommatal, så nyere indhold bruger `paramFloat` til dem. |
 | `paramFloat` | `Material.SetFloat` | Standardvalget. |
-| `paramVector4` | `Material.SetVector` | Skriver også farveværdier. |
-| `paramInteger` | `Material.SetInteger` | Skriver værdier til egentlige heltalsegenskaber (`Integer` i shaderen). |
+| `paramVector4` | `Material.SetVector` | Bruges også til farver. |
+| `paramInteger` | `Material.SetInteger` | Egentlige heltalsegenskaber (`Integer` i shaderen). |
 
 ## Opdatering af materialet [#behaviour]
 
-I `Start` slår komponenten egenskabens id op og skriver materialets aktuelle værdi én gang. Når en animation derefter opdaterer komponenten (`OnDidApplyAnimationProperties`), vælger komponenten ud fra `propertyType`, hvilket animationsfelt den skal læse værdien fra, og skriver den til materialet.
+Ved start læser komponenten kun materialets aktuelle værdi. Den anvender ikke tallene i animationsfelterne, så materialet beholder sin værdi ved indlæsning. Materialet ændres første gang, en animation styrer komponenten med en anden værdi, eller handlingen Set Property i en [CVR Interactable](cvr-interactable) angiver en anden værdi. Når en animation derefter ændrer komponenten, skrives værdien fra det animationsfelt, der svarer til `propertyType`, til materialet.
 
-Handlingen Set Property i en [CVR Interactable](cvr-interactable) går i stedet via de ikke-serialiserede skrivemetoder `intValue`, `floatValue`, `vector4Value` eller `integerValue`. Kun den metode, der svarer til `propertyType`, har virkning, og handlingen viser ikke felterne `*Animatable`.
+Handlingen Set Property i en [CVR Interactable](cvr-interactable) skriver i stedet til egenskaben `intValue`, `floatValue`, `vector4Value` eller `integerValue`. Kun den egenskab, der svarer til `propertyType`, har virkning. Felterne `*Animatable` er skjult for handlingen.
 
-Komponenten skriver kun værdier, der adskiller sig fra den senest skrevne værdi. Den sammenligner flydende kommatal med `Mathf.Approximately`. Ændringen sker direkte i materialeassetet `material`, så renderere med deres egen materialeinstans beholder deres værdi. En renderer kan f.eks. have fået sin egen instans, fordi kode har læst `Renderer.material`.
+Komponenten skriver kun en værdi, hvis den adskiller sig fra den sidst skrevne værdi. Flydende kommatal, der er næsten ens, regnes for ens. Hver spillers klient anvender ændringen selv, så brug en synkroniseret kilde, hvis alle skal se den. Skrivningen sker direkte til assetet `material`, så en renderer med sin egen materialeinstans, f.eks. fordi noget har tilgået `Renderer.material`, ikke deler materialet og derfor ikke ændres.
+
+Hvert eksemplar af en prop får sin egen kopi af `material` ved indlæsning, og de renderere i eksemplaret, der bruger materialet, skifter til kopien. Komponenten ændrer derfor kun sit eget eksemplar af proppen. I en verden skriver den til selve materialet, så alle renderere i verdenen, der bruger materialet, ændres.
 
 ## Relaterede sider [#related]
 
 Se [CVR Global Shader Updater](cvr-global-shader-updater), [CVR Material Driver](cvr-material-driver) og [CVR Texture Property Parser](cvr-texture-property-parser).
-
-## Kilde [#source]
-
-Typen `ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` findes i `Assembly-CSharp.dll`.

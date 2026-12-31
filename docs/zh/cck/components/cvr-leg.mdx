@@ -1,80 +1,74 @@
 ---
 title: "CVR Leg"
-description: "通过 Final IK 实现程序化迈步，利用射线检测确定落脚点，让脚部贴合地面，并为关联刚体提供支撑力。"
+description: "由 Final IK 驱动的程序化步行腿部组件，通过射线检测确定落脚点，使脚部与地面对齐，并为关联刚体提供支撑力。"
 tags: [cck, components, ik, locomotion]
 source: "ABI.CCK.Components.CVRLeg (Assembly-CSharp.dll)"
-sourceHash: "1f3e1aeccb43"
+sourceHash: "a15e101fa79a"
 ---
 
-CVR Leg 用于为生物或步行机械制作程序化步态。组件用 Final IK 解算腿部骨骼链，通过射线检测确定落脚点，在身体离落脚点过远时迈步，还可通过 [CVR Movement Driver](cvr-movement-driver) 为刚体提供支撑力。
+CVR Leg 用于为生物和步行机械制作程序化步态。它通过 Final IK 解算骨骼链，利用射线检测确定落脚点，并在身体离落脚点过远时迈步，还可以通过 [CVR Movement Driver](cvr-movement-driver) 支撑刚体。
 
 <Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
 ## 基本设置字段 [#setup-fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `Segments` | `List<Transform>` | 空 | 按髋部至脚部的顺序排列的 IK 骨骼链，组件会在 `Awake` 中将其交给 `CCDIK` 解算器。 |
-| `HasFoot` | `bool` | `false` | 启用后将骨骼链末端视为脚部，并在 IK 解算后使脚部与地面对齐。 |
-| `FootThickness` | `float` | `0` | IK 目标从射线命中点沿脚部自身向上轴抬高的距离。 |
-| `layerMask` | `LayerMask` | 无 | 迈步和支撑力计算所用的射线检测范围，以层为单位指定。射线会略过触发器碰撞体。 |
-| `LinkedRigidBody` | `Rigidbody` | 无 | 组件读取此刚体的速度，据此预测下一步的落脚点。 |
+|---|---|---|---|
+| `Segments` | `List<Transform>` | 空 | 从髋部到脚部依次排列的 IK 骨骼链。腿部组件启动时，游戏会据此创建 Final IK 的 `CCDIK` 解算器。 |
+| `HasFoot` | `bool` | `false` | 将最后一节骨骼视为脚部，并在 IK 解算后使其与地面对齐。 |
+| `FootThickness` | `float` | `0` | 使 IK 目标从射线命中点沿脚部自身的向上轴抬高。 |
+| `layerMask` | `LayerMask` | 无 | 指定迈步和支撑力计算所用的射线可以命中哪些层。射线会忽略触发器碰撞体。 |
+| `LinkedRigidBody` | `Rigidbody` | 无 | 用于根据速度提前确定落脚点的刚体。 |
 
 ## 迈步字段 [#stepping-fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `LegForce` | `float` | `10000` | 腿部着地且未在迈步时，可对受驱动刚体施加的最大向上作用力。 |
-| `StepAreaOffset` | `Vector3` | `Vector3.down` | 从腿根指向静止时落脚点的局部偏移，同时用于确定射线方向，其长度决定身体的离地高度。 |
-| `StepAreaRadius` | `float` | `0.5` | 脚相对静止落脚点的允许偏离距离，超出即开始迈下一步。 |
-| `StepSpeed` | `float` | `5` | 单步进度每秒增加的量，数值越大，完成一步所需的时间越短。 |
-| `StepHeight` | `float` | `0.25` | 迈步时脚部抬升的峰值高度，以米为单位。 |
-| `YOffset` | `AnimationCurve` | 见说明 | 控制迈步弧线的曲线。组件会在 `Awake` 中用 `(0,0) (0.5,1) (1,0)` 覆盖该曲线，因此序列化的值不生效。 |
-| `minDelay` | `float` | `0.2` | 同一条腿连续两次迈步的最短间隔，以秒为单位。 |
+|---|---|---|---|
+| `LegForce` | `float` | `10000` | 腿部着地且未在迈步时，施加给受驱动刚体的最大向上作用力。 |
+| `StepAreaOffset` | `Vector3` | `Vector3.down` | 从腿根到静止落脚点的局部偏移，同时也是射线方向，其长度决定身体的离地高度。 |
+| `StepAreaRadius` | `float` | `0.5` | 开始下一次迈步前，脚部允许偏离静止落脚点的距离。 |
+| `StepSpeed` | `float` | `5` | 每秒推进的迈步进度，数值越大，迈步越快。 |
+| `StepHeight` | `float` | `0.25` | 迈步时抬脚的峰值高度，单位为米。 |
+| `YOffset` | `AnimationCurve` | 见说明 | 迈步弧线。腿部组件启动时，游戏总会将该曲线替换为 `(0,0) (0.5,1) (1,0)`，因此自行设置的曲线无效果。 |
+| `minDelay` | `float` | `0.2` | 同一条腿连续两次迈步的最短间隔，单位为秒。 |
 | `footRotationSpeed` | `float` | `10` | 脚部朝地面法线方向转动的速度。 |
-| `SpeedCompensationFactor` | `float` | `0.1` | 预测下一步落脚点时使用的 `LinkedRigidBody` 速度缩放系数。 |
-| `BipedalMode` | `bool` | `false` | 要让双足步态更紧凑，可启用此模式。脚与新的地面命中点相距超过 `StepAreaRadius` 的 25% 时也会迈步。 |
+| `SpeedCompensationFactor` | `float` | `0.1` | 确定下一步落脚点时，`LinkedRigidBody` 速度的缩放系数。 |
+| `BipedalMode` | `bool` | `false` | 在脚部与新的地面命中点相距超过 `StepAreaRadius` 的 25% 时也会迈步，使双足步态更加紧凑。 |
 
 ## 协调字段 [#coordination-fields]
 
 | 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `OppositSide` | `CVRLeg` | 对侧腿。对侧腿迈步期间，当前腿不会迈出下一步。 |
-| `NeighbourA` | `CVRLeg` | 第一条相邻腿。当前腿同样会等这条相邻腿迈完再迈步。 |
-| `NeighbourB` | `CVRLeg` | 第二条相邻腿，也需等它迈完，当前腿才会迈步。 |
+|---|---|---|
+| `OppositSide` | `CVRLeg` | 对侧腿正在迈步时，当前腿不会开始迈步。 |
+| `NeighbourA` | `CVRLeg` | 第一条相邻腿，当前腿同样需要等其完成迈步。 |
+| `NeighbourB` | `CVRLeg` | 第二条相邻腿，规则相同。 |
 
 ## 外部目标字段 [#external-target-fields]
 
 | 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `useTargetLocation` | `bool` | 启用后停止自动迈步，改为跟随 `inputTargetLocation`。 |
-| `inputTargetLocation` | `Transform` | 启用 `useTargetLocation` 后跟随的 IK 目标，可指定由动画控制的 Transform 等。 |
-| `outputTargetLocation` | `Transform` | 自动模式下，组件在每次物理更新时将此 Transform 移到当前 IK 目标所在位置，可用来让特效跟随脚部。 |
+|---|---|---|
+| `useTargetLocation` | `bool` | 停止自动迈步，改为跟随 `inputTargetLocation`。 |
+| `inputTargetLocation` | `Transform` | 启用 `useTargetLocation` 时使用的 IK 目标，例如由动画控制的 Transform。 |
+| `outputTargetLocation` | `Transform` | 自动模式下，每个物理步都会将此 Transform 移到当前 IK 目标处，可用于让特效跟随脚部。 |
 
 ## 运行方式 [#behaviour]
 
-组件在每次 `FixedUpdate` 中从腿根发射射线，方向为 `StepAreaOffset` 与按系数缩放后的速度之和，最远可达偏移长度的四倍。如果当前脚部目标偏离预期落脚点超过 `StepAreaRadius`，组件就会让腿朝射线命中点迈步。若当前腿或关联腿仍在迈步，或距当前腿上一次迈步不足 `minDelay`，则暂缓迈步。
+每个物理步中，腿部组件都会从腿根发射射线，方向为 `StepAreaOffset` 与按系数缩放后的速度之和，射线最远可达偏移长度的四倍。当当前脚部目标偏离预期落脚点超过 `StepAreaRadius` 时，腿便会朝射线命中点迈步。如果当前腿已在迈步、距上一次迈步不足 `minDelay`，或关联腿仍在迈步，则暂缓迈步。
 
-迈步时，组件在前后两个落脚点之间对目标位置做线性插值，再叠加 `YOffset` 乘以 `StepHeight` 得出的抬脚高度，使脚沿弧线移动。若启用了 `HasFoot`，组件还会在 IK 解算后让脚部转向平滑处理后的地面法线。
+迈步期间，组件在前后两个落脚点之间对目标位置做线性插值，并叠加 `YOffset` 乘以 `StepHeight` 得出的弧线高度。启用 `HasFoot` 后，脚部会在 IK 解算之后朝平滑处理过的地面法线方向转动。
 
-[CVR Movement Driver](cvr-movement-driver) 会为所管理的每条腿调用 `ApplyForce`。腿着地且未在迈步时，组件通过 PID 控制器向刚体施加不超过 `LegForce` 的向上作用力，使射线命中距离趋近 `StepAreaOffset` 的长度。
+道具使用 [CVR Movement Driver](cvr-movement-driver) 时，由该组件驱动且着地而未在迈步的每条腿都会对身体施加最多为 `LegForce` 的向上作用力，使身体的离地高度趋向 `StepAreaOffset` 的长度。
 
-[CVR Parameter Stream](cvr-parameter-stream) 可从其上级对象中的腿部组件读取 `LegIsOnGround`。
+[CVR Parameter Stream](cvr-parameter-stream) 可将同一 GameObject 或其父级对象上腿部组件的着地状态作为参数流输出，使 Animator 能够响应迈步。每个客户端都会独立驱动本端的腿部副本，因此各玩家看到的迈步时机可能略有差异。
 
-## 方法 [#methods]
+## UnityEvent 调用 [#unity-event-calls]
 
 | 成员 | 说明 |
-| --- | --- |
-| `isStepping` | 表示当前是否正在迈步。 |
-| `IsFootOnGround()` | 在迈步完成、脚已踩实地面后返回真值。 |
-| `SetUseTargetLocation(bool)` | 用于切换 `useTargetLocation`，可通过 UnityEvent 等途径调用。 |
-| `ApplyForce(Rigidbody)` | 由 CVR Movement Driver 调用，为刚体施加支撑力。 |
-| `UpdateIK(Vector3)` | 在每次 `FixedUpdate` 中调用，处理迈步逻辑。 |
+|---|---|
+| `SetUseTargetLocation(bool)` | 切换 `useTargetLocation` 的状态，例如通过 UI 开关或 [CVR Interactable](cvr-interactable) 的 Method Call 调用。 |
+
+UnityEvent 也可用于启用和停用腿部组件。测试时若要查看各步的落脚目标，可在游戏设置中打开实验性的辅助标记功能，并启用 Leg 类型。
 
 ## 相关组件 [#related]
 
-相关组件包括 [CVR Movement Driver](cvr-movement-driver)、[CVR Parameter Stream](cvr-parameter-stream)、[CVR IK Angle Limit](cvr-ik-angle-limit) 和 [CVR IK Hinge Limit](cvr-ik-hinge-limit)。
-
-## 来源 [#source]
-
-组件类型 `ABI.CCK.Components.CVRLeg` 位于 `Assembly-CSharp.dll`。
+参见 [CVR Movement Driver](cvr-movement-driver)、[CVR Parameter Stream](cvr-parameter-stream)、[CVR IK Angle Limit](cvr-ik-angle-limit) 和 [CVR IK Hinge Limit](cvr-ik-hinge-limit)。

@@ -1,44 +1,54 @@
 ---
-title: "Przełączanie akcesoriów avatara"
-description: "Dwa sposoby przełączania akcesoriów avatara w obecnym buildzie gry to przełącznik w Advanced Settings i mocowany do avatara prop ze skryptem, który przechodzi kolejno przez akcesoria i synchronizuje wybór u wszystkich graczy."
+title: "Avatar: przełącznik akcesoriów"
+description: "Dwa sposoby przełączania akcesoriów avatara w obecnym buildzie gry: przełącznik Advanced Settings bez skryptu oraz prop mocowany do avatara ze skryptem, który zmienia akcesoria po kolei i synchronizuje stan u oglądających uruchamiających ten skrypt."
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
-sourceHash: "50a9e356ae9d"
+sourceHash: "c1fd3da0fdae"
 ---
 
-W obecnym buildzie gry skrypt na samym avatarze nie może zmieniać widoczności obiektów, dlatego przykład pokazuje dwa działające sposoby przełączania akcesoriów. W wariancie bez kodu widoczność akcesorium zmienia przełącznik w sekcji Advanced Settings komponentu `CVR Avatar`, a jego stan synchronizuje gra. W wariancie ze skryptem akcesoria należą do propa mocowanego do avatara, a gracz, który przywołał prop, wybiera kolejne akcesoria przyciskiem sprintu. Skrypt rozsyła wybór w trybie `Reliable`, a jeśli kopia propa wczyta się u innego gracza później, sama poprosi klienta gracza, który przywołał prop, o bieżący stan.
+Przykład pokazuje, jak pokazywać i ukrywać akcesoria avatara (czapki, okulary, ogon). Skrypt umieszczony na samym avatarze nie może tego robić w obecnym buildzie gry, dlatego strona omawia dwa działające rozwiązania. Pierwsze wykorzystuje przełącznik Advanced Settings na avatarze i nie wymaga żadnego kodu. Drugie polega na zamocowaniu do avatara propa, którego skrypt przełącza kolejne akcesoria przyciskiem sprintu i synchronizuje stan u oglądających, którzy uruchamiają ten skrypt.
 
 ## Ograniczenia skryptu na avatarze [#why-the-script-is-not-on-the-avatar]
 
-W obecnym buildzie gry przełączanie akcesoriów przez skrypt na avatarze uniemożliwiają trzy ograniczenia, z których każde wystarczyłoby samo w sobie.
+W obecnym buildzie gry przełączanie akcesoriów za pomocą skryptu avatara uniemożliwiają trzy ograniczenia. Każde z nich z osobna wystarcza, aby skrypt nie zadziałał.
 
-Po pierwsze, obiekt główny avatara nie otrzymuje kontekstu właściciela, więc każda składowa, która sprawdza dostęp, zgłasza wyjątek `WasmAccessDeniedException`. Dotyczy to między innymi `GameObject.SetActive`, `Renderer.enabled` i `transform`, przez co skrypt nie może zmieniać nawet obiektów podrzędnych tego avatara.
+Po pierwsze, każde wywołanie odczytujące lub modyfikujące obiekt Unity ze skryptu avatara kończy się niepowodzeniem, nawet w przypadku jego własnych obiektów podrzędnych. `GameObject.SetActive`, `Renderer.enabled` i `transform` zgłaszają wyjątki, których komunikaty wyjaśniają przyczynę, na przykład `requires Self scope, the target object is ExternalContent.` przy zapisie lub `requires Any owner context, this script runs as None.` przy odczycie.
 
-Po drugie, `WasmUtils.GetOwnerContext()` zwraca `None` u wszystkich klientów, więc tą metodą nie da się ustalić, czy lokalny gracz korzysta z danego avatara. Można to sprawdzić, porównując `Avatar.GetCurrentAvatar().GetWearer()` z `LocalPlayer.PlayerObject`, ponieważ żadne z tych wywołań nie sprawdza dostępu.
+Po drugie, `WasmUtils.GetOwnerContext()` zwraca `None` na każdym kliencie, więc nie pozwala odróżnić gracza korzystającego z avatara od oglądającego. Działa natomiast porównanie `Avatar.GetCurrentAvatar().GetWearer()` z `LocalPlayer.PlayerObject`.
 
-Po trzecie, wiadomości od gracza korzystającego z avatara nie docierają do pozostałych kopii tego avatara. Każda maszyna wirtualna otrzymuje identyfikator sieciowy na podstawie nazwy obiektu głównego. U pozostałych klientów nadrzędny wobec avatara obiekt gracza nosi nazwę zgodną z identyfikatorem użytkownika, a u gracza korzystającego z avatara obiekt ten nazywa się `_PLAYERLOCAL`. W efekcie jego kopia avatara ma inny identyfikator sieciowy niż pozostałe. Partie wiadomości wysłane z tej kopii zawierają jej identyfikator, więc inni klienci je odrzucają albo przekazują do skryptu na własnym avatarze odbiorcy, jeśli taki skrypt istnieje. Zdalne kopie tego samego avatara mają wspólny identyfikator, więc nadal mogą wymieniać wiadomości między sobą.
+Po trzecie, wiadomości sieciowe między kopią avatara u gracza korzystającego z niego a kopiami u wszystkich pozostałych graczy nie docierają w żadnym kierunku. Kopie u dwóch oglądających mogą się komunikować ze sobą, ale gracz korzystający z avatara, który powinien decydować o wyborze akcesorium, nie może uczestniczyć w tej komunikacji.
 
-Wykaz wszystkich wywołań działających w skryptach avatara zawiera strona [Przykłady dla avatarów](index.md#current-state-on-402-preview3-wasm44).
+Strona [Przykłady dla avatarów](index.md#what-runs-on-an-avatar-today) wymienia wywołania nadal dostępne skryptom avatarów.
 
-## Przełącznik w Advanced Settings bez skryptu [#without-a-script-advanced-settings-toggle]
+## Przełącznik Advanced Settings bez skryptu [#without-a-script-advanced-settings-toggle]
 
-Jeśli chodzi wyłącznie o zmianę widoczności, wystarczy przełącznik w Advanced Settings. Można w ten sposób obsłużyć dowolną liczbę akcesoriów bez pisania kodu.
+To rozwiązanie sprawdza się przy samym pokazywaniu i ukrywaniu obiektów. Działa z dowolną liczbą akcesoriów, nie wymaga kodu i działa również na domyślnej gałęzi gry.
 
-Zaznacz obiekt główny avatara i otwórz komponent `CVR Avatar`. Rozwiń sekcję **Advanced Settings**, dodaj pozycję typu **Toggle** i nadaj jej nazwę, na przykład `Hat`. Jeśli kapelusz ma być początkowo ukryty, pozostaw opcję **Default Value** wyłączoną. W sekcji **Autogeneration Options** dodaj kapelusz do listy **GameObject Targets**. Powtórz te czynności dla każdego akcesorium i kliknij **Create Controller**, aby CCK zapisał warstwy i parametry komponentu Animator.
+1. Wybierz obiekt główny avatara i otwórz komponent `CVR Avatar`.
+2. Rozwiń Advanced Settings i dodaj wpis. Ustaw typ Toggle, nadaj mu nazwę, na przykład `Hat`, i pozostaw Default Value wyłączone, jeśli czapka ma być początkowo ukryta.
+3. W sekcji Autogeneration Options dodaj czapkę do GameObject Targets.
+4. Powtórz czynność dla każdego akcesorium, a następnie naciśnij Create Controller, aby CCK utworzył warstwy i parametry komponentu Animator.
 
-W grze przełącznik pojawia się w sekcji Advanced Settings avatara w menu Quick Menu. Gra synchronizuje jego parametr, dzięki czemu ten sam stan widzą również gracze, którzy dołączą później. Jeśli w danej chwili ma być widoczne tylko jedno akcesorium, użyj pozycji typu **Dropdown** z osobną opcją dla każdego akcesorium.
+W grze przełącznik pojawia się w Advanced Settings avatara w menu Quick Menu. Gra synchronizuje parametr, więc wszyscy oglądający widzą ten sam stan, w tym gracze dołączający później. Jeśli w danym momencie ma być widoczne tylko jedno akcesorium, użyj wpisu Dropdown z osobną opcją dla każdego akcesorium.
 
 ## Skrypt na propie mocowanym do avatara [#with-a-script-a-wearable-accessory-prop]
 
-Skrypt sprawdza się, gdy potrzebna jest dodatkowa logika, na przykład przechodzenie przez akcesoria po naciśnięciu przycisku, zmiana po upływie określonego czasu albo reakcja na innych graczy. Prop otrzymuje kontekst właściciela `Self` u gracza, który go przywołał, i `Other` u pozostałych. Metoda `SetActive` działa na obiektach podrzędnych propa u każdego klienta, a wszystkie kopie propa mają wspólny identyfikator sieciowy.
+Skrypt przydaje się, gdy potrzebna jest dodatkowa logika, na przykład zmiana akcesorium przyciskiem, timerem lub w reakcji na innych graczy. Prop umożliwia wszystkie operacje niedostępne tu na avatarze. `WasmUtils.GetOwnerContext()` zwraca `Self` na kliencie gracza, który przywołał prop, i `Other` u wszystkich pozostałych. `SetActive` działa na własnych obiektach podrzędnych propa na każdym kliencie, a każda kopia tego samego przywołanego propa odbiera wiadomości wysyłane przez pozostałe kopie.
 
-### Konfiguracja sceny i hierarchia propa [#scene-setup-prop-hierarchy]
+Wybrane akcesorium widzą tylko oglądający, u których filtr zawartości Scripts zezwala na uruchomienie skryptu propa. Przy domyślnym ustawieniu filtra są to gracz, który przywołał prop, i jego znajomi. Pozostali nie mają kopii skryptu i widzą prop w stanie z momentu budowania, ze wszystkimi akcesoriami nieaktywnymi. Jeśli akcesorium ma być widoczne także dla osób spoza listy znajomych, użyj opisanego wyżej przełącznika Advanced Settings.
 
-Utwórz pusty obiekt główny z komponentem `CVR Spawnable` i umieść pod nim akcesoria, na przykład kapelusze, okulary i ogon. Przy przesyłaniu propa pozostaw je nieaktywne, ponieważ skrypt sam włączy akcesorium wskazane przez bieżący indeks. Dodaj do obiektu głównego komponent `CVR Attachment`, w polu **Attachment Type** wybierz Bone, a w polu **Bone Type** wybierz Head albo inną kość, do której mają być mocowane akcesoria. Dodaj także kolider i komponent `CVR Pickup Object`, aby można było chwycić prop i upuścić go przy wybranej kości. Na koniec dodaj do obiektu głównego komponent `AccessoryToggle` i uzupełnij `accessories[]`.
+### Konfiguracja sceny (prop) [#scene-setup-prop]
 
-Po przywołaniu chwyć prop i przytrzymaj go przy wybranej kości, aby się do niej przymocował. Od tej chwili prop będzie podążał za avatarem na każdym kliencie.
+1. Utwórz pusty obiekt GameObject jako obiekt główny propa i dodaj komponent `CVR Spawnable`.
+2. Umieść akcesoria pod nim jako obiekty podrzędne i pozostaw je nieaktywne. Skrypt włącza wybrane akcesorium.
+3. Dodaj `CVR Attachment` do obiektu głównego. Ustaw Attachment Type na Bone, Bone Type na Head (lub kość, do której mają być mocowane akcesoria) i niewielką wartość Max Attachment Distance, aby prop mocował się tylko po przytrzymaniu go przy danej kości.
+4. Dodaj kolider i `CVR Pickup Object` do obiektu głównego, aby można było go chwycić.
+5. Dodaj `CVR Interactable` z akcją dla wyzwalacza `OnPickupDrop`, której operacja Method Call wywołuje `CVRAttachment.Attach`, oraz akcją dla `OnPickupGrab`, która wywołuje `CVRAttachment.DeAttach`. Pola opisano na stronie [CVR Attachment](/cck/components/cvr-attachment).
+6. Dodaj do obiektu głównego komponent `AccessoryToggle` i przeciągnij akcesoria do `Accessories`. `Active Index` określa akcesorium widoczne po przywołaniu propa. Wartość `-1` oznacza brak akcesorium.
 
-### Fragment kodu odpowiedzialny za przełączanie [#code-highlights]
+Po przywołaniu propa chwyć go, przytrzymaj przy głowie i puść. Od tej chwili podąża za avatarem na każdym kliencie.
+
+### Najważniejsze fragmenty kodu [#code-highlights]
 
 ```csharp
 void Update()
@@ -70,35 +80,47 @@ private void HandleMessage(Player sender, Span<byte> message)
 
 ### Wykrywanie naciśnięcia przycisku w skrypcie [#why-the-press-is-detected-by-hand]
 
-W obecnym module CCK obie metody, `WasPressedThisFrame` i `WasReleasedThisFrame`, zwracają prawdę zarówno przy naciśnięciu, jak i przy zwolnieniu przycisku. Użycie którejkolwiek z nich oznaczałoby więc dwa przełączenia po jednym naciśnięciu. Skrypt zapisuje w `_wasDown` stan z poprzedniej klatki i na tej podstawie reaguje tylko w klatce, w której wykryje wciśnięcie. Szczegóły opisano w [uwagach do CVR Input](/wasm/api/cvr-input/#caveats-in-module-0086).
+`CVRInput.GetButtonDown` zwraca prawdę przez cały czas przytrzymywania przycisku, podczas gdy `Input.GetButtonDown` z Unity zwraca ją tylko w klatce naciśnięcia. W obecnym module CCK zarówno `CVRInput.WasPressedThisFrame`, jak i `WasReleasedThisFrame` zwracają prawdę przy każdej zmianie stanu przycisku, przy naciśnięciu i ponownie przy zwolnieniu, więc jedno krótkie naciśnięcie przełączyłoby akcesorium dwa razy. Skrypt przechowuje stan z poprzedniej klatki w `_wasDown` i reaguje tylko w klatce naciśnięcia. Wyrażenie `CVRInput.GetButtonDown(CVRButton.Sprint) && !CVRInput.WasButtonDown(CVRButton.Sprint)` pozwala uzyskać ten sam efekt bez dodatkowego pola. Więcej szczegółów zawiera opis [ograniczeń CVR Input](/wasm/api/cvr-input/#caveats-in-module-0086).
 
-### Odczyt sterowania na kliencie przywołującym prop [#why-only-the-spawner-reads-input]
+### Odczyt sterowania przez klienta przywołującego prop [#why-only-the-spawner-reads-input]
 
-W każdej maszynie wirtualnej `CVRInput` udostępnia sygnały sterowania lokalnego gracza, więc kopia propa u innego gracza odczytuje naciśnięcie przycisku sprintu właśnie przez niego. Metoda `Update` kontynuuje działanie tylko przy kontekście właściciela `Self`, który występuje wyłącznie na kliencie gracza przywołującego prop. Dzięki temu tylko ten gracz może przełączać akcesoria.
+`CVRInput` zawsze zawiera sygnały sterowania gracza na danym kliencie, więc naciśnięcie sprintu u oglądającego odpowiada naciśnięciu przycisku przez oglądającego. `Update` kończy działanie przedwcześnie na wszystkich klientach poza klientem gracza, który przywołał prop, dzięki czemu tylko ten gracz steruje akcesoriami.
 
-### Sprawdzanie nadawcy wiadomości [#why-verify-the-sender]
+### Weryfikacja nadawcy [#why-verify-the-sender]
 
-Wiadomość `MSG_SET_INDEX` może wysłać każdy klient, ale każda kopia propa przyjmuje ją wyłącznie od gracza wskazanego przez `Prop.GetCurrentProp().GetSpawner()`. Dzięki temu pozostali gracze nie mogą zmieniać akcesoriów.
+Każdy klient może wysłać `MSG_SET_INDEX`. Każda kopia przyjmuje tę wiadomość tylko od gracza zwracanego przez `Prop.GetCurrentProp().GetSpawner()`, co uniemożliwia innym graczom zmianę akcesoriów.
 
-### Synchronizacja stanu na żądanie [#why-viewers-ask-for-the-state]
+### Synchronizacja stanu na żądanie oglądających [#why-viewers-ask-for-the-state]
 
-U gracza, który dołącza później, kopia propa wczytuje się już po rozesłaniu ostatniej aktualizacji i jej nie otrzymuje. Gotowość do odbioru sygnalizuje sama kopia, wysyłając żądanie `MSG_REQUEST` z metody `Start` do gracza, który przywołał prop. Odpowiedź trafia wyłącznie do gracza, który wysłał żądanie. Gdy żądanie dociera do adresata, maszyna wirtualna nadawcy jest już gotowa odebrać odpowiedź.
+Oglądający, który dołącza później, wczytuje prop po ostatnim rozesłaniu stanu i nie otrzymuje tej wiadomości. Zamiast zgadywać, kiedy jego kopia będzie gotowa, kopia ta wysyła `MSG_REQUEST` do gracza, który przywołał prop, z metody `Start`. Gracz odpowiada tylko osobie, która wysłała żądanie. Ponieważ wiadomość wychodzi z kopii oglądającego, może dotrzeć dopiero wtedy, gdy kopia już działa i może odebrać odpowiedź.
+
+## Testowanie [#test-it]
+
+Build & Test w obecnym buildzie gry nie przywołuje propów (ChilloutVR wyświetla komunikat "Loading local test prop", po którym nic się nie pojawia), więc prześlij prop. Przywołanie i zamocowanie go na lokalnym kliencie wystarcza, aby sprawdzić, czy przycisk sprintu przełącza akcesoria po kolei. Aby sprawdzić synchronizację, dołącz do instancji z drugim klientem (innym graczem lub drugim kontem), a na pierwszym przywołaj i zamocuj prop. Drugi gracz musi być znajomym gracza, który przywołał prop, lub mieć filtr Scripts dla propów ustawiony na Show, aby jego klient uruchomił skrypt.
+
+1. Naciśnij sprint na kliencie gracza, który przywołał prop. Akcesorium zmienia się na obu klientach.
+2. Naciśnij sprint na drugim kliencie. Nic się nie zmienia, ponieważ liczy się tylko sterowanie gracza, który przywołał prop.
+3. Opuść instancję na drugim kliencie i dołącz ponownie. Jego kopia prosi o aktualny stan akcesorium i wyświetla je.
+
+Jeśli nic się nie dzieje, otwórz log gry (patrz [Logi gry](/logs/)) i poszukaj wyjątków zgłaszanych przez skrypt.
 
 ## Wskazówki i częste błędy [#tips-and-common-mistakes]
 
-Odczytaj kontekst właściciela raz w `Start` i uzależnij od niego obsługę sterowania. Wysyłaj wiadomości w trybie `Reliable`, ponieważ brak aktualizacji wyglądu łatwo zauważyć, a ponowne wysłanie wiadomości kosztuje niewiele. Sprawdzaj nadawcę każdej wiadomości `MSG_SET_INDEX`, a przed użyciem indeksu ogranicz go do dozwolonego zakresu. Atrybut `[WasmSerialized]` w polu `activeIndex` pozwala skryptowi zacząć od akcesorium wskazanego w panelu Inspector. Metodę `Cycle` oznaczono atrybutem `[ExternallyVisible]`, dzięki czemu może ją też wywołać komponent `CVR Interactable` lub przycisk interfejsu propa, choć wywołanie odniesie skutek wyłącznie u gracza, który przywołał prop.
+Odczytaj kontekst właściciela raz, w `Start`, i uzależnij od niego reakcję na sterowanie. Wysyłaj wiadomości w trybie `Reliable`, ponieważ utrata aktualizacji wyglądu jest łatwa do zauważenia, a koszt ponownego wysłania wiadomości jest niewielki. Weryfikuj nadawcę każdej wiadomości `MSG_SET_INDEX` i ogranicz indeks do dozwolonego zakresu przed jego użyciem. Atrybut `[WasmSerialized]` na `activeIndex` przenosi do gry początkowy wybór akcesorium z panelu Inspector. Metoda `Cycle` ma atrybut `[ExternallyVisible]`, więc może ją też wywołać `CVR Interactable` lub przycisk interfejsu na propie, choć skutek ma wyłącznie wywołanie przez gracza, który przywołał prop.
 
-W obecnym buildzie gry pozostaw skrypt na propie, ponieważ na obiekcie głównym avatara `SetActive` zgłasza wyjątek, sprawdzanie kontekstu właściciela nigdy nie daje wyniku pozytywnego, a wiadomości gracza korzystającego z avatara są odrzucane. Sprawdzanie zakresu blokuje też przełączanie obiektów spoza hierarchii propa. Ogranicz częstotliwość wysyłania wiadomości na wzór przykładu, w którym skrypt wysyła je wyłącznie z `Cycle` lub w odpowiedzi na żądanie, nigdy przy każdym wywołaniu `Update`. Unikaj `Debug.Log` w często wykonywanych fragmentach kodu, ponieważ każdy wpis w logu wymaga wywołania hosta.
+W obecnym buildzie gry nie przenoś skryptu na obiekt główny avatara. `SetActive` zgłasza wyjątek, sprawdzenie właściciela nigdy się nie powodzi, a wiadomości gracza korzystającego z avatara nie docierają do nikogo. Przełączanie obiektów poza propem również się nie powiedzie, ponieważ skrypt propa może zmieniać tylko obiekty w obrębie własnego propa. Ogranicz częstotliwość wysyłania wiadomości (skrypt wysyła je tylko z `Cycle` i w odpowiedzi na żądanie, nigdy w każdym `Update`) oraz unikaj `Debug.Log` w kodzie wykonywanym w każdej klatce.
 
 ## Walidator [#validator]
 
-Wklej skrypt do [walidatora](../../validator.mdx) i wybierz kontekst **Prop**, ponieważ skrypt nie korzysta z funkcji dostępnych wyłącznie w światach. Po przełączeniu na kontekst **Avatar** walidator zgłosi, że `GameObject.SetActive` powoduje wyjątek. To właśnie dlatego skrypt należy do propa.
+Wklej skrypt do [walidatora](../../validator.mdx) i wybierz kontekst Prop. Skrypt nie zawiera wywołań dostępnych tylko w światach. Po zmianie kontekstu na Avatar walidator wskazuje, że `GameObject.SetActive` zgłasza wyjątek. Z tego powodu skrypt znajduje się na propie.
 
 ## Rozbudowa przykładu [#extending-it]
 
-Aby obsłużyć stroje z własnymi nazwami, zastąp `int activeIndex` numerem stroju przypisanym do grupy obiektów podrzędnych. Do przełączania gestem odczytuj `CVRInput.GripLeft` i `CVRInput.GripRight`, po czym wywołaj `Cycle` po wykryciu wybranej kombinacji chwytów. Jeśli każdemu akcesorium ma towarzyszyć osobny dźwięk, odtwórz go jednokrotnie z komponentu `AudioSource` na obiekcie podrzędnym w metodzie `Apply`.
+Aby obsłużyć nazwane stroje, zastąp `int activeIndex` numerem stroju przypisanym do grup obiektów podrzędnych. Aby przełączać akcesoria gestem, odczytaj `CVRInput.GripLeft` i `CVRInput.GripRight` i wywołaj `Cycle` po wykryciu wybranej kombinacji. Aby przypisać dźwięk do każdego akcesorium, odtwórz jednorazowy dźwięk z podrzędnego komponentu `AudioSource` w `Apply`.
 
 ## Pełny kod źródłowy [#full-source]
+
+Skrypt jest przeznaczony do propa. Można go również pobrać z [/assets/examples/avatar/AccessoryToggle.cs](/assets/examples/avatar/AccessoryToggle.cs).
 
 ```csharp
 using System;
@@ -213,4 +235,4 @@ public partial class AccessoryToggle : WasmBehaviour
 
 ## Powiązane strony [#related]
 
-[Przykłady dla avatarów](/wasm/examples/avatar/) zawierają wykaz wywołań dostępnych obecnie w skryptach avatara, a poradnik [Pisanie skryptów dla propów](/wasm/prop-scripting/) omawia sterowanie i własność propów. Przykład [Rzut kostką](/wasm/examples/prop/dice-roller/) wykorzystuje ten sam mechanizm synchronizacji na żądanie. Zasady odczytu i zapisu sygnałów sterowania opisuje strona [CVR Input](../../api/cvr-input.md), a model dostępu omawiają [Uprawnienia](../../permissions.md).
+Strona [Przykłady dla avatarów](/wasm/examples/avatar/) wymienia wywołania dostępne obecnie w skryptach avatarów, a [Pisanie skryptów dla propów](/wasm/prop-scripting/) opisuje sterowanie i własność propów. Przykład [Rzut kostką](/wasm/examples/prop/dice-roller/) korzysta z tej samej synchronizacji na żądanie. Zasady odczytu i zapisu sterowania opisano na stronie [CVR Input](../../api/cvr-input.md), a model dostępu na stronie [Uprawnienia](../../permissions.md).

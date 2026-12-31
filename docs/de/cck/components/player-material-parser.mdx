@@ -1,16 +1,16 @@
 ---
 title: "Player Material Parser"
-description: "Der veraltete Player Material Parser übergab Spielerpositionen an ein Material. Inzwischen stellt das Spiel sie als globale Shader-Arrays bereit."
+description: "Veraltete Komponente zur Übergabe von Spielerpositionen an ein Material. Inzwischen stellt das Spiel diese Positionen als globale Shader-Arrays bereit."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "9a4d637b5d05"
+sourceHash: "58b49890cce2"
 ---
 
-Der Player Material Parser ist veraltet und im Spiel ohne Funktion. Während die CCK-Klasse noch ein Zielmaterial und die Namen der Eigenschaften enthält, ist `PlayerMaterialParser` im Spiel eine leere Klasse. Shader beziehen die Spielerpositionen inzwischen über globale Shader-Eigenschaften.
+Der Player Material Parser ist veraltet und im Spiel ohne Funktion. Die Spielerpositionen lassen sich inzwischen direkt in jedem Shader aus globalen Shader-Arrays auslesen, sodass die Komponente dafür nicht mehr benötigt wird.
 
 <Badge text="Freigegeben für Avatare, Props und Welten" variant="success" /> <Badge text="Veraltet" variant="caution" />
 
-## Felder (CCK) [#fields-cck]
+## Felder (CCK)
 
 | Name | Typ | Standardwert |
 |------|-----|--------------|
@@ -24,13 +24,13 @@ Der Player Material Parser ist veraltet und im Spiel ohne Funktion. Während die
 | `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
 | `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
 
-## Status im CCK und im Spiel [#behaviour]
+## Verhalten
 
-Im CCK kennzeichnet `[CVRComponent(ComponentStatus.Deprecated)]` die Klasse als veraltet, während `[AddComponentMenu("/")]` sie im Menü ausblendet. Die Klasse enthält im Spiel weder Felder noch Logik und bleibt nur auf der Positivliste, damit sich ältere Inhalte weiterhin laden lassen.
+Das CCK kennzeichnet die Komponente als veraltet und blendet sie im Menü Add Component aus. Sie bleibt lediglich freigegeben, damit sich ältere Inhalte weiterhin laden lassen. Unabhängig von den Feldwerten schreibt das Spiel keine Daten in `targetMaterial`.
 
-## Globale Shader-Eigenschaften als Ersatz [#replacement]
+## Globale Shader-Arrays als Ersatz
 
-Anstelle der Komponente stellt das Spiel globale `Vector4`-Arrays mit jeweils 255 Einträgen bereit, die sich aus jedem Shader auslesen lassen.
+Das Spiel setzt die folgenden globalen `Vector4`-Arrays mit jeweils 255 Einträgen in jedem Frame. Sie lassen sich von jedem Shader auf einem Avatar, einem Prop oder in einer Welt auslesen. Dazu werden die Arrays im Shader deklariert, ohne sie in die Materialeigenschaften aufzunehmen.
 
 ```hlsl
 float4 _CVR_PlayerRootPositions[255];
@@ -43,10 +43,37 @@ float4 _CVR_PlayerLeftFootPositions[255];
 float4 _CVR_PlayerRightFootPositions[255];
 ```
 
-Bei der Portierung älterer Shader müssen die Eigenschaftsnamen um das Präfix `_CVR_` ergänzt werden, das in den früheren Standardnamen noch fehlte.
+Bei der Portierung älterer Shader ist das Präfix `_CVR_` zu beachten, das in den früheren Standardnamen der Eigenschaften fehlte.
 
-Eintrag `0` gehört zum lokalen Spieler und enthält die tatsächlichen Knochenpositionen. Bei anderen Spielern sind die XYZ-Werte der Einträge für Brust, Hände und Füße null. In den Handeinträgen bleibt der Gestenwert in `w` erhalten. Ist der Avatar eines anderen Spielers sichtbar, ergibt sich die Kopfposition aus der Position des Wurzelobjekts, entlang seiner eigenen Hochachse um die übertragene Augenhöhe verschoben. Die Hüftposition stammt aus der über das Netzwerk übertragenen Pose. Hat das Spiel den Avatar deaktiviert, bleibt nur sein Wurzeleintrag erhalten. Kopf- und Hüftposition sind dann null, sodass ein Shader beim Auslesen der Gliedmaßen anderer Spieler den Ursprung erhält. Vor 2026.4.0 stammten die Einträge anderer Spieler von den gerenderten Knochen.
+Die Positionen beziehen sich auf das Weltkoordinatensystem. Die `w`-Komponenten enthalten zusätzliche Daten.
 
-## Quelle [#source]
+| Array | `w` |
+|---|---|
+| `_CVR_PlayerRootPositions` | Höhe des Avatars des Spielers. |
+| `_CVR_PlayerLeftHandPositions`, `_CVR_PlayerRightHandPositions` | Geste der jeweiligen Hand. Der Wert entspricht den Animator-Parametern `GestureLeft` und `GestureRight` (siehe [Handgesten](/avatars/hand-gestures)). |
+| Übrige Arrays | `0`. |
 
-Die beteiligten Typen sind `ABI.CCK.Components.PlayerMaterialParser` und `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` in `Assembly-CSharp.dll`.
+Eintrag `0` gehört immer zum lokalen Spieler. Die folgenden Einträge enthalten die anderen Spieler der Instanz, soweit der Platz ausreicht. Alle Einträge nach dem letzten Spieler sind null, sodass eine Schleife beim ersten vollständig mit null belegten Wurzeleintrag enden kann. Die Reihenfolge entspricht der Spielerliste des Spiels und ändert sich beim Beitritt oder Verlassen eines Spielers. Ein Index eignet sich daher nicht dazu, denselben Spieler über längere Zeit zu verfolgen.
+
+Der Eintrag des lokalen Spielers enthält bei einem Humanoid-Avatar die tatsächlichen Knochenpositionen. Bei einem Generic-Avatar wird nur die Position des Wurzelobjekts eingetragen, wobei die Handeinträge weiterhin den Gestenwert in `w` enthalten. Für andere Spieler werden keine tatsächlichen Knochenpositionen übertragen. Bei ihren Einträgen für Brust, Hände und Füße sind die XYZ-Werte null (die Handeinträge behalten den Gestenwert in `w`). Bei einem angezeigten Avatar eines anderen Spielers ergibt sich die Kopfposition aus der Position des Wurzelobjekts, verschoben entlang dessen eigener Hochachse um die über das Netzwerk übertragene Augenhöhe. Die Hüftposition stammt aus der übertragenen Pose statt vom gerenderten Hüftknochen. Hat das Spiel einen Avatar eines anderen Spielers deaktiviert, bleibt nur dessen Wurzeleintrag erhalten. Kopf- und Hüftposition sind null, sodass ein Shader beim Auslesen der Gliedmaßen anderer Spieler den Koordinatenursprung erhält. Vor 2026.4.0 stammten die Einträge anderer Spieler von den gerenderten Knochen.
+
+Die folgende Hilfsfunktion liefert den Abstand von einem Punkt zum Wurzelobjekt des nächstgelegenen Spielers.
+
+```hlsl
+float4 _CVR_PlayerRootPositions[255];
+
+float NearestPlayerDistance(float3 worldPos)
+{
+    float nearest = 1e6;
+    for (int i = 0; i < 255; i++)
+    {
+        float4 root = _CVR_PlayerRootPositions[i];
+        if (all(root == 0))
+            break;          // no more players
+        nearest = min(nearest, distance(worldPos, root.xyz));
+    }
+    return nearest;
+}
+```
+
+Bei Spielern, die benutzerdefinierte Shader auf Avataren oder Props über ihren Inhaltsfilter ausblenden, wird ein Replacement Shader eingesetzt. Solche Effekte auf Avataren oder Props sind für diese Spieler daher nicht sichtbar.

@@ -1,47 +1,43 @@
 ---
 title: "CVR Asset Info"
-description: "Powiązanie avatara, świata lub propa z identyfikatorem GUID, po którym serwer rozpoznaje, który rekord zaktualizować przy przesyłaniu zawartości."
+description: "Komponent przypisujący avatarom, światom i propom identyfikator GUID, po którym serwer rozpoznaje rekord aktualizowany przy przesyłaniu zawartości."
 source: "ABI.CCK.Components.CVRAssetInfo (Assembly-CSharp.dll)"
-sourceHash: "eca4433a7cc7"
+sourceHash: "174d9f9cb794"
 ---
 
-Komponent CVR Asset Info przechowuje identyfikator GUID (`objectId`) używany przy przesyłaniu avatara, świata lub propa, a także wersje Unity i CCK, w których zbudowano zasób. CCK dodaje komponent automatycznie, więc ręczna obsługa jest potrzebna tylko podczas przypisywania, odłączania lub kopiowania identyfikatora.
+CVR Asset Info przechowuje identyfikator GUID (`objectId`) używany przy przesyłaniu avatara, świata lub propa oraz wersje Unity i CCK użyte do zbudowania zawartości. CCK dodaje komponent automatycznie. Ręczna obsługa jest potrzebna wyłącznie przy przypisywaniu, odłączaniu lub kopiowaniu identyfikatora GUID.
 
 <Badge text="Dozwolone w avatarach, propach i światach" variant="success" /> <Badge text="Przestarzały" variant="caution" />
 
-Choć CCK oznacza klasę jako przestarzałą atrybutem `[CVRComponent(ComponentStatus.Deprecated)]` i ukrywa komponent w menu Add Component, `CVRAvatar`, `CVRWorld` oraz `CVRSpawnable` nadal dodają go do obiektu GameObject, na którym się znajdują, i ustawiają pole `type`. Na jednym obiekcie GameObject może znajdować się tylko jeden komponent CVR Asset Info (`[DisallowMultipleComponent]`). Kod źródłowy nie wskazuje zamiennika.
+CCK oznacza komponent jako przestarzały i ukrywa go w menu Add Component, ale nadal jest on wymagany. CVR Avatar, CVR World i CVR Spawnable dodają go do swojego obiektu GameObject i ustawiają jego typ. Na jednym obiekcie GameObject może znajdować się tylko jeden taki komponent.
 
-## Pola [#fields]
+## Pola
 
 | Nazwa | Typ | Opis |
-|-------|-----|------|
-| `type` | `AssetType` | `Avatar` (1), `World` (2) lub `Spawnable` (3). W edytorze metody `Reset` i `OnValidate` ustalają typ na podstawie deskryptora znajdującego się na tym samym obiekcie GameObject. |
-| `objectId` | `string` | Identyfikator GUID zasobu, po którym serwer rozpoznaje rekord do zaktualizowania podczas przesyłania zawartości. Gra zachowuje atrybut `FormerlySerializedAs("guid")` na potrzeby starszych zasobów. |
-| `unityVersion` | `string` | Ukryte pole, które w edytorze przyjmuje wartość `Application.unityVersion`. |
-| `cckVersion` | `string` | Ukryte pole, w którym CCK zapisuje w edytorze wersję informacji o zasobie. |
+|------|------|-------------|
+| `type` | `AssetType` | `Avatar` (1), `World` (2) lub `Spawnable` (3). CCK ustala typ na podstawie komponentu CVR Avatar, CVR World lub CVR Spawnable na tym samym obiekcie GameObject. |
+| `objectId` | `string` | Identyfikator GUID zasobu. Serwer rozpoznaje po nim rekord, który ma zaktualizować przy przesyłaniu zawartości. Starsze zasoby, które przechowywały go pod nazwą `guid`, nadal się wczytują. |
+| `unityVersion` | `string` | Ukryte pole. Wersja Unity użyta do zbudowania zawartości. |
+| `cckVersion` | `string` | Ukryte pole. Wersja CCK użyta do zbudowania zawartości. |
 | `randomNum` | `string` | Ukryte pole dostępne tylko w CCK. |
-| `localEditorIdentifier` | `string` | Identyfikator generowany lokalnie, dzięki któremu panel budowania rozpoznaje tę samą zawartość po wczytaniu sceny. Pole dostępne tylko w edytorze. |
+| `localEditorIdentifier` | `string` | Tylko w edytorze. Identyfikator generowany lokalnie, dzięki któremu panel budowania rozpoznaje tę samą zawartość po ponownym wczytaniu sceny. |
 
-W grze metoda `GetVersion()` interpretuje `cckVersion` jako `CCKVersion`, a `GetUnityVersion()` zwraca `unityVersion` lub, jeśli pole jest puste, wartość zastępczą `2019.4` albo `2021.3`. Skrypty Lua mogą odczytywać pola `type`, `objectId`, `unityVersion` i `cckVersion`.
+Gra odczytuje zapisaną wersję CCK, aby zapewnić działanie starszej zawartości. Przykładowo przywraca początkowe wartości pól o zmienionym przeznaczeniu w akcjach Teleport Player i Delete Game Object komponentu [CVR Interactable](cvr-interactable) zbudowanych w starszych wersjach CCK. W buildzie skryptowym skrypty Lua mogą odczytywać `type`, `objectId`, `unityVersion` i `cckVersion`.
 
-## Inspector [#inspector]
+## Panel Inspector
 
-Jeśli komponent nie ma przypisanego identyfikatora, wpisz lub wklej go w polu tekstowym, a następnie przypisz do komponentu. Ostrzeżenie objaśnia skutki przypisania, a edytor akceptuje wartość tylko wtedy, gdy ma ona poprawny format GUID.
+Jeśli komponent nie ma przypisanego identyfikatora, wpisz lub wklej go w polu tekstowym i przypisz do komponentu. Ostrzeżenie wyjaśnia skutki przypisania identyfikatora. Edytor akceptuje tylko wartości o poprawnym formacie GUID.
 
-Po przypisaniu identyfikatora panel Inspector wyświetla jego wartość i przyciski **Detach** oraz **Copy**. Odłączenie wymaga potwierdzenia i czyści pole `objectId`, lecz pozostawia poprzedni GUID w polu tekstowym, gdzie można go zmienić. Skopiowanie go do schowka ułatwia ponowne przesłanie tego samego zasobu z innego projektu.
+Po przypisaniu identyfikatora panel Inspector pokazuje bieżący GUID oraz przyciski Detach (wymaga potwierdzenia) i Copy. Odłączenie identyfikatora czyści `objectId`, lecz pozostawia poprzednią wartość w polu tekstowym do edycji. Przycisk Copy kopiuje GUID do schowka, co ułatwia ponowne przesłanie tego samego zasobu z innego projektu.
 
-## Dlaczego panel budowania odrzuca przypisany GUID? [#when-the-build-panel-refuses-the-guid]
+## Dlaczego panel budowania odrzuca GUID?
 
-Jeśli API zawartości zwróci informację, że przypisanego identyfikatora GUID nie można użyć, panel budowania wyświetla w miejscu szczegółów zawartości komunikat o błędzie i przycisk do odłączenia identyfikatora. Od wersji CCK 4.0.3-Preview.2-WASM treść komunikatu zależy od przyczyny. Jeśli powiązaną zawartość usunięto, komunikat wskazuje, że GUID został usunięty i trzeba go odłączyć, aby przesłać zasób jako nową zawartość. W drugim przypadku komunikat informuje, że GUID nie należy do konta używanego w bieżącej sesji. Przełącz się wtedy na konto właściciela albo odłącz identyfikator.
+Jeśli API zawartości zgłosi, że nie można użyć przypisanego GUID, panel budowania zamiast szczegółów zawartości pokazuje błąd i przycisk do odłączenia identyfikatora. Od wersji CCK 4.0.3-Preview.2-WASM komunikat rozróżnia dwie sytuacje. Jeśli powiązaną zawartość usunięto, wskazuje, że GUID został usunięty i trzeba go odłączyć przed przesłaniem zasobu jako nowej zawartości. W przeciwnym razie informuje, że GUID nie należy do konta używanego w bieżącej sesji i należy przełączyć się na konto właściciela lub odłączyć identyfikator.
 
-## Identyfikatory GUID zasobów w Hubie [#finding-your-assets-guid]
+## Identyfikatory GUID zasobów
 
-W Hubie otwórz **My Content** i przejdź do zarządzania odpowiednim typem zasobu, aby wyświetlić identyfikatory GUID wszystkich przesłanych zasobów tego typu.
+W Hubie otwórz My Content i przejdź do zarządzania odpowiednim typem zasobu, aby wyświetlić identyfikatory GUID wszystkich przesłanych zasobów tego typu.
 
-## Powiązane strony [#related]
+## Powiązane strony
 
-[CVR Avatar](cvr-avatar), [CVR World](cvr-world) i [CVR Spawnable](cvr-spawnable).
-
-## Źródło [#source]
-
-Typ `ABI.CCK.Components.CVRAssetInfo` w `Assembly-CSharp.dll` oraz typ `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` w `Assembly-CSharp-Editor.dll`.
+Zobacz [CVR Avatar](cvr-avatar), [CVR World](cvr-world) i [CVR Spawnable](cvr-spawnable).

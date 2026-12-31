@@ -1,70 +1,92 @@
 ---
 title: Paramètres du monde
-description: "Un script de monde peut utiliser CVR.WorldSettings pour masquer les props ou les joueurs distants sur le client local."
+description: "CVR.WorldSettings permet à un script de monde de masquer les props ou les autres joueurs pour le joueur local, par exemple pendant un spectacle ou dans une salle de repos. Effets de ces réglages pour le joueur."
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
-sourceHash: "afa8fe9db9c4"
+sourceHash: "514182765e19"
 ---
 
-`CVR.WorldSettings` permet à un script de monde de masquer les props ou les autres joueurs sur le client local, par exemple le temps d’une séquence. Les deux méthodes disponibles, `SetPropVisibility(bool)` et `SetPlayerVisibility(bool)`, modifient à la fois ce que le joueur local voit et les actions qu’il peut effectuer. Leurs liaisons sont réservées aux scripts de monde, de sorte que les imports correspondants aboutissent à des implémentations vides dans les scripts de prop ou d’avatar, où les appels restent sans effet.
+`CVR.WorldSettings` permet à un script de monde de masquer les props ou les autres joueurs pour le joueur local, par exemple dans une salle de cinéma, pendant un spectacle ou dans une énigme à résoudre seul. Les deux appels modifient uniquement ce que voit ce client et sont réservés aux scripts de monde.
 
-## Déclaration de l’API [#shape]
+## Membres
 
 ```csharp
 namespace CVR
 {
     public static class WorldSettings
     {
-        public static void SetPropVisibility(bool visible);
-        public static void SetPlayerVisibility(bool visible);
+        public static void SetPropVisibility(bool visibility);
+        public static void SetPlayerVisibility(bool visibility);
     }
 }
 ```
 
-L’implémentation vide fournie dans le CCK contient aussi `SetPropUsability`, `SetPenVisibility` et `SetPenUsability`. Ces trois méthodes figurent en commentaire et sont dépourvues de liaison hôte, ce qui les rend inaccessibles.
+La classe fournie par le CCK contient aussi `SetPropUsability`, `SetPenVisibility` et `SetPenUsability`, mais ces méthodes figurent en commentaire et sont donc inaccessibles au script.
 
-## Liaisons hôtes [#host-bindings]
+Dans un script de prop ou d’avatar, les deux appels compilent mais restent sans effet. Aucune méthode de lecture ni aucun événement ne permet de suivre ces réglages. Conservez donc leurs valeurs dans des champs du script. Appeler l’une des méthodes avec la valeur déjà en vigueur ne produit aucun effet et n’affiche aucun message.
 
-| Import (module `CVR`) | Propriétaire | Portée | Appel dans le jeu |
-| --- | --- | --- | --- |
-| `WorldSettings_fn_SetPropVisibility_1` | Any | Any | `SpawnableManager.SetSpawnableVisibility(visible)` |
-| `WorldSettings_fn_SetPlayerVisibility_1` | Any | Any | `CVRPlayerManager.Instance.SetRemotePlayerVisibility(visible)` |
+## Visibilité des props
 
-Seul `BindingManager.BindWorld` enregistre `WorldSettingsBindings`. Ces liaisons sont absentes de `BindProp`, ce qui réserve les deux méthodes aux scripts de monde. Consultez la [Référence de l’API](index.md#world-linker-versus-prop-linker) pour le détail.
+`SetPropVisibility(false)` a quatre effets sur ce client. Si le joueur a fait apparaître des props, ceux-ci sont supprimés pour tout le monde. L’affichage tête haute indique « Your props were removed », accompagné de « This world hides props for you ». Les props des autres joueurs sont désactivés mais restent chargés, ce qui permet de les réafficher immédiatement par la suite. Le joueur ne peut plus faire apparaître de prop et le jeu affiche le motif du refus, « This world hides props for you ». Les props que les autres joueurs font apparaître pendant cette période ne sont téléchargés qu’au rétablissement de la visibilité.
 
-## Visibilité des props [#prop-visibility]
+`SetPropVisibility(true)` réactive les props et permet le téléchargement et l’apparition de ceux qui sont en attente. Le joueur doit faire apparaître de nouveau ses propres props, qui ont été supprimés.
 
-```csharp
-WorldSettings.SetPropVisibility(false);   // hide props, block spawning
-WorldSettings.SetPropVisibility(true);    // restore
-```
+## Visibilité des joueurs
 
-D’après la documentation de l’implémentation du CCK, lorsque les props sont masqués, le joueur local ne peut plus en faire apparaître et ne voit plus ceux que les autres joueurs font apparaître. Les props déjà présents restent chargés, mais sont désactivés. Le téléchargement et l’instanciation des props sont suspendus.
+`SetPlayerVisibility(false)` désactive tous les autres joueurs sur ce client, y compris leur avatar et leur voix. Les joueurs qui rejoignent l’instance ou changent d’avatar par la suite restent eux aussi masqués. L’affichage tête haute indique « Player visibility changed by world! », accompagné de « Other players are now hidden for you ». `SetPlayerVisibility(true)` les réaffiche avec le message « Other players are now visible for you ».
 
-Ce réglage s’applique séparément sur chaque client. Comme le script du monde s’exécute sur tous les clients, un appel effectué sans condition applique le réglage à tous les joueurs de l’instance, chacun sur sa machine.
+Les autres joueurs peuvent toujours voir et entendre le joueur local, puisque le réglage s’applique uniquement à son client. Les props ne sont pas affectés.
 
-## Visibilité des joueurs [#player-visibility]
+## Joueurs concernés
+
+Un script de monde s’exécute sur chaque client. Un appel effectué sans condition masque donc les props ou les joueurs pour toute l’instance, chacun sur sa propre machine. Pour cibler un seul joueur, évaluez la condition sur son client, par exemple lorsque le joueur local entre dans une zone de déclenchement.
+
+Ce script de monde, placé sur un collider de déclenchement, masque les autres joueurs pour la personne qui se trouve dans la zone et les réaffiche lorsqu’elle en sort.
 
 ```csharp
-WorldSettings.SetPlayerVisibility(false); // hide remote players and their voice
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class QuietZone : WasmBehaviour
+{
+    bool hidden;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject || hidden) return;
+        WorldSettings.SetPlayerVisibility(false);
+        hidden = true;
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject || !hidden) return;
+        WorldSettings.SetPlayerVisibility(true);
+        hidden = false;
+    }
+
+    void OnDisable()
+    {
+        if (!hidden) return;
+        WorldSettings.SetPlayerVisibility(true);
+        hidden = false;
+    }
+}
 ```
 
-D’après la documentation de l’implémentation du CCK, le joueur local cesse de voir les autres joueurs et ne peut plus communiquer par la voix lorsque la visibilité des joueurs est désactivée. Les autres joueurs le voient toujours, et le réglage n’a aucun effet sur les props ni sur les stylos.
+## Utilisation sans script
 
-## Suivi et rétablissement de la visibilité [#notes]
+Le composant `CVRWorld` du monde possède deux méthodes publiques équivalentes, `SetPlayerPropVisibility(bool)` et `SetPlayerRemotePlayerVisibility(bool)`. Le jeu accepte ces deux méthodes dans les UnityEvents des mondes. Un bouton ou un élément interactif peut donc les appeler sans code.
 
-Conservez dans des champs du script les valeurs attribuées à ces réglages, car aucune méthode de lecture ni aucun événement de changement ne permet de les suivre.
+## Rétablissement de la visibilité
 
-Au déchargement du monde, `WorldLoader` rétablit la visibilité des props et des joueurs, ce qui évite que les réglages persistent dans le monde suivant. Ils restent cependant en vigueur dans le monde courant tant qu’aucun appel ne les modifie. Rétablissez donc la visibilité à `true` à la fin de la séquence.
+Les deux réglages reviennent à l’état visible lorsque le joueur quitte le monde, de sorte qu’ils ne se répercutent pas sur le monde suivant. Dans le monde courant, ils restent en vigueur jusqu’à leur modification. Rétablissez donc toujours la visibilité à la fin de la séquence qui nécessitait de masquer les joueurs ou les props, y compris dans `OnDisable` comme dans l’exemple ci-dessus.
 
-## Source [#source]
+## Tests
 
-| Type | Rôle |
-| --- | --- |
-| `CVR.WorldSettings` | API C# et méthodes en commentaire. |
-| `WasmScripting.WorldSettingsBindings` | Liaison hôte du CCK. |
-| `WorldSettingsBindings` | Liaison hôte du jeu. |
+La commande Build & Test place le joueur seul dans une instance de test locale, qu’un second client ne peut pas rejoindre. Envoyez le monde et rejoignez la même instance depuis un second client. Vérifiez que le message de l’affichage tête haute apparaît une seule fois par changement, qu’un prop apparu sur le second client disparaît puis réapparaît et que le second client voit toujours le premier lorsque celui-ci masque les joueurs. Rien de tout cela n’est visible en Play Mode dans Unity, puisque les props, les joueurs et l’affichage tête haute n’existent qu’en jeu.
 
-## Pages associées [#related]
+## Pages associées
 
-Pour en savoir plus sur ces liaisons et leurs conditions d’accès, consultez les pages [Fonctions hôtes de CVR](cvr-bindings.md) et [Autorisations](../permissions.md).
+Consultez l’[API CVR](cvr-bindings.md#worldsettings) pour le reste de l’API ChilloutVR et la page [Événements](../events.md) pour `OnPlayerTriggerEnter` et `OnPlayerTriggerExit`.

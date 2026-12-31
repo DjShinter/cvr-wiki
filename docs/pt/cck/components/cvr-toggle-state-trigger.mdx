@@ -1,32 +1,28 @@
 ---
 title: "CVR Toggle State Trigger"
-description: "Volume de gatilho que deveria mudar o estado de alternância do avatar quando um CVR Pointer entra na área."
+description: "Volume de gatilho destinado a mudar o estado de alternância do avatar quando um CVR Pointer entra na área."
 source: "ABI.CCK.Components.CVRToggleStateTrigger (Assembly-CSharp.dll)"
-sourceHash: "cbb6454bd9ca"
+sourceHash: "0f114dc3eaf8"
 ---
 
-O CVR Toggle State Trigger associa um volume em forma de caixa no avatar a um ID de estado de alternância. Segundo o CCK, o avatar deveria assumir o estado indicado por esse ID quando um [CVR Pointer](cvr-pointer) entrasse no volume, mas a versão atual do jogo não aplica essa mudança.
+O CVR Toggle State Trigger define no avatar um volume em forma de caixa associado a um ID de estado de alternância. Segundo o CCK, quando um [CVR Pointer](cvr-pointer) entra no volume, o avatar deveria assumir o estado de alternância indicado, mas a versão atual do jogo não realiza nenhuma ação em resposta ao gatilho.
 
 <Badge text="Permitido no avatar local" variant="success" />
 
 ## Campos [#fields]
 
-| Nome | Tipo | Padrão | Descrição |
+| Nome | Tipo | Valor padrão | Descrição |
 | --- | --- | --- | --- |
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Dimensões da caixa que delimita o gatilho. |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | Deslocamento da caixa a partir da posição do GameObject. |
-| `toggleStateID` | `int` | `0` | Estado de alternância a ativar, com `0` para o estado padrão, `1` para o primeiro estado de alternância e assim por diante. |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Dimensões da caixa do gatilho. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Deslocamento da caixa em relação ao GameObject. |
+| `toggleStateID` | `int` | `0` | Estado de alternância a ativar. `0` corresponde ao estado padrão, `1` ao primeiro estado de alternância e assim por diante. |
 
-O editor representa a caixa por um cubo verde sólido.
+O editor representa a caixa como um cubo verde sólido.
 
 ## Situação [#status]
 
-O componente ainda aparece no menu Add Component, não está marcado como `Deprecated` e passa pelo filtro de conteúdo no avatar local. No jogo, a classe apenas armazena os três campos, e o único acesso ocorre pelos bindings de Lua, que expõem `toggleStateID`. Para configurar interações de avatar que funcionem na versão atual, use o [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+O componente ainda pode ser adicionado pelo menu Add Component, não está marcado como obsoleto e o jogo o mantém no avatar local (as cópias do avatar nos clientes dos demais jogadores perdem o componente). No entanto, o jogo não reage ao gatilho, e a entrada de um ponteiro na caixa não muda nada. Na build com suporte a scripts, um script Lua pode ler e alterar os três campos no avatar local, também sem efeito. Para configurar interações de avatar que funcionem na versão atual, use [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
 ## Tópicos relacionados [#related]
 
-Consulte o [CVR Pointer](cvr-pointer), o [CVR Toggle State Pointer](cvr-toggle-state-pointer) e o [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
-
-## Código-fonte [#source]
-
-A classe do componente é `ABI.CCK.Components.CVRToggleStateTrigger`, em `Assembly-CSharp.dll`.
+Consulte [CVR Pointer](cvr-pointer), [CVR Toggle State Pointer](cvr-toggle-state-pointer) e [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).

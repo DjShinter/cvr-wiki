@@ -2,12 +2,20 @@
 title: "Lanzamiento de un rayo desde el punto de vista"
 description: "Un script de avatar que lanza un rayo desde el punto de vista de quien lo lleva y detecta impactos en las capas de agua y de jugadores remotos."
 tags: [lua, example]
-sourceHash: "48558526f230"
+sourceHash: "74b99f8c2404"
 ---
 
-El script lanza un rayo desde el punto de vista de quien lleva el avatar e indica en el registro con qué colisiona. Solo funciona en un avatar y en el cliente de quien lo lleva, de modo que se destruye si se ejecuta en cualquier otro contexto.
+Este script de avatar lanza un rayo en la dirección en la que mira quien lleva el avatar e indica en el registro con qué colisiona. Muestra cómo construir una máscara de capas a partir de `CVR.CVRLayers`, cómo devuelve `Physics.Raycast` la información del impacto y cómo puede un script comprobar dónde se ejecuta y eliminarse si no está en el contexto adecuado.
 
-La detección se limita a los colisionadores de los jugadores remotos y a los de la capa de agua. El rayo solo se lanza mientras el parámetro básico `Toggle`, que se puede ajustar en el Big Menu, vale `1`.
+El rayo solo detecta jugadores remotos y la capa de agua. Únicamente se lanza mientras el parámetro básico `Toggle` del jugador vale `1`. Para ajustar este valor, se abre Quick Menu, se accede a Emotes & Toggles y se pulsa `State 1` en Toggles, el segundo botón (el avatar puede tener otro nombre para ese botón, véase [Ranuras de estados seleccionables](/avatars/override-slots-and-layers#toggle-slots)). `Default` restablece el valor a `0`. En modo Desktop también se puede cambiar mediante las teclas asignadas a Toggles.
+
+## Configuración
+
+1. Añadir un `CVR Lua ClientBehaviour` a cualquier GameObject del avatar y mantener activada la casilla «Run only for Avatar's Wearer».
+2. Crear un CVR Lua Script con el código siguiente y arrastrarlo a Script Asset.
+3. Subir el avatar.
+
+## Código
 
 ```lua
 
@@ -50,7 +58,7 @@ local maxDistance = 100.0
 function Update()
 
     -- Lets only fire raycasts when the Core parameter toggle is 1
-    -- You can set the toggles on the Big Menu
+    -- Set it with the Toggles buttons under Emotes & Toggles in the Quick Menu
     if PlayerAPI.LocalPlayer.Core.Toggle ~= 1 then return end
 
     -- Only raycast every 200 frames (let's not create a lot of spam)
@@ -94,7 +102,15 @@ end
 
 ```
 
-## Salida esperada [#expected-output]
+## Funcionamiento
+
+`Start` comprueba `RunningInAvatar` y `IsWornByMe` y llama a `Script.Destroy` con el motivo si cualquiera de los dos valores es falso. Con la casilla de ejecución activada, solo quien lleva el avatar ejecuta el script. Las comprobaciones evitan que funcione si alguien lo copia a un prop o desactiva la casilla. `Script.Destroy` escribe su mensaje en `Player.log` como un error y elimina el script, que también desaparece de la consola de Lua. El motivo de su eliminación se puede consultar en `Player.log`.
+
+Las máscaras de capas son números con un bit por capa. `bit32.lshift(1, layer)` crea la máscara de una capa y `bit32.bor` combina dos máscaras. `CVR.CVRLayers.PlayerNetwork` es la capa de los jugadores remotos.
+
+A partir de un punto de origen y una dirección, `UnityEngine.Physics.Raycast` recibe la distancia, la máscara de capas y la opción que indica si debe detectar los activadores, y devuelve dos valores, `true` o `false` y la información del impacto con `point`, `normal` y `distance`. Limitar los lanzamientos a uno cada 200 fotogramas facilita la lectura del registro. En un script real, se lanzaría el rayo cuando fuera necesario conocer el resultado.
+
+## Salida esperada
 
 ```text
 print: Starting the Viewpoint Raycaster example!
@@ -106,3 +122,5 @@ print: Hit point: (-1.61, 1.72, 5.73) | Hit normal: (-0.86, 0.00, -0.51) | Hit d
 print: Shooting the Raycast...
 
 ```
+
+Para probarlo, el jugador se pone el avatar, pulsa `State 1` en Toggles, en la página Emotes & Toggles de Quick Menu, y mira hacia otro jugador o hacia el agua. La consola de Lua del menú principal muestra las líneas anteriores correspondientes al script. El script nunca se inicia en los clientes de los demás jugadores, ya que solo se ejecuta para quien lleva el avatar.

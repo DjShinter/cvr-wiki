@@ -1,36 +1,57 @@
 ---
 title: "Omien tapahtumien välitys skriptille"
-description: "Lua-skripti voi kutsua toisen skriptin globaalia funktiota CallGlobalFunction-metodilla."
+description: "Toisen Lua-skriptin globaalin funktion kutsuminen CallGlobalFunction-metodilla ja paluuarvon käyttäminen."
 tags: [lua, example]
-sourceHash: "49bc4d97a199"
+sourceHash: "0b14f24bdf3d"
 ---
 
-Lua-skripti voi kutsua toisen skriptin funktiota. Sido vastaanottavan skriptin `CVRLuaClientBehaviour`-komponentti `BoundObjects`-tauluun ja kutsu komponentin metodia `CallGlobalFunction("Name", ...)`. Vastaanottavaan skriptiin tarvitaan vain globaali funktio, jonka nimi vastaa kutsussa annettua nimeä.
+Skripti voi kutsua toisen skriptin funktiota, kun toisen skriptin `CVR Lua ClientBehaviour` on sidottu sen Bound Objects -kenttään ja se kutsuu komponentin metodia `CallGlobalFunction("Name", ...)`. Näin laajemman kokonaisuuden voi jakaa pieniin skripteihin, esimerkiksi useaan painikkeeseen, jotka ilmoittavat tapahtumista samalle ohjausskriptille. Vastaanottavaan skriptiin riittää vastaavalla nimellä skriptin ylimmällä tasolla määritelty globaali funktio, kuten alla oleva `RECEIVE_Touch`. Peli kerää skriptin globaalit funktiot talteen kerran heti skriptin ensimmäisen suorituksen jälkeen. Jos funktio luodaan myöhemmin (esimerkiksi funktion `Start` sisällä), peli ei kutsu sitä ja lähettäjä saa arvon `nil`.
 
-## Lähettävä skripti [#sending-script]
+Tässä laukaisualue välittää laskuriskriptille tiedon jokaisesta alueelle saapuvasta törmäyttimestä, ja laskuri palauttaa tähänastisten saapumiskertojen määrän. Molempien skriptien on kuuluttava samaan sisältöön (avatariin, propiin tai maailmaan), ja esimerkkiä on helpointa kokeilla maailmassa.
 
-Lisää vastaanottavan skriptin komponentti lähettävän skriptin Bound Objects -kenttään nimellä `OtherScript`.
+## Käyttöönotto
+
+1. Luo GameObject nimeltä `Counter`, lisää siihen `CVR Lua ClientBehaviour` ja liitä komponenttiin alla oleva vastaanottava skripti.
+2. Luo GameObject nimeltä `Zone` ja lisää siihen `BoxCollider`, jonka Is Trigger -valinta on käytössä. Lisää `CVR Lua ClientBehaviour` ja liitä siihen alla oleva lähettävä skripti.
+3. Lisää objektin `Zone` Lua-komponentin Bound Objects -kenttään sidonta nimeltä `OtherScript`, vedä siihen `Counter` ja valitse C-painikkeella sen `CVRLuaClientBehaviour`-komponentti.
+
+## Vastaanottava skripti
 
 ```lua
--- Called when the player clicks this object's collider
-function OnMouseDown()
-    local other = BoundObjects.OtherScript
-    if IsValid(other) then
-        other.CallGlobalFunction("RECEIVE_Click", Script.Hash)
-    end
+local touches = 0
+
+-- Global, so other scripts can call it. Everything else stays local.
+function RECEIVE_Touch(whoName)
+    touches = touches + 1
+    print("Touched by " .. whoName .. ", " .. touches .. " times in total")
+    return touches
 end
 ```
 
-## Vastaanottava skripti [#receiving-script]
+## Lähettävä skripti
 
 ```lua
-function RECEIVE_Click(senderHash)
-    print("Got a click from script " .. senderHash)
+-- Load the Unity types that the trigger event passes in.
+UnityEngine = require("UnityEngine")
+
+-- Called by Unity when a collider enters this trigger
+function OnTriggerEnter(other)
+    local counter = BoundObjects.OtherScript
+    if not IsValid(counter) then return end
+
+    local total = counter.CallGlobalFunction("RECEIVE_Touch", other.gameObject.name)
+    print("The counter has seen " .. tostring(total) .. " touches")
 end
 ```
 
-## Kutsujen rajaukset [#notes]
+## Toimintaperiaate
 
-Näin voi kutsua vain globaaleja funktioita, joten merkitse skriptin sisäiseen käyttöön tarkoitetut funktiot avainsanalla `local`. Tapahtumafunktion nimellä, esimerkiksi nimellä `Update` tai `OnTriggerEnter`, tehty kutsu hylätään.
+`CallGlobalFunction` suorittaa vastaanottajan funktion heti ja palauttaa sen tuloksen, joten muuttujaan `total` tulee vastaanottajan laskema määrä. Tällä tavalla voi kutsua vain globaaleja funktioita. Muuttuja `touches` on määritelty avainsanalla `local`, joten lähettäjä ei voi lukea eikä muuttaa sitä. Näin skriptin oma tila pysyy yksityisenä.
 
-Koska kumpikin skripti suoritetaan samalla peliasiakkaalla, kutsusta ei välity mitään muille pelaajille. Komponenttiviitteen muut käytettävissä olevat jäsenet on lueteltu sivulla [Lua Behaviour](../api/lua-behaviour).
+Jos kutsua ei voi suorittaa, se epäonnistuu ilman virheilmoitusta. Paluuarvo on `nil`, jos vastaanottajalla ei ole kyseistä funktiota tai jos vastaanottaja on pysähtynyt. Jos vastaanottajan funktio aiheuttaa virheen, vastaanottaja pysähtyy ja lähettäjä saa arvon `nil` ja jatkaa suoritusta. Vastaanottajan suoritusaika lasketaan myös lähettäjän yhden sekunnin aikarajaan. Jos vastaanottajan suoritus ylittää sekunnin, vastaanottaja pysähtyy ensin ja lähettäjä heti seuraavalla koodirivillään. Näin ei voi kutsua tapahtumafunktioita, kuten `Update` tai `OnTriggerEnter`. Jos vastaanottajassa on määritelty kyseinen funktio, kutsu pysäyttää vastaanottajan ja kirjoittaa lokiin esimerkiksi viestin `Update is a Game Event function, and can't be manually called!`. Jos funktiota ei ole määritelty, paluuarvo on vain `nil`.
+
+Molemmat skriptit suoritetaan samalla peliasiakkaalla, eikä muille pelaajille lähetetä mitään. Komponenttiviitteen muut käytettävissä olevat jäsenet on lueteltu sivulla [Lua Behaviour](../api/lua-behaviour).
+
+## Testaus
+
+Kävele alueelle. Päävalikon Lua-konsolissa näkyy laskurin viesti vastaanottavan skriptin nimen alla ja kokonaismäärä lähettävän skriptin nimen alla. Molemmat luvut kasvavat jokaisen alueelle saapuvan törmäyttimen myötä.

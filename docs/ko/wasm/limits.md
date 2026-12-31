@@ -1,123 +1,121 @@
 ---
 title: 제한
-description: CVR WASM 스크립트가 사용할 수 있는 실행 시간, 메모리, 저장 용량, 대역폭과 함께 Unity 호출에 적용되는 제한과 비활성화된 WASM 기능을 설명합니다.
+description: CVR WASM 스크립트에 허용되는 실행 시간, 메모리, 저장 용량, 대역폭과 한도 초과 시 동작, 게임이 값을 제한하거나 거부하는 Unity 호출, 한도 내에서 스크립트를 실행하는 방법을 설명합니다.
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "f2b068243c8b"
+sourceHash: "1eb92271faed"
 ---
 
-스크립트를 호출할 때마다 해당 VM의 연산 예산에서 밀리초 단위로 실행 시간을 배정하며, 호출이 그 시간을 넘기면 트랩이 발생합니다. 월드 VM은 최대 10초인 예산에서 호출당 10~200 ms를 배정하고, 프롭과 아바타 VM은 최대 0.5초인 예산에서 호출당 2~50 ms를 배정합니다. 이와 별도로 위험성이 높은 Unity 호출에는 가드 클래스가 제한을 적용합니다. 파일 저장소의 기본 할당량은 월드당 4 MB이며, 네트워크의 지속 전송 한도는 VM당 8 KB/s입니다.
+모든 스크립트에는 코드 호출마다 쓸 수 있는 실행 시간이 정해져 있으며, 위험성이 비교적 높은 Unity 호출에는 가드가 적용됩니다. 저장 용량은 월드별로, 네트워크 전송량은 콘텐츠별로 제한됩니다. 각 한도의 수치와 초과 시 나타나는 현상, 한도를 지키는 방법을 알아봅니다.
 
-## 연산 한도 [#compute-budget]
+## 연산 한도
 
-호출당 실행 시간은 `WasmScripting.WasmVM`의 `StartEpochTimer`와 `StopEpochTimer`에서 관리합니다. 아래 표의 지역 변수 이름은 CCK에 포함된 클래스에서 확인할 수 있습니다.
+로드된 콘텐츠의 각 복사본(월드, 소환된 각 프롭, 각 아바타)에 실행 시간 예산이 주어지며, 해당 콘텐츠의 모든 비헤이비어가 이를 공유합니다. `Update`, 물리 콜백, 플레이어 이벤트, 메시지 수신 등 스크립트를 호출할 때마다 예산을 사용합니다. 호출에서 시간을 계산할 때는 코드에 진입한 시점부터 반환할 때까지 실제로 흐른 시간을 재며, 스크립트가 Unity와 CVR을 호출하는 데 걸린 시간도 포함합니다.
 
-각 `WasmVM`은 연산 예산을 밀리초 단위로 관리하며, 호출을 시작하기 전에 직전 호출 이후 실제로 흐른 시간에 비례해 최대 용량까지 보충합니다. 보충한 뒤의 잔량이 호출당 하한보다 적으면 하한을, 상한보다 많으면 상한을 배정하고, 그 사이에서는 잔량을 그대로 배정합니다. 호출에서 돌아오면 실제 실행 시간을 예산에서 뺍니다.
-
-| 설정 | 월드 VM | 프롭 또는 아바타 VM |
+| 설정 | 월드 | 프롭 또는 아바타 |
 | --- | --- | --- |
-| `maxBucketCapacity` | 10000 ms | 500 ms |
-| `bucketFillRate` | 초당 200 ms | 초당 50 ms |
-| `minEpochTime`(호출당 하한) | 10 ms | 2 ms |
-| `maxEpochTime`(호출당 상한) | 200 ms | 50 ms |
+| 예산 최대 용량 | 10000 ms | 500 ms |
+| 보충 속도 | 초당 200 ms | 초당 50 ms |
+| 호출당 최소 실행 시간 | 10 ms | 2 ms |
+| 호출당 최대 실행 시간 | 200 ms | 50 ms |
 
-실제 시간 1초를 기준으로 월드 스크립트는 평균 200 ms(20 %), 프롭이나 아바타 스크립트는 50 ms(5 %)를 연산에 쓸 수 있습니다. 보충되는 속도보다 빠르게 예산을 쓰면 잔량이 바닥나 이후 호출에는 하한만큼만 배정됩니다. 첫 프레임이 끝난 뒤에는 한 호출에 상한을 넘겨 배정하지 않으며, 예산이 바닥나도 하한만큼은 배정합니다.
+호출할 때마다 직전 호출 이후 경과한 시간에 비례해 최대 용량까지 예산을 보충합니다. 잔량만큼 실행할 수 있지만 호출당 최소 시간은 보장되며 최대 시간을 넘길 수는 없습니다. 호출이 끝나면 사용한 시간을 예산에서 차감합니다. 실제로 월드 스크립트는 현실 시간 1초당 약 200 ms(20 %), 프롭이나 아바타 스크립트는 약 50 ms(5 %)를 연산에 쓸 수 있습니다. 그보다 많이 쓰면 예산이 바닥나 이후 호출에는 최소 시간만 배정됩니다.
 
-첫 프레임에는 이 상한과 하한에 예외를 둡니다. 첫 `PostFixedUpdate` 이벤트 전달이 끝날 때까지는 남은 예산 전체를 배정하며, 새 VM은 예산이 가득 찬 상태에서 시작합니다. 따라서 초기 설정(`scripting_initialize`, `scripting_create_instance`, `scripting_deserialize_instance`)과 첫 프레임의 이벤트 처리에는 월드에서 최대 10초, 프롭과 아바타에서 최대 0.5초를 쓸 수 있습니다. 게스트에 진입한 시점부터 호출이 반환될 때까지 실제로 흐른 시간을 재므로 호스트 바인딩에서 걸린 시간도 예산에서 차감됩니다.
+첫 프레임에는 예외가 적용됩니다. 콘텐츠의 첫 물리 프레임이 실행되기 전까지 호출당 상한 없이 예산 전체를 사용할 수 있으므로, 비헤이비어 생성과 필드 값 복원, 처음 발생하는 이벤트 처리에는 월드에서 최대 10초, 프롭이나 아바타에서 최대 0.5초를 쓸 수 있습니다.
 
-`WasmManager`의 `WasmEpochTimer` 스레드는 배정된 시간만큼 대기한 뒤 `Engine.IncrementEpoch()`를 호출합니다. Store의 실행 기한은 1에포크이므로, 게스트는 다음 에포크 검사에서 트랩을 일으킵니다.
+### 실행 시간 초과 시 동작
 
-### 트랩 발생 시 동작 [#what-a-trap-does]
+게임은 진행 중인 호출을 즉시 중단하고 로그에 `TrapException`을 남깁니다. 이후 동작은 중단된 시점에 따라 다릅니다.
 
-초기 설정(`CreateInstance` 또는 `DeserializeInstance`)에서 트랩이 발생하면 VM이 `TrapException`을 잡아 로그에 남기고 `IsCrashed = true`로 설정합니다. 이 상태가 된 VM에는 이후 이벤트가 전달되지 않습니다.
-
-반면 현재 게임 빌드의 `WasmVM`은 이벤트(`Update`, 물리 이벤트, 게임 이벤트, 스크립트 이벤트)를 전달하는 중에 발생한 트랩을 잡지 않습니다. 예외는 Unity 로그에 기록되지만 VM은 이후 이벤트도 계속 받으므로, 스크립트가 매 프레임 한도를 초과하면 트랩도 매 프레임 발생합니다.
-
-VM을 명시적으로 중단하려면 `WasmUtils.CrashVM()`(`WasmUtils_fn_CrashVM_1`)을 호출해 중단 상태로 표시합니다.
-
-### 클라이언트별 FixedUpdate 주기 [#variable-fixedupdate-rate]
-
-CVR의 `Time.fixedDeltaTime`은 사용자 디스플레이의 주사율에 맞춰 정해지므로 클라이언트마다 다를 수 있습니다. 실제 주기는 `Time.fixedDeltaTime`을 읽어 확인하며, Unity 기본값인 `0.02`로 가정하지 않습니다.
-
-## WASM 기능 플래그 [#wasm-feature-flags]
-
-각 WASM 기능의 활성화 여부는 `WasmManager.Awake()`에서 다음과 같이 설정합니다.
-
-| 기능 | 설정 |
+| 시점 | 동작 |
 | --- | --- |
-| 에포크 기반 실행 중단 | 활성화 |
-| 참조 타입 | 활성화 |
-| 다중 값 | 활성화 |
-| 일괄 메모리 연산 | 활성화 |
-| 디버그 정보 | 활성화 |
-| SIMD | 활성화 |
-| WASM 예외 | 활성화(`WithWasmExceptions(true)`를 `CVR.Wasmtime` 구성에 적용) |
-| 스레드 | 비활성화 |
+| 비헤이비어를 생성하고 저장된 필드 값을 복원하는 중 | 로그에 `WasmVM threw a trap exception:`과 원인이 표시됩니다. 콘텐츠의 스크립트가 중단 상태로 표시되고 해당 콘텐츠의 모든 비헤이비어에 이벤트 전달이 중지됩니다. |
+| 이후 발생하는 이벤트 중 | 로그에 `TrapException`이 표시됩니다. 게임은 계속 콘텐츠를 호출하지만 코드 실행 도중 중단된 모듈은 복구되지 않습니다. 이후 해당 콘텐츠를 호출할 때마다 즉시 다시 `TrapException`이 발생하므로 콘텐츠를 다시 로드하기 전까지 모든 스크립트가 실행되지 않습니다. 중단된 호출에서 갱신하던 내용은 미완성 상태로 남습니다. |
 
-## 메모리 [#memory]
+스크립트에서 처리하지 않은 예외는 동작이 다릅니다. 게임은 이벤트가 끝날 때 예외를 잡아 로그에 남기고 계속 실행합니다([컴파일러 오류와 디버깅](errors-and-debugging.md#exceptions-in-your-script) 참고). 콘텐츠의 스크립트를 의도적으로 중단하려면 `CVRUtils.CrashVM()`을 호출합니다. 이 메서드가 속한 타입은 `CVR` 네임스페이스에 있습니다. 로그에 `Purposely crashing the WasmVM.`이 표시되고 해당 콘텐츠의 비헤이비어에는 더 이상 이벤트가 전달되지 않습니다. `CVRUtils`는 WASM 빌드에만 있고 Unity가 스크립트를 컴파일할 때 참조하는 CCK의 API에는 없으므로, 호출을 `#if CVR_SCRIPTING_ENVIRONMENT` 안에 둡니다.
 
-메모리 한도나 Store 리미터를 별도로 설정하지 않으므로 Wasmtime의 기본값을 사용합니다. `memory.grow` 호출로 메모리 사용량이 계속 늘어나면 Wasmtime 자체의 한도와 호스트 프로세스가 사용할 수 있는 메모리 범위에서만 증가가 제한됩니다.
+```csharp
+using CVR;
+using WasmScripting;
 
-## 가드 [#guards]
+public partial class CrashOnPurpose : WasmBehaviour
+{
+    [ExternallyVisible]
+    public void StopScripts()
+    {
+#if CVR_SCRIPTING_ENVIRONMENT
+        CVRUtils.CrashVM(); // exists only in the WASM build, not in the CCK copy Unity compiles
+#endif
+    }
+}
+```
 
-자동으로 생성된 바인딩은 일부 Unity 멤버를 `WasmScripting` 네임스페이스의 가드 클래스를 거쳐 호출하며, CCK에도 이 클래스들이 포함되어 있습니다. 가드가 정한 제한을 위반하면 `InvalidOperationException`이 발생하고, 스크립트에서는 이를 일반 예외로 처리할 수 있습니다.
+### 물리 처리 주기
 
-| 가드 | 적용되는 제한 |
-| --- | --- |
-| `WasmTextureGuards` | 텍스처의 축별 크기는 최대 16384이며, 텍스처와 렌더 텍스처의 용량은 각각 하나당 최대 1 GiB입니다. 초기화 없이 텍스처를 생성하는 호출(`createUninitialized: true`)은 거부하고, `RenderTexture.GetTemporary`가 반환한 렌더 텍스처는 추적해 월드를 언로드할 때 해제합니다. |
-| `WasmShaderGuards` | `Shader.SetGlobal*`은 `Shader.PropertyToID`로 얻은 속성 ID 가운데 속성 이름이 `_CCK`, `_AudioTexture`, `_Udon` 중 하나로 시작하는 ID만 받습니다. 스크립트가 쓴 전역 값은 월드를 언로드할 때 초기화합니다. |
-| `WasmGlobalStateGuards` | `Physics.gravity`와 `Physics2D.gravity`의 크기는 최대 1000으로, 그림자 거리는 0~10000으로, 캐스케이드 분할 값은 0~1로 제한합니다. 각 값은 유한해야 하며, 스크립트가 생성한 NavMesh 데이터, 링크, 에이전트 설정은 별도로 추적합니다. |
-| `WasmEngineGuards` | `Light.cullingMask`에서는 13~15번 레이어에 해당하는 비트를 항상 지웁니다(마스크 `57344`). `AudioClip.Create`에 지정할 수 있는 채널 수는 1~8개, 샘플 레이트는 1000~192000 Hz이며, 샘플 수와 채널 수의 곱은 48,000,000 이하여야 합니다. `AddComponent<AudioSource>`는 생성한 오디오 소스의 출력을 월드 SFX 믹서 그룹으로 보내며, `Destroy`는 해당 오브젝트를 콘텐츠 정리 목록에서 제거합니다. |
-| `WasmInputGate` | `Input.GetKey`, `GetAxis`, `GetMouseButton` 등의 함수는 `WasmInputGate.BlockInput`으로 입력을 막아 둔 동안 기본값을 반환합니다. |
+`FixedUpdate`는 Unity의 일반적인 초당 50회 물리 스텝 주기로 실행되지 않습니다. 게임은 VR에서는 헤드셋 주사율, 데스크톱에서는 프레임 레이트 제한(제한이 없으면 144)에 맞춰 `Time.fixedDeltaTime`을 설정합니다. 물리 스텝은 초당 30회에서 144회 사이이며 프레임 처리 시간이 길어지면 실행 빈도를 단계적으로 낮춥니다. 플레이어마다 값이 다르고 게임 실행 중에도 바뀔 수 있으므로, 특정 값을 가정하지 않고 `Time.fixedDeltaTime`을 읽습니다.
 
-월드를 언로드하면 `WorldManager`가 `WasmGlobalStateGuards.RestoreAll()`을 호출해 `Time.timeScale`을 1로, 중력을 `(0, -9.81, 0)`으로 되돌립니다. 이때 2D 레이어 충돌 마스크와 그림자 설정도 복구하며, 스크립트가 생성한 NavMesh 데이터, 링크, 에이전트 설정을 제거합니다.
+## 스레드와 메모리
 
-가드를 거치는 멤버는 대부분 월드 전용이며, 해당 목록은 [WASM 런타임 구조](architecture.md#what-only-the-world-linker-has)에 나와 있습니다.
+스크립트는 단일 스레드에서 실행됩니다. 작업용 스레드가 없고 `async` 코드도 같은 스레드에서 계속 실행되므로 `await`를 사용해도 작업을 병렬로 처리할 수 없습니다.
 
-## 파일 저장소 [#file-storage]
+게임 자체에서 스크립트의 메모리 한도를 별도로 정하지는 않습니다. 스크립트에서 한 번 할당한 메모리는 가비지 컬렉터가 스크립트 내부에서 해제하더라도 콘텐츠가 로드된 동안에는 반환되지 않습니다. 따라서 큰 배열을 한 번 할당하면 해당 세션 내내 그만큼의 메모리를 차지합니다.
 
-전체 API는 [파일 저장소](file-storage.md)에 나와 있으며, 사용할 때는 다음 제한이 적용됩니다.
+## 가드
 
-| 제한 항목 | 적용 기준 |
-| --- | --- |
-| 기본 할당량 | 월드당 `4194304`바이트(4 MB, `WorldPermissions.FileStorageStorageLimit`)가 기본값이며, 사용자는 월드 권한 페이지에서 할당량을 조정할 수 있습니다. |
-| 권한 | API는 월드 링커에만 있으며, 사용하려면 월드 권한 `FileStorageApiAllowed`가 필요합니다. 현재 게임 빌드에서는 파일을 만들 때 `FileStorageReadRawFiles`도 필요합니다. |
-| 파일 이름 길이와 파일 개수 | 파일 이름은 `MaxFileNameCharacterLimit`에 따라 100자, 파일 개수는 `MaxFileLimit`에 따라 1,000개까지 허용됩니다(`FileStorageManager`). 파일 이름의 길이를 검사하기 전에 `Path.GetInvalidFileNameChars()`가 반환한 문자를 이름에서 제거합니다. |
+게임은 게임 자체나 다른 콘텐츠에 악영향을 줄 수 있는 일부 Unity 호출의 인수를 검사합니다. 호출이 거부되면 스크립트에서 아래 메시지와 함께 예외가 발생합니다. 로그에는 `InvalidOperationException`으로 표시되며, 예외를 처리하는 방법은 [스크립트의 예외](errors-and-debugging.md#exceptions-in-your-script)에 나와 있습니다. 값을 일정 범위로 제한하는 경우에는 오류 없이 값이 바뀝니다. 이 호출들은 대부분 월드에서만 사용할 수 있습니다.
 
-## 네트워킹 [#networking]
-
-아래 표는 `WasmNetworkManager`의 상수를 정리한 것입니다. 전송 대기열과 메시지 일괄 처리에 이 상수들이 적용되는 방식은 [네트워킹](networking.md)에서 다룹니다.
-
-| 상수 | 값 | 적용 기준 |
+| 호출 | 제한 | 거부 시 메시지 |
 | --- | --- | --- |
-| `MaxBytesPerSecond` | 8192 | VM당 지속 전송 속도이며, 전송 바이트 카운터는 이 속도로 줄어듭니다. |
-| `MaxBytesSendSpike` | 32768 | 메시지 묶음을 보내면 전송 바이트 카운터가 이 값을 넘는 동안에는 해당 묶음의 전송을 보류합니다. |
-| `MaxBytesQueued` | 262144 | 메시지를 추가할 때 VM의 전송 대기열 크기가 이 값을 넘게 되면 해당 메시지를 버립니다. |
-| `MaxBatchBytes` | 8128 | 메시지 묶음의 최대 크기입니다. 메시지 하나가 헤더 15바이트와 함께 이 크기 안에 들어가야 하므로, 페이로드가 8113바이트를 넘으면 메시지를 버립니다. |
+| 텍스처와 렌더 텍스처 생성 | 가로와 세로 각각 최대 16384픽셀, 텍스처당 최대 1 GiB | `Texture dimensions are out of range: ...`, `Texture size is too large to be constructed at runtime: ...` 또는 `RenderTexture size is too large: ...` |
+| `createUninitialized: true`로 텍스처 생성 | 거부 | `Uninitialized texture creation is not allowed (uninitialized GPU memory may hold stale data).` |
+| `Shader.SetGlobal*` | `Shader.PropertyToID`가 반환한 ID 중 이름이 `_CCK`, `_AudioTexture`, `_Udon` 중 하나로 시작하는 경우만 허용 | `Global shader properties must use an id returned by Shader.PropertyToID for a name starting with _CCK/_AudioTexture/_Udon.` |
+| `Physics.gravity` 또는 `Physics2D.gravity` 설정 | 크기가 1000 이하인 유한한 값 | `Physics.gravity magnitude is capped at 1000.`(또는 `Physics2D`) |
+| `QualitySettings.shadowDistance`, `shadowCascade2Split`, `shadowCascade4Split`, NavMesh 영역 비용, `NavMesh.avoidancePredictionTime` | 유한한 값이어야 합니다. 그림자 거리는 0~10000, 분할 값은 0~1, 예측 시간은 0~60 범위로 제한합니다. | `<setting> must be a finite number.` |
+| `Physics2D.SetLayerCollisionMask`, `NavMesh.SetAreaCost` | 레이어 또는 영역 인덱스 0~31 | `Layer index must be 0..31.` 또는 `Area index must be 0..31.` |
+| `NavMesh.RemoveSettings` | 해당 월드의 스크립트에서 생성한 에이전트 설정만 허용 | `Only agent settings created by this world's scripts can be removed.` |
+| `Light.cullingMask` | 마스크에서 13~15번 레이어를 항상 제거 | 메시지 없이 값을 변경합니다. |
+| `AudioClip.Create` | 채널 1~8개, 샘플 레이트 1000~192000 Hz, 최소 샘플 1개, 샘플 수와 채널 수의 곱은 최대 48,000,000 | `AudioClip.Create: invalid length/channels/frequency.` 또는 `AudioClip.Create: clip is too large to be created at runtime.` |
 
-## 초기 실행 비용 [#startup-cost]
+스크립트에서 `AddComponent`로 추가한 AudioSource의 출력은 게임의 월드 효과음 믹서를 거칩니다. `AudioSource.PlayClipAtPoint`는 월드 스크립트에서 호출하면 월드 오디오로, 그 외에서는 프롭 오디오로 처리됩니다.
 
-한 컴퓨터에서 CCK로 처음 빌드할 때는 .NET SDK, WASI SDK, CCK WASM 모듈을 CVR 빌드 도구 폴더에 내려받고 이후 빌드에서 재사용합니다. 클라이언트도 모듈을 처음 불러올 때는 직접 컴파일한 뒤 직렬화한 사본을 캐시에 저장합니다. 다음부터는 그 사본을 역직렬화해 훨씬 빠르게 로드합니다.
+월드를 언로드하면 게임은 월드 스크립트가 변경한 전역 설정을 복구합니다. `Time.timeScale`은 1로, 중력은 `(0, -9.81, 0)`으로, 2D 레이어 충돌 마스크와 그림자 설정은 기본값으로 되돌립니다. 스크립트에서 설정한 전역 셰이더 속성은 초기화하고, 유지하고 있던 임시 렌더 텍스처를 해제하며, 생성한 NavMesh 데이터, 링크, 에이전트 설정을 제거합니다.
 
-## 피해야 할 작업 [#things-to-avoid]
+## 파일 저장소
+
+전체 API는 [파일 저장소](file-storage.md)에 나와 있습니다.
+
+| 제한 항목 | 값 |
+| --- | --- |
+| 할당량 | 플레이어가 권한 페이지에서 선택한 용량입니다. 요청의 기본값을 받아들였다면 4 MB, 응답하지 않았다면 0입니다. 저장된 파일마다 데이터 용량에 129바이트와 파일 이름의 용량을 더해 계산합니다. 쓰기 작업이 할당량을 초과하면 예외가 발생하고 아무것도 기록되지 않습니다. |
+| 파일 개수 | 게임 자체의 인덱스 파일을 포함해 월드당 1000개 |
+| 파일 이름 | 최대 100자이며, Windows 파일 이름에 사용할 수 없는 문자를 제외한 ASCII 문자만 허용 |
+| 사용 범위 | 플레이어가 File Storage를 허용한 뒤 월드 스크립트에서만 사용할 수 있습니다. 현재 게임 빌드에서는 파일을 만들 때 Read User Files 권한도 필요합니다. |
+
+## 네트워킹
+
+[네트워킹](networking.md)에서는 전송 대기열과 메시지 일괄 처리에 이 수치가 어떻게 적용되는지 설명합니다. 로드된 콘텐츠의 각 복사본에 별도의 전송 한도가 적용됩니다.
+
+| 제한 항목 | 값 | 초과 시 동작 |
+| --- | --- | --- |
+| 메시지 크기 | 페이로드 8113바이트 | `SendMessage` 호출 시 오류 없이 메시지가 폐기됩니다. |
+| 지속 전송 속도 | 초당 8 KB | 메시지가 대기열에서 대기합니다. |
+| 순간 전송 한도 | 32 KB | 전송 가능 용량이 보충될 때까지 메시지가 대기합니다. |
+| 대기열 용량 | 256 KB | 새 메시지가 오류 없이 폐기됩니다. |
+
+## 초기 실행 비용
+
+컴퓨터에서 CCK로 처음 빌드할 때 .NET SDK, WASI SDK, CCK WASM 모듈을 CVR 빌드 도구 폴더에 다운로드하여 이후 빌드에서 재사용합니다. 게임도 콘텐츠를 처음 로드할 때 모듈을 컴파일하고 결과를 캐시에 저장합니다. 이후 캐시를 사용해 훨씬 빠르게 로드합니다.
+
+## 한도 내에서 실행하는 방법
 
 | 피해야 할 작업 | 이유와 대응 방법 |
 | --- | --- |
-| 이벤트 한 번에 긴 루프 실행 | 프롭과 아바타는 호출당 최대 50 ms까지 쓸 수 있으며, 연산 예산이 바닥나면 2 ms만 배정됩니다. |
-| 매 프레임 큰 배열 할당 | 게스트 메모리는 한 번 늘어나면 다시 줄어들지 않습니다. |
-| 비헤이비어마다 매 프레임 여러 차례 호스트 호출 | 호출할 때마다 게스트에서 호스트로 실행이 넘어가므로, 값은 캐시에 보관하고 작업은 묶어서 처리합니다. |
-| 매 프레임 모든 플레이어 폴링 | `OnPlayerJoined`와 `OnPlayerLeft`를 처리해 플레이어 목록을 따로 유지합니다. |
+| 한 이벤트에서 긴 루프 실행 | 프롭과 아바타에서 호출당 절대 상한은 50 ms이며, 예산이 바닥나면 2 ms만 배정됩니다. 작업을 여러 프레임에 나눠 처리합니다. |
+| 매 프레임 큰 배열 할당 | 메모리 사용량이 늘어나면 다시 반환되지 않습니다. 한 번만 할당하고 재사용합니다. |
+| 비헤이비어마다 매 프레임 여러 차례 Unity 또는 CVR 호출 | 호출할 때마다 게임으로 실행이 넘어가며 비용이 발생합니다. 값은 캐시에 보관하고 작업은 묶어서 처리합니다([성능](performance.md) 참고). |
+| 매 프레임 모든 플레이어 폴링 | `OnPlayerJoined`와 `OnPlayerLeft`를 통해 별도의 플레이어 목록을 유지합니다. |
+| 매 프레임 상태 전송 | 상태가 바뀔 때만 전송하고, 자주 보내는 메시지는 크기를 줄입니다. |
 
-## 소스 [#source]
+## 관련 문서
 
-| 타입 | 역할 |
-| --- | --- |
-| `WasmVM` | 연산 예산 관리와 트랩 처리 |
-| `WasmManager` | 기능 플래그 설정과 에포크 타이머 스레드 |
-| `WasmTextureGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmInputGate` | 가드 적용 |
-| `WasmNetworkManager` | 네트워킹에 적용하는 상수 |
-| `FileStorageManager` | 파일 개수와 이름 길이 제한 |
-
-## 관련 문서 [#related]
-
-타이머와 링커의 위치는 [WASM 런타임 구조](architecture.md)에서 다룹니다. 어떤 호출에 연산 예산이 쓰이는지는 [런타임 생명 주기](runtime-lifecycle.md), 한도 안에 실행을 마치는 방법은 [성능](performance.md)에서 확인할 수 있습니다.
+[성능](performance.md)에서는 연산 한도 내에서 실행하는 방법을, [런타임 생명 주기](runtime-lifecycle.md)에서는 연산 예산을 사용하는 호출을, [컴파일러 오류와 디버깅](errors-and-debugging.md)에서는 한도에 걸렸을 때 나타나는 로그 줄을 확인할 수 있습니다.

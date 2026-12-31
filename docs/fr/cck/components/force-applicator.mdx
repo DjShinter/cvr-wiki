@@ -1,36 +1,38 @@
 ---
 title: "Force Applicator"
-description: "Applique une force constante à un composant Rigidbody cible, selon un vecteur défini dans le repère local. La poussée peut se limiter à l’immersion dans un volume défini par Fluid Volume."
+description: "Applique une force constante à un corps rigide cible selon un vecteur local, avec la possibilité de limiter la poussée à l’immersion dans un volume défini par Fluid Volume."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
-sourceHash: "610e3d2947d0"
+sourceHash: "37fece577ab4"
 ---
 
-À chaque pas de simulation physique, le composant Force Applicator exerce sur un Rigidbody une poussée dont la direction est définie dans le repère local. Il sert notamment aux propulseurs, aux jets et aux hélices. Cochez la case Only While Submerged pour que le composant ne pousse que lorsqu’il se trouve dans un volume défini par [Fluid Volume](fluid-volume).
+À chaque pas de simulation physique, le composant Force Applicator exerce une poussée sur un corps rigide dans une direction locale. Il sert aux propulseurs, aux jets et aux hélices. Cochez Only While Submerged pour que la poussée ne s’exerce que lorsque le composant se trouve dans un volume défini par [Fluid Volume](fluid-volume).
 
 <Badge text="Autorisé pour les props et les mondes" variant="success" />
+
+Les avatars ne peuvent pas utiliser ce composant, car le jeu le retire au chargement de ces derniers.
 
 ## Champs [#fields]
 
 | Nom | Type | Description |
-| --- | --- | --- |
-| `target` | `Rigidbody` | Rigidbody auquel la force s’applique. |
+|---|---|---|
+| `target` | `Rigidbody` | Corps rigide auquel la force s’applique. |
 | `forceVector` | `Vector3` | Direction de la force dans le repère local de ce GameObject. |
 | `strength` | `float` | Multiplicateur de `forceVector`. Une valeur négative inverse la poussée. |
-| `onlyWhenSubmerged` | `bool` | Applique la force seulement quand ce GameObject se trouve dans un Fluid Volume. |
+| `onlyWhenSubmerged` | `bool` | Applique la force uniquement lorsque ce GameObject se trouve dans un volume Fluid Volume. |
 
 ## Fonctionnement [#behaviour]
 
-À chaque appel de `FixedUpdate`, le composant vérifie que `target` est renseigné et, si `onlyWhenSubmerged` est activé, que la condition d’immersion est remplie. Il appelle alors `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. Le point d’application de la force correspond à la position du GameObject qui porte le composant, de sorte qu’une poussée décentrée fait aussi pivoter la cible. Pour obtenir une poussée en ligne droite, placez le composant de manière que l’axe de poussée passe par le centre de masse.
+À chaque pas de simulation physique, si `target` est renseigné et que la condition d’immersion est remplie (ou que `onlyWhenSubmerged` est désactivé), le composant applique à `target` une force égale à `forceVector` multiplié par `strength`. La rotation de son GameObject convertit cette force dans le repère du monde. Le mode de force utilisé est celui par défaut de Unity. La poussée s’exprime donc en newtons, et un corps rigide plus lourd accélère moins. La force s’exerce à la position du GameObject portant Force Applicator et non au centre de masse de la cible, de sorte qu’une poussée décentrée fait également tourner celle-ci. Pour une poussée en ligne droite, placez le composant sur un axe passant par le centre de masse. Faites pivoter ou animez le GameObject du composant pour orienter la poussée, et animez `strength` ou désactivez le composant pour régler celle-ci.
 
-Les événements d’entrée et de sortie indiquent au composant dans quels volumes de fluide se trouve le GameObject. Le composant tient uniquement compte des événements du déclencheur principal de chaque volume (`FluidVolume.IsMainTrigger`) et retire de son suivi les volumes détruits à chaque pas de simulation physique. Si `onlyWhenSubmerged` est activé et que le GameObject ne possède aucun composant Collider, `Start` lui ajoute un `SphereCollider` de rayon `0.0125` configuré en déclencheur, afin que ces événements puissent se produire.
+Le composant est considéré comme immergé tant que son GameObject se trouve à l’intérieur du volume principal d’un composant Fluid Volume. Un collider est nécessaire pour détecter cette immersion. Si `onlyWhenSubmerged` est activé et que le GameObject ne possède aucun composant Collider, le jeu ajoute à l’initialisation un minuscule `SphereCollider` de déclenchement (de rayon `0.0125`), pour effectuer la vérification à la position du composant Force Applicator.
 
-Le composant Force Applicator se charge uniquement de la poussée. Pour faire flotter un objet, utilisez le composant [Physics Influencer](physics-influencer).
+Le composant assure uniquement la poussée, sans ajouter de flottabilité. Pour faire flotter l’objet, utilisez le composant [Physics Influencer](physics-influencer).
 
 ## Gizmos [#gizmos]
 
-Dans l’éditeur, un trait jaune représente le vecteur `forceVector` à l’échelle donnée par `max(strength * 0.001, 0.25)`. En jeu, le gizmo prend la forme d’une flèche jaune qui indique le sens de la force et s’inverse lorsque `strength` est négatif.
+Dans l’éditeur, un trait jaune représente le vecteur `forceVector` à l’échelle donnée par `max(strength * 0.001, 0.25)`. En jeu, activez Enable Gizmos dans la rubrique Runtime Gizmos de l’onglet Experimental des paramètres pour afficher une flèche jaune dans le sens de la force. Elle s’inverse lorsque `strength` est négatif. Le type de gizmo Force Applicator est activé par défaut (voir [Tests et performances](/cck/testing-and-performance#runtime-gizmos)).
 
 ## Composants associés [#related]
 
-Le composant [Gravity Zone](gravity-zone) permet de modifier la gravité de tout ce qui se trouve dans une zone. Le type `ABI.CCK.Components.ForceApplicator` est défini dans `Assembly-CSharp.dll`.
+Pour modifier la gravité de tout ce qui se trouve dans une zone, consultez la page du composant [Gravity Zone](gravity-zone).

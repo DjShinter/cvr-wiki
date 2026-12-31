@@ -1,177 +1,128 @@
 ---
 title: دورة حياة النص البرمجي
-description: مراحل تشغيل نص WASM في ChilloutVR، من تحميل الوحدة المرتبطة بمكوّن WasmVMAnchor وتمرير أحداث المضيف إليها إلى إنهاء التشغيل.
+description: بدء تشغيل نص WASM في ChilloutVR، وترتيب تنفيذ المُنشئ وتطبيق قيم لوحة Inspector واستدعاء Awake وOnEnable وStart، وما يُنفّذ كل إطار، والعملاء الذين ينفّذون الشيفرة، وما يحدث عند إزالة المحتوى أو إعادة تحميل العالم.
 tags: [wasm, lifecycle]
-source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "a866cb8f0407"
+source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
+sourceHash: "85f7cf74fe72"
 ---
 
-تبدأ دورة حياة النص البرمجي عند مكوّن `WasmVMAnchor` على جذر المحتوى، حيث يوجد أصل الوحدة المصرّفة `WasmModuleAsset`. وعند تحميل المحتوى، تضيف لعبة ChilloutVR مكوّن `WasmVM`، وتحمّل الوحدة أو تصرّفها، ثم تنشئ مثيلًا منها باستخدام أداة ربط العوالم أو أداة ربط العناصر القابلة للاستدعاء. وبعد أن تستدعي اللعبة `scripting_create_instance` و`scripting_deserialize_instance` لكل مكوّن تشغيل، يتولّى المضيف تمرير أحداث Unity والفيزياء واللعبة إلى النص البرمجي باستدعاء الدوال المصدّرة `scripting_call_*`.
+يتّبع نص WASM ترتيب التنفيذ المعتاد في Unity (`Awake` ثم `OnEnable` ثم `Start` ثم أحداث الإطارات)، وتسبقه بضع خطوات لتطبيق قيم لوحة Inspector. تعمل نصوص العوالم على جميع العملاء، أمّا نصوص الأفاتارات والعناصر القابلة للاستدعاء فلا تعمل إلا على العملاء الذين يسمح مرشّح المحتوى Scripts لديهم بذلك. تشرح هذه الصفحة دورة حياة النص البرمجي من تحميله إلى إزالته، وكيفية اختبارها.
 
-## مراحل دورة الحياة [#stages]
+## بدء تشغيل النصوص البرمجية
 
-1. تُصرَّف شيفرة C# خلال [عملية البناء](build-pipeline.md) لإنتاج `Assets/WasmModule.wasm`، ويُزال كل مكوّن `WasmBehaviour` ليحلّ محلّه مكوّن `WasmRuntimeBehaviour`، وتُملأ حقول `WasmVMAnchor` (`behaviourInfos` و`moduleAsset` و`definedGameEvents` و`bindingVersion`).
-2. يربط `WasmScriptingBridge` تهيئة WASM بمسارين لتحميل المحتوى. فالعناصر القابلة للاستدعاء والأفاتارات تمرّ بمهمّة تحميل المحتوى (`SetupWasmOnGameObject`) التي تستدعي `WasmVM.Setup` باستخدام أداة الربط `WasmManager.PropLinker`. أمّا في العوالم، فتعمل `SetupWasmInScene` بعد حدث تحميل المشهد، وتستخدم أداة الربط `WasmManager.WorldLinker` لإعداد مكوّنات `WasmRuntimeBehaviour` التي جُمعت أثناء تصفية العالم.
-3. يبدأ إعداد الآلة الافتراضية بتحميل الوحدة وإنشاء كائن Store ومثيل من الوحدة، ثم تُستدعى دوال التهيئة المصدّرة، ويُنشأ كل مكوّن تشغيل وتُستعاد بياناته المتسلسلة.
-4. تنتقل الأحداث إلى البيئة الضيفة باستدعاءات Unity الراجعة على `WasmVM` و`WasmRuntimeBehaviour`، وكذلك عند إرسال أحداث اللعبة.
-5. ينتهي التشغيل بتحرير موارد Store وModule في `WasmVM.OnDestroy`، وعند الخروج من اللعبة تحرّر `WasmManager.OnDestroy` موارد أداتَي الربط وEngine وConfig.
+| المحتوى | وقت بدء تشغيل الوحدة |
+| --- | --- |
+| عالم | أثناء تحميل مشهد العالم، قبل تنفيذ `Awake` على أي كائن في المشهد. |
+| عنصر قابل للاستدعاء | أثناء تحميل العنصر، قبل ظهوره. |
+| أفاتار | أثناء تحميل الأفاتار للاعب، قبل ظهوره. |
 
-إذا تأخّرت معالجة العالم، أي إذا كانت قيمة `FilteredInCVRWorldAwake` تساوي false، فإنّ وسيط الربط يسجّل الرسالة «World processing was done late, WASM will not be available for this world.» ويتجاوز الإعداد بالكامل.
+يصرّف العميل الوحدة عند تحميلها لأول مرة ويحتفظ بالنسخة المصرّفة في مخزنه المؤقّت، فيسرع تحميلها عند تحميل المحتوى نفسه مجددًا.
 
-## إعداد كل آلة افتراضية [#setup-per-vm]
+عند بدء تشغيل الوحدة، تنشئ اللعبة جميع النصوص البرمجية في المحتوى دفعة واحدة، سواء أكانت على كائنات نشطة أم غير نشطة. ثم تجري استدعاءات Unity الراجعة المعتادة مع تنشيط الكائنات.
 
-تتولّى الدالة `WasmVM.Setup` إعداد مكوّن `WasmVM`، كما يبيّن هذا المقتطف المختصر منها.
+1. تنشئ اللعبة كائنًا لكل نص برمجي باستخدام `new`، فيُنفَّذ المُنشئ وتعبيرات تهيئة الحقول. لم تُطبَّق قيم لوحة Inspector بعد.
+2. تطبّق اللعبة قيم لوحة Inspector المحفوظة وقت البناء على كل نص برمجي بالتتابع، وتستدعي دالة `OnAfterDeserialize` الخاصة به فور تطبيق قيمه. قد لا تكون قيم النصوص الأخرى قد طُبّقت بعد في هذه المرحلة، لذا ينبغي تجنّب قراءة حقولها في `OnAfterDeserialize`.
+3. لكل كائن نشط، تُنفَّذ `Awake` ثم `OnEnable` إذا كان المكوّن مفعّلًا.
+4. تُنفَّذ `Start` قبل أول استدعاء لـ `Update` في النص البرمجي، إذا كان المكوّن مفعّلًا.
+5. تبدأ أحداث الإطارات.
+
+بما أنّ الخطوتين 1 و2 تكتملان لجميع النصوص قبل تنفيذ أي دالة `Awake`، يمكن لكل نص استخدام مراجع النصوص الأخرى بأمان في `Awake`، إذ تكون حقولها قد أخذت قيم لوحة Inspector بالفعل. يخضع النص الموجود على كائن غير نشط للخطوتين 1 و2 عند التحميل، لكن دالة `Awake` لا تُنفَّذ حتى ينشط الكائن لأول مرة. أمّا المكوّن المعطّل على كائن نشط فتُنفَّذ فيه `Awake`، ويتأخّر تنفيذ `OnEnable` و`Start` حتى تفعيله. يؤدّي التعطيل ثم إعادة التفعيل إلى استدعاء `OnDisable` و`OnEnable` دون تكرار استدعاء `Awake` أو `Start`.
+
+تتطلّب مرحلة تنفيذ المُنشئ وتعبيرات تهيئة الحقول ودالة `OnAfterDeserialize` عناية خاصة، إذ يؤدّي طرح استثناء فيها إلى توقّف الوحدة بأكملها (انظر [كيفية تشغيل النصوص البرمجية](architecture.md#when-your-script-throws)). يُفضّل الاقتصار فيها على العمليات البسيطة وتنفيذ العمل الفعلي في `Awake` أو `Start`.
+
+يسجّل النص التالي كل خطوة، بحيث يمكن تتبّع ترتيبها في سجل اللعبة.
 
 ```csharp
-LoadCachedWasmModule(assetInfo, moduleAsset, out _module);
-_store = new Store(WasmManager.Engine);
-FillNonLinkedWithEmptyStubs(linker, _store, _module);
-MTJobManager.RunOnMainThread("InitializeVM", () => {
-    _accessManager = new WasmAccessManager(rootTransform);
-    StartEpochTimer();
-    _instance = linker.Instantiate(_store, _module);
-    _data = new VMData { VM = this, AccessManager = _accessManager,
-        Memory = _instance.GetMemory("memory"),
-        GuestAlloc = _instance.GetFunction<int, int>("scripting_alloc"),
-        GuestRaiseException = _instance.GetAction<int, int, int>("scripting_raise_exception") };
-    _instance.GetAction("_initialize")?.Invoke();
-    _instance.GetAction("scripting_initialize")?.Invoke();
-    // look up scripting_create_instance / scripting_deserialize_instance
-    InitializeEvents();
-    WasmNetworkManager.RegisterVM(this);
-    // CreateInstance for every behaviour, then DeserializeInstance for every behaviour
-    StopEpochTimer();
-}, true);
-```
+using UnityEngine;
+using WasmScripting;
 
-في حالة العناصر القابلة للاستدعاء والأفاتارات، تتولّى مهمّة تعمل في الخلفية ضمن محمّل المحتوى تحميل الوحدة وإضافة التنفيذات الصورية، بينما يجري إنشاء المثيل وتنفيذ جميع الاستدعاءات إلى البيئة الضيفة على خيط التنفيذ الرئيسي. وإذا وقع استثناء أثناء الإعداد، يُسجَّل وتُضبط على الآلة الافتراضية حالة التعطّل `IsCrashed`.
+public partial class LifecycleLogger : WasmBehaviour
+{
+    public string label = "A";
+    private int frames;
 
-### التخزين المؤقّت للوحدات [#module-cache]
+    public LifecycleLogger()  { Debug.Log("[Life] constructor, label is still the default"); }
+    void OnAfterDeserialize() { Debug.Log("[Life] OnAfterDeserialize, label = " + label); }
+    void Awake()              { Debug.Log("[Life] Awake " + label); }
+    void OnEnable()           { Debug.Log("[Life] OnEnable " + label); }
+    void Start()              { Debug.Log("[Life] Start " + label); }
 
-تحسب `LoadCachedWasmModule` قيمة تجزئة لبايتات الوحدة بخوارزمية FNV-1a لتبحث عن النسخة المتسلسلة من الوحدة في مسار التخزين المؤقّت للمحتوى. فإن وجدتها حمّلتها باستخدام `Module.DeserializeFile`، أو حمّلتها من مصفوفة بايتات باستخدام `Module.Deserialize` إذا كان العميل يعمل عبر Wine أو Proton. وإن غابت النسخة المتسلسلة، تصرّف الدالة الوحدة باستخدام `Module.FromBytes` وتكتب ناتج `module.Serialize()` في المخزن المؤقّت، وتلجأ إلى التصريف أيضًا إذا تعذّرت القراءة من المخزن.
+    void Update()
+    {
+        if (frames++ < 2) Debug.Log("[Life] Update " + label);
+    }
 
-### إضافة التنفيذات الصورية [#stub-filling]
-
-تفحص `FillNonLinkedWithEmptyStubs` الدوال التي تستوردها الوحدة، وتضيف لكل استيراد لا تعرّفه أداة الربط تنفيذًا صوريًا يصفّر الخانات المخصّصة للنتيجة. وبذلك تُحمَّل وحدة العنصر القابل للاستدعاء حتى لو استوردت دالة لا تتوفّر إلا في العوالم، ويمكن كذلك تشغيل وحدة بُنيت بإصدار أحدث من CCK على نسخة أقدم من العميل.
-
-## إنشاء مثيل لكل مكوّن تشغيل [#per-behaviour-instantiation]
-
-```csharp
-long handle = _data.AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true);
-_createInstance(handle, behaviour.info.behaviourId);
-
-int state = behaviour.serializationData.MarshalSerializedObject(_data);
-_deserializeInstance(handle, state);
-```
-
-تحدّد قيمة `behaviourId` ترتيب صنف مكوّن التشغيل ضمن الأصناف الناتجة عن البناء. فمعالج البناء `WasmBuildProcessor` يرتّب الأصناف بحسب تجزئة أسمائها بخوارزمية FNV-1a، ويرقّمها بدءًا من 0 كي تستخدم البيئة الضيفة المعرّف لإنشاء مثيل من الصنف الفرعي المناسب. وإذا توقّف تنفيذ WASM قسرًا في أحد الاستدعاءين، تُسجَّل رسالة «WasmVM threw a trap exception»، وتُضبط حالة التعطّل `IsCrashed`، ويُعطَّل مكوّن `WasmVM`.
-
-تُهيَّأ مكوّنات التشغيل المضافة في وقت التشغيل باستخدام `WasmUtils.AddWasmBehaviour` عبر مسار آخر يمرّ بالدالة `WasmRuntimeBehaviour.LateInitialize`.
-
-## جدول الدوال المصدّرة للأحداث [#event-export-table]
-
-تبحث `WasmVM.InitializeEvents` مرّة واحدة عن الدوال التالية التي تصدّرها البيئة الضيفة، ثم تحتفظ بمراجعها لإعادة استخدامها عند إرسال الأحداث.
-
-### دورة حياة Unity [#unity-lifecycle]
-
-تُرسَل بعض الأحداث إلى كل مكوّن تشغيل على حدة، ومنها `Awake` و`Start` و`OnEnable` و`OnDisable` و`OnDestroy` وأحداث التصيير والفأرة. وتمرّ هذه الأحداث كلّها عبر دالة مصدّرة واحدة، هي `scripting_call_event(handle, scriptEventId)`، ويُمرَّر إليها معرّف الحدث `scriptEventId` بقيمة من التعداد `WasmScripting.Enums.ScriptEvent`.
-
-أمّا في أحداث التحديث، فيمرّر استدعاء واحد الحدث إلى جميع مكوّنات التشغيل النشطة.
-
-| الدالة المصدّرة من البيئة الضيفة | موضع الاستدعاء |
-| --- | --- |
-| `scripting_call_update(behavioursPtr, count)` | `WasmVM.Update` |
-| `scripting_call_post_update(...)` | `CVRFrameDriver.OnPostUpdate` |
-| `scripting_call_late_update(...)` | `WasmVM.LateUpdate` |
-| `scripting_call_post_late_update(...)` | `CVRFrameDriver.OnPostLateUpdate` |
-| `scripting_call_fixed_update(...)` | `WasmVM.FixedUpdate` |
-| `scripting_call_post_fixed_update(...)` | `CVRFrameDriver.OnPostFixedUpdate` |
-
-يشير `behavioursPtr` إلى مصفوفة `long[count]` تضمّ مراجع مكوّنات التشغيل، ويخصّصها المضيف في ذاكرة البيئة الضيفة لكل استدعاء.
-
-### الفيزياء [#physics]
-
-| الدالة المصدّرة من البيئة الضيفة | الحدث المقابل |
-| --- | --- |
-| `scripting_call_on_collision_enter(handle, collisionHandle)` | `OnCollisionEnter` |
-| `scripting_call_on_collision_stay(handle, collisionHandle)` | `OnCollisionStay` |
-| `scripting_call_on_collision_exit(handle, collisionHandle)` | `OnCollisionExit` |
-| `scripting_call_on_trigger_enter(handle, colliderHandle, colliderTypeId)` | `OnTriggerEnter` |
-| `scripting_call_on_trigger_stay(handle, colliderHandle, colliderTypeId)` | `OnTriggerStay` |
-| `scripting_call_on_trigger_exit(handle, colliderHandle, colliderTypeId)` | `OnTriggerExit` |
-
-تُستمدّ قيمة `colliderTypeId` من `TypeMap` ليتسنّى للبيئة الضيفة استخدام النوع المغلّف المطابق للنوع الفعلي لمكوّن Collider.
-
-### أحداث النصوص البرمجية [#script-events]
-
-تُستدعى الدوال التالية عند إطلاق UnityEvents بعد إعادة توصيلها، وكذلك عند استخدام `TriggerScriptEvent`.
-
-| الدالة المصدّرة من البيئة الضيفة | الوسيط |
-| --- | --- |
-| `scripting_call_trigger_script_event(handle, namePtr, nameLen)` | بلا وسيط |
-| `scripting_call_trigger_script_event_string(handle, namePtr, nameLen, argPtr, argLen)` | string |
-| `scripting_call_trigger_script_event_int(handle, namePtr, nameLen, value)` | int |
-| `scripting_call_trigger_script_event_float(handle, namePtr, nameLen, value)` | float |
-| `scripting_call_trigger_script_event_bool(handle, namePtr, nameLen, value)` | bool على هيئة i32 |
-| `scripting_call_trigger_script_event_object(handle, namePtr, nameLen, objHandle, objTypeId)` | كائن مغلّف |
-| `scripting_call_on_delegate_invoke(delegateId, argsPtr)` | اشتراكات الأحداث لدى المضيف |
-
-### أحداث اللعبة [#game-events]
-
-| الدالة المصدّرة من البيئة الضيفة | الحدث أو الغرض |
-| --- | --- |
-| `CVR_WasmBehaviour_OnPlayerEvent(behavioursPtr, count, playerHandle, scriptEventId)` | `OnPlayerJoined` و`OnPlayerLeft` و`OnPlayerRespawned`، وأحداث أحياز التشغيل وتصادمات اللاعبين |
-| `CVR_WasmBehaviour_OnPropEvent(behavioursPtr, count, propHandle, scriptEventId)` | `OnPropSpawned` و`OnPropDespawned` |
-| `CVR_WasmBehaviour_OnPropTriggerEvent(handle, propHandle, colliderHandle, scriptEventId)` | أحداث أحياز التشغيل للعناصر القابلة للاستدعاء |
-| `CVR_WasmBehaviour_OnPropCollisionEvent(handle, propHandle, collisionHandle, scriptEventId)` | أحداث تصادم العناصر القابلة للاستدعاء |
-| `CVR_WasmBehaviour_OnPortalEvent(behavioursPtr, count, portalHandle, scriptEventId)` | `OnPortalCreated` و`OnPortalDestroyed` |
-| `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` | يُرسل `OnInstanceOwnerChange` عند تغيّر مالك الجلسة فقط. لا تعيد `Networking.GetInstanceOwner()` لاعبًا فعليًا في بنية اللعبة الحالية، فتجنّب استخدامها لتحديد صاحب سلطة التحكّم (انظر [الاتصال عبر الشبكة](networking.md#authority-patterns)). |
-| `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)` | `OnInputReady` |
-| `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` | رسالة واردة عبر الشبكة |
-| `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | للآلات الافتراضية الخاصة بالعوالم فقط |
-| `CVR_Input_GetInputPointer() -> i32` | تُقرأ عند التهيئة مرة واحدة لمعرفة موضع كتابة المضيف لبنية `CVRInputStruct` |
-
-يشترك المضيف في حدث من أحداث اللعبة إذا عرّفه مكوّن تشغيل واحد على الأقل في الوحدة، بحسب `WasmVMAnchor.definedGameEvents`. وترد القائمة الكاملة للأحداث التي يمكن معالجتها في النصوص البرمجية في صفحة [الأحداث](events.md).
-
-## خطوات إرسال الأحداث [#per-call-sequence]
-
-يتّبع المضيف الخطوات الأربع نفسها كلّما أرسل حدثًا.
-
-1. يتوقّف المضيف قبل إرسال الحدث إذا كانت حالة التعطّل `IsCrashed` مضبوطة، أو إذا كان الحدث من أحداث التحديث أو اللعبة ولم يكن أيّ مكوّن تشغيل نشطًا.
-2. يستدعي المضيف `StartEpochTimer()`، فتضبط `VMData.Current` وتجدّد رصيد الحوسبة وتفعّل العمل بحدّ الميزانية (ترد التفاصيل في [الحدود](limits.md#compute-budget)).
-3. يهيّئ المضيف الوسائط وينقلها إلى ذاكرة البيئة الضيفة، ثم يستدعي الدالة المصدّرة.
-4. يستدعي المضيف `StopEpochTimer()`، فتخصم الزمن المستغرق من الرصيد وتعلّق خيط المؤقّت.
-
-في هذه النسخة، لا يلتقط المضيف `TrapException` إلا أثناء الإعداد أو إنشاء المثيل أو استعادة البيانات المتسلسلة. أمّا إذا توقّف تنفيذ WASM قسرًا أثناء معالجة حدث عادي، فيظهر الخطأ في سجلّ Unity من دون أن تدخل الآلة الافتراضية في حالة التعطّل.
-
-## مسار الاستثناءات [#exception-flow]
-
-تضع كل دالة ربط شيفرتها داخل كتلة `try`/`catch` لتمرير الاستثناءات إلى `WasmBindingUtils.RaiseException` كما في المثال.
-
-```csharp
-catch (Exception exception) {
-    WasmBindingUtils.RaiseException(current, exception, "Transform_set_position_1");
+    void OnDisable()          { Debug.Log("[Life] OnDisable " + label); }
+    void OnDestroy()          { Debug.Log("[Life] OnDestroy " + label); }
 }
 ```
 
-تسجّل `RaiseException` الاستثناء بصفته خطأ، وتبحث عن المعرّف الرقمي لنوعه عبر سلسلة الأنواع الأساسية. ثم تستخدم `scripting_alloc` لكتابة الرسالة بترميز UTF-8 في ذاكرة البيئة الضيفة وتستدعي `scripting_raise_exception(id, msgPtr, msgLen)`. وفي هذه النسخة، لا تسجّل `BindingManager.Initialize` سوى النوع `System.Exception` بالمعرّف 1، ولذلك يتلقّى النص البرمجي دائمًا استثناءً عامًا يحمل رسالة المضيف. وعند التقاط هذه الاستثناءات، يكون نصّ الرسالة هو أساس التمييز بينها، لأن النوع واحد.
+## أحداث كل إطار
 
-## إنهاء التشغيل [#teardown]
+يتلقّى كل نص برمجي مفعّل على كائن نشط أحداث الإطارات التي يعرّفها.
 
-يمرّر `WasmRuntimeBehaviour` الحدث `OnDestroy` إلى البيئة الضيفة إذا كان مكوّن التشغيل قد عرّفه. ثم تضبط الدالة `WasmVM.OnDestroy` المؤشّر `Disposed`، وتلغي الاشتراك في أحداث الإطارات وأحداث اللعبة والمدخلات وأذونات العالم، وتفصل معالجات أحداث المضيف. وتُفرغ الدالة `VMData.Current` قبل تحرير موارد Store وModule واستدعاء `WasmNetworkManager.UnregisterVM`. وعند الخروج من اللعبة، تحرّر `WasmManager.OnDestroy` موارد أداتَي الربط وEngine وConfig، وتوقف خيط المؤقّت.
-
-وعند إلغاء تحميل العالم، تستعيد `WasmGlobalStateGuards.RestoreAll()` أيضًا القيم السابقة للحالة العمومية التي غيّرتها نصوص العالم البرمجية، كما توضّح صفحة [الحدود](limits.md#guards).
-
-## مراجع الشيفرة [#source]
-
-| المصدر | المحتوى |
+| الحدث | التوقيت |
 | --- | --- |
-| `WasmVM` | الإعداد والمخزن المؤقّت للوحدات والأحداث ورصيد الحوسبة وإنهاء التشغيل |
-| `WasmRuntimeBehaviour` | استدعاءات Unity الراجعة لكل مكوّن تشغيل |
-| `VMData` | بيانات كل آلة افتراضية التي تقرؤها دوال الربط |
-| `WasmBindingUtils` | `RaiseException` |
-| `WasmScriptingBridge` | إعداد الربط عند تحميل المحتوى واختيار الرابط |
+| `FixedUpdate` | من صفر إلى عدة مرات في الإطار، مع كل خطوة محاكاة فيزيائية. تتوقّف مدة الخطوة على إعداد معدل الإطارات لدى اللاعب أو معدل تحديث نظارة الواقع الافتراضي، لذا ينبغي قراءة `Time.fixedDeltaTime` بدلًا من افتراض أن المدة 0.02 ثانية. |
+| `PostFixedUpdate` | بعد كل خطوة محاكاة فيزيائية، فور انتهاء اللعبة وكل النصوص الأخرى من تنفيذ `FixedUpdate`. |
+| `Update` | مرة واحدة في كل إطار. |
+| `PostUpdate` | بعد انتهاء اللعبة وكل النصوص الأخرى من تنفيذ `Update`. |
+| `LateUpdate` | مرة واحدة في كل إطار، بعد تطبيق الحركات. |
+| `PostLateUpdate` | بعد `LateUpdate`، فور انتهاء اللعبة من تحديد وضعيات جميع اللاعبين في الإطار. في هذه المرحلة يمكن قراءة المواضع النهائية للعظام ومواضع الرؤية. |
+| `OnInputReady` | مرة واحدة في كل إطار، حين تنتهي اللعبة من جمع مدخلات الإطار. |
 
-## صفحات ذات صلة [#related]
+تصل أحداث اللعبة، مثل `OnPlayerJoined` و`OnPropSpawned` أو ورود رسالة عبر الشبكة، بين هذه الأحداث كلّما أطلقتها اللعبة. لا تصل أحداث الإطارات ومعظم أحداث اللعبة إلا إلى النصوص المفعّلة على الكائنات النشطة. ويصل `OnWorldPermissionsChanged` إلى جميع نصوص العالم، كما تصل أحداث أحياز التشغيل والتصادم إلى النصوص المعطّلة أيضًا، كما في Unity. وتعرض صفحة [الأحداث](events.md) كل حدث وتوقيت حدوثه.
 
-تجمع صفحة [الأحداث](events.md) الأحداث المتاحة لمؤلّفي النصوص البرمجية، وتوضّح صفحة [بنية WASM](architecture.md) علاقات الربط الثابتة بين المكوّنات. وتبيّن صفحة [الأذونات والتحكّم في الوصول](permissions.md) الاستثناءات التي قد تطرحها دوال الربط.
+لا يوجد ترتيب ثابت لتنفيذ النصوص البرمجية ضمن الحدث الواحد. ينجح تصريف سمة `[DefaultExecutionOrder]` لكن ليس لها أي أثر في CCK الحالي (انظر [ترتيب التنفيذ](events.md#execution-order)).
+
+## العملاء الذين ينفّذون الشيفرة
+
+يحمّل كل عميل في الجلسة العالم وجميع العناصر القابلة للاستدعاء والأفاتارات التي لا تحظرها مرشّحات اللاعب لديه. تعمل نصوص العوالم على جميع العملاء. أمّا نصوص الأفاتارات والعناصر القابلة للاستدعاء فلا تعمل إلا حين يسمح بها مرشّح المحتوى Scripts، الذي يضبطه كل لاعب في تبويب Content Filters ضمن Settings بصورة مستقلة للأفاتارات والعناصر القابلة للاستدعاء. يسمح المرشّح افتراضيًا بتشغيل نصوص أفاتار اللاعب وعناصره، ونصوص أفاتارات أصدقائه وعناصرهم. لذلك لا يحمّل عميل أي لاعب غير صديق لمستخدم الأفاتار أو مستدعي العنصر نسخة من النص البرمجي أصلًا. وعندما يفرض اللاعب إظهار أفاتار ضمن الإشراف الشخصي، تعمل نصوصه لديه بصرف النظر عن إعداد المرشّح، لكن فرض إظهار عنصر قابل للاستدعاء لا يؤدّي إلى ذلك. لا تخضع العوالم للترشيح مطلقًا.
+
+لا يتلقّى منشئ المحتوى ولا اللاعب أي إشعار عند إزالة نص برمجي. يعمل الأفاتار أو العنصر لدى ذلك العميل ببساطة دون النص، فلا يتلقّى أيًا من رسائله عبر الشبكة ولا يرسل شيئًا منها. لذا ينبغي أن يبقى مظهر المحتوى ووظائفه مقبولين دون النص البرمجي. عند تفعيل Enable Verbose Logging ضمن Content Filter (في Experimental settings)، تظهر في سجل اللاعب أسطر مثل `Destroying WasmRuntimeBehaviour on <name>.` و`Destroying WasmVMAnchor on <name>.`
+
+لا تنتقل التغييرات التي تجري في نسخة النص لدى عميل إلى العملاء الآخرين إلا بإرسالها عبر [الاتصال عبر الشبكة](networking.md). وتكشف الدالة `WasmUtils.GetOwnerContext()` سياق كل نسخة.
+
+| المحتوى | قيمة `GetOwnerContext()` لدى عميل المالك | لدى كل عميل آخر |
+| --- | --- | --- |
+| عالم | `Any` | `Any` |
+| عنصر قابل للاستدعاء | `Self` لدى عميل اللاعب الذي استدعى العنصر | `Other` |
+| أفاتار | `None` في نسخة اللعبة الحالية، حتى لدى اللاعب الذي يستخدم الأفاتار | `None` |
+
+في العناصر القابلة للاستدعاء، يُفضّل أن تتّخذ نسخة النص لدى مستدعي العنصر القرارات وتبلغ بها العملاء الآخرين. أمّا في العالم، فينفّذ كل عميل النص نفسه، ويلزم تحديد صاحب سلطة التحكّم في الشيفرة. والخيار المعتاد هو اللاعب ذو معرّف الشبكة الأدنى، إذ يستطيع كل عميل تحديده بالطريقة نفسها (انظر [أنماط سلطة التحكّم](networking.md#authority-patterns)). لا تعيد الدالة `Networking.GetInstanceOwner()` لاعبًا فعليًا في نسخة اللعبة الحالية، لذا لا يصح الاعتماد عليها.
+
+يحمّل اللاعب الذي ينضم لاحقًا المحتوى من البداية، فتبدأ نسخته من الخطوة 1 بقيم لوحة Inspector دون الحالة التي بلغها العملاء الآخرون. لذا ينبغي أن تطلب نسخة اللاعب الجديد الحالة الحالية من صاحب سلطة التحكّم. في العالم، ينطلق الحدث `OnPlayerJoined` أيضًا لكل لاعب كان موجودًا في الجلسة بالفعل، لأن العميل يحمّل العالم قبل اتّصاله بالجلسة. أمّا العنصر القابل للاستدعاء أو الأفاتار فيُحمَّل بعد وجود هؤلاء اللاعبين، فلا يتلقّى الحدث `OnPlayerJoined` بشأنهم. ويمكن بناء قائمة اللاعبين الأولية له من `Player.GetAllPlayers()` في `Start`. وفي الحالتين ينبغي تجاوز اللاعبين المسجّلين في القائمة بالفعل.
+
+## إنشاء النصوص البرمجية أثناء التشغيل
+
+يمكن لنص في عالم نسخ الكائنات باستخدام `Instantiate`. ويُنشأ كل نص على النسخة الجديدة بقيم لوحة Inspector المحفوظة وقت البناء دون قيم حقول الكائن الأصلي الحالية، ثم ينفّذ `Awake` و`OnEnable` و`Start` كأي نص آخر. يجب أن يكون الأصل كائنًا داخل المحتوى، فلا يصلح أصل من نوع Prefab من المشروع لهذا الغرض.
+
+يطرح استدعاء `gameObject.AddComponent<MyScript>()` باستخدام صنف نص برمجي خاص بمنشئ المحتوى استثناءً في نصوص العوالم والعناصر القابلة للاستدعاء في نسخة اللعبة الحالية (لا يعمل إلا في وضع اختبار CCK داخل المحرّر). ويمكن بدلًا من ذلك إضافة النص إلى الكائن في Unity وتعطيل المكوّن حتى الحاجة إليه. عند تفعيله تُنفَّذ `OnEnable`، ثم `Start` قبل استدعاء `Update` التالي.
+
+## توقّف النصوص البرمجية
+
+يؤدّي استدعاء `SetActive(false)` على كائن أو ضبط `enabled = false` على نص برمجي إلى استدعاء `OnDisable` وتوقّف أحداث الإطارات لذلك النص حتى إعادة تفعيله. ويؤدّي استدعاء `Destroy` على كائن داخل المحتوى (في نصوص العوالم والعناصر القابلة للاستدعاء) إلى استدعاء `OnDisable` و`OnDestroy` على نصوصه في نهاية الإطار.
+
+يُزال المحتوى بأكمله في الحالات الآتية.
+
+| المحتوى | وقت الإزالة |
+| --- | --- |
+| عنصر قابل للاستدعاء | عند حذف العنصر من قِبل اللاعب الذي استدعاه أو نص يستدعي `Prop.Destroy()` أو اللعبة، وعند مغادرة الجلسة. |
+| أفاتار | عند تبديل اللاعب للأفاتار أو مغادرته الجلسة. ويُزال أيضًا لدى عميل المشاهد إذا ظلّ مخفيًا بسبب المسافة أو بسبب الحد الأقصى للأفاتارات المعروضة لدى ذلك اللاعب لمدة 60 ثانية (القيمة الافتراضية). ويُحمَّل من جديد بدءًا من الخطوة 1 عند إعادة إظهاره. |
+| عالم | عند مغادرة اللاعب العالم أو انضمامه إلى جلسة أخرى أو إعادة تحميل العالم. |
+
+يتلف Unity بعد ذلك كائنات المحتوى، وتزيل اللعبة الوحدة في الخطوة نفسها. في هذه المرحلة يقتصر استخدام `OnDisable` و`OnDestroy` على تحرير الموارد داخل الوحدة نفسها. تُسقَط الرسائل التي لا تزال في طابور الإرسال عند إزالة الوحدة، لذا يجب إبلاغ اللاعبين الآخرين بالأمور المهمة قبل ذلك. وتزول قيم الحقول والحقول `static` مع الوحدة. للاحتفاظ بالبيانات إلى الزيارة التالية، يلزم أن يحفظها نص في العالم باستخدام [تخزين الملفات](file-storage.md).
+
+عند إلغاء تحميل العالم، تعيد اللعبة أيضًا ضبط الإعدادات العمومية التي قد تكون نصوص العالم غيّرتها، مثل `Time.timeScale` والجاذبية وإعدادات الظلال والقيم العمومية للمظلّلات وبيانات NavMesh (انظر [الحدود](limits.md#guards)). وعند إعادة تحميل العالم، تبدأ وحدته من الخطوة 1 بقيم لوحة Inspector كما في التحميل الأول. وتُحفَظ اختيارات اللاعب في نافذة طلب أذونات العالم عبر الزيارات (انظر [أذونات العالم](world-permissions.md)).
+
+## اختبار دورة الحياة
+
+تتيح ميزة Build & Test في لوحة تحكّم CCK بناء عالم أو أفاتار وتحميله في ChilloutVR على العميل المحلي ليتّبع قواعد اللعبة الفعلية. في نسخة اللعبة الحالية لا تستدعي ميزة Build & Test العناصر القابلة للاستدعاء، لذا يلزم رفع العنصر واستدعاؤه لاختبار نصه البرمجي. كذلك ينفّذ وضع اختبار CCK داخل محرّر Unity النصوص البرمجية. لتشغيله يُنقر على زر السهم الصغير يمين القائمة المنسدلة Selected Content في تبويب Builder من لوحة تحكّم CCK، ثم يُختار Test in PlayMode، ولإنهائه يُختار Exit PlayMode من القائمة نفسها. تظهر مخرجات `Debug.Log` في نافذة Console في Unity، لكن كل نص برمجي يعمل هناك كما لو كان لدى المالك وبصلاحيات وصول كاملة، لذا لا تظهر في المحرّر أخطاء الوصول أو الاستثناءات التي تطرحها نصوص الأفاتارات داخل اللعبة.
+
+لا يوجد محتوى Build & Test إلا لدى العميل المحلي. فعالم الاختبار يفتح جلسة اختبار محلية للاعب وحده، ولا يتلقّى اللاعبون الآخرون أفاتار الاختبار. لاختبار ما يعتمد على هوية العميل الذي ينفّذ الشيفرة، يلزم رفع المحتوى والانضمام إلى الجلسة نفسها من عميل ثانٍ، باستخدام حساب ثانٍ أو بمساعدة صديق مثلًا. يعطي العنصر المستدعى قيمة `Self` لدى عميل اللاعب الذي استدعاه وقيمة `Other` لدى العميل الآخر، ولا يمكن التحقّق مما يراه اللاعب المنضم لاحقًا إلا من العميل الثاني. بإعدادات مرشّح Scripts الافتراضية، يشغّل عميل الصديق نصوص الأفاتار والعناصر الخاصة باللاعب، بينما لا يشغّلها عميل لاعب غريب عنه. لذا يلزم اختبار النسخ الأخرى من عميل لصديق للاعب (أو عميل ضُبط مرشّح Scripts لديه على Show)، والتحقّق مما يراه باقي اللاعبين من عميل للاعب غير صديق له أو من عميل ضُبط مرشّح Scripts لديه على Hide.
+
+يلزم أخذ نسخة من سجل اللعبة قبل إعادة تشغيلها، إذ تستبدله عند كل تشغيل. وتشرح صفحة [أخطاء التصريف وتنقيح الأخطاء](errors-and-debugging.md) مكان السجل والأسطر التي ينبغي البحث عنها.
+
+## صفحات ذات صلة
+
+تعرض صفحة [الأحداث](events.md) كل حدث وتوقيعه، وتشرح صفحة [كيفية تشغيل النصوص البرمجية](architecture.md) ما تشترك فيه النصوص وكيفية التعامل مع الاستثناءات، وتبيّن صفحة [التسلسل](serialization.md) قيم لوحة Inspector التي تصل إلى الحقول، وصفحة [الاتصال عبر الشبكة](networking.md) كيفية إبقاء العملاء متزامنين.

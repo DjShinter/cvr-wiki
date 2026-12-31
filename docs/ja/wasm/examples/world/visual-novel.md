@@ -1,27 +1,25 @@
 ---
 title: ビジュアルノベル／ストーリーボード
-description: 会話文を 1 文字ずつ表示し、2 つの選択肢で物語を分岐させる仕組みを備えた、ワールド向けの簡易ビジュアルノベルエンジンです。
+description: 会話文を 1 文字ずつ表示し、2 つの選択肢で物語を分岐させるワールド向けの小規模なビジュアルノベルエンジンです。
 tags: [wasm, examples, world, game, visual-novel]
 source: docs/examples/world/VisualNovel.cs
-sourceHash: "5f00569b5a63"
+sourceHash: "31eecae3d807"
 ---
 
-ワールド内のビジュアルノベルやストーリーボードに使える、分岐付きの会話エンジンです。物語は `DialogNode` 構造体の配列として Inspector で編集し、ノードごとに話者、会話文、既定の遷移先、2 つの選択肢の文言とそれぞれの遷移先インデックスを設定します。
-
-会話文を 1 文字ずつ表示し終えると、現在のノードに選択肢が設定されている場合は 2 つの選択肢を並べたパネルが、設定されていない場合は先に進むボタンが表示されます。会話の処理は各クライアントのシーン内で完結し、ストレージやネットワーク通信は使いません。
+ワールド内でビジュアルノベルやストーリーボードを作るときに使える、分岐付きの会話エンジンです。物語は `DialogNode` 構造体の配列として Inspector で編集します。ノードごとに話者、会話文、既定の遷移先、2 つの選択肢の文言と遷移先インデックスを設定します。スクリプトは会話文を 1 文字ずつ表示し、現在のノードに選択肢があるかどうかに応じて、先に進むボタンまたは 2 つの選択肢を並べたパネルを表示します。ストレージやネットワーク通信を使わず、各クライアントのシーン内で処理が完結するため、プレイヤーはそれぞれのペースで物語を読み進められます。ワールド向けのサンプルですが、ワールド専用の API は使っていないため、プロップでも動作します。
 
 ## シーンの設定 [#scene-setup]
 
-ワールド内の Canvas に、以下の要素を配置します。
+ワールド内の Canvas に次の要素を配置します。
 
 | 要素 | 用途 |
 | --- | --- |
 | `speakerLabel`（TMP） | 話者を表示します。 |
-| `textLabel`（TMP） | 会話文を１文字ずつ表示します。 |
-| `continuePanel` | 先へ進む（`Advance`）ボタンです（`onClick` → `OnAdvanceClicked`）。 |
-| `choicePanel` | `choiceALabel`、`choiceBLabel` のラベルが付いた２つのボタンです。それぞれ `OnChoiceAClicked`、`OnChoiceBClicked` に接続します。 |
+| `textLabel`（TMP） | 会話文を少しずつ表示します。 |
+| `continuePanel` | 先に進むための `Advance` ボタンです（`onClick` → `OnAdvanceClicked`）。 |
+| `choicePanel` | ラベルに `choiceALabel`、`choiceBLabel` を使う 2 つのボタンです。それぞれ `OnChoiceAClicked` と `OnChoiceBClicked` に接続します。 |
 
-ワールドのルートに `VisualNovel` コンポーネントを追加し、`nodes[]` に会話ノードを並べて物語を組み立てます。各ノードに `speaker` と `text` を入力したうえで、選択肢を出さずに進める場合は `nextDefault`、選択肢で分岐させる場合は `choiceA`、`choiceAGoto`、`choiceB`、`choiceBGoto` を設定します。
+各ボタンの On Click () にイベントの呼び出し先を設定します。ワールド内のゲームオブジェクト に `VisualNovel` コンポーネントを追加し、ラベルとパネルをドラッグして割り当て、`Nodes` 配列で物語を組み立てます。各要素に `speaker` と `text` を設定し、一本道で進める場合は `nextDefault`、選択肢で分岐させる場合は `choiceA`、`choiceAGoto`、`choiceB`、`choiceBGoto` を設定します。
 
 ## ノードの構造 [#shape]
 
@@ -39,7 +37,7 @@ public partial struct DialogNode
 }
 ```
 
-以下は、Unity の Inspector で設定する会話ノードの例です。
+Unity の Inspector で設定する会話ノードの例です。
 
 ```text
 [0] speaker: "Narrator"  text: "You stand at a crossroads."  nextDefault: 1
@@ -64,35 +62,39 @@ void Update()
 }
 ```
 
-`OnAdvanceClicked` が呼ばれた時点で会話文の表示が途中なら残りの文字を一度に表示し、全文が表示されていれば `nextDefault` で指定したノードに進みます。`OnChoiceAClicked` と `OnChoiceBClicked` は、それぞれの選択肢に設定された遷移先インデックスのノードに進みます。ボタンから UnityEvent 経由で呼び出せるよう、3 つのメソッドはいずれも `public` にし、`[ExternallyVisible]` を付けています。
+`OnAdvanceClicked` は、会話文の表示が途中なら全文を一度に表示し、表示が完了していれば `nextDefault` のノードに進みます。`OnChoiceAClicked` と `OnChoiceBClicked` は、それぞれ設定された遷移先インデックスのノードに移ります。ボタンから UnityEvent 経由で呼び出されるため、3 つのメソッドはいずれも `public` で、`[ExternallyVisible]` が付いています。
 
-`DialogNode` には文字列のフィールドがあるため、CCK のソースジェネレーターがシリアライズ用のコードを生成します。そのコードを同じ型の定義に組み込めるように、`partial` で宣言します。
+CCK は `DialogNode` の Inspector の設定値を保存するコードを生成するため、コンポーネント本体と同様に `partial` で宣言します。`partial` がなくてもスクリプトはコンパイルできますが、この構造体の保存用コードが生成されません。`Nodes` に要素を 1 つでも追加すると、Inspector の設定値を保存する際に `InvalidCastException` が発生し、CCK のビルドが止まります。
 
-スクリプトの実装は `examples/world/VisualNovel.cs` で確認できます。
+[/assets/examples/world/VisualNovel.cs](/assets/examples/world/VisualNovel.cs) からもダウンロードできます。
 
 ## 実装上の注意点 [#tips-and-common-mistakes]
 
-会話データをすべて Inspector で 1 つの `DialogNode[]` にまとめておけば、実行時にデータを解析したり、ノードごとにファイルを読み込んだりする必要がありません。こうした静的なアセットでも、実行時に `FileStorage` から読み込む場合は、ユーザーの許可が必要になり、読み込みのたびにホスト呼び出しが発生します。
+会話データはすべて Inspector で 1 つの `DialogNode[]` にまとめます。実行時の解析やノードごとのファイル読み込みが不要になります。静的なアセットにすぎない会話データでも、実行時に `FileStorage` から読み込む場合は、プレイヤーの許可とノードごとのファイル読み込みが必要になります。
 
-文字を表示するタイミングは `Time.time` をもとに決めます。`Update` で記録済みの開始時刻 `revealStartTime` からの経過時間を求めるだけなので、処理の負荷は小さく済みます。会話文を表示する用途では、セッション中にタイミングが多少ずれても支障はありません。`StartCoroutine` は公開 API に含まれていないため、ここでは Unity のコルーチンは使えません。会話文を 1 文字ずつ表示している間は、`Substring` が毎フレーム 1 回、文字列用のメモリを確保します。この頻度なら問題ありませんが、それ以上の文字列の確保は避けます。
+文字の表示は `Update` で `Time.time` と記録済みの `revealStartTime` の差を使って進めます。この計算は負荷が小さく、セッション中にタイミングが多少ずれても会話文の表示速度には支障がありません。スクリプトから `StartCoroutine` を呼び出すことはできないため、ここでは Unity のコルーチンは使えません。文字を少しずつ表示している間は、`Substring` が毎フレーム 1 回メモリを割り当てます。この程度なら問題ありませんが、これ以上の文字列用のメモリ割り当ては避けます。
 
-`currentIndex` に `[WasmSerialized]` を付けておくと、テスト時に Inspector で開始ノードを指定できます。遷移先インデックスが無効だとエラーが出ないまま同じノードに留まるため、遷移する前に `nextDefault`、`choiceAGoto`、`choiceBGoto` が有効なインデックスかどうかを `nodes.Length` と照らし合わせて確認します。
-80:
-81:物語をユーザーごとに分岐させる場合、ユーザー名は変わることがあるため、`Player.GetUsername()` はユーザーの識別に使いません。セーブデータをユーザーごとに管理するには、`Player.GetUserId()`（`AccessUserIdentity` 権限が必要）でユーザーを識別するか、そのままユーザーごとに保存できる `FileStorage` を使います。
+テスト時に Inspector で開始ノードを指定するには、`currentIndex` に `[SerializeField]` を付けて宣言します。このサンプルでは `[WasmSerialized]` が付いており、Unity の Inspector には表示されないため、物語は常にノード 0 から始まります。無効なインデックスでは何も起きず、エラーも表示されないので、遷移する前に `nextDefault`、`choiceAGoto`、`choiceBGoto` が `nodes.Length` の範囲内にあるか確認します。
+
+ユーザーごとに物語を分岐させる場合、`Player.GetUsername()` は変わり得る識別情報なので使いません。ユーザーごとのセーブには `Player.GetUserId()`（`AccessUserIdentity` 権限が必要）を使うか、もともとユーザー単位で保存される `FileStorage` を使います。
+
+## 動作確認 [#test-it]
+
+CCK のビルダーで Build & Test を実行します。最初のノードの会話文が 1 文字ずつ表示されます。先に進むボタンを 1 回押すと全文が表示され、もう 1 回押すと次のノードに進みます。選択肢のあるノードでは 2 つのボタンが表示され、それぞれの遷移先に進めます。ボタンを押しても何も起きない場合は、遷移先インデックスが配列の範囲内にあるか確認します。
 
 ## バリデーター [#validator]
 
-[バリデーター](../../validator.mdx) では、コンテキストに **World** を選び、`VisualNovel.cs` を貼り付けます。会話の処理は各クライアントで完結するため、このスクリプトではゲームイベントを定義していません。
+`VisualNovel.cs` を [バリデーター](../../validator.mdx) に貼り付け、コンテキストに **World** を選びます。会話の処理は各クライアントで完結するため、このスクリプトにはゲームイベントの定義がありません。
 
 ## 拡張例 [#extending-it]
 
 | 拡張 | 実装方法 |
 | --- | --- |
-| セリフごとの音声 | `AudioClip` フィールドを `DialogNode` に追加し、`ShowNode` で再生します。 |
-| 立ち絵 | `Sprite` フィールドを追加し、立ち絵用の `UnityEngine.UI.Image` に表示するスプライトを差し替えます。 |
-| 進行状況の保存 | [放置ゲーム](idle.md) の保存方法を組み合わせると、最後に表示したノードをセッションをまたいで覚えておけます。 |
-| フラグによる分岐 | 状態を保持する `bool[] flags` を追加し、条件に応じて `goto` で遷移先を切り替える処理を `TakeChoice` に加えます。 |
-| リッチテキスト | TMP では文中にタグを書けるので、ノードのテキストに `<color>` や `<b>` を入れて、単語ごとに見た目を変えられます。 |
+| セリフごとの音声 | `DialogNode` に `AudioClip` フィールドを追加し、`ShowNode` で再生します。 |
+| 立ち絵 | `Sprite` フィールドを追加し、立ち絵専用の `UnityEngine.UI.Image` に表示する画像を切り替えます。 |
+| 進行状況の保存 | [放置ゲーム](idle.md) の保存方式を組み合わせると、最後に表示したノードをセッションをまたいで記憶できます。 |
+| フラグによる分岐 | 状態を保持する `bool[] flags` を追加し、条件に応じて遷移先を選ぶ `goto` の処理を `TakeChoice` に加えます。 |
+| リッチテキスト | TMP は文中のタグに対応しているので、ノードの会話文に `<color>` や `<b>` を埋め込んで、単語ごとに装飾できます。 |
 
 ## ソースコード全文 [#full-source]
 

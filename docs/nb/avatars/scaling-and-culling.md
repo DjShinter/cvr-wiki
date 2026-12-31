@@ -1,119 +1,124 @@
 ---
 title: "Skalering og skjuling"
-description: "Universell avatarskalering i gjeldende spillbuild, med høydegrenser, skalering, eldre skaleringsanimasjoner og OSC-adresser, samt skjuling av andre spilleres avatarer og begrensning av nettverksdata."
+description: "Universell avatarskalering i gjeldende spillbuild, med høydeintervall, beregning av skala, generiske avatarer, eldre skaleringsanimasjoner, innstillinger og OSC, samt hvordan spillet skjuler andre spilleres avatarer, viser dem som Lookalikes, fjerner dem fra minnet og begrenser nettverksdataene deres."
 tags: [avatars, runtime, scaling, culling, network, osc]
 source: "ABI_RC.Systems.AvatarScaling.UniversalScaling (Assembly-CSharp.dll)"
-sourceHash: "fc184f350df4"
+sourceHash: "9139927e76e3"
 ---
 
-Du kan endre størrelsen på alle avatarer i spillet, også når avatarskaperen ikke har lagt inn en skaleringsmeny. Hver klient kan skjule andre spilleres avatarer eller be om mindre nettverksdata. Disse funksjonene avgjør hvordan skalaen på avatarens rot, Animator og ansikt oppfører seg hos andre spillere.
+Spilleren kan endre størrelsen på alle avatarer i spillet, uavhengig av om skaperen har laget en skaleringsmeny. Klienten til den som ser avataren, kan skjule den, vise en Lookalike i stedet eller motta færre nettverksdata når det ikke er behov for dem. Her beskrives begge funksjonene, fordi de avgjør hvordan avatarens rotskala, Animator-komponent og ansikt oppfører seg hos andre spillere.
 
-## Universell skalering [#universal-scaling]
+## Universell skalering
 
-Med universell skalering kan spilleren som bruker avataren, velge øyehøyden i meter. Ved innlasting leser spillet Y-verdien fra View Position i [CVR Avatar](/cck/components/cvr-avatar) som avatarens opprinnelige øyehøyde, og bruker den som grunnlag for all skalering. Skaleringslogikken ligger i `ABI_RC.Systems.AvatarScaling.UniversalScaling` og `ABI_RC.Core.Player.PlayerSetup` i `Assembly-CSharp.dll`.
+Med universell skalering kan spilleren som bruker avataren, velge høyden i meter målt til øynene. Når avataren er lastet opp og spillet laster den inn, bruker spillet Y-verdien i feltet View Position på [CVR Avatar](/cck/components/cvr-avatar) som avatarens opprinnelige øyehøyde. Den danner grunnlaget for all skalering.
 
-### Høydeintervall [#range]
+### Høydeintervall
 
-Det tillatte høydeintervallet avhenger av hvor forespørselen kommer fra.
+Kilden til forespørselen avgjør hvilket høydeintervall som er tilgjengelig.
 
 | Kilde | Intervall | Bruk |
 |--------|-------|---------|
-| Spiller | `0.2` m til `5` m, eller et smalere intervall angitt av en verdensregel | Glidebryteren Avatar Scale, skaleringsbevegelsen, handlingen for å tilbakestille høyden og knappen Copy Height på en spillers side |
-| Ekstern | `0.01` m til `10000` m, eller verdensintervallet hvis det er angitt | OSC-adressen `/avatar/eyeheight` og modifikasjoner |
-| Verden | `0.01` m til `10000` m | Verdensregler |
+| Spilleren | `0.2` m til `5` m | Glidebryteren Avatar Height i Main Menu (den starter på `0.25` m), tilbakestillingsknappen for glidebryteren, skaleringsbevegelsen og knappen Copy Height på en spillers side |
+| OSC | `0.01` m til `10000` m | `/avatar/eyeheight`, se [OSC](/avatars/osc/) |
 
-En verdensregel kan slå av manuell skalering eller snevre inn spillerens intervall. Begge grensene holdes mellom `0.2` og `5` m. Spillet fjerner reglene når du forlater verdenen. Hvis verdenen satte høyden din, går du tilbake til høyden du selv valgte. I gjeldende spillbuild kan bare modifikasjoner sette disse reglene. CCK, Lua og WASM har ingen slik funksjon. Spillet ignorerer forespørsler fra spilleren og OSC mens manuell skalering er slått av. Skript kan lese høyden (Lua `Avatar` `GetHeight`, WASM `GetInitialHeight` og `GetCurrentHeight`, se [CVR-bindinger](/wasm/api/cvr-bindings)), men kan ikke sette den.
+I gjeldende spillbuild kan verdener ikke begrense skaleringen. Spillet har støtte for et eget høydeintervall i verdenen og en innstilling for å slå av manuell skalering, med verdiene tilgjengelig via OSC som `/avatar/eyeheightmin`, `/avatar/eyeheightmax` og `/avatar/eyeheightscalingallowed`. CCK, Lua og WASM har ingen funksjoner som setter dem, så verdiene er alltid `0.2`, `5` og `true`. Skript kan lese høyden, men ikke sette den. Bruk `Avatar` `GetHeight` i Lua, eller metodene `GetInitialHeight()` og `GetCurrentHeight()` på en `CVR.Player` i WASM, for eksempel `LocalPlayer.PlayerObject.GetCurrentHeight()` (se [CVR-bindinger](/wasm/api/cvr-bindings)).
 
-### Beregning av skala [#how-the-scale-is-applied]
+For å skalere avataren med håndbevegelser i VR holder du inne grepet på begge håndkontrollerne (knytter hendene) og fører hendene sammen eller fra hverandre. Når Invert Scale Gesture er av, blir du høyere når du fører hendene sammen, og mindre når du fører dem fra hverandre. Verktøytipset i menyen beskriver det motsatt. Hvis Avatar Scale Gesture er satt til Grip + Trigger, må du også holde inne begge avtrekkerne. Mens du holder inne knappene, viser spillet høyden mellom hendene og lar verdien feste seg til avatarens opprinnelige høyde når du passerer den.
 
-På klienten din skriver spillet `localScale` på avatarens rot for hvert bilde.
+### Beregning av skala
 
-```csharp
-float s = InitialScale.y * (height / initialEyeHeight);
-AvatarTransform.localScale = new Vector3(s, s, s);
-```
+På klienten din setter spillet skalaen på avatarens rotobjekt for hvert bilde. For alle tre akser bruker det Y-verdien fra rotskalaen ved opplasting, multiplisert med forholdet mellom valgt høyde og opprinnelig øyehøyde. Siden spillet bare bruker Y-verdien, får et rotobjekt med ulik skala langs aksene lik skala langs alle aksene mens universell skalering er aktiv. Etter en skalaendring justerer spillet størrelsen på figurens collider (aldri under `0.05`), spilleområdet, det bærbare kameraet, menyene og strålene fra håndkontrollerne.
 
-`InitialScale` er skalaen på rotobjektet ved opplasting. Spillet bruker bare Y-verdien, så en rot med ulik skala langs aksene får lik skala langs alle aksene mens universell skalering er aktiv. Etter en skalaendring justerer spillet størrelsen på figurens collider (aldri under `0.05`), VR-spilleområdet, det bærbare kameraet, menyene og strålene fra håndkontrollerne.
+Andre spillere mottar øyehøyden din. Klientene deres bruker samme beregning på sin kopi av avataren, med utgangspunkt i kopiens øyehøyde og rotskala. De justerer også spillerkapselen din til en høyde på minst `0.5` m og en radius på `height / 6` (minst `0.05` m).
 
-Øyehøyden følger med rotdataene over nettverket. De andre klientene skalerer sin kopi av avataren på samme måte, med utgangspunkt i øyehøyden og rotskalaen til sin kopi. De justerer spillerkapselen til en høyde på minst `0.5` m og en radius på `height / 6` (minst `0.05` m). Bare Humanoid-avatarer skaleres på andre klienter, fordi skaleringen følger IK-riggen over nettverket.
+Dette gjelder også generiske avatarer. Klientene til andre spillere skalerer rotobjektet på en generisk avatar ut fra øyehøyden din og høyden i avatarens View Position, forutsatt at sistnevnte er større enn null. Posering med nettverks-IK krever fortsatt en humanoidrigg. Hvis spillet ikke får satt opp IK for avataren på klienten din (i praksis når avatarens `Animator` mangler en Avatar av typen Humanoid), sender klienten avataren som generisk til andre spillere. Kopien deres får da ingen nettverks-IK. I situasjoner der klientene ellers ville vist en humanoid Lookalike eller reservefiguren, viser de i stedet spillets generiske erstatningsmodell (se [Lookalikes](/avatars/lookalikes)).
 
-| Innstillingsnøkkel | Standardverdi | Betydning |
-|-------------|---------|---------|
-| `AvatarHeight` | `0` (ingen lagret høyde) | Sist valgte høyde i meter. |
-| `AvatarScalingPersistHeight` | `false` | Beholder høyden når du bytter avatar. Når innstillingen er av, starter hver avatar med sin egen øyehøyde. |
-| `AvatarScalingSmooth` | `false` | Jevner ut overgangen til den nye høyden, slik at endringen ikke skjer momentant. |
-| `GestureAvatarScale` | `2` | Skaleringsbevegelse i VR. `0` er av, `1` bruker grepet, og `2` bruker grepet og avtrekkeren. |
-| `GestureAvatarScaleInvert` | `false` | Bytter om på håndbevegelsene for å øke og redusere størrelsen. |
-| `ControlScalingDetectLegacy` | `true` | Gjenkjenner skaleringsanimasjoner, se nedenfor. |
+Disse spillerinnstillingene ligger under Settings > Interactions > Avatar Scaling.
 
-### Eldre skaleringsanimasjoner [#legacy-scaling-animations]
+| Innstilling (nøkkel) | Standardverdi | Betydning |
+|---------------|---------|---------|
+| Detect Legacy Scaling (`ControlScalingDetectLegacy`) | på | Lar avatarens egen skaleringsanimasjon overta, se nedenfor. |
+| Persistent Height (`AvatarScalingPersistHeight`) | av | Beholder den valgte høyden når du bytter avatar og starter spillet på nytt. Når innstillingen er av, starter hver avatar med sin egen øyehøyde. |
+| Invert Scale Gesture (`GestureAvatarScaleInvert`) | av | Snur retningen på skaleringsbevegelsen slik at du blir høyere når du fører hendene fra hverandre. |
+| Smooth Scaling (`AvatarScalingSmooth`) | av | Gir en gradvis overgang til den nye høyden. |
+| Avatar Scale Gesture (`GestureAvatarScale`) | Grip + Trigger | Disabled, Grip eller Grip + Trigger. |
 
-Eldre avatarer kan skalere seg selv ved å animere rotens `localScale` fra et vekslevalg eller en glidebryter i menyen. Spillet kan oppdage dette for å unngå at animasjonen og universell skalering overstyrer hverandre. Når gjenkjenning er på, går spillet over til eldre modus hvis rotskalaen får en verdi spillet ikke har skrevet, og det har gått mer enn ett sekund siden forrige universelle skalaendring. Da slutter spillet å overstyre rotskalaen og setter den lagrede høyden til verdien fra animasjonen (`initialEyeHeight * animatedScale.y / InitialScale.y`). Spillet synkroniserer denne høyden, slik at andre spillere også ser den animerte størrelsen.
+Spillet lagrer den sist valgte høyden som `AvatarHeight` (`0` når ingen høyde er lagret).
 
-Neste gang du bruker glidebryteren, skaleringsbevegelsen eller OSC, overtar universell skalering igjen og overstyrer animasjonen. Når gjenkjenning av eldre animasjoner er av, overstyrer spillet alltid animert rotskala. Det første sekundet etter innlasting er gjenkjenningen også sperret, så spillet overstyrer en standardtilstand som setter rotskalaen.
+### Eldre skaleringsanimasjoner
 
-### OSC-adresser [#osc-endpoints]
+Eldre avatarer endrer egen størrelse ved hjelp av et vekslevalg eller en glidebryter i menyen som animerer rotskalaen. Spillet kan oppdage slike animasjoner for å unngå at den universelle skaleringen konkurrerer med dem. Når Detect Legacy Scaling er på, går spillet over til eldre skaleringsmodus hvis rotskalaen endres til en verdi spillet ikke har skrevet, og det har gått mer enn ett sekund siden siste universelle skalaendring. Spillet slutter da å overstyre rotskalaen, lar animasjonen virke og tilpasser den lagrede høyden til den. Andre spillere mottar denne høyden og ser dermed også størrelsen som animasjonen angir.
 
-OSC-avatarmodulen gir tilgang til skaleringen. OSCQuery viser også de skrivebeskyttede verdiene. Se [OSC-ansiktssporing](/avatars/osc-face-tracking) for de øvrige OSC-adressene.
+Neste gang du bruker glidebryteren, skaleringsbevegelsen eller OSC, overtar universell skalering og overstyrer animasjonen igjen. Når Detect Legacy Scaling er av, beholder spillet styringen over rotskalaen hele tiden, og animasjoner av den får ingen virkning. Gjenkjenningen er også sperret det første sekundet etter at avataren er lastet inn. Spillet overstyrer derfor skalaen hvis en standardtilstand i Animator setter den.
+
+### OSC-adresser
+
+Skaleringen er tilgjengelig via OSC, og OSCQuery viser også de skrivebeskyttede verdiene. Se [OSC](/avatars/osc/) for de øvrige OSC-funksjonene.
 
 | Adresse | Retning | Type | Betydning |
 |---------|-----------|------|---------|
-| `/avatar/eyeheight` | inn og ut | flyttall | Gjeldende øyehøyde i meter. Send ett flyttall for å sette høyden via en ekstern forespørsel. Spillet sender verdien når høyden endres og etter avatarbytte. |
+| `/avatar/eyeheight` | inn og ut | flyttall | Gjeldende øyehøyde i meter. Send ett flyttall for å sette høyden. Spillet sender verdien ved hver høydeendring og etter avatarbytte. |
 | `/avatar/eyeheightmin` | ut | flyttall | Minste høyde spilleren kan velge. |
 | `/avatar/eyeheightmax` | ut | flyttall | Største høyde spilleren kan velge. |
-| `/avatar/eyeheightscalingallowed` | ut | boolsk verdi | `false` når en verdensregel sperrer skalering. Spillet ignorerer da skriving til `/avatar/eyeheight`. |
+| `/avatar/eyeheightscalingallowed` | ut | boolsk verdi | Angir om manuell skalering er tillatt. Alltid `true` i gjeldende spillbuild, se [Høydeintervall](#range). |
 
-### Oppsett av avataren [#what-to-do-as-a-creator]
+### Oppsett av avataren
 
-1. Plasser View Position i [CVR Avatar](/cck/components/cvr-avatar) ved øynene. Det er utgangspunktet for all skalering, så et for høyt synspunkt gjør avataren for liten ved alle valgte høyder.
-2. Fjern vekslevalg og glidebrytere som animerer rotskalaen. Universell skalering fungerer for alle spillere. Spillere som har slått av gjenkjenning av eldre skaleringsanimasjoner, ser aldri animasjonen.
-3. Animer et underordnet objekt hvis du trenger en størrelseseffekt på en del av avataren. Spillet overstyrer bare skalaen på roten.
+1. Plasser View Position på [CVR Avatar](/cck/components/cvr-avatar) i øyehøyde. All skalering tar utgangspunkt i denne høyden, så et for høyt synspunkt gjør avataren for liten uansett hvilken høyde spilleren velger. Dette har også betydning for generiske avatarer, som andre spilleres klienter bare skalerer hvis høyden i View Position er større enn null.
+2. Fjern vekslevalg og glidebrytere som animerer rotskalaen for å endre størrelsen. Universell skalering dekker behovet for alle spillere, og spillere som har slått av Detect Legacy Scaling, vil aldri se animasjonen.
+3. Animer et underordnet objekt hvis du trenger en størrelseseffekt på en del av avataren. Spillet overstyrer bare skalaen på rotobjektet. Gjør det samme for posisjon og rotasjon. Etter at `Animator` har kjørt, gjenoppretter spillet rotobjektets lokale posisjon og rotasjon både på din og på andre spilleres klienter (se [Overstyringsplasser og lag](/avatars/override-slots-and-layers)). En animasjon kan dermed bare flytte et underordnet objekt, for eksempel armaturen.
 
-## Skjuling av andre spilleres avatarer [#remote-avatar-culling]
+For å teste skaleringen kan du justere glidebryteren Avatar Height mens du ser deg selv i et speil, og deretter sjekke fra en annen klient at avataren har samme størrelse der.
 
-Hver klient avgjør om den skal tegne en annen spillers avatar og hvor mye nettverksdata den skal be om. Koden ligger i `ABI_RC.Systems.NetworkIK.NetworkPlayerSystem` med `CullingJob`, begge i `Assembly-CSharp.dll`.
+## Skjuling av andre spilleres avatarer
 
-### Kameraer i synsfeltberegningen [#cameras-that-count]
+Hver klient avgjør for hver annen spiller om den skal vise avataren og hvor mye nettverksdata den skal be om.
 
-Spillet vurderer hver annen spiller mot en liste med kameraer. Den omfatter ditt eget synspunkt (den aktive Audio Listener-komponenten) og opptil åtte viktige kameraer. Det bærbare kameraet og banekameraet registrerer seg som viktige, slik at avatarene de filmer, regnes som synlige selv når du ser en annen vei. Bare aktive og aktiverte kameraer teller. Speil står ikke på listen.
+### Kameraer i synsfeltberegningen
 
-En spiller er i synsfeltet hvis spillerens rot ligger innenfor `3` m fra et av kameraene, eller danner en vinkel på mindre enn omtrent 101 grader med kameraets framoverretning (skalarprodukt på minst `-0.2`). Sjekken bruker dermed en vid kjegle og er uavhengig av kameraets faktiske visningsvolum. Avstandene nedenfor måles til nærmeste kamera som teller.
+Spillet tar utgangspunkt i ditt eget synsfelt, og når det bærbare kameraet og dets banemodus er i bruk, teller synsfeltene deres også. Spillere som kameraet filmer, regnes derfor som synlige selv om du ser en annen vei. Ingen andre kameraer teller, heller ikke speil eller kameraer i verdener og propper. Når Cull Avatars by View er på, er en spiller utenfor synsfeltet ditt (se nedenfor) også skjult i speil og på skjermer som viser bildet fra et kamera i verdenen.
 
-### Kriterier for skjuling [#why-an-avatar-gets-culled]
+Spilleren regnes som synlig hvis spillerens rotobjekt er innenfor `3` m fra et av disse kameraene, eller ligger i en vinkel på mindre enn omtrent 101 grader fra kameraets framoverretning (skalarprodukt på minst `-0.2`). Beregningen bruker en vid kjegle uavhengig av kameraets faktiske synsvolum. Alle avstander nedenfor måles til nærmeste kamera som teller.
 
-Hvert kriterium styres av en innstilling i spillerens innholdsfilter. Når alle tre innstillingene er av, skjuler spillet ingen avatarer etter disse kriteriene.
+### Kriterier for skjuling
 
-| Kriterium | Innstillingsnøkkel | Standardverdi | Regel |
-|--------|-------------|---------|------|
-| `Distance` | `ContentFilterBlockAvatarsAtDistance`, avstand i `ContentFilterBlockAvatarsAtDistanceDistance` | av, `10` m | Spillet skjuler avataren utenfor avstandsgrensen og viser den igjen `0.5` m innenfor grensen. |
-| `View` | `ContentFilterBlockAvatarsOutsideView` | av | Spillet skjuler avataren mens den er utenfor synsfeltet. |
-| `Rank` | `ContentFilterBlockAvatarsUseMaximumLimit`, antall i `ContentFilterBlockAvatarsMaximumLimit` | av, `10` | Spillet viser de nærmeste avatarene opp til grensen. Avatarer som allerede vises, får et fortrinn på `1.5` m, slik at de ikke blinker ved grensen. |
+Hvert av kriteriene nedenfor styres av en innstilling hos den som ser avataren, under Settings > Content Filters > Avatar Distance Disabling. Når alle tre er av, skjuler spillet ingen avatarer etter disse kriteriene. Avstandsbasert skjuling er imidlertid på som standard. En ny eller tilbakestilt innstillingsfil har Disable Avatars at Distance på med en avstand på `25` m, og Filter Friends på. Spillet lagrer alle innstillingsverdier, også standardverdiene. Spillere som hadde en innstillingsfil før 2026.6.0, beholder derfor verdiene de hadde lagret. De som aldri har endret disse innstillingene, beholder de gamle standardverdiene, med avstandsbasert skjuling av, avstand på `10` m og unntak for venner. Tabellen viser standardverdiene i gjeldende spillbuild.
 
-Venner er unntatt fra avstands- og rangfiltrering med mindre spilleren slår på `ContentFilterBlockAvatarsAtDistanceDistanceFilterFriends`. Venner som er unntatt, teller ikke mot antallsgrensen.
+| Kriterium | Innstilling (nøkkel) | Standardverdi | Regel |
+|--------|---------------|---------|------|
+| Avstand | Disable Avatars at Distance (`ContentFilterBlockAvatarsAtDistance`), med avstanden i Avatars Disable Distance (`ContentFilterBlockAvatarsAtDistanceDistance`, `5` til `50` m) | på, `25` m | Spillet skjuler avataren utenfor avstandsgrensen og viser den igjen når den kommer `0.5` m innenfor grensen. |
+| Synsfelt | Cull Avatars by View (`ContentFilterBlockAvatarsOutsideView`) | av | Avataren er skjult så lenge den er utenfor synsfeltet. |
+| Rangering | Use Max Avatar Limit (`ContentFilterBlockAvatarsUseMaximumLimit`), med antallet i Max Shown Avatar Limit (`ContentFilterBlockAvatarsMaximumLimit`, `5` til `50`) | av, `10` | Spillet viser bare de nærmeste avatarene opp til antallsgrensen. Avatarer som allerede vises, får et avstandsfortrinn på `1.5` m for å hindre at de stadig forsvinner og dukker opp igjen ved grensen. |
 
-Spillet skjuler navneskilt separat. Det viser et navneskilt mens spilleren er i synsfeltet og innenfor `25` m.
+Filter Friends (`ContentFilterBlockAvatarsAtDistanceDistanceFilterFriends`) er på som standard, så spillet skjuler avatarene til venner etter avstand og rangering på samme måte som for andre spillere. Den som slår av innstillingen, unntar venner fra begge kriteriene, og vennene teller da heller ikke med i antallsgrensen. Den gamle innstillingen for å vise en plassholderavatar på avstand er fjernet. Spillet viser i stedet avatarens Lookalike når avataren er skjult.
 
-### Skjuling og ny visning [#what-happens-when-an-avatar-is-culled]
+Spillet håndterer skjuling av navneskilt separat. Navneskiltet vises så lenge spilleren er i synsfeltet og innenfor `25` m.
 
-1. Sett kjerneparameteren `IsAnimatorEnabled` til `false` i bildet der avataren skjules. Spillet lar Animator evaluere én gang til med denne verdien. Bruk parameteren til å velge hvilken tilstand avataren skal fryse i (se [Animator-parametere](/avatars/animator-parameters)).
-2. Deaktiver avatarens GameObject i roten i neste bilde. Animator beholder tilstanden mens objektet er deaktivert.
-3. Stans oppdateringen av kjerneparametere fra bevegelsespakken og avslutt abonnementet på spillerens [Advanced Avatar Settings](/avatars/aas-bookkeeping) mens avataren er skjult.
-4. Aktiver roten igjen når avataren vises. Spillet setter `IsAnimatorEnabled` tilbake til `true`, bruker de mellomlagrede AAS-verdiene, skriver alle kjerneverdiene på nytt og tvinger `CancelEmote` på i ett bilde.
+### Skjuling og ny visning av avataren
 
-Når roten er inaktiv, stanser alt som ligger på avataren og krever et aktivt GameObject. Det omfatter Animator, Dynamic Bones, Magica Cloth (se [Dynamikk](/avatars/dynamics)), constraints i Unity, partikler, lydkilder, lys, Lua-skript og oppdateringer av Custom Render Texture. Spillerens stemme, kapselcollider, navneskilt og rotposisjon ligger utenfor avataren og fortsetter å fungere. Kapselen følger fortsatt øyehøyden fra nettverket, mens nettverket sender data på et lavere interessenivå.
+Når spillet skjuler en avatar på grunn av avstand eller rangering, viser klienten til den som ser avataren, spillerens [Lookalike](/avatars/lookalikes) eller reservefiguren i stedet og poserer den ved hjelp av nettverks-IK. Dette gjelder så lenge spilleren er i synsfeltet eller Cull Avatars by View er av. Hvis Cull Avatars by View skjuler spilleren, vises heller ingen erstatningsfigur.
 
-Hvis spillet har skjult en avatar på grunn av avstand eller rang i mer enn `ExperimentalDormantAvatarSeconds` (standard `60`), fjerner det avataren helt fra minnet og laster ned og bygger den på nytt når den kommer innenfor grensen. Skjuling utenfor synsfeltet fører aldri til at spillet fjerner avataren fra minnet.
+1. I bildet der avataren skjules, setter spillet kjerneparameteren `IsAnimatorEnabled` til `false`. Animator evaluerer én gang til med denne verdien. Bruk parameteren til å sette avataren i en tilstand som egner seg til å fryse animasjonen (se [Animator-parametere](/avatars/animator-parameters)).
+2. I neste bilde deaktiverer spillet avatarens øverste GameObject og viser Lookaliken i stedet. Animator beholder tilstanden mens komponenten er deaktivert.
+3. Så lenge avataren er skjult, slutter klienten å oppdatere kjerneparameterne med spillerens bevegelsesdata og mottar heller ikke spillerens verdier fra [Advanced Avatar Settings](/avatars/aas-bookkeeping).
+4. Når avataren vises igjen, skjer det på slutten av bildet etter at spillet har skrevet posituren fra nettverket for det aktuelle bildet til avataren. Lookaliken forsvinner samtidig. Spillet aktiverer rotobjektet igjen, setter `IsAnimatorEnabled` tilbake til `true`, tar i bruk de nyeste verdiene fra Advanced Avatar Settings, skriver alle kjerneverdiene på nytt og tvinger `CancelEmote` på i ett bilde.
 
-Synlige avatarer fra andre spillere følger fortsatt Unitys egen culling. Spillet setter modusen på deres Animator til Cull Update Transforms. Da fortsetter tilstandsmaskinen å kjøre utenfor skjermen, mens Animator lar beina stå urørt når ingen av avatarens rendere er synlige.
+Når rotobjektet er inaktivt, stanser alt på avataren som krever et aktivt GameObject. Det gjelder Animator, Dynamic Bones og Magica Cloth (se [Dynamikk](/avatars/dynamics)), constraints i Unity, partikler, lydkilder, lys, Lua-skript, oppdateringer av Custom Render Texture og andre funksjoner med samme krav. Det som fortsetter å fungere, ligger utenfor avataren. Det omfatter spillerens stemme, kapselcollideren (som fortsatt tilpasses spillerens høyde), navneskiltet, rotposisjonen, Lookaliken som vises i avatarens sted, og nettverksdataene (se [Interessenivå for nettverks-IK](#network-ik-interest)).
 
-## Interessenivå for nettverks-IK [#network-ik-interest]
+Hvis en avatar er skjult på grunn av avstand eller rangering lenger enn tiden angitt i Unload Hidden Avatars After (Settings > Experimental > Remote Avatar Optimizations, `ExperimentalDormantAvatarSeconds`, standard `60`, `0` beholder avatarene i minnet), fjerner spillet den helt fra minnet. Når avataren kommer innenfor grensen igjen, laster spillet den ned og bygger den på nytt. Skjuling på grunn av synsfeltet fører aldri til at avataren fjernes fra minnet. Lookaliken vises mens avataren er fjernet, og når spilleren kommer innenfor grensen igjen, viser navneskiltet statusene Queued, Downloading N% og Loading frem til avataren er tilbake. En avatar som lastes inn på nytt, starter fra begynnelsen med et nytt oppsett av komponentene. Så lenge spilleren er skjult etter ett av de tre kriteriene, venter spillet med å laste ned avataren. En spiller som kommer inn i instansen langt unna, vises derfor som en Lookalike frem til spilleren kommer innenfor grensen.
 
-Uavhengig av skjuling melder hver klient til spillserveren hvilket interessenivå hver annen spiller har. Klienten beregner verdien per spiller ut fra avstanden til nærmeste kamera som teller, om avataren tegnes, og om den ligger i synsfeltet. En hysterese på `0.5` m hindrer raske vekslinger ved grensen. Klienten sender endringer høyst én gang per `0.15` s, og serveren reduserer størrelsen og frekvensen på spillerens IK-pakker tilsvarende, omtrent som ved flytkontroll for tale.
+En synlig avatar fra en annen spiller fortsetter å animere selv om ingen av gjengivelseskomponentene er synlige på skjermen. Spillet setter `Animator` på alle avatarer, både din egen og kopiene av andre spilleres avatarer, til Always Animate. Dermed fortsetter tilstandsmaskinen å kjøre og Animator å oppdatere beina. Bare spillets egen skjuling etter avstand, synsfelt og rangering stanser animasjonen ved å deaktivere hele avataren.
 
-Klienten ber bare om ansikts-, øye- og fingerdata for spillere i synsfeltet. Når interessen synker, utelater serveren først ansikts- og øyesporing, deretter fingrene. På de laveste nivåene inneholder pakken lite annet enn roten, og serveren begrenser frekvensen på oppdateringer av kroppens muskelverdier. Skjulte avatarer får et eget, redusert interessenivå. De nøyaktige avstandstrinnene er en del av serverprotokollen og er ikke tilgjengelige i `Assembly-CSharp.dll`.
+Når Dehumanize Remote Avatars er på (i samme innstillingsseksjon, av som standard), fjerner klienten til den som ser avataren, humanoidriggen fra andre spilleres avatarer med høyst 256 lag og 1024 parametere mens den styrer dem med nettverks-IK. Når en spiller utfører en emote, gjenoppretter klienten riggen og beholder tilstanden til Animator. Menyen advarer om at avspillingen av en emote kan hakke og at pågående overganger kan bli tilbakestilt.
 
-Hvis interessenivået for en annen spillers avatar ikke lenger omfatter ansiktsdata, deaktiverer spillet komponentene for leppesynkronisering og øyebevegelser. Den kopien får da ingen oppdateringer av visemer, blunking, øyebevegelser eller verdier fra [OSC-ansiktssporing](/avatars/osc-face-tracking) før spilleren er nær og i synsfeltet igjen. Ta hensyn til dette når du bygger effekter som avhenger av ansiktssporingsparametere. Effektene beveger seg ikke hvis avataren er langt unna eller bak den som ser den.
+## Interessenivå for nettverks-IK
 
-## Relaterte emner [#related]
+Uavhengig av skjulingen mottar hver klient mindre av sporingsdataene til en spiller jo lenger unna spilleren er fra kameraene som teller på klienten. Klienten mottar enda mindre data når avataren er skjult eller utenfor synsfeltet. Serveren fastsetter de nøyaktige avstandstrinnene.
 
-[Animator-parametere](/avatars/animator-parameters) beskriver `IsAnimatorEnabled` og de andre kjerneparameterne. [OSC-ansiktssporing](/avatars/osc-face-tracking) dekker de øvrige OSC-adressene. Du angir View Position i [CVR Avatar](/cck/components/cvr-avatar).
+Klienten ber bare om ansikts-, øye- og fingerdata for spillere i synsfeltet. Når interessenivået synker, faller først ansikts- og øyesporing bort, deretter fingerdata. På de laveste nivåene sendes lite annet enn rotdata, og frekvensen på kroppsoppdateringene begrenses. For en skjult spiller som vises som en Lookalike, mottar klienten fortsatt kroppsoppdateringer med normal frekvens for avstanden, men ingen ansikts-, øye- eller fingerdata. Bare skjulte spillere som ikke vises i det hele tatt (utenfor synsfeltet når Cull Avatars by View er på), får det reduserte interessenivået for skjulte avatarer.
+
+Når interessenivået for en annen spillers avatar ikke lenger omfatter ansiktsdata, deaktiverer spillet leppesynkronisering og øyebevegelser på kopien. Visemer, blunking, øyebevegelser og verdier fra [OSC-ansiktssporing](/avatars/osc-face-tracking) oppdateres da ikke før spilleren igjen er nær og i synsfeltet. Ta hensyn til dette når du lager effekter som er avhengige av parametere for ansiktssporing. Andre spillere vil ikke se effektene bevege seg når avataren er langt unna eller bak dem.
+
+## Relaterte emner
+
+[Animator-parametere](/avatars/animator-parameters) lister opp `IsAnimatorEnabled` og de andre kjerneparameterne. [Lookalikes](/avatars/lookalikes) beskriver hva andre spillere ser i stedet for en skjult avatar, og [OSC](/avatars/osc) dekker de øvrige OSC-funksjonene. Du angir View Position på [CVR Avatar](/cck/components/cvr-avatar).

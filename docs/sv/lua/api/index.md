@@ -2,19 +2,19 @@
 title: "API-referens för Lua"
 description: "Översikt över ChilloutVR:s Lua-API med globala variabler och funktioner, händelser, spel-API:er, lagring, bindningar och behörighetsmodellen."
 tags: [lua, api]
-sourceHash: "a82eeb5ff4b9"
+sourceHash: "528b7858f4f3"
 ---
 
-Referensen beskriver allt som går att anropa från ett Lua-skript i ChilloutVR. För den som är ny i API:t ger [Globala variabler och funktioner](./globals) först en överblick över vad skriptet kommer åt utan `require`, och [Händelser](./events) visar sedan vilka funktioner spelet anropar i skriptet. När orsaken till ett undantag är oklar finns förklaringen oftast under [Kontext och behörigheter](./context-and-permissions).
+Referensen omfattar allt som går att anropa från ett Lua-skript i ChilloutVR. En bra början för nya skriptare är [Globala variabler och funktioner](./globals), som beskriver vad skriptet får tillgång till utan `require`, och sedan [Händelser](./events), som beskriver vilka funktioner spelet anropar i skriptet. Om skriptet stoppas med ett fel vid ett anrop finns förklaringen oftast på sidan [Kontext och behörigheter](./context-and-permissions).
 
 ## Skriptets grunder [#script-basics]
 
 | Sida | Innehåll |
 | --- | --- |
-| [Globala variabler och funktioner](./globals) | Globala variabler och funktioner som redan är registrerade, samt moduler och hjälpfunktioner. |
-| [Händelser](./events) | Funktioner för Unity-händelser och spelhändelser i ChilloutVR. |
+| [Globala variabler och funktioner](./globals) | De globala variabler och funktioner som finns när skriptet startar, Bound Objects, modulerna och standardbiblioteket. |
+| [Händelser](./events) | Funktioner för Unity-händelser och spelhändelser, startordning, tidsgränser och fel. |
 | [Lua Behaviour](./lua-behaviour) | Den globala variabeln `Script` och anrop till andra skript. |
-| [Kontext och behörigheter](./context-and-permissions) | De fyra dimensioner som kontrolleras vid åtkomst till varje medlem i ett omslag. |
+| [Kontext och behörigheter](./context-and-permissions) | Vilka spelare som kör skriptet, vad skriptet får ändra, anrop som bara ägaren får göra samt åtkomstfel. |
 
 ## Spel-API:er [#game-apis]
 
@@ -25,13 +25,13 @@ Referensen beskriver allt som går att anropa från ett Lua-skript i ChilloutVR.
 | [InstancesAPI](./instances-api) | Den aktuella instansen. |
 | [SpawnableAPI](./spawnable-api) | Props. |
 | [WorldAPI](./world-api) | Den aktuella världen. |
-| [DebugAPI](./debug-api) | Gizmos som ritas vid körtid. |
+| [DebugAPI](./debug-api) | Gizmos vid körtid. |
 | [Storage](./storage) | Lokal lagring mellan körningar. |
 
 ## Bindningar [#bindings]
 
 | Sida | Innehåll |
 | --- | --- |
-| [Bindningskatalogen](./bindings) | Omslagens funktion, `_CVRSpecial`, `System`, `CVR`, `TextMeshPro` och hjälpfunktioner för komponenter. |
+| [Bindningskatalogen](./bindings) | Hur Unity-typer fungerar i Lua, spel-API-objekten, komponentsökningar och modulerna `System`, `CVR` och `TextMeshPro`. |
 | [UnityEngine-bindningar](./bindings-unityengine) | `UnityEngine`, `UnityEngine.AI` och `UnityEngine.UI`. |
 | [CCK- och RCC-bindningar](./bindings-cck) | `CVR.CCK` och `RCC`. |

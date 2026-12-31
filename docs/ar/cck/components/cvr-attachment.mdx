@@ -1,63 +1,58 @@
 ---
 title: "CVR Attachment"
-description: "مكوّن يثبّت GameObject على عظمة من هيكل الأفاتار أو جهاز تتبّع أو نقطة تثبيت ضمن الحدّ الأقصى لمسافة التثبيت."
+description: "يثبّت GameObject بعظمة في الأفاتار أو جهاز تتبّع أو نقطة تثبيت ضمن مسافة قصوى."
 source: "ABI.CCK.Components.CVRAttachment (Assembly-CSharp.dll)"
-sourceHash: "2351bf5a1b25"
+sourceHash: "4e1b5939b0d5"
 ---
 
-يثبّت مكوّن CVR Attachment كائنًا من نوع GameObject على عظمة من هيكل الأفاتار أو جهاز تتبّع أو نقطة تثبيت يحدّدها مكوّن [CVR Snapping Point](cvr-snapping-point)، ما دام الهدف ضمن المسافة القصوى. ويُستخدم للقبّعات والنظّارات وغيرها من العناصر القابلة للاستدعاء التي يلزم أن تبقى مثبّتة على جزء معيّن من أفاتار أو عنصر آخر. ويمكن استدعاء `Attach()` و`DeAttach()` من الكائنات التفاعلية أو أحداث الحركة أو النصوص البرمجية.
+يثبّت مكوّن CVR Attachment كائن GameObject بعظمة في الأفاتار أو جهاز تتبّع أو [CVR Snapping Point](cvr-snapping-point) ضمن مسافة قصوى. يُستخدم للقبّعات والنظّارات وأي عنصر قابل للاستدعاء ينبغي أن يظلّ مثبتًا بجزء معيّن من أفاتار أو عنصر آخر، وذلك باستدعاء `Attach()` و`DeAttach()` من الكائنات التفاعلية أو أحداث الحركة أو النصوص البرمجية.
 
 <Badge text="مسموح به في العناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-يُضبط ترتيب تنفيذ المكوّن على قيمة مرتفعة، `DefaultExecutionOrder (16000)`، كي يجري تحديثه بعد معظم عمليات IK والحركة.
+تخصّ العظام وأجهزة التتبّع دائمًا اللاعب الذي ينفّذ عميله `Attach()`، فلا يمكن تثبيت الكائن بعظمة أفاتار لاعب أو جهاز تتبّعه إلا على عميله المحلي. ولا يرى اللاعبون الآخرون الكائن مثبتًا إلا إذا كان CVR Attachment في جذر العنصر القابل للاستدعاء أو على مكوّن Transform ذي مزامنة فرعية ضمن [CVR Spawnable](cvr-spawnable)، أو في العالم على GameObject نفسه الذي يحمل [CVR Object Sync](cvr-object-sync). وفي أي موضع آخر لا يحرّك التثبيت الكائن إلا على شاشة اللاعب المحلي.
 
-## الحقول [#fields]
+يمكن أن تقع نقاط التثبيت على الأفاتار المحلي أو عنصر قابل للاستدعاء أو في العالم. وتزيل اللعبة نقاط التثبيت من نُسخ أفاتارات اللاعبين الآخرين لدى العميل المحلي، فيتعذّر تثبيت الكائن بها. يتبع الكائن المثبّت هدفه في مرحلة متأخّرة من الإطار بعد الحركيات العكسية والحركة، ليستقرّ على الوضعية النهائية.
+
+## الحقول
 
 | الحقل | النوع | الوصف |
-|---|---|---|
-| Attachment Type | أعلام `AttachmentType` | أنواع الأهداف التي يمكن التثبيت عليها. يمكنك الجمع بينها كيفما شئت، ولا يُحدّد أي نوع افتراضيًا. راجع الجدول أدناه. |
-| Bone Type | أعلام `BoneType` | العظام المرشّحة للتثبيت. يمكنك تحديد عدة عظام، ويختار المكوّن أقربها. |
-| Tracker Type | أعلام `TrackerType` | `MainCamera` و`RightHand` و`LeftHand` و`AdditionalTracker`. يختار المكوّن أقرب Transform مطابق. |
-| Snapping Point Types | `List<string>` | تحدّد قيم `CVRSnappingPoint.type` التي يقبلها المكوّن. |
-| Max Attachment Distance | `float` | أقصى مسافة تسمح بالتثبيت على Transform مرشّح. تتجاهل القيمة `0` المسافة. |
-| Normalize Bone Attachment | `bool` | عند التثبيت على عظمة في هيكل Humanoid، يستخدم المكوّن `BoneCalibrationData` من نظام IK لتحويل إزاحتَي الموضع والدوران في Inspector إلى إحداثيات محلية للعظمة وفق مقياس مساحة اللعب. بذلك يظلّ موضع العنصر متّسقًا بين الشخصيات ذات النسب المختلفة. |
-| Use Fixed Position Offset | `bool` | يطبّق `positionOffset` مباشرةً عوضًا عن قياس إزاحة الكائن الحالية عن نقطة التثبيت. |
-| Use Fixed Rotation Offset | `bool` | يضبط دوران الكائن على حاصل ضرب دوران هدف التثبيت في `Quaternion.Euler(rotationOffset)` عوضًا عن الإبقاء على دوران الكائن الحالي. |
-| Position Offset / Rotation Offset | `Vector3` | الإزاحتان بالنسبة إلى العظمة أو جهاز التتبّع أو نقطة التثبيت. |
-| Collision With Player | `CollisionWithPlayer` | القيمة الافتراضية `DisableWhileHeld`. ويقبل القيم نفسها التي يقبلها [CVR Pickup Object](cvr-pickup-object)، وهي `DisableWhileHeldAndColliding` و`DisableWhileHeld` و`DontDisable`. |
-| On Attach / On DeAttach | `UnityEvent` | يُستدعى الحدث المناسب عند التثبيت أو فصله. تُعطَّل الاستدعاءات التي تستهدف المكوّن نفسه في `Start` عن طريق `UnityEventsHelper.DisableCallsToSelf`. |
+|-------|------|-------------|
+| Attachment Type | مؤشّرات حالة `AttachmentType` | أنواع الأهداف التي يمكن التثبيت بها. يمكن الجمع بين أيٍّ منها، ولا نوع محدّد افتراضيًا. ترد القيم أدناه. |
+| Bone Type | مؤشّرات حالة `BoneType` | العظام المرشّحة للتثبيت. يمكن تحديد عدة عظام ويُختار الأقرب منها. يتطلّب أفاتارًا بهيكل بشري. |
+| Tracker Type | مؤشّرات حالة `TrackerType` | `MainCamera` (منظور اللاعب) و`RightHand` و`LeftHand` (وحدتا التحكّم) و`AdditionalTracker` (أجهزة التتبّع الإضافية). يُختار أقرب جهاز مطابق. |
+| Snapping Point Types | `List<string>` | يحصر التثبيت في قيم `CVRSnappingPoint.type` المقبولة، مع مطابقة حالة الأحرف. تقبل القائمة الفارغة كل نقاط التثبيت. قبل النسخة 27541677 (2026-12-20) لم تكن القائمة الفارغة تطابق أي نقطة، فلم يكن الكائن يُثبّت بأي نقطة تثبيت. |
+| Max Attachment Distance | `float` | أقصى مسافة عن مكوّن Transform مرشّح تسمح بتثبيت الكائن به. تتجاهل القيمة `0` المسافة. |
+| Normalize Bone Attachment | `bool` | عند التثبيت بعظمة، تُقرأ إزاحتا الموضع والدوران نسبةً إلى العظمة المعايَرة للأفاتار، مع مراعاة مقياس حجم اللاعب، ليظلّ موضع الكائن متّسقًا بين الأفاتارات المختلفة في تناسب أجزائها. |
+| Use Fixed Position Offset | `bool` | يطبّق `positionOffset` مباشرةً عوضًا عن أخذ إزاحة الكائن الحالية عن نقطة التثبيت. |
+| Use Fixed Rotation Offset | `bool` | يضبط دوران الكائن على دوران الهدف مضافًا إليه `rotationOffset` عوضًا عن الاحتفاظ بدورانه الحالي. |
+| Position Offset / Rotation Offset | `Vector3` | الإزاحتان نسبةً إلى العظمة أو جهاز التتبّع أو نقطة التثبيت. |
+| Collision With Player | `CollisionWithPlayer` | القيمة الافتراضية `DisableWhileHeld`. القيم نفسها في [CVR Pickup Object](cvr-pickup-object)، وهي `DisableWhileHeldAndColliding` و`DisableWhileHeld` و`DontDisable`. |
+| On Attach / On DeAttach | `UnityEvent` | يُستدعى الحدث عند التثبيت أو فكّه. يعطّل المكوّن عند بدء تشغيله الاستدعاءات الواردة من هذين الحدثين إليه، فلا يمكن للحدث إعادة تثبيته أو فكّه. |
 
-يحدّد `AttachmentType` نوع الهدف وفق القيم الآتية.
+قيم `AttachmentType`:
 
 | القيمة | الهدف المطابق |
-|---|---|
-| `Bone` | عظمة في هيكل Humanoid للشخصية الافتراضية. |
+|-------|-----------------|
+| `Bone` | عظمة من هيكل الأفاتار البشري. |
 | `Tracker` | كاميرا أو وحدة تحكّم أو جهاز تتبّع إضافي. |
 | `SnappingPoint` | مكوّن `CVRSnappingPoint`. |
 
-عند محاولة التثبيت، يعطي المكوّن الأولوية لـ `SnappingPoint`، ثم `Tracker`، ثم `Bone`.
+عند تحديد عدة أنواع تكون الأولوية لنقطة التثبيت الواقعة ضمن النطاق، ثم لجهاز التتبّع، ثم للعظمة.
 
-تشمل قيم `BoneType` المتاحة `Hips` و`Spine` و`Chest` و`UpperChest` و`Neck` و`Head` و`LeftUpperLeg` و`LeftLowerLeg` و`LeftFoot` و`RightUpperLeg` و`RightLowerLeg` و`RightFoot` و`LeftShoulder` و`LeftArm` و`LeftForearm` و`LeftHand` و`RightShoulder` و`RightArm` و`RightForearm` و`RightHand`، إضافةً إلى `Root` الذي يشير إلى مكوّن Transform عند جذر الأفاتار.
+العظام المقبولة في `BoneType` هي `Hips` و`Spine` و`Chest` و`UpperChest` و`Neck` و`Head` و`LeftUpperLeg` و`LeftLowerLeg` و`LeftFoot` و`RightUpperLeg` و`RightLowerLeg` و`RightFoot` و`LeftShoulder` و`LeftArm` و`LeftForearm` و`LeftHand` و`RightShoulder` و`RightArm` و`RightForearm` و`RightHand` و`Root` (مكوّن Transform الجذري للأفاتار).
 
-## الواجهة البرمجية وقت التشغيل [#runtime-api]
+## التثبيت وفكّه
 
-| العضو | الوصف |
-|---|---|
-| `Attach()` | يطلب التثبيت، ويُبتّ في الطلب في دورة التحديث المتأخّر التالية. |
-| `Attach(InteractionContext)` | الصيغة التي تستخدمها إجراءات التفاعل. تُعيد `bool`. |
-| `DeAttach()` | يفصل الكائن، ويمسح مرجع Transform الذي ثُبّت عليه، ويطلق `onDeattach`. |
-| `IsAttached()` | تُعيد قيمة صحيحة ما دام الكائن مثبّتًا. وعند التثبيت على `SnappingPoint`، تشترط أيضًا أن يكون الهدف نشطًا ومفعّلًا. |
-| `ShouldSync(int depth = 0)` | يستخدمها `CVRSpawnable` لتحديد ما إذا كان هذا العميل هو المرجع المعتمد لمزامنة العنصر القابل للاستدعاء الذي يحمل الكائن المثبّت. تتبّع الدالة سلاسل `SnappingPoint` حتى عمق 10. |
-| `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | دالتان تستدعيهما أحداث الحركة، وتتحقّق `InteractionContext.ShouldExecuteAttachment` من السماح بتنفيذهما. |
+يمكن استدعاء `Attach()` و`DeAttach()` من حدث Unity (إجراء Method Call في [CVR Interactable](cvr-interactable) أو زر في واجهة المستخدم)، أو من أحداث الحركة باسمَي الدالتين `Attach` و`DeAttach` في مقطع حركة يشغّله مكوّن Animator على GameObject نفسه. تبحث `Attach()` عن هدف عند التحديث التالي ولا تُحدث أي أثر إذا لم تجد هدفًا ضمن النطاق.
 
-يتيح المكوّن أيضًا أربع خصائص للقراءة فقط، هي `AttachedTransform` و`AttachedSnappingPoint` و`AttachedBone` (`HumanBodyBones?`) و`IsOnTracker`.
+في عنصر استدعاه لاعب، لا يُنفَّذ حدث الحركة `Attach` أو إجراء Method Call في CVR Interactable الذي يستدعي `Attach()` أو `DeAttach()` أو استدعاء `Attach()` من Lua إلا عندما يسمح إعداد اللاعب المحلي بتثبيت الكائنات به دون تدخّل منه، وهو مسموح افتراضيًا. إذا حجب الإعداد إجراء Method Call، فلن ينفّذ أيًّا من استدعاءاته. لا يسري هذا الإعداد على العالم أو العناصر القابلة للاستدعاء المضمّنة في العالم عند بنائه. وتثبّت إجراءات Spawn Object التي تفعّل Auto Attach النسخة الجديدة لدى اللاعب الذي أطلق المشغّل.
 
-تمرّر اللعبة الحدثين `onAttach` و`onDeattach` أيضًا عبر مرشّح الأحداث المتسلسلة عند تحميل المحتوى.
+ينفكّ تثبيت الكائن عند استدعاء `DeAttach()` أو تعطيل المكوّن أو GameObject الخاص به أو تعطيل نقطة التثبيت التي يستقرّ عليها. وطوال فترة التثبيت تُعدّ مكوّنات CVR Interactable على الكائن والكائنات المتفرّعة منه مثبتةً عند تطبيق مرشّح المدخلات Attached. وتُطلق أحداث نقطة التثبيت نفسها عند تثبيت الكائن بها أو فكّه منها.
 
-## صفحات ذات صلة [#related]
+في النسخة الداعمة لبرمجة النصوص يمكن لنص Lua استدعاء `IsAttached()` و`DeAttach()` على أي مكوّن تثبيت، واستدعاء `Attach()` على مكوّن في المحتوى الخاص بالنص نفسه. يعيد استدعاء `Attach()` من Lua القيمة `false` عندما يحجبه ذلك الإعداد.
 
-من المكوّنات ذات الصلة [CVR Pickup Object](cvr-pickup-object) و[CVR Avatar](cvr-avatar) و[CVR Snapping Point](cvr-snapping-point).
+لا يبقى في On Attach وOn DeAttach عند تحميل المحتوى إلا الاستدعاءات التي تسمح بها اللعبة (انظر [المكوّنات المسموح بها](/cck/allowed-components)).
 
-## المصدر [#source]
+## صفحات ذات صلة
 
-يَرِد النوع `ABI.CCK.Components.CVRAttachment` في `Assembly-CSharp.dll`.
+ترد التفاصيل ذات الصلة في صفحات [CVR Pickup Object](cvr-pickup-object) و[CVR Avatar](cvr-avatar) و[CVR Snapping Point](cvr-snapping-point).

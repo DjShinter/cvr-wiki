@@ -1,36 +1,38 @@
 ---
 title: "Force Applicator"
-description: "Przykłada stałą siłę do obiektu z komponentem Rigidbody w kierunku określonym lokalnym wektorem. Działanie siły można ograniczyć do wnętrza obszaru Fluid Volume."
+description: "Przykłada do docelowego obiektu z komponentem Rigidbody stałą siłę wzdłuż lokalnego wektora, opcjonalnie tylko podczas zanurzenia w obszarze Fluid Volume."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
-sourceHash: "610e3d2947d0"
+sourceHash: "37fece577ab4"
 ---
 
-Komponent Force Applicator w każdym kroku symulacji fizyki popycha obiekt z komponentem Rigidbody w kierunku określonym w lokalnym układzie współrzędnych. W ten sposób można symulować pracę silnika manewrowego, dyszy odrzutowej lub śruby napędowej. Po włączeniu opcji Only While Submerged siła działa tylko wtedy, gdy obiekt z komponentem Force Applicator znajduje się w obszarze wyznaczonym przez [Fluid Volume](fluid-volume).
+Komponent Force Applicator popycha obiekt z komponentem Rigidbody w kierunku określonym w lokalnym układzie współrzędnych przy każdym kroku symulacji fizyki. Nadaje się do symulacji silników manewrowych, dysz odrzutowych i śrub napędowych, a włączenie opcji Only While Submerged sprawia, że siła działa tylko wewnątrz obszaru [Fluid Volume](fluid-volume).
 
 <Badge text="Dozwolone w propach i światach" variant="success" />
+
+Komponent nie działa w avatarach, ponieważ gra usuwa go z nich podczas wczytywania.
 
 ## Pola [#fields]
 
 | Nazwa | Typ | Opis |
 |---|---|---|
-| `target` | `Rigidbody` | Docelowy komponent Rigidbody, do którego przykładana jest siła. |
-| `forceVector` | `Vector3` | Kierunek siły w lokalnym układzie współrzędnych obiektu GameObject z komponentem Force Applicator. |
-| `strength` | `float` | Mnożnik wektora `forceVector`, który przy wartości ujemnej odwraca kierunek siły. |
-| `onlyWhenSubmerged` | `bool` | Ogranicza działanie siły do sytuacji, w których obiekt GameObject z komponentem Force Applicator znajduje się w obszarze cieczy. |
+| `target` | `Rigidbody` | Docelowy komponent Rigidbody, na który działa siła. |
+| `forceVector` | `Vector3` | Kierunek siły w lokalnym układzie współrzędnych tego obiektu GameObject. |
+| `strength` | `float` | Mnożnik wektora `forceVector`. Wartość ujemna odwraca kierunek siły. |
+| `onlyWhenSubmerged` | `bool` | Siła działa tylko wtedy, gdy ten obiekt GameObject znajduje się w obszarze Fluid Volume. |
 
 ## Działanie [#behaviour]
 
-Przy każdym wywołaniu `FixedUpdate` komponent sprawdza, czy przypisano `target`. Jeśli włączono opcję `onlyWhenSubmerged`, sprawdza dodatkowo, czy obiekt znajduje się w cieczy. Po spełnieniu warunków wywołuje `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. Punktem przyłożenia siły jest pozycja obiektu GameObject z komponentem Force Applicator. Jeśli linia działania siły omija środek masy obiektu docelowego, siła wprawia go również w obrót. Aby uzyskać wyłącznie ruch po prostej, umieść komponent tak, by siła działała wzdłuż osi przechodzącej przez środek masy.
+Przy każdym kroku symulacji fizyki, jeśli przypisano `target` i warunek zanurzenia jest spełniony (lub opcja `onlyWhenSubmerged` jest wyłączona), komponent działa na `target` siłą określoną przez `forceVector` pomnożony przez `strength` i przeliczony na układ współrzędnych świata zgodnie z obrotem tego obiektu GameObject. Komponent korzysta z domyślnego trybu przykładania siły w Unity, więc siła jest wyrażona w niutonach, a obiekt o większej masie przyspiesza wolniej. Punktem przyłożenia siły jest pozycja tego obiektu GameObject. Gdy linia działania siły omija środek masy obiektu docelowego, siła wprawia go również w obrót. Aby uzyskać ruch po prostej, umieść komponent tak, aby siła działała wzdłuż osi przechodzącej przez środek masy. Kierunkiem siły można sterować przez obracanie lub animowanie obiektu GameObject komponentu, a jej natężeniem przez animowanie `strength` lub wyłączanie komponentu.
 
-Komponent śledzi zanurzenie obiektu na podstawie zdarzeń wejścia w strefę wyzwalacza i wyjścia z niej. Uwzględnia wyłącznie główny wyzwalacz każdego obszaru cieczy (`FluidVolume.IsMainTrigger`), a w każdym kroku symulacji usuwa z listy zniszczone obszary. Jeśli opcja `onlyWhenSubmerged` jest włączona, a obiekt GameObject nie ma kolidera, metoda `Start` dodaje `SphereCollider` w trybie Is Trigger o promieniu `0.0125`, aby te zdarzenia mogły wystąpić.
+Przy sprawdzaniu zanurzenia komponent uznaje się za zanurzony, gdy jego obiekt GameObject znajduje się wewnątrz głównego obszaru Fluid Volume. Do wykrycia tego stanu potrzebny jest kolider. Jeśli opcja `onlyWhenSubmerged` jest włączona, a GameObject nie ma kolidera, gra przy uruchomieniu dodaje niewielki `SphereCollider` w trybie Is Trigger (o promieniu `0.0125`), dzięki czemu zanurzenie jest sprawdzane w pozycji komponentu Force Applicator.
 
-Komponent Force Applicator jedynie popycha obiekt. Aby działała na niego również siła wyporu i mógł się unosić w cieczy, użyj komponentu [Physics Influencer](physics-influencer).
+Force Applicator jedynie popycha obiekt i nie zapewnia siły wyporu. Do unoszenia się w cieczy służy [Physics Influencer](physics-influencer).
 
 ## Gizma [#gizmos]
 
-W edytorze żółta linia przedstawia wektor `forceVector` pomnożony przez `max(strength * 0.001, 0.25)`. Podczas gry kierunek siły pokazuje żółta strzałka gizma, która odwraca się przy ujemnej wartości `strength`.
+W edytorze żółta linia przedstawia `forceVector` pomnożony przez `max(strength * 0.001, 0.25)`. Aby zobaczyć w grze żółtą strzałkę wskazującą kierunek siły, włącz Enable Gizmos w sekcji Runtime Gizmos na karcie Experimental w ustawieniach. Strzałka odwraca się, gdy `strength` jest ujemne. Typ gizma Force Applicator jest domyślnie włączony (zobacz [Testowanie i wydajność](/cck/testing-and-performance#runtime-gizmos)).
 
 ## Powiązane komponenty [#related]
 
-Do zmiany grawitacji dla całego obszaru służy komponent [Gravity Zone](gravity-zone). Typ `ABI.CCK.Components.ForceApplicator` znajduje się w `Assembly-CSharp.dll`.
+Do zmiany grawitacji w całym obszarze służy [Gravity Zone](gravity-zone).

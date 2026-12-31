@@ -1,38 +1,38 @@
 ---
 title: "CVR Nav Controller"
-description: "Laat een Unity NavMeshAgent naar een gekozen doel navigeren of een patrouilleroute volgen."
+description: "Stuurt een Unity NavMeshAgent naar een geselecteerde bestemming of langs een patrouilleroute."
 source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
-sourceHash: "ad071e3e4495"
+sourceHash: "0ac8ed2ea7cf"
 ---
 
-CVR Nav Controller stelt elk frame de bestemming van een [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) in. De agent kan naar een geselecteerd doel navigeren of een reeks patrouillepunten aflopen en na het laatste punt opnieuw beginnen.
+De component CVR Nav Controller bepaalt elk frame de bestemming van een [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html). De agent beweegt naar een geselecteerd doel of loopt herhaaldelijk een reeks patrouillepunten af.
 
 <Badge text="Toegestaan voor props en werelden" variant="success" />
 
 ## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
-|------|------|-----------|--------------|
-| `navMeshAgent` | `NavMeshAgent` | | Agent die de component aanstuurt. Zolang het veld leeg is, doet de component niets. |
+|---|---|---|---|
+| `navMeshAgent` | `NavMeshAgent` | | Agent die de component aanstuurt. Zonder ingestelde agent gebeurt er niets. |
 | `navTargetList` | `Transform[]` | | Mogelijke bestemmingen voor de agent. |
-| `navTargetIndex` | `int` | `0` | Index van het geselecteerde doel in `navTargetList`. |
-| `patrolPoints` | `Transform[]` | | Reeks patrouillepunten die de agent in de opgegeven volgorde bezoekt. |
-| `patrolPointIndex` | `int` | `0` | Index van het huidige patrouillepunt, die tijdens de patrouille automatisch opschuift en ook handmatig kan worden ingesteld. |
+| `navTargetIndex` | `int` | `0` | Index van het huidige doel in `navTargetList`. |
+| `patrolPoints` | `Transform[]` | | Patrouillepunten die de agent op volgorde bezoekt. |
+| `patrolPointIndex` | `int` | `0` | Index van het huidige patrouillepunt. Tijdens de patrouille loopt de index automatisch op, maar die kan ook worden ingesteld. |
 | `patrolPointCheckDistance` | `float` | `0.5` | Afstand in meters waarbinnen een patrouillepunt als bereikt geldt. |
-| `patrolEnabled` | `bool` | `false` | Schakelt de patrouillemodus in, waarbij de component `navTargetList` negeert. |
+| `patrolEnabled` | `bool` | `false` | Schakelt de patrouillemodus in. Zolang die actief is, negeert de component `navTargetList`. |
 
 ## Gedrag [#behaviour]
 
-Als Patrol Enabled aanstaat, stelt de component de bestemming bij elke `Update` in op `patrolPoints[patrolPointIndex]`. Zodra de positie van de eigen Transform binnen `patrolPointCheckDistance` van het punt ligt, verhoogt de component de index. Na het laatste punt begint de index weer bij `0`. Plaats de component op het GameObject van de agent, omdat de afstand vanaf de eigen Transform van de component wordt gemeten.
+Als Patrol Enabled aanstaat, stelt de controller elk frame de bestemming van de agent in op `patrolPoints[patrolPointIndex]`. Zodra de eigen Transform van de Nav Controller zich binnen `patrolPointCheckDistance` van dit punt bevindt, gaat de index naar het volgende punt. Na het laatste punt begint de index weer bij `0`. Plaats de component op het GameObject van de agent, omdat de controller de afstand vanaf zijn eigen Transform meet.
 
-Buiten de patrouillemodus gebruikt de component `navTargetList[navTargetIndex]` als bestemming. De index loopt dan niet vanzelf op. Stel de index in met een animatie, een [CVR Interactable](cvr-interactable) of een script.
+Buiten de patrouillemodus is `navTargetList[navTargetIndex]` de bestemming. De index verandert nooit vanzelf. Stuur de index aan met een animatie van het veld (een [CVR Interactable](cvr-interactable) of een trigger kan de bijbehorende Animator-parameter instellen), of stel de index in met een Lua-script in de scriptingbuild. Het script kan ook de lijsten en `patrolEnabled` wijzigen. Met Unity Events kan de component alleen worden in- en uitgeschakeld.
 
-Als de huidige index buiten de lijst valt of naar een lege plek verwijst, blijft de bestemming dat frame gelijk en schuift de index in de patrouillemodus niet verder op. Houd beide lijsten vrij van lege plekken.
+Als de huidige index voorbij het einde van de lijst ligt of naar een lege vermelding verwijst, blijft de bestemming dat frame ongewijzigd. In de patrouillemodus loopt de index dan ook niet verder op. Bij een negatieve index geeft de component elk frame een foutmelding. Houd beide lijsten vrij van lege plekken en gebruik indexwaarden vanaf `0`.
+
+De Nav Controller heeft geen netwerksynchronisatie. Elke client verplaatst zijn eigen exemplaar van de agent onafhankelijk van de andere clients. Als alle agents dezelfde route moeten volgen, zorg dan dat de index op elke client op dezelfde manier verandert, bijvoorbeeld via een gesynchroniseerde Animator-parameter.
+
+De agent heeft een NavMesh nodig om over te lopen. Alleen de wereld kan die leveren, want het spel verwijdert NavMesh Surface, NavMesh Modifier, NavMesh Modifier Volume en NavMesh Link uit props. Propscripts kunnen geen NavMesh-gegevens toevoegen. Op een prop werkt de Nav Controller daarom alleen in werelden die op de plaats van de prop een NavMesh hebben. Op andere plekken kan de agent niet bewegen.
 
 ## Verwante onderwerpen [#related]
 
-Zie ook [CVR Movement Driver](cvr-movement-driver) en [CVR Parameter Stream](cvr-parameter-stream).
-
-## Bron [#source]
-
-`ABI.CCK.Components.CVRNavController` in `Assembly-CSharp.dll`.
+Zie [CVR Movement Driver](cvr-movement-driver) en [CVR Parameter Stream](cvr-parameter-stream).

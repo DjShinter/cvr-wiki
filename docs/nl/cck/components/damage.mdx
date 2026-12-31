@@ -1,55 +1,61 @@
 ---
 title: "Damage"
-description: "Schade via een collider of deeltjessysteem voor het Combat System, met schadefactoren, afname op afstand en schade over tijd."
+description: "Laat een collider of deeltjessysteem schade toebrengen binnen het Combat System, met schadefactoren, afname op afstand en schade over tijd."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
-sourceHash: "635423b43261"
+sourceHash: "8d8a43084bde"
 ---
 
-Plaats `Damage` op een triggercollider, op een deeltjessysteem waarvoor botsingen aanstaan of naast een [CVR Damage Raycaster](cvr-damage-raycaster), die deze component vereist. Bij contact brengt de schadebron elk doel met gezondheid schade toe, van spelers in het [Combat System](combat-system) tot objecten met [Object Health](object-health).
+Met `Damage` kan een object schade toebrengen. Voeg de component toe aan een triggercollider, een deeltjessysteem met botsingen of naast een [CVR Damage Raycaster](cvr-damage-raycaster) (waarvoor deze component verplicht is). Alles met een gezondheidswaarde dat de schadebron raakt, loopt schade op, of het nu gaat om een speler in het [Combat System](combat-system) of een object met [Object Health](object-health).
 
 <Badge text="Toegestaan voor props en werelden" variant="success" />
+
+Avatars kunnen op deze manier geen schade toebrengen. Het spel verwijdert de component bij het laden van avatars.
 
 ## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
-|------|------|-----------|--------------|
-| `damageType` | `DamageType` | `Stack` | Bepaalt hoe het schild, het pantser en de gezondheid de schade opvangen. De tabel met schadetypen geeft de opties. |
-| `damageAmount` | `float` | `10` | Eenmalige schade bij het begin van een contact. Een negatieve waarde zorgt voor genezing. |
-| `damageOverTimeAmount` | `float` | `0` | Hoeveelheid schade per seconde. |
-| `damageOverTimeDuration` | `float` | `0` | Duur in seconden van de schade over tijd na contact. |
-| `damageOverTimeContact` | `bool` | `false` | Brengt ook in elk frame schade over tijd toe zolang het contact met de trigger aanhoudt. |
-| `healthMultiplier` | `float` | `1` | Schadefactor voor de gezondheid. |
-| `armorMultiplier` | `float` | `1` | Schadefactor voor het pantser. |
-| `shieldMultiplier` | `float` | `1` | Schadefactor voor het schild. |
-| `enableFalloff` | `bool` | `false` | Laat de schade afnemen naarmate de afstand groter wordt. |
-| `falloffDistance` | `float` | `5` | Afstand die overeenkomt met het eindpunt van de afnamecurve. |
-| `falloffCurve` | `AnimationCurve` | lineair van 1 naar 0 | Curve die de schadefactor bepaalt bij `distance / falloffDistance`. |
-| `falloffEffectDamageOverTime` | `bool` | `false` | Laat ook schade over tijd afnemen met de afstand. |
+|---|---|---|---|
+| `damageType` | `DamageType` | `Stack` | Bepaalt welke waarde door de schade wordt aangesproken, zie hieronder. |
+| `damageAmount` | `float` | `10` | Eenmalige schade bij contact. Een negatieve waarde zorgt voor genezing. |
+| `damageOverTimeAmount` | `float` | `0` | Schade per seconde. |
+| `damageOverTimeDuration` | `float` | `0` | Aantal seconden dat de schade over tijd na contact aanhoudt. |
+| `damageOverTimeContact` | `bool` | `false` | Brengt ook elk frame schade over tijd toe zolang het triggercontact aanhoudt. |
+| `healthMultiplier` | `float` | `1` | Schadefactor voor gezondheid. |
+| `armorMultiplier` | `float` | `1` | Schadefactor voor pantser. |
+| `shieldMultiplier` | `float` | `1` | Schadefactor voor schild. |
+| `enableFalloff` | `bool` | `false` | Laat schade afnemen naarmate de afstand toeneemt. |
+| `falloffDistance` | `float` | `5` | Afstand waarop de afnamecurve haar eindpunt bereikt. Afname op afstand geldt alleen bij waarden boven `0`. |
+| `falloffCurve` | `AnimationCurve` | lineair van 1 naar 0 | Schadefactor op het punt `distance / falloffDistance` van de curve. |
+| `falloffEffectDamageOverTime` | `bool` | `false` | Bedoeld om schade over tijd ook te laten afnemen op afstand. De huidige build van het spel leest dit veld niet uit (zie hieronder). |
 
 ### Schadetypen [#damage-types]
 
 | Waarde | Effect |
-|--------|--------|
-| `Stack` (0) | Spreekt eerst het schild aan, daarna het pantser en tot slot de gezondheid, met voor elk een eigen schadefactor. |
-| `Shield` (1) | Treft alleen het schild. |
-| `Armor` (2) | Treft alleen het pantser. |
-| `Health` (3) | Treft alleen de gezondheid. |
+|---|---|
+| `Stack` (0) | Treft eerst het schild, daarna het pantser en ten slotte de gezondheid, elk met een eigen schadefactor. Een waarde met schadefactor `0` blijft onaangetast en geeft de schade door aan de volgende. |
+| `Shield` (1) | Alleen schild. |
+| `Armor` (2) | Alleen pantser. |
+| `Health` (3) | Alleen gezondheid. |
 
 ## Gedrag [#behaviour]
 
-De component `Damage` levert uitsluitend de schadegegevens. De ontvangende `Health`-component, van het Combat System of Object Health, zoekt vanaf de collider of het deeltjessysteem van de schadebron met `GetComponentInParent` naar `Damage` en brengt de schade in rekening.
+De ontvanger verwerkt de schade. Als het [Combat System](combat-system) van een speler of een [Object Health](object-health) door een collider of deeltjessysteem wordt geraakt, zoekt de ontvanger op dat object en de bovenliggende objecten naar een component `Damage` en past die toe. Een collider zonder `Damage` op zichzelf of een bovenliggend object heeft geen effect.
 
 | Gebeurtenis | Effect |
-|-------------|--------|
-| Begin van triggercontact | De ontvanger krijgt eenmaal `damageAmount` aan schade, gevolgd door `damageOverTimeDuration` seconden schade over tijd als `damageOverTimeAmount` niet nul is. |
-| Aanhoudend triggercontact | Met `damageOverTimeContact` ingeschakeld krijgt de ontvanger elk frame `damageOverTimeAmount * deltaTime` aan schade. |
-| Botsing met een deeltje | Elk deeltje dat de ontvanger raakt, veroorzaakt schade op het botsingspunt. |
+|---|---|
+| Begin van triggercontact | Brengt eenmaal `damageAmount` aan schade toe en start gedurende `damageOverTimeDuration` seconden schade over tijd als `damageOverTimeAmount` ongelijk is aan nul. |
+| Aanhoudend triggercontact | Met `damageOverTimeContact` ingeschakeld wordt per seconde `damageOverTimeAmount` aan schade toegebracht, verdeeld over de frames van het contact. |
+| Botsing met een deeltje | Elke botsing die het deeltjessysteem bij de ontvanger meldt, brengt `damageAmount` aan schade toe op het botsingspunt en start schade over tijd (als die hoeveelheden ongelijk zijn aan nul). |
 
-Voor de afname op afstand gebruikt het spel de afstand van de schadebron tot de ontvanger, begrensd op `falloffDistance`. Is het Combat System de ontvanger, dan meet het spel tot aan de positie van de lokale speler.
+Configureer voor schade door deeltjesbotsingen zonder [Gun Controller](gun-controller) de module Collision van het deeltjessysteem. Schakel de module in met Type op World, vink Send Collision Messages aan en neem de lagen van ontvangers op in Collides With, laag 8 (`PlayerLocal`) voor spelers en de laag van de collider van elke Object Health. Zonder Send Collision Messages brengen de deeltjes geen schade toe. Een [CVR Damage Raycaster](cvr-damage-raycaster) heeft geen botsingsmeldingen nodig omdat de raycasts de lagen in Collides With gebruiken. Laat de meldingen daar uitstaan, anders brengt een deeltje dat ook botst een tweede keer schade toe. Bij props worden spelers die deeltjessystemen van props verbergen of deeltjesbotsingen voor props in hun contentfilter uitschakelen, niet door de deeltjes geraakt (zie [Contentfilters](/cck/content-filtering)).
 
-Zodra een ontvanger is uitgeschakeld, krijgt die geen schade meer. Het Combat System verwerkt treffers van teamgenoten alleen als schade aan teamgenoten is ingeschakeld.
+Voor de afname op afstand meet het spel vanaf de schadebron tot de ontvanger en begrenst het die afstand op `falloffDistance`. Bij een `falloffDistance` van `0` of lager geldt de volledige schade zonder afname. Als het Combat System de ontvanger is, geldt de positie van de lokale speler. Afname op afstand vereist een bronpositie en geldt daarom bij deeltjesbotsingen, treffers van een [CVR Damage Raycaster](cvr-damage-raycaster) of een Gun Controller in de modus `Raycast` (gemeten vanaf het wapen), en bij elke stap van schade over tijd (gemeten vanaf de positie waar het contact begon). De eenmalige treffer en de contactschade van een triggercollider brengen altijd de volledige schade toe. Zodra `enableFalloff` aanstaat, geldt de afname ook voor schade over tijd, ongeacht de waarde van `falloffEffectDamageOverTime`.
+
+Schade wordt toegeschreven aan de speler die voor het laatst de [Gun Controller](gun-controller) boven de component `Damage` heeft afgevuurd of aan de speler die het bovenliggende [CVR Pickup Object](cvr-pickup-object) vasthoudt. In andere gevallen wordt de schade aan geen enkele speler toegeschreven.
+
+Een uitgeschakelde ontvanger krijgt geen schade. Als het eigen Combat System van de lokale speler de ontvanger is en Friendly Fire uitstaat, negeert het spel schade van teamgenoten. Spelers zonder team gelden allemaal als leden van hetzelfde team, waardoor andere spelers buiten een teamspel geen schade kunnen toebrengen aan de lokale speler. Schade die niet aan een speler wordt toegeschreven, zoals door een gevaar in de wereld, geldt altijd.
 
 ## Verwante onderwerpen [#related]
 
-Voor het afvuren van projectielen met deze component dient doorgaans een [Gun Controller](gun-controller). De implementatie staat in `ABI.CCK.Components.Damage` en `ABI.CCK.Scripts.Health` in `Assembly-CSharp.dll`.
+Gebruik voor het afvuren van projectielen met deze component doorgaans een [Gun Controller](gun-controller).

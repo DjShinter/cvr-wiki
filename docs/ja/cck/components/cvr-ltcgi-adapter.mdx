@@ -1,70 +1,84 @@
 ---
 title: "CVR LTCGI Adapter"
-description: "ChilloutVR のワールドに LTCGI（線形変換コサインによるグローバルイルミネーション）を組み込み、実行時にライティングを制御するためのコンポーネントです。"
+description: "ChilloutVR のワールドに LTCGI（線形変換コサインによるグローバルイルミネーション）を導入し、実行時に制御できるようにします。"
 tags: [cck, components, rendering, lighting, worlds]
 source: "ABI.CCK.Components.CVRLTCGIAdapter (Assembly-CSharp.dll)"
-sourceHash: "8c671df73324"
+sourceHash: "12438cdcd79e"
 ---
 
-ワールド内のスクリーンや動画プレイヤーを面光源として使うには、CVR LTCGI Adapter を追加して [LTCGI](https://ltcgi.dev/) を利用します。CCK はビルド時に LTCGI Controller のデータをアダプターへコピーし、ゲームはそのデータから LTCGI の実行環境を再構築します。
+スクリーンや動画プレイヤーを [LTCGI](https://ltcgi.dev/) の面光源として使うには、ワールドに CVR LTCGI Adapter を追加します。ワールドのビルド時に CCK が LTCGI Controller のデータをアダプターに保存し、ゲームがワールドを読み込む際にそのデータから LTCGI を再構築します。
 
 <Badge text="許可対象：ワールド" variant="success" />
 
+プロップやアバターに追加した場合、コンテンツの読み込み時にアダプターが除去されます。ただし、アバターやプロップのシェーダーでも、ワールドに LTCGI があればその光を受けられます（[アバターでの LTCGI](#ltcgi-on-avatars) を参照）。
+
 :::caution[CCK と互換性のある LTCGI フォーク]
-CCK のエディターが参照するのは、LTCGI のオリジナルパッケージから派生した、CCK と互換性のあるフォーク（`https://github.com/kafeijao/ltcgi/`）です。Inspector のインストールボタンもこのフォークを使います。パッケージは [フォークのリリースページ](https://github.com/kafeijao/ltcgi/releases/latest) からも入手できます。
+CCK のエディターが参照するのは、オリジナルの LTCGI パッケージから派生したフォーク（`https://github.com/kafeijao/ltcgi/`）です。Inspector のインストールボタンもこのフォークを使います。リリースは [github.com/kafeijao/ltcgi/releases/latest](https://github.com/kafeijao/ltcgi/releases/latest) で入手できます。
 :::
 
 ## 初期設定 [#setup]
 
-設定は Inspector に表示される案内に沿って進めます。
+Inspector の案内に沿って設定します。
 
-1. 任意のゲームオブジェクトに **ChilloutVR/CVR LTCGI Adapter** を追加します。LTCGI がプロジェクトに入っていない場合は、Inspector に **Missing LTCGI** セクションが現れ、LTCGI が見つからないことを示すエラーが表示されます。
-2. パッケージ（`at.pimaker.ltcgi`）が未導入の場合は、**Import LTCGI via UPM** をクリックしてインストールします。Git が未導入であるなどの理由でインストールに失敗した場合は、**Download Unity 2021 LTCGI UnityPackage** でパッケージを取得し、手動でインポートします。**Open LTCGI Repo** では、フォークのリポジトリが開きます。
-3. LTCGI のインストールが完了すると、シーンに LTCGI Controller がないことを知らせる警告が Inspector に表示されます。
-4. **Create LTCGI Controller** をクリックし、同じゲームオブジェクトに LTCGI Controller（`Packages/at.pimaker.ltcgi/LTCGI Controller.prefab`）を追加します。
+1. 任意のゲームオブジェクトに ChilloutVR/CVR LTCGI Adapter を追加します。プロジェクトに LTCGI が入っていない場合、Inspector の Missing LTCGI セクションに LTCGI が見つからないことを示すエラーが表示されます。
+2. パッケージが未導入の場合は、Import LTCGI via UPM をクリックしてインストールします（パッケージ名は `at.pimaker.ltcgi`）。Git がインストールされていないなどの理由で失敗した場合は、Download Unity 2021 LTCGI UnityPackage で取得し、手動でインポートします。Open LTCGI Repo をクリックするとフォークのリポジトリが開きます。
+3. LTCGI のインストール後、シーンに LTCGI Controller がないという警告が Inspector に表示されます。
+4. Create LTCGI Controller をクリックし、同じゲームオブジェクトに Controller（`Packages/at.pimaker.ltcgi/LTCGI Controller.prefab`）を追加します。
 5. 動画プレイヤーのテクスチャを割り当てるなど、LTCGI Controller を通常どおり設定します。
 
-CVR LTCGI Adapter は 1 シーンにつき 1 つだけ配置します。2 つ目を追加すると、追加したアダプターを削除し、既存のアダプターを強調表示するかどうかを確認するダイアログが開きます。ビルド時にも、同じシーンに複数のアダプターがあると警告が表示されます。
+アダプターはシーンごとに 1 つだけ配置します。2 つ目を追加すると、新しく追加したものを削除して既存のアダプターを強調表示するか確認するダイアログが開きます。ビルド時にも、複数のアダプターが見つかると警告が出ます。
 
 ## ビルド時の処理 [#build-step]
 
-CCK 4.0.3-Preview.2-WASM 以降は、ワールドのビルドプロセッサー `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor` が、Play Mode のテストビルドを除くすべてのワールドビルドでアダプターにデータを書き込みます。CCK 4.0.2 Preview.3-Wasm.44 では、アダプターのエディターコードに同じ処理があってもビルド時に呼び出されなかったため、そのバージョンでアップロードしたワールドで LTCGI が有効にならない場合は、CCK を更新してビルドし直します。
+Play Mode のテストビルドを除き、ワールドのビルドやアップロードのたびにアダプターにデータが書き込まれます。CCK 4.0.2 Preview.3-Wasm.44 ではこの処理が実行されなかったため、そのバージョンでアップロードしたワールドで LTCGI が有効にならない場合は、CCK を更新して再度アップロードします。
 
-`LTCGI_INCLUDED` が定義され、シーンに LTCGI Controller がある場合に限り、ビルドプロセッサーは LTCGI のマテリアルを更新し、LTCGI Controller の `PrecomputeOnBuild` が有効なら LOD テクスチャ配列も生成します。LTCGI Controller と同じゲームオブジェクトに `LTCGI_UdonAdapter` がなければ、LTCGI が動作しないという警告をログに記録して処理を打ち切ります。処理を続ける場合は、シーン内の最初の CVR LTCGI Adapter を使い、なければ `LTCGI_UdonAdapter` と同じゲームオブジェクトに追加します。続いてアダプターの `version` を `V1` に設定し、`serializedDataV1` にデータをコピーして、パッケージのバージョンを記録します。
+ビルド時にこの処理が行われるには、LTCGI がインストールされていること（`LTCGI_INCLUDED` が定義されていること）と、シーンに LTCGI Controller があることが必要です。条件を満たすと LTCGI のマテリアルが更新され、Controller の Precompute On Build がオンなら LOD テクスチャ配列も生成されます。Controller には `LTCGI_UdonAdapter` コンポーネントが必要です。これがないと、ビルド時に次の警告がログに出力され、アダプターにデータが入らないままになります。
+
+```text
+Found a LTCGI_Controller component, but not a LTCGI_UdonAdapter. LTCGI won't work...
+```
+
+条件を満たす場合は、シーンにある最初の CVR LTCGI Adapter に Controller のデータが保存され、LTCGI パッケージのバージョンも記録されます。アダプターがない場合は、`LTCGI_UdonAdapter` と同じゲームオブジェクトに追加されます。複数のアダプターがあると、ログに `There are Multiple CVRLTCGIAdapter Components (2) in the scene. This can cause unintended issues.` と出力されます。括弧内には実際の個数が入ります。
 
 ## フィールド [#fields]
 
-フィールドの値はビルド処理で設定されるため、手動での編集は不要です。
+ビルド時に設定されるフィールドなので、手動で編集する必要はありません。
 
 | 名前 | 型 | 説明 |
 |--------------------|------------|-------------|
-| `version` | `Versions` | データレイアウトのバージョンです。ビルド処理で `V1`（1）に設定されるまでは `Invalid`（0）です。 |
-| `ltgciVersion` | `string` | インストール済みの `at.pimaker.ltcgi` パッケージのバージョンです。ビルド時に記録されます。 |
-| `serializedDataV1` | `DataV1` | LTCGI Controller が実行時に使う入力データをビルド時点で保存したものです。 |
+| `version` | `Versions` | データレイアウトのバージョンです。初期値は `Invalid`（0）で、ビルド時に `V1`（1）になります。 |
+| `ltgciVersion` | `string` | インストールされている `at.pimaker.ltcgi` パッケージのバージョンです。ビルド時に記録されます。 |
+| `serializedDataV1` | `DataV1` | ゲーム内で LTCGI が必要とするデータを保存したものです。LTCGI の対象に設定したレンダラーとそのライトマップやマスク、スクリーンとその Transform、LUT と LOD のテクスチャ、スクリーンの頂点データ、ぼかし処理の入力を含みます。 |
 
-LTCGI が実行時に必要とするデータは、すべて `DataV1` にまとまっています。ライティング関連のデータには、LTCGI の対象に設定したレンダラー、既定のライトマップとレンダラー別のライトマップ（それぞれの ST ベクトルを含む）、アバターとレンダラーのマスク、ライトマップの倍率があります。スクリーンについては、ゲームオブジェクトと Transform のほか、スクリーンの総数、マスク対象の数、アバター用のマスク対象の数、動的スクリーンの数を保持します。このほか、LUT テクスチャ 2 枚、LOD テクスチャ、静的 LOD テクスチャ配列 4 つ、スクリーン頂点の配列 4 つ、追加データ、静的なユニフォーム変数を格納するテクスチャ、ぼかし処理の入力となる `CustomRenderTexture` が含まれます。
+## ゲーム内での動作 [#in-game]
 
-## 実行時の動作 [#runtime]
+ワールドの読み込み時に、ゲームは保存されたデータから LTCGI を設定します。ビルドでデータが書き込まれていないアダプターは削除され、ゲームログに次の行が出力されます。
 
-ゲームはワールドを読み込む際に `version` を確認し、`V1` であればアダプターと同じゲームオブジェクトに実行時用の LTCGI コンポーネントを追加して、`serializedDataV1` のデータをそのコンポーネントに設定します。それ以外のバージョンでは、警告をログに記録してアダプターを除去します。
+```text
+Found an invalid version of CVRLTCGIAdapter on <GameObject name>, version: Invalid. Deleting it...
+```
 
-公開メソッドは 2 つあり、UI ボタンや [CVR Interactable](cvr-interactable) の UnityEvent などから呼び出せます。どちらも必要に応じて使うもので、呼び出さなくても LTCGI は動作します。
+起動結果もゲームログで確認できます。`LTCGI adapter started for 3 (1 dynamic) screens ...` には、検出されたスクリーンとレンダラーの情報が表示されます。スクリーンが 1 つもない場合は `LTCGI Adapter: No screens found!` と出力され、LTCGI は有効になりません。動的スクリーン（移動するスクリーン）がない場合やレンダラーがない場合は `LTCGI adapter going to sleep` と出力され、更新が停止します。これは正常な動作で、静的スクリーンは引き続きシーンを照らします。動的スクリーンは毎フレーム、それぞれの Transform に追従します。
+
+ワールドがアンロードされるか、アダプターが破棄されると LTCGI が無効になり、グローバルテクスチャもクリアされます。
+
+UI ボタンや [CVR Interactable](cvr-interactable) の Method Call など、UnityEvent から呼び出せる公開メソッドが 2 つあります。どちらも任意で、呼び出さなくても LTCGI は動作します。
 
 | メソッド | 説明 |
 |-----------------------------------|-------------|
-| `SetGlobalState(bool state)` | LTCGI 全体の有効と無効を切り替えます。負荷をできるだけ抑えるには、無効にするときに LTCGI を無効にしたマテリアルにも切り替えてください。 |
-| `SetVideoTexture(Texture texture)` | リアルタイムの動画入力に使うテクスチャを変更します。負荷が比較的高いため、入力元が変わったときだけ呼び出してください。 |
+| `SetGlobalState(bool state)` | LTCGI 全体のオンとオフを切り替えます。負荷をできるだけ抑えるには、LTCGI を無効にしたマテリアルにも切り替えます。 |
+| `SetVideoTexture(Texture texture)` | リアルタイムの動画入力に使うテクスチャを変更します。比較的負荷が高いため、入力元が変わったときにだけ呼び出します。 |
 
-LTCGI をインストールした Unity エディターでは、どちらのメソッドの呼び出しもシーン内の LTCGI Controller に渡るため、Play Mode で動作を確認できます。
+ほかの UnityEvent の呼び出しと同様に、これらのメソッドが実行されるのはイベントが発火したクライアントだけです。全プレイヤーに変更を反映するには、全員が発火させるイベントやネットワーク同期する Interactable から呼び出します。LTCGI がインストールされたエディターでは、どちらのメソッドもシーンの LTCGI Controller に処理を渡すため、Play Mode で試せます。
 
 ## アバターでの LTCGI [#ltcgi-on-avatars]
 
-Poiyomi など LTCGI に対応する一部のシェーダーでは、プロジェクトに LTCGI パッケージをインストールすると設定項目が表示されます。LTCGI を使うと相応の描画負荷がかかるため、プレイヤーがアバターの LTCGI を無効にできるトグルを用意します。
+Poiyomi など、LTCGI に対応していてもプロジェクトに LTCGI パッケージをインストールするまでは設定項目が表示されないシェーダーがあります。LTCGI は相応の処理負荷がかかるため、アバター側にもプレイヤーが LTCGI をオフにできるトグルを用意します。
 
 ## LTCGI パッケージの削除 [#removing-the-ltcgi-package]
 
-1. **Window > Package Manager** を開き、LTCGI パッケージを選んで **Remove** をクリックします。
-2. 削除後にコンパイルエラーが発生した場合は、**Edit > Project Settings > Player** を開き、**Scripting Define Symbols** の項目にある `LTCGI_INCLUDED` を削除します。
+1. Window > Package Manager を開き、LTCGI パッケージを選択して Remove をクリックします。
+2. 削除後にコンパイルエラーが出る場合は、Edit > Project Settings > Player を開き、Scripting Define Symbols にある `LTCGI_INCLUDED` を削除します。
 
 ## トラブルシューティング [#troubleshooting]
 
@@ -74,20 +88,16 @@ Poiyomi など LTCGI に対応する一部のシェーダーでは、プロジ�
 LTCGI_Controller.cs(151,58): error CS0117: 'SceneManager' does not contain a definition for 'loadedSceneCount'
 ```
 
-インストールした LTCGI のバージョンが CCK と互換性のない場合に発生します。Package Manager で現在のパッケージを削除してから、フォークが配布している互換性のあるリリースをインストールします。
+インストールした LTCGI のバージョンが CCK と互換性がない場合に発生します。Package Manager でパッケージを削除し、フォークの互換性のあるリリースをインストールします。
 
-### LTCGI に必要な型が見つからず CS0246 が発生するのはなぜですか？ [#broken-or-incomplete-installation]
+### インストールの不備で CS0246 が発生する場合はどう対処しますか？ [#broken-or-incomplete-installation]
 
 ```text
-CVRLTCGIAdapter.cs(103,27): error CS0246: The type or namespace name 'LTCGI_UdonAdapter' could not be found
+error CS0246: The type or namespace name 'LTCGI_UdonAdapter' could not be found
 ```
 
-`LTCGI_INCLUDED` が定義されているにもかかわらずパッケージが見つからないと、このエラーが発生します。LTCGI をインストールするか、前述の手順で完全に削除します。
+このエラーが CCK の LTCGI アダプターで発生している場合、`LTCGI_INCLUDED` が定義されているにもかかわらずパッケージが見つかっていません。LTCGI をインストールするか、前述の手順で完全に削除します。
 
 ## 関連ページ [#related]
 
-関連するコンポーネントは [CVR Mirror](cvr-mirror)、[CVR Global Shader Updater](cvr-global-shader-updater)、[CVR Video Player](cvr-video-player) です。
-
-## 実装の参照先 [#source]
-
-`Assembly-CSharp.dll` には `ABI.CCK.Components.CVRLTCGIAdapter` と `ABI_RC.Systems.LTCGI.CVRLTCGIAdapterRuntime` があり、`Assembly-CSharp-Editor.dll` には `ABI.CCK.Components` 名前空間のエディターコードと `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor` があります。
+関連コンポーネントとして [CVR Mirror](cvr-mirror)、[CVR Global Shader Updater](cvr-global-shader-updater)、[CVR Video Player](cvr-video-player) も参照できます。

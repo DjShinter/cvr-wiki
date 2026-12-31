@@ -1,240 +1,263 @@
 ---
-title: Funkcje hosta CVR
-description: Wykaz importów modułu WASM CVR (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage) z informacją o dostępności w linkerach i zasadach sprawdzania dostępu.
+title: API CVR
+description: API skryptowe ChilloutVR według typów (Player, LocalPlayer, Avatar, AvatarPoint, Prop, Portal, Networking, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage) z sygnaturami, wynikami, dostępnością poszczególnych składowych i zakresem ich działania.
 tags: [wasm, api, cvr]
-source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
-sourceHash: "95a35387bbbf"
+source: "CVR.Player (Assembly-CSharp.dll)"
+sourceHash: "f9095a3cefdb"
 ---
 
-Skrypty korzystają z funkcji charakterystycznych dla ChilloutVR przez moduł importu `CVR`, który obejmuje między innymi obsługę graczy i propów, komunikację sieciową oraz przechowywanie plików. Zawiera 226 ręcznie napisanych funkcji hosta o nazwach takich jak `Player_fn_GetUserId_1`. Z powiązań World, WorldSettings, WorldPermissions i FileStorage mogą korzystać wyłącznie skrypty światów, a z pozostałych również skrypty propów i avatarów. Większość metod odczytu pomija `CheckAccess`, natomiast metody zmieniające stan sprawdzają właściciela i zakres dostępu.
+Typy ChilloutVR pozwalają skryptom wyszukiwać graczy, propy, avatary i portale, sterować ruchem lokalnego gracza, wysyłać wiadomości sieciowe oraz zapisywać pliki. Przy każdej składowej podano sygnaturę C#, wynik lub działanie, obsługiwane typy zawartości i szczegóły istotne przy wywołaniu.
 
-Poniższe zestawienie dotyczy CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86) oraz buildu gry (public-scripting 2026-12-08, build 27217775, stabilne wydanie 2026.4.0 z obsługą skryptów). Moduł CCK importuje wszystkie 226 funkcji pod nazwami z gry. Deklaruje również 12 importów `CVRClone_*`, których gra nie definiuje. Kod odwołujący się do `CVR.CVRClone` można skompilować, a w każdym rodzaju skryptu dostępna jest dla niego tylko pusta implementacja (zobacz [Niedostępne API](not-exposed.md#in-the-module-but-not-callable)).
+Tabele opisują CCK 4.0.3-Preview.2-WASM (moduł WASM CCK 0.0.86) działający w buildzie gry public-scripting z 2026-12-31 (build 27800895).
 
-## Nazwy importów i oznaczenia w tabelach [#conventions]
+## Objaśnienie tabel
 
-Wszystkie importy należą do modułu `CVR`, a ich nazwy mają postać `<Type>_fn_<Method>_<n>` lub `<Type>_get_<Property>_<n>` (zobacz [Dokumentacja API](index.md#import-naming)).
+Kolumna Dostępność wskazuje, gdzie wywołanie działa. „Wszystkie” oznacza skrypty światów, propów i avatarów. „Świat, prop” oznacza, że składowa sprawdza dostęp. Działa w światach i propach, natomiast w skryptach avatarów zgłasza wyjątek, ponieważ bieżący build gry nie przypisuje skryptom avatarów właściciela, a każde sprawdzenie go wymaga (zobacz [Zawartość, do której należy skrypt](index.md#your-own-content)). „Świat” oznacza wyłącznie skrypty światów. W propie lub avatarze takie wywołanie przechodzi kompilację, ale niczego nie zmienia i zwraca wartość domyślną.
 
-Kolumna „API C#” wskazuje składową dostępną w kodzie skryptu dzięki deklaracjom CCK w przestrzeniach nazw `CVR` i `WasmScripting` (`Assembly-CSharp.dll`). Kolumny „Właściciel” i „Zakres dostępu” zawierają maski przekazywane do `CheckAccess(owner, scope, targetScope)`, a oznaczenie `none` wskazuje, że funkcja pomija wywołanie `CheckAccess`. Jeśli sprawdzenie maski zakresu dotyczy uchwytu przekazanego w argumencie, nazwa argumentu pojawia się w tej samej komórce, na przykład `Self (target)`. Pod każdym nagłówkiem podano dostępność w obu linkerach (linkerze świata i linkerze propów, który obsługuje propy i avatary) albo tylko w linkerze świata. Import zarezerwowany dla świata zwraca w skrypcie propa lub avatara wartość domyślną z pustej implementacji.
+Wywołanie działa na lokalnym kliencie. Dane trafiają do innych graczy tylko wtedy, gdy wiersz zawiera taką informację. Skrypty świata działają jednak na każdym kliencie w instancji, a skrypty propa na każdym kliencie zezwalającym na ich uruchomienie. Instrukcja zmieniająca stan lokalnego gracza (odrodzenie, teleportacja, prędkość) wpływa więc na każdego gracza, którego klient ją wykonuje. Jeśli zmiana ma dotyczyć tylko jednego gracza, najpierw sprawdź warunek, na przykład `player == LocalPlayer.PlayerObject` w zdarzeniu wyzwalacza lub `WasmUtils.GetOwnerContext()` w propie.
 
-Wywołanie którejkolwiek z tych funkcji poza głównym wątkiem Unity powoduje zgłoszenie wyjątku `InvalidOperationException`.
+`Player`, `Prop`, `Avatar` i pozostałe obiekty są referencjami do obiektów w grze. Porównanie dwóch referencji do tego samego gracza za pomocą `==` daje wynik prawdziwy, a referencja do obiektu, którego już nie ma (gracza, który opuścił instancję, lub usuniętego propa), porównuje się jako równa `null`. Skrypt otrzymuje błędy w postaci wyjątków z komunikatem gry, zobacz [Problemy z dostępnością wywołań](index.md#when-a-call-does-not-work-where-you-are).
 
-W całym zestawieniu obowiązuje ograniczenie skryptów avatarów opisane na stronie [Dokumentacja API](index.md#world-linker-versus-prop-linker). W tym buildzie gry kontekst właściciela skryptu avatara ma wartość `None`, dlatego każda funkcja sprawdzająca maskę właściciela zgłasza w takim skrypcie wyjątek `WasmAccessDeniedException`, nawet gdy maska ma wartość `Any`. W skryptach avatarów działają wyłącznie funkcje oznaczone jako `none`.
+Na początku skryptu umieść zarówno `using CVR;`, jak i `using WasmScripting;`. Typy `Networking` i `SendType` należą do przestrzeni nazw `WasmScripting` podczas kompilacji w Unity, a do `CVR` podczas budowania w CCK, więc pełna nazwa typu powoduje błąd na jednym z tych etapów.
 
-## Player [#player]
+## Player
 
-Oba linkery udostępniają funkcje typu C# `CVR.Player`.
+`CVR.Player` reprezentuje pojedynczego gracza w instancji, lokalnego lub innego.
 
-| Import | API C# | Właściciel | Zakres dostępu | Uwagi |
-| --- | --- | --- | --- | --- |
-| `Player_fn_GetAllPlayers_1` | `Player.GetAllPlayers()` | none | none | Zwraca także lokalnego gracza |
-| `Player_fn_GetRemotePlayers_1` | `Player.GetRemotePlayers()` | none | none | |
-| `Player_fn_GetUserId_1` | `GetUserId()` | Any | Any | Zwraca `Guid.Empty`, jeśli światu nie przyznano uprawnienia `AccessUserIdentity` |
-| `Player_fn_GetUsername_1` | `GetUsername()` | Any | Any | Działa niezależnie od uprawnień świata |
-| `Player_fn_GetNetworkId_1` | `GetNetworkId()` | none | none | Identyfikator sieciowy typu `short`, który służy do wskazania adresata wiadomości |
-| `Player_fn_GetGameObject_1` | `GetGameObject()` | none | none | |
-| `Player_fn_GetViewPoint_1` | `GetViewPoint()` | none | none | Punkt widoku jako `AvatarPoint` |
-| `Player_fn_GetVoicePoint_1` | `GetVoicePoint()` | none | none | Punkt emisji głosu jako `AvatarPoint` |
-| `Player_fn_GetInitialHeight_1` | `GetInitialHeight()` | none | none | |
-| `Player_fn_GetCurrentHeight_1` | `GetCurrentHeight()` | none | none | |
-| `Player_fn_GetGravity_1` | `GetGravity()` | none | none | |
-| `Player_fn_SetOriginPosition_1` | `SetOriginPosition(Vector3)` | Any | Any | Zgłasza wyjątek `NotImplementedException` |
-| `Player_fn_SetOriginRotation_1` | `SetOriginRotation(Quaternion)` | Any | Any | Zgłasza wyjątek `NotImplementedException` |
-| `Player_fn_GetWornAvatar_1` | `GetWornAvatar()` | none | none | Zwraca `CVR.Avatar` |
-| `Player_fn_GetSpawnedProps_1` | `GetSpawnedProps()` | none | none | Zwraca `CVR.Prop[]` |
+| Składowa | Wynik lub działanie | Dostępność | Uwagi |
+| --- | --- | --- | --- |
+| `static Player[] GetAllPlayers()` | Wszyscy gracze w instancji | wszystkie | Najpierw inni gracze, na końcu lokalny gracz |
+| `static Player[] GetRemotePlayers()` | Wszyscy poza lokalnym graczem | wszystkie | |
+| `string GetUserId()` | Identyfikator użytkownika | świat, prop | `00000000-0000-0000-0000-000000000000`, jeśli gracz nie przyznał bieżącemu światu uprawnienia `AccessUserIdentity`, zobacz niżej |
+| `string GetUsername()` | Nazwa wyświetlana gracza | świat, prop | Nie wymaga uprawnienia |
+| `short GetNetworkId()` | Identyfikator adresata wiadomości sieciowych | wszystkie | Aby wskazać gracza innym klientom, prześlij ten identyfikator zamiast obiektu `Player` |
+| `GameObject GetGameObject()` | Obiekt główny gracza | wszystkie | Tylko do odczytu, obiekt nie należy do zawartości skryptu |
+| `AvatarPoint GetViewPoint()` | Punkt widoku avatara | wszystkie | Zobacz [AvatarPoint](#avatarpoint) |
+| `AvatarPoint GetVoicePoint()` | Punkt emisji głosu gracza | wszystkie | Głowa, dłoń lub biodra, zależnie od ustawienia Voice Parent avatara |
+| `float GetInitialHeight()` | Wysokość oczu avatara z chwili przesłania, w metrach | wszystkie | 1,8 dla innego gracza, którego avatar nie jest wczytany |
+| `float GetCurrentHeight()` | Bieżąca wysokość oczu nad stopami gracza, w metrach | wszystkie | Zmienia się przy kucaniu, kładzeniu się i skalowaniu avatara |
+| `Vector3 GetGravity()` | Grawitacja działająca na gracza | wszystkie | Uwzględnia strefy grawitacji |
+| `Avatar GetWornAvatar()` | Avatar gracza | wszystkie | `null`, gdy avatar tego gracza nie jest wczytany na lokalnym kliencie: trwa pobieranie lub przetwarzanie, avatar oczekuje na gracza, został zablokowany lub zastąpiony modelem Lookalike przez filtry albo indywidualne ustawienia moderacji, nie wczytał się lub został zwolniony z pamięci po 60 sekundach ukrycia z powodu odległości albo limitu wyświetlanych avatarów (wartość domyślna). W tym czasie widać model Lookalike, postać zastępczą lub, w przypadku avatara typu Generic, model zastępczy dla tego typu. Dla lokalnego gracza wynik to `null` podczas wczytywania avatara, po błędzie wczytywania lub zablokowaniu oraz podczas podglądu modelu Lookalike. Przed wersją 2026.6.0 w przypadku blokady lub błędu metoda zwracała avatar zastępczy gry |
+| `Prop[] GetSpawnedProps()` | Propy przywołane przez lokalnego gracza | wszystkie | Zwraca propy lokalnego gracza niezależnie od tego, dla którego gracza wywołano metodę. Wpis ma wartość `null`, dopóki prop się wczytuje |
+| `void SetOriginPosition(Vector3 targetPos)` | Brak wyniku | świat, prop | Brak implementacji w bieżącym buildzie gry. Wywołanie zgłasza wyjątek `WasmRemoteException` z komunikatem "The method or operation is not implemented." Użyj `LocalPlayer.CharacterController.SetPosition` |
+| `void SetOriginRotation(Quaternion targetRot)` | Brak wyniku | świat, prop | Brak implementacji w bieżącym buildzie gry. Wywołanie zgłasza wyjątek `WasmRemoteException` z komunikatem "The method or operation is not implemented." Użyj `LocalPlayer.CharacterController.SetRotation` |
 
-Do zmiany pozycji lokalnego gracza użyj metod klasy [LocalPlayer.CharacterController](character-controller.md), na przykład `TeleportTo` lub `SetPosition`, ponieważ wymienione w tabeli funkcje `SetOrigin*` zgłaszają wyjątek.
+`GetUserId()` uwzględnia decyzję gracza dotyczącą bieżącego świata, również w skryptach propów. W funkcji `OnWorldPermissionsChanged`, zaraz po zaakceptowaniu prośby przez gracza, metoda nadal zwraca pusty identyfikator, ponieważ gra stosuje nową decyzję dopiero po wywołaniu funkcji skryptów. Odczytaj identyfikator później, na przykład w następnym `Update`. Zobacz [Uprawnienia świata](../world-permissions.md).
 
-## LocalPlayer [#localplayer]
+## LocalPlayer
 
-Oba linkery udostępniają funkcje typu C# `CVR.LocalPlayer`. Za ruch i fizykę lokalnego gracza odpowiada zagnieżdżona klasa `LocalPlayer.CharacterController`, opisana osobno na stronie [LocalPlayer.CharacterController](character-controller.md).
+`CVR.LocalPlayer` to statyczna klasa reprezentująca gracza przy danym komputerze. Ruch i fizykę obsługuje `LocalPlayer.CharacterController`, któremu poświęcono osobną stronę [LocalPlayer.CharacterController](character-controller.md).
 
-| Import | API C# | Właściciel | Zakres dostępu | Uwagi |
-| --- | --- | --- | --- | --- |
-| `LocalPlayer_get_PlayerObject_1` | `LocalPlayer.PlayerObject` | none | none | Uchwyt typu `Player` wskazujący lokalnego gracza |
-| `LocalPlayer_fn_GetPlaySpaceScale_1` | `GetPlaySpaceScale()` | none | none | |
-| `LocalPlayer_fn_GetPlaySpaceOffset_1` | `GetPlaySpaceOffset()` | none | none | |
-| `LocalPlayer_fn_SetHeadHiddenCamera_1` | `SetHeadHiddenCamera(Camera, bool)` | Any | Self (camera) | Ukrywa głowę lokalnego avatara w obrazie z podanej kamery, która musi należeć do tej samej zawartości co skrypt |
-| `LocalPlayer_fn_Respawn_1` | `Respawn()` | Any | Any | |
+| Składowa | Wynik lub działanie | Dostępność | Uwagi |
+| --- | --- | --- | --- |
+| `static Player PlayerObject { get; }` | Lokalny gracz jako obiekt `Player` | wszystkie | Użyj porównania `==`, aby rozpoznać lokalnego gracza w zdarzeniach i listach |
+| `static float GetPlaySpaceScale()` | Wysokość avatara lokalnego gracza podzielona przez rzeczywisty wzrost gracza w VR lub przez 1,6 m w trybie desktopowym | wszystkie | |
+| `static Vector3 GetPlaySpaceOffset()` | W VR przesunięcie gogli względem środka przestrzeni gry w płaszczyźnie podłogi | wszystkie | `Vector3.zero` w trybie desktopowym |
+| `static void SetHeadHiddenCamera(Camera camera, bool hideHead)` | Ukrywa głowę lokalnego avatara w obrazie renderowanym przez `camera` | świat, prop | Kamera musi należeć do zawartości skryptu. Przekaż `false`, aby ponownie wyświetlić głowę |
+| `static void Respawn()` | Przenosi lokalnego gracza do jednego z punktów pojawiania się w świecie | świat, prop | Uwzględnia regułę pojawiania się i promień pojawiania się świata, podnosi gracza z siedzenia, pozostawia otwarte menu i wywołuje `OnPlayerRespawned` |
 
-Przy przenoszeniu starszych skryptów trzeba zaktualizować wywołania metod takich jak `LocalPlayer.SetPosition` / `SetVelocity` / `SetRotation` / `SetImmobilized` / `IgnoreCollision`, ponieważ metody te usunięto z `LocalPlayer`. Ich odpowiedniki udostępnia kontroler ruchu `LocalPlayer.CharacterController`.
+`Respawn()` i wszystkie metody zapisu w `CharacterController` działają na graczu, którego klient wykonuje instrukcję. W propie dotyczy to każdego gracza, którego klient uruchamia skrypt propa (domyślnie gracza, który go przywołał, i jego znajomych), więc prop wywołujący `LocalPlayer.Respawn()` w `Start` powoduje odrodzenie ich wszystkich. Starsze skrypty wywołujące `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation`, `SetImmobilized` lub `IgnoreCollision` muszą korzystać z odpowiedników w `LocalPlayer.CharacterController`.
 
-## Avatar [#avatar]
+## Avatar
 
-Oba linkery udostępniają funkcje typu C# `CVR.Avatar`.
+`CVR.Avatar` reprezentuje avatar wczytany w instancji. Unity również zawiera klasę `Avatar`, więc w skrypcie zawierającym zarówno `using CVR;`, jak i `using UnityEngine;` użyj nazwy `CVR.Avatar`, aby uniknąć błędu CS0104 podczas budowania.
 
-| Import | API C# | Właściciel | Zakres dostępu | Uwagi |
-| --- | --- | --- | --- | --- |
-| `Avatar_fn_GetAllAvatars_1` | `Avatar.GetAllAvatars()` | none | none | |
-| `Avatar_fn_GetCurrentAvatar_1` | `Avatar.GetCurrentAvatar()` | none | none | Zwraca avatara, do którego należy skrypt, lub `null`, jeśli skrypt działa poza avatarem |
-| `Avatar_fn_GetWearer_1` | `GetWearer()` | none | none | |
-| `Avatar_fn_GetName_1` | `GetName()` | none | none | |
-| `Avatar_fn_GetContentId_1` | `GetContentId()` | none | none | |
-| `Avatar_fn_GetRootObject_1` | `GetRootObject()` | none | none | |
-| `Avatar_fn_GetRootTransform_1` | `GetRootTransform()` | none | none | |
-| `Avatar_fn_SetCollisionExcludeLayers_1` | `SetCollisionExcludeLayers(LayerMask)` | Any | Any | Zakres dostępu nie ogranicza tej operacji, więc skrypt świata lub propa może ustawić wykluczone warstwy kolizji dowolnego avatara |
-| `Avatar_fn_GetCollisionExcludeLayers_1` | `GetCollisionExcludeLayers()` | none | none | |
-| `Avatar_fn_ResetCollisionExcludeLayers_1` | `ResetCollisionExcludeLayers()` | Any | Any | |
+| Składowa | Wynik lub działanie | Dostępność | Uwagi |
+| --- | --- | --- | --- |
+| `static Avatar[] GetAllAvatars()` | Wszystkie wczytane avatary, w tym lokalny avatar | wszystkie | |
+| `static Avatar GetCurrentAvatar()` | W skrypcie avatara, avatar, do którego należy skrypt | wszystkie | `null` w skryptach światów i propów |
+| `Player GetWearer()` | Gracz korzystający z avatara | wszystkie | `null`, jeśli nikt z niego nie korzysta |
+| `string GetName()` | Nazwa opublikowanego avatara | wszystkie | |
+| `string GetContentId()` | Identyfikator zawartości avatara | wszystkie | |
+| `GameObject GetRootObject()` | Obiekt główny avatara | wszystkie | Tylko do odczytu |
+| `Transform GetRootTransform()` | Transformacja obiektu głównego avatara | wszystkie | Tylko do odczytu |
+| `void SetCollisionExcludeLayers(LayerMask layerMask)` | Ustawia ignorowanie wskazanych warstw przez wszystkie kolidery avatara | świat, prop | Dowolny avatar, tylko na lokalnym kliencie. Zastępuje ustawienie Exclude Layers każdego kolidera, również nieaktywnych |
+| `LayerMask GetCollisionExcludeLayers()` | Ostatnia maska ustawiona przez to API | wszystkie | `0`, dopóki nie zostanie ustawiona. Metoda nie odczytuje koliderów |
+| `void ResetCollisionExcludeLayers()` | Czyści ustawienie Exclude Layers wszystkich koliderów avatara | świat, prop | Ustawia pustą maskę bez przywracania wartości z chwili przesłania avatara |
 
-## AvatarPoint [#avatarpoint]
+## AvatarPoint
 
-Oba linkery udostępniają funkcje typu C# `CVR.AvatarPoint`. Obiekty tego typu zwracają metody `Player.GetViewPoint()` i `GetVoicePoint()`. Żadna z funkcji punktu avatara nie wywołuje `CheckAccess`.
+`CVR.AvatarPoint` to śledzony punkt na avatarze gracza. Zwraca go metoda `Player.GetViewPoint()` lub `Player.GetVoicePoint()`. Żadna z tych składowych nie sprawdza dostępu, więc wszystkie działają w skryptach światów, propów i avatarów.
 
-| Import | API C# |
+| Składowa | Wynik |
 | --- | --- |
-| `AvatarPoint_fn_GetPointTransform_1` | `GetPointTransform()` |
-| `AvatarPoint_fn_GetPointPosition_1` | `GetPointPosition()` (układ współrzędnych świata) |
-| `AvatarPoint_fn_GetLocalPointPosition_1` | `GetLocalPointPosition()` |
-| `AvatarPoint_fn_GetRelativePointPosition_1` | `GetRelativePointPosition()` |
-| `AvatarPoint_fn_GetPointRotation_1` | `GetPointRotation()` (układ współrzędnych świata) |
-| `AvatarPoint_fn_GetLocalPointRotation_1` | `GetLocalPointRotation()` |
-| `AvatarPoint_fn_GetRelativePointRotation_1` | `GetRelativePointRotation()` |
-| `AvatarPoint_fn_GetPointForward_1` | `GetPointForward()` |
-| `AvatarPoint_fn_GetPointRight_1` | `GetPointRight()` |
-| `AvatarPoint_fn_GetPointUp_1` | `GetPointUp()` |
+| `Transform GetPointTransform()` | Transformacja punktu na avatarze lub `null`, gdy avatar nie jest wczytany (zobacz niżej) |
+| `Vector3 GetPointPosition()` | Pozycja w układzie współrzędnych świata |
+| `Vector3 GetLocalPointPosition()` | Pozycja względem obiektu nadrzędnego punktu (kości głowy dla punktu widoku, kości wskazanej w Voice Parent dla punktu emisji głosu, obiektu głównego w przypadku avatara niehumanoidalnego) |
+| `Vector3 GetRelativePointPosition()` | Pozycja w układzie współrzędnych świata pomniejszona o pozycję obiektu głównego avatara (lub obiektu gracza, gdy avatar nie jest wczytany), bez uwzględnienia obrotu |
+| `Quaternion GetPointRotation()` | Obrót w układzie współrzędnych świata |
+| `Quaternion GetLocalPointRotation()` | Obrót względem obiektu nadrzędnego punktu |
+| `Quaternion GetRelativePointRotation()` | Obrót względem obrotu obiektu głównego avatara (lub obiektu gracza, gdy avatar nie jest wczytany) |
+| `Vector3 GetPointForward()`, `GetPointRight()`, `GetPointUp()` | Osie punktu w układzie współrzędnych świata |
 
-Poniższe sygnatury pochodzą z deklaracji modułu CCK.
+Podczas wczytywania avatara gra umieszcza punkt widoku na kości głowy avatara, w pozycji widoku avatara, i obraca go tak, aby jego oś skierowana do przodu pokrywała się z kierunkiem avatara w spoczynku. Punkt emisji głosu znajduje się na kości wskazanej w polu Voice Parent avatara, w pozycji emisji głosu. Oba punkty poruszają się wraz ze swoimi kośćmi, więc punkt widoku przejmuje pochylenie kości głowy avatara. Punkt widoku działa niezależnie od kamery. Aby kierunek celowania pokrywał się z celownikiem w trybie desktopowym, użyj `Camera.main` (zobacz [Kamery CVR](cvr-camera.md#the-players-view-cameramain)).
 
-| API C# | Typ lub układ wyniku | Wartość zwracana przez grę |
+Avatar niehumanoidalny nie ma kości głowy, więc gra umieszcza oba punkty na obiekcie głównym avatara, w jego pozycjach widoku i emisji głosu. `GetPointTransform()` nadal zwraca transformację, ale punkt obraca się tylko wraz z obiektem głównym avatara, więc jego wektor skierowany do przodu nigdy się nie pochyla.
+
+Gdy lokalny klient wyświetla innego gracza jako [model Lookalike](/avatars/lookalikes) lub postać zastępczą (avatar się wczytuje, jest ukryty ze względu na odległość, zablokowany lub nie wczytał się), wszystkie metody odczytu poza `GetPointTransform()` odczytują punkt widoku lub emisji głosu modelu zastępczego, który podąża za jego głową. Wartości lokalne odnoszą się wtedy do głowy modelu zastępczego. `GetPointTransform()` nadal zwraca punkt na samym avatarze: punkt ukrytego avatara, dopóki pozostaje wczytany, a po zwolnieniu avatara z pamięci `null`.
+
+Jeśli avatar gracza jest synchronizowany sieciowo jako typ Generic, oglądający widzą model zastępczy dla avatarów typu Generic zamiast humanoidalnego modelu Lookalike lub postaci zastępczej, chociaż po błędzie wczytywania avatara nadal wyświetla się czerwona postać zastępcza. Model zastępczy dla typu Generic nie ma punktu widoku ani punktu emisji głosu, więc dla takiego gracza metody odczytują punkt ukrytego avatara, dopóki pozostaje wczytany, a w przeciwnym razie punkt 1,6 m nad obiektem gracza, z obrotem tego obiektu. Ten sam punkt na wysokości 1,6 m stosuje się dla innego gracza, który nie ma wczytanego avatara, modelu Lookalike ani postaci zastępczej.
+
+W przypadku lokalnego gracza postać zastępcza używana podczas wczytywania avatara, po błędzie wczytywania lub zablokowaniu oraz model Lookalike podczas podglądu są skonfigurowane jak avatar, więc punkty i wynik `GetPointTransform()` podążają za nimi. Transformacje punktów nie należą do zawartości skryptu, więc można je odczytywać, ale nie przesuwać.
+
+## Prop
+
+`CVR.Prop` reprezentuje prop przywołany w instancji.
+
+| Składowa | Wynik lub działanie | Dostępność | Uwagi |
+| --- | --- | --- | --- |
+| `static Prop[] GetAllProps()` | Wszystkie propy w instancji | wszystkie | Wpis ma wartość `null`, gdy prop nie ma wczytanego obiektu na lokalnym kliencie, na przykład podczas pobierania lub po ukryciu przez gracza |
+| `static Prop GetCurrentProp()` | W skrypcie propa, prop, do którego należy skrypt | wszystkie | `null` w skryptach światów i avatarów |
+| `Player GetSpawner()` | Gracz, który przywołał prop | wszystkie | `null`, gdy tego gracza nie ma w instancji |
+| `string GetName()` | Nazwa opublikowanego propa | wszystkie | |
+| `string GetContentId()` | Identyfikator zawartości propa | wszystkie | |
+| `GameObject GetRootObject()` | Obiekt główny propa | wszystkie | Tylko do odczytu, chyba że skrypt należy do tego propa |
+| `Transform GetRootTransform()` | Transformacja obiektu głównego propa | wszystkie | Tylko do odczytu, chyba że skrypt należy do tego propa |
+| `void Destroy()` | Usuwa prop | świat, prop | W propie metodę może wywołać wyłącznie kopia skryptu u gracza, który go przywołał. Pozostałe kopie zgłaszają wyjątek. Zobacz niżej |
+| `void SetCollisionExcludeLayers(LayerMask layerMask)` | Ustawia ignorowanie wskazanych warstw przez wszystkie kolidery propa | świat, prop | Dowolny prop, tylko na lokalnym kliencie. Zastępuje ustawienie Exclude Layers każdego kolidera |
+| `LayerMask GetCollisionExcludeLayers()` | Ostatnia maska ustawiona przez to API | wszystkie | `0`, dopóki nie zostanie ustawiona |
+| `void ResetCollisionExcludeLayers()` | Czyści ustawienie Exclude Layers wszystkich koliderów propa | świat, prop | Ustawia pustą maskę |
+
+Działanie `Destroy()` zależy od tego, kto przywołał prop. Jeśli przywołał go lokalny gracz, prop znika u wszystkich. Każdy inny prop zostaje tylko ukryty na lokalnym kliencie, tak jak po wybraniu opcji Hide w menu. Metoda pomija propy osadzone w świecie i przywołane przez grę. Skrypt świata działa na każdym kliencie, więc wywołanie `Destroy()` na wszystkich klientach usuwa prop u wszystkich za pośrednictwem klienta gracza, który go przywołał.
+
+Poniższy skrypt usuwa po minucie prop, do którego należy. Działa tylko kopia u gracza, który przywołał prop, ponieważ tylko ona ma prawo wywołać `Destroy()`.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TimedProp : WasmBehaviour
+{
+    public float lifetime = 60f;
+    float timer;
+
+    void Update()
+    {
+        // Every client runs this script. Only the spawner's copy may delete the prop.
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+
+        timer += Time.deltaTime;
+        if (timer < lifetime) return;
+
+        Prop prop = Prop.GetCurrentProp();
+        if (prop != null) prop.Destroy();   // spawned by this player: removed for everyone
+        enabled = false;
+    }
+}
+```
+
+## Portal
+
+`CVR.Portal` reprezentuje portal w instancji. Skrypt otrzymuje portale w funkcjach `OnPortalCreated(Portal portal)` i `OnPortalDestroyed(Portal portal)`, zobacz [Zdarzenia](../events.md).
+
+| Składowa | Wynik lub działanie | Dostępność | Uwagi |
+| --- | --- | --- | --- |
+| `Player Spawner { get; }` | Gracz, który postawił portal | wszystkie | `null`, gdy portalu już nie ma lub gracz opuścił instancję |
+| `GameObject RootObject { get; }` | Obiekt główny portalu | wszystkie | `null`, gdy portalu już nie ma |
+| `Transform RootTransform { get; }` | Transformacja obiektu głównego portalu | wszystkie | `null`, gdy portalu już nie ma |
+| `Vector3 GetPosition()` | Pozycja portalu | wszystkie | `Vector3.zero`, gdy portalu już nie ma |
+| `Quaternion GetRotation()` | Obrót portalu | wszystkie | `Quaternion.identity`, gdy portalu już nie ma |
+| `void SetPosition(Vector3 position)` | Przesuwa portal | świat, prop | Dowolny portal, tylko na lokalnym kliencie. Gra pomija wywołanie, gdy portalu już nie ma |
+| `void SetRotation(Quaternion rotation)` | Obraca portal | świat, prop | Tak samo jak `SetPosition` |
+| `bool IsAnchored()` | Czy portal jest przypisany do obiektu nadrzędnego | wszystkie | Zwykle prawda tylko dla portali umieszczonych w świecie za pomocą CCK |
+
+W odróżnieniu od innych typów obiekt `Portal` nigdy nie porównuje się jako równy `null` po zamknięciu portalu. Sprawdź zamiast tego warunek `portal.RootObject == null`.
+
+## Networking
+
+`Networking` przesyła bajty między kopiami skryptu na różnych klientach. Strona [Komunikacja sieciowa](../networking.md) opisuje dostarczanie wiadomości, limity i sposoby wyboru klienta zarządzającego stanem.
+
+| Składowa | Wynik lub działanie | Dostępność | Uwagi |
+| --- | --- | --- | --- |
+| `static void SendMessage(Span<byte> message, short[] playerIds = null, SendType sendType = SendType.Unreliable, bool loopback = false)` | Umieszcza w kolejce wiadomość do tej samej zawartości na innych klientach | wszystkie | Gdy `playerIds` ma wartość `null` lub jest pustą tablicą, wiadomość trafia do wszystkich pozostałych graczy. Na liście pomijane są identyfikator lokalnego gracza i identyfikatory graczy spoza instancji. Jeśli nie pozostanie żaden adresat, wiadomość nie zostaje wysłana |
+| `static void SendMessage(BufferWriter writer, short[] playerIds = null, SendType sendType = SendType.Unreliable, bool loopback = false)` | Działa tak samo, przesyłając `writer.Span` | wszystkie | Zobacz [BufferReader i BufferWriter](buffer-reader-writer.md) |
+| `static OnReceiveMessageEvent OnReceiveMessage` | Funkcja obsługi, `void (Player sender, Span<byte> message)` | wszystkie | Zwykłe pole delegata. Dodaj funkcję za pomocą `+=`, ponieważ `=` zastępuje funkcje zarejestrowane przez inne komponenty skryptów. Zakres bajtów jest ważny tylko podczas wywołania, więc skopiuj dane potrzebne później |
+| `static bool WillMessageBeDropped(int messageSize)` | Czy wiadomość o tym rozmiarze zostałaby teraz odrzucona | wszystkie | |
+| `static float NetworkCloggedPercentage()` | Wykorzystanie chwilowego limitu wysyłania | wszystkie | Ułamek od 0 do 1, nie wartość procentowa |
+| `static int Ping { get; }` | Czas przesłania danych do serwera gry i z powrotem, w milisekundach | wszystkie | |
+| `static Player GetInstanceOwner()` | Obiekt niereprezentujący rzeczywistego gracza | wszystkie | Tymczasowa implementacja w tym buildzie. Wynik nigdy nie jest równy żadnemu graczowi. Zastosuj wzorzec wyboru gracza o najniższym identyfikatorze sieciowym ze strony [Komunikacja sieciowa](../networking.md) |
+| `static long GetServerStartTime()` | `0` | wszystkie | Tymczasowa implementacja w tym buildzie |
+| `static long GetServerUptime()` | Bieżący czas uniksowy w milisekundach | wszystkie | Ponieważ czas uruchomienia to `0` |
+
+Wiadomość dłuższa niż 8113 bajtów lub powodująca przekroczenie 262144 bajtów w kolejce jest odrzucana bez błędu, podobnie jak wszystkie wiadomości wysyłane, gdy klient nie jest połączony. Typ `SendType` zawiera wartości `Unreliable`, `UnreliableSequenced` i `Reliable`, a bieżący build gry wysyła wiadomości w trybie `UnreliableSequenced` tak samo jak w trybie `Unreliable`. Przy `loopback: true` funkcja `OnReceiveMessage` lokalnej kopii skryptu także wykonuje się od razu, z lokalnym graczem jako nadawcą, bez przesyłania danych przez sieć.
+
+## WasmUtils
+
+`WasmScripting.WasmUtils` dostarcza informacji o samym skrypcie oraz o obiektach. Żadna z jego składowych nie sprawdza dostępu.
+
+| Składowa | Wynik | Uwagi |
 | --- | --- | --- |
-| `Transform GetPointTransform()` | `Transform` | Transformacja odniesienia lub `null`, jeśli avatar nie ma takiej transformacji (zobacz opis pod tabelą) |
-| `Vector3 GetPointPosition()` | pozycja w układzie współrzędnych świata | Pozycja transformacji odniesienia lub punktu zastępczego, jeśli transformacja odniesienia jest niedostępna |
-| `Vector3 GetLocalPointPosition()` | pozycja lokalna | Pozycja względem kości głowy dla punktu widoku lub względem kości nadrzędnej dla punktu emisji głosu |
-| `Vector3 GetRelativePointPosition()` | `Vector3` | Pozycja punktu po odjęciu pozycji obiektu głównego avatara |
-| `Quaternion GetPointRotation()` | obrót w układzie współrzędnych świata | |
-| `Quaternion GetLocalPointRotation()` | obrót lokalny | |
-| `Quaternion GetRelativePointRotation()` | `Quaternion` | Obrót punktu względem obrotu obiektu głównego avatara |
-| `Vector3 GetPointForward()`, `GetPointRight()`, `GetPointUp()` | kierunki w układzie współrzędnych świata | Kierunki osi transformacji odniesienia lub punktu zastępczego, jeśli transformacja odniesienia jest niedostępna |
+| `static CVRScriptObjectContext GetObjectContext()` | `World`, `Prop` lub `Avatar`: typ zawartości, dla której zbudowano skrypt | Ustalany podczas budowania, więc nie wymaga obliczeń podczas działania |
+| `static CVRScriptScopeContext GetScopeContext(UnityEngine.Object unityObject)` | `Self` dla zawartości, do której należy skrypt, `ExternalContent` dla pozostałej zawartości, `None` dla prefabu jako zasobu projektu | Sprawdź przed zmianą obiektu utworzonego poza skryptem. Zniszczony obiekt zachowuje wcześniejszą wartość, więc najpierw sprawdź `== null` |
+| `static CVRScriptOwnerContext GetOwnerContext()` | Prop: `Self` na kliencie gracza, który go przywołał, `Other` na pozostałych klientach. Świat: `Any`. Avatar: `None` w tym buildzie | Świat otrzymuje `Any` zamiast `Self` podanego w komentarzu CCK. W kodzie wspólnym dla światów i propów sprawdź `(GetOwnerContext() & CVRScriptOwnerContext.Self) != 0` |
 
-Punkty tworzą `ABI_RC.Core.Player.AvatarTracking.PlayerAvatarPoint` i `AvatarHeadPoint` z biblioteki `Assembly-CSharp.dll`. Przy wczytywaniu avatara gra tworzy transformację odniesienia punktu widoku jako element podrzędny kości głowy, a dla punktu emisji głosu używa kości wskazanej w polu Voice Parent avatara. Gra umieszcza transformację w pozycji odpowiedniego punktu i obraca ją tak, by jej oś skierowana do przodu pokrywała się z kierunkiem, w którym avatar jest zwrócony w spoczynku. Punkt widoku przemieszcza się więc i obraca wraz z kością głowy, przejmując również jej pochylenie. Punkt ten śledzi kość głowy niezależnie od kamery, więc jeśli kierunek celowania ma się dokładnie pokrywać z celownikiem, użyj `Camera.main` (zobacz [Kamery CVR](cvr-camera.md#the-players-view-cameramain)).
+Wartości to `CVRScriptObjectContext.None` 0, `Avatar` 1, `Prop` 2, `World` 4, następnie `CVRScriptScopeContext.None` 0, `Self` 1, `ExternalContent` 2, `Any` 3 oraz `CVRScriptOwnerContext.None` 0, `Self` 1, `Other` 2, `Any` 3.
 
-Jeśli avatar nie jest humanoidalny lub punkt oznaczono jako ukryty (w bieżącym buildzie gra nie ustawia tej flagi), każda metoda odczytu korzysta z punktu zastępczego położonego 1,6 m nad obiektem gracza. Punkt zastępczy przejmuje obrót obiektu gracza, więc jego wektor skierowany do przodu pozostaje poziomy. Transformacje odniesienia i punktu zastępczego należą do obiektów GameObject z tagiem `ABI_INTERNAL_OBJECT`, a zakres ich uchwytów, `ExternalContent`, pozwala odczytać transformacje bez możliwości ich przesunięcia.
+`WasmScripting.ProxyExtensions` dodaje metodę `bool IsDestroyed(this object obj)`, która zwraca prawdę, gdy obiekt już nie istnieje. Jest to takie samo sprawdzenie jak `obj == null`. Dodawanie komponentu własnej klasy `WasmBehaviour` za pomocą `GameObject.AddComponent<T>()` wygląda na dostępne, ale w bieżącym buildzie gry zgłasza wyjątek (zobacz [Niedostępne API](not-exposed.md#in-the-module-but-not-callable)). `CVR.CVRUtils.CrashVM()` działa w grze. Zatrzymuje wszystkie skrypty danego świata lub danej kopii propa albo avatara na lokalnym kliencie, aż do ponownego wczytania zawartości. Metoda istnieje tylko w API używanym podczas budowania, więc umieść wywołanie wewnątrz `#if CVR_SCRIPTING_ENVIRONMENT`, aby uniknąć błędu kompilacji w Unity (zobacz [Limity](../limits.md#what-a-call-that-runs-over-does)).
 
-## Prop [#prop]
+## World
 
-Oba linkery udostępniają funkcje typu C# `CVR.Prop`, który opakowuje obiekt `CVRSpawnable`.
+`CVR.World` ma opisywać bieżący świat. Wszystkie trzy składowe mają powiązania dostępne jedynie dla skryptów światów, ale żadna nie ma implementacji w bieżącym buildzie gry. Wywołanie zgłasza wyjątek `WasmRemoteException` z komunikatem "The method or operation is not implemented." Blok `catch (NotImplementedException)` go nie przechwytuje. Przechwyć `Exception`.
 
-| Import | API C# | Właściciel | Zakres dostępu | Uwagi |
-| --- | --- | --- | --- | --- |
-| `Prop_fn_GetAllProps_1` | `Prop.GetAllProps()` | none | none | |
-| `Prop_fn_GetCurrentProp_1` | `Prop.GetCurrentProp()` | none | none | Zwraca prop, do którego należy skrypt, lub `null`, jeśli skrypt działa poza propem |
-| `Prop_fn_GetSpawner_1` | `GetSpawner()` | none | none | |
-| `Prop_fn_GetName_1` | `GetName()` | none | none | |
-| `Prop_fn_GetContentId_1` | `GetContentId()` | none | none | |
-| `Prop_fn_GetRootObject_1` | `GetRootObject()` | none | none | |
-| `Prop_fn_GetRootTransform_1` | `GetRootTransform()` | none | none | |
-| `Prop_fn_Destroy_1` | `Destroy()` | Self | Any (target) | Wywołuje `CVRSpawnable.Delete()`. Działa w skryptach światów oraz w skrypcie propa na kliencie gracza, który go przywołał |
-| `Prop_fn_SetCollisionExcludeLayers_1` | `SetCollisionExcludeLayers(LayerMask)` | Any | Any (target) | |
-| `Prop_fn_GetCollisionExcludeLayers_1` | `GetCollisionExcludeLayers()` | none | none | |
-| `Prop_fn_ResetCollisionExcludeLayers_1` | `ResetCollisionExcludeLayers()` | Any | Any (target) | |
-
-Sprawdzenie „Any (target)” odrzuca uchwyt o zakresie `None`, czyli uchwyt do prefabu jako zasobu projektu.
-
-## Portal [#portal]
-
-Oba linkery udostępniają funkcje typu C# `CVR.Portal`.
-
-| Import | API C# | Właściciel | Zakres dostępu | Uwagi |
-| --- | --- | --- | --- | --- |
-| `Portal_fn_GetPosition_1` | `GetPosition()` | none | none | |
-| `Portal_fn_GetRotation_1` | `GetRotation()` | none | none | |
-| `Portal_fn_SetPosition_1` | `SetPosition(Vector3)` | Any | Any (target) | Gra pomija wywołanie, gdy portal stracił ważność |
-| `Portal_fn_SetRotation_1` | `SetRotation(Quaternion)` | Any | Any (target) | |
-| `Portal_fn_IsAnchored_1` | `IsAnchored()` | none | none | |
-| `Portal_get_Spawner_1` | `Spawner` | none | none | |
-| `Portal_get_RootObject_1` | `RootObject` | none | none | |
-| `Portal_get_RootTransform_1` | `RootTransform` | none | none | |
-
-## Networking [#networking]
-
-Oba linkery udostępniają funkcje typu C# `WasmScripting.Networking`. Żadna z nich nie wywołuje `CheckAccess`. Sposób przesyłania wiadomości i obowiązujące limity opisuje strona [Komunikacja sieciowa](../networking.md).
-
-| Import | API C# | Uwagi |
-| --- | --- | --- |
-| `Networking_fn_SendMessage_1` | `SendMessage(Span<byte>` lub `BufferWriter, short[] playerIds = null, SendType = Unreliable, bool loopback = false)` | Host otrzymuje `(msgPtr, msgLen, idsPtr, idsLen, sendType)`. Za dostarczenie kopii wiadomości lokalnemu klientowi odpowiada moduł WASM, ponieważ host nigdy nie umieszcza w kolejce wiadomości do tego klienta |
-| `Networking_fn_WillMessageBeDropped_1` | `WillMessageBeDropped(int)` | Zwraca prawdę, jeśli dodanie wiadomości zwiększyłoby rozmiar kolejki powyżej 262144 bajtów lub jeśli sama wiadomość z nagłówkami zajmującymi 15 bajtów przekracza limit partii, czyli 8128 bajtów |
-| `Networking_fn_NetworkCloggedPercentage_1` | `NetworkCloggedPercentage()` | Bieżące wykorzystanie chwilowego limitu wysyłania podzielone przez 32768. Funkcja zwraca wynik dzielenia bez ograniczania go do określonego przedziału |
-| `Networking_fn_GetInstanceOwner_1` | `GetInstanceOwner()` | W tym buildzie działa tymczasowa implementacja, która pomija wyszukiwanie właściciela i zwraca bezpośrednio uchwyt `0`. Moduł WASM otrzymuje przez to obiekt opakowujący typu `Player`, który nie wskazuje żadnego gracza, więc porównanie `GetInstanceOwner() == LocalPlayer.PlayerObject` zawsze jest fałszywe. Zastosuj wzorzec wyboru gracza o najniższym identyfikatorze sieciowym ze strony [Komunikacja sieciowa](../networking.md#authority-patterns) |
-| `Networking_get_Ping_1` | `Ping` | Opóźnienie w milisekundach |
-| `Networking_fn_GetServerStartTime_1` | `GetServerStartTime()` | W tym buildzie gry zwraca `0` |
-| `Networking_fn_GetServerUptime_1` | `GetServerUptime()` | Od bieżącego czasu uniksowego w milisekundach odejmuje czas uruchomienia serwera, więc w tym buildzie zwraca bieżący czas uniksowy |
-
-Przychodzące wiadomości trafiają do funkcji `CVR_Networking_OnReceiveMessage` eksportowanej przez moduł WASM, a skrypt otrzymuje je za pośrednictwem delegata `Networking.OnReceiveMessage(Player sender, Span<byte> message)`.
-
-## WasmUtils [#wasmutils]
-
-Oba linkery udostępniają funkcje typu C# `WasmScripting.WasmUtils`. Funkcje `WasmUtils_fn_IsDestroyed_1`, `WasmUtils_fn_AddWasmBehaviour_1` i `WasmUtils_fn_CrashVM_1` nie mają publicznych deklaracji w `CVR.CCK.Wasm`, ponieważ służą wyłącznie do wewnętrznych wywołań modułu WASM z CCK. Po stronie hosta część funkcji należy do `WasmScripting.UtilBindings`, a część do `WasmScripting.WasmUtilsBindings`.
-
-| Import | API C# | Właściciel | Zakres dostępu | Uwagi |
-| --- | --- | --- | --- | --- |
-| `WasmUtils_fn_GetScopeContext_1` | `WasmUtils.GetScopeContext(Object)` | none | none | Zakres dostępu przypisany uchwytowi po stronie hosta |
-| `WasmUtils_fn_GetOwnerContext_1` | `WasmUtils.GetOwnerContext()` | none | none | Kontekst właściciela bieżącej maszyny wirtualnej |
-| `WasmUtils_fn_IsDestroyed_1` | środowisko uruchomieniowe | none | none | Zwraca prawdę, jeśli obiekt udostępniany przez warstwę opakowującą już nie istnieje. W edytorze to samo sprawdzenie wykonuje w C# metoda `ProxyExtensions.IsDestroyed()` |
-| `WasmUtils_fn_AddWasmBehaviour_1` | środowisko uruchomieniowe | Any | Self (GameObject) | Dodaje komponent `WasmRuntimeBehaviour` i przekazuje identyfikator tego komponentu do wywołania `LateInitialize` |
-| `WasmUtils_fn_CrashVM_1` | środowisko uruchomieniowe | none | none | Ustawia stan awarii maszyny wirtualnej i zgłasza wyjątek |
-
-`WasmUtils.GetObjectContext()` nie wymaga importu funkcji hosta, ponieważ wynik dostarcza sam moduł WASM.
-
-## World [#world]
-
-Funkcje typu C# `CVR.World` udostępnia wyłącznie linker świata.
-
-| Import | API C# | Uwagi |
-| --- | --- | --- |
-| `World_fn_GetCurrentWorld_1` | `World.GetCurrentWorld()` | W tym buildzie gry zgłasza wyjątek `NotImplementedException` |
-| `World_get_Name_1` | `Name` | Zgłasza wyjątek `NotImplementedException` |
-| `World_get_ContentId_1` | `ContentId` | Zgłasza wyjątek `NotImplementedException` |
-
-## WorldSettings [#worldsettings]
-
-Funkcje typu C# `CVR.WorldSettings` udostępnia wyłącznie linker świata. Ich działanie opisuje strona [Ustawienia świata](world-settings.md).
-
-| Import | API C# | Właściciel | Zakres dostępu | Wywoływana metoda |
-| --- | --- | --- | --- | --- |
-| `WorldSettings_fn_SetPropVisibility_1` | `SetPropVisibility(bool)` | Any | Any | `SpawnableManager.SetSpawnableVisibility` |
-| `WorldSettings_fn_SetPlayerVisibility_1` | `SetPlayerVisibility(bool)` | Any | Any | `CVRPlayerManager.SetRemotePlayerVisibility` |
-
-## WorldPermissions [#worldpermissions]
-
-Funkcje typu C# `WasmScripting.WorldPermissions` udostępnia wyłącznie linker świata. Za powiązania hosta zarówno w CCK, jak i w grze odpowiada klasa `WasmScripting.WorldPermissionsBindings`. Szczegóły opisuje strona [Uprawnienia świata](../world-permissions.md).
-
-| Import | API C# | Właściciel | Zakres dostępu | Uwagi |
-| --- | --- | --- | --- | --- |
-| `WorldPermissions_fn_Request_1` | `WorldPermissions.Request(WorldPermissions)` | Any | Any | Odczytuje z pamięci modułu WASM zestaw uprawnień, o które wnioskuje skrypt, i może wyświetlić prośbę o ich przyznanie |
-
-Zestaw przyznanych uprawnień trafia do funkcji `CVR_WorldPermissions_OnWorldPermissionsChanged` eksportowanej przez moduł WASM, a skrypt może go odczytać z `WorldPermissions.CurrentPermissions`.
-
-## FileStorage [#filestorage]
-
-Funkcje typu C# `WasmScripting.FileStorage` udostępnia wyłącznie linker świata. Każda z nich sprawdza dostęp z parametrami `(Any, Any)`, po czym `FileStorageManager` zgłasza wyjątek, jeśli świat nie ma uprawnienia `FileStorageApiAllowed`. Zasady korzystania z tego API opisuje strona [Przechowywanie plików](../file-storage.md).
-
-| Import | API C# |
+| Składowa | Zamierzony wynik |
 | --- | --- |
-| `FileStorage_fn_ReadFile_1` | `ReadFile(string)` |
-| `FileStorage_fn_ReadFile_2` | `ReadFile(string, int offset, int length)` |
-| `FileStorage_fn_WriteFile_1` | `WriteFile(string, Span<byte>)` |
-| `FileStorage_fn_WriteFile_2` | `WriteFile(string, Span<byte>, int offset)` |
-| `FileStorage_fn_DeleteFile_1` | `DeleteFile(string)` |
-| `FileStorage_fn_RenameFile_1` | `RenameFile(string, string)` |
-| `FileStorage_fn_FileExists_1` | `FileExists(string)` |
-| `FileStorage_fn_GetFiles_1` | `GetFiles()` |
-| `FileStorage_fn_GetFileSize_1` | `GetFileSize(string)` |
-| `FileStorage_fn_GetTotalSize_1` | `GetTotalSize()` |
-| `FileStorage_fn_GetTotalCapacity_1` | `GetTotalCapacity()` |
+| `static World GetCurrentWorld()` | Bieżący świat |
+| `string Name { get; }` | Nazwa świata |
+| `string ContentId { get; }` | Identyfikator zawartości świata |
 
-## API poza modułem CVR [#not-in-the-cvr-module]
+## WorldSettings
 
-Kilka interfejsów API związanych z CVR znajduje się poza tym modułem. `CVR.CVRInput` nie wymaga funkcji hosta, ponieważ odczytuje strukturę zapisaną przez hosta w pamięci modułu WASM (zobacz [Sterowanie w CVR](cvr-input.md)). CCK zawiera puste implementacje `CVR.CVRCamera`, dla których bieżący build nie udostępnia funkcji hosta (zobacz [Kamery CVR](cvr-camera.md)). Ręcznie napisane powiązania `Debug.Log*`, `Object.Destroy`, `Object.Instantiate` oraz `GameObject.GetComponent*` / `AddComponent` należą do modułu importu `UnityEngine`, a ich implementacje znajdują się w przestrzeni nazw `WasmScripting.Bindings.Manual` w bibliotece `Assembly-CSharp.dll` (zobacz [Zakres powiązań API](bindings-surface.mdx)).
+`CVR.WorldSettings` ukrywa propy lub innych graczy przed lokalnym graczem. Obie składowe działają wyłącznie w skryptach światów. W propach i avatarach nie mają żadnego efektu. Strona [Ustawienia świata](world-settings.md) opisuje, co widzi gracz.
 
-## Źródło [#source]
-
-| Kod | Rola |
+| Składowa | Działanie |
 | --- | --- |
-| Przestrzeń nazw `WasmScripting` w `Assembly-CSharp.dll` | Implementacje powiązań hosta w CCK |
-| Puste implementacje CCK w przestrzeniach nazw `CVR` i `WasmScripting` (`Assembly-CSharp.dll`) | API C# używane przy kompilacji skryptu |
-| `PlayerBindings`, `WasmScripting.LocalPlayerBindings`, `WasmScripting.AvatarBindings`, `WasmScripting.PropBindings`, `WasmScripting.PortalBindings`, `WasmScripting.NetworkingBindings`, `WasmScripting.UtilBindings`, `WasmScripting.WasmUtilsBindings`, `WasmScripting.WorldBindings`, `WasmScripting.WorldSettingsBindings`, `WasmScripting.WorldPermissionsBindings`, `WasmScripting.FileStorageBindings` | Implementacje powiązań w grze |
-| `BindingManager` | Przypisanie grup powiązań do linkerów |
-| `WasmNetworkManager` | Kolejka i limity komunikacji sieciowej |
+| `static void SetPropVisibility(bool visibility)` | `false` usuwa propy lokalnego gracza, ukrywa propy wszystkich pozostałych graczy i blokuje przywoływanie propów na lokalnym kliencie |
+| `static void SetPlayerVisibility(bool visibility)` | `false` ukrywa wszystkich innych graczy na lokalnym kliencie |
 
-## Powiązane tematy [#related]
+## WorldPermissions
 
-[Dokumentacja API](index.md) omawia podział funkcji między linkery i sposób sprawdzania dostępu. Uzupełniają ją strony [LocalPlayer.CharacterController](character-controller.md) oraz [Uprawnienia i kontrola dostępu](../permissions.md).
+`WasmScripting.WorldPermissions` pozwala prosić gracza o dostęp do identyfikatorów użytkowników i miejsca na pliki. Wnioskowanie o uprawnienia działa tylko w skryptach światów. Strona [Uprawnienia świata](../world-permissions.md) przedstawia okno prośby o uprawnienia i miejsce zapisu decyzji.
+
+| Składowa | Typ i wartość domyślna | Znaczenie |
+| --- | --- | --- |
+| `AccessUserIdentity` | `bool`, `false` | `Player.GetUserId()` zwraca rzeczywiste identyfikatory |
+| `FileStorageApiAllowed` | `bool`, `false` | Wywołania `FileStorage` działają |
+| `FileStorageReadRawFiles` | `bool`, `false` | `FileStorage` może odczytywać pliki umieszczone przez gracza w folderze przechowywania plików świata. W bieżącym buildzie gry uprawnienie jest także potrzebne do tworzenia nowych plików, zobacz [FileStorage](#filestorage) |
+| `FileStorageStorageLimit` | `long`, `4194304` | Limit miejsca w bajtach (4 MiB) |
+| `HttpApiAllowed` | `bool`, `false` | Zarezerwowane. Bieżący build gry nie ma API HTTP |
+| `HttpAllowedDomains` | `string[]`, `null` | Zarezerwowane. Każdy wpis musi zaczynać się od `https://`, w przeciwnym razie `Request` zgłasza wyjątek |
+| `static WorldPermissions CurrentPermissions { get; }` | | Uprawnienia przyznane przez gracza, aktualizowane przed wykonaniem `OnWorldPermissionsChanged` |
+| `static void Request(WorldPermissions permissions)` | | Wyświetla prośbę o uprawnienia najwyżej raz na wczytanie świata i tylko wtedy, gdy wnioskowane uprawnienia różnią się od dotychczasowego wyboru gracza |
+
+Odpowiedź gracza trafia do funkcji `void OnWorldPermissionsChanged(WorldPermissions permissions)`, która wykonuje się w każdym komponencie skryptu świata, także wyłączonym. Jeśli argument jest zbędny, działa również `void OnWorldPermissionsChanged()`.
+
+## FileStorage
+
+`WasmScripting.FileStorage` odczytuje i zapisuje pliki należące do danego świata na komputerze gracza. Działa tylko w skryptach światów, a każde wywołanie poza `GetTotalCapacity()` zgłasza wyjątek z komunikatem `File Storage API is currently not permitted.`, dopóki gracz nie przyzna miejsca na pliki. Strona [Przechowywanie plików](../file-storage.md) opisuje nazwy plików, limity miejsca i błędy.
+
+| Składowa | Wynik lub działanie |
+| --- | --- |
+| `static CVRFile ReadFile(string fileName)` | Cały plik. Zgłasza wyjątek, jeśli plik nie istnieje, więc najpierw sprawdź `FileExists` |
+| `static CVRFile ReadFile(string fileName, int offset, int length)` | `length` bajtów od pozycji `offset` lub pusty plik, gdy zakres wykracza poza koniec pliku |
+| `static void WriteFile(string fileName, Span<byte> bytes)` | Zastępuje zawartość pliku danymi `bytes` lub tworzy plik (zobacz niżej) |
+| `static void WriteFile(string fileName, Span<byte> bytes, int offset)` | Ma zapisywać dane `bytes` od pozycji `offset` w istniejącym pliku. W bieżącym buildzie gry `offset` równy 0 powoduje nadpisanie początku pliku z zachowaniem reszty, a dowolna wartość `offset` większa od 0 powoduje dopisanie danych `bytes` na końcu całego pliku. Metoda zgłasza wyjątek, jeśli plik o danej nazwie jeszcze nie istnieje. Aby zmienić bajty w środku pliku, odczytaj go, zmień bajty i zapisz cały plik za pomocą `WriteFile(string, Span<byte>)` (zobacz [Przechowywanie plików](../file-storage.md#differences-in-the-current-game-build)) |
+| `static void DeleteFile(string fileName)` | Usuwa plik |
+| `static void RenameFile(string oldFileName, string newFileName)` | Zmienia nazwę pliku. Nie robi nic, jeśli plik o starej nazwie nie istnieje, i zgłasza wyjątek, jeśli plik o nowej nazwie już istnieje |
+| `static bool FileExists(string fileName)` | Czy plik istnieje |
+| `static string[] GetFiles()` | Nazwy plików świata |
+| `static int GetFileSize(string fileName)` | Rozmiar pliku na dysku. W przypadku plików zapisanych przez świat obejmuje również niewielki nagłówek, więc jest większy od rozmiaru danych |
+| `static long GetTotalSize()` | Liczba bajtów zajmowanych na dysku przez pliki świata |
+| `static long GetTotalCapacity()` | Limit miejsca przyznany przez gracza, w bajtach |
+
+W bieżącym buildzie gry wyszukiwanie nazwy, pod którą jeszcze nie ma pliku, działa tylko wtedy, gdy gracz przyznał również uprawnienie `FileStorageReadRawFiles`. Bez niego wywołania `WriteFile` i `RenameFile` z nową nazwą oraz `ReadFile`, `GetFileSize` lub `DeleteFile` dla nieistniejącego pliku zgłaszają `ArgumentNullException`. Wnioskuj więc o `FileStorageReadRawFiles` razem z `FileStorageApiAllowed` i sprawdzaj `FileExists` przed odczytem. Strona [Przechowywanie plików](../file-storage.md) wymienia wszystkie różnice.
+
+`CVRFile` udostępnia `int Length` i `Bytes`. Składowa `Bytes` ma typ `Span<byte>` w buildzie, a w Unity `byte[]`, więc traktuj ją jako zakres bajtów (`new BufferReader(file.Bytes)`, `file.Bytes.Length`). Taki kod przechodzi kompilację w obu przypadkach.
+
+## CVRInput i pozostałe typy
+
+`CVR.CVRInput` odczytuje sterowanie ruchem, kierunkiem spojrzenia i przyciskami lokalnego gracza oraz pozwala skryptowi świata nadpisywać te sygnały. Opisuje go osobna strona [Sterowanie w CVR](cvr-input.md). Typy `CVR.CVRClone` i `CVR.CVRCamera` występują w niektórych wersjach API, ale nie można z nich korzystać w tym buildzie, zobacz [Niedostępne API](not-exposed.md#in-the-module-but-not-callable) i [Kamery CVR](cvr-camera.md).
+
+## Powiązane tematy
+
+[Dokumentacja API](index.md) opisuje zasady dostępu do zawartości, do której należy skrypt, oraz zachowanie w przypadku nieudanych wywołań. [Dokumentacja typów](/wasm/api/types/) zawiera osobną stronę dla każdego typu z wyróżnikami dostępności, a strona [Uprawnienia](../permissions.md) szczegółowo omawia sprawdzanie dostępu.

@@ -1,70 +1,62 @@
 ---
 title: "CVR Wheel Controller"
-description: "Controla um WheelCollider e sincroniza com ele os transforms do modelo da roda, do eixo e do ponto de contato."
+description: "Controla um WheelCollider e mantém os transforms do modelo da roda, do eixo e do ponto de contato sincronizados com ele."
 tags: [cck, components, vehicles, physics]
 source: "ABI.CCK.Components.CVRWheelController (Assembly-CSharp.dll)"
-sourceHash: "b8e044bab300"
+sourceHash: "8e11667a5db3"
 ---
 
-O CVR Wheel Controller requer um `WheelCollider` no mesmo GameObject. O componente repassa ao collider o torque do motor, o torque de frenagem e o ângulo de esterçamento, depois ajusta o modelo da roda, o eixo e o ponto de contato para que acompanhem o collider. Em geral, o [CVR Wheel Hub Controller](cvr-wheel-hub-controller) define os valores de controle de cada roda que gerencia.
+O CVR Wheel Controller requer um `WheelCollider` no mesmo GameObject. O componente repassa ao collider o torque do motor, o torque de frenagem e o ângulo de esterçamento e ajusta o modelo da roda, o eixo e o ponto de contato para acompanhá-lo. Em geral, não é preciso configurar os valores de controle manualmente, pois o [CVR Wheel Hub Controller](cvr-wheel-hub-controller) define esses valores em cada roda que gerencia.
 
 <Badge text="Permitido em props e mundos" variant="success" />
 
+O jogo remove o componente dos avatares durante o carregamento.
+
 ## Valores de controle [#control]
 
-Quando há um CVR Wheel Hub Controller associado à roda, ele gerencia os valores abaixo.
+Quando há um CVR Wheel Hub Controller associado à roda, ele gerencia os seguintes valores.
 
 | Nome | Tipo | Padrão | Descrição |
-| --- | --- | --- | --- |
-| `motorTorque` | `float` | `0` | Torque do motor que o componente grava em `WheelCollider.motorTorque`. |
-| `brakeTorque` | `float` | `0` | Torque de frenagem que o componente grava em `WheelCollider.brakeTorque`. |
-| `steerAngle` | `float` | `0` | Ângulo de esterçamento que o componente grava em `WheelCollider.steerAngle`, em graus. |
-| `applyMinimalHoldingTorque` | `bool` | `false` | Mantém a roda parada quando o torque do motor se aproxima de zero, elevando o torque de frenagem a pelo menos `1`. |
-| `stopTorqueInMidAir` | `bool` | `false` | Corta o torque do motor enquanto a roda está sem contato com o solo, apenas na prévia do CCK no editor. O campo não tem efeito no jogo porque a build do jogo não o inclui. |
+|---|---|---|---|
+| `motorTorque` | `float` | `0` | Valor gravado em `WheelCollider.motorTorque`. |
+| `brakeTorque` | `float` | `0` | Valor gravado em `WheelCollider.brakeTorque`. |
+| `steerAngle` | `float` | `0` | Valor em graus, gravado em `WheelCollider.steerAngle`. |
+| `applyMinimalHoldingTorque` | `bool` | `false` | Quando o torque do motor se aproxima de zero, eleva o torque de frenagem a pelo menos `1` para manter a roda parada. |
+| `stopTorqueInMidAir` | `bool` | `false` | Corta o torque do motor enquanto a roda está sem contato com o solo, apenas na prévia do CCK no editor. A build do jogo não inclui esse campo, portanto ele não tem efeito no jogo. |
 
 ## Transforms de visualização da roda [#linked-display-transforms]
 
 | Nome | Tipo | Descrição |
-| --- | --- | --- |
-| `viewModel` | `Transform` | Modelo da roda, que acompanha a posição e a rotação da roda no espaço do mundo. |
-| `viewModelRotationOffset` | `Vector3` | Deslocamento em ângulos de Euler que se soma à rotação da roda para corrigir a orientação do modelo. |
+|---|---|---|
+| `viewModel` | `Transform` | Modelo da roda. Acompanha a posição e a rotação da roda no espaço do mundo. |
+| `viewModelRotationOffset` | `Vector3` | Deslocamento em ângulos de Euler aplicado à rotação para corrigir a orientação do modelo. |
 | `axle` | `Transform` | Eixo que acompanha apenas a posição da roda. |
-| `contactPoint` | `Transform` | Acompanha o ponto de contato com o solo ou a posição da roda quando ela está no ar. |
+| `contactPoint` | `Transform` | Posicionado no ponto de contato com o solo ou na posição da roda quando ela está no ar. |
 
 ## Configurações para o CVR Wheel Hub Controller [#settings-for-the-wheel-hub]
 
-Essas configurações orientam o CVR Wheel Hub Controller e, por si só, não alteram o comportamento da roda.
+O controlador lê essas configurações, que por si só não alteram o comportamento da roda.
 
 | Nome | Tipo | Padrão | Descrição |
-| --- | --- | --- | --- |
-| `isSteerable` | `bool` | `false` | Indica que o controlador pode esterçar a roda. |
-| `steerMultiplier` | `float` | `1` | Multiplica o ângulo de esterçamento definido pelo controlador. Um valor negativo faz a roda virar no sentido oposto, como em um eixo traseiro. |
-| `isMotorized` | `bool` | `false` | Indica ao controlador que deve aplicar torque do motor à roda. |
-| `isBraking` | `bool` | `false` | Indica ao controlador que deve aplicar torque de frenagem à roda. |
+|---|---|---|---|
+| `isSteerable` | `bool` | `false` | Permite que o controlador esterce a roda. |
+| `steerMultiplier` | `float` | `1` | Multiplicador do ângulo de esterçamento definido pelo controlador. Valores negativos fazem a roda virar no sentido oposto, por exemplo, em um eixo traseiro. |
+| `isMotorized` | `bool` | `false` | O controlador aplica torque do motor a essa roda. |
+| `isBraking` | `bool` | `false` | O controlador aplica torque de frenagem a essa roda. |
 | `isOnLeftSide` | `bool` | `false` | Identifica a roda como parte do lado esquerdo na direção por derrapagem. |
 | `sidewaysFriction` | `float` | `1` | Rigidez do atrito lateral em condições normais de condução. |
-| `skidSteerSidewaysFriction` | `float` | `0.2` | Rigidez do atrito lateral quando o veículo está abaixo do limite de baixa velocidade do controlador para direção por derrapagem. |
-
-Em tempo de execução, o jogo também conserva a referência `managingHub`, que o CVR Wheel Hub Controller preenche.
+| `skidSteerSidewaysFriction` | `float` | `0.2` | Rigidez do atrito lateral abaixo do limite de baixa velocidade do controlador para direção por derrapagem. |
 
 ## Comportamento [#behaviour]
 
-A cada passo da física, o componente copia os valores de controle da roda para o `WheelCollider`. O número de subpassos do veículo acompanha a frequência da simulação da física, de modo a manter cerca de 250 subpassos por segundo, com um mínimo de 1 e um máximo de 20 por passo.
+A cada passo da física, o componente grava `motorTorque`, `brakeTorque` e `steerAngle` no `WheelCollider`, mesmo quando não há um CVR Wheel Hub Controller associado. Por isso, qualquer ajuste direto desses valores no collider é sobrescrito. O número de subpassos do veículo acompanha a frequência da simulação da física, com cerca de 250 subpassos por segundo e um limite de 1 a 20 por passo.
 
-A cada quadro, os transforms de visualização acompanham a pose da roda, exceto enquanto o Rigidbody do CVR Wheel Hub Controller que gerencia a roda estiver em modo cinemático. Essa exceção preserva a animação do veículo. Com os gizmos em tempo de execução ativados, o jogo também desenha a roda e indica o torque do motor, o torque de frenagem, o ângulo de esterçamento, a rotação em RPM e o contato com o solo.
+A cada quadro, os transforms de visualização acompanham a pose da roda, exceto enquanto o Rigidbody do controlador associado estiver em modo cinemático. Dessa forma, a animação do veículo é preservada. Com os [gizmos em tempo de execução](/cck/testing-and-performance#runtime-gizmos) ativados, o jogo também desenha a roda com indicações do torque do motor, do torque de frenagem, do ângulo de esterçamento, da rotação em RPM e do contato com o solo, o que facilita os ajustes do veículo.
 
-## Métodos e propriedades [#methods-and-properties]
+## Leitura do estado da roda [#reading-the-wheel]
 
-| Membro | Descrição |
-| --- | --- |
-| `IsGrounded()` | Retorna `true` enquanto a roda estiver em contato com uma superfície. |
-| `GetRPM()` | Retorna a rotação atual da roda em RPM. |
-| `sidewaysFrictionStiffness` | Permite consultar ou ajustar a rigidez do atrito lateral do WheelCollider. |
+Os métodos do componente não estão disponíveis para o conteúdo. Os Unity Events só permitem ativá-lo ou desativá-lo (`enabled`), e os scripts Lua e WASM não podem referenciar o tipo. Para consultar o estado do veículo como um todo, use o tipo de fluxo WheelHubController Is Grounded do controlador em um [CVR Parameter Stream](cvr-parameter-stream). Para uma roda específica, leia `rpm` e `isGrounded` do `WheelCollider` em um script WASM.
 
 ## Tópicos relacionados [#related]
 
 Consulte o [CVR Wheel Hub Controller](cvr-wheel-hub-controller) e o [CVR Parameter Stream](cvr-parameter-stream).
-
-## Código-fonte [#source]
-
-A classe do componente é `ABI.CCK.Components.CVRWheelController`, em `Assembly-CSharp.dll`.

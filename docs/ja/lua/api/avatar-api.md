@@ -1,72 +1,72 @@
 ---
 title: "AvatarAPI"
-description: "グローバル名 AvatarAPI と、アバターの ID、身長、ボーン、Animator パラメーター、画像を扱う Avatar オブジェクトのリファレンスです。"
+description: "グローバル名 AvatarAPI と Avatar オブジェクトで扱うアセット ID、身長、ボーン、Animator パラメーター、アバター画像。"
 tags: [lua, api, avatar]
 source: "ABI_RC.API.Avatar (Assembly-CSharp.dll)"
-sourceHash: "0be8ec55795d"
+sourceHash: "5d8062948b73"
 ---
 
-`AvatarAPI` では、`AvatarAPI.LocalAvatar` でローカルプレイヤーのアバターを、`AvatarAPI.CurrentAvatar` でスクリプトの実行先のアバターを取得できます。取得した [Avatar](#avatar) からは、ID や身長、ヒューマノイドのボーン、Animator パラメーターを参照でき、アバター画像もリクエストできます。アバターの読み込みやクリアに伴うコールバックは、[アバターのイベント](./events#avatar-events)で説明しています。
+`AvatarAPI` からは 2 種類のアバターを取得できます。`AvatarAPI.LocalAvatar` はローカルプレイヤーのアバター、`AvatarAPI.CurrentAvatar` はスクリプトが動作しているアバターです。[Avatar](#avatar) を取得すると、ID や身長、ヒューマノイドのボーン、Animator パラメーターを読み取れるほか、アバター画像もリクエストできます。アバターの読み込み時やクリア時のコールバックについては[アバターのイベント](./events#avatar-events)を参照してください。
 
 ## 静的プロパティ [#static-properties]
 
 | 名前 | 説明 |
 | --- | --- |
 | `LocalAvatar : Avatar` | ローカルプレイヤーのアバターです。 |
-| `CurrentAvatar : Avatar` | このスクリプトが動作しているアバターです。アバタースクリプトでのみ利用できます。それ以外のスクリプトからアクセスするとエラーになります。 |
+| `CurrentAvatar : Avatar` | スクリプトが動作しているアバターです。アバタースクリプトでのみ利用できます。プロップやワールドのスクリプトから読み取ると `Access to property CurrentAvatar (get) denied in a PROP object context.`（ワールドの場合は `WORLD`）というエラーが発生し、スクリプトが停止します。 |
 
 ## Avatar [#avatar]
 
-`Avatar` は `AvatarAPI` から取得できるほか、`Player.Avatar` を通じて [Player](./player-api#player) からも取得できます。
+`Avatar` は `AvatarAPI` から取得するか、`Player.Avatar` を通じて [Player](./player-api#player) から取得します。
 
 ### プロパティ [#properties]
 
 | プロパティ | 説明 |
 | --- | --- |
-| `AvatarID : string` | アバターのアセット ID です。 |
-| `Wearer : Player` | アバターを装着している [Player](./player-api#player) です。 |
-| `IsLoaded : bool` | アバターが読み込まれているかどうかを示します。 |
+| `AvatarID : string` | アバターのアセット ID です。アバターが読み込まれていない間は空文字列になります。 |
+| `Wearer : Player` | アバターを使用している [Player](./player-api#player) です。 |
+| `IsLoaded : bool` | 対象プレイヤーのアバターがローカルクライアントで読み込まれているかどうかを示します。読み込み中、ブロックや読み込み失敗によって Lookalike や代替モデルが表示されている間、および非表示にしたアバターがアンロードされた後は `false` になります（[アバターのイベント](./events#avatar-events)を参照）。 |
 | `IsHuman : bool` | アバターの Animator がヒューマノイドかどうかを示します。 |
 
 ### 身長 [#height]
 
 | メソッド | 説明 |
 | --- | --- |
-| `GetHeight() : float` | アバターの身長を返します。アバターが読み込まれていない場合は、視点の高さを返します。 |
-| `GetInitialHeight() : float` | アバターの初期身長を返します。アバターが読み込まれていない場合は `1.6` を返します。 |
+| `GetHeight() : float` | アバターの身長を返します。アバターがまだ読み込まれていなければ視点の高さを返します。 |
+| `GetInitialHeight() : float` | アバターの初期身長を返します。アバターを読み込んでいない状態では `1.6` を返します。 |
 
 ### ボーン [#bones]
 
 | メソッド | 説明 |
 | --- | --- |
-| `HasBone(HumanBodyBones humanBone) : bool` | 指定したヒューマノイドのボーンがアバターにあるかどうかを返します。 |
-| `GetBonePosition(HumanBodyBones humanBone) : Vector3` | ボーンのワールド座標を返します。ボーンがなければ `nil` を返します。 |
-| `GetBoneRotation(HumanBodyBones humanBone) : Quaternion` | ワールド座標系でのボーンの回転を返します。ボーンがなければ `nil` を返します。 |
-| `GetBonePositionAndRotation(HumanBodyBones humanBone) : Vector3, Quaternion` | 位置と回転の両方を返します。ボーンがなければ `nil` を返します。 |
+| `HasBone(HumanBodyBones humanBone) : bool` | 指定のヒューマノイドボーンがアバターにあるかどうかを返します。 |
+| `GetBonePosition(HumanBodyBones humanBone) : Vector3` | ボーンのワールド座標を返します。該当するボーンがなければ `nil` です。 |
+| `GetBoneRotation(HumanBodyBones humanBone) : Quaternion` | ボーンのワールド座標系での回転を返します。該当するボーンがなければ `nil` です。 |
+| `GetBonePositionAndRotation(HumanBodyBones humanBone) : Vector3, Quaternion` | 位置と回転をまとめて返します。該当するボーンがなければ `nil` です。 |
 
-`HumanBodyBones` は `UnityEngine` モジュールの列挙型で、たとえば頭のボーンには `UnityEngine.HumanBodyBones.Head` を指定します。
+`HumanBodyBones` は `UnityEngine` モジュールから利用できます。たとえば頭のボーンは `UnityEngine.HumanBodyBones.Head` で指定します。
 
 ### Animator パラメーター [#animator-parameters]
 
 | メソッド | 説明 |
 | --- | --- |
-| `HasParameter(string parameterName) : bool` | アバターの Animator に指定したパラメーターがあるかどうかを返します。 |
-| `GetParameterAsBool(string parameterName) : bool` | パラメーターをブール値として返します。パラメーターがなければ `nil` を返します。 |
-| `GetParameterAsInt(string parameterName) : int` | パラメーターを整数値として返します。パラメーターがなければ `nil` を返します。 |
-| `GetParameterAsFloat(string parameterName) : float` | パラメーターを浮動小数点値として返します。パラメーターがなければ `nil` を返します。 |
-| `SetParameter(string parameterName, bool/int/float value) : void` | パラメーターに値を書き込みます。指定した値はパラメーター本来の型に変換されます。 |
+| `HasParameter(string parameterName) : bool` | アバターの Animator に指定のパラメーターが存在するかどうかを返します。 |
+| `GetParameterAsBool(string parameterName) : bool` | パラメーターの値をブール値で返します。存在しない場合は `nil` です。 |
+| `GetParameterAsInt(string parameterName) : int` | パラメーターの値を整数値で返します。存在しない場合は `nil` です。 |
+| `GetParameterAsFloat(string parameterName) : float` | パラメーターの値を浮動小数点値で返します。存在しない場合は `nil` です。 |
+| `SetParameter(string parameterName, bool/int/float value) : void` | パラメーターを設定します。値は対象のパラメーターの型に変換されます。 |
 
-`SetParameter` にも、ほかの[パラメーターの書き込み](/avatars/parameter-setters/)と同じルールが適用されます。[コアパラメーター](/avatars/animator-parameters/)は読み取り専用なので、`MovementX` や `GestureLeft` に書き込もうとしてもエラーは出ず、値も変わりません。ローカルプレイヤーのアバターに書き込む場合は `PlayerSetup.ChangeAnimatorParam` を経由するため、同期対象のパラメーターの値がほかのプレイヤーのクライアントにも届き、AAS メニューも更新されます。リモートプレイヤーのアバターに書き込む場合は、そのスクリプトを実行したクライアントでのみ値が変わります。
+`SetParameter` には、ほかの[パラメーターの書き込み](/avatars/parameter-setters/)と同じ制限があります。[コアパラメーター](/avatars/animator-parameters/)である `MovementX` や `GestureLeft` などは読み取り専用で、書き込みは通知なしで無視されます。ローカルプレイヤーのアバターではメニューから値を変更したときと同じように、同期対象のパラメーターがほかのプレイヤーにも届き、クイックメニューとメインメニューの Advanced Avatar Settings にも新しい値が表示されます。リモートプレイヤーのアバターの場合は、スクリプトを実行したクライアントでのみ値が変わります。
 
-浮動小数点型、整数型、ブール型のパラメーターでは、`SetParameter` に渡した値が、そのパラメーターにゲームが最後に書き込んだ値と一致すると、呼び出しても何も起きません。その間に Lua から `Animator` のセッターなどを使って値を直接変更していても、結果は同じです。トリガーパラメーターはこの制限の対象外で、呼び出すたびに発火します。同じ値を再度書き込んで反映させる必要がある場合は、同じパラメーターへの書き込みにこの 2 つの方法を併用しないようにします。詳しい条件は[パラメーターの書き込み](/avatars/parameter-setters/)で確認できます。
+浮動小数点型、整数型、ブール型のパラメーターに対して `SetParameter` を呼び出しても、指定値がゲームによる前回の書き込み値と同じなら何も起こりません。その間に Lua の `Animator` のセッターなどで Animator の値を直接変更した場合も同様です。トリガーパラメーターは例外で、呼び出すたびに発火します。同じ値を繰り返し設定して反映させたい場合は、同一パラメーターに 2 通りの方法で書き込むことを避けます。詳細は[パラメーターの書き込み](/avatars/parameter-setters/)で確認できます。
 
-スクリプトの種類やオーナーにかかわらずアクセスが許可されるため、ワールドスクリプトやプロップスクリプトからも、ローカルアバターのパラメーターに値を書き込めます。
+`SetParameter` はコンテンツの種類やオーナーを問わず、どのスクリプトからでも呼び出せます。そのため、ワールドスクリプトやプロップスクリプトからもローカルアバターのパラメーターを設定できます。実行対象のトグルをオンにすると、アバタースクリプトはそのアバターを使用しているプレイヤーのクライアントでのみ動作します。`AvatarAPI.CurrentAvatar.SetParameter(...)` による変更はそのプレイヤー自身のアバターに適用され、同期対象のパラメーターはほかのプレイヤーにも届きます。
 
 ### アバター画像 [#avatar-picture]
 
-画像の取得にはダウンロードが必要なため、`RequestImage` は値を返さず、リクエストの完了時に指定したコールバックを呼び出します。呼び出し方は[プレイヤープロフィールとアバター画像のサンプル](../examples/player-profile-picture)で確認できます。
+アバター画像は先にダウンロードする必要があります。`RequestImage` に戻り値はなく、リクエストが完了すると指定した関数が呼び出されます。使い方は[プレイヤープロフィールとアバター画像のサンプル](../examples/player-profile-picture)で確認できます。
 
 | メソッド | 説明 |
 | --- | --- |
-| `RequestImage(function callback, bool castToTexture = false) : void` | アバター画像をリクエストします。`true` を渡すと `Texture` 型で受け取れます。既定では `Texture2D` 型です。 |
-| `callback(texture, avatarId)` | テクスチャ（ダウンロードに失敗した場合は `nil`）とアバターの ID を引数に呼び出されます。 |
+| `RequestImage(function callback, bool castToTexture = false) : void` | アバター画像をリクエストします。`true` を渡すと、`Texture` 型で受け取ります。既定では `Texture2D` 型です。 |
+| `callback(texture, avatarId)` | テクスチャ（ダウンロードに失敗すると `nil`）とアバターの ID を引数として呼び出されます。 |

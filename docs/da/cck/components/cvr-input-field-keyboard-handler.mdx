@@ -1,12 +1,12 @@
 ---
 title: "CVR Input Field Keyboard Handler"
-description: "Bestemmer, om ChilloutVRs skærmtastatur åbner ved klik på et Input Field eller TMP Input Field i en verden."
+description: "Bestemmer, om ChilloutVRs indbyggede tastatur åbner ved klik på et Input Field eller TMP Input Field i en verden."
 tags: [cck, components, ui]
 source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
-sourceHash: "a402ad7a3ef6"
+sourceHash: "8c9a3cf3ce09"
 ---
 
-Placér CVR Input Field Keyboard Handler på samme GameObject som et `InputField` eller `TMP_InputField` i verdenen. Indstillingen afgør, om et klik på feltet åbner ChilloutVRs skærmtastatur, eller om spilleren kan skrive direkte i feltet.
+Tilføj CVR Input Field Keyboard Handler på samme GameObject som et `InputField` eller `TMP_InputField` i verdenen for at bestemme, hvad der sker ved klik på feltet. Komponenten åbner enten ChilloutVRs skærmtastatur eller lader spilleren skrive direkte i feltet uden at åbne tastaturet.
 
 <Badge text="Tilladt på props og i verdener" variant="success" />
 
@@ -14,29 +14,25 @@ Placér CVR Input Field Keyboard Handler på samme GameObject som et `InputField
 
 | Navn | Type | Standardværdi | Beskrivelse |
 |------|------|---------------|-------------|
-| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Bestemmer, om et klik på inputfeltet åbner det indbyggede skærmtastatur. |
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Bestemmer, om det indbyggede skærmtastatur åbnes ved klik på feltet. |
 
 ### KeyboardMode [#keyboardmode]
 
 | Værdi | Virkemåde |
 |-------|-----------|
-| `OpenKeyboard` | Et klik på feltet åbner skærmtastaturet med feltets aktuelle tekst. Når spilleren bekræfter teksten på skærmtastaturet, overfører spillet den til feltet. |
-| `Disabled` | Skærmtastaturet forbliver lukket, og spillet frigør markøren og blokerer tastaturstyring af bevægelse og genveje, så tastetryk går direkte til feltet. Når redigeringen afsluttes (`onEndEdit`), gendanner spillet den normale markør- og tastaturstyring. |
+| `OpenKeyboard` | Et klik på feltet åbner ChilloutVRs skærmtastatur med feltets aktuelle tekst. Når spilleren bekræfter indtastningen på tastaturet, skrives resultatet tilbage til feltet. |
+| `Disabled` | Skærmtastaturet åbnes ikke. Spillet frigør markøren og sætter tastaturstyringen (bevægelse og genveje) på pause, så tastetryk går til feltet. Når spilleren afslutter redigeringen (feltets End Edit), vender begge tilbage til normal tilstand. |
 
-## Klik og tekstindtastning [#behaviour]
+## Virkemåde [#behaviour]
 
-Komponenten reagerer kun, hvis spilleren venstreklikker på det GameObject, som komponenten sidder på.
+Komponenten reagerer udelukkende på venstreklik, og kun når klikket rammer dens eget GameObject.
 
-Hvis inputfeltet er indstillet til Multi Line Newline, skifter komponenten i `Start` til Multi Line Submit, så Enter bekræfter teksten i feltet i stedet for at indsætte et linjeskift. Det gælder både TMP-felter og de ældre inputfelter.
+Hvis feltet er indstillet til Multi Line Newline ved start, ændrer komponenten indstillingen til Multi Line Submit. Enter bekræfter dermed indtastningen i stedet for at indsætte et linjeskift. Det gælder både TMP-inputfelter og de ældre inputfelter.
 
-I tilstanden `OpenKeyboard` får skærmtastaturet feltets aktuelle tekst, indstillingen for flere linjer og det maksimale antal tegn. Hvis pladsholderen bruger den ældre komponent `Text`, får skærmtastaturet også pladsholderteksten. Feltet mister fokus, så snart skærmtastaturet åbner.
+I tilstanden `OpenKeyboard` modtager skærmtastaturet feltets tekst, indstillingen for flere linjer og tegngrænsen samt pladsholderteksten, hvis pladsholderen bruger den ældre komponent `Text`. Feltet mister fokus, når tastaturet åbnes.
 
-Hvis begge felttyper sidder på samme GameObject, har `TMP_InputField` forrang. Uanset typen skal feltet være aktivt og slået til.
+Hvis begge felttyper findes på GameObjectet, har `TMP_InputField` forrang. Feltet skal i begge tilfælde være aktivt og aktiveret. Tilstanden kan kun indstilles i Inspector. Unity Events kan slå komponenten til og fra, men kan ikke ændre dens tilstand. Tastaturet og den indtastede tekst er lokale for den spiller, der klikkede. Hvis teksten skal deles med andre, skal du læse feltet via et script eller en hændelse og selv synkronisere indholdet.
 
 ## Relaterede sider [#related]
 
 Se [CVR Canvas Wrapper](cvr-canvas-wrapper) og [CVR Interactable](cvr-interactable).
-
-## Kilde [#source]
-
-Typen `ABI.CCK.Components.CVRInputFieldKeyboardHandler` findes i `Assembly-CSharp.dll`.

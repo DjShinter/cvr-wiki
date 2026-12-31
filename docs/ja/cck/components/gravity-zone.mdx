@@ -1,77 +1,85 @@
 ---
 title: "Gravity Zone"
-description: "形状を指定した領域内で、プレイヤーや物理オブジェクトにかかる重力を加算、上書き、反転できます。プレイヤーの向きも重力に合わせられます。"
+description: "形状を指定した領域内で重力を重ね合わせ、上書きや反転を行い、プレイヤーや物理オブジェクトの向きを変えられます。"
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.GravityZone (Assembly-CSharp.dll)"
-sourceHash: "40efe98ff7e9"
+sourceHash: "51975b630f4e"
 ---
 
-Gravity Zone は、指定の軸に沿って、または中心に向かって独自の重力が働く領域を作ります。形状は 11 種類から選べ、複数の領域が重なったときは、優先度に従って重力を上書きするか、重力を加算します。対象は領域ごとにプレイヤー、物理オブジェクト、またはその両方から選べます。プレイヤーの足が重力の方向を向くように、体の向きを変えることもできます。
+Gravity Zone は、軸に沿って、または中心に向かって重力が働く領域を作るコンポーネントで、11 種類の形状から選べます。重なった領域は優先度に応じて重力を上書きするか加算します。重力の対象は領域ごとにプレイヤーと物理オブジェクトの一方または両方を指定でき、領域内ではプレイヤーの足が新たな下方向を向くように回転させることもできます。
 
 <Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-プロップに追加した Gravity Zone は、プレイヤーがプロップ用のコンテンツフィルターで除去できます。
+アバターには使用できず、ゲームが読み込み時に除去します。プロップに追加した場合は、プレイヤーがプロップ用のコンテンツフィルターで Gravity Zone を除去できます。
 
-物理オブジェクトに領域内の重力を適用するには、[Physics Influencer](physics-influencer) を追加し、ローカル重力を有効にする必要があります。Rigidbody が Gravity Zone に反応しない場合は、通常、この条件を満たしていないことが原因です。
+物理オブジェクトが Gravity Zone の影響を受けるには、[Physics Influencer](physics-influencer) を追加してローカル重力を有効にする必要があります。Rigidbody が重力領域に反応しない場合は、多くの場合これが原因です。
 
-## 領域の設定 [#zone-configuration]
+## 領域の設定
 
 | 名前 | 型 | 既定値 | 説明 |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | `zoneShape` | `ZoneShape` | `Box` | 領域の形状です。詳細は後述します。 |
-| `center` | `Vector3` | ゼロ | ローカル座標系での形状のオフセットです。`Custom` では表示されません。 |
-| `size` | `Vector3` | `(1, 1, 1)` | 箱形では X、Y、Z 各軸方向の全長です。球形では `x` が半径です。カプセル形と円柱形では `x` が半径、`y` が高さです。Inspector では、これらの値が Radius や Height として表示されます。 |
-| `gravityDirection` | `GravityDirection` | `DirectionY` | 箱形の場合にだけ使います。`DirectionX`（1）、`DirectionY`（2）、`DirectionZ`（3）、`TowardsCenter`（4）から選びます。 |
-| `customZoneShapeMesh` | `Mesh` | なし | `Custom` の場合にだけ使う領域のメッシュです。 |
+| `center` | `Vector3` | ゼロ | 形状のローカル座標でのオフセットです。`Custom` では表示されません。 |
+| `size` | `Vector3` | `(1, 1, 1)` | 箱形では X、Y、Z 各軸の全長、球形では `x` が半径、カプセル形と円柱形では `x` が半径、`y` が高さです。半径や高さで設定する形状では、Inspector に Radius と Height の項目が表示されます。 |
+| `gravityDirection` | `GravityDirection` | `DirectionY` | 箱形専用です。ほかの形状では Inspector が `TowardsCenter` に設定します。`DirectionX`（1）、`DirectionY`（2）、`DirectionZ`（3）、`TowardsCenter`（4）から選べます。 |
+| `customZoneShapeMesh` | `Mesh` | なし | `Custom` 専用です。領域の形状に使うメッシュです。 |
 
-### 形状 [#shapes]
+### 形状
 
 | `ZoneShape` | 生成されるトリガーコライダー |
-| --- | --- |
+|---|---|
 | `Box`（1） | 大きさが `size` の `BoxCollider` です。 |
 | `Sphere`（2） | 半径が `size.x` の `SphereCollider` です。 |
-| `Capsule`（3） | 半径が `size.x`、両端を含む高さが `size.y` の `CapsuleCollider` です。 |
-| `Cylinder`（4） | 高さが `size.y + 2 * size.x` の `CapsuleCollider` と、丸い両端を切り落とす `BoxCollider` です。`size.y` は平らな両端面の間の長さになります。 |
-| `HalfSphere`（5）、`QuarterSphere`（6） | 球のコライダーに、上半分または上側の 4 分の 1 だけを残す `BoxCollider` を組み合わせます。 |
-| `HalfCapsule`（7）、`QuarterCapsule`（8） | カプセルのコライダーに、範囲を切り取る `BoxCollider` を組み合わせます。 |
-| `HalfCylinder`（9）、`QuarterCylinder`（10） | カプセルのコライダーに、範囲を切り取る `BoxCollider` を組み合わせます。 |
-| `Custom`（11） | `customZoneShapeMesh` から生成する凸形状のトリガー用 `MeshCollider` です。 |
+| `Capsule`（3） | 半径が `size.x`、両端を含めた高さが `size.y` の `CapsuleCollider` です。 |
+| `Cylinder`（4） | 高さが `size.y + 2 * size.x` の `CapsuleCollider` に、丸い両端を切り落とす `BoxCollider` を組み合わせます。`size.y` は平らな両端面の間の距離です。 |
+| `HalfSphere`（5）、`QuarterSphere`（6） | 球のコライダーと、上半分または上側の 4 分の 1 だけを残す `BoxCollider` を組み合わせます。 |
+| `HalfCapsule`（7）、`QuarterCapsule`（8） | カプセルのコライダーと、範囲を切り取る `BoxCollider` を組み合わせます。 |
+| `HalfCylinder`（9）、`QuarterCylinder`（10） | カプセルのコライダーと、範囲を切り取る `BoxCollider` を組み合わせます。 |
+| `Custom`（11） | `customZoneShapeMesh` から生成した凸形状のトリガー用 `MeshCollider` です。 |
 
-生成されるコライダーは、レイヤー 2 の子オブジェクト `trigger` に付きます。オブジェクトが領域内にあると判定されるのは、その領域のすべてのコライダーに接触している場合に限られます。箱形のコライダーを重ねると判定範囲がコライダー同士の重なる部分に絞られるため、形状を半分や 4 分の 1 に切り取れます。
+コライダーは、レイヤー 2（Ignore Raycast）に生成される子オブジェクト `trigger` に配置されます。領域内と判定されるのは、その領域のすべてのコライダーにオブジェクトが接触している場合に限られます。この仕組みを利用し、箱形のコライダーで判定範囲を半分や 4 分の 1 に切り取ります。コライダーは領域の動作開始時に一度だけ生成されるため、その後アニメーションなどで形状や `center`、`size` を変更しても、領域の位置や大きさは変わりません。
 
-`Custom` でメッシュを指定していない場合、Inspector に「Custom Mesh cannot be null!」と表示されます。ゲーム内では警告がログに記録され、その領域は自動的に破棄されます。
+`Custom` でメッシュを指定していないと Inspector に「Custom Mesh cannot be null!」とエラーが表示されます。ゲーム内では `The Gravity Zone <name> has the zone shape set to Custom, but hasn't provided a Mesh. It will be destroyed.` とログに出力され、領域が除去されます。別途 `MeshCollider` を用意する必要はありません。ゲームが `customZoneShapeMesh` を使い、生成した子オブジェクト `trigger` に凸形状のトリガーを作ります。
 
-## 一般設定 [#general-configuration]
+### 重力の方向
+
+`DirectionX`、`DirectionY`、`DirectionZ` は領域のローカル X、Y、Z 軸の負方向に引き寄せます。領域を回転させて重力の方向を調整します。既定ではローカル座標の下方向に引き寄せます。`TowardsCenter` の方向は形状によって異なり、球形では中心点、カプセル形や円柱形では中心軸上の最も近い点、カスタムメッシュでは領域自体の位置に引き寄せます。箱形の場合は、領域のローカル 3 軸の正負 6 方向のうち、プレイヤーやオブジェクトから中心への方向に最も近い方向へ引き寄せます。各方向の境界は Size に関係なく領域のローカル空間の対角線に沿っているため、6 面すべてを床として使うには Size の 3 値を等しくする必要があります。長方形の箱にする場合は Size を全軸で等しく保ち、GameObject のスケールで調整します。対角線付近では重力の方向が滑らかに変わります。箱形で TowardsCenter を設定する場合は Center をゼロにします。オフセットがあると中心から離れる方向に重力が働くことがあります。
+
+## 一般設定
 
 | 名前 | 型 | 既定値 | 説明 |
-| --- | --- | --- | --- |
-| `gravityMix` | `GravityMix` | `Override` | `Override`（1）は優先度の低い領域の重力を上書きします。`Additive`（2）は、上書きで除外されなかった領域の計算結果に、この領域の重力を加えます。 |
-| `priority` | `int` | `0` | 上書きする領域が重なった場合は、値が大きい方が優先されます。上書きする領域は、優先度が同じか低い加算領域も計算から除外します。 |
-| `useStrictMode` | `bool` | `false` | Inspector での表示は Strict Collision です。プレイヤーの判定に小さめの形状を使います。床と壁の間に置く 4 分の 1 円柱など、面の切り替わりが狭い箇所に役立ちます。通常はオフのままにしてください。 |
+|---|---|---|---|
+| `gravityMix` | `GravityMix` | `Override` | `Override`（1）は優先度の低い領域の重力を置き換えます。`Additive`（2）は上書きの対象外となる領域の計算結果に重力を加えます。 |
+| `priority` | `int` | `0` | 上書き領域が重なると値が大きいほうが優先されます。上書き領域は、同じ優先度以下の加算領域も除外します。 |
+| `useStrictMode` | `bool` | `false` | Inspector の表示名は Strict Collision です。プレイヤーの検出に小さめの形状を使います。床と壁の間に置く 4 分の 1 円柱など、面の切り替わる範囲が狭い場合に役立ちます。それ以外はオフのままにします。 |
 | `gravityType` | `GravityType` | `Absolute` | `Absolute`（1）では `strength` が加速度（m/s²）になります。`Relative`（2）ではワールドの重力に `strength` を掛けます。 |
-| `strength` | `float` | `9.81` | 加速度です。負の値を指定すると方向が反転します。範囲は −10000 から 10000 に制限されます。 |
-| `gravityEffect` | `GravityEffect` フラグ | Objects、Players | Inspector での表示は Effected Objects です。`Objects`（1）、`Players`（2）、両方、対象なしのいずれかを選べます。 |
-| `gravityFalloff` | `AnimationCurve` | 常に 1 | シリアライズされますが、Inspector には表示されず、現在のゲームでは使われていません。 |
-| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | 重力方向にプレイヤーの向きを合わせる方法です。詳細は後述します。 |
-| `playerGravityCustomAlignmentValue` | `float` | `0` | `Custom` の場合にだけ使います。Inspector での表示は Rotation Speed (Degrees/Second) です。範囲は 0 から 3600 に制限されます。 |
+| `strength` | `float` | `9.81` | 加速度です。マイナスの値では方向が反転します。値は ±10000 の範囲に制限されます。 |
+| `gravityEffect` | `GravityEffect` フラグ | Objects、Players | Inspector の表示名は Effected Objects です。`Objects`（1）、`Players`（2）、両方、対象なしから選べます。 |
+| `gravityFalloff` | `AnimationCurve` | 常に 1 | シリアライズされますが Inspector には表示されず、現在のゲームではまだ使われていません。 |
+| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | プレイヤーの向きを重力に合わせる方法です。詳細は後述します。 |
+| `playerGravityCustomAlignmentValue` | `float` | `0` | `Custom` モード専用です。Inspector の表示名は Rotation Speed (Degrees/Second) です。値は 0 から 3600 の範囲に制限されます。 |
 
-`Relative` では、ワールドの基準重力に倍率を掛けます。適用先がプレイヤーならプレイヤー用の重力、オブジェクトならオブジェクト用の重力（既定値は 9.81）が基準になります。ほかの領域で計算した重力には倍率を掛けません。
+`Relative` の倍率が適用されるのはワールドの基準重力です。プレイヤーにはプレイヤー用の重力、オブジェクトにはオブジェクト用の重力（既定値は 9.81）を使います。ほかの領域で計算された重力には倍率が掛かりません。
 
-### プレイヤーの向きの調整モード [#player-alignment-modes]
+### プレイヤーの向きの調整モード
 
 | 値 | 動作 |
-| --- | --- |
-| `Auto`（0） | 重力の強さに応じた速度で向きを合わせます。プレイヤーは快適さに合わせて、自分の設定で速度を上書きできます。推奨の設定です。 |
-| `Disabled`（1） | 向きを調整しません。プレイヤーは無重力時と同じ操作方法のままです。 |
-| `Instantly`（2） | 重力方向にすぐ向きを合わせます。 |
-| `Custom`（3） | `playerGravityCustomAlignmentValue` で指定した速度で回転します。単位は度毎秒です。 |
+|---|---|
+| `Auto`（0） | 重力の強さに応じた速度で向きを合わせ、泳いでいる間は回転が遅くなります。VR では快適にプレイできるよう、プレイヤーが重力に合わせた回転方法を自身の設定（瞬時、任意の速度、段階的な回転）で変更できます。推奨設定です。 |
+| `Disabled`（1） | 向きを調整せず、プレイヤーを回転させません。 |
+| `Instantly`（2） | 瞬時に重力方向に向きを合わせます。 |
+| `Custom`（3） | `playerGravityCustomAlignmentValue` で指定した角速度（度毎秒）で回転します。速度が `0` の場合は `Disabled` と同じ動作になります。 |
 
-プレイヤー側の設定が反映されるモードは `Auto` に限られます。向きを強制的に変えるとプレイヤーが酔うことがあるため、ほかのモードを選ぶと Inspector に警告が表示されます。
+プレイヤー側の設定が反映されるのは `Auto` の場合だけです。向きを強制すると酔いを引き起こすことがあるため、ほかのモードでは Inspector に警告が表示されます。複数の領域が重なった場合、プレイヤーはその時点で入っている領域のうち、最も優先度が高い領域の設定に従います。優先度が同じなら上書き領域が加算領域より優先され、同じ種類で優先度も同じなら中心が最も近い領域が優先されます。したがって、プレイヤーがいるどの上書き領域よりも優先度が高い加算領域では、その加算領域の設定で向きを調整し、重力は上書き領域の重力に加えられます。
 
-## エディターのギズモ [#editor-gizmos]
+## 領域の有効化と無効化
 
-Editor Gizmos を展開すると、すべての重力領域に共通のエディター専用設定が表示されます。Draw Gizmos でギズモの表示を切り替え、Gravity Visual Animation で流れのアニメーションを切り替えます。アニメーションを止めても輪郭は表示されます。ギズモの不透明度は Opacity で 0 から 1 の範囲で指定します。
+形状以外の設定は継続して読み取られるため、アニメーションで `strength` や `priority` を変更するとすぐに反映されます。領域を無効にするには、アニメーションや `GameObject.SetActive` を呼び出す UnityEvent などでコンポーネントまたは GameObject を無効にします。領域内のすべての対象がすぐに解放され、残りの領域の重力またはワールドの重力が適用されます。
 
-## 関連ページ [#related]
+## エディターのギズモ
 
-水や浮力を設定する場合は [Fluid Volume](fluid-volume)、Rigidbody を 1 つだけ押す場合は [Force Applicator](force-applicator) を使います。ワールドの基準重力の設定先は [CVR World](cvr-world) です。実装は、`Assembly-CSharp.dll` の `ABI.CCK.Components.GravityZone` と `ABI_RC.Systems.Gravity.GravitySystem`、および `Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_GravityZoneEditor` にあります。
+Editor Gizmos を展開すると、全領域に共通するエディター専用の設定が表示されます。Draw Gizmos でギズモの表示を切り替え、Gravity Visual Animation で流れのアニメーションを切り替えます（輪郭はどちらの場合も表示されます）。Opacity では不透明度を 0 から 1 の範囲で指定します。
+
+## 関連ページ
+
+水や浮力については [Fluid Volume](fluid-volume)、単一の Rigidbody に力を加える場合は [Force Applicator](force-applicator) を参照します。ワールドの基準重力は [CVR World](cvr-world) で設定します。

@@ -1,32 +1,46 @@
 ---
 title: "Lua-Skripting"
-description: "Lua-Skripte werden über CVR Lua Client Behaviour an Avatare, Props und Welten gebunden und laufen in einem angepassten MoonSharp-Interpreter."
+description: "ChilloutVR führt Lua-Skripte über einen angepassten MoonSharp-Interpreter auf Avataren, Props und Welten aus. Die Skripte werden mit der Komponente CVR Lua ClientBehaviour eingebunden."
 tags: [lua, overview]
-sourceHash: "9eb49572f3dd"
+sourceHash: "cc44eca42811"
 ---
 
-ChilloutVR führt [Lua](https://lua.org/about.html) mit einer angepassten Version des Interpreters [MoonSharp](https://moonsharp.org) aus. Das Skript wird über die Komponente `CVRLuaClientBehaviour` an einen Avatar, ein Prop oder eine Welt gebunden. Jeder Client, der den Inhalt lädt, führt das Skript aus.
+ChilloutVR führt Skripte in [Lua](https://lua.org/about.html) mit einer angepassten Version des Interpreters [MoonSharp](https://moonsharp.org) aus. Eine `.lua`-Datei wird über die Komponente `CVR Lua ClientBehaviour` an einen Avatar, ein Prop oder eine Welt gebunden und zusammen mit dem Inhalt über das CCK hochgeladen. Mit Lua lassen sich kleinere Verhaltensweisen umsetzen, die auf Spieler und Ereignisse reagieren, etwa eine Tür, die sich für ihren Besitzer öffnet, ein Prop, das einem Spieler folgt, oder eine Welt, die eine Einstellung dauerhaft speichert.
 
-Skripte laufen nur bei Spielern, die in Steam einen der optionalen Branches public-scripting oder public-nightly ausgewählt haben. Der Branch public-scripting folgt der stabilen Version. Der Standardbranch public führt weder Lua- noch WASM-Skripte aus.
+## Ausführung von Skripten [#where-scripts-run]
+
+Skripte laufen nur bei Spielern, die in Steam einen der optionalen Branches public-scripting oder public-nightly ausgewählt haben. Der Branch public-scripting folgt der stabilen Version. Der Standardbranch public entfernt Lua-Komponenten aus allen Inhalten. Daher sollte der Inhalt auch ohne sein Skript funktionieren.
+
+Jeder Spieler führt auf seinem Rechner eine eigene Kopie des Skripts aus. Da der aktuelle Spiel-Build keine Netzwerkkommunikation für Lua unterstützt, können die Kopien auf verschiedenen Rechnern nicht miteinander kommunizieren. Welche Spieler das Skript ausführen, hängt vom Inhaltstyp ab.
+
+| Inhalt | Ausführende Spieler |
+| --- | --- |
+| Avatar | Standardmäßig nur der Avatarträger. Ist "Run only for Avatar's Wearer" an der Komponente deaktiviert, läuft das Skript auf jedem Client, der den Avatar lädt. |
+| Prop | Standardmäßig nur der Spieler, der das Prop gespawnt hat. Ist "Run only for Prop's Spawner" deaktiviert, läuft das Skript auf jedem Client, der das Prop lädt. |
+| Welt | Alle Spieler in der Welt. |
+
+Spieler können Skripte auf Avataren und Props zusätzlich über den Scripts-Filter in den Einstellungen des Inhaltsfilters blockieren. Standardmäßig erlaubt der Filter nur Skripte auf Inhalten, die Freunde tragen oder gespawnt haben. Dabei behandelt er eigene Inhalte wie die Inhalte von Freunden. Weltskripte lassen sich auf diese Weise nicht blockieren. Weitere Einzelheiten sind unter [Kontext und Berechtigungen](/lua/api/context-and-permissions/) beschrieben.
 
 ## Funktionsumfang von Lua-Skripten [#what-a-script-can-do]
 
-Ein Skript empfängt Ereignisse nach dem Muster von Unity (`Start`, `Update`, Kollisionen und weitere) sowie CVR-Spielereignisse, etwa beim Beitritt eines Spielers, beim Laden eines Avatars oder bei Änderungen am Verbindungsstatus einer Instanz. Es kann auf globale APIs (`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`) zugreifen, mit `Storage` Daten dauerhaft lokal speichern und mit `require(...)` Wrapper für Unity- und CCK-Typen laden. Für den Zugriff auf jedes API-Element eines Wrappers gilt das in [Kontext und Berechtigungen](/lua/api/context-and-permissions/) beschriebene Berechtigungsmodell mit vier Achsen.
+Ein Skript definiert Funktionen, die das Spiel beim Eintreten von Ereignissen aufruft. Dazu gehören Unity-Ereignisse wie `Start`, `Update` und Kollisionen sowie Spielereignisse wie der Beitritt eines Spielers, das Laden eines Avatars oder die Änderung des Verbindungsstatus einer Instanz. Innerhalb dieser Funktionen lassen sich die globalen Spiel-APIs (`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`), die dauerhafte lokale Speicherung über `Storage` und die mit `require(...)` geladenen Unity- und CCK-Typen nutzen.
 
-Skripte laufen ausschließlich auf den Clients, wobei jeder Spieler eine eigene Kopie ausführt. Der aktuelle Spiel-Build enthält kein Lua-Netzwerkmodul.
+Ein Skript hat Lesezugriff auf fast alle Objekte in der Szene. Eigenschaften lassen sich nur auf Objekten innerhalb des eigenen Inhalts setzen, und für die meisten Methoden, die Änderungen vornehmen, gilt dieselbe Beschränkung. Einige Methoden funktionieren jedoch auch auf fremden Inhalten, etwa `AudioSource.Play`, `Rigidbody.AddForce`, Materialänderungen über `renderer.material` und Aufrufe in anderen Skripten. Manche Aufrufe sind dem Besitzer des Inhalts oder einem bestimmten Inhaltstyp vorbehalten. Ein unzulässiger Aufruf löst einen Fehler aus und stoppt das Skript. Im Spiel erscheint dazu keine Meldung für die Spieler. Der Fehler lässt sich im Spiellog oder in der Lua-Konsole im Main Menu nachlesen.
 
-Der Name *Lua* stammt aus dem Portugiesischen und bedeutet „Mond“. Da der Name keine Abkürzung ist, wird nur der Anfangsbuchstabe großgeschrieben.
+Da `pcall` und `xpcall` nicht verfügbar sind, können Skripte Fehler nicht abfangen. Werte sollten daher vor der Verwendung geprüft werden, beispielsweise mit `IsValid`. Ein gestopptes Skript bleibt bis zum erneuten Laden des Inhalts gestoppt. Der Interpreter folgt Lua 5.2, weshalb für Bitoperationen die Bibliothek `bit32` anstelle der bitweisen Operatoren aus Lua 5.3 verwendet wird. Unter [Globale Variablen](/lua/api/globals#standard-library) ist der verfügbare Umfang der Standardbibliothek aufgeführt.
+
+Der Name *Lua* bedeutet auf Portugiesisch „Mond“. Da es sich um keine Abkürzung handelt, wird nur der Anfangsbuchstabe großgeschrieben.
 
 ## Erste Schritte [#start-here]
 
 | Seite | Inhalt |
 | --- | --- |
 | [Erste Schritte mit Lua](/lua/getting-started/) | Einrichtung von VSCode für ein CCK-Projekt. |
-| [Das erste Lua-Skript](/lua/hello-world/) | Erstellung und Upload eines Props, dessen Skript „Hello, world!“ ausgibt. |
-| [API-Referenz](/lua/api/) | Globale Variablen, Ereignisse, API-Bindungen und Berechtigungen. |
+| [Das erste Lua-Skript](/lua/hello-world/) | Erstellung, Upload und Test eines Props, das „Hello, world!“ ausgibt. |
+| [API-Referenz](/lua/api/) | Globale Variablen, Ereignisse, Spiel-APIs, API-Bindungen und Berechtigungen. |
 | [Sicherheitshinweise für Lua-Skripte](/lua/security/) | Möglichkeiten und Grenzen beim Schutz von Daten durch clientseitige Skripte. |
-| [Lua-Skripte mit KI-Unterstützung](/lua/ai-assisted-authoring/) | Eingrenzung der von Sprachmodellen erzeugten Skripte auf die tatsächlich verfügbare API. |
+| [Lua-Skripte mit KI-Unterstützung](/lua/ai-assisted-authoring/) | Beschränkung von Skripten, die ein Sprachmodell erstellt, auf die tatsächlich verfügbare API. |
 
 ## Beispiele und Rezepte [#examples-and-recipes]
 
-Die [Beispiele](/lua/examples/) enthalten vollständige Skripte für Themen von Raycasts und dauerhafter Speicherung bis zur Mesh-Erzeugung zur Laufzeit. Die [Rezepte](/lua/recipes/) bieten kurze Codeausschnitte für häufige Aufgaben. Der [Versionsverlauf](/lua/changelog/) dokumentiert, wie sich die API von einer Spielversion zur nächsten geändert hat.
+Die [Beispiele](/lua/examples/) enthalten vollständige Skripte mit Anleitungen zur Einrichtung. Die Themen reichen von Raycasts und dauerhafter Speicherung bis zur Mesh-Erzeugung zur Laufzeit, während die [Rezepte](/lua/recipes/) kurze Codeausschnitte für häufige Aufgaben bieten. Änderungen der API zwischen den Spielversionen sind im [Versionsverlauf](/lua/changelog/) dokumentiert.

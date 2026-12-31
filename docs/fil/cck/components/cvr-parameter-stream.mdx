@@ -1,252 +1,259 @@
 ---
 title: "CVR Parameter Stream"
-description: "Ipinapasa sa mga parameter ng Animator, custom float o Variable Buffer ang mga value ng state ng laro gaya ng oras, input, eye tracking, velocity ng Rigidbody at damage."
+description: "Nagpapasa ng mga value ng state ng laro, gaya ng oras, input, eye tracking, velocity ng Rigidbody at damage, sa mga parameter ng animator, custom float o variable buffer."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "0a75220c8dbf"
+sourceHash: "c15393526362"
 ---
 
-Naipapasa ng CVR Parameter Stream ang mga kasalukuyang value mula sa laro papunta sa content kahit walang script. Nagbabasa ang bawat entry ng isang value, gaya ng oras, input, eye tracking, velocity ng Rigidbody o health, at maaari itong pagsamahin sa isang constant bago isulat ang resulta sa parameter ng Animator, Variable Buffer, Animator ng lokal na avatar o sync value ng spawnable.
+Nagpapasa ang Parameter Stream ng mga kasalukuyang value mula sa laro sa content nang hindi nangangailangan ng script. Nagbabasa ang bawat entry ng isang value (oras, input, eye tracking, velocity ng Rigidbody, health at iba pa), na maaari nitong pagsamahin sa isang constant bago isulat ang resulta sa parameter ng Animator, Variable Buffer, animator ng lokal na avatar o sync value ng spawnable.
 
-<Badge text="Pinapayagan sa lokal na avatar at sa mga prop at world" variant="success" />
+<Badge text="Pinapayagan sa lokal na avatar, mga prop at world" variant="success" />
 
-Nakadepende sa kinalalagyan ng CVR Parameter Stream kung aling mga stream type ang gagana, dahil may mga bumabasa mula sa component sa parehong GameObject o sa parent nito. Nakasaad sa bawat kategorya sa ibaba kung ano ang kailangan.
+Mahalaga ang paglalagyan ng Parameter Stream dahil may mga stream type na nagbabasa mula sa component sa parehong GameObject o sa parent nito. Nakasaad sa bawat kategorya sa ibaba ang mga kailangan nito.
 
 ## Mga field [#fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
-|----------------------------|----------------------------------|---------|-------------|
-| `referenceType` | `ReferenceType` | `World` | Piliin ang `World`, `Avatar` o `Spawnable` ayon sa content kung saan nakapaloob ang stream. Hindi maaaring lagyan ng keyframe sa animation ang field na ito. |
-| `entries` | `List<CVRParameterStreamEntry>` | walang laman | Bawat entry ay nagtutugma ng isang source sa isang target. |
-| `onlyUpdateWhenHeld` | `bool` | `false` | Nag-a-update lamang habang hawak ng lokal na manlalaro ang parent na [CVR Pickup Object](cvr-pickup-object). |
-| `onlyUpdateWhenAttached` | `bool` | `false` | Nag-a-update lamang habang nakakabit ang parent na [CVR Attachment](cvr-attachment). |
-| `onlyUpdateWhenControlled` | `bool` | `false` | Nag-a-update lamang habang nakaupo ang lokal na manlalaro sa isang child na upuan. Hinahanap ang `CVRSeat` na naka-on ang `lockControls` sa ilalim muna ng stream, saka sa ilalim ng spawnable. |
-| `onlyUpdateWhenOwner` | `bool` | `false` | Pinapayagan din ang pag-update habang ang lokal na manlalaro ang may-ari ng parent na [CVR Spawnable](cvr-spawnable). |
+|---|---|---|---|
+| `referenceType` | `ReferenceType` | `World` | Nakalagay bilang Stream Type: World, Avatar o Spawnable. Awtomatikong itinatakda ito ng Inspector sa tuwing pipiliin ang component, ayon sa kinalalagyan nito (sa ilalim ng CVR Avatar, ng CVR Spawnable, o wala sa dalawa). Pagkatapos ilipat ang Parameter Stream sa ibang content, piliin ito nang isang beses bago mag-build. Hindi puwedeng lagyan ng keyframe sa mga animation. |
+| `entries` | `List<CVRParameterStreamEntry>` | walang laman | Isang pagtutugma ng source sa target sa bawat entry. |
+| `onlyUpdateWhenHeld` | `bool` | `false` | Mag-update lamang habang hawak ng lokal na manlalaro ang isang parent na [CVR Pickup Object](cvr-pickup-object). |
+| `onlyUpdateWhenAttached` | `bool` | `false` | Mag-update lamang habang nakakabit ang isang parent na [CVR Attachment](cvr-attachment). |
+| `onlyUpdateWhenControlled` | `bool` | `false` | Mag-update lamang habang nakaupo ang lokal na manlalaro sa upuang naka-on ang Lock Controls, mula sa Sit At Position action ng [CVR Interactable](cvr-interactable) na may Sitting Location sa ilalim ng Parameter Stream o, kung wala roon, sa ilalim ng prop. |
+| `onlyUpdateWhenOwner` | `bool` | `false` | Payagan din ang mga update habang pag-aari ng lokal na manlalaro ang parent na [CVR Spawnable](cvr-spawnable). |
+
+Sa Inspector, pinagsama ang apat na field na `onlyUpdateWhen*` sa dropdown na Update Mode kung saan maaaring pumili ng higit sa isang entry (Update When Held, Update When Attached, Update When Controlled, Update When Owner). Sa mga prop at world lang ito lumalabas.
 
 ### Mga field ng entry [#entry-fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
-|-------------------|-------------------|----------------|-------------|
-| `type` | `Type` | `TimeSeconds` | Tinutukoy kung aling value ang babasahin mula sa mga kategorya sa ibaba. |
-| `targetType` | `TargetType` | `Animator` | Maaaring `Animator` (Animator sa `target`), `VariableBuffer` ([CVR Variable Buffer](cvr-variable-buffer) sa `target`), `AvatarAnimator` (Animator ng avatar ng lokal na manlalaro) o `CustomFloat` (sync value ng spawnable na tinutukoy sa pangalan). |
-| `applicationType` | `ApplicationType` | `Override` | Operasyong inilalapat sa value bago isulat ang resulta (tingnan ang [Paglalapat ng value](#value-application)). |
-| `staticValue` | `float` | `0` | Constant para sa mga operasyong gumagamit ng static na value o naghahambing ng mga value. |
-| `target` | `GameObject` | | GameObject na kinalalagyan ng Animator o Variable Buffer. |
-| `parameterName` | `string` | | Pangalan ng parameter ng Animator o sync value, na dapat tumugma pati sa malalaki at maliliit na titik. |
+|---|---|---|---|
+| `type` | `Type` | `TimeSeconds` | Value na babasahin (tingnan ang mga kategorya sa ibaba). |
+| `targetType` | `TargetType` | `Animator` | `Animator` (isang Animator sa `target`), `VariableBuffer` (isang [CVR Variable Buffer](cvr-variable-buffer) sa `target`), `AvatarAnimator` (animator ng avatar ng lokal na manlalaro) o `CustomFloat` (sync value ng spawnable na tinutukoy ayon sa pangalan). |
+| `applicationType` | `ApplicationType` | `Override` | Paraan ng pagsasama ng value bago ito isulat (tingnan ang [Paglalapat ng value](#value-application)). |
+| `staticValue` | `float` | `0` | Constant na ginagamit sa mga operation na static at compare. |
+| `target` | `GameObject` | | GameObject na may Animator o Variable Buffer. |
+| `parameterName` | `string` | | Pangalan ng parameter ng Animator o sync value. May pagkakaiba ang malalaki at maliliit na titik. |
 
-## Mga kondisyon sa pag-update [#update-rules]
+## Mga patakaran sa pag-update [#update-rules]
 
-Para lamang sa mga reference na `Spawnable` at `World` nagkakabisa ang mga kondisyon sa pag-update, at kailangang naka-check ang kahit isa sa mga opsyon para sa paghawak, pagkakabit o pagkontrol. Kapag may nakapili nang opsyon, tumatakbo ang stream basta natutupad ang kahit isa sa mga kondisyong naka-check. Maaari ding matupad ang kondisyon sa `onlyUpdateWhenOwner`, pero kapag ito lamang ang naka-check, hindi pa magkakabisa ang mga kondisyon.
+Kung walang update mode, pinapatakbo ng bawat client sa instance ang stream ng prop o world gamit ang sarili nitong mga value. Halimbawa, ipinapakita ng Local Ping sa prop ang sariling ping ng bawat manlalarong nakakakita rito. Sa avatar, nasa kopya lamang ng gumagamit ng avatar ang component (tingnan ang [Mga parameter stream](/avatars/parameter-streams/)).
 
-Kailangang may naka-check na kahit isang kondisyon sa pag-update bago gamitin ang mga entry na `CustomFloat`, upang hindi sabay-sabay na magsulat ang lahat ng client sa iisang sync value. Sa slow tick lamang isinusulat ang resulta ng mga entry na `VariableBuffer` (humigit-kumulang dalawang beses kada segundo), samantalang kada frame ina-update ang iba pang target.
+Sa mga reference na `Spawnable` at `World` lamang nalalapat ang mga kondisyon sa pag-update, at kapag napili ang kahit isa sa held, attached o controlled. Mula noon, tatakbo ang stream tuwing natutupad ang alinman sa mga napiling kondisyon. Isa pang kondisyong maaaring matupad ang `onlyUpdateWhenOwner`, pero hindi nito kayang i-enable nang mag-isa ang paglilimita sa mga update ayon sa mga kondisyon.
 
-Gumagana lamang ang stream na may reference na `Avatar` kung nasa ilalim ito ng `CVRAvatar`, at ang stream na may reference na `Spawnable` kung nasa ilalim ito ng `CVRSpawnable`. Sa mga target na `AvatarAnimator`, para lamang sa avatar ng lokal na manlalaro nagsusulat ng value.
+Nilalaktawan ang mga entry na `CustomFloat` maliban kung may napiling kahit isang kondisyon sa pag-update, para hindi magsulat ang bawat client sa parehong sync value. Sa slow tick lang nagsusulat ng value ang mga entry na `VariableBuffer` (humigit-kumulang dalawang beses bawat segundo), samantalang nag-a-update ang ibang mga target sa bawat frame.
 
-Para sa mga target na `Animator`, direktang itinatakda ang mga parameter na Float at Int, at ginagamit ang resulta ng `value >= 0.5` para sa Bool. Nilalaktawan ang mga parameter na Trigger at ang mga parameter na kinokontrol ng animation curve.
+Walang ginagawa ang stream na nakatakda sa `Avatar` maliban kung nasa ilalim ito ng [CVR Avatar](cvr-avatar), at ganoon din ang nakatakda sa `Spawnable` maliban kung nasa ilalim ito ng [CVR Spawnable](cvr-spawnable). Sa sariling avatar lamang ng lokal na manlalaro maaaring magsulat sa mga target na `AvatarAnimator`. Kailangang nasa loob ng parehong avatar, prop o world ang `target`. Inaalis ng laro ang target na nasa labas nito kapag nag-load ang content.
 
-Sa bawat update, pinapalitan ng value mula sa stream ang anumang pagbabagong ginawa nang mano-mano, kaya iwasang kontrolin mula sa ibang source ang parehong parameter.
+Sa mga target na `Animator`, direktang itinatakda ang mga parameter na Float at Int, itinatakda sa `value >= 0.5` ang mga parameter na Bool, at walang isinusulat sa mga parameter na Trigger. Nilalaktawan ang mga parameter na kontrolado ng animation curve. Isang beses lang hinahanap ng laro ang type ng parameter ng bawat target na Animator, sa pagsisimula ng Parameter Stream. Kung naka-disable o walang controller ang Animator sa sandaling iyon, o walang parameter na may ganoong pangalan, hindi kailanman magsusulat dito ang entry.
+
+Sa bawat update, napapalitan ng mga value mula sa stream ang anumang manu-manong pagbabago, kaya huwag kontrolin mula sa ibang source ang parehong parameter.
 
 ## Mga stream type [#stream-types]
 
 ### Mga pangkalahatang value [#general]
 
-Gumagana ang mga stream type na ito kahit walang ibang component.
+Walang ibang component na kailangan para sa mga ito.
 
 | Stream type | Uri | Paglalarawan |
 |---|---|---|
-| Time Seconds | Float | Lokal na oras ng system, na binibilang sa segundo mula hatinggabi at may mga millisecond bilang bahagi ng segundo. |
-| Time Seconds Utc | Float | Oras sa UTC na binibilang sa segundo mula hatinggabi. |
-| Device Mode | Bool | Mode ng laro, `1` para sa VR at `0` para sa desktop. |
-| Headset On Head | Bool | Kung nakasuot sa ulo ng lokal na manlalaro ang headset. |
-| Game Focused | Bool | Kung ang window ng laro ang kasalukuyang may focus. |
-| Zoom Factor | Float | Input para sa zoom sa desktop (`0` kung walang zoom, `1` sa pinakamataas na zoom). |
-| Zoom Factor Curve | Float | Antas ng zoom sa desktop, na kapareho ng value ng Zoom Factor sa kasalukuyang build ng laro. |
-| Time Since Headset Removed | Float | Mga segundong lumipas mula nang alisin ang headset. |
-| Time Since Game Unfocused | Float | Mga segundong lumipas mula nang mawala ang focus sa window ng laro. |
-| Time Since AFK | Float | Mga segundong lumipas mula nang maging AFK ang lokal na manlalaro, o `0` kapag hindi AFK ang manlalaro. |
-| Time Since Local Avatar Loaded | Float | Mga segundong lumipas mula nang makumpleto ang pag-load ng lokal na avatar. |
-| Local World Download Percentage | Float | Progreso ng pag-download ng susunod na world, mula `0` hanggang `1`. |
-| Local FPS | Float | Kasalukuyang FPS ng lokal na manlalaro, na kinukuwenta bilang `1 / Time.deltaTime`. Ang value ay `0` sa frame na walang delta time. |
+| Time Seconds | Float | Lokal na oras ng system sa bilang ng segundong lumipas mula hatinggabi, na may mga fraction para sa millisecond. |
+| Time Seconds Utc | Float | Oras sa UTC sa bilang ng segundong lumipas mula hatinggabi. |
+| Device Mode | Bool | `1` sa VR, `0` sa desktop. |
+| Headset On Head | Bool | Kung suot ng lokal na manlalaro ang headset. |
+| Game Focused | Bool | Kung nasa window ng laro ang focus. |
+| Zoom Factor | Float | Input ng zoom sa desktop (`0` walang zoom, `1` maximum). |
+| Zoom Factor Curve | Float | Antas ng zoom sa desktop. Sa kasalukuyang laro, pareho ang ibinabalik na value nito at ng Zoom Factor. |
+| Time Since Headset Removed | Float | Bilang ng segundong lumipas mula nang tanggalin ang headset. |
+| Time Since Game Unfocused | Float | Bilang ng segundong lumipas mula nang mawala ang focus sa window. |
+| Time Since AFK | Float | Bilang ng segundong lumipas mula nang maging AFK ang lokal na manlalaro. `0` habang hindi AFK. |
+| Time Since Local Avatar Loaded | Float | Bilang ng segundong lumipas mula nang huling maglagay ang laro ng katawan sa lokal na manlalaro. Nangyayari ito kapag natapos mag-load ang avatar, pero pati sa simula ng bawat pagpapalit ng avatar, kapag ginamit ang fallback na pigura habang naglo-load ang avatar, at kapag ginamit ang Lookalike upang i-preview ito. Hindi garantiya ang maliit na value na handa na ang in-upload na avatar. |
+| Local World Download Percentage | Float | Progreso ng pag-download ng susunod na world (`0` hanggang `1`). |
+| Local FPS | Float | Kasalukuyang FPS ng lokal na manlalaro, na kinukuwenta bilang `1 / Time.deltaTime`. `0` sa frame na zero ang delta time. |
 | Local Ping | Int | Ping ng lokal na manlalaro sa server ng laro. |
-| Local Player Count | Int | Dami ng mga manlalaro sa online na instance na kinaroroonan. |
-| Local Time Since First World Join | Float | Mga segundong lumipas mula sa unang pagpasok sa world pagkatapos simulan ang laro. |
-| Local Time Since World Join | Float | Mga segundong lumipas mula sa pinakahuling pagpasok sa world. |
+| Local Player Count | Int | Bilang ng mga manlalaro sa kasalukuyang online na instance. |
+| Local Time Since First World Join | Float | Bilang ng segundong lumipas mula sa unang pagpasok sa world pagkatapos simulan ang laro. |
+| Local Time Since World Join | Float | Bilang ng segundong lumipas mula sa pinakahuling pagpasok sa world. |
 | Local Player Muted | Bool | Kung naka-mute ang lokal na manlalaro. |
 | Local Player Hud Enabled | Bool | Kung naka-enable ang HUD ng lokal na manlalaro. |
 | Local Player Nameplates Enabled | Bool | Kung nakikita ng lokal na manlalaro ang mga nameplate. |
-| Local Player Height | Float | Taas sa sentimetro ng lokal na manlalaro ayon sa itinakda sa menu. |
-| Local Player Left Controller Type | Int | Uri ng controller sa kaliwa, ayon sa talaan ng [Mga uri ng controller](#controller-types). |
-| Local Player Right Controller Type | Int | Uri ng controller sa kanan. |
+| Local Player Height | Float | Setting na Player Height ng lokal na manlalaro na ginawang metro at hinati sa `1.084`, kaya humigit-kumulang `1.61` ang value mula sa setting na 175 cm. Sentimetro ang nakasaad sa tooltip ng CCK, pero hindi sentimetro ang value na ipinapasa ng laro. |
+| Local Player Left Controller Type | Int | Uri ng kaliwang controller, tingnan ang [Mga uri ng controller](#controller-types). |
+| Local Player Right Controller Type | Int | Uri ng kanang controller. |
 | Local Player Full Body Enabled | Bool | Kung naka-enable ang full-body tracking at sapat ang bilang ng mga tracker. |
-| Local Player Eye Tracking | Bool | Kung nakatatanggap ang lokal na manlalaro ng eye tracking data. |
-| Local Player Mouth Tracking | Bool | Kung nakatatanggap ang lokal na manlalaro ng mouth tracking data. |
+| Local Player Eye Tracking | Bool | Kung nakatatanggap ng eye tracking data ang lokal na manlalaro. |
+| Local Player Mouth Tracking | Bool | Kung nakatatanggap ng mouth tracking data ang lokal na manlalaro. |
 | ChatBox Is Typing | Bool | Kung nagta-type sa ChatBox ang lokal na manlalaro. |
 
 #### Mga uri ng controller [#controller-types]
 
 `0` None, `1` Other, `2` Vive, `3` MixedReality, `4` HpMotion, `5` Index, `6` Oculus, `7` Pico, `8` XRHand, `9` ViveCosmos.
 
-### Mga value ng instance [#instance]
+### Instance [#instance]
 
-Walang ibang component na kailangan para mabasa ang mga value na ito.
+Walang ibang component na kailangan para sa mga ito.
 
 | Stream type | Uri | Paglalarawan |
 |---|---|---|
 | Current Instance Type | Int | `0` Public, `1` Friends of Friends, `2` Friends, `3` Group Members Only, `4` Everyone Can Invite, `5` Owner Must Invite, `6` Group Friends Of Members, `7` Group Public. |
 | Is Private Instance | Bool | Kung pribado ang instance. |
-| Is Public Instance | Bool | Kabaligtarang value ng Is Private Instance. |
-| Is Group Instance | Bool | Kung para sa isang grupo ang instance. |
+| Is Public Instance | Bool | Kabaligtaran ng value ng Is Private Instance. |
+| Is Group Instance | Bool | Kung instance ito ng isang grupo. |
 
 ### Eye tracking at lip sync [#eye-tracking-and-lip-sync]
 
-Gumagana ang mga stream type na ito kahit walang ibang component.
+Walang ibang component na kailangan para sa mga ito.
 
 | Stream type | Uri | Paglalarawan |
 |---|---|---|
-| Eye Movement Left X / Left Y | Float | Galaw ng kaliwang mata sa range na `-1` hanggang `1`, kung saan nasa gitna ang tingin sa `0`. |
-| Eye Movement Right X / Right Y | Float | Galaw ng kanang mata sa range na `-1` hanggang `1`. |
-| Eye Blinking Left / Right | Float | Antas ng pagpikit habang kumukurap, mula `0` kung nakadilat hanggang `1` kung nakapikit. |
-| Viseme Level | Float | Lakas ng boses kung iisang blendshape o bone ng panga ang ginagamit para sa lip sync. Sa ibang setup, ang value ay ang kasalukuyang index ng viseme na itinugma sa range na `0`-`1` (sil `0.000`, PP `0.071`, FF `0.143`, TH `0.214`, DD `0.286`, kk `0.357`, CH `0.429`, SS `0.500`, nn `0.571`, RR `0.643`, aa `0.714`, E `0.786`, ih `0.857`, oh `0.929`, ou `1.000`). |
+| Eye Movement Left X / Left Y | Float | Galaw ng kaliwang mata, mula `-1` hanggang `1`, na nasa gitna sa `0`. |
+| Eye Movement Right X / Right Y | Float | Galaw ng kanang mata, mula `-1` hanggang `1`. |
+| Eye Blinking Left / Right | Float | Antas ng pagpikit habang kumukurap, `0` kapag nakadilat at `1` kapag nakapikit. |
+| Viseme Level | Float | Lakas ng boses para sa lip sync na gumagamit ng iisang blendshape o bone ng panga. Sa ibang paraan ng lip sync, ang kasalukuyang index ng viseme ang itinutugma sa range na `0`-`1` (sil `0.000`, PP `0.071`, FF `0.143`, TH `0.214`, DD `0.286`, kk `0.357`, CH `0.429`, SS `0.500`, nn `0.571`, RR `0.643`, aa `0.714`, E `0.786`, ih `0.857`, oh `0.929`, ou `1.000`). |
 
 ### Mga input [#input]
 
-Mababasa ang mga input na ito kahit walang ibang component.
+Walang ibang component na kailangan para sa mga ito.
 
 | Stream type | Uri | Paglalarawan |
 |---|---|---|
-| Trigger Left Value | Float | Value ng kaliwang trigger sa range na `0` hanggang `1`. |
-| Trigger Right Value | Float | Value mula sa kanang trigger, kaliwang button ng mouse o kanang trigger ng gamepad. |
-| Grip Left Value | Float | Value ng kaliwang grip sa range na `0` hanggang `1`. |
-| Grip Right Value | Float | Value mula sa kanang grip, kanang button ng mouse o kaliwang trigger ng gamepad. |
+| Trigger Left Value | Float | Kaliwang trigger, mula `0` hanggang `1`. |
+| Trigger Right Value | Float | Kanang trigger, kaliwang button ng mouse o kanang trigger ng gamepad. |
+| Grip Left Value | Float | Kaliwang grip, mula `0` hanggang `1`. |
+| Grip Right Value | Float | Kanang grip, kanang button ng mouse o kaliwang trigger ng gamepad. |
 | Gripped Object Left | Bool | Kung may hawak na object ang lokal na manlalaro sa kaliwang kamay. |
-| Gripped Object Right | Bool | Kung may hawak na object sa kanang kamay ang lokal na manlalaro, o kung may hawak itong object sa desktop mode. |
-| Input Movement X / Y | Float | Value ng input para sa paggalaw, mula `-1` hanggang `1`. |
-| Input Look X / Y | Float | Value ng input para sa paglingon, mula `-1` hanggang `1`. |
-| Input Jump | Bool | Kung ginagamit ang kontrol para tumalon. |
-| Input Gesture Left / Right | Float | Gesture ng kamay, na kapareho ng value ng animator parameter na `GestureLeft` at `GestureRight` (tingnan ang [Hand Gestures](/avatars/hand-gestures/)). |
+| Gripped Object Right | Bool | Kung may hawak na object ang lokal na manlalaro sa kanang kamay (o sa desktop). |
+| Input Movement X / Y | Float | Input para sa paggalaw, mula `-1` hanggang `1`. |
+| Input Look X / Y | Float | Input para sa paglingon, mula `-1` hanggang `1`. |
+| Input Jump | Bool | Input para sa pagtalon. |
+| Input Gesture Left / Right | Float | Galaw ng kamay, na may parehong value gaya ng mga parameter ng animator na `GestureLeft` at `GestureRight` (tingnan ang [Mga galaw ng kamay](/avatars/hand-gestures/)). |
 
 ### Mga input sa pagmamaneho [#input-car]
 
-Itinatakda ang mga value na ito kahit wala ang manlalaro sa sasakyan, at wala nang ibang component na kailangan.
+Walang ibang component na kailangan para sa mga ito, at itinatakda ang mga value kahit wala sa sasakyan ang manlalaro.
 
 | Stream type | Uri | Paglalarawan |
 |---|---|---|
-| Input Car Steering | Float | Mula `-1` hanggang `1`, gamit ang kaliwang stick sa VR o gamepad at A/D sa keyboard. |
-| Input Car Accelerate | Float | Sa VR o gamepad, mula `0` hanggang `1` ang input sa kanang trigger at mula `0` hanggang `-1` sa kaliwang trigger. Sa keyboard, W ang nagbibigay ng `1` at S ang nagbibigay ng `-1`. |
-| Input Car Brake | Float | Mula `0` hanggang `1`, gamit ang kaliwang trigger sa VR o gamepad at S sa keyboard. |
-| Input Car Handbrake | Float | Mula `0` hanggang `1`. Itulak pababa ang kanang stick sa VR, pindutin ang Space sa keyboard o ang face button sa ibaba sa gamepad. |
-| Input Car Boost | Float | Mula `0` hanggang `1`. Itulak pataas ang kanang stick sa VR, pindutin ang F sa keyboard o ang face button sa kanan sa gamepad. |
+| Input Car Steering | Float | `-1` hanggang `1`. Sa VR, kaliwang stick. Sa keyboard, A/D. Sa gamepad, kaliwang stick. |
+| Input Car Accelerate | Float | Sa VR at gamepad, kanang trigger mula `0` hanggang `1`, kaliwang trigger mula `0` hanggang `-1`. Sa keyboard, W para sa `1`, S para sa `-1`. |
+| Input Car Brake | Float | `0` hanggang `1`. Sa VR at gamepad, kaliwang trigger. Sa keyboard, S. |
+| Input Car Handbrake | Float | `0` hanggang `1`. Sa VR, kanang stick pababa. Sa keyboard, Space. Sa gamepad, face button sa ibaba. |
+| Input Car Boost | Float | `0` hanggang `1`. Sa VR, kanang stick pataas. Sa keyboard, F. Sa gamepad, face button sa kanan. |
 
 ### Avatar at mga menu [#avatar-and-menu]
 
-Mababasa ang mga value na ito kahit walang ibang component.
+Walang ibang component na kailangan para sa mga ito.
 
 | Stream type | Uri | Paglalarawan |
 |---|---|---|
-| Avatar Height | Float | Taas sa metro ng viewpoint ng avatar na kasalukuyang ginagamit ng lokal na manlalaro. |
-| Avatar Upright | Float | Posisyon ng avatar, na `0` kapag nakahiga sa sahig at `1` kapag tuwid na tuwid ang tayo. |
-| Is Any Menu Open | Bool | Kung may kahit isang menu na bukas. |
-| Is Main Menu Open | Bool | Kung nakabukas ang Main Menu. |
-| Is Quick Menu Open | Bool | Kung nakabukas ang Quick Menu. |
+| Avatar Height | Float | Taas sa metro ng viewpoint ng kasalukuyang avatar ng lokal na manlalaro. |
+| Avatar Upright | Float | `0` kung nakahiga sa sahig, `1` kung tuwid na tuwid ang tayo. |
+| Is Any Menu Open | Bool | Kung may kahit isang bukas na menu. |
+| Is Main Menu Open | Bool | Kung bukas ang Main Menu. |
+| Is Quick Menu Open | Bool | Kung bukas ang Quick Menu. |
 
 ### Seed at user [#seed-and-user]
 
-Sa mga avatar at prop lamang gumagana ang mga stream type na ito.
+Sa mga avatar at prop lamang gumagana ang mga ito.
 
 | Stream type | Uri | Paglalarawan |
 |---|---|---|
-| Seed Owner | Int | CRC32 na kinuha sa user ID ng gumagamit ng avatar o ng nag-spawn ng prop. |
-| Seed Instance | Int | Numerong binuo mula sa instance ID ng prop. |
+| Seed Owner | Int | CRC32 mula sa user ID ng gumagamit ng avatar o nag-spawn ng prop. |
+| Seed Instance | Int | Numerong hinango mula sa instance ID ng prop. |
 | Is Owner | Bool | `1` kung ang lokal na manlalaro ang nag-spawn ng prop o kung sariling avatar ito ng lokal na manlalaro. |
-| Owner Primary Color R / G / B | Float | Value ng isang channel (R, G o B) ng primary color ng may-ari, mula `0` hanggang `1`. |
-| Owner Secondary Color R / G / B | Float | Value ng isang channel (R, G o B) ng secondary color ng may-ari. |
-| Owner Emission Color R / G / B | Float | Value ng isang channel (R, G o B) ng emission color ng may-ari: ang primary color niya kung iyon ang pinili niyang gamitin bilang emission, at kung hindi, ang secondary color. |
+| Owner Primary Color R / G / B | Float | Isang channel ng primary color ng may-ari, mula `0` hanggang `1`. |
+| Owner Secondary Color R / G / B | Float | Isang channel ng secondary color ng may-ari. |
+| Owner Emission Color R / G / B | Float | Isang channel ng emission color ng may-ari, mula sa primary color kung iyon ang piniling gamiting emission, o mula sa secondary color kung hindi. |
 
-Ang may-ari ay ang gumagamit ng avatar o ang nag-spawn ng prop. Nakalista ang mga ID ng bawat stream type sa [Mga Parameter Stream](/avatars/parameter-streams/).
+Ang may-ari ay ang gumagamit ng avatar o ang nag-spawn ng prop. Nakalista sa [Mga parameter stream](/avatars/parameter-streams/) ang mga ID ng bawat type.
+
 
 ### Transform [#transform]
 
-Mula sa transform na kinalalagyan ng CVR Parameter Stream kinukuha ang mga value na ito.
+Binabasa ng mga ito ang transform na kinalalagyan ng Parameter Stream.
 
 | Stream type | Uri | Paglalarawan |
 |---|---|---|
-| Transform Global Position X / Y / Z | Float | Posisyon ng transform ayon sa world space. |
-| Transform Global Rotation X / Y / Z | Float | Mga Euler angle sa world space sa range na `0` hanggang `360`. |
-| Transform Local Position X / Y / Z | Float | Posisyon ng transform ayon sa local space. |
-| Transform Local Rotation X / Y / Z | Float | Mga Euler angle sa local space sa range na `0` hanggang `360`. |
-| Transform Global Scale X / Y / Z | Float | Scale ng transform ayon sa world space (lossy). |
-| Transform Local Scale X / Y / Z | Float | Scale ng transform ayon sa local space. |
+| Transform Global Position X / Y / Z | Float | Posisyon sa world space. |
+| Transform Global Rotation X / Y / Z | Float | Mga Euler angle sa world space, mula `0` hanggang `360`. |
+| Transform Local Position X / Y / Z | Float | Lokal na posisyon. |
+| Transform Local Rotation X / Y / Z | Float | Mga lokal na Euler angle, mula `0` hanggang `360`. |
+| Transform Global Scale X / Y / Z | Float | Scale sa world space (lossy). |
+| Transform Local Scale X / Y / Z | Float | Lokal na scale. |
 
-### Mga value ng fluid volume [#fluid-volume]
+### Fluid volume [#fluid-volume]
 
-Kapag `Avatar` ang reference, ang mga value ay para sa lokal na manlalaro. Sa iba pang reference, kinukuha ang mga value mula sa [Physics Influencer](physics-influencer) na nasa parehong GameObject o nasa parent nito.
+Sa `Avatar`, inilalarawan ng mga value ang lokal na manlalaro. Sa ibang reference, nagmumula ang mga ito sa [Physics Influencer](physics-influencer) sa parehong GameObject o sa isang parent nito.
 
 | Stream type | Uri | Paglalarawan |
 |---|---|---|
-| Fluid Volume Submerged | Bool | Kung nakalubog ang mga balikat ng manlalaro o kung nakalubog ang Physics Influencer. |
-| Fluid Volume Depth | Float | Antas ng pagkakalubog sa range na `0` hanggang `1`. |
-| Fluid Volume Time Since Entered | Float | Mga segundong lumipas mula nang pumasok sa fluid volume. |
-| Fluid Volume Time Since Exit | Float | Mga segundong lumipas mula nang lumabas sa fluid volume. |
+| Fluid Volume Submerged | Bool | Kung nakalubog ang mga balikat ng manlalaro o ang Physics Influencer. |
+| Fluid Volume Depth | Float | Antas ng pagkakalubog, mula `0` hanggang `1`. |
+| Fluid Volume Time Since Entered | Float | Bilang ng segundong lumipas mula nang pumasok sa fluid volume. |
+| Fluid Volume Time Since Exit | Float | Bilang ng segundong lumipas mula nang lumabas sa fluid volume. |
 
 ### Rigidbody [#rigidbody]
 
-Kinukuha ang mga value mula sa unang Rigidbody sa parehong GameObject o sa parent nito, at sa `FixedUpdate` kinukuwenta ang acceleration.
+Binabasa ng mga ito ang unang Rigidbody sa parehong GameObject o sa isang parent nito. Isang beses bawat physics step sinusukat ang acceleration.
 
 | Stream type | Uri | Paglalarawan |
 |---|---|---|
-| Speed | Float | Bilis ng Rigidbody sa m/s. |
-| Velocity X / Y / Z | Float | Velocity na sinusukat sa world space, sa m/s. |
-| Local Velocity X / Y / Z | Float | Velocity na sinusukat sa local space, sa m/s. |
-| Acceleration | Float | Magnitude ng acceleration ng Rigidbody, sa m/s². |
-| Acceleration X / Y / Z | Float | Acceleration na sinusukat sa world space. |
-| Local Acceleration X / Y / Z | Float | Acceleration na sinusukat sa local space. |
+| Speed | Float | Bilis sa m/s. |
+| Velocity X / Y / Z | Float | Velocity sa world space, sa m/s. |
+| Local Velocity X / Y / Z | Float | Velocity sa local space, sa m/s. |
+| Acceleration | Float | Magnitude ng acceleration sa m/s². |
+| Acceleration X / Y / Z | Float | Acceleration sa world space. |
+| Local Acceleration X / Y / Z | Float | Acceleration sa local space. |
 
-### Mga value ng gulong [#wheels]
+### Mga gulong [#wheels]
 
-Kinukuha ang mga value mula sa [CVR Wheel Hub Controller](cvr-wheel-hub-controller) o [CVR Wheel Controller](cvr-wheel-controller) na nasa parehong GameObject o nasa parent nito.
-
-| Stream type | Uri | Paglalarawan |
-|---|---|---|
-| WheelHubController Current Speed | Float | Bilis sa direksiyong pasulong, sa m/s, na negatibo kapag umaatras. |
-| WheelHubController Speed Factor | Float | Value mula `0` hanggang `1`, kung saan katumbas ng itinakdang pinakamataas na bilis ang `1`. |
-| WheelHubController Is Grounded | Bool | Kung nakasayad sa lupa ang kahit isang gulong. |
-| WheelController Is Grounded | Bool | Kung nakasayad sa lupa ang gulong na tinutukoy. |
-| WheelController RPM | Float | RPM ng gulong, na maaaring i-multiply sa `0.016667` upang makuha ang bilang ng ikot kada segundo. |
-
-### Mga value ng damage system [#damage-system]
-
-Sa mga avatar at prop gumagana ang mga stream type na ito. Kapag `Avatar` ang reference, tumutukoy ang mga value sa health ng lokal na manlalaro sa [Combat System](combat-system). Kapag `Spawnable` naman, mula ang mga value sa [Object Health](object-health) sa parehong GameObject o sa parent nito. Ang Combat System o Object Health ang nagtatakda ng pinakamataas na mga value.
+Nagbabasa ang mga ito mula sa [CVR Wheel Hub Controller](cvr-wheel-hub-controller) o [CVR Wheel Controller](cvr-wheel-controller) sa parehong GameObject o sa isang parent nito.
 
 | Stream type | Uri | Paglalarawan |
 |---|---|---|
-| Current Health | Float | Kasalukuyang health. |
-| Current Armor | Float | Kasalukuyang armor. |
-| Current Shield | Float | Kasalukuyang shield. |
+| WheelHubController Current Speed | Float | Bilis nang pasulong sa m/s, negatibo kapag umaatras. |
+| WheelHubController Speed Factor | Float | `0` hanggang `1`, kung saan katumbas ng itinakdang maximum na bilis ang `1`. |
+| WheelHubController Is Grounded | Bool | Kung may kahit isang gulong na nakasayad sa lupa. |
+| WheelController Is Grounded | Bool | Kung nakasayad sa lupa ang gulong na ito. |
+| WheelController RPM | Float | RPM ng gulong. I-multiply sa `0.016667` para makuha ang bilang ng ikot bawat segundo. |
+
+### Damage system [#damage-system]
+
+Gumagana ang mga ito sa mga avatar at prop. Sa `Avatar`, mula sa health ng lokal na manlalaro sa [Combat System](combat-system) ang mga value, at sa `Spawnable`, mula ang mga ito sa [Object Health](object-health) sa parehong GameObject o sa isang parent nito. Itinatakda ng combat system o ng object health ang mga maximum na value.
+
+| Stream type | Uri | Paglalarawan |
+|---|---|---|
+| Current Health | Float | Health. |
+| Current Armor | Float | Armor. |
+| Current Shield | Float | Shield. |
 
 ### NavMeshAgent [#navmeshagent]
 
-Mula sa NavMeshAgent sa parehong GameObject o sa parent nito kinukuha ang mga sumusunod na value.
+Nagbabasa ang mga ito mula sa NavMeshAgent sa parehong GameObject o sa isang parent nito.
 
 | Stream type | Uri | Paglalarawan |
 |---|---|---|
-| Speed | Float | Bilis ng agent sa kasalukuyan. |
-| Remaining Distance | Float | Layo na kailangan pang tahakin ng agent para marating ang target. |
-| Has Path | Bool | Kung may ruta ang agent. |
-| On OffMeshLink | Bool | Kung may OffMeshLink na kinalalagyan ang agent. |
-| OffMeshLink Type | Int | Uri ng link, na `0` para sa Manual, `1` para sa DropDown at `2` para sa JumpAcross. |
+| Speed | Float | Kasalukuyang bilis. |
+| Remaining Distance | Float | Natitirang distansya papunta sa target. |
+| Has Path | Bool | Kung may ruta. |
+| On OffMeshLink | Bool | Kung nasa isang OffMeshLink ang agent. |
+| OffMeshLink Type | Int | `0` Manual, `1` DropDown, `2` JumpAcross. |
 
-### Mga value ng binti [#leg]
+### Binti [#leg]
 
-Mula sa [CVR Leg](cvr-leg) sa parehong GameObject o sa parent nito kinukuha ang value na ito.
+Nagbabasa ito mula sa [CVR Leg](cvr-leg) sa parehong GameObject o sa isang parent nito.
 
 | Stream type | Uri | Paglalarawan |
 |---|---|---|
 | Is on ground | Bool | Kung nakasayad sa lupa ang binti. |
 
-Bago ang 2026.4.0, walang case ang laro para sa Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left at Right, anim na stream type para sa scale ng Transform, at siyam na stream type para sa kulay ng may-ari, kaya `0` ang ipinapasa ng entry na gumagamit ng alinman sa mga ito. Gumagana sa 2026.4.0 at mas bago ang content na ginawa gamit ang CCK 4.0.3-Preview.2-WASM at gumagamit ng mga ito.
+### Mga type na idinagdag sa CCK 4.0.3 [#types-added-in-cck-403]
+
+Idinagdag sa CCK 4.0.3-Preview.2-WASM ang Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left at Right, ang anim na type para sa scale ng Transform at ang siyam na type para sa kulay ng may-ari. Hindi pa pinangangasiwaan ng mga build ng laro bago ang 2026.4.0 ang mga type na ito, kaya `0` ang ipinapasa ng entry na gumagamit ng alinman sa mga ito. Sa 2026.4.0 at mga mas bagong build, gumagana na ang mga ito gaya ng ibang mga type, kaya magagamit ang mga ito ng content na binuo gamit ang CCK na iyon.
 
 ## Paglalapat ng value [#value-application]
 
-Sa talahanayan, tinutukoy ng `value` ang value mula sa stream, ng `current` ang kasalukuyang value ng target at ng `static` ang `staticValue` ng entry.
+Sa talahanayan sa ibaba, ang `value` ay ang value mula sa stream, ang `current` ay ang kasalukuyang value ng target at ang `static` ay ang `staticValue` ng entry.
 
 | Uri ng operasyon | Resulta |
 |---|---|
@@ -259,18 +266,12 @@ Sa talahanayan, tinutukoy ng `value` ang value mula sa stream, ng `current` ang 
 | Subtract With Static | `value - static` |
 | Multiply With Current | `value * current` |
 | Multiply With Static | `value * static` |
-| Compare Less Than / Less Than Equals / Equals / More Than Equals / More Than | `1` kapag natutupad ang paghahambing ng `value` sa `static` at `0` kapag hindi. |
-| Mod | `value % abs(static)` (modulo ng mga integer kapag seed ang value) |
+| Compare Less Than / Less Than Equals / Equals / More Than Equals / More Than | `1` kung natutupad ang paghahambing ng `value` sa `static`, at `0` kung hindi. |
+| Mod | `value % abs(static)` (integer modulo para sa mga seed value) |
 | Pow | `value ^ static` |
 
-Binabasa ng lahat ng apat na operasyong "Current" ang `current` mula sa target bago ilapat ang value. Gumagamit ang mga target na Animator ng `Animator.GetFloat` sa pangalang parameter. Binabasa ng mga target na Avatar Animator ang parameter sa avatar ng lokal na manlalaro ayon sa uri nito: float bilang float, int na ginawang float, at bool bilang `1` o `0`, at `0` kung walang ganoong pangalan ang avatar. Ang `value` ng Variable Buffer ang binabasa sa mga target na Variable Buffer, at ang synced value naman sa mga target na Custom Float. Bago ang build 27541677 (2026-12-20), laging `0` ang `current` sa mga target na Animator, at `0` din ang ginagamit ng Subtract With Current sa lahat ng uri ng target, kaya kumikilos ito gaya ng Override.
-
-Kinikilala rin ng entry sa laro ang stream type na `DateTimeSecondsUtc`, ang mga application type na `Clamp`, `Remap` at `ClampRemap`, at ang mga karagdagang field na `staticValue2` hanggang `staticValue4`. Dahil hindi pa ipinapakita o sine-serialize ng CCK 4.0.3-Preview.2-WASM ang mga ito, hindi pa magagamit ang mga ito mula sa CCK.
+Binabasa ng apat na operation na may "Current" sa pangalan ang `current` mula sa target bago ilapat ang value. Binabasa ng mga target na Animator ang parameter na tinukoy ayon sa pangalan bilang float. Binabasa naman ng mga target na Avatar Animator ang parameter sa avatar ng lokal na manlalaro ayon sa type nito. Direktang binabasa ang float, kino-convert sa float ang int, at ginagawang `1` o `0` ang bool, na may value na `0` kung walang parameter na may ganoong pangalan ang avatar. Binabasa ng mga target na Variable Buffer ang `value` ng buffer, at binabasa ng mga target na Custom Float ang naka-sync na value. Bago ang build 27541677 (2026-12-20), laging `0` ang ginagamit ng mga target na Animator bilang `current`, at `0` ang ginagamit ng Subtract With Current sa bawat uri ng target, kaya pareho ang epekto nito sa Override.
 
 ## Mga kaugnay na pahina [#related]
 
-Tingnan din ang [CVR Animator Driver](cvr-animator-driver), [CVR Variable Buffer](cvr-variable-buffer) at [CVR Leg](cvr-leg).
-
-## Pinagmulan [#source]
-
-`ABI.CCK.Components.CVRParameterStream` at `ABI.CCK.Components.CVRParameterStreamEntry` sa `Assembly-CSharp.dll`, at `ABI.CCK.Components.CCK_CVRParameterStreamEditor` sa `Assembly-CSharp-Editor.dll`.
+Tingnan ang [CVR Animator Driver](cvr-animator-driver), [CVR Variable Buffer](cvr-variable-buffer) at [CVR Leg](cvr-leg).

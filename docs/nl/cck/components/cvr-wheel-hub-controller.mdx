@@ -1,112 +1,112 @@
 ---
 title: "CVR Wheel Hub Controller"
-description: "Voertuigcontroller die gas-, rem- en stuurinvoer vertaalt naar motorkoppel, remkoppel en stuurhoek voor de aangesloten CVR Wheel Controllers."
+description: "Voertuigcontroller die gas-, rem- en stuurinvoer omzet in motorkoppel, remkoppel en stuurhoeken voor een groep CVR Wheel Controllers."
 tags: [cck, components, vehicles, physics]
 source: "ABI.CCK.Components.CVRWheelHubController (Assembly-CSharp.dll)"
-sourceHash: "59521a06318b"
+sourceHash: "d370efeb1a3f"
 ---
 
-De CVR Wheel Hub Controller zet de invoer voor een voertuig om in motorkoppel, remkoppel en stuurhoek per wiel. Plaats de component naast de Rigidbody op het hoofdobject van het voertuig en voeg de [CVR Wheel Controllers](cvr-wheel-controller) toe aan de lijst. De controller leest zijn eigen invoervelden uit of gebruikt de standaardvoertuigbediening wanneer iemand op de bestuurdersplaats zit. Voor tanks is skid steering optioneel.
+De Wheel Hub Controller regelt de aandrijving en besturing van een voertuig. Plaats de component naast de Rigidbody op het hoofdobject van het voertuig en voeg de bijbehorende [CVR Wheel Controllers](cvr-wheel-controller) toe aan de lijst. De controller leest invoer uit eigen velden of uit de standaardvoertuigbediening terwijl iemand op een zitplaats zit, en verdeelt het motorkoppel, remkoppel en de stuurhoeken over de wielen. Voor tanks is skid steering beschikbaar als optie.
 
 <Badge text="Toegestaan voor props en werelden" variant="success" />
 
-## Onderdelen van het voertuig [#setup]
+Het spel verwijdert deze component bij het laden van avatars.
+
+## Configuratie van het voertuig [#setup]
 
 | Naam | Type | Beschrijving |
-|------|------|--------------|
-| `rigidBody` | `Rigidbody` | Rigidbody van het voertuig. Voor de voorwaartse snelheid gebruikt de controller de snelheidscomponent langs zijn voorwaartse as. |
-| `wheels` | `List<CVRWheelController>` | Wielen waarbij de CVR Wheel Hub Controller zich tijdens `Start` registreert om ze aan te sturen. |
+|---|---|---|
+| `rigidBody` | `Rigidbody` | Rigidbody van het voertuig. De voorwaartse snelheid is de snelheidscomponent langs de voorwaartse as van de controller. |
+| `wheels` | `List<CVRWheelController>` | Wielen die de controller vanaf het opstarten aanstuurt. |
 
 ## Voertuiginstellingen [#config]
 
 | Naam | Type | Standaard | Beschrijving |
-|------|------|-----------|--------------|
-| `motorTorque` | `float` | `200` | Maximaal motorkoppel per wiel, dat de controller schaalt aan de hand van `torqueCurve`. |
-| `brakeTorque` | `float` | `200` | Remkoppel dat de controller bij volledige reminvoer toepast. |
-| `maxSpeedForward` | `float` | `20` | Theoretische topsnelheid vooruit, in m/s, waarmee de controller de snelheidsfactor bepaalt. |
-| `maxSpeedReverse` | `float` | `20` | Theoretische topsnelheid bij achteruitrijden, in m/s. |
-| `steeringRange` | `float` | `30` | Stuurhoek bij stilstand, uitgedrukt in graden. |
-| `steeringRangeAtMaxSpeed` | `float` | `10` | Stuurhoek bij topsnelheid. De snelheidsfactor bepaalt hoe de controller lineair interpoleert tussen de stuurhoek bij stilstand en die bij topsnelheid. |
-| `reverseForward` | `bool` | `false` | Maakt de lokale -Z-richting (de witte gizmopijl) de voorwaartse richting voor de besturing en de snelheidsberekening. |
-| `torqueCurve` | `AnimationCurve` | zie hieronder | Curve die bij elke snelheidsfactor tussen 0 en 1 de vermenigvuldigingsfactor voor het koppel bepaalt. |
+|---|---|---|---|
+| `motorTorque` | `float` | `200` | Maximaal motorkoppel per wiel, geschaald volgens `torqueCurve`. |
+| `brakeTorque` | `float` | `200` | Remkoppel bij volledige reminvoer. |
+| `maxSpeedForward` | `float` | `20` | Theoretische topsnelheid vooruit in m/s. Bepaalt de snelheidsfactor. |
+| `maxSpeedReverse` | `float` | `20` | Theoretische topsnelheid achteruit in m/s. |
+| `steeringRange` | `float` | `30` | Stuurhoek in graden bij stilstand. |
+| `steeringRangeAtMaxSpeed` | `float` | `10` | Stuurhoek bij topsnelheid. Lineaire interpolatie volgens de snelheidsfactor. |
+| `reverseForward` | `bool` | `false` | Gebruikt de lokale -Z-richting (de witte gizmopijl) als voorwaartse richting voor besturing en snelheidsberekening. |
+| `torqueCurve` | `AnimationCurve` | zie hieronder | Vermenigvuldigingsfactor voor het koppel, bepaald aan de hand van de snelheidsfactor (0 tot 1). |
 
-De CCK gebruikt standaard een koppelcurve met keyframes op (0, 0.25), (0.75, 1) en (1, 0). Daardoor levert de controller bij stilstand een kwart van het koppel, bij driekwart van de topsnelheid het volledige koppel en op topsnelheid geen koppel meer. Om het bijbehorende punt op de curve te vinden, deelt de controller `|forwardSpeed|` door `maxSpeedForward` of `maxSpeedReverse`, afhankelijk van de rijrichting. De uitkomst, begrensd tot het bereik van 0 tot 1, is de snelheidsfactor.
+De standaardkoppelcurve van de CCK heeft keyframes op (0, 0.25), (0.75, 1) en (1, 0). De controller levert dus een kwart van het koppel bij stilstand, het volledige koppel bij driekwart van de topsnelheid en geen koppel op topsnelheid. Het punt op de curve wordt bepaald door de snelheidsfactor: `|forwardSpeed|` gedeeld door `maxSpeedForward` of `maxSpeedReverse`, begrensd tot 0 tot 1.
 
-### Versnellingsbak (alleen CCK) [#gearbox-cck-only]
+### Versnellingsbak (geen effect in het spel) [#gearbox-ignored-in-game]
 
-CCK 4.0.2 serialiseert voor deze component ook `enableGearbox`, `gears` (met per `CVRWheelHubControllerGear` de velden `maxSpeed`, `torque`, `shiftUpRatio` = `0.8` en `shiftDownRatio` = `0.2`), `shiftTime` (`0.1`), `mirrorGearsToReverse`, `automaticShifting` (`true`) en `desiredGear`. Omdat `CVRWheelHubController` in de huidige build geen versnellingsbakvelden heeft, hebben deze instellingen in het spel nog geen effect.
+De rubriek Enable Gearbox in de Inspector (Gears, Shift Time, Mirror Gears To Reverse, Automatic Shifting, Desired Gear) heeft geen effect in het spel, omdat de huidige build geen versnellingsbak heeft. In Play Mode van Unity werkt de optie wel: de CCK-versie van de component schakelt daadwerkelijk tussen versnellingen. Een voertuig dat hiermee is afgesteld, rijdt dus anders na het uploaden. Laat Enable Gearbox uitstaan en stel het voertuig af met `motorTorque`, `maxSpeedForward` en `torqueCurve`.
 
 ## Invoer [#input]
 
 | Naam | Type | Beschrijving |
-|------|------|--------------|
-| `inputAccelerate` | `float` | Gasinvoer van -1 tot 1. Bij een negatieve waarde drijft de controller de wielen achteruit aan. |
-| `inputBrake` | `float` | Reminvoer op een schaal van 0 tot 1. |
-| `inputSteering` | `float` | Stuurinvoer van -1 voor links tot 1 voor rechts. |
-| `useDefaultCarControls` | `bool` | Zolang de lokale speler op de eerste bestuurdersplaats van het voertuig zit, leest de controller de standaardvoertuigbediening uit. Voor `inputAccelerate` trekt de controller de reminvoer af van de gasinvoer, voor `inputSteering` gebruikt de controller de stuurinvoer en voor `inputBrake` de handrem. |
+|---|---|---|
+| `inputAccelerate` | `float` | -1 tot 1. Negatieve waarden drijven het voertuig achteruit aan. |
+| `inputBrake` | `float` | 0 tot 1. |
+| `inputSteering` | `float` | -1 (links) tot 1 (rechts). |
+| `useDefaultCarControls` | `bool` | Zolang de lokale speler op de bestuurdersplaats zit, leest de controller de standaardvoertuigbediening uit: gasinvoer min reminvoer voor `inputAccelerate`, stuurinvoer voor `inputSteering` en de handrem voor `inputBrake`. |
 
-Zonder zitplaats kan de invoer ook komen van een animatie, een [CVR Interactable](cvr-interactable) of een WASM-script dat een Animator gebruikt (zie [Aansturing vanuit een WASM-script](#from-a-wasm-script)).
+Als bestuurdersplaats geldt de eerste actie Sit At Position met Lock Controls ingeschakeld (zie [CVR Interactable](cvr-interactable)) waarvan Sitting Location binnen de hiërarchie van de Wheel Hub Controller ligt. De overige zitplaatsen van het voertuig zijn voor passagiers. Hun invoer bereikt de controller niet. De controller leest de invoer alleen uit op de client van de speler op de bestuurdersplaats.
+
+Zonder zitplaats kan de invoer worden aangestuurd vanuit een animatie, een [CVR Interactable](cvr-interactable) of een WASM-script via een Animator (zie [Aansturing vanuit een WASM-script](#from-a-wasm-script)).
 
 ## Skid steering [#skid-steering]
 
 | Naam | Type | Standaard | Beschrijving |
-|------|------|-----------|--------------|
-| `useSkidSteering` | `bool` | `false` | Laat het voertuig draaien door de wielen links en rechts verschillend aan te drijven, terwijl de stuurbare wielen recht blijven staan. |
-| `lowSkidSteeringSpeed` | `float` | `5` | Snelheidsdrempel voor skid steering. Onder deze drempel reageert het voertuig minder scherp op stuurinvoer en loopt de zijwaartse wrijving per wiel geleidelijk over naar de waarde van `skidSteerSidewaysFriction`. |
+|---|---|---|---|
+| `useSkidSteering` | `bool` | `false` | Laat het voertuig draaien door de linker- en rechterwielen verschillend aan te drijven. Stuurbare wielen blijven recht staan. |
+| `lowSkidSteeringSpeed` | `float` | `5` | Onder deze snelheidsdrempel reageert het voertuig minder scherp op stuurinvoer en verschuift de zijwaartse wrijving per wiel geleidelijk naar de waarde van `skidSteerSidewaysFriction`. |
 | `useBrakeTurning` | `bool` | `false` | Remt tijdens het rijden in een bocht de binnenste wielen af in plaats van ze achteruit aan te drijven. |
 
-Aan de hand van `isOnLeftSide` bepaalt de controller welke wielen links en welke rechts zitten. Zodra er reminvoer is, schakelt de controller het motorkoppel voor alle wielen uit en past op elk wiel het volledige remkoppel uit `brakeTorque` toe.
+De controller verdeelt de wielen over beide zijden op basis van `isOnLeftSide`. Bij elke vorm van reminvoer valt al het motorkoppel weg en krijgt elk wiel het volledige remkoppel uit `brakeTorque`.
 
 ## Extra opties [#extras]
 
 | Naam | Type | Standaard | Beschrijving |
-|------|------|-----------|--------------|
-| `counterInputBrake` | `bool` | `false` | Bij meer dan 0,1 m/s leidt gas geven tegen de rijrichting in tot afremmen in plaats van versnellen. |
-| `usePassiveBraking` | `bool` | `false` | Als er helemaal geen invoer is, krijgen de remmende wielen een remkoppel van `passiveBrakingTorque * (1 - speedFactor)`, met een minimum van 1%. |
-| `passiveBrakingTorque` | `float` | `200` | Remkoppel waarop het passief remmen is gebaseerd. |
-| `debugWASDSteering` | `bool` | `false` | Maakt besturing met W, A, S, D en Space mogelijk, uitsluitend in Play Mode van de Unity-editor. In het spel heeft deze instelling geen effect. |
+|---|---|---|---|
+| `counterInputBrake` | `bool` | `false` | Gas geven tegen de rijrichting in remt het voertuig af in plaats van het te versnellen (boven 0,1 m/s). |
+| `usePassiveBraking` | `bool` | `false` | Zonder enige invoer krijgen de remmende wielen een remkoppel van `passiveBrakingTorque * (1 - speedFactor)` (minstens 1%). |
+| `passiveBrakingTorque` | `float` | `200` | Remkoppel voor passief remmen. |
+| `debugWASDSteering` | `bool` | `false` | Besturing met W, A, S, D en Space, uitsluitend in Play Mode van de Unity-editor. Heeft geen effect in het spel. |
 
 ## Reguliere besturing [#normal-steering]
 
-Als skid steering uitstaat, berekent de controller bij elke simulatiestap de aanstuurwaarden volgens de onderstaande tabel.
+Zonder skid steering stelt de controller bij elke simulatiestap de volgende waarden in.
 
 | Wiel | Waarde |
-|------|--------|
+|---|---|
 | Stuurbaar | `inputSteering * currentSteerRange * steerMultiplier` |
-| Aangedreven | Bij gas geven: `acceleration * torqueCurve(speedFactor) * motorTorque` |
-| Remmend | Bij remmen: `inputBrake * brakeTorque` |
+| Aangedreven | `acceleration * torqueCurve(speedFactor) * motorTorque` bij gas geven |
+| Remmend | `inputBrake * brakeTorque` bij remmen |
 
-Als er geen invoer is, zijn het motorkoppel en het remkoppel nul, tenzij passief remmen van toepassing is. Elk wiel geeft de berekende waarden onmiddellijk door aan de bijbehorende collider.
+Zonder invoer zijn het motorkoppel en het remkoppel nul, tenzij passief remmen van toepassing is. De wielen geven de waarden meteen door aan hun colliders.
 
-## Methoden [#methods]
+## Voertuiggegevens uitlezen [#reading-the-vehicles-state]
 
-| Methode | Beschrijving |
-|-----|--------------|
-| `GetForwardSpeed()` | Geeft de laatst gemeten voorwaartse snelheid in m/s terug, met een negatieve waarde bij achteruitrijden. |
-| `GetSpeedFactor()` | Geeft de actuele snelheidsfactor terug, tussen 0 en 1. |
-| `GetGrounded()` | Geeft `true` terug als ten minste één wiel grondcontact heeft. |
-| `TrySetControlSeat(seat)` | Een zitplaats meldt zich met deze methode aan als bestuurdersplaats. De eerste zitplaats die zich aanmeldt, krijgt die rol. |
-| `RemoveControlSeat(seat)` | Heft de aanwijzing als bestuurdersplaats op als het om de opgegeven zitplaats gaat. |
+Geef de waarden van de controller door aan Animator-parameters om bijvoorbeeld een snelheidsmeter weer te geven, een stuurmodel te laten draaien of motorgeluid af te spelen. Gebruik daarvoor een [CVR Parameter Stream](cvr-parameter-stream) op het GameObject van de Wheel Hub Controller of op een onderliggend object.
 
-Geef de snelheidswaarden van de controller via een [CVR Parameter Stream](cvr-parameter-stream) door aan Animator-parameters.
+| Streamtype | Waarde |
+|---|---|
+| WheelHubController Current Speed | Voorwaartse snelheid in m/s, negatief bij achteruitrijden. |
+| WheelHubController Speed Factor | De snelheidsfactor, 0 tot 1. |
+| WheelHubController Is Grounded | `1` als ten minste één wiel grondcontact heeft. |
+
+Via UnityEvents kan de controller alleen worden in- en uitgeschakeld (`enabled`). Lua heeft geen toegang tot de component.
 
 ## Aansturing vanuit een WASM-script [#from-a-wasm-script]
 
-Het spel heeft geen WASM-bindings voor `CVRWheelHubController` of `CVRWheelController`. Ook de WASM-module van de CCK bevat geen klassen voor deze componenten, waardoor een script dat naar een van beide typen verwijst niet compileert. Het is daardoor onmogelijk om `inputAccelerate` rechtstreeks in te stellen of `GetForwardSpeed()` rechtstreeks aan te roepen. Een script op dezelfde prop of in dezelfde wereld kan het voertuig wel benaderen via de routes hieronder, die allemaal zijn gecontroleerd met de huidige build.
+Voor `CVRWheelHubController` en `CVRWheelController` bestaat geen WASM-API. Omdat de WASM-module van de CCK geen klassen voor beide componenten bevat, compileert een script dat een van de typen noemt niet. Een script kan dus niet rechtstreeks `inputAccelerate` instellen of de snelheid uitlezen. Een script op dezelfde prop of in dezelfde wereld kan het voertuig wel op de volgende manieren benaderen.
 
 | Doel | Werkwijze |
-|------|-----------|
-| Aansturing van de invoer | Animeer `inputAccelerate`, `inputSteering` en `inputBrake` met Animator-parameters en stel die vervolgens vanuit het script in met `Animator.SetFloat`. De Animator moet deel uitmaken van dezelfde content als het script. |
-| Snelheid en grondcontact | Voeg aan een [CVR Parameter Stream](cvr-parameter-stream) een koppeling toe die naar een Animator-parameter schrijft, bijvoorbeeld WheelHubController Current Speed, WheelHubController Speed Factor of WheelHubController Is Grounded. Lees de parameter vervolgens uit met `Animator.GetFloat`. |
-| In- en uitschakeling van de controller | Haal de controller als generieke component op met `GetComponent<MonoBehaviour>()` of `GetComponents<MonoBehaviour>()` en stel `enabled` in. Het spel geeft de component door als `MonoBehaviour`, het dichtstbijzijnde basistype met een binding. Gebruik de volledige typenaam die `ToString()` na de objectnaam teruggeeft om de controller van andere scripts te onderscheiden. |
-| Rechtstreekse aansturing van de wielen | `WheelCollider` is volledig beschikbaar via bindings (`motorTorque`, `brakeTorque`, `steerAngle`, `rpm`, `isGrounded`, `GetGroundHit`, `GetWorldPose`). Schakel eerst de controller uit, want een actieve controller overschrijft bij elke simulatiestap het motorkoppel, het remkoppel en de stuurhoek van de aangestuurde wielen. |
+|---|---|
+| Aansturing van de invoer | Animeer `inputAccelerate`, `inputSteering` en `inputBrake` met Animator-parameters en stel vervolgens de parameters vanuit het script in met `Animator.SetFloat`. De Animator moet deel uitmaken van dezelfde content als het script. |
+| Snelheid en grondcontact uitlezen | Voeg in een [CVR Parameter Stream](cvr-parameter-stream) een koppeling toe die naar een Animator-parameter schrijft, bijvoorbeeld WheelHubController Current Speed, WheelHubController Speed Factor of WheelHubController Is Grounded. Lees de parameter uit met `Animator.GetFloat`. |
+| Controller in- en uitschakelen | Haal de controller als generieke component op met `GetComponent<MonoBehaviour>()` of `GetComponents<MonoBehaviour>()` en stel `enabled` in. Het script krijgt de component als `MonoBehaviour`. De methode `ToString()` geeft de objectnaam gevolgd door de volledige typenaam terug, zodat de controller te onderscheiden is van andere scripts. |
+| Wielen rechtstreeks aansturen | Scripts hebben toegang tot `WheelCollider` (`motorTorque`, `brakeTorque`, `steerAngle`, `rpm`, `isGrounded`, `GetGroundHit`, `GetWorldPose` en meer). Elke CVR Wheel Controller schrijft bij elke simulatiestap het eigen motorkoppel, remkoppel en de eigen stuurhoek naar de collider. De Wheel Hub Controller bepaalt die waarden zolang die is ingeschakeld. Schakel daarom de Wheel Hub Controller en de Wheel Controllers uit (of laat de Wheel Controllers weg) voordat het script de colliders rechtstreeks aanstuurt. |
 
-De controller leest de standaardvoertuigbediening uit via de invoerbeheerder van het spel, waar scripts geen toegang toe hebben. Ook `CVR.CVRInput` biedt geen mogelijkheid om de gas-, rem- en stuurinvoer van het voertuig uit te lezen of in te stellen. Het spel behoudt de controller alleen op props en in werelden, waardoor de component op avatars niet beschikbaar is.
+Scripts hebben geen toegang tot de standaardvoertuigbediening. De invoer voor scripts bevat bewegen, rondkijken, springen, sprinten, interactie en de greepknop, maar geen gas-, rem- of stuurinvoer voor voertuigen. Die waarden kunnen ook niet worden ingesteld.
 
 ## Verwante onderwerpen [#related]
 
-Verwante componenten zijn [CVR Wheel Controller](cvr-wheel-controller) en [CVR Parameter Stream](cvr-parameter-stream).
-
-## Bron [#source]
-
-De component is geïmplementeerd als `ABI.CCK.Components.CVRWheelHubController` in `Assembly-CSharp.dll`.
+Zie [CVR Wheel Controller](cvr-wheel-controller) en [CVR Parameter Stream](cvr-parameter-stream).

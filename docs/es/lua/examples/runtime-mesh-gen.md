@@ -2,16 +2,23 @@
 title: "Generación de mallas durante la ejecución (cubo oscilante)"
 description: "Un script de mundo que crea por código la malla de un cubo, la asigna a los componentes Mesh Filter y Mesh Collider y hace oscilar sus vértices."
 tags: [lua, example]
-sourceHash: "940a81539602"
+sourceHash: "5b831cc47d10"
 ---
 
-El script genera íntegramente por código la malla de un cubo, la asigna a los componentes vinculados `MeshFilter` y `MeshCollider` y hace oscilar sus vértices en cada fotograma. Debe ejecutarse como script de mundo, ya que los constructores de mallas solo están disponibles en ese contexto.
+Este script de mundo genera íntegramente por código la malla de un cubo, la asigna a los componentes vinculados `MeshFilter` y `MeshCollider` y hace oscilar sus vértices en cada fotograma. Muestra cómo crear un objeto de Unity desde Lua y rellenarlo con arreglos de vectores e índices.
 
-La oscilación es solo una demostración. Fuera de este ejemplo, conviene generar las mallas una sola vez y dejarlas estáticas, ya que modificarlas en el bucle de actualización resulta costoso.
+Debe ejecutarse como script de mundo. La creación de mallas y el uso de `Mesh` o `MeshFilter` solo están permitidos en scripts de mundo. En un prop o avatar, la primera línea que crea la malla provoca el error `Access to constructor (static) .ctor() denied in a PROP object context.` (o `AVATAR`) y el script se detiene.
 
-El script recurre a desactivar y volver a activar el componente Mesh Collider tras cada cambio para que Unity registre la nueva forma de colisión.
+La oscilación sirve únicamente como demostración. Actualizar una malla en cada iteración del bucle de actualización resulta costoso, por lo que en un mundo real conviene generar las mallas una sola vez y mantenerlas estáticas.
 
-Para configurar el ejemplo, se añaden a Bound Objects el componente Mesh Filter con el nombre `meshFilter` y el componente Mesh Collider con el nombre `meshCollider`. El código espera referencias a los propios componentes. Si se vinculan los GameObjects, hay que adaptar el código para llamar a `GetComponent` en cada uno.
+## Configuración
+
+1. Crear un GameObject vacío en el mundo y añadir un `MeshFilter`, un `MeshRenderer` con cualquier material y un `MeshCollider`.
+2. Añadirle un `CVR Lua ClientBehaviour`.
+3. Añadir `meshFilter` y `meshCollider` en Bound Objects. Arrastrar el GameObject y usar el botón C para seleccionar los componentes Mesh Filter y Mesh Collider, ya que el script necesita referencias a los componentes. Si se prefiere vincular los GameObjects, hay que modificar el código para llamar a `GetComponent` en ellos.
+4. Crear un CVR Lua Script con el código siguiente y arrastrarlo a Script Asset.
+
+## Código
 
 ```lua
 
@@ -188,3 +195,17 @@ function Update()
 end
 
 ```
+
+## Funcionamiento
+
+`UnityEngine.Mesh()` crea una malla vacía que pertenece al mundo y se elimina junto con él. Una malla consta de una lista de posiciones de vértices, una lista de triángulos que hacen referencia a esas posiciones mediante índices (tres índices por triángulo, empezando por `0` aunque las tablas de Lua empiecen por `1`) y, opcionalmente, las normales. Cada cara dispone de cuatro vértices propios para que sus normales apunten directamente hacia afuera. Por eso un cubo necesita 24 vértices en lugar de 8.
+
+El script conserva `originalVertices` y calcula las posiciones de cada fotograma a partir de esos vértices, de modo que la oscilación no sufre desplazamientos acumulativos. Al volver a asignar `mesh.vertices`, las nuevas posiciones se aplican a la malla.
+
+El componente Mesh Collider no detecta las modificaciones de su malla, por lo que el script lo desactiva y lo vuelve a activar tras cada cambio para reconstruir la forma de colisión. Esta reconstrucción es la operación más costosa del bucle.
+
+Si falta cualquiera de los objetos de Bound Objects, `Script.Destroy` detiene el script antes de que falle al encontrar el primer `nil` y elimina el componente, por lo que el script deja de aparecer en la consola de Lua. El mensaje correspondiente (`No MeshCollider component found!` o `No MeshFilter component found!`) aparece en `Player.log` como un error tras el prefijo `[Lua]` del script.
+
+## Prueba
+
+Tras compilar el mundo, el objeto muestra un cubo que se ondula de arriba abajo a lo largo de su anchura. El jugador colisiona con la forma que tiene el cubo en cada momento, y la consola de Lua del menú principal muestra `Cube Mesh created and Wobble initialized successfully! Vertice Count: 24`. Si el script no aparece en la consola de Lua, conviene buscar en `Player.log` alguno de los dos mensajes anteriores.

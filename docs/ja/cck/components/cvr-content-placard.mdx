@@ -1,64 +1,65 @@
 ---
 title: "CVR Content Placard"
-description: "GUID で指定したアバター、プロップ、ワールド、グループ、プロファイルのいずれかを表示するカードを、ワールド内に生成します。"
+description: "GUID で指定したアバター、プロップ、ワールド、グループ、プロファイルを紹介するカードをワールド内に生成するコンポーネントです。"
 tags: [cck, components, world, ui]
 source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
-sourceHash: "4b273a74650d"
+sourceHash: "822b1a152ec2"
 ---
 
-CVR Content Placard は、アバター、プロップ、ワールド、グループ、プロファイルをワールド内のカードで紹介し、プレイヤーがカードから表示中のコンテンツを操作できるようにするコンポーネントです。`CVRContentPlacard` を配置し、コンテンツ種別を選んで GUID を貼り付けます。実行時にゲームがそのゲームオブジェクトの子としてカードを生成します。
+CVR Content Placard を使うと、ワールド内にアバター、プロップ、ワールド、グループ、プロファイルを紹介するカードを置き、プレイヤーがその場で操作できるようにできます。`CVRContentPlacard` を配置し、コンテンツ種別を選択して GUID を貼り付けると、ゲーム内ではそのゲームオブジェクトの子としてカードが表示されます。
 
 <Badge text="許可対象：ワールド" variant="success" />
 
-CCK 4.0.2 で、非推奨になった [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) と [Spawnable Pickup Marker](spawnable-pickup-marker) に代わるコンポーネントとして追加されました。どちらのマーカーも、Inspector のボタンで CVR Content Placard に変換できます。カード本体はゲーム側のプレハブで、配置したゲームオブジェクトが決めるのはカードの位置と表示内容だけです。シーンでは、下辺中央にピボットがある 1 × 1.5 ユニットのマゼンタ色の枠がギズモとして表示され、カードの占める範囲を確認できます。
+CCK 4.0.2 で、現在は非推奨となった [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) と [Spawnable Pickup Marker](spawnable-pickup-marker) の後継として追加されました。どちらのマーカーも Inspector のボタンで CVR Content Placard に変換できます。カード本体にはゲーム側のプレハブが使われ、配置したゲームオブジェクトでは位置と表示内容だけを指定します。シーンのギズモには下辺中央をピボットとする 1 × 1.5 ユニットのマゼンタ色の枠が表示され、カードの占める範囲を確認できます。
 
-## フィールド [#fields]
+## フィールド
 
-| 名前          | 型                  | 既定値  | 説明 |
+| 名前 | 型 | 既定値 | 説明 |
 |---------------|-----------------------|----------|----------------------------------------------------------------------|
-| `contentType` | `PlacardContentType`  | `Avatar` | `guid` が指すコンテンツの種類です。Inspector では Content Type と表示されます。 |
-| `guid`        | `string`              | 空    | 表示するコンテンツの GUID です。有効な GUID でなければ、Inspector にエラーが表示されます。 |
+| `contentType` | `PlacardContentType` | `Avatar` | `guid` で指定するコンテンツの種類です。Inspector の表示名は Content Type です。 |
+| `guid` | `string` | 空 | 紹介するコンテンツの GUID です。GUID として無効な値を入力すると Inspector にエラーが表示されます。 |
 
-### PlacardContentType [#placardcontenttype]
+### PlacardContentType
 
-| 値     | 意味 |
+| 値 | 意味 |
 |-----------|----------------------|
-| `Avatar`  | アバター |
-| `Prop`    | プロップ（スポーン可能なアイテム） |
-| `World`   | ワールド |
-| `Group`   | グループ |
+| `Avatar` | アバター |
+| `Prop` | プロップ（スポーン可能なアイテム） |
+| `World` | ワールド |
+| `Group` | グループ |
 | `Profile` | ユーザーのプロファイル |
 
-## 公開メソッド [#public-methods]
+## 公開メソッド
 
-次のメソッドはすべて公開されており、UnityEvent とスクリプトのどちらからでも呼び出せます。
+UI ボタンや [CVR Interactable](cvr-interactable) の Method Call などの UnityEvent から次のメソッドを呼び出せます。
 
 | メソッド | 説明 |
 |-------------------------------------------------------|---------------------------------------------------------------------------|
-| `SetAvatar(string guid)`                              | アバターを表示します。 |
-| `SetProp(string guid)`                                | プロップを表示します。 |
-| `SetWorld(string guid)`                               | ワールドを表示します。 |
-| `SetGroup(string guid)`                               | グループを表示します。 |
-| `SetProfile(string guid)`                             | ユーザーのプロファイルを表示します。 |
-| `TrySetContent(PlacardContentType type, string guid)` | 種類と GUID をまとめて設定します。変更を適用できなければ `false` を返します。 |
-| `Clear()`                                             | GUID を消去してカードを空にします。 |
-| `PrimaryAction()`                                     | プレイヤーがカードのメインボタンを押したときと同じ動作を実行します。 |
-| `OpenDetails()`                                       | 表示しているコンテンツの詳細画面を開きます。 |
+| `SetAvatar(string guid)` | アバターを表示します。 |
+| `SetProp(string guid)` | プロップを表示します。 |
+| `SetWorld(string guid)` | ワールドを表示します。 |
+| `SetGroup(string guid)` | グループを表示します。 |
+| `SetProfile(string guid)` | ユーザーのプロファイルを表示します。 |
+| `Clear()` | GUID を消去し、カードを空にします。 |
+| `PrimaryAction()` | ローカルプレイヤーがカードのメインボタンを押して確認したときと同じ操作を実行します。 |
+| `OpenDetails()` | 表示中のコンテンツの詳細ページをローカルプレイヤーのメニューで開きます。 |
 
-## 動作 [#behaviour]
+## プレイヤーに表示される内容
 
-`Start` では、ゲームがカードのプレハブを配置先のゲームオブジェクトの子としてインスタンス化してから、`contentType` と `guid` を適用します。
+カードはコンテンツを読み込み、画像、名前、名前の下に補足情報（「by」に続くクリエイター名、プロファイルの場合は代名詞またはランク）を表示します。コンテンツ種別を示す丸みのあるラベルと、その横にもう 1 つのラベルが付きます。アバター、プロップ、ワールドの場合は Public、Shared、Private のいずれか、グループの場合は参加方式（Open、Request、Invite、Locked）とメンバー数が表示されます。現在のゲームビルドではプロファイルに 2 つ目のラベルはなく、代名詞（未設定の場合はランク）は名前の下の補足情報にだけ表示されます。コンテンツを読み込めなかった場合は「Content unavailable」「Failed to load」と表示されます。
 
-前のコンテンツを取得し終えるまでは、`TrySetContent` を呼んでも `false` が返り、警告がログに出るため、続けて切り替える場合は間隔を空けます。有効な GUID は、小文字とハイフンを使う表記にそろえてから保存します。
+プレイヤーがコンテンツを利用できる場合はメインボタンと詳細ボタンが、利用できない場合は幅の広い詳細ボタンだけが表示されます。ボタンを押すとカード上に小さな確認画面が開きます。プレイヤーがポインターを向けている間は開いたままで、ポインターを外してから 3 秒経過すると自動的に閉じます。アバターのカードでメインボタンを押すと、そのプレイヤーのアバターが切り替わります。プロップのカードでは、そのプロップを配置できるよう選択状態になります。グループとプロファイルには詳細ボタンだけがあり、ワールドのメインボタンは現在のゲームビルドでは何も実行しません。
 
-ゲームオブジェクトを約 67 秒間無効にしておくと、カードの表示が消え、保持していたデータが解放されます。ゲームオブジェクトを有効に戻すと、保存されているコンテンツ種別と GUID からカードの内容が復元されます。
+UnityEvent から `PrimaryAction()` と `OpenDetails()` を呼び出すと、確認画面を経由せずに実行されます。カードの読み込みが完了するまではどちらも動作しません。すべてのカードとマーカーで呼び出し頻度を共有しており、それぞれ 3 秒につき最大 1 回実行できます。詳細ページを開く際の制限は、[CVR Interactable](cvr-interactable) の Display Detail Page アクションとも共通です。
 
-CCK 版のメソッドはエディター用のスタブで、処理を実行するのはゲーム内に限られます。
+## 動作
 
-## 関連ページ [#related]
+ワールドの読み込み時に、ゲームは配置したゲームオブジェクトの子としてカードを生成し、`contentType` と `guid` に従って表示内容を設定します。エディター内でメソッドを呼び出しても何も起きないため、カードの動作はゲーム内で確認します。
 
-ワールド内でコンテンツを紹介する機能については、[CVR Avatar Pickup Marker](cvr-avatar-pickup-marker)、[Spawnable Pickup Marker](spawnable-pickup-marker)、[CVR Portal Marker](cvr-portal-marker) も参照できます。
+変更前のコンテンツをカードがまだ読み込んでいる間は、変更が拒否され、ログに `The Content Placard is still loading the previous content.` と出力されます。続けて切り替える場合は間隔を空けます。GUID として解析できる値は、小文字とハイフンを使った形式に統一して保存されます。
 
-## 実装の参照先 [#source]
+ゲームオブジェクトが約 67 秒間非アクティブなままだと、データを解放するためにカードの内容が消去されます。再びアクティブにすると、保存済みのコンテンツ種別と GUID から表示内容が復元されます。
 
-ゲーム側の実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRContentPlacard` に、エディター側の実装は `Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRContentPlacardEditor` にあります。
+## 関連ページ
+
+[CVR Avatar Pickup Marker](cvr-avatar-pickup-marker)、[Spawnable Pickup Marker](spawnable-pickup-marker)、[CVR Portal Marker](cvr-portal-marker) も参照できます。

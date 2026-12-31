@@ -1,38 +1,38 @@
 ---
 title: "CVR Nav Controller"
-description: "Ginagabayan ang NavMeshAgent ng Unity patungo sa napiling target o sa kahabaan ng ruta ng patrol."
+description: "Pinapapunta ang NavMeshAgent ng Unity sa napiling target o pinasusunod ito sa ruta ng patrol."
 source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
-sourceHash: "ad071e3e4495"
+sourceHash: "0ac8ed2ea7cf"
 ---
 
-Kada frame, itinatakda ng CVR Nav Controller ang destinasyon ng [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) upang makarating ang agent sa napiling target o paulit-ulit na malibot ang mga patrol point sa listahan.
+Itinatakda ng Nav Controller ang destinasyon ng [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) sa bawat frame. Pinapapunta nito ang agent sa napiling target o pinaiikot ito sa isang listahan ng mga patrol point.
 
 <Badge text="Pinapayagan sa mga prop at world" variant="success" />
 
 ## Mga field [#fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
-|----------------------------|----------------|---------|-------------|
-| `navMeshAgent` | `NavMeshAgent` | | Agent na igagalaw ng component. Walang mangyayari hangga't walang naka-assign na agent. |
-| `navTargetList` | `Transform[]` | | Listahan ng mga target na maaaring gawing destinasyon ng agent. |
-| `navTargetIndex` | `int` | `0` | Index na tumutukoy sa kasalukuyang target sa `navTargetList`. |
-| `patrolPoints` | `Transform[]` | | Mga patrol point na isa-isang dinaraanan ng agent sa ayos ng listahan. |
-| `patrolPointIndex` | `int` | `0` | Index ng patrol point na kasalukuyang pinupuntahan. Kusang umuusad ang index habang nagpapatrol, pero maaari rin itong itakda. |
-| `patrolPointCheckDistance` | `float` | `0.5` | Distansya sa metro mula sa patrol point kung kailan ito itinuturing na narating na. |
-| `patrolEnabled` | `bool` | `false` | Pinapagana ang patrol mode, kung saan hindi ginagamit ang `navTargetList`. |
+|---|---|---|---|
+| `navMeshAgent` | `NavMeshAgent` | | Agent na kinokontrol ng component. Walang mangyayari kung hindi ito nakatakda. |
+| `navTargetList` | `Transform[]` | | Mga target na maaaring puntahan ng agent. |
+| `navTargetIndex` | `int` | `0` | Index ng kasalukuyang target sa `navTargetList`. |
+| `patrolPoints` | `Transform[]` | | Mga checkpoint na dinaraanan nang sunod-sunod sa patrol. |
+| `patrolPointIndex` | `int` | `0` | Index ng kasalukuyang patrol point. Awtomatikong umuusad habang nagpapatrol at maaari ring itakda. |
+| `patrolPointCheckDistance` | `float` | `0.5` | Distansya sa metro kung kailan itinuturing na narating na ang patrol point. |
+| `patrolEnabled` | `bool` | `false` | Ine-enable ang patrol mode. Habang naka-on ito, hindi ginagamit ang `navTargetList`. |
 
 ## Pag-andar ng component [#behaviour]
 
-Kapag naka-on ang Patrol Enabled, sa bawat `Update` ay itinatakda ang destinasyon sa `patrolPoints[patrolPointIndex]`. Umuusad ang index kapag nasa loob na ng distansyang `patrolPointCheckDistance` mula sa puntong iyon ang transform ng CVR Nav Controller. Pagkalampas sa huling punto, bumabalik ang index sa `0`. Ilagay ang component sa GameObject ng agent dahil sa transform ng controller nagsisimula ang pagsukat ng distansya.
+Kapag naka-on ang Patrol Enabled, itinatakda ng controller ang destinasyon ng agent sa `patrolPoints[patrolPointIndex]` sa bawat frame. Kapag nasa loob na ng distansyang `patrolPointCheckDistance` mula sa puntong iyon ang transform ng Nav Controller, umuusad ang index at bumabalik sa `0` pagkatapos ng huling punto. Dahil mula sa transform ng controller sinusukat ang distansya, ilagay ang component sa GameObject ng agent.
 
-Kapag naka-off ang patrol mode, sa `navTargetList[navTargetIndex]` papunta ang agent. Hindi kusang umuusad ang index, kaya baguhin ito gamit ang animation, [CVR Interactable](cvr-interactable) o script.
+Kapag naka-off ang patrol, `navTargetList[navTargetIndex]` ang destinasyon. Hindi kusang umuusad ang index na iyon. Kontrolin ito sa isang animation na nagbabago sa field (maaaring itakda ng [CVR Interactable](cvr-interactable) o ng trigger ang parameter ng animator na kumokontrol dito), o itakda ito sa Lua script sa scripting build, na maaari ring magbago sa mga listahan at sa `patrolEnabled`. Hanggang pag-enable at pag-disable lang ng component ang magagawa ng mga Unity Event.
 
-Kung wala sa range ang kasalukuyang index o walang laman ang entry na tinutukoy nito, mananatili ang dating destinasyon sa frame na iyon at titigil din sa pag-usad ang index sa patrol mode. Tiyaking walang bakanteng slot sa alinmang listahan.
+Kung lampas sa dulo ng listahan ang kasalukuyang index o walang laman ang entry na tinutukoy nito, hindi nababago ang destinasyon sa frame na iyon, at sa patrol mode ay hindi na umuusad ang index. Naglalabas ng error ang component sa bawat frame kapag negatibo ang index. Tiyaking walang bakanteng slot sa dalawang listahan at laging `0` o mas mataas ang mga index.
+
+Walang sini-sync sa network ang Nav Controller. Ginagalaw ng bawat client ang sarili nitong kopya ng agent nang magkakahiwalay. Para sundan ng mga ito ang parehong ruta, ibigay sa bawat client ang parehong pagbabago sa index, halimbawa mula sa parameter ng animator na naka-sync sa network.
+
+Kailangan ng agent ng NavMesh na malalakaran, at sa world lang maaaring manggaling iyon. Tinatanggal sa mga prop ang NavMesh Surface, NavMesh Modifier, NavMesh Modifier Volume at NavMesh Link, at hindi maaaring magdagdag ng NavMesh data ang mga script ng prop. Kaya sa prop, gumagana lamang ang Nav Controller sa mga world na may NavMesh sa pinaglagyan ng prop. Hindi makagagalaw ang agent sa ibang lugar.
 
 ## Mga kaugnay na pahina [#related]
 
-Tingnan din ang [CVR Movement Driver](cvr-movement-driver) at [CVR Parameter Stream](cvr-parameter-stream).
-
-## Pinagmulan [#source]
-
-`ABI.CCK.Components.CVRNavController` sa `Assembly-CSharp.dll`.
+Tingnan ang [CVR Movement Driver](cvr-movement-driver) at [CVR Parameter Stream](cvr-parameter-stream).

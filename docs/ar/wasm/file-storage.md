@@ -1,163 +1,237 @@
 ---
 title: تخزين الملفات
-description: حفظ ملفات عوالم CVR بين الجلسات، وصيغة تخزينها على القرص، وحصّة التخزين التي يوافق عليها المستخدم، ومشكلات النسخة الحالية من اللعبة.
+description: حفظ بيانات النصوص البرمجية للعوالم بين الزيارات، وواجهة التخزين البرمجية وحصّته وما يحدث عند امتلائها، وقواعد أسماء الملفات، ومشكلات النسخة الحالية من اللعبة، وموقع الملفات لأغراض الاختبار.
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "e0f2cca18d79"
+sourceHash: "7033cfb34f2f"
 ---
 
-حفظ البيانات بين الجلسات ميزة مخصّصة للنصوص البرمجية في العوالم، ولا تتوفّر للعناصر القابلة للاستدعاء أو الأفاتارات. تحفظ اللعبة ملفات كل عالم في `ChilloutVR/WorldData/{worldId}/LocalStorage/` ضمن مجلد بيانات التطبيقات المحلية، وتموّه محتوى كل ملف بعملية XOR باستخدام مفتاح عشوائي طوله 128 بايت. يشير النص البرمجي إلى الملف باسمه، وتستخدم اللعبة قيمة تجزئة الاسم لحفظه على القرص، فيعمل التخزين عمليًا كمخزن مفاتيح وقيم. وتحدّد أذونات العالم حصّة التخزين، وهي 4 MB ما لم يتضمّن طلب الإذن حصّة أكبر.
+تتيح واجهة `FileStorage` للنص البرمجي في العالم حفظ ملفات على حاسوب اللاعب وقراءتها مجددًا عند زيارته في وقت لاحق، لحفظ تقدّم اللعب أو الإعدادات أو أعلى النتائج. تقتصر هذه الميزة على النصوص البرمجية للعوالم، وتتطلّب موافقة اللاعب والتقيّد بحصّة التخزين التي اختارها. تبقى الملفات على جهاز كل لاعب، فلكل لاعب نسخته الخاصة ولا تُشارك الملفات أو تُزامن. ويمكن إرسال البيانات اللازمة للاعبين الآخرين عبر [الاتصال بالشبكة](networking.md).
 
-## المتطلبات [#prerequisites]
+## متطلبات الاستخدام
 
-يقتصر استخدام هذه الواجهة على النصوص البرمجية في العوالم، إذ لا تتوفّر دوال `FileStorage` إلا في أداة ربط العوالم. وفي العناصر القابلة للاستدعاء والأفاتارات، لا تتوفّر سوى تنفيذات صورية تعيد قيمًا افتراضية دون إجراء أي عملية.
+يجب أن يكون النص البرمجي تابعًا لعالم. في العناصر القابلة للاستدعاء والأفاتارات، تُصرّف جميع استدعاءات `FileStorage` ولكنها تمرّ بلا أثر. تعيد `FileExists` القيمة `false`، وتعيد `ReadFile` ملفًا فارغًا، وتعيد `GetFiles` مصفوفة فارغة، وتعيد استدعاءات الحجم القيمة 0، وتُهمل عمليات الكتابة، وكل ذلك دون طرح استثناء.
 
-يتطلّب استخدام الواجهة أن يمنح المستخدم العالم إذن `FileStorageApiAllowed`. وإلى أن يمنحه، يطرح كل استدعاء الاستثناء `WasmAccessDeniedException` مصحوبًا بالرسالة "File Storage API is currently not permitted." وترد تفاصيل الإذن في صفحة [أذونات العالم](world-permissions.md). كذلك يجب أن تبقى جميع البيانات المكتوبة ضمن حصّة `FileStorageStorageLimit` التي وافق عليها المستخدم.
+يجب أيضًا أن يكون اللاعب قد سمح بتخزين الملفات. وحتى يمنح الإذن، يطرح كل استدعاء باستثناء `GetTotalCapacity()` استثناءً برسالة تبدأ بالنص `File Storage API is currently not permitted.` يُطلب الإذن عبر `WorldPermissions.Request` ويبدأ استخدام التخزين عندما يفيد الحدث `OnWorldPermissionsChanged` بمنح إذن `FileStorageApiAllowed`، وتشرح صفحة [أذونات العالم](world-permissions.md) نافذة طلب الإذن والموافقة الجزئية وطريقة الاختبار.
 
-يتطلّب إنشاء ملف في النسخة الحالية من اللعبة إذن `FileStorageReadRawFiles` أيضًا، فمن دونه لا يعثر البحث باسم الملف الجديد على نتيجة، ويطرح أول استدعاء لدالة `WriteFile` بذلك الاسم الاستثناء `ArgumentNullException`. يوضّح قسم [الاختلافات في النسخة الحالية من اللعبة](#differences-in-the-current-game-build) تفاصيل هذا السلوك.
+في النسخة الحالية من اللعبة، يلزم طلب إذن `FileStorageReadRawFiles` أيضًا. فمن دونه يتعذّر إنشاء ملف جديد، ويطرح أول استدعاء لدالة `WriteFile` باسم جديد الاستثناء `ArgumentNullException`. وتكفي الموافقة على `FileStorageApiAllowed` لقراءة الملفات الموجودة والكتابة فوقها. ترد التفاصيل في قسم [الاختلافات في النسخة الحالية من اللعبة](#differences-in-the-current-game-build).
 
-## طلب الإذن [#permission-request]
+## الواجهة البرمجية
 
-في التنفيذ الصوري الحالي في CCK، يمرّر الصنف المغلّف `WasmScripting.FileStorage` كل استدعاء مباشرةً إلى `FileStorageManager`. ولأن الصنف لا يوفّر الدالتين المساعدتين `CanUseFileStorage` و`RequestUseFileStorage`، يستدعي النص البرمجي `WorldPermissions.Request` مباشرةً، ويضمّن في الطلب إذن قراءة الملفات الخام ليتمكّن من إنشاء ملفات جديدة في النسخة الحالية من اللعبة.
+جميع الأعضاء متاحة على مستوى النوع `WasmScripting.FileStorage`. أسماء الملفات سلاسل نصية ومحتوياتها بايتات، ويحدّد النص البرمجي صيغة البيانات.
 
-```csharp
-var granted = WorldPermissions.CurrentPermissions;
-if (!granted.FileStorageApiAllowed || !granted.FileStorageReadRawFiles)
-{
-    WorldPermissions.Request(new WorldPermissions
-    {
-        FileStorageApiAllowed = true,
-        FileStorageReadRawFiles = true,
-        FileStorageStorageLimit = 4_194_304,
-    });
-    return;
-}
+| العضو | وظيفته في النسخة الحالية من اللعبة |
+| --- | --- |
+| `CVRFile ReadFile(string fileName)` | يقرأ الملف كاملًا. يطرح استثناءً إذا لم يوجد ملف بهذا الاسم، لذا يلزم استدعاء `FileExists` أولًا. |
+| `CVRFile ReadFile(string fileName, int offset, int length)` | يقرأ `length` بايت بدءًا من `offset`. يعيد ملفًا فارغًا إذا تجاوز النطاق نهاية الملف، وكذلك إذا كانت `length` تساوي 0 وكانت `offset` أكبر من 0. |
+| `void WriteFile(string fileName, Span<byte> bytes)` | يستبدل محتوى الملف بـ `bytes`، أو ينشئه. |
+| `void WriteFile(string fileName, Span<byte> bytes, int offset)` | مخصّص للكتابة عند إزاحة معيّنة. إذا كانت `offset` تساوي 0، يكتب فوق بداية الملف ويُبقي بقية محتواه. وإذا كانت `offset` أكبر من 0، يُلحق `bytes` بنهاية الملف. يطرح استثناءً إذا لم يوجد ملف بهذا الاسم بعد. |
+| `void DeleteFile(string fileName)` | مخصّص لحذف الملف. إذا كان الملف محفوظًا بواسطة النص البرمجي، تطرح النسخة الحالية من اللعبة الاستثناء `IOException` ("The process cannot access the file ... because it is being used by another process"، لأن اللعبة لا تزال تحتفظ بالملف مفتوحًا بعد البحث عنه بالاسم) ويبقى الملف. وعند منح إذن Read User Files، تحذف الدالة الملف الذي وضعه اللاعب في المجلد. |
+| `void RenameFile(string oldFileName, string newFileName)` | لا أثر له إذا لم يوجد ملف بالاسم القديم. يطرح الاستثناء `IOException` بالرسالة "Target file already exists." إذا كان الاسم الجديد مستخدمًا. وفي حالة الملفات المحفوظة، يكتب نسخة بالاسم الجديد (وهذا يتطلّب إذن Read User Files في هذه النسخة)، ثم يطرح الاستثناء `IOException` أثناء حذف الملف القديم، فيبقى الملفان. |
+| `bool FileExists(string fileName)` | يعيد `false` بدلًا من طرح استثناء عند عدم وجود ملف بالاسم، لذا يُستدعى قبل `ReadFile` أو `GetFileSize` أو `DeleteFile`. أمّا الأسماء التي ترفضها [قواعد أسماء الملفات](#file-names) (التي تنتهي بـ `.wasmdata` أو لا يبقى منها شيء بعد إزالة المحارف)، فلا تزال تسبّب طرح استثناء. |
+| `string[] GetFiles()` | أسماء جميع الملفات المحفوظة، بالإضافة إلى كل ملف وضعه اللاعب في المجلد. |
+| `int GetFileSize(string fileName)` | حجم الملف على القرص، أي حجم البيانات وترويسة من 129 بايت والاسم. |
+| `long GetTotalSize()` | عدد البايتات التي يشغلها العالم وفق طريقة احتساب الحصّة نفسها. يطرح الاستثناء `DirectoryNotFoundException` حتى ينشئ استدعاء آخر مجلد العالم، ويكفي أي استدعاء لدالة `FileExists` لإنشائه. |
+| `long GetTotalCapacity()` | حصّة التخزين بالبايت. يعمل دون الإذن ويعيد 0 إذا لم يسبق للاعب الإجابة عن طلب الإذن لهذا العالم. |
 
-byte[] save = FileStorage.FileExists("save.dat")
-    ? FileStorage.ReadFile("save.dat").Bytes
-    : null; // no save yet, start from the initial state
-```
+للنوع `CVRFile` عضوان هما `Bytes` و`int Length`. في اللعبة، يمثّل `Bytes` نطاقًا من نوع `Span<byte>` يشير إلى ذاكرة تابعة لكائن `CVRFile` وتُحرّر عند جمع ذلك الكائن بواسطة جامع البيانات المهملة، لذا يلزم نسخ البيانات عبر `file.Bytes.ToArray()` عند الحاجة إليها بعد القراءة الفورية. وتعرّف نسخة CCK التي يصرّف Unity النصوص البرمجية وفقها العضو `Bytes` بالنوع `byte[]`، لذا تتيح إضافة `using System.Linq;` تصريف السطر السابق في الحالتين.
 
-يتابع النص البرمجي عمله بعد موافقة المستخدم بمعالجة الحدث `OnWorldPermissionsChanged`. وقد يمنح المستخدم إذن التخزين ويرفض قراءة الملفات الخام، لذا يتحقّق معالج الحدث من منح الإذنين.
+أنواع الاستثناءات المذكورة في هذه الصفحة هي التي تظهر في سجل اللعبة. يلتقطها النص البرمجي بالنوع `Exception`، وتعيد `e.GetBaseException().Message` رسالة اللعبة (تشرح صفحة [أخطاء المصرّف وتنقيح الأخطاء](errors-and-debugging.md#exceptions-in-your-script) السبب)، لذا تُحاط شيفرة التخزين بـ `try`/`catch`.
 
-```csharp
-void OnWorldPermissionsChanged()
-{
-    var granted = WorldPermissions.CurrentPermissions;
-    if (granted.FileStorageApiAllowed && granted.FileStorageReadRawFiles) LoadFromDisk();
-}
-```
+## حصّة التخزين
 
-## الواجهة البرمجية المتاحة [#api-surface]
+تحدّد الحصّة قيمة `FileStorageStorageLimit` التي حفظها اللاعب للعالم، وهي القيمة التي اختارها على شريط التمرير في نافذة الطلب، وتبلغ 4 MB إذا أبقى على القيمة الافتراضية للطلب، وتساوي 0 إذا لم يُجب قط. تعيد `GetTotalCapacity()` الحصّة وتعيد `GetTotalSize()` المقدار المستخدم منها.
 
-يعرّف الصنف `FileStorageBindings`، واسمه في CCK هو `WasmScripting.FileStorageBindings`، إحدى عشرة دالة مضيف ضمن وحدة الاستيراد `CVR`، وتقتصر إتاحة هذه الدوال على أداة ربط العوالم. وتتحقّق كل دالة من صلاحية الوصول باستخدام `(Any, Any, Any)` ثم تستدعي `FileStorageManager.CheckAPIAccess`.
+يُحتسب كل ملف محفوظ بحجمه على القرص، أي حجم البيانات زائد 129 بايت وطول الاسم. ويحتوي المجلد أيضًا على ملف `index.wasmdata`، تكتب فيه اللعبة تلقائيًا كلما عثر استدعاء على ملف موجود. لا تستخدمه اللعبة للعثور على الملفات، لكنه يُحتسب ضمن الحصّة أيضًا. ولا تُحتسب الملفات التي وضعها اللاعب بنفسه في المجلد.
 
-| واجهة الضيف البرمجية (`WasmScripting.FileStorage`) | استيراد من المضيف | ملاحظات |
+| الحدّ | ما يحدث |
+| --- | --- |
+| حصّة التخزين | إذا كانت الكتابة ستؤدّي إلى تجاوز الحصّة، يُطرح استثناء قبل كتابة أي شيء، ويبقى الملف القديم كما كان. تظهر الرسالة "The directory size limit was reach. Writing of files that crosses this limit is not allowed. Delete or overwrite files to write more". عند الكتابة فوق ملف، يُحتسب الفرق في الحجم فقط. ويشمل التحقّق البايتات المكتوبة دون ترويسة الملف الجديد، لذا قد يتجاوز حجم المجلد الحصّة بمقدار حجم ترويسة. |
+| 1000 ملف | إذا كان المجلد يحتوي بالفعل على 1000 ملف محفوظ، تطرح محاولة إنشاء ملف جديد استثناءً بالرسالة "The max file limit was reached. Creating more files are not allowed. Delete other files to create more". ويُحتسب ملف فهرس اللعبة ضمن الألف ملف. لا تستطيع `DeleteFile` حذف ملف محفوظ في النسخة الحالية من اللعبة، لذا يُفضّل إعادة استخدام الأسماء القائمة. |
+| تخفيض الحصّة | إذا خفّض اللاعب الحصّة إلى أقلّ من المساحة المستخدمة بالفعل، تبقى الملفات ويمكن قراءتها، لكن الكتابة لا تنجح إلا إذا كان المجموع بعدها ضمن الحصّة. وفي النسخة الحالية من اللعبة لا تستطيع `DeleteFile` حذف ملف محفوظ، لذا لا يمكن للنص البرمجي خفض المساحة المستخدمة إلا بالكتابة فوق ملف ببيانات أصغر، ويجب أن تكفي تلك الكتابة وحدها للعودة إلى حدود الحصّة (إذ يُحتسب الفرق في الحجم فقط). |
+
+لزيادة المساحة المتاحة، يمكن طلب الإذن مجددًا بقيمة أكبر لـ `FileStorageStorageLimit` (إحدى القيم المتاحة في شريط التمرير)، أو إرشاد اللاعب إلى صفحة Permissions الخاصة بالعالم في القائمة الرئيسية، حيث يمكنه زيادتها بنفسه.
+
+## أسماء الملفات
+
+يشير النص البرمجي إلى الملفات بأسمائها، وتحوّل اللعبة كل اسم إلى ملف على القرص يحمل اسم قيمة تجزئته. لذلك تكون مساحة التخزين مجموعة واحدة من الأسماء دون مجلدات فرعية، ويمكن التعبير عن تجميع الملفات في الاسم نفسه، مثل `slot1-progress.bin`.
+
+| القاعدة | الأثر |
+| --- | --- |
+| تُزال المحارف التي لا يسمح بها Windows في أسماء الملفات (`\ / : * ? " < > \|` ومحارف التحكّم)، وتُحذف المسافات في بداية الاسم ونهايته | يشير الاسمان `saves/slot1.bin` و`savesslot1.bin` إلى الملف نفسه. وإذا لم يبق شيء من الاسم، يُطرح الاستثناء `ArgumentException` بالرسالة "Given file name is not valid". |
+| تُرفض الأسماء التي تنتهي بـ `.wasmdata` | تطرح الاستثناء `UnauthorizedAccessException` بالرسالة "Accessing raw contents of internal files is not allowed." |
+| الاقتصار على محارف ASCII | يُحفظ الاسم الذي يحتوي على محارف أخرى، لكن يتعذّر العثور عليه مجددًا في النسخة الحالية من اللعبة. تعيد `FileExists` القيمة `false`، ويظلّ الملف محسوبًا ضمن الحصّة، وتعيد `GetFiles` اسمًا مشوّهًا له. |
+| اقتصار الأسماء على 100 محرف أو أقلّ | تُقتطع الأسماء الأطول إلى 101 محرف، وبمجرد وجود ملف اسمه مكوّن من 101 محرف، تطرح `GetFiles` استثناءً. |
+| الأسماء حسّاسة لحالة الأحرف | `Save.bin` و`save.bin` ملفان مختلفان. |
+
+## قراءة ملفات اللاعب الخاصة
+
+عند منح إذن `FileStorageReadRawFiles` (Read User Files في نافذة الطلب)، تعثر `ReadFile` أيضًا على الملفات التي نسخها اللاعب إلى مجلد `LocalStorage` الخاص بالعالم باستخدام أسماء تلك الملفات، وتعيدها كما هي على القرص. ولا تُحتسب ضمن الحصّة. وبهذه الطريقة يمكن للعالم تحميل محتوى يوفّره اللاعب، مثل ملفات ROM الخاصة بمحاكٍ. وللملف المحفوظ الأولوية إذا طابق اسمه اسم ملف اللاعب.
+
+تُدرج `GetFiles` ملفات اللاعب سواء سمح بقراءة ملفاته أم لا، إذ لا يلزم إذن Read User Files إلا لقراءتها. وتفيد نافذة طلب الإذن بأن العوالم لا تستطيع تعديل هذه الملفات، لكن في النسخة الحالية من اللعبة، تحذف `DeleteFile` ملف اللاعب إذا استُدعيت باسمه مع منح إذن Read User Files، لذا ينبغي ترك تلك الملفات كما هي. تحفظ `RenameFile` نسخة من ملف اللاعب بالاسم الجديد ثم تطرح استثناءً وتترك ملف اللاعب في مكانه. وينشئ استدعاء `WriteFile` بالاسم نفسه ملفًا محفوظًا يحجب ملف اللاعب من ذلك الحين.
+
+## الاختلافات في النسخة الحالية من اللعبة
+
+شيفرة التخزين في نسخة اللعبة 27800895 على فرع public-scripting أقدم من النسخة المضمّنة في CCK 4.0.3-Preview.2-WASM، ويشغّل وضع الاختبار في محرّر Unity نسخة CCK. وقد ينجح النص البرمجي في الحفظ داخل المحرّر ثم يفشل في اللعبة، لذا تُكتب النصوص وفق السلوك الموضّح في عمود اللعبة.
+
+| الاستدعاء | النسخة الحالية من اللعبة | CCK 4.0.3-Preview.2-WASM في المحرّر |
 | --- | --- | --- |
-| `CVRFile ReadFile(string name)` | `FileStorage_fn_ReadFile_1` | يقرأ الملف كاملًا، ويخصّص المضيف مساحة للنتيجة في ذاكرة الضيف |
-| `CVRFile ReadFile(string name, int offset, int length)` | `FileStorage_fn_ReadFile_2` | يقرأ نطاقًا من الملف، ويعيد نتيجة فارغة إذا تجاوز النطاق نهايته |
-| `void WriteFile(string name, Span<byte> bytes)` | `FileStorage_fn_WriteFile_1` | يستبدل الملف مع مراعاة حصّة التخزين |
-| `void WriteFile(string name, Span<byte> bytes, int offset)` | `FileStorage_fn_WriteFile_2` | صُمّم للكتابة عند إزاحة محدّدة، لكنه يُلحق البيانات بنهاية الملف في البنية الحالية للعبة (انظر أدناه) |
-| `void DeleteFile(string name)` | `FileStorage_fn_DeleteFile_1` | |
-| `void RenameFile(string oldName, string newName)` | `FileStorage_fn_RenameFile_1` | يغيّر الاسم داخل العالم نفسه، ويرمي `IOException` إذا كان الاسم الجديد مستخدمًا |
-| `bool FileExists(string name)` | `FileStorage_fn_FileExists_1` | |
-| `string[] GetFiles()` | `FileStorage_fn_GetFiles_1` | يعيد جميع الأسماء |
-| `int GetFileSize(string name)` | `FileStorage_fn_GetFileSize_1` | يعيد الحجم على القرص بالبايت، بما في ذلك الترويسة، في البنية الحالية للعبة |
-| `long GetTotalSize()` | `FileStorage_fn_GetTotalSize_1` | يعيد عدد البايتات التي يشغلها هذا العالم |
-| `long GetTotalCapacity()` | `FileStorage_fn_GetTotalCapacity_1` | يعيد حصّة التخزين الحالية |
-
-تعبر أسماء الملفات بين البيئة الضيفة والمضيف بترميز UTF-8، وتقرأها الدالة `WasmBindingUtils.ReadString`.
-
-## صيغة التخزين على القرص [#on-disk-layout]
-
-```text
-<LocalApplicationData>/ChilloutVR/WorldData/{worldId}/
-  WasmPermissions.json       permission decisions (see World Permissions)
-  LocalStorage/
-    index.wasmdata           hash to original-name map
-    {hash}.wasmdata          one committed file per entry
-```
-
-يستخدم `FileStorageManager` البنية الآتية عند كتابة كل ملف بامتداد `.wasmdata`.
-
-```text
-[ 1 byte      ] filename length (N), limit 100 chars
-[ N bytes     ] UTF-8 filename
-[ 128 bytes   ] random XOR key (one per file)
-[ remaining   ] data XOR-masked with the 128-byte key (repeating)
-```
-
-تكتب اللعبة البيانات أولًا في الملف المؤقّت `{hash}.part.wasmdata`، ثم تحذف الملف القديم `{hash}.wasmdata` وتنقل الملف المؤقّت إلى مكانه. وتستبدل الملف حتى إذا طرحت عملية الكتابة استثناءً قبل اكتمالها، لذا قد يخلّف فشل الكتابة ملفًا ناقصًا.
-
-تحتسب اللعبة ملف الفهرس `index.wasmdata` ضمن حصّة التخزين والحدّ الأقصى البالغ 1000 ملف، شأنه شأن أي ملف آخر بامتداد `.wasmdata`. وفي النسخة الحالية من اللعبة، لا ينجح البحث في الفهرس أبدًا، فالعثور على سجلّ مطابق ينهي البحث من دون العثور على الملف نفسه، فتنتقل اللعبة إلى فحص المجلد. فإذا عثرت اللعبة على الملف أثناء الفحص، كتبت في الفهرس سجلًا آخر حجمه (32 + طول الاسم) × 2 + 2 بايت، بدءًا من الموضع الذي توقّفت عنده القراءة. يقع هذا الموضع عند نهاية الفهرس إذا كان الفهرس صغيرًا، فيزداد حجمه، لكن السجلّ الجديد قد يُكتب فوق بايتات موجودة إذا تجاوز حجم الفهرس سعة مخزن القراءة أو توقّف البحث عند سجلّ مطابق قبل النهاية. وسواء نما الفهرس أم استُبدلت أجزاء منه، يتعذّر الاعتماد عليه للعثور على الملفات، ويُحتسب حجمه كاملًا ضمن حصّة التخزين.
-
-## الوصول إلى الملفات بأسمائها [#addressing]
-
-يتعامل النص البرمجي مع الملفات بأسماء مثل `"player_stats.bin"` أو `"session/last-run.json"`، بينما يقابل كل اسم على القرص قيمة تجزئة واحدة. لذلك لا يؤدّي وجود شرطة مائلة في الاسم إلى إنشاء مجلد فرعي، وتندرج الملفات جميعها في نطاق أسماء واحد بلا تفرّعات، ويمكن التعبير عن أي تجميع للملفات في الأسماء نفسها.
-
-## حصّة التخزين [#quota]
-
-حصّة التخزين الافتراضية في الطلب هي 4 MB (`FileStorageStorageLimit = 4194304` في `WorldPermissions` وفي التنفيذ الصوري في CCK)، وتبقى حصّة العالم 0 ما لم يُطبّق طلب إذن لذلك العالم. ويمكن للمستخدم تعديلها عند ظهور طلب الإذن لأول مرة أو لاحقًا من واجهة CVR، التي تتيح 46 قيمة تتراوح بين 1 KB و16 GB.
-
-إذا كانت الكتابة سترفع قيمة `sum(file sizes) + bufferSize` فوق `_maxSizeLimit`، فإن الدالة `FileStorageManager.CheckCanWrite` ترفض العملية بعد فحص محتويات المجلد، فيُطرح استثناء. ويُطرح استثناء أيضًا عند محاولة إنشاء ملف جديد بامتداد `.wasmdata` إذا كان المجلد يضمّ بالفعل 1000 ملف بهذا الامتداد (`MaxFileLimit = 1000`). وتعيد `GetTotalCapacity()` حصّة التخزين الحالية، بينما تعيد `GetTotalSize()` المساحة المستخدمة منها، بما فيها الترويسات والفهرس.
-
-## الملفات الخام [#raw-files]
-
-يتيح الإذن الإضافي `FileStorageReadRawFiles` للعالم قراءة الملفات الخام التي يضعها المستخدم في المجلد دون احتسابها ضمن الحصّة، وهي ملفات لم يكتبها النص البرمجي. وهذا الإذن مخصّص لحزم المحتوى الكبيرة التي يضعها المستخدم في المجلد عمدًا كي تُقرأ فقط، فيما تظلّ عمليات الكتابة خاضعة لحصّة التخزين.
-
-في النسخة الحالية من اللعبة، تُدرج الدالة `GetFiles` جميع ملفات `LocalStorage/` التي لا تنتهي أسماؤها بالامتداد `.wasmdata` سواء مُنح الإذن أم لا، لكن قراءة أيّ منها باسمه تتطلّب الإذن. وتصنّف اللعبة هذه الملفات على أنها ملفات المستخدم وفق المؤشّر `IsUserFile`، فلا تطبّق عليها XOR ولا تحتسبها ضمن حصّة التخزين. وإذا استُدعيت `DeleteFile` أو `RenameFile` على أحدها، حذفت اللعبة ملف المستخدم أو نقلته.
-
-## الاختلافات في النسخة الحالية من اللعبة [#differences-in-the-current-game-build]
-
-لا تزال اللعبة على فرع public-scripting بتاريخ 2026-12-08 (معرّف النسخة 27217775، الإصدار المستقر 2026.4.0 الذي يدعم البرمجة النصية) تستخدم إصدارًا من `FileStorageManager` أقدم من الإصدار المضمّن في CCK 4.0.3-Preview.2-WASM. ولأن وضع الاختبار في المحرّر يشغّل إصدار CCK، فقد ينجح الحفظ في Play Mode ويفشل في اللعبة، لذا تُكتب النصوص البرمجية وفق السلوك الموضّح في عمود اللعبة.
-
-| الاستدعاء | البنية الحالية للعبة | CCK 4.0.3-Preview.2-WASM في المحرّر |
-| --- | --- | --- |
-| `WriteFile(name, bytes)` أو `RenameFile` باسم لا يقابله ملف | يرمي `ArgumentNullException` ما لم يُمنح إذن `FileStorageReadRawFiles` | ينشئ الملف |
-| `WriteFile(name, bytes, offset)` باسم لا يقابله ملف | يرمي استثناءً سواء مُنح إذن قراءة الملفات الخام أم لا (`ArgumentNullException` أو `FileNotFoundException`) | ينشئ الملف |
-| `ReadFile(name)` أو `GetFileSize(name)` لاسم لا يقابله ملف | يرمي استثناءً (`ArgumentNullException` دون إذن قراءة الملفات الخام، و`FileNotFoundException` عند منحه) | يعيد ملفًا فارغًا أو `0` |
-| `DeleteFile(name)` لاسم لا يقابله ملف | يرمي `ArgumentNullException` ما لم يُمنح إذن قراءة الملفات الخام | لا يفعل شيئًا |
-| `WriteFile(name, bytes, offset)` عندما تكون `offset` أكبر من 0 | يُبقي المحتوى القديم كاملًا ويُلحق به `bytes` مهما كانت الإزاحة | ينسخ أول `offset` بايت (ويملأ ما بعد نهاية الملف بأصفار)، ثم يكتب `bytes` ويُبقي ما تبقّى من المحتوى القديم |
+| `WriteFile(name, bytes)` أو `RenameFile` باسم لا يقابله ملف | يطرح الاستثناء `ArgumentNullException` ما لم يُمنح إذن `FileStorageReadRawFiles` | ينشئ الملف |
+| `WriteFile(name, bytes, offset)` باسم لا يقابله ملف | يطرح استثناءً سواء مُنح إذن قراءة الملفات الخام أم لا (`ArgumentNullException` أو `FileNotFoundException`) | ينشئ الملف |
+| `ReadFile(name)` أو `GetFileSize(name)` باسم لا يقابله ملف | يطرح استثناءً (`ArgumentNullException` دون إذن قراءة الملفات الخام، و`FileNotFoundException` عند منحه) | يعيد ملفًا فارغًا أو `0` |
+| `DeleteFile(name)` باسم لا يقابله ملف | يطرح الاستثناء `ArgumentNullException` ما لم يُمنح إذن قراءة الملفات الخام | لا أثر له |
+| `DeleteFile` على ملف محفوظ | يطرح الاستثناء `IOException` ويبقى الملف | يحذفه |
+| `RenameFile` على ملف محفوظ | يكتب الملف بالاسم الجديد، ثم يطرح الاستثناء `IOException` ويبقى الملفان | يغيّر اسمه |
+| `WriteFile(name, bytes, offset)` عندما تكون `offset` أكبر من 0 | يُبقي المحتوى القديم كاملًا ويُلحق به `bytes` مهما كانت الإزاحة | ينسخ أول `offset` بايت (ويملأ ما بعد نهاية الملف بأصفار)، ثم يكتب `bytes` ويُبقي بقية المحتوى القديم |
 | `ReadFile(name, offset, 0)` عندما تكون `offset` أكبر من 0 | يعيد ملفًا فارغًا | يقرأ من `offset` إلى نهاية الملف |
-| `GetFileSize(name)` | الحجم على القرص، وفيه 129 بايت للترويسة بالإضافة إلى طول الاسم | طول البيانات وحدها |
-| `GetFiles()` | يعرض أيضًا كل ملف لا ينتهي اسمه بـ `.wasmdata`، سواء مُنح إذن قراءة الملفات الخام أم لا | يعرض ملفات المستخدم عند منح إذن قراءتها فقط |
-| `GetTotalSize()` قبل أن ينشئ أي استدعاء آخر مجلد `LocalStorage/` | يرمي `DirectoryNotFoundException` | يعيد `0` |
-| `DeleteFile` أو `RenameFile` على ملف خام للمستخدم | يحذف الملف أو ينقله | يرمي `UnauthorizedAccessException` |
-| قيمة سالبة لـ `offset` أو `length` | لا يتحقّق منها | يرمي `ArgumentOutOfRangeException` |
-| أسماء تتضمّن محارف من خارج ASCII | تُحفَظ، لكن يتعذّر العثور عليها لاحقًا لأن الترويسة تخزّن عدد المحارف بينما يقارنه البحث بعدد بايتات UTF-8 | تعمل |
-| `index.wasmdata` | لا يُستخدم للعثور على ملف، لكن الاستدعاءات التي تعثر على ملف موجود تكتب فيه، لذلك قد يكبر أو تُستبدل بعض سجلاته | لا يُستخدم |
+| `GetFileSize(name)` | الحجم على القرص، بما فيه ترويسة من 129 بايت وطول الاسم | طول البيانات وحدها |
+| `GetFiles()` | يدرج أيضًا كل ملف وضعه اللاعب في المجلد، سواء مُنح إذن قراءة الملفات الخام أم لا | يدرج ملفات اللاعب فقط عند منح إذن قراءة الملفات الخام |
+| `GetTotalSize()` قبل أن ينشئ أي استدعاء آخر المجلد | يطرح الاستثناء `DirectoryNotFoundException` | يعيد `0` |
+| `DeleteFile` على ملف للاعب | يحذفه | يطرح الاستثناء `UnauthorizedAccessException` |
+| `RenameFile` على ملف للاعب | يحفظ نسخة بالاسم الجديد، ثم يطرح الاستثناء `IOException` ويبقى ملف اللاعب | يطرح الاستثناء `UnauthorizedAccessException` |
+| قيمة سالبة لـ `offset` أو `length` | لا يجري التحقّق منها | يطرح الاستثناء `ArgumentOutOfRangeException` |
+| أسماء تحتوي على محارف من خارج ASCII | تُحفظ لكن يتعذّر العثور عليها مجددًا | تعمل |
+| `index.wasmdata` | لا يُستخدم للعثور على الملفات، لكن الاستدعاءات التي تعثر على ملف موجود تكتب فيه، ويُحتسب ضمن الحصّة | لا يُستخدم |
 
-إلى أن تتضمّن اللعبة الشيفرة الأحدث، يطلب النص البرمجي إذن `FileStorageReadRawFiles` مع `FileStorageApiAllowed`، ويقتصر في تسمية الملفات على محارف ASCII. ويسبق استدعاء `FileExists` أي استدعاء لدوال `ReadFile` أو `GetFileSize` أو `DeleteFile`، ويكفي استدعاء `FileExists` مرة واحدة لإنشاء المجلد الذي تحتاج إليه `GetTotalSize`. وقبل إنشاء أي ملف، يتحقّق النص من منح الإذنين. وعند تعديل ملف، يعيد النص كتابته كاملًا باستخدام `WriteFile(name, bytes)` عوضًا عن تعديل جزء منه عند إزاحة محدّدة. ولإلحاق البيانات، يُنشأ الملف أولًا باستخدام `WriteFile(name, bytes)`، ولا يُستدعى `WriteFile(name, bytes, GetFileSize(name))` إلا بعد وجوده، إذ تؤدّي أي إزاحة أكبر من 0 إلى إلحاق البيانات بنهاية الملف في النسخة الحالية من اللعبة.
+إلى أن تتضمّن اللعبة الشيفرة الأحدث، يُطلب إذن `FileStorageReadRawFiles` مع `FileStorageApiAllowed`، وتُستخدم أسماء ملفات قصيرة من محارف ASCII فقط، ويُستدعى `FileExists` قبل `ReadFile` أو `GetFileSize` أو `DeleteFile` (ويكفي استدعاء واحد لدالة `FileExists` أيضًا لإنشاء المجلد الذي تحتاج إليه `GetTotalSize`). وقبل إنشاء ملف، يجري التحقّق من مؤشّرَي الحالة. وتُعاد كتابة الملف كاملًا عبر `WriteFile(name, bytes)` بدلًا من تعديل جزء منه عند إزاحة معيّنة. ولإلحاق البيانات، يُنشأ الملف باستخدام `WriteFile(name, bytes)` ثم يُستخدم `WriteFile(name, bytes, GetFileSize(name))` بعد وجوده فقط، إذ تؤدّي كل إزاحة أكبر من 0 إلى إلحاق البيانات بنهاية الملف في نسخة اللعبة الحالية.
 
-## ذرّية الكتابة [#atomicity]
+## الحفظ الآمن
 
-تستخدم اللعبة ملفًا مؤقّتًا عند كتابة الملف كاملًا، لكنها في النسخة الحالية تحذف الملف القديم قبل نقل المؤقّت إلى مكانه، وتنقله حتى إذا فشلت الكتابة. وإذا كان فقدان ملف الحفظ سيشكّل مشكلة، فيمكن الاحتفاظ بنسخة ثانية أو تخصيص بايت في البيانات لتحديد إصدارها. ولا تتمتّع الكتابة الجزئية بضمان الذرّية أيضًا.
+عند كتابة ملف كامل، تُكتب البيانات في ملف مؤقّت يحلّ محلّ الملف القديم. وفي النسخة الحالية من اللعبة، يُحذف الملف القديم أولًا ويُستبدل حتى إذا فشلت الكتابة قبل اكتمالها (عند امتلاء القرص مثلًا)، ولذلك قد تخلّف الكتابة الفاشلة ملفًا ناقصًا. أمّا فشل التحقّق من الحصّة فلا يؤثر على الملفات، إذ يُطرح الاستثناء قبل المساس بأي شيء. وإذا كان فقدان بيانات الحفظ سيشكّل مشكلة، يمكن الاحتفاظ بنسختين والكتابة فيهما بالتناوب كما في المثال أدناه، وإدراج رقم إصدار في البيانات للتعرّف على الملفات التالفة أو القديمة.
 
-## الأمان [#security]
+تموّه اللعبة كل ملف بمفتاح عشوائي محفوظ في الملف نفسه. وتصف نافذة طلب الإذن ذلك بالتشفير، لكنه لا يتجاوز إخفاء البيانات عند إلقاء نظرة عابرة عليها، إذ يمكن لأي لاعب قراءة ملفات حفظه أو تعديلها. لذا ينبغي تجنّب تخزين الأسرار والتحقّق من كل قيمة تُحمّل، إذ يمكن للاعب تغييرها.
 
-يقتصر أثر عملية XOR على تمويه البيانات، إذ يبقى المفتاح في موضع معلوم من الملف، فيستطيع كل من لديه وصول إلى نظام الملفات قراءة البيانات. لذا لا يوفّر هذا التخزين حماية تشفيرية، ويُستخدم لحفظ الحالة العادية دون بيانات الاعتماد أو رموز الوصول أو أي أسرار أخرى.
+## مثال
 
-ترتبط محتويات التخزين بمجلد `{worldId}`، وبذلك تكون لكل عالم حصّته الخاصة ونطاق أسماء مستقلّ.
+يحتفظ هذا النص البرمجي للعالم بخانتَي حفظ، ويكتب فيهما بالتناوب ويحمّل أحدث نسخة يمكن قراءتها دون مشكلات. ويمكن استدعاء `Save` من زر أو من شيفرة أخرى بعد حدوث تغيير.
 
-## صيغ البيانات الثنائية [#working-with-binary-data]
+```csharp
+using System;
+using System.Linq;
+using UnityEngine;
+using WasmScripting;
 
-تتألّف الملفات من بايتات بلا نوع محدّد، لذا يحدّد النص البرمجي صيغة تسلسل البيانات.
+// World script. Keeps two save slots and writes them in turn, so a write that fails
+// partway can only damage the older copy. Loads the newest slot that reads back cleanly.
+public partial class TwoSlotSave : WasmBehaviour
+{
+    const uint Magic = 0x31564153; // "SAV1"
+    static readonly string[] Slots = { "save-a.bin", "save-b.bin" };
 
-| البيانات | الصيغة |
-|------|--------|
-| حالة صغيرة ومنظّمة | JSON (متاح عبر `System.Text.Json` في .NET). |
-| بيانات ثنائية بتنسيق ثابت | `BinaryWriter` / `BinaryReader` أو `MemoryMarshal.AsBytes`. |
-| مصفوفات من أنواع أولية | `MemoryMarshal.AsBytes` وحدها، لإعادة الاستخدام بسرعة. |
+    public int coins;
+    public int level = 1;
 
-## المصدر [#source]
+    uint sequence;  // goes up by one with every save
+    bool canRead;   // FileStorageApiAllowed
+    bool canCreate; // FileStorageReadRawFiles as well, needed to create files in this game build
+    bool loaded;
 
-| النوع | دوره |
-|------|------|
-| `FileStorageManager` | صيغة XOR على القرص، وفرض حصّة التخزين، وحدّ 1000 ملف، وحدّ 100 محرف لاسم الملف. |
-| `FileStorageBindings` | الربط بالمضيف (11 دالة). |
-| `CVRFile` | الغلاف الذي يحمل القيمة المعادة إلى الضيف (`byte[] Bytes` و`int Length`). |
-| `WasmScripting.FileStorage` | تعريف وسيط للضيف. |
+    void Start()
+    {
+        WorldPermissions.Request(new WorldPermissions
+        {
+            FileStorageApiAllowed = true,
+            FileStorageReadRawFiles = true,
+        });
+    }
 
-## صفحات ذات صلة [#related]
+    void OnWorldPermissionsChanged(WorldPermissions p)
+    {
+        try
+        {
+            canRead = p.FileStorageApiAllowed;
+            canCreate = canRead && p.FileStorageReadRawFiles;
+            if (canRead && !loaded)
+            {
+                loaded = true;
+                LoadNewest();
+            }
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("[Save] " + e.GetBaseException().Message);
+        }
+    }
 
-تشرح صفحة [أذونات العالم](world-permissions.md) مؤشّر الإذن ومنزلق ضبط حصّة التخزين، وتبيّن صفحة [الأذونات](permissions.md) سبب اقتصار الواجهة البرمجية على العوالم. ويجمع [مثال المفكّرة المزودة بتخزين الملفات](examples/05-file-storage-notepad.md) هذه الآليات في تطبيق واحد.
+    [ExternallyVisible]
+    public void Save()
+    {
+        if (!canRead) return;
+        string slot = Slots[(int)((sequence + 1) % 2)];
+        try
+        {
+            if (!canCreate && !FileStorage.FileExists(slot)) return;
+            using var w = new BufferWriter(16);
+            w.Write(Magic);
+            w.Write(sequence + 1);
+            w.Write(coins);
+            w.Write(level);
+            FileStorage.WriteFile(slot, w.Span);
+            sequence++;
+        }
+        catch (Exception e)
+        {
+            // The quota or the file limit was reached, or storage was just turned off.
+            Debug.LogWarning("[Save] could not save " + slot + ": " + e.GetBaseException().Message);
+        }
+    }
+
+    void LoadNewest()
+    {
+        bool found = false;
+        foreach (string slot in Slots)
+        {
+            if (!TryRead(slot, out uint seq, out int savedCoins, out int savedLevel)) continue;
+            if (found && seq <= sequence) continue;
+            found = true;
+            sequence = seq;
+            coins = savedCoins;
+            level = savedLevel;
+        }
+    }
+
+    static bool TryRead(string slot, out uint seq, out int coins, out int level)
+    {
+        seq = 0;
+        coins = 0;
+        level = 1;
+        try
+        {
+            if (!FileStorage.FileExists(slot)) return false;
+            // Copy the bytes out: in the game, CVRFile.Bytes points at memory the
+            // CVRFile frees later. (System.Linq makes this line compile in Unity too.)
+            byte[] data = FileStorage.ReadFile(slot).Bytes.ToArray();
+            var r = new BufferReader(data);
+            if (r.Remaining != 16) return false;
+            r.Read(out uint magic);
+            r.Read(out seq);
+            r.Read(out coins);
+            r.Read(out level);
+            // Players can edit or damage their files, so check every value.
+            return magic == Magic && coins >= 0 && level >= 1 && level <= 100;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[Save] could not read " + slot + ": " + e.GetBaseException().Message);
+            return false;
+        }
+    }
+}
+```
+
+توفّر [BufferWriter وBufferReader](api/buffer-reader-writer.md) طريقة مناسبة لحزم البيانات في بايتات كما في هذا المثال. ويحفظ مثال [مفكّرة تخزين الملفات](examples/05-file-storage-notepad.md) نصوصًا، وتتضمّن صفحة [أذونات العالم](world-permissions.md#complete-example) مثالًا لحفظ الإعدادات يظلّ يعمل عندما يرفض اللاعب إذن التخزين.
+
+## موقع الملفات
+
+لكل عالم مجلد خاص به، ولذلك تكون لكل عالم حصّته وأسماء ملفاته المستقلّة.
+
+| النظام | المجلد |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\ChilloutVR\WorldData\<world ID>\LocalStorage\` |
+| Linux مع Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/Local/ChilloutVR/WorldData/<world ID>/LocalStorage/` داخل مكتبة Steam التي تضمّ اللعبة |
+
+يفتح زر Open Storage Folder في صفحة أذونات العالم هذا المجلد. تحمل الملفات المحفوظة أسماء بصيغة `<hash>.wasmdata`، فلا يمكن تمييزها بأسمائها، بينما يحتفظ الملف الذي يضعه اللاعب في المجلد باسمه الأصلي. وتستخدم جلسة Build & Test معرّف عالم مستقلًا عن معرّف العالم المنشور. وللبدء ببيانات خالية أثناء الاختبار، يكفي مغادرة العالم وحذف مجلد `LocalStorage` ثم تحميل العالم مجددًا. ويمكن أيضًا حذف ملف `WasmPermissions.json` المجاور للمجلد لتظهر نافذة طلب الإذن من جديد.
+
+## صفحات ذات صلة
+
+تشرح صفحة [أذونات العالم](world-permissions.md) طلب إذن التخزين وحصّته، وتجمع صفحة [الحدود](limits.md) كل الحدود في موضع واحد، وتبيّن صفحة [الأذونات](permissions.md) ما يمكن للنص البرمجي الوصول إليه خارج التخزين.

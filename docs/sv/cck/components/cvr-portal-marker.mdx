@@ -1,26 +1,36 @@
 ---
 title: "CVR Portal Marker"
-description: "När världen med markören läses in öppnas en permanent portal till en annan värld som anges med GUID."
+description: "Placerar en permanent portal till en annan värld, vald med GUID, när världen läses in."
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
-sourceHash: "09df69ef6297"
+sourceHash: "ce3aa9dc5081"
 ---
 
-När en värld läses in öppnar spelet en permanent portal där komponenten CVR Portal Marker är placerad. Markören anger vilken värld portalen leder till med hjälp av målvärldens GUID.
+Placera en CVR Portal Marker i en värld och ange en annan världs GUID. För varje spelare som läser in världen skapas då en permanent portal till målvärlden vid markören. Komponenten kan användas för knutpunktsvärldar eller för att knyta samman egna världar.
 
 <Badge text="Tillåten i världar" variant="success" />
 
 ## Fält [#fields]
 
 | Namn | Typ | Beskrivning |
-|-----|-----|-------------|
-| `worldGUID` | `string` | Målvärldens GUID, som finns i världens [CVR Asset Info](cvr-asset-info). |
+|---|---|---|
+| `worldGUID` | `string` | Målvärldens GUID, som finns på världens [CVR Asset Info](cvr-asset-info). |
 
-## Beteende [#behaviour]
+För att underlätta placeringen visar redigeraren en magentafärgad kub i trådmodell vid markörens bas och en sfär i trådmodell en meter ovanför den, båda skalade efter markörens Transform. Portalen får markörens position och rotation och följer med när markören flyttas.
 
-Vid `Start` anropar spelet `CVRPortalManager.CreateWorldPortal` med markörens Transform och `worldGUID`. Portalen placeras då på markörens position, får dess rotation och använder standardvärdena för portaltyp och version.
+## Spelarens upplevelse [#what-players-see]
 
-För att underlätta placeringen visar redigeraren en magentafärgad kub i trådmodell vid markörens bas och en sfär i trådmodell en meter ovanför basen. Markörens Transform styr skalan på båda.
+Spelet skapar portalen på varje spelares egen klient när markören startar. Portalen är därför oberoende av andra spelare i instansen och upphör aldrig att gälla. Den räknas inte heller som en portal som en spelare placerat ut. Den visas och fungerar även om `allowPortals` är avstängt på världens [CVR World](cvr-world), eftersom inställningen bara hindrar spelarna från att placera ut egna portaler.
+
+Portalen hämtar information om målvärlden och visar dess panorama. Portaler längre bort än 20 m visas inte, och som mest visas de fem närmaste portalerna samtidigt, inklusive dem som spelare placerat ut. En spelare som står inom ungefär en meter från markören när portalen först ska visas får meddelandena "You are standing on an unactivated portal" och "Walk away to make it visible" på HUD. Placera därför markören på avstånd från spawnpunkter.
+
+| Spelarens åtgärd | Resultat |
+|---|---|
+| Gå fram till portalen och titta mot den (inom cirka 1,5 m) | HUD visar "Press J to enter the *world name* portal" i skrivbordsläge eller "Press Trigger to enter ..." i VR. |
+| Tryck på J eller på avtryckaren i VR | Spelet skapar en ny instans av målvärlden med de inställningar för sekretessnivå och region som spelaren valt för sin hemvärldsinstans och förflyttar spelaren dit. Varje spelare som går in får en egen ny instans, så spelarna kommer inte fram tillsammans. Om hemvärldsinstansens sekretessnivå är inställd på offline händer ingenting. |
+| Klicka på portalen med en meny öppen eller med den olåsta markören i skrivbordsläge, på högst 5 m avstånd | Världens informationssida öppnas. |
+
+Om portalen aldrig visar något, sök efter `[Portal] Failed to fetch portal details for <guid>` i spelloggen. Antingen är GUID felaktigt eller så kunde spelet inte hämta informationen om världen.
 
 ## Vidare läsning [#related]
 
-Komponentens typ är `ABI.CCK.Components.CVRPortalMarker` i `Assembly-CSharp.dll`. Sidorna [CVR Asset Info](cvr-asset-info) och [CVR World](cvr-world) beskriver närliggande komponenter. [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) är den äldre markören för avatarpodier.
+Se även [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) och [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), den äldre markören för avatarpodier.

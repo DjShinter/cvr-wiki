@@ -1,48 +1,58 @@
 ---
 title: "CVR Object Sync"
-description: "ワールド内のオブジェクトの位置と回転に加え、そのオブジェクトをつかんでいるプレイヤーや身に付けているプレイヤーの情報を、同じインスタンス内のクライアント間で同期します。"
+description: "ワールド内のオブジェクトの位置、回転、アクティブ状態、保持しているプレイヤーをインスタンス全体で同期します。"
 source: "ABI.CCK.Components.CVRObjectSync (Assembly-CSharp.dll)"
-sourceHash: "72949239d5ef"
+sourceHash: "f67893735b3c"
 ---
 
-ワールド内で [CVR Spawnable](cvr-spawnable) が付いていないオブジェクトの Transform をネットワークで同期するには、CVR Object Sync を追加します。そのオブジェクトをつかんだり身に付けたりできる場合は、どのプレイヤーが保持しているかも同期されます。
+プレイヤー同士で投げ合うボールや開閉できるふたなど、全員に同じ位置と状態で見えるようにしたいワールド内のオブジェクトには、CVR Object Sync を追加します。プロップやアバターでは読み込み時にゲームが除去するため使えません。プロップのルートは [CVR Spawnable](cvr-spawnable) が同期します。独立して動く子オブジェクトには、CVR Spawnable で[子の同期](cvr-spawnable#sub-syncs)を設定する必要があります。
 
 <Badge text="許可対象：ワールド" variant="success" />
 
 ## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
-|------|----|------|
-| `guid` | `string` | このオブジェクトのネットワーク ID です。コンポーネントを追加したときに `Reset` で生成され、Inspector ではネットワーク ID の欄に表示されます。ワールド内で重複しない値にしてください。 |
-| `syncOwner` | `string` | Inspector には表示されません。現在のゲーム側のクラスでは使われていません。 |
+|---|---|---|
+| `guid` | `string` | Inspector では Network ID と表示されます。コンポーネントを追加すると新しい ID が生成され、フィールド横の Create ボタンでも ID を生成し直せます。ワールド内の CVR Object Sync ごとに固有の ID が必要です。 |
 
-Inspector には、ネットワーク ID と、同期の対象がオブジェクトの位置と回転であることを示す説明のみが表示されます。
+Inspector には Network ID と、オブジェクトの位置と回転が同期されるという説明だけが表示されます。ゲーム内では、同じゲームオブジェクトに [CVR Shared Physics Controller](cvr-shared-physics-controller) がなければ自動的に追加されます。
 
-## 登録と同期処理 [#behaviour]
+ワールドのビルド時、CCK の検証で ID の未設定や重複が見つかると、それぞれ "Some networked components are missing Network IDs." または "Some networked components have conflicting Network IDs." という警告が表示されます。どちらの警告でも、新しい ID を生成して自動修正できます。警告が出たら修正します。Network ID が空の CVR Object Sync は同期されず、2 つのコンポーネントで ID が重複していると、先に動作を開始した方だけが同期されます。もう一方はローカルでのみ動作し、ログにも何も出力されません。
 
-ゲームは `Start` で、オブジェクトを同期するために次の処理を順に実行します。
+## 同期対象 [#what-is-synced]
 
-1. 同じゲームオブジェクトに [CVR Shared Physics Controller](cvr-shared-physics-controller) がなければ追加します。
-2. `SyncedObjectManager` にオブジェクトを登録します。`guid` が空の場合、この登録は省略します。
+同期の対象は、このコンポーネントを付けたゲームオブジェクトだけです。
 
-CVR Object Sync の同期レイアウトで対象となる Transform は、コンポーネントを付けたゲームオブジェクトのものに限られます。同じゲームオブジェクトに [CVR Pickup Object](cvr-pickup-object) または [CVR Attachment](cvr-attachment) があると、どのプレイヤーがそのオブジェクトをつかんでいるか、または身に付けているかを同期するスロットも追加されます。同期レイアウトを作成できなければ、ゲームは `<name> cannot be synced: <reason>` をログに記録し、そのオブジェクトの状態をほかのクライアントに同期しません。
+| 同期対象 | 詳細 |
+|---|---|
+| 位置と回転 | Transform のワールド座標系での位置と回転です。子オブジェクトは通常どおり一緒に移動しますが、子自体に加えた変更は同期されません。スケールも同期されません。 |
+| アクティブ状態 | ゲームオブジェクトが有効かどうか（`activeSelf`）です。1 つのクライアントで有効・無効を切り替えると、全員に反映されます。 |
+| 保持しているプレイヤー | 同じゲームオブジェクトに [CVR Pickup Object](cvr-pickup-object) または [CVR Attachment](cvr-attachment) がある場合に限ります。ほかのプレイヤーからも、保持しているプレイヤーの手や、取り付け先の身体の部位にオブジェクトがあるように見えます。 |
 
-オブジェクトは、破棄される際に登録を解除します。
+アクティブ状態も同期されるため、ローカル実行に設定した Interactable などで同期対象のゲームオブジェクト自体を切り替えても、全員に反映されます。ローカルでだけ切り替えたい場合は、親または子オブジェクトの状態を切り替えます。
 
-## 実行時のメンバー [#runtime-members]
+各クライアントでは、ゲームオブジェクトが初めてアクティブになったときにコンポーネントが動作を開始します。最初から非アクティブな CVR Object Sync は、そのクライアントで一度有効にするまで動作しません。
 
-| 名前 | 型 | 説明 |
-|------|----|------|
-| `SyncedByMe` | `bool` | ローカルクライアントが現在このオブジェクトを制御していれば真になります。 |
-| `SyncedBy` | `string` | 現在このオブジェクトを制御しているユーザーの ID です。該当するユーザーがいなければ空になります。値はゲームが設定します。 |
-| `tasks` | `List<CVRObjectSyncTask>` | ゲーム側で使う追加の同期タスクのリストです。CCK のコンポーネントはシリアライズしないため、アップロードしたコンテンツでは空です。 |
+## オブジェクトの制御元 [#who-moves-it]
 
-`CVRObjectSyncTask.TaskType` には、`Position`（1）、`Rotation`（2）、`ActivityState`（3）、`PickupOwner`（4）、`AnimatorParameter`（5）、`AnimatorAnimationProgress`（6）、`VariableBufferValue`（7）が定義されています。
+ある時点でオブジェクトを制御するクライアントは 1 つだけで、ほかのクライアントはそのクライアントから送られる更新に追従し、更新の間の動きを滑らかに補間します。オブジェクトをつかんでいる、手元に引き寄せている、身に付けている、またはそのオブジェクトの座席に座っているプレイヤーのクライアントが制御します。座席には、Lock Controls をオンにした [CVR Interactable](cvr-interactable) の Sit At Position アクションを使います。プレイヤーの身体やパーティクル、同期オブジェクトが対象を押した場合も、そのプレイヤーのクライアントが制御します。誰も操作していない間は、アニメーションや物理演算、ほかのコンポーネントによってオブジェクトを動かしたクライアントが制御を担います。
+
+ほかのプレイヤーがオブジェクトを制御している間、ローカルクライアント側のコピーはキネマティック状態になり、重力が無効になります。これにより相手の動作に追従します。詳しくは [CVR Shared Physics Controller](cvr-shared-physics-controller) の表を参照できます。相手が制御をやめると、元の Rigidbody の設定に戻ります。
+
+## 同期されない場合 [#when-it-doesnt-sync]
+
+| 症状 | 原因 |
+|---|---|
+| ローカルでしかオブジェクトが動かず、ログにも何も出ない | Network ID が空か、すでにほかの CVR Object Sync で使われています。または、そのクライアントでゲームオブジェクトが一度もアクティブになっていません。 |
+| プレイヤーログに `<name> cannot be synced: <reason>` が出力される | ゲームがオブジェクトの同期を設定できず、ローカルでのみ動作します。 |
+| プレイヤーログに `<network id> will not sync, <reason>` が出力され、HUD に Sync Error「Some objects are not synced」が表示される | サーバーがオブジェクトの同期を拒否しています。理由の一例は `another player loaded this world's objects differently` です。HUD のメッセージと Synced Objects Error の通知が表示されるのは最初の 1 件だけで、プレイヤーログには失敗したすべてのオブジェクトが記録されます。 |
+
+同期の結果を確認するには同じインスタンスにもう 1 人のプレイヤーが必要です。2 つのクライアントでテストし、一方でオブジェクトをつかむ、押す、またはアクティブ状態を切り替えて、もう一方で動作を確認します。
+
+## スクリプティング [#scripting]
+
+スクリプティング対応ビルドの Lua スクリプトでは、ローカルクライアントがオブジェクトを制御中なら真になる `SyncedByMe`、制御中のクライアントのプレイヤーのユーザー ID を返す `SyncedBy`（誰も制御していなければ空文字列）、および `guid` を読み取れます。衝突音などの処理をオブジェクトを動かしているクライアントでだけ実行するには `SyncedByMe` を使います。WASM スクリプトにはこのコンポーネントに対応するクラスがありません。
 
 ## 関連ページ [#related]
 
-関連するコンポーネントは、[CVR Pickup Object](cvr-pickup-object)、[CVR Shared Physics Controller](cvr-shared-physics-controller)、[CVR Variable Buffer](cvr-variable-buffer)、[CVR Movement Parent](cvr-movement-parent) の各ページで確認できます。
-
-## 実装の参照先 [#source]
-
-`Assembly-CSharp.dll` に実装されている関連型は、`ABI.CCK.Components.CVRObjectSync`、`ABI.CCK.Components.CVRObjectSyncTask`、`ABI_RC.Systems.SyncedObjects.SyncLayoutBuilder` です。
+[CVR Pickup Object](cvr-pickup-object)、[CVR Shared Physics Controller](cvr-shared-physics-controller)、[CVR Variable Buffer](cvr-variable-buffer)、[CVR Movement Parent](cvr-movement-parent) も参照できます。

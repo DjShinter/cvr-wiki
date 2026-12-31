@@ -1,18 +1,61 @@
 ---
 title: CVR-kameror
-description: "CCK:s stubbar för CVR:s kameror (CVR.CVRCamera, CVRPlayerCamera och CVRPortableCamera), varför de saknar funktion i den aktuella spelbuilden och vilka kamerabindningar som går att använda."
+description: "Camera.main används för spelarens vy och Camera-komponenter i skriptets eget innehåll för övriga kameror. Typerna för CVR.CVRCamera som CCK visar i Unity går inte att använda i den här builden."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
-sourceHash: "a49f4c9fecbd"
+sourceHash: "db0a4525473f"
 ---
 
-I props och världar ger bindningen för `UnityEngine.Camera.main` åtkomst till [spelarens vy](#the-players-view-cameramain). Kameror i skriptets eget innehåll kan styras genom bindningarna för `UnityEngine.Camera`.
+`UnityEngine.Camera.main` används för att sikta utifrån spelarens vy eller läsa av spelarens blickriktning. För egna kameror, exempelvis till en övervakningsskärm eller en spegel, läggs en `Camera`-komponent till i innehållet och styrs med de Unity-medlemmar som har bindningar. CCK visar även klassen `CVR.CVRCamera` med `PlayerCamera` och `PortableCamera` i Unity, men det går inte att bygga skript som använder klassen.
 
-CCK innehåller fortfarande `CVR.CVRCamera` med `PlayerCamera` och `PortableCamera`, trots att både CCK 4.0.3-Preview.2-WASM och den aktuella spelbuilden (public-scripting 2026-12-08, build 27217775, den stabila versionen 2026.4.0 med skriptstöd) saknar värdbindningar för dem. Skript som använder typerna går att kompilera, men utan värdbindningar får de ingen kontakt med spelets kameror. Funktioner som bygger på de här typerna får därför vänta tills bindningarna finns igen.
+## Spelarens vy med Camera.main
 
-## Stubbarnas deklarationer [#what-the-stub-declares]
+`Camera.main` fungerar i världs- och propskript och returnerar spelets huvudkamera, den kamera som spelaren ser genom och från vilken spelet självt skickar strålar ut från skärmen. Varje klient får sin egen spelares kamera, så varje kopia av en prop följer vyn för spelaren vid den aktuella datorn. I avatarskript kastar anropet ett undantag, precis som alla anrop med åtkomstkontroll i den aktuella spelbuilden.
 
-I CCK:s namnrymd `CVR` deklarerar stubbarna klasserna `CVR.CVRCamera`, `CVR.CVRPlayerCamera` och `CVR.CVRPortableCamera` samt uppräkningstypen `CVR.CVRCameraRenderingMode`. Alla deklarationer finns i CCK:s `Assembly-CSharp.dll`.
+Kameran ligger utanför skriptets eget innehåll och kan därför läsas av men inte ändras. I ett propskript går det att läsa av `transform.position`, `transform.forward` och `fieldOfView` eller anropa `ScreenPointToRay` och `ViewportPointToRay`. Alla skrivmetoder på kameran kastar ett undantag med meddelandet `... requires Self scope, the target object is ExternalContent.`
+
+`Camera.main` returnerar `null` när ingen aktiverad kamera är taggad som huvudkamera. Kontrollera returvärdet och hämta kameran på nytt varje eller varannan sekund så att referensen inte behålls på obestämd tid.
+
+Det här propskriptet håller sitt objekt svävande två meter framför den lokala spelarens vy, riktat åt det håll spelaren tittar.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LookPointer : WasmBehaviour
+{
+    Camera view;
+    float refreshAt;
+
+    void Update()
+    {
+        if (view == null || Time.time > refreshAt)
+        {
+            view = Camera.main;          // the local player's view, or null
+            refreshAt = Time.time + 2f;
+        }
+        if (view == null) return;
+
+        Ray ray = view.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        transform.SetPositionAndRotation(ray.origin + ray.direction * 2f, Quaternion.LookRotation(ray.direction));
+    }
+}
+```
+
+Varje klient flyttar propen framför den egna spelaren, så varje spelare ser den på olika sätt. Om alla ska se siktet hos spelaren som spawnade propen kan resultatet skickas från den spelarens kopia via [Nätverk](../networking.md).
+
+Med `Player.GetViewPoint()` går det också att läsa av en spelares blickriktning. Metoden följer avatarens huvudben i stället för kameran och fungerar även för andra spelare. Använd i första hand `Camera.main` när siktet måste stämma exakt med hårkorset i skrivbordsläge och använd vypunkten för andra spelare (se [AvatarPoint](cvr-bindings.md#avatarpoint) och [Guide till propskript](../prop-scripting.md)).
+
+## Kameror i eget innehåll
+
+En `Camera`-komponent i skriptets egen värld eller prop ingår i skriptets eget innehåll. Ett skript kan därför ställa in klippplan, Culling Mask, Clear Flags, Field of View och `targetTexture`, även om skriptet körs i en prop. Manuell rendering fungerar bara i världar. `Camera.Render`, `RenderWithShader`, `RenderToCubemap` och metoderna för kommandobuffertar får ingen effekt i props (se [Medlemmar som bara fungerar i världar](unity-surface.md#world-only-members)).
+
+Anropa `LocalPlayer.SetHeadHiddenCamera(camera, true)` för att dölja den lokala avatarens huvud i bilden från en sådan kamera (se [LocalPlayer](cvr-bindings.md#localplayer)). Kameran måste ingå i skriptets eget innehåll och anropet fungerar i världs- och propskript.
+
+## CVR.CVRCamera i CCK
+
+CCK:s version av API:t för Unity deklarerar följande typer, så de visas i kodredigerarens autokomplettering.
 
 ```csharp
 public abstract class CVRCamera
@@ -45,30 +88,8 @@ public sealed class CVRPortableCamera : CVRCamera { public bool IsActive(); }
 public enum CVRCameraRenderingMode { Normal, FakeMultiPass, MockHMD }
 ```
 
-Deklarationerna ligger inom `#if !CVR_CLIENT` och används därför bara vid kompilering i Unity-redigeraren. Funktionerna som skriptets modul anropar vid körning kommer från CCK:s WASM-modul.
+API:t som skriptet byggs mot, CCK:s WASM-modul 0.0.86, saknar samtliga typer och spelet har inget stöd för dem. Ett skript som använder namnen går att kompilera i Unity men misslyckas vid bygget. `CVRCamera.PlayerCamera` ger CS0103 (`The name 'CVRCamera' does not exist in the current context`), en variabel av någon av typerna ger CS0246 och det fullständiga namnet `CVR.CVRCamera` ger CS0234. Använd `Camera.main` och kameror i eget innehåll i stället.
 
-## Bindningsstöd i den aktuella spelbuilden [#status-in-this-build]
+## Vidare läsning
 
-Varken CCK:s eller spelets bindningsklasser innehåller funktioner för `CVRCamera`, och modulen `CVR` saknar värdfunktioner för kamerorna. Tidigare förhandsbuilds hade handskrivna kamerabindningar i den gamla bindningskoden, men de följde inte med när koden skrevs om för Preview.3.
-
-Spelet har fortfarande omslagen i namnrymden `CVR.Wrappers` (`CVR.Wrappers.CVRCamera`, `CVR.Wrappers.CVRPlayerCamera`, `CVR.Wrappers.CVRPortableCamera` och `CVR.Wrappers.CVRCameraRenderingMode`). När den lokala spelaren initieras sätter `CVRWrappersHelper` värdena för `CVRCamera.PlayerCamera`, som omfattar kamerorna för både skrivbordsläge och VR, och för `CVRCamera.PortableCamera`. Bindningarna för `LocalPlayer.CharacterController` använder omslag i samma namnrymd. Kameraomslagen är ännu inte tillgängliga från WASM, men en framtida spelbuild skulle kunna använda dem för att binda kamerorna.
-
-Om en modul importerar en kamerafunktion som spelet saknar ersätter `WasmVM.FillNonLinkedWithEmptyStubs` funktionen med en stubb som returnerar nollvärden. I praktiken innebär det att `PlayerCamera` och `PortableCamera` behandlas som `null` och att tilldelningar till dem saknar effekt.
-
-## Kameror i eget innehåll [#what-to-use-instead]
-
-En egen kamera skapas genom att lägga till en `Camera`-komponent i innehållet. Bindningarna för `UnityEngine.Camera` ger bland annat åtkomst till klippplanen, Culling Mask, Clear Flags och `targetTexture`. Skrivmetoderna fungerar bara när kameran ligger inom skriptets eget åtkomstomfång, och `Camera.Render`, `RenderWithShader`, metoderna för kommandobuffertar och `RenderToCubemap` är bara tillgängliga i världar. Se [Bindningsöversikten](bindings-surface.mdx).
-
-Med `LocalPlayer.SetHeadHiddenCamera(camera, true)` kan ett skript dölja den lokala spelarens huvud för en kamera i skriptets eget innehåll. Se [CVR:s värdfunktioner](cvr-bindings.md#localplayer).
-
-## Spelarens vy med Camera.main [#the-players-view-cameramain]
-
-Eftersom både världslänkaren och proplänkaren binder `UnityEngine.Camera.main` kan världs- och propskript hämta spelets huvudkamera. Den ger den lokala spelarens vy i både skrivbordsläge och VR och är också utgångspunkt för spelets pekare i skrivbordsläge (`ABI_RC.Core.InteractionSystem.ControllerRay` i `Assembly-CSharp.dll`). Bindningen kontrollerar ägarmasken `Any` mot ett statiskt mål, vilket tillåter anrop från världs- och propskript. I avatarskript nekas anropet, precis som andra anrop med åtkomstkontroll, på grund av den begränsning i ägarkontexten som beskrivs i [Behörigheter](../permissions.md).
-
-Eftersom huvudkameran ligger utanför skriptets eget innehåll får handtaget åtkomstomfånget `ExternalContent`. Ett propskript kan läsa `transform.position`, `transform.forward` och `fieldOfView` eller anropa `ScreenPointToRay` och `ViewportPointToRay`. Alla skrivmetoder kastar däremot `WasmAccessDeniedException`, eftersom de kräver åtkomstomfånget `Self`. Skriptet behöver kontrollera returvärdet från `Camera.main` före användning, eftersom det är `null` om ingen aktiverad kamera är taggad som huvudkamera. Det är ännu obekräftat om huvudkamerans spelobjekt byts ut när spelaren växlar mellan skrivbordsläge och VR, så en cachad referens bör uppdateras varje eller varannan sekund.
-
-Ett annat sätt att få en utgångspunkt för siktet är att anropa `Player.GetViewPoint()` på `LocalPlayer.PlayerObject`. Vypunkten följer avatarens huvudben och kan därför avvika från kamerans vy. När siktet måste stämma exakt med hårkorset i skrivbordsläge är `Camera.main` förstahandsvalet, med vypunkten som reserv. Se [Guide till propskript](../prop-scripting.md#aim-from-the-players-view) och [CVR:s värdfunktioner](cvr-bindings.md#avatarpoint).
-
-## Vidare läsning [#related]
-
-Se även [CVR:s värdfunktioner](cvr-bindings.md), [Tillgängliga delar av UnityEngine](unity-surface.md) och [API:er som saknas](not-exposed.md).
+Se [CVR-API](cvr-bindings.md), [Tillgängliga delar av UnityEngine](unity-surface.md) och [API:er som saknas](not-exposed.md).

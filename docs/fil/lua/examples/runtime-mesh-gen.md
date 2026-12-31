@@ -1,17 +1,24 @@
 ---
-title: "Pagbuo ng mesh sa runtime (umaalog na cube)"
-description: "Bumubuo ang world script ng mesh ng cube mula sa code, inilalagay ito sa Mesh Filter at Mesh Collider, at ginagalaw ang mga vertex para umalog ang cube."
+title: "Pagbuo ng mesh sa runtime (umaalong cube)"
+description: "World script na bumubuo ng mesh ng cube mula sa code, nag-a-assign nito sa Mesh Filter at Mesh Collider at nagpapagalaw sa mga vertex nito."
 tags: [lua, example]
-sourceHash: "940a81539602"
+sourceHash: "5b831cc47d10"
 ---
 
-Binubuo ng script ang buong mesh ng cube sa code mismo at ina-assign ito sa naka-bind na `MeshFilter` at `MeshCollider`. Pagkatapos ay ginagalaw nito ang mga vertex sa bawat frame para umalog ang cube. Kailangan itong patakbuhin bilang world script dahil sa world lamang gumagana ang mga constructor ng mesh.
+Binubuo ng world script na ito ang buong mesh ng cube mula sa code, ina-assign ito sa naka-bind na `MeshFilter` at `MeshCollider`, saka ginagalaw ang mga vertex nito sa bawat frame. Ipinapakita rito kung paano gumawa ng Unity object mula sa Lua at punan ito ng mga array ng vector at index.
 
-Para lamang sa demonstrasyon ang pag-alog. Dahil mabigat sa pagproseso ang pag-update ng mesh sa update loop, buuin nang isang beses ang mga mesh sa world na aktuwal na gagamitin at panatilihing static ang mga ito.
+Kailangang world script ito. Sa world script lamang puwedeng gumawa ng mesh at gumamit ng `Mesh` o `MeshFilter`. Sa prop o avatar, maglalabas ng error na `Access to constructor (static) .ctor() denied in a PROP object context.` (o `AVATAR`) ang unang linya na gumagawa ng mesh at titigil ang script.
 
-Sa bawat pagbabago ng mesh, dini-disable at muling ine-enable ng script ang Mesh Collider para mairehistro ang bagong hugis na ginagamit sa collision. Kung mananatiling naka-enable ang component, hindi marerehistro ang bagong hugis.
+Para lamang sa demonstrasyon ang pag-alon. Mabigat sa pagproseso ang pag-update ng mesh sa update loop. Sa world na aktuwal na gagamitin, buuin nang isang beses ang mga mesh at panatilihing static ang mga ito.
 
-Sa Bound Objects, i-bind mismo ang mga component na Mesh Filter bilang `meshFilter` at Mesh Collider bilang `meshCollider`. Kung mga GameObject ang gagamiting binding, baguhin ang code upang tawagin ang `GetComponent` sa bawat isa.
+## Pag-set up
+
+1. Gumawa ng walang lamang GameObject sa world at dagdagan ito ng `MeshFilter`, `MeshRenderer` na may anumang material, at `MeshCollider`.
+2. Magdagdag dito ng `CVR Lua ClientBehaviour`.
+3. Sa Bound Objects, idagdag ang `meshFilter` at `meshCollider`. I-drag ang GameObject at gamitin ang C button upang piliin ang mga component na MeshFilter at MeshCollider, dahil ang mismong mga component ang kailangan ng script, hindi ang GameObject. Kung mga GameObject ang gustong i-bind, baguhin ang code upang tawagin ang `GetComponent` sa mga ito.
+4. Gumawa ng CVR Lua Script gamit ang code sa ibaba at i-drag ito sa Script Asset.
+
+## Code
 
 ```lua
 
@@ -188,3 +195,17 @@ function Update()
 end
 
 ```
+
+## Pag-andar ng script
+
+Gumagawa ang `UnityEngine.Mesh()` ng mesh na wala pang laman, na nakalaan sa world at kasabay nitong inaalis. Ang mesh ay binubuo ng listahan ng mga posisyon ng vertex, listahan ng mga triangle na tumutukoy sa mga vertex sa pamamagitan ng index (tatlong index bawat triangle, nagsisimula sa `0` kahit nagsisimula sa `1` ang mga table sa Lua), at mga optional na normal. May sariling apat na vertex ang bawat face upang maituro nang diretso palabas ang mga normal nito. Kaya 24 na vertex ang kailangan ng cube sa halip na 8.
+
+Pinananatili ng script ang `originalVertices` at mula rito kinakalkula ang mga posisyon sa bawat frame, upang hindi unti-unting lumihis ang pag-alon. Kapag muling itinakda ang `mesh.vertices`, inilalapat sa mesh ang mga bagong posisyon.
+
+Hindi awtomatikong nakikita ng mesh collider ang mga pagbabago sa mesh nito, kaya dini-disable at muling ine-enable ito ng script pagkatapos ng bawat pagbabago upang buuin muli ang hugis para sa collision. Ang muling pagbuong iyon ang mabigat na bahagi ng loop.
+
+Kung may kulang na Bound Object, pinatitigil ng `Script.Destroy` ang script bago pa ito pumalya sa unang `nil` at inaalis ang component, kaya hindi na makikita ang script sa Lua console. Nasa `Player.log` ang mensahe nito (`No MeshCollider component found!` o `No MeshFilter component found!`) bilang error kasunod ng prefix na `[Lua]` ng script.
+
+## Pagsubok
+
+I-build ang world. Makikita sa object ang isang cube na umaalon pataas at pababa sa buong lapad nito. Ang kasalukuyang hugis nito ang ginagamit sa collision sa manlalaro, at ipapakita sa Lua console sa Main Menu ang `Cube Mesh created and Wobble initialized successfully! Vertice Count: 24`. Kung wala sa listahan ng Lua console ang script, hanapin sa `Player.log` ang isa sa dalawang mensahe sa itaas.

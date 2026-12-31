@@ -1,38 +1,38 @@
 ---
 title: "CVR Nav Controller"
-description: "Asettaa Unityn NavMeshAgent-komponentin määränpääksi valitun kohteen tai pisteen toistuvasti kierrettävältä partioreitiltä."
+description: "Ohjaa Unityn NavMeshAgent-komponenttia kohti valittua kohdetta tai pitkin partioreittiä."
 source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
-sourceHash: "ad071e3e4495"
+sourceHash: "0ac8ed2ea7cf"
 ---
 
-CVR Nav Controller päivittää [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html)-komponentin määränpään joka ruudulla. Agentti joko kulkee valittuun kohteeseen tai kiertää partiopisteet järjestyksessä yhä uudelleen.
+CVR Nav Controller asettaa [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html)-komponentin määränpään joka ruudulla. Agentti kulkee joko valittuun kohteeseen tai kiertää listan partiopisteet toistuvasti.
 
 <Badge text="Sallittu propeissa ja maailmoissa" variant="success" />
 
 ## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
-|------|--------|--------|--------|
-| `navMeshAgent` | `NavMeshAgent` | | Ohjattava agentti. Komponentti toimii vasta, kun olet asettanut agentin. |
-| `navTargetList` | `Transform[]` | | Kohteet, joihin agentti voi kulkea. |
+|---|---|---|---|
+| `navMeshAgent` | `NavMeshAgent` | | Ohjattava agentti. Komponentti ei tee mitään, jos kenttä on tyhjä. |
+| `navTargetList` | `Transform[]` | | Kohteet, joihin agentti voi suunnistaa. |
 | `navTargetIndex` | `int` | `0` | Nykyisen kohteen indeksi listassa `navTargetList`. |
-| `patrolPoints` | `Transform[]` | | Partiopisteet, joissa agentti käy listan järjestyksessä. |
-| `patrolPointIndex` | `int` | `0` | Nykyisen partiopisteen indeksi. Indeksi etenee partioinnin aikana itsestään, mutta voit myös asettaa sen itse. |
+| `patrolPoints` | `Transform[]` | | Partiopisteet, joissa agentti käy järjestyksessä. |
+| `patrolPointIndex` | `int` | `0` | Nykyisen partiopisteen indeksi. Etenee partioinnin aikana automaattisesti, ja arvon voi myös asettaa itse. |
 | `patrolPointCheckDistance` | `float` | `0.5` | Etäisyys metreinä, jolla partiopiste katsotaan saavutetuksi. |
-| `patrolEnabled` | `bool` | `false` | Ottaa partioinnin käyttöön. Kun se on päällä, `navTargetList` ohitetaan. |
+| `patrolEnabled` | `bool` | `false` | Ottaa partioinnin käyttöön. Tällöin `navTargetList` ohitetaan. |
 
-## Määränpään päivitys [#behaviour]
+## Toiminta [#behaviour]
 
-Kun **Patrol Enabled** on käytössä, ohjain asettaa jokaisessa `Update`-kutsussa määränpääksi pisteen `patrolPoints[patrolPointIndex]`. Kun etäisyys partiopisteeseen on enintään `patrolPointCheckDistance`, ohjain siirtyy seuraavaan indeksiin ja palaa viimeisen pisteen jälkeen indeksiin `0`. Lisää ohjain agentin GameObjectiin, sillä ohjain mittaa etäisyyden oman Transform-komponenttinsa sijainnista.
+Kun Patrol Enabled on käytössä, ohjain asettaa agentin määränpääksi joka ruudulla pisteen `patrolPoints[patrolPointIndex]`. Kun Nav Controller -komponentin oma Transform on enintään etäisyydellä `patrolPointCheckDistance` kyseisestä pisteestä, indeksi siirtyy seuraavaan pisteeseen ja viimeisen pisteen jälkeen takaisin arvoon `0`. Lisää komponentti agentin GameObjectiin, sillä etäisyys mitataan ohjaimen oman Transform-komponentin sijainnista.
 
-Kun partiointi ei ole käytössä, ohjain käyttää määränpäänä kohdetta `navTargetList[navTargetIndex]`. Muuta indeksiä animaatiolla, [CVR Interactable](cvr-interactable) -komponentilla tai skriptillä, sillä indeksi ei tässä tilassa etene itsestään.
+Kun partiointi on pois käytöstä, määränpää on `navTargetList[navTargetIndex]`. Indeksi ei tällöin etene automaattisesti. Ohjaa indeksiä animaatiolla, joka animoi kenttää ([CVR Interactable](cvr-interactable) tai laukaisin voi asettaa animaatiota ohjaavan Animator-parametrin arvon), tai aseta se skriptausversiossa Lua-skriptillä. Skripti voi muuttaa myös listoja ja kenttää `patrolEnabled`. Unity-tapahtumilla voi ainoastaan kytkeä komponentin päälle tai pois.
 
-Jos indeksi on listan rajojen ulkopuolella tai osoittaa tyhjään alkioon, määränpää ei päivity kyseisellä ruudulla ja partiointitilassa myös indeksin eteneminen pysähtyy. Varmista, ettei kummassakaan listassa ole tyhjiä alkioita.
+Jos nykyinen indeksi ylittää listan viimeisen indeksin tai osoittaa tyhjään alkioon, määränpää ei päivity kyseisellä ruudulla ja partiointitilassa indeksi ei enää etene. Negatiivinen indeksi aiheuttaa virheen joka ruudulla. Varmista, ettei kummassakaan listassa ole tyhjiä alkioita ja että indeksit ovat vähintään `0`.
+
+Nav Controller ei synkronoi mitään verkossa. Kukin peliasiakas liikuttaa omaa agenttiaan, eikä agenttien liikkeitä soviteta yhteen. Jos niiden kuuluu kulkea samaa reittiä, välitä kaikille peliasiakkaille samat indeksimuutokset esimerkiksi synkronoidun Animator-parametrin kautta.
+
+Agentti tarvitsee liikkumiseen NavMesh-navigointiverkon, jonka voi tarjota vain maailma. Peli poistaa propeista komponentit NavMesh Surface, NavMesh Modifier, NavMesh Modifier Volume ja NavMesh Link, eivätkä propin skriptit voi lisätä NavMesh-tietoja. Propin Nav Controller toimii siis vain maailmoissa, joissa propin sijoituspaikassa on NavMesh. Muualla agentti ei voi liikkua.
 
 ## Aiheesta lisää [#related]
 
-Katso myös sivut [CVR Movement Driver](cvr-movement-driver) ja [CVR Parameter Stream](cvr-parameter-stream).
-
-## Lähde [#source]
-
-Tyyppi `ABI.CCK.Components.CVRNavController` on määritelty kirjastossa `Assembly-CSharp.dll`.
+Katso myös [CVR Movement Driver](cvr-movement-driver) ja [CVR Parameter Stream](cvr-parameter-stream).

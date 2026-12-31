@@ -1,23 +1,23 @@
 ---
 title: "CCK Build Action"
-description: "Komponent som bara körs i Unity-redigeraren och kan aktivera, inaktivera, ändra, ta bort eller instansiera objekt när CCK bygger innehållet, med separata inställningar för varje målplattform."
+description: "Komponent som aktiverar, inaktiverar, ändrar, tar bort eller instansierar objekt i redigeraren när CCK bygger innehållet, med separata inställningar för varje målplattform."
 tags: [cck, components, editor, build]
 source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
-sourceHash: "11a950828c6d"
+sourceHash: "e597ac7c4281"
 ---
 
-När CCK bygger en scen eller prefab utför `CCKBuildAction` de angivna byggåtgärderna, så att samma projekt kan ge olika varianter för Windows och Android. CCK tar bort själva komponenten före uppladdningen.
+Med `CCKBuildAction` går det att göra en rad ändringar i en scen eller prefab medan CCK bygger den, så att samma projekt kan ge olika varianter för Windows och Android. Själva komponenten tas bort före uppladdningen.
 
 <Badge text="Bara i redigeraren" variant="note" />
 
-Komponenten läggs till via **Add Component > ChilloutVR Editor > CCK Build Action**. Eftersom CCK gör alla ändringar i den kopia som används för builden påverkas inte den scen som redigeras.
+Komponenten läggs till via Add Component > ChilloutVR Editor > CCK Build Action. Alla ändringar görs i byggkopian, så den scen som redigeras förblir oförändrad.
 
 ## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |----------------|------------------|---------------------|--------------------------------------------------------------|
-| `platformType` | `PlatformType` | `Windows, Android` | Flaggor som anger för vilka målplattformar åtgärderna ska köras. |
-| `buildActions` | `BuildAction[]` | tom lista | Byggåtgärder i körordning. |
+| `platformType` | `PlatformType` | `Windows, Android` | Flaggor för de målplattformar där åtgärderna körs. |
+| `buildActions` | `BuildAction[]` | tom lista | Åtgärder i körordning. |
 
 ### PlatformType (flaggor) [#platformtype-flags]
 
@@ -28,32 +28,30 @@ Komponenten läggs till via **Add Component > ChilloutVR Editor > CCK Build Acti
 
 ## BuildAction [#buildaction]
 
-Varje post har fälten `actionType` och `targetObject`. Övriga fält varierar mellan åtgärdstyperna, så Inspector visar bara de fält som gäller för den valda typen.
+Varje post har fälten `actionType` och `targetObject`. Övriga fält gäller bara vissa åtgärdstyper, och Inspector visar endast de fält som hör till den valda typen.
 
 | Åtgärdstyp | Mål | Fält som används | Effekt |
 |---------------------------------|----------------------------------|-----------------------------------------------|------------------------------------------------------------------------|
-| `SetGameObjectOrBehaviourState` | `GameObject` eller `Behaviour` | `boolValue` (Enabled) | Anropar `SetActive` om målet är ett GameObject eller tilldelar `enabled` ett värde om målet är en Behaviour-komponent. |
-| `SetPropertyValue` | valfritt objekt | `propertyName` och ett värdefält | Slår upp en publik skrivbar egenskap eller ett publikt fält med det angivna namnet och tilldelar värdet. |
-| `DestroyObject` | `GameObject` eller `Component` i scenen | inga | Tar bort målobjektet. Resurser utanför scenen godtas inte som mål. |
-| `InstantiateObject` | prefab av typen `GameObject` | inga | Skapar en instans av prefaben och kör därefter byggåtgärderna på instansens rotobjekt. |
-| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Tilldelar objektet det angivna lagret och, om Include Children är markerat, även dess direkta barnobjekt. |
+| `SetGameObjectOrBehaviourState` | `GameObject` eller `Behaviour` | `boolValue` (Enabled) | Anropar `SetActive` på ett GameObject eller tilldelar `enabled` ett värde på en Behaviour-komponent. |
+| `SetPropertyValue` | valfritt objekt | `propertyName` och ett värdefält | Tilldelar en publik skrivbar egenskap eller ett publikt fält ett värde utifrån namnet. |
+| `DestroyObject` | `GameObject` eller `Component` i scenen | inga | Tar bort målobjektet. Resurser utanför scenen godtas inte. |
+| `InstantiateObject` | prefab av typen `GameObject` | inga | Instansierar prefaben och kör sedan byggåtgärderna på den nya kopians rotobjekt. |
+| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Tilldelar objektet ett lager. Om Include Children är markerat tilldelas även de direkta barnobjekten lagret. |
 
-`SetPropertyValue` hämtar värdet från det fält som motsvarar egenskapens typ, alltså något av `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` och `colorValue`. Om typen saknar stöd visas ett meddelande i Inspector.
+`SetPropertyValue` läser värdet från det fält som motsvarar egenskapens typ, alltså `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` eller `colorValue`. Inspector visar ett meddelande om egenskapens typ saknar stöd.
 
-## Körning under byggprocessen [#behaviour]
+## Beteende [#behaviour]
 
-CCK går igenom alla `CCKBuildAction`-komponenter när det förbehandlar avatarer, props och världar, men kör bara åtgärderna om den aktiva målplattformen omfattas av `platformType`. Så länge komponenten är avmarkerad i Inspector är fälten nedtonade, och CCK hoppar över komponenten.
+Vid varje build av en avatar, prop eller värld körs innehållets CCK Build Action-komponenter före uppladdningen. Det gäller även testbuilden i Play Mode. Åtgärderna körs bara när den aktiva målplattformen motsvarar `platformType`. Om komponenten avmarkeras i Inspector hoppas den över och fälten är nedtonade så länge den är inaktiverad.
 
-Åtgärder av typen `InstantiateObject` kan bilda en kedja som avbryts med ett fel när den når djup 10. Vid varje instansiering kör CCK bara åtgärderna på den nya instansens rotobjekt och hoppar över dem på barnobjekten.
+Kedjor av `InstantiateObject` kan nästlas till djup 10, där de avbryts med meddelandet `Maximum recursion depth reached in BuildAction.Execute` i Console. Endast åtgärderna på den instansierade prefabens rotobjekt körs. Åtgärder på barnobjekten hoppas över.
 
-Om en åtgärd kastar ett undantag loggar CCK det och hoppar över de återstående åtgärderna i komponentens lista.
+`InstantiateObject` placerar kopian på rotnivå i den öppna scenen, utanför innehållets hierarki. Vid en världsbuild är scenen en byggkopia av världen, så kopian laddas upp tillsammans med den. Vid en avatar- eller propbuild hamnar kopian utanför avataren eller propen. Den laddas inte upp och ligger kvar i scenen efter en build med Online Publish eller Local Test. `InstantiateObject` lämpar sig därför för världar. På avatarer och props kan objektet ligga kvar i innehållets hierarki och anpassas per plattform med `SetGameObjectOrBehaviourState` eller `DestroyObject`.
 
-CCK tar bort komponenten före uppladdningen eftersom den implementerar markörgränssnittet för komponenter som bara används i redigeraren (`ICCKEditorOnly`).
+Om en åtgärd kastar ett undantag loggas det i Console och resten av komponentens åtgärdslista avbryts. Åtgärdernas egna kontroller avbryter däremot inte listan. Om målet för `SetGameObjectOrBehaviourState` varken är ett GameObject eller en Behaviour-komponent, om målet för `DestroyObject` inte är ett GameObject eller en komponent i scenen, eller om namnet för `SetPropertyValue` inte motsvarar någon publik egenskap eller något publikt fält loggas ett fel och endast den berörda åtgärden hoppas över. Om målet för `SetGameObjectLayer` eller `InstantiateObject` inte är ett GameObject, eller om `SetPropertyValue` saknar mål, hoppas åtgärden över utan meddelande.
+
+Själva komponenten tas bort under byggprocessen före uppladdningen och når därför aldrig spelet.
 
 ## Vidare läsning [#related]
 
 Se [CVR Description](cvr-description).
-
-## Källa [#source]
-
-Komponenten är `CCK.CE.Runtime.BuildActions.CCKBuildAction` i `Assembly-CSharp.dll` och byggprocessorn är `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` i `Assembly-CSharp-Editor.dll`.

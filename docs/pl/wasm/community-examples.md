@@ -1,24 +1,24 @@
 ---
 title: Projekty społeczności
-description: Przykładowe projekty WASM udostępnione przez twórców CVR, ich zastosowania i zmiany potrzebne do zbudowania ich w aktualnym CCK.
+description: Projekty WASM udostępnione przez twórców CVR, prezentowane w nich funkcje i poprawki potrzebne do zbudowania projektów w aktualnym CCK.
 tags: [wasm, examples, community]
-sourceHash: "f3eb3259a961"
+sourceHash: "452207720110"
 ---
 
-Twórcy udostępnili te projekty WASM w społeczności testerów CVR. Opisy projektów pokazują, jak działa każdy przykład i które wywołania trzeba zaktualizować, aby zbudować projekt w obecnej wersji CCK, 4.0.3-Preview.2-WASM. Większość starszych skryptów przestaje działać z tych samych powodów. Zamiast odczytu właściwości stosuje się wywołania metod (na przykład `Player.Username` zastąpiono przez `GetUsername()`), `BufferReaderWriter` rozdzielono na `BufferWriter` i `BufferReader`, a obsługę ruchu lokalnego gracza przeniesiono do `LocalPlayer.CharacterController`.
+Poniższe projekty WASM udostępnili twórcy ze społeczności testerów CVR. Przy każdym przykładzie opisano, co demonstruje i które wywołania trzeba dostosować do aktualnego CCK, 4.0.3-Preview.2-WASM. Większość starszych skryptów wymaga podobnych poprawek. Właściwości zastąpiono metodami (np. `Player.Username` to teraz `GetUsername()`), typ `BufferReaderWriter` rozdzielono na `BufferWriter` i `BufferReader`, a API ruchu lokalnego gracza przeniesiono do `LocalPlayer.CharacterController`.
 
-## Zmiany w API istotne przy migracji [#api-moves-to-check]
+## Zmiany API istotne przy migracji [#api-moves-to-check]
 
-| Poprzednie API | Obecne API |
+| Dawne API | Aktualne API |
 | --- | --- |
 | `player.Username`, `player.UserId` | `player.GetUsername()`, `player.GetUserId()` |
 | `prop.RootTransform` | `prop.GetRootTransform()` |
 | `new BufferReaderWriter(n)` + `Write` + `w.Buffer.Slice(0, w.Length)` | `using var w = new BufferWriter(n);` + `Write` + `Networking.SendMessage(w, ...)` lub `w.Span` |
 | `new BufferReaderWriter(message)` + `Read` | `new BufferReader(message)` + `Read` |
 | `LocalPlayer.GetPosition()` / `GetRotation()` | `LocalPlayer.CharacterController.GetPosition()` / `GetRotation()` |
-| `LocalPlayer.SetPosition(p)`, `SetVelocity`, `SetImmobilized`, `SignalDiscontinuity` | Te same metody udostępnia `LocalPlayer.CharacterController`, przy czym `SetPosition` przyjmuje flagę `updateGround` |
+| `LocalPlayer.SetPosition(p)`, `SetVelocity`, `SetImmobilized`, `SignalDiscontinuity` | Te same metody w `LocalPlayer.CharacterController` (`SetPosition` przyjmuje flagę `updateGround`) |
 
-`LocalPlayer.PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera()` i `Respawn()` pozostają w API `LocalPlayer`.
+Składowe `LocalPlayer.PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera()` i `Respawn()` nadal należą do `LocalPlayer`.
 
 ## GB Emulator [#gb-emulator]
 
@@ -26,51 +26,51 @@ Twórcy udostępnili te projekty WASM w społeczności testerów CVR. Opisy proj
 | --- | --- |
 | Identyfikator świata | `w+acebfff3-ec94-4d05-bdc0-cd3e72b6eee4` |
 | Kod źródłowy | https://github.com/NotAKidoS/chilloutvr-gameboy |
-| Katalog ROM-ów | `%LOCALAPPDATA%/ChilloutVR/LocalStorage/acebfff3-ec94-4d05-bdc0-cd3e72b6eee4/` |
-| Obsługa | Umieść pliki `.gb` we wskazanym katalogu. Aby przełączyć się na kolejny wykryty ROM, naciśnij w grze `Insert`. |
+| Katalog ROM-ów | `%LOCALAPPDATA%\ChilloutVR\WorldData\<world ID>\LocalStorage\` w aktualnym buildzie gry. Katalog otwiera przycisk Open Storage Folder na stronie uprawnień świata. |
+| Obsługa | Umieść pliki `.gb` w powyższym katalogu. Naciśnij w grze `Insert`, aby przełączyć się na kolejny wykryty ROM. |
 
-GB Emulator to kompletny emulator Game Boya działający w środowisku skryptowym WASM. Emuluje procesor, renderuje obraz z PPU, obsługuje mapper MBC3 i odwzorowuje sterowanie padem. Na jego przykładzie widać, jak rozbudowany projekt można uruchomić w tym środowisku.
+Kompletny emulator Game Boya działa w środowisku skryptowym WASM. Obejmuje emulację procesora, renderowanie obrazu z PPU, obsługę mappera MBC3 oraz mapowanie sterowania padem. Pokazuje, jak wymagające zadania może wykonywać to środowisko uruchomieniowe.
 
-Emulator wyszukuje ROM-y za pomocą `FileStorage.GetFiles()`, a następnie odczytuje zawartość zwykłych plików, co jest możliwe tylko w światach i wymaga uprawnienia `FileStorageReadRawFiles`. W każdej klatce emuluje procesor w metodzie `Update`, mieszcząc się w budżecie czasu na jedno wywołanie (50 ms dla maszyn wirtualnych światów w aktualnym buildzie gry). Obraz ekranu LCD renderuje do tekstury typu `Texture2D`.
+Emulator wyszukuje ROM-y za pomocą `FileStorage.GetFiles()` i odczytuje je jako pliki należące do gracza. Jest to możliwe tylko w świecie i wymaga uprawnienia Read User Files (`FileStorageReadRawFiles`). W każdej klatce emulacja procesora odbywa się w metodzie `Update` i mieści się w limicie czasu dla świata wynoszącym najwyżej 200 ms na wywołanie i około 200 ms na sekundę (patrz [Limity](limits.md#compute-budget)). Obraz wyświetlacza LCD trafia do tekstury typu `Texture2D`.
 
-Do pomiaru czasu emulator używa `System.Diagnostics.Stopwatch`. Walidator oznacza przestrzeń nazw `System.Diagnostics` jako zabronioną ze względu na `Process`. Jeśli jedynym użytym typem z tej przestrzeni jest `Stopwatch`, który służy wyłącznie do pomiaru czasu, komunikat można uznać za fałszywe ostrzeżenie.
+Do pomiaru czasu służy `System.Diagnostics.Stopwatch`, który można skompilować i uruchomić w skrypcie. Walidator nadal oznacza dyrektywę `using System.Diagnostics;` jako błąd `CVR0002`, przez co walidacja kończy się niepowodzeniem. Użyj pełnej nazwy `System.Diagnostics.Stopwatch` i pomiń dyrektywę `using`. Walidator nie zgłosi wtedy żadnego komunikatu dotyczącego tego typu.
 
-Przed zbudowaniem projektu porównaj skrypty z zestawieniem zmian API powyżej. Świat musi poprosić o uprawnienia `FileStorageApiAllowed` i `FileStorageReadRawFiles`, a użytkownik musi je przyznać. Nazwa katalogu `Assets/test_UdonProgramSources/` pozostała po wcześniejszym porcie na Udon (VRChat), z którego zaadaptowano skrypty.
+Przed zbudowaniem projektu sprawdź, czy uwzględnia wymienione powyżej zmiany API. Świat musi poprosić o uprawnienia `FileStorageApiAllowed` i `FileStorageReadRawFiles`, a gracz musi je przyznać. Nazwa katalogu `Assets/test_UdonProgramSources/` w repozytorium to pozostałość po wcześniejszym porcie na Udon (VRChat), z którego pochodzą zaadaptowane skrypty.
 
 ## Optime GBA [#optime-gba]
 
-Kod źródłowy jest dostępny pod adresem https://github.com/Exterrata/CVROptimeGBA
+Kod źródłowy: https://github.com/Exterrata/CVROptimeGBA
 
-Port emulatora Optime GBA ma własny katalog `Proxies/`, w którym znajdują się napisane ręcznie `WasmBehaviour`, `ExternallyVisibleAttribute` i warstwy pośrednie dla typów `Avatar`, `AvatarPoint`, `BufferReadWriter`, `FileStorage`, `LocalPlayer`, `Networking`, `Player`, `Prop` i `World`. Wszystkie powstały, zanim CCK zaczął dostarczać własne deklaracje API.
+Port emulatora Optime GBA zawiera własny katalog `Proxies/` z napisanymi ręcznie `WasmBehaviour`, `ExternallyVisibleAttribute` oraz warstwami pośrednimi dla typów (`Avatar`, `AvatarPoint`, `BufferReadWriter`, `FileStorage`, `LocalPlayer`, `Networking`, `Player`, `Prop`, `World`). Powstały one, zanim CCK udostępnił własne deklaracje API.
 
-W dołączonym pliku `Proxies/WasmBehaviour.cs` obsługa `TriggerScriptEvent` przekazuje zdarzenia za pomocą refleksji podczas działania skryptu. Wymaga to ustawienia `CCKWasmProjectDescriptor.enableReflection = true`, które znacznie zwiększa rozmiar skompilowanego pliku `.wasm`.
+Kod w pliku `Proxies/WasmBehaviour.cs` przekazuje zdarzenia `TriggerScriptEvent` przez refleksję podczas działania. Wymaga zatem ustawienia `CCKWasmProjectDescriptor.enableReflection = true`, co znacznie zwiększa rozmiar skompilowanego modułu `.wasm`.
 
-Przy przenoszeniu projektu na aktualny CCK usuń katalog `Proxies/`, aby przekazywaniem zdarzeń zajęły się generator kodu źródłowego i deklaracje API z CCK. Moduł będzie wtedy mniejszy, a refleksja będzie mogła pozostać wyłączona. Zastąp warstwę pośrednią `BufferReadWriter` typami `BufferWriter` i `BufferReader`, a odwołania do właściwości w kodzie emulatora, takie jak `player.Username`, zamień na wywołania metod `Get*()`.
+Przy dostosowywaniu projektu do aktualnego CCK usuń katalog `Proxies/`. Przekazywanie zdarzeń przejmą generator kodu źródłowego i deklaracje API dostarczane z CCK. Moduł będzie mniejszy, a refleksja może pozostać wyłączona. Zastąp warstwę pośrednią `BufferReadWriter` typami `BufferWriter` i `BufferReader`, a odwołania do właściwości w kodzie emulatora (np. `player.Username`) zamień na wywołania metod `Get*()`.
 
-Ta starsza wersja projektu wymaga opisanych zmian, aby można ją było poprawnie zbudować w aktualnym CCK.
+Projekt pochodzi ze starszej wersji API. Bez tych zmian nie można go poprawnie zbudować w aktualnym CCK.
 
 ## Example Gimmicks World [#example-gimmicks-world]
 
 | Pole | Wartość |
 | --- | --- |
 | Identyfikator świata | `w+54dbf379-6456-4b8d-bfe4-a4c3a509a337` |
-| Pakiet źródłowy | `WasmExamplesWorld.unitypackage` (wymaga ProBuildera, TextMeshPro i najnowszej wersji WASM CCK) |
+| Pakiet źródłowy | `WasmExamplesWorld.unitypackage` (wymaga ProBuilder, TextMeshPro i najnowszego WASM CCK) |
 
-Świat zapisuje w logu zdarzenia graczy `join`, `leave` i `respawn` oraz udostępnia sieciowy czat tekstowy. W strefie niszczenia skrypt unosi propa, obraca go i zmniejsza, po czym wywołuje `Prop.Destroy()`. Klon lokalnego gracza pokazuje jego postać tak jak lustro, a wewnątrz świata działa jego pomniejszona wersja z kamerą, która uwzględnia zmianę skali. Przykład pokazuje również kilka prostych technik zapisywania informacji w logu.
+Świat rejestruje w logu zdarzenia graczy `join`, `leave` i `respawn` oraz udostępnia sieciowy czat tekstowy. Zawiera strefę niszczenia propów, która unosi, obraca i zmniejsza propa przed wywołaniem `Prop.Destroy()`. Są w nim również klon gracza, który renderuje lokalnego gracza podobnie jak lustro, miniaturowy świat (świat w zmienionej skali wewnątrz głównego świata, z kamerą uwzględniającą zmianę skali) i kilka prostych sposobów rejestrowania informacji w logu.
 
-Aby pakiet dało się zbudować w aktualnym CCK, cztery z siedmiu zawartych w nim skryptów wymagają drobnych poprawek.
+Cztery z siedmiu skryptów w pakiecie wymagają drobnych zmian, aby działać w aktualnym CCK.
 
 ### Skrypty w pakiecie [#scripts-in-the-package]
 
 | Skrypt | Stan | Uwagi |
 | --- | --- | --- |
-| `CameraDepthHelper.cs` | Działa | Pusty komponent skryptu pełni funkcję znacznika, więc zmiany API go nie dotyczą. |
-| `NetworkManager.cs` | Do poprawy | Zastąp `sender.Username` wywołaniem `sender.GetUsername()`, które działa bez uprawnień. Tylko `GetUserId()` wymaga uprawnienia `AccessUserIdentity`. |
-| `PlayerClone.cs` | Do poprawy | Metody `LocalPlayer.GetPosition()` i `GetRotation()` są teraz dostępne w `LocalPlayer.CharacterController`, a `GetPlaySpaceScale()` pozostaje bez zmian. |
-| `PropDestroyer.cs` | Do poprawy | Zamiast właściwości `prop.RootTransform` wywołaj metodę `prop.GetRootTransform()`. |
-| `SimpleLogger.cs` | Działa z ostrzeżeniem | Metoda `System.IO.Path.GetFileNameWithoutExtension(filePath)` przetwarza wyłącznie ciąg znaków, bez dostępu do systemu plików, ale walidator oznacza `System.IO.Path` jako zabronione API. Aby usunąć ostrzeżenie, zastąp wywołanie krótką metodą pomocniczą korzystającą z `LastIndexOf`. |
-| `SmallWorld.cs` | Działa | Skrypt już korzysta z `GetPlaySpaceScale()`. |
-| `TextWall.cs` | Do poprawy | Właściwość `player.Username` występuje w czterech miejscach (`AddGlobalUserText`, `AddPlayerJoinedMessage`, `AddPlayerLeftMessage` i `AddPlayerRespawnedMessage`). W każdym z nich zastąp odczyt właściwości wywołaniem `player.GetUsername()`. |
+| `CameraDepthHelper.cs` | Działa | Pusty komponent skryptu służy jako znacznik, więc zmiany API nie mają na niego wpływu. |
+| `NetworkManager.cs` | Do poprawy | Zastąp `sender.Username` metodą `sender.GetUsername()`, która nie wymaga uprawnienia. Tylko `GetUserId()` wymaga `AccessUserIdentity`. |
+| `PlayerClone.cs` | Do poprawy | Metody `LocalPlayer.GetPosition()` i `GetRotation()` przeniesiono do `LocalPlayer.CharacterController`. Metoda `GetPlaySpaceScale()` nie uległa zmianie. |
+| `PropDestroyer.cs` | Do poprawy | Zastąp `prop.RootTransform` metodą `prop.GetRootTransform()`. |
+| `SimpleLogger.cs` | W większości działa | Metoda `System.IO.Path.GetFileNameWithoutExtension(filePath)` operuje tylko na ciągu znaków i poprawnie się kompiluje, ale walidator oznacza `System.IO.Path` jako błąd `CVR0003`. Prosta metoda pomocnicza wykorzystująca `LastIndexOf` pozwala usunąć ten błąd. |
+| `SmallWorld.cs` | Działa | Korzysta już z `GetPlaySpaceScale()`. |
+| `TextWall.cs` | Do poprawy | Właściwość `player.Username` występuje w czterech miejscach (`AddGlobalUserText`, `AddPlayerJoinedMessage`, `AddPlayerLeftMessage`, `AddPlayerRespawnedMessage`). Każde wystąpienie zastąp metodą `player.GetUsername()`. |
 
 ### Poprawki wymagane przez aktualny CCK [#required-edits-for-current-cck]
 
@@ -100,27 +100,27 @@ Aby pakiet dało się zbudować w aktualnym CCK, cztery z siedmiu zawartych w ni
 +  Quaternion rotation = LocalPlayer.CharacterController.GetRotation();
 ```
 
-Fragment dotyczący `PlayerClone.cs` pokazuje sposób wywołania metod. W pakiecie nazwy zmiennych mogą być inne. Jeśli skrypt pakuje też dane wiadomości sieciowych za pomocą `BufferReaderWriter`, zastosuj zmiany dotyczące buforów opisane w tabeli na początku strony.
+Fragment `PlayerClone.cs` pokazuje składnię wywołań, a nazwy zmiennych w pakiecie mogą się różnić. Jeśli skrypt pakuje również wiadomości sieciowe przy użyciu `BufferReaderWriter`, zastosuj zmiany dotyczące buforów z tabeli na początku strony.
 
 ### Weryfikacja w walidatorze skryptów [#cross-reference-against-the-sandbox-validator]
 
-Po wklejeniu niezmienionego skryptu `TextWall.cs` do [walidatora skryptów](validator.mdx) pojawia się komunikat `` `Player.Username` not found `` dla czterech wystąpień właściwości. Walidator podpowiada `GetUsername` jako najbliższe dopasowanie i wyświetla wpis informacyjny `Game events detected: OnPlayerJoined, OnPlayerLeft, OnPlayerRespawned`. Po wprowadzeniu poprawek walidator wyświetla tylko informację o zdarzeniach.
+Po wklejeniu niezmienionego skryptu `TextWall.cs` do [walidatora skryptów](validator.mdx) kompilacja kończy się błędem `CS1061` ('Player' does not contain a definition for 'Username') przy każdym z czterech wystąpień właściwości. Pojawia się też komunikat informacyjny `Game events detected: OnPlayerJoined, OnPlayerLeft, OnPlayerRespawned`. Po poprawkach pozostaje tylko ten komunikat o zdarzeniach.
 
 ## Prosta lista dozwolonych użytkowników [#simple-whitelist]
 
-Lista identyfikatorów użytkowników może decydować o tym, czy skrypt aktywuje obiekt GameObject lub wywoła funkcję obsługi zdarzenia. Taki mechanizm sprawdza się przy wyposażeniu przyznawanym w nagrodę, nakładkach administratora i panelach debugowania widocznych wyłącznie dla deweloperów.
+Prosty mechanizm wykorzystuje listę identyfikatorów użytkowników, aby ograniczyć dostęp do obiektu GameObject lub wywołanie funkcji obsługi zdarzenia. Przydaje się na przykład do udostępniania wyposażenia w nagrodę, nakładek administracyjnych i paneli debugowania przeznaczonych wyłącznie dla deweloperów.
 
-### Oryginalny fragment kodu (nieaktualny) [#original-snippet-outdated]
+### Pierwotny fragment kodu (nieaktualny) [#original-snippet-outdated]
 
-Opublikowany fragment korzysta z dawnej właściwości `Player.UserId`, dlatego nie przechodzi kompilacji w aktualnym CCK.
+Pierwotnie opublikowany kod korzysta z dawnej właściwości `Player.UserId`, więc nie kompiluje się w aktualnym CCK.
 
 ```csharp
 if (whitelist == _localPlayer.UserId) { ... }
 ```
 
-Właściwość zastąpiła metoda `GetUserId()`, która nadal wymaga uprawnienia świata `AccessUserIdentity`. Bez niego gra zwraca identyfikator GUID złożony z samych zer (`00000000-0000-0000-0000-000000000000`) zamiast identyfikatora użytkownika, więc świat musi najpierw poprosić o uprawnienie.
+Właściwość zastąpiono metodą `GetUserId()`, która nadal zależy od uprawnienia świata `AccessUserIdentity`. Bez niego gra zwraca identyfikator GUID złożony z samych zer (`00000000-0000-0000-0000-000000000000`) zamiast rzeczywistego identyfikatora użytkownika. Świat musi więc najpierw poprosić o to uprawnienie.
 
-### Wersja poprawiona dla aktualnego CCK [#fixed-version-current-cck]
+### Poprawiona wersja (aktualny CCK) [#fixed-version-current-cck]
 
 ```csharp
 using UnityEngine;
@@ -136,6 +136,7 @@ public partial class Whitelist : WasmBehaviour
 
     private Player _localPlayer;
     private bool _permissionRequested;
+    private bool _checkNextFrame;
 
     private void Start()
     {
@@ -154,7 +155,16 @@ public partial class Whitelist : WasmBehaviour
 
     public void OnWorldPermissionsChanged()
     {
-        if (WorldPermissions.CurrentPermissions.AccessUserIdentity) WhitelistCheck();
+        // Right after the player presses Apply, GetUserId() still answers with the
+        // previous choice, so run the check on the next frame.
+        if (WorldPermissions.CurrentPermissions.AccessUserIdentity) _checkNextFrame = true;
+    }
+
+    private void Update()
+    {
+        if (!_checkNextFrame) return;
+        _checkNextFrame = false;
+        WhitelistCheck();
     }
 
     private void WhitelistCheck()
@@ -185,29 +195,39 @@ public partial class Whitelist : WasmBehaviour
 }
 ```
 
-W poprawionym fragmencie dawną właściwość `UserId` zastępuje metoda `GetUserId()`. Wystarczy raz wywołać `WorldPermissions.Request(new WorldPermissions { AccessUserIdentity = true })`, aby po uzyskaniu zgody `GetUserId()` zwracała właściwy identyfikator zamiast identyfikatora z samych zer. Gdy użytkownik zaakceptuje prośbę, `OnWorldPermissionsChanged()` ponownie sprawdza listę. Jeśli użytkownik odmówi, skrypt bez dodatkowego komunikatu traktuje go jako osobę spoza listy. W przypadku braku wartości, pustego ciągu albo identyfikatora z samych zer sprawdzenie kończy się przed porównaniem identyfikatorów i nie generuje zbędnych wpisów w logu.
+Zamiast pierwotnej właściwości `UserId` kod korzysta z metody `GetUserId()`. Jednokrotne wywołanie `WorldPermissions.Request(new WorldPermissions { AccessUserIdentity = true })` pozwala po uzyskaniu zgody odczytać przez `GetUserId()` rzeczywisty identyfikator zamiast identyfikatora GUID z samych zer. Gdy gracz zatwierdzi prośbę o uprawnienie, `OnWorldPermissionsChanged()` planuje sprawdzenie na następną klatkę, ponieważ podczas tego wywołania `GetUserId()` nadal uwzględnia poprzednią decyzję gracza. Jeśli gracz odmówi, skrypt bez dodatkowego komunikatu traktuje go jako osobę spoza listy dozwolonych. Sprawdzenie kończy się od razu, gdy wartość to null, pusty ciąg znaków lub identyfikator z samych zer, bez zaśmiecania logu komunikatami.
 
 ### Odczyt wyniku z innego skryptu [#consuming-from-another-script]
 
 ```csharp
+using UnityEngine;
+using WasmScripting;
+
+// World script. Shows the admin UI once the Whitelist has confirmed the local player.
 public partial class AdminPanel : WasmBehaviour
 {
     public Whitelist whitelist;
+    public GameObject adminUi;
 
-    private void Start()
+    private bool _shown;
+
+    private void Update()
     {
-        if (whitelist != null && whitelist.IsWhitelisted)
-            ShowAdminUi();
+        // The answer can arrive well after Start (the player may still be looking at
+        // the permission prompt), so keep checking the cached flag until it is true.
+        if (_shown || whitelist == null || !whitelist.IsWhitelisted) return;
+        _shown = true;
+        if (adminUi != null) adminUi.SetActive(true);
     }
 }
 ```
 
-Właściwość `Whitelist.IsWhitelisted` przechowuje wynik pierwszego sprawdzenia, więc inne skrypty mogą go odczytywać bez wywoływania powiązań w każdej klatce.
+Właściwość `Whitelist.IsWhitelisted` przechowuje wynik, dzięki czemu inne skrypty mogą go sprawdzać w każdej klatce niewielkim kosztem aż do uzyskania odpowiedzi.
 
-## Uprawnienia do odczytu danych gracza [#permissions-reminder]
+## Wymagane uprawnienia [#permissions-reminder]
 
-Spośród pokazanych tu sposobów odczytu danych gracza uprawnienia wymaga tylko mechanizm listy dozwolonych użytkowników. Skrypty `NetworkManager` i `TextWall` ze świata Example Gimmicks World wywołują `GetUsername()`, które działa bez dodatkowego uprawnienia. Lista dozwolonych użytkowników korzysta z `GetUserId()`, a ta metoda bez `AccessUserIdentity` zwraca identyfikator GUID złożony z samych zer. Świat musi więc poprosić o to uprawnienie. Strona [Uprawnienia świata](world-permissions.md) opisuje cały proces od wysłania prośby po przyznanie uprawnienia.
+Spośród tych przykładów tylko mechanizm listy dozwolonych użytkowników wymaga uprawnienia. Skrypty `NetworkManager` i `TextWall` ze świata Example Gimmicks World wywołują `GetUsername()`, które działa bez dodatkowego uprawnienia. Lista dozwolonych użytkowników korzysta z `GetUserId()`. Ta metoda wymaga `AccessUserIdentity`, bez którego zwraca identyfikator GUID z samych zer, więc świat musi poprosić o ustawienie tej flagi. Strona [Uprawnienia świata](world-permissions.md) opisuje, co widzi gracz, jak działa częściowe przyznawanie uprawnień i jak ponownie przetestować prośbę o uprawnienia.
 
 ## Powiązane strony [#related]
 
-Wklej dowolny z omawianych skryptów do [walidatora skryptów](validator.mdx), aby sprawdzić, jakie błędy zgłasza dla aktualnego CCK. [Konwencje API](api-conventions.md) wyjaśniają, dlaczego właściwości zastąpiono metodami `Get*()`, a [dziennik zmian CCK](changelog/index.md) wskazuje, w której wersji zmieniło się poszczególne API. Strona [Zdarzenia](events.md) opisuje użyte w przykładach zdarzenia gracza, propa i komunikacji sieciowej.
+Wklej dowolny z powyższych skryptów do [walidatora skryptów](validator.mdx), aby sprawdzić, jakie błędy pojawią się w aktualnym CCK. [Konwencje API](api-conventions.md) wyjaśniają powody zastąpienia właściwości metodami `Get*()`, a [dziennik zmian CCK](changelog/index.md) wskazuje, kiedy zmieniły się poszczególne części API. Strona [Zdarzenia](events.md) opisuje zdarzenia gracza, propa i komunikacji sieciowej użyte w przykładach.

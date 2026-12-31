@@ -1,67 +1,53 @@
 ---
 title: "Käsieleet"
-description: "Parametrien GestureLeft ja GestureRight arvot, niiden määräytyminen eri VR-ohjaimilla ja käyttö estetyissä avatareissa."
+description: "Parametrien GestureLeft ja GestureRight arvot eri VR-ohjaimilla, näppäimistöllä ja peliohjaimella sekä käsien liikkeet Lookalikessa."
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
-sourceHash: "da6f53ec3c80"
+sourceHash: "f4b47bdb845b"
 ---
 
-Peli kirjoittaa vasemman ja oikean käden eleitä kuvaavat liukuluvut parametreihin `GestureLeft` ja `GestureRight`, joiden pienin arvo on `-1` ja suurin `6`. Arvolla `-1` käsi on auki ja arvolla `0` neutraalissa asennossa. Käsi sulkeutuu asteittain nyrkkiin, kun arvo nousee `0`:sta `1`:een. Kokonaisluvut `2`:sta `6`:een vastaavat järjestyksessä pystyssä olevaa peukaloa, sormipistoolia, osoitusta etusormella, V-merkkiä ja rock-merkkiä. Ohjaimen tyyppi määrää, millä painikkeilla tai sormien koukistuksilla kukin ele syntyy.
+Peli kirjoittaa kummankin käden elettä vastaavan liukuluvun parametreihin `GestureLeft` ja `GestureRight`. Arvo on välillä `-1` ja `6`: `-1` tarkoittaa avointa kättä, `0` neutraalia asentoa ja väli `0`:sta `1`:een asteittain sulkeutuvaa nyrkkiä. Arvot `2`:sta `6`:een tarkoittavat järjestyksessä pystyssä olevaa peukaloa, sormipistoolia, osoitusta etusormella, V-merkkiä ja rock-merkkiä. Eri ohjaimilla eleet muodostetaan eri painikkeilla tai sormien koukistuksilla.
 
-## Eleiden arvot [#gesture-values]
+## Eleiden arvot
 
-Eleiden nimet on määritelty CCK:n tyypissä `ABI.CCK.Scripts.CVRCommon.GestureIndex`.
+Arvot ja niitä vastaavat CCK:n eleet:
 
 | Arvo | Ele |
 | --- | --- |
 | `-1` | Avoin käsi |
 | `0` | Neutraali |
-| Välillä `0` ja `1` | Asteittain sulkeutuva nyrkki (`1` on täysin suljettu nyrkki) |
+| `0`:sta `1`:een | Asteittain sulkeutuva nyrkki (`1` on täysin suljettu nyrkki) |
 | `2` | Peukku pystyssä |
 | `3` | Sormipistooli |
 | `4` | Osoitus etusormella |
 | `5` | V-merkki (rauhanmerkki) |
 | `6` | Rock-merkki |
 
-Parametreissa `GestureLeftIdx` ja `GestureRightIdx` ovat samat eleiden arvot kokonaisluvuiksi pyöristettyinä (katso [Animator-parametrit](/avatars/animator-parameters/)). Lua-skriptit voivat lukea pyöristetyt arvot `Player.Core`-rajapinnasta (katso [PlayerAPI](/lua/api/player-api#gesture-values)).
+Parametrit `GestureLeftIdx` ja `GestureRightIdx` sisältävät samat arvot kokonaisluvuiksi pyöristettyinä (katso [Animator-parametrit](/avatars/animator-parameters/)). Lua lukee ne `Player.Core`-rajapinnasta (katso [PlayerAPI](/lua/api/player-api#gesture-values)).
 
-## Eleiden tulkinta eri ohjaimilla [#per-device-behaviour]
+## Eleiden tulkinta eri ohjaimilla
 
-Ohjaimen tyypin perusteella `CVRXRModule.Update_Gestures()` valitsee, mitä kolmesta eleiden tulkintatavasta peli käyttää.
+VR-tilassa peli valitsee kummankin käden ohjaintyypin perusteella yhden kolmesta tulkintatavasta. Valve Index -ohjaimilla ja XR-kädenseurannassa ele määräytyy sormien koukistuksen mukaan. Viven sauvaohjaimilla ja Windows Mixed Reality -ohjaimilla käytetään kosketuslevyä, ja muilla ohjaimilla (esimerkiksi Touch-tyyppisillä ohjaimilla) käytetään oletustulkintaa.
 
-```csharp
-case eXRControllerType.Index:
-case eXRControllerType.XRHand:
-    Update_Gestures_Index(Type == eXRControllerType.Index);
-    break;
-case eXRControllerType.Vive:
-case eXRControllerType.MixedReality:
-    Update_Gestures_Vive();
-    break;
-default:
-    Update_Gestures_Default();
-    break;
-```
+### Oletustulkinta (Touch-tyyppiset ohjaimet)
 
-### Oletustulkinta (Touch-tyyppiset ohjaimet) [#default-touch-style-controllers]
+Oletustulkintaa käytetään muilla kuin Index-, Vive- ja Mixed Reality -ohjaimilla, kun kädenseurantaa ei käytetä. Peli tarkistaa, koskettaako peukalo ohjaussauvaa tai jompaakumpaa etupinnan painiketta ja kosketetaanko tai painetaanko liipaisinta ja tarttumispainiketta vähänkään.
 
-Peli käyttää oletustulkintaa muilla kuin Index-, Vive- ja Mixed Reality -ohjaimilla, kun kädenseurantaa ei käytetä. Eleen tulkintaa varten peli tarkistaa peukalon kosketuksen (jokin syötteistä `Primary2DAxisTouch`, `PrimaryTouch` tai `SecondaryTouch`) sekä liipaisimen (`TriggerTouch` tai `Trigger > 0`) ja kahvapainikkeen (`GripTouch` tai `Grip > 0`) tilan.
-
-| Peukalon kosketus | Liipaisin | Kahvapainike | Ele |
+| Peukalon kosketus | Liipaisin | Tarttumispainike | Ele |
 | --- | --- | --- | --- |
 | ei | ei | ei | `-1` avoin käsi |
-| kyllä | kyllä | kyllä | asteittain sulkeutuva nyrkki kahvapainikkeen arvon mukaan |
+| kyllä | kyllä | kyllä | asteittain sulkeutuva nyrkki tarttumispainikkeen arvon mukaan |
 | ei | kyllä | `> 0.5` | `2` peukku pystyssä |
 | ei | ei | `> 0.5` | `3` sormipistooli |
 | kyllä | ei | `> 0.5` | `4` osoitus etusormella |
 | kyllä | ei | ei | `5` V-merkki |
 | kyllä | `> 0.5` | ei | `6` rock-merkki |
 
-Muille yhdistelmille peli antaa arvon `0`. Asteittain sulkeutuva nyrkki edellyttää, että kaikki kolme syötettä ovat aktiivisia, ja sen sulkeutumisaste määräytyy tarttumisakselin mukaan.
+Muilla yhdistelmillä arvoksi tulee `0`. Asteittain sulkeutuva nyrkki edellyttää, että kaikki kolme syötettä ovat aktiivisia. Sulkeutumisaste määräytyy tarttumisakselin mukaan liipaisimen sijaan.
 
-### Vive ja Windows Mixed Reality [#vive-and-windows-mixed-reality]
+### Vive ja Windows Mixed Reality
 
-Peli laskee kosketuslevyn syötteestä kulman, joka kertoo, millä sektorilla peukalo on ja mikä ele sitä vastaa. Syöte saadaan arvosta `Primary2DAxis`, ellei sitä korvaavaa eleanimaatiovalintaa pidetä painettuna. Kun peukalo on asetuksen `VrViveGestureDeadZone` määrittämällä kuolleella alueella, nyrkki sulkeutuu liipaisimen arvon mukaan. Jos kahvapainikkeen arvo ylittää `0.5` eikä kosketuslevyä paineta, eleen arvoksi tulee `-1`.
+Peli lukee kosketuslevyn (`Primary2DAxis`) syötteen kulmana, ja ele määräytyy sen mukaan, millä sektorilla peukalo on. Kosketuslevyn keskellä olevalla kuolleella alueella (30 % levyn säteestä) nyrkki sulkeutuu asteittain liipaisimen arvon mukaan. Kun tarttumispainikkeen arvo ylittää `0.5` eikä kosketuslevyä paineta, eleen arvoksi tulee `-1`.
 
 | Kosketuslevyn sektori | Vasen käsi | Oikea käsi |
 | --- | --- | --- |
@@ -71,35 +57,34 @@ Peli laskee kosketuslevyn syötteestä kulman, joka kertoo, millä sektorilla pe
 | `(36°, 108°]` | `5` | `2` |
 | `(108°, 180°]` | `6` | `3` |
 | kuolleella alueella, kosketuslevyä painamatta | liipaisimen arvo | liipaisimen arvo |
-| kahvapainike `> 0.5`, kosketuslevyä painamatta | `-1` | `-1` |
+| tarttumispainike `> 0.5`, kosketuslevyä painamatta | `-1` | `-1` |
 
-### Index ja XR-kädenseuranta [#index-and-xr-hand-tracking]
+### Index ja XR-kädenseuranta
 
-`Update_Gestures_Index` vertaa kunkin viiden sormen normalisoitua koukistusarvoa kahteen rajaan. Arvo tulkitaan matalaksi, jos se alittaa rajan `VrIndexLowerBound`, ja korkeaksi, jos se on vähintään `VrIndexUpperBound`.
+Peli vertaa viiden sormen koukistusarvoja (`0` tarkoittaa suoraa ja `1` täysin koukistettua sormea) raja-arvoihin `0.5` ja `0.75`.
 
-| Peukalo | Etusormi | Keskisormi | Nimetön | Pikkusormi | Ele |
-| --- | --- | --- | --- | --- | --- |
-| matala | matala | matala | matala | matala | `-1` avoin käsi |
-| yksikin sormi korkealla | | | | | liipaisimen arvo (asteittain sulkeutuva nyrkki), jos mikään alla olevista riveistä ei täsmää |
-| matala | korkea | korkea | korkea | korkea | `2` peukku pystyssä |
-| matala | matala | korkea | korkea | korkea | `3` sormipistooli |
-| korkea | matala | korkea | korkea | korkea | `4` osoitus etusormella |
-| korkea | matala | matala | korkea | korkea | `5` V-merkki |
-| korkea | korkea | matala | korkea | korkea | `6` |
-| korkea | alle ylärajan | vähintään alaraja | korkea | alle ylärajan | `6` rock-merkki |
-
-Peli tallentaa tuloksen muuttujaan `GestureRaw`. Index-ohjaimilla tämä arvo määrää eleen, jos luuranko-ohjaus on käytössä tai eleet päätellään sormenseurannasta. XR-kädenseurannassa peli käyttää arvoa `GestureRaw`, jos luuranko-ohjaus on käytössä eikä kädellä käytetä painiketta.
-
-## Estetyt avatarit [#blocked-avatars]
-
-Estetyn avatarin tilalla `CVRBlockedAvatarController` näyttää käden meshin, jossa on seitsemän blendshapea. Peli ohjaa meshiä muuntamalla parametrien `GestureLeft` ja `GestureRight` arvot blendshape-indekseiksi seuraavan taulukon mukaisesti.
-
-| Ele | Blendshape-indeksi |
+| Sormien koukistusarvot | Ele |
 | --- | --- |
-| `-1` avoin käsi | `0` |
-| `4` osoitus etusormella | `1` |
-| `3` sormipistooli | `2` |
-| `5` V-merkki | `3` |
-| muu nollasta poikkeava arvo (esimerkiksi asteittain sulkeutuva nyrkki) | `4` |
-| `2` peukku pystyssä | `5` |
-| `6` rock-merkki | `6` |
+| Kaikki viisi alle `0.5` | `-1` avoin käsi |
+| Peukalo alle `0.5`, muut neljä vähintään `0.75` | `2` peukku pystyssä |
+| Peukalo ja etusormi alle `0.5`, muut kolme vähintään `0.75` | `3` sormipistooli |
+| Etusormi alle `0.5`, muut neljä vähintään `0.75` | `4` osoitus etusormella |
+| Etu- ja keskisormi alle `0.5`, peukalo, nimetön ja pikkusormi vähintään `0.75` | `5` V-merkki |
+| Keskisormi alle `0.5`, muut neljä vähintään `0.75` | `6` |
+| Etu- ja pikkusormi alle `0.75`, keskisormi vähintään `0.5`, peukalo ja nimetön vähintään `0.75` | `6` rock-merkki |
+| Muu asento, jossa jonkin sormen arvo on vähintään `0.75` | liipaisimen arvo (asteittain sulkeutuva nyrkki) |
+| Muut asennot | edellinen arvo säilyy |
+
+Index-ohjaimilla ele määräytyy taulukon mukaan, kun Finger Gesture Recognition (Settings > Controls > VR Finger Tracking, oletuksena käytössä) tai luuranko-ohjaus on käytössä. Luuranko-ohjaus on vaihtovalinta, joka on Index-ohjaimilla aluksi pois käytöstä. Vaihda sen tilaa vasemman ohjaimen ensisijaisella painikkeella (kun yhden käden tila ei ole käytössä) tai SteamVR:n `ControllerToggleGestures`-sidonnalla. Luuranko-ohjauksen käyttöönotto poistaa myös yksittäisten sormien seurannan käytöstä. HUD-näytössä näkyy jokaisesta vaihdosta ilmoitus, ellei Skeletal Input Change -ilmoitusta ole poistettu käytöstä kohdassa Settings > User Interface > HUD Notifications. Kun kumpikin toiminto on pois käytöstä, eleen viimeisin arvo säilyy.
+
+XR-kädenseurannassa ele määräytyy taulukon mukaan, kun luuranko-ohjaus ja Enable Hand Gestures (Settings > Experimental > OpenXR Hand Tracking, oletuksena käytössä) ovat käytössä. Luuranko-ohjaus on aluksi käytössä. Vaihda sen tilaa nipistämällä oikean käden pikkusormella, kun kämmen on VR-lasien suuntaan. Ele säilyttää viimeisimmän arvonsa myös silloin, kun kyseisen käden kämmen on VR-laseja kohti tai kun siinä asennossa aloitettua nipistystä pidetään edelleen yllä, sillä peli tulkitsee tällaiset nipistykset painikkeiden painalluksiksi.
+
+SteamVR:ssä voi myös määrittää sidonnan `ControllerLockGestures`, joka lukitsee molempien käsien eleet seuraavaan painallukseen asti.
+
+### Näppäimistö ja peliohjain
+
+Pidä oletusnäppäinasetuksilla Left Shift painettuna vasenta kättä tai Right Shift oikeaa kättä varten ja paina numeronäppäintä 1:stä 8:aan. Eleen arvo on näppäimen luku vähennettynä kahdella: 1 on avoin käsi (`-1`), 2 neutraali (`0`), 3 täysin suljettu nyrkki (`1`), 4 peukku pystyssä, 5 sormipistooli, 6 osoitus etusormella, 7 V-merkki ja 8 rock-merkki. Ele pysyy samana, kunnes valitaan toinen ele, joten Shift ja 2 palauttavat käden neutraaliin asentoon. Pidä peliohjaimen vasenta tai oikeaa olkapainiketta painettuna ja paina ristiohjainta johonkin suuntaan. Kahdeksan suuntaa ylhäältä myötäpäivään vastaavat numeroita 1:stä 8:aan. Näin eleanimaatioita voi testata nopeasti ilman VR-laseja.
+
+## Kädet, kun avatar ei näy katsojalle
+
+Jos avatar ei näy katsojalle (se on estetty, suodatettu, vielä latautumassa tai etäisyyden vuoksi piilossa), katsoja näkee sen sijaan avatarin [Lookaliken](/avatars/lookalikes) tai varahahmon. Kumpikaan ei lue parametreja `GestureLeft` ja `GestureRight`. Molemmat kopioivat avatarin sormien asennon verkon kautta välittyvistä IK-tiedoista. Eleanimaatioiden ja sormenseurannan vaikutus avatarin sormiin näkyy niissä vain, kun katsojan peliasiakas vastaanottaa sormien tiedot. Tämä edellyttää, että pelaaja on katsojan näkökentässä ja tarpeeksi lähellä. Jos pelaajan avatar on piilossa etäisyyden tai näytettävien avatarien enimmäismäärän vuoksi ja pelaaja näkyy Lookalikena, katsojan peliasiakas pyytää vain kehon tiedot, joten sormet lakkaavat seuraamasta avatarin sormia.

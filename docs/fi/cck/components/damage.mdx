@@ -1,55 +1,61 @@
 ---
 title: "Damage"
-description: "Säätää törmäyttimen tai hiukkasjärjestelmän Combat Systemissä aiheuttaman vahingon määrää, kertoimia, etäisyysvaimennusta ja jatkuvaa vahinkoa."
+description: "Lisää Combat Systemiä varten vahinkoa aiheuttavan toiminnon törmäyttimeen tai hiukkasjärjestelmään. Tukee vahinkokertoimia, etäisyysvaimennusta ja jatkuvaa vahinkoa."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
-sourceHash: "635423b43261"
+sourceHash: "8d8a43084bde"
 ---
 
-`Damage` määrittää, kuinka paljon vahinkoa kosketus aiheuttaa. Lisää se laukaisutörmäyttimen tai törmäyksiä käsittelevän hiukkasjärjestelmän yhteyteen tai [CVR Damage Raycaster](cvr-damage-raycaster) -komponentin pariksi, sillä jälkimmäinen tarvitsee sitä toimiakseen. Osuma vahingoittaa kohteita, joiden terveyttä peli seuraa, kuten [Combat System](combat-system) -järjestelmän pelaajia ja [Object Health](object-health) -komponenttia käyttäviä objekteja.
+`Damage` tekee kohteesta vahinkoa aiheuttavan. Lisää komponentti laukaisutörmäyttimeen, törmäyksiä käsittelevään hiukkasjärjestelmään tai [CVR Damage Raycaster](cvr-damage-raycaster) -komponentin rinnalle, sillä jälkimmäinen edellyttää sitä. Osuma aiheuttaa vahinkoa kaikille terveyttä käyttäville kohteille, niin [Combat System](combat-system) -järjestelmän pelaajille kuin [Object Health](object-health) -komponentilla varustetuille objekteille.
 
 <Badge text="Sallittu propeissa ja maailmoissa" variant="success" />
+
+Avatarit eivät voi aiheuttaa vahinkoa tällä tavalla, sillä peli poistaa komponentin avatareista niiden latautuessa.
 
 ## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
-| --- | --- | --- | --- |
-| `damageType` | `DamageType` | `Stack` | Mihin vahinko kohdistuu. Katso tyypit alta. |
-| `damageAmount` | `float` | `10` | Kosketuksesta kerralla aiheutuva vahinko. Negatiivinen arvo parantaa. |
-| `damageOverTimeAmount` | `float` | `0` | Jatkuvan vahingon määrä sekunnissa. |
-| `damageOverTimeDuration` | `float` | `0` | Kuinka monta sekuntia jatkuvaa vahinkoa tulee kosketuksesta alkaen. |
+|---|---|---|---|
+| `damageType` | `DamageType` | `Stack` | Mihin vahinko kohdistuu, katso alta. |
+| `damageAmount` | `float` | `10` | Kosketushetkellä kerran aiheutettava vahinko. Negatiivinen arvo parantaa kohdetta. |
+| `damageOverTimeAmount` | `float` | `0` | Vahinko sekunnissa. |
+| `damageOverTimeDuration` | `float` | `0` | Jatkuvan vahingon kesto sekunteina kosketuksesta alkaen. |
 | `damageOverTimeContact` | `bool` | `false` | Aiheuttaa jatkuvaa vahinkoa myös joka ruudulla niin kauan kuin laukaisutörmäytin koskettaa kohdetta. |
 | `healthMultiplier` | `float` | `1` | Terveyteen kohdistuvan vahingon kerroin. |
 | `armorMultiplier` | `float` | `1` | Panssariin kohdistuvan vahingon kerroin. |
 | `shieldMultiplier` | `float` | `1` | Suojakilpeen kohdistuvan vahingon kerroin. |
-| `enableFalloff` | `bool` | `false` | Pienentää vahinkoa etäisyyden kasvaessa. |
-| `falloffDistance` | `float` | `5` | Etäisyys, jolla vaimennuskäyrä saavuttaa loppuarvonsa. |
-| `falloffCurve` | `AnimationCurve` | lineaarinen, arvosta 1 arvoon 0 | Kerroin luetaan käyrältä kohdasta `distance / falloffDistance`. |
-| `falloffEffectDamageOverTime` | `bool` | `false` | Vaimennus koskee myös jatkuvaa vahinkoa. |
+| `enableFalloff` | `bool` | `false` | Vähentää vahinkoa etäisyyden mukaan. |
+| `falloffDistance` | `float` | `5` | Etäisyys, jolla vaimennuskäyrä saavuttaa loppunsa. Vaimennus vaikuttaa vain, kun arvo on suurempi kuin `0`. |
+| `falloffCurve` | `AnimationCurve` | lineaarinen, arvosta 1 arvoon 0 | Kerroin luetaan käyrän kohdasta `distance / falloffDistance`. |
+| `falloffEffectDamageOverTime` | `bool` | `false` | Tarkoitettu jatkuvan vahingon vaimentamiseen. Nykyinen peliversio ei lue kenttää (katso alta). |
 
 ### Vahinkotyypit [#damage-types]
 
 | Arvo | Vaikutus |
-| --- | --- |
-| `Stack` (0) | Vahinko kohdistuu ensin suojakilpeen, sitten panssariin ja lopuksi terveyteen, kuhunkin omalla kertoimellaan. |
+|---|---|
+| `Stack` (0) | Vahinko kohdistuu ensin suojakilpeen, sitten panssariin ja lopuksi terveyteen, kuhunkin omalla kertoimellaan. Jos jonkin kerroin on `0`, se ei kärsi vahinkoa, vaan vahinko siirtyy seuraavaan kohteeseen. |
 | `Shield` (1) | Vain suojakilpeen. |
 | `Armor` (2) | Vain panssariin. |
 | `Health` (3) | Vain terveyteen. |
 
 ## Toiminta [#behaviour]
 
-`Damage` sisältää vahingon asetukset, mutta vahingon käsittelee osuman vastaanottajan `Health`-komponentti, joko Combat System tai Object Health. Se aloittaa `Damage`-komponentin haun osuman aiheuttaneen törmäyttimen tai hiukkasjärjestelmän GameObjectista ja etsii sitten tarvittaessa ylempää hierarkiasta metodilla `GetComponentInParent`. Löydetyn komponentin asetukset määräävät vastaanottajalle aiheutuvan vahingon.
+Vahingon käsittelee vastaanottaja. Kun törmäytin koskettaa pelaajan [Combat System](combat-system) -komponenttia tai [Object Health](object-health) -komponenttia tai hiukkanen osuu siihen, vastaanottaja etsii `Damage`-komponentin osuman aiheuttaneesta objektista tai sen yläpuolelta hierarkiasta ja soveltaa sen vahinkoasetuksia. Jos törmäyttimen hierarkiasta ei löydy `Damage`-komponenttia, törmäytin ei aiheuta vahinkoa.
 
 | Tapahtuma | Vaikutus |
-| --- | --- |
-| Kosketus laukaisutörmäyttimeen alkaa | Aiheuttaa kerran vahingon `damageAmount`. Aiheuttaa myös jatkuvaa vahinkoa `damageOverTimeDuration` sekunnin ajan, jos `damageOverTimeAmount` poikkeaa nollasta. |
-| Kosketus laukaisutörmäyttimeen jatkuu | Kun `damageOverTimeContact` on käytössä, aiheuttaa joka ruudulla vahingon `damageOverTimeAmount * deltaTime`. |
-| Hiukkanen törmää | Vastaanottajaan osuvat hiukkaset aiheuttavat vahinkoa törmäyskohdassa. |
+|---|---|
+| Kosketus laukaisutörmäyttimeen alkaa | Aiheuttaa kerran vahingon `damageAmount` ja aloittaa jatkuvan vahingon `damageOverTimeDuration` sekunniksi, jos `damageOverTimeAmount` poikkeaa nollasta. |
+| Kosketus laukaisutörmäyttimeen jatkuu | Kun `damageOverTimeContact` on käytössä, aiheuttaa vahingon `damageOverTimeAmount` sekunnissa ja jakaa sen kosketuksen ajalle ruuduittain. |
+| Hiukkanen törmää | Jokainen hiukkasjärjestelmän ilmoittama törmäys vastaanottajaan aiheuttaa törmäyskohdassa vahingon `damageAmount` ja aloittaa jatkuvan vahingon (kun kyseiset määrät poikkeavat nollasta). |
 
-Etäisyysvaimennus perustuu vahingon lähteen ja vastaanottajan väliseen etäisyyteen, jonka ylärajana käytetään arvoa `falloffDistance`. Combat Systemissä etäisyys mitataan paikallisen pelaajan sijaintiin.
+Jotta hiukkastörmäykset aiheuttavat vahinkoa ilman [Gun Controller](gun-controller) -komponenttia, määritä hiukkasjärjestelmän Collision-moduulin asetukset itse. Ota moduuli käyttöön, valitse Type-kenttään World, merkitse Send Collision Messages ja varmista, että Collides With sisältää vastaanottajien tasot: pelaajille taso 8 (`PlayerLocal`) sekä kunkin Object Health -komponentin törmäyttimen taso. Ilman Send Collision Messages -valintaa hiukkaset eivät aiheuta vahinkoa. [CVR Damage Raycaster](cvr-damage-raycaster) ei tarvitse törmäysviestejä, sillä sen sädetestit kohdistuvat Collides With -tasoihin. Jätä valinta sen yhteydessä pois käytöstä, sillä myös törmäävä hiukkanen aiheuttaisi vahingon toisen kerran. Propin hiukkaset eivät osu pelaajiin, jotka piilottavat propien hiukkasjärjestelmät tai poistavat propien hiukkastörmäykset käytöstä sisältösuodattimellaan (katso [Sisällön suodatus](/cck/content-filtering)).
 
-Kaatunut kohde ei kärsi vahinkoa. Combat Systemissä oman joukkueen pelaajat voivat vahingoittaa toisiaan vain, jos omien vahingoittaminen on sallittu.
+Etäisyysvaimennuksessa mitataan vahingon lähtöpaikan ja vastaanottajan välinen etäisyys, jonka yläraja on `falloffDistance`. Jos `falloffDistance` on `0` tai pienempi, vaimennus ohitetaan ja vahinko kohdistuu täysimääräisenä. Kun vastaanottaja on Combat System, käytetään paikallisen pelaajan sijaintia. Vaimennus tarvitsee lähtöpaikan, joten se koskee hiukkastörmäyksiä, [CVR Damage Raycaster](cvr-damage-raycaster) -komponentin tai `Raycast`-tilassa olevan Gun Controller -komponentin osumia (etäisyys aseesta) ja jatkuvan vahingon päivityksiä (etäisyys kosketuksen alkupaikasta). Laukaisutörmäyttimen kertavahinko ja kosketusvahinko kohdistuvat aina täysimääräisinä. Kun `enableFalloff` on käytössä, jatkuva vahinko vaimenee riippumatta kentän `falloffEffectDamageOverTime` arvosta.
+
+Vahingon aiheuttajaksi katsotaan pelaaja, joka viimeksi laukaisi `Damage`-komponentin yläpuolella olevan [Gun Controller](gun-controller) -komponentin, tai pelaaja, jolla on kädessään sen yläpuolella oleva [CVR Pickup Object](cvr-pickup-object). Muissa tapauksissa vahingolla ei ole pelaajaa aiheuttajana.
+
+Kaatunut vastaanottaja ei kärsi vahinkoa. Jos vastaanottaja on paikallisen pelaajan Combat System ja sen Friendly Fire on pois käytöstä, saman joukkueen pelaajan aiheuttama vahinko ohitetaan. Joukkueisiin kuulumattomat pelaajat lasketaan kaikki yhdeksi joukkueeksi, joten joukkuepelin ulkopuolella muut pelaajat eivät voi vahingoittaa paikallista pelaajaa. Vahinko, jonka aiheuttaja ei ole pelaaja, kuten maailman vaarallisen alueen aiheuttama vahinko, vaikuttaa aina.
 
 ## Aiheesta lisää [#related]
 
-Tätä komponenttia käyttävät ammukset laukaistaan yleensä [Gun Controller](gun-controller) -komponentilla. Luokat `ABI.CCK.Components.Damage` ja `ABI.CCK.Scripts.Health` ovat kokoonpanossa `Assembly-CSharp.dll`.
+Tällä komponentilla varustetut ammukset laukaistaan yleensä [Gun Controller](gun-controller) -komponentilla.

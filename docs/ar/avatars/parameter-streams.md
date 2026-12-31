@@ -1,218 +1,186 @@
 ---
 title: "تدفّقات المعاملات"
-description: "مرجع لجميع مصادر البيانات في التعداد CVRParameterStreamEntry.Type، والتي يتيح مكوّن CVRParameterStream تمريرها وقت التشغيل إلى معامل في Animator أو مخزن متغيّرات أو قيمة مخصّصة بفاصلة عائمة أو معامل في مكوّن Animator الخاص بالأفاتار."
+description: "جميع أنواع التدفّقات في مكوّن CVR Parameter Stream والأرقام التي يحفظها CCK لها والقيم التي يقرأها كل نوع ونطاقها، وأوضاع تطبيق القيم وسلوك التدفّق على الأفاتار."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "964b4ade2b96"
+sourceHash: "b1f0f46ba12b"
 ---
 
-ينقل مكوّن `CVRParameterStream` إلى المحتوى بيانات من اللعبة، منها الوقت وحالة نظّارة الواقع الافتراضي وزمن الاستجابة والسرعة المتّجهة ونقاط الصحة. يقرأ كل مدخل في التدفّق بياناته من أحد المصادر أدناه، ثم يكتب الناتج في معامل في مكوّن Animator، أو في `CVRVariableBuffer`، أو في قيمة مخصّصة بفاصلة عائمة لعنصر قابل للاستدعاء، أو في معامل في مكوّن Animator الخاص بالأفاتار. وتورد الجداول جميع قيم التعداد `CVRParameterStreamEntry.Type` بمعرّفاتها الرقمية، التي يحفظها Unity عند تسلسل البيانات، ولذلك تظهر فجوات في الترقيم.
+يمرّر مكوّن [CVR Parameter Stream](/cck/components/cvr-parameter-stream) قيم اللعبة الآنية، مثل الوقت وحالة كتم الميكروفون وزمن الاستجابة وسرعة جسم خاضع للفيزياء، إلى معاملات Animator من غير الحاجة إلى نصوص برمجية. تورد هذه الصفحة جميع أنواع التدفّقات والأرقام التي يحفظها CCK لها والقيم التي تقرأها ونطاق كل قيمة، ثم أوضاع تطبيقها. وتوضّح صفحة المكوّن حقوله وشروط التحديث والمكوّنات الأخرى التي تحتاج إليها كل فئة.
 
-## آلية عمل مدخل التدفّق [#how-a-stream-entry-works]
+## التدفّقات على الأفاتار
 
-لكل مدخل في التدفّق الحقول الآتية.
+لا يعمل تدفّق المعاملات المضاف إلى أفاتار إلا على النسخة المحلية منه، إذ تزيل اللعبة المكوّن من نسخ الأفاتار عند تحميلها لدى اللاعبين الآخرين. وتتيح لوحة Inspector مخرجين على الأفاتار.
 
-| الحقل | الغرض |
-|---|---|
-| `type` | مصدر البيانات الذي تريد قراءته (انظر الجداول أدناه). |
-| `targetType` | `Animator` أو `VariableBuffer` أو `AvatarAnimator` أو `CustomFloat`. |
-| `applicationType` | طريقة تطبيق القيمة، مثل `Override` و`AddToCurrent` و`MultiplyWithStatic` و`Clamp` و`Remap` و`CompareEquals`. |
-| `staticValue` (وحتى `staticValue4`) | القيم التي تستخدمها أوضاع الجمع والضرب والمقارنة والتقييد وتحويل النطاق. |
-| `parameterName` و`target` | وجهة الكتابة. |
+| Output | الوجهة التي تُكتب إليها القيمة | هل يظهر التغيير لدى اللاعبين الآخرين؟ |
+| --- | --- | --- |
+| Avatar Animator | معامل في مكوّن `Animator` الرئيسي للأفاتار، عبر آلية الكتابة نفسها التي تستخدمها قائمة Advanced Settings | نعم، إذا كانت للمعامل خانة مزامنة |
+| Sub Animator | معامل في مكوّن `Animator` آخر داخل الأفاتار، بالكتابة إليه مباشرة | لا |
 
-تعمل الدالة `CVRParameterStreamEntry.CheckUpdate(stream, slowUpdate)` مع كل تحديث في Unity، أو مع كل تحديث بطيء إذا كان الهدف من نوع `VariableBuffer`. وتضع الدالة القيمة المقروءة في المتغيّر المحلي `value`، أو في `intValue` لمصادر القيم البذرية، ثم تطبّق الوضع المحدّد وتكتب الناتج.
+يتّبع مخرج Avatar Animator [قواعد ضبط المعاملات](/avatars/parameter-setters/)، فتُستثنى المعاملات الأساسية وتُحوّل القيمة إلى نوع المعامل، ولا تصل القيمة إلى اللاعبين الآخرين إلا إذا كانت للمعامل خانة مزامنة ([إدارة المزامنة في AAS](/avatars/aas-bookkeeping/)). وتُوضع البادئة `#` في اسم المعامل إذا كان المطلوب أن تبقى القيمة محليّة، مثل أيقونة كتم الميكروفون التي يحتاج إلى رؤيتها اللاعب الذي يستخدم الأفاتار وحده.
 
-تتوقّف طريقة كتابة القيمة على نوع الهدف. ففي حالة `AvatarAnimator`، لا تُكتب القيمة إلا إذا كان التدفّق تابعًا لأفاتار اللاعب المحلي نفسه، وتتمّ الكتابة عبر `PlayerSetup.ChangeAnimatorParam`، فتُستثنى المعاملات الأساسية من الكتابة وتصل قيم المعاملات الخاضعة للمزامنة إلى اللاعبين الآخرين. وترد تفاصيل هذه الآلية في [طرق ضبط المعاملات](/avatars/parameter-setters/). أما الهدف `Animator` فيكتب القيمة مباشرةً إلى مكوّن `Animator` في Unity، بينما يكتبها `CustomFloat` في `syncValues` للعنصر القابل للاستدعاء.
+بما أنّ التدفّق يعمل لدى عميل اللاعب الذي يستخدم الأفاتار فقط، فإن جميع الأنواع التي تقرأ بيانات «اللاعب المحلي» تقرأ بيانات ذلك اللاعب نفسه. أمّا على عنصر قابل للاستدعاء أو في عالم، فيشغّل كل عميل التدفّق بقيمه الخاصة ما لم يمنعه أحد شروط التحديث في المكوّن. وهكذا يعرض النوع Local Ping على عنصر قابل للاستدعاء زمن الاستجابة الخاص بكل مشاهد.
 
-## مصادر البيانات [#source-catalogue]
+تُحدّث معظم الأنواع مع كل إطار. أمّا المداخل التي تكتب إلى مكوّن CVR Variable Buffer فلا تُحدّث إلا في دورة التحديث البطيء، أي نحو مرّتين في الثانية.
 
-### الوقت [#time]
+## الوقت
 
-| المعرّف | المصدر | الوصف |
-|---|---|---|
-| `0` | `TimeSeconds` | عدد الثواني منذ منتصف الليل بالتوقيت المحلي. |
-| `10` | `TimeSecondsUtc` | عدد الثواني منذ منتصف الليل بالتوقيت العالمي المنسّق (UTC). |
-| `11` | `DateTimeSecondsUtc` | الثواني المنقضية منذ 1970-01-01 بالتوقيت العالمي المنسّق (على غرار توقيت Unix). |
+| المعرّف | الاسم في لوحة Inspector | القيمة |
+|----|----------------|-------|
+| `0` | Time Seconds | الوقت المحلي منذ منتصف الليل بالثواني، والجزء الكسري يمثّل أجزاء الألف من الثانية. |
+| `10` | Time Seconds Utc | القيمة نفسها بالتوقيت العالمي المنسّق UTC. |
 
-### نظّارة الواقع الافتراضي وتركيز النافذة والتقريب [#headset-focus-zoom]
+## نظّارة الواقع الافتراضي وتركيز النافذة والتقريب
 
-| المعرّف | المصدر | الوصف |
-|---|---|---|
-| `20` | `DeviceMode` | `1` في وضع الواقع الافتراضي، و`0` في وضع سطح المكتب. |
-| `30` | `HeadsetOnHead` | `1` ما دام مستشعر القرب يستشعر ارتداء النظّارة. |
-| `31` | `GameFocused` | `1` ما دامت نافذة اللعبة هي النافذة النشطة. |
-| `40` | `ZoomFactor` | معامل التقريب الحالي، بما في ذلك التقريب عبر المنظار. |
-| `50` | `ZoomFactorCurve` | قيمة `ZoomFactor` بعد تطبيق منحنى عليها. |
-| `130` | `TimeSinceHeadsetRemoved` | `Time.time - HeadsetLastOnHead` بالثواني. |
-| `131` | `TimeSinceGameUnfocused` | `Time.time - LastFocusChangeTime` بالثواني. |
-| `132` | `TimeSinceAFK` | `Time.time - TimeAFKStarted` خلال حالة الغياب، و`0` في غير ذلك. |
+| المعرّف | الاسم في لوحة Inspector | القيمة |
+|----|----------------|-------|
+| `20` | Device Mode | `1` في وضع الواقع الافتراضي، و`0` في وضع سطح المكتب. |
+| `30` | Headset On Head | `1` ما دام مستشعر القرب في النظّارة يرصد ارتداء اللاعب لها. |
+| `31` | Game Focused | `1` ما دامت نافذة اللعبة تحظى بالتركيز. |
+| `40` | Zoom Factor | درجة التقريب الحالية في وضع سطح المكتب، وهي `0` دون تقريب، وتنتقل بسلاسة إلى `0.5` عند التقريب الافتراضي. ويغيّر تمرير عجلة الفأرة أثناء التقريب القيمة بين `0` و`0.9`. |
+| `50` | Zoom Factor Curve | قيمة Zoom Factor نفسها. |
+| `130` | Time Since Headset Removed | الثواني منذ خلع النظّارة، و`0` ما دامت على الرأس. |
+| `131` | Time Since Game Unfocused | الثواني منذ فقدان نافذة اللعبة التركيز، و`0` ما دامت تحظى به. |
+| `132` | Time Since AFK | الثواني منذ دخول اللاعب في حالة الغياب، و`0` في غير ذلك. |
 
-### حركة العينين وشكل الفم الصوتي [#vision-eye--viseme]
+## حركة العينين ومزامنة الشفاه
 
-| المعرّف | المصدر | الوصف |
-|---|---|---|
-| `60` / `70` | `EyeMovementLeftX` / `EyeMovementLeftY` | `EyeAngleInOut` و`EyeAngleDownUp` للعين اليسرى. |
-| `80` / `90` | `EyeMovementRightX` / `EyeMovementRightY` | القيمتان المقابلتان للعين اليمنى. |
-| `100` / `110` | `EyeBlinkingLeft` / `EyeBlinkingRight` | `blinkProgressLeft` و`blinkProgressRight`. |
-| `120` | `VisemeLevel` | `LipSyncManager._visemeLoudness`. |
+| المعرّف | الاسم في لوحة Inspector | القيمة |
+|----|----------------|-------|
+| `60`, `70` | Eye Movement Left X, Left Y | اتجاه نظر العين اليسرى للأفاتار نحو الداخل والخارج (X) ونحو الأسفل والأعلى (Y)، بقيمة من `-1` إلى `1` بحسب حدود زوايا العين. |
+| `80`, `90` | Eye Movement Right X, Right Y | القيمتان المقابلتان للعين اليمنى. |
+| `100`, `110` | Eye Blinking Left, Right | درجة انغلاق العين المعنيّة، من `0` إلى `1`. |
+| `120` | Viseme Level | شدّة الصوت المستخدمة في مزامنة الشفاه، وهي قيمة المعامل الأساسي `VisemeLoudness` نفسها. |
 
-### قياسات الأفاتار [#avatar-metrics]
+## الأفاتار واللاعب المحلي
 
-| المعرّف | المصدر | الوصف |
-|---|---|---|
-| `400` | `AvatarHeight` | طول الشخصية الافتراضية بعد المعايرة التلقائية. |
-| `401` | `AvatarUpright` | الضرب القياسي لمتّجه الأعلى في الشخصية الافتراضية ومتّجه الأعلى في إحداثيات العالم. |
-| `140` | `TimeSinceLocalAvatarLoaded` | `Time.time - timeAvatarLoaded`. |
+| المعرّف | الاسم في لوحة Inspector | القيمة |
+|----|----------------|-------|
+| `140` | Time Since Local Avatar Loaded | الثواني منذ آخر مرة أسندت فيها اللعبة مجسّمًا إلى اللاعب. يشمل ذلك اكتمال تحميل أفاتاره، والمجسّم البديل الذي تضعه اللعبة عند بدء كل تبديل للأفاتار، ونسخة Lookalike عند استخدامها للمعاينة. يبدأ العدّ على الأفاتار المحلي عند تحميله، أمّا على عنصر قابل للاستدعاء أو في عالم فيبدأ من جديد فور بدء التبديل، ولذلك لا تكفي قيمة صغيرة للدلالة على جاهزية الأفاتار الجديد. |
+| `150` | Local World Download Percentage | قيمة من `0` إلى `1` أثناء تنزيل العالم الذي ينضمّ إليه اللاعب، وإلا فهي `0`. |
+| `160` | Local FPS | معدل الإطارات لدى اللاعب، محسوبًا من مدّة الإطار الأخير. |
+| `170` | Local Ping | زمن الاستجابة الحالي بين اللاعب وخادم اللعبة للجلسة، و`0` عند عدم الاتصال. |
+| `180` | Local Player Count | عدد اللاعبين في الجلسة، بما فيهم اللاعب المحلي. |
+| `190` | Local Time Since First World Join | الثواني منذ دخول اللاعب أول عالم في جلسة اللعب الحالية. |
+| `200` | Local Time Since World Join | الثواني منذ دخول اللاعب العالم الحالي. |
+| `210` | Local Player Muted | `1` عند كتم الميكروفون وأثناء تحضير رسالة اللاعب أو تشغيلها بميزة تحويل النص إلى كلام. |
+| `220` | Local Player Hud Enabled | `1` ما دامت شاشة العرض ظاهرة. |
+| `230` | Local Player Nameplates Enabled | `1` ما دامت لوحات أسماء اللاعبين الآخرين ظاهرة. |
+| `240` | Local Player Height | قيمة إعداد Player Height لدى اللاعب بالأمتار، مقسومة على `1.084`. |
+| `250`, `251` | Local Player Left Controller Type, Right Controller Type | رقم يدلّ على نوع وحدة التحكّم في اليد المعنيّة، وترد الأرقام في صفحة المكوّن. |
+| `260` | Local Player Full Body Enabled | `1` أثناء تفعيل تتبّع الجسم بالكامل. |
+| `265` | Local Player Eye Tracking | `1` عند توفّر بيانات تتبّع عيني اللاعب لدى اللعبة. |
+| `266` | Local Player Mouth Tracking | `1` عند توفّر بيانات تتبّع فم اللاعب لدى اللعبة. |
+| `400` | Avatar Height | ارتفاع نقطة الرؤية (العينين) للأفاتار بالأمتار، مع احتساب مقياسه. |
+| `401` | Avatar Upright | ارتفاع نقطة الرؤية الحالية مقسومًا على ارتفاعها عند الوقوف، من `0` إلى `1`، فتقلّ القيمة عند القرفصاء أو الاستلقاء على البطن أو الميلان. |
 
-### حالة اللاعب المحلي [#local-player-state]
+## اليدان ومدخلات التحكّم
 
-| المعرّف | المصدر | الوصف |
-|---|---|---|
-| `150` | `LocalWorldDownloadPercentage` | نسبة تقدّم التنزيل (`0..1`) أثناء التحميل. |
-| `160` | `LocalFPS` | `1f / Time.deltaTime`. |
-| `170` | `LocalPing` | `NetworkManager.GameNetworkPing`. |
-| `180` | `LocalPlayerCount` | `NetworkPlayers.Count + 1`، ويشملك في العدّ. |
-| `190` / `200` | `LocalTimeSinceFirstWorldJoin` / `LocalTimeSinceWorldJoin` | الثواني المنقضية منذ دخول أول عالم في جلسة اللعب، ومنذ دخول العالم الحالي. |
-| `210` | `LocalPlayerMuted` | حالة كتم الميكروفون، مع مراعاة تشغيل تحويل النص إلى كلام. |
-| `220` | `LocalPlayerHudEnabled` | الإعداد `GeneralShowHud`. |
-| `230` | `LocalPlayerNameplatesEnabled` | `ShouldDisplayRemoteNameplate()`. |
-| `240` | `LocalPlayerHeight` | `playerHeight`. |
-| `250` / `251` | `LocalPlayerLeftControllerType` / `LocalPlayerRightControllerType` | قيمة من التعداد `eXRControllerType`. |
-| `260` | `LocalPlayerFullBodyEnabled` | `BodySystem.FullBodyActive`. |
+| المعرّف | الاسم في لوحة Inspector | القيمة |
+|----|----------------|-------|
+| `270`, `280` | Trigger Left Value, Trigger Right Value | درجة الضغط على الزناد، من `0` إلى `1`. وتبقى قيمة الزناد الأيسر `0` في وضع سطح المكتب. |
+| `290`, `300` | Grip Left Value, Grip Right Value | درجة الضغط على زر القبضة، من `0` إلى `1`. وتبقى قيمة الزر الأيسر `0` في وضع سطح المكتب. |
+| `310`, `320` | Gripped Object Left, Gripped Object Right | `1` ما دامت اليد المعنيّة تمسك كائنًا. في وضع سطح المكتب تعكس قيمة اليد اليمنى حالة الإمساك بالكائن الوحيد الذي يستطيع اللاعب حمله، وتبقى قيمة اليد اليسرى `0`. |
+| `1000` إلى `1004` | Input Car Steering, Accelerate, Brake, Handbrake, Boost | مدخلات التحكّم في المركبة لدى اللاعب. |
+| `1100`, `1101` | Input Movement X, Y | مدخلات الحركة الجانبية (X) والأمامية (Y). |
+| `1110`, `1111` | Input Look X, Y | مدخلات التحكّم في اتجاه النظر بقيمها الخام. |
+| `1120` | Input Jump | `1` ما دام زر القفز مضغوطًا. |
+| `1150`, `1151` | Input Gesture Left, Right | إيماءة اليد المعنيّة، وهي القيمة نفسها للمعاملين `GestureLeft` و`GestureRight` (انظر [إيماءات اليد](/avatars/hand-gestures/)). |
 
-### الزناد وزر القبضة والكائن الممسوك [#trigger-grip-grabbed-object]
+## Transform
 
-| المعرّف | المصدر | الوصف |
-|---|---|---|
-| `270` / `280` | `TriggerLeftValue` / `TriggerRightValue` | `interactLeftValue` و`interactRightValue`. قيمة اليسار متاحة في الواقع الافتراضي فقط. |
-| `290` / `300` | `GripLeftValue` / `GripRightValue` | `gripLeftValue` و`gripRightValue`. قيمة اليسار متاحة في الواقع الافتراضي فقط. |
-| `310` / `320` | `GrippedObjectLeft` / `GrippedObjectRight` | `1` إذا كنت تمسك كائنًا باليد المعنيّة. |
+تقرأ هذه الأنواع بيانات مكوّن Transform للكائن الذي يحمل مكوّن CVR Parameter Stream.
 
-### Transform [#transform]
+| المعرّف | الاسم في لوحة Inspector | القيمة |
+|----|----------------|-------|
+| `500` إلى `502` | Transform Global Position X, Y, Z | الموضع في إحداثيات العالم. |
+| `510` إلى `512` | Transform Global Rotation X, Y, Z | زوايا أويلر في إحداثيات العالم، من `0` إلى `360`. |
+| `513` إلى `515` | Transform Global Scale X, Y, Z | المقياس التقريبي في إحداثيات العالم (lossy scale). |
+| `520` إلى `522` | Transform Local Position X, Y, Z | الموضع في الإحداثيات المحلية. |
+| `530` إلى `532` | Transform Local Rotation X, Y, Z | زوايا أويلر في الإحداثيات المحلية، من `0` إلى `360`. |
+| `533` إلى `535` | Transform Local Scale X, Y, Z | المقياس في الإحداثيات المحلية. |
 
-تقرأ هذه المصادر بيانات مكوّن Transform من GameObject المحدّد في `target`.
+## أحياز السوائل
 
-| المعرّف | المصدر | الوصف |
-|---|---|---|
-| `500` / `501` / `502` | `TransformGlobalPositionX/Y/Z` | الموضع في إحداثيات العالم. |
-| `510` / `511` / `512` | `TransformGlobalRotationX/Y/Z` | زوايا أويلر في إحداثيات العالم. |
-| `520` / `521` / `522` | `TransformLocalPositionX/Y/Z` | الموضع في الإحداثيات المحلية. |
-| `530` / `531` / `532` | `TransformLocalRotationX/Y/Z` | زوايا أويلر في الإحداثيات المحلية. |
+تقرأ هذه الأنواع بيانات اللاعب نفسه على الأفاتار. وعلى عنصر قابل للاستدعاء، تقرأ بيانات مكوّن [Physics Influencer](/cck/components/physics-influencer) الموجود على GameObject الذي يحمل مكوّن التدفّق أو على كائن يعلوه في التسلسل الهرمي.
 
-### حيّز السائل [#fluid-volume]
+| المعرّف | الاسم في لوحة Inspector | القيمة |
+|----|----------------|-------|
+| `600` | Fluid Volume Submerged | `1` عند غمر اللاعب في سائل حتى الكتفين (على الأفاتار)، أو وجود العنصر القابل للاستدعاء في سائل. |
+| `601` | Fluid Volume Depth | عمق غمر اللاعب أو العنصر القابل للاستدعاء في السائل. |
+| `602` | Fluid Volume Time Since Entered | الثواني منذ دخول السائل. |
+| `603` | Fluid Volume Time Since Exit | الثواني منذ الخروج من السائل. |
 
-مع مرجع من نوع `Avatar`، تقرأ هذه المصادر قيمها من `BetterBetterCharacterController`، أما مع مرجع من نوع `Spawnable` فتقرأها من `FluidInfluencer` المرتبط بالعنصر.
+## جلسة العالم والقوائم
 
-| المعرّف | المصدر | الوصف |
-|---|---|---|
-| `600` | `FluidVolumeSubmerged` | `1` إذا غُمرت الشخصية حتى الكتفين أو كان مكوّن FluidInfluencer داخل السائل. |
-| `601` | `FluidVolumeDepth` | `GetImmersionDepth()` أو `GetDepth()`. |
-| `602` | `FluidVolumeTimeSinceEntered` | الثواني المنقضية منذ حدث الدخول. |
-| `603` | `FluidVolumeTimeSinceExit` | الثواني المنقضية منذ حدث الخروج. |
+| المعرّف | الاسم في لوحة Inspector | القيمة |
+|----|----------------|-------|
+| `1400` | Current Instance Type | رقم يدلّ على نوع خصوصية الجلسة، وترد الأرقام في صفحة المكوّن. |
+| `1401` | Is Private Instance | `1` في الجلسة الخاصة. |
+| `1402` | Is Public Instance | `1` إذا كانت الجلسة غير خاصة. |
+| `1403` | Is Group Instance | `1` في جلسة تابعة لمجموعة. |
+| `3000` | Is Any Menu Open | `1` ما دامت أي قائمة في اللعبة مفتوحة. |
+| `3001` | Is Main Menu Open | `1` ما دامت القائمة الرئيسية مفتوحة. |
+| `3002` | Is Quick Menu Open | `1` ما دامت القائمة السريعة مفتوحة. |
+| `10000` | ChatBox Is Typing | `1` أثناء ظهور مؤشّر الكتابة لدى اللاعب. |
 
-### مدخلات التحكّم [#input]
+## الفيزياء والمركبات والقتال والملاحة
 
-| المعرّف | المصدر | الوصف |
-|---|---|---|
-| `1000` / `1001` / `1002` / `1003` / `1004` | `InputCarSteering` / `Accelerate` / `Brake` / `Handbrake` / `Boost` | إدخالات التحكّم في المركبة. |
-| `1100` / `1101` | `InputMovementX` / `InputMovementY` | القيم الخام لـ`movementVector.x` و`.z`. |
-| `1110` / `1111` | `InputLookX` / `InputLookY` | القيمة الخام لمحور النظر المعني. |
-| `1120` | `InputJump` | `1` ما دمت تضغط زر القفز. |
+يقرأ كل نوع من هذه الأنواع بيانات مكوّن على GameObject الذي يحمل مكوّن التدفّق أو على كائن يعلوه في التسلسل الهرمي، وتبقى قيمته `0` عند غياب المكوّن المطلوب.
 
-### جلسة العالم [#instance]
+| المعرّف | الاسم في لوحة Inspector | مصدر البيانات | القيمة |
+|----|----------------|-------|-------|
+| `1600` | Rigidbody/Speed | `Rigidbody` | السرعة بالأمتار في الثانية. |
+| `1601` إلى `1603` | Rigidbody/Velocity X, Y, Z | `Rigidbody` | السرعة المتّجهة في إحداثيات العالم. |
+| `1604` إلى `1606` | Rigidbody/Local Velocity X, Y, Z | `Rigidbody` | السرعة المتّجهة في الإحداثيات المحلية للجسم. |
+| `1610` | Rigidbody/Acceleration | `Rigidbody` | مقدار التغيّر في السرعة المتّجهة في الثانية. |
+| `1611` إلى `1613` | Rigidbody/Acceleration X, Y, Z | `Rigidbody` | التسارع في إحداثيات العالم. |
+| `1614` إلى `1616` | Rigidbody/Local Acceleration X, Y, Z | `Rigidbody` | التسارع في الإحداثيات المحلية. |
+| `1700` | WheelHubController/Current Speed | [CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller) | السرعة في الاتجاه الأمامي. |
+| `1701` | WheelHubController/Speed Factor | مكوّن CVR Wheel Hub Controller | معامل السرعة. |
+| `1710` | WheelHubController/Is Grounded | مكوّن CVR Wheel Hub Controller | `1` ما دامت أيّ عجلة تلامس الأرض. |
+| `1720` | WheelController/Is Grounded | [CVR Wheel Controller](/cck/components/cvr-wheel-controller) | `1` ما دامت العجلة المعنيّة تلامس الأرض. |
+| `1721` | WheelController/RPM | مكوّن CVR Wheel Controller | عدد دورات العجلة المعنيّة في الدقيقة. |
+| `1800` إلى `1802` | Current Health, Current Armor, Current Shield | مكوّن [Combat System](/cck/components/combat-system) الخاص بالعالم في حالة الأفاتار، ومكوّن [Object Health](/cck/components/object-health) في حالة العنصر القابل للاستدعاء | القيمة الحالية للصحة أو الدرع أو الحاجز الواقي. |
+| `1900` | NavMeshAgent/Speed | `NavMeshAgent` | السرعة. |
+| `1901` | NavMeshAgent/Remaining Distance | `NavMeshAgent` | المسافة المتبقّية على المسار. |
+| `1902` | NavMeshAgent/Has Path | `NavMeshAgent` | `1` ما دام للمكوّن مسار. |
+| `1903` | NavMeshAgent/On OffMeshLink | `NavMeshAgent` | `1` أثناء اجتياز وصلة خارج شبكة الملاحة. |
+| `1904` | NavMeshAgent/OffMeshLink Type | `NavMeshAgent` | نوع الوصلة الحالية أثناء نشاطها. |
+| `2000` | Leg/Is on ground | [CVR Leg](/cck/components/cvr-leg) | `1` ما دامت القدم المعنيّة تلامس الأرض. |
 
-| المعرّف | المصدر | الوصف |
-|---|---|---|
-| `1400` | `CurrentInstanceType` | قيمة من التعداد `InstancePrivacyType`. |
-| `1401` | `IsPrivateInstance` | `1` إذا كانت الجلسة خاصة. |
-| `1402` | `IsPublicInstance` | `1` إذا كانت الجلسة غير خاصة. |
-| `1403` | `IsGroupInstance` | `1` إذا كانت الجلسة تابعة لمجموعة. |
+## المالك والقيم البذرية وألوان اللاعب
 
-### Rigidbody [#rigidbody]
+تعمل هذه الأنواع على الأفاتارات والعناصر القابلة للاستدعاء، وتبقى قيمها `0` في العوالم. المالك هو اللاعب الذي يستخدم الأفاتار أو اللاعب الذي استدعى العنصر.
 
-تأخذ هذه المصادر قيمها من مكوّن Rigidbody المرتبط بالحقل `stream.rigidBody`.
+| المعرّف | الاسم في لوحة Inspector | القيمة |
+|----|----------------|-------|
+| `90000` | Seed Owner | قيمة CRC32 لمعرّف المستخدم المالك، وهي الرقم نفسه لدى جميع العملاء. |
+| `90001` | Seed Instance | قيمة CRC32 لمعرّف مثيل العنصر القابل للاستدعاء. يقتصر هذا النوع على العناصر القابلة للاستدعاء. |
+| `90010` | Is Owner | `1` على العناصر التي استدعاها اللاعب المحلي، و`0` على عناصر اللاعبين الآخرين. وتكون القيمة دائمًا `1` على الأفاتار لأن التدفّق يعمل على نسخة اللاعب الذي يستخدمه فقط. |
+| `90100` إلى `90102` | Owner Primary Color R, G, B | اللون الأساسي للمالك، من `0` إلى `1` لكل قناة لونية. |
+| `90103` إلى `90105` | Owner Secondary Color R, G, B | اللون الثانوي للمالك. |
+| `90106` إلى `90108` | Owner Emission Color R, G, B | لون الانبعاث للمالك، وهو لونه الأساسي إذا اختاره للانبعاث وإلا فهو لونه الثانوي. |
 
-| المعرّف | المصدر | الوصف |
-|---|---|---|
-| `1600` | `RigidBodySpeed` | `velocity.magnitude`. |
-| `1601` / `1602` / `1603` | `RigidBodyVelocityX/Y/Z` | مركّبات السرعة في إحداثيات العالم. |
-| `1604` / `1605` / `1606` | `RigidBodyLocalVelocityX/Y/Z` | مركّبات السرعة في الإحداثيات المحلية (`InverseTransformDirection`). |
-| `1610` | `RigidBodyAcceleration` | `deltaVelocity.magnitude`. |
-| `1611` / `1612` / `1613` | `RigidBodyAccelerationX/Y/Z` | مركّبات التسارع في إحداثيات العالم. |
-| `1614` / `1615` / `1616` | `RigidBodyLocalAccelerationX/Y/Z` | مركّبات التسارع في الإحداثيات المحلية. |
+قيمة CRC32 عدد صحيح قد يصل إلى نحو 4.3 مليارات. ولا يستطيع العدد بفاصلة عائمة تمثيل كل الأعداد الصحيحة بدقّة إلا حتى نحو 16.7 مليونًا، كما أنّ نصف قيم CRC32 لا يتّسع له معامل من نوع Int أصلًا. لذلك تُستخدم القيم البذرية مع الوضع `Mod` الموضّح أدناه، إذ يتعامل مع العدد الصحيح. فعند استخدام Seed Owner مع `Mod` وقيمة ثابتة قدرها `4`، يحصل كل لاعب على قيمة ثابتة من `0` إلى `3`. وإذا لم يكن المالك في الجلسة، تُقرأ ألوان ChilloutVR الافتراضية.
 
-### وحدات تحكّم العجلات [#wheel-controllers]
+## أوضاع تطبيق القيمة
 
-| المعرّف | المصدر | الوصف |
-|---|---|---|
-| `1700` | `WheelHubControllerForwardSpeed` | `GetForwardSpeed()`. |
-| `1701` | `WheelHubControllerSpeedFactor` | `GetSpeedFactor()`. |
-| `1710` | `WheelHubControllerGrounded` | `1` إذا لامست أي عجلة الأرض. |
-| `1720` | `WheelControllerGrounded` | حالة ملامسة الأرض لكل عجلة على حدة. |
-| `1721` | `WheelControllerRPM` | عدد الدورات في الدقيقة لكل عجلة على حدة. |
+يدمج كل مدخل قيمة التدفّق مع قيمة ثابتة (Static Value) أو مع القيمة الحالية للهدف قبل الكتابة إليه.
 
-### القتال [#combat]
+| المعرّف | الوضع | النتيجة |
+|----|------|--------|
+| `0` | Override | `value` |
+| `10` | AddToCurrent | `current + value` |
+| `21` | AddToStatic | `static + value` |
+| `30` | SubtractFromCurrent | `current - value` |
+| `41` | SubtractFromStatic | `static - value` |
+| `50` | SubtractWithCurrent | `value - current` |
+| `61` | SubtractWithStatic | `value - static` |
+| `70` | MultiplyWithCurrent | `value * current` |
+| `81` | MultiplyWithStatic | `value * static` |
+| `91`, `101`, `111`, `121`, `131` | CompareLessThen, CompareLessThenEquals, CompareEquals, CompareMoreThenEquals, CompareMoreThen | `1` عندما تتحقّق المقارنة المحدّدة بين `value` و`static` (أصغر، أصغر من أو يساوي، يساوي، أكبر من أو يساوي، أكبر، على الترتيب)، وإلا فالنتيجة `0` |
+| `141` | Mod | `value % static`، باستخدام القيمة المطلقة لـ`static` بحدّ أدنى قدره `0.0001`. ومع Seed Owner وSeed Instance يُحسب باقي قسمة العدد الصحيح على القيمة المطلقة لـ`static` بعد حذف جزئها الكسري وبحدّ أدنى قدره `1`. |
+| `151` | Pow | `value` مرفوعة إلى الأسّ `static` |
 
-| المعرّف | المصدر | الوصف |
-|---|---|---|
-| `1800` | `CurrentHealth` | `CombatSystem.currentHealth` للشخصية الافتراضية أو `objectHealth.currentHealth` للعنصر القابل للاستدعاء. |
-| `1801` | `CurrentArmor` | قيمة الدرع من المكوّن المقابل، على غرار الصحة. |
-| `1802` | `CurrentShield` | قيمة الحاجز الواقي من المكوّن المقابل، على غرار الصحة. |
-
-### NavMesh Agent [#navmesh-agent]
-
-| المعرّف | المصدر | الوصف |
-|---|---|---|
-| `1900` | `NavMeshAgentSpeed` | `velocity.magnitude`. |
-| `1901` | `NavMeshAgentRemainingDistance` | `remainingDistance`. |
-| `1902` | `NavMeshAgentHasPath` | `1` إذا كانت `hasPath` صحيحة. |
-| `1903` | `NavMeshAgentOnOffMeshLink` | `1` إذا كان المكوّن على وصلة خارج شبكة الملاحة. |
-| `1904` | `NavMeshAgentOffMeshLinkType` | نوع الوصلة النشطة إذا كانت صالحة. |
-
-### مصادر أخرى [#misc]
-
-| المعرّف | المصدر | الوصف |
-|---|---|---|
-| `2000` | `LegIsOnGround` | حالة ملامسة الأرض لكل قدم على حدة عبر `CVRLeg.IsFootOnGround()`. |
-| `3000` | `IsAnyMenuOpen` | `ViewManager.IsAnyMenuOpen`. |
-| `3001` | `IsMainMenuOpen` | `ViewManager.IsViewShown`. |
-| `3002` | `IsQuickMenuOpen` | `CVR_MenuManager.IsViewShown`. |
-| `10000` | `ChatBoxIsTyping` | `LocalPlayerBubble.IsTypingIndicatorActive`. |
-
-### القيم البذرية الثابتة والملكية [#stable-seeds--ownership]
-
-| المعرّف | المصدر | الوصف |
-|---|---|---|
-| `90000` | `SeedOwner` | ناتج CRC32 لمعرّف المستخدم المالك. للشخصية البعيدة يُستخدم `PlayerDescriptor.ownerId`، وللشخصية المحلية يُستخدم `ownerId` المحلي، وللعنصر القابل للاستدعاء يُستخدم `ownerId` الخاص به. تُخزّن النتيجة في `intValue` كي يعمل وضع `Mod` بالأعداد الصحيحة. |
-| `90001` | `SeedInstance` | ناتج CRC32 لمعرّف `instanceId` الخاص بالعنصر القابل للاستدعاء. يخصّ هذا النوع من العناصر فقط. |
-| `90010` | `IsOwner` | `1` إذا كان المشاهد هو مالك الشخصية الافتراضية أو العنصر القابل للاستدعاء. |
-
-### ألوان اللاعب المالك [#owner-player-colors]
-
-تقرأ هذه المصادر التسعة ألوان اللاعب المالك، بقيمة بين `0` و`1` لكل قناة لونية. وتحدّد اللعبة المالك من `PlayerDescriptor.ownerId` في حالة الأفاتار، أو من `ownerId` المحلي إذا خلا من معرّف مالك، ومن `ownerId` في حالة العنصر القابل للاستدعاء. وتظلّ القيم `0` مع مرجع `World`، وتستخدم اللعبة ألوان ChilloutVR الافتراضية إذا لم يكن المالك في الجلسة.
-
-| المعرّف | المصدر | الوصف |
-|----|--------|-------------|
-| من `90100` إلى `90102` | `OwnerPrimaryColorR`، `G`، `B` | قنوات اللون الأساسي. |
-| من `90103` إلى `90105` | `OwnerSecondaryColorR`، `G`، `B` | قنوات اللون الثانوي. |
-| من `90106` إلى `90108` | `OwnerEmissionColorR`، `G`، `B` | قنوات لون الانبعاث، وهو اللون الأساسي إذا اختار المالك استخدامه للانبعاث، وإلا فهو اللون الثانوي. |
-
-## أوضاع تطبيق القيمة [#application-modes]
-
-| المعرّف | الوضع | الأثر |
-|---|---|---|
-| `0` | `Override` | `output = value` |
-| `10` | `AddToCurrent` | `output = currentTargetValue + value` |
-| `21` | `AddToStatic` | `output = staticValue + value` |
-| `30` | `SubtractFromCurrent` | `output = currentTargetValue - value` |
-| `41` | `SubtractFromStatic` | `output = staticValue - value` |
-| `50` | `SubtractWithCurrent` | `output = value - currentTargetValue` |
-| `61` | `SubtractWithStatic` | `output = value - staticValue` |
-| `70` | `MultiplyWithCurrent` | `output = value * currentTargetValue` |
-| `81` | `MultiplyWithStatic` | `output = value * staticValue` |
-| `91` / `101` / `111` / `121` / `131` | `CompareLessThen` / `CompareLessThenEquals` / `CompareEquals` / `CompareMoreThenEquals` / `CompareMoreThen` | `output = (value <op> staticValue) ? 1 : 0` |
-| `141` | `Mod` | `output = value % max(abs(staticValue), 0.0001)` (يستخدم الأعداد الصحيحة للقيم البذرية) |
-| `151` | `Pow` | `output = pow(value, staticValue)` |
-| `200` | `Clamp` | `output = clamp(value, staticValue, staticValue2)` |
-| `201` | `Remap` | `output = remap(value, 0, 1, staticValue, staticValue2)` |
-| `202` | `ClampRemap` | يقيّد القيمة أولًا ثم يحوّل نطاقها باستخدام القيم الأربع في `staticValue*` |
+لا يعرض CCK حقل Static Value إلا مع الأوضاع التي ينتهي معرّفها بالرقم `1`. وتقرأ أوضاع `Current` الأربعة قيمة الهدف الحالية مع كل تحديث. وهي قيمة معامل الأفاتار مع Avatar Animator (وتُقرأ القيمة المنطقية على هيئة `1` أو `0`)، وقيمة المعامل المحدّد بالاسم بفاصلة عائمة مع مكوّن `Animator`، وقيمة مخزن المتغيّرات مع Variable Buffer، والقيمة المتزامنة عند استهداف قيمة مخصّصة بفاصلة عائمة. قبل النسخة 27541677 (2026-12-20)، كانت القيمة المقروءة من أهداف `Animator` دائمًا `0`، وكان الوضع SubtractWithCurrent يقرأ `0` من جميع الأهداف.

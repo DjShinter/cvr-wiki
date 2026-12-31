@@ -1,55 +1,59 @@
 ---
-title: Ejemplos de scripts para mundos
-description: "Funciones, límites y catálogo de ejemplos de juegos con scripts de WASM para mundos, con las diferencias respecto a los props."
+title: Ejemplos para el contexto de mundo
+description: "Posibilidades y límites de los scripts WASM de mundo frente a los de props, y colección completa de ejemplos de juegos."
 tags: [wasm, examples, world]
-sourceHash: "a955ba124477"
+sourceHash: "95b9cd8260ea"
 ---
 
-Los scripts de mundo disponen del conjunto completo de enlaces de la API. A los enlaces disponibles para props se suman `FileStorage` (con permiso), `WorldPermissions`, `WorldSettings`, `World` y los tipos de Unity exclusivos de mundos. La comprobación de alcance permite modificar un objeto de la escena siempre que forme parte de la escena del mundo cargado. La mayoría de los juegos se implementan en mundos porque requieren almacenamiento persistente y un estado compartido que controle un jugador con autoridad.
+El contexto de mundo es el que más posibilidades ofrece a los scripts. Además de todas las funciones disponibles en props, admite `FileStorage` (con el permiso del jugador), `WorldPermissions`, `WorldSettings`, la creación de objetos durante la ejecución y los tipos de Unity exclusivos de mundos. También permite modificar cualquier objeto de la propia escena del mundo. La mayoría de los juegos se crean en mundos, puesto que necesitan guardar el progreso y compartir el estado entre todos los jugadores.
 
-## Funciones disponibles para los scripts de mundo [#what-world-scripts-can-do]
+## Funciones disponibles para los scripts de mundo
 
-Además de todas las funciones de los scripts de props, los scripts de mundo pueden mover al jugador local y ajustar su movimiento mediante `LocalPlayer.CharacterController`, con métodos como `TeleportTo`, `SetPosition`, `SetVelocity`, `AddForce`, `LaunchCharacter`, `SetImmobilized`, `SetJumpImpulse`, `SetMaxWalkSpeed`, `SetOverrideGravity` e `IgnoreCollision`, entre otros. `LocalPlayer.Respawn()` hace reaparecer al jugador.
+Los scripts de mundo tienen todas las capacidades de los scripts de props, que ya permiten desplazar al jugador local y ajustar su movimiento mediante `LocalPlayer.CharacterController` (`TeleportTo`, `SetPosition`, `SetVelocity`, `AddForce`, `LaunchCharacter`, `SetImmobilized`, `SetJumpImpulse`, `SetMaxWalkSpeed`, `SetOverrideGravity`, `IgnoreCollision`, entre otros). También permiten hacer reaparecer al jugador con `LocalPlayer.Respawn()` y mover portales con `Portal.SetPosition` y `SetRotation`. Las siguientes funciones son exclusivas de mundos.
 
-`FileStorage` permite guardar datos por mundo y requiere `FileStorageApiAllowed`, además de `FileStorageReadRawFiles` para crear archivos en la versión actual del juego. `WorldPermissions.Request(...)` solicita al usuario permiso para acceder a su identidad, usar HTTP o acceder al almacenamiento. La API permite usar `WorldSettings.SetPropVisibility` y `WorldSettings.SetPlayerVisibility`. Los demás métodos de `WorldSettings` que declara el CCK (`SetPropUsability`, `SetPenVisibility`, `SetPenUsability`) aún carecen de un enlace con el anfitrión, por lo que las llamadas no tienen efecto. El script de mundo también puede leer `World.GetCurrentWorld().Name` y `ContentId`.
+Para guardar datos por jugador y por mundo existe `FileStorage`. El jugador debe conceder el permiso `FileStorageApiAllowed` y, en la versión actual del juego, también `FileStorageReadRawFiles` para que se pueda crear un archivo. `WorldPermissions.Request(...)` solicita al jugador acceso a la identidad de usuario, al almacenamiento de archivos o a HTTPS, y `OnWorldPermissionsChanged` permite conocer las opciones elegidas. Los métodos `WorldSettings.SetPropVisibility` y `WorldSettings.SetPlayerVisibility` funcionan. En la implementación de `WorldSettings` del CCK, `SetPropUsability`, `SetPenVisibility` y `SetPenUsability` solo aparecen en un comentario, por lo que no existen ni en Unity ni en el módulo del script. Un script que los invoque no compila. `World.GetCurrentWorld()` existe, pero en la versión actual del juego lanza una excepción (el registro del juego muestra `NotImplementedException`), al igual que `Name` y `ContentId`.
 
-El script puede leer y modificar transformaciones en la escena del mundo (alcance `Self`), mover portales con `Portal.SetPosition` y `SetRotation`, y utilizar `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader` y `RenderParams`.
+Un script de mundo puede leer y modificar cualquier objeto de la escena del mundo, crear objetos con `Instantiate`, `AddComponent`, `new GameObject()` y `new Material(...)`, y utilizar `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader` y `RenderParams`.
 
-Para escribir valores de entrada con `CVRInput.Set*`, la llamada se hace dentro de un método `OnInputReady()`. Las VM de mundo devuelven esos valores al juego justo después del evento. Si el método falta, no se copia ningún valor.
+También puede modificar las entradas del jugador. Dentro de un método llamado `OnInputReady()`, los valores establecidos con `CVRInput.Set*` sustituyen las entradas del jugador durante ese fotograma. Fuera de `OnInputReady`, así como en props y avatares, las escrituras no tienen efecto.
 
-## Límites de los scripts de mundo [#what-world-scripts-still-cannot-do]
+## Límites de los scripts de mundo
 
-La comprobación de alcance impide que un script de mundo modifique la jerarquía de un avatar remoto, ya que el avatar es contenido externo. Cada cliente solo puede mover a su jugador local. Para desplazar a otro jugador, el script envía un mensaje para que el cliente receptor mueva a su propio jugador.
+Un script de mundo no puede modificar props ni avatares, aunque estén presentes en el mundo, porque son contenido ajeno. Intentar escribir en ellos lanza una excepción que indica que el destino no es contenido propio. La eliminación de props es una excepción. `prop.Destroy()` elimina un prop generado por el jugador local y oculta los props de otros jugadores solo en ese cliente, igual que la opción Hide del menú. Un script de mundo se ejecuta en cada cliente, por lo que, si todos realizan la llamada, el prop desaparece para todos ([API de CVR](/wasm/api/cvr-bindings/#prop)). Tampoco puede desplazar a otro jugador. Cada cliente solo puede mover a su jugador local, por lo que es necesario enviar un mensaje para que el cliente del otro jugador se encargue de moverlo.
 
-El script tampoco puede crear portales ni generar props. El acceso al sistema de archivos y a la red está limitado a `FileStorage`, `Networking` y lo que autorice el permiso de HTTP. Como `[DefaultExecutionOrder]` solo ordena los comportamientos dentro de una VM, tampoco permite cambiar cuándo se ejecutan los scripts con respecto a los sistemas de Unity o CVR.
+El script tampoco puede crear portales ni generar props, ni acceder al sistema de archivos o a la red fuera de `FileStorage` y `Networking`. Los permisos del mundo incluyen HTTPS Requests, pero el módulo actual del CCK carece de una API con la que los scripts puedan realizar esas solicitudes. `[DefaultExecutionOrder]` compila, pero no tiene efecto en el CCK actual, por lo que no establece el orden de ejecución de los scripts propios ni de ningún otro elemento. Si el orden importa, un script puede llamar a otro.
 
-## Patrones de implementación [#patterns-that-work]
+## Patrones de implementación
 
-Los permisos se solicitan una sola vez en `Start` y se vuelven a comprobar en `OnWorldPermissionsChanged`.
+Los permisos se solicitan una sola vez en `Start` y se gestionan en `OnWorldPermissionsChanged`, que se ejecuta con las opciones guardadas al cargar el mundo y de nuevo cada vez que el jugador aplica otras opciones.
 
-Para gestionar un estado compartido, como la puntuación, el turno o la fase de la partida, se asigna la autoridad a un solo jugador. En la versión actual del juego, `Networking.GetInstanceOwner()` no sirve para elegirlo, porque no devuelve un jugador real. Si cada cliente elige de `Player.GetAllPlayers()` al jugador con el ID de red más bajo, todos eligen al mismo. La función auxiliar se encuentra en [Red](/wasm/networking#authority-patterns). Cada mensaje recibido se comprueba para confirmar que el remitente sea el jugador con autoridad esperado, ya se trate del elegido con ese patrón o de un jugador concreto. Los mensajes se empaquetan con `BufferWriter` y se leen con `BufferReader`. Una etiqueta de un byte seguida de unos pocos valores primitivos ocupa menos que JSON y ofrece una representación más determinista.
+Para un estado compartido, como la puntuación, el turno o la fase de la partida, se asigna la autoridad a un solo jugador. En la versión actual del juego, `Networking.GetInstanceOwner()` no sirve para elegirlo porque no devuelve ningún jugador real. Por ello, cada cliente selecciona al jugador con el ID de red más bajo de `Player.GetAllPlayers()` y todos coinciden en la elección (la función auxiliar se encuentra en [Red](/wasm/networking#authority-patterns)). Cada vez que llega un mensaje se comprueba que el remitente sea el jugador con autoridad esperado. Los mensajes se empaquetan con `BufferWriter` y se leen con `BufferReader`. Una etiqueta de un byte seguida de unos pocos valores ocupa menos espacio que JSON y ofrece una representación más predecible.
 
-Como `FileStorage.WriteFile` reescribe el archivo completo, el guardado se reserva para eventos relevantes o se programa con un temporizador que espera a que dejen de llegar cambios. El texto de TMP del HUD también se actualiza solo cuando cambia el estado. Así se evita guardar o actualizar el texto en cada fotograma. Al terminar la partida, los cambios aplicados al jugador se revierten con `LocalPlayer.CharacterController.Reset()` o `ResetOverrideGravity()`.
+`FileStorage.WriteFile` reescribe el archivo completo, por lo que el guardado se reserva para eventos relevantes o se programa con un temporizador, nunca en cada fotograma. Lo mismo se aplica al HUD, cuyo texto solo se actualiza cuando cambia el estado. Al terminar la partida, se revierten los cambios aplicados al jugador con `LocalPlayer.CharacterController.Reset()` o `ResetOverrideGravity()`.
 
-## Errores comunes [#common-mistakes]
+## Errores comunes
 
-Conviene evitar el trabajo sin límite en cada fotograma, como recorrer listas de jugadores o crear objetos temporales. Cada llamada del anfitrión al módulo está sujeta a un presupuesto de tiempo controlado por épocas, que en la versión actual del juego es de 50 ms para las VM de mundo. Si se agota, la VM sufre un fallo de WASM. En [Rendimiento](/wasm/performance/) se explica cómo respetar ese límite.
+Dentro de un mismo evento conviene evitar el trabajo sin límite, como recorrer listas largas de jugadores o crear objetos temporales de gran tamaño en cada fotograma. Cada llamada al script dispone de un presupuesto de tiempo de entre 10 y 200 ms en mundos. Si se supera, la llamada se interrumpe y aparece un error en el registro del juego. En [Límites](/wasm/limits/) figuran las cifras y en [Rendimiento](/wasm/performance/) se explica cómo respetarlas.
 
-El juego nunca emite `OnApplicationQuit` ni los demás eventos no permitidos. El atributo `[RuntimeInitializeOnLoadMethod]` de Unity tampoco hace que se ejecute el código del script. Para inicializarlo se usa `Start` o el atributo `[WasmRuntimeInitializeOnLoadMethod]` del CCK.
+Nunca se llama a `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause` ni `OnGUI`. Los atributos `[RuntimeInitializeOnLoadMethod]` de Unity y `[WasmRuntimeInitializeOnLoadMethod]` del CCK no están disponibles para los scripts y no compilan, por lo que el código de inicialización se coloca en `Awake` o `Start`.
 
-Como `Time.time` se reinicia con la escena, no sirve para medir el tiempo real transcurrido. Para medirlo entre sesiones se usa `DateTimeOffset.UtcNow`.
+`Time.time` cuenta los segundos desde el inicio del juego, por lo que no sirve para medir el tiempo entre sesiones ni para comparar tiempos entre clientes. Para ello se usa `DateTimeOffset.UtcNow`, que proporciona la hora UTC real dentro de los scripts.
 
-## Ejemplos incluidos [#included-in-this-book]
+## Pruebas de scripts de mundo
+
+Build & Test, en la herramienta de compilación del CCK, carga el mundo en el cliente local. Esto permite comprobar la lógica para un jugador, el guardado y la solicitud de permisos. Para probar funciones sincronizadas en red, es necesario subir el mundo y entrar a la misma instancia desde un segundo cliente (otro jugador u otra cuenta). Para restablecer los archivos guardados y los permisos de un mundo, se elimina su carpeta en `%LOCALAPPDATA%\ChilloutVR\WorldData\`, como se describe en [05: Bloc de notas con almacenamiento de archivos](../05-file-storage-notepad.md). Build & Test utiliza su propio ID de mundo, por lo que su carpeta es distinta de la del mundo publicado.
+
+## Ejemplos de esta sección
 
 | Ejemplo | Mecánica ilustrada |
 |---------|---------------|
-| [Juego incremental de clics](/wasm/examples/world/clicker/) | Un solo botón y umbrales que desbloquean objetos. |
-| [Juego incremental pasivo](/wasm/examples/world/idle/) | Acumulación de recursos con el tiempo, incluso sin conexión. |
+| [Juego incremental de clics](/wasm/examples/world/clicker/) | Juego incremental con un solo botón y umbrales de desbloqueo. |
+| [Juego incremental pasivo](/wasm/examples/world/idle/) | Generación de recursos con el tiempo, incluido el progreso sin conexión. |
 | [Novela visual](/wasm/examples/world/visual-novel/) | Árbol de diálogo con ramificaciones y aparición gradual del texto. |
 | [Juego por turnos](/wasm/examples/world/turn-based/) | Partida en una cuadrícula entre dos jugadores, con un jugador con autoridad que valida cada jugada. |
-| [RPG](/wasm/examples/world/rpg/) | Estadísticas, subida de nivel, guardado y carga para partidas de un jugador. |
-| [RPG sincronizado en red](/wasm/examples/world/networked-rpg/) | Versión multijugador en la que el jugador con autoridad gestiona el grupo. |
+| [RPG](/wasm/examples/world/rpg/) | Estadísticas, subida de nivel, guardado y carga para un solo jugador. |
+| [RPG sincronizado en red](/wasm/examples/world/networked-rpg/) | Versión multijugador en la que un jugador con autoridad dirige el grupo. |
 
-## Páginas relacionadas [#related]
+## Páginas relacionadas
 
-[Permisos](/wasm/permissions/) explica el modelo de acceso y [Permisos del mundo](/wasm/world-permissions/) describe las funciones que requieren la autorización del usuario. [Almacenamiento de archivos](/wasm/file-storage/) explica cómo guardar los datos y [Red](/wasm/networking/) describe el envío de mensajes entre clientes.
+[Permisos](/wasm/permissions/) explica el modelo de acceso y [Permisos del mundo](/wasm/world-permissions/) describe las opciones que elige el jugador. En [Almacenamiento de archivos](/wasm/file-storage/) se explica cómo guardar datos y en [Red](/wasm/networking/) cómo enviar mensajes entre clientes.

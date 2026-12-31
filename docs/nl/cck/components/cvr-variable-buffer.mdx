@@ -1,38 +1,40 @@
 ---
 title: "CVR Variable Buffer"
-description: "Buffer voor één floatwaarde die interactables, parameterstreams en scripts kunnen uitlezen, instellen en vergelijken."
+description: "Slaat één floatwaarde op die interactables, parameterstreams en scripts kunnen uitlezen, instellen en vergelijken."
 source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
-sourceHash: "e3a57097e014"
+sourceHash: "30b57b71430f"
 ---
 
-Een variabelenbuffer op een GameObject in een wereld bevat één floatwaarde. Acties en bewerkingen van [CVR Interactable](cvr-interactable), koppelingen van [CVR Parameter Stream](cvr-parameter-stream) en Lua-scripts kunnen die waarde uitlezen en instellen. Wanneer de waarde verandert, krijgen alle interactables die naar de buffer verwijzen een melding.
+Een variabelenbuffer bevat één floatwaarde op een GameObject in een wereld. Triggers en acties van [CVR Interactable](cvr-interactable), koppelingen van [CVR Parameter Stream](cvr-parameter-stream), Unity Events en Lua-scripts kunnen die waarde uitlezen en instellen. Interactables die de buffer gebruiken, reageren op wijzigingen van de waarde. Gebruik de buffer als teller, score, toestandsnummer of gedeelde waarde die meerdere interactables vergelijken.
 
 <Badge text="Toegestaan voor werelden" variant="success" />
 
-## Velden [#fields]
+De component is niet bruikbaar op avatars en props, omdat het spel die bij het laden daarvan verwijdert.
+
+## Velden
 
 | Naam | Type | Standaard | Beschrijving |
-|------|------|-----------|--------------|
-| `defaultValue` | `float` | `0` | Waarde waarmee de buffer begint. |
+|----------------|---------|---------|-------------|
+| `defaultValue` | `float` | `0` | Beginwaarde van de buffer bij het laden van de wereld. |
 
-De CCK serialiseert alleen `defaultValue`. De klasse in het spel heeft daarnaast een veld `value` voor de actuele waarde, dat de beginwaarde uit `defaultValue` overneemt bij `Start`.
+## Lezen en schrijven
 
-## Gedrag [#behaviour]
+| Vanuit | Werkwijze |
+|---|---|
+| CVR Interactable | De triggers On Variable Buffer Update en On Variable Buffer Comparison en acties zoals Variable Buffer Arithmetic, Set Animator Float By Var en Set Property By Value (zie [CVR Interactable](cvr-interactable)). |
+| CVR Parameter Stream | Een koppeling met doeltype `VariableBuffer` schrijft naar de buffer bij de minder frequente updates van de stream, ongeveer twee keer per seconde. |
+| Unity Events | `SetValue(float)`. |
+| Lua (scriptingbuild) | Wereldscripts kunnen `defaultValue` en `value` uitlezen en `SetValue` aanroepen op een buffer in hun eigen wereld. |
+| WASM | Rechtstreekse toegang is niet mogelijk, omdat de WASM-API geen klasse voor de component bevat. Voeg een On Variable Buffer Update-trigger aan een interactable toe met een Method Call-actie die een methode van het script aanroept, zodat het script op wijzigingen kan reageren (zie [Scripts aanroepen vanuit Unity Events](/wasm/unity-events-rewiring)). Een Set Animator Float By Var-actie vóór de Method Call in dezelfde trigger kan de waarde kopiëren naar een Animator-parameter die het script uitleest met `Animator.GetFloat`. |
 
-Elke `CVRInteractable` meldt zich met `AddInteracteable` aan bij alle buffers waarnaar de variabelenbufferslots van zijn acties of bewerkingen verwijzen. Bij zo'n aanmelding schrapt de buffer meteen de registraties van interactables die niet meer naar de buffer verwijzen.
+## Wijzigingen van de waarde
 
-`SetValue(float)` slaat de nieuwe waarde op en meldt de wijziging aan elke geregistreerde interactable via `OnVariableBufferChange()`. Na zo'n meldingsronde slaan volgende aanroepen van `SetValue` alleen de waarde op, totdat een geplande taak de meldingen weer vrijgeeft. Die taak draait om de 0,1 seconde. Voor wijzigingen die in de tussentijd worden opgeslagen, volgt ook achteraf geen melding. Als de volgende aanroep van `SetValue` vóór de vrijgave geen melding moet opleveren, roep dan `SuppressNextUpdate()` aan. Daarmee blijven meldingen uit tot de geplande taak ze weer inschakelt.
+Elke schrijfbewerking slaat de nieuwe waarde op en geeft de wijziging door aan de interactables die de buffer gebruiken. Die voeren daarop hun On Variable Buffer Update-triggers uit en hun On Variable Buffer Comparison-triggers toetsen de waarde. Een buffer geeft ten hoogste eenmaal per 0,1 seconde een wijziging door. Een tweede schrijfbewerking binnen die tijd slaat de waarde wel op, maar activeert geen triggers en leidt achteraf evenmin tot een melding. Laat daarom voldoende tijd tussen schrijfbewerkingen als elke wijziging tot een actie moet leiden.
 
-Een koppeling in [CVR Parameter Stream](cvr-parameter-stream) met een buffer als doel schrijft naar die buffer bij de minder frequente updates van de stream, ongeveer twee keer per seconde.
+## Synchronisatie
 
-## Toegang vanuit Lua [#scripting]
+De buffer zelf wordt niet gesynchroniseerd. Elke client houdt een eigen waarde bij, met `defaultValue` als beginwaarde. Die blijft voor iedereen gelijk wanneer alle clients dezelfde schrijfbewerkingen uitvoeren. Een On Variable Buffer Update-trigger met netwerksynchronisatie stuurt de bufferwaarde mee met de trigger. De andere clients nemen die waarde over voordat ze de acties uitvoeren, zonder hun eigen triggers opnieuw te activeren. Voor spelers die later aansluiten geldt `defaultValue` als beginwaarde. Bij [CVR Interactable](cvr-interactable) staat welke netwerktriggers voor hen opnieuw worden uitgevoerd.
 
-Voor Lua-clientscripts in de wereldcontext is de klasse beschikbaar via `CVR.CCK`, met onder meer `defaultValue`, `value` en `SetValue`.
+## Verwante onderwerpen
 
-## Verwante onderwerpen [#related]
-
-Verwante componenten zijn [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) en [CVR Object Sync](cvr-object-sync).
-
-## Bron [#source]
-
-De component is geïmplementeerd als `ABI.CCK.Components.CVRVariableBuffer` in `Assembly-CSharp.dll`.
+Zie [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) en [CVR Object Sync](cvr-object-sync).

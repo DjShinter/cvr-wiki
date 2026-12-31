@@ -2,56 +2,52 @@
 title: "Säkerhetsråd för Lua-skript"
 description: "Hotmodell och regler för Lua-skript i ChilloutVR. Utgå från att klienten är opålitlig, begränsa räckvidden och håll hemligheter utanför skriptet."
 tags: [lua, security]
-sourceHash: "597a856c13e2"
+sourceHash: "12e5c9537102"
 ---
 
-Varje klient får skriptet i klartext och kör det på hårdvara som spelaren kontrollerar. Skriptet måste därför räkna med att alla hemligheter går att läsa och att dess tillstånd kan ha ändrats. Körmiljön håller skriptet i sandlådan, medan risken för att skriptet självt läcker data beror på hur det är utformat.
+Varje klient får skriptet i klartext och kör det på hårdvara som spelaren kontrollerar. Skriptet kan därför varken skydda hemligheter eller lita på sitt eget tillstånd. Spelet hindrar skript från att komma åt filer och nätverket och blockerar de flesta ändringar av andra spelares innehåll. Ett skript kan inte ändra egenskaper på objekt utanför det egna innehållet, och samma begränsning gäller de flesta metoder som ändrar något. Några fungerar ändå på annat innehåll, som att spela upp ljud via en `AudioSource`, tillföra kraft till en `Rigidbody`, ändra ett material via `renderer.material` och anropa eller stoppa ett annat skript (se [regel 1](#rule-1-scope)). Spelet kan inte hindra att skriptet genom sin egen utformning läcker data eller litar på ett värde som kan ha manipulerats.
 
 ## Hotmodell [#threat-model]
 
-CVR kör Lua på klienten med [MoonSharp](https://moonsharp.org) och kontrollerar åtkomsten enligt modellen med fyra dimensioner som beskrivs i [Kontext och behörigheter](/lua/api/context-and-permissions/). Varje byte av skriptet når alla klienter som läser in innehållet. Eftersom variablerna finns i minne som spelaren råder över kan spelaren läsa eller ändra dem och även ersätta hela skriptet. Den aktuella spelbuilden saknar dessutom en nätverksmodul för Lua, så skript på olika klienter har ingen egen kanal för att kommunicera med varandra.
+Skriptet ingår i avataren, propen eller världen vid uppladdningen. Varje byte når därmed alla klienter som läser in innehållet, oavsett om klienten kör skriptet eller inte. Alla variabler ligger i minne som spelaren kontrollerar, så spelaren kan läsa och ändra dem eller ersätta hela skriptet. Den aktuella spelbuilden saknar nätverksstöd för Lua och därmed en kanal där klienterna skulle kunna kontrollera varandras uppgifter.
 
-Av hotmodellen följer tre regler för hur skript bör utformas.
-
-1. Utgå alltid från att klienten är opålitlig. Allt den rapporterar kan förfalskas, däribland inmatning, Animator-parametrar och innehållet i lagringen. Ett exempel finns under [regel 0](#rule-0-never-trust-the-client).
-2. Ge variabler och funktioner minsta möjliga räckvidd. Andra skript kan läsa globala variabler och anropa globala funktioner via `CallGlobalFunction`, så använd `local` enligt [regel 1](#rule-1-scope).
-3. Anpassa kontrollen efter åtgärden. En rent kosmetisk effekt behöver ingen validering, medan en åtgärd som ger något av värde kräver en tillförlitlig källa utanför skriptet. Lua på klienten saknar en sådan källa.
+Av detta följer tre regler. Utgå alltid från att klienten är opålitlig. Allt som klienten rapporterar (inmatning, Animator-parametrar, innehåll i lagringen) kan förfalskas, vilket visas i [regel 0](#rule-0-never-trust-the-client). Begränsa räckvidden så långt som möjligt. Andra skript kan läsa globala variabler och anropa globala funktioner, så använd `local` (se [regel 1](#rule-1-scope)). Anpassa kontrollen till åtgärden. En kosmetisk effekt behöver ingen validering, men en åtgärd som ger något av värde kräver en tillförlitlig källa utanför skriptet, vilket Lua på klienten saknar.
 
 ## Identitet och ägarskap [#identity-and-ownership]
 
-Listor över tillåtna användare och kontroller av vad ägaren får göra bör utgå från `Player.UserID`. Värdet i `Player.Username` kan ändras, och användarnamn är lättare att förväxla.
+Använd `Player.UserID` i stället för `Player.Username` för listor över tillåtna användare och kontroller av vad ägaren får göra. Användarnamn kan ändras och är lättare att förväxla.
 
-Kontrollera de globala variablerna `IsWornByMe` och `IsSpawnedByMe` när en del av ett avatar- eller propskript bara får köras för ägaren. API:er som kräver lokal ägarkontext, till exempel `SetFlight`, `Respawn` och `SwitchAvatar` samt skrivning till lagring, kastar redan undantag vid anrop från någon annan än ägaren. Eftersom varje klient gör kontrollerna lokalt kan en modifierad klient hoppa över dem.
+Låt komponentens kryssruta för skriptkörning vara markerad om logiken på en avatar eller prop bara får köras för ägaren. Då körs skriptet enbart av spelaren som bär avataren eller har spawnat propen. Om kryssrutan är avmarkerad, kontrollera i stället de globala variablerna `IsWornByMe` och `IsSpawnedByMe`. Anrop som är förbehållna ägaren, exempelvis `SetFlight`, `Respawn`, `SwitchAvatar` och skrivning till lagring, orsakar redan ett fel för alla andra (se [Kontext och behörigheter](/lua/api/context-and-permissions/)). Varje klient utför dock kontrollerna lokalt, och en modifierad klient kan hoppa över dem.
 
 ## Lokal lagring mellan körningar [#persistence]
 
-`Storage.Public` lagras som en vanlig JSON-fil som spelaren kan redigera. Data i `Storage.Private` krypteras men ligger fortfarande på spelarens dator. Bara den lokala spelare som äger innehållet får skriva till lagringsutrymmena, enligt reglerna i [Storage](/lua/api/storage/). Eftersom spelaren kan radera, kopiera eller återställa sina egna filer går det inte att använda något av utrymmena som bevis.
+`Storage.Public` är en vanlig JSON-fil som spelaren kan redigera. `Storage.Private` är krypterad men finns fortfarande på spelarens dator. Skrivning är bara tillåten när den lokala spelaren äger innehållet (se [Storage](/lua/api/storage/)). Inget av lagringsutrymmena kan användas som bevis, eftersom spelaren kan radera, kopiera eller återställa sina egna filer.
 
 ## Uppgifter som ska hållas utanför skriptet [#what-never-goes-in-a-script]
 
-Hemligheter som nycklar, token och lösenord måste hållas utanför skriptet, eftersom den som extraherar innehållspaketet kan läsa hårdkodade värden. I [regel 0](#rule-0-never-trust-the-client) visas varför det heller inte hjälper att dölja dem i koden.
+Hårdkodade hemligheter (nycklar, token, lösenord) hör aldrig hemma i ett skript, eftersom alla som extraherar innehållspaketet kan läsa dem. Det hjälper inte heller att dölja dem i koden, vilket visas i [regel 0](#rule-0-never-trust-the-client).
 
-Utelämna även sådant som skulle vara genant om det blev känt, exempelvis felsökningsflaggor, dolda testlägen eller kommentarer om andra personer.
+Utelämna också sådant som vore genant om det läckte ut, exempelvis felsökningsflaggor, dolda testlägen och kommentarer om andra personer.
 
 ## Kontroller och begränsningar [#what-does-work]
 
-En kontroll av om spelaren har matat in rätt kod kan göras genom att jämföra hashvärdet för inmatningen med ett sparat hashvärde. Då kan själva koden hållas utanför skriptet.
+Använd hashvärden för att kontrollera om spelaren har matat in rätt kod. Jämför inmatningens hashvärde med ett lagrat hashvärde, så behöver själva koden aldrig finnas i skriptet.
 
-Håll mängden indata liten och använd fasta format, eftersom en funktions indata blir lättare att validera ju färre format funktionen tar emot.
+Håll mängden indata liten och använd fasta format. Ju färre dataformat en funktion tar emot, desto lättare blir det att validera dem.
 
-Sätt också en gräns för hur ofta resurskrävande arbete får utföras. Vilken global funktion som helst kan anropas från ett annat skript.
+Begränsa också anropsfrekvensen. Varje global funktion kan anropas från ett annat skript, så sätt en gräns för hur ofta resurskrävande arbete får utföras. Varje anrop till skriptet har dessutom en tidsgräns på 1 sekund. Om gränsen överskrids stoppas skriptet, så en funktion som går igenom indata från den som anropar den i en loop kan utnyttjas för att stoppa skriptet.
 
 ## Regel 0. Klientens tillförlitlighet [#rule-0-never-trust-the-client]
 
 :::caution
-En angripare som är tillräckligt motiverad kan modifiera sin klient. Utgå därför alltid från att spelare kan läsa och ändra skript som körs lokalt.
+En tillräckligt motiverad angripare kan modifiera sin klient. Utgå alltid från att spelare kan läsa och ändra skript som körs på klienten.
 :::
 
 Ett klassiskt exempel är en dörr som öppnas med en kod på en knappsats.
 
 ### Dörrkod i klartext [#the-wrong-way]
 
-I den enklaste varianten står dörrkoden som en konstant i skriptet.
+I den enklaste varianten finns koden som en konstant i skriptet:
 
 ```lua
 KEYCODE = "1234"
@@ -60,7 +56,7 @@ function Start()
     BoundObjects.Text.text = ""
 end
 
--- Called by each key, for example through Script.CallGlobalFunction("Receive", "7")
+-- Called by each key's script, for example BoundObjects.Keypad.CallGlobalFunction("Receive", "7")
 function Receive(key)
     local t = BoundObjects.Text
     if key == "C" then
@@ -77,21 +73,21 @@ function Receive(key)
 end
 ```
 
-När innehållet extraheras går värdet på `KEYCODE` att läsa direkt.
+Alla som extraherar innehållet kan läsa `KEYCODE`.
 
 ### Dold dörrkod [#slightly-less-wrong]
 
-Konstanten kan verka bättre skyddad om den döljs, till exempel genom att `1234` räknas fram i många led. För en spelare som kan ändra skriptet räcker det ändå att lägga till en rad efter uttrycket för att se värdet.
+Att dölja konstanten, exempelvis genom att räkna fram `1234` med en lång följd av aritmetiska operationer, kan verka säkrare men ger inget bättre skydd. En spelare som kan ändra skriptet behöver bara lägga till en rad efter uttrycket som döljer värdet:
 
 ```lua
 print("KEYCODE=" .. tostring(KEYCODE))
 ```
 
-Samma svaghet finns vid kryptering, eftersom även krypteringsnyckeln måste ingå i skriptet.
+Kryptering har samma problem eftersom nyckeln också måste finnas i skriptet.
 
 ### Jämförelse av hashvärden [#better-compare-hashes]
 
-Spara dörrkodens kryptografiska hashvärde och beräkna hashvärdet för spelarens inmatning innan värdena jämförs. Eftersom `require` bara läser in CVR:s egna moduler behöver koden från ett bibliotek för hashning som är helt skrivet i Lua klistras in i skriptet. En av hashmodulerna i [plc](https://github.com/philanc/plc/tree/master) fungerar som exempel.
+Spara dörrkodens kryptografiska hashvärde och beräkna inmatningens hashvärde före jämförelsen. Eftersom `require` bara läser in spelets moduler behöver en implementation av hashfunktionen som är helt skriven i Lua klistras in i skriptet. Välj en implementation för Lua 5.2 som använder biblioteket `bit32`, eftersom tolken saknar stöd för bitoperatorerna i Lua 5.3.
 
 ```lua
 -- Blake2b, 64 bytes, hex encoded
@@ -102,11 +98,11 @@ local function checkCode(input)
 end
 ```
 
-På så sätt förblir dörrkoden dold för den som läser skriptet. Eftersom en modifierad klient ändå kan hoppa över kontrollen och öppna dörren lokalt bör inget av värde vara beroende enbart av en kontroll på klienten.
+Detta döljer dörrkoden för den som läser skriptet. En modifierad klient kan ändå hoppa över kontrollen och öppna dörren lokalt. Därför bör inget av värde vara beroende enbart av en kontroll på klienten.
 
 ## Regel 1. Minsta möjliga räckvidd [#rule-1-scope]
 
-Andra skript kan anropa globala funktioner och läsa globala variabler enligt beskrivningen i [Lua Behaviour](/lua/api/lua-behaviour/). Funktioner och variabler som ska vara interna måste därför deklareras med `local`.
+Alla skript som får en referens till komponenten `CVR Lua ClientBehaviour` kan anropa dess globala funktioner, läsa dess globala variabler, hämta själva tabellen med globala variabler via `Globals` och stoppa skriptet permanent med `Crash` eller `Destroy` (se [Lua Behaviour](/lua/api/lua-behaviour/)). Inget av dessa anrop kontrollerar vem som äger det anropande skriptets innehåll. Det gäller därmed även skript på andra spelares avatarer, props och i deras världar, eftersom komponentsökning fungerar på alla objekt som ett skript kan nå. Allt som ska stanna inom skriptet behöver deklareras med `local`:
 
 ```lua
 -- Any script that has a reference to this behaviour can call this:
@@ -120,4 +116,4 @@ local function SaferIncrementMoney(amount)
 end
 ```
 
-Ge som regel varje funktion och variabel bara den räckvidd som behövs.
+Ge varje funktion och variabel minsta möjliga räckvidd och kontrollera typen och värdeintervallet för varje argument som en global funktion tar emot. Eftersom andra skript kan stoppa skriptet behöver det utformas så att innehållet förblir i ett säkert tillstånd vid stopp, exempelvis genom att en dörr förblir stängd.

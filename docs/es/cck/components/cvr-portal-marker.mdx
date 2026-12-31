@@ -1,11 +1,11 @@
 ---
 title: "CVR Portal Marker"
-description: "Crea, al cargar un mundo, un portal permanente al mundo de destino indicado por su GUID."
+description: "Coloca un portal permanente a otro mundo, identificado por su GUID, al cargar el mundo que contiene el marcador."
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
-sourceHash: "09df69ef6297"
+sourceHash: "ce3aa9dc5081"
 ---
 
-CVR Portal Marker indica dónde se abre un portal permanente a otro mundo. Basta con colocar el marcador y asignarle el GUID del destino para que el juego abra el portal en ese punto al cargar el mundo en el que se encuentra.
+Al colocar un CVR Portal Marker en un mundo y asignarle el GUID de otro mundo, aparece en el marcador un portal permanente a ese destino para cada jugador que carga el mundo. Es útil para crear mundos que sirvan de punto de encuentro y acceso a otros mundos o para conectar entre sí los mundos de un mismo creador.
 
 <Badge text="Permitido en mundos" variant="success" />
 
@@ -15,12 +15,22 @@ CVR Portal Marker indica dónde se abre un portal permanente a otro mundo. Basta
 |---|---|---|
 | `worldGUID` | `string` | GUID del mundo de destino, disponible en el [CVR Asset Info](cvr-asset-info) de ese mundo. |
 
-## Comportamiento [#behaviour]
+Para facilitar la colocación del portal, el editor dibuja el contorno de un cubo magenta en la base del marcador y el de una esfera un metro por encima. Ambos siguen la escala de la transformación. El portal adopta la posición y la rotación del marcador y se mueve con él.
 
-En `Start`, el juego invoca `CVRPortalManager.CreateWorldPortal` con la transformación del marcador y `worldGUID`. El portal se crea con el tipo y la versión predeterminados y adopta la posición y la rotación del marcador.
+## Vista de los jugadores [#what-players-see]
 
-Como guía para colocar el portal, el editor dibuja el contorno de un cubo magenta en la base del marcador y el de una esfera un metro más arriba. Las dos figuras siguen la escala de la transformación.
+El cliente de cada jugador crea el portal al iniciarse el marcador, sin depender de otros jugadores de la instancia. El portal nunca caduca y tampoco cuenta como portal colocado por un jugador. Aparece y funciona aunque `allowPortals` esté desactivado en el [CVR World](cvr-world), ya que ese ajuste solo impide que los jugadores coloquen sus propios portales.
+
+El portal carga los datos del mundo de destino y muestra su panorama. Los portales situados a más de 20 m no se muestran. Solo se muestran hasta los cinco más cercanos a la vez, incluidos los colocados por los jugadores. Si un jugador se encuentra a aproximadamente un metro del marcador cuando el portal debería aparecer por primera vez, el HUD muestra "You are standing on an unactivated portal" y "Walk away to make it visible". Por ello, conviene colocar el marcador lejos de los puntos de aparición.
+
+| Acción del jugador | Resultado |
+|---|---|
+| Acercarse al portal y mirarlo de frente (a aproximadamente 1,5 m o menos) | El HUD muestra "Press J to enter the *world name* portal" en modo de escritorio o "Press Trigger to enter ..." en VR. |
+| Pulsar J o el gatillo en VR | El juego crea una instancia nueva del mundo de destino con la privacidad y la región que el jugador eligió para su instancia de inicio, y lo lleva allí. Cada jugador que entra obtiene su propia instancia nueva, por lo que los jugadores no llegan juntos. Si la privacidad de la instancia de inicio del jugador está configurada en modo sin conexión, no ocurre nada. |
+| Hacer clic en el portal desde una distancia de hasta 5 m, con un menú abierto o con el cursor de escritorio desbloqueado | Se abre la página de detalles del mundo. |
+
+Si el portal no llega a mostrar nada, se puede buscar `[Portal] Failed to fetch portal details for <guid>` en el registro del jugador. El GUID es incorrecto o el juego no ha podido obtener los datos de ese mundo.
 
 ## Componentes relacionados [#related]
 
-El componente corresponde a `ABI.CCK.Components.CVRPortalMarker` en `Assembly-CSharp.dll`. La documentación relacionada incluye [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) y [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), el marcador anterior para pedestales de avatares.
+Véanse también [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) y [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), el antiguo marcador de pedestales de avatares.

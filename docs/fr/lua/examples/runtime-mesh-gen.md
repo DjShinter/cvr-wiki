@@ -2,16 +2,23 @@
 title: "Génération en jeu du maillage d’un cube oscillant"
 description: "Un script de monde qui crée par le code le maillage d’un cube, l’affecte aux composants Mesh Filter et Mesh Collider, puis fait osciller ses sommets."
 tags: [lua, example]
-sourceHash: "940a81539602"
+sourceHash: "5b831cc47d10"
 ---
 
-Le script construit intégralement le maillage d’un cube par le code, l’affecte aux composants `MeshFilter` et `MeshCollider` qui lui sont liés, puis fait osciller les sommets à chaque image. Les constructeurs de maillages étant réservés aux scripts de monde, cet exemple ne fonctionne que dans ce contexte.
+Ce script de monde crée entièrement par le code le maillage d’un cube, l’affecte aux composants liés `MeshFilter` et `MeshCollider`, puis fait osciller ses sommets à chaque image. Il montre comment créer un objet Unity depuis Lua et le remplir à l’aide de tableaux de vecteurs et d’indices.
 
-L’oscillation sert uniquement à la démonstration, car mettre à jour un maillage à chaque passage dans la boucle est coûteux. Dans un monde destiné à être utilisé en jeu, générez les maillages une seule fois, puis laissez-les statiques.
+Cet exemple doit être exécuté dans un monde. La création d’un maillage et l’utilisation de `Mesh` ou de `MeshFilter` sont réservées aux scripts de monde. Sur un prop ou un avatar, dès la première ligne qui crée le maillage, l’erreur `Access to constructor (static) .ctor() denied in a PROP object context.` (ou `AVATAR`) est levée et le script s’arrête.
 
-Après chaque modification du maillage, le script désactive puis réactive le composant Mesh Collider pour forcer la prise en compte de la nouvelle forme de collision.
+L’oscillation sert uniquement de démonstration. La mise à jour d’un maillage dans la boucle de mise à jour est coûteuse. Dans un monde destiné à une utilisation réelle, générez les maillages une seule fois et laissez-les statiques.
 
-Dans le champ Bound Objects, liez directement le composant Mesh Filter sous le nom `meshFilter` et le composant Mesh Collider sous le nom `meshCollider`. Si les liaisons portent sur les GameObjects, adaptez le script de façon à appeler `GetComponent` sur chacun d’eux.
+## Configuration [#setup]
+
+1. Dans le monde, créez un GameObject vide et ajoutez-lui un composant `MeshFilter`, un composant `MeshRenderer` doté d’un matériau quelconque et un composant `MeshCollider`.
+2. Ajoutez-lui un composant `CVR Lua ClientBehaviour`.
+3. Dans Bound Objects, ajoutez `meshFilter` et `meshCollider`. Glissez-y le GameObject et utilisez le bouton C pour sélectionner les composants MeshFilter et MeshCollider, dont le script a directement besoin. Si les références portent sur les GameObjects, modifiez le code pour appeler `GetComponent` sur chacun.
+4. Créez un CVR Lua Script contenant le code ci-dessous, puis glissez-le dans le champ Script Asset.
+
+## Code [#code]
 
 ```lua
 
@@ -188,3 +195,17 @@ function Update()
 end
 
 ```
+
+## Fonctionnement [#how-it-works]
+
+`UnityEngine.Mesh()` crée un maillage vide qui appartient au monde et est libéré au déchargement de celui-ci. Un maillage contient une liste de positions de sommets, une liste de triangles qui référencent ces positions par leurs indices (trois indices par triangle, à partir de `0` alors que les tables Lua commencent à `1`) et éventuellement des normales. Chaque face possède quatre sommets qui lui sont propres pour que ses normales puissent pointer directement vers l’extérieur. C’est pourquoi un cube nécessite 24 sommets au lieu de 8.
+
+Le script conserve `originalVertices` et calcule les positions à chaque image à partir de ces données, ce qui évite toute dérive de l’oscillation. Une nouvelle affectation de `mesh.vertices` applique les positions calculées au maillage.
+
+Un composant Mesh Collider ne détecte pas les modifications de son maillage. Le script le désactive donc puis le réactive après chaque modification pour reconstruire la forme de collision. Cette reconstruction est la partie coûteuse de la boucle.
+
+Si l’une des deux références de Bound Objects manque, `Script.Destroy` arrête le script avant qu’il échoue sur la première valeur `nil` et retire le composant. Le script disparaît alors de la console Lua. Le message (`No MeshCollider component found!` ou `No MeshFilter component found!`) figure dans `Player.log`, sous forme d’erreur après le préfixe `[Lua]` du script.
+
+## Essai en jeu [#test-it]
+
+Compilez le monde. L’objet affiche un cube qui ondule de haut en bas sur toute sa largeur et avec lequel le joueur entre en collision selon sa forme actuelle. La console Lua du menu principal affiche `Cube Mesh created and Wobble initialized successfully! Vertice Count: 24`. Si le script ne figure pas dans la console Lua, recherchez l’un des deux messages précédents dans `Player.log`.

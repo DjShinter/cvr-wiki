@@ -3,35 +3,35 @@ title: "DebugAPI"
 description: "Pagguhit ng mga linya, arrow, hugis, collider, mesh at teksto gamit ang RuntimeGizmos ng global na DebugAPI sa event na OnDrawRuntimeGizmos."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
-sourceHash: "edc42c7f388d"
+sourceHash: "384fd560a15c"
 ---
 
-Habang tumatakbo ang laro, gumuguhit ang `DebugAPI.RuntimeGizmos` ng mga linya, sphere, teksto at iba pang pantulong sa pag-debug upang makita ang ginagawa ng script. Sa loob lamang ng function na `OnDrawRuntimeGizmos()` maaaring tawagin ang mga method sa pagguhit. Lilitaw ang mga guhit kapag naka-enable ang mga experimental na gizmo ng laro pati ang kategorya para sa mga gizmo ng Lua.
+Gumuguhit ang `DebugAPI.RuntimeGizmos` ng mga hugis at teksto para sa pag-debug habang tumatakbo ang laro, gaya ng mga linya at sphere. Nakakatulong ito upang makita ang ginagawa ng script, halimbawa kung saan patungo ang raycast, kung gaano kalaki ang trigger, o kung aling target ang pinili ng script. Tawagin lamang ang mga method nito sa pagguhit sa loob ng function na `OnDrawRuntimeGizmos()` at i-on ang mga experimental na gizmo ng laro upang makita ang mga guhit.
 
 ## Mga kondisyon sa pagguhit ng gizmo [#when-gizmos-are-drawn]
 
-Kung may global na function na `OnDrawRuntimeGizmos()` ang script, nagrerehistro ang behaviour ng runtime gizmo habang naka-enable ito. Tinatawag ng laro ang function tuwing gumuguhit ito ng mga gizmo, na nangyayari lamang kapag naka-enable sa mga setting ng manlalaro ang mga experimental na gizmo at ang kategorya para sa mga gizmo ng Lua. Kapag naka-off ang mga setting na iyon, walang makikitang mga gizmo ang manlalaro, kaya kailangang gumana ang gameplay kahit wala ang mga guhit.
+Magdeklara ng global na function na `OnDrawRuntimeGizmos()` sa top-level na code ng script. Habang naka-enable ang component, tinatawag ng laro ang function tuwing gumuguhit ito ng mga gizmo. Gaya ng bawat event, may limitasyon itong 1 segundo. Gumuguhit lamang ang laro ng mga gizmo para sa manlalarong nag-on ng mga experimental na gizmo sa mga setting (naka-off bilang default) at hindi nag-off ng uri ng gizmo para sa Lua (naka-on bilang default). Hindi makikita ng ibang manlalaro ang mga gizmo, kaya tiyaking hindi nakadepende rito ang gameplay.
 
-Naglalabas ng error ang laro kapag tinawag ang isang method sa pagguhit sa labas ng `OnDrawRuntimeGizmos()`.
+Kapag tumawag ng method sa pagguhit sa ibang lugar, halimbawa sa `Update`, naglalabas ito ng error na `Invalid attempt to use RuntimeGizmos outside of the designated gizmos callback context.` at tumitigil ang script.
 
-## DebugAPI [#debugapi]
+## DebugAPI
 
 | Property | Paglalarawan |
 | --- | --- |
-| `RuntimeGizmos` | Object para sa pagguhit ng mga gizmo. Nasa ibaba ang mga property at method nito. |
+| `RuntimeGizmos` | Object para sa pagguhit ng mga gizmo na inilalarawan sa ibaba. |
 
-## RuntimeGizmos [#runtimegizmos]
+## RuntimeGizmos
 
 ### Mga property [#properties]
 
 | Pangalan | Paglalarawan |
 | --- | --- |
-| `Color : Color` | Default na kulay kapag walang kulay na ipinasa sa draw call. |
-| `Opacity : float` | Default na opacity kapag walang opacity na ipinasa sa draw call. |
+| `Color : Color` | Default na kulay kapag walang kulay na ipinasa sa tawag sa pagguhit. |
+| `Opacity : float` | Default na opacity kapag walang opacity na ipinasa sa tawag sa pagguhit. |
 
 ### Mga method [#methods]
 
-May dalawa pang overload ang bawat method. Sa isa, `Color` ang huling argument, at sa isa pa, `Color` at `opacity` ang huling dalawang argument.
+May dalawa pang overload ang bawat method. Sa isa, `Color` ang idinaragdag na huling argument, at sa isa pa, `Color` at `opacity` ang idinaragdag na huling dalawang argument.
 
 | Method | Paglalarawan |
 | --- | --- |

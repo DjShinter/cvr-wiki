@@ -1,86 +1,85 @@
 ---
 title: Errores de compilación y depuración
-description: Diagnóstico de scripts de WASM en ChilloutVR a partir de los identificadores del validador, los errores de compilación en Unity y los mensajes del registro del juego.
+description: Cómo identificar y diagnosticar los fallos de los scripts de WASM en ChilloutVR a través de los ID del validador, los errores de compilación en Unity y el registro del juego.
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "6f0f56cc9bef"
+sourceHash: "a4d470851bbd"
 ---
 
-Los fallos de un script de WASM se pueden detectar en tres etapas. El validador de cvr.wiki identifica los diagnósticos del compilador de C# (`CS` y `WASM`) y de ChilloutVR (`CVR`), la ventana Console de Unity muestra los errores que encuentra el CCK al compilar el módulo y el archivo `Player.log` recoge lo que sucede en el juego durante la ejecución. Primero se corrigen todos los errores del validador y después, si falla la compilación, se revisa la ventana Console. Si el script compila pero no funciona en el juego, conviene guardar `Player.log` antes de reiniciarlo.
+Un script de WASM puede fallar en tres etapas. El validador de cvr.wiki informa de los errores del compilador de C# (ID `CS` y `WASM`) y de los diagnósticos propios de ChilloutVR (`CVR`), la ventana Console de Unity indica qué ha fallado al compilar el módulo con el CCK y el archivo `Player.log` del juego recoge lo que ocurre durante la ejecución. Primero se resuelven todos los errores del validador y después se consulta la ventana Console si falla la compilación. Si el script compila pero no funciona, conviene guardar `Player.log` antes de reiniciar el juego.
 
-## Etapas del diagnóstico [#where-errors-come-from]
+## Origen de los errores [#where-errors-come-from]
 
-Entre la validación del script y su ejecución en el juego hay tres etapas de comprobación, cada una con su propia fuente de diagnóstico.
+Antes de funcionar en el juego, el script pasa por tres etapas de comprobación, cada una con una fuente de diagnóstico distinta.
 
 | Etapa | Fuente del diagnóstico | ID o texto de búsqueda | Problemas detectados |
 | --- | --- | --- | --- |
-| 1. Validador | [Validador de scripts](validator.mdx), `POST https://cvr.wiki/api/validate` o herramienta MCP `validate_script` | `CS####`, `WASM####` (origen `roslyn`) y `CVR####` (origen `cvr`) | Errores de C# detectados al compilar con el módulo WASM 0.0.86 del CCK y su generador de código fuente, e incumplimientos de las reglas de ChilloutVR, como API sin enlace, llamadas exclusivas de mundos en props y avatares, componentes que el juego elimina y declaraciones sin `partial` o `[ExternallyVisible]`. |
-| 2. Compilación del CCK en Unity | Ventana Console de Unity, seguida del cuadro de diálogo «Script Compilation Failed» | `error CS`, `error NETSDK`, `error WASM`, `WasmCompilationException` | Los mismos errores del compilador, esta vez en el conjunto de scripts que recopila el CCK, además de los problemas de descarga e instalación de las herramientas de compilación. |
-| 3. Ejecución en el juego | `Player.log`, en la carpeta de datos del juego | `WasmAccessDeniedException`, `TrapException`, `No WasmModuleAsset found` y otros | Fallos de comprobación de acceso, llamadas que exceden el presupuesto de cómputo, protecciones, módulos ausentes, permisos del mundo, fallos de red y mensajes de `Debug.Log` del propio script. |
+| 1. Validador | [Validador de scripts](validator.mdx), `POST https://cvr.wiki/api/validate` o la herramienta MCP `validate_script` | `CS####`, `WASM####` (origen `roslyn`) y `CVR####` (origen `cvr`) | Errores de C# detectados mediante una compilación real con el módulo WASM 0.0.86 del CCK y su generador de código fuente, así como infracciones de las reglas de ChilloutVR: API sin enlace, llamadas exclusivas de mundos en props y avatares, componentes que se eliminan y declaraciones sin `partial` o `[ExternallyVisible]`. |
+| 2. Compilación con el CCK en Unity | Ventana Console de Unity y, a continuación, el cuadro de diálogo «Script Compilation Failed» | `error CS`, `error NETSDK`, `error WASM`, `WasmCompilationException` | Los mismos errores del compilador en el conjunto de scripts recopilados para la compilación, además de problemas al descargar e instalar las herramientas de compilación. |
+| 3. Ejecución en el juego | `Player.log` en la carpeta de datos del juego | `WasmAccessDeniedException`, `TrapException`, `No WasmModuleAsset found` y otros | Llamadas que el juego rechaza, excesos del presupuesto de cómputo, protecciones, módulos ausentes, permisos del mundo, fallos de red y mensajes de `Debug.Log` del propio script. |
 
-Conviene revisar las etapas en ese orden, porque un script que falla en el validador también falla al compilar con el CCK. Incluso si supera ambas etapas, puede no hacer nada al ejecutarse. En ese caso, el registro del juego es el único lugar donde buscar la causa.
+Conviene seguir ese orden. Un error `CS` o `WASM` del validador también impide compilar con el CCK, ya que ambos proceden de la misma compilación (salvo que falte un script del que dependan los demás, como se explica más abajo en `CS0246`). Las comprobaciones de `CVR` son más estrictas que las de compilación: una llamada exclusiva de mundos validada para un prop compila y no tiene efecto, y `System.IO.Path` provoca `CVR0003` aunque compile. Un script puede compilar correctamente y no hacer nada al ejecutarse. Si las dos primeras etapas no presentan problemas, solo queda consultar el registro del juego.
 
 ## Comprobaciones de ChilloutVR (ID de CVR) [#chilloutvr-checks-cvr-ids]
 
-El validador devuelve estos ID con `source: "cvr"`, y cada uno conserva el mismo significado. En modo automático se aplica la primera gravedad que figura en la tabla. Si se selecciona un tipo de contenido (`world`, `prop` o `avatar`), las comprobaciones específicas del tipo de contenido (de `CVR0101` a `CVR0104`) pasan a tener la segunda gravedad indicada.
+El validador emite estos ID con `source: "cvr"` y su significado es siempre el mismo. En el modo automático, cada comprobación tiene la primera gravedad indicada en la tabla. Al seleccionar un tipo de contenido (`world`, `prop` o `avatar`), las comprobaciones del tipo de contenido (de `CVR0101` a `CVR0104`) adoptan la segunda gravedad indicada.
 
 | ID | Gravedad | Significado | Corrección |
 | --- | --- | --- | --- |
-| `CVR0001` | Error | Una llave `{`, un paréntesis `(` o un corchete `[` sin su pareja, o una cadena, una cadena interpolada, un literal de carácter o un comentario de bloque sin cerrar. | Se cierra el delimitador o el literal que señala el mensaje. Con ello suelen desaparecer también los errores posteriores. |
-| `CVR0002` | Error | Una directiva `using` hace referencia a un espacio de nombres que no está disponible en el entorno aislado, como `System.IO`, `System.Net` o `System.Runtime.InteropServices`. | Se elimina la directiva `using` junto con el código que depende de ella. [API no expuesta](api/not-exposed.md) recoge las alternativas. |
-| `CVR0003` | Error | El tipo no está disponible en el entorno aislado, como ocurre con `UnityEngine.Application` o `System.IO.File`. | Se sustituye por un tipo expuesto por la API, por ejemplo, `FileStorage` en lugar de `File` en un mundo. |
-| `CVR0004` | Error | El código usa `[DllImport]`, pero el módulo no puede cargar bibliotecas nativas. | Se elimina el atributo, ya que no hay interoperabilidad con código nativo. |
-| `CVR0005` | Advertencia | El código recurre a la reflexión mediante `Activator.CreateInstance`, `Type.GetType`, `.GetMethod(`, `Reflection.Emit` o `dynamic`. La configuración de compilación predeterminada activa `IlcDisableReflection`. | Se puede sustituir la reflexión por un `switch` o una tabla de delegados. Otra opción es activar `enableReflection` en el `CCKWasmProjectDescriptor`, lo que aumenta el tamaño del módulo. |
-| `CVR0006` | Error | La clase usa `MonoBehaviour` como base. | La clase debe heredar de `WasmScripting.WasmBehaviour`. |
-| `CVR0007` | Advertencia | El CCK no encuentra nada que ejecutar al examinar el archivo, porque ninguna clase hereda de `WasmBehaviour`. | El aviso se puede ignorar en un archivo de código auxiliar. En los demás casos, la clase del script debe heredar de `WasmBehaviour`. |
-| `CVR0008` | Advertencia | Una clase `WasmBehaviour` o un tipo marcado con `[WasmSerialized]` se ha declarado sin el modificador `partial`. | La declaración debe usar `public partial class`. En el caso de `WasmBehaviour`, también se produce el error de compilación `CS0260`. |
-| `CVR0009` | Advertencia | WASM nunca despacha este evento de Unity, como ocurre con `OnGUI` y `OnApplicationQuit`, que tienen una implementación vacía en `WasmBehaviour`. | La lógica se traslada a un evento que WASM sí despache. La lista figura en [Eventos](events.md). |
-| `CVR0010` | Información | Lista de eventos de Unity que implementa el script. | El diagnóstico no requiere corrección, pero permite comprobar que figuren todos los eventos previstos, ya que un nombre mal escrito deja el evento fuera de la lista. |
-| `CVR0011` | Información | Lista de eventos del juego que implementa el script. | Se aplica la misma comprobación que para `CVR0010`. |
-| `CVR0012` | Error | La llamada va dirigida a un miembro de un tipo de la API de CVR que no figura en las implementaciones vacías del CCK. El diagnóstico enumera los métodos disponibles y señala el que más se parece al indicado. | Se usa uno de los métodos de la lista, sin dar por supuesta la existencia de funciones auxiliares. |
-| `CVR0013` | Advertencia | La clase de enlace del juego expone el tipo de Unity, pero no el miembro indicado. El diagnóstico propone el miembro más parecido. | Se corrige el nombre o se elige un miembro disponible en [Enlaces de la API](api/bindings-surface.mdx). |
-| `CVR0014` | Advertencia | El tipo de una variable local carece de enlace en la API y tampoco está disponible en el CCK ni declarado en el script. | Se añade la directiva `using` que falte o se comprueba el tipo con todos los scripts juntos, como se indica más abajo para `CS0246`. |
-| `CVR0015` | Advertencia | El mismo problema, esta vez con el tipo de un campo. | Se aplica la misma corrección que para `CVR0014`. |
-| `CVR0016` | Información | Si un campo privado carece de `[WasmSerialized]`, su valor no se conserva al serializar el objeto. | Solo hace falta añadir `[WasmSerialized]` si se debe conservar el valor. Las reglas se detallan en [Serialización](serialization.md). |
-| `CVR0017` | Advertencia | Un tipo de interfaz, como `UnityEngine.UI.Button` o `TMP_InputField`, carece de clase de enlace propia. | En el Inspector, la interfaz se conecta al script mediante llamadas persistentes de UnityEvent. Desde el script se evita llamar a los métodos de la interfaz. |
-| `CVR0018` | Información | El método es público, de instancia, con retorno `void` y como máximo un argumento, y no corresponde a un evento. Si lo invoca un UnityEvent, necesita `[ExternallyVisible]`. | Se añade `[ExternallyVisible]` a cada método al que llame un Button, un Toggle o un `CVRInteractable`. |
-| `CVR0019` | Advertencia | El atributo `[ExternallyVisible]` está aplicado a un método que no es público. | El método debe declararse `public`. |
-| `CVR0020` | Advertencia | El método marcado con `[ExternallyVisible]` tiene más de un parámetro, pero las llamadas persistentes pasan cero o un argumento. | El método debe aceptar un solo argumento de tipo `int`, `float`, `string`, `bool` u `Object`. |
-| `CVR0021` | Advertencia | El sistema no encuentra por nombre el método indicado en `TriggerScriptEvent("Name")` o `SendCustomEvent("Name")` porque le falta `[ExternallyVisible]`. | Se añade el atributo `[ExternallyVisible]`. |
-| `CVR0101` | Advertencia, error | Un prop o un avatar usa una API exclusiva de mundos. La API llega a cargarse, pero la llamada no tiene efecto y devuelve valores predeterminados. | Se delimita el código con `#if CVR_SCRIPTING_CONTEXT_WORLD` o se traslada la lógica a un mundo. |
-| `CVR0102` | Advertencia, error | Como el juego elimina ese tipo de componente al cargar este tipo de contenido, `GetComponent` nunca lo encuentra. | Se usa un componente que figure en la lista de componentes permitidos para ese tipo de contenido. |
-| `CVR0103` | Información, error | La API lanza una excepción en este tipo de contenido. En la versión actual del juego, esto afecta a todos los miembros con comprobaciones de acceso cuando se invocan desde un script de avatar. | Se evita la llamada en ese tipo de contenido. Las comprobaciones se explican en [Permisos](permissions.md). |
-| `CVR0104` | Información, advertencia | El juego solo conserva el componente en el avatar local. | El componente faltará en las copias del avatar que ven los demás jugadores. |
-| `CVR0105` | Información, advertencia | El miembro solo tiene enlaces para algunas de sus sobrecargas en props y avatares. Ningún miembro presenta esta limitación en la versión actual del juego, por lo que el aviso no debería aparecer. | Se usa la sobrecarga que indica la página del tipo o se traslada la llamada a un script de mundo. |
+| `CVR0001` | Error | Una llave `{`, un paréntesis `(` o un corchete `[` sin su pareja, o una cadena, cadena interpolada, literal de carácter o comentario de bloque sin terminar. | Se completa el delimitador o literal que señala el mensaje. A menudo desaparecen también los errores posteriores. |
+| `CVR0002` | Error | Una directiva `using` de un espacio de nombres que el entorno aislado no admite, por ejemplo, `System.IO`, `System.Net` o `System.Runtime.InteropServices`. | Se quita la directiva `using` y el código que la necesita. En [API no expuesta](api/not-exposed.md) figuran las alternativas. |
+| `CVR0003` | Error | Un tipo que no existe en el entorno aislado, como `UnityEngine.Application` o `System.IO.File`. | Se usa una alternativa expuesta por la API, por ejemplo, `FileStorage` en un mundo en lugar de `File`. |
+| `CVR0004` | Error | `[DllImport]`. El módulo no puede cargar bibliotecas nativas. | Se quita el atributo, ya que no se admite la interoperabilidad con código nativo. |
+| `CVR0005` | Advertencia | Uso de reflexión: `Activator.CreateInstance`, `Type.GetType`, `.GetMethod(`, `Reflection.Emit` o `dynamic`. La compilación predeterminada activa `IlcDisableReflection`. | Se sustituye por un `switch` o una tabla de delegados, o se activa `enableReflection` en el `CCKWasmProjectDescriptor` a costa de aumentar el tamaño del módulo. |
+| `CVR0006` | Error | Una clase hereda de `MonoBehaviour`. | La clase debe heredar de `WasmScripting.WasmBehaviour`. |
+| `CVR0007` | Advertencia | Ninguna clase del archivo hereda de `WasmBehaviour`, de modo que el CCK no encuentra código que ejecutar durante la recopilación de scripts. | Es normal en los archivos de código auxiliar. En los demás casos, la clase del script debe heredar de `WasmBehaviour`. |
+| `CVR0008` | Advertencia | Una clase `WasmBehaviour` o un tipo con `[WasmSerialized]` carece del modificador `partial`. | Se declara con `public partial class`. Si se trata de un `WasmBehaviour`, la compilación también falla con `CS0260`. |
+| `CVR0009` | Advertencia | Un evento de Unity que WASM nunca despacha, como `OnGUI` u `OnApplicationQuit`. Tiene una implementación vacía en `WasmBehaviour`. | Se traslada la lógica a un evento que sí se despache. Véase [Eventos](events.md). |
+| `CVR0010` | Información | Enumera los eventos de Unity que implementa el script. | No requiere corrección. Conviene comprobar que figuran todos los eventos previstos, puesto que un evento cuyo nombre esté mal escrito no aparece en la lista. |
+| `CVR0011` | Información | Enumera los eventos del juego que implementa el script. | Igual que en `CVR0010`. |
+| `CVR0012` | Error | Una llamada a un miembro de un tipo de la API de CVR ausente en las implementaciones vacías del CCK. Se indican los métodos existentes y el que más se parece. | Se usa uno de los métodos de la lista. No se deben dar por supuestas funciones auxiliares. |
+| `CVR0013` | Advertencia | El juego permite usar un tipo de Unity en scripts, pero no ofrece el miembro indicado. Se propone el miembro más parecido. | Se corrige el nombre o se elige un miembro disponible en [Enlaces de la API](api/bindings-surface.mdx). |
+| `CVR0014` | Advertencia | El tipo de una variable local carece de enlace, no está en el CCK ni se ha declarado en el script. | Se añade la directiva `using` que falte o se comprueba el tipo incluyendo todos los scripts (véase `CS0246` más abajo). |
+| `CVR0015` | Advertencia | El mismo problema en un campo. | Igual que en `CVR0014`. |
+| `CVR0016` | Información | Un campo privado sin `[SerializeField]` ni `[WasmSerialized]` no recibe ningún valor del editor. En el juego parte del valor de su inicializador. | Para asignarle un valor en el Inspector, se añade `[SerializeField]`. Si solo almacena el estado durante la ejecución, no hace falta cambiarlo. Véase [Serialización](serialization.md). |
+| `CVR0017` | Advertencia | El script hace referencia a `UnityEngine.UI.Button`. El tipo `Button` no existe en el módulo WASM del CCK, por lo que un campo o una variable de tipo `Button` también impide compilar con el CCK y provoca `CS0246`. | En el Inspector se conecta On Click del botón a un método con `[ExternallyVisible]`. Para modificar `interactable` desde el script, se declara el campo con el tipo `Selectable` y se arrastra el botón hasta él. |
+| `CVR0018` | Información | Un método público de instancia con retorno `void` y como máximo un argumento que no corresponde a un evento. Si lo invoca un UnityEvent, necesita `[ExternallyVisible]`. | Se añade `[ExternallyVisible]` a cada método que invoque un Button, un Toggle o un `CVRInteractable`. |
+| `CVR0019` | Advertencia | Un método no público con `[ExternallyVisible]`. | Se declara `public`. |
+| `CVR0020` | Advertencia | Un método con `[ExternallyVisible]` y más de un argumento. Las llamadas persistentes pasan cero o un argumento. | El método debe recibir un argumento de tipo `int`, `float`, `string`, `bool` u `Object`. |
+| `CVR0021` | Advertencia | Un método indicado en `TriggerScriptEvent("Name")` o `SendCustomEvent("Name")` carece de `[ExternallyVisible]`, por lo que no se encuentra al invocarlo por nombre. | Se añade `[ExternallyVisible]`. |
+| `CVR0101` | Advertencia, error | Un prop o un avatar usa una API exclusiva de mundos. Se carga, pero no tiene efecto y devuelve valores predeterminados. | Se delimita la llamada con `#if CVR_SCRIPTING_CONTEXT_WORLD` o se traslada la lógica a un mundo. |
+| `CVR0102` | Advertencia, error | El juego elimina ese tipo de componente en el tipo de contenido seleccionado, de modo que `GetComponent` nunca lo encuentra. | Se usa un componente de la lista de componentes permitidos para ese tipo de contenido. |
+| `CVR0103` | Información, error | Una API que lanza una excepción en ese tipo de contenido. En la versión actual del juego, esto ocurre con todos los miembros que realizan comprobaciones de acceso al invocarlos desde un script de avatar. | Se evita la llamada en ese tipo de contenido. Véase [Permisos](permissions.md). |
+| `CVR0104` | Información, advertencia | Solo funciona una parte de la API en ese tipo de contenido: el componente se conserva únicamente en el avatar local o solo funcionan algunas sobrecargas de un miembro en props y avatares (en un prop, solo funciona el constructor `new Texture2D(...)` de ocho argumentos). | Se usa la sobrecarga indicada en el mensaje o se tiene en cuenta que el componente faltará en las copias de los demás jugadores. |
 
-En cuanto se genera un diagnóstico con gravedad de error, sea cual sea su origen, la respuesta devuelve `success` con valor falso. Como las comprobaciones de CVR procesan los archivos de uno en uno, un tipo declarado en otro script da lugar a `CVR0014` o `CVR0015`, a menos que se envíen todos los archivos juntos en `files`.
+El campo `success` de la respuesta es falso en cuanto existe un diagnóstico con gravedad de error, independientemente de su origen. Las comprobaciones de CVR leen un archivo a la vez, por lo que un tipo declarado en otro script provoca `CVR0014` o `CVR0015` si no se envían todos los archivos juntos en `files`.
 
 ## Errores del compilador de C# [#c-compiler-errors]
 
-Los diagnósticos de `roslyn` proceden de compilar el script con el módulo WASM del CCK, por lo que coinciden con los errores que muestra Unity al compilar con el CCK. La tabla reúne los que aparecen con más frecuencia, con mensajes reales del validador y su causa en ChilloutVR.
+Los diagnósticos de `roslyn` se obtienen al compilar el script con el módulo WASM del CCK y coinciden con los errores que muestra Unity durante la compilación con el CCK. La tabla recoge los más frecuentes entre los creadores, con mensajes reales del validador y el motivo de cada uno en ChilloutVR.
 
 | ID | Mensaje abreviado | Causa en ChilloutVR | Corrección |
 | --- | --- | --- | --- |
-| `CS0260` | Missing partial modifier on declaration of type 'Hello'; another partial declaration of this type exists | El generador de código fuente del CCK añade una segunda declaración `partial` a cada `WasmBehaviour` para encargarse de la serialización y del despacho de eventos. | La declaración se escribe como `public partial class Hello : WasmBehaviour`. |
-| `CS1061` | 'Transform' does not contain a definition for 'positon' | El nombre está mal escrito o el miembro no existe en los ensamblados adaptadores. El error aparece junto a `CVR0013`, que propone un miembro. | Se usa el miembro sugerido o se busca uno disponible en [Enlaces de la API](api/bindings-surface.mdx). |
-| `CS0117` | 'Networking' does not contain a definition for 'SendMesage' | El miembro estático no existe en ese tipo de la API de CVR. El diagnóstico `CVR0012`, que aparece junto al error, enumera los métodos disponibles. | Se elige uno de los métodos de la lista. |
-| `CS0246` | The type or namespace name 'DoorController' could not be found | Falta una directiva `using` o el tipo se declara en otro script que quedó fuera de la compilación. | Se añade la directiva `using` si falta. En el validador, se envían todos los scripts en `files`. En Unity, el otro script debe estar asociado a un `WasmBehaviour` de la jerarquía o figurar en `includedScripts` del `CCKWasmProjectDescriptor`. Las clases auxiliares que no son comportamientos deben figurar en esa lista. |
-| `CS0103` | The name 'Application' does not exist in the current context | La variable no está declarada o el ensamblado adaptador no incluye ese tipo de Unity. En este último caso, el compilador del editor acepta el tipo, pero el de WASM lo rechaza. Si el tipo falta en el entorno aislado, también aparece `CVR0003`. | Se declara la variable o se sustituye el tipo por uno expuesto por la API. |
-| `CS0029` | Cannot implicitly convert type 'string' to 'int' | Es un error de tipos que suele deberse a una suposición incorrecta sobre el tipo de retorno de un método de CVR. | Se consulta la firma en [Funciones del anfitrión de CVR](api/cvr-bindings.md) y se convierte el valor de forma explícita. |
-| `CS0115` | 'Hello.Update()': no suitable method found to override | Los métodos de evento de Unity en `WasmBehaviour` se detectan por su nombre y no se sobrescriben. | Se quita `override` y se declara `void Update()`. |
-| `CS7036` | There is no argument given that corresponds to the required parameter 'id' of 'MonoBehaviour.MonoBehaviour(long)' | La clase hereda de `MonoBehaviour`, cuyo ensamblado adaptador carece de constructor sin parámetros, y el error aparece junto a `CVR0006`. También se produce si el único constructor de un tipo marcado con `[WasmSerialized]` requiere parámetros, ya que el código generado llama a `new T()`. | La clase debe heredar de `WasmBehaviour` o, si se trata del tipo serializado, ofrecer un constructor público sin parámetros. |
-| `CS0122` | 'Data.Data()' is inaccessible due to its protection level | El constructor sin parámetros de un tipo con `[WasmSerialized]` es privado, y el error aparece junto con `WASM0001`. | El constructor debe ser público. |
-| `WASM0001` | Class 'Hello' must have an accessible parameterless constructor | El generador de código fuente del CCK informa de que el constructor sin parámetros de un `WasmBehaviour` o de un tipo con `[WasmSerialized]` no es accesible. El juego crea los comportamientos mediante `new T()`. | Se elimina el constructor o se declara público. El código de inicialización se coloca en `Awake` o `Start`, fuera del constructor. |
+| `CS0260` | Missing partial modifier on declaration of type 'Hello'; another partial declaration of this type exists | El generador de código fuente del CCK añade a cada `WasmBehaviour` otra declaración `partial` para serializarlo y despachar eventos. | Se escribe `public partial class Hello : WasmBehaviour`. |
+| `CS1061` | 'Transform' does not contain a definition for 'positon' | Un error al escribir el nombre o un miembro que el módulo WASM del CCK no contiene. Aparece junto a `CVR0013` y una sugerencia. | Se usa el miembro propuesto o se consulta [Enlaces de la API](api/bindings-surface.mdx). |
+| `CS0117` | 'Networking' does not contain a definition for 'SendMesage' | Un miembro estático que no existe en el tipo de la API de CVR. Aparece junto a `CVR0012`, que enumera los métodos existentes. | Se elige un método de la lista. |
+| `CS0246` | The type or namespace name 'DoorController' could not be found | Falta una directiva `using` o el tipo se declara en otro script que no se incluyó en la compilación. | Se añade la directiva `using`. En el validador se envían todos los scripts en `files`. En Unity, el otro script debe estar asociado a un `WasmBehaviour` en la jerarquía o figurar en `includedScripts` del `CCKWasmProjectDescriptor`. Las clases auxiliares que no son comportamientos deben incluirse en esta lista. |
+| `CS0103` | The name 'Application' does not exist in the current context | Una variable sin declarar o un tipo de Unity que falta en el adaptador. El compilador del editor de Unity acepta el tipo, pero el de WASM no. En el caso de los tipos ausentes del entorno aislado, aparece junto a `CVR0003`. | Se declara la variable o se sustituye el tipo por uno expuesto en la API. |
+| `CS0029` | Cannot implicitly convert type 'string' to 'int' | Un error de tipos común, a menudo debido a una suposición errónea sobre el tipo de retorno de un método de CVR. | Se consulta la firma en la página de la [API de CVR](api/cvr-bindings.md) y se realiza la conversión de forma explícita. |
+| `CS0115` | 'Hello.Update()': no suitable method found to override | En `WasmBehaviour`, los eventos de Unity se identifican por nombre sin necesidad de sobrescribir los métodos. | Se elimina `override` y se escribe `void Update()`. |
+| `CS7036` | There is no argument given that corresponds to the required parameter 'id' of 'MonoBehaviour.MonoBehaviour(long)' | La clase hereda de `MonoBehaviour`, cuyo adaptador no tiene constructor sin parámetros. Aparece junto a `CVR0006`. También se produce cuando el único constructor de un tipo con `[WasmSerialized]` exige parámetros, porque el código generado llama a `new T()`. | Se hereda de `WasmBehaviour` o se añade un constructor público sin parámetros al tipo serializado. |
+| `CS0122` | 'Data.Data()' is inaccessible due to its protection level | Un constructor privado sin parámetros en un tipo con `[WasmSerialized]`. Aparece junto a `WASM0001`. | Se declara público el constructor. |
+| `WASM0001` | Class 'Hello' must have an accessible parameterless constructor | El generador de código fuente del CCK detecta un `WasmBehaviour` o un tipo con `[WasmSerialized]` cuyo constructor sin parámetros no es accesible. El juego crea los comportamientos con `new T()`. | Se quita el constructor o se declara público. El código de inicialización se coloca en `Awake` o `Start` en vez de en un constructor. |
 
-Una advertencia como `CS0169`, que indica que un campo nunca se usa, no detiene la compilación. `WASM0001` es el único identificador que el módulo WASM 0.0.86 del CCK define para el generador.
+Las advertencias como `CS0169` (un campo no se usa nunca) no detienen la compilación. `WASM0001` es el único ID del generador que define el módulo WASM 0.0.86 del CCK.
 
 ## Errores de compilación en Unity [#build-errors-in-unity]
 
-Al compilar o subir contenido, el CCK recopila los scripts, instala las herramientas de compilación si hacen falta y ejecuta `dotnet publish`. [Proceso de compilación](build-pipeline.md) explica los pasos y el proyecto generado. Los mensajes que aparecen si alguno de esos pasos falla se describen a continuación.
+Al compilar o subir contenido, el CCK reúne los scripts, instala las herramientas de compilación si es necesario y ejecuta `dotnet publish`. [Proceso de compilación](build-pipeline.md) describe las etapas y el proyecto generado. Este apartado recoge qué mensajes aparecen cuando algo falla.
 
-La barra de progreso indica la etapa en curso. «Installing .NET SDK», «Installing WASI SDK» e «Installing CCK Wasm Module» corresponden a descargas que se realizan una sola vez en `ChilloutVR/CVRBuildTools/`, dentro de la carpeta local de datos de aplicaciones. «Compiling Wasm», acompañado de «Compiling Scripts», identifica la compilación en curso, y «Importing Compiled Wasm Module» indica que ya terminó.
+La barra de progreso indica la etapa. «Installing .NET SDK», «Installing WASI SDK» e «Installing CCK Wasm Module» corresponden a descargas que se hacen una sola vez en `ChilloutVR/CVRBuildTools/`, dentro de la carpeta local de datos de aplicaciones. Durante la compilación aparecen «Compiling Wasm» y «Compiling Scripts». «Importing Compiled Wasm Module» indica que ya ha terminado.
 
-`WasmBuildUtility`, en `Assembly-CSharp-Editor.dll`, lee línea por línea tanto la salida estándar como la salida de error estándar del compilador. Registra como advertencia cualquier línea que contenga `: warning `, y como error cualquiera que contenga `: error `, con independencia del ID. Esto incluye `error CS`, `error NETSDK` y `error WASM0001` del generador de código fuente. Si aparece una línea de error o `dotnet publish` termina con un código distinto de 0, la compilación falla y el CCK lanza `WasmCompilationException` con el código de salida y todas las líneas que no sean advertencias. A continuación, el cuadro «Script Compilation Failed» muestra «Check logs for more info.». La causa se encuentra en las líneas rojas de Console y en el texto de la excepción.
+El CCK lee línea por línea la salida del compilador, tanto la salida estándar como la salida de error estándar. Registra como advertencia cualquier línea que contenga `: warning ` y como error cualquier línea que contenga `: error `, independientemente de su ID. Esto incluye `error CS`, `error NETSDK` y `error WASM0001` del generador de código fuente. Si se detecta una línea de error o `dotnet publish` termina con un código distinto de 0, la compilación falla. El CCK lanza entonces `WasmCompilationException` con el código de salida y todas las líneas de salida que no son advertencias. Después aparece el cuadro de diálogo «Script Compilation Failed» con el mensaje «Check logs for more info.». Para conocer la causa hay que consultar las líneas en rojo y el texto de la excepción, ya que el cuadro de diálogo no la indica.
 
 ```text
 <project>/Assets/Scripts/Door.cs(12,19): error CS1061: 'Transform' does not contain a definition for 'positon' and no accessible extension method 'positon' accepting a first argument of type 'Transform' could be found [<project>/Library/CCKWasmBuilds/<id>/WasmModule.csproj]
@@ -88,89 +87,139 @@ WasmCompilationException: Failed To Compile Wasm. dotnet publish exited with cod
 <every output line that is not a warning>
 ```
 
-El ID se puede buscar en las tablas anteriores. Si se pega el script en el validador, este muestra el mismo error con su línea y columna.
+Se puede buscar el ID en las tablas anteriores o pegar el script en el validador, que muestra el mismo error con su línea y columna.
 
-La ventana Console solo muestra la salida que no corresponde a advertencias ni errores si está activada la opción «Verbose Wasm Build», en la pestaña Settings del panel de control del CCK. Si la compilación falla, el texto de la excepción incluye esas líneas aunque la opción esté desactivada. Si termina correctamente pero falta `Assets/WasmModule.wasm` o el archivo no se puede importar, el proceso se detiene con una `FileNotFoundException` que indica el nombre del archivo.
+Las líneas de salida que no son advertencias ni errores solo aparecen en la ventana Console si está activa la opción «Verbose Wasm Build» en la pestaña Settings del panel de control del CCK. Sin embargo, si falla la compilación, también se incluyen en el texto de la excepción. Si la compilación termina correctamente, pero falta `Assets/WasmModule.wasm` o no se puede importar, el proceso se detiene con una `FileNotFoundException` que indica el nombre del archivo.
 
-Antes de CCK 4.0.3-Preview.2-WASM, el CCK solo reconocía como errores las líneas con `error CS` o `error NETSDK` e ignoraba el código de salida. Un error `WASM0001` dejaba que el proceso continuara con el archivo `Assets/WasmModule.wasm` que hubiera, de modo que el contenido compilado con un CCK anterior puede llevar un módulo desactualizado o incluso quedar sin módulo. Si un cambio en el script no surte efecto en el juego o el registro muestra `No WasmModuleAsset found`, es necesario volver a compilar con el CCK actual.
+Antes de CCK 4.0.3-Preview.2-WASM, el CCK solo consideraba errores las líneas con `error CS` y `error NETSDK` e ignoraba el código de salida. Un error `WASM0001` permitía continuar la compilación con el archivo `Assets/WasmModule.wasm` que hubiera en ese momento. Por eso, el contenido compilado con un CCK anterior puede incluir un módulo desactualizado o carecer de él. Si un cambio en el script no tiene efecto en el juego o el registro contiene `No WasmModuleAsset found`, se debe volver a compilar con el CCK actual.
 
-Los problemas de descarga se señalan con `Failed to install .NET SDK 10.0.100-preview.5.25277.114`, `Failed to install WASI SDK 25.0` o `Failed to install latest CCK Wasm Module`, seguidos de la excepción, normalmente un error de red durante la descarga, y del mismo cuadro de diálogo. Antes de volver a compilar, conviene comprobar que el editor tenga acceso a `dot.net`, `github.com` y `files.chilloutvr.net`. El CCK comprueba el código de salida del script de instalación de .NET y el de la llamada a `tar` que desempaqueta el SDK de WASI. Si alguno falla, la excepción incluye el comando, su código de salida y el texto que produjo. Si tras la instalación queda dañada la carpeta `local-dotnet` dentro de `CVRBuildTools`, se elimina antes de volver a compilar. Se procede del mismo modo si la carpeta afectada es `wasi-sdk` o `CCKWasmModule`. El CCK solo instala las herramientas de compilación en los editores de Windows y Linux. Si la primera compilación se bloquea o aparece `NETSDK1005`, el caso se trata en la [sección de compilación de Solución de problemas](troubleshooting.md#build-time).
+Los problemas de descarga se indican con `Failed to install .NET SDK 10.0.100-preview.5.25277.114`, `Failed to install WASI SDK 25.0` o `Failed to install latest CCK Wasm Module`, seguidos de la excepción (normalmente un error de red durante la descarga) y del mismo cuadro de diálogo. Antes de volver a compilar, se comprueba que el editor pueda acceder a `dot.net`, `github.com` y `files.chilloutvr.net`. El CCK comprueba el código de salida del script de instalación de .NET y de la llamada a `tar` que desempaqueta el SDK de WASI. Si alguno de los dos falla, se lanza una excepción con el comando, su código de salida y la salida que ha producido. Si la instalación deja una carpeta dañada, se borra la carpeta `local-dotnet` dentro de `CVRBuildTools` y se vuelve a compilar. Se hace lo mismo con `wasi-sdk` o `CCKWasmModule` si son las carpetas afectadas. El CCK solo instala las herramientas de compilación en los editores de Windows y Linux. Si la primera compilación se queda bloqueada o aparece `NETSDK1005`, véase el [apartado de compilación de Solución de problemas](troubleshooting.md#build-time).
 
-Durante la compilación, el CCK registra una línea `[RewireUnityEvents]` por cada llamada persistente de UnityEvent que tiene como destino un script, por ejemplo, `Door.Open() -> TriggerScriptEvent`. Si un botón no responde, se puede buscar su método de destino entre esas líneas. Una línea que termine en `-> no-op (disabled)` o una advertencia `Unhandled argument mode` indica el motivo. El mecanismo se explica en [Reconexión de eventos de Unity](unity-events-rewiring.md).
+Durante la compilación, el CCK también registra una línea `[RewireUnityEvents]` por cada llamada persistente de UnityEvent dirigida a un script, por ejemplo, `Door.Open() -> TriggerScriptEvent`. Si un botón no responde, conviene buscar aquí el método de destino. Una línea que termine con `-> no-op (disabled)` o una advertencia `Unhandled argument mode` explica la causa. El proceso se describe en [Reconexión de eventos de Unity](unity-events-rewiring.md).
 
-En el modo de prueba del CCK, el módulo se ejecuta en el editor y los mensajes de `Debug.Log` aparecen en la ventana Console de Unity. Esto permite hacer comprobaciones rápidas, aunque el resultado debe confirmarse en el juego, donde la propiedad y las comprobaciones de acceso funcionan de otra manera, sobre todo en los scripts de avatar. [Permisos](permissions.md) explica el motivo.
+En el modo de prueba del CCK, el módulo se ejecuta dentro del editor y los mensajes de `Debug.Log` aparecen en la ventana Console de Unity. Esto permite hacer comprobaciones rápidas, pero es necesario confirmar el resultado en el juego, porque allí las comprobaciones de propiedad y acceso se comportan de otra manera, en particular en los scripts de avatar ([Permisos](permissions.md) explica el motivo), y el almacenamiento de archivos usa código más reciente que el del juego ([Almacenamiento de archivos](file-storage.md#differences-in-the-current-game-build)).
 
-## Depuración en el juego [#runtime-debugging-in-the-game]
+## Depuración durante la ejecución en el juego [#runtime-debugging-in-the-game]
 
-Una vez cargado el contenido en el juego, todos los mensajes del anfitrión y del script se escriben en el registro del reproductor de Unity. [Registros del juego](/logs/) describe el registro en general. Aquí se recogen los mensajes que dejan los scripts de WASM.
+Una vez cargado el contenido en el juego, todos los mensajes del juego y del script van al registro del reproductor de Unity. [Registros del juego](/logs/) describe el registro en general. Aquí se recogen los mensajes que generan los scripts de WASM.
 
 ### Ubicación del registro [#where-the-log-is]
 
-En la versión actual del juego, Unity escribe `Player.log` en la ruta de datos persistentes, que en ChilloutVR corresponde a la carpeta `ChilloutVR\ChilloutVR` dentro de `AppData\LocalLow`. En los mensajes de error del juego, la ruta figura como `AppData\LocalLow\ChilloutVR\ChilloutVR\player.log`.
+La versión actual del juego escribe `Player.log` en la ruta de datos persistentes de Unity, que en ChilloutVR corresponde a la carpeta `ChilloutVR\ChilloutVR` dentro de `AppData\LocalLow`. Los mensajes de error del propio juego indican la ruta `AppData\LocalLow\ChilloutVR\ChilloutVR\player.log`.
 
 | Sistema | Carpeta |
 | --- | --- |
 | Windows | `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR\` |
-| Linux con Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/`, en la biblioteca de Steam que contiene el juego |
+| Linux con Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/` dentro de la biblioteca de Steam donde está instalado el juego |
 
-Cada vez que se inicia el juego, Unity crea un nuevo `Player.log` y renombra el anterior como `Player-prev.log`, por lo que conviene guardar el registro antes de reiniciar. Tras un primer reinicio, el registro de la sesión en la que ocurrió el fallo queda en `Player-prev.log`. Al reiniciar por segunda vez, ese registro se pierde.
+Cada vez que se inicia el juego, Unity crea un nuevo `Player.log` y renombra el anterior como `Player-prev.log`. Conviene guardar el registro antes de reiniciar. Si ya se ha reiniciado una vez, la sesión en la que ocurrió el problema está en `Player-prev.log`. Después de un segundo reinicio, se pierde.
 
 ### Acceso a la carpeta de registros [#opening-the-logs-folder]
 
-En el menú principal, se abre Settings, se selecciona la categoría Support y se pulsa «Open Logs Folder». En Windows se abre el Explorador de archivos con `Player.log` seleccionado. En Proton, el botón abre el explorador de Wine, que puede no llegar a abrir el gestor de archivos del escritorio. Por eso resulta más sencillo acceder directamente a la carpeta indicada arriba.
+El menú principal ofrece un botón para abrirla. En Settings, se selecciona la categoría Support y se pulsa «Open Logs Folder». En Windows se abre el Explorador de archivos con `Player.log` seleccionado. Con Proton, el botón ejecuta el explorador de Wine, que puede no abrir el gestor de archivos del escritorio. Por eso es más fácil acceder directamente a la carpeta indicada arriba.
 
-### Formato de los mensajes del registro [#what-the-log-looks-like]
+### Formato del registro [#what-the-log-looks-like]
 
-Las líneas del sistema de registro del juego incluyen una marca de tiempo y el método que emitió el mensaje, como en `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.` Los mensajes de la clase `Debug` de Unity carecen de marca de tiempo y suelen ir seguidos de algunas líneas de la traza de pila.
+Las líneas del sistema de registro del juego incluyen una marca de tiempo y el método que emitió el mensaje, por ejemplo, `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.` Las líneas de la clase `Debug` de Unity no tienen marca de tiempo y a menudo van seguidas de unas líneas de la traza de pila.
 
-`Debug.Log`, `Debug.LogWarning` y `Debug.LogError` están disponibles en todos los tipos de contenido y pasan el texto intacto a `Debug.Log`, `LogWarning` y `LogError` de Unity. Como la línea no identifica el script que la escribió, conviene empezar cada mensaje con una etiqueta que facilite la búsqueda, como `[Door]`. También ayuda registrar los valores de los que depende el script (el contexto de propietario, los ID de jugador o el resultado de `WorldPermissions.CurrentPermissions`) en lugar de limitarse a «llegué hasta aquí».
+`Debug.Log`, `Debug.LogWarning` y `Debug.LogError` están disponibles en todos los tipos de contenido y pasan el texto sin modificar a `Debug.Log`, `LogWarning` y `LogError` de Unity. Como la línea no identifica el script que la escribió, conviene comenzar cada mensaje con una etiqueta fácil de buscar, como `[Door]`. También resulta útil registrar los valores de los que depende el script (contexto de propietario, ID de jugadores, resultado de `WorldPermissions.CurrentPermissions`) en lugar de un simple mensaje como «se llegó hasta aquí».
 
-Cuando una llamada a través de un enlace de la API lanza una excepción, el anfitrión registra `<import> threw <ExceptionType>, dispatching to the wasm module to handle.` junto con la excepción completa y después la pasa al script, que puede capturarla. El nombre de la importación, por ejemplo, `FileStorage_fn_FileExists_1`, permite identificar qué API falló. Si el script no captura la excepción, el mensaje suele repetirse justo después, precedido de una dirección hexadecimal.
+Si el juego rechaza una llamada o esta falla, el registro incluye una línea `threw ... dispatching to the wasm module to handle.` y el juego pasa la excepción al script. [Excepciones en los scripts](#exceptions-in-your-script) muestra cómo se presenta y cómo capturarla.
+
+### Excepciones en los scripts [#exceptions-in-your-script]
+
+Cuando el juego rechaza una llamada a Unity o CVR, o esta falla, escribe en el registro una línea con el nombre de la llamada y el tipo de excepción, seguida de la propia excepción. El nombre es el que utiliza el juego internamente para la llamada realizada: `FileStorage_fn_FileExists_1` corresponde a `FileStorage.FileExists` y `Transform_set_position_1` al método de escritura de `transform.position`.
+
+```text
+FileStorage_fn_FileExists_1 threw WasmAccessDeniedException, dispatching to the wasm module to handle.
+WasmScripting.WasmAccessDeniedException: File Storage API is currently not permitted.
+You must request permissions from the user and the user must accept.
+```
+
+La llamada lanza entonces una excepción en el script. Lo que recibe el bloque `catch` depende de cómo haya compilado el módulo el CCK.
+
+| Compilación | Qué recibe el bloque `catch` |
+| --- | --- |
+| Release: Build & Test y subidas, salvo que Enable Debugging esté activo | Cualquier excepción lanzada por el juego se recibe como una `WasmScripting.WasmRemoteException` con el mensaje del juego, independientemente del tipo que indique el registro. Las excepciones que lanza el propio código del script conservan su tipo. |
+| Debug: modo de prueba del CCK en Unity o Enable Debugging en el `CCKWasmProjectDescriptor` | Una clase envolvente para cada excepción que se lanza dentro del código del script, con la excepción real en `InnerException`. El `Message` de la clase envolvente no aporta información útil y un `catch` para un tipo específico nunca coincide. |
+
+Por eso se captura `Exception` y se consulta `e.GetBaseException()`, que devuelve la excepción real en ambos tipos de compilación.
+
+```csharp
+using System;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeMove : WasmBehaviour
+{
+    public Transform target;
+
+    public void MoveTarget(Vector3 position)
+    {
+        try
+        {
+            target.position = position;
+        }
+        catch (Exception e)
+        {
+            // GetBaseException() is the real exception in Debug and Release builds.
+            // For a call the game refused, its message is the game's own text.
+            Debug.LogWarning("[SafeMove] " + e.GetBaseException().Message);
+        }
+    }
+}
+```
+
+No se deben especificar `WasmRemoteException` ni `WasmAccessDeniedException` en un `catch`. Unity también compila los scripts con la copia de la API que incluye el CCK. Esta copia carece de `WasmRemoteException`, por lo que falla la compilación de Unity. En la compilación de WASM, `WasmAccessDeniedException` no existe en el espacio de nombres `WasmScripting`, de modo que en ese caso la compilación con el CCK falla con `CS0246`.
+
+Una compilación Debug también facilita el diagnóstico de una excepción sin capturar. El error que registra identifica la excepción original y enumera las instrucciones del script por las que ha pasado, con el archivo y la línea de cada una. Conviene activar Enable Debugging mientras se investiga el fallo y desactivarlo antes de subir el contenido, ya que una compilación Debug carece de optimizaciones y requiere trabajo adicional en torno a cada instrucción.
+
+Si el código no captura una excepción, el entorno de ejecución del script la captura al terminar el evento, la registra como error y el contenido sigue funcionando. En los eventos de cada fotograma, esto puede afectar a las llamadas de varios comportamientos. Todos los comportamientos habilitados reciben `Update` (al igual que `LateUpdate`, `FixedUpdate` y los eventos de fin de fase) en una misma pasada, uno tras otro en un orden que no se puede controlar (véase [Orden de ejecución](events.md#execution-order)). Si uno lanza una excepción, la pasada termina y los comportamientos que aún no habían recibido la llamada se quedan sin ella durante ese fotograma. Conviene capturar las excepciones en el código que efectúa llamadas al juego en cada fotograma. Hay dos casos distintos. Si una excepción sale de `OnWorldPermissionsChanged`, el entorno de ejecución no la captura automáticamente, por lo que el evento se detiene en el script que la lanzó y el registro muestra una `TrapException` en lugar de esa excepción (véase [Permisos del mundo](world-permissions.md#when-your-script-learns-the-answer)). Una excepción en `OnAfterDeserialize`, en un constructor o en un inicializador de campo detiene todo el módulo (véase [Funcionamiento de los scripts](architecture.md#when-your-script-throws)).
 
 ### Mensajes del registro para el diagnóstico [#log-lines-to-search-for]
 
 | Texto de búsqueda | Significado | Medida |
 | --- | --- | --- |
-| `Scene loaded, setting up Wasm scripting for all objects.` | El anfitrión está preparando el módulo del mundo. | Si el mensaje no aparece para un mundo con scripts, el mundo carece de `WasmVMAnchor` y se debe volver a compilar. |
-| `Registering wasm for` | El anfitrión está preparando un prop o un avatar con módulo. | Si no aparece el mensaje, el prop o el avatar se subió sin módulo. |
-| `No WasmModuleAsset found on` | El contenido tiene un `WasmVMAnchor` pero carece de módulo, por lo que no se ejecuta ninguno de sus scripts. | Se vuelve a compilar con el CCK actual y se corrigen todos los errores que indique, según lo descrito arriba. |
-| `World processing was done late, WASM will not be available for this world.` | El anfitrión ha omitido por completo la configuración de WASM para el mundo. | El script no es la causa. Hace falta volver a entrar al mundo. |
-| `requires Self scope, the target object is ExternalContent` | `WasmAccessDeniedException` indica un intento de modificar un objeto fuera de la raíz de contenido del script. | El script solo debe modificar objetos bajo su propia raíz. Las restricciones se explican en [Permisos](permissions.md). |
+| `Scene loaded, setting up Wasm scripting for all objects.` | Se registra al cargar cualquier mundo, antes de iniciar sus scripts. | Si en su lugar aparece `World processing was done late`, véase la fila correspondiente. |
+| `Registering wasm for` | Se está preparando un prop o un avatar con scripts. | Si no aparece, el prop o el avatar se subió sin scripts. |
+| `No WasmModuleAsset found on` | El contenido se compiló con scripts pero sin módulo compilado, por lo que ninguno de sus scripts se ejecuta. | Se vuelve a compilar con el CCK actual y se resuelven todos los errores que indique, como se explica arriba. |
+| `World processing was done late, WASM will not be available for this world.` | El juego omitió la preparación de los scripts de todo el mundo. | La causa es ajena al script. Hace falta volver a entrar en el mundo. |
+| `requires Self scope, the target object is ExternalContent` | `WasmAccessDeniedException`: el script intentó modificar un objeto fuera del mundo, prop o avatar al que pertenece. | Solo se deben modificar objetos del contenido propio. Véase [Permisos](permissions.md). |
 | `requires Self owner context, this script runs as Other` | La llamada solo funciona en el cliente del propietario, por ejemplo, en el de quien generó el prop. | Se comprueba primero `WasmUtils.GetOwnerContext()` o se envía un mensaje de red al propietario. |
-| `this script runs as None` | Un script de avatar ha encontrado una comprobación de acceso. En la versión actual del juego, todas fallan para los avatares. | La lógica del avatar se limita a llamadas sin comprobaciones de acceso o se traslada a un prop o a un mundo. |
-| `File Storage API is currently not permitted.` | Un mundo llamó a `FileStorage` antes de que el usuario concediera el permiso. | Se solicita el permiso con `WorldPermissions.Request` y se espera a `OnWorldPermissionsChanged`, como se indica en [Permisos del mundo](world-permissions.md). |
-| `only https protocol is allowed in http api` | Una solicitud de permisos del mundo contiene una dirección que no usa HTTPS. | Solo se admiten direcciones `https://`. |
-| `WasmVM threw a trap exception:` | Un fallo de WASM (trap) al crear o cargar un comportamiento hace que la VM quede marcada como fallida y deje de recibir eventos. | El mensaje indica qué falló. Conviene limitar el trabajo que se hace en `Awake`, `Start` y los inicializadores de campos, y capturar allí las excepciones. |
-| `TrapException` | Fallo de WASM durante un evento. La llamada superó su [presupuesto de cómputo](limits.md#compute-budget) o el módulo encontró una excepción sin capturar o un acceso no válido a memoria. Como la VM sigue en ejecución, el fallo puede repetirse. | Se reparte el trabajo costoso entre varios fotogramas y se capturan las excepciones previstas. |
-| `WasmInvalidHandleException` con `is stale` | El script intentó usar un objeto que ya se había destruido. | Antes de usar una referencia guardada, se comprueba `obj.IsDestroyed()`. |
-| `InvalidOperationException` con `capped at 1000`, `must be a finite number`, `Uninitialized texture creation is not allowed`, `Texture dimensions are out of range` o `Global shader properties must use an id` | Los argumentos no superaron una comprobación de protección. | Los argumentos deben ajustarse a los límites de las [protecciones](limits.md#guards). |
-| `NotImplementedException` | El enlace de la API existe, pero no está implementado en esta versión. | Hace falta recurrir a otro método. Véase [Funciones del anfitrión de CVR](api/cvr-bindings.md). |
-| `Purposely crashing the WasmVM.` | El script ha llamado a `WasmUtils.CrashVM()`. | Es el resultado esperado si la llamada fue deliberada. |
-| `No WasmBehaviour Exists With Id:` | El contenido solicitó un comportamiento que el módulo no incluye, normalmente porque el módulo es anterior a la escena. | Se vuelve a compilar para que el módulo y el contenido coincidan. |
-| `Destroying the wrapper.` | El anfitrión eliminó un objeto con scripts tras fallar su instanciación. | La causa se indica en la excepción que aparece a continuación. |
-| `Failed to stub unresolved import` | El módulo importa una función que el anfitrión no pudo sustituir por una implementación vacía. | Hace falta volver a compilar con el CCK actual. |
-| `Failed to load cached Wasm module` o `Failed to cache Wasm module for asset` | Solo falló la caché, así que el módulo se compila a partir del paquete de recursos. | Por sí solo, este fallo no afecta a la ejecución. |
-| `[Outbound] Dropped` | Se perdieron los mensajes de un lote porque el envío lanzó una excepción. | Se reduce el número de mensajes enviados. Los detalles se explican en [Red](networking.md). |
+| `this script runs as None` | Un script de avatar encontró una comprobación de acceso. En la versión actual del juego, todas ellas fallan. | La lógica del avatar se limita a llamadas sin comprobaciones de acceso o se traslada a un prop o un mundo. |
+| `File Storage API is currently not permitted.` | Un mundo llamó a `FileStorage` antes de que el usuario concediera el permiso. | Se solicita con `WorldPermissions.Request` y se espera a `OnWorldPermissionsChanged`. Véase [Permisos del mundo](world-permissions.md). |
+| `only https protocol is allowed in http api` | Una solicitud de permisos del mundo incluía una dirección que no usaba HTTPS. | Solo se usan direcciones `https://`. |
+| `WasmVM threw a trap exception:` | Una llamada se interrumpió durante la creación de los comportamientos del contenido y la restauración de sus campos. Los scripts del contenido quedan marcados como fallidos y dejan de recibir eventos. | Se revisa el mensaje. Conviene que los constructores y los inicializadores de campos hagan poco trabajo. |
+| `TrapException` | Una llamada se interrumpió porque excedió su [presupuesto de cómputo](limits.md#compute-budget), el script sufrió un error fatal o una excepción salió de `OnWorldPermissionsChanged`. Si se interrumpe una llamada por agotar el presupuesto en mitad del código, el contenido no se recupera: todas las llamadas posteriores al contenido generan otro fallo hasta que se vuelva a cargar. | Se reparte el trabajo costoso entre varios fotogramas y se capturan las excepciones en `OnWorldPermissionsChanged`. |
+| `threw NullReferenceException` | El script llamó a un miembro de un objeto que ya se había destruido. | Se comprueba `obj == null` (o `obj.IsDestroyed()`) antes de usar una referencia guardada. |
+| `InvalidOperationException` con `capped at 1000`, `must be a finite number`, `Uninitialized texture creation is not allowed`, `Texture dimensions are out of range` o `Global shader properties must use an id` | Una protección rechazó los argumentos. | Los argumentos deben ajustarse a los límites de las [protecciones](limits.md#guards). |
+| `NotImplementedException` | La llamada existe, pero no está implementada en esta versión, por ejemplo, `World.Name` o `Player.SetOriginPosition`. | Se busca otra forma de realizar la operación. Véase [API de CVR](api/cvr-bindings.md). |
+| `Purposely crashing the WasmVM.` | El script llamó a `CVRUtils.CrashVM()`, que detiene los scripts del contenido. | Es normal si la llamada fue intencionada. |
+| `No WasmBehaviour Exists With Id:` | El contenido solicitó un comportamiento que no incluye el módulo, normalmente porque el módulo es anterior a la escena. | Se vuelve a compilar para que el módulo y el contenido coincidan. |
+| `Destroying the wrapper.` | Falló la creación de una instancia de un objeto con scripts y el juego eliminó el objeto. | Se revisa la excepción que aparece a continuación. |
+| `Failed to stub unresolved import` | El juego no pudo preparar una de las llamadas que usa el módulo. | Se vuelve a compilar con el CCK actual. |
+| `Failed to load cached Wasm module` o `Failed to cache Wasm module for asset` | Solo falló la caché de módulos, de modo que el módulo se compila a partir del paquete de recursos. | Por sí solo, este fallo no causa problemas. |
+| `[Outbound] Dropped` | El envío de un lote de mensajes de red lanzó una excepción y los mensajes se perdieron. | Se reduce la cantidad de mensajes enviados. Véase [Red](networking.md). |
 
-Algunos fallos no dejan rastro en el registro. Una API exclusiva de mundos no tiene efecto si se llama desde un prop o un avatar, y los mensajes de red que superan los 8113 bytes o desbordan la cola de 256 KB se descartan sin registrarse. Tampoco se llega a invocar el método de destino de un UnityEvent si le falta `[ExternallyVisible]`. Para investigar estos casos solo se dispone del validador y de los mensajes de `Debug.Log` etiquetados en el script.
+Algunos fallos no dejan rastro en el registro. Una llamada exclusiva de mundos desde un prop o un avatar no hace nada, los mensajes de red de más de 8113 bytes o que exceden la capacidad de la cola de 256 KB se descartan sin registrarse, nunca se invoca un método de destino de UnityEvent sin `[ExternallyVisible]` y, si el jugador ignora un aviso de solicitud de permiso, no queda constancia en ninguna parte. En estos casos, solo se dispone del validador y de los mensajes de `Debug.Log` etiquetados en el propio script.
 
 ## Procedimiento para asistentes de IA [#for-ai-assistants]
 
-Los asistentes de IA que escriben scripts de ChilloutVR deben aplicar este procedimiento en cada encargo.
+Los asistentes de IA que escriben scripts de ChilloutVR para otras personas deben seguir estos pasos en cada encargo.
 
-1. Preguntar o determinar si el script es para un mundo, un prop o un avatar, ya que de ello dependen las API que funcionan.
-2. Limitar el script a las API documentadas y comprobar cada miembro de CVR y Unity en el explorador de [Enlaces de la API](api/bindings-surface.mdx), en [Funciones del anfitrión de CVR](api/cvr-bindings.md) o en el validador. El código debe prescindir de API, sobrecargas y funciones auxiliares que no se hayan podido verificar.
-3. Validar el script si se dispone de acceso a cvr.wiki. Para ello se puede llamar a la herramienta `validate_script` del servidor MCP en `https://cvr.wiki/api/mcp` o enviar una solicitud `POST https://cvr.wiki/api/validate` con un `User-Agent` que identifique al cliente. Se indica el tipo de contenido en `target` y se envían juntos en `files` los scripts que se referencian entre sí. Hay que corregir todos los diagnósticos con gravedad de error y repetir la validación hasta que `success` sea verdadero. Si `compiler` vale `unavailable`, se informa de que no se pudo comprobar la compilación de C#.
-4. Evitar los reintentos si no hay acceso a cvr.wiki. Muchos entornos aislados para IA solo permiten una lista fija de sitios, por lo que la solicitud falla antes de salir del entorno. En ese caso, se entrega el script a la persona y se le pide que lo pegue en el [Validador de scripts](validator.mdx) y envíe los errores que aparezcan. En claude.ai, también puede añadir `cvr.wiki` a los dominios permitidos en los ajustes o configurar `https://cvr.wiki/api/mcp` como conector personalizado.
-5. Revisar también las advertencias. `CVR0101`, `CVR0102` y `CVR0103` significan que el script se compila, pero no surte efecto o falla en algún tipo de contenido. `CVR0018` y `CVR0021` señalan que falta `[ExternallyVisible]`.
-6. Indicar, a partir de `summary`, en qué tipos de contenido funciona el script y qué configuración necesita en el Inspector (conexiones de UnityEvent, `includedScripts` y permisos del mundo).
+1. Preguntar o determinar para qué tipo de contenido es el script: mundo, prop o avatar. De ello depende qué API funcionan.
+2. Escribir el script únicamente con la API documentada. Comprobar cada miembro de CVR y Unity en el explorador de [Enlaces de la API](api/bindings-surface.mdx), en la [API de CVR](api/cvr-bindings.md) o en el validador. No inventar API, sobrecargas ni funciones auxiliares.
+3. Comprobar el script si hay acceso a cvr.wiki. Llamar a la herramienta `validate_script` del servidor MCP en `https://cvr.wiki/api/mcp` o enviar una solicitud `POST https://cvr.wiki/api/validate` con un `User-Agent` que identifique al cliente. Indicar ese tipo de contenido en `target`. Enviar juntos en `files` los scripts que se referencian entre sí. Corregir todos los diagnósticos con gravedad de error y repetir la comprobación hasta que `success` sea verdadero. Si `compiler` vale `unavailable`, indicar que no se pudo comprobar la compilación de C#.
+4. Evitar reintentos cuando no haya acceso a cvr.wiki. Muchos entornos aislados de IA solo permiten el acceso a una lista fija de sitios, por lo que la solicitud falla antes de salir del entorno. Entregar el script a la persona y pedirle que lo pegue en el [Validador de scripts](validator.mdx) y envíe los errores que aparezcan. En claude.ai, la persona también puede añadir `cvr.wiki` a los dominios permitidos en sus ajustes o añadir `https://cvr.wiki/api/mcp` como conector personalizado.
+5. Leer también las advertencias. `CVR0101`, `CVR0102` y `CVR0103` indican que el script compila, pero no tiene efecto o falla en algún tipo de contenido, y `CVR0018` y `CVR0021` señalan la ausencia de `[ExternallyVisible]`.
+6. Indicar a la persona, a partir de `summary`, en qué tipos de contenido funciona el script y qué necesita en el Inspector (conexiones de UnityEvent, `includedScripts`, permisos del mundo).
 
-Si la persona indica que el script compila pero no funciona en el juego, se solicita el registro para determinar la causa sin hacer suposiciones.
+Si la persona informa de que el script compila pero no funciona en el juego, se debe solicitar el registro para averiguar la causa sin hacer suposiciones.
 
-1. Preguntar en qué tipo de contenido se ejecuta el script (mundo, prop o avatar), si la persona es propietaria del contenido (si generó el prop o subió el mundo), qué esperaba que ocurriera y qué ocurrió en la práctica.
-2. Enviar a la persona el mensaje que figura a continuación con los pasos para obtener el registro.
-3. Buscar en el registro las líneas de la [tabla anterior](#log-lines-to-search-for), las etiquetas de los mensajes de `Debug.Log` del script y los nombres de sus clases y métodos.
-4. Añadir mensajes de `Debug.Log` con etiquetas alrededor del fragmento que falla si el registro no contiene pistas. A continuación, se vuelve a validar el script y se solicita un nuevo registro.
+1. Preguntar en qué tipo de contenido está el script (mundo, prop o avatar), si la persona es propietaria del contenido (generó el prop o subió el mundo), qué esperaba que ocurriera y qué ocurrió realmente.
+2. Facilitar los pasos para obtener el registro mediante el mensaje siguiente.
+3. Buscar en el registro las líneas de la [tabla anterior](#log-lines-to-search-for), las etiquetas de los mensajes de `Debug.Log` del propio script y los nombres de sus clases y métodos.
+4. Añadir mensajes de `Debug.Log` etiquetados alrededor de la parte que falla si el registro no aporta información, volver a validar el script y solicitar otro registro.
 
 ```text
 Could you send me the game log so I can see what the script is doing?
@@ -187,8 +236,8 @@ Also tell me:
 - What did you expect to happen, and what happened instead?
 ```
 
-Una compilación correcta por sí sola no demuestra que el script funcione, ya que el validador no tiene acceso a la escena, a las conexiones del Inspector ni a los demás jugadores. Solo se recomiendan las API que figuren en el explorador de enlaces de la API o en el validador. Al responder, se citan únicamente las líneas pertinentes del registro.
+Una compilación correcta no garantiza el funcionamiento del script, porque el validador no tiene acceso a la escena, a las conexiones del Inspector ni a los demás jugadores. Por eso no se puede afirmar que un script funciona solo porque compile. Únicamente se recomiendan las API que se hayan encontrado en el explorador de enlaces de la API o en el validador. Al devolver información del registro a la persona, se citan solo las líneas pertinentes.
 
 ## Páginas relacionadas [#related]
 
-El [Validador de scripts](validator.mdx) incluye el editor y la referencia de su API, mientras que [Solución de problemas](troubleshooting.md) agrupa los fallos frecuentes por síntoma y [Proceso de compilación](build-pipeline.md) describe cómo se genera el módulo. Las reglas de ejecución que explican los mensajes del registro se recogen en [Límites](limits.md), [Permisos](permissions.md), [Ciclo de vida durante la ejecución](runtime-lifecycle.md) y [Red](networking.md). [Creación de scripts con ayuda de IA](ai-assisted-authoring.md) reúne las instrucciones para las herramientas de IA.
+La página del [Validador de scripts](validator.mdx) contiene el editor y la referencia de su API, y [Solución de problemas](troubleshooting.md) reúne los fallos habituales por síntoma. [Proceso de compilación](build-pipeline.md) explica cómo se compila el módulo. Las reglas de ejecución que explican los mensajes del registro se encuentran en [Límites](limits.md), [Permisos](permissions.md), [Ciclo de vida durante la ejecución](runtime-lifecycle.md) y [Red](networking.md). [Creación de scripts con ayuda de IA](ai-assisted-authoring.md) recoge las indicaciones para las herramientas de IA.

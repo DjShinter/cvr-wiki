@@ -1,93 +1,106 @@
 ---
 title: "CVR Spawnable"
-description: "Composant placé à la racine d’un prop pour régler sa hauteur d’apparition, les droits d’interaction et la synchronisation de ses valeurs et de ses Transform enfants."
+description: "Composant racine d’un prop qui définit sa hauteur d’apparition, ses valeurs synchronisées et les Transform enfants à synchroniser."
 source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
-sourceHash: "60014696e11b"
+sourceHash: "0a185a0473ba"
 ---
 
-À la racine de chaque prop, le composant CVR Spawnable définit à quelle hauteur le prop apparaît et qui peut interagir avec lui. Il contient également les valeurs à virgule flottante et les références aux Transform enfants que le jeu synchronise sur le réseau.
+Chaque prop possède à sa racine un composant CVR Spawnable. Celui-ci définit la hauteur d’apparition du prop et répertorie les flottants et les Transform enfants à synchroniser sur le réseau.
 
 <Badge text="Autorisé pour les mondes" variant="success" />
 
-La mention « Autorisé pour les mondes » s’applique aux composants `CVRSpawnable` supplémentaires. Le composant à la racine d’un prop sert de descripteur de contenu, ce qui lui vaut d’être toujours conservé. Le filtre de contenu autorise les composants supplémentaires dans les mondes pour les props qui y sont intégrés et les retire partout ailleurs. Lors de l’ajout du composant, le CCK ajoute également un composant [CVR Asset Info](cvr-asset-info) de type `Spawnable` si le GameObject n’en possède pas déjà un.
+La restriction indiquée dans le badge peut surprendre pour un composant de prop. Le jeu conserve systématiquement le composant à la racine du prop, car il décrit le contenu. La liste d’autorisation concerne uniquement les composants `CVRSpawnable` supplémentaires, que le jeu accepte dans les mondes pour les props intégrés et retire ailleurs. Lors de l’ajout du composant, le CCK ajoute aussi un composant [CVR Asset Info](cvr-asset-info) de type `Spawnable` s’il est absent.
 
-## Champs [#fields]
+## Champs
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
-| `spawnHeight` | `float` | `0` | Hauteur à laquelle le prop est placé au-dessus du sol. Quand vous le sélectionnez, le gizmo trace une ligne jusqu’à un anneau au sol. |
-| `useAdditionalValues` | `bool` | `false` | Active la section des valeurs synchronisées et des synchronisations secondaires dans l’Inspector. |
-| `syncValues` | `List<CVRSpawnableValue>` | vide | Valeurs flottantes synchronisées, décrites plus bas. |
-| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone` (`1`) ou `owner` (`2`). |
+| `spawnHeight` | `float` | `0` | Hauteur de placement du prop au-dessus du sol. À la sélection, le gizmo trace une ligne jusqu’à un anneau au sol. |
+| `useAdditionalValues` | `bool` | `false` | Affiche la rubrique des valeurs synchronisées et des synchronisations secondaires dans l’Inspector. |
+| `syncValues` | `List<CVRSpawnableValue>` | vide | Flottants synchronisés, décrits ci-dessous. |
+| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone` (`1`) ou `owner` (`2`). Champ masqué dans l’Inspector et sans effet dans la version actuelle du jeu. |
 | `subSyncs` | `List<CVRSpawnableSubSync>` | vide | Transform enfants dont la position et la rotation sont synchronisées. |
 | `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Champ masqué. `StandaloneSpawnable` (`0`) ou `WorldSpawnable` (`1`) pour un prop intégré à un monde. |
-| `preGeneratedInstanceId` | `string` | vide | Champ masqué. Identifiant d’instance fixe utilisé par les props intégrés à un monde. |
+| `preGeneratedInstanceId` | `string` | vide | Champ masqué. Identifiant d’instance fixe utilisé par les props intégrés aux mondes. |
 
-## Budget de synchronisation [#sync-budget]
+## Budget de synchronisation
 
-Dans la fenêtre Inspector du CCK, la limite de 40 valeurs synchronisées (`CVRCommon.SPAWNABLE_BIT_LIMIT`) tient compte aussi des axes synchronisés. Chaque valeur compte pour 1, et chaque axe pris en compte dans une synchronisation secondaire pour `precision / 4`, soit 1 en précision `Full`, 0,5 en précision `Half` et 0,25 en précision `Quarter`. Le coût des synchronisations secondaires est arrondi à l’entier supérieur après addition, et les boutons d’ajout disparaissent dès que le total général dépasse 39. Une précision moindre permet donc de synchroniser davantage d’axes dans le même budget.
+L’Inspector du CCK autorise au total 40 valeurs synchronisées. Une valeur occupe un emplacement et chaque axe synchronisé d’une synchronisation secondaire compte pour `precision / 4`, soit 1 pour `Full`, 0,5 pour `Half` et 0,25 pour `Quarter`. Le total des synchronisations secondaires est arrondi à l’entier supérieur. Les boutons d’ajout disparaissent lorsque le total général dépasse 39. Une précision réduite permet donc de synchroniser davantage d’axes avec le même budget.
 
-En jeu, chacune des deux listes, valeurs synchronisées et synchronisations secondaires, est limitée à 160 entrées. Dès qu’une liste dépasse cette limite, le jeu l’écarte en entier. Il ne prend pas non plus en compte les synchronisations secondaires dont la précision est invalide.
+Le jeu applique le même budget en octets, soit 160 octets par prop. Une valeur synchronisée occupe 4 octets et chaque axe d’une synchronisation secondaire en occupe 4, 2 ou 1 selon la précision `Full`, `Half` ou `Quarter`. Le jeu compte d’abord les valeurs synchronisées, puis les synchronisations secondaires, dans l’ordre des listes. Dès qu’une entrée dépasse le budget, elle et les suivantes cessent d’être prises en compte pour la synchronisation. Le journal du joueur affiche alors `<prop name> is over the sync limit, only the first <n> of its <total> sync values will sync`, ou un message équivalent pour les synchronisations secondaires.
 
-## Valeurs synchronisées [#sync-values]
+Une liste de plus de 160 entrées est ignorée dans son intégralité au chargement du prop, y compris les entrées qui auraient tenu dans le budget. Le journal affiche alors `A spawnable carries <n> sync values, more than the 160 that can sync. All of them were dropped` (ou le message équivalent pour les synchronisations secondaires). Une synchronisation secondaire dont la précision est invalide est ignorée et le journal indique cette précision.
 
-La liste `syncValues` contient des entrées de type `CVRSpawnableValue`.
+## Valeurs synchronisées
+
+Chaque entrée de `syncValues` est de type `CVRSpawnableValue`.
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
-| `name` | `string` | | Libellé. [CVR Parameter Stream](cvr-parameter-stream) et d’autres composants s’en servent aussi pour retrouver la valeur. |
+| `name` | `string` | | Libellé. Le composant [CVR Parameter Stream](cvr-parameter-stream) et d’autres composants s’en servent aussi pour retrouver la valeur. |
 | `startValue` | `float` | `0` | Valeur à l’apparition du prop. |
-| `updatedBy` | `UpdatedBy` | `None` | Source de mise à jour automatique facultative, décrite ci-dessous. |
-| `updateMethod` | `UpdateMethod` | `Override` | Mode d’application de la source parmi `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`) et `DefaultDividedByCurrent` (`7`). |
-| `animator` | `Animator` | | Animator qui reçoit la valeur. |
-| `animatorParameterName` | `string` | | Paramètre dans lequel écrire la valeur. Un champ vide ou la valeur `-none-` désactive l’écriture. Le jeu détecte le type du paramètre (Float, Int, Bool ou Trigger) dans `Start`. |
+| `updatedBy` | `UpdatedBy` | `None` | Source automatique facultative, décrite ci-dessous. |
+| `updateMethod` | `UpdateMethod` | `Override` | Mode d’application de la source : `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`), `DefaultDividedByCurrent` (`7`). |
+| `animator` | `Animator` | | Animator dans lequel écrire la valeur. |
+| `animatorParameterName` | `string` | | Paramètre à modifier. Un nom vide ou `-none-` désactive l’écriture. Le jeu détecte le type du paramètre à l’initialisation du prop. |
 
-Le tableau suivant répertorie les sources possibles pour `updatedBy`.
+À chaque écriture de la valeur, un paramètre Float reçoit la valeur telle quelle, un paramètre Int la reçoit convertie en entier et un paramètre Bool reçoit `true` à partir de `0.5`. Un paramètre Trigger est déclenché si la valeur atteint ou dépasse `0.5`. Aucune écriture n’a lieu si l’Animator est désactivé, s’il n’a pas de contrôleur d’animation ou si une courbe d’animation pilote le paramètre.
+
+Les sources possibles pour `updatedBy` sont les suivantes.
 
 | Groupe | Valeurs |
 | --- | --- |
 | Temps | `SystemTime` (1), `WorldTime` (2) |
 | Position du joueur qui a fait apparaître le prop | `SpawnerPositionX` (3), `SpawnerPositionY` (4), `SpawnerPositionZ` (5), `SpawnerDistance` (6) |
-| Directions du joueur qui a fait apparaître le prop | `SpawnerLookDirectionX/Y/Z` (7-9), `SpawnerLeftHandDirectionX/Y/Z` (10-12), `SpawnerRightHandDirectionX/Y/Z` (13-15) |
+| Orientations du joueur qui a fait apparaître le prop | `SpawnerLookDirectionX/Y/Z` (7-9), `SpawnerLeftHandDirectionX/Y/Z` (10-12), `SpawnerRightHandDirectionX/Y/Z` (13-15) |
 | Commandes du joueur qui a fait apparaître le prop | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
 | Commandes du joueur qui tient le prop | `OwnerLeftGrip` (20), `OwnerRightGrip` (21), `OwnerLeftTrigger` (22), `OwnerRightTrigger` (23), `OwnerCurrentGrip` (24), `OwnerCurrentTrigger` (25), `OwnerOppositeGrip` (26), `OwnerOppositeTrigger` (27) |
 
-Les sources de temps et les sources `Spawner*` sont évaluées uniquement par le client du joueur qui a fait apparaître le prop. Pour les sources `Owner*`, le prop doit porter un composant [CVR Pickup Object](cvr-pickup-object) à sa racine. Le client local évalue ces sources tant qu’aucun autre joueur ne tient le prop. Lorsque le joueur local le lâche, les valeurs alimentées par `OwnerCurrentGrip` et mises à jour en mode `Override` reviennent à `0`.
+Les sources temporelles et les sources `Spawner*` sont évaluées uniquement par le client du joueur qui a fait apparaître le prop. Les sources `Owner*` nécessitent un composant [CVR Pickup Object](cvr-pickup-object) à la racine du prop. Le client local les évalue tant qu’aucun autre joueur ne tient le prop. Lorsque le joueur lâche le prop, les valeurs `OwnerCurrentGrip` qui utilisent `Override` sont ramenées à `0`.
 
-## Synchronisations secondaires [#sub-syncs]
+Une valeur synchronisée est modifiée sur le client à l’origine de la modification (par un déclencheur, un élément interactif, un flux de paramètres, une des sources précédentes ou un script Lua). La synchronisation du prop transmet ensuite la nouvelle valeur aux autres joueurs. Tant qu’un autre client modifie la même valeur, le client local suit celle qu’il reçoit et ignore ses propres modifications automatiques provenant des déclencheurs, des flux de paramètres, des sources précédentes, de Lua et des actions interactives qui ne résultent pas d’une commande du joueur local.
 
-La liste `subSyncs` contient des entrées de type `CVRSpawnableSubSync`.
+## Synchronisations secondaires
+
+Chaque entrée de `subSyncs` est de type `CVRSpawnableSubSync`.
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
 | `transform` | `Transform` | | Transform enfant à synchroniser. |
-| `syncedValues` | `SyncFlags` | les six axes | Indicateurs disponibles (`TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32), `RotationZ` (64)). |
+| `syncedValues` | `SyncFlags` | les six axes | Indicateurs : `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32), `RotationZ` (64). |
 | `precision` | `SyncPrecision` | `Full` | `Quarter` (1 octet), `Half` (2 octets) ou `Full` (4 octets) par axe. |
-| `syncBoundary` | `float` | `0.5` | Avec `Half` et `Quarter`, les positions locales sont bornées par cette valeur et son opposé. |
+| `syncBoundary` | `float` | `0.5` | Pour `Half` et `Quarter`, les positions locales sont limitées à cette valeur en positif et en négatif. |
 
-Lorsque le prop est sélectionné, le gizmo matérialise les limites de chaque synchronisation secondaire à précision réduite par un cube autour du parent. Le cube est bleu tant que le Transform reste dans ces limites et devient rouge lorsqu’il en sort.
+Lorsque le prop est sélectionné, le gizmo représente la limite de chaque synchronisation secondaire à précision réduite par un cube autour du parent. Le cube est bleu tant que le Transform se trouve à l’intérieur, puis devient rouge lorsqu’il en sort.
 
-## Fonctionnement en jeu [#runtime-behaviour]
+La position et la rotation de la racine du prop sont toujours synchronisées. Un composant [CVR Pickup Object](cvr-pickup-object) ou [CVR Attachment](cvr-attachment) synchronise l’identité du joueur qui tient l’objet uniquement s’il se trouve à la racine ou sur un Transform soumis à une synchronisation secondaire.
 
-Dans `Start`, le jeu ajoute un composant [CVR Shared Physics Controller](cvr-shared-physics-controller) si nécessaire, puis enregistre le prop. Avant d’appliquer l’état initial synchronisé sur le réseau, il réinitialise les valeurs synchronisées à leur valeur `startValue` et recherche un objet saisissable à la racine ainsi que des fixations dans les GameObjects enfants.
+## Chargement du prop
 
-En jeu, le composant donne également accès à `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend` et `ContentType`, dont la valeur est toujours `Spawnable`. Il expose aussi les méthodes du tableau suivant.
+Le jeu ajoute un composant [CVR Shared Physics Controller](cvr-shared-physics-controller) s’il est absent, initialise chaque valeur synchronisée à sa `startValue`, repère l’objet saisissable à la racine et les fixations dans la hiérarchie de ses enfants, puis adopte l’état que le prop possède déjà dans l’instance.
 
-| Méthode | Description |
+## Suppression du prop
+
+Un événement d’animation qui appelle la fonction `DestroyProp` ou `DestroyThis` sur un Animator à la racine du prop supprime celui-ci. Si le joueur qui a fait apparaître le prop déclenche l’événement, le prop est supprimé pour tous les joueurs. Sur le client d’un autre joueur, il est seulement masqué pour ce joueur. Les props intégrés à un monde ne peuvent pas être supprimés ainsi.
+
+## Écriture de scripts
+
+Les scripts Lua de la version avec scripts peuvent utiliser les membres suivants.
+
+| Membre | Description |
 | --- | --- |
-| `SetValue(int index, float value)` | Définit une valeur synchronisée localement. |
-| `GetValue(int index)` | Renvoie la valeur actuelle ou `0` si l’index est invalide. |
-| `UpdateValueIfNecessary(string name, float value)` | Modifie toutes les valeurs synchronisées dont le champ `animatorParameterName` correspond. Fonctionne uniquement pour le joueur qui a fait apparaître le prop. |
-| `IsMine()` | Renvoie vrai si vous avez fait apparaître le prop. |
-| `IsSyncedByMe()` | Renvoie vrai si vous tenez son objet saisissable ou si l’une de ses fixations doit être synchronisée depuis votre client. |
-| `CheckTransformInSync(Transform t)` | Renvoie vrai si `t` est un Transform synchronisé par une entrée de synchronisation secondaire. |
-| `Delete()` | Demande le retrait du prop. |
-| `AnimEventDestroyProp`, `AnimEventDestroyThis` | Événements d’animation qui retirent le prop. |
+| `ownerId`, `guid`, `instanceId`, `customData` | Identifiant du joueur qui a fait apparaître le prop, GUID du contenu, identifiant d’instance et données personnalisées du prop. |
+| `SpawnedByMe`, `SpawnedByFriend` | Indiquent si le prop a été fait apparaître par le joueur local ou par un de ses amis. |
+| `SetValue(int index, float value)` | Modifie une valeur, qui est ensuite synchronisée. |
+| `UpdateValueIfNecessary(string name, float value)` | Modifie toutes les valeurs synchronisées dont le champ `animatorParameterName` correspond au nom donné. Fonctionne uniquement pour le joueur qui a fait apparaître le prop. |
+| `IsMine()` | Renvoie vrai si le joueur local a fait apparaître le prop. |
+| `IsSyncedByMe()` | Renvoie vrai si le joueur local tient l’objet saisissable du prop ou si son client assure la synchronisation d’une des fixations. |
+| `Delete()` | Supprime le prop selon les mêmes règles que les événements d’animation. |
 
-## Composants associés [#related]
+`isPhysicsSynced` et `SyncType` sont conservés uniquement pour la compatibilité avec les anciens scripts Lua. `ForceUpdate` et `SetSyncTickRate` n’ont plus d’effet.
 
-Pour compléter la configuration d’un prop, consultez les pages [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) et [Spawnable Pickup Marker](spawnable-pickup-marker).
+L’API WASM ne propose aucune classe pour le composant CVR Spawnable, les scripts ne peuvent donc ni lire ni définir directement ses valeurs synchronisées. Un script de prop peut lire une valeur synchronisée dans le paramètre de l’Animator qui la reçoit, avec `Animator.GetFloat` (`GetBool` ou `GetInteger` selon le type de paramètre). `Prop.GetCurrentProp().Destroy()` supprime le prop selon les mêmes règles que `Delete()`. Dans un script de prop, seule la copie exécutée par le joueur qui a fait apparaître le prop peut appeler cette méthode. Dans toutes les autres copies, l’appel lève une exception et le journal du jeu indique `WasmAccessDeniedException` (voir [API CVR](/wasm/api/cvr-bindings#prop)). Pour transmettre un état déterminé par le script, utilisez `Networking.SendMessage` (voir [Scripts de prop](/wasm/prop-scripting#syncing-state-and-late-joiners)).
 
-## Source [#source]
+## Voir aussi
 
-Les types `ABI.CCK.Components.CVRSpawnable`, `ABI.CCK.Components.CVRSpawnableValue` et `ABI.CCK.Components.CVRSpawnableSubSync` se trouvent dans `Assembly-CSharp.dll`. La fenêtre Inspector s’appuie sur `ABI.CCK.Components.CCK_CVRSpawnableEditor` dans `Assembly-CSharp-Editor.dll`.
+Consultez [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) et [Spawnable Pickup Marker](spawnable-pickup-marker).

@@ -1,20 +1,20 @@
 ---
 title: "Dokumentacja API Lua"
-description: "Spis dokumentacji API Lua w ChilloutVR obejmujący elementy globalne, zdarzenia, API gry, przechowywanie danych, powiązania i model uprawnień."
+description: "Spis dokumentacji API Lua w ChilloutVR, obejmujący elementy globalne, zdarzenia, API gry, przechowywanie danych, powiązania i model uprawnień."
 tags: [lua, api]
-sourceHash: "a82eeb5ff4b9"
+sourceHash: "528b7858f4f3"
 ---
 
-Dokumentacja obejmuje wszystkie funkcje i interfejsy dostępne dla skryptów Lua w ChilloutVR. Na początek przeczytaj o [elementach globalnych](./globals), które każdy skrypt ma do dyspozycji bez `require`, a następnie o [zdarzeniach](./events), przy których gra wywołuje funkcje skryptu. Gdy przyczyna wyjątku nie jest jasna, zwykle wyjaśnia ją strona [Kontekst i uprawnienia](./context-and-permissions).
+Dokumentacja obejmuje wszystkie funkcje i składowe dostępne dla skryptów Lua w ChilloutVR. Na początek przeczytaj stronę [Elementy globalne](./globals), która opisuje to, co skrypt otrzymuje bez użycia `require`, a następnie stronę [Zdarzenia](./events) poświęconą funkcjom wywoływanym przez grę. Gdy wywołanie zgłasza błąd i skrypt przestaje działać, przyczynę zwykle można ustalić na podstawie strony [Kontekst i uprawnienia](./context-and-permissions).
 
 ## Podstawy pisania skryptów [#script-basics]
 
 | Strona | Zawartość |
 | --- | --- |
-| [Elementy globalne](./globals) | Elementy globalne rejestrowane automatycznie, moduły i funkcje pomocnicze. |
-| [Zdarzenia](./events) | Funkcje obsługi zdarzeń Unity i CVR. |
-| [Komponent skryptu Lua](./lua-behaviour) | Globalny obiekt `Script` i wywołania funkcji w innych skryptach. |
-| [Kontekst i uprawnienia](./context-and-permissions) | Cztery wymiary sprawdzania dostępu do każdej składowej udostępnianej przez obiekt opakowujący. |
+| [Elementy globalne](./globals) | Początkowy zestaw elementów globalnych skryptu, lista Bound Objects, moduły i biblioteka standardowa. |
+| [Zdarzenia](./events) | Funkcje obsługi zdarzeń Unity i gry, kolejność uruchamiania, limity czasu i błędy. |
+| [Komponent skryptu Lua](./lua-behaviour) | Element globalny `Script` i wywoływanie funkcji innych skryptów. |
+| [Kontekst i uprawnienia](./context-and-permissions) | Gracze, u których działa skrypt, zakres dozwolonych zmian, wywołania dostępne tylko dla właściciela i błędy dostępu. |
 
 ## API gry [#game-apis]
 
@@ -32,6 +32,6 @@ Dokumentacja obejmuje wszystkie funkcje i interfejsy dostępne dla skryptów Lua
 
 | Strona | Zawartość |
 | --- | --- |
-| [Katalog powiązań](./bindings) | Zasada działania obiektów opakowujących, `_CVRSpecial`, `System`, `CVR`, `TextMeshPro` oraz funkcje pomocnicze do pracy z komponentami. |
+| [Katalog powiązań](./bindings) | Zachowanie typów Unity w Lua, obiekty API gry, wyszukiwanie komponentów oraz moduły `System`, `CVR` i `TextMeshPro`. |
 | [Powiązania UnityEngine](./bindings-unityengine) | `UnityEngine`, `UnityEngine.AI` i `UnityEngine.UI`. |
 | [Powiązania CCK i RCC](./bindings-cck) | `CVR.CCK` i `RCC`. |

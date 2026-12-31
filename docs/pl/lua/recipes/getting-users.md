@@ -1,13 +1,13 @@
 ---
 title: "Wyszukiwanie graczy w instancji"
-description: "PlayerAPI udostępnia liczbę graczy, listę wszystkich graczy i listę innych graczy w instancji. Pozwala też pobrać lokalnego lub najbliższego gracza."
+description: "Pobieranie liczby graczy, wszystkich graczy, innych graczy, lokalnego lub najbliższego gracza za pomocą PlayerAPI."
 tags: [lua, recipes, players]
-sourceHash: "9f73bd4fd0e2"
+sourceHash: "b7816a666406"
 ---
 
-Globalny obiekt `PlayerAPI` udostępnia wszystkie operacje potrzebne do wyszukiwania graczy. Poniższe fragmenty pokazują typowe zastosowania, a pełny wykaz składowych zawiera strona [PlayerAPI](../api/player-api).
+Globalny obiekt `PlayerAPI` udostępnia wszystkie operacje potrzebne do wyszukiwania graczy. Poniższe fragmenty kodu przedstawiają typowe zastosowania, a pełny wykaz składowych zawiera strona [PlayerAPI](../api/player-api).
 
-## Liczba graczy [#player-count]
+## Liczba graczy
 
 ```lua
 -- Includes the local player
@@ -16,7 +16,7 @@ local count = PlayerAPI.PlayerCount
 local count2 = #PlayerAPI.AllPlayers
 ```
 
-## Wszyscy gracze [#all-players]
+## Wszyscy gracze
 
 ```lua
 -- Everyone in the instance, including you
@@ -25,22 +25,44 @@ for _, player in ipairs(PlayerAPI.AllPlayers) do
 end
 ```
 
-## Inni gracze [#remote-players]
+## Inni gracze
 
 ```lua
 -- Everyone except you
 local others = PlayerAPI.RemotePlayers
 ```
 
-## Lokalny gracz [#local-player]
+## Lokalny gracz
 
 ```lua
 local me = PlayerAPI.LocalPlayer
 ```
 
-## Najbliższy gracz [#closest-player]
+## Najbliższy gracz
 
 ```lua
--- Can return the local player if they are closest
+-- Can return the local player if they are closest. If nobody is within about 3 km
+-- you get an empty player rather than nil, so test it with IsValid(closest)
 local closest = PlayerAPI.GetClosestPlayer(transform.position)
 ```
+
+## Zachowywanie referencji do graczy
+
+Listy zmieniają się, gdy gracze dołączają do instancji lub ją opuszczają. Aby śledzić konkretnego gracza, zapisz jego `UserID`, ponieważ nazwa użytkownika może się zmienić, i wyszukaj go za pomocą `PlayerAPI.FindPlayerByUserId`. Tak jak pozostałe metody wyszukiwania, zwraca ona pusty obiekt gracza zamiast `nil`, jeśli nikt nie pasuje do kryterium. Z kolei zachowany obiekt gracza, który opuścił instancję, w porównaniu jest równy `nil`, więc sprawdzaj wynik za pomocą `IsValid` zamiast `~= nil`.
+
+```lua
+-- The UserID you saved earlier, for example from player.UserID
+local targetId = "the-user-id-you-saved"
+local target = nil
+
+function Start()
+    target = PlayerAPI.FindPlayerByUserId(targetId)
+end
+
+function Update()
+    if not IsValid(target) then return end -- not found, or they left
+    -- use target here
+end
+```
+
+Gdy gracz opuści instancję i wróci, powstaje nowy obiekt gracza, więc po ponownym dołączeniu trzeba go jeszcze raz wyszukać. Strona [Nasłuchiwanie zdarzeń](./listen-game-events) pokazuje obsługę zdarzeń dołączenia i opuszczenia instancji.

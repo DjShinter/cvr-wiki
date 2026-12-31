@@ -1,20 +1,16 @@
 ---
 title: 编写 WASM 脚本
-description: "CVR WASM 脚本编写流程，包括创建 C# 文件、继承 WasmBehaviour、接入事件，以及通过项目描述符登记脚本。"
+description: ChilloutVR WASM 脚本的编写方法、脚本类的规则、脚本间的查找与调用、运行时添加脚本、编译常量，以及不可用的 C# 和 Unity 功能。
 tags: [wasm, authoring]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "8276eecc362d"
+sourceHash: "1f767d644438"
 ---
 
-WASM 脚本是继承自 `WasmBehaviour` 的 C# 类。在已导入 CCK Wasm 包的 Unity 项目中，通过 `Assets > Create > CVR Wasm Behavior (C#)` 创建脚本，再为 avatar、道具或世界的根对象添加 `CCKWasmProjectDescriptor`。可以将脚本作为组件添加到任意子对象，也可以将脚本加入项目描述符的 `includedScripts` 列表。只要方法的名称与 `UnityEvents` 或 `GameEvents` 的某个枚举值相同，构建时就会自动识别该方法，运行时则在相应事件触发时调用它。
+WASM 脚本是继承自 `WasmBehaviour` 的 C# 类，以组件的形式添加到世界、道具或 avatar 中的对象上。编写方式与 Unity 的 `MonoBehaviour` 类似，但脚本需要编译为在沙箱中运行的模块，因此有几项额外规则。本页介绍这些规则以及多个脚本协作的方式。
 
-## 准备工作 [#prerequisites]
+## 脚本组件的创建
 
-使用与 CVR CCK 相匹配的 Unity 版本，并向项目导入 `CVR.CCK.Wasm` 包。首次构建需要联网，以便构建流程将 .NET 10 预览版 SDK、WASI SDK 25 和 CCK WASM 模块 0.0.86 下载到 `ChilloutVR/CVRBuildTools/`，即本地应用数据目录（Windows 下为 `%LOCALAPPDATA%`）中的同名子目录。
-
-## 脚本组件的创建 [#create-a-behaviour]
-
-在 Unity 中选择 Assets > Create > CVR Wasm Behavior (C#)，即可按以下模板生成脚本文件。
+在 Project 窗口选择 Create > CVR Wasm Behavior (C#)。Unity 会按以下模板创建 `NewWasmBehavior.cs`，类名与文件名一致：
 
 ```csharp
 using UnityEngine;
@@ -22,135 +18,184 @@ using WasmScripting;
 
 public partial class NewWasmBehavior : WasmBehaviour
 {
-    void Start()  { }
-    void Update() { }
+    // Start is called before the first frame update
+    void Start()
+    {
+        
+    }
+
+    // Update is called once per frame
+    void Update()
+    {
+        
+    }
 }
 ```
 
-脚本类必须直接或间接继承 `WasmBehaviour`。要将脚本作为组件添加到 GameObject，脚本类必须是非抽象类，因为 `WasmBuildProcessor` 会跳过项目描述符列表中的抽象类型。
+将脚本作为组件添加到内容中的任意对象，然后执行构建。CCK 会自动查找内容中的所有脚本组件，包括非激活对象上的组件，无需其他设置。CCK Wasm Project Descriptor 是可选组件，仅用于保存构建设置（见[构建流程](build-pipeline.md#project-descriptor)）。
 
-保留 `partial` 关键字。`WasmBehaviour` 的子类和以 `[WasmSerialized]` 标记的自定义类都必须用这个关键字声明，构建流程才能为这些类补生成接入序列化器所需的代码。`WasmBehaviour` 子类即使漏写 `partial` 也能通过编译，因此这个错误往往要到序列化时才显现。
+## 脚本类的规则
 
-支持文件范围的命名空间，也支持每个文件只声明一个顶级类型。CCK 构建流程只编译收集到的文件路径所指向的源文件，范围并不覆盖整个 Unity `asmdef`。
+| 规则 | 不遵守规则的后果 |
+| --- | --- |
+| 直接继承 `WasmBehaviour`，或通过自定义基类间接继承。 | 继承 `MonoBehaviour` 的类无法编译进模块，会报错 `CS7036`，也无法在游戏中运行。 |
+| 将类声明为 `partial`。 | 构建时会生成该类的另一部分，缺少此声明会报错 `CS0260`。 |
+| 保留无参数的公有构造函数，或不编写构造函数。 | 带参数的构造函数会使构建在生成的文件中报错 `CS7036`，而用 `private` 或 `protected` 声明的无参数构造函数会报错 `WASM0001`。初始化操作应放在 `Awake` 或 `Start` 中。 |
+| 每个文件只定义一个脚本类，类名与文件名一致。 | Unity 要求组件的类名和文件名匹配。同一文件中多余的脚本类也可能导致游戏创建错误的脚本，因为构建时会按类名为脚本类编号。 |
+| 每个脚本类都使用唯一的类名，即使分属不同的命名空间。 | 构建时仅按类名区分脚本类，因此即使两个同名类位于不同的命名空间也会导致构建失败：先出现 `CS8785` 警告，指出生成的文件名必须唯一，随后报错 `error CS0103: The name 'WasmInitializationHelper' does not exist in the current context`。 |
+| 将共享基类中的事件方法声明为 `protected`。 | 基类中声明为 `private` 的事件方法会导致构建报错 `CS0122`。 |
+| 公有字段不能声明为 `readonly`。 | 构建会报错 `CS0192`（见[序列化](serialization.md#which-fields-are-included)）。 |
 
-## 事件接入 [#hook-events]
+可以使用抽象基类，但添加到对象上的类必须是非抽象类。也支持文件范围的命名空间。
 
-构建处理器根据方法名识别事件。将公有或私有方法命名为上述任一枚举中的成员名称，运行时便会在对应事件触发时自动调用该方法。
+## 脚本间的协作
 
-### 常用 Unity 事件 [#unity-events-subset]
+同一内容中的所有脚本都在同一个模块内运行，因此可以像 Unity 脚本一样相互协作。声明一个以自定义脚本类为类型的字段后，该字段会显示在 Inspector 中，进入游戏后其值就是所引用的脚本对象。`GetComponent<T>()`、`GetComponentInChildren<T>()`、`GetComponentInParent<T>()` 及其复数形式可以按类查找同一内容中的脚本。`static` 字段由该内容中的所有脚本共享。调用其他脚本的方法是普通的 C# 调用，没有额外开销。
 
-以下列出常用事件，完整列表见[事件](./events.md)。
-
-```csharp
-void Awake()            { }
-void Start()            { }
-void Update()           { }
-void LateUpdate()       { }
-void FixedUpdate()      { }
-void OnEnable()         { }
-void OnDisable()        { }
-void OnDestroy()        { }
-void OnTriggerEnter(Collider other) { }
-void OnCollisionEnter(Collision hit) { }
-```
-
-### 游戏事件 [#game-events]
+以下两个脚本可用于世界和道具：
 
 ```csharp
-void OnPlayerJoined(Player p) { }
-void OnPlayerLeft(Player p)   { }
-void OnPropSpawned(Prop p)    { }
-void OnInstanceOwnerChange(Player newOwner) { }
-void OnWorldPermissionsChanged() { }
-```
-
-`OnInstanceOwnerChange` 只在实例所有者变更时触发，而当前游戏版本中的 `Networking.GetInstanceOwner()` 不会返回实际的玩家，因此脚本无法通过这两者查询当前实例所有者。需要由一名玩家决定共享状态时，可按[网络通信](networking.md#authority-patterns)所述，选取网络 ID 最小的玩家作为权威端。
-
-### 不可用的 Unity 事件 [#disallowed-unity-events]
-
-`WasmBehaviour` 为 `OnServerInitialized`、`OnConnectedToServer`、`OnGUI`、`OnApplicationQuit`、`OnApplicationFocus(bool)` 和 `OnApplicationPause(bool)` 提供了空存根，因此即使在脚本中定义了这些方法，运行时也不会调用。这些存根位于 `#if !CVR_SCRIPTING_ENVIRONMENT` 条件编译块中，定义在 `WasmScripting.WasmBehaviour` 类内。
-
-## 状态序列化 [#serialize-state]
-
-公有字段默认会序列化，可用 `WasmScripting` 中的特性逐个调整字段的序列化行为。
-
-```csharp
+using UnityEngine;
 using WasmScripting;
 
-public partial class Score : WasmBehaviour
+public partial class Scoreboard : WasmBehaviour
 {
-    public int points;                 // serialized
+    public int score;
 
-    [NonWasmSerialized]
-    public float uiJiggleTimer;        // NOT serialized (transient UI state)
-
-    [WasmSerialized]
-    private int hiddenCombo;           // private, BUT serialized
-
-    [WasmSerialized]
-    private CustomBag savedBag;        // custom class must also carry [WasmSerialized]
+    public void AddPoints(int points)
+    {
+        score += points;
+        Debug.Log("[Scoreboard] score is now " + score);
+    }
 }
 ```
 
-未应用特性时，C# 基本类型（如 `int`、`bool`、`string`、`float` 等）、`UnityEngine.Object` 引用、数组、`IList<T>` 和 `IDictionary<K,V>` 均按默认规则序列化（规则见 `WasmScripting.allow`）。完整规则见[序列化](serialization.md)。
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-## 内容根对象与项目描述符 [#attach-to-a-content-root]
+public partial class Target : WasmBehaviour
+{
+    public Scoreboard scoreboard;   // drag the object with the Scoreboard here
+    public int points = 10;
 
-avatar、道具和世界的根 GameObject 都必须带有 `CCKWasmProjectDescriptor`。在 Inspector 中选择 `Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor` 即可添加。下表列出 `WasmScripting.CCKWasmProjectDescriptor` 的字段。
+    void Start()
+    {
+        if (scoreboard == null)
+            scoreboard = GetComponentInParent<Scoreboard>();
+    }
 
-| 字段 | 用途 |
+    [ExternallyVisible]
+    public void Hit()
+    {
+        if (scoreboard != null)
+            scoreboard.AddPoints(points);
+    }
+}
+```
+
+`[ExternallyVisible]` 允许 UI 按钮或 CVR Interactable 调用 `Hit`（见[从 Unity 事件调用脚本](unity-events-rewiring.md)）。脚本无法访问其他内容的脚本，例如道具无法查找或调用世界脚本。要与同一内容在其他客户端上的副本通信，可通过[网络通信](networking.md)发送消息。
+
+## 运行时添加脚本
+
+对自定义脚本类调用 `AddComponent<T>()` 可以通过编译，也能在 CCK 的编辑器测试模式下运行，但在当前游戏版本中，世界和道具脚本执行此调用会抛出异常。可以预先在 Unity 中将脚本添加到对象上，取消勾选该组件，再通过代码设置其字段，并用 `enabled = true` 启用组件。此时会立即执行 `OnEnable`，并在下一次 `Update` 前执行 `Start`。以下两个脚本可用于世界和道具：
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinnerSwitch : WasmBehaviour
+{
+    public Spinner spinner;   // a Spinner in this prop or world, unticked in the inspector
+
+    [ExternallyVisible]
+    public void StartSpinning()
+    {
+        if (spinner == null) return;
+
+        spinner.degreesPerSecond = 180f;
+        spinner.enabled = true;   // OnEnable runs now, Start before its next Update
+    }
+}
+```
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Spinner : WasmBehaviour
+{
+    public float degreesPerSecond = 45f;
+
+    void Update()
+    {
+        transform.Rotate(0f, degreesPerSecond * Time.deltaTime, 0f);
+    }
+}
+```
+
+添加 `Light` 等 Unity 组件的操作仅限世界使用（见[仅限世界脚本调用的 API](architecture.md#what-only-world-scripts-can-call)）。当前游戏版本中的 avatar 脚本无法添加任何组件。
+
+## 编译常量
+
+构建时只会定义一个表示内容类型的编译常量，因此可以排除不适用于该类型的代码：
+
+| 编译常量 | 定义条件 |
 | --- | --- |
-| `enableDebugging` | 使用 `Debug` 配置构建，耗时更长，产物带有调试符号。进入 Play Mode 时也会自动切换此设置。 |
-| `enableReflection` | 在生成的 csproj 中省略 `<IlcDisableReflection>true</IlcDisableReflection>`，以启用运行时反射。启用后，`.wasm` 文件会明显增大。 |
-| `includedScripts[]` | 即使层级中没有使用这些 C# 脚本的组件，构建时也会将它们编译进模块。列表中的每项包含 `isActive` 和一个 `MonoScript` 引用。 |
-| `projectDefines[]` | 自定义预处理器编译常量，每项包含 `isActive` 和 `define`。构建流程会自动将名称转换为有效的标识符。 |
-| `externalProjectPath` | 自定义 `.csproj` 文件的路径。设置后，构建流程会跳过项目文件生成，直接对指定的项目运行 `dotnet publish`，并将输出作为模块纳入构建产物。 |
+| `CVR_SCRIPTING_CONTEXT_WORLD` | 构建世界 |
+| `CVR_SCRIPTING_CONTEXT_PROP` | 构建道具 |
+| `CVR_SCRIPTING_CONTEXT_AVATAR` | 构建 avatar |
+| `CVR_SCRIPTING_ENVIRONMENT` | WASM 构建时始终定义，Unity 自身编译时不定义 |
 
-构建流程有两种收录脚本的方式。通常，将 `WasmBehaviour` 子类作为组件添加到根对象下的任一 GameObject 即可，构建处理器会扫描整个层级。对于辅助类型，或只通过动态调用使用、从未作为组件添加的回调，可将相应的 `MonoScript` 加入 `includedScripts`。
+将仅限世界的调用放入 `#if CVR_SCRIPTING_CONTEXT_WORLD` 条件编译块。这些调用在道具或 avatar 中虽然能编译，但没有效果。用 `#if !CVR_SCRIPTING_ENVIRONMENT` 包含仅供 Unity 编译的代码，例如编辑器辅助代码或模块中不存在的特性。自定义编译常量通过项目描述符中的 Project Defines 设置。
 
-## 编译常量 [#compile-defines]
+此示例适用于世界或道具。在当前游戏版本中，avatar 脚本执行 `lamp.enabled = true` 会抛出异常（见[avatar 脚本](permissions.md#avatar-scripts)）。
 
-构建流程会根据内容类型，在生成的 csproj 中从 `CVR_SCRIPTING_CONTEXT_AVATAR`、`CVR_SCRIPTING_CONTEXT_PROP` 和 `CVR_SCRIPTING_CONTEXT_WORLD` 三者中仅定义一个，并一并写入 `projectDefines` 中的自定义编译常量。
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-从 CCK 4.0.2 Preview.3 起，内容类型会影响模块所用的链接器，因此区分上下文的编译常量比以往更重要。世界模块使用世界链接器，道具和 avatar 模块则使用道具链接器。后者未开放对象创建、全局渲染和物理设置、`Input`、计算功能，以及 `World`、`WorldSettings`、`WorldPermissions` 和 `FileStorage`。从道具或 avatar 脚本调用这些接口虽然可以通过编译，运行时却无效果，因此应将仅限世界的代码放入 `#if CVR_SCRIPTING_CONTEXT_WORLD` 条件编译块。两种链接器的区别见权限页的[链接器](permissions.md#layer-1-the-linker)一节。
+public partial class Lamp : WasmBehaviour
+{
+    public Light lamp;
 
-脚本环境还定义了 `CVR_SCRIPTING_ENVIRONMENT`（`WasmScripting.WasmBehaviour` 在文件开头使用了这一编译常量）。借助它可以区分 Unity 编辑器工具与需要编译为 WASM 的代码，例如用 `#if !CVR_SCRIPTING_ENVIRONMENT` 将仅供编辑器使用的类型排除在 WASM 编译之外。
+    void Start()
+    {
+#if CVR_SCRIPTING_CONTEXT_WORLD
+        RenderSettings.fog = true;   // world only, so it is left out of prop and avatar builds
+#endif
+        lamp.enabled = true;
+    }
 
-## 脚本方法调用 [#invoke-and-call]
+#if !CVR_SCRIPTING_ENVIRONMENT
+    // Compiled by Unity for the inspector, never compiled into the module.
+    [ContextMenu("Find Lamp")]
+    void FindLamp()
+    {
+        lamp = GetComponentInChildren<Light>();
+    }
+#endif
+}
+```
 
-脚本内部采用常规的 C# 方法调用。对于 Unity 的 `UnityEvent` 系统向脚本行为发起的调用（例如 `Button.onClick`），构建处理器会自动改写持久化调用，使其经由 `TriggerScriptEvent(...)` 转发。具体流程见[Unity 事件重新绑定](unity-events-rewiring.md)。
+## 不可用的功能
 
-## 当前限制 [#current-limitations]
-
-序列化代码生成器要求所有 `WasmBehaviour` 子类和带 `[WasmSerialized]` 的自定义类均声明为 `partial`。
-
-受 CCK 限制，主场景外的预制件所挂载的脚本不会编译进 WASM 模块。将运行时需要的对象放在主场景中，先保持停用，待需要时再从场景中的对象创建实例。遍历场景外的预制件也会触发权限错误，因为作用域解析器会将预制件内的对象标记为 `CVRScriptScopeContext.None`，所有访问检查都会拒绝这一作用域。
-
-当前客户端会将 avatar 根对象的所有者上下文解析为 `None`，所以 avatar 脚本无法通过访问检查，凡是调用 `CheckAccess` 的绑定都会抛出异常。具体原因见权限页的[脚本上下文](permissions.md#layer-2-the-script-context)一节。
-
-当前版本不支持 `ScriptableObject` 字段，可将共享数据保存在 `WasmBehaviour` 组件的序列化字段中。
-
-`[DefaultExecutionOrder]` 无法调整脚本与 Unity 或 CVR 内置系统之间的执行先后，同一虚拟机中各脚本行为的执行顺序也不宜作为依赖。需要等其他逻辑全部执行完毕时，使用 `PostUpdate`、`PostLateUpdate` 或 `PostFixedUpdate`（见事件页的[执行顺序](events.md#execution-order)）。
-
-`Animator` 无法通过动画改变 `WasmBehaviour` 的字段值。需要更新这些状态时，由脚本调用相应方法。
-
-`StartCoroutine` 和异步代码都在 WASM 的同一个线程上运行，两次等待之间也不会将执行权交还给 Unity。将周期性任务放在 `Update` 或 `FixedUpdate` 中。
-
-## 构建前检查 [#before-you-build]
-
-确认根对象带有 `CCKWasmProjectDescriptor`，并且每个引用的 `MonoScript` 所对应的类型都继承自 `WasmBehaviour`，且声明为 `partial`。检查脚本是否使用了 `Application`、`System.IO` 和 `System.Net` 等不可用的 API，或在道具和 avatar 脚本中调用了仅限世界的 API（见[未开放的 API](api/not-exposed.md)），并确认脚本不依赖前文列出的不可用 Unity 事件。
-
-要将状态保留到游戏运行时，必须将其存入符合默认序列化规则或以 `[WasmSerialized]` 标记的字段。运行时需要实例化的 GameObject 必须预先放在主场景中，可以保持停用。`WasmBehaviour` 中不得包含 `ScriptableObject` 字段。
-
-## 源码参考 [#source]
-
-| 来源 | 内容 |
+| 不可用的功能 | 替代方法 |
 | --- | --- |
-| `WasmScripting.WasmBehaviour` | WASM 脚本继承的 `MonoBehaviour` 基类，其中定义了 `OnGUI`、`OnApplicationQuit`、`OnApplicationFocus`、`OnApplicationPause`、`OnServerInitialized` 和 `OnConnectedToServer` 的空存根。 |
-| `WasmScripting` 命名空间（Assembly-CSharp.dll） | `ExternallyVisibleAttribute`、`SerializationAttributes`（`WasmSerialized`、`NonWasmSerialized`）、`WasmRuntimeInitializeOnLoadMethod`。 |
-| `WasmScripting.CCKWasmProjectDescriptor` | 项目描述符的字段（`enableDebugging`、`enableReflection`、`includedScripts`、`projectDefines`、`externalProjectPath`）。 |
-| `Assets/CVR.CCK.Wasm/CCK/Editor/Templates/WasmBehaviorTemplate.cs.template` | 通过 `Assets > Create > CVR Wasm Behavior (C#)` 创建脚本时使用的模板。 |
+| `StartCoroutine`、`Invoke`、`InvokeRepeating` | 无法通过编译。可在 `Update` 中计时。 |
+| 线程及需要等待的 `async` 代码 | 模块不支持多线程，也没有机制恢复处于等待状态的方法（见[脚本的运行方式](architecture.md#one-thread-one-call-at-a-time)）。 |
+| `System.IO`、`System.Net`、`UnityEngine.Application` 及其他沙箱之外的 API | [未开放的 API](api/not-exposed.md)列出了替代接口，例如世界中的[文件存储](file-storage.md)。 |
+| 反射（`Type.GetType`、`GetMethod`、`Activator.CreateInstance`） | 使用 `switch` 或委托，或者启用 Enable Reflection（见[构建流程](build-pipeline.md#reflection)）。 |
+| `OnMouseDown` 和其他鼠标事件、`OnGUI` | 使用 UI 按钮、CVR Interactable 或 `CVRInput`（见[事件](events.md#mouse-events)）。 |
+| `Debug.DrawLine` 和 `Debug.DrawRay` | 能通过编译，但不会绘制任何内容。 |
+| 自定义 ScriptableObject 资源中的数据 | 将共享数据保存在脚本字段中。 |
+| 场景外的预制件资源上的脚本 | 将对象放入场景或道具中，必要时保持非激活，再用 `Instantiate` 创建副本（仅限世界）。 |
+| 通过 `Animator` 为脚本字段制作动画 | 通过代码控制字段值，或读取 Animator 参数。 |
 
-## 相关页面 [#related]
+## 构建前检查
 
-完整的事件及其签名见[事件](events.md)，调用可能抛出 `WasmAccessDeniedException` 的原因见[权限](permissions.md)，点击 CCK 构建按钮后触发的各项操作见[构建流程](build-pipeline.md)。
+确认对象上的所有脚本类均继承自 `WasmBehaviour`，且声明为 `partial`。共享脚本中仅限世界的调用应放在 `#if CVR_SCRIPTING_CONTEXT_WORLD` 条件编译块中，按钮调用的每个方法都应带有 `[ExternallyVisible]`。[脚本验证器](validator.mdx)可以在 Unity 构建前检查脚本是否符合这些规则。
+
+## 相关页面
+
+[事件](events.md)列出了所有事件及其签名，[序列化](serialization.md)说明哪些字段会传入游戏，[脚本的访问范围](permissions.md)说明调用可能被拒绝的原因，[构建流程](build-pipeline.md)介绍点击构建按钮后发生的操作。

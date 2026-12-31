@@ -1,130 +1,151 @@
 ---
 title: "Verktyg för testning och prestanda"
-description: "Verktyg för att testa och optimera innehåll i spelet, med Shader Performance Viewer, varningar för innehåll utan SPI, MockHMD, gizmon vid körning, lokala testbyggen, props i offlineläge och startalternativ."
+description: "Verktyg för att testa och optimera innehåll i spelet, med Shader Performance Viewer, reservmetoden för innehåll utan SPI, MockHMD, gizmos vid körning, loggar, lokalt testinnehåll, förhandsvisning av Lookalikes, props i offlineläge och användbara startalternativ."
 tags: [cck, testing, performance, debugging, shaders]
 source: "ABI_RC.Systems.ShaderPerformanceViewer.ShaderPerformanceViewer (Assembly-CSharp.dll)"
-sourceHash: "08a196c60258"
+sourceHash: "6a4b05ab0bc3"
 ---
 
-ChilloutVR har verktyg för att kontrollera innehåll direkt i spelet. Verktygen visar bland annat shaderkostnad och kollisionsområden, och lokala testbyggen gör det möjligt att prova innehåll före uppladdning.
+ChilloutVR innehåller flera verktyg som gör det möjligt att kontrollera innehåll direkt i spelet som komplement till Unity-redigeraren. Här beskrivs var verktygen finns, vad de visar, vilka loggar som förklarar vad som hänt med innehållet och vad andra spelare ser under testningen.
 
-De flesta renderingsverktygen finns på fliken Toolbox i Quick Menu, i kategorin Developer Tools. Där finns Toggle MockHMD, Force Multi-Pass och sidan Shader Performance Viewer.
+De flesta renderingsverktyg finns i Quick Menu på fliken Toolbox, under kategorin Developer Tools. Där finns Toggle MockHMD, Force Multi-Pass och sidan Shader Performance Viewer.
 
 ## Shader Performance Viewer [#shader-performance-viewer]
 
-Shader Performance Viewer lägger en värmekarta över vyn för att visa shaderkostnaden i skrivbordsläge och VR. Verktyget finns i Quick Menu under Toolbox och Developer Tools. Det slås på och av med den stora växeln högst upp på sidan.
+Shader Performance Viewer visar shaderkostnaden som en värmekarta direkt över spelarens vy, både i skrivbordsläge och VR. Öppna Quick Menu, gå till Toolbox och sedan Developer Tools och öppna sidan Shader Performance Viewer. Verktyget aktiveras och inaktiveras med det stora reglaget högst upp.
 
-Världen läses in igen när verktyget slås på eller av, och växeln är låst i fem sekunder efter varje tryckning. Första gången verktyget aktiveras under en session förbereder spelet alla shaders innan världen läses in, så den första inläsningen kan ta märkbart längre tid. Loggraden som börjar med `Shader warmup completed in` visar hur lång tid det tog.
+Den aktuella världen läses in på nytt när verktyget slås på eller av, och reglaget är låst i fem sekunder efter varje tryckning. Första gången verktyget aktiveras under en session förbereder spelet alla shaders innan världen läses in, så den första omladdningen kan ta märkbart längre tid. Tidsåtgången anges på en loggrad som börjar med `Shader warmup completed in`.
 
-Verktyget har fyra vyer. En vy är aktiv åt gången och knappen för den vyn är nedtonad. Instructions är standardvyn.
+Det finns fyra vyer, varav en är aktiv åt gången. Knappen för den aktiva vyn är nedtonad. Instructions är standardvyn.
 
 | Vy | Vad varje pixel visar | Värmekartans standardintervall |
 | --- | --- | --- |
-| Instruction Visualizer | Totalt antal shaderinstruktioner för pixeln, summerat över alla ritanrop som berörde den. | 8192 |
-| Texture Fetch Visualizer | Antal texturavläsningar som shaders gjorde för pixeln. | 256 |
-| Overdraw Visualizer | Antal gånger pixeln skrevs. | 128 |
-| Surface Instruction Visualizer | Antal instruktioner för det senaste ritanropet som skrev pixeln. Det visar kostnaden för den synliga ytans shader utan att räkna med ytor bakom den. | 2048 |
+| Instruction Visualizer | Det totala antalet shaderinstruktioner som körts för pixeln, summerat över alla ritanrop som berört den. | 8192 |
+| Texture Fetch Visualizer | Antalet texturavläsningar som shaders utfört för pixeln. | 256 |
+| Overdraw Visualizer | Antalet gånger pixeln har skrivits. | 128 |
+| Surface Instruction Visualizer | Antalet instruktioner för enbart det senaste ritanropet som skrev pixeln. Vyn visar alltså kostnaden för shadern på den synliga ytan utan att summera kostnaden för allt bakom den. | 2048 |
 
-Reglaget Heatmap Range anger vilket värde som motsvarar värmekartans övre gräns. Reglaget är exponentiellt med intervallet `2^(16 × slider)`, från 16 på lägsta till 65536 på högsta inställningen. Texten ovanför visar aktuellt värde. Värden över gränsen ritas i cyan. Vid vybyte återställs reglaget till vyns standardvärde i tabellen.
+Reglaget Heatmap Range bestämmer vilket värde som motsvarar värmekartans övre gräns. Reglaget är exponentiellt enligt formeln `2^(16 × slider)` och sträcker sig från 16 på lägsta inställningen till 65536 på den högsta. Texten ovanför visar aktuellt värde. Allt som överskrider gränsen visas i cyan. Vid vybyte återställs reglaget till standardvärdet för den valda vyn enligt tabellen.
 
-Följande arbetsgång visar hur vyerna kan kombineras.
+Vyerna kan kombineras på följande sätt.
 
-1. Läs in avataren eller världen och ställ spelaren där innehållet normalt betraktas.
-2. Aktivera verktyget och vänta tills världen har lästs in igen.
-3. Börja med vyn Surface Instruction för att hitta det dyraste enskilda materialet. Växla sedan till Instructions för att se den sammanlagda kostnaden för genomskinliga effekter i flera lager.
-4. Kontrollera Overdraw för partiklar, hårplan, pälsskikt och överlappande genomskinliga plan. De gör ofta att samma pixel skrivs flera gånger.
-5. Stäng av verktyget efter kontrollen. Världen läses då in igen.
+1. Läs in avataren eller världen och ställ spelaren på en plats där innehållet normalt betraktas.
+2. Slå på verktyget och vänta tills världen har lästs in igen.
+3. Börja med vyn Surface Instruction för att hitta det enskilda material som kräver mest resurser. Växla sedan till Instructions för att se hur kostnaden för genomskinliga effekter i flera lager summeras.
+4. Kontrollera Overdraw för partiklar, hårplan, pälsskikt och genomskinliga plan i flera lager, eftersom de ofta får samma pixel att skrivas upprepade gånger.
+5. Stäng av verktyget efter kontrollen. Världen läses då in på nytt.
 
 ## Innehåll utan stöd för single pass instanced [#content-without-single-pass-instanced-support]
 
-Spelet renderar VR i stereo med single pass instanced (SPI). Äldre innehåll som byggdes före övergången kan visas fel i VR, exempelvis i bara ett öga. API:t lagrar en kompatibilitetsversion för varje uppladdning (`NotSpi`, `ShouldBeSpi` eller `Unity2022` i `ABI_RC.Core.Networking.API.Responses.CompatibilityVersions`). Spelet varnar för och hanterar innehåll märkt `NotSpi` med kompatibilitetsåtgärder. Varningen bygger på uppladdningens flagga och granskar inga enskilda shaders.
+Spelet renderar VR med single pass instanced (SPI) i stereo. Äldre innehåll som byggdes före övergången till SPI kan visas fel i VR, till exempel bara i ett öga. API:t kan fortfarande markera en uppladdning som innehåll utan SPI-stöd, men spelet varnar inte längre för sådana uppladdningar och ersätter inte deras shaders. Enligt versionsinformationen för 2026.6.0 åtgärdar ChilloutVR:s servrar numera innehållet så att det kan renderas med SPI (se [Innehållsfiltrering](/cck/content-filtering#shaders-without-single-pass-instanced-support)). Markeringen kommer från uppladdningen. Spelet granskar inte innehållets shaders.
 
 | Situation | Beteende |
 | --- | --- |
-| Detaljsidor för avatarer och props | Menyn får uppgift om att innehållet är märkt `NotSpi` och kan visa en varning innan avataren tas på eller propen spawnas. |
-| Världsinformation | Världens data innehåller samma flagga. |
-| Växling till VR i en `NotSpi`-värld | Dialogrutan ”NonSpi World Detected” varnar för att den långsammare renderingsmetoden med flera pass används och att shaders på avatarer och props inte ersätts i världen. |
-| `NotSpi`-värld i VR | Spelet använder manuell rendering med flera pass. |
-| Avatarer och props märkta `NotSpi` i en SPI-värld i VR | Spelet ersätter deras shaders så långt det går. Det märks i loggen med filterraden `AF0010`, som beskrivs under [spelloggar](/logs/). |
-| Skrivbordsläge | Inga kompatibilitetsåtgärder tillämpas. |
+| Värld utan SPI-stöd i VR | Spelet använder sin manuella reservmetod med rendering i flera pass. Vid växling till VR i en sådan värld krävs inte längre någon bekräftelse. |
+| Skrivbordsläge | Inga kompatibilitetsåtgärder vidtas. |
 
-Material som aktiveras av en animation går genom samma shaderfilter som objektets ursprungliga material och får därför också sina shaders ersatta.
-
-Force Multi-Pass under Developer Tools tvingar manuell rendering med flera pass i alla världar, som i en `NotSpi`-värld. Alternativet påverkar bara VR, fördubblar renderingsarbetet och kräver en bekräftelse första gången det aktiveras. Det kan användas för att jämföra hur innehållet ser ut med och utan reservmetoden.
+Alternativet Force Multi-Pass i Developer Tools tvingar fram den manuella reservmetoden med flera pass i alla världar, precis som i en värld utan SPI-stöd. Det har bara effekt i VR, fördubblar renderingsarbetet och kräver en bekräftelse första gången det aktiveras. Alternativet gör det möjligt att jämföra hur innehållet ser ut med och utan reservmetoden.
 
 ## MockHMD [#mockhmd]
 
-MockHMD simulerar stereorendering i skrivbordsläge med ett vänster- och ett högeröga. Det går därmed att kontrollera hur shaders renderas i stereo utan headset. Toggle MockHMD finns under Developer Tools och kräver en bekräftelse. Om spelaren är i VR visas ytterligare en bekräftelse eftersom växlingen avslutar VR. Samma knapp återgår till vanligt skrivbordsläge.
+MockHMD simulerar VR-rendering i stereo i skrivbordsläge, med ett vänster och ett höger öga, så att det går att kontrollera om shaders fungerar i stereo utan headset. Tryck på Toggle MockHMD i kategorin Developer Tools. Spelet begär en bekräftelse och ytterligare en om spelaren befinner sig i VR, eftersom växlingen avslutar VR-läget. Tryck en gång till för att återgå till vanligt skrivbordsläge.
 
-Med MockHMD aktivt fungerar kontroller och menyer som i skrivbordsläget. Kompatibilitetsåtgärderna för innehåll utan SPI i föregående avsnitt körs inte. Därför syns innehållets egna shaders precis som de renderas i stereo, medan äldre innehåll från andra skapare kan visas fel.
+När MockHMD är aktivt behandlar spelet fortfarande spelaren som en skrivbordsspelare. Styrning och menyer fungerar som i vanligt skrivbordsläge. Kompatibilitetsåtgärderna för innehåll utan SPI-stöd i föregående avsnitt används inte i detta läge, så innehållets egna shaders visas exakt som de renderas i stereo. Det är syftet med verktyget, men det innebär också att äldre innehåll från andra skapare kan visas fel medan läget används.
 
-Spelet kan också startas direkt i MockHMD med startalternativet `--xrloader=mockhmd`. WASM-skript kan identifiera renderingsläget via `CVRCameraRenderingMode.MockHMD`. Se [CVR Camera](/wasm/api/cvr-camera).
+Spelet kan även startas direkt i MockHMD med startalternativet `--xrloader=mockhmd`. Typen `CVRCameraRenderingMode` med värdet `MockHMD`, som CCK visar i Unity, saknas i det API som WASM-skript byggs mot. Ett skript som använder typen går därför inte att bygga (se [CVR Camera](/wasm/api/cvr-camera)).
 
-## Gizmon vid körning [#runtime-gizmos]
+## Gizmos vid körtid [#runtime-gizmos]
 
-Gizmon visar form och tillstånd för flera CCK-komponenter i det körande spelet, exempelvis utlösarvolymer, pekarformer, greppområden, räckvidd för interaktiva objekt, rörelseföräldrar, Physics Influencer och skadestrålar. De är av som standard och kan aktiveras under Experimental, där varje typ också har en egen växel.
+Gizmos vid körtid visar formen och tillståndet för flera CCK-komponenter direkt i spelet, bland annat utlösarvolymer, pekarnas former, greppområden på gripbara objekt, interaktionsavstånd, rörelseföräldrar, fysikpåverkare och skadestrålar. De är avstängda som standard och aktiveras under Runtime Gizmos på fliken Experimental i Settings. Varje typ av gizmo har också en egen inställning där.
 
 | Inställning | Standardvärde | Funktion |
 | --- | --- | --- |
-| Gizmos enabled (`ExperimentalGizmosEnabled`) | av | Huvudströmbrytare. Inga gizmon ritas när den är av. |
-| Always on top (`ExperimentalGizmosAlwaysOnTop`) | av | Ritar gizmon framför geometri som annars hade skymt dem. |
-| Show text (`ExperimentalGizmosShowText`) | på | Ritar textetiketter för gizmon som har sådana. |
-| Show Own Gizmos (`ExperimentalGizmosDrawLocalAvatar`) | på | Ritar gizmon för objekt på den egna avataren. Alternativet kan stängas av när egna utlösare och pekare skymmer det som kontrolleras. |
+| Enable Gizmos | av | Huvudinställning. Inga gizmos ritas när den är avstängd. |
+| Render on Top | av | Ritar gizmos framför geometrin så att de inte döljs av den. |
+| Show Text | på | Visar textetiketter som vissa gizmos lägger till, exempelvis pekares och utlösares taggar. |
+| Show Own Gizmos | på | Visar gizmos för objekt på spelarens egen avatar. Stäng av inställningen när avatarens utlösare och pekare skymmer det som ska granskas. |
 
-Alla växlar för enskilda typer är på som standard.
+Inställningarna för enskilda typer är alla aktiverade som standard.
 
-| Inställning per gizmotyp | Omfattar |
+| Inställning för typ av gizmo | Omfattar |
 | --- | --- |
-| `ExperimentalGizmosShowPhysicsInfluencer` | [Physics Influencer](/cck/components/physics-influencer) |
-| `ExperimentalGizmosShowPointer` | Pekare (alla kontaktsändare, se [CVR Pointer](/cck/components/cvr-pointer)) |
-| `ExperimentalGizmosShowAdvancedAvatarTrigger` | Utlösare på avatarer ([CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger)) |
-| `ExperimentalGizmosShowSpawnableTrigger` | Utlösare på props ([CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger)) |
-| `ExperimentalGizmosShowInteractable` | [CVR Interactable](/cck/components/cvr-interactable) |
-| `ExperimentalGizmosShowMovementParent` | [CVR Movement Parent](/cck/components/cvr-movement-parent) |
-| `ExperimentalGizmosShowPickupObject` | [CVR Pickup Object](/cck/components/cvr-pickup-object) |
-| `ExperimentalGizmosShowForceApplicator` | [Force Applicator](/cck/components/force-applicator) |
-| `ExperimentalGizmosShowDamageRaycaster` | [CVR Damage Raycaster](/cck/components/cvr-damage-raycaster) samt skadesiffror för [Object Health](/cck/components/object-health) |
-| `ExperimentalGizmosShowLeg` | [CVR Leg](/cck/components/cvr-leg) |
-| `ExperimentalGizmosShowWheels` | [CVR Wheel Controller](/cck/components/cvr-wheel-controller) och [CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller) |
-| `ExperimentalGizmosShowLUA` | Lua-skript som ritar egna gizmon, se [DebugAPI](/lua/api/debug-api) |
+| Physics Influencer | [Physics Influencer](/cck/components/physics-influencer) |
+| Pointer | Alla pekare, inklusive dem som spelet lägger till på spelare (se [CVR Pointer](/cck/components/cvr-pointer)) |
+| Advanced Avatar Trigger | Utlösare som hör till en avatar ([CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger)) |
+| Spawnable Trigger | Utlösare som hör till en prop ([CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger)) |
+| Interactable | [CVR Interactable](/cck/components/cvr-interactable) |
+| Movement Parent | [CVR Movement Parent](/cck/components/cvr-movement-parent) |
+| Pickup Object | [CVR Pickup Object](/cck/components/cvr-pickup-object) |
+| Force Applicator | [Force Applicator](/cck/components/force-applicator) |
+| Damage Raycaster | [CVR Damage Raycaster](/cck/components/cvr-damage-raycaster) samt skadesiffror på [Object Health](/cck/components/object-health) |
+| Leg | [CVR Leg](/cck/components/cvr-leg) |
+| Wheels | [CVR Wheel Controller](/cck/components/cvr-wheel-controller) och [CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller) |
+| LUA Scripts | Lua-skript som ritar egna gizmos, se [DebugAPI](/lua/api/debug-api) |
 
-Pekares och utlösares gizmon ritas av kontaktsystemet och visas bara för kontakter inom 15 meter från spelarens kamera. Utlösarnas gizmon visas på avatarer och props.
+Gizmos för pekare och utlösare ritas bara inom 15 meter från spelarens kamera. Utlösarnas gizmos visas för avatarer och props men inte för utlösare som ingår i världen.
 
-Show Own Gizmos använder lager för att avgöra vad som ska visas. När alternativet är av hoppas gizmon på den lokala spelarens lager (lager 8, där den egna avataren ligger) över.
+Show Own Gizmos arbetar utifrån lager. När inställningen är avstängd hoppas gizmos på lagret för den lokala spelaren (lager 8, där spelarens egen avatar finns) över.
 
-### Döljning av gizmon på ett enskilt objekt [#hiding-one-objects-gizmo]
+### Dolda gizmos för enskilda objekt [#hiding-one-objects-gizmo]
 
-`[NoGizmo]` var som helst i ett GameObject-namn hindrar spelet från att rita gizmon för objektets komponenter. Kontrollen är skiftlägeskänslig och görs en gång när komponenten aktiveras första gången. Namnändringar under körning får därför ingen effekt. Regeln gäller komponenter som själva registrerar gizmon, bland annat interaktiva objekt, greppbara objekt, rörelseföräldrar, Physics Influencer, Force Applicator, Damage Raycaster, ben, hjul och Lua-beteenden. Kontaktsystemet ritar pekares och utlösares gizmon utan att läsa objektets namn.
+Infoga `[NoGizmo]` på valfri plats i namnet på ett GameObject för att hindra spelet från att rita gizmos vid körning för komponenterna på objektet. Kontrollen är skiftlägeskänslig och utförs en gång när komponenten aktiveras för första gången, så namnändringar vid körning har ingen effekt. Det gäller interaktiva objekt, gripbara objekt, rörelseföräldrar, fysikpåverkare, kraftapplicerare, komponenter för skadestrålar, ben, hjul och Lua-beteenden. Gizmos för pekare och utlösare läser inte namnet, och döljs därför inte av `[NoGizmo]`.
+
+## Loggar som förklarar varför innehåll saknas [#logs-that-explain-missing-content]
+
+Ytterligare två inställningar på fliken Experimental gör att extra rader skrivs till `Player.log` (se [Spelloggar](/logs/) för filens plats). Båda kan skriva stora mängder loggdata i en aktiv instans, så stäng av dem efter felsökningen.
+
+| Inställning | Vad som loggas |
+| --- | --- |
+| Content Filter, Enable Verbose Logging | Varje komponent som spelet tar bort från en avatar, prop eller värld och varje Unity-händelseanrop som inaktiveras, med orsaken och hur lång tid kontrollen tog vid respektive inläsning. Loggraderna finns under [Kontroll av vad som togs bort](/cck/allowed-components#finding-out-what-was-removed). |
+| Synced Objects, Enable Verbose Logging | Rader som börjar med `[sync]` om synkroniserade props och världsobjekt. De visar vem som äger eller gör anspråk på objekten, uteblivna uppdateringar (`missed 1 relay(s), asking for a resync`) och när ett synkroniserat värde avviker från motsvarande Animator-parameter, med avslutningen ”so something is writing the parameter without going through the spawnable”. |
+
+Andra rader skrivs alltid till loggen. Sök efter dem när en avatar eller dess Lookalike inte visas.
+
+| Loggrad | Betydelse |
+| --- | --- |
+| `Blocked download for <asset id> - <reasons>` | Spelarens filter stoppade nedladdningen av en avatar. Orsakerna anges med namn som `Visibility`, `Explicit`, `MaxDownloadSize` eller `MaxDecompressedSize`. |
+| `Avatar announced for <name>: reason ..., avatar <id>, number <n>` | Servern aviserade en spelares avatar. Raden slutar med `, failed job <id>` när serverbearbetningen misslyckades. |
+| `Lookalike for avatar <id> could not be read: <reason>` | En nedladdad Lookalike-fil kunde inte läsas (en misslyckad nedladdning loggas i stället som `Unable to finish download job for lookalike/<id>`). Om det sker vid den första inläsningen visar den lokala klienten reservfiguren för spelaren i fråga. |
+| `Lookalike for avatar <id> could not be created: <reason>` | En Lookalike-fil lästes in, men en detaljnivå kunde inte skapas. Samma regel gäller här. |
+| `Lookalike <key> cannot be worn: its file could not be loaded` (eller `its rig could not be built`) | Wear Lookalike misslyckades. |
+
+[Lookalikes](/avatars/lookalikes#log-lines) beskriver orsakerna, och [Serverbearbetning](/cck/content-filtering#server-processing) listar raderna för uppladdningar där bearbetningen misslyckats.
 
 ## Lokala testbyggen [#testing-local-builds]
 
-Knappen Build & Test i CCK bygger innehållet och skickar paketet till det körande spelet via en `chilloutvr://test/...`-länk. Avatarer, världar och props kan därmed provas före uppladdning. HUD visar ”Loading local test avatar”, ”Loading local test prop” eller ”Loading local test world”.
+Knappen Build & Test i CCK bygger innehållet och överför paketet till det körande spelet via en `chilloutvr://test/...`-länk, så att det kan provas före uppladdning. Det fungerar för avatarer och världar, och HUD visar ”Loading local test avatar” eller ”Loading local test world”. Props fungerar inte i den aktuella spelbuilden. HUD visar ”Loading local test prop”, men propen spawnas aldrig och andra spelare får ingenting. Ladda i stället upp propen och spawna den (det fungerar även offline, se [Spawn av props i offlineläge](#spawning-props-offline)).
 
-När en lokal testvärld läses in kopplas spelaren först bort från den aktuella instansen och hamnar ensam i en lokal testinstans. På sidan med instansinformation visas bara att inga uppgifter är tillgängliga.
+När en lokal testvärld läses in kopplas spelaren först bort från den aktuella instansen. Spelaren hamnar ensam i en lokal testinstans och på instansens detaljsida visas bara att inga uppgifter är tillgängliga.
 
 ### Lokala testavatarer för andra spelare [#local-test-avatars-and-other-players]
 
-Om en lokal testavatar läses in i en nätansluten instans meddelar spelet servern att bytet gäller ett lokalt test. Andra spelare hämtar aldrig testbygget. Deras klienter visar samma ersättningsavatar som för annat innehåll som inte kan läsas in, med texten ”Content Incompatible”.
+Om en lokal testavatar läses in i en nätansluten instans meddelar spelet servern att avatarbytet gäller ett lokalt test i stället för att skicka paketet. Andra spelare hämtar aldrig testbuilden. Deras klienter visar i stället reservfiguren i testarens spelarfärger (en Lookalike av avataren bara om servern skickar en sådan), med statusen Incompatible under namnskylten.
 
-Med en lokal testavatar skickar spelet inga värden från Advanced Avatar Settings, så inga andra spelare tar emot parametrarna. Avatarbyten har en frekvensgräns. Vid för täta provbyggen visar HUD ”Switching avatar too fast” och ”Others still see your previous avatar”.
+När en spelare bär en lokal testavatar skickar spelet inga värden från Advanced Avatar Settings, så ingen annan tar emot parametervärdena. Avatarbyten omfattas av en frekvensgräns. Vid för täta testbyggen visar HUD ”Switching avatar too fast” tillsammans med ”Others still see your previous avatar”.
 
-När en lokal testavatar läses in på nytt hämtar spelet den från samma fil på disken i stället för att hämta den senast uppladdade avataren. Om filen saknas, exempelvis när CCK tar bort det tidigare testpaketet vid ett nytt bygge, avbryts inläsningen och orsaken skrivs till loggen.
+Vid omladdning av en lokal testavatar läser spelet in avataren från samma fil på disken igen i stället för att hämta den senast uppladdade avataren. Om filen saknas (CCK tar bort det föregående testpaketet när ett nytt skapas) läses ingenting in på nytt och detta anges i loggen. Spelet skiljer lokala testpaket åt utifrån filnamn, storlek och tidpunkt för senaste skrivning, så även ett nytt bygge med samma storlek läses in som ett nytt paket.
+
+### Förhandsvisning av Lookalike [#previewing-your-lookalike]
+
+Med Wear Lookalike i panelen Lookalike på detaljsidan för en av spelarens uppladdade avatarer kan spelaren bära avatarens Lookalike på den egna klienten (se [Lookalikes](/avatars/lookalikes#wearing-your-lookalike)). För andra spelare räknas det som ett lokalt test. De ser reservfiguren med statusen Incompatible, och spelet skickar inga av spelarens avatarinställningar. Reload Avatar avslutar förhandsvisningen genom att läsa in den avatar spelaren bar tidigare. Även ett avatarbyte avslutar förhandsvisningen.
 
 ## Spawn av props i offlineläge [#spawning-props-offline]
 
-Uppladdade props kan spawnas utan anslutning till en instans, exempelvis i en lokal testvärld. Spelet hämtar propens uppgifter från API:t och spawnar den enbart lokalt. Ingenting synkroniseras. Den lokala spelaren räknas som den som spawnade propen, så även logik som bara gäller ägaren körs.
+Spelarens uppladdade props kan spawnas utan anslutning till en instans, till exempel i en lokal testvärld. Vid spawn utan anslutning hämtar spelet uppgifterna om propen från API:t och spawnar den enbart lokalt. Ingenting synkroniseras. Den lokala spelaren räknas som den som spawnade propen, så även logik som bara gäller ägaren körs.
 
-De vanliga villkoren gäller fortfarande. Världen måste tillåta props, innehållsfiltret måste ha dem aktiverade och världen får inte dölja dem för spelaren. Props i offlineläge räknas mot spelarens propgräns.
+Om propen fortfarande bearbetas på ChilloutVR:s servrar visar HUD Prop is being processed. Propen spawnas när bearbetningen är färdig, förutsatt att spelaren fortfarande befinner sig i samma värld. Om bearbetningen misslyckades eller har pausats visar HUD Cannot spawn prop tillsammans med orsaken (se [Serverbearbetning](/cck/content-filtering#server-processing)).
 
-Props från offlineläge och från instanser hålls åtskilda. Props som spawnats offline förstörs när spelaren ansluter till en instans. Props som spawnats i en instans förstörs när spelaren kopplas bort från den.
+De vanliga kontrollerna gäller fortfarande. Världen måste tillåta props, props måste vara aktiverade i spelarens innehållsfilter och världen får inte dölja props för spelaren. Props i offlineläge räknas också mot spelarens propgräns.
+
+Props i offlineläge hålls åtskilda från props i instanser. Props som spawnats offline förstörs så fort spelaren ansluter till en instans, och props som spawnats i en instans förstörs när spelaren kopplas bort från den.
 
 ## Startalternativ för testning [#launch-options-for-testing]
 
-Startalternativ anges i spelets egenskaper i Steam. Startalternativ för video och VR finns under [ChilloutVR på Linux](/linux).
+Startalternativ anges i spelets egenskaper i Steam. Alternativen för video och VR finns under [ChilloutVR på Linux](/linux).
 
 | Startalternativ | Funktion |
 | --- | --- |
 | `--xrloader=mockhmd` | Startar spelet i MockHMD-läge. |
-| `--safe-mode` | Läser in standardavataren och standardhemvärlden i stället för spelarens egna och stänger av OSC-servern. Alternativet kan användas om avataren eller hemvärlden får spelet att krascha. Om Left Ctrl, Left Shift och S hålls ned när spelet går in i världen efter inloggning läses samma avatar och värld in utan startalternativet. |
-| `--profile=<name>` | Sparar inloggningen i en separat fil för profilnamnet, så att ett testkonto kan vara inloggat parallellt med huvudkontot. Tecken som inte är tillåtna i filnamn tas bort. |
-| `--videoplayer-debug` | Aktiverar utförlig loggning i VLC-avkodaren när en videospelare i en värld behöver felsökas. |
+| `--safe-mode` | Läser in standardavataren och standardhemvärlden i stället för spelarens egna och stänger av inställningen för OSC-servern. Använd alternativet om avataren eller hemvärlden får spelet att krascha. Genom att hålla ned Left Ctrl, Left Shift och S när spelet går in i världen efter inloggning går det även att läsa in standardavataren och standardhemvärlden utan startalternativet. |
+| `--profile=<name>` | Sparar inloggningen i en separat fil för det angivna profilnamnet, så att ett testkonto kan vara inloggat samtidigt som huvudkontot. Tecken som inte är tillåtna i filnamn tas bort. |
+| `--videoplayer-debug` | Aktiverar utförlig loggning i VLC-videomotorn, vilket är användbart när en videospelare i en värld inte fungerar som avsett. |

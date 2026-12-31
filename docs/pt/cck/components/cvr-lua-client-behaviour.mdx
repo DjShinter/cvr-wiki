@@ -3,40 +3,42 @@ title: "CVR Lua Client Behaviour"
 description: "Associa a um prop, avatar ou mundo um script Lua que recebe, no cliente, eventos de ciclo de vida do Unity, de entrada e da API do CVR."
 tags: [cck, components, lua, scripting]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "d3df66cb1742"
+sourceHash: "3de190148e1b"
 ---
 
-O CVR Lua Client Behaviour executa no cliente um asset de script Lua associado a um avatar, prop ou mundo. O jogo chama as funções de evento do Unity e do ChilloutVR que o script define, como `Start`, `Update` ou `OnPlayerJoined`.
+O CVR Lua Client Behaviour executa no cliente um asset de script Lua de um avatar, prop ou mundo. O jogo chama as funções de evento do Unity e do ChilloutVR definidas no script, como `Start`, `Update` ou `OnPlayerJoined`.
 
-<Badge text="Permitido em avatares, props e mundos" variant="success" />
+<Badge text="Permitido em avatares, props e mundos (apenas na build com suporte a scripts)" variant="success" />
 
-O componente aparece no menu como **ChilloutVR/CVR Lua ClientBehaviour**. Como deriva de `CVRBaseLuaBehaviour` e implementa `IStateMachineCallbackReceiver`, o script também recebe callbacks das máquinas de estados do Animator.
+O componente aparece no menu como ChilloutVR/CVR Lua ClientBehaviour. Os estados do Animator também podem chamar o script por meio do comportamento de estado [State Machine Callback Sender](/cck/state-behaviours/state-machine-callback-sender).
+
+Os scripts Lua só são executados na build com suporte a scripts (branch public-scripting). A build estável não permite esse componente e o remove de todos os avatares, props e mundos ao carregar o conteúdo, portanto os scripts nunca chegam a iniciar.
 
 :::note
-Esta página descreve os campos do componente e os eventos que o script pode tratar. Para aprender a escrever scripts, consulte a [seção de Lua](/lua), a partir de [Olá, mundo](/lua/hello-world).
+Esta página descreve os campos do componente e os eventos que o script pode implementar. Para aprender a escrever scripts, consulte a [seção de Lua](/lua), começando por [Olá, mundo](/lua/hello-world).
 :::
 
 ## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
-|------|------|--------|-----------|
-| `asset` | `CVRLuaScript` | nenhum | Asset de script obrigatório para a execução. `CVRLuaScript` é um ScriptableObject que armazena o texto do script (`m_ScriptText`) e o caminho do arquivo de origem (`m_ScriptPath`). |
-| `localOnly` | `bool` | `true` | A classe base declara este campo, que não aceita quadros-chave. Em avatares, o script só é executado no cliente de quem usa o avatar e, em props, no cliente de quem colocou o prop na cena. Por enquanto, o jogo ignora esse campo em mundos. |
-| `boundObjects` | `BoundObject[]` | vazio | Campo da classe base com os pares de nome e objeto que o script recebe quando começa a ser executado. |
+|---|---|---|---|
+| `asset` | `CVRLuaScript` | nenhum | Asset do script a executar (um arquivo `.lua` importado no projeto). Obrigatório. |
+| `localOnly` | `bool` | `true` | Não aceita quadros-chave. Em avatares, o script só é executado no cliente de quem usa o avatar e, em props, no cliente de quem colocou o prop na cena. Por enquanto, mundos ignoram esse campo. |
+| `boundObjects` | `BoundObject[]` | vazio | Pares de nome e objeto que o script recebe ao iniciar. |
 
 ### BoundObject [#boundobject]
 
 | Nome | Tipo | Descrição |
-|------|------|-----------|
-| `name` | `string` | Chave pela qual o script encontra o objeto associado. |
-| `boundThing` | `UnityEngine.Object` | Objeto do Unity associado à chave, como um GameObject, um componente, um Animator ou uma fonte de áudio. |
+|---|---|---|
+| `name` | `string` | Chave que o script usa para localizar o objeto. |
+| `boundThing` | `UnityEngine.Object` | Qualquer objeto do Unity, como um GameObject, um componente, um Animator ou uma fonte de áudio. |
 
 ## Funções de evento compatíveis [#supported-event-functions]
 
-O script Lua pode implementar qualquer uma das funções a seguir. Os nomes seguem os das mensagens do Unity e incluem eventos específicos do CVR.
+O script pode implementar qualquer uma das funções Lua abaixo. Elas seguem os nomes das mensagens do Unity, além de incluir funções específicas do CVR.
 
 | Grupo | Funções |
-|-------|---------|
+|---|---|
 | Ciclo de vida | `Awake`, `Start`, `OnDestroy`, `Update`, `FixedUpdate`, `LateUpdate`, `OnEnable`, `OnDisable`, `OnApplicationQuit`, `OnApplicationPause`, `OnApplicationFocus` |
 | Colisão | `OnCollisionEnter`, `OnCollisionExit`, `OnCollisionStay`, `OnCollisionEnter2D`, `OnCollisionExit2D`, `OnCollisionStay2D` |
 | Gatilho | `OnTriggerEnter`, `OnTriggerExit`, `OnTriggerStay`, `OnTriggerEnter2D`, `OnTriggerExit2D`, `OnTriggerStay2D` |
@@ -50,22 +52,28 @@ O script Lua pode implementar qualquer uma das funções a seguir. Os nomes segu
 | Modo VR | `OnPreVRModeSwitch`, `OnPostVRModeSwitch`, `OnFailedVRModeSwitch` |
 | Eventos de fim de fase | `OnPostFixedUpdate`, `OnPostUpdate`, `OnPostLateUpdate` |
 | Máquina de estados | `OnStateMachineEnter`, `OnStateMachineExit` |
-| Gizmos em tempo de execução | `OnDrawRuntimeGizmos`. Se o script definir essa função, o componente adiciona um `RuntimeGizmo` que a chama a partir de `LateUpdate` no contexto de desenho de gizmos. |
+| Gizmo em tempo de execução | `OnDrawRuntimeGizmos`. O jogo chama essa função no fim de cada quadro enquanto o jogador mantiver os gizmos experimentais ativados com o tipo Lua habilitado, permitindo que o script desenhe formas para depuração. |
 
-Nos eventos da API do CVR e de colisão, o jogo encapsula os dados em objetos do tipo `_LUAINSTANCE_*` antes de passá-los ao script, sem expor diretamente os tipos do Unity. A documentação da API Lua descreve o que objetos como `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision` e `_LUAINSTANCE_ScriptedRenderTexture` oferecem.
+Os eventos da API do CVR e de colisão passam ao script os mesmos objetos de jogador, colisão e textura usados no restante da API Lua, sem expor diretamente os tipos do Unity. A página de [eventos](/lua/api/events) indica os argumentos recebidos em cada evento, e as páginas da [API Lua](/lua/api) descrevem os recursos de cada objeto.
 
 ## Execução [#execution-notes]
 
-O componente registra os listeners em `Start` e os remove em `OnDestroy`, mas só registra um listener quando o script define a função correspondente.
+O jogo só chama uma função se o script a definir e enquanto o componente existir. Após a destruição do componente, nenhuma função é chamada.
 
-Cada chamada de evento tem um limite de 1000 ms, enquanto o carregamento e a primeira execução do script têm um limite de 5000 ms. Se qualquer um desses limites for excedido, o jogo marca o script como encerrado por falha.
+Cada chamada de evento tem um limite de 1 segundo, enquanto o código no nível superior do script tem 5 segundos. Ao exceder esse limite, a execução é interrompida com `Method <name> took too long to execute.` Qualquer erro Lua em um evento, inclusive por exceder o tempo limite, encerra definitivamente a execução do script. O jogo registra `Script Runtime Exception (Deferred): ...` em uma linha que começa com `[Lua]` em `Player.log`, desativa o componente e deixa de chamá-lo até que o conteúdo seja carregado novamente. Um erro no código de nível superior é registrado como `Script Runtime Exception: ...`, ou como `Syntax Error: ...` quando há um erro de sintaxe. Após um erro em tempo de execução, as funções definidas acima da linha que falhou ainda são executadas como eventos. Consulte [Eventos](/lua/api/events#when-something-goes-wrong) para mais detalhes.
 
-As chamadas às funções de evento do Unity são reservadas ao jogo. Uma chamada manual a `Update()` a partir de Lua, por exemplo, gera o erro "Game Event function, and can't be manually called!".
+As chamadas às funções de evento do Unity são reservadas ao jogo. Por exemplo, chamar `Update()` a partir de Lua gera o erro "Game Event function, and can't be manually called!".
+
+## Contextos de execução [#where-it-runs]
+
+| Conteúdo | Quem executa o script |
+|---|---|
+| Mundo | Todos os jogadores da instância. O jogo ignora `localOnly`, e os filtros de conteúdo dos jogadores não bloqueiam scripts de mundo. |
+| Avatar | Com `localOnly` ativado, apenas quem usa o avatar. Com o campo desativado, todos os jogadores cujo cliente carrega o avatar (excluindo quem vê o Lookalike ou a figura substituta), salvo se o filtro de conteúdo remover a categoria Scripts do avatar (forçar a exibição do avatar ignora esse filtro). Nas cópias em que o script não é executado, o componente permanece, mas fica inativo. |
+| Prop | Com `localOnly` ativado, apenas quem colocou o prop na cena executa o script. O jogo remove o componente das cópias dos demais jogadores. Com o campo desativado, todos os jogadores cujo filtro de conteúdo permite Scripts em props. |
+
+Cada cliente executa uma cópia do script. Para compartilhar o estado entre jogadores, use as funções de rede da API Lua.
 
 ## Tópicos relacionados [#related]
 
-Consulte as páginas de [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) e [CVR Avatar](cvr-avatar).
-
-## Código-fonte [#source]
-
-Os tipos `ABI.CCK.Components.CVRLuaClientBehaviour`, `ABI.CCK.Components.CVRBaseLuaBehaviour` e `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` estão em `Assembly-CSharp.dll`.
+Consulte [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) e [CVR Avatar](cvr-avatar).

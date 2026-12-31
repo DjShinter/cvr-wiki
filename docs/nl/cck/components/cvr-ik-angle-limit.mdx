@@ -1,33 +1,31 @@
 ---
 title: "CVR IK Angle Limit"
-description: "Begrenst de kanteling van een IK-bone en kan ook de draaiing om de gekozen as beperken."
+description: "Rotatiebeperking voor een IK-bone die de maximale kantel- en draaihoek bepaalt."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
-sourceHash: "4e1c83a0811a"
+sourceHash: "cd3271f8d397"
 ---
 
-De component CVR IK Angle Limit houdt de rotatie van een bone binnen een kegel rond een as en kan ook begrenzen hoe ver de bone om die as draait. In het spel gebruikt de component daarvoor een Final IK `RotationLimitAngle` op hetzelfde GameObject.
+De component CVR IK Angle Limit beperkt de rotatie van een bone tot een kegel rond een as, met eventueel een grens voor de draaihoek om die as. In het spel stelt de component hiervoor een Final IK `RotationLimitAngle` in op hetzelfde GameObject.
 
 <Badge text="Toegestaan voor props" variant="success" />
 
 ## Velden [#fields]
 
 | Naam | Type | Standaard | Bereik | Beschrijving |
-|------|------|-----------|--------|--------------|
-| `axis` | `Vector3` | `Vector3.down` | | De lokale as van de kegel. |
-| `limit` | `float` | `45` | 0 tot 180 | De maximale kantelhoek ten opzichte van `axis`, in graden. |
-| `twistLimit` | `float` | `180` | 0 tot 180 | De maximale draaihoek om `axis`, in graden. Bij `180` draait de bone vrij om die as. |
+|--------------|-----------|------------------|----------|-------------|
+| `axis` | `Vector3` | `Vector3.down` | | Lokale as waarlangs de kegel zich opent. |
+| `limit` | `float` | `45` | 0 tot 180 | Maximale kantelhoek in graden ten opzichte van `axis`. |
+| `twistLimit` | `float` | `180` | 0 tot 180 | Maximale draaihoek in graden om `axis`. Bij `180` kan de bone vrij om de as draaien. |
 
 ## Gedrag [#behaviour]
 
-Bij `Awake` voegt het spel een Final IK `RotationLimitAngle` toe aan hetzelfde GameObject en geeft het de drie waarden aan die component door. Alle drie de waarden zijn animeerbaar, doordat het spel ze bij elke `LateUpdate` opnieuw overneemt.
+Bij het laden van de prop voegt het spel op hetzelfde GameObject een Final IK `RotationLimitAngle` toe en neemt het de drie waarden over. Het spel herhaalt dit elk frame, waardoor de velden animeerbaar zijn. Bij avatars en werelden wordt de component tijdens het laden van de content verwijderd.
 
-Als het object geselecteerd is, toont de editor de as met daaromheen een cyaankleurige kegel die de maximale kantelhoek aangeeft.
+Gebruik deze component op de bones van een [CVR Leg](cvr-leg). De IK van het been houdt rekening met de rotatiebeperkingen op de bones in Segments, zodat bijvoorbeeld een beperking op de knie voorkomt dat de IK-solver het gewricht de verkeerde kant op buigt. Het spel behoudt de beperking alleen op props, waardoor een CVR Leg op een avatar of in een wereld er geen gebruik van kan maken.
+
+Bij selectie van het object toont de editor de as en een cyaankleurige kegel die de maximale kantelhoek aangeeft.
 
 ## Verwante onderwerpen [#related]
 
 Zie ook [CVR IK Hinge Limit](cvr-ik-hinge-limit) en [CVR Leg](cvr-leg).
-
-## Bron [#source]
-
-De klasse `ABI.CCK.Components.CVRIKAngleLimit` staat in `Assembly-CSharp.dll`.

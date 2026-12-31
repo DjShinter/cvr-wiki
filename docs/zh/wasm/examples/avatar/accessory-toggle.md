@@ -1,44 +1,54 @@
 ---
 title: "avatar 配饰切换"
-description: "在当前游戏版本中，可通过 Advanced Settings 开关切换 avatar 配饰，无需编写脚本，也可用带脚本的可穿戴道具轮换配饰并向所有观看者同步状态。"
+description: "当前游戏版本支持两种 avatar 配饰切换方式：无需脚本的 Advanced Settings 开关，以及带脚本的可穿戴道具，可轮换配饰并向允许该脚本运行的观看者同步状态。"
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
-sourceHash: "50a9e356ae9d"
+sourceHash: "c1fd3da0fdae"
 ---
 
-当前游戏版本中的 avatar 脚本无法控制对象的显隐，本示例演示两种可行的配饰切换方式。不写脚本时，可在 `CVR Avatar` 组件的 Advanced Settings 中添加开关，由游戏同步配饰状态。需要用脚本时，则将配饰放在可附着到 avatar 的道具上，让生成者按冲刺键轮换配饰，并通过 `Reliable` 消息同步选中的配饰。道具副本加载较晚的观看者会向生成者请求当前状态。
+此示例控制 avatar 上帽子、眼镜和尾巴等配饰的显隐。当前游戏版本中，直接放在 avatar 上的脚本无法实现此功能，因此本页介绍两种可行的做法：直接在 avatar 上配置 Advanced Settings 开关，无需编写代码；或佩戴一个带脚本的道具，通过冲刺键轮换配饰，并向允许该脚本运行的观看者同步状态。
 
-## avatar 脚本的限制 [#why-the-script-is-not-on-the-avatar]
+## avatar 脚本的限制
 
-当前游戏版本有三项限制，每一项都足以使 avatar 脚本无法切换配饰。
+当前游戏版本存在三项限制，任何一项都会导致 avatar 脚本无法切换配饰。
 
-首先，avatar 根对象没有所有者上下文，凡是执行访问检查的成员都会抛出 `WasmAccessDeniedException`。由于 `GameObject.SetActive`、`Renderer.enabled` 和 `transform` 都会执行这项检查，脚本连 avatar 自身的子对象也无法更改。
+首先，avatar 脚本中读写 Unity 对象的调用都会失败，即使目标是 avatar 自身的子对象。`GameObject.SetActive`、`Renderer.enabled` 和 `transform` 都会抛出异常，异常消息中会注明原因。例如，写入时可能出现 `requires Self scope, the target object is ExternalContent.`，而读取时可能出现 `requires Any owner context, this script runs as None.`。
 
-其次，`WasmUtils.GetOwnerContext()` 在各客户端都返回 `None`，无法据此区分佩戴者和观看者。要识别佩戴者，可以比较 `Avatar.GetCurrentAvatar().GetWearer()` 和 `LocalPlayer.PlayerObject` 的返回值，这两项调用都不执行访问检查。
+其次，`WasmUtils.GetOwnerContext()` 在各客户端上均返回 `None`，无法区分佩戴者和观看者。比较 `Avatar.GetCurrentAvatar().GetWearer()` 与 `LocalPlayer.PlayerObject` 则可以区分两者。
 
-最后，佩戴者发出的消息无法送达该 avatar 的其他副本。每个虚拟机都根据其根对象的名称取得网络 ID，而同一 avatar 所在的玩家对象在各端有不同的名称：其他客户端使用佩戴者的用户 ID，佩戴者客户端则使用 `_PLAYERLOCAL`。因此，佩戴者客户端上的 avatar 副本与观看者的副本使用不同的网络 ID。其他客户端收到带有该 ID 的消息批次时，会将其丢弃，或在接收方自己的 avatar 也有脚本时将消息交给该脚本。观看者的副本使用同一个网络 ID，因此仍可相互通信。
+最后，佩戴者客户端上的 avatar 副本与其他客户端上的副本之间，双向发送的消息均无法送达。两个观看者客户端上的副本之间可以通信，但本应负责决定配饰状态的佩戴者却无法参与。
 
-目前可在 avatar 脚本中使用的调用见 [avatar 上下文示例](index.md#current-state-on-402-preview3-wasm44)。
+当前 avatar 脚本仍可使用的调用见 [avatar 上下文示例](index.md#what-runs-on-an-avatar-today)。
 
-## Advanced Settings 开关（无脚本） [#without-a-script-advanced-settings-toggle]
+## Advanced Settings 开关（无脚本）
 
-如果只需控制配饰的显隐，配置开关即可。这种方式不限配饰数量，也无需编写代码。
+如果只需控制对象的显隐，采用此方式即可。配饰数量不限，无需编写代码，在游戏的默认分支上也能使用。
 
-选中 avatar 根对象并打开 `CVR Avatar` 组件，展开 **Advanced Settings** 后添加一个条目。将类型设为 **Toggle**，名称可设为 `Hat`。如果帽子默认应隐藏，保持 **Default Value** 关闭。在 **Autogeneration Options** 下将帽子添加到 **GameObject Targets**。逐件配置配饰后，点击 **Create Controller**，由 CCK 写入动画层及 Animator 参数。
+1. 选中 avatar 根对象，打开 `CVR Avatar` 组件。
+2. 展开 Advanced Settings 并添加一个条目。将类型设为 Toggle，名称可设为 `Hat`，如果帽子初始应为隐藏状态，则保持 Default Value 关闭。
+3. 在 Autogeneration Options 下，将帽子添加到 GameObject Targets。
+4. 为每件配饰重复上述操作，然后点击 Create Controller，由 CCK 写入动画层和 Animator 参数。
 
-进入游戏后，可在 Quick Menu 中打开 avatar 的 Advanced Settings 查看开关。游戏会同步参数，所以所有观看者看到的配饰状态都一致，后来加入的玩家也能看到相同的状态。如果同一时间只应显示一件配饰，可改用 **Dropdown** 条目，为每件配饰配置一个选项。
+进入游戏后，开关会出现在 Quick Menu 中该 avatar 的 Advanced Settings 内。游戏会同步参数，所以所有观看者看到的状态都一致，后加入的玩家也不例外。如果同一时间只应显示一件配饰，可改用 Dropdown 条目，为每件配饰添加一个选项。
 
-## 可穿戴配饰道具（带脚本） [#with-a-script-a-wearable-accessory-prop]
+## 可穿戴配饰道具（带脚本）
 
-按键轮换、定时切换或响应其他玩家等逻辑可由道具脚本实现。道具在生成者的客户端上获得 `Self` 所有者上下文，在其他客户端上则获得 `Other`。道具的所有副本都使用同一个网络 ID，而且在任一客户端上，都可以对道具自身的子对象调用 `SetActive`。
+需要实现按键轮换、定时切换或响应其他玩家等逻辑时，可改用道具脚本。道具支持 avatar 在此处缺少的全部功能。`WasmUtils.GetOwnerContext()` 在生成者客户端上返回 `Self`，在其他客户端上返回 `Other`。各客户端都可以对道具自身的子对象调用 `SetActive`，且同一个已生成道具的各个副本都能收到其他副本发来的消息。
 
-### 场景设置（道具层级） [#scene-setup-prop-hierarchy]
+只有 Scripts 内容过滤设置允许该道具脚本运行的观看者才能看到选中的配饰。采用默认设置时，只有生成者及其好友的客户端会运行脚本，其他玩家的客户端没有脚本副本，因此看到的是制作时的道具状态，所有配饰均未激活。如果需要让非好友玩家也能看到配饰，请采用上面的 Advanced Settings 开关。
 
-创建一个空的根对象，添加 `CVR Spawnable` 组件，并将帽子、眼镜、尾巴等配饰设为根对象的子对象。上传时让所有配饰保持未激活，运行时由脚本激活当前索引对应的配饰。在根对象上添加 `CVR Attachment`，将 **Attachment Type** 设为 Bone，再将 **Bone Type** 设为 Head 或配饰应附着的骨骼。为根对象添加碰撞体和 `CVR Pickup Object`，以便抓取道具并将其放到目标骨骼上。最后，在根对象上添加 `AccessoryToggle` 组件并填写 `accessories[]`。
+### 场景设置（道具）
 
-生成道具后，抓住道具并将其保持在目标骨骼处，直至附着完成。此后，各客户端上的道具都会跟随所附着的 avatar。
+1. 创建一个空 GameObject 作为道具根对象，添加 `CVR Spawnable` 组件。
+2. 将配饰放在根对象下作为子对象，并保持未激活状态。脚本会激活当前选中的配饰。
+3. 在根对象上添加 `CVR Attachment`。将 Attachment Type 设为 Bone，将 Bone Type 设为 Head（或配饰对应的骨骼），并将 Max Attachment Distance 设为较小的值，使道具仅在手持靠近该骨骼时才能附着。
+4. 在根对象上添加碰撞体和 `CVR Pickup Object`，使道具可以被抓取。
+5. 添加 `CVR Interactable`，为 `OnPickupDrop` 触发器添加一个操作，通过 Method Call 调用 `CVRAttachment.Attach`；再为 `OnPickupGrab` 添加一个操作，调用 `CVRAttachment.DeAttach`。字段说明见 [CVR Attachment](/cck/components/cvr-attachment)。
+6. 在根对象上添加 `AccessoryToggle` 组件，将配饰拖入 `Accessories`。`Active Index` 指定生成时显示的配饰，设为 `-1` 时不显示任何配饰。
 
-### 核心代码 [#code-highlights]
+生成道具后，抓住道具，将其移到头部并松开。此后，各客户端上的道具都会跟随佩戴者的 avatar。
+
+### 核心代码
 
 ```csharp
 void Update()
@@ -68,37 +78,49 @@ private void HandleMessage(Player sender, Span<byte> message)
 }
 ```
 
-### 按键检测 [#why-the-press-is-detected-by-hand]
+### 手动检测按下时机的原因
 
-在当前 CCK 模块中，无论是按下还是松开按钮，`WasPressedThisFrame` 和 `WasReleasedThisFrame` 都会返回 true，因此按一下再松开就会切换两次。脚本将上一帧的按键状态保存在 `_wasDown` 中，据此只在按钮刚按下的那一帧切换配饰。详见 [CVR 输入的注意事项](/wasm/api/cvr-input/#caveats-in-module-0086)。
+只要按钮保持按下，`CVRInput.GetButtonDown` 就返回 true，而 Unity 的 `Input.GetButtonDown` 仅在按钮刚按下的那一帧返回 true。在当前 CCK 模块中，`CVRInput.WasPressedThisFrame` 和 `WasReleasedThisFrame` 都会在按钮状态变化时返回 true，按下和松开各触发一次，因此按一下按钮就会切换两次。脚本用 `_wasDown` 保存上一帧的状态，仅在按钮刚按下的那一帧执行操作；使用 `CVRInput.GetButtonDown(CVRButton.Sprint) && !CVRInput.WasButtonDown(CVRButton.Sprint)` 也能达到同样效果，无需额外字段。详见 [CVR 输入的注意事项](/wasm/api/cvr-input/#caveats-in-module-0086)。
 
-### 生成者的输入处理 [#why-only-the-spawner-reads-input]
+### 仅处理生成者输入的原因
 
-各虚拟机中的 `CVRInput` 都反映所在客户端的本地输入，因此观看者客户端读到的冲刺操作来自观看者本人。`Update` 只有在所有者上下文为 `Self` 时才会继续执行，而这个条件只在生成者的客户端成立，因此只有生成者能通过输入切换配饰。
+`CVRInput` 始终记录当前客户端玩家的输入，因此观看者客户端检测到的冲刺操作来自观看者本人。如果脚本未在生成者客户端上运行，`Update` 就会提前返回，确保只有生成者能控制配饰。
 
-### 消息发送者校验 [#why-verify-the-sender]
+### 校验发送者的原因
 
-任何客户端都可以发送 `MSG_SET_INDEX`，因此各道具副本只接受 `Prop.GetCurrentProp().GetSpawner()` 所返回的生成者发来的此类消息，以免其他玩家更改配饰。
+任何客户端都可以发送 `MSG_SET_INDEX`。各道具副本只接受 `Prop.GetCurrentProp().GetSpawner()` 所返回的生成者发来的此类消息，以防其他玩家更改配饰。
 
-### 观看者的状态请求 [#why-viewers-ask-for-the-state]
+### 观看者请求状态的原因
 
-后来加入的观看者如果在生成者上次广播之后才加载道具，就会错过那条更新。观看者的道具副本会在 `Start` 中向生成者发送 `MSG_REQUEST`，生成者只向发出请求的玩家回复。请求由观看者自己的虚拟机发出，因此生成者收到请求时，该虚拟机已能接收回复。
+后加入的观看者在生成者上次广播之后才加载道具，因此会错过那次更新。无需估计观看者何时准备就绪，观看者客户端上的道具副本会在 `Start` 中向生成者发送 `MSG_REQUEST`，生成者只向发出请求的玩家回复。请求由观看者自己的道具副本发出，因此只有该副本已经运行且能够接收回复时，请求才可能送达。
 
-## 使用技巧和常见错误 [#tips-and-common-mistakes]
+## 测试
 
-在 `Start` 中读取一次所有者上下文，并据此决定是否处理输入。外观更新丢失时容易察觉，而重发开销很小，因此使用 `Reliable` 发送。收到 `MSG_SET_INDEX` 时，每次都要校验发送者，并在使用前将索引限制在有效范围内。借助 `activeIndex` 上的 `[WasmSerialized]`，运行时会采用在 Inspector 中选定的初始配饰。`Cycle` 标记了 `[ExternallyVisible]`，因此道具上的 `CVR Interactable` 或 UI 按钮也能调用它，但只有生成者发起的调用才会生效。
+在当前游戏版本中，Build & Test 无法生成道具（ChilloutVR 显示 "Loading local test prop" 后没有出现道具），因此需要上传道具。在本地客户端生成并佩戴道具，即可检查冲刺键是否能轮换配饰。测试同步时，用第二个客户端（另一位玩家或另一个账号）加入同一实例，在第一个客户端上生成并佩戴道具。第二位玩家必须是生成者的好友，或将道具的 Scripts 过滤设置设为 Show，其客户端才会运行道具脚本。
 
-当前游戏版本中，应将脚本保留在道具上。移到 avatar 根对象后，`SetActive` 会抛出异常，所有者检查始终无法通过，佩戴者发出的消息也会被丢弃。道具之外的对象也通不过作用域检查，因此无法通过脚本切换其显隐。为控制发送频率，脚本只在 `Cycle` 中或回复请求时发送消息，避免在 `Update` 中逐帧发送。高频执行的代码也应避免调用 `Debug.Log`，因为每写一条日志都要调用宿主。
+1. 在生成者客户端上按下冲刺键，两个客户端上显示的配饰都会切换。
+2. 在第二个客户端上按下冲刺键，配饰不会变化，因为只有生成者的输入有效。
+3. 让第二个客户端离开并重新加入实例。该客户端上的道具副本会请求当前配饰并显示它。
 
-## 验证器 [#validator]
+如果操作没有产生效果，打开游戏日志（见 [游戏日志](/logs/)），查找脚本抛出的异常。
 
-将脚本粘贴到 [验证器](../../validator.mdx)，并选择 **Prop** 上下文。脚本未使用仅限世界的接口。如果切换到 **Avatar** 上下文，验证器会标出 `GameObject.SetActive` 会抛出异常，这正是脚本需要放在道具上的原因。
+## 使用技巧和常见错误
 
-## 扩展用法 [#extending-it]
+在 `Start` 中读取一次所有者上下文，并据此决定是否处理输入。外观更新丢失时容易察觉，重发开销又很小，因此使用 `Reliable` 方式发送。每次收到 `MSG_SET_INDEX` 时都要校验发送者，并在使用索引前将其限制在有效范围内。`activeIndex` 上的 `[WasmSerialized]` 将 Inspector 中选定的初始配饰带入游戏。`Cycle` 带有 `[ExternallyVisible]` 特性，所以道具上的 `CVR Interactable` 或 UI 按钮也能调用它，但只有生成者发起的调用才会生效。
 
-要支持命名套装，可将 `int activeIndex` 改为套装编号，每个编号对应一组子对象。要通过手势切换，可读取 `CVRInput.GripLeft` 和 `CVRInput.GripRight`，检测到指定组合时调用 `Cycle`。要为每件配饰添加切换音效，可在 `Apply` 中通过子对象上的 `AudioSource` 单次播放音效。
+当前游戏版本中，不要将此脚本移到 avatar 根对象上，否则 `SetActive` 会抛出异常，所有者检查始终无法通过，佩戴者发出的消息也无法送达其他玩家。道具脚本只能修改自身道具内的对象，因此也无法切换道具之外的对象。尽量减少发送次数（脚本只在 `Cycle` 中和回复请求时发送消息，从不在每次 `Update` 中发送），并避免在逐帧运行的代码中使用 `Debug.Log`。
 
-## 完整源码 [#full-source]
+## 验证器
+
+将脚本粘贴到 [验证器](../../validator.mdx)，选择 Prop 上下文。脚本没有使用仅限世界的接口。如果切换到 Avatar 上下文，验证器会指出 `GameObject.SetActive` 会抛出异常，这也正是脚本需要放在道具上的原因。
+
+## 扩展用法
+
+要支持带名称的套装，可将 `int activeIndex` 改为套装编号，使每个编号对应一组子对象。要通过手势切换，可读取 `CVRInput.GripLeft` 和 `CVRInput.GripRight`，检测到指定组合时调用 `Cycle`。要为每件配饰添加音效，可在 `Apply` 中通过子对象上的 `AudioSource` 单次播放音效。
+
+## 完整源码
+
+此脚本用于道具，也可从 [/assets/examples/avatar/AccessoryToggle.cs](/assets/examples/avatar/AccessoryToggle.cs) 下载。
 
 ```csharp
 using System;
@@ -211,6 +233,6 @@ public partial class AccessoryToggle : WasmBehaviour
 }
 ```
 
-## 相关文档 [#related]
+## 相关文档
 
-当前可用的 avatar 脚本调用见 [avatar 上下文示例](/wasm/examples/avatar/)，道具的输入与所有权机制见 [道具脚本指南](/wasm/prop-scripting/)。[掷骰子](/wasm/examples/prop/dice-roller/) 同样通过主动请求来同步状态。输入读写规则见 [CVR 输入](../../api/cvr-input.md)，访问控制规则见 [权限与访问控制](../../permissions.md)。
+当前 avatar 脚本可使用的调用见 [avatar 上下文示例](/wasm/examples/avatar/)，道具输入和所有权的说明见 [道具脚本指南](/wasm/prop-scripting/)。[掷骰子](/wasm/examples/prop/dice-roller/) 示例也采用主动请求的方式同步状态。输入读写规则见 [CVR 输入](../../api/cvr-input.md)，访问规则见 [权限与访问控制](../../permissions.md)。

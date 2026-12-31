@@ -1,12 +1,12 @@
 ---
 title: "CVR Haptic Zone"
-description: "En triggerzone, der via CVR Haptic Area Chest udløser vibrationer, når en spiller kommer ind i zonen, opholder sig i den eller forlader den."
+description: "En triggerzone med hændelser ved ankomst, ophold og afgang, der styrer en CVR Haptic Area Chest."
 tags: [cck, components, haptics, worlds]
 source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
-sourceHash: "b269a88031cb"
+sourceHash: "92f3ac5260eb"
 ---
 
-CVR Haptic Zone opretter en boks- eller kugleformet triggerzone i en verden. Zonen kan få en spillers vest til at vibrere, når spillerens [CVR Haptic Area Chest](cvr-haptic-area-chest) kommer ind i zonen, opholder sig i den eller forlader den.
+CVR Haptic Zone er en boks- eller kugleformet triggerzone i en verden. Zonen får vesten til at vibrere, når en spillers [CVR Haptic Area Chest](cvr-haptic-area-chest) kommer ind i zonen, opholder sig i den eller forlader den.
 
 <Badge text="Tilladt i verdener" variant="success" />
 
@@ -16,43 +16,41 @@ CVR Haptic Zone opretter en boks- eller kugleformet triggerzone i en verden. Zon
 
 | Navn | Type | Standardværdi | Beskrivelse |
 |------|------|---------------|-------------|
-| `triggerForm` | `TriggerForm` | `Box` | Zonens form, enten `Box` (1) eller `Sphere` (2). |
-| `center` | `Vector3` | `(0, 0, 0)` | Koordinaterne for triggerens centrum i det lokale koordinatsystem. |
-| `bounds` | `Vector3` | `(1, 1, 1)` | Boksens mål. Er zonen kugleformet, angiver `bounds.x` kuglens radius. |
+| `triggerForm` | `TriggerForm` | `Box` | `Box` (1) eller `Sphere` (2). |
+| `center` | `Vector3` | `(0, 0, 0)` | Triggerens centrum i lokale koordinater. |
+| `bounds` | `Vector3` | `(1, 1, 1)` | Boksens størrelse. For en kugle angiver `bounds.x` radius. |
 
 ### Hændelser [#events]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 |------|------|---------------|-------------|
-| `enableOnEnter` | `bool` | `false` | Når feltet er slået til, udløser zonen en hændelse, når brystboksen kommer ind i den. |
-| `onEnterIntensity` | `float` | `0.2` | Intensitet for alle 40 haptiske punkter, når brystboksen kommer ind i zonen. |
-| `enableOnStay` | `bool` | `false` | Slår opholdshændelsen til, så zonen kan udløse den, mens brystboksen er indenfor. |
-| `onStayIntensity` | `float` | `0.2` | Opholdsintensitet for de haptiske punkter, der befinder sig inden for zonen. |
-| `onStayTiming` | `TriggerTiming` | `continuous` | Bestemmer, hvornår zonen anvender opholdsintensiteten. Vælg mellem `once` (1), `continuous` (2) og `random` (3). |
-| `onStayChance` | `float` | `0.1` | Ved `random` angiver feltet sandsynligheden fra 0 til 1 for, at zonen anvender opholdsintensiteten på et givet fysiktrin. |
-| `enableOnExit` | `bool` | `false` | Når feltet er slået til, udløser zonen en hændelse, når brystboksen forlader den. |
-| `onExitIntensity` | `float` | `0.2` | Intensitet for alle 40 haptiske punkter, når brystboksen forlader zonen. |
+| `enableOnEnter` | `bool` | `false` | Udløser en hændelse, når brystboksen kommer ind i zonen. |
+| `onEnterIntensity` | `float` | `0.2` | Værdi for alle 40 punkter i brystboksen, når den kommer ind i zonen. |
+| `enableOnStay` | `bool` | `false` | Udløser en hændelse, mens brystboksen opholder sig i zonen. |
+| `onStayIntensity` | `float` | `0.2` | Værdi for de punkter i brystboksen, der er inden for zonen. |
+| `onStayTiming` | `TriggerTiming` | `continuous` | `once` (1), `continuous` (2) eller `random` (3). |
+| `onStayChance` | `float` | `0.1` | Ved `random` angiver feltet sandsynligheden (0 til 1) for, at opholdshændelsen anvendes på et givet fysiktrin. |
+| `enableOnExit` | `bool` | `false` | Udløser en hændelse, når brystboksen forlader zonen. |
+| `onExitIntensity` | `float` | `0.2` | Værdi for alle 40 punkter i brystboksen, når den forlader zonen. |
 
 ### TriggerTiming [#triggertiming]
 
 | Værdi | Virkemåde |
 |-------|-----------|
-| `once` | Zonen giver alle punkter opholdsintensiteten én gang, når brystboksen kommer ind i zonen. |
-| `continuous` | Zonen anvender opholdsintensiteten for hvert fysiktrin, mens brystboksen er inden for zonen. |
-| `random` | På hvert fysiktrin anvender zonen kun opholdsintensiteten, hvis det tilfældige tal for trinnet ligger under `onStayChance`. |
+| `once` | Anvender opholdsintensiteten på alle punkter én gang, når brystboksen kommer ind i zonen. |
+| `continuous` | Anvender opholdsintensiteten for hvert fysiktrin, mens brystboksen er inden for zonen. |
+| `random` | Anvender kun opholdsintensiteten på et fysiktrin, hvis en tilfældig værdi er mindre end `onStayChance`. |
 
-Fysiksimuleringen kører som standard med 50 trin i sekundet, og CVR Haptic Area Chest sænker værdien for hvert punkt med `0.05` pr. trin. En zone, der fornyer intensiteten ved hvert trin, holder derfor vibrationen konstant, mens vibrationer fra enkelthændelser gradvist aftager.
+Som standard kører fysikken med 50 trin i sekundet, og brystboksen sænker hvert punkts værdi med `0.05` pr. trin. En zone med løbende opdatering holder derfor vibrationen konstant, mens vibrationer fra enkelthændelser aftager.
 
-## Oprettelse og visning af zonen [#behaviour]
+## Virkemåde [#behaviour]
 
-Hvis zonens GameObject ikke allerede har en collider, opretter spillet i `Start` en `BoxCollider` eller `SphereCollider` som trigger ud fra `center` og `bounds`. Spillet gemmer collideren i feltet `collider`, som kun findes under kørsel. Lad zonen oprette collideren, da CVR Haptic Area Chest bruger netop den gemte collider til at afgøre, hvilke haptiske punkter der er inde i zonen under en opholdshændelse.
+Hvis zonens GameObject ikke har en collider ved start, tilføjer spillet en `BoxCollider` eller `SphereCollider` som trigger ud fra `center` og `bounds`. Hvis GameObjectet allerede har en collider, bruger zonen den og ser bort fra `center`, `bounds` og `triggerForm`. Spillet gør ikke collideren til en trigger, så markér selv Is Trigger, medmindre zonen også skal blokere spillere og objekter. Brug desuden en boks-, kugle-, kapsel- eller konveks mesh-collider, så zonen under opholdshændelser kan afgøre, hvilke punkter der er indenfor. Før build 27541677 (2026-12-20) virkede opholdshændelser ikke med en collider, du selv havde tilføjet.
 
-I editoren viser zonen en gul gizmo i trådmodel med form som en boks eller en kugle.
+Zonen reagerer kun på en [CVR Haptic Area Chest](cvr-haptic-area-chest), som sidder på den lokale spillers avatar. Hver spiller mærker derfor kun vibrationerne i sin egen vest, og intet sendes til andre spillere.
+
+I editoren tegner zonen en gul gizmo i trådmodel som en boks eller kugle.
 
 ## Relaterede sider [#related]
 
 Se [CVR Haptic Area Chest](cvr-haptic-area-chest) og [CVR Pointer](cvr-pointer).
-
-## Kilde [#source]
-
-Typen `ABI.CCK.Components.CVRHapticZone` findes i `Assembly-CSharp.dll`.

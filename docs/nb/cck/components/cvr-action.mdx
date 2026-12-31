@@ -1,29 +1,25 @@
 ---
 title: "CVR Action"
-description: "Utfaset plassholder for et navn og en liste over GameObjects som handlingen skulle gjelde. Klienten fikk aldri støtte for komponenten."
+description: "Utfaset komponent med et navn og en liste over GameObjects som handlingen skulle gjelde. Komponenten ble aldri implementert i klienten."
 source: "ABI.CCK.Components.CVRAction (Assembly-CSharp.dll)"
-sourceHash: "28b86a933df7"
+sourceHash: "5f6881e9c9a0"
 ---
 
-`CVRAction` er en utfaset plassholder som lagrer et navn og en liste over GameObjects, og den har aldri hatt noen funksjon i klienten. Bruk [CVR Interactable](cvr-interactable) hvis spillerne skal kunne utløse en handling.
+`CVRAction` er en utfaset plassholder for et navn og en liste over GameObjects. Den har aldri hatt noen funksjon i klienten. Hvis du vil lage noe spillerne kan utløse, bruk [CVR Interactable](cvr-interactable).
 
 <Badge text="Ikke på tillatelseslisten" variant="caution" /> <Badge text="Utfaset" variant="caution" />
 
-## Status [#status]
+## Status
 
-CCK merker klassen `[CVRComponent(ComponentStatus.Deprecated)]` og bruker `[AddComponentMenu("/")]` til å skjule komponenten fra menyen Add Component. Kommentaren til attributtet oppgir at komponenten aldri ble lagt til i klienten. Den står dessuten utenfor tillatelseslisten for spillets innholdsfilter og har dermed ingen virkning under kjøring. Komponenten ligger fortsatt i CCK slik at eldre prefaber kan deserialiseres.
+CCK merker komponenten som utfaset og skjuler den fra menyen Add Component. Spillet fjerner den ved innlasting av avatarer, propper og verdener, så den har aldri hatt noen virkning i spillet. Komponenten finnes fortsatt i CCK bare for at eldre prefaber skal kunne lastes inn uten manglende skript.
 
 ## Felt [#fields]
 
 | Navn | Type | Beskrivelse |
-| --- | --- | --- |
-| `actionName` | `string` | Navn i fritekst under Meta. |
-| `actionObjects` | `GameObject[]` | Listen under Objects over hvilke GameObjects handlingen gjelder. |
+|---|---|---|
+| `actionName` | `string` | Navn i fritekst (under overskriften Meta). |
+| `actionObjects` | `GameObject[]` | GameObjects som handlingen gjelder (under overskriften Objects). |
 
 ## Relaterte komponenter [#related]
 
-Se også [CVR Interactable](cvr-interactable).
-
-## Kilde [#source]
-
-Komponenten `ABI.CCK.Components.CVRAction` ligger i `Assembly-CSharp.dll`.
+Se [CVR Interactable](cvr-interactable).

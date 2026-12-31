@@ -1,117 +1,103 @@
 ---
 title: Prestaties
-description: "Beperk hostaanroepen in CVR WASM-scripts, hergebruik opgehaalde waarden en vermijd geheugentoewijzingen per frame."
+description: "Houd CVR WASM-scripts snel met inzicht in de kosten van aanroepen naar het spel, hergebruik van waarden, gebundelde aanroepen, geheugentoewijzingen buiten code die elk frame draait, de kosten van gebeurtenissen per frame en prestatiemeting."
 tags: [wasm, performance]
-sourceHash: "bca39a300405"
+sourceHash: "2e989ce0f2f9"
 ---
 
-De meeste vertraging in een CVR WASM-script ontstaat bij de overgang tussen gastmodule en host, omdat elke aanroep van Unity of CVR via de bindingslaag loopt, die de gegevens omzet. Rekenen in de gastmodule (`Mathf`, `Vector3`, LINQ-bewerkingen op lokale collecties) kost in vergelijking weinig. Bewaar daarom opgehaalde waarden voor hergebruik, kies waar mogelijk een API die meerdere bewerkingen bundelt en vermijd geheugentoewijzingen in code die elk frame draait.
+Gewone C#-code binnen een script is snel. Elke aanroep vanuit het script naar Unity of CVR kost tijd. De meeste aanbevelingen op deze pagina komen daarom neer op drie gewoonten: hergebruik opgehaalde waarden, bundel bewerkingen in één aanroep en vermijd geheugentoewijzingen in code die elk frame draait. Alle uitvoeringstijd telt mee voor de tijdreserve die staat beschreven onder [Limieten](limits.md#compute-budget).
 
-## Kosten van hostaanroepen [#the-interop-cost-model]
+## Kosten van aanroepen naar het spel [#what-a-call-into-the-game-costs]
 
-Een aanroep van een Unity- of CVR-API verloopt in grote lijnen als volgt.
+Het script draait in een eigen sandbox. Elke aanroep van een API-element van Unity of CVR verlaat die sandbox, ook het uitlezen van een eigenschap als `transform.position`. Het spel kopieert de argumenten, controleert of het script toegang heeft tot het object, voert de Unity-aanroep uit en kopieert het resultaat terug. Rekenen met `Vector3`, `Quaternion` en `Mathf`, bewerkingen op tekenreeksen en collecties en het gebruik van LINQ op eigen gegevens gebeuren volledig binnen het script.
 
-```text
-1. Guest C# calls a method on a shimmed type (e.g. Transform.position)
-2. The shim marshals args into guest linear memory and invokes an imported host function
-3. Host delegate runs, reads args from guest memory
-4. Host calls WasmAccessManager.CheckAccess (owner and scope check)
-5. Host calls the real UnityEngine/CVR method
-6. Host writes result back into guest memory
-7. Guest reads the result
-
-   VM -> CVR Links -> Unity -> CVR Links -> VM
-```
-
-De volledige tijd die een aanroep naar de host en terug kost, telt mee voor het rekenbudget van de VM. Bij props en avatars geldt een maximum van 50 ms per aanroep en 50 ms per seconde, tegenover 200 ms per aanroep en 200 ms per seconde bij werelden. Verbruikt een script sneller tijd dan de VM het budget aanvult, dan raakt de tijdreserve uitgeput en blijft alleen het minimumbudget per aanroep over (2 ms of 10 ms). De precieze regels staan onder [Limieten](limits.md#compute-budget).
+Een prop- of avatarscript krijgt maximaal 50 ms per aanroep en ongeveer 50 ms per seconde. Voor een wereldscript is dat 200 ms per aanroep en ongeveer 200 ms per seconde. Als een script sneller tijd verbruikt, raakt de tijdreserve uitgeput en blijft er tot de aanvulling slechts 2 ms per aanroep over (10 ms in een wereld).
 
 ## Hergebruik van opgehaalde waarden [#cache-what-you-fetched]
 
-Een eigenschap bij elk gebruik opnieuw uitlezen kost telkens een aanroep naar de host en terug. Sla de waarde na de eerste leesbewerking op in een lokale variabele en gebruik die opnieuw.
+Elke keer dat het script een eigenschap uit het spel uitleest, kost dat opnieuw een aanroep. Lees de waarde één keer uit, bewaar die in een lokale variabele en gebruik die opnieuw.
 
-### Herhaalde hostaanroepen [#bad]
+### Inefficiënt [#bad]
 
 ```csharp
 void Update()
 {
-    // Four host calls for what is the same transform.
+    // Four calls just to find the same camera transform twice.
     target.position = Camera.current.transform.position;
     target.rotation = Camera.current.transform.rotation;
 }
 ```
 
-### Hergebruik van de Transform [#good]
+### Efficiënt [#good]
 
 ```csharp
 void Update()
 {
-    Transform cam = Camera.current.transform;        // 1 host call to resolve Camera.current
-    target.SetPositionAndRotation(cam.position, cam.rotation);  // 1 batched write (see below)
+    Transform cam = Camera.current.transform;        // 2 calls: Camera.current and its transform
+    target.SetPositionAndRotation(cam.position, cam.rotation);  // 2 reads and 1 write
 }
 ```
 
-Bewaar een opgehaalde waarde zolang die geldig en bruikbaar is.
+Bewaar waarden zo lang als zinvol is.
 
 | Moment | Te bewaren waarden |
 |-------|---------------|
-| Eenmaal per Start | Referenties naar de eigen componenten van het script (`Rigidbody`, `Animator`, `TextMeshProUGUI`), de `transform` van het eigen hoofdobject en de beginpositie. |
-| Eenmaal per gebeurtenis | Referenties die alleen voor de afhandeling van die gebeurtenis nodig zijn, zoals het `gameObject` van de collider of de handle van de avatar van een speler. |
-| Nooit in Update | Voer zoekopdrachten zoals `GameObject.Find` buiten Update uit, zodat ze niet elk frame opnieuw draaien. |
+| Eenmaal in `Start` | Componenten die het script gebruikt (`Rigidbody`, `Animator`, `TextMeshProUGUI`), de `transform` van het eigen object en waarden die niet veranderen. |
+| Eenmaal per gebeurtenis | Waarden die de afhandelingsfunctie meerdere keren nodig heeft, zoals het `gameObject` van een collider of de avatar van een speler. |
+| Nooit per frame | Zoekopdrachten met `GameObject.Find` en `GetComponent`. Voer deze één keer uit en bewaar het resultaat. |
 
-## Gebundelde API-aanroepen [#use-batched-apis]
+Unity-objecten waarvan een referentie bewaard blijft, kunnen intussen worden vernietigd. Controleer ze vóór gebruik met `== null` (of `IsDestroyed()`) en haal veranderlijke referenties opnieuw op, zoals `Camera.main` wanneer een speler tussen desktopmodus en VR wisselt.
 
-Eén aanroep met alle gegevens kost minder dan een reeks aanroepen voor afzonderlijke waarden, omdat de gegevens maar één keer de grens tussen gastmodule en host over hoeven.
+## Gebundelde aanroepen [#use-calls-that-do-more-at-once]
 
-| Afzonderlijke bewerkingen | Gebundelde bewerking |
+Een enkele aanroep die alle gegevens overdraagt, kost minder tijd dan meerdere afzonderlijke aanroepen naar het spel.
+
+| In plaats van | Gebruik |
 | --- | --- |
 | `transform.position = p; transform.rotation = r;` | `transform.SetPositionAndRotation(p, r);` |
-| Herhaalde aanroepen van `Material.SetFloat`, `SetColor` of `SetVector` | Maak één `MaterialPropertyBlock` aan en pas dat in één keer toe met `Renderer.SetPropertyBlock`. |
-| Afzonderlijke elementen van een grote array lezen of schrijven | Lees of schrijf een heel blok met één aanroep van `ReadBlock` of `WriteBlock` en geef een `Span<T>` mee. |
-| `a.position.x`, `a.position.y`, `a.position.z` | Lees `a.position` eenmaal uit en sla de waarde op in een lokale `Vector3`. |
+| `a.position.x`, `a.position.y`, `a.position.z` | Lees `a.position` één keer uit in een lokale `Vector3`. |
+| `mesh.vertices[i]` wijzigen in een lus (elke leesbewerking van `mesh.vertices` kopieert de hele array) | Bewaar een eigen `Vector3[]` of `List<Vector3>`, wijzig die in het script en geef die één keer mee aan `mesh.SetVertices(...)`. |
+| `renderer.material.SetFloat(...)` bij veel renderers (elke aanroep van `.material` maakt een kopie van het materiaal) | Bewaar een `MaterialPropertyBlock`, stel de waarden ervan in en pas het toe met `renderer.SetPropertyBlock(block)`. |
 
-Raadpleeg eerst de [API-naslag](/wasm/api/) om te zien of er een aanroep is die de afzonderlijke bewerkingen combineert.
+## Bewerking van gegevens binnen het script [#push-the-work-into-your-script]
 
-## Berekeningen in de gastmodule [#push-computation-into-the-guest]
-
-Rekenen, tekenreeksen bewerken, sorteren, parsen en LINQ-bewerkingen op collecties in de gastmodule zijn gewone C#-bewerkingen. Ze draaien volledig binnen de WASM-module, zonder een enkele hostaanroep, en zijn even snel als AOT-gecompileerde .NET-code. Lees de benodigde waarden één keer uit, voer de bewerking uit in de gastmodule en schrijf het resultaat één keer terug.
+Berekeningen, bewerkingen op tekenreeksen, sorteren, parsen en LINQ op eigen collecties gebeuren volledig binnen het script. Lees de benodigde waarden één keer uit, voer de bewerkingen uit en schrijf het resultaat één keer terug.
 
 ```csharp
-// Fast: one host read, one host write per frame.
-Vector3 p = transform.localPosition;            // host read
-Vector3 p2 = new Vector3(                       // guest math, no host call
+// Fast: one read and one write per frame.
+Vector3 p = transform.localPosition;            // call into the game
+Vector3 p2 = new Vector3(                       // plain C#, no call
     p.x + Mathf.Sin(Time.time) * 0.1f,
     p.y,
     p.z);
-transform.localPosition = p2;                    // host write
+transform.localPosition = p2;                    // call into the game
 ```
 
-In de volgende uitwerking gaat het script voor elke component van de vector opnieuw naar de host.
+Ter vergelijking volgt de versie die voor elke component opnieuw een aanroep naar het spel doet.
 
 ```csharp
-// Slow: three host reads and three host writes via separate property accesses.
+// Slow: three reads and one write through separate property accesses.
 transform.localPosition = new Vector3(
     transform.localPosition.x + Mathf.Sin(Time.time) * 0.1f,
     transform.localPosition.y,
     transform.localPosition.z);
 ```
 
-## Geheugentoewijzingen per frame [#watch-per-frame-allocations]
+## Geheugentoewijzingen buiten de framecode [#keep-allocations-out-of-per-frame-code]
 
-Bij `new T[]`, interpolatie van een `string` en een LINQ-aanroep van `.ToArray()` is telkens een geheugentoewijzing nodig. Omdat de garbage collector op de enige thread van de gastmodule draait, kan een lange opruimronde ertoe leiden dat een aanroep de epochdeadline bereikt.
+Elke `new T[]`, samenvoeging of interpolatie van tekenreeksen en LINQ-aanroep van `.ToArray()` wijst geheugen toe. De garbage collector draait binnen het script op dezelfde thread, omdat het script maar één thread gebruikt. Bij het vrijmaken van veel geheugen kan een aanroep de tijdslimiet overschrijden. Het extra geheugen dat het script in gebruik heeft genomen, wordt pas teruggegeven als de content niet meer geladen is.
 
-### Te vermijden geheugentoewijzingen in `Update` en `FixedUpdate` [#allocation-offenders-to-avoid-in-update--fixedupdate]
-
-| Code | Kosten |
+| Code in `Update` of `FixedUpdate` | Kosten |
 |------|------|
-| `$"{a} / {b}"` | Interpolatie van de tekenreeks wijst geheugen toe. Beperk HUD-updates tot ongeveer 10 Hz (zie [04: Racesysteem voor meerdere rondes](examples/04-racing-system.md)). |
-| `list.ToArray()` / `list.ToList()` | Beide aanroepen wijzen geheugen toe. |
-| `new` bij een referentietype | Deze bewerking wijst geheugen toe. Gebruik bij voorkeur structs, die waardetypen zijn. |
-| Closures die lokale variabelen vastleggen (`() => localVar`) | De bewerking maakt een instantie van de closure aan. |
+| `$"{a} / {b}"` | Wijst geheugen toe voor een tekenreeks. Werk tekst enkele keren per seconde bij in plaats van elk frame (zie [04: Racesysteem voor meerdere rondes](examples/04-racing-system.md)). |
+| `list.ToArray()`, `list.ToList()` | Wijst geheugen toe voor een nieuwe collectie. |
+| `new` bij een klasse | Wijst geheugen toe. Gebruik bij voorkeur structs voor kortstondig gebruikte waarden. |
+| Lambda's die lokale variabelen vastleggen (`() => localVar`) | Wijzen telkens geheugen toe voor een closure. |
 
-Is er elk frame tijdelijke werkruimte nodig, wijs dan één keer een buffer toe en bewaar die in de scriptinstantie.
+Wijs voor tijdelijke gegevens die elk frame nodig zijn eenmaal geheugen toe voor een buffer en bewaar die in de scriptinstantie. De buffer behoort tot de toestand tijdens het uitvoeren en vereist dus geen `[WasmSerialized]`.
 
 ```csharp
-[WasmSerialized] private readonly Vector3[] buffer = new Vector3[128];
+private readonly Vector3[] buffer = new Vector3[128];
 
 void Update()
 {
@@ -120,45 +106,49 @@ void Update()
 }
 ```
 
-## Selectie van gebeurtenismethoden [#dont-subscribe-what-you-dont-need]
+## Gebeurtenissen met vaste uitvoeringskosten per frame [#what-runs-every-frame-anyway]
 
-Tijdens de build wordt voor elke gevonden naam van een gebeurtenismethode een bitvlag gezet. Voor elke ingestelde vlag stuurt de host de bijbehorende gebeurtenis door naar de VM. Als een scriptinstantie `OnPlayerTriggerEnter(Player)` definieert, doet de host telkens een aanroep wanneer een speler een trigger onder het hoofdobject van de content betreedt, zelfs als het script niets met triggers doet. Ook lege of achtergebleven gebeurtenismethoden kosten dus tijd tijdens het uitvoeren. Verwijder ongebruikte methoden.
+Zolang er in de content minstens één actieve scriptinstantie is, roept het spel elk frame `Update`, `PostUpdate`, `LateUpdate` en `PostLateUpdate` aan, en bij elke simulatiestap `FixedUpdate` en `PostFixedUpdate`. Bij elk van die aanroepen doorloopt het spel alle actieve scriptinstanties in de content, ook als de betreffende methode ontbreekt. De kosten per scriptinstantie zijn gering, maar lopen op bij honderden instanties. Schakel daarom scriptinstanties (of hun objecten) uit wanneer ze niets te doen hebben en bundel logica die elk frame draait in een beperkt aantal scriptinstanties.
+
+Andere gebeurtenissen worden alleen afgehandeld door scriptinstanties die de bijbehorende methode definiëren. Dat geldt voor botsingen en triggers (de Stay-varianten bij elke simulatiestap zolang er contact is), `OnWillRenderObject` en `OnRenderObject` voor elke camera die het object rendert, en gebeurtenissen voor spelers en props. Ook een achtergebleven lege `OnTriggerStay` of `OnCollisionStay` wordt bij elke simulatiestap aangeroepen. Verwijder daarom ongebruikte gebeurtenismethoden.
 
 ## Bewerkingen per updatefase [#sample-at-the-right-phase]
 
 | Fase | Toepassing |
 |-------|---------|
-| `PostLateUpdate` | Lees de uiteindelijke pose van een speler uit na Avatar IK en Network IK. Gebruik daarvoor deze fase en vermijd `Update` en `LateUpdate`. |
-| `FixedUpdate` | Voer bewerkingen uit die van de fysicasimulatie afhangen. CVR stemt `Time.fixedDeltaTime` af op de verversingsfrequentie van het scherm (30 tot 144 Hz), dus ga niet uit van 50 Hz. |
-| `Update` | Werk de weergave bij, verwerk invoer en reageer op wijzigingen buiten de fysicasimulatie. |
+| `PostLateUpdate` | De definitieve pose van een speler uitlezen na avatar-IK en netwerk-IK. Bij `Update` en `LateUpdate` zijn die nog niet uitgevoerd. |
+| `FixedUpdate` | Fysicabewerkingen. De frequentie van de fysicasimulatie volgt de verversingsfrequentie van elke speler (30 tot 144 stappen per seconde). Gebruik daarom `Time.fixedDeltaTime` in plaats van uit te gaan van 50 Hz. |
+| `Update` | Weergave, invoer en andere bewerkingen buiten de fysicasimulatie. |
 
-Twintig eenvoudige scriptinstanties die `Update` op 60 Hz uitvoeren met telkens twee hostaanroepen, komen samen op 2400 hostaanroepen per seconde. Dat levert doorgaans geen prestatieproblemen op, terwijl tweehonderd scriptinstanties met elk twintig hostaanroepen per `Update` op 240 000 hostaanroepen per seconde uitkomen, met een meetbaar effect.
+Ter illustratie doen 20 eenvoudige scriptinstanties met `Update` bij 60 Hz en twee aanroepen naar het spel per instantie 2400 aanroepen per seconde. Dat is goed haalbaar. Tweehonderd scriptinstanties met `Update` en elk 20 aanroepen komen uit op 240 000 aanroepen per seconde, wat meetbare gevolgen heeft voor de prestaties.
 
-## Prestatiemeting [#profiling]
+## Prestatiemeting [#measuring]
 
-De gastmodule heeft nog geen profiler, dus zijn indirecte metingen nodig. Lees `Time.realtimeSinceStartup` vóór en na het te meten codeblok. Dat kost één hostaanroep per leesbewerking, wat verwaarloosbaar is ten opzichte van de gemeten looptijd. Voor tijdsmetingen binnen één aanroep werkt ook `System.Diagnostics.Stopwatch` in de gastmodule, omdat die de WASI-klok uitleest (`clock_time_get`, gedefinieerd in `WasmStubs`). Beperk tijdens het meten het gebruik van `Debug.Log`, want ook loggen kost een hostaanroep.
+Er is geen profiler voor scripts, dus gebruik timers om de uitvoeringstijd te meten. Het uitlezen van `Time.realtimeSinceStartup` aan het begin en einde van een codeblok kost één aanroep per leesbewerking, verwaarloosbaar ten opzichte van de gemeten uitvoeringstijd. Ook `System.Diagnostics.Stopwatch` werkt binnen het script en vereist geen aanroep naar Unity. Gebruik tijdens de meting zo min mogelijk `Debug.Log`, omdat elke logregel ook een aanroep kost en het spel die naar `Player.log` moet schrijven.
 
-## Uitgewerkt voorbeeld van het CVR-team [#worked-example-official-pattern]
+Meet in het spel via Build & Test, met Enable Debugging uitgeschakeld op de `CCKWasmProjectDescriptor`. De testmodus van de CCK in Unity bouwt altijd een Debug-module, net als Enable Debugging. Een Debug-module is niet geoptimaliseerd en houdt bij elke instructie extra gegevens bij voor foutmeldingen. Die module loopt daardoor trager dan de geüploade versie.
 
-Het onderstaande voorbeeld komt uit de richtlijnen van het CVR-team.
+## Uitgewerkt voorbeeld [#worked-example]
+
+Dit voorbeeld komt uit de aanbevelingen van het CVR-team zelf.
 
 ```csharp
 private void OnWillRenderObject()
 {
-    // 1 host call to resolve once
+    // 2 calls to find the camera's transform, once
     Transform camTransform = Camera.current.transform;
 
-    // 2 host calls to read
+    // 2 calls to read
     Vector3 pos = camTransform.position;
     Quaternion rot = camTransform.rotation;
 
-    // 1 host call to write both
+    // 2 calls: this object's transform and one write for both values
     transform.SetPositionAndRotation(pos, rot);
 }
 ```
 
-Door de Transform eenmaal op te zoeken en positie en rotatie samen in te stellen, volstaan vier hostaanroepen. Een rechtstreekse uitwerking zou er zes of meer vergen en is bovendien minder leesbaar.
+Dit kost zes aanroepen. De eenvoudige aanpak met `transform.position = Camera.current.transform.position;` gevolgd door dezelfde regel voor `rotation` kost er tien. Bovendien is de gebundelde versie beter leesbaar.
 
 ## Verwante onderwerpen [#related]
 
-[Limieten](limits.md) beschrijft het rekenbudget en legt uit wanneer een aanroep het overschrijdt. [Levenscyclus tijdens het uitvoeren](runtime-lifecycle.md) laat zien op welk moment de host gebeurtenissen doorgeeft. [Gebeurtenissen](events.md) behandelt de gebeurtenissen na een updatefase en de uitvoeringsvolgorde.
+[Limieten](limits.md) beschrijft het rekenbudget en wat er gebeurt bij een overschrijding. [Levenscyclus tijdens het uitvoeren](runtime-lifecycle.md) laat zien wanneer elke gebeurtenis plaatsvindt, en [Gebeurtenissen](events.md) behandelt gebeurtenissen na een updatefase en de uitvoeringsvolgorde.

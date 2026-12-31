@@ -1,26 +1,22 @@
 ---
 title: BufferReader und BufferWriter
-description: "WasmScripting.BufferWriter schreibt Werte für Netzwerknachrichten und den Dateispeicher als Bytefolgen, die BufferReader wieder einliest."
+description: "WasmScripting.BufferWriter schreibt Werte für Netzwerknachrichten und Speicherdateien als Bytefolgen, die BufferReader wieder einliest, mit genauem Byteformat und den möglichen Ausnahmen."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
-sourceHash: "68aa9c2177d7"
+sourceHash: "e1973bff8162"
 ---
 
-Zum Senden von Netzwerknachrichten und zum Schreiben von Speicherdateien müssen die Daten als Bytefolge vorliegen. Die Klasse `WasmScripting.BufferWriter` schreibt nicht verwaltete Werte, Arrays und Zeichenketten in einen Bytepuffer, den sie aus einem Pool bezieht und bei Bedarf vergrößert. Mit `WasmScripting.BufferReader`, einem `ref struct`, lassen sich die Werte in derselben Reihenfolge wieder einlesen.
+Beim Senden von Netzwerknachrichten und Speichern von Dateien werden die Daten als Bytefolge benötigt. `WasmScripting.BufferWriter` schreibt Zahlen, Vektoren, Arrays und Zeichenketten in einen erweiterbaren Bytepuffer, aus dem `WasmScripting.BufferReader` die Werte in derselben Reihenfolge wieder einliest. Beide Typen arbeiten innerhalb des Skripts ohne Aufrufe an das Spiel und funktionieren daher in Welt-, Prop- und Avatarskripten. Eine Überladung von `Networking.SendMessage` nimmt einen `BufferWriter` direkt entgegen.
 
-Beide Typen arbeiten ausschließlich im WASM-Modul und kommen ohne Hostaufrufe aus. Eine Überladung von `Networking.SendMessage` nimmt einen `BufferWriter` direkt entgegen. Der frühere Typ `BufferReaderWriter`, der beide Funktionen vereinte, ist entfallen.
-
-## Öffentliche API [#shape]
-
-Die folgenden Deklarationen zeigen die öffentliche Schnittstelle von `WasmScripting.BufferWriter` und `WasmScripting.BufferReader`.
+## API-Elemente
 
 ```csharp
 public class BufferWriter : IDisposable
 {
     public BufferWriter(int initialSize = 64);
-    public byte[] Buffer { get; }      // the rented array, larger than what you wrote
-    public Span<byte> Span { get; }    // bytes 0..Position, what you send
-    public int Length { get; }         // capacity of Buffer, not bytes written
+    public byte[] Buffer { get; }      // the rented array, usually longer than what you wrote
+    public Span<byte> Span { get; }    // bytes 0..Position, what you send or save
+    public int Length { get; }         // size of Buffer, not the bytes written
     public int Position { get; set; }
 
     public void Write<T>(T value) where T : unmanaged;
@@ -55,88 +51,118 @@ public ref struct BufferReader
 }
 ```
 
-Für die Übergabe der geschriebenen Bytes ist `writer.Span` vorgesehen, weil die Eigenschaft genau den beschriebenen Bereich abdeckt. `writer.Buffer` und `writer.Length` sind dafür ungeeignet. Das Array `Buffer` stammt aus einem Pool und reicht meist über den beschriebenen Bereich hinaus.
+`T` muss ein nicht verwalteter Typ sein. Dazu gehören Zahlen, `bool`, `char`, Enums und einfache Structs wie `Vector3`, `Quaternion` und `Color`. Objektverweise wie `Player` oder `GameObject` lassen sich nicht schreiben und wären auf einem anderen Client ohnehin bedeutungslos. Stattdessen lässt sich ein Wert zur Identifikation des Objekts schreiben, etwa `Player.GetNetworkId()`.
 
-## Übertragungsformat [#wire-format]
+Für die Weitergabe der Bytes ist ausschließlich `writer.Span` vorgesehen. `writer.Buffer` und `writer.Length` sind ungeeignet, da der Puffer aus einem gemeinsamen Pool stammt und meist größer als die geschriebenen Daten ist.
 
-Da Writer und Reader dieselbe Bytefolge verarbeiten, müssen die Typen und ihre Reihenfolge beim Senden und Empfangen genau übereinstimmen. Die Tabelle zeigt das Format je nach geschriebenem Wert.
+## Byteformat
+
+Die Typen und ihre Reihenfolge müssen beim Schreiben und Lesen genau übereinstimmen, da die Bytefolge keine Typinformationen enthält.
 
 | Geschriebener Wert | Bytefolge |
 | --- | --- |
-| `T` (nicht verwaltet) | `sizeof(T)` unveränderte Bytes in der Bytereihenfolge des Hosts (Little Endian in WASM) |
-| `T?` | `bool`-Flag für das Vorhandensein eines Werts, gefolgt von `T`, sofern der Wert vorliegt |
-| `ReadOnlySpan<T>` | Anzahl der Bytes als `int`, gefolgt von den unveränderten Bytes |
-| `T[]?` | `bool`-Flag für das Vorhandensein eines Werts, bei vorhandenem Array gefolgt von den Daten im Span-Format |
-| `string?` | `bool`-Flag für das Vorhandensein eines Werts, bei vorhandener Zeichenkette gefolgt von der Anzahl der Bytes als `int` und den kodierten Bytes (standardmäßig UTF-8) |
-| `string[]?` | `bool`-Flag für das Vorhandensein eines Werts, bei vorhandenem Array gefolgt von der Anzahl der Elemente als `int` und den einzelnen Zeichenketten |
-| `WriteRaw` | Unveränderte Bytes ohne Präfix |
+| `T` (nicht verwaltet) | `sizeof(T)` Byte in Little-Endian-Bytereihenfolge. Ein `bool` belegt 1 Byte |
+| `T?` | `bool`-Flag für das Vorhandensein eines Werts, gegebenenfalls gefolgt von `T` |
+| `ReadOnlySpan<T>` | Anzahl der Bytes als `int`, gefolgt von den Bytes |
+| `T[]?` | `bool`-Flag für das Vorhandensein eines Werts, gefolgt von den Daten im Span-Format |
+| `string?` | `bool`-Flag für das Vorhandensein eines Werts, Anzahl der Bytes als `int`, gefolgt von den kodierten Bytes (UTF-8, sofern keine andere Kodierung angegeben ist) |
+| `string[]?` | `bool`-Flag für das Vorhandensein eines Werts, Anzahl der Elemente als `int`, gefolgt von den einzelnen Elementen im Format von `string?` |
+| `WriteRaw` | Nur die Bytes, ohne Flag oder Längenangabe |
 
-Spans und Arrays sind in diesem Format nicht austauschbar, weil nur bei Arrays ein Flag für das Vorhandensein eines Werts vorangestellt wird. Daten, die als `ReadOnlySpan<T>` geschrieben wurden, müssen daher auch als `ReadOnlySpan<T>` eingelesen werden. Beim Einlesen als `T[]` würde das zusätzliche Flag erwartet.
+Spans und Arrays sind in diesem Format nicht austauschbar, da nur Arrays ein Flag für das Vorhandensein eines Werts enthalten. Daten, die als `ReadOnlySpan<T>` geschrieben wurden, müssen daher als `ReadOnlySpan<T>` eingelesen werden. Beim Einlesen als `T[]` würde das zusätzliche Flag erwartet.
 
-Ein Lesezugriff über das Ende des Puffers hinaus löst eine `IndexOutOfRangeException` aus, die die Leseposition und die Anzahl der verbleibenden Bytes angibt.
+Ein Lesezugriff über das Pufferende hinaus löst eine `IndexOutOfRangeException` mit der Meldung `Cannot read 4 byte(s) at position 10; only 2 byte(s) remain.` aus, wobei die Zahlen dem konkreten Aufruf entsprechen. Eine Nachricht eines anderen Clients kann kürzer als erwartet sein, etwa nach einer Änderung des Formats. Deshalb sollte das Skript vor dem Lesen `Remaining` prüfen oder die Lesezugriffe in einen `try`-Block einschließen und `Exception` abfangen (in einem Debug-Build greift `catch (IndexOutOfRangeException)` nie, siehe [Abfangbare Fehler](index.md#errors-you-can-catch)).
 
-## Schreiben und Senden [#writing-and-sending]
+## Senden und Empfangen
+
+Dieses in Welten, Props und Avataren nutzbare Skript sendet eine Zustandsnachricht mit Nachrichtentag und liest sie auf den anderen Clients wieder ein.
 
 ```csharp
+using System;
 using CVR;
 using UnityEngine;
 using WasmScripting;
 
 public partial class PositionSync : WasmBehaviour
 {
+    const byte StateTag = 1;
+
+    void Start()
+    {
+        Networking.OnReceiveMessage += OnMessage;
+    }
+
     void SendState(Vector3 position, string status)
     {
         using var w = new BufferWriter(64);
-        w.Write((byte)1);                 // message tag
-        w.Write(position);                // Vector3 is unmanaged
-        w.Write(status);                  // bool + length + UTF-8
+        w.Write(StateTag);            // message tag
+        w.Write(position);            // Vector3 is unmanaged
+        w.Write(status);              // bool + length + UTF-8
         Networking.SendMessage(w, null, SendType.Unreliable);
+    }
+
+    void OnMessage(Player sender, Span<byte> bytes)
+    {
+        var r = new BufferReader(bytes);
+        r.Read(out byte tag);
+        if (tag != StateTag) return;
+        r.Read(out Vector3 position);
+        r.Read(out string status);
+        // Copy what you need into fields here: the bytes are only valid during this call.
     }
 }
 ```
 
-`SendMessage(BufferWriter, ...)` reicht `writer.Span` weiter. Da der Host die Bytes noch während des Aufrufs aus dem Gastspeicher kopiert, lässt sich der Writer unmittelbar danach freigeben. Sobald `Dispose` das Array an `ArrayPool<byte>.Shared` zurückgegeben hat, darf der Writer nicht mehr verwendet werden.
+`SendMessage(BufferWriter, ...)` sendet `writer.Span`. Da das Spiel die Bytes während des Aufrufs kopiert, lässt sich der Writer unmittelbar danach freigeben. `Dispose` gibt das Array an den gemeinsamen Pool zurück und entfernt den Verweis des Writers darauf. Anschließend darf der Writer nicht mehr verwendet werden.
 
-## Lesen [#reading]
+`BufferReader` ist ein `ref struct` und lässt sich daher weder in einem Feld speichern noch per Boxing in ein Objekt umwandeln. Auch über ein `await` hinweg darf er nicht erhalten bleiben. Der Reader wird im Ereignishandler angelegt, die Lesevorgänge dort abgeschlossen und die benötigten Daten in gewöhnliche Felder kopiert. Auch der Span mit den Nachrichtendaten ist nur während des Ereignishandlers gültig.
+
+## Puffer vergrößern, Schreibposition zurücksetzen und Bytes reservieren
+
+Der Writer beginnt mit einem Array von mindestens `initialSize` Byte. Würde ein Schreibvorgang dessen Ende erreichen, bezieht er ein Array mit der doppelten benötigten Größe aus dem Pool, kopiert den bisherigen Inhalt und gibt das alte Array zurück. Durch Festlegen von `initialSize` auf die Größe einer typischen Nachricht lassen sich diese Kopiervorgänge vermeiden.
+
+Durch Setzen von `Position` wird die Position des nächsten Schreibvorgangs verschoben. Da `Span` stets an `Position` endet, verkürzt das Zurücksetzen der Position die zu sendenden Daten. `Advance(int byteCount)` überspringt Bytes, ohne sie zu löschen. Da ein Array aus dem Pool noch alte Daten enthalten kann, müssen übersprungene Bytes explizit beschrieben werden, etwa mit einer Längenangabe, sobald die Länge feststeht.
+
+Netzwerknachrichten sollten klein bleiben. Das Spiel verwirft einzelne Nachrichten von mehr als 8113 Byte sowie Nachrichten, durch die die Sendewarteschlange 262144 Byte überschreiten würde, ohne Fehlermeldung (siehe [Netzwerk](../networking.md)).
+
+## Dateien speichern
+
+Da `FileStorage.WriteFile(string, Span<byte>)` denselben Span entgegennimmt, eignet sich der Writer auch für Speicherdateien einer Welt.
 
 ```csharp
-void Start()
-{
-    Networking.OnReceiveMessage += OnMessage;
-}
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-void OnMessage(Player sender, Span<byte> bytes)
+public partial class SaveGame : WasmBehaviour
 {
-    var r = new BufferReader(bytes);
-    r.Read(out byte tag);
-    if (tag != 1) return;
-    r.Read(out Vector3 position);
-    r.Read(out string? status);
-    // apply ...
+    const int SaveVersion = 1;
+    public int[] highScores = new int[10];
+
+    void Save()
+    {
+        using var w = new BufferWriter(256);
+        w.Write(SaveVersion);
+        w.Write(highScores);                      // int[]: has-value flag, byte count, bytes
+        FileStorage.WriteFile("save.bin", w.Span);
+    }
+
+    void Load()
+    {
+        if (!FileStorage.FileExists("save.bin")) return;
+        CVRFile file = FileStorage.ReadFile("save.bin");
+        var r = new BufferReader(file.Bytes);
+        r.Read(out int version);
+        if (version != SaveVersion) return;
+        r.Read(out int[] scores);
+        if (scores != null) highScores = scores;
+    }
 }
 ```
 
-Da `BufferReader` ein `ref struct` ist, lässt sich der Reader weder in einem Feld ablegen noch per Boxing in ein Objekt umwandeln. Er darf auch über ein `await` oder `yield` hinweg nicht erhalten bleiben. Der Ereignishandler legt den Reader deshalb selbst an und schließt das Einlesen noch vor seiner Rückkehr ab. Für spätere Zugriffe werden die eingelesenen Werte in gewöhnliche Felder kopiert.
+Eine wie im Beispiel zuerst geschriebene Versionsnummer ermöglicht es späteren Versionen der Welt, auch alte Speicherdateien zu lesen. Voraussetzung ist die Freigabe des Dateispeichers durch den Spieler. Im aktuellen Spiel-Build erfordert der erste Aufruf von `WriteFile` mit einem neuen Dateinamen außerdem `FileStorageReadRawFiles`. Die Berechtigungen und Speicherkontingente sind unter [Dateispeicher](../file-storage.md) beschrieben.
 
-## Puffergröße und Kapazität [#growth-and-capacity]
+## Verwandte Themen
 
-Der Writer bezieht zunächst einen Puffer von `initialSize` Byte aus dem Pool. Würde ein Schreibvorgang das Pufferende erreichen, bezieht der Writer ein Array mit der doppelten benötigten Kapazität, kopiert den bisherigen Inhalt und gibt das alte Array an den Pool zurück. Diese Kopiervorgänge lassen sich vermeiden, wenn `initialSize` auf die Größe einer typischen Nachricht eingestellt wird.
-
-Netzwerknachrichten sollten klein bleiben, da der Host einzelne Nachrichten mit mehr als 8113 Byte verwirft und die Warteschlange je VM auf 262144 Byte begrenzt. Einzelheiten stehen unter [Netzwerk](../networking.md).
-
-## Dateispeicher [#file-storage]
-
-Da `FileStorage.WriteFile(string, Span<byte>)` denselben Span entgegennimmt, eignet sich der Writer auch für Speicherdateien.
-
-```csharp
-using var w = new BufferWriter(256);
-w.Write(saveVersion);
-w.Write(highScores);                      // int[]
-FileStorage.WriteFile("save.bin", w.Span);
-```
-
-Die geltenden Berechtigungen und Speicherkontingente sind unter [Dateispeicher](../file-storage.md) beschrieben.
-
-## Verwandte Themen [#related]
-
-Weitere Informationen stehen unter [Netzwerk](../networking.md) und [Dateispeicher](../file-storage.md). Das eigenständige System für die Serialisierung von Feldern im Inspector ist unter [Serialisierung](../serialization.md) beschrieben.
+Weitere Informationen stehen unter [Netzwerk](../networking.md) und [Dateispeicher](../file-storage.md). Unter [Serialisierung](../serialization.md) ist die davon unabhängige Serialisierung von Feldern im Inspector beschrieben.

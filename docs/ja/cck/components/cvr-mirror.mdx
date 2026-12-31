@@ -1,59 +1,57 @@
 ---
 title: "CVR Mirror"
-description: "鏡像の解像度や描画間隔、映すレイヤーのほか、オクルージョンカリングの使用やピクセルライトの無効化を設定できる鏡のコンポーネントです。"
+description: "鏡像の解像度、映すレイヤー、描画間隔、オクルージョンカリング、ピクセルライトの無効化を設定できる鏡のコンポーネントです。"
 tags: [cck, components, rendering, worlds]
 source: "CVRMirror (Assembly-CSharp.dll)"
-sourceHash: "0735d6245a67"
+sourceHash: "08d1f2c2a63e"
 ---
 
-CVR Mirror は、取り付け先のメッシュを鏡面として平面反射を描画します。鏡を設置するには、CCK の鏡のプレハブを使うか、Inspector の **Setup Mirror** ボタンで作成し、映すレイヤーを選択します。
+CVR Mirror は取り付け先のメッシュに平面反射を描画します。CCK の鏡のプレハブを使うか、Inspector の Setup Mirror ボタンで鏡を作成し、映すレイヤーを選択します。
 
 <Badge text="許可対象：ワールド" variant="success" />
 
 ## 初期設定 [#setup]
 
-CVR Mirror と同じゲームオブジェクトには `MeshRenderer` と `MeshFilter` が必要で、どちらかがなければ Inspector でコンポーネントが無効になり、次の 2 つのボタンが表示されます。
+鏡と同じゲームオブジェクトに `MeshRenderer` と `MeshFilter` が必要です。これらがない場合は Inspector でコンポーネントが無効になり、次の 2 つのボタンが表示されます。
 
 | ボタン | 結果 |
-|--------|------|
-| **Setup Mirror** | `Mirror` マテリアルを使う四角形を追加し、等倍のオブジェクトを幅 3、高さ 2 に拡大します。プレイヤーとワールドを映し（レイヤーマスクは `3841`）、背景にはスカイボックスを描画します。 |
-| **Setup Cutout Mirror** | 同じ手順で `Mirror_Cutout` マテリアルを使います。プレイヤーだけを映し（`3840`）、背景を透明にします。 |
+|-------------------------|--------|
+| Setup Mirror | `Mirror` マテリアルを使う四角形を追加し、サイズが 1 のオブジェクトを 3 × 2 に拡大します。プレイヤーとワールドを映し（レイヤーマスク `3841`）、背景をスカイボックスでクリアします。 |
+| Setup Cutout Mirror | 同様に `Mirror_Cutout` マテリアルを使います。プレイヤーだけを映し（`3840`）、背景を透明色でクリアするため、プレイヤーだけが表示されます。 |
 
-鏡像を描画するのは、四角形の白い面です。Unity エディターでは、`FX/MirrorReflection` または `Alpha Blend Interactive/MirrorReflection` を指定したマテリアルのシェーダーが、組み込みの鏡用シェーダーに置き換わります。
+鏡として反射するのは四角形の白い側です。エディター内では、`FX/MirrorReflection` または `Alpha Blend Interactive/MirrorReflection` を指定したマテリアルのシェーダーが、組み込みの鏡用シェーダーに置き換わります。
+
+ゲームはメッシュの形状から鏡の向きを判断します。メッシュのインポート設定で Read/Write がオンの場合に限り、ゲームはメッシュを読み取れます。オフの場合は、鏡面がゲームオブジェクトのローカル座標系の上方向（Y 軸）を向いているものとして扱います。Setup Mirror で追加される四角形（CCK の鏡のプレハブでも使用されています）はそのまま使えます。独自の鏡面メッシュを使う場合は Read/Write をオンにするか、鏡面がローカル座標系の上方向を向くようにモデリングします。Unity 上の CCK のプレビューではどちらの設定でもメッシュを読み取れるため、エディター上では正常に見えてもゲーム内では異なる角度で反射することがあります。
 
 ## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
-|------|----|--------|------|
-| `m_DisablePixelLights` | `bool` | `true` | 鏡像の描画中、ピクセルライト（ピクセル単位で計算するリアルタイムライト）を無効にします。 |
-| `m_TextureSize` | `int` | `4096` | 鏡像用テクスチャの最大サイズです。見る側の画面サイズと **max mirror resolution** の設定でも上限が決まります。 |
-| `m_ReflectLayers` | `LayerMask` | Everything | 反射用カメラが描画するレイヤーです。**Reflect Players** は `PlayerLocal`、`PlayerClone`、`PlayerNetwork`、`MirrorReflection` を選択し、**Reflect Players & World** はさらに `Default` を加えます。 |
-| `m_UseOcclusionCulling` | `bool` | `false`（CCK） | 反射用カメラで Unity のオクルージョンカリングを使います。旧式の鏡では強制的に無効になります。 |
-| `m_ClearFlags` | `MirrorClearFlags` | `Skybox` | `Skybox`（1）か `Color`（2）を選びます。 |
-| `m_CustomSkybox` | `Material` | なし | `Skybox` モードで使うスカイボックスです。未指定の場合は、反射用カメラの Skybox コンポーネントが無効になります。 |
-| `m_CustomColor` | `Color` | `(19, 30, 47)` | `Color` モードでの背景色です。切り抜きタイプの鏡では完全に透明な色を使ってください。 |
-| `m_ClipPlaneOffset` | `float` | `0.001` | 反射用のクリップ平面を鏡の表面からずらします。 |
-| `m_framesNeededToUpdate` | `int` | `0` | 鏡像を描画し直す間隔をフレーム数で指定します。`0` または `1` なら毎フレーム、`2` なら 2 フレームに 1 回描画します。 |
-| `m_ignoreLegacyBehaviour` | `bool` | 新規コンポーネントでは `true` | オフの鏡は旧式として扱います。詳しくは次の節を参照してください。新しく追加した鏡ではオンになります。 |
+|--------------------------|--------------------|-----------------|-------------|
+| `m_DisablePixelLights` | `bool` | `true` | 鏡像の描画中はピクセルライト（ピクセル単位で計算するリアルタイムライト）を無効にします。 |
+| `m_TextureSize` | `int` | `4096` | 鏡像用テクスチャの最大サイズです。表示する側のプレイヤーの画面サイズと max mirror resolution の設定によっても上限が決まります。 |
+| `m_ReflectLayers` | `LayerMask` | Everything | 反射用カメラの描画対象レイヤーです。Reflect Players では `PlayerLocal`、`PlayerClone`、`PlayerNetwork`、`MirrorReflection` が選択され、Reflect Players & World ではさらに `Default` が追加されます。 |
+| `m_UseOcclusionCulling` | `bool` | `false`（CCK） | 反射用カメラで Unity のオクルージョンカリングを使います。旧式の鏡では強制的にオフになります。 |
+| `m_ClearFlags` | `MirrorClearFlags` | `Skybox` | `Skybox`（1）または `Color`（2）です。 |
+| `m_CustomSkybox` | `Material` | なし | `Skybox` モードで使用するスカイボックスです。未指定なら反射用カメラ自体の Skybox コンポーネントが無効になります。 |
+| `m_CustomColor` | `Color` | `(19, 30, 47)` | `Color` モードの背景色です。CCK は既定値を Unity の 0 から 1 の色の範囲に対して `19`、`30`、`47` のチャンネル値として保存しています（CCK のサンプルプレハブ `Mirror` も同じ値です）。全チャンネルが 1 を大幅に超えているため、色を指定し直すまでは背景が白く（HDR ではさらに明るく）表示されます。切り抜きタイプの鏡には完全に透明な色を使います。 |
+| `m_ClipPlaneOffset` | `float` | `0.001` | 反射用のクリップ平面を鏡面からずらす量です。 |
+| `m_framesNeededToUpdate` | `int` | `0` | 鏡像を再描画する間隔をフレーム数で指定します。`0` または `1` で毎フレーム、`2` で 2 フレームに 1 回というように描画します。 |
+| `m_ignoreLegacyBehaviour` | `bool` | 新規コンポーネントでは `true` | オフにすると旧式の鏡として扱われます（次の節を参照）。新規に追加した鏡ではオンです。 |
 
 ## 旧式の鏡 [#legacy-mirrors]
 
-古いコンテンツに含まれる鏡は `m_ignoreLegacyBehaviour` がオフになっており、ゲームは `Start` でオクルージョンカリングを無効にし、クリップ平面のオフセットを `0.001` に戻します。反射マスクも変更し、`UI`（5）と `CVRReserved3`（15）を外したうえで、`PlayerLocal`（8）、`PlayerClone`（9）、`PlayerNetwork`（10）を強制的に含めます。
+以前に作成されたコンテンツの鏡は `m_ignoreLegacyBehaviour` がオフになっています。ゲームはワールドの読み込み時に、これらの鏡のオクルージョンカリングをオフにし、クリップ平面のオフセットを `0.001` に戻します。さらに反射マスクから `UI`（5）と `CVRReserved3`（15）を除外し、`PlayerLocal`（8）、`PlayerClone`（9）、`PlayerNetwork`（10）を強制的に含めます。
 
-旧式の鏡を選択すると、Inspector に **Legacy** の警告と **Upgrade** ボタンが表示されます。このボタンを押すと、上記のレイヤー変更がその場で一度だけ適用され、`m_ignoreLegacyBehaviour` がオンになるため、以降は映すレイヤーを自由に編集できます。
+旧式の鏡では Inspector に Legacy の警告と Upgrade ボタンが表示されます。アップグレードすると、上記のレイヤー変更が一度だけ適用され、`m_ignoreLegacyBehaviour` がオンになります。以降は映すレイヤーを自由に編集できます。
 
 ## 実行時の動作 [#runtime-behaviour]
 
-ゲームはワールド内の鏡をレイヤー `14`（`CVRReserved2`）に移し、鏡同士が映り込まないように各鏡の反射マスクからそのレイヤーを外します。フルボディトラッキングのキャリブレーションに使う鏡は、レイヤー `15` に配置されます。鏡像は、鏡のレイヤーを描画対象とするカメラに対して、鏡のレンダラーとマテリアルがともに有効な間だけ描画されます。
+ワールド内の鏡はレイヤー `14`（`CVRReserved2`）に移され、鏡同士が映り込まないように反射マスクから同レイヤーが除外されます。フルボディトラッキングのキャリブレーション中に表示される鏡にはレイヤー `15` が使われます。鏡像が描画されるのは、鏡のレイヤーを描画対象とするカメラに対して、レンダラーとマテリアルの両方が有効な間だけです。
 
-鏡像の描画には左右の目それぞれに一時的な `ARGBHalf` テクスチャを使い、左目用は `_ReflectionTexLeft`、右目用は `_ReflectionTexRight` にバインドします。ステレオ描画を行わない場合、右目用の描画は省略します。MSAA には鏡を表示する側のプレイヤーの **mirror MSAA** 設定が使われ、設定値が `0` の場合はカメラのターゲットテクスチャまたはプロジェクトの品質設定に従います。鏡の解像度と MSAA のどちらかを変更すると、ゲームはテクスチャを確保し直します。
+鏡像は左右の目それぞれにつき 1 枚の半精度（`ARGBHalf`）テクスチャに描画されます。鏡のマテリアルには `_ReflectionTexLeft` と `_ReflectionTexRight` として渡されるため、独自の鏡用シェーダーではこの 2 つのプロパティを読み取ります。ステレオレンダリングを行わない場合は左目用だけが描画されます。MSAA は表示する側のプレイヤーの mirror MSAA 設定に従い、`0` の場合はカメラのターゲットテクスチャまたはプロジェクトの品質設定に従います。この設定や max mirror resolution を変更すると、すぐに反映されます。
 
-ゲームは鏡を視線制御システムにも登録し、アバターが鏡に映ったプレイヤーへ視線を向けられるようにします。旧式の設定を使わない鏡で反射マスクに `Camera Only`（12）レイヤーを含めると、CCK の Inspector に警告が表示されます。
+アバターの視線移動では鏡も考慮されるため、鏡に映ったプレイヤーにも視線を向けられます。旧式ではない鏡が `Camera Only`（12）レイヤーを映す設定になっている場合、CCK の Inspector に警告が表示されます。
 
 ## 関連ページ [#related]
 
-描画に関連するコンポーネントとして、[CVR Camera Helper](cvr-camera-helper) と [CVR Skybox Manipulator](cvr-skybox-manipulator) も参照できます。
-
-## 実装の参照先 [#source]
-
-コンポーネントの型は `Assembly-CSharp.dll` の `CVRMirror`、Inspector の実装は `Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRMirrorEditor` です。
+関連する描画コンポーネントとして [CVR Camera Helper](cvr-camera-helper) と [CVR Skybox Manipulator](cvr-skybox-manipulator) も参照できます。

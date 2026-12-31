@@ -1,46 +1,46 @@
 ---
 title: "Tilstandsadfærd"
-description: "CCK’s StateMachineBehaviours til Animator-tilstande, herunder Animator Driver, BodyControl og StateMachineCallbackSender samt deres fælles regler."
+description: "CCK's StateMachineBehaviours til Animator-tilstande, Animator Driver, BodyControl og StateMachineCallbackSender, og deres fælles regler."
 tags: [cck, animator, state-behaviours]
 source: "ABI.CCK.Components.AnimatorDriver (Assembly-CSharp.dll)"
-sourceHash: "fb239cfa2177"
+sourceHash: "d201a159476d"
 ---
 
-Tilstandsadfærd er scripts, der sidder på en tilstand eller en underordnet tilstandsmaskine i en Animator Controller frem for på et GameObject. De kører, når Animator går ind i eller ud af tilstanden, så de egner sig til logik, der skal køre én gang pr. overgang.
+Tilstandsadfærd består af scripts, som knyttes til en tilstand eller en underordnet tilstandsmaskine i en Animator Controller i stedet for til et GameObject. De kører, når Animator går ind i eller forlader tilstanden, og er velegnede til logik, der skal udføres én gang pr. overgang frem for ved hvert billede.
 
-Åbn controlleren i Unitys Animator-vindue, vælg en tilstand, og klik på Add Behaviour i Inspector for at tilføje tilstandsadfærd. Adfærd på en underordnet tilstandsmaskine gælder for alle tilstande i den.
+Åbn controlleren i Unitys Animator-vindue, vælg en tilstand, og tryk på Add Behaviour i Inspector. Tilstandsadfærd på en underordnet tilstandsmaskine gælder for alle dens tilstande.
 
 ## Tilstandsadfærd i CCK [#behaviours-in-the-cck]
 
-CCK indeholder tre typer tilstandsadfærd. De ligger alle i navnerummet `ABI.CCK.Components` og kompileres til `Assembly-CSharp.dll`.
+CCK indeholder tre typer tilstandsadfærd.
 
 | Adfærd | Virkning | Avatarer | Props | Verdener |
 | --- | --- | --- | --- | --- |
-| [Animator Driver](/cck/state-behaviours/animator-driver) | Sætter, kopierer, beregner eller genererer tilfældige værdier for Animator-parametre ved indgang og udgang. | Ja | Ja | Ja |
-| [BodyControl](/cck/state-behaviours/body-control) | Slår IK til eller fra for den lokale spillers hoved, bækken, arme, ben og lokomotion. | Kun bæreren | Nej | Nej |
-| [StateMachineCallbackSender](/cck/state-behaviours/state-machine-callback-sender) | Videresender indgang og udgang til en CVR Interactable eller et Lua-script. | Lua-modtagere | Ja | Ja |
+| [Animator Driver](/cck/state-behaviours/animator-driver) | Sætter eller kopierer værdier for Animator-parametre, vælger tilfældige værdier eller beregner dem ved indgang og udgang. | Ja | Ja | Ja |
+| [BodyControl](/cck/state-behaviours/body-control) | Aktiverer eller deaktiverer IK for den lokale spillers hoved, bækken, arme, ben og lokomotion. | Kun spilleren, der bruger avataren | Nej | Nej |
+| [StateMachineCallbackSender](/cck/state-behaviours/state-machine-callback-sender) | Giver en CVR Interactable eller et Lua-script besked ved indgang og udgang. | Lua-modtagere | Ja | Ja |
 
-Komponenten [CVR Animator Driver](/cck/components/cvr-animator-driver) sidder på et GameObject og kopierer værdier fra 16 animerede float-pladser til andre Animator-komponenter for hvert billede. Animator Driver som tilstandsadfærd sidder på en Animator-tilstand og kører en liste af parameteropgaver én gang ved indgang og én gang ved udgang.
+Animator Driver som tilstandsadfærd og komponenten [CVR Animator Driver](/cck/components/cvr-animator-driver) har forskellige funktioner. Komponenten sidder på et GameObject og kopierer værdier fra 16 animerede float-pladser til andre Animator-komponenter ved hvert billede. Tilstandsadfærden sidder på en Animator-tilstand og udfører en liste over parameteropgaver én gang ved indgang og én gang ved udgang.
 
 ## Indgang og udgang [#enter-and-exit]
 
-Spillet bruger Unitys almindelige callbacks `OnStateEnter` og `OnStateExit`. Unity kalder indgang, når overgangen til tilstanden begynder, og udgang, når overgangen fra tilstanden er færdig. Under overgangen er den nye tilstands indgang derfor allerede kørt, mens den gamle tilstands udgang endnu ikke er kørt. Tag højde for det, når to tilstande skriver til samme parameter.
+Tilstandsadfærden kører, når Unity går ind i eller forlader tilstanden. Indgangsopgaverne kører, når overgangen til tilstanden begynder, og udgangsopgaverne kører, når overgangen fra tilstanden er færdig. Under en overgang har den nye tilstand derfor allerede kørt sin indgangsadfærd, mens den gamle tilstand endnu ikke har kørt sin udgangsadfærd. Tag højde for rækkefølgen, hvis to tilstande skriver til samme parameter.
 
 ## Typer af Animator [#which-animator-is-running]
 
-Første gang Animator Driver eller StateMachineCallbackSender kører, afgør den, hvilken type Animator den sidder på. Begge bruger samme rækkefølge.
+Første gang Animator Driver eller StateMachineCallbackSender kører, afgør den pågældende tilstandsadfærd, hvilken type Animator den er knyttet til. Begge kontrollerer typerne i følgende rækkefølge.
 
-| Type | Spillets kriterium |
+| Type | Hvilke Animator-komponenter |
 | --- | --- |
-| Lokal avatar | Animator er hoved-Animator på den lokale spillers avatar. |
-| Anden spillers avatar | Animator er hoved-Animator for en anden spillers avatar på din klient. |
-| Prop | Animator sidder under en `CVRSpawnable`. |
-| Øvrige | Alle andre Animator-komponenter, herunder dem i verdener og underordnede Animator-komponenter på avatarer. |
+| Lokal avatar | Den lokale spillers hoved-Animator. |
+| Anden spillers avatar | Hoved-Animator på en anden spillers avatar på din klient. |
+| Prop | Enhver Animator under en `CVRSpawnable`. |
+| Øvrige | Alle andre Animator-komponenter, dvs. komponenter i verdener og underordnede Animator-komponenter på alle avatarer. |
 
-Local Only har kun betydning på andre klienters kopier af avatarer og på props. For avatarer kører adfærden kun på bærerens klient, og for props kun på klienten hos spilleren, der spawnede proppen. På alle andre Animator-komponenter, herunder i verdener og underordnede Animator-komponenter på avatarer, ser spillet bort fra Local Only og kører adfærden på alle klienter med den pågældende Animator.
+Indstillingen Local Only har kun betydning for typen anden spillers avatar og typen prop. På en anden spillers avatar kører adfærden kun på klienten hos spilleren, der bruger avataren. På en prop kører den kun på klienten hos spilleren, der spawnede proppen. For alle andre Animator-komponenter, herunder i verdener og underordnede Animator-komponenter på avatarer, ignorerer spillet Local Only og kører adfærden på alle klienter med den pågældende Animator.
 
-BodyControl bruger en enklere kontrol og kører kun, hvis dens Animator sidder under den lokale spiller.
+BodyControl bruger en enklere kontrol og har kun virkning, når dens Animator befinder sig under den lokale spiller.
 
 ## Relaterede sider [#related]
 
-[Ændring af avatarparametre](/avatars/parameter-setters) gennemgår de øvrige måder at skrive avatarparametre på. [Animator-parametre](/avatars/animator-parameters) viser de kerneparametre, som spillet skrivebeskytter.
+Se [Ændring af avatarparametre](/avatars/parameter-setters) for alle de øvrige måder at skrive avatarparametre på og [Animator-parametre](/avatars/animator-parameters) for de kerneparametre, spillet holder skrivebeskyttede.

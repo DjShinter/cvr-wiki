@@ -1,218 +1,186 @@
 ---
 title: "Parametrivirrat"
-description: "CVRParameterStreamEntry.Type-luettelon tietolähteet, joista CVRParameterStream voi ajon aikana välittää arvoja Animator-parametriin, muuttujapuskuriin, propin mukautettuun liukulukukenttään tai avatarin Animator-komponenttiin."
+description: "Kaikki CVR Parameter Stream -tietolähteet ja niiden CCK:n tallentamat tunnisteet, luettavat arvot ja niiden vaihteluvälit, käsittelytavat sekä parametrivirran toiminta avatarissa."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "964b4ade2b96"
+sourceHash: "b1f0f46ba12b"
 ---
 
-`CVRParameterStream` välittää sisällölle pelin tietoja, kuten kellonajan, VR-lasien tilan, verkkoviiveen, nopeuden ja terveyden. Kukin parametrivirran merkintä lukee arvon yhdestä alla kuvatuista lähteistä ja kirjoittaa tuloksen joko Animator-parametriin, `CVRVariableBuffer`-puskuriin, propin mukautettuun liukulukukenttään tai avatarin Animator-parametriin. Taulukot kattavat `CVRParameterStreamEntry.Type`-luettelotyypin kaikki arvot numeerisine tunnisteineen. Numeroinnissa on aukkoja, koska Unity serialisoi tunnisteet.
+[CVR Parameter Stream](/cck/components/cvr-parameter-stream) välittää pelistä ajantasaisia tietoja, kuten kellonajan, mikrofonin mykistystilan, verkkoviiveen tai Rigidbody-komponentin nopeuden, Animator-parametreihin ilman skriptausta. Tällä sivulla luetellaan kaikki parametrivirran tietolähteet, niiden CCK:n tallentamat numeeriset tunnisteet, luettavat arvot ja niiden vaihteluvälit sekä käsittelytavat. Komponentin omalla sivulla kuvataan kentät, päivityksen ehdot ja kunkin lähderyhmän tarvitsemat muut komponentit.
 
-## Parametrivirran merkinnän toiminta [#how-a-stream-entry-works]
+## Parametrivirrat avatarissa
 
-Alla olevat kentät määrittävät, mistä merkintä lukee arvon, miten se käsittelee arvon ja mihin tulos kirjoitetaan.
+Avatarin parametrivirta toimii vain avatarin käyttäjän omassa kopiossa. Peli poistaa sen muiden pelaajien kopioista latauksen yhteydessä. Avatarilla Inspector-ikkunassa on kaksi lähtövaihtoehtoa.
 
-| Kenttä | Käyttötarkoitus |
-|--------|-----------------|
-| `type` | Tietolähde, josta merkintä lukee arvon. Vaihtoehdot on lueteltu alempana. |
-| `targetType` | `Animator`, `VariableBuffer`, `AvatarAnimator` tai `CustomFloat`. |
-| `applicationType` | Esimerkiksi `Override`, `AddToCurrent`, `MultiplyWithStatic`, `Clamp`, `Remap` tai `CompareEquals`. |
-| `staticValue` (enintään kenttään `staticValue4` asti) | Lähtöarvot esimerkiksi yhteen- tai kertolaskua, vertailua, rajausta tai arvovälin muunnosta varten. |
-| `parameterName`, `target` | Tuloksen kirjoituskohde. |
+| Output | Kirjoituskohde | Näkyy muille pelaajille |
+| --- | --- | --- |
+| Avatar Animator | Avatarin oman `Animator`-komponentin parametri, samaa kirjoitustoimintoa käyttäen kuin Advanced Settings -valikko | Kyllä, jos parametrille on varattu paikka synkronointidatassa |
+| Sub Animator | Avatarin toisen `Animator`-komponentin parametri, suoraan kirjoitettuna | Ei |
 
-Peli kutsuu metodia `CVRParameterStreamEntry.CheckUpdate(stream, slowUpdate)` jokaisessa Unityn päivityksessä tai, jos kohteena on `VariableBuffer`, jokaisessa hitaassa päivityksessä. Metodi lukee lähteestä arvon paikalliseen muuttujaan `value` (siemenluvun tapauksessa muuttujaan `intValue`), käsittelee sen valitulla tavalla ja kirjoittaa tuloksen kohteeseen.
+Avatar Animator -lähtö noudattaa [parametrien asettamisen sääntöjä](/avatars/parameter-setters/). Ydinparametrit ohitetaan, arvo muunnetaan parametrin tyyppiin ja se välittyy muille pelaajille vain, jos parametrille on varattu paikka synkronointidatassa ([AAS-synkronointi ja profiilit](/avatars/aas-bookkeeping/)). Aloita parametrin nimi merkillä `#`, kun arvon pitää näkyä vain avatarin käyttäjälle, esimerkiksi kun parametri ohjaa käyttäjän omaa mikrofonin mykistyskuvaketta.
 
-Kohdetyypillä `AvatarAnimator` peli kirjoittaa arvon vain paikallisen pelaajan oman avatarin parametrivirrasta. Peli käyttää tällöin metodia `PlayerSetup.ChangeAnimatorParam`, joten ydinparametrit ohitetaan ja synkronoitujen parametrien arvot välittyvät muille pelaajille (katso [parametrien asettaminen](/avatars/parameter-setters/)). Kohdetyypillä `Animator` arvo kirjoitetaan suoraan Unityn `Animator`-komponenttiin, kun taas `CustomFloat` kirjoittaa arvon propin `syncValues`-kenttään.
+Koska avatarin parametrivirta toimii vain käyttäjän peliasiakkaassa, paikallisen pelaajan tietoja lukevat lähteet käyttävät aina avatarin käyttäjän tietoja. Propissa ja maailmassa kukin peliasiakas käyttää omia arvojaan, ellei jokin komponentin päivitysehdoista estä päivitystä. Propin Local Ping näyttää siis kullekin katsojalle tämän oman verkkoviiveen.
 
-## Tietolähteet [#source-catalogue]
+Useimmat tietolähteet päivittyvät jokaisella ruudulla. CVR Variable Buffer -komponenttiin kirjoittavat merkinnät päivittyvät vain hitaalla päivitysvälillä, noin kaksi kertaa sekunnissa.
 
-### Aika [#time]
+## Aika
 
-| Tunniste | Lähde | Kuvaus |
-|----------|-------|--------|
-| `0` | `TimeSeconds` | Paikallinen kellonaika sekunteina vuorokauden alusta. |
-| `10` | `TimeSecondsUtc` | UTC-kellonaika sekunteina vuorokauden alusta. |
-| `11` | `DateTimeSecondsUtc` | UTC-sekunnit alkaen 1.1.1970 (Unix-aika). |
+| Tunniste | Nimi Inspector-ikkunassa | Arvo |
+|----|----------------|-------|
+| `0` | Time Seconds | Paikallinen kellonaika sekunteina vuorokauden alusta, millisekunnit murto-osana. |
+| `10` | Time Seconds Utc | Sama kellonaika UTC-ajassa. |
 
-### VR-lasit, peli-ikkunan aktiivisuus ja zoomaus [#headset-focus-zoom]
+## VR-lasit, peli-ikkunan kohdistus ja zoomaus
 
-| Tunniste | Lähde | Kuvaus |
-|----------|-------|--------|
-| `20` | `DeviceMode` | VR-tilassa `1`, työpöytätilassa `0`. |
-| `30` | `HeadsetOnHead` | `1`, kun lähestymisanturi havaitsee, että VR-lasit ovat päässä. |
-| `31` | `GameFocused` | `1`, kun kohdistus on peli-ikkunassa. |
-| `40` | `ZoomFactor` | Tähtäimen tai zoomauksen käytössä oleva suurennuskerroin. |
-| `50` | `ZoomFactorCurve` | Käyrän avulla muunnettu `ZoomFactor`-arvo. |
-| `130` | `TimeSinceHeadsetRemoved` | `Time.time - HeadsetLastOnHead` sekunteina. |
-| `131` | `TimeSinceGameUnfocused` | `Time.time - LastFocusChangeTime` sekunteina. |
-| `132` | `TimeSinceAFK` | `Time.time - TimeAFKStarted`, kun pelaaja on merkitty poissa olevaksi, muuten `0`. |
+| Tunniste | Nimi Inspector-ikkunassa | Arvo |
+|----|----------------|-------|
+| `20` | Device Mode | VR-tilassa `1`, työpöytätilassa `0`. |
+| `30` | Headset On Head | `1`, kun VR-lasien lähestymisanturi havaitsee, että lasit ovat pelaajan päässä. |
+| `31` | Game Focused | `1`, kun kohdistus on peli-ikkunassa. |
+| `40` | Zoom Factor | Työpöytätilan nykyinen zoomaus. Arvo on `0` ilman zoomausta ja muuttuu pehmeästi arvoon `0.5` oletuszoomauksella. Hiiren rullan käyttö zoomauksen aikana muuttaa arvoa välillä `0` ja `0.9`. |
+| `50` | Zoom Factor Curve | Sama arvo kuin Zoom Factor. |
+| `130` | Time Since Headset Removed | VR-lasien riisumisesta kuluneet sekunnit, `0`, kun lasit ovat päässä. |
+| `131` | Time Since Game Unfocused | Peli-ikkunan kohdistuksen menetyksestä kuluneet sekunnit, `0`, kun kohdistus on peli-ikkunassa. |
+| `132` | Time Since AFK | Poissaolotilan alkamisesta kuluneet sekunnit, `0`, kun pelaaja ei ole poissaolotilassa. |
 
-### Silmät ja viseemit [#vision-eye--viseme]
+## Silmät ja huulisynkronointi
 
-| Tunniste | Lähde | Kuvaus |
-|----------|-------|--------|
-| `60` / `70` | `EyeMovementLeftX` / `EyeMovementLeftY` | Vasemman silmän `EyeAngleInOut` / `EyeAngleDownUp`. |
-| `80` / `90` | `EyeMovementRightX` / `EyeMovementRightY` | Edellisen rivin arvot oikeasta silmästä. |
-| `100` / `110` | `EyeBlinkingLeft` / `EyeBlinkingRight` | `blinkProgressLeft` / `blinkProgressRight`. |
-| `120` | `VisemeLevel` | `LipSyncManager._visemeLoudness`. |
+| Tunniste | Nimi Inspector-ikkunassa | Arvo |
+|----|----------------|-------|
+| `60`, `70` | Eye Movement Left X, Left Y | Avatarin vasemman silmän katselusuunta sisään- ja ulospäin (X) sekä alas ja ylös (Y), välillä `-1` ja `1` silmän liikkeen kulmarajoihin suhteutettuna. |
+| `80`, `90` | Eye Movement Right X, Right Y | Samat arvot oikealle silmälle. |
+| `100`, `110` | Eye Blinking Left, Right | Kyseisen silmän sulkeutumisaste välillä `0` ja `1`. |
+| `120` | Viseme Level | Pelaajan huulisynkronoinnin äänenvoimakkuus, sama arvo kuin ydinparametrissa `VisemeLoudness`. |
 
-### Avatarin mitat ja asento [#avatar-metrics]
+## Avatar ja paikallinen pelaaja
 
-| Tunniste | Lähde | Kuvaus |
-|----------|-------|--------|
-| `400` | `AvatarHeight` | Automaattisen kalibroinnin määrittämä avatarin pituus. |
-| `401` | `AvatarUpright` | Avatarin yläsuuntavektorin ja maailman yläsuuntavektorin pistetulo. |
-| `140` | `TimeSinceLocalAvatarLoaded` | `Time.time - timeAvatarLoaded`. |
+| Tunniste | Nimi Inspector-ikkunassa | Arvo |
+|----|----------------|-------|
+| `140` | Time Since Local Avatar Loaded | Sekunnit siitä, kun peli viimeksi asetti pelaajalle kehon. Aika alkaa avatarin latauduttua, mutta myös jokaisen avatarin vaihdon alussa käytettävästä varahahmosta ja Lookalikesta, kun se puetaan esikatselua varten. Omalla avatarilla laskenta alkaa kyseisen avatarin latauduttua. Propissa ja maailmassa laskenta alkaa alusta heti avatarin vaihdon alkaessa, joten pieni arvo ei takaa, että uusi avatar on valmis. |
+| `150` | Local World Download Percentage | Latauksen eteneminen välillä `0` ja `1`, kun peli lataa maailmaa, johon pelaaja liittyy, muulloin `0`. |
+| `160` | Local FPS | Kuvataajuus edellisen ruudun keston perusteella. |
+| `170` | Local Ping | Nykyinen verkkoviive instanssin pelipalvelimelle, `0`, kun yhteyttä ei ole. |
+| `180` | Local Player Count | Instanssissa olevien pelaajien määrä, paikallinen pelaaja mukaan lukien. |
+| `190` | Local Time Since First World Join | Sekunnit siitä, kun pelaaja liittyi istunnon ensimmäiseen maailmaan. |
+| `200` | Local Time Since World Join | Sekunnit siitä, kun pelaaja liittyi nykyiseen maailmaan. |
+| `210` | Local Player Muted | `1`, kun pelaajan mikrofoni on mykistetty tai tekstistä puheeksi -toiminto valmistelee tai toistaa pelaajan viestiä. |
+| `220` | Local Player Hud Enabled | `1`, kun HUD näkyy. |
+| `230` | Local Player Nameplates Enabled | `1`, kun muiden pelaajien nimikyltit näkyvät. |
+| `240` | Local Player Height | Pelaajan Player Height -asetuksen arvo metreinä jaettuna luvulla `1.084`. |
+| `250`, `251` | Local Player Left Controller Type, Right Controller Type | Kyseisen käden ohjainta vastaava numero. Vaihtoehdot on lueteltu komponentin sivulla. |
+| `260` | Local Player Full Body Enabled | `1`, kun koko kehon seuranta on käytössä. |
+| `265` | Local Player Eye Tracking | `1`, kun peli saa pelaajan silmänseurantatietoja. |
+| `266` | Local Player Mouth Tracking | `1`, kun peli saa pelaajan suunseurantatietoja. |
+| `400` | Avatar Height | Avatarin katselupisteen (silmien) korkeus metreinä, skaalaus mukaan lukien. |
+| `401` | Avatar Upright | Pelaajan nykyinen katselukorkeus jaettuna seisten mitatulla korkeudella, välillä `0` ja `1`. Arvo pienenee pelaajan kyykistyessä, käydessä makuulle tai kallistuessa. |
 
-### Paikallisen pelaajan tila [#local-player-state]
+## Kädet ja ohjaussyötteet
 
-| Tunniste | Lähde | Kuvaus |
-|----------|-------|--------|
-| `150` | `LocalWorldDownloadPercentage` | Maailman latauksen eteneminen suhteessa koko lataukseen (`0..1`). |
-| `160` | `LocalFPS` | `1f / Time.deltaTime`. |
-| `170` | `LocalPing` | `NetworkManager.GameNetworkPing`. |
-| `180` | `LocalPlayerCount` | `NetworkPlayers.Count + 1` (mukaan lukien paikallinen pelaaja). |
-| `190` / `200` | `LocalTimeSinceFirstWorldJoin` / `LocalTimeSinceWorldJoin` | Kulunut aika sekunteina siitä, kun pelaaja liittyi istunnon ensimmäiseen tai nykyiseen maailmaan. |
-| `210` | `LocalPlayerMuted` | Tieto mikrofonin mykistyksestä, jossa huomioidaan myös mahdollinen tekstistä puheeksi -toisto. |
-| `220` | `LocalPlayerHudEnabled` | HUD-näytön asetuksen `GeneralShowHud` arvo. |
-| `230` | `LocalPlayerNameplatesEnabled` | `ShouldDisplayRemoteNameplate()`. |
-| `240` | `LocalPlayerHeight` | `playerHeight`. |
-| `250` / `251` | `LocalPlayerLeftControllerType` / `LocalPlayerRightControllerType` | Luettelotyypin `eXRControllerType` arvo. |
-| `260` | `LocalPlayerFullBodyEnabled` | `BodySystem.FullBodyActive`. |
+| Tunniste | Nimi Inspector-ikkunassa | Arvo |
+|----|----------------|-------|
+| `270`, `280` | Trigger Left Value, Trigger Right Value | Liipaisimen painalluksen voimakkuus välillä `0` ja `1`. Vasemman liipaisimen arvo on työpöytätilassa aina `0`. |
+| `290`, `300` | Grip Left Value, Grip Right Value | Tarttumispainikkeen painalluksen voimakkuus välillä `0` ja `1`. Vasemman painikkeen arvo on työpöytätilassa aina `0`. |
+| `310`, `320` | Gripped Object Left, Gripped Object Right | `1`, kun pelaaja pitää kyseisellä kädellä kiinni objektista. Työpöytätilassa oikean käden arvo kertoo, pitääkö pelaaja kiinni objektista, ja vasemman käden arvo pysyy arvossa `0`. |
+| `1000` ... `1004` | Input Car Steering, Accelerate, Brake, Handbrake, Boost | Pelaajan ajoneuvon ohjaussyötteet. |
+| `1100`, `1101` | Input Movement X, Y | Pelaajan liikesyöte sivusuunnassa (X) ja eteenpäin (Y). |
+| `1110`, `1111` | Input Look X, Y | Pelaajan katselusuuntaa ohjaavat käsittelemättömät syötteet. |
+| `1120` | Input Jump | `1`, kun hyppypainiketta pidetään painettuna. |
+| `1150`, `1151` | Input Gesture Left, Right | Kyseisen käden ele, sama arvo kuin parametreissa `GestureLeft` ja `GestureRight` (katso [Käsieleet](/avatars/hand-gestures/)). |
 
-### Liipaisin, tarttumispainike ja kädessä pidettävä objekti [#trigger-grip-grabbed-object]
+## Transform
 
-| Tunniste | Lähde | Kuvaus |
-|----------|-------|--------|
-| `270` / `280` | `TriggerLeftValue` / `TriggerRightValue` | `interactLeftValue` / `interactRightValue`. Vasemman ohjaimen arvo on käytettävissä vain VR-tilassa. |
-| `290` / `300` | `GripLeftValue` / `GripRightValue` | `gripLeftValue` / `gripRightValue`. Vasemman ohjaimen arvo on käytettävissä vain VR-tilassa. |
-| `310` / `320` | `GrippedObjectLeft` / `GrippedObjectRight` | `1`, jos pelaaja pitää kiinni objektista kyseisellä kädellä. |
+Arvot luetaan CVR Parameter Stream -komponentin oman GameObjectin Transform-komponentista.
 
-### Transform [#transform]
+| Tunniste | Nimi Inspector-ikkunassa | Arvo |
+|----|----------------|-------|
+| `500` ... `502` | Transform Global Position X, Y, Z | Sijainti maailmakoordinaatistossa. |
+| `510` ... `512` | Transform Global Rotation X, Y, Z | Euler-kulmat maailmakoordinaatistossa välillä `0` ja `360`. |
+| `513` ... `515` | Transform Global Scale X, Y, Z | Skaala maailmakoordinaatistossa (likimääräinen). |
+| `520` ... `522` | Transform Local Position X, Y, Z | Sijainti paikallisessa koordinaatistossa. |
+| `530` ... `532` | Transform Local Rotation X, Y, Z | Euler-kulmat paikallisessa koordinaatistossa välillä `0` ja `360`. |
+| `533` ... `535` | Transform Local Scale X, Y, Z | Paikallinen skaala. |
 
-Arvot luetaan sen GameObjectin Transform-komponentista, johon `target` viittaa.
+## Nestealueet
 
-| Tunniste | Lähde | Kuvaus |
-|----------|-------|--------|
-| `500` / `501` / `502` | `TransformGlobalPositionX/Y/Z` | Sijainti maailmakoordinaatistossa. |
-| `510` / `511` / `512` | `TransformGlobalRotationX/Y/Z` | Euler-kulmat maailmakoordinaatistossa. |
-| `520` / `521` / `522` | `TransformLocalPositionX/Y/Z` | Sijainti paikallisessa koordinaatistossa. |
-| `530` / `531` / `532` | `TransformLocalRotationX/Y/Z` | Euler-kulmat paikallisessa koordinaatistossa. |
+Avatarissa arvot luetaan avatarin käyttäjästä. Propissa ne luetaan parametrivirran GameObjectissa tai ylempänä samassa objektihierarkiassa olevasta [Physics Influencer](/cck/components/physics-influencer) -komponentista.
 
-### Nestealue [#fluid-volume]
+| Tunniste | Nimi Inspector-ikkunassa | Arvo |
+|----|----------------|-------|
+| `600` | Fluid Volume Submerged | `1`, kun pelaaja on hartioita myöten nesteessä (avatar) tai kun prop on nesteessä. |
+| `601` | Fluid Volume Depth | Pelaajan tai propin syvyys nesteessä. |
+| `602` | Fluid Volume Time Since Entered | Nestealueelle saapumisesta kuluneet sekunnit. |
+| `603` | Fluid Volume Time Since Exit | Nestealueelta poistumisesta kuluneet sekunnit. |
 
-Jos viittaus on tyyppiä `Avatar`, tiedot luetaan `BetterBetterCharacterController`-komponentista. Tyypillä `Spawnable` lähteenä on viittaukseen sidottu `FluidInfluencer`-komponentti.
+## Instanssi ja valikot
 
-| Tunniste | Lähde | Kuvaus |
-|----------|-------|--------|
-| `600` | `FluidVolumeSubmerged` | `1`, kun avatar on hartioita myöten nesteessä tai viitattu FluidInfluencer on nesteessä. |
-| `601` | `FluidVolumeDepth` | `GetImmersionDepth()` / `GetDepth()`. |
-| `602` | `FluidVolumeTimeSinceEntered` | Nestealueelle saapumisesta kulunut aika sekunteina. |
-| `603` | `FluidVolumeTimeSinceExit` | Nestealueelta poistumisesta kulunut aika sekunteina. |
+| Tunniste | Nimi Inspector-ikkunassa | Arvo |
+|----|----------------|-------|
+| `1400` | Current Instance Type | Instanssin yksityisyystyyppi numerona. Vaihtoehdot on lueteltu komponentin sivulla. |
+| `1401` | Is Private Instance | `1` yksityisessä instanssissa. |
+| `1402` | Is Public Instance | `1`, kun instanssi ei ole yksityinen. |
+| `1403` | Is Group Instance | `1` ryhmäinstanssissa. |
+| `3000` | Is Any Menu Open | `1`, kun jokin pelin valikko on auki. |
+| `3001` | Is Main Menu Open | `1`, kun Main Menu on auki. |
+| `3002` | Is Quick Menu Open | `1`, kun Quick Menu on auki. |
+| `10000` | ChatBox Is Typing | `1`, kun pelaajan kirjoittamisen ilmaisin näkyy. |
 
-### Ohjaussyötteet [#input]
+## Fysiikka, ajoneuvot, taistelu ja navigointi
 
-| Tunniste | Lähde | Kuvaus |
-|----------|-------|--------|
-| `1000` / `1001` / `1002` / `1003` / `1004` | `InputCarSteering` / `Accelerate` / `Brake` / `Handbrake` / `Boost` | Ajoneuvon ohjaussyötteet. |
-| `1100` / `1101` | `InputMovementX` / `InputMovementY` | Liikesyötteen käsittelemättömät arvot `movementVector.x` / `.z`. |
-| `1110` / `1111` | `InputLookX` / `InputLookY` | Katselusuuntaa ohjaavien akselien käsittelemättömät arvot. |
-| `1120` | `InputJump` | `1` niin kauan kuin hyppypainiketta pidetään painettuna. |
+Kukin näistä lähteistä lukee tietoja parametrivirran GameObjectissa tai ylempänä samassa objektihierarkiassa olevasta komponentista. Ilman tarvittavaa komponenttia arvo pysyy arvossa `0`.
 
-### Instanssi [#instance]
+| Tunniste | Nimi Inspector-ikkunassa | Tietolähde | Arvo |
+|----|----------------|-------|-------|
+| `1600` | Rigidbody/Speed | `Rigidbody` | Nopeus metreinä sekunnissa. |
+| `1601` ... `1603` | Rigidbody/Velocity X, Y, Z | `Rigidbody` | Nopeusvektori maailmakoordinaatistossa. |
+| `1604` ... `1606` | Rigidbody/Local Velocity X, Y, Z | `Rigidbody` | Nopeusvektori Rigidbody-komponentin paikallisessa koordinaatistossa. |
+| `1610` | Rigidbody/Acceleration | `Rigidbody` | Nopeusvektorin muutoksen suuruus sekunnissa. |
+| `1611` ... `1613` | Rigidbody/Acceleration X, Y, Z | `Rigidbody` | Kiihtyvyys maailmakoordinaatistossa. |
+| `1614` ... `1616` | Rigidbody/Local Acceleration X, Y, Z | `Rigidbody` | Kiihtyvyys paikallisessa koordinaatistossa. |
+| `1700` | WheelHubController/Current Speed | [CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller) | Nopeus eteenpäin. |
+| `1701` | WheelHubController/Speed Factor | CVR Wheel Hub Controller | Nopeuskerroin. |
+| `1710` | WheelHubController/Is Grounded | CVR Wheel Hub Controller | `1`, kun vähintään yksi pyörä koskettaa maata. |
+| `1720` | WheelController/Is Grounded | [CVR Wheel Controller](/cck/components/cvr-wheel-controller) | `1`, kun kyseinen pyörä koskettaa maata. |
+| `1721` | WheelController/RPM | CVR Wheel Controller | Kyseisen pyörän pyörimisnopeus kierroksina minuutissa. |
+| `1800` ... `1802` | Current Health, Current Armor, Current Shield | Avatarilla maailman [Combat System](/cck/components/combat-system), propilla [Object Health](/cck/components/object-health) | Terveyden, panssarin tai suojakilven nykyinen määrä. |
+| `1900` | NavMeshAgent/Speed | `NavMeshAgent` | Nopeus. |
+| `1901` | NavMeshAgent/Remaining Distance | `NavMeshAgent` | Reitillä jäljellä oleva matka. |
+| `1902` | NavMeshAgent/Has Path | `NavMeshAgent` | `1`, kun agentilla on reitti. |
+| `1903` | NavMeshAgent/On OffMeshLink | `NavMeshAgent` | `1`, kun agentti on Off-Mesh Linkillä. |
+| `1904` | NavMeshAgent/OffMeshLink Type | `NavMeshAgent` | Nykyisen linkin tyyppi, kun linkki on aktiivinen. |
+| `2000` | Leg/Is on ground | [CVR Leg](/cck/components/cvr-leg) | `1`, kun kyseinen jalka koskettaa maata. |
 
-| Tunniste | Lähde | Kuvaus |
-|----------|-------|--------|
-| `1400` | `CurrentInstanceType` | Luettelotyypin `InstancePrivacyType` arvo. |
-| `1401` | `IsPrivateInstance` | `1`, jos instanssi on yksityinen. |
-| `1402` | `IsPublicInstance` | `1`, jos instanssi ei ole yksityinen. |
-| `1403` | `IsGroupInstance` | `1` ryhmäinstanssissa. |
+## Omistaja, siemenluvut ja pelaajavärit
 
-### Rigidbody [#rigidbody]
+Nämä lähteet toimivat avatareissa ja propeissa. Maailmassa arvoksi jää `0`. Omistaja on avatarin käyttäjä tai propin maailmaan tuonut pelaaja.
 
-Arvot luetaan `stream.rigidBody`-kenttään sidotusta Rigidbody-komponentista.
+| Tunniste | Nimi Inspector-ikkunassa | Arvo |
+|----|----------------|-------|
+| `90000` | Seed Owner | Omistajan käyttäjätunnisteen CRC32, sama luku kaikissa peliasiakkaissa. |
+| `90001` | Seed Instance | Propin instanssitunnisteen CRC32. Vain propeissa. |
+| `90010` | Is Owner | `1` paikallisen pelaajan maailmaan tuomissa propeissa, `0` muiden pelaajien propeissa. Avatarilla arvo on aina `1`, koska parametrivirta toimii vain avatarin käyttäjän kopiossa. |
+| `90100` ... `90102` | Owner Primary Color R, G, B | Omistajan ensisijainen pelaajaväri, kanavakohtainen arvo välillä `0` ja `1`. |
+| `90103` ... `90105` | Owner Secondary Color R, G, B | Omistajan toissijainen väri. |
+| `90106` ... `90108` | Owner Emission Color R, G, B | Omistajan emissioväri. Ensisijaista väriä käytetään, jos omistaja on valinnut sen emissiovärikseen, muulloin käytetään toissijaista väriä. |
 
-| Tunniste | Lähde | Kuvaus |
-|----------|-------|--------|
-| `1600` | `RigidBodySpeed` | `velocity.magnitude`. |
-| `1601` / `1602` / `1603` | `RigidBodyVelocityX/Y/Z` | Nopeusvektorin komponentit maailmakoordinaatistossa. |
-| `1604` / `1605` / `1606` | `RigidBodyLocalVelocityX/Y/Z` | Nopeus paikallisessa koordinaatistossa (`InverseTransformDirection`). |
-| `1610` | `RigidBodyAcceleration` | `deltaVelocity.magnitude`. |
-| `1611` / `1612` / `1613` | `RigidBodyAccelerationX/Y/Z` | Kiihtyvyysvektorin komponentit maailmakoordinaatistossa. |
-| `1614` / `1615` / `1616` | `RigidBodyLocalAccelerationX/Y/Z` | Kiihtyvyys paikallisessa koordinaatistossa. |
+CRC32 on kokonaisluku, jonka arvo on enintään noin 4,3 miljardia. Liukuluku pystyy esittämään kokonaisluvut tarkasti vain noin 16,7 miljoonaan asti, ja puolet CRC32-arvoista ei mahdu lainkaan Int-parametriin. Käytä siksi siemenlukujen kanssa alla kuvattua `Mod`-käsittelytapaa, joka laskee kokonaisluvuilla. Seed Owner yhdessä `Mod`-käsittelytavan ja vakioarvon `4` kanssa antaa kullekin pelaajalle pysyvän arvon väliltä `0` ja `3`. Jos omistaja ei ole instanssissa, lähteet palauttavat ChilloutVR:n oletusvärit.
 
-### Pyöränohjaimet [#wheel-controllers]
+## Käsittelytavat
 
-| Tunniste | Lähde | Kuvaus |
-|----------|-------|--------|
-| `1700` | `WheelHubControllerForwardSpeed` | `GetForwardSpeed()`. |
-| `1701` | `WheelHubControllerSpeedFactor` | `GetSpeedFactor()`. |
-| `1710` | `WheelHubControllerGrounded` | `1`, kun yksikin pyörä koskettaa maata. |
-| `1720` | `WheelControllerGrounded` | Tieto kyseisen pyörän maakosketuksesta. |
-| `1721` | `WheelControllerRPM` | Kyseisen pyörän pyörimisnopeus kierroksina minuutissa. |
+Kukin merkintä yhdistää tietolähteen arvon vakioarvoon (Static Value) tai kohteen nykyiseen arvoon ennen kirjoitusta.
 
-### Terveys, panssari ja suojakilpi [#combat]
+| Tunniste | Käsittelytapa | Tulos |
+|----|------|--------|
+| `0` | Override | `value` |
+| `10` | AddToCurrent | `current + value` |
+| `21` | AddToStatic | `static + value` |
+| `30` | SubtractFromCurrent | `current - value` |
+| `41` | SubtractFromStatic | `static - value` |
+| `50` | SubtractWithCurrent | `value - current` |
+| `61` | SubtractWithStatic | `value - static` |
+| `70` | MultiplyWithCurrent | `value * current` |
+| `81` | MultiplyWithStatic | `value * static` |
+| `91`, `101`, `111`, `121`, `131` | CompareLessThen, CompareLessThenEquals, CompareEquals, CompareMoreThenEquals, CompareMoreThen | `1`, kun `value` on käsittelytavan mukaan pienempi, enintään yhtä suuri, yhtä suuri, vähintään yhtä suuri tai suurempi kuin `static`, muulloin `0` |
+| `141` | Mod | `value % static`, jossa käytetään luvun `static` itseisarvoa, kuitenkin vähintään arvoa `0.0001`. Seed Owner- ja Seed Instance -lähteillä lasketaan kokonaislukujen jakojäännös luvun `static` itseisarvolla, josta on poistettu murto-osa ja jonka arvo on vähintään `1`. |
+| `151` | Pow | `value` potenssiin `static` |
 
-| Tunniste | Lähde | Kuvaus |
-|----------|-------|--------|
-| `1800` | `CurrentHealth` | Avatarilla `CombatSystem.currentHealth`, propilla `objectHealth.currentHealth`. |
-| `1801` | `CurrentArmor` | Panssarin määrä luetaan samoista komponenteista kuin terveys. |
-| `1802` | `CurrentShield` | Suojakilven määrä luetaan samoista komponenteista kuin terveys. |
-
-### NavMesh Agent [#navmesh-agent]
-
-| Tunniste | Lähde | Kuvaus |
-|----------|-------|--------|
-| `1900` | `NavMeshAgentSpeed` | `velocity.magnitude`. |
-| `1901` | `NavMeshAgentRemainingDistance` | `remainingDistance`. |
-| `1902` | `NavMeshAgentHasPath` | `1`, jos `hasPath` on tosi. |
-| `1903` | `NavMeshAgentOnOffMeshLink` | `1`, kun agentti on Off-Mesh Linkillä. |
-| `1904` | `NavMeshAgentOffMeshLinkType` | Aktiivisen linkin tyyppi, jos linkki on kelvollinen. |
-
-### Muut lähteet [#misc]
-
-| Tunniste | Lähde | Kuvaus |
-|----------|-------|--------|
-| `2000` | `LegIsOnGround` | `CVRLeg.IsFootOnGround()` kertoo, onko kyseinen jalka maassa. |
-| `3000` | `IsAnyMenuOpen` | `ViewManager.IsAnyMenuOpen`. |
-| `3001` | `IsMainMenuOpen` | `ViewManager.IsViewShown`. |
-| `3002` | `IsQuickMenuOpen` | `CVR_MenuManager.IsViewShown`. |
-| `10000` | `ChatBoxIsTyping` | `LocalPlayerBubble.IsTypingIndicatorActive`. |
-
-### Pysyvät siemenluvut ja omistajuus [#stable-seeds--ownership]
-
-| Tunniste | Lähde | Kuvaus |
-|----------|-------|--------|
-| `90000` | `SeedOwner` | Omistajan käyttäjätunnisteen CRC32. Tunniste on toisen pelaajan avatarilla `PlayerDescriptor.ownerId`, paikallisen pelaajan avatarilla paikallinen `ownerId` ja propilla sen `ownerId`. Arvo tallennetaan muuttujaan `intValue`, jotta `Mod` käsittelee siemenluvun kokonaislukuna. |
-| `90001` | `SeedInstance` | Propin `instanceId`-tunnisteen CRC32. Käytettävissä vain propeissa. |
-| `90010` | `IsOwner` | `1`, jos paikallinen pelaaja omistaa kyseisen avatarin tai propin. |
-
-### Omistajan pelaajavärit [#owner-player-colors]
-
-Nämä yhdeksän lähdettä lukevat omistajan pelaajavärien kanava-arvot väliltä `0` ja `1`. Avatarin omistaja tunnistetaan kentästä `PlayerDescriptor.ownerId` tai sen puuttuessa paikallisesta `ownerId`-kentästä. Propin omistaja tunnistetaan propin `ownerId`-kentästä. Kun viittaus on tyyppiä `World`, arvoiksi jää `0`. Jos omistaja ei ole instanssissa, lähteet palauttavat ChilloutVR:n oletusvärit.
-
-| Tunniste | Lähde | Kuvaus |
-|----|--------|-------------|
-| `90100` ... `90102` | `OwnerPrimaryColorR`, `G`, `B` | Ensisijaisen värin kanavat. |
-| `90103` ... `90105` | `OwnerSecondaryColorR`, `G`, `B` | Toissijaisen värin kanavat. |
-| `90106` ... `90108` | `OwnerEmissionColorR`, `G`, `B` | Emissiovärin kanavat. Jos omistaja on valinnut emissioväriksi ensisijaisen värinsä, käytetään sitä. Muulloin käytetään toissijaista väriä. |
-
-## Käsittelytavat [#application-modes]
-
-| Tunniste | Tapa | Vaikutus |
-|----------|------|----------|
-| `0` | `Override` | `output = value` |
-| `10` | `AddToCurrent` | `output = currentTargetValue + value` |
-| `21` | `AddToStatic` | `output = staticValue + value` |
-| `30` | `SubtractFromCurrent` | `output = currentTargetValue - value` |
-| `41` | `SubtractFromStatic` | `output = staticValue - value` |
-| `50` | `SubtractWithCurrent` | `output = value - currentTargetValue` |
-| `61` | `SubtractWithStatic` | `output = value - staticValue` |
-| `70` | `MultiplyWithCurrent` | `output = value * currentTargetValue` |
-| `81` | `MultiplyWithStatic` | `output = value * staticValue` |
-| `91` / `101` / `111` / `121` / `131` | `CompareLessThen` / `CompareLessThenEquals` / `CompareEquals` / `CompareMoreThenEquals` / `CompareMoreThen` | `output = (value <op> staticValue) ? 1 : 0` |
-| `141` | `Mod` | `output = value % max(abs(staticValue), 0.0001)` (siemenluvuille laskenta kokonaisluvuilla) |
-| `151` | `Pow` | `output = pow(value, staticValue)` |
-| `200` | `Clamp` | `output = clamp(value, staticValue, staticValue2)` |
-| `201` | `Remap` | `output = remap(value, 0, 1, staticValue, staticValue2)` |
-| `202` | `ClampRemap` | Rajaa ensin arvon ja muuntaa sen sitten toiselle arvovälille. Laskentaan käytetään kaikkia neljää `staticValue*`-operandia. |
+CCK näyttää Static Value -kentän vain käsittelytavoilla, joiden tunnisteen viimeinen numero on `1`. Neljä `Current`-käsittelytapaa lukevat kohteen nykyisen arvon jokaisella päivityksellä. Avatar Animator lukee avatarin oman parametrin (totuusarvon numerona `1` tai `0`), `Animator` nimetyn parametrin liukulukuarvon, Variable Buffer puskurin arvon ja mukautettu liukulukukenttä synkronoidun arvon. Ennen buildia 27541677 (2026-12-20) `Animator`-kohteilta luettiin aina `0`, ja SubtractWithCurrent luki arvon `0` kaikilla kohdetyypeillä.

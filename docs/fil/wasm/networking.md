@@ -1,18 +1,16 @@
 ---
 title: Networking
-description: Pagpapadala ng mga mensahe bilang mga byte mula sa mga CVR WASM script patungo sa ibang manlalaro, kasama ang pagbuo ng mga batch, paggamit ng budget at mga dahilan ng pagtatapon ng mensahe.
+description: Pagpapalitan ng mga mensahe bilang mga byte sa pagitan ng mga kopya ng script ng world, prop o avatar sa client ng bawat manlalaro, kasama ang pagpili ng tatanggap, reliable at unreliable na pagpapadala, mga limitasyon sa laki at rate, pagpili ng may awtoridad, mga manlalarong sumali kalaunan at pagsusuri ng natanggap na data.
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
-sourceHash: "9178d37f6309"
+sourceHash: "435f8db0950c"
 ---
 
-Sa `Networking.SendMessage`, nakapagpapadala ang isang script ng mensahe sa mga kopya nito sa ibang client. Inilalagay ng function sa queue ang mga byte ng payload para sa lahat ng ibang manlalaro o para sa mga manlalarong nasa listahan ng mga network ID. Kada network tick, binubuo ng CVR ang mga mensahe sa network para sa mga mod mula sa laman ng queue ng bawat VM. Bawat VM ay may tuloy-tuloy na rate na 8 KB/s, hanggang 32 KB kada burst at hanggang 256 KB sa queue. Kailangang mas maliit sa 8113 byte ang bawat mensahe.
+Sariling kopya ng script ang pinapatakbo ng bawat manlalaro sa instance, at hindi awtomatikong nagsi-sync ang mga pagbabagong ginagawa ng script. Sa `Networking.SendMessage`, nakapagpapadala ang isang kopya ng mga byte sa kaparehong script sa client ng ibang manlalaro. Sa `Networking.OnReceiveMessage` naman natatanggap ang ipinadala ng ibang kopya. Ang creator ang magpapasya kung ano ang ipapadala, kung sino ang may-ari ng bawat bahagi ng state at kung paano makukuha ng manlalarong sumali kalaunan ang kasalukuyang state. Pareho ang paraan sa mga world, prop at avatar at walang kailangang pahintulot, ngunit may problema sa mga avatar na ipinaliliwanag sa [Mga script ng avatar](#avatar-scripts).
 
-Dahil nasa dalawang linker ang API, magagamit ito ng mga script sa world, prop at avatar. Gayunman, sa kasalukuyang build ng laro, hindi nakararating sa ibang kopya ng avatar ang mga mensaheng ipinapadala ng kopyang nasa client ng gumagamit nito (tingnan ang [Pagbuo at pagpapadala ng mga batch](#batching-and-flushing)).
+## API
 
-## API ng guest [#guest-api]
-
-Nasa `WasmScripting.Networking` ang API ng guest. Makikita sa ibaba ang mga deklarasyon sa `WasmScripting.Networking`.
+Sa laro, mga static na member ng `CVR.Networking` ang mga member na ito, at ang `SendType` ay nasa namespace na `CVR` din. Nasa `WasmScripting` naman ang dalawa sa kopya ng API sa CCK na ginagamit ng Unity sa pag-compile ng mga script. Kaya ilagay ang `using CVR;` at `using WasmScripting;` sa simula ng script na gumagamit ng networking at huwag isama ang buong pangalan ng alinmang namespace sa pagtukoy sa mga type nito.
 
 ```csharp
 public delegate void OnReceiveMessageEvent(Player sender, Span<byte> message);
@@ -25,102 +23,115 @@ public static void SendMessage(Span<byte> message, short[] playerIds = null,
 
 public static bool WillMessageBeDropped(int messageSize);
 public static float NetworkCloggedPercentage();
-public static Player GetInstanceOwner();
 public static int Ping { get; }
 public static long GetServerStartTime();
 public static long GetServerUptime();
-```
+public static Player GetInstanceOwner();
 
-Karaniwang ginagamit ang [BufferReader at BufferWriter](api/buffer-reader-writer.md) sa pagbuo ng mga payload.
-
-## Mga import ng host [#host-imports]
-
-Nasa module na `CVR` ang lahat ng import mula sa `NetworkingBindings`, at wala sa mga ito ang tumatawag sa `CheckAccess`.
-
-| Import | Signature | Tala |
-| --- | --- | --- |
-| `Networking_fn_SendMessage_1` | `(msgPtr, msgLen, idsPtr, idsLen, sendType)` | Array ng mga network ID ang `ids`, at `short` ang type ng bawat ID. Kapag 0 ang haba ng array, ibino-broadcast ang mensahe. |
-| `Networking_fn_WillMessageBeDropped_1` | `(size) -> i32` | Tingnan ang [Mga limitasyon sa laki ng mensahe at queue](#size-budget). |
-| `Networking_fn_NetworkCloggedPercentage_1` | `() -> f32` | `bytesSent / 32768` |
-| `Networking_fn_GetInstanceOwner_1` | `() -> i64` | Sa build na ito, `0` ang raw na handle na ibinabalik ng placeholder, kaya walang aktuwal na manlalarong tinutukoy ang `Player` wrapper na natatanggap ng guest. Tingnan sa [Mga paraan ng pagtatalaga ng awtoridad](#authority-patterns) kung ano ang magagamit bilang kapalit. |
-| `Networking_get_Ping_1` | `() -> i32` | Ping ng koneksiyon sa server ng laro, sa ms. |
-| `Networking_fn_GetServerStartTime_1` | `() -> i64` | 0 ang ibinabalik sa build na ito. |
-| `Networking_fn_GetServerUptime_1` | `() -> i64` | Ibinabawas ang oras ng pagsisimula sa kasalukuyang Unix time sa ms. Sa build na ito, kasalukuyang oras lamang ang resulta. |
-
-Ang guest module mismo ang humahawak sa flag na `loopback`, kaya hindi ito umaabot sa host.
-
-## Mga mode ng pagpapadala [#delivery-modes]
-
-Nakatakda sa enum na `SendType` ang mga mode ng pagpapadala.
-
-```csharp
 public enum SendType { Unreliable, UnreliableSequenced, Reliable }
 ```
 
-Sa host, dalawang uri lamang ang kinikilala. Reliable ang pagpapadala kapag `Reliable` ang mode, samantalang parehong unreliable ang pagpapadala sa dalawa pang mode. Gamitin ang `Reliable` sa mga indibidwal na event gaya ng pagtatapos ng lap o pagpindot ng button, at ang `Unreliable` sa mga madalas na update na pinakabagong value lamang ang kailangan. Kung mahalaga ang pagkakasunod-sunod ng data na ipinadadala sa unreliable na mode, magdagdag ng sequence number sa script.
+| Member | Gamit |
+| --- | --- |
+| `SendMessage` | Inilalagay sa queue ang mga byte na ipapadala sa ibang kopya. Sa overload na may `BufferWriter`, ipinapadala ang naisulat nang data. Walang ibinabalik na value at hindi naglalabas ng exception kapag itinatapon ang mensahe. |
+| `OnReceiveMessage` | Tinatawag nang isang beses sa bawat mensaheng dumarating, kasama ang manlalarong nagpadala nito. |
+| `WillMessageBeDropped(size)` | `true` kapag masyadong malaki ang mensaheng may `size` na byte o kung magpapalampas ito sa kasalukuyang kapasidad ng queue. |
+| `NetworkCloggedPercentage()` | Bahagi ng nagamit na budget para sa burst, mula 0 hanggang 1. |
+| `Ping` | Ping ng lokal na client sa server ng laro, sa millisecond. |
+| `GetServerStartTime()` | Nagbabalik ng 0 sa kasalukuyang build ng laro. |
+| `GetServerUptime()` | Nagbabalik ng kasalukuyang Unix time sa millisecond, batay sa sariling orasan ng bawat manlalaro sa kasalukuyang build ng laro. Kaya walang iisang orasang sinusunod ang lahat ng client. |
+| `GetInstanceOwner()` | Placeholder sa kasalukuyang build ng laro. Nagbabalik ito ng object na hindi tumutukoy sa aktuwal na manlalaro. Tingnan ang [Mga paraan ng pagtatalaga ng awtoridad](#authority-patterns). |
 
-## Pagpapadala [#sending]
+Gamitin ang [BufferWriter at BufferReader](api/buffer-reader-writer.md) sa pagbuo at pagbabasa ng mga payload. Ang `BufferWriter.Position` ang bilang ng naisulat na byte. Ang `Length` naman ang laki ng buffer na ginagamit nito, na karaniwang mas malaki, kaya gamitin ang `Position` upang sukatin ang mensahe.
 
-Sa apat na sitwasyon, itinatapon ng `WasmNetworkManager.SendMessage` ang mensahe nang walang abiso. Nangyayari ito kapag hindi makapagpadala ang client sa sandaling iyon (false ang `TempNetworkManager.CanSendMessage()`), kapag higit sa 8128 byte ang payload kasama ang 15 byte para sa mga header, kapag lalampas sa 262144 byte ang queue ng VM kung idaragdag ang mensahe, o kapag walang ID ng kilalang remote na manlalaro sa ibinigay na listahan ng mga tatanggap.
+## Pagpapadala at pagtanggap
 
-Inaalis sa listahan ng mga tatanggap ang ID ng client na nagpapadala. Kung mahigit 28 manlalaro ang nasa listahan, hinahati ang listahan at naglalagay sa queue ng isang kopya ng mensahe para sa bawat bahagi.
-
-## Pagbuo at pagpapadala ng mga batch [#batching-and-flushing]
-
-Tumatakbo ang `FlushMessages` sa phase na `Initialization` ng player loop ng Unity at sumusunod sa prosesong ito para sa bawat VM.
-
-1. Binabawasan ang bilang sa counter ng mga naipadalang byte sa rate na 8192 byte bawat segundo.
-2. Naghihintay hanggang sa oras ng susunod na flush, `1 / MetaPort.SystemTickRate` segundo matapos ang huling flush.
-3. Inaalis ang lahat ng laman ng queue kung hindi makapagpadala ang client.
-4. Pinagsasama sa isang batch ang magkakasunod na mensahe sa queue kung pareho ang uri ng pagpapadala at ang mga tatanggap, hanggang sa limitasyong 8128 byte (11 byte para sa header ng batch at 4 na byte bawat mensahe).
-5. Ipinagpapaliban ang batch at humihinto sa tick na iyon kung lalampas sa 32768 byte ang kabuuang bilang sa counter kapag isinama ang batch.
-
-Kasama sa bawat batch ang `NetworkId` ng VM, kaya sa VM na may katugmang ID lamang ito inihahatid sa ibang client. Hash ng pangalan ng root object ng content ang ID (`ABI_RC.Systems.WasmScripting.WasmScriptingBridge` sa `Assembly-CSharp.dll`). Iisa ang pangalan ng root ng isang world o prop sa lahat ng client, kaya tugma ang ID ng mga kopya nito.
-
-Maaaring makalito ang mga nawawalang mensahe ng avatar sa kasalukuyang build ng laro, dahil may mga kopyang magkaiba ang ID. Ang player object na parent ng avatar ang nagsisilbing root nito. Sa ibang client, user ID ng gumagamit ng avatar ang pangalan ng player object, samantalang `_PLAYERLOCAL` ang pangalan nito sa client ng mismong gumagamit. Sa client na iyon, nagbago na ang tag ng player object mula `Player` tungong `LocalPlayer` bago pa mag-load ang avatar, kaya hindi nadaraanan ang branch ng code na gumagamit ng user ID. Dahil dito, iba ang ID ng kopyang nasa client ng gumagamit sa ID ng lahat ng ibang kopya.
-
-Itinatapon ng ibang client ang mga mensaheng galing sa kopya ng gumagamit ng avatar, o kaya ay napupunta ang mga mensahe sa script ng sariling avatar ng tatanggap, kung mayroon nito. Hindi rin nakararating ang mga mensaheng para sa kopyang nasa client ng gumagamit. Magkatugma naman ang ID ng dalawang kopya sa mga client ng mga manlalarong nakakakita sa avatar, kaya nakapagpapalitan ang mga ito ng mensahe. Kung kailangan ng networking sa logic ng avatar, ilagay ang logic sa isang prop na nakakabit sa avatar, gaya sa halimbawang [Avatar: Pag-toggle ng mga accessory](/wasm/examples/avatar/accessory-toggle/).
-
-## Pagtanggap [#receiving]
-
-Sa tumatanggap na client, hinahanap ng laro ang VM batay sa `NetworkId` at tinutukoy kung aling `Player` ang nagpadala. Pagkatapos, tinatawag nito nang isang beses bawat mensahe ang guest export na `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)`, na nagti-trigger ng `Networking.OnReceiveMessage` sa guest.
+Mag-subscribe sa `Start`, mag-unsubscribe sa `OnDestroy` at magsimula sa isang tag byte sa bawat mensahe upang malaman ng tatanggap kung anong data ang kasunod:
 
 ```csharp
-void Start()
+const byte MsgScore = 1;
+
+void Start()  { Networking.OnReceiveMessage += OnMessage; }
+void OnDestroy() { Networking.OnReceiveMessage -= OnMessage; }
+
+void SendScore(int score)
 {
-    Networking.OnReceiveMessage += (sender, message) => {
-        var reader = new BufferReader(message);
-        reader.Read(out int score);
-    };
+    using var w = new BufferWriter(8);
+    w.Write(MsgScore);
+    w.Write(score);
+    Networking.SendMessage(w, null, SendType.Reliable);
+}
+
+void OnMessage(Player sender, Span<byte> message)
+{
+    var r = new BufferReader(message);
+    if (r.Remaining < 5) return;
+    r.Read(out byte tag);
+    if (tag != MsgScore) return;
+    r.Read(out int score);
+    Debug.Log("[Score] " + sender.GetUsername() + " sent " + score);
 }
 ```
 
-Hindi pinoproseso ng tumatanggap na client ang mga mensaheng galing sa manlalarong hindi pa nito kilala.
+Iisang channel ang `OnReceiveMessage` para sa buong content. Natatanggap ng bawat behaviour na naka-subscribe sa isang world ang lahat ng mensaheng dumarating sa world, kaya mahalaga ring gumamit ng tag byte. May sariling channel ang prop o avatar na hiwalay sa channel ng world.
 
-## Mga limitasyon sa laki ng mensahe at queue [#size-budget]
+Magagamit lamang ang span na `message` habang tumatakbo ang handler, dahil nire-release ang memory nito kapag bumalik ang handler. Basahin agad ang kailangang data o magpanatili ng kopya gamit ang `message.ToArray()`. Kung naglabas ng exception ang handler, sinasalo ito at isinusulat sa log, at nilalaktawan ang iba pang handler para sa mensaheng iyon. Itinatapon ang mensahe bago makarating sa script kung hindi pa kilala ng tumatanggap na client ang manlalarong nagpadala nito.
 
-Nakatakda sa mga constant ng `WasmNetworkManager` ang mga limitasyon.
+## Mga tatanggap ng mensahe
 
-| Constant | Value | Kahulugan |
+Napupunta ang mensahe sa parehong content sa ibang client sa instance. Sa world, sa script ng world ito napupunta, at sa prop, sa mga kopya ng partikular na prop na na-spawn. Magkahiwalay na instance ang dalawang prop na na-spawn mula sa iisang prop at hindi nakatatanggap ng mensahe mula sa isa't isa.
+
+| `playerIds` | Mga tatanggap |
+| --- | --- |
+| `null` o array na walang laman | Lahat ng ibang manlalaro sa instance na may naka-load na content at nagpapatakbo ng script nito. |
+| Mga network ID mula sa `Player.GetNetworkId()` | Ang mga manlalarong iyon lamang. Inaalis muna ang sariling ID ng nagpadala at ang mga ID ng manlalarong wala sa instance. Kung walang matitirang ID, itinatapon ang mensahe. Kapag mahigit 28 ID, nagpapadala ng ilang kopya ng mensahe at bawat kopya ay ibinabawas sa budget. |
+
+Kapag inalis ng content filter na Scripts ang script ng avatar o prop sa isang client, walang kopya ng script na maaaring tumanggap ng mensahe roon kaya wala itong matatanggap (tingnan ang [Mga client na nagpapatakbo ng code](runtime-lifecycle.md#who-runs-your-code)). Gawin ang prop o avatar upang maayos pa rin ang hitsura at paggana nito kahit walang script.
+
+Hindi natatanggap ng kopya sa client ng nagpadala ng script ang mensahe maliban kung ipinasa ang `loopback: true`. Agad na tinatawag ng loopback ang handler sa loob mismo ng `SendMessage`, gamit ang `LocalPlayer.PlayerObject` bilang nagpadala. Ginagawa ito kahit itapon ang mensahe para sa lahat ng ibang manlalaro.
+
+## Reliable at unreliable na pagpapadala
+
+| `SendType` | Paraan ng pagpapadala sa kasalukuyang build ng laro |
+| --- | --- |
+| `Reliable` | Reliable na pagpapadala ng laro. Gamitin ito sa mga event at state na kailangang makarating, gaya ng pagpindot sa button, resulta ng round at state para sa bagong sumali. |
+| `Unreliable` | Unreliable na pagpapadala, kung saan maaaring mawala ang mensahe. Gamitin ito sa madalas na update kung saan pinapalitan ng susunod na update ang nauna, gaya ng posisyong ipinapadala nang ilang beses bawat segundo. |
+| `UnreliableSequenced` | Eksaktong kapareho ng pagpapadala sa `Unreliable`. Walang awtomatikong pagsasaayos ng pagkakasunod-sunod. |
+
+Kung mahalaga ang pagkakasunod-sunod ng data sa unreliable na pagpapadala, maglagay ng counter sa bawat mensahe at balewalain ang anumang mas luma sa natanggap nang data.
+
+## Mga limitasyon sa laki at rate
+
+May sariling budget ang bawat naka-load na kopya ng content, ang world, bawat prop na na-spawn at bawat avatar.
+
+| Limitasyon | Value | Epekto ng paglampas sa limitasyon |
 | --- | --- | --- |
-| `MaxBytesPerSecond` | 8192 | Tuloy-tuloy na rate ng pagpapadala bawat VM |
-| `MaxBytesSendSpike` | 32768 | Pinakamataas na bilang sa counter ng mga naipadalang byte kapag may burst |
-| `MaxBytesQueued` | 262144 | Pinakamaraming byte sa queue ng bawat VM |
-| `MaxBatchBytes` | 8128 | Pinakamalaking batch, na may hanggang 8113 byte para sa isang payload |
+| Laki ng mensahe | 8113 byte ng payload | Itinatapon ang mensahe sa pagtawag sa `SendMessage`, nang walang error o linya sa log. |
+| Tuloy-tuloy na rate | 8 KB bawat segundo | Naghihintay sa queue ang mga mensahe hanggang magkaroon muli ng puwang. |
+| Burst | 32 KB | Ganoon din, pansamantalang humihinto ang pagpapadala hanggang madagdagan ang natitirang budget. |
+| Queue | 256 KB | Itinatapon ang mga bagong mensahe sa pagtawag sa `SendMessage`, nang walang abiso. |
 
-True ang ibinabalik ng `WillMessageBeDropped(size)` kung lalampas sa limitasyon ang queue o kung `size + 15 > 8128`. Hindi sinusuri ng function na ito ang counter para sa burst. Para masubaybayan ang counter, tingnan ang `NetworkCloggedPercentage()` at bawasan ang pagpapadala habang mataas ang value. Maaaring lumampas sa 1 ang value dahil hindi ito nililimitahan sa 1.
+Nananatili ang pagkakasunod-sunod ng mga mensaheng naghihintay, kaya naaantala rin ang reliable na event na nakapila sa likod ng maraming update. Masusuri nang maaga ang una at huling hanay ng mga limitasyon gamit ang `WillMessageBeDropped(size)`, ngunit hindi nito sinusuri ang burst. Para rito, subaybayan ang `NetworkCloggedPercentage()` at laktawan ang mga update na hindi kailangan habang mataas ang value. Inaalis din ang laman ng queue kapag nag-disconnect ang client o na-unload ang content.
 
-Panatilihing maliit ang mga mensaheng madalas ipadala at gumamit ng unreliable na mode para sa mga ito. Kung lampas sa humigit-kumulang 8 KB ang mensahe, hatiin ito sa mga bahaging may tag upang mapagdugtong muli ng tatanggap. Laktawan ang mga update na hindi kailangan habang tumataas ang `NetworkCloggedPercentage()`.
+Panatilihing maliit ang mga mensaheng madalas ipadala at gumamit ng unreliable na mode para sa mga ito. Ipadala ang state kapag nagbago ito sa halip na sa bawat frame, at hatiin ang anumang lampas sa humigit-kumulang 8 KB sa mga bahaging may numero na muling pagdudugtungin ng tatanggap.
 
-## Pagpili ng mga tatanggap [#addressing]
+## Pagbuo at pagpapadala ng mga batch
 
-Tinutukoy ang mga tatanggap sa pamamagitan ng network ID na may type na `short` mula sa `Player.GetNetworkId()`. Makukuha ang listahan ng mga manlalaro gamit ang `Player.GetAllPlayers()` o `Player.GetRemotePlayers()`. Kapag walang laman o null ang listahan ng mga ID, ibino-broadcast ang mensahe sa lahat ng ibang manlalaro sa instance. Matatanggap lamang ng nagpadala ang sarili nitong mensahe kapag ipinasa ang `loopback: true`.
+Inilalagay lamang ng `SendMessage` ang mensahe sa queue. Isang beses bawat network tick (40 beses bawat segundo maliban kung iba ang rate ng instance), ipinapadala ng laro ang laman ng queue. Pinagsasama nito ang magkakasunod na mensahe na pareho ang paraan ng pagpapadala at mga tatanggap sa mga batch na hanggang humigit-kumulang 8 KB. May karagdagang 4 na byte bawat mensahe at 11 byte bawat batch na kasama sa bilang na ibinabawas sa budget.
 
-## Mga paraan ng pagtatalaga ng awtoridad [#authority-patterns]
+Para sa parehong content sa ibang client ang bawat batch. Tinutugma ito batay sa pangalan ng root object ng content. Pareho ang root ng world at prop sa lahat ng client, kaya natatagpuan ng mga kopya nito ang isa't isa.
 
-Sa pinakasimpleng paraan, iisang manlalaro ang may awtoridad na magsulat sa shared na state at binabasa lamang ito ng iba. Sa isang world, natural na pagpipilian ang may-ari ng instance, ngunit placeholder ang `Networking.GetInstanceOwner()` sa kasalukuyang build ng laro. Ang host function sa `WasmScripting.NetworkingBindings` (`Assembly-CSharp.dll`) ay nagbabalik ng raw na handle na `0`, kaya walang aktuwal na manlalarong tinutukoy ang `Player` wrapper na natatanggap ng guest. Dahil dito, palaging false ang `GetInstanceOwner() == LocalPlayer.PlayerObject` sa anumang client. Sa `OnInstanceOwnerChange` naman, saka lamang malalaman ng script kung sino ang may-ari kapag nagpalit na ng may-ari ang instance.
+### Mga script ng avatar
 
-Maaaring tukuyin ng bawat client ang iisang manlalarong may awtoridad nang hindi nakikipag-ugnayan sa ibang client. Kasama sa listahan ng `Player.GetAllPlayers()` ang mga remote na manlalaro at ang lokal na manlalaro, at dahil server ang nagtatalaga ng mga network ID, pareho ang mga ID sa lahat ng client. Kapag pinili ang manlalarong may pinakamababang network ID, iisa ang magiging resulta sa lahat ng client kahit walang mensaheng ipinadala.
+Hindi natatagpuan ng mga kopya ng avatar ang isa't isa sa paraang ito sa kasalukuyang build ng laro. Nasa ilalim ng player object ng gumagamit nito ang avatar. Sa ibang client, user ID ng gumagamit ng avatar ang pangalan ng player object, ngunit `_PLAYERLOCAL` ang pangalan nito sa client ng mismong gumagamit. Kaya iba ang address ng kopya sa client ng gumagamit ng avatar sa address ng lahat ng ibang kopya. Hindi nakararating sa ibang kopya ang mga mensaheng ipinapadala ng avatar mula sa client ng gumagamit nito, at hindi rin nakararating ang mga mensaheng para sa kopya sa client ng gumagamit. Pareho naman ang address ng mga kopya sa client ng dalawang manlalarong nakakakita sa avatar at maaari silang magpalitan ng mensahe.
+
+Pareho ang pangalang ibinibigay ng bawat client sa sarili nitong player object, kaya may ibang napupuntahan ang ipinapadala ng kopya sa client ng gumagamit ng avatar. Sa bawat ibang client, napupunta ang mensahe sa avatar na ginagamit ng manlalaro roon kung may mga script ito, kahit ibang avatar iyon. Kaya maaaring makatanggap ang script ng avatar na naka-subscribe sa `OnReceiveMessage` ng mga mensahe mula sa avatar ng ibang manlalaro. Simulan ang bawat mensahe ng avatar sa tag na tanging ang partikular na avatar ang gumagamit, suriin ang haba at balewalain ang anumang hindi kilalang mensahe. Kung kailangan ng networking sa logic ng avatar, ilagay ito sa prop na sini-spawn ng avatar, gaya ng ginagawa sa halimbawang [Avatar: Pag-toggle ng mga accessory](/wasm/examples/avatar/accessory-toggle/).
+
+## Mga paraan ng pagtatalaga ng awtoridad
+
+Pinakasimpleng pamahalaan ang shared na state kapag iisang manlalaro ang may awtoridad na magsulat nito at binabasa lamang ito ng iba. Sa world, natural na pagpipilian ang may-ari ng instance, ngunit nagbabalik ang `Networking.GetInstanceOwner()` ng object na hindi tumutukoy sa aktuwal na manlalaro sa kasalukuyang build ng laro, kaya false ang `GetInstanceOwner() == LocalPlayer.PlayerObject` sa bawat client. Hindi rin makatutulong ang `OnInstanceOwnerChange` dahil nangyayari lamang ito kapag nagpalit ng may-ari at walang paraan upang malaman ng script kung sino ang may-ari bago iyon.
+
+Ang gumaganang paraan ay hayaang pumili ang bawat client ng iisang manlalarong may awtoridad nang hindi nakikipag-ugnayan sa iba. Kasama sa listahan ng `Player.GetAllPlayers()` ang lahat ng remote na manlalaro at ang lokal na manlalaro, at dahil server ang nagtatalaga ng mga network ID, pareho ang mga ito sa bawat client. Piliin ang manlalarong may pinakamababang network ID upang magkapareho ang resulta sa lahat ng client kahit walang ipinadalang mensahe:
 
 ```csharp
 static Player GetAuthority(Player ignore = null)
@@ -141,43 +152,244 @@ static bool IsAuthority(Player ignore = null)
     return authority != null && me != null && authority == me;
 }
 
-public void OnPlayerJoined(Player player) { if (IsAuthority()) Broadcast(); }
-public void OnPlayerLeft(Player player) { if (IsAuthority(player)) Broadcast(); }
+public void OnPlayerJoined(Player player) { if (IsAuthority()) SendState(new short[] { player.GetNetworkId() }); }
+public void OnPlayerLeft(Player player) { if (IsAuthority(player)) SendState(null); }
 ```
 
-Kailangang true ang `IsAuthority()` sa tuwing magsusulat ng state sa lokal na client, at sa tumatanggap na client, tanggapin lamang ang state kapag `sender == GetAuthority()`. Sa `OnPlayerJoined` ipinapadala ng manlalarong may awtoridad ang kasalukuyang state sa manlalarong bagong sumali. Sa `OnPlayerLeft`, maaaring nakalista pa rin sa `GetAllPlayers()` ang manlalarong umaalis, kaya ipasa ang manlalarong iyon bilang `ignore`. Kung siya ang may awtoridad, agad na papasa sa pagsusuri ang may kasunod na pinakamababang ID at muling ibo-broadcast ang state na hawak nito upang manatiling pareho ang state sa lahat ng client.
+Suriin ang `IsAuthority()` bago ang bawat pagsulat ng state. Sa tumatanggap na client, tanggapin lamang ang state kapag `sender == GetAuthority()`. Sa `OnPlayerLeft`, maaaring nakalista pa rin ang manlalarong umaalis kaya ipasa siya bilang `ignore`. Kung siya ang may awtoridad, agad na papasa sa pagsusuri ang manlalarong may kasunod na pinakamababang ID at ipapadala nito ang state na hawak nito upang manatiling pareho ang state sa lahat ng client. Magkakaiba sa bawat client ang pagkakasunod-sunod ng mga manlalarong ibinabalik ng `GetAllPlayers()`, kaya huwag ibatay sa posisyon sa listahan ang pagtatalaga ng mga tungkulin gaya ng team o turn. Isaayos ang listahan o ihambing ang mga manlalaro ayon sa network ID.
 
-Iba-iba sa bawat client ang pagkakasunod-sunod ng mga manlalarong ibinabalik ng `GetAllPlayers()`, kaya huwag ibatay sa posisyon sa listahan ang pagtatalaga ng team o ang pagkakasunod-sunod ng mga turn. Isaayos ang listahan o ihambing ang mga manlalaro ayon sa network ID. Makikita ang buong paraan sa mga halimbawang [06: Counter na naka-sync sa network](examples/06-networked-counter.md), [Larong turn-based](examples/world/turn-based.md) at [RPG na naka-sync sa network](examples/world/networked-rpg.md).
+| Content | Manlalarong dapat may awtoridad | Paraan ng pagsusuri |
+| --- | --- | --- |
+| World | Manlalarong may pinakamababang network ID | Ang mga helper function sa itaas. |
+| Prop | Manlalarong nag-spawn nito | `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` sa client ng nag-spawn. Sa pagtanggap ng mensahe, ihambing ang `sender` sa `Prop.GetCurrentProp().GetSpawner()`. |
+| Avatar | Gumagamit ng avatar, ngunit tingnan ang problema sa avatar na inilarawan sa itaas | `WasmUtils.GetOwnerContext()` ay nagbabalik ng `None` para sa mga avatar sa kasalukuyang build ng laro, kaya ihambing ang `Avatar.GetCurrentAvatar().GetWearer()` sa `LocalPlayer.PlayerObject`. |
 
-Sa prop, sapat nang kilalaning may-ari ang manlalarong nag-spawn nito. Suriin kung `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, at sa tumatanggap na client, ihambing ang nagpadala sa `Prop.GetCurrentProp().GetSpawner()`.
+May dalawa pang paraang mas angkop sa ilang uri ng state. Kapag sariling entry lamang ang isinusulat ng bawat manlalaro (halimbawa, sariling score o upuan), hindi kailangan ng manlalarong may awtoridad. Ipinapadala ng bawat manlalaro ang sariling value at tinatanggap lamang ng iba ang entry mula sa manlalarong may-ari nito. Kapag mga indibidwal na aksiyon ang ipinapadala ng mga manlalaro ("magdagdag ng isang point"), ipadala ang mga ito sa reliable na mode sa may awtoridad, hayaang ilapat niya ang mga ito ayon sa pagkakasunod-sunod ng pagdating at hayaang ipadala niya ang resulta sa iba. Ganito ang ginagawa sa halimbawa sa dulo ng pahina.
 
-Sa ikalawang paraan, sariling state lamang ang isinusulat ng bawat manlalaro. Magaan ito, ngunit maaaring magdatingan ang mga update sa ibang pagkakasunod-sunod, kaya isama ang timestamp o sequence number. Sa ikatlong paraan, ipadala ang mga indibidwal na aksiyon sa reliable na mode at hayaang ilapat ng bawat client ang mga natanggap na aksiyon.
+## Mga manlalarong sumali kalaunan
 
-Sa alinmang paraan, tumatakbo ang mga script ng prop at avatar sa bawat client na nag-load ng content. Kung sa prop ay ang nag-spawn lamang ang dapat magpadala, suriin ang `WasmUtils.GetOwnerContext()`. Sa avatar, `None` ang ibinabalik ng function na iyon sa kasalukuyang build ng laro, kaya ihambing ang `Avatar.GetCurrentAvatar().GetWearer()` sa `LocalPlayer.PlayerObject`.
+Walang muling ipinapadalang lumang mensahe. Ang client na bagong sumali o kopya ng prop na na-load kalaunan ay tatanggap lamang ng mga mensaheng ipinadala matapos itong mag-load, at itinatapon ang mga mensaheng dumarating para sa content na hindi pa na-load ng client. Kaya kailangang may magpadala ng kasalukuyang state kapag may bagong sumali.
 
-## Mga prop [#props]
+Sa world, ginagawa ito ng manlalarong may awtoridad sa `OnPlayerJoined`, na tumatakbo sa bawat client na nasa instance na kapag may bagong sumali, gaya ng ipinapakita ng helper function sa itaas. Sa client ng bagong sumali, kadalasang naglo-load ang kopya ng prop ilang sandali pagkatapos ng pagsali, kaya hindi na nito aabutan ang mensahe. Sa halip, hayaang humingi ng state ang kopyang huling nag-load. Magpadala ng kahilingan mula sa `Start` sa manlalarong nag-spawn ng prop at ipasagot ito sa nagpadala ng kahilingan. Ganito ang ginagawa sa halimbawa ng prop sa ibaba.
 
-Iisa ang daloy ng networking para sa prop at world sa kasalukuyang build ng laro. Pareho ang mga constant at ang code ng `WasmScripting.WasmNetworkManager` na ginagamit ng mga VM ng prop at world. Dahil walang import na sumusuri ng access, maaaring magpadala kapwa ang kopya sa client ng nag-spawn at ang bawat kopya sa mga client ng mga manlalarong nakakakita sa prop.
+## Pagsusuri ng natanggap na mensahe
 
-| Tanong | Sagot sa kasalukuyang build ng laro |
+Maaaring magpadala ng anumang byte ang sinumang nasa instance na may naka-load na content, kaya ituring ang bawat mensahe bilang input na kailangang suriin.
+
+| Dapat suriin | Dahilan |
 | --- | --- |
-| Budget | May sariling budget ang bawat VM, kaya may hiwalay na budget ang bawat naka-load na instance ng prop. Ang tuloy-tuloy na rate ay 8192 byte bawat segundo, na may hanggang 32768 byte kada burst, 262144 byte sa queue at 8113 byte bawat mensahe. |
-| Mga tatanggap | Mga kopya ng iisang instance ng prop sa ibang client. Kasama sa batch ang `NetworkId` ng VM, na hash ng pangalan ng root ng content. |
-| Mga manlalarong sumali kalaunan | Walang muling ipinapadalang mensahe dahil walang iniimbak na history ang host. Tanging mga mensaheng ipinadala matapos mag-load ang kopya ang matatanggap nito. Sa `Start`, humingi ng state sa manlalarong nag-spawn ng prop. |
-| Paggalaw ng prop | May sariling sistema ang laro para sa pag-sync ng prop, na hindi dumaraan sa `WasmNetworkManager` at hindi gumagamit ng budget na ito. Hindi pa kumpirmado kung nasasaklaw ng sistema ang paggalaw ng root kapag script lamang ang gumagalaw dito. Ayon sa mga creator, nagsi-sync ang paggalaw kapag nagpapatakbo rin ang prop ng `CVRParameterStream` sa client ng nag-spawn, kaya subukan muna ang pag-sync bago ito asahan. |
-| Pagtatapon ng mensahe nang walang abiso | Nagtatapos ang `SendMessage` nang walang error kung hindi makapagpadala ang client, kung higit sa 8113 byte ang mensahe, kung lalampas sa 262144 byte ang queue, o kung ID lamang ng lokal na manlalaro o mga hindi kilalang ID ang nasa listahan. Inaalis ang laman ng queue kapag naputol ang koneksiyon. |
+| Nagpadala | Tanggapin lamang ang shared na state mula sa manlalarong may awtoridad o nag-spawn ng prop, at ang sariling entry ng isang manlalaro mula lamang sa mismong manlalarong iyon. |
+| Haba at tag | Naglalabas ang `BufferReader` ng `IndexOutOfRangeException` ("Cannot read 4 byte(s) at position 1; only 0 byte(s) remain.") kapag mas maikli ang mensahe kaysa sa inaasahan. Suriin ang `Remaining` bago magbasa, o ilagay ang mga tawag sa pagbasa sa loob ng `try`/`catch (Exception)`. |
+| Bawat value | Limitahan ang mga numero sa range na ginagamit at tanggihan ang mga index na wala sa saklaw ng mga array. Huwag mag-allocate ng mga array o string batay sa bilang mula sa mensahe nang walang limitasyon. |
+| Mga pinahihintulutang gawin ng mensahe | Huwag hayaang magbigay ang mensahe ng anumang hindi dapat ipagkaloob sa nagpadala nito. |
 
-Dahil maaaring magpadala ang bawat kopya, suriin muna kung `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` bago magpadala ng mensaheng dapat manggaling sa may awtoridad. Sa tumatanggap na client, ihambing ang nagpadala sa `Prop.GetCurrentProp().GetSpawner()`. Makikita ang dalawang pagsusuring ito sa halimbawang [Prop na Dice Roller](examples/prop/dice-roller.md).
+## Pagsubok
 
-## Pinagmulan [#source]
+Offline na tumatakbo ang world sa Build & Test. Dinidiskonekta muna ng laro ang client bago i-load ang world at inilalagay ang manlalaro sa lokal na test instance (nakasulat sa mga detalye ng instance ang "You are currently in a local test instance."). Kaya walang ibang makasasali at walang ipinadalang mensahe ang makalalabas sa client. Subukan ang networking sa na-upload na world.
 
-| Pinagmulan | Nilalaman |
-| --- | --- |
-| `NetworkingBindings` | Mga import ng host |
-| `WasmNetworkManager` | Queue, pagbuo ng mga batch, mga budget at daloy ng pagtanggap |
-| `SendType` | Mga mode ng pagpapadala |
-| `WasmScripting.Networking` | API ng guest |
+Gumamit ng dalawang client sa iisang instance, na may ibang account sa pangalawang client. Isulat sa log ang bawat pagpapadala at pagtanggap kasama ang network ID ng nagpadala (`sender.GetNetworkId()`). Pagkatapos, subukan ang mga sitwasyong nagdudulot ng problema sa mga script na gumagamit ng networking: pagsali ng manlalaro matapos magbago ang state, pag-alis ng manlalarong may awtoridad, prop na na-spawn bago dumating ang pangalawang client at, para sa mga script ng avatar, kung kasali ba sa pagpapalitan ng mensahe ang kopya sa client ng gumagamit ng avatar.
 
-## Mga kaugnay na pahina [#related]
+## Mga halimbawa
 
-Nasa [BufferReader at BufferWriter](api/buffer-reader-writer.md) ang paraan ng pagbuo ng payload. Nakalista sa [Mga Event](events.md) ang `OnPlayerJoined` at `OnPlayerLeft` na ginagamit sa paglilipat ng awtoridad, at nasa [Mga limitasyon](limits.md) ang lahat ng budget.
+Nagpapanatili ang script na ito ng world ng iisang shared na score. Maaaring pindutin ng sinumang manlalaro ang button. Inilalapat ng manlalarong may awtoridad ang pagbabago at ipinapadala ang bagong score sa lahat, ibinibigay ang kasalukuyang score sa mga bagong sumali at ipinapasa ang awtoridad kapag umalis siya.
+
+```csharp
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+// World script. One authority (the player with the lowest network ID) owns the score.
+// Anyone can ask it to add a point; it applies the change and sends the new score to everyone.
+public partial class SharedScore : WasmBehaviour
+{
+    const byte MsgScore = 1;      // authority -> everyone: the current score
+    const byte MsgAddPoint = 2;   // anyone -> authority: please add a point
+
+    int score;
+
+    void Start()
+    {
+        Networking.OnReceiveMessage += OnMessage;
+    }
+
+    void OnDestroy()
+    {
+        Networking.OnReceiveMessage -= OnMessage;
+    }
+
+    // Wired to a button.
+    [ExternallyVisible]
+    public void AddPoint()
+    {
+        if (IsAuthority())
+        {
+            score++;
+            SendScore(null);
+            return;
+        }
+        Player authority = GetAuthority();
+        if (authority == null) return;
+        using var w = new BufferWriter(1);
+        w.Write(MsgAddPoint);
+        Networking.SendMessage(w, new short[] { authority.GetNetworkId() }, SendType.Reliable);
+    }
+
+    // The authority catches newcomers up. In OnPlayerLeft the leaving player can
+    // still be listed, so ignore them: if they were the authority, the next one
+    // takes over and sends what it has.
+    public void OnPlayerJoined(Player player)
+    {
+        if (IsAuthority()) SendScore(new short[] { player.GetNetworkId() });
+    }
+
+    public void OnPlayerLeft(Player player)
+    {
+        if (IsAuthority(player)) SendScore(null);
+    }
+
+    void SendScore(short[] targets)
+    {
+        using var w = new BufferWriter(8);
+        w.Write(MsgScore);
+        w.Write(score);
+        Networking.SendMessage(w, targets, SendType.Reliable);
+    }
+
+    void OnMessage(Player sender, Span<byte> message)
+    {
+        if (message.Length < 1) return;
+        var r = new BufferReader(message);
+        r.Read(out byte tag);
+        switch (tag)
+        {
+            case MsgScore:
+                // Only the authority may set the score, and the message must be complete.
+                if (sender != GetAuthority() || r.Remaining != 4) return;
+                r.Read(out int value);
+                if (value >= 0) score = value;
+                break;
+            case MsgAddPoint:
+                if (!IsAuthority() || r.Remaining != 0) return;
+                score++;
+                SendScore(null);
+                break;
+        }
+    }
+
+    static Player GetAuthority(Player ignore = null)
+    {
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+        {
+            if (p == null || p == ignore) continue;
+            if (best == null || p.GetNetworkId() < best.GetNetworkId()) best = p;
+        }
+        return best;
+    }
+
+    static bool IsAuthority(Player ignore = null)
+    {
+        Player authority = GetAuthority(ignore);
+        Player me = LocalPlayer.PlayerObject;
+        return authority != null && me != null && authority == me;
+    }
+}
+```
+
+Sa script na ito ng prop, maaaring magpalit-palit ang manlalarong nag-spawn ng prop sa mga child object nito. Tanging ang kopya sa client ng nag-spawn ang nagbabago sa state, at humihingi ng kasalukuyang state sa nag-spawn ang kopyang huling nag-load.
+
+```csharp
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+// Prop script. The spawner decides which variant (a child object) is shown. A copy
+// that loads late asks the spawner, because nothing sent before it loaded is replayed.
+public partial class PropVariant : WasmBehaviour
+{
+    const byte MsgState = 1;    // spawner -> others: the variant index
+    const byte MsgRequest = 2;  // late copy -> spawner: please send the state
+
+    public GameObject[] variants; // children of this prop
+
+    int index;
+    bool isSpawner;
+
+    void Start()
+    {
+        isSpawner = WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self;
+        Networking.OnReceiveMessage += OnMessage;
+        Apply();
+        if (!isSpawner) AskSpawner();
+    }
+
+    void OnDestroy()
+    {
+        Networking.OnReceiveMessage -= OnMessage;
+    }
+
+    // Wired to a CVRInteractable on the prop. Only the spawner's click changes it.
+    [ExternallyVisible]
+    public void NextVariant()
+    {
+        if (!isSpawner || variants == null || variants.Length == 0) return;
+        index = (index + 1) % variants.Length;
+        Apply();
+        SendState(null);
+    }
+
+    void AskSpawner()
+    {
+        Player spawner = Prop.GetCurrentProp().GetSpawner();
+        if (spawner == null) return;
+        using var w = new BufferWriter(1);
+        w.Write(MsgRequest);
+        Networking.SendMessage(w, new short[] { spawner.GetNetworkId() }, SendType.Reliable);
+    }
+
+    void SendState(short[] targets)
+    {
+        using var w = new BufferWriter(8);
+        w.Write(MsgState);
+        w.Write(index);
+        Networking.SendMessage(w, targets, SendType.Reliable);
+    }
+
+    void OnMessage(Player sender, Span<byte> message)
+    {
+        if (message.Length < 1) return;
+        var r = new BufferReader(message);
+        r.Read(out byte tag);
+        if (tag == MsgRequest && isSpawner && sender != null)
+        {
+            SendState(new short[] { sender.GetNetworkId() });
+        }
+        else if (tag == MsgState && !isSpawner && r.Remaining == 4)
+        {
+            Player spawner = Prop.GetCurrentProp().GetSpawner();
+            if (spawner == null || sender != spawner) return;
+            r.Read(out int value);
+            if (variants != null && value >= 0 && value < variants.Length)
+            {
+                index = value;
+                Apply();
+            }
+        }
+    }
+
+    void Apply()
+    {
+        if (variants == null) return;
+        for (int i = 0; i < variants.Length; i++)
+            if (variants[i] != null) variants[i].SetActive(i == index);
+    }
+}
+```
+
+Ginagamit sa mga halimbawang [06: Counter na naka-sync sa network](examples/06-networked-counter.md), [Larong turn-based](examples/world/turn-based.md), [RPG na naka-sync sa network](examples/world/networked-rpg.md) at [Prop na Dice Roller](examples/prop/dice-roller.md) ang parehong mga paraan sa mas malalaking script.
+
+## Mga kaugnay na pahina
+
+Nasa [BufferWriter at BufferReader](api/buffer-reader-writer.md) ang paraan ng pagbuo ng payload, nakalista sa [Mga Event](events.md) ang `OnPlayerJoined` at `OnPlayerLeft`, tinalakay sa [Gabay sa pag-script para sa mga prop](prop-scripting.md) ang manlalarong nag-spawn at ang ibang kopya ng prop, at nakalista sa [Mga limitasyon](limits.md) ang lahat ng budget.

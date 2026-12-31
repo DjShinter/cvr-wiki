@@ -1,20 +1,22 @@
 ---
 title: 点击游戏
-description: 适用于世界的单人点击游戏。玩家点击按钮累积计数，达到设定的阈值即可解锁场景对象。
+description: 适用于世界的单人点击游戏，计数达到设定阈值时解锁场景对象。
 tags: [wasm, examples, world, game, clicker]
 source: docs/examples/world/Clicker.cs
-sourceHash: "8af844f52b72"
+sourceHash: "ad2093759bf5"
 ---
 
-玩家每点击一次按钮，计数就会增加，达到预设阈值时便会显示对应的 `GameObject`，例如底座、装饰物或门。游戏状态只在本地维护，无需网络通信，因此每名玩家的计数都独立累积。解锁档位在 Inspector 中配置，游戏状态保存在带 `[WasmSerialized]` 特性的字段中，HUD 则只在状态变化时更新。
+这是适用于世界的单人点击游戏。每次按下按钮都会增加计数，计数达到设定的阈值时，相应的 `GameObject` 就会显示出来，例如底座、装饰物或门。所有状态都保存在本地，无需网络通信，因此每名玩家都有独立的计数。在 Inspector 中配置档位表，脚本将状态保存在字段中，HUD 仅在状态变化时更新。脚本没有使用仅限世界的接口，因此也可在道具中运行。
 
-## 场景配置 [#scene-setup]
+## 场景配置
 
-在世界场景中创建 Canvas，添加「点击」和「重置」两个按钮，将前者的 `onClick` 绑定到 `OnClicked`，后者的 `onClick` 绑定到 `OnResetClicked`。再添加两个 `TextMeshProUGUI`，分别命名为 `countLabel` 和 `hintLabel`。
+1. 创建世界空间的 Canvas，添加 Click（点击）和 Reset（重置）两个按钮，以及用于显示计数和提示的两个 `TextMeshProUGUI` 标签。
+2. 在世界中的一个游戏对象上添加 `Clicker` 组件，并将两个标签分别拖入 `Count Label` 和 `Hint Label`。
+3. 将 Click 按钮的 On Click () 绑定到 `OnClicked`，将 Reset 按钮的同一事件绑定到 `OnResetClicked`。
+4. 填写 `Tiers` 数组。每个档位都包含解锁阈值 `Threshold`、需要显示的游戏对象 `Unlock` 和提示文案 `Label`。
+5. 将各档位对应的游戏对象设为未激活状态。计数达到相应阈值时，脚本会激活这些对象。
 
-将 `Clicker` 组件添加到世界根对象，在 Inspector 中绑定两个 TMP 文本组件并填写 `tiers[]` 数组。每个档位都要指定一个用于切换激活状态的 `GameObject`、解锁阈值和显示给玩家的标签。将各档位对应的对象预先设为未激活状态，脚本会在计数达到相应阈值时将其激活。
-
-## 核心代码 [#code]
+## 代码
 
 ```csharp
 public partial class Clicker : WasmBehaviour
@@ -46,27 +48,31 @@ public partial class Clicker : WasmBehaviour
 }
 ```
 
-示例代码取自 `examples/world/Clicker.cs`。
+也可下载 [/assets/examples/world/Clicker.cs](/assets/examples/world/Clicker.cs)。
 
-`Tier` 是带有 `[Serializable]` 特性的结构体，其中包含一个 `GameObject` 和一个 `string`，由 CCK 的源代码生成器为其生成序列化代码。此类嵌套类型须声明为 `partial`，生成的代码才能与原有定义合并。
+`Tier` 是带有 `[Serializable]` 特性的结构体。CCK 会生成保存该结构体的 Inspector 值所需的代码，因此这类嵌套类型必须像脚本行为本身一样声明为 `partial`。缺少 `partial` 时，脚本仍能编译，但不会为结构体生成保存代码。一旦 `Tiers` 中有条目，CCK 构建时就会在保存 Inspector 值的过程中抛出 `InvalidCastException` 并中止构建。
 
-## 实现要点与常见错误 [#tips-and-common-mistakes]
+## 实现要点与常见错误
 
-为 `count` 保留 `[WasmSerialized]` 特性，使运行时能采用 Inspector 中配置的初始值。档位表的用途就是在 Inspector 中拖放对象来配置档位，无需在运行时用代码创建各条目。
+每次加载时，`count` 的初始值均为 `0`。如需在 Inspector 中设定初始计数，将其声明为 `[SerializeField] private int count;`，因为 Unity 不会显示带 `[WasmSerialized]` 的私有字段。在 Inspector 中配置档位，无需在运行时通过代码创建，档位表的用途就是通过拖放对象完成配置。
 
-场景只需在档位切换时更新。每次点击后遍历档位数组的代码都在模块内运行，开销很小，而 `SetActive` 只在 `newUnlocked` 与 `unlockedIndex` 不同时调用，因此每次档位切换只会执行一轮 `SetActive(...)`，不必在每次点击时都更新对象。每次点击也无需新建 `StringBuilder`，每个事件做一次字符串插值即可，即使每秒点击数千次，开销也在预算内。
+只在档位变化时更新场景。每次点击后遍历档位数组的开销很小，而 `SetActive` 仅在 `newUnlocked` 与 `unlockedIndex` 不同时执行，因此每次档位切换才会执行一轮 `SetActive(...)`，无需每次点击都更新。每次点击也无需使用 `StringBuilder`，每个事件做一次字符串插值即可，即使每秒点击数千次也在开销预算内。
 
-如需持久化保存进度，可参考[放置游戏](idle.md)，只在重置、解锁或短暂空闲后将 `count` 写入 `FileStorage`，无需每次点击都写。点击游戏通常只记录个人进度，因此应仅在多人模式下同步计数，网络同步还会带来所有权处理问题。
+如需持久化保存进度，参照[放置游戏](idle.md)，在重置、解锁或短暂空闲后将 `count` 写入 `FileStorage`，无需每次点击都写入。除非有多人模式，否则无需通过网络同步计数。点击游戏通常记录个人进度，网络同步还会带来所有权处理问题。
 
-## 脚本验证 [#validator]
+## 测试方法
 
-将 `Clicker.cs` 粘贴到[脚本验证器](../../validator.mdx)中，并选择 **World** 上下文。脚本未调用仅限世界的接口，因此也能在道具中运行。
+在 CCK 构建工具中使用 Build & Test。点击至计数超过第一个阈值，确认第一个档位的对象出现，同时提示内容切换至下一档。按下 Reset 按钮，所有对象应重新隐藏。由于没有保存进度，每次加载时计数都会从零开始。
 
-## 玩法扩展 [#extending-it]
+## 脚本验证
 
-加入随时间自动增加计数的功能，就可在此基础上做成[放置游戏](idle.md)。如果升级需要消耗计数，可以在解锁时从 `count` 中扣除费用，并在重置时返还。要添加音效反馈，可创建带 `AudioSource` 的子对象，再在 `OnClicked` 中播放音频片段（`AudioSource.Play()` 已提供绑定）。
+将 `Clicker.cs` 粘贴到[脚本验证器](../../validator.mdx)，并选择 **World** 上下文。脚本没有使用仅限世界的接口，因此也能在道具中运行。
 
-## 完整源码 [#full-source]
+## 玩法扩展
+
+添加随时间自动增加计数的功能，即可进一步实现[放置游戏](idle.md)。如果升级需要消耗计数，可在解锁升级时从 `count` 中扣除费用，在重置时返还。如需音效反馈，添加带有 `AudioSource` 的子对象，并在 `OnClicked` 中播放音频片段（`AudioSource.Play()` 已提供绑定）。
+
+## 完整源码
 
 ```csharp
 using TMPro;

@@ -1,50 +1,86 @@
 ---
-title: "Propin skriptausopas"
-description: "CVR:n WASM-sidonnat propeissa sekä ohjeet tähtäämiseen pelaajan näkymästä, painallusten lukemiseen, sädetesteihin, toiminnan rajaamiseen omistajalle ja tilan synkronointiin."
+title: "Propien skriptaus"
+description: "CVR:n WASM-skriptin mahdollisuudet ja rajoitukset propissa, propin omistajuus ja muiden skriptikopioiden toiminta, propin maailmaan tuoneen pelaajan poistumisen seuraukset sekä tähtäämisen, painallusten, sädetestien ja synkronoinnin toteutus."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "ed310eb22145"
+sourceHash: "d621a0ccf0ca"
 ---
 
-Propin skripti saa propin linkittäjän kautta käyttöönsä fysiikkakyselyt sekä sidonnat `Camera.main`, `Player.GetViewPoint()`, `CVR.CVRInput` ja `Networking`. Syötteen lukeminen aiheuttaa usein ongelmia, koska `UnityEngine.Input` palauttaa lukukutsuista `0` tai `false` ilman virhettä eikä peli välitä skripteille `OnMouse*`-tapahtumia. Suuntaa säde ensisijaisesti `Camera.main`-kameran mukaan ja käytä tarvittaessa varalla metodia `GetViewPoint()`. Lue painallukset kentistä `CVRInput.InteractRight` (työpöytätilassa hiiren vasen painike) ja `CVRInput.GripRight` (oikea painike) ja käsittele syöte vain, kun ehto `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` täyttyy.
+Propin skriptiä suoritetaan jokaisessa peliasiakkaassa, jossa propi on ladattuna ja sen skriptit sallittu (oletuksena propin maailmaan tuoneen pelaajan ja hänen ystäviensä peliasiakkaissa). Skriptillä on käytettävissään fysiikkakyselyt, `Camera.main`, pelaajan katselupiste, `CVRInput` ja `Networking`, ja se saa muuttaa oman propinsa objekteja. Syötteen lukemisessa tulee usein vastaan ongelmia, sillä `UnityEngine.Input` palauttaa lukukutsuista `0` tai `false` ilman virhettä eikä peli välitä skripteille `OnMouse*`-tapahtumia. Suuntaa säde kameran `Camera.main` mukaan ja käytä tarvittaessa varalla metodia `GetViewPoint()`. Lue painallukset kentistä `CVRInput.InteractRight` (työpöytätilassa hiiren vasen painike) ja `CVRInput.GripRight` (oikea painike). Käsittele syöte vain propin maailmaan tuoneen pelaajan skriptikopiossa.
 
-Sivun tiedot on tarkistettu pelin public-scripting-haaran 8.12.2026 päivätyllä buildilla (koontitunnus 27217775, skriptausta tukeva vakaa 2026.4.0-julkaisu) ja CCK-versiolla 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86). Avatarin skripti käyttää samaa propin linkittäjää, joten taulukon vain maailmassa toimivien jäsenten sarake koskee myös avatareja. Propissa toimivista jäsenistä vain harvat ovat käytettävissä avatarissa, sillä nykyinen build ei anna avatarin skriptille omistajakontekstia ja jokainen käyttöoikeuden tarkistava jäsen aiheuttaa poikkeuksen. Unityn rajapinnassa vain `Debug.Log*`, `Object.ToString` ja `Object.GetHashCode` toimivat ilman käyttöoikeustarkistusta. Muista sidonnoista avatarissa toimivat vain käyttöoikeutta tarkistamattomat CVR:n lukumetodit sekä `Networking` ja `WasmUtils.GetOwnerContext`. Avatarin omistajakontekstia käsitellään tarkemmin sivulla [Käyttöoikeudet](/wasm/permissions/).
+Sivun tiedot on tarkistettu nykyisellä pelibuildilla (public-scripting 2026-12-31, koontitunnus 27800895) ja CCK-versiolla 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86). Avatarin skripteillä on käytettävissään samat kutsut kuin propeilla, mutta nykyisessä pelibuildissa niillä ei ole omistajaa. Siksi avatarissa lähes jokainen Unity-kutsu aiheuttaa poikkeuksen (vain `Debug.Log*`, `Object.ToString` ja `Object.GetHashCode` toimivat), ja muista kutsuista toimivat vain CVR:n lukumetodit, `Networking` ja `WasmUtils.GetOwnerContext` (katso [Käyttöoikeudet](/wasm/permissions/)).
 
-## Tyngiksi korvatut kutsut [#what-does-nothing-means]
+## Propin omistaja
 
-`WasmScripting.BindingManager.BindProp` rekisteröi propin käytettävissä olevat sidonnat. Ennen moduulin käynnistystä `WasmScripting.WasmVM` korvaa propin linkittäjästä puuttuvat tuonnit tyngillä. Tynkä palauttaa nollatun tuloksen, joka on tyypistä riippuen `0`, `false`, nollavektori, tyhjä merkkijono tai objektin tapauksessa kahvan raaka-arvo `0`. Koska vierasmoduuli tulkitsee vain kahvan `-1` arvoksi `null`, tyngän palauttama objekti läpäisee `null`-tarkistuksen, mutta sen käyttö epäonnistuu heti ensimmäisellä kerralla. Pelkkä tyngän kutsu ei aiheuta poikkeusta eikä jätä lokimerkintää, joten vain maailmoissa käytettävä kutsu näyttää propissa jäävän vaille vaikutusta.
+`WasmUtils.GetOwnerContext()` kertoo kullekin skriptikopiolle, missä peliasiakkaassa se toimii.
 
-Jos kutsutulla jäsenellä on sidonta ja käyttöoikeustarkistus hylkää kutsun, skriptissä syntyy `WasmAccessDeniedException`-poikkeus ja isäntä kirjaa virheen `Player.log`-lokiin. Virhetilanteita käsitellään sivulla [Virheet ja virheenkorjaus](/wasm/errors-and-debugging/).
+| Skriptikopio | `GetOwnerContext()` | Sallitut toiminnot |
+| --- | --- | --- |
+| Propin maailmaan tuoneen pelaajan peliasiakas | `CVRScriptOwnerContext.Self` | Kaikki jäljempänä kuvatut toiminnot sekä omistajalle rajatut kutsut, kuten `Prop.Destroy()`. |
+| Kaikki muut peliasiakkaat | `CVRScriptOwnerContext.Other` | Samat luku- ja kirjoituskutsut oman propikopion objekteihin. Omistajalle rajatut kutsut aiheuttavat poikkeuksen `requires Self owner context, this script runs as Other`. |
 
-## Propeissa käytettävissä olevat sidonnat [#capability-matrix-for-props]
+Jokainen kopio suorittaa metodit `Start`, `Update` ja muut tapahtumametodit. Jokainen kopio voi siirtää oman propikopionsa objekteja tai vaihtaa niiden tilaa. Muutokset jäävät kyseiseen peliasiakkaaseen, ellei pelin oma propien synkronointi välitä niitä tai skripti lähetä niitä rajapinnalla `Networking`. Lue siksi syötettä, muuta jaettua tilaa ja lähetä tilasta vastaavan pelaajan viestejä vain propin maailmaan tuoneen pelaajan kopiossa. Anna muiden kopioiden noudattaa sen lähettämiä tietoja. `Prop.GetCurrentProp().GetSpawner()` palauttaa propin maailmaan tuoneen pelaajan `Player`-oliona, johon muut kopiot vertaavat viestin lähettäjää.
 
-Taulukossa lukukutsuihin kuuluvat ominaisuuksien lukumetodit ja muut metodit, jotka vain lukevat tietoja. Niitä voi käyttää skenen objekteihin prefab-resursseja lukuun ottamatta (käyttöalue `Self` tai `ExternalContent`). Kirjoituskutsuihin kuuluvat ominaisuuksien kirjoitusmetodit ja muut tilaa muuttavat metodit, ja ne hyväksyvät vain skriptin oman propin sisäiset objektit (käyttöalue `Self`). Tarkista jäsenten omat merkinnät kunkin tyypin sivulta [Tyyppiviitteestä](/wasm/api/types/).
+Omistaja määräytyy kopion latautuessa ja säilyy samana koko sen suorituksen ajan. Tällä on merkitystä propin maailmaan tuoneen pelaajan poistuessa.
 
-| Tyyppi | Toimii esineessä | Vain maailmassa (esineessä tynkä) | Ei sidontaa |
+## Propin maailmaan tuoneen pelaajan poistuminen
+
+Peli poistaa pelaajan propit saatuaan palvelimelta siihen käskyn. Jos propi jää maailmaan sen tuoneen pelaajan poistuttua, jäljellä olevat skriptikopiot jatkavat toimintaansa kontekstissa `Other`. Omistajuus ei siirry yhdellekään kopiolle, omistajalle rajattu koodi lakkaa toimimasta kaikissa peliasiakkaissa ja `GetSpawner()` palauttaa pelaajan, joka vertailussa vastaa arvoa `null`. Kopiot saavat silti tapahtuman `OnPlayerLeft`, jonka argumenttina on propin maailmaan tuonut pelaaja. Pysäytä propi tässä tapahtumassa tai piilota toimimattomiksi jääneet ohjaimet.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpawnerLeft : WasmBehaviour
+{
+    Player spawner;
+
+    void Start()
+    {
+        spawner = Prop.GetCurrentProp().GetSpawner();
+    }
+
+    public void OnPlayerLeft(Player player)
+    {
+        if (spawner != null && player == spawner)
+            Debug.Log("[MyProp] the spawner left, so no copy can change this prop any more");
+    }
+}
+```
+
+## Propeissa käytettävissä olevat toiminnot
+
+Lukukutsuihin kuuluvat lukumetodit ja muut tietoja vain lukevat metodit. Ne toimivat kaikilla skenen objekteilla prefab-resursseja lukuun ottamatta. Kirjoituskutsuihin kuuluvat kirjoitusmetodit ja muut tilaa muuttavat metodit. Ne toimivat vain skriptin oman propin objekteilla ja aiheuttavat poikkeuksen muilla kohteilla. Vain maailmoille tarkoitettu kutsu kääntyy ja latautuu propissa, mutta sillä ei ole vaikutusta. Se palauttaa arvon `0`, `false`, tyhjän arvon tai objektin, joka eroaa arvosta `null` mutta jonka ensimmäinen käyttökerta epäonnistuu. Kutsu itsessään ei aiheuta poikkeusta eikä jätä lokiriviä. Jäsenkohtaiset saatavuusmerkinnät löytyvät kunkin tyypin sivulta [tyyppiviitteestä](/wasm/api/types/).
+
+| Tyyppi | Toimii propissa | Vain maailmassa (ei vaikutusta propissa) | Ei käytettävissä |
 | --- | --- | --- | --- |
-| `UnityEngine.Physics` | Kaikki kyselyt (`Raycast`, `RaycastAll`, `RaycastNonAlloc`, `SphereCast*`, `BoxCast*`, `CapsuleCast*`, `Linecast`, `CheckSphere`, `CheckBox`, `CheckCapsule`, `OverlapSphere`, `OverlapBox`, `OverlapCapsule`, `ClosestPoint`, `ComputePenetration`, `GetIgnoreCollision`, `GetIgnoreLayerCollision`, `BakeMesh`). `IgnoreCollision` vaatii, että molemmat törmäyttimet ovat esineessäsi. Voit lukea `gravity`-asetuksen ja muut asetukset. | Arvon `Physics.gravity` asettaminen | `OverlapSphereNonAlloc`, `OverlapBoxNonAlloc`, `OverlapCapsuleNonAlloc`, `IgnoreLayerCollision`, `Simulate`, `SyncTransforms` (puuttuvat CCK-moduulista, joten käännös epäonnistuu) |
-| `UnityEngine.RaycastHit` | `point`, `normal`, `distance`, `collider`, `transform`, `rigidbody`, `articulationBody`, `triangleIndex`, `barycentricCoordinate`, `textureCoord`, `textureCoord2`, `lightmapCoord`. Jokainen näistä on isäntäkutsu. | | |
-| `UnityEngine.Camera` | `Camera.main`, `Camera.current`, `Camera.allCameras`, kaikki lukumetodit, `ScreenPointToRay`, `ViewportPointToRay`, `WorldToScreenPoint` ja muut muunnokset. Kirjoitusmetodit toimivat vain esineesi sisällä olevalla kameralla. | `Render`, `RenderWithShader`, `RenderToCubemap`, `CopyFrom` ja komentopuskurit | `CVR.CVRCamera` (katso [CVR:n kamerat](/wasm/api/cvr-camera/)) |
-| `UnityEngine.Transform`, `GameObject` | Voit lukea mitä tahansa skenen objektia (`position`, `rotation`, `forward`, `parent`, `Find`, `activeSelf`, `GetComponent`). Vain esineesi sisäisiä objekteja voi muuttaa (`position`, `SetActive`, `SetParent`). | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()` | |
-| Konstruktorit | Arvo- ja apuobjektit (`new MaterialPropertyBlock()`, `new Keyframe(...)`, `new AnimationCurve(...)`, `new Gradient()` ja `new NavMeshPath()`). Pelin Unity 2022 -yhteensopivuustuontien kautta toimivat myös `new PhysicMaterial(...)` ja kahdeksan argumentin `new Texture2D(...)`-ylikuormitus | `new Material(...)`, `new Mesh()`, kaikki muut `new Texture2D(...)`-ylikuormitukset, `new RenderTexture(...)`, `new Texture3D(...)`, `new Cubemap(...)`, `new AnimationClip()`, `new GameObject()`. Tyngäksi korvattu konstruktori palauttaa objektin, jonka kahva on `0`. Tulos läpäisee null-tarkistuksen, vaikka kahva ei viittaa todelliseen objektiin. | |
-| `UnityEngine.Rigidbody` | Arvoja voi lukea skenen kaikista jäykkäkappaleista. Peli ohjaa ominaisuuksien `velocity`, `drag` ja `angularDrag` lukukutsut Unity 6:n ominaisuuksiin `linearVelocity`, `linearDamping` ja `angularDamping`. Kirjoituskutsut ja `AddForce` voi kohdistaa vain propin omiin jäykkäkappaleisiin | | `linearVelocity`, `linearDamping` ja muut Unity 6:n nimet (puuttuvat CCK-moduulista, joten niitä käyttävä koodi ei käänny) |
-| `UnityEngine.Animator` | `GetFloat`, `GetBool` ja `GetInteger` toimivat kaikissa skenen Animator-komponenteissa. `SetFloat`, `SetBool` ja `SetTrigger` toimivat esineesi sisällä olevissa Animator-komponenteissa. | | |
-| `UnityEngine.Input` | | Kaikki jäsenet. Palauttaa `0`, `false` tai tyhjän merkkijonon. | |
-| `CVR.CVRInput` | Kaikki lukukutsut (`InteractRight`, `GripRight`, `Movement`, `Look`, `GetButtonDown` ja `WasButtonDown`). Katso huomautukset sivulta [CVR:n syötteet](/wasm/api/cvr-input/). | `Set*`-metodit muuttavat vain skriptisi omaa kopiota. | |
-| `CVR.Player`, `CVR.LocalPlayer` | `LocalPlayer.PlayerObject`, `GetViewPoint`, `GetVoicePoint`, `GetNetworkId`, `GetUsername`, `GetCurrentHeight`, `GetSpawnedProps`, `LocalPlayer.Respawn`, `LocalPlayer.CharacterController` | | `SetOriginPosition` ja `SetOriginRotation` on sidottu, mutta ne aiheuttavat `NotImplementedException`-poikkeuksen. |
-| `CVR.AvatarPoint` | Kaikki kymmenen lukumetodia (katso [CVR:n isäntäfunktiot](/wasm/api/cvr-bindings/#avatarpoint)) | | |
-| `CVR.Prop` | `GetCurrentProp`, `GetSpawner`, `GetRootTransform` ja `SetCollisionExcludeLayers`. `Destroy` toimii vain esineen maailmaan tuoneen pelaajan peliasiakkaassa. | | |
-| `WasmScripting.Networking` | `SendMessage`, `OnReceiveMessage`, `WillMessageBeDropped`, `NetworkCloggedPercentage`, `Ping` | | |
-| Unityn tapahtumat | `Start`, `Update`, `FixedUpdate`, laukaisu- ja törmäystapahtumat, `OnInputReady` sekä pelaaja- ja esinetapahtumat | | `OnMouseDown`, `OnMouseUp`, `OnMouseEnter` ja muut `OnMouse*`-tapahtumat jäävät aina välittämättä. Katso [Tapahtumat](/wasm/events/#mouse-events). |
-| `CVR.World`, `WorldSettings`, `WorldPermissions`, `FileStorage` | | Kaikki jäsenet | |
+| `UnityEngine.Physics` | Kaikki kyselyt: `Raycast`, `RaycastAll`, `RaycastNonAlloc`, `SphereCast*`, `BoxCast*`, `CapsuleCast*`, `Linecast`, `CheckSphere`, `CheckBox`, `CheckCapsule`, `OverlapSphere`, `OverlapBox`, `OverlapCapsule`, `ClosestPoint`, `ComputePenetration`, `GetIgnoreCollision`, `GetIgnoreLayerCollision`, `BakeMesh`. `IgnoreCollision` edellyttää, että molemmat törmäyttimet ovat skriptin omassa propissa. Asetuksen `gravity` ja muiden asetusten lukeminen | Arvon `Physics.gravity` asettaminen | `OverlapSphereNonAlloc`, `OverlapBoxNonAlloc`, `OverlapCapsuleNonAlloc`, `IgnoreLayerCollision`, `Simulate`, `SyncTransforms` (puuttuvat CCK-moduulista, joten käännös epäonnistuu) |
+| `UnityEngine.RaycastHit` | `point`, `normal`, `distance`, `collider`, `transform`, `rigidbody`, `articulationBody`, `triangleIndex`, `barycentricCoordinate`, `textureCoord`, `textureCoord2`, `lightmapCoord`. Jokainen näistä on erillinen pelikutsu | | |
+| `UnityEngine.Camera` | `Camera.main`, `Camera.current`, `Camera.allCameras`, kaikki lukumetodit, `ScreenPointToRay`, `ViewportPointToRay`, `WorldToScreenPoint` ja muut muunnokset. Kirjoitusmetodit toimivat vain skriptin oman propin kameroilla | `Render`, `RenderWithShader`, `RenderToCubemap`, `CopyFrom`, komentopuskurit | `CVR.CVRCamera` (katso [CVR:n kamerat](/wasm/api/cvr-camera/)) |
+| `UnityEngine.Transform`, `GameObject` | Lukukutsut kaikkiin skenen objekteihin (`position`, `rotation`, `forward`, `parent`, `Find`, `activeSelf`, `GetComponent`). Kirjoituskutsut skriptin omassa propissa (`position`, `SetActive`, `SetParent`) | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()` | |
+| Konstruktorit | Arvo- ja apuobjektit: `new MaterialPropertyBlock()`, `new Keyframe(...)`, `new AnimationCurve(...)`, `new Gradient()`, `new NavMeshPath()`, lisäksi `new PhysicMaterial(...)` ja yksi tekstuurikonstruktori, `new Texture2D(int width, int height, TextureFormat textureFormat, int mipCount, bool linear, bool createUninitialized, bool ignoreMipmapLimit, string mipmapLimitGroupName)` (anna `false` parametrille `createUninitialized`, koska peli hylkää alustamattomat tekstuurit) | `new Material(...)`, `new Mesh()`, kaikki muut `new Texture2D(...)`-ylikuormitukset, `new RenderTexture(...)`, `new Texture3D(...)`, `new Cubemap(...)`, `new AnimationClip()`, `new GameObject()`. Nämä palauttavat objektin, joka eroaa arvosta `null`, mutta ei vastaa todellista objektia | |
+| `UnityEngine.Rigidbody` | Lukukutsut kaikkiin skenen jäykkäkappaleisiin, mukaan lukien `velocity`, `drag` ja `angularDrag`, jotka peli ohjaa Unity 6:n ominaisuuksiin `linearVelocity`, `linearDamping` ja `angularDamping`. Kirjoituskutsut ja `AddForce` skriptin oman propin jäykkäkappaleisiin | | `linearVelocity`, `linearDamping` ja muut Unity 6:n nimet (puuttuvat CCK-moduulista, joten käännös epäonnistuu) |
+| `UnityEngine.Animator` | `GetFloat`, `GetBool`, `GetInteger` kaikissa skenen Animator-komponenteissa. `SetFloat`, `SetBool`, `SetTrigger` skriptin oman propin Animator-komponenteissa | | |
+| `UnityEngine.AudioSource` | `Play`, `Stop`, `PlayOneShot`, `PlayClipAtPoint`, kaikki lukumetodit sekä kirjoitusmetodit, kuten `volume`, `pitch`, `spatialBlend` ja `spread`, skriptin oman propin äänilähteille | Arvojen `priority` ja `spatialize` asettaminen. Molempia voi lukea | `SetSpatializerFloat` (palauttaa aina `false`) |
+| `UnityEngine.Input` | | Kaikki jäsenet. Palauttavat arvon `0`, `false` tai tyhjän merkkijonon | |
+| `CVR.CVRInput` | Kaikki lukukutsut: `InteractRight`, `GripRight`, `Movement`, `Look`, `GetButtonDown`, `WasButtonDown`. Katso huomautukset sivulta [CVR:n syötteet](/wasm/api/cvr-input/) | `Set*`-metodit muuttavat vain skriptin omaa kopiota | |
+| `CVR.Player`, `CVR.LocalPlayer` | `LocalPlayer.PlayerObject`, `GetViewPoint`, `GetVoicePoint`, `GetNetworkId`, `GetUsername`, `GetCurrentHeight`, `GetSpawnedProps`, `LocalPlayer.Respawn`, `LocalPlayer.CharacterController` | | `SetOriginPosition` ja `SetOriginRotation` aiheuttavat `NotImplementedException`-poikkeuksen |
+| `CVR.AvatarPoint` | Kaikki kymmenen lukumetodia (katso [CVR:n rajapinta](/wasm/api/cvr-bindings/#avatarpoint)) | | |
+| `CVR.Prop` | `GetCurrentProp`, `GetSpawner`, `GetRootTransform`, `SetCollisionExcludeLayers`. `Destroy` vain propin maailmaan tuoneen pelaajan peliasiakkaassa | | |
+| `CVR.Networking` | `SendMessage`, `OnReceiveMessage`, `WillMessageBeDropped`, `NetworkCloggedPercentage`, `Ping` | | |
+| Unityn tapahtumat | `Start`, `Update`, `FixedUpdate`, laukaisu- ja törmäystapahtumat, `OnInputReady` sekä pelaaja- ja propitapahtumat | | `OnMouseDown`, `OnMouseUp`, `OnMouseEnter` ja muut `OnMouse*`-tapahtumat jäävät aina välittämättä (katso [Tapahtumat](/wasm/events/#mouse-events)) |
+| `CVR.World`, `WorldSettings`, `WorldPermissions`, `FileStorage` | | Kaikki jäsenet (katso [Maailman käyttöoikeudet](world-permissions.md#props-and-avatars)) | |
 
-Käytössä on sekä säteen vastaanottava ylikuormitus `Physics.Raycast(Ray, out RaycastHit, float, int, QueryTriggerInteraction)` että ylikuormituksia, joille annetaan erikseen lähtöpiste ja suunta. Rakenteet `Ray` ja `RaycastHit` ovat tavallisia tietuerakenteita, jotka kopioidaan lineaarisen muistin kautta. Jos fysiikkakysely hyväksyy Unityssa argumentin `QueryTriggerInteraction`, myös sen WASM-sidonta hyväksyy argumentin ja välittää sen muuttumattomana.
+Myös säteen vastaanottavat ylikuormitukset toimivat. Käytettävissä ovat sekä `Physics.Raycast(Ray, out RaycastHit, float, int, QueryTriggerInteraction)` että erillisen lähtöpisteen ja suunnan vastaanottavat muodot. Jokainen Unityssa argumentin `QueryTriggerInteraction` hyväksyvä kysely hyväksyy sen myös skriptissä ja välittää sen muuttumattomana.
 
-## Tähtääminen pelaajan näkymästä [#aim-from-the-players-view]
+`Player.GetUserId()` puuttuu taulukosta, koska sen tulos riippuu maailmasta. Se palauttaa todelliset käyttäjätunnisteet vasta, kun nykyiselle maailmalle on annettu siihen lupa. Muuten tuloksena on pelkistä nollista koostuva tunniste.
 
-`Camera.main` on sidottu propeille ja palauttaa pelin pääkameran, josta paikallisen pelaajan näkymä muodostuu. Työpöytätilassa peli käyttää osoittimen suuntaamiseen `Camera.main`-kameraa (`ABI_RC.Core.InteractionSystem.ControllerRay`), jonka etuvektori osoittaa tähtäinristikon läpi. Kamera on propin ulkopuolella, joten sen käyttöalue on `ExternalContent`. Arvot `transform.position` ja `transform.forward` ovat luettavissa, mutta kirjoitusyritys aiheuttaa poikkeuksen.
+## Tähtääminen pelaajan näkymästä
 
-Varavaihtoehto `LocalPlayer.PlayerObject.GetViewPoint()` palauttaa avatarin katselupisteessä olevan Transform-komponentin. Se on hierarkiassa suoraan pääluun alla, joten sen etusuunta kääntyy pääluun mukana. Pääluun ja työpöytätilan kameran pystysuuntaisen kallistuksen tarkka vastaavuus riippuu avatarista ja IK:sta, eikä sitä ole varmistettu. Ilman humanoidiavataria katselupiste sijaitsee 1,6 metriä pelaajan juuriobjektin yläpuolella ja osoittaa vaakasuoraan juuriobjektin etusuuntaan. Käytä `Camera.main`-kameraa, kun säteen pitää kulkea tähtäinristikon kautta.
+`Camera.main` toimii propeissa ja palauttaa pelin pääkameran, josta paikallisen pelaajan näkymä muodostuu. Peli suuntaa oman työpöytätilan osoittimensa tällä kameralla, ja työpöytätilassa sen etuvektori kulkee tähtäinristikon kautta. Kamera on propin ulkopuolella, joten arvot `transform.position` ja `transform.forward` ovat luettavissa, mutta arvojen asettaminen aiheuttaa poikkeuksen.
+
+Varavaihtoehto `LocalPlayer.PlayerObject.GetViewPoint()` palauttaa avatarin pääluussa avatarin katselupisteessä sijaitsevan pisteen, jonka etuvektori kääntyy pääluun mukana. Ilman humanoidiavataria katselupiste sijaitsee 1,6 metriä pelaajan juuriobjektin yläpuolella ja osoittaa vaakasuoraan juuriobjektin etusuuntaan ilman pystysuuntaista kallistusta. Käytä `Camera.main`-kameraa, kun tähtäyksen pitää vastata tähtäinristikkoa.
 
 ```csharp
 bool GetAim(out Vector3 origin, out Vector3 forward)
@@ -70,11 +106,11 @@ bool GetAim(out Vector3 origin, out Vector3 forward)
 }
 ```
 
-## Painallusten lukeminen työpöytätilassa ja VR:ssä [#read-clicks-on-desktop-and-in-vr]
+## Painallusten lukeminen työpöytätilassa ja VR:ssä
 
-Pelin oletusasetuksilla hiiren vasen painike käynnistää työpöytätilassa Interact-toiminnon ja oikea painike Grab-toiminnon. Syötemoduuli `ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse` käyttää tähän `DesktopControls`-toimintoja. Toiminnot päivittävät kentät `CVRInput.InteractRight` ja `CVRInput.GripRight` sekä bitit `CVRButton.InteractRight` ja `CVRButton.GripRight`. VR:ssä samat kentät saavat arvonsa oikean ohjaimen liipaisimesta ja tarttumispainikkeesta. Peli kirjoittaa `CVRInput`-tiedot kerran syötepäivitystä kohti kaikkiin virtuaalikoneisiin, myös propeissa.
+Pelin oletusasetuksilla hiiren vasen painike käynnistää työpöytätilassa Interact-toiminnon ja oikea painike Grab-toiminnon. Ne päivittävät kentät `CVRInput.InteractRight` ja `CVRInput.GripRight` sekä bitit `CVRButton.InteractRight` ja `CVRButton.GripRight`. VR:ssä kentät saavat arvonsa oikean ohjaimen liipaisimesta ja tarttumispainikkeesta. Jokainen skripti saa uudet `CVRInput`-arvot kerran syötepäivitystä kohti, myös propeissa.
 
-Tunnista painallus vertaamalla skriptissä painikkeen nykyistä tilaa edellisen syötepäivityksen tilaan. CCK:n nykyisessä moduulissa sekä `WasPressedThisFrame` että `WasReleasedThisFrame` palauttavat toden aina tilan muuttuessa, joten niillä ei voi erottaa painallusta vapautuksesta. Moduuliversion rajoitukset on kuvattu sivulla [CVR:n syötteet](/wasm/api/cvr-input/#caveats-in-module-0086).
+Tunnista painallukset vertaamalla nykyisen syötepäivityksen tilaa edelliseen. Nykyisessä CCK-moduulissa sekä `WasPressedThisFrame` että `WasReleasedThisFrame` palauttavat toden aina tilan muuttuessa, joten niillä ei voi erottaa painallusta vapautuksesta (katso [CVR:n syötteet](/wasm/api/cvr-input/#caveats-in-module-0086)).
 
 ```csharp
 bool leftDown  = CVRInput.GetButtonDown(CVRButton.InteractRight);   // held now
@@ -82,13 +118,13 @@ bool leftPress = leftDown && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool rightDown = CVRInput.GetButtonDown(CVRButton.GripRight);
 ```
 
-`CVRInput` ei sisällä tietoa siitä, onko valikko auki tai kirjoittaako käyttäjä parhaillaan. Jos skriptin pitää ohittaa valikkoon tarkoitetut painallukset, lisää propiin `CVRParameterStream`-komponentti kirjoittamaan arvot `IsAnyMenuOpen`, `ChatBoxIsTyping` ja `GrippedObjectRight` Animator-komponenttiin. Lue arvot skriptissä kutsulla `Animator.GetFloat`. Sama parametrivirta voi välittää myös arvot `TriggerRightValue` ja `GripRightValue`, jotka peli lukee syötteenhallinnan samoista kentistä kuin arvot `CVRInput.InteractRight` ja `CVRInput.GripRight`. Vielä ei ole varmistettu, nollaako peli nämä syötteet silloin, kun kohdistus on valikossa.
+`CVRInput` ei sisällä tietoa siitä, onko valikko auki tai kirjoittaako käyttäjä parhaillaan. Jos skriptin pitää ohittaa valikkoon tarkoitetut napsautukset, lisää propiin `CVRParameterStream`-komponentti, joka kirjoittaa arvot `IsAnyMenuOpen`, `ChatBoxIsTyping` ja `GrippedObjectRight` Animator-komponenttiin. Lue arvot skriptissä kutsulla `Animator.GetFloat`. Sama parametrivirta voi kirjoittaa myös arvot `TriggerRightValue` ja `GripRightValue`, jotka tulevat samasta syötteestä kuin `CVRInput.InteractRight` ja `CVRInput.GripRight`. Peli ei nollaa näitä syötteitä valikon ollessa auki, joten myös valikon napsautus välittyy kenttään `CVRInput.InteractRight`.
 
-`UnityEngine.Input.GetMouseButton` ei reagoi hiiren painalluksiin propissa, sillä propin linkittäjä ei sido yhtään `Input`-jäsentä ja kutsu palauttaa aina `false`.
+`UnityEngine.Input.GetMouseButton` ei tee propissa mitään ja palauttaa aina `false`.
 
-## Sädetesti propin skriptissä [#raycasting-from-a-prop]
+## Sädetesti propin skriptissä
 
-Esimerkissä syötettä käsittelee vain skriptikopio, joka toimii propin maailmaan tuoneen pelaajan peliasiakkaassa. Skripti suuntaa säteen pelaajan näkymästä ja tarkistaa jokaisen osuman ennen kuin se etenee objektihierarkiassa.
+Esimerkissä yhdistyvät edellä kuvatut toiminnot. Vain propin maailmaan tuoneen pelaajan skriptikopio käsittelee syötettä. Säde suunnataan pelaajan näkymästä, ja jokainen osuma tarkistetaan ennen kuin skripti etenee objektihierarkiassa.
 
 ```csharp
 using CVR;
@@ -125,7 +161,7 @@ public partial class ClickPicker : WasmBehaviour
         Debug.Log("[ClickPicker] hit " + c.gameObject.name + " at " + hit.point + (mine ? " (this prop)" : ""));
     }
 
-    static bool Readable(Object o)
+    static bool Readable(UnityEngine.Object o)
     {
         if (o == null) return false;
         CVRScriptScopeContext s = WasmUtils.GetScopeContext(o);
@@ -136,38 +172,46 @@ public partial class ClickPicker : WasmBehaviour
 }
 ```
 
-Käyttöalueen tarkistus suojaa poikkeustapauksilta. Pelin nykyisessä buildissa kaikki skenen olemassa olevat objektit, myös pelaajat ja pelin omat `ABI_INTERNAL_OBJECT`-tunnisteella merkityt objektit, saavat käyttöalueen `ExternalContent` (`WasmScripting.WasmAccessManager.GetWrappedObjectScope`), joten niiden Transform-komponentin tietoja voi lukea. Lukukutsut hylkäävät aina prefab-resurssin kahvan, jonka käyttöalue on `None`. Jos törmäytin tuhoutuu osuman jälkeen, seuraavasta siihen kohdistuvasta kutsusta syntyy `WasmInvalidHandleException`-poikkeus. Tällaisen törmäyttimen kohdalla `GetScopeContext` palauttaa arvon `None`. Tarkistus vaatii yhden isäntäkutsun ja estää odottamattoman osuman aiheuttaman poikkeuksen kesken syötteen käsittelyn. Kirjoittaminen edellyttää edelleen käyttöaluetta `Self`, joten tarkista sitä vastaava bitti ennen osumakohteen siirtämistä tai tilan vaihtamista.
+Kirjoita `UnityEngine.Object` kokonaisuudessaan kuten esimerkissä. CCK lisää koonnissa jokaiseen skriptiin lauseen `using System;` ja muutaman muun nimiavaruuden, joten pelkkä `Object` on monitulkintainen ja käännös epäonnistuu.
 
-Pelin käyttöalueiden luettelotyyppiin kuuluu myös `GameInternal` (arvo 4), jota nykyinen build ei aseta missään tilanteessa ja jonka nimi puuttuu CCK-moduulin luettelotyypin kopiosta. Osa propien tekijöistä on raportoinut käyttöoikeusvirheistä, kun skripti käsittelee pelaajan tai sädetestin osumakohteen Transform-komponenttia. Koska nykyinen build ei anna tätä virhettä lukukutsuista, tarkista virheen ilmetessä, yrittikö kutsu muuttaa objektia tai oliko objekti ehtinyt tuhoutua.
+Käyttöalueen tarkistus suojaa poikkeustapauksilta. Nykyisessä pelibuildissa kaikki skenen olemassa olevat objektit, myös pelaajat ja pelin omat objektit, ilmoittavat käyttöalueekseen `ExternalContent`, joten niiden Transform-komponentin tietojen lukeminen on sallittu. Prefab-resurssin käyttöalue on `None`, ja jokainen lukukutsu aiheuttaa poikkeuksen. Osuman jälkeen tuhoutuneelle törmäyttimelle `GetScopeContext` palauttaa yhä vanhan käyttöalueen, ja seuraava siihen kohdistuva kutsu aiheuttaa poikkeuksen (lokissa näkyy `NullReferenceException`). Tuhoutuneelle objektille `o == null` on tosi, joten `Readable` tarkistaa sen ensin. Tarkistus maksaa yhden kutsun ja estää odottamattomaan kohteeseen osuneen säteen aiheuttaman poikkeuksen kesken syötteen käsittelyn. Kirjoittaminen edellyttää edelleen käyttöaluetta `Self`, joten tarkista sitä vastaava bitti ennen osumakohteen siirtämistä tai tilan vaihtamista.
 
-## Omistajalle rajattu toiminta [#owner-only-logic]
+Jotkut propien tekijät ovat raportoineet käyttöoikeusvirheistä, kun skripti käsittelee pelaajan tai sädetestin osumakohteen Transform-komponenttia. Nykyisessä pelibuildissa lukukutsu ei aiheuta tätä virhettä, joten tarkista virheen ilmetessä, oliko kyse kirjoituskutsusta. Osuman jälkeen tuhoutunut objekti aiheuttaa puolestaan `NullReferenceException`-poikkeuksen.
 
-Jokainen propin ladannut peliasiakas suorittaa sen skriptin. `WasmUtils.GetOwnerContext()` palauttaa arvon `CVRScriptOwnerContext.Self` propin maailmaan tuoneen pelaajan peliasiakkaassa ja arvon `Other` kaikissa muissa. Lue syötettä, siirrä propia ja lähetä tilasta vastaavan pelaajan viestejä vain, kun tulos on `Self`. Peli hylkää kutsun `Prop.Destroy()` joka tapauksessa asiakkaissa, joissa omistajakonteksti on `Other`. Tarkistukset on kuvattu kokonaisuudessaan sivulla [Käyttöoikeudet](/wasm/permissions/).
+## Tilan synkronointi myöhemmin liittyville pelaajille
 
-## Tilan synkronointi myöhemmin liittyville pelaajille [#syncing-state-and-late-joiners]
+Pelin oma propien synkronointi toimii erillään skriptin verkkoliikenteestä eikä kuluta skriptin budjettia. Varmista kahdella peliasiakkaalla, välittyykö skriptin aiheuttama liike, ennen kuin rakennat toiminnan pelin synkronoinnin varaan. Jos muiden pelaajien on nähtävä propin sijainti, skripti voi myös lähettää sijainnin itse rajapinnalla `Networking`.
 
-Peli synkronoi propit erillään skriptin verkkoliikenteestä, joten pelin oma synkronointi ei kuluta skriptin verkkoliikenteen budjettia. Pelin koodista ei ole varmistettu, välittyykö juuriobjektin liike muille silloin, kun sitä siirtää ainoastaan skripti. Sisällöntuottajien mukaan liike välittyy, jos propin maailmaan tuoneen pelaajan peliasiakkaassa toimii myös propin `CVRParameterStream`-komponentti. Varmista toiminta instanssissa ennen kuin rakennat synkronoinnin sen varaan.
+Muut skriptin määräämät tiedot (valinta, pistemäärä, järjestys) jäävät yhteen peliasiakkaaseen, kunnes skripti lähettää ne kutsulla `Networking.SendMessage`. Jokaisella maailmaan tuodulla propilla on oma verkkoliikenteen budjetti, joka sallii jatkuvassa lähetyksessä 8 KB/s, lähetyspiikeissä 32 KB ja lähetysjonossa 256 KB. Viestit saavuttavat vain kyseisen propin kopiot. Aikaisempia viestejä ei lähetetä uudelleen. Propin myöhemmin lataava peliasiakas ei saa aiemmin lähetettyjä viestejä, joten pyydä myöhemmin käynnistyvän kopion metodissa `Start` senhetkinen tila propin maailmaan tuoneelta pelaajalta. Käsittele hänen kopiossaan pyynnöt ja vastaa lähettäjälle. Sivulla [Verkkoliikenne](networking.md#late-joiners) on kokonainen propiesimerkki, ja [Nopanheitin](/wasm/examples/prop/dice-roller/) toteuttaa saman laajemmassa skriptissä.
 
-Muut skriptin määräämät tiedot, kuten valinta, pistemäärä tai järjestys, säilyvät vain paikallisesti, kunnes skripti lähettää ne kutsulla `Networking.SendMessage`. Kullakin propin virtuaalikoneella on oma verkkoliikenteen budjetti, joka sallii jatkuvassa lähetyksessä 8 KB/s, lähetyspiikeissä 32 KB ja jonossa 256 KB. Koska isäntä ei säilytä viestihistoriaa, myöhemmin propin lataava peliasiakas ei saa aiemmin lähetettyjä viestejä. Pyydä myöhemmin käynnistyvän skriptikopion `Start`-metodissa senhetkinen tila propin maailmaan tuoneelta pelaajalta, kuten esimerkissä [Nopanheitin](/wasm/examples/prop/dice-roller/). Tarkat rajat ja ehdot, joiden perusteella viesti voidaan hylätä ilman ilmoitusta, on kuvattu sivulla [Verkkoliikenne](/wasm/networking/#props).
+## Miksi kutsulla ei ole vaikutusta eikä siitä tule virheilmoitusta?
 
-## Miksi kutsulla ei ole vaikutusta eikä siitä tule virheilmoitusta? [#why-a-call-silently-does-nothing]
+Tarkista todennäköiset syyt seuraavassa järjestyksessä.
 
-Tarkista todennäköiset syyt alla olevassa järjestyksessä.
-
-1. Propin linkittäjä korvaa kutsun tyngällä, koska se on käytettävissä vain maailmoissa (`Input`, arvon `Physics.gravity` asettaminen, `Instantiate`, `new Material(...)` ja `FileStorage`).
+1. Kutsu on käytettävissä vain maailmoissa, joten se ei tee propissa mitään (`Input`, ominaisuuden `Physics.gravity` kirjoitusmetodi, ominaisuuksien `AudioSource.priority` ja `spatialize` kirjoitusmetodit, `Instantiate`, `new Material(...)`, `FileStorage`), tai peli ei tarjoa kutsua lainkaan (`AudioSource.SetSpatializerFloat`).
 2. Peli ei koskaan välitä kyseistä tapahtumaa skriptille (`OnMouse*`).
-3. Kirjoitusmetodi yrittää muuttaa propin ulkopuolista objektia. Etsi silloin kutsun aiheuttama poikkeus lokista `Player.log`.
-4. Viesti hylättiin verkkoliikenteen budjetin takia. Metodi `Networking.WillMessageBeDropped` kertoo etukäteen, hylätäänkö viesti.
-5. Skriptikopio toimii toisen pelaajan peliasiakkaassa, jossa omistajuustarkistus lopettaa käsittelyn heti.
+3. Kirjoitusmetodi kohdistuu skriptin oman propin ulkopuoliseen objektiin. Kutsu aiheuttaa poikkeuksen, joten etsi se lokista `Player.log`.
+4. Viesti hylättiin verkkoliikenteen rajoitusten takia (`Networking.WillMessageBeDropped` kertoo sen etukäteen).
+5. Koodi toimii kopiossa, jossa omistajuustarkistus lopettaa käsittelyn heti, tai propin maailmaan tuonut pelaaja on poistunut eikä yksikään kopio ole enää omistaja.
 
 Koontivaiheen ongelmia käsitellään sivulla [Vianmääritys](/wasm/troubleshooting/).
 
-## Ruutukohtainen laskentakustannus [#cost-per-frame]
+## Ruutukohtainen laskentakustannus
 
-Propin virtuaalikone saa yhtä kutsua varten vähintään 2 ja enintään 50 ms laskenta-aikaa 500 ms:n aikavarannosta, joka täydentyy 50 ms sekunnissa. Budjetti kuvataan sivulla [Rajoitukset](/wasm/limits/). Jokaisen Unity-jäsenen käyttö on isäntäkutsu, myös arvon lukeminen `RaycastHit`-lukumetodilla. Lue siksi `hit.point` kerran ja tallenna arvo paikalliseen muuttujaan. Metodit `Physics.OverlapSphere`, `OverlapBox` ja `OverlapCapsule` varaavat joka kutsulla uuden taulukon, eikä päällekkäisyystesteistä ole taulukon varausta välttävää NonAlloc-muotoa. Käytä mahdollisuuksien mukaan ajastinta, jotta päällekkäisyystestejä ei tehdä joka ruudulla. Kun skripti tarvitsee useita osumia joka ruudulla, käytettävissä ovat sidonnat `RaycastNonAlloc`, `SphereCastNonAlloc`, `BoxCastNonAlloc` ja `CapsuleCastNonAlloc`.
+Propin skripti saa yhtä kutsua kohti 2 ms:sta 50 ms:iin laskenta-aikaa 500 ms:n aikavarannosta, joka täydentyy 50 ms sekunnissa (katso [Rajoitukset](/wasm/limits/)). Jokaisen Unity-jäsenen käyttö aiheuttaa kutsun peliin, myös jokainen tyypin `RaycastHit` lukumetodi. Lue siis `hit.point` kerran paikalliseen muuttujaan. Metodit `Physics.OverlapSphere`, `OverlapBox` ja `OverlapCapsule` varaavat joka kutsulla uuden taulukon, eikä niistä ole käytettävissä NonAlloc-muotoa. Suorita ne mahdollisuuksien mukaan ajastimella joka ruudulla suorittamisen sijaan. Jos skripti tarvitsee useita osumia joka ruudulla, käytettävissä ovat `RaycastNonAlloc`, `SphereCastNonAlloc`, `BoxCastNonAlloc` ja `CapsuleCastNonAlloc`.
 
-Säilytä `Camera.main`, `LocalPlayer.PlayerObject` ja katselupiste välimuistissa ja päivitä ne sekunnin tai parin välein, sillä pääkamera voi vaihtua pelaajan siirtyessä työpöytätilasta VR:ään tai takaisin. Kustannusten muodostuminen kuvataan tarkemmin sivulla [Suorituskyky](/wasm/performance/).
+Säilytä `Camera.main`, `LocalPlayer.PlayerObject` ja katselupiste välimuistissa, mutta päivitä ne sekunnin tai parin välein, sillä pääkamera voi vaihtua pelaajan siirtyessä työpöytätilasta VR:ään tai takaisin. Lisätietoja on sivulla [Suorituskyky](/wasm/performance/).
 
-## Aiheesta lisää [#related]
+## Propin skriptin testaaminen
 
-[Propin skriptiesimerkeissä](/wasm/examples/prop/) käydään läpi propeissa toimivia ja vältettäviä ratkaisuja. Kaikkia jäseniä voi hakea sivulta [Rajapinnan sidonnat](/wasm/api/bindings-surface/). Koodiavustajille tarkoitettu ohjeistus on sivulla [Skriptien kirjoittaminen tekoälyn avulla](/wasm/ai-assisted-authoring/).
+CCK:n testitila editorissa suorittaa jokaisen skriptin omistajan ominaisuudessa. `GetOwnerContext()` palauttaa siellä aina arvon `Self`, joten muille kopioille tarkoitettua koodia ei suoriteta. Testaa kyseiset osat pelissä peliin lähetetyllä propilla ja toisella peliasiakkaalla, jossa toinen käyttäjätili on samassa instanssissa. Toisen tilin on oltava oman tilin ystävä tai sen propien Scripts-suodattimen arvona on oltava Show, koska oletussuodattimella vieraan pelaajan peliasiakkaassa ei ole propin skriptikopiota.
+
+1. Tuo propi maailmaan ensimmäisessä peliasiakkaassa ja tarkista, että toisen peliasiakkaan kopio noudattaa propin maailmaan tuoneen pelaajan kopion tilaa.
+2. Tuo propi maailmaan ennen toisen peliasiakkaan liittymistä ja tarkista, että myöhemmin käynnistyvä kopio pyytää tilan ja saa sen.
+3. Jos propi käsittelee sen maailmaan tuoneen pelaajan poistumisen, poistu kyseisellä pelaajalla toisen peliasiakkaan pitäessä propia vielä ladattuna.
+
+Kirjaa `WasmUtils.GetOwnerContext()` metodissa `Start` tunnisteen kanssa, jotta jokaisen peliasiakkaan `Player.log` kertoo, mistä kopiosta oli kyse.
+
+## Aiheesta lisää
+
+[Propin skriptiesimerkit](/wasm/examples/prop/) havainnollistavat toimivia ja vältettäviä ratkaisuja. Sivulta [Rajapinnan sidonnat](/wasm/api/bindings-surface/) voi hakea kaikkia jäseniä, [Verkkoliikenne](networking.md) käsittelee kopioiden välistä viestintää ja [Skriptien kirjoittaminen tekoälyn avulla](/wasm/ai-assisted-authoring/) sisältää ohjeistuksen koodiavustajille.

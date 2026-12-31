@@ -1,42 +1,40 @@
 ---
 title: "CVR Damage Raycaster"
-description: "Skadekälla för Combat System som gör ett stråltest för varje partikel som spawnas."
+description: "Skadekälla för Combat System som gör ett stråltest per skapad partikel."
 source: "ABI.CCK.Components.CVRDamageRaycaster (Assembly-CSharp.dll)"
-sourceHash: "d9bf2b45fd04"
+sourceHash: "92e57b9dd753"
 ---
 
-För varje ny partikel från partikelsystemet på samma GameObject skickar CVR Damage Raycaster ut en stråle och använder den anslutna komponenten [Damage](damage) för att ge skada vid träff. På så sätt kan vilket partikelsystem som helst användas för vapen med omedelbara träffar, konformade träffmönster eller salvor.
+CVR Damage Raycaster skickar ut en stråle för varje ny partikel från partikelsystemet på samma GameObject och tillfogar det som strålen träffar skada enligt den tillhörande komponenten [Damage](damage). På så sätt kan alla partikelsystem användas som vapen med omedelbara träffar (hitscan), konformade träffmönster eller salvor.
 
 <Badge text="Tillåten på props och i världar" variant="success" />
 
-För att fungera behöver komponenten både [Damage](damage) och [Particle System](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) på samma GameObject (`[RequireComponent]`).
+Komponenten kräver [Damage](damage) och [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) på samma GameObject, vilka Unity lägger till tillsammans med den.
 
-## Fält [#fields]
+## Fält
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------|------|---------|-------------|
-| `onlyCoverFromEmitter` | `bool` | `false` | När fältet är aktiverat begränsas strålens längd till avståndet fram till partikeln. Är fältet avstängt har strålen obegränsad räckvidd. Inställningen passar för konformade mönster där strålarna ska nå lika långt som partiklarna. |
+| `onlyCoverFromEmitter` | `bool` | `false` | På: varje stråle begränsas till avståndet fram till partikeln. Av: obegränsad räckvidd. Inställningen passar för konformade mönster där strålarna ska stanna vid partiklarnas räckvidd. |
 
-## Beteende [#behaviour]
+## Beteende
 
-Vid varje `Update` följer komponenten samma ordning.
+Varje bildruta går komponenten igenom följande steg.
 
-1. Läs av partiklarna och identifiera med `randomSeed` vilka som tillkommit sedan förra bildrutan.
-2. Rikta varje ny partikels stråle längs partikelns normaliserade `totalVelocity` eller längs partikelkällans framåtaxel om partikeln står stilla.
-3. Bestäm strålens startpunkt utifrån modulen Shape. För formerna Sphere, Hemisphere och Circle börjar strålen vid partikelkällans position. För övriga former börjar den där linjen längs partikelns hastighetsvektor skär partikelkällans framåtplan. Om linjen inte skär planet används partikelkällans position.
-4. Anropa `Physics.Raycast` med partikelsystemets kollisionsmask (`collision.collidesWith`) och bortse från colliders som fungerar som utlösare.
-5. Skicka skadan till [Combat System](combat-system) om strålen träffar den lokala spelaren. Om strålen träffar en collider som registrerats av en [Object Health](object-health)-komponent skickas skadan dit.
+1. Identifiera partiklarna som skapats sedan föregående bildruta.
+2. Rikta varje ny partikels stråle längs partikelns normaliserade `totalVelocity` eller längs partikelkällans framåtaxel om partikeln saknar hastighet.
+3. Bestäm strålens startpunkt utifrån modulen Shape. Former av typen Sphere, Hemisphere och Circle utgår från partikelkällans position. För andra former börjar strålen där linjen längs partikelns hastighetsvektor skär planet vinkelrätt mot partikelkällans framåtaxel. Använd partikelkällans position om linjen inte skär planet.
+4. Utför ett stråltest mot lagren i partikelsystemets modul Collision (Collides With) och bortse från colliders som fungerar som utlösare.
+5. Överför skadan till världens [Combat System](combat-system) om strålen träffar den lokala spelaren. Tillfoga objektet skadan om strålen träffar en collider som tillhör en [Object Health](object-health).
 
-När gizmos vid körtid är aktiverade för komponenttypen ritar spelet ut strålarna för felsökning.
+Varje klient utför egna stråltest, så spelarens egen klient avgör om spelaren träffas. Träffar på spelare räknas bara i världar med Combat System.
 
-### Begränsning av antalet stråltest [#rate-limiting]
+Strålarna kan visas genom att aktivera spelets experimentella gizmos i inställningarna och slå på typen Damage Raycaster. Strålar som träffar något som tar skada ritas i rött, övriga i vitt. Vid träffpunkterna visas skadevärdena.
 
-Den interna räknaren `raycastBuffer` ökar med 1 för varje stråltest och minskar med `20 * deltaTime` varje bildruta. Så länge värdet är minst 20 hoppar komponenten över nya partiklar, vilket begränsar antalet stråltest under bildrutor då många partiklar spawnas samtidigt.
+### Begränsning av antalet stråltest
 
-## Vidare läsning [#related]
+Komponenten skickar ut högst 20 strålar i en salva och därefter ungefär 20 strålar per sekund. Partiklar som skapas när den kvoten är förbrukad ger inga stråltest, så ett partikelsystem som skapar partiklar snabbare än så gör mindre skada än antalet partiklar antyder.
+
+## Vidare läsning
 
 Se även [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) och [Object Health](object-health).
-
-## Källa [#source]
-
-`ABI.CCK.Components.CVRDamageRaycaster` i `Assembly-CSharp.dll`.

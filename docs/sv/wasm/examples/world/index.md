@@ -1,61 +1,59 @@
 ---
-title: WASM-exempel för världar
-description: "Funktioner som WASM-skript får tillgång till i en värld utöver propkontexten, vilka begränsningar som gäller och en lista över alla spelexempel."
+title: Exempel för världskontexten
+description: "Vad ett WASM-skript i en värld kan göra utöver vad som är möjligt i en prop, vilka begränsningar som finns och samtliga spelexempel."
 tags: [wasm, examples, world]
-sourceHash: "a955ba124477"
+sourceHash: "95b9cd8260ea"
 ---
 
-Världsskript har tillgång till hela uppsättningen bindningar. Utöver bindningarna för props finns `FileStorage` när behörighet har beviljats samt `WorldPermissions`, `WorldSettings`, `World` och de Unity-typer som bara är tillgängliga i världar.
+Världsskript har flest möjligheter. Förutom allt som propskript har tillgång till finns `FileStorage` (med spelarens tillstånd), `WorldPermissions`, `WorldSettings`, möjligheten att skapa objekt vid körning och Unity-typer som bara är tillgängliga i världar. Världsskript får ändra alla objekt i världens egen scen. De flesta spel lämpar sig bäst för världar, eftersom de behöver sparade framsteg och ett gemensamt tillstånd för alla spelare.
 
-Åtkomstkontrollen tillåter att skriptet ändrar scenobjekt som tillhör den inlästa världsscenen. De flesta spel lämpar sig bäst för världar eftersom de behöver lagra data mellan sessioner och låta en spelare ha skrivrätt till det gemensamma tillståndet.
+## Tillgängliga funktioner för världsskript
 
-## Tillgängliga funktioner för världsskript [#what-world-scripts-can-do]
+Ett världsskript kan göra allt som ett propskript kan. Det omfattar redan att flytta den lokala spelaren och anpassa spelarens rörelser via `LocalPlayer.CharacterController` (`TeleportTo`, `SetPosition`, `SetVelocity`, `AddForce`, `LaunchCharacter`, `SetImmobilized`, `SetJumpImpulse`, `SetMaxWalkSpeed`, `SetOverrideGravity`, `IgnoreCollision` med flera), spawna spelaren på nytt med `LocalPlayer.Respawn()` och flytta portaler med `Portal.SetPosition` och `SetRotation`. Följande funktioner är specifika för världar.
 
-Ett världsskript har samma möjligheter som ett propskript och kan dessutom flytta den lokala spelaren och styra spelarens rörelser via `LocalPlayer.CharacterController`. Där finns bland annat `TeleportTo`, `SetPosition`, `SetVelocity`, `AddForce`, `LaunchCharacter`, `SetImmobilized`, `SetJumpImpulse`, `SetMaxWalkSpeed`, `SetOverrideGravity` och `IgnoreCollision`. Med `LocalPlayer.Respawn()` spawnas spelaren igen.
+För spardata per spelare och värld finns `FileStorage`. Spelaren måste godkänna `FileStorageApiAllowed` och i den aktuella spelbuilden även `FileStorageReadRawFiles` innan en ny fil kan skapas. `WorldPermissions.Request(...)` begär åtkomst till användaridentitet, fillagring eller HTTPS, och `OnWorldPermissionsChanged` meddelar vilket val spelaren gjorde. `WorldSettings.SetPropVisibility` och `WorldSettings.SetPlayerVisibility` fungerar. I CCK:s version av `WorldSettings` förekommer `SetPropUsability`, `SetPenVisibility` och `SetPenUsability` bara i en kommentar. De finns därför varken i Unity eller i skriptmodulen, och skript som anropar dem går inte att kompilera. `World.GetCurrentWorld()` finns, men kastar ett undantag i den aktuella spelbuilden (spelloggen visar `NotImplementedException`). Samma sak gäller `Name` och `ContentId`.
 
-Spardata för varje värld hanteras med `FileStorage`, som kräver `FileStorageApiAllowed`. I den aktuella spelbuilden behövs också `FileStorageReadRawFiles` för att skapa filer. Med `WorldPermissions.Request(...)` kan skriptet be användaren om åtkomst till identitetsuppgifter, HTTP eller lagring.
+Ett världsskript kan läsa och ändra alla objekt i världens scen, skapa objekt med `Instantiate`, `AddComponent`, `new GameObject()` och `new Material(...)` samt använda `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader` och `RenderParams`.
 
-`WorldSettings.SetPropVisibility` och `WorldSettings.SetPlayerVisibility` fungerar, medan övriga `WorldSettings`-metoder bland CCK:s stubbar (`SetPropUsability`, `SetPenVisibility` och `SetPenUsability`) ännu saknar värdbindningar och därför saknar effekt. Skriptet kan också läsa den aktuella världens `World.GetCurrentWorld().Name` och `ContentId`.
+Världsskript kan även ändra spelarens insignaler. I en metod med namnet `OnInputReady()` ersätter värden som anges med `CVRInput.Set*` spelarens insignaler för den aktuella bildrutan. Utanför `OnInputReady` samt i props och avatarer har skrivningarna ingen effekt.
 
-Med åtkomstomfånget `Self` kan skriptet läsa och ändra Transform-komponenter i världsscenen. Det går också att ändra portalers position och rotation med `Portal.SetPosition` och `SetRotation` och att använda `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader` och `RenderParams`.
+## Begränsningar för världsskript
 
-Insignaler kan skrivas med `CVRInput.Set*` i metoden `OnInputReady()`. Världens virtuella maskin för över värdena till spelet direkt efter händelsen, och det sker bara om metoden finns.
+Ett världsskript får inte ändra props eller avatarer trots att de befinner sig i världen. De tillhör andra spelares innehåll och försök att ändra dem kastar ett undantag som anger att målobjektet inte tillhör det egna innehållet. Ett undantag från regeln är borttagning av props. `prop.Destroy()` tar bort en prop som den lokala spelaren spawnat. Andra spelares props döljs enbart på den aktuella klienten, precis som vid valet Hide i menyn. Världsskript körs på varje klient, så om anropet görs på alla klienter försvinner propen för alla ([CVR-API](/wasm/api/cvr-bindings/#prop)). Skriptet kan heller inte flytta andra spelare. Varje klient kan bara flytta sin lokala spelare, så skicka ett meddelande och låt den andra spelarens klient utföra förflyttningen.
 
-## Begränsningar för världsskript [#what-world-scripts-still-cannot-do]
+Världsskript kan varken skapa portaler eller spawna props, och åtkomsten till filsystemet och nätverket är begränsad till `FileStorage` och `Networking`. Bland världsbehörigheterna finns HTTPS Requests, men den aktuella CCK-modulen saknar API för att göra sådana förfrågningar från skript. `[DefaultExecutionOrder]` går att kompilera men har ingen effekt i aktuell CCK. Attributet styr varken ordningen mellan egna skript eller något annat. När ordningen spelar roll kan ett skript anropa ett annat.
 
-Eftersom avatarer räknas som externt innehåll spärrar åtkomstkontrollen försök att ändra hierarkin för en annan spelares avatar. Varje klient kan också bara flytta sin lokala spelare. För att få en annan spelare att förflyttas behöver skriptet skicka ett meddelande och låta den spelarens klient utföra förflyttningen.
+## Behörigheter, synkronisering och uppdateringar
 
-Världsskript kan varken skapa portaler eller spawna props, och åtkomsten till filsystemet och nätverket är begränsad till `FileStorage`, `Networking` och HTTP-behörigheten. Körordningen i förhållande till Unitys och CVR:s system går heller inte att ändra, eftersom `[DefaultExecutionOrder]` bara ordnar skriptkomponenter inom samma virtuella maskin.
+Begär behörigheter en gång i `Start` och reagera i `OnWorldPermissionsChanged`, som körs med de sparade valen när världen läses in och sedan varje gång spelaren tillämpar nya val.
 
-## Behörigheter, synkronisering och uppdateringar [#patterns-that-work]
+Låt en spelare ha skrivrätt till gemensamt tillstånd som poäng, vems tur det är eller spelets aktuella fas. `Networking.GetInstanceOwner()` kan inte användas för det i den aktuella spelbuilden eftersom metoden inte returnerar någon faktisk spelare. Varje klient väljer därför spelaren med lägst nätverks-ID från `Player.GetAllPlayers()`, så att alla väljer samma spelare (en hjälpfunktion finns under [Nätverk](/wasm/networking#authority-patterns)). Kontrollera vid varje inkommande meddelande att avsändaren är den förväntade spelaren med skrivrätt. Packa meddelanden med `BufferWriter` och läs dem med `BufferReader`. En tagg på en byte följd av några värden ger ett mindre och mer förutsägbart meddelandeformat än JSON.
 
-Behörigheter begärs en gång i `Start` och kontrolleras på nytt i `OnWorldPermissionsChanged`.
+`FileStorage.WriteFile` skriver om hela filen, så spara vid betydelsefulla händelser eller med en timer, aldrig i varje bildruta. Samma princip gäller HUD, där texten bara behöver skrivas när tillståndet ändras. Återställ de ändringar som spelet har gjort på spelaren när spelet är över med `LocalPlayer.CharacterController.Reset()` eller `ResetOverrideGravity()`.
 
-En spelare bör ha skrivrätt till det gemensamma tillståndet, till exempel poäng, vems tur det är eller spelets aktuella fas. Eftersom `Networking.GetInstanceOwner()` inte returnerar en faktisk spelare i den aktuella spelbuilden väljer varje klient spelaren med lägst nätverks-ID från `Player.GetAllPlayers()`. Då kommer alla klienter fram till samma spelare. Sidan om [nätverk](/wasm/networking#authority-patterns) har en hjälpfunktion för det.
+## Vanliga misstag
 
-För varje inkommande meddelande behöver klienten kontrollera att avsändaren är spelaren med skrivrätt, vare sig spelaren har valts med den metoden eller angetts särskilt. Meddelanden packas med `BufferWriter` och läses med `BufferReader`. En byte som anger meddelandetypen och några värden av primitiv typ ger mindre meddelanden och ett mer förutsägbart format än JSON.
+Undvik arbete utan övre gräns i en enskild händelse, exempelvis att gå igenom långa spelarlistor eller skapa stora tillfälliga objekt i varje bildruta. Varje anrop till skriptet har en tidsbudget på mellan 10 och 200 ms i en värld. Om ett anrop överskrider budgeten avbryts det och ett fel skrivs i spelloggen. [Gränser](/wasm/limits/) anger värdena och [Prestanda](/wasm/performance/) beskriver hur skript håller sig inom dem.
 
-Eftersom `FileStorage.WriteFile` skriver om hela filen ska sparning bara ske vid betydelsefulla händelser eller när en timer som startas om vid varje ändring löper ut. Samma princip gäller TMP-texten i HUD, som bara skrivs om när tillståndet ändras. När spelet är över återställs ändringarna på spelaren med `LocalPlayer.CharacterController.Reset()` eller `ResetOverrideGravity()`.
+`OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause` och `OnGUI` anropas aldrig. Unitys `[RuntimeInitializeOnLoadMethod]` och CCK:s `[WasmRuntimeInitializeOnLoadMethod]` är inte tillgängliga för skript och går inte att kompilera. Placera därför startkod i `Awake` eller `Start`.
 
-## Vanliga misstag [#common-mistakes]
+`Time.time` räknar sekunder sedan spelet startade och lämpar sig därför varken för tidsmätning mellan sessioner eller för jämförelser mellan klienter. Använd `DateTimeOffset.UtcNow`, som ger faktisk UTC-tid i skript.
 
-Undvik att i varje bildruta utföra arbete vars omfattning saknar en övre gräns, till exempel att gå igenom spelarlistor eller skapa tillfälliga objekt. Varje anrop från värden till modulen har en epokbudget på 50 ms för världarnas virtuella maskiner i den aktuella spelbuilden. Om budgeten överskrids avbryter den virtuella maskinen körningen med en WASM-trap. Sidan om [prestanda](/wasm/performance/) beskriver hur skript kan hålla sig inom budgeten.
+## Testning av världsskript
 
-`OnApplicationQuit` och andra spärrade händelser når aldrig skriptet, och Unity kör heller ingen skriptkod via `[RuntimeInitializeOnLoadMethod]`. För kod som ska köras vid start finns `Start` och CCK:s `[WasmRuntimeInitializeOnLoadMethod]`.
+Build & Test i CCK:s byggverktyg läser in världen på den lokala klienten. Det räcker för att testa logik för en spelare, sparfiler och behörighetsförfrågan. För nätverksfunktioner behöver världen laddas upp och samma instans öppnas från en andra klient (en annan spelare eller ett extra konto). Ta bort världens mapp under `%LOCALAPPDATA%\ChilloutVR\WorldData\` för att återställa sparfiler och behörighetsval enligt [05: Anteckningsblock med fillagring](../05-file-storage-notepad.md). Build & Test använder ett eget världs-ID, så dess mapp skiljer sig från den uppladdade världens.
 
-Eftersom `Time.time` nollställs när scenen läses in används `DateTimeOffset.UtcNow` för att mäta hur mycket tid som har gått mellan sessionerna.
-
-## Spelexempel [#included-in-this-book]
+## Spelexempel i avsnittet
 
 | Exempel | Innehåll |
 |---------|---------------|
-| [Klickspel](/wasm/examples/world/clicker/) | Varje tryck på samma knapp ökar räknaren, och objekt låses upp vid givna tröskelvärden. |
-| [Idle-spel](/wasm/examples/world/idle/) | Resursmängden ökar över tid, även när spelaren är borta. |
-| [Visuell roman](/wasm/examples/world/visual-novel/) | Ett förgrenat dialogträd där texten visas efter hand. |
-| [Turbaserat spel](/wasm/examples/world/turn-based/) | Två spelare gör drag på ett rutnät, och spelaren med skrivrätt validerar varje drag. |
-| [Rollspel](/wasm/examples/world/rpg/) | Ett spel för en spelare med spelvärden för rollfiguren, nivåhöjning och funktioner för att spara och läsa in. |
-| [Nätverkssynkroniserat rollspel](/wasm/examples/world/networked-rpg/) | En version för flera spelare där spelaren med skrivrätt ansvarar för gruppen. |
+| [Klickspel](/wasm/examples/world/clicker/) | En knapp som ökar ett värde, med upplåsningar vid givna tröskelvärden. |
+| [Idle-spel](/wasm/examples/world/idle/) | Tidsbaserad resursproduktion, även under spelarens frånvaro. |
+| [Visuell roman](/wasm/examples/world/visual-novel/) | Förgrenat dialogträd där texten visas efter hand. |
+| [Turbaserat spel](/wasm/examples/world/turn-based/) | Spel för två spelare på ett rutnät där spelaren med skrivrätt validerar varje drag. |
+| [Rollspel](/wasm/examples/world/rpg/) | Spelvärden, nivåhöjning, sparning och inläsning för en spelare. |
+| [Nätverkssynkroniserat rollspel](/wasm/examples/world/networked-rpg/) | Flerspelarversion där en spelare har skrivrätt och styr gruppen. |
 
-## Vidare läsning [#related]
+## Vidare läsning
 
-Åtkomstmodellen beskrivs på sidan om [behörigheter](/wasm/permissions/), medan sidan om [världsbehörigheter](/wasm/world-permissions/) går igenom vad användaren kan godkänna. Sidorna om [fillagring](/wasm/file-storage/) och [nätverk](/wasm/networking/) beskriver hur skript kan spara data respektive skicka meddelanden mellan klienter.
+[Behörigheter](/wasm/permissions/) beskriver åtkomstmodellen och [Världsbehörigheter](/wasm/world-permissions/) de val som spelaren gör. Se [Fillagring](/wasm/file-storage/) för spardata och [Nätverk](/wasm/networking/) för meddelanden mellan klienter.

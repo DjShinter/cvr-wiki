@@ -1,55 +1,51 @@
 ---
 title: "CVR Material Driver"
-description: "Ohjaa materiaalien ominaisuuksia animoitavilla arvoilla. Yksi komponentti voi ohjata enintään 16 materiaalia, jotka voivat kuulua eri renderöijille."
+description: "Asettaa yhden tai useamman Renderer-komponentin materiaalien ominaisuuksia animoitavista paikoista. Yhdellä komponentilla voi ohjata enintään 16 materiaalia."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "ae755ef83581"
+sourceHash: "893e5caf2861"
 ---
 
-CVR Material Driver -komponentissa on 16 paikkaa, joissa kussakin voi animoida neljää liukulukuarvoa. Kun paikka sidotaan renderöijän tietyn materiaalin yhteen ominaisuuteen, animaatio voi ohjata kyseistä materiaalia erikseen, vaikka meshin useat materiaalit käyttäisivät samaa varjostinta.
+Material Driver sisältää 16 animoitavaa paikkaa, joista jokaisessa on neljä liukulukua. Sido kukin paikka yhden renderöijän yhden materiaalin ominaisuuteen. Näin animaatiolla voi ohjata yksittäistä meshin materiaalia, vaikka useat sen materiaaleista käyttäisivät samaa varjostinta.
 
 <Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
 ## Kentät [#fields]
 
 | Nimi | Tyyppi | Kuvaus |
-|------|--------|--------|
-| `material01X` ... `material16W` | `float` | 64 animoitavaa arvoa paikoissa `01` ... `16`, kussakin kanavat `X`, `Y`, `Z` ja `W`. |
-| `tasks` | `List<CVRMaterialDriverTask>` | Sidonnat, joita muokataan komponentin omassa Inspectorissa. Ensimmäinen tehtävä lukee paikkaa `01`, toinen paikkaa `02` ja niin edelleen. Kirjoituksia tehdään vain 16 ensimmäiselle tehtävälle. |
+|---|---|---|
+| `material01X` ... `material16W` | `float` | 64 arvoa paikoissa `01` ... `16`, kussakin kanavat `X`, `Y`, `Z` ja `W`. Animoi näitä arvoja. |
+| `tasks` | `List<CVRMaterialDriverTask>` | Sidonnat, joita muokataan komponentin omassa Inspectorissa. Tehtävä 1 lukee paikkaa `01`, tehtävä 2 paikkaa `02` ja niin edelleen. Kuudennentoista tehtävän jälkeisiin tehtäviin ei koskaan kirjoiteta. |
 
 ### CVRMaterialDriverTask [#cvrmaterialdrivertask]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
-|------|--------|--------|--------|
-| `Renderer` | `Renderer` | ei asetettu | Kohteen Renderer-komponentti. |
-| `Index` | `int` | `0` | Renderer-komponentin materiaalipaikka. |
-| `PropertyName` | `string` | tyhjä | Varjostinominaisuus, johon arvo kirjoitetaan. |
+|---|---|---|---|
+| `Renderer` | `Renderer` | ei asetettu | Kohderenderöijä. |
+| `Index` | `int` | `0` | Renderöijän materiaalipaikka. |
+| `PropertyName` | `string` | tyhjä | Varjostinominaisuus, johon kirjoitetaan. |
 | `PropertyType` | `Type` | `Float` | `Float` (0), `Vector4` (1) tai `Color` (2). |
-| `RendererType` | `string` | tyhjä | Vain CCK:ssa. Inspectorin välimuistiin tallentama Renderer-komponentin tyypin nimi. |
-| `values` | `Vector4` | | Vain CCK:ssa. Inspectorin tila. Peli pitää itse kirjaa viimeksi kirjoittamastaan arvosta. |
+| `RendererType` | `string` | tyhjä | Vain CCK:ssa. Inspectorin välimuistiin tallentama renderöijän tyypin nimi. |
+| `values` | `Vector4` | | Vain CCK:ssa. Inspectorin tila. Peli säilyttää erikseen viimeksi kirjoittamansa arvon. |
 
 ### Ominaisuuksien tyypit [#property-types]
 
 | Tyyppi | Kirjoitettava arvo |
-|--------|--------------------|
-| `Float` | Vain kanava X, metodilla `SetFloat`. |
+|---|---|
+| `Float` | Vain X-kanava metodilla `SetFloat`. |
 | `Vector4` | Kaikki neljä kanavaa metodilla `SetVector`. |
 | `Color` | Kaikki neljä kanavaa RGBA-arvona metodilla `SetColor`. |
 
 ## Toiminta [#behaviour]
 
-Peli hakee kunkin tehtävän materiaalin kerran metodissa `Start`, jolloin se käyttää renderöijän jaettua materiaalia paikasta `Index`. Jos tehtävältä puuttuu renderöijä, peli poistaa tehtävän siirtämällä listan viimeisen tehtävän sen tilalle, joten loppupään tehtäviä voi siirtyä eri paikkoihin. Määritä jokaiselle tehtävälle renderöijä, jotta tehtävät pysyvät niille valituissa paikoissa.
+Käynnistyessään ohjain valitsee kullekin tehtävälle materiaalin kerran. Se käyttää renderöijän jaettua materiaalia paikasta `Index`. Jos tehtävältä puuttuu renderöijä, ohjain poistaa tehtävän ja siirtää viimeisen tehtävän sen paikalle. Näin siirretty tehtävä lukee eri paikan arvoja. Määritä jokaiselle tehtävälle renderöijä, jotta paikkojen numerointi pysyy haluttuna.
 
-Kullakin `Update`-kutsulla peli välittää jäljellä oleville tehtäville niiden paikkojen arvot ja kirjoittaa materiaalin ominaisuuteen vain, jos jokin arvo on muuttunut. Tyypillä `Float` vain X-kanavan muutos aiheuttaa kirjoituksen.
+Joka ruudulla ohjain välittää kullekin jäljellä olevalle tehtävälle sen paikan arvot ja kirjoittaa materiaaliin vain, jos arvo muuttui. Tyypillä `Float` huomioidaan vain X-kanavan muutos.
 
-Peli kirjoittaa arvot suoraan renderöijän jaettuun materiaaliin ilman `Renderer.materials`-ominaisuuden kautta syntyvää renderöijäkohtaista kopiota. Siksi muutos näkyy myös muissa saman sisällön renderöijissä, jotka käyttävät kyseistä materiaalia.
+Ohjain kirjoittaa renderöijän jaettuun materiaaliin luomatta erillistä kopiota kullekin ohjatulle renderöijälle. Muutos näkyy siis myös muissa saman sisällön renderöijissä, jotka käyttävät kyseistä materiaalia.
 
-Peli ei kopioi jokaista materiaalia erikseen jokaiselle ladatulle avatarille tai propille. Kokeellinen `ExperimentalContentFilterMinimalInstancing`-asetus on oletusarvoisesti käytössä, ja silloin peli kopioi materiaalin vain, jos materiaali käyttää renderöintitekstuuria, sisältöön kuuluu Lua- tai WASM-skripti tai katsojan sisältösuodatin korvaa sisällön varjostimet. Muussa tapauksessa saman avatarin tai propin kaikki ladatut kopiot käyttävät sisältöpaketin jaettua materiaaliresurssia. Koska CVR Material Driver kirjoittaa jaettuun materiaaliin, muutokset voivat näkyä instanssissa avatarin tai propin kaikissa kopioissa, vaikka arvot tulevat vain yhden kopion Animator-komponentista. Ennen versiota 2026.4.0 kullakin ladatulla kopiolla oli omat materiaalinsa, joten muutokset eivät näkyneet muissa kopioissa.
+Avatarin tai propin ladatut kopiot jakavat suurimman osan materiaaleista. Kun Minimal Instancing -asetus (Settings, Experimental, Content Filter) on käytössä, kuten oletusarvoisesti, kopio saa oman materiaalinsa vain, jos materiaali käyttää renderöintitekstuuria, sisällössä on Lua- tai WASM-skripti tai katsojan sisältösuodatin korvaa varjostimet (katso [Materiaalien instansointi](/cck/content-filtering#material-instancing)). Kaikki muut materiaalit ovat yhteisiä saman avatarin tai propin ladatuille kopioille. Material Driverin kirjoittamat arvot näkyvät siten kaikissa kopioissa, vaikka vain yhden Animator ohjaisi niitä. Jos jokaisella kopiolla pitää olla oma ulkonäkö, animoi sen sijaan renderöijän materiaalin ominaisuutta, jolloin Unity tekee muutokset renderöijäkohtaisesti. Ennen versiota 2026.4.0 jokaisella ladatulla kopiolla oli omat materiaalinsa.
 
 ## Aiheeseen liittyvät komponentit [#related]
 
-Materiaaleja ja varjostimia ohjaavat myös [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) ja [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Lähde [#source]
-
-Komponentin ja tehtävien luokat `ABI.CCK.Components.CVRMaterialDriver` ja `ABI.CCK.Components.CVRMaterialDriverTask` ovat kokoonpanossa `Assembly-CSharp.dll`.
+Katso myös [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) ja [CVR Global Shader Updater](cvr-global-shader-updater).

@@ -1,42 +1,40 @@
 ---
 title: "CVR Damage Raycaster"
-description: "为 Combat System 提供基于射线检测的伤害源，每生成一个粒子就发射一条射线。"
+description: "Combat System 中基于射线检测的伤害源，每生成一个粒子就发射一条射线。"
 source: "ABI.CCK.Components.CVRDamageRaycaster (Assembly-CSharp.dll)"
-sourceHash: "d9bf2b45fd04"
+sourceHash: "92e57b9dd753"
 ---
 
-同一游戏对象上的粒子系统每生成一个粒子，CVR Damage Raycaster 就会发射一条射线，对命中的目标施加 [Damage](damage) 组件定义的伤害。这样，任意粒子系统都可用于制作即时命中的枪械、锥形攻击或爆发式攻击。
+同一游戏对象上的粒子系统每生成一个粒子，CVR Damage Raycaster 就会发射一条射线，对射线命中的目标施加所挂载的 [Damage](damage) 组件定义的伤害。由此可利用任意粒子系统制作即时命中的枪械、锥形攻击或爆发式攻击。
 
 <Badge text="已列入白名单（道具、世界）" variant="success" />
 
-该组件通过 `[RequireComponent]` 要求同一游戏对象上具备 [Damage](damage) 和 [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html)。
+此组件需要同一游戏对象上的 [Damage](damage) 和 [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) 组件，Unity 会在添加此组件时一并添加它们。
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |------|------|---------|-------------|
-| `onlyCoverFromEmitter` | `bool` | `false` | 启用后，射线长度以起点到粒子的距离为限，适合需要将锥形攻击限制在粒子所及范围内的情况。关闭时，射线长度不受限制。 |
+| `onlyCoverFromEmitter` | `bool` | `false` | 启用时，射线长度仅限到达粒子所需的距离。关闭时，射线长度不受限制。适合将锥形攻击限制在粒子的可达范围内。 |
 
 ## 运行方式 [#behaviour]
 
-组件在每次 `Update` 中依次执行以下操作。
+每帧，组件依次执行以下操作：
 
-1. 读取粒子，按 `randomSeed` 识别上一帧之后生成的粒子。
-2. 将每个新粒子的 `totalVelocity` 归一化，作为射线方向。粒子速度为零时，改用发射器的前向轴。
-3. 根据 Shape 模块确定射线起点。Sphere、Hemisphere 和 Circle 以发射器的位置为起点，其他形状以沿粒子速度方向的直线与发射器前向平面的交点为起点。若直线与平面无交点，则使用发射器的位置。
-4. 按粒子系统的碰撞层遮罩（`collision.collidesWith`）执行 `Physics.Raycast`，并忽略触发器。
-5. 将命中本地玩家的伤害交给 [Combat System](combat-system) 处理。若命中由 [Object Health](object-health) 注册的碰撞体，则将伤害交给对应的组件。
+1. 找出自上一帧以来生成的粒子。
+2. 将每个新粒子的 `totalVelocity` 归一化，作为射线方向。粒子的速度为零时，改用发射器的前向轴。
+3. 根据 Shape 模块确定射线起点。Sphere、Hemisphere 和 Circle 均从发射器的位置发射射线。其他形状以沿粒子速度方向的直线与发射器前向平面的交点为起点。如果直线与平面没有交点，则使用发射器的位置。
+4. 对粒子系统的 Collision 模块（Collides With）中指定的层执行射线检测，忽略触发器碰撞体。
+5. 如果射线命中本地玩家，由世界的 [Combat System](combat-system) 处理伤害。如果命中 [Object Health](object-health) 的碰撞体，则由对应对象承受伤害。
 
-为此组件类型启用运行时辅助标记后，游戏会绘出已发射的射线，便于调试。
+各客户端独立发射射线，因此是否命中某个玩家由该玩家自己的客户端判定，而且只有存在 Combat System 的世界才会计算对玩家的命中。
+
+如需查看射线，在游戏设置中打开实验性的辅助标记功能，并启用 Damage Raycaster 类型。命中可承受伤害的目标时，射线以红色显示，其余射线为白色，命中位置还会显示伤害数值。
 
 ### 射线发射频率限制 [#rate-limiting]
 
-每发射一条射线，内部的 `raycastBuffer` 就加 1，同时该值每帧减去 `20 * deltaTime`。当它达到或超过 20 时，组件会跳过新粒子，以限制同一帧内集中生成大量粒子时的射线数量。
+组件一次最多集中发射 20 条射线，此后每秒约可发射 20 条。额度耗尽时，新生成的粒子不会发射射线。因此，如果粒子系统的生成速率超过此限制，实际造成的伤害就会低于按粒子数量推算的伤害。
 
 ## 相关组件 [#related]
 
 另见 [Combat System](combat-system)、[Damage](damage)、[Gun Controller](gun-controller) 和 [Object Health](object-health)。
-
-## 源码 [#source]
-
-组件对应 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRDamageRaycaster` 类型。

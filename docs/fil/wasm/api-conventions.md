@@ -1,122 +1,100 @@
 ---
 title: Mga Convention ng API
-description: Mga Get at Set na method sa mga type ng CVR, paggamit ng property sa Unity, at mga pagbabagong naglipat ng bahagi ng WASM API.
+description: Estruktura ng WASM API ng ChilloutVR, mga method na Get at Set sa mga type ng CVR, mga property sa mga type ng Unity, mga namespace na kailangang i-import, mga list na kopya lamang, at mga bahaging inilipat sa API.
 tags: [wasm, api, conventions]
-sourceHash: "eef1bdecd454"
+sourceHash: "2fd8e211de19"
 ---
 
-Gumagamit ang mga API ng CVR ng mga method na `Get*()` at `Set*()` upang maging malinaw na may dagdag na gastos sa bawat tawag dahil sa marshalling na kailangan sa interop. Sa mga API ng UnityEngine at ng mga library, karaniwan pa rin ang pag-access sa mga property. Habang nagpapatuloy ang closed testing, nagbabago pa ang saklaw ng API at paminsan-minsan ay may pagbabagong nakasisira sa compatibility. Kapag naging method ang dating property, dito makikita kung saan ito inilipat.
+Gumagamit ang mga type ng CVR sa WASM API ng mga method na `Get` at `Set`, habang pinananatili ng mga type ng Unity ang karaniwang mga property sa Unity. Inilalarawan dito ang mga anyong iyon, ang mga namespace na kailangang i-import, ilang pagkakaiba sa karaniwang Unity code at ang mga pangalang nagbago sa mga kamakailang release ng CCK. Nagbabago pa ang API habang nasa closed testing, kaya sangguniin ang pahinang ito kapag hindi na nako-compile ang isang tawag na gumagana dati.
 
-## Mga API para sa mga creator sa CCK 4.0.3-Preview.2-WASM [#author-facing-surface-as-of-cck-403-preview2-wasm]
+## Mga method sa mga type ng CVR
 
-### Mga method sa mga type ng CVR [#methods-not-properties-on-cvr-types]
-
-Method ang gamit sa bawat operasyong nagbabalik ng naka-wrap na host object o tumatawid sa hangganan ng VM.
+Halos lahat ng member sa mga type ng CVR (`Player`, `Avatar`, `Prop`, `AvatarPoint`, `LocalPlayer` at iba pa) na nagbabalik ng data ng laro ay mga method, kaya makikita mismo sa code na humihingi ng sagot sa laro ang bawat tawag. Basahin ang isang value nang isang beses bawat frame at itago sa lokal na variable sa halip na paulit-ulit na tawagin ang parehong getter sa isang loop.
 
 ```csharp
-// Player
-string   userId    = player.GetUserId();
-string   name      = player.GetUsername();
-short    netId     = player.GetNetworkId();
-GameObject rootGO  = player.GetGameObject();
-AvatarPoint view   = player.GetViewPoint();
-AvatarPoint voice  = player.GetVoicePoint();
-Avatar   avatar    = player.GetWornAvatar();
-Prop[]   spawned   = player.GetSpawnedProps();
+using CVR;
+using UnityEngine;
+using WasmScripting;
+using Avatar = CVR.Avatar;   // UnityEngine also has an Avatar type
 
-// Avatar
-Player   wearer    = avatar.GetWearer();
-string   aName     = avatar.GetName();
-string   aId       = avatar.GetContentId();
-GameObject aRoot   = avatar.GetRootObject();
-Transform  aT      = avatar.GetRootTransform();
-avatar.SetCollisionExcludeLayers(someLayerMask);
-LayerMask exclude  = avatar.GetCollisionExcludeLayers();
-avatar.ResetCollisionExcludeLayers();
+public partial class ApiShapes : WasmBehaviour
+{
+    void Start()
+    {
+        Player player = LocalPlayer.PlayerObject;
+        string name    = player.GetUsername();
+        short netId    = player.GetNetworkId();
+        AvatarPoint view = player.GetViewPoint();
+        Avatar avatar  = player.GetWornAvatar();
+        Prop[] props   = player.GetSpawnedProps();
 
-// Prop
-Player   spawner   = prop.GetSpawner();
-string   pName     = prop.GetName();
-string   pId       = prop.GetContentId();
-GameObject pRoot   = prop.GetRootObject();
-Transform  pT      = prop.GetRootTransform();
-prop.Destroy();
+        Player wearer  = avatar.GetWearer();
+        string avatarId = avatar.GetContentId();
+        Transform root = avatar.GetRootTransform();
 
-// World
-World world = World.GetCurrentWorld();
-string wName = world.Name;          // one of the few remaining property accessors
-string wId   = world.ContentId;
+        foreach (Prop prop in props)
+        {
+            Player spawner = prop.GetSpawner();
+            Debug.Log("[Api] " + prop.GetName() + " by " + spawner.GetNetworkId());
+        }
+
+        Debug.Log("[Api] " + name + " " + netId + " " + avatarId + " " + root.position + " " + view.GetPointPosition() + " " + wearer.GetNetworkId());
+    }
+
+    void OnPortalCreated(Portal created)
+    {
+        Player spawner = created.Spawner;         // still a property
+        Vector3 where  = created.GetPosition();   // a method
+        bool anchored  = created.IsAnchored();
+        Debug.Log("[Api] portal by " + spawner.GetNetworkId() + " at " + where + " anchored " + anchored);
+    }
+}
 ```
 
-Yamang tumatawid ang bawat tawag sa pagitan ng host at guest, kailangan munang i-marshal ang data. Mas lantad ang gawaing iyon sa tawag sa method kaysa sa pagbasa lamang ng property. Kung property ang `player.Username`, halimbawa, madaling basahin ito sa isang loop na sunod-sunod ang pag-ikot nang hindi napapansing kailangang tumawag sa host at bumalik sa guest sa bawat pagbasa.
+Gumagana ito sa world at prop script. Sa avatar script, nagti-throw ng exception ang `GetUsername()` at `root.position` (tingnan ang [Mga script ng avatar](permissions.md#avatar-scripts)).
 
-### Mga dating property na nananatili [#legacy-properties-that-remain]
+May ilang property pa ring natitira. Ang `LocalPlayer.PlayerObject` at `Networking.Ping` ay mga property na humihingi ng data sa laro sa bawat pagbasa. Sa `Portal`, mga property pa rin ang `Spawner`, `RootObject` at `RootTransform` bukod sa mga method nitong `GetPosition()`, `GetRotation()`, `SetPosition()`, `SetRotation()` at `IsAnchored()`. Sa `World`, may method na `World.GetCurrentWorld()` kasama ang mga property na `Name` at `ContentId`, pero sa kasalukuyang build ng laro, nabibigo ang tatlong tawag sa world script. Nagti-throw ang laro ng `NotImplementedException`, na natatanggap ng script bilang `WasmRemoteException` na may mensaheng `The method or operation is not implemented.`
 
-May mga type pa ng CVR na hindi pa naililipat sa mga method, gaya ng `CVR.Portal`, na mayroon pa ring ilang property.
+## Mga property sa mga type ng Unity
 
-```csharp
-Player   pSpawner = portal.Spawner;       // still a property
-GameObject pRoot  = portal.RootObject;    // still a property
-Transform  pT     = portal.RootTransform; // still a property
-Vector3  pos      = portal.GetPosition(); // method
-portal.SetPosition(newPos);               // method
-bool     anchored = portal.IsAnchored();  // method
-```
+Pinananatili ng mga naka-bind na type ng Unity ang kanilang mga property at method gaya ng `transform.position`, `rigidbody.mass`, `light.color` at `text.text` sa isang `TextMeshProUGUI`. Tawag pa rin sa laro ang bawat access, at sa mga object lamang sa sariling content gumagana ang mga setter (tingnan ang [Mga Pahintulot at Pagkontrol sa Access](permissions.md#reading-and-changing)). Hindi lahat ng member ng Unity ay naka-bind. Suriin ang [Reperensiya ng mga type](/wasm/api/types/) bago umasa sa isang member.
 
-Property pa rin sa `CVR.World` ang `Name` at `ContentId`, bagaman maaaring maging mga method na `Get*()` ang mga ito sa isa sa mga susunod na preview. Sa build ng public-scripting na may petsang 2026-12-08 (build 27217775), lahat ng tatlong host function ng `World` ay naglalabas ng `NotImplementedException`.
+Ang mga value type gaya ng `Vector3`, `Quaternion`, `Color`, `Matrix4x4` at `Mathf` ay ganap na tumatakbo sa loob ng module, kaya hindi kailangan ng tawag sa laro para sa mga pagkukuwenta gamit ang mga ito.
 
-### Mga property sa UnityEngine at TMPro [#unityengine--tmpro-unchanged]
+## Mga namespace na kailangang i-import
 
-Pinananatili ng mga binding ang mga property na ginagamit sa Unity code.
+Simulan ang bawat script sa parehong `using CVR;` at `using WasmScripting;`, at tukuyin ang mga type ng API nang walang prefix ng namespace. May ilang type na nasa magkaibang namespace sa Unity Editor at sa module, halimbawa ang `Networking` at `SendType`, kaya maaaring ma-compile ang isang buong pangalan ng type sa isa pero hindi sa kabila.
 
-```csharp
-transform.position        // property
-transform.localPosition   // property
-rigidbody.mass            // property
-display.text              // property on TextMeshProUGUI
-```
-
-Kapag may paghihigpit sa saklaw ang isang property ng Unity, sinusuri muna ng binder ang saklaw bago payagang tumakbo ang setter. Kadalasang kailangan ang `CVRScriptScopeContext.Self` para magsulat sa property. Nasa [mga gabay sa Mga Pahintulot](permissions.md#rules-of-thumb) ang detalye ng mga tuntuning ito.
-
-## Mga static na type sa `WasmScripting` [#static-types-in-wasmscripting]
-
-Nasa mga static class ng namespace na `WasmScripting` ang mga helper. Mga stub ng CCK ang mga class na ito at isinasama ang mga ito sa pag-compile ng `Assembly-CSharp.dll`.
-
-| Uri | Mga member |
+| Uri | Gamit |
 | --- | --- |
-| `WasmScripting.Networking` | `SendMessage(Span<byte>, short[], SendType, bool)`, `SendMessage(BufferWriter, ...)`, `WillMessageBeDropped(int)`, `NetworkCloggedPercentage()`, `GetInstanceOwner()` (placeholder na walang ibinabalik na aktuwal na manlalaro sa kasalukuyang build ng laro, ayon sa [Networking](networking.md#authority-patterns)), `Ping` (property), `GetServerStartTime()`, `GetServerUptime()` at delegate na `OnReceiveMessage`. |
-| `WasmScripting.FileStorage` | `ReadFile`, `WriteFile`, `DeleteFile`, `RenameFile`, `FileExists`, `GetFiles`, `GetFileSize`, `GetTotalSize` at `GetTotalCapacity`. Dahil walang helper na `CanUseFileStorage` / `RequestUseFileStorage`, direktang tawagin ang `WorldPermissions.Request`. |
-| `WasmScripting.WorldPermissions` | `Request(WorldPermissions)`, static na property na `CurrentPermissions`. |
-| `WasmScripting.WasmUtils` | `GetObjectContext()` (sa loob mismo ng guest module kinukuha ang resulta, kaya walang host import), `GetScopeContext(UnityEngine.Object)` at `GetOwnerContext()` (parehong tumatawag sa host). |
-| `WasmScripting.BufferWriter`, `WasmScripting.BufferReader` | Pag-pack ng mga mensahe sa network bilang binary data. Nasa [BufferReader at BufferWriter](api/buffer-reader-writer.md) ang mga detalye. |
+| `Networking` | `SendMessage(BufferWriter writer, short[] playerIds = null, SendType sendType = SendType.Unreliable, bool loopback = false)` at ang kaparehong method na gumagamit ng `Span<byte>`, `WillMessageBeDropped(int)`, `NetworkCloggedPercentage()`, `Ping`, `GetServerStartTime()`, `GetServerUptime()`, `GetInstanceOwner()` at ang delegate na `OnReceiveMessage`. Sa kasalukuyang build ng laro, 0 ang ibinabalik ng `GetServerStartTime()`, kaya ang kasalukuyang Unix time lamang sa milliseconds ang ibinabalik ng `GetServerUptime()`, at walang aktuwal na manlalarong ibinabalik ang `GetInstanceOwner()`. Tingnan ang [Networking](networking.md). |
+| `BufferWriter`, `BufferReader` | Pag-pack at pag-unpack ng mga mensahe sa network. Tingnan ang [BufferReader at BufferWriter](api/buffer-reader-writer.md). |
+| `FileStorage` | `ReadFile`, `WriteFile`, `DeleteFile`, `RenameFile`, `FileExists`, `GetFiles`, `GetFileSize`, `GetTotalSize`, `GetTotalCapacity`. Para lamang sa world script, matapos pahintulutan ng manlalaro. Tingnan ang [Storage ng file](file-storage.md). |
+| `WorldPermissions` | `Request(WorldPermissions)` at `CurrentPermissions`. Para lamang sa world script. Tingnan ang [Mga pahintulot sa world](world-permissions.md). |
+| `WorldSettings` | `SetPropVisibility(bool)`, `SetPlayerVisibility(bool)`. Para lamang sa world script. |
+| `WasmUtils` | `GetOwnerContext()`, `GetScopeContext(UnityEngine.Object)`, at `GetObjectContext()`, na nagbabalik ng uri ng content na pinag-buildan nang hindi humihingi ng data sa laro. |
+| `LocalPlayer` | `PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera(Camera, bool)`, `Respawn()`. |
+| `LocalPlayer.CharacterController` | Paggalaw, gravity, pagtalon, pag-teleport at velocity ng lokal na manlalaro. Tingnan ang [LocalPlayer.CharacterController](api/character-controller.md). |
+| `CVRInput` | Input ng lokal na manlalaro at mga override ng input sa world. Tingnan ang [CVR Input](api/cvr-input.md). |
 
-May mga static na type din sa namespace na `CVR`.
+Umiiral ang `Avatar` bilang `CVR.Avatar` at bilang `UnityEngine.Avatar`, kaya kapag parehong naka-import ang dalawang namespace, hindi nako-compile ang simpleng `Avatar` (`CS0104`). Idagdag ang `using Avatar = CVR.Avatar;` gaya ng nasa halimbawa sa itaas.
 
-| Uri | Mga member |
-| --- | --- |
-| `CVR.LocalPlayer` | `PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera(Camera, bool)`, `Respawn()`. |
-| `CVR.LocalPlayer.CharacterController` | Paggalaw, gravity, pagtalon, pag-teleport at velocity ng lokal na manlalaro. Dito na matatagpuan ang mga tawag para sa paggalaw, gaya ng `TeleportTo`, `SetPosition` at `SetVelocity`. Nasa [LocalPlayer.CharacterController](api/character-controller.md) ang mga detalye. |
-| `CVR.WorldSettings` | `SetPropVisibility(bool)`, `SetPlayerVisibility(bool)`. Sa world lamang magagamit. |
-| `CVR.CVRInput` | Mga value at override para sa input. Nasa [CVRInput](api/cvr-input.md) ang mga detalye. |
+## Mga kopya ng list at array
 
-## Mga kopya ng list at array [#lists-and-arrays-are-copies]
+Sa tuwing tumatawag sa isang naka-bind na member na nagbabalik ng list o array, gaya ng `Dropdown.options`, `Mesh.vertices` o `Renderer.materials`, bagong kopya ang natatanggap ng script. Walang nababago sa laro kapag binago ang kopya, gaya ng sa `dropdown.options.Add(...)` o `mesh.vertices[0] = ...`. Basahin ang value sa isang variable, baguhin ito at i-assign muli (`renderer.materials = mats;`), o gamitin ang sariling method ng type para sa pagbabago (`dropdown.AddOptions(...)`, `mesh.SetVertices(...)`). Iba ang mga object sa loob ng ganitong list. Ang element gaya ng `Dropdown.OptionData` ay aktuwal na reference sa object, kaya may epekto ang direktang pagbabago rito.
 
-Sa tuwing nagbabalik ng list o array ang isang property o method na may binding, gaya ng `Dropdown.options`, `Mesh.vertices` o `Renderer.materials`, bagong kopya ang natatanggap ng script. Kapag binago ang kopyang iyon (`dropdown.options.Add(...)`, `mesh.vertices[0] = ...`), walang nagbabago sa laro. Madaling makaligtaan ang kilos na ito kapag sanay sa karaniwang Unity code. Ilagay ang binasang value sa isang variable, baguhin ito at i-assign ito pabalik (`renderer.materials = mats;`). Maaari ring gamitin ang method ng mismong type para sa pagbabago (`dropdown.AddOptions(...)`, `mesh.SetVertices(...)`). Sa loob ng list, may mga handle sa mismong mga object. Halimbawa, handle sa aktuwal na object ang isang `Dropdown.OptionData`, kaya may epekto ang direktang pagbabago rito.
+## Mga tawag na nako-compile pero walang epekto
 
-## Mga inalis na API [#known-removed-surface]
+Nako-compile ang `Debug.DrawLine` at `Debug.DrawRay` pero walang iginuguhit. Nako-compile ang mga tawag na para lamang sa world sa prop at avatar script at nagbabalik ng mga default na value roon (tingnan ang [Pagpapatakbo ng mga script](architecture.md#what-only-world-scripts-can-call)). May mga member na naka-declare sa WASM module ng CCK pero hindi naka-bind sa laro, gaya ng lahat ng member ng `CVR.CVRClone`. Nakalista ang mga ito sa [Mga API na Hindi Available](api/not-exposed.md).
 
-Inalis na ang `BufferReaderWriter`, kaya gamitin ang `BufferWriter` sa pagsulat at ang `BufferReader` sa pagbasa. Ang mga tawag para sa paggalaw, gaya ng `LocalPlayer.SetPosition`, `SetVelocity` at `SetRotation`, ay inilipat sa `LocalPlayer.CharacterController`.
+## Mga pangalang inilipat
 
-Mababasa ang username kahit walang `AccessUserIdentity`. Kailangan lamang ang pahintulot na iyon ng world sa pagtawag sa `GetUserId()`.
+Wala na ang `BufferReaderWriter`. Gamitin ang `BufferWriter` sa pagsulat at ang `BufferReader` sa pagbasa. Inilipat ang `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation` at iba pang tawag para sa paggalaw sa `LocalPlayer.CharacterController`. Ang data ng manlalaro na dating mga property, gaya ng `player.Username`, ay mga method na ngayon, gaya ng `player.GetUsername()`.
 
-## Pagtukoy sa bagong lokasyon ng API [#how-to-tell-if-a-surface-has-moved]
+Hindi kailangan ng pahintulot para sa username. Ang `GetUserId()` lamang ang nakadepende sa pahintulot sa world na `AccessUserIdentity`, at puro zero ang ID na ibinabalik kung wala ang pahintulot na iyon.
 
-Kung hindi na nako-compile ang isang tawag na dating gumagana at lumalabas ang `error CS1061: 'Player' does not contain a definition for 'Username'`, sundin ang mga hakbang sa ibaba ayon sa pagkakasunod.
+Kapag hindi na nako-compile ang dating gumaganang tawag at may error gaya ng `error CS1061: 'Player' does not contain a definition for 'Username'`, hanapin muna ang katumbas na method (`GetUsername()`), pagkatapos ay suriin ang pahina ng type sa [Reperensiya ng mga type](/wasm/api/types/) o i-paste ang script sa [Validator ng Script](validator.mdx), na naglilista ng mga umiiral na member at nagmumungkahi ng pinakamalapit na katumbas.
 
-1. Hanapin sa pahinang ito ang pangalan ng API matapos itong ilipat (`GetUsername()`).
-2. Suriin ang mga stub ng CCK (`CVR.Player`, `WasmScripting.Networking` at iba pang stub class sa `Assembly-CSharp.dll`). Ang mga stub na ito ang batayan kung aling API ang magagamit ng guest.
-3. Kung hindi pa rin malinaw, hanapin ang host import sa mga binder class ng CVR sa laro (`PlayerBindings`, `PropBindings`, ...). Nakabatay sa guest API ang mga pangalan ng import, kaya ang import para sa `player.GetUsername()` ay `Player_fn_GetUsername_1`.
+## Mga kaugnay na pahina
 
-## Mga kaugnay na pahina [#related]
-
-Nakalista sa [Mga Host Function ng CVR](api/cvr-bindings.md) ang mismong mga pangalan sa binder na ini-import ng WASM module. Inilalarawan sa [Pagsulat ng WASM Script](authoring.md) ang karaniwang proseso ng paggawa ng script, at ipinapaliwanag sa [Mga Pahintulot](permissions.md) kung bakit maaaring maglabas ng exception ang pagbasa sa isang property.
+Nakalista sa [CVR API](api/cvr-bindings.md) ang bawat tawag sa CVR at mga tuntunin nito, nasa [Paggawa ng WASM script](authoring.md) ang mga tuntunin para sa mga class ng script, at nasa [Mga Pahintulot at Pagkontrol sa Access](permissions.md) ang mga dahilan kung bakit maaaring mag-throw ng exception ang isang tawag.

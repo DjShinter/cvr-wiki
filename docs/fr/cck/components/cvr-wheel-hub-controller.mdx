@@ -1,114 +1,112 @@
 ---
 title: "CVR Wheel Hub Controller"
-description: "Contrôleur de véhicule qui calcule, à partir des commandes d’accélération, de freinage et de direction, le couple moteur, le couple de freinage et l’angle de braquage de chaque composant CVR Wheel Controller associé."
+description: "Contrôleur de véhicule qui transforme les commandes d’accélération, de freinage et de direction en valeurs de couple moteur, de freinage et de braquage pour plusieurs composants CVR Wheel Controller."
 tags: [cck, components, vehicles, physics]
 source: "ABI.CCK.Components.CVRWheelHubController (Assembly-CSharp.dll)"
-sourceHash: "59521a06318b"
+sourceHash: "d370efeb1a3f"
 ---
 
-Le composant CVR Wheel Hub Controller pilote les roues d’un véhicule en convertissant les commandes de conduite en couple moteur, en couple de freinage et en angle de braquage. Placez-le sur le GameObject racine du véhicule, avec le composant Rigidbody, puis renseignez la liste des composants [CVR Wheel Controller](cvr-wheel-controller) à piloter.
-
-Le contrôleur lit les commandes dans ses propres champs ou utilise les commandes de conduite par défaut lorsqu’un joueur occupe un siège, puis transmet aux roues les valeurs calculées. La direction par ripage est facultative et convient aux chars.
+Le composant CVR Wheel Hub Controller pilote les roues d’un véhicule à partir des commandes de conduite. Placez-le sur la racine du véhicule, avec son Rigidbody, puis renseignez la liste des composants [CVR Wheel Controller](cvr-wheel-controller). Il lit les commandes dans ses propres champs ou utilise les commandes de conduite par défaut lorsqu’un joueur occupe un siège, puis transmet aux roues le couple moteur, le freinage et le braquage. La direction par ripage est une option adaptée aux chars.
 
 <Badge text="Autorisé pour les props et les mondes" variant="success" />
+
+Le jeu retire ce composant des avatars lors de leur chargement.
 
 ## Mise en place [#setup]
 
 | Nom | Type | Description |
-| --- | --- | --- |
-| `rigidBody` | `Rigidbody` | Corps du véhicule. La vitesse longitudinale est la composante de sa vitesse suivant l’axe avant du contrôleur. |
-| `wheels` | `List<CVRWheelController>` | Roues pilotées par le contrôleur. Dans `Start`, le contrôleur s’enregistre auprès de chacune. |
+|---|---|---|
+| `rigidBody` | `Rigidbody` | Corps du véhicule. La vitesse longitudinale correspond à la composante de sa vitesse suivant l’axe avant du contrôleur. |
+| `wheels` | `List<CVRWheelController>` | Roues pilotées par ce contrôleur. Il en prend le contrôle à son démarrage. |
 
 ## Configuration [#config]
 
 | Nom | Type | Valeur par défaut | Description |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | `motorTorque` | `float` | `200` | Couple moteur maximal par roue, modulé par `torqueCurve`. |
 | `brakeTorque` | `float` | `200` | Couple de freinage lorsque la commande de frein est au maximum. |
-| `maxSpeedForward` | `float` | `20` | Vitesse maximale théorique en marche avant, en m/s. Sert à calculer le facteur de vitesse en marche avant. |
+| `maxSpeedForward` | `float` | `20` | Vitesse maximale théorique en marche avant, en m/s. Définit le facteur de vitesse. |
 | `maxSpeedReverse` | `float` | `20` | Vitesse maximale théorique en marche arrière, en m/s. |
 | `steeringRange` | `float` | `30` | Angle de braquage en degrés à l’arrêt. |
-| `steeringRangeAtMaxSpeed` | `float` | `10` | Angle de braquage à la vitesse maximale. Le contrôleur interpole l’angle selon le facteur de vitesse. |
-| `reverseForward` | `bool` | `false` | Prend l’axe local -Z comme direction avant (la flèche blanche du gizmo) pour les commandes et le calcul de la vitesse. |
-| `torqueCurve` | `AnimationCurve` | voir ci-dessous | Courbe qui donne le multiplicateur de couple en fonction du facteur de vitesse (de 0 à 1). |
+| `steeringRangeAtMaxSpeed` | `float` | `10` | Angle de braquage à la vitesse maximale. L’angle varie par interpolation selon le facteur de vitesse. |
+| `reverseForward` | `bool` | `false` | Prend l’axe local -Z comme direction avant (flèche blanche du gizmo) pour les commandes et la vitesse. |
+| `torqueCurve` | `AnimationCurve` | voir ci-dessous | Multiplicateur de couple obtenu sur la courbe en fonction du facteur de vitesse (de 0 à 1). |
 
-La courbe de couple par défaut du CCK associe aux facteurs de vitesse 0, 0,75 et 1 les multiplicateurs de couple respectifs de 0,25, 1 et 0. Le véhicule dispose ainsi d’un quart du couple à l’arrêt, de la totalité du couple aux trois quarts de sa vitesse maximale et d’un couple nul à la vitesse maximale. Le contrôleur évalue la courbe au facteur de vitesse obtenu en divisant `|forwardSpeed|` par `maxSpeedForward` ou `maxSpeedReverse` selon le sens de déplacement, puis en bornant le résultat entre 0 et 1.
+La courbe de couple par défaut du CCK comporte trois clés, aux facteurs de vitesse 0, 0,75 et 1, avec des multiplicateurs respectifs de 0,25, 1 et 0. Le moteur fournit ainsi un quart du couple à l’arrêt, la totalité aux trois quarts de la vitesse maximale et aucun couple à la vitesse maximale. Le facteur utilisé sur cette courbe est le résultat de la division de `|forwardSpeed|` par `maxSpeedForward` ou `maxSpeedReverse`, borné entre 0 et 1.
 
-### Boîte de vitesses (CCK uniquement) [#gearbox-cck-only]
+### Boîte de vitesses (sans effet en jeu) [#gearbox-ignored-in-game]
 
-Le composant du CCK 4.0.2 sérialise également `enableGearbox` et `gears`, dont chaque entrée de type `CVRWheelHubControllerGear` contient `maxSpeed`, `torque`, `shiftUpRatio` = `0.8` et `shiftDownRatio` = `0.2`. Il sérialise aussi `shiftTime` (`0.1`), `mirrorGearsToReverse`, `automaticShifting` (`true`) et `desiredGear`. Ces réglages restent sans effet en jeu, car la classe `CVRWheelHubController` de la version actuelle ne contient aucun champ de boîte de vitesses.
+La section Enable Gearbox de l’Inspector (Gears, Shift Time, Mirror Gears To Reverse, Automatic Shifting, Desired Gear) reste sans effet en jeu, car la version actuelle du jeu ne comporte aucune boîte de vitesses. Elle fonctionne toutefois en Play Mode dans Unity, où le composant fourni par le CCK change de rapport. Un véhicule réglé avec cette fonction se comporte donc différemment après son envoi. Laissez Enable Gearbox désactivé et réglez plutôt `motorTorque`, `maxSpeedForward` et `torqueCurve`.
 
 ## Commandes [#input]
 
 | Nom | Type | Description |
-| --- | --- | --- |
+|---|---|---|
 | `inputAccelerate` | `float` | De -1 à 1. Une valeur négative fait reculer le véhicule. |
 | `inputBrake` | `float` | De 0 à 1. |
 | `inputSteering` | `float` | De -1 (gauche) à 1 (droite). |
-| `useDefaultCarControls` | `bool` | Lorsque le joueur local occupe le premier siège de conduite du véhicule, le contrôleur lit les commandes par défaut. Il calcule la différence entre l’accélérateur et le frein pour `inputAccelerate`, utilise la direction pour `inputSteering` et le frein à main pour `inputBrake`. |
+| `useDefaultCarControls` | `bool` | Tant que le joueur local occupe le siège de conduite, le contrôleur lit les commandes de conduite par défaut. Il utilise la différence entre l’accélérateur et le frein pour `inputAccelerate`, la direction pour `inputSteering` et le frein à main pour `inputBrake`. |
 
-Sans utiliser de siège, il est aussi possible de fournir les valeurs d’entrée par une animation, par un composant [CVR Interactable](cvr-interactable) ou par un script WASM qui utilise un composant Animator (voir [Scripts WASM](#from-a-wasm-script)).
+Le siège de conduite correspond à la première action Sit At Position avec Lock Controls activé (voir [CVR Interactable](cvr-interactable)) dont le champ Sitting Location désigne un objet dans la hiérarchie du contrôleur. Les autres sièges du véhicule accueillent des passagers dont les commandes ne sont pas transmises au contrôleur. Seul le client du joueur assis au siège de conduite lit les commandes.
+
+Il est également possible de piloter les commandes sans siège, à partir d’une animation, d’un composant [CVR Interactable](cvr-interactable) ou d’un script WASM qui passe par un Animator (voir [Scripts WASM](#from-a-wasm-script)).
 
 ## Direction par ripage [#skid-steering]
 
 | Nom | Type | Valeur par défaut | Description |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | `useSkidSteering` | `bool` | `false` | Fait tourner le véhicule en entraînant différemment les roues de gauche et de droite. Les roues directrices restent droites. |
-| `lowSkidSteeringSpeed` | `float` | `5` | Sous cette vitesse, le braquage est moins marqué et le frottement latéral de chaque roue se rapproche de sa valeur `skidSteerSidewaysFriction`. |
-| `useBrakeTurning` | `bool` | `false` | Dans un virage lorsque le véhicule roule, freine les roues intérieures au lieu d’inverser leur sens de rotation. |
+| `lowSkidSteeringSpeed` | `float` | `5` | Sous cette vitesse, le virage est moins prononcé et le frottement latéral de chaque roue se rapproche progressivement de sa valeur `skidSteerSidewaysFriction`. |
+| `useBrakeTurning` | `bool` | `false` | Lors d’un virage en mouvement, freine les roues intérieures au lieu d’inverser leur sens de rotation. |
 
-Le contrôleur se fonde sur l’indicateur `isOnLeftSide` pour distinguer les roues de gauche de celles de droite. Dès qu’il reçoit une commande de freinage, il annule tout couple moteur et applique à chaque roue le couple de freinage maximal défini par `brakeTorque`.
+Le contrôleur distingue les roues de gauche et de droite grâce à leur indicateur `isOnLeftSide`. Toute commande de freinage annule le couple moteur et applique à toutes les roues le couple de freinage maximal défini par `brakeTorque`.
 
 ## Options supplémentaires [#extras]
 
 | Nom | Type | Valeur par défaut | Description |
-| --- | --- | --- | --- |
-| `counterInputBrake` | `bool` | `false` | Au-dessus de 0,1 m/s, une commande d’accélération opposée au sens de déplacement fait freiner le véhicule. |
-| `usePassiveBraking` | `bool` | `false` | En l’absence de toute commande, applique `passiveBrakingTorque * (1 - speedFactor)` aux roues équipées de freins (au minimum 1 %). |
+|---|---|---|---|
+| `counterInputBrake` | `bool` | `false` | Au-delà de 0,1 m/s, une commande d’accélération opposée au sens de déplacement fait freiner le véhicule au lieu de l’accélérer. |
+| `usePassiveBraking` | `bool` | `false` | En l’absence de toute commande, applique `passiveBrakingTorque * (1 - speedFactor)` aux roues équipées de freins (au minimum 1 %). |
 | `passiveBrakingTorque` | `float` | `200` | Couple de freinage passif. |
-| `debugWASDSteering` | `bool` | `false` | Permet de conduire avec W, A, S, D et Space en mode Play de l’éditeur uniquement. Sans effet en jeu. |
+| `debugWASDSteering` | `bool` | `false` | Permet de conduire avec W, A, S, D et Space uniquement en Play Mode dans l’éditeur. Sans effet en jeu. |
 
 ## Direction classique [#normal-steering]
 
-En direction classique, le contrôleur applique à chaque pas de simulation physique les valeurs ci-dessous, selon le rôle de la roue.
+Lorsque la direction par ripage est désactivée, le contrôleur applique les valeurs suivantes à chaque pas de simulation physique.
 
 | Roue | Valeur |
-| --- | --- |
+|---|---|
 | Directrice | `inputSteering * currentSteerRange * steerMultiplier` |
 | Motrice | `acceleration * torqueCurve(speedFactor) * motorTorque` pendant l’accélération |
 | Équipée de freins | `inputBrake * brakeTorque` pendant le freinage |
 
-En l’absence de commande, le couple moteur est nul, de même que le couple de freinage si le freinage passif ne s’applique pas. Les composants qui pilotent les roues transmettent immédiatement ces valeurs à leurs colliders.
+En l’absence de commande, les couples moteur et de freinage sont nuls, sauf si le freinage passif s’applique. Les roues transmettent aussitôt les valeurs à leurs colliders.
 
-## Méthodes [#methods]
+## Lecture de l’état du véhicule [#reading-the-vehicles-state]
 
-| Membre | Description |
-| --- | --- |
-| `GetForwardSpeed()` | Dernière vitesse longitudinale en m/s (négative en marche arrière). |
-| `GetSpeedFactor()` | Facteur de vitesse actuel, de 0 à 1. |
-| `GetGrounded()` | Renvoie `true` si au moins une roue touche le sol. |
-| `TrySetControlSeat(seat)` | Un siège appelle cette méthode pour devenir le siège de conduite. Le premier appel détermine le siège de conduite. |
-| `RemoveControlSeat(seat)` | Retire la désignation de siège de conduite si elle correspond à ce siège. |
+Pour afficher un compteur de vitesse, faire tourner le modèle d’un volant ou jouer des sons de moteur, transmettez les valeurs du contrôleur à des paramètres d’Animator à l’aide d’un composant [CVR Parameter Stream](cvr-parameter-stream) placé sur le GameObject du contrôleur ou sur l’un de ses enfants.
 
-Pour écrire les valeurs de vitesse du contrôleur dans les paramètres de l’Animator, utilisez un composant [CVR Parameter Stream](cvr-parameter-stream).
+| Type de flux | Valeur |
+|---|---|
+| WheelHubController Current Speed | Vitesse longitudinale en m/s, négative en marche arrière. |
+| WheelHubController Speed Factor | Facteur de vitesse, de 0 à 1. |
+| WheelHubController Is Grounded | `1` si au moins une roue touche le sol. |
+
+Les UnityEvents peuvent uniquement activer ou désactiver le contrôleur (`enabled`). Lua n’y a pas accès.
 
 ## Scripts WASM [#from-a-wasm-script]
 
-Le jeu ne fournit aucune liaison WASM pour `CVRWheelHubController` et `CVRWheelController`, deux types également absents du module WASM du CCK. Un script qui référence l’un de ces types échoue donc à la compilation. Il ne peut ni écrire directement dans `inputAccelerate` ni appeler directement `GetForwardSpeed()`. Un script qui appartient au même prop ou au même monde peut néanmoins interagir avec le véhicule par les moyens ci-dessous, vérifiés dans la version actuelle du jeu.
+Il n’existe pas d’API WASM pour `CVRWheelHubController` ou `CVRWheelController`. Le module WASM du CCK ne comporte aucune classe pour ces composants, donc un script qui référence l’un de ces types ne compile pas. Il ne peut pas définir directement `inputAccelerate` ni lire directement la vitesse. Un script appartenant au même prop ou au même monde peut toutefois interagir avec le véhicule par les moyens suivants.
 
 | Objectif | Marche à suivre |
 | --- | --- |
 | Piloter les commandes | Animez `inputAccelerate`, `inputSteering` et `inputBrake` à partir de paramètres d’Animator, puis définissez ces paramètres depuis le script avec `Animator.SetFloat`. L’Animator doit appartenir au même contenu que le script. |
-| Lire la vitesse et l’état du contact au sol | Ajoutez à [CVR Parameter Stream](cvr-parameter-stream) une entrée comme WheelHubController Current Speed, WheelHubController Speed Factor ou WheelHubController Is Grounded qui écrit dans un paramètre d’Animator, puis lisez ce paramètre avec `Animator.GetFloat`. |
-| Activer ou désactiver le contrôleur | Récupérez-le comme un composant ordinaire avec `GetComponent<MonoBehaviour>()` ou `GetComponents<MonoBehaviour>()`, puis définissez `enabled`. Le jeu le fournit au script sous la forme d’un `MonoBehaviour`, la classe de base la plus proche disposant d’une liaison. Pour le distinguer des autres scripts, utilisez `ToString()`, qui renvoie le nom de l’objet suivi du nom complet du type. |
-| Piloter directement les roues | `WheelCollider` dispose de toutes ses liaisons (`motorTorque`, `brakeTorque`, `steerAngle`, `rpm`, `isGrounded`, `GetGroundHit`, `GetWorldPose`). Tant que le contrôleur est actif, il écrase les valeurs de couple moteur, de freinage et de braquage de ses roues à chaque pas de simulation physique. Désactivez donc d’abord le contrôleur. |
+| Lire la vitesse et l’état du contact au sol | Ajoutez une entrée à un composant [CVR Parameter Stream](cvr-parameter-stream), par exemple WheelHubController Current Speed, WheelHubController Speed Factor ou WheelHubController Is Grounded, qui écrit dans un paramètre d’Animator. Lisez ensuite ce paramètre avec `Animator.GetFloat`. |
+| Activer ou désactiver le contrôleur | Récupérez-le comme un composant ordinaire avec `GetComponent<MonoBehaviour>()` ou `GetComponents<MonoBehaviour>()`, puis définissez `enabled`. Le script le reçoit sous la forme d’un `MonoBehaviour`. Pour le distinguer des autres scripts, utilisez `ToString()`, qui renvoie le nom de l’objet suivi du nom complet du type. |
+| Piloter directement les roues | Les scripts ont accès à `WheelCollider` (`motorTorque`, `brakeTorque`, `steerAngle`, `rpm`, `isGrounded`, `GetGroundHit`, `GetWorldPose`, etc.). Chaque composant CVR Wheel Controller écrit ses propres valeurs de couple moteur, de freinage et de braquage dans son collider à chaque pas de simulation physique, et le contrôleur de véhicule définit ces valeurs tant qu’il est actif. Désactivez donc le contrôleur de véhicule et les composants qui pilotent les roues (ou omettez ces derniers) avant de régler directement les colliders. |
 
-Le contrôleur lit les commandes de conduite par défaut dans le gestionnaire de commandes du jeu. Les scripts n’y ont pas accès, car `CVR.CVRInput` ne permet ni de lire ni de modifier les valeurs d’accélération, de freinage et de direction du véhicule. Le jeu réserve par ailleurs ce composant aux props et aux mondes, si bien qu’il ne peut pas être utilisé sur un avatar.
+Les scripts n’ont pas accès aux commandes de conduite par défaut. Ils reçoivent les commandes de déplacement, de regard, de saut, de course, d’interaction et de préhension, mais ne peuvent ni lire ni écrire les valeurs d’accélération, de freinage et de direction du véhicule.
 
 ## Composants associés [#related]
 
 Consultez également les pages [CVR Wheel Controller](cvr-wheel-controller) et [CVR Parameter Stream](cvr-parameter-stream).
-
-## Source [#source]
-
-Le type `ABI.CCK.Components.CVRWheelHubController` appartient à l’assembly `Assembly-CSharp.dll`.

@@ -1,18 +1,20 @@
 ---
 title: "06: Vernetzter Klickzähler"
-description: Der Spieler mit der niedrigsten Netzwerk-ID verwaltet den gemeinsamen Zähler einer Instanz und sendet den Stand per Reliable. BufferWriter schreibt die Nutzdaten, die auf den anderen Clients mit BufferReader gelesen werden.
+description: Ein gemeinsamer Zähler für alle Spieler einer Instanz, bei dem der Spieler mit der niedrigsten Netzwerk-ID zuständig ist und Aktualisierungen per Reliable sendet, deren Daten mit BufferWriter und BufferReader verarbeitet werden.
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
-sourceHash: "b8708690e529"
+sourceHash: "c633f67e1350"
 ---
 
-In diesem Beispiel teilen sich alle Spieler einer Instanz denselben Klickzähler. Nur der zuständige Client ändert `count` und sendet den neuen Zählerstand an alle, sodass die übrigen Clients den Wert aus seinen `Reliable`-Nachrichten übernehmen können. Das Skript sendet und empfängt mit `Networking.SendMessage` und `Networking.OnReceiveMessage`, schreibt und liest die Nutzdaten mit `BufferWriter` / `BufferReader` und regelt den Wechsel der Zuständigkeit über `OnPlayerLeft`.
+Dieses Beispiel erweitert den Klickzähler um einen gemeinsamen Zählerstand für alle Spieler einer Instanz. Der zuständige Spieler ändert `count` und sendet den Wert an alle, sodass die übrigen Clients die Aktualisierungen von diesem Spieler übernehmen. Das Beispiel verwendet `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` und `BufferReader` und berücksichtigt den Wechsel der Zuständigkeit, wenn der zuständige Spieler die Instanz verlässt. Es ist für Welten konzipiert.
 
-## Szenenaufbau im Weltkontext [#scene-setup-world-context]
+## Einrichtung der Szene
 
-Der Aufbau entspricht [02: Klickzähler](02-click-counter.md). Zum Canvas gehören ein oder zwei Button-Komponenten und ein `TextMeshProUGUI` für die Anzeige. Die Schaltflächen werden mit `OnClicked` und `OnResetClicked` verbunden. Als Zählerkomponente dient `NetworkedCounter` anstelle von `ClickCounter`.
+Der Aufbau entspricht [02: Klickzähler](02-click-counter.md), mit einem Canvas im Weltkoordinatensystem, einer oder zwei Button-Komponenten und einem `TextMeshProUGUI` für die Anzeige. Als Zählerkomponente wird `NetworkedCounter` anstelle von `ClickCounter` hinzugefügt. Die Textanzeige wird in `Display` gezogen und die Schaltflächen werden mit `OnClicked` und `OnResetClicked` verbunden.
 
-## Code [#code]
+## Code
+
+Dieses Skript ist für Welten vorgesehen. Es läuft auch in Props.
 
 ```csharp
 using System;
@@ -121,47 +123,61 @@ public partial class NetworkedCounter : WasmBehaviour
 }
 ```
 
-Der Quellcode steht in `examples/06_NetworkedCounter.cs`.
+Das Skript steht auch unter [/assets/examples/06_NetworkedCounter.cs](/assets/examples/06_NetworkedCounter.cs) zum Download bereit.
 
-## Zuständigkeit für den Zählerstand [#the-authority-pattern]
+## Zuständigkeit für den Zählerstand
 
-Zwei Fehler sind bei Netzwerkskripten besonders schwer zu beherrschen. Wenn alle Clients den Zustand ändern dürfen, können Änderungen kollidieren, Zustände auseinanderlaufen oder der zuletzt verarbeitete Schreibzugriff einen anderen überschreiben. Außerdem können Clients ohne Zuständigkeit Nachrichten an alle senden, die von anderen Clients übernommen werden.
+Zwei typische Fehler treten bei Netzwerkskripten auf. Wenn alle Clients den Zustand ändern, entstehen Konflikte und die Zustände der Clients weichen voneinander ab. Außerdem können nicht zuständige Clients Aktualisierungen senden, die andere Clients übernehmen.
 
-Das Skript vermeidet beide Fehler, indem es nur einem Client Schreibzugriff gewährt. Für die Auswahl läge `Networking.GetInstanceOwner()` nahe, doch im aktuellen Spiel-Build ist der Aufruf ein Platzhalter und liefert keinen tatsächlichen Spieler. Der Vergleich mit `LocalPlayer.PlayerObject` ergibt daher auf keinem Client eine Übereinstimmung. Stattdessen ermittelt jeder Client die Zuständigkeit selbst. Dazu durchläuft `GetAuthority` die Liste aus `Player.GetAllPlayers()`, in der sowohl der lokale als auch alle anderen Spieler stehen, und gibt den Spieler mit der niedrigsten Netzwerk-ID zurück. Da der Server die IDs vergibt und sie auf allen Clients übereinstimmen, kommt jeder Client ohne Nachrichtenaustausch zum selben Ergebnis. Die Reihenfolge der Liste kann dagegen von Client zu Client abweichen, weshalb das Skript die IDs vergleicht, anstatt den ersten Eintrag zu übernehmen.
+Das Skript vermeidet beide Fehler, indem es nur einem Client erlaubt, den Zustand zu ändern. Für die Auswahl bietet sich `Networking.GetInstanceOwner()` an. Im aktuellen Spiel-Build gibt die Methode jedoch keinen tatsächlichen Spieler zurück, sodass der Vergleich mit `LocalPlayer.PlayerObject` auf keinem Client eine Übereinstimmung ergibt. Jeder Client ermittelt deshalb selbst den zuständigen Spieler. Dazu durchläuft `GetAuthority` die Liste aus `Player.GetAllPlayers()` (alle anderen Spieler sowie den lokalen Spieler) und gibt den Spieler mit der niedrigsten Netzwerk-ID zurück. Da der Server die Netzwerk-IDs vergibt und diese auf allen Clients übereinstimmen, ermitteln alle Clients denselben Spieler ohne Nachrichtenaustausch. Die Reihenfolge der Liste kann dagegen je nach Client abweichen. Deshalb vergleicht das Skript die IDs, anstatt den ersten Eintrag zu übernehmen.
 
 Vier Stellen im Code hängen von der Zuständigkeit ab.
 
-1. Die lokalen Schreibzugriffe sind auf den zuständigen Client beschränkt. `OnClicked` und `OnResetClicked` kehren vorzeitig zurück, wenn `IsAuthority()` den Wert false liefert. Auf allen übrigen Clients bleibt ein Klick damit ohne Wirkung.
-2. Bei eingehenden Nachrichten prüft `HandleMessage` den Absender und verwirft die Nachricht, wenn `sender` von `GetAuthority()` abweicht.
-3. Sobald ein Spieler beitritt, sendet der zuständige Client in `OnPlayerJoined` den aktuellen Zählerstand an alle, damit ihn auch der neu beigetretene Spieler erhält.
-4. Beim Verlassen der Instanz kann der betreffende Spieler noch in der Liste stehen, während das Ereignis verarbeitet wird. Deshalb ruft `OnPlayerLeft` die Methode `IsAuthority(player)` mit diesem Spieler als `ignore` auf. Der Client, der dadurch die Zuständigkeit übernimmt, sendet seinen Zählerstand sofort an alle, damit alle Kopien wieder denselben Wert haben.
+1. Lokale Schreibzugriffe sind beschränkt. `OnClicked` und `OnResetClicked` kehren vorzeitig zurück, wenn `IsAuthority()` false ergibt. Auf allen anderen Clients bleibt ein Klick damit ohne Wirkung.
+2. Eingehende Nachrichten werden geprüft. `HandleMessage` verwirft jede Nachricht, deren `sender` von `GetAuthority()` abweicht. Das Spiel trägt `sender` selbst ein, sodass ein Client sich nicht als anderer Spieler ausgeben kann.
+3. Neu beigetretene Spieler erhalten den Zählerstand. `OnPlayerJoined` wird beim Beitritt eines Spielers auf allen Clients aufgerufen, auch auf dem eigenen Client beim eigenen Beitritt. Der zuständige Client sendet den aktuellen Zählerstand, damit ihn der neu beigetretene Spieler übernimmt.
+4. Bei einem Wechsel der Zuständigkeit wird der Zählerstand erneut synchronisiert. `OnPlayerLeft` ruft `IsAuthority(player)` mit dem Spieler, der die Instanz verlässt, als `ignore` auf, weil dieser während des Ereignisses noch in der Liste stehen kann. Der nun zuständige Client sendet sofort seinen Zählerstand, sodass alle Clients wieder denselben Wert übernehmen.
 
-## Serialisierung mit BufferWriter und BufferReader [#serialization-with-bufferwriter-and-bufferreader]
+## Serialisierung der Nachricht
 
-Der Zählerstand wird in diesem Format übertragen.
+Die Nachricht besteht aus einem Tag-Byte, gefolgt vom Zählerstand.
 
 ```text
 [1 byte tag][4 bytes int count]
 ```
 
-`BufferWriter` bezieht sein Array aus einem gemeinsamen Array-Pool. Dank der Deklaration mit `using var` wird es nach dem Senden an den Pool zurückgegeben. `Networking.SendMessage(BufferWriter, ...)` überträgt nur die bis dahin geschriebenen Bytes (`writer.Span`). Auf der Empfängerseite liest `BufferReader` als `ref struct` unmittelbar aus dem vom Host übergebenen `Span<byte>`, ohne die Daten zu kopieren. Die Einzelheiten zum Format stehen unter [BufferReader und BufferWriter](../api/buffer-reader-writer.md).
+`BufferWriter` schreibt Werte primitiver Datentypen in einen Bytepuffer, den er aus einem gemeinsamen Pool bezieht. Durch die Deklaration mit `using var` wird der Puffer nach dem Senden der Nachricht zurückgegeben. `Networking.SendMessage(BufferWriter, ...)` überträgt nur die bis dahin geschriebenen Bytes. Auf der Empfängerseite liest `BufferReader` die Werte in derselben Reihenfolge aus dem `Span<byte>`, den der Ereignishandler erhält. Ein Lesezugriff über das Ende des Puffers hinaus löst `IndexOutOfRangeException` aus. Unter [BufferReader und BufferWriter](../api/buffer-reader-writer.md) ist das Format dokumentiert.
 
-Das Tag-Byte ermöglicht Erweiterungen, ohne bestehende Parser zu beeinträchtigen. Für weitere Nachrichtentypen lassen sich etwa `MSG_RESET = 2` und `MSG_SNAPSHOT = 3` definieren, da der Ereignishandler unbekannte Tags ignoriert.
+Das Tag-Byte ermöglicht Erweiterungen des Protokolls, ohne die Funktion älteren Codes zu beeinträchtigen. Für weitere Nachrichten lassen sich `MSG_RESET = 2`, `MSG_SNAPSHOT = 3` und so weiter verwenden, da der Ereignishandler unbekannte Tags ignoriert.
 
-## Wahl des Sendetyps [#sendtype-choice]
+## Wahl des Sendetyps
 
-Da Klicks auf Schaltflächen einzelne Ereignisse sind, verwendet das Skript `SendType.Reliable`, damit jede Aktualisierung alle Clients in der richtigen Reihenfolge erreicht. Für kontinuierliche Datenströme, etwa eine Positionsangabe pro Frame, eignen sich dagegen `SendType.Unreliable` oder `SendType.UnreliableSequenced`.
+Klicks auf Schaltflächen sind einzelne Ereignisse. Das Skript verwendet daher `SendType.Reliable`, damit jeder Client jede Aktualisierung in der richtigen Reihenfolge erhält. Fehlt dieses Argument, verwendet `SendMessage` den Standardwert `SendType.Unreliable`. Für kontinuierliche Datenströme, beispielsweise eine Positionsangabe pro Frame, eignen sich `Unreliable` oder `UnreliableSequenced`.
 
-## Berechtigungsmodell [#permission-model]
+## Grenzwerte
 
-`Networking.SendMessage`, `Networking.OnReceiveMessage`, `Player.GetAllPlayers`, `Player.GetNetworkId` und `LocalPlayer.PlayerObject` sind in Welten und Props gebunden und kommen ohne Zugriffsprüfung aus. Die Senderate ist pro VM begrenzt. Die Seite [Netzwerk](../networking.md) führt die Grenzwerte, die Sendetypen und die Möglichkeiten zur Adressierung auf.
+Alle Skripte einer Welt oder einer gespawnten Kopie eines Props teilen sich ein Versandbudget von etwa 8 KB pro Sekunde mit einem Kurzzeitlimit von 32 KB. Nachrichten mit mehr als 8113 Bytes werden ohne Fehlermeldung verworfen. Der Absender empfängt seine eigene Nachricht nur, wenn `loopback: true` übergeben wird. Unter [Netzwerk](../networking.md) sind die Grenzwerte und Regeln zur Adressierung aufgeführt.
 
-## Erweiterungsmöglichkeiten [#extending-it]
+## Unterstützte Inhaltstypen
 
-Bei einem eigenen Zähler pro Spieler erübrigt sich eine zentrale Zuständigkeit. Die Zählerstände lassen sich in einem `Dictionary<short, int>` mit `Player.GetNetworkId()` als Schlüssel ablegen, und jeder Spieler sendet seinen eigenen Wert an alle.
+`Networking` lässt sich sowohl in Welten als auch in Props verwenden. Bei einem Prop kommunizieren die Kopien desselben gespawnten Props miteinander. Bei Avataren erreichen die Nachrichten des Avatarträgers im aktuellen Spiel-Build die anderen Spieler grundsätzlich nicht ([Beispiele im Avatarkontext](avatar/index.md)).
 
-Bei jedem Beitritt sendet das Skript den Zählerstand an alle, was für eine einzelne Ganzzahl wenig Aufwand bedeutet. Sind mehr Zustandsdaten zu übertragen, kann der zuständige Client `MSG_COUNT` mit der Empfängerliste `new short[] { player.GetNetworkId() }` in `OnPlayerJoined(Player player)` gezielt an den neu beigetretenen Spieler senden. Da die Welt auf dem empfangenden Client zu diesem Zeitpunkt noch laden kann, ist es zuverlässiger, wenn dieser den Wert aus seinem eigenen `Start` anfordert.
+## Test
 
-Klicks in rascher Folge lassen sich mithilfe von `Time.time` in einem kurzen Zeitfenster bündeln, sodass weniger Nachrichten anfallen. Soll die Anzeige schon vor der Bestätigung auf einen Klick reagieren, können die übrigen Clients ihre Anzeige sofort aktualisieren und den Klick beim zuständigen Client melden. Dieser übernimmt die Änderung und sendet das Ergebnis an alle.
+Build & Test lädt die Welt nur auf dem eigenen Client. Für den Test muss die Welt daher hochgeladen und dieselbe Instanz mit zwei Clients betreten werden (mit einem weiteren Spieler oder einem zweiten Konto).
 
-Die Seite [Ereignisse](../events.md) dokumentiert `OnPlayerJoined`, `OnPlayerLeft` und den Delegaten `Networking.OnReceiveMessage`. Unter [Netzwerk](../networking.md) ist das Modell für die Zuständigkeit ausführlicher beschrieben.
+1. Auf beiden Clients klicken. Nur der zuständige Client ändert die Zahl, und beide Anzeigen zeigen denselben Wert.
+2. Einen dritten Spieler beitreten lassen oder mit dem zweiten Client erneut beitreten. Die Anzeige des neu beigetretenen Spielers zeigt sofort den aktuellen Zählerstand.
+3. Den zuständigen Spieler die Instanz verlassen lassen. Der verbleibende Client übernimmt die Zuständigkeit, behält den Zählerstand bei und reagiert nun selbst auf Klicks.
+
+Falls die Anzeigen voneinander abweichen, lassen sich die Spiellogs aller beteiligten Clients ([Spiellogs](/logs/)) auf Ausnahmen in `HandleMessage` prüfen.
+
+## Erweiterungen
+
+Bei einem eigenen Zähler pro Spieler erübrigt sich eine zentrale Zuständigkeit. Die Zählerstände lassen sich in einem `Dictionary<short, int>` mit `Player.GetNetworkId()` als Schlüssel ablegen, und jeder Spieler sendet seinen eigenen Wert.
+
+Bei jedem Beitritt sendet das Skript den Zählerstand an alle, was für eine einzelne Ganzzahl wenig Aufwand bedeutet. Bei umfangreicheren Zustandsdaten kann der zuständige Client die Nachricht `MSG_COUNT` gezielt nur an `new short[] { player.GetNetworkId() }` in `OnPlayerJoined(Player player)` senden. Da die Welt auf dem neu beigetretenen Client zu diesem Zeitpunkt noch laden kann, ist es zuverlässiger, wenn dieser den Wert aus seinem eigenen `Start` anfordert.
+
+Klicks in rascher Folge lassen sich mithilfe von `Time.time` zeitlich begrenzen, sodass weniger Nachrichten anfallen. Damit alle Spieler klicken können, können die übrigen Clients eine Anfrage für den Klick an den zuständigen Client senden, der die Änderung übernimmt und das Ergebnis an alle sendet.
+
+Unter [Ereignisse](../events.md) sind `OnPlayerJoined`, `OnPlayerLeft` und der Delegat `Networking.OnReceiveMessage` dokumentiert. Unter [Netzwerk](../networking.md) ist das Modell für die Zuständigkeit ausführlicher beschrieben.

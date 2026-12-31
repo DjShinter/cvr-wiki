@@ -1,12 +1,12 @@
 ---
 title: "CVR Material Data Provider"
-description: "Transform の行列やメッシュバッファー、スキニング後の頂点バッファー、レンダーテクスチャを毎フレーム、マテリアルのプロパティまたは UAV スロットに渡します。"
+description: "Transform の行列、メッシュバッファー、スキニング後の頂点バッファー、レンダーテクスチャをマテリアルのプロパティや UAV スロットに毎フレーム渡します。"
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRMaterialDataProvider (Assembly-CSharp.dll)"
-sourceHash: "f052645b63ef"
+sourceHash: "7909e8ee2708"
 ---
 
-`CVRMaterialDataProvider` は、Transform の行列、生の頂点バッファーやインデックスバッファー、レンダーテクスチャなど、シェーダーから通常は参照できないデータを、マテリアルのプロパティやランダム書き込み用の UAV スロットを介して渡します。単体では動作しないため、[CVR Render Controller](cvr-render-controller) のリストに登録します。登録後はコントローラーが毎フレーム実行します。
+`CVRMaterialDataProvider` を使うと、Transform の行列、生の頂点バッファーやインデックスバッファー、レンダーテクスチャなど、シェーダーから通常は参照できないデータを、マテリアルのプロパティやランダム書き込み用の UAV スロットを通じて渡せます。単体では動作しないため、[CVR Render Controller](cvr-render-controller) のリストに登録し、毎フレーム実行させます。
 
 <Badge text="許可対象：アバター、プロップ" variant="success" />
 
@@ -14,18 +14,18 @@ sourceHash: "f052645b63ef"
 
 | 名前 | 型 | 既定値 | 説明 |
 |----------------------|------------------------|----------------|-----------------------------------------------------------------------------------|
-| `dataMode` | `DataMode` | `TransformWorldToLocal` | 渡すデータの種類です。Inspector では Data Source Type と表示されます。 |
-| `dataType` | `DataType` | `ReadOnly` | 読み取り専用のマテリアルバインディングか、読み書き可能な UAV バインディングを選びます。Inspector では Type of Access と表示されます。 |
-| `uavSlot` | `UAVslot` | `U2` | `dataType` が `ReadWrite` のときに使う UAV レジスターです。Inspector では UAV Register と表示されます。 |
-| `shaderPropertyName` | `string` | `_ShaderData` | データを受け取るマテリアルのプロパティです。 |
-| `materials` | `Material[]` | 空 | データを渡すマテリアルです。null の項目は除外されます。 |
-| `transforms` | `Transform[]` | 空 | 行列を渡すモードで使用する Transform です。 |
-| `Renderer` | `Renderer` | なし | メッシュバッファーを渡すモードでメッシュの取得元となるレンダラーです。`MeshFilter` を伴う `MeshRenderer` または `SkinnedMeshRenderer` を指定します。 |
+| `dataMode` | `DataMode` | `TransformWorldToLocal` | 渡すデータの種類です。Inspector での表示名は Data Source Type です。 |
+| `dataType` | `DataType` | `ReadOnly` | 読み取り専用のマテリアルバインディングか、読み書き可能な UAV バインディングを指定します。Inspector での表示名は Type of Access です。 |
+| `uavSlot` | `UAVslot` | `U2` | `dataType` が `ReadWrite` の場合に使う UAV レジスターです。Inspector での表示名は UAV Register です。 |
+| `shaderPropertyName` | `string` | `_ShaderData` | データを渡す先のマテリアルのプロパティです。 |
+| `materials` | `Material[]` | 空 | データの書き込み先となるマテリアルです。null の要素は除外されます。 |
+| `transforms` | `Transform[]` | 空 | 行列を渡すモードで参照する Transform です。 |
+| `Renderer` | `Renderer` | なし | メッシュバッファーを渡すモードでのメッシュの取得元です（`MeshRenderer` と `MeshFilter` の組み合わせ、または `SkinnedMeshRenderer`）。 |
 | `smr` | `SkinnedMeshRenderer` | なし | スキニング後の頂点バッファーを渡すモードでの取得元です。 |
-| `rt` | `RenderTexture` | なし | `RenderTextureData` で渡すレンダーテクスチャです。 |
-| `BufferSize`、`StrideSize` | `int` | `0` | デバッグ情報の表示専用です。 |
+| `rt` | `RenderTexture` | なし | `RenderTextureData` の取得元となるレンダーテクスチャです。 |
+| `BufferSize`, `StrideSize` | `int` | `0` | デバッグ情報の表示専用です。 |
 
-`dataMode`、`dataType`、`uavSlot` はキーフレームの設定対象外で、アニメーションから値を変更できません。
+`dataMode`、`dataType`、`uavSlot` はキーの設定対象外のため、アニメーションから変更できません。
 
 ### DataMode [#datamode]
 
@@ -33,35 +33,31 @@ sourceHash: "f052645b63ef"
 |-------------------------------------------|-----|-----------------------------------------------------------------------------|
 | `TransformWorldToLocal` | 0 | 各 Transform の `worldToLocalMatrix` を行列の配列として渡します。 |
 | `TransformLocalToWorld` | 1 | 各 Transform の `localToWorldMatrix` を行列の配列として渡します。 |
-| `MeshVertexBuffer` | 2 | メッシュの最初の頂点バッファーを生のバッファーとして渡します。 |
+| `MeshVertexBuffer` | 2 | メッシュの先頭の頂点バッファーを生のバッファーとして渡します。 |
 | `MeshIndexBuffer` | 3 | メッシュのインデックスバッファーを生のバッファーとして渡します。 |
-| `SkinnedMeshRendererVertexBuffer` | 4 | `smr` のスキニング後（変形後）の頂点バッファーを渡します。毎フレーム更新されます。 |
-| `SkinnedMeshRendererPreviousVertexBuffer` | 5 | `smr` の前フレームのスキニング後の頂点バッファーを渡します。 |
+| `SkinnedMeshRendererVertexBuffer` | 4 | `smr` のスキニング後（変形後）の頂点バッファーです。毎フレーム更新されます。 |
+| `SkinnedMeshRendererPreviousVertexBuffer` | 5 | `smr` の前フレームのスキニング後の頂点バッファーです。 |
 | `RenderTextureData` | 6 | `rt` をテクスチャ（読み取り専用）またはランダム書き込み先（読み書き可能）として渡します。 |
-| `LastFrameTransformWorldToLocal` | 7 | モード 0 と同じですが、前フレームの行列を設定します。 |
-| `LastFrameTransformLocalToWorld` | 8 | モード 1 と同じですが、前フレームの行列を設定します。 |
+| `LastFrameTransformWorldToLocal` | 7 | モード 0 と同じですが、設定するのは前フレームの行列です。 |
+| `LastFrameTransformLocalToWorld` | 8 | モード 1 と同じですが、設定するのは前フレームの行列です。 |
 
 ### DataType [#datatype]
 
-| 値 | 効果 |
+| 値 | 動作 |
 |-------------|---------------------------------------------------------------------------------------|
 | `ReadOnly` | 各マテリアルの `shaderPropertyName` にバッファーまたはテクスチャをバインドします。 |
-| `ReadWrite` | バッファーまたはテクスチャを、`uavSlot`（`U2` から `U7`）にランダム書き込み先としてバインドします。 |
+| `ReadWrite` | バッファーまたはテクスチャを `uavSlot`（`U2` から `U7`）にランダム書き込み先としてバインドします。 |
 
-行列を渡す各モードと `SkinnedMeshRendererPreviousVertexBuffer` の書き込み先は、`dataType` の値にかかわらず、マテリアルのプロパティに固定されています。
+行列を渡すモードと `SkinnedMeshRendererPreviousVertexBuffer` では `dataType` の指定は無視され、常にマテリアルのプロパティに書き込みます。
 
 ## 動作 [#behaviour]
 
-ゲーム内でこのコンポーネントの初期化と更新を行うのは、このコンポーネントをリストに含む `CVRRenderController` だけです。初期化時にデータの取得元を確認し、選択したモードに必要なレンダラーやメッシュ、`smr`、`rt` が見つからなければ、ゲームはこのコンポーネントを取り除きます。
+このコンポーネントが機能するのは [CVR Render Controller](cvr-render-controller) のリストに登録されている間だけです。コントローラーが初期設定を行う際、選択したモードに必要なレンダラーやメッシュ、`smr`、`rt` が見つからなければ、そのコンポーネントは除去されます。ワールドでは読み込み時に除去されます。アバターやプロップの場合も、表示する側のプレイヤーがコンテンツフィルターでカメラを許可していなければ、そのクライアントでは使えません。
 
-メッシュバッファーやスキニング後の頂点バッファーを使うモードでは、バッファーをバインドできるよう、メッシュまたはレンダラーで生のバッファーを使うフラグを立てます。共有メッシュアセットへの変更を避けるには、レンダラーをコントローラーの `renderersToInstantiate` に追加します。`RenderTextureData` では、`rt` のランダム書き込みが無効な場合に限り、有効にしてテクスチャを作り直します。
+メッシュやスキニング後の頂点バッファーを渡すモードでは、バッファーをバインドできるよう、メッシュまたはレンダラーで生のバッファーへのアクセスを有効にします。共有メッシュアセットが変更されるのを避けるには、レンダラーをコントローラーの `renderersToInstantiate` に追加します。`RenderTextureData` では `rt` のランダム書き込みがオフの場合にオンにするため、テクスチャが再生成されます。
 
-ローカルプレイヤーが使用中のアバターでスキニング後の頂点バッファーを使う場合、このコンポーネントは `smr` の `updateWhenOffscreen` を有効にします。これにより、メッシュが画面外に出てもバッファーの更新が続きます。前フレームのデータを渡すモードでは、2 つのバッファーを交互にコピー先にして、頂点バッファーを毎フレームコピーします。
+ローカルプレイヤーが使用しているアバターでスキニング後の頂点バッファーを渡すモードを使うと、`smr` の Update When Offscreen がオンになり、メッシュが画面外にあってもバッファーの更新が続きます。アバターやプロップでは、読み込まれたコピーごとにリスト内のマテリアルと `rt` が複製されます。このため、同じアバターを使う 2 人のプレイヤーが互いのデータを上書きすることはありません。
 
 ## 関連ページ [#related]
 
-描画処理の設定や関連コンポーネントの詳細は、[CVR Render Controller](cvr-render-controller)、[CVR Blitter](cvr-blitter)、[CVR Material Driver](cvr-material-driver) の各ページで確認できます。
-
-## 実装の参照先 [#source]
-
-コンポーネントの実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRMaterialDataProvider`、Inspector の実装は `Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` にあります。
+関連する描画コンポーネントは [CVR Render Controller](cvr-render-controller)、[CVR Blitter](cvr-blitter)、[CVR Material Driver](cvr-material-driver) です。

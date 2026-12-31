@@ -1,20 +1,21 @@
 ---
 title: "Prop de dado"
-description: Un prop de dado que solo puede tirar quien lo generó y cuyo resultado ven todos los jugadores de la instancia.
+description: Un prop de dado que tira quien lo generó y cuyo resultado ven todos los jugadores de la instancia.
 tags: [wasm, examples, prop]
 source: docs/examples/prop/DiceRoller.cs
-sourceHash: "4611e5432470"
+sourceHash: "791d921ed5c1"
 ---
 
-El dado tiene un número configurable de caras y sirve como ejemplo sencillo de cómo mantener el mismo estado de un prop para todos los jugadores. Solo quien lo generó puede tirar el dado. El resultado se difunde con `Reliable` y los demás clientes lo aceptan únicamente si procede de ese jugador. Si un cliente carga su copia del prop más tarde, le pide a quien lo generó el valor de la cara que muestra el dado. El script usa `WasmUtils.GetOwnerContext()` para determinar si el jugador local generó el prop.
+Este prop de dado tiene un número configurable de caras y sirve como ejemplo breve de cómo mantener el mismo estado de un prop para todos los jugadores. Solo quien lo generó puede tirar el dado. El resultado se envía como mensaje `Reliable` y cada copia solo acepta resultados de quien generó el prop. Los jugadores que cargan su copia más tarde solicitan a ese jugador el número que muestra el dado en ese momento.
 
-## Configuración de la escena (raíz del prop) [#scene-setup-prop-root]
+## Configuración de la escena
 
-La raíz del prop debe ser un GameObject con un componente `DiceRoller` y un hijo con un `TextMeshProUGUI` asignado a `faceLabel` para mostrar el resultado de la tirada. Si hacen falta mensajes de estado, se puede asignar otro texto de TMP a `statusLabel`.
+1. Crear la raíz del prop con un componente `CVR Spawnable` y añadirle el componente `DiceRoller`.
+2. Añadir bajo la raíz un `Canvas` en el espacio del mundo con un `TextMeshProUGUI` para mostrar el número de la cara y arrastrarlo al campo `Face Label`. La segunda etiqueta para `Status Label` es opcional.
+3. Configurar `Sides` (valor predeterminado `6`).
+4. Añadir un control para que el jugador pueda tirar el dado, ya sea un `Button` del Canvas cuyo evento On Click () llame a `Roll()`, o un `CVR Interactable` en un colisionador con una acción cuya operación Method Call llame a `DiceRoller.Roll`. En ambos casos, `Roll` debe ser `public` y llevar `[ExternallyVisible]` (en [Reconexión de eventos de Unity](../../unity-events-rewiring.md) se explica el motivo).
 
-Para tirar el dado, se añade un `Button` cuyo evento `OnClick ()` llame a `Roll()` o un `CVRInteractable` con una operación `MethodCall` que haga la misma llamada. Como destino de un UnityEvent, `Roll` debe ser `public` y llevar el atributo `[ExternallyVisible]`. El motivo se explica en [Reconexión de eventos de Unity](../../unity-events-rewiring.md).
-
-## Partes clave del código [#code-highlights]
+## Partes clave del código
 
 ```csharp
 [ExternallyVisible]
@@ -33,45 +34,59 @@ private bool IsSpawner()
 }
 ```
 
-Se escribe el nombre completo `UnityEngine.Random` porque `using System;` introduce también `System.Random` en el mismo ámbito.
+Se escribe el nombre completo `UnityEngine.Random` porque `using System;` también introduce `System.Random` en el ámbito.
 
-## Protocolo de mensajes [#message-protocol]
+## Protocolo de mensajes
 
 | Etiqueta | Nombre | Remitente y destino | Datos del mensaje |
 | --- | --- | --- | --- |
-| 1 | `MSG_RESULT` | De quien generó el dado a todos los clientes o solo al que lo solicitó | Número de la cara como `int` |
+| 1 | `MSG_RESULT` | De quien generó el dado a todos o a quien lo solicitó | Número de la cara como `int` |
 | 2 | `MSG_REQUEST` | De otro jugador a quien generó el dado | Ninguno |
 
-## Autoridad de quien generó el dado [#why-spawner-authoritative]
+## Autoridad de quien generó el dado
 
-Aunque el prop está presente en la escena de cada cliente, solo quien lo generó debe cambiar su estado. Si cada cliente hiciera su propia tirada, los jugadores verían resultados distintos. Al hacer una sola tirada en el cliente que generó el prop y difundir el resultado, todos ven el mismo número. La comprobación del remitente al recibir el mensaje impide que otros jugadores falsifiquen la tirada.
+El prop existe en la escena de todos los clientes que lo ven, pero solo quien lo generó debe modificar su estado. Si cada cliente tirara el dado por su cuenta, todos verían números distintos. Al limitar la tirada a quien generó el prop y enviar el resultado, todos ven el mismo número. Además, comprobar el remitente al recibir el mensaje impide que otros jugadores falsifiquen una tirada. Se puede confiar en el remitente porque lo identifica el juego y no se obtiene de los datos del mensaje.
 
-## Resincronización de los clientes que cargan el prop más tarde [#late-viewer-re-sync]
+## Jugadores que cargan el dado más tarde
 
-Si un jugador entra a la instancia después de una tirada, su copia del prop se carga después de la de quien lo generó, por lo que el resultado se difunde antes de que exista la VM que tendría que recibirlo. El cliente recién llegado solicita el resultado, de modo que quien generó el prop no tiene que adivinar cuándo puede enviárselo. En `Start`, el cliente que no generó el prop envía `MSG_REQUEST` al ID de red de quien lo generó, que responde con `MSG_RESULT` solo al remitente. Como la solicitud sale de la VM que acaba de cargar el prop, solo puede llegar una vez que esa VM está lista para recibir la respuesta.
+Cuando un jugador entra a la instancia después de una tirada, carga el prop más tarde que quien lo generó, de modo que el resultado se envió antes de que existiera su copia. Para evitar tener que adivinar cuándo está listo, es el propio jugador quien solicita el resultado. En `Start`, cada copia ajena a quien generó el prop envía `MSG_REQUEST` al ID de red de ese jugador, que responde con `MSG_RESULT` dirigido únicamente al remitente. Como la solicitud sale de la copia del jugador, solo puede llegar una vez que esa copia está en funcionamiento.
 
-## Consejos y errores comunes [#tips-and-common-mistakes]
+## Contextos compatibles
 
-Para saber si el jugador local generó el prop, se usa `WasmUtils.GetOwnerContext()`. Con cada `MSG_RESULT` recibido, se comprueba que el remitente coincida con `Prop.GetCurrentProp().GetSpawner()`, ya que omitir esa comprobación en cualquier mensaje que cambie el estado permite que otros jugadores lo modifiquen. También se validan los datos del mensaje, de modo que el manejador descarta los valores de cara que quedan fuera de `1..sides`. Para eventos puntuales como las tiradas, corresponde usar `Reliable`. Cada tirada la inicia el jugador, por lo que se envía un solo mensaje por tirada y se evita el envío en cada `Update`. La respuesta a una solicitud se dirige solo al remitente con `new short[] { sender.GetNetworkId() }`.
+El script está diseñado para un prop. Como no usa funciones exclusivas de mundos, también se compila y ejecuta en un mundo, pero allí `WasmUtils.GetOwnerContext()` devuelve `Any`, `IsSpawner()` es falso en todos los clientes y nadie puede tirar el dado hasta que se sustituya la comprobación de quién generó el prop por un mecanismo propio de autoridad, como en [06: Contador sincronizado en red](../06-networked-counter.md). En un avatar falla en la versión actual del juego ([Ejemplos de scripts para avatares](../avatar/index.md)). En un prop solo se ejecuta para los jugadores cuyo filtro de contenido Scripts permite ejecutar sus scripts. De forma predeterminada, son quien generó el prop y sus amigos. Los demás ven el dado sin el script y nunca ven ninguna tirada.
 
-`prop.Destroy()` exige el contexto de propietario `Self`, así que solo puede llamarlo la VM de quien generó el prop. Si otro cliente hace la llamada, se lanza una excepción.
+## Pruebas
 
-La sobrecarga de `Random.Range` para enteros incluye `min` y excluye `max`. Así, `Random.Range(1, 7)` devuelve un número del 1 al 6, lo que explica el uso de `sides + 1` en el ejemplo.
+Build & Test no genera props en la versión actual del juego (ChilloutVR muestra «Loading local test prop» y no aparece nada), por lo que es necesario subir el prop. Para comprobar que se puede tirar el dado, basta con generarlo en el cliente local. Para probar la sincronización, se entra a la misma instancia desde un segundo cliente con un jugador que sea amigo de quien generó el prop o cuyo filtro Scripts para props esté configurado en Show. De lo contrario, ese cliente carece de una copia del script.
 
-## Validador de scripts [#validator]
+1. Generar el dado en el primer cliente y tirarlo. Ambos clientes muestran la misma cara.
+2. Tirar el dado desde el segundo cliente. Su línea de estado muestra «only the spawner can roll» y nada cambia.
+3. Hacer que el segundo cliente vuelva a entrar a la instancia. Su copia muestra el último resultado nada más cargarse.
 
-Para validar el ejemplo, se pega `DiceRoller.cs` en el [validador de scripts](../../validator.mdx) y se selecciona el contexto **Prop**. El script también supera la validación en **World**, ya que no usa funciones exclusivas de mundos.
+## Consejos y errores comunes
 
-## Ampliaciones del ejemplo [#extending-it]
+Para identificar si el jugador local generó el prop, se usa `WasmUtils.GetOwnerContext()`. Con cada `MSG_RESULT` recibido se comprueba que el remitente coincida con `Prop.GetCurrentProp().GetSpawner()`, ya que omitir esa comprobación en cualquier mensaje que cambie el estado permite que otros jugadores lo modifiquen. También hay que validar los datos del mensaje. El manejador descarta los valores de cara que quedan fuera de `1..sides`. `Reliable` es el tipo de envío adecuado para eventos puntuales como las tiradas. Como cada tirada la inicia el jugador, basta con enviar un mensaje por tirada en lugar de enviarlo en cada `Update`. La respuesta a una solicitud se dirige solo al remitente con `new short[] { sender.GetNetworkId() }`, en lugar de enviarla a todos.
+
+`Prop.Destroy()` solo funciona en el cliente de quien generó el prop. En el cliente de otro jugador lanza una excepción.
+
+Es importante tener en cuenta los límites de `Random.Range`. La sobrecarga para enteros incluye `min` y excluye `max`, por lo que `Random.Range(1, 7)` devuelve un número del 1 al 6. De ahí el uso de `sides + 1` en el ejemplo.
+
+## Validador de scripts
+
+Para validar el script, se pega en el [validador de scripts](../../validator.mdx) y se selecciona el contexto Prop. Como no utiliza funciones exclusivas de mundos, también supera la validación en World.
+
+## Ampliaciones del ejemplo
 
 | Ampliación | Implementación |
 | --- | --- |
-| Tirada de varios dados | Se tiran N dados y se envían los resultados en un `byte[]`. `BufferWriter.Write(byte[])` incluye la longitud del arreglo. |
-| Dado con física | Se sustituye la tirada por clic por un dado sujeto a la física y se lee la cara superior cuando se detiene. |
-| Animación de la tirada | La etiqueta alterna entre valores durante 200 ms antes de mostrar el resultado. |
-| Historial de tiradas | Los 10 últimos resultados se guardan en un búfer circular y se muestran en una segunda etiqueta. |
+| Tirada de varios dados | Se tiran N dados y se envían los resultados en un `byte[]`. `BufferWriter.Write(byte[])` añade la longitud del arreglo. |
+| Dado con física | Se sustituye la tirada por clic por un dado sujeto a la física y se lee la cara superior cuando queda en reposo. |
+| Animación de la tirada | La etiqueta de la cara alterna entre valores durante 200 ms antes de mostrar el resultado. |
+| Historial de tiradas | Se guardan los 10 últimos resultados en un búfer circular y se muestran en una segunda etiqueta. |
 
-## Código fuente completo [#full-source]
+## Código fuente completo
+
+El script está diseñado para un prop. También se puede descargar desde [/assets/examples/prop/DiceRoller.cs](/assets/examples/prop/DiceRoller.cs).
 
 ```csharp
 using System;
@@ -186,6 +201,6 @@ public partial class DiceRoller : WasmBehaviour
 }
 ```
 
-## Páginas relacionadas [#related]
+## Páginas relacionadas
 
-El [contexto de prop](/wasm/examples/prop/) describe las funciones disponibles, [Eventos](../../events.md#prop-events) recoge las firmas de los eventos de props y [Red](../../networking.md) explica `SendType` y cómo se indican los destinatarios.
+El [contexto de prop](/wasm/examples/prop/) ofrece una descripción de las funciones disponibles, [Eventos](../../events.md#prop-events) recoge las firmas de los eventos de props y [Red](../../networking.md) explica en detalle `SendType` y cómo se indican los destinatarios.

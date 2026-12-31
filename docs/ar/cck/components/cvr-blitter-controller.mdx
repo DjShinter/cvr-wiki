@@ -1,11 +1,11 @@
 ---
 title: "CVR Blitter Controller"
-description: "يشغّل مكوّنات CVR Blitter بالترتيب الثابت المحدّد لها."
+description: "يشغّل مجموعة من مكوّنات CVR Blitter بترتيب ثابت يحدّده منشئ المحتوى."
 source: "ABI.CCK.Components.CVRBlitterController (Assembly-CSharp.dll)"
-sourceHash: "00862896d278"
+sourceHash: "6c403cd4f86a"
 ---
 
-عندما يعتمد بعض مكوّنات [CVR Blitter](cvr-blitter) على بعض، يتولّى مكوّن CVR Blitter Controller تشغيلها جميعًا بترتيب ثابت قبل أن تبدأ الكاميرا الرئيسية التصيير، بحيث لا يعمل كلّ مكوّن بمعزل عن الآخر.
+إذا كانت هناك عدة مكوّنات [CVR Blitter](cvr-blitter) يعتمد بعضها على بعض، يتولّى CVR Blitter Controller تشغيلها بترتيب ثابت قبل تصيير الكاميرا الرئيسية، بدلًا من تشغيل كل مكوّن على حدة.
 
 <Badge text="مسموح به في الأفاتارات والعناصر القابلة للاستدعاء والعوالم" variant="success" />
 
@@ -13,20 +13,16 @@ sourceHash: "00862896d278"
 
 | الحقل | النوع | الوصف |
 |---|---|---|
-| `cvrBlitters` | `List<CVRBlitter>` | مكوّنات CVR Blitter بحسب ترتيب تشغيلها. يتخطّى المكوّن الإدخالات الفارغة. |
+| `cvrBlitters` | `List<CVRBlitter>` | مكوّنات CVR Blitter حسب ترتيب تشغيلها. يتخطّى المكوّن الخانات الفارغة. |
 
 ## السلوك [#behaviour]
 
-في `Awake`، يستدعي مكوّن التحكّم `SetupBlitterForExternalControl()` على كل مكوّن مدرج، فيلغي كلٌّ منها تسجيل معالجه لحدث `Camera.onPreRender`. وطوال مدة تفعيله، يشترك مكوّن التحكّم نفسه في `Camera.onPreRender`، فإذا كان الحدث صادرًا عن `Camera.main` استدعى `Execute` على المكوّنات بحسب ترتيبها في القائمة.
+تتوقّف المكوّنات المدرجة في القائمة عن العمل تلقائيًا عند تنشيط GameObject الذي يحمل مكوّن التحكّم لأول مرة. ومنذ ذلك الحين، يشغّلها مكوّن التحكّم حسب ترتيبها في القائمة مرة في كل إطار، قبيل تصيير الكاميرا الرئيسية، ما دام مفعّلًا. ويؤدّي تعطيله إلى إيقاف جميع المكوّنات التي يتحكّم بها مؤقّتًا.
 
-تزيل اللعبة هذا المكوّن أيضًا بموجب القاعدة `Removable.Cameras` إذا كان مرشّح المحتوى لدى المشاهد يحظر الكاميرات في المحتوى المعنيّ.
+إذا حظر مرشّح المحتوى لدى أحد اللاعبين الكاميرات في الأفاتار أو العنصر القابل للاستدعاء، تزيل اللعبة هذا المكوّن أيضًا لدى ذلك اللاعب.
 
-إذا شمل ترتيب التنفيذ مكوّنات تصيير أخرى، مثل [CVR Material Data Provider](cvr-material-data-provider)، فإن [CVR Render Controller](cvr-render-controller) هو الذي يتيح ترتيبها مع مكوّنات CVR Blitter.
+لترتيب عمليات نقل بيانات الأنسجة مع مكوّنات تصيير أخرى، مثل [CVR Material Data Provider](cvr-material-data-provider)، يُستخدم [CVR Render Controller](cvr-render-controller).
 
 ## صفحات ذات صلة [#related]
 
-تشمل المكوّنات ذات الصلة [CVR Blitter](cvr-blitter) و[CVR Render Controller](cvr-render-controller) و[CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).
-
-## المصدر [#source]
-
-تعريف النوع `ABI.CCK.Components.CVRBlitterController` في تجميعة `Assembly-CSharp.dll`.
+[CVR Blitter](cvr-blitter) و[CVR Render Controller](cvr-render-controller) و[CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).

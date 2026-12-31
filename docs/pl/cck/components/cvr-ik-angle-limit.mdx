@@ -1,12 +1,12 @@
 ---
 title: "CVR IK Angle Limit"
-description: "Wyznacza dopuszczalne kąty wychylenia i skrętu kości w układzie IK."
+description: "Ogranicza dopuszczalny kąt wychylenia i skrętu kości w układzie IK."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
-sourceHash: "4e1c83a0811a"
+sourceHash: "cd3271f8d397"
 ---
 
-CVR IK Angle Limit pozwala kości wychylać się w obrębie stożka i opcjonalnie ogranicza jej skręt wokół osi stożka. W grze konfiguruje komponent `RotationLimitAngle` z Final IK na tym samym obiekcie GameObject.
+CVR IK Angle Limit ogranicza obrót kości do wnętrza stożka wokół określonej osi i opcjonalnie wyznacza maksymalny kąt skrętu. W grze konfiguruje komponent Final IK `RotationLimitAngle` na tym samym obiekcie GameObject.
 
 <Badge text="Dozwolone w propach" variant="success" />
 
@@ -14,20 +14,18 @@ CVR IK Angle Limit pozwala kości wychylać się w obrębie stożka i opcjonalni
 
 | Nazwa | Typ | Domyślnie | Zakres | Opis |
 |-------|-----|-----------|--------|------|
-| `axis` | `Vector3` | `Vector3.down` | | Oś stożka w lokalnym układzie współrzędnych. |
-| `limit` | `float` | `45` | od 0 do 180 | Maksymalny kąt wychylenia kości względem osi `axis`, wyrażony w stopniach. |
-| `twistLimit` | `float` | `180` | od 0 do 180 | Maksymalny kąt skrętu wokół osi `axis` w stopniach. Przy wartości `180` kość może się swobodnie skręcać. |
+| `axis` | `Vector3` | `Vector3.down` | | Oś, wokół której rozchodzi się stożek, w lokalnym układzie współrzędnych. |
+| `limit` | `float` | `45` | od 0 do 180 | Maksymalny kąt wychylenia kości względem osi `axis` w stopniach. |
+| `twistLimit` | `float` | `180` | od 0 do 180 | Maksymalny kąt skrętu wokół osi `axis` w stopniach. Wartość `180` pozwala na swobodny skręt. |
 
 ## Działanie [#behaviour]
 
-W `Awake` gra dodaje komponent `RotationLimitAngle` z Final IK do tego samego obiektu GameObject i przekazuje mu wszystkie trzy wartości. Ponawia kopiowanie przy każdym `LateUpdate`, dzięki czemu pola można animować.
+Podczas wczytywania propa gra dodaje komponent Final IK `RotationLimitAngle` do tego samego obiektu GameObject i kopiuje do niego wszystkie trzy wartości. Powtarza tę operację w każdej klatce, dzięki czemu wartości można animować. W avatarach i światach gra usuwa komponent podczas wczytywania zawartości.
 
-Gdy obiekt jest zaznaczony, edytor rysuje oś i cyjanowy stożek wyznaczający granicę wychylenia.
+Użyj komponentu na kościach [CVR Leg](cvr-leg). Układ IK nogi uwzględnia ograniczenia obrotu kości z listy Segments, więc ograniczenie stawu, na przykład kolana, uniemożliwia algorytmowi IK wygięcie go w niewłaściwym kierunku. Gra zachowuje komponent ograniczenia tylko w propach, dlatego CVR Leg na avatarze lub w świecie nie może z niego korzystać.
+
+Po zaznaczeniu obiektu edytor rysuje oś i cyjanowy stożek wyznaczający granicę wychylenia.
 
 ## Powiązane strony [#related]
 
 Zobacz [CVR IK Hinge Limit](cvr-ik-hinge-limit) i [CVR Leg](cvr-leg).
-
-## Źródło [#source]
-
-Typ `ABI.CCK.Components.CVRIKAngleLimit` znajduje się w `Assembly-CSharp.dll`.

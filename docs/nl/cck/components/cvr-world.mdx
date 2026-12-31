@@ -1,114 +1,138 @@
 ---
 title: "CVR World"
-description: "Verplichte component voor elke wereldupload, met spawnpunten, een respawnhoogte, een referentiecamera en optionele instellingen voor wereldregels, beweging, zwaartekracht en botsingen."
+description: "Hoofdcomponent van elke wereldupload, voor spawnpunten, respawnhoogte, de referentiecamera en optionele instellingen voor wereldregels, beweging, zwaartekracht en botsingen."
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
-sourceHash: "69562181b912"
+sourceHash: "25b8c98967ec"
 ---
 
-Elke wereld heeft precies één `CVRWorld` nodig, die vastlegt waar spelers spawnen en respawnen en welke camera-instellingen voor hen gelden. Schakel Use Advanced Settings in om ook de wereldregels, de instellingen voor beweging en zwaartekracht en de botsingsmatrix voor lagen te bepalen.
+Elke wereld heeft precies één `CVRWorld` nodig. Die bepaalt waar spelers spawnen en respawnen en welke camera-instellingen ze krijgen. De referentiecamera kan ook de klank van spelersstemmen bepalen. Schakel Advanced Settings in om daarnaast de wereldregels, bewegingswaarden, zwaartekracht en botsingsmatrix voor lagen in te stellen.
 
 <Badge text="Toegestaan voor werelden" variant="success" />
 
-Bij het bewerken voegt de component de eveneens verplichte [CVR Asset Info](cvr-asset-info) van het type World toe aan hetzelfde GameObject. `CVRWorld` initialiseert vóór de andere scripts doordat de uitvoeringsvolgorde op `int.MinValue` staat. Bevat een scène een tweede exemplaar, dan vernietigt het spel het overtollige exemplaar.
+Bij het bewerken voegt de component een [CVR Asset Info](cvr-asset-info) van het type World toe aan het eigen GameObject. Ook die component is verplicht in het spel. Als een scène een tweede `CVRWorld` bevat, vernietigt het spel het overtollige exemplaar.
 
 ## Algemene instellingen [#general-settings]
 
-| Naam | Type | Standaard (CCK) | Beschrijving |
-|------|------|-----------------|--------------|
-| `referenceCamera` | `GameObject` | geen | De spelerscamera's nemen de instellingen en de listenercomponenten van Steam Audio over, met uitzondering van het cullingmasker. Spelers zien altijd alle lagen behalve de gereserveerde lagen (zie [Lagen](/cck/layers)). Zonder referentiecamera gebruikt het spel de standaardwaarden voor de camera. |
-| `spawns` | `GameObject[]` | leeg | Positie en rotatie van de spawnpunten. Het spel verwijdert bij het laden alle lege vermeldingen en gebruikt de Transform van `CVRWorld` als er geen spawnpunten overblijven. |
-| `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) of `Random` (2). |
-| `spawnRadius` | `float` | `0.5` | Willekeurige verschuiving ten opzichte van het spawnpunt. Bij het toevoegen van de component krijgt dit veld de waarde `0.5`, met 0 als ondergrens. |
-| `respawnHeightY` | `int` | `-25` | Y-coördinaat in het wereldcoördinatenstelsel waaronder spelers respawnen. De uitleg onder de tabel geeft aan hoe het spel de uiteindelijke respawnhoogte bepaalt. |
-| `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | De opties `Respawn` (1) en `Destroy` (2) zijn bedoeld voor objecten die onder de respawnhoogte komen. In de huidige build leest het spel dit veld niet uit. |
+| Label in de Inspector | Veld | Type | Standaard | Beschrijving |
+|---|---|---|---|---|
+| Reference Camera | `referenceCamera` | `GameObject` | geen | Camera waarvan de spelerscamera's de instellingen overnemen, zie [Referentiecamera](#reference-camera). |
+| Spawns | `spawns` | `GameObject[]` | leeg | Spawnpunten (positie en rotatie). Het spel verwijdert lege vermeldingen bij het laden. Zonder spawnpunten geldt de Transform van `CVRWorld`. |
+| Spawn Rule | `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) of `Random` (2). |
+| Spawn Radius | `spawnRadius` | `float` | `0.5` | Willekeurige verschuiving rond het spawnpunt. Bij het toevoegen van de component is de waarde `0.5`, met 0 als ondergrens. |
+| Respawn Height Y | `respawnHeightY` | `int` | `-25` | Spelers die onder deze Y-coördinaat in het wereldcoördinatenstelsel vallen, respawnen (zie hieronder). |
+| Object Respawn Behaviour | `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | Bedoeld voor objecten onder de respawnhoogte, met de opties `Respawn` (1) en `Destroy` (2). De huidige build van het spel leest dit veld niet uit. |
 
-Het veld `portalReferenceTransform` dient alleen voor de portaalweergave in de editor. Is het veld leeg, dan gebruikt de editor het eerste spawnpunt voor die weergave of, als er geen spawnpunt is, het wereldobject.
+Portal Pano Reference (`portalReferenceTransform`) is alleen beschikbaar in de editor en bepaalt de positie van de opname voor de portaalpreview. Als het veld leeg is, gebruikt de preview het eerste spawnpunt of, als dat ontbreekt, het wereldobject.
 
-:::note
-De klasse in het spel initialiseert deze velden met `-100` en `Destroy`, maar die waarden gelden alleen als de velden voor die content nooit zijn geserialiseerd. Voor content die met de huidige CCK is gebouwd, gelden de waarden uit de tabel.
-:::
+De daadwerkelijke respawnhoogte is de laagste van de waarde van Respawn Height Y en de hoogte één meter onder het laagste spawnpunt (of één meter onder `y = 0` als dat lager ligt). Plaats spawnpunten net boven de grond.
 
-De spelercontroller vergelijkt `respawnHeightY` met de hoogte één meter onder het laagste spawnpunt en gebruikt de laagste van die twee waarden. Als er geen spawnpunt is, meet de controller die meter vanaf `y = 0`. Plaats de spawnpunten net boven de grond.
+## Referentiecamera [#reference-camera]
+
+Bij het laden van de wereld neemt het spel de volgende instellingen van de referentiecamera over op de spelerscamera's en schakelt het vervolgens de referentiecamera uit.
+
+| Instelling | Waarde op de spelerscamera |
+|---|---|
+| Far clipping plane | De ingestelde waarde, met een maximum van 25.000 m behalve als Allow Extreme Far Clip Plane aanstaat bij de geavanceerde instellingen. |
+| HDR | De ingestelde waarde. |
+| Clear flags and background | De ingestelde waarden. |
+| Post Process Layer | Het laagmasker voor volumes, aangevuld met laag 13 voor het eigen volume van het spel en zonder laag 12. Postprocessing staat altijd aan, ook als de component Post Process Layer uitstaat. |
+| Flare Layer | Wordt toegevoegd als de referentiecamera deze component heeft. |
+| Steam Audio Listener | Alleen `applyReverb`, `reverbType`, `useAllProbeBatches` en `probeBatches`, plus de bijbehorende Steam Audio Baked Listener als het galmtype gebakken galm is. |
+
+Het nabije clipvlak heeft altijd de waarde `0.01` en de dieptetextuur staat altijd aan. Het spel neemt het cullingmasker niet over. Spelers zien altijd alle lagen behalve de gereserveerde lagen (zie [Lagen](/cck/layers)). Zonder referentiecamera gelden de standaardinstellingen van het spel, met een ver clipvlak op 1000 m, HDR aan en een skybox als achtergrond.
+
+## Spelersstemmen [#player-voices]
+
+De componenten op het GameObject van de referentiecamera dienen ook als sjabloon voor de stemmen van andere spelers.
+
+| Component | Effect op spelersstemmen |
+|---|---|
+| `AudioSource` | Het spel schakelt deze uit. Zolang `mute` aanstaat, zijn alle spelersstemmen stil. |
+| `AudioLowPassFilter`, `AudioHighPassFilter`, `AudioEchoFilter`, `AudioDistortionFilter`, `AudioReverbFilter`, `AudioChorusFilter` | Elke stem krijgt hetzelfde filter met dezelfde instellingen, inclusief de aan- of uitstand. |
+| `SteamAudioSource` | Elke stem neemt de instellingen over (binauraal geluid, luchtabsorptie, richtingsgevoeligheid, occlusie enzovoort) en gebruikt vervolgens geen gebruik meer van de occlusie van het spel. |
+
+Het spel leest deze componenten elk frame opnieuw uit. Wijzigingen, bijvoorbeeld via een animatie, hebben voor die client dus tegelijk effect op alle stemmen. Gebruik `mute` van de audiobron om iedereen tijdens een voorstelling te dempen of schakel een laagdoorlaatfilter in voor gedempt geluid onder water. Ook een UnityEvent kan `AudioSource.mute` instellen, omdat die setter in werelden is toegestaan (zie [Toegestane componenten](/cck/allowed-components)). De stemmen van spelers die later aansluiten, nemen eveneens de actuele toestand over.
 
 ## Geavanceerde instellingen voor wereldregels [#advanced-settings-world-rules]
 
-De geavanceerde instellingen gelden alleen als `useAdvancedSettings` aanstaat. Als die schakelaar uitstaat, staat het spel standaard vliegen, props, portalen en naamplaatjes toe en gelden het standaardprofiel voor contourmarkering en de standaardbotsingsmatrix.
+Deze instellingen gelden uitsluitend als Advanced Settings (`useAdvancedSettings`) aanstaat. Anders gelden de standaardinstellingen van het spel, waarbij vliegen, props, portalen, naamplaatjes en zoomen zijn toegestaan en het standaardprofiel voor contourmarkering en de standaardbotsingsmatrix worden gebruikt.
 
-| Naam | Type | Standaard | Beschrijving |
-|------|------|-----------|--------------|
-| `useAdvancedSettings` | `bool` | `false` | Schakelaar voor de geavanceerde instellingen. |
-| `allowSpawnables` | `bool` | `true` | Staat toe dat spelers props spawnen. |
-| `allowPortals` | `bool` | `true` | Staat toe dat spelers portalen plaatsen. |
-| `allowFlying` | `bool` | `true` | Staat vliegen toe. Als deze instelling uitstaat, zet het spel vliegende spelers weer op de grond. |
-| `showNamePlates` | `bool` | `true` | Maakt de naamplaatjes van spelers zichtbaar. |
-| `enableZoom` | `bool` | `true` | Maakt zoomen in desktopmodus mogelijk, ook als de geavanceerde instellingen uitstaan. |
-| `enableDepthNormals` | `bool` | `false` | Bestemd voor het renderen van dieptenormalen voor shaders. In de huidige build leest het spel dit veld niet uit. |
-| `allowExtremeFarClippingPlane` | `bool` | `false` | Neemt het verre clipvlak van de referentiecamera over zonder de gebruikelijke bovengrens. De vorige veldnaam was `allowCustomFarClippingPlane`. |
-| `highlightProfile` | `HighlightProfile` | geen | Highlight Plus-profiel dat de contouren van interactables markeert. Het veld verschijnt alleen als de Highlight Plus-uitbreiding aanwezig is. Is er geen profiel ingesteld, dan geldt het standaardprofiel. |
+| Label in de Inspector | Veld | Standaard | Beschrijving |
+|---|---|---|---|
+| Advanced Settings | `useAdvancedSettings` | `false` | Hoofdschakelaar. |
+| Allow Spawning Props | `allowSpawnables` | `true` | Spelers kunnen props spawnen. |
+| Allow Spawning Portals | `allowPortals` | `true` | Spelers kunnen portalen plaatsen. |
+| Allow Flight Mode | `allowFlying` | `true` | Spelers kunnen vliegen. Bij uitschakeling zet het spel vliegende spelers weer op de grond. |
+| Show Nameplates | `showNamePlates` | `true` | Toont de naamplaatjes van spelers. |
+| Allow Desktop Zoom | `enableZoom` | `true` | Zoomen in desktopmodus. Uitschakelen blokkeert de zoominvoer, maar behoudt de eigen beeldhoek van de speler. |
+| Enable Depth Normals | `enableDepthNormals` | `false` | Bedoeld voor het renderen van dieptenormalen voor shaders. De huidige build van het spel leest dit veld niet uit. |
+| Allow Extreme Far Clip Plane | `allowExtremeFarClippingPlane` | `false` | Neemt het verre clipvlak van de referentiecamera over zonder het maximum van 25.000 m. De vorige veldnaam was `allowCustomFarClippingPlane`. |
+| Highlighting Profile | `highlightProfile` | geen | Highlight Plus-profiel voor de contourmarkering van interactables. Alleen zichtbaar als de Highlight Plus-uitbreiding aanwezig is. Bij afwezigheid van een profiel geldt het standaardprofiel. |
 
-Spelers zien in het spelmenu of vliegen, props, portalen, naamplaatjes of zoomen zijn uitgeschakeld en of de wereld aangepaste fysica gebruikt.
+Spelers zien in het spelmenu welke beperkingen gelden (niet vliegen, geen props, portalen, naamplaatjes of zoom) en of de fysica is aangepast.
 
-Het verborgen veld `enableBuilder` wordt nog geserialiseerd, maar heeft geen functie meer. Het veld `fov` is vervallen omdat de beeldhoek nu een toegankelijkheidsinstelling van de speler is.
+Als een speler een prop probeert te spawnen terwijl Allow Spawning Props uitstaat, verschijnt de melding "Cannot spawn prop" met "Props are not allowed in this world". Bij het plaatsen van een portaal terwijl Allow Spawning Portals uitstaat, verschijnt "Cannot drop portal" met "Portals are not allowed in this world".
+
+Het oude veld `fov` is vervallen omdat de beeldhoek inmiddels een toegankelijkheidsinstelling van de speler is. De velden voor de builder en objectcatalogus uit eerdere CCK-versies worden nog geserialiseerd, maar zijn verborgen en de huidige build van het spel leest ze niet uit.
 
 ## Geavanceerde instellingen voor beweging en zwaartekracht [#advanced-settings-movement-and-gravity]
 
-| Naam | Standaard | Beschrijving |
-|------|-----------|--------------|
-| `baseMovementSpeed` | `2` | Loopsnelheid. |
-| `sprintMultiplier` | `2` | Factor voor de sprintsnelheid. |
-| `strafeMultiplier` | `1` | Snelheidsfactor voor zijwaartse beweging. |
-| `crouchMultiplier` | `0.5` | Snelheidsfactor voor gehurkt bewegen. |
-| `proneMultiplier` | `0.3` | Snelheidsfactor voor liggend bewegen. |
-| `flyMultiplier` | `5` | Factor voor de vliegsnelheid. |
-| `inAirMovementMultiplier` | `1` | Factor die bepaalt hoe sterk spelers hun beweging in de lucht kunnen bijsturen. |
-| `jumpHeight` | `1` | Sprongimpuls. |
-| `airFriction` | `0.3` | Wrijving zolang de speler in de lucht is, valt of bij afwezigheid van zwaartekracht zweeft. |
-| `gravity` | `18` | Zwaartekracht die op spelers werkt. |
-| `objectGravity` | `9.81` | Zwaartekracht die op fysicaobjecten werkt. Deze waarde bepaalt ook `Physics.gravity`. |
-| `playerGravityAlignmentMode` | `Auto` | Standaardmodus voor de uitlijning van spelers met de zwaartekracht, met dezelfde opties als bij [Gravity Zone](gravity-zone). |
-| `playerGravityCustomAlignmentValue` | `0` | Draaisnelheid in graden per seconde in de stand `Custom`. Het spel begrenst de waarde tussen 0 en 3600. |
+| Label in de Inspector | Veld | Standaard | Beschrijving |
+|---|---|---|---|
+| Base Movement Speed | `baseMovementSpeed` | `2` | Loopsnelheid. |
+| Sprint Multiplier | `sprintMultiplier` | `2` | Snelheidsfactor voor sprinten. Waarden onder `0.01` worden toegepast als `0.01`. |
+| Strafe Multiplier | `strafeMultiplier` | `1` | Snelheidsfactor voor zijwaarts bewegen. |
+| Crouch Multiplier | `crouchMultiplier` | `0.5` | Snelheidsfactor voor gehurkt bewegen. |
+| Prone Multiplier | `proneMultiplier` | `0.3` | Snelheidsfactor voor liggend bewegen. |
+| Fly Multiplier | `flyMultiplier` | `5` | Factor voor de vliegsnelheid. |
+| In-Air Movement Multiplier | `inAirMovementMultiplier` | `1` | Factor voor het bijsturen van beweging in de lucht. |
+| Jump Height | `jumpHeight` | `1` | Sprongimpuls. Negatieve waarden worden toegepast als `0`. |
+| Air Friction | `airFriction` | `0.3` | Wrijving in de lucht, tijdens het vallen of tijdens het zweven bij afwezigheid van zwaartekracht. Negatieve waarden worden toegepast als `0`. |
+| Player Gravity | `gravity` | `18` | Zwaartekracht voor spelers. |
+| Object Gravity | `objectGravity` | `9.81` | Zwaartekracht voor fysicaobjecten. Stelt ook `Physics.gravity` in Unity in. |
+| Player Gravity Alignment Mode | `playerGravityAlignmentMode` | `Auto` | Standaarduitlijning van spelers, met dezelfde opties als bij [Gravity Zone](gravity-zone). |
+| Rotation Speed (Degrees/second) | `playerGravityCustomAlignmentValue` | `0` | Graden per seconde voor `Custom`. Begrensd tussen 0 en 3600. |
 
-Zodra een van deze waarden NaN of oneindig is, schrijft het spel een waarschuwing naar het logbestand en valt het voor al deze velden terug op de standaardwaarden. Een waarde die afwijkt van de standaardwaarde, zorgt ervoor dat het spel de wereld aanmerkt als een wereld met aangepaste fysica.
+Als een van deze waarden NaN of oneindig is, schrijft het spel `Attempted to apply NaN/Infinite world movement settings values. Ignoring...` naar het logbestand en gebruikt het voor alle waarden de standaardinstellingen. Zodra een waarde afwijkt van de standaardwaarde, merkt het spel de wereld aan als een wereld met aangepaste fysica. De begrenzingen voor Sprint Multiplier, Jump Height en Air Friction gelden ook voor waarden die tijdens het spelen worden ingesteld. Ze begrenzen uitsluitend de waarde die op de speler wordt toegepast. In de velden blijven de ingestelde waarden staan en tellen deze nog steeds mee bij het bepalen of de fysica is aangepast.
 
 ## Geavanceerde instellingen voor de botsingsmatrix [#advanced-settings-collision-matrix]
 
-| Naam | Type | Beschrijving |
-|------|------|--------------|
-| `useCustomCollisionMatrix` | `bool` | Schakelt over van de standaardmatrix op `collisionMatrix`. |
-| `collisionMatrix` | `List<CVRCollisionListWrapper>` | Driehoekige tabel waarin staat welke lagen botsen met de contentlagen 16 tot en met 31. Standaard heeft elke vermelding de waarde `true`. |
+| Label in de Inspector | Veld | Beschrijving |
+|---|---|---|
+| Use Custom Collision Matrix | `useCustomCollisionMatrix` | Past onderstaande tabel toe in plaats van de standaardmatrix. |
+| (tabel) | `collisionMatrix` | Driehoekige tabel die bepaalt welke lagen met de contentlagen 16 tot en met 31 botsen. Standaard overal `true`. |
 
-`CaptureCollisionMatrix()` neemt de huidige fysica-instellingen van het project over in de tabel. De botsingsinstellingen voor laag 8, die van de lokale speler, bepalen ook met welke lagen de spelercontroller botst. Met de standaardmatrix zijn botsingen van laag 5 en laag 15 met de lagen 16 tot en met 31 uitgeschakeld.
+Capture Collision Matrix vult de tabel aan de hand van de huidige fysica-instellingen van het project. De botsingsinstellingen voor laag 8 (de lokale speler) bepalen ook waarmee de eigen bewegingscapsule van de speler botst. Zonder aangepaste matrix botsen de lagen 5 en 15 niet met de lagen 16 tot en met 31. Als er rijen ontbreken in de aangepaste tabel of een rij te kort is, geldt voor elke ontbrekende vermelding `true`, zodat die lagen wel met elkaar botsen.
 
-## Objectcatalogus [#object-catalog]
+## Galm en occlusie van spelersstemmen [#voice-reverb-and-occlusion]
 
-De catalogusgegevens voor de builder staan in `objectCatalogCategories` (`List<CVRObjectCatalogCategory>`) en `objectCatalogEntries` (`List<CVRObjectCatalogEntry>`), hoewel de builder niet meer actief is (`enableBuilder` wordt niet gebruikt).
+Met twee experimentele audio-instellingen kunnen spelers de akoestiek van de wereld ook op stemmen horen. Beide staan standaard uit. Beschouw ze daarom als extra's en maak geen onderdelen die ervan afhankelijk zijn.
+
+Als Reverb Zones Affect Voices aanstaat (Settings, Audio, Experimental), voegen de componenten `AudioReverbZone` in de wereld ook galm toe aan de stemmen van andere spelers. Het spel kiest elk frame de actieve zone met de sterkste invloed op het luisterpunt. Binnen `minDistance` geldt de volledige invloed, die afneemt tot nul bij `maxDistance`. Het spel past de galminstellingen van die zone toe en schaalt het room-niveau op basis van de invloed. Er geldt steeds één zone tegelijk. Galmzones op avatars of props tellen hierbij niet mee.
+
+Als Occlusion aanstaat (in dezelfde rubriek), bouwt het spel eenmaal de occlusiegeometrie van de wereld op, bij het inschakelen van de instelling of het laden van de wereld met die instelling aan. Als de wereld componenten `SteamAudioStaticMesh` met geëxporteerde gegevens bevat, gebruikt het spel uitsluitend die gegevens. Anders verzamelt het spel de colliders in de wereld die ingeschakeld en actief zijn, geen trigger, Wheel Collider of Character Controller zijn, niet aan een Rigidbody gekoppeld zijn, zich op laag 0, 3 of 16 tot en met 31 bevinden en niet onder een pickupobject of spawnable staan. Het resultaat is een momentopname. Een collider die later verplaatst of uitgeschakeld wordt, telt nog steeds mee op de positie waarop de geometrie is opgebouwd. Deze occlusie geldt niet voor wereldgebonden audiobronnen met een eigen `SteamAudioSource`), en ook niet voor spelersstemmen als de referentiecamera een `SteamAudioSource` heeft (zie [Spelersstemmen](#player-voices)).
+
+Een derde experimentele instelling, Duck Content For Voices op de pagina Audio van het snelmenu (eveneens standaard uit), verlaagt het geluidsniveau van avatars, props, de wereld en videospelers met ongeveer 6 dB zolang een speler aan het praten is wiens stem het luisterpunt met minstens een kwart van de volledige versterking bereikt. Daarna keert het geluidsniveau geleidelijk terug.
 
 ## Methoden [#methods]
 
-De volgende methoden stellen elk één waarde in en roepen vervolgens `ApplyMovementSettings()` aan, zodat de bewegingsinstellingen tijdens het spelen aan te passen zijn via een UnityEvent, een [CVR Interactable](cvr-interactable) of een script.
+De volgende methoden zijn in een wereld aan te roepen via UnityEvents, onder andere via de bewerking Method Call van een [CVR Interactable](cvr-interactable). Ze hebben uitsluitend effect op de client die de gebeurtenis uitvoert.
 
-`SetBaseMovementSpeed`, `SetSprintMultiplier`, `SetStrafeMultiplier`, `SetCrouchMultiplier`, `SetProneMultiplier`, `SetFlyMultiplier`, `SetInAirMovementMultiplier`, `SetJumpHeight`, `SetAirFriction`, `SetGravity`, `SetObjectGravity`, `SetPlayerGravityAlignmentMode(int)`, `SetPlayerGravityCustomAlignmentValue`.
+| Methode | Effect |
+|---|---|
+| `SetBaseMovementSpeed(float)`, `SetSprintMultiplier(float)`, `SetStrafeMultiplier(float)`, `SetCrouchMultiplier(float)`, `SetProneMultiplier(float)`, `SetFlyMultiplier(float)`, `SetInAirMovementMultiplier(float)`, `SetJumpHeight(float)`, `SetAirFriction(float)`, `SetGravity(float)`, `SetObjectGravity(float)`, `SetPlayerGravityCustomAlignmentValue(float)` | Wijzigt de desbetreffende waarde en past deze meteen toe. |
+| `SetPlayerGravityAlignmentMode(int)` | `0` Auto, `1` Disabled, `2` Instantly, `3` Custom. Andere getallen worden genegeerd. |
+| `ApplyMovementSettings()` | Past de huidige bewegings- en zwaartekrachtwaarden opnieuw toe. |
+| `SetPlayerRemotePlayerVisibility(bool)` | Verbergt of toont alle andere spelers voor deze client. De HUD toont "Player visibility changed by world!" en "Other players are now hidden for you" (of visible). |
+| `SetPlayerPropVisibility(bool)` | Verbergt of toont alle gespawnde props voor deze client. Bij het verbergen verwijdert het spel ook de eigen props van de speler, met de HUD-melding "Your props were removed" en "This world hides props for you". Props spawnen blijft om dezelfde reden geblokkeerd totdat de props weer zichtbaar zijn. |
 
-De build van het spel bevat daarnaast de volgende methoden.
-
-| Methode | Beschrijving |
-|---------|--------------|
-| `ApplyMovementSettings()` | Past de instellingen voor beweging en zwaartekracht opnieuw toe. |
-| `SetPlayerRemotePlayerVisibility(bool)` | Stelt in of andere spelers zichtbaar zijn. |
-| `SetPlayerPropVisibility(bool)` | Stelt in of props zichtbaar zijn. |
-| `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Beheren de registratie van instanties van [CVR Video Player](cvr-video-player). |
-| `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Leveren de berekende grenswaarden voor respawn op. |
-| `GetReferenceCamera()` | Geeft in de CCK de `Camera` op `referenceCamera` terug als daar een camera aanwezig is. |
+De setters voor beweging en zwaartekracht hebben alleen effect zolang Advanced Settings aanstaat. Anders blijft het spel de standaardwaarden toepassen, ongeacht de ingestelde waarden. Beide zichtbaarheidsinstellingen keren terug naar zichtbaar zodra de speler de wereld verlaat. C#- en Lua-scripts kunnen deze methoden niet rechtstreeks aanroepen. Een C#-wereldscript verbergt spelers of props met `CVR.WorldSettings.SetPlayerVisibility` en `SetPropVisibility` (zie [Wereldinstellingen](/wasm/api/world-settings)) en wijzigt de beweging van de lokale speler via `CVR.LocalPlayer.CharacterController` (zie [Character Controller](/wasm/api/character-controller)).
 
 ## Afstand tot de oorsprong [#distance-from-the-origin]
 
-Het spel houdt spelers binnen 50.000 m van de oorsprong van de wereld. Een teleport voorbij die afstand wordt geweigerd. Een speler of zitplaats die toch buiten die grens terechtkomt, wordt opnieuw gespawnd. Zie [Contentlimieten](/cck/content-limits) voor de overige limieten van het spel.
+Het spel houdt spelers binnen 50.000 m van de oorsprong van de wereld. Teleporteren voorbij die afstand wordt geweigerd. Een speler of zitplaats die buiten die grens terechtkomt, respawnt. [Contentlimieten](/cck/content-limits) bevat de overige limieten die het spel hanteert.
 
 ## Verwante onderwerpen [#related]
 
-Verwante componenten zijn [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) en [CVR Warp Point](cvr-warp-point).
-
-## Bron [#source]
-
-De component is gedefinieerd als `ABI.CCK.Components.CVRWorld` in `Assembly-CSharp.dll`.
+Zie [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) en [CVR Warp Point](cvr-warp-point).

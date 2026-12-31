@@ -1,37 +1,41 @@
 ---
 title: Port OpenFlight
-description: Port OpenFlight autorstwa Mattshark89 z VRChat Udon na CVR WASM zachowuje logikę trybów lotu. Pomija model lotu, w którym siła nośna zależy od prędkości dłoni podczas machnięcia.
+description: Port OpenFlight autorstwa Mattshark89 z VRChat Udon na CVR WASM zachowuje logikę trybów lotu i pomija model machnięć oparty na prędkości dłoni.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/OpenFlight/OpenFlight.cs
-sourceHash: "fce75bdfb1be"
+sourceHash: "30be34ef9dd5"
 ---
 
-W OpenFlight skrypt śledzi zmiany położenia dłoni i po wykryciu machnięcia nadaje graczowi impuls w górę proporcjonalny do prędkości dłoni. CVR WASM nie udostępnia skryptom transformacji dłoni, więc tego modelu lotu nie da się odtworzyć. Port zachowuje logikę określającą, kto i kiedy może latać, czyli maszynę stanów `FlightMode`, sprawdzanie avatara na liście dozwolonych oraz punkty wywołania `CanFly` i `CannotFly`. Za sam lot odpowiada zastępczy skrypt `SimpleHoverFlight`, który steruje ruchem na podstawie osi z `CVRInput`.
+W OpenFlight siła nośna wynika ze zmian położenia dłoni. Skrypt wykrywa machnięcie i nadaje impuls w górę proporcjonalny do prędkości dłoni. CVR WASM nie udostępnia skryptom transformacji dłoni, więc tego modelu machnięć nie da się odtworzyć. Port zachowuje logikę określającą, kto i kiedy może latać (maszynę stanów `FlightMode`, sprawdzanie listy dozwolonych avatarów i punkty wywołania `CanFly` / `CannotFly`), a także dodaje zastępczy skrypt `SimpleHoverFlight` sterowany osiami `CVRInput`.
 
 ## Zakres portu [#what-ports-and-what-doesnt]
 
 | Element | Obsługa w porcie | Uwagi |
 | --- | --- | --- |
-| Typ wyliczeniowy `FlightMode` i maszyna stanów | Tak | Działanie bez zmian. |
-| Lista dozwolonych avatarów w `AvatarDetection` | Tak | Komponent używa identyfikatora zwracanego przez `Player.GetWornAvatar().GetContentId()` w miejsce identyfikatora avatara VRChat. |
-| Zmiana aktywności obiektu podrzędnego GameObject przez `SwitchFlight(bool)` | Tak | Komponent nadal korzysta z `SetActive(bool)`. |
-| Siła nośna z machnięć w `WingFlightPlusGlide` | Nie | Obliczenia wymagają prędkości dłoni, której skrypt nie może odczytać. |
-| Ograniczenie lotu do trybu VR | Częściowo | Brak bezpośredniego odpowiednika `IsUserInVR()`, ale do przybliżonego rozpoznania trybu można użyć wyniku `LocalPlayer.GetPlaySpaceOffset()`. W trybie desktopowym metoda zawsze zwraca `Vector3.zero`, a w VR zwykle zwraca niezerowe przesunięcie obszaru gry. Jeśli gracz VR znajduje się dokładnie w środku obszaru śledzenia, metoda również zwróci zero, dopóki gracz się nie poruszy. |
-| Pobieranie listy dozwolonych avatarów w formacie JSON w trakcie gry | Nie | Uprawnienia świata obejmują flagę HTTP (`HttpApiAllowed`), ale obsługę pobierania listy pozostawiono twórcy. |
+| Typ wyliczeniowy `FlightMode` i maszyna stanów | Tak | Identyczne działanie |
+| Lista dozwolonych avatarów w `AvatarDetection` | Tak | Zamiast identyfikatora avatara VRChat używa `Player.GetWornAvatar().GetContentId()` |
+| Przełączanie aktywności obiektu podrzędnego GameObject przez `SwitchFlight(bool)` | Tak | Ten sam sposób użycia `SetActive(bool)` |
+| Siła nośna z machnięć w `WingFlightPlusGlide` | Nie | Wymaga prędkości dłoni, której skrypt nie może odczytać |
+| Lot tylko w VR | Częściowo | Brak bezpośredniego odpowiednika `IsUserInVR()`, ale `LocalPlayer.GetPlaySpaceOffset()` w trybie desktopowym zawsze zwraca `Vector3.zero` (w VR zwraca niezerowe przesunięcie obszaru gry). Wynik można wykorzystać do przybliżonego rozpoznawania trybu. Wyjątkiem jest gracz VR w dokładnym środku obszaru śledzenia, dla którego odczyt również wynosi zero, dopóki się nie poruszy. |
+| Lista dozwolonych avatarów w formacie JSON pobierana podczas gry | Nie | Uprawnienia świata obejmują HTTPS Requests, ale obecny moduł CCK nie udostępnia skryptom API do wykonywania tych żądań |
 
 ## Sposób działania portu [#port-strategy]
 
-Oryginał zawiera trzy skrypty potrzebne podczas gry (`OpenFlight.cs`, `AvatarDetection.cs`, `WingFlightPlusGlide.cs`) oraz skrypty pomocnicze do obsługi interfejsu, integracji i zapisu do logu. Port również składa się z trzech skryptów. W `OpenFlight` zachowano strukturę maszyny stanów i sposób połączenia z pozostałymi komponentami. Skrypt `AvatarDetection` nadal udostępnia publiczną metodę `ReevaluateFlight()`, a listę dozwolonych avatarów przechowuje w tablicy `string[]` wypełnianej z góry w panelu Inspector. Skrypt `SimpleHoverFlight`, który zastępuje `WingFlightPlusGlide`, odczytuje `CVRInput.Movement` oraz stany przycisków `Jump` i `Sprint`. Następnie ustawia prędkość za pomocą `LocalPlayer.CharacterController.SetVelocity()`, przekazując wektor obrócony zgodnie z wynikiem `LocalPlayer.CharacterController.GetRotation()`.
+Oryginał zawiera trzy potrzebne podczas gry skrypty (`OpenFlight.cs`, `AvatarDetection.cs`, `WingFlightPlusGlide.cs`) oraz szereg skryptów pomocniczych do obsługi interfejsu, integracji i zapisu do logu. Port również zawiera trzy skrypty. `OpenFlight` odpowiada za maszynę stanów i połączenia z innymi komponentami, zachowując dotychczasową strukturę. `AvatarDetection` zachowuje publiczną metodę `ReevaluateFlight()`, a lista dozwolonych avatarów ma postać statycznej tablicy `string[]` w panelu Inspector. `SimpleHoverFlight` zastępuje `WingFlightPlusGlide`. Odczytuje `CVRInput.Movement` oraz przyciski `Jump` / `Sprint`, po czym ustawia prędkość przez `LocalPlayer.CharacterController.SetVelocity()`, obracając wektor według `LocalPlayer.CharacterController.GetRotation()`.
 
-Port pomija pozostałe elementy (`PoolController`, `PlayerInfoStore`, warstwę interfejsu i integrację z `CyanPlayerObjectPool`), ponieważ służą do synchronizacji pul graczy w VRChat i nie mają bezpośrednich odpowiedników w CVR.
+Pominięto pozostałe elementy (`PoolController`, `PlayerInfoStore`, warstwę interfejsu, integrację z `CyanPlayerObjectPool`). Skrypty te służą synchronizacji pul graczy VRChat i nie mają bezpośrednich odpowiedników w CVR.
 
 ## Konfiguracja [#wiring]
 
-1. Dodaj komponent `OpenFlight` do pustego obiektu głównego o skali 1 w układzie współrzędnych świata.
-2. Dodaj komponent `SimpleHoverFlight` do obiektu podrzędnego GameObject i przypisz ten obiekt do pola `OpenFlight.wingedFlight`.
-3. Dodaj komponent `AvatarDetection` do osobnego obiektu GameObject, przypisz go do pola `OpenFlight.avatarDetection` i wpisz identyfikatory zasobów avatarów do `flightWhitelist`.
-4. Wywołaj `avatarDetection.ReevaluateFlight()` po zmianie avatara. Skrypty nie otrzymują zdarzenia zmiany avatara, więc przypisz tę metodę do przycisku, uruchamiaj ją cyklicznie albo wywołaj w `OnPlayerRespawned`.
+1. Dodaj `OpenFlight` do pustego obiektu głównego (skala w układzie współrzędnych świata musi wynosić 1).
+2. Dodaj `SimpleHoverFlight` do podrzędnego obiektu GameObject i przypisz ten obiekt do `OpenFlight.wingedFlight`.
+3. Dodaj `AvatarDetection` do innego obiektu GameObject, przypisz go do `OpenFlight.avatarDetection`, uzupełnij `flightWhitelist` identyfikatorami zawartości avatarów i przeciągnij obiekt `OpenFlight` do pola Open Flight w komponencie `AvatarDetection`, ponieważ `ReevaluateFlight` nic nie robi, gdy pole jest puste.
+4. Wywołaj `avatarDetection.ReevaluateFlight()` przy zmianie avatara gracza. Skrypty nie otrzymują zdarzenia zmiany avatara, więc wywołuj metodę z przycisku, timera lub w `OnPlayerRespawned`.
+
+## Testowanie [#test-it]
+
+OpenFlight jest skryptem świata i pozwala latać tylko w VR. Po uruchomieniu rozpoznaje zerowe przesunięcie obszaru gry jako tryb desktopowy i przełącza się na Off. Od tego momentu `ReevaluateFlight` nic nie zmienia. Aby wykonać Build & Test w trybie desktopowym, najpierw zaznacz Ignore VR Check w `OpenFlight`. Następnie załóż avatar, którego identyfikator zawartości jest w `flightWhitelist`, i wywołaj `ReevaluateFlight` (na przykład z przycisku). Lot zostaje włączony. Przyciski skoku i sprintu pozwalają wznosić się i opadać, a klawisze ruchu sterują kierunkiem. Zmień avatar na taki, którego nie ma na liście, i ponownie wywołaj `ReevaluateFlight`. Lot zostaje wyłączony.
 
 ## Kod źródłowy [#source]
 
-Kod portu znajduje się w plikach [`examples/ports/OpenFlight/OpenFlight.cs`](/assets/examples/ports/OpenFlight/OpenFlight.cs), [`examples/ports/OpenFlight/AvatarDetection.cs`](/assets/examples/ports/OpenFlight/AvatarDetection.cs) oraz [`examples/ports/OpenFlight/SimpleHoverFlight.cs`](/assets/examples/ports/OpenFlight/SimpleHoverFlight.cs).
+Skrypty portu to [`examples/ports/OpenFlight/OpenFlight.cs`](/assets/examples/ports/OpenFlight/OpenFlight.cs), [`examples/ports/OpenFlight/AvatarDetection.cs`](/assets/examples/ports/OpenFlight/AvatarDetection.cs) i [`examples/ports/OpenFlight/SimpleHoverFlight.cs`](/assets/examples/ports/OpenFlight/SimpleHoverFlight.cs).

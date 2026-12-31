@@ -1,15 +1,17 @@
 ---
 title: "Pelitapahtumien kuuntelu"
-description: "Skripti kirjaa instanssin, pelaajien ja avatarien tapahtumat lokiin. Avatarissa tapahtumat kirjataan vain avatarin käyttäjän peliasiakkaalla, propissa sen maailmaan tuoneen pelaajan peliasiakkaalla."
+description: "Skripti, joka kirjaa instanssin, pelaajien ja avatarien tapahtumat lokiin ja rajaa tapahtumien käsittelyn avatarin ja propin skriptikopioissa."
 tags: [lua, recipes]
-sourceHash: "db39363a1477"
+sourceHash: "a15a9061795c"
 ---
 
 Määritä pelitapahtumalle samanniminen globaali funktio, jotta skripti voi kuunnella tapahtumaa. Esimerkkiskripti kirjaa instanssin, pelaajien ja avatarien tapahtumat lokiin. Kaikki tapahtumat on lueteltu sivulla [Tapahtumat](../api/events).
 
-Skriptin voi liittää maailmaan, propiin tai avatariin. Avatarin ja propin skriptin suorittaa jokainen sisällön lataava peliasiakas, joten kunkin tapahtumafunktion alussa on `if`-ehto, joka rajaa tapahtumien käsittelyä. Avatarissa funktiosta palataan heti, jos paikallinen pelaaja ei käytä avataria, ja propissa, jos paikallinen pelaaja ei tuonut propia maailmaan.
+Skriptin voi liittää maailmaan, propiin tai avatariin. Kun komponentin suoritusvalinta on käytössä (oletusasetus), avatarin tai propin skripti suoritetaan vain avatarin käyttäjällä tai propin maailmaan tuoneella pelaajalla. Kunkin funktion alussa on silti `if`-ehto, joka päättää funktion heti muiden pelaajien peliasiakkailla. Näin skripti tulostaa kunkin tapahtuman edelleen vain kerran, vaikka suoritusvalinta poistettaisiin käytöstä ja jokainen peliasiakas suorittaisi oman kopionsa.
 
-Kommentit `--#region` ja `--#endregion` voi jättää pois. Jotkin koodieditorit tunnistavat niiden rajaaman koodilohkon, jolloin lohkon voi supistaa ja laajentaa editorissa.
+Testaa skripti lähettämällä sisältö peliin ja lataamalla se. Pyydä ystävää liittymään instanssiin, vaihtamaan avataria ja poistumaan, tai vaihda itse avataria. Jokaisesta tapahtumasta tulee rivi päävalikon Lua-konsoliin. Maailmaskripti käynnistyy ennen kuin paikallinen pelaaja liittyy instanssiin. Siksi se saa tapahtuman `OnPlayerJoined` jokaisesta siellä jo olevasta pelaajasta kerran sitä mukaa, kun nämä ilmestyvät paikallisen pelaajan liityttyä, ja sen jälkeen kaikista myöhemmin liittyvistä pelaajista. Jos avatarin tai propin skripti käynnistyy vasta, kun muita pelaajia on jo ladattu, esimerkiksi kun prop tuodaan maailmaan, se saa tapahtuman vain myöhemmin liittyvistä pelaajista. Lue siis `PlayerAPI.RemotePlayers` funktiossa `Start`, jotta aiemmin liittyneet pelaajat saadaan mukaan.
+
+Kommentit `--#region` ja `--#endregion` ovat valinnaisia. Jotkin koodieditorit tunnistavat niiden rajaamat lohkot, jotka voi supistaa ja laajentaa editorissa.
 
 ```lua
 

@@ -1,47 +1,43 @@
 ---
 title: "CVR Asset Info"
-description: "Knytter et GUID til en avatar, en verden eller en prop, så backenden kan afgøre, hvilken post en upload skal opdatere."
+description: "Identitetskomponent, der knytter et GUID til avatarer, verdener og props, så backend kan afgøre, hvilken post en upload opdaterer."
 source: "ABI.CCK.Components.CVRAssetInfo (Assembly-CSharp.dll)"
-sourceHash: "eca4433a7cc7"
+sourceHash: "174d9f9cb794"
 ---
 
-CVR Asset Info gemmer det GUID (`objectId`), der identificerer en avatar, en verden eller en prop ved upload, samt de versioner af Unity og CCK, som blev brugt til at bygge den. CCK tilføjer komponenten automatisk, så du kun behøver at åbne den, for at tilknytte eller kopiere et GUID eller fjerne en tilknytning.
+CVR Asset Info gemmer uploadens GUID (`objectId`) for en avatar, verden eller prop sammen med de versioner af Unity og CCK, indholdet blev bygget med. CCK tilføjer komponenten automatisk. Du skal kun bruge den, når du vil tilknytte, fjerne eller kopiere et GUID.
 
 <Badge text="Tilladt på avatarer og props samt i verdener" variant="success" /> <Badge text="Udfaset" variant="caution" />
 
-Selv om CCK markerer klassen som udfaset med `[CVRComponent(ComponentStatus.Deprecated)]` og skjuler den i menuen Add Component, tilføjer `CVRAvatar`, `CVRWorld` og `CVRSpawnable` stadig komponenten til deres GameObject og udfylder `type`. Der kan højst være én CVR Asset Info-komponent på hvert GameObject (`[DisallowMultipleComponent]`), og kildekoden angiver ingen erstatning.
+CCK markerer komponenten som udfaset og skjuler den i menuen Add Component, men den er stadig påkrævet. CVR Avatar, CVR World og CVR Spawnable tilføjer den til deres GameObject og angiver dens type. Et GameObject kan kun have én.
 
-## Felter [#fields]
+## Felter
 
 | Navn | Type | Beskrivelse |
 |------|------|-------------|
-| `type` | `AssetType` | `Avatar` (1), `World` (2) eller `Spawnable` (3). I editoren udfylder `Reset` og `OnValidate` feltet ud fra den komponent på samme GameObject, der beskriver indholdet. |
-| `objectId` | `string` | Assetets GUID afgør, hvilken post backenden opdaterer ved upload. Spillet bevarer `FormerlySerializedAs("guid")`, så ældre assets stadig kan indlæses. |
-| `unityVersion` | `string` | Skjult felt, som editoren udfylder med `Application.unityVersion`. |
-| `cckVersion` | `string` | Skjult felt, som editoren udfylder med CCK's versionsnummer for Asset Info. |
-| `randomNum` | `string` | Skjult felt, som kun CCK bruger. |
-| `localEditorIdentifier` | `string` | Lokalt genereret id, som kun findes i editoren, hvor buildpanelet bruger det til at genkende indhold på tværs af sceneindlæsninger. |
+| `type` | `AssetType` | `Avatar` (1), `World` (2) eller `Spawnable` (3). CCK angiver typen ud fra CVR Avatar, CVR World eller CVR Spawnable på samme GameObject. |
+| `objectId` | `string` | Assetets GUID. Backend bruger det til at afgøre, hvilken post en upload opdaterer. Ældre assets, som gemte det under navnet `guid`, kan stadig indlæses. |
+| `unityVersion` | `string` | Skjult. Den Unity-version, indholdet blev bygget med. |
+| `cckVersion` | `string` | Skjult. Den CCK-version, indholdet blev bygget med. |
+| `randomNum` | `string` | Skjult. Kun i CCK. |
+| `localEditorIdentifier` | `string` | Kun i editoren. Et lokalt genereret id, som buildpanelet bruger til at genkende indhold på tværs af sceneindlæsninger. |
 
-I spillet fortolker `GetVersion()` værdien i `cckVersion` som en `CCKVersion`. Metoden `GetUnityVersion()` returnerer `unityVersion`, medmindre feltet er tomt, hvor den i stedet returnerer `2019.4` eller `2021.3`. Fra Lua kan scripts læse `type`, `objectId`, `unityVersion` og `cckVersion`.
+Spillet læser den gemte CCK-version for at bevare understøttelsen af ældre indhold. Eksempelvis nulstilles genbrugte felter i handlingerne Teleport Player og Delete Game Object på [CVR Interactable](cvr-interactable), når indholdet er bygget med ældre CCK-versioner. I buildet med scriptunderstøttelse kan Lua-scripts læse `type`, `objectId`, `unityVersion` og `cckVersion`.
 
-## Inspector [#inspector]
+## Inspector
 
-Så længe komponenten ikke har et GUID tilknyttet, kan du skrive eller indsætte et id i feltet og derefter tilknytte det. En advarsel forklarer, hvad det betyder at tilknytte et id, og CCK accepterer kun værdier, der kan fortolkes som et GUID.
+Når komponenten ikke har et tilknyttet id, kan du skrive eller indsætte et id i feltet og tilknytte det. En advarsel forklarer, hvad tilknytningen indebærer, og feltet accepterer kun et gyldigt GUID.
 
-Når et GUID er tilknyttet, viser Inspector det sammen med knapperne **Detach** og **Copy**. Med **Detach** skal du først bekræfte, at tilknytningen skal fjernes. Derefter rydder CCK `objectId`, men lader det tidligere GUID stå i tekstfeltet, så du kan redigere det. Med **Copy** lægges GUID'et på udklipsholderen, så du f.eks. kan uploade det samme asset igen fra et andet projekt.
+Når et GUID er tilknyttet, viser Inspector det sammen med knappen Detach, som kræver bekræftelse, og knappen Copy. Detach rydder `objectId`, men beholder den gamle værdi i tekstfeltet, så du kan redigere den. Copy kopierer GUID'et til udklipsholderen, hvilket er praktisk, hvis du vil uploade samme asset igen fra et andet projekt.
 
-## Hvorfor afviser buildpanelet det tilknyttede GUID? [#when-the-build-panel-refuses-the-guid]
+## Hvorfor afviser buildpanelet det tilknyttede GUID?
 
-Hvis indholds-API'et melder, at det tilknyttede GUID ikke kan bruges, erstatter buildpanelet indholdsoplysningerne med en fejlmeddelelse og en knap til at fjerne tilknytningen. Fra CCK 4.0.3-Preview.2-WASM skelner meddelelsen mellem to tilfælde. Hvis indholdet er slettet, står der, at GUID'et er slettet, og at du skal fjerne tilknytningen for at kunne uploade som nyt indhold. Ellers står der, at GUID'et ikke tilhører den konto, du er logget ind på, og at du skal skifte til ejerens konto eller fjerne tilknytningen.
+Når indholds-API'et svarer, at det tilknyttede GUID ikke kan bruges, viser buildpanelet en fejlmeddelelse med en knap til at fjerne tilknytningen i stedet for indholdets oplysninger. Fra CCK 4.0.3-Preview.2-WASM skelner meddelelsen mellem to tilfælde. Hvis indholdet bag GUID'et er slettet, står der, at GUID'et er slettet, og at du skal fjerne tilknytningen for at uploade som nyt indhold. Ellers står der, at GUID'et ikke tilhører den konto, du er logget ind med, og at du skal skifte til ejerens konto eller fjerne tilknytningen.
 
-## GUID'er for uploadede assets [#finding-your-assets-guid]
+## GUID'er for uploadede assets
 
-Åbn **My Content** på Hub, og vælg at administrere den relevante indholdstype for at se GUID'erne for alt, du har uploadet i den kategori.
+Åbn My Content i Hub, og vælg administration af den relevante assettype for at se GUID'erne for alt, du har uploadet.
 
-## Relaterede sider [#related]
+## Relaterede sider
 
-Se også [CVR Avatar](cvr-avatar), [CVR World](cvr-world) og [CVR Spawnable](cvr-spawnable).
-
-## Kilde [#source]
-
-Komponenten er `ABI.CCK.Components.CVRAssetInfo` i `Assembly-CSharp.dll`, og dens editor er `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` i `Assembly-CSharp-Editor.dll`.
+Se [CVR Avatar](cvr-avatar), [CVR World](cvr-world) og [CVR Spawnable](cvr-spawnable).

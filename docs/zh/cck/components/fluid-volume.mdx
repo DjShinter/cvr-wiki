@@ -1,53 +1,61 @@
 ---
 title: "Fluid Volume"
-description: "配置盒形或球形流体区域的密度和可选水流，配合 Physics Influencer 实现浮力，并让玩家在区域内游泳。"
+description: "定义具有指定密度和可选水流的盒形或球形流体区域，配合 Physics Influencer 实现浮力，并供玩家游泳。"
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.FluidVolume (Assembly-CSharp.dll)"
-sourceHash: "72edf24a98e4"
+sourceHash: "bb6b349b042b"
 ---
 
-Fluid Volume 用于在盒形或球形区域内模拟水体，也可通过指定密度模拟其他流体。带有 [Physics Influencer](physics-influencer) 的刚体可在区域内浮起并随水流移动，进入区域的玩家则可在其中游泳。
+Fluid Volume 用于在盒形或球形区域内模拟水体，也可指定密度来模拟其他流体。带有 [Physics Influencer](physics-influencer) 的刚体会在其中浮起并随水流移动，玩家进入区域后可以游泳。
 
 <Badge text="已列入白名单（道具、世界）" variant="success" />
 
-道具上的 Fluid Volume 可由玩家通过道具的内容过滤设置移除。
+玩家可以通过道具的内容过滤设置移除道具上的 Fluid Volume。
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `volumeType` | `VolumeType` | `Box` | 区域形状，可选 `Box`（1）或 `Sphere`（2）。 |
-| `extend` | `Vector2` | `(10, 10)` | 仅用于盒形区域，两项数值分别为局部 X 轴方向的宽度和局部 Z 轴方向的长度。 |
-| `depth` | `float` | `5` | 对盒形区域表示沿局部 Y 轴的高度，对球形区域则表示半径。 |
-| `placeFromCenter` | `bool` | `false` | 仅用于盒形区域。设为 `false` 时，GameObject 的位置落在盒体顶面，流体从顶面向下延伸。设为 `true` 时，盒体以该位置为中心。 |
-| `density` | `float` | `1` | 流体密度，以 kg/L 为单位（`1` 为水的密度）。计算浮力时，该值会乘以 1000。 |
-| `streamType` | `StreamType` | `Directional` | `Directional`（1）使区域内的水流方向一致，`Outwards`（2）使水流从 GameObject 的位置向外流动。 |
-| `streamAngle` | `float` | `0` | 仅用于 Directional 模式，表示水流绕局部 Y 轴旋转的角度，单位为度，`0` 对应局部 +Z 方向。 |
-| `streamStrength` | `float` | `0` | 水流施加的力，作用于带有 Physics Influencer 的对象时会乘以该对象的浸没体积。设为负值可反转水流方向。 |
-| `splashParticleSystem` | `ParticleSystem` | 无 | 对象进入区域时，粒子系统会在该对象的位置发射一个粒子，并根据其包围盒设置 `startSize`。 |
+|---|---|---|---|
+| `volumeType` | `VolumeType` | `Box` | 可选 `Box`（1）或 `Sphere`（2）。 |
+| `extend` | `Vector2` | `(10, 10)` | 仅用于盒形区域，分别表示沿局部 X 轴的宽度和局部 Z 轴的长度。 |
+| `depth` | `float` | `5` | 对盒形区域表示沿局部 Y 轴的高度，对球形区域表示半径。 |
+| `placeFromCenter` | `bool` | `false` | 仅用于盒形区域。设为 `false` 时，盒体顶面位于 GameObject 的位置，流体向下延伸。设为 `true` 时，盒体以该位置为中心。 |
+| `density` | `float` | `1` | 流体密度，单位为 kg/L（`1` 为水的密度）。计算浮力时会乘以 1000。 |
+| `streamType` | `StreamType` | `Directional` | `Directional`（1）使整个区域内的水流方向一致，`Outwards`（2）使水流从 GameObject 的位置向外流动。 |
+| `streamAngle` | `float` | `0` | 仅用于 Directional 模式。表示水流绕局部 Y 轴的角度，单位为度，`0` 对应局部 +Z 方向。 |
+| `streamStrength` | `float` | `0` | 水流推力。作用于 Physics Influencer 时会乘以浸没体积。负值会反转水流方向。 |
+| `splashParticleSystem` | `ParticleSystem` | 无 | 对象进入区域时，在对象的位置发射一个粒子，并根据对象的包围盒设置 `startSize`。 |
 
 ## 运行行为 [#behaviour]
 
-组件会在 `Start` 时自动创建名为 `FluidTrigger` 的子 GameObject，将其放在第 4 层（Water），并添加触发器碰撞体。盒形区域使用尺寸为 `(extend.x, depth, extend.y)` 的 `BoxCollider`，根据 `placeFromCenter` 的设置居中放置或向下偏移一半深度。球形区域使用半径为 `depth` 的 `SphereCollider`，子对象各轴统一采用父对象各轴中最大的缩放值，使碰撞体保持球形。
+无需手动添加碰撞体。流体区域启动时，游戏会在第 4 层（Water）创建名为 `FluidTrigger` 的子 GameObject，并为其添加触发器碰撞体。盒形区域使用尺寸为 `(extend.x, depth, extend.y)` 的 `BoxCollider`，根据 `placeFromCenter` 的设置居中放置或向下偏移一半深度。球形区域使用半径为 `depth` 的 `SphereCollider`，子对象各轴统一采用父对象各轴中最大的缩放值，使碰撞体保持球形。
 
-区域只将自动生成的碰撞体视为主触发器（`IsMainTrigger`），同一 GameObject 上的其他碰撞体均不参与触发检测。对象所在的层或其碰撞体若设为忽略与该区域的碰撞，对象就完全不受该区域影响。
+只有自动生成的碰撞体才代表流体区域，GameObject 上的其他碰撞体都会被忽略。如果对象所在的层或其碰撞体设为忽略与该碰撞体的碰撞，对象就完全不受区域影响。
 
-`IsInside(point)` 根据区域的形状判断给定点是否位于区域内。对于关闭了 `placeFromCenter` 的盒形区域，只要点在顶面以下，且 X、Z 坐标均在边界内，就会判定为在区域内，深度不受限制。定向水流中，`GetStreamForce(position)` 返回流向向量乘以 `streamStrength` 的结果。水流向外流动时，则取从区域位置指向给定点的偏移向量，归一化后再乘以 `streamStrength`。
+计算浮力及判断语音是否需要模拟水下效果时，对于关闭 Place From Center 的盒形区域，任何位于顶面以下且在 X、Z 边界内的点都视为在水下，即使远低于盒体底面也一样。定向水流沿 Stream Angle 指定的方向以 Stream Strength 指定的强度施力。向外流动的水流则从 GameObject 的位置向外施力，强度不随距离变化。在脚本版游戏中，Lua 脚本可通过 `IsInside(point)` 检测指定点是否位于区域内，并通过 `GetStreamForce(position)` 获取指定位置受到的水流推力。
 
-禁用区域时，游戏会将其中的玩家视为已离开。制作仅在水下工作的推进器或螺旋桨时，可将 [Force Applicator](force-applicator) 设为只在 Fluid Volume 内施力。
+禁用流体区域时，游戏会视为玩家已离开该区域。制作只在水下工作的推进器或螺旋桨时，可将 [Force Applicator](force-applicator) 限制为仅在 Fluid Volume 内施力。
+
+## 玩家 [#players]
+
+玩家约有 80% 的身体高度位于水面以下时开始游泳，浸没比例降至一半或更低时停止游泳。飞行或就座的玩家不会游泳，在可以站立的浅水中，玩家仍会步行。水流只会推动正在游泳的玩家，采用玩家接触到的各个流体区域的平均水流，浸没比例越低，推力越弱，因此在浅水中涉水行走的玩家不会被水流推动。密度只影响 [Physics Influencer](physics-influencer) 的浮力，玩家在任何 Fluid Volume 中的漂浮行为都相同。玩家游泳期间，avatar 的 `Swimming` 参数会启用（见 [Animator 参数](/avatars/animator-parameters)）。
+
+## 水下语音 [#voices-underwater]
+
+Fluid Volume 还可以模拟沉闷的水下语音，但只对开启 Fluid Volumes Affect Voices（Settings、Audio、Experimental）的玩家生效，此设置默认关闭。开启后，如果听者的耳朵位于水面以下，或远端玩家的语音发声位置位于任意处于活动状态且已启用的 Fluid Volume 内，游戏就会对该远端玩家的语音应用低通滤波，截止频率趋向 400 Hz，因此在岸上也能听到水下玩家沉闷的语音。截止频率每帧逐渐接近目标值，不会瞬间切换。世界和道具上的 Fluid Volume 均参与计算。滤波器只影响玩家语音，不影响内容中的音源。
 
 ## 着色器属性 [#shader-properties]
 
-如果 GameObject 上有 Renderer，游戏就会每帧通过 `MaterialPropertyBlock` 向它写入以下属性，使水面着色器能按水流驱动动画。
+如果 GameObject 上有 Renderer，游戏每帧都会通过 `MaterialPropertyBlock` 向其写入以下属性，使水面着色器可以随水流播放动画。
 
 | 属性 | 类型 | 值 |
-| --- | --- | --- |
-| `_StreamDirection` | `Vector` | 定向水流在世界空间中的流向。 |
-| `_StreamStrength` | `Float` | 取 `streamStrength` 的值。 |
-| `_StreamTime` | `Float` | 逐帧累加 `streamStrength * deltaTime`，供纹理滚动使用。 |
+|---|---|---|
+| `_StreamDirection` | `Vector` | 定向水流在世界空间中的方向。 |
+| `_StreamStrength` | `Float` | `streamStrength` 的值。 |
+| `_StreamTime` | `Float` | 累加 `streamStrength * deltaTime`，用于滚动纹理。 |
 
-组件在编辑器中绘制辅助标记时，也会将这些值写入 Renderer 的共享材质，因此可直接预览水流，无需进入 Play Mode。辅助标记以半透明的盒体或球体标示区域，`streamStrength` 非零时，还会用箭头标出流向。
+编辑器绘制辅助标记时会将相同的值写入 Renderer 的共享材质，因此无需进入 Play Mode 即可预览水流。辅助标记以半透明盒体或球体表示区域，`streamStrength` 不为零时，还会用箭头标出水流方向。
 
 ## 相关内容 [#related]
 
-如需调整区域内的重力，参见 [Gravity Zone](gravity-zone)。`ABI.CCK.Components.FluidVolume` 定义于 `Assembly-CSharp.dll`。
+如需改变区域内的重力，参见 [Gravity Zone](gravity-zone)。

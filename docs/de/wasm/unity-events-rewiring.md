@@ -1,137 +1,124 @@
 ---
-title: Umleitung von Unity-Ereignissen
-description: Wie das CCK beim Build persistente UnityEvent-Aufrufe umleitet, damit Schaltflächen, Toggles und Schieberegler Methoden von WASM-Behaviours aufrufen können.
+title: Skriptaufrufe über Unity-Ereignisse
+description: Aufruf von Methoden eines ChilloutVR-WASM-Skripts über Button, Toggle, Slider, Eingabefelder, CVR Interactable oder andere UnityEvents, unterstützte Argumenttypen und Fehlerbehebung bei wirkungslosen Aufrufen.
 tags: [wasm, unity-events]
-source: "WasmBuildProcessor (Assembly-CSharp-Editor.dll)"
-sourceHash: "7343b063ca07"
+source: "WasmScripting.ExternallyVisibleAttribute (Assembly-CSharp.dll)"
+sourceHash: "48e545845276"
 ---
 
-Wird im Inspector eine Schaltfläche mit einem Skript verknüpft, speichert Unitys `UnityEvent` die Verknüpfung als persistenten Aufruf, wie er etwa bei `Button.onClick`, `Slider.onValueChanged` und CCK-Triggern zum Einsatz kommt. In den serialisierten Daten stehen ein Verweis auf das konkrete `Object` und der Name der Zielmethode.
+In Welten und Props lassen sich die UI-Komponenten `Button`, `Toggle`, `Slider`, `Dropdown` oder Eingabefelder sowie CVR Interactable und andere Komponenten mit einem UnityEvent im Inspector wie bei einem gewöhnlichen Unity-Skript mit einer Methode des WASM-Skripts verknüpfen. Die Methode muss als `public` deklariert sein, das Attribut `[ExternallyVisible]` tragen und kein Argument oder ein einzelnes Argument vom Typ `int`, `float`, `string`, `bool` oder `UnityEngine.Object` entgegennehmen. Animationsereignisse können die Methode nicht direkt aufrufen (siehe [Mögliche Aufrufquellen](#where-the-call-can-come-from)).
 
-Da das CCK beim Build jedes `WasmBehaviour` ersetzt, leitet es auch alle persistenten Aufrufe um, die darauf verweisen. Als neues Ziel dient das ersetzende `WasmRuntimeBehaviour`. An die Stelle der ursprünglichen Methode tritt eine von mehreren fest vorgegebenen Weiterleitungsmethoden, die den Aufruf anhand des Methodennamens an das WASM-Modul übergeben.
+## Einrichtung
 
-## Zuordnung nach Argumenttyp [#the-rewrite-map]
-
-`WasmBuildProcessor.RewireMap` bestimmt, welche Methoden und welches serialisierte Argumentfeld das CCK für den jeweiligen Argumenttyp verwendet.
-
-| Argumenttyp des ursprünglichen Aufrufs (`m_Mode`) | Setter | Triggermethode | Serialisiertes Argumentfeld |
-| --- | --- | --- | --- |
-| `UnityEngine.Object` | `set__InternalEventObjectArg` | `TriggerScriptEventObject` | `m_ObjectArgument` |
-| `int` | `set__InternalEventIntArg` | `TriggerScriptEventInt` | `m_IntArgument` |
-| `float` | `set__InternalEventFloatArg` | `TriggerScriptEventFloat` | `m_FloatArgument` |
-| `string` | `set__InternalEventStringArg` | `TriggerScriptEventString` | `m_StringArgument` |
-| `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool` | `m_BoolArgument` |
-
-Die Werte für `m_Mode` entsprechen den Einträgen in Unitys Enum `PersistentListenerMode`.
-
-| Wert | Name | Umleitung |
-| --- | --- | --- |
-| 0 | EventDefined | Der generische Argumenttyp des Ereignisses bestimmt das Paar aus Setter und Triggermethode. Hat das Ereignis kein Argument, genügt ein Aufruf von `TriggerScriptEvent` ohne Ereignisargument. |
-| 1 | Void | Für den Modus ohne Argument wird ein einzelner Aufruf von `TriggerScriptEvent("MethodName")` eingetragen. |
-| 2 | Object | Der Aufruf wird durch `set__InternalEventObjectArg` + `TriggerScriptEventObject` ersetzt. |
-| 3 | Int | `set__InternalEventIntArg` + `TriggerScriptEventInt`. |
-| 4 | Float | `set__InternalEventFloatArg` + `TriggerScriptEventFloat`. |
-| 5 | String | `set__InternalEventStringArg` + `TriggerScriptEventString`. |
-| 6 | Bool | `set__InternalEventBoolArg` + `TriggerScriptEventBool`. |
-
-## Umleitung mit zwei Aufrufen [#the-two-call-pattern]
-
-In jedem Modus mit Argument ersetzt der Build-Prozessor den einzelnen serialisierten Aufruf durch zwei unmittelbar aufeinanderfolgende Aufrufe.
-
-1. Das fest eingetragene oder vom Ereignis gelieferte Argument mit dem Setter `set__InternalEventXxxArg(value)` im Laufzeit-Behaviour speichern.
-2. Den Aufruf mit der Triggermethode `TriggerScriptEventXxx("MethodName")` an den Gast weiterleiten, der das gespeicherte Argument ausliest und damit die Zielmethode aufruft.
-
-Der Modus des Setter-Aufrufs entspricht dem ursprünglichen Argumenttyp (2 bis 6). Der Aufruf der Triggermethode hat immer den Modus `5` (String), weil sein serialisiertes Argument der Methodenname als Zeichenkette ist.
-
-## Fest eingetragene und vom Ereignis gelieferte Argumente [#hardcoded-vs-event-defined-arguments]
-
-Wird im Inspector beispielsweise für ein Int-Ereignis der Wert `42` eingetragen, gehört dieser Wert zum serialisierten persistenten Aufruf. In diesem Fall gilt `isHardcoded = true`, und der Setter erhält den eingetragenen Wert.
-
-Ein vom Ereignis geliefertes Argument wird erst beim Aufruf zur Laufzeit übergeben, etwa wenn `Slider.onValueChanged(float)` den aktuellen Wert liefert. Dann gilt `isHardcoded = false`, sodass das CCK beim Build das Argumentfeld des Setters auf den Nullwert setzt und die Laufzeitumgebung beim Aufruf den tatsächlichen Wert einträgt.
-
-## `m_TargetAssemblyTypeName` [#m_targetassemblytypename]
-
-Bei jedem umgeleiteten Aufruf setzt das CCK dieses Feld auf `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"`, den vollständigen Namen des Laufzeit-Behaviours auf der Hostseite einschließlich seiner Assembly. So kann Unity die Methode zur Laufzeit per Reflection auflösen, auch wenn das ursprüngliche MonoScript nicht mehr vorhanden ist.
-
-## Erforderliches Attribut `[ExternallyVisible]` [#externallyvisible-is-required]
-
-Das Attribut `WasmScripting.ExternallyVisibleAttribute` gibt eine Methode für Aufrufe von außerhalb des WASM-Moduls frei. Seit Preview.11-WASM ist `WasmScripting.ExternallyVisibleAttribute` die einzige Möglichkeit, eine Methode für den namensbasierten Aufruf durch den Host freizugeben. Der Host verwendet dafür `TriggerScriptEvent(methodName)`.
-
-Deshalb muss jede Methode, auf die ein persistenter UnityEvent-Listener verweist, als `public` deklariert sein und `[ExternallyVisible]` tragen. Dazu zählen beispielsweise Methoden für Button.onClick, Toggle.onValueChanged und Slider.onValueChanged sowie für Animationsereignisse und CVRInteractable.
+1. Eine `public`-Methode ohne Parameter oder mit einem Parameter eines unterstützten Typs schreiben und mit `[ExternallyVisible]` kennzeichnen.
+2. Die Komponente mit dem Ereignis auswählen, beispielsweise `Button`, und unter ihrem Ereignis (On Click) auf + klicken.
+3. Das GameObject mit dem Skript in das Objektfeld ziehen und anschließend das Skript und die Methode aus der Funktionsliste auswählen. Bei einer Methode mit Parameter den Eintrag unter Dynamic auswählen, um den Wert der Komponente (Schiebereglerwert, Toggle-Zustand oder Text) zu erhalten, oder den Eintrag unter Static auswählen, um einen festen Wert einzutragen.
+4. Den Build erstellen. Das CCK leitet beim Build jeden Aufruf an das Skript weiter und gibt pro Aufruf eine Zeile mit `[RewireUnityEvents]` in der Unity-Konsole aus.
 
 ```csharp
+using UnityEngine;
 using WasmScripting;
 
 public partial class Panel : WasmBehaviour
 {
-    [ExternallyVisible]
-    public void OnButtonClicked() { /* wired to Button.onClick in inspector */ }
+    [ExternallyVisible] public void OnButtonClicked()               { Debug.Log("[Panel] clicked"); }
+    [ExternallyVisible] public void OnToggled(bool on)              { Debug.Log("[Panel] toggle " + on); }
+    [ExternallyVisible] public void OnSliderChanged(float value)    { Debug.Log("[Panel] slider " + value); }
+    [ExternallyVisible] public void OnCountSet(int count)           { Debug.Log("[Panel] count " + count); }
+    [ExternallyVisible] public void OnNameEntered(string text)      { Debug.Log("[Panel] name " + text); }
+    [ExternallyVisible] public void OnObjectPicked(GameObject item) { Debug.Log("[Panel] picked " + item.name); }
 }
 ```
 
-### Methoden mit Attributpflicht [#what-needs-the-attribute]
+## Erforderliches Attribut `[ExternallyVisible]`
 
-Das Attribut ist für alle Zielmethoden persistenter UnityEvent-Listener erforderlich, auch wenn das Ereignis wie bei `UnityEngine.UI.Button.onClick` keine Argumente liefert. Dasselbe gilt für alle Methoden, die der Host anhand ihres Namens aufruft, etwa für Methodenaufrufe von `CVRInteractable`, Ereignisse des `CVRPointer`, die über `TriggerScriptEvent` weitergeleitet werden, und Callbacks für Animationsereignisse.
+Das Spiel ruft die Methode anhand ihres Namens auf und kann sie auf diese Weise nur finden, wenn sie mit `[ExternallyVisible]` gekennzeichnet ist. Fehlt das Attribut, erscheint die Methode weiterhin im Inspector und der Build ist erfolgreich, doch zur Laufzeit bleibt der Aufruf ohne Fehlermeldung wirkungslos. Das Attribut funktioniert auch bei privaten Methoden. Da Unitys Funktionsliste jedoch nur öffentliche Methoden anbietet, muss die Methode als `public` deklariert werden.
 
-### Methoden ohne Attributpflicht [#what-doesnt]
+Jede auf diese Weise aufgerufene Methode benötigt einen eindeutigen Namen. Das Modul kennt nur die erste in der Klasse deklarierte Methode mit diesem Namen, sodass weitere Überladungen nie aufgerufen werden. Wird eine überladene Methode mit einem dynamischen Wert verknüpft, kann der Build fehlschlagen.
 
-Für Unity-Lebenszyklusmethoden (`Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`, `OnDestroy` sowie die Familien `OnTrigger*` und `OnCollision*`) ist das Attribut entbehrlich, weil `WasmBuildProcessor.ScanForUnityEvents` sie anhand der Namen im Enum erkennt. Die Spielereignisse (`OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnPropSpawned/Despawned`, `OnPlayerTriggerEnter/Stay/Exit`, `OnPlayerCollisionEnter/Stay/Exit`, `OnPropTrigger*`, `OnPropCollision*`, `OnPortalCreated/Destroyed`, `OnInstanceOwnerChange`, `OnInputReady`, `OnWorldPermissionsChanged`) findet `ScanForGameEvents` auf dieselbe Weise. Auch `OnInstanceOwnerChange` wird erkannt. Da `Networking.GetInstanceOwner()` im aktuellen Spiel-Build jedoch keinen tatsächlichen Spieler zurückgibt, eignet sich der Instanzbesitzer nicht dazu, die Zuständigkeit festzulegen. Ein funktionierendes Verfahren beschreibt [Netzwerk](networking.md#authority-patterns).
+Das Attribut ist bei automatisch vom Spiel aufgerufenen Methoden entbehrlich. Dazu zählen Unity- und Spielereignisse wie `Update` oder `OnPlayerJoined`, als Handler für `Networking.OnReceiveMessage` registrierte Methoden und Aufrufe zwischen eigenen Skripten.
 
-Auch bei Delegate-Abonnements wie `Networking.OnReceiveMessage += HandleMessage` entfällt das Attribut, weil der Host die Methode über den Delegate-Zeiger aufruft und ihren Namen daher nicht im Dispatcher nachschlagen muss. Direkte Aufrufe zwischen Behaviours in derselben VM (`other.RunMethod()`) benötigen das Attribut ebenfalls nicht, da es sich um C#-Aufrufe handelt, die vollständig auf der Gastseite bleiben.
+## Argumenttypen
 
-### Warum bleibt der Aufruf ohne Fehlermeldung wirkungslos? [#failure-mode]
+| Parametertyp | Statischer Wert aus dem Inspector | Dynamischer Wert aus dem Ereignis |
+| --- | --- | --- |
+| Keiner | Ja | Nicht anwendbar |
+| `int` | Ja | Ja, beispielsweise über `Dropdown.onValueChanged` |
+| `float` | Ja | Ja, beispielsweise über `Slider.onValueChanged` |
+| `string` | Ja, außer bei leerer Zeichenkette | Ja, außer bei leerer Zeichenkette |
+| `bool` | Ja | Ja, beispielsweise über `Toggle.onValueChanged` |
+| `UnityEngine.Object` oder eine beliebige abgeleitete Klasse wie `GameObject`, `Transform` oder `Material` | Ja, außer None | Ja, außer None |
+| Alle anderen Typen, beispielsweise `Vector2` aus `ScrollRect.onValueChanged` | Von Unity nicht angeboten | Nein |
 
-Fehlt der Zielmethode eines UnityEvent-Aufrufs das Attribut, wird weder im Editor noch beim Build ein Fehler gemeldet. Das CCK ersetzt den Listener weiterhin durch `TriggerScriptEvent("YourMethod")`. Da der von der CCK-Toolchain erzeugte Dispatcher auf der Gastseite für diesen Methodennamen keinen Eintrag enthält, bleibt der Aufruf zur Laufzeit ohne Wirkung. Die Schaltfläche erscheint im Inspector also korrekt verknüpft, führt beim Anklicken aber keinen Skriptcode aus.
+In drei Fällen schlägt der Aufruf zur Laufzeit fehl. Dabei erscheint jeweils ein Fehler im Spiellog und die Methode wird nicht ausgeführt. Eine leere Zeichenkette, die als statischer Wert eingetragen oder von einem geleerten Eingabefeld gesendet wird, führt zu einer `ArgumentNullException`. Ein Objektargument mit dem Wert None führt zu einer `NullReferenceException`. Ein dynamischer Wert mit einem nicht unterstützten Typ wird beim Build verworfen, sodass das Spiel die Methode ohne ihr Argument aufzurufen versucht und der Aufruf mit einer `IndexOutOfRangeException` fehlschlägt, bevor die Methode ausgeführt wird. Für solche Ereignisse lässt sich eine Methode ohne Parameter verwenden, die den Wert direkt aus der Komponente ausliest.
 
-## Unterstützte Methodensignaturen [#supported-signatures]
+Zusätzlich zu Methodenaufrufen lässt sich über ein UnityEvent das Skript mit dem Kontrollkästchen `enabled` aktivieren und deaktivieren. Die im Spiel funktionslosen geerbten Aufrufe `SendMessage`, `SendMessageUpwards`, `BroadcastMessage`, `CancelInvoke`, `StopCoroutine` und `StopAllCoroutines` werden beim Build deaktiviert.
 
-Umleiten lassen sich nur Aufrufe von Methoden mit höchstens einem Argument.
+## Mögliche Aufrufquellen
+
+| Quelle | Einrichtung |
+| --- | --- |
+| UI-Komponenten (`Button`, `Toggle`, `Slider`, `Scrollbar`, `Dropdown`, Eingabefelder) in Welten und Props | Über das jeweilige Ereignis im Inspector wie oben beschrieben. Auf Avataren lassen sich diese Komponenten nicht verwenden, da das Spiel beim Laden alle UI-Objekte des Avatars entfernt. |
+| CVR Interactable in Welten und Props | Eine Aktion mit der Operation Method Call hinzufügen und die Methode mit deren Ereignis verknüpfen. |
+| Animationsereignisse in Welten und Props | Kein direkter Aufruf möglich. Beim Laden des Inhalts entfernt das Spiel alle Animationsereignisse mit Funktionen, die nicht auf seiner kurzen Liste von CVR-Komponentenfunktionen stehen. Ein Animationsereignis mit dem Namen der Skriptmethode wird daher nie ausgeführt. Der Aufruf ist nur über den benutzerdefinierten Trigger von CVR Interactable möglich. Dazu wird die Funktion des Animationsereignisses `CustomTrigger` genannt und ein CVR Interactable auf demselben GameObject wie der `Animator` hinzugefügt. In der Komponente wird eine On Custom Trigger-Aktion mit einem Method Call eingerichtet, der die Skriptmethode aufruft. |
+| Andere Komponenten desselben Inhalts | Jedes UnityEvent einer Komponente, die das Spiel für den jeweiligen Inhaltstyp beibehält. Unter [Freigegebene Komponenten](/cck/allowed-components) ist aufgeführt, welche Komponenten und Ereignisaufrufe für die einzelnen Inhaltstypen erhalten bleiben. |
+
+## Ausführender Client
+
+Ein UnityEvent wird auf dem Client ausgeführt, auf dem es ausgelöst wurde. Andere Clients erhalten dabei keine Daten. Beim Anklicken einer Schaltfläche wird die Methode nur für den Spieler ausgeführt, der sie betätigt hat. Soll das Ergebnis für alle Spieler sichtbar sein, lässt sich eine Netzwerknachricht senden, auf die jeder Client reagiert.
 
 ```csharp
-public partial class Panel : WasmBehaviour
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+// A Button calls Ring() only on the client of the player who clicked it.
+// The message makes every client run the same reaction.
+public partial class ClickBroadcaster : WasmBehaviour
 {
-    public void OnButtonClicked()             { }   // Void mode
-    public void OnSliderChanged(float v)      { }   // Float mode
-    public void OnNameEntered(string name)    { }   // String mode
-    public void OnToggled(bool on)            { }   // Bool mode
-    public void OnCountSet(int n)             { }   // Int mode
-    public void OnObjectPicked(UnityEngine.Object o) { }  // Object mode
+    public AudioSource bell;
+
+    void Start()  { Networking.OnReceiveMessage += OnMessage; }
+    void OnDestroy() { Networking.OnReceiveMessage -= OnMessage; }
+
+    [ExternallyVisible]
+    public void Ring()
+    {
+        BufferWriter writer = new BufferWriter();
+        writer.Write((byte)1);
+        Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);
+    }
+
+    private void OnMessage(Player sender, Span<byte> message)
+    {
+        if (message.Length > 0 && message[0] == 1)
+            bell.Play();
+    }
 }
 ```
 
-Da Unity für persistente Aufrufe grundsätzlich höchstens ein Argument zulässt, lässt sich eine Methode mit mehreren Argumenten über einen Ereignishandler aufrufen, der die Nutzdaten gebündelt als ein einziges Argument entgegennimmt.
+Mit `loopback: true` wird die Nachricht auch an die Skriptkopie des Absenders zugestellt, sodass der Spieler, der die Schaltfläche betätigt hat, die Glocke über denselben Codepfad hört. [Netzwerk](networking.md) erläutert die Limits für Nachrichtengröße und Senderate.
 
-## Umleitung im Build-Ablauf [#integration-in-the-build-flow]
+Der umgekehrte Fall, ein `UnityEvent`-Feld im Skript, dessen Ereignis aus dem Code ausgelöst wird, ist unter [UnityEvent-Felder](serialization.md#unityevent-fields) beschrieben. Im aktuellen CCK werden die zugehörigen Listener nie ausgeführt.
 
-In `WasmBuildProcessor.BuildScripts` bildet die Umleitung den letzten von drei Schritten.
+## Warum bleibt der Aufruf wirkungslos?
 
-1. `WasmBehaviour` durch `WasmRuntimeBehaviour` ersetzen und die Zuordnung der bisherigen Instanz-ID zur neuen speichern.
-2. Mit `RemapWasmBehaviourReferences(...)` alle serialisierten Objektreferenzen, die auf das alte Behaviour zeigen, auf das neue Laufzeit-Behaviour umstellen.
-3. Mit `RewireUnityEvents(...)` jede Komponente rekursiv nach `SerializedProperty`-Einträgen vom Typ `PersistentCall` durchsuchen und Einträge, die auf eine ersetzte Instanz-ID verweisen, nach der obigen Tabelle umleiten.
+Nach dem Build gibt die Unity-Konsole Aufschluss über die Umleitung und nach dem Anklicken zeigt das Spiellog, ob ein Fehler aufgetreten ist. Beim Build erscheint für jeden umgeleiteten Aufruf eine Zeile wie `[RewireUnityEvents] Panel.OnButtonClicked() -> TriggerScriptEvent` oder `[RewireUnityEvents] Panel.OnSliderChanged (event-defined, Float) -> setter+trigger`.
 
-## Protokollierung beim Build [#debug-logging]
-
-Zu jeder Umleitung schreibt der Build-Prozessor Logzeilen nach dem folgenden Muster.
-
-```text
-[RerouteUnityEvents] -> Step 1: Panel.set__InternalEventIntArg
-[RerouteUnityEvents] -> Step 2: Panel.TriggerScriptEventInt("OnCountSet")
-```
-
-Besteht der Verdacht, dass ein persistenter Aufruf beim CCK-Build unverändert geblieben ist, lässt sich die Umleitung anhand der Logzeilen für die Zielmethode in der Unity-Konsole prüfen.
-
-## Grenzen der Umleitung [#what-to-avoid]
-
-Dynamische Listener wie `UnityEvent.AddListener(lambda)` zählen nicht zu den persistenten Aufrufen, weil es sie nur zur C#-Laufzeit gibt. Da das WASM-Laufzeit-Behaviour dafür kein Gegenstück bietet, kommen persistente Aufrufe aus dem Inspector oder eine eigene Ereigniszustellung im Gast infrage. Die Umleitung unterstützt bei Aufrufen aus der Oberfläche weder Methoden mit mehreren Argumenten noch Argumenttypen, die Unity nicht serialisieren kann, etwa einen eigenen Struct. Die Tabelle führt alle fünf unterstützten Argumenttypen auf, die Unity serialisieren kann. Dazu gehören vier primitive Typen und `Object`.
-
-## Beteiligte Typen [#source]
-
-| Typ | Aufgabe |
+| Beobachtung | Ursache und Abhilfe |
 | --- | --- |
-| `WasmBuildProcessor` | Enthält `RewireUnityEvents`, `RecursiveRewire`, `RewireCall`, `RewireVoidTarget` und `RewireEventDefinedTarget`. Das Dictionary `RewireMap` ordnet jedem Modus den passenden Setter und die passende Triggermethode zu. |
-| `WasmRuntimeBehaviour` | Stellt die Setter für `_InternalEventXxxArg` und die Weiterleitungsmethoden `TriggerScriptEvent` und `TriggerScriptEvent{String,Int,Float,Bool,Object}` bereit, auf die das CCK die Aufrufe umleitet. |
-| `WasmScripting.ExternallyVisibleAttribute` | Attribut, das der Dispatcher auf der Gastseite zur Erkennung der freigegebenen Methoden auswertet. |
+| Keine Zeile mit `[RewireUnityEvents]` für den Aufruf | Das Ereignis verweist auf kein Skript dieses Inhalts oder das Ziel fehlt. Das Objektfeld des Ereignisses prüfen. |
+| Die Zeile erscheint, im Spiellog steht jedoch nichts | Der Methode fehlt `[ExternallyVisible]` oder sie wurde nach dem Verknüpfen umbenannt (Unity zeigt das Ziel dann als fehlend an). Das Attribut hinzufügen oder die Methode erneut auswählen. |
+| `-> no-op (disabled)` | Das Ereignis ruft eine der deaktivierten geerbten Methoden auf, etwa `SendMessage`. |
+| `(event-defined, fallback) -> TriggerScriptEvent` bei einer Methode mit Parameter | Der Werttyp des Ereignisses wird nicht unterstützt. Im Spiellog ist eine `IndexOutOfRangeException` zu erwarten. |
+| Warnung `Unhandled argument mode` | Der Aufruf verwendet einen Argumentmodus, den das CCK nicht umleitet. Die Verknüpfung mit einem unterstützten Typ erneut einrichten. |
+| `ArgumentNullException` oder `NullReferenceException` im Spiellog | Es wurde eine leere Zeichenkette oder ein Objekt mit dem Wert None übergeben. |
+| `... threw ..., dispatching to the wasm module to handle.` | Die Methode wurde ausgeführt, aber ein darin enthaltener Aufruf wurde verweigert (siehe [Zugriffsrechte von Skripten](permissions.md)). |
+| Nur auf dem lokalen Client ist eine Wirkung sichtbar | Erwartetes Verhalten bei UI-Ereignissen. Eine Netzwerknachricht wie oben gezeigt senden. |
 
-## Verwandte Themen [#related]
+Mit einem `Debug.Log`-Aufruf und einem Kennzeichen in der ersten Zeile der Methode lässt sich im Spiellog erkennen, ob die Methode überhaupt ausgeführt wurde.
 
-Die unter [Ereignisse](events.md) aufgeführten Unity- und Spielereignisse erkennt der Build-Prozessor in einem eigenen Suchlauf. Der [Laufzeitzyklus](runtime-lifecycle.md) beschreibt die Gastexporte `scripting_call_trigger_script_event*` für umgeleitete Aufrufe. Die empfohlenen Methodensignaturen für Behaviours stehen unter [WASM-Skripterstellung](authoring.md).
+## Verwandte Themen
+
+[Ereignisse](events.md) listet die Ereignisse auf, die das Spiel anhand ihres Namens aufruft. Unter [Erstellung eines WASM-Skripts](authoring.md) sind die Regeln für Skriptklassen beschrieben und [Compilerfehler und Debugging](errors-and-debugging.md) nennt den Speicherort des Spiellogs.

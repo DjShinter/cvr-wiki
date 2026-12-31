@@ -1,44 +1,42 @@
 ---
 title: "CVR Audio Material Parser"
-description: "Alimenta parâmetros de shader com dados da saída ou do espectro de um AudioSource para que os elementos visuais do mundo reajam ao áudio."
+description: "Copia dados do espectro ou da saída de um AudioSource para parâmetros de shader, permitindo que os elementos visuais do mundo reajam ao áudio."
 source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "4ac45ad5f268"
+sourceHash: "a93284959650"
 ---
 
-O CVR Audio Material Parser faz os elementos visuais de um mundo reagirem ao áudio de uma música ou de um reprodutor de vídeo. A cada quadro, o componente copia amostras da saída ou do espectro de um AudioSource para arrays de valores de ponto flutuante em um material e grava, como valores individuais do mesmo tipo, o volume, a distância, o tom, a intensidade do efeito Doppler e a proporção entre áudio 2D e 3D da fonte.
+Use o CVR Audio Material Parser para criar elementos visuais no mundo que reajam à música ou ao áudio de um reprodutor de vídeo. A cada quadro, o componente copia amostras da saída ou do espectro de um AudioSource para arrays de valores de ponto flutuante em um material. Também grava valores individuais de ponto flutuante para o volume, a distância, o tom, a intensidade do efeito Doppler e a proporção entre áudio 2D e 3D da fonte.
 
 <Badge text="Permitido em mundos" variant="success" />
 
-## Campos [#fields]
+## Campos
 
 | Nome | Tipo | Padrão | Descrição |
 |------|------|---------|-------------|
-| `useSeparateAudioSources` | `bool` | `false` | Com a opção desativada, o componente lê os dois canais de `sourceAudio`. Com a opção ativada, lê o canal 0 de cada fonte, `sourceAudioL` e `sourceAudioR`. |
-| `sourceAudio` | `AudioSource` | | Fonte que o componente lê quando `useSeparateAudioSources` está desativado. |
-| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Fontes dos canais esquerdo e direito, respectivamente, quando `useSeparateAudioSources` está ativado. |
-| `audioDataType` | `AudioDataType` | `OutputData` | Para `OutputData` (0), o componente chama `GetOutputData`. Para `SpectrumData` (1), chama `GetSpectrumData` com uma janela retangular na FFT. |
-| `processingMaterial` | `Material` | | Material no qual o componente grava os valores. |
+| `useSeparateAudioSources` | `bool` | `false` | Desativado, lê os dois canais de `sourceAudio`. Ativado, lê o canal 0 de `sourceAudioL` e de `sourceAudioR`. |
+| `sourceAudio` | `AudioSource` | | Fonte usada quando `useSeparateAudioSources` está desativado. |
+| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Fontes esquerda e direita usadas quando `useSeparateAudioSources` está ativado. |
+| `audioDataType` | `AudioDataType` | `OutputData` | `OutputData` (0) usa `GetOutputData`. `SpectrumData` (1) usa `GetSpectrumData` com uma janela retangular na FFT. |
+| `processingMaterial` | `Material` | | Material que recebe os valores. |
 | `fragmentSize` | `int` | `1024` | Número de valores de ponto flutuante em cada array enviado ao shader. |
-| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Nomes dos arrays que recebem as amostras do canal esquerdo. |
-| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Nomes dos arrays que recebem as amostras do canal direito. |
-| `volumeParameterName` | `string` | `_volume` | Nome do parâmetro que recebe o volume da fonte. |
-| `distanceParameterName` | `string` | `_distance` | Nome do parâmetro que recebe a distância entre o pivô de rotação do jogador local e a fonte. |
-| `pitchParameterName` | `string` | `_pitch` | Nome do parâmetro que recebe o tom da fonte. |
-| `dopplerParameterName` | `string` | `_doppler` | Nome do parâmetro que recebe a intensidade do efeito Doppler da fonte. |
-| `spatialParameterName` | `string` | `_spatial` | Nome do parâmetro que recebe a proporção entre áudio 2D e 3D da fonte. |
+| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Nomes dos arrays do canal esquerdo. |
+| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Nomes dos arrays do canal direito. |
+| `volumeParameterName` | `string` | `_volume` | Volume da fonte. |
+| `distanceParameterName` | `string` | `_distance` | Distância entre o jogador local e a fonte. |
+| `pitchParameterName` | `string` | `_pitch` | Tom da fonte. |
+| `dopplerParameterName` | `string` | `_doppler` | Intensidade do efeito Doppler da fonte. |
+| `spatialParameterName` | `string` | `_spatial` | Proporção entre áudio 2D e 3D da fonte. |
 
-Nos nomes padrão do canal esquerdo do CCK, a letra l é minúscula (`_leftSamples1`). Embora a classe do jogo use `_LeftSamples1` como padrão, o valor carregado é o que o CCK serializou. Se o nome de um parâmetro ficar em branco, o componente não grava o valor correspondente.
+Os nomes padrão começam com letra minúscula (`_leftSamples1`, `_rightSamples1`). O componente ignora os parâmetros cujos nomes ficarem em branco.
 
-## Comportamento [#behaviour]
+## Comportamento
 
-A cada quadro, o jogo coleta 4096 amostras por canal e as distribui, na ordem em que foram coletadas, em quatro arrays de `fragmentSize` valores de ponto flutuante (`L1`..`L4`, `R1`..`R4`). O produto `fragmentSize * 4` deve ficar em até 4096. Com o valor padrão de `1024`, os quatro arrays usam o buffer inteiro.
+A cada quadro, o jogo coleta 4096 amostras por canal e as divide em quatro arrays consecutivos de `fragmentSize` valores de ponto flutuante (`L1`..`L4`, `R1`..`R4`). Mantenha `fragmentSize` em `1024` ou menos. Com um valor maior, a cópia ultrapassa o limite de 4096 amostras, o jogo registra uma exceção no log a cada quadro e os últimos arrays, inclusive todos os do canal direito, deixam de receber dados. Acima de 4096, nenhum array recebe dados. Com um valor menor, o jogo usa apenas as primeiras `fragmentSize * 4` amostras de cada canal.
 
-Quando há duas fontes separadas, os parâmetros escalares recebem a média dos valores das duas fontes, e a distância é medida até o ponto médio entre elas. O componente só atualiza os dados quando todas as fontes obrigatórias estão atribuídas.
+Com fontes separadas, os parâmetros escalares recebem a média dos valores das duas fontes, e a distância é medida até o ponto médio entre elas. O componente não atualiza nenhum dado enquanto faltar uma fonte obrigatória.
 
-## Tópicos relacionados [#related]
+No shader, declare cada array como um uniform com o comprimento configurado, por exemplo, `float _leftSamples1[1024];` para o tamanho padrão. O cliente de cada jogador calcula os valores a partir de sua própria cópia do áudio.
+
+## Tópicos relacionados
 
 Consulte [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) e [CVR Video Player](cvr-video-player).
-
-## Código-fonte [#source]
-
-`ABI.CCK.Components.CVRAudioMaterialParser` em `Assembly-CSharp.dll`.

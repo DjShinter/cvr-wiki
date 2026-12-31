@@ -1,130 +1,151 @@
 ---
 title: "Narzędzia do testowania i pomiaru wydajności"
-description: "Narzędzia gry do testowania i optymalizacji zawartości: Shader Performance Viewer, ostrzeżenia o braku SPI, MockHMD, gizma, lokalne testy, propy offline i opcje uruchamiania."
+description: "Narzędzia gry do testowania i optymalizacji zawartości: Shader Performance Viewer, tryb awaryjny dla zawartości bez SPI, MockHMD, gizma w grze, logi, lokalna zawartość testowa, podgląd modelu Lookalike, propy offline i przydatne opcje uruchamiania."
 tags: [cck, testing, performance, debugging, shaders]
 source: "ABI_RC.Systems.ShaderPerformanceViewer.ShaderPerformanceViewer (Assembly-CSharp.dll)"
-sourceHash: "08a196c60258"
+sourceHash: "6a4b05ab0bc3"
 ---
 
-ChilloutVR udostępnia narzędzia do sprawdzania zawartości bezpośrednio w grze, niezależnie od testów w edytorze Unity. Warto ich użyć do oceny renderowania i interakcji oraz sprawdzenia, co podczas testu widzą inni gracze.
+ChilloutVR udostępnia kilka narzędzi, które pozwalają sprawdzić zawartość bezpośrednio w grze, poza edytorem Unity. Dokumentacja opisuje dostęp do narzędzi i wyświetlane przez nie informacje, wpisy w logach wyjaśniające, co dzieje się z zawartością, oraz to, co podczas testów widzą inni gracze.
 
-Większość narzędzi renderowania znajduje się w Quick Menu, na karcie Toolbox, w kategorii Developer Tools. Są tam Toggle MockHMD, Force Multi-Pass i strona Shader Performance Viewer.
+Większość narzędzi do badania renderowania znajduje się w szybkim menu (Quick Menu), na karcie Toolbox w kategorii Developer Tools. Są to Toggle MockHMD, Force Multi-Pass oraz strona Shader Performance Viewer.
 
 ## Shader Performance Viewer [#shader-performance-viewer]
 
-Shader Performance Viewer nakłada na widok mapę cieplną obciążenia shaderów, zarówno w trybie Desktop, jak i w VR. Otwórz Quick Menu, przejdź do Toolbox, wybierz Developer Tools i otwórz stronę Shader Performance Viewer. Narzędzie włącza i wyłącza duży przełącznik u góry.
+Shader Performance Viewer pokazuje koszt wykonania shaderów na mapie cieplnej nałożonej bezpośrednio na obraz gry, zarówno w trybie desktopowym, jak i w VR. Otwórz Quick Menu, przejdź do Toolbox, wybierz Developer Tools i otwórz stronę Shader Performance Viewer. Duży przełącznik u góry włącza i wyłącza narzędzie.
 
-Włączenie lub wyłączenie narzędzia przeładowuje bieżący świat, a po każdym użyciu przełącznik pozostaje zablokowany przez 5 sekund. Przy pierwszym włączeniu w sesji gra przygotowuje wszystkie shadery przed wczytaniem świata, więc pierwsze przeładowanie może potrwać wyraźnie dłużej. Czas przygotowania podaje wiersz w dzienniku zaczynający się od `Shader warmup completed in`.
+Włączenie lub wyłączenie narzędzia powoduje ponowne wczytanie bieżącego świata, a po każdym naciśnięciu przełącznik blokuje się na 5 sekund. Przy pierwszym włączeniu w danej sesji gra przygotowuje wszystkie shadery przed wczytaniem świata, więc pierwsze ponowne wczytanie może potrwać znacznie dłużej. Czas przygotowania shaderów podaje wpis w logu rozpoczynający się od `Shader warmup completed in`.
 
-Narzędzie ma cztery widoki, z których tylko jeden jest aktywny w danym momencie. Przycisk aktywnego widoku jest wyszarzony. Domyślnie działa Instructions.
+Narzędzie udostępnia cztery widoki. Tylko jeden może być aktywny w danej chwili, a jego przycisk jest wyszarzony. Domyślnie aktywny jest widok Instructions.
 
-| Widok | Wartość pokazywana w każdym pikselu | Domyślny zakres mapy cieplnej |
+| Widok | Znaczenie wartości każdego piksela | Domyślny zakres mapy cieplnej |
 | --- | --- | --- |
-| Instruction Visualizer | Łączna liczba instrukcji shaderów wykonanych dla piksela, zsumowana ze wszystkich operacji rysowania obejmujących ten piksel. | 8192 |
-| Texture Fetch Visualizer | Liczba próbek tekstur pobranych przez shadery dla piksela. | 256 |
+| Instruction Visualizer | Suma instrukcji shaderów wykonanych dla danego piksela we wszystkich operacjach rysowania, które go objęły. | 8192 |
+| Texture Fetch Visualizer | Liczba operacji próbkowania tekstur wykonanych przez shadery dla danego piksela. | 256 |
 | Overdraw Visualizer | Liczba zapisów do piksela. | 128 |
-| Surface Instruction Visualizer | Liczba instrukcji ostatniej operacji zapisującej piksel. Pokazuje koszt shadera widocznej powierzchni bez sumowania kosztu tego, co znajduje się za nią. | 2048 |
+| Surface Instruction Visualizer | Liczba instrukcji wykonanych tylko przy ostatniej operacji rysowania zapisującej dany piksel. Pokazuje koszt shadera na widocznej powierzchni bez sumowania kosztów wszystkich powierzchni za nią. | 2048 |
 
-Suwak Heatmap Range ustala wartość odpowiadającą górnej granicy mapy cieplnej. Zakres zmienia się wykładniczo według `2^(16 × slider)`, od 16 przy najniższym ustawieniu do 65536 przy najwyższym. Bieżącą wartość pokazuje tekst nad suwakiem. Wartości powyżej zakresu mają kolor cyjanowy. Wybór widoku przywraca domyślne ustawienie suwaka podane w tabeli.
+Suwak Heatmap Range określa wartość odpowiadającą górnej granicy mapy cieplnej. Zakres zmienia się wykładniczo według wzoru `2^(16 × slider)`, od 16 w najniższym położeniu suwaka do 65536 w najwyższym. Nad suwakiem widnieje bieżąca wartość. Wszystkie wartości powyżej zakresu są rysowane w kolorze cyjanowym. Wybór widoku przywraca jego domyślne ustawienie zakresu podane w tabeli.
 
-Do oceny kosztu renderowania użyj widoków w następującej kolejności.
+Przykładowy przebieg pomiaru:
 
 1. Wczytaj avatar lub świat i ustaw się w miejscu, z którego zwykle ogląda się badaną zawartość.
 2. Włącz narzędzie i poczekaj na ponowne wczytanie świata.
-3. Zacznij od widoku Surface Instruction, aby znaleźć najkosztowniejszy materiał, a następnie przełącz na Instructions, aby sprawdzić łączny koszt nakładających się efektów przezroczystych.
-4. Sprawdź widok Overdraw dla cząsteczek, płaszczyzn włosów, warstw futra i nałożonych płaszczyzn przezroczystych. To częste przyczyny wielokrotnego zapisu pikseli.
-5. Wyłącz narzędzie po zakończeniu pomiarów. Gra ponownie wczyta świat.
+3. Zacznij od widoku Surface Instruction, aby wskazać materiał o największym koszcie renderowania, po czym przełącz na Instructions i oceń łączny koszt nakładających się efektów przezroczystych.
+4. Sprawdź widok Overdraw w przypadku cząstek, płaszczyzn tworzących włosy, warstw futra i nakładających się przezroczystych płaszczyzn, ponieważ często powodują wielokrotny zapis tego samego piksela.
+5. Po zakończeniu pomiaru wyłącz narzędzie. Gra ponownie wczyta świat.
 
 ## Zawartość bez obsługi Single Pass Instanced [#content-without-single-pass-instanced-support]
 
-Gra renderuje VR w trybie stereo Single Pass Instanced (SPI). Starsza zawartość zbudowana przed przejściem na ten tryb może wyświetlać się w VR nieprawidłowo, na przykład tylko w jednym oku. API zapisuje wersję zgodności dla każdej publikacji (`NotSpi`, `ShouldBeSpi` lub `Unity2022` w `ABI_RC.Core.Networking.API.Responses.CompatibilityVersions`). Gra ostrzega o zawartości z flagą `NotSpi` i stosuje odpowiednie obejście. Ostrzeżenie wynika z metadanych publikacji, bez sprawdzania poszczególnych shaderów.
+Gra korzysta w VR z renderowania stereo w trybie Single Pass Instanced (SPI). Starsza zawartość zbudowana przed wprowadzeniem tego trybu może wyświetlać się w VR nieprawidłowo, na przykład tylko w jednym oku. API nadal może oznaczyć przesłaną zawartość jako pozbawioną obsługi SPI, ale gra nie ostrzega już o takiej zawartości ani nie podmienia jej shaderów. Według informacji o wydaniu 2026.6.0 serwery ChilloutVR wprowadzają teraz poprawki, dzięki którym zawartość renderuje się w SPI (patrz [Filtrowanie zawartości](/cck/content-filtering#shaders-without-single-pass-instanced-support)). Flaga pochodzi z przesłanego pakietu. Gra nie sprawdza poszczególnych shaderów.
 
 | Miejsce | Działanie |
 | --- | --- |
-| Strony szczegółów avatara i propa | Strona otrzymuje flagę `NotSpi`, więc menu może ostrzec gracza przed zmianą avatara lub przywołaniem propa. |
-| Szczegóły świata | Dane świata zawierają tę samą flagę. |
-| Przejście do VR w świecie `NotSpi` | Okno „NonSpi World Detected” ostrzega, że gra użyje wolniejszego renderowania wieloprzebiegowego i nie podmieni shaderów avatarów i propów w tym świecie. |
-| Świat `NotSpi` w VR | Gra korzysta z awaryjnego trybu ręcznego renderowania wieloprzebiegowego. |
-| Avatary i propy `NotSpi` w świecie SPI w VR | Gra podmienia ich shadery na możliwie zbliżone odpowiedniki. Dziennik oznacza to wpisem filtra zasobów `AF0010`, opisanym na stronie [Dzienniki gry](/logs/). |
-| Desktop | Gra nie stosuje poprawek zgodności. |
+| Świat bez SPI w VR | Gra korzysta z awaryjnego ręcznego trybu wieloprzebiegowego. Przełączenie na VR w takim świecie nie wymaga już potwierdzenia. |
+| Tryb desktopowy | Gra nie stosuje żadnych poprawek zgodności. |
 
-Materiały podmieniane w animacji przechodzą przez ten sam filtr shaderów co materiały przypisane obiektowi na początku, więc gra podmienia także ich shadery.
-
-Force Multi-Pass w Developer Tools wymusza ręczne renderowanie wieloprzebiegowe w każdym świecie, tak jak w świecie `NotSpi`. Działa tylko w VR, podwaja pracę renderowania i wymaga potwierdzenia przy pierwszym włączeniu. Użyj tej opcji, aby porównać wygląd zawartości z trybem awaryjnym i bez niego.
+Przełącznik Force Multi-Pass w Developer Tools wymusza awaryjny ręczny tryb wieloprzebiegowy w każdym świecie, tak jak w świecie bez SPI. Działa wyłącznie w VR, dwukrotnie zwiększa nakład pracy przy renderowaniu, a jego pierwsze włączenie wymaga potwierdzenia. Użyj go do porównania wyglądu zawartości z włączonym i wyłączonym trybem awaryjnym.
 
 ## MockHMD [#mockhmd]
 
-MockHMD symuluje renderowanie stereo VR w trybie Desktop, osobno dla lewego i prawego oka. Pozwala sprawdzić zgodność shaderów ze stereo bez zakładania gogli. Kliknij Toggle MockHMD w Developer Tools. Gra poprosi o potwierdzenie, a w VR poprosi ponownie, ponieważ zmiana kończy sesję VR. Kliknij ten sam przełącznik jeszcze raz, aby wrócić do zwykłego trybu Desktop.
+MockHMD symuluje w trybie desktopowym renderowanie stereo VR dla lewego i prawego oka. Pozwala sprawdzać poprawność działania shaderów w stereo bez zakładania gogli. Naciśnij Toggle MockHMD w kategorii Developer Tools. Gra poprosi o potwierdzenie, a jeśli działa w VR, poprosi o nie ponownie, ponieważ zmiana spowoduje wyjście z VR. Naciśnij ten sam przycisk jeszcze raz, aby powrócić do zwykłego trybu desktopowego.
 
-Przy aktywnym MockHMD gra nadal stosuje sterowanie i menu z trybu Desktop. Poprawki zgodności stereo z poprzedniej sekcji nie działają, dzięki czemu narzędzie pokazuje rzeczywisty wygląd shaderów w stereo. Z tego samego powodu starsza zawartość innych twórców może wyświetlać się nieprawidłowo.
+W trybie MockHMD gra nadal traktuje gracza jak użytkownika trybu desktopowego i stosuje właściwe dla niego sterowanie oraz menu. Nie stosuje poprawek zgodności z SPI opisanych w poprzedniej sekcji. Narzędzie celowo pokazuje shadery zawartości dokładnie tak, jak renderują się w stereo, dlatego starsza zawartość innych twórców może w tym trybie wyświetlać się nieprawidłowo.
 
-Gra może uruchomić się bezpośrednio w trybie MockHMD za pomocą opcji `--xrloader=mockhmd`. Skrypty WASM rozpoznają takie renderowanie kamery przez `CVRCameraRenderingMode.MockHMD`. Szczegóły opisuje strona [CVR Camera](/wasm/api/cvr-camera).
+Grę można uruchomić od razu w trybie MockHMD za pomocą opcji uruchamiania `--xrloader=mockhmd`. Typ `CVRCameraRenderingMode` z wartością `MockHMD`, który CCK udostępnia w Unity, nie jest częścią API dostępnego podczas budowania skryptów WASM, więc budowanie skryptu korzystającego z tego typu kończy się błędem (patrz [CVR Camera](/wasm/api/cvr-camera)).
 
 ## Gizma w grze [#runtime-gizmos]
 
-Gizma rysują w uruchomionej grze kształt i stan wybranych komponentów CCK, w tym stref wyzwalaczy, wskaźników, obszarów chwytania, zasięgów obiektów interaktywnych, obiektów nadrzędnych ruchu, oddziaływań fizycznych i promieni obrażeń. Domyślnie są wyłączone. Włącz je w ustawieniach Experimental, gdzie każdy typ ma także osobny przełącznik.
+Gizma wyświetlane podczas działania gry pokazują kształt i stan różnych komponentów CCK, między innymi obszary wyzwalaczy, kształty wskaźników, obszary chwytania obiektów, zasięgi obiektów interaktywnych, obiekty nadrzędne ruchu, komponenty oddziaływania fizycznego i promienie obrażeń. Domyślnie są wyłączone. Włącz je w Settings, na karcie Experimental w sekcji Runtime Gizmos, gdzie każdy typ gizma ma również osobny przełącznik.
 
 | Ustawienie | Wartość domyślna | Działanie |
 | --- | --- | --- |
-| Gizmos enabled (`ExperimentalGizmosEnabled`) | wyłączone | Główny przełącznik. Po wyłączeniu gra nie rysuje żadnych gizm. |
-| Always on top (`ExperimentalGizmosAlwaysOnTop`) | wyłączone | Gra rysuje gizma nad geometrią, która w przeciwnym razie by je zasłaniała. |
-| Show text (`ExperimentalGizmosShowText`) | włączone | Gra pokazuje etykiety tekstowe dodawane przez niektóre gizma. |
-| Show Own Gizmos (`ExperimentalGizmosDrawLocalAvatar`) | włączone | Gra rysuje gizma obiektów lokalnego avatara. Wyłącz tę opcję, jeśli jego wyzwalacze i wskaźniki utrudniają obserwację innych elementów. |
+| Enable Gizmos | wyłączone | Główny przełącznik. Po jego wyłączeniu gra nie rysuje żadnych gizm. |
+| Render on Top | wyłączone | Rysuje gizma przed geometrią, dzięki czemu geometria ich nie zasłania. |
+| Show Text | włączone | Wyświetla etykiety tekstowe niektórych gizm, na przykład tagi wskaźników i wyzwalaczy. |
+| Show Own Gizmos | włączone | Rysuje gizma obiektów lokalnego avatara. Wyłącz tę opcję, gdy wyzwalacze i wskaźniki lokalnego avatara zasłaniają obserwowane elementy. |
 
-Wszystkie przełączniki poszczególnych typów są domyślnie włączone.
+Przełączniki poszczególnych typów są domyślnie włączone.
 
 | Ustawienie typu gizma | Zakres |
 | --- | --- |
-| `ExperimentalGizmosShowPhysicsInfluencer` | [Physics Influencer](/cck/components/physics-influencer) |
-| `ExperimentalGizmosShowPointer` | Wskaźniki (wszystkie nadajniki kontaktu, zobacz [CVR Pointer](/cck/components/cvr-pointer)) |
-| `ExperimentalGizmosShowAdvancedAvatarTrigger` | Wyzwalacze avatara ([CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger)) |
-| `ExperimentalGizmosShowSpawnableTrigger` | Wyzwalacze propa ([CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger)) |
-| `ExperimentalGizmosShowInteractable` | [CVR Interactable](/cck/components/cvr-interactable) |
-| `ExperimentalGizmosShowMovementParent` | [CVR Movement Parent](/cck/components/cvr-movement-parent) |
-| `ExperimentalGizmosShowPickupObject` | [CVR Pickup Object](/cck/components/cvr-pickup-object) |
-| `ExperimentalGizmosShowForceApplicator` | [Force Applicator](/cck/components/force-applicator) |
-| `ExperimentalGizmosShowDamageRaycaster` | [CVR Damage Raycaster](/cck/components/cvr-damage-raycaster) i wartości obrażeń na [Object Health](/cck/components/object-health) |
-| `ExperimentalGizmosShowLeg` | [CVR Leg](/cck/components/cvr-leg) |
-| `ExperimentalGizmosShowWheels` | [CVR Wheel Controller](/cck/components/cvr-wheel-controller) i [CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller) |
-| `ExperimentalGizmosShowLUA` | Skrypty Lua rysujące własne gizma. Zobacz [DebugAPI](/lua/api/debug-api). |
+| Physics Influencer | [Physics Influencer](/cck/components/physics-influencer) |
+| Pointer | Wszystkie wskaźniki, również te, które gra dodaje graczom (patrz [CVR Pointer](/cck/components/cvr-pointer)) |
+| Advanced Avatar Trigger | Wyzwalacze należące do avatara ([CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger)) |
+| Spawnable Trigger | Wyzwalacze należące do propa ([CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger)) |
+| Interactable | [CVR Interactable](/cck/components/cvr-interactable) |
+| Movement Parent | [CVR Movement Parent](/cck/components/cvr-movement-parent) |
+| Pickup Object | [CVR Pickup Object](/cck/components/cvr-pickup-object) |
+| Force Applicator | [Force Applicator](/cck/components/force-applicator) |
+| Damage Raycaster | [CVR Damage Raycaster](/cck/components/cvr-damage-raycaster) oraz liczby określające obrażenia na [Object Health](/cck/components/object-health) |
+| Leg | [CVR Leg](/cck/components/cvr-leg) |
+| Wheels | [CVR Wheel Controller](/cck/components/cvr-wheel-controller) i [CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller) |
+| LUA Scripts | Skrypty Lua rysujące własne gizma, patrz [DebugAPI](/lua/api/debug-api) |
 
-System kontaktów rysuje gizma wskaźników i wyzwalaczy tylko dla kontaktów do 15 metrów od kamery lokalnego gracza. Gizma wyzwalaczy są widoczne na avatarach i propach.
+Gra rysuje gizma wskaźników i wyzwalaczy tylko w promieniu 15 metrów od kamery lokalnego gracza. Gizma wyzwalaczy są dostępne na avatarach i propach, ale nie dla wyzwalaczy należących do świata.
 
-Show Own Gizmos działa według warstwy. Po wyłączeniu gra pomija gizma na warstwie 8, na której znajduje się lokalny avatar.
+Ustawienie „Show Own Gizmos” działa na podstawie warstwy. Po wyłączeniu gra pomija gizma rysowane na warstwie lokalnego gracza (warstwa 8, na której znajduje się jego avatar).
 
-### Ukrywanie gizma jednego obiektu [#hiding-one-objects-gizmo]
+### Ukrywanie gizma pojedynczego obiektu [#hiding-one-objects-gizmo]
 
-Umieść `[NoGizmo]` w dowolnym miejscu nazwy obiektu GameObject, aby ukryć w grze gizma jego komponentów. Gra sprawdza nazwę raz przy pierwszym włączeniu komponentu i uwzględnia wielkość liter, więc późniejsza zmiana nazwy w grze nie wpływa na wynik. Reguła dotyczy komponentów samodzielnie rejestrujących gizma, takich jak obiekty interaktywne, obiekty do chwytania, obiekty nadrzędne ruchu, komponenty oddziaływania fizycznego, aplikatory siły, promienie obrażeń, nogi, koła i zachowania Lua. Gizma wskaźników i wyzwalaczy rysuje system kontaktów, który nie sprawdza nazwy obiektu.
+Dodaj `[NoGizmo]` w dowolnym miejscu nazwy obiektu GameObject, aby gra nie rysowała gizm komponentów na tym obiekcie. Gra rozróżnia wielkość liter i sprawdza nazwę tylko raz, przy pierwszym włączeniu komponentu, więc późniejsza zmiana nazwy podczas działania gry niczego nie zmienia. Dotyczy to obiektów interaktywnych, obiektów do chwytania, obiektów nadrzędnych ruchu, komponentów oddziaływania fizycznego, aplikatorów siły, promieni obrażeń, nóg, kół i komponentów skryptów Lua. Gizma wskaźników i wyzwalaczy nie uwzględniają nazwy obiektu, więc `[NoGizmo]` ich nie ukrywa.
+
+## Logi wyjaśniające brak zawartości [#logs-that-explain-missing-content]
+
+Dwa dodatkowe przełączniki na karcie Experimental umożliwiają zapisywanie dodatkowych wpisów w `Player.log` (lokalizację pliku podaje strona [Logi gry](/logs/)). Oba generują wiele wpisów w aktywnej instancji, więc wyłącz je po zakończeniu testów.
+
+| Ustawienie | Zapisywane informacje |
+| --- | --- |
+| Content Filter, Enable Verbose Logging | Każdy komponent usunięty przez grę z avatara, propa lub świata oraz każde wyłączone wywołanie zdarzenia Unity wraz z przyczyną, a także czas sprawdzania przy każdym wczytaniu zawartości. Wykaz wpisów znajduje się w sekcji [Sprawdzanie usuniętych komponentów](/cck/allowed-components#finding-out-what-was-removed). |
+| Synced Objects, Enable Verbose Logging | Wpisy zaczynające się od `[sync]` dotyczące synchronizowanych propów i obiektów świata: ich właścicieli i graczy przejmujących własność, pominiętych aktualizacji (`missed 1 relay(s), asking for a resync`) oraz niezgodności synchronizowanej wartości z parametrem komponentu Animator, którą sygnalizuje wpis zakończony tekstem „so something is writing the parameter without going through the spawnable”. |
+
+Pozostałe wpisy gra zapisuje niezależnie od ustawień. Wyszukaj je, gdy avatar lub jego model Lookalike się nie wyświetla.
+
+| Wpis w logu | Znaczenie |
+| --- | --- |
+| `Blocked download for <asset id> - <reasons>` | Filtry lokalnego gracza zablokowały pobranie avatara. Przyczyny mają nazwy takie jak `Visibility`, `Explicit`, `MaxDownloadSize` lub `MaxDecompressedSize`. |
+| `Avatar announced for <name>: reason ..., avatar <id>, number <n>` | Serwer powiadomił o avatarze gracza. Jeśli przetwarzanie na serwerze zakończyło się niepowodzeniem, wpis kończy się tekstem `, failed job <id>`. |
+| `Lookalike for avatar <id> could not be read: <reason>` | Nie udało się odczytać pobranego pliku Lookalike (błąd pobierania skutkuje natomiast wpisem `Unable to finish download job for lookalike/<id>`). Jeśli nastąpi to przy pierwszej próbie wczytania, lokalny klient pokazuje postać zastępczą danego gracza. |
+| `Lookalike for avatar <id> could not be created: <reason>` | Plik Lookalike został odczytany, ale nie udało się przygotować jednego z poziomów szczegółowości. Obowiązuje ta sama zasada. |
+| `Lookalike <key> cannot be worn: its file could not be loaded` (lub `its rig could not be built`) | Operacja Wear Lookalike nie powiodła się. |
+
+Przyczyny wymienia strona [Lookalikes](/avatars/lookalikes#log-lines), a sekcja [Przetwarzanie na serwerze](/cck/content-filtering#server-processing) podaje wpisy dotyczące przesłanej zawartości, której przetwarzanie zakończyło się niepowodzeniem.
 
 ## Testowanie lokalnych buildów [#testing-local-builds]
 
-Przycisk Build & Test w CCK buduje zawartość i przekazuje pakiet uruchomionej grze przez odnośnik `chilloutvr://test/...`. Pozwala testować avatary, światy i propy bez publikacji. HUD pokazuje odpowiednio „Loading local test avatar”, „Loading local test prop” lub „Loading local test world”.
+Przycisk Build & Test w CCK buduje zawartość i przekazuje jej pakiet uruchomionej grze przez odnośnik `chilloutvr://test/...`, co pozwala przeprowadzić test bez przesyłania zawartości. Funkcja działa w przypadku avatarów i światów, a HUD pokazuje „Loading local test avatar” lub „Loading local test world”. W bieżącym buildzie gry testowanie propów w ten sposób nie działa. HUD pokazuje „Loading local test prop”, ale prop się nie pojawia i inni gracze niczego nie otrzymują. Prześlij więc propa i przywołaj go w grze (działa to również offline, patrz [Przywoływanie propów offline](#spawning-props-offline)).
 
-Przed wczytaniem lokalnego świata testowego gra rozłącza gracza z bieżącą instancją. W lokalnej instancji testowej nie ma innych graczy, a strona szczegółów wyświetla jedynie informację o braku danych.
+Przed wczytaniem lokalnego świata testowego gra rozłącza gracza z bieżącą instancją. Gracz pozostaje sam w lokalnej instancji testowej, a strona szczegółów instancji informuje jedynie o braku dostępnych danych.
 
 ### Lokalne avatary testowe u innych graczy [#local-test-avatars-and-other-players]
 
-Gdy gracz wczyta lokalny avatar testowy w instancji online, gra zgłasza serwerowi zmianę w trybie lokalnego testu i nie wysyła pakietu. Inni gracze nie pobierają buildu testowego. Ich klienci pokazują avatar zastępczy używany dla zawartości, której gra nie może wczytać, z napisem „Content Incompatible”.
+Jeśli gracz wczyta lokalny avatar testowy w instancji online, gra powiadamia serwer o zmianie avatara w ramach lokalnego testu zamiast wysyłać pakiet. Pozostali gracze nigdy nie pobierają buildu testowego. Ich klienci pokazują w miejscu tego gracza postać zastępczą w kolorach ustawionych przez tego gracza (model Lookalike tylko wtedy, gdy serwer go przekaże), z oznaczeniem stanu Incompatible pod plakietką z nazwą gracza.
 
-Gdy gracz korzysta z lokalnego avatara testowego, gra nie wysyła jego Advanced Avatar Settings, więc pozostali gracze nie otrzymują wartości parametrów. Zmiany avatarów mają ograniczoną częstotliwość. Jeśli budowanie i testowanie następują zbyt szybko po sobie, HUD pokazuje „Switching avatar too fast” i „Others still see your previous avatar”.
+Gdy gracz korzysta z lokalnego avatara testowego, gra nie wysyła jego ustawień Advanced Avatar Settings (AAS), dlatego inni gracze nie otrzymują wartości parametrów. Częstotliwość zmian avatara jest ograniczona. Jeśli kolejne próby budowania i testowania następują zbyt szybko, HUD pokazuje komunikaty „Switching avatar too fast” i „Others still see your previous avatar”.
 
-Ponowne wczytanie aktywnego lokalnego avatara testowego korzysta z tego samego pliku na dysku. Gra nie pobiera ostatniego opublikowanego avatara. Jeśli pliku już nie ma, ponieważ CCK usunął poprzedni pakiet testowy przy tworzeniu nowego, gra nie wczytuje niczego i zapisuje to w dzienniku.
+Ponowne wczytanie avatara w trakcie korzystania z lokalnego avatara testowego powoduje odczyt tego samego pliku z dysku zamiast pobrania ostatnio przesłanego avatara. Jeśli plik przestał istnieć (CCK usuwa poprzedni pakiet testowy przy tworzeniu nowego), gra nie wczytuje avatara ponownie i zamieszcza stosowny wpis w logu. Gra rozróżnia lokalne pakiety testowe według nazwy pliku, rozmiaru i czasu ostatniego zapisu, więc pakiet z ponownego budowania o tym samym rozmiarze również wczytuje się jako nowy pakiet.
+
+### Podgląd modelu Lookalike [#previewing-your-lookalike]
+
+Przycisk Wear Lookalike w panelu Lookalike na stronie szczegółów jednego z przesłanych przez gracza avatarów pozwala założyć model Lookalike tego avatara u lokalnego klienta (patrz [Lookalikes](/avatars/lookalikes#wearing-your-lookalike)). U innych graczy jest to traktowane jak lokalny test. Widzą postać zastępczą ze stanem Incompatible, a gra nie wysyła żadnych ustawień avatara. Przycisk Reload Avatar kończy podgląd, wczytując poprzednio używany avatar. Zmiana avatara również kończy podgląd.
 
 ## Przywoływanie propów offline [#spawning-props-offline]
 
-Opublikowane propy można przywoływać bez połączenia z instancją, na przykład w lokalnym świecie testowym. Gra pobiera szczegóły propa z API i tworzy go tylko lokalnie. Nie synchronizuje go, a logika zastrzeżona dla właściciela działa u gracza, który przywołał propa.
+Przesłane przez gracza propy można przywoływać bez połączenia z instancją, na przykład w lokalnym świecie testowym. Podczas przywoływania propa bez połączenia gra pobiera jego szczegóły z API i tworzy go wyłącznie lokalnie. Niczego nie synchronizuje, a gracz jest traktowany jako osoba, która przywołała propa, więc działają u niego operacje dostępne tylko dla właściciela.
 
-Nadal obowiązują zwykłe kontrole. Świat musi dopuszczać propy i nie może ich ukrywać dla danego gracza, a filtr zawartości tego gracza musi je dopuszczać. Limit propów na gracza obejmuje również propy offline.
+Jeśli serwery ChilloutVR nadal przetwarzają propa, HUD wyświetla komunikat Prop is being processed. Prop pojawi się po zakończeniu przetwarzania, o ile gracz nadal znajduje się w tym samym świecie. Jeśli przetwarzanie zakończyło się niepowodzeniem lub zostało wstrzymane, HUD wyświetla Cannot spawn prop wraz z przyczyną (patrz [Przetwarzanie na serwerze](/cck/content-filtering#server-processing)).
 
-Gra usuwa propy offline w chwili połączenia z instancją, a propy przywołane w instancji w chwili rozłączenia.
+Nadal obowiązują standardowe warunki przywoływania. Świat musi zezwalać na propy, filtr zawartości gracza musi je dopuszczać, świat nie może ich ukrywać przed graczem, a limit liczby propów na gracza obejmuje także propy offline.
+
+Propy offline i propy przywołane w instancji nigdy nie występują razem. Gra niszczy propy przywołane offline natychmiast po połączeniu z instancją, a propy przywołane w instancji w chwili rozłączenia.
 
 ## Opcje uruchamiania do testów [#launch-options-for-testing]
 
-Dodaj opcje uruchamiania w oknie Properties gry w Steam. Opcje wideo i VR wymienia strona [ChilloutVR w systemie Linux](/linux).
+Wpisz opcje uruchamiania w oknie Właściwości gry w Steam. Opcje dotyczące obrazu i VR wymienia strona [ChilloutVR na Linuksie](/linux).
 
 | Opcja uruchamiania | Działanie |
 | --- | --- |
 | `--xrloader=mockhmd` | Uruchamia grę w trybie MockHMD. |
-| `--safe-mode` | Wczytuje domyślny avatar i domyślny świat startowy oraz wyłącza ustawienie serwera OSC. Użyj, jeśli własny avatar lub świat startowy powoduje awarię gry. Aby wczytać domyślny avatar i świat bez opcji uruchamiania, przytrzymaj Left Ctrl, Left Shift i S, gdy gra po zalogowaniu przechodzi do świata. |
-| `--profile=<name>` | Przechowuje dane logowania w osobnym pliku danego profilu, co umożliwia zachowanie sesji konta testowego obok konta głównego. Gra usuwa znaki niedozwolone w nazwach plików. |
-| `--videoplayer-debug` | Włącza szczegółowe logowanie zaplecza wideo VLC. Przydaje się, gdy odtwarzacz w świecie działa nieprawidłowo. |
+| `--safe-mode` | Wczytuje domyślny avatar i domyślny świat startowy w miejsce avatara i świata wybranych przez gracza oraz wyłącza ustawienie serwera OSC. Użyj tej opcji, gdy avatar lub świat startowy powoduje awarię gry. Aby wczytać domyślny avatar i świat bez tej opcji uruchamiania, przytrzymaj Left Ctrl, Left Shift i S podczas przechodzenia gry do świata po zalogowaniu. |
+| `--profile=<name>` | Przechowuje zapisane dane logowania w osobnym pliku dla podanej nazwy profilu, co pozwala zachować zalogowane konto testowe obok konta głównego. Gra usuwa znaki niedozwolone w nazwach plików. |
+| `--videoplayer-debug` | Włącza szczegółowe logowanie w module wideo VLC. Przydaje się, gdy odtwarzacz wideo w świecie działa nieprawidłowo. |

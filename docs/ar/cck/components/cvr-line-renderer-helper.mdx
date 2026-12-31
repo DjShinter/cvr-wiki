@@ -1,32 +1,28 @@
 ---
 title: "CVR Line Renderer Helper"
-description: "يحدّث مواضع رؤوس الخط في مكوّن LineRenderer عند كل استدعاء للدالة LateUpdate، اعتمادًا على مواضع مكوّنات Transform في القائمة."
+description: "يضبط مواضع رؤوس الخط في مكوّن LineRenderer في كل إطار وفق مواضع مكوّنات Transform في القائمة بعد تطبيق الحركات."
 tags: [cck, components, rendering]
 source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
-sourceHash: "f1c1b856c261"
+sourceHash: "38bffd67fa2f"
 ---
 
-يتيح مكوّن CVR Line Renderer Helper رسم خط يصل بين عظام أو كائنات متحرّكة من دون نص برمجي، إذ ينسخ في كل إطار مواضع مكوّنات Transform المدرجة في القائمة إلى مكوّن [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html).
+ينسخ مكوّن CVR Line Renderer Helper في كل إطار مواضع مكوّنات Transform المدرجة في قائمته إلى مكوّن [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html). ويتيح بذلك رسم خط يصل بين عظام أو كائنات متحرّكة من دون نص برمجي.
 
 <Badge text="مسموح به في الأفاتارات والعناصر القابلة للاستدعاء والعوالم" variant="success" />
 
 ## الحقول [#fields]
 
 | الاسم | النوع | الوصف |
-|-------|-------|-------|
-| `lineRenderer` | `LineRenderer` | الخط المستهدف. إذا تركت الحقل فارغًا، فلن ينفّذ المكوّن أي عمل. |
+|----------------|-------------------|-------------|
+| `lineRenderer` | `LineRenderer` | الخط المستهدف. لا يحدث شيء إذا كان الحقل فارغًا. |
 | `points` | `List<Transform>` | مكوّنات Transform التي تصبح مواضعها رؤوس الخط بحسب ترتيبها في القائمة. |
 
 ## السلوك [#behaviour]
 
-يضبط المكوّن عند `Start` عدد رؤوس الخط في `positionCount` على عدد عناصر القائمة `points`. وعند كل استدعاء للدالة `LateUpdate`، يمرّ على الخانات المعبّأة بالترتيب ويعيّن موضع كلٍّ منها للرأس التالي في الخط، بعد تحويله إلى الإحداثيات المحلية لمكوّن LineRenderer إذا كان الخط لا يستخدم إحداثيات العالم.
+يضبط المكوّن عند بدء تشغيله عدد رؤوس الخط على عدد عناصر القائمة `points`. وفي كل إطار بعد تطبيق الحركات وحساب الحركيات العكسية، يكتب موضع كل عنصر غير فارغ بصفته الرأس التالي في الخط، بعد تحويله إلى الإحداثيات المحلية لمكوّن LineRenderer إذا كان الخط لا يستخدم إحداثيات العالم. ولا تؤدّي إضافة عناصر إلى القائمة في وقت التشغيل إلى تغيير عدد الرؤوس.
 
-تبقى الرؤوس الأخيرة في مواضعها السابقة إذا كانت في القائمة خانات فارغة، لأن المكوّن يتخطّاها عند تحديث المواضع مع احتسابها ضمن `positionCount`. ويمكن تفادي ذلك بملء جميع الخانات أو بحذف الخانات الفارغة من القائمة.
+يتخطّى المكوّن الخانات الفارغة لكنّها تظل محتسبة ضمن `positionCount`، فتظل رؤوس الخط الأخيرة في مواضعها السابقة. ويمكن تفادي ذلك بملء جميع الخانات أو إبقاء القائمة خالية من الفراغات.
 
 ## صفحات ذات صلة [#related]
 
-[CVR Material Updater](cvr-material-updater).
-
-## المصدر [#source]
-
-يُعرَّف النوع `ABI.CCK.Components.CVRLineRendererHelper` في `Assembly-CSharp.dll`.
+انظر [CVR Material Updater](cvr-material-updater).

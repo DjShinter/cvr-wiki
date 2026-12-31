@@ -1,15 +1,19 @@
 ---
 title: "Lokal lagring mellan körningar"
-description: "Ett Lua-exempel som sparar inställningar och spelarnas framsteg med den globala variabeln Storage och använder versionsnummer för att känna igen äldre sparfiler."
+description: "Spara inställningar och spelarens framsteg med den globala variabeln Storage och använd versionsnummer för att känna igen äldre sparfiler."
 tags: [lua, example, persistence]
-sourceHash: "7076a132992c"
+sourceHash: "d7ad74bd9d82"
 ---
 
-Exemplet visar den del av ett världsskript för ett fiktivt rollspel som sparar och läser in data. Skriptet sparar inställningarna i `Storage.Public` och spelarnas framsteg i `Storage.Private`. Vartdera lagringsutrymmet innehåller ett versionsnummer, så att skriptet kan känna igen en äldre sparfil. Själva rollspelskoden ingår inte. Samtliga medlemmar i `Storage` beskrivs i [API-referensen för Storage](../api/storage).
+Exemplet visar den del av ett världsskript för ett fiktivt rollspel som sparar och läser in data. Inställningarna sparas i `Storage.Public` och spelarens framsteg i `Storage.Private`. Varje lagringsutrymme innehåller ett versionsnummer så att skriptet kan känna igen äldre sparfiler. Själva rollspelskoden ingår inte. Samtliga medlemmar i `Storage` beskrivs i [API-referensen för Storage](../api/storage).
 
-Eftersom data sparas på användarens dator kan användaren ändra eller ta bort dem.
+Data sparas på varje spelares egen dator, separat för varje spelare och värld. Varje spelare har därmed en egen sparfil som går att ta bort eller ändra.
 
-## Sparning och inläsning [#saving-and-loading]
+## Konfiguration
+
+Lägg till en `CVR Lua ClientBehaviour` på valfritt GameObject i världen, skapa en CVR Lua Script-resurs med koden nedan och dra den till Script Asset. Skriptet behöver inga poster under Bound Objects.
+
+## Sparning och inläsning
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -84,9 +88,21 @@ function Start()
 end
 ```
 
-## Läsåtkomst till en annan resurs offentliga lagringsutrymme [#reading-another-assets-public-bin]
+## Funktion
 
-Skript kan även läsa från andra resursers offentliga lagringsutrymmen, som då är skrivskyddade. Villkoren för åtkomsten beskrivs under [Skrivskyddat offentligt lagringsutrymme](../api/storage#read-only-public-bin).
+API:et har ingen särskild funktion för att spara till disk. `Set*` ändrar lagringsutrymmet i minnet och spelet skriver självt ändrade lagringsutrymmen till disk, högst en gång var 30:e sekund samt när världen tas ur minnet. `SetTable` lagrar en kopia av `PLAYERS`, så anropa `SaveGame()` igen efter att tabellen har ändrats.
+
+Om nyckeln `version` saknas finns det ingen sparfil ännu, eftersom ett lagringsutrymme utan fil är tomt. Höj `LATEST_PRIVATE_VERSION` när de lagrade uppgifterna ändras och lägg till ett steg som uppgraderar äldre sparfiler så att de inte läses in enligt det nya formatet.
+
+`SetTable` utelämnar värden som inte går att lagra, till exempel funktioner och userdata. Använd därför bara tal, strängar, booleska värden och tabeller i `PLAYERS`.
+
+## Testning
+
+Anslut till världen och kontrollera Lua-konsolen i huvudmenyn. Där skrivs sökvägen och storleken ut för båda lagringsutrymmena. Vid första besöket skapas sparfilen. Lämna världen så att spelet skriver sparfilen till disk och anslut igen. Skriptet hittar då versionen och läser in `PLAYERS` som redan finns. Öppna `public.json` på den angivna sökvägen för att se inställningarna i klartext. Stäng spelet och ta bort världens mapp på den sökvägen för att testa ett första besök på nytt.
+
+## Läsåtkomst till en annan resurs offentliga lagringsutrymme
+
+Det går även att läsa andra innehållsresursers offentliga lagringsutrymmen, som då är skrivskyddade. Mer information finns under [Skrivskyddat offentligt lagringsutrymme](../api/storage#read-only-public-bin).
 
 ```lua
 CVR = require("CVR")

@@ -1,13 +1,17 @@
 ---
 title: "Permanente lokale opslag"
-description: "Opslag van instellingen en spelersvoortgang met de globale variabele Storage en versienummers om oudere opslagbestanden te herkennen."
+description: "Instellingen en spelersvoortgang opslaan via de globale variabele Storage, met versienummers om oudere opslagbestanden te herkennen."
 tags: [lua, example, persistence]
-sourceHash: "7076a132992c"
+sourceHash: "d7ad74bd9d82"
 ---
 
-Dit voorbeeld bevat het deel van een wereldscript voor een denkbeeldige RPG dat gegevens opslaat en laadt. Het script bewaart instellingen in `Storage.Public` en spelersvoortgang in `Storage.Private`. In beide opslagobjecten staat een versienummer, zodat het script oudere opslagbestanden kan herkennen. De RPG-code zelf is weggelaten. Alle API-elementen van `Storage` staan in het [API-overzicht voor opslag](../api/storage).
+Dit voorbeeld bevat de opslag- en laadfuncties van een wereldscript voor een denkbeeldige RPG. Instellingen worden opgeslagen in `Storage.Public` en spelersvoortgang in `Storage.Private`. Beide opslagobjecten bevatten een versienummer waarmee het script oudere opslagbestanden kan herkennen. De RPG-code zelf is weggelaten. De [API-naslag voor opslag](../api/storage) beschrijft alle API-elementen van `Storage`.
 
-Omdat de gegevens op de computer van de gebruiker staan, kan die ze wijzigen of verwijderen.
+De gegevens staan op de eigen computer van elke speler, gescheiden per speler en per wereld. Elke speler heeft dus een eigen opslagbestand en kan dat wijzigen of verwijderen.
+
+## Configuratie [#setup]
+
+Voeg een `CVR Lua ClientBehaviour` toe aan een GameObject in de wereld. Maak een CVR Lua Script aan met de onderstaande code en sleep het naar Script Asset. Het script heeft geen Bound Objects nodig.
 
 ## Opslag en laden van spelgegevens [#saving-and-loading]
 
@@ -84,9 +88,21 @@ function Start()
 end
 ```
 
+## Werking [#how-it-works]
+
+Het script hoeft geen aparte opslagfunctie van de API aan te roepen, want die bestaat niet. Met `Set*` verandert de inhoud van het opslagobject in het geheugen. Het spel schrijft gewijzigde opslagobjecten zelf naar schijf, hoogstens eenmaal per 30 seconden en bij het verlaten van de wereld. `SetTable` bewaart een kopie van `PLAYERS`. Roep na een wijziging van de tabel daarom opnieuw `SaveGame()` aan.
+
+Als de sleutel `version` ontbreekt, bestaat er nog geen opslagbestand. Een opslagobject zonder bijbehorend bestand is leeg. Verhoog bij wijzigingen in de opgeslagen gegevens `LATEST_PRIVATE_VERSION` en voeg een conversiestap voor oudere opslagbestanden toe, zodat het script de oude indeling niet als de nieuwe interpreteert.
+
+`SetTable` laat waarden die niet kunnen worden opgeslagen weg, zoals functies en userdata. Bewaar daarom in `PLAYERS` uitsluitend getallen, tekenreeksen, booleaanse waarden en tabellen.
+
+## Testen [#test-it]
+
+Betreed de wereld en bekijk de Lua-console in het hoofdmenu. Daar staan het pad en de grootte van beide opslagobjecten. Bij het eerste bezoek maakt het script het opslagbestand aan. Verlaat de wereld, zodat het spel het bestand wegschrijft, en betreed de wereld opnieuw. Het script vindt het versienummer en laadt `PLAYERS` zonder de tabel opnieuw aan te maken. Open `public.json` op het weergegeven pad om de instellingen als leesbare tekst te bekijken. Sluit het spel en verwijder daar de map van de wereld om opnieuw een eerste bezoek te testen.
+
 ## Leestoegang tot de openbare opslag van een andere asset [#reading-another-assets-public-bin]
 
-Voor de openbare opslag van andere content is uitsluitend leestoegang beschikbaar. Zie [Openbare opslag met alleen leestoegang](../api/storage#read-only-public-bin) voor de werking.
+De openbare opslag van andere content is ook te lezen. Schrijftoegang is hierbij niet beschikbaar. Zie [Alleen-lezen openbare opslag](../api/storage#read-only-public-bin) voor de details.
 
 ```lua
 CVR = require("CVR")

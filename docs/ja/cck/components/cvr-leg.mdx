@@ -1,12 +1,12 @@
 ---
 title: "CVR Leg"
-description: "Final IK で脚の動きを生成し、レイキャストで接地点を求めて足の向きを地面に合わせ、連動する Rigidbody を支えます。"
+description: "Final IK で脚の動きを自動生成し、レイキャストによる足運びや地面に合わせた足の回転、連動する Rigidbody を支える力を実現します。"
 tags: [cck, components, ik, locomotion]
 source: "ABI.CCK.Components.CVRLeg (Assembly-CSharp.dll)"
-sourceHash: "1f3e1aeccb43"
+sourceHash: "a15e101fa79a"
 ---
 
-CVR Leg は、クリーチャーや歩行機械の足運びを自動で生成するコンポーネントです。Final IK でボーンチェーンの姿勢を求め、胴体が足から離れすぎると、レイキャストで見つけた接地点へ足を運びます。[CVR Movement Driver](cvr-movement-driver) と組み合わせれば、脚の力で Rigidbody を支えることもできます。
+CVR Leg は、クリーチャーや歩行機械の足運びを自動で生成するコンポーネントです。Final IK でボーンチェーンの姿勢を計算し、レイキャストで足の置き場を探します。胴体が足から離れすぎると一歩踏み出し、[CVR Movement Driver](cvr-movement-driver) と組み合わせると Rigidbody を支えることもできます。
 
 <Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
@@ -14,11 +14,11 @@ CVR Leg は、クリーチャーや歩行機械の足運びを自動で生成す
 
 | 名前 | 型 | 既定値 | 説明 |
 |-------------------|-------------------|---------|-------------|
-| `Segments` | `List<Transform>` | 空 | 腰から足先までの IK チェーンを順に指定します。`Awake` で `CCDIK` ソルバーに追加されます。 |
+| `Segments` | `List<Transform>` | 空 | 腰から足先までの IK チェーンを順に指定します。脚の起動時にゲームがこのチェーンから Final IK の `CCDIK` ソルバーを構築します。 |
 | `HasFoot` | `bool` | `false` | 最後のセグメントを足先として扱い、IK の計算後に足の向きを地面に合わせます。 |
-| `FootThickness` | `float` | `0` | レイが当たった点から、足の上方向に IK ターゲットを持ち上げる量です。 |
-| `layerMask` | `LayerMask` | なし | 足の置き場と支える力を求めるレイキャストの対象レイヤーです。トリガーとして設定されたコライダーは無視されます。 |
-| `LinkedRigidBody` | `Rigidbody` | なし | 次の足の置き場を進行方向にずらす際、速度を参照する Rigidbody です。 |
+| `FootThickness` | `float` | `0` | レイが当たった点から足の上方向に IK ターゲットを持ち上げる量です。 |
+| `layerMask` | `LayerMask` | なし | 足運びと胴体を支える力を計算するレイキャストの対象レイヤーです。トリガーコライダーは無視されます。 |
+| `LinkedRigidBody` | `Rigidbody` | なし | 次の足の置き場を進行方向にずらす際に、速度を参照する Rigidbody です。 |
 
 ## 足運びのフィールド [#stepping-fields]
 
@@ -26,55 +26,49 @@ CVR Leg は、クリーチャーや歩行機械の足運びを自動で生成す
 |---------------------------|------------------|-----------------|-------------|
 | `LegForce` | `float` | `10000` | 脚が接地していて足を運んでいない間に、制御対象の Rigidbody に加える上向きの力の上限です。 |
 | `StepAreaOffset` | `Vector3` | `Vector3.down` | 脚の付け根から足の基準位置までのローカルオフセットです。レイキャストの方向も兼ね、ベクトルの長さで地面から胴体までの高さが決まります。 |
-| `StepAreaRadius` | `float` | `0.5` | 次の一歩を始めるまでに、足が基準位置から離れられる距離です。 |
+| `StepAreaRadius` | `float` | `0.5` | 次の一歩を踏み出すまでに足が基準位置から離れられる距離です。 |
 | `StepSpeed` | `float` | `5` | 1 秒あたりに一歩の動作が進む量です。値が大きいほど速く足を運びます。 |
 | `StepHeight` | `float` | `0.25` | 一歩の動作で足を持ち上げる最大の高さです。単位はメートルです。 |
-| `YOffset` | `AnimationCurve` | 下記参照 | 足を持ち上げる軌道です。`Awake` で `(0,0) (0.5,1) (1,0)` に置き換わるため、シリアライズされたカーブは使われません。 |
+| `YOffset` | `AnimationCurve` | 下記参照 | 足を運ぶ際の弧を描く軌道です。脚の起動時にゲームが必ず `(0,0) (0.5,1) (1,0)` に置き換えるため、設定したカーブは反映されません。 |
 | `minDelay` | `float` | `0.2` | 同じ脚で次の一歩を踏み出すまでの最短間隔です。単位は秒です。 |
 | `footRotationSpeed` | `float` | `10` | 足の向きを地面の法線に合わせる速さです。 |
 | `SpeedCompensationFactor` | `float` | `0.1` | 次の足の置き場を決めるときに `LinkedRigidBody` の速度に掛ける係数です。 |
-| `BipedalMode` | `bool` | `false` | 足と次の接地点の距離が `StepAreaRadius` の 25％ を超えたときにも一歩踏み出します。二足歩行で歩幅を抑えられます。 |
+| `BipedalMode` | `bool` | `false` | 足と次の接地点の距離が `StepAreaRadius` の 25% を超えたときにも一歩踏み出すため、二足歩行で歩幅を抑えられます。 |
 
 ## 脚同士の連携フィールド [#coordination-fields]
 
 | 名前 | 型 | 説明 |
 |---------------|----------|-------------|
-| `OppositSide` | `CVRLeg` | 指定した反対側の脚が足を運んでいる間は、この脚は踏み出しません。 |
-| `NeighbourA` | `CVRLeg` | 隣の脚を指定し、同じように踏み出しを抑えます。 |
-| `NeighbourB` | `CVRLeg` | もう一方の隣の脚を指定し、同じように踏み出しを抑えます。 |
+| `OppositSide` | `CVRLeg` | 指定した脚が足を運んでいる間は、この脚は踏み出しません。 |
+| `NeighbourA` | `CVRLeg` | 隣接する脚を指定し、同じように踏み出しを抑えます。 |
+| `NeighbourB` | `CVRLeg` | もう一方の隣接する脚を指定し、同じように踏み出しを抑えます。 |
 
 ## 外部ターゲットのフィールド [#external-target-fields]
 
 | 名前 | 型 | 説明 |
 |------------------------|-------------|-------------|
-| `useTargetLocation` | `bool` | 自動で足を運ぶのを止め、`inputTargetLocation` に追従します。 |
-| `inputTargetLocation` | `Transform` | `useTargetLocation` が有効なときの IK ターゲットです。たとえば、アニメーションで動かす Transform を指定できます。 |
-| `outputTargetLocation` | `Transform` | 自動モードでは物理ティックごとに現在の IK ターゲットに移動します。足にエフェクトを取り付けるときに使えます。 |
+| `useTargetLocation` | `bool` | 自動で足を運ぶ機能を無効にし、代わりに `inputTargetLocation` に追従します。 |
+| `inputTargetLocation` | `Transform` | `useTargetLocation` が有効な間の IK ターゲットです。たとえばアニメーションで動かす Transform を指定できます。 |
+| `outputTargetLocation` | `Transform` | 自動モードでは物理ティックごとに現在の IK ターゲットに移動します。足にエフェクトを追従させるときに使えます。 |
 
 ## 動作 [#behaviour]
 
-`FixedUpdate` ごとに、脚の付け根を起点として、`StepAreaOffset` に補正後の速度を加えた方向へ、オフセットの長さの最大 4 倍までレイを飛ばします。足の現在のターゲットと本来の接地位置との距離が `StepAreaRadius` を超えると、レイが当たった点に向かって一歩踏み出します。ただし、この脚がすでに足を運んでいる間、前の一歩から `minDelay` が経過するまでの間、連動する脚が足を運んでいる間は、新たに踏み出しません。
+物理ティックごとに、脚の付け根から、`StepAreaOffset` に補正後の速度を加えた方向へ、オフセットの長さの最大 4 倍までレイを飛ばします。足の現在のターゲットが本来の位置から `StepAreaRadius` を超えて離れると、レイが当たった点へ向かって一歩踏み出します。ただし、すでに足を運んでいる間、前の一歩から `minDelay` が経過するまでの間、連動する脚が足を運んでいる間は踏み出しません。
 
-足を運ぶ間は、元の位置と新しい接地点を線形補間した位置に `YOffset` と `StepHeight` の積を高さとして加え、足のターゲットを弧に沿って動かします。`HasFoot` が有効な場合は、IK の計算後に、地面の法線を平滑化した方向へ足を回転させます。
+足を運ぶ間は、以前の位置と新しい位置を線形補間した位置に、`YOffset` と `StepHeight` の積を高さとして加えて弧を描きます。`HasFoot` が有効なら、IK の計算後に地面の法線を平滑化した方向へ足を回転させます。
 
-[CVR Movement Driver](cvr-movement-driver) が各脚の `ApplyForce` を呼び出すと、接地していて足を運んでいない脚が、`LegForce` を上限とする力で胴体を押し上げます。PID コントローラーは、レイの起点から当たった点までの距離が `StepAreaOffset` の長さに近づくように、その力を調整します。
+[CVR Movement Driver](cvr-movement-driver) を備えたプロップでは、ドライバーに登録された脚のうち、接地していて足を運んでいない脚がそれぞれ `LegForce` を上限とする力で胴体を押し上げます。地面から胴体までの高さが `StepAreaOffset` の長さに近づくように力を調整します。
 
-[CVR Parameter Stream](cvr-parameter-stream) は、親側の階層に CVR Leg があれば、その脚の `LegIsOnGround` を読み取れます。
+[CVR Parameter Stream](cvr-parameter-stream) は、同じ GameObject または親の GameObject にある脚の接地状態を出力できるため、Animator で足運びに合わせた動作を設定できます。各クライアントがそれぞれの脚のコピーを動かすため、プレイヤーによって足運びのタイミングが多少異なることがあります。
 
-## メソッド [#methods]
+## UnityEvent からの呼び出し [#unity-event-calls]
 
 | メンバー | 説明 |
-|----------------------------|-------------|
-| `isStepping` | 足を運んでいる間は真になります。 |
-| `IsFootOnGround()` | 一歩の動作が終わって足が接地すると真になります。 |
-| `SetUseTargetLocation(bool)` | `useTargetLocation` の有効と無効を切り替えます。たとえば UnityEvent から呼び出せます。 |
-| `ApplyForce(Rigidbody)` | 胴体を支える力を加えます。CVR Movement Driver から呼ばれます。 |
-| `UpdateIK(Vector3)` | 足運びを処理します。`FixedUpdate` ごとに呼ばれます。 |
+|------------------------------|-------------|
+| `SetUseTargetLocation(bool)` | `useTargetLocation` の有効と無効を切り替えます。たとえば UI のトグルや [CVR Interactable](cvr-interactable) の Method Call から呼び出せます。 |
+
+UnityEvent から脚を有効化、無効化することもできます。テスト中に足のターゲットを確認するには、ゲームの設定で実験的なギズモの表示を有効にし、種類の Leg を有効にします。
 
 ## 関連ページ [#related]
 
-移動やパラメーターの連携については [CVR Movement Driver](cvr-movement-driver) と [CVR Parameter Stream](cvr-parameter-stream)、IK の角度制限については [CVR IK Angle Limit](cvr-ik-angle-limit) と [CVR IK Hinge Limit](cvr-ik-hinge-limit) で確認できます。
-
-## 実装の参照先 [#source]
-
-実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRLeg` にあります。
+[CVR Movement Driver](cvr-movement-driver)、[CVR Parameter Stream](cvr-parameter-stream)、[CVR IK Angle Limit](cvr-ik-angle-limit)、[CVR IK Hinge Limit](cvr-ik-hinge-limit) も参照してください。

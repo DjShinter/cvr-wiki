@@ -1,47 +1,43 @@
 ---
 title: "CVR Asset Info"
-description: "Component die een avatar, wereld of spawnable aan een GUID koppelt, zodat de backend bij een upload de juiste bestaande vermelding kan bijwerken."
+description: "Identificatiecomponent die een GUID aan avatars, werelden en spawnables koppelt, zodat de backend weet welke vermelding een upload bijwerkt."
 source: "ABI.CCK.Components.CVRAssetInfo (Assembly-CSharp.dll)"
-sourceHash: "eca4433a7cc7"
+sourceHash: "174d9f9cb794"
 ---
 
-De component CVR Asset Info bewaart voor een avatar, wereld of spawnable de GUID voor uploads (`objectId`) en de versies van Unity en de CCK waarmee de asset is gebouwd. De CCK voegt de component automatisch toe. Handmatig ingrijpen is alleen nodig om een GUID te koppelen, los te koppelen of te kopiëren.
+De component CVR Asset Info bewaart de GUID voor uploads (`objectId`) van een avatar, wereld of spawnable, samen met de versies van Unity en de CCK waarmee de content is gebouwd. De CCK voegt de component automatisch toe. Handmatige bediening is alleen nodig om een GUID te koppelen, los te koppelen of te kopiëren.
 
 <Badge text="Toegestaan voor avatars, props en werelden" variant="success" /> <Badge text="Verouderd" variant="caution" />
 
-Hoewel de CCK de klasse met `[CVRComponent(ComponentStatus.Deprecated)]` als verouderd markeert en de component in het menu Add Component verbergt, voegen `CVRAvatar`, `CVRWorld` en `CVRSpawnable` die nog steeds toe aan hun GameObject en stellen ze `type` in. Elk GameObject kan hooguit één exemplaar bevatten (`[DisallowMultipleComponent]`). In de broncode staat geen vervanger vermeld.
+De CCK markeert de component als verouderd en verbergt die in het menu Add Component, maar de component blijft verplicht. CVR Avatar, CVR World en CVR Spawnable voegen die toe aan hun eigen GameObject en stellen het type in. Elk GameObject kan hooguit één exemplaar bevatten.
 
-## Velden [#fields]
+## Velden
 
 | Naam | Type | Beschrijving |
-|------|------|--------------|
-| `type` | `AssetType` | `Avatar` (1), `World` (2) of `Spawnable` (3). In de editor leiden `Reset` en `OnValidate` het type af uit de descriptor op hetzelfde GameObject. |
-| `objectId` | `string` | GUID waarmee de backend bepaalt welke vermelding bij een upload wordt bijgewerkt. Voor oude assets gebruikt het spel nog `FormerlySerializedAs("guid")`. |
-| `unityVersion` | `string` | Verborgen veld dat in de editor de waarde van `Application.unityVersion` krijgt. |
-| `cckVersion` | `string` | Verborgen veld dat in de editor de versie krijgt die de CCK voor assetinformatie hanteert. |
-| `randomNum` | `string` | Verborgen veld dat alleen in de CCK beschikbaar is. |
-| `localEditorIdentifier` | `string` | ID die de editor lokaal genereert, zodat het buildpaneel dezelfde content ook na het laden van een scène herkent. Het veld is alleen in de editor beschikbaar. |
+|------|------|-------------|
+| `type` | `AssetType` | `Avatar` (1), `World` (2) of `Spawnable` (3). De CCK leidt dit af uit de CVR Avatar, CVR World of CVR Spawnable op hetzelfde GameObject. |
+| `objectId` | `string` | GUID van de asset. De backend bepaalt hiermee welke vermelding een upload bijwerkt. Oude assets die de GUID onder de naam `guid` bewaarden, kunnen nog steeds worden geladen. |
+| `unityVersion` | `string` | Verborgen veld met de Unity-versie waarmee de content is gebouwd. |
+| `cckVersion` | `string` | Verborgen veld met de CCK-versie waarmee de content is gebouwd. |
+| `randomNum` | `string` | Verborgen veld, alleen beschikbaar in de CCK. |
+| `localEditorIdentifier` | `string` | Alleen beschikbaar in de editor. Lokaal gegenereerde ID waarmee het buildpaneel de content ook na het laden van een scène herkent. |
 
-In het spel leest `GetVersion()` de waarde van `cckVersion` in als `CCKVersion`. `GetUnityVersion()` geeft `unityVersion` terug en gebruikt `2019.4` of `2021.3` als terugvalwaarde wanneer het veld leeg is. Voor Lua-scripts zijn `type`, `objectId`, `unityVersion` en `cckVersion` uitleesbaar.
+Het spel leest de opgeslagen CCK-versie uit om oudere content te blijven ondersteunen. Zo herstelt het de waarden van hergebruikte velden bij de acties Teleport Player en Delete Game Object van een [CVR Interactable](cvr-interactable) die met een oude CCK-versie is gebouwd. In de build met scriptondersteuning kunnen Lua-scripts `type`, `objectId`, `unityVersion` en `cckVersion` uitlezen.
 
-## Inspector [#inspector]
+## Inspector
 
-Typ of plak een ID in het veld van een ongekoppelde component en koppel de GUID. De Inspector toont een waarschuwing die uitlegt wat de koppeling doet en accepteert de ID alleen als die een geldige GUID is.
+Typ of plak een ID in het veld van een ongekoppelde component en koppel de GUID. Een waarschuwing legt de gevolgen van het koppelen uit. De Inspector accepteert de ID uitsluitend als die een geldige GUID is.
 
-Zodra een GUID is gekoppeld, toont de Inspector de huidige waarde naast de knoppen **Detach** en **Copy**. Bij het loskoppelen vraagt de Inspector om bevestiging en leegt daarna `objectId`, terwijl de vorige waarde in het tekstveld blijft staan om te kunnen worden bewerkt. Met Copy komt de GUID op het klembord, bijvoorbeeld om dezelfde asset opnieuw te uploaden vanuit een ander project.
+Na het koppelen toont de Inspector de huidige GUID met de knoppen Detach en Copy. Detach vraagt om bevestiging en leegt daarna `objectId`, terwijl de oude waarde in het tekstveld beschikbaar blijft voor bewerking. Copy plaatst de GUID op het klembord, bijvoorbeeld om dezelfde asset opnieuw te uploaden vanuit een ander project.
 
-## Waarom weigert het buildpaneel de gekoppelde GUID? [#when-the-build-panel-refuses-the-guid]
+## Waarom weigert het buildpaneel de GUID?
 
-Als de content-API aangeeft dat de gekoppelde GUID niet bruikbaar is, toont het buildpaneel op de plek van de contentgegevens een foutmelding met een knop om de GUID los te koppelen. Sinds CCK 4.0.3-Preview.2-WASM vermeldt de foutmelding welke van de twee situaties zich voordoet. Als de bijbehorende content is verwijderd, meldt het paneel dat de GUID is verwijderd en dat loskoppelen nodig is om de asset als nieuwe content te uploaden. Anders meldt het paneel dat de GUID niet bij het aangemelde account hoort. Wissel dan naar het account van de eigenaar of koppel de GUID los.
+Als de content-API aangeeft dat de gekoppelde GUID niet bruikbaar is, toont het buildpaneel in plaats van de contentgegevens een foutmelding met een knop om de GUID los te koppelen. Sinds CCK 4.0.3-Preview.2-WASM maakt de melding onderscheid tussen twee situaties. Als de bijbehorende content is verwijderd, meldt het paneel dat de GUID is verwijderd en dat loskoppelen nodig is om de asset als nieuwe content te uploaden. Anders meldt het dat de GUID niet bij het aangemelde account hoort en dat het nodig is om naar het account van de eigenaar te wisselen of de GUID los te koppelen.
 
-## GUID van een asset in de Hub [#finding-your-assets-guid]
+## GUID van een asset
 
-Open in de Hub **My Content** en ga naar het beheer van het betreffende assettype. Daar staan de GUID's van alle assets van dat type die via het account zijn geüpload.
+Open in de Hub My Content en ga naar het beheer van het betreffende assettype. Daar staan de GUID's van alle via het account geüploade assets van dat type.
 
-## Verwante onderwerpen [#related]
+## Verwante onderwerpen
 
-Zie ook [CVR Avatar](cvr-avatar), [CVR World](cvr-world) en [CVR Spawnable](cvr-spawnable).
-
-## Bron [#source]
-
-`ABI.CCK.Components.CVRAssetInfo` in `Assembly-CSharp.dll` en `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` in `Assembly-CSharp-Editor.dll`.
+Zie [CVR Avatar](cvr-avatar), [CVR World](cvr-world) en [CVR Spawnable](cvr-spawnable).

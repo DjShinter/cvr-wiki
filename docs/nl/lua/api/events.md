@@ -1,184 +1,233 @@
 ---
 title: "Gebeurtenissen"
-description: "Lua-callbacks voor spelgebeurtenissen van ChilloutVR en MonoBehaviour-gebeurtenissen van Unity."
+description: "De functies die ChilloutVR in een Lua-script aanroept bij gebeurtenissen van Unity en het spel, hun uitvoermomenten, tijdslimieten en de gevolgen van een fout."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "c58439b4a9af"
+sourceHash: "daa88b16b4de"
 ---
 
-Definieer voor de afhandeling van een gebeurtenis een globale functie met de naam van die gebeurtenis. Het spel roept die functie aan zodra de gebeurtenis plaatsvindt. Spelgebeurtenissen betreffen spelers, avatars, de verbinding met de instantie, props en wisselingen van VR-modus. De tweede groep bestaat uit Unity-gebeurtenissen, die de component `CVRLuaClientBehaviour` alleen doorgeeft zolang die actief en ingeschakeld is.
+Definieer voor het afhandelen van een gebeurtenis een globale functie met de naam van die gebeurtenis. Het spel roept die functie vervolgens aan. Er zijn twee groepen. Unity-gebeurtenissen zoals `Start`, `Update` en callbacks voor botsingen en triggers komen van de component `CVR Lua ClientBehaviour` zelf. De spelgebeurtenissen hebben betrekking op spelers, avatars, props, de verbinding met de instantie en het wisselen van VR-modus.
 
-De afhandelingsfuncties moeten globaal zijn en kunnen vanuit een ander script niet via `CallGlobalFunction` worden aangeroepen.
+```lua
+function Start()
+    print("Started on " .. name)
+end
 
-## Spelgebeurtenissen [#game]
+function OnPlayerJoined(player)
+    print(player.Username .. " joined")
+end
+```
 
-### Spelersgebeurtenissen [#player-events]
+## Registratie van gebeurtenisfuncties [#how-the-game-finds-your-functions]
+
+Het spel bekijkt de globale functies van het script eenmaal, direct nadat de code op het hoogste niveau van het script is uitgevoerd. Alleen gebeurtenisfuncties die op dat moment bestaan worden aangeroepen. Definieer ze daarom op het hoogste niveau van het bestand. Een gebeurtenisfunctie die pas later wordt gedefinieerd, bijvoorbeeld binnen `Start`, wordt nooit aangeroepen. Gebeurtenisfuncties moeten globaal zijn. Een `local function Update()` wordt nooit aangeroepen.
+
+De meeste gebeurtenissen worden alleen afgehandeld zolang de component actief en ingeschakeld is. Voor `Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy` en `OnApplicationQuit` gelden de gebruikelijke regels van Unity. Een script op een aanvankelijk inactief GameObject wordt pas uitgevoerd zodra het object voor het eerst actief wordt. Dat geldt ook voor de code op het hoogste niveau van het script.
+
+Veel Unity-gebeurtenissen geven Unity-objecten door, zoals de `Collider` in `OnTriggerEnter` of de `Collision` in `OnCollisionEnter`. Laad de module waartoe die typen behoren, doorgaans met `UnityEngine = require("UnityEngine")` bovenaan het script, zodat de functie de objecten kan ontvangen.
+
+Spelgebeurtenissen komen binnen vanaf het moment dat `Start` van de component wordt uitgevoerd. Spelers die zich op dat moment al in de instantie bevinden veroorzaken geen `OnPlayerJoined`. Lees daarom indien nodig `PlayerAPI.RemotePlayers` uit in `Start` om alle andere spelers te vinden.
+
+Andere scripts mogen gebeurtenisfuncties niet via `CallGlobalFunction` aanroepen. Zo'n poging stopt het ontvangende script met een fout, zoals beschreven bij [Lua-scriptinstantie](./lua-behaviour#methods).
+
+Ook een CVR Interactable in een wereld of prop kan globale functies van het script aanroepen. Voeg een actie Lua Function Call toe, sleep het GameObject met de component `CVR Lua ClientBehaviour` naar Lua Behaviour en vul bij Global Function Name de naam van de functie in. Het spel roept die globale functie zonder argumenten aan, met dezelfde tijdslimiet van 1 seconde als bij een gebeurtenis. Als het script geen functie met die naam bevat, gebeurt er niets. Bij een bestaande gebeurtenisfunctie stopt het script met de foutmelding `... is a Game Event function, and can't be manually called!`. Bij [CVR Interactable](/cck/components/cvr-interactable) staat welke triggers de actie kunnen uitvoeren.
+
+## Opstartvolgorde [#startup-order]
+
+1. De code op het hoogste niveau van het script draait vlak voordat het script de eerste gebeurtenis ontvangt (normaal gesproken `Awake`, wanneer het object actief wordt). Plaats aanroepen van `require`, constanten en functiedefinities op dit niveau.
+2. Eerst draait `Awake`, gevolgd door `OnEnable` en daarna `Start`.
+3. Zolang de component ingeschakeld is, draaien `Update`, `LateUpdate` en `FixedUpdate` elk frame of elke simulatiestap. De overige gebeurtenissen komen binnen wanneer ze zich voordoen.
+4. `OnDisable` en `OnDestroy` draaien wanneer het object wordt uitgeschakeld of de content uit het geheugen wordt verwijderd.
+
+## Tijdslimieten [#time-limits]
+
+| Code | Limiet |
+| --- | --- |
+| Code op het hoogste niveau van het script | 5 seconden |
+| Elke aanroep van een gebeurtenisfunctie, bijvoorbeeld één `Update` | 1 seconde |
+| Elke aanroep van `CallGlobalFunction` | 1 seconde |
+
+Als code langer draait dan toegestaan, stopt het spel de uitvoering met de foutmelding `Method <name> took too long to execute.` (`RunScript` bij code op het hoogste niveau). Dan gelden de regels in de volgende sectie. Voor gewone scripts is de limiet ruim. Die wordt alleen bereikt bij een oneindige lus of een zeer omvangrijke taak binnen één frame. Verdeel grote taken over meerdere frames.
+
+## Foutafhandeling [#when-something-goes-wrong]
+
+Een Lua-fout binnen een gebeurtenisfunctie stopt het script definitief. Dit geldt voor een geweigerde aanroep, het aanroepen van een `nil`-waarde, `error(...)`, een mislukte `assert` en het overschrijden van de tijdslimiet. Het spel schrijft `Script Runtime Exception (Deferred): ` naar het logbestand, gevolgd door de foutmelding en het regelnummer, schakelt de component uit en roept geen enkele functie van het script meer aan. Scripts kunnen fouten niet opvangen, omdat `pcall` en `xpcall` niet beschikbaar zijn. Het script blijft gestopt totdat de content opnieuw wordt geladen. Spawn de prop opnieuw, herlaad de avatar of betreed de wereld opnieuw.
+
+Een fout in de code op het hoogste niveau verschijnt in het logbestand als `Script Runtime Exception: ...`, of als `Syntax Error: ...` bij ongeldige syntaxis. Na een syntaxisfout wordt niets in het script uitgevoerd. Bij een runtimefout stopt de uitvoering van de code op het hoogste niveau op die regel. Functies die daarboven zijn gedefinieerd draaien nog wel bij gebeurtenissen. Alles wat daaronder staat bestaat niet.
+
+Spelers zien geen melding wanneer een script stopt. De fout staat in `Player.log` op een regel die begint met `[Lua]` en in de Lua-console in het hoofdmenu van het spel. Controleer een van beide als een script niets lijkt te doen.
+
+## Spel [#game]
+
+### Spelergebeurtenissen [#player-events]
 
 | Gebeurtenis | Beschrijving |
-|---------------------------------------------------------------------------|--------------------------------------------------|
-| `OnPlayerJoined(remotePlayer)` <br>(Argumenten: [Player](player-api#player)) | Wanneer een andere speler zich bij de instantie aansluit. |
-| `OnPlayerLeft(remotePlayer)`  <br>(Argumenten: [Player](player-api#player)) | Bij het vertrek van een andere speler uit de instantie. |
+| --- | --- |
+| `OnPlayerJoined(remotePlayer)` (argumenten: [Player](player-api#player)) | Wanneer een andere speler de instantie betreedt. |
+| `OnPlayerLeft(remotePlayer)` (argumenten: [Player](player-api#player)) | Wanneer een andere speler de instantie verlaat. |
 
-### Avatargebeurtenissen [#avatar-events]
+### Avatar-gebeurtenissen [#avatar-events]
 
 | Gebeurtenis | Beschrijving |
-|-------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------|
-| `OnLocalPlayerAvatarLoaded(avatar, localPlayer)` <br>(Argumenten: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Zodra het spel de avatar van de lokale speler heeft geladen. |
-| `OnLocalPlayerAvatarClear(avatar, localPlayer)` <br>(Argumenten: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Wanneer het spel de avatar van de lokale speler verwijdert. |
-| `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Argumenten: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Zodra het spel de avatar van een andere speler heeft geladen. |
-| `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Argumenten: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Wanneer het spel de avatar van een andere speler verwijdert. |
+| --- | --- |
+| `OnLocalPlayerAvatarLoaded(avatar, localPlayer)` (argumenten: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Wanneer de avatar van de lokale speler geladen wordt. |
+| `OnLocalPlayerAvatarClear(avatar, localPlayer)` (argumenten: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Wanneer de avatar van de lokale speler wordt verwijderd. |
+| `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` (argumenten: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Wanneer de avatar van een andere speler geladen wordt. |
+| `OnRemotePlayerAvatarClear(avatar, remotePlayer)` (argumenten: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Wanneer de avatar van een andere speler wordt verwijderd. |
 
-De avatar van een andere speler blijft inactief zolang het spel wacht op de eerste pose en avatarinstellingen van de speler die de avatar draagt. Pas als het wachten voorbij is, roept het spel `OnRemotePlayerAvatarLoaded` aan. Is tijdens het wachten een volledige set gesynchroniseerde parameters binnengekomen, dan controleert het spel vóór de aanroep of die set bij de parameterindeling van de avatar past. Het past de set alleen toe als de indeling overeenkomt. De gebeurtenis geeft daarom geen uitsluitsel over de synchronisatie van de parameters.
+Deze vier gebeurtenissen worden alleen geactiveerd voor echte avatars. De [Lookalike](/avatars/lookalikes) of het vervangende model dat een speler voorstelt terwijl de avatar laadt, geblokkeerd is of niet kon worden geladen op de lokale client, veroorzaakt deze gebeurtenissen nooit. Een avatar die op de lokale client nooit laadt, leidt daar dus nooit tot een laadgebeurtenis. Vóór 2026.6.0 veroorzaakte het vervangende model bij een geblokkeerde avatar of een avatar die niet kon worden geladen deze gebeurtenissen ook. Een avatar van een andere speler die wegens afstand of de ingestelde limiet voor zichtbare avatars verborgen is, geldt nog als geladen totdat die 60 seconden (de standaardwaarde) verborgen is gebleven. Het spel verwijdert de avatar dan uit het geheugen en `OnRemotePlayerAvatarClear` treedt op. Zodra de avatar weer wordt weergegeven en opnieuw geladen is, volgt opnieuw `OnRemotePlayerAvatarLoaded`.
+
+Een avatar van een andere speler blijft inactief zolang het spel wacht op de eerste pose en de avatarinstellingen van de speler die de avatar draagt. Pas daarna treedt `OnRemotePlayerAvatarLoaded` op. Als tijdens het wachten een volledige set gesynchroniseerde parameters is binnengekomen, vergelijkt het spel die vóór de gebeurtenis met de parameterindeling van de avatar. Het past de parameters alleen toe als de indeling overeenkomt. De gebeurtenis geeft dus geen uitsluitsel over de synchronisatie van parameters.
 
 ### Instantiegebeurtenissen [#instances-events]
 
 | Gebeurtenis | Beschrijving |
-|-----------------------------------|-------------------------------------------------------|
+| --- | --- |
 | `OnInstanceConnected()` | Zodra de client verbinding maakt met een online instantie. |
 | `OnInstanceDisconnected()` | Wanneer de client de verbinding met een online instantie verbreekt. |
-| `OnInstanceConnectionLost()` | Bij verlies van de verbinding met een online instantie. |
+| `OnInstanceConnectionLost()` | Wanneer de client de verbinding met een online instantie verliest. |
 | `OnInstanceConnectionRecovered()` | Zodra de verbinding met de instantie is hersteld. |
 
-### Gebeurtenissen voor spawnables [#spawnable-events]
+### Propgebeurtenissen [#spawnable-events]
 
 | Gebeurtenis | Beschrijving |
-|--------------------------------------------------------------------------------------------------------------------------------|-------------------------------------|
-| `OnSpawnableCreated(spawnable, spawner)` <br>(Argumenten: [Spawnable](spawnable-api#spawnable), [Player](player-api#player)) | Wanneer het spel een spawnable spawnt. |
-| `OnSpawnableDestroyed(spawnable, spawner)` <br>(Argumenten: [Spawnable](spawnable-api#spawnable), [Player](player-api#player)) | Wanneer het spel een spawnable verwijdert. |
+| --- | --- |
+| `OnSpawnableCreated(spawnable, spawner)` (argumenten: [Spawnable](spawnable-api#spawnable), [Player](player-api#player)) | Wanneer een prop wordt gespawnd. |
+| `OnSpawnableDestroyed(spawnable, spawner)` (argumenten: [Spawnable](spawnable-api#spawnable), [Player](player-api#player)) | Wanneer een prop wordt verwijderd. |
 
-### Gebeurtenissen bij een wissel van VR-modus [#vr-mode-switch-events]
+### Gebeurtenissen bij het wisselen van VR-modus [#vr-mode-switch-events]
 
 | Gebeurtenis | Beschrijving |
-|---------------------------------------------|---------------------------------------------------------------------------------------|
-| `OnPreVRModeSwitch(switchingToXR : bool)` | In het frame voordat de XR-loaders worden geïnitialiseerd. Op dat moment kan de wissel nog mislukken. |
-| `OnPostVRModeSwitch(switchingToXR: bool)` | In het frame nadat de XR-loaders zijn geïnitialiseerd, wat aangeeft dat de wissel is gelukt. |
-| `OnFailedVRModeSwitch(switchingToXR: bool)` | In het eerste frame na een mislukte wissel. |
+| --- | --- |
+| `OnPreVRModeSwitch(switchingToXR : bool)` | In het frame voordat de wissel tussen desktop en VR begint. De wissel kan nog mislukken. |
+| `OnPostVRModeSwitch(switchingToXR : bool)` | In het frame na een geslaagde wissel. |
+| `OnFailedVRModeSwitch(switchingToXR : bool)` | In het frame na een mislukte wissel. |
 
-## Unity-gebeurtenissen [#unity]
+## Unity [#unity]
 
-De meeste MonoBehaviour-gebeurtenissen van Unity komen ook bij het Lua-script terecht. Definieer functies met de onderstaande namen om deze gebeurtenissen af te handelen.
+Dit zijn de berichten van Unity's `MonoBehaviour`, die onder dezelfde namen aan het script worden doorgegeven.
 
 ### Algemene gebeurtenissen [#general-events]
 
 | Gebeurtenis | Beschrijving |
-|-----------------|-----------------------------------------------------------------------------------------------------|
-| `Awake()` | Bij het laden van een ingeschakelde scriptinstantie. |
-| `Start()` | In het frame waarin het script wordt ingeschakeld, voordat Unity voor het eerst `Update` aanroept. |
-| `Update()` | In elk frame waarin het script is ingeschakeld. |
-| `FixedUpdate()` | Voor de berekeningen van de fysicasimulatie. |
-| `LateUpdate()` | In elk frame waarin het script is ingeschakeld. |
-| `OnEnable()` | Zodra het object zowel actief als ingeschakeld is. |
-| `OnDisable()` | Bij het uitschakelen van het script. |
-| `OnDestroy()` | Bij het vernietigen van het script. |
+| --- | --- |
+| `Awake()` | Eenmaal bij het laden van de scriptinstantie. |
+| `Start()` | Eenmaal vóór de eerste `Update`. |
+| `Update()` | Elk frame. |
+| `FixedUpdate()` | Elke simulatiestap. |
+| `LateUpdate()` | Elk frame na alle aanroepen van `Update`. |
+| `OnEnable()` | Zodra de component ingeschakeld en actief is. |
+| `OnDisable()` | Zodra de component wordt uitgeschakeld. |
+| `OnDestroy()` | Wanneer de component wordt vernietigd, bijvoorbeeld als de content uit het geheugen wordt verwijderd. |
 
 :::note
-ChilloutVR stelt `UnityEngine.Time.fixedDeltaTime` in op basis van de beoogde verversingsfrequentie, waarvoor het bij OpenXR de verversingsfrequentie van de headset gebruikt en anders de beoogde framerate. Het spel houdt die frequentie tussen 30 en 144 Hz, waardoor het aantal simulatiestappen per seconde afhangt van de configuratie van de speler.
+ChilloutVR stemt de frequentie van de fysicasimulatie in VR af op de verversingsfrequentie van de headset en op desktop op de beoogde framerate, tussen 30 Hz en 144 Hz. Bij een lage framerate verlaagt het spel de simulatiefrequentie. Daardoor kan de frequentie van `FixedUpdate` van speler tot speler verschillen. Vermenigvuldig met `UnityEngine.Time.fixedDeltaTime` in plaats van uit te gaan van een vaste stapgrootte.
 :::
 
-### Gebeurtenissen na een updatefase [#special-execution-order-events]
+### Gebeurtenissen met een bijzondere uitvoervolgorde [#special-execution-order-events]
 
 | Gebeurtenis | Beschrijving |
-|-----------------------|------------------------------------------------------------------------------------------------------------------|
-| `OnPostFixedUpdate()` | Werkt als `FixedUpdate()`, met als verschil dat de aanroep in de uitvoeringsvolgorde van Unity pas na alle andere `FixedUpdate()`-gebeurtenissen komt. |
-| `OnPostUpdate()` | Werkt als `Update()`, met als verschil dat de aanroep in de uitvoeringsvolgorde van Unity pas na alle andere `Update()`-gebeurtenissen komt. |
-| `OnPostLateUpdate()` | Werkt als `LateUpdate()`, met als verschil dat de aanroep in de uitvoeringsvolgorde van Unity pas na alle andere `LateUpdate()`-gebeurtenissen komt. |
+| --- | --- |
+| `OnPostFixedUpdate()` | Werkt als `FixedUpdate()`, maar draait na alle andere aanroepen van `FixedUpdate()` in het frame. |
+| `OnPostUpdate()` | Werkt als `Update()`, maar draait na alle andere aanroepen van `Update()` in het frame. |
+| `OnPostLateUpdate()` | Werkt als `LateUpdate()`, maar draait na alle andere aanroepen van `LateUpdate()` in het frame. |
 
 ### Botsingsgebeurtenissen [#collision-events]
 
 | Gebeurtenis | Beschrijving |
-|---------------------------------|------------------------------------------------------------------------------------------------------------|
-| `OnCollisionEnter(collision)` | Zodra de collider of Rigidbody voor het eerst een andere collider of Rigidbody raakt. |
-| `OnCollisionStay(collision)` | Eenmaal per frame voor elke collider of Rigidbody die contact houdt met een andere collider of Rigidbody. |
-| `OnCollisionExit(collision)` | Zodra het contact tussen deze collider of Rigidbody en de andere collider of Rigidbody ophoudt. |
-| `OnCollisionEnter2D(collision)` | Zodra een andere collider de collider van dit object raakt (alleen 2D-fysica). |
-| `OnCollisionStay2D(collision)` | In elk frame waarin de collider van een ander object de collider van dit object raakt (alleen 2D-fysica). |
-| `OnCollisionExit2D(collision)` | Zodra de collider van een ander object het contact met de collider van dit object verliest (alleen 2D-fysica). |
-| `OnControllerColliderHit(hit)` | Als een `CharacterController` op dit object tijdens een beweging tegen een collider botst. |
+| --- | --- |
+| `OnCollisionEnter(collision)` | Deze collider of Rigidbody komt in contact met een andere. |
+| `OnCollisionStay(collision)` | Elke simulatiestap zolang beide contact houden. |
+| `OnCollisionExit(collision)` | Zodra het contact wordt verbroken. |
+| `OnCollisionEnter2D(collision)` | De 2D-versie van `OnCollisionEnter`. |
+| `OnCollisionStay2D(collision)` | De 2D-versie van `OnCollisionStay`. |
+| `OnCollisionExit2D(collision)` | De 2D-versie van `OnCollisionExit`. |
+| `OnControllerColliderHit(hit)` | In de huidige spelbuild niet bruikbaar vanuit Lua. Het spel kan de botsingsgegevens niet aan Lua doorgeven. Als deze functie is gedefinieerd, stopt het script zodra een `CharacterController` op dit object voor het eerst tegen een collider botst. |
 
 ### Triggergebeurtenissen [#trigger-events]
 
 | Gebeurtenis | Beschrijving |
-|-------------------------------|----------------------------------------------------------------------------------------------------------------|
-| `OnTriggerEnter(other)` | Bij een botsing tussen een GameObject en een ander GameObject. |
-| `OnTriggerStay(other)` | Eenmaal per simulatiestap voor elke andere collider die contact heeft met de trigger. |
-| `OnTriggerExit(other)` | Zodra de andere collider het contact met de trigger verliest. |
-| `OnTriggerEnter2D(collision)` | Zodra een ander object het gebied van een triggercollider op dit object binnenkomt (alleen 2D-fysica). |
-| `OnTriggerStay2D(collision)` | In elk frame waarin een ander object zich in het gebied van een triggercollider op dit object bevindt (alleen 2D-fysica). |
-| `OnTriggerExit2D(collision)` | Zodra een ander object het gebied van een triggercollider op dit object verlaat (alleen 2D-fysica). |
+| --- | --- |
+| `OnTriggerEnter(other)` | Een collider betreedt dit triggergebied. |
+| `OnTriggerStay(other)` | Elke simulatiestap voor elke collider in het triggergebied. |
+| `OnTriggerExit(other)` | Een collider verlaat dit triggergebied. |
+| `OnTriggerEnter2D(collision)` | De 2D-versie van `OnTriggerEnter`. |
+| `OnTriggerStay2D(collision)` | De 2D-versie van `OnTriggerStay`. |
+| `OnTriggerExit2D(collision)` | De 2D-versie van `OnTriggerExit`. |
 
 ### Muisgebeurtenissen [#mouse-events]
 
 | Gebeurtenis | Beschrijving |
-|-----------------------|--------------------------------------------------------------------------------|
+| --- | --- |
 | `OnMouseDown()` | Bij het indrukken van de muisknop terwijl de aanwijzer zich boven de collider bevindt. |
-| `OnMouseDrag()` | Wanneer de speler op een collider klikt en de muisknop ingedrukt houdt. |
-| `OnMouseEnter()` | Zodra de aanwijzer boven de collider komt. |
-| `OnMouseExit()` | Zodra de aanwijzer zich buiten de collider bevindt. |
-| `OnMouseOver()` | In elk frame waarin de aanwijzer zich boven de collider bevindt. |
-| `OnMouseUp()` | Bij het loslaten van de muisknop. |
-| `OnMouseUpAsButton()` | Bij het loslaten van de muisknop boven dezelfde collider als bij het indrukken. |
+| `OnMouseDrag()` | Zolang de muisknop ingedrukt blijft na een klik op de collider. |
+| `OnMouseEnter()` | De muisaanwijzer komt boven de collider. |
+| `OnMouseExit()` | De muisaanwijzer verlaat de collider. |
+| `OnMouseOver()` | Elk frame zolang de muisaanwijzer zich boven de collider bevindt. |
+| `OnMouseUp()` | De muisknop wordt losgelaten. |
+| `OnMouseUpAsButton()` | De muisknop wordt boven dezelfde collider losgelaten als waar die werd ingedrukt. |
 
 ### Gebeurtenissen van de toepassing [#application-events]
 
 | Gebeurtenis | Beschrijving |
-|-----------------------------|-----------------------------------------------------------------------------|
-| `OnApplicationQuit()` | Vóór het afsluiten van de toepassing. |
-| `OnApplicationPause(pause)` | Als de toepassing pauzeert bij verlies van focus of verdergaat zodra die de focus terugkrijgt. |
-| `OnApplicationFocus(focus)` | Als het spel de focus krijgt of verliest. |
+| --- | --- |
+| `OnApplicationQuit()` | Vóór het afsluiten van het spel. |
+| `OnApplicationPause(pause)` | Het spel pauzeert of gaat verder. |
+| `OnApplicationFocus(focus)` | Het spelvenster krijgt of verliest de focus. |
 
 ### Animator-gebeurtenissen [#animator-events]
 
 | Gebeurtenis | Beschrijving |
-|----------------------------|----------------------------------------------------------|
+| --- | --- |
 | `OnAnimatorMove()` | Wanneer een `Animator` een beweging uitvoert. |
-| `OnAnimatorIK(layerIndex)` | Bij de voorbereiding van IK (inverse kinematica) voor de animatie. |
-| `OnStateMachineEnter(animator, stateInfo, layerIndex)` | Wanneer de Animator overgaat naar een toestand met een `StateMachineCallbackSender` van de CCK die naar dit script verwijst. |
-| `OnStateMachineExit(animator, stateInfo, layerIndex)` | Zodra de Animator die toestand verlaat. |
+| `OnAnimatorIK(layerIndex)` | Wanneer de `Animator` IK voorbereidt. |
+| `OnStateMachineEnter(animator, stateInfo, layerIndex)` | De Animator gaat over naar een toestand met een state behaviour van de CCK `StateMachineCallbackSender` dat naar dit script verwijst. |
+| `OnStateMachineExit(animator, stateInfo, layerIndex)` | De Animator verlaat die toestand. |
 
-`StateMachineCallbackSender` zoekt het ontvangende script via een relatief pad met de Animator als vertrekpunt. Voor avatars van andere spelers en props die een andere speler heeft gespawnd, geeft deze de callback alleen door als `localOnly` uitstaat.
+`StateMachineCallbackSender` zoekt het ontvangende script via een relatief pad vanaf de Animator. Bij avatars van andere spelers en props die door een andere speler zijn gespawnd, geeft het de callback alleen door als de optie `localOnly` uitstaat.
 
 ### Gebeurtenissen van deeltjessystemen [#particle-events]
 
 | Gebeurtenis | Beschrijving |
-|----------------------------------|-------------------------------------------------------------------------------------------|
-| `OnParticleCollision(other)` | Bij een botsing tussen een deeltje en een collider. |
-| `OnParticleSystemStopped()` | Zodra alle deeltjes in het systeem verdwenen zijn en er geen nieuwe meer ontstaan. |
-| `OnParticleTrigger()` | Zodra een of meer deeltjes in een Particle System aan de voorwaarden van de module Triggers voldoen. |
-| `OnParticleUpdateJobScheduled()` | Nadat Unity de ingebouwde updatetaak van een Particle System heeft ingepland. |
+| --- | --- |
+| `OnParticleCollision(other)` | Een deeltje raakt een collider. |
+| `OnParticleSystemStopped()` | Alle deeltjes in het systeem zijn verdwenen en er ontstaan geen nieuwe meer. |
+| `OnParticleTrigger()` | Deeltjes voldoen aan de voorwaarden van de triggermodule. |
+| `OnParticleUpdateJobScheduled()` | De updatetaak van het deeltjessysteem is ingepland. |
 
 ### Transform-gebeurtenissen [#transform-events]
 
 | Gebeurtenis | Beschrijving |
-|------------------------------------|-------------------------------------------------------------------|
+| --- | --- |
 | `OnTransformParentChanged()` | Bij een wijziging in een direct of indirect bovenliggend object van de Transform. |
-| `OnTransformChildrenChanged()` | Bij een wijziging in de lijst met onderliggende objecten van de Transform. |
-| `OnBeforeTransformParentChanged()` | Vóór een wijziging van het bovenliggende object van de Transform. |
+| `OnTransformChildrenChanged()` | De lijst met onderliggende objecten verandert. |
+| `OnBeforeTransformParentChanged()` | Vóór een wijziging van het bovenliggende object. |
 
 ### Rendergebeurtenissen [#rendering-events]
 
 | Gebeurtenis | Beschrijving |
-|--------------------------------------|------------------------------------------------------------------------------------------|
-| `OnBecameVisible()` | Zodra de renderer voor een camera zichtbaar wordt. |
-| `OnBecameInvisible()` | Zodra de renderer voor geen enkele camera meer in beeld is. |
-| `OnWillRenderObject()` | Voor elke camera waarvoor het object zichtbaar is, mits het geen UI-element is. |
-| `OnRenderObject()` | Na het renderen van de scène door de camera. |
+| --- | --- |
+| `OnBecameVisible()` | De renderer komt in beeld bij een camera. |
+| `OnBecameInvisible()` | De renderer is bij geen enkele camera meer in beeld. |
+| `OnWillRenderObject()` | Voor elke camera die het object rendert. |
+| `OnRenderObject()` | Nadat een camera de scène heeft gerenderd. |
 | `OnPreCull()` | Voordat een camera bepaalt welke objecten in de scène buiten beeld vallen. |
-| `OnPreRender()` | Voordat een camera begint met het renderen van de scène. |
-| `OnPostRender()` | Zodra een camera het renderen van de scène heeft voltooid. |
-| `OnRenderImage(source, destination)` | Nadat een camera klaar is met renderen. Deze callback maakt het mogelijk het uiteindelijke camerabeeld aan te passen. |
-| `OnDrawRuntimeGizmos()` | Tijdens het tekenen van runtimegizmo's door het spel. De tekenmethoden van [DebugAPI](./debug-api) werken alleen binnen deze callback. |
+| `OnPreRender()` | Voordat een camera de scène rendert. |
+| `OnPostRender()` | Nadat een camera klaar is met renderen. |
+| `OnRenderImage(source, destination)` | Nadat een camera klaar is met renderen, met de bron- en doelrendertextuur als argumenten. |
+| `OnDrawRuntimeGizmos()` | Wanneer het spel runtimegizmo's tekent. De tekenmethoden van [DebugAPI](./debug-api) werken alleen binnen deze functie. |
 
 ### Canvas-gebeurtenissen [#canvas-events]
 
 | Gebeurtenis | Beschrijving |
-|-------------------------------------|---------------------------------------------------------|
-| `OnCanvasGroupChanged()` | Bij een wijziging in de CanvasGroup. |
-| `OnRectTransformRemoved()` | Bij het verwijderen van de RectTransform. |
-| `OnRectTransformDimensionsChange()` | Bij een wijziging van de afmetingen van de RectTransform. |
+| --- | --- |
+| `OnCanvasGroupChanged()` | De `CanvasGroup` verandert. |
+| `OnRectTransformRemoved()` | De `RectTransform` wordt verwijderd. |
+| `OnRectTransformDimensionsChange()` | De afmetingen van de `RectTransform` veranderen. |
 
 ### Gebeurtenissen bij gewrichtsbreuk [#joint-events]
 
 | Gebeurtenis | Beschrijving |
-|----------------------------|------------------------------------------------------------------|
-| `OnJointBreak(breakForce)` | Als een gewricht op hetzelfde GameObject breekt. |
-| `OnJointBreak2D(joint)` | Als een `Joint2D` op hetzelfde GameObject breekt. |
+| --- | --- |
+| `OnJointBreak(breakForce)` | Een gewricht op hetzelfde GameObject breekt. |
+| `OnJointBreak2D(joint)` | Een `Joint2D` op hetzelfde GameObject breekt. |

@@ -1,36 +1,32 @@
 ---
 title: "CVR Material Updater"
-description: "Stelt op het materiaal van de gekoppelde Renderer de CVR-shadereigenschappen voor lineaire snelheid en hoeksnelheid in."
+description: "Schrijft de CVR-shadereigenschappen voor lineaire snelheid en hoeksnelheid naar het materiaal van de gekoppelde renderer."
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
-sourceHash: "fd5c19284b86"
+sourceHash: "ef6c4aee5d3e"
 ---
 
-Met CVR Material Updater kan een shader reageren op de beweging van een object. De component geeft die beweging door via de shadervectoren `_CVR_Velocity` en `_CVR_Angular_Velocity` op het materiaal van de Renderer op hetzelfde GameObject.
+De component CVR Material Updater schrijft de beweging van een object naar twee shadervectoren, `_CVR_Velocity` en `_CVR_Angular_Velocity`, op de Renderer van hetzelfde GameObject. Zo kan een shader op de beweging van het object reageren.
 
 <Badge text="Toegestaan voor avatars, props en werelden" variant="success" />
 
-Bij `Start` zoekt de component op het eigen GameObject naar een [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html), want zonder Renderer kan de component de vectoren niet doorgeven.
+Bij het starten zoekt de component een [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) op het eigen GameObject. Zonder Renderer doet de component niets. Elke client berekent de waarden aan de hand van het eigen exemplaar van het object, zodat ze overeenkomen met de beweging die de betreffende speler op het scherm ziet.
 
 ## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|-----------|--------------|
-| `updateType` | `UpdateType` | `Update` | Bepaalt wanneer de component rekent en welke tijdstap als deler dient. Bij `Update` (0) deelt de component elk frame door `Time.deltaTime`, bij `FixedUpdate` (1) elke simulatiestap door `Time.fixedDeltaTime`. |
+| `updateType` | `UpdateType` | `Update` | Bij `Update` (0) volgt elk frame een berekening met `Time.deltaTime` als deler. Bij `FixedUpdate` (1) gebeurt dit elke simulatiestap met `Time.fixedDeltaTime` als deler. |
 
 ## Shadereigenschappen [#shader-properties]
 
 | Eigenschap | Waarde |
 |------------|--------|
-| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`, uitgedrukt in wereldeenheden per seconde. Door de volgorde van de aftrekking wijst de vector van de huidige naar de vorige positie. |
-| `_CVR_Angular_Velocity` | Het verschil in `rotation.eulerAngles` ten opzichte van de vorige stap, in graden en zonder deling door de tijdstap. Als een Eulerhoek doorloopt van bijvoorbeeld 359 naar 0 graden, levert dat een grote sprong in de waarde op. |
+| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`, in wereldeenheden per seconde. Let op de richting: de vector wijst van de huidige positie terug naar de vorige positie. |
+| `_CVR_Angular_Velocity` | Verschil in `rotation.eulerAngles` sinds de vorige stap, in graden, zonder deling door de verstreken tijd. Bij de overgang van een Eulerhoek van bijvoorbeeld 359 naar 0 graden maakt de waarde een grote sprong. |
 
-De component schrijft beide vectoren via `Renderer.material.SetVector`, waardoor de renderer een eigen exemplaar van het materiaal krijgt. Declareer beide in de shader als eigenschappen van het type `float4`. Bij de eerste berekening geldt de oorsprong als vorige positie, waardoor direct na het spawnen van het object één grote waarde optreedt.
+De component schrijft beide vectoren via `Renderer.material.SetVector`, waardoor de renderer een eigen materiaalinstantie krijgt. Declareer beide in de shader als eigenschappen van het type `float4`. Bij de eerste stap geldt de oorsprong als vorige positie, waardoor er direct na het spawnen van het object één grote waarde optreedt.
 
 ## Verwante onderwerpen [#related]
 
 Zie ook [CVR Material Driver](cvr-material-driver) en [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Bron [#source]
-
-`ABI.CCK.Components.CVRMaterialUpdater` in `Assembly-CSharp.dll`.

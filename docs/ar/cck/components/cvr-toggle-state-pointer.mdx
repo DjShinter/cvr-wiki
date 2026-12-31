@@ -1,30 +1,22 @@
 ---
 title: "CVR Toggle State Pointer"
-description: "مؤشّر قديم لحيّزات تشغيل حالات التبديل، أصبح صنفًا مخفيًا يرث من CVR Pointer."
+description: "مؤشّر قديم لأحياز تشغيل حالات التبديل، أصبح صنفًا فرعيًا مخفيًا من CVR Pointer."
 source: "ABI.CCK.Components.CVRToggleStatePointer (Assembly-CSharp.dll)"
-sourceHash: "3b84291b4de9"
+sourceHash: "8a85c4aee4ef"
 ---
 
-مكوّن CVR Toggle State Pointer مؤشّر قديم يعمل تمامًا مثل مكوّن [CVR Pointer](cvr-pointer). وقد أُخفي من قائمة Add Component، لذا يُستخدم مكوّن CVR Pointer عند إضافة مؤشّر جديد.
+هذا نوع قديم من المؤشّرات يعمل بالطريقة نفسها تمامًا التي يعمل بها [CVR Pointer](cvr-pointer). أصبح مخفيًا من قائمة Add Component، ويُستخدم مكوّن CVR Pointer في الإعدادات الجديدة.
 
 <Badge text="مسموح به في الأفاتارات والعناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-## الحقول [#fields]
+## الحقول
 
-يرث المكوّن الحقلين `type` و`value` من [CVR Pointer](cvr-pointer)، ولا يعرّف حقولًا خاصة به.
+ليس للمكوّن حقول خاصة به، ويستخدم الحقلين `type` و`value` من [CVR Pointer](cvr-pointer).
 
-```csharp
-public class CVRToggleStatePointer : CVRPointer
-```
+## الحالة
 
-## الحالة [#status]
+يخفي CCK المكوّن من قائمة Add Component، لكن مثيلاته الموجودة تستمر في العمل. تحتفظ اللعبة به في الأفاتارات والعناصر القابلة للاستدعاء والعوالم، وتعامله تمامًا مثل CVR Pointer. ويقتصر الفرق الظاهر على المحرّر، إذ يظهر المكوّن على هيئة كرة خضراء صغيرة بينما كرة CVR Pointer زرقاء.
 
-يسجّل CCK المكوّن بالسمة `[AddComponentMenu("")]` التي تخفيه من القائمة، لكن المثيلات الموجودة تظلّ تعمل لأن مرشّح المحتوى في اللعبة ما زال يسمح بها. ويرث المكوّن سلوكه وقت التشغيل بالكامل من `CVRPointer`، فلا يظهر فرق بينهما إلا في المحرّر، حيث يُرسم هذا المكوّن على هيئة كرة خضراء صغيرة بدل الكرة الزرقاء التي تمثّل مكوّن CVR Pointer.
+## صفحات ذات صلة
 
-## صفحات ذات صلة [#related]
-
-المكوّنان المرتبطان بهذا المؤشّر هما [CVR Pointer](cvr-pointer) و[CVR Toggle State Trigger](cvr-toggle-state-trigger).
-
-## المصدر [#source]
-
-صنف المكوّن هو `ABI.CCK.Components.CVRToggleStatePointer` في `Assembly-CSharp.dll`.
+انظر [CVR Pointer](cvr-pointer) و[CVR Toggle State Trigger](cvr-toggle-state-trigger).

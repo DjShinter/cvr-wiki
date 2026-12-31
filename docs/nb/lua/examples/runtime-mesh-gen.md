@@ -1,17 +1,24 @@
 ---
 title: "Meshgenerering under kjøring (kube med bevegelige vertekser)"
-description: "Et verdensskript som genererer en kubeformet mesh, tilordner den til Mesh Filter og Mesh Collider og forskyver verteksene."
+description: "Et verdensskript som bygger en kubeformet mesh fra kode, tilordner den til Mesh Filter og Mesh Collider og forskyver verteksene."
 tags: [lua, example]
-sourceHash: "940a81539602"
+sourceHash: "5b831cc47d10"
 ---
 
-Skriptet genererer hele meshen til en kube fra kode og tilordner den til de bundne komponentene `MeshFilter` og `MeshCollider`. Deretter forskyver det verteksene for hvert bilde. Eksemplet må kjøres som verdensskript, siden det bare er der konstruktørene for mesher virker.
+Dette verdensskriptet bygger meshen til en kube utelukkende fra kode, tilordner den til de bundne komponentene `MeshFilter` og `MeshCollider` og forskyver verteksene for hvert bilde. Eksemplet viser hvordan du oppretter et Unity-objekt fra Lua og fyller det med tabeller med vektorer og indekser.
 
-Bevegelsen er bare ment som demonstrasjon. Siden det er ressurskrevende å oppdatere en mesh i oppdateringsløkken, bør du i en verden som skal brukes i praksis, generere meshen én gang og deretter la den være statisk.
+Skriptet må kjøres som verdensskript. Oppretting av mesher og bruk av `Mesh` eller `MeshFilter` er bare mulig i verdensskript. På en prop eller avatar gir linjen som oppretter meshen, feilen `Access to constructor (static) .ctor() denied in a PROP object context.` (eller `AVATAR`), og skriptet stopper.
 
-Som en omvei deaktiverer skriptet Mesh Collider-komponenten etter hver endring og aktiverer den igjen, slik at den nye kollisjonsformen blir registrert.
+Bevegelsen er bare ment som en demonstrasjon. Det er ressurskrevende å oppdatere en mesh i oppdateringsløkken. I en verden som skal brukes i praksis, bør du generere meshene én gang og la dem være statiske.
 
-Legg selve komponentene til i Bound Objects, Mesh Filter som `meshFilter` og Mesh Collider som `meshCollider`. Hvis du vil binde GameObject-ene, må du endre koden slik at den henter komponentene fra dem med `GetComponent`.
+## Oppsett
+
+1. Opprett et tomt GameObject i verdenen, og legg til en `MeshFilter`, en `MeshRenderer` med et valgfritt materiale og en `MeshCollider`.
+2. Legg til en `CVR Lua ClientBehaviour` på objektet.
+3. Legg til `meshFilter` og `meshCollider` under Bound Objects. Dra inn GameObject-et og bruk C-knappen til å velge henholdsvis Mesh Filter og Mesh Collider, siden skriptet trenger selve komponentene. Hvis du vil binde GameObject-er, endre koden slik at den kaller `GetComponent` på dem.
+4. Opprett et CVR Lua Script med koden nedenfor, og dra det til Script Asset.
+
+## Kode
 
 ```lua
 
@@ -188,3 +195,17 @@ function Update()
 end
 
 ```
+
+## Virkemåte
+
+`UnityEngine.Mesh()` oppretter en tom mesh som tilhører verdenen og fjernes når verdenen lastes ut. En mesh består av en liste med verteksposisjoner, en liste med trekanter som viser til posisjonene med indekser (tre indekser per trekant, med telling fra `0` selv om Lua-tabeller begynner på `1`), og eventuelle normaler. Hver side får fire egne vertekser, slik at normalene kan peke rett ut fra siden. Derfor trenger kuben 24 vertekser i stedet for 8.
+
+Skriptet beholder `originalVertices` og beregner posisjonene for hvert bilde ut fra disse, slik at forskyvningen ikke akkumuleres over tid. Ved å tilordne en ny verdi til `mesh.vertices` oppdaterer skriptet meshen med de nye posisjonene.
+
+En Mesh Collider registrerer ikke endringer i meshen automatisk. Skriptet deaktiverer derfor komponenten etter hver endring og aktiverer den igjen for å bygge opp kollisjonsformen på nytt. Det er denne gjenoppbyggingen som er ressurskrevende i løkken.
+
+Hvis ett av de bundne objektene mangler, stopper `Script.Destroy` skriptet før det feiler på den første `nil`-verdien, og fjerner komponenten, slik at skriptet forsvinner fra Lua-konsollen. Meldingen (`No MeshCollider component found!` eller `No MeshFilter component found!`) vises som en feil i `Player.log` etter skriptets `[Lua]`-prefiks.
+
+## Testing
+
+Bygg verdenen. Objektet viser en kube som bølger opp og ned på tvers av bredden, og du kolliderer med formen kuben har til enhver tid. Lua-konsollen i hovedmenyen viser `Cube Mesh created and Wobble initialized successfully! Vertice Count: 24`. Hvis skriptet mangler helt i Lua-konsollen, se etter en av de to meldingene ovenfor i `Player.log`.

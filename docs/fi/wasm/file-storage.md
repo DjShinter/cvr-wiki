@@ -1,163 +1,237 @@
 ---
 title: Tiedostotallennus
-description: Maailmaskriptien pysyvä tiedostotallennus ChilloutVR:ssä, tiedostojen rakenne levyllä, käyttäjän hyväksymä tallennuskiintiö ja nykyisen peliversion tallennusongelmat.
+description: Maailmaskriptin tietojen tallentaminen käyntikertojen välillä, rajapinta, tallennuskiintiö ja sen täyttyminen, tiedostonimien säännöt, nykyisen peliversion erityispiirteet ja tiedostojen sijainti testausta varten.
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "e0f2cca18d79"
+sourceHash: "7033cfb34f2f"
 ---
 
-Maailmaskripti voi tallentaa tietoja istunnosta toiseen, kun taas propien ja avatarien skripteissä tiedostotallennus ei ole käytettävissä. Paikallisten sovellustietojen kansiossa on kullekin maailmalle oma alikansio `ChilloutVR/WorldData/{worldId}/LocalStorage/`, jossa peli peittää jokaisen tiedoston sisällön XOR-operaatiolla ja satunnaisella 128 tavun avaimella. Skripti hakee tiedostoa nimellä, mutta levyllä tiedosto on nimetty tiivisteen mukaan, joten tallennus toimii käytännössä avain-arvovarastona. Maailman käyttöoikeudet määräävät tallennuskiintiön, joka on 4 Mt, ellei pyynnössä määritetä suurempaa kiintiötä.
+`FileStorage` antaa maailmaskriptille mahdollisuuden tallentaa tiedostoja pelaajan tietokoneelle ja lukea ne myöhemmällä käyntikerralla. Näin voi säilyttää esimerkiksi pelitallennukset, asetukset ja ennätystulokset. Tallennus toimii vain maailmaskripteissä, kun pelaaja on sallinut sen ja tiedot mahtuvat pelaajan valitsemaan kiintiöön. Tiedostot säilyvät kunkin pelaajan omalla tietokoneella, eikä niitä jaeta tai synkronoida. Lähetä muiden pelaajien tarvitsemat tiedot [verkon kautta](networking.md).
 
-## Tallennuksen edellytykset [#prerequisites]
+## Tallennuksen edellytykset [#before-you-can-use-it]
 
-Vain maailmaskripti voi käyttää tiedostotallennusta, sillä `FileStorage`-funktiot ovat käytettävissä ainoastaan maailman linkittäjässä. Propissa ja avatarissa kutsu ohjautuu aina tyhjään tynkään ja palauttaa oletusarvon.
+Skriptin on oltava maailmaskripti. Propissa tai avatarissa jokainen `FileStorage`-kutsu kääntyy, mutta kutsulla ei ole vaikutusta. `FileExists` palauttaa arvon `false`, `ReadFile` tyhjän tiedoston, `GetFiles` tyhjän taulukon ja kokoa koskevat kutsut arvon 0. Kirjoituksia ei tehdä, eikä mikään kutsu aiheuta poikkeusta.
 
-Ennen kuin käyttäjä hyväksyy maailman käyttöoikeuden `FileStorageApiAllowed`, jokainen kutsu aiheuttaa `WasmAccessDeniedException`-poikkeuksen, jonka viesti on ”File Storage API is currently not permitted.” (katso [Maailman käyttöoikeudet](world-permissions.md)). Kaiken tallennettavan tiedon on mahduttava käyttäjän hyväksymään `FileStorageStorageLimit`-kiintiöön.
+Pelaajan on myös sallittava File Storage. Siihen asti jokainen kutsu paitsi `GetTotalCapacity()` aiheuttaa poikkeuksen, jonka viesti alkaa tekstillä `File Storage API is currently not permitted.` Pyydä käyttöoikeus kutsulla `WorldPermissions.Request` ja aloita tallennuksen käyttö, kun `OnWorldPermissionsChanged` ilmoittaa oikeuden `FileStorageApiAllowed` myönnetyksi. Sivulla [Maailman käyttöoikeudet](world-permissions.md) käsitellään käyttöoikeuspyyntöä, osittaista hyväksymistä ja testausta.
 
-Tiedoston luominen edellyttää nykyisessä peliversiossa myös `FileStorageReadRawFiles`-käyttöoikeutta. Jos oikeutta ei ole myönnetty eikä nimellä vielä ole tiedostoa, haku palauttaa tyhjän tuloksen ja ensimmäinen `WriteFile`-kutsu kyseisellä nimellä aiheuttaa `ArgumentNullException`-poikkeuksen. Tilanne kuvataan tarkemmin kohdassa [Nykyisen peliversion erot](#differences-in-the-current-game-build).
+Pyydä nykyisessä peliversiossa myös käyttöoikeus `FileStorageReadRawFiles`. Ilman sitä uutta tiedostoa ei voi luoda, sillä ensimmäinen `WriteFile`-kutsu uudella nimellä aiheuttaa poikkeuksen `ArgumentNullException`. Olemassa olevien tiedostojen lukemiseen ja korvaamiseen riittää `FileStorageApiAllowed`. Katso tarkemmat tiedot kohdasta [Nykyisen peliversion erot](#differences-in-the-current-game-build).
 
-## Käyttöoikeuksien pyytäminen [#permission-request]
+## Rajapinta [#api]
 
-CCK:n nykyinen `WasmScripting.FileStorage`-tynkä välittää kaikki kutsut suoraan `FileStorageManager`-luokalle. Koska tyngässä ei ole `CanUseFileStorage`- eikä `RequestUseFileStorage`-apumetodia, pyydä käyttöoikeudet kutsumalla itse `WorldPermissions.Request`-metodia. Pyydä samalla oikeus lukea raakatiedostoja, jotta skripti voi luoda uusia tiedostoja nykyisessä peliversiossa.
+Kaikki luokan `WasmScripting.FileStorage` jäsenet ovat staattisia. Tiedostonimet ovat merkkijonoja ja sisältö koostuu tavuista. Tiedostomuodon voi valita vapaasti.
 
-```csharp
-var granted = WorldPermissions.CurrentPermissions;
-if (!granted.FileStorageApiAllowed || !granted.FileStorageReadRawFiles)
-{
-    WorldPermissions.Request(new WorldPermissions
-    {
-        FileStorageApiAllowed = true,
-        FileStorageReadRawFiles = true,
-        FileStorageStorageLimit = 4_194_304,
-    });
-    return;
-}
+| Jäsen | Toiminta nykyisessä peliversiossa |
+| --- | --- |
+| `CVRFile ReadFile(string fileName)` | Lukee koko tiedoston. Aiheuttaa poikkeuksen, jos nimellä ei ole tiedostoa, joten kutsu ensin metodia `FileExists`. |
+| `CVRFile ReadFile(string fileName, int offset, int length)` | Lukee `length` tavua kohdasta `offset` alkaen. Palauttaa tyhjän tiedoston, jos väli ylittää tiedoston lopun tai jos `length` on 0 ja `offset` on suurempi kuin 0. |
+| `void WriteFile(string fileName, Span<byte> bytes)` | Korvaa tiedoston sisällön `bytes`-tavuilla tai luo tiedoston. |
+| `void WriteFile(string fileName, Span<byte> bytes, int offset)` | Tarkoitettu kirjoittamaan annetusta siirtymästä alkaen. Kun `offset` on 0, korvaa tiedoston alun ja säilyttää lopun. Millä tahansa nollaa suuremmalla `offset`-arvolla lisää `bytes`-tavut tiedoston loppuun. Aiheuttaa poikkeuksen, jos nimellä ei vielä ole tiedostoa. |
+| `void DeleteFile(string fileName)` | Tarkoitettu tiedoston poistamiseen. Jos skripti on tallentanut tiedoston, nykyinen peliversio aiheuttaa poikkeuksen `IOException` ("The process cannot access the file ... because it is being used by another process", koska peli pitää tiedostoa yhä avoinna nimihaun jäljiltä) ja tiedosto säilyy. Jos Read User Files on myönnetty, kutsu poistaa pelaajan kansioon lisäämän tiedoston. |
+| `void RenameFile(string oldFileName, string newFileName)` | Ei tee mitään, jos vanhalla nimellä ei ole tiedostoa. Jos uusi nimi on jo käytössä, aiheuttaa poikkeuksen `IOException`, jonka viesti on "Target file already exists." Tallennetusta tiedostosta kirjoitetaan kopio uudella nimellä (tämä edellyttää Read User Files -oikeutta tässä buildissa), minkä jälkeen vanhan poistaminen aiheuttaa poikkeuksen `IOException`. Molemmat nimet jäävät käyttöön. |
+| `bool FileExists(string fileName)` | Palauttaa arvon `false` ilman poikkeusta, kun nimellä ei ole tiedostoa. Kutsu sitä ennen metodia `ReadFile`, `GetFileSize` tai `DeleteFile`. [Tiedostonimien sääntöjen](#file-names) vastaiset nimet (pääte `.wasmdata` tai nimi tyhjenee merkkejä poistettaessa) aiheuttavat silti poikkeuksen. |
+| `string[] GetFiles()` | Kaikkien tallennettujen tiedostojen sekä pelaajan kansioon lisäämien tiedostojen nimet. |
+| `int GetFileSize(string fileName)` | Tiedoston koko levyllä, mukaan lukien datan lisäksi 129 tavun otsake ja nimi. |
+| `long GetTotalSize()` | Maailman käyttämä tila tavuina samoin laskettuna kuin tallennuskiintiössä. Aiheuttaa poikkeuksen `DirectoryNotFoundException`, kunnes jokin muu kutsu on luonut maailman kansion. Mikä tahansa `FileExists`-kutsu luo sen. |
+| `long GetTotalCapacity()` | Tallennuskiintiö tavuina. Toimii ilman käyttöoikeutta ja palauttaa arvon 0, jos pelaaja ei ole koskaan vastannut maailman pyyntöön. |
 
-byte[] save = FileStorage.FileExists("save.dat")
-    ? FileStorage.ReadFile("save.dat").Bytes
-    : null; // no save yet, start from the initial state
-```
+Tyypillä `CVRFile` on kaksi jäsentä, `Bytes` ja `int Length`. Pelissä `Bytes` on `Span<byte>`, joka viittaa `CVRFile`-objektin muistiin. Muisti vapautuu, kun objekti poistetaan roskienkeruussa, joten kopioi tiedot kutsulla `file.Bytes.ToArray()`, jos niitä tarvitaan pidempään kuin välittömään lukemiseen. Unityn skriptien käännöksessä käyttämässä CCK:n versiossa `Bytes` on tyyppiä `byte[]`, joten lisää `using System.Linq;`, jotta rivi kääntyy molemmissa ympäristöissä.
 
-Käsittele seuraavaksi `OnWorldPermissionsChanged`-tapahtuma, jotta skripti voi jatkaa kesken jäänyttä toimintoa, kun käyttäjä hyväksyy pyynnön. Tarkista molemmat käyttöoikeudet, sillä käyttäjä voi sallia tallennuksen mutta kieltää raakatiedostojen lukemisen.
+Tällä sivulla mainitut poikkeustyypit ovat pelin lokiin kirjaamia tyyppejä. Skripti sieppaa ne tyyppinä `Exception`, ja pelin viestin saa arvosta `e.GetBaseException().Message` (syy selitetään sivulla [Kääntäjän virheet ja virheenkorjaus](errors-and-debugging.md#exceptions-in-your-script)). Ympäröi siis tallennuskoodi `try`/`catch`-rakenteella.
 
-```csharp
-void OnWorldPermissionsChanged()
-{
-    var granted = WorldPermissions.CurrentPermissions;
-    if (granted.FileStorageApiAllowed && granted.FileStorageReadRawFiles) LoadFromDisk();
-}
-```
+## Tallennuskiintiö [#the-quota]
 
-## Rajapinnan toiminnot [#api-surface]
+Kiintiö on pelaajan maailmalle tallentama `FileStorageStorageLimit`. Se vastaa pelaajan vastauksessa valitsemaa liukusäätimen arvoa, on 4 Mt, jos pelaaja säilytti pyynnön oletusarvon, ja 0, jos vastausta ei ole annettu. `GetTotalCapacity()` palauttaa kiintiön ja `GetTotalSize()` käytetyn tilan.
 
-`FileStorageBindings` (CCK:ssa `WasmScripting.FileStorageBindings`) määrittää `CVR`-tuontimoduulille yksitoista isäntäfunktiota, jotka sidotaan vain maailman linkittäjään. Kukin funktio tarkistaa käyttöoikeuden ensin arvoilla `(Any, Any, Any)` ja kutsuu sen jälkeen `FileStorageManager.CheckAPIAccess`-metodia.
+Jokainen tallennettu tiedosto kuluttaa kiintiötä levyllä olevan kokonsa verran. Siihen lasketaan datan lisäksi 129 tavua ja tiedostonimen pituus. Kansiossa on myös tiedosto `index.wasmdata`, johon peli kirjoittaa automaattisesti aina, kun kutsu löytää olemassa olevan tiedoston. Peli ei käytä sitä tiedostojen etsimiseen, mutta senkin koko lasketaan kiintiöön. Pelaajan itse kansioon lisäämät tiedostot eivät kuluta kiintiötä.
 
-| Vierasmoduulin rajapinta (`WasmScripting.FileStorage`) | Isännän tuonti | Huomautukset |
-| --- | --- | --- |
-| `CVRFile ReadFile(string name)` | `FileStorage_fn_ReadFile_1` | Lukee koko tiedoston. Isäntä varaa tulokselle tilaa vierasmoduulin muistista. |
-| `CVRFile ReadFile(string name, int offset, int length)` | `FileStorage_fn_ReadFile_2` | Lukee tavuvälin. Palauttaa tyhjän tuloksen, jos väli jatkuu tiedoston lopun yli. |
-| `void WriteFile(string name, Span<byte> bytes)` | `FileStorage_fn_WriteFile_1` | Korvaa tiedoston tallennuskiintiön rajoissa. |
-| `void WriteFile(string name, Span<byte> bytes, int offset)` | `FileStorage_fn_WriteFile_2` | Tarkoitettu kirjoittamaan annetusta siirtymästä alkaen. Nykyisessä peliversiossa lisää tavut loppuun (katso jäljempänä). |
-| `void DeleteFile(string name)` | `FileStorage_fn_DeleteFile_1` | |
-| `void RenameFile(string oldName, string newName)` | `FileStorage_fn_RenameFile_1` | Nimeää tiedoston uudelleen samassa maailmassa. Jos kohde on jo olemassa, aiheuttaa poikkeuksen `IOException`. |
-| `bool FileExists(string name)` | `FileStorage_fn_FileExists_1` | |
-| `string[] GetFiles()` | `FileStorage_fn_GetFiles_1` | Kaikki nimet. |
-| `int GetFileSize(string name)` | `FileStorage_fn_GetFileSize_1` | Koko levyllä tavuina nykyisessä peliversiossa, otsake mukaan lukien. |
-| `long GetTotalSize()` | `FileStorage_fn_GetTotalSize_1` | Maailman käyttämä tila tavuina. |
-| `long GetTotalCapacity()` | `FileStorage_fn_GetTotalCapacity_1` | Nykyinen tallennuskiintiö. |
+| Raja | Vaikutus |
+| --- | --- |
+| Tallennuskiintiö | Jos kirjoitus ylittäisi kiintiön, se aiheuttaa poikkeuksen ennen kirjoittamista ja vanha tiedosto säilyy ennallaan. Viesti on "The directory size limit was reach. Writing of files that crosses this limit is not allowed. Delete or overwrite files to write more". Tiedostoa korvattaessa huomioidaan vain kokoero. Tarkistuksessa lasketaan kirjoitettavat tavut, mutta uuden tiedoston otsaketta ei lasketa mukaan, joten kansio voi ylittää kiintiön otsakkeen koon verran. |
+| 1 000 tiedostoa | Jos kansiossa on jo 1 000 tallennettua tiedostoa, uuden tiedoston luominen aiheuttaa poikkeuksen, jonka viesti on "The max file limit was reached. Creating more files are not allowed. Delete other files to create more". Pelin indeksitiedosto on yksi tuhannesta. `DeleteFile` ei voi poistaa tallennettua tiedostoa nykyisessä peliversiossa, joten käytä samoja nimiä uudelleen uusien luomisen sijaan. |
+| Pienennetty kiintiö | Jos pelaaja pienentää kiintiön käytettyä tilaa pienemmäksi, tiedostot säilyvät luettavina, mutta kirjoitus onnistuu vain, jos sen jälkeinen kokonaiskoko mahtuu kiintiöön. `DeleteFile` ei voi poistaa tallennettua tiedostoa nykyisessä peliversiossa, joten skripti voi alittaa kiintiön vain korvaamalla tiedoston pienemmällä datamäärällä. Yhden kirjoituksen on riitettävä saattamaan kokonaiskoko kiintiön rajoihin (korvaamisessa lasketaan vain kokoero). |
 
-Tiedostonimet välitetään isännän ja vierasmoduulin välillä UTF-8-koodattuina (`WasmBindingUtils.ReadString`).
+Jos tilaa tarvitaan lisää, pyydä uudelleen suurempaa `FileStorageStorageLimit`-arvoa (jotakin liukusäätimen arvoista) tai ohjaa pelaaja päävalikossa maailman Permissions-sivulle, jossa pelaaja voi itse suurentaa kiintiötä.
 
-## Tiedostojen rakenne levyllä [#on-disk-layout]
+## Tiedostonimet [#file-names]
 
-```text
-<LocalApplicationData>/ChilloutVR/WorldData/{worldId}/
-  WasmPermissions.json       permission decisions (see World Permissions)
-  LocalStorage/
-    index.wasmdata           hash to original-name map
-    {hash}.wasmdata          one committed file per entry
-```
+Skripti käsittelee tiedostoja nimellä, ja peli nimeää levylle tallennetun tiedoston nimen tiivisteen mukaan. Tallennuksessa on vain yksi taso ilman kansioita, joten sisällytä mahdollinen ryhmittely suoraan nimeen, esimerkiksi `slot1-progress.bin`.
 
-`FileStorageManager` kirjoittaa kaikki `.wasmdata`-tiedostot alla kuvatussa muodossa.
+| Sääntö | Vaikutus |
+| --- | --- |
+| Windowsin tiedostonimissä kielletyt merkit (`\ / : * ? " < > \|` ja ohjausmerkit) poistetaan, samoin välilyönnit nimen alusta ja lopusta | `saves/slot1.bin` ja `savesslot1.bin` tarkoittavat samaa tiedostoa. Tyhjäksi jäävä nimi aiheuttaa poikkeuksen `ArgumentException`, jonka viesti on "Given file name is not valid". |
+| Päätteeseen `.wasmdata` päättyviä nimiä ei hyväksytä | Ne aiheuttavat poikkeuksen `UnauthorizedAccessException`, jonka viesti on "Accessing raw contents of internal files is not allowed." |
+| Käytä vain ASCII-merkkejä | Muita merkkejä sisältävä nimi tallentuu, mutta tiedostoa ei enää löydy nykyisessä peliversiossa. `FileExists` palauttaa arvon `false`, tiedosto kuluttaa silti kiintiötä ja `GetFiles` palauttaa virheellisen nimen. |
+| Käytä enintään 100 merkin pituisia nimiä | Pidemmät nimet katkaistaan 101 merkkiin. Kun yksikin 101 merkin niminen tiedosto on olemassa, `GetFiles` aiheuttaa poikkeuksen. |
+| Isoilla ja pienillä kirjaimilla on merkitystä | `Save.bin` ja `save.bin` ovat eri tiedostoja. |
 
-```text
-[ 1 byte      ] filename length (N), limit 100 chars
-[ N bytes     ] UTF-8 filename
-[ 128 bytes   ] random XOR key (one per file)
-[ remaining   ] data XOR-masked with the 128-byte key (repeating)
-```
+## Pelaajan omien tiedostojen lukeminen [#reading-the-players-own-files]
 
-Peli kirjoittaa tiedot ensin väliaikaiseen tiedostoon `{hash}.part.wasmdata`. Kirjoituksen päätyttyä peli poistaa vanhan `{hash}.wasmdata`-tiedoston ja siirtää väliaikaisen tiedoston tilalle myös silloin, kun poikkeus keskeyttää kirjoituksen. Siksi epäonnistuneen kirjoituksen jälkeen levylle voi jäädä vajaa tiedosto.
+Käyttöoikeudella `FileStorageReadRawFiles` (pyynnössä Read User Files) `ReadFile` löytää nimellä myös pelaajan maailman `LocalStorage`-kansioon kopioimat tiedostot ja palauttaa ne sellaisina kuin ne ovat levyllä. Ne eivät kuluta kiintiötä. Maailma voi näin ladata pelaajan toimittamaa sisältöä, kuten emulaattorin ROM-tiedostoja. Samanniminen tallennettu tiedosto on etusijalla pelaajan tiedostoon nähden.
 
-`index.wasmdata` vie tilaa tallennuskiintiöstä ja sisältyy 1 000 tiedoston rajaan kuten muutkin `.wasmdata`-tiedostot. Nykyisessä peliversiossa tiedostoa ei koskaan löydy indeksin avulla, sillä täsmäävä tietue katkaisee haun palauttamatta tiedostoa, jolloin peli etsii tiedostoa kansiosta. Jos tiedosto löytyy sieltä, peli kirjoittaa indeksiin uuden tietueen kohtaan, johon lukeminen päättyi. Tietueen koko on (32 + nimen pituus) × 2 + 2 tavua. Pientä indeksiä luettaessa kohta on tiedoston lopussa, joten uusi tietue kasvattaa tiedostoa. Jos indeksi on lukupuskuria suurempi tai haku päättyi aiempaan osumaan, uusi tietue voi korvata indeksissä jo olevia tavuja. Indeksistä ei siis saa luotettavaa tietoa tiedostoista, mutta sen viemä tila kuluttaa silti tallennuskiintiötä.
-
-## Tiedostojen nimeäminen [#addressing]
-
-Anna rajapinnalle looginen tiedostonimi, esimerkiksi `"player_stats.bin"` tai `"session/last-run.json"`. Koska peli laskee nimestä tiivisteen ja käyttää levyllä nimenä pelkkää tiivistettä, nimessä oleva vinoviiva ei luo alikansiota. Nimiavaruudessa on vain yksi taso, joten merkitse mahdollinen ryhmittely suoraan nimeen.
-
-## Tallennuskiintiö [#quota]
-
-Käyttöoikeuspyynnön oletuskiintiö on 4 Mt (`FileStorageStorageLimit = 4194304` tyypissä `WorldPermissions` ja CCK:n tyngässä). Maailman tallennuskiintiö on 0 siihen asti, kunnes ensimmäinen käyttöoikeuspyyntö tulee voimaan. Käyttäjä voi säätää kiintiötä ensimmäisen käyttöoikeuspyynnön yhteydessä tai myöhemmin CVR:n käyttöliittymässä, jossa on 46 vaihtoehtoa yhden kilotavun ja 16 gigatavun väliltä.
-
-`sum(file sizes) + bufferSize` ei saa ylittää rajaa `_maxSizeLimit`, sillä `FileStorageManager.CheckCanWrite` käy kansion sisällön läpi ja estää kiintiön ylittävän kirjoituksen poikkeuksella. Myös uuden `.wasmdata`-tiedoston luominen aiheuttaa poikkeuksen, jos niitä on jo 1 000 (raja `MaxFileLimit = 1000`). `GetTotalCapacity()` palauttaa voimassa olevan tallennuskiintiön, ja `GetTotalSize()` palauttaa käytetyn tilan, johon lasketaan myös otsakkeet ja indeksi.
-
-## Raakatiedostot [#raw-files]
-
-Erillisellä `FileStorageReadRawFiles`-käyttöoikeudella maailmaskripti voi lukea tallennuskiintiön ulkopuolelta raakatiedostoja, jotka käyttäjä on lisännyt kansioon ja joita skripti ei ole itse kirjoittanut. Oikeus on tarkoitettu suurille sisältöpaketeille, jotka käyttäjä lisää kansioon vain luettaviksi. Kirjoituksia koskee edelleen tallennuskiintiö.
-
-Nykyisessä peliversiossa `GetFiles` luettelee kansiosta `LocalStorage/` kaikki tiedostot, joiden nimi ei pääty merkkijonoon `.wasmdata`, myös ilman raakatiedostojen lukuoikeutta. Oikeus tarvitaan vasta, kun tiedosto luetaan nimellä. Peli merkitsee tällaiset tiedostot lipulla `IsUserFile`. Se ei peitä niiden sisältöä XOR-operaatiolla eikä laske niitä tallennuskiintiöön. `DeleteFile`-kutsu poistaa käyttäjän tiedoston ja `RenameFile`-kutsu siirtää sen.
+`GetFiles` luettelee pelaajan tiedostot riippumatta siitä, onko Read User Files sallittu. Oikeus tarvitaan vain niiden lukemiseen. Käyttöoikeuspyyntö kertoo pelaajalle, etteivät maailmat voi muokata näitä tiedostoja, mutta nykyisessä peliversiossa `DeleteFile` poistaa pelaajan tiedoston, jos Read User Files on myönnetty. Jätä siksi pelaajan tiedostot rauhaan. Jos niistä jollekin kutsutaan metodia `RenameFile`, peli tallentaa kopion uudella nimellä, aiheuttaa sitten poikkeuksen ja jättää pelaajan tiedoston ennalleen. Samalle nimelle tehty `WriteFile`-kutsu luo tallennetun tiedoston, joka tämän jälkeen peittää pelaajan tiedoston.
 
 ## Nykyisen peliversion erot [#differences-in-the-current-game-build]
 
-Pelin `FileStorageManager` (public-scripting, 8.12.2026, koontitunnus 27217775, skriptausta tukeva vakaa 2026.4.0-julkaisu) on edelleen vanhempi kuin CCK:n versiossa 4.0.3-Preview.2-WASM. Koska editorin testitila käyttää CCK:n toteutusta, Play Mode -tilassa toimiva tallennus voi epäonnistua pelissä. Toteuta tallennus taulukon peliversiota koskevan sarakkeen mukaan.
+Pelin public-scripting-haaran buildin 27800895 tallennustoteutus on vanhempi kuin CCK-versiossa 4.0.3-Preview.2-WASM, ja Unity-editorin testitila käyttää CCK:n toteutusta. Editorissa toimiva tallennus voi siis epäonnistua pelissä. Toteuta skripti taulukon peliversiota koskevan sarakkeen mukaan.
 
 | Kutsu | Nykyinen peliversio | CCK 4.0.3-Preview.2-WASM editorissa |
 | --- | --- | --- |
-| `WriteFile(name, bytes)` tai `RenameFile`, kun kohdenimellä ei ole tiedostoa | Aiheuttaa poikkeuksen `ArgumentNullException`, ellei käyttöoikeutta `FileStorageReadRawFiles` ole myönnetty | Luo tiedoston |
-| `WriteFile(name, bytes, offset)`, kun nimellä ei ole tiedostoa | Aiheuttaa poikkeuksen (`ArgumentNullException` tai `FileNotFoundException`) raakatiedostojen käyttöoikeudesta riippumatta | Luo tiedoston |
-| `ReadFile(name)` tai `GetFileSize(name)`, kun nimellä ei ole tiedostoa | Aiheuttaa poikkeuksen (`ArgumentNullException` ilman raakatiedostojen käyttöoikeutta, sen kanssa `FileNotFoundException`) | Palauttaa tyhjän tiedoston tai arvon `0` |
+| `WriteFile(name, bytes)` tai `RenameFile`, kun kohdenimellä ei ole tiedostoa | Aiheuttaa poikkeuksen `ArgumentNullException`, ellei `FileStorageReadRawFiles`-käyttöoikeutta ole myönnetty | Luo tiedoston |
+| `WriteFile(name, bytes, offset)`, kun nimellä ei ole tiedostoa | Aiheuttaa poikkeuksen raakatiedostojen käyttöoikeudesta riippumatta (`ArgumentNullException` tai `FileNotFoundException`) | Luo tiedoston |
+| `ReadFile(name)` tai `GetFileSize(name)`, kun nimellä ei ole tiedostoa | Aiheuttaa poikkeuksen (`ArgumentNullException` ilman raakatiedostojen käyttöoikeutta, `FileNotFoundException` oikeuden kanssa) | Palauttaa tyhjän tiedoston tai arvon `0` |
 | `DeleteFile(name)`, kun nimellä ei ole tiedostoa | Aiheuttaa poikkeuksen `ArgumentNullException`, ellei raakatiedostojen lukemista ole sallittu | Ei tee mitään |
+| `DeleteFile` tallennetulle tiedostolle | Aiheuttaa poikkeuksen `IOException`, tiedosto säilyy | Poistaa tiedoston |
+| `RenameFile` tallennetulle tiedostolle | Kirjoittaa tiedoston uudella nimellä ja aiheuttaa sitten poikkeuksen `IOException`. Molemmat nimet säilyvät | Nimeää tiedoston uudelleen |
 | `WriteFile(name, bytes, offset)`, kun `offset` on suurempi kuin 0 | Säilyttää koko vanhan sisällön ja lisää `bytes`-tavut loppuun siirtymästä riippumatta | Kopioi ensin `offset` tavua (täyttää tiedoston lopun ylittävän välin nollilla), kirjoittaa `bytes`-tavut ja säilyttää lopun vanhasta sisällöstä |
-| `ReadFile(name, offset, 0)`, kun `offset` on suurempi kuin 0 | Palauttaa tyhjän tiedoston | Lukee kohdasta `offset` tiedoston loppuun |
+| `ReadFile(name, offset, 0)`, kun `offset` on suurempi kuin 0 | Palauttaa tyhjän tiedoston | Lukee kohdasta `offset` loppuun |
 | `GetFileSize(name)` | Koko levyllä, mukaan lukien 129 tavun otsake ja nimi | Pelkän datan pituus |
-| `GetFiles()` | Luettelee myös kaikki tiedostot, joiden nimi ei pääty merkkijonoon `.wasmdata`, raakatiedostojen käyttöoikeudesta riippumatta | Luettelee käyttäjän tiedostot vain, jos raakatiedostojen lukeminen on sallittu |
-| `GetTotalSize()` ennen kuin jokin muu kutsu on luonut kansion `LocalStorage/` | Aiheuttaa poikkeuksen `DirectoryNotFoundException` | Palauttaa arvon `0` |
-| `DeleteFile` tai `RenameFile` käyttäjän raakatiedostolle | Poistaa tai siirtää tiedoston | Aiheuttaa poikkeuksen `UnauthorizedAccessException` |
+| `GetFiles()` | Luettelee myös kaikki pelaajan kansioon lisäämät tiedostot raakatiedostojen käyttöoikeudesta riippumatta | Luettelee pelaajan tiedostot vain, jos raakatiedostojen lukeminen on sallittu |
+| `GetTotalSize()` ennen kuin jokin muu kutsu on luonut kansion | Aiheuttaa poikkeuksen `DirectoryNotFoundException` | Palauttaa arvon `0` |
+| `DeleteFile` pelaajan tiedostolle | Poistaa tiedoston | Aiheuttaa poikkeuksen `UnauthorizedAccessException` |
+| `RenameFile` pelaajan tiedostolle | Tallentaa kopion uudella nimellä ja aiheuttaa sitten poikkeuksen `IOException`. Pelaajan tiedosto säilyy | Aiheuttaa poikkeuksen `UnauthorizedAccessException` |
 | Negatiivinen `offset` tai `length` | Arvoa ei tarkisteta | Aiheuttaa poikkeuksen `ArgumentOutOfRangeException` |
-| Nimet, joissa on ASCII-merkistön ulkopuolisia merkkejä | Tallentuvat, mutta tiedostoja ei enää löydy, koska otsakkeeseen tallennetaan merkkimäärä ja haku vertaa sitä UTF-8-tavumäärään | Toimivat |
-| `index.wasmdata` | Hakua ei ratkaista indeksin avulla, mutta tiedoston löytävät kutsut kirjoittavat siihen. Indeksi voi kasvaa tai vanhoja tietueita voi korvautua. | Ei käytössä |
+| Nimet, joissa on ASCII-merkistön ulkopuolisia merkkejä | Tallentuvat, mutta tiedostoja ei enää löydy | Toimivat |
+| `index.wasmdata` | Ei käytetä tiedostojen etsimiseen, mutta olemassa olevan tiedoston löytävät kutsut kirjoittavat siihen ja se kuluttaa kiintiötä | Ei käytössä |
 
-Kunnes peliin tulee uudempi toteutus, pyydä `FileStorageReadRawFiles`-käyttöoikeus yhdessä `FileStorageApiAllowed`-käyttöoikeuden kanssa ja käytä tiedostonimissä vain ASCII-merkkejä. Varmista `FileExists`-kutsulla, että tiedosto on olemassa, ennen kuin kutsut metodia `ReadFile`, `GetFileSize` tai `DeleteFile`. Yksi `FileExists`-kutsu riittää myös luomaan kansion, jota `GetTotalSize` tarvitsee. Tarkista ennen tiedoston luomista, että käyttäjä on myöntänyt molemmat käyttöoikeudet. Kirjoita koko tiedosto uudelleen kutsulla `WriteFile(name, bytes)`, jos sisältöä on muutettava tietystä kohdasta. Kun tarkoitus on lisätä tavuja tiedoston loppuun, luo tiedosto kutsulla `WriteFile(name, bytes)` ja tee lisäys kutsulla `WriteFile(name, bytes, GetFileSize(name))` vasta, kun tiedosto on olemassa. Pelissä tämä toimii, koska mikä tahansa nollaa suurempi siirtymä ohjaa kirjoituksen tiedoston loppuun.
+Kunnes peliin tulee uudempi toteutus, pyydä `FileStorageReadRawFiles` yhdessä `FileStorageApiAllowed`-käyttöoikeuden kanssa ja pidä tiedostonimet lyhyinä ja ASCII-merkistön mukaisina. Kutsu metodia `FileExists` ennen metodia `ReadFile`, `GetFileSize` tai `DeleteFile` (yksi `FileExists`-kutsu luo myös kansion, jota `GetTotalSize` tarvitsee). Tarkista molemmat käyttöoikeudet ennen tiedoston luomista ja kirjoita koko tiedosto uudelleen kutsulla `WriteFile(name, bytes)`, jos sisältöä on muutettava tietystä kohdasta. Jos tarkoitus on lisätä tavuja loppuun, luo tiedosto kutsulla `WriteFile(name, bytes)` ja käytä kutsua `WriteFile(name, bytes, GetFileSize(name))` vasta, kun tiedosto on olemassa. Tämä toimii nykyisessä peliversiossa, koska mikä tahansa nollaa suurempi siirtymä lisää tavut loppuun.
 
-## Kirjoitusten atomisuus [#atomicity]
+## Turvallinen tallennus [#saving-safely]
 
-Kun peli kirjoittaa koko tiedoston, se käyttää väliaikaista tiedostoa. Nykyisessä peliversiossa peli kuitenkin poistaa vanhan tiedoston ennen väliaikaisen tiedoston siirtämistä paikalleen ja tekee siirron myös kirjoituksen epäonnistuessa. Pidä tallennuksesta toinen kopio tai lisää tietoihin versiotavu, jos tallennuksen menettämisestä olisi haittaa. Myöskään osittainen kirjoitus ei ole atominen.
+Kun koko tiedosto kirjoitetaan, peli kirjoittaa ensin väliaikaiseen tiedostoon, joka sitten korvaa vanhan. Nykyisessä peliversiossa vanha tiedosto poistetaan ensin ja korvaaminen tapahtuu myös kirjoituksen epäonnistuessa kesken (esimerkiksi levyn täyttyessä). Epäonnistuneesta kirjoituksesta voi siis jäädä vajaa tiedosto. Kiintiötarkistuksen epäonnistuminen ei vaaranna tiedostoa, sillä poikkeus syntyy ennen muutoksia. Jos tallennuksen menettäminen aiheuttaisi haittaa, säilytä kaksi kopiota ja kirjoita niihin vuorotellen seuraavan esimerkin tapaan. Lisää tietoihin versionumero, jotta vioittunut tai vanhentunut tiedosto tunnistetaan.
 
-## Tietoturva [#security]
+Peli peittää jokaisen tiedoston sisällön satunnaisella avaimella, joka tallennetaan samaan tiedostoon. Käyttöoikeuspyynnössä tätä kutsutaan salaukseksi, mutta se vain estää tietojen lukemisen ensi silmäyksellä. Kuka tahansa voi lukea tai muokata omia tallennuksiaan. Jätä salaisuudet tiedostotallennuksen ulkopuolelle ja tarkista jokainen ladattu arvo, koska pelaaja voi muuttaa sitä.
 
-Koska XOR-avaimen sijainti tiedostossa käy ilmi tiedostomuodosta, XOR-operaatio peittää sisällön suojaamatta sitä kryptografisesti. Kuka tahansa tiedostojärjestelmään pääsevä voi lukea tiedot. Käytä tallennusta tavallisten tilatietojen tallentamiseen ja jätä kirjautumistiedot, käyttöoikeustunnisteet ja muut salaisuudet sen ulkopuolelle.
+## Esimerkki [#example]
 
-Tiedostot kuuluvat `{worldId}`-kansioon, joten jokaisella maailmalla on oma tallennuskiintiönsä ja oma nimiavaruutensa.
+Tämä maailmaskripti ylläpitää kahta tallennuspaikkaa, kirjoittaa niihin vuorotellen ja lataa uusimman virheettömästi luettavan tallennuksen. Kutsu metodia `Save` painikkeesta tai omasta koodista muutoksen jälkeen.
 
-## Binääridatan käsittely [#working-with-binary-data]
+```csharp
+using System;
+using System.Linq;
+using UnityEngine;
+using WasmScripting;
 
-Valitse serialisointimuoto käyttötarkoituksen mukaan, sillä tiedostot sisältävät tyypittömiä tavujonoja.
+// World script. Keeps two save slots and writes them in turn, so a write that fails
+// partway can only damage the older copy. Loads the newest slot that reads back cleanly.
+public partial class TwoSlotSave : WasmBehaviour
+{
+    const uint Magic = 0x31564153; // "SAV1"
+    static readonly string[] Slots = { "save-a.bin", "save-b.bin" };
 
-| Data | Muoto |
-|------|--------|
-| Pieni määrä rakenteista tilatietoa | JSON (.NETin `System.Text.Json`). |
-| Kiinteä binäärimuoto | `BinaryWriter` / `BinaryReader` tai `MemoryMarshal.AsBytes`. |
-| Alkeistyyppien taulukot | Pelkkä `MemoryMarshal.AsBytes` nopeaan uudelleenkäyttöön. |
+    public int coins;
+    public int level = 1;
 
-## Lähdeviitteet [#source]
+    uint sequence;  // goes up by one with every save
+    bool canRead;   // FileStorageApiAllowed
+    bool canCreate; // FileStorageReadRawFiles as well, needed to create files in this game build
+    bool loaded;
 
-| Tyyppi | Tehtävä |
-|------|------|
-| `FileStorageManager` | XOR-muoto levyllä, tallennuskiintiön valvonta, 1 000 tiedoston raja ja 100 merkin raja tiedostonimelle. |
-| `FileStorageBindings` | Isäntäsidonnat (11 funktiota). |
-| `CVRFile` | Vierasmoduulille palautettavan arvon kääre (`byte[] Bytes`, `int Length`). |
-| `WasmScripting.FileStorage` | Vierasmoduulin käyttämä sovite. |
+    void Start()
+    {
+        WorldPermissions.Request(new WorldPermissions
+        {
+            FileStorageApiAllowed = true,
+            FileStorageReadRawFiles = true,
+        });
+    }
+
+    void OnWorldPermissionsChanged(WorldPermissions p)
+    {
+        try
+        {
+            canRead = p.FileStorageApiAllowed;
+            canCreate = canRead && p.FileStorageReadRawFiles;
+            if (canRead && !loaded)
+            {
+                loaded = true;
+                LoadNewest();
+            }
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("[Save] " + e.GetBaseException().Message);
+        }
+    }
+
+    [ExternallyVisible]
+    public void Save()
+    {
+        if (!canRead) return;
+        string slot = Slots[(int)((sequence + 1) % 2)];
+        try
+        {
+            if (!canCreate && !FileStorage.FileExists(slot)) return;
+            using var w = new BufferWriter(16);
+            w.Write(Magic);
+            w.Write(sequence + 1);
+            w.Write(coins);
+            w.Write(level);
+            FileStorage.WriteFile(slot, w.Span);
+            sequence++;
+        }
+        catch (Exception e)
+        {
+            // The quota or the file limit was reached, or storage was just turned off.
+            Debug.LogWarning("[Save] could not save " + slot + ": " + e.GetBaseException().Message);
+        }
+    }
+
+    void LoadNewest()
+    {
+        bool found = false;
+        foreach (string slot in Slots)
+        {
+            if (!TryRead(slot, out uint seq, out int savedCoins, out int savedLevel)) continue;
+            if (found && seq <= sequence) continue;
+            found = true;
+            sequence = seq;
+            coins = savedCoins;
+            level = savedLevel;
+        }
+    }
+
+    static bool TryRead(string slot, out uint seq, out int coins, out int level)
+    {
+        seq = 0;
+        coins = 0;
+        level = 1;
+        try
+        {
+            if (!FileStorage.FileExists(slot)) return false;
+            // Copy the bytes out: in the game, CVRFile.Bytes points at memory the
+            // CVRFile frees later. (System.Linq makes this line compile in Unity too.)
+            byte[] data = FileStorage.ReadFile(slot).Bytes.ToArray();
+            var r = new BufferReader(data);
+            if (r.Remaining != 16) return false;
+            r.Read(out uint magic);
+            r.Read(out seq);
+            r.Read(out coins);
+            r.Read(out level);
+            // Players can edit or damage their files, so check every value.
+            return magic == Magic && coins >= 0 && level >= 1 && level <= 100;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[Save] could not read " + slot + ": " + e.GetBaseException().Message);
+            return false;
+        }
+    }
+}
+```
+
+[BufferWriter ja BufferReader](api/buffer-reader-writer.md) helpottavat tietojen pakkaamista tavuiksi esimerkin tapaan. [Tiedostoon tallentavan muistion](examples/05-file-storage-notepad.md) esimerkki tallentaa tekstiä, ja sivulla [Maailman käyttöoikeudet](world-permissions.md#complete-example) on asetusten tallennusesimerkki, joka toimii edelleen, vaikka pelaaja kieltää tallennuksen.
+
+## Tiedostojen sijainti [#where-the-files-are]
+
+Jokaisella maailmalla on oma kansio, joten kullakin maailmalla on oma kiintiönsä ja omat tiedostonimensä.
+
+| Järjestelmä | Kansio |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\ChilloutVR\WorldData\<world ID>\LocalStorage\` |
+| Linux Protonilla | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/Local/ChilloutVR/WorldData/<world ID>/LocalStorage/` siinä Steam-kirjastossa, johon peli on asennettu |
+
+Maailman käyttöoikeussivun Open Storage Folder -painike avaa kansion. Tallennettujen tiedostojen nimet ovat muotoa `<hash>.wasmdata`, joten tiedostoja ei erota toisistaan alkuperäisen nimen perusteella. Pelaajan kansioon lisäämä tiedosto säilyttää oman nimensä. Build & Test -istunnolla on eri maailmatunniste kuin julkaistulla maailmalla. Aloita testaus tyhjästä poistumalla maailmasta, poistamalla kansio `LocalStorage` ja lataamalla maailma uudelleen. Poista sen vierestä myös `WasmPermissions.json`, jos käyttöoikeuspyyntö halutaan uudelleen näkyviin.
 
 ## Aiheesta lisää [#related]
 
-Sivulla [Maailman käyttöoikeudet](world-permissions.md) kuvataan tallennuksen käyttöoikeus ja kiintiön liukusäädin, ja [Käyttöoikeudet](permissions.md) kertoo, miksi rajapinta on käytettävissä vain maailmoissa. [Tiedostoon tallentava muistio](examples/05-file-storage-notepad.md) kokoaa tallennuksen ja siihen liittyvät käyttöoikeudet yhteen esimerkkiin.
+Sivulla [Maailman käyttöoikeudet](world-permissions.md) käsitellään tallennuksen ja kiintiön pyytämistä, sivulle [Rajoitukset](limits.md) on koottu kaikki rajat ja sivulla [Skriptin käyttöoikeudet](permissions.md) kerrotaan, mitä skripti voi käsitellä tallennuksen ulkopuolella.

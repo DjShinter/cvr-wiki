@@ -1,92 +1,92 @@
 ---
 title: "PlayerAPI"
-description: "Die globale Variable PlayerAPI und das Player-Objekt liefern Spielerlisten, Kernparameter und Positionen. Beim lokalen Spieler lassen sich Bewegung, Teleportation und IK steuern."
+description: "Die globale Variable PlayerAPI und das Player-Objekt liefern Spielerlisten, Kernparameter des Animators und Positionen. Beim lokalen Spieler lassen sich Bewegung, Teleportation und IK steuern."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
-sourceHash: "d97cf38eb240"
+sourceHash: "f0df5179cb61"
 ---
 
-`PlayerAPI` listet die Spieler einer Instanz auf und liefert die zugehörigen [Spielerobjekte](#player), über die sich Identität, Kernparameter des Animators und Positionen abfragen lassen. Beim lokalen Spieler kann ein Skript außerdem die Bewegung, die Teleportation, den Flugmodus, den Avatarwechsel und die IK-Gewichtungen steuern. Für die meisten dieser Funktionen sind der Besitzerkontext und die Bewegungseinstellungen des lokalen Spielers maßgeblich. Die Callbacks beim Beitritt zur Instanz und beim Verlassen der Instanz sind unter [Spielerereignisse](./events#player-events) beschrieben.
+`PlayerAPI` liefert für die Spieler in der Instanz eine Liste von [Player-Objekten](#player). Über diese Objekte lassen sich die Identität, die Kernparameter des Animators und die Positionen jedes Spielers abfragen. Beim lokalen Spieler lassen sich außerdem Bewegung, Teleportation, Flugmodus, Avatarwechsel und IK-Gewichtungen steuern. Einige dieser Funktionen setzen voraus, dass der lokale Spieler der Besitzer des Inhalts ist. Die Bewegung hängt zusätzlich von den Einstellungen des Spielers ab. Jeder Client kann stets nur seinen lokalen Spieler bewegen, sodass sich andere Spieler durch ein Skript nicht verschieben lassen. Die Callbacks beim Beitritt und Verlassen der Instanz sind unter [Spielerereignisse](./events#player-events) beschrieben.
 
 ## Statische Funktionen [#static-functions]
 
 | Name | Beschreibung |
 | --- | --- |
-| `FindPlayerByUsername(string username) : Player` | Gibt den Spieler mit dem angegebenen Benutzernamen zurück oder `nil`, falls kein Spieler diesen Namen hat. |
-| `FindPlayerByUserId(string userId) : Player` | Gibt den Spieler mit der angegebenen Benutzer-ID zurück oder `nil`, falls kein Spieler diese ID hat. |
-| `GetClosestPlayer(Vector3 position) : Player` | Gibt den Spieler zurück, der `position` am nächsten ist. Die Suche schließt den lokalen Spieler ein. |
-| `IsFriendsWith(string userId) : bool` | Prüft, ob der lokale Spieler mit dem angegebenen Benutzer befreundet ist. |
+| `FindPlayerByUsername(string username) : Player` | Spieler mit exakt diesem Benutzernamen (Groß- und Kleinschreibung beachten) oder `nil`. |
+| `FindPlayerByUserId(string userId) : Player` | Spieler mit dieser Benutzer-ID oder `nil`. |
+| `GetClosestPlayer(Vector3 position) : Player` | Spieler (lokaler oder anderer Spieler) mit dem geringsten Abstand zu `position` oder `nil`, wenn sich im Umkreis von etwa 3 km kein Spieler befindet. |
+| `IsFriendsWith(string userId) : bool` | Gibt an, ob der lokale Spieler mit diesem Benutzer befreundet ist. Auch für die eigene Benutzer-ID des lokalen Spielers lautet der Wert `true`. |
 
 ## Statische Eigenschaften [#static-properties]
 
 | Name | Beschreibung |
 | --- | --- |
-| `LocalPlayer : Player` | Der lokale Spieler. |
+| `LocalPlayer : Player` | Lokaler Spieler. |
 | `AllPlayers : List<Player>` | Alle Spieler einschließlich des lokalen Spielers. |
-| `RemotePlayers : List<Player>` | Alle Spieler außer dem lokalen Spieler. |
-| `PlayerCount : int` | Anzahl der Spieler einschließlich des lokalen Spielers. |
+| `RemotePlayers : List<Player>` | Alle anderen Spieler. |
+| `PlayerCount : int` | Spieleranzahl einschließlich des lokalen Spielers. |
 
 ## Spieler [#player]
 
-Ein `Player` repräsentiert entweder den lokalen Spieler oder einen anderen Spieler. Die Eigenschaften und Methoden in diesem Abschnitt gelten für beide. Da eine Spielerreferenz beim Verlassen der Instanz ungültig wird, sollte eine gespeicherte Referenz vor der Verwendung mit `IsValid(player)` geprüft werden.
+Ein `Player` repräsentiert den lokalen oder einen anderen Spieler. Die API-Elemente dieses Abschnitts gelten für beide. Da Spielerreferenzen beim Verlassen der Instanz ungültig werden, sollte eine zuvor gespeicherte Referenz vor der Verwendung mit `IsValid(player)` geprüft werden.
 
 ### Eigenschaften [#properties]
 
 | Name | Beschreibung |
 | --- | --- |
-| `IsLocal : bool` | Gibt an, ob das Objekt den lokalen Spieler repräsentiert. |
-| `IsRemote : bool` | Gibt an, ob das Objekt einen anderen Spieler repräsentiert. |
+| `IsLocal : bool` | Gibt an, ob es sich um den lokalen Spieler handelt. |
+| `IsRemote : bool` | Gibt an, ob es sich um einen anderen Spieler handelt. |
 | `Username : string` | Benutzername des Spielers. |
-| `UserID : string` | Benutzer-ID des Spielers. Zur Identifikation von Spielern ist ausschließlich diese ID vorgesehen. |
-| `Avatar : Avatar` | Der [Avatar](./avatar-api#avatar) des Spielers. |
-| `Spawnables : List<Spawnable>` | Die vom Spieler gespawnten Props (siehe [Spawnable](./spawnable-api#spawnable)). |
-| `Core` | Die [Kernparameter](#core-parameters) des Spielers. |
-| `IsNameplateActive : bool` | Gibt an, ob für den Spieler ein Namensschild angezeigt wird. Je nach Spieler gilt die Einstellung für das eigene Namensschild oder für die Namensschilder anderer Spieler. |
+| `UserID : string` | Benutzer-ID des Spielers. Zur eindeutigen Identifikation dient diese ID anstelle des Benutzernamens. |
+| `Avatar : Avatar` | [Avatar](./avatar-api#avatar) des Spielers. |
+| `Spawnables : List<Spawnable>` | Vom Spieler gespawnte Props (siehe [Spawnable](./spawnable-api#spawnable)). |
+| `Core` | [Kernparameter](#core-parameters) des Spielers. |
+| `IsNameplateActive : bool` | Gibt an, ob für diesen Spieler ein Namensschild angezeigt wird (Einstellung für das eigene Namensschild oder die Namensschilder anderer Spieler). |
 
 ### Kernparameter [#core-parameters]
 
-Über `Player.Core` lassen sich die Kernparameter des Avatar-Animators auslesen. Da das Spiel diese Werte zur Animation des Avatars setzt, können sie von den direkten Eingaben des Spielers abweichen. Wie die einzelnen Werte entstehen, ist unter [Animator-Parameter](/avatars/animator-parameters/) beschrieben.
+Mit `Player.Core` lassen sich die Kernparameter des Avatar-Animators auslesen. Da das Spiel diese Werte für die Animation des Avatars setzt, können sie von den unmittelbaren Eingaben des Spielers abweichen. Die Entstehung der einzelnen Werte ist unter [Animator-Parameter](/avatars/animator-parameters/) beschrieben.
 
 | Name | Beschreibung |
 | --- | --- |
-| `Core.MovementX : float` | Seitlicher Bewegungswert im Bereich von `-1.0` bis `1.0`. |
-| `Core.MovementY : float` | Bewegungswert in Vorwärtsrichtung im Bereich von `-1.0` bis `1.0`. |
-| `Core.GestureLeft : float` | Gestenwert der linken Hand im Bereich von `-1.0` bis `6.0`. Der Bereich von `0.0` bis `1.0` gibt stufenlos an, wie weit die Hand zur Faust geschlossen ist (siehe [Gestenwerte](#gesture-values)). |
+| `Core.MovementX : float` | Seitlicher Bewegungswert von `-1.0` bis `1.0`. |
+| `Core.MovementY : float` | Bewegungswert in Vorwärtsrichtung von `-1.0` bis `1.0`. |
+| `Core.GestureLeft : float` | Geste der linken Hand, von `-1.0` bis `6.0`. Der Bereich von `0.0` bis `1.0` gibt stufenlos an, wie weit die Hand zur Faust geschlossen ist. Siehe [Gestenwerte](#gesture-values). |
 | `Core.GestureLeftIdx : float` | Auf die nächstgelegene ganze Zahl gerundeter Gestenwert der linken Hand. |
-| `Core.GestureRight : float` | Gestenwert der rechten Hand mit demselben Wertebereich wie bei der linken. |
+| `Core.GestureRight : float` | Geste der rechten Hand mit demselben Wertebereich. |
 | `Core.GestureRightIdx : float` | Auf die nächstgelegene ganze Zahl gerundeter Gestenwert der rechten Hand. |
-| `Core.Crouching : bool` | Gibt an, ob der Spieler in der Hocke ist. |
-| `Core.Prone : bool` | Gibt an, ob der Spieler auf dem Bauch liegt. |
-| `Core.Flying : bool` | Gibt an, ob der Spieler fliegt oder die Schwerelosigkeitssteuerung nutzt. |
-| `Core.Sitting : bool` | Gibt an, ob der Spieler sitzt. |
-| `Core.Swimming : bool` | Gibt an, ob der Spieler schwimmt. |
-| `Core.Grounded : bool` | Gibt an, ob der Spieler Bodenkontakt hat. Auch beim Schwimmen, beim Sitzen und im Pausenmodus ist der Wert wahr. |
-| `Core.AFK : bool` | Gibt an, ob der Spieler abwesend ist. Der Zustand wird über den AFK-Toggle oder, bei aktiver AFK-Erkennung, durch Absetzen des VR-Headsets gesetzt. |
-| `Core.Toggle : int` | Ausgewählter Toggle-Zustand im Bereich von `0` bis `7`. |
-| `Core.Emote : int` | Kennzeichnet das abzuspielende Emote mit einem Wert von `0` (kein Emote) bis `8`. Beim lokalen Spieler fällt der Wert innerhalb von 0,1 Sekunden nach dem Setzen auf `0` zurück. |
-| `Core.CancelEmote : bool` | Gibt an, ob das Emote beendet werden soll, etwa weil sich der Spieler bewegt. |
-| `Core.VisemeIdx : int` | Index des aktuellen Visems im Bereich von `0` bis `14` (siehe [Visemwerte](#viseme-values)). |
-| `Core.VisemeLoudness : float` | Lautstärke des Visems im Bereich von `0.0` bis `1.0`. |
-| `Core.DistanceTo : float` | Abstand zum lokalen Spieler in Metern. Für den lokalen Spieler beträgt der Abstand immer `0.0`. |
+| `Core.Crouching : bool` | Der Spieler befindet sich in der Hocke. |
+| `Core.Prone : bool` | Der Spieler liegt auf dem Bauch. |
+| `Core.Flying : bool` | Der Spieler fliegt oder nutzt die Schwerelosigkeitssteuerung. |
+| `Core.Sitting : bool` | Der Spieler sitzt. |
+| `Core.Swimming : bool` | Der Spieler schwimmt. |
+| `Core.Grounded : bool` | Der Spieler hat Bodenkontakt (auch beim Schwimmen, Sitzen oder im Pausenmodus ist der Wert wahr). |
+| `Core.AFK : bool` | Der Spieler ist abwesend (abgesetztes VR-Headset bei aktiver AFK-Erkennung oder aktivierter AFK-Toggle). |
+| `Core.Toggle : int` | Ausgewählter Toggle-Zustand von `0` bis `7`. |
+| `Core.Emote : int` | Abzuspielendes Emote, von `0` (keines) bis `8`. Beim lokalen Spieler kehrt der Wert innerhalb von 0,1 s nach dem Setzen zu `0` zurück. |
+| `Core.CancelEmote : bool` | Wahr, solange ein Emote beendet werden soll, etwa wenn sich der Spieler bewegt. |
+| `Core.VisemeIdx : int` | Index des aktuellen Visems von `0` bis `14`. Siehe [Visemwerte](#viseme-values). |
+| `Core.VisemeLoudness : float` | Lautstärke des Visems von `0.0` bis `1.0`. |
+| `Core.DistanceTo : float` | Abstand zum lokalen Spieler in Metern. Beim lokalen Spieler immer `0.0`. |
 
-`Core.GestureLeftIdx` und `Core.GestureRightIdx` geben den gerundeten Gestenwert auch dann wieder, wenn der Animator Controller des Avatars keinen gleichnamigen Parameter enthält. Bei anderen Spielern ist `Core.CancelEmote` normalerweise nur dann `true`, wenn ein Emote läuft und sich der Spieler bewegt, und sonst `false`. Beim erneuten Einblenden des Avatars oder im Zusammenhang mit einer Todesanimation im Kampf kann das Spiel den Wert bis zur nächsten regulären Aktualisierung auf `true` setzen. Vor 2026.4.0 wurden die beiden `Idx`-Werte nur aktualisiert, wenn der Animator Controller die entsprechenden Parameter deklarierte.
+`Core.GestureLeftIdx` und `Core.GestureRightIdx` liefern auch dann den gerundeten Gestenwert, wenn der Animator Controller des Avatars keinen gleichnamigen Parameter enthält. Bei anderen Spielern ist `Core.CancelEmote` normalerweise nur während eines laufenden Emotes bei gleichzeitiger Bewegung des Spielers `true` und ansonsten `false`. Beim erneuten Einblenden des Avatars oder im Zusammenhang mit einer Todesanimation im Kampf kann das Spiel den Wert dennoch bis zur nächsten regulären Aktualisierung auf `true` setzen. Vor 2026.4.0 wurden beide `Idx`-Werte nur aktualisiert, wenn der Animator Controller die entsprechenden Parameter deklarierte.
 
 #### Gestenwerte [#gesture-values]
 
-Für die Gestenwerte gilt das CCK-Enum `ABI.CCK.Scripts.CVRCommon.GestureIndex` in `Assembly-CSharp.dll`.
+Die Werte entsprechen dem CCK-Enum `ABI.CCK.Scripts.CVRCommon.GestureIndex` in `Assembly-CSharp.dll`.
 
 | Wert | Geste |
 | --- | --- |
 | `-1` | Offene Hand |
 | `0` | Neutral |
-| `0` bis `1` | Faust mit stufenloser Gewichtung (`1` entspricht einer ganz geschlossenen Faust) |
+| `0` bis `1` | Faust (stufenlose Gewichtung, `1` entspricht einer vollständig geschlossenen Faust) |
 | `2` | Daumen hoch |
 | `3` | Fingerpistole |
 | `4` | Zeigegeste |
 | `5` | Victory-Zeichen (Peace) |
 | `6` | Rock-and-Roll-Zeichen |
 
-Wie die einzelnen Eingabegeräte diese Werte erzeugen, ist unter [Handgesten](/avatars/hand-gestures/) beschrieben.
+Wie diese Werte mit den verschiedenen Eingabegeräten erzeugt werden, ist unter [Handgesten](/avatars/hand-gestures/) beschrieben.
 
 #### Visemwerte [#viseme-values]
 
@@ -100,54 +100,56 @@ Wie die einzelnen Eingabegeräte diese Werte erzeugen, ist unter [Handgesten](/a
 
 ### Position und Ausrichtung [#position-and-orientation]
 
-| Name                         | Beschreibung                                    |
+| Name | Beschreibung |
 |------------------------------|------------------------------------------------|
-| `GetPosition() : Vector3` | Aktuelle Spielerposition im Weltkoordinatensystem. |
+| `GetPosition() : Vector3` | Aktuelle Position des Spielers im Weltkoordinatensystem. |
 | `GetRotation() : Quaternion` | Aktuelle Ausrichtung des Spielers im Weltkoordinatensystem. |
-| `GetForward(): Vector3` | Richtungsvektor für die Vorwärtsrichtung des Spielers. |
+| `GetForward(): Vector3` | Vektor in Vorwärtsrichtung des Spielers. |
 
 ### Blick- und Sprachposition [#view-and-voice-points]
 
-| Name                                   | Beschreibung                               |
+| Name | Beschreibung |
 |----------------------------------------|-------------------------------------------|
 | `GetViewPointPosition() : Vector3` | Blickposition im Weltkoordinatensystem. |
 | `GetViewPointRotation() : Quaternion` | Ausrichtung an der Blickposition im Weltkoordinatensystem. |
 | `GetVoicePointPosition() : Vector3` | Sprachposition im Weltkoordinatensystem. |
 | `GetVoicePointRotation() : Quaternion` | Ausrichtung an der Sprachposition im Weltkoordinatensystem. |
 
+Solange ein anderer Spieler auf dem lokalen Client als Lookalike oder Ersatzfigur angezeigt wird, liefern diese vier Methoden die Blick- und Sprachpositionen beziehungsweise Ausrichtungen des Ersatzmodells, sodass die Werte dessen Kopfbewegungen folgen.
+
 ### Schwerkraft [#gravity]
 
-| Name                              | Beschreibung                                    |
+| Name | Beschreibung |
 |-----------------------------------|------------------------------------------------|
 | `GetGravity() : Vector3` | Aktuell auf den Spieler wirkender Schwerkraftvektor. |
-| `GetGravityDirection() : Vector3` | Richtung, in die die Schwerkraft auf den Spieler wirkt. |
+| `GetGravityDirection() : Vector3` | Richtung der auf den Spieler wirkenden Schwerkraft. |
 
 ### Profilbild [#profile-picture]
 
-Da das Profilbild zunächst heruntergeladen werden muss, liefert `RequestProfileImage` keinen Rückgabewert. Stattdessen wird der übergebene Callback aufgerufen, sobald die Anfrage abgeschlossen ist. Das [Beispiel zu Spielerprofil und Avatarbild](../examples/player-profile-picture) zeigt den vollständigen Ablauf.
+Da das Bild zunächst heruntergeladen werden muss, hat `RequestProfileImage` keinen Rückgabewert. Stattdessen wird die übergebene Funktion nach Abschluss der Anfrage aufgerufen. Das [Beispiel zu Spielerprofil und Avatarbild](../examples/player-profile-picture) zeigt den vollständigen Ablauf.
 
 | Name | Beschreibung |
 | --- | --- |
-| `RequestProfileImage(function callback, bool castToTexture = false) : void` | Fordert das Profilbild des Spielers an. Mit `true` als zweitem Argument erhält der Callback eine `Texture` statt einer `Texture2D`, wie für `Material.SetTexture` erforderlich. |
-| `callback(texture, userId)` | Dem Callback werden die Textur (bei fehlgeschlagenem Download `nil`) und die Benutzer-ID des Spielers übergeben. |
+| `RequestProfileImage(function callback, bool castToTexture = false) : void` | Fordert das Profilbild des Spielers an. Mit `true` als zweitem Argument erhält der Callback eine `Texture` anstelle einer `Texture2D` (erforderlich für `Material.SetTexture`). |
+| `callback(texture, userId)` | Beim Aufruf werden die Textur (bei fehlgeschlagenem Download `nil`) und die Benutzer-ID des Spielers übergeben. |
 
 ### Namensschild [#nameplate]
 
 | Name | Beschreibung |
 | --- | --- |
-| `GetNameplatePosition() : Vector3` | Position des Namensschilds oberhalb des Spielers im Weltkoordinatensystem. |
+| `GetNameplatePosition() : Vector3` | Position des Namensschilds über dem Spieler im Weltkoordinatensystem. |
 
 ## Lokaler Spieler [#local-player]
 
-Die folgenden Eigenschaften und Methoden sind für den lokalen Spieler vorgesehen. Bei anderen Spielern geben die Getter `nil` zurück, während die übrigen Methoden ohne Wirkung bleiben.
+Die folgenden API-Elemente liefern nur für den lokalen Spieler Werte. Bei anderen Spielern liefern die Getter `nil` und die Methoden bleiben ohne Wirkung.
 
 ### Zugriffsregeln [#who-can-call-what]
 
-Zu den [Kontextregeln](./context-and-permissions) kommen zwei Zugriffsprüfungen hinzu.
+Zusätzlich zu den [Kontextregeln](./context-and-permissions) gelten zwei Zugriffsprüfungen.
 
-Die Methoden `Respawn`, `SetFlight`, `SetImmobilized`, `SwitchAvatar` und `SetBodyControl*` erfordern einen lokalen Besitzerkontext. Diese Voraussetzung erfüllen alle Weltskripte sowie Skripte auf dem Avatar, den der lokale Spieler trägt (`IsWornByMe`), oder auf Props, die er gespawnt hat (`IsSpawnedByMe`). Bei Aufrufen aus anderen Skripten tritt ein Zugriffsfehler auf.
+Die dem Besitzer vorbehaltenen Methoden (`Respawn`, `SetFlight`, `SetImmobilized`, `SwitchAvatar`, `SetBodyControl*`) funktionieren nur, wenn der lokale Spieler der Besitzer des Inhalts ist, in dem das Skript ausgeführt wird. Das gilt für alle Weltskripte, für Avatar-Skripte auf dem Client des Avatarträgers (`IsWornByMe`) und für Prop-Skripte auf dem Client des Spielers, der das Prop gespawnt hat (`IsSpawnedByMe`). In allen anderen Fällen löst der Aufruf den Fehler `Access to method Respawn denied in a OTHER owner context.` aus und das Skript wird beendet.
 
-Die Bewegungsmethoden (`SetPosition`, `SetRotation`, `SetControllerVelocity`, `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint`, `TeleportPlayerTo`) lassen sich aus jedem Skript aufrufen. Ob das Spiel die Bewegung tatsächlich ausführt, hängt davon ab, ob die Einstellung *move without user input* die Herkunft des Skripts zulässt. Weltskripte und von der Welt gespawnte Props sind grundsätzlich zugelassen. Für Avatar- und Prop-Skripte gilt die Einstellung des Spielers, die standardmäßig Inhalte zulässt, die der lokale Spieler oder ein Freund trägt oder gespawnt hat. Bei Aufrufen aus Avataren oder Props setzen `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint` und die meisten Überladungen von `TeleportPlayerTo` außerdem voraus, dass die Welt das Fliegen erlaubt. Bleibt eine aus dem eigenen Avatar ausgelöste Bewegung aus, sollten zuerst diese beiden Einstellungen geprüft werden.
+Die Bewegungsmethoden (`SetPosition`, `SetRotation`, `SetControllerVelocity`, `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint`, `TeleportPlayerTo`) lassen sich aus jedem Skript aufrufen. Das Spiel führt die Bewegung jedoch nur aus, wenn die Einstellung *move without user input* des Spielers die Herkunft des Skripts zulässt. Weltskripte und von der Welt gespawnte Props sind immer zugelassen. Bei Avatar- und Prop-Skripten entscheidet die Einstellung, die standardmäßig Inhalte zulässt, die vom lokalen Spieler oder einem Freund getragen oder gespawnt wurden. Zusätzlich funktionieren `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint` und die meisten Überladungen von `TeleportPlayerTo` aus Avataren und Props nur, wenn die Welt das Fliegen erlaubt. Bleibt eine durch den eigenen Avatar ausgelöste Bewegung aus, sollten zuerst diese beiden Einstellungen geprüft werden.
 
 ### Eigenschaften [#properties-1]
 
@@ -156,49 +158,49 @@ Die Bewegungsmethoden (`SetPosition`, `SetRotation`, `SetControllerVelocity`, `A
 | `IsAuthenticated : bool` | Gibt an, ob der Spieler authentifiziert ist. |
 | `IsUsingVR : bool` | Gibt an, ob der Spieler den VR-Modus nutzt. |
 | `ImmersionDepth : float` | Eintauchtiefe des Spielers im Wasser, von `0` (nicht eingetaucht) bis `1` (vollständig unter Wasser). |
-| `IsImmobilized : bool` | Gibt an, ob eine Bewegungssperre für den Spieler aktiv ist. |
+| `IsImmobilized : bool` | Gibt an, ob die Bewegung des Spielers gesperrt ist. |
 | `IsFlying : bool` | Gibt an, ob der Spieler fliegt. |
-| `IsFlyingWithNoClip : bool` | Gibt an, ob der Spieler im Flugmodus No-Clip nutzt. |
-| `IsFlightAllowed : bool` | Gibt an, ob das Fliegen in der aktuellen Welt erlaubt ist. |
+| `IsFlyingWithNoClip : bool` | Gibt an, ob der Spieler mit No-Clip fliegt. |
+| `IsFlightAllowed : bool` | Gibt an, ob die aktuelle Welt das Fliegen erlaubt. |
 
 ### Methoden [#methods]
 
 | Name | Beschreibung |
 | --- | --- |
-| `GetHeadingOffset() : float` | Winkel zwischen den Vorwärtsrichtungen des VR-Spielbereichs und des Spielers zum Zeitpunkt des Aufrufs. |
-| `GetPlaySpaceScale() : float` | Verhältnis der Höhe des Avatars zur tatsächlichen Körpergröße des Spielers. |
-| `GetPlaySpaceOffset() : Vector3` | Versatz von der Mitte des VR-Spielbereichs zur Spielerposition im lokalen Koordinatensystem. |
+| `GetHeadingOffset() : float` | Winkel zwischen der Vorwärtsrichtung des VR-Spielbereichs und der aktuellen Vorwärtsrichtung des Spielers. |
+| `GetPlaySpaceScale() : float` | Verhältnis der Größe des Avatars zur tatsächlichen Körpergröße des Spielers. |
+| `GetPlaySpaceOffset() : Vector3` | Lokaler Versatz von der Mitte des VR-Spielbereichs zur Spielerposition. |
 | `GetControllerVelocity() : Vector3` | Aktueller Geschwindigkeitsvektor des Spielercontrollers. |
 
 ### Bewegung [#movement]
 
 | Name | Beschreibung |
 | --- | --- |
-| `Respawn() : void` | Löst bei lokalem Besitzerkontext einen Respawn des Spielers aus. |
-| `SetFlight(bool flightEnable, bool noClipEnabled) : void` | Aktiviert oder deaktiviert den Flugmodus und No-Clip. Der Aufruf erfordert einen lokalen Besitzerkontext. |
-| `SetImmobilized(bool isImmobilized) : void` | Sperrt die Bewegung des Spielers oder hebt die Sperre auf. Der Aufruf erfordert einen lokalen Besitzerkontext. |
-| `AddForce(Vector3 force, ForceMode forceMode = Force) : void` | Wendet die angegebene Kraft auf den Spieler an. |
+| `Respawn() : void` | Löst einen Respawn des Spielers aus. Nur für den Besitzer. |
+| `SetFlight(bool flightEnable, bool noClipEnabled) : void` | Aktiviert oder deaktiviert den Flugmodus und No-Clip. Nur für den Besitzer. |
+| `SetImmobilized(bool isImmobilized) : void` | Sperrt die Bewegung des Spielers oder hebt die Sperre auf. Nur für den Besitzer. |
+| `AddForce(Vector3 force, ForceMode forceMode = Force) : void` | Wendet eine Kraft auf den Spieler an. |
 | `LaunchCharacter(Vector3 launchVelocity, bool overrideVerticalVelocity = false, bool overrideLateralVelocity = false) : void` | Schleudert den Spieler mit dem angegebenen Geschwindigkeitsvektor fort. |
-| `ResetAllForces() : void` | Setzt sämtliche auf den Spieler wirkenden Kräfte zurück. |
-| `PauseGroundConstraint() : void` | Hebt die Bodenhaftung für 0,1 Sekunden auf, damit sich der Spieler vom Boden lösen kann. |
-| `SetControllerVelocity(Vector3 velocity) : void` | Legt den Geschwindigkeitsvektor des Spielercontrollers fest. |
-| `SetPosition(Vector3 worldPosition) : void` | Versetzt den Spieler ohne Interpolation oder Bodenanpassung und übernimmt seine bisherige Geschwindigkeit dabei nicht. Über die [Teleportation](#teleportation) lässt sich das Verhalten genauer steuern. |
-| `SetRotation(Quaternion worldRotation) : void` | Ändert die Ausrichtung des Spielers unter denselben Bedingungen wie beim Versetzen. |
+| `ResetAllForces() : void` | Setzt alle auf den Spieler wirkenden Kräfte zurück. |
+| `PauseGroundConstraint() : void` | Hebt die Bodenhaftung für 0,1 s auf, damit sich der Spieler vom Boden lösen kann. |
+| `SetControllerVelocity(Vector3 velocity) : void` | Setzt den Geschwindigkeitsvektor des Spielercontrollers. |
+| `SetPosition(Vector3 worldPosition) : void` | Versetzt den Spieler ohne Interpolation, Bodenanpassung oder Beibehaltung der Geschwindigkeit. Mit der [Teleportation](#teleportation) lässt sich der Vorgang genauer steuern. |
+| `SetRotation(Quaternion worldRotation) : void` | Ändert die Ausrichtung des Spielers auf dieselbe Weise. |
 
 ### Teleportation [#teleportation]
 
 | Name | Beschreibung |
 | --- | --- |
-| `TeleportPlayerTo(Vector3 targetPos, bool interpolate, bool updateGround, bool preserveVelocity = false, Quaternion? rotationDifference = nil)` | Teleportiert den Spieler an die Zielposition und wendet bei Bedarf eine relative Drehung an. |
-| `TeleportPlayerTo(Vector3 targetPos, Vector3 targetEulerRot, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Teleportiert den Spieler an die Zielposition und übernimmt die als Eulerwinkel angegebene Ausrichtung. |
-| `TeleportPlayerTo(Vector3 targetPos, Quaternion targetRot, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Teleportiert den Spieler an die Zielposition und übernimmt die angegebene Ausrichtung, ohne die Flugfreigabe der Welt zu prüfen. |
-| `TeleportPlayerTo(Transform targetTransform, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Übernimmt beim Teleportieren die Position und Ausrichtung des angegebenen Transforms. |
+| `TeleportPlayerTo(Vector3 targetPos, bool interpolate, bool updateGround, bool preserveVelocity = false, Quaternion? rotationDifference = nil)` | Teleportiert den Spieler an eine Position, wahlweise mit zusätzlicher relativer Drehung. |
+| `TeleportPlayerTo(Vector3 targetPos, Vector3 targetEulerRot, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Teleportiert den Spieler an eine Position mit einer in Eulerwinkeln angegebenen Ausrichtung. |
+| `TeleportPlayerTo(Vector3 targetPos, Quaternion targetRot, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Teleportiert den Spieler an eine Position und übernimmt die angegebene Ausrichtung. Diese Überladung überspringt die Prüfung der Flugfreigabe der Welt. |
+| `TeleportPlayerTo(Transform targetTransform, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Übernimmt beim Teleportieren die Position und Ausrichtung eines Transforms. |
 
 ### Avatarverwaltung [#avatar-management]
 
 | Name | Beschreibung |
 | --- | --- |
-| `SwitchAvatar(string avatarId) : bool` | Lädt bei lokalem Besitzerkontext einen Avatar für den lokalen Spieler. Solange die gemeinsame Wartezeit von drei Sekunden für Avatarwechsel läuft, liefert die Methode `false`. |
+| `SwitchAvatar(string avatarId) : bool` | Lädt einen Avatar für den lokalen Spieler. Während der gemeinsamen Wartezeit von drei Sekunden zwischen Avatarwechseln lautet der Rückgabewert `false`. Nur für den Besitzer. |
 
 ### IK-Steuerung [#ik-control]
 
@@ -206,21 +208,21 @@ Die Bewegungsmethoden (`SetPosition`, `SetRotation`, `SetControllerVelocity`, `A
 
 | Name | Beschreibung |
 | --- | --- |
-| `IKLeftWristToPalmAxis : Vector3` | Lokale Achse am linken Handknochen vom Handgelenk zur Handfläche. |
-| `IKLeftPalmToThumbAxis : Vector3` | Lokale Achse am linken Handknochen von der Handfläche zum Daumen. |
-| `IKRightWristToPalmAxis : Vector3` | Entsprechende Achse am rechten Handknochen vom Handgelenk zur Handfläche. |
-| `IKRightPalmToThumbAxis : Vector3` | Entsprechende Achse am rechten Handknochen von der Handfläche zum Daumen. |
+| `IKLeftWristToPalmAxis : Vector3` | Lokale Achse des linken Handknochens vom Handgelenk in Richtung Handfläche. |
+| `IKLeftPalmToThumbAxis : Vector3` | Lokale Achse des linken Handknochens von der Handfläche in Richtung Daumen. |
+| `IKRightWristToPalmAxis : Vector3` | Entsprechende Achse für die rechte Hand. |
+| `IKRightPalmToThumbAxis : Vector3` | Entsprechende Achse für die rechte Hand. |
 
 #### Methoden [#methods-1]
 
-Alle Gewichtungen liegen im Bereich von `0.0` bis `1.0` und lassen sich nur bei lokalem Besitzerkontext setzen.
+Alle Gewichtungen reichen von `0.0` bis `1.0`. Sämtliche dieser Methoden sind dem Besitzer vorbehalten.
 
 | Name | Beschreibung |
 | --- | --- |
-| `SetBodyControlHeadWeight(float value) : void` | Setzt die Gewichtung für den Kopf bei der Körpersteuerung. |
-| `SetBodyControlPelvisWeight(float value) : void` | Setzt die Gewichtung für das Becken bei der Körpersteuerung. |
-| `SetBodyControlLeftArmWeight(float value) : void` | Setzt die Gewichtung für den linken Arm bei der Körpersteuerung. |
-| `SetBodyControlRightArmWeight(float value) : void` | Setzt die Gewichtung für den rechten Arm bei der Körpersteuerung. |
-| `SetBodyControlLeftLegWeight(float value) : void` | Setzt die Gewichtung für das linke Bein bei der Körpersteuerung. |
-| `SetBodyControlRightLegWeight(float value) : void` | Setzt die Gewichtung für das rechte Bein bei der Körpersteuerung. |
-| `SetBodyControlLocomotionWeight(float value) : void` | Setzt die Gewichtung für die Fortbewegung bei der Körpersteuerung. |
+| `SetBodyControlHeadWeight(float value) : void` | Gewichtung des Kopfes bei der Körpersteuerung. |
+| `SetBodyControlPelvisWeight(float value) : void` | Gewichtung des Beckens bei der Körpersteuerung. |
+| `SetBodyControlLeftArmWeight(float value) : void` | Gewichtung des linken Arms bei der Körpersteuerung. |
+| `SetBodyControlRightArmWeight(float value) : void` | Gewichtung des rechten Arms bei der Körpersteuerung. |
+| `SetBodyControlLeftLegWeight(float value) : void` | Gewichtung des linken Beins bei der Körpersteuerung. |
+| `SetBodyControlRightLegWeight(float value) : void` | Gewichtung des rechten Beins bei der Körpersteuerung. |
+| `SetBodyControlLocomotionWeight(float value) : void` | Gewichtung der Fortbewegung bei der Körpersteuerung. |

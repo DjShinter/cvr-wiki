@@ -1,41 +1,39 @@
 ---
-title: "Bindungsübersicht"
-description: "API-Bindungen für Unity, TMPro und CVR im aktuellen Spiel-Build mit Angaben zur Verfügbarkeit in Welten, Props und Avataren, zu Zugriffsprüfungen und zur Positivliste für Komponenten."
+title: "Übersicht der API-Bindungen"
+description: "Alle Typen und API-Elemente von Unity, TMPro und ChilloutVR, die WASM-Skripte im aktuellen Spiel-Build aufrufen können, mit Verfügbarkeit in Welten, Props und Avataren, zulässigen Objekten und der Positivliste für Komponenten."
 tags: [wasm, bindings, reference, explorer]
-sourceHash: "3b7260d6ff56"
+sourceHash: "2a3aee7e5422"
 ---
 
-Im aktuellen Spiel-Build stehen WASM-Skripten 333 gebundene Typen mit 4.276 API-Elementen zur Verfügung. Die Bindungen lassen sich durchsuchen. Wird ein Skript eingefügt, zeigt die Übersicht, welche Bindungen darin verwendet werden. Zu jedem Typ und API-Element ist angegeben, ob der Zugriff in Welten, Props und Avataren möglich ist und welche Zugriffsprüfung dabei gilt. Bei Komponenten ist außerdem vermerkt, ob das Spiel sie beim Laden des Inhalts beibehält. Skripte können nur auf die hier aufgeführten Typen und API-Elemente zugreifen.
+Im aktuellen Spiel-Build können WASM-Skripte 333 Typen mit insgesamt 4.270 API-Elementen nutzen. Die interaktive Übersicht lässt sich durchsuchen und zeigt beim Einfügen eines Skripts auch die darin verwendeten API-Elemente an. Zu jedem API-Element ist angegeben, ob es in Welt-, Prop- und Avatarskripten funktioniert, welche Objekte es akzeptiert und ob das Spiel die Komponente beim Laden des Inhalts beibehält. Skripte können nur die aufgeführten Typen und API-Elemente aufrufen.
 
-Die Daten stammen aus dem aktuellen Spiel-Build, der Unity 6000.3.26f1 verwendet, und aus CCK 4.0.3-Preview.2-WASM (WASM-Modul 0.0.86). Sie wurden mit dem Spiel-Build public-scripting vom 08.12.2026 (Build 27217775) abgeglichen, der stabilen Version 2026.4.0 mit Skripting. Für Builds eigener Inhalte gilt weiterhin der vom CCK unterstützte Versionsbereich von Unity 2021.3.19f1 bis 2022.3.61f1. Die Dokumentationslinks führen zur Skriptreferenz von Unity 6000.3 und zu den Paketreferenzen für uGUI, TextMeshPro und AI Navigation. Für CVR-Typen führen sie zu den [CVR-Hostfunktionen](cvr-bindings.md).
+Die Daten stammen aus dem aktuellen Spiel-Build mit Unity 6000.3.26f1 und aus CCK 4.0.3-Preview.2-WASM (CCK-WASM-Modul 0.0.86). Sie wurden mit dem Spiel-Build public-scripting vom 31.12.2026 (Build 27800895) abgeglichen. Für die Erstellung von Inhalten gilt weiterhin der vom CCK unterstützte Versionsbereich von Unity 2021.3.19f1 bis 2022.3.61f1. Die Dokumentationslinks führen zur Skriptreferenz von Unity 6000.3 und zu den Paketreferenzen für uGUI, TextMeshPro und AI Navigation. Bei ChilloutVR-Typen führen sie zur [CVR-API](cvr-bindings.md).
 
-Die interaktive Übersicht setzt JavaScript voraus. Ohne JavaScript lassen sich dieselben Angaben auf den einzelnen Seiten der [Typreferenz](/wasm/api/types/) nachschlagen, etwa unter [Physics](/wasm/api/types/unityengine/physics/) mit allen Überladungen von `Raycast`, `SphereCast` und `OverlapSphere`. Die Daten liegen außerdem als JSON unter `/assets/wasm-api.json` vor. Für die Arbeit an Props bietet der [Leitfaden für Prop-Skripte](../prop-scripting.md) eine kürzere Übersicht.
+Die interaktive Übersicht setzt JavaScript voraus. Ohne JavaScript lassen sich die Angaben auf den einzelnen Seiten der [Typreferenz](/wasm/api/types/) nachschlagen, etwa unter [Physics](/wasm/api/types/unityengine/physics/) mit sämtlichen Überladungen von `Raycast`, `SphereCast` und `OverlapSphere`, oder als JSON unter `/assets/wasm-api.json` abrufen. Für Props bietet der [Leitfaden für Prop-Skripte](../prop-scripting.md) eine kompaktere Übersicht.
 
-## Bedeutung der Kennzeichnungen [#how-to-read-the-badges]
-
-Weltskripte werden mit dem Welt-Linker gelinkt, Prop- und Avatarskripte dagegen mit dem Prop-Linker. API-Elemente, die im Prop-Linker fehlen, sind daher nur in Welten verfügbar. Da der aktuelle Spiel-Build Avatarskripten keinen Besitzerkontext zuweist, löst dort jeder Zugriff auf ein API-Element mit Zugriffsprüfung eine Ausnahme aus.
+## Bedeutung der Kennzeichnungen
 
 | Kennzeichnung | Bedeutung |
 | --- | --- |
-| Verfügbar | Für diesen Inhaltstyp gebunden. Der Zugriff gelingt, sofern die angegebene Zugriffsprüfung das Ziel zulässt. |
-| Eingeschränkt | Je nach API-Element sind einzelne Überladungen nur in Welten verfügbar (etwa der Aufruf `new Texture2D(...)` aus einem Prop), nur Lese- oder nur Schreibzugriffe möglich oder eine Komponente bleibt nur auf dem lokalen Avatar erhalten. |
-| Ohne Wirkung | Der Aufruf wirkt nur in Welten. Ein Prop- oder Avatarskript mit diesem Aufruf lässt sich kompilieren und laden, doch im Spiel übernimmt ein Stub den Aufruf. Dieser gibt ohne Fehler die Zahl 0, den Wahrheitswert false, einen leeren Wert oder ein Objekt mit Handle `0` zurück, das von null verschieden ist, aber kein gültiges Objekt repräsentiert. |
-| Löst eine Ausnahme aus | In Avataren trifft das auf alle API-Elemente mit Zugriffsprüfung zu. Einige API-Elemente lösen bei jedem Zugriff eine Ausnahme aus, unabhängig davon, in welchem Inhaltstyp sie gebunden sind (`World.Name`, `Player.SetOriginPosition`). Bei `UnityEngine.PhysicsMaterial` weist die Kennzeichnung darauf hin, dass die Klasse im CCK-Modul fehlt und sich Code, der sie verwendet, deshalb nicht kompilieren lässt. Stattdessen steht `UnityEngine.PhysicMaterial` zur Verfügung. |
-| Wird entfernt | Die Komponente ist für diesen Inhaltstyp nicht freigegeben. Das Spiel entfernt sie beim Laden des Inhalts, sodass `GetComponent` sie nicht finden kann. |
-| Nicht freigegeben | Für den Komponententyp fehlt eine Regel in der Positivliste, weshalb das Spiel ihn aus allen Inhaltstypen entfernt. |
-| Basisklasse | Abstrakte Basisklasse für Komponenten. Bei einer Abfrage mit dieser Klasse findet `GetComponent` Komponenten jeder freigegebenen Unterklasse. |
+| Verfügbar | Das API-Element funktioniert in diesem Inhaltstyp, sofern das übergebene Objekt zulässig ist. |
+| Eingeschränkt | Das API-Element funktioniert hier nur teilweise. Einzelne Überladungen sind ausschließlich in Welten verfügbar (etwa `new Texture2D(...)` in einem Prop), es sind nur Lese- oder nur Schreibzugriffe möglich oder die Komponente bleibt nur auf dem lokalen Avatar erhalten. |
+| Ohne Wirkung | Nur in Welten verfügbar. In einem Prop oder Avatar wird der Aufruf ohne Fehler kompiliert und ausgeführt, bleibt aber wirkungslos. Er gibt die Zahl 0, false, einen leeren Wert, `null` oder ein ungültiges Objekt zurück. |
+| Löst eine Ausnahme aus | Der Aufruf löst eine Ausnahme aus. In Avataren gilt dies für alle API-Elemente mit Zugriffsprüfung, da der aktuelle Spiel-Build Avatarskripten keinen Besitzer zuweist. Einige API-Elemente lösen in allen Inhaltstypen, in denen sie verfügbar sind, eine Ausnahme aus (`World.Name`, `Player.SetOriginPosition`). Bei `UnityEngine.PhysicsMaterial` fehlt die Klasse im aktuellen Build, sodass sich Code mit diesem Typ nicht kompilieren lässt. Als Alternative funktioniert `UnityEngine.PhysicMaterial`. |
+| Wird entfernt | Die Komponente steht für diesen Inhaltstyp nicht auf der Positivliste. Das Spiel entfernt sie beim Laden des Inhalts, sodass `GetComponent` sie nicht findet. |
+| Nicht freigegeben | Für diesen Komponententyp fehlt ein Eintrag in der Positivliste. Er wird aus sämtlichen Inhaltstypen entfernt. |
+| Basisklasse | Abstrakte Basisklasse für Komponenten. `GetComponent` findet mit dieser Klasse jede freigegebene Unterklasse. |
 
-Die Zugriffsprüfung erscheint im Format `Owner|Scope`. Der erste Teil bestimmt, von welchen Skriptkopien aus der Zugriff erlaubt ist. `Any` umfasst jedes Weltskript und jede Kopie eines Prop-Skripts, während `Self` bei Props nur die Kopie auf dem Client des Spielers zulässt, der das Prop gespawnt hat, und bei Weltskripten ebenfalls gilt. Avatarskripte erfüllen keine der beiden Bedingungen. Der zweite Teil beschreibt den Geltungsbereich der Prüfung. `Self` erlaubt nur Ziele, die zum Inhalt des Skripts gehören, und löst bei anderen Zielen eine Ausnahme aus. Mit `Self+ExternalContent` sind zusätzlich andere Inhalte in der Szene zulässig. `Any` erlaubt jedes Ziel, wie es bei statischen API-Elementen und Werttypen üblich ist. In Avataren sind nur API-Elemente ohne Zugriffsprüfung nutzbar. Da beim Lesen und Schreiben derselben Eigenschaft häufig unterschiedliche Prüfungen gelten, zeigt die Übersicht beide an.
+Unter jedem API-Element beschreibt die Übersicht, welche Skripte es aufrufen dürfen und welche Objekte zulässig sind. „Weltskripte und jede Kopie eines Prop-Skripts“ trifft auf die meisten API-Elemente zu. Einige, etwa `Prop.Destroy`, lassen nur die Kopie des Prop-Skripts auf dem Client des Spielers zu, der es gespawnt hat. Je nach API-Element sind ausschließlich Objekte des eigenen Inhalts, Objekte des eigenen oder anderer Inhalte in der Szene (keine Prefab-Assets) oder beliebige Objekte zulässig. Letzteres ist bei statischen API-Elementen und Werttypen üblich. In Avataren funktionieren nur API-Elemente ohne Zugriffsprüfung. Da beim Lesen und Schreiben derselben Eigenschaft häufig unterschiedliche Objekte zulässig sind, zeigt die Übersicht beide Fälle an. Unter [API-Referenz](index.md#your-own-content) ist beschrieben, was zum eigenen Inhalt zählt.
 
-Die Positivliste für Komponenten gibt an, bei welchen Inhaltstypen das Spiel eine Komponente beim Laden beibehält (Avatar, Prop, Welt). Ist eine Komponente nur für den lokalen Avatar freigegeben, weist die Kennzeichnung darauf hin.
+Die Positivliste für Komponenten gibt an, bei welchen Inhaltstypen (Avatar, Prop, Welt) das Spiel eine Komponente beibehält. Ist eine Komponente nur für den lokalen Avatar freigegeben, weist die Kennzeichnung darauf hin.
 
 <BindingsExplorer />
 
-## Anzahl der Bindungen pro Modul [#counts-by-module]
+## Anzahl der Bindungen pro Modul
 
 | Modul | Typen | API-Elemente | API-Elemente nur in Welten |
 | --- | --- | --- | --- |
-| `UnityEngine` | 220 | 2.913 | 131 |
+| `UnityEngine` | 219 | 2.906 | 130 |
 | `UnityEngine.UI` | 36 | 357 | 0 |
 | `TMPro` | 28 | 392 | 0 |
 | `UnityEngine.AI` | 14 | 142 | 9 |
@@ -44,33 +42,36 @@ Die Positivliste für Komponenten gibt an, bei welchen Inhaltstypen das Spiel ei
 | `Unity.AI.Navigation` | 4 | 40 | 4 |
 | `UnityEngine.EventSystems` | 2 | 6 | 0 |
 | `UnityEngine.Playables` | 1 | 12 | 0 |
-| CVR | 12 | 222 | 14 |
+| CVR | 13 | 223 | 15 |
 
-Da Enums als Ganzzahlen zwischen Host und Gast übertragen werden, lassen sich alle von gebundenen API-Elementen verwendeten Enums auch ohne eigenen Eintrag nutzen. Direkt kopierbare Werttypen (`Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect`, `Bounds` und ähnliche) fehlen ebenfalls in der Übersicht, weil das Skript sie über den linearen Speicher kopiert und die Gastlaufzeit ihre mathematischen Operationen implementiert.
+Jedes API-Element zählt unabhängig von der Anzahl seiner Überladungen einmal. Es gilt als ausschließlich in Welten verfügbar, wenn diese Einschränkung für alle Überladungen und Zugriffsmethoden gilt. Ein teilweise auf Welten beschränktes API-Element wie `RenderSettings.fogColor` (Lesen ist in Props möglich, Schreiben nur in Welten) zählt als in mehreren Inhaltstypen verfügbar. Die [Typreferenz](/wasm/api/types/) enthält zwei weitere Seiten für `CVR.CVRClone` und `UnityEngine.PhysicsMaterial`, die sich in Skripten nicht verwenden lassen.
 
-Verschachtelte Typen erscheinen in der Übersicht wie in C# mit einem Punkt zwischen den Typnamen (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). Zu jedem gebundenen Typ gehört die automatisch generierte Binderklasse `WasmScripting.Bindings.<Namespace>.<Type>Links` in `Assembly-CSharp.dll`. Bei verschachtelten Typen trennt in diesem Klassennamen ein Unterstrich die Typnamen (`ParticleSystem_MainModule`).
+Enums fehlen in der Übersicht, da sie als reine Zahlen übergeben werden und sich somit sämtliche Enums verwenden lassen, die in gebundenen API-Elementen vorkommen. Auch Werttypen wie `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect` und `Bounds` fehlen in der Übersicht. Sie werden in das Skript kopiert, das auch die mathematischen Operationen ausführt, sodass sie in jedem Inhaltstyp funktionieren.
 
-## Ausschließlich in Welten verfügbare Typen [#world-only-types]
+Verschachtelte Typen sind wie in C# mit einem Punkt zwischen den Typnamen angegeben (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). In Fehlermeldungen des Spiels steht dafür ein Unterstrich, etwa in `ParticleSystem_MainModule_get_duration_1`.
 
-Die API-Elemente dieser Typen sind ausschließlich im Welt-Linker gebunden und bleiben bei Aufrufen aus Props oder Avataren daher ohne Wirkung.
+## Ausschließlich in Welten verfügbare Typen
+
+Sämtliche API-Elemente dieser Typen funktionieren nur in Weltskripten. In Props und Avataren bleiben sie ohne Wirkung.
 
 | Typ | Funktion |
 | --- | --- |
-| `UnityEngine.Input` | Liest Tastatur- und Mauseingaben, wobei die Eingabewerte leer bleiben, solange CVR Eingaben blockiert. |
-| `UnityEngine.ComputeBuffer` | Stellt GPU-Puffer bereit. |
-| `UnityEngine.ComputeShader` | Führt Compute-Shader aus. |
-| `UnityEngine.GraphicsBuffer` | Stellt GPU-Puffer mit Methoden wie `SetData` und `GetData` bereit. |
-| `UnityEngine.AvatarBuilder` | Erstellt mit `BuildHumanAvatar` und `BuildGenericAvatar` zur Laufzeit `Avatar`-Assets. |
-| `CVR.World` | Name und Inhalts-ID der aktuellen Welt. Im aktuellen Spiel-Build löst in Welten jeder Zugriff auf ein API-Element dieses Typs `NotImplementedException` aus. |
-| `CVR.WorldSettings` | Regelt die Sichtbarkeit von Props und Spielern in der Instanz. |
-| `CVR.FileStorage` | Stellt Welten einen eigenen Dateispeicher pro Benutzer bereit. Einzelheiten stehen unter [Dateispeicher](../file-storage.md). |
+| `UnityEngine.Input` | Liest Tastatur- und Mauseingaben. Im aktuellen Spiel-Build werden diese Eingabewerte auch während der Bedienung eines Menüs weiterhin ausgegeben. |
+| `UnityEngine.ComputeBuffer` | GPU-Puffer. |
+| `UnityEngine.ComputeShader` | Ausführung von Compute-Shadern. |
+| `UnityEngine.GraphicsBuffer` | GPU-Puffer mit Methoden wie `SetData` und `GetData`. |
+| `UnityEngine.AvatarBuilder` | `BuildHumanAvatar` und `BuildGenericAvatar` erstellen zur Laufzeit `Avatar`-Assets. |
+| `CVR.World` | Name und Inhalts-ID der aktuellen Welt. Im aktuellen Spiel-Build ist keines der API-Elemente implementiert. In Welten löst jeder Aufruf eine Ausnahme aus und das Skript erhält eine `WasmRemoteException`. |
+| `CVR.WorldSettings` | Sichtbarkeit von Props und Spielern für den lokalen Spieler. |
+| `WasmScripting.WorldPermissions` | Spieler um Zugriff auf Benutzer-IDs und den Dateispeicher bitten. |
+| `WasmScripting.FileStorage` | Dateien der Welt auf dem Computer des Spielers. Siehe [Dateispeicher](../file-storage.md). |
 
-Auch `WasmScripting.WorldPermissions` ist nur in Welten verfügbar. Bei vielen Typen, die für mehrere Inhaltstypen gebunden sind, gilt diese Einschränkung für einzelne API-Elemente, darunter Objektkonstruktoren (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` und alle Überladungen von `new Texture2D` mit Ausnahme der Variante mit acht Argumenten), Schreibzugriffe auf globale Einstellungen wie `Physics.gravity` und die schreibbaren Eigenschaften von `RenderSettings`, direktes Rendern (`Camera.Render`, die Methoden des Befehlspuffers und die Konstruktoren von `RenderParams`) sowie das Backen von NavMeshes. Konstruktoren für Werte wie `new MaterialPropertyBlock()`, `new Keyframe(...)` und `new Gradient()` lassen sich ebenso wie `new PhysicMaterial()` auch in Props verwenden. `Graphics` und `RenderParams` sind ebenfalls auf Welten beschränkt. Die Kompatibilitätsimporte des Spiels für Unity 2022 stellen jedoch die Überladung von `Graphics.DrawMeshInstanced` mit zwölf Argumenten sowie `RenderParams.lightProbeProxyVolume` auch für Props bereit (siehe [Kompatibilitätsimporte](unity-surface.md#compatibility-imports)). Über den Filter „World-only members only“ lässt sich die Übersicht auf alle API-Elemente eingrenzen, die nur in Welten verfügbar sind.
+Auch viele Typen, die in mehreren Inhaltstypen nutzbar sind, enthalten ausschließlich in Welten verfügbare API-Elemente. Dazu gehören Objektkonstruktoren (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, alle Überladungen von `new Texture2D` außer der Variante mit acht Argumenten), globale Einstellungen wie `Physics.gravity` und die Setter von `RenderSettings`, die Setter `AudioSource.priority` und `spatialize`, direktes Rendern (`Camera.Render`, die Methoden des Befehlspuffers, die Konstruktoren von `RenderParams`) sowie das Backen von NavMeshes. Konstruktoren für Werte wie `new MaterialPropertyBlock()`, `new Keyframe(...)` und `new Gradient()` funktionieren ebenso wie `new PhysicMaterial()` auch in Props. `Graphics` und `RenderParams` sind ebenfalls auf Welten beschränkt, abgesehen von der Überladung von `Graphics.DrawMeshInstanced` mit zwölf Argumenten und `RenderParams.lightProbeProxyVolume`, die auch in Props nutzbar sind (siehe [Bezeichnungen in Unity 2022](unity-surface.md#unity-2022-names)). Der Filter „World-only members only“ beschränkt die Übersicht auf ausschließlich in Welten verfügbare API-Elemente.
 
-## CVR-Typen [#cvr-types]
+## ChilloutVR-Typen
 
-Die CVR-Einträge erfassen die Hostfunktionen des Importmoduls `CVR`. Skripte rufen sie über die CCK-Stubklassen `CVR.Player`, `CVR.LocalPlayer`, `CVR.Avatar`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, `WasmScripting.Networking`, `WasmScripting.FileStorage` und weitere Stubklassen in `Assembly-CSharp.dll` auf. Einige Hilfsfunktionen des CCK nutzen diese Aufrufe intern und haben deshalb keinen eigenen Eintrag. Die vollständige CVR-spezifische API ist unter [CVR-Hostfunktionen](cvr-bindings.md) dokumentiert.
+Die CVR-Einträge umfassen die ChilloutVR-API mit `CVR.Player`, `CVR.LocalPlayer` und dessen `CharacterController`, `CVR.Avatar`, `CVR.AvatarPoint`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings` sowie `FileStorage`, `WorldPermissions`, `WasmUtils` (C#-Namensraum `WasmScripting`) und `Networking` (`WasmScripting` in Unity, `CVR` im Build), die ebenfalls unter CVR aufgeführt sind. Unter `WasmUtils` führt die Übersicht außerdem `IsDestroyed`, `AddWasmBehaviour` und `CrashVM` auf. Der Aufruf von `IsDestroyed` erfolgt über `obj.IsDestroyed()` und der von `CrashVM` über `CVR.CVRUtils.CrashVM()`. Letzterer beendet auf diesem Client alle Skripte der betreffenden Welt bzw. der jeweiligen Kopie des Props oder Avatars, bis der Inhalt erneut geladen wird. `AddWasmBehaviour` wird von `GameObject.AddComponent<T>()` verwendet, wenn `T` eines der selbst definierten Behaviours ist. Auch bei der Kennzeichnung „Verfügbar“ löst dieser Aufruf im aktuellen Spiel-Build in jedem Inhaltstyp eine Ausnahme aus (er funktioniert nur im Testmodus des CCK in Unity). Wie unter [Nicht verfügbare APIs](not-exposed.md#in-the-module-but-not-callable) beschrieben, wird das Skript daher in Unity dem vorgesehenen Objekt hinzugefügt und bei Bedarf über `enabled` aktiviert. Hilfsfunktionen ohne Aufrufe an das Spiel, etwa `CVRInput`, `BufferWriter` und `BufferReader`, fehlen in der Übersicht. Die [CVR-API](cvr-bindings.md) dokumentiert den gesamten API-Umfang.
 
-## Verwandte Themen [#related]
+## Verwandte Themen
 
-Die Seite zum [Umfang der UnityEngine-API](unity-surface.md) beschreibt, wie die Binder generiert werden, unter welchen Bedingungen ihre Bindungen verfügbar sind und welche Zugriffsprüfungen gelten. Unter [Nicht verfügbare APIs](not-exposed.md) stehen die fehlenden APIs und ihre Alternativen. Der [Skriptvalidator](../validator.mdx) prüft, ob ein vollständiges Skript mit den verfügbaren Bindungen auskommt.
+Die Seite zum [Umfang der UnityEngine-API](unity-surface.md) erläutert ausschließlich in Welten verfügbare API-Elemente, Grenzen und Bezeichnungen in Unity 2022. Unter [Nicht verfügbare APIs](not-exposed.md) sind fehlende APIs und Alternativen aufgeführt. Der [Skriptvalidator](../validator.mdx) prüft ein vollständiges Skript anhand der verfügbaren API-Bindungen.

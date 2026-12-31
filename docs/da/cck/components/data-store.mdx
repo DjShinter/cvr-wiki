@@ -1,32 +1,34 @@
 ---
 title: "CVR Data Store"
-description: "Nøgle-værdi-lager med poster fra Inspector, som spillet under kørsel indlæser i en opslagstabel med typer, så kode kan læse og ændre værdierne."
+description: "En liste over navngivne værdier med angivne typer, som udfyldes i Inspector. I det aktuelle klientbuild kan ingen scripts eller Unity-hændelser endnu læse værdierne."
 tags: [cck, components, data, scripting]
 source: "ABI.CCK.Components.CVRDataStore (Assembly-CSharp.dll)"
-sourceHash: "7f9fe35120ff"
+sourceHash: "537e46dfaf7b"
 ---
 
-`CVRDataStore` rummer værdier, som du navngiver og vælger typen for i Inspector. Listen kan indeholde tal, strenge, vektorer, farver og objektreferencer, både som enkeltværdier og som arrays. Under kørsel gør spillet listen til en opslagstabel på komponenten, så kode kan læse og ændre værdierne. Spillet gemmer eller synkroniserer ikke værdierne i tabellen.
+Med `CVRDataStore` kan du udfylde en liste i Inspector med navngivne værdier og angive deres typer. Listen understøtter tal, strenge, vektorer, farver, objektreferencer og arrays af disse typer. Spillet indlæser listen sammen med indholdet. Værdierne gemmes og synkroniseres ikke, og hver kopi af indholdet starter med de værdier, du har angivet.
 
 <Badge text="Tilladt på avatarer og props samt i verdener" variant="success" />
 
+## Adgang til værdierne [#what-can-read-it]
+
+I det aktuelle klientbuild kan ingen af de funktioner, der afvikles i dit indhold, endnu læse eller ændre værdierne. Unity-hændelser kan kun aktivere og deaktivere komponenten (`enabled`), og WASM-scripts har ingen binding til den. I buildet med scriptunderstøttelse kan Lua hente komponenten, f.eks. via `DataStore` på en [CVR Spawnable](cvr-spawnable), som returnerer lageret på samme GameObject som CVR Spawnable. Selv uden et lager returneres et objekt i stedet for `nil`, så en kontrol for `nil` afslører ikke, om der findes et lager. Lua-objektet har dog kun de almindelige komponentmedlemmer som `enabled`, `gameObject` og `GetComponent` og ingen af lagerets metoder. Du kan udfylde et lager allerede nu, så dataene er klar, men vent med at bygge funktioner, der afhænger af at kunne læse dem.
+
 ## Inspector [#inspector]
 
-Inspector viser listen Data Store Items, hvor du kan ændre rækkefølgen af posterne. Hver post har felterne nedenfor.
+Inspector viser listen Data Store Items, hvor posternes rækkefølge kan ændres. Hver post har følgende felter.
 
 | Felt | Beskrivelse |
-| --- | --- |
-| `key` | Navnet, som værdien slås op under. En ny post får navnet `NewKey`. |
-| `type` | Værdiens type, valgt blandt de understøttede typer nedenfor. |
-| `isArray` | Når afkrydsningsfeltet Array er markeret, indeholder posten et array af den valgte type. Ellers indeholder den en enkelt værdi. |
-| value | Selve værdien eller elementerne i arrayet. For et Unity-objekt kan du vælge et GameObject eller en af dets komponenter i objektvælgeren. |
-
-Den redigerbare liste findes kun i editoren. Når editoren validerer komponenten, pakker den listens poster i komponentens serialiserede data. Værdierne pakkes i `serializedBytes`, og objektreferencerne lægges i `serializedUnityObjects`.
+|---|---|
+| `key` | Værdiens navn. Nye poster får navnet `NewKey`. Hvis to poster bruger samme nøgle, gælder den sidste, når indholdet indlæses. |
+| `type` | En af de understøttede typer nedenfor. |
+| `isArray` | Afkrydsningsfeltet Array. Uden markering lagres en enkelt værdi, med markering lagres et array af typen. |
+| value | Værdien eller elementerne i arrayet. For Unity-objekter er der en objektvælger til GameObject eller en af dets komponenter. |
 
 ### Understøttede typer [#supported-types]
 
 | Type | Enkeltværdi | Array |
-| --- | --- | --- |
+|---|---|---|
 | `UnityObject` | `Object` | `Object[]` |
 | `String` | `string` | `string[]` |
 | `Int` | `int` | `int[]` |
@@ -45,41 +47,6 @@ Den redigerbare liste findes kun i editoren. Når editoren validerer komponenten
 | `Color` | `Color` | `Color[]` |
 | `LayerMask` | `LayerMask` | `LayerMask[]` |
 
-## API under kørsel [#runtime-api]
-
-Når spillet deserialiserer komponenten, pakker det dataene ud i en opslagstabel, der bevarer hver værdis type, og som de følgende offentlige metoder giver adgang til.
-
-| Metode | Beskrivelse |
-| --- | --- |
-| `bool SetValue<T>(string key, T value)` | Opretter nøglen, hvis den mangler, og opdaterer en eksisterende værdi, hvis den gemte type er præcis `T`. Ved typeforskel returnerer metoden `false`. |
-| `bool SetValueForce<T>(string key, T value)` | Skriver værdien for nøglen og erstatter om nødvendigt den type, der allerede er gemt. |
-| `bool TryGetValue<T>(string key, out T value)` | Læser værdien, hvis nøglen findes med den ønskede type. |
-| `bool HasKey(string key)` | Kontrollerer, om opslagstabellen indeholder nøglen. |
-| `bool HasKey<T>(string key)` | Kontrollerer, om opslagstabellen indeholder nøglen med typen `T`. |
-| `bool RemoveKey(string key)` | Sletter den angivne nøgle. |
-| `void Clear()` | Tømmer tabellen for nøgler. |
-| `string[] GetAllKeys()` | Returnerer de nøgler, der findes i tabellen på kaldetidspunktet. |
-| `Type GetValueType(string key)` | Returnerer den type, der er gemt for nøglen, eller `null`, hvis nøglen ikke findes. |
-
-Ved opslag skal den ønskede type svare præcist til den gemte, medmindre værdien er et Unity-objekt. Et gemt Unity-objekt matcher enhver `UnityEngine.Object`-type og kan derfor læses som den konkrete objekttype, koden har brug for.
-
-```csharp
-if (store.TryGetValue("spawnHeight", out float height))
-    target.position += Vector3.up * height;
-
-store.SetValue("score", 10);      // creates an int key
-store.SetValue("score", 10f);     // false: stored type is int
-store.SetValueForce("score", 10f); // replaces it with a float
-```
-
-## Lagring og adgang [#behaviour]
-
-Hver komponentinstans har sine egne værdier, og ændringer bliver på den klient, hvor de foretages, indtil spillet fjerner indholdet fra hukommelsen.
-
-Indholdsbeskrivelserne [CVR Avatar](cvr-avatar), [CVR Spawnable](cvr-spawnable) og [CVR World](cvr-world) (`CVRAvatar`, `CVRSpawnable` og `CVRWorld`) giver direkte adgang til lageret via egenskaben `DataStore`, der returnerer `CVRDataStore` på samme GameObject eller `null`, hvis der ikke er et lager.
-
-Til Lua har spillet også overbelastninger af `TryGetValue`, `SetValue`, `SetValueForce`, `GetValueType`, `HasKey`, `RemoveKey`, `GetAllKeys` og `Clear`. De konverterer mellem Lua-værdier og de typer, lageret bruger, og returnerer arrays som Lua-tabeller. I dette build giver wrapperen til `CVRDataStore` dog kun Lua adgang til komponentens standardmedlemmer, så kontrollér Lua-bindingerne, før du bruger overbelastningerne.
-
 ## Relaterede sider [#related]
 
-Til et enkelt kommatal, som interaktive objekter og parameterstrømme skal kunne læse og skrive, kan du bruge [CVR Variable Buffer](cvr-variable-buffer). Spilkoden ligger i `ABI.CCK.Components.CVRDataStore` og `ABI_RC.Core.Base.UGCDescriptor` i `Assembly-CSharp.dll`, og editorkoden ligger i `CVRDataStoreEditor` i `Assembly-CSharp-Editor.dll`.
+Se [CVR Variable Buffer](cvr-variable-buffer), hvis du har brug for et enkelt kommatal, som interaktive objekter og parameterstrømme kan læse og skrive.

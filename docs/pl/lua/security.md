@@ -1,57 +1,53 @@
 ---
 title: "Bezpieczeństwo skryptów"
-description: "Model zagrożeń dla skryptów Lua w ChilloutVR oraz zasady dotyczące zaufania do klienta, ograniczania zakresu i przechowywania poufnych danych poza skryptem."
+description: "Model zagrożeń i zasady projektowania skryptów Lua w ChilloutVR: brak zaufania do klienta, ograniczanie zakresu i przechowywanie poufnych danych poza skryptem."
 tags: [lua, security]
-sourceHash: "597a856c13e2"
+sourceHash: "12e5c9537102"
 ---
 
-Każdy klient otrzymuje skrypt w postaci zwykłego tekstu i uruchamia go na sprzęcie, nad którym kontrolę ma gracz. Skrypt nie może więc zachować poufności danych ani uznać własnego stanu za wiarygodny. Środowisko uruchomieniowe uniemożliwia skryptom wydostanie się poza środowisko izolowane, ale sam sposób zaprojektowania skryptu może doprowadzić do ujawnienia danych.
+Każdy klient otrzymuje skrypt w postaci zwykłego tekstu i uruchamia go na sprzęcie kontrolowanym przez gracza. Skrypt nie może więc zachować poufności danych ani uznać własnego stanu za wiarygodny. Gra uniemożliwia skryptom dostęp do plików i sieci oraz blokuje większość zmian w cudzej zawartości. Skrypt nie może ustawiać właściwości obiektów poza zawartością, do której należy, a większość metod wprowadzających zmiany podlega temu samemu ograniczeniu. Niektóre operacje nadal działają w zawartości zewnętrznej, na przykład odtwarzanie dźwięku przez `AudioSource`, przyłożenie siły do `Rigidbody`, zmiana materiału przez `renderer.material` oraz wywołanie lub zatrzymanie innego skryptu (zob. [Zasada 1](#rule-1-scope)). Sam sposób zaprojektowania skryptu może jednak doprowadzić do ujawnienia danych lub uznania niewiarygodnej wartości za prawidłową.
 
-## Model zagrożeń [#threat-model]
+## Model zagrożeń
 
-CVR uruchamia kod Lua po stronie klienta w interpreterze [MoonSharp](https://moonsharp.org), a dostęp podlega regułom sprawdzanym w czterech wymiarach, które opisuje strona [Kontekst i uprawnienia](/lua/api/context-and-permissions/). Pełna treść skryptu trafia do każdego klienta wczytującego zawartość, do której należy skrypt. Ponieważ wszystkie zmienne znajdują się w pamięci kontrolowanej przez gracza, gracz może je odczytać lub zmienić, a nawet podmienić cały skrypt. W bieżącym buildzie gry brakuje modułu komunikacji sieciowej dla Lua, więc skrypty działające u różnych graczy nie mają własnego kanału komunikacji, na którym mogłyby polegać.
+Skrypt jest dostarczany w avatarze, propie lub świecie, więc każdy jego bajt trafia do każdego klienta wczytującego zawartość, niezależnie od tego, czy klient uruchamia skrypt. Wszystkie zmienne znajdują się w pamięci kontrolowanej przez gracza, który może je odczytać, zmienić lub zastąpić cały skrypt. W bieżącym buildzie gry brakuje komunikacji sieciowej dla Lua, więc nie ma kanału komunikacji między klientami, który pozwalałby weryfikować jednego klienta na podstawie danych drugiego.
 
-Z takiego modelu wynikają trzy zasady projektowania skryptów.
+Z tego wynikają trzy zasady. Nie ufaj klientowi i przyjmuj, że wszystkie przekazywane przez niego dane (sygnały sterowania, parametry komponentu Animator, zawartość magazynu danych) można sfałszować, jak pokazuje [Zasada 0](#rule-0-never-trust-the-client). Ogranicz zakres do niezbędnego minimum. Inne skrypty mogą odczytywać zmienne globalne i wywoływać funkcje globalne danego skryptu, dlatego stosuj `local` (zob. [Zasada 1](#rule-1-scope)). Dobierz sposób weryfikacji do działania. Efekt kosmetyczny nie wymaga weryfikacji, ale każda operacja przyznająca coś wartościowego wymaga wiarygodnego źródła danych poza skryptem, a Lua działające po stronie klienta nie ma takiego źródła.
 
-1. Nigdy nie ufaj klientowi. Przyjmij, że dowolne dane przekazywane przez klienta, od sygnałów sterowania i parametrów komponentu Animator po zawartość magazynu danych, można sfałszować. [Zasada 0](#rule-0-never-trust-the-client) pokazuje to na przykładzie.
-2. Ogranicz zakres do niezbędnego minimum. Ponieważ inne skrypty mogą odczytywać elementy globalne i wywoływać funkcje globalne danego skryptu za pomocą `CallGlobalFunction`, stosuj `local` zgodnie z [zasadą 1](#rule-1-scope).
-3. Dobierz sposób weryfikacji do skutków operacji. Efekt kosmetyczny nie wymaga weryfikacji, ale operacja, która przyznaje graczowi coś wartościowego, wymaga wiarygodnego źródła danych poza skryptem. Skrypt Lua działający po stronie klienta nie ma takiego źródła.
+## Tożsamość gracza i uprawnienia właściciela
 
-## Tożsamość gracza i uprawnienia właściciela [#identity-and-ownership]
+Na listach dozwolonych użytkowników i przy sprawdzaniu uprawnień właściciela stosuj `Player.UserID` zamiast `Player.Username`. Nazwy użytkowników mogą się zmieniać i łatwiej je pomylić.
 
-Na listach dozwolonych użytkowników i przy sprawdzaniu, czy operację wykonuje właściciel, stosuj `Player.UserID` zamiast `Player.Username`, ponieważ nazwy użytkowników mogą się zmieniać i łatwiej je pomylić.
+Aby uruchamiać logikę zastrzeżoną dla właściciela w avatarach i propach, pozostaw włączony przełącznik ograniczający uruchamianie skryptu do właściciela, dzięki czemu skrypt działa tylko u gracza korzystającego z avatara lub gracza, który przywołał prop. Gdy przełącznik jest wyłączony, sprawdzaj zmienne globalne `IsWornByMe` i `IsSpawnedByMe`. Wywołania zastrzeżone dla właściciela, takie jak `SetFlight`, `Respawn`, `SwitchAvatar` i zapis do magazynu danych, już powodują błąd u każdego innego gracza (zob. [Kontekst i uprawnienia](/lua/api/context-and-permissions/)). Każdy klient sprawdza te warunki lokalnie, więc zmodyfikowany klient może je pominąć.
 
-Aby skrypt avatara lub propa wykonywał określone operacje tylko u właściciela, sprawdź zmienne globalne `IsWornByMe` i `IsSpawnedByMe`. Operacje zastrzeżone dla właściciela, takie jak `SetFlight`, `Respawn`, `SwitchAvatar` i zapis w magazynie danych, już zgłaszają wyjątek przy próbie wykonania przez innego gracza. Każdy klient sprawdza te warunki lokalnie, więc zmodyfikowany klient może je pominąć.
+## Trwały zapis danych
 
-## Trwały zapis danych [#persistence]
+`Storage.Public` to zwykły plik JSON, który użytkownik może edytować. `Storage.Private` jest szyfrowany, ale również znajduje się na komputerze użytkownika. Zapis jest dozwolony wyłącznie wtedy, gdy lokalny gracz jest właścicielem zawartości (zob. [Storage](/lua/api/storage/)). Dane z żadnego z tych magazynów nie stanowią wiarygodnego dowodu, ponieważ gracz może usuwać, kopiować i przywracać własne pliki.
 
-Gra zapisuje `Storage.Public` w zwykłym pliku JSON, który gracz może edytować. `Storage.Private` jest szyfrowany, ale również znajduje się na komputerze gracza. Gra zezwala na zapis wyłącznie wtedy, gdy lokalny gracz jest właścicielem zawartości (zob. [Storage](/lua/api/storage/)). Gracz może usuwać, kopiować i przywracać własne pliki, więc dane z żadnego z tych magazynów nie stanowią wiarygodnego dowodu.
+## Dane przechowywane poza skryptem
 
-## Dane przechowywane poza skryptem [#what-never-goes-in-a-script]
+Poufne dane (klucze, tokeny, hasła) nigdy nie powinny być wpisywane na stałe do skryptu, ponieważ każdy, kto wypakuje pakiet zawartości, może je odczytać. Zaciemnianie kodu również nie pomaga, a przyczynę pokazuje [Zasada 0](#rule-0-never-trust-the-client).
 
-Klucze, tokeny i hasła przechowuj poza kodem skryptu, ponieważ po wypakowaniu pakietu zawartości może je odczytać każdy. Zaciemnianie kodu również nie chroni tych danych, co pokazuje przykład w [zasadzie 0](#rule-0-never-trust-the-client).
+Pomiń też informacje, których ujawnienie mogłoby postawić autora w niezręcznej sytuacji, takie jak flagi debugowania, ukryte tryby testowe czy komentarze o innych osobach.
 
-Pomiń też informacje, których ujawnienie mogłoby być kłopotliwe, na przykład flagi debugowania, ukryte tryby testowe czy komentarze o innych osobach.
+## Weryfikacja danych i ograniczanie wywołań
 
-## Weryfikacja danych i ograniczanie wywołań [#what-does-work]
+Aby sprawdzić, czy gracz wpisał właściwy kod, użyj skrótów kryptograficznych. Porównaj skrót wpisanej wartości z zapisanym skrótem, dzięki czemu sam kod nigdy nie pojawi się w skrypcie.
 
-Aby sprawdzić, czy gracz wpisał właściwy kod, porównaj skrót kryptograficzny wpisanej wartości z zapisanym skrótem. Dzięki temu sam kod nie pojawia się w skrypcie.
+Ogranicz rozmiar danych wejściowych i ustal ich format. Im mniej postaci danych przyjmuje funkcja, tym łatwiej je zweryfikować.
 
-Ogranicz rozmiar danych wejściowych i ustal ich format. Im mniej postaci danych dopuszcza funkcja, tym łatwiej poprawnie je zweryfikować.
+Dodaj również ograniczenia częstotliwości wywołań. Każdą funkcję globalną może wywołać inny skrypt, więc ogranicz częstotliwość wykonywania kosztownych operacji. Każde wywołanie funkcji skryptu ma także limit jednej sekundy, którego przekroczenie zatrzymuje skrypt. Funkcję przetwarzającą w pętli dane przekazane przez wywołującego można więc wykorzystać do zatrzymania skryptu.
 
-Ogranicz również częstotliwość wykonywania kosztownych operacji, ponieważ inny skrypt może wywołać każdą funkcję globalną.
-
-## Zasada 0. Brak zaufania do klienta [#rule-0-never-trust-the-client]
+## Zasada 0. Brak zaufania do klienta
 
 :::caution
-Zdeterminowany gracz może zmodyfikować własnego klienta gry. Zawsze przyjmuj, że gracze mogą odczytywać i zmieniać skrypty działające po stronie klienta.
+Każdy wystarczająco zdeterminowany napastnik może zmodyfikować własnego klienta gry. Zawsze zakładaj, że gracze mogą odczytywać i modyfikować skrypty działające po stronie klienta.
 :::
 
-Typowym przykładem jest klawiatura numeryczna, która po wpisaniu kodu otwiera drzwi.
+Typowym przykładem jest klawiatura numeryczna otwierająca drzwi.
 
-### Kod zapisany wprost w skrypcie [#the-wrong-way]
+### Kod zapisany wprost w skrypcie
 
-W najprostszym wariancie skrypt przechowuje kod do drzwi jako stałą.
+Najprostszy wariant przechowuje kod do drzwi jako stałą w skrypcie.
 
 ```lua
 KEYCODE = "1234"
@@ -60,7 +56,7 @@ function Start()
     BoundObjects.Text.text = ""
 end
 
--- Called by each key, for example through Script.CallGlobalFunction("Receive", "7")
+-- Called by each key's script, for example BoundObjects.Keypad.CallGlobalFunction("Receive", "7")
 function Receive(key)
     local t = BoundObjects.Text
     if key == "C" then
@@ -77,21 +73,21 @@ function Receive(key)
 end
 ```
 
-Po wypakowaniu zawartości każdy może odczytać wartość `KEYCODE`.
+Każdy, kto wypakuje zawartość, może odczytać `KEYCODE`.
 
-### Zaciemnianie kodu [#slightly-less-wrong]
+### Zaciemnianie kodu
 
-Zaciemnienie wartości stałej, na przykład przez wyliczenie `1234` za pomocą długiego ciągu działań, daje jedynie pozory bezpieczeństwa. Gracz, który ma możliwość zmiany skryptu, może po zaciemnionym wyrażeniu dopisać jeden wiersz.
+Zaciemnienie wartości stałej, na przykład przez uzyskanie `1234` za pomocą długiego ciągu działań arytmetycznych, daje jedynie pozory bezpieczeństwa. Gracz, który może zmienić skrypt, musi jedynie dopisać jeden wiersz po zaciemnionym wyrażeniu.
 
 ```lua
 print("KEYCODE=" .. tostring(KEYCODE))
 ```
 
-Szyfrowanie ma tę samą wadę, ponieważ klucz również musi się znaleźć w skrypcie.
+Szyfrowanie ma tę samą wadę, ponieważ klucz również musi znajdować się w skrypcie.
 
-### Porównanie skrótów kryptograficznych [#better-compare-hashes]
+### Porównanie skrótów kryptograficznych
 
-Zapisz skrót kryptograficzny kodu do drzwi, a przed porównaniem oblicz skrót wartości wpisanej przez g`require` wczytuje tylko moduły CVR, wklej do skryptu bibliotekę obliczającą skróty napisaną w czystym Lua, na przykład jeden z modułów [plc](https://github.com/philanc/plc/tree/master).
+Zapisz skrót kryptograficzny kodu, a przed porównaniem oblicz skrót danych wejściowych. Ponieważ `require` wczytuje tylko moduły gry, wklej do skryptu implementację funkcji skrótu napisaną w czystym Lua. Wybierz implementację dla Lua 5.2, korzystającą z biblioteki `bit32`, ponieważ interpreter nie obsługuje operatorów bitowych z Lua 5.3.
 
 ```lua
 -- Blake2b, 64 bytes, hex encoded
@@ -102,11 +98,11 @@ local function checkCode(input)
 end
 ```
 
-Takie rozwiązanie ukrywa kod do drzwi przed osobą czytającą skrypt, ale zmodyfikowany klient nadal może pominąć weryfikację i otworzyć drzwi lokalnie. Dlatego żadna operacja, która daje graczowi coś wartościowego, nie powinna zależeć wyłącznie od sprawdzenia po stronie klienta.
+Dzięki temu osoby czytające skrypt nie widzą kodu do drzwi. Zmodyfikowany klient nadal może pominąć sprawdzenie i otworzyć drzwi lokalnie, dlatego nic wartościowego nie powinno zależeć wyłącznie od weryfikacji po stronie klienta.
 
-## Zasada 1. Ograniczanie zakresu [#rule-1-scope]
+## Zasada 1. Ograniczanie zakresu
 
-Inne skrypty mogą wywoływać funkcje globalne danego skryptu i odczytywać jego zmienne globalne, co opisuje strona [Komponent skryptu Lua](/lua/api/lua-behaviour/). Wszystkie funkcje i zmienne przeznaczone do użytku wyłącznie w obrębie skryptu deklaruj jako `local`.
+Każdy skrypt, który uzyska referencję do komponentu `CVR Lua ClientBehaviour` danego skryptu, może wywoływać jego funkcje globalne, odczytywać zmienne globalne, pobrać całą tablicę globalną przez `Globals`, a także trwale zatrzymać skrypt za pomocą `Crash` lub `Destroy` (zob. [Komponent skryptu Lua](/lua/api/lua-behaviour/)). Żadna z tych operacji nie sprawdza, do kogo należy zawartość zawierająca skrypt wywołujący. Dotyczy to więc także skryptów w avatarach, propach i światach innych graczy, ponieważ wyszukiwanie komponentów działa na każdym obiekcie dostępnym dla skryptu. Wszystko, co ma pozostać wewnątrz danego skryptu, wymaga deklaracji `local`.
 
 ```lua
 -- Any script that has a reference to this behaviour can call this:
@@ -120,4 +116,4 @@ local function SaferIncrementMoney(amount)
 end
 ```
 
-Każdej funkcji i zmiennej nadawaj najmniejszy zakres potrzebny do jej działania.
+Każdej funkcji i zmiennej nadawaj najmniejszy potrzebny zakres oraz sprawdzaj typ i zakres wartości każdego argumentu przekazywanego do funkcji globalnej. Ponieważ inny skrypt może zatrzymać dany skrypt, projektuj działanie w taki sposób, aby po zatrzymaniu skryptu obiekty pozostały w bezpiecznym stanie, na przykład drzwi nadal były zamknięte.

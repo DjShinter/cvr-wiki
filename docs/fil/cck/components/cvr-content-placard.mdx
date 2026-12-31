@@ -1,64 +1,65 @@
 ---
 title: "CVR Content Placard"
-description: "Nag-i-spawn sa world ng placard na nagpapakita ng avatar, prop, world, group o profile batay sa GUID."
+description: "Component sa world na nag-i-spawn ng placard sa laro upang magpakita ng avatar, prop, world, group o profile batay sa GUID."
 tags: [cck, components, world, ui]
 source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
-sourceHash: "4b273a74650d"
+sourceHash: "822b1a152ec2"
 ---
 
-Naglalagay ang CVR Content Placard ng card sa world na nagpapakita ng avatar, prop, world, group o profile at nagbibigay sa mga manlalaro ng paraan para makipag-interact sa ipinapakitang content. Idagdag ang `CVRContentPlacard`, piliin ang uri ng content at i-paste ang GUID. Sa runtime, mag-i-spawn ang laro ng sarili nitong card bilang child ng GameObject na iyon.
+Naglalagay ang Content Placard ng card sa world na nagpapakita ng avatar, prop, world, group o profile at nagbibigay sa mga manlalaro ng mga aksiyong puwedeng gawin sa content. Maglagay ng `CVRContentPlacard`, pumili ng uri ng content at i-paste ang GUID. Sa laro, lilitaw ang card bilang child ng GameObject na iyon.
 
 <Badge text="Pinapayagan sa mga world" variant="success" />
 
-Idinagdag ang component sa CCK 4.0.2 bilang kapalit ng [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) at [Spawnable Pickup Marker](spawnable-pickup-marker), na hindi na inirerekomendang gamitin. Sa Inspector ng bawat marker, may button para i-convert ito sa placard. Mula sa prefab ng laro ang card, at ang GameObject ang nagtatakda lamang ng puwesto nito at ng content na ipapakita. Makikita ang sakop ng card sa scene gizmo, isang magentang frame na 1 x 1.5 unit na may pivot sa gitna ng ibabang gilid.
+Dumating ang component sa CCK 4.0.2 bilang kapalit ng [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) at [Spawnable Pickup Marker](spawnable-pickup-marker), na hindi na inirerekomendang gamitin. May button sa Inspector ng bawat marker para i-convert ito sa placard. Prefab ng laro ang card. Ang GameObject ang nagtatakda lamang ng puwesto nito at ng ipapakitang content. Makikita ang sakop ng card sa scene gizmo, na isang magentang frame na 1 x 1.5 unit na may pivot sa gitna ng ibabang gilid.
 
-## Mga field [#fields]
+## Mga field
 
-| Field         | Uri                   | Default  | Paglalarawan |
+| Field | Uri | Default | Paglalarawan |
 |---------------|-----------------------|----------|----------------------------------------------------------------------|
-| `contentType` | `PlacardContentType`  | `Avatar` | Uri ng content na tinutukoy ng `guid`. Content Type ang label sa Inspector. |
-| `guid`        | `string`              | walang laman | GUID ng content na ilalagay sa card. Nagpapakita ng error ang Inspector kapag hindi valid na GUID ang value. |
+| `contentType` | `PlacardContentType` | `Avatar` | Uri ng content na tinutukoy ng `guid`. Label sa Inspector: Content Type. |
+| `guid` | `string` | walang laman | GUID ng content na ipapakita. Nagpapakita ng error ang Inspector kapag hindi valid na GUID ang value. |
 
-### PlacardContentType [#placardcontenttype]
+### PlacardContentType
 
-| Value     | Kahulugan          |
+| Value | Kahulugan |
 |-----------|----------------------|
-| `Avatar`  | Avatar |
-| `Prop`    | Prop (spawnable) |
-| `World`   | World |
-| `Group`   | Group |
+| `Avatar` | Avatar |
+| `Prop` | Prop (spawnable) |
+| `World` | World |
+| `Group` | Group |
 | `Profile` | Profile ng user |
 
-## Mga public na method [#public-methods]
+## Mga public na method
 
-Maaaring tawagin ng mga UnityEvent at script ang lahat ng nakalistang method dahil public ang mga ito sa component.
+Maaaring tawagin ang mga ito mula sa Unity Events, gaya ng sa UI button o Method Call ng [CVR Interactable](cvr-interactable).
 
-| Method                                                | Paglalarawan |
+| Method | Paglalarawan |
 |-------------------------------------------------------|---------------------------------------------------------------------------|
-| `SetAvatar(string guid)`                              | Ipinapakita sa card ang avatar na tinutukoy ng GUID. |
-| `SetProp(string guid)`                                | Ipinapakita sa card ang prop na tinutukoy ng GUID. |
-| `SetWorld(string guid)`                               | Ipinapakita sa card ang world na tinutukoy ng GUID. |
-| `SetGroup(string guid)`                               | Ipinapakita sa card ang group na tinutukoy ng GUID. |
-| `SetProfile(string guid)`                             | Ipinapakita sa card ang profile ng user na tinutukoy ng GUID. |
-| `TrySetContent(PlacardContentType type, string guid)` | Sabay na itinatakda ang uri ng content at GUID, at ibinabalik ang `false` kung hindi mailapat ang pagbabago. |
-| `Clear()`                                             | Binubura ang GUID upang mawalan ng laman ang card. |
-| `PrimaryAction()`                                     | Isinasagawa ang pangunahing aksiyon ng card, gaya ng mangyayari kung pinindot ng manlalaro ang pangunahing button nito. |
-| `OpenDetails()`                                       | Binubuksan ang view ng mga detalye ng content na nasa card. |
+| `SetAvatar(string guid)` | Nagpapakita ng avatar. |
+| `SetProp(string guid)` | Nagpapakita ng prop. |
+| `SetWorld(string guid)` | Nagpapakita ng world. |
+| `SetGroup(string guid)` | Nagpapakita ng group. |
+| `SetProfile(string guid)` | Nagpapakita ng profile ng user. |
+| `Clear()` | Binubura ang GUID at inaalisan ng laman ang card. |
+| `PrimaryAction()` | Isinasagawa ang pangunahing aksiyon ng card para sa lokal na manlalaro, na parang pinindot at kinumpirma ng manlalaro ang pangunahing button nito. |
+| `OpenDetails()` | Binubuksan ang pahina ng mga detalye ng ipinapakitang content sa menu ng lokal na manlalaro. |
 
-## Pag-load at pag-update ng card [#behaviour]
+## Hitsura at interaksiyon sa card
 
-Sa `Start`, gumagawa ang laro ng instance ng sarili nitong content placard prefab bilang child ng GameObject, saka inilalapat ang `contentType` at `guid`.
+Nilo-load ng card ang content at ipinapakita ang larawan, pangalan at isang linya sa ilalim nito ("by" at pangalan ng creator, o mga pronoun o rank para sa profile). May bilugang label para sa uri ng content at isa pang label na Public, Shared o Private para sa mga avatar, prop at world, o ang join mode (Open, Request, Invite o Locked) at bilang ng miyembro para sa group. Sa kasalukuyang build ng laro, walang ikalawang label ang profile card. Sa linya lamang sa ilalim ng pangalan makikita ang mga pronoun, o ang rank kung walang pronoun. Kung hindi ma-load ang content, nakalagay sa card ang "Content unavailable" at "Failed to load".
 
-Habang kinukuha pa ng card ang naunang content, `false` ang ibinabalik ng `TrySetContent` at nagtatala rin ito ng warning sa log, kaya maglaan ng pagitan bago muling baguhin ang content. Kapag na-parse ang GUID, kino-convert ito sa format na maliliit ang titik at may mga gitling bago itago.
+Kapag pinapayagang gamitin ng manlalaro ang content, may pangunahing button at button para sa mga detalye ang card. Kung hindi, iisang malapad na button para sa mga detalye ang makikita. Pagpindot sa isang button, may maliit na confirmation na bubukas sa card. Nananatili itong bukas habang nakaturo rito ang manlalaro at kusa itong nagsasara kapag tatlong segundo nang wala sa card ang pointer. Sa avatar card, pinapalitan ng pangunahing button ang avatar ng manlalaro ng avatar na nasa card. Sa prop card, pinipili nito ang prop upang mailagay ito ng manlalaro. Button para sa mga detalye lang ang nasa group at profile card, at walang ginagawa ang pangunahing button ng world card sa kasalukuyang build ng laro.
 
-Kapag nanatiling naka-disable ang GameObject nang humigit-kumulang 67 segundo, inaalisan ng laman ang card upang mapalaya ang data nito. Kapag naka-enable na ulit ang GameObject, pinupunan muli ng laro ang card batay sa naka-save na uri ng content at GUID.
+Kapag tinawag mula sa Unity Event, nilalaktawan ng `PrimaryAction()` at `OpenDetails()` ang confirmation at wala silang ginagawa hangga't hindi pa naka-load ang card. Bawat isa ay gumagana nang hanggang isang beses kada tatlong segundo, na magkasamang binibilang sa lahat ng placard at marker. Kasama rin sa limitasyon para sa mga detalye ang mga aksiyong Display Detail Page ng [CVR Interactable](cvr-interactable).
 
-Mga stub sa editor lamang ang mga method sa CCK, at sa laro lamang aktuwal na gumagana ang mga ito.
+## Pag-load at pag-update ng card
 
-## Mga kaugnay na pahina [#related]
+Kapag nag-load ang world, inilalagay ng laro ang placard card bilang child ng GameObject at pinupunan ito batay sa `contentType` at `guid`. Walang ginagawa ang mga method sa editor, kaya subukan ang mga placard sa laro.
 
-Tingnan din ang [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) at [CVR Portal Marker](cvr-portal-marker).
+Habang nilo-load pa ng card ang naunang content, tinatanggihan ang pagbabago at lumalabas sa log ang `The Content Placard is still loading the previous content.`, kaya maglaan ng pagitan sa mga sunod-sunod na pagbabago. Kapag valid ang GUID sa pag-parse, kino-convert ito sa format na may mga gitling at maliliit na titik bago i-save.
 
-## Pinagmulan [#source]
+Kapag nanatiling naka-disable ang GameObject nang humigit-kumulang 67 segundo, inaalisan ng laman ang card upang mapalaya ang data nito. Sa muling pag-enable, pinupunan ulit ang card gamit ang naka-save na uri ng content at GUID.
 
-`ABI.CCK.Components.CVRContentPlacard` sa `Assembly-CSharp.dll` at `ABI.CCK.Components.CCK_CVRContentPlacardEditor` sa `Assembly-CSharp-Editor.dll`.
+## Mga kaugnay na pahina
+
+Tingnan ang [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) at [CVR Portal Marker](cvr-portal-marker).

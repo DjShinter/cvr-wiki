@@ -1,133 +1,77 @@
 ---
 title: "覆盖槽位与动画层"
-description: "Animator 动画片段的覆盖槽位（Emote1..Emote8、ToggleDefault..ToggleState7、LocSitting）、游戏引用的动画层名称常量，以及旧版表情动作对手部动画层权重的影响。"
+description: "游戏为表情动作、切换状态、坐姿动画和战斗死亡动画替换的动画片段名（Emote1 到 Emote8、ToggleDefault 到 ToggleState7、LocSitting）、快捷菜单中的命名方式，以及游戏使用的四个动画层。"
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "70408c688bcd"
+sourceHash: "b9ef3ab8401c"
 ---
 
-播放表情动作、切换状态、就座或播放死亡动画时，游戏会按指定槽位名在 avatar 的 `AnimatorOverrideController` 中查找覆盖动画片段。游戏还会按名称引用四个动画层。旧版表情动作播放期间，游戏会将 `LeftHand` 和 `RightHand` 层的权重设为 `0`，以免手部动画干扰表情动作。
+表情动作、八种切换状态、坐姿动画和战斗死亡动画都通过替换 [CVR Avatar](/cck/components/cvr-avatar) 的 Animation Overrides 控制器中的动画片段来实现。游戏根据覆盖控制器所用的基础控制器中的动画片段名查找各个槽位，因此只有基础控制器包含完全同名的片段，对应槽位才会生效。CCK 默认的 `AvatarAnimator` 控制器包含所有这些槽位。
 
-## 表情动作槽位 [#emote-slots]
+## 游戏的控制器配置
 
-| 槽位名 | 默认动画片段名 | 用途 |
-|-----------|-------------------|------|
-| `Emote1` | `Wave` | 默认表情动作 1 |
-| `Emote2` | `Bow` | 默认表情动作 2 |
-| `Emote3` | `Die` | 默认表情动作 3，战斗死亡动画会临时占用此槽位（见下文） |
-| `Emote4` | `Backflip` | 默认表情动作 4 |
-| `Emote5` | `Point` | 默认表情动作 5 |
-| `Emote6` | `Sad` | 默认表情动作 6 |
-| `Emote7` | `Salute` | 默认表情动作 7 |
-| `Emote8` | `Dance` | 默认表情动作 8 |
+加载 avatar 时，游戏会将 CVR Avatar 的 Animation Overrides 控制器赋给 avatar 根对象上的 `Animator`。如果某个槽位留空，且游戏自带同名片段，则会填入游戏自带的片段。如果 avatar 没有覆盖控制器，且其 `Animator` 使用普通的 Animator Controller，游戏会将其替换为默认 avatar 控制器，自定义动画层也就随之丢失。
 
-槽位名和默认动画片段名分别存放在两个数组中。`AvatarAnimatorManager.DefaultEmoteSlotNames` 保存槽位名，供 `AnimatorOverrideController` 查找，`AvatarAnimatorManager.DefaultEmoteNames` 则保存默认动画片段名。
+无论保存时如何配置，游戏都会设置根对象上的几个 `Animator` 选项。
 
-初始化 avatar 时，`FindLegacyEmotesAndToggles()` 会遍历 `_originalOverrides`，将各个已覆盖槽位中的替换片段名写入 `_legacyOverrideEmoteNames`。菜单通过 `AvatarAnimatorManager.GetLegacyEmoteNames()` 读取这份列表，因此菜单上的表情动作名称就是对应的动画片段名。
+| 选项 | 值 |
+|--------|-------|
+| Apply Root Motion | 关闭，因此动画片段中的根运动不会移动玩家 |
+| Update Mode | Normal（CCK 不允许使用其他模式构建） |
+| Keep Animator State On Disable | 开启，使 avatar 隐藏后仍能保留状态和参数 |
+| Culling Mode | Always Animate，本地 avatar 和其他玩家客户端上的副本均如此 |
 
-## 切换槽位 [#toggle-slots]
+动画不能移动或旋转根对象本身（挂有 CVR Avatar 和 `Animator` 的 GameObject）。在佩戴者的客户端上，游戏会在 `Animator` 运行前保存根对象的局部位置和旋转，运行结束后立即恢复。游戏强制更新 `Animator` 时也会这样处理。在其他玩家的客户端上，该 avatar 的根对象每帧都会重置为玩家的位置和旋转。因此，为根对象的位置或旋转制作动画不会产生可见效果，可以改为对子对象（例如骨架）制作动画。根对象的缩放不会被重置，旧版缩放动画仍能被识别（见[缩放与剔除](/avatars/scaling-and-culling#legacy-scaling-animations)）。2026.6.0 之前，游戏不会恢复根对象的位置和旋转。
 
-| 槽位名 | 切换状态列表中的索引 |
-|-----------|----------------------|
-| `ToggleDefault` | `0`（Default） |
-| `ToggleState1` | `1` |
-| `ToggleState2` | `2` |
-| `ToggleState3` | `3` |
-| `ToggleState4` | `4` |
-| `ToggleState5` | `5` |
-| `ToggleState6` | `6` |
-| `ToggleState7` | `7` |
+## 表情动作槽位
 
-菜单上的切换状态名称也取自替换片段名，由 `AvatarAnimatorManager.GetLegacyToggleNames()` 提供，默认名称为 `Default, State 1..State 7`。当前启用的槽位由 Animator 的整数参数 `Toggle` 决定，参见 [Animator 参数](/avatars/animator-parameters/)。
+| 槽位 | 默认动画片段 |
+|------|--------------|
+| `Emote1` | `Wave` |
+| `Emote2` | `Bow` |
+| `Emote3` | `Die`，战斗死亡动画也会临时占用此槽位（见下文） |
+| `Emote4` | `Backflip` |
+| `Emote5` | `Point` |
+| `Emote6` | `Sad` |
+| `Emote7` | `Salute` |
+| `Emote8` | `Dance` |
 
-## 特殊槽位 [#special-slots]
+快捷菜单的 avatar 动作页面上有 Emotes 分类，内含八个按钮。每个按钮显示对应槽位中指定的动画片段名，槽位留空则显示上表中的默认名称。因此，玩家在菜单中看到的就是动画片段名。按钮名称与某个默认名称相同时，保留对应表情动作的图标，其他名称则使用自定义表情动作图标。按下按钮会将核心参数 `Emote` 设为对应槽位的编号，持续 0.1 秒，控制器需要根据该值进行状态转换（见 [Animator 参数](/avatars/animator-parameters/)）。播放表情动作时移动会设置 `CancelEmote`，默认控制器据此退出表情动作。在桌面模式下，数字键 1 到 8 也能播放这八个表情动作。
 
-### `LocSitting` [#locsitting]
+## 切换槽位
 
-如果座位提供了自定义坐姿动画（`overrideAnimation`），`CVRSeat` 会使用这个槽位。玩家所坐的座位发生变化时，`PlayerBase.SetSeat` 会按以下方式应用动画。
+| 槽位 | 默认按钮名称 | `Toggle` 值 |
+|------|---------------------|----------------|
+| `ToggleDefault` | Default | `0` |
+| `ToggleState1` | State 1 | `1` |
+| `ToggleState2` | State 2 | `2` |
+| `ToggleState3` | State 3 | `3` |
+| `ToggleState4` | State 4 | `4` |
+| `ToggleState5` | State 5 | `5` |
+| `ToggleState6` | State 6 | `6` |
+| `ToggleState7` | State 7 | `7` |
 
-```csharp
-if (overrideAnimation != null)
-    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
-else
-    AnimatorManager.RestoreOverrideAnimation("LocSitting");
-```
+快捷菜单的同一页面上还有 Toggles 分类，内含八个按钮。已覆盖的切换槽位使用对应的动画片段名作为按钮名称，其余槽位使用默认名称。按下按钮会将核心参数 `Toggle` 设为对应值，并通过玩家的移动数据同步给其他玩家。切换状态独立于 Advanced Avatar Settings，不占用其同步预算。在桌面模式下，按住 Ctrl 再按数字键 1 到 8，可以选择切换状态 `0` 到 `7`。
 
-各客户端都会在就座玩家的 avatar 副本上执行此操作，因此其他玩家也能看到该坐姿动画。远端副本根据就座标志位和玩家所附着的移动父级识别座位。玩家保持就座时，如果 avatar 完成加载或被更换，游戏也会重新应用该动画片段。2026.4.0 之前，只有就座玩家自己客户端上的 avatar 副本会应用座位动画。
+## 坐姿动画：`LocSitting`
 
-游戏自带的控制器没有同名的默认动画片段，此槽位只用于接收覆盖动画。
+如果世界或道具上的 [CVR Interactable](/cck/components/cvr-interactable) 的 Sit At Position 动作设有 Overwrite Sit Animation，玩家在该位置就座期间，游戏会将指定片段替换到 avatar 的 `LocSitting` 槽位中，起身时恢复原有的 `LocSitting` 片段。所有客户端上的该 avatar 副本都会应用这一动画，其他客户端根据玩家的就座状态和所附着的座位识别该动画。保持就座期间，如果 avatar 完成加载或被更换，游戏也会重新应用座位动画。2026.4.0 之前，只有就座玩家自己客户端上的副本会应用座位动画。
 
-### `Emote3`（死亡动画） [#emote3-death-animation]
+## 战斗死亡动画：`Emote3`
 
-`PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` 会将死亡动画临时设为 `Emote3` 的覆盖片段，播放完毕后恢复原来的覆盖配置。
+在包含 [Combat System](/cck/components/combat-system) 的世界中，玩家被击倒时，其他玩家会看到该 avatar 播放死亡动画。其他玩家的客户端会将游戏自带的死亡动画片段替换到该 avatar 的 `Emote3` 槽位中，播放第 3 个槽位的动画，并在 Combat System 的 Respawn Time 结束后恢复原有的 `Emote3` 片段。该片段由游戏决定，世界和 avatar 均无法选择，佩戴者自己客户端上的 avatar 副本也不会播放该动画。播放期间，其他客户端上的副本会忽略佩戴者移动数据中的 `Grounded` 和 `Emote` 值。
 
-```csharp
-PlayDeathAnimation(deathAnimation, time):
-    _deathAnimationRunning = true;
-    AnimatorManager.CancelEmote = true;
-    AnimatorManager.Grounded = true;
-    StartCoroutine(ProcessDeathAnimation(deathAnimation, time));
+## 游戏使用的动画层
 
-ProcessDeathAnimation:
-    yield return new WaitForSeconds(0.05);
-    AnimatorManager.SetOverrideAnimation("Emote3", deathAnimation);
-    yield return new WaitForSeconds(0.05);
-    AnimatorManager.Emote = 3;                  // play the slot
-    StartCoroutine(ResetDeathAnimation(time));
+| 动画层名称 | 游戏对该层的处理 |
+|------------|----------------------------|
+| `Locomotion/Emotes` | 读取当前播放的动画片段，判断是否正在播放表情动作 |
+| `LeftHand` | 表情动作播放期间将权重设为 `0`，结束时设为 `1` |
+| `RightHand` | 与 `LeftHand` 相同 |
+| `Toggles` | 不作处理，该名称仅用于默认控制器 |
 
-ResetDeathAnimation:
-    yield return new WaitForSeconds(time);
-    AnimatorManager.CancelEmote = true;
-    yield return new WaitForSeconds(0.05);
-    AnimatorManager.RestoreOverrideAnimation("Emote3");
-    _deathAnimationRunning = false;
-    yield return new WaitForSeconds(0.05);
-    AnimatorManager.CancelEmote = true;         // belt-and-braces
-```
+如果 `Locomotion/Emotes` 层上播放的片段名包含 `Emote`，或与八个表情动作名称中的任一个相同（包括自定义覆盖片段名和留空槽位的默认名称，如 `Wave`、`Bow` 等），游戏就会将其视为表情动作。所有符合此条件的片段，包括自定义片段，在播放期间都会关闭两个手部动画层，以免手势干扰表情动作。第一个表情动作播放结束后，即使控制器原先设置了其他权重，游戏也会将两个手部动画层的权重保持在 `1`。
 
-如果 avatar 为 `Emote3`（「Die」）配置了自定义覆盖片段，死亡动画播放结束后，游戏会恢复该自定义片段。死亡动画片段由世界通过战斗系统提供，来源与 avatar 的覆盖配置无关。
+其他玩家客户端上的副本不检查当前播放的片段。佩戴者的客户端会通过移动数据告知其他客户端正在播放表情动作，接收端的 avatar 副本随即以相同方式调整手部动画层，停止跟随佩戴者的追踪姿势，由自身的 `Animator` 播放表情动作直至结束。
 
-## Animator 动画层名称常量 [#animator-layer-name-constants]
-
-游戏引用的四个动画层名称定义在 `AvatarDefinitions` 中。
-
-```csharp
-public const string LOCOMOTION_EMOTES_LAYER_NAME = "Locomotion/Emotes";
-public const string HAND_LEFT_LAYER_NAME         = "LeftHand";
-public const string HAND_RIGHT_LAYER_NAME        = "RightHand";
-public const string TOGGLES_LAYER_NAME           = "Toggles";
-```
-
-`Toggles` 的名称常量供默认 avatar 控制器和动画覆盖配置使用，游戏运行时不会修改该层的权重。
-
-## 控制器初始化 [#controller-setup]
-
-加载 avatar 时，`AvatarAnimatorManager.SetupManager` 会检查 Animator 使用的控制器。如果是 `AnimatorOverrideController`，游戏会通过 `CVRAnimatorManager.ReplaceDefaultAnimations` 为尚未覆盖的槽位填入默认动画。如果是其他类型，游戏会换用默认的 avatar 控制器。
-
-## 旧版表情动作与手部动画层权重 [#legacy-emote-layer-weight-gating]
-
-在每次后期更新中，游戏都会为本地 avatar 运行 `PlayerBase.LegacyEmoteCheck()`，并将 `AnimatorManager.IsLegacyEmotePlaying()` 的结果交给 `ApplyEmoteState`。
-
-```csharp
-public void ApplyEmoteState(bool isEmotePlaying)
-{
-    if (isEmotePlaying && !IsEmotePlaying)
-    {
-        AnimatorManager.SetLayerWeight("LeftHand", 0f);
-        AnimatorManager.SetLayerWeight("RightHand", 0f);
-        IsEmotePlaying = true;
-    }
-    else if (!isEmotePlaying && IsEmotePlaying)
-    {
-        AnimatorManager.SetLayerWeight("LeftHand", 1f);
-        AnimatorManager.SetLayerWeight("RightHand", 1f);
-        IsEmotePlaying = false;
-    }
-}
-```
-
-`IsLegacyEmotePlaying()` 根据 `Locomotion/Emotes` 层当前播放的片段名判断是否返回 `true`，条件是片段名包含 `Emote` 或与任一覆盖后的表情动作同名。因此，覆盖列表中的表情动作都会在播放时关闭手部动画层，自定义动作也不例外。
-
-远端 avatar 的手部动画层状态由佩戴者的客户端决定。发送端在移动数据包中附带表示表情动作是否在播放的 IK 状态，各接收端据此调用 `ApplyEmoteState`，使远端副本的手部表现与佩戴者一致，无需在远端再次检查动画片段。
-
-在 `Locomotion/Emotes` 层播放非表情动作片段时，如需保留手部动画层的效果，片段名须避开 `Emote`，也不得与任何覆盖片段同名。重命名时容易破坏这一条件，因此更稳妥的做法是将该片段放到单独的动画层。
+如需在 `Locomotion/Emotes` 层播放某个片段，同时保留手部动画层的效果，片段名应避开 `Emote`，也不能与任何表情动作同名。重命名片段时很容易破坏这一条件，将该片段放在单独的动画层上更稳妥。

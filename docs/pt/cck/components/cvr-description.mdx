@@ -1,38 +1,30 @@
 ---
 title: "CVR Description"
-description: "Exibe no Inspector uma anotação com texto formatado, um ícone e um link opcional. Disponível apenas no editor."
+description: "Componente exclusivo do editor que exibe uma anotação com texto formatado, um ícone e um link opcional no Inspector."
 tags: [cck, components, editor]
 source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
-sourceHash: "cdc9b67631e6"
+sourceHash: "c3c42df423c5"
 ---
 
-Use o `CVRDescription` para deixar uma anotação em um GameObject, seja como lembrete ou como orientação para quem usar o prefab. O componente só existe no editor, e o CCK o remove do conteúdo durante a build, antes do envio.
+O `CVRDescription` permite deixar uma anotação em um GameObject, como lembrete ou orientação para quem usa o prefab. O componente existe apenas no editor e é removido durante a build do conteúdo a enviar.
 
 <Badge text="Apenas no editor" variant="note" />
 
-## Campos [#fields]
+## Campos
 
 | Nome | Tipo | Descrição |
 |---------------|----------|-------------------------------------------------------------------------------------|
-| `description` | `string` | Texto da anotação, com suporte à formatação por tags. |
-| `url` | `string` | Link opcional, identificado como Documentation Url no Inspector. |
-| `type` | `int` | Ícone exibido ao lado da anotação. O campo Icon Type no Inspector oferece os valores `0` None, `1` Info, `2` Warning e `3` Error. |
-| `locked` | `bool` | Com o valor `true`, o Inspector exibe a anotação pronta no lugar dos campos de edição. |
+| `description` | `string` | Texto da anotação, com suporte a tags de formatação. |
+| `url` | `string` | Link opcional. Rótulo no Inspector: Documentation Url. |
+| `type` | `int` | Ícone exibido ao lado da anotação: `0` None, `1` Info, `2` Warning, `3` Error. Rótulo no Inspector: Icon Type. |
+| `locked` | `bool` | Quando o valor é `true`, o Inspector exibe a anotação pronta em vez dos campos de edição. |
 
-## Comportamento [#behaviour]
+## Comportamento
 
-Com a anotação desbloqueada, o Inspector exibe uma área de texto para a descrição, o campo da URL, o seletor de ícone e o botão **Lock info**. Quando a edição está bloqueada, o Inspector apresenta a descrição em uma caixa de ajuda com o ícone selecionado. Se houver um endereço em `url`, também exibe o botão **Read more about this topic**, que abre o link. Como o Inspector não oferece um botão de desbloqueio, mude para o modo Debug para voltar a editar `locked`.
+Enquanto a edição estiver desbloqueada, o Inspector mostra uma área de texto para a descrição, o campo da URL, o seletor de ícone e o botão Lock info. Com a edição bloqueada, o Inspector apresenta a descrição em uma caixa de ajuda com o ícone selecionado e, se houver um endereço em `url`, o botão Read more about this topic, que abre o link. Como não há um botão de desbloqueio, alterne o Inspector para o modo Debug para voltar a editar `locked`.
 
-O componente implementa `ICCKEditorOnly`, a interface de marcação do CCK para componentes exclusivos do editor. Por isso, a validação o ignora e o CCK o remove durante a build, antes do envio, de modo que ele nunca chega ao jogo.
+O CCK remove o componente durante a build, antes do envio, e as verificações da build o ignoram. Dessa forma, ele nunca chega ao jogo.
 
-## Tópicos relacionados [#related]
+## Tópicos relacionados
 
 Consulte [CCK Build Action](build-action).
-
-## Código-fonte [#source]
-
-| Tipo | Assembly |
-|------|----------|
-| `ABI.CCK.Components.CVRDescription` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Scripts.Editor.CCK_CVRDescriptionEditor` | `Assembly-CSharp-Editor.dll` |
-| `ICCKEditorOnly` | `Assembly-CSharp.dll` |

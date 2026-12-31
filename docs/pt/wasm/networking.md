@@ -1,18 +1,16 @@
 ---
 title: Rede
-description: Envio de mensagens em bytes entre jogadores em scripts WASM do CVR, com as regras de agrupamento, os limites de envio e as condições de descarte.
+description: Envio de mensagens em bytes entre cópias de scripts de mundos, props ou avatares nos clientes de outros jogadores, destinatários, entrega confiável ou sem garantia, limites de tamanho e taxa de envio, escolha da autoridade, entrada tardia e validação das mensagens recebidas.
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
-sourceHash: "9178d37f6309"
+sourceHash: "435f8db0950c"
 ---
 
-Um script usa `Networking.SendMessage` para se comunicar com as cópias que estão em execução em outros clientes. A chamada põe os dados em bytes na fila de envio, com destino a todos os outros jogadores ou apenas aos IDs de rede informados. A cada ciclo de rede, o CVR agrupa as mensagens da fila de cada VM em mensagens de rede do mod. Por VM, a taxa sustentada é de 8 KB/s, o limite para picos de envio é de 32 KB e a fila comporta até 256 KB. O limite por mensagem é de 8113 bytes.
+Cada jogador de uma instância executa uma cópia própria do script, e as alterações feitas por um script não são compartilhadas automaticamente. `Networking.SendMessage` envia bytes da cópia local para o mesmo script nos clientes de outros jogadores, e `Networking.OnReceiveMessage` entrega à cópia local o que os demais enviam. Cabe ao criador definir o que enviar, quem controla cada parte do estado e como atualizar quem entra depois. O funcionamento é o mesmo em mundos, props e avatares e não exige permissão, com uma ressalva para avatares descrita em [Scripts de avatar](#avatar-scripts).
 
-Como a API está disponível nos dois linkers, scripts de mundos, props e avatares podem usá-la. Na build atual do jogo, porém, as mensagens enviadas pelo script do avatar no cliente de quem o usa nunca chegam às demais cópias desse avatar (veja [Agrupamento e envio da fila](#batching-and-flushing)).
+## API [#the-api]
 
-## API do módulo [#guest-api]
-
-No módulo, `WasmScripting.Networking` expõe o evento de recebimento. As chamadas de envio e consulta também fazem parte de `WasmScripting.Networking`.
+No jogo, os membros são estáticos em `CVR.Networking`, e `SendType` também pertence ao namespace `CVR`. Na cópia da API do CCK usada pelo Unity para compilar os scripts, ambos pertencem a `WasmScripting`. Por isso, inclua `using CVR;` e `using WasmScripting;` no início de todo script que usa a rede e nunca qualifique os nomes com o namespace completo.
 
 ```csharp
 public delegate void OnReceiveMessageEvent(Player sender, Span<byte> message);
@@ -25,100 +23,115 @@ public static void SendMessage(Span<byte> message, short[] playerIds = null,
 
 public static bool WillMessageBeDropped(int messageSize);
 public static float NetworkCloggedPercentage();
-public static Player GetInstanceOwner();
 public static int Ping { get; }
 public static long GetServerStartTime();
 public static long GetServerUptime();
-```
+public static Player GetInstanceOwner();
 
-[BufferWriter e BufferReader](api/buffer-reader-writer.md) são os tipos normalmente usados para empacotar e ler os dados da mensagem.
-
-## Importações do host [#host-imports]
-
-O módulo `CVR` recebe de `NetworkingBindings` todas as importações abaixo, sem chamadas a `CheckAccess`.
-
-| Importação | Assinatura | Observações |
-| --- | --- | --- |
-| `Networking_fn_SendMessage_1` | `(msgPtr, msgLen, idsPtr, idsLen, sendType)` | `ids` é um array de IDs de rede do tipo `short`. Se o comprimento for 0, envia a todos. |
-| `Networking_fn_WillMessageBeDropped_1` | `(size) -> i32` | Veja [Limites de tamanho](#size-budget). |
-| `Networking_fn_NetworkCloggedPercentage_1` | `() -> f32` | `bytesSent / 32768` |
-| `Networking_fn_GetInstanceOwner_1` | `() -> i64` | Nesta build, é uma implementação provisória que retorna o identificador interno bruto `0`. O módulo recebe um wrapper `Player` sem jogador associado. Veja [Modelos de autoridade](#authority-patterns) para escolher outra forma de identificar a autoridade. |
-| `Networking_get_Ping_1` | `() -> i32` | Ping da conexão com o servidor do jogo, em ms. |
-| `Networking_fn_GetServerStartTime_1` | `() -> i64` | Retorna 0 nesta build. |
-| `Networking_fn_GetServerUptime_1` | `() -> i64` | Horário Unix atual em ms menos o horário de início. Nesta build, o resultado é o próprio horário atual. |
-
-O próprio módulo WASM trata o sinalizador `loopback`, que nunca chega ao host.
-
-## Modos de entrega [#delivery-modes]
-
-O enum `SendType` define os modos disponíveis.
-
-```csharp
 public enum SendType { Unreliable, UnreliableSequenced, Reliable }
 ```
 
-O host distingue os modos pela garantia de entrega. O modo `Reliable` usa entrega confiável, enquanto os outros dois usam entrega sem garantia. Use `Reliable` para eventos pontuais, como concluir uma volta ou pressionar um botão, e `Unreliable` para atualizações frequentes em que só importa o valor mais recente. Se a ordem das atualizações sem garantia de entrega for relevante, inclua na mensagem um número de sequência definido pelo script.
+| Membro | Função |
+| --- | --- |
+| `SendMessage` | Coloca os bytes na fila para envio às outras cópias. A sobrecarga que recebe um `BufferWriter` envia os dados escritos até aquele momento. Não retorna valor e nunca lança uma exceção pelo descarte de uma mensagem. |
+| `OnReceiveMessage` | É chamado uma vez por mensagem recebida, com o jogador que a enviou. |
+| `WillMessageBeDropped(size)` | Retorna `true` quando uma mensagem de `size` bytes é grande demais ou faria a fila ultrapassar a capacidade naquele momento. |
+| `NetworkCloggedPercentage()` | Indica a fração da cota para picos de envio já utilizada, de 0 a 1. |
+| `Ping` | Ping da conexão local com o servidor do jogo, em milissegundos. |
+| `GetServerStartTime()` | Retorna 0 na build atual do jogo. |
+| `GetServerUptime()` | Na build atual do jogo, retorna o horário Unix atual em milissegundos a partir do relógio do próprio jogador. Portanto, os clientes não compartilham um mesmo relógio. |
+| `GetInstanceOwner()` | Implementação provisória na build atual do jogo. Retorna um objeto que não corresponde a um jogador real. Veja [Modelos de autoridade](#authority-patterns). |
 
-## Envio [#sending]
+Empacote e leia os dados das mensagens com [BufferWriter e BufferReader](api/buffer-reader-writer.md). `BufferWriter.Position` indica o número de bytes escritos. `Length` indica a capacidade do buffer subjacente, que costuma ser maior. Por isso, use `Position` para medir o tamanho da mensagem.
 
-`WasmNetworkManager.SendMessage` descarta a mensagem sem aviso se o cliente não puder enviá-la naquele momento (`TempNetworkManager.CanSendMessage()` retorna falso), se os dados da mensagem somados aos 15 bytes de cabeçalho excederem 8128 bytes, se a inclusão da mensagem fizer a fila da VM passar de 262144 bytes ou se nenhum ID da lista de destinatários informada corresponder a um jogador remoto conhecido.
+## Envio e recebimento [#sending-and-receiving]
 
-O jogo retira o ID do cliente remetente da lista de destinatários e, quando a lista tem mais de 28 jogadores, divide-a e enfileira uma cópia da mensagem para cada parte.
-
-## Agrupamento e envio da fila [#batching-and-flushing]
-
-`FlushMessages` processa a fila de cada VM na fase `Initialization` do ciclo de execução do Unity, seguindo a ordem abaixo.
-
-1. Desconta do contador de bytes enviados o equivalente a 8192 bytes por segundo.
-2. Aguarda o próximo momento de envio, que ocorre `1 / MetaPort.SystemTickRate` segundos após o anterior.
-3. Esvazia a fila inteira quando o cliente está impedido de enviar mensagens.
-4. Reúne em um lote as mensagens consecutivas que tenham os mesmos destinatários e a mesma garantia de entrega. O limite de 8128 bytes inclui 11 bytes de cabeçalho do lote e 4 bytes por mensagem.
-5. Adia o envio do lote e encerra o processamento do ciclo se o lote fizer o contador ultrapassar 32768 bytes contabilizados.
-
-O jogo inclui o `NetworkId` da VM em cada lote para entregá-lo apenas à VM com o mesmo ID nos outros clientes. Esse ID vem de um hash do nome do objeto raiz do conteúdo, calculado por `ABI_RC.Systems.WasmScripting.WasmScriptingBridge` em `Assembly-CSharp.dll`. Como a raiz de um mundo ou prop tem o mesmo nome em todos os clientes, as cópias recebem o mesmo ID.
-
-Na build atual do jogo, é fácil deixar passar uma diferença entre os IDs das cópias de um avatar. A raiz do avatar é o objeto do jogador ao qual ele está subordinado na hierarquia. Nos clientes dos outros jogadores, esse objeto tem como nome o ID de usuário de quem usa o avatar. No cliente dessa pessoa, o objeto se chama `_PLAYERLOCAL` e, quando o avatar é carregado, a tag já passou de `Player` para `LocalPlayer`, de modo que o código nunca executa o ramo que usa o ID de usuário. Assim, a cópia no cliente de quem usa o avatar fica com um ID diferente do de todas as demais. Os outros clientes descartam as mensagens enviadas por essa cópia ou as encaminham ao script do próprio avatar do destinatário, se houver um. No sentido inverso, as mensagens nunca chegam à cópia de quem usa o avatar. Já as cópias nos clientes de dois outros jogadores têm o mesmo ID e podem trocar mensagens entre si. Para implementar lógica em rede para um avatar, coloque-a em um prop encaixado nele, como no exemplo de [alternância de acessórios](/wasm/examples/avatar/accessory-toggle/).
-
-## Recebimento [#receiving]
-
-No cliente destinatário, o jogo localiza a VM pelo `NetworkId`, obtém o `Player` correspondente ao remetente e chama, uma vez por mensagem, a função exportada pelo módulo `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)`, que dispara o evento `Networking.OnReceiveMessage` no módulo.
+Inscreva o manipulador em `Start`, cancele a inscrição em `OnDestroy` e inicie cada mensagem com um byte que sirva de marcador para que o destinatário saiba o que vem a seguir:
 
 ```csharp
-void Start()
+const byte MsgScore = 1;
+
+void Start()  { Networking.OnReceiveMessage += OnMessage; }
+void OnDestroy() { Networking.OnReceiveMessage -= OnMessage; }
+
+void SendScore(int score)
 {
-    Networking.OnReceiveMessage += (sender, message) => {
-        var reader = new BufferReader(message);
-        reader.Read(out int score);
-    };
+    using var w = new BufferWriter(8);
+    w.Write(MsgScore);
+    w.Write(score);
+    Networking.SendMessage(w, null, SendType.Reliable);
+}
+
+void OnMessage(Player sender, Span<byte> message)
+{
+    var r = new BufferReader(message);
+    if (r.Remaining < 5) return;
+    r.Read(out byte tag);
+    if (tag != MsgScore) return;
+    r.Read(out int score);
+    Debug.Log("[Score] " + sender.GetUsername() + " sent " + score);
 }
 ```
 
-O cliente destinatário ignora as mensagens de jogadores que ainda não reconhece.
+`OnReceiveMessage` é um canal único para todo o conteúdo. Cada comportamento de um mundo que se inscreve recebe todas as mensagens destinadas ao mundo, o que reforça a importância do byte usado como marcador de mensagem. Cada prop ou avatar tem um canal próprio, independente do canal do mundo.
 
-## Limites de tamanho [#size-budget]
+O span `message` só é válido durante a execução do manipulador, pois a memória subjacente é liberada assim que o manipulador retorna. Leia os dados necessários de imediato ou mantenha uma cópia com `message.ToArray()`. Se o manipulador lançar uma exceção, o jogo a captura, registra no log e deixa de executar os demais manipuladores daquela mensagem. O cliente descarta mensagens de jogadores que ainda não reconhece antes de entregá-las ao script.
 
-As constantes de `WasmNetworkManager` definem os limites de envio por VM.
+## Destinatários de uma mensagem [#who-receives-a-message]
 
-| Constante | Valor | Significado |
+A mensagem segue para o mesmo conteúdo nos outros clientes da instância. Em um mundo, o destinatário é o script do mundo. Em um prop, são as cópias daquele prop colocado na cena. Duas instâncias do mesmo prop colocadas na cena são independentes e não recebem as mensagens uma da outra.
+
+| `playerIds` | Destinatários |
+| --- | --- |
+| `null` ou um array vazio | Todos os demais jogadores da instância que têm o conteúdo carregado e executam o script. |
+| IDs de rede obtidos com `Player.GetNetworkId()` | Apenas os jogadores informados. O ID do jogador local e os IDs dos jogadores que não estão na instância são removidos primeiro. Se não restar nenhum, a mensagem é descartada. Com mais de 28 IDs, o jogo envia várias cópias da mensagem, e cada cópia consome parte da cota. |
+
+Se o filtro de conteúdo Scripts de um cliente removeu o script de um avatar ou prop, não há uma cópia para receber a mensagem (veja [Quem executa o código](runtime-lifecycle.md#who-runs-your-code)). Prepare o prop ou avatar de modo que a aparência e o funcionamento continuem aceitáveis sem o script.
+
+A cópia local só recebe a mensagem quando a chamada inclui `loopback: true`. O loopback chama o manipulador imediatamente, dentro de `SendMessage`, com `LocalPlayer.PlayerObject` como remetente. Isso ocorre mesmo quando a mensagem é descartada para todos os outros jogadores.
+
+## Entrega confiável ou sem garantia [#reliable-or-unreliable]
+
+| `SendType` | Entrega na build atual do jogo |
+| --- | --- |
+| `Reliable` | Usa a entrega confiável do jogo. Use para eventos e estados que precisam chegar ao destino, como o acionamento de um botão, o resultado de uma rodada ou o estado para quem acaba de entrar. |
+| `Unreliable` | Entrega sem garantia, ou seja, a mensagem pode se perder. Use para atualizações frequentes em que cada novo valor substitui o anterior, como uma posição enviada várias vezes por segundo. |
+| `UnreliableSequenced` | O envio funciona exatamente como em `Unreliable`, sem controle automático da ordem. |
+
+Se a ordem dos dados enviados sem garantia de entrega for importante, inclua um contador em cada mensagem e ignore mensagens anteriores à última atualização recebida.
+
+## Limites de tamanho e taxa de envio [#size-and-rate-limits]
+
+A cota de rede pertence a cada cópia carregada de um conteúdo. O mundo, cada prop colocado na cena e cada avatar têm cotas próprias.
+
+| Limite | Valor | Efeito ao ultrapassá-lo |
 | --- | --- | --- |
-| `MaxBytesPerSecond` | 8192 | Taxa sustentada por VM |
-| `MaxBytesSendSpike` | 32768 | Limite do contador de bytes enviados para picos de envio |
-| `MaxBytesQueued` | 262144 | Limite da fila por VM |
-| `MaxBatchBytes` | 8128 | Tamanho máximo do lote. Um pacote de dados individual pode ter até 8113 bytes. |
+| Tamanho da mensagem | 8113 bytes de dados da mensagem | A mensagem é descartada na chamada a `SendMessage`, sem erro e sem registro no log. |
+| Taxa sustentada | 8 KB por segundo | As mensagens aguardam na fila até haver espaço para o envio. |
+| Pico de envio | 32 KB | O envio também fica suspenso até a reposição da cota. |
+| Fila | 256 KB | Novas mensagens são descartadas na chamada a `SendMessage`, sem aviso. |
 
-`WillMessageBeDropped(size)` retorna verdadeiro se a mensagem fizer a fila ultrapassar a capacidade ou se `size + 15 > 8128`, sem consultar o contador que limita os picos de envio. Acompanhe esse contador com `NetworkCloggedPercentage()` e reduza o ritmo de envio enquanto o valor estiver alto. Como o resultado não tem teto de 1, ele pode ultrapassar esse valor.
+As mensagens em espera mantêm a ordem da fila. Por isso, o acúmulo de atualizações frequentes também atrasa um evento de entrega confiável colocado na fila depois delas. `WillMessageBeDropped(size)` permite verificar de antemão os limites da primeira e da última linha da tabela, mas não o de pico de envio. Para acompanhar o pico, consulte `NetworkCloggedPercentage()` e deixe de enviar atualizações dispensáveis enquanto o valor estiver alto. O jogo também limpa a fila ao desconectar o cliente ou descarregar o conteúdo.
 
-Envie atualizações frequentes em mensagens pequenas, sem garantia de entrega. Se os dados a enviar passarem de cerca de 8 KB, divida-os em partes com marcadores para que o destinatário possa remontar a mensagem. Enquanto `NetworkCloggedPercentage()` estiver aumentando, suspenda o envio de atualizações dispensáveis.
+Envie atualizações frequentes em mensagens pequenas e sem garantia de entrega. Envie o estado quando mudar, em vez de enviá-lo a cada quadro, e divida os dados acima de cerca de 8 KB em partes numeradas para que o destinatário possa remontá-los.
 
-## Endereçamento [#addressing]
+## Agrupamento e envio da fila [#batching-and-flushing]
 
-Cada destinatário é identificado pelo ID de rede do tipo `short` que `Player.GetNetworkId()` retorna. Para listar os jogadores, use `Player.GetAllPlayers()` ou `Player.GetRemotePlayers()`. Com uma lista de IDs vazia ou nula, a mensagem segue para todos os outros jogadores da instância. Para que também chegue ao remetente, passe `loopback: true`.
+`SendMessage` apenas coloca a mensagem na fila. A cada ciclo de rede (40 vezes por segundo, a menos que a instância use outra frequência), o jogo envia as mensagens enfileiradas, reunindo as consecutivas com o mesmo modo de entrega e os mesmos destinatários em lotes de até cerca de 8 KB. Cada mensagem acrescenta 4 bytes, e cada lote, 11 bytes de cabeçalho, que também contam para a cota.
+
+Cada lote é endereçado ao mesmo conteúdo nos demais clientes, identificado pelo nome do objeto raiz do conteúdo. Mundos e props têm a mesma raiz em todos os clientes, de modo que as cópias conseguem se comunicar.
+
+### Scripts de avatar [#avatar-scripts]
+
+Na build atual do jogo, as cópias de um avatar não se comunicam dessa maneira. Na hierarquia, o avatar está abaixo do objeto de jogador de quem o usa. Os outros clientes atribuem a esse objeto o nome correspondente ao ID de usuário de quem usa o avatar, enquanto o cliente local o chama de `_PLAYERLOCAL`. Assim, a cópia no cliente de quem usa o avatar tem um endereço diferente de todas as demais. As mensagens enviadas pelo avatar de quem o usa nunca chegam às outras cópias, e as mensagens destinadas à cópia de quem usa o avatar nunca chegam a ela. As cópias nos clientes de dois outros jogadores compartilham um endereço e conseguem trocar mensagens entre si.
+
+Como cada cliente atribui esse mesmo nome ao próprio objeto de jogador, as mensagens da cópia de quem usa o avatar acabam chegando a outro destino. Em cada um dos outros clientes, elas seguem para o avatar usado pelo jogador daquele cliente, caso o avatar tenha scripts, mesmo que seja um avatar diferente. Um script de avatar inscrito em `OnReceiveMessage` pode, portanto, receber mensagens dos avatares de outras pessoas. Inicie cada mensagem de avatar com um marcador exclusivo daquele avatar, confira o comprimento e ignore o que o script não reconhecer. Para implementar lógica de avatar em rede, coloque-a em um prop que o avatar coloca na cena, como no exemplo de [alternância de acessórios](/wasm/examples/avatar/accessory-toggle/).
 
 ## Modelos de autoridade [#authority-patterns]
 
-No modelo mais simples, um único jogador tem autoridade para alterar o estado compartilhado, que os demais apenas consultam. Em um mundo, a escolha mais direta seria o proprietário da instância, mas `Networking.GetInstanceOwner()` ainda tem uma implementação provisória na build atual do jogo. A função do host em `WasmScripting.NetworkingBindings` (`Assembly-CSharp.dll`) retorna o identificador interno bruto `0`, por isso o módulo recebe um wrapper `Player` sem jogador associado, e a comparação `GetInstanceOwner() == LocalPlayer.PlayerObject` dá falso em todos os clientes. O evento `OnInstanceOwnerChange` só é disparado quando muda o proprietário, portanto o script não recebe essa informação antes da troca.
+O modelo mais simples de estado compartilhado atribui a um único jogador a autoridade para alterá-lo, enquanto os demais apenas o consultam. Em um mundo, a escolha mais direta seria o proprietário da instância, mas `Networking.GetInstanceOwner()` retorna um objeto que não corresponde a um jogador real na build atual do jogo. Por isso, `GetInstanceOwner() == LocalPlayer.PlayerObject` resulta em falso em todos os clientes. `OnInstanceOwnerChange` também não resolve o problema, pois só é disparado quando o proprietário muda e o script não recebe essa informação antes da troca.
 
-Cada cliente pode identificar por conta própria o mesmo jogador como autoridade. A lista de `Player.GetAllPlayers()` inclui tanto os jogadores remotos quanto o jogador local e, como o servidor atribui os IDs de rede, esses IDs são iguais em todos os clientes. Use o menor ID para identificar o jogador com autoridade, de modo que todos os clientes cheguem à mesma escolha sem trocar mensagens.
+Uma forma que funciona é cada cliente escolher por conta própria o mesmo jogador como autoridade. `Player.GetAllPlayers()` lista todos os jogadores remotos e o jogador local. Como o servidor atribui os IDs de rede, eles são iguais em todos os clientes. Escolha o jogador com o menor ID de rede para que todos os clientes cheguem à mesma decisão sem enviar mensagens:
 
 ```csharp
 static Player GetAuthority(Player ignore = null)
@@ -139,41 +152,244 @@ static bool IsAuthority(Player ignore = null)
     return authority != null && me != null && authority == me;
 }
 
-public void OnPlayerJoined(Player player) { if (IsAuthority()) Broadcast(); }
-public void OnPlayerLeft(Player player) { if (IsAuthority(player)) Broadcast(); }
+public void OnPlayerJoined(Player player) { if (IsAuthority()) SendState(new short[] { player.GetNetworkId() }); }
+public void OnPlayerLeft(Player player) { if (IsAuthority(player)) SendState(null); }
 ```
 
-Permita alterações locais somente se `IsAuthority()` retornar verdadeiro e, no cliente destinatário, só aceite o estado quando `sender == GetAuthority()`. Em `OnPlayerJoined`, o cliente com autoridade envia o estado atual a quem acabou de entrar. Já em `OnPlayerLeft`, o jogador que está saindo ainda pode constar na lista de `GetAllPlayers()`, por isso passe esse jogador como `ignore`. Se ele tinha a autoridade, quem tem o menor ID entre os jogadores restantes passa na verificação de imediato e reenvia a todos o estado de que dispõe, mantendo os clientes sincronizados. Como `GetAllPlayers()` lista os jogadores em uma ordem diferente em cada cliente, ordene ou compare os IDs de rede ao distribuir equipes ou definir a ordem dos turnos, sem usar a posição na lista. Os exemplos [Contador em rede](examples/06-networked-counter.md), [Jogo por turnos](examples/world/turn-based.md) e [RPG em rede](examples/world/networked-rpg.md) implementam o modelo completo.
+Permita cada alteração somente se `IsAuthority()` retornar verdadeiro. No recebimento, aceite o estado apenas quando `sender == GetAuthority()`. Em `OnPlayerLeft`, o jogador que está saindo ainda pode constar na lista. Passe-o como `ignore` para que, caso ele tenha a autoridade, o jogador com o menor ID entre os restantes passe imediatamente na verificação e envie o estado de que dispõe, mantendo todos sincronizados. A ordem de `GetAllPlayers()` varia entre clientes. Por isso, nunca distribua papéis, como equipes ou turnos, com base na posição na lista. Ordene ou compare os IDs de rede.
 
-Para um prop, essa escolha de autoridade é dispensável, pois quem coloca o prop na cena já é o proprietário. Confirme o contexto de proprietário com `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` e, ao receber uma mensagem, compare o remetente com `Prop.GetCurrentProp().GetSpawner()`.
+| Conteúdo | Quem deve ter a autoridade | Como verificar |
+| --- | --- | --- |
+| Mundo | O jogador com o menor ID de rede | Os métodos auxiliares acima. |
+| Prop | Quem colocou o prop na cena | `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` no cliente de quem colocou o prop na cena. No recebimento, compare `sender` com `Prop.GetCurrentProp().GetSpawner()`. |
+| Avatar | Quem usa o avatar, considerando a ressalva acima | `WasmUtils.GetOwnerContext()` retorna `None` para avatares na build atual do jogo. Por isso, compare `Avatar.GetCurrentAvatar().GetWearer()` com `LocalPlayer.PlayerObject`. |
 
-No segundo modelo, cada jogador altera apenas o próprio estado. O custo é baixo, mas as atualizações podem chegar fora de ordem, por isso inclua um carimbo de tempo ou um número de sequência. No terceiro modelo, as mensagens descrevem ações pontuais e usam entrega confiável, para que cada cliente possa aplicar as ações por conta própria.
+Dois outros modelos se adequam melhor a certos tipos de estado. Quando cada jogador altera apenas o próprio registro (a pontuação ou o assento, por exemplo), não é necessário definir uma autoridade. Cada jogador envia o próprio valor, e os destinatários só aceitam um registro do jogador ao qual ele pertence. Quando os jogadores enviam ações pontuais («adicionar um ponto»), envie-as à autoridade com entrega confiável, para que ela aplique as ações na ordem de chegada e devolva o resultado. O exemplo ao fim da página usa esse modelo.
 
-Em qualquer modelo, os scripts de props e avatares são executados em todos os clientes em que o conteúdo está carregado. Se apenas quem colocou o prop na cena deve enviar mensagens, consulte `WasmUtils.GetOwnerContext()` para identificar o cliente dessa pessoa. Em avatares, essa chamada retorna `None` na build atual do jogo, portanto compare `Avatar.GetCurrentAvatar().GetWearer()` com `LocalPlayer.PlayerObject`.
+## Entrada tardia [#late-joiners]
 
-## Props [#props]
+As mensagens anteriores não são retransmitidas. Um cliente que entra na instância ou uma cópia de um prop carregada depois só recebe mensagens enviadas após o carregamento. O jogo descarta mensagens destinadas a conteúdo que o cliente ainda não carregou. Por isso, alguém precisa enviar o estado atual quando um novo jogador entra.
 
-Na build atual do jogo, as VMs de props e de mundos processam as mensagens com o mesmo código e as mesmas constantes de `WasmScripting.WasmNetworkManager`. Como nenhuma dessas importações verifica o acesso, tanto a cópia no cliente de quem colocou o prop na cena quanto as cópias nos demais clientes podem enviar mensagens.
+Em um mundo, quem tem autoridade faz isso em `OnPlayerJoined`, que executa em todos os clientes que já estão na instância quando alguém entra, como mostra o método auxiliar acima. A cópia de um prop no cliente de quem acaba de entrar costuma carregar pouco depois da entrada, tarde demais para receber esse envio. Nesse caso, faça a cópia carregada depois solicitar o estado em `Start` a quem colocou o prop na cena, e faça a cópia dessa pessoa responder ao remetente. O exemplo de prop abaixo demonstra esse procedimento.
 
-| Pergunta | Resposta na build atual do jogo |
+## Validação das mensagens recebidas [#checking-what-you-receive]
+
+Qualquer jogador da instância que tenha o conteúdo carregado pode enviar a ele uma sequência arbitrária de bytes. Trate cada mensagem como dados de entrada que precisam ser validados.
+
+| Verificação | Motivo |
 | --- | --- |
-| Limites | São por VM, ou seja, por instância carregada do prop. A taxa sustentada é de 8192 bytes por segundo, com 32768 bytes por pico de envio, 262144 bytes na fila e 8113 bytes por mensagem. |
-| Quem recebe | As cópias da mesma instância do prop nos outros clientes. O lote carrega o `NetworkId` da VM, um hash do nome da raiz do conteúdo. |
-| Quem chega depois | O host não mantém um histórico para retransmissão. Uma cópia que carrega mais tarde só recebe as mensagens enviadas a partir daí. Em `Start`, peça o estado a quem colocou o prop na cena. |
-| Como o movimento do prop é sincronizado | O jogo tem um sistema próprio de sincronização de props, independente de `WasmNetworkManager` e dos limites acima. Ainda falta confirmar se esse sistema detecta quando só o script move a raiz. Criadores relatam que o movimento é sincronizado quando o prop também roda um `CVRParameterStream` no cliente de quem o colocou na cena. Teste antes de depender disso. |
-| Descarte sem aviso | `SendMessage` retorna sem erro se o cliente não puder enviar, se a mensagem passar de 8113 bytes, se a fila ultrapassar 262144 bytes ou se a lista contiver apenas seu ID ou IDs desconhecidos. Se a conexão cair, o jogo limpa a fila. |
+| Remetente | Aceite o estado compartilhado apenas de quem tem autoridade ou de quem colocou o prop na cena, e o registro individual de um jogador apenas daquele jogador. |
+| Comprimento e marcador | `BufferReader` lança `IndexOutOfRangeException` ("Cannot read 4 byte(s) at position 1; only 0 byte(s) remain.") quando a mensagem é mais curta do que o esperado. Confira `Remaining` antes da leitura ou envolva as leituras em `try`/`catch (Exception)`. |
+| Cada valor | Restrinja os números ao intervalo utilizado e rejeite índices fora dos limites dos arrays. Ao alocar arrays ou strings com base em uma contagem recebida na mensagem, imponha um limite. |
+| Ações permitidas à mensagem | Nunca permita que uma mensagem conceda algo que o remetente não teria direito a receber. |
 
-Como qualquer cópia pode enviar mensagens, condicione o envio de mensagens que definem o estado compartilhado a `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` e, no recebimento, compare o remetente com `Prop.GetCurrentProp().GetSpawner()`. O exemplo [Prop de dado](examples/prop/dice-roller.md) reúne as duas verificações.
+## Testes [#testing]
 
-## Código de referência [#source]
+Um mundo aberto com Build & Test funciona offline. O jogo desconecta o cliente antes de carregar o mundo e o coloca em uma instância de teste local (os detalhes da instância exibem "You are currently in a local test instance."). Assim, ninguém mais pode entrar e nenhuma mensagem enviada sai do cliente. Teste a comunicação pela rede no mundo após o envio.
 
-| Código | O que contém |
-| --- | --- |
-| `NetworkingBindings` | Importações do host |
-| `WasmNetworkManager` | Fila, agrupamento em lotes, limites e processamento das mensagens recebidas |
-| `SendType` | Modos de entrega |
-| `WasmScripting.Networking` | API do módulo |
+Use dois clientes na mesma instância, com outra conta no segundo. Registre cada envio e recebimento com o ID de rede do remetente (`sender.GetNetworkId()`) e teste as situações que podem causar falhas nos scripts em rede, como a entrada de um jogador após uma mudança de estado, a saída de quem tem autoridade e um prop colocado na cena antes da chegada do segundo cliente. No caso dos scripts de avatar, verifique também se a cópia de quem usa o avatar participa da comunicação.
+
+## Exemplos [#examples]
+
+Este script de mundo mantém uma pontuação compartilhada. Qualquer jogador pode pressionar o botão. Quem tem autoridade aplica a alteração, envia a nova pontuação a todos, atualiza quem entra depois e transfere a autoridade ao sair.
+
+```csharp
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+// World script. One authority (the player with the lowest network ID) owns the score.
+// Anyone can ask it to add a point; it applies the change and sends the new score to everyone.
+public partial class SharedScore : WasmBehaviour
+{
+    const byte MsgScore = 1;      // authority -> everyone: the current score
+    const byte MsgAddPoint = 2;   // anyone -> authority: please add a point
+
+    int score;
+
+    void Start()
+    {
+        Networking.OnReceiveMessage += OnMessage;
+    }
+
+    void OnDestroy()
+    {
+        Networking.OnReceiveMessage -= OnMessage;
+    }
+
+    // Wired to a button.
+    [ExternallyVisible]
+    public void AddPoint()
+    {
+        if (IsAuthority())
+        {
+            score++;
+            SendScore(null);
+            return;
+        }
+        Player authority = GetAuthority();
+        if (authority == null) return;
+        using var w = new BufferWriter(1);
+        w.Write(MsgAddPoint);
+        Networking.SendMessage(w, new short[] { authority.GetNetworkId() }, SendType.Reliable);
+    }
+
+    // The authority catches newcomers up. In OnPlayerLeft the leaving player can
+    // still be listed, so ignore them: if they were the authority, the next one
+    // takes over and sends what it has.
+    public void OnPlayerJoined(Player player)
+    {
+        if (IsAuthority()) SendScore(new short[] { player.GetNetworkId() });
+    }
+
+    public void OnPlayerLeft(Player player)
+    {
+        if (IsAuthority(player)) SendScore(null);
+    }
+
+    void SendScore(short[] targets)
+    {
+        using var w = new BufferWriter(8);
+        w.Write(MsgScore);
+        w.Write(score);
+        Networking.SendMessage(w, targets, SendType.Reliable);
+    }
+
+    void OnMessage(Player sender, Span<byte> message)
+    {
+        if (message.Length < 1) return;
+        var r = new BufferReader(message);
+        r.Read(out byte tag);
+        switch (tag)
+        {
+            case MsgScore:
+                // Only the authority may set the score, and the message must be complete.
+                if (sender != GetAuthority() || r.Remaining != 4) return;
+                r.Read(out int value);
+                if (value >= 0) score = value;
+                break;
+            case MsgAddPoint:
+                if (!IsAuthority() || r.Remaining != 0) return;
+                score++;
+                SendScore(null);
+                break;
+        }
+    }
+
+    static Player GetAuthority(Player ignore = null)
+    {
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+        {
+            if (p == null || p == ignore) continue;
+            if (best == null || p.GetNetworkId() < best.GetNetworkId()) best = p;
+        }
+        return best;
+    }
+
+    static bool IsAuthority(Player ignore = null)
+    {
+        Player authority = GetAuthority(ignore);
+        Player me = LocalPlayer.PlayerObject;
+        return authority != null && me != null && authority == me;
+    }
+}
+```
+
+Este script de prop permite que a pessoa que colocou o prop na cena alterne entre objetos filhos. Apenas a cópia no cliente dessa pessoa altera o estado, e uma cópia carregada depois solicita o estado a ela.
+
+```csharp
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+// Prop script. The spawner decides which variant (a child object) is shown. A copy
+// that loads late asks the spawner, because nothing sent before it loaded is replayed.
+public partial class PropVariant : WasmBehaviour
+{
+    const byte MsgState = 1;    // spawner -> others: the variant index
+    const byte MsgRequest = 2;  // late copy -> spawner: please send the state
+
+    public GameObject[] variants; // children of this prop
+
+    int index;
+    bool isSpawner;
+
+    void Start()
+    {
+        isSpawner = WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self;
+        Networking.OnReceiveMessage += OnMessage;
+        Apply();
+        if (!isSpawner) AskSpawner();
+    }
+
+    void OnDestroy()
+    {
+        Networking.OnReceiveMessage -= OnMessage;
+    }
+
+    // Wired to a CVRInteractable on the prop. Only the spawner's click changes it.
+    [ExternallyVisible]
+    public void NextVariant()
+    {
+        if (!isSpawner || variants == null || variants.Length == 0) return;
+        index = (index + 1) % variants.Length;
+        Apply();
+        SendState(null);
+    }
+
+    void AskSpawner()
+    {
+        Player spawner = Prop.GetCurrentProp().GetSpawner();
+        if (spawner == null) return;
+        using var w = new BufferWriter(1);
+        w.Write(MsgRequest);
+        Networking.SendMessage(w, new short[] { spawner.GetNetworkId() }, SendType.Reliable);
+    }
+
+    void SendState(short[] targets)
+    {
+        using var w = new BufferWriter(8);
+        w.Write(MsgState);
+        w.Write(index);
+        Networking.SendMessage(w, targets, SendType.Reliable);
+    }
+
+    void OnMessage(Player sender, Span<byte> message)
+    {
+        if (message.Length < 1) return;
+        var r = new BufferReader(message);
+        r.Read(out byte tag);
+        if (tag == MsgRequest && isSpawner && sender != null)
+        {
+            SendState(new short[] { sender.GetNetworkId() });
+        }
+        else if (tag == MsgState && !isSpawner && r.Remaining == 4)
+        {
+            Player spawner = Prop.GetCurrentProp().GetSpawner();
+            if (spawner == null || sender != spawner) return;
+            r.Read(out int value);
+            if (variants != null && value >= 0 && value < variants.Length)
+            {
+                index = value;
+                Apply();
+            }
+        }
+    }
+
+    void Apply()
+    {
+        if (variants == null) return;
+        for (int i = 0; i < variants.Length; i++)
+            if (variants[i] != null) variants[i].SetActive(i == index);
+    }
+}
+```
+
+Os exemplos [Contador em rede](examples/06-networked-counter.md), [Jogo por turnos](examples/world/turn-based.md), [RPG em rede](examples/world/networked-rpg.md) e [Prop de dado](examples/prop/dice-roller.md) usam os mesmos modelos em scripts maiores.
 
 ## Tópicos relacionados [#related]
 
-A página [BufferWriter e BufferReader](api/buffer-reader-writer.md) explica como empacotar os dados das mensagens, e [Eventos](events.md) descreve `OnPlayerJoined` e `OnPlayerLeft`, que orientam a transferência de autoridade. A página [Limites](limits.md) reúne todos os limites em um só lugar.
+[BufferWriter e BufferReader](api/buffer-reader-writer.md) explica como empacotar os dados, [Eventos](events.md) lista `OnPlayerJoined` e `OnPlayerLeft`, [Guia de criação de scripts para props](prop-scripting.md) descreve quem colocou o prop na cena e as outras cópias do prop, e [Limites](limits.md) reúne todas as cotas.

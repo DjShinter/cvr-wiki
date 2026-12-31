@@ -1,129 +1,119 @@
 ---
 title: 构建流程
-description: CCK 使用 .NET 10 预览版 NativeAOT、WASI SDK 25 和 CCK WASM 模块 0.0.86 将 C# 脚本编译为 .wasm 模块的流程。
+description: 点击 Build & Test 或 Build & Upload 后 ChilloutVR WASM 脚本的构建流程、首次构建安装的工具、构建错误的位置和解读方法、Debug 和 Release 构建，以及 CCK Wasm Project Descriptor。
 tags: [wasm, build]
 source: "WasmBuildUtility (Assembly-CSharp-Editor.dll)"
-sourceHash: "89994f09ee9f"
+sourceHash: "d00b8bed260a"
 ---
 
-每次用 CCK 构建 avatar、道具或世界时，`WasmBuildProcessor` 都会收集各个 `WasmBehaviour` 组件及 `CCKWasmProjectDescriptor.includedScripts` 中的所有脚本，再生成 `WasmModule.csproj` 并对该项目运行 `dotnet publish`。生成的 `Assets/WasmModule.wasm` 会保存在根对象的 `WasmVMAnchor` 上。首次需要用到工具链时，CCK 会将 .NET 10 预览版 SDK、WASI SDK 25 和 CCK WASM 模块 0.0.86 下载到本地应用数据目录下的 `ChilloutVR/CVRBuildTools/`。
+每次使用 CCK 构建世界、道具或 avatar 时，无论在 CCK 控制面板中点击 Build & Test 还是 Build & Upload，都会编译脚本。本页介绍脚本的构建流程、首次构建时安装的工具、构建失败时的排查方法，以及 CCK Wasm Project Descriptor 中的设置。
 
-## 工具链的指定版本 [#pinned-tool-versions]
+## 构建流程
 
-各工具的版本号均在 `WasmBuildUtility` 中定义为常量。
+CCK 在内容的副本上执行构建，原场景中的脚本和设置会保留。
 
-```csharp
-private const string DotnetVersion          = "10.0.100-preview.5.25277.114";
-private const string WasiVersion            = "25.0";
-private const string CCKWasmModuleVersion   = "0.0.86";
-```
+1. 收集内容中的所有脚本组件，包括激活和非激活对象上的组件，以及项目描述符中 Included Scripts 列出的脚本。
+2. 保存各脚本在 Inspector 中的字段值（见[序列化](serialization.md)），并重新绑定以脚本为目标的 UnityEvent 调用（见[从 Unity 事件调用脚本](unity-events-rewiring.md)）。
+3. 安装缺失或版本过旧的构建工具。
+4. 将收集到的所有脚本文件一同编译为一个模块。进度条会显示“Compiling Wasm”和“Compiling Scripts”。
+5. 将生成的模块导入为 `Assets/WasmModule.wasm`（“Importing Compiled Wasm Module”），并与内容一同打包。
 
-| 工具 | 用途 |
-|------|------|
-| .NET SDK 10.0.100-preview | 提供面向 WASI/WASM 的 NativeAOT 编译器（ILC）。 |
-| WASI SDK 25.0 | 提供由 `clang` 和 `wasm-ld` 组成的工具链。 |
-| CCK WASM 模块 0.0.86（CCK 4.0.3-Preview.2-WASM） | 提供 `WasmModule.props` 及脚本编译时引用的适配程序集。 |
+不含脚本的内容会跳过编译步骤。构建成功后，Build & Test 会启动 ChilloutVR 并在本地加载内容，Build & Upload 则会继续上传。
 
-## 工具安装位置 [#tool-install-location]
+## 首次构建
 
-CCK 将工具安装在 `Environment.SpecialFolder.LocalApplicationData` 下的 `ChilloutVR/CVRBuildTools/` 目录中，其中本地应用数据目录在 Windows 上对应 `%LOCALAPPDATA%`。
+在一台计算机上首次构建时，CCK 会将三项工具下载到 CVRBuildTools 文件夹中，后续构建会重复使用这些工具：
+
+| 文件夹 | 内容 | 下载来源 |
+| --- | --- | --- |
+| `local-dotnet` | .NET SDK 10.0.100-preview.5.25277.114，编译器 | `dot.net` |
+| `wasi-sdk` | WASI SDK 25.0，WebAssembly 工具链 | `github.com` |
+| `CCKWasmModule` | CCK WASM 模块 0.0.86，提供脚本编译时使用的 Unity 和 CVR API | `files.chilloutvr.net` |
+
+Windows 上的文件夹为 `%LOCALAPPDATA%\ChilloutVR\CVRBuildTools`，Linux 上则为 `~/.local/share/ChilloutVR/CVRBuildTools`。下载时，进度条会显示“Installing .NET SDK”、“Installing WASI SDK”和“Installing CCK Wasm Module”。首次编译还会下载编译器所需的包：WebAssembly 编译器来自 Microsoft 在 `pkgs.dev.azure.com` 上的 `dotnet-experimental` 包源，其余来自 `nuget.org`。因此首次构建需要几分钟，并且需要能访问这两个站点的互联网连接。如果 CCK 更新后指定了较新的工具版本，下次构建会重新下载。CCK 仅在 Windows 和 Linux 编辑器中安装这些工具。
+
+安装失败时，Console 会显示 `Failed to install .NET SDK 10.0.100-preview.5.25277.114`、`Failed to install WASI SDK 25.0` 或 `Failed to install latest CCK Wasm Module`，并附上失败原因。确认编辑器能够访问上述站点，删除 CVRBuildTools 内安装失败的工具文件夹，再次构建。如果首次编译在还原包时失败，还应确认编辑器能够访问 `pkgs.dev.azure.com` 和 `nuget.org`。
+
+## 构建错误的位置
+
+编译器报出的错误会以红色文字显示在 Unity 的 Console 中，每个问题占一行，格式如下：
 
 ```text
-CVRBuildTools
-  local-dotnet       dotnet SDK 10 preview
-  wasi-sdk           clang and sysroot, version pinned in .version
-  CCKWasmModule      WasmModule.props and shim assemblies, version pinned in .version
+<project>/Assets/Scripts/Door.cs(12,19): error CS1061: 'Transform' does not contain a definition for 'positon' and no accessible extension method 'positon' accepting a first argument of type 'Transform' could be found [<project>/Library/CCKWasmBuilds/<id>/WasmModule.csproj]
+WasmCompilationException: Failed To Compile Wasm. dotnet publish exited with code 1.
 ```
 
-`WasmBuildUtility` 中的 `EnsureDotnetInstalled`、`EnsureWasiInstalled` 和 `EnsureCCKWasmModuleInstalled` 会分别核对已安装的工具版本，版本不符时就下载指定版本。.NET SDK（x64）通过官方脚本 `dotnet-install.ps1` 或 `dotnet-install.sh` 获取，WASI SDK 从 `github.com/WebAssembly/wasi-sdk` 的发布页下载，CCK WASM 模块则从 `files.chilloutvr.net/wasm_module/` 下载，包名为 `release-0.0.86.zip`。启用编辑器首选项 `UseDevWasmModule` 后，CCK 会跳过模块下载，改为在 csproj 中导入 `CCKWasmModule-dev`。
+`: error` 前面是文件名及行号和列号，后面是错误 ID 和消息。随后构建会因 `WasmCompilationException` 而中止，该异常会重复显示编译器的输出。标题为“Script Compilation Failed”的对话框只会显示“Check logs for more info”，因此应向上滚动查找红色错误行。黄色警告行不会中止构建。
 
-## 自动生成的 csproj [#generated-csproj]
+Unity 也会编译脚本，使用的是完整的 Unity API。WASM 编译使用的 CCK WASM 模块只开放其中一部分 API，因此即使代码能通过 Unity 编译，也可能在此处失败。最常见的是沙箱中不存在某个类型或成员，导致 `CS0103` 或 `CS0246`。有些错误会指向构建时生成的文件，如 `Door.WasmBehaviour.g.cs`，原因通常是脚本中的声明，例如 `public readonly` 字段（`CS0192`）或基类中的 `private` 事件方法（`CS0122`）。[编译错误与调试](errors-and-debugging.md)解释了常见错误 ID，[脚本验证器](validator.mdx)则可以在无需 Unity 构建的情况下报告相同的错误。
 
-默认流程中，`externalProjectPath` 留空，由 `WasmBuildUtility.GenerateCsproj` 生成以下项目文件。
+如果编译成功但模块无法导入，构建会因 `FileNotFoundException: Compiled wasm module Assets/WasmModule.wasm was not found or failed to import.` 而中止。
+
+## Debug 和 Release 构建配置
+
+| 构建配置 | 使用条件 | 结果 |
+| --- | --- | --- |
+| Release | Build & Test 和 Build & Upload，且未启用 Enable Debugging | 模块体积较小，运行较快。异常文本不含堆栈跟踪。 |
+| Debug | 启用项目描述符中的 Enable Debugging，或使用 CCK 的编辑器测试模式（始终使用 Debug） | 模块体积较大，运行较慢。脚本记录的异常会列出调用经过的各个方法、对应的文件和行号，并引用当时正在执行的语句。 |
+
+Debug 构建有一项可观察到的行为差异：`try` 块内抛出的每个异常都会被另一个异常包装后传入 `catch` 子句，原始异常保存在 `InnerException` 中。因此，`catch (FormatException)` 这类指定异常类型的子句在 Debug 构建中始终无法匹配，包装异常的 `Message` 也不同于原始消息。捕获 `Exception` 后读取 `e.GetBaseException()`，在两种构建配置下都能得到相同的异常（见[脚本的运行方式](architecture.md#when-your-script-throws)）。
+
+排查异常时启用 Enable Debugging，上传前再关闭。
+
+## 反射
+
+构建时默认移除模块中的反射元数据，以减小体积，因此 `Type.GetType`、`GetMethod`、`Activator.CreateInstance` 等调用无法正常工作。启用项目描述符中的 Enable Reflection 可以保留元数据，但模块体积会明显增大。
+
+## 项目描述符
+
+CCK Wasm Project Descriptor 是可选组件。需要其中的设置时，在内容根对象（即带有 CVR World、CVR Spawnable 或 CVR Avatar 的对象）上选择 Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor 来添加组件。该组件仅保留在编辑器中，不会上传。
+
+| 字段 | 用途 |
+| --- | --- |
+| Enable Debugging | 构建 Debug 模块（见上文）。 |
+| Enable Reflection | 保留模块中的反射元数据。 |
+| Included Scripts | 即使内容中没有对象挂载这些脚本，也会将相应文件编译进模块。每项都有复选框，可取消勾选以排除该项。 |
+| Project Defines | 用于 `#if` 的额外编译常量，每项都有复选框。 |
+| External Project Path | 自定义 C# 项目所在的文件夹，构建时使用该项目代替自动生成的项目（见下文）。 |
+
+将无需作为组件使用的辅助类加入 Included Scripts。当前游戏版本中，使用 `AddComponent<T>()` 在运行时添加自定义脚本类会抛出异常，因此应预先将这类脚本添加到对象上。要快速添加脚本，可在 Project 窗口中选中脚本，选择 Assets > ChilloutVR > Add To Wasm Project Descriptor，再选择相应的内容。如果缺少项目描述符，CCK 会自动添加。
+
+Project Defines 中的编译常量名称只保留字母、数字和下划线。名称应以字母或下划线开头：当前 CCK 如果需要删除开头的字符，也会从末尾删除相同数量的字符。构建时自动添加的内容类型编译常量见[编译常量](authoring.md#compile-defines)。
+
+## 外部项目路径
+
+需要使用 NuGet 包或自定义项目结构时，设置 External Project Path。CCK 会在该文件夹中运行 `dotnet publish`，无需生成项目文件。CCK 不会将场景中的脚本添加到该项目。还原包时采用自定义 NuGet 设置以及 `WasmModule.props` 提供的两个包源，即 `nuget.org` 和 `pkgs.dev.azure.com` 上的 `dotnet-experimental` 包源。每次构建前，CCK 会将 `UnityEventRegister.cs` 写入该文件夹，构建后要求模块出现在 Unity 项目的 `Assets/WasmModule.wasm`。
+
+因此，自定义项目必须导入 CCK WASM 模块的 `WasmModule.props`，将程序集名称保持为 `WasmModule`，将 `WasmOutputPath` 设为 Unity 项目的 `Assets` 文件夹，自行设置内容类型编译常量，并将 `UnityEventRegister.cs` 与内容实际使用的脚本类一同编译。构建时会按类名为脚本类编号，因此如果项目中多出一个内容未使用的 `WasmBehaviour` 类，游戏就会创建错误的脚本。
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <WasmOutputPath>{Unity Application.dataPath}/</WasmOutputPath>
-    <DefineConstants>CVR_SCRIPTING_CONTEXT_{AVATAR|PROP|WORLD};{custom defines}</DefineConstants>
-    <!-- Added only if enableReflection == false on the descriptor: -->
-    <IlcDisableReflection>true</IlcDisableReflection>
+    <WasmOutputPath>{your Unity project}/Assets/</WasmOutputPath>
+    <DefineConstants>CVR_SCRIPTING_CONTEXT_WORLD</DefineConstants>
   </PropertyGroup>
-
   <ItemGroup>
-    <Compile Include="{absolute path 1}" />
-    <Compile Include="{absolute path 2}" />
-    <!-- ... one line per script path collected ... -->
+    <Compile Include="{your Unity project}/Assets/Scripts/World/*.cs" />
+    <PackageReference Include="{package}" Version="{version}" />
   </ItemGroup>
-
-  <Import Project="{CVRBuildTools/CCKWasmModule[-dev]}/WasmModule.props" />
+  <Import Project="{CVRBuildTools}/CCKWasmModule/WasmModule.props" />
 </Project>
 ```
 
-项目的大部分配置由导入的 `WasmModule.props` 提供，包括 WASI/WASM 目标框架和 RID、为 Unity 类型和 CVR API 提供的适配程序集、ILC 选项，以及输出路径 `{WasmOutputPath}WasmModule.wasm`。
+点击 Generate Project 按钮后，选择一个文件夹，CCK 会在其中生成可作为起点的 `WasmModule.csproj`。该项目已设置输出路径和导入项，保留反射，但不包含内容类型编译常量或脚本列表。没有脚本列表的项目会编译所在文件夹内的所有 `.cs` 文件，包括 `UnityEventRegister.cs`。
 
-## 脚本收集与编译 [#script-discovery]
+## 详细 WASM 构建日志
 
-`WasmBuildProcessor.BuildScripts` 在 `OnPreProcess{Avatar|Spawnable|World}` 阶段按以下顺序处理脚本。
+CCK 控制面板的 Settings 选项卡中有 Verbose Wasm Build 开关。启用后，编译器输出的每一行都会显示在 Console 中，同时编译器会在项目文件夹中写入二进制构建日志（`msbuild.binlog`）。自动生成的项目存放在 Unity 项目的 `Library/CCKWasmBuilds/` 下，所在文件夹以 CCK 为每个内容分配的 ID 命名。
 
-1. 遍历当前层级中的所有 `WasmBehaviour` 组件，将对应的 `MonoScript` 路径加入编译列表，再调用 `CCKCommonTools.AddComponentInPlace` 在同一位置添加 `WasmRuntimeBehaviour`，并复制 `enabled` 和序列化字段数据。等引用和 UnityEvent 都重新映射后，再销毁原组件。
-2. 遍历 `CCKWasmProjectDescriptor.includedScripts`，将其中各个 `MonoScript` 的文件路径加入编译列表，跳过抽象类型及未继承自 `WasmBehaviour` 的类型。
-3. 对收集到的各个类型执行反射检查。`ScanForUnityEvents` 逐一查找与 `UnityEvents` 各枚举标志同名的方法，找到后设置对应的标志位，`ScanForGameEvents` 则对 `GameEvents` 作同样的检查。将结果存入 `WasmBehaviourInfo { behaviourId, definedEvents, definedGameEvents }`。
-4. 按 `WasmBuildUtility.GetHash` 算出的类名 FNV-1a 哈希值对各个类排序，从 0 开始编号，并将编号用作 `behaviourId`。
-5. 根据 `UnityEventSerializationContext` 生成 `UnityEventRegister.cs`，将它放到 csproj 所在的目录，用于注册在场景中找到的所有持久化事件监听器。
-6. 运行 `dotnet publish -c Release`，调试时或在 Play Mode 下改用 `-c Debug`，使用自动生成的项目时还要加上 `--source https://api.nuget.org/v3/index.json`。逐行读取标准输出和标准错误，对包含 `: warning ` 的行调用 `Debug.LogWarning`，对包含 `: error ` 的行调用 `Debug.LogError`。启用详细构建日志时，其余行通过 `Debug.Log` 记录。只要出现错误行或退出码非零，构建就会失败并抛出 `WasmCompilationException`。
-7. 导入生成的 `Assets/WasmModule.wasm`，文件缺失或导入失败时抛出 `FileNotFoundException`。如果根对象上还没有 `WasmVMAnchor`，先添加该组件。随后在组件上设置 `moduleAsset`、`behaviourInfos`、所有 `definedGameEvents` 的并集，以及 `bindingVersion`（取自 `WasmBuildProcessor.CurrentBindingInterfaceVersion`，当前为 `1`）。
-
-如果一条脚本路径也没有收集到，构建处理器会在编译前结束流程，因此发布的内容不包含 WASM 模块。
-
-## 项目目录 [#project-directory]
-
-未指定外部项目时，CCK 会将生成的项目放在 Unity 项目的 `Library/CCKWasmBuilds/{localEditorIdentifier}/` 目录下。csproj 和 `UnityEventRegister.cs` 只有在文件内容变化时才会重写，因此没有改动时仍可沿用增量构建。
-
-## 道具和 avatar 的 WASM 模块 [#prop-and-avatar-modules]
-
-各类内容共用同一套构建流程，只有 `CVR_SCRIPTING_CONTEXT_*` 编译常量不同。加载时，世界模块接入世界链接器，道具和 avatar 的模块则接入道具链接器。即使道具或 avatar 的模块调用了仅限世界使用的 API，也能正常构建和加载，只是这些调用不会产生效果。具体原因见[架构中的两种链接器](architecture.md#two-linkers-world-and-prop)。
-
-## 外部项目路径 [#external-project-path]
-
-设置 `CCKWasmProjectDescriptor.externalProjectPath` 后，CCK 会跳过 csproj 的生成步骤，直接对指定的外部项目运行 `dotnet publish`。需要使用 NuGet 包、自定义目录结构，或让 Unity 以外的工具也能使用同一个 WASM 模块项目时，可以采用这种方式。要引用 NuGet 包，需在项目文件中自行添加 `<PackageReference>` 条目。CCK 发布外部项目时省略 `--source` 参数，所以项目会按 NuGet 配置中的包源还原依赖，而自动生成的项目始终从 nuget.org 还原依赖。
-
-启动 `dotnet` 前，CCK 会从该进程继承的编辑器环境中移除 `MSBuildSDKsPath` 变量，避免本机其他地方设置的 SDK 路径改变构建所用的 SDK。
-
-## Debug 和 Release 构建配置 [#debug-vs-release]
-
-| 配置 | 使用条件 | 命令 | 结果 |
-|---------------|------|---------|--------|
-| Release | `enableDebugging == false` 且不在 Play Mode 下 | `dotnet publish -c Release` | 生成的 `.wasm` 体积较小、运行较快，且不含调试信息。 |
-| Debug | `enableDebugging == true` 或处于 Play Mode | `dotnet publish -c Debug` | 生成的 `.wasm` 体积较大，含有 DWARF 段。`WasmManager` 通过 `WithDebugInfo(true)` 让 Wasmtime 利用这些调试信息生成可用于排查问题的堆栈跟踪。 |
-
-启用 `CCKEditorPrefs.WasmVerboseBuild` 后，CCK 会给发布命令加上 `-bl` 以生成二进制日志，同时通过 `Debug.Log` 逐行记录输出。
-
-## 反射 [#reflection]
-
-csproj 默认设置 `<IlcDisableReflection>true</IlcDisableReflection>`，由 ILC 去掉反射元数据表。这样可以减小模块体积，但任何通过反射访问类型的代码都无法正常执行。启用 `CCKWasmProjectDescriptor.enableReflection` 后，CCK 会移除此属性，使发布的模块完整支持反射，文件体积也会明显增大。
-
-## Unity 事件重新绑定 [#unity-event-rewiring]
-
-在 ``BuildScripts` 时，构建处理器还会扫描所有类型为 `PersistentCall` 的 `SerializedProperty`，即 Unity 序列化后的事件处理数据。对于指向 `WasmBehaviour` 实例的调用，处理器会将目标改为接替它的 `WasmRuntimeBehaviour`，并以字符串形式传入方法名。具体过程见 [Unity 事件重新绑定](unity-events-rewiring.md)。
-
-## 构建产物 [#output]
+## 构建产物
 
 | 输出 | 说明 |
-|--------|-------------|
-| `Assets/WasmModule.wasm` | 每次构建都会重新生成的模块二进制文件，请勿提交或手动编辑。 |
-| 根 GameObject 上的 `WasmVMAnchor` | 保存脚本行为的元数据，并在运行时指向 WASM 模块。 |
-| `{projectDirectory}/UnityEventRegister.cs` | 注册 UnityEvent 的持久化监听器，仅在文件内容变化时重写。 |
-| `{projectDirectory}/WasmModule.csproj` | 仅在项目文件内容变化时重写。 |
+| --- | --- |
+| `Assets/WasmModule.wasm` | 上次构建的内容对应的模块。每次构建都会覆盖该文件，因此不要手动编辑，也不要将其纳入版本控制。 |
+| `Library/CCKWasmBuilds/<id>/WasmModule.csproj` | 自动生成的项目。仅在文件内容变化时重写。 |
+| `Library/CCKWasmBuilds/<id>/UnityEventRegister.cs` | 根据脚本的 UnityEvent 字段生成。仅在文件内容变化时重写。 |
 
-## 常见构建与运行问题 [#common-issues]
+## 相关页面
 
-构建进度一直停在 50% 时，通常是在首次安装 .NET SDK 或 WASI SDK。查看进度条文字，如果显示“Installing .NET SDK”，说明下载尚未完成。
-
-`WasmModule` 中的类出现 `error CS0103`，是因为 csproj 通过 `Microsoft.NET.Sdk` 构建，独立于 Unity 的编译器，而 `UnityEngine.Object` 等类型来自 `WasmModule.props` 引入的适配程序集。代码使用的命名空间如果和这些程序集提供的不一致，即使在 Unity 编辑器中能通过编译，到这一步也会报错。
-
-少数绑定仍会抛出 `NotImplementedException`，例如 `Player.SetOriginPosition`，具体见 [CVR 宿主函数](api/cvr-bindings.md)。如果某个调用能通过编译，却在道具或 avatar 上没有效果，说明该 API 仅限世界使用，可在[绑定列表](api/bindings-surface.mdx)中确认。
-
-## 相关页面 [#related]
-
-脚本的编写方式见[编写脚本](authoring.md)，构建完成后模块如何运行见[运行时生命周期](runtime-lifecycle.md)，调用超过时限后的处理方式见[限制](limits.md)。
+[编写 WASM 脚本](authoring.md)介绍脚本的编写方法，[编译错误与调试](errors-and-debugging.md)介绍各错误 ID 和游戏日志，[故障排查](troubleshooting.md)介绍首次构建时常见的问题。

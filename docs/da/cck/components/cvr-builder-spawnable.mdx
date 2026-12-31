@@ -1,36 +1,18 @@
 ---
 title: "CVR Builder Spawnable"
-description: "Udfaset komponent til objekter, der skulle kunne spawnes i en byggetilstand. Den ændrer kun renderernes farve, blev aldrig implementeret i klienten og står ikke på tilladelseslisten."
+description: "Udfaset komponent fra en byggetilstand, der aldrig udkom. Spillet fjerner den fra alt indhold."
 source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
-sourceHash: "fe7b888283e4"
+sourceHash: "bd9ad4016249"
 ---
 
-CVR Builder Spawnable er en udfaset komponent fra en byggetilstand, der aldrig udkom. Til props bruges [CVR Spawnable](cvr-spawnable).
+CVR Builder Spawnable er en udfaset rest fra en byggetilstand, der aldrig blev udgivet. Brug [CVR Spawnable](cvr-spawnable) til props.
 
 <Badge text="Ikke på tilladelseslisten" variant="caution" /> <Badge text="Udfaset" variant="caution" />
 
 ## Status [#status]
 
-CCK markerer klassen som udfaset med `[CVRComponent(ComponentStatus.Deprecated)]` og skjuler komponenten i Add Component med kommentaren »Not implemented«. Klassen har ingen serialiserede felter, og dens eneste funktion ligger i `Reset()`, hvor komponenten fjerner sig selv, hvis dens GameObject allerede har en `CVRSpawnable`. Spillets indholdsfilter har ikke komponenten på sin tilladelsesliste.
-
-## Felter i spillet [#game-side-fields]
-
-Spillets version af klassen deklarerer stadig felterne nedenfor. Da CCK-versionen ikke serialiserer dem, kan de ikke indstilles i CCK.
-
-| Navn                   | Type     | Standardværdi    | Beskrivelse |
-|------------------------|----------|------------|-------------|
-| `allowGenerateTrigger` | `bool`   | `true`     | Flag til byggetilstanden, som resten af klassen ikke læser. |
-| `PrimaryColour`        | `string` | `#E100FF`  | HTML-farve til shaderparametrene `_PrimaryColor` og `_Color`. |
-| `SecondaryColour`      | `string` | `#E100FF`  | HTML-farve til shaderparametrene `_SecondaryColor` og `_EmissionColor`. |
-| `guid`                 | `string` | `""`       | Asset-id, som resten af klassen ikke læser. |
-| `instanceId`           | `string` | `""`       | Instans-id, som resten af klassen ikke læser. |
-
-`SetColours(string primary, string secondary)` fortolker de to strenge som HTML-farver med `ColorUtility.TryParseHtmlString`. Er en af strengene ugyldig, kaster metoden en undtagelse. Ellers anvender den en `MaterialPropertyBlock` på hver renderer på underobjekterne. `Start()` kalder metoden med de gemte farver. Klassen i spillet indeholder ikke længere kode til netværk eller synkronisering.
+CCK markerer komponenten som udfaset og skjuler den i menuen Add Component, fordi den ikke er implementeret. Komponenten har ingen indstillinger og fjerner sig selv, hvis du tilføjer den til et GameObject, der allerede har en [CVR Spawnable](cvr-spawnable). Spillet fjerner komponenten fra avatarer, props og verdener ved indlæsning, så den har ingen funktion i spillet.
 
 ## Relaterede sider [#related]
 
-Se også [CVR Spawnable](cvr-spawnable).
-
-## Kilde [#source]
-
-`ABI.CCK.Components.CVRBuilderSpawnable` i `Assembly-CSharp.dll`.
+Se [CVR Spawnable](cvr-spawnable).

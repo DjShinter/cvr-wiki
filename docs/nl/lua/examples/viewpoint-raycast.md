@@ -1,13 +1,21 @@
 ---
 title: "Raycast vanuit het kijkpunt"
-description: "Een avatarscript met een raycast vanuit het kijkpunt van de speler die de avatar draagt, beperkt tot de lagen voor water en andere spelers."
+description: "Een avatarscript dat vanuit het kijkpunt van de speler die de avatar draagt een raycast uitvoert tegen de lagen voor water en andere spelers."
 tags: [lua, example]
-sourceHash: "48558526f230"
+sourceHash: "74b99f8c2404"
 ---
 
-Dit avatarscript voert een raycast uit vanuit het kijkpunt van de speler die de avatar draagt en schrijft naar het logbestand wat de straal raakt. Het script draait uitsluitend op een avatar en alleen op de client van de drager. In alle andere gevallen verwijdert het zichzelf.
+Dit avatarscript stuurt een straal in de kijkrichting van de speler die de avatar draagt en schrijft naar de console wat de straal raakt. Het voorbeeld laat zien hoe een script een laagmasker samenstelt met `CVR.CVRLayers`, welke informatie `Physics.Raycast` bij een treffer teruggeeft en hoe een script de eigen uitvoercontext kan controleren en zichzelf op de verkeerde plek kan verwijderen.
 
-De straal kan alleen de waterlaag en colliders van andere spelers raken. Het script voert de raycast alleen uit zolang de kernparameter `Toggle` van de lokale speler op `1` staat. Die waarde is instelbaar via het Big Menu.
+De straal raakt alleen andere spelers en de waterlaag. De raycast wordt uitsluitend uitgevoerd zolang de kernparameter `Toggle` van de lokale speler op `1` staat. Open het Quick Menu, ga naar Emotes & Toggles en druk onder Toggles op `State 1`, de tweede knop. De knop kan voor de avatar een andere naam hebben, zie [Toggle-slots](/avatars/override-slots-and-layers#toggle-slots). Met `Default` gaat de waarde terug naar `0`. In desktopmodus is de waarde ook met de sneltoetsen voor Toggles in te stellen.
+
+## Configuratie [#setup]
+
+1. Voeg een `CVR Lua ClientBehaviour` toe aan een GameObject binnen de avatar en laat "Run only for Avatar's Wearer" ingeschakeld.
+2. Maak een CVR Lua Script aan met de onderstaande code en sleep het naar Script Asset.
+3. Upload de avatar.
+
+## Code
 
 ```lua
 
@@ -50,7 +58,7 @@ local maxDistance = 100.0
 function Update()
 
     -- Lets only fire raycasts when the Core parameter toggle is 1
-    -- You can set the toggles on the Big Menu
+    -- Set it with the Toggles buttons under Emotes & Toggles in the Quick Menu
     if PlayerAPI.LocalPlayer.Core.Toggle ~= 1 then return end
 
     -- Only raycast every 200 frames (let's not create a lot of spam)
@@ -94,6 +102,14 @@ end
 
 ```
 
+## Werking [#how-it-works]
+
+`Start` controleert `RunningInAvatar` en `IsWornByMe` en roept `Script.Destroy` met een reden aan als een van beide onwaar is. Als de schakelaar voor uitvoering alleen door de drager aanstaat, draait het script uitsluitend bij die speler. Dankzij de controles stopt het script ook als het naar een prop wordt gekopieerd of de schakelaar wordt uitgezet en een andere speler de avatar draagt. `Script.Destroy` schrijft de melding als fout naar `Player.log` en verwijdert het script, waardoor het ook uit de Lua-console verdwijnt. In `Player.log` staat de reden.
+
+Laagmaskers zijn getallen met één bit per laag. `bit32.lshift(1, layer)` maakt het masker voor één laag en `bit32.bor` combineert twee maskers. `CVR.CVRLayers.PlayerNetwork` is de laag waarop andere spelers zich bevinden.
+
+Naast een startpunt en een richting verwacht `UnityEngine.Physics.Raycast` de afstand, het laagmasker en de instelling die bepaalt of de straal triggers raakt. De functie geeft twee waarden terug, `true` of `false` en de informatie over de treffer met `point`, `normal` en `distance`. Door slechts eenmaal per 200 frames een raycast uit te voeren blijft het logbestand leesbaar. Voer een raycast in een script uit wanneer het resultaat nodig is.
+
 ## Verwachte uitvoer [#expected-output]
 
 ```text
@@ -106,3 +122,5 @@ print: Hit point: (-1.61, 1.72, 5.73) | Hit normal: (-0.86, 0.00, -0.51) | Hit d
 print: Shooting the Raycast...
 
 ```
+
+Draag de avatar om het script te testen, druk op `State 1` onder Toggles op de pagina Emotes & Toggles van het Quick Menu en kijk naar een andere speler of naar water. In de Lua-console in het hoofdmenu verschijnen de bovenstaande regels bij het script. Op de client van een andere speler start het script nooit, omdat het alleen voor de drager van de avatar wordt uitgevoerd.

@@ -1,18 +1,20 @@
 ---
 title: "06: Netværkssynkroniseret tæller"
-description: Spilleren med det laveste netværks-id styrer instansens fælles tæller og sender værdien med Reliable. Eksemplet pakker og læser opdateringerne med BufferWriter og BufferReader.
+description: Spilleren med det laveste netværks-id styrer instansens fælles tæller og sender opdateringer med Reliable, som pakkes og læses med BufferWriter og BufferReader.
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
-sourceHash: "b8708690e529"
+sourceHash: "c633f67e1350"
 ---
 
-Eksemplet bygger videre på kliktælleren, så alle i instansen ser den samme værdi. Kun den styrende spiller ændrer `count` og sender den nye værdi til alle. De øvrige klienter opdaterer deres tæller med de beskeder, de modtager fra spilleren via `Reliable`. Scriptet sender med `Networking.SendMessage` og modtager med `Networking.OnReceiveMessage`, bruger `BufferWriter` / `BufferReader` til at pakke og læse data og overdrager styringen ved `OnPlayerLeft`.
+Dette eksempel bygger videre på kliktælleren, så alle i instansen ser den samme værdi. Den styrende spiller ændrer `count` og sender værdien til alle, mens de øvrige klienter anvender de opdateringer, de modtager fra den spiller. Eksemplet bruger `Networking.SendMessage`, `Networking.OnReceiveMessage`, `BufferWriter` og `BufferReader` og viser, hvordan styringen overdrages, når den styrende spiller forlader instansen. Scriptet er skrevet til verdener.
 
-## Opsætning af scenen (verdenskontekst) [#scene-setup-world-context]
+## Sceneopsætning
 
-Brug samme sceneopsætning som i [02: Kliktæller](02-click-counter.md). Scenen skal have et Canvas, en eller to Button-komponenter og en komponent af typen `TextMeshProUGUI`, der viser tællerens værdi. Knyt knapperne til `OnClicked` og `OnResetClicked`, og sæt `NetworkedCounter` på objektet i stedet for `ClickCounter`.
+Brug samme sceneopsætning som i [02: Kliktæller](02-click-counter.md), med et Canvas i World Space, en eller to Button-komponenter og en `TextMeshProUGUI` til visning af tælleren. Tilføj dog komponenten `NetworkedCounter` i stedet for `ClickCounter`. Træk tekstfeltet ind i `Display`, og tilknyt knapperne til `OnClicked` og `OnResetClicked`.
 
-## Kode [#code]
+## Kode
+
+Dette script er til verdener. Det kører også i en prop.
 
 ```csharp
 using System;
@@ -121,47 +123,61 @@ public partial class NetworkedCounter : WasmBehaviour
 }
 ```
 
-Koden ligger i `examples/06_NetworkedCounter.cs`.
+Scriptet kan også hentes som [/assets/examples/06_NetworkedCounter.cs](/assets/examples/06_NetworkedCounter.cs).
 
-## Valg af den styrende spiller [#the-authority-pattern]
+## Valg af den styrende spiller
 
-To fejl er særligt svære at håndtere i scripts, der synkroniserer over netværket. Hvis alle klienter kan ændre den fælles tilstand, kan ændringerne komme i konflikt, klienterne kan ende med forskellige værdier, eller resultatet kan afhænge af, hvilken skrivning der tilfældigvis sker sidst. Det giver også problemer, hvis klienter uden styring sender uvedkommende beskeder, som de andre klienter accepterer.
+To fejl er typiske i scripts, der synkroniserer over netværket. Når alle klienter ændrer den fælles tilstand, opstår der konflikter, og klienterne ender med forskellige værdier. Det giver også problemer, hvis klienter uden styring sender opdateringer, som de øvrige klienter accepterer.
 
-Scriptet undgår begge fejl ved at give én spiller styringen over den fælles tilstand. `Networking.GetInstanceOwner()` virker som det oplagte valg, men metoden er en pladsholder i det nuværende klientbuild og returnerer ingen spiller, så resultatet er aldrig lig med `LocalPlayer.PlayerObject` på nogen klient. I stedet finder hver klient selv den styrende spiller. `GetAuthority` gennemgår listen fra `Player.GetAllPlayers()`, som omfatter både den lokale spiller og de andre spillere, og returnerer den spiller, der har det laveste netværks-id. Serveren tildeler id'erne, og de er ens på alle klienter, så klienterne kan blive enige uden at udveksle beskeder. Spillernes rækkefølge på listen kan derimod variere, så scriptet sammenligner id'erne frem for at vælge den første spiller på listen.
+Scriptet undgår begge fejl ved kun at lade én spiller ændre tilstanden. `Networking.GetInstanceOwner()` virker som det oplagte valg, men i det aktuelle klientbuild returnerer metoden ingen reel spiller, så en sammenligning med `LocalPlayer.PlayerObject` er aldrig sand på nogen klient. I stedet finder hver klient selv den styrende spiller. `GetAuthority` gennemgår `Player.GetAllPlayers()` (de andre spillere og den lokale spiller) og returnerer spilleren med det laveste netværks-id. Serveren tildeler netværks-id'erne, og de er ens på alle klienter, så hver klient vælger samme spiller uden at sende en besked. Rækkefølgen på listen varierer mellem klienterne, så scriptet sammenligner id'erne frem for at vælge den første spiller på listen.
 
-Fire dele af scriptet afhænger af, hvem der styrer tælleren.
+Fire dele af koden afhænger af, hvem der har styringen.
 
-1. `OnClicked` og `OnResetClicked` afslutter straks, hvis `IsAuthority()` er falsk, så kun klik på den styrende spillers klient ændrer tælleren.
-2. `HandleMessage` afviser enhver indgående besked, hvor `sender` ikke er den spiller, som `GetAuthority()` returnerer.
-3. I `OnPlayerJoined` sender den styrende spillers klient den aktuelle tællerværdi til alle, så den spiller, der netop er kommet ind, også får den.
-4. Når en spiller forlader instansen, kalder `OnPlayerLeft` metoden `IsAuthority(player)` med den spiller som `ignore`, da spilleren stadig kan stå på listen, mens hændelsen behandles. Den klient, der overtager styringen, sender straks sin tællerværdi til alle, så klienterne igen har samme værdi.
+1. Lokale skrivninger begrænses. `OnClicked` og `OnResetClicked` afslutter straks, hvis `IsAuthority()` er falsk, så klik på enhver anden klient ingen virkning har.
+2. Indgående beskeder kontrolleres. `HandleMessage` afviser alle beskeder, hvor `sender` ikke er den spiller, som `GetAuthority()` returnerer. Spillet udfylder selv `sender`, så en klient ikke kan udgive sig for at være en anden spiller.
+3. Nye spillere får værdien. `OnPlayerJoined` kører på alle klienter, når en spiller kommer ind (også på din egen klient, når du kommer ind), og den styrende spiller sender den aktuelle tællerværdi, så den nye spiller får den.
+4. Ved overdragelse af styringen synkroniseres værdien igen. `OnPlayerLeft` kalder `IsAuthority(player)` med spilleren, der forlader instansen, som `ignore`, fordi spilleren stadig kan stå på listen, mens hændelsen behandles. Den klient, der overtager styringen, sender straks sin tællerværdi, så alle klienterne får samme værdi.
 
-## Serialisering med BufferWriter og BufferReader [#serialization-with-bufferwriter-and-bufferreader]
+## Pakning af beskeden
 
-Netværksformatet angiver rækkefølgen af værdierne i beskeden.
+Beskeden består af en mærkebyte efterfulgt af tællerværdien:
 
 ```text
 [1 byte tag][4 bytes int count]
 ```
 
-`BufferWriter` låner sit array fra den fælles pulje, og deklarationen med `using var` sørger for, at arrayet leveres tilbage, når beskeden er sendt. `Networking.SendMessage(BufferWriter, ...)` sender kun de byte, der er skrevet indtil da (`writer.Span`). På modtagersiden læser `BufferReader`, en `ref struct`, direkte fra det `Span<byte>`, som værten sender med, så dataene ikke skal kopieres. [Bufferlæsning og -skrivning](../api/buffer-reader-writer.md) gennemgår formatet for de pakkede data.
+`BufferWriter` skriver primitive typer til en bytebuffer, som den låner fra en fælles pulje. Deklarationen med `using var` leverer bufferen tilbage, når beskeden er sendt. `Networking.SendMessage(BufferWriter, ...)` sender kun de byte, der er skrevet indtil da. På modtagersiden læser `BufferReader` værdierne tilbage i samme rækkefølge fra det `Span<byte>`, som hændelsesmetoden modtager. Forsøg på at læse ud over bufferens slutning kaster `IndexOutOfRangeException`. [Bufferlæsning og -skrivning](../api/buffer-reader-writer.md) gennemgår formatet.
 
-Mærkebyten gør det muligt at udvide protokollen, uden at den eksisterende læsekode skal ændres. Nye beskedtyper kan f.eks. få mærkerne `MSG_RESET = 2` og `MSG_SNAPSHOT = 3`, fordi scriptet ignorerer mærker, det ikke kender.
+Mærkebyten gør det muligt at udvide protokollen, uden at eksisterende kode holder op med at fungere. Nye beskeder kan f.eks. bruge `MSG_RESET = 2` og `MSG_SNAPSHOT = 3` osv., og hændelsesmetoden ignorerer mærker, den ikke kender.
 
-## Valg af SendType [#sendtype-choice]
+## Valg af leveringsmåde
 
-Hvert knapklik er en særskilt hændelse, så scriptet bruger `SendType.Reliable` for at sikre, at alle klienter modtager samtlige opdateringer i den rigtige rækkefølge. Vælg `SendType.Unreliable` eller `SendType.UnreliableSequenced` til løbende data som en position, der sendes for hvert billede.
+Hvert knapklik er en særskilt hændelse, så scriptet bruger `SendType.Reliable` for at sikre, at alle klienter modtager samtlige opdateringer i rækkefølge. Hvis du udelader argumentet, bruger `SendMessage` leveringsmåden `SendType.Unreliable`. Til løbende datastrømme, f.eks. en position pr. billede, passer `Unreliable` eller `UnreliableSequenced`.
 
-## Tilladelsesmodel [#permission-model]
+## Grænser
 
-`Networking.SendMessage`, `Networking.OnReceiveMessage`, `Player.GetAllPlayers`, `Player.GetNetworkId` og `LocalPlayer.PlayerObject` er tilgængelige uden adgangskontrol i både verdener og props. Hver virtuel maskine har en grænse for, hvor hurtigt den må sende data. [Netværk](../networking.md) gennemgår trafikgrænserne, leveringsmåderne og de måder, en besked kan adresseres på.
+Alle scripts i verdenen eller i en enkelt spawnet kopi af en prop deler et budget for udgående trafik på omkring 8 KB pr. sekund med kortvarige spidsbelastninger på op til 32 KB. Spillet kasserer beskeder på over 8113 byte uden en fejlmeddelelse. Afsenderen modtager ikke sin egen besked, medmindre du angiver `loopback: true`. [Netværk](../networking.md) gennemgår grænserne og reglerne for adressering.
 
-## Mulige udvidelser [#extending-it]
+## Anvendelsesområder
 
-Med en tæller pr. spiller behøver scriptet ingen fælles styring. Brug en `Dictionary<short, int>` med `Player.GetNetworkId()` som nøgle, og lad hver spiller sende sin egen tællerværdi til alle.
+Både verdener og props kan bruge `Networking`. For props kommunikerer hver kopi af den samme spawnede prop med de øvrige kopier. På en avatar når spillerens beskeder aldrig frem til de andre spillere i det aktuelle klientbuild ([Eksempler på avatarkontekst](avatar/index.md)).
 
-Når en spiller kommer ind i instansen, sender scriptet tællerværdien til alle, hvilket kun koster lidt trafik for ét heltal. Hvis der skal synkroniseres flere data, kan den styrende spillers klient nøjes med at sende `MSG_COUNT` til `new short[] { player.GetNetworkId() }` i `OnPlayerJoined(Player player)`. Den nye spillers klient kan dog stadig være ved at indlæse verdenen, så det er mere pålideligt at lade den klient anmode om værdien fra sit eget `Start`.
+## Afprøvning
 
-Brug `Time.time` til at samle klik, der følger hurtigt efter hinanden, så scriptet sender færre beskeder. Hvis brugerfladen skal vise ændringen med det samme, kan de andre klienter vise den forventede værdi og sende klikket som en anmodning til den styrende spillers klient, som opdaterer tælleren og sender resultatet til alle.
+Build & Test indlæser kun verdenen på din egen klient, så upload verdenen, og gå ind i samme instans fra to klienter (med hjælp fra en anden spiller eller en anden konto).
+
+1. Klik på begge klienter. Kun den ene, den styrende spillers klient, ændrer tallet, og begge tekstfelter viser samme værdi.
+2. Lad en tredje spiller komme ind, eller gå ind igen med den anden klient. Den nye spillers tekstfelt viser straks den aktuelle tællerværdi.
+3. Lad den styrende spiller forlade instansen. Den tilbageværende klient overtager styringen, beholder tællerværdien og kan nu ændre den med sine klik.
+
+Hvis tekstfelterne viser forskellige værdier, så se efter undtagelser i `HandleMessage` i spillets log på hver klient ([Spillets log](/logs/)).
+
+## Udvidelser
+
+Med en tæller pr. spiller behøver scriptet ingen fælles styring. Skift til en `Dictionary<short, int>` med `Player.GetNetworkId()` som nøgle, og lad hver spiller sende sin egen værdi.
+
+Scriptet sender til alle, når en spiller kommer ind i instansen, hvilket kun koster lidt trafik for ét heltal. Hvis der skal synkroniseres flere data, så lad den styrende spiller nøjes med at sende `MSG_COUNT` til `new short[] { player.GetNetworkId() }` i `OnPlayerJoined(Player player)`. Den nye spillers klient kan stadig være ved at indlæse verdenen på det tidspunkt, så det er mere pålideligt at lade den nye spillers klient anmode om værdien fra sit eget `Start`.
+
+Hvis spillerne klikker hurtigt, så brug `Time.time` til at begrænse afsendelsen, så klik, der følger hurtigt efter hinanden, resulterer i færre beskeder. Hvis alle spillere skal kunne klikke, så lad de øvrige klienter sende en anmodning om at registrere klikket til den styrende spiller, som anvender ændringen og sender resultatet.
 
 [Hændelser](../events.md) gennemgår `OnPlayerJoined`, `OnPlayerLeft` og delegaten `Networking.OnReceiveMessage`, mens [Netværk](../networking.md) uddyber, hvordan én spiller kan styre den fælles tilstand.

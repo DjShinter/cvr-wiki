@@ -1,15 +1,17 @@
 ---
 title: "Écoute des événements de jeu"
-description: "Un script qui consigne les événements liés aux instances, aux joueurs et aux avatars, avec un contrôle pour écarter les copies distantes des avatars et des props."
+description: "Un script qui consigne les événements d’instance, de joueur et d’avatar, avec une condition pour écarter les copies distantes des avatars et des props."
 tags: [lua, recipes]
-sourceHash: "db39363a1477"
+sourceHash: "a15a9061795c"
 ---
 
-Pour écouter un événement de jeu, définissez une fonction globale qui porte son nom. Cet exemple consigne les événements liés aux instances, aux joueurs et aux avatars. La page [Événements](../api/events) répertorie tous les événements disponibles.
+Pour écouter un événement de jeu, définissez une fonction globale qui porte son nom. Ce script consigne les événements liés aux instances, aux joueurs et aux avatars. La page [Événements](../api/events) répertorie tous les événements.
 
-Le script peut être associé à un monde, à un prop ou à un avatar. Comme les scripts d’avatar et de prop s’exécutent sur chaque client qui les charge, chaque fonction commence par une condition `if` qui vérifie, selon le type de contenu, que le joueur local porte l’avatar ou qu’il a fait apparaître le prop. Dans le cas contraire, la fonction s’arrête aussitôt.
+Le script peut être associé à un monde, à un prop ou à un avatar. Lorsque l’option d’exécution du composant est activée, comme c’est le cas par défaut, un script d’avatar ou de prop s’exécute uniquement pour le joueur qui porte l’avatar ou qui a fait apparaître le prop. Chaque fonction commence tout de même par une condition `if` qui met fin à l’appel sur les clients des autres joueurs. Le script continue donc de consigner chaque événement une seule fois même si l’option est désactivée et que chaque client exécute sa propre copie.
 
-Les commentaires `--#region` et `--#endregion` sont facultatifs et délimitent un bloc de code que certains éditeurs permettent de replier ou de déplier.
+Pour tester le script, envoyez le contenu, chargez-le et demandez à un ami de rejoindre l’instance, de changer d’avatar puis de partir, ou changez vous-même d’avatar. Chaque événement produit une ligne dans la console Lua du menu principal. Un script de monde démarre avant l’arrivée du joueur local dans l’instance. Il reçoit donc `OnPlayerJoined` pour chaque joueur déjà présent, à raison d’un appel par joueur au fur et à mesure de leur apparition après l’arrivée du joueur local, puis pour tous les nouveaux arrivants. Un script d’avatar ou de prop qui démarre alors que des joueurs sont déjà chargés, par exemple celui d’un prop qui vient d’apparaître, ne reçoit que les événements d’arrivée ultérieurs. Pour les joueurs déjà présents, consultez `PlayerAPI.RemotePlayers` dans `Start`.
+
+Les commentaires `--#region` et `--#endregion` sont facultatifs. Certains éditeurs de code les interprètent comme les limites d’un bloc qu’il est possible de replier ou de déplier.
 
 ```lua
 

@@ -1,11 +1,11 @@
 ---
 title: "CVR Object Library"
-description: "Eldre komponent for objektkataloger som ikke vises i Add Component, og som spillet fjerner ved innlasting."
+description: "Eldre komponent for objektkataloger som er skjult i menyen Add Component, og som spillet fjerner."
 source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
-sourceHash: "2eb2e66d2a07"
+sourceHash: "b92f942d8f23"
 ---
 
-CVR Object Library lagrer kategorier og oppføringer for objektkataloger i eldre innhold. Utelat komponenten når du lager nytt innhold, siden den ikke kan legges til fra Add Component og spillet fjerner den ved innlasting.
+CVR Object Library er en eldre komponent som lagrer kategorier og oppføringer i en objektkatalog. Komponenten kan ikke legges til fra menyen, og spillet fjerner den ved innlasting av innhold. Utelat den derfor fra nytt innhold.
 
 <Badge text="Ikke på tillatelseslisten" variant="caution" />
 
@@ -13,20 +13,11 @@ CVR Object Library lagrer kategorier og oppføringer for objektkataloger i eldre
 
 | Navn | Type | Beskrivelse |
 |---|---|---|
-| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Katalogkategorier med feltene `id` (`string`), `name` (`string`) og `image` (`Texture2D`) i hver kategori. |
-| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Katalogoppføringer med feltene `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) og `guid` (`string`) i hver oppføring. |
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Kategorier som hver har `id` (`string`), `name` (`string`) og `image` (`Texture2D`). |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Oppføringer som hver har `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) og `guid` (`string`). |
 
-Du kan fortsatt redigere begge listene i Inspector i CCK. Nye kategorier får en ID på formen `b~<guid>`, og listen må inneholde minst én kategori før du kan legge til en oppføring.
+Begge listene kan fortsatt redigeres i CCKs Inspector. Hver ny kategori får en ID på formen `b~<guid>`, og du må opprette minst én kategori før du kan legge til oppføringer.
 
 ## Status [#status]
 
-Attributtet `[AddComponentMenu("")]` holder komponenten utenfor menyen Add Component. CCK merker ikke komponenten som `Deprecated`, men fordi innholdsfilteret mangler en regel for den, fjerner spillet den når det laster inn innhold, uansett innholdstype.
-
-## Kilde [#source]
-
-| Type | DLL |
-|---|---|
-| `ABI.CCK.Components.CVRObjectLibrary` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Scripts.Editor.CCK_CVRObjectLibraryEditor` | `Assembly-CSharp-Editor.dll` |
-| `ABI.CCK.Components.CVRObjectCatalogCategory` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Components.CVRObjectCatalogEntry` | `Assembly-CSharp.dll` |
+Komponenten mangler i menyen Add Component og forekommer derfor bare i eldre prosjekter. Spillet har ingen regel i tillatelseslisten for komponenten og fjerner den når avatarer, propper og verdener lastes inn. Innholdet i listene kommer dermed aldri inn i spillet. CCK merker ikke komponenten som foreldet.

@@ -1,46 +1,50 @@
 ---
 title: PlayerPickerin WASM-sovitus
-description: PlayerPicker on CVR WASM -sovitus Reimajon VRChat Udonille tekemästä PickingAvatarsUpista. Nostettavan pelaajan oma skripti siirtää pelaajaa nostajan perässä verkkoviestien perusteella.
+description: CVR WASM -sovitus Reimajon PickingAvatarsUp-skriptistä (VRChat Udon), jossa nostettava pelaaja seuraa nostajaa verkkoviestien perusteella oman skriptinsä liikuttamana.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
-sourceHash: "d088020e9d6e"
+sourceHash: "ab777a346efd"
 ---
 
-Alkuperäinen skripti tarkistaa, kuinka lähellä käsi on toisen pelaajan avatarin luita, ja nostaa pelaajan teleporttaamalla tämän origon joka ruudulla. CVR WASMissa kukin peliasiakas saa liikuttaa vain omaa paikallista pelaajaansa. Siksi sovituksessa nostajan skripti ilmoittaa otteesta kaikille verkkoviestillä. Kun viesti saapuu nostettavan pelaajan peliasiakkaalle, siellä toimiva skripti siirtää paikallista pelaajaa kohti nostajaa. Ulospäin liike näyttää nostolta, ja kumpikin peliasiakas toimii omien oikeuksiensa rajoissa.
+Alkuperäinen toteutus nostaa toisen pelaajan ilmaan tarkistamalla käden etäisyyden tämän avatarin luihin ja teleportoimalla pelaajan origon joka ruudulla. CVR WASMissa kukin peliasiakas voi liikuttaa vain omaa paikallista pelaajaansa, joten sovituksessa vastuu siirrosta annetaan nostettavan pelaajan skriptille. Nostaja lähettää kaikille verkkoviestin siitä, että pelaaja on otteessa. Nostettavan pelaajan oma skripti siirtää paikallista pelaajaa kohti nostajaa. Näin toteutus noudattaa turvallisuusrajoja ja näyttää edelleen siltä, että nostaja kantaa toista pelaajaa.
 
 ## Sovituksen kattavuus [#what-ports-and-what-doesnt]
 
 | Ominaisuus | Toimivuus sovituksessa |
 | --- | --- |
-| Lähimmän pelaajan haku säteen sisältä | Kyllä, `Player.GetRemotePlayers()` + `GetViewPoint().GetPointPosition()` |
-| Nostettavan pelaajan liikuttaminen | Kyllä, viestin välityksellä. Kohde liikuttaa itseään metodilla `LocalPlayer.CharacterController.SetPosition()`. |
-| Sallittujen luettelo | Kyllä, pilkuilla eroteltu käyttäjätunnisteluettelo |
-| Käden ja luun etäisyyden tarkistus | Ei. Muiden avatarien luut ovat skriptin ulottumattomissa, joten arvio perustuu katselupisteeseen. |
-| Vanha keinotekoisen maan tuki | Ei, CVR ei tarvitse sitä. |
-| Runsas lokitus ja tapahtumaliikenne | Jätetty pois. |
+| Lähimmän pelaajan haku määritetyltä säteeltä | Kyllä, `Player.GetRemotePlayers()` + `GetViewPoint().GetPointPosition()` |
+| Nostettavan pelaajan liikuttaminen | Kyllä, viestin avulla. Kohde liikkuu itse metodilla `LocalPlayer.CharacterController.SetPosition()`. |
+| Sallittujen pelaajien luettelo | Kyllä, pilkuilla erotetut käyttäjätunnisteet |
+| Käden ja luun välisen etäisyyden tarkistus | Ei, muiden pelaajien luita ei voi käsitellä. Etäisyys arvioidaan katselupisteen avulla. |
+| Aiemman keinotekoisen alustan tuki | Ei, CVR ei tarvitse sitä. |
+| Runsas lokitus ja tapahtumaliikenne | Ei, jätetty pois sovituksesta. |
 
 ## Sovituksen toteutus [#port-strategy]
 
-Otteen alkamisesta ja päättymisestä ilmoitetaan eri verkkoviesteillä.
+Sovitus käyttää kahta verkkoviestiä.
 
 | Viestitunniste | Viestin sisältö | Suunta | Vaikutus vastaanottajalla |
 | --- | --- | --- | --- |
-| `MSG_HOLD` | Kohteen verkkotunniste | Nostajalta kohteelle | Kohde asettaa `beingHeld = true` ja alkaa liikkua kohti nostajaa. |
-| `MSG_RELEASE` | Kohteen verkkotunniste | Nostajalta kohteelle | Kohde asettaa `beingHeld = false` ja lakkaa seuraamasta nostajaa. |
+| `MSG_HOLD` | Kohteen verkkotunniste | Nostajalta kohteelle | Kohde asettaa `beingHeld = true` ja alkaa liikuttaa itseään. |
+| `MSG_RELEASE` | Kohteen verkkotunniste | Nostajalta kohteelle | Kohde asettaa `beingHeld = false` ja lopettaa itsensä liikuttamisen. |
 
-Nostettavan pelaajan peliasiakkaalla `LateUpdate` siirtää paikallisen pelaajan joka ruudulla nostajan Transform-komponentin osoittamaan paikkaan. Metodi nollaa ensin pelaajan nopeuden ja kutsuu sitten metodeja `SetPosition` ja `SignalDiscontinuity`. Koska siirron tekee vain nostettavan pelaajan oma peliasiakas, siirto ei edellytä oikeutta liikuttaa toisen peliasiakkaan pelaajaa.
+Nostettavan pelaajan peliasiakkaalla `LateUpdate` siirtää paikallisen pelaajan joka ruudulla `PlayerPicker`-objektin sijaintiin (ensin nopeus nollataan ja sitten kutsutaan metodeja `SetPosition` ja `SignalDiscontinuity`). Siirto tapahtuu vain tällä peliasiakkaalla, joten siihen ei tarvita ohjausvastuuta toisen peliasiakkaan pelaajasta.
 
-## Peliasiakkaan oikeus liikuttaa pelaajaa [#why-the-inversion-matters]
+## Pelaajan siirtovastuu [#why-the-inversion-matters]
 
-Alkuperäisessä toteutuksessa nostajan skripti tekee siirron, mutta CVR:ssä `LocalPlayer.CharacterController` liikuttaa vain kutsun suorittavan peliasiakkaan paikallista pelaajaa. Käytä samaa viestimallia aina, kun yhden pelaajan toiminnan on tarkoitus liikuttaa toista. Viestimallia käsitellään tarkemmin sivulla [Verkkoliikenne](../../networking.md).
+Alkuperäisessä toteutuksessa siirron tekee nostajan skripti. CVR:ssä `LocalPlayer.CharacterController` kuitenkin liikuttaa vain metodikutsun suorittavan peliasiakkaan pelaajaa. Toteuta samalla periaatteella kaikki toiminnot, joissa yksi pelaaja liikuttaa toista. Viestien toimintamallia kuvataan tarkemmin sivulla [Verkkoliikenne](../../networking.md).
 
 ## Käyttöönotto [#wiring]
 
-1. Lisää `PlayerPicker` tarttumiseen käytettävälle laukaisualueelle tai kädessä pidettävän propin juuriobjektiin.
-2. Kytke CCK:n painike tai laukaisualue kutsumaan metodeja `OnGrabClicked()` ja `OnReleaseClicked()`.
-3. Vastaanottavalle puolelle ei tarvita erillistä kytkentää, sillä maailmaskripti suoritetaan jokaisella peliasiakkaalla. Nostettavan pelaajan oma `PlayerPicker` ottaa viestin vastaan ja liikuttaa paikallista pelaajaa.
-4. Jätä `whitelist` tyhjäksi, jos kaikki pelaajat saavat osallistua, tai anna sallittujen pelaajien käyttäjätunnisteet pilkuilla erotettuina. Luettelon tarkistus käyttää metodia `GetUserId()`, joka palauttaa pelkistä nollista koostuvan GUID-tunnisteen, ellei käyttäjä ole myöntänyt maailmalle käyttöoikeutta `AccessUserIdentity`. Pyydä oikeus kerran käynnistyksen yhteydessä (katso [Maailman käyttöoikeudet](../../world-permissions.md)) tai jätä luettelo tyhjäksi.
+1. Lisää `PlayerPicker` maailmassa olevaan objektiin, jota nostaja kantaa. Esimerkiksi `CVR Pickup Object` ja `CVR Object Sync` sopivat tähän. Nostettavan pelaajan oma peliasiakas siirtää pelaajan joka ruudulla objektin sijaintiin. Objektin on siis liikuttava kaikilla peliasiakkailla, mistä Object Sync huolehtii kantamisen aikana.
+2. Lisää samaan objektiin `CVR Interactable` (tai käytä käyttöliittymän `Button`-komponenttia) ja kytke yhden toiminnon Method Call kutsumaan metodia `PlayerPicker.OnGrabClicked` ja toisen metodia `OnReleaseClicked`, esimerkiksi On Pickup Use Down- ja On Pickup Use Up -laukaisimilla. Jätä Broadcast Type -asetuksen arvoksi Local Not Networked, jotta kutsut suoritetaan vain nostajan peliasiakkaalla.
+3. Vastaanottajalle ei tarvita lisäkytkentöjä. Maailmaskripti toimii kaikilla peliasiakkailla, joten kohteen oma `PlayerPicker` vastaanottaa viestin ja liikuttaa paikallista pelaajaa.
+4. Salli kaikki pelaajat jättämällä `whitelist` tyhjäksi tai täytä kenttään sallitut käyttäjätunnisteet pilkuilla erotettuina. Luettelon tarkistus käyttää metodia `GetUserId()`, joka palauttaa pelkistä nollista koostuvan GUID-tunnisteen, ellei käyttäjä ole myöntänyt maailmalle käyttöoikeutta `AccessUserIdentity`. Pyydä oikeus kerran käynnistyksen yhteydessä (katso [Maailman käyttöoikeudet](../../world-permissions.md)) tai jätä luettelo tyhjäksi.
+
+## Testaus [#test-it]
+
+Nostamiseen käytetään maailmaskriptiä ja tarvitaan kaksi pelaajaa. Lähetä maailma ja liity siihen kahdella peliasiakkaalla. Pidä `PlayerPicker`-objektia toisen pelaajan pään lähellä, enintään `Grab Radius` -asetuksen määrittämällä etäisyydellä (oletus 1 m), ja paina tarttumispainiketta. Etäisyys mitataan objektista. Toinen peliasiakas siirtää oman pelaajansa objektin kohdalle joka ruudulla, joten pelaaja seuraa mukana, kun objektia kannetaan. Paina irrotuspainiketta, jolloin seuraaminen loppuu. Jos `whitelist` on täytetty, tarkista, ettei luettelon ulkopuolinen pelaaja voi nostaa ketään.
 
 ## Lähdekoodi [#source]
 
-Skriptin koko lähdekoodi on tiedostossa [`examples/ports/PlayerPicker/PlayerPicker.cs`](/assets/examples/ports/PlayerPicker/PlayerPicker.cs).
+Skriptin koko lähdekoodi löytyy tiedostosta [`examples/ports/PlayerPicker/PlayerPicker.cs`](/assets/examples/ports/PlayerPicker/PlayerPicker.cs).

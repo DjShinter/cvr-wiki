@@ -1,304 +1,137 @@
 ---
 title: "Contexte et autorisations"
-description: "BaseScriptedWrapper vérifie l’environnement, le contexte d’objet, le propriétaire et la portée à chaque lecture ou écriture de propriété et à chaque appel de méthode."
+description: "Joueurs qui exécutent un script Lua dans ChilloutVR, accès en lecture et en écriture sur les avatars, les props et les mondes, et erreurs en cas d’appel interdit."
 tags: [lua, permissions, security]
-source: "ABI.Scripting.CVRSTL.Common.BaseScriptedWrapper (Assembly-CSharp.dll)"
-sourceHash: "b6ec2b0481d4"
+source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
+sourceHash: "fbaf00101ae7"
 ---
 
-Avant d’accéder à l’objet enveloppé, chaque méthode générée d’une enveloppe Lua appelle `CheckIfCanAccess{Property,Method,Constructor}`. Pour chacun des quatre axes, le contrôle effectue un ET bit à bit entre le masque exigé par l’appel et la valeur courante. Le contexte `CVRLuaContext` fournit les valeurs d’environnement, d’objet et de propriétaire, tandis que l’enveloppe porte la valeur de portée.
+Chaque script Lua s’exécute dans le contenu avec lequel il a été envoyé. Le jeu vérifie trois critères à chaque appel : le type de contenu qui héberge le script (avatar, prop ou monde), le fait que le joueur local en soit propriétaire ou non, et l’appartenance de l’objet concerné au contenu du script. La lecture est autorisée presque partout. Les modifications sont pour l’essentiel limitées aux objets du contenu du script, et certains appels sont réservés au propriétaire. Un appel interdit déclenche une erreur qui arrête le script. Les règles de cette page permettent d’éviter ces erreurs.
 
-L’environnement indique si la machine virtuelle tourne côté client ou côté serveur, tandis que le contexte d’objet distingue les scripts d’avatar, de prop et de monde, ainsi que les appels liés à un événement de la liste d’autorisation. Le contexte de propriétaire indique si le joueur local porte l’avatar ou a fait apparaître le prop. La portée précise, quant à elle, si l’objet enveloppé relève du contenu auquel appartient le script, d’un contenu externe ou du moteur.
+## Joueurs qui exécutent le script [#which-players-run-your-script]
 
-Dès que le résultat vaut zéro sur l’un de ces axes, l’enveloppe lève une exception `ScriptRuntimeException` dont le message nomme l’axe à l’origine du refus.
+Lua ne dispose d’aucune communication réseau. Chaque joueur qui exécute un script en exécute donc sa propre copie sur son ordinateur. Les joueurs concernés dépendent du type de contenu et d’une option du composant `CVR Lua ClientBehaviour`.
 
-## Axes du contrôle d’accès [#the-four-axes]
+| Contenu | Option activée (par défaut) | Option désactivée |
+| --- | --- | --- |
+| Avatar (« Run only for Avatar's Wearer ») | Seul le client du joueur qui porte l’avatar exécute le script. Sur les clients des autres joueurs, le script ne démarre jamais. | Chaque client qui charge l’avatar exécute sa propre copie. `IsWornByMe` vaut `true` uniquement sur le client du joueur qui porte l’avatar. |
+| Prop (« Run only for Prop's Spawner ») | Seul le client du joueur qui a fait apparaître le prop exécute le script. Sur les autres clients, le composant est retiré au chargement du prop. | Chaque client qui charge le prop exécute sa propre copie. `IsSpawnedByMe` vaut `true` uniquement sur le client du joueur qui a fait apparaître le prop. |
 
-Les quatre axes sont représentés par des énumérations `[Flags]`, ce qui permet à un même contrôle d’accepter plusieurs valeurs à la fois.
+Les scripts de monde ne disposent pas de cette option. Chaque joueur présent dans le monde exécute sa propre copie du script.
 
-### Environnement de la machine virtuelle [#environment-where-is-the-vm-running]
+Laissez l’option activée sauf si le code doit réellement s’exécuter sur le client de chaque joueur qui voit le contenu, par exemple pour animer localement un élément que l’Animator de l’avatar ne peut pas animer. Le CCK affiche un avertissement à la désactivation de cette option sur un avatar.
 
-```csharp
-[Flags]
-public enum CVRLuaEnvironmentContext {
-    NONE   = 0,
-    CLIENT = 1,
-    SERVER = 2,
-    ANY    = 3,
-}
-```
+Les joueurs peuvent aussi bloquer les scripts. Le filtre de contenu des paramètres du jeu propose un filtre Scripts pour les avatars et un autre pour les props. Par défaut, les deux autorisent uniquement les scripts des avatars portés ou des props apparus à l’initiative d’un ami. Les avatars et les props du joueur lui-même sont traités comme ceux d’un ami. Lorsqu’un joueur force l’affichage d’un avatar depuis la modération personnelle (Force Show sous Avatar Visibility dans la liste des joueurs du menu rapide), les scripts de cet avatar s’exécutent même si le filtre devrait les bloquer. Forcer l’affichage d’un prop n’a pas cet effet. Les scripts de monde ne sont pas concernés par ces filtres. La page [Filtrage du contenu](/cck/content-filtering#filter-settings) présente les valeurs des filtres.
 
-Une seconde énumération contient les indicateurs d’environnement qui déterminent les événements auxquels le script *peut s’abonner*, indépendamment de l’environnement dans lequel il s’exécute à cet instant.
+Lorsqu’un script est bloqué, aucun message ne s’affiche pour le joueur et le script ne démarre tout simplement pas. Les scripts ne s’exécutent par ailleurs que sur les branches Steam à activer volontairement, public-scripting et public-nightly. La branche public par défaut retire les composants Lua de tous les contenus. Concevez les avatars et les props de façon à ce que leur apparence et leur fonctionnement restent acceptables même en l’absence d’exécution du script.
 
-```csharp
-[Flags]
-public enum CVRLuaEnvironmentFlags {
-    NONE      = 0,
-    ON_CLIENT = 1,
-    ON_SERVER = 2,
-}
-```
+Même si Lua ne peut pas envoyer de messages entre joueurs, il est possible de leur montrer le même résultat. Laissez l’option d’exécution activée pour que seule la copie du propriétaire prenne les décisions, puis faites-lui modifier ce que le jeu synchronise déjà. Sur un prop, le déplacement de la racine (l’objet portant le composant `CVR Spawnable`) ou d’un enfant configuré pour la synchronisation secondaire est répercuté chez tous les joueurs. Un appel à `SetValue(index, value)` sur le composant `CVR Spawnable` du prop modifie l’une de ses valeurs synchronisées (l’indice `0` correspond à la première valeur dans l’Inspector, et il faut charger le module `CVR.CCK` avant de rechercher le composant). Le paramètre de l’Animator piloté par cette valeur change alors chez tous les joueurs. Sur un avatar, un appel à `SetParameter` sur l’avatar du joueur qui le porte modifie un paramètre synchronisé chez tous les joueurs, comme le fait le menu ([AvatarAPI](./avatar-api#animator-parameters)).
 
-Dans le build actuel, les scripts s’exécutent uniquement côté client, puisque toutes les règles `CVRLuaContextPolicy` définissent `allowOnClient: true, allowOnServer: false`. Le modèle prévoit déjà le cas du serveur pour que des scripts Lua réservés à cet environnement puissent être ajoutés sans republier les enveloppes.
+## Lecture et modification des objets [#reading-and-changing-objects]
 
-### Contexte d’objet du script [#object-what-kind-of-content-hosts-the-script]
+Un script peut lire presque tout ce à quoi il a accès, notamment l’avatar d’un autre joueur, un prop qu’un autre joueur a fait apparaître, les objets du monde et les impacts d’un lancer de rayon. Hormis les quelques méthodes citées après le tableau, les modifications sont limitées aux objets qui appartiennent au contenu du script.
 
-```csharp
-[Flags]
-public enum CVRLuaObjectContext {
-    NONE             = 0,
-    AVATAR           = 1,
-    PROP             = 2,
-    WORLD            = 4,
-    EVENT_WHITELIST  = 8,
-    ALL_BUT_EVENTS   = 7,
-    ANY              = 0xF,
-}
-```
-
-`LuaScriptFactory.ForLuaBehaviour` fixe le contexte d’objet une fois pour toutes en examinant le contenu racine lors de la création de `CVRLuaContext`.
-
-| Contenu racine | `objContext` |
+| Contenu qui héberge le script | Objets modifiables |
 | --- | --- |
-| `CVRAvatar` | `AVATAR` |
-| `CVRSpawnable` | `PROP` |
-| Scène du monde | `WORLD` |
+| Un avatar | Tout ce qui se trouve sous la racine de l’avatar. |
+| Un prop | Tout ce qui se trouve sous la racine du prop (l’objet portant le composant `CVR Spawnable`). |
+| Un monde | Les objets de la scène du monde. |
 
-Le moteur utilise `EVENT_WHITELIST` uniquement lors d’un appel qui emprunte le chemin d’exécution réservé aux événements. Les méthodes ordinaires des enveloppes excluent ce contexte en appliquant le masque `ALL_BUT_EVENTS`.
+Chaque accesseur en écriture d’une propriété sur un objet extérieur au contenu du script déclenche une erreur. Il en va de même pour la plupart des méthodes qui modifient un objet, notamment `SetActive`, les méthodes de `Transform` et les méthodes d’écriture de `Animator`. Certaines méthodes ne vérifient pas cette condition et fonctionnent sur n’importe quel objet accessible au script. C’est le cas de `Rigidbody.AddForce` et des autres méthodes d’application de force, de `AudioSource.Play` et `Stop`, de `SkinnedMeshRenderer.SetBlendShapeWeight`, de `SetText` sur les textes TextMeshPro, de `SetParameter` sur n’importe quel avatar ([AvatarAPI](./avatar-api#animator-parameters)), de `CVRSpawnable.SetValue`, de la plupart des méthodes de `CVRPickupObject`, de `CVRAttachment.DeAttach` et de `CallGlobalFunction`, `Crash` et `Destroy` sur le composant `CVR Lua ClientBehaviour` d’un autre script ([Composant de script Lua](./lua-behaviour)). Les scripts d’autres contenus peuvent aussi appeler ces méthodes sur les objets du contenu concerné. Concevez donc ce dernier de façon à ce qu’il continue de fonctionner dans ce cas. Les objets créés par le code avec `UnityEngine.GameObject("name")` sont retirés en même temps que le contenu du script. Comme ils se trouvent à la racine de la scène, en dehors de la hiérarchie du contenu, ils sont eux aussi considérés comme des objets externes par les scripts d’avatar et de prop.
 
-### Propriétaire du contenu [#owner-does-the-local-user-control-the-content]
+```lua
+UnityEngine = require("UnityEngine")
 
-```csharp
-[Flags]
-public enum CVRLuaOwnerContext {
-    NONE  = 0,
-    LOCAL = 1,
-    OTHER = 2,
-    ANY   = 3,
-}
+function Update()
+    local other = PlayerAPI.GetClosestPlayer(transform.position)
+    -- The closest player can be you, so skip the local player.
+    if other == nil or other.IsLocal then return end
+
+    -- Reading another player's avatar is fine.
+    local head = other.Avatar.GetBonePosition(UnityEngine.HumanBodyBones.Head)
+    if head == nil then return end
+
+    -- Changing your own objects is fine.
+    transform.LookAt(head)
+
+    -- Changing an object inside someone else's prop raises
+    -- "Access to property position (set) denied in a EXTERNAL_CONTENT scope context."
+    -- someoneElsesProp.RootTransform.position = head
+end
 ```
 
-| Contenu | Valeur du contexte de propriétaire |
+La même règle s’applique aux [objets liés (Bound Objects)](./globals#bound-objects). Une entrée qui désigne un objet situé en dehors du contenu du script est reçue sous la forme `nil` et le journal du script en indique la raison. Seuls les scripts de monde peuvent lier des prefabs.
+
+## Appels réservés au propriétaire [#calls-that-need-the-owner]
+
+Le propriétaire d’un avatar est le joueur qui le porte, et celui d’un prop est le joueur qui l’a fait apparaître. Les scripts de monde sont toujours considérés comme exécutés par le propriétaire. Tant que l’option d’exécution est activée, seul le propriétaire exécute le script. Ces restrictions entrent donc en jeu à la désactivation de l’option.
+
+| Appel | Joueur autorisé à l’effectuer |
 | --- | --- |
-| Avatar | `LOCAL` uniquement si le joueur local porte l’avatar. Correspond à la variable globale `IsWornByMe`. |
-| Prop | `LOCAL` uniquement si le joueur local l’a fait apparaître. Correspond à `IsSpawnedByMe`. |
-| Monde | Toujours `LOCAL` en pratique, car seul le joueur local contrôle l’exécution des scripts du monde sur son client. |
+| `Player.Respawn()`, `SetFlight(...)`, `SetImmobilized(...)`, `SwitchAvatar(...)` | Le propriétaire. Voir [PlayerAPI](./player-api#who-can-call-what). |
+| `Player.SetBodyControlHeadWeight(...)` et les autres réglages de poids `SetBodyControl*` | Le propriétaire. |
+| `Storage.Private`, ainsi que `Set*` et `Clear()` sur les deux espaces de stockage | Le propriétaire. Tous les joueurs peuvent lire `Storage.Public`. Voir [Storage](./storage). |
 
-### Portée de l’objet ciblé [#scope-what-object-is-the-call-touching]
+Les appels liés aux déplacements comme `TeleportPlayerTo`, `AddForce` et `SetPosition` ne sont pas réservés au propriétaire. Le jeu les applique uniquement si le réglage de déplacement du joueur concerné et le monde l’autorisent. La section [Conditions d’accès](./player-api#who-can-call-what) détaille ces règles.
 
-```csharp
-[Flags]
-public enum CVRLuaScopeContext {
-    NONE                  = 0,
-    SELF                  = 1,
-    EXTERNAL_CONTENT      = 2,
-    INTERNAL              = 4,
-    NOT_AVAILABLE         = 8,
-    ANY_EXCEPT_INTERNAL   = 0xB,
-    ANY                   = 0xF,
-}
-```
+## Appels réservés à un type de contenu [#calls-that-only-work-on-one-content-type]
 
-Lorsque l’hôte transmet un objet à Lua, il attribue une portée à son enveloppe. Celle-ci implémente `IScriptedWrapper`, qui expose la propriété `ScopeContext`.
+La majeure partie de l’API fonctionne aussi bien dans les scripts d’avatar que dans ceux de prop ou de monde. Certains membres font exception.
 
-| Portée | Signification |
+| Réservé aux | Membres |
 | --- | --- |
-| `SELF` | Le `GameObject` ou le `Component` enveloppé descend du Transform racine du script. C’est le cas le plus courant. `gameObject`, `transform`, tout objet accessible par `BoundObjects` et tout objet créé par l’enveloppe pour le script ont initialement la portée `SELF`. |
-| `EXTERNAL_CONTENT` | La référence enveloppée provient de l’extérieur de la racine du script. Il peut s’agir de l’objet `Avatar` d’un joueur distant, d’un autre prop trouvé via `SpawnableAPI.AllSpawnables` ou d’un Transform externe renvoyé par une fonction utilitaire de l’API du monde. |
-| `INTERNAL` | Réservé aux enveloppes internes au moteur, auxquelles le script ne doit jamais accéder. |
-| `NONE` | L’objet fait partie d’une ressource de prefab hors de la scène. Seuls les scripts de monde peuvent lier des prefabs. |
-| `NOT_AVAILABLE` | Valeur spéciale pour les enveloppes d’API de type singleton (`PlayerAPI`, `InstancesAPI`, entre autres) qui n’ont pas de portée propre. Lorsque l’enveloppe porte la valeur `NOT_AVAILABLE`, le contrôle de portée est *ignoré*, comme le montre le code ci-dessous. |
+| Scripts de monde | Création de maillages (`UnityEngine.Mesh()` ou `UnityEngine.NewMesh()`) et tous les membres de `Mesh` et `MeshFilter`, `CharacterController`, `RenderSettings`, `GameObject.Instantiate` et `GameObject.CreatePrimitive`, `Physics.IgnoreLayerCollision`, `Physics.RebuildBroadphaseRegions`, `Camera.GetSkyboxMaterial`, le composant CCK `CVRVideoPlayer` et ses listes de lecture, `CVRVariableBuffer` et la façade `RCC`. |
+| Scripts d’avatar | `AvatarAPI.CurrentAvatar` et `UnityEngine.AudioRenderer` (uniquement pour le joueur qui porte l’avatar). |
 
-## Contrôle d’accès `CheckIfCanAccess` [#the-checkifcanaccess-gate]
+Un appel à l’un de ces membres depuis un type de contenu interdit déclenche une erreur qui nomme le type de contenu, par exemple `Access to property CurrentAvatar (get) denied in a PROP object context.`
 
-Pour vérifier un accès, chaque enveloppe générée appelle l’une des trois méthodes utilitaires définies dans sa classe de base.
+## Erreurs d’accès [#when-a-call-is-denied]
 
-```csharp
-protected void CheckIfCanAccessMethod(
-    string methodName,
-    bool isStatic,
-    CVRLuaEnvironmentContext envContextMask,
-    CVRLuaObjectContext      objectContextMask,
-    CVRLuaOwnerContext       ownerContextMask,
-    CVRLuaScopeContext       scopeContextMask = CVRLuaScopeContext.ANY)
-{
-    if ((envContextMask    & Context.envContext)   == 0) throw new ScriptRuntimeException(...);
-    if ((objectContextMask & Context.objContext)   == 0) throw new ScriptRuntimeException(...);
-    if ((ownerContextMask  & Context.ownerContext) == 0) throw new ScriptRuntimeException(...);
-    if (this is IScriptedWrapper { ScopeContext: not CVRLuaScopeContext.NOT_AVAILABLE } w
-        && (scopeContextMask & w.ScopeContext) == 0)
-    {
-        throw new ScriptRuntimeException(...);
-    }
-}
-```
-
-Le même contrôle s’applique dans `CheckIfCanAccessProperty` et `CheckIfCanAccessConstructor`. Seul l’accès aux propriétés fait intervenir l’indicateur `isSet`, qui précise dans le message d’erreur si le refus concerne une lecture (`get`) ou une écriture (`set`).
-
-Lorsque `ScopeContext` vaut `NOT_AVAILABLE`, le jeu omet le contrôle de portée, ce qui permet d’appeler les membres des API de type singleton comme `PlayerAPI` ou `InstancesAPI` quelle que soit la portée.
-
-## Contexte et règles d’exécution [#context--policy]
-
-Chaque machine virtuelle conserve son état dans `CVRLuaContext`.
-
-```csharp
-public class CVRLuaContext {
-    public CVRBaseLuaBehaviour behaviour;
-    public CVRLuaEnvironmentContext envContext;     // CLIENT | SERVER
-    public CVRLuaObjectContext      objContext;     // AVATAR | PROP | WORLD | EVENT_WHITELIST
-    public CVRLuaOwnerContext       ownerContext;   // LOCAL | OTHER
-    public CVRLuaEnvironmentFlags   environmentFlags;
-
-    public CVRLuaContextPolicy Policy => objContext.toPolicy();
-    public bool AllowedOnServer, AllowedOnClient;
-    public bool RunningOnServer, RunningOnClient;
-    public bool RunningInAvatar, RunningInProp, RunningInWorld;
-    public bool IsWornByMe;     public string WearerUserId;
-    public bool IsSpawnedByMe;  public string SpawnerUserId;
-}
-```
-
-Selon le type de contenu, la propriété `Policy` renvoie la règle d’exécution `CVRLuaContextPolicy.AVATAR`, `...PROP` ou `...WORLD`.
-
-```csharp
-public class CVRLuaContextPolicy {
-    public static readonly CVRLuaContextPolicy AVATAR =
-        new(allowOnClient: true, allowOnServer: false, CVRLuaEnvironmentFlags.ON_CLIENT);
-    public static readonly CVRLuaContextPolicy PROP   =
-        new(allowOnClient: true, allowOnServer: false, CVRLuaEnvironmentFlags.ON_CLIENT);
-    public static readonly CVRLuaContextPolicy WORLD  =
-        new(allowOnClient: true, allowOnServer: false, CVRLuaEnvironmentFlags.ON_CLIENT);
-
-    public readonly bool allowOnClient, allowOnServer;
-    public readonly CVRLuaEnvironmentFlags defaultEnvFlags;
-}
-```
-
-Dans `CVRLuaContextTypeExtensions`, chaque valeur de l’énumération qui désigne un type de contenu est associée à sa règle. Les trois règles ont actuellement les mêmes réglages et réservent l’exécution au client.
-
-```csharp
-public static CVRLuaContextPolicy toPolicy(this CVRLuaObjectContext ctxType) => ctxType switch {
-    CVRLuaObjectContext.AVATAR => CVRLuaContextPolicy.AVATAR,
-    CVRLuaObjectContext.PROP   => CVRLuaContextPolicy.PROP,
-    CVRLuaObjectContext.WORLD  => CVRLuaContextPolicy.WORLD,
-    _ => throw new ArgumentException("Invalid CVRLuaObjectContext in toPolicy()."),
-};
-```
-
-Comme les règles sont définies uniquement pour les trois types de contenu, cette sélection lève une exception si le contexte vaut `EVENT_WHITELIST`.
-
-## Exemples détaillés [#worked-examples]
-
-Les exemples qui suivent illustrent les contrôles appliqués par le jeu dans l’enveloppe du composant `Camera` (`_LUAINSTANCE_ScriptedCamera`).
-
-### Lecture de la propriété `Camera.allowHDR` (get) [#read-a-property-cameraallowhdr-get]
-
-```csharp
-public bool allowHDR {
-    get {
-        CheckIfCanAccessProperty("allowHDR",
-            isStatic: false, isSet: false,
-            CVRLuaEnvironmentContext.ANY,
-            CVRLuaObjectContext.ALL_BUT_EVENTS,
-            CVRLuaOwnerContext.ANY);
-        return _wrapped.allowHDR;
-    }
-}
-```
-
-La lecture est autorisée quels que soient l’environnement de la machine virtuelle, le type de contenu et le propriétaire, sauf pendant l’appel d’une fonction de rappel pour un événement de la liste d’autorisation. La portée par défaut est `ANY`, ce qui permet de lire `allowHDR` même sur une caméra repérée dans la hiérarchie de la scène et qui appartient à un contenu externe.
-
-### Écriture de la propriété `Camera.allowHDR` (set) [#write-a-property-cameraallowhdr-set]
-
-```csharp
-set {
-    CheckIfCanAccessProperty("allowHDR",
-        isStatic: false, isSet: true,
-        CVRLuaEnvironmentContext.ANY,
-        CVRLuaObjectContext.ALL_BUT_EVENTS,
-        CVRLuaOwnerContext.ANY,
-        CVRLuaScopeContext.SELF);   // tightened
-    _wrapped.allowHDR = value;
-}
-```
-
-Les masques des trois premiers axes restent identiques en écriture, mais la portée doit valoir `SELF`. Le réglage HDR est donc lisible sur n’importe quelle caméra. Pour que le script puisse le *modifier*, la caméra doit se trouver sous la racine du contenu auquel il appartient.
-
-Ce principe, qui permet de lire dans toute la scène et réserve l’écriture à la portée `SELF`, s’applique à tout le module `UnityEngine`.
-
-### Accès à la texture de rendu par `Camera.activeTexture` [#read-a-rendertexture-handle-cameraactivetexture]
-
-```csharp
-public _LUAINSTANCE_ScriptedRenderTexture activeTexture {
-    get {
-        CheckIfCanAccessProperty("activeTexture",
-            isStatic: false, isSet: false,
-            CVRLuaEnvironmentContext.ANY,
-            CVRLuaObjectContext.ALL_BUT_EVENTS,
-            CVRLuaOwnerContext.ANY,
-            CVRLuaScopeContext.SELF);
-    return new _LUAINSTANCE_ScriptedRenderTexture(base.Context, _wrapped.activeTexture);
-    }
-}
-```
-
-Certains accesseurs en lecture imposent eux aussi une portée précise. L’enveloppe réserve ainsi la lecture de `activeTexture` à la portée `SELF`, car cet accès renvoie une référence à la texture de rendu utilisée en jeu. La nouvelle enveloppe `_LUAINSTANCE_ScriptedRenderTexture` hérite de la portée de `Context`.
-
-## Limites d’un script selon son contexte [#how-a-script-is-narrowed-in-each-context]
-
-| Le script est rattaché à… | `objContext` | Valeur habituelle de `ownerContext` | Remarques |
-| --- | --- | --- | --- |
-| L’avatar que vous portez | `AVATAR` | `LOCAL` | `IsWornByMe == true`. `PlayerAPI.LocalPlayer` vous désigne. Les enveloppes des visèmes et des paramètres avancés de l’avatar (AAS) limitent les écritures à `SELF`. |
-| L’avatar d’un joueur distant | `AVATAR` | `OTHER` | `IsWornByMe == false`. Les appels qui modifient l’état de votre propre joueur (`SetFlight` et les méthodes similaires) échouent au contrôle du propriétaire. |
-| Un prop que vous avez fait apparaître | `PROP` | `LOCAL` | `IsSpawnedByMe == true`. Vous pouvez modifier les Transform et les matériaux de votre prop (portée `SELF`). Les props des autres joueurs ne peuvent pas être déplacés par ce script. |
-| Un prop qu’un autre joueur a fait apparaître | `PROP` | `OTHER` | Les lectures sont autorisées. Les écritures dans l’état du prop géré par script échouent au contrôle du propriétaire. |
-| La racine d’un monde | `WORLD` | `LOCAL` | Toujours `LOCAL` pour le joueur local. Parmi ces cinq cas, c’est celui qui donne accès au plus grand nombre de membres. |
-
-L’hôte renseigne ces valeurs dans `CVRLuaContext` à la création de la machine virtuelle et les conserve pendant toute sa durée de vie. La machine virtuelle redémarre entièrement à chaque changement d’avatar.
-
-## Refus d’accès [#failure-mode]
-
-L’enveloppe C# lève `ScriptRuntimeException`, une exception standard de MoonSharp que Lua reçoit sous la forme d’une erreur d’exécution. Les scripts CVR ne peuvent pas l’intercepter, car ils n’ont pas accès aux fonctions de gestion des erreurs (`pcall`, `xpcall`, `error`). Vérifiez donc le contexte avant l’appel avec `IsWornByMe`, `IsSpawnedByMe` ou `RunningIn*`. Le jeu consigne l’erreur dans le journal avec la trace de la pile d’appels du script.
-
-Dans chaque exemple ci-dessous, le message d’erreur indique l’axe sur lequel l’accès a été refusé.
+Lorsqu’un appel est refusé, Lua déclenche une erreur dont le message indique quel contrôle a échoué.
 
 ```text
-Access to property allowHDR (set) denied in a AVATAR object context.
-Access to method SetPosition denied in a OTHER owner context.
-Access to property activeTexture (get) denied in a EXTERNAL_CONTENT scope context.
-Access to constructor (static) UnityEngine.Texture2D denied in a SERVER environment context.
+Access to method Respawn denied in a OTHER owner context.
+Access to property CurrentAvatar (get) denied in a WORLD object context.
+Access to property position (set) denied in a EXTERNAL_CONTENT scope context.
+Access to constructor (static) .ctor() denied in a PROP object context.
 ```
 
-Le journal du jeu contient également les valeurs de tous les axes du contexte, car le jeu appelle `Debug.Log(Context)` juste avant de lever l’exception.
+L’erreur interrompt l’événement à l’origine de l’appel et arrête définitivement le script. Le jeu la consigne dans le journal sous la forme `Script Runtime Exception (Deferred): ...`, suivie du message et de la ligne de code, puis désactive le composant. Le script reste arrêté jusqu’au prochain chargement du contenu. Il ne peut pas intercepter les erreurs, car `pcall` et `xpcall` ne sont pas disponibles. Vérifiez donc les conditions d’accès avant tout appel. Juste avant l’erreur, le jeu écrit aussi dans le journal une ligne qui commence par `<CVRLuaContext` et indique le type de contenu et le propriétaire avec lesquels le script s’exécutait.
 
-## Règles d’accès usuelles [#rules-of-thumb]
+| Indication dans le message | Signification | Correction |
+| --- | --- | --- |
+| `AVATAR`, `PROP` ou `WORLD object context` | Le membre ne fonctionne pas dans ce type de contenu. | Consultez le tableau précédent ou déplacez le code dans un contenu du type approprié. Si le script est réutilisé dans plusieurs types de contenu, vérifiez d’abord `RunningInAvatar`, `RunningInProp` ou `RunningInWorld`. |
+| `OTHER owner context` | Le joueur de ce client ne porte pas l’avatar et n’a pas fait apparaître le prop concerné. | Quittez la fonction avant l’appel sauf si `IsWornByMe` ou `IsSpawnedByMe` vaut vrai, ou laissez l’option d’exécution activée. |
+| `EXTERNAL_CONTENT scope context` | L’objet appartient à un autre avatar, à un autre prop ou au monde. | Limitez l’accès à la lecture. Modifiez les objets du contenu du script. |
+| `INTERNAL scope context` | L’objet appartient au jeu lui-même, par exemple le rig du joueur ou les menus. | Passez par les API du jeu (`PlayerAPI`, `AvatarAPI`) pour accéder à ces éléments. |
+| `NONE scope context` | L’objet est une ressource de prefab, en dehors de la scène. | Lua ne permet ni de lire ni de modifier une ressource de prefab. Tout accès à un membre de celle-ci déclenche cette erreur. Un script de monde peut lier un prefab et le passer à `GameObject.Instantiate`, puis travailler sur la copie. |
 
-Ces règles s’appliquent à environ 95 % des liaisons, même si certaines enveloppes peuvent imposer des restrictions supplémentaires.
+## Contrôles préalables dans le code réutilisé [#guarding-shared-code]
 
-| Type d’appel | Masques habituels (environnement × objet × propriétaire × portée) |
-| --- | --- |
-| Lecture d’une propriété Unity (par exemple `transform.position`) | `(ANY, ALL_BUT_EVENTS, ANY, ANY)`. Vous pouvez lire les objets de toute la scène. |
-| Écriture dans une propriété Unity (par exemple `transform.position =`) | `(ANY, ALL_BUT_EVENTS, ANY, SELF)`. Vous ne pouvez modifier que votre propre contenu. |
-| Méthode d’instance qui modifie l’état (`AudioSource:Play`, `Rigidbody:AddForce`) | `(ANY, ALL_BUT_EVENTS, ANY, SELF)`. |
-| Fonctions utilitaires statiques (`UnityEngine.Mathf.Sin`, `UnityEngine.Physics.Raycast`) | `(ANY, ALL_BUT_EVENTS, ANY, ANY)`. Il n’y a pas d’instance `this` dont vérifier la portée. |
-| Constructeurs réservés aux mondes (par exemple `UnityEngine.NewMesh()`) | `(ANY, WORLD, ANY, SELF)`. Seul un script de monde peut les appeler. |
-| API de type singleton (`PlayerAPI`, `InstancesAPI`, `AvatarAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`) | La portée vaut `NOT_AVAILABLE`. Le contrôle de portée est donc ignoré. La plupart des membres de ces API sont réservés à `CLIENT`. |
+Un script susceptible de s’exécuter sur les clients des joueurs qui voient le contenu, ou réutilisé dans plusieurs types de contenu, doit vérifier le contexte avant d’appeler les membres réservés au propriétaire ou à un type de contenu.
 
-Comme dans le bac à sable WASM, la lecture est autorisée dans toute la scène. Un script peut ainsi lancer un rayon dans le monde depuis un avatar, lire la position d’un joueur distant ou parcourir les props de l’instance. Il peut uniquement écrire dans le contenu auquel il appartient.
+```lua
+UnityEngine = require("UnityEngine")
+CVR = require("CVR")
 
-Si un appel à une enveloppe lève une exception `ScriptRuntimeException`, cherchez dans le tableau l’axe nommé dans le message pour connaître la cause du refus et la correction à apporter.
+local function IsOwner()
+    if RunningInAvatar then return IsWornByMe end
+    if RunningInProp then return IsSpawnedByMe end
+    return true -- world scripts always count as owner
+end
 
-| Axe indiqué dans le message | Cause et correction |
-| --- | --- |
-| `environment context` | L’appel est interdit dans le contexte actuel (`CLIENT` ou `SERVER`). Ce contrôle n’aura d’effet en pratique que si Lua devient disponible côté serveur. |
-| `object context` | L’API est réservée aux mondes, aux avatars ou aux props. Déplacez la logique dans un script hébergé par le bon type de contenu. |
-| `owner context` | Vous ne contrôlez pas ce contenu. Conditionnez l’appel à un contrôle du propriétaire comme `if IsWornByMe then ...` ou `if IsSpawnedByMe then ...`. |
-| `scope context` | Vous avez accédé à un objet situé hors de la racine de votre contenu. Placez la référence sous votre racine (via `BoundObjects`, un Transform enfant ou l’éditeur du CCK), ou utilisez une API en lecture seule. |
+function OnTriggerEnter(other)
+    if not IsOwner() then return end
+    -- Only react to the local player's own collider.
+    if other.gameObject.layer ~= CVR.CVRLayers.PlayerLocal then return end
+    PlayerAPI.LocalPlayer.Respawn()
+end
+```
 
-## Source [#source]
+Le chargement de `UnityEngine` permet au jeu de transmettre le collider à `OnTriggerEnter` ([Événements](./events#how-the-game-finds-your-functions)). Le contrôle du calque empêche les colliders des autres joueurs et les props de faire réapparaître le joueur local.
 
-Dans le jeu, les types `CVRLuaContext`, `CVRLuaContextPolicy`, `CVRLuaContextTypeExtensions` et les énumérations `CVRLuaEnvironmentContext`, `CVRLuaEnvironmentFlags`, `CVRLuaObjectContext`, `CVRLuaOwnerContext` et `CVRLuaScopeContext` définissent le modèle. La classe `BaseScriptedWrapper` applique les contrôles dans les méthodes `CheckIfCanAccessConstructor`, `CheckIfCanAccessMethod`, `CheckIfCanAccessProperty`.
+Gardez à l’esprit que ces vérifications s’exécutent sur l’ordinateur de chaque joueur. Elles déterminent le comportement du script sur ce client, indépendamment des actions que les joueurs sont autorisés à effectuer dans l’instance. La page [Sécurité](../security) en explique les conséquences pour les fonctionnalités qui en dépendent.
 
-## Ressources complémentaires [#related]
+## Références complémentaires [#related]
 
-Le [Catalogue des liaisons](./bindings) recense par module tous les types exposés par une enveloppe, tandis que la page [Sécurité](../security) présente les principes généraux à suivre pour écrire des scripts. La page [Autorisations](/wasm/permissions) décrit le modèle apparenté de l’environnement d’exécution WASM, qui utilise trois axes et ne distingue pas le client du serveur.
+La page [Variables globales](./globals) recense les indicateurs de contexte, la page [Événements](./events) les fonctions appelées par le jeu, et le [Catalogue des liaisons](./bindings) les types accessibles depuis Lua. Les scripts WASM utilisent un modèle comparable, décrit sur la page [Autorisations](/wasm/permissions) consacrée à WASM.

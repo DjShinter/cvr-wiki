@@ -1,64 +1,43 @@
 ---
 title: "OSC フェイストラッキング"
-description: "OSC の値を Animator とフェイストラッキング用バッファーの両方に書き込む仕組みと、ChilloutVR の OSC モジュールが認識する Unified Expressions の全パラメーター（目、眉、口、顎、舌）を解説します。"
+description: "OSC フェイストラッキングをアバターに反映する方法を解説します。/avatar/parameters の浮動小数点値による Animator とフェイストラッキングへの書き込み、OSC モジュールが認識する目と Unified Expressions のパラメーター名、v2/ 接頭辞、タイムアウト、OSCQuery、フェイストラッキング用 blob のバイト順を扱います。"
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "171e8157dead"
+sourceHash: "035d3e909d4f"
 ---
 
-`/avatar/parameters/<Name>` に届いた OSC の浮動小数点値は、アバターの Animator 用とフェイストラッキング用の両方のキューに入ります。目または口のトラッキングに該当する OSC モジュールが使われていれば、このページに挙げる名前を Animator に宣言していなくても、その名前で表情を動かせます。OSC の `int` と `bool` で更新できるのは Animator パラメーターだけです。目と口の OSC モジュールはそれぞれ、認識できるパラメーターが 5 秒間届かなければデータを返さなくなります。
+PC 上のフェイストラッキングアプリから OSC を使ってアバターの表情を動かすには、`/avatar/parameters/<Name>` に個別の浮動小数点値を送る方法と、`/tracking/face/v1` に 102 バイトの blob をまとめて送る方法があります。フェイストラッキングモジュールに OSC を選ぶと、ゲームはどちらの形式の値も読み取り、アバターの [CVR Face Tracking](/cck/components/cvr-face-tracking) コンポーネントを通して表情に反映します。このページではパラメーター名とバイト順を説明します。ポートなど、その他の OSC の仕様は [OSC](/avatars/osc/) で確認できます。
 
-## Animator とフェイストラッキングへの書き込み [#how-the-dual-write-works]
+## 有効化
 
-`OSCAvatarModule.HandleIncoming` は受信したアドレスからパラメーター名を取り出し、値の型に応じてキューに振り分けます。
+Settings > Implementation > Face tracking の Eye Tracking Module と Mouth Tracking Module で OSC を選択します。目と口のモジュールは個別に選べます。OSC 自体も有効にする必要があります（[OSC](/avatars/osc/) を参照）。OSC モジュールは OSC サーバーの稼働中に限りトラッキングデータを返します。認識できる値を最後に受信してから 5 秒経つと、新しいデータが届くまでデータを返さなくなります。[パラメーターストリーム](/avatars/parameter-streams/) の Local Player Eye Tracking と Local Player Mouth Tracking も、同じ状態を読み取ります。
 
-```csharp
-if (address.StartsWith("/avatar/parameters/"))
-{
-    string name = address.Substring("/avatar/parameters/".Length);
+## 浮動小数点値による Animator とフェイストラッキングへの書き込み
 
-    if (arg is int   i) _avatarIntParamQueue.Enqueue(...);
-    if (arg is float f)
-    {
-        _avatarFloatParamQueue.Enqueue(...);
-        _faceTrackingParamQueue.Enqueue(new FaceTrackingParameterPayload(name, f));
-    }
-    if (arg is bool  b) _avatarBoolParamQueue.Enqueue(...);
-    // a message with no argument goes to _avatarNullParamQueue and is applied as 1.0
-}
-```
+`/avatar/parameters/<Name>` に送った浮動小数点値は、2 つの用途に使われます。アバターに名前が完全に一致する Animator パラメーターがあれば、通常の OSC のパラメーター書き込みと同じように値を書き込みます。同時に、有効な OSC フェイストラッキングモジュールにも値が渡り、最後の `/` より後ろの名前でパラメーターを照合します。このため、`/avatar/parameters/EyeLidRight` と `/avatar/parameters/v2/EyeLidRight` はどちらもフェイストラッキングの `EyeLidRight` を動かします。Animator にこれらの名前を宣言しているかどうかは関係ありません。
 
-フェイストラッキング用ペイロードのハッシュを求めるときは、パスを `/` で区切って最後の要素だけを使います。
+Animator への書き込みでは名前全体を使うため、`v2/EyeLidRight` は名前が完全に一致する `v2/EyeLidRight` にだけ書き込みます。接頭辞を付けた名前であれば、接頭辞のないアバター独自のパラメーターと競合することはありません。整数値やブール値、引数のないメッセージは Animator パラメーターにのみ書き込まれます。フェイストラッキングが受け付けるのは浮動小数点値だけです。
 
-```csharp
-ParameterHash = Animator.StringToHash(
-    name.LastIndexOf('/') == -1 ? name : name.Substring(name.LastIndexOf('/') + 1));
-```
+## 目と眉のパラメーター
 
-このため、フェイストラッキングでは `/avatar/parameters/EyeLidRight` と `/avatar/parameters/v2/EyeLidRight` から同じハッシュが得られます。一方、Animator 用のキューは、接頭辞を含む `v2/EyeLidRight` 全体をパラメーター名として扱います。接頭辞付きの VRC 形式の名前は Animator の接頭辞なしのパラメーターと区別されます。たとえば `v2/Foo` が Animator のパラメーターに一致するのは、アバター側で接頭辞を含めて同じ名前を宣言している場合に限ります。
+目の OSC モジュールは次の名前を認識します。
 
-Animator 側では、どの値も `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)` を介して書き込みます。この経路の詳細は[パラメーターの書き込み](/avatars/parameter-setters/)で確認できます。
-
-## 目と眉のパラメーター [#eye-and-brow-parameters]
-
-アイトラッキング用の OSC モジュール `ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule` が認識するパラメーターは、次のとおりです。
-
-| パラメーター | 効果 |
+| パラメーター | 動作 |
 | --- | --- |
-| `EyeLeftX`、`EyeLeftY`、`EyeRightX`、`EyeRightY` | 左右それぞれの視線です。範囲は `-1` から `1` です。両目の値を組み合わせて注視点を求め、符号に応じて左右と上下の視線用の表情にも振り分けます。 |
-| `EyeLidRight`、`EyeLidLeft` | まばたきには `InverseLerp(0.75, 0, value)` を使い、`0` で目が完全に閉じます。目の見開きには `InverseLerp(0.75, 1, value)` を使います。 |
+| `EyeLeftX`、`EyeLeftY`、`EyeRightX`、`EyeRightY` | 左右それぞれの目の視線を `-1` から `1` で表します。両目の値を組み合わせて注視点を求め、符号に応じて左右と上下の視線用の表情にも振り分けます。 |
+| `EyeLidRight`、`EyeLidLeft` | `0` で閉じ、`0.75` で自然に開き、`1` で大きく見開きます。目を閉じる動きは `0.75` から `0`、見開く動きは `0.75` から `1` の範囲です。 |
 | `EyeSquintRight`、`EyeSquintLeft` | 目を細める度合いです。値をそのまま書き込みます。 |
-| `PupilDiameterRight`、`PupilDiameterLeft` | 左右それぞれの瞳孔径です。モジュールはこれまで受け取った最小値と最大値を追跡します。その中間値より大きい値は瞳孔を広げ、小さい値は縮めます。 |
+| `PupilDiameterRight`、`PupilDiameterLeft` | 左右それぞれの瞳孔径です。モジュールは受信した値の最小値と最大値を記録します。その中間値より大きい値で瞳孔を広げ、小さい値で縮めます。 |
 | `BrowPinchRight`、`BrowPinchLeft` | 眉を内側に寄せます。 |
 | `BrowLowererRight`、`BrowLowererLeft` | 眉を下げます。 |
 | `BrowInnerUpRight`、`BrowInnerUpLeft` | 眉の内側を上げます。 |
 | `BrowOuterUpRight`、`BrowOuterUpLeft` | 眉の外側を上げます。 |
 
-瞳孔径を左右別々に指定する `PupilDiameterRight` と `PupilDiameterLeft` は、以前のゲームビルドで使っていた単一のパラメーター `PupilDilation` に代わるものです。モジュールは実行時に受け取った値から範囲を求めるため、起動直後は入力値に対する反応にばらつきが出ることがあります。
+以前のゲームビルドで使われていた単一の `PupilDilation` パラメーターは、`PupilDiameterRight` と `PupilDiameterLeft` に置き換わりました。値の範囲はモジュールの稼働中に決まるため、起動直後の値は表情に均等に反映されないことがあります。
 
-## 口、顎、舌（Unified Expressions） [#mouth-jaw-tongue-unified-expressions]
+## 口、顎、舌（Unified Expressions）
 
-口のトラッキング用の OSC モジュール `ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule` では、以下の Unified Expressions v2 の名前をそれぞれ口まわりの表情一つに対応付けます。
+口の OSC モジュールは、Unified Expressions v2 の各パラメーター名を口まわりの 1 つの表情に対応付けます。認識する名前は次のとおりです。
 
 ```text
 NoseSneerRight       NoseSneerLeft
@@ -91,16 +70,16 @@ SoftPalateClose      ThroatSwallow
 NeckFlexRight        NeckFlexLeft
 ```
 
-このうち、`SoftPalateClose`、`ThroatSwallow`、`NeckFlexRight`、`NeckFlexLeft` は現行のゲームビルドから使えます。
+`SoftPalateClose`、`ThroatSwallow`、`NeckFlexRight`、`NeckFlexLeft` は現行のゲームビルドで追加されました。
 
-### 口まわりの符号付きパラメーター [#bipolar-mouth-parameters]
+### 口まわりの符号付きパラメーター
 
-以下のパラメーターでは、符号付きの浮動小数点値を一つ受け取り、その正負に応じて Unified Expressions の二つのスロットのどちらに値を書き込むかを決めます。
+一部のパラメーターは 1 つの符号付き浮動小数点値を受け取り、モジュールが符号に応じて 2 つの表情に振り分けます。
 
 | パラメーター | 正の値で動く表情 | 負の値で動く表情 |
 |-----------|-----------------------|-----------------------|
-| `CheekPuffSuckRight` | 右頬を膨らませる | 右頬を吸い込む |
-| `CheekPuffSuckLeft` | 左頬を膨らませる | 左頬を吸い込む |
+| `CheekPuffSuckRight` | 右頬を膨らませる | 右頬をへこませる |
+| `CheekPuffSuckLeft` | 左頬を膨らませる | 左頬をへこませる |
 | `JawX` | 顎を右に動かす | 顎を左に動かす |
 | `JawZ` | 顎を前に出す | 顎を後ろに引く |
 | `MouthUpperX` | 上唇を右に動かす | 上唇を左に動かす |
@@ -110,18 +89,32 @@ NeckFlexRight        NeckFlexLeft
 | `TongueArchY` | 舌を上向きに反らせる | 舌を下向きに反らせる |
 | `TongueShape` | 舌の形状を正方向に変える | 舌の形状を負方向に変える |
 
-符号による振り分けはフェイストラッキング側だけで行うため、Animator パラメーターには受信した符号付きの浮動小数点値がそのまま入ります。
+アバターにこれらの名前の Animator パラメーターを宣言している場合、そのパラメーターには符号付き浮動小数点値がそのまま書き込まれます。値の振り分けはフェイストラッキング側でのみ行われます。
 
-## タイムアウト [#timeout]
+## OSCQuery
 
-目と口のモジュールはそれぞれ、認識できるパラメーターを最後に受信した時刻を記録します。その時刻から 5 秒間、認識できるパラメーターが届かなければ、次のデータが届くまで `IsDataAvailable()` は `false` を返します。OSC サーバーが動作していない間も戻り値は `false` です。
+OSCQuery では、アバターに宣言されているすべてのパラメーターが `/avatar/parameters/` に列挙されます。目の OSC モジュールの稼働中は、`v2/EyeLeftX`、`v2/EyeLeftY`、`v2/EyeRightX`、`v2/EyeRightY`、`v2/EyeLidRight`、`v2/EyeLidLeft` も列挙されます。アバターに CVR Face Tracking コンポーネントがある場合は、目の OSC モジュールの稼働中に目の残りの `v2/` 付きの名前（`v2/EyeSquintRight`、`v2/PupilDiameterRight` など）が、口の OSC モジュールの稼働中に口のすべての `v2/` 付きの名前が追加されます。アバターのパラメーター名の末尾が追加する名前とすでに一致している場合は省略されます。このため、すべての表情のパラメーターを宣言していなくても、OSCQuery に対応したアプリから各表情の送信先を見つけられます。
 
-## OSCQuery でのパラメーター公開 [#oscquery-surface]
+OSCQuery には読み取り専用のブール値 `/avatar/avatarfullfacetracking` もあります。アバターに CVR Face Tracking コンポーネントがあり、同期対象のパラメーター名が `v2/` で始まるものや `/v2/` を含むものが一つもなく、目または口の OSC モジュールが稼働中なら真になります。送信側のアプリはこのフラグを読み取り（ゲームはアバターの切り替え時にも毎回送信します）、フェイストラッキング用 blob と `/avatar/parameters/` のどちらを使うか判断できます。
 
-OSC サーバーがバインドされると、`OSCAvatarModule.SetupOSCQuery` がアバターのすべてのパラメーターを `/avatar/parameters/...` 以下に公開します。アイトラッキングに OSC モジュールを使っていれば、`v2/` 付きの目のパラメーター（`v2/EyeLeftX`、`v2/EyeLidRight`、`v2/PupilDiameterRight` など）も公開します。口のトラッキングにも同じ仕組みがあり、いずれも公開にあたって Animator 側での宣言は不要です。クリエイターがすべての表情を宣言していなくても、リモートの OSCQuery クライアントから標準の `/avatar/parameters/` 経由でフェイストラッキングのデータを送信できます。
+## フェイストラッキング用 blob
 
-OSCQuery では、現在のアバター名を読み取り専用の文字列として公開する `/avatar/name` と、読み取り専用のブール値 `/avatar/avatarfullfacetracking` も公開します。後者が真になるのは、アバターがフェイストラッキングに対応し、名前が `v2/` で始まるか `/v2/` を含む同期パラメーターがなく、OSC の目または口のモジュールが動作している場合です。送信アプリはこのフラグを読み取って、次節のフェイストラッキング用 blob と `/avatar/parameters/` チャネルのどちらを使うかを判断できます。
+ゲームは `/tracking/face/v1` 宛ての単一の OSC メッセージでもフェイストラッキングデータを受信できます。引数は 102 バイトちょうどの blob 一つです。Unified Expressions の各表情に 1 バイトを割り当て、`0` から `255` の値を `0` から `1` に変換します。目の OSC モジュールは先頭の 26 バイトを、口の OSC モジュールは残りの 76 バイトを読み取ります。バイト数が異なる blob や引数が複数あるメッセージは無視されます。同じフレーム内に複数の blob が届いた場合は、最新のものだけが使われます。視線は左右それぞれの目の 4 方向の表情から算出します。
 
-## フェイストラッキング用 blob [#face-blob]
+| バイト | 表情の並び順 |
+|-------|------------------|
+| `0` to `7` | EyeLookOutRight, EyeLookInRight, EyeLookUpRight, EyeLookDownRight, EyeLookOutLeft, EyeLookInLeft, EyeLookUpLeft, EyeLookDownLeft |
+| `8` to `9` | EyeClosedRight, EyeClosedLeft |
+| `10` to `13` | EyeDilationRight, EyeDilationLeft, EyeConstrictRight, EyeConstrictLeft |
+| `14` to `17` | EyeSquintRight, EyeSquintLeft, EyeWideRight, EyeWideLeft |
+| `18` to `25` | BrowPinchRight, BrowPinchLeft, BrowLowererRight, BrowLowererLeft, BrowInnerUpRight, BrowInnerUpLeft, BrowOuterUpRight, BrowOuterUpLeft |
+| `26` to `35` | NasalDilationRight, NasalDilationLeft, NasalConstrictRight, NasalConstrictLeft, CheekSquintRight, CheekSquintLeft, CheekPuffRight, CheekPuffLeft, CheekSuckRight, CheekSuckLeft |
+| `36` to `43` | JawOpen, JawRight, JawLeft, JawForward, JawBackward, JawClench, JawMandibleRaise, MouthClosed |
+| `44` to `57` | LipSuckUpperRight, LipSuckUpperLeft, LipSuckLowerRight, LipSuckLowerLeft, LipSuckCornerRight, LipSuckCornerLeft, LipFunnelUpperRight, LipFunnelUpperLeft, LipFunnelLowerRight, LipFunnelLowerLeft, LipPuckerUpperRight, LipPuckerUpperLeft, LipPuckerLowerRight, LipPuckerLowerLeft |
+| `58` to `65` | MouthUpperUpRight, MouthUpperUpLeft, MouthUpperDeepenRight, MouthUpperDeepenLeft, NoseSneerRight, NoseSneerLeft, MouthLowerDownRight, MouthLowerDownLeft |
+| `66` to `85` | MouthUpperRight, MouthUpperLeft, MouthLowerRight, MouthLowerLeft, MouthCornerPullRight, MouthCornerPullLeft, MouthCornerSlantRight, MouthCornerSlantLeft, MouthFrownRight, MouthFrownLeft, MouthStretchRight, MouthStretchLeft, MouthDimpleRight, MouthDimpleLeft, MouthRaiserUpper, MouthRaiserLower, MouthPressRight, MouthPressLeft, MouthTightenerRight, MouthTightenerLeft |
+| `86` to `101` | TongueOut, TongueUp, TongueDown, TongueRight, TongueLeft, TongueRoll, TongueBendDown, TongueCurlUp, TongueSquish, TongueFlat, TongueTwistRight, TongueTwistLeft, SoftPalateClose, ThroatSwallow, NeckFlexRight, NeckFlexLeft |
 
-ゲームは、`/tracking/face/v1` 宛ての単一の OSC メッセージでもフェイストラッキングデータを受け取ります。引数はちょうど 102 バイトの blob 一つで、Unified Expressions のシェイプ 1 個につき 1 バイトを使い、0 から 255 を 0 から 1 に対応付けます。OSC の目のモジュールは先頭の 26 バイトを、口のモジュールは残りの 76 バイトを読み取ります。blob の長さが異なる場合や、引数が複数ある場合は、メッセージ全体を無視します。
+## 動作確認
+
+Settings > Implementation > OSC > Enable Verbose Logging を有効にし、ゲームログに `[Receiving] Found handler and Queued action for /tracking/face/v1` や使用しているパラメーターのアドレスが出力されているか確認します（[OSC](/avatars/osc/#testing-your-setup) を参照）。ほかのプレイヤーから表情の動きが見えるのは、近くにいてアバターの方向を見ているときだけです。詳細は[スケーリングとカリング](/avatars/scaling-and-culling/#network-ik-interest)で確認できます。

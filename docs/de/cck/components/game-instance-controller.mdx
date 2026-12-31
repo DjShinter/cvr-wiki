@@ -1,97 +1,97 @@
 ---
 title: "Game Instance Controller"
-description: "Steuert Spielmodi für Teams mit Startcountdown, Runden, Endbedingungen und Ereignissen für einzelne Teams."
+description: "Ermöglicht teamorientierte Spielmodi mit Startcountdown, Runden, Endbedingungen und Teamereignissen."
 tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
-sourceHash: "c4ed0b6b4a65"
+sourceHash: "66dcb36e0025"
 ---
 
-Der Game Instance Controller organisiert ein Teamspiel, dessen Zustand der Server verwaltet. Sobald die Komponente an einem Objekt in der Welt eingerichtet ist und die Teams festgelegt sind, steuert sie die Bereitschaftsphase, die Runden und das Spielende anhand der gewählten Endbedingung. Zu Beginn und am Ende von Spiel und Runden löst sie UnityEvents aus. In Verbindung mit einem [Score Board Controller](score-board-controller) lässt sich den Spielern der Spielstand anzeigen. Für Ausscheidungsmodi arbeitet der Controller mit dem [Combat System](combat-system) zusammen.
+Der Game Instance Controller steuert ein Teamspiel, dessen Zustand auf dem Server verwaltet wird. Die Komponente wird an einem Objekt in der Welt eingerichtet und mit den gewünschten Teams konfiguriert. Sie steuert die Bereitschaftsphase, die Runden und das Spielende und löst bei Beginn und Ende des Spiels und der einzelnen Runden UnityEvents aus. In Verbindung mit einem [Score Board Controller](score-board-controller) lässt sich der Spielstand anzeigen. Ausscheidungsmodi lassen sich mit dem [Combat System](combat-system) umsetzen.
 
 <Badge text="Freigegeben für Welten" variant="success" />
 
-Eine Welt kann bis zu fünf Controller verwenden. Das Spiel meldet jeden davon beim Start und erneut bei jeder Verbindung mit einer Instanz beim Server. Controller ab dem sechsten ignoriert es und schreibt dazu eine Warnung ins Log. Jedem Controller sollte eine eigene `referenceID` gegeben werden, denn ein zweiter Controller mit einer bereits registrierten ID wird ebenfalls ignoriert.
+Pro Welt sind bis zu fünf Controller möglich. Das Spiel registriert jeden Controller beim Start und bei jeder Verbindung mit einer Instanz erneut beim Server. Ab dem sechsten Controller ignoriert das Spiel weitere Controller und gibt eine Warnung im Log aus. Jeder Controller benötigt eine eigene `referenceID`, da das Spiel auch Controller mit einer bereits registrierten ID ignoriert.
 
-## Globale Felder [#global-fields]
+## Globale Felder
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
-| `referenceID` | `string` | neue GUID | `Reset()` erzeugt die ID, anhand derer der Server den Controller zuordnet. Die ID darf nicht von Hand geändert werden. |
-| `teams` | `List<Team>` | leer | Liste der Teams mit den im Abschnitt Teamfelder beschriebenen Einträgen. Es sind höchstens 16 erlaubt. Ein Controller mit mehr Teams wird beim Laden der Welt entfernt. |
-| `balanceTeamJoin` | `bool` | `false` | Weist neu beitretende Spieler dem Team mit den wenigsten Mitgliedern zu. |
-| `autoBalanceTeams` | `bool` | `false` | Beim Beitritt neuer Spieler können bereits zugeteilte Spieler einem anderen Team zugewiesen werden. |
-| `readyPercentage` | `float` | `0.5` | Mindestanteil der Spieler, die ihre Bereitschaft melden müssen, bevor der Startcountdown beginnt. |
-| `readyTimer` | `int` | `60` | Dauer des Startcountdowns in Sekunden, vom Erreichen des erforderlichen Anteils bis zum Spielstart. |
-| `gameControllerType` | `GameControllerType` | `Default` | `Default` (0) für Spiele mit Punktewertung und `CombatSystemController` (128) für Spiele mit dem [Combat System](combat-system). |
-| `gameType` | `GameType` | `Single` | Bei `Single` (0) umfasst das Spiel eine Runde. Bei `Rounds` (1) wird gespielt, bis ein Team `roundsToWin` Runden gewonnen hat. |
-| `roundsToWin` | `int` | `1` | Anzahl der Rundensiege, die ein Team für den Gesamtsieg benötigt. |
-| `endCondition` | `EndCondition` | `Score` | Bedingung für das Rundenende. Die verfügbaren Optionen folgen im nächsten Abschnitt. |
-| `endScore` | `int` | `0` | Zum Rundenende erforderliche Punktzahl. |
-| `endTime` | `int` | `0` | Zeitlimit für eine Runde in Sekunden. |
+| `referenceID` | `string` | neue GUID | Wird beim Hinzufügen der Komponente erzeugt. Der Server ordnet den Controller anhand dieser ID zu. Sie darf nicht manuell geändert werden. |
+| `teams` | `List<Team>` | leer | Liste der Teams, siehe unten. Es sind höchstens 16 Teams zulässig. Ein Controller mit mehr Teams wird beim Laden der Welt entfernt. |
+| `balanceTeamJoin` | `bool` | `false` | Neue Spieler treten dem Team mit den wenigsten Spielern bei. |
+| `autoBalanceTeams` | `bool` | `false` | Beim Beitritt neuer Spieler können Spieler in andere Teams versetzt werden. |
+| `readyPercentage` | `float` | `0.5` | Anteil der Spieler, die bereit sein müssen, bevor der Startcountdown beginnt. |
+| `readyTimer` | `int` | `60` | Zeit in Sekunden zwischen dem Erreichen des erforderlichen Anteils und dem Spielstart. |
+| `gameControllerType` | `GameControllerType` | `Default` | `Default` (0) für Spiele mit Punktewertung, `CombatSystemController` (128) für Spiele mit dem [Combat System](combat-system). |
+| `gameType` | `GameType` | `Single` | `Single` (0): eine Runde pro Spiel. Bei `Rounds` (1) dauert das Spiel so lange, bis ein Team `roundsToWin` Runden gewonnen hat. |
+| `roundsToWin` | `int` | `1` | Anzahl der für den Gesamtsieg erforderlichen Rundensiege eines Teams. |
+| `endCondition` | `EndCondition` | `Score` | Siehe unten. |
+| `endScore` | `int` | `0` | Erforderliche Punktzahl für das Rundenende. |
+| `endTime` | `int` | `0` | Rundendauer in Sekunden. |
 
-### Endbedingungen [#end-conditions]
+### Endbedingungen
 
 | Wert | Bedeutung |
 |------|-----------|
-| `Score` (0) | Die Runde läuft, bis ein Team `endScore` erreicht. |
-| `Time` (1) | Rundenende nach Ablauf von `endTime` Sekunden. |
-| `TimeOrScore` (2) | Die Runde endet, sobald das Zeitlimit abläuft oder ein Team die erforderliche Punktzahl erreicht. |
-| `Elimination` (3) | Nur mit dem Combat System verfügbar. Die Runde endet, sobald ein einziges Team verbleibt. |
-| `TimeOrElimination` (4) | Nur mit dem Combat System verfügbar. Die Runde endet, sobald das Zeitlimit abläuft oder ein einziges Team verbleibt. |
+| `Score` (0) | Die Runde endet, sobald ein Team `endScore` erreicht. |
+| `Time` (1) | Die Runde endet nach `endTime` Sekunden. |
+| `TimeOrScore` (2) | Die zuerst erfüllte Bedingung beendet die Runde. |
+| `Elimination` (3) | Nur mit Combat System. Die Runde endet, sobald nur noch ein Team übrig ist. |
+| `TimeOrElimination` (4) | Nur mit Combat System. Die Runde endet beim Ablauf der Zeit oder sobald nur noch ein Team übrig ist, je nachdem, was zuerst eintritt. |
 
-## Teamfelder [#team-fields]
+## Teamfelder
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
-| `index` | `int` | ID, mit der das Team beim Server angegeben wird. |
+| `index` | `int` | Teamnummer, die der Server für Beitritte, Punkte und Siege verwendet. Jedes Team in der Welt benötigt eine eindeutige Nummer, auch über mehrere Controller hinweg. Beitritte und Punkte mit derselben Nummer werden dem zuerst registrierten Team zugeordnet. Einem zweiten Team mit dieser Nummer kann daher niemand beitreten. Beim Hinzufügen eines Teams zur Liste übernimmt Unity die Werte des vorherigen Teams einschließlich der Nummer, die anschließend geändert werden muss. |
 | `name` | `string` | Anzeigename. |
 | `color` | `Color` | Teamfarbe. |
 | `playerLimit` | `int` | Maximale Spielerzahl pro Team. |
-| `startingScore` | `int` | Punktzahl des Teams zu Beginn. |
-| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | Ereignisse beim Beitritt eines Spielers zum Team oder beim Verlassen des Teams. |
-| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Ereignisse, die am Ende einer Runde oder eines Spiels für das Siegerteam ausgelöst werden. |
+| `startingScore` | `int` | Punktestand des Teams zu Beginn. |
+| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | Werden beim Beitritt zum Team bzw. beim Verlassen ausgelöst, jeweils nur auf dem Client des betreffenden Spielers. |
+| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Werden auf allen Clients für das Team ausgelöst, das die Runde bzw. das Spiel gewonnen hat. |
 
 :::note
-Das CCK serialisiert in der Klasse `Team` auch `teamMemberReadyEvent` und `teamMemberUnReadyEvent`. Da diese Felder in der Klasse `Team` des Spiels fehlen, werden die Ereignisse nie ausgelöst.
+Im CCK verfügt jedes Team zusätzlich über `teamMemberReadyEvent` und `teamMemberUnReadyEvent`. Diese Ereignisse fehlen jedoch im aktuellen Spiel-Build und werden daher nie ausgelöst.
 :::
 
-## Globale Ereignisse [#global-events]
+## Globale Ereignisse
 
 | Name | Auslöser |
-|------|----------------------|
+|------|----------|
 | `gameStarted` | Der Server startet das Spiel. |
-| `roundStarted` | Die Runde beginnt. Zuvor wird der Punktestand jedes Teams auf seinen `startingScore` zurückgesetzt, und das Combat System löst bei Bedarf einen Respawn der Spieler aus. |
-| `roundEnded` | Die Runde endet. Anschließend wird für das Siegerteam `teamWinRoundEvent` ausgelöst. |
-| `gameEnded` | Das Spiel endet. Anschließend wird für das Siegerteam `teamWinGameEvent` ausgelöst. |
+| `roundStarted` | Eine Runde beginnt. Zuvor wird der Punktestand jedes Teams auf seinen `startingScore` zurückgesetzt, und bei Bedarf lässt das Combat System die Spieler respawnen. |
+| `roundEnded` | Eine Runde endet. Anschließend wird beim Siegerteam `teamWinRoundEvent` ausgelöst. |
+| `gameEnded` | Das Spiel endet. Anschließend wird beim Siegerteam `teamWinGameEvent` ausgelöst. |
 
-Das Spiel prüft diese serialisierten Ereignisse mit demselben Inhaltsfilter wie andere UnityEvents.
+Beim Laden der Welt werden die Aufrufe dieser Ereignisse geprüft und Aufrufe mit unzulässigen Zielen deaktiviert (siehe [Zulässige Komponenten](/cck/allowed-components#unity-event-targets)).
 
-## Methoden [#methods]
+## Methoden
 
-Die öffentlichen Methoden lassen sich mit einem benutzerdefinierten Ereignis eines [CVR Interactable](cvr-interactable) oder einem UnityEvent verknüpfen, beispielsweise für eine Schaltfläche je Team, über die Spieler beitreten können.
+Die Methoden lassen sich über ein [CVR Interactable](cvr-interactable) oder ein beliebiges Unity-Ereignis in der Welt aufrufen, beispielsweise über eine Schaltfläche für den Beitritt zu jedem Team. Die Aufrufe für Beitritt, Verlassen, Bereitschaft und Punktevergabe gelten jeweils für den Spieler, auf dessen Client sie ausgeführt werden. Daher muss der Broadcast-Typ des Interactables auf Local Not Networked bleiben. Bei Global Networked führt jeder Client den Aufruf aus. Eine Beitrittsschaltfläche weist dann alle Spieler der Instanz demselben Team zu, und `OwnScore` addiert für jeden Spieler einmal die Punkte zum Punktestand seines jeweiligen Teams.
 
 | Methode | Beschreibung |
 |---------|--------------|
-| `TryJoinTeam(int)` | Weist den Spieler dem Team an der angegebenen Listenposition zu, sofern dort ein Team vorhanden ist. |
+| `TryJoinTeam(int)` | Tritt dem Team an der angegebenen Listenposition bei, sofern es existiert. |
 | `JoinTeamAutoBalance()` | Überlässt die Teamwahl dem Server. |
-| `LeaveTeam()` | Meldet den Spieler aus seinem aktuellen Team ab. |
-| `StartGame()` | Fordert den Server auf, das Spiel zu starten, ohne Bereitschaftsmeldungen abzuwarten. |
-| `ToggleReady()` | Wechselt den Bereitschaftsstatus des lokalen Spielers. Dafür gibt es kein Tastenkürzel, daher sollte eine Schaltfläche oder ein interaktives Element den Aufruf übernehmen. |
-| `OwnScore(int)` | Addiert den Wert zum Punktestand des Teams, dem der lokale Spieler angehört. |
-| `EnemyScore(int)` | Addiert den Wert zum Punktestand aller Teams, denen der lokale Spieler nicht angehört. |
+| `LeaveTeam()` | Verlässt das aktuelle Team. |
+| `StartGame()` | Fordert den Server auf, das Spiel ohne Abwarten der Bereitschaftsphase zu starten. |
+| `ToggleReady()` | Wechselt den Bereitschaftsstatus des lokalen Spielers. Da dafür kein Tastenkürzel existiert, ist eine Schaltfläche oder ein Interactable für den Aufruf erforderlich. |
+| `OwnScore(int)` | Addiert den Wert zum Punktestand des Teams des lokalen Spielers. |
+| `EnemyScore(int)` | Addiert den Wert zum Punktestand jedes Teams, dem der lokale Spieler nicht angehört. |
 
-Änderungen am Punktestand werden als Punktedifferenzen an den Spielserver gesendet und greifen nur, solange der Client mit einer Instanz verbunden ist. Die Punktevergabe lässt sich daher nur in einer laufenden Instanz prüfen.
+Änderungen am Punktestand werden als Punktedifferenzen an den Spielserver gesendet. Da dies eine Verbindung mit einer Instanz voraussetzt, muss die Punktevergabe in einer laufenden Instanz geprüft werden.
 
-## Animator-Anbindung [#animator-integration]
+## Animator-Anbindung
 
-Ist einem `Animator` am selben GameObject ein Animator Controller zugewiesen, setzt das Spiel dort die folgenden Parameter. Damit lassen sich Punktestände oder ein Countdown per Animation und ohne Skript anzeigen.
+Ist einem `Animator` am selben GameObject ein Animator Controller zugewiesen, setzt das Spiel darin die folgenden Parameter. Dadurch lassen sich Punktestände oder ein Countdown über Animationen ohne Skripte darstellen.
 
 | Parameter | Wert |
 |-----------|------|
-| `teamScore0`, `teamScore1`, ... | Aktueller Punktestand des jeweiligen Teams. Die Nummer entspricht seiner Position in `teams`. Der Wert wird auch geschrieben, wenn kein Score Board Controller verknüpft ist. |
-| `status` | Spielstatus: `0` steht für das Warten auf Spieler, `5` für die Bereitschaftsphase, `7` für den Rundenstart und `10` für das laufende Spiel. |
+| `teamScore0`, `teamScore1`, ... | Aktueller Punktestand jedes Teams entsprechend seiner Position in `teams`. Wird unabhängig davon gesetzt, ob ein Score Board Controller verknüpft ist. |
+| `status` | Aktueller Spielstatus: `0` Warten auf Spieler, `5` Bereitschaftsphase, `7` Rundenstart, `10` laufendes Spiel. |
 | `timer` | Rundenzeit in Sekunden. |
 
-## Verwandte Themen [#related]
+## Verwandte Themen
 
-Die Einstellungen eines Eroberungspunkts, der zu diesem Controller gehört, werden in einem [Control Point](control-point) gespeichert. Die Implementierungen `ABI.CCK.Components.GameInstanceController` und `ABI.CCK.Components.Team` liegen in `Assembly-CSharp.dll`.
+Ein [Control Point](control-point) speichert die Einstellungen eines Eroberungspunkts, der diesem Controller zugeordnet ist.

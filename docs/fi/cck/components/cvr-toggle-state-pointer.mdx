@@ -1,30 +1,22 @@
 ---
 title: "CVR Toggle State Pointer"
-description: "CVR Toggle State Trigger -laukaisualueiden vanha osoitin, joka on nykyään CVR Pointer -komponentin piilotettu aliluokka."
+description: "Vaihtovalinnan tilan laukaisimien vanha osoitin, nykyään CVR Pointer -komponentin piilotettu aliluokka."
 source: "ABI.CCK.Components.CVRToggleStatePointer (Assembly-CSharp.dll)"
-sourceHash: "3b84291b4de9"
+sourceHash: "8a85c4aee4ef"
 ---
 
-Vanha CVR Toggle State Pointer -osoitin toimii täsmälleen samoin kuin [CVR Pointer](cvr-pointer). Käytä uudessa sisällössä CVR Pointer -komponenttia, sillä vanha osoitin on piilotettu Add Component -valikosta.
+CVR Toggle State Pointer on vanha osoitintyyppi, joka toimii täsmälleen samoin kuin [CVR Pointer](cvr-pointer). Komponentti on nykyään piilotettu Add Component -valikosta, joten käytä uudessa sisällössä CVR Pointer -komponenttia.
 
 <Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
-## Kentät [#fields]
+## Kentät
 
-Komponentilla ei ole omia kenttiä. Kentät `type` ja `value` se perii [CVR Pointer](cvr-pointer) -komponentilta.
+Komponentilla ei ole omia kenttiä, vaan se käyttää [CVR Pointer](cvr-pointer) -komponentin kenttiä `type` ja `value`.
 
-```csharp
-public class CVRToggleStatePointer : CVRPointer
-```
+## Tila
 
-## Tila [#status]
+CCK piilottaa komponentin Add Component -valikosta, mutta olemassa olevat instanssit toimivat edelleen. Peli säilyttää komponentin avatareissa, propeissa ja maailmoissa ja käsittelee sitä täsmälleen samoin kuin CVR Pointer -komponenttia. Ainoa näkyvä ero on editorissa, jossa komponentti piirretään pienenä vihreänä pallona CVR Pointerin sinisen pallon sijaan.
 
-CCK piilottaa komponentin valikosta attribuutilla `[AddComponentMenu("")]`, mutta olemassa olevat instanssit toimivat edelleen, sillä pelin sisältösuodatin sallii ne yhä. Komponentti perii kaiken ajonaikaisen toimintansa luokalta `CVRPointer`. Eron huomaa vain editorissa, jossa CVR Toggle State Pointer näkyy pienenä vihreänä pallona ja CVR Pointer sinisenä.
+## Aiheesta lisää
 
-## Aiheesta lisää [#related]
-
-Osoittimia ja laukaisualueita kuvataan sivuilla [CVR Pointer](cvr-pointer) ja [CVR Toggle State Trigger](cvr-toggle-state-trigger).
-
-## Lähde [#source]
-
-Komponentin luokka on `ABI.CCK.Components.CVRToggleStatePointer` kokoonpanossa `Assembly-CSharp.dll`.
+Katso [CVR Pointer](cvr-pointer) ja [CVR Toggle State Trigger](cvr-toggle-state-trigger).

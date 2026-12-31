@@ -1,33 +1,29 @@
 ---
 title: "Control Point"
-description: "Configurações de um ponto de captura previsto para enviar pontos ao Game Instance Controller, sem lógica correspondente na build atual do jogo."
+description: "Configurações de um ponto de captura destinado a atribuir pontos a um Game Instance Controller. A build atual do jogo não contém lógica que as utilize."
 source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
-sourceHash: "354892348e24"
+sourceHash: "9faa19b79fa4"
 ---
 
-O Control Point reúne as configurações de um ponto de captura associado a um [Game Instance Controller](game-instance-controller). Na build atual, o componente apenas armazena esses valores, que o jogo não consulta para processar capturas.
+O Control Point armazena as configurações de um ponto de captura associado a um [Game Instance Controller](game-instance-controller). Na build atual do jogo, o componente apenas guarda os valores, sem que o jogo os utilize para executar uma captura.
 
 <Badge text="Permitido em mundos" variant="success" />
 
 :::caution
-No CCK e no jogo, a classe se resume aos campos de configuração e ao método `Reset()`, que gera `referenceID`. Como as únicas outras referências à classe nos arquivos do jogo estão na lista de permissões do filtro de conteúdo e na lista de tipos disponíveis em Lua, a build atual não processa capturas nem atribui pontos.
+A build atual do jogo não tem lógica de captura nem de pontuação para Control Points. O componente permanece no mundo após o carregamento e, na build com scripts, um script Lua pode ler seus campos. Permanecer no volume não produz efeito nem atribui pontos a uma equipe.
 :::
 
 ## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
 |------|------|---------|-------------|
-| `gameInstanceController` | `GameInstanceController` | nenhum | Controlador que deve receber eventos de captura e pontuação. |
-| `referenceID` | `string` | GUID gerado em `Reset()` | Identificador usado para reconhecer o ponto entre os clientes. Deixe como está. |
-| `captureTime` | `float` | `10` | Segundos que um jogador sozinho deve ficar dentro do volume para capturá-lo. |
-| `captureBonusForMultiplePeople` | `bool` | `false` | Configuração prevista para reduzir o tempo de captura quando há vários jogadores no volume. |
-| `recaptureDelay` | `float` | `30` | Segundos após uma captura até que o ponto possa ser capturado de novo. |
+| `gameInstanceController` | `GameInstanceController` | nenhum | Controlador que deveria receber os eventos de captura e pontuação. |
+| `referenceID` | `string` | novo GUID ao adicionar | Identificador destinado a acompanhar o ponto entre os jogadores. Não o altere. |
+| `captureTime` | `float` | `10` | Tempo em segundos que um jogador sozinho precisa permanecer no volume para capturá-lo. |
+| `captureBonusForMultiplePeople` | `bool` | `false` | Destinado a reduzir o tempo de captura quando há vários jogadores dentro do volume. |
+| `recaptureDelay` | `float` | `30` | Tempo em segundos após uma captura até que o ponto possa ser capturado novamente. |
 | `scorePerSecond` | `int` | `1` | Pontos por segundo para a equipe que controla o ponto. |
 
 ## Tópicos relacionados [#related]
 
 Consulte [Game Instance Controller](game-instance-controller), [Combat System](combat-system) e [Score Board Controller](score-board-controller).
-
-## Código-fonte [#source]
-
-`ABI.CCK.Components.ControlPoint` em `Assembly-CSharp.dll`.

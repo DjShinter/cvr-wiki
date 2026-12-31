@@ -1,30 +1,22 @@
 ---
 title: "CVR Toggle State Pointer"
-description: "Ældre pointer til triggere, der reagerer på skiftetilstande. Komponenten er en skjult underklasse af CVR Pointer."
+description: "Ældre pointer til triggere for skiftetilstande, nu en skjult underklasse af CVR Pointer."
 source: "ABI.CCK.Components.CVRToggleStatePointer (Assembly-CSharp.dll)"
-sourceHash: "3b84291b4de9"
+sourceHash: "8a85c4aee4ef"
 ---
 
-CVR Toggle State Pointer er en ældre pointertype med samme funktion som [CVR Pointer](cvr-pointer). Brug CVR Pointer til nye pointere, da den ældre komponent ikke længere vises i menuen Add Component.
+CVR Toggle State Pointer er en ældre pointertype, der fungerer nøjagtig som [CVR Pointer](cvr-pointer). Komponenten er nu skjult i menuen Add Component, så brug CVR Pointer til nye pointere.
 
 <Badge text="Tilladt på avatarer og props samt i verdener" variant="success" />
 
 ## Felter [#fields]
 
-Komponenten har ingen felter ud over `type` og `value`, som den arver fra [CVR Pointer](cvr-pointer).
-
-```csharp
-public class CVRToggleStatePointer : CVRPointer
-```
+Komponenten har ingen selvstændige felter og bruger `type` og `value` fra [CVR Pointer](cvr-pointer).
 
 ## Status [#status]
 
-CCK skjuler komponenten i menuen ved at registrere den med `[AddComponentMenu("")]`. Eksisterende instanser fungerer stadig, og spillets indholdsfilter tillader dem fortsat. Komponenten arver al adfærd under kørsel fra `CVRPointer`, så den eneste synlige forskel er i editoren, hvor komponenten vises som en lille grøn kugle, mens CVR Pointer vises som en blå kugle.
+CCK skjuler komponenten i menuen Add Component, men eksisterende instanser fungerer stadig. Spillet beholder dem på avatarer og props samt i verdener og behandler dem nøjagtig som CVR Pointer. Den eneste synlige forskel er i editoren, hvor komponenten tegnes som en lille grøn kugle, mens CVR Pointer vises som en blå kugle.
 
 ## Relaterede sider [#related]
 
-Læs også siderne om [CVR Pointer](cvr-pointer) og [CVR Toggle State Trigger](cvr-toggle-state-trigger).
-
-## Kilde [#source]
-
-Komponentens type er `ABI.CCK.Components.CVRToggleStatePointer` i `Assembly-CSharp.dll`.
+Se [CVR Pointer](cvr-pointer) og [CVR Toggle State Trigger](cvr-toggle-state-trigger).

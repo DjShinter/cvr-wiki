@@ -1,143 +1,191 @@
 ---
 title: Solução de problemas
-description: Diagnóstico e correção das falhas mais comuns na compilação e na execução de scripts WASM no ChilloutVR.
+description: Como identificar e corrigir os problemas de build e de execução mais comuns na criação de scripts WASM para o CVR.
 tags: [wasm, troubleshooting]
-sourceHash: "46b629471d2f"
+sourceHash: "edf28996e493"
 ---
 
-Os problemas mais comuns em scripts WASM para o ChilloutVR incluem falhas de build (no Unity ou na etapa de publicação do CCK), falhas em tempo de execução no jogo e erros de lógica relacionados a permissões, serialização, rede e armazenamento. O diagnóstico de cada problema parte dos sintomas e indica o que causa a falha e como corrigi-la.
+Esta página reúne falhas comuns na criação de scripts WASM para o CVR, com os sintomas, as causas e as correções de cada uma. Os problemas estão agrupados conforme o momento em que aparecem: durante a build no Unity, em tempo de execução com ou sem erros no log, e no uso de permissões, armazenamento, rede e UnityEvents.
 
-O guia de [Erros de compilação e depuração](errors-and-debugging.md) reúne todos os IDs do validador, explica as causas dos erros do compilador C# no ChilloutVR e indica onde encontrar o log do jogo e quais linhas procurar nele.
+A página de [Erros de compilação e depuração](errors-and-debugging.md) reúne todos os IDs do validador, explica as causas dos erros do compilador C# no ChilloutVR e indica onde encontrar o log do jogo e quais linhas procurar.
 
-## Falhas de build [#build-time]
+## Problemas durante a build
 
-### Por que a primeira build do CCK fica em "Installing..."? [#first-cck-build-hangs-at-installing]
+### Por que a primeira build do CCK fica em "Installing..."?
 
-Na primeira build, a barra de progresso pode exibir "Installing .NET SDK" ou "Installing WASI SDK" por vários minutos. Essa espera é normal, pois o CCK baixa os SDKs do .NET e do WASI, além do próprio módulo WASM, para `ChilloutVR/CVRBuildTools/`, na pasta local de dados de aplicativos. Deixe a primeira build terminar para que as próximas possam reutilizar os arquivos em cache. Se o download de fato travar, exclua as pastas incompletas `local-dotnet/` e `wasi-sdk/` e tente novamente. O método `WasmBuildUtility.EnsureDotnetInstalled` volta a baixar os arquivos.
+Na primeira build, a barra de progresso permanece em "Installing .NET SDK" ou "Installing WASI SDK" por mais de alguns minutos. É normal haver uma espera, pois o CCK baixa os SDKs do .NET e do WASI e o módulo WASM do CCK para `ChilloutVR/CVRBuildTools/`, na pasta local de dados de aplicativos. Aguarde a conclusão da primeira build para que as próximas reutilizem os arquivos baixados. Se o download realmente travar, exclua a pasta incompleta `local-dotnet` ou `wasi-sdk` e gere a build novamente. A próxima build repetirá o download.
 
-### Por que aparece `error CS0103` em uma subclasse de WasmBehaviour? [#error-cs0103-inside-a-wasmbehaviour-subclass]
+### Por que aparece `error CS0103` mesmo com o tipo importado?
 
-O Console do Unity exibe `The name 'Foo' does not exist in the current context` mesmo quando o tipo já foi importado. A publicação do WASM usa `Microsoft.NET.Sdk` com os assemblies adaptadores do módulo WASM do CCK no lugar da DLL completa `UnityEngine`. Por isso, tipos ausentes dos adaptadores, como `UnityEngine.Application`, causam erro na publicação com dotnet, ainda que a compilação no editor do Unity tenha aceitado o código. Remova a referência ao tipo ou use uma alternativa com binding. A página [APIs não expostas](api/not-exposed.md) lista os recursos indisponíveis.
+O Console do Unity exibe `The name 'Foo' does not exist in the current context`, embora a compilação do Unity tenha aceitado o script. O CCK compila os scripts uma segunda vez com o módulo WASM do CCK, que contém apenas os recursos do Unity disponíveis para scripts. Por isso, tipos ausentes do módulo, como `UnityEngine.Application`, provocam erros nessa etapa. Remova a referência ou use uma alternativa disponível. A página de [APIs não expostas](api/not-exposed.md) lista o que falta.
 
-### Por que a publicação indica que não há um framework compatível (`error NETSDK1005`)? [#error-netsdk1005-no-matching-frameworks]
+### Por que ocorre `error CS0104`: 'Object' is an ambiguous reference?
 
-Se a publicação com dotnet indicar um problema com o framework de destino, a versão instalada do dotnet não corresponde à que o CCK fixa em `WasmBuildUtility.DotnetVersion` (`10.0.100-preview.5.25277.114` no CCK atual). Exclua a pasta `local-dotnet` de `CVRBuildTools` para que a build reinstale a versão exigida.
+Na compilação, o CCK acrescenta `using System;` e alguns outros namespaces a cada script, de modo que o nome isolado `Object` pode se referir a `System.Object` ou a `UnityEngine.Object`. Escreva o nome completo `UnityEngine.Object`.
 
-### Por que a build falha com `WasmCompilationException: Failed To Compile Wasm`? [#wasmcompilationexception-failed-to-compile-wasm]
+### Por que ocorre `error NETSDK1005`: No matching frameworks?
 
-Quando a build do CCK falha com essa exceção, logo acima dela aparece pelo menos uma linha com `error`, geralmente `error CS*`. Além de indicar o código de saída de `dotnet publish`, a mensagem repete todas as linhas da saída, exceto os avisos. A exceção indica que houve erros na compilação do script para WASM. Role para cima no Console do Unity até encontrar as linhas de erro e corrija o código. Entre as causas mais comuns estão uma API sem binding, como descrito acima, um método genérico que requer reflexão e não pode ser resolvido com `IlcDisableReflection=true` e métodos `async void` que retornam `Task` fora do escopo de `Update` ou de um manipulador de eventos.
+O SDK do .NET instalado não corresponde à versão fixada pelo CCK (`10.0.100-preview.5.25277.114` no CCK atual). Exclua a pasta `local-dotnet` dentro de `CVRBuildTools` e deixe a build reinstalar a versão exata.
 
-### Por que o ILC sinaliza o uso de reflexão? [#ilc-complains-about-reflection]
+### Por que a build falha com `WasmCompilationException: Failed To Compile Wasm`?
 
-Quando um trecho do código depende de reflexão em tempo de execução, os avisos `IL2026`, `IL3050` ou `IL3002` sobre "Using dynamic code" são tratados como erros, pois o csproj padrão contém `<IlcDisableReflection>true</IlcDisableReflection>`. Prefira eliminar a dependência de reflexão, que quase nunca é necessária para usar os bindings do Unity. Também é possível definir `CCKWasmProjectDescriptor.enableReflection = true`, embora essa opção aumente consideravelmente o tamanho do módulo.
+Quando a build do CCK falha com essa exceção, logo acima aparece uma ou mais linhas com `error`, geralmente `error CS`. A mensagem da exceção também informa o código de saída de `dotnet publish` e repete todas as linhas da saída que não sejam avisos. Role o Console do Unity para cima até encontrar as linhas de erro e corrija os problemas apontados. As causas mais frequentes são o uso de um membro indisponível para scripts, código que requer reflexão quando ela está desativada (a configuração padrão) e a ausência de `partial` em um `WasmBehaviour` (`CS0260`).
 
-## Erros em tempo de execução no log do CVR [#runtime-errors-visible-in-the-cvr-log]
+### Por que aparecem erros ou avisos de reflexão?
 
-Sempre que um binding encaminha uma exceção ao script, o host também grava a mensagem `<import> threw <Type>, dispatching to the wasm module to handle.` no log do CVR, onde é possível identificar a importação envolvida, como `Transform_set_position_1`.
+As mensagens `IL2026`, `IL3050` ou `IL3002` indicam o uso de reflexão ou contêm o texto "Using dynamic code". Algum trecho do código precisa de reflexão em tempo de execução, que a build desativa por padrão. Prefira eliminar a dependência de reflexão, pois scripts quase nunca precisam dela. Outra opção é ativar `enableReflection` no `CCKWasmProjectDescriptor`, mas isso aumenta bastante o tamanho do módulo.
 
-### Por que a chamada lança `WasmAccessDeniedException: X requires Self scope, the target object is ExternalContent.`? [#wasmaccessdeniedexception-x-requires-self-scope-the-target-object-is-externalcontent]
+## Erros no log em tempo de execução
 
-O script tentou escrever em um objeto fora da hierarquia do próprio conteúdo, como o avatar de outro jogador ou um objeto do mundo acessado a partir de um prop. É possível ler objetos externos, mas a escrita exige uma referência a um descendente da raiz do conteúdo ao qual o script pertence. Se o escopo do alvo for `None`, o objeto faz parte de um asset de prefab. Nesse caso, use uma instância na cena.
+Quando o jogo recusa uma chamada, o log identifica a chamada e o tipo da exceção, e o script recebe a exceção com a mesma mensagem (consulte [Exceções no script](errors-and-debugging.md#exceptions-in-your-script)).
 
-### Por que a chamada lança `WasmAccessDeniedException: X requires Self owner context, this script runs as Other.`? [#wasmaccessdeniedexception-x-requires-self-owner-context-this-script-runs-as-other]
+### Por que um `catch` de um tipo específico de exceção nunca é executado ou não compila?
 
-A chamada só funciona no cliente do proprietário do conteúdo. Para um prop, por exemplo, `Prop.Destroy` só funciona no cliente de quem o colocou na cena. Verifique `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` antes de executar a chamada ou envie uma mensagem pela rede para que o cliente do proprietário a execute.
+Em uma build Release (configuração padrão para Build & Test e envios), toda exceção que o jogo lança no script chega como `WasmScripting.WasmRemoteException`, independentemente do tipo indicado no log. Em uma build Debug (modo de teste do CCK ou opção Enable Debugging no `CCKWasmProjectDescriptor`), cada exceção é encapsulada antes de chegar ao `catch`. Também não é possível usar os nomes dos tipos: `WasmRemoteException` não existe na cópia do CCK que o Unity usa para compilar os scripts, e `catch (WasmAccessDeniedException)` faz a build do CCK falhar com `CS0246`. Capture `Exception` e leia `e.GetBaseException().Message` (consulte [Exceções no script](errors-and-debugging.md#exceptions-in-your-script)).
 
-### Por que todas as chamadas ao Unity lançam exceções em um script de avatar? [#every-unity-call-throws-in-an-avatar-script]
+### Por que aparece `requires Self scope, the target object is ExternalContent.`?
 
-Mesmo que funcione no modo de teste do CCK e em props, um script de avatar lança `WasmAccessDeniedException` com a mensagem "this script runs as None" até em leituras como `transform.position`. Isso ocorre porque o cliente atribui `None` tanto ao escopo de objeto quanto ao contexto de proprietário das raízes dos avatares, e nenhuma máscara de acesso aceita `None`, conforme explicado em [Permissões](permissions.md#layer-2-the-script-context). Nesta build, o script não tem como corrigir esse comportamento. Restrinja a lógica do avatar a chamadas sem verificação de acesso ou transfira essa lógica para um prop ou mundo.
+O script tentou escrever em um objeto de outro conteúdo, como o avatar de outro jogador ou um objeto do mundo a partir de um prop. É possível ler objetos de outros conteúdos, mas a escrita exige um objeto que pertença ao mesmo mundo, prop ou avatar que o script. Se o escopo indicado para o alvo for `None`, o objeto é um asset de prefab. Nesse caso, use uma instância na cena.
 
-### Por que o script não tem efeito nem registra erros? [#the-script-silently-does-nothing]
+### Por que aparece `requires Self owner context, this script runs as Other.`?
 
-Quando uma chamada não produz efeito nem deixa registro no log, as causas mais comuns são as seguintes.
+A chamada só funciona no cliente do proprietário do conteúdo. No caso de um prop, esse é o cliente de quem o colocou na cena. Um exemplo é `Prop.Destroy`. Verifique `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` antes da chamada ou envie uma mensagem pela rede para que o cliente de quem colocou o prop na cena a execute.
+
+### Por que todas as chamadas ao Unity lançam exceções em um script de avatar?
+
+Um script de avatar lança exceções com a mensagem "this script runs as None" até em acessos de leitura como `transform.position`, embora o mesmo script funcione no modo de teste do CCK e em props. A build atual do jogo não atribui um proprietário aos scripts de avatar. Assim, toda chamada sujeita à verificação de acesso é recusada, e não há como corrigir isso pelo script (consulte [Permissões](permissions.md#avatar-scripts)). Restrinja a lógica do avatar a chamadas que funcionam nesse contexto (os métodos de consulta do CVR, `Networking`, `Debug.Log`) ou transfira essa lógica para um prop ou mundo.
+
+### Por que o log registra `TrapException`?
+
+O jogo interrompeu uma chamada porque ela excedeu o limite de processamento ou porque ocorreu um erro fatal no script. Se a interrupção ocorrer durante a criação dos comportamentos do conteúdo, o jogo marca os scripts desse conteúdo como falhos e deixa de executá-los. Se o limite for excedido no meio da execução do código em um evento posterior, a interrupção também é definitiva. O jogo continua tentando fazer chamadas, mas todas as chamadas seguintes aos scripts daquele conteúdo falham imediatamente. Com isso, o log registra uma `TrapException` a cada quadro e nenhum desses scripts funciona até que o conteúdo seja carregado novamente. Uma exceção que sai de `OnWorldPermissionsChanged` sem tratamento também registra uma `TrapException`, mas nesse caso os scripts continuam funcionando.
+
+Distribua as operações mais custosas entre vários quadros e evite laços longos que percorrem jogadores ou objetos da cena. Props e avatares dispõem de no máximo 50 ms por chamada e cerca de 50 ms de processamento por segundo. Mundos dispõem de 200 ms por chamada e cerca de 200 ms por segundo (consulte [Limites](limits.md#compute-budget)).
+
+### Por que uma chamada relacionada a texturas, shaders ou física lança uma exceção?
+
+Uma proteção rejeitou os argumentos da chamada. As proteções rejeitam texturas com mais de 16384 pixels por lado ou mais de 1 GiB, texturas não inicializadas, propriedades globais de shader sem um dos prefixos `_CCK`, `_AudioTexture` ou `_Udon`, valores de gravidade acima de 1000 e valores numéricos não finitos. Respeite as faixas indicadas em [Limites](limits.md#guards).
+
+### Por que o erro de um script interrompe o `Update` dos demais?
+
+Cada comportamento habilitado de um conteúdo recebe `Update` (e os demais eventos por quadro) em uma única sequência de chamadas, em uma ordem que o script não pode controlar (`[DefaultExecutionOrder]` não tem efeito, consulte [Ordem de execução](events.md#execution-order)). Uma exceção que sai do `Update` de um comportamento sem tratamento interrompe essa sequência no quadro atual, de modo que os comportamentos que ainda aguardavam a chamada também deixam de receber seu `Update`. O log registra a exceção a cada quadro. Corrija a exceção ou capture-a dentro do `Update` que falhou.
+
+## Problemas em tempo de execução sem registro no log
+
+### Por que o script não tem efeito nem registra erros?
+
+Uma chamada não produz efeito e o log não registra nada. Estas são as causas mais comuns.
 
 | Causa | O que verificar |
 | --- | --- |
-| A função é exclusiva de mundos e você a chamou de um prop ou avatar. O linker de props não oferece a função, então a importação recebe uma implementação vazia. | Consulte [Bindings disponíveis](api/bindings-surface.mdx) e [Arquitetura](architecture.md#what-only-the-world-linker-has). |
-| A função não tem binding neste cliente. | Procure no jogo a classe que registra os bindings do tipo, como `WasmScripting.Bindings.UnityEngine.TransformLinks`, a classe de compatibilidade `WasmScripting.Bindings.Legacy2022.Legacy2022Links` ou as classes de bindings do CVR, como `PlayerBindings`. |
-| A chamada usa uma sobrecarga sem binding para props ou avatares. Na build atual do jogo, isso ocorre com `new Texture2D(...)` e `Graphics.DrawMeshInstanced`, que em props só têm a sobrecarga registrada pelas importações para compatibilidade com o Unity 2022. | O selo do membro na página da [Referência de tipos](api/types/) indica qual sobrecarga funciona. |
-| O módulo do CCK declara a API, mas o jogo não registra bindings para ela (`CVR.CVRClone`). | Consulte [APIs não expostas](api/not-exposed.md#in-the-module-but-not-callable). |
-| Uma chamada com implementação vazia retornou um objeto. A implementação retorna o identificador interno `0`. Como ele não é nulo, a checagem passa e a próxima chamada falha ou age sobre outro objeto. | Verifique o tipo de conteúdo antes de fazer a chamada, pois o retorno não distingue esse caso. |
-| O nome do método de evento difere do nome em `UnityEvents` ou `GameEvents`. | O nome correto é `OnWorldPermissionsChanged`. Se você usou `OnPermissionsResult`, corrija o nome. |
-| Uma chamada persistente do UnityEvent ficou sem redirecionamento. | Confirme que o alvo é uma subclasse de `WasmBehaviour` e gere a build novamente. |
-| Uma proteção restringiu o valor. Por exemplo, `Light.cullingMask` descarta as camadas 13 a 15 e há um limite para a distância das sombras. | Consulte [Limites](limits.md#guards). |
+| A chamada é exclusiva de mundos e o script está em um prop ou avatar, onde ela compila, mas não produz efeito. | Confira o selo do membro na página da [Referência de tipos](api/types/) ou consulte os [Bindings disponíveis](api/bindings-surface.mdx). |
+| O módulo do CCK contém a API, mas ela não tem efeito no jogo (`CVR.CVRClone`). | Consulte [APIs não expostas](api/not-exposed.md#in-the-module-but-not-callable). |
+| Uma chamada exclusiva de mundos retornou um objeto. O valor retornado é diferente de `null`, por isso a verificação de nulidade passa, mas a próxima chamada sobre o objeto falha ou afeta um objeto sem relação com a chamada. | Verifique o tipo de conteúdo antes da chamada, pois o resultado não permite identificar esse caso. |
+| O nome de um método de evento está incorreto e o jogo nunca o chama. | Compare o nome com os da página de [Eventos](events.md). O evento de permissões é `OnWorldPermissionsChanged`. Os comentários do próprio CCK ainda mencionam o nome antigo, `OnPermissionsResult`, que nunca é chamado. |
+| Falta `[ExternallyVisible]` no método alvo de um UnityEvent. | Consulte [Por que as chamadas de UnityEvent não chegam ao script?](#unityevent-calls-do-not-reach-the-script). |
+| Uma proteção restringiu o valor. Por exemplo, `Light.cullingMask` descarta as camadas 13 a 15 e a distância das sombras é limitada. | Consulte [Limites](limits.md#guards). |
+| O código é executado em uma cópia na qual a verificação do proprietário provoca um retorno antecipado. | Registre `WasmUtils.GetOwnerContext()` no log de cada cliente. |
 
-Em geral, compare os nomes dos eventos do script com os dos enums `WasmScripting.Enums.UnityEvents` e `GameEvents` e confira se as chamadas constam das listas de bindings. Use `#if CVR_SCRIPTING_CONTEXT_WORLD` para delimitar os trechos de código exclusivos de mundos.
+Delimite o código exclusivo de mundos com `#if CVR_SCRIPTING_CONTEXT_WORLD`, para que a build de um prop ou avatar exclua essas chamadas sem efeito.
 
-### Por que o log registra `TrapException`? [#trapexception-in-the-log]
+### Por que um prop deixa de responder após a saída de quem o colocou na cena?
 
-A mensagem indica que a chamada excedeu o limite de processamento ou que o módulo sofreu uma interrupção do WASM, por exemplo, por acessar uma região fora dos limites da memória, atingir uma instrução inalcançável ou lançar uma exceção sem tratamento. A consequência depende do momento da interrupção. Durante o carregamento ou a criação do comportamento, a máquina virtual entra em estado de falha e deixa de processar eventos. Se a interrupção ocorrer em um evento posterior, ela fica registrada no log e a máquina virtual continua em execução. Por isso, se `Update` exceder o limite, a falha se repete a cada quadro.
+O proprietário do prop é fixado no momento em que cada cópia é carregada. Se o prop continuar na cena após a saída de quem o colocou, todas as cópias restantes serão executadas como `Other`. Assim, o código condicionado a `Self` deixa de ser executado em todos os clientes, e `Prop.GetCurrentProp().GetSpawner()` é igual a `null` na comparação. Trate o evento `OnPlayerLeft` para identificar a saída de quem colocou o prop na cena e congele o prop, conforme o exemplo em [Guia de criação de scripts para props](prop-scripting.md#when-the-spawner-leaves).
 
-Distribua as operações mais custosas entre vários quadros, evite percorrer jogadores ou objetos da cena em laços longos e trate as exceções esperadas nos próprios manipuladores de eventos. Conforme descrito em [Limites](limits.md#compute-budget), props e avatares dispõem de até 50 ms por chamada e 50 ms de processamento por segundo, enquanto mundos dispõem de até 200 ms por chamada e 200 ms por segundo.
+## Serialização após uma nova build
 
-### Por que uma chamada relacionada a texturas, shaders ou física lança `InvalidOperationException`? [#invalidoperationexception-from-a-texture-shader-or-physics-call]
+### Por que um campo público volta ao valor padrão após a build?
 
-Essa exceção indica que uma proteção rejeitou os argumentos da chamada. As proteções impedem o uso de texturas que excedam 16384 pixels ou 1 GiB, texturas ainda não inicializadas, propriedades globais de shader sem os prefixos `_CCK`, `_AudioTexture` ou `_Udon`, valores de gravidade acima de 1000 e valores não finitos. Respeite as faixas indicadas em [Limites](limits.md#guards).
+Um valor definido no Inspector do Unity volta ao padrão após uma build do CCK. O campo é `public`, mas tem um tipo incompatível, ou é de uma classe ou estrutura personalizada que contém algum campo incompatível (basta um campo privado sem `[SerializeField]`, uma propriedade automática ou um campo de tipo incompatível para o tipo inteiro ser ignorado). Use um tipo compatível, marque o tipo personalizado com `[Serializable]` e `partial` e corrija seus campos (consulte [Serialização](serialization.md#your-own-classes-and-structs)).
 
-### Por que o evento `OnWorldPermissionsChanged` nunca é disparado? [#onworldpermissionschanged-never-fires]
+### Por que um campo privado perde o valor definido no Inspector?
 
-Se o script não reagir quando o jogador alterar uma permissão na interface do CVR, o nome do método pode não coincidir exatamente com o nome no enum, ou o método pode ser estático ou declarar parâmetros. A busca usa `BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic`, portanto o método pode ser privado, desde que não receba parâmetros. Confirme que a assinatura é exatamente `void OnWorldPermissionsChanged()`.
+No jogo, um campo privado começa com o valor padrão em vez do valor definido no Inspector. Adicione `[SerializeField]`, como no Unity, para exibir o campo no Inspector e incluir seu valor na build. O atributo `[WasmSerialized]` sozinho não exibe o campo no Inspector. Ele apenas inclui o valor que o campo contém no editor no momento da build. Nenhum dos dois atributos salva as alterações de valor feitas pelo script em tempo de execução. O campo volta ao valor da build sempre que o conteúdo é carregado. Por isso, guarde os dados que precisam persistir entre visitas no [Armazenamento de arquivos](file-storage.md).
 
-## Mudanças de comportamento sem aviso após uma nova build [#runtime-silent-behaviour-changes-after-rebuild]
+### Por que um campo público mantém um valor inesperadamente?
 
-### Por que um campo público volta ao valor padrão após a build? [#public-field-reset-after-rebuild]
+Um campo público destinado a guardar o estado em tempo de execução conserva o valor que tinha no editor, pois campos públicos são serializados por padrão. Adicione `[NonWasmSerialized]` ao campo.
 
-Se um valor definido no Inspector do Unity volta ao padrão depois de uma build do CCK, o campo é `public`, mas tem um tipo incompatível, ou falta o atributo `[WasmSerialized]` na classe que contém o campo. Use um dos tipos compatíveis descritos em [Serialização](serialization.md) ou, se a classe for um tipo personalizado, adicione `[WasmSerialized]` à classe.
+## Permissões de mundo
 
-### Por que um campo privado volta ao valor inicial a cada carregamento? [#private-field-resets-on-every-load]
+### Por que a solicitação de permissões nunca aparece?
 
-Como os campos privados não são serializados por padrão, um contador ou cache privado que deveria manter o valor quando o script é recarregado volta a zero. Adicione `[WasmSerialized]` ao campo para preservar o valor.
+O jogo exibe no máximo uma solicitação por carregamento do mundo e não exibe nenhuma quando o pedido coincide com as escolhas que o jogador já salvou para esse mundo. Confira estes pontos em ordem:
 
-### Por que um campo público mantém o valor quando deveria ser reiniciado? [#public-field-unexpectedly-persists]
+1. O script precisa ser um script de mundo. Em um prop ou avatar, `WorldPermissions.Request` não tem efeito.
+2. A solicitação deve ocorrer em `Start` ou depois. O jogo pode descartar uma solicitação feita em `Awake` ou na chamada a `OnWorldPermissionsChanged` que o mundo recebe durante o carregamento.
+3. Nenhum outro pedido deve ter sido feito antes na mesma visita. Só conta a primeira solicitação que abre a página de permissões.
+4. O jogador ainda não deve ter respondido com as mesmas opções solicitadas. Exclua `WasmPermissions.json` da pasta de dados do mundo para testar a solicitação novamente (consulte a localização em [Permissões de mundo](world-permissions.md#testing)).
+5. A chamada a `Request` não pode ter lançado uma exceção. Um domínio em `HttpAllowedDomains` que não começa com `https://` provoca a exceção `only https protocol is allowed in http api`.
 
-O inverso ocorre com os campos públicos, que são serializados por padrão. Por isso, um campo que guarda o estado da interface ou um contador de depuração mantém o valor mesmo quando deveria voltar ao estado inicial. Adicione `[NonWasmSerialized]` ao campo.
+### Por que a solicitação aparece em todas as visitas?
 
-## Rede [#networking]
+A resposta salva pelo jogador difere do pedido do script, por isso o jogo volta a solicitar permissões a cada visita. O jogador pode ter desativado uma opção, ou o valor de `FileStorageStorageLimit` pode não corresponder a um dos incrementos do controle deslizante, de modo que o valor salvo nunca coincide com o pedido. Solicite um valor disponível no controle, como 64 KB, 1 MB ou 4 MB, e consulte [Permissões de mundo](world-permissions.md#asking) para solicitar permissões uma única vez.
 
-### Por que `Networking.SendMessage` falha sem aviso? [#networkingsendmessage-silently-fails]
+### Por que `OnWorldPermissionsChanged` nunca é disparado?
 
-Se nenhum cliente remoto receber a mensagem após uma chamada a `Networking.SendMessage(...)`, uma causa possível é o tamanho dos dados ou o da fila. Se os dados excederem 8113 bytes ou a fila exceder 256 KB, `Networking.WillMessageBeDropped(size)` retorna verdadeiro. Também é possível que o limite para picos de envio tenha sido atingido. Verifique o valor com `Networking.NetworkCloggedPercentage()` e reduza a frequência de envio enquanto ele estiver alto. Outra possibilidade é que todos os IDs em `playerIds` correspondam a jogadores que já saíram ou que a lista contenha apenas o ID do jogador local. Para que o remetente também receba a mensagem enviada a todos, use `loopback: true`.
+O nome do método está incorreto (o nome certo é `OnWorldPermissionsChanged`), ou o script está em um prop ou na cópia do avatar de outro jogador, onde o evento não é disparado (a cópia local de quem usa o avatar recebe o evento do mundo, consulte [Permissões de mundo](world-permissions.md#props-and-avatars)). O método também não é executado quando o jogador pressiona Ignore na solicitação. Tanto `void OnWorldPermissionsChanged()` quanto `void OnWorldPermissionsChanged(WorldPermissions granted)` funcionam, com acesso privado ou público. O método é executado uma vez durante o carregamento do mundo, mesmo sem nenhuma solicitação. Declare o método sem parâmetros ou com exatamente um parâmetro `WorldPermissions`. Com qualquer outro tipo de parâmetro, a build ainda é bem-sucedida, mas a chamada falha com uma conversão de tipo inválida sempre que o evento é disparado.
 
-Conforme a causa, divida os dados da mensagem em partes, diminua a frequência de envio ou atualize a lista de jogadores. Consulte [Rede](networking.md) para conhecer todas as regras de descarte.
+### Por que `Player.GetUserId()` retorna `00000000-0000-0000-0000-000000000000`?
 
-### Por que os manipuladores são executados no cliente errado? [#handlers-fire-on-the-wrong-client]
+O jogador não concedeu a permissão User Identity para esse mundo ou a consulta ocorreu dentro da chamada a `OnWorldPermissionsChanged` que ocorre logo após o jogador pressionar Apply. Nessa chamada, o retorno ainda corresponde à escolha anterior. Consulte o valor no quadro seguinte.
 
-Um trecho que deveria ser executado em apenas um cliente acaba sendo executado em todos ou em nenhum. Como todos os clientes executam o mesmo script, cabe ao código determinar quem tem autoridade. Usar `Networking.GetInstanceOwner() == LocalPlayer.PlayerObject` como condição impede a execução em qualquer cliente, pois na build atual do jogo `GetInstanceOwner()` é provisório e não retorna um jogador real, de modo que a comparação é sempre falsa.
+## Armazenamento de arquivos
 
-Defina a autoridade no próprio script. Para que todos os clientes cheguem ao mesmo resultado, cada cliente seleciona o jogador com o menor ID de rede da lista retornada por `Player.GetAllPlayers()`. A função deve retornar logo no início se o jogador escolhido não for `LocalPlayer.PlayerObject`. Ao receber mensagens, aceite o estado apenas desse jogador. A página sobre [Rede](networking.md#authority-patterns) traz a função auxiliar e explica como lidar com a entrada e a saída de jogadores. Em um prop, use `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` como condição para atribuir autoridade a quem o colocou na cena.
+### Por que as chamadas a `FileStorage` lançam exceções ou não têm efeito?
 
-## Armazenamento de arquivos [#file-storage]
+Em um prop ou avatar, as chamadas não têm efeito e retornam valores vazios, sem gerar erros. Em um mundo, lançam uma exceção com a mensagem "File Storage API is currently not permitted." até que o jogador conceda a permissão File Storage.
 
-### Por que as chamadas a `FileStorage` lançam exceções ou não têm efeito? [#filestorage-calls-throw-or-do-nothing]
+Transfira o armazenamento para um script de mundo e deixe que ele determine qual cliente salva os dados. No script de mundo, chame `WorldPermissions.Request(...)` em `Start` e só use `FileStorage` depois que `OnWorldPermissionsChanged` indicar a permissão `FileStorageApiAllowed`.
 
-Em props e avatares, as funções só têm implementações vazias, de modo que as chamadas não têm efeito nem lançam exceções. Em mundos, as chamadas lançam uma exceção com a mensagem "File Storage API is currently not permitted." até que o jogador conceda a permissão `FileStorageApiAllowed`.
+### Por que o primeiro salvamento lança `ArgumentNullException`?
 
-Transfira a lógica de armazenamento de arquivos do script de avatar ou prop para um script de mundo, que deverá decidir qual cliente grava os arquivos. No script de mundo, chame `WorldPermissions.Request(...)` uma única vez em `Start` e só faça chamadas a `FileStorage` se `CurrentPermissions.FileStorageApiAllowed` estiver ativo.
+Mesmo com a permissão File Storage concedida pelo jogador, gravar um arquivo que ainda não existe lança `ArgumentNullException`, assim como chamar `ReadFile`, `GetFileSize` e `DeleteFile` com um nome inexistente. Na build atual do jogo, isso ocorre se o jogador não tiver concedido também a permissão Read User Files (`FileStorageReadRawFiles`). Solicite as duas permissões e chame `FileExists` antes de ler. O problema não aparece no modo de teste do CCK no editor, pois o CCK 4.0.3-Preview.2-WASM inclui código de armazenamento mais recente que o do jogo. A página de [Armazenamento de arquivos](file-storage.md#differences-in-the-current-game-build) lista todas as diferenças.
 
-### Por que o primeiro salvamento lança `ArgumentNullException`? [#the-first-save-throws-argumentnullexception]
+### Por que os salvamentos deixam de funcionar depois de algum tempo?
 
-Mesmo com a autorização do jogador para armazenar arquivos, gravar um arquivo que ainda não existe lança `ArgumentNullException`, assim como chamar `ReadFile`, `GetFileSize` ou `DeleteFile` com um nome que não corresponde a um arquivo existente. Na build atual do jogo, a busca por esse nome não retorna nenhum resultado se o jogador não tiver concedido também a permissão `FileStorageReadRawFiles`. Solicite `FileStorageReadRawFiles = true` junto com `FileStorageApiAllowed` e consulte `FileExists` antes de ler o arquivo. O problema não ocorre no modo de teste do CCK no editor porque o CCK 4.0.3-Preview.2-WASM inclui uma versão do código de armazenamento mais recente que a da build do jogo. A página de [Armazenamento de arquivos](file-storage.md#differences-in-the-current-game-build) descreve todas as diferenças.
+Uma gravação lança uma exceção com a mensagem "The directory size limit was reach..." ou "The max file limit was reached...". O tamanho total dos arquivos salvos do mundo, de seus cabeçalhos e do arquivo de índice do próprio jogo ultrapassaria a cota escolhida pelo jogador, ou o mundo já tem 1000 arquivos. Sobrescreva os arquivos que não são mais necessários com menos dados e reutilize os nomes em vez de criar arquivos novos (a sobrescrita conta apenas a diferença de tamanho, e `DeleteFile` não consegue remover um arquivo salvo na build atual do jogo). Mantenha os dados compactos ou solicite uma cota maior com `WorldPermissions.Request`. O jogador também pode ter reduzido a cota na página Permissions do mundo.
 
-### Por que as gravações falham quando o mundo se aproxima da cota? [#quota-exceeded]
+### Por que um arquivo salvo não é encontrado novamente?
 
-Uma gravação pode falhar quando o mundo se aproxima da cota, seja porque o total de bytes na pasta `LocalStorage` ultrapassaria `FileStorageStorageLimit` com a gravação, seja porque o mundo já tem 1000 arquivos. Exclua arquivos antes de gravar ou solicite uma cota maior com uma nova chamada a `WorldPermissions.Request`, indicando um valor maior de `FileStorageStorageLimit`.
+O nome contém caracteres fora do conjunto ASCII, que a build atual do jogo salva, mas não consegue localizar depois. Outra possibilidade é que dois nomes difiram apenas em caracteres que o Windows não permite em nomes de arquivos (como `/`). Esses caracteres são removidos e os dois nomes acabam correspondendo ao mesmo arquivo. Use nomes curtos e apenas caracteres ASCII.
 
-## Redirecionamento de eventos do Unity [#unityevent-rewiring]
+## Rede
 
-### Por que a chamada persistente não chega ao script? [#persistent-call-doesnt-reach-the-script]
+### Por que `Networking.SendMessage` falha sem aviso?
 
-Quando o botão do Unity dispara o evento, mas o módulo WASM não executa o método, verifique as causas mais comuns na tabela.
+O script envia uma mensagem e nenhum outro cliente a recebe. Os dados da mensagem podem ter mais de 8113 bytes, ou a fila pode ter mais de 256 KB. Em ambos os casos, `Networking.WillMessageBeDropped(size)` retorna verdadeiro (meça o tamanho com `BufferWriter.Position`, pois `Length` não serve para essa medição). As mensagens podem estar na fila porque o limite para picos de envio foi atingido, o que é indicado por `Networking.NetworkCloggedPercentage()`. Todos os IDs em `playerIds` podem pertencer a jogadores que já saíram ou apenas ao próprio remetente. Para que o remetente também receba a mensagem, é necessário usar `loopback: true`. Também é possível que a cópia do conteúdo no cliente receptor ainda não estivesse carregada quando a mensagem chegou.
+
+Conforme a causa, divida os dados da mensagem em partes, reduza a frequência de envio, atualize a lista de jogadores ou faça as cópias carregadas posteriormente solicitarem o estado. A página sobre [Rede](networking.md) reúne todas as regras.
+
+### Por que as mensagens de um avatar nunca chegam ao destino?
+
+Na build atual do jogo, a cópia do avatar de quem o usa não consegue trocar mensagens com as outras cópias, pois recebe um endereço de rede diferente. Coloque a lógica de rede em um prop que o avatar coloca na cena. A página sobre [Rede](networking.md#avatar-scripts) explica a causa.
+
+### Por que os manipuladores são executados no cliente errado?
+
+Um trecho de código destinado a um único cliente é executado em todos os clientes ou em nenhum. Todos executam o mesmo script, e cabe ao código definir quem tem autoridade. Se o código usar a condição `Networking.GetInstanceOwner() == LocalPlayer.PlayerObject`, ele nunca será executado. Na build atual do jogo, `GetInstanceOwner()` retorna um objeto que não representa um jogador real, de modo que a comparação é falsa em todos os clientes.
+
+Defina a autoridade no próprio script. Cada cliente seleciona o jogador com o menor ID de rede entre os retornados por `Player.GetAllPlayers()`, o que produz o mesmo resultado em todos os clientes, e retorna logo no início se esse jogador for diferente de `LocalPlayer.PlayerObject`. Ao receber mensagens, aceite o estado apenas desse jogador. A página sobre [Rede](networking.md#authority-patterns) contém a função auxiliar e mostra como lidar com a entrada e a saída de jogadores. Em um prop, use a condição `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` para atribuir autoridade a quem o colocou na cena.
+
+## UnityEvents
+
+### Por que as chamadas de UnityEvent não chegam ao script?
+
+Um botão dispara o evento, mas o método do script não é executado. Verifique as causas mais comuns:
 
 | Causa | Como corrigir |
 | --- | --- |
-| A chamada persistente ainda aponta para o tipo `WasmBehaviour`. Confira o Inspector depois da build. O alvo deve aparecer como `WasmRuntimeBehaviour`. | Gere a build pelo CCK para refazer o redirecionamento. |
-| O método do script não é `public`. O código de redirecionamento pressupõe métodos públicos. | Torne o método público. |
-| O método tem vários parâmetros. O redirecionamento só funciona com métodos de um argumento ou sem argumentos. | Reúna os argumentos em uma estrutura e passe a estrutura em um único argumento de string ou bytes. |
+| Falta `[ExternallyVisible]` no método. | Adicione o atributo. Sem ele, a build ainda redireciona a chamada, mas o script nunca encontra o método. |
+| O método não é `public`. | Torne o método público. |
+| O método recebe mais de um parâmetro. Chamadas persistentes passam zero ou um argumento. | Receba um argumento do tipo `int`, `float`, `string`, `bool` ou `Object`, ou nenhum argumento. |
+| A chamada não foi redirecionada durante a build. | Gere a build novamente pelo CCK e procure o alvo nas linhas com `[RewireUnityEvents]` no Console. |
 
-## Informações para o suporte [#asking-for-help]
+A página de [Redirecionamento de eventos do Unity](unity-events-rewiring.md) explica como funciona o redirecionamento e o significado das linhas do Console.
 
-Ao relatar um problema, informe as versões do CCK e do Unity, as opções selecionadas em `CCKWasmProjectDescriptor` e a linha exata do erro. Em caso de falha na build, copie a linha do Console do Unity. Em caso de falha em tempo de execução, copie a linha do `Player.log`, cuja localização está indicada em [Erros de compilação e depuração](errors-and-debugging.md#where-the-log-is). Um script mínimo que reproduza a falha facilita o diagnóstico, de preferência na forma de um diff em relação a um dos [exemplos](/wasm/examples/).
+## Informações para o suporte
 
-## Tópicos relacionados [#related]
+Ao relatar um problema, informe as versões do CCK e do Unity, as opções alteradas em `CCKWasmProjectDescriptor` e a linha exata do erro no Console do Unity (para problemas de build) ou no `Player.log` (para problemas em tempo de execução, consulte a localização do arquivo em [Erros de compilação e depuração](errors-and-debugging.md#where-the-log-is)). Um script mínimo que reproduza o problema facilita muito o diagnóstico, de preferência com uma comparação com um dos [Exemplos](/wasm/examples/).
 
-A página [Permissões](permissions.md) descreve o que cada linker oferece e como o jogo verifica o acesso, enquanto [Permissões de mundo](world-permissions.md) detalha o fluxo de solicitação e aprovação. A página [Redirecionamento de eventos do Unity](unity-events-rewiring.md) explica como o CCK redireciona as chamadas persistentes.
+## Tópicos relacionados
+
+A página de [Permissões](permissions.md) explica o que um script pode acessar, [Permissões de mundo](world-permissions.md) descreve a solicitação e as respostas possíveis, [Armazenamento de arquivos](file-storage.md) aborda as particularidades do armazenamento e [Redirecionamento de eventos do Unity](unity-events-rewiring.md) explica como as chamadas persistentes chegam a um script.

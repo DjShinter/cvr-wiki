@@ -1,53 +1,53 @@
 ---
 title: "Pelin lokit"
-description: "Pelin lokin sijainti, avaaminen pelistä ja lokimerkintöjen tulkinta sekä Unity-editorin loki CCK-koontien vianmäärityksessä."
+description: "ChilloutVR:n lokin sijainti, avaaminen pelistä ja lokin sisältö sekä Unity-editorin loki CCK-koontien aikana."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
-sourceHash: "b2193578d8d3"
+sourceHash: "cd1138ff0de6"
 ---
 
-Pelin loki auttaa yleensä selvittämään, miksi esimerkiksi avatar näkyy estettynä, maailma ei lataudu tai skripti toimii odottamattomasti. ChilloutVR kirjoittaa kaikki merkinnät Unityn tavalliseen pelilokiin `Player.log`, jota pyydetään ensimmäisenä, kun ongelmaan haetaan apua.
+Jos avatar näkyy estettynä, maailma ei lataudu tai skripti ei toimi odotetusti, syy löytyy yleensä pelin lokista. ChilloutVR kirjaa kaiken Unityn vakiomuotoiseen pelilokiin `Player.log`. Ongelmaa selvittävät auttajat pyytävät yleensä ensimmäisenä tätä tiedostoa.
 
 ## Lokin sijainti [#where-the-log-is]
 
-Peli kirjoittaa `Player.log`-tiedoston Unityn pysyville tiedoille varattuun kansioon. ChilloutVR:ssä se on `ChilloutVR\ChilloutVR`-alikansio hakemistossa `AppData\LocalLow`.
+Peli tallentaa tiedoston `Player.log` Unityn pysyvien tietojen kansioon. ChilloutVR:ssä se on `ChilloutVR\ChilloutVR`-kansio hakemistossa `AppData\LocalLow`.
 
 | Järjestelmä | Kansio |
 | --- | --- |
 | Windows | `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR\` |
 | Linux ja Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/` pelin sisältävässä Steam-kirjastossa |
 
-Avaa kansio Windowsissa liittämällä `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR` suoraan Resurssienhallinnan osoiteriville tai Suorita-ikkunaan (Win+R).
+Liitä Windowsissa `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR` suoraan Resurssienhallinnan osoiteriville tai Suorita-ikkunaan (Win+R).
 
-Peli luo jokaisella käynnistyskerralla uuden `Player.log`-tiedoston ja antaa edelliselle lokille nimeksi `Player-prev.log`. Ota loki talteen ennen pelin uudelleenkäynnistystä. Yhden uudelleenkäynnistyksen jälkeen kyseisen istunnon merkinnät ovat tiedostossa `Player-prev.log`, mutta toisen jälkeen ne eivät enää ole tallessa.
+Jokaisen käynnistyksen yhteydessä peli aloittaa uuden lokin `Player.log` ja nimeää edellisen tiedostoksi `Player-prev.log`. Kopioi loki talteen ennen pelin uudelleenkäynnistystä. Ensimmäisen uudelleenkäynnistyksen jälkeen aiemman istunnon loki löytyy tiedostosta `Player-prev.log`, mutta toisen käynnistyksen jälkeen se on menetetty.
 
 ## Lokin avaaminen pelistä [#opening-it-from-the-game]
 
-Avaa päävalikko, siirry kohtaan Settings, valitse Support ja paina Open Logs Folder -painiketta. Windowsissa painike avaa kansion Resurssienhallinnassa ja valitsee `Player.log`-tiedoston, jos se on jo olemassa. Protonilla painike käynnistää Winen oman Resurssienhallinnan, joten kansion saa nopeammin auki avaamalla taulukossa annetun polun työpöydän tiedostonhallinnassa.
+Avaa päävalikko, siirry kohtaan Settings, valitse Support ja paina Open Logs Folder. Windowsissa Resurssienhallinta avautuu siten, että `Player.log` on valittuna, tai pelkkä kansio avautuu, jos lokitiedostoa ei vielä ole. Protonilla painike avaa Winen oman tiedostonhallinnan työpöydän tiedostonhallinnan sijaan. Silloin on nopeampaa avata taulukossa mainittu kansio suoraan.
 
 ## Lokin sisältö [#what-is-in-it]
 
-Lokin alussa näkyvät pelin versio, käytössä oleva Steam-haara ja koontitunnus sekä pelin käynnistyessä käyttämien tietokansioiden polut. Liitä tiedot ongelmailmoitukseen, sillä pelin toiminnassa on usein eroja julkisen haaran ja erikseen valittavien haarojen, kuten public-nightly-haaran, välillä.
+Lokin ensimmäisiltä riveiltä käyvät ilmi peliversio, käytössä oleva Steam-haara ja koontitunnus sekä käynnistyksessä käytetyt tietokansioiden polut. Liitä nämä tiedot ongelmailmoitukseen, koska pelin toiminta poikkeaa usein julkisessa haarassa ja erikseen valittavissa haaroissa, kuten public-nightly-haarassa.
 
-Pelin omissa lokimerkinnöissä näkyvät aikaleima ja rivin kirjoittanut metodi, esimerkiksi `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Unityn suoraan kirjoittamilla riveillä ei ole aikaleimaa, ja niitä seuraa usein muutaman rivin mittainen kutsupinon tuloste. Etsi ensin virheitä ja poikkeuksia hakemalla tiedostosta sanoja `Exception` tai `Error`.
+Pelin omassa lokitulosteessa näkyvät aikaleima ja merkinnän kirjoittaneen metodin nimi, esimerkiksi `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Suoraan Unitysta tulevilla riveillä ei ole aikaleimaa, ja niiden perässä näkyy usein muutama rivi kutsupinon tulostetta. Aloita etsimällä virheitä ja poikkeuksia hakemalla tiedostosta sanoja `Exception` tai `Error`.
 
-Seuraavilla hakusanoilla haun voi rajata tietynlaisiin lokimerkintöihin.
+Tietynlaisia merkintöjä löytyy nopeasti seuraavilla hakusanoilla.
 
-| Hakusana | Mitä löydät |
+| Hakusana | Lokimerkinnän sisältö |
 | --- | --- |
-| `[AssetFilter]` | Sisällön tarkistus latauksen aikana. Merkinnöistä näet, milloin avatarin, esineen tai maailman suodatus alkoi (`AF0000`), kuinka kauan se kesti (`AF0002`), mitä komponentteja peli ei pystynyt poistamaan (`AF0004`) ja milloin peli yritti palauttaa vanhan sisällön varjostimia (`AF0010`). |
-| `[Lua]` | Lua-skriptien tulosteet ja virheet, joiden perässä näkyvät skriptin sisältävän objektin polku ja skriptin nimi. |
-| `threw` | WASM-isäntäfunktio aiheutti poikkeuksen skriptissä. [Kääntäjän virheet ja virheenkorjaus](/wasm/errors-and-debugging/) selittää, mitä merkinnät tarkoittavat. |
+| `[AssetFilter]` | Sisällön tarkistus latauksen aikana. Lokista selviävät avatarin, propin tai maailman suodatuksen aloitus (`AF0000`), suodatukseen kulunut aika (`AF0002`) ja komponentit, joita peli ei pystynyt poistamaan (`AF0004`). |
+| `[Lua]` | Lua-skriptien tulosteet ja virheet, joiden jälkeen näkyvät skriptin sisältävän objektin polku ja skriptin nimi. |
+| `threw` | WASM-isäntäfunktio aiheutti poikkeuksen skriptissä. Sivulla [Kääntäjän virheet ja virheenkorjaus](/wasm/errors-and-debugging/) kerrotaan, mitä nämä rivit tarkoittavat. |
 
-Samaan tiedostoon päätyvät myös WASM-skriptien kutsujen `Debug.Log`, `Debug.LogWarning` ja `Debug.LogError` sekä Lua-skriptien `print`-kutsun tulosteet. Lisää WASM-viestien alkuun helposti haettava merkintä, kuten `[Door]`, sillä näillä viesteillä ei ole valmista tunnistetta.
+WASM-skriptien kutsujen `Debug.Log`, `Debug.LogWarning` ja `Debug.LogError` sekä Lua-skriptien `print`-kutsujen tulosteet päätyvät samaan tiedostoon. Koska WASM-tulosteilla ei ole omaa tunnistetta, lisää viestien alkuun helposti haettava tunniste, kuten `[Door]`.
 
 ## Lokin jakaminen [#sharing-a-log]
 
-Loki on tavallinen tekstitiedosto, joten sen voi avata missä tahansa tekstieditorissa ja liittää sellaisenaan virheraporttiin tai tukipyyntöön. Tarkista loki ennen sen jakamista julkisella kanavalla, sillä siinä voi näkyä käyttäjätunnus, pelissä ladattujen maailmojen ja muun sisällön tunnisteita sekä Windowsin käyttäjäkansion polkuja.
+Loki on tekstitiedosto, jonka voi avata millä tahansa tekstieditorilla ja liittää sellaisenaan virheraporttiin tai tukipyyntöön. Lokissa voi olla käyttäjänimi, ladattujen maailmojen ja muun sisällön tunnisteita sekä Windowsin käyttäjäkansion polkuja. Käy siksi loki läpi ennen sen julkaisemista.
 
 ## Unity-editorin loki CCK-koonneissa [#the-unity-editor-log-cck-builds]
 
-Jos CCK-koonnissa tai sisällön lähetyksessä ilmenee ongelmia, niistä ei tule merkintää `Player.log`-tiedostoon. Unity näyttää ilmoitukset Console-ikkunassa ja kirjaa ne myös editorin lokiin.
+CCK:n koonnin tai sisällön lähetyksen aikana ilmeneviä ongelmia ei kirjata tiedostoon `Player.log`. Unity näyttää ne Console-ikkunassa ja kirjoittaa ne myös editorin lokiin.
 
 | Järjestelmä | Editorin loki |
 | --- | --- |
@@ -55,8 +55,8 @@ Jos CCK-koonnissa tai sisällön lähetyksessä ilmenee ongelmia, niistä ei tul
 | Linux | `~/.config/unity3d/Editor.log` |
 | macOS | `~/Library/Logs/Unity/Editor.log` |
 
-Editorin edellisen istunnon loki säilyy pelilokin tapaan nykyisen lokin rinnalla. Unity antaa sille nimeksi `Editor-prev.log`. Jos editori kaatuu, editorin lokiin tallentuvat tiedot, joita Console-ikkuna ei ehdi näyttää.
+Pelilokin tapaan Unity säilyttää edellisen istunnon lokin nykyisen rinnalla nimellä `Editor-prev.log`. Editorin lokiin kirjautuvat myös kaatumisen tiedot, joita Console-ikkuna ei ehdi näyttää.
 
 ## Aiheesta lisää [#related]
 
-Yleisimpiin Proton-ongelmiin löytyy ratkaisuja sivulta [ChilloutVR Linuxissa](/linux/). Ohje [Kääntäjän virheet ja virheenkorjaus](/wasm/errors-and-debugging/) käy läpi WASM-virheet koontivaiheesta pelissä ilmeneviin virheisiin, ja [Lua-osiossa](/lua/) käsitellään Lua-skriptausta.
+Sivulla [ChilloutVR Linuxissa](/linux/) on ratkaisuja yleisiin Proton-ongelmiin. [Kääntäjän virheet ja virheenkorjaus](/wasm/errors-and-debugging/) käsittelee WASM-virheitä koontivaiheesta pelissä ilmeneviin virheisiin, ja [Lua-osio](/lua/) käsittelee Lua-skriptausta.

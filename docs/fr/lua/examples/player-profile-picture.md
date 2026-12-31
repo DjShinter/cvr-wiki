@@ -1,20 +1,29 @@
 ---
 title: "Affichage des images de profil et d’avatar"
-description: "Un script qui récupère l’image de profil du joueur local et celle de son avatar pour les afficher sur deux plans."
+description: "Récupération de l’image de profil du joueur local et de celle de son avatar pour les afficher sur deux plans."
 tags: [lua, example]
-sourceHash: "f25565d41e25"
+sourceHash: "db095fbe98f6"
 ---
 
-Le script demande l’image de profil du joueur local et celle de l’avatar qu’il porte, puis affiche chacune sur un plan distinct dans la scène.
+Ce script demande l’image de profil du joueur local ainsi que l’image de son avatar actuel, puis les affiche sur deux plans distincts. Il illustre le traitement d’une requête asynchrone : le jeu reçoit une fonction en argument et l’appelle une fois l’image téléchargée.
 
-Créez un plan pour l’image de profil et un autre pour celle de l’avatar, puis liez directement leurs composants Mesh Renderer dans le champ Bound Objects du script, sous les noms `playerMeshRenderer` et `avatarMeshRenderer`. Dans l’Inspector, vérifiez que chaque entrée affiche bien l’icône du composant Mesh Renderer. Si une entrée affiche l’icône d’un GameObject, elle pointe vers l’objet lui-même. Dans ce cas, appelez `GetComponent` sur chaque GameObject lié pour récupérer le composant Mesh Renderer correspondant.
+Le script fonctionne dans un monde, sur un prop ou sur un avatar, à condition que les deux plans fassent partie du même contenu. Chaque joueur qui exécute le script voit ses propres images. Sur un avatar ou un prop dont l’option d’exécution est activée, seul le joueur qui porte l’avatar ou qui a fait apparaître le prop exécute le script. Les autres joueurs voient donc les plans avec leur matériau d’origine.
+
+## Configuration [#setup]
+
+1. Créez deux plans dans le contenu, l’un pour l’image de profil, l’autre pour l’image d’avatar. Affectez-leur un matériau dont le shader possède une texture `_MainTex`, comme Standard ou Unlit/Texture de Unity.
+2. Ajoutez un composant `CVR Lua ClientBehaviour` à un GameObject quelconque du même contenu.
+3. Dans Bound Objects, ajoutez `playerMeshRenderer` et `avatarMeshRenderer`. Glissez chaque plan dans l’entrée correspondante, puis utilisez le bouton C pour sélectionner son composant Mesh Renderer. La référence doit pointer vers le renderer lui-même (l’entrée affiche alors l’icône du composant Mesh Renderer). Si les références pointent vers les GameObjects, appelez `GetComponent("UnityEngine.MeshRenderer")` sur chacun dans le script.
+4. Créez un CVR Lua Script contenant le code ci-dessous, puis glissez-le dans le champ Script Asset.
+
+## Code [#code]
 
 ```lua
 UnityEngine = require "UnityEngine"
 
 function Start()
 
-    -- Get the references to the mesh rendereres
+    -- The two Mesh Renderers bound in Bound Objects
     local playerMeshRenderer = BoundObjects.playerMeshRenderer
     local avatarMeshRenderer = BoundObjects.avatarMeshRenderer
 
@@ -24,16 +33,14 @@ function Start()
     -- Request the profile picture image for the player
     print("Requesting the player's profile image for player " .. player.UserID)
     player.RequestProfileImage(function(texture)
-        -- Call the GetProfileImage while wrapping the function in a local create function
-        -- so we can send some additional context (the player's reference, and the mesh renderer)
+        -- Wrap the handler so it also receives the player and the renderer
         OnPlayerProfileImage(texture, player, playerMeshRenderer)
     end, true)
 
     -- If the player has the avatar loaded, request the current avatar image for the player
     if player.Avatar.IsLoaded then
         print("Requesting the avatar's profile image for avatar " .. player.Avatar.AvatarID)
-        -- Call the GetProfileImage while wrapping the function in a local create function
-        -- so we can send some additional context (the player's avatar reference, and the mesh renderer)
+        -- Wrap the handler so it also receives the avatar and the renderer
         player.Avatar.RequestImage(function(texture)
             OnAvatarImage(texture, player.Avatar, avatarMeshRenderer)
         end, true)
@@ -47,9 +54,8 @@ function OnPlayerProfileImage(texture, player, playerMeshRenderer)
         return
     end
     -- Get the current material on the meshrenderer and set the texture
-    -- The material SetTexture requires a Texture instance, and not Texture2D
-    -- which is why we called GetProfileImage with the second arg true, so the
-    -- texture is returned as a Texture instead of Texture2D
+    -- Material.SetTexture takes a Texture, not a Texture2D, which is why the
+    -- request passed true as its second argument
     local materialInstance = playerMeshRenderer.material
     materialInstance.SetTexture("_MainTex", texture)
 end
@@ -61,10 +67,21 @@ function OnAvatarImage(texture, avatar, avatarMeshRenderer)
         return
     end
     -- Get the current material on the meshrenderer and set the texture
-    -- The material SetTexture requires a Texture instance, and not Texture2D
-    -- which is why we called GetProfileImage with the second arg true, so the
-    -- texture is returned as a Texture instead of Texture2D
+    -- Material.SetTexture takes a Texture, not a Texture2D, which is why the
+    -- request passed true as its second argument
     local materialInstance = avatarMeshRenderer.material
     materialInstance.SetTexture("_MainTex", texture)
 end
 ```
+
+## Fonctionnement [#how-it-works]
+
+`RequestProfileImage` et `RequestImage` rendent immédiatement la main et appellent la fonction de rappel une fois l’image téléchargée. Elles lui transmettent en premier argument la texture, ou `nil` si le téléchargement a échoué, puis en second argument l’identifiant du joueur (pour `RequestProfileImage`) ou celui de l’avatar (pour `RequestImage`). Les fonctions anonymes de cet exemple englobent les véritables fonctions de traitement pour leur transmettre aussi le joueur et le renderer associés à la requête.
+
+Le second argument `true` permet de recevoir une `Texture` à la place d’une `Texture2D`, car `Material.SetTexture` attend une `Texture`. L’accès à `renderer.material` renvoie une copie du matériau propre au renderer, de sorte que le changement de texture ne concerne que le plan correspondant.
+
+`player.Avatar.IsLoaded` conditionne la demande d’image d’avatar, car aucune image d’avatar ne peut être récupérée tant que le joueur est en cours de chargement.
+
+## Essai en jeu [#test-it]
+
+Chargez le contenu. Après un court délai, le premier plan affiche l’image de profil du joueur local et le second celle de son avatar actuel. La console Lua du menu principal affiche les lignes « Requesting » et « Received ». Si un plan reste vide, recherchez « it was nil » dans la console, ce qui indique un échec du téléchargement, et vérifiez que le matériau du plan utilise `_MainTex`.

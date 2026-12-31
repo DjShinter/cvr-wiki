@@ -1,12 +1,12 @@
 ---
 title: "CVR Line Renderer Helper"
-description: "LateUpdate ごとに、リストに並べた Transform の位置を使って LineRenderer の各頂点を更新します。"
+description: "アニメーションで Transform が移動した後、リスト内の各 Transform の位置を使って LineRenderer の頂点位置を毎フレーム更新します。"
 tags: [cck, components, rendering]
 source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
-sourceHash: "f1c1b856c261"
+sourceHash: "38bffd67fa2f"
 ---
 
-CVR Line Renderer Helper は、リストに並べた Transform の位置を毎フレーム [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html) の頂点に反映するため、動くボーンやオブジェクトをスクリプトなしで線で結べます。
+CVR Line Renderer Helper は、リストに指定した Transform の位置を毎フレーム [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html) にコピーします。スクリプトを書かずに動くボーンやオブジェクトを線で結ぶときに使います。
 
 <Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
@@ -14,19 +14,15 @@ CVR Line Renderer Helper は、リストに並べた Transform の位置を毎�
 
 | 名前 | 型 | 説明 |
 |----------------|-------------------|-------------|
-| `lineRenderer` | `LineRenderer` | 更新する線を指定します。未指定の場合は何も起きません。 |
+| `lineRenderer` | `LineRenderer` | 更新対象の線です。未指定の場合は何も起きません。 |
 | `points` | `List<Transform>` | 線の頂点となる Transform を順に指定します。 |
 
-## 頂点位置の更新 [#behaviour]
+## 動作 [#behaviour]
 
-`Start` では、線の頂点数 `positionCount` を `points` の項目数に合わせます。以降は `LateUpdate` ごとに、Transform が指定されている項目だけを取り出し、先頭の頂点から順に位置を書き込みます。ワールド空間を使わない設定では、書き込む前に各位置を LineRenderer のローカル座標系に変換します。
+コンポーネントの起動時に、線の頂点数を `points` の項目数に設定します。その後は毎フレーム、アニメーションと IK の処理後に、Transform が指定されている項目の位置を先頭の頂点から順に書き込みます。線がワールド空間を使用しない設定の場合は、書き込み前に LineRenderer のローカル座標系に変換します。実行中にリストへ項目を追加しても頂点数は変わりません。
 
-未指定の項目は位置の書き込みから除外されても `positionCount` には含まれるため、その数だけ末尾の頂点が元の位置に残ります。すべての項目に Transform を指定するか、未指定の項目をリストから削除します。
+未指定の項目は書き込み時にスキップされますが、`positionCount` には含まれるため、その数だけ末尾の頂点が以前の位置に残ります。すべての項目に Transform を指定するか、リストに空欄が残らないようにします。
 
 ## 関連ページ [#related]
 
-マテリアルの更新については、[CVR Material Updater](cvr-material-updater) で確認できます。
-
-## 実装の参照先 [#source]
-
-実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRLineRendererHelper` にあります。
+[CVR Material Updater](cvr-material-updater) も参照してください。

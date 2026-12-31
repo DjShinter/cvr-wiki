@@ -1,36 +1,18 @@
 ---
 title: "CVR Builder Spawnable"
-description: "مكوّن مهمل لعناصر وضع البناء القابلة للاستدعاء، لا يفعل سوى تلوين مكوّنات التصيير، ولم يُنفّذ في العميل أو يُدرج في قائمة السماح."
+description: "مكوّن مهمل من بقايا وضع بناء لم يُطرح قط، تزيله اللعبة من جميع أنواع المحتوى."
 source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
-sourceHash: "fe7b888283e4"
+sourceHash: "bd9ad4016249"
 ---
 
-مكوّن CVR Builder Spawnable مهمل، وهو من بقايا وضع بناء لم يُطرح قط. ويُستخدم مكوّن [CVR Spawnable](cvr-spawnable) للعناصر القابلة للاستدعاء.
+مكوّن CVR Builder Spawnable من بقايا وضع بناء لم يُطرح قط، وقد أصبح مهملًا. ويُستخدم مكوّن [CVR Spawnable](cvr-spawnable) للعناصر القابلة للاستدعاء.
 
 <Badge text="غير مسموح به" variant="caution" /> <Badge text="مهمل" variant="caution" />
 
 ## الحالة [#status]
 
-يُسند CCK إلى الصنف السمة `[CVRComponent(ComponentStatus.Deprecated)]` ويخفيه من قائمة Add Component، مع تعليق يفيد بأن المكوّن لم يُنفَّذ. ولا يحتوي الصنف على حقول تخضع للتسلسل، ويقتصر تنفيذه على الدالة `Reset()` التي تزيل المكوّن نفسه إذا كان GameObject يحمل `CVRSpawnable` بالفعل. كما تخلو قائمة السماح في مرشّح محتوى اللعبة من هذا المكوّن.
-
-## الحقول في اللعبة [#game-side-fields]
-
-لا يزال صنف اللعبة يعرّف الحقول الواردة في الجدول، لكن نسخة CCK لا تُخضعها للتسلسل، ولذلك يتعذّر ضبطها من CCK.
-
-| الحقل | النوع | القيمة الافتراضية | الوصف |
-|---|---|---|---|
-| `allowGenerateTrigger` | `bool` | `true` | علم لوضع البناء. لا يقرأه أي جزء آخر من الصنف. |
-| `PrimaryColour` | `string` | `#E100FF` | لون بصيغة HTML يُكتب إلى `_PrimaryColor` و`_Color`. |
-| `SecondaryColour` | `string` | `#E100FF` | لون بصيغة HTML يُكتب إلى `_SecondaryColor` و`_EmissionColor`. |
-| `guid` | `string` | `""` | معرّف الأصل. لا يقرأه أي جزء آخر من الصنف. |
-| `instanceId` | `string` | `""` | معرّف المثيل. لا يقرأه أي جزء آخر من الصنف. |
-
-تحلّل الدالة `SetColours(string primary, string secondary)` السلسلتين النصّيتين باستخدام `ColorUtility.TryParseHtmlString`، فتطرح استثناءً إذا كانت إحداهما غير صالحة، وإلّا طبّقت `MaterialPropertyBlock` على كل مكوّن تصيير في الكائنات التابعة. وتستدعيها الدالة `Start()` بالقيم المخزّنة للألوان. ولا يتضمّن صنف اللعبة أيّ شيفرة للاتصال عبر الشبكة أو للمزامنة.
+يصنّف CCK المكوّن على أنه مهمل ويخفيه من قائمة Add Component لأنه غير منفّذ. ولا يتضمّن أي إعدادات، ويزيل نفسه عند إضافته إلى GameObject يحتوي بالفعل على [CVR Spawnable](cvr-spawnable). وتزيله اللعبة من الأفاتارات والعناصر القابلة للاستدعاء والعوالم عند تحميلها، فلا يؤدّي أي وظيفة داخل اللعبة.
 
 ## صفحات ذات صلة [#related]
 
-المكوّن ذو الصلة هو [CVR Spawnable](cvr-spawnable).
-
-## المصدر [#source]
-
-تعريف النوع `ABI.CCK.Components.CVRBuilderSpawnable` في تجميعة `Assembly-CSharp.dll`.
+[CVR Spawnable](cvr-spawnable).

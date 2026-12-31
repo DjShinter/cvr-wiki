@@ -1,12 +1,12 @@
 ---
 title: "CVR IK Hinge Limit"
-description: "Nililimitahan sa iisang axis ang pag-ikot ng IK bone."
+description: "Hinge constraint para sa IK bone na naglilimita sa rotation nito sa iisang axis."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
-sourceHash: "e23214941849"
+sourceHash: "6de8db4a0345"
 ---
 
-Sa iisang axis lamang makaiikot ang bone na may CVR IK Hinge Limit. Maaari ding magtakda ng minimum at maximum na anggulo ng pag-ikot. Sa laro, idinaragdag ng component ang Final IK na `RotationLimitHinge` sa parehong GameObject.
+Pinahihintulutan ng IK Hinge Limit na umikot lamang sa iisang axis ang bone, na may opsyong limitahan ang anggulo sa pagitan ng minimum at maximum. Sa laro, nagse-set up ito ng `RotationLimitHinge` ng Final IK sa parehong GameObject.
 
 <Badge text="Pinapayagan sa mga prop" variant="success" />
 
@@ -15,21 +15,19 @@ Sa iisang axis lamang makaiikot ang bone na may CVR IK Hinge Limit. Maaari ding 
 | Field | Uri | Default | Paglalarawan |
 |-------------------|-----------|-------------------|-------------|
 | `axis` | `Vector3` | `Vector3.forward` | Axis ng hinge sa local space. |
-| `useLimits` | `bool` | `true` | Kapag naka-on, sa pagitan lamang ng `minAngle` at `maxAngle` maaaring umikot ang hinge. Kapag naka-off, iisang axis pa rin ang sinusundan at malayang makaiikot ang bone sa axis na iyon. |
+| `useLimits` | `bool` | `true` | Nililimitahan ang hinge sa pagitan ng `minAngle` at `maxAngle`. Kapag naka-off, ang constraint sa iisang axis lamang ang nasusunod. |
 | `minAngle` | `float` | `-45` | Pinakamababang anggulo sa digri. |
 | `maxAngle` | `float` | `45` | Pinakamataas na anggulo sa digri. |
-| `displayRotation` | `float` | `0` | Sa CCK lamang ginagamit. Iniikot nito ang gizmo sa editor nang hindi binabago ang limitasyon sa pag-ikot ng bone. |
+| `displayRotation` | `float` | `0` | Para lamang sa CCK. Iniikot ang gizmo ng editor at walang epekto sa constraint. |
 
 ## Pag-andar ng component [#behaviour]
 
-Sa `Awake`, idinaragdag ng laro ang Final IK na `RotationLimitHinge` sa mismong GameObject at kinokopya rito ang `axis`, `useLimits`, `minAngle` at `maxAngle`. Puwedeng i-animate ang mga value dahil kinokopya muli ang mga ito sa bawat `LateUpdate`.
+Kapag nilo-load ang prop, nagdaragdag ang laro ng `RotationLimitHinge` ng Final IK sa parehong GameObject at kinokopya rito ang `axis`, `useLimits`, `minAngle` at `maxAngle`. Kinokopya ulit ang mga ito sa bawat frame kaya puwedeng baguhin ng animation. Sa mga avatar at world, inaalis ang component kapag nilo-load ang content.
 
-Kapag napili ang object, iginuguhit ng editor ang axis, ang cyan na hugis-pamaypay na sumasaklaw sa pinapayagang mga anggulo at ang puting linya para sa `displayRotation`.
+Gamitin ito sa mga bone ng [CVR Leg](cvr-leg). Sinusunod ng IK ng binti ang mga limitasyon sa rotation ng mga bone sa Segments nito, kaya napipigilan ng limitasyon sa joint gaya ng tuhod ang solver na ibaluktot ito sa maling direksiyon. Sa mga prop lamang nananatili ang limitasyon, kaya hindi ito magagamit ng CVR Leg sa avatar o world.
+
+Kapag napili ang object, iginuguhit ng editor ang axis, isang cyan na hugis pamaypay na sumasaklaw sa pinapayagang range at isang puting linya para sa `displayRotation`.
 
 ## Mga kaugnay na pahina [#related]
 
-Tingnan din ang [CVR IK Angle Limit](cvr-ik-angle-limit) at [CVR Leg](cvr-leg).
-
-## Pinagmulan [#source]
-
-Ang `ABI.CCK.Components.CVRIKHingeLimit` ay nasa `Assembly-CSharp.dll`.
+Tingnan ang [CVR IK Angle Limit](cvr-ik-angle-limit) at [CVR Leg](cvr-leg).

@@ -1,12 +1,12 @@
 ---
 title: "CVR Haptic Zone"
-description: "Triggergebied dat de CVR Haptic Area Chest aanstuurt wanneer het haptische borstgebied de zone binnenkomt, erin blijft of de zone verlaat."
+description: "Triggergebied met gebeurtenissen voor betreden, verblijf en verlaten die een CVR Haptic Area Chest aansturen."
 tags: [cck, components, haptics, worlds]
 source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
-sourceHash: "b269a88031cb"
+sourceHash: "92f3ac5260eb"
 ---
 
-De CVR Haptic Zone is een triggergebied in een wereld, in de vorm van een blok of een bol. De zone laat het vest van een speler trillen wanneer de [CVR Haptic Area Chest](cvr-haptic-area-chest) van die speler het triggergebied binnenkomt, erin blijft of het verlaat.
+Een CVR Haptic Zone is een blokvormige of bolvormige trigger in een wereld. Zodra de [CVR Haptic Area Chest](cvr-haptic-area-chest) van een speler het gebied betreedt, erin blijft of het verlaat, laat de zone het vest trillen.
 
 <Badge text="Toegestaan voor werelden" variant="success" />
 
@@ -15,44 +15,42 @@ De CVR Haptic Zone is een triggergebied in een wereld, in de vorm van een blok o
 ### Vorm [#shape]
 
 | Naam | Type | Standaard | Beschrijving |
-|------|------|-----------|--------------|
+|---------------|---------------|-------------|-------------|
 | `triggerForm` | `TriggerForm` | `Box` | `Box` (1) of `Sphere` (2). |
-| `center` | `Vector3` | `(0, 0, 0)` | Het middelpunt van het triggergebied in het lokale coördinatenstelsel. |
-| `bounds` | `Vector3` | `(1, 1, 1)` | De afmetingen van het blok, waarbij voor een bol alleen `bounds.x` als straal geldt. |
+| `center` | `Vector3` | `(0, 0, 0)` | Middelpunt van de trigger in het lokale coördinatenstelsel. |
+| `bounds` | `Vector3` | `(1, 1, 1)` | Afmetingen van het blok. Bij een bol is `bounds.x` de straal. |
 
 ### Gebeurtenissen [#events]
 
 | Naam | Type | Standaard | Beschrijving |
-|------|------|-----------|--------------|
-| `enableOnEnter` | `bool` | `false` | Schakelt de gebeurtenis in die optreedt als het haptische borstgebied de zone binnenkomt. |
-| `onEnterIntensity` | `float` | `0.2` | Intensiteit die alle 40 haptische punten bij binnenkomst krijgen. |
-| `enableOnStay` | `bool` | `false` | Schakelt de verblijfsgebeurtenis in, die kan optreden zolang het haptische borstgebied in de zone is. |
-| `onStayIntensity` | `float` | `0.2` | Intensiteit bij verblijf, toegepast op de haptische punten binnen de zone. |
+|--------------------|-----------------|--------------|-------------|
+| `enableOnEnter` | `bool` | `false` | Activeert de gebeurtenis bij het betreden van de zone door het borstgebied. |
+| `onEnterIntensity` | `float` | `0.2` | Waarde voor alle 40 borstpunten bij het betreden. |
+| `enableOnStay` | `bool` | `false` | Activeert de gebeurtenis zolang het borstgebied in de zone blijft. |
+| `onStayIntensity` | `float` | `0.2` | Waarde voor de borstpunten die zich in de zone bevinden. |
 | `onStayTiming` | `TriggerTiming` | `continuous` | `once` (1), `continuous` (2) of `random` (3). |
-| `onStayChance` | `float` | `0.1` | Met `random` bepaalt deze waarde de kans per simulatiestap (0 tot 1) dat de verblijfsgebeurtenis optreedt. |
-| `enableOnExit` | `bool` | `false` | Schakelt de gebeurtenis in die optreedt als het haptische borstgebied de zone verlaat. |
-| `onExitIntensity` | `float` | `0.2` | Intensiteit die alle 40 haptische punten krijgen zodra het borstgebied de zone verlaat. |
+| `onStayChance` | `float` | `0.1` | Bij `random`: kans per simulatiestap (0 tot 1) dat de verblijfsgebeurtenis wordt toegepast. |
+| `enableOnExit` | `bool` | `false` | Activeert de gebeurtenis wanneer het borstgebied de zone verlaat. |
+| `onExitIntensity` | `float` | `0.2` | Waarde voor alle 40 borstpunten bij het verlaten. |
 
 ### TriggerTiming [#triggertiming]
 
 | Waarde | Gedrag |
-|--------|--------|
-| `once` | Stelt bij binnenkomst alle punten eenmalig in op de intensiteit bij verblijf. |
-| `continuous` | Past de intensiteit bij verblijf elke simulatiestap toe zolang het haptische borstgebied in de zone blijft. |
-| `random` | Past die intensiteit alleen toe als de willekeurig gekozen waarde in die simulatiestap kleiner is dan `onStayChance`. |
+|--------------|-----------|
+| `once` | Past de intensiteit bij verblijf één keer toe op alle punten, bij het betreden door het borstgebied. |
+| `continuous` | Past de intensiteit bij verblijf elke simulatiestap toe zolang het borstgebied in de zone is. |
+| `random` | Past de intensiteit bij een simulatiestap alleen toe als een willekeurig getal kleiner is dan `onStayChance`. |
 
-De fysicasimulatie doorloopt standaard 50 stappen per seconde, waarbij de waarde van elk haptisch punt per stap met `0.05` daalt. Een zone die de intensiteit doorlopend instelt, houdt de trilling daardoor constant, terwijl de trilling van een eenmalige gebeurtenis geleidelijk uitdooft.
+Standaard voert de fysicasimulatie 50 stappen per seconde uit en neemt de waarde van elk borstpunt met `0.05` per stap af. In een continue zone houdt het vest daardoor een constante trilling aan, terwijl de trilling bij eenmalige gebeurtenissen geleidelijk wegvalt.
 
 ## Gedrag [#behaviour]
 
-Heeft het GameObject bij `Start` nog geen collider, dan maakt het spel een `BoxCollider` of `SphereCollider` aan als trigger op basis van `center` en `bounds`. Het spel bewaart de collider in `collider`, een veld dat alleen tijdens het spelen wordt gebruikt. De CVR Haptic Area Chest controleert aan de hand van die collider welke punten tijdens het verblijf in de zone liggen. Laat de zone daarom zelf de collider aanmaken.
+Als het GameObject bij het starten van de zone nog geen collider heeft, voegt het spel een `BoxCollider` of `SphereCollider` als trigger toe op basis van `center` en `bounds`. Heeft het GameObject al een collider, dan gebruikt de zone die en hebben `center`, `bounds` en `triggerForm` geen functie. Het spel maakt de bestaande collider niet automatisch tot trigger. Vink daarom Is Trigger aan, tenzij de zone ook spelers en objecten moet tegenhouden. Gebruik een box-, sphere-, capsule- of convexe meshcollider, zodat de zone tijdens het verblijf kan bepalen welke borstpunten erin liggen. Vóór build 27541677 (2026-12-20) werkten verblijfsgebeurtenissen niet met een zelf toegevoegde collider.
 
-In de editor verschijnt de zone als een gele gizmo in de vorm van een blok of bol in draadmodel.
+De zone reageert alleen op een [CVR Haptic Area Chest](cvr-haptic-area-chest), die zich op de avatar van de lokale speler bevindt. Elke speler voelt dus alleen het eigen vest. Het spel stuurt niets door naar andere spelers.
+
+In de editor toont de zone een gele gizmo in de vorm van een draadmodel van een blok of bol.
 
 ## Verwante onderwerpen [#related]
 
 Zie ook [CVR Haptic Area Chest](cvr-haptic-area-chest) en [CVR Pointer](cvr-pointer).
-
-## Bron [#source]
-
-De klasse `ABI.CCK.Components.CVRHapticZone` staat in `Assembly-CSharp.dll`.

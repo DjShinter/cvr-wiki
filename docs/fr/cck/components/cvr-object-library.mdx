@@ -1,11 +1,11 @@
 ---
 title: "CVR Object Library"
-description: "Ancien composant de catalogue d’objets que le CCK masque dans le menu Add Component et que le jeu supprime."
+description: "Ancien composant de catalogue d’objets, absent du menu Add Component et retiré par le jeu."
 source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
-sourceHash: "2eb2e66d2a07"
+sourceHash: "b92f942d8f23"
 ---
 
-L’ancien composant CVR Object Library stocke les catégories et les entrées d’un catalogue d’objets. Comme il est absent du menu Add Component et que le jeu le supprime au chargement du contenu, évitez de l’utiliser dans de nouveaux contenus.
+Le composant historique CVR Object Library contient les catégories et les entrées d’un catalogue d’objets. Il est impossible de l’ajouter depuis le menu et le jeu le retire au chargement du contenu. Évitez donc de l’utiliser dans de nouveaux contenus.
 
 <Badge text="Non autorisé" variant="caution" />
 
@@ -13,20 +13,11 @@ L’ancien composant CVR Object Library stocke les catégories et les entrées d
 
 | Nom | Type | Description |
 | --- | --- | --- |
-| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Catégories, chacune avec `id` (`string`), `name` (`string`) et `image` (`Texture2D`). |
-| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Entrées, chacune avec `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) et `guid` (`string`). |
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Catégories contenant chacune `id` (`string`), `name` (`string`) et `image` (`Texture2D`). |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Entrées contenant chacune `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) et `guid` (`string`). |
 
-Les deux listes restent modifiables dans l’Inspector du CCK, qui attribue à chaque nouvelle catégorie un identifiant de la forme `b~<guid>`. L’ajout d’entrées nécessite au moins une catégorie.
+L’Inspector du CCK permet encore de modifier les deux listes. Chaque catégorie créée reçoit un identifiant de la forme `b~<guid>` et il faut au moins une catégorie pour ajouter des entrées.
 
 ## Statut [#status]
 
-La classe est déclarée avec l’attribut `[AddComponentMenu("")]`, qui la masque dans le menu Add Component. Le CCK ne lui attribue pas le statut `Deprecated`. Comme le filtre de contenu du jeu ne prévoit aucune règle pour cette classe, le jeu supprime le composant au chargement, quel que soit le type de contenu.
-
-## Source [#source]
-
-| Type | Assembly |
-| --- | --- |
-| `ABI.CCK.Components.CVRObjectLibrary` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Scripts.Editor.CCK_CVRObjectLibraryEditor` | `Assembly-CSharp-Editor.dll` |
-| `ABI.CCK.Components.CVRObjectCatalogCategory` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Components.CVRObjectCatalogEntry` | `Assembly-CSharp.dll` |
+Le composant ne figure pas dans le menu Add Component et se rencontre donc uniquement dans d’anciens projets. Faute de règle dans la liste d’autorisation du jeu, il est retiré des avatars, des props et des mondes au chargement. Aucune donnée des deux listes ne parvient ainsi jusqu’au jeu. Le CCK ne signale toutefois pas ce composant comme obsolète.

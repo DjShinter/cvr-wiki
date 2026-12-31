@@ -1,24 +1,20 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger Helper"
-description: "Componente auxiliar obsoleto e sem campos para gatilhos das Advanced Avatar Settings, removido do cliente e mantido no CCK apenas para prefabs antigos."
+description: "Componente auxiliar obsoleto e vazio para gatilhos das Advanced Avatar Settings, removido do cliente e mantido no CCK apenas para prefabs antigos."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper (Assembly-CSharp.dll)"
-sourceHash: "41338fcb6424"
+sourceHash: "632067076384"
 ---
 
-Esse componente auxiliar obsoleto, que já foi removido do cliente, não tem campos. Configure diretamente o [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+Esse componente auxiliar está obsoleto, não tem campos e já foi removido do cliente. Configure diretamente o [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
 <Badge text="Fora da lista de permissões" variant="caution" /> <Badge text="Obsoleto" variant="caution" />
 
-## Situação do componente [#status]
+## Situação do componente
 
-O CCK marca a classe como obsoleta com `[CVRComponent(ComponentStatus.Deprecated)]` e a oculta no menu Add Component. Um comentário registra que o componente foi removido do cliente. Na classe do CCK, os membros antigos (`triggers`, `onEnter`, `onExit`, `onStay`) só aparecem em comentários, de modo que a classe não tem campos. Nos arquivos do jogo, não há classe com esse nome.
+O CCK marca o componente como obsoleto e o oculta no menu Add Component. Os antigos campos de configuração `triggers`, `onEnter`, `onExit` e `onStay` foram removidos, de modo que o componente não tem mais campos. O jogo já não reconhece o componente, que aparece como um script ausente e não tem efeito.
 
-Se o componente ainda estiver presente em um prefab antigo, remova-o e configure o gatilho diretamente.
+Se um prefab antigo ainda contiver esse componente, remova-o e configure o próprio gatilho.
 
-## Tópicos relacionados [#related]
+## Tópicos relacionados
 
 Consulte [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) e [CVR Pointer](cvr-pointer).
-
-## Código-fonte [#source]
-
-`ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper` em `Assembly-CSharp.dll`.

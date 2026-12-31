@@ -1,54 +1,54 @@
 ---
 title: "Content Creation Kit"
-description: "De Content Creation Kit (CCK) bevat Unity-hulpmiddelen om avatars, werelden en props te maken en in ChilloutVR te publiceren."
+description: "De Content Creation Kit (CCK) bevat de Unity-hulpmiddelen voor het bouwen en publiceren van avatars, werelden en props voor ChilloutVR."
 tags: [cck, overview]
-sourceHash: "901447266b5d"
+sourceHash: "10eea6b8e331"
 ---
 
-De Content Creation Kit is het Unity-pakket voor het maken van avatars, werelden en props (spawnables) en het uploaden ervan naar ChilloutVR. Dit naslagwerk behandelt CCK 4.0.3 (4.0.3-Preview.2-WASM).
+De CCK is het Unity-pakket voor het bouwen van avatars, werelden en spawnables (props) en het uploaden ervan naar ChilloutVR. Dit naslagwerk behandelt CCK 4.0.3 (4.0.3-Preview.2-WASM).
 
-Het pakket bevat de hulpmiddelen, componenten en buildprocessen om vanuit een Unity-project content te publiceren. Naast componenten voor assetinformatie, een buildpaneel en validatiecontroles biedt het pakket functies om content te taggen en een browser om die content te bekijken.
+Het pakket bevat de hulpmiddelen, componenten en buildprocessen om vanuit een Unity-project content te publiceren. Daaronder vallen componenten voor assetinformatie, een buildpaneel, validatiecontroles, functies voor contenttags en een contentbrowser.
 
 ## Naslagwerk [#reference]
 
 <CardGrid>
   <LinkCard
     title="Componentenoverzicht"
-    description="De functie, geserialiseerde gegevens en toegestane contenttypen van elke CVR-component."
+    description="Alle CVR-componenten, hun werking, welke gegevens ze serialiseren en waar het spel ze toestaat."
     href="/cck/components/"
   />
   <LinkCard
     title="Contentlimieten"
-    description="De harde limieten voor avatars, props en werelden en wat het spel doet als content die overschrijdt."
+    description="Alle harde limieten voor avatars, props en werelden, met de gevolgen van overschrijding."
     href="/cck/content-limits/"
   />
   <LinkCard
     title="Toegestane componenten"
-    description="De toegestane componenten van Unity, derden en de CCK en de toegestane Unity Event-doelen per contenttype."
+    description="Welke componenten van Unity, derden en de CCK en welke Unity Event-doelen per contenttype zijn toegestaan, en hoe te achterhalen valt wat het spel heeft verwijderd."
     href="/cck/allowed-components/"
   />
   <LinkCard
     title="Contentfilters"
-    description="Filters per speler, geblokkeerde content, vervanging van shaders en materiaalkopieën bij het laden van content."
+    description="Wat er bij het laden van content gebeurt, waaronder spelersfilters, geblokkeerde content, shadervervanging en materiaalkopieën."
     href="/cck/content-filtering/"
   />
   <LinkCard
     title="Lagen"
-    description="De gereserveerde lagen, toegestane lagen voor props en de rol van lagen bij botsingen en camera’s."
+    description="De lagen die het spel reserveert, de toegestane lagen voor props en hun werking bij botsingen en cameraweergave."
     href="/cck/layers/"
   />
   <LinkCard
     title="State behaviours"
-    description="De state behaviours voor de Animator in de CCK, met Animator Driver, BodyControl en StateMachineCallbackSender."
+    description="De Animator-state behaviours van de CCK: Animator Driver, BodyControl en StateMachineCallbackSender."
     href="/cck/state-behaviours/"
   />
   <LinkCard
-    title="Testen en prestaties"
-    description="Hulpmiddelen in het spel om content te testen en te optimaliseren, met Shader Performance Viewer, gizmo’s, MockHMD en offline props."
+    title="Hulpmiddelen voor testen en prestaties"
+    description="Hulpmiddelen in het spel voor het testen en optimaliseren van content, waaronder de Shader Performance Viewer, gizmo's, uitgebreide logregistratie, MockHMD en offline props."
     href="/cck/testing-and-performance/"
   />
 </CardGrid>
 
-<Aside type="tip" title="WASM-scripts">
-De sectie [WASM-scripts](../wasm/) behandelt scriptlogica voor werelden, props en avatars en bevat ook de API-naslag, het rechtenmodel en voorbeeldprojecten.
+<Aside type="tip" title="Scripts schrijven">
+Het onderdeel [WASM-scripts](../wasm/) behandelt scriptlogica voor werelden, props en avatars, met het API-naslagwerk, het rechtenmodel en voorbeeldprojecten.
 </Aside>

@@ -2,10 +2,10 @@
 title: "CVR Nav Controller"
 description: "Prowadzi agenta NavMeshAgent w Unity do wybranego celu lub po trasie patrolu."
 source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
-sourceHash: "ad071e3e4495"
+sourceHash: "0ac8ed2ea7cf"
 ---
 
-CVR Nav Controller w każdej klatce wskazuje komponentowi [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) cel nawigacji. W zależności od konfiguracji agent zmierza do wybranego celu albo odwiedza po kolei punkty na zapętlonej trasie patrolu.
+Komponent CVR Nav Controller w każdej klatce wyznacza cel nawigacji komponentu [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html). Agent może zmierzać do wybranego celu lub poruszać się po zamkniętej trasie, odwiedzając kolejne punkty patrolu.
 
 <Badge text="Dozwolone w propach i światach" variant="success" />
 
@@ -13,26 +13,26 @@ CVR Nav Controller w każdej klatce wskazuje komponentowi [NavMeshAgent](https:/
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
-| `navMeshAgent` | `NavMeshAgent` | | Agent, którym steruje komponent. CVR Nav Controller zaczyna działać po wskazaniu agenta w tym polu. |
-| `navTargetList` | `Transform[]` | | Lista dostępnych celów nawigacji. |
-| `navTargetIndex` | `int` | `0` | Pozycja bieżącego celu na liście `navTargetList`. |
-| `patrolPoints` | `Transform[]` | | Lista punktów patrolu w kolejności ich odwiedzania przez agenta. |
-| `patrolPointIndex` | `int` | `0` | Indeks bieżącego punktu patrolu. Podczas patrolu komponent zmienia go samoczynnie, ale można go też ustawić ręcznie. |
-| `patrolPointCheckDistance` | `float` | `0.5` | Odległość w metrach, przy której komponent uznaje punkt patrolu za osiągnięty. |
-| `patrolEnabled` | `bool` | `false` | Włącza tryb patrolu, w którym komponent pomija listę `navTargetList`. |
+| `navMeshAgent` | `NavMeshAgent` | | Agent sterowany przez komponent. Bez przypisanego agenta kontroler nie podejmuje żadnych działań. |
+| `navTargetList` | `Transform[]` | | Dostępne cele nawigacji agenta. |
+| `navTargetIndex` | `int` | `0` | Indeks bieżącego celu na liście `navTargetList`. |
+| `patrolPoints` | `Transform[]` | | Punkty kontrolne patrolu, odwiedzane po kolei. |
+| `patrolPointIndex` | `int` | `0` | Indeks bieżącego punktu patrolu. Podczas patrolu zmienia się automatycznie, ale można go też ustawić. |
+| `patrolPointCheckDistance` | `float` | `0.5` | Odległość w metrach, przy której punkt patrolu zostaje uznany za osiągnięty. |
+| `patrolEnabled` | `bool` | `false` | Włącza tryb patrolu. W tym trybie komponent pomija listę `navTargetList`. |
 
 ## Działanie [#behaviour]
 
-Po włączeniu opcji Patrol Enabled komponent w każdym wywołaniu `Update` przyjmuje za cel `patrolPoints[patrolPointIndex]`. Gdy punkt znajdzie się w odległości określonej przez `patrolPointCheckDistance` od pozycji kontrolera, indeks przechodzi do następnego punktu, a po ostatnim wraca do `0`. Umieść kontroler na obiekcie GameObject agenta, ponieważ odległość jest liczona od pozycji samego kontrolera.
+Gdy opcja Patrol Enabled jest włączona, kontroler w każdej klatce wyznacza agentowi cel `patrolPoints[patrolPointIndex]`. Kiedy odległość od transformacji samego kontrolera do tego punktu nie przekracza `patrolPointCheckDistance`, indeks przechodzi do następnego punktu, a po ostatnim wraca do `0`. Umieść komponent na obiekcie GameObject agenta, ponieważ kontroler mierzy odległość od własnej pozycji.
 
-Po wyłączeniu patrolu celem jest `navTargetList[navTargetIndex]`. Indeks celu nie zmienia się samoczynnie, więc steruj nim za pomocą animacji, komponentu [CVR Interactable](cvr-interactable) lub skryptu.
+Po wyłączeniu patrolu agent kieruje się do celu `navTargetList[navTargetIndex]`. Indeks nie zmienia się automatycznie. Można nim sterować za pomocą animacji tego pola (komponent [CVR Interactable](cvr-interactable) lub wyzwalacz może ustawić powiązany parametr komponentu Animator) albo ze skryptu Lua w buildzie skryptowym, który pozwala również zmieniać listy i `patrolEnabled`. Zdarzenia Unity pozwalają jedynie włączać i wyłączać komponent.
 
-Jeśli indeks wykracza poza zakres listy lub wskazuje pustą pozycję, komponent w danej klatce pozostawia poprzedni cel, a podczas patrolu przestaje zwiększać indeks. Wypełnij wszystkie pozycje na obu listach.
+Jeśli bieżący indeks wykracza poza koniec listy lub wskazuje pusty wpis, cel nie zmienia się w danej klatce, a w trybie patrolu indeks przestaje się zwiększać. Ujemny indeks powoduje błąd w każdej klatce. Uzupełnij wszystkie pozycje na obu listach i utrzymuj indeksy na poziomie `0` lub wyższym.
+
+CVR Nav Controller działa bez synchronizacji sieciowej. Każdy klient porusza własną kopią agenta i jej ruch nie jest synchronizowany z pozostałymi. Jeśli wszystkie kopie mają podążać tą samą trasą, zapewnij identyczne zmiany indeksu na każdym kliencie, na przykład za pomocą synchronizowanego parametru komponentu Animator.
+
+Agent potrzebuje siatki nawigacji NavMesh, którą może zapewnić wyłącznie świat. Gra usuwa z propów komponenty NavMesh Surface, NavMesh Modifier, NavMesh Modifier Volume i NavMesh Link, a skrypty propów nie mogą dodawać danych NavMesh. Dlatego CVR Nav Controller na propie działa tylko w światach, w których w miejscu umieszczenia propa znajduje się NavMesh. W pozostałych miejscach agent nie może się poruszać.
 
 ## Powiązane komponenty [#related]
 
-[CVR Movement Driver](cvr-movement-driver) i [CVR Parameter Stream](cvr-parameter-stream).
-
-## Źródło [#source]
-
-Typ `ABI.CCK.Components.CVRNavController` w bibliotece `Assembly-CSharp.dll`.
+Zob. [CVR Movement Driver](cvr-movement-driver) i [CVR Parameter Stream](cvr-parameter-stream).

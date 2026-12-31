@@ -1,77 +1,85 @@
 ---
 title: "Gravity Zone"
-description: "Nagdaragdag ng mga gravitational field na may takdang hugis. Maaaring pagsamahin o i-override ang mga field, baligtarin ang direksiyon ng gravity at iayon dito ang mga manlalaro at physics object sa loob ng volume."
+description: "Nagdaragdag ng mga gravity field na may takdang hugis na maaaring pagsamahin, i-override, baligtarin at gamitin upang baguhin ang oryentasyon ng mga manlalaro at physics object sa loob ng volume."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.GravityZone (Assembly-CSharp.dll)"
-sourceHash: "40efe98ff7e9"
+sourceHash: "51975b630f4e"
 ---
 
-Binibigyan ng Gravity Zone ng sariling gravity ang isang volume. May labing-isang hugis na mapagpipilian, at maaaring humila ang gravity sa direksiyon ng isang axis o patungo sa gitna ng volume. Kapag nag-overlap ang mga zone, maaaring manaig ang isa ayon sa priority o magsama ang mga epekto ng mga zone. Maaaring ilapat ang gravity ng bawat zone sa mga manlalaro, mga object o pareho. Maaari ring ipihit ang mga manlalaro sa loob upang tumuro ang mga paa nila sa bagong direksiyon ng gravity.
+Naglalapat ang Gravity Zone ng sariling gravity sa isang volume na may alinman sa labing-isang hugis. Maaaring nakadirekta ang hatak sa isang axis o patungo sa gitna. Kapag nag-overlap ang mga zone, maaaring manaig ang isa batay sa priority o pagsamahin ang mga hatak. Puwedeng maapektuhan ng bawat zone ang mga manlalaro, mga object o pareho, at puwedeng iikot ang mga manlalaro sa loob upang tumuro ang kanilang mga paa sa bagong direksiyon ng "baba".
 
 <Badge text="Pinapayagan sa mga prop at world" variant="success" />
 
-Kapag nasa prop ang mga Gravity Zone, maaaring alisin ng mga manlalaro ang mga ito gamit ang content filter para sa mga prop.
+Hindi magagamit ang component sa avatar dahil inaalis ito ng laro kapag nag-load ang avatar. Sa mga prop, may opsyon ang mga manlalaro na alisin ang mga Gravity Zone gamit ang content filter para sa prop.
 
-Apektado lamang ang isang physics object kung may [Physics Influencer](physics-influencer) ito at naka-enable roon ang lokal na gravity. Kapag hindi tumutugon sa zone ang isang Rigidbody, karaniwang wala ang component o naka-off ang lokal na gravity nito.
+Walang epekto ang mga Gravity Zone sa mga physics object maliban kung may [Physics Influencer](physics-influencer) ang mga ito na naka-enable ang lokal na gravity. Kadalasan, ito ang kailangang suriin kapag hindi tumutugon sa zone ang isang Rigidbody.
 
-## Mga setting ng zone [#zone-configuration]
+## Mga setting ng zone
 
 | Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
-| `zoneShape` | `ZoneShape` | `Box` | Hugis ng zone mula sa mga opsyon sa ibaba. |
-| `center` | `Vector3` | zero | Offset ng hugis sa local space. Hindi ipinapakita kapag `Custom` ang hugis. |
-| `size` | `Vector3` | `(1, 1, 1)` | Para sa box, buong sukat sa X, Y at Z. Para sa sphere, `x` ang radius. Para sa capsule o cylinder, `x` ang radius at `y` ang taas. Ipinapakita ng Inspector ang mga field na Radius at Height para sa mga hugis na iyon. |
-| `gravityDirection` | `GravityDirection` | `DirectionY` | Para lamang sa box. `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) o `TowardsCenter` (4). |
-| `customZoneShapeMesh` | `Mesh` | wala | Mesh na ginagamit para sa hugis na `Custom` lamang. |
+| `zoneShape` | `ZoneShape` | `Box` | Hugis ng zone, tingnan sa ibaba. |
+| `center` | `Vector3` | zero | Offset ng hugis sa local space. Hindi ipinapakita para sa `Custom`. |
+| `size` | `Vector3` | `(1, 1, 1)` | Sa box, buong sukat sa X, Y at Z. Sa sphere, `x` ang radius. Sa capsule at cylinder, `x` ang radius at `y` ang taas. Makikita sa Inspector ang mga field na Radius at Height para sa mga hugis na iyon. |
+| `gravityDirection` | `GravityDirection` | `DirectionY` | Para lamang sa box. Itinatakda ng Inspector sa `TowardsCenter` ang lahat ng iba pang hugis. `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) o `TowardsCenter` (4). |
+| `customZoneShapeMesh` | `Mesh` | wala | Para lamang sa `Custom`. Mesh ng zone. |
 
-### Mga hugis [#shapes]
+### Mga hugis
 
-| `ZoneShape` | Mga trigger collider na awtomatikong ginagawa |
+| `ZoneShape` | Mga awtomatikong ginagawang trigger collider |
 | --- | --- |
-| `Box` (1) | `BoxCollider` na ang buong sukat ay `size`. |
-| `Sphere` (2) | `SphereCollider` na ang radius ay `size.x`. |
-| `Capsule` (3) | `CapsuleCollider` na may radius na `size.x` at taas na `size.y` mula dulo hanggang dulo. |
-| `Cylinder` (4) | `CapsuleCollider` na may taas na `size.y + 2 * size.x`, kasama ang `BoxCollider` na nagtatabas sa mga bilugang dulo upang `size.y` ang pagitan ng dalawang patag na face. |
-| `HalfSphere` (5), `QuarterSphere` (6) | Sphere at `BoxCollider` na naglilimita sa saklaw sa itaas na kalahati o sangkapat. |
-| `HalfCapsule` (7), `QuarterCapsule` (8) | Capsule na tinatabasan ng `BoxCollider`. |
-| `HalfCylinder` (9), `QuarterCylinder` (10) | Capsule na tinatabasan ng `BoxCollider`. |
-| `Custom` (11) | `MeshCollider` na convex at nagsisilbing trigger, mula sa `customZoneShapeMesh`. |
+| `Box` (1) | `BoxCollider` na may sukat na `size`. |
+| `Sphere` (2) | `SphereCollider` na may radius na `size.x`. |
+| `Capsule` (3) | `CapsuleCollider` na may radius na `size.x` at taas na `size.y` mula sa isang dulo hanggang sa kabila. |
+| `Cylinder` (4) | `CapsuleCollider` na may taas na `size.y + 2 * size.x` at `BoxCollider` na nagtatanggal sa saklaw ng mga bilugang dulo kaya `size.y` ang distansiya sa pagitan ng dalawang patag na face. |
+| `HalfSphere` (5), `QuarterSphere` (6) | Sphere at `BoxCollider` na naglilimita sa hugis sa itaas na kalahati o sangkapat lamang. |
+| `HalfCapsule` (7), `QuarterCapsule` (8) | Capsule na nililimitahan ang hugis gamit ang `BoxCollider`. |
+| `HalfCylinder` (9), `QuarterCylinder` (10) | Capsule na nililimitahan ang hugis gamit ang `BoxCollider`. |
+| `Custom` (11) | Convex na trigger na `MeshCollider` mula sa `customZoneShapeMesh`. |
 
-Nasa awtomatikong ginagawang child na `trigger` sa layer 2 ang mga collider. Itinuturing na nasa loob ng zone ang isang object kung kasabay nitong nasasagi ang lahat ng collider ng zone. Dahil dito, nagagamit na mask ang mga box upang limitahan ang hugis sa kalahati o sangkapat lamang.
+Inilalagay ang mga collider sa awtomatikong ginagawang child na `trigger` sa layer 2 (Ignore Raycast). Itinuturing lamang na nasa loob ng zone ang object kapag nasasagi nito ang bawat collider ng zone. Sa ganitong paraan nililimitahan ng mga box na nagsisilbing mask ang hugis sa kalahati o sangkapat. Isang beses lang ginagawa ng laro ang mga collider sa pagsisimula ng zone, kaya hindi naililipat o nababago ang sukat ng zone kung babaguhin ang hugis, `center` o `size` kalaunan, halimbawa sa pamamagitan ng animation.
 
-Kung walang mesh ang `Custom`, lumalabas sa Inspector ang error na "Custom Mesh cannot be null!" Sa laro, nagsusulat ang zone ng warning sa log bago nito alisin ang sarili.
+Kung walang mesh ang `Custom`, ipinapakita ng Inspector ang error na "Custom Mesh cannot be null!". Sa laro, lumalabas ang `The Gravity Zone <name> has the zone shape set to Custom, but hasn't provided a Mesh. It will be destroyed.` sa log at inaalis ang zone. Hindi kailangang magdagdag ng sariling `MeshCollider` dahil ginagawa ng laro ang convex na trigger mula sa `customZoneShapeMesh` sa awtomatikong ginawang child na `trigger`.
 
-## Mga pangkalahatang setting [#general-configuration]
+### Direksiyon ng gravity
+
+Humihila ang `DirectionX`, `DirectionY` at `DirectionZ` patungo sa negatibong X, Y o Z axis ng zone sa local space. Ikutin ang zone para itapat ang direksiyon ng hatak. Sa default, nakaturo ito pababa ayon sa local space ng zone. Depende sa hugis ang direksiyon ng `TowardsCenter`. Sa sphere, patungo ito sa gitna, sa capsule o cylinder naman sa pinakamalapit na punto sa gitnang axis, at sa custom na mesh sa mismong posisyon ng zone. Sa box, sa anim na direksiyon sa mga axis ng local space ng zone, ang may pinakadirektang turo mula sa manlalaro o object patungo sa gitna ang sinusunod. Hindi nakabatay sa Size ang paghahati sa mga direksiyong iyon. Nasa mga diagonal ito ng local space ng zone, kaya bawat face ay magagamit bilang sahig kung magkakapareho ang tatlong value ng Size. Para sa box na pahaba, panatilihing magkakapareho ang Size sa lahat ng axis at i-scale ang GameObject. Unti-unting nagbabago ang direksiyon malapit sa mga diagonal. Panatilihin sa zero ang Center ng box na naka-set sa TowardsCenter, dahil kung may offset ay maaaring tumuro palayo sa gitna ang hatak.
+
+## Mga pangkalahatang setting
 
 | Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
-| `gravityMix` | `GravityMix` | `Override` | Sa `Override` (1), pinapalitan ng zone ang epekto ng mga zone na mas mababa ang priority. Sa `Additive` (2), idinaragdag ang gravity nito sa pinagsamang resulta ng mga zone na hindi nito ino-override. |
-| `priority` | `int` | `0` | Kapag nag-overlap ang mga override zone, nangingibabaw ang may pinakamataas na priority. Inaalis din ng isang override zone ang epekto ng mga additive zone na kapantay o mas mababa ang priority. |
-| `useStrictMode` | `bool` | `false` | Strict Collision ang label sa Inspector. Gumagamit ito ng mas maliit na hugis upang matukoy kung nasa loob ang mga manlalaro, na kapaki-pakinabang sa masisikip na dugtungan ng mga surface gaya ng quarter cylinder sa pagitan ng sahig at pader. Iwan itong naka-off sa ibang sitwasyon. |
-| `gravityType` | `GravityType` | `Absolute` | Sa `Absolute` (1), ang `strength` ang acceleration sa m/s². Sa `Relative` (2), mina-multiply ang gravity ng world sa `strength`. |
-| `strength` | `float` | `9.81` | Acceleration na nililimitahan sa -10000 hanggang 10000. Kapag negatibo ang value, bumabaligtad ang direksiyon. |
-| `gravityEffect` | mga flag ng `GravityEffect` | Objects, Players | Effected Objects ang label sa Inspector. Maaaring piliin ang `Objects` (1), `Players` (2), pareho o wala. |
-| `gravityFalloff` | `AnimationCurve` | constant na 1 | Sine-serialize ang field kahit nakatago ito sa Inspector at hindi pa ginagamit ng laro. |
-| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Mode na nagtatakda kung paano iikot ang mga manlalaro upang umayon sa direksiyon ng gravity. Tingnan ang mga opsyon sa ibaba. |
-| `playerGravityCustomAlignmentValue` | `float` | `0` | Para lamang sa mode na `Custom`. Rotation Speed (Degrees/Second) ang label sa Inspector, at nililimitahan ang value sa 0 hanggang 3600. |
+| `gravityMix` | `GravityMix` | `Override` | Pinapalitan ng `Override` (1) ang mga zone na mas mababa ang priority. Idinaragdag ng `Additive` (2) ang hatak sa resulta ng mga zone na hindi nito ino-override. |
+| `priority` | `int` | `0` | Nangingibabaw ang may mas mataas na priority kapag nag-overlap ang mga override zone. Inaalis din ng override zone ang epekto ng mga additive zone na may kapantay o mas mababang priority. |
+| `useStrictMode` | `bool` | `false` | Strict Collision ang label sa Inspector. Gumagamit ng mas maliit na hugis sa pagtukoy kung nasa loob ang mga manlalaro. Nakakatulong sa masisikip na dugtungan ng mga surface, gaya ng quarter cylinder sa pagitan ng sahig at pader. Iwan itong naka-off sa ibang sitwasyon. |
+| `gravityType` | `GravityType` | `Absolute` | Sa `Absolute` (1), ang `strength` ang acceleration sa m/s². Sa `Relative` (2), mina-multiply sa `strength` ang gravity ng world. |
+| `strength` | `float` | `9.81` | Acceleration. Binabaligtad ng mga negatibong value ang direksiyon. Nililimitahan mula -10000 hanggang 10000. |
+| `gravityEffect` | mga flag ng `GravityEffect` | Objects, Players | Effected Objects ang label sa Inspector. `Objects` (1), `Players` (2), pareho o wala. |
+| `gravityFalloff` | `AnimationCurve` | constant na 1 | Sine-serialize pero nakatago sa Inspector at hindi pa ginagamit ng laro. |
+| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Paraan ng pag-ikot ng mga manlalaro upang umayon sa gravity, tingnan sa ibaba. |
+| `playerGravityCustomAlignmentValue` | `float` | `0` | Para lamang sa mode na `Custom`. Rotation Speed (Degrees/Second) ang label sa Inspector. Nililimitahan sa 0 hanggang 3600. |
 
-Sa `Relative`, ang batayang gravity lamang ng world ang mina-multiply, kaya player gravity ang ginagamit para sa mga manlalaro at object gravity (9.81 ang default) para sa mga object. Hindi mina-multiply ang resulta ng iba pang zone.
+Sa `Relative`, sa batayang gravity ng world inilalapat ang multiplier, ibig sabihin, player gravity para sa mga manlalaro at object gravity (9.81 ang default) para sa mga object. Hindi kailanman mina-multiply ang resulta ng iba pang zone.
 
-### Mga mode ng pag-ayon ng manlalaro sa gravity [#player-alignment-modes]
+### Mga mode ng pag-ayon ng manlalaro sa gravity
 
 | Value | Epekto |
 | --- | --- |
-| `Auto` (0) | Iniikot ang manlalaro sa bilis na nakabatay sa lakas ng gravity. Maaaring baguhin ng mga manlalaro ang bilis sa mga setting upang maging mas komportable. Ito ang inirerekomendang mode. |
-| `Disabled` (1) | Hindi iniikot ang manlalaro at nananatili ang mga kontrol na parang nasa zero gravity. |
-| `Instantly` (2) | Agad na iniaayon ang manlalaro sa direksiyon ng gravity. |
-| `Custom` (3) | Iniikot ang manlalaro sa bilis na `playerGravityCustomAlignmentValue` digri kada segundo. |
+| `Auto` (0) | Iniaayon ang manlalaro sa direksiyon ng gravity sa bilis na batay sa lakas ng gravity. Mas mabagal ito kapag lumalangoy. Sa VR, puwedeng gamitin ng mga manlalaro ang sariling setting ng pag-ikot ayon sa gravity (agad, sa custom na bilis o sa magkakahiwalay na hakbang na nag-snap), para maging komportable. Inirerekomendang mode. |
+| `Disabled` (1) | Walang pag-ayon sa gravity. Hindi iniikot ang manlalaro. |
+| `Instantly` (2) | Agad na nag-snap sa direksiyon ng gravity. |
+| `Custom` (3) | Umiikot nang `playerGravityCustomAlignmentValue` digri kada segundo. Kapag `0` ang bilis, katulad ng `Disabled` ang epekto. |
 
-Sa `Auto` lamang sinusunod ang sariling setting ng manlalaro. Nagpapakita ang Inspector ng warning kapag ibang mode ang pinili, dahil maaaring magdulot ng motion sickness ang sapilitang pag-ayon ng manlalaro sa gravity.
+Tanging `Auto` ang mode na sumusunod sa sariling setting ng manlalaro. Nagpapakita ng warning ang Inspector kapag pumili ng ibang mode dahil maaaring magdulot ng motion sickness ang sapilitang pag-ikot. Kapag nag-overlap ang ilang zone, sinusunod ng manlalaro ang alignment mode ng zone na may pinakamataas na priority sa mga zone na kinalalagyan niya. Kung pareho ang priority, nangingibabaw ang override zone sa mga additive zone. Sa mga zone na magkakapareho ng uri at priority, nangingibabaw ang may pinakamalapit na gitna. Kaya kung mas mataas ang priority ng additive zone kaysa sa lahat ng override zone na kinalalagyan ng manlalaro, ang alignment mode nito ang masusunod habang idinaragdag ang hatak nito sa hatak ng override zone.
 
-## Mga gizmo sa editor [#editor-gizmos]
+## Pag-enable at pag-disable ng mga zone
 
-Nasa foldout na Editor Gizmos ang mga opsyong para lamang sa editor at sabay na nalalapat sa lahat ng zone. Ino-on o ino-off ng Draw Gizmos ang mga gizmo. Ang Gravity Visual Animation ang toggle para sa animation na nagpapakita ng daloy ng gravity, habang nakikita pa rin ang border sa alinmang setting. Itinatakda naman sa Opacity ang opacity ng mga gizmo mula 0 hanggang 1.
+Patuloy na binabasa ang lahat ng setting maliban sa hugis, kaya agad na may epekto ang animation na nagbabago sa `strength` o `priority`. Para ihinto ang epekto ng zone, i-disable ang component o ang GameObject nito, halimbawa gamit ang animation o Unity Event na tumatawag sa `GameObject.SetActive`. Agad na nawawala ang epekto ng zone sa lahat ng nasa loob at ang gravity ng mga natitirang zone o ng world ang muling nasusunod.
 
-## Mga kaugnay na pahina [#related]
+## Mga gizmo sa editor
 
-Para sa tubig at buoyancy, tingnan ang [Fluid Volume](fluid-volume), at para sa tulak na inilalapat sa iisang Rigidbody, tingnan ang [Force Applicator](force-applicator). Sa [CVR World](cvr-world) itinatakda ang batayang gravity ng world. Ang `ABI.CCK.Components.GravityZone` at `ABI_RC.Systems.Gravity.GravitySystem` ay nasa `Assembly-CSharp.dll`, at ang `ABI.CCK.Components.CCK_GravityZoneEditor` ay nasa `Assembly-CSharp-Editor.dll`.
+Nasa foldout na Editor Gizmos ang mga opsyon na para lamang sa editor at nalalapat sa lahat ng zone nang sabay-sabay. Ino-on o ino-off ng Draw Gizmos ang mga gizmo, habang ang Gravity Visual Animation naman ang nagto-toggle sa animation ng daloy ng gravity (mananatiling nakikita ang border). Itinatakda ng Opacity ang opacity ng mga gizmo mula 0 hanggang 1.
+
+## Mga kaugnay na pahina
+
+Para sa tubig at buoyancy, tingnan ang [Fluid Volume](fluid-volume). Para sa paglalapat ng tulak sa iisang Rigidbody, tingnan ang [Force Applicator](force-applicator). Itinatakda ang batayang gravity ng world sa [CVR World](cvr-world).

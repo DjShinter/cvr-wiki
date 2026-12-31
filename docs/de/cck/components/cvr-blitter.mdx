@@ -1,49 +1,45 @@
 ---
 title: "CVR Blitter"
-description: "Führt Graphics.Blit pro Frame mit einem Material aus, kann das Render-Ziel vorher leeren und im Modus mit mehreren Render-Zielen mehrere Render-Texturen zugleich beschreiben."
+description: "Führt Graphics.Blit pro Frame mit einem Material aus. Das Render-Ziel lässt sich vorher leeren und im Modus mit mehreren Render-Zielen lassen sich mehrere Render-Texturen zugleich beschreiben."
 source: "CVRBlitter (Assembly-CSharp.dll)"
-sourceHash: "e3191202d1f8"
+sourceHash: "04f68c70bb96"
 ---
 
-Ein CVR Blitter überträgt `originTexture` einmal pro Frame mit dem Material `blitMaterial`, kurz bevor die Hauptkamera rendert. Dabei lässt sich das Render-Ziel vor dem Blit leeren. Im Modus mit mehreren Render-Zielen kann die Komponente in einem Durchlauf in mehrere Render-Texturen schreiben.
+Der CVR Blitter überträgt `originTexture` mit dem Material `blitMaterial` einmal pro Frame, unmittelbar bevor die Hauptkamera rendert. Dabei lässt sich die Ausgabetextur vorher leeren oder in einem einzigen Durchlauf in mehrere Render-Texturen schreiben.
 
 <Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
-Da `CVRBlitter` von `CVRRenderComponent` erbt, lässt sich die Komponente von einem [CVR Blitter Controller](cvr-blitter-controller) oder einem [CVR Render Controller](cvr-render-controller) ausführen.
+Über einen [CVR Blitter Controller](cvr-blitter-controller) oder [CVR Render Controller](cvr-render-controller) lässt sich eine feste Ausführungsreihenfolge mit anderen Blittern festlegen. Jede geladene Kopie eines Avatars oder Props erhält eigene Instanzen des Blit-Materials und der Render-Texturen. Dadurch schreiben weder zwei Spieler mit demselben Avatar noch zwei Kopien eines Props in dieselbe Textur.
 
-## Felder [#fields]
+## Felder
 
-| Name                   | Typ              | Beschreibung |
-|------------------------|-------------------|-------------|
-| `originTexture`        | `RenderTexture`   | Erforderliche Quelltextur. |
-| `destinationTexture`   | `RenderTexture`   | Ausgabetextur im Modus mit einem Render-Ziel. |
-| `blitMaterial`         | `Material`        | Erforderliches Material für den Blit. |
-| `clearEveryFrame`      | `bool`            | Löscht den Inhalt von `destinationTexture` vor jedem Blit und setzt die Textur dabei auf transparent. Gilt im Modus mit einem Render-Ziel. |
-| `destinationTextures`  | `RenderTexture[]` | Ausgabetexturen im Modus mit mehreren Render-Zielen. In `Start` entfernt die Komponente leere Einträge. |
-| `_MultiTargetBlitMode` | `bool`            | Schaltet auf den GL-Durchlauf mit mehreren Render-Zielen um. |
+| Name | Typ | Beschreibung |
+| --- | --- | --- |
+| `originTexture` | `RenderTexture` | Quelltextur. Erforderlich. |
+| `destinationTexture` | `RenderTexture` | Ausgabetextur im Modus mit einem Render-Ziel. |
+| `blitMaterial` | `Material` | Material für den Blit. Erforderlich. |
+| `clearEveryFrame` | `bool` | Löscht vor jedem Blit den Inhalt von `destinationTexture` und setzt die Textur auf transparent (Modus mit einem Render-Ziel). |
+| `destinationTextures` | `RenderTexture[]` | Ausgabetexturen im Modus mit mehreren Render-Zielen. Beim Start der Komponente werden leere Einträge entfernt. |
+| `_MultiTargetBlitMode` | `bool` | Aktiviert den GL-Durchlauf mit mehreren Render-Zielen. |
 
-## Verhalten [#behaviour]
+## Verhalten
 
-`Execute` führt keinen Blit aus, wenn die Komponente deaktiviert ist, ihr GameObject inaktiv ist oder `originTexture` oder `blitMaterial` fehlt.
+Der Blit entfällt, solange die Komponente deaktiviert oder ihr GameObject inaktiv ist oder wenn `originTexture` oder `blitMaterial` fehlt.
 
-### Modus mit einem Render-Ziel (Standard) [#single-target-mode-default]
+### Modus mit einem Render-Ziel (Standard)
 
-Ist `destinationTexture` nicht zugewiesen, schreibt der Aufruf `Graphics.Blit(originTexture, blitMaterial)` in das aktuelle Render-Ziel. Bei einem zugewiesenen Ziel überträgt die Komponente `originTexture` nach `destinationTexture` und wendet dabei `blitMaterial` an. Sind Quelle und Ziel identisch, schreibt die Komponente das Ergebnis des Blits zunächst in eine temporäre Textur und kopiert es dann zurück.
+Ohne zugewiesene `destinationTexture` schreibt der Aufruf `Graphics.Blit(originTexture, blitMaterial)` in das aktuelle Render-Ziel. Andernfalls wird `originTexture` nach `destinationTexture` übertragen, wobei `blitMaterial` zur Anwendung kommt. Handelt es sich bei Quelle und Ziel um dieselbe Textur, schreibt der Blitter zunächst in eine temporäre Textur und kopiert anschließend das Ergebnis zurück.
 
-### Modus mit mehreren Render-Zielen [#multi-target-mode]
+### Modus mit mehreren Render-Zielen
 
-Bei aktiviertem `_MultiTargetBlitMode` bindet die Komponente gleichzeitig die Farbpuffer aller Texturen in `destinationTextures` sowie den Tiefenpuffer von `destinationTextures[0]`. Anschließend zeichnet sie mit dem ersten Durchlauf (Pass 0) von `blitMaterial` ein bildschirmfüllendes Quad. Für die Dauer dieses Durchlaufs verweist `_MainTex` des Materials auf `originTexture`. Danach erhält die Eigenschaft ihren vorherigen Wert zurück.
+Mit aktiviertem `_MultiTargetBlitMode` lassen sich mehrere Render-Texturen in einem Durchlauf füllen. In jedem Frame zeichnet das Spiel mit dem ersten Durchlauf von `blitMaterial` ein bildschirmfüllendes Quad gleichzeitig in alle Texturen aus `destinationTextures`. Dabei nutzt es den Tiefenpuffer der ersten Textur. Der Fragment-Shader muss für jede Textur eine Farbe zurückgeben. `SV_Target0` entspricht dem ersten Eintrag, `SV_Target1` dem zweiten und so weiter. `clearEveryFrame` und `destinationTexture` bleiben in diesem Modus unberücksichtigt. Ohne zugewiesene `originTexture` wird auch hier nichts gezeichnet. Die zu lesende Textur muss in `_MainTex` des Materials ausdrücklich zugewiesen werden, da das Spiel dort nicht automatisch `originTexture` einsetzt.
 
-## Ausführungsreihenfolge [#execution-order]
+## Ausführungsreihenfolge
 
-Ohne Controller läuft ein Blitter bei `Camera.onPreRender` für `Camera.main`. Ist er bei einem [CVR Blitter Controller](cvr-blitter-controller) eingetragen, ruft dieser `SetupBlitterForExternalControl()` auf. Damit endet die eigenständige Ausführung des Blitters, und der Controller führt ihn an seiner Position in der Liste aus.
+Ohne Controller läuft ein Blitter einmal pro Frame, unmittelbar bevor die Hauptkamera rendert. Sobald er in einem [CVR Blitter Controller](cvr-blitter-controller) eingetragen ist, übernimmt dieser die Ausführung in der Reihenfolge der Liste.
 
-Blockiert der Inhaltsfilter des Betrachters Kameras für den betreffenden Inhalt, entfernt das Spiel auch den CVR Blitter nach der Regel `Removable.Cameras`.
+Blockiert der Inhaltsfilter eines Spielers die Kameras eines Avatars oder Props, entfernt das Spiel für diesen Spieler die Komponente.
 
-## Verwandte Themen [#related]
+## Verwandte Themen
 
-[CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) und [CVR Global Shader Updater](cvr-global-shader-updater)
-
-## Quelle [#source]
-
-`CVRBlitter` und `ABI.CCK.Components.CVRRenderComponent` in `Assembly-CSharp.dll`.
+Siehe [CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) und [CVR Global Shader Updater](cvr-global-shader-updater).

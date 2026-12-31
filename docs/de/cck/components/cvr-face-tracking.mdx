@@ -1,100 +1,104 @@
 ---
 title: "CVR Face Tracking"
-description: "Nutzt Daten von Face-Tracking-Geräten, um im Modus Legacy oder Unified Expressions die Blendshapes für Gesicht, Augen und Mund sowie lokale Animator-Parameter zu steuern."
+description: "Steuert Blendshapes für Gesicht, Augen und Mund sowie lokale Animator-Parameter anhand von Face-Tracking-Daten im Modus Legacy oder Unified Expressions."
 tags: [cck, components, avatars, face-tracking]
 source: "ABI.CCK.Components.CVRFaceTracking (Assembly-CSharp.dll)"
-sourceHash: "7b99cf219b2f"
+sourceHash: "8fc1bbcb3982"
 ---
 
-Das CVR Face Tracking steuert anhand der erfassten Gesichtsdaten die Blendshapes eines `SkinnedMeshRenderer` am Avatar und bei Bedarf auch lokale Float-Parameter im Avatar-Animator. Zur Wahl stehen Legacy mit 37 Gesichtsausdrücken nach dem Vorbild von SRanipal und Unified Expressions. Für jeden Ausdruck, den die Komponente steuern soll, werden je ein Blendshape und ein Parameter zugeordnet.
+CVR Face Tracking überträgt die erfassten Gesichtsdaten auf die Blendshapes eines `SkinnedMeshRenderer` am Avatar und bei Bedarf auf lokale Float-Parameter des Avatar-Animators. Zur Auswahl stehen der ältere Satz nach dem Vorbild von SRanipal mit 37 Ausdrücken und Unified Expressions. Für jeden zu steuernden Ausdruck lassen sich ein Blendshape und ein Parameter auswählen.
 
 <Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
 ## Felder [#fields]
 
-| Name                 | Typ                              | Standardwert | Bezeichnung im Inspector | Beschreibung |
-|----------------------|----------------------------------|--------------|---------------------------|--------------|
-| `UseFacialTracking`  | `bool`                           | `true`       | Enable Facial Tracking | Animierbarer Hauptschalter für das Face-Tracking. Ist er ausgeschaltet, setzt die Komponente alle zugeordneten Blendshapes und Parameter auf `0` zurück. |
-| `BlendShapeStrength` | `float`                          | `100`        | Blend Shape Weight | Faktor, mit dem die erfassten Werte multipliziert werden. Der Schieberegler im Inspector reicht von 50 bis 500. |
-| `FaceMesh`           | `SkinnedMeshRenderer`            | keines       | Face Mesh | Mesh mit den Blendshapes für das Face-Tracking. Ohne dieses Mesh bleibt die gesamte Komponente einschließlich der Parametersteuerung ohne Wirkung. |
-| `expressionsMode`    | `CVRFaceTrackingExpressionsMode` | `Legacy`     | Expression Mode | Legt fest, welcher Satz von Gesichtsausdrücken verwendet wird. Beim Hinzufügen einer Komponente setzt das CCK den Modus auf `UnifiedExpressions`. Das Feld lässt sich nicht animieren. |
-| `PauseBuiltInBlinking` | `bool`                         | `true`       | Pause Built-in Blinking | Nur im Modus Unified Expressions sichtbar. Bei aktivem Eye-Tracking setzt das spielinterne Blinzeln aus, damit die Blendshapes für geschlossene Augen das Blinzeln übernehmen. Die Einstellung lässt sich animieren. |
-| `PauseBuiltInGaze`   | `bool`                           | `true`       | Pause Built-in Eye Movement | Nur im Modus Unified Expressions sichtbar. Bei aktivem Eye-Tracking setzt die spielinterne Augenbewegung aus, damit die Blendshapes für die Blickrichtung die Augen bewegen. Bewegen diese Blendshapes nur die Lider, sollte die Option deaktiviert bleiben. Die Einstellung lässt sich animieren. |
-| `version`            | `int`                            | `0`          | keine | `0` bezeichnet das alte Format, das nur `FaceBlendShapes` enthält. `1` steht für das Eintragsformat. Neu hinzugefügte Komponenten beginnen mit `1`. Das Feld lässt sich nicht animieren. |
-| `ExpressionEntries`  | `List<CVRFaceTrackingExpressionEntry>` | leer   | Liste der Ausdrücke | Liste der Ausdrücke, die die Komponente steuert, wenn `version` auf `1` steht. Das Feld lässt sich nicht animieren. |
-| `FaceBlendShapes`    | `string[]`                       | leer         | Blend Shapes (nur altes Format) | Name des Blendshapes im jeweiligen Slot. Legacy umfasst 37 Slots, Unified Expressions 88. Auch im Eintragsformat füllt das CCK die Slots nach dem Schema des alten Formats mit den Blendshape-Namen aus den Einträgen, damit Spiel-Builds, die nur das alte Format lesen, die Namen weiterhin finden. |
+| Name | Typ | Standardwert | Bezeichnung im Inspector | Beschreibung |
+|---|---|---|---|---|
+| `UseFacialTracking` | `bool` | `true` | Enable Facial Tracking | Hauptschalter. Bei deaktivierter Option werden alle zugeordneten Blendshapes und Parameter auf `0` zurückgesetzt. Animierbar. |
+| `BlendShapeStrength` | `float` | `100` | Blend Shape Weight | Faktor für die erfassten Werte. Der Schieberegler im Inspector reicht von 50 bis 500. |
+| `FaceMesh` | `SkinnedMeshRenderer` | keiner | Face Mesh | Mesh mit den Blendshapes für das Face-Tracking. Ohne diese Zuordnung bleibt die Komponente einschließlich der Parametersteuerung ohne Wirkung. |
+| `expressionsMode` | `CVRFaceTrackingExpressionsMode` | `Legacy` | Expression Mode | Satz der zu verwendenden Ausdrücke. Bei neu hinzugefügten Komponenten wird der Modus auf `UnifiedExpressions` gesetzt. Nicht animierbar. |
+| `PauseBuiltInBlinking` | `bool` | `true` | Pause Built-in Blinking | Nur im Modus Unified Expressions sichtbar. Setzt bei aktivem Eye-Tracking das spielinterne Blinzeln aus, damit die Blendshapes für geschlossene Augen diese Aufgabe übernehmen. Animierbar. |
+| `PauseBuiltInGaze` | `bool` | `true` | Pause Built-in Eye Movement | Nur im Modus Unified Expressions sichtbar. Setzt bei aktivem Eye-Tracking die spielinterne Augenbewegung aus, damit die Blendshapes für die Blickrichtung die Augen bewegen. Steuern diese Blendshapes lediglich die Augenlider, sollte die Option deaktiviert werden. Animierbar. |
+| `version` | `int` | `0` | keine | `0` steht für das alte Format, das nur `FaceBlendShapes` enthält. `1` bezeichnet das Eintragsformat. Neu hinzugefügte Komponenten beginnen mit `1`. Nicht animierbar. |
+| `ExpressionEntries` | `List<CVRFaceTrackingExpressionEntry>` | leer | Liste der Ausdrücke | Enthält die von der Komponente gesteuerten Ausdrücke, wenn `version` auf `1` steht. Nicht animierbar. |
+| `FaceBlendShapes` | `string[]` | leer | Blend Shapes (nur altes Format) | Blendshape-Name pro Slot, 37 Slots in Legacy und 88 in Unified Expressions. Im Eintragsformat befüllt das CCK die Slots weiterhin anhand der Einträge nach dem alten Schema, damit Spiel-Builds, die nur das alte Format lesen, darauf zugreifen können. |
 
-Keines der drei Felder eines `CVRFaceTrackingExpressionEntry` lässt sich animieren.
+Jeder `CVRFaceTrackingExpressionEntry` enthält drei Felder, die sich nicht animieren lassen.
 
 | Name | Typ | Beschreibung |
-|------|-----|--------------|
-| `expressionID` | `int` | Spielinterne ID, die den Ausdruck in der Liste des gewählten Modus identifiziert. |
-| `blendshapeName` | `string` | Name des Blendshapes auf `FaceMesh`, das der Ausdruck steuert. Ohne Zuordnung bleibt das Feld leer. |
-| `machineName` | `string` | Name des lokalen Float-Parameters, den der Ausdruck im Avatar-Animator setzt. Ohne Zuordnung bleibt das Feld leer. |
+|---|---|---|
+| `expressionID` | `int` | Spielinterne ID des Ausdrucks aus der Liste des aktuellen Modus. |
+| `blendshapeName` | `string` | Blendshape auf `FaceMesh`, das der Ausdruck steuert. Ohne Zuordnung bleibt das Feld leer. |
+| `machineName` | `string` | Lokaler Float-Parameter im Avatar-Animator, den der Ausdruck setzt. Ohne Zuordnung bleibt das Feld leer. |
 
-`PauseBuiltInBlinking` und `PauseBuiltInGaze` bestimmen, ob eine Komponente im Modus Unified Expressions das spielinterne Blinzeln und die spielinterne Augenbewegung aussetzt, wenn sie die Augen selbst steuert. Einzelheiten stehen im Abschnitt zum Verhalten zur Laufzeit. Vor 2026.4.0 wertete das Spiel beide Felder nicht aus.
+`PauseBuiltInBlinking` und `PauseBuiltInGaze` bestimmen, ob eine Komponente im Modus Unified Expressions, die selbst die Augen steuert, das spielinterne Blinzeln und die Augenbewegung aussetzt. Einzelheiten stehen unter [Spielinternes Blinzeln und Augenbewegung](#built-in-blinking-and-eye-movement). Vor 2026.4.0 ignorierte das Spiel beide Felder.
 
 ### CVRFaceTrackingExpressionsMode [#cvrfacetrackingexpressionsmode]
 
-| Wert                 | Beschreibung |
-|----------------------|--------------|
-| `Legacy`             | 37 Ausdrücke nach dem Vorbild von SRanipal (`Jaw_Right`, `Mouth_Smile_Left`, `Tongue_Roll`, ...), die sich auf Mund und Lippen beschränken. |
-| `UnifiedExpressions` | Namen aus Unified Expressions. Das Eintragsformat umfasst 144 Ausdrücke, davon 26 für Augen und Brauen (einschließlich der acht `EyeLook`-Richtungen sowie `EyeClosedRight` und `EyeClosedLeft`), 76 für Nase, Wangen, Kiefer, Lippen, Mund, Zunge, Rachen und Hals sowie 42 kombinierte Ausdrücke wie `EyeClosed`, `BrowDown` und `MouthSmile`. Im alten Format folgen auf 16 Slots für Blendshapes der Augen und Brauen (`EyeWideRight`, `BrowInnerUpLeft`, ...) weitere 72 für Mund, Kiefer, Wangen, Nase und Zunge, insgesamt also 88 Slots. |
+| Wert | Beschreibung |
+|---|---|
+| `Legacy` | 37 Ausdrücke nach dem Vorbild von SRanipal (`Jaw_Right`, `Mouth_Smile_Left`, `Tongue_Roll`, ...). Nur Mund und Lippen. |
+| `UnifiedExpressions` | Namen aus Unified Expressions. Das Eintragsformat umfasst alle 144 Ausdrücke, davon 26 für Augen und Brauen (einschließlich der acht `EyeLook`-Richtungen und `EyeClosedRight` / `EyeClosedLeft`), 76 für Nase, Wangen, Kiefer, Lippen, Mund, Zunge, Rachen und Hals sowie 42 kombinierte Ausdrücke wie `EyeClosed`, `BrowDown` und `MouthSmile`. Im alten Format folgen auf 16 Slots für Augen und Brauen (`EyeWideRight`, `BrowInnerUpLeft`, ...) weitere 72 für Mund, Kiefer, Wangen, Nase und Zunge, insgesamt 88 Slots. |
 
 ## Altes Format und Eintragsformat [#old-format-and-entries-format]
 
-Komponenten, die mit CCK 4.0.2 oder einer älteren Version erstellt wurden, verwenden das alte Format mit je einem Blendshape pro fest vorgegebenem Slot und ohne Parameterzuordnung. Der CCK-Inspector zeigt diese Slots weiterhin an, weist darauf hin, dass die Komponente unverändert funktioniert, und bietet die Schaltfläche Convert to new format an. Bei der Umwandlung wird aus jedem belegten Slot ein Eintrag. Dabei ordnet das CCK die Slots denselben Ausdrücken zu wie das Spiel beim Laden einer Komponente im alten Format und setzt `version` auf `1`. Mit Undo lässt sich das bisherige Layout wiederherstellen.
+Mit CCK 4.0.2 oder früher erstellte Komponenten verwenden pro fest vorgegebenem Slot ein Blendshape ohne Parameterzuordnung. Der CCK-Inspector zeigt diese Slots weiterhin an und weist darauf hin, dass die Komponente in dieser Form funktionsfähig bleibt. Über Convert to new format wird aus jedem belegten Slot ein Eintrag. Dabei verwendet das CCK dieselbe Zuordnung von Slots zu Ausdrücken wie das Spiel beim Laden des alten Formats und setzt `version` auf `1`. Über Undo lässt sich die bisherige Darstellung wiederherstellen.
 
-Alle Komponenten, die mit CCK 4.0.3-Preview.2-WASM hinzugefügt werden, verwenden von Anfang an das Eintragsformat.
+Mit CCK 4.0.3-Preview.2-WASM hinzugefügte Komponenten verwenden von Anfang an das Eintragsformat.
 
 ## Werkzeuge im Editor [#editor-helpers]
 
-Im Eintragsformat führt der Inspector alle Ausdrücke des gewählten Modus in aufklappbaren Gruppen auf, deren Name dem ersten Wort des jeweiligen Ausdrucks entspricht (`Eye`, `Brow`, `Mouth`, `Tongue`, ...). Ausdrücke mit `Nasal` sind unter `Nose` eingeordnet, `SoftPalateClose`, `ThroatSwallow` und die beiden `NeckFlex`-Ausdrücke unter `Throat & Neck`. Die kombinierten Ausdrücke aus Unified Expressions stehen unter `Blended`. In jeder Zeile bietet die Auswahlliste Blendshape die Blendshapes auf `FaceMesh` an. In der Auswahlliste Parameter stehen die lokalen Float-Parameter (Namen, die mit `#` beginnen) des Controllers im Feld `overrides` des CVR Avatar. Die Liste wird rot markiert, wenn der ausgewählte Wert im Spiel nicht funktioniert, weil das Blendshape im Mesh fehlt oder der Animator den Parameter nicht als lokalen Float-Parameter führt. Der Grund erscheint, wenn der Mauszeiger über der Liste steht. Die Anzeige lässt sich über das Suchfeld und den Schalter Mapped only filtern. Im Kopfbereich steht, wie viele Ausdrücke zugeordnet sind.
+Im Eintragsformat enthält der Inspector alle Ausdrücke des Modus in aufklappbaren Gruppen, die nach dem ersten Wort des Ausdrucks benannt sind (`Eye`, `Brow`, `Mouth`, `Tongue`, ...). Ausdrücke mit `Nasal` stehen unter `Nose`, `SoftPalateClose`, `ThroatSwallow` und die beiden `NeckFlex`-Ausdrücke unter `Throat & Neck`. Die kombinierten Unified Expressions stehen unter `Blended`. Pro Zeile bietet die Auswahlliste Blendshape die Blendshapes auf `FaceMesh` an, während Parameter die lokalen Float-Parameter (Namen mit dem Präfix `#`) des Controllers im Feld `overrides` von CVR Avatar enthält. Eine Auswahlliste wird rot markiert, wenn der gewählte Wert im Spiel nicht funktioniert, weil das Blendshape im Mesh fehlt oder der Animator den Parameter nicht als lokalen Float-Parameter führt. Beim Darüberfahren mit dem Mauszeiger erscheint die Ursache. Ein Suchfeld und die Option Mapped only filtern die Liste. Im Kopfbereich steht die Anzahl der zugeordneten Ausdrücke.
 
-Auto select Blendshapes ordnet jedem Ausdruck das passende Blendshape anhand seines Namens zu. Für den Vergleich werden die Namen in Kleinbuchstaben umgewandelt und `_`, Leerzeichen, `.`, `/` sowie `-` entfernt, sodass `Jaw_Open` und `jawOpen` zu `JawOpen` passen. Stimmt der gesamte Name überein, hat dieser Treffer Vorrang vor einem Blendshape, dessen Name nur mit dem Ausdruck endet. So wird ein Name mit Präfix wie `v2/JawOpen` akzeptiert, während `EyeWide` nicht auf `EyeWideRight` passt. Würde die automatische Auswahl eine bestehende Blendshape-Zuordnung ändern, lässt sich im Dialog festlegen, ob nur fehlende Zuordnungen ergänzt oder auch bestehende ersetzt werden. Parameterzuordnungen bleiben dabei erhalten. Clear all entfernt nach Bestätigung sämtliche Einträge.
+Auto select Blendshapes sucht zu jedem Ausdruck ein gleichnamiges Blendshape. Beim Vergleich werden die Namen in Kleinbuchstaben umgewandelt und `_`, Leerzeichen, `.`, `/` und `-` entfernt, sodass `Jaw_Open` und `jawOpen` zu `JawOpen` passen. Eine vollständige Übereinstimmung hat Vorrang vor einem Namen, der lediglich mit dem Ausdruck endet. Dadurch werden Namen mit Präfix wie `v2/JawOpen` erkannt, ohne dass `EyeWide` dem Blendshape `EyeWideRight` zugeordnet wird. Würde sich eine bestehende Blendshape-Zuordnung ändern, lässt sich im Dialog wählen, ob nur fehlende Zuordnungen ergänzt oder auch vorhandene ersetzt werden. Die Parameter bleiben dabei unverändert. Clear all entfernt nach Bestätigung alle Einträge.
 
-Beim Wechsel der Einstellung Expression Mode im Eintragsformat fragt der Inspector zunächst nach und entfernt nach der Bestätigung alle Einträge, weil dieselbe ID im anderen Modus für einen anderen Ausdruck steht. Einträge mit IDs außerhalb der Liste des gewählten Modus blendet der Inspector aus. Eine Warnung nennt ihre Anzahl und bietet die Schaltfläche Remove them an. Das Spiel begrenzt solche IDs auf den ersten oder letzten Ausdruck des Modus.
+Ein Wechsel von Expression Mode im Eintragsformat erfordert eine Bestätigung und entfernt sämtliche Einträge, weil dieselbe ID im anderen Modus einen anderen Ausdruck bezeichnet. Einträge mit IDs außerhalb der Liste des aktuellen Modus werden ausgeblendet. Eine Warnung gibt ihre Anzahl an und bietet die Schaltfläche Remove them. Das Spiel begrenzt solche IDs auf den ersten oder letzten Ausdruck des Modus.
 
-Im alten Format belegt Auto select Blendshapes jeden Slot mit dem ersten Blendshape des Meshs, dessen Name den Slotnamen enthält. Die Groß- und Kleinschreibung spielt beim Vergleich keine Rolle. Bleibt die Suche ohne Treffer, werden beim erneuten Vergleich auch Unterstriche ignoriert.
+Im alten Format belegt Auto select Blendshapes jeden Slot mit dem ersten Blendshape des Meshes, dessen Name den Slotnamen enthält. Groß- und Kleinschreibung spielen keine Rolle. Bei fehlender Übereinstimmung werden auch Unterstriche ignoriert.
 
-Über Open Blendshape Generator (Experimental) lässt sich ein Fenster mit Werkzeugen für das Face-Tracking öffnen, in dem sich einfache Tracking-Blendshapes auf einer Kopie des Meshs erzeugen lassen. Reset to original Mesh stellt das ursprüngliche Mesh wieder her. Im Modus Unified Expressions verweist der Inspector außerdem auf die zugehörige Dokumentation.
+Open Blendshape Generator (Experimental) öffnet ein Fenster mit Face-Tracking-Werkzeugen, mit denen sich einfache Blendshapes für das Tracking auf einer Kopie des Meshes erzeugen lassen. Reset to original Mesh stellt das ursprüngliche Mesh wieder her. Im Modus Unified Expressions enthält der Inspector außerdem einen Link zur zugehörigen Dokumentation.
 
 ## Validierung [#validation]
 
-Das CCK prüft beim Erstellen eines Avatar-Builds alle Face-Tracking-Komponenten am Avatar und bricht den Build bei Fehlern ab.
+Beim Erstellen eines Avatar-Builds prüft das CCK alle Face-Tracking-Komponenten am Avatar. Fehler brechen den Build ab.
 
 | Problem | Schweregrad |
-|---------|-------------|
-| Die Face-Tracking-Komponenten am Avatar verwenden unterschiedliche Einstellungen für Expression Mode, obwohl das Spiel nur einen Satz Gesichtsdaten pro Avatar sendet. | Fehler |
-| Das Feld Face Mesh einer Komponente ist unbelegt. | Fehler |
-| Ein Eintrag steuert einen Parameter, dessen Name nicht mit `#` beginnt. Da Face-Tracking keine Daten über die Advanced Avatar Settings (AAS) synchronisiert, lassen sich nur lokale Parameter steuern. | Fehler |
-| Der lokale Parameter, den ein Eintrag steuert, fehlt im Avatar-Animator oder hat einen anderen Typ als Float. | Fehler |
-| Ein von der Komponente verwendetes Blendshape fehlt auf dem unter Face Mesh zugewiesenen Mesh. | Fehler |
-| Ein Animationsclip im Avatar-Animator animiert ein Blendshape, das auch das Face-Tracking steuert. Für dieses Blendshape hat der Clip Vorrang, was beabsichtigt sein kann. Das Prüfergebnis führt die betroffenen Clips auf, die sich jeweils aufklappen lassen, um die darin animierten Blendshapes anzuzeigen. | Info |
-| Im Avatar-Animator gibt es synchronisierte Parameter, deren Namen mit `v2/` beginnen oder `/v2/` enthalten. Deshalb verwendet VRCFaceTracking für diesen Avatar den älteren Parametermodus. Die Prüfung lässt Parameter außer Acht, die durch eine Animationskurve gesteuert werden, und listet die übrigen betroffenen Parameter im Ergebnis auf. | Warnung |
+|---|---|
+| Die Face-Tracking-Komponenten am Avatar verwenden unterschiedliche Einstellungen für Expression Mode. Das Spiel sendet einen Satz Gesichtsdaten für den gesamten Avatar. | Fehler |
+| Einer Komponente ist kein Face Mesh zugewiesen. | Fehler |
+| Ein Eintrag steuert einen Parameter, dessen Name nicht mit `#` beginnt. Face-Tracking synchronisiert keine Daten über die Advanced Avatar Settings, weshalb sich nur lokale Parameter steuern lassen. | Fehler |
+| Ein Eintrag steuert einen lokalen Parameter, der im Avatar-Animator fehlt oder kein Float ist. | Fehler |
+| Eine Komponente verwendet ein Blendshape, das auf dem unter Face Mesh zugewiesenen Mesh fehlt. | Fehler |
+| Ein vom Face-Tracking gesteuertes Blendshape wird auch durch einen Clip im Avatar-Animator animiert. Das Prüfergebnis listet die Clips auf, die sich einzeln aufklappen lassen, um die darin animierten Blendshapes anzuzeigen. Die Meldung besagt, dass die Animation das Face-Tracking überschreibt. Im aktuellen Spiel-Build hat jedoch das Face-Tracking Vorrang, solange die Komponente aktiviert ist (siehe [Verhalten zur Laufzeit](#runtime-behaviour)). | Info |
+| Im Avatar-Animator gibt es synchronisierte Parameter, deren Namen mit `v2/` beginnen oder `/v2/` enthalten. VRCFaceTracking verwendet deshalb für diesen Avatar den älteren Parametermodus. Durch Animationskurven gesteuerte Parameter bleiben bei der Prüfung unberücksichtigt. Das Ergebnis listet die betroffenen Parameter auf. | Warnung |
 
 ## Verhalten zur Laufzeit [#runtime-behaviour]
 
-Der aktuelle Spiel-Build liest `version` und `ExpressionEntries`. Beim Laden einer Komponente im alten Format (`version` 0) wandelt das Spiel bei `Awake` die `FaceBlendShapes` einmalig in Einträge um und überträgt dabei die Slot-Indizes aus Legacy und Unified Expressions auf seine eigenen Ausdrucks-IDs. Liegt die Komponente bereits im Eintragsformat vor, verwendet das Spiel sie unverändert.
+Der aktuelle Spiel-Build verwendet `version` und `ExpressionEntries`. Beim Laden einer Komponente im alten Format (`version` 0) wandelt das Spiel die Slots einmalig in Einträge um und verwendet dazu dieselbe Zuordnung zu Ausdrücken wie die Schaltfläche Convert to new format im CCK. Komponenten im Eintragsformat übernimmt das Spiel unverändert.
 
-Bei `Start` verwirft das Spiel überzählige Einträge, da Legacy auf 37 Ausdrücke und Unified Expressions auf 144 Ausdrücke begrenzt ist. Es begrenzt jede `expressionID` auf den jeweiligen Bereich und ermittelt den Index des Blendshapes auf `FaceMesh`. Auch wenn das Spiel ein Blendshape nicht findet, steuert der betreffende Eintrag weiterhin den zugeordneten Parameter.
+Beim Start der Komponente verwirft das Spiel leere und überzählige Einträge, die über die 37 Ausdrücke in Legacy oder 144 Ausdrücke in Unified Expressions hinausgehen. Es begrenzt jede `expressionID` auf diesen Bereich und sucht die einzelnen Blendshapes auf `FaceMesh`. Einträge mit unbekanntem oder fehlendem Blendshape-Namen steuern weiterhin ihren Parameter. Das gilt auch für alle Einträge, wenn am zugewiesenen `FaceMesh` kein Mesh hinterlegt ist. Fehlt die Zuordnung von `FaceMesh` vollständig, meldet die Komponente keinen Fehler, steuert aber weder Blendshapes noch Parameter.
 
-Beim lokalen Spieler werden die Ausdrücke für den Mund in beiden Modi aktualisiert, die für die Augen nur im Modus Unified Expressions. Das Spiel multipliziert die erfasste Gewichtung mit `BlendShapeStrength`, sodass eine Gewichtung von 1 bei der Standardstärke von 100 das Blendshape auf 100 setzt. Die Werte anderer Spieler empfängt das Spiel über das Netzwerk und verarbeitet sie auf dieselbe Weise.
+Am lokalen Avatar werden die Ausdrücke für den Mund in beiden Modi aktualisiert, die für die Augen nur in Unified Expressions. Die Gewichtung aus dem Tracking wird mit `BlendShapeStrength` multipliziert, sodass bei der Standardstärke von 100 eine Gewichtung von 1 das Blendshape auf 100 setzt. Andere Spieler sehen die Ausdrücke über das Netzwerk, da ihre Kopien des Avatars die empfangenen Werte auf dieselbe Weise anwenden.
 
-Eine aktive Komponente im Modus Unified Expressions kann das spielinterne Blinzeln oder die spielinterne Augenbewegung aussetzen. Voraussetzung ist, dass ein Eintrag einen Ausdruck für geschlossene Augen (`EyeClosedRight`, `EyeClosedLeft` oder den kombinierten Ausdruck `EyeClosed`) oder für die Blickrichtung (die acht `EyeLook`-Richtungen) einem Blendshape auf `FaceMesh` oder einem gültigen Parameter zuordnet. Das jeweilige Verhalten setzt aus, solange erfasste Augendaten den Avatar steuern. Das gilt sowohl lokal als auch für Kopien des Avatars auf anderen Clients. Mit `PauseBuiltInBlinking` oder `PauseBuiltInGaze` auf `false` bleibt das jeweilige spielinterne Verhalten aktiv. Da den 88 Slots des alten Formats bei der Umwandlung keine Ausdrucks-IDs aus diesen beiden Gruppen zugewiesen werden, greift die Pause nur bei Komponenten im Eintragsformat mit einer Zuordnung für einen dieser Ausdrücke.
+Das Face-Tracking wird in jedem Frame nach den Avatar-Animatoren angewendet. Eine aktivierte Komponente setzt ihre zugeordneten Blendshapes in jedem Frame auf die erfassten Werte oder auf `0`, wenn keine Tracking-Daten verfügbar sind oder `UseFacialTracking` ausgeschaltet ist. Ein Animationsclip, der eines dieser Blendshapes animiert, bleibt daher ohne sichtbare Wirkung, solange die Komponente aktiviert ist. Damit eine Animation wieder die Kontrolle über ein Blendshape erhält, muss die Komponente selbst deaktiviert werden, beispielsweise durch dieselbe Animation. Das Ausschalten von `UseFacialTracking` allein reicht dafür nicht aus. Vor Build 27541677 (2026-12-20) wurde das Face-Tracking vor den Animator-Updates angewendet, sodass animierte Blendshapes Vorrang hatten.
 
-Die Komponente fordert die Pause in jedem Frame an, in dem sie erfasste Augendaten anwendet. Lokal geschieht dies beim Aktualisieren der Augen, sofern Daten aus dem Eye-Tracking vorliegen. Auf anderen Clients fordert die Komponente die Pause an, solange das letzte Bewegungspaket des Spielers verfügbare Face-Tracking-Daten meldet. Da der Augencontroller die Anforderung nach jeder Ausführung verwirft, endet die Pause im ersten Frame, in dem keine Komponente sie erneut anfordert. Das geschieht etwa, wenn die Komponente deaktiviert oder das Face-Tracking ausgeschaltet wird, wenn lokal keine Augendaten mehr vorliegen oder wenn ein Bewegungspaket eines anderen Spielers meldet, dass keine Face-Tracking-Daten mehr verfügbar sind. Die Kopie des Avatars auf einem anderen Client behält den zuletzt gemeldeten Zustand bei, bis ein neues Paket eintrifft.
+### Spielinternes Blinzeln und Augenbewegung [#built-in-blinking-and-eye-movement]
 
-Das Spiel bezieht bei der Entscheidung über den Versand von Face-Tracking-Daten die Augen- und Mundaktualisierungen aller aktiven Face-Tracking-Komponenten am Avatar ein. Verwendet die erste Komponente Legacy und eine nachfolgende Unified Expressions, können auch die Augenaktualisierungen der nachfolgenden Komponente den Versand auslösen. Welchen Datensatz das Spiel sendet, bestimmt der Modus der ersten Komponente.
+Eine aktive Komponente im Modus Unified Expressions setzt das spielinterne Blinzeln oder die Augenbewegung aus, wenn ihre Einträge einen Ausdruck für geschlossene Augen (`EyeClosedRight`, `EyeClosedLeft` oder den kombinierten Ausdruck `EyeClosed`) oder für die Blickrichtung (die acht `EyeLook`-Richtungen) einem Blendshape auf `FaceMesh` oder einem gültigen Parameter zuordnen. Das jeweilige Verhalten setzt aus, solange erfasste Augendaten den Avatar steuern. Dies gilt für den lokalen Client und die Kopien des Avatars auf den Clients anderer Spieler. Mit `PauseBuiltInBlinking` oder `PauseBuiltInGaze` auf `false` bleibt das jeweilige spielinterne Verhalten aktiv. Da die 88 Slots des alten Formats bei der Umwandlung keine Ausdrucks-IDs aus diesen Gruppen erhalten, setzen Komponenten im alten Format dieses Verhalten nie aus. Komponenten im Eintragsformat mit einer entsprechenden Zuordnung können es dagegen aussetzen.
 
-Ist der im Eintrag benannte Animator-Parameter am Avatar vorhanden und wird er nicht synchronisiert, setzt das Spiel ihn ebenfalls auf die erfasste Gewichtung, multipliziert mit `BlendShapeStrength` und `0.01`. Bei der Standardstärke entspricht der Parameterwert der erfassten Gewichtung von 0 bis 1. Eine höhere Stärke kann den Parameterwert im selben Verhältnis wie den Blendshape-Wert über 1 anheben. Wird die Komponente deaktiviert oder `UseFacialTracking` ausgeschaltet, setzt das Spiel alle zugeordneten Blendshapes und Parameter auf `0` zurück.
+Die Unterbrechung dauert nur so lange an, wie die Komponente tatsächlich Augendaten bereitstellt. Sie endet im nächsten Frame, sobald die Komponente deaktiviert, das Face-Tracking ausgeschaltet oder die Erfassung der Augendaten unterbrochen wird. Auf den Clients anderer Spieler richtet sich dies nach dem Face-Tracking-Status aus den Bewegungspaketen. Die dortige Kopie des Avatars behält den zuletzt gemeldeten Zustand bis zur nächsten Aktualisierung bei.
 
-Die Bedeutung der einzelnen Blendshapes ist im [VIVE Eye and Facial Tracking SDK](https://developer.vive.com/resources/vive-sense/sdk/vive-eye-and-facial-tracking-sdk/) und in der Referenz zu Unified Expressions beschrieben.
+### Übertragung und Parameter [#sending-and-parameters]
+
+Alle Face-Tracking-Komponenten an einem Avatar müssen dieselbe Einstellung für Expression Mode verwenden. Das Spiel sendet einen Satz Gesichtsdaten für den gesamten Avatar, wobei der Modus der ersten Komponente bestimmt, welcher Satz verwendet wird. Die Build-Prüfung des CCK meldet unterschiedliche Modi als Fehler.
+
+Wenn der in einem Eintrag angegebene Animator-Parameter am Avatar vorhanden ist und nicht synchronisiert wird, setzt ihn das Spiel auf die erfasste Gewichtung multipliziert mit `BlendShapeStrength` und `0.01`. Bei der Standardstärke entspricht der Parameterwert der erfassten Gewichtung von 0 bis 1. Bei höherer Stärke kann der Parameterwert im selben Verhältnis wie der Blendshape-Wert über 1 steigen. Wird die Komponente deaktiviert oder `UseFacialTracking` ausgeschaltet, setzt das Spiel die zugeordneten Blendshapes und Parameter auf `0` zurück.
+
+Zum Test lässt sich der Avatar bei aktivem Face-Tracking-Gerät oder über OSC-Face-Tracking (siehe [OSC-Face-Tracking](/avatars/osc-face-tracking/)) vor einem Spiegel überprüfen. Ein zweiter Spieler kann bestätigen, ob die Ausdrücke bei ihm ankommen.
+
+Die Bedeutung der einzelnen Gesichtsausdrücke ist im [VIVE Eye and Facial Tracking SDK](https://developer.vive.com/resources/vive-sense/sdk/vive-eye-and-facial-tracking-sdk/) und in der Referenz zu Unified Expressions beschrieben.
 
 ## Verwandte Themen [#related]
 
-[CVR Avatar](cvr-avatar), [CVR Parameter Stream](cvr-parameter-stream) und [OSC-Face-Tracking](/avatars/osc-face-tracking/)
-
-## Quelle [#source]
-
-`ABI.CCK.Components.CVRFaceTracking` und `ABI.CCK.Components.CVRFaceTrackingExpressions` sind in `Assembly-CSharp.dll` definiert. Die Inspector-Klasse `ABI.CCK.Components.CCK_CVRFaceTrackingEditor` und der Validierungsschritt `CVR.CCKEditor.Validations.Steps.FaceTrackingStep` liegen in `Assembly-CSharp-Editor.dll`.
+Siehe [CVR Avatar](cvr-avatar), [CVR Parameter Stream](cvr-parameter-stream) und [OSC-Face-Tracking](/avatars/osc-face-tracking/).

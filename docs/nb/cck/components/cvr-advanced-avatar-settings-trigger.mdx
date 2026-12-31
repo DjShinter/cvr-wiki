@@ -1,70 +1,70 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger"
-description: "Triggervolum på den lokale avataren som endrer parametere i Advanced Avatar Settings når en CVR Pointer kommer inn i volumet, blir værende eller går ut."
+description: "Triggervolum på den lokale avataren som endrer avanserte avatarinnstillinger når en CVR Pointer kommer inn i volumet, blir værende eller går ut."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "989365eca0ba"
+sourceHash: "6002fd0e5afc"
 ---
 
-Legg komponenten på avataren når du vil at en [CVR Pointer](cvr-pointer) skal endre en parameter i Advanced Avatar Settings ved kontakt med et område. Du kan konfigurere én enkel overstyring eller gi utløseren egne oppgavelister for når pekeren kommer inn i området, forlater det eller blir værende.
+Legg til denne komponenten på avataren hvis du vil at en [CVR Pointer](cvr-pointer) som berører et område, skal endre en parameter i de avanserte avatarinnstillingene. Komponenten kan gjøre en enkel overstyring eller kjøre separate oppgavelister ved innpassering, utpassering og mens pekeren er inne i området.
 
 <Badge text="Tillatt på den lokale avataren" variant="success" />
 
-Komponenten står som «CVR Advanced Avatar Trigger» i Add Component, og hvert GameObject kan ha høyst én slik komponent (`[DisallowMultipleComponent]`).
+I Add Component-menyen heter komponenten "CVR Advanced Avatar Trigger". Hvert GameObject kan bare ha én slik komponent.
 
-## Virkemåte i spillet [#how-the-game-runs-it]
+Utløseren kjører bare på din egen klient, på avataren du bruker. Andre spilleres kopier av avataren din har den ikke. Endringer fra utløseren behandles på samme måte som endringer fra Advanced Avatar Settings-menyen. Menyen oppdateres, og andre spillere ser resultatet gjennom vanlig parametersynkronisering. Bruk [CVR Spawnable Trigger](cvr-spawnable-trigger) eller [CVR Interactable](cvr-interactable) på propper og i verdener.
 
-Spillets klasse arver fra `CVRTrigger` og kaller i `Start` metoden `TriggerToContact.Create`, som deaktiverer utløseren og legger til en `ContactReceiver` på samme GameObject. Mottakeren virker bare lokalt og har en cyanfarget gizmo.
+## Registrering av pekere
 
-Har GameObject-et en collider, kopierer mottakeren formen til den første. Den beholder formen til Box, Sphere og Capsule Colliders og bruker en kapsel rundt yttergrensene for andre collidere. Spillet deaktiverer deretter collideren med mindre en annen komponent ser ut til å bruke den. Uten en collider får mottakeren en boksform som bestemmes av `areaOffset` og `areaSize`. I begge tilfeller følger området beinet eller GameObject-et det ligger under i hierarkiet.
+Utløseren bruker ikke fysikksystemet i Unity. Hvis GameObject-et har en collider, kopierer utløserområdet formen til den første collideren. Box Collider, Sphere Collider og Capsule Collider beholder formen sin, mens andre colliderformer blir til en kapsel rundt avgrensningsboksen. Spillet deaktiverer deretter collideren, med mindre CVR Pickup Object, CVR Interactable, Physics Influencer eller CVR Movement Parent på samme GameObject trenger den. Uten en collider får området form som en boks med `areaOffset` og `areaSize`. I begge tilfeller følger området beinet eller GameObject-et som det er underordnet.
 
-Verdiene fra `isLocalInteractable` og `isNetworkInteractable` går til henholdsvis `allowSelf` og `allowOthers` på mottakeren. I avansert modus bruker mottakeren `allowedPointer` som filter hvis listen har oppføringer, ellers `allowedTypes`. Den bruker bare de første 16 oppføringene og skiller ikke mellom store og små bokstaver. I enkel modus har mottakeren ikke noe filter, så alle pekere aktiverer utløseren, også de spillet legger til på hver avatar. Det gjelder også dine egne hender og fingre mens `isLocalInteractable` er på. Se [CVR Pointer](/cck/components/cvr-pointer) for disse pekerne, grensen på 256 pekere og utløsere på din egen avatar og oppsettene som sluttet å virke da dette systemet erstattet Unity-collidere i 2026r181.
+`isLocalInteractable` lar pekere på din egen avatar aktivere utløseren, inkludert hånd- og fingerpekerne som spillet legger til på alle avatarer. Med `isNetworkInteractable` kan pekere fra andre spilleres avatarer, propper og verdenen også aktivere den.
 
-## Felt [#fields]
+I avansert modus filtrerer Allowed Pointers etter bestemte pekere hvis listen har oppføringer. Ellers filtrerer Allowed Types etter pekerens `type`, uten å skille mellom store og små bokstaver. Bare de første 16 oppføringene i hver liste teller. I enkel modus finnes det ikke noe filter, så alle pekere kan aktivere utløseren, inkludert de spillet legger til på alle avatarer. Se [CVR Pointer](/cck/components/cvr-pointer) for mer om disse pekerne, grensen på 256 pekere og utløsere på avataren og hvilke oppsett som sluttet å fungere da dette systemet erstattet Unitys collidere i 2026r181.
+
+## Felt
 
 | Navn | Type | Standardverdi | Beskrivelse |
-| --- | --- | --- | --- |
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Boksens størrelse hvis GameObject-et mangler en collider. |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | Boksens forskyvning i forhold til GameObject-et. |
-| `settingName` | `string` | | Navnet på parameteren som utløseren endrer i enkel modus. |
-| `settingValue` | `float` | `0` | Verdien utløseren skriver til parameteren i enkel modus. |
-| `useAdvancedTrigger` | `bool` | `false` | Når feltet er av, kjører utløseren én oppgave ved innpassering, som setter parameteren angitt i `settingName` til `settingValue`. Når feltet er på, kjører utløseren oppgavelistene nedenfor. |
-| `isLocalInteractable` | `bool` | `true` | Lar den lokale spillerens pekere aktivere utløseren. |
-| `isNetworkInteractable` | `bool` | `true` | Lar andre spilleres pekere aktivere utløseren. |
-| `allowParticleInteraction` | `bool` | `false` | Lar partikkelsystemer med en `CVRPointer` aktivere utløseren. |
-| `allowedPointer` | `List<CVRPointer>` | tom | Listen over bestemte pekere som kan aktivere utløseren. |
-| `allowedTypes` | `string[]` | tom | Tekstverdiene komponenten godtar for `CVRPointer.type`. |
-| `enterTasks` / `exitTasks` | oppgaveliste | tom | I avansert modus kjører utløseren den tilsvarende listen når en peker kommer inn i eller forlater området. |
-| `stayTasks` | oppgaveliste for opphold | tom | I avansert modus kjører utløseren listen for hvert bilde så lenge en peker er inne i området. |
-| `sampleDirection` | `SampleDirection` | `XPositive` | Angir hvilken akse `SetFromPosition` måler posisjonen langs. Velg mellom `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` og `ZNegative`. |
+|------|------|---------|-------------|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Boksens størrelse hvis det ikke finnes en collider. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Boksens forskyvning fra GameObject-et. |
+| `settingName` | `string` | | Parameteren som endres i enkel modus. |
+| `settingValue` | `float` | `0` | Verdien som settes i enkel modus. |
+| `useAdvancedTrigger` | `bool` | `false` | Av: En peker som kommer inn, setter `settingName` til `settingValue`. På: Oppgavelistene nedenfor kjøres. |
+| `isLocalInteractable` | `bool` | `true` | Pekere på din egen avatar kan aktivere utløseren. |
+| `isNetworkInteractable` | `bool` | `true` | Pekere på andre avatarer, propper og i verdenen kan aktivere utløseren. |
+| `allowParticleInteraction` | `bool` | `false` | Partikkelsystemer med en `CVRPointer` kan aktivere utløseren med partiklene sine. |
+| `allowedPointer` | `List<CVRPointer>` | tom | Bestemte pekere som kan aktivere utløseren (avansert modus). |
+| `allowedTypes` | `string[]` | tom | Tillatte strenger for `CVRPointer.type` (avansert modus). |
+| `enterTasks` / `exitTasks` | oppgaveliste | tom | Kjøres når en peker kommer inn eller går ut (avansert modus). |
+| `stayTasks` | liste over oppholdsoppgaver | tom | Kjøres for hvert bilde mens en peker er inne (avansert modus). |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Aksen som `SetFromPosition` måler langs: `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
 
-Spillets `CVRTrigger` og oppgaveklasser har også feltet `settingIndex`. Spillet finner indeksen under kjøring, og CCK utelater feltet ved serialisering.
+I enkel modus skjer det ingenting når pekeren går ut, så parameteren beholder `settingValue` til noe annet endrer den. Hvis parameteren bare skal være på mens området berøres, slå på `useAdvancedTrigger` og legg til en oppgave ved innpassering (`Override`, verdi 1) og en ved utpassering (`Override`, verdi 0) for samme parameter.
 
-## Oppgaver ved inn- og utpassering [#enter-and-exit-tasks]
-
-| Felt | Standardverdi | Beskrivelse |
-| --- | --- | --- |
-| `settingName` | | Navnet på målparameteren. |
-| `settingValue` | `0` | Verdien for operasjonen i `updateMethod`. |
-| `delay` | `0` | Ventetid i sekunder før utløseren kjører oppgaven. |
-| `holdTime` | `0` | Tiden i sekunder pekeren må oppholde seg i området før utløseren kjører oppgaven. |
-| `updateMethod` | `Override` | `Override` (1) skriver den angitte verdien til parameteren. `Add` (2) og `Subtract` (3) øker eller senker verdien med `settingValue`. `Toggle` (4) skriver `settingValue` hvis parameteren er `0`, og setter den ellers til `0`. `SetFromPointer` (5) henter verdien fra pekeren. |
-
-## Oppgaver under opphold i området [#stay-tasks]
+## Oppgaver ved inn- og utpassering
 
 | Felt | Standardverdi | Beskrivelse |
-| --- | --- | --- |
-| `settingName` | | Navnet på målparameteren. |
-| `minValue` / `maxValue` | `0` / `1` | Nedre og øvre grense for verdien `SetFromPosition` gir. |
-| `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) regner om pekerens posisjon langs `sampleDirection` til en verdi i intervallet fra `minValue` til `maxValue`. `Add` (2) og `Subtract` (3) øker eller senker verdien med `minValue` per sekund. `SetFromDistance` (4) bruker avstanden mellom pekeren og mottakeren, mens `SetFromPointer` (5) henter verdien fra pekeren. |
+|-------|---------|-------------|
+| `settingName` | | Målparameter. |
+| `settingValue` | `0` | Verdien som `updateMethod` bruker. |
+| `delay` | `0` | Ventetid i sekunder før oppgaven kjøres. |
+| `holdTime` | `0` | Antall sekunder pekeren må være inne før oppgaven kjøres. |
+| `updateMethod` | `Override` | `Override` (1) setter verdien. `Add` (2) og `Subtract` (3) øker eller reduserer den med `settingValue`. `Toggle` (4) setter `settingValue` hvis parameteren er `0`, ellers setter den `0`. `SetFromPointer` (5) bruker pekerens `value`. |
+
+Hvis pekeren går ut før holdetiden er over, avbrytes oppgaven ved innpassering. Når holdetiden er over, kjøres oppgaven etter forsinkelsen selv om pekeren har gått ut. Hvis en peker kommer inn mens en oppgave fortsatt venter, starter nedtellingen på nytt uten at en ny kjøring legges i kø.
+
+## Oppholdsoppgaver
+
+| Felt | Standardverdi | Beskrivelse |
+|-------|---------|-------------|
+| `settingName` | | Målparameter. |
+| `minValue` / `maxValue` | `0` / `1` | Verdiområde for `SetFromPosition`. |
+| `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) regner om pekerens posisjon langs `sampleDirection`, fra den ene siden av området til den andre, til området `minValue`..`maxValue`. `Add` (2) og `Subtract` (3) øker eller reduserer verdien med `minValue` per sekund. `SetFromDistance` (4) skriver hvor nær områdets sentrum pekeren er, fra `0` ved kanten til `1` i sentrum, uavhengig av `minValue` og `maxValue`. `SetFromPointer` (5) bruker pekerens `value`. |
 
 :::note
-For `Add` og `Subtract` mens pekeren er inne, skalerer spillet bare `minValue` med `Time.deltaTime` og lar `maxValue` stå utenfor beregningen. Oppgi derfor endringen per sekund i `minValue`.
+For oppholdsoppgavene `Add` og `Subtract` kommer endringen per sekund fra `minValue`, ikke `maxValue`.
 :::
 
-## Relaterte komponenter [#related]
+## Relaterte komponenter
 
-Se også [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) og [CVR Spawnable Trigger](cvr-spawnable-trigger).
-
-## Kilde [#source]
-
-Typene `ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay` og `NAK.Contacts.TriggerToContact` ligger alle i `Assembly-CSharp.dll`.
+Se [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) og [CVR Spawnable Trigger](cvr-spawnable-trigger).

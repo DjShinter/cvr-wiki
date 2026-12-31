@@ -1,240 +1,263 @@
 ---
-title: CVR 宿主函数
-description: CVR WASM 模块的导入项参考，涵盖 Player、Avatar、AvatarPoint、LocalPlayer、Networking、Portal、Prop、WasmUtils、World、WorldSettings、WorldPermissions 和 FileStorage，并列明各导入项适用的链接器及访问检查。
+title: CVR API
+description: 按类型介绍 ChilloutVR 脚本 API（Player、LocalPlayer、Avatar、AvatarPoint、Prop、Portal、Networking、WasmUtils、World、WorldSettings、WorldPermissions、FileStorage），列出各成员的签名、结果、适用范围和可操作的对象。
 tags: [wasm, api, cvr]
-source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
-sourceHash: "95a35387bbbf"
+source: "CVR.Player (Assembly-CSharp.dll)"
+sourceHash: "f9095a3cefdb"
 ---
 
-脚本访问玩家、道具、网络通信和文件存储等 CVR 专用接口时，都通过 `CVR` 导入模块调用宿主。该模块包含 226 个手写的宿主函数，`Player_fn_GetUserId_1` 就是其中之一。World、WorldSettings、WorldPermissions 和 FileStorage 仅为世界脚本提供绑定，其余接口则为世界、道具和 avatar 脚本提供绑定。大多数读取方法不调用 `CheckAccess`，修改方法则会检查所有者及作用域。
+脚本可以通过这些 ChilloutVR 类型查找玩家、道具、avatar 和传送门，移动本地玩家、发送网络消息以及保存文件。下表列出各成员的 C# 签名、返回值或作用、适用的内容类型和调用时需要注意的细节。
 
-本页各表以 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86）和游戏的 public-scripting 2026-12-08 版本（构建 ID 27217775，即支持脚本的 2026.4.0 稳定版）为准。CCK 模块按原名导入游戏中的全部 226 个函数，同时额外声明了 12 个游戏未定义的 `CVRClone_*` 导入项，所以引用 `CVR.CVRClone` 的代码虽然能通过编译，但在任何类型的脚本中都只能调用占位实现。详见[未开放的 API](not-exposed.md#in-the-module-but-not-callable)。
+本页各表以 CCK 4.0.3-Preview.2-WASM（CCK WASM 模块 0.0.86）搭配游戏的 public-scripting 2026-12-31 版本（构建 ID 27800895）为准。
 
-## 导入项命名与访问规则 [#conventions]
+## 表格说明 [#reading-the-tables]
 
-本页列出的导入项均位于 `CVR` 模块，统一按 `<Type>_fn_<Method>_<n>` 或 `<Type>_get_<Property>_<n>` 命名，详见 [API 参考](index.md#import-naming)。
+「适用范围」一列标明调用在哪些内容中有效。「全部」表示世界、道具和 avatar 脚本。「世界、道具」表示成员会执行访问检查，在世界和道具中可用，在 avatar 脚本中则会抛出异常，因为当前游戏版本没有为 avatar 脚本指定所有者，而每次检查都需要所有者（见[脚本所在的内容](index.md#your-own-content)）。「世界」表示仅限世界脚本使用。在道具或 avatar 中调用此类成员仍能编译，但无效果，并返回默认值。
 
-「C# API」一列给出脚本实际引用的成员，由 `Assembly-CSharp.dll` 中 `CVR` 和 `WasmScripting` 命名空间下的 CCK 存根提供。「所有者」和「作用域」两列给出传入 `CheckAccess(owner, scope, targetScope)` 的掩码，`none` 表示函数不调用 `CheckAccess`。如果检查的是某个句柄参数的作用域，单元格会标明该参数，例如 `Self (target)`。每节开头标明该组绑定由两个链接器提供，还是仅由世界链接器提供。世界链接器用于世界脚本，道具链接器用于道具和 avatar 脚本。若道具或 avatar 脚本调用仅限世界使用的导入项，存根会返回默认值。
+调用仅在当前客户端生效，除非表中另有说明，否则不会向其他玩家发送任何数据。不过，世界脚本会在实例内的每个客户端运行，道具脚本则会在允许其运行的每个客户端执行。因此，一行修改本地玩家状态（重生、传送、速度）的代码会影响所有执行该行代码的客户端上的玩家。如果只应影响某位玩家，先判断条件，例如在触发器事件中检查 `player == LocalPlayer.PlayerObject`，或在道具中检查 `WasmUtils.GetOwnerContext()`。
 
-这些函数均须在 Unity 主线程调用，否则会抛出 `InvalidOperationException`。
+`Player`、`Prop`、`Avatar` 等对象都是对游戏中对象的引用。指向同一玩家的两个引用用 `==` 比较时相等，引用的对象已不存在时（例如玩家已离开或道具已删除），与 `null` 比较时也相等。游戏会通过异常将错误消息传给脚本，详见[调用在当前内容中不可用的情况](index.md#when-a-call-does-not-work-where-you-are)。
 
-本页各表均适用 [API 参考](index.md#world-linker-versus-prop-linker)中所述的 avatar 脚本限制。当前游戏版本将 avatar 脚本的所有者上下文设为 `None`，因此凡是有所有者掩码的接口，从 avatar 脚本调用都会抛出 `WasmAccessDeniedException`，掩码为 `Any` 时也一样。只有标为 `none` 的接口可供 avatar 脚本调用。
+在脚本顶部同时添加 `using CVR;` 和 `using WasmScripting;`。`Networking` 和 `SendType` 在 Unity 编译脚本时位于 `WasmScripting` 命名空间，在 CCK 构建时则位于 `CVR` 命名空间，因此使用完全限定名会导致其中一端编译失败。
 
-## Player [#player]
+## Player
 
-世界链接器和道具链接器均提供 C# 类型 `CVR.Player` 对应的绑定。
+`CVR.Player` 表示实例中的一名玩家，包括本地玩家和其他玩家。
 
-| 导入项 | C# API | 所有者 | 作用域 | 说明 |
-| --- | --- | --- | --- | --- |
-| `Player_fn_GetAllPlayers_1` | `Player.GetAllPlayers()` | none | none | 返回的玩家中包含本地玩家 |
-| `Player_fn_GetRemotePlayers_1` | `Player.GetRemotePlayers()` | none | none | |
-| `Player_fn_GetUserId_1` | `GetUserId()` | Any | Any | 世界获得 `AccessUserIdentity` 权限时返回用户 ID，否则返回 `Guid.Empty` |
-| `Player_fn_GetUsername_1` | `GetUsername()` | Any | Any | 获取用户名无需世界权限 |
-| `Player_fn_GetNetworkId_1` | `GetNetworkId()` | none | none | 返回 `short` 类型的 ID，用于指定网络消息的接收方 |
-| `Player_fn_GetGameObject_1` | `GetGameObject()` | none | none | |
-| `Player_fn_GetViewPoint_1` | `GetViewPoint()` | none | none | 返回表示视点的 `AvatarPoint` |
-| `Player_fn_GetVoicePoint_1` | `GetVoicePoint()` | none | none | 返回表示语音点的 `AvatarPoint` |
-| `Player_fn_GetInitialHeight_1` | `GetInitialHeight()` | none | none | |
-| `Player_fn_GetCurrentHeight_1` | `GetCurrentHeight()` | none | none | |
-| `Player_fn_GetGravity_1` | `GetGravity()` | none | none | |
-| `Player_fn_SetOriginPosition_1` | `SetOriginPosition(Vector3)` | Any | Any | 抛出 `NotImplementedException` |
-| `Player_fn_SetOriginRotation_1` | `SetOriginRotation(Quaternion)` | Any | Any | 抛出 `NotImplementedException` |
-| `Player_fn_GetWornAvatar_1` | `GetWornAvatar()` | none | none | 返回玩家所用的 `CVR.Avatar` |
-| `Player_fn_GetSpawnedProps_1` | `GetSpawnedProps()` | none | none | 以 `CVR.Prop[]` 返回玩家生成的道具 |
+| 成员 | 返回值或作用 | 适用范围 | 说明 |
+| --- | --- | --- | --- |
+| `static Player[] GetAllPlayers()` | 实例中的所有玩家 | 全部 | 远端玩家在前，本地玩家位于数组末尾 |
+| `static Player[] GetRemotePlayers()` | 除本地玩家外的所有玩家 | 全部 | |
+| `string GetUserId()` | 玩家的用户 ID | 世界、道具 | 返回 `00000000-0000-0000-0000-000000000000`，除非该玩家已授予当前世界 `AccessUserIdentity` 权限，见下文 |
+| `string GetUsername()` | 玩家的显示名称 | 世界、道具 | 无需额外权限 |
+| `short GetNetworkId()` | 指定网络消息接收方时使用的 ID | 全部 | 向其他客户端指明某位玩家时，发送此 ID，无需发送 `Player` 对象 |
+| `GameObject GetGameObject()` | 玩家的根对象 | 全部 | 只读，位于脚本所在内容之外 |
+| `AvatarPoint GetViewPoint()` | avatar 的眼睛位置 | 全部 | 见 [AvatarPoint](#avatarpoint) |
+| `AvatarPoint GetVoicePoint()` | 玩家语音的发声位置 | 全部 | 根据 avatar 的 Voice Parent 设置，位于头部、某只手或髋部 |
+| `float GetInitialHeight()` | avatar 上传时的眼睛高度，单位为米 | 全部 | 远端玩家的 avatar 尚未加载时为 1.8 |
+| `float GetCurrentHeight()` | 当前眼睛相对玩家脚底的高度，单位为米 | 全部 | 随蹲下、趴下和 avatar 缩放而变化 |
+| `Vector3 GetGravity()` | 作用于玩家的重力 | 全部 | 包含重力区域的影响 |
+| `Avatar GetWornAvatar()` | 玩家使用的 avatar | 全部 | 该玩家的 avatar 未在当前客户端加载时返回 `null`，包括正在下载或处理、等待佩戴者、因过滤或个人屏蔽设置而被屏蔽或强制显示为 Lookalike、加载失败，以及因距离或显示数量上限持续隐藏 60 秒（默认值）后卸载的情况。此时会显示该玩家的 Lookalike、备用形象，或为通用 avatar 显示通用替代模型。对于本地玩家，avatar 加载中、加载失败、被屏蔽或正在预览 Lookalike 时也返回 `null`。在 2026.6.0 之前，avatar 被屏蔽或加载失败时会返回游戏的备用 avatar |
+| `Prop[] GetSpawnedProps()` | 本地玩家生成的道具 | 全部 | 无论在哪位玩家的对象上调用，都返回本地玩家的道具。仍在加载的道具对应的条目为 `null` |
+| `void SetOriginPosition(Vector3 targetPos)` | 无 | 世界、道具 | 当前游戏版本尚未实现，调用会抛出 `WasmRemoteException`，消息为 "The method or operation is not implemented."。使用 `LocalPlayer.CharacterController.SetPosition` |
+| `void SetOriginRotation(Quaternion targetRot)` | 无 | 世界、道具 | 当前游戏版本尚未实现，调用会抛出 `WasmRemoteException`，消息为 "The method or operation is not implemented."。使用 `LocalPlayer.CharacterController.SetRotation` |
 
-移动本地玩家时，应调用 [LocalPlayer.CharacterController](character-controller.md) 的 `TeleportTo`、`SetPosition` 等方法，因为表中的 `SetOrigin*` 方法尚未实现。
+即使在道具脚本中，`GetUserId()` 也遵循玩家为当前所在世界作出的权限选择。玩家刚接受权限提示时，在 `OnWorldPermissionsChanged` 中读取仍会返回空 ID，因为游戏会等到脚本回调结束后才应用新选择。稍后再读取，例如在下一次 `Update` 中。详见[世界权限](../world-permissions.md)。
 
-## LocalPlayer [#localplayer]
+## LocalPlayer
 
-世界链接器和道具链接器均提供 C# 类型 `CVR.LocalPlayer` 对应的绑定。控制本地玩家移动和物理交互的接口集中在嵌套类 `LocalPlayer.CharacterController` 中，详见 [LocalPlayer.CharacterController](character-controller.md)。
+`CVR.LocalPlayer` 是对应当前客户端玩家的静态类。移动和物理相关功能集中在 `LocalPlayer.CharacterController` 中，详见 [LocalPlayer.CharacterController](character-controller.md)。
 
-| 导入项 | C# API | 所有者 | 作用域 | 说明 |
-| --- | --- | --- | --- | --- |
-| `LocalPlayer_get_PlayerObject_1` | `LocalPlayer.PlayerObject` | none | none | 当前客户端的本地 `Player` 句柄 |
-| `LocalPlayer_fn_GetPlaySpaceScale_1` | `GetPlaySpaceScale()` | none | none | |
-| `LocalPlayer_fn_GetPlaySpaceOffset_1` | `GetPlaySpaceOffset()` | none | none | |
-| `LocalPlayer_fn_SetHeadHiddenCamera_1` | `SetHeadHiddenCamera(Camera, bool)` | Any | Self (camera) | 对指定摄像机隐藏本地 avatar 的头部，摄像机须位于脚本所在的内容中 |
-| `LocalPlayer_fn_Respawn_1` | `Respawn()` | Any | Any | |
+| 成员 | 返回值或作用 | 适用范围 | 说明 |
+| --- | --- | --- | --- |
+| `static Player PlayerObject { get; }` | 表示本地玩家的 `Player` 对象 | 全部 | 用 `==` 比较即可在事件和列表中识别本地玩家 |
+| `static float GetPlaySpaceScale()` | 本地 avatar 的高度与玩家实际身高之比，桌面模式下则除以 1.6 米 | 全部 | |
+| `static Vector3 GetPlaySpaceOffset()` | VR 中头显在地面平面上相对活动空间中心的偏移 | 全部 | 桌面模式下为 `Vector3.zero` |
+| `static void SetHeadHiddenCamera(Camera camera, bool hideHead)` | 在 `camera` 的画面中隐藏本地 avatar 的头部 | 世界、道具 | 摄像机必须位于脚本所在的内容中。传入 `false` 即可恢复显示头部 |
+| `static void Respawn()` | 将本地玩家送到世界的某个出生点 | 世界、道具 | 遵循世界的出生规则和出生半径，使玩家从座位上站起，保持已打开的菜单，并触发 `OnPlayerRespawned` |
 
-迁移旧脚本时，若用到了 `LocalPlayer.SetPosition`、`SetVelocity`、`SetRotation`、`SetImmobilized` 或 `IgnoreCollision` 等方法，需更改这些调用。此类方法已从 `LocalPlayer` 移除，替代方法由 `LocalPlayer.CharacterController` 提供。
+`Respawn()` 和所有 `CharacterController` 写入方法都会作用于执行该行代码的客户端上的玩家。道具中，凡运行该道具脚本的客户端（默认是生成者和其好友）都会受到影响。因此，如果道具调用 `LocalPlayer.Respawn()` 的位置是 `Start`，这些玩家都会重生。旧脚本中对 `LocalPlayer.SetPosition`、`SetVelocity`、`SetRotation`、`SetImmobilized` 或 `IgnoreCollision` 的调用需要改为 `LocalPlayer.CharacterController` 下的对应方法。
 
-## Avatar [#avatar]
+## Avatar
 
-世界链接器和道具链接器均提供 C# 类型 `CVR.Avatar` 对应的绑定。
+`CVR.Avatar` 表示实例中已加载的 avatar。Unity 也有一个 `Avatar` 类，因此脚本同时使用 `using CVR;` 和 `using UnityEngine;` 时，需要写成 `CVR.Avatar`，否则构建会报错 CS0104。
 
-| 导入项 | C# API | 所有者 | 作用域 | 说明 |
-| --- | --- | --- | --- | --- |
-| `Avatar_fn_GetAllAvatars_1` | `Avatar.GetAllAvatars()` | none | none | |
-| `Avatar_fn_GetCurrentAvatar_1` | `Avatar.GetCurrentAvatar()` | none | none | 返回脚本所在的 avatar，脚本位于 avatar 之外时返回 `null` |
-| `Avatar_fn_GetWearer_1` | `GetWearer()` | none | none | |
-| `Avatar_fn_GetName_1` | `GetName()` | none | none | |
-| `Avatar_fn_GetContentId_1` | `GetContentId()` | none | none | |
-| `Avatar_fn_GetRootObject_1` | `GetRootObject()` | none | none | |
-| `Avatar_fn_GetRootTransform_1` | `GetRootTransform()` | none | none | |
-| `Avatar_fn_SetCollisionExcludeLayers_1` | `SetCollisionExcludeLayers(LayerMask)` | Any | Any | 无作用域限制，世界脚本和道具脚本均可为任意 avatar 设置此值 |
-| `Avatar_fn_GetCollisionExcludeLayers_1` | `GetCollisionExcludeLayers()` | none | none | |
-| `Avatar_fn_ResetCollisionExcludeLayers_1` | `ResetCollisionExcludeLayers()` | Any | Any | |
+| 成员 | 返回值或作用 | 适用范围 | 说明 |
+| --- | --- | --- | --- |
+| `static Avatar[] GetAllAvatars()` | 所有已加载的 avatar，包括本地玩家的 avatar | 全部 | |
+| `static Avatar GetCurrentAvatar()` | avatar 脚本所在的 avatar | 全部 | 世界和道具脚本中返回 `null` |
+| `Player GetWearer()` | 使用该 avatar 的玩家 | 全部 | 无人佩戴时返回 `null` |
+| `string GetName()` | avatar 发布时的名称 | 全部 | |
+| `string GetContentId()` | avatar 的内容 ID | 全部 | |
+| `GameObject GetRootObject()` | avatar 的根对象 | 全部 | 只读 |
+| `Transform GetRootTransform()` | avatar 根对象的 Transform | 全部 | 只读 |
+| `void SetCollisionExcludeLayers(LayerMask layerMask)` | 使 avatar 的所有碰撞体忽略指定层 | 世界、道具 | 可作用于任意 avatar，仅在当前客户端生效。会覆盖每个碰撞体原有的排除层设置，包括非活动碰撞体 |
+| `LayerMask GetCollisionExcludeLayers()` | 上一次通过此 API 设置的层遮罩 | 全部 | 设置前为 `0`。不读取碰撞体自身的设置 |
+| `void ResetCollisionExcludeLayers()` | 清除 avatar 所有碰撞体的排除层 | 世界、道具 | 清空排除层，并不会恢复 avatar 上传时的设置 |
 
-## AvatarPoint [#avatarpoint]
+## AvatarPoint
 
-世界链接器和道具链接器均提供 C# 类型 `CVR.AvatarPoint` 对应的绑定，这是 `Player.GetViewPoint()` 和 `GetVoicePoint()` 的返回类型。此类型的函数均不调用 `CheckAccess`。
+`CVR.AvatarPoint` 是玩家 avatar 上随追踪数据移动的点，可通过 `Player.GetViewPoint()` 或 `Player.GetVoicePoint()` 获取。这些成员均无访问检查，因此适用于世界、道具和 avatar 脚本。
 
-| 导入项 | C# API |
+| 成员 | 返回值 |
 | --- | --- |
-| `AvatarPoint_fn_GetPointTransform_1` | `GetPointTransform()` |
-| `AvatarPoint_fn_GetPointPosition_1` | `GetPointPosition()`（世界空间） |
-| `AvatarPoint_fn_GetLocalPointPosition_1` | `GetLocalPointPosition()` |
-| `AvatarPoint_fn_GetRelativePointPosition_1` | `GetRelativePointPosition()` |
-| `AvatarPoint_fn_GetPointRotation_1` | `GetPointRotation()`（世界空间） |
-| `AvatarPoint_fn_GetLocalPointRotation_1` | `GetLocalPointRotation()` |
-| `AvatarPoint_fn_GetRelativePointRotation_1` | `GetRelativePointRotation()` |
-| `AvatarPoint_fn_GetPointForward_1` | `GetPointForward()` |
-| `AvatarPoint_fn_GetPointRight_1` | `GetPointRight()` |
-| `AvatarPoint_fn_GetPointUp_1` | `GetPointUp()` |
+| `Transform GetPointTransform()` | avatar 上该点的 Transform，尚无已加载的 avatar 时返回 `null`（见下文） |
+| `Vector3 GetPointPosition()` | 世界空间位置 |
+| `Vector3 GetLocalPointPosition()` | 相对于该点所附着对象的位置（视点以头部骨骼为参照，语音点以语音的父骨骼为参照，非人形 avatar 则以 avatar 根对象为参照） |
+| `Vector3 GetRelativePointPosition()` | 世界空间位置减去 avatar 根对象的位置（尚无已加载的 avatar 时减去玩家对象的位置），不作旋转变换 |
+| `Quaternion GetPointRotation()` | 世界空间旋转 |
+| `Quaternion GetLocalPointRotation()` | 相对于该点所附着对象的旋转 |
+| `Quaternion GetRelativePointRotation()` | 相对于 avatar 根对象的旋转（尚无已加载的 avatar 时以玩家对象的旋转为参照） |
+| `Vector3 GetPointForward()`, `GetPointRight()`, `GetPointUp()` | 该点各坐标轴在世界空间中的方向 |
 
-以下是 CCK 模块中的方法签名及其在游戏中的返回值。
+加载 avatar 时，游戏会将视点放在头部骨骼上与 avatar 视点位置对应的地方，并使其前向与 avatar 静止姿势下的前向一致。语音点则位于 avatar 的 Voice Parent 设置指定的骨骼上，对应语音位置。两者都随各自的骨骼移动，因此头部骨骼俯仰多少，视点也会随之俯仰。视点独立于摄像机，如果瞄准方向必须与桌面模式下的准星一致，使用 `Camera.main`（见 [CVR 摄像机](cvr-camera.md#the-players-view-cameramain)）。
 
-| C# API | 返回值 | 游戏中的实际返回值 |
+非人形 avatar 没有头部骨骼，因此游戏将这两个点附着到 avatar 根对象上，分别对应 avatar 的视点和语音位置。`GetPointTransform()` 仍会返回 Transform，但由于这些点仅随 avatar 根对象旋转，前向向量始终没有俯仰变化。
+
+当前客户端将远端玩家显示为 [Lookalike](/avatars/lookalikes) 或备用形象时（该玩家的 avatar 正在加载、因距离隐藏、被屏蔽或加载失败），除 `GetPointTransform()` 外的所有读取方法都会读取该替代形象的视点或语音点，并随其头部移动。此时局部值便以替代形象的头部为参照。`GetPointTransform()` 仍返回 avatar 自身的点：被隐藏的 avatar 只要仍处于加载状态，就返回其上的点，否则返回 `null`。
+
+如果玩家的 avatar 在网络中标记为通用类型，观看者会看到游戏的通用替代模型，而非人形 Lookalike 或备用形象，但 avatar 加载失败时仍会显示红色备用形象。通用替代模型没有视点或语音点，因此只要隐藏的 avatar 仍处于加载状态，各读取方法就会读取其上的点，否则使用玩家对象上方 1.6 米处的点，并沿用玩家对象的旋转。远端玩家既没有已加载的 avatar，也没有 Lookalike 或备用形象时，同样使用这个 1.6 米高的点。
+
+本地玩家在 avatar 加载中、加载失败或被屏蔽时使用的备用形象，以及预览中的 Lookalike，都按 avatar 的方式设置。因此，本地玩家的视点、语音点及 `GetPointTransform()` 的返回值也随这些形象更新。这些点的 Transform 位于脚本所在内容之外，只能读取，无法移动。
+
+## Prop
+
+`CVR.Prop` 表示实例中生成的道具。
+
+| 成员 | 返回值或作用 | 适用范围 | 说明 |
+| --- | --- | --- | --- |
+| `static Prop[] GetAllProps()` | 实例中的所有道具 | 全部 | 道具在当前客户端没有已加载的对象时（例如仍在下载或已被玩家隐藏），对应条目为 `null` |
+| `static Prop GetCurrentProp()` | 道具脚本所在的道具 | 全部 | 世界和 avatar 脚本中返回 `null` |
+| `Player GetSpawner()` | 生成该道具的玩家 | 全部 | 该玩家不在实例中时返回 `null` |
+| `string GetName()` | 道具发布时的名称 | 全部 | |
+| `string GetContentId()` | 道具的内容 ID | 全部 | |
+| `GameObject GetRootObject()` | 道具的根对象 | 全部 | 除脚本所在的道具外均为只读 |
+| `Transform GetRootTransform()` | 道具根对象的 Transform | 全部 | 除脚本所在的道具外均为只读 |
+| `void Destroy()` | 移除道具 | 世界、道具 | 在道具脚本中，仅生成者客户端上的副本可以调用，其他副本调用时均会抛出异常。见下文 |
+| `void SetCollisionExcludeLayers(LayerMask layerMask)` | 使道具的所有碰撞体忽略指定层 | 世界、道具 | 可作用于任意道具，仅在当前客户端生效。会覆盖每个碰撞体原有的排除层设置 |
+| `LayerMask GetCollisionExcludeLayers()` | 上一次通过此 API 设置的层遮罩 | 全部 | 设置前为 `0` |
+| `void ResetCollisionExcludeLayers()` | 清除道具所有碰撞体的排除层 | 世界、道具 | 将排除层清空 |
+
+`Destroy()` 的效果取决于道具的生成者。如果道具由本地玩家生成，就会对所有玩家删除该道具。其他玩家生成的道具只会在当前客户端隐藏，效果等同于在菜单中选择 Hide。世界内置道具或由游戏生成的道具不受影响。世界脚本会在每个客户端运行，因此在所有客户端调用 `Destroy()` 时，生成者的客户端会将道具从所有玩家的客户端移除。
+
+以下道具脚本会在一分钟后移除自身所在的道具。只有生成者客户端上的副本会执行删除操作，因为只有该副本可以调用 `Destroy()`。
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TimedProp : WasmBehaviour
+{
+    public float lifetime = 60f;
+    float timer;
+
+    void Update()
+    {
+        // Every client runs this script. Only the spawner's copy may delete the prop.
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+
+        timer += Time.deltaTime;
+        if (timer < lifetime) return;
+
+        Prop prop = Prop.GetCurrentProp();
+        if (prop != null) prop.Destroy();   // spawned by this player: removed for everyone
+        enabled = false;
+    }
+}
+```
+
+## Portal
+
+`CVR.Portal` 表示实例中的传送门。脚本通过 `OnPortalCreated(Portal portal)` 和 `OnPortalDestroyed(Portal portal)` 接收传送门对象，详见[事件](../events.md)。
+
+| 成员 | 返回值或作用 | 适用范围 | 说明 |
+| --- | --- | --- | --- |
+| `Player Spawner { get; }` | 放置传送门的玩家 | 全部 | 传送门已消失或该玩家不在实例中时返回 `null` |
+| `GameObject RootObject { get; }` | 传送门的根对象 | 全部 | 传送门消失后返回 `null` |
+| `Transform RootTransform { get; }` | 传送门根对象的 Transform | 全部 | 传送门消失后返回 `null` |
+| `Vector3 GetPosition()` | 传送门的位置 | 全部 | 传送门消失后返回 `Vector3.zero` |
+| `Quaternion GetRotation()` | 传送门的旋转 | 全部 | 传送门消失后返回 `Quaternion.identity` |
+| `void SetPosition(Vector3 position)` | 移动传送门 | 世界、道具 | 可作用于任意传送门，仅在当前客户端生效。传送门消失后无效果 |
+| `void SetRotation(Quaternion rotation)` | 旋转传送门 | 世界、道具 | 同 `SetPosition` |
+| `bool IsAnchored()` | 传送门是否附着在父对象上 | 全部 | 通常仅通过 CCK 放置在世界中的传送门返回真 |
+
+与其他类型不同，传送门关闭后，`Portal` 与 `null` 比较仍不相等。改用 `portal.RootObject == null` 判断。
+
+## Networking
+
+`Networking` 在不同客户端的脚本副本之间传送字节数据。[网络通信](../networking.md) 介绍了投递规则、发送预算以及权威端的选取与同步方式。
+
+| 成员 | 返回值或作用 | 适用范围 | 说明 |
+| --- | --- | --- | --- |
+| `static void SendMessage(Span<byte> message, short[] playerIds = null, SendType sendType = SendType.Unreliable, bool loopback = false)` | 将发往其他客户端上同一内容的消息加入队列 | 全部 | `playerIds` 为 `null` 或空数组时，发送给其他所有玩家。如果提供列表，会跳过本地玩家和不在实例中的玩家的 ID，若没有剩余 ID 则不发送 |
+| `static void SendMessage(BufferWriter writer, short[] playerIds = null, SendType sendType = SendType.Unreliable, bool loopback = false)` | 同上，发送 `writer.Span` | 全部 | 见 [BufferReader 与 BufferWriter](buffer-reader-writer.md) |
+| `static OnReceiveMessageEvent OnReceiveMessage` | 消息处理方法，`void (Player sender, Span<byte> message)` | 全部 | 普通委托字段，使用 `+=` 添加处理方法，因为 `=` 会替换其他脚本行为已添加的方法。Span 仅在本次调用期间有效，需要保留的数据应先复制 |
+| `static bool WillMessageBeDropped(int messageSize)` | 此时发送指定大小的消息是否会被丢弃 | 全部 | |
+| `static float NetworkCloggedPercentage()` | 突发发送额度的使用比例 | 全部 | 返回 0 到 1 之间的比例值 |
+| `static int Ping { get; }` | 与游戏服务器之间的往返时间，单位为毫秒 | 全部 | |
+| `static Player GetInstanceOwner()` | 不对应实际玩家的对象 | 全部 | 当前版本为占位实现，与任何玩家比较都不相等。按[网络通信](../networking.md)中的最小网络 ID 方式选取权威端 |
+| `static long GetServerStartTime()` | `0` | 全部 | 当前版本为占位实现 |
+| `static long GetServerUptime()` | 当前 Unix 时间，单位为毫秒 | 全部 | 因为启动时间为 `0` |
+
+长度超过 8113 字节的消息，或入队后会使发送队列超过 262144 字节的消息，都会被直接丢弃，且不会报错。客户端未连接时发送的所有消息也一样。`SendType` 有 `Unreliable`、`UnreliableSequenced` 和 `Reliable` 三种取值，当前游戏版本以相同的方式发送 `UnreliableSequenced` 和 `Unreliable`。设置 `loopback: true` 时，本地的 `OnReceiveMessage` 也会立即执行，发送方为本地玩家，无需经过网络。
+
+## WasmUtils
+
+`WasmScripting.WasmUtils` 用于查询脚本自身和对象的相关信息。其中所有成员均无访问检查。
+
+| 成员 | 返回值 | 说明 |
 | --- | --- | --- |
-| `Transform GetPointTransform()` | `Transform` | 返回参考 Transform，avatar 没有参考 Transform 时返回 `null`（见下文） |
-| `Vector3 GetPointPosition()` | 世界空间位置 | 有参考 Transform 时取其位置，否则取备用点的位置 |
-| `Vector3 GetLocalPointPosition()` | 局部空间位置 | 视点以头部骨骼为参照，语音点以自身的父骨骼为参照 |
-| `Vector3 GetRelativePointPosition()` | `Vector3` | 从该点的位置减去 avatar 根对象的位置 |
-| `Quaternion GetPointRotation()` | 世界空间旋转 | |
-| `Quaternion GetLocalPointRotation()` | 局部空间旋转 | |
-| `Quaternion GetRelativePointRotation()` | `Quaternion` | 以 avatar 根对象的旋转为参照，返回该点的相对旋转 |
-| `Vector3 GetPointForward()`, `GetPointRight()`, `GetPointUp()` | 世界空间方向 | 有参考 Transform 时取其对应轴的方向，否则取备用点对应轴的方向 |
+| `static CVRScriptObjectContext GetObjectContext()` | `World`、`Prop` 或 `Avatar`，即构建脚本时所针对的内容类型 | 构建时已确定，因此没有运行时开销 |
+| `static CVRScriptScopeContext GetScopeContext(UnityEngine.Object unityObject)` | 脚本所在的内容为 `Self`，其他内容为 `ExternalContent`，预制件资源为 `None` | 修改并非由当前脚本创建的对象前先检查此值。已销毁的对象仍保留原来的值，因此应先判断 `== null` |
+| `static CVRScriptOwnerContext GetOwnerContext()` | 道具：生成者客户端为 `Self`，其他客户端为 `Other`。世界：`Any`。当前版本中的 avatar：`None` | 世界中返回 `Any`，与 CCK 注释中的 `Self` 不同。在世界和道具共用的代码中，判断 `(GetOwnerContext() & CVRScriptOwnerContext.Self) != 0` |
 
-`Assembly-CSharp.dll` 中的 `ABI_RC.Core.Player.AvatarTracking.PlayerAvatarPoint` 和 `AvatarHeadPoint` 负责创建这些点。加载 avatar 时，游戏会在头部骨骼下创建一个子 Transform 作为视点的参考 Transform，语音点的参考 Transform 则挂在 Voice Parent 设置所选的骨骼下。游戏会把参考 Transform 放在 avatar 的视点或语音点位置，并使其正前方与 avatar 静止姿势下的正前方一致。因此，视点会随头部骨骼移动和旋转，骨骼的俯仰变化也会反映在视点朝向上。视点与摄像机分属不同对象，需要精确对齐准星时应使用 `Camera.main`。详见 [CVR 摄像机](cvr-camera.md#the-players-view-cameramain)。
+各枚举值为 `CVRScriptObjectContext.None` 对应 0，`Avatar` 对应 1，`Prop` 对应 2，`World` 对应 4；`CVRScriptScopeContext.None` 对应 0，`Self` 对应 1，`ExternalContent` 对应 2，`Any` 对应 3；`CVRScriptOwnerContext.None` 对应 0，`Self` 对应 1，`Other` 对应 2，`Any` 对应 3。
 
-若 avatar 采用非人形骨架，或相应的点被标记为隐藏（当前游戏版本不会设置该标记），所有读取方法都会改用备用点。备用点位于玩家对象上方 1.6 米，并沿用玩家对象的旋转，因此其前向向量没有俯仰分量。参考 Transform 和备用 Transform 所在的游戏对象都带有 `ABI_INTERNAL_OBJECT` 标签，句柄作用域为 `ExternalContent`，因此脚本只能读取，无法移动这些对象。
+`WasmScripting.ProxyExtensions` 提供扩展方法 `bool IsDestroyed(this object obj)`，对象已不存在时返回真，与 `obj == null` 的判断相同。对自定义的 `WasmBehaviour` 类调用 `GameObject.AddComponent<T>()` 进行添加看似可用，但当前游戏版本会抛出异常（见[未开放的 API](not-exposed.md#in-the-module-but-not-callable)）。`CVR.CVRUtils.CrashVM()` 在游戏中可以使用，调用后会停止当前客户端上该世界的所有脚本，或该道具、avatar 副本的所有脚本，直到内容重新加载。此方法仅存在于构建时使用的 API 中，因此须将调用放在 `#if CVR_SCRIPTING_ENVIRONMENT` 内，否则 Unity 编译会失败（见[限制](../limits.md#what-a-call-that-runs-over-does)）。
 
-## Prop [#prop]
+## World
 
-世界链接器和道具链接器均提供 C# 类型 `CVR.Prop` 对应的绑定。该类型封装 `CVRSpawnable` 实例。
+`CVR.World` 用于描述当前世界。三个成员均仅为世界脚本提供绑定，且当前游戏版本均未实现。调用会抛出 `WasmRemoteException`，消息为 "The method or operation is not implemented."。`catch (NotImplementedException)` 始终无法捕获此异常，应捕获 `Exception`。
 
-| 导入项 | C# API | 所有者 | 作用域 | 说明 |
-| --- | --- | --- | --- | --- |
-| `Prop_fn_GetAllProps_1` | `Prop.GetAllProps()` | none | none | |
-| `Prop_fn_GetCurrentProp_1` | `Prop.GetCurrentProp()` | none | none | 返回脚本所在的道具，脚本位于道具之外时返回 `null` |
-| `Prop_fn_GetSpawner_1` | `GetSpawner()` | none | none | |
-| `Prop_fn_GetName_1` | `GetName()` | none | none | |
-| `Prop_fn_GetContentId_1` | `GetContentId()` | none | none | |
-| `Prop_fn_GetRootObject_1` | `GetRootObject()` | none | none | |
-| `Prop_fn_GetRootTransform_1` | `GetRootTransform()` | none | none | |
-| `Prop_fn_Destroy_1` | `Destroy()` | Self | Any (target) | 通过 `CVRSpawnable.Delete()` 删除道具。世界脚本可调用此方法，道具脚本须在生成者的客户端上运行才可调用 |
-| `Prop_fn_SetCollisionExcludeLayers_1` | `SetCollisionExcludeLayers(LayerMask)` | Any | Any (target) | |
-| `Prop_fn_GetCollisionExcludeLayers_1` | `GetCollisionExcludeLayers()` | none | none | |
-| `Prop_fn_ResetCollisionExcludeLayers_1` | `ResetCollisionExcludeLayers()` | Any | Any (target) | |
-
-作用域掩码为「Any (target)」时，作用域为 `None` 的句柄（如预制件资源的句柄）仍无法通过检查。
-
-## Portal [#portal]
-
-世界链接器和道具链接器均提供 C# 类型 `CVR.Portal` 对应的绑定。
-
-| 导入项 | C# API | 所有者 | 作用域 | 说明 |
-| --- | --- | --- | --- | --- |
-| `Portal_fn_GetPosition_1` | `GetPosition()` | none | none | |
-| `Portal_fn_GetRotation_1` | `GetRotation()` | none | none | |
-| `Portal_fn_SetPosition_1` | `SetPosition(Vector3)` | Any | Any (target) | 若传送门已失效，此调用无效果 |
-| `Portal_fn_SetRotation_1` | `SetRotation(Quaternion)` | Any | Any (target) | |
-| `Portal_fn_IsAnchored_1` | `IsAnchored()` | none | none | |
-| `Portal_get_Spawner_1` | `Spawner` | none | none | |
-| `Portal_get_RootObject_1` | `RootObject` | none | none | |
-| `Portal_get_RootTransform_1` | `RootTransform` | none | none | |
-
-## Networking [#networking]
-
-世界链接器和道具链接器均提供 C# 类型 `WasmScripting.Networking` 对应的绑定，这组函数均不调用 `CheckAccess`。消息收发规则和发送预算详见[网络通信](../networking.md)。
-
-| 导入项 | C# API | 说明 |
-| --- | --- | --- |
-| `Networking_fn_SendMessage_1` | `SendMessage(Span<byte>` 或 `BufferWriter, short[] playerIds = null, SendType = Unreliable, bool loopback = false)` | 调用时向宿主传入 `(msgPtr, msgLen, idsPtr, idsLen, sendType)`。回环投递由模块负责，宿主不会把发往本地客户端的消息排入队列 |
-| `Networking_fn_WillMessageBeDropped_1` | `WillMessageBeDropped(int)` | 消息入队会使队列超过 262144 字节，或单条消息连同 15 字节的头部就超过 8128 字节的批次上限时，返回真 |
-| `Networking_fn_NetworkCloggedPercentage_1` | `NetworkCloggedPercentage()` | 返回当前突发发送用量除以 32768 的结果，不限制结果范围 |
-| `Networking_fn_GetInstanceOwner_1` | `GetInstanceOwner()` | 在当前游戏版本中，此函数的占位实现会直接返回原始句柄 `0`，因此模块收到的 `Player` 包装对象不对应任何实际玩家，`GetInstanceOwner() == LocalPlayer.PlayerObject` 始终为假。可按最小网络 ID 选取权威端，详见[网络通信](../networking.md#authority-patterns) |
-| `Networking_get_Ping_1` | `Ping` | 毫秒 |
-| `Networking_fn_GetServerStartTime_1` | `GetServerStartTime()` | 当前游戏版本始终返回 `0` |
-| `Networking_fn_GetServerUptime_1` | `GetServerUptime()` | 返回当前 Unix 时间（毫秒）减去服务器启动时间的结果，因此在当前版本中实际返回的是当前 Unix 时间 |
-
-模块通过导出项 `CVR_Networking_OnReceiveMessage` 接收传入的消息，并通过 `Networking.OnReceiveMessage(Player sender, Span<byte> message)` 委托将消息交给脚本。
-
-## WasmUtils [#wasmutils]
-
-世界链接器和道具链接器均提供 C# 类型 `WasmScripting.WasmUtils` 对应的绑定。`WasmUtils_fn_IsDestroyed_1`、`WasmUtils_fn_AddWasmBehaviour_1` 和 `WasmUtils_fn_CrashVM_1` 都没有在 `CVR.CCK.Wasm` 中声明公开的 CCK 存根，只供 CCK WASM 模块内部调用。宿主端由 `WasmScripting.UtilBindings` 和 `WasmScripting.WasmUtilsBindings` 分别实现其中的函数。
-
-| 导入项 | C# API | 所有者 | 作用域 | 说明 |
-| --- | --- | --- | --- | --- |
-| `WasmUtils_fn_GetScopeContext_1` | `WasmUtils.GetScopeContext(Object)` | none | none | 返回宿主认定的句柄作用域 |
-| `WasmUtils_fn_GetOwnerContext_1` | `WasmUtils.GetOwnerContext()` | none | none | 返回当前虚拟机的所有者上下文 |
-| `WasmUtils_fn_IsDestroyed_1` | 运行时 | none | none | 包装对象所引用的对象已不存在时返回真。编辑器端的 `ProxyExtensions.IsDestroyed()` 会在 C# 中执行同样的检查 |
-| `WasmUtils_fn_AddWasmBehaviour_1` | 运行时 | Any | Self (GameObject) | 添加 `WasmRuntimeBehaviour`，再以脚本行为 ID 为参数调用 `LateInitialize` |
-| `WasmUtils_fn_CrashVM_1` | 运行时 | none | none | 将虚拟机标记为已崩溃，随后抛出异常 |
-
-`WasmUtils.GetObjectContext()` 直接在模块内得出结果，无需导入宿主函数。
-
-## World [#world]
-
-C# 类型 `CVR.World` 对应的绑定仅由世界链接器提供。
-
-| 导入项 | C# API | 说明 |
-| --- | --- | --- |
-| `World_fn_GetCurrentWorld_1` | `World.GetCurrentWorld()` | 当前游戏版本会抛出 `NotImplementedException` |
-| `World_get_Name_1` | `Name` | 抛出 `NotImplementedException` |
-| `World_get_ContentId_1` | `ContentId` | 抛出 `NotImplementedException` |
-
-## WorldSettings [#worldsettings]
-
-C# 类型 `CVR.WorldSettings` 对应的绑定仅由世界链接器提供，详见[世界设置](world-settings.md)。
-
-| 导入项 | C# API | 所有者 | 作用域 | 调用 |
-| --- | --- | --- | --- | --- |
-| `WorldSettings_fn_SetPropVisibility_1` | `SetPropVisibility(bool)` | Any | Any | `SpawnableManager.SetSpawnableVisibility` |
-| `WorldSettings_fn_SetPlayerVisibility_1` | `SetPlayerVisibility(bool)` | Any | Any | `CVRPlayerManager.SetRemotePlayerVisibility` |
-
-## WorldPermissions [#worldpermissions]
-
-C# 类型 `WasmScripting.WorldPermissions` 对应的绑定仅由世界链接器提供，CCK 和游戏都使用 `WasmScripting.WorldPermissionsBindings` 作为宿主绑定类。详见[世界权限](../world-permissions.md)。
-
-| 导入项 | C# API | 所有者 | 作用域 | 说明 |
-| --- | --- | --- | --- | --- |
-| `WorldPermissions_fn_Request_1` | `WorldPermissions.Request(WorldPermissions)` | Any | Any | 从模块内存读取所请求的权限集合，调用时可能显示权限提示 |
-
-模块通过导出项 `CVR_WorldPermissions_OnWorldPermissionsChanged` 接收已授予的权限集合，脚本可从 `WorldPermissions.CurrentPermissions` 读取。
-
-## FileStorage [#filestorage]
-
-C# 类型 `WasmScripting.FileStorage` 对应的绑定仅由世界链接器提供。各函数都会先按 `(Any, Any)` 执行访问检查。如果世界没有 `FileStorageApiAllowed` 权限，`FileStorageManager` 随后会抛出异常。详见[文件存储](../file-storage.md)。
-
-| 导入项 | C# API |
+| 成员 | 预期返回值 |
 | --- | --- |
-| `FileStorage_fn_ReadFile_1` | `ReadFile(string)` |
-| `FileStorage_fn_ReadFile_2` | `ReadFile(string, int offset, int length)` |
-| `FileStorage_fn_WriteFile_1` | `WriteFile(string, Span<byte>)` |
-| `FileStorage_fn_WriteFile_2` | `WriteFile(string, Span<byte>, int offset)` |
-| `FileStorage_fn_DeleteFile_1` | `DeleteFile(string)` |
-| `FileStorage_fn_RenameFile_1` | `RenameFile(string, string)` |
-| `FileStorage_fn_FileExists_1` | `FileExists(string)` |
-| `FileStorage_fn_GetFiles_1` | `GetFiles()` |
-| `FileStorage_fn_GetFileSize_1` | `GetFileSize(string)` |
-| `FileStorage_fn_GetTotalSize_1` | `GetTotalSize()` |
-| `FileStorage_fn_GetTotalCapacity_1` | `GetTotalCapacity()` |
+| `static World GetCurrentWorld()` | 当前世界 |
+| `string Name { get; }` | 世界的名称 |
+| `string ContentId { get; }` | 世界的内容 ID |
 
-## CVR 模块之外的接口 [#not-in-the-cvr-module]
+## WorldSettings
 
-有些 CVR 相关 API 位于此模块之外。`CVR.CVRInput` 直接读取宿主写入模块内存的结构体，因此无需宿主函数，详见 [CVR 输入](cvr-input.md)。`CVR.CVRCamera` 在 CCK 中有存根，但当前游戏版本尚未提供相应的宿主函数，详见 [CVR 摄像机](cvr-camera.md)。`Debug.Log*`、`Object.Destroy`、`Object.Instantiate`、`GameObject.GetComponent*` 和 `AddComponent` 则由 `UnityEngine` 导入模块手动绑定，相关实现在 `Assembly-CSharp.dll` 的 `WasmScripting.Bindings.Manual` 命名空间下。详见[绑定列表](bindings-surface.mdx)。
+`CVR.WorldSettings` 用于对本地玩家隐藏道具或其他玩家。两个成员都仅限世界脚本使用，在道具和 avatar 中调用无效果。[世界设置](world-settings.md) 介绍了玩家实际看到的效果。
 
-## 源码参考 [#source]
-
-| 代码 | 用途 |
+| 成员 | 作用 |
 | --- | --- |
-| `Assembly-CSharp.dll` 中的 `WasmScripting` 命名空间 | 保存 CCK 侧的宿主绑定实现 |
-| `CVR` 和 `WasmScripting` 命名空间中的 CCK 存根（`Assembly-CSharp.dll`） | 提供脚本编译所用的 C# API |
-| `PlayerBindings`、`WasmScripting.LocalPlayerBindings`、`WasmScripting.AvatarBindings`、`WasmScripting.PropBindings`、`WasmScripting.PortalBindings`、`WasmScripting.NetworkingBindings`、`WasmScripting.UtilBindings`、`WasmScripting.WasmUtilsBindings`、`WasmScripting.WorldBindings`、`WasmScripting.WorldSettingsBindings`、`WasmScripting.WorldPermissionsBindings`、`WasmScripting.FileStorageBindings` | 提供游戏侧的宿主绑定实现 |
-| `BindingManager` | 为各链接器分配绑定组 |
-| `WasmNetworkManager` | 管理网络消息队列及其容量限制 |
+| `static void SetPropVisibility(bool visibility)` | 传入 `false` 时移除本地玩家生成的道具，隐藏其他玩家生成的道具，并阻止当前客户端生成道具 |
+| `static void SetPlayerVisibility(bool visibility)` | 传入 `false` 时在当前客户端隐藏其他所有玩家 |
+
+## WorldPermissions
+
+`WasmScripting.WorldPermissions` 向玩家申请访问用户 ID 和文件存储的权限。只有世界脚本可以申请权限。[世界权限](../world-permissions.md) 展示了权限提示，并说明玩家的选择保存在何处。
+
+| 成员 | 类型和默认值 | 含义 |
+| --- | --- | --- |
+| `AccessUserIdentity` | `bool`, `false` | `Player.GetUserId()` 返回实际 ID |
+| `FileStorageApiAllowed` | `bool`, `false` | `FileStorage` 的各项调用可用 |
+| `FileStorageReadRawFiles` | `bool`, `false` | `FileStorage` 可以读取玩家放入世界存储文件夹的文件。当前游戏版本还需要此权限才能创建新文件，见 [FileStorage](#filestorage) |
+| `FileStorageStorageLimit` | `long`, `4194304` | 存储配额，以字节计（4 MiB） |
+| `HttpApiAllowed` | `bool`, `false` | 预留，当前游戏版本没有 HTTP API |
+| `HttpAllowedDomains` | `string[]`, `null` | 预留。每个条目都必须以 `https://` 开头，否则 `Request` 会抛出异常 |
+| `static WorldPermissions CurrentPermissions { get; }` | | 玩家已授予的权限，在 `OnWorldPermissionsChanged` 执行之前更新 |
+| `static void Request(WorldPermissions permissions)` | | 显示权限提示，每次加载世界最多显示一次，且仅在申请的权限与玩家已有选择不同时显示 |
+
+玩家的选择通过 `void OnWorldPermissionsChanged(WorldPermissions permissions)` 传给世界中的每个脚本行为，无论该行为是否启用。无需使用参数时，也可以定义 `void OnWorldPermissionsChanged()`。
+
+## FileStorage
+
+`WasmScripting.FileStorage` 读写玩家电脑上属于当前世界的文件。仅限世界脚本使用，在玩家授予文件存储权限前，除 `GetTotalCapacity()` 外的所有调用都会抛出异常，消息为 `File Storage API is currently not permitted.`。[文件存储](../file-storage.md) 介绍了文件命名、配额和错误处理。
+
+| 成员 | 返回值或作用 |
+| --- | --- |
+| `static CVRFile ReadFile(string fileName)` | 整个文件。文件不存在时抛出异常，因此应先用 `FileExists` 检查 |
+| `static CVRFile ReadFile(string fileName, int offset, int length)` | 读取长度为 `length` 个字节、起始偏移为 `offset` 的数据，若该范围超出文件末尾则返回空文件 |
+| `static void WriteFile(string fileName, Span<byte> bytes)` | 用 `bytes` 替换文件内容，或创建文件（见下文） |
+| `static void WriteFile(string fileName, Span<byte> bytes, int offset)` | 预期将 `bytes` 写入现有文件的 `offset` 处。当前游戏版本中，`offset` 为 0 时覆盖文件开头并保留剩余内容，`offset` 大于 0 时则会将 `bytes` 追加到整个文件的末尾。指定名称的文件尚不存在时抛出异常。需要修改文件中间的字节时，先读取整个文件，修改相应字节，再用 `WriteFile(string, Span<byte>)` 写回完整文件（见[文件存储](../file-storage.md#differences-in-the-current-game-build)） |
+| `static void DeleteFile(string fileName)` | 删除文件 |
+| `static void RenameFile(string oldFileName, string newFileName)` | 重命名文件。原文件不存在时无效果，新名称已存在时抛出异常 |
+| `static bool FileExists(string fileName)` | 文件是否存在 |
+| `static string[] GetFiles()` | 世界所属文件的名称 |
+| `static int GetFileSize(string fileName)` | 文件在磁盘上的大小。世界脚本写入的文件还包含少量文件头数据，因此文件大小大于实际数据量 |
+| `static long GetTotalSize()` | 世界所属文件占用的磁盘空间，以字节计 |
+| `static long GetTotalCapacity()` | 玩家授予的配额，以字节计 |
+
+当前游戏版本中，只有玩家同时授予 `FileStorageReadRawFiles` 权限时，才能解析尚无对应文件的名称。没有此权限时，使用 `WriteFile` 写入新名称、使用 `RenameFile` 重命名为新名称，以及对不存在的名称调用 `ReadFile`、`GetFileSize` 或 `DeleteFile`，都会抛出 `ArgumentNullException`。因此应同时申请 `FileStorageReadRawFiles` 和 `FileStorageApiAllowed`，并在读取前检查 `FileExists`。[文件存储](../file-storage.md) 列出了各项差异。
+
+`CVRFile` 包含 `int Length` 和 `Bytes`。`Bytes` 在构建后的脚本中为 `Span<byte>`，在 Unity 中为 `byte[]`，因此按 Span 使用即可（例如 `new BufferReader(file.Bytes)`、`file.Bytes.Length`），两端均可编译。
+
+## CVRInput 及其他 API [#cvrinput-and-the-rest]
+
+`CVR.CVRInput` 用于读取本地玩家的移动、视角和按键输入，世界脚本还可覆盖这些输入，详见 [CVR 输入](cvr-input.md)。`CVR.CVRClone` 和 `CVR.CVRCamera` 存在于部分版本的 API 中，但在当前版本中无法使用，详见[未开放的 API](not-exposed.md#in-the-module-but-not-callable)和 [CVR 摄像机](cvr-camera.md)。
 
 ## 相关页面 [#related]
 
-链接器的分工和访问检查机制详见 [API 参考](index.md)。另可参阅 [LocalPlayer.CharacterController](character-controller.md) 和[权限](../permissions.md)。
+[API 参考](index.md) 介绍了脚本所在内容的访问规则和调用失败时的行为。[类型参考](/wasm/api/types/) 为每个类型提供单独的页面，并标出各项功能的可用性。[权限](../permissions.md) 进一步介绍了访问检查。

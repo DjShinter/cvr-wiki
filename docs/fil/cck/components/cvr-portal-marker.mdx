@@ -1,11 +1,11 @@
 ---
 title: "CVR Portal Marker"
-description: "Nagbubukas ng permanenteng portal sa pag-load ng world, patungo sa ibang world na tinukoy sa GUID."
+description: "Naglalagay ng permanenteng portal patungo sa ibang world na tinukoy sa GUID sa pag-load ng world."
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
-sourceHash: "09df69ef6297"
+sourceHash: "ce3aa9dc5081"
 ---
 
-Ilagay ang CVR Portal Marker sa world at itakda rito ang GUID ng destinasyon. Sa pag-load ng world na may marker, magbubukas ang laro ng permanenteng portal mula sa puwesto ng marker patungo sa tinukoy na world.
+Ilagay ang CVR Portal Marker sa world at itakda rito ang GUID ng ibang world upang magkaroon ang bawat manlalarong maglo-load ng world ng permanenteng portal sa puwesto ng marker. Magagamit ito sa mga hub world o sa pag-uugnay ng mga world ng isang creator.
 
 <Badge text="Pinapayagan sa mga world" variant="success" />
 
@@ -13,14 +13,24 @@ Ilagay ang CVR Portal Marker sa world at itakda rito ang GUID ng destinasyon. Sa
 
 | Pangalan | Uri | Paglalarawan |
 |---|---|---|
-| `worldGUID` | `string` | GUID ng world na pupuntahan ng portal. Nasa [CVR Asset Info](cvr-asset-info) ng world na iyon ang GUID. |
+| `worldGUID` | `string` | GUID ng destinasyong world. Makikita ang GUID ng world sa [CVR Asset Info](cvr-asset-info) nito. |
 
-## Pag-andar ng component [#behaviour]
+Bilang gabay sa paglalagay ng marker, nagpapakita ang editor ng magentang wireframe na cube sa base nito at wireframe na sphere na isang metro sa itaas. Parehong sumusunod sa scale ng transform. Nasa posisyon at rotation ng marker ang portal at gumagalaw kasabay nito.
 
-Sa `Start`, tinatawag ng laro ang `CVRPortalManager.CreateWorldPortal` gamit ang transform at `worldGUID` ng marker. Ginagamit ang default na uri at bersiyon ng portal, at lumalabas ito sa posisyon at rotation ng marker.
+## Nakikita ng mga manlalaro [#what-players-see]
 
-Para madaling maipuwesto ang portal, iginuguhit ng editor ang isang magentang wireframe na cube sa base ng marker at isang wireframe na sphere na isang metro sa itaas ng base. Sumusunod sa scale ng transform ang parehong hugis.
+Sariling lumilikha ng portal ang laro ng bawat manlalaro kapag nagsimula ang marker, kaya hindi ito nakadepende sa ibang manlalaro sa instance at hindi ito nawawala sa paglipas ng oras. Hindi rin ito binibilang na portal na inilagay ng manlalaro. Lumalabas at gumagana ito kahit naka-off ang `allowPortals` sa [CVR World](cvr-world), na pumipigil lamang sa mga manlalaro na maglagay ng sarili nilang portal.
+
+Nilo-load ng portal ang mga detalye ng destinasyong world at ipinapakita ang panorama nito. Hindi ipinapakita ang mga portal na higit sa 20 m ang layo, at hanggang limang pinakamalapit na portal lamang ang sabay-sabay na ipinapakita, kasama ang mga portal na inilagay ng manlalaro. Kung nakatayo ang manlalaro sa loob ng humigit-kumulang isang metro mula sa marker sa unang paglabas sana ng portal, makikita sa HUD ang "You are standing on an unactivated portal" at "Walk away to make it visible", kaya ilayo ang marker sa mga spawn point.
+
+| Aksiyon ng manlalaro | Resulta |
+|---|---|
+| Lumapit at humarap sa portal (sa loob ng humigit-kumulang 1.5 m) | Ipinapakita sa HUD ang "Press J to enter the *world name* portal" sa desktop, o "Press Trigger to enter ..." sa VR. |
+| Pindutin ang J, o ang trigger sa VR | Gumagawa ang laro ng bagong instance ng destinasyong world gamit ang privacy at region na pinili ng manlalaro para sa home instance nito, at dinadala siya roon. Bawat manlalarong papasok ay napupunta sa sarili nitong bagong instance, kaya hindi sila magkakasamang dumarating. Kung offline ang privacy ng home instance ng manlalaro, walang mangyayari. |
+| I-click ang portal habang bukas ang menu, o habang naka-unlock ang cursor sa desktop, mula sa layong hanggang 5 m | Bubukas ang pahina ng mga detalye ng world. |
+
+Kung walang ipinapakita ang portal, hanapin sa log ng laro ang `[Portal] Failed to fetch portal details for <guid>`. Mali ang GUID o hindi nakuha ng laro ang mga detalye ng world na iyon.
 
 ## Mga kaugnay na pahina [#related]
 
-Ang implementasyon ng `ABI.CCK.Components.CVRPortalMarker` ay nasa `Assembly-CSharp.dll`. Tingnan din ang [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) at [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), na siyang mas lumang marker para sa mga pedestal ng avatar.
+Tingnan din ang [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) at [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), ang mas lumang marker para sa mga pedestal ng avatar.

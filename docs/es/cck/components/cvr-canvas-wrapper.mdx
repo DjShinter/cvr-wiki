@@ -1,50 +1,44 @@
 ---
 title: "CVR Canvas Wrapper"
-description: "Ajusta el alcance de la interacción y el colisionador de activación de un Canvas de interfaz en el espacio del mundo."
+description: "Configura la distancia de interacción y el colisionador de activación de un Canvas de interfaz en el espacio del mundo."
 source: "ABI.CCK.Components.CVRCanvasWrapper (Assembly-CSharp.dll)"
-sourceHash: "23ddb9073ac2"
+sourceHash: "6cfa3dbe1584"
 ---
 
-CVR Canvas Wrapper se añade al mismo GameObject que un `Canvas` para limitar la distancia desde la que pueden interactuar los jugadores y generar un colisionador de activación del tamaño del Canvas. Si el componente falta, el juego lo añade con los ajustes predeterminados.
+Al añadir un CVR Canvas Wrapper junto a un `Canvas`, se puede controlar desde qué distancia interactúan los jugadores con él y obtener un colisionador de activación del tamaño correspondiente. Cuando se carga un prop o un mundo, el juego añade este componente con los ajustes predeterminados a cada Canvas que carece de él.
 
 <Badge text="Permitido en props y mundos" variant="success" />
 
-## Campos [#fields]
+## Campos
 
 | Campo | Tipo | Valor predeterminado | Descripción |
-|-----------------------|---------|---------|-------------|
-| `interactionDistance` | `float` | `100`   | Distancia máxima de interacción desde el origen del rayo hasta el punto de impacto. El CCK mantiene el valor entre `0` y `100`. |
+|---|---|---|---|
+| `interactionDistance` | `float` | `100` | Distancia máxima de interacción en metros, medida desde el origen del puntero del jugador hasta el punto de impacto. El CCK limita el valor al intervalo de `0` a `100`, y el puntero tiene un alcance máximo de 100 m. |
 
-La versión del juego incluye además el campo `doNotTouchCollider`, que evita que `Start` modifique el colisionador cuando el campo está activado. El CCK no lo serializa, por lo que este ajuste solo está disponible en el juego.
+## Llamadas desde eventos de Unity
 
-## Propiedades y métodos [#properties-and-methods]
+Los eventos de Unity pueden llamar a este método. Como no permiten cambiar `interactionDistance`, el campo se configura en el Inspector.
 
 | Nombre | Descripción |
-|----------------------------------------------|-------------|
-| `IsCanvasEnabled`                            | Devuelve `true` si el Canvas existe, está activo y está habilitado (`isActiveAndEnabled`). |
-| `UpdateColliderForRenderMode()`              | Habilita el `BoxCollider` solo en `RenderMode.WorldSpace` y lo redimensiona según el `RectTransform`. Debe llamarse tras cambiar el modo de renderizado durante la ejecución. |
-| `CVRCanvasWrapper.AddForLegacyCanvas(Canvas)` | Método estático que añade CVR Canvas Wrapper a un Canvas que carece de él y lo marca como antiguo para que también reciba un `GraphicRaycaster`. |
+|---|---|
+| `UpdateColliderForRenderMode()` | Habilita el `BoxCollider` solo cuando el Canvas está en World Space y ajusta su tamaño al `RectTransform`. Se debe llamar al método después de cambiar el modo de renderizado o el tamaño del Canvas durante la ejecución. |
 
-## Comportamiento [#behaviour]
+## Comportamiento
 
-Si el GameObject del componente carece de un `Canvas`, CVR Canvas Wrapper registra un error y se elimina a sí mismo.
+El componente necesita un `Canvas` en el mismo GameObject. Si no lo encuentra, registra `CVRCanvasWrapper requires a Canvas component on the GameObject.` y se elimina a sí mismo.
 
-En `Start` se añade un `BoxCollider` si aún falta. El `GraphicRaycaster` solo se añade automáticamente cuando el juego instala CVR Canvas Wrapper por compatibilidad, por lo que en una configuración actual se añade de forma manual. El componente configura el colisionador como activador y toma de `sizeDelta` las dimensiones del rectángulo, calcula la profundidad como `0.0125 / lossyScale.z` y desplaza el centro según el pivote. Si alguna dimensión es NaN o infinita, se usa `0.0125`.
+Al iniciarse, añade un `BoxCollider` si todavía no existe. Solo un CVR Canvas Wrapper añadido por el juego añade también un `GraphicRaycaster`, por lo que, al configurar el componente manualmente, es necesario añadir también el raycaster. El colisionador se convierte en un colisionador de activación del tamaño del rectángulo del Canvas, con 0,0125 m de profundidad y centrado según el pivote.
 
-El componente asigna la cámara activa del jugador a `worldCamera` del Canvas, tanto en `Start` como cada vez que el jugador alterna entre el modo de escritorio y VR.
+El juego asigna la cámara del jugador al campo Event Camera del Canvas y vuelve a hacerlo cada vez que el jugador alterna entre el modo de escritorio y VR. En los props, los Canvas que no estén en World Space se eliminan junto con su GameObject al cargar el prop. Los avatares no admiten Canvas.
 
-:::tip[Elementos de interfaz fuera del Canvas]
-Como el colisionador generado se limita al rectángulo de la interfaz, los elementos interactivos que quedan fuera de los límites del `Canvas` necesitan colisionadores propios.
+:::tip[Elementos de interfaz fuera de los límites]
+El colisionador generado solo cubre el rectángulo del Canvas, por lo que los elementos interactivos situados fuera del ancho y alto del `Canvas` necesitan sus propios colisionadores.
 :::
 
 :::tip[Desactivación de la interacción]
-Para impedir que los jugadores interactúen con un Canvas en el espacio del mundo, se añade CVR Canvas Wrapper y se deshabilita.
+Para impedir que los jugadores interactúen con un Canvas en el espacio del mundo, se añade este componente, se deshabilita y se deja el Canvas sin colisionador propio. El CVR Canvas Wrapper deshabilitado nunca llega a iniciarse, de modo que no se añade ningún colisionador y el puntero atraviesa el Canvas.
 :::
 
-## Componentes relacionados [#related]
+## Componentes relacionados
 
-[CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) y [CVR Interactable](cvr-interactable).
-
-## Código fuente [#source]
-
-`ABI.CCK.Components.CVRCanvasWrapper` en `Assembly-CSharp.dll`.
+Véanse [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) y [CVR Interactable](cvr-interactable).

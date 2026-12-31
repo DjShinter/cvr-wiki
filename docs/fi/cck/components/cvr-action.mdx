@@ -1,29 +1,25 @@
 ---
 title: "CVR Action"
-description: "Vanhentunut komponentti, joka tallentaa nimen ja luettelon toiminnon kohteena olevista GameObjecteista. Komponenttia ei koskaan toteutettu peliasiakkaassa."
+description: "Vanhentunut komponentti, joka sisältää nimen ja luettelon kohteena olevista GameObjecteista. Toimintoa ei koskaan toteutettu peliasiakkaassa."
 source: "ABI.CCK.Components.CVRAction (Assembly-CSharp.dll)"
-sourceHash: "28b86a933df7"
+sourceHash: "5f6881e9c9a0"
 ---
 
-`CVRAction` on vanhentunut paikkamerkki, johon tallennetaan nimi ja luettelo GameObjecteista. Komponentilla ei ole koskaan ollut toimintoa peliasiakkaassa. Käytä [CVR Interactable](cvr-interactable) -komponenttia, jos pelaajien pitää voida käynnistää toiminto.
+`CVRAction` on vanhentunut paikkamerkki, joka sisältää nimen ja luettelon GameObjecteista. Sillä ei ole koskaan ollut toimintoa peliasiakkaassa. Käytä [CVR Interactable](cvr-interactable) -komponenttia toimintoihin, jotka pelaajat voivat käynnistää.
 
 <Badge text="Ei sallittu" variant="caution" /> <Badge text="Vanhentunut" variant="caution" />
 
 ## Tila [#status]
 
-CCK merkitsee luokan vanhentuneeksi attribuutilla `[CVRComponent(ComponentStatus.Deprecated)]` ja piilottaa sen Add Component -valikosta attribuutilla `[AddComponentMenu("/")]`. Jälkimmäisen attribuutin kommentin mukaan komponenttia ei koskaan lisätty peliasiakkaaseen. Se puuttuu myös pelin sisältösuodattimen sallimien komponenttien luettelosta, joten sillä ei ole ajonaikaista toimintaa. Luokka on edelleen CCK:ssa, jotta vanhat prefabit voidaan deserialisoida.
+CCK merkitsee komponentin vanhentuneeksi ja piilottaa sen Add Component -valikosta. Peli poistaa komponentin avatarien, propien ja maailmojen latauksen yhteydessä, joten sillä ei ole koskaan ollut pelissä mitään toimintoa. Komponentti on yhä mukana CCK:ssa, jotta vanhojen prefabien latauksessa ei jää puuttuvia skriptejä.
 
 ## Kentät [#fields]
 
 | Nimi | Tyyppi | Kuvaus |
-|------|--------|--------|
-| `actionName` | `string` | Vapaamuotoinen nimi Meta-otsikon alla. |
-| `actionObjects` | `GameObject[]` | GameObjectit, joihin toiminto kohdistuu (Objects-otsikko). |
+|---|---|---|
+| `actionName` | `string` | Vapaamuotoinen nimi (Meta-otsikko). |
+| `actionObjects` | `GameObject[]` | Toiminnon kohteena olevat GameObjectit (Objects-otsikko). |
 
 ## Aiheesta lisää [#related]
 
-[CVR Interactable](cvr-interactable).
-
-## Lähdekoodi [#source]
-
-`ABI.CCK.Components.CVRAction` on kokoonpanossa `Assembly-CSharp.dll`.
+Katso [CVR Interactable](cvr-interactable).

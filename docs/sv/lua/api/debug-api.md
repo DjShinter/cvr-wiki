@@ -1,24 +1,24 @@
 ---
 title: "DebugAPI"
-description: "Den globala variabeln DebugAPI ger tillgång till RuntimeGizmos, som ritar linjer, pilar, former, colliders, meshar och text vid händelsen OnDrawRuntimeGizmos."
+description: "Den globala variabeln DebugAPI och dess RuntimeGizmos, som ritar linjer, pilar, former, colliders, meshar och text vid händelsen OnDrawRuntimeGizmos."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
-sourceHash: "edc42c7f388d"
+sourceHash: "384fd560a15c"
 ---
 
-`DebugAPI.RuntimeGizmos` ritar till exempel linjer, sfärer och text medan spelet körs, så att det går att se vad ett skript gör. Ritmetoderna får bara anropas inifrån `OnDrawRuntimeGizmos()`, och för att gizmos ska visas behöver både experimentella gizmos och Lua-kategorin vara aktiverade i spelinställningarna.
+`DebugAPI.RuntimeGizmos` ritar former som linjer och sfärer samt text vid felsökning medan spelet körs. Det gör det möjligt att se vad skriptet gör, till exempel vilken väg ett stråltest tar, hur stor en utlösarvolym är eller vilket mål skriptet valde. Ritmetoderna får bara anropas inifrån funktionen `OnDrawRuntimeGizmos()`. Aktivera experimentella gizmos i spelet för att se dem.
 
 ## Villkor för visning av gizmos [#when-gizmos-are-drawn]
 
-Om skriptet definierar den globala funktionen `OnDrawRuntimeGizmos()` registrerar skriptkomponenten en gizmo vid körtid så länge komponenten är aktiverad. Spelet anropar funktionen varje gång det ritar gizmos, vilket bara sker om spelaren har aktiverat experimentella gizmos och Lua-kategorin. Den som har lämnat inställningarna avstängda ser aldrig skriptets gizmos, så spelmekaniken behöver fungera även utan dem.
+Definiera den globala funktionen `OnDrawRuntimeGizmos()` på skriptets översta nivå. Så länge komponenten är aktiverad anropar spelet funktionen varje gång det ritar gizmos. Liksom för alla händelser är tidsgränsen en sekund. Spelet visar bara gizmos för spelare som har aktiverat experimentella gizmos i inställningarna (avstängt som standard) och inte har stängt av Lua-kategorin för gizmos (aktiverad som standard). Övriga spelare ser dem aldrig, så spelmekaniken får inte vara beroende av gizmos.
 
-Om en ritmetod anropas utanför `OnDrawRuntimeGizmos()` uppstår ett fel.
+Ett anrop till en ritmetod någon annanstans, till exempel i `Update`, ger felet `Invalid attempt to use RuntimeGizmos outside of the designated gizmos callback context.` och stoppar skriptet.
 
 ## DebugAPI [#debugapi]
 
 | Egenskap | Beskrivning |
 | --- | --- |
-| `RuntimeGizmos` | Objektet som ritar gizmos. Dess egenskaper och metoder beskrivs nedan. |
+| `RuntimeGizmos` | Objektet som ritar gizmos och beskrivs nedan. |
 
 ## RuntimeGizmos [#runtimegizmos]
 
@@ -26,12 +26,12 @@ Om en ritmetod anropas utanför `OnDrawRuntimeGizmos()` uppstår ett fel.
 
 | Namn | Beskrivning |
 | --- | --- |
-| `Color : Color` | Färgen som används om ritanropet inte anger någon färg. |
-| `Opacity : float` | Opaciteten som används om ritanropet inte anger någon opacitet. |
+| `Color : Color` | Standardfärg för ritanrop som inte anger någon färg. |
+| `Opacity : float` | Standardopacitet för ritanrop som inte anger någon opacitet. |
 
 ### Metoder [#methods]
 
-Varje metod har också två överlagringar, en med `Color` som sista argument och en med `Color` och `opacity` som de två sista argumenten.
+Varje metod har även två överlagringar där `Color` respektive `Color` och `opacity` läggs till sist i argumentlistan.
 
 | Metod | Beskrivning |
 | --- | --- |
@@ -42,7 +42,7 @@ Varje metod har också två överlagringar, en med `Color` som sista argument oc
 | `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | En cylinder. |
 | `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | En kon. |
 | `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | En mesh. |
-| `DrawCollider(Collider collider)` | En colliders form. |
+| `DrawCollider(Collider collider)` | Formen hos en collider. |
 | `DrawColliders(Collider[] colliders)` | Formerna hos flera colliders. |
 | `DrawText(Vector3 position, string text, float size)` | En textetikett. |
 

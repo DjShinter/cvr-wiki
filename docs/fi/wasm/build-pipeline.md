@@ -1,129 +1,119 @@
 ---
 title: WASM-koontiprosessi
-description: CCK kokoaa C#-skriptit .wasm-moduuliksi .NET 10:n esiversion NativeAOT-kääntäjällä, WASI SDK 25:llä ja CCK:n WASM-moduulilla 0.0.86.
+description: ChilloutVRin WASM-skriptien käsittely Build & Test- ja Build & Upload -toiminnoissa, ensimmäisen koonnin asennukset, koontivirheiden lukeminen, Debug- ja Release-buildit sekä CCK Wasm Project Descriptor.
 tags: [wasm, build]
 source: "WasmBuildUtility (Assembly-CSharp-Editor.dll)"
-sourceHash: "89994f09ee9f"
+sourceHash: "d00b8bed260a"
 ---
 
-Aina kun CCK kokoaa avatarin, propin tai maailman, `WasmBuildProcessor` kerää kaikki `WasmBehaviour`-komponentit sekä luettelossa `CCKWasmProjectDescriptor.includedScripts` olevat skriptit. Koontikäsittelijä luo projektitiedoston `WasmModule.csproj` ja ajaa sille komennon `dotnet publish`. Tuloksena syntyvä moduuli `Assets/WasmModule.wasm` tallennetaan juuriobjektin `WasmVMAnchor`-komponenttiin. Kun koonti tarvitsee työkaluketjua ensimmäisen kerran, CCK lataa .NET 10 SDK:n esiversion, WASI SDK 25:n ja CCK:n WASM-moduulin 0.0.86 paikallisten sovellustietojen alikansioon `ChilloutVR/CVRBuildTools/`.
+CCK kääntää skriptit joka kerta, kun maailma, prop tai avatar kootaan CCK:n ohjauspaneelin Build & Test- tai Build & Upload -painikkeella. Tällä sivulla kuvataan skriptien käsittely koonnissa, ensimmäisellä kerralla asennettavat työkalut, epäonnistuneen koonnin virheilmoitusten lukeminen ja CCK Wasm Project Descriptor -komponentin asetukset.
 
-## Kiinnitetyt työkaluversiot [#pinned-tool-versions]
+## Koonnin vaiheet
 
-`WasmBuildUtility` määrittelee työkaluversiot vakioina.
+CCK käsittelee sisällön kopiota, joten skenen skriptit ja asetukset säilyvät.
 
-```csharp
-private const string DotnetVersion          = "10.0.100-preview.5.25277.114";
-private const string WasiVersion            = "25.0";
-private const string CCKWasmModuleVersion   = "0.0.86";
-```
+1. CCK kerää kaikki sisällön skriptikomponentit aktiivisista ja epäaktiivisista objekteista sekä projektikuvaajan Included Scripts -luetteloon lisätyt skriptit.
+2. CCK tallentaa kunkin skriptin Inspectorissa määritetyt arvot (katso [Serialisointi](serialization.md)) ja kytkee skripteihin kohdistuvat UnityEvent-kutsut uudelleen (katso [Skriptien kutsuminen Unity-tapahtumista](unity-events-rewiring.md)).
+3. CCK asentaa koontityökalut, jos ne puuttuvat tai ovat vanhentuneet.
+4. CCK kääntää kaikki kerätyt skriptitiedostot yhdessä yhdeksi moduuliksi. Edistymispalkissa näkyvät tekstit "Compiling Wasm" ja "Compiling Scripts".
+5. CCK tuo tuloksen tiedostona `Assets/WasmModule.wasm` ("Importing Compiled Wasm Module") ja liittää sen sisältöpakettiin.
 
-| Työkalu | Tehtävä |
-|------|------|
-| .NET SDK 10.0.100-preview | WASI/WASM-kohteelle kääntävä NativeAOT-kääntäjä (ILC). |
-| WASI SDK 25.0 | Työkaluketju, johon kuuluvat `clang` ja `wasm-ld`. |
-| CCK:n WASM-moduuli 0.0.86 (CCK 4.0.3-Preview.2-WASM) | `WasmModule.props` ja sovitekokoonpanot, joita vasten skriptisi käännetään. |
+Jos sisältö ei sisällä skriptejä, käännös ohitetaan. Onnistuneen koonnin jälkeen Build & Test käynnistää ChilloutVRin paikallista sisältötestiä varten, ja Build & Upload siirtyy sisällön lähetykseen.
 
-## Työkalujen asennuskansio [#tool-install-location]
+## Ensimmäinen koonti
 
-CCK asentaa työkalut alikansioon `ChilloutVR/CVRBuildTools/` kohdassa `Environment.SpecialFolder.LocalApplicationData`, joka Windowsissa vastaa kansiota `%LOCALAPPDATA%`.
+Ensimmäinen koonti tietokoneella lataa kolme työkalua CVRBuildTools-kansioon. Seuraavat koonnit käyttävät samoja työkaluja.
+
+| Kansio | Sisältö | Latauslähde |
+| --- | --- | --- |
+| `local-dotnet` | .NET SDK 10.0.100-preview.5.25277.114, kääntäjä | `dot.net` |
+| `wasi-sdk` | WASI SDK 25.0, WebAssemblyn työkaluketju | `github.com` |
+| `CCKWasmModule` | CCK:n WASM-moduuli 0.0.86, jonka Unity- ja CVR-rajapintaa vasten skriptit käännetään | `files.chilloutvr.net` |
+
+Kansion polku on Windowsissa `%LOCALAPPDATA%\ChilloutVR\CVRBuildTools` ja Linuxissa `~/.local/share/ChilloutVR/CVRBuildTools`. Latauksen aikana edistymispalkissa näkyvät tekstit "Installing .NET SDK", "Installing WASI SDK" ja "Installing CCK Wasm Module". Ensimmäinen käännös lataa myös kääntäjän tarvitsemat paketit. WebAssembly-kääntäjä ladataan Microsoftin `dotnet-experimental`-pakettilähteestä palvelimelta `pkgs.dev.azure.com` ja muut paketit palvelimelta `nuget.org`. Ensimmäinen koonti kestää siksi muutaman minuutin ja edellyttää internetyhteyttä molempiin palvelimiin. Kun CCK-päivitys määrittää uudet työkaluversiot, seuraava koonti lataa ne uudelleen. CCK asentaa työkalut vain Windows- ja Linux-editoreissa.
+
+Jos asennus epäonnistuu, Console-ikkunassa näkyy virheilmoitus `Failed to install .NET SDK 10.0.100-preview.5.25277.114`, `Failed to install WASI SDK 25.0` tai `Failed to install latest CCK Wasm Module` sekä virheen syy. Tarkista, että editori saa yhteyden edellä mainittuihin palvelimiin, poista epäonnistuneen asennuksen kansio CVRBuildTools-kansiosta ja käynnistä koonti uudelleen. Jos ensimmäinen käännös epäonnistuu pakettien palautuksen aikana, tarkista myös yhteys palvelimiin `pkgs.dev.azure.com` ja `nuget.org`.
+
+## Koontivirheiden sijainti
+
+Kääntäjän virheet näkyvät Unityn Console-ikkunassa punaisina riveinä, yksi rivi kutakin ongelmaa kohden, seuraavassa muodossa.
 
 ```text
-CVRBuildTools
-  local-dotnet       dotnet SDK 10 preview
-  wasi-sdk           clang and sysroot, version pinned in .version
-  CCKWasmModule      WasmModule.props and shim assemblies, version pinned in .version
+<project>/Assets/Scripts/Door.cs(12,19): error CS1061: 'Transform' does not contain a definition for 'positon' and no accessible extension method 'positon' accepting a first argument of type 'Transform' could be found [<project>/Library/CCKWasmBuilds/<id>/WasmModule.csproj]
+WasmCompilationException: Failed To Compile Wasm. dotnet publish exited with code 1.
 ```
 
-`WasmBuildUtility`-luokan metodit `EnsureDotnetInstalled`, `EnsureWasiInstalled` ja `EnsureCCKWasmModuleInstalled` tarkistavat kukin oman työkalunsa version. Jos asennettu versio poikkeaa kiinnitetystä, metodi lataa kiinnitetyn version. .NET SDK:n x64-versio asennetaan virallisella skriptillä `dotnet-install.ps1` tai `dotnet-install.sh`, ja WASI SDK haetaan osoitteessa `github.com/WebAssembly/wasi-sdk` julkaistuista versioista. CCK:n WASM-moduuli ladataan tiedostona `release-0.0.86.zip` osoitteesta `files.chilloutvr.net/wasm_module/`. Kun editorin asetus `UseDevWasmModule` on käytössä, CCK ohittaa moduulin latauksen ja csproj-tiedosto tuo asetukset kansiosta `CCKWasmModule-dev`.
+Merkkijonoa `: error` edeltävä osa kertoo tiedoston, rivin ja sarakkeen. Sen jälkeen näkyvät virhetunniste ja virheilmoitus. Koonti keskeytyy poikkeukseen `WasmCompilationException`, joka toistaa käännöstuloksen. Lisäksi avautuu "Script Compilation Failed" -valintaikkuna, jossa lukee vain "Check logs for more info". Selaa siis aina ylöspäin punaisille riveille. Keltaiset varoitusrivit eivät keskeytä koontia.
 
-## CCK:n luoma projektitiedosto [#generated-csproj]
+Myös Unity kääntää skriptit, mutta käyttää koko Unity-rajapintaa. WASM-käännös käyttää suppeampaa CCK:n WASM-moduulia, joten Unityn hyväksymä koodi voi epäonnistua tässä vaiheessa. Tavallisimpia ovat virheet `CS0103` ja `CS0246`, kun tyyppiä tai jäsentä ei ole hiekkalaatikossa. Osa virheilmoituksista osoittaa koonnin luomiin tiedostoihin, kuten `Door.WasmBehaviour.g.cs`. Ne johtuvat skriptin omista määrittelyistä, esimerkiksi `public readonly` -kentästä (`CS0192`) tai kantaluokan `private`-tapahtumametodista (`CS0122`). [Kääntäjän virheet ja virheenkorjaus](errors-and-debugging.md) selittää yleiset virhetunnisteet, ja [skriptien tarkistin](validator.mdx) ilmoittaa samoista virheistä jo ennen Unityn koontia.
 
-Tavallisessa koonnissa `externalProjectPath` on tyhjä, jolloin `WasmBuildUtility.GenerateCsproj` kirjoittaa seuraavan projektitiedoston.
+Jos käännös onnistuu mutta moduulin tuonti epäonnistuu, koonti keskeytyy virheeseen `FileNotFoundException: Compiled wasm module Assets/WasmModule.wasm was not found or failed to import.`
+
+## Debug- ja Release-buildit
+
+| Build | Milloin käytössä | Tulos |
+| --- | --- | --- |
+| Release | Build & Test ja Build & Upload, kun Enable Debugging ei ole käytössä | Pienempi ja nopeampi moduuli. Poikkeustekstissä ei ole kutsupinon tulostetta. |
+| Debug | Kun projektikuvaajassa on käytössä Enable Debugging sekä aina editorin CCK-testitilassa | Suurempi ja hitaampi moduuli. Skriptien lokiin kirjaama poikkeus luettelee kutsupinon metodit, tiedostot ja rivinumerot sekä kussakin kohdassa suoritetun lauseen. |
+
+Debug-buildissa on yksi skriptin toimintaan vaikuttava ero. Jokainen `try`-lohkon sisältä heitetty poikkeus saapuu `catch`-lauseisiin toisen poikkeuksen sisään käärittynä, ja alkuperäinen poikkeus löytyy sen `InnerException`-ominaisuudesta. Tietylle poikkeustyypille määritetty lause, kuten `catch (FormatException)`, ei siis koskaan täsmää Debug-buildissa, ja kääreen `Message` poikkeaa alkuperäisestä virheilmoituksesta. Käsittele `Exception` ja lue alkuperäinen poikkeus metodilla `e.GetBaseException()`, joka palauttaa saman poikkeuksen kummassakin buildissa (katso [Skriptien suoritus](architecture.md#when-your-script-throws)).
+
+Ota Enable Debugging käyttöön poikkeuksen syytä selvitettäessä ja poista se käytöstä ennen sisällön lähettämistä.
+
+## Reflektio
+
+Moduuli kootaan ilman reflektiometatietoja, mikä pitää sen koon pienenä. Siksi `Type.GetType`, `GetMethod`, `Activator.CreateInstance` ja vastaavat kutsut eivät toimi. Projektikuvaajan Enable Reflection -asetus säilyttää metatiedot, mutta kasvattaa moduulin kokoa huomattavasti.
+
+## Projektikuvaaja
+
+CCK Wasm Project Descriptor on valinnainen. Jos sen asetuksia tarvitaan, lisää komponentti sisällön juuriobjektiin, jossa on CVR World, CVR Spawnable tai CVR Avatar, valitsemalla Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor. Komponentti jää editoriin eikä sitä lähetetä sisällön mukana.
+
+| Kenttä | Käyttötarkoitus |
+| --- | --- |
+| Enable Debugging | Kokoaa Debug-moduulin (katso edellä). |
+| Enable Reflection | Säilyttää reflektiometatiedot moduulissa. |
+| Included Scripts | Skriptitiedostot, jotka käännetään moduuliin, vaikka niitä ei olisi liitetty komponentteina sisällön objekteihin. Kunkin merkinnän voi poistaa käytöstä valintaruudulla. |
+| Project Defines | Kääntäjän lisämäärittelyt `#if`-ehtoja varten, jokaisella oma valintaruutu. |
+| External Project Path | Kansio, jossa sijaitseva oma C#-projekti kootaan automaattisesti luodun projektin tilalla (katso jäljempänä). |
+
+Lisää Included Scripts -luetteloon apuluokat, jotka eivät ole komponentteja. Omien skriptiluokkien lisääminen ajon aikana metodilla `AddComponent<T>()` aiheuttaa nykyisessä peliversiossa poikkeuksen, joten liitä tällaiset skriptit valmiiksi objekteihin. Skriptejä voi lisätä luetteloon nopeasti valitsemalla ne Project-ikkunassa, valitsemalla Assets > ChilloutVR > Add To Wasm Project Descriptor ja valitsemalla sitten sisällön. CCK lisää projektikuvaajan, jos se puuttuu.
+
+Project Defines -määrittelyistä poistetaan muut merkit kuin kirjaimet, numerot ja alaviivat. Aloita kukin määrittely kirjaimella tai alaviivalla. Jos nykyinen CCK joutuu poistamaan merkkejä alusta, se poistaa saman määrän merkkejä myös lopusta. Koonnin automaattisesti lisäämät sisältötyyppien määrittelyt on lueteltu osiossa [Käännösaikaiset määrittelyt](authoring.md#compile-defines).
+
+## Ulkoisen projektin polku
+
+Määritä External Project Path, jos koonnissa tarvitaan NuGet-paketteja tai omaa projektirakennetta. CCK ajaa tällöin komennon `dotnet publish` kyseisessä kansiossa ja jättää projektin luomatta. Skenen skriptejä ei lisätä ulkoiseen projektiin automaattisesti. Pakettien palautus käyttää projektin omia NuGet-asetuksia ja kahta tiedoston `WasmModule.props` lisäämää pakettilähdettä, `nuget.org` ja `dotnet-experimental`-lähdettä palvelimella `pkgs.dev.azure.com`. Ennen jokaista koontia CCK kirjoittaa kansioon tiedoston `UnityEventRegister.cs`. Koonnin jälkeen moduulin on löydyttävä Unity-projektin polusta `Assets/WasmModule.wasm`.
+
+Ulkoisen projektin on siis tuotava CCK:n WASM-moduulin `WasmModule.props`, säilytettävä kokoonpanon nimenä `WasmModule`, asetettava `WasmOutputPath` osoittamaan Unity-projektin `Assets`-kansioon, määritettävä itse sisältötyypin symboli ja käännettävä `UnityEventRegister.cs` yhdessä täsmälleen niiden skriptiluokkien kanssa, joita sisältö käyttää. Koonti numeroi skriptiluokat nimien perusteella, joten projektiin lisätty ylimääräinen `WasmBehaviour`-luokka, jota sisältö ei käytä, saa pelin luomaan väärät skriptit.
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <WasmOutputPath>{Unity Application.dataPath}/</WasmOutputPath>
-    <DefineConstants>CVR_SCRIPTING_CONTEXT_{AVATAR|PROP|WORLD};{custom defines}</DefineConstants>
-    <!-- Added only if enableReflection == false on the descriptor: -->
-    <IlcDisableReflection>true</IlcDisableReflection>
+    <WasmOutputPath>{your Unity project}/Assets/</WasmOutputPath>
+    <DefineConstants>CVR_SCRIPTING_CONTEXT_WORLD</DefineConstants>
   </PropertyGroup>
-
   <ItemGroup>
-    <Compile Include="{absolute path 1}" />
-    <Compile Include="{absolute path 2}" />
-    <!-- ... one line per script path collected ... -->
+    <Compile Include="{your Unity project}/Assets/Scripts/World/*.cs" />
+    <PackageReference Include="{package}" Version="{version}" />
   </ItemGroup>
-
-  <Import Project="{CVRBuildTools/CCKWasmModule[-dev]}/WasmModule.props" />
+  <Import Project="{CVRBuildTools}/CCKWasmModule/WasmModule.props" />
 </Project>
 ```
 
-Valtaosa asetuksista tulee tuodusta `WasmModule.props`-tiedostosta. Se määrittelee WASI/WASM-kohdekehyksen ja RID-tunnisteen, Unityn tyyppejä ja CVR:n rajapintaa vastaavat sovitekokoonpanot, ILC:n asetukset sekä tulostiedoston polun `{WasmOutputPath}WasmModule.wasm`.
+Generate Project -painike pyytää valitsemaan kansion ja kirjoittaa sinne pohjaksi tiedoston `WasmModule.csproj`, jossa tulospolku ja tuonti ovat valmiina ja reflektio on käytössä. Sisältötyypin määrittelyä tai skriptiluetteloa ei ole. Projekti, jossa ei ole skriptiluetteloa, kääntää kaikki kansionsa `.cs`-tiedostot, myös tiedoston `UnityEventRegister.cs`.
 
-## Skriptien käsittely koonnissa [#script-discovery]
+## Verbose Wasm Build
 
-`WasmBuildProcessor.BuildScripts` suoritetaan takaisinkutsun `OnPreProcess{Avatar|Spawnable|World}` yhteydessä. Metodi käsittelee skriptit seuraavassa järjestyksessä.
+CCK:n ohjauspaneelin Settings-välilehdellä on Verbose Wasm Build -asetus. Kun se on käytössä, kaikki kääntäjän tulostamat rivit näkyvät Console-ikkunassa ja kääntäjä kirjoittaa binäärimuotoisen koontilokin (`msbuild.binlog`) projektikansioon. CCK:n luoma projekti sijaitsee Unity-projektin kansiossa `Library/CCKWasmBuilds/`, kullekin sisällölle CCK:n antaman tunnisteen mukaan nimetyssä alikansiossa.
 
-1. CCK käy läpi käsiteltävän hierarkian kaikki `WasmBehaviour`-komponentit ja lisää käännettävien tiedostojen joukkoon kunkin komponentin lähteenä olevan `MonoScript`-resurssin polun. CCK lisää tilalle `WasmRuntimeBehaviour`-komponentin metodilla `CCKCommonTools.AddComponentInPlace` ja kopioi siihen `enabled`-arvon sekä serialisoitujen kenttien tiedot. CCK tuhoaa alkuperäisen komponentin vasta, kun viitteet on kohdistettu korvaavaan komponenttiin ja Unity-tapahtumat on kytketty siihen uudelleen.
-2. CCK käy läpi luettelon `CCKWasmProjectDescriptor.includedScripts` ja lisää kunkin `MonoScript`-resurssin tiedostopolun. Abstraktit tyypit ja tyypit, jotka eivät peri `WasmBehaviour`-luokkaa, jäävät pois.
-3. CCK tutkii reflektiolla kaikki näin kerätyt tyypit. `ScanForUnityEvents` etsii kutakin `UnityEvents`-luettelotyypin lippua vastaavan nimisen metodin ja asettaa lipun bitin, jos metodi löytyy. `ScanForGameEvents` käy samalla tavalla läpi `GameEvents`-luettelotyypin liput. CCK tallentaa tuloksen rakenteeseen `WasmBehaviourInfo { behaviourId, definedEvents, definedGameEvents }`.
-4. CCK järjestää luokat metodin `WasmBuildUtility.GetHash` palauttaman arvon eli luokan nimestä lasketun FNV-1a-tiivisteen mukaan ja numeroi ne nollasta alkaen. Luokan indeksi toimii sen `behaviourId`-tunnisteena.
-5. CCK luo `UnityEventRegister.cs`-tiedoston `UnityEventSerializationContext`-kontekstin tietojen perusteella ja tallentaa sen samaan kansioon csproj-tiedoston kanssa. Luotu tiedosto rekisteröi kaikki skenestä löytyneet pysyvät tapahtumakuuntelijat.
-6. CCK ajaa komennon `dotnet publish -c Release` ja valitsee asetuksen `-c Debug`, kun virheenkorjaus on käytössä tai editori on Play Mode -tilassa. CCK lisää luotua projektia varten argumentin `--source https://api.nuget.org/v3/index.json`. Se lukee vakiotulosteen ja virhetulosteen rivi kerrallaan ja kirjaa merkkijonon `: warning ` sisältävät rivit metodilla `Debug.LogWarning` ja merkkijonon `: error ` sisältävät rivit metodilla `Debug.LogError`. Kun yksityiskohtainen koontiloki on käytössä, CCK kirjaa muutkin rivit metodilla `Debug.Log`. Jos tulosteessa on virherivi tai komennon paluukoodi poikkeaa nollasta, koonti keskeytyy poikkeukseen `WasmCompilationException`.
-7. CCK tuo moduulin `Assets/WasmModule.wasm`. Jos moduulitiedosto puuttuu tai tuonti epäonnistuu, koonti keskeytyy poikkeukseen `FileNotFoundException`. Onnistuneen tuonnin jälkeen CCK lisää juuriobjektiin tarvittaessa `WasmVMAnchor`-komponentin ja asettaa siihen arvot `moduleAsset` ja `behaviourInfos`, kaikkien `definedGameEvents`-arvojen yhdisteen sekä arvon `bindingVersion` (`WasmBuildProcessor.CurrentBindingInterfaceVersion`, tällä hetkellä `1`).
-
-Jos koontikäsittelijä ei löydä yhtään skriptipolkua, se lopettaa käsittelyn ennen käännöstä ja sisältö julkaistaan ilman moduulia.
-
-## Projektikansio [#project-directory]
-
-Kun ulkoista projektia ei ole määritetty, CCK luo projektin Unity-projektin alikansioon `Library/CCKWasmBuilds/{localEditorIdentifier}/`. Se kirjoittaa csproj-tiedoston ja tiedoston `UnityEventRegister.cs` uudelleen vain, jos niiden sisältö muuttuu. Näin seuraavassa koonnissa voi hyödyntää edellisen koonnin tuloksia siltä osin kuin tiedostot pysyvät samoina.
-
-## Propien ja avatarien moduulit [#prop-and-avatar-modules]
-
-Koonti etenee kaikilla sisältötyypeillä samoin, ja ainoa ero on esikääntäjän määrittely `CVR_SCRIPTING_CONTEXT_*`. Sisältötyyppi vaikuttaa linkitykseen vasta latausvaiheessa, jolloin maailman moduuli käyttää maailman linkittäjää ja propin tai avatarin moduuli propin linkittäjää. Propin tai avatarin moduuli kääntyy ja latautuu, vaikka se kutsuisi vain maailmoille tarkoitettua rajapintaa. Tällainen kutsu jää kuitenkin vaille vaikutusta. Syyn selittää [Arkkitehtuuri-sivun kohta kahdesta linkittäjästä](architecture.md#two-linkers-world-and-prop).
-
-## Ulkoisen projektin polku [#external-project-path]
-
-Kun `CCKWasmProjectDescriptor.externalProjectPath` on asetettu, CCK jättää csproj-tiedoston luomatta ja ajaa komennon `dotnet publish` ulkoiselle projektille. Käytä ulkoista projektia, kun tarvitaan NuGet-paketteja, oma kansiorakenne tai WASM-moduuliprojekti, jota voi käyttää myös Unityn ulkopuolisilla työkaluilla. Lisää ulkoiseen projektiin tarvittavat `<PackageReference>`-rivit itse. CCK julkaisee ulkoisen projektin ilman argumenttia `--source`, joten pakettien palautus käyttää NuGet-asetuksissa määritettyjä lähteitä. CCK:n luoma projekti hakee paketit aina osoitteesta nuget.org.
-
-Ennen kuin CCK käynnistää `dotnet`-prosessin, se poistaa muuttujan `MSBuildSDKsPath` prosessille välitettävästä editorin ympäristöstä. Näin muualla koneella määritetty SDK-polku ei ohjaa koontia käyttämään toista SDK:ta.
-
-## Debug- ja Release-kokoonpanot [#debug-vs-release]
-
-| Kokoonpano | Milloin | Komento | Tulos |
-|---------------|------|---------|--------|
-| Release | `enableDebugging == false` ja Play Mode pois käytöstä | `dotnet publish -c Release` | Pienempi ja nopeampi `.wasm` ilman virheenkorjaustietoja. |
-| Debug | `enableDebugging == true` tai Play Mode käytössä | `dotnet publish -c Debug` | Suurempi `.wasm`, jossa on DWARF-osioita. Wasmtimen `WithDebugInfo(true)` tekee pinonjäljistä käyttökelpoisia, kun se on `WasmManager`-asetuksissa. |
-
-Kun `CCKEditorPrefs.WasmVerboseBuild` on käytössä, CCK lisää julkaisukomentoon binäärilokin tuottavan argumentin `-bl` ja kirjaa jokaisen tulosterivin metodilla `Debug.Log`.
-
-## Reflektio [#reflection]
-
-Projektitiedoston oletusasetus `<IlcDisableReflection>true</IlcDisableReflection>` ohjaa ILC:n jättämään reflektion metatietotaulukot pois. Se pitää moduulin pienenä, mutta tyyppejä reflektion avulla tutkiva koodi ei toimi. Ota tarvittaessa käyttöön asetus `CCKWasmProjectDescriptor.enableReflection`, jolloin CCK poistaa kyseisen ominaisuuden projektitiedostosta ja julkaisee moduulin täydellä reflektiotuella. Moduulitiedosto kasvaa tällöin huomattavasti.
-
-## Unity-tapahtumien uudelleenkytkentä [#unity-event-rewiring]
-
-`BuildScripts` käy läpi myös kaikki `SerializedProperty`-arvot, joiden tyyppi on `PersistentCall` eli Unityn serialisoitu tapahtumankäsittelijän tieto. Jos tallennetun kutsun kohde on `WasmBehaviour`-instanssi, koontikäsittelijä vaihtaa kohteeksi sen tilalle lisätyn `WasmRuntimeBehaviour`-komponentin ja tallentaa metodin nimen merkkijonona. Tarkempi kuvaus on sivulla [Unity-tapahtumien uudelleenkytkentä](unity-events-rewiring.md).
-
-## Koonnin tulokset [#output]
+## Koonnin tulokset
 
 | Tulos | Kuvaus |
-|--------|-------------|
-| `Assets/WasmModule.wasm` | Moduulin binääritiedosto. Jokainen koonti luo sen uudelleen, joten älä lisää sitä versionhallintaan tai muokkaa sitä käsin. |
-| `WasmVMAnchor` juuren GameObjectissa | Viittaa moduuliin ajon aikana ja sisältää käyttäytymiskomponenttien metatiedot. |
-| `{projectDirectory}/UnityEventRegister.cs` | Kirjoitetaan uudelleen, kun sisältö muuttuu. Rekisteröi pysyvät UnityEvent-kuuntelijat. |
-| `{projectDirectory}/WasmModule.csproj` | Kirjoitetaan uudelleen, kun sisältö muuttuu. |
+| --- | --- |
+| `Assets/WasmModule.wasm` | Viimeksi kootun sisällön moduuli. Jokainen koonti korvaa tiedoston, joten älä muokkaa sitä tai lisää sitä versionhallintaan. |
+| `Library/CCKWasmBuilds/<id>/WasmModule.csproj` | Koonnin luoma projekti. Kirjoitetaan uudelleen vain, jos sisältö muuttuu. |
+| `Library/CCKWasmBuilds/<id>/UnityEventRegister.cs` | Luodaan skriptien UnityEvent-kenttien perusteella. Kirjoitetaan uudelleen vain, jos sisältö muuttuu. |
 
-## Vianmääritys [#common-issues]
+## Aiheesta lisää
 
-Jos koonti näyttää pysähtyneen 50 prosenttiin, CCK asentaa yleensä .NET SDK:ta tai WASI SDK:ta ensimmäistä kertaa. Tarkista edistymispalkin teksti. Jos siinä lukee "Installing .NET SDK", lataus on yhä käynnissä.
-
-Jos `WasmModule`-luokissa ilmenee virhe `error CS0103`, tarkista koodin nimiavaruudet. Moduuli käännetään csproj-tiedoston perusteella käyttäen SDK:ta `Microsoft.NET.Sdk`, kun taas editorissa käännöksestä vastaa Unityn oma kääntäjä. Esimerkiksi `UnityEngine.Object` tulee moduulin käännökseen tiedoston `WasmModule.props` määrittämistä sovitekokoonpanoista. Jos sovitekokoonpanon tarjoama nimiavaruus poikkeaa koodin käyttämästä nimiavaruudesta, moduulin käännös epäonnistuu, vaikka koodi kääntyisi editorissa.
-
-Osa sidonnoista aiheuttaa edelleen poikkeuksen `NotImplementedException`. Näihin kuuluu esimerkiksi `Player.SetOriginPosition`. Ne on lueteltu sivulla [CVR:n isäntäfunktiot](api/cvr-bindings.md). Jos kutsu kääntyy mutta jää propissa tai avatarissa vaille vaikutusta, kyseessä on vain maailmoissa käytettävä rajapinta. Tarkista sen saatavuus sivulta [Rajapinnan sidonnat](api/bindings-surface.mdx).
-
-## Aiheesta lisää [#related]
-
-[Skriptien kirjoittaminen](authoring.md) käsittelee skriptien laatimista, [Moduulin elinkaari](runtime-lifecycle.md) kuvaa moduulin toimintaa koonnin jälkeen ja [Rajoitukset](limits.md) selittää, mitä tapahtuu kutsun kestäessä liian kauan.
+[Skriptien kirjoittaminen](authoring.md) käsittelee skriptien laatimista, [Kääntäjän virheet ja virheenkorjaus](errors-and-debugging.md) kaikkia virhetunnisteita ja pelin lokia ja [Vianmääritys](troubleshooting.md) ensimmäisen koonnin tavallisia ongelmia.

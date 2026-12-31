@@ -1,95 +1,95 @@
 ---
 title: "Animator Driver som tilstandsadfærd"
-description: "Tilstandsadfærd, der sætter, kopierer, beregner eller genererer tilfældige værdier for Animator-parametre ved indgang i eller udgang fra en Animator-tilstand."
+description: "Tilstandsadfærd, der sætter, kopierer eller beregner Animator-parametre, også med tilfældige værdier, når Animator går ind i eller forlader en tilstand."
 tags: [cck, animator, state-behaviours, parameters]
 source: "ABI.CCK.Components.AnimatorDriver (Assembly-CSharp.dll)"
-sourceHash: "3bb7542b04a7"
+sourceHash: "14a0dc2a71a2"
 ---
 
-Animator Driver som tilstandsadfærd kører én liste med parameteropgaver ved indgang i sin Animator-tilstand og en anden ved udgang. Hver opgave skriver én parameter ud fra en konstant, en anden parameter, et tilfældigt tal eller en beregning. Brug den til tællere, tilfældige hvileanimationer, menulogik og andre handlinger, der skal udføres én gang pr. tilstandsskift.
+Animator Driver som tilstandsadfærd udfører en liste med parameteropgaver, når Animator går ind i tilstanden, og en anden liste, når Animator forlader den. Hver opgave skriver til én parameter ud fra en konstant, en anden parameter, et tilfældigt tal eller en simpel beregning. Brug den til tællere, tilfældige hvileanimationer, menulogik og andre handlinger, der skal udføres én gang ved et tilstandsskift.
 
-Komponenten [CVR Animator Driver](/cck/components/cvr-animator-driver) sidder derimod på et GameObject og kopierer animerede float-værdier til andre Animator-komponenter for hvert billede. Denne tilstandsadfærd sidder på en Animator-tilstand.
+Den skal skelnes fra komponenten [CVR Animator Driver](/cck/components/cvr-animator-driver), som sidder på et GameObject og for hvert billede kopierer animerede float-værdier fra sine pladser til andre Animator-komponenter. Tilstandsadfærden sidder på selve Animator-tilstanden.
 
 ## Felter [#fields]
 
 | Navn | Type | Standard | Beskrivelse |
 | --- | --- | --- | --- |
-| `EnterTasks` | `List<AnimatorDriverTask>` | Tom | Opgaverne kører i listerækkefølge i `OnStateEnter`. Inspector viser listen som On Enter Tasks. |
-| `ExitTasks` | `List<AnimatorDriverTask>` | Tom | Opgaverne kører i listerækkefølge i `OnStateExit`. Inspector viser listen som On Exit Tasks. |
-| `localOnly` | `bool` | `false` | Springer opgaverne over på andre klienters kopier af avataren og på props, som en anden spiller spawnede. Se [Regler for synkronisering](#sync-rules). |
+| `EnterTasks` | `List<AnimatorDriverTask>` | tom | Opgaverne udføres i listerækkefølge, når Animator går ind i tilstanden. Vises som On Enter Tasks. |
+| `ExitTasks` | `List<AnimatorDriverTask>` | tom | Opgaverne udføres i listerækkefølge, når Animator forlader tilstanden. Vises som On Exit Tasks. |
+| `localOnly` | `bool` | `false` | Springer opgaverne over på andre spilleres kopier af en avatar og på props, som du ikke selv har spawnet. Se [Regler for synkronisering](#sync-rules). |
 
-Inspector viser hver opgave som en formel, f.eks. `Counter = Counter + 1`, og har menupunkter til at flytte én eller alle opgaver mellem listerne for indgang og udgang. Editoren tillader ikke ændringer af driveren i afspilningstilstand.
+I Inspector vises hver opgave som en formel, f.eks. `Counter = Counter + 1`. Menupunkterne gør det muligt at flytte en enkelt opgave eller alle opgaver mellem listerne for indgang og udgang. Driveren kan ikke redigeres i afspilningstilstand.
 
 ## Opgavefelter [#task-fields]
 
-Hver post er en `ABI.CCK.Components.AnimatorDriverTask`.
+Hver post på de to lister har følgende felter.
 
 | Navn | Type | Standard | Beskrivelse |
 | --- | --- | --- | --- |
-| `targetType` | `ParameterType` | `None` | Typen på den parameter, opgaven skriver til. Mulighederne er `None`, `Float`, `Int`, `Bool` og `Trigger`. Editoren henter typen fra controlleren, når du vælger parameteren. |
-| `targetName` | `string` | Tom | Navnet på den parameter, opgaven skriver til. |
-| `op` | `Operator` | `Set` | Operationen fra tabellen nedenfor. |
-| `aType`, `bType`, `cType` | `SourceType` | `Static` | Kilden for hver operand. Mulighederne er `Static`, `Parameter` og `Random`. |
-| `aValue`, `bValue`, `cValue` | `float` | `0` | Konstanten for `Static` eller minimum for `Random`. |
-| `aMax`, `bMax`, `cMax` | `float` | `1` | Maksimum for `Random`. |
+| `targetType` | `ParameterType` | `None` | Typen på den parameter, der skrives til. Mulighederne er `None`, `Float`, `Int`, `Bool` og `Trigger`. Editoren udfylder feltet ud fra controlleren, når du vælger parameteren. |
+| `targetName` | `string` | tom | Navnet på den parameter, der skrives til. |
+| `op` | `Operator` | `Set` | Operationen, se tabellen nedenfor. |
+| `aType`, `bType`, `cType` | `SourceType` | `Static` | Kilden til hver operand. Mulighederne er `Static`, `Parameter` og `Random`. |
+| `aValue`, `bValue`, `cValue` | `float` | `0` | Konstanten for `Static` eller minimumværdien for `Random`. |
+| `aMax`, `bMax`, `cMax` | `float` | `1` | Maksimumværdien for `Random`. |
 | `aParamType`, `bParamType`, `cParamType` | `ParameterType` | `None` | Kildeparameterens type for `Parameter`. |
-| `aName`, `bName`, `cName` | `string` | Tom | Kildeparameterens navn for `Parameter`. |
+| `aName`, `bName`, `cName` | `string` | tom | Kildeparameterens navn for `Parameter`. |
 
-Driveren beregner en `Random`-operand med `Random.Range(min, max)` for float-værdier. For en `Parameter`-operand læser den en Bool som `1` eller `0`, en Int med `GetInteger` og en Float med `GetFloat`. En Trigger eller en kilde af typen `None` giver `0`.
+En operand af typen `Random` beregnes med `Random.Range(min, max)` for float-værdier. Med `Parameter` som operandkilde læser driveren en Bool som `1` eller `0`, en Int med `GetInteger` og en Float med `GetFloat`. En Trigger eller en kilde af typen `None` giver `0`.
 
 ## Operatorer [#operators]
 
-Driveren læser altid operand A. Den læser B for alle operatorer undtagen `Set`, `IPart` og `FPart` og læser kun C for `Conditional`. Hvert resultat er en float, indtil driveren skriver det.
+Driveren læser altid operand A. Den læser B for alle operatorer bortset fra `Set`, `IPart` og `FPart`, og C læses kun for `Conditional`. Alle resultater er float-værdier, indtil de skrives til parameteren.
 
 | Operator | Resultat |
 | --- | --- |
 | `Set` | A |
 | `Addition`, `Subtraction`, `Multiplication`, `Division` | `A + B`, `A - B`, `A * B`, `A / B` |
-| `Modulo` | A % B (C#-rest for float, med fortegnet fra A) |
+| `Modulo` | A % B (rest ved division med float-værdier i C#, med samme fortegn som A) |
 | `Power` | A opløftet til potensen B |
-| `Log` | Logaritmen af A med grundtallet B |
-| `Equal`, `NotEqual` | `1` eller `0`, sammenlignet med `Mathf.Approximately` |
+| `Log` | Logaritmen til A med grundtal B |
+| `Equal`, `NotEqual` | `1` eller `0`, efter sammenligning med `Mathf.Approximately` |
 | `LessThan`, `LessEqual`, `MoreThan`, `MoreEqual` | `1` eller `0` |
-| `IPart` | A rundet ned til nærmeste heltal |
-| `FPart` | A minus A rundet ned til nærmeste heltal |
-| `LogicalAnd`, `LogicalOr` | `1` eller `0`, hvor værdier på `0.5` eller højere tæller som sande |
-| `BitwiseAnd`, `BitwiseOr`, `BitwiseXor` | A og B forkortet til `int` og derefter kombineret |
-| `LeftShift`, `RightShift` | A forkortet til `int` og forskudt med B |
-| `RotateLeft`, `RotateRight` | A forkortet til `int` og roteret med B modulo 32 |
-| `Conditional` | B, hvis A er `0.5` eller højere, ellers C |
+| `IPart` | A rundet ned til et heltal |
+| `FPart` | A minus værdien af A rundet ned til et heltal |
+| `LogicalAnd`, `LogicalOr` | `1` eller `0`, hvor værdier på mindst `0.5` regnes for sande |
+| `BitwiseAnd`, `BitwiseOr`, `BitwiseXor` | A og B afkortes til `int` og kombineres derefter |
+| `LeftShift`, `RightShift` | A afkortes til `int` og bitforskydes med B |
+| `RotateLeft`, `RotateRight` | A afkortes til `int`, og bittene roteres med B modulo 32 |
+| `Conditional` | B, hvis A er mindst `0.5`, ellers C |
 
-Spilbuildet staver to af operatorerne `LessThen` og `MoreThen`. Spillet gemmer dem som tal, så stavemåden påvirker ikke controlleren.
+I spilbuildet staves to af operatorerne `LessThen` og `MoreThen`. Operatorerne gemmes som tal, så stavemåden har ingen betydning for din controller.
 
-Når driveren skriver resultatet, bliver et Bool-mål sandt ved `0.5` eller højere. Driveren afrunder et Int-mål med `Mathf.RoundToInt` og udløser kun et Trigger-mål ved `0.5` eller højere.
+Når driveren skriver resultatet, bliver en Bool-parameter sand ved en værdi på mindst `0.5`. En Int-parameter afrundes til nærmeste heltal (en værdi præcis midt imellem, f.eks. `2.5`, afrundes til det lige heltal). En Trigger udløses, hvis resultatet er mindst `0.5`. Et lavere resultat har ingen virkning på Animator-komponenter på props, i verdener eller på avatarers underordnede Animator-komponenter. På en avatars hoved-Animator (din egen eller din kopi af en anden spillers avatar) nulstiller det dog triggeren, hvis den er sat og endnu ikke brugt i en tilstandsovergang.
 
 ## Indgang og udgang [#enter-and-exit]
 
-Driveren kører alle indgangsopgaver i rækkefølge, når Animator går ind i tilstanden, og venter derefter til udgangen, hvor den kører alle udgangsopgaver i rækkefølge. Opgaverne læser parametrene, når de kører, så en senere opgave kan læse en værdi fra en tidligere opgave på samme liste, hvis driveren skrev direkte til Animator. I Unitys afspilningstilstand skriver driveren i CCK direkte til Animator uden synkroniseringsregler.
+Driveren udfører alle indgangsopgaver i rækkefølge ved indgang i tilstanden og venter derefter, til Animator forlader tilstanden. Her udfører driveren alle udgangsopgaver i rækkefølge. Opgaverne læser parametrene på udførelsestidspunktet. En senere opgave på samme liste kan derfor læse en værdi fra en tidligere opgave, hvis den blev skrevet direkte til Animator. I Unitys afspilningstilstand skriver CCK-driveren direkte til Animator uden at anvende synkroniseringsreglerne.
 
 ## Regler for synkronisering [#sync-rules]
 
-Første gang adfærden udløses, afgør den, hvilken type Animator den sidder på. Typen afgør, om opgaverne kører, og hvordan driveren skriver resultatet. Se [Tilstandsadfærd](/cck/state-behaviours/).
+Første gang tilstandsadfærden udløses, afgør den, hvilken slags Animator den sidder på (se [Tilstandsadfærd](/cck/state-behaviours/)). Det afgør både, om opgaverne udføres, og hvordan resultatet skrives.
 
-| Animator | Kørsel | Skrivning |
+| Animator | Hvornår opgaverne udføres | Skrivning af resultatet |
 | --- | --- | --- |
-| Hoved-Animator på din egen avatar | Altid | `PlayerSetup.ChangeAnimatorParam`, som også menuen bruger. Spillet sender synkroniserede parametre til andre spillere som normalt og ignorerer skrivebeskyttede parametre. |
-| Hoved-Animator på en anden spillers avatar | Kun når Local Only er slået fra | Via Animator-administratoren på kopien. Skrivningen gælder kun på din klient. |
-| Animator på en prop, på klienten der spawnede den | Altid | Hvis en synkroniseringsværdi på [CVR Spawnable](/cck/components/cvr-spawnable) bruger parameternavnet, sætter og synkroniserer driveren værdien. Ellers skriver den direkte til Animator. |
-| Animator på en prop, på andre klienter | Kun når Local Only er slået fra | Direkte til Animator. Skrivningen gælder kun på den pågældende klient. |
-| Animator i en verden eller underordnet Animator på en avatar | Altid, uanset Local Only | Direkte til Animator på hver klient. |
+| Hoved-Animator på din egen avatar | Altid | På samme måde som menuen Advanced Settings skriver værdien. Synkroniserede parametre sendes som normalt til andre spillere, og skrivebeskyttede parametre ignoreres (se [Ændring af avatarparametre](/avatars/parameter-setters)). |
+| Hoved-Animator på en anden spillers avatar | Kun når Local Only er slået fra | Kun på din kopi af spillerens avatar. Ændringen bliver på din klient. |
+| Animator på en prop, hos spilleren, der spawnede den | Altid | Hvis en synkroniseringsværdi på [CVR Spawnable](/cck/components/cvr-spawnable) bruger det pågældende parameternavn, sættes værdien og synkroniseres til andre spillere. Ellers skrives der direkte til Animator. |
+| Animator på en prop, hos øvrige spillere | Kun når Local Only er slået fra | Direkte til Animator. Ændringen bliver på den pågældende klient. |
+| Animator i en verden eller underordnet Animator på en avatar | Altid, Local Only ignoreres | Direkte til Animator på hver klient. |
 
-Slå Local Only til, når driveren skriver en synkroniseret parameter. Ejerens klient beregner værdien én gang, og de øvrige klienter modtager den gennem synkronisering uden selv at skrive konkurrerende værdier. Lad indstillingen være slået fra, når hver klient skal beregne sin egen værdi, f.eks. for en lokal `#`-parameter på en avatar. Hver klient, der kører opgaven, trækker tilfældige værdier separat, så spillerne kun får samme tilfældige værdi, hvis ejeren skriver den til en synkroniseret parameter.
+Slå Local Only til, når driveren skriver til en synkroniseret parameter. Ejeren beregner værdien én gang, hvorefter de andre spillere modtager den via synkronisering. Dermed undgår du modstridende værdier fra flere klienter. Lad indstillingen være slået fra, når hver klient selv skal beregne værdien, f.eks. for en lokal `#`-parameter på en avatar. Hver klient, der udfører opgaven, trækker selv de tilfældige operander. Spillerne får derfor kun samme tilfældige værdi, hvis ejeren genererer værdien og skriver den til en synkroniseret parameter.
 
-Underordnede Animator-komponenter på avatarer tæller som øvrige Animator-komponenter. Driveren kører på dem på alle klienter uanset Local Only og bruger aldrig avatarens parametersynkronisering.
+Avatarers underordnede Animator-komponenter regnes som øvrige Animator-komponenter. På dem kører driveren på hver klient uanset Local Only og bruger aldrig avatarens parametersynkronisering.
 
 ## Avatarer, props og verdener [#avatars-props-and-worlds]
 
 | Indhold | Bemærkninger |
 | --- | --- |
-| Avatarer | Virker på hoved-Animator med fuld synkronisering for bæreren. Se [Ændring af avatarparametre](/avatars/parameter-setters) for overførsel til andre spillere. |
-| Props | Spilleren, der spawnede proppen, styrer synkroniseringsværdier efter parameternavn. Andre klienter kører kun adfærden med Local Only slået fra, og deres skrivninger gælder kun lokalt. |
-| Verdener | Driveren kører på alle klienter og synkroniserer ikke selv noget. Brug værdier, der allerede er ens på alle klienter. |
+| Avatarer | Virker på hoved-Animator med fuld synkronisering for spilleren, der bærer avataren. Se [Ændring af avatarparametre](/avatars/parameter-setters) for at læse, hvordan værdien når frem til andre spillere. |
+| Props | Spilleren, der spawnede proppen, styrer synkroniseringsværdier ud fra parameternavnet. Andre spillere kører kun opgaverne med Local Only slået fra, og ændringerne bliver på deres egne klienter. |
+| Verdener | Driveren kører på alle klienter. Den synkroniserer ikke selv værdier, så den skal bruge værdier, som allerede er ens på alle klienter. |
 
 ## Relaterede sider [#related]
 
-Lua kan også tilgå typen. Se [CCK-bindinger](/lua/api/bindings-cck).
+Typen er også tilgængelig fra Lua, se [CCK-bindinger](/lua/api/bindings-cck).

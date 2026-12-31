@@ -1,15 +1,17 @@
 ---
 title: "Nasłuchiwanie zdarzeń"
-description: "Skrypt zapisuje w logu zdarzenia instancji, graczy i avatarów, a w przypadku avatarów i propów robi to tylko na kliencie gracza, który korzysta z avatara albo przywołał prop."
+description: "Skrypt zapisujący w logu zdarzenia instancji, graczy i avatarów, z zabezpieczeniem przed powielaniem wpisów przez kopie skryptu na avatarach i propach."
 tags: [lua, recipes]
-sourceHash: "db39363a1477"
+sourceHash: "a15a9061795c"
 ---
 
-Aby nasłuchiwać zdarzenia gry, zdefiniuj funkcję globalną o nazwie odpowiadającej temu zdarzeniu. Przykładowy skrypt zapisuje w logu zdarzenia dotyczące instancji, graczy i avatarów, a pełny wykaz zawiera strona [Zdarzenia](../api/events).
+Aby nasłuchiwać zdarzenia gry, zdefiniuj funkcję globalną o nazwie tego zdarzenia. Poniższy skrypt zapisuje w logu zdarzenia dotyczące instancji, graczy i avatarów. Pełny wykaz zdarzeń zawiera strona [Zdarzenia](../api/events).
 
-Skrypt może działać w świecie, propie lub avatarze. Ponieważ skrypty avatarów i propów uruchamiają się na każdym kliencie, który je wczyta, funkcje obsługi zdarzeń zaczynają się od warunku `if`. Funkcja kończy działanie od razu, gdy skrypt działa w avatarze, z którego lokalny gracz nie korzysta, albo w propie, którego lokalny gracz nie przywołał.
+Skrypt może działać w świecie, propie lub avatarze. Przy włączonym przełączniku ograniczającym uruchamianie skryptu do właściciela (ustawienie domyślne) skrypt avatara lub propa wykonuje się tylko u gracza korzystającego z avatara albo gracza, który przywołał prop. Każda funkcja zaczyna się jednak od warunku `if`, który kończy jej działanie na kliencie każdego innego gracza. Dzięki temu skrypt nadal wypisuje każde zdarzenie tylko raz, nawet po wyłączeniu przełącznika, gdy każdy klient uruchamia własną kopię.
 
-Niektóre edytory kodu rozpoznają opcjonalne komentarze `--#region` i `--#endregion` jako granice bloków, które można zwijać i rozwijać.
+Aby przetestować skrypt, prześlij zawartość, wczytaj ją i poproś znajomego o dołączenie do instancji, zmianę avatara i opuszczenie instancji lub samodzielnie zmień avatar. Każde zdarzenie powoduje wypisanie wiersza w konsoli Lua w menu głównym. Skrypt świata uruchamia się przed dołączeniem lokalnego gracza do instancji, więc odbiera `OnPlayerJoined` dla każdego gracza, który już tam jest, po jednym wywołaniu w miarę ich pojawiania się po dołączeniu lokalnego gracza, a następnie dla wszystkich dołączających później. Skrypt avatara lub propa uruchomiony po wczytaniu innych graczy, na przykład skrypt przywołanego propa, odbiera tylko zdarzenia dotyczące graczy, którzy dołączą po jego uruchomieniu. Aby uwzględnić pozostałych graczy, odczytaj `PlayerAPI.RemotePlayers` w `Start`.
+
+Komentarze `--#region` i `--#endregion` są opcjonalne. Niektóre edytory kodu rozpoznają je jako granice bloków, które można zwijać i rozwijać.
 
 ```lua
 

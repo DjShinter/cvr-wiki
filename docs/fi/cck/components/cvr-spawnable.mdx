@@ -1,93 +1,106 @@
 ---
 title: "CVR Spawnable"
-description: "Propin juurikomponentti, joka määrittää, mille korkeudelle prop ilmestyy ja kuka voi käyttää sitä sekä mitkä arvot ja lapsiobjektien Transform-komponentit synkronoidaan."
+description: "Propin juurikomponentti, joka määrittää propin ilmestymiskorkeuden, synkronointiarvot ja synkronoitavat lapsiobjektien Transform-komponentit."
 source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
-sourceHash: "60014696e11b"
+sourceHash: "0a185a0473ba"
 ---
 
-Jokaisen propin juuriobjektissa on CVR Spawnable -komponentti, joka määrää, mille korkeudelle prop ilmestyy ja kuka voi käyttää sitä. Komponentissa määritetään myös, mitkä liukuluvut ja lapsiobjektien Transform-komponentit synkronoidaan verkossa.
+Jokaisen propin juuriobjektissa on CVR Spawnable -komponentti. Se määrää korkeuden, jolle prop ilmestyy, ja sisältää verkossa synkronoitavat liukuluvut ja lapsiobjektien Transform-komponentit.
 
 <Badge text="Sallittu maailmoissa" variant="success" />
 
-Maailmoja koskeva merkintä voi vaikuttaa yllättävältä propin komponentin yhteydessä. Propin juuressa komponentti toimii sisällön kuvaajana, joten peli säilyttää sen aina. Sisältösuodattimen sääntö koskee ainoastaan ylimääräisiä `CVRSpawnable`-komponentteja, jotka peli sallii maailmoihin valmiiksi sisällytetyissä propeissa ja poistaa muusta sisällöstä. Kun komponentti lisätään, CCK lisää myös tyypin `Spawnable` [CVR Asset Info](cvr-asset-info) -komponentin, jos se puuttuu.
+Maailmoja koskeva merkintä voi vaikuttaa yllättävältä propin komponentin kohdalla. Propin juuressa komponentti kuvaa sisältöä, joten peli säilyttää sen aina. Sallittujen komponenttien luettelo koskee vain ylimääräisiä `CVRSpawnable`-komponentteja, jotka peli sallii maailmoissa (maailmaan sisällytetyt propit) ja poistaa muualta. Kun komponentti lisätään, CCK lisää myös tyypin `Spawnable` [CVR Asset Info](cvr-asset-info) -komponentin, jos se puuttuu.
 
-## Kentät [#fields]
+## Kentät
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
-| `spawnHeight` | `float` | `0` | Korkeus lattiasta, jolle esine asetetaan. Valitun objektin gizmo piirtää viivan alas lattialla näkyvään renkaaseen. |
+| `spawnHeight` | `float` | `0` | Korkeus lattiasta, jolle prop asetetaan. Valitun objektin gizmo piirtää viivan alas lattialla olevaan renkaaseen. |
 | `useAdditionalValues` | `bool` | `false` | Ottaa Inspectorissa käyttöön synkronointiarvojen ja lapsisynkronointien osion. |
-| `syncValues` | `List<CVRSpawnableValue>` | tyhjä | Synkronoitavat liukuluvut. Katso alempaa. |
-| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone` (`1`) tai `owner` (`2`). |
-| `subSyncs` | `List<CVRSpawnableSubSync>` | tyhjä | Lapsiobjektien Transformit, joiden sijainti ja kierto synkronoidaan. |
-| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Piilotettu. `StandaloneSpawnable` (`0`) tai maailmaan valmiiksi sisällytetyn esineen `WorldSpawnable` (`1`). |
-| `preGeneratedInstanceId` | `string` | tyhjä | Piilotettu. Maailmaan valmiiksi sisällytetyn esineen kiinteä instanssitunniste. |
+| `syncValues` | `List<CVRSpawnableValue>` | tyhjä | Synkronoitavat liukuluvut, katso alempaa. |
+| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone` (`1`) tai `owner` (`2`). Kenttä ei näy Inspectorissa eikä vaikuta nykyisen peliversion toimintaan. |
+| `subSyncs` | `List<CVRSpawnableSubSync>` | tyhjä | Lapsiobjektien Transform-komponentit, joiden sijainti ja kierto synkronoidaan. |
+| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Piilotettu. `StandaloneSpawnable` (`0`) tai maailmaan valmiiksi sisällytetyn propin `WorldSpawnable` (`1`). |
+| `preGeneratedInstanceId` | `string` | tyhjä | Piilotettu. Maailmaan sisällytetyn propin kiinteä instanssitunniste. |
 
-## Synkronointibudjetti [#sync-budget]
+## Synkronointibudjetti
 
-CCK:n Inspectorissa on tilaa yhteensä 40 synkronoitavalle arvolle (`CVRCommon.SPAWNABLE_BIT_LIMIT`). Yhden synkronointiarvon osuus budjetista on yksi yksikkö. Lapsisynkronoinnissa kunkin synkronoitavan akselin osuus on `precision / 4` yksikköä, eli tarkkuudella `Full` yksi, tarkkuudella `Half` 0,5 ja tarkkuudella `Quarter` 0,25 yksikköä. Inspector pyöristää lapsisynkronointien summan ylöspäin ja piilottaa lisäyspainikkeet, kun kokonaismäärä ylittää 39. Samaan budjettiin mahtuu siis enemmän akseleita, jos lapsisynkronoinnin tarkkuutta pienennetään.
+CCK:n Inspector sallii yhteensä 40 synkronoitavaa arvoa. Yksi synkronointiarvo vie yhden yksikön ja kukin lapsisynkronoinnin synkronoitava akseli `precision / 4` yksikköä, eli tarkkuudella `Full` yhden, tarkkuudella `Half` 0,5 ja tarkkuudella `Quarter` 0,25 yksikköä. Lapsisynkronointien summa pyöristetään ylöspäin, ja lisäyspainikkeet katoavat, kun kokonaismäärä ylittää 39. Pienemmällä lapsisynkronoinnin tarkkuudella samaan budjettiin mahtuu siis enemmän akseleita.
 
-Pelin sallima enimmäismäärä on 160 synkronointiarvoa ja 160 lapsisynkronointia. Jos jompikumpi luettelo ylittää oman rajansa, peli ohittaa kyseisen luettelon kokonaan. Peli jättää synkronoimatta myös lapsisynkronoinnit, joiden tarkkuus on virheellinen.
+Peli valvoo samaa budjettia tavuina. Propia kohti on käytettävissä 160 tavua. Synkronointiarvo vie 4 tavua ja kukin lapsisynkronoinnin synkronoitava akseli 4, 2 tai 1 tavua tarkkuudella `Full`, `Half` tai `Quarter`. Peli laskee ensin synkronointiarvot ja sitten lapsisynkronoinnit luettelojärjestyksessä. Ensimmäisestä budjetin ylittävästä merkinnästä alkaen mitään ei enää synkronoida. Pelaajan lokiin ilmestyy tällöin `<prop name> is over the sync limit, only the first <n> of its <total> sync values will sync` tai vastaava viesti lapsisynkronoinneista.
 
-## Synkronointiarvot [#sync-values]
+Jos luettelossa on yli 160 merkintää, peli hylkää koko luettelon propin latautuessa. Lokissa näkyy `A spawnable carries <n> sync values, more than the 160 that can sync. All of them were dropped` (tai vastaava viesti lapsisynkronoinneista). Jos lapsisynkronoinnin tarkkuus on virheellinen, sitä ei synkronoida ja lokiin kirjataan kyseinen tarkkuus.
 
-Luettelo `syncValues` koostuu tyypin `CVRSpawnableValue` merkinnöistä.
+## Synkronointiarvot
+
+Luettelon `syncValues` kukin merkintä on tyyppiä `CVRSpawnableValue`.
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
-| `name` | `string` | | Tunniste. Myös [CVR Parameter Stream](cvr-parameter-stream) ja muut komponentit etsivät arvon tämän perusteella. |
-| `startValue` | `float` | `0` | Arvo, kun esine tuodaan maailmaan. |
-| `updatedBy` | `UpdatedBy` | `None` | Valinnainen automaattinen arvon lähde. Katso alempaa. |
-| `updateMethod` | `UpdateMethod` | `Override` | Miten lähteen arvoa käytetään. Vaihtoehdot ovat `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`) ja `DefaultDividedByCurrent` (`7`). |
+| `name` | `string` | | Nimi. Myös [CVR Parameter Stream](cvr-parameter-stream) ja muut komponentit etsivät arvon sen perusteella. |
+| `startValue` | `float` | `0` | Arvo, kun prop tuodaan maailmaan. |
+| `updatedBy` | `UpdatedBy` | `None` | Valinnainen automaattinen arvon lähde, katso alempaa. |
+| `updateMethod` | `UpdateMethod` | `Override` | Lähteen arvon käyttötapa: `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`), `DefaultDividedByCurrent` (`7`). |
 | `animator` | `Animator` | | Animator, johon arvo kirjoitetaan. |
-| `animatorParameterName` | `string` | | Parametri, johon arvo kirjoitetaan. Tyhjä kenttä tai `-none-` estää kirjoittamisen. Peli tunnistaa parametrin tyypin (Float, Int, Bool tai Trigger) metodissa `Start`. |
+| `animatorParameterName` | `string` | | Parametri, johon arvo kirjoitetaan. Tyhjä kenttä tai `-none-` estää kirjoittamisen. Peli selvittää parametrin tyypin propin käynnistyessä. |
 
-Kentässä `updatedBy` voi valita jonkin seuraavassa taulukossa luetelluista automaattisista lähteistä.
+Aina kun arvo asetetaan, Float-parametri saa arvon sellaisenaan, Int-parametri kokonaisluvuksi muunnettuna ja Bool-parametri arvon `true`, kun arvo on vähintään `0.5`. Trigger-parametri laukaistaan, kun arvo on vähintään `0.5`. Mitään ei kirjoiteta, jos Animator on poissa käytöstä, sillä ei ole ohjainta tai animaatiokäyrä ohjaa kyseistä parametria.
+
+Kentässä `updatedBy` voi valita jonkin seuraavista lähteistä.
 
 | Ryhmä | Arvot |
 |---|---|
 | Aika | `SystemTime` (1), `WorldTime` (2) |
-| Esineen tuoneen pelaajan sijainti | `SpawnerPositionX` (3), `SpawnerPositionY` (4), `SpawnerPositionZ` (5), `SpawnerDistance` (6) |
-| Esineen tuoneen pelaajan suunnat | `SpawnerLookDirectionX/Y/Z` (7-9), `SpawnerLeftHandDirectionX/Y/Z` (10-12), `SpawnerRightHandDirectionX/Y/Z` (13-15) |
-| Esineen tuoneen pelaajan syötteet | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
+| Propin maailmaan tuoneen pelaajan sijainti | `SpawnerPositionX` (3), `SpawnerPositionY` (4), `SpawnerPositionZ` (5), `SpawnerDistance` (6) |
+| Propin maailmaan tuoneen pelaajan suunnat | `SpawnerLookDirectionX/Y/Z` (7-9), `SpawnerLeftHandDirectionX/Y/Z` (10-12), `SpawnerRightHandDirectionX/Y/Z` (13-15) |
+| Propin maailmaan tuoneen pelaajan syötteet | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
 | Esinettä pitelevän pelaajan syötteet | `OwnerLeftGrip` (20), `OwnerRightGrip` (21), `OwnerLeftTrigger` (22), `OwnerRightTrigger` (23), `OwnerCurrentGrip` (24), `OwnerCurrentTrigger` (25), `OwnerOppositeGrip` (26), `OwnerOppositeTrigger` (27) |
 
-Vain propin maailmaan tuoneen pelaajan peliasiakas laskee aika- ja `Spawner*`-lähteiden arvot. `Owner*`-lähteet edellyttävät, että propin juuriobjektissa on [CVR Pickup Object](cvr-pickup-object) -komponentti. Paikallinen peliasiakas laskee näiden lähteiden arvot niin kauan kuin prop ei ole toisen pelaajan kädessä. Kun paikallinen pelaaja pudottaa propin, `Override`-päivitystapaa käyttävät `OwnerCurrentGrip`-arvot palautuvat arvoon `0`.
+Vain propin maailmaan tuoneen pelaajan peliasiakas laskee aika- ja `Spawner*`-lähteiden arvot. `Owner*`-lähteet edellyttävät [CVR Pickup Object](cvr-pickup-object) -komponenttia propin juuriobjektissa. Paikallinen peliasiakas laskee niiden arvot niin kauan kuin kukaan muu ei pitele propia. Kun paikallinen pelaaja pudottaa propin, ne `OwnerCurrentGrip`-arvot, jotka käyttävät päivitystapaa `Override`, nollataan arvoon `0`.
 
-## Lapsisynkronoinnit [#sub-syncs]
+Synkronointiarvo muuttuu siinä peliasiakkaassa, jossa muutos tehdään (laukaisimella, CVR Interactable- tai CVR Parameter Stream -komponentilla, yllä kuvatulla lähteellä tai Lua-skriptillä), ja propin synkronointi välittää uuden arvon kaikille muille. Kun toisen pelaajan peliasiakas muuttaa samaa arvoa, paikallinen peliasiakas sivuuttaa omat automaattiset muutoksensa (laukaisimista, parametrivirroista, yllä kuvatuista lähteistä, Luasta ja muusta kuin paikallisen pelaajan omasta syötteestä käynnistyvistä vuorovaikutustoiminnoista) ja seuraa toisen peliasiakkaan arvoa.
 
-Luettelossa `subSyncs` kukin lapsisynkronointi on tyypin `CVRSpawnableSubSync` merkintä.
+## Lapsisynkronoinnit
+
+Luettelon `subSyncs` kukin merkintä on tyyppiä `CVRSpawnableSubSync`.
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
 | `transform` | `Transform` | | Synkronoitavan lapsiobjektin Transform. |
-| `syncedValues` | `SyncFlags` | kaikki kuusi akselia | Liput ovat `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32) ja `RotationZ` (64). |
-| `precision` | `SyncPrecision` | `Full` | Akselikohtainen tarkkuus. `Quarter` (1 tavu), `Half` (2 tavua) tai `Full` (4 tavua). |
-| `syncBoundary` | `float` | `0.5` | Tarkkuuksilla `Half` ja `Quarter` paikallinen sijainti rajataan välille, jonka rajat ovat tämän arvon negatiivinen ja positiivinen vastine. |
+| `syncedValues` | `SyncFlags` | kaikki kuusi akselia | Liput: `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32), `RotationZ` (64). |
+| `precision` | `SyncPrecision` | `Full` | `Quarter` (1 tavu), `Half` (2 tavua) tai `Full` (4 tavua) akselia kohti. |
+| `syncBoundary` | `float` | `0.5` | Tarkkuuksilla `Half` ja `Quarter` paikallisen sijainnin rajat ovat tämän arvon negatiivinen ja positiivinen vastine. |
 
-Kun prop on valittu, gizmo piirtää kunkin pienempää tarkkuutta käyttävän lapsisynkronoinnin rajat kuutiona lapsiobjektin yläobjektin ympärille. Kuutio näkyy sinisenä, kun synkronoitavan Transform-komponentin sijainti on rajojen sisällä, ja punaisena, kun sijainti on niiden ulkopuolella.
+Kun prop on valittu, gizmo piirtää kunkin pienempää tarkkuutta käyttävän lapsisynkronoinnin rajat kuutiona yläobjektin ympärille. Kuutio on sininen Transform-komponentin sijainnin ollessa rajojen sisällä ja muuttuu punaiseksi sijainnin ylittäessä rajat.
 
-## Ajonaikainen toiminta [#runtime-behaviour]
+Propin juuriobjektin sijainti ja kierto synkronoidaan aina. [CVR Pickup Object](cvr-pickup-object)- tai [CVR Attachment](cvr-attachment) -komponentti synkronoi tiedon esinettä pitelevästä pelaajasta vain, jos komponentti on juuriobjektissa tai lapsisynkronoinnin Transform-objektissa.
 
-Peli lisää metodissa `Start` puuttuvan [CVR Shared Physics Controller](cvr-shared-physics-controller) -komponentin ja rekisteröi sitten propin. Sen jälkeen peli palauttaa kunkin synkronointiarvon kentän `startValue` mukaiseen arvoon, etsii juuriobjektista CVR Pickup Object -komponentin ja lapsiobjekteista kiinnitykset sekä ottaa käyttöön synkronoidun alkutilan.
+## Propin latautuminen
 
-Ajon aikana komponentti tarjoaa lisäksi jäsenet `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend` ja `ContentType` (arvo aina `Spawnable`) sekä taulukossa kuvatut metodit.
+Peli lisää [CVR Shared Physics Controller](cvr-shared-physics-controller) -komponentin, jos se puuttuu, asettaa jokaisen synkronointiarvon kentän `startValue` mukaiseksi, etsii juuriobjektin tartuttavan esineen ja sen alla olevat kiinnitykset sekä ottaa sitten käyttöön propin senhetkisen tilan instanssissa.
 
-| Metodi | Kuvaus |
+## Propin poistaminen
+
+Propin juuriobjektin Animatorissa animaatiotapahtuma, jonka funktion nimi on `DestroyProp` tai `DestroyThis`, poistaa propin. Jos tapahtuma suoritetaan propin maailmaan tuoneen pelaajan peliasiakkaassa, se poistuu kaikilta. Muiden pelaajien peliasiakkaissa prop vain piilotetaan kyseiseltä pelaajalta. Maailmaan sisällytettyjä propeja ei voi poistaa tällä tavalla.
+
+## Skriptaus
+
+Skriptausversion Lua-skriptit voivat käyttää seuraavia jäseniä.
+
+| Jäsen | Kuvaus |
 |---|---|
-| `SetValue(int index, float value)` | Asettaa synkronointiarvon paikallisesti. |
-| `GetValue(int index)` | Palauttaa nykyisen arvon tai `0`, jos indeksi on virheellinen. |
-| `UpdateValueIfNecessary(string name, float value)` | Asettaa kaikki synkronointiarvot, joiden `animatorParameterName` täsmää. Toimii vain esineen maailmaan tuoneelle pelaajalle. |
-| `IsMine()` | Tosi, jos toit esineen maailmaan. |
-| `IsSyncedByMe()` | Tosi, jos pidät esinettä kädessäsi tai jokin sen kiinnityksistä kuuluu synkronoida sinun peliasiakkaastasi. |
-| `CheckTransformInSync(Transform t)` | Tosi, jos `t` on lapsisynkronoinnin Transform. |
-| `Delete()` | Pyytää poistamaan esineen. |
-| `AnimEventDestroyProp`, `AnimEventDestroyThis` | Animaatiotapahtumat, jotka poistavat esineen. |
+| `ownerId`, `guid`, `instanceId`, `customData` | Propin maailmaan tuoneen pelaajan käyttäjätunniste, propin sisällön GUID-tunniste, instanssitunniste ja mukautetut tiedot. |
+| `SpawnedByMe`, `SpawnedByFriend` | Onko propin tuonut maailmaan paikallinen pelaaja tai hänen ystävänsä. |
+| `SetValue(int index, float value)` | Asettaa synkronointiarvon, joka sitten synkronoidaan. |
+| `UpdateValueIfNecessary(string name, float value)` | Asettaa kaikki synkronointiarvot, joiden `animatorParameterName` täsmää. Toimii vain propin maailmaan tuoneelle pelaajalle. |
+| `IsMine()` | Tosi, jos paikallinen pelaaja toi propin maailmaan. |
+| `IsSyncedByMe()` | Tosi, jos paikallinen pelaaja pitelee esinettä tai jokin sen kiinnityksistä synkronoituu paikallisesta peliasiakkaasta. |
+| `Delete()` | Poistaa propin samoin ehdoin kuin animaatiotapahtumat. |
 
-## Aiheesta lisää [#related]
+`isPhysicsSynced` ja `SyncType` on säilytetty vain vanhojen Lua-skriptien yhteensopivuuden vuoksi, ja `ForceUpdate` sekä `SetSyncTickRate` ovat nykyään toiminnattomia.
 
-Propeihin liittyviä komponentteja ovat [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) ja [Spawnable Pickup Marker](spawnable-pickup-marker).
+WASM-skripteillä ei ole CVR Spawnable -komponenttia vastaavaa luokkaa, joten sen synkronointiarvoja ei voi lukea tai asettaa suoraan. Propin skripti voi lukea synkronointiarvon Animator-parametrista, johon se kirjoitetaan, metodilla `Animator.GetFloat` (tai parametrin tyypin mukaan metodilla `GetBool` tai `GetInteger`). `Prop.GetCurrentProp().Destroy()` poistaa propin samoin ehdoin kuin `Delete()`. Propin skriptissä kutsu on sallittu vain propin maailmaan tuoneen pelaajan kopiossa. Kaikissa muissa kopioissa kutsu aiheuttaa poikkeuksen, ja pelin lokissa näkyy `WasmAccessDeniedException` (katso [CVR API](/wasm/api/cvr-bindings#prop)). Lähetä skriptin määrittämä tila metodilla `Networking.SendMessage` (katso [Propien skriptaus](/wasm/prop-scripting#syncing-state-and-late-joiners)).
 
-## Lähde [#source]
+## Aiheesta lisää
 
-Juurikomponentti, synkronointiarvot ja lapsisynkronoinnit määritellään tyypeissä `ABI.CCK.Components.CVRSpawnable`, `ABI.CCK.Components.CVRSpawnableValue` ja `ABI.CCK.Components.CVRSpawnableSubSync` kokoonpanossa `Assembly-CSharp.dll`. Inspector-näkymän toteuttaa `ABI.CCK.Components.CCK_CVRSpawnableEditor` kokoonpanossa `Assembly-CSharp-Editor.dll`.
+Katso [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) ja [Spawnable Pickup Marker](spawnable-pickup-marker).

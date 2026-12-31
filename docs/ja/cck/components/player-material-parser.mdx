@@ -1,16 +1,16 @@
 ---
 title: "Player Material Parser"
-description: "かつてプレイヤーの位置をマテリアルに書き込んでいた、非推奨のコンポーネントです。現在はゲームがその位置をグローバルなシェーダー配列で公開します。"
+description: "プレイヤーの位置をマテリアルに書き込むために使われていた非推奨のコンポーネントです。現在はゲームがプレイヤーの位置をグローバルなシェーダー配列で公開します。"
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "9a4d637b5d05"
+sourceHash: "58b49890cce2"
 ---
 
-Player Material Parser は非推奨で、ゲーム内では動作しません。CCK 側のクラスには対象のマテリアルとプロパティ名を保持するフィールドがありますが、ゲーム側には `PlayerMaterialParser` のクラス定義だけが残っています。現在、シェーダーがプレイヤーの位置を取得する際は、グローバルなシェーダープロパティを参照します。
+Player Material Parser は非推奨で、ゲーム内では何も処理しません。現在はグローバルなシェーダー配列を通じてすべてのシェーダーがプレイヤーの位置を取得できるため、このコンポーネントを追加する代わりに配列を参照します。
 
 <Badge text="許可対象：アバター、プロップ、ワールド" variant="success" /> <Badge text="非推奨" variant="caution" />
 
-## フィールド（CCK） [#fields-cck]
+## フィールド（CCK）
 
 | 名前 | 型 | 既定値 |
 | --- | --- | --- |
@@ -24,13 +24,13 @@ Player Material Parser は非推奨で、ゲーム内では動作しません。
 | `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
 | `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
 
-## 動作 [#behaviour]
+## 動作
 
-CCK では `[CVRComponent(ComponentStatus.Deprecated)]` でクラスを非推奨とし、`[AddComponentMenu("/")]` で Add Component メニューに表示されないようにしています。ゲーム側のクラスにはフィールドも処理もなく、許可リストに残っているのは、古いコンテンツを引き続き読み込めるようにするためです。
+CCK ではこのコンポーネントが非推奨になり、Add Component メニューからも非表示になっています。ゲームの許可リストに残っているのは、以前のコンテンツを引き続き読み込めるようにするためです。フィールドに何を設定しても、ゲームが `targetMaterial` に値を書き込むことはありません。
 
-## グローバルなシェーダープロパティ [#replacement]
+## 代替機能
 
-現在は、コンポーネントを介さず、ゲームが次のグローバルな `Vector4` 配列を設定します。各配列は 255 要素で、どのシェーダーからでも読み取れます。
+ゲームは毎フレーム、255 要素からなる次のグローバルな `Vector4` 配列を設定します。アバター、プロップ、ワールドのどのシェーダーからでも読み取れます。マテリアルのプロパティには追加せず、シェーダー内で宣言します。
 
 ```hlsl
 float4 _CVR_PlayerRootPositions[255];
@@ -43,10 +43,37 @@ float4 _CVR_PlayerLeftFootPositions[255];
 float4 _CVR_PlayerRightFootPositions[255];
 ```
 
-古いシェーダーを移植する際は、プロパティ名に `_CVR_` が付いているかを確認します。以前の既定名にはこの接頭辞がありませんでした。
+古いシェーダーを移植するときは、接頭辞の `_CVR_` に注意します。以前の既定のプロパティ名には付いていませんでした。
 
-エントリー `0` はローカルプレイヤーのもので、実際のボーン位置が入ります。リモートプレイヤーでは、胸、手、足の XYZ がいずれもゼロです（手の `w` にはジェスチャー値が入ります）。表示中のリモートアバターでは、頭の位置はルートの位置からルート自身の上方向に、ネットワーク経由で受け取った目の高さだけ移動した位置です。腰の位置は描画中のボーンの位置ではなく、ネットワークで受け取ったポーズから取得します。ゲームが無効にしたリモートアバターではルートのエントリーだけが維持され、頭と腰はゼロになります。そのため、シェーダーがリモートプレイヤーの手足の位置を読み取ると原点が返ります。2026.4.0 より前は、リモートプレイヤーのエントリーにも描画中のボーンの位置が入っていました。
+位置はワールド座標系で表されます。`w` 成分には追加のデータが入ります。
 
-## 実装の参照先 [#source]
+| 配列 | `w` |
+| --- | --- |
+| `_CVR_PlayerRootPositions` | プレイヤーのアバターの高さです。 |
+| `_CVR_PlayerLeftHandPositions`, `_CVR_PlayerRightHandPositions` | 対応する手のジェスチャーです。Animator パラメーターの `GestureLeft` と `GestureRight` と同じ値です（[ハンドジェスチャー](/avatars/hand-gestures) を参照）。 |
+| その他 | `0`。 |
 
-実装の参照先は、`Assembly-CSharp.dll` の `ABI.CCK.Components.PlayerMaterialParser` と `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` です。
+エントリー `0` には常にローカルプレイヤーの値が入ります。以降にはインスタンス内の他のプレイヤーの値が配列に収まる人数分だけ入り、最後のプレイヤーより後の要素はすべてゼロになります。そのため、ループ中にルートの全成分がゼロの要素を見つけた時点で処理を終了できます。順序はゲームのプレイヤー一覧に従い、参加や退出によって変わるため、インデックスを使って特定のプレイヤーを継続的に追跡することはできません。
+
+ローカルアバターが Humanoid の場合は実際のボーンの位置が入ります。Generic の場合はルートの位置のみが入り、手のエントリーの `w` には引き続きジェスチャーが入ります。リモートプレイヤーについては実際のボーンの位置が送信されないため、胸、手、足の XYZ はゼロになります（手の `w` にはジェスチャーが残ります）。表示中のリモートアバターでは、頭の位置はルートの位置からルートの上方向に、ネットワーク経由で受け取った目の高さだけ移動した位置になります。腰の位置は描画中の腰のボーンではなく、ネットワーク経由のポーズから取得されます。ゲームが無効にしたリモートアバターはルートのエントリーだけが残り、頭と腰はゼロになります。そのため、シェーダーでリモートアバターの手足の位置を参照すると原点が得られます。2026.4.0 より前はリモートプレイヤーのエントリーにも描画中のボーンの位置が入っていました。
+
+次の関数は、指定位置から最も近いプレイヤーのルートまでの距離を返します。
+
+```hlsl
+float4 _CVR_PlayerRootPositions[255];
+
+float NearestPlayerDistance(float3 worldPos)
+{
+    float nearest = 1e6;
+    for (int i = 0; i < 255; i++)
+    {
+        float4 root = _CVR_PlayerRootPositions[i];
+        if (all(root == 0))
+            break;          // no more players
+        nearest = min(nearest, distance(worldPos, root.xyz));
+    }
+    return nearest;
+}
+```
+
+アバターやプロップのカスタムシェーダーをコンテンツフィルターで非表示にしているプレイヤーには置換シェーダーが適用されるため、この方法でアバターやプロップに作った効果は見えません。

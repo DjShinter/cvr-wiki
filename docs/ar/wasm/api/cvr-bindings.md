@@ -1,240 +1,263 @@
 ---
-title: دوال مضيف CVR
-description: جميع استيرادات وحدة WASM في CVR، من Player وAvatar وAvatarPoint وLocalPlayer إلى Networking وPortal وProp وWasmUtils وWorld وWorldSettings وWorldPermissions وFileStorage، مع بيان أدوات الربط التي تتيحها وطريقة التحقّق من صلاحية الوصول.
+title: واجهة CVR البرمجية
+description: مرجع واجهة ChilloutVR البرمجية حسب النوع (Player، وLocalPlayer، وAvatar، وAvatarPoint، وProp، وPortal، وNetworking، وWasmUtils، وWorld، وWorldSettings، وWorldPermissions، وFileStorage)، مع توقيعات الأعضاء ونتائجها وأنواع المحتوى التي تعمل فيها والكائنات التي يمكن أن تؤثّر فيها.
 tags: [wasm, api, cvr]
-source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
-sourceHash: "95a35387bbbf"
+source: "CVR.Player (Assembly-CSharp.dll)"
+sourceHash: "f9095a3cefdb"
 ---
 
-تمرّ جميع استدعاءات النصوص البرمجية لدوال اللعبة الخاصة بـCVR عبر وحدة الاستيراد `CVR`، من التعامل مع اللاعبين والعناصر القابلة للاستدعاء إلى الاتصال عبر الشبكة وتخزين الملفات. وتضمّ الوحدة 226 دالة مضيف كُتبت يدويًا، منها `Player_fn_GetUserId_1`. يقتصر ربط World وWorldSettings وWorldPermissions وFileStorage على نصوص العوالم، بينما تتوفّر بقية الدوال لنصوص العوالم والعناصر القابلة للاستدعاء والأفاتارات. وتتحقّق دوال التعديل من المالك والنطاق، في حين تعمل معظم دوال القراءة من دون استدعاء `CheckAccess`.
+تتيح أنواع ChilloutVR هذه للنصوص البرمجية العثور على اللاعبين والعناصر القابلة للاستدعاء والأفاتارات والبوابات، وتحريك اللاعب المحلي وإرسال رسائل الشبكة وحفظ الملفات. يبيّن المرجع توقيع كل عضو في C# وقيمته المعادة أو وظيفته، وأنواع المحتوى التي يعمل فيها، والتفاصيل اللازمة عند استدعائه.
 
-تغطّي الجداول التالية استخدام CCK 4.0.3-Preview.2-WASM (وحدة WASM 0.0.86) مع نسخة اللعبة public-scripting المؤرّخة في 2026-12-08 (معرّف النسخة 27217775)، وهي الإصدار المستقر 2026.4.0 الذي يدعم البرمجة النصية. تستورد وحدة CCK دوال اللعبة البالغ عددها 226 بأسمائها نفسها، وتصرّح أيضًا بـ12 استيرادًا من نمط `CVRClone_*` تغيب تعريفاتها من اللعبة. لذلك يمكن تصريف الشيفرة التي تستخدم `CVR.CVRClone`، لكن التنفيذ يظلّ صوريًا في جميع السياقات، كما تبيّن صفحة [الواجهات غير المتاحة](not-exposed.md#in-the-module-but-not-callable).
+تصف الجداول طقم CCK 4.0.3-Preview.2-WASM (وحدة WASM في CCK بالإصدار 0.0.86) عند تشغيله في نسخة اللعبة public-scripting المؤرّخة في 2026-12-31 (معرّف النسخة 27800895).
 
-## طريقة قراءة الجداول [#conventions]
+## طريقة قراءة الجداول
 
-تنتمي الاستيرادات كلّها إلى الوحدة `CVR`، وتتّبع أسماؤها النمطين `<Type>_fn_<Method>_<n>` و`<Type>_get_<Property>_<n>` المبيّنين في [مرجع واجهة البرمجة](index.md#import-naming).
+يبيّن عمود «يعمل في» أين يكون للاستدعاء أثر. تعني «الكل» نصوص العوالم والعناصر القابلة للاستدعاء والأفاتارات. وتعني «عالم، عنصر» أن العضو يتحقّق من صلاحية الوصول، فيعمل في العوالم والعناصر القابلة للاستدعاء ويطرح استثناءً في نصوص الأفاتارات، لأن نسخة اللعبة الحالية لا تعيّن مالكًا لنصوص الأفاتارات، وكل تحقّق يتطلّب مالكًا (راجع [المحتوى الخاص بالنص البرمجي](index.md#your-own-content)). وتعني «عالم» نصوص العوالم فقط. ينجح تصريف مثل هذا الاستدعاء في عنصر قابل للاستدعاء أو أفاتار، لكنه لا يُحدث أثرًا ويعيد قيمة افتراضية.
 
-يعرض عمود «واجهة C#» العضو المستخدم في الشيفرة، وفق تعريفه في التنفيذ الصوري الذي يوفّره CCK ضمن نطاقَي الأسماء `CVR` و`WasmScripting` في `Assembly-CSharp.dll`. ويعرض عمودا «المالك» و«النطاق» القناعين اللذين تمرّرهما الدالة إلى `CheckAccess(owner, scope, targetScope)`، وتشير `none` (بلا قناع) إلى أن الدالة تعمل من دون استدعاء `CheckAccess`. وعندما تتحقّق الدالة من قناع النطاق بمقارنته بنطاق مرجع مُمرَّر إليها، يرد اسم الوسيط إلى جانب القناع، كما في `Self (target)`. ويبيّن سطر إتاحة الربط تحت كل عنوان ما إذا كان القسم متاحًا عبر أداتَي الربط، إحداهما للعوالم والأخرى للعناصر القابلة للاستدعاء والأفاتارات، أم يقتصر على نصوص العوالم. فإذا ورد استيراد مخصّص للعوالم في نص عنصر قابل للاستدعاء أو أفاتار، أعاد التنفيذ الصوري للاستيراد قيمة افتراضية.
+يقتصر أثر الاستدعاء على العميل المحلي. ولا يُرسل شيء إلى اللاعبين الآخرين إلا حيث يذكر الجدول ذلك. لكن نصوص العالم تعمل لدى كل عميل في الجلسة، ونصوص العنصر القابل للاستدعاء تعمل لدى كل عميل يسمح بتشغيلها، لذا فإن السطر الذي يغيّر حالة اللاعب المحلي، مثل إعادة الظهور أو النقل الفوري أو تغيير السرعة، يؤثّر في كل لاعب ينفّذ عميله ذلك السطر. وإذا كان المطلوب التأثير في لاعب واحد فقط، يلزم التحقّق أولًا، مثل `player == LocalPlayer.PlayerObject` في حدث حيّز تشغيل، أو `WasmUtils.GetOwnerContext()` في عنصر قابل للاستدعاء.
 
-وتطرح كل دالة الاستثناء `InvalidOperationException` عند استدعائها من خارج خيط التنفيذ الرئيسي في Unity.
+تمثّل كائنات `Player` و`Prop` و`Avatar` وغيرها مراجع إلى كائنات داخل اللعبة. يتساوى مرجعان للاعب نفسه عند المقارنة باستخدام `==`، ويتساوى مرجع كائن لم يعد موجودًا (مثل لاعب غادر الجلسة أو عنصر حُذف) مع `null`. تصل الأخطاء إلى النص البرمجي في صورة استثناءات تحمل رسالة اللعبة، راجع [حالات تعذّر الاستدعاء في المحتوى الحالي](index.md#when-a-call-does-not-work-where-you-are).
 
-ينطبق على هذه الجداول قيد الأفاتارات الموضّح في [مرجع واجهة البرمجة](index.md#world-linker-versus-prop-linker). فسياق المالك لنص الأفاتار في هذه النسخة هو `None`، ولذلك يطرح كل استدعاء من نص أفاتار الاستثناء `WasmAccessDeniedException` إذا تحقّق من قناع المالك، حتى عندما يكون القناع `Any`. والدوال التي تعمل من نص أفاتار هي الواردة في الصفوف الموسومة بـ`none` (بلا قناع) وحدها.
+يلزم إدراج `using CVR;` و`using WasmScripting;` في مطلع النصوص البرمجية. يقع النوعان `Networking` و`SendType` في نطاق الأسماء `WasmScripting` عندما يصرّف Unity النص، وفي نطاق الأسماء `CVR` عندما يبنيه CCK، لذا يفشل استخدام الاسم المؤهّل بالكامل في إحدى المرحلتين.
 
-## Player [#player]
+## Player
 
-يتاح النوع `CVR.Player` في C# عبر أداتَي الربط.
+يمثّل `CVR.Player` لاعبًا واحدًا في الجلسة، سواء أكان محليًا أم بعيدًا.
 
-| Import | واجهة C# | المالك | النطاق | Notes |
-| --- | --- | --- | --- | --- |
-| `Player_fn_GetAllPlayers_1` | `Player.GetAllPlayers()` | بلا قناع | بلا قناع | تشمل القائمة اللاعب المحلي |
-| `Player_fn_GetRemotePlayers_1` | `Player.GetRemotePlayers()` | بلا قناع | بلا قناع | |
-| `Player_fn_GetUserId_1` | `GetUserId()` | Any | Any | تعيد `Guid.Empty` ما لم يمنح العالم الإذن `AccessUserIdentity` |
-| `Player_fn_GetUsername_1` | `GetUsername()` | Any | Any | تعمل بصرف النظر عن أذونات العالم |
-| `Player_fn_GetNetworkId_1` | `GetNetworkId()` | بلا قناع | بلا قناع | معرّف من نوع `short` يُستخدم لتحديد مستلِمي رسائل الشبكة |
-| `Player_fn_GetGameObject_1` | `GetGameObject()` | بلا قناع | بلا قناع | |
-| `Player_fn_GetViewPoint_1` | `GetViewPoint()` | بلا قناع | بلا قناع | تعيد `AvatarPoint` |
-| `Player_fn_GetVoicePoint_1` | `GetVoicePoint()` | بلا قناع | بلا قناع | تعيد `AvatarPoint` |
-| `Player_fn_GetInitialHeight_1` | `GetInitialHeight()` | بلا قناع | بلا قناع | |
-| `Player_fn_GetCurrentHeight_1` | `GetCurrentHeight()` | بلا قناع | بلا قناع | |
-| `Player_fn_GetGravity_1` | `GetGravity()` | بلا قناع | بلا قناع | |
-| `Player_fn_SetOriginPosition_1` | `SetOriginPosition(Vector3)` | Any | Any | تطرح الاستثناء `NotImplementedException` |
-| `Player_fn_SetOriginRotation_1` | `SetOriginRotation(Quaternion)` | Any | Any | تطرح الاستثناء `NotImplementedException` |
-| `Player_fn_GetWornAvatar_1` | `GetWornAvatar()` | بلا قناع | بلا قناع | تعيد `CVR.Avatar` |
-| `Player_fn_GetSpawnedProps_1` | `GetSpawnedProps()` | بلا قناع | بلا قناع | تعيد `CVR.Prop[]` |
+| العضو | القيمة المعادة أو الوظيفة | يعمل في | ملاحظات |
+| --- | --- | --- | --- |
+| `static Player[] GetAllPlayers()` | جميع اللاعبين في الجلسة | الكل | اللاعبون البعيدون أولًا، واللاعب المحلي في آخر القائمة |
+| `static Player[] GetRemotePlayers()` | جميع اللاعبين عدا المحلي | الكل | |
+| `string GetUserId()` | معرّف مستخدم اللاعب | عالم، عنصر | `00000000-0000-0000-0000-000000000000` ما لم يمنح اللاعب العالم الحالي الإذن `AccessUserIdentity`، راجع الشرح أدناه |
+| `string GetUsername()` | اسم العرض الخاص باللاعب | عالم، عنصر | لا يتطلّب إذنًا |
+| `short GetNetworkId()` | المعرّف الذي تُوجّه إليه رسائل الشبكة | الكل | يُرسل هذا المعرّف بدل كائن `Player` عند تحديد لاعب بعينه للعملاء الآخرين |
+| `GameObject GetGameObject()` | الكائن الجذري للاعب | الكل | للقراءة فقط، إذ يقع خارج المحتوى الخاص بالنص البرمجي |
+| `AvatarPoint GetViewPoint()` | نقطة رؤية الأفاتار | الكل | راجع [AvatarPoint](#avatarpoint) |
+| `AvatarPoint GetVoicePoint()` | نقطة صدور صوت اللاعب | الكل | الرأس أو إحدى اليدين أو الوركان، بحسب إعداد Voice Parent في الأفاتار |
+| `float GetInitialHeight()` | ارتفاع عيني الأفاتار كما رُفع، بالمتر | الكل | 1.8 للاعب بعيد لم يُحمّل أفاتاره |
+| `float GetCurrentHeight()` | ارتفاع العينين الحالي فوق قدمي اللاعب، بالمتر | الكل | يتغيّر مع القرفصاء والانبطاح وتحجيم الأفاتار |
+| `Vector3 GetGravity()` | الجاذبية المؤثّرة في اللاعب | الكل | تشمل مناطق الجاذبية |
+| `Avatar GetWornAvatar()` | أفاتار اللاعب | الكل | `null` ما دام أفاتار ذلك اللاعب غير محمّل على العميل المحلي، سواء أكان تنزيله أو معالجته مستمرًا، أم كان بانتظار اللاعب الذي يستخدمه، أم حظرته مرشّحات المحتوى أو الإشراف الشخصي أو فرضت عرض نسخة Lookalike الخاصة به، أم فشل تحميله، أم أُلغي تحميله بعد بقائه مخفيًا بسبب المسافة أو حدّ عدد الأفاتارات المعروضة لمدة 60 ثانية (القيمة الافتراضية). يظهر في هذه الأثناء نسخة Lookalike الخاصة به أو المجسّم البديل، أو النموذج البديل للأفاتارات من نوع Generic. وتكون النتيجة للاعب المحلي `null` أثناء تحميل أفاتاره أو بعد فشل تحميله أو حظره، وأثناء معاينة نسخة Lookalike الخاصة به. قبل الإصدار 2026.6.0 كانت الدالة تعيد الأفاتار البديل للعبة إذا حُظر الأفاتار أو فشل تحميله |
+| `Prop[] GetSpawnedProps()` | العناصر التي استدعاها اللاعب المحلي | الكل | تعيد عناصر اللاعب المحلي أيًا كان اللاعب الذي تُستدعى عليه. تكون قيمة العنصر `null` أثناء تحميله |
+| `void SetOriginPosition(Vector3 targetPos)` | لا شيء | عالم، عنصر | لم تُنفّذ في نسخة اللعبة الحالية. يطرح الاستدعاء استثناءً ويتلقّى النص البرمجي `WasmRemoteException` بالرسالة «The method or operation is not implemented.» والبديل هو `LocalPlayer.CharacterController.SetPosition` |
+| `void SetOriginRotation(Quaternion targetRot)` | لا شيء | عالم، عنصر | لم تُنفّذ في نسخة اللعبة الحالية. يطرح الاستدعاء استثناءً ويتلقّى النص البرمجي `WasmRemoteException` بالرسالة «The method or operation is not implemented.» والبديل هو `LocalPlayer.CharacterController.SetRotation` |
 
-يُحرَّك اللاعب المحلي بدوال [LocalPlayer.CharacterController](character-controller.md)، ومنها `TeleportTo` و`SetPosition`، عوضًا عن دوال `SetOrigin*` الواردة في الجدول.
+تتبع `GetUserId()` اختيار اللاعب في العالم الذي يوجد فيه، حتى عند استدعائها من نص عنصر قابل للاستدعاء. وتظل تعيد المعرّف الفارغ داخل `OnWorldPermissionsChanged` مباشرةً بعد موافقة اللاعب على المطالبة، لأن اللعبة لا تطبّق الاختيار الجديد إلا بعد استدعاء النصوص البرمجية. لذلك تُقرأ القيمة لاحقًا، مثلًا في استدعاء `Update` التالي. راجع [أذونات العالم](../world-permissions.md).
 
-## LocalPlayer [#localplayer]
+## LocalPlayer
 
-يتاح النوع `CVR.LocalPlayer` في C# عبر أداتَي الربط، ويضمّ الصنف المتداخل `LocalPlayer.CharacterController` دوال الحركة والفيزياء الخاصة باللاعب المحلي. وترد تفاصيل هذه الدوال في صفحة [LocalPlayer.CharacterController](character-controller.md).
+`CVR.LocalPlayer` صنف ساكن يمثّل اللاعب على هذا الحاسوب. تتولّى `LocalPlayer.CharacterController` الحركة والفيزياء، وترد تفاصيلها في صفحة [LocalPlayer.CharacterController](character-controller.md).
 
-| Import | واجهة C# | المالك | النطاق | Notes |
-| --- | --- | --- | --- | --- |
-| `LocalPlayer_get_PlayerObject_1` | `LocalPlayer.PlayerObject` | بلا قناع | بلا قناع | مرجع `Player` للاعبك المحلي |
-| `LocalPlayer_fn_GetPlaySpaceScale_1` | `GetPlaySpaceScale()` | بلا قناع | بلا قناع | |
-| `LocalPlayer_fn_GetPlaySpaceOffset_1` | `GetPlaySpaceOffset()` | بلا قناع | بلا قناع | |
-| `LocalPlayer_fn_SetHeadHiddenCamera_1` | `SetHeadHiddenCamera(Camera, bool)` | Any | Self (الكاميرا) | تخفي رأس الشخصية المحلية من منظور الكاميرا المحدّدة. يجب أن تكون الكاميرا داخل محتواك |
-| `LocalPlayer_fn_Respawn_1` | `Respawn()` | Any | Any | |
+| العضو | القيمة المعادة أو الوظيفة | يعمل في | ملاحظات |
+| --- | --- | --- | --- |
+| `static Player PlayerObject { get; }` | اللاعب المحلي على هيئة `Player` | الكل | تُستخدم المقارنة بـ`==` لتحديد اللاعب المحلي في الأحداث والقوائم |
+| `static float GetPlaySpaceScale()` | ارتفاع الأفاتار مقسومًا على طول اللاعب الفعلي في الواقع الافتراضي، أو على 1.6 متر في وضع سطح المكتب | الكل | |
+| `static Vector3 GetPlaySpaceOffset()` | إزاحة نظّارة الواقع الافتراضي عن مركز مساحة اللعب على مستوى الأرض | الكل | `Vector3.zero` في وضع سطح المكتب |
+| `static void SetHeadHiddenCamera(Camera camera, bool hideHead)` | تخفي رأس الأفاتار المحلي من الصورة التي تصيّرها `camera` | عالم، عنصر | يجب أن تكون الكاميرا جزءًا من المحتوى الخاص بالنص البرمجي. تُمرّر `false` لإظهار الرأس مجددًا |
+| `static void Respawn()` | تنقل اللاعب المحلي إلى إحدى نقاط الظهور في العالم | عالم، عنصر | تتبع قاعدة الظهور في العالم ونصف قطر الظهور، وتُنهض اللاعب من مقعده، وتُبقي القوائم المفتوحة على حالها وتطلق `OnPlayerRespawned` |
 
-لم تعد الدوال `LocalPlayer.SetPosition` و`SetVelocity` و`SetRotation` و`SetImmobilized` و`IgnoreCollision` متاحة في `LocalPlayer`، لذا يستلزم ترحيل النصوص البرمجية القديمة الانتقال إلى الدوال البديلة في `LocalPlayer.CharacterController`.
+تؤثّر `Respawn()` وكل دوال الضبط في `CharacterController` في اللاعب الذي ينفّذ عميله السطر. وفي العنصر القابل للاستدعاء يشمل ذلك كل لاعب يشغّل عميله نص العنصر (افتراضيًا اللاعب الذي استدعاه وأصدقاءه)، لذا فإن استدعاء `LocalPlayer.Respawn()` في `Start` يعيد ظهورهم جميعًا. وتحتاج النصوص القديمة التي تستدعي `LocalPlayer.SetPosition` أو `SetVelocity` أو `SetRotation` أو `SetImmobilized` أو `IgnoreCollision` إلى استخدام الدوال المقابلة في `LocalPlayer.CharacterController`.
 
-## Avatar [#avatar]
+## Avatar
 
-يتاح النوع `CVR.Avatar` في C# عبر أداتَي الربط.
+يمثّل `CVR.Avatar` أفاتارًا محمّلًا في الجلسة. وفي Unity صنف باسم `Avatar` أيضًا، لذا يلزم في النص الذي يجمع بين `using CVR;` و`using UnityEngine;` استخدام `CVR.Avatar`، وإلا فشل البناء بالخطأ CS0104.
 
-| Import | واجهة C# | المالك | النطاق | Notes |
-| --- | --- | --- | --- | --- |
-| `Avatar_fn_GetAllAvatars_1` | `Avatar.GetAllAvatars()` | بلا قناع | بلا قناع | |
-| `Avatar_fn_GetCurrentAvatar_1` | `Avatar.GetCurrentAvatar()` | بلا قناع | بلا قناع | تعيد الشخصية الافتراضية التي يعمل عليها النص البرمجي، أو `null` إذا كان يعمل خارج شخصية افتراضية |
-| `Avatar_fn_GetWearer_1` | `GetWearer()` | بلا قناع | بلا قناع | |
-| `Avatar_fn_GetName_1` | `GetName()` | بلا قناع | بلا قناع | |
-| `Avatar_fn_GetContentId_1` | `GetContentId()` | بلا قناع | بلا قناع | |
-| `Avatar_fn_GetRootObject_1` | `GetRootObject()` | بلا قناع | بلا قناع | |
-| `Avatar_fn_GetRootTransform_1` | `GetRootTransform()` | بلا قناع | بلا قناع | |
-| `Avatar_fn_SetCollisionExcludeLayers_1` | `SetCollisionExcludeLayers(LayerMask)` | Any | Any | لا يقيّد النطاق هذه الدالة. يمكنك استدعاؤها لأي شخصية افتراضية من نص عالم أو عنصر قابل للاستدعاء |
-| `Avatar_fn_GetCollisionExcludeLayers_1` | `GetCollisionExcludeLayers()` | بلا قناع | بلا قناع | |
-| `Avatar_fn_ResetCollisionExcludeLayers_1` | `ResetCollisionExcludeLayers()` | Any | Any | |
+| العضو | القيمة المعادة أو الوظيفة | يعمل في | ملاحظات |
+| --- | --- | --- | --- |
+| `static Avatar[] GetAllAvatars()` | جميع الأفاتارات المحمّلة، بما فيها الأفاتار المحلي | الكل | |
+| `static Avatar GetCurrentAvatar()` | الأفاتار الذي يعمل عليه نص الأفاتار | الكل | `null` في نصوص العوالم والعناصر القابلة للاستدعاء |
+| `Player GetWearer()` | اللاعب الذي يستخدم الأفاتار | الكل | `null` إذا لم يكن أي لاعب يستخدمه |
+| `string GetName()` | اسم الأفاتار كما نُشر | الكل | |
+| `string GetContentId()` | معرّف محتوى الأفاتار | الكل | |
+| `GameObject GetRootObject()` | الكائن الجذري للأفاتار | الكل | للقراءة فقط |
+| `Transform GetRootTransform()` | مكوّن Transform في جذر الأفاتار | الكل | للقراءة فقط |
+| `void SetCollisionExcludeLayers(LayerMask layerMask)` | تجعل كل مكوّن Collider في الأفاتار يتجاهل تلك الطبقات | عالم، عنصر | لأي أفاتار، على العميل المحلي فقط. تستبدل طبقات الاستبعاد الخاصة بكل مكوّن Collider، بما فيها المكوّنات غير النشطة |
+| `LayerMask GetCollisionExcludeLayers()` | آخر قناع ضُبط عبر هذه الواجهة البرمجية | الكل | `0` حتى يُضبط. لا تقرأ الدالة إعدادات مكوّنات Collider |
+| `void ResetCollisionExcludeLayers()` | تمحو طبقات الاستبعاد من كل مكوّن Collider في الأفاتار | عالم، عنصر | تفرّغ قائمة الطبقات المستبعدة دون استعادة الإعدادات التي رُفع بها الأفاتار |
 
-## AvatarPoint [#avatarpoint]
+## AvatarPoint
 
-يتاح النوع `CVR.AvatarPoint` في C# عبر أداتَي الربط، وتعيده الدالتان `Player.GetViewPoint()` و`GetVoicePoint()`. وتعمل دوال هذا النوع كلّها من دون استدعاء `CheckAccess`.
+يمثّل `CVR.AvatarPoint` نقطة يجري تتبّعها على أفاتار اللاعب. تعيد الدالتان `Player.GetViewPoint()` و`Player.GetVoicePoint()` مرجعًا إليها. ولا يتحقّق أيّ من أعضاء النوع من صلاحية الوصول، لذا تعمل كلّها في نصوص العوالم والعناصر القابلة للاستدعاء والأفاتارات.
 
-| Import | C# API |
+| العضو | القيمة المعادة |
 | --- | --- |
-| `AvatarPoint_fn_GetPointTransform_1` | `GetPointTransform()` |
-| `AvatarPoint_fn_GetPointPosition_1` | `GetPointPosition()` (في إحداثيات العالم) |
-| `AvatarPoint_fn_GetLocalPointPosition_1` | `GetLocalPointPosition()` |
-| `AvatarPoint_fn_GetRelativePointPosition_1` | `GetRelativePointPosition()` |
-| `AvatarPoint_fn_GetPointRotation_1` | `GetPointRotation()` (في إحداثيات العالم) |
-| `AvatarPoint_fn_GetLocalPointRotation_1` | `GetLocalPointRotation()` |
-| `AvatarPoint_fn_GetRelativePointRotation_1` | `GetRelativePointRotation()` |
-| `AvatarPoint_fn_GetPointForward_1` | `GetPointForward()` |
-| `AvatarPoint_fn_GetPointRight_1` | `GetPointRight()` |
-| `AvatarPoint_fn_GetPointUp_1` | `GetPointUp()` |
+| `Transform GetPointTransform()` | مكوّن Transform الخاص بالنقطة على الأفاتار، أو `null` ما دام الأفاتار غير محمّل (راجع الشرح أدناه) |
+| `Vector3 GetPointPosition()` | الموضع في إحداثيات العالم |
+| `Vector3 GetLocalPointPosition()` | الموضع نسبةً إلى الكائن الذي تتبعه النقطة (عظمة الرأس لنقطة الرؤية، والعظمة المحدّدة في Voice Parent لنقطة صدور الصوت، وجذر الأفاتار إذا كان بلا هيكل بشري) |
+| `Vector3 GetRelativePointPosition()` | الموضع في إحداثيات العالم مطروحًا منه موضع جذر الأفاتار (أو موضع كائن اللاعب ما دام الأفاتار غير محمّل)، دون تدوير المتّجه |
+| `Quaternion GetPointRotation()` | الدوران في إحداثيات العالم |
+| `Quaternion GetLocalPointRotation()` | الدوران نسبةً إلى الكائن الذي تتبعه النقطة |
+| `Quaternion GetRelativePointRotation()` | الدوران نسبةً إلى دوران جذر الأفاتار (أو دوران كائن اللاعب ما دام الأفاتار غير محمّل) |
+| `Vector3 GetPointForward()`، `GetPointRight()`، `GetPointUp()` | محاور النقطة في إحداثيات العالم |
 
-يبيّن الجدول التالي توقيعات الدوال كما تعرّفها وحدة CCK.
+عند تحميل الأفاتار، تضع اللعبة نقطة الرؤية على عظمة الرأس في موضع رؤية الأفاتار، وتوجّهها بحيث يطابق محورها الأمامي اتجاه الأفاتار في وضعية الراحة. وتضع نقطة صدور الصوت على العظمة المحدّدة في إعداد Voice Parent، في موضع صدور الصوت. تتحرّك كل نقطة مع عظمتها، لذا تميل نقطة الرؤية إلى أعلى أو أسفل بقدر ميل عظمة رأس الأفاتار. تختلف هذه النقطة عن الكاميرا، لذا يُستخدم `Camera.main` للتصويب الذي يجب أن يطابق علامة التصويب في وضع سطح المكتب (راجع [كاميرات CVR](cvr-camera.md#the-players-view-cameramain)).
 
-| C# API | القيمة المعادة | What the game returns |
+إذا كان الأفاتار بلا هيكل بشري، فلا توجد عظمة رأس، ولذلك تربط اللعبة النقطتين بالكائن الجذري للأفاتار عند موضعي الرؤية وصدور الصوت. تظل `GetPointTransform()` تعيد مكوّن Transform، لكن النقطة لا تدور إلا مع جذر الأفاتار، فلا يميل متّجهها الأمامي إلى أعلى أو أسفل.
+
+عندما يعرض العميل المحلي لاعبًا بعيدًا على هيئة [نسخة Lookalike](/avatars/lookalikes) أو مجسّم بديل (أفاتاره قيد التحميل أو مخفي بسبب المسافة أو محظور أو فشل تحميله)، تقرأ كل دوال القراءة عدا `GetPointTransform()` نقطة الرؤية أو صدور الصوت في النموذج البديل، وهي تتبع رأسه. وتكون القيم المحلية عندئذٍ نسبةً إلى رأس النموذج البديل. وتظل `GetPointTransform()` تعيد النقطة على الأفاتار نفسه، أي نقطة الأفاتار المخفي ما دام محمّلًا، و`null` بعد إلغاء تحميله.
+
+إذا نُقلت بيانات أفاتار لاعب عبر الشبكة على أنه من نوع Generic، يرى المشاهدون النموذج البديل لهذا النوع في اللعبة عوضًا عن نسخة Lookalike ذات هيكل بشري أو المجسّم البديل، مع استمرار عرض المجسّم البديل الأحمر لأفاتار فشل تحميله. ولا توجد في ذلك النموذج البديل نقطة للرؤية أو لصدور الصوت، لذا تقرأ دوال القراءة نقطة الأفاتار المخفي ما دام محمّلًا، وإلا قرأت نقطة على ارتفاع 1.6 متر فوق كائن اللاعب تتّخذ دوران ذلك الكائن. وتُستخدم النقطة نفسها على ارتفاع 1.6 متر للاعب بعيد لا يوجد له أفاتار محمّل ولا نسخة Lookalike ولا مجسّم بديل.
+
+يُعدّ المجسّم البديل الذي يستخدمه اللاعب المحلي أثناء تحميل أفاتاره أو بعد فشل تحميله أو حظره، ونسخة Lookalike الخاصة به أثناء معاينتها، كما يُعدّ الأفاتار، لذا تتبع نقاط اللاعب المحلي وقيمة `GetPointTransform()` هذه النماذج. وتقع مكوّنات Transform الخاصة بالنقاط خارج المحتوى الخاص بالنص البرمجي، فتتاح قراءتها دون نقلها.
+
+## Prop
+
+يمثّل `CVR.Prop` عنصرًا قابلًا للاستدعاء جرى استدعاؤه في الجلسة.
+
+| العضو | القيمة المعادة أو الوظيفة | يعمل في | ملاحظات |
+| --- | --- | --- | --- |
+| `static Prop[] GetAllProps()` | جميع العناصر القابلة للاستدعاء في الجلسة | الكل | تكون قيمة العنصر `null` إذا لم يكن له كائن محمّل على العميل المحلي، مثلًا أثناء تنزيله أو بعد أن أخفاه اللاعب |
+| `static Prop GetCurrentProp()` | العنصر الذي يعمل عليه نص العنصر القابل للاستدعاء | الكل | `null` في نصوص العوالم والأفاتارات |
+| `Player GetSpawner()` | اللاعب الذي استدعى العنصر | الكل | `null` إذا لم يكن اللاعب في الجلسة |
+| `string GetName()` | اسم العنصر كما نُشر | الكل | |
+| `string GetContentId()` | معرّف محتوى العنصر | الكل | |
+| `GameObject GetRootObject()` | الكائن الجذري للعنصر | الكل | للقراءة فقط ما لم يكن العنصر من المحتوى الخاص بالنص البرمجي |
+| `Transform GetRootTransform()` | مكوّن Transform في جذر العنصر | الكل | للقراءة فقط ما لم يكن العنصر من المحتوى الخاص بالنص البرمجي |
+| `void Destroy()` | تزيل العنصر | عالم، عنصر | في نص العنصر، لا يجوز استدعاؤها إلا من نسخة النص لدى اللاعب الذي استدعى العنصر، وتطرح كل نسخة أخرى استثناءً. راجع الشرح أدناه |
+| `void SetCollisionExcludeLayers(LayerMask layerMask)` | تجعل كل مكوّن Collider في العنصر يتجاهل تلك الطبقات | عالم، عنصر | لأي عنصر، على العميل المحلي فقط. تستبدل طبقات الاستبعاد الخاصة بكل مكوّن Collider |
+| `LayerMask GetCollisionExcludeLayers()` | آخر قناع ضُبط عبر هذه الواجهة البرمجية | الكل | `0` حتى يُضبط |
+| `void ResetCollisionExcludeLayers()` | تمحو طبقات الاستبعاد من كل مكوّن Collider في العنصر | عالم، عنصر | تفرّغ قائمة الطبقات المستبعدة |
+
+يتوقّف أثر `Destroy()` على هوية اللاعب الذي استدعى العنصر. فإذا كان اللاعب المحلي هو الذي استدعاه، يُحذف العنصر لدى الجميع. وأي عنصر آخر يُخفى على العميل المحلي فقط، مثل اختيار Hide من القائمة. ولا تتأثّر العناصر التي تشكّل جزءًا من العالم أو التي استدعتها اللعبة. يعمل نص العالم لدى كل عميل، لذا فإن استدعاء `Destroy()` لدى الجميع يحذف العنصر، إذ يزيله عميل اللاعب الذي استدعاه لدى الجميع.
+
+يزيل نص العنصر التالي العنصر الذي يعمل عليه بعد دقيقة واحدة. لا يكون للاستدعاء أثر إلا لدى اللاعب الذي استدعى العنصر، إذ إن نسخة النص لديه وحدها مخوّلة باستدعاء `Destroy()`:
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TimedProp : WasmBehaviour
+{
+    public float lifetime = 60f;
+    float timer;
+
+    void Update()
+    {
+        // Every client runs this script. Only the spawner's copy may delete the prop.
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+
+        timer += Time.deltaTime;
+        if (timer < lifetime) return;
+
+        Prop prop = Prop.GetCurrentProp();
+        if (prop != null) prop.Destroy();   // spawned by this player: removed for everyone
+        enabled = false;
+    }
+}
+```
+
+## Portal
+
+يمثّل `CVR.Portal` بوابةً في الجلسة. يتلقّى النص البرمجي البوابات في `OnPortalCreated(Portal portal)` و`OnPortalDestroyed(Portal portal)`، راجع [الأحداث](../events.md).
+
+| العضو | القيمة المعادة أو الوظيفة | يعمل في | ملاحظات |
+| --- | --- | --- | --- |
+| `Player Spawner { get; }` | اللاعب الذي وضع البوابة | الكل | `null` بعد زوال البوابة أو إذا لم يكن ذلك اللاعب في الجلسة |
+| `GameObject RootObject { get; }` | الكائن الجذري للبوابة | الكل | `null` بعد زوال البوابة |
+| `Transform RootTransform { get; }` | مكوّن Transform في جذر البوابة | الكل | `null` بعد زوال البوابة |
+| `Vector3 GetPosition()` | موضع البوابة | الكل | `Vector3.zero` بعد زوال البوابة |
+| `Quaternion GetRotation()` | دوران البوابة | الكل | `Quaternion.identity` بعد زوال البوابة |
+| `void SetPosition(Vector3 position)` | تنقل البوابة | عالم، عنصر | لأي بوابة، على العميل المحلي فقط. يُتجاهل الاستدعاء بعد زوال البوابة |
+| `void SetRotation(Quaternion rotation)` | تدوّر البوابة | عالم، عنصر | مثل `SetPosition` |
+| `bool IsAnchored()` | ما إذا كانت البوابة مرتبطة بكائن يعلوها في التسلسل الهرمي | الكل | تكون القيمة صحيحة عادةً للبوابات الموضوعة في العالم باستخدام CCK فقط |
+
+خلافًا للأنواع الأخرى، لا يتساوى مرجع `Portal` مع `null` بعد إغلاق البوابة. لذا يُفحص الشرط `portal.RootObject == null` بدلًا من ذلك.
+
+## Networking
+
+يرسل `Networking` البايتات بين نُسخ النص البرمجي لدى العملاء المختلفين. وتشرح صفحة [الاتصال عبر الشبكة](../networking.md) آليات إيصال الرسائل وحدود الإرسال وأنماط سلطة التحكّم.
+
+| العضو | القيمة المعادة أو الوظيفة | يعمل في | ملاحظات |
+| --- | --- | --- | --- |
+| `static void SendMessage(Span<byte> message, short[] playerIds = null, SendType sendType = SendType.Unreliable, bool loopback = false)` | تضيف رسالة إلى الطابور لإرسالها إلى المحتوى نفسه لدى العملاء الآخرين | الكل | إذا كانت قيمة `playerIds` تساوي `null` أو كانت مصفوفة فارغة، تُرسل الرسالة إلى الجميع عدا المرسِل. وفي قائمة المعرّفات يُتجاوز معرّف اللاعب المحلي ومعرّفات اللاعبين الغائبين عن الجلسة، وإذا لم يبقَ أي معرّف فلا تُرسل رسالة |
+| `static void SendMessage(BufferWriter writer, short[] playerIds = null, SendType sendType = SendType.Unreliable, bool loopback = false)` | الوظيفة نفسها مع إرسال `writer.Span` | الكل | راجع [BufferReader وBufferWriter](buffer-reader-writer.md) |
+| `static OnReceiveMessageEvent OnReceiveMessage` | معالج الحدث، `void (Player sender, Span<byte> message)` | الكل | حقل مفوّض عادي. يُضاف المعالج باستخدام `+=` لأن `=` تستبدل المعالجات التي أضافتها مكوّنات التشغيل الأخرى. ولا يصلح نطاق البيانات إلا أثناء الاستدعاء، لذا تُنسخ البيانات المراد الاحتفاظ بها |
+| `static bool WillMessageBeDropped(int messageSize)` | ما إذا كانت رسالة بهذا الحجم ستُسقط في الوقت الحالي | الكل | |
+| `static float NetworkCloggedPercentage()` | الجزء المستخدم من الحصة المسموح بإرسالها دفعةً واحدة | الكل | كسر بين 0 و1 وليس نسبة مئوية |
+| `static int Ping { get; }` | زمن الذهاب والإياب إلى خادم اللعبة بالملّي ثانية | الكل | |
+| `static Player GetInstanceOwner()` | مرجع لا يمثّل لاعبًا فعليًا | الكل | تنفيذ صوري في هذه النسخة، فلا يتساوى مع أي لاعب. ويمكن استخدام نمط اختيار أدنى معرّف شبكة الوارد في صفحة [الاتصال عبر الشبكة](../networking.md) |
+| `static long GetServerStartTime()` | `0` | الكل | تنفيذ صوري في هذه النسخة |
+| `static long GetServerUptime()` | توقيت Unix الحالي بالملّي ثانية | الكل | لأن وقت بدء التشغيل هو `0` |
+
+تُسقط الرسالة دون خطأ إذا تجاوز حجمها 8113 بايت، أو إذا رفعت حجم الطابور فوق 262144 بايت، ويُسقط أيضًا كل ما يُرسل عندما يكون العميل غير متّصل. يضمّ `SendType` القيم `Unreliable` و`UnreliableSequenced` و`Reliable`، وتُرسل نسخة اللعبة الحالية رسائل `UnreliableSequenced` بالطريقة نفسها التي تُرسل بها رسائل `Unreliable`. وعند تمرير `loopback: true`، يُنفّذ `OnReceiveMessage` المحلي فورًا أيضًا، ويكون اللاعب المحلي هو المرسِل، دون المرور عبر الشبكة.
+
+## WasmUtils
+
+يتيح `WasmScripting.WasmUtils` الاستعلام عن خصائص النص البرمجي نفسه وعن الكائنات. ولا يتحقّق أيّ من أعضائه من صلاحية الوصول.
+
+| العضو | القيمة المعادة | ملاحظات |
 | --- | --- | --- |
-| `Transform GetPointTransform()` | `Transform` | مكوّن Transform المرجعي، أو `null` إذا لم يكن للشخصية الافتراضية مكوّن مرجعي (راجع الشرح أدناه) |
-| `Vector3 GetPointPosition()` | الموضع في إحداثيات العالم | موضع مكوّن Transform المرجعي أو موضع النقطة البديلة عند غيابه |
-| `Vector3 GetLocalPointPosition()` | الموضع في الإحداثيات المحلية | الموضع نسبةً إلى عظم الرأس لنقطة الرؤية، أو إلى العظم الذي تتبعه نقطة صدور الصوت |
-| `Vector3 GetRelativePointPosition()` | `Vector3` | موضع النقطة مطروحًا منه موضع جذر الشخصية الافتراضية |
-| `Quaternion GetPointRotation()` | الدوران في إحداثيات العالم | |
-| `Quaternion GetLocalPointRotation()` | الدوران في الإحداثيات المحلية | |
-| `Quaternion GetRelativePointRotation()` | `Quaternion` | دوران النقطة نسبةً إلى دوران جذر الشخصية الافتراضية |
-| `Vector3 GetPointForward()`، `GetPointRight()`، `GetPointUp()` | الاتجاهات في إحداثيات العالم | محاور مكوّن Transform المرجعي أو محاور النقطة البديلة عند غيابه |
+| `static CVRScriptObjectContext GetObjectContext()` | `World` أو `Prop` أو `Avatar`، بحسب نوع المحتوى الذي بُني له النص | تُحدّد عند البناء، لذا لا تترتّب عليها كلفة في وقت التشغيل |
+| `static CVRScriptScopeContext GetScopeContext(UnityEngine.Object unityObject)` | `Self` للمحتوى الخاص بالنص البرمجي، و`ExternalContent` لأي محتوى آخر، و`None` لأصل من نوع Prefab | يلزم فحص القيمة قبل تعديل كائن لم ينشئه النص. يحتفظ الكائن المحذوف بقيمته السابقة، لذا يُفحص `== null` أولًا |
+| `static CVRScriptOwnerContext GetOwnerContext()` | العنصر القابل للاستدعاء: `Self` لدى اللاعب الذي استدعاه، و`Other` لدى الجميع سواه. العالم: `Any`. الأفاتار: `None` في هذه النسخة | يحصل العالم على `Any` خلافًا للقيمة `Self` المذكورة في تعليق CCK. وفي الشيفرة المشتركة بين العوالم والعناصر القابلة للاستدعاء، يُفحص `(GetOwnerContext() & CVRScriptOwnerContext.Self) != 0` |
 
-يتولّى `ABI_RC.Core.Player.AvatarTracking.PlayerAvatarPoint` و`AvatarHeadPoint` في `Assembly-CSharp.dll` إنشاء نقطتَي الرؤية وصدور الصوت. فعند تحميل الأفاتار، تنشئ اللعبة مكوّن Transform مرجعيًا لنقطة الرؤية يتفرّع من عظمة الرأس، بينما يتفرّع المكوّن المرجعي لنقطة صدور الصوت من العظمة التي يحدّدها إعداد Voice Parent في الأفاتار. وتضع اللعبة كل مكوّن في موضع النقطة التي يمثّلها، وتضبط دورانه بحيث يشير محوره الأمامي إلى الاتجاه الذي يواجهه الأفاتار في وضعية الراحة. لذلك تتحرّك نقطة الرؤية وتدور مع عظمة الرأس، وتميل إلى أعلى أو أسفل بقدر ميل العظمة نفسها. ولمطابقة علامة التصويب بدقّة، يُؤخذ اتجاه التصويب من الكاميرا عبر `Camera.main`، وفق ما توضّحه صفحة [كاميرات CVR](cvr-camera.md#the-players-view-cameramain).
+القيم هي `CVRScriptObjectContext.None`‏ 0، و`Avatar`‏ 1، و`Prop`‏ 2، و`World`‏ 4، ثم `CVRScriptScopeContext.None`‏ 0، و`Self`‏ 1، و`ExternalContent`‏ 2، و`Any`‏ 3، ثم `CVRScriptOwnerContext.None`‏ 0، و`Self`‏ 1، و`Other`‏ 2، و`Any`‏ 3.
 
-إذا كان الأفاتار بلا هيكل بشري أو كان مؤشّر إخفاء النقطة مفعّلًا، وهو مؤشّر لا تضبطه النسخة الحالية من اللعبة، تستند دوال القراءة كلّها إلى نقطة بديلة تقع على ارتفاع 1.6 متر فوق كائن اللاعب وتتّخذ دورانه، فيخلو متّجهها الأمامي من الميل الرأسي. ويقع مكوّنا Transform، المرجعي والبديل، على كائنَي لعبة يحملان الوسم `ABI_INTERNAL_OBJECT`. ويحمل مرجعا الكائنين النطاق `ExternalContent`، مما يتيح قراءة بياناتهما فقط.
+يضيف `WasmScripting.ProxyExtensions` الدالة `bool IsDestroyed(this object obj)`، التي تعيد قيمة صحيحة حالما يزول الكائن، وهو الفحص نفسه الذي تجريه `obj == null`. تبدو إضافة صنف `WasmBehaviour` خاص بالنص باستخدام `GameObject.AddComponent<T>()` ممكنة، لكنها تطرح استثناءً في نسخة اللعبة الحالية (راجع [الواجهات غير المتاحة](not-exposed.md#in-the-module-but-not-callable)). وتعمل `CVR.CVRUtils.CrashVM()` في اللعبة، فتوقف كل نصوص العالم أو كل نصوص تلك النسخة من العنصر القابل للاستدعاء أو الأفاتار لدى العميل المحلي حتى يُحمّل المحتوى مجددًا. ولا توجد الدالة إلا في الواجهة البرمجية المستخدمة للبناء، لذا يجب وضع الاستدعاء داخل `#if CVR_SCRIPTING_ENVIRONMENT` وإلا فشل التصريف في Unity (راجع [الحدود](../limits.md#what-a-call-that-runs-over-does)).
 
-## Prop [#prop]
+## World
 
-يتاح النوع `CVR.Prop` في C# عبر أداتَي الربط، وهو صنف يغلّف `CVRSpawnable`.
+الغرض من `CVR.World` هو وصف العالم الحالي. والأعضاء الثلاثة مربوطة بنصوص العوالم فقط، ولم يُنفّذ أيّ منها في نسخة اللعبة الحالية. يطرح الاستدعاء استثناءً ويتلقّى النص البرمجي `WasmRemoteException` بالرسالة «The method or operation is not implemented.» ولا يلتقطه `catch (NotImplementedException)` أبدًا، لذا يُلتقط الاستثناء من نوع `Exception`.
 
-| Import | واجهة C# | المالك | النطاق | Notes |
-| --- | --- | --- | --- | --- |
-| `Prop_fn_GetAllProps_1` | `Prop.GetAllProps()` | بلا قناع | بلا قناع | |
-| `Prop_fn_GetCurrentProp_1` | `Prop.GetCurrentProp()` | بلا قناع | بلا قناع | تعيد العنصر القابل للاستدعاء الذي يعمل عليه النص البرمجي، أو `null` إذا كان يعمل خارج عنصر من هذا النوع |
-| `Prop_fn_GetSpawner_1` | `GetSpawner()` | بلا قناع | بلا قناع | |
-| `Prop_fn_GetName_1` | `GetName()` | بلا قناع | بلا قناع | |
-| `Prop_fn_GetContentId_1` | `GetContentId()` | بلا قناع | بلا قناع | |
-| `Prop_fn_GetRootObject_1` | `GetRootObject()` | بلا قناع | بلا قناع | |
-| `Prop_fn_GetRootTransform_1` | `GetRootTransform()` | بلا قناع | بلا قناع | |
-| `Prop_fn_Destroy_1` | `Destroy()` | Self | Any (الهدف) | تستدعي `CVRSpawnable.Delete()`. تعمل من نصوص العوالم ومن نص العنصر على عميل اللاعب الذي استدعاه |
-| `Prop_fn_SetCollisionExcludeLayers_1` | `SetCollisionExcludeLayers(LayerMask)` | Any | Any (الهدف) | |
-| `Prop_fn_GetCollisionExcludeLayers_1` | `GetCollisionExcludeLayers()` | بلا قناع | بلا قناع | |
-| `Prop_fn_ResetCollisionExcludeLayers_1` | `ResetCollisionExcludeLayers()` | Any | Any (الهدف) | |
-
-حتى مع القناع «Any (الهدف)»، يفشل التحقّق إذا كان نطاق مرجع الهدف `None`، كما في حالة أصل من نوع Prefab.
-
-## Portal [#portal]
-
-يتاح النوع `CVR.Portal` في C# عبر أداتَي الربط.
-
-| Import | واجهة C# | المالك | النطاق | Notes |
-| --- | --- | --- | --- | --- |
-| `Portal_fn_GetPosition_1` | `GetPosition()` | بلا قناع | بلا قناع | |
-| `Portal_fn_GetRotation_1` | `GetRotation()` | بلا قناع | بلا قناع | |
-| `Portal_fn_SetPosition_1` | `SetPosition(Vector3)` | Any | Any (الهدف) | يُتجاهل الاستدعاء إذا فقدت البوابة صلاحيتها |
-| `Portal_fn_SetRotation_1` | `SetRotation(Quaternion)` | Any | Any (الهدف) | |
-| `Portal_fn_IsAnchored_1` | `IsAnchored()` | بلا قناع | بلا قناع | |
-| `Portal_get_Spawner_1` | `Spawner` | بلا قناع | بلا قناع | |
-| `Portal_get_RootObject_1` | `RootObject` | بلا قناع | بلا قناع | |
-| `Portal_get_RootTransform_1` | `RootTransform` | بلا قناع | بلا قناع | |
-
-## Networking [#networking]
-
-يتاح النوع `WasmScripting.Networking` في C# عبر أداتَي الربط، وتعمل دواله كلّها من دون استدعاء `CheckAccess`. وتوضّح صفحة [الاتصال عبر الشبكة](../networking.md) آلية تبادل الرسائل وحدود الإرسال.
-
-| Import | واجهة C# | Notes |
-| --- | --- | --- |
-| `Networking_fn_SendMessage_1` | `SendMessage(Span<byte>` أو `BufferWriter, short[] playerIds = null, SendType = Unreliable, bool loopback = false)` | يتلقّى المضيف `(msgPtr, msgLen, idsPtr, idsLen, sendType)`. يتولّى الضيف إعادة الرسالة إلى المرسِل محليًا. لا يضيف المضيف أي رسالة موجّهة إلى العميل المحلي إلى الطابور |
-| `Networking_fn_WillMessageBeDropped_1` | `WillMessageBeDropped(int)` | تعيد القيمة المنطقية True إذا كانت إضافة الرسالة سترفع حجم الطابور فوق 262144 بايت، أو إذا تجاوزت الرسالة وحدها حدّ الدفعة البالغ 8128 بايت بعد احتساب 15 بايت من الترويسات |
-| `Networking_fn_NetworkCloggedPercentage_1` | `NetworkCloggedPercentage()` | قيمة عدّاد بايتات الإرسال الحالي مقسومة على 32768، دون تقييد الناتج بنطاق |
-| `Networking_fn_GetInstanceOwner_1` | `GetInstanceOwner()` | تنفيذ صوري في بنية اللعبة الحالية يعيد المرجع الخام `0` بدل البحث عن مالك الجلسة. لذا يحصل الضيف على صنف مغلّف `Player` لا يمثّل لاعبًا فعليًا، ولا يتحقّق الشرط `GetInstanceOwner() == LocalPlayer.PlayerObject` أبدًا. استخدم طريقة اختيار أدنى معرّف شبكة الموضّحة في [الاتصال عبر الشبكة](../networking.md#authority-patterns) |
-| `Networking_get_Ping_1` | `Ping` | زمن الاستجابة بالملّي ثانية |
-| `Networking_fn_GetServerStartTime_1` | `GetServerStartTime()` | تعيد `0` في بنية اللعبة هذه |
-| `Networking_fn_GetServerUptime_1` | `GetServerUptime()` | توقيت Unix الحالي بالملّي ثانية مطروحًا منه وقت بدء التشغيل، أي إنه يساوي عمليًا توقيت Unix الحالي في هذه البنية |
-
-تصل الرسائل عبر الدالة `CVR_Networking_OnReceiveMessage` التي تصدّرها الوحدة الضيفة، ويتلقّاها النص البرمجي عبر المفوّض `Networking.OnReceiveMessage(Player sender, Span<byte> message)`.
-
-## WasmUtils [#wasmutils]
-
-يتاح النوع `WasmScripting.WasmUtils` في C# عبر أداتَي الربط. وتستدعي وحدة WASM التابعة لـCCK الدوال `WasmUtils_fn_IsDestroyed_1` و`WasmUtils_fn_AddWasmBehaviour_1` و`WasmUtils_fn_CrashVM_1` داخليًا، إذ يخلو `CVR.CCK.Wasm` من تنفيذ صوري عام يتيح استدعاءها من نص برمجي. وتتوزّع هذه الدوال لدى المضيف بين `WasmScripting.UtilBindings` و`WasmScripting.WasmUtilsBindings`.
-
-| Import | واجهة C# | المالك | النطاق | Notes |
-| --- | --- | --- | --- | --- |
-| `WasmUtils_fn_GetScopeContext_1` | `WasmUtils.GetScopeContext(Object)` | بلا قناع | بلا قناع | نطاق المرجع كما يراه المضيف |
-| `WasmUtils_fn_GetOwnerContext_1` | `WasmUtils.GetOwnerContext()` | بلا قناع | بلا قناع | سياق المالك لهذه الآلة الافتراضية |
-| `WasmUtils_fn_IsDestroyed_1` | بيئة التشغيل | بلا قناع | بلا قناع | تعيد القيمة المنطقية True إذا زال الكائن المغلّف. تُجري `ProxyExtensions.IsDestroyed()` الفحص نفسه في المحرّر باستخدام C# |
-| `WasmUtils_fn_AddWasmBehaviour_1` | بيئة التشغيل | Any | Self (GameObject) | تضيف `WasmRuntimeBehaviour` وتستدعي `LateInitialize` مع معرّف مكوّن التشغيل |
-| `WasmUtils_fn_CrashVM_1` | بيئة التشغيل | بلا قناع | بلا قناع | تضع علامة تعطّل على الآلة الافتراضية وتطرح استثناءً |
-
-تجيب الوحدة الضيفة مباشرةً عن استدعاء `WasmUtils.GetObjectContext()`، لذا تعمل الدالة من دون استيراد من المضيف.
-
-## World [#world]
-
-يتاح النوع `CVR.World` في C# عبر أداة ربط العوالم وحدها.
-
-| Import | واجهة C# | Notes |
-| --- | --- | --- |
-| `World_fn_GetCurrentWorld_1` | `World.GetCurrentWorld()` | تطرح الاستثناء `NotImplementedException` في بنية اللعبة هذه |
-| `World_get_Name_1` | `Name` | تطرح الاستثناء `NotImplementedException` |
-| `World_get_ContentId_1` | `ContentId` | تطرح الاستثناء `NotImplementedException` |
-
-## WorldSettings [#worldsettings]
-
-يتاح النوع `CVR.WorldSettings` في C# عبر أداة ربط العوالم وحدها، وترد تفاصيله في صفحة [إعدادات العالم](world-settings.md).
-
-| Import | واجهة C# | المالك | النطاق | Calls |
-| --- | --- | --- | --- | --- |
-| `WorldSettings_fn_SetPropVisibility_1` | `SetPropVisibility(bool)` | Any | Any | `SpawnableManager.SetSpawnableVisibility` |
-| `WorldSettings_fn_SetPlayerVisibility_1` | `SetPlayerVisibility(bool)` | Any | Any | `CVRPlayerManager.SetRemotePlayerVisibility` |
-
-## WorldPermissions [#worldpermissions]
-
-يتاح النوع `WasmScripting.WorldPermissions` في C# عبر أداة ربط العوالم وحدها. ويتولّى `WasmScripting.WorldPermissionsBindings` ربط النوع بالمضيف في CCK واللعبة على السواء، كما توضّح صفحة [أذونات العالم](../world-permissions.md).
-
-| Import | واجهة C# | المالك | النطاق | Notes |
-| --- | --- | --- | --- | --- |
-| `WorldPermissions_fn_Request_1` | `WorldPermissions.Request(WorldPermissions)` | Any | Any | تقرأ مجموعة الأذونات المطلوبة من ذاكرة الضيف وقد تعرض مطالبة بمنحها |
-
-تعود مجموعة الأذونات الممنوحة عبر الدالة `CVR_WorldPermissions_OnWorldPermissionsChanged` التي تصدّرها الوحدة الضيفة، وتُقرأ من الخاصية `WorldPermissions.CurrentPermissions`.
-
-## FileStorage [#filestorage]
-
-يتاح النوع `WasmScripting.FileStorage` في C# عبر أداة ربط العوالم وحدها. وتتحقّق كل دالة من القناعَين `(Any, Any)`، ثم يطرح `FileStorageManager` استثناءً إذا لم يكن العالم حاصلًا على الإذن `FileStorageApiAllowed`. وترد التفاصيل في صفحة [تخزين الملفات](../file-storage.md).
-
-| Import | C# API |
+| العضو | القيمة المفترض إعادتها |
 | --- | --- |
-| `FileStorage_fn_ReadFile_1` | `ReadFile(string)` |
-| `FileStorage_fn_ReadFile_2` | `ReadFile(string, int offset, int length)` |
-| `FileStorage_fn_WriteFile_1` | `WriteFile(string, Span<byte>)` |
-| `FileStorage_fn_WriteFile_2` | `WriteFile(string, Span<byte>, int offset)` |
-| `FileStorage_fn_DeleteFile_1` | `DeleteFile(string)` |
-| `FileStorage_fn_RenameFile_1` | `RenameFile(string, string)` |
-| `FileStorage_fn_FileExists_1` | `FileExists(string)` |
-| `FileStorage_fn_GetFiles_1` | `GetFiles()` |
-| `FileStorage_fn_GetFileSize_1` | `GetFileSize(string)` |
-| `FileStorage_fn_GetTotalSize_1` | `GetTotalSize()` |
-| `FileStorage_fn_GetTotalCapacity_1` | `GetTotalCapacity()` |
+| `static World GetCurrentWorld()` | العالم الحالي |
+| `string Name { get; }` | اسم العالم |
+| `string ContentId { get; }` | معرّف محتوى العالم |
 
-## واجهات CVR خارج الوحدة [#not-in-the-cvr-module]
+## WorldSettings
 
-تقع عدة واجهات مرتبطة بـCVR خارج هذه الوحدة. تعتمد `CVR.CVRInput` على قراءة بنية بيانات يكتبها المضيف في ذاكرة الوحدة الضيفة، لذا تعمل من دون دوال مضيف خاصة بها، كما تبيّن صفحة [إدخال CVR](cvr-input.md). ويوفّر CCK تنفيذًا صوريًا لـ`CVR.CVRCamera`، في حين تخلو نسخة اللعبة هذه من دوال مضيف لها، وفق صفحة [كاميرات CVR](cvr-camera.md). أمّا `Debug.Log*` و`Object.Destroy` و`Object.Instantiate` و`GameObject.GetComponent*` و`AddComponent`، فلها ربط مكتوب يدويًا في وحدة الاستيراد `UnityEngine`، ويَرِد تنفيذه ضمن نطاق الأسماء `WasmScripting.Bindings.Manual` في `Assembly-CSharp.dll`. وترد التفاصيل في صفحة [الأنواع والأعضاء المربوطة](bindings-surface.mdx).
+يتيح `CVR.WorldSettings` إخفاء العناصر القابلة للاستدعاء أو اللاعبين الآخرين عن اللاعب المحلي. ويعمل العضوان في نصوص العوالم فقط، دون أي أثر في العناصر القابلة للاستدعاء والأفاتارات. وتوضّح صفحة [إعدادات العالم](world-settings.md) ما يراه اللاعب.
 
-## المصدر [#source]
-
-| Code | Role |
+| العضو | الوظيفة |
 | --- | --- |
-| نطاق الأسماء `WasmScripting` في `Assembly-CSharp.dll` | نُسخ ربط المضيف في CCK. |
-| التنفيذ الصوري في CCK ضمن نطاقَي الأسماء `CVR` و`WasmScripting` (`Assembly-CSharp.dll`) | واجهة C# التي تُصرّف نصك البرمجي بالاعتماد عليها. |
-| `PlayerBindings`، `WasmScripting.LocalPlayerBindings`، `WasmScripting.AvatarBindings`، `WasmScripting.PropBindings`، `WasmScripting.PortalBindings`، `WasmScripting.NetworkingBindings`، `WasmScripting.UtilBindings`، `WasmScripting.WasmUtilsBindings`، `WasmScripting.WorldBindings`، `WasmScripting.WorldSettingsBindings`، `WasmScripting.WorldPermissionsBindings`، `WasmScripting.FileStorageBindings` | نُسخ الربط داخل اللعبة. |
-| `BindingManager` | يحدّد المجموعات التي يتيحها كل رابط. |
-| `WasmNetworkManager` | يدير طابور رسائل الشبكة وحدود الإرسال. |
+| `static void SetPropVisibility(bool visibility)` | تزيل `false` العناصر التي استدعاها اللاعب المحلي، وتخفي عناصر الجميع سواه، وتمنع استدعاء العناصر لدى العميل المحلي |
+| `static void SetPlayerVisibility(bool visibility)` | تخفي `false` كل اللاعبين الآخرين لدى العميل المحلي |
 
-## صفحات ذات صلة [#related]
+## WorldPermissions
 
-يفصّل [مرجع واجهة البرمجة](index.md) توزيع الاستيرادات على أداتَي الربط وآلية التحقّق من صلاحية الوصول. وترد تفاصيل حركة اللاعب وشروط الوصول في صفحتَي [LocalPlayer.CharacterController](character-controller.md) و[الأذونات](../permissions.md).
+يطلب `WasmScripting.WorldPermissions` من اللاعب الإذن بالوصول إلى معرّفات المستخدمين وتخزين الملفات. ولا يعمل تقديم الطلب إلا في نصوص العوالم. تعرض صفحة [أذونات العالم](../world-permissions.md) مطالبة الإذن وموضع حفظ الاختيارات.
+
+| العضو | النوع والقيمة الافتراضية | المعنى |
+| --- | --- | --- |
+| `AccessUserIdentity` | `bool`، `false` | تعيد `Player.GetUserId()` المعرّفات الفعلية |
+| `FileStorageApiAllowed` | `bool`، `false` | تعمل استدعاءات `FileStorage` |
+| `FileStorageReadRawFiles` | `bool`، `false` | يمكن لـ`FileStorage` قراءة الملفات التي وضعها اللاعب في مجلّد تخزين العالم. وفي نسخة اللعبة الحالية، يلزم الإذن أيضًا لإنشاء ملفات جديدة، راجع [FileStorage](#filestorage) |
+| `FileStorageStorageLimit` | `long`، `4194304` | حصّة التخزين بالبايت (4 MiB) |
+| `HttpApiAllowed` | `bool`، `false` | محجوز للاستخدام مستقبلًا، إذ لا تتضمّن نسخة اللعبة الحالية واجهة HTTP برمجية |
+| `HttpAllowedDomains` | `string[]`، `null` | محجوز. يجب أن يبدأ كل مدخل بـ`https://` وإلا طرحت `Request` استثناءً |
+| `static WorldPermissions CurrentPermissions { get; }` | | الأذونات التي منحها اللاعب، وتُحدّث قبل تنفيذ `OnWorldPermissionsChanged` |
+| `static void Request(WorldPermissions permissions)` | | تعرض المطالبة مرة واحدة على الأكثر في كل تحميل للعالم، وفقط إذا اختلف الطلب عن اختيار اللاعب السابق |
+
+يصل ردّ اللاعب عبر `void OnWorldPermissionsChanged(WorldPermissions permissions)`، الذي يُنفّذ على كل مكوّنات التشغيل في العالم، سواء أكانت مفعّلة أم لا. وإذا لم يكن الوسيط ضروريًا، يمكن أيضًا استخدام `void OnWorldPermissionsChanged()`.
+
+## FileStorage
+
+يقرأ `WasmScripting.FileStorage` الملفات الخاصة بهذا العالم على حاسوب اللاعب ويكتبها. ويعمل في نصوص العوالم فقط، ويطرح كل استدعاء عدا `GetTotalCapacity()` استثناءً حتى يمنح اللاعب إذن تخزين الملفات، بالرسالة `File Storage API is currently not permitted.` وتشرح صفحة [تخزين الملفات](../file-storage.md) الأسماء وحصص التخزين والأخطاء.
+
+| العضو | القيمة المعادة أو الوظيفة |
+| --- | --- |
+| `static CVRFile ReadFile(string fileName)` | الملف كاملًا. تطرح استثناءً إذا لم يكن الملف موجودًا، لذا يُفحص `FileExists` أولًا |
+| `static CVRFile ReadFile(string fileName, int offset, int length)` | عدد `length` من البايتات بدءًا من `offset`، أو ملف فارغ إذا امتدّ ذلك النطاق بعد نهاية الملف |
+| `static void WriteFile(string fileName, Span<byte> bytes)` | تستبدل محتوى الملف بـ`bytes` أو تنشئه (راجع الشرح أدناه) |
+| `static void WriteFile(string fileName, Span<byte> bytes, int offset)` | الغرض منها كتابة `bytes` عند الإزاحة `offset` داخل ملف موجود. وفي نسخة اللعبة الحالية، تؤدّي قيمة `offset` البالغة 0 إلى الكتابة فوق بداية الملف مع إبقاء بقيّته، وتؤدّي أي قيمة `offset` أكبر من 0 إلى إلحاق `bytes` بنهاية الملف بأكمله. تطرح استثناءً إذا لم يوجد ملف بهذا الاسم بعد. ولتغيير بايتات في منتصف الملف، يلزم قراءته وتعديلها ثم إعادة كتابته كاملًا باستخدام `WriteFile(string, Span<byte>)` (راجع [تخزين الملفات](../file-storage.md#differences-in-the-current-game-build)) |
+| `static void DeleteFile(string fileName)` | تحذف الملف |
+| `static void RenameFile(string oldFileName, string newFileName)` | تعيد تسمية الملف. لا أثر لها إذا كان الملف القديم مفقودًا، وتطرح استثناءً إذا كان الاسم الجديد موجودًا |
+| `static bool FileExists(string fileName)` | ما إذا كان الملف موجودًا |
+| `static string[] GetFiles()` | أسماء ملفات العالم |
+| `static int GetFileSize(string fileName)` | حجم الملف على القرص. ويشمل ترويسة صغيرة في الملفات التي كتبها العالم، لذا يتجاوز حجم البيانات |
+| `static long GetTotalSize()` | عدد البايتات التي تشغلها ملفات العالم على القرص |
+| `static long GetTotalCapacity()` | حصّة التخزين التي منحها اللاعب، بالبايت |
+
+في نسخة اللعبة الحالية، لا يمكن العثور على اسم ملف غير موجود بعد إلا إذا منح اللاعب أيضًا الإذن `FileStorageReadRawFiles`. وبدونه تطرح `WriteFile` عند الكتابة إلى اسم جديد، و`RenameFile` عند إعادة التسمية إلى اسم جديد، و`ReadFile` أو `GetFileSize` أو `DeleteFile` عند استدعائها لاسم ملف مفقود، الاستثناء `ArgumentNullException`. لذلك يُطلب الإذن `FileStorageReadRawFiles` مع `FileStorageApiAllowed` ويُفحص `FileExists` قبل القراءة. وتورد صفحة [تخزين الملفات](../file-storage.md) جميع الاختلافات.
+
+يحتوي `CVRFile` على `int Length` و`Bytes`. وتكون `Bytes` من النوع `Span<byte>` عند البناء ومن النوع `byte[]` في Unity، لذا تُستخدم كنطاق بيانات (`new BufferReader(file.Bytes)`، `file.Bytes.Length`)، وهو ما ينجح تصريفه في الحالتين.
+
+## CVRInput والواجهات الأخرى
+
+يقرأ `CVR.CVRInput` مدخلات حركة اللاعب المحلي ونظره وأزراره، ويتيح لنص العالم تجاوزها. وترد تفاصيله في صفحة [مدخلات CVR](cvr-input.md). ويظهر النوعان `CVR.CVRClone` و`CVR.CVRCamera` في بعض إصدارات الواجهة البرمجية، لكن يتعذّر استخدامهما في هذه النسخة، راجع [الواجهات غير المتاحة](not-exposed.md#in-the-module-but-not-callable) و[كاميرات CVR](cvr-camera.md).
+
+## صفحات ذات صلة
+
+يشرح [مرجع الواجهة البرمجية](index.md) قاعدة المحتوى الخاص بالنص البرمجي وما يحدث عند فشل الاستدعاءات. ويضمّ [مرجع الأنواع](/wasm/api/types/) صفحة لكل نوع مع شارات تبيّن مدى إتاحته، كما تفصّل صفحة [الأذونات](../permissions.md) التحقّق من صلاحية الوصول.

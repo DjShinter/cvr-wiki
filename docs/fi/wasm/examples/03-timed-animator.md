@@ -1,18 +1,23 @@
 ---
 title: "03: Jaksollinen animaatio"
-description: Skripti liikuttaa objektia edestakaisin valitulla akselilla, ja liikettä voi ohjata ajon aikana julkisilla metodeilla.
+description: Transform liikkuu edestakaisin valitulla akselilla, ja liikettä voi ohjata ajon aikana julkisilla metodeilla.
 tags: [wasm, examples, animation]
 source: docs/examples/03_TimedAnimator.cs
-sourceHash: "3cbe304007e8"
+sourceHash: "e03f6d5cd6b1"
 ---
 
-Skripti liikuttaa objektia muuttamalla sen `Transform`-komponentin sijaintia siniaallon mukaan lähtöpisteen molemmin puolin. Näin voi toteuttaa esimerkiksi leijuvia tartuttavia esineitä, ylös ja alas liikkuvia tasoja ja muuta vastaavaa liikettä, joka jatkuu itsestään. Liikkeen amplitudi, taajuus ja akseli määritellään julkisissa kentissä. Metodit `Play`, `Stop`, `SetAmplitude` ja `SetFrequency` on merkitty attribuutilla `[ExternallyVisible]`, joten ne voi kytkeä käyttöliittymän painikkeisiin tai laukaisimiin, ja niitä voi kutsua myös muista skripteistä. Sijaintia voi muuttaa vain, jos kohde kuuluu skriptin omaan sisältöön (käyttöalue `Self`).
+Skripti liikuttaa `Transform`-komponenttia siniaallon mukaan lähtösijainnin ympärillä. Sillä voi toteuttaa esimerkiksi leijuvia tartuttavia esineitä, ylös ja alas liikkuvia tasoja ja muuta vastaavaa jatkuvaa liikettä. Amplitudi, taajuus ja akseli ovat Inspectorin kenttiä. Metodit `Play`, `Stop`, `SetAmplitude` ja `SetFrequency` on merkitty attribuutilla `[ExternallyVisible]`, joten niitä voi kutsua käyttöliittymän painikkeista, `CVR Interactable` -komponentista tai muista skripteistä. Skripti toimii maailmoissa ja propeissa.
 
 ## Skenen valmistelu [#scene-setup]
 
-Liitä `TimedAnimator`-skripti yhteen GameObjectiin ja lisää sisällön juuriobjektiin `CCKWasmProjectDescriptor`. Jätä `Target`-kenttä tyhjäksi, jolloin skripti käyttää saman GameObjectin Transform-komponenttia, tai aseta kohteeksi sisällön juuriobjektin alla olevan lapsiobjektin Transform-komponentti.
+1. Lisää `TimedAnimator`-komponentti maailman tai propin GameObjectiin.
+2. Jätä `Target` tyhjäksi, jos liikutettava kohde on sama GameObject, tai vedä kenttään saman maailman tai propin toinen Transform.
+3. Aseta `Axis`, `Amplitude` (metreinä) ja `Frequency Hz`. Poista valinta kohdasta `Auto Start`, jos liikkeen on tarkoitus käynnistyä painikkeesta.
+4. Kytke halutessasi painikkeet metodeihin `Play` ja `Stop` niiden On Click () -luetteloissa kuten esimerkissä [02: Napsautuslaskuri](02-click-counter.md).
 
 ## Koodi [#code]
+
+Skripti toimii maailmassa tai propissa.
 
 ```csharp
 using UnityEngine;
@@ -71,24 +76,24 @@ public partial class TimedAnimator : WasmBehaviour
 }
 ```
 
-Skripti tallentaa normalisoidun akselin kenttään `cachedAxis`, jotta neliöjuurilaskua `sqrt` ei tarvitse toistaa lausekkeessa `axis.normalized` joka ruudulla. Kenttä `axis` on julkinen, joten sen arvoa voi säätää Inspectorissa, mutta muutos tulee voimaan vasta seuraavalla `Play()`-kutsulla.
+Lataa skripti myös tiedostona [/assets/examples/03_TimedAnimator.cs](/assets/examples/03_TimedAnimator.cs).
 
-Esimerkin koodi on tiedostossa `examples/03_TimedAnimator.cs`.
+Kentän `cachedAxis` ansiosta akselia ei tarvitse normalisoida joka ruudulla. `axis` säilyy julkisena kenttänä, jotta sen arvoa voi säätää Inspectorissa, mutta muutos tulee voimaan vasta seuraavalla `Play()`-kutsulla.
 
-## Käyttöoikeusmalli [#permission-model]
+## Lähtösijainnin tallennus kenttään `originLocalPosition` [#why-store-originlocalposition]
 
-| Kutsu | Omistaja | Käyttöalue |
-| --- | --- | --- |
-| `Transform.localPosition` (luku) | Kuka tahansa | `Self` tai ulkopuolinen sisältö |
-| `Transform.localPosition` (kirjoitus) | Kuka tahansa | Vain `Self` |
-| `Time.time` | Kuka tahansa | Mikä tahansa |
+Ilman tallennettua lähtösijaintia objekti liikkuisi edestakaisin paikallisen koordinaatiston origon `(0,0,0)` ympärillä editorissa asetetun sijainnin sijaan. Skripti säilyttää objektin sijoittelun lukemalla lähtösijainnin metodissa `Start`. Attribuutti `[WasmSerialized]` tarkoittaa vain sitä, että kentän koontihetken arvo tallentuu. Skripti aloittaa alusta jokaisella latauskerralla (säännöt kuvataan sivulla [Serialisointi](../serialization.md)).
 
-`Mathf.Sin` ja `Vector3.normalized` ovat tavallista vierasmoduulissa suoritettavaa C#-koodia, joten niistä ei synny isäntäkutsua. Jos `Target`-kenttään vedetään skriptin oman sisällön ulkopuolinen Transform-komponentti, esimerkiksi toisesta propista tai pelaajasta, jo ensimmäinen yritys asettaa sijainti aiheuttaa poikkeuksen `WasmAccessDeniedException`. Sivulla [Käyttöoikeudet](../permissions.md) selitetään, miksi sijainnin asettaminen vaatii käyttöalueen `Self`.
+## Käyttökohteet [#where-it-works]
 
-## Lähtöpisteen tallennus kenttään `originLocalPosition` [#why-store-originlocalposition]
+Transformin tietoja voi lukea mistä tahansa objektista, mutta ominaisuutta `localPosition` voi muuttaa vain skriptin omaan sisältöön kuuluvissa objekteissa. Maailman skriptissä näitä ovat maailman skenen objektit, propin skriptissä propin alla olevat objektit. Jos kenttään `Target` vedetään toiseen sisältöön kuuluva Transform, esimerkiksi toisen pelaajan propista tai avatarista, ensimmäinen kirjoitus aiheuttaa poikkeuksen. Virhe näkyy pelin lokissa ja kertoo, ettei kohde kuulu skriptin omaan sisältöön. `Mathf.Sin` ja vektorilaskenta suoritetaan skriptissä ja toimivat kaikkialla. `Time.time` toimii maailmoissa ja propeissa. Avatarissa `Time.time` ja Transform-kutsut aiheuttavat poikkeuksen pelin nykyisessä buildissa ([Avatarin WASM-esimerkit](avatar/index.md)).
 
-Ilman tallennettua lähtöpistettä objekti liikkuisi paikallisen koordinaatiston origon `(0,0,0)` ympärillä. Skripti säilyttää editorissa asetetun sijainnin lukemalla sen ensimmäisellä `Start`-kutsulla. Attribuutti `[WasmSerialized]` pitää yksityisen kentän mukana serialisoidussa tilassa. Sivulla [Serialisointi](../serialization.md) selitetään, miksi yksityinen kenttä tarvitsee attribuutin.
+Jokainen peliasiakas suorittaa skriptin omaa kopiotaan, joten liike ei synkronoidu pelaajien välillä. Siniaalto alkaa kullakin peliasiakkaalla sisällön latautuessa, joten pelaajat voivat nähdä objektin siniaallon eri kohdissa. Maailmoissa tästä ei yleensä ole haittaa. Jos sillä on merkitystä, ohjaa siniaallon vaihetta [verkkorajapinnan](../networking.md) kautta lähetettävällä yhteisellä arvolla.
 
-## Lisäkokeilut [#things-to-try]
+## Testaus [#test-it]
 
-Aseta kentän `axis` arvoksi `new Vector3(1f, 0f, 1f)`, jolloin objekti liikkuu vinottain. Kokeile myös objektin kiertämistä korvaamalla sijoitus ominaisuuteen `target.localPosition` lausekkeella `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Lisää attribuutti `[Range(0.1f, 5f)]` kenttään `frequencyHz`, jotta kentän arvon voi asettaa Inspectorissa liukusäätimellä. Attribuutti vaikuttaa vain editorissa. Säädä liikettä ajon aikana kytkemällä `SetAmplitude(float)` käyttöliittymän liukusäätimeen.
+Valitse CCK:n koontityökalussa Build & Test ja seuraa objektin liikettä. Jos painikkeet on kytketty, palauta objekti lähtösijaintiin painamalla Stop ja käynnistä liike uudelleen painamalla Play.
+
+## Esimerkin muokkaaminen [#things-to-try]
+
+Aseta kentän `axis` arvoksi `new Vector3(1f, 0f, 1f)`, jolloin objekti liikkuu vinottain, tai vaihda kirjoitus ominaisuuteen `target.localPosition` kiertoa muuttavaan lausekkeeseen `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Lisää kenttään `frequencyHz` attribuutti `[Range(0.1f, 5f)]`, jolloin Inspectorissa näkyy liukusäädin (attribuutti vaikuttaa vain editorissa. Myös `[Header]` ja `[Tooltip]` toimivat, mutta `[Min]` ja `[TextArea]` aiheuttavat koontivirheen CCK:n nykyisessä moduulissa). Kytke `SetAmplitude(float)` käyttöliittymän liukusäätimeen, niin liikettä voi säätää ajon aikana.

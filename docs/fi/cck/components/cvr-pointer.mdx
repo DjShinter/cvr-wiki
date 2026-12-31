@@ -1,72 +1,80 @@
 ---
 title: "CVR Pointer"
-description: "Merkitsee Transform-komponentin osoittimeksi, joka aktivoi avatarien ja propien laukaisimia. Avatarien automaattiset osoittimet, törmäyttimetön törmäysjärjestelmä, sen rajat ja aiempien kokoonpanojen yhteensopivuus."
+description: "Merkitsee Transform-komponentin avatarien ja propien laukaisimia aktivoivaksi osoittimeksi. Avatarien automaattiset osoittimet, törmäyttimetön törmäysjärjestelmä, sen rajat ja yhteensopivuus vanhojen kokoonpanojen kanssa."
 tags: [pointers, triggers, avatars, props, worlds]
 source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
-sourceHash: "c2068a49c010"
+sourceHash: "465fe730708a"
 ---
 
-CVR Pointer tekee GameObjectista osoittimen, jolla voi aktivoida laukaisimia. Aseta kenttään `type` osoittimen tyyppi merkkijonona ja kenttään `value` sen välittämä arvo. Osoittimen tyypin hyväksyvä laukaisin reagoi, kun osoitin saapuu sen alueelle, pysyy siellä tai poistuu sieltä. Näitä tietoja tarvitaan avatarien ja propien kosketustoimintojen rakentamiseen sekä sellaisten vanhojen kokoonpanojen korjaamiseen, jotka lakkasivat reagoimasta version 2026r181 törmäysuudistuksessa.
+CVR Pointer merkitsee GameObjectin osoittimeksi, joka voi aktivoida laukaisimia. Määritä sille tyyppimerkkijono `type` ja arvo `value`. Kaikki kyseisen tyypin hyväksyvät laukaisimet reagoivat osoittimen saapuessa niiden alueelle, pysyessä alueella tai poistuessa sieltä. Osoittimia tarvitaan avatarien ja propien kosketukseen perustuvissa toiminnoissa. Tällä sivulla käsitellään myös vanhoja kokoonpanoja, jotka lakkasivat reagoimasta version 2026r181 törmäysuudistuksen jälkeen.
 
 <Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
-CVR Pointer -komponentteja voi olla vain yksi GameObjectia kohden (`DisallowMultipleComponent`), ja editorissa osoitin näkyy pienenä sinisenä pallona.
+GameObjectilla voi olla vain yksi CVR Pointer -komponentti (`DisallowMultipleComponent`). Editori piirtää osoittimen pienenä sinisenä pallona.
 
 ## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
-| `type` | `string` | | Tunniste, jonka perusteella laukaisimet suodattavat osoittimia. Kirjainkoolla ei ole väliä, joten `LeftHand`, `lefthand` ja `LEFTHAND` ovat sama tyyppi. |
-| `value` | `float` | `0` | Osoittimen välittämä arvo, jonka `SetFromPointer`-tehtävät kopioivat. Arvoa voi animoida. Peli ottaa huomioon myös muutoksen, joka tapahtui osoittimen ollessa poissa käytöstä, ja ottaa uuden arvon käyttöön, kun osoitin aktivoituu uudelleen. |
+| `type` | `string` | | Tunniste, jonka perusteella laukaisimet suodattavat osoittimet. Vertailussa kirjainkoolla ei ole väliä, joten `LeftHand`, `lefthand` ja `LEFTHAND` tarkoittavat samaa tyyppiä. |
+| `value` | `float` | `0` | Osoittimen välittämä arvo, jonka tilaan `SetFromPointer` asetetut tehtävät kopioivat. Animoi arvoa, kun sen on tarkoitus muuttua ajon aikana. Peli huomioi animaation tekemät muutokset myös osoittimen ollessa poissa käytöstä ja ottaa uuden arvon käyttöön, kun osoitin aktivoidaan uudelleen. Muulla tavoin, esimerkiksi Lua-skriptistä, asetettu arvo tulee voimaan vasta, kun osoitinkomponentti otetaan seuraavan kerran käyttöön. |
 
 ## Osoittimien ja laukaisimien törmäykset [#how-pointers-and-triggers-collide]
 
-Versiosta 2026r181 lähtien osoittimet ja laukaisimet ovat toimineet ilman Unityn törmäyttimiä ja laukaisuviestejä. Peli muuntaa `Start`-metodissa kunkin CVR Pointer -komponentin kontaktilähettimeksi (`PointerToContact.Create`) ja kunkin [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger)- tai [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) -komponentin kontaktivastaanottimeksi (`TriggerToContact.Create`). `NAK.Contacts.ContactManager` vertaa jokaista aktiivista lähetintä jokaiseen aktiiviseen vastaanottimeen laskemalla muotojen leikkaukset taustatehtävissä.
+Versiosta 2026r181 lähtien osoittimet ja laukaisimet toimivat ilman Unityn törmäyttimiä ja laukaisuviestejä. Kun osoitin, [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) tai [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) käynnistyy, peli lukee sen muodon ja asetukset kerran. Sen jälkeen peli tarkistaa jokaisen aktiivisen osoittimen ja laukaisimen väliset törmäykset laskemalla yksinkertaisten muotojen leikkaukset.
 
-Tarkistus tehdään kerran renderöityä ruutua kohden sen jälkeen, kun rajoitteet ovat siirtäneet objektit. Peli käyttää tuloksia ennen seuraavan ruudun Animator-päivityksiä. Tarkistus toimii fysiikkapäivityksestä riippumatta, ja poistumistehtävät suoritetaan luotettavasti.
+Tarkistus tapahtuu kerran renderöityä ruutua kohden, kun rajoitteet ovat siirtäneet objektit. Tuloksia käytetään ennen seuraavan ruudun Animator-päivityksiä. Tarkistus ei enää riipu fysiikka-askeleista, ja poistumistehtävät käynnistyvät nykyään luotettavasti.
 
-Unityn tasot ja fysiikan törmäysmatriisi eivät vaikuta tarkistukseen. Osoittimen ja laukaisimen vuorovaikutus edellyttää kaikkien kolmen ehdon täyttymistä.
+Unityn tasot ja fysiikan törmäysmatriisi eivät vaikuta tähän. Osoitin ja laukaisin ovat vuorovaikutuksessa, kun kaikki kolme ehtoa täyttyvät.
 
-1. Osoittimen ja laukaisimen muodot leikkaavat toisensa.
-2. Omistajuusehto täyttyy. Saman avatarin tai propin osoitin hyväksytään, jos laukaisin sallii vuorovaikutuksen saman sisällön kanssa. Muiden osoittimet hyväksytään, jos laukaisin sallii vuorovaikutuksen muiden kanssa. Avatarin laukaisin lukee nämä asetukset kentistä `isLocalInteractable` ja `isNetworkInteractable`. Propin laukaisin sallii omistajuuden osalta molemmat.
-3. Tyypit täsmäävät. Suodattamaton laukaisin hyväksyy kaikki osoittimet. Muussa tapauksessa vähintään yhden suodattimen merkinnän on vastattava jotakin osoittimen tyyppiä.
+| Ehto | Sääntö |
+|---|---|
+| Päällekkäisyys | Muodot leikkaavat toisensa. |
+| Omistajuus | Saman avatarin tai propin osoitin kelpaa vain, jos laukaisin sallii vuorovaikutuksen saman sisällön kanssa. Muualta tuleva osoitin kelpaa vain, jos laukaisin sallii vuorovaikutuksen muiden kanssa. Avatarien laukaisimissa nämä määräytyvät kenttien `isLocalInteractable` ja `isNetworkInteractable` mukaan. Propien laukaisimet sallivat aina molemmat. |
+| Tyyppi | Ilman suodatinta laukaisin hyväksyy kaikki osoittimet. Suodatinta käytettäessä vähintään yhden suodattimen merkinnän on vastattava jotakin osoittimen tyyppiä. |
 
-Kun useita osoittimia osuu samaan laukaisimeen, vain yksi ohjaa saapumis- ja oleskelutehtäviä kullakin ruudulla. Kaikki saman leikkauksen havaitsevat peliasiakkaat valitsevat näin saman osoittimen. Poistumistehtävät suoritetaan erikseen jokaiselle poistuvalle osoittimelle.
+Kun useampi osoitin on päällekkäin saman laukaisimen kanssa, vain yksi osoitin ohjaa sen saapumis- ja oleskelutehtäviä kullakin ruudulla. Näin kaikki saman päällekkäisyyden havaitsevat peliasiakkaat valitsevat saman osoittimen. Poistumistehtävä suoritetaan edelleen jokaiselle poistuvalle osoittimelle.
+
+### Osoittimien ja laukaisimien käyttöönotto ja käytöstä poistaminen [#switching-pointers-and-triggers-on-and-off]
+
+Muuta GameObjectin aktiivisuustilaa, kun osoitin tai laukaisin on tarkoitus ottaa käyttöön tai poistaa käytöstä. Käynnistymisen jälkeen komponentin omalla valintaruudulla ei enää ole vaikutusta (laukaisinkomponentti näkyy pelissä jopa käytöstä poistettuna). Jos osoitin- tai laukaisinkomponentti on poissa käytöstä sisällön latautuessa, se käynnistyy, kun komponentti otetaan ensimmäisen kerran käyttöön.
+
+Koska asetukset luetaan kerran käynnistyksen yhteydessä, törmäyttimen, kentän `areaSize`, `areaOffset` tai `type` tai suodatinluetteloiden muuttaminen myöhemmin ei vaikuta toimintaan. GameObjectin siirtäminen, kiertäminen ja skaalaaminen sekä animoitu `value` vaikuttavat edelleen.
 
 ### Muodot [#shapes]
 
-Kontaktijärjestelmän muodot ovat pallo, kapseli ja laatikko. Osoitin voi olla pallo tai kapseli. Peli lukee GameObjectista vain ensimmäisen törmäyttimen ja määrittää muodon seuraavasti.
+Muotoja on kolme: pallo, kapseli ja laatikko. Osoitin voi olla vain pallo tai kapseli. GameObjectilta luetaan vain ensimmäinen törmäytin, jonka perusteella muoto määräytyy seuraavasti.
 
 | GameObjectin törmäytin | Osoittimen muoto | Laukaisimen muoto |
-|----------------------------|-----------------|-----------------|
+|---|---|---|
 | Ei törmäytintä | Piste (pallo, jonka säde on `0`) GameObjectin origossa | Kenttien `areaOffset` ja `areaSize` määrittämä laatikko |
 | Sphere Collider | Sama pallo | Sama pallo |
 | Capsule Collider | Sama kapseli | Sama kapseli |
 | Box Collider | Pisimmän sivun suuntainen kapseli, jonka säde on puolet lyhimmän sivun pituudesta | Sama laatikko |
-| Mesh Collider tai muu törmäytin | Törmäyttimen rajat ympäröivä kapseli | Törmäyttimen rajat ympäröivä kapseli |
+| Mesh Collider tai jokin muu törmäytin | Törmäyttimen rajat ympäröivä kapseli | Törmäyttimen rajat ympäröivä kapseli |
 
-Muodot seuraavat GameObjectin sijaintia, kiertoa ja skaalaa. Pallot ja kapselit skaalautuvat kolmen akselin skaalan keskiarvon mukaan ja laatikot akselikohtaisesti.
+Muodot noudattavat GameObjectin sijaintia, kiertoa ja skaalaa. Pallot ja kapselit skaalautuvat kolmen akselin skaala-arvojen keskiarvon mukaan, laatikot akselikohtaisesti.
 
-Luettuaan törmäyttimen peli poistaa sen käytöstä, ellei samassa GameObjectissa ole [CVR Pickup Object](/cck/components/cvr-pickup-object)-, [CVR Interactable](/cck/components/cvr-interactable)-, [Physics Influencer](/cck/components/physics-influencer)- tai [CVR Movement Parent](/cck/components/cvr-movement-parent) -komponenttia, joka saattaa tarvita sitä. Peli ei luo osoittimelle eikä laukaisimelle Unity-törmäytintä.
+Peli poistaa törmäyttimen käytöstä sen luettuaan, ellei samalla GameObjectilla ole [CVR Pickup Object](/cck/components/cvr-pickup-object)-, [CVR Interactable](/cck/components/cvr-interactable)-, [Physics Influencer](/cck/components/physics-influencer)- tai [CVR Movement Parent](/cck/components/cvr-movement-parent) -komponenttia, joka voi tarvita törmäytintä. Osoittimelle tai laukaisimelle ei koskaan luoda Unity-törmäytintä.
 
 ### Tyyppien vertailu [#type-matching]
 
-Osoittimien tyyppejä ja laukaisimien suodattimia verrataan kirjainkoosta riippumatta. Suodattimet ovat käytettävissä vain tarkennetussa tilassa (`useAdvancedTrigger`). Perustilan laukaisin hyväksyy kaikki osoittimet. Avatarin laukaisin käyttää luetteloa `allowedPointer`, jos siinä on merkintöjä, ja muulloin luetteloa `allowedTypes`. Propin laukaisin käyttää ainoastaan luetteloa `allowedTypes`. Luettelosta huomioidaan enintään 16 ensimmäistä merkintää. Jos osoittimen `type` on tyhjä, osoitin kelpaa vain suodattamattomalle laukaisimelle tai laukaisimelle, jonka `allowedPointer`-luettelossa on viittaus juuri kyseiseen osoittimeen.
+Osoittimien tyyppejä ja laukaisimien suodattimia verrataan kirjainkoosta riippumatta. Laukaisimien suodattimet ovat käytettävissä vain tarkennetussa tilassa (`useAdvancedTrigger`). Perustilassa laukaisin hyväksyy kaikki osoittimet. Avatarin laukaisimessa `allowedPointer` on ensisijainen, jos luettelossa on merkintöjä, ja `allowedTypes` on käytössä vain, jos ensisijainen luettelo on tyhjä. Propien laukaisimet suodattavat vain luettelon `allowedTypes` perusteella. Kummastakin luettelosta huomioidaan vain ensimmäiset 16 merkintää. Osoitin, jonka `type` on tyhjä, kelpaa vain suodattamattomalle laukaisimelle tai sellaiselle laukaisimelle, jonka `allowedPointer`-luettelossa on juuri kyseinen osoitin.
 
 ### Hiukkasosoittimet [#particle-pointers]
 
-Jos samassa GameObjectissa on Particle System, sen hiukkaset toimivat osoittimina. Peli lisää piilotetun laukaisutörmäyttimen jokaiselle laukaisimelle, jonka `allowParticleInteraction` on käytössä, ja rekisteröi sen jokaisen hiukkasosoittimen Trigger-moduuliin. Ota moduuli käyttöön ja aseta Enter-valinnaksi Callback. Kun hiukkasia saapuu tällaiseen törmäyttimeen, peli kopioi kaksi ensimmäistä kahdeksi pallo-osoittimeksi. Pallojen koko määräytyy hiukkasen koon ja moduulin Radius Scale -asetuksen perusteella, ja osoittimet pysyvät aktiivisina 10 ruutua. Hiukkasosoittimet käyttävät edelleen Unityn hiukkasten laukaisutapahtumia ja kuormittavat peliä tavallisia osoittimia enemmän, joten käytä niitä harkiten.
+Jos GameObjectilla on myös Particle System, sen hiukkaset toimivat osoittimina. Peli lisää piilotetun laukaisutörmäyttimen jokaiselle laukaisimelle, jolla `allowParticleInteraction` on käytössä, ja rekisteröi törmäyttimen jokaisen hiukkasosoittimen Trigger-moduuliin. Moduuli ei aktivoidu automaattisesti, joten ota se käyttöön ja aseta Enter-valinnaksi Callback. Kun hiukkasia saapuu johonkin näistä törmäyttimistä, peli kopioi kaksi ensimmäistä hiukkasta pallo-osoittimiksi, joiden koko määräytyy hiukkasten koon ja moduulin Radius Scale -asetuksen mukaan. Osoittimet pysyvät aktiivisina 10 ruutua. Ne käyttävät edelleen Unityn hiukkasten laukaisutapahtumia ja kuormittavat peliä tavallisia osoittimia enemmän, joten käytä niitä säästeliäästi.
 
 ## Avatarien automaattiset osoittimet [#pointers-on-every-avatar]
 
-Versiosta 2026r181 lähtien peli on lisännyt osoittimet jokaiselle humanoidiavatarille latauksen yhteydessä, myös paikallisen pelaajan avatarille. Osoittimet ovat luiden alle sijoitettuja piilotettuja objekteja, joita ei voi muokata. Aseta laukaisimen `allowedTypes`-luetteloon halutut tyypit. Yhdellä osoittimella voi olla useita tyyppejä, joten suodatin voi hyväksyä kokonaisen ryhmän (`Finger`) tai tietyn ruumiinosan (`LeftIndex`).
+Versiosta 2026r181 lähtien peli lisää latauksen yhteydessä osoittimet jokaiseen humanoidiavatariin, niin paikallisen kuin muidenkin pelaajien avatareihin. Osoittimet ovat luiden alle liitettyjä piilotettuja objekteja, joita ei voi muuttaa. Määritä laukaisimen `allowedTypes`-luetteloon tyypit, joihin sen kuuluu reagoida. Jokaisella osoittimella on useita tyyppejä, joten suodatin voi vastata kokonaista ryhmää (`Finger`) tai yksittäistä ruumiinosaa (`LeftIndex`).
 
 | Osoitin | Tyypit | Muoto ja sijainti |
-|---------|-------|---------------------|
-| Pää | `Head` | Pääluun varassa oleva pallo, jonka koko määräytyy silmien, näkymäpisteen ja puheäänen lähtöpisteen korkeimman kohdan mukaan |
-| Ylävartalo | `Torso` | Rintakehän luuhun kiinnitetty kapseli selkärangasta kaulaan |
-| Vasen käsi | `Hand`, `LeftHand`, tarttuessa `Grab` | Kapseli ranteesta kämmenen yli |
-| Oikea käsi | `Hand`, `RightHand`, tarttuessa `Grab` | Kapseli ranteesta kämmenen yli |
+|---|---|---|
+| Pää | `Head` | Pääluun päällä oleva pallo, jonka koko määräytyy silmien, katselupisteen ja äänipisteen korkeimman kohdan mukaan |
+| Ylävartalo | `Torso` | Rintakehän luussa oleva kapseli selkärangasta kaulaan |
+| Vasen käsi | `Hand`, `LeftHand`, `Grab` tarttuessa | Kapseli ranteesta kämmenen yli |
+| Oikea käsi | `Hand`, `RightHand`, `Grab` tarttuessa | Kapseli ranteesta kämmenen yli |
 | Vasen jalkaterä | `Foot`, `LeftFoot` | Kapseli jalkaterän luusta varpaisiin |
 | Oikea jalkaterä | `Foot`, `RightFoot` | Kapseli jalkaterän luusta varpaisiin |
 | Suu | `Mouth` | Noin 2 cm:n säteinen pallo puheäänen lähtöpisteessä |
@@ -79,76 +87,76 @@ Versiosta 2026r181 lähtien peli on lisännyt osoittimet jokaiselle humanoidiava
 | Oikea nimetön | `Finger`, `RightRing` | Kapseli sormen kärkijäsenessä |
 | Oikea pikkusormi | `Finger`, `RightLittle` | Kapseli sormen kärkijäsenessä |
 
-Peukaloille ei luoda osoittimia. Muiden osien osoittimet jätetään luomatta, jos tarvittavia luita puuttuu. Ylävartalo tarvitsee selkärangan ja kaulaluun, kumpikin käsi peukalon ja vähintään yhden sormen tyviluun ja kumpikin jalkaterä varvasluun tai lapsiobjektin, jonka nimessä on `toe` tai `_end`. Generic-tyypin avatarit eivät saa automaattisia osoittimia. Automaattisen osoittimen `value` on `1`, joten sitä käyttävä `SetFromPointer`-tehtävä kirjoittaa arvon `1`.
+Peukaloihin ei lisätä osoittimia. Ruumiinosan osoitin jätetään luomatta, jos sen tarvitsemia luita puuttuu. Ylävartalo edellyttää selkärankaa ja kaulaluuta, kumpikin käsi peukaloa ja vähintään yhden sormen tyviluuta ja kumpikin jalkaterä varvasluuta tai lapsiobjektia, jonka nimessä on `toe` tai `_end`. Generic-avatarit (muut kuin humanoidiavatarit) eivät saa automaattisia osoittimia. Näiden osoittimien `value` on `1`, joten niitä käyttävä `SetFromPointer`-tehtävä kirjoittaa arvon `1`.
 
-Osoittimet kuuluvat avatariin, jolle ne on luotu. Jos `isLocalInteractable` on käytössä, ne voivat osua myös saman avatarin laukaisimiin. Perustilassa tai tarkennetussa tilassa ilman suodatinta oleva laukaisin aktivoituu, kun oman avatarin käsi, pää tai sormi osuu siihen. Määritä tarvittaessa hyväksytyt tyypit `allowedTypes`-luettelossa.
+Osoittimet kuuluvat avatariin, johon ne lisätään, joten ne koskettavat myös saman avatarin laukaisimia aina, kun `isLocalInteractable` on käytössä. Perustilassa oleva laukaisin tai tarkennetun tilan laukaisin, jonka suodattimet ovat tyhjät, aktivoituu nykyään myös silloin, kun oman avatarin käsi, pää tai sormet hipaisevat sitä. Määritä tällaiselle laukaisimelle tarvittaessa `allowedTypes`-luettelo.
+
+Muiden pelaajien kohdalla vain ladatulla avatarilla on automaattiset osoittimet. Kun peliasiakas näyttää toisen pelaajan [Lookaliken](/avatars/lookalikes) tai varahahmon (avatar latautuu yhä, on etäisyyden vuoksi piilotettu, on suodatettu pois tai sen lataus epäonnistui), sijaismallilla ei ole osoittimia, kontakteja eikä törmäyttimiä. Sen kädet ja pää eivät siis voi aktivoida laukaisimia paikallisessa peliasiakkaassa ennen kuin varsinainen avatar näkyy. Ennen versiota 2026.6.0 suodatetun avatarin tilalla näytetyllä hahmolla oli nämä ominaisuudet. Paikallisessa peliasiakkaassa oman avatarin sijasta näytettävä varahahmo (avatarin latautuessa, latauksen epäonnistuessa tai avatarin ollessa suodatettu pois) ja esikatseltava oma Lookalike alustetaan avatarin tavoin. Jos hahmo on humanoidi, se saa automaattiset osoittimet olemassa oleviin luihinsa.
 
 ### Tarttumisosoitin [#the-grab-pointer]
 
-Käden `Grab`-tyyppi on käytössä vain, kun käsi on tarttumistilassa. Paikallinen peliasiakas määrittää tilan käden eleen perusteella. Käsi tarttuu, kun vastaava `GestureLeft`- tai `GestureRight`-arvo on välillä `0.5` ja `1`, eli kun analoginen nyrkki on vähintään puoliksi kiinni (katso [Käsieleet](/avatars/hand-gestures)). Kun sormien luustotiedot ohjaavat käsiä, myös kaikkien viiden sormen koukistuminen vähintään puoliväliin lasketaan tarttumiseksi. Tila välitetään verkon kautta, joten kaikki pelaajat näkevät saman tarttumistilan.
+Käden `Grab`-tyyppi aktivoituu vain, kun käden katsotaan tarttuvan. Paikallinen peliasiakas päättelee tarttumisen eleen arvosta: käsi tarttuu, kun `GestureLeft` tai `GestureRight` on välillä `0.5` ja `1`, eli analoginen nyrkki on vähintään puoliksi suljettu (katso [Käsieleet](/avatars/hand-gestures)). Kun sormien luustotiedot ohjaavat käsiä, tarttumiseksi lasketaan myös tilanne, jossa kaikki viisi sormea koukistuvat vähintään puoliväliin. Muut pelaajat saavat tilan verkon kautta, joten kaikki näkevät saman tarttumistilan.
 
-Ennen versiota 2026r181 paikallinen tarttumisosoitin seurasi tarttumissyötettä. Eleeseen perustuva vasemman käden tarttumisosoitin toimii myös työpöytätilassa, kun käden ele on nyrkki.
+Ennen versiota 2026r181 paikallinen tarttumisosoitin seurasi tarttumissyötettä. Tämän muutoksen ansiosta vasemman käden tarttumisosoitin toimii nyt myös työpöytätilassa aina, kun eleenä on nyrkki.
 
 ## Rajat [#limits]
 
-Törmäysjärjestelmän kapasiteetti on kiinteä. Siihen lasketaan kaikki aktiiviset osoittimet ja laukaisimet, myös automaattiset avatarien osoittimet.
+Törmäysjärjestelmän kapasiteetti on kiinteä. Siihen lasketaan kaikki aktiiviset osoittimet ja laukaisimet, myös avatarien automaattisesti luodut osoittimet.
 
 | Kohde | Raja |
-|------|-------|
+|---|---|
 | Oma avatar | 256 aktiivista osoitinta ja laukaisinta yhteensä |
 | Kunkin muun pelaajan avatar | 64 aktiivista osoitinta |
-| Kukin propi | 64 aktiivista osoitinta ja laukaisinta yhteensä |
-| Maailma | Ei omaa rajaa, kuuluu näkymän yhteisrajaan |
-| Koko näkymä | 4 096 aktiivista osoitinta ja laukaisinta yhteensä |
-| Laukaisimen suodatinmerkinnät | 16 (`allowedTypes` tai `allowedPointer`) |
-| Hiukkasosoitin | Vie kahden osoittimen paikat ja muuntaa enintään kaksi hiukkasta osoittimiksi laukaisutapahtumaa kohden |
-| Osoittimien ja laukaisimien parit ruutua kohden | 512 koko näkymässä. Ennestään koskettavat parit säilytetään ensin. |
+| Kukin prop | 64 aktiivista osoitinta ja laukaisinta yhteensä |
+| Maailma | Ei omaa ylärajaa, kuuluu skenen kokonaisrajaan |
+| Koko skene | 4 096 aktiivista osoitinta ja laukaisinta yhteensä |
+| Suodatinmerkintöjä laukaisinta kohden | 16 (`allowedTypes` tai `allowedPointer`) |
+| Hiukkasosoitin | Lasketaan kahdeksi osoittimeksi, muuntaa enintään kaksi hiukkasta osoittimiksi laukaisutapahtumaa kohden |
+| Osoitin- ja laukaisinpareja ruutua kohden | 512 koko skenessä. Jo kosketuksessa olevat parit säilytetään ensisijaisesti. |
 
-Avatarin laukaisimet ovat olemassa vain sen käyttäjän omassa kopiossa, joten muiden pelaajien kopioissa on pelkkiä osoittimia. Näiden kopioiden 64 osoittimen rajaan sisältyy enintään 15 automaattista osoitinta. Huomioi tämä, kun lisäät muiden pelaajien käytettäviksi tarkoitettuja osoittimia.
+Avatarin laukaisimet ovat olemassa vain avatarin käyttäjän omassa kopiossa, joten muiden pelaajien kopioissa on pelkästään osoittimia. Näiden kopioiden 64 osoittimen rajaan kuuluu enintään 15 automaattista osoitinta. Huomioi tämä, kun suunnittelet muiden pelaajien käytettäväksi tarkoitettuja osoittimia.
 
-Jos avatar tai propi ylittää rajansa, peli poistaa sen pisimpään aktiivisina olleita osoittimia ja laukaisimia rekisteristä uusien tieltä. Samassa sisällössä jokin muu voi siksi lakata reagoimasta ilman ilmoitusta. Kun koko näkymän määrä saavuttaa 4 096, peli ei lisää uusia osoittimia eikä laukaisimia.
+Jos avatar tai prop ylittää rajansa, peli poistaa sen pisimpään aktiivisina olleet osoittimet ja laukaisimet rekisteristä uusien tieltä. Saman sisällön jokin muu toiminto voi siksi lakata reagoimasta ilman ilmoitusta. Kun koko skenen määrä on 4 096, uusia osoittimia ja laukaisimia ei enää lisätä.
 
 ## Toimimattomat kokoonpanot [#setups-that-stopped-working]
 
-Peli muuntaa vanhan sisällön automaattisesti. Osa kokoonpanoista perustui kuitenkin Unityn laukaisujärjestelmän toimintaan ja lakkasi toimimasta versiossa 2026r181.
+Peli muuntaa vanhan sisällön automaattisesti, mutta jotkin kokoonpanot toimivat vain Unityn laukaisujärjestelmän tietynlaisen toiminnan ansiosta. Ne lakkasivat toimimasta versiossa 2026r181.
 
-### Miksi samassa GameObjectissa oleva osoitin aktivoi laukaisimen? [#pointer-and-trigger-on-the-same-gameobject]
+### Miksi samalla GameObjectilla oleva osoitin aktivoi laukaisimen? [#pointer-and-trigger-on-the-same-gameobject]
 
-Joissakin avatareissa osoitin ja laukaisin olivat samassa GameObjectissa. Julkaisussa määritetty taso ja sen vaihtuminen sisällön suodatuksessa estivät niitä havaitsemasta toisiaan. Tasot eivät enää vaikuta, joten osoitin aktivoi oman laukaisimensa aina, kun vuorovaikutus saman sisällön kanssa on sallittu.
+Joissakin avatareissa osoitin ja laukaisin sijoitettiin samaan GameObjectiin. Niiden keskinäinen havaitseminen estettiin lähetyksessä käytetyllä tasolla ja tason vaihtumisella sisältösuodatuksen aikana. Tasot eivät enää vaikuta, joten osoitin aktivoi oman laukaisimensa aina, kun vuorovaikutus saman sisällön kanssa sallitaan.
 
-Vaihda laukaisin tarkennettuun tilaan ja lisää `allowedTypes`-luetteloon vain tyypit, joihin sen kuuluu reagoida. Anna saman GameObjectin osoittimelle eri tyyppi. Jos avatarin laukaisimen kuuluu reagoida vain muihin pelaajiin, poista `isLocalInteractable` käytöstä. Se vastaa aiemman tasoratkaisun vaikutusta. Propin laukaisin hyväksyy aina saman propin osoittimet omistajuuden osalta, joten rajaa tyypit suodattimella.
+Korjaa tilanne vaihtamalla laukaisin tarkennettuun tilaan ja lisäämällä `allowedTypes`-luetteloon vain tyypit, joihin laukaisimen on tarkoitus reagoida. Anna omalle osoittimelle eri tyyppi. Jos avatarin laukaisimen kuuluu reagoida vain muihin pelaajiin, poista `isLocalInteractable` käytöstä, sillä aiemmalla tasoratkaisulla jäljiteltiin tätä asetusta. Propien laukaisimet hyväksyvät aina saman propin osoittimet, joten tyyppisuodatin on ainoa ratkaisu.
 
-### Miksi mukautettu törmäytin ei säilytä muotoaan? [#custom-or-mesh-collider-shapes]
+### Miksi mukautetun törmäyttimen tai Mesh Colliderin muoto muuttuu? [#custom-or-mesh-collider-shapes]
 
-Oman törmäyttimen lisäämistä laukaisimeen ei alun perin tarkoitettu tuetuksi toiminnoksi. Unityn laukaisujärjestelmässä mesh-törmäyttimet ja usean törmäyttimen yhdistelmät vaikuttivat toimivan, ja jokainen objektin törmäytin tuotti omat saapumis- ja poistumistapahtumansa. Peli lukee nykyään vain ensimmäisen törmäyttimen ja korvaa esimerkiksi Mesh Colliderin sen rajat ympäröivällä likimääräisellä kapselilla.
+Oman törmäyttimen lisääminen laukaisimeen ei koskaan ollut tarkoituksellisesti tuettu ominaisuus. Unityn laukaisujärjestelmässä Mesh Colliderit ja usean törmäyttimen yhdistelmät näyttivät toimivan, ja objektin jokainen törmäytin tuotti omat saapumis- ja poistumistapahtumansa. Nyt peli lukee vain ensimmäisen törmäyttimen ja muuntaa Mesh Colliderit niiden rajat karkeasti ympäröiviksi kapseleiksi.
 
-Käytä laukaisimessa yhtä Sphere Collider-, Capsule Collider- tai Box Collider -komponenttia. Käytä osoittimessa Sphere Collideria tai Capsule Collideria. Vaihtoehtoisesti poista laukaisimen törmäytin ja määritä koko ja sijainti kentillä `areaSize` ja `areaOffset`. Jaa epäsäännöllinen muoto useaksi laukaisimeksi lapsiobjekteihin ja huomioi edellä kuvatut rajat.
+Käytä laukaisinta kohden yhtä Sphere Collider-, Capsule Collider- tai Box Collider -komponenttia (osoittimelle Sphere Collideria tai Capsule Collideria) tai poista törmäytin ja määritä laukaisimen koko ja sijainti kentillä `areaSize` ja `areaOffset`. Jaa epäsäännöllinen muoto useaksi laukaisimeksi lapsiobjekteihin ja huomioi edellä mainitut rajat.
 
-### Miksi aiemmin tartuttava tai käytettävä objekti ei enää reagoi? [#pickups-and-interactables-that-used-the-generated-collider]
+### Miksi automaattista törmäytintä käyttänyt tartuttava tai käytettävä objekti ei toimi? [#pickups-and-interactables-that-used-the-generated-collider]
 
-Osoittimet ja laukaisimet loivat aiemmin Unity-törmäyttimen. Jotkin samassa GameObjectissa olevat tartuttavat ja käytettävät objektit toimivat vain sen ansiosta. Koska peli ei enää luo törmäytintä, tällaiseen objektiin ei voi tarttua ilman omaa törmäytintä. Peli jättää tartuttavalle objektille lisätyn törmäyttimen käyttöön, mutta myös osoitin tai laukaisin ottaa siitä muotonsa. Tämä voi muuttaa kummankin toimintaa.
+Aiemmin osoittimet ja laukaisimet loivat Unity-törmäyttimen, jonka ansiosta osa saman GameObjectin tartuttavista ja käytettävistä objekteista toimi. Tätä törmäytintä ei enää luoda, joten tällaiseen esineeseen ei voi enää tarttua. Tartuttavalle esineelle erikseen lisätty törmäytin jää edelleen käyttöön, mutta myös osoitin tai laukaisin lukee nyt muotonsa siitä. Tämä voi muuttaa kummankin toimintaa.
 
-Lisää tartuttavalle tai käytettävälle objektille oma törmäytin ja siirrä osoitin tai laukaisin lapsiobjektiin, jotta muodot voi määrittää toisistaan riippumatta.
+Lisää tartuttavalle tai käytettävälle objektille oma törmäytin ja siirrä osoitin tai laukaisin lapsiobjektiin, jotta näiden muodot ovat toisistaan riippumattomia.
 
-## Osoitinta käyttävät komponentit [#consumers]
+## Osoittimia käyttävät komponentit [#consumers]
 
-| Komponentti | Miten se käyttää osoittimia |
-|-----------|----------------------|
-| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Oman avatarin kontaktivastaanotin, joka suodattaa osoittimet kentän `allowedPointer` tai `allowedTypes` perusteella. |
-| [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) | Propin kontaktivastaanotin, joka suodattaa osoittimet kentän `allowedTypes` perusteella ja muuttaa synkronointiarvoja. |
-| [CVR Interactable](/cck/components/cvr-interactable) | On Pointer Enter ja On Pointer Exit käyttävät edelleen Unityn laukaisutapahtumia, joten ne havaitsevat vain osoittimen, jonka GameObjectin törmäytin jää käyttöön. Katso kohta Muodot. Avatarien automaattisilla osoittimilla ei ole törmäytintä. `allowedTypes` edellyttää täsmällistä vastaavuutta kirjainkoko mukaan lukien. |
-| [CVR Toggle State Trigger](/cck/components/cvr-toggle-state-trigger) | Nykyinen peliversio ei käsittele tätä komponenttia. |
+| Komponentti | Osoittimien käyttö |
+|---|---|
+| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Oman avatarin laukaisin, joka muuttaa sen Animator-parametreja. Suodattaa kentän `allowedPointer` tai `allowedTypes` perusteella. |
+| [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) | Propin laukaisin, joka muuttaa sen synkronointiarvoja. Suodattaa kentän `allowedTypes` perusteella. |
+| [CVR Interactable](/cck/components/cvr-interactable) | On Pointer Enter ja Exit käyttävät edelleen Unityn laukaisutapahtumia, joten ne havaitsevat vain osoittimen, jonka GameObjectilla oleva törmäytin jää käyttöön (katso kohta Muodot). Avatarien automaattisilla osoittimilla ei ole törmäytintä. Sen `allowedTypes`-tarkistus edellyttää täsmällistä vastaavuutta kirjainkoko mukaan lukien. |
+| [CVR Toggle State Trigger](/cck/components/cvr-toggle-state-trigger) | Nykyinen peliversio ei reagoi tähän komponenttiin. |
 
 ## Testaus [#testing]
 
-Pelin Experimental-asetusten ajonaikaiset gizmot voivat näyttää osoittimet ja laukaisimet. Kun gizmot ovat käytössä, peli piirtää kaikki 15 metrin säteellä kamerasta olevat osoittimet ja laukaisimet muotoineen ja tyyppiluetteloineen, myös avatarien automaattiset osoittimet. Tarkista ensin gizmojen avulla, miksi laukaisin ei aktivoidu.
+Pelin Experimental-asetusten ajonaikaiset gizmot voivat näyttää osoittimet ja laukaisimet. Kun gizmot ovat käytössä, jokainen 15 metrin säteellä kamerasta oleva osoitin ja laukaisin piirretään muotoineen ja tyyppiluetteloineen, myös avatarien automaattiset osoittimet. Näin saa nopeimmin selville, miksi jokin laukaisin ei aktivoidu.
 
-Jätä ajonaikaiset ominaisuudet `OwnerId` ja `SourceContentType` ennalleen, sillä peli täyttää ne sisältöä ladatessaan.
-
-:::caution[Yhteensopivuus MagicaClothin kanssa]
-Osoitin ei välttämättä toimi oikein, jos sen GameObjectilla tai ylempänä samassa objektihierarkiassa on MagicaCloth-komponentti. Tällöin CCK näyttää Inspectorissa virheilmoituksen.
+:::caution[MagicaCloth]
+CCK:n Inspector näyttää virheilmoituksen, jos osoittimen GameObjectilla tai ylempänä sen objektihierarkiassa on MagicaCloth-komponentti, sillä osoitin ei tällöin välttämättä toimi odotetusti.
 :::
 
 ## Aiheesta lisää [#related]
 
-Osoitinjärjestelmän toteutuksesta vastaavat `ABI.CCK.Components.CVRPointer`, `NAK.Contacts.PointerToContact`, `NAK.Contacts.TriggerToContact`, `NAK.Contacts.ContactConversion`, `NAK.Contacts.ContactsTools` ja `NAK.Contacts.ContactManager` kokoonpanossa `Assembly-CSharp.dll`. Katso myös [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger), [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) ja [Käsieleet](/avatars/hand-gestures).
+Seuraavaksi tarvitaan todennäköisesti sivuja [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger), [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) ja [Käsieleet](/avatars/hand-gestures).

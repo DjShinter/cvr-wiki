@@ -1,18 +1,16 @@
 ---
 title: 网络通信
-description: CVR WASM 脚本向其他玩家发送字节数据的方式，以及游戏批量投递消息、限制发送量和丢弃消息的规则。
+description: 在其他玩家客户端上的世界、道具或 avatar 脚本副本之间发送字节消息，包括接收者、可靠与不可靠投递、大小和速率限制、权威端的选取、后加入的玩家及接收数据的校验。
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
-sourceHash: "9178d37f6309"
+sourceHash: "435f8db0950c"
 ---
 
-脚本可通过 `Networking.SendMessage` 与同一脚本在其他客户端上的副本通信。字节载荷会先进入发送队列，可发给其他所有玩家，也可按网络 ID 列表指定接收者。每个网络更新周期，CVR 都会将各虚拟机队列中的消息打包成模组网络消息。每个虚拟机的持续发送速率上限为 8 KB/s，可突发发送 32 KB，队列最多容纳 256 KB，单条消息的载荷不得超过 8113 字节。
+实例中的每个玩家都运行各自的脚本副本，脚本修改的状态不会自动同步。`Networking.SendMessage` 可以将本地副本中的字节数据发送给其他玩家客户端上的同一脚本，`Networking.OnReceiveMessage` 则将其他副本发来的消息交给本地副本处理。发送哪些数据、各部分状态由谁管理，以及如何向后加入的玩家同步状态，都由脚本自行决定。这套机制在世界、道具和 avatar 中的用法相同，无须额外权限，但 avatar 存在一个特殊问题，见 [avatar 脚本](#avatar-scripts)。
 
-世界和道具链接器均提供这套 API，因此世界、道具和 avatar 脚本都能调用。不过在当前游戏版本中，佩戴者客户端上的 avatar 副本发出的消息无法送达该 avatar 的其他副本，原因见[消息打包与批量发送](#batching-and-flushing)。
+## API [#the-api]
 
-## 模块 API [#guest-api]
-
-模块通过 `WasmScripting.Networking` 收发消息并查询网络状态。`WasmScripting.Networking` 的接口如下。
+游戏中的网络通信成员是 `CVR.Networking` 的静态成员，`SendType` 也位于 `CVR` 命名空间中。而 Unity 编译脚本时使用的 CCK API 副本将这两个类型都放在 `WasmScripting` 中。因此，在联网脚本开头加入 `using CVR;` 和 `using WasmScripting;`，引用这两个类型时避免写出完整的命名空间。
 
 ```csharp
 public delegate void OnReceiveMessageEvent(Player sender, Span<byte> message);
@@ -25,102 +23,115 @@ public static void SendMessage(Span<byte> message, short[] playerIds = null,
 
 public static bool WillMessageBeDropped(int messageSize);
 public static float NetworkCloggedPercentage();
-public static Player GetInstanceOwner();
 public static int Ping { get; }
 public static long GetServerStartTime();
 public static long GetServerUptime();
-```
+public static Player GetInstanceOwner();
 
-载荷通常通过 [BufferWriter 和 BufferReader](api/buffer-reader-writer.md) 打包和读取。
-
-## 宿主导入项 [#host-imports]
-
-以下导入项均位于 `CVR` 模块，由 `NetworkingBindings` 提供，调用时均跳过 `CheckAccess`。
-
-| 导入项 | 签名 | 说明 |
-| --- | --- | --- |
-| `Networking_fn_SendMessage_1` | `(msgPtr, msgLen, idsPtr, idsLen, sendType)` | `ids` 存放 `short` 类型的网络 ID，数组长度为 0 时广播消息。 |
-| `Networking_fn_WillMessageBeDropped_1` | `(size) -> i32` | 丢弃条件见[消息大小与发送预算](#size-budget)。 |
-| `Networking_fn_NetworkCloggedPercentage_1` | `() -> f32` | `bytesSent / 32768` |
-| `Networking_fn_GetInstanceOwner_1` | `() -> i64` | 当前游戏版本仅有占位实现，返回的原始句柄为 `0`，因此模块得到的 `Player` 包装对象不对应实际玩家。可用的替代方案见[权威端的选取与同步](#authority-patterns)。 |
-| `Networking_get_Ping_1` | `() -> i32` | 与游戏服务器之间的连接延迟，以毫秒为单位。 |
-| `Networking_fn_GetServerStartTime_1` | `() -> i64` | 在当前游戏版本中返回 0。 |
-| `Networking_fn_GetServerUptime_1` | `() -> i64` | 当前 Unix 时间戳（毫秒）减去服务器启动时间。当前游戏版本以 0 作为启动时间，因此返回的就是当前时间戳。 |
-
-`loopback` 标志只在 WASM 模块内处理，宿主收不到该标志。
-
-## 投递方式 [#delivery-modes]
-
-`SendType` 枚举定义了以下投递方式。
-
-```csharp
 public enum SendType { Unreliable, UnreliableSequenced, Reliable }
 ```
 
-宿主只区分可靠投递和不可靠投递，`Reliable` 采用可靠投递，另外两个枚举值均采用不可靠投递。完成一圈或按下按钮这类离散事件适合用 `Reliable`，频繁更新且只需保留最新值的状态适合用 `Unreliable`。如果不可靠投递的数据需要按序处理，则由脚本自行添加序号。
+| 成员 | 作用 |
+| --- | --- |
+| `SendMessage` | 将发往其他副本的字节数据加入队列。`BufferWriter` 重载会发送目前已经写入的数据。该方法没有返回值，消息被丢弃时也不会抛出异常。 |
+| `OnReceiveMessage` | 每收到一条消息就调用一次，同时传入发送消息的玩家。 |
+| `WillMessageBeDropped(size)` | 大小为 `size` 字节的消息超出单条大小限制，或此时入队会导致队列溢出时，返回 `true`。 |
+| `NetworkCloggedPercentage()` | 突发发送预算的已使用比例，取值为 0 到 1。 |
+| `Ping` | 本地客户端与游戏服务器之间的延迟（毫秒）。 |
+| `GetServerStartTime()` | 当前游戏版本中返回 0。 |
+| `GetServerUptime()` | 当前游戏版本中返回各玩家本地时钟上的 Unix 时间（毫秒），因此各端并不共用同一个时钟。 |
+| `GetInstanceOwner()` | 当前游戏版本中为占位实现，返回的对象不对应实际玩家。见[权威端的选取与同步](#authority-patterns)。 |
 
-## 消息入队 [#sending]
+使用 [BufferWriter 和 BufferReader](api/buffer-reader-writer.md) 打包和读取消息载荷。`BufferWriter.Position` 表示已写入的字节数，`Length` 则表示底层缓冲区的大小，通常比实际写入的字节数大。因此，应使用 `Position` 获取消息的大小。
 
-`WasmNetworkManager.SendMessage` 在四种情况下会直接丢弃消息，且不会报错。客户端暂时无法发送（`TempNetworkManager.CanSendMessage()` 返回 false），载荷连同 15 字节的头部超过 8128 字节，消息入队后会使虚拟机的队列超过 262144 字节，或者指定了接收者列表，但其中的 ID 均不对应已知的远端玩家。
+## 消息收发 [#sending-and-receiving]
 
-游戏会从接收者列表中移除发送端的客户端 ID。如果列表中的玩家超过 28 名，游戏会将接收者分组，并按组将消息副本加入队列。
-
-## 消息打包与批量发送 [#batching-and-flushing]
-
-`FlushMessages` 在 Unity Player Loop 的 `Initialization` 阶段运行，并按以下顺序处理每个虚拟机的发送队列。
-
-1. 按每秒 8192 字节的速率递减已发送字节计数。
-2. 等待距上次发送满 `1 / MetaPort.SystemTickRate` 秒，再处理下一批消息。
-3. 检查客户端能否发送。若无法发送，则清空整个队列。
-4. 将队列中相邻、投递可靠性和接收者均相同的消息打包成批次，总大小不得超过 8128 字节，其中批次头占 11 字节，每条消息的消息头各占 4 字节。
-5. 检查计入本批次后的已发送字节计数。若会超过 32768 字节，则暂缓发送该批次，并停止处理本周期的队列。
-
-游戏将虚拟机的 `NetworkId` 随批次一同发送，因此其他客户端上只有 ID 相同的虚拟机能收到该批次。`ABI_RC.Systems.WasmScripting.WasmScriptingBridge`（`Assembly-CSharp.dll`）对内容根对象的名称计算哈希值，并以此作为 ID。世界和道具的根对象在各客户端上名称相同，因此各副本的 ID 一致。
-
-当前游戏版本中，avatar 以其所属的玩家对象为根对象。观看者客户端上的玩家对象以佩戴者的用户 ID 命名，佩戴者客户端上的玩家对象则名为 `_PLAYERLOCAL`。在佩戴者客户端上，avatar 加载时玩家对象的标签已从 `Player` 改为 `LocalPlayer`，因此计算 ID 时不会走取用用户 ID 的分支。两端使用的名称不同，导致佩戴者客户端上的副本 ID 与其余副本不同，消息投递也会受影响。
-
-佩戴者客户端上的 avatar 脚本发出的消息会被其他客户端丢弃，也可能送达接收方自己的 avatar 脚本（如果接收方的 avatar 带有脚本）。发往佩戴者客户端上该副本的消息也无法送达。两个观看者客户端上的副本则具有相同的 ID，可以互相通信。若 avatar 功能需要联网，可将相关逻辑放在附着于 avatar 的道具中，具体做法见 [avatar 配饰切换](/wasm/examples/avatar/accessory-toggle/)示例。
-
-## 消息接收 [#receiving]
-
-收到批次后，接收端按 `NetworkId` 找到对应的虚拟机，将发送者解析为 `Player`，再为每条消息调用一次模块导出项 `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)`，从而在模块中触发 `Networking.OnReceiveMessage`。
+在 `Start` 中订阅事件，在 `OnDestroy` 中取消订阅。每条消息都以一个标签字节开头，方便接收方判断后续数据的含义。
 
 ```csharp
-void Start()
+const byte MsgScore = 1;
+
+void Start()  { Networking.OnReceiveMessage += OnMessage; }
+void OnDestroy() { Networking.OnReceiveMessage -= OnMessage; }
+
+void SendScore(int score)
 {
-    Networking.OnReceiveMessage += (sender, message) => {
-        var reader = new BufferReader(message);
-        reader.Read(out int score);
-    };
+    using var w = new BufferWriter(8);
+    w.Write(MsgScore);
+    w.Write(score);
+    Networking.SendMessage(w, null, SendType.Reliable);
+}
+
+void OnMessage(Player sender, Span<byte> message)
+{
+    var r = new BufferReader(message);
+    if (r.Remaining < 5) return;
+    r.Read(out byte tag);
+    if (tag != MsgScore) return;
+    r.Read(out int score);
+    Debug.Log("[Score] " + sender.GetUsername() + " sent " + score);
 }
 ```
 
-如果接收端尚未识别发送者，就会忽略该玩家发来的消息。
+`OnReceiveMessage` 是整个内容共用的消息通道。世界中订阅该事件的每个脚本行为都会收到发往该世界的所有消息，这也是需要标签字节的另一个原因。道具或 avatar 各自拥有独立于世界的消息通道。
 
-## 消息大小与发送预算 [#size-budget]
+`message` 所引用的内存会在处理方法返回时释放，因此只在该方法执行期间有效。当场读取所需数据，或通过 `message.ToArray()` 保留副本。如果处理方法抛出异常，游戏会捕获并记录异常，跳过该条消息的其他处理方法。若本地客户端尚未识别发送者，该玩家发来的消息会在交给脚本之前被丢弃。
 
-`WasmNetworkManager` 使用以下常量限制发送速率、队列容量和批次大小。
+## 消息接收者 [#who-receives-a-message]
 
-| 常量 | 数值 | 用途 |
+消息发往实例中其他客户端上的同一内容。世界脚本的消息发往其他客户端上的世界脚本，道具脚本的消息则发往同一次生成的道具的各个副本。同一种道具生成两次后，两者彼此独立，无法收到对方的消息。
+
+| `playerIds` | 接收者 |
+| --- | --- |
+| `null` 或空数组 | 实例中已加载该内容且正在运行其脚本的其他所有玩家。 |
+| 通过 `Player.GetNetworkId()` 获取的网络 ID | 仅发给指定玩家。游戏会先移除本地玩家的 ID 和不在实例中的玩家的 ID，若列表为空则丢弃消息。超过 28 个 ID 时，消息会拆成多个副本发送，每个副本都计入发送预算。 |
+
+如果某个客户端的 Scripts 内容过滤器移除了 avatar 或道具上的脚本，该端便没有对应的脚本副本，因而收不到消息（见[脚本的执行者](runtime-lifecycle.md#who-runs-your-code)）。制作道具或 avatar 时，应确保即使没有脚本，外观和功能也能保持在可接受的程度。
+
+本地副本只有在传入 `loopback: true` 时才会收到自己发出的消息。启用回环投递后，`SendMessage` 会直接调用本地的消息处理方法，发送者为 `LocalPlayer.PlayerObject`。即使消息对所有其他接收者都被丢弃，本地仍会收到。
+
+## 可靠与不可靠投递 [#reliable-or-unreliable]
+
+| `SendType` | 当前游戏版本中的投递方式 |
+| --- | --- |
+| `Reliable` | 采用游戏的可靠投递机制。适用于必须送达的事件和状态，如按下按钮、回合结果以及需要同步给新加入玩家的状态。 |
+| `Unreliable` | 采用不可靠投递，消息可能丢失。适用于频繁更新且新值会替代旧值的数据，如每秒发送多次的位置信息。 |
+| `UnreliableSequenced` | 发送方式与 `Unreliable` 完全相同，游戏不会保证消息顺序。 |
+
+如果不可靠投递的数据有顺序要求，在每条消息中加入一个计数值作为序号，收到早于已有数据的消息时直接忽略。
+
+## 消息大小与速率限制 [#size-and-rate-limits]
+
+每个已加载的内容副本都有独立的发送预算，世界、每个生成的道具和每个 avatar 均是如此。
+
+| 限制项 | 值 | 超限后的表现 |
 | --- | --- | --- |
-| `MaxBytesPerSecond` | 8192 | 每个虚拟机每秒可持续发送的字节数 |
-| `MaxBytesSendSpike` | 32768 | 突发发送时已发送字节计数所能达到的上限 |
-| `MaxBytesQueued` | 262144 | 每个虚拟机的队列容量上限（字节） |
-| `MaxBatchBytes` | 8128 | 单个批次的大小上限（字节），其中单条消息的载荷最多占 8113 字节 |
+| 消息大小 | 载荷为 8113 字节 | 调用 `SendMessage` 时丢弃消息，不报错，也不记录日志。 |
+| 持续发送速率 | 每秒 8 KB | 消息在队列中等待，直到重新获得发送额度。 |
+| 突发发送预算 | 32 KB | 同样暂停发送，直到额度得到补充。 |
+| 队列容量 | 256 KB | 调用 `SendMessage` 时直接丢弃新消息，不作提示。 |
 
-`WillMessageBeDropped(size)` 会在消息入队将导致队列溢出或 `size + 15 > 8128` 时返回 true，但不检查已发送字节计数。可通过 `NetworkCloggedPercentage()` 查看拥塞程度。该值可能超过 1，持续偏高时应减少发送。
+等待发送的消息会保留原有顺序，因此频繁更新的消息积压后，也会延误排在后面的可靠事件。`WillMessageBeDropped(size)` 可以提前判断表中第一项和最后一项是否超限，但无法判断突发发送预算是否用完。此时可查看 `NetworkCloggedPercentage()`，返回值较高时跳过非必要的更新。断开连接或内容卸载时，队列也会被清空。
 
-对频繁发送的消息，尽量缩小载荷并采用不可靠投递。数据超过约 8 KB 时，将其拆成带标记的数据块，由接收端重组。若 `NetworkCloggedPercentage()` 的返回值不断上升，则跳过非必要的更新。
+频繁发送的消息应尽量小，并采用不可靠投递。只在状态发生变化时发送，避免每帧发送。超过约 8 KB 的数据应拆成带编号的数据块，由接收端重新组装。
 
-## 接收者列表 [#addressing]
+## 消息打包与批量发送 [#batching-and-flushing]
 
-用 `Player.GetNetworkId()` 返回的 `short` 类型网络 ID 指定接收者，玩家列表可通过 `Player.GetAllPlayers()` 或 `Player.GetRemotePlayers()` 获取。ID 列表为空或为 null 时，消息会广播给实例中的其他所有玩家。若发送者也需要收到自己发出的消息，则传入 `loopback: true`。
+`SendMessage` 只负责将消息加入队列。游戏在每个网络更新周期（通常每秒 40 次，除非实例采用其他频率）发送队列中的消息。投递方式和接收者相同的连续消息会被打包成最大约 8 KB 的批次。每条消息增加 4 字节额外开销，每个批次增加 11 字节，也计入发送预算。
+
+每个批次都发往其他客户端上的同一内容，游戏根据内容根对象的名称进行匹配。世界和道具在各客户端上的根对象名称一致，因此各副本能够互相通信。
+
+### avatar 脚本 [#avatar-scripts]
+
+当前游戏版本中，avatar 的各副本无法通过这种方式正确匹配。avatar 位于佩戴者的玩家对象之下，其他客户端以佩戴者的用户 ID 命名该对象，而佩戴者客户端将其命名为 `_PLAYERLOCAL`。因此，佩戴者客户端上的副本与其他所有副本的通信地址都不同。佩戴者的 avatar 发出的消息始终无法送达该 avatar 的其他副本，发往佩戴者副本的消息也无法到达。两个观看者客户端上的副本则共用同一个地址，可以互相通信。
+
+各客户端都以相同的名称命名自己的本地玩家对象，因此佩戴者副本发出的消息实际上会在其他客户端上送达接收者自己佩戴的 avatar（前提是该 avatar 含有脚本），即使双方使用的是不同的 avatar。因此，订阅了 `OnReceiveMessage` 的 avatar 脚本可能收到其他玩家的 avatar 发来的消息。每条 avatar 消息都应以该 avatar 专用的标签开头，检查消息长度，并忽略无法识别的消息。如果 avatar 功能需要联网，可以把相关逻辑放在由该 avatar 生成的道具中，具体做法见 [avatar 配饰切换](/wasm/examples/avatar/accessory-toggle/)示例。
 
 ## 权威端的选取与同步 [#authority-patterns]
 
-同步共享状态时，最简单的做法是由一个权威端负责写入，其余客户端只读取。对于世界，实例所有者看似适合担任权威端，但当前游戏版本的 `Networking.GetInstanceOwner()` 只有占位实现。`WasmScripting.NetworkingBindings`（`Assembly-CSharp.dll`）中的宿主函数返回原始句柄 `0`，因此模块得到的 `Player` 包装对象不对应实际玩家，`GetInstanceOwner() == LocalPlayer.PlayerObject` 在任何客户端上都不会成立。`OnInstanceOwnerChange` 也无法用于确定初始所有者，因为事件只在所有者变更时触发，脚本在首次变更前无从得知实例所有者。
+对于共享状态，最容易实现的方式是由一个权威端负责写入，其余各端只读取。世界中通常会考虑让实例所有者担任权威端，但当前游戏版本的 `Networking.GetInstanceOwner()` 返回的对象不对应实际玩家，因此 `GetInstanceOwner() == LocalPlayer.PlayerObject` 在所有客户端上都为 false。`OnInstanceOwnerChange` 也无法解决这一问题，因为此事件仅在所有者变化时触发，变化之前脚本无法获知所有者是谁。
 
-可以让各客户端独立选出同一个权威端。`Player.GetAllPlayers()` 会列出远端玩家和本地玩家，且每个玩家的网络 ID 都由服务器分配，在各端一致。因此，各客户端只需选出网络 ID 最小的玩家，无须交换消息便能确定由同一名玩家担任权威端。
+可行的方式是让各客户端独立选出同一权威端。`Player.GetAllPlayers()` 会列出所有远端玩家和本地玩家，而网络 ID 由服务器分配，在各客户端上取值一致。选择网络 ID 最小的玩家，即可让所有客户端达成一致，无须发送任何消息。
 
 ```csharp
 static Player GetAuthority(Player ignore = null)
@@ -141,43 +152,244 @@ static bool IsAuthority(Player ignore = null)
     return authority != null && me != null && authority == me;
 }
 
-public void OnPlayerJoined(Player player) { if (IsAuthority()) Broadcast(); }
-public void OnPlayerLeft(Player player) { if (IsAuthority(player)) Broadcast(); }
+public void OnPlayerJoined(Player player) { if (IsAuthority()) SendState(new short[] { player.GetNetworkId() }); }
+public void OnPlayerLeft(Player player) { if (IsAuthority(player)) SendState(null); }
 ```
 
-每次在本地写入状态前，先通过 `IsAuthority()` 确认当前客户端是权威端，而接收端只有在 `sender == GetAuthority()` 成立时才接受收到的状态。权威端在 `OnPlayerJoined` 中向新加入的玩家发送当前状态。在 `OnPlayerLeft` 中，离开的玩家可能仍出现在 `GetAllPlayers()` 的返回列表中，因此需要通过 `ignore` 参数将其排除。如果离开的是原权威端，网络 ID 次小的玩家就会立即通过检查，并重新广播该客户端持有的状态，使各端保持同步。
+每次写入状态前都应通过 `IsAuthority()` 检查是否有权写入，接收端则仅在 `sender == GetAuthority()` 时接受状态。在 `OnPlayerLeft` 中，即将离开的玩家可能还在列表内，因此需将该玩家作为 `ignore` 传入。如果离开的是权威端，网络 ID 次小的玩家会立即通过检查，并发送已有状态，从而让各端继续保持一致。`GetAllPlayers()` 返回的列表在各客户端上的顺序不同，因此分配队伍、确定回合顺序等角色时，不能依据玩家在列表中的位置，应按网络 ID 排序或比较。
 
-由于各客户端上的 `GetAllPlayers()` 返回顺序不同，分队或确定行动顺序时，应依据网络 ID 排序或比较，不能依据玩家在列表中的位置。[联网计数器](examples/06-networked-counter.md)、[回合制游戏](examples/world/turn-based.md)和[联网角色扮演游戏](examples/world/networked-rpg.md)均提供了完整实现。
+| 内容 | 权威端的选择 | 检查方法 |
+| --- | --- | --- |
+| 世界 | 网络 ID 最小的玩家 | 使用上面的辅助方法。 |
+| 道具 | 道具的生成者 | 在生成者客户端上检查 `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`，收到消息时比较 `sender` 与 `Prop.GetCurrentProp().GetSpawner()`。 |
+| avatar | 佩戴者，但需注意上文提到的 avatar 通信问题 | 当前游戏版本中，avatar 的 `WasmUtils.GetOwnerContext()` 返回 `None`，因此应比较 `Avatar.GetCurrentAvatar().GetWearer()` 与 `LocalPlayer.PlayerObject`。 |
 
-道具本身有明确的所有者，可直接由生成者担任权威端。发送前检查 `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`，接收时则将发送者与 `Prop.GetCurrentProp().GetSpawner()` 的返回值比较。
+另外两种方式更适合部分状态。如果每位玩家只写入自己的数据项（例如自己的分数或座位），就无须设置权威端。每位玩家发送各自的值，接收端只接受由数据项所属玩家发来的更新。如果玩家发送的是离散操作（如「加一分」），则通过可靠投递将操作发给权威端，由权威端按到达顺序执行，再将结果发回。页面末尾的示例采用了这一方式。
 
-另一种做法是让玩家各自只写入自己的状态。这种方式开销较小，但容易出现竞态，因此消息应携带时间戳或序号。也可以对每个离散操作使用可靠投递，再由各客户端分别应用收到的操作。
+## 后加入的玩家 [#late-joiners]
 
-无论采用哪种同步方式，道具和 avatar 脚本都会在加载了相应内容的所有客户端上运行。若道具只允许生成者发送消息，先检查 `WasmUtils.GetOwnerContext()` 的返回值。当前游戏版本中的 avatar 脚本调用该方法会得到 `None`，因此应比较 `Avatar.GetCurrentAvatar().GetWearer()` 和 `LocalPlayer.PlayerObject` 来判断本地玩家是否为佩戴者。
+历史消息不会重放。后加入的客户端或较晚加载的道具副本只能收到加载完成后发出的消息，发往接收端尚未加载的内容的消息会被丢弃。因此，有新玩家加入时，需要有一端负责发送当前状态。
 
-## 道具的网络通信 [#props]
+在世界中，权威端可在 `OnPlayerJoined` 中发送状态。有玩家加入时，实例中已有的所有客户端都会执行该事件，具体做法见上面的辅助方法。新玩家客户端上的道具副本往往在加入实例后过一会儿才加载，此时已错过该事件。因此，可让较晚加载的副本主动请求状态，在 `Start` 中向生成者发送请求，再由生成者向请求方回复。下方的道具示例采用了这种方式。
 
-在当前游戏版本中，道具与世界的虚拟机共用 `WasmScripting.WasmNetworkManager` 的通信逻辑和常量，道具没有专用的通信流程。由于导入项均不执行访问检查，生成者和观看者客户端上的每个副本都能发送消息。
+## 接收数据的校验 [#checking-what-you-receive]
 
-| 项目 | 当前游戏版本中的行为 |
+实例中任何已加载该内容的玩家都可以向其发送任意字节数据，因此必须校验每条收到的消息。
+
+| 检查项 | 原因 |
 | --- | --- |
-| 发送预算 | 预算按虚拟机计算，每个已加载的道具实例各有一份。持续发送速率上限为每秒 8192 字节，突发上限为 32768 字节，队列容量上限为 262144 字节，单条消息的载荷最多为 8113 字节。 |
-| 消息接收方 | 其他客户端上同一道具实例的副本。批次携带虚拟机的 `NetworkId`，即内容根对象名称的哈希值。 |
-| 后加入的玩家 | 宿主不保留或重放历史消息，因此较晚加载的副本只能收到加载后发出的消息。可在 `Start` 中向生成者请求当前状态。 |
-| 道具移动 | 游戏内置的道具同步由独立系统处理，不经过 `WasmNetworkManager`，也不消耗上述预算。目前尚未确认仅靠脚本移动根对象时能否同步。有创作者报告，道具同时在生成者客户端上运行 `CVRParameterStream` 时可以同步，依赖这一行为前应先实测。 |
-| 消息丢弃 | 客户端无法发送、消息超过 8113 字节、队列将超过 262144 字节，或列表中的玩家 ID 仅包含发送者自己的 ID 或未知 ID 时，`SendMessage` 会直接返回，不报错。连接断开时，游戏会清空队列。 |
+| 发送者 | 只接受权威端或生成者发来的共享状态。对于玩家自己的数据项，只接受对应玩家发来的更新。 |
+| 消息长度和标签 | 消息长度不足时，`BufferReader` 会抛出 `IndexOutOfRangeException`（"Cannot read 4 byte(s) at position 1; only 0 byte(s) remain."）。读取前检查 `Remaining`，或用 `try`/`catch (Exception)` 包裹读取操作。 |
+| 每个数据值 | 将数值限制在实际使用的范围内，拒绝越过数组范围的索引。根据消息中的数量分配数组或字符串时，务必设置上限。 |
+| 消息允许执行的操作 | 不要让消息给发送者赋予任何其原本无权获得的东西。 |
 
-由于所有副本都能发送消息，发送由权威端管理的状态前须检查 `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`，接收时则须将发送者与 `Prop.GetCurrentProp().GetSpawner()` 的返回值比较。[掷骰子](examples/prop/dice-roller.md)示例演示了这两项检查。
+## 测试 [#testing]
 
-## 源码索引 [#source]
+通过 Build & Test 运行的世界处于离线状态。游戏会在加载世界前断开连接，将玩家放入本地测试实例（实例详情显示 "You are currently in a local test instance."）。其他玩家无法加入，发出的消息也不会离开本地客户端。因此，应在上传后的世界中测试网络通信。
 
-| 源码 | 内容 |
-| --- | --- |
-| `NetworkingBindings` | 宿主导入项 |
-| `WasmNetworkManager` | 发送队列、消息打包、发送预算和接收流程 |
-| `SendType` | 投递方式 |
-| `WasmScripting.Networking` | 模块 API |
+使用两个客户端加入同一实例，第二个客户端使用另一个账号。每次收发消息时都在日志中记录发送者的网络 ID（`sender.GetNetworkId()`），然后测试容易导致联网脚本出问题的情况，包括状态变化后有玩家加入、权威端离开、第二个客户端加入前已生成道具，以及 avatar 脚本能否与佩戴者客户端上的副本通信。
 
-## 相关文档 [#related]
+## 示例 [#examples]
 
-[BufferWriter 和 BufferReader](api/buffer-reader-writer.md)说明如何打包载荷。权威端交接用到的 `OnPlayerJoined` 和 `OnPlayerLeft` 见[事件](events.md)，各项预算汇总见[限制](limits.md)。
+这个世界脚本维护一个共享分数。任何玩家都可以按下按钮，由权威端处理变化并将新分数发送给所有玩家，为新加入的玩家同步状态，并在离开时完成权威端交接。
+
+```csharp
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+// World script. One authority (the player with the lowest network ID) owns the score.
+// Anyone can ask it to add a point; it applies the change and sends the new score to everyone.
+public partial class SharedScore : WasmBehaviour
+{
+    const byte MsgScore = 1;      // authority -> everyone: the current score
+    const byte MsgAddPoint = 2;   // anyone -> authority: please add a point
+
+    int score;
+
+    void Start()
+    {
+        Networking.OnReceiveMessage += OnMessage;
+    }
+
+    void OnDestroy()
+    {
+        Networking.OnReceiveMessage -= OnMessage;
+    }
+
+    // Wired to a button.
+    [ExternallyVisible]
+    public void AddPoint()
+    {
+        if (IsAuthority())
+        {
+            score++;
+            SendScore(null);
+            return;
+        }
+        Player authority = GetAuthority();
+        if (authority == null) return;
+        using var w = new BufferWriter(1);
+        w.Write(MsgAddPoint);
+        Networking.SendMessage(w, new short[] { authority.GetNetworkId() }, SendType.Reliable);
+    }
+
+    // The authority catches newcomers up. In OnPlayerLeft the leaving player can
+    // still be listed, so ignore them: if they were the authority, the next one
+    // takes over and sends what it has.
+    public void OnPlayerJoined(Player player)
+    {
+        if (IsAuthority()) SendScore(new short[] { player.GetNetworkId() });
+    }
+
+    public void OnPlayerLeft(Player player)
+    {
+        if (IsAuthority(player)) SendScore(null);
+    }
+
+    void SendScore(short[] targets)
+    {
+        using var w = new BufferWriter(8);
+        w.Write(MsgScore);
+        w.Write(score);
+        Networking.SendMessage(w, targets, SendType.Reliable);
+    }
+
+    void OnMessage(Player sender, Span<byte> message)
+    {
+        if (message.Length < 1) return;
+        var r = new BufferReader(message);
+        r.Read(out byte tag);
+        switch (tag)
+        {
+            case MsgScore:
+                // Only the authority may set the score, and the message must be complete.
+                if (sender != GetAuthority() || r.Remaining != 4) return;
+                r.Read(out int value);
+                if (value >= 0) score = value;
+                break;
+            case MsgAddPoint:
+                if (!IsAuthority() || r.Remaining != 0) return;
+                score++;
+                SendScore(null);
+                break;
+        }
+    }
+
+    static Player GetAuthority(Player ignore = null)
+    {
+        Player best = null;
+        foreach (Player p in Player.GetAllPlayers())
+        {
+            if (p == null || p == ignore) continue;
+            if (best == null || p.GetNetworkId() < best.GetNetworkId()) best = p;
+        }
+        return best;
+    }
+
+    static bool IsAuthority(Player ignore = null)
+    {
+        Player authority = GetAuthority(ignore);
+        Player me = LocalPlayer.PlayerObject;
+        return authority != null && me != null && authority == me;
+    }
+}
+```
+
+这个道具脚本让生成者在多个子对象之间切换。只有生成者客户端上的副本会修改状态，较晚加载的副本则主动向生成者请求状态。
+
+```csharp
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+// Prop script. The spawner decides which variant (a child object) is shown. A copy
+// that loads late asks the spawner, because nothing sent before it loaded is replayed.
+public partial class PropVariant : WasmBehaviour
+{
+    const byte MsgState = 1;    // spawner -> others: the variant index
+    const byte MsgRequest = 2;  // late copy -> spawner: please send the state
+
+    public GameObject[] variants; // children of this prop
+
+    int index;
+    bool isSpawner;
+
+    void Start()
+    {
+        isSpawner = WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self;
+        Networking.OnReceiveMessage += OnMessage;
+        Apply();
+        if (!isSpawner) AskSpawner();
+    }
+
+    void OnDestroy()
+    {
+        Networking.OnReceiveMessage -= OnMessage;
+    }
+
+    // Wired to a CVRInteractable on the prop. Only the spawner's click changes it.
+    [ExternallyVisible]
+    public void NextVariant()
+    {
+        if (!isSpawner || variants == null || variants.Length == 0) return;
+        index = (index + 1) % variants.Length;
+        Apply();
+        SendState(null);
+    }
+
+    void AskSpawner()
+    {
+        Player spawner = Prop.GetCurrentProp().GetSpawner();
+        if (spawner == null) return;
+        using var w = new BufferWriter(1);
+        w.Write(MsgRequest);
+        Networking.SendMessage(w, new short[] { spawner.GetNetworkId() }, SendType.Reliable);
+    }
+
+    void SendState(short[] targets)
+    {
+        using var w = new BufferWriter(8);
+        w.Write(MsgState);
+        w.Write(index);
+        Networking.SendMessage(w, targets, SendType.Reliable);
+    }
+
+    void OnMessage(Player sender, Span<byte> message)
+    {
+        if (message.Length < 1) return;
+        var r = new BufferReader(message);
+        r.Read(out byte tag);
+        if (tag == MsgRequest && isSpawner && sender != null)
+        {
+            SendState(new short[] { sender.GetNetworkId() });
+        }
+        else if (tag == MsgState && !isSpawner && r.Remaining == 4)
+        {
+            Player spawner = Prop.GetCurrentProp().GetSpawner();
+            if (spawner == null || sender != spawner) return;
+            r.Read(out int value);
+            if (variants != null && value >= 0 && value < variants.Length)
+            {
+                index = value;
+                Apply();
+            }
+        }
+    }
+
+    void Apply()
+    {
+        if (variants == null) return;
+        for (int i = 0; i < variants.Length; i++)
+            if (variants[i] != null) variants[i].SetActive(i == index);
+    }
+}
+```
+
+[联网计数器](examples/06-networked-counter.md)、[回合制游戏](examples/world/turn-based.md)、[联网角色扮演游戏](examples/world/networked-rpg.md)和[掷骰子](examples/prop/dice-roller.md)示例在规模更大的脚本中采用了相同的方式。
+
+## 相关页面 [#related]
+
+[BufferWriter 和 BufferReader](api/buffer-reader-writer.md)介绍数据打包，[事件](events.md)列出 `OnPlayerJoined` 和 `OnPlayerLeft`，[道具脚本指南](prop-scripting.md)说明生成者和道具其他副本的关系，[限制](limits.md)集中列出各项预算。

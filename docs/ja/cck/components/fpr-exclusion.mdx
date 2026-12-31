@@ -1,45 +1,47 @@
 ---
 title: "FPR Exclusion"
-description: "Humanoid や Generic のアバターを装着したプレイヤーの一人称表示を、ボーンチェーン単位で設定します。"
+description: "Humanoid や Generic のアバターを装着したプレイヤーの一人称視点で、ボーンチェーンごとに表示と非表示を設定します。"
 tags: [cck, components, avatar]
 source: "ABI.CCK.Components.FPRExclusion (Assembly-CSharp.dll)"
-sourceHash: "503201d1023f"
+sourceHash: "da7e3e7338b6"
 ---
 
-ChilloutVR の一人称視点では、装着中のアバターの頭が既定で非表示になります。FPR Exclusion を使うとボーンチェーンごとに表示の有無を指定できるため、たとえばヘルメットや髪を表示したままにしたり、ほかのパーツも隠したりできます。
+ChilloutVR では、一人称視点で装着中のアバターの頭が非表示になります。FPR Exclusion を使うと、任意のボーンチェーンについて表示の有無を指定できるため、ヘルメットや髪を表示したままにしたり、ほかのパーツを隠したりできます。
 
 <Badge text="許可対象：ローカルアバター" variant="success" />
 
-この設定が反映されるのは、アバターを装着しているプレイヤーの一人称視点だけです。ほかのプレイヤーには常にアバター全体が表示されます。
+影響を受けるのは装着中のアバターを本人の一人称視点で見た場合だけです。ほかのプレイヤーには常にアバター全体が表示されます。ほかのプレイヤーのクライアントにあるアバターのコピーでは、プロップやワールドと同様にゲームがコンポーネントを除去します。
 
 ## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | `isShown` | `bool` | `true` | 一人称視点でボーンチェーンを表示する（`true`）か、非表示にする（`false`）かを指定します。アニメーションで変更できます。 |
-| `target` | `Transform` | なし | ボーンチェーンのルートです。子孫も対象ですが、別の FPR Exclusion があるところで範囲が区切られます。 |
-| `shrinkToZero` | `bool` | `true` | 非表示にする方法です。Inspector では Shrink（`true`、Transform のスケールをゼロにする）と Cut（`false`、メッシュの頂点を非表示にする）から選べます。 |
+| `target` | `Transform` | なし | ボーンチェーンのルートです。すべての子孫を対象としますが、別の FPR Exclusion の対象になっている Transform があれば、その手前までが範囲になります。未指定の場合はコンポーネントが付いた GameObject が対象になります。 |
+| `shrinkToZero` | `bool` | `true` | 非表示にする方法です。Inspector では Shrink（`true`）と Cut（`false`）が表示されます。Shrink はボーンチェーンにウェイトが割り当てられたスキンメッシュの部分を一点に縮め、Cut はその部分を描画から除外します。 |
 
-FPR Exclusion は、ゲームオブジェクト 1 つにつき 1 つまで追加できます（`DisallowMultipleComponent`）。Inspector には影響を受ける Transform が一覧表示され、それぞれにギズモが描画されます。
+頭のボーンの子にした帽子のメッシュなど、ボーンチェーン上に Renderer が付いている場合は、どちらの方法でも Renderer 全体が非表示になります。
+
+FPR Exclusion は GameObject 1 つにつき 1 つまで追加できますが、制御対象のボーンに直接追加する必要はありません。`target` にはアバター内の任意の Transform を指定できます。複数の FPR Exclusion が同じ対象を指定した場合、階層で最初のものだけが機能するため、対象が重複しないように設定します。Inspector には FPR Exclusion の影響を受ける Transform の一覧が表示され、それぞれにギズモが描画されます。CVR Avatar の配下にない場合は警告が表示されます。
 
 ## 頭の自動非表示 [#automatic-head-hiding]
 
-頭を自動で隠す処理にも FPR Exclusion が使われます。有効な Humanoid アバターの頭のボーンに FPR Exclusion が付いていない場合、ゲームはアバターの読み込み時にコンポーネントを追加し、`target` に頭のボーンを指定して `isShown = false` に設定します。既定の表示を変更する場合は、頭のボーンに FPR Exclusion をあらかじめ追加します。
+既定の頭の非表示処理にも FPR Exclusion が使われます。有効な Humanoid アバターの頭のボーンに FPR Exclusion がない場合、ゲームはアバターを読み込むときに追加し、`target` に頭を指定して `isShown` をオフにします。この既定の動作を変更するには頭のボーンに FPR Exclusion を追加します。頭を表示したままにするには、その `isShown` をオンにします。
 
-## 動作 [#behaviour]
+## ゲーム内での表示切り替え [#changing-visibility-in-game]
 
-アバターの読み込み時に、ゲームは Shrink または Cut の処理を担うコンポーネントを追加します。初期状態を適用するのは `isShown` が `false` の場合に限られ、その際の適用は 1 回だけです。
-
-表示の切り替えには Animator を使えるため、コードを書く必要はありません。アニメーションが `isShown` を変更すると、ゲームが `OnDidApplyAnimationProperties` で変更を検知して表示を更新します。`UpdateExclusions()` を呼び出すと、現在の設定が再適用されます。
+アバターの読み込み時には、`isShown` がオフのボーンチェーンがすべて非表示になり、ほかのチェーンは表示されたままになります。その後はコードを書かなくても Animator から表示を切り替えられます。`isShown` を変更するアニメーションが適用されると、その時点でボーンチェーンの表示が切り替わります。[CVR Avatar](cvr-avatar) の Advanced Avatar Settings のトグルでそのアニメーションを制御するようにすれば、メニューから切り替えられます。
 
 ## 従来の名前タグ `[FPR]` [#legacy-fpr-name-tag]
 
-名前に `[FPR]` を含むゲームオブジェクトを使う従来の方法も引き続き利用できます。該当するゲームオブジェクトのレンダラーは、一人称表示の処理対象となるレンダラーの一覧に入らないため、頭を隠す処理の影響を受けません。
+従来の方法も引き続き使えます。名前に `[FPR]` を含む GameObject の Renderer は一人称視点の処理対象から外れるため、頭を隠す処理でも非表示になりません。
+
+[CVR Avatar](cvr-avatar) の古い FPR リストを使って作られたアバターでは、CVR Avatar の Inspector に通知が表示されます。Migrate FPR Settings を使うと、アバターのルートに `CCK.FPRExclusions` という GameObject が生成され、リストの各エントリーが子オブジェクトに付いた FPR Exclusion に変換されます。Remove FPR Settings を使うと古いリストが削除されます。どちらの操作も元に戻せず、実行後に設定の調整が必要になることがあります。
 
 ## ゲーム内デバッグ [#debugging-in-game]
 
-Portable Camera の設定で First Person Render Debug にある Display FPR Exclusions をオンにし、装着中のアバターにカメラを向けます。一人称視点でのアバターの表示を、カメラを通じて確認できます。
+Portable Camera の設定の First Person Render Debug に Display FPR Exclusions というトグルがあります。オンにしてカメラを装着中のアバターに向けると、一人称視点の描画処理でアバターがどう表示されるかを確認できます。
 
 ## 関連ページ [#related]
 
-FPR Exclusion を追加する場所は、[CVR Avatar](cvr-avatar) 配下のボーンです。実装に関連する型は `ABI.CCK.Components.FPRExclusion`、`ABI.CCK.Components.IExclusionBehaviour`、`ABI_RC.Core.Player.AvatarClone` で、いずれも `Assembly-CSharp.dll` にあります。
+FPR Exclusion は [CVR Avatar](cvr-avatar) の配下にあるボーンに追加します。

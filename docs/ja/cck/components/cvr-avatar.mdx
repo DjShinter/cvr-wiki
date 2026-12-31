@@ -1,21 +1,21 @@
 ---
 title: "CVR Avatar"
-description: "アバターのルートに追加し、視点や音声の位置、ビジーム、まばたき、Advanced Avatar Settings を設定します。"
+description: "アバターのルートに配置し、視点と音声の位置、ビジーム、まばたき、Advanced Avatar Settings を設定するメインのコンポーネントです。"
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
-sourceHash: "6fb9072bd0ef"
+sourceHash: "12a8fdc4abbc"
 ---
 
-`CVRAvatar` は、すべてのアバターでルートのゲームオブジェクトに必要となるディスクリプターです。このコンポーネントで、視点と音声の位置、目の動き、まばたき、ビジーム、Advanced Tagging、Advanced Avatar Settings を設定します。
+`CVRAvatar` はすべてのアバターに必要なルートの設定コンポーネントです。アバターのルート GameObject に追加し、視点と音声の位置、目の動き、まばたき、ビジーム、Advanced Tagging、Advanced Avatar Settings を設定します。
 
-同じゲームオブジェクトには [CVR Asset Info](cvr-asset-info) が必要で、`[RequireComponent]` により CCK が自動で追加します。`CVRAvatar` はルートのディスクリプターであるため、コンテンツフィルターのコンポーネント別ルールには個別の項目がありません。
+同じ GameObject に [CVR Asset Info](cvr-asset-info) が必要で、CCK が自動的に追加します。アバターの読み込み時にゲームはルートの `CVRAvatar` を保持し、階層の下にもう 1 つあれば除去します。
 
-## General Avatar Settings [#general-avatar-settings]
+## General Avatar Settings
 
 | 設定 | 型 | 既定値 | 説明 |
 |---------|------|---------|-------------|
-| View Position | `Vector3` | `(0, 0.1, 0)` | ゲーム内の視点となるローカル座標です。エディターでは緑色の球のギズモで表示されます。プレイヤーリグがなければ、`GetViewWorldPosition` と `GetViewRelativePosition` はこの位置を使います。 |
-| Voice Position | `Vector3` | `(0, 0.15, 0)` | 音声の発信元となるローカル座標です。エディターでは赤色の球のギズモで表示されます。 |
-| Voice Parent | 列挙型 | `Head` | 音声の発信元が追従するボーンです。指定できる値は下の表を参照してください。 |
+| View Position | `Vector3` | `(0, 0.1, 0)` | アバターのルートを基準にした一人称視点の位置です。エディターでは緑色の球のギズモで表示されます。アバターの両目の間に配置します。ここで設定する高さはアバター本来の目の高さでもあり、共通スケーリングでは指定された高さに合わせる基準となります。View Position が高すぎるとアバターが小さくなりすぎます（[スケーリングとカリング](/avatars/scaling-and-culling) を参照）。 |
+| Voice Position | `Vector3` | `(0, 0.15, 0)` | 音声の発信元となるローカル空間の位置です。エディターでは赤色の球のギズモで表示されます。他のプレイヤーに音声が届く範囲はこの位置から最大 15 m で固定されており、プレイヤー側の設定では変更できません。 |
+| Voice Parent | 列挙型 | `Head` | 音声の発信元が追従するボーン。指定できる値は下の表を参照してください。 |
 
 | Voice Parent の値 | 整数値 |
 |-------|-----|
@@ -24,134 +24,118 @@ sourceHash: "6fb9072bd0ef"
 | `RightHand` | 3 |
 | `Hips` | 4 |
 
-## Avatar Customization [#avatar-customization]
+音声は 1 m を超えると小さくなり、11.25 m から 15 m の間で完全に聞こえなくなるまで減衰します。また、指向性があるため、音声位置の後方にいるプレイヤーには最大 35% 小さく、こもった音声として聞こえます。
 
-Overrides（Animation Overrides）は `AnimatorOverrideController` としてシリアライズされ、標準のアニメーションを個別に差し替えるときに使います。差し替えの仕組みは [オーバーライドスロットとレイヤー](/avatars/override-slots-and-layers) で確認できます。
+## Avatar Customization
 
-## Eye Movement [#eye-movement]
+Overrides（Animation Overrides）はシリアライズされた `AnimatorOverrideController` で、個別の既定アニメーションを差し替えるために使います。[オーバーライドスロットとレイヤー](/avatars/override-slots-and-layers) を参照してください。
 
-Use Eye Movement は既定でオン（`true`）で、アバターは近くのプレイヤーへ自動で視線を向けます。Eye Movement Interval は、視線を別の対象に向け直すまでの最短時間と最長時間を秒単位で指定する `Vector2` です。既定値は `(5, 10)` で、設定した値は `EyeMovementMinIntervalLimit`（1 秒）から `EyeMovementMaxIntervalLimit`（30 秒）の範囲に収められます。
+## Eye Movement
 
-Eye Movement Info は、目の動かし方を設定するための構造体で、次のフィールドがシリアライズされます。
+Use Eye Movement（既定で有効）を使うと、目が近くのプレイヤーを向きます。Switch target interval (Seconds) は次の対象を選ぶまでの最短時間と最長時間で、1 秒から 30 秒の範囲で設定します（既定値は 5 秒から 10 秒）。Eye Look Mode で目の動かし方を選択します。
 
-| フィールド | 説明 |
-|-------|-------------|
-| `type` | 目の動かし方を選ぶ列挙型 `CVRAvatarEyeLookMode` です。`Muscle`（0）、`None`（1）、`Transform`（2）、`Blendshape`（3）から選びます。 |
-| `eyes` | `EyeMovementInfoEye` の配列です。各要素で片目ずつ設定します。フィールドは下の表を参照してください。 |
+| Eye Look Mode | 動作 |
+|---------------|--------------|
+| `Muscle`（既定値） | Unity のヒューマノイド設定で指定された目の Muscle の可動範囲内で目のボーンを回転させます。その設定で目のボーンを割り当てたヒューマノイドアバターが必要で、Eyes には項目を追加しません。非ヒューマノイドアバターでは目は動きません。 |
+| `Transform` | Eyes の各項目の Eye Transform を、その項目で設定した角度の範囲内で回転させます。目ごとに 1 項目追加します。 |
+| `Blendshape` | 各項目の Eye Skinned Mesh Renderer にある Look Up、Look Down、Look In、Look Out のブレンドシェイプを操作します。各項目では目の位置に Eye Position Transform も必要です。その方向の角度の上限まで目が動くと、ブレンドシェイプの値が 100 になります。 |
+| `None` | 目は動きません。 |
 
-| `EyeMovementInfoEye` のフィールド | 説明 |
-|----------------------------|-------------|
-| `isLeft` | 左目か右目かを指定します。 |
-| `eyeTransform` | `type` が `Transform` の場合に回転させる Transform です。 |
-| `eyeSkinnedMeshRenderer` | `type` が `Blendshape` の場合に使うメッシュです。 |
-| `eyeAngleLimitDown` / `eyeAngleLimitUp` / `eyeAngleLimitIn` / `eyeAngleLimitOut` | 方向ごとの視線の角度制限です。単位は度で、各既定値は `-10`、`15`、`-20`、`20` です。一律の既定値は `25` です。 |
-| `eyeBlendShapeUp` / `eyeBlendShapeDown` / `eyeBlendShapeIn` / `eyeBlendShapeOut` | `type` が `Blendshape` の場合に使うブレンドシェイプ名です。 |
+左目の項目では Is Left にチェックを入れます。これにより内側と外側の方向が決まります。[Parameter Streams](cvr-parameter-stream) は左右それぞれ最初の項目を読み取ります。Transform の新規項目では下（Down）-10 度、上（Up）15 度、内側（In）-20 度、外側（Out）20 度、Blendshape の新規項目では順に -25 度、25 度、-25 度、25 度が初期値になります。
 
-:::tip[実行時の視線制御]
-自動で視線を動かす機能は、実行時にアニメーションからオフにできます。
+:::tip[実行時の切り替え]
+アニメーションで実行時に目の動きを無効にできます。
 :::
 
-## まばたき [#blinking]
+## まばたき
 
 | 設定 | 型 | 既定値 | 説明 |
 |---------|------|---------|-------------|
 | Use Blink Blendshapes | `bool` | | `blinkBlendshape` を使ったまばたきを有効にします。 |
-| Blink Blendshape | `string[4]` | | まばたきに使うブレンドシェイプ名です。 |
-| Blink Gap | `Vector2` | `(3, 8)` | まばたきの間隔の最小値と最大値です。設定できる範囲は 0.1 秒から 30 秒までです。 |
-| Blink Duration | `Vector2` | `(0.25, 0.35)` | まばたきで目を閉じている時間の最小値と最大値です。設定できる範囲は 0.1 秒から 3 秒までです。 |
-| Blink Mode | `CVRAvatarEyeBlinkMode` | `Combined` | 4 つのブレンドシェイプの動かし方です。指定できる値は下の表を参照してください。 |
+| Blink Blendshape | `string[4]` | | まばたきに使うブレンドシェイプ名。 |
+| Blink Gap | `Vector2` | `(3, 8)` | まばたきの間隔の最小値と最大値（秒）。設定範囲は 0.1 秒から 30 秒です。 |
+| Blink Duration | `Vector2` | `(0.25, 0.35)` | まばたきで目を閉じている時間の最小値と最大値。設定範囲は 0.1 秒から 3 秒です。 |
+| Blink Mode | `CVRAvatarEyeBlinkMode` | CVR Avatar の追加時は `Separate`。以前の CCK でこの値を設定していないアバターは `Combined` | まばたき用ブレンドシェイプの動かし方。指定できる値は下の表を参照してください。 |
 
 | Blink Mode の値 | 動作 |
 |-------|-----------|
-| `Combined (Legacy)`（`Combined`、既定値） | まばたき用の 4 つのブレンドシェイプが同時に動きます。 |
-| `Separate` | 左右の目のブレンドシェイプが別々に動きます。 |
+| `Combined (Legacy)`（`Combined`） | 4 つのまばたき用ブレンドシェイプが連動します。 |
+| `Separate` | 左右の目のブレンドシェイプが独立して動きます。 |
+
+Separate モードでは Inspector に Left Blink と Right Blink の 2 つのスロットが表示され、左右のブレンドシェイプを個別に操作します。アイトラッキングでは片目ずつ閉じられますが、自動のまばたきでは両目が同時に閉じます。Combined (Legacy) では Blink 1 から Blink 4 までの 4 つのスロットが表示され、すべてに左右の目の値のうち大きい方が設定されます。CCK では従来の動作であり非推奨であるという警告が表示されます。
 
 :::caution
-まばたきに指定したブレンドシェイプをアニメーションでも動かすと、まばたきが機能しなくなるため、まばたき用とアニメーション用には別々のブレンドシェイプを割り当てます。
+まばたき用に選んだブレンドシェイプをアニメーションで操作すると、まばたきが機能しなくなります。アニメーションで使うブレンドシェイプとは別に用意します。
 :::
 
-## ビジーム [#visemes]
+## ビジーム
 
 | 設定 | 型 | 既定値 | 説明 |
 |---------|------|---------|-------------|
-| Body Mesh | `SkinnedMeshRenderer` | | ビジームとまばたき用のブレンドシェイプを持つメッシュです。 |
-| Use Viseme Lipsync | `bool` | | 音声の送信中に、ブレンドシェイプでビジームを動かすリップシンクを有効にします。 |
+| Body Mesh | `SkinnedMeshRenderer` | | ビジームとまばたき用のブレンドシェイプを持つメッシュ。 |
+| Use Viseme Lipsync | `bool` | | 音声の送信中にブレンドシェイプでビジームを動かす機能を有効にします。 |
 | Viseme Mode | `CVRAvatarVisemeMode` | | 指定できる値は下の表を参照してください。 |
-| Viseme Smoothing | `int` | `50` | 動きを滑らかにする度合いです。範囲は `1` から `100` までです。 |
-| Viseme Blendshapes | `string[15]` | | ビジームごとに 1 つ指定するブレンドシェイプ名です。 |
+| Viseme Smoothing | `int` | `50` | 動きを滑らかにする度合い。範囲は `1` から `100` です。 |
+| Viseme Blendshapes | `string[15]` | | ビジームごとに 1 つ指定するブレンドシェイプ名。 |
 
 | Viseme Mode の値 | 動作 |
 |-------|-----------|
-| `Visemes` | ブレンドシェイプのスロットが 15 個あり、音素ごとに 1 つ使います。 |
-| `SingleBlendshape` | 声の大きさに応じて 1 つのブレンドシェイプを動かします。 |
-| `JawBone` | ブレンドシェイプの代わりに顎のボーンを動かします。 |
+| `Visemes` | 音素ごとに 1 つ、合計 15 個のブレンドシェイプのスロットを使います。 |
+| `SingleBlendshape` | 音声の大きさに応じて 1 つのブレンドシェイプを操作します。 |
+| `JawBone` | ブレンドシェイプの代わりに音声の大きさに応じてヒューマノイドの顎のボーンを回転させます。無音時はリグの Jaw Close の Muscle 値が `1` のときの位置、最大音量時は `0` のときの位置になります。ゲームはアバターの読み込みごとにこの 2 つの回転を一度算出し、その後は毎フレーム Animator の処理後に顎のボーンだけを書き換えます。そのためリップシンクが動作している間、顎のボーンのアニメーションは反映されません。顎のボーンを割り当てたヒューマノイドリグが必要です。 |
 
 :::caution
-ビジームに指定したブレンドシェイプをアニメーションでも動かすと、ビジームによるリップシンクが機能しなくなるため、ビジーム用とアニメーション用には別々のブレンドシェイプを割り当てます。
+ビジーム用に選んだブレンドシェイプをアニメーションで操作すると、ビジームが機能しなくなります。アニメーションで使うブレンドシェイプとは別に用意します。
 :::
 
-## Advanced Tagging [#advanced-tagging]
+## Advanced Tagging
 
-Advanced Tagging では、アバター全体のタグとは別に、ゲームオブジェクトごとにコンテンツタグを付けてフィルタリングできます。Enable Advanced Tagging をオンにすると、`advancedTaggingList` の設定に従ってフィルタリングされます。
+Advanced Tagging では特定の GameObject にコンテンツタグを付け、アバター全体のタグとは個別にフィルターを適用できます。Enable Advanced Tagging を有効にすると、`advancedTaggingList` に基づくフィルターが適用されます。
 
 :::caution
-Advanced Tagging を使う場合も、アバター全体のタグが必要です。個別にフィルタリングするゲームオブジェクトは、すべてリストに登録します。
+Advanced Tagging を使う場合もアバター全体のタグは必要です。アバター自体にタグを設定し、対象となるすべての GameObject をリストに登録します。
 :::
 
-Advanced Tagging List は `List<CVRAvatarAdvancedTaggingEntry>` 型で、リストの各項目には次のフィールドがあります。
+Advanced Tagging List は `List<CVRAvatarAdvancedTaggingEntry>` で、各項目に次のフィールドがあります。
 
 | フィールド | 説明 |
 |-------|-------------|
-| `tags` | フラグ列挙型の `Tags` です。1 つの項目に複数のタグを付けられます。CCK での名前は `LoudAudio`、`LongRangeAudio`、`ScreenFx`、`FlashingColors`（`FlashingEffects`）、`FlashingLights`（`FlashingEffects2`）、`Violence`、`Gore`、`Suggestive`、`Nudity`（`Explicit`）、`Horror` です。ゲーム側で名前が異なる場合は括弧内に示しています。値（1 から 512）は共通です。 |
-| `gameObject` | タグを付けるゲームオブジェクトです。 |
-| `fallbackGameObject` | ルールによって `gameObject` が除外された場合に有効になるオブジェクトです。指定は任意です。 |
+| `tags` | `Tags` フラグ。1 つの項目に複数のタグを指定できます。`LoudAudio`、`LongRangeAudio`、`ScreenFx`、`FlashingColors`、`FlashingLights`、`Violence`、`Gore`、`Suggestive`、`Nudity`、`Horror`。 |
+| `gameObject` | タグを付ける GameObject。 |
+| `fallbackGameObject` | `gameObject` がルールによってフィルターで除外されたときに有効になるオブジェクト。指定は任意です。 |
 
-## Advanced Avatar Settings [#advanced-avatar-settings]
+## Advanced Avatar Settings
 
-このアバターで Advanced Avatar Settings（AAS）を使うには、Avatar Uses Advanced Settings をオンにし、Avatar Settings に入力項目を定義した `CVRAdvancedAvatarSettings` アセットを指定します。
+Avatar Uses Advanced Settings（Inspector の Advanced Settings のチェックボックス）を有効にすると、このアバターの Advanced Avatar Settings メニューが使えるようになります。この設定はパラメーター同期の切り替えも兼ねています。無効の場合、カスタム Animator パラメーターは他のプレイヤーに届きません。有効の場合、同期対象のパラメーターで 3200 ビットを共有します（float と int はそれぞれ 32 ビット、bool は最大 8 個を 1 グループとして 8 ビット）。Inspector に使用量が表示されます。メニューの項目は CVR Avatar 本体に保存されます。別のアセットに保存する必要はありません。このセクションで項目を追加し、Create Controller を押すと、必要なレイヤーとパラメーターを追加したベースのコントローラーのコピーが生成されます。同期されるパラメーターについては [AAS の同期と保存](/avatars/aas-bookkeeping) を参照してください。
 
-### 入力項目の種類 [#input-types]
+### 入力項目の種類
 
-`SettingsType` には、`Toggle`、`Dropdown`、`Color`、`Slider`、`Joystick2D`、`Joystick3D`、`InputSingle`、`InputVector2`、`InputVector3` を指定できます。各入力に対応するのは、`Assembly-CSharp.dll` の `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` にある `CVRAdvancesAvatarSetting*` 型です。
+`SettingsType` の値は `Toggle`、`Dropdown`、`Color`、`Slider`、`Joystick2D`、`Joystick3D`、`InputSingle`、`InputVector2`、`InputVector3` です。
 
 | 入力 | 動作 |
 |-------|--------------|
-| Game Object Toggle | AAS の画面にチェックボックスを追加し、1 つ以上のゲームオブジェクトのオンとオフを切り替えます。 |
-| Game Object Dropdown | ドロップダウンで、リスト内のゲームオブジェクトを切り替えます。 |
+| Game Object Toggle | Advanced Avatar Settings の画面にチェックボックスを追加し、1 つ以上の GameObject のオンとオフを切り替えます。 |
+| Game Object Dropdown | ドロップダウンでリスト内の GameObject を切り替えます。 |
 | Material Color | 3 本のスライダーで、色として使う Vector3 型のマテリアルプロパティを操作します。 |
-| Slider | 1 本のスライダーで Animator パラメーターかマテリアルプロパティ、またはその両方に値を書き込みます。 |
-| Joystick 2D | 2 次元の平面で位置を指定します。`Range Min` と `Range Max` で値の範囲を設定します。 |
-| Joystick 3D | 2 次元の平面と縦方向のスライダーを使って、3 次元座標を指定します。 |
+| Slider | 1 本のスライダーで Animator パラメーター、マテリアルプロパティ、またはその両方に値を書き込みます。 |
+| Joystick 2D | 2 次元の平面で位置を指定します。`Range Min` と `Range Max` でスケールを設定します。 |
+| Joystick 3D | 2 次元の平面と縦方向のスライダーを使って 3 次元座標を指定します。 |
 | Input Single / Input Vector 2 / Input Vector 3 | 浮動小数点値を 1 個、2 個、または 3 個入力する欄です。 |
 
-現行のゲームビルドでは、Material Color 項目の既定値に、アバターを使用するプレイヤーのプレイヤーカラーを指定できます。`Assembly-CSharp.dll` の項目型 `ABI.CCK.Scripts.CVRAdvancedAvatarSettingMaterialColor` には `defaultSource` フィールドがあり、既定の `Custom` では項目自体の既定値を使い、`Primary`、`Secondary`、`Emission` ではプレイヤーが使用中の対応する色を使います。CCK 4.0.3 Preview.2 にはこのフィールドがまだないため、このバージョンでビルドした項目はすべて項目自体の既定値を使います。
+Material Color の項目は常にそれぞれの既定値から始まります。
 
-## 一人称視点の描画設定（非推奨） [#first-person-render-settings-deprecated]
+## 一人称視点の描画設定（非推奨）
 
-CCK には `enableCustomFPR` と `fprSettingsList`（各要素に `visibility` と `transform` を持つ `List<CVRAvatarFPREntry>`）が残っていますが、非推奨と表示されます。これらはエディターでのみコンパイルされるため、ビルドには含まれません。一人称視点で描画する対象の設定には [FPR Exclusion](fpr-exclusion) を使います。
+CCK には現在も `enableCustomFPR` と `fprSettingsList`（`List<CVRAvatarFPREntry>` で、各項目に `visibility` と `transform` を持つ）が存在します。いずれもエディター専用の非推奨設定であり、ビルドには含まれません。代わりに [FPR Exclusion](fpr-exclusion) を使います。
 
-## Animator の Update Mode [#animator-update-mode]
+## Animator の Update Mode
 
-CCK 4.0.3-Preview.2-WASM から、ビルド時にアバターのルートにある `Animator` を検査し、Update Mode が Normal 以外であればエラーを出してビルドを中止します。CCK のエラーメッセージには、ほかのモードはサポート対象外で、ゲーム内の一部の機能が正常に動作しなくなると表示されます。エラーの自動修正で Normal に戻すことができ、修正は Undo で取り消せます。それ以前の CCK では、こうしたアバターも警告なしでビルドできました。
+CCK 4.0.3-Preview.2-WASM 以降、ビルド時にアバターのルートの `Animator` がチェックされ、Update Mode が Normal 以外の場合はエラーで停止します。CCK のメッセージでは、他のモードはサポートされておらず、ゲームの一部の機能が動作しなくなると表示されます。エラーの自動修正で Normal に戻すことができます（Undo に対応）。以前の CCK では特に警告なくこのようなアバターをビルドできました。
 
-## 実行時専用のデータ [#runtime-only-data]
+## Lua
 
-次の値はエディターで設定する項目ではなく、ゲームが実行時に設定します。
+スクリプティング対応ビルドでは Lua スクリプトから `WornByMe`、`WornByFriend` と、視点、音声、目の動き、まばたき、ビジームの設定を読み取れます。また、`GetViewWorldPosition()`、`GetViewRelativePosition()`、`GetVoiceWorldPosition()` を呼び出せます。これらはローカルかリモートかを問わず、アバターを使用しているプレイヤーの現在の視点や音声の位置を返します。誰も装着していないアバターでは、ルートの位置に View Position または Voice Position を加えた値を返します（相対位置を返すメソッドでは View Position のみ）。
 
-| メンバー | 説明 |
-|--------|-------------|
-| `WornByMe` / `WornByFriend`、`PuppetMaster`、`Player` | 誰がそのアバターを使っているかを示します。 |
-| `faceTrackingComponents` | アバター上で見つかった [CVR Face Tracking](cvr-face-tracking) コンポーネントです（`HasFaceTracking()`）。 |
-| `snappingPointTransforms`、`leftHandSender` / `rightHandSender` | 手のコンタクトとスナップに使う非表示のデータです。`SetLeftGrabPointer(bool)` と `SetRightGrabPointer(bool)` は、左右の手の送信側でつかみ操作のタグを切り替えます。 |
-| `boneIndex` / `boneIndexRev` | 人体のボーンを参照するための対応表です。 |
-| `restMeasurements` | レストポーズでの計測値を保持する非表示のデータです。目と音声の高さ、基準となる視点と音声の位置を保持します。 |
+## 関連ページ
 
-`GetViewWorldPosition()`、`GetViewRelativePosition()`、`GetVoiceWorldPosition()` は、まずアバターを使用しているプレイヤーのリグを参照して位置を取得し、リグがない場合に限り `viewPosition` と `voicePosition` を使います。
-
-## 関連ページ [#related]
-
-アバターに関わるほかのコンポーネントとして、[CVR Asset Info](cvr-asset-info)、[CVR Parameter Stream](cvr-parameter-stream)、[CVR Face Tracking](cvr-face-tracking) も参照できます。
-
-## 実装の参照先 [#source]
-
-実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAvatar`、`ABI.CCK.Scripts.CVRAdvancedAvatarSettings`、`ABI.CCK.Components.CVRAvatarAdvancedTaggingEntry` にあります。
+[CVR Asset Info](cvr-asset-info)、[CVR Parameter Stream](cvr-parameter-stream)、[CVR Face Tracking](cvr-face-tracking) を参照してください。

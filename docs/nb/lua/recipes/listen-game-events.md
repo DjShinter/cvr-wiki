@@ -1,15 +1,17 @@
 ---
 title: "Lytting etter spillhendelser"
-description: "Et skript som logger instans-, spiller- og avatarhendelser og hopper over logging på andre klienters kopier av avatarer og propper."
+description: "Et skript som logger instans-, spiller- og avatarhendelser med en kontroll av avatar- og propkopier."
 tags: [lua, recipes]
-sourceHash: "db39363a1477"
+sourceHash: "a15a9061795c"
 ---
 
-Definer en global funksjon med samme navn som spillhendelsen du vil lytte etter. Eksempelskriptet logger instans-, spiller- og avatarhendelser, og [Hendelser](../api/events) gir en fullstendig oversikt over hendelsene som er tilgjengelige.
+Definer en global funksjon med navnet til spillhendelsen du vil lytte etter. Dette skriptet logger instans-, spiller- og avatarhendelser. En fullstendig hendelsesoversikt finnes på siden om [Hendelser](../api/events).
 
-Du kan knytte skriptet til en verden, en prop eller en avatar. Siden avatar- og propskript kjører på alle klienter som laster dem inn, begynner hver hendelsesfunksjon med en `if`-sjekk. På en avatar avslutter funksjonen med én gang hvis den lokale spilleren ikke bruker avataren, og på en prop hvis den lokale spilleren ikke satte ut proppen.
+Skriptet kan knyttes til en verden, en prop eller en avatar. Når komponentens innstilling for å kjøre skriptet bare for eieren er på (som standard), kjører et avatar- eller propskript bare for spilleren som bruker avataren eller satte ut proppen. Hver funksjon begynner likevel med en `if`-sjekk som avslutter funksjonen med én gang på andre spilleres klienter. Dermed skriver skriptet fortsatt ut hver hendelse én gang selv om du slår av innstillingen og alle klienter kjører sin egen kopi.
 
-Kommentarene `--#region` og `--#endregion` er valgfrie og markerer kodeblokker som kan foldes sammen og utvides i enkelte kodeeditorer.
+Test skriptet ved å laste opp og laste inn innholdet. Få en venn til å bli med i instansen, bytte avatar og forlate instansen, eller bytt avatar selv. Hver hendelse skriver en linje i Lua-konsollen i hovedmenyen. Et verdensskript starter før du blir med i instansen, og mottar derfor `OnPlayerJoined` for hver spiller som allerede er der, med ett kall per spiller etter hvert som de dukker opp etter at du ble med, og deretter for alle som kommer senere. Et avatar- eller propskript som starter etter at spillere allerede er lastet inn, for eksempel på en prop du setter ut, mottar bare hendelsen for spillere som blir med etterpå. Les derfor `PlayerAPI.RemotePlayers` i `Start` for å finne de øvrige spillerne.
+
+Kommentarene `--#region` og `--#endregion` er valgfrie. Enkelte kodeeditorer gjenkjenner dem som avgrensninger av blokker som kan foldes sammen og utvides.
 
 ```lua
 

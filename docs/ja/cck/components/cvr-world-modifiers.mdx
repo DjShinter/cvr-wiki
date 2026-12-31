@@ -1,19 +1,19 @@
 ---
 title: "CVR World Modifiers"
-description: "古いシーンとの互換性のため CCK に残っている旧式のワールド設定コンポーネントで、Add Component メニューには表示されず、ゲームでも読み込まれません。"
+description: "古いシーンとの互換性のため CCK に残されている旧式のワールド設定コンポーネントです。Add Component メニューには表示されず、ゲームでは読み込まれません。"
 tags: [cck, components, world, legacy]
 source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
-sourceHash: "9e7b6331c854"
+sourceHash: "12a9978743de"
 ---
 
-CVR World Modifiers では、ボイスチャットが届く距離やプレイヤーの移動、権限に関する設定をワールドごとに上書きしていました。古いシーンをデシリアライズするために CCK には今もクラスが残っていますが、Add Component メニューには表示されず、ゲームの実行時に対応するクラスもありません。同等の項目は [CVR World](cvr-world) で設定します。
+CVR World Modifiers は、ワールド内で声が届く範囲や移動、権限の設定を上書きするために使われていたコンポーネントです。古いシーンをデシリアライズできるよう、CCK には今もクラスが含まれています。ただし、Add Component メニューには表示されず、ゲーム側に対応するコンポーネントもありません。同等の項目は [CVR World](cvr-world) で設定します。
 
 <Badge text="許可リスト未登録" variant="caution" />
 
 ## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | `voiceCommsMinDistance` | `float` | `1.5` | 声の距離減衰が始まる距離です。範囲は 1 から 5 です。 |
 | `voiceCommsMaxDistance` | `float` | `10` | 声の距離減衰が終わる距離です。範囲は 3 から 50 です。 |
 | `baseMovementSpeed` | `float` | `2` | 基本の歩行速度です。 |
@@ -22,18 +22,14 @@ CVR World Modifiers では、ボイスチャットが届く距離やプレイヤ
 | `disableFlight` | `bool` | `false` | 飛行を無効にします。 |
 | `disableTeleportRequests` | `bool` | `false` | テレポートリクエストを無効にします。 |
 | `disableProps` | `bool` | `false` | プロップを無効にします。 |
-| `newtonEnabled` | `bool` | `false` | Newton Runtime 見出しの項目です。 |
-| `autoRegisterFlavors` | `bool` | `false` | Newton Runtime 見出しの項目です。 |
-| `useGameObjectRegistry` | `bool` | `false` | Newton Runtime 見出しの項目です。 |
+| `newtonEnabled` | `bool` | `false` | Newton Runtime の見出しに属する項目です。 |
+| `autoRegisterFlavors` | `bool` | `false` | Newton Runtime の見出しに属する項目です。 |
+| `useGameObjectRegistry` | `bool` | `false` | Newton Runtime の見出しに属する項目です。 |
 
 ## 動作 [#behaviour]
 
-クラスは `[AddComponentMenu("")]` で登録されているため、現在の CCK ではメニューから追加できません。ゲームのファイルには `CVRWorldModifiers` が含まれず、コンテンツフィルターにも対応するルールがないため、ゲーム内にはどの設定値も反映されません。
+現行の CCK ではメニューから追加できません。現行のゲームビルドにはこのコンポーネントも対応する許可リストのルールもないため、どの値もゲーム内には反映されません。移動、飛行、プロップに関する項目は、現在は [CVR World](cvr-world) の詳細設定にあります。
 
 ## 関連ページ [#related]
 
-ワールドの設定や移動に関わるコンポーネントは、[CVR World](cvr-world)、[Gravity Zone](gravity-zone)、[Fluid Volume](fluid-volume) で確認できます。
-
-## 実装の参照先 [#source]
-
-`Assembly-CSharp.dll` に `ABI.CCK.Components.CVRWorldModifiers` があります。
+関連するコンポーネントは [CVR World](cvr-world)、[Gravity Zone](gravity-zone)、[Fluid Volume](fluid-volume) です。

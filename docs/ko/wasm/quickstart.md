@@ -1,23 +1,21 @@
 ---
 title: 빠른 시작
-description: '첫 CVR WASM 스크립트를 작성해 빌드하고, 실행 결과로 로그에 남는 "Hello, world!"를 확인합니다.'
+description: '첫 ChilloutVR WASM 스크립트를 작성하고 빌드해 실행한 뒤 게임 로그에서 "Hello, world!" 메시지를 확인합니다.'
 tags: [wasm, quickstart, tutorial]
-sourceHash: "75bf8356393a"
+sourceHash: "b4f1d141b8e6"
 ---
 
-첫 CVR WASM 스크립트를 작성해 게임에서 실행하는 절차입니다. CCK Wasm 패키지를 설치하고 콘텐츠 루트에 `CCKWasmProjectDescriptor`를 추가한 뒤, "Hello, world!"를 로그에 남기는 `WasmBehaviour`를 작성해 빌드하고 업로드합니다. Unity 스크립트를 작성해 본 적이 있다면 5분이 채 걸리지 않습니다.
+빈 스크립트에서 시작해 게임 로그에 메시지 한 줄을 남기는 절차입니다. `WasmBehaviour`를 작성해 월드의 오브젝트에 추가한 뒤 Build & Test로 빌드하고 로그에서 메시지를 확인합니다. Unity 스크립트를 작성해 본 적이 있다면 최초 도구 다운로드 시간을 제외하고 몇 분이면 됩니다.
 
-## 사전 준비 [#what-you-need]
+## 사전 준비
 
-CVR CCK에 맞는 버전의 Unity에서 프로젝트에 `CVR.CCK.Wasm` 패키지를 임포트합니다. 첫 빌드에서는 빌드 파이프라인이 .NET 10 프리뷰 SDK, WASI SDK 25, CCK WASM 모듈 0.0.86을 로컬 애플리케이션 데이터 폴더 아래의 `ChilloutVR/CVRBuildTools/`에 다운로드하므로 인터넷에 연결되어 있어야 합니다.
+ChilloutVR의 public-scripting 베타 브랜치가 필요합니다(public-nightly도 사용할 수 있습니다). 기본 브랜치에서는 로드하는 모든 월드, 프롭, 아바타에서 WASM 스크립트를 제거하므로 스크립트가 실행되지 않습니다. Windows 또는 Linux에서 Unity 2021.3.19f1부터 2022.3.61f1까지의 에디터를 사용하고, 프로젝트에 ChilloutVR CCK와 WASM 스크립팅 패키지를 설치한 뒤 빌드 대상을 Windows로 설정합니다. 이 범위를 벗어나는 에디터 버전에서는 CCK가 "Unity version '...' is not supported." 메시지를 표시하고 빌드를 거부합니다. Linux에서는 [Linux](/linux) 문서에 따라 Windows Build Support를 추가합니다. WASM CCK는 아직 비공개 테스트 중이며 릴리스마다 API도 바뀝니다.
 
-## WASM 스크립팅 지원 현황 [#status]
+첫 빌드에서는 컴파일러 도구를 다운로드하므로 인터넷 연결이 필요하고 몇 분 정도 걸립니다. 이후 빌드는 몇 초면 끝납니다.
 
-안정 릴리스를 따르는 public-scripting 브랜치와 public-nightly 브랜치에서는 이미 게임에서 WASM 스크립트를 실행할 수 있지만, 스크립트를 빌드하는 데 필요한 WASM CCK는 아직 초대받은 사용자만 참여할 수 있는 비공개 테스트 단계에 있습니다. 장기적으로는 WASM 스크립팅이 CVR의 Lua 스크립팅을 대체할 예정입니다.
+## 1단계. 스크립트 생성
 
-## 1단계. 스크립트 생성 [#step-1-create-the-script]
-
-Unity에서 `Assets > Create > CVR Wasm Behavior (C#)`를 선택한 뒤 파일 이름을 `HelloWorld.cs`로 지정하면 다음 코드가 생성됩니다.
+Project 창에서 Create > CVR Wasm Behavior (C#)를 선택하고 파일 이름을 `HelloWorld`로 지정합니다. 파일을 열고 `Start`에 로그를 남기는 코드를 추가합니다.
 
 ```csharp
 using UnityEngine;
@@ -25,76 +23,51 @@ using WasmScripting;
 
 public partial class HelloWorld : WasmBehaviour
 {
-    void Start()  { }
-    void Update() { }
-}
-```
-
-이 템플릿에서는 다음 세 부분이 중요합니다.
-
-| 코드 | 역할 |
-| --- | --- |
-| `using WasmScripting;` | `WasmBehaviour`와 직렬화 특성을 정의한 네임스페이스를 가져옵니다. |
-| `: WasmBehaviour` | WASM 스크립트는 모두 이 클래스를 상속해야 하므로 `MonoBehaviour`를 직접 상속할 수 없습니다. |
-| `partial` | 빌드할 때 직렬화 코드 생성기가 같은 클래스의 나머지 코드를 별도로 생성하므로 이 키워드가 필요합니다. |
-
-## 2단계. 인사말 로그 출력 [#step-2-say-hello]
-
-`Start()`에 인사말을 로그에 남기는 호출을 추가합니다.
-
-```csharp
-using UnityEngine;
-using WasmScripting;
-
-public partial class HelloWorld : WasmBehaviour
-{
+    // Start is called before the first frame update
     void Start()
     {
-        Debug.Log("Hello, world!");
+        Debug.Log("[HelloWorld] Hello, world!");
     }
 
-    void Update() { }
+    // Update is called once per frame
+    void Update()
+    {
+        
+    }
 }
 ```
 
-`Debug.Log(string)`은 CVR의 로그 시스템에 연결되어 있어 Play Mode에서는 Unity Console에, 게임에서는 CVR 로그에 문자열을 남깁니다.
+템플릿에서 중요한 부분은 세 가지입니다. `using WasmScripting;`으로 `WasmBehaviour`와 관련 특성을 사용할 수 있습니다. `: WasmBehaviour`는 WASM 스크립트에서 사용할 수 없는 `MonoBehaviour`를 대신합니다. 빌드 과정에서 클래스의 나머지 부분을 생성하므로 `partial`이 필요합니다. 로그에는 어느 스크립트에서 메시지를 남겼는지 표시되지 않으므로 메시지 앞에 `[HelloWorld]` 태그를 붙이면 찾기 쉽습니다.
 
-## 3단계. 게임 오브젝트에 스크립트 연결 [#step-3-attach-to-a-gameobject]
+## 2단계. 콘텐츠에 스크립트 추가
 
-1. `GameObject > 3D Object > Cube`를 선택해 씬에 기본 도형을 배치합니다.
-2. 씬에 추가한 Cube를 선택합니다.
-3. Inspector에서 Add Component를 클릭한 뒤 `HelloWorld`를 검색해 추가합니다.
+첫 테스트에는 월드를 사용합니다. 현재 게임 빌드에서는 Build & Test로 프롭을 소환할 수 없으며(ChilloutVR에 "Loading local test prop"이 표시되지만 아무것도 나타나지 않습니다), 아바타 스크립트에서는 거의 모든 호출에 예외가 발생합니다([아바타 스크립트](permissions.md#avatar-scripts) 참고). 프롭 스크립트를 테스트하려면 프롭을 업로드한 뒤 소환합니다.
 
-## 4단계. 콘텐츠 디스크립터 연결 [#step-4-wire-a-content-descriptor]
+1. 월드 씬에서 오브젝트를 선택합니다. 빈 오브젝트도 사용할 수 있습니다.
+2. Inspector에서 Add Component를 선택하고 `HelloWorld`를 검색해 추가합니다.
 
-아바타, 프롭, 월드 모두 콘텐츠의 루트 게임 오브젝트에 `CCKWasmProjectDescriptor`가 필요합니다. 현재 클라이언트에서 아바타 스크립트가 접근 검사를 거치는 API를 호출하면 예외가 발생하며, 거의 모든 Unity 호출이 여기에 해당하므로 첫 테스트에는 프롭이나 월드를 사용합니다. 이 제약은 [권한과 접근 제어](permissions.md#layer-2-the-script-context)에 나와 있습니다. `Debug.Log`는 접근 검사를 거치지 않아 이 예제는 아바타에서도 실행되지만, 다른 기능을 추가하면 동작하지 않을 가능성이 큽니다.
+별도의 설정은 필요하지 않습니다. 빌드할 때 CCK가 스크립트를 찾습니다.
 
-1. 콘텐츠 루트의 게임 오브젝트를 선택합니다.
-2. Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor를 선택합니다.
-3. 빌드 프로세서가 `WasmBehaviour` 컴포넌트를 자동으로 찾으므로 모든 설정을 기본값으로 둡니다.
+## 3단계. 빌드 및 테스트
 
-`HelloWorld`를 추가한 게임 오브젝트가 아직 콘텐츠 루트 아래에 없으면 콘텐츠 루트의 자식으로 옮깁니다.
+1. CCK 제어판을 열고 월드를 선택합니다.
+2. 빌드 모드를 Local Test로 변경하고 Build & Test를 누릅니다.
+3. 첫 빌드에서는 진행 표시줄에 "Installing .NET SDK", "Installing WASI SDK", "Installing CCK Wasm Module"이 표시되는 동안 기다립니다. 이어 "Compiling Wasm" 단계가 진행되고 ChilloutVR이 콘텐츠를 불러옵니다.
 
-## 5단계. 콘텐츠 빌드 [#step-5-build]
+빌드에 실패하면 Unity Console의 빨간색 메시지에서 원인을 확인할 수 있습니다. 메시지를 읽는 방법은 [빌드](build-pipeline.md#where-build-errors-appear)에 나와 있습니다.
 
-CCK의 일반 빌드 절차를 따릅니다. 프롭은 `CVRSpawnable`을 선택한 뒤 Upload를 클릭하고, 아바타나 월드는 각각에 해당하는 업로드 버튼을 클릭합니다. 첫 빌드에서는 Unity Console에 `Installing .NET SDK`와 `Installing WASI SDK` 진행률 표시줄이 나타나며, 이때만 진행하는 초기 설정에 몇 분이 걸립니다. 이후에는 캐시를 재사용하므로 빌드가 몇 초 안에 끝납니다.
+## 4단계. 로그 메시지 확인
 
-빌드가 끝나면 모듈이 `Assets/WasmModule.wasm`에 저장되며, 콘텐츠 루트에는 이 파일을 참조하는 `WasmVMAnchor`가 추가됩니다.
-
-## 6단계. 실행 로그 확인 [#step-6-see-the-log]
-
-빌드한 콘텐츠가 있는 인스턴스에 접속하면 CVR이 WASM 모듈을 로드한 뒤 `Start` 이벤트를 전달합니다. 정상적으로 실행되면 클라이언트 로그에 다음 메시지가 표시되며, Play Mode에서 테스트한 경우에는 Unity Console에서 확인할 수 있습니다.
+별도로 인스턴스에 입장할 필요는 없습니다. ChilloutVR은 현재 인스턴스에서 나와 "Loading local test world"를 표시하고 혼자 있는 로컬 테스트 인스턴스에 월드를 로드합니다. 월드 로드가 끝나면 스크립트에서 바로 `Start`가 실행됩니다. 게임 로그를 열고 `[HelloWorld]`를 검색합니다.
 
 ```text
-Hello, world!
+[HelloWorld] Hello, world!
 ```
 
-## 후속 학습 자료 [#what-to-read-next]
+Windows의 로그 파일은 `Player.log`이며 `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR\` 폴더에 있습니다. Proton에서는 게임의 Proton 프리픽스 내 동일한 위치인 `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/` 폴더에 있습니다. 게임 내 Settings > Support > Open Logs Folder를 선택하면 로그 폴더가 열립니다. 게임을 실행할 때마다 새 로그가 생기므로 다시 실행하기 전에 확인합니다. 자세한 로그 확인 방법은 [컴파일러 오류와 디버깅](errors-and-debugging.md)에 나와 있습니다.
 
-[WASM 스크립트 작성](authoring.md)에는 스크립트 작성부터 빌드까지의 전체 절차와 직렬화 특성, 디스크립터 필드가 나와 있습니다. [이벤트](events.md)에는 `Update`, `OnPlayerJoined`, 트리거 등 스크립트에서 처리할 수 있는 이벤트가 정리되어 있으며, [권한과 접근 제어](permissions.md)에서는 일부 호출에서 예외가 발생하는 이유와 샌드박스 제약에 맞춰 코드를 구성하는 방법을 설명합니다.
+## 다음에 읽을 문서
 
-[예제](/wasm/examples/)를 순서대로 따라가며 레이싱 시스템을 완성할 수 있고, [성능](performance.md)에서는 스크립트 규모가 커져도 실행 속도를 유지하는 방법을 다룹니다.
+[WASM 스크립트 작성](authoring.md)에서는 스크립트 클래스의 작성 규칙과 스크립트 간 연동 방법을 설명합니다. [이벤트](events.md)에서는 `Update`, `OnPlayerJoined`, 트리거 등 스크립트에서 처리할 수 있는 모든 이벤트를 확인할 수 있으며, [스크립트의 접근 범위](permissions.md)에서는 일부 호출에 예외가 발생하는 이유를 설명합니다. [스크립트 생명 주기](runtime-lifecycle.md)에서는 어떤 코드가 언제 어느 클라이언트에서 실행되는지 다룹니다.
 
-## 첫 빌드 및 실행 문제 해결 [#if-something-went-wrong]
-
-[문제 해결](troubleshooting.md)에서는 첫 빌드에서 다운로드가 멈추는 현상, 임포트된 것으로 보이는 타입에 대한 `error CS0103`, `WasmAccessDeniedException`, 컴파일한 스크립트가 로그를 남기지 않고 아무 동작도 하지 않는 현상 등 처음에 겪기 쉬운 문제를 다룹니다.
+[예제](/wasm/examples/)는 이 단계에서 시작해 완전한 레이싱 시스템까지 단계별로 구현합니다. [문제 해결](troubleshooting.md)에서는 첫 빌드가 멈춘 것처럼 보이거나, Unity에서는 컴파일되는 타입이 WASM 빌드에서는 컴파일되지 않거나, 컴파일된 스크립트가 아무 동작도 하지 않는 등 처음에 흔히 겪는 문제를 다룹니다.

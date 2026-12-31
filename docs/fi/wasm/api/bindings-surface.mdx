@@ -1,41 +1,39 @@
 ---
 title: "Rajapinnan sidonnat"
-description: "Pelin nykyisen buildin kaikki sidotut Unityn, TMPro:n ja CVR:n tyypit ja jäsenet, niiden saatavuus maailmoissa, propeissa ja avatareissa sekä käyttöoikeustarkistukset ja sallittujen komponenttien luettelot."
+description: "Pelin nykyisen buildin kaikki WASM-skriptien käytettävissä olevat Unityn, TMPro:n ja ChilloutVR:n tyypit ja jäsenet, niiden saatavuus maailmoissa, propeissa ja avatareissa, jäsenten hyväksymät objektit sekä sallittujen komponenttien luettelo."
 tags: [wasm, bindings, reference, explorer]
-sourceHash: "3b7260d6ff56"
+sourceHash: "2a3aee7e5422"
 ---
 
-Pelin nykyisessä buildissa WASM-skripteille on sidottu 333 tyyppiä, joissa on yhteensä 4 276 jäsentä. Sivun hakunäkymässä voi etsiä niitä kaikkia tai selvittää liitetystä skriptistä, mitä sidottuja rajapintoja se käyttää. Kunkin tyypin ja jäsenen tiedoissa näkyy, missä sisältötyypeissä se toimii (maailmat, propit ja avatarit), mikä käyttöoikeustarkistus tehdään ja säilyttääkö peli komponentin, kun sisältö ladataan. Skriptit voivat käyttää vain tällä sivulla lueteltuja tyyppejä ja jäseniä.
+Pelin nykyisessä buildissa WASM-skriptit voivat käyttää 333 tyyppiä, joissa on yhteensä 4 270 jäsentä. Etsi jäseniä hakunäkymästä tai liitä siihen skripti, niin näkymä näyttää skriptin käyttämät jäsenet. Kunkin jäsenen tiedoista selviää, toimiiko se maailmojen, propien ja avatarien skripteissä, mitä objekteja se hyväksyy ja säilyttääkö peli komponentin, kun sisältö ladataan. Skriptit voivat kutsua vain luettelossa olevia tyyppejä ja jäseniä.
 
-Tiedot perustuvat pelin nykyiseen buildiin, jossa käytetään Unityn versiota 6000.3.26f1, sekä CCK-versioon 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86). Tarkistus tehtiin 8.12.2026 päivätyllä public-scripting-haaran buildilla (koontitunnus 27217775), joka on skriptausta tukeva vakaa julkaisu 2026.4.0. Käytä sisällön koontiin edelleen jotakin CCK:n tukemista Unity-versioista 2021.3.19f1:stä 2022.3.61f1:een. Linkit ohjaavat Unity 6000.3:n skriptausviitteeseen ja uGUI-, TextMeshPro- sekä AI Navigation -pakettien rajapintaviitteisiin. CVR-tyyppien linkit ohjaavat sivulle [CVR:n isäntäfunktiot](cvr-bindings.md).
+Tiedot perustuvat pelin nykyiseen buildiin, jossa käytetään Unityn versiota 6000.3.26f1, sekä CCK-versioon 4.0.3-Preview.2-WASM (CCK:n WASM-moduuli 0.0.86). Tiedot on tarkistettu public-scripting-haaran buildilla 2026-12-31 (koontitunnus 27800895). Käytä sisällön koontiin edelleen CCK:n tukemaa Unity-versiota väliltä 2021.3.19f1 ja 2022.3.61f1. Ohjelinkit johtavat Unity 6000.3:n skriptausviitteeseen sekä uGUI-, TextMeshPro- ja AI Navigation -pakettien rajapintaviitteisiin. ChilloutVR:n tyyppien linkit johtavat sivulle [CVR-rajapinta](cvr-bindings.md).
 
-Alla oleva hakunäkymä edellyttää JavaScriptiä. Ilman JavaScriptiä tiedot ovat käytettävissä [tyyppiviitteessä](/wasm/api/types/) omalla sivullaan kullekin tyypille. Esimerkiksi sivulla [Physics](/wasm/api/types/unityengine/physics/) on kaikki metodien `Raycast`, `SphereCast` ja `OverlapSphere` ylikuormitukset. Samat tiedot ovat saatavilla myös JSON-tiedostona osoitteessa `/assets/wasm-api.json`. Pelkästään propeihin keskittyvä [Propien skriptausopas](../prop-scripting.md) kokoaa niiden kannalta olennaiset tiedot lyhyemmin.
+Hakunäkymä edellyttää JavaScriptiä. Ilman JavaScriptiä käytössä ovat [tyyppiviitteen](/wasm/api/types/) tyyppikohtaiset sivut (esimerkiksi [Physics](/wasm/api/types/unityengine/physics/), jossa ovat kaikki metodien `Raycast`, `SphereCast` ja `OverlapSphere` ylikuormitukset) tai JSON-tiedosto osoitteessa `/assets/wasm-api.json`. Pelkästään propeja käsittelevä [propien skriptausopas](../prop-scripting.md) kokoaa olennaiset tiedot lyhyemmin.
 
-## Saatavuusmerkintöjen tulkinta [#how-to-read-the-badges]
-
-Maailmaskriptit käyttävät maailman linkittäjää, kun taas propien ja avatarien skriptit käyttävät propin linkittäjää. Jos sidonta puuttuu propin linkittäjästä, jäsen toimii vain maailmoissa. Pelin nykyinen build ei anna avatarien skripteille omistajakontekstia, joten avatarin skriptissä jokainen käyttöoikeustarkistuksen tekevä jäsen aiheuttaa poikkeuksen.
+## Saatavuusmerkintöjen tulkinta
 
 | Merkintä | Merkitys |
 | --- | --- |
-| Toimii | Sidottu tälle sisältötyypille. Kutsu toimii, jos kohde läpäisee jäsenen kohdalla näkyvän käyttöoikeustarkistuksen. |
-| Rajoitettu | Käyttö on osittaista. Jotkin ylikuormitukset toimivat vain maailmoissa (esimerkiksi `new Texture2D(...)` on esineessä poissa käytöstä), vain luku tai vain kirjoitus toimii tai komponentti säilyy ainoastaan omassa avatarissasi. |
-| Ei tee mitään | Käytettävissä vain maailmoissa. Esineessä tai avatarissa kutsu kääntyy ja latautuu, mutta peli käyttää tynkää. Se palauttaa nollan, epätoden, tyhjän arvon tai objektin, jonka kahva on `0`. Objekti läpäisee null-tarkistuksen, vaikka kahva ei viittaa oikeaan kohteeseen. Virhettä ei ilmoiteta. |
-| Aiheuttaa poikkeuksen | Kutsu aiheuttaa poikkeuksen. Avatareissa näin käy kaikille jäsenille, jotka tekevät käyttöoikeustarkistuksen. Muutamat jäsenet aiheuttavat poikkeuksen kaikkialla, missä ne on sidottu (`World.Name`, `Player.SetOriginPosition`). Myös `UnityEngine.PhysicsMaterial` on merkitty näin, koska CCK:n moduulissa ei ole sille luokkaa. Siihen viittaava koodi ei käänny. Käytä toimivaa tyyppiä `UnityEngine.PhysicMaterial`. |
-| Poistetaan | Komponenttia ei ole tämän sisältötyypin sallittujen luettelossa, joten peli poistaa sen ladatusta sisällöstä. `GetComponent` ei löydä sitä. |
-| Puuttuu sallittujen luettelosta | Komponenttityypille ei ole yhtään sallivaa sääntöä. Peli karsii sen kaikista sisältötyypeistä. |
-| Kantaluokka | Komponenttien abstrakti kantaluokka. Kun annat sen `GetComponent`-metodille, haku löytää minkä tahansa sallitun aliluokan. |
+| Works (Toimii) | Jäsen toimii tässä sisältötyypissä, kun sille annettu objekti kuuluu sen hyväksymiin kohteisiin. |
+| Limited (Rajoitettu) | Käyttö on osittaista. Jotkin ylikuormitukset toimivat vain maailmoissa (esimerkiksi `new Texture2D(...)` ei ole kokonaisuudessaan käytettävissä propeissa), vain luku tai vain kirjoitus toimii tai komponentti säilyy ainoastaan paikallisen pelaajan avatarissa. |
+| Does nothing (Ei tee mitään) | Käytettävissä vain maailmoissa. Propissa tai avatarissa kutsu kääntyy ja suoritetaan virheittä, mutta sillä ei ole vaikutusta. Kutsu palauttaa nollan, epätoden, tyhjän arvon, `null`-arvon tai objektin, joka ei vastaa todellista kohdetta. |
+| Throws (Aiheuttaa poikkeuksen) | Kutsu aiheuttaa poikkeuksen. Avatareissa näin käy jokaiselle käyttöoikeustarkistuksen tekevälle jäsenelle, koska pelin nykyinen build ei määritä avatarien skripteille omistajaa. Muutamat jäsenet aiheuttavat poikkeuksen kaikkialla, missä ne ovat käytettävissä (`World.Name`, `Player.SetOriginPosition`). Myös `UnityEngine.PhysicsMaterial` on merkitty näin, koska buildissa ei ole sille luokkaa, eikä siihen viittaava koodi siksi käänny. Käytä toimivaa tyyppiä `UnityEngine.PhysicMaterial`. |
+| Stripped (Poistetaan) | Komponentti puuttuu tämän sisältötyypin sallittujen komponenttien luettelosta, joten peli poistaa sen ladatusta sisällöstä eikä `GetComponent` löydä sitä. |
+| Not whitelisted (Puuttuu sallittujen luettelosta) | Komponenttityyppiä ei ole lainkaan sallittujen komponenttien luettelossa. Peli poistaa sen kaikista sisältötyypeistä. |
+| Base class (Kantaluokka) | Komponenttien abstrakti kantaluokka. Kun haku tehdään tällä tyypillä, `GetComponent` löytää minkä tahansa sallitun aliluokan. |
 
-Käyttöoikeustarkistus esitetään muodossa `Owner|Scope`. Ensimmäinen osa ilmaisee, mitkä skriptin kopiot saavat kutsua jäsentä. `Any` antaa kutsuoikeuden kaikille maailmaskripteille ja propin skriptin kaikille kopioille, kun taas `Self` rajaa propin kutsuoikeuden sen maailmaan tuoneen pelaajan kopioon. Maailmaskriptit saavat kutsua jäsentä kummassakin tapauksessa. Kumpikaan arvo ei kata avatarin skriptejä. Käyttöalue puolestaan ilmaisee, mitkä kutsun kohteet läpäisevät tarkistuksen. Kun käyttöalue on `Self`, kutsu voi kohdistua vain skriptin oman sisällön objekteihin, ja muut kohteet aiheuttavat poikkeuksen. `Self+ExternalContent` kattaa myös skenen muun sisällön, ja `Any` sallii minkä tahansa kohteen. Tätä viimeistä käyttöaluetta käytetään yleensä staattisilla jäsenillä ja arvotyypeillä. Avatarissa toimivat vain jäsenet, joille ei tehdä lainkaan käyttöoikeustarkistusta. Saman ominaisuuden lukemiseen ja kirjoittamiseen sovelletaan usein eri tarkistuksia, joten hakunäkymä näyttää molemmat.
+Kunkin jäsenen alla lukee, mitkä skriptit saavat kutsua sitä ja mitä objekteja se hyväksyy. "World scripts and every copy of a prop script" tarkoittaa maailmaskriptejä ja kaikkia propin skriptin kopioita. Tämä koskee useimpia jäseniä. Muutamia jäseniä, kuten `Prop.Destroy`, saa kutsua propin skriptistä vain sen maailmaan tuoneen pelaajan peliasiakkaalla. Jäsen voi hyväksyä vain skriptin oman sisällön objektit, oman ja muun skenen sisällön objektit (ei koskaan prefab-resurssia) tai minkä tahansa objektin, kuten yleensä staattisten jäsenten ja arvotyyppien tapauksessa. Avatareissa toimivat vain jäsenet, jotka eivät tee lainkaan käyttöoikeustarkistusta. Saman ominaisuuden luku ja kirjoitus hyväksyvät usein eri objektit, joten näkymässä esitetään molemmat. [Rajapintaviite](index.md#your-own-content) selittää, mitä skriptin omalla sisällöllä tarkoitetaan.
 
-Pelin sallittujen komponenttien luettelo määrittää, missä sisältötyypeissä (avatar, prop tai maailma) peli säilyttää komponentin. Jos komponentti säilyy ainoastaan paikallisen pelaajan omassa avatarissa, se käy ilmi saatavuusmerkinnästä.
+Sallittujen komponenttien luettelosta käy ilmi, missä sisältötyypeissä (avatar, prop, maailma) peli säilyttää komponentin. Saatavuusmerkintä kertoo myös, jos komponentti säilyy vain paikallisen pelaajan omassa avatarissa.
 
 <BindingsExplorer />
 
-## Tyyppien ja jäsenten määrät moduuleittain [#counts-by-module]
+## Tyyppien ja jäsenten määrät moduuleittain
 
 | Moduuli | Tyypit | Jäsenet | Vain maailmoissa käytettävät jäsenet |
 | --- | --- | --- | --- |
-| `UnityEngine` | 220 | 2 913 | 131 |
+| `UnityEngine` | 219 | 2 906 | 130 |
 | `UnityEngine.UI` | 36 | 357 | 0 |
 | `TMPro` | 28 | 392 | 0 |
 | `UnityEngine.AI` | 14 | 142 | 9 |
@@ -44,33 +42,36 @@ Pelin sallittujen komponenttien luettelo määrittää, missä sisältötyypeiss
 | `Unity.AI.Navigation` | 4 | 40 | 4 |
 | `UnityEngine.EventSystems` | 2 | 6 | 0 |
 | `UnityEngine.Playables` | 1 | 12 | 0 |
-| CVR | 12 | 222 | 14 |
+| CVR | 13 | 223 | 15 |
 
-Sidotun jäsenen käyttämää luettelotyyppiä voi käyttää, vaikka tyyppiä ei luetella tässä, sillä luettelotyypin arvot välitetään rajapinnan yli kokonaislukuina. Myös sellaisenaan kopioitavat arvotyypit (`Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect`, `Bounds` ja vastaavat) jäävät luettelon ulkopuolelle, koska skripti kopioi ne lineaarisen muistin kautta ja WASM-moduulin ajoympäristö toteuttaa niillä tehtävät laskutoimitukset.
+Kukin jäsen lasketaan kerran ylikuormitusten määrästä riippumatta. Jäsen lasketaan vain maailmoissa käytettäväksi, jos kaikki sen ylikuormitukset sekä luku- ja kirjoitusmetodit toimivat vain maailmoissa. Jäsen lasketaan eri sisältötyypeille yhteiseksi, jos vain osa sen toiminnoista on rajattu maailmoihin. Esimerkiksi `RenderSettings.fogColor` on luettavissa propeissa, mutta kirjoittaminen onnistuu vain maailmoissa. [Tyyppiviitteessä](/wasm/api/types/) on lisäksi kaksi sivua tyypeille `CVR.CVRClone` ja `UnityEngine.PhysicsMaterial`, joita skriptit eivät voi käyttää.
 
-Sisäkkäisen tyypin nimi erotetaan ulomman tyypin nimestä pisteellä kuten C#:ssa (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). Kullekin sidotulle tyypille luodaan sidontaluokka `WasmScripting.Bindings.<Namespace>.<Type>Links` kokoonpanoon `Assembly-CSharp.dll`, jonka sidontaluokkien nimissä sisäkkäisen tyypin erottaa alaviiva (`ParticleSystem_MainModule`).
+Luettelotyyppejä ei ole luettelossa, sillä niiden arvot välitetään tavallisina lukuina. Kaikki sidottujen jäsenten käyttämät luettelotyypit ovat siis käytettävissä. Luettelosta puuttuvat myös arvotyypit, kuten `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect` ja `Bounds`. Niiden arvot kopioidaan skriptiin, jossa myös niillä tehtävät laskutoimitukset suoritetaan, joten ne toimivat kaikissa sisältötyypeissä.
 
-## Vain maailmoissa käytettävät tyypit [#world-only-types]
+Sisäkkäisen tyypin nimi erotetaan ulomman tyypin nimestä pisteellä kuten C#:ssa (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). Pelin virheilmoituksissa erottimena on alaviiva, kuten nimessä `ParticleSystem_MainModule_get_duration_1`.
 
-Näiden tyyppien jäsenet on sidottu ainoastaan maailman linkittäjään, joten niiden kutsuilla ei ole vaikutusta propeissa eikä avatareissa.
+## Vain maailmoissa käytettävät tyypit
+
+Näiden tyyppien kaikki jäsenet toimivat ainoastaan maailmaskripteissä. Propeissa ja avatareissa niiden kutsuilla ei ole vaikutusta.
 
 | Tyyppi | Tehtävä |
 | --- | --- |
-| `UnityEngine.Input` | Lukee näppäimistön ja hiiren syötettä. Arvot tyhjennetään, kun CVR estää syötteen. |
+| `UnityEngine.Input` | Lukee näppäimistön ja hiiren syötettä. Pelin nykyinen build ei tyhjennä syötearvoja pelaajan käyttäessä valikkoa. |
 | `UnityEngine.ComputeBuffer` | GPU-puskurit. |
 | `UnityEngine.ComputeShader` | Käynnistää laskennan GPU:lla. |
 | `UnityEngine.GraphicsBuffer` | GPU-puskurit, mukaan lukien `SetData` ja `GetData`. |
 | `UnityEngine.AvatarBuilder` | `BuildHumanAvatar` ja `BuildGenericAvatar` luovat `Avatar`-resursseja ajon aikana. |
-| `CVR.World` | Nykyisen maailman nimi ja sisältötunniste. Pelin nykyisessä koontiversiossa jokainen jäsen aiheuttaa maailmoissa poikkeuksen `NotImplementedException`. |
-| `CVR.WorldSettings` | Instanssin esineiden ja pelaajien näkyvyys. |
-| `CVR.FileStorage` | Maailmojen käyttäjäkohtainen tiedostotallennustila. Katso [Tiedostotallennustila](../file-storage.md). |
+| `CVR.World` | Nykyisen maailman nimi ja sisältötunniste. Pelin nykyisessä buildissa yhtäkään jäsenistä ei ole toteutettu. Maailmoissa jokainen kutsu aiheuttaa poikkeuksen `WasmRemoteException`. |
+| `CVR.WorldSettings` | Propien ja pelaajien näkyvyys paikalliselle pelaajalle. |
+| `WasmScripting.WorldPermissions` | Käyttöoikeuksien pyytäminen pelaajalta käyttäjätunnisteita ja tiedostotallennusta varten. |
+| `WasmScripting.FileStorage` | Maailman tiedostot pelaajan tietokoneella. Katso [Tiedostotallennustila](../file-storage.md). |
 
-Myös `WasmScripting.WorldPermissions` on käytettävissä vain maailmoissa. Monilla eri sisältötyypeille yhteisillä tyypeillä on silti yksittäisiä jäseniä, jotka toimivat vain maailmoissa. Niitä käytetään objektien luomiseen (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` ja kaikki `new Texture2D`-ylikuormitukset kahdeksan argumentin versiota lukuun ottamatta), globaalien asetusten muuttamiseen (esimerkiksi `Physics.gravity` ja `RenderSettings`-tyypin kirjoitusmetodit), suoraan renderöintiin (`Camera.Render`, komentopuskurin metodit ja `RenderParams`-konstruktorit) sekä NavMeshin laskentaan. Arvojen luomiseen käytettävät konstruktorit, kuten `new MaterialPropertyBlock()`, `new Keyframe(...)` ja `new Gradient()`, on sidottu myös propeille, samoin `new PhysicMaterial()`. Myös `Graphics` ja `RenderParams` toimivat vain maailmoissa, lukuun ottamatta `Graphics.DrawMeshInstanced`-metodin 12 argumentin ylikuormitusta ja jäsentä `RenderParams.lightProbeProxyVolume`. Pelin Unity 2022 -yhteensopivuustuonnit sitovat ne myös propeille (katso [Yhteensopivuustuonnit](unity-surface.md#compatibility-imports)). Valitse hakunäkymässä suodatin ”World-only members only”, jolloin luetteloon jäävät kaikki vain maailmoissa toimivat jäsenet.
+Monilla yhteisillä tyypeillä on myös vain maailmoissa käytettäviä jäseniä. Näitä ovat objektien konstruktorit (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` ja kaikki `new Texture2D`-ylikuormitukset kahdeksan argumentin versiota lukuun ottamatta), jaettu tila kuten `Physics.gravity` ja `RenderSettings`-tyypin kirjoitusmetodit, ominaisuuksien `AudioSource.priority` ja `spatialize` kirjoitusmetodit, suora renderöinti (`Camera.Render`, komentopuskurien metodit ja `RenderParams`-konstruktorit) sekä NavMeshin laskenta. Arvojen luomiseen käytettävät konstruktorit, kuten `new MaterialPropertyBlock()`, `new Keyframe(...)` ja `new Gradient()`, toimivat myös propeissa, samoin `new PhysicMaterial()`. Myös `Graphics` ja `RenderParams` toimivat vain maailmoissa lukuun ottamatta `Graphics.DrawMeshInstanced`-metodin 12 argumentin ylikuormitusta ja jäsentä `RenderParams.lightProbeProxyVolume`, joita voi käyttää myös propeissa (katso [Unity 2022:n nimet](unity-surface.md#unity-2022-names)). Valitse hakunäkymässä suodatin "World-only members only", niin luetteloon jäävät vain maailmoissa käytettävät jäsenet.
 
-## CVR-tyypit [#cvr-types]
+## ChilloutVR:n tyypit
 
-CVR:n kohdalla luetellaan tuontimoduulin `CVR` isäntäfunktiot. Skriptit kutsuvat niitä CCK:n tynkäluokkien kautta. Näitä luokkia ovat muun muassa `CVR.Player`, `CVR.LocalPlayer`, `CVR.Avatar`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, `WasmScripting.Networking` ja `WasmScripting.FileStorage` kokoonpanossa `Assembly-CSharp.dll`. Osa CCK:n apumetodeista on toteutettu näiden kutsujen avulla, joten niitä ei luetella tässä. Koko CVR-rajapinta kuvataan sivulla [CVR:n isäntäfunktiot](cvr-bindings.md).
+CVR-rivit kattavat ChilloutVR:n rajapinnan tyypit `CVR.Player`, `CVR.LocalPlayer` ja sen `CharacterController`, `CVR.Avatar`, `CVR.AvatarPoint`, `CVR.Prop`, `CVR.Portal`, `CVR.World` ja `CVR.WorldSettings`. Hakunäkymässä CVR:n kohdalla on myös `FileStorage`, `WorldPermissions`, `WasmUtils` (C#:n nimiavaruudessa `WasmScripting`) sekä `Networking` (Unityssa `WasmScripting`, buildissa `CVR`). Tyypin `WasmUtils` kohdalla luetellaan lisäksi `IsDestroyed`, `AddWasmBehaviour` ja `CrashVM`. Metodia `IsDestroyed` kutsutaan muodossa `obj.IsDestroyed()` ja metodia `CrashVM` muodossa `CVR.CVRUtils.CrashVM()`. Jälkimmäinen pysäyttää maailman kaikki skriptit tai kyseisen propin tai avatarin kopion kaikki skriptit tällä peliasiakkaalla, kunnes sisältö ladataan uudelleen. `AddWasmBehaviour` on metodi, jota `GameObject.AddComponent<T>()` käyttää, kun `T` on oma käyttäytymiskomponentin tyyppi. Kutsu aiheuttaa pelin nykyisessä buildissa poikkeuksen kaikissa sisältötyypeissä myös siellä, missä merkintä on Works (se toimii vain CCK:n testitilassa Unityssa). Liitä skripti objektiin Unityssa ja ota se käyttöön ominaisuudella `enabled`, kuten sivulla [Puuttuvat rajapinnat](not-exposed.md#in-the-module-but-not-callable) kuvataan. Apuluokkia, jotka eivät kutsu peliä lainkaan, kuten `CVRInput`, `BufferWriter` ja `BufferReader`, ei luetella tässä. Koko rajapinta on kuvattu sivulla [CVR-rajapinta](cvr-bindings.md).
 
-## Aiheesta lisää [#related]
+## Aiheesta lisää
 
-Sivulla [UnityEngine-rajapinta](unity-surface.md) kuvataan, miten sidontaluokat luodaan, miten niiden saatavuutta rajataan ja miten käyttöoikeudet tarkistetaan. Sivulla [Puuttuvat rajapinnat](not-exposed.md) esitellään rajapinnat, joita skriptit eivät voi käyttää, sekä niiden vastineet. [Skriptien tarkistin](../validator.mdx) vertaa kokonaisen skriptin kutsuja tämän sivun rajapintaan.
+[UnityEngine-rajapinta](unity-surface.md) käsittelee vain maailmoissa käytettäviä jäseniä, rajoituksia ja Unity 2022:n nimiä. [Puuttuvat rajapinnat](not-exposed.md) esittelee puuttuvat rajapinnat ja niiden vastineet. [Skriptien tarkistin](../validator.mdx) tarkistaa kokonaisen skriptin kutsut tämän sivun rajapintaa vasten.

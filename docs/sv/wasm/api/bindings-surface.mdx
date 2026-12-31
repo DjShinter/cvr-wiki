@@ -1,41 +1,39 @@
 ---
 title: "Bindningsöversikten"
-description: "Alla typer och medlemmar från Unity, TMPro och CVR med bindningar i den aktuella spelbuilden, med uppgifter om stöd i världar, props och avatarer, åtkomstkontroller och vilka komponenter som tillåts."
+description: "Alla typer och medlemmar från Unity, TMPro och ChilloutVR som WASM-skript kan anropa i den aktuella spelbuilden, med stöd för världar, props och avatarer, tillåtna objekt för varje medlem och listan över tillåtna komponenter."
 tags: [wasm, bindings, reference, explorer]
-sourceHash: "3b7260d6ff56"
+sourceHash: "2a3aee7e5422"
 ---
 
-Den aktuella spelbuilden ger WASM-skript tillgång till 333 typer och 4 276 medlemmar. Det går att söka bland bindningarna eller klistra in ett skript och se vilka API:er det använder. För varje typ och medlem visar översikten stödet i världar, props och avatarer, vilken åtkomstkontroll som görs och om spelet behåller komponenten när innehållet läses in. Skript kan bara anropa de typer och medlemmar som listas här.
+I den aktuella spelbuilden kan WASM-skript anropa 333 typer med 4 270 medlemmar. Det går att söka bland dem här eller klistra in ett skript för att se vilka medlemmar det använder. För varje medlem visas om den fungerar i världs-, prop- och avatarskript, vilka objekt den accepterar och om spelet behåller komponenten när innehållet läses in. Skript kan bara anropa de typer och medlemmar som finns i listan.
 
-Underlaget kommer från den aktuella spelbuilden, som körs med Unity 6000.3.26f1, och från CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86). Uppgifterna har kontrollerats mot public-scripting 2026-12-08 (build-ID 27217775), den stabila versionen 2026.4.0 med stöd för skript. Innehållet byggs fortfarande med någon av de Unity-versioner som CCK stöder, från 2021.3.19f1 till 2022.3.61f1. Länkarna går till skriptreferensen för Unity 6000.3 och till paketreferenserna för uGUI, TextMeshPro och AI Navigation. CVR-typerna har länkar till [CVR:s värdfunktioner](cvr-bindings.md).
+Uppgifterna kommer från den aktuella spelbuilden, som körs med Unity 6000.3.26f1, och CCK 4.0.3-Preview.2-WASM (CCK:s WASM-modul 0.0.86). De har kontrollerats mot public-scripting 2026-12-31 (build-ID 27800895). Innehållet byggs fortfarande med Unity 2021.3.19f1 till 2022.3.61f1, det versionsintervall som CCK stöder. Dokumentationslänkarna går till skriptreferensen för Unity 6000.3 och paketreferenserna för uGUI, TextMeshPro och AI Navigation. Länkarna för ChilloutVR-typerna går till [CVR:s API](cvr-bindings.md).
 
-Sökverktyget nedan kräver JavaScript. Utan JavaScript går det att slå upp varje typ på en egen sida i [typreferensen](/wasm/api/types/) eller läsa uppgifterna i JSON-filen på `/assets/wasm-api.json`. På sidan för [Physics](/wasm/api/types/unityengine/physics/) finns till exempel alla överlagringar av `Raycast`, `SphereCast` och `OverlapSphere`. För arbete som bara gäller props ger [Guiden till propskript](../prop-scripting.md) en kortare översikt.
+Sökverktyget kräver JavaScript. Utan JavaScript finns [typreferensen](/wasm/api/types/) med en sida per typ (till exempel [Physics](/wasm/api/types/unityengine/physics/), med samtliga överlagringar av `Raycast`, `SphereCast` och `OverlapSphere`) samt JSON-filen på `/assets/wasm-api.json`. För arbete med enbart props finns en kortare översikt i [guiden till propskript](../prop-scripting.md).
 
-## Etiketternas betydelse [#how-to-read-the-badges]
-
-Världsskript använder världslänkaren, medan både propskript och avatarskript använder proplänkaren. Bindningar som saknas i proplänkaren är därför bara tillgängliga i världar. Eftersom avatarskript saknar ägarkontext i den aktuella spelbuilden kastar alla anrop till medlemmar med åtkomstkontroll ett undantag i avatarskript.
+## Etiketternas betydelse
 
 | Etikett | Betydelse |
 | --- | --- |
-| Works | Det finns en bindning för innehållstypen och anropet fungerar om målet klarar den angivna åtkomstkontrollen. |
-| Limited | Stödet kan vara begränsat på flera sätt. Vissa överlagringar, till exempel av `new Texture2D(...)`, fungerar bara i världar och går därför inte att använda i en prop. I andra fall fungerar bara läsning eller bara skrivning, eller så behåller spelet komponenten enbart på den lokala spelarens avatar. |
-| Does nothing | Anropet har bara effekt i världar. I props och avatarer kan skriptet kompileras och läsas in, men spelet hanterar anropet med en stubb. Stubben returnerar noll, false, ett tomt värde eller ett objekt med handtaget `0` som inte är null trots att det inte motsvarar något verkligt objekt. Inget fel uppstår. |
-| Throws | Anropet kastar ett undantag. I avatarskript gäller det alla medlemmar som gör en åtkomstkontroll. Några medlemmar (`World.Name`, `Player.SetOriginPosition`) kastar undantag i alla innehållstyper där de har en bindning. `UnityEngine.PhysicsMaterial` har samma etikett eftersom klassen saknas i CCK-modulen. Kod som använder typnamnet går därför inte att kompilera. Typen `UnityEngine.PhysicMaterial` fungerar. |
-| Stripped | Spelet tar bort komponenten när innehållet läses in, eftersom den inte är tillåten för innehållstypen. Därför hittar `GetComponent` den inte. |
-| Not whitelisted | Komponenttypen saknar helt en regel som tillåter den och tas därför bort från alla innehållstyper. |
-| Base class | En abstrakt basklass för komponenter. Ett anrop till `GetComponent` med basklassen kan hitta en komponent av vilken tillåten underklass som helst. |
+| Works | Medlemmen fungerar i innehållstypen om objektet som skickas till anropet är ett som medlemmen accepterar. |
+| Limited | Bara delar av funktionen fungerar här. Vissa överlagringar fungerar bara i världar (till exempel `new Texture2D(...)` i en prop), bara läsning eller bara skrivning fungerar, eller så behålls komponenten enbart på den lokala spelarens avatar. |
+| Does nothing | Fungerar bara i världar. I props och avatarer kompileras anropet och körs utan fel, men har ingen effekt. Det returnerar noll, false, ett tomt värde, `null` eller ett objekt som saknar motsvarighet i spelet. |
+| Throws | Anropet kastar ett undantag. I avatarskript gäller det alla medlemmar med åtkomstkontroll eftersom avatarskript saknar ägare i den aktuella spelbuilden. Några medlemmar kastar undantag överallt där de finns (`World.Name`, `Player.SetOriginPosition`). `UnityEngine.PhysicsMaterial` har denna etikett eftersom klassen saknas i builden, vilket gör att kod med typnamnet inte kompileras. Använd `UnityEngine.PhysicMaterial`, som fungerar. |
+| Stripped | Komponenten finns inte på spelets lista över tillåtna komponenter för innehållstypen. Den tas bort när innehållet läses in och hittas därför inte av `GetComponent`. |
+| Not whitelisted | Komponenttypen saknar helt plats på listan över tillåtna komponenter och tas bort från alla innehållstyper. |
+| Base class | En abstrakt basklass för komponenter. Ett anrop till `GetComponent` med den typen hittar komponenter av tillåtna underklasser. |
 
-Åtkomstkontrollen visas som `Owner|Scope`. Den första delen gäller ägarkontexten och anger vilka kopior av skriptet som får anropa medlemmen. `Any` tillåter världsskript och alla kopior av ett propskript, medan `Self` tillåter världsskript och enbart den kopia av propskriptet som körs hos spelaren som spawnade propen. Inget av värdena matchar avatarskript. Den andra delen anger åtkomstomfånget, alltså vilka mål som tillåts. Med `Self` kan anropet riktas mot objekt i skriptets eget innehåll. För andra mål kastar anropet ett undantag. Med `Self+ExternalContent` tillåts också annat innehåll i scenen. `Any` tillåter alla mål och är vanligt för statiska medlemmar och värdetyper. I avatarskript fungerar bara medlemmar som helt saknar åtkomstkontroll. Eftersom samma egenskap ofta har olika kontroller för läsning och skrivning visas båda.
+Under varje medlem anger sökverktyget vilka skript som får anropa den och vilka objekt den accepterar. "World scripts and every copy of a prop script" gäller de flesta medlemmar. Några, exempelvis `Prop.Destroy`, tillåter bara den kopia av propskriptet som körs hos spelaren som spawnade propen. Medlemmen kan acceptera objekt enbart i skriptets eget innehåll, i eget eller annat innehåll i scenen (aldrig en prefabresurs) eller vilket objekt som helst, vilket är vanligt för statiska medlemmar och värdetyper. I avatarskript fungerar bara medlemmar som helt saknar åtkomstkontroll. Läsning och skrivning av samma egenskap accepterar ofta olika objekt, så båda visas. [API-referensen](index.md#your-own-content) förklarar vad som räknas som skriptets eget innehåll.
 
-Spelets lista över tillåtna komponenter anger för varje komponent om den får finnas kvar på avatarer, på props eller i världar. Etiketten visar även om en komponent bara får finnas kvar på den lokala spelarens avatar.
+Listan över tillåtna komponenter anger för vilka innehållstyper (avatar, prop, värld) spelet behåller komponenten. Etiketten anger även om komponenten bara behålls på den lokala spelarens avatar.
 
 <BindingsExplorer />
 
-## Antal per modul [#counts-by-module]
+## Antal per modul
 
 | Modul | Typer | Medlemmar | Medlemmar enbart för världar |
 | --- | --- | --- | --- |
-| `UnityEngine` | 220 | 2 913 | 131 |
+| `UnityEngine` | 219 | 2 906 | 130 |
 | `UnityEngine.UI` | 36 | 357 | 0 |
 | `TMPro` | 28 | 392 | 0 |
 | `UnityEngine.AI` | 14 | 142 | 9 |
@@ -44,33 +42,36 @@ Spelets lista över tillåtna komponenter anger för varje komponent om den får
 | `Unity.AI.Navigation` | 4 | 40 | 4 |
 | `UnityEngine.EventSystems` | 2 | 6 | 0 |
 | `UnityEngine.Playables` | 1 | 12 | 0 |
-| CVR | 12 | 222 | 14 |
+| CVR | 13 | 223 | 15 |
 
-Uppräkningstyper listas inte eftersom de överförs som heltal mellan värden och modulen. Därför fungerar alla uppräkningstyper som används av en medlem med bindning. Referensen utelämnar även värdetyper som kan kopieras direkt utan att minnesrepresentationen ändras (`Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect`, `Bounds` och liknande). Skriptet kopierar värdena via det linjära minnet och modulens körmiljö utför beräkningarna.
+Varje medlem räknas en gång oavsett antal överlagringar och räknas som enbart tillgänglig i världar när samtliga överlagringar samt läs- och skrivmetoder bara fungerar där. En medlem som delvis är begränsad till världar, som `RenderSettings.fogColor` (läsning fungerar i props, skrivning bara i världar), räknas som gemensam. [Typreferensen](/wasm/api/types/) har ytterligare två sidor, för `CVR.CVRClone` och `UnityEngine.PhysicsMaterial`, som skript inte kan använda.
 
-Precis som i C# skiljer en punkt den omslutande typen från den nästlade i typnamnet (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). För varje typ med en bindning finns en genererad bindningsklass med namn enligt mönstret `WasmScripting.Bindings.<Namespace>.<Type>Links` i `Assembly-CSharp.dll`. I bindningsklassens namn ersätts punkten mellan typerna med ett understreck (`ParticleSystem_MainModule`).
+Uppräkningstyper listas inte eftersom de överförs som vanliga tal. Alla uppräkningstyper som används av en medlem med bindning fungerar därför. Värdetyper som `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect` och `Bounds` listas inte heller. De kopieras till skriptet, som själv utför beräkningarna, och fungerar därför i alla innehållstyper.
 
-## Typer med bindningar enbart för världar [#world-only-types]
+Nästlade typer skrivs med punkt precis som i C# (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). I spelets felmeddelanden används understreck, som i `ParticleSystem_MainModule_get_duration_1`.
 
-Varje medlem i de här typerna har en bindning enbart i världslänkaren, så anrop från props och avatarer får ingen effekt.
+## Typer enbart för världar
+
+Samtliga medlemmar i dessa typer fungerar bara i världsskript. I props och avatarer har anropen ingen effekt.
 
 | Typ | Funktion |
 | --- | --- |
-| `UnityEngine.Input` | Läser av tangentbord och mus. Värdena nollställs så länge CVR blockerar inmatningen. |
+| `UnityEngine.Input` | Läser av tangentbord och mus. Den aktuella spelbuilden nollställer inte värdena när spelaren använder en meny. |
 | `UnityEngine.ComputeBuffer` | GPU-buffertar. |
 | `UnityEngine.ComputeShader` | Startar GPU-beräkningar. |
-| `UnityEngine.GraphicsBuffer` | GPU-buffertar med bland annat metoderna `SetData` och `GetData`. |
-| `UnityEngine.AvatarBuilder` | Med `BuildHumanAvatar` och `BuildGenericAvatar` skapas `Avatar`-resurser vid körning. |
-| `CVR.World` | Ger tillgång till den aktuella världens namn och innehålls-ID. Den aktuella spelbuilden kastar `NotImplementedException` vid alla anrop i världar. |
-| `CVR.WorldSettings` | Inställningar för synligheten hos props och spelare i instansen. |
-| `CVR.FileStorage` | Individuell fillagring för användare i världar. Mer information finns under [Fillagring](../file-storage.md). |
+| `UnityEngine.GraphicsBuffer` | GPU-buffertar, inklusive `SetData` och `GetData`. |
+| `UnityEngine.AvatarBuilder` | `BuildHumanAvatar` och `BuildGenericAvatar` skapar resurser av typen `Avatar` vid körning. |
+| `CVR.World` | Den aktuella världens namn och innehålls-ID. Ingen av medlemmarna är implementerad i den aktuella spelbuilden. I världar kastar varje anrop ett undantag och skriptet får en `WasmRemoteException`. |
+| `CVR.WorldSettings` | Synligheten för props och spelare hos den lokala spelaren. |
+| `WasmScripting.WorldPermissions` | Begär spelarens tillstånd till användar-ID:n och fillagring. |
+| `WasmScripting.FileStorage` | Filer för världen på spelarens dator. Se [Fillagring](../file-storage.md). |
 
-Även `WasmScripting.WorldPermissions` fungerar bara i världar. Många typer som kan användas i flera innehållstyper har ändå enskilda medlemmar som bara fungerar i världar. Dit hör objektkonstruktorer (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` och alla överlagringar av `new Texture2D` utom den med åtta argument) och ändringar av globala inställningar, som att skriva till `Physics.gravity` eller använda skrivmetoderna i `RenderSettings`. Samma begränsning gäller direkt rendering (`Camera.Render`, metoderna för kommandobuffertar och konstruktorerna för `RenderParams`) och bakning av NavMesh. För props finns bindningar för konstruktorer som skapar värden, till exempel `new MaterialPropertyBlock()`, `new Keyframe(...)` och `new Gradient()`. Även `new PhysicMaterial()` har bindningar för props. `Graphics` och `RenderParams` fungerar också bara i världar, med undantag för överlagringen av `Graphics.DrawMeshInstanced` med tolv argument och `RenderParams.lightProbeProxyVolume`. De har bindningar även för props genom spelets kompatibilitetsimporter för Unity 2022. Se [kompatibilitetsimporter](unity-surface.md#compatibility-imports). Filtret ”World-only members only” i sökverktyget visar alla medlemmar som bara fungerar i världar.
+Även många gemensamma typer har medlemmar som bara fungerar i världar. Dit hör objektkonstruktorer (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, alla överlagringar av `new Texture2D` utom den med åtta argument), gemensamt tillstånd som `Physics.gravity` och skrivmetoderna i `RenderSettings`, skrivmetoderna för `AudioSource.priority` och `spatialize`, direkt rendering (`Camera.Render`, metoderna för kommandobuffertar, konstruktorerna för `RenderParams`) samt bakning av NavMesh. Konstruktorer som skapar värden, såsom `new MaterialPropertyBlock()`, `new Keyframe(...)` och `new Gradient()`, fungerar i props, liksom `new PhysicMaterial()`. `Graphics` och `RenderParams` fungerar också bara i världar, med undantag för överlagringen av `Graphics.DrawMeshInstanced` med tolv argument och `RenderParams.lightProbeProxyVolume`, som också kan användas i props (se [namn i Unity 2022](unity-surface.md#unity-2022-names)). Filtret "World-only members only" i sökverktyget visar samtliga medlemmar som bara fungerar i världar.
 
-## CVR-typer [#cvr-types]
+## ChilloutVR-typer
 
-Raderna för CVR visar värdfunktionerna i importmodulen `CVR`. Skripten når funktionerna via CCK:s stubbklasser, däribland `CVR.Player`, `CVR.LocalPlayer`, `CVR.Avatar`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, `WasmScripting.Networking` och `WasmScripting.FileStorage` i `Assembly-CSharp.dll`. Vissa av CCK:s hjälpfunktioner bygger på de anropen och ingår därför inte i listan. Hela CVR:s API beskrivs under [CVR:s värdfunktioner](cvr-bindings.md).
+Raderna för CVR omfattar ChilloutVR:s API: `CVR.Player`, `CVR.LocalPlayer` och dess `CharacterController`, `CVR.Avatar`, `CVR.AvatarPoint`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, samt `FileStorage`, `WorldPermissions`, `WasmUtils` (C#-namnrymden `WasmScripting`) och `Networking` (`WasmScripting` i Unity, `CVR` i builden), som också listas under CVR. Under `WasmUtils` listas även `IsDestroyed`, `AddWasmBehaviour` och `CrashVM`. Metoden `IsDestroyed` nås via `obj.IsDestroyed()` och `CrashVM` via `CVR.CVRUtils.CrashVM()`, som stoppar alla skript i den egna världen eller i den aktuella kopian av propen eller avataren på klienten tills innehållet läses in på nytt. `AddWasmBehaviour` används av `GameObject.AddComponent<T>()` när `T` är en egen skriptkomponent. Även där etiketten visar Works kastar anropet ett undantag i varje innehållstyp i den aktuella spelbuilden (det fungerar bara i CCK:s testläge i Unity). Lägg i stället skriptet på objektet i Unity och aktivera det med `enabled`, enligt [API:er som saknas](not-exposed.md#in-the-module-but-not-callable). Hjälpklasser som aldrig anropar spelet, såsom `CVRInput`, `BufferWriter` och `BufferReader`, listas inte. [CVR:s API](cvr-bindings.md) beskriver hela gränssnittet.
 
-## Vidare läsning [#related]
+## Vidare läsning
 
-[Tillgängliga delar av UnityEngine](unity-surface.md) beskriver hur bindningsklasserna genereras, hur åtkomsten begränsas och vilka skyddskontroller som görs. [API:er som saknas](not-exposed.md) visar vilka delar som saknas och vilka alternativ som finns. [Skriptvalideraren](../validator.mdx) kan kontrollera ett helt skript mot bindningsöversikten.
+[Tillgängliga delar av UnityEngine](unity-surface.md) beskriver medlemmar som bara fungerar i världar, begränsningar och namn i Unity 2022. [API:er som saknas](not-exposed.md) beskriver vad som saknas och vilka alternativ som finns. [Skriptvalideraren](../validator.mdx) kontrollerar ett helt skript mot bindningsöversikten.

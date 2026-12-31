@@ -1,176 +1,128 @@
 ---
-title: Cycle de vie à l’exécution
-description: "Cycle de vie d’un script WASM dans CVR, du chargement du module référencé par le WasmVMAnchor à la libération des ressources, en passant par la transmission des événements de l’hôte."
+title: Cycle de vie d’un script
+description: Démarrage d’un script WASM dans ChilloutVR, ordre du constructeur, de l’application des valeurs de l’Inspector, d’Awake, d’OnEnable et de Start, exécution par image et par client, retrait du contenu et rechargement du monde.
 tags: [wasm, lifecycle]
-source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "a866cb8f0407"
+source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
+sourceHash: "85f7cf74fe72"
 ---
 
-Le cycle de vie du script débute à la racine du contenu, où le composant `WasmVMAnchor` contient le `WasmModuleAsset` compilé. Au chargement du contenu, CVR ajoute un composant `WasmVM`, charge ou compile le module, puis l’instancie avec l’éditeur de liens des mondes ou celui des props. CVR appelle alors `scripting_create_instance` et `scripting_deserialize_instance` pour chaque comportement. À partir de là, l’hôte appelle les exports `scripting_call_*` pour transmettre au script les événements Unity, les événements physiques et les événements de jeu.
+Un script WASM suit l’ordre habituel de Unity (`Awake`, `OnEnable`, `Start`, puis les événements par image), précédé de quelques étapes qui appliquent les valeurs définies dans l’Inspector. Les scripts de monde s’exécutent sur tous les clients, tandis que ceux des avatars et des props ne s’exécutent que sur les clients dont le filtre de contenu Scripts les autorise. Cette page décrit le cycle de vie d’un script, du chargement au retrait du contenu, puis la manière de le tester.
 
-## Phases du cycle de vie [#stages]
+## Démarrage des scripts
 
-1. Compilation. La [chaîne de compilation](build-pipeline.md) produit `Assets/WasmModule.wasm` à partir du code C#, remplace chaque composant `WasmBehaviour` par un composant `WasmRuntimeBehaviour` et renseigne le composant `WasmVMAnchor` (`behaviourInfos`, `moduleAsset`, `definedGameEvents`, `bindingVersion`).
-2. Chargement du contenu. `WasmScriptingBridge` intervient différemment selon le type de contenu. Pour les props et les avatars, la tâche de chargement `SetupWasmOnGameObject` appelle `WasmVM.Setup` avec `WasmManager.PropLinker`. Pour un monde, à la suite de l’événement de chargement de la scène, `SetupWasmInScene` utilise `WasmManager.WorldLinker` pour traiter tous les composants `WasmRuntimeBehaviour` recensés lors du filtrage du monde.
-3. Initialisation de la VM. La VM charge le module, crée le Store et instancie le module avant d’appeler les exports d’initialisation, puis de créer et de désérialiser chaque comportement.
-4. Transmission des événements. Les fonctions de rappel Unity de `WasmVM` et de `WasmRuntimeBehaviour` donnent lieu à des appels au module invité, de même que les événements de jeu de CVR.
-5. Libération des ressources. `WasmVM.OnDestroy` libère le Store et le Module, tandis qu’à la fermeture du jeu, `WasmManager.OnDestroy` libère les éditeurs de liens, l’Engine et la Config.
+| Contenu | Moment du démarrage du module |
+| --- | --- |
+| Monde | Pendant le chargement de la scène du monde, avant que le moindre objet de la scène exécute `Awake`. |
+| Prop | Pendant le chargement du prop, avant son apparition. |
+| Avatar | Pendant le chargement de l’avatar d’un joueur, avant son apparition. |
 
-Si le traitement d’un monde intervient trop tard (`FilteredInCVRWorldAwake` est faux), le relais consigne le message « World processing was done late, WASM will not be available for this world. » et renonce entièrement à l’initialisation.
+Lorsqu’un client charge un module pour la première fois, il le compile et conserve la copie compilée dans son cache, ce qui accélère les chargements ultérieurs du même contenu.
 
-## Initialisation de chaque VM [#setup-per-vm]
+Au démarrage du module, le jeu crée tous les scripts du contenu en même temps, sur les objets actifs comme inactifs. Les fonctions de rappel habituelles de Unity s’exécutent ensuite à mesure que les objets deviennent actifs.
 
-Cette version abrégée de `WasmVM.Setup` montre comment `WasmVM` initialise le module.
+1. Le jeu crée chaque objet script avec `new`, ce qui exécute son constructeur et ses initialiseurs de champs. Les valeurs de l’Inspector ne sont pas encore appliquées.
+2. Le jeu applique à chaque script, à tour de rôle, les valeurs de l’Inspector enregistrées à la compilation, puis appelle immédiatement sa méthode `OnAfterDeserialize`. À ce stade, les autres scripts n’ont peut-être pas encore reçu leurs valeurs. Évitez donc de lire les champs d’autres scripts dans `OnAfterDeserialize`.
+3. Pour chaque objet actif, `Awake` s’exécute, puis `OnEnable` si le composant est activé.
+4. Si le composant est activé, `Start` s’exécute avant le premier `Update` du script.
+5. Les événements par image commencent.
+
+Les étapes 1 et 2 se terminent pour tous les scripts avant le premier appel à `Awake`. Chaque script peut donc utiliser des références à d’autres scripts dans `Awake`, puisque leurs champs contiennent déjà les valeurs de l’Inspector. Un script sur un objet inactif passe par les étapes 1 et 2 au chargement, mais son `Awake` attend la première activation de l’objet. Un composant désactivé sur un objet actif reçoit `Awake`, tandis que `OnEnable` et `Start` attendent l’activation du composant. Une désactivation suivie d’une réactivation appelle `OnDisable` et `OnEnable`, sans jamais rappeler `Awake` ni `Start`.
+
+Le constructeur, les initialiseurs de champs et `OnAfterDeserialize` sont les étapes les plus sensibles, car une exception à ce stade arrête tout le module (voir [Fonctionnement des scripts](architecture.md#when-your-script-throws)). Limitez ces étapes à des opérations simples et effectuez les traitements dans `Awake` ou `Start`.
+
+Le script suivant inscrit chaque étape dans le journal du jeu afin de vérifier leur ordre d’exécution.
 
 ```csharp
-LoadCachedWasmModule(assetInfo, moduleAsset, out _module);
-_store = new Store(WasmManager.Engine);
-FillNonLinkedWithEmptyStubs(linker, _store, _module);
-MTJobManager.RunOnMainThread("InitializeVM", () => {
-    _accessManager = new WasmAccessManager(rootTransform);
-    StartEpochTimer();
-    _instance = linker.Instantiate(_store, _module);
-    _data = new VMData { VM = this, AccessManager = _accessManager,
-        Memory = _instance.GetMemory("memory"),
-        GuestAlloc = _instance.GetFunction<int, int>("scripting_alloc"),
-        GuestRaiseException = _instance.GetAction<int, int, int>("scripting_raise_exception") };
-    _instance.GetAction("_initialize")?.Invoke();
-    _instance.GetAction("scripting_initialize")?.Invoke();
-    // look up scripting_create_instance / scripting_deserialize_instance
-    InitializeEvents();
-    WasmNetworkManager.RegisterVM(this);
-    // CreateInstance for every behaviour, then DeserializeInstance for every behaviour
-    StopEpochTimer();
-}, true);
-```
+using UnityEngine;
+using WasmScripting;
 
-Pour les props et les avatars, le chargeur de contenu confie le chargement du module et l’ajout des implémentations vides à une tâche en arrière-plan, tandis que l’instanciation et tous les appels au module invité se déroulent sur le thread principal. Si une exception survient pendant l’initialisation, le jeu la consigne dans le journal et signale l’échec de la VM au moyen de `IsCrashed`.
+public partial class LifecycleLogger : WasmBehaviour
+{
+    public string label = "A";
+    private int frames;
 
-### Cache des modules [#module-cache]
+    public LifecycleLogger()  { Debug.Log("[Life] constructor, label is still the default"); }
+    void OnAfterDeserialize() { Debug.Log("[Life] OnAfterDeserialize, label = " + label); }
+    void Awake()              { Debug.Log("[Life] Awake " + label); }
+    void OnEnable()           { Debug.Log("[Life] OnEnable " + label); }
+    void Start()              { Debug.Log("[Life] Start " + label); }
 
-`LoadCachedWasmModule` calcule l’empreinte FNV-1a des octets du module et recherche le module sérialisé dans le répertoire de cache du contenu. S’il le trouve, il le charge avec `Module.DeserializeFile` ou, si le client s’exécute sous Wine ou Proton, avec `Module.Deserialize` à partir d’un tableau d’octets. Si le module est absent du cache ou que la lecture échoue, la méthode le compile avec `Module.FromBytes` et met en cache le résultat de `module.Serialize()`.
+    void Update()
+    {
+        if (frames++ < 2) Debug.Log("[Life] Update " + label);
+    }
 
-### Ajout des implémentations vides [#stub-filling]
-
-`FillNonLinkedWithEmptyStubs` parcourt les imports de fonctions du module et associe à chaque import que l’éditeur de liens ne définit pas une implémentation vide qui met à zéro les emplacements des valeurs de retour. Ce mécanisme permet de charger un module de prop qui importe une fonction réservée aux mondes et d’exécuter sur un client ancien un module compilé avec un CCK plus récent.
-
-## Instanciation de chaque comportement [#per-behaviour-instantiation]
-
-```csharp
-long handle = _data.AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true);
-_createInstance(handle, behaviour.info.behaviourId);
-
-int state = behaviour.serializationData.MarshalSerializedObject(_data);
-_deserializeInstance(handle, state);
-```
-
-`behaviourId` correspond à l’indice de la classe du comportement dans le module compilé. `WasmBuildProcessor` trie les classes d’après l’empreinte FNV-1a de leur nom et les numérote à partir de 0, de sorte que le module invité puisse créer la sous-classe qui correspond à l’identifiant reçu. Si l’un des deux appels déclenche une interruption WASM, la VM consigne « WasmVM threw a trap exception » dans le journal, active `IsCrashed` et désactive le composant `WasmVM`.
-
-Les comportements ajoutés en jeu avec `WasmUtils.AddWasmBehaviour` suivent un autre chemin d’initialisation, qui passe par `WasmRuntimeBehaviour.LateInitialize`.s
-## Exports pour la transmission des événements [#event-export-table]
-
-`WasmVM.InitializeEvents` recherche les exports ci-dessous dans le module invité et les met en cache pour n’effectuer cette recherche qu’une fois.
-
-### Cycle de vie Unity [#unity-lifecycle]
-
-Les événements transmis à chaque comportement séparément (`Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy`, événements de rendu et de souris, etc.) empruntent tous le même export, `scripting_call_event(handle, scriptEventId)`, dont l’argument `scriptEventId` provient de `WasmScripting.Enums.ScriptEvent`.
-
-Les événements de mise à jour sont transmis en un seul appel à l’ensemble des comportements actifs.
-
-| Export du module invité | Appelé depuis |
-| --- | --- |
-| `scripting_call_update(behavioursPtr, count)` | `WasmVM.Update` |
-| `scripting_call_post_update(...)` | `CVRFrameDriver.OnPostUpdate` |
-| `scripting_call_late_update(...)` | `WasmVM.LateUpdate` |
-| `scripting_call_post_late_update(...)` | `CVRFrameDriver.OnPostLateUpdate` |
-| `scripting_call_fixed_update(...)` | `WasmVM.FixedUpdate` |
-| `scripting_call_post_fixed_update(...)` | `CVRFrameDriver.OnPostFixedUpdate` |
-
-`behavioursPtr` désigne un tableau `long[count]` de références aux comportements que l’hôte alloue dans la mémoire du module invité à chaque appel.
-
-### Physique [#physics]
-
-| Export du module invité | Événement |
-| --- | --- |
-| `scripting_call_on_collision_enter(handle, collisionHandle)` | `OnCollisionEnter` |
-| `scripting_call_on_collision_stay(handle, collisionHandle)` | `OnCollisionStay` |
-| `scripting_call_on_collision_exit(handle, collisionHandle)` | `OnCollisionExit` |
-| `scripting_call_on_trigger_enter(handle, colliderHandle, colliderTypeId)` | `OnTriggerEnter` |
-| `scripting_call_on_trigger_stay(handle, colliderHandle, colliderTypeId)` | `OnTriggerStay` |
-| `scripting_call_on_trigger_exit(handle, colliderHandle, colliderTypeId)` | `OnTriggerExit` |
-
-L’identifiant `colliderTypeId` provient de `TypeMap` et permet au module invité d’utiliser l’enveloppe adaptée au type concret du collider.
-
-### Événements de script [#script-events]
-
-Les exports ci-dessous servent à transmettre les UnityEvents redirigés et les appels à `TriggerScriptEvent`.
-
-| Export du module invité | Argument |
-| --- | --- |
-| `scripting_call_trigger_script_event(handle, namePtr, nameLen)` | Aucun |
-| `scripting_call_trigger_script_event_string(handle, namePtr, nameLen, argPtr, argLen)` | string |
-| `scripting_call_trigger_script_event_int(handle, namePtr, nameLen, value)` | int |
-| `scripting_call_trigger_script_event_float(handle, namePtr, nameLen, value)` | float |
-| `scripting_call_trigger_script_event_bool(handle, namePtr, nameLen, value)` | bool sous forme de i32 |
-| `scripting_call_trigger_script_event_object(handle, namePtr, nameLen, objHandle, objTypeId)` | Objet passé dans une enveloppe |
-| `scripting_call_on_delegate_invoke(delegateId, argsPtr)` | Abonnements aux événements côté hôte |
-
-### Événements de jeu [#game-events]
-
-| Export du module invité | Rôle |
-| --- | --- |
-| `CVR_WasmBehaviour_OnPlayerEvent(behavioursPtr, count, playerHandle, scriptEventId)` | `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, événements de déclenchement et de collision des joueurs |
-| `CVR_WasmBehaviour_OnPropEvent(behavioursPtr, count, propHandle, scriptEventId)` | `OnPropSpawned`, `OnPropDespawned` |
-| `CVR_WasmBehaviour_OnPropTriggerEvent(handle, propHandle, colliderHandle, scriptEventId)` | Événements de déclenchement des props |
-| `CVR_WasmBehaviour_OnPropCollisionEvent(handle, propHandle, collisionHandle, scriptEventId)` | Événements de collision des props |
-| `CVR_WasmBehaviour_OnPortalEvent(behavioursPtr, count, portalHandle, scriptEventId)` | `OnPortalCreated`, `OnPortalDestroyed` |
-| `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` | `OnInstanceOwnerChange`, uniquement quand le propriétaire change. Dans la version actuelle du jeu, `Networking.GetInstanceOwner()` ne renvoie aucun joueur réel. Évitez de vous y fier pour déterminer qui fait autorité (voir [Réseau](networking.md#authority-patterns)). |
-| `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)` | `OnInputReady` |
-| `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` | Message réseau entrant |
-| `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | Uniquement pour les VM de monde |
-| `CVR_Input_GetInputPointer() -> i32` | Adresse où l’hôte écrit `CVRInputStruct`, lue une seule fois à l’initialisation |
-
-La VM ne s’abonne qu’aux événements de jeu définis par au moins un comportement du module (`WasmVMAnchor.definedGameEvents`). La page [Événements](events.md) recense tous ceux que les scripts peuvent traiter.
-
-## Déroulement d’un appel [#per-call-sequence]
-
-Chaque transmission d’événement se déroule en quatre étapes.
-
-1. La VM renonce à transmettre l’événement si `IsCrashed` est actif ou, pour un événement de mise à jour ou de jeu, si aucun comportement n’est actif.
-2. `StartEpochTimer()` renseigne `VMData.Current`, reconstitue la réserve de calcul et enclenche le contrôle du budget (voir [Limites](limits.md#compute-budget)).
-3. L’hôte convertit les arguments pour les transférer dans la mémoire du module invité, puis appelle l’export.
-4. `StopEpochTimer()` déduit de la réserve le temps écoulé et met en veille le thread du minuteur.
-
-Dans ce build, l’interception de `TrapException` se limite à l’initialisation de la VM ainsi qu’à la création et à la désérialisation des comportements. Si une interruption WASM survient pendant le traitement normal d’un événement, elle est consignée dans le journal Unity sans que la VM soit signalée comme défaillante.
-
-## Traitement des exceptions [#exception-flow]
-
-Le code de chaque liaison s’exécute dans un bloc `try`/`catch` qui transmet les exceptions à `WasmBindingUtils.RaiseException`.
-
-```csharp
-catch (Exception exception) {
-    WasmBindingUtils.RaiseException(current, exception, "Transform_set_position_1");
+    void OnDisable()          { Debug.Log("[Life] OnDisable " + label); }
+    void OnDestroy()          { Debug.Log("[Life] OnDestroy " + label); }
 }
 ```
 
-`RaiseException` consigne l’exception comme une erreur et recherche l’identifiant numérique de son type en remontant la hiérarchie des classes de base. La méthode écrit ensuite le message en UTF-8 dans la mémoire du module invité à l’aide de `scripting_alloc`, puis appelle `scripting_raise_exception(id, msgPtr, msgLen)`. Comme `BindingManager.Initialize` n’enregistre dans ce build que `System.Exception`, avec l’identifiant 1, le script reçoit toujours une exception générique contenant le message de l’hôte. Pour distinguer les exceptions interceptées, utilisez leur message.
+## Événements par image
 
-## Libération des ressources [#teardown]
+Chaque script activé sur un objet actif reçoit les événements par image qu’il définit.
 
-`WasmRuntimeBehaviour` transmet `OnDestroy` au module invité si le comportement définit cet événement. `WasmVM.OnDestroy` active ensuite `Disposed` et annule les abonnements au pilote de mises à jour, aux événements de jeu, aux commandes et aux autorisations du monde. La méthode détache les gestionnaires d’événements de l’hôte, efface `VMData.Current` et libère le Store et le Module avant d’appeler `WasmNetworkManager.UnregisterVM`. Quand le jeu se ferme, `WasmManager.OnDestroy` libère les deux éditeurs de liens ainsi que l’Engine et la Config, puis arrête le thread du minuteur.
-
-Lorsque le monde est déchargé, `WasmGlobalStateGuards.RestoreAll()` rétablit également les valeurs de l’état global que les scripts du monde ont modifiées (voir [Limites](limits.md#guards)).
-
-## Sources [#source]
-
-| Source | Contenu |
+| Événement | Moment |
 | --- | --- |
-| `WasmVM` | Initialisation, cache des modules, événements, réserve de calcul et libération des ressources |
-| `WasmRuntimeBehaviour` | Rappels Unity propres à chaque comportement |
-| `VMData` | Données de chaque VM lues par les liaisons |
-| `WasmBindingUtils` | `RaiseException` |
-| `WasmScriptingBridge` | Raccordement au chargement du contenu et choix de l’éditeur de liens |
+| `FixedUpdate` | Zéro ou plusieurs fois par image, à chaque pas de simulation physique. La durée du pas dépend du réglage de fréquence d’images du joueur ou de la fréquence de rafraîchissement du casque. Lisez donc `Time.fixedDeltaTime` au lieu de supposer une durée de 0,02 s. |
+| `PostFixedUpdate` | Après chaque pas de simulation physique, une fois que le jeu et tous les autres scripts ont terminé leur `FixedUpdate`. |
+| `Update` | Une fois par image. |
+| `PostUpdate` | Après que le jeu et tous les autres scripts ont terminé `Update`. |
+| `LateUpdate` | Une fois par image, après les animations. |
+| `PostLateUpdate` | Après `LateUpdate`, une fois que le jeu a déterminé la pose de tous les joueurs pour cette image. Lisez à ce stade les positions finales des os et des points de vue. |
+| `OnInputReady` | Une fois par image, lorsque le jeu a recueilli les commandes du joueur pour cette image. |
 
-## Ressources complémentaires [#related]
+Les événements de jeu tels que `OnPlayerJoined`, `OnPropSpawned` ou la réception d’un message réseau surviennent entre ces événements, au moment où le jeu les déclenche. Les événements par image et la plupart des événements de jeu ne parviennent qu’aux scripts activés sur des objets actifs. En revanche, `OnWorldPermissionsChanged` parvient à tous les scripts d’un monde et les événements de déclenchement et de collision atteignent aussi les scripts désactivés, comme dans Unity. La page [Événements](events.md) recense chaque événement et son moment de déclenchement.
 
-La page [Événements](events.md) recense les événements que les scripts peuvent traiter. La page [Architecture](architecture.md) décrit les liens entre les éléments du système, tandis que la page [Autorisations et contrôle d’accès](permissions.md) précise quelles exceptions une liaison peut lever.
+Pour un même événement, l’ordre d’exécution des scripts n’est pas garanti. L’attribut `[DefaultExecutionOrder]` compile, mais reste sans effet dans le CCK actuel (voir [Ordre d’exécution](events.md#execution-order)).
+
+## Clients qui exécutent les scripts
+
+Chaque client de l’instance charge le monde ainsi que les props et avatars que les filtres du joueur ne bloquent pas. Les scripts de monde s’exécutent sur tous les clients. Les scripts d’avatar et de prop ne s’exécutent que lorsque le filtre de contenu Scripts du joueur les autorise. Ce filtre se règle dans Settings, sous l’onglet Content Filters, séparément pour les avatars et les props. Par défaut, il autorise les scripts de l’avatar et des props du joueur lui-même et de ses amis. Un joueur qui n’est pas ami avec celui qui porte l’avatar ou a fait apparaître le prop ne dispose donc d’aucune copie du script. Lorsqu’un joueur force l’affichage d’un avatar dans la modération personnelle, il en exécute les scripts quel que soit le réglage du filtre. Forcer l’affichage d’un prop ne produit pas cet effet. Les mondes ne sont jamais filtrés.
+
+Aucune notification ne signale au créateur ou au joueur le retrait d’un script. Sur le client concerné, l’avatar ou le prop fonctionne sans ce script, ne reçoit aucun de ses messages réseau et n’en envoie aucun. Concevez donc le contenu pour qu’il reste présentable et utilisable sans le script. Lorsque l’option Enable Verbose Logging sous Content Filter (Experimental settings) est activée, le journal du joueur affiche des lignes telles que `Destroying WasmRuntimeBehaviour on <name>.` et `Destroying WasmVMAnchor on <name>.`
+
+Les actions effectuées par la copie du script sur un client ne se répercutent sur les autres qu’en les transmettant par le [réseau](networking.md). `WasmUtils.GetOwnerContext()` permet à chaque copie de connaître son contexte de propriétaire.
+
+| Contenu | `GetOwnerContext()` sur le client du propriétaire | Sur tous les autres clients |
+| --- | --- | --- |
+| Monde | `Any` | `Any` |
+| Prop | `Self` sur le client du joueur qui l’a fait apparaître | `Other` |
+| Avatar | `None` dans la version actuelle du jeu, y compris pour le joueur qui porte l’avatar | `None` |
+
+Pour un prop, confiez les décisions à la copie du joueur qui l’a fait apparaître et transmettez-les aux autres. Pour un monde, tous les clients exécutent le même script. Il faut donc choisir le joueur qui fait autorité. Le choix habituel est celui dont l’identifiant réseau est le plus bas, car tous les clients le déterminent de la même manière (voir [Modèles d’autorité](networking.md#authority-patterns)). Dans la version actuelle du jeu, `Networking.GetInstanceOwner()` ne renvoie aucun joueur réel. Évitez de vous appuyer sur cette méthode.
+
+Un joueur qui rejoint l’instance plus tard charge le contenu depuis le début. Sa copie repart de l’étape 1 avec les valeurs de l’Inspector, sans connaître l’état atteint par les autres clients. Prévoyez donc que les nouveaux arrivants demandent l’état actuel au joueur qui fait autorité. Dans un monde, `OnPlayerJoined` se déclenche également pour chaque joueur déjà présent dans l’instance, car le client charge le monde avant de se connecter à l’instance. Un prop ou un avatar se charge après l’arrivée de ces joueurs et ne reçoit donc pas `OnPlayerJoined` pour eux. Constituez sa liste initiale de joueurs à partir de `Player.GetAllPlayers()` dans `Start`. Dans les deux cas, ignorez les joueurs déjà présents dans la liste.
+
+## Création de scripts en jeu
+
+Un script de monde peut copier des objets avec `Instantiate`. Chaque script de la copie est créé avec les valeurs de l’Inspector enregistrées à la compilation, indépendamment des valeurs actuelles des champs de l’original, puis exécute `Awake`, `OnEnable` et `Start` comme tout autre script. L’original doit être un objet du contenu lui-même. Les ressources prefab du projet ne conviennent pas.
+
+Dans la version actuelle du jeu, `gameObject.AddComponent<MyScript>()` lève une exception dans les scripts de monde et de prop lorsqu’il s’agit d’une classe de script personnalisée (cela fonctionne uniquement dans le mode de test du CCK dans l’éditeur). Ajoutez le script à l’objet dans Unity avec son composant désactivé, puis activez-le au moment voulu. `OnEnable` s’exécute alors, suivi de `Start` avant le prochain `Update`.
+
+## Arrêt des scripts
+
+`SetActive(false)` sur un objet ou `enabled = false` sur un script appelle `OnDisable`. Le script ne reçoit plus d’événements par image jusqu’à sa réactivation. Dans les scripts de monde et de prop, `Destroy` sur un objet du contenu appelle `OnDisable` et `OnDestroy` sur ses scripts à la fin de l’image.
+
+Le contenu entier est retiré dans les cas suivants.
+
+| Contenu | Conditions de retrait |
+| --- | --- |
+| Prop | Le prop est supprimé par le joueur qui l’a fait apparaître, par un script qui appelle `Prop.Destroy()` ou par le jeu, ainsi que lorsque le joueur quitte l’instance. |
+| Avatar | Le joueur qui porte l’avatar change d’avatar ou quitte l’instance. Sur le client d’un autre joueur, cela se produit aussi lorsque l’avatar reste masqué pendant 60 secondes (par défaut) en raison de la distance ou de la limite du nombre d’avatars affichés définie par ce joueur. Il se recharge depuis l’étape 1 lorsqu’il s’affiche de nouveau. |
+| Monde | Le joueur quitte le monde, rejoint une autre instance ou recharge le monde. |
+
+Unity détruit alors les objets du contenu et le jeu retire le module au cours de la même étape. Réservez à ce stade `OnDisable` et `OnDestroy` à la libération des ressources du module lui-même. Les messages encore dans la file d’attente d’envoi au moment du retrait du module sont perdus. Transmettez donc plus tôt toute information importante aux autres joueurs. Les valeurs des champs, y compris les champs `static`, disparaissent avec le module. Pour conserver des données jusqu’à la prochaine visite, un script de monde doit les enregistrer avec le [stockage de fichiers](file-storage.md).
+
+Lors du déchargement d’un monde, le jeu rétablit aussi les paramètres globaux que les scripts du monde ont pu modifier, comme `Time.timeScale`, la gravité, les paramètres d’ombres, les valeurs globales des shaders et les données du NavMesh (voir [Limites](limits.md#guards)). Au prochain chargement du monde, le module repart de l’étape 1 avec les valeurs de l’Inspector, comme lors du premier chargement. Les choix effectués par le joueur dans la demande d’autorisation du monde restent mémorisés d’une visite à l’autre (voir [Autorisations des mondes](world-permissions.md)).
+
+## Test du cycle de vie
+
+Utilisez Build & Test dans le panneau de contrôle du CCK pour compiler un monde ou un avatar et le charger dans ChilloutVR sur le client local, où les règles du jeu s’appliquent. Dans la version actuelle du jeu, Build & Test ne fait pas apparaître les props. Pour tester un script de prop, envoyez le prop puis faites-le apparaître en jeu. Le mode de test du CCK dans l’éditeur Unity permet également d’exécuter les scripts. Dans l’onglet Builder du panneau de contrôle du CCK, cliquez sur le petit bouton fléché à droite de la liste déroulante Selected Content, choisissez Test in PlayMode, puis Exit PlayMode dans le même menu pour arrêter le test. Les messages produits par `Debug.Log` apparaissent dans la fenêtre Console de Unity. Toutefois, dans l’éditeur, chaque script s’exécute en tant que propriétaire avec un accès complet. Une erreur d’accès ou une exception levée en jeu par un script d’avatar ne se manifeste donc pas dans l’éditeur.
+
+Le contenu de Build & Test existe uniquement sur le client local. Un monde de test place le joueur seul dans une instance de test locale et les autres joueurs ne reçoivent jamais un avatar de test. Pour tout essai qui dépend du client sur lequel le code s’exécute, envoyez le contenu, puis rejoignez la même instance depuis un second client, par exemple avec un deuxième compte ou l’aide d’un ami. Un prop renvoie `Self` sur le client du joueur qui l’a fait apparaître et `Other` sur celui de l’autre joueur. Seul le second client permet d’observer ce que voit un nouvel arrivant. Avec le filtre Scripts par défaut, le client d’un ami exécute les scripts d’avatar et de prop du joueur, tandis que celui d’un inconnu ne les exécute pas. Testez les autres copies depuis le client d’un ami (ou d’un joueur dont le filtre Scripts est réglé sur Show), puis vérifiez ce que voient les autres joueurs depuis le client d’un joueur qui n’est pas ami avec le propriétaire du contenu ou dont le filtre Scripts est réglé sur Hide.
+
+Récupérez le journal du jeu avant de le redémarrer, car chaque lancement remplace le journal. La page [Erreurs de compilation et débogage](errors-and-debugging.md) indique où il se trouve et quelles lignes rechercher.
+
+## Ressources complémentaires
+
+La page [Événements](events.md) recense tous les événements et leurs signatures, la page [Fonctionnement des scripts](architecture.md) décrit ce que les scripts partagent et le traitement des exceptions, la page [Sérialisation](serialization.md) précise quelles valeurs de l’Inspector sont transmises aux champs et la page [Échanges réseau](networking.md) explique comment maintenir les clients synchronisés.

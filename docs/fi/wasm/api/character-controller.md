@@ -1,80 +1,117 @@
 ---
 title: LocalPlayer.CharacterController
-description: "CVR.LocalPlayer.CharacterController tarjoaa WASM-skripteille metodit, joilla voi lukea ja muuttaa paikallisen pelaajan liikkumiseen, hyppyihin, painovoimaan ja sijaintiin liittyviä arvoja."
+description: "CVR.LocalPlayer.CharacterController lukee ja muuttaa paikallisen pelaajan liikkumisasetuksia, kuten nopeutta, kitkaa, hyppyjä, painovoimaa, voimia, teleporttausta ja liikelukkoa. Sivulla ovat kaikki allekirjoitukset ja metodin Reset() palauttamat arvot."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
-sourceHash: "8da854d90f06"
+sourceHash: "1618d0a92b50"
 ---
 
-`CVR.LocalPlayer.CharacterController`-luokalla voi muuttaa paikallisen pelaajan liikkumista esimerkiksi alueilla, joilla painovoima on tavallista heikompi, sekä toteuttaa hyppyalustoja, teleporttauksia ja nopeuden lisäyksiä. Staattisen luokan 138 isäntäfunktiota kattavat törmäyttimen muodon, maakosketuksen, kävelyn, putoamisen, lentämisen ja uinnin säädöt sekä hypyt, voimat, teleporttaukset ja painovoiman korvaamisen.
+`CVR.LocalPlayer.CharacterController`-luokalla voi muuttaa paikallisen pelaajan liikkumista esimerkiksi heikon painovoiman alueilla ja toteuttaa hyppyalustoja, nopeutuksia, teleporttauksia sekä säätää uintia ja lentämistä. Staattisessa luokassa on 138 jäsentä, ja ne vaikuttavat aina koodirivin suorittavan peliasiakkaan paikalliseen pelaajaan.
 
-Sidonnat ovat sekä maailmaskriptien että propien skriptien käytettävissä. Lukumetodit eivät tarkista käyttöoikeuksia, ja tilaa muuttavat metodit tarkistavat vain omistajuuden maskilla `Any`, joten tässä buildissa mikä tahansa propin skripti voi muuttaa paikallisen pelaajan liikkumista. Kun maailma poistetaan muistista, kaikki asetukset palautuvat oletusarvoihinsa.
+## Saatavuus ja vaikutuksen kohde
 
-## Rajapinta ja sidonnat [#where-it-lives]
+Kaikki lukumetodit (`Get*`, `Is*`, `Was*`, `Has*` sekä `ConstrainVectorToPlane` ja `ConstrainDirectionToPlane`) toimivat maailman, propin ja avatarin skripteissä. Tilaa muuttavat jäsenet (kirjoitusmetodit, voimat, teleporttaukset, `PauseGroundConstraint` ja `Reset`) toimivat maailman ja propin skripteissä, mutta aiheuttavat pelin nykyisessä buildissa poikkeuksen avatarin skripteissä.
 
-| Kerros | Tyyppi |
-| --- | --- |
-| C#-rajapinta, jota vasten skripti käännetään | `CVR.LocalPlayer` |
-| CCK:n isäntäsidonnat | `WasmScripting.LocalPlayerCharacterControllerBindings` |
-| Pelin isäntäsidonnat | `LocalPlayerCharacterControllerBindings` |
-| Pelin kääreluokka, jota sidonnat kutsuvat | `CVRCharacterController` |
+Kutsut muuttavat vain paikallista pelaajaa, mutta maailmaskriptit suoritetaan kaikilla peliasiakkailla ja propien skriptit kaikilla peliasiakkailla, jotka sallivat niiden suorittamisen. Siksi propin ilman ehtoa tehtävä `SetMaxWalkSpeed(6f)`-kutsu muuttaa jokaisen pelaajan nopeutta tämän omalla peliasiakkaalla, jos asiakas suorittaa propin skriptiä. Peli ei rajaa kutsuja maailmaan tai propin maailmaan tuoneeseen pelaajaan. Rajaa kutsut itse. Vertaa laukaisutapahtumassa arvoja ehdolla `player == LocalPlayer.PlayerObject`. Jos propin on tarkoitus vaikuttaa vain sen maailmaan tuoneeseen pelaajaan, tarkista ehto `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` (maailmassa kutsu palauttaa arvon `Any`, ei `Self`).
 
-`CVR`-moduulin tuontien nimet noudattavat muotoa `CharacterController_fn_<Method>_<n>`, joten metodin `TeleportTo` kaksi ylikuormitusta tuodaan nimillä `CharacterController_fn_TeleportTo_1` ja `CharacterController_fn_TeleportTo_2`.
+Kun pelaaja poistuu maailmasta, peli kutsuu metodia `Reset()`, joten liikkumisasetusten muutokset eivät siirry seuraavaan maailmaan. Maailmassa muutokset säilyvät, kunnes skripti palauttaa arvot, kutsuu metodia `Reset()` tai jokin `CVRWorld`-komponentin kirjoitusmetodi suoritetaan (katso alta). Unityn tapaan etäisyydet ilmoitetaan metreinä, nopeudet metreinä sekunnissa ja ajat sekunteina.
 
-## Käyttöoikeudet [#access]
+## Maailman liikkumisasetukset
 
-| Jäsenryhmä | Omistaja | Käyttöalue | Vaikutus |
+Maailman `CVRWorld`-komponentti kirjoittaa osan samoista arvoista (katso [CVRWorld](/cck/components/cvr-world#advanced-settings-movement-and-gravity)). Kun Advanced Settings on käytössä, Base Movement Speed määrittää kävely-, uinti- ja lentonopeuden. Jump Height määrittää hyppyimpulssin, joka on 36:n ja korkeuden tulon neliöjuuri. Oletuskorkeus 1 antaa arvon 6 ja korkeus 2 noin 8,5. Kun Advanced Settings ei ole käytössä, komponentti kirjoittaa arvot 2 ja 6. Komponentti kirjoittaa arvot maailman latautuessa ja aina uudelleen, kun UnityEvent kutsuu metodia `ApplyMovementSettings` tai jotakin `CVRWorld`-komponentin kirjoitusmetodia, kuten `SetBaseMovementSpeed`, `SetJumpHeight` tai `SetGravity`. Tämä korvaa skriptin neljälle asetukselle antamat arvot.
+
+`Reset()` palauttaa alla olevien taulukoiden pelin oletusarvot, ei `CVRWorld`-komponentin arvoja. Jos maailmassa on omat liikkumisasetukset, lue ne lukumetodeilla ennen muuttamista ja palauta arvot itse.
+
+Nopeudet ovat perusnopeuksia. Pelaajan juostessa kävely- ja uintinopeus kerrotaan maailman Sprint Multiplier -arvolla (oletuksena 2). Kyykistyessä ja makuulle mentäessä käytetään Crouch- ja Prone-kertoimia (0,5 ja 0,3), paitsi koko kehon seurannassa. Strafe- ja In-Air Movement -kertoimet vaikuttavat sivuttaisliikkeeseen ja ilmassa liikkumiseen. Lentonopeus kerrotaan Fly Multiplier -arvolla (oletuksena 5, VR:ssä vain hyppypainikkeen ollessa pohjassa, ellei VR Fast Flight ole käytössä) ja juostessa lisäksi kertoimella 2,5. Esimerkiksi `SetMaxFlySpeed(10f)` antaa oletuskertoimilla työpöytätilassa lentonopeudeksi 50 m/s tai juostessa 125 m/s. Jos pelaaja ottaa pelin asetuksista käyttöön Scale Movement Speed with Avatar Scale -asetuksen, kaikki nopeudet kerrotaan lisäksi metodin `LocalPlayer.GetPlaySpaceScale()` palauttamalla arvolla, joka rajataan välille 0,05 ja 1. Pienellä avatarilla pelaaja liikkuu siis hitaammin.
+
+## Törmäytin ja maakosketus
+
+| Asetus | Luku | Kirjoitus | `Reset()` asettaa |
 | --- | --- | --- | --- |
-| Lukumetodit (`Get*`, `Is*`, `Was*`, `Has*`) sekä `ConstrainVectorToPlane` ja `ConstrainDirectionToPlane` | ei tarkistusta | ei tarkistusta | Toimivat kaikissa skripteissä |
-| Muut jäsenet (kirjoitusmetodit, voimat, teleporttaukset ja `Reset`) | Any | Any | Toimivat maailman ja esineiden skripteissä jokaisella peliasiakkaalla. Käyttö on estetty avatarien skripteissä tässä koontiversiossa |
+| Törmäyttimen keskipiste | `Vector3 GetColliderCenterWorld()`, `Vector3 GetColliderCenterLocal()` |  |  |
+| Törmäyttimen koko | `float GetColliderRadius()`, `float GetColliderHeight()` |  |  |
+| Liikkeen keskipiste | `Vector3 GetWorldCenter()` |  |  |
+| Liikekapseli | `float GetMovementRadius()`, `float GetMovementHeight()` | `SetMovementRadius(float radius)`, `SetMovementHeight(float height)` | ei nollata |
+| Kaltevuusraja asteina | `float GetSlopeLimit()` | `SetSlopeLimit(float slopeLimit)` | `70` |
+| Kaltevuusrajan ohitus | `bool GetSlopeLimitOverride()` | `SetSlopeLimitOverride(bool value)` | `false` |
+| Askelman korkeus | `float GetStepOffset()` | `SetStepOffset(float stepOffset)` | `0.3681` |
+| Reunalla seisomisen siirtymä | `float GetPerchOffset()` | `SetPerchOffset(float perchOffset)` | `0.5` |
+| Reunalla seisomisen lisäkorkeus | `float GetPerchAdditionalHeight()` | `SetPerchAdditionalHeight(float perchAdditionalHeight)` | `0.4` |
+| Tasot, joihin pelaaja törmää | `int GetCollisionLayers()` | `SetCollisionLayers(int layerMask)` | ei nollata |
+| Pelaajan pitäminen maassa | `bool GetConstrainToGround()` | `SetConstrainToGround(bool value)` | `true` |
 
-Molemmat linkittäjät sitovat koko luokan (`BindingManager.BindManualShared`), eikä pelin build rajaa tilaa muuttavia metodeja maailmaskripteihin tai propin maailmaan tuoneen pelaajan peliasiakkaaseen. Esimerkiksi propin skriptin `SetMaxWalkSpeed`-kutsu suoritetaan jokaisella peliasiakkaalla, jolla prop on ladattuna, ja muuttaa kullakin niistä paikallisen pelaajan liikeohjaimen nopeusasetusta. Rajaa vaikutus tarvittaessa propin maailmaan tuoneeseen pelaajaan tarkistamalla skriptissä ennen kutsua esimerkiksi ehto `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
-
-Kun maailma poistetaan muistista, `WorldManager.OnWorldUnloaded` kutsuu metodia `CVRCharacterController.Reset()` ja palauttaa myös muun globaalin tilan. Liikeohjaimen asetuksiin tehdyt muutokset eivät siksi siirry seuraavaan maailmaan. Metodia `Reset()` voi kutsua myös skriptistä.
-
-## Törmäytin ja maakosketus [#collider-and-grounding]
-
-| Jäsenet | Huomautukset |
+| Maakosketuksen tila (vain luku) | Merkitys |
 | --- | --- |
-| `GetColliderCenterWorld()`, `GetColliderCenterLocal()`, `GetColliderRadius()`, `GetColliderHeight()`, `GetWorldCenter()` | Vain luettavissa |
-| `GetMovementRadius()` / `SetMovementRadius(float)`, `GetMovementHeight()` / `SetMovementHeight(float)` | |
-| `GetSlopeLimit()` / `SetSlopeLimit(float)`, `GetSlopeLimitOverride()` / `SetSlopeLimitOverride(bool)` | `Reset` palauttaa rinteen kaltevuusrajaksi 70 |
-| `GetStepOffset()` / `SetStepOffset(float)` | `Reset` palauttaa arvon 0,3681 |
-| `GetPerchOffset()` / `SetPerchOffset(float)`, `GetPerchAdditionalHeight()` / `SetPerchAdditionalHeight(float)` | `Reset` palauttaa arvot 0,5 ja 0,4 |
-| `GetCollisionLayers()` / `SetCollisionLayers(int layerMask)` | |
-| `GetConstrainToGround()` / `SetConstrainToGround(bool)`, `IsConstrainedToGround()`, `IsGroundConstraintPaused()`, `PauseGroundConstraint(float seconds = 0.1f)`, `GetUnconstrainedTimer()` | Keskeytä maahan sitova rajoite ennen kuin sinkoat pelaajan ylöspäin |
-| `IsOnGround()`, `WasOnGround()`, `IsOnWalkableGround()`, `WasOnWalkableGround()`, `IsGrounded()`, `WasGrounded()`, `GetLandedVelocity()` | `Was*` kertoo edellisen simulaatioaskeleen tilan |
-| `GetPlaneConstraintNormal()`, `SetPlaneConstraint(Vector3)`, `ResetPlaneConstraint()`, `IsConstrainedToPlane()`, `ConstrainVectorToPlane(Vector3)`, `ConstrainDirectionToPlane(Vector3)` | Rajoita liike tasoon |
+| `bool IsOnGround()`, `bool WasOnGround()` | Koskettaa maata nyt tai edellisellä liikeaskeleella |
+| `bool IsOnWalkableGround()`, `bool WasOnWalkableGround()` | Koskettaa maata, jonka kaltevuus on sallitun rajan sisällä |
+| `bool IsGrounded()`, `bool WasGrounded()` | Seisoo kävelykelpoisella maalla |
+| `Vector3 GetLandedVelocity()` | Nopeus viimeksi laskeutuessa |
+| `bool IsConstrainedToGround()`, `bool IsGroundConstraintPaused()`, `float GetUnconstrainedTimer()` | Maahan sitovan rajoitteen tila |
 
-## Liikkuvat alustat ja fysiikan vuorovaikutukset [#platforms-and-physics-interaction]
+`void PauseGroundConstraint(float seconds = 0.1f)` antaa pelaajan irrota maasta määritetyksi ajaksi. Kutsu metodia juuri ennen pelaajan sinkaisemista tai työntämistä ylöspäin, sillä muutoin liikeohjain pitää pelaajan maassa.
 
-| Jäsenet |
-| --- |
-| `Get/SetImpartPlatformMovement(bool)`, `Get/SetImpartPlatformRotation(bool)`, `Get/SetImpartPlatformVelocity(bool)` |
-| `Get/SetEnablePhysicsInteraction(bool)`, `Get/SetPushForceScale(float)` |
-| `IgnoreCollision(Collider collider, bool ignore)` |
-
-## Nopeudet ja kitka [#speeds-and-friction]
-
-| Tila | Jäsenet |
+| Tasorajoite | Merkitys |
 | --- | --- |
-| Kävely | `Get/SetMaxWalkSpeed`, `Get/SetMinAnalogWalkSpeed`, `Get/SetMaxAcceleration`, `Get/SetBrakingDecelerationWalking`, `Get/SetGroundFriction` |
-| Putoaminen | `Get/SetMaxFallSpeed`, `Get/SetBrakingDecelerationFalling`, `Get/SetFallingLateralFriction`, `GetFallingTime`, `Get/SetAirControl` |
-| Lentäminen | `Get/SetMaxFlySpeed`, `Get/SetBrakingDecelerationFlying`, `Get/SetFlyingFriction` |
-| Uinti | `Get/SetMaxSwimSpeed`, `Get/SetBrakingDecelerationSwimming`, `Get/SetSwimmingFriction`, `Get/SetBuoyancy` |
-| Erilliset jarrutusarvot | `Get/SetUseSeparateBrakingFriction`, `Get/SetBrakingFriction`, `Get/SetUseSeparateBrakingDeceleration`, `Get/SetBrakingDeceleration` |
-| Seistessä alaspäin kohdistuva voima | `Get/SetApplyStandingDownwardForce`, `Get/SetStandingDownwardForceScale` |
-| Nopeuden luku | `GetSpeed()`, `GetForwardSpeed()`, `GetSidewaysSpeed()` |
+| `void SetPlaneConstraint(Vector3 planeNormal)` | Rajoittaa liikkeen annetun normaalin mukaiseen tasoon, esimerkiksi `Vector3.forward` sivulta katsottavaa näkymää varten |
+| `void ResetPlaneConstraint()` | Poistaa rajoitteen. Myös `Reset()` poistaa sen |
+| `bool IsConstrainedToPlane()`, `Vector3 GetPlaneConstraintNormal()` | Nykyinen rajoite |
+| `Vector3 ConstrainVectorToPlane(Vector3 vector)`, `Vector3 ConstrainDirectionToPlane(Vector3 direction)` | Projisoivat skriptin vektorit kyseiselle tasolle |
 
-## Hyppääminen [#jumping]
+## Liikkuvat alustat ja fysiikkaobjektit
 
-| Jäsenet |
-| --- |
-| `Get/SetCanEverJump(bool)`, `Get/SetJumpMaxCount(int)`, `Get/SetJumpImpulse(float)` |
-| `Get/SetJumpMaxHoldTime(float)`, `Get/SetJumpMaxPreGroundedTime(float)`, `Get/SetJumpMaxPostGroundedTime(float)` |
-| `GetJumpInputHoldTime()`, `GetJumpForceTimeRemaining()`, `GetJumpCurrentCount()` |
+| Asetus | Luku | Kirjoitus | `Reset()` asettaa |
+| --- | --- | --- | --- |
+| Liikkuminen alustan mukana | `bool GetImpartPlatformMovement()` | `SetImpartPlatformMovement(bool value)` | `true` |
+| Kääntyminen alustan mukana | `bool GetImpartPlatformRotation()` | `SetImpartPlatformRotation(bool value)` | `true` |
+| Alustan nopeuden säilyttäminen siltä poistuttaessa | `bool GetImpartPlatformVelocity()` | `SetImpartPlatformVelocity(bool value)` | `true` |
+| Rigidbody-objektien työntäminen | `bool GetEnablePhysicsInteraction()` | `SetEnablePhysicsInteraction(bool value)` | `true` |
+| Työntövoiman voimakkuus | `float GetPushForceScale()` | `SetPushForceScale(float pushForceScale)` | `1` |
 
-## Voimat ja nopeus [#forces-and-velocity]
+`void IgnoreCollision(Collider collider, bool ignore)` antaa pelaajan kulkea tietyn törmäyttimen läpi tai palauttaa törmäykset sen kanssa.
+
+## Nopeudet ja kitka
+
+| Asetus | Luku | Kirjoitus | `Reset()` asettaa |
+| --- | --- | --- | --- |
+| Kävelynopeus | `float GetMaxWalkSpeed()` | `SetMaxWalkSpeed(float maxWalkSpeed)` | `2` |
+| Hitain analoginen kävelynopeus | `float GetMinAnalogWalkSpeed()` | `SetMinAnalogWalkSpeed(float minAnalogWalkSpeed)` | `0` |
+| Kiihtyvyys | `float GetMaxAcceleration()` | `SetMaxAcceleration(float maxAcceleration)` | `25` |
+| Jarrutushidastuvuus kävellessä | `float GetBrakingDecelerationWalking()` | `SetBrakingDecelerationWalking(float brakingDecelerationWalking)` | `25` |
+| Maakitka | `float GetGroundFriction()` | `SetGroundFriction(float groundFriction)` | `8` |
+| Putoamisnopeuden raja | `float GetMaxFallSpeed()` | `SetMaxFallSpeed(float maxFallSpeed)` | `40` |
+| Jarrutushidastuvuus pudotessa | `float GetBrakingDecelerationFalling()` | `SetBrakingDecelerationFalling(float brakingDecelerationFalling)` | `0` |
+| Sivuttaiskitka pudotessa | `float GetFallingLateralFriction()` | `SetFallingLateralFriction(float fallingLateralFriction)` | `0` |
+| Liikkeen hallinta ilmassa | `float GetAirControl()` | `SetAirControl(float airControl)` | `1` |
+| Lentonopeus | `float GetMaxFlySpeed()` | `SetMaxFlySpeed(float maxFlySpeed)` | `2` |
+| Jarrutushidastuvuus lentäessä | `float GetBrakingDecelerationFlying()` | `SetBrakingDecelerationFlying(float brakingDecelerationFlying)` | `20` |
+| Kitka lennossa | `float GetFlyingFriction()` | `SetFlyingFriction(float flyingFriction)` | `0.5` |
+| Uintinopeus | `float GetMaxSwimSpeed()` | `SetMaxSwimSpeed(float maxSwimSpeed)` | `2` |
+| Jarrutushidastuvuus uidessa | `float GetBrakingDecelerationSwimming()` | `SetBrakingDecelerationSwimming(float brakingDecelerationSwimming)` | `4` |
+| Kitka uidessa | `float GetSwimmingFriction()` | `SetSwimmingFriction(float swimmingFriction)` | `0.5` |
+| Noste | `float GetBuoyancy()` | `SetBuoyancy(float buoyancy)` | `1` |
+| Erillisen jarrutuskitkan käyttö | `bool GetUseSeparateBrakingFriction()` | `SetUseSeparateBrakingFriction(bool value)` | `false` |
+| Jarrutuskitka | `float GetBrakingFriction()` | `SetBrakingFriction(float brakingFriction)` | `0` |
+| Erillisen jarrutushidastuvuuden käyttö | `bool GetUseSeparateBrakingDeceleration()` | `SetUseSeparateBrakingDeceleration(bool value)` | `false` |
+| Jarrutushidastuvuus | `float GetBrakingDeceleration()` | `SetBrakingDeceleration(float brakingDeceleration)` | `0` |
+| Alaspäin kohdistuva voima pelaajan seistessä alustalla | `bool GetApplyStandingDownwardForce()` | `SetApplyStandingDownwardForce(bool value)` | `true` |
+| Alaspäin kohdistuvan voiman voimakkuus | `float GetStandingDownwardForceScale()` | `SetStandingDownwardForceScale(float standingDownwardForceScale)` | `0.2` |
+
+Liikkeen nykyiset tiedot voi lukea metodeilla `float GetSpeed()`, `float GetForwardSpeed()`, `float GetSidewaysSpeed()` ja `float GetFallingTime()`.
+
+## Hyppääminen
+
+| Asetus | Luku | Kirjoitus | `Reset()` asettaa |
+| --- | --- | --- | --- |
+| Hyppääminen sallittu | `bool GetCanEverJump()` | `SetCanEverJump(bool value)` | `true` |
+| Hyppyjen määrä ennen laskeutumista | `int GetJumpMaxCount()` | `SetJumpMaxCount(int jumpMaxCount)` | `1` |
+| Hypyn voimakkuus | `float GetJumpImpulse()` | `SetJumpImpulse(float jumpImpulse)` | `6` |
+| Hyppykorkeutta lisäävän painalluksen enimmäiskesto | `float GetJumpMaxHoldTime()` | `SetJumpMaxHoldTime(float jumpMaxHoldTime)` | `0` |
+| Aika ennen laskeutumista, jolloin hyppypainallus vielä huomioidaan | `float GetJumpMaxPreGroundedTime()` | `SetJumpMaxPreGroundedTime(float jumpMaxPreGroundedTime)` | `0` |
+| Aika maasta irtoamisen jälkeen, jolloin hyppypainallus vielä huomioidaan | `float GetJumpMaxPostGroundedTime()` | `SetJumpMaxPostGroundedTime(float jumpMaxPostGroundedTime)` | `0` |
+
+Metodit `float GetJumpInputHoldTime()`, `float GetJumpForceTimeRemaining()` ja `int GetJumpCurrentCount()` kertovat meneillään olevan hypyn tilasta. Salli pelaajalle kaksoishyppy kutsumalla metodia `SetJumpMaxCount(2)`.
+
+## Voimat ja nopeus
 
 ```csharp
 public static void ClearAccumulatedForces();
@@ -85,15 +122,36 @@ public static Vector3 GetVelocity();
 public static void SetVelocity(Vector3 velocity);
 ```
 
-Välitä `forceMode`-parametrina valitun `UnityEngine.ForceMode`-arvon kokonaislukuvastine.
+Välitä `forceMode` parametrina `UnityEngine.ForceMode`-luettelotyypin arvo muunnettuna tyyppiin `int`. Arvo `(int)ForceMode.Force` on 0, `Impulse` 1, `VelocityChange` 2 ja `Acceleration` 5. `LaunchCharacter` lisää arvon `launchVelocity` pelaajan nopeuteen. Kummallakin lipulla voi valita, että vastaava nopeuden osa (pysty- tai sivuttaissuuntainen) korvataan lisäyksen sijaan.
 
-## Sijainti, kierto ja teleporttaus [#position-rotation-and-teleport]
+Seuraava hyppyalusta on laukaisutörmäyttimeen liitetty maailmaskripti, joka sinkoaa alustalle astuvan pelaajan ylöspäin tämän omalla peliasiakkaalla.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class JumpPad : WasmBehaviour
+{
+    public float launchSpeed = 12f;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        // Let go of the ground first, or the controller snaps the player back down.
+        LocalPlayer.CharacterController.PauseGroundConstraint(0.2f);
+        LocalPlayer.CharacterController.LaunchCharacter(transform.up * launchSpeed, true, false);
+    }
+}
+```
+
+## Sijainti, kierto ja teleporttaus
 
 ```csharp
 public static void TeleportTo(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity);
 public static void TeleportTo(Vector3 position, bool interpolate, bool updateGround, bool preserveVelocity);
-public static void OffsetBy(Vector3 offset);
 public static void MoveTo(Vector3 position);
+public static void OffsetBy(Vector3 offset);
 public static Vector3 GetPosition();
 public static void SetPosition(Vector3 position, bool updateGround);
 public static Quaternion GetRotation();
@@ -102,9 +160,18 @@ public static void SetPositionAndRotation(Vector3 position, Quaternion rotation,
 public static void SignalDiscontinuity();
 ```
 
-`SignalDiscontinuity()` kasvattaa paikallisen pelaajan sijainnin jatkuvuutta kuvaavaa versionumeroa, jotta muut järjestelmät eivät interpoloi sijaintia skriptillä tehdyn äkillisen siirron alku- ja loppukohdan välillä. `TeleportTo` hoitaa siirron liikeohjaimen omalla teleporttaustoiminnolla.
+`GetPosition()` palauttaa pelaajan sijainnin. Työpöytätilassa se on pelaajaobjektin sijainti ja VR:ssä lattian kohta VR-lasien alla. `GetRotation()` palauttaa työpöytätilassa pelaajaobjektin kierron ja VR:ssä lasien katselusuunnan.
 
-## Painovoima ja liikkeen lukitseminen [#gravity-and-immobilize]
+| Kutsu | Toiminta |
+| --- | --- |
+| `TeleportTo` | Siirtää pelaajan kohtaan `position`, nollaa voimat, irrottaa pelaajan alustasta ja nollaa nopeuden, ellei `preserveVelocity` ole tosi. `updateGround` etsii maan uudessa sijainnissa. Arvolla `interpolate: false` muut pelaajat näkevät välittömän siirtymän. Arvolla `true` kiertoa vailla oleva ylikuormitus näyttää muille tasoitetun liikkeen, mutta kierron sisältävä ylikuormitus aiheuttaa aina välittömän siirtymän |
+| `MoveTo`, `OffsetBy` | Siirtävät pelaajan kohtaan `position` tai verran `offset` ja säilyttävät nopeuden |
+| `SetPosition`, `SetRotation`, `SetPositionAndRotation` | Asettavat liikeohjaimen arvot suoraan ilman metodien `TeleportTo` ja `MoveTo` tekemää VR-korjausta, joten VR:ssä pelaajan sijainti poikkeaa tavoitellusta pelialueen siirtymän verran |
+| `SignalDiscontinuity()` | Ilmoittaa muiden pelaajien peliasiakkaille, ettei muulla tavalla tehtyä äkillistä siirtymää pidä tasoittaa |
+
+`TeleportTo`, `MoveTo` ja `OffsetBy` hylkäävät kohteen, joka on yli 50 000 metrin päässä maailman origosta tai joka ei ole luku. Pelaajaa ei siirretä, vaan lokiin kirjoitetaan `Attempted to teleport further than the maximum allowed bounds.` tai `Attempted to move player further than the maximum allowed bounds.`
+
+## Painovoima ja liikkeen lukitseminen
 
 ```csharp
 public static bool HasOverrideGravity();
@@ -117,15 +184,15 @@ public static void SetImmobilized(bool isImmobilized);
 public static void Reset();
 ```
 
-Välitä `alignmentMode`-parametrina pelin `GravitySystem.PlayerAlignmentMode`-luettelotyypin arvo kokonaislukuna. Vaihtoehdot ovat `0` (Auto), `1` (Disabled), `2` (Instantly) ja `3` (Custom), joista viimeinen käyttää parametria `customAlignmentSpeed`.
+`SetOverrideGravity` korvaa pelaajaan vaikuttavan painovoiman, myös painovoima-alueiden vaikutuksen, kunnes kutsutaan metodia `ResetOverrideGravity()`. Parametri `alignmentMode` määrittää, miten pelaaja kääntyy painovoiman suuntaisesti. Arvo `0` kääntää automaattisesti, `1` ei koskaan, `2` välittömästi ja `3` parametrin `customAlignmentSpeed` määrittämällä nopeudella.
 
-`SetImmobilized` asettaa liikeohjaimeen nimetyn lukon, joka toimii rinnakkain muiden järjestelmien liikelukkojen kanssa.
+`SetImmobilized(true)` pitää pelaajan paikallaan liikelukolla, joka toimii rinnakkain pelin omien liikelukkojen kanssa. Kaikki saman peliasiakkaan skriptit, sekä maailman että ladattujen propien skriptit, käyttävät samaa lukkoa. Minkä tahansa niistä tekemä `SetImmobilized(false)`- tai `Reset()`-kutsu vapauttaa sen, joten prop voi vapauttaa maailman paikalleen lukitseman pelaajan. `GetImmobilize()` palauttaa arvon `1`, kun skriptien lukko on käytössä, arvon `2`, kun vain jokin muu pitää pelaajan paikallaan, ja arvon `0`, kun mikään ei pidä pelaajaa paikallaan. Jos maailman on pidettävä pelaaja paikallaan, tarkista `GetImmobilize()` ja aseta lukko uudelleen.
 
-`Reset()` palauttaa kaltevuusrajan sekä askelmien, reunoilla seisomisen, nopeuden, kitkan ja hyppyjen asetukset oletusarvoihinsa. Samalla se palauttaa tavallisen painovoiman ja vapauttaa liikelukon.
+`Reset()` kirjoittaa yllä olevien taulukoiden arvot, poistaa korvaavan painovoiman ja tasorajoitteen sekä vapauttaa skriptien yhteisen liikelukon. Liikekapselin ja törmäystasojen asetukset säilyvät.
 
-## Esimerkki [#example]
+## Esimerkki
 
-Kun pelaaja astuu esimerkin alueelle, skripti muuttaa hyppyimpulssia ja heikentää painovoimaa vain kyseisen pelaajan peliasiakkaalla. Kun pelaaja poistuu alueelta, skripti palauttaa oletusarvot.
+Seuraava heikon painovoiman alue on maailmaskripti laukaisutörmäyttimessä. Se muuttaa alueelle astuvan pelaajan hyppyä ja painovoimaa tämän omalla peliasiakkaalla ja palauttaa arvot pelaajan poistuessa.
 
 ```csharp
 using CVR;
@@ -135,22 +202,32 @@ using WasmScripting;
 public partial class LowGravityZone : WasmBehaviour
 {
     public float jumpImpulse = 8f;
+    public Vector3 gravity = new Vector3(0f, -3f, 0f);
+
+    float savedJumpImpulse;
+    bool inside;
 
     void OnPlayerTriggerEnter(Player player)
     {
-        if (player.GetNetworkId() != LocalPlayer.PlayerObject.GetNetworkId()) return;
+        if (player != LocalPlayer.PlayerObject || inside) return;   // each client only changes its own player
+        inside = true;
+        savedJumpImpulse = LocalPlayer.CharacterController.GetJumpImpulse();   // what CVRWorld or another script set
         LocalPlayer.CharacterController.SetJumpImpulse(jumpImpulse);
-        LocalPlayer.CharacterController.SetOverrideGravity(new Vector3(0f, -3f, 0f), 0, 0f);
+        LocalPlayer.CharacterController.SetOverrideGravity(gravity, 0, 0f);   // 0 = Auto alignment
     }
 
     void OnPlayerTriggerExit(Player player)
     {
-        if (player.GetNetworkId() != LocalPlayer.PlayerObject.GetNetworkId()) return;
-        LocalPlayer.CharacterController.Reset(); // also clears the gravity override
+        if (player != LocalPlayer.PlayerObject || !inside) return;
+        inside = false;
+        LocalPlayer.CharacterController.SetJumpImpulse(savedJumpImpulse);   // put back the value from before
+        LocalPlayer.CharacterController.ResetOverrideGravity();
     }
 }
 ```
 
-## Aiheesta lisää [#related]
+Kokeile aluetta Build & Test -toiminnolla. Build & Test avaa paikallisen testi-instanssin, jossa on vain yksi pelaaja. Tarkista, että vaikutus kohdistuu toiseen pelaajaan vasta tämän astuessa itse alueelle, lähettämällä maailma ja liittymällä samaan instanssiin toisella peliasiakkaalla.
 
-`CVR`-moduulin muut toiminnot on kuvattu sivulla [CVR:n isäntäfunktiot](cvr-bindings.md). Vaihtoehtoinen tapa ohjata liikkumista syötteillä on kuvattu sivulla [CVR:n syötteet](cvr-input.md). Käyttörajoituksista on lisätietoa sivulla [Käyttöoikeudet ja pääsynhallinta](../permissions.md).
+## Aiheesta lisää
+
+[CVR-rajapinta](cvr-bindings.md#localplayer) käsittelee tyypin `LocalPlayer` muita toimintoja, kuten `Respawn()`. [CVR:n syötteet](cvr-input.md) ohjaa liikkumista syötteiden kautta liikeohjaimen sijaan, ja [Tapahtumat](../events.md) luettelee laukaisutapahtumat.

@@ -1,12 +1,12 @@
 ---
 title: "Player Material Parser"
-description: "Utfasad komponent som skrev spelarpositioner till ett material. Positionerna finns numera i globala shaderarrayer."
+description: "Utfasad komponent som skrev spelarpositioner till ett material. Spelet tillhandahåller numera positionerna i globala shaderarrayer."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "9a4d637b5d05"
+sourceHash: "58b49890cce2"
 ---
 
-Komponenten Player Material Parser är utfasad och saknar funktion i spelet. Fälten för målmaterial och egenskapsnamn finns kvar i CCK, men spelets `PlayerMaterialParser` är en tom klass. Shaders läser numera spelarpositionerna från globala shaderegenskaper.
+Player Material Parser är en utfasad komponent som inte längre har någon funktion i spelet. Spelarpositionerna är numera tillgängliga för alla shaders via globala shaderarrayer och kan läsas direkt därifrån utan komponenten.
 
 <Badge text="Tillåten på avatarer och props samt i världar" variant="success" /> <Badge text="Utfasad" variant="caution" />
 
@@ -26,11 +26,11 @@ Komponenten Player Material Parser är utfasad och saknar funktion i spelet. Fä
 
 ## Beteende [#behaviour]
 
-I CCK är klassen markerad som utfasad med `[CVRComponent(ComponentStatus.Deprecated)]` och dold i menyn med `[AddComponentMenu("/")]`. Spelets motsvarande klass saknar både fält och logik och finns kvar på listan över tillåtna komponenter enbart för att äldre innehåll fortfarande ska kunna läsas in.
+CCK markerar komponenten som utfasad och döljer den i menyn Add Component. Komponenten finns kvar på spelets lista över tillåtna komponenter enbart för att äldre innehåll fortfarande ska kunna läsas in. Spelet skriver aldrig till `targetMaterial`, oavsett vilka värden som anges i fälten.
 
 ## Globala spelarpositioner för shaders [#replacement]
 
-Spelarpositionerna finns numera i globala arrayer av typen `Vector4` med 255 poster vardera. Spelet fyller i arrayerna direkt, så att alla shaders kan läsa dem utan att använda någon komponent.
+Spelet uppdaterar följande globala arrayer av typen `Vector4` med 255 poster vardera vid varje bildruta. Alla shaders på avatarer, props och i världar kan läsa dem. Deklarera dem i shadern utan att lägga till dem bland materialets egenskaper.
 
 ```hlsl
 float4 _CVR_PlayerRootPositions[255];
@@ -43,10 +43,37 @@ float4 _CVR_PlayerLeftFootPositions[255];
 float4 _CVR_PlayerRightFootPositions[255];
 ```
 
-Vid portering av en äldre shader behöver egenskapsnamnen få prefixet `_CVR_`, som saknades i de tidigare standardnamnen.
+Vid portering av en äldre shader är det viktigt att lägga märke till prefixet `_CVR_`, som saknades i de gamla standardnamnen på egenskaperna.
 
-Post `0` gäller den lokala spelaren och innehåller skelettbenens faktiska positioner. För andra spelare rapporteras inga faktiska benpositioner. XYZ-koordinaterna för bröstkorg, händer och fötter är noll, medan händerna behåller gestvärdet i `w`. När en annan spelares avatar visas beräknas huvudpositionen genom att flytta rotpositionen uppåt längs rotobjektets egen axel med den ögonhöjd som överförs via nätverket. Även höftpositionen hämtas från nätverket, ur spelarens pose och utan att använda det renderade höftbenet. Om spelet har inaktiverat en annan spelares avatar finns bara rotpositionen kvar och både huvud- och höftpositionen är noll. En shader som läser arm- eller benpositioner för en annan spelares avatar får därför origo. Före 2026.4.0 hämtades andra spelares positioner från de renderade skelettbenen.
+Positionerna anges i världskoordinater. Komponenterna `w` innehåller ytterligare data.
 
-## Källa [#source]
+| Array | `w` |
+|---|---|
+| `_CVR_PlayerRootPositions` | Höjden på spelarens avatar. |
+| `_CVR_PlayerLeftHandPositions`, `_CVR_PlayerRightHandPositions` | Handens gestvärde, samma värde som Animator-parametrarna `GestureLeft` och `GestureRight` (se [Handgester](/avatars/hand-gestures)). |
+| Övriga | `0`. |
 
-Typerna `ABI.CCK.Components.PlayerMaterialParser` och `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` finns i `Assembly-CSharp.dll`.
+Post `0` gäller alltid den lokala spelaren. Följande poster gäller övriga spelare i instansen, så många som får plats. Alla poster efter den sista spelaren är noll, så en loop kan avslutas vid den första posten i rotpositionsarrayen där alla komponenter är noll. Ordningen följer spelets spelarlista och ändras när spelare ansluter eller lämnar instansen. Ett visst index kan därför inte användas för att följa samma spelare över tid.
+
+Den lokala spelarens post utgår från avatarens faktiska skelettben för en avatar av typen Humanoid. För en Generic-avatar anges bara rotpositionen, och handposterna innehåller fortfarande gestvärdet i `w`. För andra spelare rapporteras inga faktiska benpositioner. XYZ-koordinaterna i posterna för bröstkorg, händer och fötter är noll (händerna behåller gestvärdet i `w`). För en annan spelares avatar som visas beräknas huvudpositionen genom att flytta rotpositionen uppåt längs rotobjektets egen axel med den ögonhöjd som överförs via nätverket. Höftpositionen hämtas från den nätverkssynkroniserade posen i stället för det renderade höftbenet. Om spelet har inaktiverat en annan spelares avatar finns bara rotposten kvar, med nollvärden för huvud och höft, så en shader som läser den spelarens positioner för armar och ben får origo. Före 2026.4.0 hämtades andra spelares positioner från de renderade benen.
+
+Följande hjälpfunktion returnerar avståndet från en punkt till närmaste spelares rotposition.
+
+```hlsl
+float4 _CVR_PlayerRootPositions[255];
+
+float NearestPlayerDistance(float3 worldPos)
+{
+    float nearest = 1e6;
+    for (int i = 0; i < 255; i++)
+    {
+        float4 root = _CVR_PlayerRootPositions[i];
+        if (all(root == 0))
+            break;          // no more players
+        nearest = min(nearest, distance(worldPos, root.xyz));
+    }
+    return nearest;
+}
+```
+
+Spelare som döljer anpassade shaders på avatarer eller props med sitt innehållsfilter får en ersättningsshader. De ser därför inte en effekt som byggts på det här sättet på en annan spelares avatar eller prop.

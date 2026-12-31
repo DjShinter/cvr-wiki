@@ -1,79 +1,85 @@
 ---
 title: "Gun Controller"
-description: "Mabilis na pag-set up ng armas na pangmalayuan na may magazine, mga firing mode, hit detection gamit ang particle o raycast, mga tunog at mga parameter ng Animator."
+description: "Mabilis na pag-set up ng armas na pangmalayuan na may mga magazine, firing mode, hit detection gamit ang particle o raycast, mga tunog at mga parameter ng Animator."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.GunController (Assembly-CSharp.dll)"
-sourceHash: "71c7b93e7e79"
+sourceHash: "5d2ca26d6232"
 ---
 
-Ginagamit ang Gun Controller sa [Combat System](combat-system) para gawing armas na naka-sync sa network ang isang particle system. Sinusubaybayan nito ang mga bala sa magazine at ang reserbang bala, kinokontrol ang pagpapaputok ayon sa firing mode at pine-play ang mga tunog ng putok at reload. Isinusulat din nito sa Animator ang mga value ng parameter na magagamit sa pag-animate ng armas. Ang [Damage](damage) component sa particle system ang naglalapat ng damage.
+Ginagamit ang Gun Controller upang gawing armas na gumagamit ng networking ang isang particle system para sa [Combat System](combat-system). Sinusubaybayan ng component ang laman ng magazine at ang reserbang bala, pinangangasiwaan ang firing mode at pinapatugtog ang mga tunog ng putok at reload. Nagsusulat din ito sa mga parameter ng Animator na magagamit sa animation ng armas. Ang [Damage](damage) component sa particle system ang pinagmumulan ng mismong damage.
 
 <Badge text="Pinapayagan sa mga world" variant="success" />
 
-## Mga field [#fields]
+Hindi puwedeng gamitin ang component sa mga prop at avatar dahil inaalis ito ng laro sa pag-load ng mga ito. Para sa prop na armas, maglagay ng [Damage](damage) component at [CVR Damage Raycaster](cvr-damage-raycaster) sa particle system.
+
+## Mga field
 
 | Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
-| `referenceID` | `string` | bagong GUID | Binubuo sa `Reset()` para matukoy sa network kung aling armas ang pumutok. Huwag baguhin ang ID na ito. |
-| `particleSystem` | `ParticleSystem` | wala | Particle system na naglalabas ng mga projectile. Kailangan ito para gumana ang armas. |
-| `shootSounds` | `List<AudioClip>` | walang laman | Pumipili ng isang tunog nang random sa bawat putok. |
-| `reloadSounds` | `List<AudioClip>` | walang laman | Pumipili ng isang tunog nang random sa pagsisimula ng reload. |
-| `emptyShootSounds` | `List<AudioClip>` | walang laman | Pumipili ng isang tunog nang random kapag sinubukang magpaputok na ubos ang bala sa magazine. |
-| `magazineSize` | `int` | `1` | Bilang ng balang kasya sa isang magazine. |
-| `ammoCapacity` | `int` | `10` | Kapasidad ng reserbang bala. |
-| `firingMode` | `FiringMode` | `HalfAuto` | Nasa ibaba ang mga opsyon sa firing mode. |
-| `firingRate` | `float` | `1` | Bilang ng putok bawat segundo, na may hindi bababa sa `1 / firingRate` segundong pagitan. |
+| `referenceID` | `string` | bagong GUID | Nabubuo kapag idinagdag ang component. Tinutukoy nito ang armas sa pagpapadala ng mga putok sa network. Huwag baguhin. |
+| `particleSystem` | `ParticleSystem` | wala | Particle system para sa mga projectile. Kailangan ito, dahil kung wala nito ay walang epekto ang armas. |
+| `shootSounds` | `List<AudioClip>` | walang laman | Random na pinipili ang isang tunog sa bawat putok. |
+| `reloadSounds` | `List<AudioClip>` | walang laman | Random na pinipili ang isang tunog kapag nagsimula ang reload. |
+| `emptyShootSounds` | `List<AudioClip>` | walang laman | Random na pinipili ang isang tunog kapag sinubukang magpaputok nang walang bala sa magazine. |
+| `magazineSize` | `int` | `1` | Bilang ng bala sa bawat magazine. |
+| `ammoCapacity` | `int` | `10` | Reserbang bala. |
+| `firingMode` | `FiringMode` | `HalfAuto` | Tingnan sa ibaba. |
+| `firingRate` | `float` | `1` | Bilang ng bala sa bawat segundo. Hindi bababa sa `1 / firingRate` segundo ang pagitan ng mga putok. |
 | `reloadTime` | `float` | `1` | Tagal ng reload sa segundo. |
-| `hitDetection` | `HitDetection` | `Particle` | `Particle` (0) o `Raycast` (1), na kapwa inilalarawan sa ibaba. |
-| `hitMask` | `LayerMask` | mga layer 0 at 8 | Mga layer na maaaring tamaan ng raycast. |
+| `hitDetection` | `HitDetection` | `Particle` | `Particle` (0) o `Raycast` (1), tingnan sa ibaba. |
+| `hitMask` | `LayerMask` | mga layer 0 at 8 | Mga layer na puwedeng tamaan ng raycast. |
 
-### Mga firing mode [#firing-modes]
+Kailangan ng natatanging `referenceID` ang bawat Gun Controller. Kapag dinuplicate ang armas sa Unity o naglagay ng isa pa mula sa parehong prefab, pareho ang ID ng mga kopya. Iisang armas lamang ang nakikilala ng ibang mga client at dito nila pinapadaan ang mga putok ng dalawang armas. Lalabas ang putok kung saan ito pinaputok, pero ang Animator at bilang ng bala ng iisang armas lamang ang magbabago. Sa armas ding iyon manggagaling ang mga tunog ng dry fire at reload. Maglalabas ang mga build check ng CCK ng warning na "Some networked components have conflicting Network IDs.", at magbibigay ang Auto Fix ng bagong ID sa bawat kopya.
 
-| Value | Pag-andar sa `ShootDown()` |
+### Mga firing mode
+
+| Value | Epekto ng `ShootDown()` |
 | --- | --- |
-| `Single` (0) | Pumuputok nang isang beses kung lumipas na ang takdang pagitan ng mga putok, saka agad na nagre-reload. |
-| `HalfAuto` (1) | Pumuputok nang isang beses kung lumipas na ang takdang pagitan ng mga putok. Tawagin muli ang `ShootDown()` para sa susunod na putok. |
-| `FullAuto` (2) | Pumuputok tuwing lilipas ang `1 / firingRate` segundo hanggang sa tawagin ang `ShootUp()` o maubos ang bala sa magazine. |
+| `Single` (0) | Isang putok kung lumipas na ang takdang pagitan ng mga putok, sabay simula agad ng reload. |
+| `HalfAuto` (1) | Isang putok kung lumipas na ang takdang pagitan ng mga putok. Para sa susunod na putok, tawagin ulit ang `ShootDown()`. |
+| `FullAuto` (2) | Pumuputok kada `1 / firingRate` segundo hanggang sa tawagin ang `ShootUp()` o maubos ang bala sa magazine. |
 
-### Hit detection [#hit-detection]
+### Hit detection
 
-Sa `Particle`, ine-enable ng laro ang collision at mga collision message ng particle system at isinasama ang layer 8 sa mga collision layer nito. Kapag bumangga ang particle sa manlalaro o sa [Object Health](object-health), nalalapat ang damage sa mismong pagbangga.
+Sa `Particle`, ine-enable ng laro ang collision ng particle system, idinaragdag ang layer 8 sa mga collision layer nito at ino-on ang mga collision message. Naglalapat ng damage sa mismong collision ang mga particle na tumatama sa manlalaro o sa [Object Health](object-health).
 
-Sa `Raycast`, nagka-cast ang laro ng ray pasulong mula sa transform ng particle system sa bawat putok. Ginagamit nito ang `hitMask`, na laging dinaragdagan ng layer 8, at nilalaktawan ang mga trigger collider. Kapag tumama ang ray sa manlalaro o sa Object Health, sa mismong punto ng tama inilalapat ang damage. Para sa visual effect lamang ang mga particle na inilalabas, at naka-off ang mga collision message.
+Sa `Raycast`, bawat putok ay nagka-cast ng ray pasulong mula sa transform ng particle system gamit ang `hitMask`. Palaging kasama sa mask ang layer 8 at hindi pinapansin ang mga trigger collider. Kapag tumama sa isang manlalaro o Object Health, sa punto ng tama inilalapat ang damage. Naglalabas pa rin ng mga particle ang particle system para lamang sa visual effect, habang naka-off ang mga collision message.
 
-Sa alinmang mode, armas ang kumokontrol sa emission. Naka-disable ang Rate over Time, Rate over Distance at Bursts ng particle system kaya sa mismong putok lamang ito naglalabas ng mga particle.
+Sa parehong mode, ang armas ang kumokontrol sa emission. Naka-off ang sariling Rate over Time, Rate over Distance at Bursts ng particle system, kaya kapag pumuputok lamang ang armas naglalabas ng mga particle. Ang bilang ng particle na inilalabas bawat putok ay batay sa constant na Rate over Time na itinakda sa particle system, na tinatanggalan ng fractional na bahagi at hindi bababa sa isa. Kaya itakda ito sa `1` para sa isang projectile bawat putok.
 
-## Mga method [#methods]
+## Mga method
 
-Maaaring tawagin ang mga method na ito mula sa [CVR Interactable](cvr-interactable), sa mga input event ng pickup o sa anumang UnityEvent.
+Tawagin lamang ang mga method na ito sa client ng manlalarong nagpapaputok. Karaniwang inilalagay ang [CVR Interactable](cvr-interactable) sa parehong GameObject ng [CVR Pickup Object](cvr-pickup-object) ng armas. Sa trigger na On Pickup Use Down, ang Method Call ay nagpapatakbo sa `ShootDown()`, at sa On Pickup Use Up naman sa `ShootUp()`. Iwan sa Local Not Networked ang broadcast type ng parehong trigger. Ang armas mismo ang nagpapadala ng bawat putok, dry fire at reload sa ibang manlalaro. Kung sa bawat client tatakbo ang tawag (gamit ang Global Networked na trigger o event na nati-trigger para sa lahat), magpapaputok at magpapadala ng sariling putok ang bawat client. Makakakita ang lahat ng tig-isang putok sa bawat manlalaro sa instance at bibilis ang pagkaubos ng bala sa magazine ayon sa dami ng manlalaro.
 
 | Method | Paglalarawan |
 | --- | --- |
-| `Shoot()` | Pumuputok agad nang isang beses, anuman ang firing mode at kahit hindi pa lumilipas ang takdang pagitan. Gumagamit pa rin ng bala ang putok. |
-| `ShootDown()` | Katumbas ng pagpindot sa trigger. Nagsisimula ang pagpapaputok ayon sa `firingMode`. Sa VR, nagsisimula rin ang reload kung ubos na ang bala sa magazine. |
-| `ShootUp()` | Katumbas ng pagbitiw sa trigger. Humihinto ang awtomatikong pagpapaputok. |
-| `Reload()` | Nagsisimula ng reload. Naglalagay ito sa magazine ng hanggang `magazineSize - current` na bala mula sa reserba pagkalipas ng `reloadTime`. Nakakansela ang reload kapag pumutok ang armas habang nagre-reload. |
-| `GrantMagazineAmmo(int)` | Nagdaragdag ng bala sa magazine hanggang mapuno ito ayon sa `magazineSize`. |
-| `GrantReserveAmmo(int)` | Nagdaragdag ng reserbang bala hanggang sa limitasyong `ammoCapacity`. |
+| `Shoot()` | Agad na nagpapaputok nang isang beses nang hindi isinasaalang-alang ang firing mode at ang takdang pagitan ng mga putok. Kumokonsumo pa rin ng bala. |
+| `ShootDown()` | Pagpindot sa trigger. Nagsisimula ang pagpapaputok ayon sa `firingMode`. Sa VR, nagsisimula rin ang reload kapag wala nang bala sa magazine. |
+| `ShootUp()` | Pagbitaw sa trigger. Inihihinto ang full-auto na pagpapaputok. |
+| `Reload()` | Nagsisimula ng reload. Naglilipat ng hanggang `magazineSize - current` na bala mula sa reserba pagkalipas ng `reloadTime`. Walang epekto habang may isinasagawang reload. Kinakansela ng isang putok ang kasalukuyang reload. |
+| `GrantMagazineAmmo(int)` | Nagdaragdag ng bala sa magazine hanggang sa limitasyong `magazineSize`. |
+| `GrantReserveAmmo(int)` | Nagdaragdag ng bala sa reserba hanggang sa limitasyong `ammoCapacity`. |
 
-Kapag sinubukang magpaputok na ubos ang bala sa magazine at walang isinasagawang reload, pine-play ng laro ang isa sa mga tunog para sa magazine na walang laman at itinatakda ang `dryFire`. Ipinapadala ng laro sa network ang bawat putok, dry fire at reload para makita at marinig din ng ibang manlalaro ang mga ito.
+Kung magtatangkang magpaputok nang walang bala sa magazine at walang isinasagawang reload, magpe-play ang isa sa mga tunog para sa walang lamang magazine at itatakda ang `dryFire`. Bina-broadcast ang mga putok, dry fire at reload kaya nakikita at naririnig din ng ibang manlalaro ang mga ito.
 
-## Mga parameter ng Animator [#animator-parameters]
+Mga world sound ang tunog ng putok, ng walang lamang magazine at ng reload. Hanggang 50 world one shot sound lang ang sabay-sabay na pine-play ng bawat client at maaaring hindi i-play ang mga tunog na lampas dito (tingnan ang [Mga limitasyon ng content](/cck/content-limits#one-shot-sounds)). Kapag na-destroy ang Gun Controller, humihinto ang mga tunog nito at nakakansela ang nakabinbing reload.
 
-Kung may `Animator` sa GameObject ng Gun Controller at may nakatalagang controller sa Animator, doon isinusulat ng laro ang mga value ng sumusunod na parameter. Kailangang tumugma pati ang malalaki at maliliit na titik sa mga pangalan.
+## Mga parameter ng Animator
+
+Kung may `Animator` na may controller sa GameObject ng Gun Controller, doon isinusulat ng laro ang mga sumusunod na parameter. Mahalaga ang eksaktong paggamit ng malalaki at maliliit na titik sa mga pangalan.
 
 | Parameter | Uri | Value |
 | --- | --- | --- |
-| `clipAmmoMax` | `int` | Kapasidad ng magazine, na minsan lang itinatakda sa simula. |
-| `clipAmmo` | `int` | Dami ng natitirang bala sa magazine. |
-| `reserveAmmoMax` | `int` | Kapasidad ng reserbang bala, na minsan lang itinatakda sa simula. |
-| `reserveAmmo` | `int` | Dami ng natitirang reserbang bala. |
-| `reloading` | `bool` | `true` sa buong tagal ng reload. |
-| `fire` | `bool` | Itinatakda sa `true` tuwing pumuputok ang armas. |
-| `dryFire` | `bool` | Itinatakda sa `true` kapag sinubukang magpaputok nang walang bala. |
+| `clipAmmoMax` | `int` | Kapasidad ng magazine, isang beses lang itinatakda sa simula. |
+| `clipAmmo` | `int` | Bilang ng bala sa magazine. |
+| `reserveAmmoMax` | `int` | Kapasidad ng reserba, isang beses lang itinatakda sa simula. |
+| `reserveAmmo` | `int` | Bilang ng bala sa reserba. |
+| `reloading` | `bool` | `true` habang nagre-reload. |
+| `fire` | `bool` | Itinatakda sa `true` sa bawat putok. |
+| `dryFire` | `bool` | Itinatakda sa `true` kapag nagtangkang magpaputok nang walang bala. |
 
-Itinatakda ng laro ang `fire` at `dryFire` sa `true` at hindi na nito ibinabalik ang mga ito sa `false`. Para hindi manatiling `true` ang mga parameter pagkatapos ng unang putok, gamitin ang mga ito bilang trigger parameter o i-reset ang mga ito sa Animator.
+Itinatakda ng laro ang `fire` at `dryFire` sa `true` pero hindi na ibinabalik ang mga ito sa `false`. Gamitin ang mga ito bilang trigger parameter o i-reset sa Animator, dahil kung hindi ay mananatiling `true` ang mga ito pagkatapos ng unang putok.
 
-## Mga kaugnay na pahina [#related]
+## Mga kaugnay na pahina
 
-Mas simple ang [CVR Damage Raycaster](cvr-damage-raycaster) kung sapat na ang isang ray na naglalapat ng damage sa bawat particle at hindi kailangan ang pamamahala ng bala o lohika ng pagpapaputok. Makikita ang `ABI.CCK.Components.GunController` sa `Assembly-CSharp.dll`.
+Mas simpleng opsyon ang [CVR Damage Raycaster](cvr-damage-raycaster) kung isang ray lang na naglalapat ng damage sa bawat particle ang kailangan, at hindi kailangan ang pamamahala ng bala o pagpapaputok.

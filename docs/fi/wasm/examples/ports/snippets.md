@@ -1,16 +1,16 @@
 ---
 title: UdonSharp-esimerkkien WASM-sovitukset
-description: "Kuusi lyhyttä UdonSharp-esimerkkiä VRChatin ohjeista CVR WASM -sovituksineen, pyörivästä kuutiosta käyttäytymiskomponenttien väliseen viestintään."
+description: "Kuusi lyhyttä UdonSharp-esimerkkiä VRChatin ohjeista ja niiden CVR WASM -sovitukset pyörivästä kuutiosta käyttäytymiskomponenttien väliseen viestintään."
 tags: [wasm, ports, udonsharp, quickref]
 source: docs/examples/ports/Snippets
-sourceHash: "cc8a3dd4f421"
+sourceHash: "cafdcfa439c0"
 ---
 
-Nämä kuusi koodikatkelmaa kuuluvat esimerkkeihin, joilla VRChat-maailmojen skriptausta yleensä aletaan opetella. Kunkin UdonSharp-katkelman rinnalla on CVR WASM -sovitus, jonka yhteydessä kerrotaan, mitä koodissa on muutettu.
+VRChat-maailmojen skriptauksen opiskelu alkaa yleensä näistä kuudesta UdonSharp-esimerkistä. Jokaisen rinnalla on vastaava CVR WASM -sovitus ja kuvaus toteutuksen muutoksista.
 
 ## 1. Pyörivä kuutio [#1-spinning-cube]
 
-Kuutio pyörii Y-akselin ympäri 90 astetta sekunnissa. Esimerkki on joukon yksinkertaisin sovittaa, koska muutos koskee vain kantaluokkaa. Alkuperäinen UdonSharp-toteutus on alla.
+Kuutio pyörii Y-akselin ympäri 90 astetta sekunnissa. Tämä on esimerkeistä helpoin sovittaa, sillä vain kantaluokka vaihtuu. Alkuperäinen UdonSharp-toteutus:
 
 ```csharp
 using UnityEngine;
@@ -25,7 +25,7 @@ public class RotatingCubeBehaviour : UdonSharpBehaviour
 }
 ```
 
-Alla on kuution CVR WASM -toteutus.
+CVR WASM -toteutus:
 
 ```csharp
 using UnityEngine;
@@ -40,13 +40,13 @@ public partial class SpinningCube : WasmBehaviour
 }
 ```
 
-Vaihda kantaluokka `UdonSharpBehaviour` luokaksi `WasmBehaviour` ja käytä määrettä `partial`, sillä sidontaluokka tuottaa luokkamäärittelyn toisen osan.
+Kantaluokan `UdonSharpBehaviour` tilalle tulee `WasmBehaviour`, ja luokan määritteeksi tarvitaan `partial`, koska CCK tuottaa luokan toisen osan koonnin yhteydessä.
 
-Sovituksen lähdekoodi on tiedostossa [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs).
+Lähdekoodi on tiedostossa [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs).
 
 ## 2. Pelaajan asetukset [#2-player-settings]
 
-Tämän esimerkin voi nyt sovittaa lähes sellaisenaan. VRChatin maailmaskriptit säätävät pelaajan hyppyä, kävely- ja juoksunopeutta sekä painovoimaa metodeilla `SetJumpImpulse`, `SetWalkSpeed`, `SetRunSpeed` ja `SetGravityStrength`, jotka kuuluvat rajapintaan `VRCPlayerApi`. CVR:ssä paikallisen pelaajan liikeohjain `LocalPlayer.CharacterController` tarjoaa metodit `SetJumpImpulse`, `SetMaxWalkSpeed` ja `SetOverrideGravity`, mutta juoksunopeutta ei voi asettaa erikseen. Sovituksen `OnDestroy` palauttaa liikeohjaimen asetukset. Alla ovat alkuperäiset UdonSharp-kutsut.
+Tämä esimerkki on nykyään sovitettavissa lähes sellaisenaan. VRChatin maailmaskriptit säätävät pelaajan hyppyimpulssia, kävely- ja juoksunopeutta sekä painovoimaa metodeilla `SetJumpImpulse`, `SetWalkSpeed`, `SetRunSpeed` ja `SetGravityStrength`, jotka kuuluvat tyyppiin `VRCPlayerApi`. CVR:ssä paikallisen pelaajan liikeohjain on käytettävissä ominaisuuden `LocalPlayer.CharacterController` kautta. Sen metodeihin kuuluvat `SetJumpImpulse`, `SetMaxWalkSpeed` ja `SetOverrideGravity`, mutta juoksunopeudelle ei ole omaa kirjoitusmetodia. Sovitus myös palauttaa liikeohjaimen asetukset metodissa `OnDestroy`. Alkuperäiset UdonSharp-kutsut:
 
 ```csharp
 playerApi.SetJumpImpulse(jumpImpulse);
@@ -55,7 +55,7 @@ playerApi.SetRunSpeed(runSpeed);
 playerApi.SetGravityStrength(gravityStrengh);
 ```
 
-Alla on lähin CVR WASM -vastine näille kutsuille.
+Lähin CVR WASM -vastine:
 
 ```csharp
 void Start()
@@ -63,20 +63,20 @@ void Start()
     LocalPlayer.CharacterController.SetJumpImpulse(jumpImpulse);
     LocalPlayer.CharacterController.SetMaxWalkSpeed(walkSpeed);
 
-    // alignmentMode 0 = Auto, matching the game's PlayerAlignmentMode.
+    // alignmentMode: 0 Auto, 1 Disabled, 2 Instantly, 3 Custom.
     LocalPlayer.CharacterController.SetOverrideGravity(Vector3.down * 9.81f * gravityStrength, 0, 0f);
 
     if (immobilize) LocalPlayer.CharacterController.SetImmobilized(true);
 }
 ```
 
-Metodille `SetOverrideGravity` annetaan pelaajan suuntaustila `int`-arvona. Pelissä tyypin `GravitySystem.PlayerAlignmentMode` arvot ovat `Auto` (0), `Disabled` (1), `Instantly` (2) ja `Custom` (3).
+`SetOverrideGravity` saa suuntaustilan `int`-arvona. Arvo `0` tarkoittaa tilaa Auto, `1` tilaa Disabled, `2` tilaa Instantly ja `3` tilaa Custom. Viimeinen argumentti määrää suuntausnopeuden Custom-tilassa. Pelaajan asetukset ovat käytettävissä maailma- ja prop-skripteissä. Kutsu pelin päättyessä metodia `LocalPlayer.CharacterController.Reset()`, jotta pelaajan liikkuminen palautuu normaaliksi.
 
-Sovituksen lähdekoodi on tiedostossa [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs).
+Lähdekoodi on tiedostossa [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs).
 
 ## 3. Vuorovaikutus [#3-interact]
 
-Tässä esimerkissä GameObject poistuu käytöstä, kun sitä napsautetaan. Alla on UdonSharp-toteutus.
+GameObject poistuu käytöstä, kun sitä napsautetaan. UdonSharp-toteutus:
 
 ```csharp
 public override void Interact()
@@ -85,7 +85,7 @@ public override void Interact()
 }
 ```
 
-Alla on vastaava CVR WASM -toteutus.
+CVR WASM -toteutus:
 
 ```csharp
 public partial class ClickMe : WasmBehaviour
@@ -98,13 +98,13 @@ public partial class ClickMe : WasmBehaviour
 }
 ```
 
-Koska CVR:ssä ei ole ylikirjoitettavaa `Interact()`-metodia, lisää objektiin CCK:n `CVRInteractable`-komponentti ja määritä siihen `OnInteractDown`-toiminto, johon kuuluu `MethodCall`-operaatio. Aseta operaation UnityEventin kohteeksi `OnInteracted`. Kohdemetodin on oltava `public`, ja sillä on oltava attribuutti `[ExternallyVisible]`. Pysyvien kutsujen välittymistä WASM-vierasmoduuliin käsitellään sivulla [Unity-tapahtumien uudelleenkytkentä](../../unity-events-rewiring.md).
+CVR:ssä ei ole ylikirjoitettavaa `Interact()`-metodia. Lisää objektiin CCK:n `CVRInteractable`-komponentti ja määritä `OnInteractDown`-toiminto, jossa on `MethodCall`-operaatio. Aseta sen UnityEventin kohteeksi `OnInteracted`, jonka on oltava `public` ja jolla on oltava attribuutti `[ExternallyVisible]`. Sivulla [Unity-tapahtumien uudelleenkytkentä](../../unity-events-rewiring.md) kuvataan, miten Inspectorissa määritetyt tapahtumat kutsuvat skriptin metodeja.
 
-Sovituksen lähdekoodi on tiedostossa [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs).
+Lähdekoodi on tiedostossa [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs).
 
 ## 4. Pelaajan teleporttaus [#4-teleport-player]
 
-Kun objektia napsautetaan, paikallinen pelaaja teleportataan kohteen Transform-komponentin mukaiseen sijaintiin ja asentoon. Alla on UdonSharp-toteutus.
+Napsautus teleporttaa paikallisen pelaajan kohteen Transform-komponentin mukaiseen paikkaan. UdonSharp-toteutus:
 
 ```csharp
 public override void Interact()
@@ -117,7 +117,7 @@ public override void Interact()
 }
 ```
 
-Alla on vastaava CVR WASM -toteutus.
+CVR WASM -toteutus:
 
 ```csharp
 [ExternallyVisible]
@@ -133,13 +133,13 @@ public void OnInteracted()
 }
 ```
 
-Korvaa kutsu `Networking.LocalPlayer.TeleportTo(...)` kutsulla `LocalPlayer.CharacterController.TeleportTo(...)`. CVR:n kutsussa ei ole erillistä aloitussuunnan argumenttia, mutta siinä voi määrittää, interpoloidaanko siirtymä, kiinnitetäänkö pelaaja uudelleen maanpintaan ja säilytetäänkö senhetkinen nopeus. Kytke kutsu `CVRInteractable`-komponenttiin samalla tavalla kuin vuorovaikutusesimerkissä.
+Kutsu `Networking.LocalPlayer.TeleportTo(...)` vaihtuu kutsuun `LocalPlayer.CharacterController.TeleportTo(...)`. CVR:ssä ei ole argumenttia aloitussuunnan määrittämiseen. Valitse sen sijaan, interpoloidaanko siirtymä, kiinnitetäänkö pelaaja uudelleen maanpintaan ja säilytetäänkö nykyinen nopeus. Kytke kutsu `CVRInteractable`-komponentin kautta kuten vuorovaikutusesimerkissä.
 
-Sovituksen lähdekoodi on tiedostossa [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs).
+Lähdekoodi on tiedostossa [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs).
 
 ## 5. Pelaajien haku [#5-get-players]
 
-Skripti luettelee kaikki instanssin pelaajat. Alla on UdonSharp-toteutus.
+Esimerkki luettelee kaikki instanssin pelaajat. UdonSharp-toteutus:
 
 ```csharp
 VRCPlayerApi[] players = new VRCPlayerApi[20];
@@ -150,7 +150,7 @@ foreach (VRCPlayerApi player in players) {
 }
 ```
 
-Alla on vastaava CVR WASM -toteutus.
+CVR WASM -toteutus:
 
 ```csharp
 Player[] players = Player.GetAllPlayers();
@@ -163,33 +163,35 @@ for (int i = 0; i < players.Length; i++)
 }
 ```
 
-Taulukossa verrataan pelaajalistan hakua ja käsittelyä kummassakin toteutuksessa.
+Toteutusten erot:
 
 | UdonSharp | CVR WASM |
 | --- | --- |
-| Kutsuja varaa taulukon pelaajien enimmäismäärän mukaan. | `Player.GetAllPlayers()` palauttaa uuden, pelaajamäärän kokoisen `Player[]`-taulukon. |
+| Kutsuja varaa taulukon pelaajamäärän ylärajan mukaan. | `Player.GetAllPlayers()` palauttaa uuden, pelaajien todellista määrää vastaavan `Player[]`-taulukon. |
 | Ominaisuus `.displayName` | Metodi `.GetUsername()` |
-| Kutsuja ohittaa tyhjät paikat itse. | Tyhjiä paikkoja ei ole, mutta kevyt tarkistus ei haittaa. |
+| Null-arvot on ohitettava itse. | Tyhjiä paikkoja ei ole, mutta yksinkertaisen tarkistuksen voi tehdä. |
 
-Hae pelkät muut pelaajat metodilla `Player.GetRemotePlayers()`.
+Hae kaikki muut paitsi paikallinen pelaaja metodilla `Player.GetRemotePlayers()`.
 
-Sovituksen lähdekoodi on tiedostossa [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs).
+Lähdekoodi on tiedostossa [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs).
 
 ## 6. Käyttäytymiskomponenttien välinen viestintä [#6-cross-behaviour-communication]
 
-Udon-esimerkissä välitetään tietoa neljällä tavalla. Skripti lukee toisen käyttäytymiskomponentin kentän, kutsuu sen metodia, lähettää viestin kaikille tai osoittaa viestin omistajalle. CVR:ssä omistajan roolissa toimii skriptin valitsema ohjaava pelaaja. WASMissa kentän voi lukea ja metodia kutsua suoraan tavallisella C#-koodilla. Verkkoviesteihin tarvitaan edelleen erilliset lähetyskutsut.
+Udon-esimerkki havainnollistaa neljää toimintatapaa. Se lukee toisen käyttäytymiskomponentin kentän, kutsuu sen metodia, lähettää viestin kaikille ja osoittaa viestin omistajalle (CVR:ssä skriptin valitsemalle ohjaavalle pelaajalle). WASMissa kaksi ensimmäistä onnistuvat tavallisella C#-koodilla. Verkkoviestejä varten tarvitaan erilliset kutsut.
 
 | Udon | CVR WASM |
 | --- | --- |
-| `other.GetProgramVariable("publicBoolean")` / `.SetProgramVariable(...)` | `other.publicBoolean` (suora pääsy kenttään, koska molemmat käyttäytymiskomponentit ovat samassa WASM-moduulissa) |
+| `other.GetProgramVariable("publicBoolean")` / `.SetProgramVariable(...)` | `other.publicBoolean` (suora kentän käsittely, sillä molemmat käyttäytymiskomponentit kuuluvat samaan WASM-moduuliin) |
 | `SendCustomEvent("RunMethod")` / `other.SendCustomEvent(...)` | `RunMethod()` / `other.RunMethod()` |
-| `SendCustomNetworkEvent(NetworkEventTarget.All, "X")` | `Networking.SendMessage(..., playerIds: null, SendType.Reliable, loopback: true)` ja viestitunniste yhtenä tavuna |
+| `SendCustomNetworkEvent(NetworkEventTarget.All, "X")` | `Networking.SendMessage(..., playerIds: null, SendType.Reliable, loopback: true)` ja tunnistetavu |
 | `SendCustomNetworkEvent(NetworkEventTarget.Owner, "X")` | `Networking.SendMessage(..., new short[] { owner.GetNetworkId() }, SendType.Reliable)` |
 
-Sovituksen kaksi käyttäytymiskomponenttia (`CommsExample`, `AnotherExample`) ovat samassa tiedostossa. Molemmat tilaavat tapahtuman `Networking.OnReceiveMessage` ja käyttävät viestin ensimmäistä tavua viestitunnisteena, jonka perusteella ne valitsevat käsittelijän. Kun `CommsExample.DoStuff()` on lähettänyt viestin `MSG_NETWORK_EVENT_STUFF` kaikille, vastaanottajan `NetworkEventStuff()` muuttaa kentän `other.publicBoolean` arvoa, kutsuu metodia `other.RunMethod()` ja lähettää viestin `MSG_DO_OWNER_STUFF` ohjaavalle pelaajalle.
+Sovituksessa molemmat käyttäytymiskomponentit (`CommsExample`, `AnotherExample`) ovat samassa tiedostossa. Kumpikin tilaa tapahtuman `Networking.OnReceiveMessage` ja valitsee käsittelijän viestin alussa olevan tunnistetavun perusteella. `CommsExample.DoStuff()` lähettää viestin `MSG_NETWORK_EVENT_STUFF` kaikille. Vastaanottajan `NetworkEventStuff()` muuttaa kentän `other.publicBoolean` arvoa, kutsuu metodia `other.RunMethod()` ja lähettää viestin `MSG_DO_OWNER_STUFF` ohjaavalle pelaajalle. CVR:ssä objekteilla ei ole omia omistajia eikä `Networking.GetInstanceOwner()` palauta nykyisessä pelin buildissa todellista pelaajaa. Siksi `GetAuthority()` valitsee metodin `Player.GetAllPlayers()` palauttamista pelaajista sen, jolla on pienin verkkotunniste. Kaikki peliasiakkaat valitsevat näin saman pelaajan (katso [Verkkoliikenne](/wasm/networking#authority-patterns)).
 
-CVR:ssä objekteilla ei ole omia omistajia, eikä `Networking.GetInstanceOwner()` palauta pelin nykyisessä buildissa pelaajaa. Siksi `GetAuthority()` valitsee metodin `Player.GetAllPlayers()` palauttamista pelaajista sen, jolla on pienin verkkotunniste. Näin kaikki peliasiakkaat valitsevat saman pelaajan. Malli kuvataan tarkemmin sivulla [Verkkoliikenne](/wasm/networking#authority-patterns).
+Tämä edellyttää enemmän koodia kuin Udon-toteutus. Moduulissa ei oletusarvoisesti ole reflektiota, joten määritä koodissa kullekin tunnistetavulle vastaava metodi verkkoviestien käsittelyä varten. Kokoa viestit luokalla `BufferWriter` ja lue ne luokalla `BufferReader`.
 
-Sovitus tarvitsee väistämättä enemmän koodia kuin Udon-toteutus, sillä moduulissa reflektio on oletusarvoisesti pois käytöstä. Määritä käsittelevä metodi koodissa viestitunnisteen perusteella, jotta metodia ei tarvitse hakea nimellä. Kokoa viestit luokalla `BufferWriter` ja lue ne luokalla `BufferReader`.
+Lähdekoodi on tiedostossa [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs).
 
-Sovituksen lähdekoodi on tiedostossa [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs).
+## Esimerkkien testaus [#testing-the-snippets]
+
+Jokainen esimerkki on maailmaskripti. Lisää skripti testimaailman GameObjectiin, kytke sen tarvitsema `CVR Interactable` tai kentät ja käytä CCK:n koontityökalun Build & Test -toimintoa. Pyörivän kuution, pelaajan asetusten, vuorovaikutuksen ja teleporttauksen vaikutukset näkyvät heti. Pelaajien hakuesimerkki kirjoittaa pelin lokiin ([Pelin lokit](/logs/)). Käyttäytymiskomponenttien välisen viestinnän verkkotoiminnot näkyvät vasta, kun samassa instanssissa on toinen peliasiakas, joten lähetä maailma sitä testiä varten.

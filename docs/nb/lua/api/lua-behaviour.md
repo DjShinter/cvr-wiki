@@ -1,54 +1,69 @@
 ---
 title: "Skriptkomponent for Lua"
-description: "Medlemmene på den globale verdien Script (CVRLuaClientBehaviour) gir opplysninger om skriptet, lar det avbryte kjøringen eller fjerne komponenten og gir tilgang til globale verdier og funksjoner i andre skript."
+description: "Medlemmene på den globale verdien Script (CVRLuaClientBehaviour) for å identifisere og stoppe skriptet, lese globale verdier og kalle globale funksjoner i andre skript."
 tags: [lua, api]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "a2888ed76398"
+sourceHash: "2b20db67a9ba"
 ---
 
-Den globale verdien `Script` viser til instansen av `CVRLuaClientBehaviour` som kjører skriptet. Via komponenten kan du stoppe skriptet med `Crash` eller `Destroy` og bruke `GetPath`, `GetOwnerID` og `GetObjectID` til å finne ut hvor det kjører. Har du en referanse til et annet skript, kan du lese de globale verdiene og kalle de globale funksjonene der.
+Den globale verdien `Script` er selve `CVR Lua ClientBehaviour`-komponenten som kjører skriptet. Med denne kan du stoppe skriptet (`Crash`, `Destroy`), finne ut hvor det kjører (`GetPath`, `GetOwnerID`, `GetObjectID`) og lese globale verdier eller kalle globale funksjoner i andre skript du har en referanse til. Det er slik skriptene kommuniserer med hverandre, siden Lua ikke har et eget meldingssystem.
 
 ## Oppslag av skriptkomponenter [#getting-a-behaviour]
 
-`Script` viser til skriptets egen komponent. For å få tilgang til et annet skript kan du binde `CVRLuaClientBehaviour`-komponenten i `BoundObjects` eller slå den opp med `GetComponent("ABI.CCK.Components.CVRLuaClientBehaviour")` på et GameObject du har tilgang til. Begge fremgangsmåtene gir tilgang til de samme medlemmene.
+`Script` viser til skriptets egen komponent. For å få tilgang til et annet skript kan du binde `CVR Lua ClientBehaviour`-komponenten i [Bound Objects](./globals#bound-objects) (bruk C-knappen for å velge komponenten i stedet for GameObject-et), eller slå den opp med `GetComponent("ABI.CCK.Components.CVRLuaClientBehaviour")` på et GameObject. Begge fremgangsmåtene gir tilgang til de samme medlemmene.
 
-Skriptkomponenten har dessuten de vanlige komponentmedlemmene `gameObject`, `transform`, `name`, `tag`, `enabled` (skrivbar bare på skriptkomponenter i det samme innholdet), `isActiveAndEnabled` og `CompareTag`, samt metodene i `GetComponent*`-familien.
+I tillegg til medlemmene nedenfor har skriptkomponenten de vanlige komponentmedlemmene `gameObject`, `transform`, `name`, `tag`, `enabled` (som du bare kan endre på skriptkomponenter i ditt eget innhold), `isActiveAndEnabled`, `CompareTag` og metodene i `GetComponent`-familien.
 
 ## Egenskaper [#properties]
 
 | Navn | Beskrivelse |
 | --- | --- |
-| `Hash : string` | SHA-512-hashverdi for skriptteksten, kodet i Base64. |
-| `HashBytes : byte[]` | Den samme hashverdien representert som byte. |
+| `Hash : string` | SHA-512-hashverdien for skriptteksten, kodet i Base64. |
+| `HashBytes : byte[]` | Samme hashverdi som byte. |
 | `TypeLabel : string` | `"Client Lua"`. |
-| `ScriptName : string` | Navnet på skriptressursen. |
-| `PathArray : string[]` | De enkelte leddene i skriptkomponentens sti gjennom hierarkiet. |
-| `IsScriptInitialized : bool` | Angir om skriptet er ferdig initialisert. |
+| `ScriptName : string` | Navnet på skriptressursen, slik det vises i Lua-konsollen. |
+| `PathArray : string[]` | Navnene på GameObject-ene i stien fra objektet rett under scenens øverste objekt ned til GameObject-et med skriptkomponenten. Selve det øverste objektet er utelatt. For en prop begynner stien med proppens rotobjekt (objektet med `CVR Spawnable`). For en avatar begynner stien med spillets egne objekter over avatarens rotobjekt (`[PlayerAvatar]` for andre spillere), etterfulgt av avatarens rotobjekt. Hvis komponenten ligger på et av de øverste objektene, inneholder stien bare navnet på dette GameObject-et. |
+| `IsScriptInitialized : bool` | Angir om skriptet er ferdig innlastet. |
 | `Globals : Table` | Skriptets tabell over globale verdier. |
 
 ## Metoder [#methods]
 
 | Metode | Beskrivelse |
 | --- | --- |
-| `Crash(string message) : void` | Logger `message` som en feil og viser en feilmelding i et eget vindu. Metoden deaktiverer komponenten og forkaster tolken, mens komponenten blir stående på GameObject-et. |
-| `Destroy(string message) : void` | Fjerner komponenten etter å ha gjort det samme som `Crash`. |
-| `GetPath() : string` | Returnerer en sti som begynner med `/`, fulgt av leddene i `PathArray` med `/` mellom dem. |
-| `GetOwnerID() : string` | Returnerer bruker-ID-en til spilleren som bruker avataren eller satte ut proppen, eller `"SYSTEM"` for verdener. |
-| `GetObjectID() : string` | Returnerer ressurs-ID-en til avataren, proppen eller verdenen skriptet tilhører. |
-| `CallGlobalFunction(string name, ...) : value` | Kaller den globale funksjonen som `name` angir, med et vilkårlig antall argumenter, og returnerer resultatet. Kall til hendelsesfunksjoner som `Start`, `Update` og `OnTriggerEnter` gir en feil. |
-| `GetGlobalBoolean(string name) : bool?` | Leser den globale verdien som en boolsk verdi. Hvis skriptet ikke kjører, returnerer metoden `nil`. |
-| `GetGlobalNumber(string name) : number?` | Leser den globale verdien som tall. |
-| `GetGlobalString(string name) : string?` | Leser den globale verdien som tekststreng. |
-| `GetGlobalTable(string name) : table?` | Gir skrivebeskyttet tilgang til den globale tabellen. |
+| `Crash(string message) : void` | Logger `message` som en feil og stopper skriptet. Komponenten deaktiveres og mottar ingen flere hendelseskall. Den blir stående på GameObject-et. Spillerne får ingen melding om feilen, som vises i loggen og Lua-konsollen. |
+| `Destroy(string message) : void` | Gjør det samme som `Crash` og fjerner deretter komponenten. |
+| `GetPath() : string` | `/` etterfulgt av leddene i `PathArray` med `/` mellom dem. |
+| `GetOwnerID() : string` | Bruker-ID-en til spilleren som bruker avataren eller satte ut proppen. `"SYSTEM"` for verdener. |
+| `GetObjectID() : string` | Ressurs-ID-en til avataren, proppen eller verdenen skriptet tilhører. |
+| `CallGlobalFunction(string name, ...) : value` | Kaller den globale funksjonen `name` i det aktuelle skriptet med et vilkårlig antall argumenter og returnerer resultatet. Se nedenfor. |
+| `GetGlobalBoolean(string name) : bool?` | Den globale verdien som en boolsk verdi, eller `nil` hvis skriptet ikke kjører. |
+| `GetGlobalNumber(string name) : number?` | Den globale verdien som et tall, eller `nil` hvis skriptet ikke kjører. |
+| `GetGlobalString(string name) : string?` | Den globale verdien som en tekststreng, eller `nil` hvis skriptet ikke kjører. |
+| `GetGlobalTable(string name) : table?` | Skrivebeskyttet tilgang til den globale tabellen, eller `nil` hvis skriptet ikke kjører. |
 
-Tilgangen gjelder bare globale verdier og funksjoner, så andre skript kan ikke lese variabler eller kalle funksjoner som er deklarert med `local`. Det er den viktigste måten å holde interne variabler og funksjoner private på (se [Sikkerhet](../security#rule-1-scope)).
+`Crash` og `Destroy` er nyttige når skriptet oppdager at det ikke kan utføre oppgaven sin, for eksempel fordi en oppføring i Bound Objects mangler eller fordi skriptet kjører på feil innholdstype. Uten en melding logger `Crash` teksten `The Lua Script called the Crash(msg) function.`, mens `Destroy` logger `The Lua Script called the $Destroy`. Et stoppet skript forblir stoppet til innholdet lastes inn på nytt.
+
+## Kall til andre skript [#calling-another-script]
+
+`CallGlobalFunction` kjører funksjonen i det andre skriptet med en gang og returnerer funksjonens resultat. Begge skriptene kjører på samme klient, og ingenting sendes til andre spillere. Følgende regler gjelder.
+
+| Situasjon | Hva som skjer |
+| --- | --- |
+| Det andre skriptet har ingen global funksjon med det navnet | Ingen funksjon kjøres, og du får `nil`. |
+| Det andre skriptet har stoppet | Ingen funksjon kjøres, og du får `nil`. |
+| Funksjonen gir en feil eller kjører i mer enn ett sekund | Det andre skriptet stopper på samme måte som ved feil i en av dets egne hendelser. Skriptet ditt fortsetter å kjøre og får `nil`. |
+| `name` er en av det andre skriptets hendelsesfunksjoner (`Start`, `Update`, `OnTriggerEnter` og lignende) | Kallet avvises, og det andre skriptet stopper med feilen `... is a Game Event function, and can't be manually called!` |
+
+Bare globale verdier og funksjoner er tilgjengelige på denne måten. Andre skript kan verken kalle funksjoner eller lese variabler som er deklarert med `local`. Det er det viktigste virkemiddelet for å holde interne deler av skriptet private. Ethvert skript som får en referanse til skriptkomponenten din, også skript på andre avatarer, propper eller i verdenen, kan kalle de globale funksjonene dine, lese globale verdier via `Globals`, stoppe skriptet med `Crash` og fjerne komponenten med `Destroy`. Alle disse kallene kan gjøres på tvers av innholdsgrensene, så sjekk argumentene du mottar, og lagre tilstand som andre ikke skal kunne lese, i variabler deklarert med `local` (se [Sikkerhet](../security#rule-1-scope)).
 
 ## Eksempel [#example]
 
 ```lua
 -- Caller: OtherScript is a CVRLuaClientBehaviour bound in BoundObjects
 function OnMouseDown()
-    BoundObjects.OtherScript.CallGlobalFunction("OnClicked", Script.Hash)
+    local other = BoundObjects.OtherScript
+    if not IsValid(other) then return end
+    other.CallGlobalFunction("OnClicked", Script.Hash)
 end
 ```
 
@@ -58,3 +73,5 @@ function OnClicked(senderHash)
     print("Clicked by script " .. senderHash)
 end
 ```
+
+Eksempelet [Sending av egendefinerte hendelser til et skript](../examples/sending-events-to-a-script) viser oppsettet trinn for trinn.

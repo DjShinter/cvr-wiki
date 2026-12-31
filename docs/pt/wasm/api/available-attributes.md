@@ -1,31 +1,57 @@
 ---
 title: Atributos disponíveis
-description: Atributos C# para serialização e chamadas de UnityEvent em scripts WASM do CVR e efeitos dos atributos do Unity no editor e em tempo de execução.
+description: Atributos C# relevantes para scripts WASM do ChilloutVR, quais campos chegam ao script, quais métodos os botões podem chamar e quais atributos do Unity compilam, não têm efeito ou impedem a build.
 tags: [wasm, api, attributes]
-source: "WasmScripting (Assembly-CSharp.dll)"
-sourceHash: "5273d362909f"
+source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
+sourceHash: "e26fb788037a"
 ---
 
-Dos quatro atributos que o CVR acrescenta ao namespace `WasmScripting`, `[WasmSerialized]`, `[NonWasmSerialized]` e `[ExternallyVisible]` determinam quais dados são serializados no módulo e quais métodos o host pode chamar pelo nome, enquanto `[WasmRuntimeInitializeOnLoadMethod]` está reservado para implementação futura. Os atributos do Inspector do Unity continuam funcionando no editor, embora o ambiente de execução do CVR os ignore. O CCK 4.0.3-Preview.2-WASM mantém esse comportamento.
+Em um script WASM, os atributos determinam quais valores dos campos configurados no Inspector chegam ao script no jogo e quais métodos um botão ou outro UnityEvent pode chamar. O CVR acrescenta `[WasmSerialized]`, `[NonWasmSerialized]` e `[ExternallyVisible]` ao namespace `WasmScripting`. Vários atributos do Unity também funcionam, mas alguns de uso comum impedem a build.
 
-## Atributos do CVR [#cvr-attributes]
+## Campos que chegam ao script
 
-Os atributos do CCK são definidos no namespace `WasmScripting`, em Assembly-CSharp.dll, e o jogo mantém as definições equivalentes no próprio namespace `WasmScripting` (`WasmScripting.WasmSerializedAttribute`, `WasmScripting.NonWasmSerializedAttribute`, `WasmScripting.ExternallyVisibleAttribute` e `WasmScripting.WasmRuntimeInitializeOnLoadMethod`).
+Ao gerar a build, o CCK salva os valores configurados no Inspector. Os campos já contêm esses valores antes da execução de `Awake`. A tabela indica quais campos são salvos.
+
+| Campo | Salvo |
+| --- | --- |
+| `public` | Sim, exceto se tiver `[NonWasmSerialized]` ou `[NonSerialized]` |
+| `private` com `[WasmSerialized]` ou `[SerializeField]` | Sim |
+| Qualquer outro campo `private` | Não, começa com o valor padrão |
+
+| Tipo de campo | Salvo |
+| --- | --- |
+| Números, `bool`, enums e estruturas do Unity como `Vector3`, `Color` ou `LayerMask` | Sim |
+| `string` | Sim |
+| Referências a objetos do Unity, como componentes, GameObjects, materiais, clipes de áudio e outros assets | Sim |
+| `UnityEvent` | Sim |
+| Classes personalizadas marcadas com `[WasmSerialized]` ou `[Serializable]`, declaradas como `partial` e não genéricas | Sim, campo por campo, desde que todos os campos de instância da classe sejam salvos de acordo com essas regras. Se houver um único campo que não seria salvo (um campo privado sem `[SerializeField]` ou `[WasmSerialized]`, um campo com `[NonSerialized]` ou `[NonWasmSerialized]`, um dicionário ou uma propriedade automática), o CCK ignora todos os campos desse tipo de classe sem emitir aviso |
+| Arrays e `List<T>` dos tipos acima | Sim |
+| Dicionários, campos cujo tipo é uma interface como `IList<T>` e classes sem nenhum dos dois atributos | Não |
+
+O comentário de `[WasmSerialized]` indica que `IList` e `IDictionary` são salvos por padrão. No CCK atual, um campo do tipo `List<T>` é salvo, mas o CCK ignora campos cujo tipo é uma interface como `IList<T>` e qualquer dicionário. Consulte [Serialização](../serialization.md) para mais detalhes.
+
+## Atributos do CVR
 
 | Atributo | Onde se aplica | Finalidade |
 | --- | --- | --- |
-| `[WasmSerialized]` | campo, classe | Inclui um campo privado na serialização. Em uma classe, permite serializar campos que têm essa classe como tipo. |
-| `[NonWasmSerialized]` | campo | Exclui um campo público da serialização. |
-| `[ExternallyVisible]` | método | Permite que o host chame o método pelo nome (UnityEvents e eventos de script). |
-| `[WasmRuntimeInitializeOnLoadMethod]` | sem restrição | Reservado para implementação futura. O código tem um TODO e nada consulta o atributo. |
+| `[WasmSerialized]` | Campo ou classe | Em um campo privado, salva o valor. Em uma classe, permite salvar campos desse tipo |
+| `[NonWasmSerialized]` | Campo | Exclui um campo público |
+| `[ExternallyVisible]` | Método | Permite que um UnityEvent, como o `onClick` de um botão, chame o método pelo nome |
 
-### `[WasmSerialized]` [#wasmserialized]
+### `[WasmSerialized]` em uma classe
 
-Segundo o comentário que acompanha a definição do atributo em `WasmScripting.allow`, a serialização inclui por padrão os tipos básicos do C# (`int`, `bool`, `string`, ...), os objetos do Unity, os arrays, `IList` e `IDictionary`. Se o tipo de um campo for uma classe personalizada sem `[WasmSerialized]`, o serializador ignora o campo por completo, de modo que nenhum valor definido para ele no Inspector chega ao módulo.
+Uma classe usada como tipo de campo precisa ter `[WasmSerialized]` ou `[Serializable]` e ser declarada como `partial`, pois o CCK acrescenta à própria classe o código responsável por salvar os valores. Sem `partial`, o CCK lança uma `InvalidCastException` durante a build sempre que o campo contém um valor, e o Unity preenche todos os campos com `[Serializable]` que exibe no Inspector. Para editar os valores no Inspector, adicione `[Serializable]`, pois o Unity só exibe ali as classes com `[Serializable]`.
+
+Todos os campos de instância da classe precisam ser salvos de acordo com as regras anteriores. Basta um campo auxiliar privado, um campo com `[NonSerialized]` ou `[NonWasmSerialized]` ou uma propriedade automática para que o CCK ignore todos os campos desse tipo de classe sem emitir aviso, mesmo que o Unity continue exibindo uma classe com `[Serializable]` no Inspector. Mantenha o estado auxiliar no comportamento. Métodos e campos `static` e `const` podem ser usados normalmente (consulte [Serialização](../serialization.md#your-own-classes-and-structs)).
 
 ```csharp
-[WasmSerialized]
-public class Checkpoint
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+[Serializable, WasmSerialized]
+public partial class Checkpoint
 {
     public int index;
     public Vector3 position;
@@ -33,54 +59,50 @@ public class Checkpoint
 
 public partial class Track : WasmBehaviour
 {
-    public Checkpoint[] checkpoints;            // serialized: Checkpoint has the attribute
-    [WasmSerialized] private int privateState;  // private field opted in
-}
-```
+    public Checkpoint[] checkpoints;                // saved: Checkpoint is partial and marked
+    [SerializeField] private float lapRecord;       // private, opted in by [SerializeField]
+    [WasmSerialized] private int bestLapIndex;      // private, opted in by [WasmSerialized]
+    [NonWasmSerialized] public float debugTimer;    // public, left out
 
-Durante a build, o serializador (`WasmScripting.Serialization.WasmSerializer`) grava os valores de cada comportamento no `WasmRuntimeBehaviour` correspondente. Consulte [Serialização](../serialization.md).
+#if !CVR_SCRIPTING_ENVIRONMENT
+    [TextArea]
+#endif
+    public string notes;                            // [TextArea] exists only in Unity, so guard it
 
-### `[NonWasmSerialized]` [#nonwasmserialized]
-
-O atributo também é definido em `WasmScripting.allow`. Aplique-o a campos públicos que devem ficar de fora do módulo, como os que guardam estado de depuração ou de uso exclusivo do editor.
-
-```csharp
-[NonWasmSerialized] public float debugTimer;
-```
-
-### `[ExternallyVisible]` [#externallyvisible]
-
-A definição de `WasmScripting.ExternallyVisibleAttribute` restringe o uso do atributo a métodos por meio de `[AttributeUsage(AttributeTargets.Method)]`.
-
-O atributo é obrigatório em todo método que o host chama pelo nome, seja por um listener persistente de UnityEvent (`Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged` e eventos de animação), seja por um evento de script. Durante a build, o processador redireciona o listener mesmo sem o atributo, mas o código de encaminhamento de eventos do módulo só encontra o método se o nome estiver registrado. Por isso, sem o atributo, o botão parece configurado no Inspector, mas clicar nele não produz efeito.
-
-```csharp
-public partial class Panel : WasmBehaviour
-{
     [ExternallyVisible]
-    public void OnButtonClicked() { }
+    public void OnResetPressed()                    // wired to a Button's onClick in the inspector
+    {
+        bestLapIndex = 0;
+        lapRecord = 0f;
+    }
 }
 ```
 
-O atributo é dispensável nos métodos de ciclo de vida e de física do Unity (`Start`, `Update`, `OnTriggerEnter`, ...) e nos eventos do jogo (`OnPlayerJoined`, `OnPlayerLeft`, ...). Também fica dispensado em inscrições em delegates como `Networking.OnReceiveMessage` e em chamadas diretas entre comportamentos definidos nos próprios scripts. Consulte [Redirecionamento de eventos do Unity](../unity-events-rewiring.md).
+### `[ExternallyVisible]`
 
-### `[WasmRuntimeInitializeOnLoadMethod]` [#wasmruntimeinitializeonloadmethod]
+Todo método chamado por um UnityEvent precisa desse atributo. Isso inclui os listeners persistentes de `Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged` e dos demais UnityEvents do conteúdo. Durante a build, o CCK redireciona o listener para chamar o método pelo nome, mesmo sem o atributo, mas o jogo só encontra pelo nome os métodos que têm o atributo. Sem ele, o botão parece configurado no Inspector, mas não faz nada quando pressionado e nenhum erro é registrado. [Redirecionamento de eventos do Unity](../unity-events-rewiring.md) lista os tipos de argumento que um método pode receber.
 
-`WasmScripting.WasmRuntimeInitializeOnLoadMethod` contém apenas a declaração da classe, acompanhada de um TODO para a implementação. Como o processo de build do CCK e o jogo ignoram o atributo, ele nunca dispara uma chamada.
+O atributo é dispensável para mensagens do Unity (`Start`, `Update`, `OnTriggerEnter` e outras), eventos do CVR (`OnPlayerJoined`, `OnInputReady` e outros), inscrições em delegates como `Networking.OnReceiveMessage` e chamadas entre comportamentos definidos nos próprios scripts.
 
-## Atributos do Unity [#unity-attributes]
+### `[WasmRuntimeInitializeOnLoadMethod]`
+
+A versão da API do CCK usada pelo Unity declara esse atributo como um recurso reservado para implementação futura. Nenhum código o consulta e o atributo está ausente da API usada na build, por isso um script que o utiliza não compila e gera o erro CS0246.
+
+## Atributos do Unity
 
 | Atributo | Efeito em um script WASM |
 | --- | --- |
-| `[SerializeField]` | Mostra um campo privado no Inspector. Para levar o valor ao módulo, você ainda precisa de `[WasmSerialized]`, pois por padrão só os campos públicos são serializados. |
-| `[Serializable]` | Permite editar uma classe personalizada no Inspector. Combine com `[WasmSerialized]` para serializar os valores. |
-| `[Header]`, `[Tooltip]`, `[Range]`, `[Space]`, `[TextArea]`, `[ColorUsage]`, `[HideInInspector]`, `[FormerlySerializedAs]` | Só têm efeito no editor. Eles definem como os campos aparecem no Inspector enquanto você configura o `WasmBehaviour`. |
-| `[ContextMenu]` | Executa apenas no editor. |
-| `[DefaultExecutionOrder]` | A ordem de execução da máquina virtual em relação aos sistemas do Unity e do CVR independe desse atributo. O host envia cada `Update`, `LateUpdate` e `FixedUpdate` em uma única chamada por máquina virtual, com os identificadores de todos os comportamentos ativos. Se houver uma ordem entre eles, ela é definida dentro do ambiente de execução do módulo, cujo código fica fora das fontes de referência. Evite depender desse atributo. |
-| `[RuntimeInitializeOnLoadMethod]` | O ambiente de execução WASM ignora a versão do Unity. |
-| `[DllImport]` | Um módulo só pode importar o que o linker do CVR define, por isso esse atributo não funciona. |
-| `[Preserve]` | Não afeta a remoção de código pelo NativeAOT. |
+| `[SerializeField]` | Exibe um campo privado no Inspector e salva o valor, assim como `[WasmSerialized]` |
+| `[Serializable]` | Exibe a classe no Inspector e, com `partial`, permite salvá-la (ver acima) |
+| `[NonSerialized]` | Exclui um campo público, assim como `[NonWasmSerialized]` |
+| `[Header]`, `[Tooltip]`, `[Range]`, `[Space]`, `[ColorUsage]`, `[HideInInspector]`, `[RequireComponent]` | Compilam e só têm efeito no editor do Unity. Um campo público com `[HideInInspector]` continua sendo salvo com o valor que o Unity manteve para ele |
+| `[TextArea]`, `[Multiline]`, `[Min]`, `[FormerlySerializedAs]`, `[ContextMenu]` | Existem apenas no Unity, por isso a build falha. Coloque-os dentro de `#if !CVR_SCRIPTING_ENVIRONMENT`, como no exemplo |
+| `[RuntimeInitializeOnLoadMethod]`, `[Preserve]` | Estão ausentes da API da build, por isso a build falha. De qualquer forma, nada os acionaria |
+| `[DefaultExecutionOrder]` | Compila, mas não tem efeito no jogo. Todos os comportamentos recebem a mesma ordem de execução, e os comportamentos de um mesmo conteúdo são executados sem ordem fixa entre si |
+| `[DllImport]` | Compila, mas o jogo não tem código nativo para carregar. A chamada ao método lança `PlatformNotSupportedException` (`Lazy PInvoke resolution is not supported when targeting WebAssembly.`) |
 
-## Tópicos relacionados [#related]
+Se um comportamento precisar ser executado antes de outro, faça o primeiro chamar o segundo em vez de depender da ordem de execução. Por exemplo, faça o `Update` de um comportamento chamar um método do outro.
 
-[Criação de scripts](../authoring.md) situa esses atributos no fluxo de trabalho, enquanto [Serialização](../serialization.md) detalha quais dados são serializados e como isso acontece. O [Redirecionamento de eventos do Unity](../unity-events-rewiring.md) explica por que `[ExternallyVisible]` é obrigatório.
+## Tópicos relacionados
+
+[Serialização](../serialization.md) explica o que é salvo e quando, [Redirecionamento de eventos do Unity](../unity-events-rewiring.md) explica por que `[ExternallyVisible]` é obrigatório e [Criação de um script WASM](../authoring.md) situa esses atributos no fluxo de trabalho.

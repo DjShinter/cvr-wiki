@@ -1,32 +1,46 @@
 ---
 title: "Lua 스크립팅"
-description: "CVRLuaClientBehaviour로 아바타, 프롭, 월드에 연결한 Lua 스크립트는 ChilloutVR의 수정된 MoonSharp 인터프리터에서 실행됩니다."
+description: "ChilloutVR은 CVR Lua ClientBehaviour로 아바타, 프롭, 월드에 연결한 Lua 스크립트를 수정된 MoonSharp 인터프리터에서 실행합니다."
 tags: [lua, overview]
-sourceHash: "9eb49572f3dd"
+sourceHash: "cc44eca42811"
 ---
 
-ChilloutVR은 [Lua](https://lua.org/about.html) 스크립트를 수정된 [MoonSharp](https://moonsharp.org) 인터프리터로 실행합니다. `CVRLuaClientBehaviour` 컴포넌트를 통해 스크립트를 아바타, 프롭, 월드에 연결할 수 있으며, 해당 콘텐츠를 로드하는 모든 클라이언트에서 스크립트가 실행됩니다.
+ChilloutVR은 [Lua](https://lua.org/about.html) 스크립트를 수정된 [MoonSharp](https://moonsharp.org) 인터프리터로 실행합니다. `.lua` 파일을 작성하고 `CVR Lua ClientBehaviour` 컴포넌트로 아바타, 프롭 또는 월드에 연결한 뒤 CCK로 콘텐츠를 업로드합니다. 소유자에게만 열리는 문, 플레이어를 따라다니는 프롭, 설정을 기억하는 월드처럼 플레이어나 이벤트에 반응하는 간단한 기능을 구현할 때 Lua를 사용합니다.
 
-스크립트가 실행되려면 Steam에서 public-scripting이나 public-nightly 브랜치를 별도로 선택해야 합니다. public-scripting은 안정 릴리스를 기반으로 하며, 기본 공개 브랜치에서는 Lua 스크립트도 WASM 스크립트도 실행되지 않습니다.
+## 스크립트 실행 범위
 
-## 스크립트 기능과 실행 범위 [#what-a-script-can-do]
+스크립트는 Steam에서 안정 릴리스를 따르는 public-scripting 브랜치나 public-nightly 브랜치를 선택한 플레이어에게만 실행됩니다. 기본 공개 브랜치에서는 모든 콘텐츠에서 Lua 컴포넌트가 제거되므로 스크립트 없이도 콘텐츠를 사용할 수 있도록 제작합니다.
 
-스크립트는 `Start`, `Update`, 충돌 같은 Unity 방식의 이벤트뿐 아니라 플레이어 참가, 아바타 로드, 인스턴스 연결 상태 변경 같은 CVR 게임 이벤트도 받습니다. 전역 API로는 `PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`가 제공되며, `Storage`를 사용하면 데이터를 로컬에 저장할 수 있습니다. `require(...)`로 불러오는 Unity와 CCK 타입의 래퍼는 멤버마다 [컨텍스트와 권한](/lua/api/context-and-permissions/)에 설명된 네 가지 기준에 따라 접근이 제한됩니다.
+각 플레이어는 자신의 컴퓨터에서 별도의 스크립트 사본을 실행합니다. 현재 게임 빌드에는 Lua 네트워킹 기능이 없으므로 서로 다른 컴퓨터에서 실행되는 사본끼리는 통신할 수 없습니다. 스크립트를 실행하는 플레이어는 콘텐츠 유형에 따라 달라집니다.
 
-스크립트는 클라이언트에서만 실행되며 각 플레이어의 클라이언트가 스크립트 사본을 따로 실행합니다. 현재 게임 빌드에는 Lua 네트워크 모듈이 없습니다.
+| 콘텐츠 | 스크립트를 실행하는 플레이어 |
+| --- | --- |
+| 아바타 | 기본적으로 착용자만 실행합니다. 컴포넌트에서 "Run only for Avatar's Wearer" 토글을 끄면 아바타를 로드하는 모든 클라이언트에서 실행됩니다. |
+| 프롭 | 기본적으로 소환한 플레이어만 실행합니다. "Run only for Prop's Spawner" 토글을 끄면 프롭을 로드하는 모든 클라이언트에서 실행됩니다. |
+| 월드 | 월드에 있는 모든 플레이어가 실행합니다. |
 
-이름은 *Lua*로 표기하며, 약어가 아니라 포르투갈어로 달을 뜻하는 단어입니다.
+플레이어는 콘텐츠 필터 설정의 Scripts 필터로 아바타와 프롭의 스크립트를 차단할 수도 있습니다. 기본 설정에서는 친구가 착용하거나 소환한 콘텐츠의 스크립트만 실행하며, 자신의 콘텐츠도 친구의 콘텐츠와 같은 기준을 적용받습니다. 월드 스크립트는 이 방법으로 차단할 수 없습니다. 자세한 내용은 [컨텍스트와 권한](/lua/api/context-and-permissions/)에 나와 있습니다.
 
-## 입문 문서와 API 레퍼런스 [#start-here]
+## 스크립트로 구현할 수 있는 기능
+
+스크립트에는 게임이 호출할 함수를 정의합니다. `Start`, `Update`, 충돌과 같은 Unity 이벤트와 플레이어 참가, 아바타 로드, 인스턴스 연결 상태 변경과 같은 게임 이벤트를 처리하는 함수입니다. 함수 안에서는 게임의 전역 API(`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`)와 `Storage`를 통한 로컬 데이터 저장 기능, `require(...)`로 불러온 Unity 및 CCK 타입을 사용합니다.
+
+스크립트는 씬의 거의 모든 정보를 읽을 수 있습니다. 속성을 설정할 수 있는 대상은 스크립트가 속한 콘텐츠 안의 오브젝트로 제한되며, 상태를 변경하는 대부분의 메서드에도 같은 제한이 적용됩니다. 다만 `AudioSource.Play`, `Rigidbody.AddForce`, `renderer.material`을 통한 머티리얼 변경, 다른 스크립트 호출 등 일부 기능은 다른 콘텐츠에서도 사용할 수 있습니다. 일부 호출은 콘텐츠 소유자만 사용할 수 있거나 특정 콘텐츠 유형에서만 작동합니다. 허용되지 않은 호출은 오류를 일으켜 스크립트를 중지시킵니다. 플레이어에게는 별도의 메시지가 표시되지 않으며, 게임 로그나 메인 메뉴의 Lua 콘솔에서 오류를 확인할 수 있습니다.
+
+`pcall`과 `xpcall`을 사용할 수 없어 스크립트에서 오류를 잡아 처리할 수 없으므로, 값을 사용하기 전에 `IsValid` 등의 방법으로 확인합니다. 중지된 스크립트는 콘텐츠를 다시 로드할 때까지 중지 상태로 유지됩니다. 인터프리터는 Lua 5.2를 따르므로 Lua 5.3의 비트 연산자 대신 `bit32` 라이브러리를 사용합니다. 제공되는 표준 라이브러리 목록은 [전역 항목](/lua/api/globals#standard-library)에 나와 있습니다.
+
+이름은 *Lua*로 표기하며, 포르투갈어로 달을 뜻하는 단어입니다. 약어가 아닙니다.
+
+## 입문 문서와 API 레퍼런스
 
 | 문서 | 주요 내용 |
 | --- | --- |
-| [Lua 개발 환경 설정](/lua/getting-started/) | CCK 프로젝트의 VSCode 설정 절차 |
-| [첫 Lua 스크립트](/lua/hello-world/) | "Hello, world!"를 출력하는 프롭의 스크립트 작성과 업로드 |
-| [API 레퍼런스](/lua/api/) | 전역 항목, 이벤트, 바인딩 및 권한 |
-| [보안 가이드](/lua/security/) | 클라이언트 스크립트로 보호할 수 있는 범위와 한계 |
-| [AI를 활용한 스크립트 작성](/lua/ai-assisted-authoring/) | LLM이 실제로 제공되는 API만 사용해 스크립트를 작성하도록 하는 방법 |
+| [Lua 개발 환경 설정](/lua/getting-started/) | CCK 프로젝트의 VSCode 설정 방법 |
+| [첫 Lua 스크립트](/lua/hello-world/) | "Hello, world!"를 출력하는 프롭의 스크립트 작성, 업로드 및 테스트 |
+| [API 레퍼런스](/lua/api/) | 전역 항목, 이벤트, 게임 API, 바인딩 및 권한 |
+| [보안 가이드](/lua/security/) | 클라이언트에서 실행되는 스크립트로 보호할 수 있는 범위와 한계 |
+| [AI를 활용한 Lua 스크립트 작성](/lua/ai-assisted-authoring/) | LLM이 실제로 제공되는 API만 사용해 스크립트를 작성하도록 하는 방법 |
 
-## 예제와 레시피 [#examples-and-recipes]
+## 예제와 레시피
 
-[예제](/lua/examples/)에는 레이캐스트, 데이터 저장, 런타임 메시 생성 등을 구현한 완성 스크립트가 있으며, [레시피](/lua/recipes/)에는 자주 하는 작업에 쓸 수 있는 짧은 코드 예제가 모여 있습니다. 게임 버전별 API 변경 사항은 [변경 기록](/lua/changelog/)에 정리되어 있습니다.
+[예제](/lua/examples/)에는 레이캐스트와 데이터 저장부터 런타임 메시 생성까지 여러 기능을 구현한 완성 스크립트와 설정 방법이 나와 있습니다. [레시피](/lua/recipes/)에는 자주 하는 작업에 쓸 수 있는 짧은 코드 예제가 모여 있습니다. 게임 버전별 API 변경 사항은 [변경 기록](/lua/changelog/)에 정리되어 있습니다.

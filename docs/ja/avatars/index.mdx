@@ -1,55 +1,55 @@
 ---
 title: "アバター"
-description: "ChilloutVR がアバターの Animator を制御する仕組みを、コアパラメーター、ハンドジェスチャー、オーバーライドスロット、OSC フェイストラッキング、パラメーターストリーム、書き込み経路、Advanced Avatar Settings の同期から解説します。"
+description: "ChilloutVR のゲームビルドがアバターの Animator を制御する仕組みを、コアパラメーター、ハンドジェスチャー、オーバーライドスロット、OSC フェイストラッキング、パラメーターストリーム、パラメーターの書き込み、Advanced Avatar Settings の同期、カリング、Lookalike の各機能から解説します。"
 tags: [avatars, runtime, animator, overview]
-sourceHash: "5b26b7e68931"
+sourceHash: "42704e869ad0"
 ---
 
-アバターの実行時にゲームが `Animator` のどのパラメーターに値を書き込み、ほかのプレイヤーにどう伝えるのかを解説します。ジェスチャー値の意味やゲームが参照するオーバーライドスロットとレイヤーに加え、パラメーターの値が変わるすべての経路を確認できます。
+アバターをゲーム内で装着してからの動作を解説します。ゲームが `Animator` のどのパラメーターに値を書き込み、他のプレイヤーにどう伝えるのか、各ジェスチャー値が何を表すのか、どのオーバーライドスロットやレイヤーを使うのかを確認できます。パラメーターの値が変わるすべての経路や、アバターが非表示の場合に他のプレイヤーに何が見えるのかも取り上げます。
 
-多くのガイドで取り上げられる `MovementX`、`MovementY`、`Emote`、`Grounded`、`GestureLeft`、`GestureRight` などは、コアパラメーターの一部です。`Swimming`、`AFK`、`IsLocal`、`IsFriend`、`DistanceTo`、`VelocityX/Y/Z`、`IsAnimatorEnabled` なども、名前と型を合わせて宣言しておけばゲームが値を書き込みます。
+多くのガイドで紹介される `MovementX`、`MovementY`、`Emote`、`Grounded`、`GestureLeft`、`GestureRight` などはコアパラメーターの一部です。`Swimming`、`AFK`、`IsLocal`、`IsFriend`、`DistanceTo`、`VelocityX/Y/Z`、`IsAnimatorEnabled` なども、名前を合わせて宣言しておけばゲームが値を制御します。
 
-## リファレンス [#reference]
+## リファレンス
 
 <CardGrid>
   <LinkCard
     title="Animator パラメーター"
-    description="25 個のコアパラメーターと、リモートプレイヤーに値が届く仕組み、ローカル専用の接頭辞 #、Lua からの参照方法を解説します。"
+    description="25 個のコアパラメーターと、各パラメーターの値がリモートプレイヤーに届く仕組み、ローカル専用の接頭辞 #、Lua と WASM からの読み取り方法を解説します。"
     href="/avatars/animator-parameters/"
   />
   <LinkCard
     title="ハンドジェスチャー"
-    description="-1 から 6 までのジェスチャー値と、コントローラーごとの判定方法、ブロック済みアバターでの表示との対応を解説します。"
+    description="-1 から 6 までのジェスチャー値と、コントローラーの種類別の判定方法、Lookalike での手の表示を解説します。"
     href="/avatars/hand-gestures/"
   />
   <LinkCard
     title="オーバーライドスロットとレイヤー"
-    description="エモートとトグルのスロット、着席・死亡アニメーションの差し替え、レイヤー名、従来のエモート再生中の手のレイヤー制御を解説します。"
+    description="エモートとトグルのオーバーライドスロット、着席・死亡アニメーションの差し替え、レイヤー名、従来のエモート再生中の手のレイヤー制御を解説します。"
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
     title="OSC"
-    description="OSC の有効化、ポートと起動オプション、OSCQuery、アバター、入力、ChatBox の送受信アドレスを解説します。"
+    description="OSC の有効化、ポートと起動オプション、OSCQuery、アバター、入力、ChatBox に関してゲームが送受信する全アドレスを解説します。"
     href="/avatars/osc/"
   />
   <LinkCard
     title="OSC フェイストラッキング"
-    description="OSC の浮動小数点値を Animator とフェイストラッキングの両方に渡す仕組みと、目のトラッキングおよび Unified Expressions で使う名前を解説します。"
+    description="OSC の浮動小数点値を Animator とフェイストラッキングの両方に渡す仕組みと、目のトラッキングおよび Unified Expressions で使う名前、顔データのバイト順を解説します。"
     href="/avatars/osc-face-tracking/"
   />
   <LinkCard
     title="パラメーターストリーム"
-    description="CVRParameterStreamEntry から Animator パラメーターへ値を渡すときに使えるデータソースの一覧です。"
+    description="すべてのパラメーターストリームの種類と保存される番号、読み取る値、適用モードを確認できます。"
     href="/avatars/parameter-streams/"
   />
   <LinkCard
     title="パラメーターの書き込み"
-    description="OSC、メニュー、ストリーム、ドライバー、コンタクト、センサー、Lua、WASM からアバターのパラメーターに書き込む全経路と、経路ごとの同期の可否を解説します。"
+    description="メニュー、プロファイル、OSC、トリガー、ストリーム、ドライバー、Lua、WASM からアバターのパラメーターに書き込む全経路と、経路ごとの同期の可否、共通の規則を解説します。"
     href="/avatars/parameter-setters/"
   />
   <LinkCard
     title="AAS の同期と保存"
-    description="3200 ビットの同期容量の配分と同期レイアウト、AAS メニューのパラメーター名に付ける接尾辞、プロファイルへの保存条件を解説します。"
+    description="3200 ビットの同期上限と同期レイアウト、AAS メニュー名の接尾辞、プロファイルの規則を解説します。"
     href="/avatars/aas-bookkeeping/"
   />
   <LinkCard
@@ -59,11 +59,12 @@ sourceHash: "5b26b7e68931"
   />
   <LinkCard
     title="スケーリングとカリング"
-    description="アバター共通のスケーリング、リモートアバターのカリングと更新頻度の制限、カリング中も続く処理を解説します。"
+    description="アバター共通のスケーリング、リモートアバターのカリングと Lookalike での描画、更新頻度の制限、カリング中も続く処理を解説します。"
     href="/avatars/scaling-and-culling/"
   />
+  <LinkCard
+    title="Lookalike"
+    description="アバターの非表示時に他のプレイヤーに見える軽量コピーと代替モデル、ネームプレートのステータス、Lookalike の設定、プレイヤー側の選択肢を解説します。"
+    href="/avatars/lookalikes/"
+  />
 </CardGrid>
-
-<Aside type="note" title="出典">
-パラメーター名は `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions`（`Assembly-CSharp.dll`）に基づいています。各ページの `source:` フィールドには、そのページで解説するゲーム内のクラス名が記載されています。
-</Aside>

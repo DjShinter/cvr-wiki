@@ -1,42 +1,38 @@
 ---
 title: "CVR Input Field Keyboard Handler"
-description: "Bepaalt of een klik op een Input Field of TMP Input Field in een wereld het ingebouwde ChilloutVR-toetsenbord opent."
+description: "Bepaalt of het ingebouwde CVR-toetsenbord verschijnt na een klik op een Input Field of TMP Input Field in een wereld."
 tags: [cck, components, ui]
 source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
-sourceHash: "a402ad7a3ef6"
+sourceHash: "8c9a3cf3ce09"
 ---
 
-Plaats de component CVR Input Field Keyboard Handler bij een `InputField` of `TMP_InputField` in een wereld om het gedrag bij een klik in te stellen. Een klik opent het schermtoetsenbord van ChilloutVR of laat de speler rechtstreeks in het veld typen.
+Plaats deze component naast een `InputField` of `TMP_InputField` in een wereld om het gedrag bij een klik te bepalen. De component opent het schermtoetsenbord van ChilloutVR of laat de speler meteen in het veld typen.
 
 <Badge text="Toegestaan voor props en werelden" variant="success" />
 
 ## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
-|------|------|-----------|--------------|
-| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Bepaalt of een klik op het veld het ingebouwde schermtoetsenbord opent. |
+|----------------|----------------|----------------|-------------|
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Bepaalt of het ingebouwde toetsenbord opengaat bij een klik op het veld. |
 
 ### KeyboardMode [#keyboardmode]
 
 | Waarde | Gedrag |
-|--------|--------|
-| `OpenKeyboard` | Een klik op het veld opent het ChilloutVR-toetsenbord met de tekst die al in het veld staat. Zodra de speler de invoer op het toetsenbord bevestigt, verschijnt het resultaat in het veld. |
-| `Disabled` | Het schermtoetsenbord blijft gesloten. Het spel geeft de cursor vrij en blokkeert toetsenbordinvoer voor beweging en sneltoetsen, zodat toetsaanslagen in het veld terechtkomen. Bij het beëindigen van de bewerking (`onEndEdit`) herstelt het spel de gebruikelijke cursor- en toetsenbordbediening. |
+|----------------|-----------|
+| `OpenKeyboard` | Een klik op het veld opent het ChilloutVR-toetsenbord met de huidige tekst van het veld. Bij het bevestigen van de invoer op het toetsenbord wordt het resultaat naar het veld teruggeschreven. |
+| `Disabled` | Het schermtoetsenbord blijft gesloten. Het spel geeft de cursor vrij en pauzeert de toetsenbordbediening van het spel (beweging en sneltoetsen), zodat toetsaanslagen in het invoerveld terechtkomen. Zodra de speler klaar is met bewerken (End Edit van het veld), herstelt het spel beide vormen van bediening. |
 
 ## Gedrag [#behaviour]
 
-Alleen een klik met de linkermuisknop op het GameObject waarop de component staat, telt mee.
+De component reageert uitsluitend op klikken met de linkermuisknop op het eigen GameObject.
 
-Bij `Start` schakelt de component invoervelden met de instelling Multi Line Newline over op Multi Line Submit, zodat Enter de invoer bevestigt zonder een regeleinde in te voegen. Dat geldt zowel voor TMP-invoervelden als voor invoervelden van het oudere type.
+Bij het starten zet de component een invoerveld met de instelling Multi Line Newline om naar Multi Line Submit. Enter bevestigt zo de invoer in plaats van een regeleinde in te voegen. Dit geldt zowel voor TMP-invoervelden als voor oudere invoervelden.
 
-In de modus `OpenKeyboard` krijgt het schermtoetsenbord de tekst van het veld, de instelling voor invoer op meerdere regels en het maximale aantal tekens. Gebruikt het veld een `Text` van het oudere type als placeholder, dan krijgt het toetsenbord ook de placeholdertekst. Zodra het schermtoetsenbord opengaat, is het veld niet langer geselecteerd.
+In de modus `OpenKeyboard` krijgt het toetsenbord de tekst uit het veld, de instelling voor meerdere regels en de tekenlimiet. Als de placeholder van het oudere type `Text` is, krijgt het toetsenbord ook de placeholdertekst. Bij het openen van het toetsenbord vervalt de selectie van het veld.
 
-Staan beide soorten invoervelden op hetzelfde GameObject, dan heeft `TMP_InputField` voorrang. Het veld moet in beide gevallen actief en ingeschakeld zijn.
+Als beide typen invoervelden op het GameObject staan, heeft `TMP_InputField` voorrang. In beide gevallen moet het veld actief en ingeschakeld zijn. De modus is alleen instelbaar in de Inspector. Unity Events kunnen de component aan- en uitzetten, maar de modus niet wijzigen. Het toetsenbord en de ingevoerde tekst zijn lokaal voor de speler die op het veld heeft geklikt. Lees de waarde via een script of gebeurtenis uit en synchroniseer die om de invoer te delen.
 
 ## Verwante onderwerpen [#related]
 
 Zie ook [CVR Canvas Wrapper](cvr-canvas-wrapper) en [CVR Interactable](cvr-interactable).
-
-## Bron [#source]
-
-De klasse `ABI.CCK.Components.CVRInputFieldKeyboardHandler` staat in `Assembly-CSharp.dll`.

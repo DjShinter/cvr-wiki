@@ -1,12 +1,12 @@
 ---
 title: "CVR IK Angle Limit"
-description: "Määrittää IK-luun kallistus- ja kiertorajat."
+description: "IK-luun kulmarajoite, joka määrää luun kallistuksen ja kierron rajat."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
-sourceHash: "4e1c83a0811a"
+sourceHash: "cd3271f8d397"
 ---
 
-CVR IK Angle Limit rajaa luun kallistuksen akselia ympäröivään kartioon ja voi lisäksi rajoittaa kiertoa saman akselin ympäri. Pelissä rajoituksen toteuttaa samaan GameObjectiin lisättävä Final IK:n `RotationLimitAngle`-komponentti.
+CVR IK Angle Limit pitää luun kierron akselia ympäröivän kartion sisällä ja voi lisäksi rajoittaa kiertoa akselin ympäri. Pelissä rajoitusta varten lisätään samaan GameObjectiin Final IK:n `RotationLimitAngle`-komponentti.
 
 <Badge text="Sallittu propeissa" variant="success" />
 
@@ -15,19 +15,17 @@ CVR IK Angle Limit rajaa luun kallistuksen akselia ympäröivään kartioon ja v
 | Kenttä | Tyyppi | Oletus | Arvoväli | Kuvaus |
 |--------------|-----------|------------------|----------|-------------|
 | `axis` | `Vector3` | `Vector3.down` | | Paikallinen akseli, jonka ympärille kartio avautuu. |
-| `limit` | `float` | `45` | 0:sta 180:een | Kallistusraja asteina. Määrittää, kuinka paljon luu voi kallistua poispäin akselista `axis`. |
+| `limit` | `float` | `45` | 0:sta 180:een | Kallistusraja asteina. Määrää, kuinka paljon luu saa kallistua poispäin akselista `axis`. |
 | `twistLimit` | `float` | `180` | 0:sta 180:een | Kiertoraja asteina akselin `axis` ympäri. Arvo `180` sallii vapaan kierron. |
 
 ## Toiminta [#behaviour]
 
-Peli lisää `Awake`-metodissa samaan GameObjectiin Final IK:n `RotationLimitAngle`-komponentin ja kopioi siihen kaikki kolme kenttäarvoa. Arvoja voi animoida, sillä peli kopioi ne uudelleen jokaisella `LateUpdate`-kutsulla.
+Propin latautuessa peli lisää samaan GameObjectiin Final IK:n `RotationLimitAngle`-komponentin ja kopioi siihen kolme kenttäarvoa. Kenttiä voi animoida, sillä peli kopioi arvot uudelleen joka ruudulla. Avatareista ja maailmoista komponentti poistetaan sisällön latautuessa.
 
-Editori näyttää valitun objektin akselin ja piirtää kallistusrajan syaanina kartiona.
+Käytä komponenttia [CVR Leg](cvr-leg) -komponentin luissa. Jalan IK noudattaa Segments-kentissä määritettyjen luiden kiertorajoja, joten esimerkiksi polvinivelen rajoite estää IK-ratkaisinta taivuttamasta jalkaa väärään suuntaan. Rajoite säilyy vain propeissa, joten avatarin tai maailman CVR Leg ei voi käyttää sitä.
+
+Kun objekti on valittuna, editori piirtää akselin ja kallistusrajaa kuvaavan syaanin kartion.
 
 ## Aiheesta lisää [#related]
 
 [CVR IK Hinge Limit](cvr-ik-hinge-limit) ja [CVR Leg](cvr-leg).
-
-## Lähdekoodi [#source]
-
-Luokka `ABI.CCK.Components.CVRIKAngleLimit` on tiedostossa `Assembly-CSharp.dll`.

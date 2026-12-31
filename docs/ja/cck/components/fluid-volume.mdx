@@ -1,53 +1,61 @@
 ---
 title: "Fluid Volume"
-description: "箱形または球形の流体領域に密度を指定し、必要に応じて流れを加えます。Physics Influencer が付いた物体を浮かべたり、プレイヤーが泳げる水域を作ったりできます。"
+description: "箱形または球形の流体領域に密度や流れを設定します。Physics Influencer で物体に浮力を与えたり、プレイヤーが泳げる水域を作ったりできます。"
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.FluidVolume (Assembly-CSharp.dll)"
-sourceHash: "72edf24a98e4"
+sourceHash: "bb6b349b042b"
 ---
 
-Fluid Volume は、箱形や球形の領域に水などの流体を設定するコンポーネントで、密度は任意に指定できます。[Physics Influencer](physics-influencer) が付いた Rigidbody は流体に浮かび、流れに沿って移動します。プレイヤーが領域に入ると泳げるようになります。
+Fluid Volume では、箱形や球形の領域を水などの任意の密度の流体で満たすことができます。[Physics Influencer](physics-influencer) が付いた Rigidbody は流体に浮かんで流れに沿って移動し、領域に入ったプレイヤーは泳げるようになります。
 
 <Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-プロップに追加する場合は、プレイヤーがプロップ用のコンテンツフィルターで Fluid Volume を除去できる点に注意が必要です。
+プロップに追加する場合、プレイヤーはプロップ用のコンテンツフィルターで Fluid Volume を除去できる点に注意します。
 
 ## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | `volumeType` | `VolumeType` | `Box` | `Box`（1）または `Sphere`（2）です。 |
-| `extend` | `Vector2` | `(10, 10)` | 箱形の場合にだけ使います。ローカル X 軸方向の幅とローカル Z 軸方向の長さです。 |
-| `depth` | `float` | `5` | 箱形ではローカル Y 軸方向の高さ、球形では半径です。 |
-| `placeFromCenter` | `bool` | `false` | 箱形の場合にだけ使います。`false` では GameObject の位置が上面になり、そこから下に流体が広がります。`true` では GameObject の位置が箱の中心になります。 |
-| `density` | `float` | `1` | 流体の密度です。単位は kg/L で、`1` は水の密度です。浮力の計算では 1000 倍して使います。 |
+| `extend` | `Vector2` | `(10, 10)` | 箱形の場合のみ使います。ローカル X 方向の幅とローカル Z 方向の長さです。 |
+| `depth` | `float` | `5` | 箱形の場合はローカル Y 方向の高さ、球形の場合は半径です。 |
+| `placeFromCenter` | `bool` | `false` | 箱形の場合のみ使います。`false` では GameObject の位置が上面になり、そこから下に流体が広がります。`true` では GameObject の位置が箱の中心になります。 |
+| `density` | `float` | `1` | 流体の密度（kg/L）です。`1` は水の密度に相当し、浮力の計算には 1000 倍した値を使います。 |
 | `streamType` | `StreamType` | `Directional` | `Directional`（1）では領域全体で流れの向きが一定です。`Outwards`（2）では GameObject の位置から外向きに流れます。 |
-| `streamAngle` | `float` | `0` | Directional の場合にだけ使います。ローカル Y 軸まわりの角度を度で指定します。`0` はローカルの正の Z 方向です。 |
-| `streamStrength` | `float` | `0` | 流れが加える力です。Physics Influencer に対しては、水没している部分の体積を掛けます。負の値を指定すると流れが反転します。 |
-| `splashParticleSystem` | `ParticleSystem` | なし | オブジェクトが領域に入った位置にパーティクルを 1 個放出します。`startSize` はオブジェクトの境界に合わせて設定されます。 |
+| `streamAngle` | `float` | `0` | Directional の場合のみ使います。ローカル Y 軸まわりの角度を度で指定します。`0` はローカルの正の Z 方向です。 |
+| `streamStrength` | `float` | `0` | 流れが加える力です。Physics Influencer に対しては、水没した部分の体積を掛けた力になります。負の値を指定すると流れが反転します。 |
+| `splashParticleSystem` | `ParticleSystem` | なし | オブジェクトが領域に入ると、その位置にパーティクルを 1 個放出します。`startSize` はオブジェクトの境界に応じて設定されます。 |
 
 ## 動作 [#behaviour]
 
-トリガーコライダーは `Start` で自動生成されます。コンポーネントがレイヤー 4（Water）に `FluidTrigger` という名前の子オブジェクトを作り、箱形なら大きさが `(extend.x, depth, extend.y)` の `BoxCollider` を追加します。`placeFromCenter` の設定に応じて、コライダーを中心に置くか、中心から深さの半分だけ下にずらします。球形なら半径が `depth` の `SphereCollider` を追加し、球形を保つために、親のスケールのうち最も大きい軸の値を子オブジェクトの全軸に適用します。
+コライダーを手動で追加する必要はありません。Fluid Volume の動作開始時に、ゲームがレイヤー 4（Water）に `FluidTrigger` という名前の子 GameObject を生成し、トリガーコライダーを追加します。箱形の場合は、大きさが `(extend.x, depth, extend.y)` の `BoxCollider` を、`placeFromCenter` の設定に応じて中心に配置するか、深さの半分だけ下にずらして配置します。球形の場合は半径が `depth` の `SphereCollider` を使い、球形を保つために親のスケールのうち最も大きい軸の値を子のスケールの全軸に適用します。
 
-流体領域のトリガーとして使われるのは、自動生成したコライダーに限られます（`IsMainTrigger`）。同じゲームオブジェクトにほかのコライダーが付いていても、流体領域の判定には使われません。レイヤーやコライダーの設定で領域との衝突を無視するようにしたオブジェクトは、流体の影響を一切受けません。
+流体領域として扱われるのは、自動生成されたコライダーだけです。同じ GameObject にほかのコライダーがあっても無視されます。レイヤーやコライダーの設定によって流体領域との衝突を無視するオブジェクトは、流体の影響を一切受けません。
 
-`IsInside(point)` は、領域の形状をもとに指定した点が内側にあるかを調べます。箱形で `placeFromCenter` がオフの場合は、点が上面より下にあり、X と Z が領域の範囲内に収まっていれば、深さにかかわらず内側と判定します。`GetStreamForce(position)` が返すのは、流れが一定方向なら、その方向ベクトルに `streamStrength` を掛けた値です。外向きの流れなら、領域の位置から指定位置へ向かうベクトルを正規化し、`streamStrength` を掛けた値を返します。
+浮力や音声をこもらせる処理では、箱形で Place From Center がオフの場合、上面より下にあり X と Z が箱の範囲内に収まる点は、箱の底よりどれだけ下にあっても水中として扱われます。一定方向の流れは Stream Angle の方向へ Stream Strength の力で押します。外向きの流れでは GameObject の位置から離れる方向に、距離によらず一定の強さの力が働きます。スクリプティング対応ビルドでは、Lua スクリプトから `IsInside(point)` で指定した点が内側かどうかを調べ、`GetStreamForce(position)` で指定位置に働く流れの力を取得できます。
 
-Fluid Volume を無効にすると、領域内のプレイヤーは退出したものとして扱われます。スラスターやプロペラを水中でだけ動作させるには、[Force Applicator](force-applicator) の適用範囲を Fluid Volume の内側に限定します。
+Fluid Volume を無効にすると、プレイヤーは領域から退出したものとして扱われます。スラスターやプロペラを水中でだけ動作させる場合は、[Force Applicator](force-applicator) が力を加える範囲を Fluid Volume の内側に限定できます。
+
+## プレイヤー [#players]
+
+プレイヤーは身長の約 80% が水面下に入ると泳ぎ始め、水面下にある割合が半分以下になると泳ぐのをやめます。飛行中や着席中のプレイヤーは泳がず、足がつく浅い水域では通常どおり歩きます。流れがプレイヤーを押すのは泳いでいる間だけです。接触している流体領域の流れの平均が使われ、水没している割合が小さいほど力が弱くなります。このため、浅い流れの中を歩くプレイヤーは流されません。密度が影響するのは [Physics Influencer](physics-influencer) の浮力だけで、プレイヤーの浮き方はどの Fluid Volume でも同じです。プレイヤーが泳いでいる間は、アバターの `Swimming` パラメーターがオンになります（[Animator パラメーター](/avatars/animator-parameters)を参照）。
+
+## 水中の音声 [#voices-underwater]
+
+Fluid Volume はプレイヤーの声をこもらせることもできます。この効果は、Fluid Volumes Affect Voices（Settings、Audio、Experimental）をオンにしたプレイヤーにのみ適用され、既定ではオフです。オンの場合、聞き手の耳が水面下にあるときや、リモートプレイヤーの音声位置がアクティブかつ有効な Fluid Volume のいずれかに入っているときは、そのプレイヤーの声にローパスフィルターがかかり、カットオフ周波数が 400 Hz に近づきます。このため、岸にいるプレイヤーにも水中で話している声がこもって聞こえます。カットオフ周波数は一度に切り替わるのではなく、毎フレーム徐々に目標値に近づきます。ワールドとプロップのどちらにある Fluid Volume も対象です。フィルターがかかるのはプレイヤーの音声だけで、コンテンツ内の Audio Source には影響しません。
 
 ## シェーダープロパティ [#shader-properties]
 
-ゲームオブジェクトにレンダラーが付いている場合、ゲームは `MaterialPropertyBlock` を通じて、次のプロパティを毎フレーム書き込みます。これらの値をシェーダーで使うと、水を流れに合わせてアニメーションさせることができます。
+GameObject に Renderer が付いている場合、ゲームは `MaterialPropertyBlock` を通じて次のプロパティを毎フレーム書き込みます。水のシェーダーでこれらの値を使うと、流れに合わせて水をアニメーションさせることができます。
 
 | プロパティ | 型 | 値 |
-| --- | --- | --- |
-| `_StreamDirection` | `Vector` | ワールド座標系での流れの方向です。一定方向の流れで使います。 |
+|---|---|---|
+| `_StreamDirection` | `Vector` | ワールド座標系での流れの方向です（一定方向の流れの場合）。 |
 | `_StreamStrength` | `Float` | `streamStrength` の値です。 |
-| `_StreamTime` | `Float` | テクスチャをスクロールさせるために、`streamStrength * deltaTime` を積算します。 |
+| `_StreamTime` | `Float` | テクスチャのスクロール用に `streamStrength * deltaTime` を積算します。 |
 
-Unity エディターではギズモを描画する際に同じ値がレンダラーの共有マテリアルに書き込まれるため、Play Mode に入らなくても流れをプレビューできます。ギズモでは領域を半透明の箱または球で表し、`streamStrength` が 0 以外の場合は、流れの向きも矢印で示します。
+Unity エディターでは、ギズモの描画時に同じ値が Renderer の共有マテリアルに書き込まれるため、Play Mode に入らなくても流れをプレビューできます。ギズモは流体領域を半透明の箱や球で表し、`streamStrength` が 0 以外の場合は流れの向きも矢印で示します。
 
 ## 関連ページ [#related]
 
-領域内に適用する重力は、[Gravity Zone](gravity-zone) で設定できます。Fluid Volume の実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.FluidVolume` にあります。
+領域内の重力を変更するには、[Gravity Zone](gravity-zone) を参照してください。

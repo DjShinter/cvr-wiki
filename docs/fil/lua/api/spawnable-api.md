@@ -1,43 +1,45 @@
 ---
 title: "SpawnableAPI"
-description: "Listahan ng mga prop mula sa global na SpawnableAPI, kasama ang mga ID, larawan at kung sino ang nag-spawn sa prop ayon sa bawat Spawnable object."
+description: "Ang global na SpawnableAPI at ang Spawnable object para sa mga listahan ng prop, pagkakakilanlan ng prop, nag-spawn nito at mga larawan ng prop."
 tags: [lua, api, props]
 source: "ABI_RC.API.Spawnable (Assembly-CSharp.dll)"
-sourceHash: "6c7e2df573be"
+sourceHash: "a4798356247b"
 ---
 
-Inililista ng `SpawnableAPI` ang mga prop sa instance. Mula sa bawat [Spawnable](#spawnable), makukuha ang mga ID ng prop, ang manlalarong nag-spawn nito at ang root object. May method din para humiling ng larawan ng prop. Walang function sa Lua API para mag-spawn o mag-delete ng prop, pero maaaring tumugon sa mga aksiyong iyon gamit ang [Mga event ng spawnable](./events#spawnable-events).
+Inililista ng `SpawnableAPI` ang mga prop sa instance. Makukuha sa bawat [Spawnable](#spawnable) ang mga ID nito, ang manlalarong nag-spawn nito, ang root object at ang method para humiling ng larawan. Hindi maaaring mag-spawn ng prop gamit ang API, pero maaaring tumugon sa pag-spawn at pag-delete sa pamamagitan ng [Mga event ng spawnable](./events#spawnable-events).
+
+Maaaring alisin ng script ng prop ang sarili nitong prop. I-load ang CCK module gamit ang `require("CVR.CCK")`, hanapin ang component na `CVRSpawnable` ng prop gamit ang `gameObject.GetComponentInParent("ABI.CCK.Components.CVRSpawnable")` at tawagin ang `Delete()` sa component. Sa client ng nag-spawn nito, nade-delete ang prop para sa lahat. Sa ibang client, ang prop ay itinatago lamang para sa manlalarong iyon.
 
 ## Mga static na property [#static-properties]
 
 | Pangalan | Paglalarawan |
 | --- | --- |
-| `AllSpawnables : List<Spawnable>` | Buong listahan ng mga prop sa instance. |
+| `AllSpawnables : List<Spawnable>` | Lahat ng prop sa instance. |
 | `MySpawnables : List<Spawnable>` | Mga prop na ini-spawn ng lokal na manlalaro. |
 | `OthersSpawnables : List<Spawnable>` | Mga prop na ini-spawn ng mga remote na manlalaro. |
 
 ## Spawnable [#spawnable]
 
-Makukuha ang `Spawnable` mula sa `SpawnableAPI` o sa `Player.Spawnables` ng isang [Player](./player-api#player).
+Makukuha ang isang `Spawnable` mula sa `SpawnableAPI` o sa `Player.Spawnables` ng isang [Player](./player-api#player).
 
 ### Mga property [#properties]
 
-| Pangalan | Paglalarawan |
+| Property | Paglalarawan |
 | --- | --- |
 | `SpawnableID : string` | Asset ID ng prop. |
-| `SpawnableInstanceID : string` | ID ng na-spawn na instance na ginagamit para matukoy kung aling kopya ng iisang prop ang tinutukoy. |
+| `SpawnableInstanceID : string` | ID ng na-spawn na instance na nagtatangi sa bawat kopya ng parehong prop. |
 | `IsSpawnedByMe : bool` | Kung lokal na manlalaro ang nag-spawn ng prop. |
-| `Spawner : Player` | Ang [Player](./player-api#player) na nag-spawn ng prop. |
+| `Spawner : Player` | Ang [Player](./player-api#player) na nag-spawn nito. |
 | `RootGameObject : GameObject` | GameObject sa root ng prop. |
 | `RootTransform : Transform` | Transform sa root ng prop. |
 
-External content ang mga root object ng mga prop ng ibang manlalaro, kaya mababasa ang mga ito pero hindi mababago. Ipinaliliwanag ang tuntuning ito sa [Context at mga Pahintulot](./context-and-permissions).
+Itinuturing na external content ang mga root object ng mga prop ng ibang manlalaro, kaya mababasa ang mga ito pero hindi mababago. Ipinaliliwanag ang tuntuning ito sa [Context at mga Pahintulot](./context-and-permissions).
 
 ### Larawan ng prop [#spawnable-picture]
 
-| Pangalan | Paglalarawan |
+| Method | Paglalarawan |
 | --- | --- |
-| `RequestImage(function callback, bool castToTexture = false) : void` | Humihiling ng larawan ng prop. Ipasa ang `true` upang `Texture` ang matanggap sa halip na `Texture2D`. |
-| `callback(texture, spawnableId)` | Tumatanggap ang callback ng texture (o `nil` kung nabigo ang pag-download) at ng ID ng prop. |
+| `RequestImage(function callback, bool castToTexture = false) : void` | Humihiling ng larawan ng prop. Ipasa ang `true` para makatanggap ng `Texture` sa halip na `Texture2D`. |
+| `callback(texture, spawnableId)` | Tinatawag kasama ang texture (o `nil` kung nabigo ang pag-download) at ang ID ng prop. |
 
-Ipinapakita ang parehong proseso sa halimbawang [Larawan sa Profile at Larawan ng Avatar](../examples/player-profile-picture).
+Kapareho ang proseso ng nasa halimbawang [Larawan sa Profile at Larawan ng Avatar](../examples/player-profile-picture).

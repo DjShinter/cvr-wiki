@@ -1,44 +1,42 @@
 ---
 title: "CVR Particle Sound"
-description: "每当粒子生成或消失，就在该粒子的位置播放随机选取的音频片段。"
+description: "在粒子生成或消失时，从其所在位置播放随机选取的音频片段。"
 source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
-sourceHash: "9fc46557a577"
+sourceHash: "a06185afe499"
 ---
 
-CVR Particle Sound 监听 Particle System，每当有粒子生成或消失，便在该粒子的位置播放随机选取的[音频片段](https://docs.unity3d.com/ScriptReference/AudioClip.html)。制作火花或撞击效果时，可用此组件将发声位置从发射粒子的对象移到粒子本身。
+CVR Particle Sound 监测 Particle System，每次有粒子生成或消失，便在该粒子的位置播放随机选取的[音频片段](https://docs.unity3d.com/ScriptReference/AudioClip.html)。例如制作火花或撞击效果时，可以用此组件让粒子本身发声，而非由粒子发射对象发声。
 
 <Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
-该组件归入可移除的 `Audio` 类别，因此观看者如果在内容过滤设置中移除了音频，就听不到该组件播放的任何声音。
+对于 avatar 和道具，如果观看者在内容过滤设置中将 Loud Audio 设为 Hide，或设为 Friends 但内容并非来自好友，该组件就会被移除，观看者也听不到组件播放的任何声音（见[观看者过滤类别](/cck/allowed-components#viewer-filter-categories)）。世界不受此类过滤影响。
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `particleSystem` | `ParticleSystem` | | 要监视的粒子系统。必填；未设置时，组件会在内容加载时被移除。 |
-| `spawnSound` | `AudioClip[]` | | 每个新粒子随机选用其中一个片段。不需要生成音效时留空。`spawnSound` 和 `dieSound` 中至少要有一个包含片段。 |
-| `spawnPlaybackVolume` | `float` | `1` | 生成音效的播放音量。 |
-| `spawnAudioSourceReference` | `AudioSource` | | 可指定一个 Audio Source，让生成音效沿用其距离衰减、Spatial Blend 和 3D 音频设置。 |
-| `minSpawnAudioPitch` | `float` | `1` | 随机选取生成音效音高时的下限。 |
-| `maxSpawnAudioPitch` | `float` | `1` | 随机选取生成音效音高时的上限。 |
-| `dieSound` | `AudioClip[]` | | 每当粒子消失，组件会从列表中随机选取一个音频片段。留空时不播放消失音效。 |
-| `diePlaybackVolume` | `float` | `1` | 消失音效的播放音量。 |
-| `dieAudioSourceReference` | `AudioSource` | | 可指定一个 Audio Source，为消失音效提供播放设置。 |
-| `minDieAudioPitch` | `float` | `1` | 随机选取消失音效音高时的下限。 |
-| `maxDieAudioPitch` | `float` | `1` | 随机选取消失音效音高时的上限。 |
-
-游戏端的布尔字段 `simulateSpeedOfSound` 可按距离延迟播放。由于 CCK 不会序列化此字段，它在上传的内容中始终为 `false`。
+| `particleSystem` | `ParticleSystem` | | 要监测的粒子系统。必须指定，否则内容加载时游戏会移除组件。 |
+| `spawnSound` | `AudioClip[]` | | 每个新生成的粒子都会从中随机选取一个音频片段。无需生成音效时留空。`spawnSound` 和 `dieSound` 中至少有一个包含音频片段。 |
+| `spawnPlaybackVolume` | `float` | `1` | 粒子生成音效的音量。 |
+| `spawnAudioSourceReference` | `AudioSource` | | 可选择一个 AudioSource，生成音效会沿用其距离衰减、Spatial Blend 和 3D 设置。 |
+| `minSpawnAudioPitch` | `float` | `1` | 生成音效的随机音高下限。 |
+| `maxSpawnAudioPitch` | `float` | `1` | 生成音效的随机音高上限。 |
+| `dieSound` | `AudioClip[]` | | 粒子消失时从中随机选取音频片段。无需消失音效时留空。 |
+| `diePlaybackVolume` | `float` | `1` | 粒子消失音效的音量。 |
+| `dieAudioSourceReference` | `AudioSource` | | 可为消失音效指定一个参考 AudioSource。 |
+| `minDieAudioPitch` | `float` | `1` | 消失音效的随机音高下限。 |
+| `maxDieAudioPitch` | `float` | `1` | 消失音效的随机音高上限。 |
 
 ## 运行方式 [#behaviour]
 
-内容加载时，如果 `particleSystem` 未设置、`spawnSound` 和 `dieSound` 都为空，或者粒子系统使用 `Custom` 模拟空间却没有自定义变换，内容过滤器就会移除该组件。过滤器还会根据组件所属的内容决定音频路由：头像上的声音使用头像类别，道具上的声音使用道具类别，世界中的声音使用世界类别。这一选择决定音量类别、优先级和空间化器的范围（见[内容过滤](/cck/content-filtering#audio)）。在头像和道具上，当观看者过滤远距离音频时，这些声音会被标记为近距离。
+内容加载时，如果未设置 `particleSystem`、`spawnSound` 和 `dieSound` 均为空，或粒子系统使用 `Custom` 模拟空间但未指定自定义模拟空间的 Transform，游戏就会移除该组件。游戏根据组件所属的内容类型区分 avatar 音频、道具音频和世界音频，并据此确定音量类别、优先级及空间化插件的作用范围（见[内容过滤](/cck/content-filtering#audio)）。当观看者过滤远距离音频时，avatar 和道具上的这些声音会被标记为近距离音频。
 
-游戏每帧一次，通过自身的帧驱动而不是组件的 `Update`，按随机种子把当前粒子与上一帧的粒子进行比较。新粒子播放生成音效，消失的粒子播放消亡音效，都通过游戏的单次音效管理器播放，音高在最小值和最大值之间随机。粒子系统在 `Local` 或 `Custom` 空间模拟时，声音挂在该变换下并跟随粒子；在 `World` 空间时，声音在世界中的固定位置播放。如果之后粒子系统被销毁，组件会移除自身。
+游戏每帧将当前粒子与上一帧的粒子进行比较。新增的粒子播放生成音效，消失的粒子播放消失音效，均以单次音效的方式播放，音高在设定的上下限之间随机选取。在相邻两帧之间完成生成和消失的粒子不会发声，组件禁用期间也不会播放音效。如果粒子系统在 `Local` 或 `Custom` 空间中模拟，音效会跟随对应的 Transform，与粒子一起移动。如果使用 `World` 空间，音效就在固定的世界空间位置播放。若之后粒子系统被销毁，组件会自行移除。
 
-单次音效管理器会限制这些声音同时播放的数量（头像 10 个、道具 25 个、世界 50 个，由所有已加载的内容共享），超出上限的声音可能被丢弃。具体规则见[内容限制](/cck/content-limits#one-shot-sounds)。销毁组件会停止它启动的声音。
+游戏限制同时播放的单次音效数量，avatar 为 10 个，道具为 25 个，世界为 50 个，所有已加载的内容共享对应的额度。超过上限的音效可能被丢弃，具体规则见[内容限制](/cck/content-limits#one-shot-sounds)。销毁组件会停止由其启动的音效。
 
-在 Play Mode 下可以试听音效，因为 CCK 在编辑器端的 `Update` 中会调用 `AudioSource.PlayClipAtPoint`。音高和参考音源的设置只在游戏中生效，因此试听效果与上传后的实际效果会有差异。
+在编辑器的 Play Mode 下，CCK 通过 Unity 的 `AudioSource.PlayClipAtPoint` 播放音频片段，可以直接试听。音高和参考音源的设置只在游戏内生效，因此试听效果与上传后的实际效果会有所差异。
 
 ## 相关组件 [#related]
 
-组件类型为 `ABI.CCK.Components.CVRParticleSound`，位于 `Assembly-CSharp.dll`。内容还可通过 [CVR Audio Driver](cvr-audio-driver) 和 [CVR Audio Material Parser](cvr-audio-material-parser) 驱动音频。
+内容中控制音频的其他方法见 [CVR Audio Driver](cvr-audio-driver) 和 [CVR Audio Material Parser](cvr-audio-material-parser)。

@@ -1,24 +1,20 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger Helper"
-description: "Verouderde hulpcomponent voor triggers van Advanced Avatar Settings. De client bevat de component niet meer en de CCK behoudt de lege klasse alleen voor oude prefabs."
+description: "Verouderde, lege hulpcomponent voor triggers van Advanced Avatar Settings die uit de client is verwijderd en alleen voor oude prefabs in de CCK staat."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper (Assembly-CSharp.dll)"
-sourceHash: "41338fcb6424"
+sourceHash: "632067076384"
 ---
 
-De verouderde hulpcomponent bevat geen velden en is uit de client verwijderd. Configureer de [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) rechtstreeks.
+Deze verouderde hulpcomponent bevat geen velden meer en maakt geen deel meer uit van de client. Configureer de [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) rechtstreeks.
 
 <Badge text="Niet toegestaan" variant="caution" /> <Badge text="Verouderd" variant="caution" />
 
-## Status [#status]
+## Status
 
-De CCK markeert de klasse als verouderd met `[CVRComponent(ComponentStatus.Deprecated)]` en verbergt de component in het menu Add Component. Een opmerking bij de code vermeldt dat de component uit de client is verwijderd. Doordat de oorspronkelijke velden (`triggers`, `onEnter`, `onExit`, `onStay`) zijn uitgecommentarieerd, bevat de klasse geen velden meer. De spelbestanden bevatten geen klasse met deze naam.
+De CCK markeert de component als verouderd en verbergt die in het menu Add Component. De oude instellingen `triggers`, `onEnter`, `onExit` en `onStay` zijn verdwenen, waardoor de component geen velden meer bevat. Het spel herkent de component niet meer en behandelt die als een ontbrekend script zonder werking.
 
-Verwijder de hulpcomponent als die nog in een oude prefab staat en stel de trigger zelf in.
+Verwijder de hulpcomponent uit oude prefabs en configureer de trigger zelf.
 
-## Verwante onderwerpen [#related]
+## Verwante onderwerpen
 
-Zie ook [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) en [CVR Pointer](cvr-pointer).
-
-## Bron [#source]
-
-`ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper` in `Assembly-CSharp.dll`.
+Zie [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) en [CVR Pointer](cvr-pointer).

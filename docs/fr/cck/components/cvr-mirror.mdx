@@ -1,59 +1,57 @@
 ---
 title: "CVR Mirror"
-description: "Affiche un reflet plan avec des réglages de résolution, de calques reflétés, d’intervalle de rendu et d’exclusion des objets masqués et des lumières par pixel."
+description: "Miroir avec réglages de la résolution, des calques reflétés, de l’intervalle de rendu et de l’exclusion des objets masqués et des lumières par pixel."
 tags: [cck, components, rendering, worlds]
 source: "CVRMirror (Assembly-CSharp.dll)"
-sourceHash: "0735d6245a67"
+sourceHash: "08d1f2c2a63e"
 ---
 
-Le composant CVR Mirror affiche un reflet plan sur le maillage du GameObject auquel il est ajouté. Pour configurer le miroir, utilisez un prefab du CCK ou le bouton **Setup Mirror** dans la fenêtre Inspector, puis sélectionnez les calques à refléter.
+CVR Mirror rend un reflet plan sur le maillage auquel il est associé. Utilisez les prefabs de miroir du CCK ou le bouton Setup Mirror de l’Inspector, puis choisissez les calques que le miroir doit refléter.
 
 <Badge text="Autorisé pour les mondes" variant="success" />
 
 ## Configuration [#setup]
 
-Le miroir nécessite un `MeshRenderer` et un `MeshFilter` sur le même GameObject. Si l’un des deux manque, l’Inspector désactive le composant CVR Mirror et affiche les deux boutons suivants.
+Le miroir nécessite un `MeshRenderer` et un `MeshFilter` sur le même GameObject. Si ces composants manquent, l’Inspector désactive le miroir et propose deux boutons :
 
 | Bouton | Résultat |
 | --- | --- |
-| **Setup Mirror** | Ajoute un quad avec le matériau `Mirror`, redimensionne un objet de taille unitaire à 3 × 2, reflète les joueurs et le monde (masque de calques `3841`) et utilise la skybox comme fond. |
-| **Setup Cutout Mirror** | Crée le même quad avec le matériau `Mirror_Cutout`. Il reflète uniquement les joueurs (`3840`) et utilise un fond transparent pour que seuls les joueurs soient visibles. |
+| Setup Mirror | Ajoute un quad avec le matériau `Mirror`, porte les dimensions d’un objet de taille unitaire à 3 × 2, reflète les joueurs et le monde (masque de calques `3841`) et utilise la skybox comme fond. |
+| Setup Cutout Mirror | Même opération avec le matériau `Mirror_Cutout`, mais seuls les joueurs sont reflétés (`3840`), sur un fond transparent qui permet de les voir seuls. |
 
-Le reflet apparaît sur la face blanche du quad. Dans l’éditeur, les matériaux qui utilisent `FX/MirrorReflection` ou `Alpha Blend Interactive/MirrorReflection` passent au shader de miroir intégré.
+La face blanche du quad est celle qui réfléchit la scène. Dans l’éditeur, tout matériau utilisant le shader `FX/MirrorReflection` ou `Alpha Blend Interactive/MirrorReflection` passe au shader de miroir intégré.
+
+Le jeu détermine l’orientation du miroir à partir de son maillage, qu’il peut lire uniquement si Read/Write est activé dans les paramètres d’importation du maillage. Sinon, il suppose que la face réfléchissante est orientée vers le haut du GameObject (axe Y local). Le quad ajouté par Setup Mirror, également utilisé dans les prefabs de miroir du CCK, est déjà adapté. Pour un maillage personnalisé, activez Read/Write ou modélisez la surface réfléchissante de sorte qu’elle soit orientée vers le haut dans le repère local. L’aperçu du CCK dans Unity lit le maillage dans les deux cas, si bien qu’un miroir peut paraître correct dans l’éditeur et présenter un reflet mal orienté en jeu.
 
 ## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
-| `m_DisablePixelLights` | `bool` | `true` | Désactive les lumières calculées en temps réel par pixel pendant le rendu du reflet. |
-| `m_TextureSize` | `int` | `4096` | Taille maximale de la texture du reflet. La taille de l’écran du joueur qui regarde le miroir et son réglage **max mirror resolution** la limitent également. |
-| `m_ReflectLayers` | `LayerMask` | Everything | Calques rendus par la caméra du reflet. **Reflect Players** sélectionne `PlayerLocal`, `PlayerClone`, `PlayerNetwork` et `MirrorReflection`. **Reflect Players & World** ajoute `Default`. |
-| `m_UseOcclusionCulling` | `bool` | `false` (CCK) | Active l’exclusion des objets masqués d’Unity pour la caméra du reflet. Le jeu désactive systématiquement ce réglage sur les anciens miroirs. |
+| `m_DisablePixelLights` | `bool` | `true` | Désactive les lumières par pixel (calculées en temps réel par pixel) pendant le rendu du reflet. |
+| `m_TextureSize` | `int` | `4096` | Taille maximale de la texture du reflet. La taille de l’écran du joueur et son réglage max mirror resolution imposent également une limite. |
+| `m_ReflectLayers` | `LayerMask` | Everything | Calques rendus par la caméra du reflet. Reflect Players sélectionne `PlayerLocal`, `PlayerClone`, `PlayerNetwork` et `MirrorReflection`. Reflect Players & World ajoute `Default`. |
+| `m_UseOcclusionCulling` | `bool` | `false` (CCK) | Utilise l’exclusion des objets masqués de Unity sur la caméra du reflet. Ce réglage est systématiquement désactivé sur les anciens miroirs. |
 | `m_ClearFlags` | `MirrorClearFlags` | `Skybox` | `Skybox` (1) ou `Color` (2). |
-| `m_CustomSkybox` | `Material` | aucun | Skybox utilisée en mode `Skybox`. Si le champ est vide, le composant Skybox de la caméra du reflet est désactivé. |
-| `m_CustomColor` | `Color` | `(19, 30, 47)` | Fond en mode `Color`. Utilisez une couleur entièrement transparente pour les miroirs qui reflètent uniquement les joueurs. |
-| `m_ClipPlaneOffset` | `float` | `0.001` | Décale le plan de découpe du reflet par rapport à la surface du miroir. |
-| `m_framesNeededToUpdate` | `int` | `0` | Intervalle entre deux rendus, en images. Avec `0` ou `1`, le reflet est rendu à chaque image, avec `2` toutes les deux images, et ainsi de suite. |
-| `m_ignoreLegacyBehaviour` | `bool` | `true` sur les nouveaux composants | Désactivez ce réglage pour appliquer le comportement des anciens miroirs (voir ci-dessous). Il est activé sur les miroirs que vous ajoutez. |
+| `m_CustomSkybox` | `Material` | aucun | Skybox utilisée en mode `Skybox`. Un champ vide désactive le composant Skybox propre à la caméra du reflet. |
+| `m_CustomColor` | `Color` | `(19, 30, 47)` | Fond en mode `Color`. Le CCK enregistre les valeurs par défaut `19`, `30` et `47` pour les canaux dans la plage de couleurs de Unity de 0 à 1 (le prefab d’exemple `Mirror` du CCK utilise les mêmes valeurs). Tous les canaux dépassent donc largement 1 et le fond apparaît blanc (plus lumineux en HDR) tant qu’une autre couleur n’est pas choisie. Pour les miroirs qui reflètent uniquement les joueurs, utilisez une couleur entièrement transparente. |
+| `m_ClipPlaneOffset` | `float` | `0.001` | Écarte le plan de découpe du reflet de la surface du miroir. |
+| `m_framesNeededToUpdate` | `int` | `0` | Nombre d’images entre deux rendus. Avec `0` ou `1`, le reflet est rendu à chaque image, avec `2` toutes les deux images, et ainsi de suite. |
+| `m_ignoreLegacyBehaviour` | `bool` | `true` sur les nouveaux composants | Lorsqu’il est désactivé, le miroir suit l’ancien comportement (voir ci-dessous). Ce réglage est activé sur les miroirs nouvellement ajoutés. |
 
 ## Anciens miroirs [#legacy-mirrors]
 
-Les miroirs issus d’anciens contenus ont `m_ignoreLegacyBehaviour` désactivé. Pour ces miroirs, le jeu désactive l’exclusion des objets masqués dans `Start` et rétablit le décalage du plan de découpe à `0.001`. Il retire également les calques `UI` (5) et `CVRReserved3` (15) du masque de réflexion et impose l’inclusion de `PlayerLocal` (8), `PlayerClone` (9) et `PlayerNetwork` (10).
+Les miroirs des anciens contenus ont `m_ignoreLegacyBehaviour` désactivé. Au chargement du monde, le jeu désactive alors l’exclusion des objets masqués, ramène le décalage du plan de découpe à `0.001`, retire les calques `UI` (5) et `CVRReserved3` (15) du masque et impose l’inclusion de `PlayerLocal` (8), `PlayerClone` (9) et `PlayerNetwork` (10).
 
-L’Inspector signale ces miroirs par l’avertissement **Legacy**, accompagné du bouton **Upgrade**. La mise à niveau applique une fois les mêmes modifications au masque de réflexion et active `m_ignoreLegacyBehaviour`, après quoi les calques peuvent être modifiés librement.
+Pour ces miroirs, l’Inspector affiche un avertissement Legacy et un bouton Upgrade. La mise à niveau applique une seule fois les mêmes modifications de calques et active `m_ignoreLegacyBehaviour`. Les calques peuvent ensuite être modifiés librement.
 
 ## Comportement en jeu [#runtime-behaviour]
 
-Pour que les miroirs d’un monde ne se reflètent pas les uns dans les autres, le jeu les place sur le calque `14` (`CVRReserved2`) et exclut ce calque de leur masque de réflexion. Le miroir de calibrage du suivi du corps entier utilise le calque `15`. Le rendu du reflet se limite aux caméras qui voient le calque du miroir, à condition que son composant Renderer et son matériau soient actifs.
+Les miroirs des mondes sont placés sur le calque `14` (`CVRReserved2`), qui est retiré de leur masque de réflexion afin qu’ils ne se reflètent pas entre eux. Le miroir affiché pendant le calibrage du suivi du corps entier utilise le calque `15`. Le reflet n’est rendu que pour les caméras qui voient le calque du miroir, tant que son renderer et son matériau sont actifs.
 
-Le reflet de chaque œil est rendu dans une texture temporaire `ARGBHalf`, associée à `_ReflectionTexLeft` pour l’œil gauche et à `_ReflectionTexRight` pour le droit. En l’absence de rendu stéréoscopique, seul le reflet de l’œil gauche est calculé. Le réglage **mirror MSAA** du joueur qui regarde le miroir détermine le MSAA. Lorsqu’il vaut `0`, le jeu reprend celui de la texture cible de la caméra ou celui des paramètres de qualité du projet. Toute modification de la résolution du miroir ou de son MSAA entraîne une nouvelle allocation des textures.
+Le jeu rend le reflet dans une texture de demi-précision (`ARGBHalf`) pour chaque œil. Le matériau du miroir reçoit ces textures dans `_ReflectionTexLeft` et `_ReflectionTexRight`. Un shader de miroir personnalisé doit donc lire ces deux propriétés. Sans rendu stéréoscopique, seule la texture de gauche est générée. Le MSAA dépend du réglage mirror MSAA du joueur. À `0`, il reprend celui de la texture cible de la caméra ou des paramètres de qualité du projet. Les changements de ce réglage ou de max mirror resolution s’appliquent immédiatement.
 
-Le miroir s’enregistre aussi auprès du système qui anime les yeux, afin que les avatars puissent diriger leur regard vers les joueurs visibles dans le reflet. L’Inspector du CCK affiche un avertissement si un miroir qui utilise le comportement actuel reflète le calque `Camera Only` (12).
+L’animation du regard des avatars tient compte du miroir, ce qui leur permet de regarder les joueurs qu’ils y voient. L’Inspector du CCK affiche un avertissement lorsqu’un miroir utilisant le comportement actuel reflète le calque `Camera Only` (12).
 
 ## Composants associés [#related]
 
 Consultez aussi [CVR Camera Helper](cvr-camera-helper) et [CVR Skybox Manipulator](cvr-skybox-manipulator).
-
-## Source [#source]
-
-Le type `CVRMirror` est défini dans `Assembly-CSharp.dll`. L’éditeur du composant, `ABI.CCK.Components.CCK_CVRMirrorEditor`, se trouve dans `Assembly-CSharp-Editor.dll`.

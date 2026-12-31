@@ -1,232 +1,292 @@
 ---
 title: Tapahtumat
-description: WasmBehaviour-komponentin Unity-, fysiikka-, renderöinti- ja CVR-tapahtumat, niiden suoritusjärjestys sekä pelissä estetyt tapahtumat.
+description: Kaikki ChilloutVR:n WASM-skriptien vastaanottamat tapahtumat, niiden allekirjoitukset, laukaisuajankohdat, peliasiakkaat ja sisältötyypit sekä toimimattomat Unity-tapahtumat ja suoritusjärjestys.
 tags: [wasm, events]
-source: "WasmScripting.Enums (Assembly-CSharp.dll)"
-sourceHash: "144d11c680da"
+source: "WasmScripting.Enums.ScriptEvent (Assembly-CSharp.dll)"
+sourceHash: "e9b3b6bbe564"
 ---
 
-WasmBehaviour vastaanottaa tapahtumia instanssimetodeilla, joiden nimet vastaavat `UnityEvents`- tai `GameEvents`-luettelotyypin arvoja. CCK etsii metodit koonnin aikana reflektiolla, ja skriptille välitetään vain tapahtumat, joille löytyy metodi. Kuudelle Unity-tapahtumalle on toteutettu pelkät tyngät, joten ne eivät laukea. CVR:n lisäämät jälkivaiheen tapahtumat (`PostUpdate`, `PostLateUpdate`, `PostFixedUpdate`) laukeavat, kun kaikki Unityn ja CVR:n skriptit ovat suorittaneet vastaavan vaiheen loppuun.
+Skripti vastaanottaa tapahtuman, kun siinä on tapahtuman nimeä ja allekirjoitusta vastaava metodi, samaan tapaan kuin Unity kutsuu luokan `MonoBehaviour` metodia `Update`. Tällä sivulla luetellaan kaikki pelin lähettämät tapahtumat, niiden laukaisuajankohdat ja käyttökohteet sekä Unity-tapahtumat, jotka kääntyvät mutta eivät koskaan suoritu ChilloutVR:ssä.
 
-## Tapahtumametodien tunnistus [#how-detection-works]
+## Tapahtumien vastaanottaminen [#how-your-script-receives-events]
 
-Koonnin aikana `WasmBuildProcessor.ScanForUnityEvents` ja `ScanForGameEvents` käyvät läpi luettelotyyppien `UnityEvents` ja `GameEvents` nimet ja etsivät kullekin nimelle vastaavan metodin.
+Kirjoita instanssimetodi, jonka nimi ja parametrit vastaavat täsmälleen alla olevia taulukoita. Metodi voi olla `private`. Jätä määre `override` pois, sillä se aiheuttaa käännösvirheen. Oikeanniminen metodi kääntyy myös väärillä parametrityypeillä, mutta kutsu epäonnistuu ajon aikana ja lokiin tulee virhe. Kopioi siis allekirjoitukset täsmälleen.
 
-```csharp
-foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
-    MethodInfo method = scriptType.GetMethod(flag.ToString(),
-        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-    unityEvents = WasmEventUtils.SetEvent(unityEvents, flag, method != null);
-}
-```
+Tapahtumametodit voivat olla usean skriptin yhteisessä kantaluokassa. Merkitse ne silloin määreellä `protected`, sillä koonnissa kantaluokan `private`-metodia ei voi kutsua ja koonti epäonnistuu virheeseen `CS0122`.
 
-Katkelma on `WasmBuildProcessor`-luokan metodeista `ScanForUnityEvents` ja `ScanForGameEvents`. Koonti tunnistaa sekä julkiset että yksityiset metodit pelkän nimen perusteella. Lähdekoodin TODO-merkintä koskee juuri tätä rajoitusta. Koska koonti ei tarkista parametrityyppejä, oikein nimetty metodi voi saada ajon aikana argumentteja, joiden tyypit eivät vastaa sen parametreja. Käytä alla lueteltuja allekirjoituksia sellaisinaan.
+Tapahtumia ei välitetä verkon kautta. Kukin peliasiakas laukaisee tapahtumat omalle sisältökopiolleen. Taulukoissa kerrotaan, millä peliasiakkailla kukin tapahtuma laukeaa. Ellei toisin mainita, kaikki tapahtumat laukeavat maailman, propin ja avatarin skripteissä. Avatarin skripti ei kuitenkaan voi käyttää niiden sisältä suurinta osaa rajapinnasta (katso [Avatarien skriptit](permissions.md#avatar-scripts)). Peli ohittaa tapahtumat, joita yksikään sisällön skripti ei määritä, yhtä poikkeusta lukuun ottamatta. Kun yksikin sisällön skripti on käytössä, peli kutsuu moduulia tapahtumille `Update`, `LateUpdate`, `FixedUpdate` ja kolmelle `Post`-tapahtumalle riippumatta siitä, määrittääkö mikään skripti niitä.
 
-Kunkin käyttäytymiskomponentin tunnistetut tapahtumat tallennetaan bittimaskina kenttään `WasmBehaviourInfo.definedEvents`. Kenttään `WasmVMAnchor.definedGameEvents` kootaan puolestaan kaikkien sisällön juuriobjektin käyttäytymiskomponenttien `definedGameEvents`-maskien yhdiste. Virtuaalikoneen alustuksessa `WasmVM.InitializeEvents` tilaa vain yhdisteen osoittamat `WasmGameEvents`-delegaatit, ja `WasmRuntimeBehaviour` lisää `BaseEventForwarder`-komponentteja, kuten `OnAnimatorIKForwarder` ja `OnRenderImageForwarder`, vain niille Unity-tapahtumille, joiden metodit käyttäytymiskomponentti toteuttaa. Käyttämättömät tapahtumat eivät siten aiheuta työtä ajon aikana.
+## Elinkaaritapahtumat [#lifecycle-events]
 
-## Unityn elinkaaritapahtumat [#unity-lifecycle-events]
-
-| Tapahtuma | Allekirjoitus | Huomautukset |
+| Tapahtuma | Allekirjoitus | Laukaisuajankohta |
 | --- | --- | --- |
-| `Awake` | `void Awake()` | Ennen `Start`-metodia. |
-| `Start` | `void Start()` | Kun serialisoitu tila on palautettu. |
-| `Update` | `void Update()` | Joka ruudulla. |
-| `LateUpdate` | `void LateUpdate()` | Animaatioiden jälkeen. |
-| `FixedUpdate` | `void FixedUpdate()` | Fysiikka-askel. CVR:ssä `Time.fixedDeltaTime` määräytyy näytön virkistystaajuuden mukaan (30 hertsistä 144 hertsiin), joten taajuus vaihtelee, mutta aika-askel pysyy tasaisena. |
-| `OnEnable` | `void OnEnable()` | Kun käyttäytymiskomponentti otetaan käyttöön. |
-| `OnDisable` | `void OnDisable()` | Kun käyttäytymiskomponentti poistetaan käytöstä. |
-| `OnDestroy` | `void OnDestroy()` | Ennen komponentin tuhoamista. |
-| `OnBeforeSerialize` | `void OnBeforeSerialize()` | Ennen tilan tallennusta. |
-| `OnAfterDeserialize` | `void OnAfterDeserialize()` | Tilan palauttamisen jälkeen. |
+| `Awake` | `void Awake()` | Kerran, kun objekti aktivoituu ensimmäisen kerran. Kaikilla sisällön skripteillä on jo Inspectorissa asetetut arvot. |
+| `OnEnable` | `void OnEnable()` | Joka kerta, kun komponentti otetaan käyttöön aktiivisessa objektissa. |
+| `Start` | `void Start()` | Kerran, ennen käytössä olevan skriptin ensimmäistä `Update`-kutsua. |
+| `OnDisable` | `void OnDisable()` | Joka kerta, kun komponentti tai sen objekti poistetaan käytöstä, sekä ennen `OnDestroy`-kutsua. |
+| `OnDestroy` | `void OnDestroy()` | Kun objekti tuhotaan tai sisältö poistetaan. |
+| `OnAfterDeserialize` | `void OnAfterDeserialize()` | Pelissä kerran latauksen yhteydessä, heti Inspectorissa asetettujen arvojen käyttöönoton jälkeen ja ennen `Awake`-kutsua. |
+| `OnBeforeSerialize` | `void OnBeforeSerialize()` | Unity-editorissa koonnin aikana juuri ennen Inspector-arvojen tallennusta. Ei koskaan pelissä. |
 
-### Jälkivaiheen tapahtumat [#post-phase-events]
+[Ajonaikainen elinkaari](runtime-lifecycle.md) esittää koko suoritusjärjestyksen ja kertoo, mitä tapahtuu sisällön poistuessa. Sivulla [Serialisointi](serialization.md#running-code-around-serialization) on esimerkki kahdesta serialisointitapahtumasta.
 
-| Tapahtuma | Allekirjoitus | Kuvaus |
+## Ruututapahtumat [#frame-events]
+
+| Tapahtuma | Allekirjoitus | Laukaisuajankohta |
 | --- | --- | --- |
-| `PostUpdate` | `void PostUpdate()` | Suoritetaan Unityn ja skenen kaikkien `Update`-kutsujen jälkeen. |
-| `PostLateUpdate` | `void PostLateUpdate()` | Suoritetaan kaikkien `LateUpdate`-kutsujen, myös paikallisen Avatar IK:n ja Network IK:n, jälkeen. Tässä kannattaa lukea pelaajan lopullinen asento. |
-| `PostFixedUpdate` | `void PostFixedUpdate()` | Suoritetaan kaikkien `FixedUpdate`-kutsujen jälkeen. |
+| `Update` | `void Update()` | Kerran ruudussa. |
+| `LateUpdate` | `void LateUpdate()` | Kerran ruudussa, animaation jälkeen. |
+| `FixedUpdate` | `void FixedUpdate()` | Jokaisella fysiikka-askeleella, nolla tai useita kertoja ruudussa. Askeleen pituus riippuu pelaajan ruudunpäivitysnopeuden asetuksesta tai VR-lasien virkistystaajuudesta. Lue siis `Time.fixedDeltaTime`. |
+| `PostUpdate` | `void PostUpdate()` | Kun peli ja kaikki muut skriptit ovat suorittaneet `Update`-vaiheen loppuun. |
+| `PostLateUpdate` | `void PostLateUpdate()` | `LateUpdate`-vaiheen jälkeen, kun peli on asettanut kaikkien pelaajien asennot kyseiselle ruudulle. Lue luiden ja katselupisteiden lopulliset sijainnit tässä vaiheessa. |
+| `PostFixedUpdate` | `void PostFixedUpdate()` | Jokaisen fysiikka-askeleen jälkeen, kun kaikki `FixedUpdate`-kutsut on suoritettu. |
+| `OnInputReady` | `void OnInputReady()` | Kerran ruudussa, kun peli on kerännyt syötteet. Lue `CVRInput` tässä vaiheessa. Tässä tapahtumassa asetetut korvaavat syötearvot otetaan käyttöön vain maailman skripteistä (katso [CVR Input](api/cvr-input.md)). |
 
-CVR:n jälkivaiheen tapahtumien avulla WASM-skripti voi toimia vaiheen kaikkien muiden kutsujen jälkeen. Rinnalle ladattuihin skeneihin liittyvä poikkeus kuvataan kohdassa [Suoritusjärjestys](#execution-order).
+Ruututapahtumat välittyvät kaikille aktiivisissa objekteissa käytössä oleville skripteille jokaisella peliasiakkaalla.
 
 ## Fysiikkatapahtumat [#physics-events]
 
-| Tapahtuma | Allekirjoitus | Huomautukset |
+Unity lähettää nämä tapahtumat skripteille, jotka ovat törmäyttimen GameObjectissa tai sen `Rigidbody`-komponentin GameObjectissa, johon törmäytin kuuluu. Kuten Unityssa, tapahtumat välittyvät myös käytöstä poistetuille skripteille.
+
+| Tapahtuma | Allekirjoitus | Laukeaminen pelin nykyisessä buildissa |
 | --- | --- | --- |
-| `OnTriggerEnter` | `void OnTriggerEnter(Collider other)` | 3D-laukaisin. `other` on alueelle saapuva törmäytin. |
-| `OnTriggerStay` | `void OnTriggerStay(Collider other)` | Joka ruudulla, kun törmäytin on alueella. |
-| `OnTriggerExit` | `void OnTriggerExit(Collider other)` | |
-| `OnTriggerEnter2D` | `void OnTriggerEnter2D(Collider2D other)` | 2D-versio. |
-| `OnTriggerStay2D` | `void OnTriggerStay2D(Collider2D other)` | |
-| `OnTriggerExit2D` | `void OnTriggerExit2D(Collider2D other)` | |
-| `OnCollisionEnter` | `void OnCollisionEnter(Collision c)` | Kiinteiden törmäyttimien 3D-kontakti. |
-| `OnCollisionStay` | `void OnCollisionStay(Collision c)` | |
-| `OnCollisionExit` | `void OnCollisionExit(Collision c)` | |
-| `OnCollisionEnter2D` | `void OnCollisionEnter2D(Collision2D c)` | 2D-versio. |
-| `OnCollisionStay2D` | `void OnCollisionStay2D(Collision2D c)` | |
-| `OnCollisionExit2D` | `void OnCollisionExit2D(Collision2D c)` | |
-| `OnParticleTrigger` | `void OnParticleTrigger()` | |
-| `OnParticleCollision` | `void OnParticleCollision(GameObject other)` | |
-| `OnControllerColliderHit` | `void OnControllerColliderHit(ControllerColliderHit hit)` | Character Controller -komponentin törmäys. |
-| `OnJointBreak` | `void OnJointBreak(float breakForce)` | |
-| `OnJointBreak2D` | `void OnJointBreak2D(Joint2D brokenJoint)` | |
+| `OnTriggerEnter` | `void OnTriggerEnter(Collider other)` | Kyllä, törmäyttimille, jotka eivät kuulu pelaajalle eivätkä propille. |
+| `OnTriggerStay` | `void OnTriggerStay(Collider other)` | Kyllä, samoille törmäyttimille jokaisella fysiikka-askeleella, kun ne ovat alueella. |
+| `OnTriggerExit` | `void OnTriggerExit(Collider other)` | Kyllä, samoille törmäyttimille. |
+| `OnCollisionEnter` | `void OnCollisionEnter(Collision collision)` | Kyllä, törmäyttimille, jotka eivät kuulu pelaajalle eivätkä propille. |
+| `OnCollisionStay` | `void OnCollisionStay(Collision collision)` | Kyllä, samoille törmäyttimille. |
+| `OnCollisionExit` | `void OnCollisionExit(Collision collision)` | Kyllä, samoille törmäyttimille. |
+| `OnTriggerEnter2D`, `OnTriggerStay2D`, `OnTriggerExit2D` | `void OnTriggerEnter2D(Collider2D other)` ja vastaavasti muille | Ei koskaan. |
+| `OnCollisionEnter2D`, `OnCollisionStay2D`, `OnCollisionExit2D` | `void OnCollisionEnter2D(Collision2D collision)` ja vastaavasti muille | Ei koskaan. |
+| `OnControllerColliderHit` | `void OnControllerColliderHit(ControllerColliderHit hit)` | Ei koskaan. |
+| `OnJointBreak` | `void OnJointBreak(float breakForce)` | Ei koskaan. |
+| `OnJointBreak2D` | `void OnJointBreak2D(Joint2D brokenJoint)` | Ei koskaan. |
+| `OnParticleTrigger` | `void OnParticleTrigger()` | Ei koskaan. |
+| `OnParticleCollision` | `void OnParticleCollision(GameObject other)` | Ei koskaan. |
+
+Kun pelaajan törmäytin tai jokin propin törmäyttimistä koskettaa skriptin objektin törmäytintä, peli lähettää alla kuvatun [pelaajatapahtuman](#player-events) tai [propin tapahtuman](#prop-events). Kyseisestä kosketuksesta ei laukea `OnTriggerEnter`- eikä `OnCollisionEnter`-tapahtumaa.
 
 ## Renderöintitapahtumat [#rendering-events]
 
-| Tapahtuma | Allekirjoitus |
-| --- | --- |
-| `OnBecameVisible` | `void OnBecameVisible()` |
-| `OnBecameInvisible` | `void OnBecameInvisible()` |
-| `OnPreCull` | `void OnPreCull()` |
-| `OnPreRender` | `void OnPreRender()` |
-| `OnPostRender` | `void OnPostRender()` |
-| `OnRenderObject` | `void OnRenderObject()` |
-| `OnWillRenderObject` | `void OnWillRenderObject()` |
-| `OnRenderImage` | `void OnRenderImage(RenderTexture src, RenderTexture dst)` |
+| Tapahtuma | Allekirjoitus | Laukeaminen pelin nykyisessä buildissa |
+| --- | --- | --- |
+| `OnBecameVisible` | `void OnBecameVisible()` | Kyllä, objektissa, jossa on renderöijä, kun jokin kamera alkaa nähdä objektin. |
+| `OnBecameInvisible` | `void OnBecameInvisible()` | Kyllä, kun yksikään kamera ei enää näe objektia. |
+| `OnWillRenderObject` | `void OnWillRenderObject()` | Kyllä, jokaiselle kameralle, joka on aikeissa renderöidä objektin. |
+| `OnRenderObject` | `void OnRenderObject()` | Kyllä, kun kamera on renderöinyt skenen. |
+| `OnPreCull`, `OnPreRender`, `OnPostRender` | `void OnPreCull()` ja vastaavasti muille | Ei koskaan. |
+| `OnRenderImage` | `void OnRenderImage(RenderTexture src, RenderTexture dst)` | Ei koskaan. |
 
-## Hiiritapahtumat [#mouse-events]
-
-| Tapahtuma | Allekirjoitus |
-| --- | --- |
-| `OnMouseEnter` | `void OnMouseEnter()` |
-| `OnMouseOver` | `void OnMouseOver()` |
-| `OnMouseExit` | `void OnMouseExit()` |
-| `OnMouseDown` | `void OnMouseDown()` |
-| `OnMouseUp` | `void OnMouseUp()` |
-| `OnMouseUpAsButton` | `void OnMouseUpAsButton()` |
-| `OnMouseDrag` | `void OnMouseDrag()` |
-
-CCK tunnistaa hiiritapahtumien nimet, mutta pelin nykyinen build ei välitä niitä millekään sisältötyypille työpöytätilassa eikä VR:ssä. Unity lähettää `OnMouse*`-viestit vain komponentille, joka toteuttaa niitä vastaavat metodit. Pelin `WasmScripting.WasmRuntimeBehaviour`-luokka kokoonpanossa `Assembly-CSharp.dll` ei toteuta yhtäkään niistä, eikä tapahtumille ole välittäjää.
-
-Käsittele napsautukset lukemalla arvot `CVRInput.InteractRight` ja `CVRInput.GripRight` ja tekemällä sädetesti pelaajan näkymästä. Sädetestin toteutus kuvataan [Propin skriptausoppaassa](prop-scripting.md#raycasting-from-a-prop). Toinen tapa on käyttää `CVRInteractable`-komponenttia tai käyttöliittymän `Button`-komponenttia, joka kutsuu `[ExternallyVisible]`-metodia. Kytkentä kuvataan sivulla [Unity-tapahtumien uudelleenkytkentä](unity-events-rewiring.md).
+Renderöintitapahtumat suoritetaan kerran kameraa kohti. Yhden ruudun aikana voidaan renderöidä usealla kameralla (esimerkiksi peilit ja kannettava kamera), joten pidä niiden työmäärä mahdollisimman pienenä.
 
 ## Animaatio-, ääni- ja Transform-tapahtumat [#animation-audio-and-transform-events]
 
-| Tapahtuma | Allekirjoitus |
-| --- | --- |
-| `OnAnimatorMove` | `void OnAnimatorMove()` |
-| `OnAnimatorIK` | `void OnAnimatorIK(int layerIndex)` |
-| `OnAudioFilterRead` | `void OnAudioFilterRead(float[] data, int channels)` |
-| `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` |
-| `OnTransformParentChanged` | `void OnTransformParentChanged()` |
+| Tapahtuma | Allekirjoitus | Laukeaminen pelin nykyisessä buildissa |
+| --- | --- | --- |
+| `OnAnimatorMove` | `void OnAnimatorMove()` | Kyllä, objektissa, jossa on `Animator`. Kuten Unityssa, Animator lakkaa tällöin käyttämästä juuriliikettä automaattisesti. |
+| `OnAnimatorIK` | `void OnAnimatorIK(int layerIndex)` | Ei koskaan. |
+| `OnAudioFilterRead` | `void OnAudioFilterRead(float[] data, int channels)` | Ei koskaan. |
+| `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` | Ei koskaan. |
+| `OnTransformParentChanged` | `void OnTransformParentChanged()` | Ei koskaan. |
+
+## Hiiritapahtumat [#mouse-events]
+
+`OnMouseEnter`, `OnMouseOver`, `OnMouseExit`, `OnMouseDown`, `OnMouseUp`, `OnMouseUpAsButton` ja `OnMouseDrag` kääntyvät, mutta eivät koskaan laukea missään sisältötyypissä, työpöytätilassa tai VR:ssä. Reagoi napsautuksiin käyttämällä käyttöliittymän `Button`-komponenttia tai CVR Interactable -komponenttia, joka kutsuu skriptin metodia (katso [Skriptien kutsuminen Unity-tapahtumista](unity-events-rewiring.md)), tai lue `CVRInput` ja tee sädetesti itse (katso [Propien skriptausopas](prop-scripting.md#raycasting-from-a-prop)).
 
 ## Pelaajatapahtumat [#player-events]
 
-Skripti saa laukaisu- ja törmäystapahtumat, kun kuka tahansa pelaaja liikkuu skriptin sisällön juuriobjektin alla olevalla laukaisualueella tai törmää siellä olevaan objektiin. Tapahtumametodin ainoa argumentti on pelaaja, joten kutsusta ei selviä, mistä laukaisualueesta tai törmäyttimestä oli kyse. Jos tieto tarvitaan, käytä Unityn `OnTriggerEnter(Collider)`-metodia laukaisualueen GameObjectissa ja rajaa käsittely siinä pelaajan törmäyttimeen.
+| Tapahtuma | Allekirjoitus | Laukaisuajankohta |
+| --- | --- | --- |
+| `OnPlayerJoined` | `void OnPlayerJoined(Player player)` | Jokaisella peliasiakkaalla, kun pelaaja liittyy instanssiin. Maailman skripti saa tapahtuman myös paikallisesta pelaajasta ja kaikista instanssissa ennestään olevista pelaajista, koska peliasiakas lataa maailman ennen instanssiin yhdistämistä. Propin tai avatarin skripti saa tapahtuman vain sisällön latautumisen jälkeen liittyvistä pelaajista. Lue muut pelaajat kutsulla `Player.GetAllPlayers()` metodissa `Start` ja ohita jo tiedossa olevat pelaajat. |
+| `OnPlayerLeft` | `void OnPlayerLeft(Player player)` | Jokaisella peliasiakkaalla, kun pelaaja poistuu, sekä paikallisen pelaajan osalta, kun paikallinen peliasiakas katkaisee yhteyden instanssiin. |
+| `OnPlayerRespawned` | `void OnPlayerRespawned(Player player)` | Jokaisella peliasiakkaalla, kun kuka tahansa pelaaja palaa aloituspisteeseen. |
+| `OnPlayerTriggerEnter` | `void OnPlayerTriggerEnter(Player player)` | Kun pelaajan törmäytin saapuu samalla GameObjectilla kuin skripti olevalle laukaisualueelle, jokaisella peliasiakkaalla, jolla Unity havaitsee sen. |
+| `OnPlayerTriggerStay` | `void OnPlayerTriggerStay(Player player)` | Jokaisella fysiikka-askeleella, kun pelaaja pysyy alueella. Skriptissä on oltava lisäksi `OnTriggerStay(Collider)`, vaikka tyhjänä metodina, tai tapahtuma ei koskaan laukea. |
+| `OnPlayerTriggerExit` | `void OnPlayerTriggerExit(Player player)` | Kun pelaaja poistuu laukaisualueelta. |
+| `OnPlayerCollisionEnter` | `void OnPlayerCollisionEnter(Player player)` | Kun pelaajan törmäytin osuu skriptin GameObjectin törmäyttimeen. |
+| `OnPlayerCollisionStay` | `void OnPlayerCollisionStay(Player player)` | Kosketuksen ajan. Skriptin on määritettävä myös `OnCollisionStay(Collision)`. |
+| `OnPlayerCollisionExit` | `void OnPlayerCollisionExit(Player player)` | Kun kosketus päättyy. |
 
-| Tapahtuma | Allekirjoitus |
-| --- | --- |
-| `OnPlayerJoined` | `void OnPlayerJoined(Player player)` |
-| `OnPlayerLeft` | `void OnPlayerLeft(Player player)` |
-| `OnPlayerRespawned` | `void OnPlayerRespawned(Player player)` |
-| `OnPlayerTriggerEnter` | `void OnPlayerTriggerEnter(Player player)` |
-| `OnPlayerTriggerStay` | `void OnPlayerTriggerStay(Player player)` |
-| `OnPlayerTriggerExit` | `void OnPlayerTriggerExit(Player player)` |
-| `OnPlayerCollisionEnter` | `void OnPlayerCollisionEnter(Player player)` |
-| `OnPlayerCollisionStay` | `void OnPlayerCollisionStay(Player player)` |
-| `OnPlayerCollisionExit` | `void OnPlayerCollisionExit(Player player)` |
+Kolme ensimmäistä tapahtumaa välittyvät kaikille käytössä oleville skripteille, jotka määrittävät ne. Laukaisu- ja törmäystapahtumat välittyvät vain kosketetun GameObjectin skriptille, eikä niistä käy ilmi, mitä objektin törmäytintä kosketettiin. Sijoita alueet omiin GameObjecteihinsa, jos ne pitää erottaa toisistaan. Tapahtumassa saatu `Player` voi viitata pelaajaan, joka on jo poistunut instanssista, kun viitettä käytetään. Aloita siis tapahtumankäsittelijä lausekkeella `if (player == null) return;`.
 
 ## Propien tapahtumat [#prop-events]
 
-Propien tapahtumat välittävät `Prop`-kahvan, ja laukaisu- tai törmäystapahtuma antaa lisäksi Unityn `Collider`- tai `Collision`-argumentin. Näin skripti pystyy erottamaan laukaisualueet toisistaan myös silloin, kun sama prop kulkee usean alueen kautta.
-
-| Tapahtuma | Allekirjoitus |
-| --- | --- |
-| `OnPropSpawned` | `void OnPropSpawned(Prop prop)` |
-| `OnPropDespawned` | `void OnPropDespawned(Prop prop)` |
-| `OnPropTriggerEnter` | `void OnPropTriggerEnter(Prop prop, Collider other)` |
-| `OnPropTriggerStay` | `void OnPropTriggerStay(Prop prop, Collider other)` |
-| `OnPropTriggerExit` | `void OnPropTriggerExit(Prop prop, Collider other)` |
-| `OnPropCollisionEnter` | `void OnPropCollisionEnter(Prop prop, Collision c)` |
-| `OnPropCollisionStay` | `void OnPropCollisionStay(Prop prop, Collision c)` |
-| `OnPropCollisionExit` | `void OnPropCollisionExit(Prop prop, Collision c)` |
-
-## Portaalitapahtumat [#portal-events]
-
-| Tapahtuma | Allekirjoitus |
-| --- | --- |
-| `OnPortalCreated` | `void OnPortalCreated(Portal portal)` |
-| `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` |
-
-## Verkkotapahtumat [#networking-events]
-
-| Tapahtuma | Allekirjoitus | Huomautukset |
+| Tapahtuma | Allekirjoitus | Laukaisuajankohta |
 | --- | --- | --- |
-| `OnInstanceOwnerChange` | `void OnInstanceOwnerChange(Player newOwner)` | Tapahtuma syntyy, kun pelipalvelimen tietopäivitys ilmoittaa omistajan vaihtuneen (`GSInfoHandler.OnGSInfoUpdate`). Välitys tapahtuu kutsulla `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)`. Tapahtuma syntyy vain omistajan vaihtuessa, eikä `Networking.GetInstanceOwner()` palauta pelin nykyisessä koontiversiossa oikeaa pelaajaa. Skripti saa siis tietää omistajan vasta ensimmäisen vaihdon jälkeen. Jos haluat valita määräävän peliasiakkaan tai siirtää päätäntävallan toiselle, noudata [Verkkorajapinta](networking.md#authority-patterns)-sivun mallia, joka perustuu pienimpään verkkotunnisteeseen. |
-| `OnInputReady` | `void OnInputReady()` | Tapahtuma syntyy joka syötepäivityksellä. Välitys tapahtuu kutsulla `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)`. Ennen kutsua isäntä kopioi nykyisen `CVRInputStruct`-rakenteen vierasmoduulin muistiin. Peli lukee tapahtuman aikana `CVRInput.Set*`-kutsuilla asetetut korvaavat arvot takaisin vain maailman virtuaalikoneesta. Katso [CVRInput](api/cvr-input.md). |
-| `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` | Tapahtuma syntyy vain maailman virtuaalikoneissa (`gameObject.scene.buildIndex == -1`). Välitys tapahtuu kutsulla `CVR_WorldPermissions_OnWorldPermissionsChanged(marshalStructPtr)`, joka saa yhden argumentin. Muut kutsut saavat luettelon käyttäytymiskomponenteista. Vierasmoduuli välittää tapahtuman kaikille käyttäytymiskomponenteille, jotka määrittävät metodin. |
+| `OnPropSpawned` | `void OnPropSpawned(Prop prop)` | Jokaisella peliasiakkaalla, kun minkä tahansa propin tuonti instanssiin valmistuu. |
+| `OnPropDespawned` | `void OnPropDespawned(Prop prop)` | Jokaisella peliasiakkaalla, kun mikä tahansa prop poistetaan. |
+| `OnPropTriggerEnter` | `void OnPropTriggerEnter(Prop prop, Collider other)` | Kun propin törmäytin saapuu skriptin GameObjectin laukaisualueelle. `other` on propin törmäytin. |
+| `OnPropTriggerStay` | `void OnPropTriggerStay(Prop prop, Collider other)` | Sen pysyessä alueella. Skriptin on määritettävä myös `OnTriggerStay(Collider)`. |
+| `OnPropTriggerExit` | `void OnPropTriggerExit(Prop prop, Collider other)` | Kun se poistuu alueelta. |
+| `OnPropCollisionEnter` | `void OnPropCollisionEnter(Prop prop, Collision collision)` | Kun propin törmäytin osuu skriptin GameObjectin törmäyttimeen. |
+| `OnPropCollisionStay` | `void OnPropCollisionStay(Prop prop, Collision collision)` | Kosketuksen ajan. Skriptin on määritettävä myös `OnCollisionStay(Collision)`. |
+| `OnPropCollisionExit` | `void OnPropCollisionExit(Prop prop, Collision collision)` | Kun kosketus päättyy. |
 
-Tilaa `OnReceiveMessage` erikseen, sillä pelkkä samanniminen metodi ei riitä tapahtuman vastaanottamiseen.
+Esimerkki maailman tai propin laukaisualueen skriptistä, joka käsittelee pelaajat, propit ja kaikki muut kohteet.
 
 ```csharp
-void Start()
-{
-    Networking.OnReceiveMessage += HandleNetMessage;
-}
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-void OnDestroy()
+// Put this on the GameObject that has the trigger collider.
+public partial class TriggerZone : WasmBehaviour
 {
-    Networking.OnReceiveMessage -= HandleNetMessage;
-}
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player == null) return;   // the player may already be gone
+        Debug.Log("[Zone] player entered: " + player.GetNetworkId());
+    }
 
-private void HandleNetMessage(Player sender, Span<byte> message)
-{
-    // parse and act
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player == null) return;
+        Debug.Log("[Zone] player left: " + player.GetNetworkId());
+    }
+
+    void OnPropTriggerEnter(Prop prop, Collider other)
+    {
+        Debug.Log("[Zone] prop " + prop.GetName() + " entered with " + other.name);
+    }
+
+    // Only colliders that belong to neither a player nor a prop arrive here.
+    void OnTriggerEnter(Collider other)
+    {
+        Debug.Log("[Zone] collider entered: " + other.name);
+    }
+
+    // Needed as well when you use OnPlayerTriggerStay or OnPropTriggerStay.
+    void OnTriggerStay(Collider other) { }
+
+    void OnPlayerTriggerStay(Player player) { }
 }
 ```
 
-Isäntä välittää saapuvan viestin sisällön vierasmoduulin vientiin `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` (`WasmVM.CallOnReceiveMessage`), minkä jälkeen sovite kutsuu esimerkissä tilattua delegaattia. Viestien käsittelystä kerrotaan tarkemmin sivulla [Verkkoliikenne](networking.md).
+## Portaalitapahtumat [#portal-events]
 
-## Erikseen estetyt Unity-tapahtumat [#explicitly-disallowed-events]
+| Tapahtuma | Allekirjoitus | Laukaisuajankohta |
+| --- | --- | --- |
+| `OnPortalCreated` | `void OnPortalCreated(Portal portal)` | Jokaisella peliasiakkaalla, kun portaali ilmestyy instanssiin. |
+| `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` | Jokaisella peliasiakkaalla, kun portaali sulkeutuu. |
 
-`OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` ja `OnApplicationPause(bool)` ovat `WasmScripting.WasmBehaviour`-luokan tyhjiä tynkiä, jotka on rajattu esikääntäjän ehdolla `#if !CVR_SCRIPTING_ENVIRONMENT`. Metodit kääntyvät Unityssa, mutta peli ei kutsu niitä ajon aikana, joten niiden toteuttamisella ei ole vaikutusta. Käsittele elinkaaren vaiheet metodeilla `OnEnable`, `OnDisable` ja `OnDestroy`.
+## Instanssin omistaja ja verkkoviestit [#instance-owner-and-network-messages]
+
+| Tapahtuma | Allekirjoitus | Laukaisuajankohta |
+| --- | --- | --- |
+| `OnInstanceOwnerChange` | `void OnInstanceOwnerChange(Player newOwner)` | Jokaisella peliasiakkaalla, kun pelipalvelin ilmoittaa instanssin omistajan vaihtuneen. |
+
+Älä käytä tapahtumaa `OnInstanceOwnerChange` tai metodia `Networking.GetInstanceOwner()` ohjausvastuussa olevan peliasiakkaan valintaan. `GetInstanceOwner()` ei palauta oikeaa pelaajaa pelin nykyisessä buildissa, ja tapahtuma ilmoittaa vain pelipalvelimen ilmoittamista vaihdoksista. Omistaja voi siis jäädä skriptille tuntemattomaksi. Toimiva malli on kuvattu sivulla [Verkkoliikenne](networking.md#authority-patterns).
+
+Verkkoviesteille ei ole tapahtumametodia. Tilaa `Networking.OnReceiveMessage` itse ja peru tilaus, kun skripti poistuu.
+
+```csharp
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class NetListener : WasmBehaviour
+{
+    void Start()
+    {
+        Networking.OnReceiveMessage += HandleMessage;
+    }
+
+    void OnDestroy()
+    {
+        Networking.OnReceiveMessage -= HandleMessage;
+    }
+
+    private void HandleMessage(Player sender, Span<byte> message)
+    {
+        BufferReader reader = new BufferReader(message);
+        reader.Read(out int value);
+        Debug.Log("[Net] " + sender.GetNetworkId() + " sent " + value);
+    }
+}
+```
+
+Delegaatti laukeaa jokaisesta sisällön vastaanottamasta viestistä riippumatta siitä, onko tapahtuman tilannut skripti käytössä. Sivulla [Verkkoliikenne](networking.md) käsitellään viestien lähetystä, rajoituksia ja myöhemmin liittyviä pelaajia.
+
+## Maailman käyttöoikeustapahtuma [#world-permissions-event]
+
+| Tapahtuma | Allekirjoitus | Laukaisuajankohta |
+| --- | --- | --- |
+| `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` tai `void OnWorldPermissionsChanged(WorldPermissions permissions)` | Maailman skripteissä kerran maailman latautuessa pelaajan tallentamilla valinnoilla ja uudelleen aina, kun pelaaja ottaa käyttöön uudet valinnat. Pelin nykyisessä buildissa myös avatarin käyttäjän oma kopio avatarista vastaanottaa tapahtuman. Propit ja muiden pelaajien kopiot avatarista eivät koskaan vastaanota sitä (katso [Maailman käyttöoikeudet](world-permissions.md#props-and-avatars)). |
+
+`OnWorldPermissionsChanged` välittyy maailman kaikille skripteille riippumatta siitä, ovatko ne käytössä. Moduuli ei sieppaa tässä tapahtumassa aiheutuvia poikkeuksia. Poikkeus päättää kutsun, ja lokiin tulee `TrapException`. Sieppaa siis poikkeukset tapahtuman sisällä. Sivulla [Maailman käyttöoikeudet](world-permissions.md) selitetään pelaajalle näytettävä kysely ja sen kentät.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class PermissionsWatcher : WasmBehaviour
+{
+    void Start()
+    {
+        WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true });
+    }
+
+    // Also allowed without the parameter: void OnWorldPermissionsChanged()
+    void OnWorldPermissionsChanged(WorldPermissions permissions)
+    {
+        Debug.Log("[Perms] file storage allowed: " + permissions.FileStorageApiAllowed);
+    }
+}
+```
+
+## Tapahtumat, jotka eivät koskaan suoritu [#events-that-never-run]
+
+`OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` ja `OnApplicationPause(bool)` ovat tyhjiä luokassa `WasmBehaviour`, joten niiden määrittämisellä ei ole vaikutusta. Editorin takaisinkutsut, kuten `OnValidate`, `Reset` ja `OnDrawGizmos`, suoritetaan komponentille Unity-editorissa, jossa skripti on tavallinen komponentti. Pelissä niitä ei koskaan suoriteta.
 
 ## Suoritusjärjestys [#execution-order]
 
-### `[DefaultExecutionOrder]` [#defaultexecutionorder]
+`[DefaultExecutionOrder]` kääntyy, mutta sillä ei ole vaikutusta nykyisessä CCK:ssa. Koonti antaa kaikille skripteille saman järjestysarvon, joten saman tapahtuman sisällä skriptien suoritusjärjestykseen ei voi luottaa. Tämä koskee ruututapahtumia, `Post`-tapahtumia, tapahtumia `OnInputReady` ja `OnInstanceOwnerChange` sekä kaikille skripteille välitettäviä pelaaja-, propi- ja portaalitapahtumia. Sama pätee tapahtumiin `Awake`, `OnEnable`, `Start`, `OnDisable`, `OnDestroy` sekä laukaisu- ja törmäystapahtumiin, jotka Unity kutsuu objektikohtaisesti. Skriptien suoritusjärjestystä ei ole määritetty myöskään suhteessa pelin omiin järjestelmiin tai muuhun sisältöön. Kun yhden skriptin pitää suorittua ennen toista, anna ensimmäisen kutsua toista tai tee jälkimmäinen työvaihe `Post`-tapahtumassa, joka suoritetaan vasta kaikkien skriptien vastaavan vaiheen päätyttyä. Tässä maailman tai propin esimerkissä ohjaava skripti suorittaa ohjaamiensa skriptien vaiheen itse.
 
-Attribuutti ei vaikuta siihen, missä järjestyksessä skriptit suoritetaan suhteessa Unityyn tai CVR:n muihin järjestelmiin. Isäntä välittää jokaisen päivitysvaiheen ja koko virtuaalikonetta koskevan pelitapahtuman yhdellä kutsulla, johon se poimii kaikkien aktiivisten käyttäytymiskomponenttien kahvat järjestämättömästä joukosta. Saman virtuaalikoneen sisällä suoritusjärjestyksen määrää vierasmoduulin ajoympäristö, joka ei sisälly viitelähteisiin. Jos yhden komponentin toiminnon täytyy edeltää toista, kutsu toista toimintoa suoraan ensimmäisestä komponentista.
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-### Jälkivaiheen tapahtumat ja rinnalle ladatut skenet [#post-phase-events-and-additive-scenes]
+// For a world or prop. The manager calls its followers itself, so they always
+// run after it, whatever order the game sends Update in.
+public partial class OrderedManager : WasmBehaviour
+{
+    public Follower[] followers;   // drag the objects with a Follower here
+    public static int Tick;
 
-Unity noudattaa suoritusjärjestystä skenekohtaisesti, joten rinnalle ladatuissa skeneissä kukin vaihe suoritetaan yhdessä skenessä loppuun ennen siirtymistä seuraavaan skeneen.
+    void Update()
+    {
+        Tick++;
+        foreach (Follower follower in followers)
+        {
+            if (follower != null) follower.Step();
+        }
+    }
+}
+```
 
-| Järjestys | Skene | Mitä suoritetaan |
-| --- | --- | --- |
-| 1 | Maailman skene (aktiivinen) | Ensin `FixedUpdate`, sitten `Update` ja lopuksi `LateUpdate` |
-| 2 | Muiden pelaajien avatarien, esineiden ja portaalien skene (ladattu rinnalle) | Ensin `FixedUpdate`, sitten `Update` ja lopuksi `LateUpdate` |
-| 3 | Paikallinen avatar ja `CVRFrameDriver` | `FixedUpdate` käynnistää `PostFixedUpdate`-tapahtuman kaikille tilaajille tilausjärjestyksessä, `Update` käynnistää `PostUpdate`-tapahtuman ja `LateUpdate` käynnistää `PostLateUpdate`-tapahtuman |
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-Lue pelaajan lopullinen asento `PostLateUpdate`-tapahtumassa, sillä vain siinä vaiheessa sekä paikallinen Avatar IK että Network IK ovat jo päivittäneet asennon. Käytä jälkivaiheen tapahtumaa myös, jos toisen skenen skriptit lukevat seuraavassa ruudussa jaettua tilaa, jota on tarkoitus päivittää.
+// Has no Update of its own: OrderedManager calls Step once per frame.
+public partial class Follower : WasmBehaviour
+{
+    public int lastTick;
 
-Useimmissa skripteissä suoritusjärjestyksellä ei ole merkitystä. Jos toiminta riippuu järjestyksestä, lue tämän osion rinnalla [Unityn ohje suoritusjärjestyksestä](https://docs.unity3d.com/Manual/ExecutionOrder.html).
+    public void Step()
+    {
+        lastTick = OrderedManager.Tick;
+    }
+}
+```
 
-## Skriptin omat tapahtumat käyttöliittymän UnityEvent-kytkennöissä [#script-defined-events-reachable-from-unityevent-ui-bindings]
+Jos skripti aiheuttaa jossakin yhteisessä tapahtumassa poikkeuksen eikä sieppaa sitä, skriptit, jotka eivät vielä olleet ehtineet suorittua, jäävät kyseisessä ruudussa ilman tapahtumaa (katso [Skriptien suoritus](architecture.md#when-your-script-throws)).
 
-Mikä tahansa `WasmBehaviour`-luokan julkinen metodi voi olla Unityn `UnityEvent`-tapahtuman pysyvän kutsun kohde. Tällaisia tapahtumia ovat esimerkiksi `Button.onClick` ja `Slider.onValueChanged`. Koonti vaihtaa pysyvän kutsun kohteeksi metodin `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`, joka kutsuu vientiä `scripting_call_trigger_script_event*`. Toiminta kuvataan tarkemmin sivulla [Unity-tapahtumien uudelleenkytkentä](unity-events-rewiring.md). Taulukossa luetellaan tuetut argumenttityypit.
+## Skriptin metodien kutsuminen Unity-tapahtumista [#calling-your-methods-from-unity-events]
 
-| Tyyppi | Kirjoitusmetodi | Laukaisin |
-| --- | --- | --- |
-| `UnityEngine.Object` | `set__InternalEventObjectArg` | `TriggerScriptEventObject("Method")` |
-| `int` | `set__InternalEventIntArg` | `TriggerScriptEventInt("Method")` |
-| `float` | `set__InternalEventFloatArg` | `TriggerScriptEventFloat("Method")` |
-| `string` | `set__InternalEventStringArg` | `TriggerScriptEventString("Method")` |
-| `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool("Method")` |
-
-Jos pysyvällä kutsulla ei ole argumenttia, koonti muuttaa sen muotoon `TriggerScriptEvent("Method")`.
-
-## Lähteet [#source]
-
-| Lähde | Sisältö |
-| --- | --- |
-| `UnityEvents` | `[Flags]`-luettelotyyppi, jonka pohjatyyppi on long. Siinä on 47 lippua, yksi bitti kutakin Unity-tapahtumaa kohti. |
-| `GameEvents` | `[Flags]`-luettelotyyppi, jonka pohjatyyppi on long. Siinä on 22 lippua, yksi bitti kutakin CVR:n pelitapahtumaa kohti. |
-| `ScriptEvent` | `int`-luettelotyyppi ilman lippuja. Sen arvot välitetään `scripting_call_event`-kutsulle. Unity-tapahtumien tunnisteet ovat 0:sta 49:ään ja pelitapahtumien 200:sta 221:een. |
-| `WasmRuntimeBehaviour` | Unityn `MonoBehaviour`-takaisinkutsut, jotka välittävät tapahtumat virtuaalikoneelle. |
-| `WasmVM` | `InitializeEvents`, tapahtumakohtaiset `Call*`-metodit sekä `CallGlobalOnPlayerEvent`, `CallOnReceiveMessage` ja `CallOnWorldPermissionsChanged`. |
-
-Nimiavaruuden `WasmScripting.Proxies` luokat `*Forwarder` välittävät pelimoottorista yhdeksän Unity-tapahtumaa (`OnAnimatorIK`, `OnAnimatorMove`, `OnAudioFilterRead`, `OnCollisionStay`, `OnParticleCollision`, `OnRenderImage`, `OnRenderObject`, `OnTriggerStay`, `OnWillRenderObject`). `WasmRuntimeBehaviour` liittää kunkin välittäjän vain tarvittaessa.
+Maailmassa tai propissa käyttöliittymän `Button`, `Toggle`, `Slider` tai CVR Interactable -komponentti voi kutsua skriptin metodia, kun kytkentä tehdään Inspectorissa. Metodin on oltava `public`, sillä on oltava attribuutti `[ExternallyVisible]` ja sen on otettava joko nolla argumenttia tai yksi argumentti, jonka tyyppi on `int`, `float`, `string`, `bool` tai `UnityEngine.Object`. Animaatiotapahtumat eivät voi kutsua sitä suoraan. Sivulla [Skriptien kutsuminen Unity-tapahtumista](unity-events-rewiring.md) kerrotaan, miten kytkentä tehdään ja mitä tarkistaa, jos kutsu ei tee mitään.
 
 ## Aiheesta lisää [#related]
 
-Sivulta [Ajonaikainen elinkaari](runtime-lifecycle.md) käy ilmi, mistä virtuaalikone etsii kunkin tapahtuman viennin. Sivulla [Käyttöoikeudet](permissions.md) selitetään, miksi sidontakutsu voi aiheuttaa `WasmAccessDeniedException`-poikkeuksen missä tahansa tapahtumametodissa. Käyttöliittymäelementtien kytkentää skriptin metodeihin käsitellään sivulla [Unity-tapahtumien uudelleenkytkentä](unity-events-rewiring.md) ja tapahtumametodien sisäisten kutsujen kustannuksia sivulla [Suorituskyky](performance.md).
+[Ajonaikainen elinkaari](runtime-lifecycle.md) järjestää tapahtumat latauksesta poistoon, [Skriptin käyttöoikeudet](permissions.md) selittää, miksi tapahtuman sisällä tehty kutsu voi aiheuttaa poikkeuksen, ja [Suorituskyky](performance.md) auttaa pitämään ruututapahtumien työmäärän pienenä.

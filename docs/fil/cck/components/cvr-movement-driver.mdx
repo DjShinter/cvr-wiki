@@ -1,16 +1,16 @@
 ---
 title: "CVR Movement Driver"
-description: "Gumagamit ng CVR Legs at mga PID controller upang pagalawin ang Rigidbody bilang nilalang na may mga binti o bilang sasakyan."
+description: "Pinapagalaw ang Rigidbody bilang nilalang na may mga binti o sasakyan gamit ang CVR Legs at PID na kontrol sa bilis."
 tags: [cck, components, locomotion, physics]
 source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
-sourceHash: "b6ef8e32b8e9"
+sourceHash: "c105df08cd06"
 ---
 
-Pinapagalaw ng CVR Movement Driver ang Rigidbody batay sa mga input sa pag-arangkada, paggalaw nang patagilid at pagliko. Unti-unting inaangkop ng mga PID controller ang bilis habang sinusuportahan ng mga [CVR Legs](cvr-leg) ang katawan. Kung may upuan sa ilalim ng component at naka-lock ang mga kontrol ng upuan, maaaring magmaneho mula roon ang nakaupong manlalaro gamit ang sariling input.
+Pinapagalaw ng Movement Driver ang Rigidbody ng prop mula sa mga input sa pag-arangkada, paggalaw nang patagilid at pagliko. Unti-unti nitong pinapataas o pinapababa ang bilis habang sinusuportahan ng mga [CVR Legs](cvr-leg) ang katawan. Lagyan ito ng upuang may naka-lock na mga kontrol upang mapatakbo ito ng nakaupong manlalaro gamit ang sariling input, gaya ng walker o hover vehicle.
 
 <Badge text="Pinapayagan sa mga prop" variant="success" />
 
-Kailangang may [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) sa GameObject na kinalalagyan ng component (`[RequireComponent(typeof(Rigidbody))]`). Idagdag ang component ayon sa pangalan nito dahil wala itong entry sa menu na **Add Component**.
+Kailangan nito ng [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) sa parehong GameObject, na awtomatikong idinaragdag ng Unity kapag idinagdag ang component. Wala itong entry sa ilalim ng ChilloutVR sa menu na Add Component, kaya hanapin ang Movement Driver. Nagpapakita ang Inspector ng warning na nagsasabing experimental ang component. Sa world o avatar, inaalis ito ng laro kapag nag-load ang content.
 
 ## Mga field [#fields]
 
@@ -18,7 +18,7 @@ Kailangang may [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.ht
 
 | Pangalan | Uri | Default | Paglalarawan |
 |--------|----------------|---------|-------------|
-| `Legs` | `List<CVRLeg>` | walang laman | Mga binting sumusuporta sa Rigidbody sa pamamagitan ng puwersang inilalapat sa bawat physics tick. |
+| `Legs` | `List<CVRLeg>` | walang laman | Mga binting nagtutulak pataas sa Rigidbody sa bawat physics step. Tingnan ang [CVR Leg](cvr-leg). |
 
 ### Bilis [#speed]
 
@@ -26,46 +26,45 @@ Kailangang may [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.ht
 |--------------------|---------|---------|-------------|
 | `MaxForwardSpeed` | `float` | `10` | Pinakamataas na bilis pasulong, sa m/s. |
 | `MaxBackwardSpeed` | `float` | `10` | Pinakamataas na bilis paatras, sa m/s. |
-| `MaxSidewaysSpeed` | `float` | `10` | Pinakamataas na bilis nang patagilid (sa X axis ng local space), sa m/s. |
+| `MaxSidewaysSpeed` | `float` | `10` | Pinakamataas na bilis nang patagilid (local X), sa m/s. |
 | `timeToTopSpeed` | `float` | `2` | Bilang ng segundo bago unti-unting umabot sa maximum ang target na bilis mula sa zero. |
-| `timeToZeroSpeed` | `float` | `1` | Bilang ng segundo bago bumalik sa zero ang target na bilis matapos huminto ang input. |
-| `steerForce` | `float` | `100` | Torque sa palibot ng axis na nakaturo pataas sa local space, kada unit ng input sa pagliko. |
+| `timeToZeroSpeed` | `float` | `1` | Bilang ng segundo bago muling bumaba sa zero ang target na bilis kapag huminto ang input. |
+| `steerForce` | `float` | `100` | Torque sa palibot ng up axis sa local space kada unit ng input sa pagliko. |
 
 ### Mga input [#input]
 
 | Pangalan | Uri | Default | Paglalarawan |
 |-------------------------|---------|---------|-------------|
-| `inputAccelerate` | `float` | `0` | Mula `-1` hanggang `1`. Positibo para umabante at negatibo para umatras. |
-| `inputSteering` | `float` | `0` | Direktang inilalapat bilang torque ang value mula `-1` hanggang `1`. |
-| `inputStrafe` | `float` | `0` | Input mula `-1` hanggang `1` para sa galaw nang patagilid. |
-| `useDefaultCarControls` | `bool` | `false` | Kinukuha ang mga input ng lokal na manlalarong nakaupo (tingnan ang seksiyon sa ibaba). |
+| `inputAccelerate` | `float` | `0` | Mula `-1` hanggang `1`. Positibo para umabante, negatibo para umatras. |
+| `inputSteering` | `float` | `0` | Mula `-1` hanggang `1`. Direktang inilalapat bilang torque. |
+| `inputStrafe` | `float` | `0` | Mula `-1` hanggang `1`. Galaw nang patagilid. |
+| `useDefaultCarControls` | `bool` | `false` | Kinukuha ang mga input mula sa mga kontrol ng nakaupong manlalaro (tingnan sa ibaba). |
 
-Maaaring magtakda ng mga input mula sa animation, [CVR Interactable](cvr-interactable) o script.
+Kung naka-off ang `useDefaultCarControls`, gumamit ng animation na nag-a-animate sa mga field na ito upang kontrolin ang mga input. Walang access sa mga ito mula sa Unity Event o script.
 
 ## Mga kontrol mula sa upuan [#seat-control]
 
-Nagrerehistro bilang upuan ng driver ang upuang may naka-lock na mga kontrol kung nasa GameObject ng CVR Movement Driver o nasa isa sa mga child nito. Kung higit sa isa ang nagparehistro, ang una ang gagamitin. Kapag naka-on ang `useDefaultCarControls`, mula sa mga sumusunod na kontrol kinukuha ang mga input kada frame habang nakaupo roon ang lokal na manlalaro.
+Magdagdag ng [CVR Interactable](cvr-interactable) na may Sit At Position action, naka-on ang Lock Controls, at nakatakda ang Sitting Location sa GameObject na ito o sa isa sa mga child nito. Ang upuang iyon ang magsisilbing upuan para sa pagkontrol ng driver. Kung marami ang upuan, ang una ang gagamitin. Kapag naka-on ang `useDefaultCarControls`, pinupunan ang mga input kada frame habang nakaupo ang manlalaro sa upuang iyon.
 
 | Input | Pinagmumulan |
 |-------|----------|
 | `inputAccelerate` | Input sa pag-arangkada, bawas ang input sa pagpreno. |
-| `inputSteering` | Value ng kontrol sa pagliko. |
-| `inputStrafe` | X axis ng stick para sa paglingon sa VR. Sa desktop, `Q` para sa kaliwa at `E` para sa kanan. |
+| `inputSteering` | Kontrol sa pagliko. |
+| `inputStrafe` | X axis ng stick para sa paglingon sa VR, o `Q` (kaliwa) at `E` (kanan) sa desktop. |
 
-## Pag-andar ng component [#behaviour]
+Ang mga input sa pag-arangkada, pagpreno at pagliko ay ang parehong mga input sa sasakyan na binabasa ng [CVR Parameter Stream](cvr-parameter-stream) bilang Input Car Accelerate, Input Car Brake at Input Car Steering. Nakalista ang mga key at button ng mga ito sa talahanayang Input car ng component na iyon. Sa client lamang ng nakaupong manlalaro binabasa ang mga input. Naipapasa sa iba ang posisyon ng prop sa pamamagitan ng normal na pag-sync ng prop, habang pinapatakbo ito ng nakaupong manlalaro.
 
-Sa bawat `FixedUpdate`, ganito ang pagkakasunod ng mga kalkulasyon at paglalapat ng puwersa.
+Isinusulat lamang ang mga input habang nakaupo ang manlalaro sa upuan para sa pagkontrol. Kapag tumayo ang manlalaro, nananatili ang mga value mula sa huling frame habang nakaupo at patuloy itong inilalapat ng driver. Kaya kung tumayo habang pinipindot pa ang kontrol sa pag-arangkada, pagpreno, pagliko o paggalaw nang patagilid, patuloy na gagalaw o iikot ang katawan sa client ng manlalarong iyon. Bitawan ang mga kontrol bago pindutin ang menu button para tumayo.
 
-1. Kino-convert ng component sa local space ang velocity ng Rigidbody.
-2. Tinatawag nito ang `ApplyForce` para sa bawat binting nasa `Legs`, gamit ang Rigidbody bilang argument.
-3. Magkahiwalay nitong inilalapit sa `input * max speed` ang target na bilis sa axis ng galaw na pasulong at paatras at sa axis ng galaw na patagilid, sa loob ng `timeToTopSpeed`. Ibinabalik nito sa zero ang target na bilis sa loob ng `timeToZeroSpeed` kapag `0` ang input sa axis na iyon.
-4. Kinukuwenta nito ang puwersa mula sa agwat ng target at kasalukuyang bilis gamit ang PID controller. Sa bawat axis, magkahiwalay ang controller sa pag-arangkada at sa pagpreno, at nililimitahan sa range na `-10..10` ang output bago ito i-multiply sa mass ng Rigidbody.
-5. Inilalapat ng component ang puwersa sa world space kasama ang torque na `inputSteering * steerForce` sa palibot ng `transform.up`.
+## Paggalaw ng katawan [#how-it-moves-the-body]
+
+Sa bawat physics step, ganito ang ginagawa ng driver.
+
+1. Itinutulak pataas ng bawat binti sa `Legs` ang katawan.
+2. Hiwalay na kinakalkula ang galaw pasulong at patagilid. Unti-unting lumalapit ang target na bilis sa produkto ng input at katumbas na maximum na bilis, sa loob ng `timeToTopSpeed` mula zero hanggang maximum. Kapag `0` ang input, bumabalik sa zero ang target sa loob ng `timeToZeroSpeed`.
+3. Itinutulak ng puwersa ang Rigidbody upang lumapit sa target na bilis. Inaayon ang puwersa sa mass ng katawan kaya ang acceleration na nalilikha nito ay hanggang 10 m/s² lamang sa bawat axis anuman ang mass.
+4. Iniikot ng torque na katumbas ng produkto ng `inputSteering` at `steerForce` ang katawan sa sarili nitong up axis. Hindi inaayon ang torque sa mass, kaya mas mabagal umikot ang mas mabigat o mas malaking katawan para sa parehong `steerForce`.
 
 ## Mga kaugnay na pahina [#related]
 
-Tingnan din ang [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) at [CVR Wheel Hub Controller](cvr-wheel-hub-controller).
-
-## Pinagmulan [#source]
-
-`ABI.CCK.Components.CVRMovementDriver` at `ABI_RC.Core.InteractionSystem.CVRSeat` sa `Assembly-CSharp.dll`.
+Tingnan ang [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) at [CVR Wheel Hub Controller](cvr-wheel-hub-controller).

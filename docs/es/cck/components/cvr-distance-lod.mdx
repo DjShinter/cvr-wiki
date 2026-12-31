@@ -1,44 +1,42 @@
 ---
 title: "CVR Distance LOD"
-description: "Activa y desactiva GameObjects en función de la distancia que los separa del jugador local."
+description: "Activa o desactiva GameObjects en función de la distancia del jugador local al CVR Distance LOD."
 tags: [cck, components, rendering, optimization]
 source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
-sourceHash: "77cfac7be2b6"
+sourceHash: "b174ebb66bd4"
 ---
 
-CVR Distance LOD activa cada GameObject mientras su distancia al jugador local se mantiene dentro del intervalo configurado y lo desactiva fuera de él. Cada GameObject se configura en un grupo con una distancia mínima y una máxima propias.
+El CVR Distance LOD activa GameObjects mientras el jugador local se encuentra dentro de un intervalo de distancias y los desactiva cuando queda fuera. Se configura un grupo por GameObject, cada uno con su propia distancia mínima y máxima.
 
 <Badge text="Permitido en mundos" variant="success" />
 
-## Campos [#fields]
+## Campos
 
 | Campo | Tipo | Valor predeterminado | Descripción |
-|-------|------|----------------------|-------------|
-| `distance3D` | `bool` | `false` | Con el campo activado se usa la distancia en 3D. Si se desactiva, el componente proyecta ambas posiciones sobre el plano perpendicular al vector vertical del jugador local y mide la distancia en 2D, sin tener en cuenta las diferencias de altura. |
-| `Groups` | `List<CVRDistanceLodGroup>` | vacío | Grupos que definen los intervalos de distancias. |
+|---|---|---|---|
+| `distance3D` | `bool` | `false` | Si está activado, se utiliza la distancia en 3D. Si está desactivado, el componente proyecta ambas posiciones sobre el plano perpendicular al vector vertical del jugador local y mide la distancia en 2D, sin tener en cuenta las diferencias de altura. |
+| `Groups` | `List<CVRDistanceLodGroup>` | vacía | Intervalos de distancias. |
 
-### CVRDistanceLodGroup [#cvrdistancelodgroup]
+### CVRDistanceLodGroup
 
 | Campo | Tipo | Descripción |
-|-------|------|-------------|
-| `GameObject` | `GameObject` | Objeto que el grupo activa o desactiva. El componente omite las entradas vacías. |
-| `MinDistance` | `float` | Distancia mínima del intervalo. |
-| `MaxDistance` | `float` | Distancia máxima del intervalo. |
+|---|---|---|
+| `GameObject` | `GameObject` | Objeto que se activa o desactiva. Se omiten las entradas vacías. |
+| `MinDistance` | `float` | Límite inferior del intervalo. |
+| `MaxDistance` | `float` | Límite superior del intervalo. |
 
-El GameObject de cada grupo permanece activo si la distancia medida cumple las dos condiciones, `>= MinDistance` y `<= MaxDistance`, e inactivo en cualquier otro caso. Como el componente evalúa cada grupo por separado, los intervalos pueden solaparse o dejar distancias sin cubrir.
+El GameObject de un grupo está activo cuando la distancia medida es `>= MinDistance` y `<= MaxDistance`, e inactivo en los demás casos. Cada grupo se evalúa por separado, por lo que los intervalos pueden solaparse o dejar espacios entre ellos.
 
-## Frecuencia de actualización [#update-cadence]
+La distancia se mide desde el GameObject que contiene el CVR Distance LOD y se utiliza esa misma distancia para todos los grupos. Como la medición no se realiza desde el GameObject de cada grupo, para activar o desactivar objetos situados en distintos lugares según su propia distancia es necesario asignar un CVR Distance LOD a cada uno. El GameObject que contiene el CVR Distance LOD y sus antecesores deben quedar fuera de los grupos. Si el intervalo desactiva uno de ellos, el CVR Distance LOD también se desactiva y deja de comprobar la distancia, de modo que el objeto permanece inactivo hasta que otro mecanismo lo reactive.
 
-El componente comprueba la distancia una vez en `Start` y repite la comprobación cada vez que el jugador local se teletransporta. Mientras el componente está habilitado, el planificador de tareas del juego también comprueba la distancia una vez por segundo, por lo que el cambio puede tardar hasta un segundo en verse cuando el jugador cruza a pie el límite de un intervalo.
+## Frecuencia de actualización
 
-## Gizmos [#gizmos]
+La distancia se comprueba al iniciarse el componente, después una vez por segundo mientras permanece habilitado y cada vez que el jugador local se teletransporta. Por tanto, al cruzar a pie el límite de un intervalo, el cambio puede tardar hasta un segundo en hacerse visible. Cada cliente mide la distancia de su propio jugador, por lo que los objetos activos pueden variar entre jugadores.
 
-Cuando el objeto está seleccionado, el componente dibuja el contorno de una esfera con el radio `MaxDistance` de cada grupo. Los tres primeros contornos se muestran en verde, amarillo y rojo, respectivamente, y a partir del cuarto se muestran en blanco. Con `distance3D` desactivado, las esferas se dibujan como círculos.
+## Gizmos
 
-## Documentación relacionada [#related]
+Con el objeto seleccionado, el componente dibuja una esfera de contorno en `MaxDistance` por cada grupo. Las tres primeras son verde, amarilla y roja, respectivamente, y las siguientes son blancas. Si `distance3D` está desactivado, las esferas se aplanan hasta formar círculos.
 
-[CVR Distance Constrain](cvr-distance-constrain) y [CVR Movement Parent](cvr-movement-parent).
+## Componentes relacionados
 
-## Código fuente [#source]
-
-`ABI.CCK.Components.CVRDistanceLod` se define en `Assembly-CSharp.dll`, en el mismo ensamblado que el tipo de sus grupos, `ABI.CCK.Components.CVRDistanceLodGroup`.
+Véanse [CVR Distance Constrain](cvr-distance-constrain) y [CVR Movement Parent](cvr-movement-parent).

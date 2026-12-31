@@ -1,32 +1,23 @@
 ---
 title: "CVR Object Library"
-description: "Add Component メニューには表示されず、ゲームがコンテンツを読み込む際に除去される、旧式のオブジェクトカタログ用コンポーネントです。"
+description: "Add Component メニューに表示されず、ゲーム内では除去される旧式のオブジェクトカタログ用コンポーネントです。"
 source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
-sourceHash: "2eb2e66d2a07"
+sourceHash: "b92f942d8f23"
 ---
 
-CVR Object Library は、オブジェクトカタログのカテゴリとエントリーを保存する旧式のコンポーネントです。メニューから追加できず、コンテンツの読み込み時にゲームが除去するため、新しく作成するコンテンツには含めないようにします。
+CVR Object Library は、オブジェクトカタログのカテゴリとエントリーを保持する旧式のコンポーネントです。メニューから追加することはできず、コンテンツを読み込むとゲームが除去するため、新規コンテンツには使用しません。
 
 <Badge text="許可リスト未登録" variant="caution" />
 
 ## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
-|------|----|------|
-| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | カテゴリの一覧です。各カテゴリは `id`（`string`）、`name`（`string`）、`image`（`Texture2D`）を持ちます。 |
-| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | エントリーの一覧です。各エントリーは `name`（`string`）、`prefab`（`GameObject`）、`preview`（`Texture2D`）、`categoryId`（`string`）、`guid`（`string`）を持ちます。 |
+|---|---|---|
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | カテゴリの一覧です。各カテゴリには `id`（`string`）、`name`（`string`）、`image`（`Texture2D`）が含まれます。 |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | エントリーの一覧です。各エントリーには `name`（`string`）、`prefab`（`GameObject`）、`preview`（`Texture2D`）、`categoryId`（`string`）、`guid`（`string`）が含まれます。 |
 
-カテゴリとエントリーのリストは、現在も CCK の Inspector で編集できます。新しいカテゴリには `b~<guid>` 形式の ID が割り当てられ、エントリーを追加するには少なくとも 1 つのカテゴリが必要です。
+CCK の Inspector では今も両方のリストを編集できます。カテゴリを新規作成すると `b~<guid>` 形式の ID が割り当てられます。エントリーを追加できるのは、カテゴリが 1 つ以上ある場合です。
 
 ## CCK とゲームでの扱い [#status]
 
-このクラスは `[AddComponentMenu("")]` で登録されているため、Add Component メニューには表示されません。CCK では `Deprecated` に指定されていませんが、ゲームのコンテンツフィルターに該当するルールがないため、コンテンツの種類にかかわらず、読み込み時にゲームがこのコンポーネントを除去します。
-
-## 実装の参照先 [#source]
-
-| 型 | アセンブリ |
-|----|------------|
-| `ABI.CCK.Components.CVRObjectLibrary` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Scripts.Editor.CCK_CVRObjectLibraryEditor` | `Assembly-CSharp-Editor.dll` |
-| `ABI.CCK.Components.CVRObjectCatalogCategory` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Components.CVRObjectCatalogEntry` | `Assembly-CSharp.dll` |
+Add Component メニューにこのコンポーネントの項目がないため、古いプロジェクトにのみ存在します。ゲームの許可リストに登録されておらず、アバター、プロップ、ワールドのいずれでも読み込み時に除去されるため、両方のリストの内容はゲーム内に反映されません。CCK では非推奨としてマークされていません。

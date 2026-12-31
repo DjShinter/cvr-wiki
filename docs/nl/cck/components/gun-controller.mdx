@@ -3,77 +3,83 @@ title: "Gun Controller"
 description: "Snelle configuratie van een afstandswapen met magazijnen, schietstanden, trefferdetectie via deeltjes of raycasts, geluiden en Animator-parameters."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.GunController (Assembly-CSharp.dll)"
-sourceHash: "71c7b93e7e79"
+sourceHash: "5d2ca26d6232"
 ---
 
-De component Gun Controller maakt van een deeltjessysteem een wapen voor het [Combat System](combat-system) dat via het netwerk wordt gesynchroniseerd. De component houdt bij hoeveel munitie er in het magazijn en in reserve is, stuurt het schieten aan volgens de ingestelde schietstand en speelt geluiden af bij schoten en tijdens het herladen. Daarnaast stelt de component Animator-parameters in voor de wapenanimaties. Een [Damage](damage)-component op het deeltjessysteem brengt de schade toe.
+De component Gun Controller maakt van een deeltjessysteem een wapen met netwerksynchronisatie voor het [Combat System](combat-system). De controller houdt de munitie in het magazijn en de reservemunitie bij, regelt de schietstand, speelt geluiden voor schieten en herladen af en stelt Animator-parameters in waarmee de animaties van het wapen zijn aan te sturen. Een component [Damage](damage) op het deeltjessysteem zorgt voor de daadwerkelijke schade.
 
 <Badge text="Toegestaan voor werelden" variant="success" />
 
-## Velden [#fields]
+Het spel verwijdert deze component van props en avatars bij het laden. Gebruik voor een wapen als prop een component [Damage](damage) en een [CVR Damage Raycaster](cvr-damage-raycaster) op het deeltjessysteem.
+
+## Velden
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|-----------|--------------|
-| `referenceID` | `string` | nieuwe GUID | De GUID die `Reset()` genereert, geeft bij schoten via het netwerk aan om welk wapen het gaat. Laat deze waarde ongewijzigd. |
-| `particleSystem` | `ParticleSystem` | geen | Deeltjessysteem voor de projectielen. Zonder toegewezen deeltjessysteem werkt het wapen niet. |
-| `shootSounds` | `List<AudioClip>` | leeg | Geluiden waaruit het spel bij ieder schot willekeurig een clip kiest. |
-| `reloadSounds` | `List<AudioClip>` | leeg | Geluiden waaruit het spel willekeurig een clip kiest zodra het herladen begint. |
-| `emptyShootSounds` | `List<AudioClip>` | leeg | Geluiden waaruit het spel willekeurig een clip kiest bij een poging om met een leeg magazijn te schieten. |
-| `magazineSize` | `int` | `1` | Capaciteit van het magazijn, in patronen. |
-| `ammoCapacity` | `int` | `10` | Voorraad reservemunitie. |
-| `firingMode` | `FiringMode` | `HalfAuto` | Schietstand. Zie de tabel Schietstanden. |
-| `firingRate` | `float` | `1` | Aantal schoten per seconde, met minstens `1 / firingRate` seconde tussen twee schoten. |
+| `referenceID` | `string` | nieuwe GUID | Wordt gegenereerd bij het toevoegen van de component. Identificeert het wapen bij het doorgeven van schoten via het netwerk. Wijzig dit ID niet. |
+| `particleSystem` | `ParticleSystem` | geen | Deeltjessysteem voor projectielen. Verplicht, want zonder dit systeem werkt het wapen niet. |
+| `shootSounds` | `List<AudioClip>` | leeg | Per schot wordt willekeurig één clip gekozen. |
+| `reloadSounds` | `List<AudioClip>` | leeg | Bij het begin van het herladen wordt willekeurig één clip gekozen. |
+| `emptyShootSounds` | `List<AudioClip>` | leeg | Bij een poging om met een leeg magazijn te schieten wordt willekeurig één clip gekozen. |
+| `magazineSize` | `int` | `1` | Aantal patronen per magazijn. |
+| `ammoCapacity` | `int` | `10` | Reservemunitie. |
+| `firingMode` | `FiringMode` | `HalfAuto` | Zie hieronder. |
+| `firingRate` | `float` | `1` | Schoten per seconde. De minimale tijd tussen schoten is `1 / firingRate`. |
 | `reloadTime` | `float` | `1` | Duur van het herladen in seconden. |
-| `hitDetection` | `HitDetection` | `Particle` | Trefferdetectie via deeltjes (`Particle`, 0) of een raycast (`Raycast`, 1). Zie Trefferdetectie hieronder. |
-| `hitMask` | `LayerMask` | lagen 0 en 8 | Lagen waarin de raycast treffers kan registreren. |
+| `hitDetection` | `HitDetection` | `Particle` | `Particle` (0) of `Raycast` (1), zie hieronder. |
+| `hitMask` | `LayerMask` | lagen 0 en 8 | Lagen waarop de raycast een treffer kan registreren. |
 
-### Schietstanden [#firing-modes]
+Elke Gun Controller heeft een uniek `referenceID` nodig. Bij het dupliceren van een wapen in Unity of het opnieuw plaatsen van dezelfde prefab blijft het ID gelijk. Andere clients kennen dan slechts één van die wapens en verwerken de schoten van beide wapens via dat ene wapen. Het schot verschijnt op de plek waar het is afgevuurd, maar alleen de Animator en de munitieteller van het bij die clients bekende wapen reageren. Ook klinken de geluiden voor herladen en schieten zonder munitie vanaf dat wapen. De CCK geeft bij de buildcontrole de waarschuwing "Some networked components have conflicting Network IDs." Auto Fix geeft elk exemplaar een nieuw ID.
+
+### Schietstanden
 
 | Waarde | Gedrag bij `ShootDown()` |
 |--------|------------------------|
-| `Single` (0) | Het wapen lost één schot als de minimale tijd sinds het vorige schot is verstreken, en begint direct daarna met herladen. |
-| `HalfAuto` (1) | Het wapen lost één schot als de minimale tijd tussen schoten is verstreken. Roep voor elk volgend schot opnieuw `ShootDown()` aan. |
-| `FullAuto` (2) | Het wapen schiet met tussenpozen van `1 / firingRate` seconde totdat `ShootUp()` wordt aangeroepen of het magazijn leeg is. |
+| `Single` (0) | Lost één schot als de minimale tijd tussen schoten verstreken is en begint daarna meteen met herladen. |
+| `HalfAuto` (1) | Lost één schot als de minimale tijd tussen schoten verstreken is. Roep voor het volgende schot opnieuw `ShootDown()` aan. |
+| `FullAuto` (2) | Lost elke `1 / firingRate` seconden een schot totdat `ShootUp()` wordt aangeroepen of het magazijn leeg is. |
 
-### Trefferdetectie [#hit-detection]
+### Trefferdetectie
 
-In de stand `Particle` schakelt het spel botsingen en botsingsmeldingen voor het deeltjessysteem in en voegt het laag 8 toe aan de botsingslagen. Een deeltje brengt schade toe zodra het tegen een speler of een object met [Object Health](object-health) botst.
+Bij `Particle` schakelt het spel de botsingsdetectie van het deeltjessysteem in, voegt het laag 8 toe aan de botsingslagen en activeert het botsingsmeldingen. Deeltjes die tegen een speler of een object met [Object Health](object-health) botsen, brengen bij de botsing schade toe.
 
-In de stand `Raycast` vertrekt bij elk schot een straal naar voren vanuit de Transform van het deeltjessysteem. Het laagmasker komt uit `hitMask`, waarbij het spel laag 8 altijd toevoegt en triggercolliders buiten beschouwing laat. Als de raycast een speler of een object met Object Health raakt, past het spel de schade toe op het trefpunt. Het deeltjessysteem blijft deeltjes uitstoten voor het visuele effect, met de botsingsmeldingen uitgeschakeld.
+Bij `Raycast` vertrekt bij elk schot een straal naar voren vanuit de Transform van het deeltjessysteem, met `hitMask` als laagmasker. Het spel voegt altijd laag 8 aan het masker toe en negeert triggercolliders. Bij een treffer op een speler of een object met Object Health wordt de schade op het trefpunt toegebracht. Het deeltjessysteem stoot nog steeds deeltjes uit voor het visuele effect, maar de botsingsmeldingen zijn uitgeschakeld.
 
-In beide standen neemt het wapen de uitstoot over. Het spel schakelt de eigen uitstoot van het deeltjessysteem per tijdseenheid en per afgelegde afstand uit, evenals de bursts, zodat het systeem alleen bij een schot deeltjes uitstoot.
+In beide gevallen regelt het wapen de uitstoot van deeltjes. Het spel schakelt de normale uitstoot van het deeltjessysteem per tijdseenheid, per afstandseenheid en in bursts uit. Alleen wanneer het wapen schiet, worden deeltjes uitgestoten. Het aantal deeltjes per schot komt overeen met de constante waarde van Rate over Time op het deeltjessysteem, naar beneden afgerond op een geheel getal met een minimum van één. Stel deze waarde in op `1` voor één projectiel per schot.
 
-## Methoden [#methods]
+## Methoden
 
-Roep de methoden aan vanuit een [CVR Interactable](cvr-interactable), via de invoergebeurtenissen van een pickupobject of vanuit elke UnityEvent.
+Roep deze methoden alleen aan op de client van de speler die schiet. Plaats voor de gebruikelijke configuratie een [CVR Interactable](cvr-interactable) op hetzelfde GameObject als het [CVR Pickup Object](cvr-pickup-object) van het wapen. Voeg een trigger On Pickup Use Down toe met een Method Call die `ShootDown()` uitvoert en een trigger On Pickup Use Up die `ShootUp()` uitvoert. Laat het uitvoertype van beide triggers op Local Not Networked staan. Het wapen geeft zelf elk schot, elke poging om zonder munitie te schieten en elke herlaadactie door aan andere spelers. Als de aanroep op elke client wordt uitgevoerd (via een trigger met Global Networked of een gebeurtenis die voor iedereen wordt geactiveerd), lost elke client een eigen schot en stuurt dat door. Iedereen ziet dan één schot per speler in de instantie en het magazijn raakt evenredig sneller leeg.
 
 | Methode | Beschrijving |
 |---------|--------------|
-| `Shoot()` | Lost onmiddellijk één schot en verbruikt daarbij munitie, ongeacht de schietstand of de minimale tijd tussen schoten. |
-| `ShootDown()` | Roep aan bij het indrukken van de trekker om te schieten volgens `firingMode`. In VR start de aanroep ook het herladen als het magazijn leeg is. |
-| `ShootUp()` | Roep aan bij het loslaten van de trekker om het volautomatisch schieten te stoppen. |
-| `Reload()` | Start het herladen en vult het magazijn na afloop aan met maximaal `magazineSize - current` patronen uit de reserve. De wachttijd is `reloadTime`. Een schot breekt het herladen af. |
-| `GrantMagazineAmmo(int)` | Vult het magazijn aan tot maximaal `magazineSize` patronen. |
-| `GrantReserveAmmo(int)` | Vult de reservemunitie aan tot maximaal `ammoCapacity` patronen. |
+| `Shoot()` | Lost onmiddellijk één schot, ongeacht de schietstand of de minimale tijd tussen schoten. Verbruikt wel munitie. |
+| `ShootDown()` | De trekker wordt ingedrukt. Het wapen begint te schieten volgens `firingMode`. In VR begint het wapen ook te herladen als het magazijn leeg is. |
+| `ShootUp()` | De trekker wordt losgelaten. Het volautomatisch schieten stopt. |
+| `Reload()` | Start het herladen. Verplaatst maximaal `magazineSize - current` patronen uit de reserve naar het magazijn na `reloadTime`. Heeft geen effect tijdens het herladen. Een schot breekt een lopende herlaadactie af. |
+| `GrantMagazineAmmo(int)` | Voegt patronen toe aan het magazijn, tot maximaal `magazineSize`. |
+| `GrantReserveAmmo(int)` | Voegt patronen toe aan de reserve, tot maximaal `ammoCapacity`. |
 
-Bij een poging om met een leeg magazijn te schieten terwijl het wapen niet herlaadt, speelt het spel een van de geluiden voor een leeg magazijn af en stelt het `dryFire` in. Het spel geeft schoten, pogingen om zonder munitie te schieten en herladen via het netwerk door, zodat andere spelers die ook zien en horen.
+Bij een poging om met een leeg magazijn te schieten terwijl het wapen niet herlaadt, speelt het spel een geluid voor een leeg magazijn af en stelt het `dryFire` in. Schoten, pogingen om zonder munitie te schieten en herlaadacties worden allemaal via het netwerk doorgegeven, zodat ook andere spelers ze zien en horen.
 
-## Animator-parameters [#animator-parameters]
+De geluiden voor schieten, een leeg magazijn en herladen klinken als wereldgeluiden. Elke client kan maximaal 50 eenmalige wereldgeluiden tegelijk afspelen. Geluiden boven die limiet kunnen wegvallen (zie [Contentlimieten](/cck/content-limits#one-shot-sounds)). Bij het vernietigen van de Gun Controller stoppen de bijbehorende geluiden en wordt een lopende herlaadactie afgebroken.
 
-Als het GameObject met de Gun Controller ook een `Animator` met een Animator Controller heeft, stelt het spel de volgende parameters van die Animator in. De namen zijn hoofdlettergevoelig.
+## Animator-parameters
+
+Als het GameObject met de Gun Controller ook een `Animator` met een controller bevat, stelt het spel daarin de volgende parameters in. De namen zijn hoofdlettergevoelig.
 
 | Parameter | Type | Waarde |
 |-----------|------|--------|
 | `clipAmmoMax` | `int` | Magazijncapaciteit, eenmalig ingesteld bij de start. |
 | `clipAmmo` | `int` | Aantal patronen in het magazijn. |
-| `reserveAmmoMax` | `int` | Maximale voorraad reservemunitie, eenmalig ingesteld bij de start. |
-| `reserveAmmo` | `int` | Aantal patronen dat nog in reserve is. |
-| `reloading` | `bool` | Staat tijdens het herladen op `true`. |
-| `fire` | `bool` | Krijgt bij ieder schot de waarde `true`. |
-| `dryFire` | `bool` | Krijgt de waarde `true` bij een poging om zonder munitie te schieten. |
+| `reserveAmmoMax` | `int` | Capaciteit van de reserve, eenmalig ingesteld bij de start. |
+| `reserveAmmo` | `int` | Aantal patronen in reserve. |
+| `reloading` | `bool` | Tijdens het herladen `true`. |
+| `fire` | `bool` | Bij elk schot ingesteld op `true`. |
+| `dryFire` | `bool` | Ingesteld op `true` bij een poging om zonder munitie te schieten. |
 
-Het spel zet `fire` en `dryFire` op `true` en zet ze zelf nooit terug op `false`. Gebruik triggerparameters of laat de Animator de parameters terugzetten, zodat ze na het eerste schot niet op `true` blijven staan.
+Het spel zet `fire` en `dryFire` op `true` en zet ze nooit terug op `false`. Maak er triggerparameters van of stel in de Animator in dat de parameters worden teruggezet. Anders blijven ze na het eerste schot op `true` staan.
 
-## Verwante onderwerpen [#related]
+## Verwante onderwerpen
 
-[CVR Damage Raycaster](cvr-damage-raycaster) is de eenvoudigere optie voor één raycast per deeltje die schade kan toebrengen, zonder munitiebeheer of schietlogica. Het type van Gun Controller is `ABI.CCK.Components.GunController` in `Assembly-CSharp.dll`.
+De [CVR Damage Raycaster](cvr-damage-raycaster) is een eenvoudiger alternatief voor één raycast per deeltje die schade toebrengt, zonder munitiebeheer of schietlogica.

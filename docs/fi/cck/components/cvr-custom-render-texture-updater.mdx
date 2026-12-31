@@ -1,33 +1,29 @@
 ---
 title: "CVR Custom Render Texture Updater"
-description: "Kutsuu määritetyn Custom Render Texture -tekstuurin Update()-metodia joka ruudulla tai asetetuin välein."
+description: "Kutsuu määritetyn CustomRenderTexture-tekstuurin Update()-metodia joka ruudussa tai asetetuin välein."
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
-sourceHash: "8d06f3dcb578"
+sourceHash: "7716fd763266"
 ---
 
-CVR Custom Render Texture Updater tekee [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html)-kutsun sille määritetylle [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) -tekstuurille oletusarvoisesti joka ruudulla tai enintään kerran `updatePeriod` sekunnissa.
+Komponentti kutsuu [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html)-metodia sille määritetylle [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) -tekstuurille oletusarvoisesti joka ruudussa tai enintään kerran `updatePeriod` sekunnissa.
 
 <Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
-## Kentät [#fields]
+## Kentät
 
 | Kenttä | Tyyppi | Kuvaus |
 |-----------------------|-----------------------|-------------|
-| `customRenderTexture` | `CustomRenderTexture` | Päivitettävä tekstuuri. Peli ohittaa päivityksen, jos kenttä on tyhjä. |
-| `updatePeriod` | `float` | Päivitysväli sekunteina. Oletusarvo on `0`. Kun arvo on `0` tai pienempi, tekstuuri päivittyy jokaisella ruudulla. |
+| `customRenderTexture` | `CustomRenderTexture` | Päivitettävä tekstuuri. Peli ohittaa päivityksen, jos tekstuuria ei ole asetettu. |
+| `updatePeriod` | `float` | Päivitysväli sekunteina. Oletusarvo on `0`. Arvolla `0` tai sitä pienemmällä arvolla tekstuuri päivittyy joka ruudussa. |
 
-Kun `updatePeriod` on positiivinen, päivitysten välissä kuluu vähintään kentän arvon verran peliaikaa (`Time.time`). Kenttä on ollut pelissä versiosta 2026.4.0 lähtien, mutta CCK 4.0.3 preview 2 ei vielä serialisoi sitä, joten tällä CCK-versiolla kootussa sisällössä alkuarvo on `0`. Tapahtumaskriptejä lukuun ottamatta Lua-skriptit voivat lukea minkä tahansa päivittimen kentän `updatePeriod` ja asettaa sen arvon oman sisältönsä päivittimelle.
+Kun `updatePeriod` on positiivinen, komponentti päivittää tekstuurin enintään kerran päivitysvälillä. Aika mitataan peliajassa (`Time.time`). Kenttä on ollut pelissä versiosta 2026.4.0 alkaen, mutta CCK 4.0.3 preview 2:n komponentissa sitä ei vielä ole, joten kyseisellä CCK-versiolla kootussa sisällössä alkuarvo on `0`. Skriptausta tukevassa peliversiossa Lua-skriptit voivat lukea kentän `updatePeriod` miltä tahansa tällaiselta komponentilta ja asettaa sen arvon oman sisältönsä komponentille.
 
-Jos katsojan sisältösuodatin estää kamerat kyseisessä sisällössä, peli poistaa myös tämän komponentin (sääntö `Removable.Cameras`).
+Jos pelaajan sisältösuodatin estää kamerat kyseisessä avatarissa tai propissa, peli poistaa komponentin kyseisen pelaajan peliasiakkaassa.
 
-## Renderöintitekstuurien kopiot [#copied-render-textures]
+## Renderöintitekstuurien kopiot
 
-Kun peli tekee latautuvalle avatarille tai propille oman kopion Custom Render Texture -tekstuurista, se kopioi myös tekstuurin päivitys- ja alustusmateriaalit, jos ne viittaavat renderöintitekstuuriin. Kopioidut materiaalit viittaavat jaettujen alkuperäistekstuurien sijaan sisällön omiin tekstuurikopioihin. Jos tekstuuriresurssin tilaksi on asetettu Realtime, peli vaihtaa kopion tilaksi OnDemand ja päivittää sitä sisällön juuriobjektin kautta tekstuurin oman kentän `updatePeriod` määräämin välein. Päivitykset keskeytyvät, kun juuriobjekti ei ole aktiivinen. Jos skripti muuttaa myöhemmin kopion kenttää `updateMode` tai `updatePeriod`, päivitykset jatkuvat samalla päivitysvälillä.
+Kun avatar tai prop latautuu, kukin kopio saa oman Custom Render Texture -tekstuurinsa. Näin kahden pelaajan sama avatar ei käytä yhtä yhteistä tekstuuria. Myös kopion päivitys- ja alustusmateriaalit kopioidaan, jos ne viittaavat renderöintitekstuuriin. Materiaalit viittaavat tällöin kyseisen kopion omiin renderöintitekstuureihin jaettujen alkuperäisten sijaan. Jos tekstuurin tilaksi on asetettu Realtime, peli vaihtaa sen tilaksi OnDemand ja päivittää tekstuuria sen oman Update Period -asetuksen mukaisin välein niin kauan kuin avatarin tai propin juuriobjekti on aktiivinen. Päivitykset keskeytyvät, kun juuriobjekti ei ole aktiivinen. Jos skripti myöhemmin muuttaa kopion asetusta `updateMode` tai `updatePeriod`, päivitykset jatkuvat entisin välein.
 
-## Aiheesta lisää [#related]
+## Aiheesta lisää
 
-[CVR Blitter](cvr-blitter) ja [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Lähdekoodi [#source]
-
-Luokka `ABI.CCK.Components.CVRCustomRenderTextureUpdater` on kokoonpanossa `Assembly-CSharp.dll`.
+Katso [CVR Blitter](cvr-blitter) ja [CVR Global Shader Updater](cvr-global-shader-updater).

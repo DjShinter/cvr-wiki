@@ -1,44 +1,42 @@
 ---
 title: "CVR Particle Sound"
-description: "À l’apparition ou à la disparition d’une particule, joue un clip audio choisi au hasard à l’endroit où elle se trouve."
+description: "Joue un clip audio aléatoire à la position d’une particule au moment où elle apparaît ou disparaît."
 source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
-sourceHash: "9fc46557a577"
+sourceHash: "a06185afe499"
 ---
 
-Le composant CVR Particle Sound surveille un composant Particle System pour jouer un [clip audio](https://docs.unity3d.com/ScriptReference/AudioClip.html) choisi au hasard à l’endroit où chaque particule apparaît ou disparaît. Utilisez-le pour que le son d’une étincelle ou d’un impact provienne de la particule elle-même, indépendamment de la position de l’objet émetteur.
+Le composant CVR Particle Sound surveille un composant Particle System et joue un [Audio Clip](https://docs.unity3d.com/ScriptReference/AudioClip.html) choisi au hasard à la position de chaque particule qui apparaît ou disparaît. Utilisez-le pour faire provenir le son des particules elles-mêmes, par exemple des étincelles ou des impacts, plutôt que de l’objet qui les émet.
 
 <Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" />
 
-Comme le composant relève de la catégorie filtrable `Audio`, ses sons sont inaudibles pour les joueurs dont le filtre de contenu retire l’audio.
+Sur les avatars et les props, le composant est retiré pour les joueurs dont le filtre de contenu règle Loud Audio sur Hide, ou sur Friends si le contenu ne provient pas d’un ami. Ces joueurs n’entendent donc aucun de ses sons (voir [Catégories du filtre du joueur](/cck/allowed-components#viewer-filter-categories)). Les mondes ne sont jamais soumis à ce filtrage.
 
 ## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
-| `particleSystem` | `ParticleSystem` | | Système de particules à surveiller. Obligatoire ; sans lui, le composant est retiré au chargement du contenu. |
-| `spawnSound` | `AudioClip[]` | | Clips parmi lesquels un son est tiré au hasard pour chaque nouvelle particule. Laissez vide pour ne pas jouer de son à l'apparition. Au moins l'un des champs `spawnSound` et `dieSound` doit contenir un clip. |
+| `particleSystem` | `ParticleSystem` | | Système de particules à surveiller. Ce champ est obligatoire, sinon le composant est retiré au chargement du contenu. |
+| `spawnSound` | `AudioClip[]` | | Ensemble de clips parmi lesquels un son est choisi au hasard pour chaque nouvelle particule. Laissez ce champ vide pour une apparition silencieuse. Au moins l’un des champs `spawnSound` et `dieSound` doit contenir un clip. |
 | `spawnPlaybackVolume` | `float` | `1` | Volume des sons d’apparition. |
-| `spawnAudioSourceReference` | `AudioSource` | | AudioSource facultative dont les réglages (atténuation avec la distance, mélange spatial et paramètres 3D) s’appliquent aux sons d’apparition. |
-| `minSpawnAudioPitch` | `float` | `1` | Borne inférieure du tirage aléatoire de la hauteur des sons d’apparition. |
-| `maxSpawnAudioPitch` | `float` | `1` | Borne supérieure du tirage aléatoire de la hauteur des sons d’apparition. |
-| `dieSound` | `AudioClip[]` | | Clips parmi lesquels le composant tire au hasard lorsqu’une particule disparaît. Laissez ce champ vide pour que les particules disparaissent sans son. |
+| `spawnAudioSourceReference` | `AudioSource` | | Composant Audio Source facultatif dont les paramètres (atténuation avec la distance, mélange spatial et réglages 3D) s’appliquent aux sons d’apparition. |
+| `minSpawnAudioPitch` | `float` | `1` | Hauteur minimale du tirage aléatoire pour les sons d’apparition. |
+| `maxSpawnAudioPitch` | `float` | `1` | Hauteur maximale du tirage aléatoire pour les sons d’apparition. |
+| `dieSound` | `AudioClip[]` | | Ensemble de clips parmi lesquels un son est choisi au hasard à la disparition d’une particule. Laissez ce champ vide pour une disparition silencieuse. |
 | `diePlaybackVolume` | `float` | `1` | Volume des sons de disparition. |
-| `dieAudioSourceReference` | `AudioSource` | | AudioSource de référence facultative pour les sons de disparition. |
-| `minDieAudioPitch` | `float` | `1` | Borne inférieure du tirage aléatoire de la hauteur des sons de disparition. |
-| `maxDieAudioPitch` | `float` | `1` | Borne supérieure du tirage aléatoire de la hauteur des sons de disparition. |
+| `dieAudioSourceReference` | `AudioSource` | | Composant Audio Source de référence facultatif pour les sons de disparition. |
+| `minDieAudioPitch` | `float` | `1` | Hauteur minimale du tirage aléatoire pour les sons de disparition. |
+| `maxDieAudioPitch` | `float` | `1` | Hauteur maximale du tirage aléatoire pour les sons de disparition. |
 
-La classe du jeu comprend aussi le booléen `simulateSpeedOfSound`, qui permet de retarder la lecture en fonction de la distance. Le CCK ne le sérialisant pas, sa valeur reste à `false` dans le contenu envoyé.
+## Comportement [#behaviour]
 
-## Fonctionnement [#behaviour]
+Au chargement du contenu, le jeu retire le composant si `particleSystem` est vide, si `spawnSound` et `dieSound` sont tous deux vides ou si le système de particules utilise le repère de simulation `Custom` sans Transform de simulation personnalisé. Le type de contenu auquel appartient le composant détermine le traitement de ses sons : ils relèvent de l’audio des avatars, des props ou des mondes. Cela fixe la catégorie de volume, la priorité et la portée du spatialiseur applicables (voir [Filtrage du contenu](/cck/content-filtering#audio)). Pour les avatars et les props, les sons sont signalés comme étant de courte portée lorsque le joueur filtre l’audio de longue portée.
 
-Au chargement du contenu, le filtre de contenu retire le composant si `particleSystem` n'est pas assigné, si `spawnSound` et `dieSound` sont tous deux vides, ou si le système de particules utilise l'espace de simulation `Custom` sans transform personnalisé. Le filtre décide aussi du routage du son d'après le contenu auquel appartient le composant : les sons d'avatar utilisent la catégorie avatar, ceux des props la catégorie prop et ceux des mondes la catégorie monde. Ce choix fixe la catégorie de volume, la priorité et la portée du spatialiseur (voir [Filtrage du contenu](/cck/content-filtering#audio)). Sur les avatars et les props, les sons sont marqués courte portée quand le spectateur filtre l'audio longue portée.
+À chaque image, le jeu compare les particules à celles de l’image précédente. Chaque nouvelle particule émet un son d’apparition et chaque particule disparue un son de disparition. Il s’agit de sons ponctuels dont la hauteur est choisie aléatoirement entre les valeurs minimale et maximale. Une particule qui apparaît et disparaît entre deux images ne produit aucun son. Aucun son n’est lancé pendant la désactivation du composant. Si la simulation du système de particules utilise le repère `Local` ou `Custom`, le son suit le Transform correspondant et accompagne le déplacement des particules. Avec `World`, il est joué à une position fixe dans le monde. Si le système de particules est détruit par la suite, le composant se retire automatiquement.
 
-Une fois par image, depuis le pilote d'images du jeu et non depuis l'`Update` du composant, le jeu compare les particules actuelles à celles de l'image précédente grâce à leur graine aléatoire. Une nouvelle particule joue un son d'apparition et une particule disparue un son de disparition, chacun via le gestionnaire de sons ponctuels du jeu avec une hauteur aléatoire entre les valeurs min et max. Si le système simule en espace `Local` ou `Custom`, le son est rattaché à ce transform et suit les particules ; en espace `World`, il joue à une position fixe dans le monde. Si le système de particules est détruit plus tard, le composant se retire.
+Le jeu limite le nombre de sons ponctuels simultanés à 10 pour les avatars, 25 pour les props et 50 pour les mondes, limites partagées par tous les contenus chargés. Un son qui dépasse cette limite peut être ignoré. Les règles figurent dans les [Limites du contenu](/cck/content-limits#one-shot-sounds). La destruction du composant arrête les sons qu’il a lancés.
 
-Le gestionnaire de sons ponctuels limite le nombre de ces sons joués en même temps (10 pour les avatars, 25 pour les props et 50 pour les mondes, partagés par tout ce qui est chargé), et un son au delà de la limite peut être abandonné. Les règles sont sur [Limites du contenu](/cck/content-limits#one-shot-sounds). Détruire le composant arrête les sons qu'il a lancés.
-
-L’écoute en Play Mode est possible grâce à la méthode `Update` du CCK, qui appelle `AudioSource.PlayClipAtPoint` dans l’éditeur. Comme les réglages de hauteur et les sources audio de référence ne s’appliquent qu’en jeu, le rendu sonore de l’aperçu peut différer de celui du contenu envoyé.
+En Play Mode dans l’éditeur, le CCK utilise la méthode Unity `AudioSource.PlayClipAtPoint` pour écouter les clips en aperçu. Les réglages de hauteur et les sources audio de référence ne s’appliquent qu’en jeu, de sorte que l’aperçu sonore peut différer du résultat dans le contenu envoyé.
 
 ## Composants associés [#related]
 
-Le type du composant est `ABI.CCK.Components.CVRParticleSound` dans `Assembly-CSharp.dll`. Les composants [CVR Audio Driver](cvr-audio-driver) et [CVR Audio Material Parser](cvr-audio-material-parser) offrent d’autres façons de piloter le son depuis le contenu.
+Les composants [CVR Audio Driver](cvr-audio-driver) et [CVR Audio Material Parser](cvr-audio-material-parser) permettent de piloter l’audio à partir du contenu par d’autres moyens.

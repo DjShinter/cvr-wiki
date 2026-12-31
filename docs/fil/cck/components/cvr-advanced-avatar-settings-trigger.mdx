@@ -1,70 +1,70 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger"
-description: "Trigger volume sa lokal na avatar na nagbabago ng mga parameter ng Advanced Avatar Settings kapag pumasok, nanatili o lumabas sa volume ang isang CVR Pointer."
+description: "Trigger volume sa lokal na avatar na nagbabago ng mga parameter ng Advanced Avatar Settings kapag may CVR Pointer na pumasok, nanatili o lumabas dito."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "989365eca0ba"
+sourceHash: "6002fd0e5afc"
 ---
 
-Idagdag ang component sa avatar upang magbago ang isang parameter ng Advanced Avatar Settings kapag tumama ang [CVR Pointer](cvr-pointer) sa itinakdang bahagi ng avatar. Puwedeng gumamit ng isang simpleng override o magpatakbo ng magkakahiwalay na listahan ng mga task sa pagpasok at paglabas ng pointer, pati habang nasa loob ito ng volume.
+Ilagay ang component na ito sa avatar upang magbago ang isang parameter ng Advanced Avatar Settings kapag nahawakan ng [CVR Pointer](cvr-pointer) ang isang area. Puwedeng gumamit ng isang simpleng override o magkakahiwalay na listahan ng mga task na tatakbo sa pagpasok, paglabas at habang nasa loob ang pointer.
 
 <Badge text="Pinapayagan sa lokal na avatar" variant="success" />
 
-Nakalista ang component bilang "CVR Advanced Avatar Trigger" sa menu na Add Component, at isa lamang ang pinapayagan sa bawat GameObject (`[DisallowMultipleComponent]`).
+Nakalista ito bilang "CVR Advanced Avatar Trigger" sa menu na Add Component. Isa lamang nito ang puwedeng ilagay sa bawat GameObject.
 
-## Pagproseso ng trigger sa laro [#how-the-game-runs-it]
+Tumatakbo lamang ang trigger sa client ng gumagamit ng avatar. Wala ito sa mga kopya ng avatar sa client ng ibang manlalaro. Inilalapat ang pagbabago na parang ginawa ito mula sa menu ng Advanced Avatar Settings. Nagbabago rin ang value sa menu, at nakikita ng ibang manlalaro ang resulta sa karaniwang pag-sync ng parameter. Sa mga prop at world, gamitin ang [CVR Spawnable Trigger](cvr-spawnable-trigger) o [CVR Interactable](cvr-interactable).
 
-Nagmamana sa `CVRTrigger` ang class na ginagamit ng laro. Sa `Start`, tinatawag nito ang `TriggerToContact.Create` upang i-disable ang trigger component at magdagdag ng `ContactReceiver` sa GameObject ding iyon. Lokal lamang ang receiver at cyan ang gizmo nito.
+## Detection ng mga pointer
 
-Kapag may collider ang GameObject, kinokopya ng receiver ang hugis ng unang collider. Pinananatili ang hugis ng Box Collider, Sphere Collider at Capsule Collider, at ginagawang capsule na nakapalibot sa bounds ang iba pang hugis. Pagkatapos, dini-disable ng laro ang collider, maliban kung lumilitaw na ginagamit pa ito ng ibang component. Kung walang collider, hugis kahon ang receiver at nakabatay ito sa `areaOffset` at `areaSize`. Sa parehong kaso, sumasabay ang volume sa galaw ng bone o GameObject na nagsisilbing parent nito.
+Hindi gumagamit ng Unity physics ang trigger. Kung may collider ang GameObject, kinokopya ng trigger area ang hugis ng unang collider. Pinananatili ang hugis ng Box, Sphere at Capsule Collider, at ginagawang capsule na nakapalibot sa bounds ang iba pang uri. Pagkatapos, dini-disable ng laro ang collider na iyon maliban kung kailangan ito ng CVR Pickup Object, CVR Interactable, Physics Influencer o CVR Movement Parent sa parehong GameObject. Kung walang collider, binubuo ang area bilang box gamit ang `areaOffset` at `areaSize`. Sa alinmang kaso, sumusunod ang area sa bone o GameObject na parent nito.
 
-Inililipat ang mga value ng `isLocalInteractable` at `isNetworkInteractable` sa `allowSelf` at `allowOthers` ng receiver, ayon sa pagkakasunod. Sa advanced mode, `allowedPointer` ang filter kung may laman ito. Kung wala, ginagamit ang `allowedTypes`. Unang 16 na entry lamang ang ginagamit at walang pagkakaiba ang malaki at maliit na titik sa pagtutugma. Walang filter sa simple mode, kaya anumang pointer ang makapagpapagana sa trigger, kabilang ang mga idinaragdag ng laro sa bawat avatar at ang mga nasa kamay at daliri ng lokal na avatar kapag naka-on ang `isLocalInteractable`. Nasa [CVR Pointer](/cck/components/cvr-pointer) ang detalye ng mga pointer na ito, ang limitasyong 256 na pointer at trigger sa lokal na avatar at ang mga setup na tumigil sa paggana nang palitan ng sistemang ito ang mga Unity collider sa 2026r181.
+Pinapayagan ng `isLocalInteractable` ang mga pointer sa lokal na avatar na mag-trigger nito, kabilang ang mga pointer sa kamay at daliri na idinaragdag ng laro sa bawat avatar. Pinapayagan naman ng `isNetworkInteractable` ang mga pointer mula sa ibang avatar, prop at world.
 
-## Mga field [#fields]
+Sa advanced mode, nililimitahan ng Allowed Pointers ang mga puwedeng mag-trigger batay sa mismong pointer kung may mga entry ito. Kung wala, ginagamit ng Allowed Types ang `type` ng pointer, anuman ang laki o liit ng mga titik. Ang unang 16 na entry lamang ng alinmang listahan ang ginagamit. Walang filter sa simple mode, kaya puwedeng mag-trigger ang anumang pointer, kabilang ang mga pointer na idinaragdag ng laro sa bawat avatar. Tingnan ang [CVR Pointer](/cck/components/cvr-pointer) para sa mga pointer na iyon, sa limitasyong 256 na pointer at trigger sa avatar, at sa mga setup na hindi na gumana nang palitan ng sistemang ito ang mga collider ng Unity sa 2026r181.
+
+## Mga field
 
 | Pangalan | Uri | Default | Paglalarawan |
 |------|------|---------|-------------|
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Sukat ng kahon na ginagamit kung walang collider. |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | Offset ng kahon kaugnay ng posisyon ng GameObject. |
-| `settingName` | `string` | | Pangalan ng parameter na babaguhin sa simpleng mode. |
-| `settingValue` | `float` | `0` | Value na ilalapat sa simpleng mode. |
-| `useAdvancedTrigger` | `bool` | `false` | Kapag naka-off, iisang task ang tumatakbo sa pagpasok ng pointer upang itakda sa parameter na tinukoy sa `settingName` ang value na nasa `settingValue`. Kapag naka-on, ginagamit ang mga listahan ng task sa ibaba. |
-| `isLocalInteractable` | `bool` | `true` | Pinapayagang mag-trigger ang mga pointer ng lokal na manlalaro. |
-| `isNetworkInteractable` | `bool` | `true` | Pinapayagang mag-trigger ang mga pointer ng ibang manlalaro. |
-| `allowParticleInteraction` | `bool` | `false` | Pinapayagang mag-trigger ang mga particle system na may `CVRPointer`. |
-| `allowedPointer` | `List<CVRPointer>` | walang laman | Talaan ng mga partikular na pointer na pinapayagang mag-trigger. |
-| `allowedTypes` | `string[]` | walang laman | Mga string na tatanggapin bilang value ng `CVRPointer.type`. |
-| `enterTasks` / `exitTasks` | listahan ng mga task | walang laman | Mga task na tatakbo sa pagpasok o paglabas ng pointer sa advanced na mode. |
-| `stayTasks` | listahan ng mga task habang nasa loob ang pointer | walang laman | Mga task na tatakbo kada frame habang nasa loob ang pointer sa advanced na mode. |
-| `sampleDirection` | `SampleDirection` | `XPositive` | Axis na sinusundan ng `SetFromPosition` sa pagsukat ng posisyon. Ang mga pagpipilian ay `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` at `ZNegative`. |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Sukat ng box kapag walang collider. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Offset ng box mula sa GameObject. |
+| `settingName` | `string` | | Parameter na binabago sa simple mode. |
+| `settingValue` | `float` | `0` | Value na itinatakda sa simple mode. |
+| `useAdvancedTrigger` | `bool` | `false` | Kapag naka-off, itinatakda ng papasok na pointer ang `settingName` sa `settingValue`. Kapag naka-on, tumatakbo ang mga task sa mga listahan sa ibaba. |
+| `isLocalInteractable` | `bool` | `true` | Puwedeng mag-trigger ang mga pointer sa lokal na avatar. |
+| `isNetworkInteractable` | `bool` | `true` | Puwedeng mag-trigger ang mga pointer sa ibang avatar, prop at world. |
+| `allowParticleInteraction` | `bool` | `false` | Puwedeng mag-trigger ang mga particle mula sa mga particle system na may `CVRPointer`. |
+| `allowedPointer` | `List<CVRPointer>` | walang laman | Mga partikular na pointer na puwedeng mag-trigger (advanced mode). |
+| `allowedTypes` | `string[]` | walang laman | Mga pinapayagang string na `CVRPointer.type` (advanced mode). |
+| `enterTasks` / `exitTasks` | listahan ng task | walang laman | Tumatakbo kapag pumasok o lumabas ang pointer (advanced mode). |
+| `stayTasks` | listahan ng stay task | walang laman | Tumatakbo kada frame habang nasa loob ang pointer (advanced mode). |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Axis na sinusukat ng `SetFromPosition`: `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
 
-Kabilang din sa `CVRTrigger` at sa mga class ng task na ginagamit ng laro ang field na `settingIndex`. Sa runtime tinutukoy ng laro ang index na ito, at hindi ito sine-serialize ng CCK.
+Sa simple mode, walang nangyayari kapag lumabas ang pointer, kaya nananatili sa `settingValue` ang parameter hanggang sa baguhin ito ng ibang aksiyon. Para sa parameter na naka-on lamang habang may nakahawak sa area, i-on ang `useAdvancedTrigger` at magdagdag ng enter task (`Override`, value na 1) at exit task (`Override`, value na 0) para sa parehong parameter.
 
-## Mga task sa pagpasok at paglabas ng pointer [#enter-and-exit-tasks]
-
-| Field | Default | Paglalarawan |
-|-------|---------|-------------|
-| `settingName` | | Parameter na babaguhin ng task. |
-| `settingValue` | `0` | Value na gagamitin ng `updateMethod`. |
-| `delay` | `0` | Tagal ng paghihintay, sa segundo, bago patakbuhin ang task. |
-| `holdTime` | `0` | Tagal sa segundo na kailangang manatili sa loob ang pointer bago tumakbo ang task. |
-| `updateMethod` | `Override` | Itinatakda ng `Override` (1) ang value. Ang `Add` (2) at `Subtract` (3) ay nagdaragdag at nagbabawas, ayon sa pagkakasunod, ng halagang nasa `settingValue`. Itinatakda ng `Toggle` (4) ang parameter sa `settingValue` kung `0` ang kasalukuyang value, o sa `0` kung iba ang value. Sa `SetFromPointer` (5), mula sa pointer ang value. |
-
-## Mga task habang nasa loob ang pointer [#stay-tasks]
+## Mga enter at exit task
 
 | Field | Default | Paglalarawan |
 |-------|---------|-------------|
-| `settingName` | | Parameter na babaguhin ng task. |
-| `minValue` / `maxValue` | `0` / `1` | Saklaw ng mga value na ilalabas ng `SetFromPosition`. |
-| `updateMethod` | `SetFromPosition` | Itinutugma ng `SetFromPosition` (1) ang posisyon ng pointer sa axis na `sampleDirection` sa isang value mula `minValue` hanggang `maxValue`. Ang `Add` (2) at `Subtract` (3) ay nagdaragdag at nagbabawas, ayon sa pagkakasunod, ng halagang nasa `minValue` kada segundo. Batay sa lapit ng pointer sa receiver ang value ng `SetFromDistance` (4), habang sa `SetFromPointer` (5) ay mula sa pointer ang value. |
+| `settingName` | | Target na parameter. |
+| `settingValue` | `0` | Value na ginagamit ng `updateMethod`. |
+| `delay` | `0` | Tagal ng paghihintay bago tumakbo ang task, sa segundo. |
+| `holdTime` | `0` | Tagal na kailangang manatili sa loob ang pointer bago tumakbo ang task, sa segundo. |
+| `updateMethod` | `Override` | Itinatakda ng `Override` (1) ang value. Dinadagdagan ng `Add` (2) at binabawasan ng `Subtract` (3) ang value nang katumbas ng `settingValue`. Itinatakda ng `Toggle` (4) ang `settingValue` kapag `0` ang parameter, at `0` naman kung iba ang value. Ginagamit ng `SetFromPointer` (5) ang `value` ng pointer. |
+
+Kinakansela ang enter task kung lumabas ang pointer bago matapos ang hold time. Kapag lumipas na ang hold time, tatakbo ang task pagkatapos ng delay kahit lumabas na ang pointer. Kapag may pumasok na pointer habang naghihintay pa ang task, inuulit mula sa simula ang countdown nito sa halip na maglagay ng pangalawang pagpapatakbo sa queue.
+
+## Mga stay task
+
+| Field | Default | Paglalarawan |
+|-------|---------|-------------|
+| `settingName` | | Target na parameter. |
+| `minValue` / `maxValue` | `0` / `1` | Range ng output ng `SetFromPosition`. |
+| `updateMethod` | `SetFromPosition` | Itinutugma ng `SetFromPosition` (1) ang posisyon ng pointer sa direksiyon ng `sampleDirection`, mula sa isang gilid ng area hanggang sa kabila, sa range na `minValue`..`maxValue`. Dinadagdagan ng `Add` (2) at binabawasan ng `Subtract` (3) ang value nang katumbas ng `minValue` kada segundo. Isinusulat ng `SetFromDistance` (4) kung gaano kalapit ang pointer sa gitna ng area, mula `0` sa gilid hanggang `1` sa gitna, nang hindi isinasaalang-alang ang `minValue` at `maxValue`. Ginagamit ng `SetFromPointer` (5) ang `value` ng pointer. |
 
 :::note
-Sa mga task na `Add` at `Subtract` na tumatakbo habang nasa loob ang pointer, mina-multiply ng laro ang `minValue` sa `Time.deltaTime`. Hindi kasama ang `maxValue` sa pagkalkulang ito, kaya sa `minValue` ilagay ang rate kada segundo.
+Sa mga stay task na `Add` at `Subtract`, sa `minValue` kinukuha ang rate kada segundo, hindi sa `maxValue`.
 :::
 
-## Mga kaugnay na pahina [#related]
+## Mga kaugnay na pahina
 
-Tingnan din ang [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) at [CVR Spawnable Trigger](cvr-spawnable-trigger).
-
-## Pinagmulan [#source]
-
-Makikita ang `ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay` at `NAK.Contacts.TriggerToContact` sa `Assembly-CSharp.dll`.
+Tingnan ang [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) at [CVR Spawnable Trigger](cvr-spawnable-trigger).

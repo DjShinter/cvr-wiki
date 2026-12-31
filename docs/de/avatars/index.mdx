@@ -1,30 +1,30 @@
 ---
 title: "Avatare"
-description: "Die Avatar-Animation in ChilloutVR mit Kernparametern, Handgesten, Override-Slots, Face-Tracking per OSC, Parameter-Streams, Schreibzugriffen und AAS-Synchronisierung."
+description: "Die Steuerung der Avatar-Animatoren im aktuellen ChilloutVR-Spiel-Build mit Kernparametern, Handgesten, Override-Slots, Face-Tracking per OSC, Parameter-Streams, Schreibzugriffen auf Parameter, Synchronisierung der Advanced Avatar Settings, Culling und Lookalikes."
 tags: [avatars, runtime, animator, overview]
-sourceHash: "5b26b7e68931"
+sourceHash: "42704e869ad0"
 ---
 
-Diese Referenz beschreibt, wie ChilloutVR Avatare im Spiel animiert. Dazu gehören die Parameter, die das Spiel am `Animator` setzt, ihre Übertragung an andere Spieler und die Bedeutung der Gestenwerte. Die Referenz führt außerdem die verwendeten Override-Slots und Layer sowie alle Möglichkeiten auf, einen Parameter zu ändern.
+Diese Seiten beschreiben das Verhalten eines Avatars im Spiel. Dazu gehören die Parameter, die das Spiel am `Animator` setzt, die Übertragung ihrer Werte an andere Spieler, die Bedeutung der Gestenwerte sowie die verwendeten Override-Slots und Layer. Außerdem werden alle Möglichkeiten behandelt, Parameter zu ändern, und die Ersatzdarstellungen, die andere Spieler sehen, wenn sie den Avatar ausblenden.
 
-Die meisten Anleitungen beschränken sich auf einige häufig verwendete Kernparameter (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` und ähnliche). Zum vollständigen Satz gehören auch `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` und weitere Parameter, die das Spiel setzt, sofern sie mit dem passenden Namen und Typ deklariert sind.
+Viele Anleitungen führen nur einen Teil der Kernparameter auf (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` und ähnliche). Das Spiel setzt auch `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` und weitere Parameter, sofern diese mit dem entsprechenden Namen deklariert sind.
 
-## Referenz [#reference]
+## Referenz
 
 <CardGrid>
   <LinkCard
     title="Animator-Parameter"
-    description="Die 25 Kernparameter und ihre Übertragung an andere Clients, das Präfix # für lokale Parameter und der Zugriff aus Lua."
+    description="Die 25 Kernparameter und ihre Übertragung an andere Spieler, das Präfix # für lokale Parameter und der Lesezugriff aus Lua und WASM."
     href="/avatars/animator-parameters/"
   />
   <LinkCard
     title="Handgesten"
-    description="Gestenwerte von -1 bis 6, ihre Ermittlung je nach Controller-Typ und ihre Zuordnung bei blockierten Avataren."
+    description="Gestenwerte von -1 bis 6, ihre Ermittlung je nach Controller-Typ und die Darstellung der Hände bei Lookalikes."
     href="/avatars/hand-gestures/"
   />
   <LinkCard
     title="Override-Slots und Layer"
-    description="Override-Slots für Emotes, Toggles, Sitz- und Todesanimationen sowie Layer-Namen und die Gewichtung der Hand-Layer bei Legacy-Emotes."
+    description="Override-Slots für Emotes, Toggles, Sitz- und Todesanimationen sowie Layer-Namen und die Steuerung der Handanimationen bei Legacy-Emotes."
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
@@ -34,36 +34,37 @@ Die meisten Anleitungen beschränken sich auf einige häufig verwendete Kernpara
   />
   <LinkCard
     title="Face-Tracking per OSC"
-    description="Verarbeitung von OSC-Floats im Animator und beim Face-Tracking sowie die Parameternamen für Augen und Unified Expressions."
+    description="Verarbeitung von OSC-Floats im Animator und beim Face-Tracking, die Parameternamen für Augen und Unified Expressions sowie die Bytereihenfolge des Binärblocks für Gesichtsdaten."
     href="/avatars/osc-face-tracking/"
   />
   <LinkCard
     title="Parameter-Streams"
-    description="Alle Quellen, aus denen sich über CVRParameterStreamEntry ein Animator-Parameter setzen lässt."
+    description="Alle Parameter-Stream-Typen mit ihrem gespeicherten Zahlenwert, ihrer Datenquelle und den Anwendungsmodi."
     href="/avatars/parameter-streams/"
   />
   <LinkCard
     title="Schreibzugriffe auf Avatar-Parameter"
-    description="Welche Systeme Avatar-Parameter setzen (OSC, Menüs, Parameter-Streams, Driver, Kontakte, Sensoren, Lua und WASM) und welche Änderungen synchronisiert werden."
+    description="Welche Systeme Avatar-Parameter setzen (Menüs, Profile, OSC, Trigger, Parameter-Streams, Driver, Lua und WASM), welche Änderungen synchronisiert werden und welche Regeln für alle gelten."
     href="/avatars/parameter-setters/"
   />
   <LinkCard
     title="AAS-Synchronisierung und Profile"
-    description="Das Budget von 3200 Bit und das Synchronisierungslayout sowie die Namenssuffixe für AAS-Menüeinträge und die Regeln zur Speicherung in Profilen."
+    description="Das Synchronisierungsbudget von 3200 Bit, das Synchronisierungslayout, die Namenssuffixe für AAS-Menüeinträge und die Profilregeln."
     href="/avatars/aas-bookkeeping/"
   />
   <LinkCard
     title="Dynamiksimulation"
-    description="Dynamic Bones, Magica Cloth, Windzonen, Kollisionen zwischen Spielern und die Auswirkungen der Inhaltsfilter."
+    description="Dynamic Bones, Magica Cloth, Windzonen, Kollisionen zwischen Spielern und die Bestandteile, die von Inhaltsfiltern entfernt werden."
     href="/avatars/dynamics/"
   />
   <LinkCard
     title="Skalierung und Culling"
-    description="Universelle Avatar-Skalierung, Ausblendung und gedrosselte Aktualisierung fremder Avatare sowie Funktionen, die bei ausgeblendeten Avataren aktiv bleiben."
+    description="Universelle Avatar-Skalierung, Ausblendung, Darstellung als Lookalike und gedrosselte Aktualisierung der Avatare anderer Spieler sowie die Funktionen, die bei ausgeblendeten Avataren aktiv bleiben."
     href="/avatars/scaling-and-culling/"
   />
+  <LinkCard
+    title="Lookalikes"
+    description="Die vereinfachte Kopie, die andere Spieler bei ausgeblendeten Avataren sehen, die Ersatzfigur, der Status am Namensschild und die Lookalike-Einstellungen für Besitzer und andere Spieler."
+    href="/avatars/lookalikes/"
+  />
 </CardGrid>
-
-<Aside type="note" title="Quelle">
-Die Parameternamen stammen aus `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions` in `Assembly-CSharp.dll`. Welche Spielklasse eine Seite dokumentiert, steht jeweils im Feld `source:`.
-</Aside>

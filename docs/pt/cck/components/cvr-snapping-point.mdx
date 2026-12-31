@@ -1,35 +1,43 @@
 ---
 title: "CVR Snapping Point"
-description: "Define um ponto em que objetos na mão ou com CVR Attachment podem se encaixar, com eventos para o encaixe e a soltura."
+description: "Define um ponto de encaixe para objetos segurados e encaixes por CVR Attachment, com eventos de encaixe e soltura."
 source: "ABI.CCK.Components.CVRSnappingPoint (Assembly-CSharp.dll)"
-sourceHash: "2f9c4cec1284"
+sourceHash: "06f66856ec79"
 ---
 
-O CVR Snapping Point encaixa um objeto com [CVR Pickup Object](cvr-pickup-object) que esteja na mão de um jogador quando uma referência de encaixe de tipo compatível se aproxima do ponto. Use o componente, por exemplo, para encaixar um item em um suporte e configure os eventos para reagir quando o item se encaixar ou for retirado.
+O CVR Snapping Point define onde um objeto com [CVR Pickup Object](cvr-pickup-object), na mão de um jogador, se encaixa quando uma referência de encaixe de tipo compatível se aproxima. Use o componente para encaixar um item em um suporte ou coldre e configure os eventos para reagir à inserção ou à retirada do objeto.
 
 <Badge text="Permitido no avatar local, em props e mundos" variant="success" />
+
+Em um avatar, o jogo mantém o ponto apenas na cópia local. As cópias desse avatar nos demais clientes não têm o componente, por isso apenas quem usa o avatar pode encaixar objetos nesses pontos.
 
 ## Campos [#fields]
 
 | Nome | Tipo | Valor padrão | Descrição |
-|---|---|---|---|
-| `type` | `string` | | Tag de texto livre. O ponto só considera referências de encaixe cujo `allowedType` corresponda à tag. |
-| `distance` | `float` | `0.05` | Raio, em metros, dentro do qual ocorre o encaixe. |
-| `onSnapped` | `UnityEvent` | | Evento disparado quando um objeto segurado ou com CVR Attachment se encaixa no ponto. |
-| `onReleased` | `UnityEvent` | | Evento disparado quando o objeto deixa o ponto de encaixe. |
+| --- | --- | --- | --- |
+| `type` | `string` | | Tag que identifica as referências de encaixe compatíveis. Uma referência só é aceita quando seu `allowedType` contém exatamente o mesmo texto, incluindo maiúsculas e minúsculas. Um tipo vazio equivale a `default`, portanto um ponto e uma referência sem tipo definido são compatíveis entre si. |
+| `distance` | `float` | `0.05` | Raio de encaixe em metros, medido no espaço do mundo e independente da escala do GameObject. |
+| `onSnapped` | `UnityEvent` | | Dispara quando um objeto se encaixa neste ponto por CVR Pickup Object ou CVR Attachment. |
+| `onReleased` | `UnityEvent` | | Dispara quando o objeto deixa o ponto de encaixe. |
 
-Com o ponto selecionado, o editor representa o raio de encaixe com uma esfera branca em wireframe e linhas nos eixos. Uma esfera escura, com o raio de encaixe multiplicado por 1,25, indica a distância em que o objeto se solta.
+Com o ponto selecionado, o editor representa o raio com uma esfera branca em wireframe e linhas nos eixos. Uma esfera escura com 1,25 vez o raio de encaixe indica a distância em que o objeto se desencaixa.
 
-## Comportamento [#behaviour]
+## Encaixe de objetos na mão [#snapping-a-held-pickup]
 
-Em `Start`, o ponto se registra no `CVRSnappingPointManager` do jogo. O gerenciador atualiza a lista quando o GameObject é habilitado ou desabilitado e remove o ponto do registro quando o GameObject é destruído.
+Enquanto o jogador segura um objeto, o jogo procura o ponto de encaixe habilitado mais próximo que seja compatível com uma das referências do objeto e tenha essa referência dentro de seu raio `distance`. Em seguida, desloca o objeto até que a referência coincida com o ponto de encaixe. Apenas a posição muda, e o objeto conserva a rotação determinada pela mão do jogador. O encaixe se mantém até que o movimento da mão leve a referência a uma distância superior a 1,25 vez o valor de `distance`.
 
-Enquanto um jogador segura o objeto, o ponto de encaixe compatível mais próximo com uma referência dentro do raio `distance` puxa o objeto até que a referência se alinhe ao ponto. O encaixe se mantém até que a referência se afaste mais de `1.25 * distance`.
+O evento `onSnapped` dispara quando o objeto se encaixa em um ponto. Nesse mesmo ponto, `onReleased` dispara quando o jogador puxa o objeto para fora do alcance ou quando ele se encaixa em outro ponto. Soltar o objeto não dispara nenhum desses eventos e, quando ninguém mais o segura, o ponto deixa de atraí-lo. O objeto volta ao comportamento normal, portanto desative a gravidade ou torne-o cinemático se ele precisar permanecer no encaixe.
 
-`onSnapped` dispara no início do encaixe em um novo ponto, e `onReleased` dispara no ponto anterior se o objeto se afastar ou se encaixar em outro lugar. Com um [CVR Attachment](cvr-attachment) configurado para usar um ponto de encaixe, o evento `onSnapped` dispara quando o objeto se prende a um GameObject com o ponto, e `onReleased` dispara quando o objeto se solta.
+O cliente de quem segura o objeto calcula o encaixe e é o único a disparar os eventos. Os demais jogadores veem o objeto se deslocar por meio da sincronização normal, mas não recebem `onSnapped` nem `onReleased`. Use os eventos para efeitos locais ou para iniciar uma ação que tenha sincronização própria.
 
-Assim como nos demais eventos do CCK, o jogo filtra `onSnapped` e `onReleased` ao carregar o conteúdo, descartando as chamadas sem permissão ou que tenham como alvo objetos fora do conteúdo.
+O jogo lê o campo `type` uma única vez, na inicialização do ponto, portanto mudanças posteriores não têm efeito. Já o campo `allowedType` de uma referência é lido sempre que o jogador pega o objeto, de modo que a mudança vale a partir da próxima pega. Desabilitar o componente ou o GameObject retira o ponto de uso até que ele seja reabilitado.
+
+## Encaixes por CVR Attachment [#attachments]
+
+Um [CVR Attachment](cvr-attachment) configurado com o tipo de encaixe por ponto de encaixe dispara os mesmos eventos. `onSnapped` dispara ao se prender a um GameObject com este componente e `onReleased` ao se soltar. O CVR Attachment escolhe o ponto ativo mais próximo com base na própria lista de tipos e na distância máxima de encaixe, sem usar o campo `distance` do ponto.
+
+Assim como nos demais eventos do CCK, ao carregar o conteúdo o jogo verifica as chamadas de `onSnapped` e `onReleased` e desativa as que não têm permissão ou têm como alvo objetos fora do conteúdo (consulte [Componentes permitidos](/cck/allowed-components)).
 
 ## Tópicos relacionados [#related]
 
-A implementação está nos tipos `ABI.CCK.Components.CVRSnappingPoint` e `ABI_RC.Core.InteractionSystem.BasePickupHandler` em `Assembly-CSharp.dll`. Configure as referências de encaixe no [CVR Pickup Object](cvr-pickup-object). Consulte [CVR Attachment](cvr-attachment) para o encaixe por esse componente.
+As referências de encaixe são configuradas no [CVR Pickup Object](cvr-pickup-object). Para saber mais sobre os encaixes por CVR Attachment, consulte [CVR Attachment](cvr-attachment).

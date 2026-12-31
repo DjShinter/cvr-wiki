@@ -1,64 +1,43 @@
 ---
 title: "Gezichtstracking via OSC"
-description: "De verwerking van OSC-parameters voor de Animator en de buffer voor gezichtstracking, met alle Unified Expressions-parameters voor ogen, wenkbrauwen, mond, kaak en tong die ChilloutVR herkent."
+description: "Gezichtstracking op avatars via OSC: floats op /avatar/parameters sturen zowel de Animator als de gezichtstracking aan, met de herkende namen voor oogtracking en Unified Expressions, het voorvoegsel v2/, de time-out, OSCQuery en de bytevolgorde van de blob voor gezichtstracking."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "171e8157dead"
+sourceHash: "035d3e909d4f"
 ---
 
-Een float die via OSC binnenkomt op `/avatar/parameters/<Name>` gaat naar twee wachtrijen, één voor de Animator-parameters van de avatar en één voor gezichtstracking. Als gezichtstracking de OSC-module voor oog- of mondtracking gebruikt, volstaan de parameternamen op deze pagina om de tracking aan te sturen. De Animator hoeft die parameters daarvoor niet te declareren. Bij OSC-waarden van het type `int` en `bool` verandert alleen de Animator-parameter. De OSC-modules voor oog- en mondtracking geven geen gegevens meer door zodra ze 5 s lang geen herkende parameter hebben ontvangen.
+Apps voor gezichtstracking op dezelfde computer kunnen de gezichtsuitdrukking van de avatar op twee manieren via OSC aansturen: met afzonderlijke floats op `/avatar/parameters/<Name>` of met één blob van 102 bytes op `/tracking/face/v1`. Wanneer OSC als module voor gezichtstracking is geselecteerd, verwerkt het spel beide vormen van invoer. De avatar geeft de expressies weer via de componenten [CVR Face Tracking](/cck/components/cvr-face-tracking). Deze pagina bevat de parameternamen en de bytevolgorde. Zie [OSC](/avatars/osc/) voor de poorten en de overige OSC-mogelijkheden.
 
-## Verwerking via twee wachtrijen [#how-the-dual-write-works]
+## Activering
 
-`OSCAvatarModule.HandleIncoming` ontleedt het adres en bepaalt aan de hand van het waardetype welke wachtrij de gegevens krijgt.
+Selecteer OSC onder Settings > Implementation > Face tracking > Eye Tracking Module en Mouth Tracking Module. Beide modules zijn afzonderlijk instelbaar. OSC zelf moet ook aanstaan (zie [OSC](/avatars/osc/)). Een OSC-module geeft alleen gegevens door zolang de OSC-server draait. Vijf seconden na de laatst herkende waarde stopt de doorgifte totdat er nieuwe gegevens binnenkomen. De [parameterstreamtypes](/avatars/parameter-streams/) Local Player Eye Tracking en Local Player Mouth Tracking lezen dezelfde toestand uit.
 
-```csharp
-if (address.StartsWith("/avatar/parameters/"))
-{
-    string name = address.Substring("/avatar/parameters/".Length);
+## Floats voor de Animator en gezichtstracking
 
-    if (arg is int   i) _avatarIntParamQueue.Enqueue(...);
-    if (arg is float f)
-    {
-        _avatarFloatParamQueue.Enqueue(...);
-        _faceTrackingParamQueue.Enqueue(new FaceTrackingParameterPayload(name, f));
-    }
-    if (arg is bool  b) _avatarBoolParamQueue.Enqueue(...);
-    // a message with no argument goes to _avatarNullParamQueue and is applied as 1.0
-}
-```
+Elke float die op `/avatar/parameters/<Name>` binnenkomt, heeft twee functies. Net als bij andere OSC-schrijfacties stelt de waarde de Animator-parameter met exact die naam in, als de avatar zo'n parameter declareert. Daarnaast krijgen de actieve OSC-modules voor gezichtstracking de waarde. Zij zoeken de parameter op aan de hand van het naamgedeelte na de laatste `/`. Zowel `/avatar/parameters/EyeLidRight` als `/avatar/parameters/v2/EyeLidRight` stuurt daardoor de waarde voor gezichtstracking `EyeLidRight` aan, ongeacht of de Animator een van beide namen declareert.
 
-Voor de hash in de payload voor gezichtstracking telt alleen het laatste segment van het pad, met `/` als scheidingsteken.
+Voor de Animator telt de volledige naam. `v2/EyeLidRight` stelt alleen een parameter in die letterlijk `v2/EyeLidRight` heet. Namen met een voorvoegsel botsen dus nooit met eigen parameternamen zonder voorvoegsel. Int- en boolwaarden en berichten zonder argument stellen alleen de Animator-parameter in. Gezichtstracking accepteert uitsluitend floats.
 
-```csharp
-ParameterHash = Animator.StringToHash(
-    name.LastIndexOf('/') == -1 ? name : name.Substring(name.LastIndexOf('/') + 1));
-```
+## Parameters voor ogen en wenkbrauwen
 
-`/avatar/parameters/EyeLidRight` en `/avatar/parameters/v2/EyeLidRight` leveren daardoor dezelfde hash op voor gezichtstracking. De wachtrij voor de Animator gebruikt het volledige deel na het adresvoorvoegsel (`v2/EyeLidRight`) als parameternaam. Een naam met een voorvoegsel in VRC-stijl komt dus alleen overeen met een Animator-parameter als de avatar die parameter met exact dezelfde naam declareert, bijvoorbeeld `v2/Foo`.
-
-De Animator-parameter wordt altijd ingesteld via `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)`. De pagina [Schrijfmogelijkheden voor avatarparameters](/avatars/parameter-setters/) beschrijft die aanroep.
-
-## Parameters voor ogen en wenkbrauwen [#eye-and-brow-parameters]
-
-De OSC-module voor oogtracking (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`) herkent de namen in de tabel.
+De OSC-module voor oogtracking herkent de volgende namen.
 
 | Parameter | Werking |
 | --- | --- |
-| `EyeLeftX`, `EyeLeftY`, `EyeRightX`, `EyeRightY` | Kijkrichting per oog, van `-1` tot en met `1`. De module combineert de waarden om te bepalen waarop de blik is gericht. Het teken van de waarden bepaalt bovendien welke afzonderlijke expressies voor links, rechts, omhoog en omlaag kijken de module aanstuurt. |
-| `EyeLidRight`, `EyeLidLeft` | Voor knipperen gebruikt de module `InverseLerp(0.75, 0, value)`, waarbij het oog bij `0` volledig dicht is. Voor een wijd geopend oog gebruikt de module `InverseLerp(0.75, 1, value)`. |
-| `EyeSquintRight`, `EyeSquintLeft` | De module neemt de waarde voor het samenknijpen van het oog ongewijzigd over. |
-| `PupilDiameterRight`, `PupilDiameterLeft` | Pupilgrootte per oog. De module houdt bij wat de laagste en hoogste ontvangen waarde is. Waarden boven het midden van dat bereik sturen pupilverwijding aan, waarden onder het midden pupilvernauwing. |
+| `EyeLeftX`, `EyeLeftY`, `EyeRightX`, `EyeRightY` | Kijkrichting per oog, van `-1` tot `1`. De module combineert de waarden tot het blikpunt en verdeelt ze op basis van het teken over de expressies voor links, rechts, omhoog en omlaag kijken. |
+| `EyeLidRight`, `EyeLidLeft` | Bij `0` is het oog dicht, bij `0.75` ontspannen open en bij `1` wijd open. Het sluiten loopt van `0.75` naar `0` en het wijder openen van `0.75` naar `1`. |
+| `EyeSquintRight`, `EyeSquintLeft` | Samenknijpen van het oog. De module neemt de waarde ongewijzigd over. |
+| `PupilDiameterRight`, `PupilDiameterLeft` | Pupilgrootte per oog. De module houdt de kleinste en grootste ontvangen waarde bij. Waarden boven het midden van dat bereik sturen pupilverwijding aan, waarden eronder pupilvernauwing. |
 | `BrowPinchRight`, `BrowPinchLeft` | Naar binnen trekken van de wenkbrauw. |
 | `BrowLowererRight`, `BrowLowererLeft` | Laten zakken van de wenkbrauw. |
 | `BrowInnerUpRight`, `BrowInnerUpLeft` | Optrekken van de binnenkant van de wenkbrauw. |
 | `BrowOuterUpRight`, `BrowOuterUpLeft` | Optrekken van de buitenkant van de wenkbrauw. |
 
-`PupilDiameterRight` en `PupilDiameterLeft` vervangen `PupilDilation`, de enige parameter voor pupilgrootte in oudere builds. De module bepaalt het bereik aan de hand van de binnenkomende waarden. Daardoor kan de eerste reeks waarden na het starten nog ongelijkmatig worden omgerekend.
+`PupilDiameterRight` en `PupilDiameterLeft` vervangen de enkele parameter `PupilDilation` uit eerdere builds van het spel. Omdat de module het bereik tijdens het gebruik bepaalt, kan de omzetting van de eerste waarden na het starten nog ongelijkmatig verlopen.
 
-## Mond, kaak en tong (Unified Expressions) [#mouth-jaw-tongue-unified-expressions]
+## Mond, kaak en tong (Unified Expressions)
 
-Voor elk van de onderstaande namen uit Unified Expressions v2 stuurt de OSC-module voor mondtracking (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) één mondexpressie aan.
+De OSC-module voor mondtracking koppelt elke naam uit Unified Expressions v2 aan één mondexpressie. De module herkent de volgende namen.
 
 ```text
 NoseSneerRight       NoseSneerLeft
@@ -91,37 +70,51 @@ SoftPalateClose      ThroatSwallow
 NeckFlexRight        NeckFlexLeft
 ```
 
-In de huidige build zijn `SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` en `NeckFlexLeft` toegevoegd.
+In de huidige build van het spel zijn `SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` en `NeckFlexLeft` nieuw.
 
-### Mondparameters met positieve en negatieve waarden [#bipolar-mouth-parameters]
+### Mondparameters met positieve en negatieve waarden
 
-Voor sommige parameters verdeelt de module de waarden over twee expressies uit Unified Expressions. Elke ontvangen float gaat op basis van het teken naar één van die twee expressies.
+Enkele parameters bestaan uit één float met teken, die de module op basis van het teken over twee expressies verdeelt.
 
 | Parameter | Expressie bij een positieve waarde | Expressie bij een negatieve waarde |
 |-----------|-----------------------|-----------------------|
 | `CheekPuffSuckRight` | rechterwang opblazen | rechterwang intrekken |
 | `CheekPuffSuckLeft` | linkerwang opblazen | linkerwang intrekken |
-| `JawX` | kaak naar rechts bewegen | kaak naar links bewegen |
-| `JawZ` | kaak naar voren bewegen | kaak naar achteren bewegen |
-| `MouthUpperX` | bovenlip naar rechts bewegen | bovenlip naar links bewegen |
-| `MouthLowerX` | onderlip naar rechts bewegen | onderlip naar links bewegen |
-| `TongueX` | tong naar rechts bewegen | tong naar links bewegen |
-| `TongueY` | tong omhoog bewegen | tong omlaag bewegen |
+| `JawX` | kaak naar rechts | kaak naar links |
+| `JawZ` | kaak naar voren | kaak naar achteren |
+| `MouthUpperX` | bovenlip naar rechts | bovenlip naar links |
+| `MouthLowerX` | onderlip naar rechts | onderlip naar links |
+| `TongueX` | tong naar rechts | tong naar links |
+| `TongueY` | tong omhoog | tong omlaag |
 | `TongueArchY` | tong omhoog buigen | tong omlaag buigen |
-| `TongueShape` | tongvorm voor positieve waarden | tongvorm voor negatieve waarden |
+| `TongueShape` | tongvorm bij positieve waarden | tongvorm bij negatieve waarden |
 
-De splitsing geldt alleen voor de gezichtstracking. De Animator-parameter ontvangt de oorspronkelijke float, inclusief het teken.
+Als de avatar een van deze namen declareert, ontvangt de Animator-parameter nog steeds de oorspronkelijke float met teken. De splitsing vindt alleen bij de gezichtstracking plaats.
 
-## Time-out [#timeout]
+## OSCQuery
 
-Beide modules houden bij wanneer ze voor het laatst een herkende parameter hebben ontvangen. Verstrijkt er 5 s zonder zo'n parameter, dan geeft `IsDataAvailable()` de waarde `false` terug tot er nieuwe gegevens binnenkomen. Zolang de OSC-server niet draait, geeft de methode eveneens `false` terug.
+OSCQuery vermeldt alle door de avatar gedeclareerde parameters onder `/avatar/parameters/`. Zolang de OSC-module voor oogtracking draait, vermeldt OSCQuery ook `v2/EyeLeftX`, `v2/EyeLeftY`, `v2/EyeRightX`, `v2/EyeRightY`, `v2/EyeLidRight` en `v2/EyeLidLeft`. Heeft de avatar een component CVR Face Tracking, dan verschijnen ook de overige oognamen met `v2/` (`v2/EyeSquintRight`, `v2/PupilDiameterRight` enzovoort) zolang de OSC-module voor oogtracking draait, en alle mondnamen met `v2/` zolang de OSC-module voor mondtracking draait. OSCQuery laat een naam weg als een van de eigen parameters van de avatar al op die naam eindigt. Zo vindt een app die OSCQuery ondersteunt voor elke expressie een kanaal, ook wanneer de maker die parameters niet heeft gedeclareerd.
 
-## Beschikbare OSCQuery-adressen [#oscquery-surface]
+OSCQuery vermeldt ook `/avatar/avatarfullfacetracking`, een alleen-lezen bool die waar is als de avatar een component CVR Face Tracking heeft, geen gesynchroniseerde parameter heeft waarvan de naam met `v2/` begint of `/v2/` bevat en er een OSC-module voor oog- of mondtracking draait. Een verzendende app kan die vlag uitlezen om te kiezen tussen de blob voor gezichtstracking en het kanaal `/avatar/parameters/`. Het spel verzendt de vlag ook na elke avatarwisseling.
 
-Zodra de OSC-server aan een adres is gebonden, maakt `OSCAvatarModule.SetupOSCQuery` alle parameters van de avatar beschikbaar onder `/avatar/parameters/...`. Is de OSC-module voor oogtracking actief, dan voegt de methode de parameternamen voor ogen met het voorvoegsel `v2/` toe, zoals `v2/EyeLeftX`, `v2/EyeLidRight` en `v2/PupilDiameterRight`. Voor de OSC-module voor mondtracking geldt hetzelfde. De namen verschijnen ook als de Animator van de avatar die parameters niet declareert. Zo kan een OSCQuery-client op afstand via het standaardkanaal `/avatar/parameters/` gegevens voor gezichtstracking sturen zonder dat de maker elke expressie als parameter hoeft te declareren.
+## Blob voor gezichtstracking
 
-OSCQuery vermeldt daarnaast `/avatar/name`, een alleen-lezen tekenreeks met de naam van de huidige avatar, en `/avatar/avatarfullfacetracking`, een alleen-lezen bool. Die bool is waar als de avatar gezichtstracking heeft, geen gesynchroniseerde parameter heeft waarvan de naam met `v2/` begint of `/v2/` bevat, en er een OSC-module voor oog- of mondtracking draait. Aan de hand van deze vlag kan de verzendende app kiezen tussen de hieronder beschreven blob en het kanaal `/avatar/parameters/`.
+Het spel accepteert gezichtstracking ook als één OSC-bericht op `/tracking/face/v1`, met als enige argument een blob van exact 102 bytes. Elke expressie uit Unified Expressions krijgt één byte, waarbij het bereik van `0` tot `255` wordt omgerekend naar `0` tot `1`. De OSC-module voor oogtracking leest de eerste 26 bytes en die voor mondtracking de overige 76. Het spel negeert een blob met een andere lengte of een bericht met meer dan één argument. Als binnen één frame meerdere blobs binnenkomen, gebruikt het spel alleen de nieuwste. De kijkrichting wordt afgeleid uit de vier blikexpressies van elk oog.
 
-## Blob voor gezichtstracking [#face-blob]
+| Bytes | Expressies, op volgorde |
+|-------|------------------|
+| `0` to `7` | EyeLookOutRight, EyeLookInRight, EyeLookUpRight, EyeLookDownRight, EyeLookOutLeft, EyeLookInLeft, EyeLookUpLeft, EyeLookDownLeft |
+| `8` to `9` | EyeClosedRight, EyeClosedLeft |
+| `10` to `13` | EyeDilationRight, EyeDilationLeft, EyeConstrictRight, EyeConstrictLeft |
+| `14` to `17` | EyeSquintRight, EyeSquintLeft, EyeWideRight, EyeWideLeft |
+| `18` to `25` | BrowPinchRight, BrowPinchLeft, BrowLowererRight, BrowLowererLeft, BrowInnerUpRight, BrowInnerUpLeft, BrowOuterUpRight, BrowOuterUpLeft |
+| `26` to `35` | NasalDilationRight, NasalDilationLeft, NasalConstrictRight, NasalConstrictLeft, CheekSquintRight, CheekSquintLeft, CheekPuffRight, CheekPuffLeft, CheekSuckRight, CheekSuckLeft |
+| `36` to `43` | JawOpen, JawRight, JawLeft, JawForward, JawBackward, JawClench, JawMandibleRaise, MouthClosed |
+| `44` to `57` | LipSuckUpperRight, LipSuckUpperLeft, LipSuckLowerRight, LipSuckLowerLeft, LipSuckCornerRight, LipSuckCornerLeft, LipFunnelUpperRight, LipFunnelUpperLeft, LipFunnelLowerRight, LipFunnelLowerLeft, LipPuckerUpperRight, LipPuckerUpperLeft, LipPuckerLowerRight, LipPuckerLowerLeft |
+| `58` to `65` | MouthUpperUpRight, MouthUpperUpLeft, MouthUpperDeepenRight, MouthUpperDeepenLeft, NoseSneerRight, NoseSneerLeft, MouthLowerDownRight, MouthLowerDownLeft |
+| `66` to `85` | MouthUpperRight, MouthUpperLeft, MouthLowerRight, MouthLowerLeft, MouthCornerPullRight, MouthCornerPullLeft, MouthCornerSlantRight, MouthCornerSlantLeft, MouthFrownRight, MouthFrownLeft, MouthStretchRight, MouthStretchLeft, MouthDimpleRight, MouthDimpleLeft, MouthRaiserUpper, MouthRaiserLower, MouthPressRight, MouthPressLeft, MouthTightenerRight, MouthTightenerLeft |
+| `86` to `101` | TongueOut, TongueUp, TongueDown, TongueRight, TongueLeft, TongueRoll, TongueBendDown, TongueCurlUp, TongueSquish, TongueFlat, TongueTwistRight, TongueTwistLeft, SoftPalateClose, ThroatSwallow, NeckFlexRight, NeckFlexLeft |
 
-Het spel accepteert gezichtstracking ook als één OSC-bericht op `/tracking/face/v1`, met als enige argument een blob van exact 102 bytes. Elke expressie uit Unified Expressions krijgt één byte, waarbij waarden van 0 tot en met 255 worden omgerekend naar 0 tot en met 1. De OSC-module voor oogtracking leest de eerste 26 bytes en die voor mondtracking de overige 76. Het spel negeert een blob met een andere lengte en een bericht met meer dan één argument.
+## Testen
+
+Zet Settings > Implementation > OSC > Enable Verbose Logging aan en controleer het logbestand van het spel op `[Receiving] Found handler and Queued action for /tracking/face/v1` of op de betreffende parameteradressen (zie [OSC](/avatars/osc/#testing-your-setup)). Andere spelers zien het gezicht van de avatar alleen bewegen als ze dichtbij zijn en ernaar kijken. Zie [Schaling en culling](/avatars/scaling-and-culling/#network-ik-interest).

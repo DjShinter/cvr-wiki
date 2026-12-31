@@ -1,31 +1,57 @@
 ---
 title: السمات المتاحة
-description: سمات C# التي تضبط تسلسل البيانات واستدعاءات UnityEvent في نصوص WASM في CVR، وسمات Unity التي تتجاهلها بيئة التشغيل.
+description: سمات C# المهمة في نصوص WASM في ChilloutVR، والحقول التي تصل قيمها إلى النص البرمجي والدوال التي تستدعيها الأزرار، وسمات Unity التي تعمل أو تُهمل أو تتسبّب في فشل البناء.
 tags: [wasm, api, attributes]
-source: "WasmScripting (Assembly-CSharp.dll)"
-sourceHash: "5273d362909f"
+source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
+sourceHash: "e26fb788037a"
 ---
 
-يضيف CVR أربع سمات إلى نطاق الأسماء `WasmScripting`، هي `[WasmSerialized]` و`[NonWasmSerialized]` و`[ExternallyVisible]` و`[WasmRuntimeInitializeOnLoadMethod]`. تحدّد السمات الثلاث الأولى البيانات التي تُسلسَل وتُكتب في الوحدة، والدوال التي يستطيع المضيف استدعاءها بالاسم، أما الرابعة فتعريفها محجوز لتنفيذ لاحق. وتظل سمات لوحة Inspector تعمل في محرّر Unity، فيما تتجاهلها بيئة تشغيل CVR. بقي هذا السلوك على حاله في CCK 4.0.3-Preview.2-WASM.
+تحدّد السمات في نص WASM البرمجي أمرين، هما قيم الحقول التي تصل من لوحة Inspector إلى النص داخل اللعبة، والدوال التي يستطيع زر أو حدث UnityEvent آخر استدعاءها. يضيف CVR السمات `[WasmSerialized]` و`[NonWasmSerialized]` و`[ExternallyVisible]` في نطاق الأسماء `WasmScripting`. وتعمل أيضًا عدّة سمات من Unity، في حين تتسبّب بعض السمات الشائعة في فشل البناء.
 
-## سمات CVR [#cvr-attributes]
+## الحقول التي تصل قيمها إلى النص البرمجي
 
-ترد تعريفات السمات في CCK ضمن نطاق الأسماء `WasmScripting` في Assembly-CSharp.dll، وللعبة نسخ مطابقة منها في نطاق الأسماء `WasmScripting` الخاص بها (`WasmScripting.WasmSerializedAttribute` و`WasmScripting.NonWasmSerializedAttribute` و`WasmScripting.ExternallyVisibleAttribute` و`WasmScripting.WasmRuntimeInitializeOnLoadMethod`).
+تُحفظ القيم المضبوطة في لوحة Inspector عند البناء وتكون موجودة في الحقول قبل تنفيذ `Awake`. وتشمل عملية الحفظ الحقول الآتية:
 
-| السمة | مواضع استخدامها | الغرض |
+| الحقل | هل يُحفظ؟ |
+| --- | --- |
+| `public` | نعم، ما لم يحمل السمة `[NonWasmSerialized]` أو `[NonSerialized]` |
+| `private` مع السمة `[WasmSerialized]` أو `[SerializeField]` | نعم |
+| أي حقل آخر من نوع `private` | لا، يبدأ بقيمته الافتراضية |
+
+| نوع الحقل | هل يُحفظ؟ |
+| --- | --- |
+| الأعداد و`bool` والتعدادات وبنى Unity مثل `Vector3` أو `Color` أو `LayerMask` | نعم |
+| `string` | نعم |
+| مراجع كائنات Unity، ومنها المكوّنات وكائنات GameObject والخامات ومقاطع الصوت وغيرها من الأصول | نعم |
+| `UnityEvent` | نعم |
+| الأصناف المخصّصة التي تحمل `[WasmSerialized]` أو `[Serializable]`، والمعلنة بصفتها `partial` وغير معمّمة | نعم، حقلًا حقلًا، بشرط أن تنطبق قواعد الحفظ هذه على كل حقول المثيل في الصنف. إذا تعذّر حفظ حقل واحد منها (حقل خاص من دون `[SerializeField]` أو `[WasmSerialized]`، أو حقل يحمل `[NonSerialized]` أو `[NonWasmSerialized]`، أو قاموس، أو خاصية تلقائية التنفيذ)، تُستبعد جميع الحقول التي من نوع ذلك الصنف من دون تحذير |
+| المصفوفات و`List<T>` من الأنواع السابقة | نعم |
+| القواميس والحقول المعرّفة بنوع واجهة مثل `IList<T>` والأصناف التي لا تحمل أيًا من السمتين | لا |
+
+يذكر التعليق على السمة `[WasmSerialized]` أن حفظ النوعين `IList` و`IDictionary` يتم افتراضيًا. لكن CCK الحالي يحفظ الحقل من نوع `List<T>`، ويتجاوز الحقل المعرّف بنوع واجهة مثل `IList<T>` وأي قاموس. وتوضح صفحة [التسلسل](../serialization.md) التفاصيل.
+
+## سمات CVR
+
+| السمة | موضع استخدامها | وظيفتها |
 | --- | --- | --- |
-| `[WasmSerialized]` | حقل، صنف | تتيح حفظ حقل خاص بالتسلسل. وعند وضعها على صنف، تتيح حفظ الحقول التي من نوع ذلك الصنف بالتسلسل. |
-| `[NonWasmSerialized]` | حقل | تستبعد حقلًا عامًا من الحفظ بالتسلسل. |
-| `[ExternallyVisible]` | دالة | تتيح للمضيف استدعاء الدالة بالاسم عبر أحداث UnityEvent أو أحداث النصوص البرمجية. |
-| `[WasmRuntimeInitializeOnLoadMethod]` | بلا قيود | محجوزة لتنفيذ لاحق. يحتوي تعريفها على تعليق TODO ولا يقرأها أي جزء من النظام. |
+| `[WasmSerialized]` | حقل أو صنف | تحفظ قيمة الحقل الخاص، وتتيح عند وضعها على صنف حفظ الحقول التي من نوعه |
+| `[NonWasmSerialized]` | حقل | تستبعد الحقل العام من الحفظ |
+| `[ExternallyVisible]` | دالة | تتيح لحدث UnityEvent، مثل `onClick` الخاص بزر، استدعاء الدالة بالاسم |
 
-### `[WasmSerialized]` [#wasmserialized]
+### `[WasmSerialized]` على صنف
 
-تُعرَّف السمة في `WasmScripting.allow`، ويذكر تعليق التوثيق أن التسلسل يشمل افتراضيًا أنواع C# الأساسية (`int` و`bool` و`string` وغيرها)، إلى جانب كائنات Unity والمصفوفات و`IList` و`IDictionary`. فإذا كان نوع الحقل صنفًا مخصّصًا لا يحمل السمة `[WasmSerialized]`، يتجاوزه التسلسل بالكامل ولا تصل إلى الوحدة القيمة المضبوطة له في لوحة Inspector.
+يجب أن يحمل الصنف المستخدم نوعًا لحقل السمة `[WasmSerialized]` أو `[Serializable]` وأن يكون معلنًا بصيغة `partial`، لأن CCK يضيف شيفرة الحفظ إلى الصنف نفسه. في غياب `partial` يطرح CCK استثناءً من نوع `InvalidCastException` أثناء البناء كلما احتوى الحقل على قيمة، ويملأ Unity كل حقل يحمل `[Serializable]` ويعرضه في لوحة Inspector. تتيح إضافة `[Serializable]` تعديل القيم في لوحة Inspector، إذ لا يعرض Unity فيها سوى الأصناف التي تحمل `[Serializable]`.
+
+يجب أن تنطبق قواعد الحفظ السابقة على كل حقل من حقول المثيل في الصنف. يكفي وجود حقل مساعد خاص أو حقل يحمل `[NonSerialized]` أو `[NonWasmSerialized]` أو خاصية تلقائية التنفيذ كي يتجاوز CCK جميع الحقول التي من نوع ذلك الصنف من دون تحذير، مع أن Unity يظل يعرض الصنف الذي يحمل `[Serializable]` في لوحة Inspector. لذا يُحفظ ما يلزم من حالة مساعدة في مكوّن التشغيل نفسه. ولا تسبّب الدوال وحقول `static` وحقول `const` هذه المشكلة (انظر [التسلسل](../serialization.md#your-own-classes-and-structs)).
 
 ```csharp
-[WasmSerialized]
-public class Checkpoint
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+[Serializable, WasmSerialized]
+public partial class Checkpoint
 {
     public int index;
     public Vector3 position;
@@ -33,54 +59,50 @@ public class Checkpoint
 
 public partial class Track : WasmBehaviour
 {
-    public Checkpoint[] checkpoints;            // serialized: Checkpoint has the attribute
-    [WasmSerialized] private int privateState;  // private field opted in
-}
-```
+    public Checkpoint[] checkpoints;                // saved: Checkpoint is partial and marked
+    [SerializeField] private float lapRecord;       // private, opted in by [SerializeField]
+    [WasmSerialized] private int bestLapIndex;      // private, opted in by [WasmSerialized]
+    [NonWasmSerialized] public float debugTimer;    // public, left out
 
-عند البناء، تتولّى أداة التسلسل (`WasmScripting.Serialization.WasmSerializer`) كتابة قيم كل مكوّن تشغيل في مثيل `WasmRuntimeBehaviour` المقابل له. وترد تفاصيل العملية في صفحة [التسلسل](../serialization.md).
+#if !CVR_SCRIPTING_ENVIRONMENT
+    [TextArea]
+#endif
+    public string notes;                            // [TextArea] exists only in Unity, so guard it
 
-### `[NonWasmSerialized]` [#nonwasmserialized]
-
-تُعرَّف هذه السمة أيضًا في `WasmScripting.allow`، وتُضاف إلى الحقل العام إذا كان المطلوب استبعاده من الوحدة، كما في حقول الحالة المخصّصة لتنقيح الأخطاء أو للاستخدام في المحرّر وحده.
-
-```csharp
-[NonWasmSerialized] public float debugTimer;
-```
-
-### `[ExternallyVisible]` [#externallyvisible]
-
-يقيّد تعريف `WasmScripting.ExternallyVisibleAttribute` استخدام السمة بالدوال، وفق التصريح `[AttributeUsage(AttributeTargets.Method)]`.
-
-تلزم السمة لكل دالة يستدعيها المضيف بالاسم، سواء استهدفها مستمع دائم لحدث UnityEvent (مثل `Button.onClick` و`Toggle.onValueChanged` و`Slider.onValueChanged` وأحداث الحركة) أم أطلق المضيف حدثًا لنص برمجي باسم الدالة. يعيد معالج البناء توصيل المستمع حتى عند غياب السمة، لكن موزّع الاستدعاءات في البيئة الضيفة لا يجد حينها مدخلًا باسم الدالة. لذلك قد يظهر الزر موصولًا في لوحة Inspector من دون أن يُنفّذ الضغط عليه شيئًا.
-
-```csharp
-public partial class Panel : WasmBehaviour
-{
     [ExternallyVisible]
-    public void OnButtonClicked() { }
+    public void OnResetPressed()                    // wired to a Button's onClick in the inspector
+    {
+        bestLapIndex = 0;
+        lapRecord = 0f;
+    }
 }
 ```
 
-أما دوال دورة الحياة والفيزياء في Unity (`Start` و`Update` و`OnTriggerEnter` وغيرها)، ومعالجات أحداث CVR (`OnPlayerJoined` و`OnPlayerLeft` وغيرها)، فلا تتطلّب هذه السمة. ويسري ذلك أيضًا على الاشتراك في المفوّضات مثل `Networking.OnReceiveMessage`، وعلى الاستدعاءات المباشرة بين مكوّنات التشغيل المعرَّفة في المشروع. وتفصّل صفحة [إعادة توصيل أحداث Unity](../unity-events-rewiring.md) آلية الاستدعاء.
+### `[ExternallyVisible]`
 
-### `[WasmRuntimeInitializeOnLoadMethod]` [#wasmruntimeinitializeonloadmethod]
+تلزم هذه السمة لكل دالة يستدعيها حدث UnityEvent، بما في ذلك المستمعون الدائمون لأحداث `Button.onClick` و`Toggle.onValueChanged` و`Slider.onValueChanged` وسائر أحداث UnityEvent في المحتوى. عند البناء يعيد CCK توصيل المستمع بحيث يستدعي الدالة بالاسم، سواء حملت السمة أم لا، لكن اللعبة لا تعثر بالاسم إلا على الدوال التي تحملها. وعند غيابها يبدو الزر موصولًا في لوحة Inspector، إلا أن الضغط عليه لا يُحدث أثرًا ولا يظهر خطأ. وتورد صفحة [إعادة توصيل أحداث Unity](../unity-events-rewiring.md) أنواع الوسائط التي تقبلها الدالة.
 
-لا يتضمّن `WasmScripting.WasmRuntimeInitializeOnLoadMethod` سوى تعريف الصنف وتعليق TODO لتنفيذه لاحقًا. ولأن عملية البناء في CCK واللعبة لا تقرآن هذه السمة، فلا تُفعّل في أي مرحلة.
+لا تلزم السمة لرسائل Unity (`Start` و`Update` و`OnTriggerEnter` وغيرها)، ولا لأحداث CVR (`OnPlayerJoined` و`OnInputReady` وغيرها)، ولا عند الاشتراك في المفوّضات مثل `Networking.OnReceiveMessage` أو عند الاستدعاء بين مكوّنات التشغيل المخصّصة.
 
-## سمات Unity [#unity-attributes]
+### `[WasmRuntimeInitializeOnLoadMethod]`
 
-| السمة | أثرها في نص WASM برمجي |
+تعرّف نسخة CCK المخصّصة لـ Unity هذه السمة تمهيدًا لتنفيذها مستقبلًا، ولا يقرأها أي جزء من النظام. وهي غير موجودة في الواجهة البرمجية المستخدمة عند البناء، لذا يفشل بناء النص البرمجي الذي يستخدمها ويظهر الخطأ CS0246.
+
+## سمات Unity
+
+| السمة | أثرها في نص WASM البرمجي |
 | --- | --- |
-| `[SerializeField]` | تُظهر حقلًا خاصًا في Inspector. لإيصال قيمته إلى الوحدة، أضف `[WasmSerialized]`، فالحفظ بالتسلسل يقتصر افتراضيًا على الحقول العامة. |
-| `[Serializable]` | تتيح تعديل صنف مخصّص في Inspector. استخدم معها `[WasmSerialized]` لحفظ القيم بالتسلسل. |
-| `[Header]`، `[Tooltip]`، `[Range]`، `[Space]`، `[TextArea]`، `[ColorUsage]`، `[HideInInspector]`، `[FormerlySerializedAs]` | تعمل في المحرّر فقط. تتحكّم في طريقة عرض `WasmBehaviour` في Inspector أثناء إعداده. |
-| `[ContextMenu]` | تعمل في المحرّر فقط. |
-| `[DefaultExecutionOrder]` | لا تغيّر ترتيب تشغيل الآلة الافتراضية بالنسبة إلى أنظمة Unity أو CVR. يرسل المضيف كل حدث من `Update` و`LateUpdate` و`FixedUpdate` في استدعاء واحد لكل آلة افتراضية يتضمّن مراجع كل مكوّنات التشغيل النشطة. لذا تحدّد بيئة التشغيل الضيفة ترتيب التنفيذ بين المكوّنات، وهي خارج الشيفرة المصدرية المرجعية. تجنّب الاعتماد على هذه السمة. |
-| `[RuntimeInitializeOnLoadMethod]` | تتجاهل بيئة تشغيل WASM سمة Unity هذه. |
-| `[DllImport]` | لا تعمل. لا تستورد الوحدة إلا ما يعرّفه رابط CVR. |
-| `[Preserve]` | لا تؤثّر في إزالة الشيفرة غير المستخدمة ضمن NativeAOT. |
+| `[SerializeField]` | تُظهر الحقل الخاص في لوحة Inspector وتحفظ قيمته مثل `[WasmSerialized]` |
+| `[Serializable]` | تُظهر الصنف المخصّص في لوحة Inspector وتتيح حفظه إذا كان معلنًا بصيغة `partial` كما سبق |
+| `[NonSerialized]` | تستبعد الحقل العام من الحفظ مثل `[NonWasmSerialized]` |
+| `[Header]`، `[Tooltip]`، `[Range]`، `[Space]`، `[ColorUsage]`، `[HideInInspector]`، `[RequireComponent]` | ينجح البناء عند استخدامها ويقتصر أثرها على محرّر Unity. ويظل الحقل العام الذي يحمل `[HideInInspector]` يُحفظ بالقيمة التي احتفظ بها Unity |
+| `[TextArea]`، `[Multiline]`، `[Min]`، `[FormerlySerializedAs]`، `[ContextMenu]` | لا تتوفّر إلا في Unity، لذا يفشل البناء. يلزم وضعها داخل شرط `#if !CVR_SCRIPTING_ENVIRONMENT` كما في المثال |
+| `[RuntimeInitializeOnLoadMethod]`، `[Preserve]` | لا تتوفّران عند البناء فيفشل، ولا يوجد ما يستدعيهما أصلًا |
+| `[DefaultExecutionOrder]` | ينجح البناء لكنها لا تؤثّر داخل اللعبة. تحصل جميع مكوّنات التشغيل على قيمة الترتيب نفسها، وتعمل مكوّنات المحتوى الواحد من دون ترتيب ثابت فيما بينها |
+| `[DllImport]` | ينجح البناء لكن اللعبة لا تتيح شيفرة أصلية لتحميلها، لذا يطرح استدعاء الدالة الاستثناء `PlatformNotSupportedException` (`Lazy PInvoke resolution is not supported when targeting WebAssembly.`) |
 
-## صفحات ذات صلة [#related]
+إذا كان من الضروري تشغيل مكوّن قبل آخر، يمكن أن يستدعي الأول الثاني مباشرةً بدل الاعتماد على ترتيب التنفيذ، مثل استدعاء دالة في المكوّن الآخر من داخل `Update`.
 
-تبيّن صفحة [كتابة النصوص البرمجية](../authoring.md) موضع هذه السمات من سير العمل، وتشرح صفحة [التسلسل](../serialization.md) البيانات التي تخضع له وكيفية تسلسلها. أما سبب اشتراط `[ExternallyVisible]` فتوضّحه صفحة [إعادة توصيل أحداث Unity](../unity-events-rewiring.md).
+## صفحات ذات صلة
+
+توضّح صفحة [التسلسل](../serialization.md) ما يُحفظ ومتى يتم الحفظ، وتشرح صفحة [إعادة توصيل أحداث Unity](../unity-events-rewiring.md) سبب اشتراط `[ExternallyVisible]`، وتبيّن صفحة [كتابة النصوص البرمجية](../authoring.md) موضع هذه السمات من سير العمل.

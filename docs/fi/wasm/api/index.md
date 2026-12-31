@@ -1,120 +1,172 @@
 ---
 title: Rajapintaviite
-description: CVR:n WASM-skriptien rajapinnat ja tuontien nimeäminen sekä maailmojen, propien ja avatarien sidontojen erot.
+description: ChilloutVR:n WASM-skriptien käytettävissä olevat kutsut, tyyppisivujen saatavuusmerkinnät maailmoille, propeille ja avatareille, objektien muokkausoikeudet sekä eri sisältötyypeissä toimimattomien kutsujen käyttäytyminen.
 tags: [wasm, api, reference]
-source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "6a68d70e660f"
+source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
+sourceHash: "fe451dd01c74"
 ---
 
-C#-skripti voi käyttää Unityn tyyppejä ja muutamia CVR:n tyyppejä, kuten `CVR.Player`, `CVR.Prop` ja `WasmScripting.Networking`. Niiden jäsenten kutsuista tulee käännöksessä WASM-tuonteja, joille peli hakee vastineet sisältötyypin mukaisesta linkittäjästä. Maailmaskripteille on maailman linkittäjä, kun taas propien ja avatarien skriptit käyttävät propin linkittäjää.
+Tavallisen C#-koodin lisäksi `WasmBehaviour`-skripteissä voi käyttää ChilloutVR:n rajapintaa, nimiavaruuden `WasmScripting` aputoimintoja ja suurta osaa Unityn rajapinnasta. Sivulla esitellään kunkin osan sisältö, tyyppisivujen saatavuusmerkinnät, skriptin oikeudet muuttaa objekteja ja se, mitä tapahtuu, jos kutsu ei toimi skriptin sisältötyypissä.
 
-Maailman linkittäjä sisältää propin linkittäjän kaikki sidonnat. Lisäksi se tarjoaa sidonnat objektien luomiseen, globaalin renderöinti- ja fysiikkatilan käsittelyyn ja GPU-laskentaan sekä rajapinnat `Input`, World, WorldSettings, WorldPermissions ja FileStorage.
+Osio koskee CCK:n versiota 4.0.3-Preview.2-WASM (CCK:n WASM-moduuli 0.0.86) ja pelin public-scripting-haaran 31.12.2026 päivättyä buildia (koontitunnus 27800895).
 
-Osio koskee CCK:n versiota 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86) ja pelin public-scripting-haaran 8.12.2026 päivättyä buildia (koontitunnus 27217775, skriptausta tukeva vakaa 2026.4.0-julkaisu).
+## Käytettävissä olevat kutsut
 
-## Osion sivut [#pages-in-this-section]
+| Osa | Nimiavaruudet | Sisältö | Ohjeet |
+| --- | --- | --- | --- |
+| ChilloutVR:n rajapinta | `CVR` | `Player`, `LocalPlayer`, `LocalPlayer.CharacterController`, `Avatar`, `AvatarPoint`, `Prop`, `Portal`, `World`, `WorldSettings`, `CVRInput` sekä `Networking` ja `SendType` (buildissa nimiavaruudessa `CVR` ja Unityssa nimiavaruudessa `WasmScripting`, joten ota molemmat nimiavaruudet käyttöön) | [CVR-rajapinta](cvr-bindings.md) |
+| Skriptauksen aputoiminnot | `WasmScripting` | `WasmBehaviour`, `FileStorage`, `WorldPermissions`, `WasmUtils`, `BufferWriter`, `BufferReader` sekä serialisointi- ja tapahtumaattribuutit | [CVR-rajapinta](cvr-bindings.md), [BufferReader ja BufferWriter](buffer-reader-writer.md), [Käytettävissä olevat attribuutit](available-attributes.md) |
+| Unityn rajapinta | `UnityEngine`, `UnityEngine.UI`, `TMPro`, `UnityEngine.AI`, `Unity.AI.Navigation`, `UnityEngine.Animations`, `UnityEngine.Rendering`, `UnityEngine.Playables`, `UnityEngine.EventSystems` | Noin 320 tyyppiä sijainnin, kierron ja skaalan käsittelyyn, fysiikkaan, renderöintiin, ääneen, animointiin, käyttöliittymiin, tekstiin ja navigointiin | [UnityEngine-rajapinta](unity-surface.md), [Tyyppiviite](/wasm/api/types/), [Rajapinnan sidonnat](bindings-surface.mdx) |
+| Tavallinen C# | `System` ja muu .NET | Matematiikka, merkkijonot, kokoelmat, LINQ ja Unityn arvotyypit, kuten `Vector3`, `Quaternion` ja `Color` | Suoritetaan skriptin sisällä ilman kutsuja peliin, joten toimii kaikissa sisältötyypeissä |
 
-| Sivu | Sisältö |
+Muut toiminnot, kuten `Application`, `PlayerPrefs` ja korutiinit, puuttuvat kokonaan. Sivulla [Puuttuvat rajapinnat](not-exposed.md) esitellään tavallisimmat puuttuvat toiminnot ja korvaavat ratkaisut.
+
+## Koodin kääntyminen Unityssa ja koonnissa
+
+Skripti käännetään kahdesti. Unity käyttää käännöksessä CCK:n kopiota rajapinnasta, jotta skriptiä voi muokata ja sen kenttien arvot asettaa Inspector-ikkunassa. Koontivaiheessa CCK kääntää skriptin uudelleen pelissä käytettävää rajapintaa vasten (CCK:n WASM-moduuli 0.0.86). Skriptin toiminnan kannalta ratkaiseva on toinen käännös, sillä rajapinnat poikkeavat toisistaan.
+
+| Unityssa | Buildissa | Toimintaohje |
+| --- | --- | --- |
+| Unityn jäsenet, joille ei ole sidontaa, kuten `StartCoroutine`, `Invoke`, `Application`, `PlayerPrefs`, `Resources`, `[TextArea]`, `[ContextMenu]` | Puuttuvat. Koonti epäonnistuu yleensä virheeseen CS0103, CS0117, CS0246 tai CS1061 | Jätä ne pois. Sijoita vain Unityssa käytettävät attribuutit ehdon `#if !CVR_SCRIPTING_ENVIRONMENT` sisään |
+| `Networking` ja `SendType` ovat nimiavaruudessa `WasmScripting` | Ne ovat nimiavaruudessa `CVR` | Kirjoita `using CVR;` ja `using WasmScripting;` ja käytä lyhyitä nimiä |
+| `WasmAccessDeniedException` on olemassa | Puuttuu tällä nimellä | Sieppaa `Exception`, katso [Siepattavat virheet](#errors-you-can-catch) |
+| `CVRFile.Bytes` on tyyppiä `byte[]` | Tyyppi on `Span<byte>` | Käsittele arvoa span-näkymänä |
+| `CVR.CVRCamera` on olemassa | Puuttuu | Älä käytä sitä, katso [CVR:n kamerat](cvr-camera.md) |
+| `CVR.CVRClone`, `CVR.CVRUtils`, `CVR.WasmVM` puuttuvat | Ovat olemassa | Sijoita niitä käyttävä koodi ehdon `#if CVR_SCRIPTING_ENVIRONMENT` sisään. Ainoastaan `CVRUtils.CrashVM()` tekee jotain, katso [Rajat](../limits.md#what-a-call-that-runs-over-does) |
+| `CVRLayers` on nimiavaruudessa `ABI_RC.Core` | Nimi on `CVR.CVRLayers` | Käytä sivulla [Tasot](/cck/layers#the-layer-table) lueteltuja tasojen numeroita |
+
+Molemmissa ympäristöissä syntyy ristiriita yhdestä nimestä. Kun koodissa on sekä `using CVR;` että `using UnityEngine;`, nimi `Avatar` voi tarkoittaa tyyppiä `CVR.Avatar` tai `UnityEngine.Avatar`. Kirjoita siis `CVR.Avatar`, muuten käännös epäonnistuu virheeseen CS0104.
+
+Koonti määrittelee sisältötyypin perusteella myös yhden symboleista `CVR_SCRIPTING_CONTEXT_WORLD`, `CVR_SCRIPTING_CONTEXT_PROP` tai `CVR_SCRIPTING_CONTEXT_AVATAR`. Ehdolla `#if CVR_SCRIPTING_CONTEXT_WORLD` voi jättää vain maailmoille tarkoitetun koodin pois propin buildista. Unity ei määrittele näistä mitään, ja ajon aikana saman tiedon saa metodilla `WasmUtils.GetObjectContext()`.
+
+Symboli `CVR_SCRIPTING_ENVIRONMENT` on määritelty jokaisessa buildissa, mutta Unityssa sitä ei määritellä. Ehto `#if CVR_SCRIPTING_ENVIRONMENT` piilottaa vain buildissa käytettävät nimet Unitylta ja `#if !CVR_SCRIPTING_ENVIRONMENT` jättää vain Unityssa käytettävän koodin pois buildista (katso [Esikääntäjän määrittelyt](../authoring.md#compile-defines)).
+
+## Tyyppisivujen lukeminen
+
+Jokaisella sidotulla tyypillä on oma sivu [tyyppiviitteessä](/wasm/api/types/). Kullakin jäsenellä on kolme saatavuusmerkintää, yksi maailmaskripteille, yksi propien skripteille ja yksi avatarien skripteille.
+
+| Merkintä | Merkitys |
 | --- | --- |
-| [Rajapinnan sidonnat](bindings-surface.mdx) | Kaikki sidotut Unityn tyypit nimiavaruuksittain sekä niiden saatavuus maailmoissa ja esineissä |
-| [CVR:n isäntäfunktiot](cvr-bindings.md) | Kaikki `CVR`-moduulin tuonnit rajapinnoittain sekä niiden käyttöoikeustarkistukset |
-| [LocalPlayer.CharacterController](character-controller.md) | Paikallisen pelaajan liikkuminen, painovoima, hyppääminen ja teleporttaus |
-| [UnityEngine-rajapinta](unity-surface.md) | Käytännön opas skripteissä tarvittaviin Unityn tyyppeihin |
-| [Puuttuvat rajapinnat](not-exposed.md) | Mitä hiekkalaatikko jättää pois ja mitä voit käyttää tilalla |
-| [Käytettävissä olevat attribuutit](available-attributes.md) | Attribuutit, jotka WASM-työkaluketju tunnistaa |
-| [BufferReader ja BufferWriter](buffer-reader-writer.md) | Aputoiminnot verkkoviestien ja tiedostodatan pakkaamiseen binäärimuotoon |
-| [CVR:n syötteet](cvr-input.md) | Paikallisen pelaajan syötteiden lukeminen ja korvaaminen `CVR.CVRInput`-rajapinnalla |
-| [CVR:n kamerat](cvr-camera.md) | `CVR.CVRCamera`-tyngät ja niiden tila tässä koontiversiossa |
-| [Maailman asetukset](world-settings.md) | Esineiden ja pelaajien paikallinen näkyvyys `CVR.WorldSettings`-rajapinnassa |
+| Works | Kutsu toimii. Access-sarake kertoo, mitkä objektit kelpaavat kohteiksi |
+| Limited | Vain osa ylikuormituksista toimii tai ainoastaan lukeminen tai kirjoittaminen onnistuu |
+| Does nothing | Jäsen toimii vain maailmoissa. Propissa tai avatarissa kutsu kääntyy, mutta ei tee mitään ja palauttaa oletusarvon |
+| Throws | Kutsu aiheuttaa poikkeuksen. Avatareissa tämä koskee kaikkia jäseniä, joille tehdään käyttöoikeustarkistus |
 
-## Kutsun kulku peliin [#how-a-call-reaches-the-game]
+| Access | Merkitys |
+| --- | --- |
+| none | Tarkistusta ei tehdä, joten kutsu toimii myös avatarien skripteissä |
+| any target | Mikä tahansa objekti kelpaa. Kutsu ei heitä poikkeusta maailmoissa eikä propeissa, mutta avatareissa poikkeus tulee aina |
+| own or other content | Skriptin oma sisältö ja muu skenessä oleva sisältö kelpaavat. Prefab-resurssi aiheuttaa poikkeuksen |
+| own content only | Kutsu heittää poikkeuksen, ellei objekti kuulu skriptin omaan sisältöön |
+| spawner's copy only | Propissa kutsu on sallittu vain sen pelaajan peliasiakkaassa suoritettavalle kopiolle, joka toi propin maailmaan. Maailmaskriptit läpäisevät tarkistuksen aina |
 
-```mermaid
-flowchart LR
-  script["Your C# call"] --> imp["WASM import"] --> host["Linker delegate<br/>and access check"] --> call["Unity or CVR"]
+Saman ominaisuuden lukemiseen ja kirjoittamiseen pätevät usein eri ehdot. Ominaisuuden `Transform.position` voi lukea muusta sisällöstä, mutta kirjoittaminen edellyttää skriptin omaa sisältöä. Sivulta [Rajapinnan sidonnat](bindings-surface.mdx) voi hakea kaikkien jäsenten vastaavat tiedot sekä tarkistaa, säilyttääkö peli kunkin komponenttityypin avatareissa, propeissa ja maailmoissa.
+
+## Skriptin oma sisältö
+
+Useimmat objektiin kohdistuvat kutsut tarkistavat ensin, mihin sisältöön objekti kuuluu.
+
+| Skriptin sijainti | Skriptin oma sisältö |
+| --- | --- |
+| Maailma | Kaikki maailman oman skenen objektit, myös skriptin sinne luomat objektit |
+| Prop | Propin juuriobjekti ja kaikki sen alla olevat objektit |
+| Avatar | Nykyisessä pelin buildissa ei mitään käytettävissä olevaa sisältöä, katso jäljempänä |
+
+Muu sisältö kattaa kaiken muun, kuten pelaajat ja heidän avatarinsa, muut propit, portaalit ja pelin omat objektit. Muun sisällön lukeminen yleensä onnistuu, mutta sen muuttaminen aiheuttaa poikkeuksen. Jos prefab-resurssi ei sijaitse missään skenessä, kaikki siihen kohdistuvat kutsut estetään, myös lukeminen ja `Instantiate`. Kun maailmaan tarvitaan kopioita objektista, pidä skenessä käytöstä poistettu malliobjekti ja luo kopiot siitä. Staattisilla jäsenillä, kuten `Physics.Raycast` ja `Time.time`, ei ole kohdeobjektia, joten niihin vaikuttaa vain skriptin sisältötyyppi.
+
+Propin skriptit suoritetaan kaikissa peliasiakkaissa, joihin prop on ladattu ja joissa Scripts-sisältösuodatin sallii niiden suorituksen (oletuksena propin maailmaan tuoneen pelaajan ja hänen ystäviensä peliasiakkaissa). Propin maailmaan tuoneen pelaajan tietokoneessa suoritettava kopio on omistaja. Muut kopiot eivät ole omistajia, ja osa kutsuista, kuten `Prop.Destroy()`, on varattu omistajan kopiolle. `WasmUtils.GetOwnerContext()` kertoo kopion omistajakontekstin. Myös maailmaskriptit suoritetaan kaikissa peliasiakkaissa, ja ne läpäisevät kaikki omistajuustarkistukset.
+
+Avatarien skriptit ladataan ja suoritetaan, mutta nykyisessä pelin buildissa niillä ei ole omistajaa, joten jokainen käyttöoikeustarkistuksen sisältävä kutsu aiheuttaa poikkeuksen. Tämä koskee kaikkia Unityn jäseniä paitsi jäseniä `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.ToString` ja `Object.GetHashCode` sekä kaikkia tilaa muuttavia CVR-kutsuja. Tavallinen C#-koodi, useimmat CVR:n lukumetodit (paitsi `Player.GetUserId()` ja `GetUsername()`), `Networking`, `CVRInput` ja `== null` -tarkistukset toimivat edelleen. Kunkin jäsenen saatavuus on merkitty tyyppisivuille.
+
+Tarkista ennen objektin muuttamista sen käyttöalue kutsumalla metodia `WasmUtils.GetScopeContext(obj)`. Se palauttaa skriptin omalle sisällölle arvon `Self`, muulle sisällölle arvon `ExternalContent` ja prefab-resurssille arvon `None`. Tämä maailman tai propin skripti kiertää sille määritettyä objektia vain, jos objekti kuuluu samaan maailmaan tai propiin.
+
+```csharp
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeRotator : WasmBehaviour
+{
+    public Transform target;   // any object, set in the inspector
+
+    void Update()
+    {
+        if (target == null) return;   // never set, or destroyed since
+
+        // Only change objects that belong to this world or prop.
+        if (WasmUtils.GetScopeContext(target) != CVRScriptScopeContext.Self) return;
+
+        try
+        {
+            target.Rotate(0f, 45f * Time.deltaTime, 0f);
+        }
+        catch (Exception e)
+        {
+            Exception cause = e.GetBaseException();   // debug builds wrap the error, see below
+            Debug.LogWarning("SafeRotator stopped: " + cause.Message);
+            target = null;
+        }
+    }
+}
 ```
 
-Kun skripti käännetään, CCK:n WASM-moduulin sovitteet muuntavat Unityn ja CVR:n jäsenten kutsut WASM-tuonneiksi. Esimerkiksi moduulissa `UnityEngine` yksi tuonneista on nimeltään `Transform_set_position_1`. Pelissä tuonnin käsittelee maailman tai propin linkittäjän isäntädelegaatti, joka tarkistaa omistajan, käyttöalueen ja kohteen käyttöalueen metodilla `WasmAccessManager.CheckAccess` ennen varsinaista Unity- tai CVR-kutsua.
+Unityn Play Mode ei testaa näitä ehtoja. Editorissa CCK käsittelee kaikkia objekteja skriptin omana sisältönä ja jokaista skriptiä omistajana, joten pelissä poikkeuksen aiheuttava kutsu toimii siellä normaalisti. Testaa maailmaskriptit pelissä Build & Test -toiminnolla. Nykyisessä pelin buildissa Build & Test ei tuo propeja maailmaan, joten lähetä prop, tuo se maailmaan ja tarkista sen toiminta myös toisella peliasiakkaalla, joka ei tuonut propia maailmaan. Toinen peliasiakas suorittaa propin skriptin vain, jos sen pelaaja on propin maailmaan tuoneen pelaajan ystävä tai jos pelaaja on asettanut propien Scripts-suodattimen arvoksi Show.
 
-CCK lataa koonnin aikana oman WASM-moduulinsa, joka sisältää vierasmoduulin sovitteet. Isäntää varten kullekin tyypille luodaan `WasmScripting.Bindings.<Namespace>.<Type>Links`-luokka, esimerkiksi `WasmScripting.Bindings.UnityEngine.TransformLinks`. Nämä luokat ovat kokoonpanossa `Assembly-CSharp.dll`, josta sekä CCK:lla että pelillä on oma kopionsa. Joitakin Unityn sidontoja on kirjoitettu käsin nimiavaruuteen `WasmScripting.Bindings.Manual`. CVR:n rajapinnat on toteutettu sidontaluokissa, kuten `WasmScripting.PlayerBindings`.
+## Toimimattomat kutsut eri sisältötyypeissä
 
-## Tuontien nimeäminen [#import-naming]
+Seurauksia on neljä erilaista, joista vain ensimmäinen näkyy koonnin aikana.
 
-Tuonnin WASM-moduulin nimi määräytyy sidotun tyypin C#-nimiavaruuden mukaan. Käytössä ovat `UnityEngine`, `UnityEngine.AI`, `UnityEngine.Animations`, `UnityEngine.EventSystems`, `UnityEngine.Playables`, `UnityEngine.Rendering`, `UnityEngine.UI`, `Unity.AI.Navigation` ja `TMPro` sekä CVR:n rajapinnoille `CVR`. Tuontien nimet noudattavat taulukon kaavaa.
-
-| Kaava | Esimerkki | Merkitys |
+| Tapahtuma | Tilanne | Havaittava seuraus |
 | --- | --- | --- |
-| `<Type>_fn_<Method>_<n>` | `Player_fn_GetUserId_1` | Metodi. `<n>` numeroi ylikuormitukset. |
-| `<Type>_get_<Property>_<n>` | `World_get_Name_1` | Ominaisuuden lukumetodi |
-| `<Type>_set_<Property>_<n>` | `Transform_set_position_1` | Ominaisuuden kirjoitusmetodi |
-| `<Type>_ctor_<n>` | `GameObject_ctor_1` | Konstruktori |
+| Koonti epäonnistuu | Jäsentä ei ole buildin rajapinnassa | CCK:n koontitulosteessa näkyy C#-virhe, yleensä CS0103, CS0117, CS0246 tai CS1061, vaikka Unity käänsi skriptin |
+| Kutsu ei tee mitään | Propin tai avatarin skripti kutsuu vain maailmoissa käytettävää jäsentä | Virhettä ei tule. Lukuarvot ovat 0, `bool` on epätosi ja tietuerakenteet on nollattu. Unityn jäsenet palauttavat merkkijonojen ja taulukoiden tilalla arvon `null`, kun taas CVR:n jäsenet, kuten `FileStorage`, palauttavat tyhjiä merkkijonoja ja taulukoita. Objektin palauttava kutsu palauttaa arvon `null` tai objektin, jonka arvo ei ole `null` mutta joka ei vastaa todellista objektia. Sen käyttäminen aiheuttaa virheen `Handle resolves to ..., expected ...` tai kohdistuu skriptin oman sisällön toiseen objektiin |
+| Kutsu heittää poikkeuksen | Käyttöoikeustarkistus epäonnistuu, jokin raja tulee vastaan tai jäsentä ei ole toteutettu | Poikkeus sisältää pelin virheilmoituksen, katso jäljempänä |
+| Skriptin suoritus keskeytetään | Yksittäinen kutsu ylittää aikabudjettinsa | Katso [Rajat](../limits.md) |
 
-Sisäkkäisten tyyppien nimien väliin tulee alaviiva, kuten nimessä `ParticleSystem_MainModule`. Sovitteet muodostavat tuontien nimet automaattisesti, joten nimet tulevat vastaan vain koontilokeissa, WASM-suoritusvirheiden ilmoituksissa tai [sidontatiedoissa](bindings-surface.mdx).
+Jos yhteistä koodia saatetaan käyttää propissa, tarkista sisältötyyppi metodilla `WasmUtils.GetObjectContext()` ennen vain maailmoissa käytettävän jäsenen kutsumista. Toimimattomasta kutsusta ei saa jälkikäteen ilmoitusta.
 
-## Maailman ja propin linkittäjät [#world-linker-versus-prop-linker]
+### Siepattavat virheet
 
-Pelin käynnistyessä `WasmManager` luo kaksi `Linker`-objektia, jotka käyttävät samaa `Engine`-objektia. `BindingManager.BindWorld` rekisteröi sidonnat maailman linkittäjään ja `BindingManager.BindProp` propin linkittäjään. Sisällön latautuessa `WasmScriptingBridge` luo maailman moduulin instanssin linkittäjällä `WasmManager.WorldLinker` sekä propien ja avatarien moduulien instanssit linkittäjällä `WasmManager.PropLinker`.
+Taulukossa ovat tavallisimmat virheilmoitukset.
 
-| Sidontaryhmä | Maailman skriptit | Esineiden skriptit | Avatarien skriptit |
-| --- | --- | --- | --- |
-| Luodut Unityn sidonnat (useimmat tyypit) | Kyllä | Kyllä, käyttöoikeustarkistuksen mukaan | Heittää poikkeuksen (katso huomautus) |
-| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, `RenderParams`-konstruktorit ja kaikki `Graphics`-kutsut paitsi 12 argumentin `DrawMeshInstanced`-ylikuormitus | Kyllä | Ei (tyngät) | Ei (tyngät) |
-| Yhteisten tyyppien vain maailmoissa käytettävät jäsenet (objektien konstruktorit, globaalit kirjoitusmetodit, suora renderöinti) | Kyllä | Ei (tyngät) | Ei (tyngät) |
-| `Object.Instantiate`, `GameObject.AddComponent` (kirjoitettu käsin) | Kyllä | Ei (tyngät) | Ei (tyngät) |
-| Unity 2022:n yhteensopivuustuonnit (`Rigidbody.velocity`, `drag`, `PhysicMaterial`, `Object.GetInstanceID` ja muut, katso [Yhteensopivuustuonnit](unity-surface.md#compatibility-imports)) | Kyllä | Kyllä, käyttöoikeustarkistuksen mukaan | Heittää poikkeuksen |
-| `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (kirjoitettu käsin, ei käyttöoikeustarkistusta) | Kyllä | Kyllä | Kyllä |
-| `Object.Destroy`, `GameObject.GetComponent*` (kirjoitettu käsin) | Kyllä | Kyllä, käyttöoikeustarkistuksen mukaan | Heittää poikkeuksen |
-| `CVR`: Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils | Kyllä | Kyllä | Kyllä (katso huomautus) |
-| `CVR`: World, WorldSettings, WorldPermissions, FileStorage | Kyllä (jokainen `World`-jäsen heittää poikkeuksen `NotImplementedException`) | Ei (tyngät) | Ei (tyngät) |
-
-Vaikka Unityn tyyppi olisi käytettävissä useassa sisältötyypissä, sen objekteja luovia tai globaalia tilaa muuttavia jäseniä voi kutsua vain maailmaskripteistä. Esimerkkejä ovat `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()` (kaikki ylikuormitukset yhtä lukuun ottamatta), `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, kaikki `RenderSettings`-tyypin kirjoitusmetodit, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, `QualitySettings`-tyypin varjoasetusten kirjoitusmetodit, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` ja komentopuskurin metodit. Luettelo jäsenistä Unityn tyypeittäin on sivulla [Rajapinnan sidonnat](bindings-surface.mdx).
-
-Propin tai avatarin moduuli latautuu, vaikka sen tuonneissa olisi vain maailmoissa käytettävä funktio. Ennen instanssin luontia `WasmVM.FillNonLinkedWithEmptyStubs` määrittelee paluuarvot nollaavan tyngän jokaiselle tuonnille, jolle ei löydy sidontaa. Kutsu palauttaa arvon `0`, arvon `false`, nollatun tietuerakenteen tai tyhjän merkkijonon tekemättä muuta tai heittämättä poikkeusta. Jos kutsun pitäisi palauttaa objekti, tynkä palauttaa kahvan `0`. Moduuli muodostaa kahvasta objektin, sillä vain `-1` merkitsee tyhjää kahvaa. Null-arvon tarkistus hyväksyy näin tuloksen, vaikka moduuli ei saanut pyydettyä objektia.
-
-Tässä buildissa `CVRScriptContext` tunnistaa vain propin `CVRSpawnable`-juuriobjektin ja maailman `CVRWorld`-juuriobjektin, joten avatarin juuriobjektin objekti- ja omistajakontekstiksi tulee `None`. `CheckAccess` edellyttää, että omistajamaskissa ja skriptin omistajakontekstissa on vähintään yksi yhteinen bitti. Arvolla `None` ei ole yhteisiä bittejä minkään maskin kanssa, joten jokainen käyttöoikeustarkistuksen tekevä sidonta heittää avatarin skriptissä poikkeuksen `WasmAccessDeniedException`, vaikka tarkistus hyväksyisi minkä tahansa kohdeobjektin. Tämä koskee kaikkia CVR:n tilaa muuttavia metodeja ja kaikkia Unityn jäseniä viittä poikkeusta lukuun ottamatta. Nämä viisi ovat `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.GetHashCode` ja `Object.ToString`.
-
-Jäsenet, jotka eivät tee käyttöoikeustarkistusta, toimivat avatareissa edelleen. Niihin kuuluvat tyyppien `Player`, `Avatar`, `AvatarPoint`, `Prop` ja `Portal` lukumetodit, `LocalPlayer.CharacterController`-tyypin lukumetodit, `Networking.SendMessage` ja muut `Networking`-kutsut sekä `WasmUtils.GetOwnerContext`. Avatareissa toimii noin 137 sidottua jäsentä, ja [tyyppiviite](types/) merkitsee ne kaikki. Kokonaan moduulin sisällä suoritettava koodi toimii kaikissa sisältötyypeissä, koska se ei tee isäntäkutsuja. Tähän kuuluvat esimerkiksi tyyppien `Vector3`, `Quaternion` ja `Mathf` laskutoimitukset.
-
-## Käyttöoikeustarkistukset [#access-checks]
-
-`CheckAccess` saa argumenteikseen vaaditun omistajamaskin, vaaditun käyttöaluemaskin ja kohdeobjektin käyttöalueen. Objektikontekstia ei tarvitse tarkistaa erikseen, sillä sisältötyyppi määrää jo käytettävän linkittäjän.
-
-| Tarkistuksen osa | Arvot | Mistä arvo tulee |
-| --- | --- | --- |
-| Omistaja | `Self`, `Other`, `Any` | Esineissä `Self` esineen maailmaan tuoneen pelaajan peliasiakkaalla ja `Other` muilla. Maailmoissa `Any`. Avatareissa `None`. |
-| Käyttöalue | `Self`, `ExternalContent`, `GameInternal`, `Any` | Kahvakohtainen. Omassa sisällössä `Self`, muualla `ExternalContent` ja prefab-resursseilla `None`. |
-
-Unityn lukumetodit vaativat yleensä käyttöalueen `Self | ExternalContent` ja kirjoitusmetodit käyttöalueen `Self`, joten skripti voi lukea tietoja muusta sisällöstä mutta muuttaa vain omaa sisältöään. Staattisilla jäsenillä ja arvotyyppien jäsenillä ei yleensä ole kohdeobjektia. Tällöin riittää omistajakontekstin tarkistus, jonka kaikki maailmojen ja propien skriptit läpäisevät mutta joka heittää avatareissa edelleen poikkeuksen. Tyyppisivuilla nämä jäsenet on merkitty sallituiksi mille tahansa kohteelle. Lisätietoja on sivulla [Käyttöoikeudet](../permissions.md).
-
-## Taulukoiden lukeminen [#reading-the-tables]
-
-| Sarake | Merkitys |
+| Ilmoitus | Syy |
 | --- | --- |
-| Tuonti | Nimi `CVR`-moduulissa ilman moduulin etuliitettä. |
-| Omistaja / Käyttöalue | Metodille `CheckAccess` annettavat maskit. Arvo `none` tarkoittaa, ettei sidonta kutsu metodia `CheckAccess` lainkaan. |
+| `... requires Self scope, the target object is ExternalContent.` | Skripti yritti muuttaa muuhun sisältöön kuuluvaa kohdetta |
+| `... requires Self or ExternalContent scope, the target object is None.` | Objekti on prefab-resurssi |
+| `... requires Any owner context, this script runs as None.` | Avatarin skripti kutsui jäsentä, jolle tehdään käyttöoikeustarkistus |
+| `... requires Self owner context, this script runs as Other.` | Muu kuin propin maailmaan tuoneen pelaajan kopio kutsui vain omistajalle sallittua jäsentä |
+| `The method or operation is not implemented.` | Jäsen on olemassa, mutta sitä ei ole vielä toteutettu (`World`, `Player.SetOriginPosition`) |
+| `Texture dimensions are out of range ...`, `Physics.gravity magnitude is capped at 1000.` ja muut vastaavat | Turvallisuusraja, katso [Rajat ja turvallisuussäännöt](unity-surface.md#limits-and-safety-rules) |
+| `File Storage API is currently not permitted. ...` | Pelaaja ei ole antanut tiedostotallennuksen käyttöoikeutta |
 
-Allekirjoituksissa käytetään WASM-tyyppejä. `i32` on 32-bittinen tyyppi, jolla ilmaistaan myös osoittimet vierasmoduulin muistiin ja pituudet. Objektikahvoihin käytetään 64-bittistä tyyppiä `i64`, ja `f32` ja `f64` ovat liukulukutyyppejä.
+Käyttöoikeusvirheilmoituksen ensimmäinen sana ilmoittaa jäsenen nimen pelin käyttämässä muodossa, esimerkiksi `Transform_set_position_1` ominaisuuden `Transform.position` kirjoitusmetodille.
 
-## Kahvat ja muisti [#handles-and-memory]
+Koontitapa määrää, mitä `catch` vastaanottaa. Tavallisessa buildissa (Build & Test tai lähetys) jokainen pelin ilmoittama virhe välittyy tyypin `WasmScripting.WasmRemoteException` poikkeuksena, joka sisältää edellä kuvatun ilmoituksen. Tyyppi on olemassa vain buildissa, joten Unity ei pysty kääntämään sitä käyttävää `catch`-lohkoa. Virheenkorjausbuildissa (Unityn Play Mode tai virheenkorjaus käytössä kohteessa `CCKWasmProjectDescriptor`) CCK käärii jokaisen `try`-lohkon sisällä heitetyn poikkeuksen toiseen poikkeukseen ennen `catch`-lohkon käsittelyä, myös skriptin oman koodin virheet. Tällöin `e.Message` ei sisällä varsinaista virheilmoitusta (kääreellä ei ole omaa ilmoitusta, ja ilman reflektiota teksti on esimerkiksi `Exception_WasThrown, ...`). Varsinainen poikkeus on `e.InnerException`. Sieppaa siis aina yleinen `Exception` ja lue `e.GetBaseException().Message` kuten edellä olevassa esimerkissä. Tiettyyn tyyppiin rajattu `catch`, kuten `catch (IndexOutOfRangeException)`, tunnistaa poikkeuksen tavallisessa buildissa, mutta ei koskaan virheenkorjausbuildissa.
 
-Isäntä välittää objektinsa vierasmoduulille 64-bittisinä kahvoina. Kahvan 32 alinta bittiä ilmaisevat paikan indeksin ja 32 ylintä sen version. `WasmAccessManager` ylläpitää taulukkoa, jonka avulla kahva yhdistetään sitä vastaavaan objektiin.
+Peli kirjoittaa lokiinsa myös esimerkiksi rivin `Transform_set_position_1 threw WasmAccessDeniedException, dispatching to the wasm module to handle.` sekä koko poikkeuksen riippumatta siitä, sieppaako skripti sen. Myös sieppaamaton poikkeus kirjataan lokiin (tapahtumasta `OnWorldPermissionsChanged` se näkyy poikkeuksena `TrapException`, katso [Maailman käyttöoikeudet](../world-permissions.md#when-your-script-learns-the-answer)). Tapahtumassa, joka välitetään kaikille sisällön skripteille kerralla, kuten `Update`, sieppaamaton poikkeus päättää tapahtuman myös muiden skriptien osalta. Samassa maailmassa tai propissa vielä `Update`-kutsua odottavat käyttäytymiskomponentit jäävät sillä ruudulla ilman kutsua.
 
-Kahva ei ole osoitin. Älä käytä sitä laskutoimituksissa äläkä tallenna sitä pysyvästi. Kun kahvalle varattu paikka vapautetaan, paikan versio vaihtuu. Sen jälkeen vanhan kahvan käyttö aiheuttaa poikkeuksen `WasmInvalidHandleException` ("Handle ... is stale"). Arvo `-1` merkitsee tyhjää kahvaa.
+### Objektiviitteet
 
-Jos tulos on vaihtuvapituinen, esimerkiksi merkkijono tai taulukko, isäntä kutsuu vierasmoduulin vientifunktiota `scripting_alloc(size)`, kirjoittaa tuloksen saamaansa puskuriin ja palauttaa osoittimen sekä pituuden. Funktio `scripting_raise_exception` laukaisee isännän poikkeukset vierasmoduulissa, joten ne voi käsitellä C#-koodissa `try`/`catch`-rakenteella.
+Rajapinnan palauttamat objektit ovat viitteitä pelin objekteihin. Peli säilyttää viitteitä skriptikohtaisessa taulukossa kyseisessä peliasiakkaassa. Tarkista viitteet ehdolla `== null`, joka tarkistaa peliltä, onko objekti vielä olemassa. Ilmaukset `is null`, `?.` ja `??` tarkastelevat pelkkää C#-muuttujaa. Tuhottu objekti vertautuu samaksi kuin `null`, ja siihen kohdistuvat kutsut aiheuttavat poikkeuksen.
 
-## Lähdekoodi [#source]
+Viite on merkityksellinen vain kyseiselle skriptille sen omassa peliasiakkaassa. Älä tallenna viitettä tiedostotallennustilaan tai lähetä sitä verkkoviestissä. Lähetä sen sijaan pysyvämpi tunniste, kuten `Player.GetNetworkId()` tai oman sisällön objektitaulukon indeksi. Palautettavat taulukot, esimerkiksi `Player.GetAllPlayers()` tai `GetComponents<T>()`, ovat kutsuhetkellä muodostettuja kopioita. Kutsu metodia uudelleen, kun tarvitaan ajantasaisia tietoja, ja säilytä haetut tiedot kentissä, jotta niitä ei tarvitse hakea joka ruudulla (katso [Suorituskyky](../performance.md)).
 
-| Tyyppi | Olennaiset jäsenet |
+Kaikki skriptin koodi suoritetaan pelin pääsäikeessä koodin käynnistäneen tapahtumakutsun aikana. Reflektio on poissa käytöstä, ellei sitä oteta käyttöön kohteessa `CCKWasmProjectDescriptor`. Reflektion käyttöönotto kasvattaa moduulia huomattavasti.
+
+## Ohjeet käyttötarkoituksittain
+
+| Käyttötarkoitus | Sivu |
 | --- | --- |
-| `WasmScripting.BindingManager` | `BindWorld`, `BindProp`, `BindManualShared`. |
-| `WasmManager` | `WorldLinker`, `PropLinker`. |
-| `WasmScriptingBridge` | Sisältötyypin käyttämän linkittäjän valinta. |
-| `CVRScriptContext` | Objekti- ja omistajakontekstin määritys. |
-| `WasmAccessManager` | Kahvat, käyttöalueen määritys ja `CheckAccess`. |
-| `RegisterBindings` | `RegisterWorld` ja `RegisterProp`. |
-| `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Unity 2022:n yhteensopivuustuonnit, jotka rekisteröidään kumpaankin linkittäjään. |
-
-## Aiheesta lisää [#related]
-
-Skriptausympäristöä kuvaa [Arkkitehtuuri](../architecture.md), kutsujen ehtoja [Käyttöoikeudet](../permissions.md) ja skriptien rajoituksia [Rajat](../limits.md).
+| Pelaajien, propien, avatarien ja portaalien etsiminen | [CVR-rajapinta](cvr-bindings.md) |
+| Paikallisen pelaajan liikuttaminen, nopeuden, hyppäämisen tai painovoiman muuttaminen | [LocalPlayer.CharacterController](character-controller.md) |
+| Pelaajan syötteiden lukeminen tai korvaaminen | [CVR:n syötteet](cvr-input.md) |
+| Propien tai muiden pelaajien piilottaminen | [Maailman asetukset](world-settings.md) |
+| Pelaajan kameran tai oman sisällön kameroiden käyttäminen | [CVR:n kamerat](cvr-camera.md) |
+| Tietojen lähettäminen muille pelaajille | [Verkkoliikenne](../networking.md) ja [BufferReader ja BufferWriter](buffer-reader-writer.md) |
+| Tietojen tallentaminen käyntikertojen välillä | [Tiedostotallennus](../file-storage.md) ja [Maailman käyttöoikeudet](../world-permissions.md) |
+| Kenttien arvojen asettaminen Inspector-ikkunassa, metodien kutsuminen painikkeista | [Käytettävissä olevat attribuutit](available-attributes.md) ja [Serialisointi](../serialization.md) |
+| Reagointi pelaajien saapumiseen, laukaisimiin ja syötteisiin | [Tapahtumat](../events.md) |
+| Unityn tyyppien käyttäminen ja niiden rajoitusten selvittäminen | [UnityEngine-rajapinta](unity-surface.md) |
+| Puuttuvan toiminnon syyn selvittäminen | [Puuttuvat rajapinnat](not-exposed.md) |
+| Yksittäisen jäsenen tarkistaminen | [Tyyppiviite](/wasm/api/types/) tai [Rajapinnan sidonnat](bindings-surface.mdx) |

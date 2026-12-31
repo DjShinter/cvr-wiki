@@ -1,50 +1,86 @@
 ---
-title: "برمجة العناصر القابلة للاستدعاء"
-description: "حدود استدعاءات WASM في العناصر القابلة للاستدعاء في ChilloutVR، مع أمثلة على التصويب من منظور اللاعب وقراءة النقرات وفحص الإصابة بشعاع وقصر التنفيذ على المالك ومزامنة الحالة."
+title: "دليل برمجة العناصر القابلة للاستدعاء"
+description: "إمكانات نصوص WASM في عناصر CVR القابلة للاستدعاء وحدودها، وملكية العنصر وسلوك نسخه الأخرى، وما يحدث عند مغادرة اللاعب الذي استدعاه، وطرق التصويب وقراءة النقرات وفحص الإصابة بشعاع والمزامنة."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "ed310eb22145"
+sourceHash: "d621a0ccf0ca"
 ---
 
-تتيح أداة ربط العناصر القابلة للاستدعاء لنصوصها البرمجية إجراء الاستعلامات الفيزيائية واستخدام `Camera.main` و`Player.GetViewPoint()` و`CVR.CVRInput` و`Networking`. وقد تلتبس قراءة المدخلات، إذ تعيد عمليات القراءة عبر `UnityEngine.Input` القيمة `0` أو `false` من دون الإبلاغ عن خطأ، ولا ترسل اللعبة أحداث `OnMouse*` إلى النصوص البرمجية أصلًا. لذلك يعتمد التصويب على `Camera.main`، مع الرجوع إلى `GetViewPoint()` عند غياب الكاميرا. وتُقرأ النقرات عبر `CVRInput.InteractRight` لزر الفأرة الأيسر في وضع سطح المكتب، وعبر `CVRInput.GripRight` للزر الأيمن، على أن تقتصر معالجة المدخلات على الحالة التي يتحقّق فيها الشرط `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
+يعمل نص العنصر القابل للاستدعاء على كل عميل حمّل العنصر ويسمح بتشغيل نصوصه البرمجية (افتراضيًا اللاعب الذي استدعاه وأصدقاؤه)، ولا يقتصر على اللاعب الذي استدعاه. ويمكنه إجراء الاستعلامات الفيزيائية واستخدام `Camera.main` ونقطة رؤية اللاعب و`CVRInput` و`Networking`، وتعديل الكائنات داخل العنصر نفسه. وأكثر ما يلتبس على منشئي العناصر هو قراءة المدخلات، إذ تعيد عمليات القراءة باستخدام `UnityEngine.Input` القيمة `0` أو `false` دون خطأ، ولا ترسل اللعبة أحداث `OnMouse*` إلى النصوص البرمجية مطلقًا. والطريقة التي تعمل هي التصويب باستخدام `Camera.main` والرجوع إلى `GetViewPoint()` عند غيابها، وقراءة النقرات عبر `CVRInput.InteractRight` (زر الفأرة الأيسر في وضع سطح المكتب) و`CVRInput.GripRight` (زر الفأرة الأيمن)، وقصر معالجة المدخلات على النسخة لدى اللاعب الذي استدعى العنصر.
 
-جرى التحقّق من جميع التفاصيل الواردة هنا على نسخة اللعبة الحالية (فرع public-scripting بتاريخ 2026-12-08، معرّف النسخة 27217775، الإصدار المستقر 2026.4.0 الذي يدعم البرمجة النصية)، وباستخدام CCK 4.0.3-Preview.2-WASM (وحدة WASM بالإصدار 0.0.86). وتستخدم نصوص الأفاتارات أداة الربط نفسها، فتسري عليها أيضًا القيود الواردة في عمود الاستدعاءات المخصّصة للعوالم. ومع ذلك، لا يكاد يعمل على الأفاتار شيء ممّا يرد في عمود «يعمل في العنصر»، فالنسخة الحالية من اللعبة لا تمنح نصوص الأفاتارات سياق مالك، ولذلك يطرح كل استدعاء يخضع للتحقّق من صلاحية الوصول استثناءً. ويشمل ذلك جميع أعضاء Unity باستثناء `Debug.Log*` و`Object.ToString` و`Object.GetHashCode`. ومن واجهات ChilloutVR وWASM، يقتصر ما يعمل على الأفاتار على دوال القراءة في ChilloutVR التي لا تخضع للتحقّق من صلاحية الوصول، وعلى `Networking` و`WasmUtils.GetOwnerContext`. وترد تفاصيل هذا القيد في الملاحظة عن سياق مالك الأفاتار في صفحة [الأذونات والتحكّم في الوصول](/wasm/permissions/).
+جرى التحقّق من كل ما يرد في هذه الصفحة على نسخة اللعبة الحالية (public-scripting بتاريخ 2026-12-31، معرّف النسخة 27800895) وCCK 4.0.3-Preview.2-WASM (وحدة WASM بالإصدار 0.0.86). تتاح لنصوص الأفاتارات مجموعة الاستدعاءات نفسها المتاحة للعناصر القابلة للاستدعاء، لكن نسخة اللعبة الحالية لا تعيّن لها مالكًا. لذلك تطرح استدعاءات Unity في الأفاتار جميعها تقريبًا استثناءً (لا تعمل سوى `Debug.Log*` و`Object.ToString` و`Object.GetHashCode`)، ولا تعمل من بقية الاستدعاءات إلا دوال قراءة CVR و`Networking` و`WasmUtils.GetOwnerContext` (انظر [نطاق وصول النص البرمجي](/wasm/permissions/)).
 
-## سلوك الاستدعاءات التي تبدو بلا أثر [#what-does-nothing-means]
+## ملكية العنصر القابل للاستدعاء
 
-تسجّل `WasmScripting.BindingManager.BindProp` الواجهات المتاحة للعناصر القابلة للاستدعاء، وقبل تشغيل الوحدة يزوّد `WasmScripting.WasmVM` كل استيراد لا تعرّفه أداة ربط العناصر بتنفيذ صوري فارغ. تكون النتيجة التي يعيدها هذا التنفيذ مصفّرة بحسب نوعها، فتكون `0` أو `false` أو متّجهًا صفريًا أو سلسلة نصية فارغة، أو المرجع الخام `0` إذا كان الاستدعاء يعيد كائنًا. ولا تعامل البيئة الضيفة إلا المرجع `-1` على أنّه `null`، لذلك لا يظهر الكائن الذي يعيده التنفيذ الصوري على أنّه `null`، وتفشل أوّل محاولة لاستخدامه. ولأن التنفيذ الصوري نفسه لا يطرح استثناءً ولا يكتب شيئًا في السجلّ، يبدو استدعاء دالة مخصّصة للعوالم من عنصر قابل للاستدعاء كأنه مرّ بلا أثر.
+تبيّن `WasmUtils.GetOwnerContext()` لكل نسخة السياق الذي تعمل فيه.
 
-أمّا إذا كان العضو مربوطًا ورفض التحقّق من صلاحية الوصول استدعاءه، فيُطرح الاستثناء `WasmAccessDeniedException` داخل النص البرمجي ويسجّل المضيف الخطأ في `Player.log`. وترد تفاصيل هذه الحالة في صفحة [الأخطاء وتنقيحها](/wasm/errors-and-debugging/).
+| النسخة | `GetOwnerContext()` | ما يمكنها فعله |
+| --- | --- | --- |
+| عميل اللاعب الذي استدعى العنصر | `CVRScriptOwnerContext.Self` | كل ما يرد أدناه، بالإضافة إلى الاستدعاءات المخصّصة للمالك مثل `Prop.Destroy()`. |
+| كل عميل آخر | `CVRScriptOwnerContext.Other` | عمليات القراءة والكتابة نفسها على نسخته الخاصة من العنصر. وتطرح الاستدعاءات المخصّصة للمالك استثناءً برسالة `requires Self owner context, this script runs as Other`. |
 
-## جدول دعم الواجهات في العناصر القابلة للاستدعاء [#capability-matrix-for-props]
+تنفّذ كل نسخة `Start` و`Update` وسائر الأحداث، ويمكن لكل نسخة تحريك الكائنات داخل نسختها من العنصر أو تبديل حالتها. وتظل هذه التغييرات محلية لدى العميل ما لم تنقلها آلية مزامنة العناصر في اللعبة أو يرسلها النص البرمجي باستخدام `Networking`. لذلك تقتصر قراءة المدخلات وتعديل الحالة المشتركة وإرسال الرسائل التي تعتمدها النسخ الأخرى على نسخة اللاعب الذي استدعى العنصر، وتتبع النسخ الأخرى ما يرسله. وتعيد `Prop.GetCurrentProp().GetSpawner()` اللاعب الذي استدعى العنصر على هيئة `Player`، وتقارن النسخ الأخرى مرسِل الرسالة بهذه القيمة.
 
-تشمل عمليات القراءة في الجدول دوال قراءة الخصائص والدوال التي لا تعدّل الكائن، وهي تقبل أيّ كائن في المشهد باستثناء أصول Prefab، أي الكائنات ذات النطاق `Self` أو `ExternalContent`. أمّا عمليات الكتابة فتشمل دوال الضبط والتعديل، ولا تقبل إلا الكائنات التابعة للعنصر الذي يشغّل النص البرمجي، أي ذات النطاق `Self`. وتبيّن الشارات في صفحات [مرجع الأنواع](/wasm/api/types/) حالة الدعم لكل عضو يحمل شارة خاصة به.
+يُحدَّد المالك عند تحميل النسخة ولا يتغيّر طوال تشغيلها، وهو أمر يؤثر في سلوك العنصر عند مغادرة اللاعب الذي استدعاه.
 
-| النوع | يعمل في العنصر | مخصّص للعوالم فقط (تنفيذ صوري في العنصر) | غير مربوط في أي سياق |
+## مغادرة اللاعب الذي استدعى العنصر
+
+تزيل اللعبة عناصر اللاعب عندما يطلب منها الخادم ذلك. وإذا بقي عنصر بعد مغادرة اللاعب الذي استدعاه، تستمر نسخه المتبقّية في العمل بصفة `Other`. فلا تصبح أي نسخة مالكة، وتتوقّف الشيفرة المشروطة بالملكية لدى جميع العملاء، وتعيد `GetSpawner()` لاعبًا يساوي `null` عند المقارنة. وتظل النسخ تتلقّى الحدث `OnPlayerLeft` مع اللاعب الذي استدعى العنصر، ويمكن عندها تجميد العنصر أو إخفاء أدوات التحكّم التي لم يعد لها أثر.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpawnerLeft : WasmBehaviour
+{
+    Player spawner;
+
+    void Start()
+    {
+        spawner = Prop.GetCurrentProp().GetSpawner();
+    }
+
+    public void OnPlayerLeft(Player player)
+    {
+        if (spawner != null && player == spawner)
+            Debug.Log("[MyProp] the spawner left, so no copy can change this prop any more");
+    }
+}
+```
+
+## الاستدعاءات التي تعمل في العنصر القابل للاستدعاء
+
+تشمل عمليات القراءة دوال القراءة والدوال التي لا تعدّل الكائن، وهي تعمل على أي كائن في المشهد باستثناء أصول Prefab. وتشمل عمليات الكتابة دوال الضبط والتعديل، وهي تعمل على الكائنات داخل العنصر نفسه فقط، وتطرح استثناءً عند استدعائها على أي كائن آخر. أما الاستدعاء المخصّص للعوالم فيُصرَّف ويُحمَّل في العنصر القابل للاستدعاء لكنه بلا أثر، إذ يعيد `0` أو `false` أو قيمة فارغة أو كائنًا لا يساوي `null` لكن تفشل أول محاولة لاستخدامه، دون استثناء أو سطر في السجلّ. وترد حالة دعم كل عضو يحمل شارة خاصة به في صفحات [مرجع الأنواع](/wasm/api/types/).
+
+| النوع | يعمل في العنصر | مخصّص للعوالم (بلا أثر في العنصر) | غير متاح |
 | --- | --- | --- | --- |
-| `UnityEngine.Physics` | جميع الاستعلامات، وهي `Raycast` و`RaycastAll` و`RaycastNonAlloc` و`SphereCast*` و`BoxCast*` و`CapsuleCast*` و`Linecast` و`CheckSphere` و`CheckBox` و`CheckCapsule` و`OverlapSphere` و`OverlapBox` و`OverlapCapsule` و`ClosestPoint` و`ComputePenetration` و`GetIgnoreCollision` و`GetIgnoreLayerCollision` و`BakeMesh`. تتطلّب `IgnoreCollision` وجود مكوّنَي Collider داخل عنصرك. ويمكن قراءة `gravity` والإعدادات الأخرى | ضبط `Physics.gravity` | `OverlapSphereNonAlloc` و`OverlapBoxNonAlloc` و`OverlapCapsuleNonAlloc` و`IgnoreLayerCollision` و`Simulate` و`SyncTransforms` (تغيب عن وحدة CCK، لذلك يفشل التصريف أثناء البناء) |
-| `UnityEngine.RaycastHit` | `point` و`normal` و`distance` و`collider` و`transform` و`rigidbody` و`articulationBody` و`triangleIndex` و`barycentricCoordinate` و`textureCoord` و`textureCoord2` و`lightmapCoord`. قراءة أيّ منها تستدعي المضيف | | |
-| `UnityEngine.Camera` | `Camera.main` و`Camera.current` و`Camera.allCameras` وجميع دوال القراءة و`ScreenPointToRay` و`ViewportPointToRay` و`WorldToScreenPoint` والتحويلات الأخرى. تقتصر دوال الضبط على الكاميرات داخل عنصرك | `Render` و`RenderWithShader` و`RenderToCubemap` و`CopyFrom` ومخازن الأوامر | `CVR.CVRCamera` (انظر [كاميرات CVR](/wasm/api/cvr-camera/)) |
-| `UnityEngine.Transform` و`GameObject` | القراءة من أيّ كائن في المشهد (`position` و`rotation` و`forward` و`parent` و`Find` و`activeSelf` و`GetComponent`). والكتابة داخل عنصرك (`position` و`SetActive` و`SetParent`) | `Object.Instantiate` و`GameObject.AddComponent` و`new GameObject()` | |
-| المُنشئات | القيم والكائنات المساعدة مثل `new MaterialPropertyBlock()` و`new Keyframe(...)` و`new AnimationCurve(...)` و`new Gradient()` و`new NavMeshPath()`، إلى جانب `new PhysicMaterial(...)` وصيغة التحميل الزائد ذات الوسائط الثمانية من `new Texture2D(...)`، إذ تربط اللعبة هذين المُنشئين عبر استيرادات التوافق مع Unity 2022 | `new Material(...)` و`new Mesh()` وسائر صيغ `new Texture2D(...)` و`new RenderTexture(...)` و`new Texture3D(...)` و`new Cubemap(...)` و`new AnimationClip()` و`new GameObject()`. يعيد التنفيذ الصوري للمُنشئ كائنًا بمرجع `0`، فتبدو قيمته غير فارغة مع أنه لا يشير إلى كائن فعلي | |
-| `UnityEngine.Rigidbody` | القراءة من أيّ جسم في المشهد، بما في ذلك `velocity` و`drag` و`angularDrag`، إذ تُحيلها اللعبة إلى `linearVelocity` و`linearDamping` و`angularDamping` في Unity 6 على الترتيب. وتقتصر الكتابة واستدعاء `AddForce` على الأجسام داخل العنصر الذي يشغّل النص البرمجي | | `linearVelocity` و`linearDamping` وسائر أسماء Unity 6 (تغيب عن وحدة CCK، لذلك يفشل التصريف أثناء البناء) |
-| `UnityEngine.Animator` | `GetFloat` و`GetBool` و`GetInteger` على أيّ مكوّن Animator في المشهد. وتعمل `SetFloat` و`SetBool` و`SetTrigger` على مكوّنات Animator داخل عنصرك | | |
+| `UnityEngine.Physics` | جميع الاستعلامات: `Raycast` و`RaycastAll` و`RaycastNonAlloc` و`SphereCast*` و`BoxCast*` و`CapsuleCast*` و`Linecast` و`CheckSphere` و`CheckBox` و`CheckCapsule` و`OverlapSphere` و`OverlapBox` و`OverlapCapsule` و`ClosestPoint` و`ComputePenetration` و`GetIgnoreCollision` و`GetIgnoreLayerCollision` و`BakeMesh`. تتطلّب `IgnoreCollision` وجود مكوّنَي Collider داخل العنصر نفسه. وتتاح قراءة `gravity` والإعدادات الأخرى | ضبط `Physics.gravity` | `OverlapSphereNonAlloc` و`OverlapBoxNonAlloc` و`OverlapCapsuleNonAlloc` و`IgnoreLayerCollision` و`Simulate` و`SyncTransforms` (غير موجودة في وحدة CCK، ولذلك يفشل التصريف أثناء البناء) |
+| `UnityEngine.RaycastHit` | `point` و`normal` و`distance` و`collider` و`transform` و`rigidbody` و`articulationBody` و`triangleIndex` و`barycentricCoordinate` و`textureCoord` و`textureCoord2` و`lightmapCoord`. كل واحد منها استدعاء منفصل إلى اللعبة | | |
+| `UnityEngine.Camera` | `Camera.main` و`Camera.current` و`Camera.allCameras` وجميع دوال القراءة و`ScreenPointToRay` و`ViewportPointToRay` و`WorldToScreenPoint` والتحويلات الأخرى. تقتصر دوال الضبط على الكاميرات داخل العنصر نفسه | `Render` و`RenderWithShader` و`RenderToCubemap` و`CopyFrom` ومخازن الأوامر | `CVR.CVRCamera` (انظر [كاميرات CVR](/wasm/api/cvr-camera/)) |
+| `UnityEngine.Transform` و`GameObject` | القراءة من أي كائن في المشهد (`position` و`rotation` و`forward` و`parent` و`Find` و`activeSelf` و`GetComponent`). والكتابة داخل العنصر نفسه (`position` و`SetActive` و`SetParent`) | `Object.Instantiate` و`GameObject.AddComponent` و`new GameObject()` | |
+| المُنشئات | القيم والكائنات المساعدة: `new MaterialPropertyBlock()` و`new Keyframe(...)` و`new AnimationCurve(...)` و`new Gradient()` و`new NavMeshPath()`، بالإضافة إلى `new PhysicMaterial(...)` ومُنشئ واحد للأنسجة، وهو `new Texture2D(int width, int height, TextureFormat textureFormat, int mipCount, bool linear, bool createUninitialized, bool ignoreMipmapLimit, string mipmapLimitGroupName)` (يلزم تمرير `false` للوسيط `createUninitialized`، لأن اللعبة ترفض الأنسجة غير المهيّأة) | `new Material(...)` و`new Mesh()` وسائر صيغ `new Texture2D(...)` و`new RenderTexture(...)` و`new Texture3D(...)` و`new Cubemap(...)` و`new AnimationClip()` و`new GameObject()`. تعيد هذه الاستدعاءات كائنًا لا يساوي `null` لكنه لا يمثّل كائنًا فعليًا | |
+| `UnityEngine.Rigidbody` | القراءة من أي جسم في المشهد، بما في ذلك `velocity` و`drag` و`angularDrag`، التي تربطها اللعبة بأعضاء Unity 6 وهي `linearVelocity` و`linearDamping` و`angularDamping` على الترتيب. وتقتصر الكتابة و`AddForce` على الأجسام داخل العنصر نفسه | | `linearVelocity` و`linearDamping` وسائر أسماء Unity 6 (غير موجودة في وحدة CCK، ولذلك يفشل التصريف أثناء البناء) |
+| `UnityEngine.Animator` | `GetFloat` و`GetBool` و`GetInteger` على أي مكوّن Animator في المشهد. و`SetFloat` و`SetBool` و`SetTrigger` على مكوّنات Animator داخل العنصر نفسه | | |
+| `UnityEngine.AudioSource` | `Play` و`Stop` و`PlayOneShot` و`PlayClipAtPoint` وجميع دوال القراءة ودوال الضبط مثل `volume` و`pitch` و`spatialBlend` و`spread` على مصادر الصوت داخل العنصر نفسه | ضبط `priority` و`spatialize`. وتعمل قراءة كلتا الخاصيتين | `SetSpatializerFloat` (تعيد `false` في جميع أنواع المحتوى) |
 | `UnityEngine.Input` | | جميع الأعضاء. تعيد `0` أو `false` أو سلسلة نصية فارغة | |
-| `CVR.CVRInput` | جميع القراءات، ومنها `InteractRight` و`GripRight` و`Movement` و`Look` و`GetButtonDown` و`WasButtonDown`. راجع الملاحظات في [مدخلات CVR](/wasm/api/cvr-input/) | تغيّر دوال `Set*` نسختك وحدها | |
-| `CVR.Player` و`CVR.LocalPlayer` | `LocalPlayer.PlayerObject` و`GetViewPoint` و`GetVoicePoint` و`GetNetworkId` و`GetUsername` و`GetCurrentHeight` و`GetSpawnedProps` و`LocalPlayer.Respawn` و`LocalPlayer.CharacterController` | | الدالتان `SetOriginPosition` و`SetOriginRotation` مربوطتان لكنهما تطرحان `NotImplementedException` |
-| `CVR.AvatarPoint` | جميع دوال القراءة العشر (انظر [دوال مضيف CVR](/wasm/api/cvr-bindings/#avatarpoint)) | | |
+| `CVR.CVRInput` | جميع عمليات القراءة: `InteractRight` و`GripRight` و`Movement` و`Look` و`GetButtonDown` و`WasButtonDown`. ترد بعض القيود في صفحة [مدخلات CVR](/wasm/api/cvr-input/) | تغيّر دوال `Set*` النسخة المحلية وحدها | |
+| `CVR.Player` و`CVR.LocalPlayer` | `LocalPlayer.PlayerObject` و`GetViewPoint` و`GetVoicePoint` و`GetNetworkId` و`GetUsername` و`GetCurrentHeight` و`GetSpawnedProps` و`LocalPlayer.Respawn` و`LocalPlayer.CharacterController` | | تطرح `SetOriginPosition` و`SetOriginRotation` الاستثناء `NotImplementedException` |
+| `CVR.AvatarPoint` | جميع دوال القراءة العشر (انظر [واجهة CVR البرمجية](/wasm/api/cvr-bindings/#avatarpoint)) | | |
 | `CVR.Prop` | `GetCurrentProp` و`GetSpawner` و`GetRootTransform` و`SetCollisionExcludeLayers`. تعمل `Destroy` على عميل اللاعب الذي استدعى العنصر فقط | | |
-| `WasmScripting.Networking` | `SendMessage` و`OnReceiveMessage` و`WillMessageBeDropped` و`NetworkCloggedPercentage` و`Ping` | | |
-| أحداث Unity | `Start` و`Update` و`FixedUpdate` وأحداث أحياز التشغيل والتصادم و`OnInputReady` وأحداث اللاعبين والعناصر القابلة للاستدعاء | | لا تُرسل أحداث `OnMouseDown` أو `OnMouseUp` أو `OnMouseEnter` أو سائر أحداث `OnMouse*` (انظر [الأحداث](/wasm/events/#mouse-events)) |
-| `CVR.World` و`WorldSettings` و`WorldPermissions` و`FileStorage` | | جميع الأعضاء | |
+| `CVR.Networking` | `SendMessage` و`OnReceiveMessage` و`WillMessageBeDropped` و`NetworkCloggedPercentage` و`Ping` | | |
+| أحداث Unity | `Start` و`Update` و`FixedUpdate` وأحداث حيّز التشغيل والتصادم و`OnInputReady` وأحداث اللاعبين والعناصر القابلة للاستدعاء | | لا تُرسل اللعبة `OnMouseDown` و`OnMouseUp` و`OnMouseEnter` وسائر أحداث `OnMouse*` مطلقًا (انظر [الأحداث](/wasm/events/#mouse-events)) |
+| `CVR.World` و`WorldSettings` و`WorldPermissions` و`FileStorage` | | جميع الأعضاء (انظر [أذونات العالم](world-permissions.md#props-and-avatars)) | |
 
-تعمل أيضًا صيغ التحميل الزائد التي تستقبل شعاعًا، إذ تتوفّر صيغة `Physics.Raycast(Ray, out RaycastHit, float, int, QueryTriggerInteraction)` إلى جانب الصيغ التي تستقبل نقطة انطلاق واتجاهًا. وكلّ من `Ray` و`RaycastHit` بنية بسيطة تُنسخ عبر الذاكرة الخطية. وإذا كان الاستعلام يقبل `QueryTriggerInteraction` في Unity، فإنه يقبله هنا أيضًا ويمرّره دون تغيير.
+تعمل صيغ التحميل الزائد لاستعلامات الأشعة أيضًا. تتاح `Physics.Raycast(Ray, out RaycastHit, float, int, QueryTriggerInteraction)` والصيغ التي تستقبل نقطة البداية والاتجاه، وكل استعلام يقبل `QueryTriggerInteraction` في Unity يقبلها هنا ويمرّرها دون تغيير.
 
-## التصويب من منظور اللاعب [#aim-from-the-players-view]
+لم تُدرج `Player.GetUserId()` في الجدول لأن نتيجتها تعتمد على العالم. فهي تعيد معرّفات المستخدمين الفعلية فقط بعد منح العالم الحالي إذن استخدامها، وتعيد معرّفًا مكوّنًا من أصفار في سائر الحالات.
 
-تتيح واجهات الربط للعناصر القابلة للاستدعاء الوصول إلى `Camera.main`، التي تعيد كاميرا اللعبة الرئيسية المعنيّة بعرض منظور اللاعب المحلي. وتستخدم اللعبة `Camera.main` نفسها لتوجيه مؤشّرها في وضع سطح المكتب (`ABI_RC.Core.InteractionSystem.ControllerRay`)، إذ يمرّ متّجه الكاميرا الأمامي عبر علامة التصويب في هذا الوضع. ولأنّ الكاميرا تقع خارج العنصر القابل للاستدعاء، يكون نطاقها `ExternalContent`، فتُتاح قراءة `transform.position` و`transform.forward`، بينما تطرح أيّ محاولة لضبط خاصية في الكاميرا استثناءً.
+## التصويب من منظور اللاعب
 
-عند غياب الكاميرا، تُستخدم الدالة `LocalPlayer.PlayerObject.GetViewPoint()` بديلًا عنها، فهي تعيد مكوّن Transform عند نقطة رؤية الأفاتار، يتبع عظمة الرأس في التسلسل الهرمي ويدور متّجهه الأمامي معها. ويتوقّف توافق زاوية ميل عظمة الرأس مع زاوية ميل كاميرا سطح المكتب على الأفاتار والحركيات العكسية (IK)، ولم تُؤكَّد المطابقة التامّة بينهما. وإذا لم يكن للأفاتار هيكل بشري، تقع نقطة الرؤية البديلة على ارتفاع 1.6 متر فوق جذر اللاعب، وتتّجه إلى الأمام في اتجاه الجذر من دون أيّ ميل. وعند اشتراط مطابقة علامة التصويب، يكون التصويب عبر `Camera.main`.
+تعمل `Camera.main` في العناصر القابلة للاستدعاء وتعيد الكاميرا الرئيسية للعبة، وهي منظور اللاعب المحلي. تستخدمها اللعبة لتوجيه مؤشرها في وضع سطح المكتب، ويمرّ متّجهها الأمامي في هذا الوضع عبر علامة التصويب. وتقع الكاميرا خارج العنصر القابل للاستدعاء، لذا يمكن قراءة `transform.position` و`transform.forward` منها، لكن ضبط أي شيء عليها يطرح استثناءً.
+
+والبديل عند غياب الكاميرا هو `LocalPlayer.PlayerObject.GetViewPoint()`، وهي نقطة تقع على عظمة رأس الأفاتار في موضع رؤيته، لذا يدور متّجهها الأمامي مع عظمة الرأس. وفي غياب أفاتار بهيكل بشري تعود نقطة الرؤية إلى موضع يرتفع 1.6 متر فوق جذر اللاعب، وتتجه إلى الأمام وفق اتجاه الجذر دون أي ميل عمودي. وعندما يلزم تطابق التصويب مع علامة التصويب، تُستخدم `Camera.main`.
 
 ```csharp
 bool GetAim(out Vector3 origin, out Vector3 forward)
@@ -70,11 +106,11 @@ bool GetAim(out Vector3 origin, out Vector3 forward)
 }
 ```
 
-## قراءة النقرات في وضع سطح المكتب والواقع الافتراضي [#read-clicks-on-desktop-and-in-vr]
+## قراءة النقرات في وضع سطح المكتب والواقع الافتراضي
 
-تربط إعدادات اللعبة الافتراضية في وضع سطح المكتب زر الفأرة الأيسر بالإجراء Interact والأيمن بالإجراء Grab، وذلك عبر `ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse` الذي يستخدم الإجراءين من `DesktopControls`. وتحدّد هذه الإجراءات قيم `CVRInput.InteractRight` و`CVRInput.GripRight` والبتّين `CVRButton.InteractRight` و`CVRButton.GripRight`. وفي الواقع الافتراضي، يحدّد الزناد وزرّ القبضة في وحدة التحكّم اليمنى قيم الحقول نفسها. وتكتب اللعبة بيانات `CVRInput` في كل آلة افتراضية، بما في ذلك الآلات الخاصّة بالعناصر القابلة للاستدعاء، مرّةً واحدة في كل إطار إدخال.
+تربط تعيينات الأزرار الافتراضية في وضع سطح المكتب زر الفأرة الأيسر بإجراء Interact، والزر الأيمن بإجراء Grab. وتصل قيمهما إلى `CVRInput.InteractRight` و`CVRInput.GripRight`، وإلى البتّات `CVRButton.InteractRight` و`CVRButton.GripRight`. وفي الواقع الافتراضي تأتي قيم الحقول نفسها من الزناد وزر القبضة في وحدة التحكّم اليمنى. وتتلقّى جميع النصوص البرمجية، بما فيها نصوص العناصر القابلة للاستدعاء، قيمًا محدّثة من `CVRInput` مرة واحدة في كل إطار إدخال.
 
-يمكن رصد لحظة الضغط بمقارنة حالة الزرّ في إطار الإدخال الحالي بحالته في الإطار السابق. ففي وحدة CCK الحالية، تعيد كلٌّ من `WasPressedThisFrame` و`WasReleasedThisFrame` القيمة true عند أيّ تغيّر في الحالة، فلا يمكن التمييز بين الضغط والإفلات بالاعتماد عليهما. وترد تفاصيل هذا القيد في صفحة [مدخلات CVR](/wasm/api/cvr-input/#caveats-in-module-0086).
+يمكن اكتشاف الضغط على الأزرار بمقارنة الإطار الحالي بالسابق. ففي وحدة CCK الحالية تعيد `WasPressedThisFrame` و`WasReleasedThisFrame` كلتاهما القيمة true عند حدوث أي تغيير، فلا يمكنهما التمييز بين الضغط والتحرير (انظر [مدخلات CVR](/wasm/api/cvr-input/#caveats-in-module-0086)).
 
 ```csharp
 bool leftDown  = CVRInput.GetButtonDown(CVRButton.InteractRight);   // held now
@@ -82,13 +118,13 @@ bool leftPress = leftDown && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool rightDown = CVRInput.GetButtonDown(CVRButton.GripRight);
 ```
 
-لا يوفّر `CVRInput` مؤشّر حالة يدلّ على وجود قائمة مفتوحة أو على أنّ المستخدم يكتب. وعند الحاجة إلى تجاهل النقرات الموجّهة إلى قائمة، يُضاف مكوّن `CVRParameterStream` داخل العنصر ليكتب قيم `IsAnyMenuOpen` و`ChatBoxIsTyping` و`GrippedObjectRight` في مكوّن Animator، فيقرأها النص البرمجي باستخدام `Animator.GetFloat`. ويمكن للمكوّن نفسه كتابة `TriggerRightValue` و`GripRightValue` أيضًا، إذ تقرأ اللعبة هاتين القيمتين من حقول مدير المدخلات نفسها التي تستمدّ منها قيم `CVRInput.InteractRight` و`CVRInput.GripRight`. ولم يتأكّد ما إذا كانت اللعبة تصفّر هذه المدخلات أصلًا عندما تكون إحدى القوائم موضع التركيز.
+لا تحتوي `CVRInput` على قيمة تشير إلى فتح قائمة أو كتابة المستخدم نصًا. ولتجاهل النقرات الموجّهة إلى القوائم، يمكن وضع مكوّن `CVRParameterStream` داخل العنصر ليكتب المعاملات `IsAnyMenuOpen` و`ChatBoxIsTyping` و`GrippedObjectRight` في مكوّن Animator، ثم قراءتها من النص البرمجي باستخدام `Animator.GetFloat`. ويمكن للمكوّن نفسه كتابة `TriggerRightValue` و`GripRightValue` اللذين تأتي قيمهما من المدخلات نفسها التي تغذّي `CVRInput.InteractRight` و`CVRInput.GripRight`. ولا تصفّر اللعبة هذه المدخلات أثناء فتح قائمة، ولذلك تصل النقرة على القائمة إلى `CVRInput.InteractRight` أيضًا.
 
-لا يُحدث `UnityEngine.Input.GetMouseButton` أثرًا داخل العنصر القابل للاستدعاء، فأداة ربط العناصر لا تتيح أيّ عضو من `Input`، ولذلك يعيد هذا الاستدعاء `false` دائمًا.
+لا تُحدث `UnityEngine.Input.GetMouseButton` أي أثر في العنصر القابل للاستدعاء وتعيد دائمًا `false`.
 
-## فحص الإصابة بشعاع من عنصر قابل للاستدعاء [#raycasting-from-a-prop]
+## فحص الإصابة بشعاع من عنصر قابل للاستدعاء
 
-يجمع المثال الخطوات السابقة، فتقتصر معالجة المدخلات على نسخة العنصر لدى اللاعب الذي استدعاه، ويُستمدّ اتجاه التصويب من منظور اللاعب. ويتحقّق النص البرمجي من كلّ إصابة قبل تتبّع التسلسل الهرمي للكائنات.
+يجمع المثال التالي الخطوات السابقة. تقتصر معالجة المدخلات على نسخة اللاعب الذي استدعى العنصر، ويُحدَّد التصويب من منظور اللاعب، ويتحقّق النص البرمجي من كل إصابة قبل المرور عبر التسلسل الهرمي للكائنات.
 
 ```csharp
 using CVR;
@@ -125,7 +161,7 @@ public partial class ClickPicker : WasmBehaviour
         Debug.Log("[ClickPicker] hit " + c.gameObject.name + " at " + hit.point + (mine ? " (this prop)" : ""));
     }
 
-    static bool Readable(Object o)
+    static bool Readable(UnityEngine.Object o)
     {
         if (o == null) return false;
         CVRScriptScopeContext s = WasmUtils.GetScopeContext(o);
@@ -136,38 +172,46 @@ public partial class ClickPicker : WasmBehaviour
 }
 ```
 
-يفيد فحص النطاق في الحالات الاستثنائية. ففي نسخة اللعبة الحالية، يحصل كل كائن موجود فعليًا في المشهد، بما في ذلك اللاعبون وكائنات اللعبة نفسها الموسومة بـ `ABI_INTERNAL_OBJECT`، على النطاق `ExternalContent` (وفقًا للدالة `WasmScripting.WasmAccessManager.GetWrappedObjectScope`)، وهو ما يتيح قراءة مكوّن Transform الخاص به. وفي المقابل، ترفض جميع عمليات القراءة أيّ مرجع نطاقه `None`، كما في حالة أصل من نوع Prefab. وإذا أُتلف مكوّن Collider بعد تسجيل نتيجة الإصابة، يطرح الاستدعاء التالي عليه الاستثناء `WasmInvalidHandleException`، بينما تعيد `GetScopeContext` القيمة `None` لهذا المكوّن. ويضيف الفحص استدعاءً واحدًا للمضيف، لكنه يحول دون طرح استثناء وسط معالجة المدخلات إذا أصاب الشعاع كائنًا غير متوقّع. ولأن الكتابة تظلّ مشروطة بالنطاق `Self`، يلزم التحقّق من البتّ المقابل له قبل تحريك الكائن الذي أصابه الشعاع أو تبديل حالته.
+يلزم كتابة `UnityEngine.Object` كاملة كما في المثال، لأن عملية البناء في CCK تضيف `using System;` وبعض مساحات الأسماء الأخرى إلى كل نص برمجي. لذا يصبح الاسم `Object` وحده ملتبسًا ويفشل البناء.
 
-يتضمّن تعداد النطاقات في اللعبة أيضًا `GameInternal` (القيمة 4)، لكن لا يوجد في النسخة الحالية مسار تنفيذ يُسنِد هذا النطاق، كما لا يرد اسمه في نسخة التعداد ضمن وحدة CCK. وقد أبلغ بعض منشئي العناصر عن أخطاء في صلاحية الوصول عند التعامل مع مكوّن Transform للاعب أو لكائن في اللعبة أصابه شعاع. وبما أنّ القراءة لا تسبّب هذا الخطأ في النسخة الحالية، فعند ظهوره يكون موضع التحقّق هو ما إذا كان الاستدعاء يكتب قيمة أو ما إذا كان الكائن قد أُتلف بالفعل.
+يعالج التحقّق من النطاق الحالات الاستثنائية. ففي نسخة اللعبة الحالية يُرجع كل كائن فعلي في المشهد، بما في ذلك اللاعبون وكائنات اللعبة نفسها، النطاق `ExternalContent`، لذا يُسمح بقراءة مكوّن Transform الخاص به. أما أصل Prefab فيُرجع `None` وتطرح كل قراءة منه استثناءً. وإذا دُمّر مكوّن Collider بعد الحصول على نتيجة الإصابة، تظل `GetScopeContext` تعيد نطاقه السابق ويطرح الاستدعاء التالي عليه استثناءً (يذكر السجلّ `NullReferenceException`). ويكون الشرط `o == null` صحيحًا للكائن المدمّر، ولهذا تتحقّق منه `Readable` أولًا. ويكلّف التحقّق استدعاءً واحدًا، ويمنع طرح استثناء في منتصف شيفرة معالجة المدخلات عند إصابة كائن غير متوقّع. وتظل عمليات الكتابة تتطلّب النطاق `Self`، لذا يلزم فحص هذا البتّ قبل تحريك الكائن المصاب أو تبديل حالته.
 
-## التنفيذ على عميل المالك فقط [#owner-only-logic]
+يذكر بعض منشئي العناصر القابلة للاستدعاء ظهور أخطاء في صلاحية الوصول عند استخدام مكوّن Transform للاعب أو لكائن أصابه شعاع. ولا تنتج نسخة اللعبة الحالية هذا الخطأ عند القراءة، لذا عند ظهوره يلزم التحقّق مما إذا كان الاستدعاء عملية كتابة. وإذا دُمّر الكائن منذ وقوع الإصابة، يظهر استثناء `NullReferenceException` بدلًا من ذلك.
 
-يشغّل كل عميل حمّل العنصر نصّه البرمجي، لكن `WasmUtils.GetOwnerContext()` تعيد `CVRScriptOwnerContext.Self` على عميل اللاعب الذي استدعى العنصر و`Other` على بقية العملاء. لذا تقتصر قراءة المدخلات وتحريك العنصر وإرسال الرسائل التي تصدر عن صاحب سلطة التحكّم على الحالة التي تكون فيها القيمة `Self`. وترفض اللعبة أصلًا استدعاء `Prop.Destroy()` من أيّ عميل سياقه `Other`. وترد جميع عمليات التحقّق في صفحة [الأذونات والتحكّم في الوصول](/wasm/permissions/).
+## مزامنة الحالة واللاعبون المنضمّون لاحقًا
 
-## مزامنة الحالة لمن ينضمّ لاحقًا [#syncing-state-and-late-joiners]
+تعمل آلية مزامنة العناصر الخاصة باللعبة بصورة مستقلة عن الاتصال عبر الشبكة في النصوص البرمجية، ولا تكلّف النص البرمجي شيئًا. ويلزم اختبارها باستخدام عميلين قبل الاعتماد عليها لنقل الحركة التي يحدثها النص البرمجي. وإذا كان من الضروري أن يرى اللاعبون الآخرون موضع العنصر، فيمكن أيضًا إرسال الموضع باستخدام `Networking`.
 
-تزامن اللعبة العناصر القابلة للاستدعاء بمعزل عن اتصال النصوص البرمجية عبر الشبكة، فلا تُحتسب هذه المزامنة ضمن ميزانية النص البرمجي. ولم يتأكّد من الشيفرة ما إذا كانت اللعبة تزامن حركة جذر العنصر إذا كان النص البرمجي وحده هو الذي يحرّكه. ويفيد بعض المنشئين بأنّ الحركة تتزامن إذا شغّل العنصر أيضًا مكوّن `CVRParameterStream` على عميل اللاعب الذي استدعاه، لذا يُستحسن اختبار ذلك في جلسة قبل الاعتماد عليه.
+تظل أي حالة أخرى يحدّدها النص البرمجي (مثل اختيار أو نتيجة أو ترتيب) لدى عميل واحد حتى يرسلها باستخدام `Networking.SendMessage`. ولكل عنصر مستدعى ميزانية مستقلة بمعدل إرسال مستمر قدره 8 كيلوبايت في الثانية، وحدّ إرسال لحظي قدره 32 كيلوبايت وطابور بسعة 256 كيلوبايت، ولا تصل رسائله إلا إلى نسخ العنصر المستدعى نفسه. ولا يُعاد إرسال الرسائل السابقة، فلا يتلقّى العميل الذي يحمّل العنصر لاحقًا أيًا مما أُرسل من قبل. لذلك يُفترض أن تطلب النسخة المتأخرة الحالة الحالية من اللاعب الذي استدعى العنصر في `Start`، وأن تقبل نسخته الطلبات وتردّ على مرسِلها. وتقدّم صفحة [الاتصال عبر الشبكة](networking.md#late-joiners) مثالًا كاملًا لعنصر قابل للاستدعاء، ويطبّق [رمي النرد](/wasm/examples/prop/dice-roller/) الأسلوب نفسه في نص برمجي أكبر.
 
-يظلّ ما يحدّده النص البرمجي من حالة أخرى، كالاختيار أو النقاط أو الترتيب، محليًا إلى أن يُرسَل باستخدام `Networking.SendMessage`. ولكل آلة افتراضية خاصّة بعنصر ميزانية مستقلّة تتيح معدل إرسال مستمرًّا قدره 8 KB/s، وحدّ إرسال لحظيًا قدره 32 KB، وطابورًا يسع 256 KB. ولأنّ المضيف لا يحتفظ بسجلّ للرسائل، لا تصل إلى العميل الذي يحمّل العنصر لاحقًا أيّ رسالة أُرسلت قبل التحميل. ولحصوله على الحالة الراهنة، يُضبط النص البرمجي بحيث تطلب نسخة العنصر لدى ذلك العميل الحالة من اللاعب الذي استدعاه داخل `Start`، كما في مثال [رمي النرد](/wasm/examples/prop/dice-roller/). وترد التفاصيل وقواعد إسقاط الرسائل من دون إشعار في صفحة [الاتصال عبر الشبكة](/wasm/networking/#props).
+## لماذا لا يُحدث الاستدعاء أي أثر ولا يظهر خطأ؟
 
-## لماذا لا يُحدث الاستدعاء أثرًا؟ [#why-a-call-silently-does-nothing]
+يمكن التحقّق من الأسباب المحتملة بالترتيب التالي.
 
-تُراجَع الأسباب المحتملة بالترتيب الآتي.
+1. الاستدعاء مخصّص للعوالم، ولذلك فهو بلا أثر في العنصر القابل للاستدعاء (`Input` ودالة ضبط `Physics.gravity` ودالتا ضبط `AudioSource.priority` و`spatialize` و`Instantiate` و`new Material(...)` و`FileStorage`)، أو أن اللعبة لا تتيحه أصلًا (`AudioSource.SetSpatializerFloat`).
+2. اللعبة لا ترسل الحدث مطلقًا (`OnMouse*`).
+3. تستهدف دالة الضبط كائنًا خارج العنصر نفسه. يؤدي ذلك إلى طرح استثناء، لذا ابحث عنه في `Player.log`.
+4. أُسقطت الرسالة بسبب حدود الاتصال عبر الشبكة (تتيح `Networking.WillMessageBeDropped` معرفة ذلك مسبقًا).
+5. تعمل الشيفرة في نسخة ينهي فيها شرط التحقّق من الملكية التنفيذ مبكرًا، أو أن اللاعب الذي استدعى العنصر قد غادر ولم تعد أي نسخة مالكة.
 
-1. إذا كان الاستدعاء مخصّصًا للعوالم، تضع أداة ربط العناصر تنفيذًا صوريًا مكانه، كما في `Input` ودالة ضبط `Physics.gravity` و`Instantiate` و`new Material(...)` و`FileStorage`.
-2. قد لا ترسل اللعبة الحدث أصلًا، كما هي الحال مع أحداث `OnMouse*`.
-3. ابحث في `Player.log` عن الاستثناء الذي تطرحه دالة الضبط إذا استهدفت كائنًا خارج العنصر الذي يشغّل النص البرمجي.
-4. قد تُسقِط اللعبة الرسالة بسبب ميزانية الاتصال عبر الشبكة، وتبيّن `Networking.WillMessageBeDropped` مسبقًا ما إذا كانت الرسالة ستُسقَط.
-5. عندما تعمل الشيفرة على نسخة العنصر لدى أحد المشاهدين، ينهي شرط التحقّق من المالك التنفيذ مبكرًا.
+ترد أسباب المشكلات التي تظهر أثناء البناء في صفحة [استكشاف الأخطاء وإصلاحها](/wasm/troubleshooting/).
 
-أمّا أسباب المشكلات التي تظهر أثناء البناء، فترد في صفحة [استكشاف الأخطاء وإصلاحها](/wasm/troubleshooting/).
+## الكلفة في كل إطار
 
-## تكلفة كل إطار [#cost-per-frame]
+يُخصّص لنص العنصر القابل للاستدعاء من 2 إلى 50 ملّي ثانية لكل استدعاء من رصيد قدره 500 ملّي ثانية يتجدّد بمعدل 50 ملّي ثانية في الثانية (انظر [الحدود](/wasm/limits/)). ويؤدي استخدام أي عضو من Unity إلى استدعاء اللعبة، بما في ذلك كل دالة قراءة في `RaycastHit`، لذا تكفي قراءة `hit.point` مرة واحدة في متغيّر محلي. وتخصّص `Physics.OverlapSphere` و`OverlapBox` و`OverlapCapsule` مصفوفة جديدة عند كل استدعاء، ولا تتاح لها صيغ NonAlloc هنا، لذا يُستحسن تنفيذها وفق مؤقّت عوضًا عن كل إطار متى أمكن. وعند الحاجة إلى نتائج إصابة كثيرة في كل إطار، تعمل `RaycastNonAlloc` و`SphereCastNonAlloc` و`BoxCastNonAlloc` و`CapsuleCastNonAlloc`.
 
-يُتاح للآلة الافتراضية الخاصّة بالعنصر ما بين 2 و50 ملّي ثانية لكل استدعاء، من رصيد حوسبة قدره 500 ملّي ثانية يتجدّد بمعدّل 50 ملّي ثانية في الثانية. وترد تفاصيل الميزانية في صفحة [الحدود](/wasm/limits/). ويتطلّب استخدام أيّ عضو من Unity استدعاءً للمضيف، بما في ذلك كلّ دالة قراءة في `RaycastHit`، لذا تكفي قراءة `hit.point` مرّةً واحدة وتخزين القيمة في متغيّر محلي. وتخصّص دوال `Physics.OverlapSphere` و`OverlapBox` و`OverlapCapsule` مصفوفة جديدة عند كل استدعاء. ولغياب صيغة NonAlloc لاستعلامات التداخل، يُفضّل تشغيلها على فترات يحدّدها مؤقّت متى أمكن. أمّا عند الحاجة إلى عدد كبير من الإصابات في كل إطار، فتتيح واجهات الربط الدوال `RaycastNonAlloc` و`SphereCastNonAlloc` و`BoxCastNonAlloc` و`CapsuleCastNonAlloc`.
+يمكن تخزين `Camera.main` و`LocalPlayer.PlayerObject` ونقطة الرؤية لإعادة استخدامها، مع تحديثها كل ثانية أو ثانيتين، فقد تتغيّر الكاميرا الرئيسية عند انتقال اللاعب بين وضع سطح المكتب والواقع الافتراضي. وترد تفاصيل إضافية في صفحة [الأداء](/wasm/performance/).
 
-يمكن تخزين مراجع `Camera.main` و`LocalPlayer.PlayerObject` ونقطة الرؤية مؤقّتًا لإعادة استخدامها، مع تحديثها كلّ ثانية أو ثانيتين، فقد تتغيّر الكاميرا الرئيسية حين ينتقل اللاعب بين وضع سطح المكتب والواقع الافتراضي. وتشرح صفحة [الأداء](/wasm/performance/) بالتفصيل كيفية احتساب تكلفة الاستدعاءات.
+## اختبار نص العنصر القابل للاستدعاء
 
-## صفحات ذات صلة [#related]
+يشغّل وضع اختبار CCK في المحرّر كل نص برمجي بصفة مالكه، إذ تعيد `GetOwnerContext()` دائمًا `Self` فيه، فلا تُنفَّذ شيفرة النسخ الأخرى مطلقًا. ويُختبر هذا الجزء في اللعبة باستخدام العنصر المرفوع وعميل ثانٍ على حساب آخر في جلسة العالم نفسها. ويجب أن يكون الحساب الآخر ضمن قائمة أصدقاء الحساب الأول، أو أن يكون مرشّح Scripts للعناصر القابلة للاستدعاء لديه مضبوطًا على Show، لأن المرشّح الافتراضي يمنع عميل اللاعب الغريب من تشغيل نسخة من نص العنصر البرمجي.
 
-توضّح صفحة [أمثلة سياق العناصر القابلة للاستدعاء](/wasm/examples/prop/) بأمثلة عملية الأساليب التي تصلح في هذا السياق وتلك التي ينبغي تجنّبها، وتتيح صفحة [الواجهات المربوطة](/wasm/api/bindings-surface/) البحث في جميع الأعضاء. وتضمّ صفحة [كتابة النصوص البرمجية بمساعدة الذكاء الاصطناعي](/wasm/ai-assisted-authoring/) موجزًا موجّهًا إلى أدوات المساعدة في البرمجة.
+1. استدعِ العنصر على العميل الأول وتحقّق من أن النسخة لدى العميل الثاني تتبع اللاعب الذي استدعاه.
+2. استدعِ العنصر قبل انضمام العميل الثاني، وتحقّق من أن النسخة المتأخرة تطلب الحالة وتتلقّاها.
+3. إذا كان العنصر يعالج مغادرة اللاعب الذي استدعاه، فغادر باستخدام حساب ذلك اللاعب بينما لا يزال العنصر موجودًا لدى العميل الثاني.
+
+يمكن تسجيل `WasmUtils.GetOwnerContext()` في `Start` مع وسم مميّز، ليظهر في `Player.log` لدى كل عميل سياق النسخة التي يعمل بها.
+
+## صفحات ذات صلة
+
+توضّح صفحة [أمثلة في سياق العناصر القابلة للاستدعاء](/wasm/examples/prop/) الممارسات المناسبة وما ينبغي تجنّبه مع أمثلة، وتتيح صفحة [الأنواع والأعضاء المربوطة](/wasm/api/bindings-surface/) البحث عن كل عضو، وتتناول صفحة [الاتصال عبر الشبكة](networking.md) الرسائل بين النسخ، وتقدّم صفحة [كتابة نصوص WASM بمساعدة الذكاء الاصطناعي](/wasm/ai-assisted-authoring/) معلومات تمهيدية لمساعدي كتابة الشيفرة.

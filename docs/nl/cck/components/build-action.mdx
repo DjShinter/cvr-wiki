@@ -1,59 +1,57 @@
 ---
 title: "CCK Build Action"
-description: "Component waarmee de CCK tijdens de build objecten aan- of uitzet, wijzigt, verwijdert of instantieert. De component werkt alleen in de editor en heeft een aparte configuratie per doelplatform."
+description: "Component die tijdens de CCK-build objecten aan- of uitzet, wijzigt, verwijdert of instantieert, met een aparte configuratie per doelplatform. Werkt alleen in de editor."
 tags: [cck, components, editor, build]
 source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
-sourceHash: "11a950828c6d"
+sourceHash: "e597ac7c4281"
 ---
 
-Met `CCKBuildAction` past de CCK tijdens het bouwen een reeks wijzigingen toe op een scène of prefab. Zo kunnen vanuit één project verschillende versies voor Windows en Android worden uitgebracht. De CCK verwijdert de component vóór de upload.
+Met `CCKBuildAction` voert de CCK tijdens het bouwen een reeks wijzigingen uit op de scène of prefab. Zo zijn vanuit één project verschillende configuraties voor Windows en Android uit te brengen. De CCK verwijdert de component zelf vóór het uploaden.
 
 <Badge text="Alleen in de editor" variant="note" />
 
-Voeg de component toe via **Add Component > ChilloutVR Editor > CCK Build Action**. De CCK wijzigt alleen de kopie voor de build, zodat de oorspronkelijke scène intact blijft.
+Voeg de component toe via Add Component > ChilloutVR Editor > CCK Build Action. De CCK past alle wijzigingen toe op de buildkopie, zodat de werkscène intact blijft.
 
 ## Velden [#fields]
 
 | Naam | Type | Standaardwaarde | Beschrijving |
-|------|------|-----------|--------------|
-| `platformType` | `PlatformType` | `Windows, Android` | Vlaggen die bepalen voor welke doelplatforms de CCK de acties uitvoert. |
-| `buildActions` | `BuildAction[]` | leeg | Lijst met acties in uitvoeringsvolgorde. |
+|------|------|----------------|--------------|
+| `platformType` | `PlatformType` | `Windows, Android` | Vlaggen die bepalen op welke doelplatforms de acties worden uitgevoerd. |
+| `buildActions` | `BuildAction[]` | leeg | Acties in uitvoeringsvolgorde. |
 
 ### PlatformType (vlaggen) [#platformtype-flags]
 
 | Waarde | Doelplatform |
-|--------|-------------|
+|--------|--------------|
 | `Windows` | `StandaloneWindows64` |
 | `Android` | `Android` |
 
 ## BuildAction [#buildaction]
 
-Elke buildactie heeft een `actionType` en een `targetObject`. Welke andere velden van toepassing zijn, hangt af van het actietype. De Inspector toont alleen de velden die bij het geselecteerde type horen.
+Elke actie heeft een `actionType` en een `targetObject`. De overige velden zijn alleen van belang voor bepaalde actietypen. De Inspector toont alleen de velden die bij het gekozen type horen.
 
-| Actietype | Doelobject | Gebruikte velden | Effect |
-|-----------|------------|------------------|--------|
-| `SetGameObjectOrBehaviourState` | `GameObject` of `Behaviour` | `boolValue` (Enabled) | Roept voor een GameObject `SetActive` aan en stelt voor een Behaviour `enabled` in. |
-| `SetPropertyValue` | willekeurig object | `propertyName` en één waardeveld | Zoekt de openbare, schrijfbare eigenschap of het openbare veld op naam op en stelt de waarde in. |
-| `DestroyObject` | `GameObject` of `Component` in de scène | geen | Verwijdert het doelobject. De CCK weigert assets buiten de scène. |
-| `InstantiateObject` | `GameObject` van een prefab | geen | Maakt een instantie van de prefab en voert de buildacties op het hoofdobject van die instantie uit. |
-| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Stelt de laag van het GameObject in en past die ook toe op direct onderliggende objecten als Include Children aanstaat. |
+| Actietype | Doelobject | Gebruikt | Effect |
+|-----------|------------|----------|--------|
+| `SetGameObjectOrBehaviourState` | `GameObject` of `Behaviour` | `boolValue` (Enabled) | Roept `SetActive` aan op een GameObject of stelt `enabled` in op een Behaviour. |
+| `SetPropertyValue` | willekeurig object | `propertyName` en één waardeveld | Stelt een openbare schrijfbare eigenschap of een openbaar veld op naam in. |
+| `DestroyObject` | `GameObject` of `Component` in de scène | geen | Verwijdert het doelobject. Assets buiten de scène worden geweigerd. |
+| `InstantiateObject` | prefab-`GameObject` | geen | Instantieert de prefab en voert vervolgens de buildacties op het hoofdobject van de nieuwe kopie uit. |
+| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Stelt de laag in. Met Include Children aan verandert ook de laag van de direct onderliggende objecten. |
 
-`SetPropertyValue` leest de waarde uit het veld dat bij het type van de eigenschap past. De ondersteunde velden zijn `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` en `colorValue`. Voor andere typen toont de Inspector een melding dat het type niet wordt ondersteund.
+`SetPropertyValue` leest de waarde uit het veld dat overeenkomt met het type van de eigenschap: `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` of `colorValue`. Bij eigenschappen van andere typen geeft de Inspector aan dat ze niet worden ondersteund.
 
 ## Gedrag [#behaviour]
 
-Bij de voorbereiding van avatars, spawnables en werelden doorloopt de CCK alle instanties van `CCKBuildAction` in de content. De CCK voert de acties alleen uit als `platformType` het actieve doelplatform omvat. Staat de component uit in de Inspector, dan slaat de CCK die over en blijven de velden grijs zolang de component uitstaat.
+Bij elke build van een avatar, prop of wereld voert de CCK vóór het uploaden de CCK Build Actions in de content uit. Dat geldt ook voor de testbuild in Play Mode. De acties worden alleen uitgevoerd als het actieve doelplatform overeenkomt met `platformType`. Schakel de component in de Inspector uit om de acties over te slaan. Zolang de component uitgeschakeld is, zijn de velden grijs.
 
-`InstantiateObject`-acties kunnen genest zijn. Zodra de keten een diepte van 10 bereikt, breekt de CCK die af met een foutmelding. De CCK voert alleen de acties op het hoofdobject van elke nieuwe instantie uit en slaat die op onderliggende objecten over.
+Acties van het type `InstantiateObject` kunnen elkaar recursief aanroepen, maar stoppen bij een diepte van 10 met de melding `Maximum recursion depth reached in BuildAction.Execute` in de console. Alleen de acties op het hoofdobject van de geïnstantieerde kopie worden uitgevoerd. Acties op onderliggende objecten worden overgeslagen.
 
-Als bij een actie een uitzondering optreedt, schrijft de CCK die naar het logbestand en stopt de uitvoering van de actielijst voor die component.
+`InstantiateObject` plaatst de kopie op het hoogste niveau van de geopende scène, buiten de hiërarchie van de content. Bij een wereldbuild is die scène de buildkopie van de wereld, waardoor het object mee wordt geüpload. Bij een avatar- of propbuild komt het object buiten de avatar of prop terecht. Het wordt niet geüpload en blijft na een build via Online Publish of Local Test achter in de scène. Gebruik `InstantiateObject` in werelden. Plaats het object bij een avatar of prop binnen de hiërarchie daarvan en schakel het per platform aan of uit met `SetGameObjectOrBehaviourState` of verwijder het met `DestroyObject`.
 
-Via de markerinterface `ICCKEditorOnly` herkent de CCK dat de component alleen in de editor thuishoort en verwijdert die daarom vóór de upload.
+Als tijdens een actie een uitzondering optreedt, verschijnt die in de console en stopt de uitvoering van de resterende acties van die component. Bij de eigen controles van een actie gaat de uitvoering van de lijst gewoon verder. Een doelobject voor `SetGameObjectOrBehaviourState` dat geen GameObject of Behaviour is, een doelobject voor `DestroyObject` dat geen GameObject of component in de scène is en een naam voor `SetPropertyValue` die niet overeenkomt met een openbare eigenschap of een openbaar veld leveren elk een foutmelding op. Alleen de betreffende actie wordt overgeslagen. Een doelobject voor `SetGameObjectLayer` of `InstantiateObject` dat geen GameObject is, en een actie van het type `SetPropertyValue` zonder doelobject worden zonder melding overgeslagen.
+
+De CCK verwijdert de component vóór het uploaden uit de build, zodat die niet in het spel terechtkomt.
 
 ## Verwante onderwerpen [#related]
 
-Zie ook [CVR Description](cvr-description).
-
-## Bron [#source]
-
-`CCK.CE.Runtime.BuildActions.CCKBuildAction` in `Assembly-CSharp.dll` en `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` in `Assembly-CSharp-Editor.dll`.
+Zie [CVR Description](cvr-description).

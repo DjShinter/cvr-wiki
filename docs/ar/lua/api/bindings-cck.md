@@ -1,14 +1,14 @@
 ---
 title: "ربط CCK وRCC"
-description: "مرجع مكوّنات CCK وأنواع Realistic Car Controller التي تتيحها وحدتا CVR.CCK وRCC لنصوص Lua في ChilloutVR."
+description: "مكوّنات CCK وأنواع Realistic Car Controller المتاحة لنصوص Lua في ChilloutVR عبر وحدتَي CVR.CCK وRCC."
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
-sourceHash: "fd579258c6b3"
+sourceHash: "8c5786ddcee1"
 ---
 
-تتيح وحدتان لنصوص Lua الوصول إلى مكوّنات CCK والمركبات. يوفّر `require("CVR.CCK")` الوصول إلى 83 نوعًا من مكوّنات CCK مع تعداداتها وبعض مُنشئاتها، فيما يوفّر `require("RCC")` الوصول إلى 20 نوعًا من Realistic Car Controller. وعند نقل نص برمجي قديم، يُراعى أن `CVRAvatarPickupMarker` و`SpawnablePickupMarker` و`ControlPermission` الخاص بمشغّل الفيديو لم تعد متاحة في النسخة الحالية من اللعبة.
+تتيح وحدتان الوصول من Lua إلى مكوّنات CCK والمركبات. يوفّر `require("CVR.CCK")` 83 نوعًا من مكوّنات CCK مع تعداداتها وبعض مُنشئاتها، ويوفّر `require("RCC")` 20 نوعًا من Realistic Car Controller. عند نقل نص برمجي قديم، تجدر مراعاة أن `CVRAvatarPickupMarker` و`SpawnablePickupMarker` و`ControlPermission` الخاص بمشغّل الفيديو لم تعد متاحة في النسخة الحالية من اللعبة.
 
-ترد آلية عمل الأصناف المغلّفة في [دليل الربط](./bindings)، فيما توضّح [صفحات مكوّنات CCK](/cck/) وظيفة كل مكوّن على حدة.
+تلخّص الجداول أدناه وظيفة كل نوع وأهم أعضائه. يشرح [دليل الربط](./bindings) سلوك أنواع Unity وCCK في Lua، وتبيّن [صفحات مكوّنات CCK](/cck/) وظيفة كل مكوّن. يستطيع النص البرمجي قراءة أي مكوّن يمكنه الوصول إليه. يتطلّب ضبط حقل أن يقع المكوّن ضمن محتوى النص البرمجي نفسه، وكذلك معظم الدوال، لكن بعض الدوال تعمل على مكوّنات أي لاعب، ومنها `CVRSpawnable.SetValue` ومعظم دوال `CVRPickupObject` (`ForcePickup` و`ForceRelease` و`ResetLocation` و`SetAutoHold` ودوال ضبط إعادة الظهور و`UseDown` و`UseUp`) و`CVRAttachment.DeAttach` ودوال الضرر في `Health` و`ObjectHealth` و`CombatSystem` و`CVRAudioDriver.PlaySound` و`CallGlobalFunction` و`Crash` و`Destroy` في `CVRLuaClientBehaviour`. يمكن لنصوص المحتويات الأخرى استدعاء هذه الدوال على العناصر القابلة للاستدعاء أيضًا، لذا ينبغي تصميم العنصر بحيث يظل يعمل عند استدعاء إحدى هذه الدوال من الخارج.
 
 ## `CVR.CCK` [#cvrcck]
 
@@ -16,141 +16,142 @@ sourceHash: "fd579258c6b3"
 CCK = require("CVR.CCK")
 ```
 
-تسجّل الوحدة 83 نوعًا من CCK، وتعرضها الجداول الآتية بحسب وظائفها.
+تضمّ الوحدة 83 نوعًا من CCK، مصنّفة أدناه بحسب وظيفتها. يقتصر بعضها على نصوص العوالم، وهي `CVRVideoPlayer` وقوائم تشغيله، و`CVRVariableBuffer`.
 
 ### الأفاتار والإمساك بالكائنات [#avatar--pickup]
 
-| النوع المغلّف | الوصف |
+| النوع | الوصف |
 | --- | --- |
-| `CVRAvatar` | المكوّن الجذري للشخصية الافتراضية. يوفّر `voicePitch` و`voiceGain` وإعدادات أشكال الفم الصوتية و`CVRAvatarVisemeMode` و`CVRAvatarVoiceParent`. |
-| `CVRAvatarAdvancedTaggingEntry` | إدخال واحد للوسم المتقدّم في شخصية افتراضية، ويضم نوع الوسم وقناع الوسوم. |
-| `CVRPickupObject` | مكوّن للإمساك بالكائنات. يوفّر `gripType` و`maximumGrabDistance` و`autoHold` و`disallowTheft` و`IsPickedUp` و`GrabbedBy` و`HeldBy` و`IsHeldByOther` و`IsGrabbedByMe`. |
-| `CVRAttachment` | يثبّت كائنًا إلى عظمة أو جهاز تتبّع. يوفّر `AttachmentType` و`BoneType` و`TrackerType`. |
-| `Pickupable`, `SnappingReference`, `CVRSnappingPoint` | تدعم الإمساك بالعناصر القابلة للاستدعاء وتثبيتها. |
+| `CVRAvatar` | المكوّن الجذري للأفاتار، ويتيح `viewPosition` و`voicePosition` و`voiceParent` و`useVisemeLipsync` و`visemeMode` وإعدادات الرمش وحركة العينين و`WornByMe` و`WornByFriend` و`GetViewWorldPosition` و`GetVoiceWorldPosition`. |
+| `CVRAvatarAdvancedTaggingEntry` | إدخال واحد للوسم المتقدّم في الأفاتار، يضمّ نوع الوسم وقناع الوسوم. |
+| `CVRPickupObject` | مكوّن للإمساك بالكائنات، ويتيح `gripType` و`maximumGrabDistance` و`autoHold` و`disallowTheft` و`IsPickedUp` و`GrabbedBy` و`HeldBy` و`IsHeldByOther` و`IsGrabbedByMe` و`ControllerRay`. |
+| `CVRAttachment` | يربط كائنًا بعظمة أو جهاز تتبّع، ويتيح `attachmentType` و`boneType` و`trackerType` و`IsAttached` و`Attach` و`DeAttach`. |
+| `Pickupable`, `SnappingReference`, `CVRSnappingPoint` | أنواع تدعم الإمساك بالعناصر القابلة للاستدعاء وتثبيتها. |
 
 ### إعدادات الأفاتار المتقدّمة [#advanced-avatar-settings]
 
-| النوع المغلّف | الوصف |
+| النوع | الوصف |
 | --- | --- |
 | `CVRAdvancedAvatarSettingsPointer` | مثيل لمؤشّر القائمة. |
-| `CVRAdvancedAvatarSettingsTrigger` | حيّز تشغبلة للاستدعاء وحالتها عبر الشبكة
+| `CVRAdvancedAvatarSettingsTrigger` | حيّز تشغيل لإعدادات الأفاتار المتقدّمة يستهدفه المؤشّر. |
+
 ### العناصر القابلة للاستدعاء والحالة المتزامنة عبر الشبكة [#spawnable--networked-state]
 
-| النوع المغلّف | الوصف |
+| النوع | الوصف |
 | --- | --- |
-| `CVRSpawnable` | المكوّن الجذري للعنصر القابل للاستدعاء. يوفّر `props` و`subSyncs` والبيانات الوصفية للاستدعاء و`SpawnableType` و`PropPrivacy`. |
-| `CVRSpawnableValue` | قيمة واحدة متزامنة على عنصر قابل للاستدعاء. |
-| `CVRSpawnableMenuValue` | قيمة لعنصر قابل للاستدعاء مرتبطة بقائمة. أنشئها عبر `CCK.NewCVRSpawnableMenuValue()`. |
-| `CVRSpawnableSubSync` | مزامنة بيانات الموضع والدوران والمقياس لجزء من عنصر قابل للاستدعاء. أنشئها عبر `CCK.NewCVRSpawnableSubSync()`. |
-| `CVRSpawnableTrigger` | حيّز تشغيل على عنصر قابل للاستدعاء. |
-| `CVRObjectSync`, `CVRObjectSyncTask` | مكوّن عام لمزامنة كائن عبر الشبكة، والمهمّة التي تديره (`TaskType`). |
-| `CVRParameterStream`, `CVRParameterStreamEntry` | معاملات تُنقل عبر تدفّق الشبكة. تشمل `ReferenceType`. |
-| `CVRVariableBuffer` | مخزن متغيّرات مشترك بين النصوص البرمجية. |
+| `CVRSpawnable` | المكوّن الجذري للعنصر القابل للاستدعاء، ويتيح `syncValues` و`subSyncs` و`SetValue` و`IsMine` و`SpawnedByMe` و`ownerId` و`propPrivacy` و`spawnableType` و`Delete`. تزيل `Delete()` العنصر المملوك للعميل من الجلسة لجميع اللاعبين عند استدعائها على عميل اللاعب الذي استدعى العنصر، أما على العملاء الآخرين فتخفيه محليًا فقط. ما زالت `ForceUpdate` و`SetSyncTickRate` متاحتين لضمان تحميل النصوص القديمة، لكنهما لا تؤثران في شيء. |
+| `CVRSpawnableValue` | قيمة متزامنة واحدة في عنصر قابل للاستدعاء. |
+| `CVRSpawnableMenuValue` | قيمة في عنصر قابل للاستدعاء مرتبطة بالقائمة (تُنشأ عبر `CCK.NewCVRSpawnableMenuValue()`). |
+| `CVRSpawnableSubSync` | مزامنة مكوّن Transform فرعي في عنصر قابل للاستدعاء (يُنشأ عبر `CCK.NewCVRSpawnableSubSync()`). |
+| `CVRSpawnableTrigger` | حيّز تشغيل في عنصر قابل للاستدعاء. |
+| `CVRObjectSync`, `CVRObjectSyncTask` | يزامنان موضع كائن في العالم ودورانه وحالة تفعيله واللاعب الذي يمسكه لدى جميع اللاعبين في الجلسة. انظر [CVR Object Sync](/cck/components/cvr-object-sync). |
+| `CVRParameterStream`, `CVRParameterStreamEntry` | يمرّران قيم اللعبة مثل الزمن والمدخلات وبيانات التتبّع إلى معاملات Animator أو مخازن المتغيّرات أو القيم المتزامنة. انظر [CVR Parameter Stream](/cck/components/cvr-parameter-stream). |
+| `CVRVariableBuffer` | عدد بفاصلة عائمة يمكن لمكوّنات CCK الأخرى قراءته والتحكّم فيه عبر `value` و`defaultValue` و`SetValue`. يقتصر على نصوص العوالم. |
 
-### برامج التشغيل [#drivers]
+### مكوّنات ضبط القيم [#drivers]
 
-| النوع المغلّف | الوصف |
+| النوع | الوصف |
 | --- | --- |
-| `AnimatorDriver`, `AnimatorDriverTask`, `CVRAnimatorDriver` | تضبط معاملات Animator من مصادر CCK (`AnimatorType`). |
-| `BodyControl`, `BodyControlTask` | أحياز لتفعيل الحركة العكسية (IK) للجسم أو تعطيلها (`BodyMask`). |
-| `CVRAudioDriver`, `CVRAudioMaterialParser` | تضبط الخامات بحسب الصوت (`AudioDataType`). |
-| `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | تضبط الخامات والمظلّلات وقت التشغيل (`Type`). |
-| `CVRCustomRenderTextureUpdater` | يحدّث نسيج تصيير من نوع Custom Render Texture. |
+| `AnimatorDriver`, `AnimatorDriverTask`, `CVRAnimatorDriver` | يضبط سلوك الحالة `AnimatorDriver` معاملات Animator عند الدخول إلى حالة أو الخروج منها، وينسخ `CVRAnimatorDriver` قيم الخانات الخاضعة للحركة إلى معاملات مكوّنات Animator أخرى. انظر [Animator Driver](/cck/state-behaviours/animator-driver) و[CVR Animator Driver](/cck/components/cvr-animator-driver). |
+| `BodyControl`, `BodyControlTask` | سلوك حالة يفعّل الحركيات العكسية (IK) لأحد أجزاء جسم اللاعب المحلي أو يعطّلها. انظر [BodyControl](/cck/state-behaviours/body-control). |
+| `CVRAudioDriver`, `CVRAudioMaterialParser` | يبدّل `CVRAudioDriver` المقاطع التي يشغّلها مكوّن AudioSource (`PlaySound` و`PlayNext` و`PlayPrev`)، وينسخ `CVRAudioMaterialParser` بيانات الصوت إلى معاملات المظلّل. |
+| `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | تضبط خصائص الخامات والمظلّلات استنادًا إلى خانات خاضعة للحركة، أو سرعة الكائن، أو قيم عمومية. |
+| `CVRCustomRenderTextureUpdater` | يحدّث نسيج تصيير من نوع Custom Render Texture (CRT). |
 
-يتضمّن الصنف المغلّف `CVRCustomRenderTextureUpdater` الخاصية `updatePeriod : float`، التي تحدّد الفاصل بين التحديثات بالثواني، ويجري التحديث في كل إطار عند ضبطها على `0`. يمكن لنصوص الأفاتارات والعناصر القابلة للاستدعاء والعوالم قراءة الخاصية بصرف النظر عن مالك المكوّن، ولا تتاح قراءتها لنصوص الأحداث. ويقتصر ضبطها على المكوّنات الواقعة ضمن المحتوى الذي يتبعه النص البرمجي (نطاق `SELF`). وترد التفاصيل في صفحة [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
+يتيح `CVRCustomRenderTextureUpdater` الخاصية `updatePeriod : float` التي تحدّد الفاصل بين التحديثات بالثواني (تعني القيمة `0` التحديث في كل إطار). يمكن لأي نص برمجي قراءتها، ويقتصر ضبطها على المكوّن الواقع ضمن محتوى النص البرمجي نفسه. انظر [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 
 ### التفاعل [#interaction]
 
-| النوع المغلّف | الوصف |
+| النوع | الوصف |
 | --- | --- |
-| `CVRInteractable` | يجعل الكائن تفاعليًا. تنفّذ `CustomTrigger()` إجراءات المشغّل المخصّص، وتنفّذ `CustomTriggerAtIndex(int)` إجراءً واحدًا بحسب فهرسه. |
-| `CVRInteractableAction` | إجراء واحد يمكنك ربطه (`ActionRegister` و`ExecutionType` و`InteractionFilter` و`InteractionInput` و`InteractionInputModifier`). |
-| `CVRInteractableActionData`, `CVRInteractableActionOperation` | حمولة بيانات تحدّد نوع العملية ضمن إجراء (`ActionType`). |
-| `CVRToggleStatePointer`, `CVRToggleStateTrigger` | أحياز لحالات التبديل. |
+| `CVRInteractable` | يجعل الكائن قابلًا للتفاعل. تنفّذ `CustomTrigger()` إجراءات المشغّل المخصّص، وتنفّذ `CustomTriggerAtIndex(int)` إجراءً واحدًا بحسب فهرسه. |
+| `CVRInteractableAction` | إجراء قابل للربط (`ActionRegister` و`ExecutionType` و`InteractionFilter` و`InteractionInput` و`InteractionInputModifier`). |
+| `CVRInteractableActionData`, `CVRInteractableActionOperation` | بيانات عملية ذات نوع محدّد ضمن إجراء (`ActionType`). |
+| `CVRToggleStatePointer`, `CVRToggleStateTrigger` | أحياز لتبديل الحالات. |
 | `CVRAction` | مكوّن يعمل علامة لإجراء. |
-| `CVRPointer` | مكوّن مؤشّر للقوائم أو التفاعل. |
-| `Interactable` | الصنف الأساسي للكائنات التفاعلية، من نطاق الأسماء `ABI_RC.Core.InteractionSystem.Base`. |
+| `CVRPointer` | مكوّن مؤشّر للقوائم والتفاعل. |
+| `Interactable` | النوع الأساسي لـ `CVRInteractable`، ولذلك يتيح `CVRInteractable` أيضًا الأعضاء التالية للقراءة فقط. تبيّن `IsHovering` و`IsInteracting` ما إذا كان اللاعب المحلي يوجّه المؤشّر إلى الكائن أو يستمر بالضغط على زر التفاعل معه. تُرجع `HoveringController` و`InteractingController` شعاع وحدة تحكّم اللاعب المحلي من نوع [`ControllerRay`](./bindings#cvr) الذي ينفّذ ذلك (أو كائنًا فارغًا عند غيابه، لذا يلزم فحص `IsHovering` أو `IsInteracting` أولًا)، وتسرد `HoveringControllers` و`InteractingControllers` جميع الأشعة المعنية. تبيّن `IsInteractable` ما إذا كان زر التفاعل يعمل مع الكائن أصلًا، و`CanInteract` ما إذا كان متاحًا للاستخدام حاليًا، و`AllowMultipleInteractions` ما إذا كان يمكن لعدة أشعة استخدامه في آن واحد (وهو غير ممكن في `CVRInteractable` مطلقًا)، بينما تبيّن `IsInteractableWithinRange(position)` ما إذا كان الموضع `position` قريبًا بما يكفي لاستخدامه. |
 
 ### العالم والجلسة [#world--instance]
 
-| النوع المغلّف | الوصف |
+| النوع | الوصف |
 | --- | --- |
-| `CVRBuilderSpawnable` | يسجّل العناصر القابلة للاستدعاء من جهة العالم. |
+| `CVRBuilderSpawnable` | تسجيل العناصر القابلة للاستدعاء من جهة العالم. |
 | `CVRDataStore` | مكوّن لتخزين بيانات العالم. |
 | `CVRDistanceConstrain`, `CVRDistanceLod`, `CVRDistanceLodGroup` | قيود ومستويات تفاصيل (LOD) تعتمد على المسافة. |
-| `CVRMovementParent` | يجعل Transform الكائن الأصل الذي تستند إليه حركة اللاعب. |
-| `CVRNavController` | يدير شبكة الملاحة لوكلاء الذكاء الاصطناعي. |
-| `CVRObjectCatalogCategory`, `CVRObjectCatalogEntry`, `CVRObjectLibrary` | فهارس ومكتبات لكائنات العالم. |
-| `CVRMirror` | مكوّن مرآة. |
-| `CVRPortalMarker` | علامة لوجهة البوابة. |
-| `CVRSkyboxManipulator` | تحكّم في خلفية السماء وقت التشغيل. |
-| `CVRCameraHelper` | دوال مساعدة للتعامل مع حجم الرؤية الهرمي للكاميرا. |
-| `CVRBlitter` | ينقل بيانات نسيج التصيير RenderTexture. |
+| `CVRMovementParent` | يجعل مكوّن Transform مرجعًا تتبعه حركة اللاعب. |
+| `CVRNavController` | يدير شبكة الملاحة للذكاء الاصطناعي. |
+| `CVRObjectCatalogCategory`, `CVRObjectCatalogEntry`, `CVRObjectLibrary` | فهارس ومكتبات كائنات العالم. |
+| `CVRMirror` | مكوّن المرآة. |
+| `CVRPortalMarker` | علامة تحدّد وجهة البوابة. |
+| `CVRSkyboxManipulator` | التحكّم في خلفية السماء وقت التشغيل. |
+| `CVRCameraHelper` | أداة للتعامل مع حجم الرؤية الهرمي للكاميرا. |
+| `CVRBlitter` | ينقل بيانات نسيج RenderTexture. |
 | `CVRSharedPhysicsController` | وحدة تحكّم في مشهد الفيزياء المشترك. |
-| `FluidVolume` | حيّز يمكنك السباحة فيه. |
-| `GravityZone` | يستبدل الجاذبية داخل الحيّز. |
-| `GameInstanceController` | وحدة تحكّم لكل جلسة من العالم. |
+| `FluidVolume` | حيّز قابل للسباحة فيه. |
+| `GravityZone` | يستبدل الجاذبية داخل حيّز محدّد. |
+| `GameInstanceController` | وحدة تحكّم خاصة بجلسة العالم. |
 | `ScoreBoardController`, `ScoreBoardDisplayElementsTeam` | واجهة لوحة النتائج. |
-| `ControlPoint` | هدف على هيئة نقطة سيطرة. |
+| `ControlPoint` | هدف في صورة نقطة سيطرة. |
 
 ### التغذية الراجعة اللمسية وتتبّع الوجه [#haptics--face-tracking]
 
-| النوع المغلّف | الوصف |
+| النوع | الوصف |
 | --- | --- |
-| `CVRHapticZone`, `CVRHapticAreaChest` | مناطق التغذية الراجعة اللمسية. |
-| `CVRFaceTracking` | يتيح الوصول إلى معاملات تتبّع الوجه. |
+| `CVRHapticZone`, `CVRHapticAreaChest` | مناطق اهتزاز. |
+| `CVRFaceTracking` | الوصول إلى معاملات تتبّع الوجه. |
 | `CVRParticleSound` | يشغّل صوتًا عند تصادم الجسيمات. |
 
-يتضمّن الصنف المغلّف `CVRFaceTracking` الأعضاء الواردة أدناه إلى جانب حقول المكوّن المعتادة. ويمكن لنصوص الأفاتارات والعناصر القابلة للاستدعاء والعوالم قراءتها بصرف النظر عن مالك المكوّن، ولا تتاح قراءتها لنصوص الأحداث. ويقتصر ضبط خاصيتَي `PauseBuiltIn` على المكوّنات الواقعة ضمن المحتوى الذي يتبعه النص البرمجي (نطاق `SELF`)، وتُستدعى الدالة المساعدة على مستوى النوع عبر `CCK.CVRFaceTracking`. وتبيّن صفحة [CVR Face Tracking](/cck/components/cvr-face-tracking) ما تتحكّم فيه هذه الأعضاء.
+يتيح `CVRFaceTracking` الأعضاء أدناه إلى جانب حقوله المعتادة. يمكن لأي نص برمجي قراءتها، ويقتصر ضبط خاصيتَي `PauseBuiltIn` على المكوّن الواقع ضمن محتوى النص البرمجي نفسه. توضح صفحة [CVR Face Tracking](/cck/components/cvr-face-tracking) ما تتحكّم فيه هذه الأعضاء.
 
 | العضو | الوصف |
 | --- | --- |
-| `PauseBuiltInBlinking : bool` | للقراءة والكتابة. تحدّد ما إذا كان بإمكان المكوّن إيقاف الرمش المدمج مؤقتًا عندما يربط تعبيرًا لإغلاق العين. |
-| `PauseBuiltInGaze : bool` | للقراءة والكتابة. تحدّد ما إذا كان بإمكان المكوّن إيقاف حركة العين المدمجة مؤقتًا عندما يربط تعبيرًا لاتجاه النظر. |
-| `AnySyncExpressions(components, out eyes, out mouth) : bool` | دالة على مستوى النوع. تُرجع قيمة منطقية صحيحة إذا كان هناك مكوّن نشط في القائمة مع تفعيل تتبّع الوجه، ونفّذ في آخر تحديث محلي مرحلة العينين مع توفّر بيانات تتبّعهما (بعد تعيين `FaceMesh` واستخدام وضع Unified Expressions)، أو مرحلة الفم مع توفّر بيانات تتبّعه (في أيّ من الوضعين). يبيّن `eyes` و`mouth` أيّ المرحلتين نُفّذت. تُستثنى النسخ البعيدة دائمًا. |
+| `PauseBuiltInBlinking : bool` | للقراءة والكتابة. تحدّد ما إذا كان بإمكان المكوّن إيقاف الرمش المدمج مؤقتًا عند تعيين تعبير لإغلاق العين. |
+| `PauseBuiltInGaze : bool` | للقراءة والكتابة. تحدّد ما إذا كان بإمكان المكوّن إيقاف حركة العين المدمجة مؤقتًا عند تعيين تعبير لاتجاه النظر. |
+| `AnySyncExpressions(components) : bool, bool, bool` | دالة على مستوى النوع، تتاح عبر `CCK.CVRFaceTracking.AnySyncExpressions`. تتطلّب قائمة من مكوّنات تتبّع الوجه من C#، ولا يمكن إنشاء قائمة من هذا النوع في Lua. يؤدّي تمرير جدول يضمّ المكوّنات التي تُرجعها `GetComponent` إلى ظهور خطأ. لذلك يتعذّر استخدام هذه الدالة المساعدة من Lua في النسخة الحالية من اللعبة. |
 
-إذا كان النص البرمجي يعتمد على نسخ الاختبار الليلية السابقة لـ 2026.4.0، فيلزم حذف استخدام `IsLocal` و`OverridesBlinking` و`OverridesGaze` و`SyncUpdatedEyeExpressions` و`SyncUpdatedMouthExpressions` و`AnyBlinkingOverride` و`AnyGazeOverride`، إذ أُزيلت هذه الأعضاء قبل الإصدار المستقر.
+عند استخدام نص برمجي مكتوب لنسخ الاختبار الليلية السابقة لـ 2026.4.0، يلزم حذف استخدام `IsLocal` و`OverridesBlinking` و`OverridesGaze` و`SyncUpdatedEyeExpressions` و`SyncUpdatedMouthExpressions` و`AnyBlinkingOverride` و`AnyGazeOverride`، فقد أُزيلت قبل صدور الإصدار المستقر.
 
 ### القتال والضرر [#combat--damage]
 
-| النوع المغلّف | الوصف |
+| النوع | الوصف |
 | --- | --- |
-| `CombatSystem` | قواعد القتال (`RespawnBehavior`). |
+| `CombatSystem` | قواعد القتال في العالم، وتشمل الصحة والدرع والحاجز الواقي وإعادة ظهور اللاعب المحلي. انظر [Combat System](/cck/components/combat-system). |
 | `Damage`, `DamageHit` | أحداث الضرر. |
 | `Health`, `ObjectHealth` | مكوّنات نقاط الصحة. |
-| `GunController` | وحدة التحكّم في السلاح. |
+| `GunController` | وحدة تحكّم في السلاح. |
 | `ForceApplicator` | مصدر قوة للدفع أو الإزاحة إلى الخلف. |
-| `PhysicsInfluencer` | تأثير فيزيائي يُطبّق على كل كائن على حدة. |
+| `PhysicsInfluencer` | تأثير فيزيائي خاص بكل كائن. |
 
 ### الفيديو [#video]
 
-| النوع المغلّف | الوصف |
+| النوع | الوصف |
 | --- | --- |
-| `CVRVideoPlayer` | مشغّل فيديو. يوفّر `Play` و`Pause` و`Next` و`Previous` و`SetVideo` و`SetTime` و`IsPlaying` و`CurrentPlaylist` و`CurrentPlaylistVideo` (`PlayerState`). |
-| `CVRVideoPlayerPlaylist`, `CVRVideoPlayerPlaylistEntity` | تشغيل قوائم التشغيل. |
+| `CVRVideoPlayer` | مشغّل فيديو يقتصر على نصوص العوالم، ويتيح `Play` و`Pause` و`Next` و`Previous` و`SetVideo` و`SetTime` و`IsPlaying` و`CurrentPlaylist` و`CurrentPlaylistVideo` و`PlayerState`. |
+| `CVRVideoPlayerPlaylist`, `CVRVideoPlayerPlaylistEntity` | قوائم التشغيل وإدخالاتها، وتقتصر على نصوص العوالم. |
 
 ### المظلّلات [#shaders]
 
-| النوع المغلّف | الوصف |
+| النوع | الوصف |
 | --- | --- |
-| `PlayerMaterialParser` | يحلّل قيم خصائص المظلّل العمومية لكل لاعب. |
+| `PlayerMaterialParser` | يحلّل قيم خصائص المظلّلات العمومية لكل لاعب. |
 
 ### الربط بالنصوص البرمجية [#scripting-bridge]
 
-| النوع المغلّف | الوصف |
+| النوع | الوصف |
 | --- | --- |
-| `CVRBaseLuaBehaviour` | الصنف الأساسي لكل سلوك Lua في CVR. راجع [سلوك Lua](./lua-behaviour). |
-| `CVRLuaClientBehaviour` | سلوك Lua يعمل لدى العميل على العناصر القابلة للاستدعاء أو الشخصيات الافتراضية. |
-| `CVRBaseLuaBehaviour.BoundObject` | بنية تمثّل صفًا واحدًا في `BoundObjects`، يحتوي على اسم ومرجع. |
-| `CVRAssetInfo` | `AssetType` وGUID وبيانات الرفع على جذر الأصل. |
+| `CVRBaseLuaBehaviour` | الصنف الأساسي لجميع سلوكيات Lua في CVR. انظر [سلوك Lua](./lua-behaviour). |
+| `CVRLuaClientBehaviour` | سلوك Lua يعمل لدى العميل في العناصر القابلة للاستدعاء والأفاتارات. |
+| `CVRBaseLuaBehaviour.BoundObject` | إدخال واحد في Bound Objects يضمّ اسمًا ومرجعًا. |
+| `CVRAssetInfo` | `AssetType` وGUID ومعلومات الرفع في جذر الأصل. |
 
-### تعدادات وحدة CCK (من دون مثيل للصنف المغلّف) [#cck-module-enums-accessed-without-a-wrapper-instance]
+### تعدادات CCK [#cck-enums]
 
-يسجّل `CVR_CCKLuaModule` التعدادات عبر `UserData.CreateStatic`، فتتاح قيمها مباشرةً بصيغة مثل `CCK.PropPrivacy.Private`. وتشمل التعدادات المسجّلة `ActionRegister` و`ActionType` و`AnimatorType` و`AssetType` و`AttachmentType` و`AudioDataType` و`BodyMask` و`BoneType` و`CVRAvatarVisemeMode` و`CVRAvatarVoiceParent` و`ExecutionType` و`GripType` و`InteractionFilter` و`InteractionInput` و`InteractionInputModifier` و`PlayerState` و`PropPrivacy` و`ReferenceType` و`RespawnBehavior` و`SpawnableType` و`Tags` و`TaskType` و`TrackerType` و`Type` (`CVRMaterialDriverTask.Type`).
+تضمّ الوحدة أيضًا تعدادات CCK، لذا يمكن كتابة `CCK.PropPrivacy.owner` مباشرةً (القيمة الأخرى هي `CCK.PropPrivacy.everyone`). التعدادات هي `ActionRegister` و`ActionType` و`AnimatorType` و`AssetType` و`AttachmentType` و`AudioDataType` و`BodyMask` و`BoneType` و`CVRAvatarVisemeMode` و`CVRAvatarVoiceParent` و`ExecutionType` و`GripType` و`InteractionFilter` و`InteractionInput` و`InteractionInputModifier` و`PlayerState` و`PropPrivacy` و`ReferenceType` و`RespawnBehavior` و`SpawnableType` و`Tags` و`TaskType` و`TrackerType` و`Type` (`CVRMaterialDriverTask.Type`).
 
-### مُنشئات وحدة CCK [#cck-module-constructors]
+### إنشاء كائنات CCK [#creating-cck-objects]
 
-تأتي مثيلات معظم أنواع CCK من المشهد، ويمكن إنشاء مثيلات لبعضها من Lua، كما في الأمثلة الآتية.
+تُستمدّ مثيلات معظم أنواع CCK من المشهد، ويمكن إنشاء مثيلات لبعضها من Lua.
 
 ```lua
 CCK.NewCVRDistanceLodGroup()
@@ -167,16 +168,16 @@ CCK.NewCVRSpawnableValue()
 RCC = require("RCC")
 ```
 
-| النوع المغلّف | الوصف |
+| النوع | الوصف |
 | --- | --- |
-| `RCC` | الواجهة الرئيسية. |
-| `RCC_CarControllerV3` | وحدة تحكّم في المركبة. تشمل التسارع والكبح والتوجيه والغيار وإعدادات الصوت وتضرّر العجلات. |
-| `RCC_CarControllerV3.ConfigureVehicleSubsteps` | بنية لإعداد الخطوات الفرعية لمحاكاة الفيزياء. |
+| `RCC` | الواجهة الرئيسية. يقتصر إنشاء مثيل منها واستخدام أعضائها على مستوى النوع على نصوص العوالم. |
+| `RCC_CarControllerV3` | وحدة تحكّم في المركبة تشمل دواسة الوقود والكبح والتوجيه والغيار وإعدادات الصوت وتضرّر العجلات. |
+| `RCC_CarControllerV3.ConfigureVehicleSubsteps` | بنية لإعداد الخطوات الفرعية للمحاكاة الفيزيائية. |
 | `RCC_CarControllerV3.Gear` | بنية لنسبة نقل الحركة لكل غيار. |
-| `RCC_Camera`, `RCC_CinematicCamera` | هياكل كاميرات المركبات. |
-| `RCC_Caliper`, `RCC_Exhaust`, `RCC_Light`, `RCC_Mirror` | أجزاء لتزيين المركبة. |
-| `RCC_Core`, `RCC_Settings`, `RCC_Version`, `RCC_AssetPaths` | الحالة والإعدادات العمومية لـ RCC. |
-| `RCC_FuelStation`, `RCC_RepairStation`, `RCC_Teleporter`, `RCC_Waypoint`, `RCC_SceneManager` | مكوّنات تضعها في العالم لخدمة المركبات. |
-| `RCC_Inputs` | بنية مدخلات لدواسة الوقود والمكبح والتوجيه ومكبح اليد والقابض. |
+| `RCC_Camera`, `RCC_CinematicCamera` | منظومات كاميرات المركبات. |
+| `RCC_Caliper`, `RCC_Exhaust`, `RCC_Light`, `RCC_Mirror` | أجزاء تجميلية للمركبة. |
+| `RCC_Core`, `RCC_Settings`, `RCC_Version`, `RCC_AssetPaths` | حالة RCC العمومية وإعداداته. |
+| `RCC_FuelStation`, `RCC_RepairStation`, `RCC_Teleporter`, `RCC_Waypoint`, `RCC_SceneManager` | مكوّنات توضع في العالم لخدمة المركبات. |
+| `RCC_Inputs` | بنية مدخلات دواسة الوقود والمكبح والتوجيه ومكبح اليد والقابض. |
 
-توفّر الوحدة تعدادات `AudioType` و`IndicatorsOn` و`WheelDamage` و`WheelType`، وكلّها أنواع متداخلة في `RCC_CarControllerV3`.
+تضمّ الوحدة تعدادات `AudioType` و`IndicatorsOn` و`WheelDamage` و`WheelType`، وكلّها أنواع متداخلة في `RCC_CarControllerV3`.

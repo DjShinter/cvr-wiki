@@ -3,40 +3,36 @@ title: "CVR Input Field Keyboard Handler"
 description: "设置点击世界中的 Input Field 或 TMP Input Field 时是否打开 CVR 内置键盘。"
 tags: [cck, components, ui]
 source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
-sourceHash: "a402ad7a3ef6"
+sourceHash: "8c9a3cf3ce09"
 ---
 
-将 CVR Input Field Keyboard Handler 添加到世界中带有 `InputField` 或 `TMP_InputField` 的游戏对象上，即可设置玩家点击输入框时是打开 ChilloutVR 的屏幕键盘，还是直接在输入框内输入。
+将 CVR Input Field Keyboard Handler 添加到世界中带有 `InputField` 或 `TMP_InputField` 的游戏对象上，即可控制玩家点击输入框后的行为，可以打开 ChilloutVR 屏幕键盘，也可以跳过屏幕键盘，让玩家直接在输入框中输入。
 
 <Badge text="已列入白名单（道具、世界）" variant="success" />
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
-|----------------|----------------|----------------|-------------|
-| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | 设置点击输入框时是否打开内置键盘。 |
+|----|----|----|----|
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | 点击输入框时是否打开内置键盘。 |
 
 ### KeyboardMode [#keyboardmode]
 
 | 值 | 运行方式 |
-|----------------|-----------|
-| `OpenKeyboard` | 点击输入框时，ChilloutVR 会打开屏幕键盘并载入输入框中的现有文本。确认后，游戏会将编辑结果写回输入框。 |
-| `Disabled` | 点击后可直接编辑输入框，游戏会解锁光标并暂停响应移动、快捷键等键盘操作，让输入框接收按键。编辑结束（`onEndEdit`）后，游戏会恢复原先的光标和键盘输入状态。 |
+|----|----|
+| `OpenKeyboard` | 点击输入框会打开 ChilloutVR 键盘，并载入输入框内的当前文本。确认后，游戏会将编辑结果写回输入框。 |
+| `Disabled` | 不打开屏幕键盘。游戏会解锁光标，暂停移动、快捷键等游戏键盘操作，使按键输入传入输入框。玩家结束编辑时（输入框的 End Edit 事件），光标和键盘操作均恢复正常。 |
 
 ## 运行方式 [#behaviour]
 
-组件只响应鼠标左键，且点击必须落在组件所在的游戏对象上。
+组件仅响应左键点击，且点击位置必须落在其所在的 GameObject 上。
 
-组件在 `Start` 时会将设为 Multi Line Newline 的输入框改为 Multi Line Submit，使 Enter 键由插入换行符改为提交内容。TMP 和旧版输入框均适用这一转换。
+组件启动时，会将设为 Multi Line Newline 的输入框切换为 Multi Line Submit，使 Enter 键的作用从插入换行符改为提交内容。TMP 和旧版输入框均适用。
 
-在 `OpenKeyboard` 模式下，屏幕键盘会接收输入框的文本、多行标记和字符数上限，占位内容由旧版 `Text` 提供时也会接收占位文本。屏幕键盘一打开，游戏就会取消选中输入框。
+在 `OpenKeyboard` 模式下，屏幕键盘会接收输入框的文本、多行标记及字符数上限。如果占位内容使用旧版 `Text`，也会传入占位文本。屏幕键盘打开后，输入框就会取消选中。
 
-同一游戏对象上有两种输入框时，组件优先使用 `TMP_InputField`。无论是哪种输入框，都必须处于激活且启用的状态。
+同一 GameObject 上同时存在两种输入框时，优先使用 `TMP_InputField`。无论使用哪种输入框，都必须处于活动且启用的状态。模式只能在 Inspector 中设置，Unity Events 可以启用或禁用该组件，但无法更改模式。键盘和输入的文本仅存在于点击者的本地客户端。如果需要共享输入内容，可通过脚本或事件读取输入框，并自行同步。
 
 ## 相关组件 [#related]
 
 另见 [CVR Canvas Wrapper](cvr-canvas-wrapper) 和 [CVR Interactable](cvr-interactable)。
-
-## 源码 [#source]
-
-组件类型 `ABI.CCK.Components.CVRInputFieldKeyboardHandler` 定义在 `Assembly-CSharp.dll` 中。

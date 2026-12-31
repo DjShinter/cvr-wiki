@@ -1,49 +1,55 @@
 ---
 title: Przykłady
-description: Sześć przykładów WASM, od zapisu do logu po synchronizację stanu przez sieć, ułożonych tak, by każdy kolejny rozwijał poprzedni. Zestaw uzupełniają skrypty dla avatarów, propów i światów oraz porty UdonSharp.
+description: Sześć przykładów WASM o rosnącym stopniu złożoności, od zapisu do logu po stan sieciowy, oraz zestawy dla avatarów, propów i światów i porty UdonSharp.
 tags: [wasm, examples]
-sourceHash: "dd08f47778bc"
+sourceHash: "3527be6aa954"
 ---
 
-Sześć samodzielnych skryptów ilustruje typowe zastosowania WASM w ChilloutVR, od prostego zapisu do logu po synchronizację stanu przez sieć. Zestaw uzupełniają przykłady dla avatarów, propów i światów oraz [porty UdonSharp](/wasm/examples/ports/) dla twórców przechodzących z VRChat. Wszystkie przykłady przygotowano dla CCK 4.0.3-Preview.2-WASM.
+Sześć kompletnych skryptów przedstawia najczęściej stosowane rozwiązania w CVR WASM, od prostego zapisu do logu po stan współdzielony przez wszystkich graczy w instancji. Oprócz nich dostępne są zestawy przykładów dla avatarów, propów i światów oraz [porty UdonSharp](/wasm/examples/ports/) dla twórców przechodzących z VRChat. Wszystkie przykłady przeznaczono dla CCK 4.0.3-Preview.2-WASM i sprawdzono względem buildu gry public-scripting 27800895.
 
-## Uruchamianie przykładów [#how-to-use]
+## Korzystanie z przykładów [#how-to-use-an-example]
 
-1. W projekcie Unity z pakietem `CVR.CCK.Wasm` dodaj komponent `CCKWasmProjectDescriptor` do obiektu głównego świata lub propa.
-2. Skopiuj plik `.cs` wybranego przykładu do folderu `Assets/` projektu.
-3. Dodaj komponent skryptu do obiektu GameObject należącego do tej zawartości albo umieść skrypt na liście `includedScripts` w deskryptorze.
-4. Przypisz w panelu Inspector serializowane referencje do tekstu TMP, przycisków, komponentów Transform i tablicy punktów kontrolnych.
-5. Zbuduj zawartość za pomocą CCK. W trakcie budowania CCK skompiluje wszystkie uwzględnione skrypty do jednego modułu, który gra powiąże z tą zawartością podczas działania.
+1. Zaimportuj CCK wraz z pakietem `CVR.CCK.Wasm` do projektu Unity.
+2. Skopiuj skrypt przykładu do folderu `Assets/` projektu. Każdy skrypt jest również dostępny pod ścieżką `/assets/examples/` i można go pobrać z linku na jego stronie.
+3. Dodaj komponent do obiektu GameObject wewnątrz świata, propa lub avatara zgodnie z opisaną na stronie konfiguracją sceny.
+4. Uzupełnij pola w panelu Inspector (etykiety, przyciski, transformacje, tablice punktów kontrolnych) i przypisz przyciskom odpowiednie metody skryptu.
+5. Zbuduj zawartość za pomocą CCK i przetestuj ją w grze zgodnie z sekcją dotyczącą testowania na stronie przykładu.
+
+Przykłady nie wymagają komponentu `CCK Wasm Project Descriptor`. Podczas budowania CCK kompiluje wszystkie znalezione w zawartości komponenty `WasmBehaviour` do jednego modułu. Dodaj deskryptor do obiektu głównego zawartości tylko wtedy, gdy trzeba skompilować dodatkowe pliki skryptów, ustawić symbole preprocesora projektu lub włączyć Enable Debugging lub Enable Reflection.
 
 ## Przykłady [#the-examples]
 
-Kolejne przykłady rozwijają poprzednie, dlatego przy nauce pisania skryptów WASM warto przechodzić przez nie w podanej kolejności.
+Każdy kolejny przykład rozwija rozwiązania przedstawione w poprzednim, więc przy nauce pisania skryptów WASM warto zapoznawać się z nimi po kolei.
 
-| Nr | Przykład | Kontekst | Zagadnienia |
+| # | Przykład | Typ zawartości | Omawiane zagadnienia |
 | --- | --- | --- | --- |
-| 01 | [Skrypt „Witaj, świecie!”](/wasm/examples/01-hello-world/) | świat, prop | `Start`, `Update`, `OnDestroy`, `Debug.Log`, `Time.time`, `[WasmSerialized]` |
-| 02 | [Licznik kliknięć](/wasm/examples/02-click-counter/) | świat | przepinanie wywołań w `Button.onClick`, `[ExternallyVisible]`, `TextMeshProUGUI` |
-| 03 | [Animacja sterowana czasem](/wasm/examples/03-timed-animator/) | świat, prop | animacja transformacji w `Update`, metody sterowania podczas działania, zapis w zakresie `Self` |
-| 04 | [System wyścigów z okrążeniami](/wasm/examples/04-racing-system/) | świat | konfiguracja kilku współpracujących skryptów, `OnPlayerTriggerEnter`, `LocalPlayer.PlayerObject`, weryfikacja okrążeń, HUD |
-| 05 | [Notatnik z zapisem do pliku](/wasm/examples/05-file-storage-notepad/) | świat | `WorldPermissions.Request`, `FileStorage`, `TMP_InputField`, działanie z ograniczoną funkcjonalnością przy braku dostępu |
-| 06 | [Licznik sieciowy](/wasm/examples/06-networked-counter/) | świat | `Networking.SendMessage` i `OnReceiveMessage`, `BufferWriter` i `BufferReader`, zarządzanie stanem przez gracza o najniższym identyfikatorze sieciowym, synchronizacja w `OnPlayerJoined` i przekazanie roli w `OnPlayerLeft` |
+| 01 | [Hello World](/wasm/examples/01-hello-world/) | świat, prop | `Start`, `Update`, `OnDestroy`, `Debug.Log`, `Time.time`, `[WasmSerialized]` |
+| 02 | [Licznik kliknięć](/wasm/examples/02-click-counter/) | świat | Wywoływanie metod skryptu z przycisku interfejsu, `[ExternallyVisible]`, `TextMeshProUGUI` |
+| 03 | [Animacja sterowana czasem](/wasm/examples/03-timed-animator/) | świat, prop | Animacja transformacji w `Update`, metody wywoływane z przycisków, modyfikowanie obiektów we własnej zawartości |
+| 04 | [System wyścigów z okrążeniami](/wasm/examples/04-racing-system/) | świat | Dwa współpracujące skrypty, `OnPlayerTriggerEnter`, `LocalPlayer.PlayerObject`, weryfikacja okrążeń, HUD |
+| 05 | [Notatnik z zapisem do pliku](/wasm/examples/05-file-storage-notepad/) | świat | `WorldPermissions.Request`, `FileStorage`, `TMP_InputField`, dalsze działanie po odmowie gracza |
+| 06 | [Licznik sieciowy](/wasm/examples/06-networked-counter/) | świat | `Networking.SendMessage` i `OnReceiveMessage`, `BufferWriter` i `BufferReader`, wybór jednego gracza zarządzającego stanem według najniższego identyfikatora sieciowego i przekazywanie tej roli w `OnPlayerJoined` i `OnPlayerLeft` |
 
 ## Przykłady według kontekstu [#context-packs]
 
-Krótsze skrypty pogrupowano według typu zawartości. Osobne zestawy obejmują [avatary](/wasm/examples/avatar/), [propy](/wasm/examples/prop/) i [światy](/wasm/examples/world/).
+Krótsze skrypty pogrupowano według typu zawartości, w której działają: [avatary](/wasm/examples/avatar/), [propy](/wasm/examples/prop/) i [światy](/wasm/examples/world/).
 
 ## Porty UdonSharp [#udonsharp-ports]
 
-Przy przenoszeniu projektu z VRChat można skorzystać z [katalogu portów](/wasm/examples/ports/), który obejmuje pięć pakietów społeczności (AAChair, OpenFlight, HnFClimbing, PlayerPicker i UdonChat) oraz [sześć fragmentów kodu z dokumentacji VRChat](/wasm/examples/ports/snippets/). Do każdego przykładu przeniesionego na CVR WASM dołączono opis tego, co udało się zachować i co wymagało zmian.
+Przy przenoszeniu projektu z VRChat przydaje się [katalog portów](/wasm/examples/ports/), który omawia pięć pakietów społeczności (AAChair, OpenFlight, HnFClimbing, PlayerPicker, UdonChat) oraz [sześć fragmentów kodu z dokumentacji VRChat](/wasm/examples/ports/snippets/) przeniesionych na CVR WASM. Opisano w nim, co udało się zachować i czego nie można było przenieść.
 
 ## Wymagania dotyczące budowania [#before-you-build]
 
-Przed budowaniem sprawdź, czy projekt zawiera zaimportowany pakiet `CVR.CCK.Wasm`. Przy pierwszym budowaniu CCK pobiera narzędzia kompilacji i zachowuje je w pamięci podręcznej pod ścieżką `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`, dzięki czemu następnym razem budowanie trwa krócej.
+Podczas pierwszego budowania na danym komputerze CCK pobiera narzędzia kompilacji do `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`, co zajmuje trochę czasu. Kolejne próby budowania korzystają z już pobranych narzędzi.
 
-Avatary i propy korzystają ze wspólnego zestawu powiązań, natomiast odrębny zestaw dla światów obejmuje dodatkowo `FileStorage`, `WorldPermissions`, `WorldSettings`, `World` i typy Unity dostępne wyłącznie w światach (`Graphics`, `ComputeShader`, `Input` i inne). Gdy moduł propa lub avatara korzysta z API zarezerwowanego dla światów, wywołanie zastępuje pusta implementacja, która jedynie zwraca wartość domyślną. W obecnym buildzie gry obowiązuje też dodatkowe ograniczenie avatarów. Każda składowa sprawdzająca dostęp zgłasza wyjątek, więc większość wywołań Unity kończy się niepowodzeniem. Szczegóły omawia strona [Przykłady dla avatarów](/wasm/examples/avatar/).
+Dostępne wywołania zależą od typu zawartości, w której działa skrypt. Największy zakres mają skrypty światów. `FileStorage`, `WorldPermissions`, `WorldSettings`, `World`, tworzenie obiektów (`Instantiate`, `AddComponent`, `new GameObject()`, `new Material()`) oraz typy Unity, takie jak `Graphics`, `ComputeShader` i `Input`, są dostępne tylko w światach. W propie lub avatarze te wywołania nadal się kompilują, ale nie wykonują żadnych operacji i zwracają wartości domyślne, co może maskować błąd. W obecnym buildzie gry avatary podlegają znacznie większym ograniczeniom, opisanym na stronie [Przykłady dla avatarów](/wasm/examples/avatar/).
 
-Wszystkie przykłady stosują model opisany na stronie [Uprawnienia](/wasm/permissions/). Skrypt może zmieniać tylko obiekty należące do tej samej zawartości, a przy niektórych wywołaniach musi też mieć określony kontekst właściciela.
+Modyfikować można tylko obiekty należące do tej samej zawartości co skrypt. Skrypt świata może zmieniać obiekty na scenie tego świata, a skrypt propa obiekty w hierarchii danego propa. Próba zmiany innego obiektu zgłasza wyjątek z informacją o przyczynie. Zasady opisano na stronie [Uprawnienia](/wasm/permissions/).
+
+## Testowanie [#testing]
+
+Polecenie Build & Test w narzędziu do budowania CCK buduje świat lub avatar i otwiera go w lokalnym kliencie ChilloutVR, w razie potrzeby uruchamiając grę. To najszybszy sposób sprawdzenia większości przykładów. Wyjątkiem są propy. W obecnym buildzie gry Build & Test ich nie przywołuje (ChilloutVR wyświetla komunikat "Loading local test prop", po którym nic się nie pojawia), więc prześlij prop i przywołaj go w grze. Przykłady sieciowe wymagają drugiego klienta w tej samej instancji (innego gracza lub drugiego konta), więc prześlij zawartość i dołącz do tej samej instancji z obu klientów. W przypadku propa drugi gracz musi być znajomym gracza, który go przywołał, lub mieć ustawiony filtr Scripts dla propów na Show, aby jego klient uruchomił skrypt. Komunikaty `Debug.Log` i wyjątki skryptów trafiają do logu gry, którego lokalizację opisano na stronie [Logi gry](/logs/).
 
 ## Powiązane strony [#related]
 
-Strona [Tworzenie skryptów](/wasm/authoring/) opisuje sposób pracy ze skryptami, [Zdarzenia](/wasm/events/) wymieniają nazwy metod wyszukiwanych podczas budowania, a [Przegląd API](/wasm/api/) wskazuje, gdzie udokumentowano typy użyte w przykładach.
+Strona [Tworzenie skryptów](/wasm/authoring/) opisuje proces tworzenia skryptów, [Zdarzenia](/wasm/events/) wymienia nazwy metod, które można zdefiniować w skrypcie, a [Przegląd API](/wasm/api/) wskazuje, gdzie udokumentowano typy używane w przykładach.

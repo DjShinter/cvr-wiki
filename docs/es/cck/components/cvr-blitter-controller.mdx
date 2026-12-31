@@ -1,32 +1,28 @@
 ---
 title: "CVR Blitter Controller"
-description: "Ejecuta un conjunto de componentes CVR Blitter en un orden configurable."
+description: "Ejecuta un conjunto de componentes CVR Blitter en un orden fijo configurable."
 source: "ABI.CCK.Components.CVRBlitterController (Assembly-CSharp.dll)"
-sourceHash: "00862896d278"
+sourceHash: "6c403cd4f86a"
 ---
 
-Cuando varios componentes [CVR Blitter](cvr-blitter) dependen unos de otros, CVR Blitter Controller centraliza su ejecución. Así, los componentes dejan de ejecutarse por separado y pasan a hacerlo en el orden establecido, antes de que la cámara principal renderice la escena.
+Cuando varios componentes [CVR Blitter](cvr-blitter) dependen unos de otros, el CVR Blitter Controller permite ejecutarlos en un orden fijo antes de que renderice la cámara principal, en lugar de que cada uno se ejecute por separado.
 
 <Badge text="Permitido en avatares, props y mundos" variant="success" />
 
-## Campos [#fields]
+## Campos
 
 | Campo | Tipo | Descripción |
-|---------------|--------------------|-------------|
-| `cvrBlitters` | `List<CVRBlitter>` | Lista que determina qué componentes CVR Blitter se ejecutan y en qué orden. El controlador omite las entradas vacías. |
+|---|---|---|
+| `cvrBlitters` | `List<CVRBlitter>` | Componentes CVR Blitter en el orden de ejecución. Se omiten las entradas vacías. |
 
-## Comportamiento [#behaviour]
+## Comportamiento
 
-En `Awake`, el controlador llama a `SetupBlitterForExternalControl()` para que cada CVR Blitter de la lista quite su propio manejador de `Camera.onPreRender`. Mientras está habilitado, el controlador se suscribe a `Camera.onPreRender` y, si el evento corresponde a `Camera.main`, llama a `Execute` en cada CVR Blitter según su posición en la lista.
+Los componentes de la lista dejan de ejecutarse por separado cuando el GameObject del controlador se activa por primera vez. A partir de ese momento, mientras está habilitado, el controlador los ejecuta en el orden de la lista una vez por fotograma, justo antes del renderizado de la cámara principal. Al deshabilitar el controlador, se pausa la ejecución de todos ellos.
 
-El juego también retira este componente si el filtro de contenido del jugador bloquea el uso de cámaras para el avatar, el prop o el mundo que lo contiene (regla `Removable.Cameras`).
+Si el filtro de contenido de un jugador bloquea las cámaras de un avatar o un prop, el juego también elimina este componente para ese jugador.
 
-Para ordenar la ejecución de los componentes CVR Blitter junto con otros componentes de renderizado, como [CVR Material Data Provider](cvr-material-data-provider), se usa [CVR Render Controller](cvr-render-controller).
+Para establecer un orden de ejecución que incluya otros componentes de renderizado, como [CVR Material Data Provider](cvr-material-data-provider), se utiliza [CVR Render Controller](cvr-render-controller).
 
-## Componentes relacionados [#related]
+## Componentes relacionados
 
-[CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) y [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).
-
-## Código fuente [#source]
-
-`ABI.CCK.Components.CVRBlitterController` en `Assembly-CSharp.dll`.
+Véanse [CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) y [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).

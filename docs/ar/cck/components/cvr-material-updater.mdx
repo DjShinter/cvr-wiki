@@ -1,36 +1,32 @@
 ---
 title: "CVR Material Updater"
-description: "ينقل السرعة الخطية والسرعة الزاوية إلى خصائص المظلّل في خامة مكوّن Renderer المرفق."
+description: "يكتب قيم السرعة والسرعة الزاوية في خصائص مظلّل CVR ضمن خامة مكوّن التصيير المرفق."
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
-sourceHash: "fd5c19284b86"
+sourceHash: "ef6c4aee5d3e"
 ---
 
-يتيح مكوّن CVR Material Updater للمظلّل الاستجابة لحركة الكائن، إذ يكتب بيانات الحركة في متّجهي المظلّل `_CVR_Velocity` و`_CVR_Angular_Velocity` ضمن خامة مكوّن Renderer الموجود على GameObject نفسه.
+يتيح مكوّن CVR Material Updater للمظلّل الاستجابة لحركة الكائن، إذ يكتب بيانات الحركة في متّجهي المظلّل `_CVR_Velocity` و`_CVR_Angular_Velocity` على مكوّن Renderer الموجود على GameObject نفسه.
 
 <Badge text="مسموح به في الأفاتارات والعناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-يبحث المكوّن عند `Start` عن مكوّن [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) على GameObject نفسه، ولا يجري أي تحديث في غيابه.
+عند بدء التشغيل، يبحث المكوّن عن [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) على GameObject نفسه، ويظلّ بلا تأثير إن لم يجده. يحسب كل عميل القيم من نسخته الخاصة من الكائن، فتعكس القيم حركته كما تظهر على شاشة اللاعب.
 
 ## الحقول [#fields]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
-|--------------|--------------|----------|-------------|
-| `updateType` | `UpdateType` | `Update` | يعمل `Update` (0) في كل إطار ويقسم فرق الموضع على `Time.deltaTime`. يعمل `FixedUpdate` (1) عند كل خطوة محاكاة فيزيائية ويقسم على `Time.fixedDeltaTime`. |
+|---|---|---|---|
+| `updateType` | `UpdateType` | `Update` | يعمل `Update` (0) كل إطار ويقسم على `Time.deltaTime`. أمّا `FixedUpdate` (1) فيعمل عند كل خطوة محاكاة فيزيائية ويقسم على `Time.fixedDeltaTime`. |
 
 ## خصائص المظلّل [#shader-properties]
 
 | الخاصية | القيمة |
-|-------------------------|-------|
-| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`، بوحدات العالم في الثانية. انتبه إلى الإشارة، فالمتّجه يشير من الموضع الحالي إلى الموضع السابق. |
-| `_CVR_Angular_Velocity` | الفرق بين قيم `rotation.eulerAngles` منذ آخر تحديث، بالدرجات ومن دون قسمة على الزمن. عندما تلتفّ زوايا أويلر، مثلًا من 359 إلى 0، يظهر الفرق على شكل قفزة كبيرة. |
+|---|---|
+| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`، بوحدات العالم في الثانية. تُراعى إشارة القيمة، فالمتّجه يشير من الموضع الحالي إلى السابق. |
+| `_CVR_Angular_Velocity` | الفرق بين قيم `rotation.eulerAngles` منذ آخر تحديث، بالدرجات ومن دون قسمة على الزمن. عند التفاف زوايا أويلر (مثل الانتقال من 359 إلى 0)، تظهر قفزة كبيرة في القيمة. |
 
-يكتب المكوّن المتّجهين باستدعاء `Renderer.material.SetVector`، فيحصل مكوّن Renderer على مثيل خاص به من الخامة. وتُعرّف الخاصيتان في المظلّل بالنوع `float4`. في أول تحديث، يُجري المكوّن الحساب على أساس أن الموضع السابق هو نقطة الأصل، لذا يُتوقّع ظهور قيمة كبيرة مرة واحدة فور ظهور الكائن.
+يكتب المكوّن كلا المتّجهين عبر `Renderer.material.SetVector`، فيحصل مكوّن التصيير على مثيل خاص به من الخامة. وتُعرّف الخاصيتان في المظلّل بالنوع `float4`. في أول تحديث، يُحسب الفرق على أساس أن الموضع السابق هو نقطة الأصل، لذا يُتوقّع ظهور قيمة كبيرة مرة واحدة بعد ظهور الكائن مباشرةً.
 
 ## صفحات ذات صلة [#related]
 
-ترد تفاصيل المكوّنات المرتبطة بالخامات والمظلّلات في صفحتَي [CVR Material Driver](cvr-material-driver) و[CVR Global Shader Updater](cvr-global-shader-updater).
-
-## المصدر [#source]
-
-نوع المكوّن `ABI.CCK.Components.CVRMaterialUpdater` ضمن تجميعة `Assembly-CSharp.dll`.
+[CVR Material Driver](cvr-material-driver)، و[CVR Global Shader Updater](cvr-global-shader-updater).

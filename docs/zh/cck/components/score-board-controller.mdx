@@ -1,36 +1,38 @@
 ---
 title: "Score Board Controller"
-description: "通过 Unity UI Text 标签显示 Game Instance Controller 提供的计时、状态、队伍得分和玩家名单。"
+description: "在 Unity UI Text 标签中显示 Game Instance Controller 的状态，包括计时、状态文本、队伍得分和玩家名单。"
 tags: [cck, components, gameplay, ui, world]
 source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
-sourceHash: "96ee2794f355"
+sourceHash: "15de542d659e"
 ---
 
-用 Score Board Controller 将旧版 UI 的 `Text` 标签关联到 [Game Instance Controller](game-instance-controller) 后，游戏会把回合计时、对局状态、各队得分和玩家名单写入对应的标签。
+Score Board Controller 用于将旧版 UI 的 `Text` 标签与 [Game Instance Controller](game-instance-controller) 关联。游戏会自动向这些标签写入回合计时、对局状态、队伍得分和玩家名单。
 
 <Badge text="已列入白名单（世界）" variant="success" />
+
+道具和 avatar 无法使用此组件，游戏会在加载时将其移除。
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `gameInstanceController` | `GameInstanceController` | 负责更新计分板的对局控制器。 |
-| `roundTimers` | `List<Text>` | 用于显示回合计时的标签，格式为 `mm:ss`。 |
-| `roundStatus` | `List<Text>` | 用于显示对局状态的文本标签。 |
-| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | 每支队伍配置一个条目，排列顺序须与控制器的 `teams` 列表一致。 |
+| `gameInstanceController` | `GameInstanceController` | 驱动此计分板的控制器。 |
+| `roundTimers` | `List<Text>` | 显示回合计时的标签，格式为 `mm:ss`。 |
+| `roundStatus` | `List<Text>` | 显示对局状态的文本标签。 |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | 每支队伍对应一个条目，顺序与控制器的 `teams` 列表一致。 |
 
-下表列出各 `ScoreBoardDisplayElementsTeam` 条目可配置的字段。
+每个 `ScoreBoardDisplayElementsTeam` 条目包含以下字段。
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `playerLists` | `List<Text>` | 每行显示一名队员的名字，已就绪的队员加前缀 `[R] `，尚未就绪的加前缀 `[_] `。 |
-| `teamScore` | `List<Text>` | 用于显示当前队伍得分的标签。 |
+| `playerLists` | `List<Text>` | 队员名单，每行显示一名队员的名字。已就绪时加前缀 `[R] `，未就绪时加前缀 `[_] `。 |
+| `teamScore` | `List<Text>` | 队伍当前的得分。 |
 
 ## 运行行为 [#behaviour]
 
-计分板本身没有更新逻辑，只在 `Start` 时将自身登记到控制器的 `ScoreBoardControllers` 列表。此后，队伍列表、得分或状态有变动时，都由控制器更新对应的文本标签。
+计分板自身没有独立的更新逻辑。计分板启动后，每当队伍列表、得分或状态发生变化，Game Instance Controller 都会更新相应的文本标签。一个控制器可以驱动多个计分板。
 
-游戏根据 `GameInstanceController.GameStates` 的取值显示以下状态文本。
+状态标签会根据控制器当前的对局状态显示以下文本：
 
 | 状态 | 文本 |
 | --- | --- |
@@ -40,9 +42,9 @@ sourceHash: "96ee2794f355"
 | `10` | `game in progress` |
 
 :::note
-显示字段使用旧版 UI 的 `UnityEngine.UI.Text` 类型，因此无法将 TextMeshPro 标签赋给这些字段。
+这些字段使用旧版 UI 的 `UnityEngine.UI.Text` 类型，因此无法将 TextMeshPro 标签赋给这些字段。
 :::
 
 ## 相关内容 [#related]
 
-对局的其他设置见 [Combat System](combat-system) 和 [Control Point](control-point)。`ABI.CCK.Components.ScoreBoardController`、`ABI.CCK.Components.ScoreBoardDisplayElementsTeam` 和 `ABI.CCK.Components.GameInstanceController` 均定义在 `Assembly-CSharp.dll` 中。
+对局的其他设置见 [Combat System](combat-system) 和 [Control Point](control-point)。

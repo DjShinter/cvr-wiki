@@ -1,17 +1,24 @@
 ---
 title: "运行时生成网格（摆动的立方体）"
-description: "世界脚本生成立方体网格后，将网格赋给 Mesh Filter 和 Mesh Collider，并让顶点来回摆动。"
+description: "世界脚本通过代码生成立方体网格，将其赋给 Mesh Filter 和 Mesh Collider，并让顶点来回摆动。"
 tags: [lua, example]
-sourceHash: "940a81539602"
+sourceHash: "5b831cc47d10"
 ---
 
-脚本完全通过代码生成立方体网格，将其赋给已绑定的 `MeshFilter` 和 `MeshCollider`，再逐帧调整顶点位置，让立方体来回摆动。网格构造函数只在世界脚本中可用，因此必须将这个脚本挂载到世界上。
+此世界脚本完全通过代码生成立方体网格，将其赋给已绑定的 `MeshFilter` 和 `MeshCollider`，再逐帧调整顶点位置，使网格来回摆动。示例展示了如何从 Lua 创建 Unity 对象，并用向量和索引数组填充数据。
 
-这里的摆动效果仅用于演示，因为在更新循环中修改网格的开销很大。实际制作世界时，建议只生成一次网格，此后保持网格不变。
+此脚本必须在世界中运行。创建网格以及使用 `Mesh` 或 `MeshFilter` 都仅限世界脚本。如果在道具或 avatar 上运行，脚本执行到创建网格的第一行时就会报错 `Access to constructor (static) .ctor() denied in a PROP object context.`（或 `AVATAR`），随后停止运行。
 
-修改网格后，新的碰撞形状不会自动生效，因此脚本每次修改后都会将 Mesh Collider 禁用，再重新启用，以此更新碰撞形状。
+摆动效果仅用于演示。在更新循环中修改网格的开销很大，实际制作世界时，建议只生成一次网格，此后保持网格不变。
 
-将 Mesh Filter 和 Mesh Collider 组件本身绑定到 Bound Objects，分别命名为 `meshFilter` 和 `meshCollider`。如果改用 GameObject 作为绑定对象，须修改脚本，对这两个对象调用 `GetComponent` 获取对应的组件。
+## 配置
+
+1. 在世界中创建一个空 GameObject，添加 `MeshFilter`、带有任意材质的 `MeshRenderer` 和 `MeshCollider`。
+2. 在该对象上添加 `CVR Lua ClientBehaviour`。
+3. 在 Bound Objects 中添加 `meshFilter` 和 `meshCollider` 两个条目。拖入 GameObject 后，通过 C 按钮分别选择 MeshFilter 和 MeshCollider 组件，使脚本能够直接取得这两个组件。如果改为绑定 GameObject，则需要修改代码，对其调用 `GetComponent` 获取组件。
+4. 使用下方代码创建 CVR Lua Script，并将脚本拖入 Script Asset 字段。
+
+## 代码
 
 ```lua
 
@@ -188,3 +195,17 @@ function Update()
 end
 
 ```
+
+## 实现原理
+
+`UnityEngine.Mesh()` 会创建一个属于当前世界的空网格，卸载世界时也会清理该网格。网格包含一组顶点位置、一组通过索引引用顶点的三角形（每个三角形有三个索引，从 `0` 开始计数，尽管 Lua 表从 `1` 开始计数），以及可选的法线。每个面都有独立的四个顶点，使法线可以垂直于该面朝外，因此立方体需要 24 个顶点，而非 8 个。
+
+脚本保留 `originalVertices`，每帧都根据其中的原始位置计算当前顶点位置，避免摆动过程中产生累积偏移。再次给 `mesh.vertices` 赋值即可将新的顶点位置应用到网格上。
+
+Mesh Collider 不会自动检测网格的变化，因此脚本在每次修改后都会禁用并重新启用该组件，以重建碰撞形状。重建碰撞形状是这个循环中开销最大的部分。
+
+如果缺少任意一个 Bound Object，`Script.Destroy` 会直接停止脚本并移除脚本组件，避免脚本首次遇到 `nil` 时发生错误。因此，该脚本也不会再显示在 Lua 控制台中。相应的错误消息（`No MeshCollider component found!` 或 `No MeshFilter component found!`）会记录到 `Player.log`，位于脚本的 `[Lua]` 前缀之后。
+
+## 测试
+
+构建世界后，该对象会显示为一个沿宽度方向呈波浪形上下摆动的立方体。玩家与立方体的碰撞会随其当前形状变化，主菜单中的 Lua 控制台会输出 `Cube Mesh created and Wobble initialized successfully! Vertice Count: 24`。如果 Lua 控制台中完全找不到该脚本，在 `Player.log` 中查找上文所列的两条消息。

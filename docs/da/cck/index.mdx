@@ -1,54 +1,54 @@
 ---
 title: "Content Creation Kit"
-description: "Content Creation Kit (CCK) er værktøjspakken til at bygge avatarer, verdener og props i Unity og udgive dem i ChilloutVR."
+description: "Content Creation Kit (CCK) er værktøjspakken til Unity, som bruges til at bygge avatarer, verdener og props og udgive dem i ChilloutVR."
 tags: [cck, overview]
-sourceHash: "901447266b5d"
+sourceHash: "10eea6b8e331"
 ---
 
-Med CCK-pakken kan du bygge avatarer, verdener og props i Unity og uploade dem til ChilloutVR. Referencen gælder CCK 4.0.3 (4.0.3-Preview.2-WASM).
+CCK er den pakke i Unity, som du bruger til at bygge avatarer, verdener og props (spawnables) og uploade dem til ChilloutVR. Referencen dækker CCK 4.0.3 (4.0.3-Preview.2-WASM).
 
-Pakken samler de værktøjer, komponenter og buildforløb, der gør indholdet fra et Unity-projekt klar til udgivelse. Den omfatter komponenter til assetoplysninger, et buildpanel, valideringskontroller, indholdsmærkning og en browser til indholdet.
+Pakken indeholder værktøjer, komponenter og buildforløb, der gør indhold fra Unity-projekter klar til udgivelse. Her finder du komponenter til assetoplysninger, et buildpanel, valideringskontroller, indholdsmærkning og en indholdsbrowser.
 
 ## Reference [#reference]
 
 <CardGrid>
   <LinkCard
     title="Komponentreference"
-    description="Funktion, serialiserede data og tilladte indholdstyper for alle CVR-komponenter."
+    description="Alle CVR-komponenters funktion, hvilke data de serialiserer, og hvor spillet tillader dem."
     href="/cck/components/"
   />
   <LinkCard
     title="Indholdsgrænser"
-    description="Spillets faste grænser for avatarer, props og verdener, og hvad der sker, når indholdet overskrider dem."
+    description="Alle spillets faste grænser for avatarer, props og verdener samt konsekvenserne ved overskridelse."
     href="/cck/content-limits/"
   />
   <LinkCard
     title="Tilladte komponenter"
-    description="Unity-komponenter, tredjepartskomponenter, CCK-komponenter og Unity Event-mål for hver indholdstype."
+    description="Tilladte komponenter fra Unity, tredjeparter og CCK samt mål for Unity Event for hver indholdstype. Se også, hvordan du finder fjernede komponenter."
     href="/cck/allowed-components/"
   />
   <LinkCard
     title="Indholdsfiltrering"
-    description="Spillets behandling af indhold ved indlæsning, herunder spillerfiltre, blokeret indhold, shaderudskiftning og materialekopier."
+    description="Behandling af indhold ved indlæsning, herunder spillernes filtre, blokeret indhold, udskiftning af shadere og instansiering af materialer."
     href="/cck/content-filtering/"
   />
   <LinkCard
     title="Lag"
-    description="Spillets reserverede lag, tilladte lag for props og lagenes betydning for kollisioner og kameraer."
+    description="Spillets reserverede lag, hvilke lag props må bruge, og lagenes betydning for kollisioner og kameraer."
     href="/cck/layers/"
   />
   <LinkCard
     title="Tilstandsadfærd"
-    description="CCK-komponenterne til adfærd i Animator-tilstande, herunder Animator Driver, BodyControl og StateMachineCallbackSender."
+    description="CCK's tilstandsadfærd til Animator: Animator Driver, BodyControl og StateMachineCallbackSender."
     href="/cck/state-behaviours/"
   />
   <LinkCard
     title="Test og ydeevne"
-    description="Værktøjer i spillet til test og optimering af indhold, herunder Shader Performance Viewer, gizmoer, MockHMD og props uden netværksforbindelse."
+    description="Værktøjer til test og optimering af indhold i spillet: Shader Performance Viewer, gizmoer, detaljerede logge, MockHMD og props i offlinetilstand."
     href="/cck/testing-and-performance/"
   />
 </CardGrid>
 
-<Aside type="tip" title="Scripts til verdener, props og avatarer">
-Afsnittet om [WASM-scriptudvikling](../wasm/) samler vejledning i at skrive scripts til verdener, props og avatarer sammen med API-referencen, tilladelsesmodellen og eksempelprojekter.
+<Aside type="tip" title="Scriptudvikling">
+Afsnittet [WASM-scriptudvikling](../wasm/) handler om scriptlogik til verdener, props og avatarer og indeholder også API-referencen, tilladelsesmodellen og eksempelprojekter.
 </Aside>

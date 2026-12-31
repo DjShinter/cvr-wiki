@@ -1,185 +1,231 @@
 ---
 title: "CVR Interactable"
-description: "Выполняет действия по триггерам захвата, столкновения, наведения и ввода, по таймерам и расписанию cron, а также по событиям указателя интерфейса, машины состояний, APF и буферов переменных."
+description: "Универсальный компонент триггеров и действий для захвата, столкновений, наведения, ввода, таймеров, cron, указателей интерфейса, машин состояний, APF и буферов переменных."
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
-sourceHash: "f4bdbdd93eed"
+sourceHash: "87c0088ff16f"
 ---
 
-С помощью CVR Interactable предметы и объекты мира могут реагировать на события без скрипта. Компонент хранит список триггеров, каждому из которых соответствует одно или несколько действий. При срабатывании триггера, например по щелчку, при захвате предмета или столкновении, по таймеру, сигналу ввода или изменению переменной, компонент выполняет связанные с ним действия. Они позволяют, в частности, включать и выключать объекты, задавать параметры Animator, телепортировать или усаживать игрока, вызывать методы и менять значения в буферах переменных.
+CVR Interactable позволяет настраивать взаимодействия в предметах и мирах без скриптов. Компонент содержит список триггеров, с каждым из которых связано одно или несколько действий. Когда происходит событие (щелчок, захват, столкновение, истечение таймера, ввод, изменение переменной и т. п.), срабатывает соответствующий триггер и выполняются его действия. Так можно переключать активность объектов, задавать параметры Animator, телепортировать или усаживать игрока, вызывать методы, изменять значения буферов переменных и многое другое.
 
 <Badge text="Разрешено для предметов и миров" variant="success" />
 
-Благодаря интерфейсу `IStateMachineCallbackReceiver` триггеры компонента можно запускать из состояний Animator, добавив к ним `StateMachineCallbackSender`.
+Из состояний Animator также можно запускать триггеры с помощью поведения состояния [State Machine Callback Sender](/cck/state-behaviours/state-machine-callback-sender).
+
+Пока компонент выключен или его игровой объект неактивен, собственные события компонента (щелчки, столкновения, таймеры, ввод, вызовы `CustomTrigger` и т. п.) не запускают его триггеры, за исключением On Disable. При выключении отменяются все ожидающие выполнения действия с задержкой и таймеры. Триггеры On APF и сетевые триггеры, запущенные другим игроком, работают и на выключенном компоненте CVR Interactable, если после загрузки контента он хотя бы раз был включён и активен. Остановить их можно только уничтожением компонента.
 
 ## Поля компонента [#top-level-fields]
 
 | Поле | Тип | Описание |
 |------|-----|----------|
-| `tooltip` | `string` | Текст, который видит игрок при наведении на интерактивный объект. |
-| `version` | `int` | Версия данных. Новые компоненты создаются с версией `LATEST_VERSION` (`1`). |
-| `actions` | `List<CVRInteractableAction>` | Список триггеров. Каждая запись содержит один триггер и его действия. |
-| `onEnterSeat` | `UnityEvent` | Срабатывает, когда игрок садится с помощью действия **Sit At Position**. |
-| `onExitSeat` | `UnityEvent` | Срабатывает, когда игрок встаёт с этого места. |
+| `tooltip` | `string` | В окне Inspector отображается как Tooltip. Текущая сборка игры нигде не выводит этот текст. |
+| `version` | `int` | Версия данных. В новых компонентах CCK устанавливает значение `1`. См. [Обновление версии данных](#version-upgrade). |
+| `actions` | `List<CVRInteractableAction>` | Список триггеров. Каждый элемент содержит триггер и его операции (действия). |
+| `onEnterSeat` | `UnityEvent` | Срабатывает на клиенте игрока в момент его посадки через действие Sit At Position. |
+| `onExitSeat` | `UnityEvent` | Срабатывает на клиенте игрока, когда тот встаёт с этого сиденья. |
 
 ### Обновление версии данных [#version-upgrade]
 
-Если CVR Interactable версии `0` находится на элементе интерфейса (есть `RectTransform` и нет `Collider`), игра обновляет компонент при загрузке. При этом On Interact Down/Up заменяется на On Unity UI Pointer Down/Up, а On Pointer Enter/Exit на On Unity UI Pointer Enter/Exit. Для таких компонентов в окне Inspector появляется предупреждение об устаревшей настройке интерфейса с кнопкой **Auto Fix**.
+При загрузке игра обновляет компоненты CVR Interactable версии `0`, расположенные на элементах интерфейса (с `RectTransform` и без `Collider`). Триггеры On Interact Down/Up заменяются на On Unity UI Pointer Down/Up, а On Pointer Enter/Exit на On Unity UI Pointer Enter/Exit. В окне Inspector для таких компонентов отображается предупреждение об устаревшей настройке интерфейса с кнопкой Auto Fix, которая выполняет те же замены в редакторе и устанавливает версию `1`.
+
+События указателя элемента интерфейса подключаются к компоненту CVR Interactable только при обновлении версии во время загрузки. В текущей сборке игры компоненты версии `1` (все новые и исправленные кнопкой Auto Fix) не получают события указателя Unity UI, поэтому их триггеры On Unity UI Pointer не срабатывают. Для кнопок вызывайте `CustomTrigger` из события On Click компонента `Button`.
 
 ## Методы [#methods]
 
+Эти методы можно вызывать через события Unity (см. [Разрешённые компоненты](/cck/allowed-components)).
+
 | Метод | Описание |
 |-------|----------|
-| `CustomTrigger()` | Запускает все триггеры **On Custom Trigger**. |
-| `CustomTriggerAtIndex(int)` | Запускает один триггер по его индексу в `actions`. |
-| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | Отменяет отложенное выполнение. |
-| `AnimEventCustomTrigger(AnimationEvent)` | Обрабатывает событие анимации и вызывает `CustomTrigger`. |
+| `CustomTrigger()` | Запускает все триггеры On Custom Trigger. |
+| `CustomTriggerAtIndex(int)` | Запускает триггер по индексу в `actions`, если это триггер On Custom Trigger. |
+| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | Отменяет ожидающие отложенные вызовы. |
 
-Во время выполнения доступны для чтения `IsLookedAt`, `IsHeld`, `IsAttached` и `IsSitting`. Объект считается интерактивным, если на нём настроен хотя бы один триггер On Interact Down/Up или On Input Down/Up. В этом случае игра показывает подсказку о взаимодействии.
+Триггеры On Custom Trigger также срабатывают по событию анимации с именем функции `CustomTrigger`, если клип воспроизводится компонентом Animator на том же игровом объекте.
+
+Если среди триггеров объекта есть On Interact Down/Up или On Input Down/Up, игра подсвечивает его при наведении указателя в пределах допустимой дальности, а кнопка взаимодействия позволяет запустить триггер. Указатель ищет интерактивный компонент на объекте с коллайдером, в который попал луч, поэтому разместите коллайдер и компонент на одном игровом объекте. Дальность указателя составляет 100 метров.
 
 ## Настройки триггеров [#trigger-settings]
 
-Перечисленные настройки относятся ко всем триггерам, кроме триггеров APF, для которых задаётся поле Key.
+Перечисленные ниже настройки есть у всех триггеров, кроме APF: у них вместо задержки и типа рассылки задаётся ключ Key. Действие Update APF отправляет ключ и значение через игровой сервер экземпляра мира. Когда сообщение приходит на клиенты, которым сервер его передал, на них срабатывают соответствующие триггеры On APF. Если игра не подключена к экземпляру мира, отправки нет. Поэтому в локальном мире Build & Test триггеры APF не срабатывают, а каждое действие Update APF открывает главное меню с предупреждением No Connection. Ключ длиной более 256 байт или строковое значение длиной более 1024 байт также не отправляются, и в журнале появляется предупреждение.
 
 | Настройка | Поле | Описание |
 |-----------|------|----------|
-| Trigger Type | `actionType` | Событие, которое запускает триггер. По умолчанию **On Interact Down**. |
-| Broadcast Type | `execType` | Как запуск передаётся по сети. Доступно только для миров. По умолчанию **Local Not Networked**. |
-| Network ID | `guid` | Показывается для сетевых типов Broadcast Type. Идентифицирует триггер в сети. |
+| Trigger Type | `actionType` | Событие, по которому срабатывает триггер. По умолчанию On Interact Down. |
+| Broadcast Type | `execType` | Способ передачи запуска по сети (только в мирах). По умолчанию Local Not Networked. |
+| Network ID | `guid` | Отображается для сетевых типов рассылки. Идентифицирует триггер в сети. |
 | Delay (Seconds) | `delay` | Задержка перед выполнением действий. |
+
+У нового сетевого триггера поле Network ID пустое. Чтобы присвоить ему идентификатор, нажмите Create рядом с полем. Каждому сетевому триггеру нужен уникальный идентификатор, по которому клиенты других игроков найдут его. Если у двух триггеров одинаковые идентификаторы или оба поля пусты, другие клиенты запустят тот триггер с этим идентификатором, который первым инициализировался у них, независимо от того, какой был запущен изначально. При дублировании игрового объекта или повторном размещении префаба идентификаторы копируются. При проверке сборки CCK выводит предупреждения `Some networked components are missing Network IDs.` или `Some networked components have conflicting Network IDs.`. Воспользуйтесь автоматическим исправлением в предупреждении, чтобы назначить новые идентификаторы.
+
+Если триггер срабатывает повторно до окончания задержки, ожидающее выполнение отменяется, а отсчёт задержки начинается заново. Оставляйте задержку `0` у триггеров On Disable: отложенное выполнение On Disable отменяется самим выключением компонента, поэтому действия не выполнятся.
 
 ### Типы рассылки [#broadcast-types]
 
 | Тип | Значение | Поведение |
 |-----|----------|-----------|
-| `LocalNotNetworked` | 1 | Действия выполняются только у игрока, который запустил триггер. |
-| `GlobalNetworked` | 2 | Действия выполняются у всех игроков в экземпляре мира. |
+| `LocalNotNetworked` | 1 | Выполняется только у игрока, запустившего триггер. |
+| `GlobalNetworked` | 2 | Выполняется у всех игроков в экземпляре мира. |
 | `GlobalInstanceOwnerOnly` | 3 | Работает как Global Networked, но запустить триггер может только владелец экземпляра мира. |
-| `GlobalNetworkedAllInstanceModerators` | 6 | Работает как Global Networked, но запустить триггер могут только модераторы экземпляра мира. |
+| `GlobalNetworkedAllInstanceModerators` | 6 | Работает как Global Networked, но запуск доступен только модераторам экземпляра мира. |
 | `GlobalNetworkedBuffered` | 4 | Буферизованный вариант `GlobalNetworked`. |
 | `GlobalInstanceOwnerOnlyBuffered` | 5 | Буферизованный вариант `GlobalInstanceOwnerOnly`. |
 | `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | Буферизованный вариант для модераторов. |
 
-При буферизованной рассылке сервер ведёт счёт срабатываний, чтобы синхронизировать их и для игроков, присоединившихся позже.
+После задержки действия сетевого триггера выполняются на запустившем его клиенте и передаются остальным, где они выполняются по получении сообщения. При переключении состояний, выборе случайных значений и выполнении Variable Buffer Arithmetic по сети передаются результаты. Поэтому состояние и случайные числа у всех игроков совпадают с результатами у игрока, запустившего триггер.
 
-В режимах, доступных только владельцу экземпляра мира, право запуска есть у игрока, которого игровой сервер считает владельцем. В текущей сборке скрипт WASM не может определить владельца, поскольку `Networking.GetInstanceOwner()` не возвращает реального игрока. Если скрипту, связанному с интерактивным объектом, нужно самостоятельно определить, чей клиент будет управлять состоянием, воспользуйтесь [схемой выбора по наименьшему сетевому идентификатору](/wasm/networking#authority-patterns).
+Для игроков, подключившихся позже, действия буферизованных триггеров воспроизводятся повторно. При этом выполняются только действия, оставляющие устойчивое состояние. Одноразовые действия (Teleport Player, Teleport Object, Sit At Position, Set Animator Trigger, Set Spawnable Sync Value, Play Audio, Stop Audio, Update APF Trigger и открытие страниц сведений) пропускаются. Если буферизованный триггер содержит только одноразовые действия, он отправляется как обычный триггер без буферизации, поэтому подключившиеся позже игроки его не получат.
+
+Владелец экземпляра мира в типах рассылки с ограничением по владельцу определяется игровым сервером. В текущей сборке игры скрипт WASM не может получить сведения о нём, поскольку `Networking.GetInstanceOwner()` возвращает объект, который не соответствует реальному игроку. Если связанному с интерактивным объектом скрипту нужно самостоятельно выбрать игрока, управляющего общим состоянием, воспользуйтесь схемой выбора по наименьшему сетевому идентификатору на странице [Сетевой обмен](/wasm/networking#authority-patterns).
 
 ## Триггеры [#triggers]
 
 | Триггер | Когда срабатывает | Дополнительные настройки |
 |---------|-------------------|--------------------------|
-| On Interact Down / Up | Игрок наводится на объект и нажимает или отпускает кнопку взаимодействия. | Distance |
-| On Hover Enter / Exit | Игрок наводится на объект или отводит указатель. Прежнее название On Gaze Enter / Exit. | Distance |
-| On Pickup Grab / Drop | Игрок берёт или отпускает объект, который можно взять в руки. | |
-| On Pickup Use Down / Up | Игрок нажимает или отпускает кнопку использования, пока держит объект в руке. | |
+| On Interact Down / Up | Игрок наводит указатель на объект и нажимает или отпускает кнопку взаимодействия. Up также срабатывает, когда указатель уходит с объекта при удерживаемой кнопке. | Distance |
+| On Hover Enter / Exit | Игрок наводит указатель на объект или отводит его. Прежнее название On Gaze Enter / Exit. | Distance (не учитывается при наведении) |
+| On Pickup Grab / Drop | Игрок берёт в руки или отпускает объект. | |
+| On Pickup Use Down / Up | Игрок нажимает или отпускает кнопку использования, пока держит объект. | |
 | On Trigger Enter / Exit | Коллайдер-триггер входит в этот коллайдер или выходит из него. | Layer Mask |
 | On Collider Enter / Exit | Обычный коллайдер входит в этот коллайдер или выходит из него. | Layer Mask |
-| On Player Trigger Enter / Exit | Игрок входит в этот коллайдер-триггер или выходит из него. | Local Player, Remote Player (хотя бы одно) |
+| On Player Trigger Enter / Exit | Игрок входит в этот коллайдер-триггер или выходит из него. | Local Player, Remote Player (хотя бы один из вариантов) |
 | On Player Collider Enter / Exit | Игрок начинает или перестаёт касаться этого коллайдера. | Local Player, Remote Player |
-| On Enable / On Disable | GameObject включается или выключается. | |
-| On Timer | Истекает таймер. | Invoke Rate (Seconds), Timer Mode (Single, Repeat, Deactivate Self) |
-| On Particle Hit | Частица сталкивается с этим коллайдером. У ParticleSystem нужно включить Collision и выбрать World. | Specific Particle Systems (пустое поле допускает все системы частиц) |
-| On Variable Buffer Update | Меняется значение в [CVR Variable Buffer](cvr-variable-buffer). | Value (буфер) |
-| On Variable Buffer Comparison | Меняется значение в буфере и условие сравнения выполняется. | Type, Value 1, Comparator, Value 2 |
-| On Cron | Наступает время по расписанию cron. См. [синтаксис cron](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
-| On Pointer Enter / Exit | Коллайдер объекта с [CVR Pointer](cvr-pointer) входит в коллайдер триггера или выходит из него. См. [«Триггеры указателей»](#pointer-triggers). | Allowed Pointers, Allowed Types |
-| On World Trigger | Пока не реализован. Inspector показывает предупреждение. | Trigger Index |
-| On Custom Trigger | Вызывается `CustomTrigger`, например через UnityEvent, событие анимации или скрипт. | |
-| On Input Down / Up | Игрок нажимает или отпускает назначенную клавишу либо кнопку. | Interaction Filter, Interaction Input, Interaction Input Modifier |
-| On APF Trigger / Bool / Int / Float / String Change | Действие **Update APF** отправляет такой же ключ из другого места. | Key |
-| On Became Visible / Invisible | Renderer на этом GameObject попадает в поле зрения хотя бы одной камеры или исчезает из поля зрения всех камер. Для триггера нужен Renderer. | |
-| On State Machine Enter / Exit | `StateMachineCallbackSender` в состоянии Animator выше этого объекта в иерархии сообщает о входе или выходе из состояния. | State Tag (пустое поле подходит для любого состояния) |
-| On Unity UI Pointer Down / Up / Enter / Exit | На этом элементе интерфейса возникает событие указателя Unity UI. | |
+| On Enable / On Disable | Игровой объект включается или выключается. | |
+| On Timer | Истекает время таймера. | Invoke Rate (Seconds), Timer Mode: Single, Repeat, Deactivate Self |
+| On Particle Hit | Частица сталкивается с этим коллайдером. В системе частиц нужно включить столкновения, выбрать режим World и включить Send Collision Messages. | Specific Particle Systems (пустой список допускает любые системы частиц) |
+| On Variable Buffer Update | Изменяется значение в [CVR Variable Buffer](cvr-variable-buffer). | Value (буфер) |
+| On Variable Buffer Comparison | Изменяется значение в буфере и выполняется условие сравнения. | Type, Value 1, Comparator, Value 2 |
+| On Cron | Текущее время UTC соответствует расписанию. См. [Таймеры и cron](#timers-and-cron). | Cron Expression |
+| On Pointer Enter / Exit | Коллайдер объекта с [CVR Pointer](cvr-pointer) входит в этот коллайдер-триггер или выходит из него. См. [Триггеры указателей](#pointer-triggers). | Allowed Pointers, Allowed Types |
+| On World Trigger | Не реализован, о чём предупреждает окно Inspector. | Trigger Index |
+| On Custom Trigger | Вызывается `CustomTrigger` (событие Unity, событие анимации, Lua). | |
+| On Input Down / Up | Игрок нажимает или отпускает настроенную клавишу или кнопку управления. | Interaction Filter, Interaction Input, Interaction Input Modifier |
+| On APF Trigger / Bool / Int / Float / String Change | Действие Update APF в другом месте отправляет тот же ключ. | Key |
+| On Became Visible / Invisible | Renderer на этом игровом объекте становится видимым хотя бы одной камере или перестаёт быть видимым любой из камер. Требуется Renderer. | |
+| On State Machine Enter / Exit | State Machine Callback Sender в состоянии Animator сообщает о входе в состояние или выходе из него. Его Receiver Path ведёт от игрового объекта Animator к текущему объекту. | State Tag (пустое поле подходит для любого состояния) |
+| On Unity UI Pointer Down / Up / Enter / Exit | Возникает событие указателя Unity UI на этом элементе интерфейса. Работает только после обновления, описанного в разделе [Обновление версии данных](#version-upgrade). | |
+
+Настройка Distance у триггеров взаимодействия задаёт максимальное расстояние в метрах от руки игрока (или его точки обзора в режиме без VR) до позиции интерактивного объекта. При значении меньше `0.01`, в том числе при значении по умолчанию `0`, расстояние ограничено лишь дальностью указателя. Пока кнопка взаимодействия с объектом удерживается одной рукой, нажатия другой рукой игнорируются.
+
+У нового триггера для Layer Mask задано значение Nothing, при котором ни один слой не подходит. Настройте маску до начала тестирования.
+
+На каждом клиенте в триггерах игрока собственный игрок считается Local Player, а все остальные считаются Remote Player. У сетевого триггера отмечайте только Local Player: при включённом Remote Player каждый клиент, наблюдающий вход игрока, тоже запустит триггер и отправит его по сети.
+
+До сборки 27800784 (2026-12-31) триггер On Player Collider Exit срабатывал только при наличии на том же компоненте CVR Interactable триггера On Collider Exit или On Player Trigger Exit. Теперь он срабатывает самостоятельно, поэтому добавлять пустой On Collider Exit больше не требуется.
 
 ### Триггеры указателей [#pointer-triggers]
 
-On Pointer Enter и On Pointer Exit по-прежнему используют обратные вызовы триггеров Unity и срабатывают, только если на объекте указателя есть включённый коллайдер. Самой системе [CVR Pointer](/cck/components/cvr-pointer) коллайдеры больше не нужны. Игра создаёт указатели аватара без коллайдеров, поэтому такие указатели не вызывают эти события. Коллайдер указателя, добавленного вручную, при загрузке выключается, если на том же игровом объекте нет CVR Pickup Object, CVR Interactable, Physics Influencer или CVR Movement Parent. При проверке Allowed Types значение `type` указателя сравнивается с учётом регистра, тогда как сама система указателей регистр игнорирует.
+On Pointer Enter и On Pointer Exit используют обработчики событий коллайдеров-триггеров Unity, поэтому срабатывают только при наличии включённого коллайдера на том же игровом объекте, на котором расположен [CVR Pointer](/cck/components/cvr-pointer). Самой системе CVR Pointer коллайдеры больше не нужны: у автоматически создаваемых указателей аватара их нет, и эти триггеры от них не срабатывают. Коллайдер указателя, добавленного вручную, при загрузке выключается, если на том же игровом объекте нет CVR Pickup Object, CVR Interactable, Physics Influencer или CVR Movement Parent. При проверке Allowed Types значение `type` указателя сравнивается с учётом регистра, тогда как в самой системе указателей регистр не учитывается.
 
 ### Сравнение значений буферов переменных [#variable-buffer-comparison]
 
-От поля Type зависит, что задаётся в Value 2. В режиме `Buffer -> Static` это число с плавающей точкой, а в режиме `Buffer -> Buffer` это ссылка на другой буфер. Поле Comparator задаёт оператор сравнения (`==`, `>=`, `>`, `<`, `<=` или `!=`), который применяется при каждом изменении Value 1.
+В поле Type можно выбрать `Buffer -> Static`, при котором Value 2 задаётся числом с плавающей точкой, или `Buffer -> Buffer`, при котором Value 2 задаётся другим буфером. В Comparator доступны операторы `==`, `>=`, `>`, `<`, `<=`, `!=`.
+
+Оба вида триггеров буферов проверяются при изменении любого буфера переменных, используемого этим компонентом CVR Interactable в триггере или действии, независимо от того, какой буфер указан в собственном поле Value триггера. Буфер сообщает об изменении не чаще одного раза в 0,1 секунды. Повторное изменение за это время обновляет значение без запуска триггеров.
 
 ### Триггеры ввода [#input-triggers]
 
 | Настройка | Значения |
 |-----------|----------|
-| Interaction Filter | `Global` (всегда), `Hovering` (только при наведении на объект, в перечислении игры это `Looking`), `Attached`, `Held`, `Sitting` (когда игрок сидит на этом интерактивном объекте). |
-| Interaction Input | Клавиши от `A` до `Z`, от `Alpha0` до `Alpha9` (по умолчанию `Alpha0`), `LeftShift`, `RightShift`, `LeftControl`, `RightControl`, `Space`, а также абстрактные команды ввода `InputHorizontalNegative/Positive`, `InputVerticalNegative/Positive`, `InputJump`, `InputAccelerate`, `InputBrake`, `InputLeftClick` и `InputRightClick`. |
-| Interaction Input Modifier | Доступны флаги `LeftCtrl`, `LeftShift`, `LeftAlt`, `RightCtrl`, `RightShift` и `RightAlt`. |
+| Interaction Filter | `Global` (всегда), `Hovering` (только при наведении указателя на объект), `Attached`, `Held`, `Sitting` (когда игрок сидит на этом интерактивном объекте). |
+| Interaction Input | Клавиши от `A` до `Z`, от `Alpha0` до `Alpha9` (по умолчанию `Alpha0`), `LeftShift`, `RightShift`, `LeftControl`, `RightControl`, `Space` и абстрактные команды ввода `InputHorizontalNegative/Positive`, `InputVerticalNegative/Positive`, `InputJump`, `InputAccelerate`, `InputBrake`, `InputLeftClick`, `InputRightClick`. |
+| Interaction Input Modifier | Флаги: `LeftCtrl`, `LeftShift`, `LeftAlt`, `RightCtrl`, `RightShift`, `RightAlt`. Все отмеченные клавиши-модификаторы должны быть зажаты. |
+
+Ввод каждого игрока запускает триггер на его клиенте. Буквы, цифры, Shift, Control, Space, клавиши-модификаторы и обе команды щелчка считываются непосредственно с клавиатуры и мыши, поэтому в VR работают только команды движения, прыжка, ускорения и торможения. Команды движения, ускорения и торможения считаются нажатыми при превышении 75 процентов их диапазона.
+
+### Таймеры и cron [#timers-and-cron]
+
+On Timer начинает отсчёт при включении компонента CVR Interactable. В режиме Single триггер срабатывает один раз, в режиме Repeat срабатывает каждые Invoke Rate секунд, пока компонент активен, а в режиме Deactivate Self срабатывает один раз и затем деактивирует игровой объект с компонентом. При выключении компонента таймер останавливается, а при повторном включении отсчёт начинается с нуля.
+
+On Cron проверяется в начале каждой минуты по UTC и один раз при запуске компонента CVR Interactable. В выражении должны быть все пять полей: минута, час, день месяца, месяц и день недели (`0` обозначает воскресенье). В каждом поле задаётся `*` или список конкретных чисел через запятую без начальных нулей, например `0,30 * * * *`. Диапазоны, интервалы вроде `*/5` и названия не поддерживаются и никогда не дают совпадения.
 
 ## Действия [#actions]
 
-При срабатывании триггера выполняется его список действий, причём для большинства действий цели задаются списком игровых объектов Targets.
+Каждый триггер выполняет список операций, большинство из которых применяется к игровым объектам из списка Targets.
 
 ### Объекты и компоненты [#objects-and-components]
 
 | Действие | Настройки | Результат |
 |----------|-----------|-----------|
-| Set Game Object Active | Set GameObject State (Enable, Disable, Toggle) | Задаёт состояние активности целевых объектов. |
-| Set Component Active | Component Type, Set Component State | Включает, выключает или переключает компоненты выбранного типа на целевых объектах. |
-| Spawn Object | Objects, Target Parent Object, Auto Pickup, Auto Attach | Создаёт экземпляры объектов сцены или префабов как дочерние объекты указанного родителя. Если родитель не задан, использует начало координат сцены. Доступно только в мирах. |
-| Teleport Object | Target Location | Переносит целевые объекты в указанную точку и задаёт им её поворот. |
-| Delete Game Object | Target, To Destroy (Target или Children) | Удаляет целевой объект или его дочерние объекты. |
+| Set Game Object Active | Set GameObject State: Enable, Disable, Toggle | Устанавливает состояние активности целевых объектов. |
+| Set Component Active | Component Type, Set Component State | Включает, выключает или переключает компоненты заданного типа на целевых объектах. Пустые элементы в Targets пропускаются. |
+| Spawn Object | Objects, Target Parent Object, Auto Pickup, Auto Attach | Создаёт экземпляры объектов сцены или префабов как дочерние объекты указанного родителя (в начале координат сцены, если родитель не задан). Только для миров. Копия проходит ту же фильтрацию, что и остальной мир. Auto Pickup и Auto Attach действуют только для игрока, запустившего триггер. |
+| Teleport Object | Target Location | Переносит целевые объекты в указанную позицию с заданным поворотом. |
+| Delete Game Object | Target, To Destroy: Target или Children | Уничтожает целевой объект или его дочерние объекты. |
+
+При сетевом запуске действия Spawn Object копии у всех игроков получают одинаковые сетевые идентификаторы, благодаря чему сохраняется связь между экземплярами компонентов [CVR Object Sync](cvr-object-sync), [CVR Spawnable](cvr-spawnable) и сетевых триггеров внутри копий. Один триггер может передать около 128 таких идентификаторов. При превышении лимита игра записывает в журнал `An interactable action's synced object list is over the 4736 byte limit and won't be sent`, а триггер не отправляется. Для результатов переключений и случайных действий действует похожее ограничение в 128 значений на триггер. При его превышении игра записывает `An interactable action carries <n> replay values, over the 128 limit, and won't be sent`, а триггер не отправляется.
 
 ### Игрок [#player]
 
 | Действие | Настройки | Результат |
 |----------|-----------|-----------|
-| Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Телепортирует игрока в указанную точку и задаёт ему её поворот. |
-| Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Усаживает игрока. Sitting Location задаёт начало координат анимации, а Exit Location определяет, куда переместится игрок, когда встанет. Lock Controls передаёт ввод управления движением от игрока в [CVR Movement Driver](cvr-movement-driver) или в контроллер колёсных ступиц выше сиденья в иерархии. |
+| Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Телепортирует игрока в указанную позицию с заданным поворотом. Relative Teleport сохраняет смещение игрока относительно интерактивного объекта и применяет его относительно цели. |
+| Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Усаживает игрока. Sitting Location задаёт начало координат анимации, а Exit Location определяет, куда попадёт игрок после выхода с сиденья (в Sitting Location, если поле пустое). Lock Controls передаёт команды управления движением игрока в [CVR Movement Driver](cvr-movement-driver) или контроллер колёсных ступиц выше сиденья в иерархии. |
 
-Каждое действие Sit At Position использует созданное им сиденье. Поэтому, даже когда несколько действий используют один Sitting Location, у каждого остаются свои Exit Location, анимация посадки и события сиденья. До версии 2026.4.0 все эти действия усаживали игрока на первое сиденье на объекте.
+Teleport Player перемещает локального игрока на каждом клиенте, который выполняет действие, поэтому в сетевом триггере он телепортирует всех игроков в экземпляре мира. Sit At Position усаживает только игрока, запустившего триггер. Без Lock Controls сидящий игрок встаёт при попытке перемещения, а с этой настройкой встаёт по кнопке меню, причём при посадке и вставании его меню закрываются. Выключение или уничтожение объекта Sitting Location также заставляет игрока встать. В режиме дрона камеры сесть нельзя, при попытке посадки появляется сообщение `Unable to enter seat while in DroneMode`.
 
-Анимацию из Overwrite Sit Animation видят и другие игроки. Их клиенты назначают клип сиденья слоту `LocSitting` аватара и делают это повторно, если аватар загружается или меняется, пока игрок сидит (см. [«Слоты переопределения и слои»](/avatars/override-slots-and-layers/)).
+Каждое действие Sit At Position работает с собственным созданным сиденьем. Если несколько действий используют одну точку Sitting Location, у каждого сохраняются собственные Exit Location, анимация посадки и события сиденья. До версии 2026.4.0 все эти действия усаживали игрока на первое сиденье этого объекта.
+
+Анимация из Overwrite Sit Animation видна и другим игрокам: их клиенты воспроизводят клип сиденья в слоте `LocSitting` аватара сидящего игрока и повторно запускают его, если аватар загружается или меняется, пока игрок сидит (см. [Слоты переопределения и слои](/avatars/override-slots-and-layers/)).
 
 ### Animator [#animator]
 
-Все действия этой группы обращаются к первому компоненту Animator на каждом целевом объекте, а нужный параметр определяют по полю Parameter Name.
+Все действия этой группы работают с первым компонентом Animator на каждом целевом объекте и используют поле Parameter Name. Большинство из них пропускает выключенный Animator или Animator без контроллера.
 
 | Действие | Настройки | Результат |
 |----------|-----------|-----------|
-| Set Animator Float / Bool / Int Value | Value | Задаёт значение параметра. |
-| Set Animator Trigger | | Устанавливает параметр-триггер. Чтобы сбросить его, используйте Set Animator Bool Value. |
+| Set Animator Float / Bool / Int Value | Value | Устанавливает значение параметра. |
+| Set Animator Trigger | | Устанавливает параметр-триггер. Для его сброса используйте Set Animator Bool Value. |
 | Toggle Animator Bool Value | | Меняет логическое значение на противоположное. |
-| Set Animator Float / Int Random | Min Value, Max Value | Задаёт случайное значение из диапазона. |
+| Set Animator Float / Int Random | Min Value, Max Value | Задаёт случайное значение в указанном диапазоне. |
 | Set Animator Bool Random | True Chance (от 0.0 до 1.0) | Задаёт случайное логическое значение. |
-| Set Animator Float / Int By Var | Variable Buffer Value | Копирует значение из буфера переменных. |
-| Set Animator Bool / Int / Float By APF | | Задаёт параметр по значению APF, которое запустило триггер. |
+| Set Animator Float / Int By Var | Variable Buffer Value | Float копирует значение из буфера переменных. Int в текущей сборке игры ничего не делает. |
+| Set Animator Bool / Int / Float By APF | | Задаёт параметр по значению APF, полученному при срабатывании триггера. |
+
+Действия Set Animator Float, Bool и Int Value, Float и Int Random, Set Animator Float By Var и Set Animator Int и Float By APF не изменяют параметр, пока им управляет кривая анимации в контроллере. Для Set Animator Bool Value это правило действует начиная со сборки 27541677 (2026-12-20). Toggle Animator Bool Value, Set Animator Bool Random, Set Animator Bool By APF и Set Animator Trigger эту проверку не выполняют.
 
 ### Переменные, APF и свойства [#variables-apf-and-properties]
 
 | Действие | Настройки | Результат |
 |----------|-----------|-----------|
-| Variable Buffer Arithmetic | Type (Buffer -> Static, Buffer -> Buffer, Buffer -> Random), Value 1, Operator, Value 2 или Min/Max, Result | Вычисляет `Value 1 op Value 2` и записывает результат в буфер Result. Доступны операторы `+`, `-`, `*`, `÷`, `mod`, `pow` и `log`. |
-| Set Variable Buffer By APF | Variable Buffer | Сохраняет полученное значение APF в буфер. |
-| Update APF Trigger | Key | Запускает все триггеры On APF Trigger с этим ключом. |
-| Update APF Bool / Int / Float | Key, Set via (Static или Variable Buffer), Value | Передаёт значение подходящим триггерам On APF ... Change. |
-| Update APF String | Key, Set via (Static или Property), Value или Target + Component + Property | Отправляет заданную строку или читает её из свойства компонента. |
+| Variable Buffer Arithmetic | Type (Buffer -> Static, Buffer -> Buffer, Buffer -> Random), Value 1, Operator, Value 2 или Min/Max, Result | Вычисляет `Value 1 op Value 2` и записывает результат в буфер Result. Операторы: `+`, `-`, `*`, `÷`, `mod`, `pow`, `log`. |
+| Set Variable Buffer By APF | Variable Buffer | Записывает полученное значение APF в буфер. |
+| Update APF Trigger | Key | Запускает все триггеры On APF Trigger, ожидающие этот ключ. |
+| Update APF Bool / Int / Float | Key, Set via (Static или Variable Buffer), Value | Отправляет значение соответствующим триггерам On APF ... Change. При чтении из буфера Bool отправляет true, если значение буфера не меньше `0.5`. |
+| Update APF String | Key, Set via (Static или Property), Value или Target + Component + Property | Отправляет строку, заданную напрямую или прочитанную из свойства компонента. |
 | Set Property By APF | Target, Component, Property | Записывает полученное значение APF в свойство компонента. |
-| Set Property By Value | Variable Buffer, Target, Component, Property | Записывает значение буфера в публичное свойство или поле компонента. Поля, скрытые для этого действия, в списке не отображаются. Это касается, например, анимируемых полей [CVR Global Material Property Updater](cvr-global-material-property-updater). |
-| Set Spawnable Sync Value | Parameter, Value, Update Method (Override, Add, Subtract, Toggle) | Меняет синхронизируемое значение у родительского [CVR Spawnable](cvr-spawnable). |
+| Set Property By Value | Variable Buffer, Target, Component, Property | Записывает значение буфера в публичное свойство или поле компонента. Поля, помеченные как скрытые для этого действия (например, анимируемые поля [CVR Global Material Property Updater](cvr-global-material-property-updater)), в списке не отображаются. |
+| Set Spawnable Sync Value | Parameter, Value, Update Method (Override, Add, Subtract, Toggle) | Изменяет синхронизируемое значение родительского [CVR Spawnable](cvr-spawnable), у которого должна быть включена настройка Use Additional Values. |
+
+В текущей сборке игры некоторые действия при запуске из триггера On APF завершаются ошибкой `NullReferenceException` в журнале, из-за чего последующие действия того же триггера тоже не выполняются. Это режим Toggle в Set Game Object Active и Set Component Active, Toggle Animator Bool Value, все три действия Random, Variable Buffer Arithmetic и Set Spawnable Sync Value. Действие Spawn Object может завершиться такой же ошибкой, когда создаваемый объект содержит CVR Object Sync, CVR Interactable или CVR Spawnable. Объект без этих компонентов создаётся нормально. В триггерах APF используйте действия By APF и обычные операции Enable, Disable и Set.
 
 ### Звук, вызовы и страницы сведений [#audio-calls-and-pages]
 
 | Действие | Настройки | Результат |
 |----------|-----------|-----------|
-| Play Audio / Stop Audio | Audio Source | Запускает или останавливает воспроизведение на источнике звука. |
-| Method Call | Custom Event | Вызывает UnityEvent. Игра пропускает вызовы для целей вне списка разрешённых для события, а также для целей внутри префабов. |
-| Lua Function Call | Lua Behaviour, Global Function Name | Вызывает глобальную функцию в скрипте [CVR Lua Client Behaviour](cvr-lua-client-behaviour). |
-| Display World / Avatar / Spawnable / Group Detail Page | ID | Открывает страницу сведений по этому ID. У этих действий общий интервал в 3 секунды между срабатываниями. |
+| Play Audio / Stop Audio | Audio Source | Запускает или останавливает воспроизведение на источнике звука. Если аудиоклип не задан, ничего не происходит. |
+| Method Call | Custom Event | Вызывает UnityEvent. Игра фильтрует вызовы: они не выполняются для целей вне списка разрешённых для события или для целей внутри префабов. |
+| Lua Function Call | Lua Behaviour, Global Function Name | Вызывает глобальную функцию скрипта [CVR Lua Client Behaviour](cvr-lua-client-behaviour). |
+| Display World / Avatar / Spawnable / Group Detail Page | ID | Открывает страницу сведений по указанному ID только для игрока, запустившего триггер. У этих действий общий минимальный интервал в 3 секунды между срабатываниями. |
 
-В игре по-прежнему есть действие Display Instance Detail Page, хотя в CCK оно больше недоступно для выбора.
+Действие Display Instance Detail Page сохранилось в игре, однако выбрать его в CCK больше нельзя.
 
 ## Доступность в предметах и мирах [#props-versus-worlds]
 
-В CCK у каждого триггера и действия указано, разрешены ли они в мирах, в предметах или в обоих типах контента. Если выбранный вариант не подходит для этого типа контента, в окне Inspector появляется предупреждение. При загрузке предмета игра тоже фильтрует его триггеры и действия.
+В CCK у каждого триггера и действия отмечено, где его можно использовать: в мирах, предметах или обоих типах контента. При выборе неподходящего варианта окно Inspector показывает предупреждение. При загрузке предмета игра также выполняет фильтрацию.
 
-У предметов игра оставляет только On Interact Down/Up, On Pickup Grab/Drop, On Pickup Use Down/Up, On Custom Trigger, On Input Down/Up, пять триггеров APF и On State Machine Enter/Exit. Из предметов удаляются все остальные триггеры, в том числе триггеры столкновений, таймеров, наведения, указателей и событий указателя Unity UI. У каждого оставшегося триггера игра задаёт для Broadcast Type значение Local Not Networked и удаляет действия Spawn Object.
+В предмете сохраняются только триггеры On Interact Down/Up, On Pickup Grab/Drop, On Pickup Use Down/Up, On Custom Trigger, On Input Down/Up, пять триггеров APF и On State Machine Enter/Exit. Остальные триггеры, в том числе столкновения, таймеры, наведение, указатели и события указателей Unity UI (которые доступны в окне Inspector для предметов), удаляются. Кроме того, у каждого триггера принудительно устанавливается тип рассылки Local Not Networked, а действия Spawn Object удаляются.
+
+В предмете действия Teleport Player и Sit At Position всегда выполняются, если триггер запущен собственным вводом игрока (On Interact, On Pickup Grab, Drop или Use, либо On Input) или триггером On APF. При запуске через On Custom Trigger и триггеры On State Machine действуют настройки игрока, определяющие допустимость перемещения без его ввода. По умолчанию такое перемещение разрешено только для собственных предметов и предметов друзей игрока. В мирах этого ограничения нет.
+
+## Пример: общая кнопка в мире [#example-a-world-button-everyone-sees]
+
+1. Добавьте коллайдер и CVR Interactable на игровой объект кнопки. Коллайдер должен находиться на том же игровом объекте.
+2. У первого триггера оставьте Trigger Type равным On Interact Down, задайте Broadcast Type равным Global Networked Buffered, чтобы подключившиеся позже игроки получали текущее состояние, и нажмите Create рядом с Network ID.
+3. Добавьте действие Set Game Object Active, поместите переключаемый объект в Targets и выберите Toggle.
+4. Через Build & Test проверьте, срабатывает ли кнопка при нажатии. Локальный тестовый мир работает без подключения к серверу, поэтому для проверки сетевого обмена загрузите мир и войдите в один экземпляр с двух клиентов (`--profile=<name>` позволяет сохранить вход во второй аккаунт, см. [параметры запуска](/cck/testing-and-performance#launch-options-for-testing)). Нажмите кнопку на одном клиенте и проверьте результат на другом, затем переподключитесь с одного клиента и убедитесь, что подключившийся позже игрок видит то же состояние.
+
+В предмете все триггеры выполняются в режиме Local Not Networked, поэтому при такой настройке состояние объекта изменится только для нажавшего кнопку игрока. Для предмета используйте действие Set Spawnable Sync Value с синхронизируемым значением [CVR Spawnable](cvr-spawnable), которое управляет параметром Animator, и переключайте объект через этот Animator.
 
 ## См. также [#related]
 
 [CVR Pointer](cvr-pointer), [CVR Variable Buffer](cvr-variable-buffer), [CVR Spawnable Trigger](cvr-spawnable-trigger) и [CVR Pickup Object](cvr-pickup-object).
-
-## Исходный код [#source]
-
-Типы `ABI.CCK.Components.CVRInteractable`, `ABI.CCK.Components.CVRInteractableAction`, `ABI.CCK.Components.CVRInteractableActionOperation` и `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` входят в сборку `Assembly-CSharp.dll`. Код окна Inspector для компонента находится в типе `ABI.CCK.Components.CCK_CVRInteractableEditor` в сборке `Assembly-CSharp-Editor.dll`.

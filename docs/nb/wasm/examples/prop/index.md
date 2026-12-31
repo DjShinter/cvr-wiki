@@ -2,43 +2,47 @@
 title: Eksempler for propper
 description: "Muligheter, begrensninger og anbefalte fremgangsmåter for WASM-skript på propper."
 tags: [wasm, examples, prop]
-sourceHash: "8fc481508a6d"
+sourceHash: "1d7cd358201d"
 ---
 
-Et propskript kjører på hver klient som laster inn proppen, og tilgangskontrollen tillater bare skriving i proppens eget hierarki. Verdenen, avatarene og andre propper ligger utenfor dette tilgangsområdet. Klienten til spilleren som satte ut proppen, har eierkonteksten `Self` og kan fjerne proppen. Når proppen forsvinner, nullstilles hele skripttilstanden.
+Et propskript kjører på alle klienter som har lastet inn proppen og tillater skriptene dens (som standard hos spilleren som satte ut proppen og vennene til denne spilleren). Skriptet kan bare endre objekter innenfor sin egen prop. Det kan også avgjøre om det kjører på klienten til spilleren som satte ut proppen. Når proppen fjernes, går hele skripttilstanden tapt.
 
-## Tilgang og funksjoner for propskript [#what-prop-scripts-can-do]
+## Muligheter for propskript
 
-Et propskript kan lese og skrive i proppens eget hierarki, og mottar livssyklus- og fysikkhendelser fra Unity og spillhendelser som `OnPlayerJoined`, `OnPropSpawned` og `OnPropDespawned`. På proppens egne collidere mottar skriptet også `OnPlayerTriggerEnter(Player)` og de andre trigger- og kollisjonshendelsene for spillere.
+Et propskript kan lese og skrive på objekter under proppens eget rotobjekt. Det mottar livssyklus- og fysikkhendelser fra Unity, spillhendelser som `OnPlayerJoined`, `OnPropSpawned` og `OnPropDespawned`, samt `OnPlayerTriggerEnter(Player)` og de øvrige trigger- og kollisjonshendelsene for spillere på proppens egne collidere.
 
-Finn spilleren som satte ut proppen, med `Prop.GetCurrentProp().GetSpawner()`. Hvis det holder å vite om den lokale spilleren satte den ut, bruk `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`. På den spillerens klient kan skriptet fjerne sin egen prop med `Prop.Destroy()`.
+Finn spilleren som satte ut proppen, med `Prop.GetCurrentProp().GetSpawner()`. For å avgjøre om kopien kjører på den spillerens klient, sjekk `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`. Eierkonteksten er `Self` på den spillerens klient og `Other` på alle andre. Kopien hos spilleren som satte ut proppen, kan fjerne sin egen prop med `Prop.Destroy()`.
 
-Propper og verdener deler bindingene for `LocalPlayer` og `LocalPlayer.CharacterController`, så en prop som fungerer som hoppbrett, kan skyte den lokale spilleren opp i luften. Propskriptet kan også sende og motta nettverksmeldinger med `WasmScripting.Networking` og bruke `CVR.CVRInput` til å lese inndata fra spilleren på den aktuelle klienten. [Skripting for propper](../../prop-scripting.md) går gjennom alle de tilgjengelige medlemmene og viser hvordan skriptet kan sikte, registrere klikk og bruke raycasts.
+`LocalPlayer` og `LocalPlayer.CharacterController` er også tilgjengelige for propper, slik at en prop som fungerer som hoppbrett, kan skyte den lokale spilleren opp i luften. Propper kan sende og motta nettverksmeldinger med `Networking`, og hver kopi av den samme proppen mottar det de andre sender. Skriptet kan lese `CVR.CVRInput`, der verdiene alltid beskriver inndata fra spilleren på den aktuelle klienten. [Skripting for propper](../../prop-scripting.md) gjennomgår hver funksjon og viser hvordan skriptet kan sikte, registrere klikk og bruke raycasts.
 
-## Begrensninger for propskript [#what-prop-scripts-cannot-do]
+## Begrensninger for propskript
 
-`FileStorage`, `WorldPermissions`, `WorldSettings` og `World` har bare bindinger for verdener, så kall til dem i en propmodul går til stubber uten virkning. Unity-typene som er forbeholdt verdener (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`), er også utilgjengelige, med unntak av én overlastet variant av `Graphics.DrawMeshInstanced` og `RenderParams.lightProbeProxyVolume`. Kall til `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` og teksturkonstruktørene går til stubber i propskript. Unntakene er `new PhysicMaterial(...)` og varianten av `new Texture2D(...)` med åtte argumenter, som får bindinger for propper gjennom spillets kompatibilitetsimporter for Unity 2022.
+`FileStorage`, `WorldPermissions`, `WorldSettings` og `World` er forbeholdt verdener. I en prop kompilerer kallene, men de har ingen virkning og returnerer standardverdier uten feilmelding. Oppretting av objekter er også forbeholdt verdener. `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` og de fleste konstruktørene for `Texture2D` har ingen virkning i en prop. Et kall som skal returnere et objekt, gir tilbake et objekt som ikke er `null`, men som heller ikke er det du ba om. Legg inn alt proppen trenger i Unity på forhånd, og aktiver eller deaktiver delene med `SetActive`. `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input` og kallene til `Graphics` er også forbeholdt verdener, så bruk `CVRInput` i stedet for `Input` for å lese spillerens inndata. Unntakene som faktisk fungerer i propper, er `new PhysicMaterial(...)`, `new Texture2D(width, height, textureFormat, mipCount, linear, createUninitialized, ignoreMipmapLimit, mipmapLimitGroupName)` med åtte argumenter og varianten av `Graphics.DrawMeshInstanced` med tolv argumenter der det siste er en `LightProbeProxyVolume`. Hver side i [Typereferansen](/wasm/api/types/) angir hvilke medlemmer som fungerer i propper.
 
-Siden bindingen for `Prop.Destroy()` krever eierkonteksten `Self`, kan bare den virtuelle maskinen til spilleren som satte ut proppen, og verdensskript gjøre kallet. Propskript kan bare endre verdier i Transform-komponenter innenfor proppens eget hierarki. Skriving av inndata med `CVRInput.Set*` virker bare i virtuelle maskiner for verdener.
+`Prop.Destroy()` fungerer bare på klienten til spilleren som satte ut proppen. På alle andre klienter kaster kallet et unntak med en melding om at eierkonteksten `Self` kreves. Et propskript kan heller ikke endre objekter utenfor sin egen prop (verdenen, avatarer eller andre propper). `CVRInput.Set*` har ingen virkning i en prop fordi bare verdensskript kan endre spillerens inndata.
 
-## Oppsett og synkronisering av propskript [#patterns-that-work]
+## Oppsett og synkronisering av propskript
 
-`WasmUtils.GetOwnerContext()` viser om det var den lokale spilleren som satte ut proppen. Kallet gir `Self` på den spillerens klient og `Other` på alle andre klienter. Merk feltene for proppens egen tilstand med `[WasmSerialized]` hvis verdiene fra Inspector skal følge med til kjøremiljøet. Både `prop.GetRootTransform()` og `prop.GetRootObject()` er vertskall, så hent verdiene én gang i `Start` og behold referansene.
+Les av `WasmUtils.GetOwnerContext()` én gang i `Start` for å avgjøre om den lokale spilleren satte ut proppen. Merk private felt som skal kunne angis i Inspector, med `[SerializeField]`. Med bare `[WasmSerialized]` beholder feltet verdien fra koden, fordi Unity verken viser eller lagrer det. Hent `prop.GetRootTransform()` og `prop.GetRootObject()` i `Start` og behold referansene, slik at skriptet slipper å hente dem for hvert bilde.
 
-Gi spilleren som satte ut proppen, styringsrett over den nettverkssynkroniserte tilstanden, og la de andre klientene bruke innkommende meldinger først etter at de har kontrollert avsenderen. En annen klient kan laste inn proppen lenge etter at den ble satt ut. La derfor skriptet på den klienten be spilleren som satte ut proppen, om gjeldende tilstand i `Start`.
+Gi spilleren som satte ut proppen, styringsrett over tilstanden som alle skal se. La andre kopier bruke innkommende meldinger først etter at de har kontrollert avsenderen. En annen spillers kopi av proppen kan bli lastet inn lenge etter den første. La den derfor be spilleren som satte ut proppen, om gjeldende tilstand fra sin egen `Start`.
 
-## Vanlige feil [#common-mistakes]
+## Vanlige feil
 
-Når proppen forsvinner, går tilstanden tapt. Proppen får en ny virtuell maskin neste gang den settes ut, og propper har ikke tilgang til et lagrings-API.
+Når proppen fjernes, går tilstanden tapt. Neste gang proppen settes ut, begynner skriptet på nytt, og propper har ingen tilgang til et lagrings-API.
 
-`OnPropSpawned` utløses for hver prop som settes ut på klienten. Bruk derfor `Start` hvis skriptet skal reagere på at proppen det er knyttet til, settes ut.
+`OnPropSpawned` utløses for hver prop som settes ut mens skriptet kjører. Bruk derfor `Start` når skriptet skal reagere på at dets egen prop settes ut.
 
-Når et propskript gjør et kall som er forbeholdt verdener, får det en standardverdi uten at kallet kaster et unntak. Det kan skjule feil, så se oversikten over [funksjoner i verdener](../world/index.md) før du porterer kode fra et verdensskript. `[DefaultExecutionOrder]` styrer rekkefølgen på WASM-skriptkomponenter bare innenfor samme virtuelle maskin, så det påvirker ikke når de kjører i forhold til Unity.
+Kall som er forbeholdt verdener, kaster ingen unntak i propper. De returnerer standardverdier uten feilmelding, noe som kan skjule feil. Sjekk derfor listen over [funksjoner i verdener](../world/index.md) før du porterer kode fra et verdensskript. `[DefaultExecutionOrder]` kan bygges, men har ingen virkning i gjeldende CCK. La derfor ett skript kalle et annet når rekkefølgen har betydning.
 
-## Eksempel [#included-in-this-book]
+## Testing
 
-I eksemplet [Terningkast](/wasm/examples/prop/dice-roller/) kaster spilleren som satte ut terningen, og alle ser det samme resultatet. Klienter som laster den inn senere, ber om å få vite hvilken side som vender opp.
+Build & Test setter ikke ut propper i gjeldende spillbuild. ChilloutVR viser «Loading local test prop», men ingenting dukker opp. Last opp proppen og sett den ut. Test på egen klient for å kontrollere funksjoner som bare spilleren som satte ut proppen, ser. Alt som synkroniseres, krever en ekstra klient. Bli med i samme instans fra en annen klient, sett ut proppen på den ene og sjekk hva den andre ser, også etter at den andre klienten har blitt med på nytt. Bruk en konto som er venn med din konto, eller sett filteret Scripts for propper til Show på den andre klienten. Ellers kjører den andre klienten ikke propskriptet.
 
-## Videre lesning [#related]
+## Eksempler i denne delen
 
-[Tillatelser](/wasm/permissions/) forklarer tilgangsmodellen, og [Hendelser](/wasm/events/#prop-events) viser signaturene til hendelser for propper. [Nettverk](/wasm/networking/) viser hvordan eieren kan ha styringsrett, mens [Vertsfunksjoner i CVR](/wasm/api/cvr-bindings/#prop) oppgir de nøyaktige navnene på bindingene.
+I [Terningkast](/wasm/examples/prop/dice-roller/) kaster spilleren som satte ut terningen, og alle ser samme resultat. Klienter som laster inn terningen senere, ber om å få vite hvilken side som vender opp.
+
+## Videre lesning
+
+[Tillatelser](/wasm/permissions/) forklarer tilgangsmodellen, [Hendelser](/wasm/events/#prop-events) viser signaturene for prophendelser, [Nettverk](/wasm/networking/) viser løsninger der spilleren som satte ut proppen, har styringsrett, og [CVR API](/wasm/api/cvr-bindings/#prop) beskriver medlemmene i `Prop`.

@@ -1,29 +1,25 @@
 ---
 title: "CVR GI Material Updater"
-description: "Вызывает у Renderer метод UpdateGIMaterials, чтобы глобальное освещение в реальном времени учитывало изменения свечения материалов в игре."
+description: "Вызывает UpdateGIMaterials у компонента Renderer на том же объекте, чтобы глобальное освещение в реальном времени учитывало изменения свечения материалов в игре."
 tags: [cck, components, rendering, lighting]
 source: "ABI.CCK.Components.CVRGIMaterialUpdater (Assembly-CSharp.dll)"
-sourceHash: "be8137ec343f"
+sourceHash: "70a03e56f86d"
 ---
 
-CVR GI Material Updater каждый кадр обновляет данные глобального освещения в реальном времени для компонента Renderer на том же игровом объекте, чтобы система Enlighten GI учитывала изменения свечения материала в игре.
+CVR GI Material Updater каждый кадр обновляет глобальное освещение в реальном времени для Renderer на том же игровом объекте. Благодаря этому изменения свечения материала в игре отражаются в Enlighten GI.
 
 <Badge text="Разрешено только для миров" variant="success" />
 
-Для работы CVR GI Material Updater на том же игровом объекте нужен компонент [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) (`[RequireComponent(typeof(Renderer))]`). Если свечение материала меняется прямо в игре, например под действием анимации или [CVR Material Driver](cvr-material-driver), без CVR GI Material Updater эти изменения не влияют на глобальное освещение Unity в реальном времени.
+На том же игровом объекте должен быть компонент [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html). Без CVR GI Material Updater глобальное освещение Unity в реальном времени не учитывает изменение свечения материала в игре, например под действием анимации или [CVR Material Driver](cvr-material-driver).
 
 ## Поля [#fields]
 
 | Поле | Тип | По умолчанию | Описание |
 |--------------------|--------|---------|-------------|
-| `updateEveryFrame` | `bool` | `false` | Если включено, [`Renderer.UpdateGIMaterials`](https://docs.unity3d.com/ScriptReference/RendererExtensions.UpdateGIMaterials.html) вызывается при каждом `Update`. Если выключено, компонент ничего не делает. |
+| `updateEveryFrame` | `bool` | `false` | Если включено, метод [`Renderer.UpdateGIMaterials`](https://docs.unity3d.com/ScriptReference/RendererExtensions.UpdateGIMaterials.html) вызывается каждый кадр. Если выключено, компонент ничего не делает. |
 
-Закрытое поле сериализуется, поэтому настройка доступна в окне Inspector. Если свечение материала не меняется, оставьте её выключенной, чтобы не тратить ресурсы на вызов в каждом кадре.
+Задайте значение в Inspector. Вызов требует ресурсов в каждом кадре, поэтому оставьте настройку выключенной, если свечение материала постоянно. У предметов и аватаров компонент удаляется при загрузке.
 
 ## См. также [#related]
 
-См. документацию компонентов [CVR Material Driver](cvr-material-driver) и [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Исходный код [#source]
-
-Компонент `ABI.CCK.Components.CVRGIMaterialUpdater` находится в `Assembly-CSharp.dll`.
+См. [CVR Material Driver](cvr-material-driver) и [CVR Global Shader Updater](cvr-global-shader-updater).

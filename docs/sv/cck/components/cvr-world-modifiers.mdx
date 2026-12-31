@@ -3,37 +3,33 @@ title: "CVR World Modifiers"
 description: "Äldre komponent för världsinställningar som finns kvar i CCK för äldre scener. Komponenten är dold i menyn Add Component och läses inte in av spelet."
 tags: [cck, components, world, legacy]
 source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
-sourceHash: "9e7b6331c854"
+sourceHash: "12a9978743de"
 ---
 
-CVR World Modifiers användes för att åsidosätta en världs inställningar för röstens räckvidd, spelarens rörelse och behörigheter. CCK behåller klassen så att äldre scener kan deserialiseras, men komponenten visas inte i menyn Add Component och saknar motsvarighet i spelet. Motsvarande inställningar finns i [CVR World](cvr-world).
+CVR World Modifiers är en äldre komponent som åsidosatte en världs inställningar för rösträckvidd, rörelse och behörigheter. Klassen finns kvar i CCK så att äldre scener kan deserialiseras, men komponenten är dold i menyn Add Component och saknar motsvarighet vid körning i spelet. Motsvarande inställningar görs i [CVR World](cvr-world).
 
 <Badge text="Inte tillåten" variant="caution" />
 
 ## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | `voiceCommsMinDistance` | `float` | `1.5` | Avstånd där rösten börjar tonas ned, från 1 till 5. |
 | `voiceCommsMaxDistance` | `float` | `10` | Avstånd där rösten har tonats ned helt, från 3 till 50. |
-| `baseMovementSpeed` | `float` | `2` | Spelarens grundfart vid gång. |
-| `jumpHeight` | `float` | `1` | Höjd för spelarens hopp. |
+| `baseMovementSpeed` | `float` | `2` | Grundfart vid gång. |
+| `jumpHeight` | `float` | `1` | Hopphöjd. |
 | `disableJumping` | `bool` | `false` | Hindrar spelare från att hoppa. |
 | `disableFlight` | `bool` | `false` | Hindrar spelare från att flyga. |
 | `disableTeleportRequests` | `bool` | `false` | Inaktiverar teleporteringsförfrågningar. |
 | `disableProps` | `bool` | `false` | Inaktiverar props. |
-| `newtonEnabled` | `bool` | `false` | Fält under rubriken Newton Runtime. |
-| `autoRegisterFlavors` | `bool` | `false` | Fält under rubriken Newton Runtime. |
-| `useGameObjectRegistry` | `bool` | `false` | Fält under rubriken Newton Runtime. |
+| `newtonEnabled` | `bool` | `false` | Rubriken Newton Runtime. |
+| `autoRegisterFlavors` | `bool` | `false` | Rubriken Newton Runtime. |
+| `useGameObjectRegistry` | `bool` | `false` | Rubriken Newton Runtime. |
 
 ## Beteende [#behaviour]
 
-Attributet `[AddComponentMenu("")]` gör att komponenten inte går att lägga till via menyn i aktuella versioner av CCK. Inställningarna har ingen effekt i spelet, eftersom `CVRWorldModifiers` saknas i spelfilerna och innehållsfiltret saknar en regel för komponenten.
+I aktuella versioner av CCK går det inte att lägga till komponenten från menyn. Komponenten saknas i den aktuella spelbuilden och det finns ingen regel som tillåter den, så inget av värdena har effekt i spelet. Alternativen för rörelse, flygning och props finns numera bland de avancerade inställningarna i [CVR World](cvr-world).
 
 ## Vidare läsning [#related]
 
 Närliggande komponenter är [CVR World](cvr-world), [Gravity Zone](gravity-zone) och [Fluid Volume](fluid-volume).
-
-## Källa [#source]
-
-Komponentens typ är `ABI.CCK.Components.CVRWorldModifiers` i `Assembly-CSharp.dll`.

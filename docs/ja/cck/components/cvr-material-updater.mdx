@@ -1,36 +1,32 @@
 ---
 title: "CVR Material Updater"
-description: "同じゲームオブジェクトの Renderer が使うマテリアルに、速度と角速度をシェーダープロパティとして書き込みます。"
+description: "取り付け先のレンダラーのマテリアルに、CVR の速度と角速度のシェーダープロパティを書き込みます。"
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
-sourceHash: "fd5c19284b86"
+sourceHash: "ef6c4aee5d3e"
 ---
 
-シェーダーをオブジェクトの動きに反応させるには、CVR Material Updater を使います。同じゲームオブジェクトの Renderer が使うマテリアルに、動きの情報を `_CVR_Velocity` と `_CVR_Angular_Velocity` の 2 つのベクトルとして書き込みます。
+CVR Material Updater は、オブジェクトの動きを `_CVR_Velocity` と `_CVR_Angular_Velocity` の 2 つのシェーダーベクトルとして、同じゲームオブジェクト上の Renderer に書き込みます。シェーダーをオブジェクトの動きに反応させたい場合に使います。
 
 <Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
-`Start` で同じゲームオブジェクトの [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) を探し、見つからなければコンポーネントは動作しません。
+コンポーネントの起動時に同じゲームオブジェクト上の [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) を探します。見つからなければ何も処理しません。クライアントごとにそのオブジェクトのコピーから値を計算するため、それぞれのプレイヤーの画面上でのオブジェクトの動きが反映されます。
 
 ## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
-|------|----|--------|------|
-| `updateType` | `UpdateType` | `Update` | `Update`（0）は毎フレーム実行し、`Time.deltaTime` で割ります。`FixedUpdate`（1）は物理ティックごとに実行し、`Time.fixedDeltaTime` で割ります。 |
+|--------------|--------------|----------|-------------|
+| `updateType` | `UpdateType` | `Update` | `Update`（0）は毎フレーム処理し、`Time.deltaTime` で割ります。`FixedUpdate`（1）は物理ティックごとに処理し、`Time.fixedDeltaTime` で割ります。 |
 
 ## シェーダープロパティ [#shader-properties]
 
 | プロパティ | 値 |
-|------------|----|
-| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`。1 秒あたりのワールド単位で表します。符号に注意してください。ベクトルは現在の位置から前回の位置へ向きます。 |
-| `_CVR_Angular_Velocity` | 前回のティックからの `rotation.eulerAngles` の差分を度で表した値です。経過時間では割りません。オイラー角が 359 度から 0 度に戻るときなど、角度の境界をまたぐと値が大きく跳ねます。 |
+|-------------------------|-------|
+| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`。単位は 1 秒あたりのワールド単位です。符号に注意が必要で、ベクトルは現在の位置から前回の位置へ向きます。 |
+| `_CVR_Angular_Velocity` | 前回の更新からの `rotation.eulerAngles` の差分です。単位は度で、経過時間では割りません。オイラー角が一周する境界をまたぐと（たとえば 359 度から 0 度に変わると）、値が大きく跳ねます。 |
 
-どちらの値も `Renderer.material.SetVector` で書き込むため、そのレンダラー専用のマテリアルインスタンスが作られます。シェーダー側では、2 つのプロパティをそれぞれ `float4` として宣言します。初回の更新では前回の位置として原点を使うため、オブジェクトがスポーンした直後の 1 回は大きな値が出ることがあります。
+どちらも `Renderer.material.SetVector` で書き込むため、レンダラーには専用のマテリアルインスタンスが作られます。シェーダーでは 2 つのプロパティを `float4` として宣言します。初回の更新では前回の位置が原点になるため、オブジェクトのスポーン直後に一度だけ大きな値が出ることがあります。
 
 ## 関連ページ [#related]
 
-[CVR Material Driver](cvr-material-driver) と [CVR Global Shader Updater](cvr-global-shader-updater) の各ページも参照できます。
-
-## 実装の参照先 [#source]
-
-`Assembly-CSharp.dll` に実装されている型は `ABI.CCK.Components.CVRMaterialUpdater` です。
+[CVR Material Driver](cvr-material-driver) と [CVR Global Shader Updater](cvr-global-shader-updater) も参照できます。

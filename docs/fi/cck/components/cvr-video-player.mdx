@@ -1,118 +1,137 @@
 ---
 title: "CVR Video Player"
-description: "Maailmojen ja propien verkossa synkronoitu videosoitin. Soittolistat, sisäänrakennettu käyttöliittymä, äänitilat, toistotapahtumat, katselun aloitus, luotettujen URL-osoitteiden säännöt, dekooderit ja ohjausoikeudet."
+description: "Verkossa synkronoitu videosoitin maailmoihin ja propeihin. Soittolistat, sisäänrakennettu käyttöliittymä, äänitilat, toistotapahtumat, katselun aloitus, luotettujen URL-osoitteiden säännöt, dekooderit ja ohjausoikeudet."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "22e5cf555604"
+sourceHash: "a3a570c5bf48"
 ---
 
-CVR Video Player on maailmoissa ja propeissa käytettävä synkronoitu videosoitin, joka renderöi videokuvan RenderTextureen ja voi näyttää sisäänrakennetun videokirjaston käyttöliittymän. Soittimen äänitilat ovat Direct, Audio Source ja Room Scale. Soitin laukaisee UnityEvent-tapahtuman toiston alkaessa, päättyessä tai siirtyessä tauolle sekä URL-osoitteen vaihtuessa.
+CVR Video Player toistaa videon tai suoran lähetyksen URL-osoitteesta RenderTexture-tekstuuriin ja synkronoi URL-osoitteen, toiston tilan ja toistokohdan kaikkien instanssin pelaajien kesken. Käytä soitinta esimerkiksi maailman elokuvateatterin valkokankaalla tai televisiopropissa. Soitin voi näyttää soittolistat sisäänrakennetussa videokirjaston käyttöliittymässä, toistaa ääntä kolmella eri tavalla ja laukaista Unity-tapahtumia toiston alkaessa, siirtyessä tauolle tai päättyessä.
 
 <Badge text="Sallittu propeissa ja maailmoissa" variant="success" />
 
-Propissa voi olla enintään yksi videosoitin, sillä peli poistaa ylimääräiset soittimet ladatessaan propin. Pelaajat voivat lisäksi suodattaa videosoittimet pois propeista sisältösuodattimen asetuksilla.
+Peli poistaa videosoittimet avatareista niiden latautuessa. Propissa voi olla enintään yksi videosoitin, sillä peli poistaa ylimääräiset soittimet. Maailmassa soitinten määrää ei ole rajattu. Katsoja voi myös suodattaa videosoittimet pois propeista sisältösuodattimen Video players -luokalla (katso [Sallitut komponentit](/cck/allowed-components#viewer-filter-categories)).
+
+Jokainen maailmaan tuotu propin kopio saa oman kopion videon renderöintitekstuurista. Peli vaihtaa tekstuuria näyttävät propin materiaalit käyttämään kyseistä kopiota, joten saman propin kaksi kopiota toistavat ja synkronoivat omat videonsa erikseen.
 
 ## Yleiset asetukset [#general]
 
-| Nimi | Tyyppi | Oletus | Kuvaus |
-|------|--------|--------|--------|
-| `playerId` | `string` | uusi GUID-tunniste | Piilotettu kenttä. Tunniste luodaan metodissa `Reset()`. Sen avulla soitin tunnistetaan synkronoinnissa. |
-| `syncEnabled` | `bool` | `true` | Inspectorissa Network Sync. Synkronoi URL-osoitteen, toiston tilan ja toistokohdan instanssin kanssa. |
-| `autoplay` | `bool` | `false` | Inspectorissa Play On Awake. Jos mitään muuta ei jo toisteta, soitin käynnistää aluksi videon `playOnAwakeObject`. Jos kenttä on tyhjä, soitin käynnistää ensimmäisen soittolistan ensimmäisen videon. |
-| `interactiveUI` | `bool` | `true` | Näyttää sisäisen videokirjaston käyttöliittymän. Edellyttää kentän `videoPlayerUIPosition` asettamista. |
-| `videoPlayerUIPosition` | `Transform` | ei asetettu | Käyttöliittymän yläobjekti. Sijoita käyttöliittymä siirtämällä tai skaalaamalla objektia. Tyhjä GameObject riittää. Editori piirtää tähän käyttöliittymän ääriviivat. |
-| `localPlaybackSpeed` | `float` | `1` | Toistonopeus välillä 0,5 ja 2. Arvolla `2` soitin toistaa kaksi sekuntia videota sekunnissa. |
-| `ProjectionTexture` | `RenderTexture` | ei asetettu | Tekstuuri, johon kuva piirretään. Voit luoda tekstuurin Inspectorin Create Sample Render Texture -painikkeella. Soitin sovittaa kuvan tekstuurin kuvasuhteeseen ja lisää tarvittaessa mustat reunat. |
-| `subtitleTextComponents` | `List<Text>` | tyhjä | CCK:n kenttä tekstityksen tekstikomponenteille. Nykyinen peliversio näyttää tekstitykset omassa käyttöliittymässään, eikä siinä ole vastaavaa kenttää. |
+| Inspectorin nimi | Kenttä | Oletus | Kuvaus |
+|---|---|---|---|
+| Network Sync | `syncEnabled` | `true` | Synkronoi URL-osoitteen, toiston tilan ja toistokohdan instanssin kanssa. Kun asetus on pois käytöstä, jokaisella katsojalla on paikallinen soitin. |
+| Network ID | `playerId` | uusi GUID-tunniste | Soittimen tunniste synkronointia varten. Create luo uuden tunnisteen. |
+| Use Interactive Library UI | `interactiveUI` | `true` | Näyttää sisäänrakennetun videokirjaston käyttöliittymän. Edellyttää UI Position/Parent -kentän määrittämistä, muuten peli poistaa toiminnon käytöstä. |
+| UI Position/Parent | `videoPlayerUIPosition` | ei asetettu | Käyttöliittymän yläobjekti. Sijoita käyttöliittymä siirtämällä tai skaalaamalla objektia. Tyhjä GameObject riittää. Editori piirtää tähän käyttöliittymän ääriviivat. |
+| Projection Texture | `ProjectionTexture` | ei asetettu | Tekstuuri, johon videokuva piirretään. Näytä tekstuuri millä tahansa materiaalilla. |
+| Play On Awake | `autoplay` | `false` | Toistaa soittimen käynnistyessä Play On Awake Object -kohdassa valitun videon tai ensimmäisen soittolistan ensimmäisen videon, jos valintaa ei ole tehty. |
+| Playback Speed | `localPlaybackSpeed` | `1` | Kaikkien katsojien toistonopeus. Arvolla `0.5` toistetaan puoli sekuntia videota sekunnissa. |
+| Playback Volume | `playbackVolume` | `1` | Alkuäänenvoimakkuus välillä 0 ja 1. |
+| (ei nimeä) | `subtitleTextComponents` | tyhjä | CCK:n kenttä tekstityksen tekstikomponenteille. Nykyinen peliversio jättää kentän huomiotta ja näyttää tekstitykset omassa käyttöliittymässään. |
 
-`localPlaybackSpeed` toimii kummallakin dekooderilla. Peli jättää nopeuden ennalleen, jos pyydetty arvo poikkeaa nykyisestä enintään 0,005. VLC-dekooderi käyttää toistokohtaan siirtyessään tarkkaa tilaa nopean tilan sijaan. Ennen versiota 2026.4.0 VLC ohitti nopeusasetuksen ja toisti videon normaalinopeudella.
+Jos Projection Texture puuttuu, Inspector varoittaa, ettei videokuvaa piirretä. Auto Create Render Texture -painike luo 1920 × 1080 pikselin tekstuurin. Soitin sovittaa videon tekstuurin kuvasuhteeseen lisäämällä tarvittaessa mustat reunat.
 
-Kun Network Sync on käytössä, soitin ei toista aiemmin asetettua URL-osoitetta heti katselun alkaessa, vaan odottaa pelipalvelimen vastausta synkronointipyyntöön. Jos palvelin hylkää pyynnön, soitin aloittaa toiston kyseisestä osoitteesta paikallisesti. Kun video pannaan tauolle, soitin lähettää toistokohdan heti instanssille, jos kyseessä ei ole suora lähetys. Soitin lähettää toistokohdan heti myös, jos synkronointi siirtää sitä tauon aikana. Korjattuaan synkronointieron vaihtamalla toistokohtaa soitin odottaa viisi sekuntia ennen seuraavaa vastaavaa korjausta.
+Peli käyttää tallennettua Playback Speed -arvoa kummallakin dekooderilla, mutta Inspectorin liukusäädin ulottuu vain nollasta yhteen. Sillä voi siis hidastaa toistoa. Ennen versiota 2026.4.0 VLC-dekooderi jätti nopeusasetuksen huomiotta.
+
+Maailman jokaisella videosoittimella on oltava oma Network ID. Kun soitin kopioidaan, molemmilla soittimilla on sama tunniste. CCK:n koontitarkistus varoittaa tällöin tekstillä "Some networked components have conflicting Network IDs." ja Auto Fix antaa kopioille uudet tunnisteet. Yli 256 tavun tunnistetta käyttävää soitinta ei voi synkronoida, ja peli kirjaa lokiin `This video player's id is over the 256 byte limit so it cannot be synced.` Propissa peli korvaa tunnisteen propin omalla instanssitunnisteella, joten videosoittimen tunnistetta ei tarvitse määrittää itse.
+
+## Synkronoinnin toiminta [#how-sync-behaves]
+
+Kun Network Sync on käytössä, Play, Pause, toistokohtaan siirtyminen ja uudet URL-osoitteet välitetään pelipalvelimen kautta. Muutos tulee voimaan kaikilla, myös sen tehneellä pelaajalla, kun palvelin lähettää sen takaisin. Ilman yhteyttä instanssiin tai kun Network Sync on pois käytöstä, muutokset vaikuttavat vain paikallisesti. Jos palvelin hylkää synkronointipyynnön, peli kirjaa lokiin `The game server refused to sync video player <id>, it will stay local` ja toistaa soittimessa jo olleen URL-osoitteen vain paikallisesti.
+
+Jos katsojan toistokohta poikkeaa instanssin toistokohdasta yli viisi sekuntia, soitin siirtyy instanssin toistokohtaan. Toiston käynnistyksen, toistokohtaan siirtymisen tai tällaisen korjauksen jälkeen soitin odottaa viisi sekuntia ennen seuraavaa korjausta. Suorien lähetysten toistokohtaa ei korjata ajan perusteella. Kun muu video kuin suora lähetys siirretään tauolle, soitin lähettää sen toistokohdan heti instanssille.
+
+Kun Network Sync on käytössä, Play On Awake odottaa soittimen käynnistymisestä 10 sekuntia ja vielä 5 sekuntia lisää, jos instanssissa on muita pelaajia. Toisto alkaa vain, jos kukaan ei ole sillä välin asettanut URL-osoitetta. Näin myöhemmin liittyvä pelaaja pääsee katsomaan muiden parhaillaan katsomaa videota keskeyttämättä toistoa. Kun Network Sync on pois käytöstä, Play On Awake aloittaa toiston heti.
 
 ## Ääni [#audio]
 
-| Nimi | Tyyppi | Oletus | Kuvaus |
-|------|--------|--------|--------|
-| `playbackVolume` | `float` | `1` | Alkuäänenvoimakkuus välillä 0 ja 1. |
-| `audioPlaybackMode` | `AudioMode` | `Direct` | Katso seuraava taulukko. Voit vaihtaa tilaa ajon aikana metodilla `SetAudioMode`. |
-| `customAudioSource` | `AudioSource` | ei asetettu | Äänilähteen malli tilalle `AudioSource`. |
-| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>` | tyhjä | Tilan `RoomScale` kaiuttimet. Jokaisella merkinnällä on `type` (kanava) ja `audioSource`. |
+| Inspectorin nimi | Kenttä | Oletus | Kuvaus |
+|---|---|---|---|
+| Audio Playback Mode | `audioPlaybackMode` | `Direct` | Katso seuraava taulukko. Tilaa voi vaihtaa Unity-tapahtumasta metodilla `SetAudioMode`. |
+| Custom Audio Source | `customAudioSource` | ei asetettu | Äänilähteen malli tilalle `AudioSource`. |
+| Room Scale Audio Sources | `roomScaleAudioSources` | tyhjä | Tilan `RoomScale` kaiuttimet. Jokaisella merkinnällä on kanava `type` ja äänilähde `audioSource`. |
 
-| `AudioMode` | Toiminta |
-|-------------|----------|
-| `Direct` (2) | Tavallinen 2D-ääni, joka ei vaadi asetuksia. Arvo 1 kuului vanhalle Direct2D-tilalle. |
-| `AudioSource` (3) | Peli luo ajon aikana alisteisen äänilähteen ja kopioi kentässä `customAudioSource` olevan äänilähteen asetukset, kuten vaimennuksen ja kuuluvuusalueen. Voit jättää mallina toimivan äänilähteen pois käytöstä. |
-| `RoomScale` (4) | Kokeellinen tila. 5.1- tai 7.1-äänen jokaisella kanavalla on oma kaiutin. Stereoääni kuulostaa tässä tilassa huonommalta. Käytä lähtökohtana esimerkkiä `VideoPlayerRoomScaleAudioPrefab` kansiossa `Assets/CVR.CCK/Samples/VideoPlayer/`. |
+| Tila | Arvo | Toiminta |
+|---|---|---|
+| `Direct` | `2` | Tavallinen 2D-ääni, joka ei edellytä asetuksia. Arvo `1` kuului vanhalle Direct2D-tilalle. |
+| `AudioSource` | `3` | Peli luo ajon aikana äänilähteen ja kopioi siihen Custom Audio Source -kentässä määritetyn äänilähteen asetukset, kuten vaimennuksen ja kuuluvuusalueen. Mallina toimiva äänilähde voi siten olla pois käytöstä. |
+| `RoomScale` | `4` | Kokeellinen tila. 5.1- tai 7.1-äänen jokaisella kanavalla on oma kaiutin. Stereoääni kuulostaa tässä tilassa huonommalta. Käytä lähtökohtana CCK:n mukana tulevaa esimerkkiä `VideoPlayerRoomScaleAudioPrefab`. |
 
-Room Scale -tilan kaiuttimille valitaan kanavat tyypistä `AudioChannelMaskFlags`, jonka vaihtoehdot ovat `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` ja `SideRight`.
+Room Scale -tilan kaiuttimissa käytetään kanavatyyppejä `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` ja `SideRight`.
+
+VLC-dekooderilla peli säilyttää median oman kanavajaon enintään kahdeksaan kanavaan asti. Tiloissa `Direct` ja `AudioSource` monikanavaääni miksataan stereoksi tai monoksi katsojan äänilähdön mukaan. Tilassa `RoomScale` kukin kaiutin toistaa vain omaa kanavaansa. Kaiutin pysyy hiljaa, jos sen kanava puuttuu mediasta. Stereovideo kuuluu siten vain kaiuttimista `FrontLeft` ja `FrontRight`, ja monovideo vain kaiuttimesta `FrontCenter`. Lisäksi peli asettaa Room Scale -tilan kaikkien kaiuttimien äänen täysin kolmiulotteiseksi (`spatialBlend` 1).
+
+Kun VLC on käytössä tilassa `AudioSource`, luotu äänilähde sijoitetaan Custom Audio Source -kentässä määritetyn äänilähteen lapsiobjektiksi samaan sijaintiin ja kiertoon. Se seuraa mallina toimivan äänilähteen liikettä. VLC:n toistaessa peli asettaa näiden äänilähteiden ja Room Scale -kaiuttimien äänenvoimakkuuden, mykistyksen ja äänenkorkeuden joka ruudulla soittimen äänenvoimakkuuden ja toistonopeuden mukaan. Niiden `AudioSource.volume`-ominaisuuden animointi ei siksi vaikuta toiston aikana. Äänenvoimakkuus määräytyy Playback Volume -asetuksesta ja soittimen käyttöliittymän äänenvoimakkuussäätimestä.
+
+Katsoja voi pienentää kaikkien videosoitinten äänenvoimakkuutta pikavalikon Audio-sivun Video Players -liukusäätimellä. Kun samalla sivulla oleva Duck Content For Voices on käytössä (oletuksena pois käytöstä), videosoitinten ja avatarien, propien sekä maailman ääni vaimenee noin 6 dB lähellä olevan pelaajan puhuessa (katso [CVR World](cvr-world#voice-reverb-and-occlusion)).
 
 ## Soittolistat [#playlists]
 
-Soittolistat ovat kentässä `entities`, jonka tyyppi on `List<CVRVideoPlayerPlaylist>`. Kullakin soittolistalla on otsikko `playlistTitle`, pikkukuvan URL-osoite `playlistThumbnailUrl` ja videoluettelo `playlistVideos`. Taulukossa ovat yksittäisen videon (`CVRVideoPlayerPlaylistEntity`) kentät.
+Soittolistat sisältävät videokirjaston käyttöliittymässä tarjottavat videot. Jokaisella soittolistalla on otsikko, pikkukuvan URL-osoite ja videoluettelo. Kunkin videon kentät ovat seuraavat.
 
 | Nimi | Tyyppi | Kuvaus |
-|------|--------|--------|
+|---|---|---|
 | `videoTitle` | `string` | Käyttöliittymässä näkyvä otsikko. |
 | `videoUrl` | `string` | Videon URL-osoite. |
 | `thumbnailUrl` | `string` | Pikkukuvan URL-osoite. |
-| `introEndInSeconds` | `int` | Alkujakson päättymiskohta. |
-| `creditsStartInSeconds` | `int` | Lopputekstien alkamiskohta. |
+| `introEndInSeconds` | `int` | Alkujakson päättymiskohta. Nykyinen peliversio tallentaa arvon, mutta ei käytä sitä. |
+| `creditsStartInSeconds` | `int` | Lopputekstien alkamiskohta. Jos arvo on muu kuin `0`, video katsotaan päättyneeksi heti, kun toisto saavuttaa kyseisen kohdan. |
 
-Määritä käynnistyksen yhteydessä automaattisesti toistettava video valitsemalla sen kohdalta Set as Play On Awake Object. Valinta tallentaa videon kenttään `playOnAwakeObject`, jonka Remove Play On Awake Object tyhjentää.
+Valitse käynnistyksen yhteydessä toistettavan videon kohdalta Set as Play On Awake Object. Poista valinta toiminnolla Remove Play on Awake Object.
+
+Kun soittolistan video päättyy, soitin siirtyy saman soittolistan seuraavaan videoon ja viimeisen videon jälkeen takaisin ensimmäiseen. Soittolista toistuu siis jatkuvasti. Vain AVPro-dekooderi kuitenkin ilmoittaa videon päättymisestä. VLC:tä käyttävällä katsojalla video katsotaan päättyneeksi vain, kun toisto saavuttaa kohdan `creditsStartInSeconds` (toimii kummallakin dekooderilla). Jos sitä ei ole määritetty, soitin ei siirry seuraavaan videoon itsestään. Synkronoidussa soittimessa VLC:n käyttäjä saa seuraavan videon vasta, kun AVProta käyttävän katsojan peliasiakas siirtää soittimen siihen.
+
+Myös `Next` ja `Previous` kiertävät soittolistan päästä toiseen. `Next` siirtyy viimeisestä videosta ensimmäiseen ja `Previous` ensimmäisestä viimeiseen. Soittolistan ulkopuolisella URL-osoitteella ei ole seuraavaa videota, joten `Next` ja `Previous` eivät silloin vaikuta. Jos valitaan parhaillaan toistettava video, soitin pysäyttää toiston ja lataa videon uudelleen. Vain kesken olevan latauksen URL-osoite jätetään huomiotta, kun sama osoite asetetaan uudelleen.
+
+Soittolistojen URL-osoitteille tehdään sama luotettavuustarkistus kuin muillekin URL-osoitteille (katso [Luotetut URL-osoitteet ja Auto Play](#trusted-urls-and-auto-play)). Käytä pelin sisäisen luettelon palvelinnimiä videoille, joiden on tarkoitus toistua oletusasetuksilla lupaa kysymättä.
 
 ## Tapahtumat [#events]
 
-| Nimi | Milloin tapahtuma laukeaa |
-|------|--------------------------|
-| `startedPlayback` | Toisto alkaa. |
-| `finishedPlayback` | Video päättyy. |
-| `pausedPlayback` | Toisto keskeytetään. |
-| `setUrl` | Uusi URL-osoite asetetaan. |
+| Nimi | Laukeamisajankohta |
+|---|---|
+| `startedPlayback` | Toisto alkaa tai jatkuu tauon jälkeen. AVProlla myös toistokohtaan siirtyminen laukaisee tapahtuman, paitsi jos videon loppuun on tällöin enintään 3 sekuntia. |
+| `finishedPlayback` | Video päättyy (vain AVPro), saavuttaa kohdan `creditsStartInSeconds` (kumpikin dekooderi) tai toisto pysähtyy, koska URL-osoite vaihdetaan tai tyhjennetään, katsoja lopettaa katselun tai komponentti poistetaan käytöstä. AVProlla myös siirtyminen toistokohtaan, josta videon loppuun on enintään 3 sekuntia, laukaisee tapahtuman. |
+| `pausedPlayback` | Toisto siirtyy tauolle. |
+| `setUrl` | URL-osoitteen lataus alkaa kyseisen katsojan soittimessa luotettavuustarkistuksen jälkeen. |
 
-Video jää tauolle, jos sen lataus valmistuu soittimen ollessa tauolla. Soitin laukaisee tällöin tapahtuman `pausedPlayback` tapahtuman `startedPlayback` sijaan. VLC-dekooderilla ääni kuuluu vasta, kun toisto käynnistyy.
+Tapahtumat suoritetaan kunkin katsojan omassa soittimessa, joten ne laukeavat vain katselun ollessa käynnissä. Kolme toistotapahtumaa eivät koskaan laukea kahdesti peräkkäin. Uusi `startedPlayback` ohitetaan, jos välissä ei ole ollut taukoa tai toiston päättymistä. Jos videon lataus valmistuu soittimen ollessa tauolla, video jää tauolle ja laukaisee tapahtuman `pausedPlayback` tapahtuman `startedPlayback` sijaan. VLC-dekooderilla myös ääni pysyy mykistettynä toiston alkamiseen asti.
 
-Pelissä on lisäksi tekstitysrivin vaihtuessa laukeava `subtitleChange`-tapahtuma, joka puuttuu vielä CCK-komponentista. Sisältösuodatin tekee UnityEvent-tarkistukset kaikille tapahtumille.
+Peli tarkistaa jokaisen Unity-tapahtuman kohteen, joten vain sivulla [Sallitut komponentit](/cck/allowed-components) luetellut kutsut säilyvät. Nykyisessä peliversiossa on lisäksi tekstityksen vaihtumistapahtuma, jota CCK ei tarjoa.
 
 ## Metodit [#methods]
 
-UnityEvent-tapahtumista voi kutsua CCK:n metodeja `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` ja `SetAudioMode(int)`. Taulukossa on esimerkkejä peliversion muista jäsenistä.
+Unity-tapahtumista voi kutsua metodeja `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` ja `SetAudioMode(int)`. `SetNetworkSync(true)` lataa myös instanssin nykyisen URL-osoitteen uudelleen.
 
-| Jäsen | Kuvaus |
-|-------|--------|
-| `SetVolume(float)` | Muuttaa äänenvoimakkuutta. |
-| `SetTime(double)` | Siirtyy annettuun toistokohtaan. |
-| `SetVideo(playlist, video)` | Valitsee videon soittolistalta. |
-| `SetMaxResolution(int)` | Rajoittaa videovirran tarkkuutta (144:stä 1440:een ja sitä suurempiin tarkkuuksiin, oletus 720p). |
-| `SetYTAudioOnly(bool)` | Valitsee pelkän äänen sisältävät virrat. |
-| `SetBuiltinWhitelistUrl(string)` | Asettaa URL-osoitteen, jos se on sisäisessä sallittujen osoitteiden luettelossa. Muuten kutsu epäonnistuu. |
-| `SetControlPermission(permission)` | Määrittää, kuka voi ohjata soitinta. Katso [Ohjausoikeus](#control-permission). Metodia ei voi kutsua CCK:sta eikä Luasta. |
-| `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | Palauttavat soittimen tilatietoja. Useimmat palauttavat arvon `null`, kunnes soitin on alustettu. |
+Skriptausta tukevassa buildissa maailman Lua-skriptit voivat kutsua omassa maailmassaan olevan videosoittimen metodeja `Play`, `Pause`, `Next`, `Previous`, `SetTime(double)`, `SetVideo(playlist, video)` ja `SetBuiltinWhitelistUrl(string)` sekä lukea jäseniä `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` ja `entities`, joka sisältää Inspectorissa määritetyt soittolistat (katso [CCK- ja RCC-sidonnat](/lua/api/bindings-cck)). `SetBuiltinWhitelistUrl` hyväksyy vain jäljempänä olevan pelin sisäisen luettelon mukaiset URL-osoitteet. Muista osoitteista aiheutuu Lua-virhe `Attempted to Set a Whitelisted video URL via Scripting that's either invalid or not present on the built-in whitelist.` Useimmat tilatietojen lukumetodit palauttavat arvon `nil`, kunnes soitin on alustettu.
 
-Peli rajoittaa URL-osoitteen paikallisen asettamisen enintään 10 kutsuun 20 sekunnissa ja hylkää yli 2 000 merkin URL-osoitteet. Toiston välitön aloitus riippuu katsojan [Auto Play -asetuksesta](#trusted-urls-and-auto-play).
+Videosoittimelle ei ole WASM-rajapintaa. Skripti ei voi viitata komponentin tyyppiin eikä siten suoraan käynnistää toistoa, siirtää sitä tauolle tai toiseen toistokohtaan eikä asettaa URL-osoitetta. Jos skriptin on tarkoitus reagoida toiston muutoksiin, kytke tapahtuma `startedPlayback`, `pausedPlayback`, `finishedPlayback` tai `setUrl` skriptin `[ExternallyVisible]`-metodiin (katso [Skriptien kutsuminen Unity-tapahtumista](/wasm/unity-events-rewiring)). Kytke soittimen käyttöliittymän ohjauspainikkeet suoraan videosoittimen metodeihin.
+
+URL-osoitteen asettaminen on rajoitettu kussakin peliasiakkaassa 10 kutsuun 20 sekunnissa kaikkien videosoitinten osalta yhteensä. Yli 2 000 merkin URL-osoitteet hylätään. Toiston välitön aloitus riippuu katsojan [Auto Play -asetuksesta](#trusted-urls-and-auto-play).
 
 ## Katselu [#watching]
 
-Katselu aloitetaan erikseen kullekin pelaajalle ja videosoittimelle. Ennen katselun alkamista soitin ei lataa eikä toista sisältöä, mutta seuraa silti instanssin URL-osoitetta ja toistotilaa. Play ja Pause tallentavat vain toistotilan, jos katselu ei ole käynnissä.
+Kukin pelaaja aloittaa katselun erikseen jokaisessa videosoittimessa. Ennen katselun alkamista soitin ei lataa eikä toista sisältöä, vaikka se seuraakin instanssin URL-osoitetta ja toiston tilaa. Play ja Pause ainoastaan tallentavat toiston tilan, jos soitinta ei katsota.
 
-Kun videosoitin käynnistyy, katselu alkaa automaattisesti, jos katsojan yleinen asetus sallii sen kyseiselle sisältötyypille. Oletusarvoisesti asetus on käytössä maailman videosoittimille ja pois käytöstä propien videosoittimille, joten propin soitin pysyy hiljaa, kunnes katsoja napsauttaa sen käyttöliittymässä Watch. Myös URL-osoitteen asettaminen itse aloittaa katselun. Pelin komponentissa on kenttä `watchByDefault` (oletusarvo `true`), jolla automaattisen aloituksen voisi estää. CCK ei serialisoi kenttää, joten julkaistut soittimet noudattavat aina katsojan asetusta.
+Kun videosoitin käynnistyy, katselu alkaa automaattisesti, jos katsojan yleinen asetus sallii sen kyseiselle sisältötyypille. Oletuksena asetus on käytössä maailman videosoittimille ja pois käytöstä propien videosoittimille. Propin soitin pysyy siksi hiljaa, kunnes katsoja napsauttaa käyttöliittymässä Watch. Myös URL-osoitteen asettaminen itse aloittaa katselun. CCK:sta ei voi estää automaattista aloitusta, sillä soittimet noudattavat aina katsojan asetusta.
+
+Kun katsoja lopettaa katselun (myös valitessaan luotettavuuskyselyssä Deny), URL-osoite tyhjennetään tai komponentti tai sen GameObject poistetaan käytöstä, peli täyttää Projection Texture -tekstuurin mustalla. Viimeinen ruutu ei näin jää näytölle. Jos videon pikkukuvan lataus valmistuu tämän jälkeen, pikkukuva ei peitä mustaa kuvaa. Tauolle siirryttäessä tai videon päättyessä viimeinen ruutu jää näkyviin. Ennen buildia 27800784 (2026-12-31) tekstuuri säilytti viimeisen ruudun kaikissa näissä tilanteissa.
 
 ## Luotetut URL-osoitteet ja Auto Play [#trusted-urls-and-auto-play]
 
-Soitin toistaa URL-osoitteen kysymättä lupaa vain, kun katsoja luottaa sen palvelinnimeen. Yleisten asetusten Auto Play määrittää, mitkä palvelinnimet katsotaan luotetuiksi.
+URL-osoite toistetaan lupaa kysymättä vain, kun katsoja luottaa sen palvelinnimeen. Yleisten asetusten Auto Play määrittää luotettavuuden seuraavasti.
 
 | Auto Play | Arvo | Toiminta |
 |---|---|---|
-| Only Trusted URLs | `0` (oletus) | Toisto alkaa heti, jos palvelinnimi on katsojan luotettujen luettelossa tai pelin sisäisessä luettelossa. Muuten soitin pyytää luvan. |
-| Always Ask | `1` | Soitin pyytää luvan jokaiselle URL-osoitteelle. |
-| Always Allow | `2` | Kaikki URL-osoitteet toistetaan kysymättä. Jos palvelinnimi ei ole luotettu, HUD näyttää sen. |
+| Only Trusted URLs | `0` (oletus) | Katsojan luotettujen palvelinnimien luettelossa tai pelin sisäisessä luettelossa olevat kohteet toistetaan heti. Muuten soitin pyytää luvan. |
+| Always Ask | `1` | Jokaiselle URL-osoitteelle pyydetään lupa. |
+| Always Allow | `2` | Kaikki URL-osoitteet toistetaan lupaa kysymättä. Jos palvelinnimi ei ole luotettu, HUD näyttää ilmoituksen `VideoPlayer Untrusted URL Loaded` ja palvelinnimen. |
 
-Lupapyyntö näyttää koko URL-osoitteen ja sen ladanneen pelaajan sekä soittimen käyttöliittymässä että valikon ilmoituksessa, joka näkyy 60 sekuntia. Valitse Watch tai Deny. Deny lopettaa kyseisen soittimen katselun. Itse kirjoitettu osoite ohittaa lupapyynnön, toisin kuin soittolistalta tuleva osoite. Jokaisen URL-osoitteen on käytettävä jotakin protokollista `http`, `https`, `rtsp`, `rtspt` tai `rtmp`.
+Lupapyyntö näyttää URL-osoitteen ladanneen pelaajan ja koko URL-osoitteen soittimen käyttöliittymässä sekä valikon ilmoituksessa, jonka otsikko on "Untrusted Video Requested". Ilmoitus näkyy 60 sekuntia ja tarjoaa vaihtoehdot Watch ja Deny. Deny lopettaa kyseisen soittimen katselun. Jos palvelinnimi merkitään luotetuksi pysyvästi tai istunnon ajaksi soittimen käyttöliittymästä, peli käyttää lupapyynnössä näkyneen URL-osoitteen palvelinnimeä, vaikka verkosta olisi lupapyynnön aikana saapunut uudempi osoite. Itse kirjoitettu URL-osoite ohittaa lupapyynnön, toisin kuin soittolistalta tuleva osoite. Unity-tapahtumasta metodilla `SetUrl` asetettua osoitetta ei pidetä itse kirjoitettuna. Kun sellainen osoite käsitellään paikallisesti (Network Sync pois käytöstä tai ei yhteyttä instanssiin), lupapyynnössä pyytäjänä näkyy `UNITY_EVENT_CALL` ja peli noudattaa katsojan Auto Play -asetusta. Jokaisen URL-osoitteen on käytettävä jotakin protokollista `http`, `https`, `rtsp`, `rtspt` tai `rtmp`.
 
-Pelin sisäinen luettelo sisältää palvelinnimet `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `kick.com` ja `mixcloud.com`. `SetBuiltinWhitelistUrl` tarkistaa vain tämän luettelon.
+Pelin sisäisessä luettelossa luotettuja palvelinnimiä ovat `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `*.potato.moe`, `kick.com` ja `mixcloud.com`. `SetBuiltinWhitelistUrl` tarkistaa osoitteen vain tästä luettelosta.
 
 ### Luotettujen palvelinnimien merkintätapa [#trusted-host-syntax]
 
-Peli tallentaa luotetut palvelinnimet asetukseen. Siihen lisätään myös videosoittimen lupapyynnössä luotetuiksi merkityt nimet. Peli muuntaa URL-osoitteen ensin pieniksi kirjaimiksi ja vertaa kutakin luettelon merkintää vain palvelinnimeen. Osoitteen polkua ei vertailla.
+Katsojan omat luotetut palvelinnimet tallennetaan pelin asetuksiin. Luetteloon lisätään myös videosoittimen lupapyynnössä luotetuiksi merkityt palvelinnimet. Peli muuntaa URL-osoitteen ensin pieniksi kirjaimiksi. Kutakin luettelon merkintää verrataan vain URL-osoitteen palvelinnimeen, sillä polkua ei huomioida.
 
 | Merkintä | Vastaavuus |
 |---|---|
@@ -120,11 +139,11 @@ Peli tallentaa luotetut palvelinnimet asetukseen. Siihen lisätään myös video
 | `*.example.com` | `example.com` ja kaikki sen aliverkkotunnukset. Muualla oleva `*` vastaa mitä tahansa merkkijonoa. |
 | `^media[0-9]+\.example\.com$` | Kirjainkoosta riippumaton säännöllinen lauseke. Tätä tulkintaa käytetään, kun merkintä alkaa merkillä `^` ja päättyy merkkiin `$`. |
 
-Asetus tallennetaan JSON-merkkijonoluettelona. Jos muokkaat luetteloa käsin, kirjoita säännöllisen lausekkeen kenoviiva kaksinkertaisena. Vain istunnon ajaksi sallitut palvelinnimet unohtuvat, kun liityt toiseen instanssiin. Nykyisessä peliversiossa ei ole estoluetteloa, joten Auto Play -säännöt koskevat kaikkia palvelinnimiä, joita ei ole merkitty luotetuiksi.
+Asetus tallennetaan JSON-merkkijonoluettelona, joten luetteloa käsin muokattaessa säännöllisen lausekkeen kenoviivat on kirjoitettava kaksinkertaisina. Vain istunnon ajaksi sallitut palvelinnimet unohtuvat, kun pelaaja liittyy toiseen instanssiin. Nykyisessä buildissa ei ole estoluetteloa, joten Auto Play -säännöt koskevat kaikkia palvelinnimiä, joita ei ole määritetty luotetuiksi.
 
 ## Ohjausoikeus [#control-permission]
 
-Synkronoidun soittimen ohjausoikeus (`VideoPlayerLockOption`) määrää, kuka voi ohjata soitinta. Pelaajat valitsevat tason soittimen käyttöliittymässä, ja pelipalvelin päättää tarjolla olevat tasot ja kunkin pelaajan oman tason. Valitse enintään oman tasosi mukainen taso. Valinta on mahdollinen vain, jos oma tasosi on vähintään nykyisen ohjausoikeuden tasolla.
+Synkronoidun soittimen ohjausoikeus määrää, ketkä voivat ohjata soitinta. Pelaajat valitsevat tason videosoittimen käyttöliittymässä. Pelipalvelin määrittää tarjolla olevat tasot ja kunkin pelaajan oman tason. Pelaaja voi valita korkeintaan oman tasonsa mukaisen ohjausoikeuden, ja valinta on mahdollinen vain, jos pelaajan taso on vähintään nykyisen ohjausoikeuden tasolla.
 
 | Arvo | Nimi |
 |---|---|
@@ -136,28 +155,39 @@ Synkronoidun soittimen ohjausoikeus (`VideoPlayerLockOption`) määrää, kuka v
 | `32` | Instance Moderators |
 | `64` | CVR Staff |
 
-Pelin komponentissa ovat edelleen `ControlPermission` ja `SetControlPermission`. CCK 4.0.2 poisti CCK:n `ControlPermission`-luettelotyypin, ja samalla Lua menetti pääsyn kumpaankin jäseneen, joten ohjausoikeutta ei voi asettaa sisällöstä. Katso [CCK 4.0.2:n Lua-muutosloki](/lua/changelog/cck-4-0-2).
+Ohjausoikeutta ei voi asettaa sisällöstä. Kenttä poistui CCK:n versiossa 4.0.2, eikä sitä voi enää käyttää Luasta (katso [CCK 4.0.2:n Lua-muutosloki](/lua/changelog/cck-4-0-2)).
+
+## Katsojalle näkyvät tiedot [#what-viewers-see]
+
+Videokirjaston lisäksi soittimen käyttöliittymässä on loki, johon kirjataan toiston käynnistäminen, tauolle siirtyminen, toistokohdan muuttaminen sekä URL-osoitteen asettaminen tai tyhjentäminen ja kunkin toimen tehnyt pelaaja. Videosoitin voi myös näyttää seuraavat HUD-ilmoitukset.
+
+| HUD-ilmoituksen otsikko | Syy |
+|---|---|
+| `VideoPlayer URL Too Long` | Yritettiin asettaa yli 2 000 merkin URL-osoite. |
+| `VideoPlayer Rate Limit` | URL-osoite asetettiin yli 10 kertaa 20 sekunnissa. Teksti kertoo tarvittavan odotusajan. |
+| `VideoPlayer URL Invalid` | Yritettiin asettaa synkronoitava URL-osoite, joka ei ole kelvollinen absoluuttinen osoite. |
+| `VideoPlayer Untrusted URL Loaded` | Auto Play -asetuksena on Always Allow, ja soitin alkoi ladata URL-osoitetta palvelinnimestä, jota ei ole määritetty luotetuksi. |
 
 ## Dekooderit [#decoders]
 
-Katsoja valitsee dekooderin Video Decoder -asetuksella. Vaihtoehdot ovat AVPro (`0`, oletus), VLC (`1`) ja Disabled (`2`). Disabled poistaa kaikki videosoittimet latauksen yhteydessä. Videosoitin lukee asetuksen käynnistyessään, joten muutos koskee vain sen jälkeen latautuvia soittimia. Kaksi käynnistysparametria ohittaa dekooderivalinnan kaikilta kyseisen tietokoneen käyttäjiltä, ellei asetus ole Disabled.
+Kukin katsoja valitsee dekooderin Video Decoder -asetuksella. Vaihtoehdot ovat AVPro (`0`, oletus), VLC (`1`) ja Disabled (`2`). Disabled poistaa kaikki videosoittimet niiden latautuessa. Videosoitin lukee asetuksen käynnistyessään, joten asetuksen muutos koskee vain sen jälkeen latautuvia soittimia. Kaksi käynnistysasetusta ohittaa dekooderivalinnan kaikilla kyseisen tietokoneen käyttäjillä, ellei valinta ole Disabled.
 
-| Käynnistysparametri | Vaikutus |
+| Käynnistysasetus | Vaikutus |
 |---|---|
 | `--force-avpro` | Käyttää aina AVProta. |
 | `--force-libvlc` | Käyttää aina VLC:tä. |
 | `--disable-videoplayers` | Poistaa kaikki videosoittimet kuten Disabled. |
 
-[Linux](/linux)-sivu kertoo, milloin VLC on parempi valinta. Koska katsoja valitsee dekooderin, testaa soitin kummallakin.
+[Linux](/linux)-sivulla kerrotaan, milloin VLC on parempi valinta.
 
 ## Tuetut mediamuodot [#supported-media]
 
-AVProta käytettäessä formaatit ja koodekit löytyvät [AVPron tukemien mediamuotojen luettelosta](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html). VLC:tä käyttävillä katsojilla tuki määräytyy libVLC:n mukaan.
+AVPron tukemat tiedostomuodot ja koodekit löytyvät [AVPron tukemien mediamuotojen luettelosta](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html). VLC:tä käyttävillä katsojilla tuki määräytyy libVLC:n omien mediamuotojen mukaan.
+
+## Testaus [#testing]
+
+Testaa synkronoitua soitinta kahdella peliasiakkaalla samassa instanssissa. Käynnistä toisto, siirrä se tauolle ja vaihda toistokohtaa toisella asiakkaalla. Tarkista, että toisen asiakkaan soitin seuraa muutoksia muutamassa sekunnissa. Kokeile kumpaakin dekooderia, sillä katsojat valitsevat dekooderin itse. Tarkasta myös propin videosoitin oletusasetuksia käyttävällä peliasiakkaalla, jolloin soitin odottaa Watch-painikkeen napsautusta. Jos palvelinnimi on merkitty pysyvästi luotetuksi, poista se asetusten luotettujen palvelinnimien luettelosta, jotta lupapyyntö näkyy uudelleen. Vain istunnon ajaksi sallittu palvelinnimi unohtuu toiseen instanssiin liityttäessä.
 
 ## Aiheesta lisää [#related]
 
-Aiheeseen liittyvät komponentit ovat [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) ja [CVR LTCGI Adapter](cvr-ltcgi-adapter).
-
-## Lähde [#source]
-
-Toteutukseen liittyvät luokat `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyManager`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyEntry` ja `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` ovat kokoonpanossa `Assembly-CSharp.dll`.
+Katso myös [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) ja [CVR LTCGI Adapter](cvr-ltcgi-adapter).

@@ -1,43 +1,45 @@
 ---
 title: "SpawnableAPI"
-description: "De globale variabele SpawnableAPI geeft toegang tot de props in de instantie. Per Spawnable zijn de ID's, de afbeelding en de speler die de prop heeft gespawnd op te vragen."
+description: "De globale variabele SpawnableAPI en het Spawnable-object: proplijsten, identificatie van props, de speler die een prop heeft gespawnd en propafbeeldingen."
 tags: [lua, api, props]
 source: "ABI_RC.API.Spawnable (Assembly-CSharp.dll)"
-sourceHash: "6c7e2df573be"
+sourceHash: "a4798356247b"
 ---
 
-`SpawnableAPI` geeft een overzicht van de props in de instantie. Bij elke [Spawnable](#spawnable) kan een script de ID's, de speler die de prop heeft gespawnd en het hoofdobject uitlezen en de afbeelding opvragen. De Lua-API heeft geen functies om props te spawnen of te verwijderen, maar via [Gebeurtenissen voor spawnables](./events#spawnable-events) kunnen scripts wel op beide handelingen reageren.
+`SpawnableAPI` geeft een overzicht van de props in de instantie. Via elke [Spawnable](#spawnable) zijn de ID's, de speler die de prop heeft gespawnd, het hoofdobject en de afbeelding op te vragen. Met deze API is het niet mogelijk props te spawnen, maar via de [propgebeurtenissen](./events#spawnable-events) kan een script reageren op het spawnen en verwijderen van props.
+
+Een propscript kan de eigen prop verwijderen. Laad de CCK-module met `require("CVR.CCK")`, zoek de component `CVRSpawnable` van de prop met `gameObject.GetComponentInParent("ABI.CCK.Components.CVRSpawnable")` en roep daarop `Delete()` aan. Op de client van de speler die de prop heeft gespawnd, verdwijnt de prop daardoor voor iedereen. Op elke andere client wordt de prop alleen voor die speler verborgen.
 
 ## Statische eigenschappen [#static-properties]
 
 | Naam | Beschrijving |
 | --- | --- |
-| `AllSpawnables : List<Spawnable>` | Alle props die zich in de instantie bevinden. |
-| `MySpawnables : List<Spawnable>` | De props die de lokale speler heeft gespawnd. |
-| `OthersSpawnables : List<Spawnable>` | De props die andere spelers hebben gespawnd. |
+| `AllSpawnables : List<Spawnable>` | Alle props in de instantie. |
+| `MySpawnables : List<Spawnable>` | Props die de lokale speler heeft gespawnd. |
+| `OthersSpawnables : List<Spawnable>` | Props die andere spelers hebben gespawnd. |
 
-## Spawnable [#spawnable]
+## Spawnable
 
-Een script krijgt een `Spawnable` via `SpawnableAPI` of via de eigenschap `Player.Spawnables` van een [Player](./player-api#player).
+Een `Spawnable` is beschikbaar via `SpawnableAPI` of via `Player.Spawnables` op een [Player](./player-api#player).
 
 ### Eigenschappen [#properties]
 
 | Eigenschap | Beschrijving |
 | --- | --- |
-| `SpawnableID : string` | Het asset-ID van de prop. |
-| `SpawnableInstanceID : string` | Met dit ID is het gespawnde exemplaar te onderscheiden van andere exemplaren van dezelfde prop. |
+| `SpawnableID : string` | De asset-ID van de prop. |
+| `SpawnableInstanceID : string` | ID van dit gespawnde exemplaar, waarmee verschillende exemplaren van dezelfde prop te onderscheiden zijn. |
 | `IsSpawnedByMe : bool` | Geeft aan of de lokale speler de prop heeft gespawnd. |
-| `Spawner : Player` | De [Player](./player-api#player) die deze prop heeft gespawnd. |
-| `RootGameObject : GameObject` | Het GameObject dat als hoofdobject van de prop dient. |
-| `RootTransform : Transform` | De Transform van het hoofdobject. |
+| `Spawner : Player` | De [Player](./player-api#player) die de prop heeft gespawnd. |
+| `RootGameObject : GameObject` | Het hoofdobject van de prop. |
+| `RootTransform : Transform` | De Transform van het hoofdobject van de prop. |
 
-De hoofdobjecten van props van andere spelers gelden als externe content, waardoor scripts er alleen leestoegang toe hebben. [Context en rechten](./context-and-permissions) beschrijft de bijbehorende regel.
+De hoofdobjecten van props van andere spelers gelden als externe content. Een script kan ze dus wel uitlezen, maar niet wijzigen. [Context en rechten](./context-and-permissions) licht deze regel toe.
 
-### Afbeelding van de prop [#spawnable-picture]
+### Propafbeelding [#spawnable-picture]
 
 | Methode | Beschrijving |
 | --- | --- |
-| `RequestImage(function callback, bool castToTexture = false) : void` | Vraagt de afbeelding van de prop op. Geef `true` mee om een `Texture` te ontvangen in plaats van een `Texture2D`. |
-| `callback(texture, spawnableId)` | De callback ontvangt de textuur (of `nil` als de download mislukt) en het ID van de prop. |
+| `RequestImage(function callback, bool castToTexture = false) : void` | Vraagt de propafbeelding op. Geef `true` mee om een `Texture` in plaats van een `Texture2D` te ontvangen. |
+| `callback(texture, spawnableId)` | Wordt aangeroepen met de textuur (of `nil` als het downloaden is mislukt) en de ID van de prop. |
 
-Het aanvragen en verwerken van de afbeelding werkt zoals in het [voorbeeld met profiel- en avatarafbeeldingen](../examples/player-profile-picture).
+Dit werkt op dezelfde manier als in het [voorbeeld voor profiel- en avatarafbeeldingen](../examples/player-profile-picture).

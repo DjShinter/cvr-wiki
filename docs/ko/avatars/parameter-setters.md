@@ -1,81 +1,62 @@
 ---
 title: "파라미터 설정 경로"
-description: "런타임에 아바타의 Animator 파라미터 값을 바꾸는 모든 경로를 다룹니다. OSC, AAS 메뉴, 프로필, 파라미터 스트림, Animator 드라이버, 접촉, 센서, Lua, WASM의 변경 사항이 각각 동기화되는지 설명합니다."
+description: "런타임에 아바타의 Animator 파라미터를 변경하는 모든 경로(Advanced Settings 메뉴, 프로필, OSC, 트리거, 파라미터 스트림, Animator 드라이버, Lua, WASM)와 다른 플레이어에게 전달되는 경로, 공통 규칙을 설명합니다."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "28064f39525c"
+sourceHash: "7685783d392e"
 ---
 
-아바타 파라미터는 여러 경로로 바꿀 수 있으며, 변경한 값의 동기화 여부는 어느 경로로 썼는지에 따라 달라집니다. 대부분의 경로가 거치는 `AvatarAnimatorManager.SetParameter`는 핵심 파라미터와 애니메이션 커브로 제어되는 파라미터를 건너뛰며, 착용자의 클라이언트에서는 고급 아바타 설정(AAS)의 동기화 페이로드에도 변경 내용을 반영합니다. 로컬 아바타의 경우 `PlayerSetup.ChangeAnimatorParam`이 이 메서드를 호출한 뒤 메뉴까지 갱신합니다. 접촉, 센서, WASM처럼 Unity의 `Animator`를 직접 호출하는 경로는 해당 클라이언트의 Animator에만 영향을 줍니다.
+아바타의 Animator 파라미터는 Advanced Settings 메뉴, OSC 앱, 아바타에 배치된 CCK 컴포넌트, 스크립트 등 여러 곳에서 변경할 수 있습니다. 다른 플레이어에게도 변경 사항이 보이는지는 값을 설정한 경로와 파라미터 자체에 따라 달라집니다. 착용자의 화면에서만 값이 바뀌거나 값을 써도 아무 반응이 없다면 이 문서에서 해당 경로의 동작을 확인합니다.
 
-## 경로별 동작 [#mechanisms]
+## 파라미터 변경 경로
 
-| 설정 수단 | 게임 코드 | 값 적용 경로 | 동기화 여부 |
-| --- | --- | --- | --- |
-| OSC `/avatar/parameters/<name>` | `ABI_RC.Systems.OSC.Modules.OSCAvatarModule` | `ChangeAnimatorParam(..., OSC)`를 호출해 정수, 부동 소수점, 불리언 값을 적용하며, 메시지에 인수가 없으면 `1.0`을 씁니다. 부동 소수점 값은 [OSC 얼굴 추적](/avatars/osc-face-tracking/)에도 전달됩니다. | 예 |
-| AAS 메뉴 | `ABI_RC.Core.InteractionSystem.CVR_MenuManager` (Quick Menu), `ABI_RC.Core.InteractionSystem.ViewManager` (Main Menu) | 값을 바꾼 메뉴에 따라 `ChangeAnimatorParam(..., QuickMenu)` 또는 `ChangeAnimatorParam(..., MainMenu)`를 호출합니다. | 예 |
-| 프로필 | `ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager` | 프로필을 불러오는 `ApplyAdvancedSettingsFileProfile`은 저장된 값마다 `SetParameter`를 호출합니다. | 예 |
-| `CVRParameterStream` | `ABI.CCK.Components.CVRParameterStreamEntry` | 대상이 `AvatarAnimator`이면 로컬 플레이어의 아바타에서만 `ChangeAnimatorParam`을 호출합니다. 그 밖에는 Unity의 `Animator`, `CVRVariableBuffer` 또는 소환 가능 오브젝트에 직접 값을 쓰며, 대상별 동작은 [파라미터 스트림](/avatars/parameter-streams/)에 나와 있습니다. | 대상이 `AvatarAnimator`일 때만 |
-| `CVRAnimatorDriver` | `ABI.CCK.Components.CVRAnimatorDriver` | 대상이 로컬 아바타의 Animator이면 `AvatarAnimatorManager.SetParameter`를, 그 밖의 Animator이면 `Animator.SetFloat`/`SetInteger`/`SetBool`을 직접 호출합니다. | 로컬 아바타에서만 |
-| [Animator Driver 상태 비헤이비어](/cck/state-behaviours/animator-driver) | `ABI.CCK.Components.AnimatorDriver` | 로컬 아바타의 메인 Animator에서는 상태 진입 및 이탈 작업이 메뉴와 같은 경로인 `PlayerSetup.ChangeAnimatorParam`을 호출합니다. 원격 복사본과 프롭, 월드의 Animator에는 직접 값을 씁니다. | 로컬 아바타의 메인 Animator에서는 동기화되며, 그 외에는 각 클라이언트에만 적용됩니다. |
-| 접촉(`ContactAnimator`) | `NAK.Contacts.ContactAnimator` | 접촉 값은 타입에 따라 `Animator.SetFloat`, `SetInteger` 또는 `SetBool`로 적용합니다. | 아니요 |
-| 센서(`Sensor`) | `Koneko.Sensors.Sensor` | `Animator.Set*`를 호출해 `Distance`, `BoxDistance`와 부호가 있는 거리 및 회전 성분, 대상별 값을 적용합니다. | 아니요 |
-| Lua | `ABI_RC.API.Avatar` | `Avatar.SetParameter`는 로컬 아바타에는 `ChangeAnimatorParam`을, 원격 아바타에는 `AvatarAnimatorManager.SetParameter`를 호출합니다. 원격 아바타의 변경 사항은 호출한 클라이언트에만 반영되며, 호출 방식은 [AvatarAPI](/lua/api/avatar-api#animator-parameters)에 나와 있습니다. | 로컬 아바타에서만 |
-| WASM | 네임스페이스 `WasmScripting.Bindings.UnityEngine` | 스크립트는 접근 권한이 있는 Animator를 대상으로 Unity의 `Animator.SetBool`/`SetFloat`/`SetInteger`/`SetTrigger`를 호출합니다. | 아니요 |
+| 경로 | 설정할 항목 | 다른 플레이어에게 전달되는지 여부 |
+| --- | --- | --- |
+| Quick Menu 또는 Main Menu의 Advanced Settings 메뉴 | [CVR Avatar](/cck/components/cvr-avatar)의 Advanced Settings 목록에 항목 추가 | 예 |
+| 프로필 및 메뉴 기본값 | 별도 설정 없음. 플레이어가 프로필을 저장하며, 기본값은 제작자가 설정한 메뉴 항목에서 가져옵니다. | 예 |
+| OSC `/avatar/parameters/<name>` | 착용자의 PC에서 실행하는 OSC 앱, [OSC](/avatars/osc/) 참고 | 예 |
+| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | 포인터가 들어갈 수 있도록 아바타에 트리거 영역 설정 | 예 |
+| [CVR Parameter Stream](/cck/components/cvr-parameter-stream), Output을 Avatar Animator로 설정 | 아바타의 스트림 항목, [파라미터 스트림](/avatars/parameter-streams/) 참고 | 예 |
+| CVR Parameter Stream, Output을 Sub Animator로 설정 | 아바타 내부의 다른 `Animator`를 대상으로 하는 스트림 항목 | 아니요 |
+| 아바타 자체의 `Animator`를 대상으로 하는 [CVR Animator Driver](/cck/components/cvr-animator-driver) | 애니메이션으로 슬롯 값을 변경하는 드라이버 | 예 |
+| 아바타 컨트롤러의 [Animator Driver](/cck/state-behaviours/animator-driver) 상태 비헤이비어 | 상태 진입 및 이탈 시 실행할 작업 | 예, 착용자의 클라이언트에서 실행될 때 |
+| Lua `SetParameter` | Lua 스크립트, [AvatarAPI](/lua/api/avatar-api#animator-parameters) 참고 | 로컬 플레이어 본인의 아바타에서는 예, 다른 플레이어의 아바타에서는 아니요 |
+| WASM | 현재 스크립팅 빌드에서는 사용 불가, [WASM 스크립트](#wasm-scripts) 참고 | |
 
-표에서 동기화 여부가 ‘아니요’인 경로는 AAS 페이로드를 거치지 않습니다. 접촉과 센서는 일반적으로 모든 클라이언트에서 실행되어 각 클라이언트가 값을 계산하므로 대부분 동기화 없이도 동작합니다.
+표에서 '예'는 착용자의 클라이언트에서 값을 쓴 뒤 고급 아바타 설정(AAS) 동기화를 통해 다른 모든 플레이어에게 전달한다는 뜻입니다. 동기화 슬롯이 있는 파라미터에만 해당합니다. CVR Avatar에서 Advanced Settings 체크박스를 선택하고, 이름이 `#`으로 시작하지 않으며, 트리거가 아니고, 3200비트 한도 안에 들어가는 파라미터여야 합니다([AAS 동기화와 저장 규칙](/avatars/aas-bookkeeping/)). 슬롯이 없으면 어느 경로에서 값을 쓰든 착용자의 화면에서만 변경됩니다.
 
-## 파라미터 변경과 메뉴 알림 [#the-central-dispatcher]
+CVR Parameter Stream과 CVR Advanced Avatar Settings Trigger는 착용자의 클라이언트에 있는 아바타 복사본에서만 실행됩니다. 게임이 다른 플레이어의 클라이언트에서 아바타를 로드할 때 두 컴포넌트를 모두 제거하므로 Sub Animator 스트림 항목은 착용자의 화면에 있는 해당 `Animator`만 변경합니다.
 
-```csharp
-public void ChangeAnimatorParam(string parameterName, float value,
-                                ParameterChangeSource source = ParameterChangeSource.Default)
-{
-    AnimatorManager.SetParameter(parameterName, value);
-    if (source != ParameterChangeSource.QuickMenu)
-        CVR_MenuManager.Instance.SendAdvancedAvatarUpdate(parameterName, value);
-    if (source != ParameterChangeSource.MainMenu)
-    {
-        ViewManager.Instance.OnAdvancedAvatarUpdate(parameterName, value);
-        AvatarSettingsPreview.Instance.OnLocalParameterChanged(parameterName, value);
-    }
-}
-```
+Animator Driver 상태 비헤이비어는 Local Only를 선택하지 않으면 다른 플레이어의 클라이언트에 있는 복사본에서도 실행되며, 이때는 해당 복사본만 변경합니다. 모든 애니메이터 유형의 동작은 [동기화 규칙](/cck/state-behaviours/animator-driver#sync-rules) 표에서 확인할 수 있습니다. 아바타 자체의 `Animator`를 대상으로 하는 CVR Animator Driver도 각 플레이어의 클라이언트에서 애니메이션이 슬롯 값을 바꿀 때마다 해당 복사본의 파라미터를 변경합니다.
 
-`ParameterChangeSource`의 값인 `Default`, `QuickMenu`, `MainMenu`, `OSC`는 어느 메뉴에 변경 사항을 알릴지만 결정합니다. 이 값으로 변경을 요청한 메뉴에 같은 알림이 되돌아가는 것을 막으며, 실제 파라미터 값은 항상 `AvatarAnimatorManager.SetParameter`를 통해 씁니다.
+## 모든 경로의 공통 규칙
 
-## 파라미터 쓰기 조건 [#read-only-protection]
+메뉴, 프로필, OSC, 트리거, Avatar Animator 스트림 출력, Animator Driver 상태 비헤이비어, Lua는 모두 게임의 공통 파라미터 설정 기능을 거칩니다. 아바타 자체의 `Animator`를 대상으로 하는 CVR Animator Driver도 착용자의 클라이언트에서는 같은 기능을 사용합니다. 다음 규칙이 적용됩니다.
 
-Animator 관리자의 `SetParameter(name, value)`는 파라미터가 존재하고 유효하며 쓰기가 허용된 경우에만 값을 적용합니다.
+1. 이름은 대소문자까지 포함해 아바타의 `Animator`에 있는 파라미터와 정확히 일치해야 합니다. 컨트롤러에 선언되지 않은 이름으로 값을 쓰면 아무 메시지 없이 무시됩니다.
+2. `GestureLeft`, `Grounded` 등의 [핵심 파라미터](/avatars/animator-parameters/) 25개와 애니메이션 커브로 제어되는 파라미터는 읽기 전용입니다. 값을 써도 무시됩니다.
+3. 값은 파라미터에 선언된 타입으로 변환됩니다. Float는 그대로 쓰고, Int는 가장 가까운 정수로 반올림합니다. Bool은 `true`가 되는 기준이 `0.5` 이상이며, Trigger는 `0.5` 이상이면 설정되고 그 미만이면 리셋됩니다.
+4. 부동 소수점, 정수, 불리언 파라미터에 게임이 마지막으로 쓴 값과 같은 값을 쓰면 건너뜁니다. [중복 값 쓰기 생략](#repeated-values-are-skipped)을 참고합니다.
+5. 착용자의 클라이언트에서 동기화 슬롯이 있는 파라미터에 쓴 값만 다른 플레이어에게 전달됩니다. 트리거는 동기화되지 않습니다.
 
-```csharp
-if (Parameters.TryGetValue(name, out var p) && p.isValid && !p.IsReadOnly)
-{
-    ParameterChanged = true;
-    SetParameter_Internal(p, value);
-}
-```
+두 컴포넌트는 이 규칙 중 일부를 따르지 않습니다. CVR Animator Driver의 Bool 슬롯은 `true`가 되는 기준이 `0.5` 초과입니다. Trigger 슬롯은 `Animator`에서 직접 트리거를 발동하며, 값이 `0.5`를 초과하는 값으로 바뀔 때마다 위 검사를 거치지 않고 발동합니다. CVR Parameter Stream의 Sub Animator 출력도 대상 `Animator`에 직접 값을 씁니다. Int 값은 반올림하지 않고 소수부를 버리며, Bool은 `true`가 되는 기준이 `0.5` 이상입니다. Trigger 파라미터에는 값을 쓰지 않으며 커브로 제어되는 파라미터도 건너뜁니다. 다른 플레이어의 클라이언트에 있는 복사본에서는 CVR Animator Driver가 해당 `Animator`에 직접 값을 씁니다. Float와 Int 슬롯은 커브로 제어되는 파라미터만 건너뛰고, Bool과 Trigger 슬롯은 모든 파라미터에 값을 쓰므로 `Grounded`와 같은 핵심 파라미터나 커브로 제어되는 불리언 파라미터도 변경할 수 있습니다.
 
-애니메이션 커브로 제어되는 파라미터와 [핵심 파라미터](/avatars/animator-parameters/) 25개는 읽기 전용입니다. 핵심 목록에는 이제 `Swimming`, `AFK`, `IsAnimatorEnabled`도 포함되므로, 이전 빌드에서 값을 쓸 수 있던 항목에도 같은 제한이 적용됩니다. 게임은 `AvatarAnimatorManager`의 타입별 속성을 통해 핵심 파라미터에 직접 값을 쓰므로, `MovementX = 1f`처럼 값을 넣을 때는 이 검사를 거치지 않습니다.
+## 중복 값 쓰기 생략
 
-## 값 변경 이벤트와 AAS 동기화 [#sync-side-effects]
+게임은 파라미터마다 마지막으로 쓴 부동 소수점, 정수, 불리언 값을 기억합니다. 같은 값을 다시 쓰면 `Animator`의 현재 값을 확인하지 않고 건너뜁니다. 이렇게 생략한 값은 다른 플레이어에게 전달되지 않으며 OSC로도 전송되지 않습니다. 트리거는 예외로, 값을 쓸 때마다 발동합니다.
 
-`AvatarAnimatorManager`는 부동 소수점, 정수, 불리언 값을 쓰는 메서드를 재정의합니다. Animator에 값을 쓴 뒤 `OnParameterChangedFloat`/`Int`/`Bool` 이벤트를 발생시키며, OSC는 이 이벤트를 받아 값을 외부로 보냅니다. 착용자의 클라이언트에서는 AAS 페이로드의 해당 슬롯도 갱신하고 변경 사항을 표시합니다. 이름이 로컬 전용 접두사 `#`으로 시작하거나, 트리거 타입이거나, 동기화 비트 한도를 초과했거나, 아바타에서 Advanced Avatar Settings가 꺼져 있으면 동기화 슬롯이 없으므로 페이로드 갱신을 건너뜁니다. 트리거가 페이로드에 반영되는 경우는 없습니다. 페이로드를 구성하는 레이아웃은 [AAS 동기화와 저장 규칙](/avatars/aas-bookkeeping/)에 나와 있습니다.
+이는 게임의 공통 설정 기능을 거치지 않고 `Animator`의 값을 바꿨을 때만 문제가 됩니다. 예를 들어 Lua 스크립트에서 Unity의 `Animator` 설정 메서드를 직접 호출하는 경우입니다. 그 뒤 이 문서에 나오는 경로로 이전 값을 다시 쓰면 다른 값을 쓸 때까지 아무 동작도 하지 않습니다. 한 파라미터에 두 가지 쓰기 방식을 섞어 쓰지 않습니다. 게임은 컨트롤러를 재구성할 때마다 기억한 값을 지웁니다. 착석 또는 사망 애니메이션을 [오버라이드 슬롯](/avatars/override-slots-and-layers/)에 교체 적용할 때, 숨겨진 원격 아바타를 다시 표시할 때, 플레이어의 클라이언트에서 원격 아바타의 휴머노이드 리그를 제거하거나 복원할 때(Dehumanize Remote Avatars)가 이에 해당합니다. 2026.4.0 이전에는 모든 쓰기가 `Animator`에 반영되었습니다.
 
-## 중복 값 쓰기 생략 [#repeated-values-are-skipped]
+## 메뉴에 표시되는 값
 
-게임은 부동 소수점, 정수, 불리언 파라미터마다 마지막으로 쓴 값을 기억합니다. 클립 오버라이드 적용 후처럼 게임이 Animator를 직접 초기화하기 전까지는 Animator의 현재 값을 확인하지 않고, 기억해 둔 값과 같으면 쓰기를 건너뜁니다. 이때 변경 이벤트가 발생하지 않으며 AAS 페이로드도 갱신하지 않습니다. 그사이 접촉, 센서 또는 Lua의 `Animator` 설정 메서드가 값을 바꿨어도 `SetParameter`, `ChangeAnimatorParam`, Animator 드라이버를 통해 이전 값을 다시 쓰면 아무 동작도 하지 않습니다. 트리거는 예외로, 값을 쓸 때마다 발동합니다. 2026.4.0 이전에는 모든 쓰기가 Animator에 반영되었습니다.
+Quick Menu와 Main Menu의 Advanced Settings 조작 항목에는 메뉴 자체, OSC, 트리거, Avatar Animator 스트림 출력, Animator Driver 상태 비헤이비어, Lua에서 변경한 값이 반영됩니다. CVR Animator Driver는 메뉴에 알리지 않고 파라미터를 변경하므로 드라이버에서도 값을 쓰는 메뉴 항목에는 이전 값이 표시될 수 있습니다.
 
-## OSC 값 전달 [#osc-dispatch]
+Main Menu의 아바타 설정 페이지에는 Apply Changes 버튼 옆에 Auto Apply Changes 토글이 있습니다(설정 이름은 `AvatarSettingsAutoApply`이며 기본적으로 켜져 있습니다). 토글을 끄면 페이지에서 변경한 설정은 미리보기 아바타에만 반영됩니다. 플레이어가 Apply Changes를 눌러야 실제 아바타에 적용되고 다른 플레이어에게도 전달됩니다.
 
-`OSCAvatarModule`은 값의 타입별로 큐를 하나씩 등록하며, 각 큐의 처리 함수는 이름 해시로 파라미터를 찾은 뒤 `ParameterChangeSource.OSC`를 지정해 `ChangeAnimatorParam`을 호출합니다.
+## WASM 스크립트
 
-```csharp
-_avatarFloatParamQueue = OSCJobSystem.RegisterQueue(8192, payload =>
-{
-    if (AvatarAnimatorManager.ParametersHash.TryGetValue(payload.NameHash, out var p))
-        PlayerSetup.Instance.ChangeAnimatorParam(p.name, payload.FloatValue, PlayerSetup.ParameterChangeSource.OSC);
-});
-```
+현재 스크립팅 빌드(public-scripting, 빌드 27800895)에서는 WASM 스크립트로 아바타 파라미터에 값을 쓸 수 없습니다. 게임이 아바타 스크립트에 소유자 컨텍스트나 스크립트 자체의 콘텐츠를 제공하지 않으므로 아바타 스크립트에서 `Animator`의 모든 설정 메서드(`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`)를 호출하면 예외가 발생합니다. 게임 로그에는 `WasmAccessDeniedException`으로 기록되지만, 스크립트에서는 `WasmScripting.WasmRemoteException`을 받습니다. 여기에 `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`와 같은 게임의 오류 메시지가 담겨 있으므로 예외를 `Exception`으로 잡습니다([스크립트에서 발생하는 예외](/wasm/errors-and-debugging#exceptions-in-your-script) 참고). 월드나 프롭의 스크립트도 자신이 속한 월드나 프롭 내부의 애니메이터에서만 해당 메서드를 호출할 수 있으므로 누구의 아바타에도 값을 쓸 수 없습니다. 대신 Advanced Settings 항목이나 Lua를 사용합니다. Lua도 스크립팅 빌드에서만 실행됩니다. 월드와 프롭의 스크립트에서는 값을 읽을 수 있으며, 자세한 내용은 [Animator 파라미터](/avatars/animator-parameters/#scripting-view)를 참고합니다.
 
-불리언 값은 `1` 또는 `0`으로 전송됩니다. 모드에서 수신한 OSC 메시지가 파라미터에 값을 쓰는 동작을 감시하려면 정적 콜백 `OnIncomingAvatarFloatOSCParameter`, `OnIncomingAvatarIntOSCParameter`, `OnIncomingAvatarBoolOSCParameter`, `OnIncomingAvatarNullOSCParameter`를 사용합니다.
+## 테스트
+
+어떤 쓰기가 반영되는지 확인하려면 Settings > Implementation > OSC > Enable Verbose Logging을 켭니다. 게임은 OSC로 전송하는 모든 아바타 파라미터를 로그에 남기며, 값을 써서 실제로 변경된 경우에만 전송하므로 생략되거나 무시된 쓰기는 기록되지 않습니다([OSC](/avatars/osc/) 참고). 다른 플레이어의 화면에서 어떻게 보이는지 확인하려면 두 번째 클라이언트로 같은 인스턴스에 입장하거나 지인에게 확인을 부탁합니다. 업로드한 아바타를 착용해야 합니다. Build & Test로 만든 아바타는 파라미터 값을 전송하지 않고 다른 플레이어에게 Incompatible로 표시되기 때문입니다. 다른 플레이어의 클라이언트에 있는 아바타 복사본에는 동기화된 값만 정확히 반영되며 로컬에만 남은 값은 표시되지 않습니다.

@@ -1,44 +1,42 @@
 ---
 title: "CVR Audio Material Parser"
-description: "Skriver utdata eller spektrumdata fra en Audio Source-komponent til shaderparametere, slik at visuelle effekter i verdenen kan reagere på lyd."
+description: "Kopierer spektrumdata eller utdata fra en Audio Source-komponent til shaderparametere, slik at visuelle effekter i verdenen kan reagere på lyd."
 source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "4ac45ad5f268"
+sourceHash: "a93284959650"
 ---
 
-Med CVR Audio Material Parser kan visuelle effekter i en verden reagere på musikk eller på lyden fra en videospiller. For hvert bilde henter komponenten prøver av utgangssignalet eller frekvensspekteret fra en Audio Source-komponent og skriver dem til flyttallstabeller på et materiale. Lydkildens volum, avstand, tonehøyde, dopplernivå og romlige miks skrives som hvert sitt flyttall.
+Bruk CVR Audio Material Parser når visuelle effekter i en verden skal reagere på musikk eller en videospiller. For hvert bilde kopierer komponenten lydprøver fra utdata eller spekteret til en Audio Source-komponent til flyttallstabeller på et materiale. Den overfører også lydkildens volum, avstand, tonehøyde, dopplernivå og blanding mellom 2D- og 3D-lyd som enkeltstående flyttall.
 
 <Badge text="Tillatt i verdener" variant="success" />
 
-## Felt [#fields]
+## Felt
 
 | Navn | Type | Standardverdi | Beskrivelse |
-| --- | --- | --- | --- |
-| `useSeparateAudioSources` | `bool` | `false` | Når innstillingen er av, leser komponenten begge kanalene fra `sourceAudio`. Når den er på, leser komponenten kanal 0 fra hver av kildene `sourceAudioL` og `sourceAudioR`. |
-| `sourceAudio` | `AudioSource` | | Felles lydkilde for begge kanalene når `useSeparateAudioSources` er av. |
-| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Lydkilde for henholdsvis venstre og høyre kanal når `useSeparateAudioSources` er på. |
-| `audioDataType` | `AudioDataType` | `OutputData` | Med `OutputData` (0) kaller komponenten `GetOutputData`, mens den med `SpectrumData` (1) kaller `GetSpectrumData` med et rektangulært FFT-vindu. |
-| `processingMaterial` | `Material` | | Materialet komponenten skriver verdiene til. |
-| `fragmentSize` | `int` | `1024` | Antall flyttall i hver tabell som sendes til shaderen. |
+|------|------|---------|-------------|
+| `useSeparateAudioSources` | `bool` | `false` | Av: Leser begge kanalene fra `sourceAudio`. På: Leser kanal 0 fra hver av kildene `sourceAudioL` og `sourceAudioR`. |
+| `sourceAudio` | `AudioSource` | | Kilden som brukes når `useSeparateAudioSources` er av. |
+| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Venstre og høyre lydkilde når `useSeparateAudioSources` er på. |
+| `audioDataType` | `AudioDataType` | `OutputData` | `OutputData` (0) bruker `GetOutputData`. `SpectrumData` (1) bruker `GetSpectrumData` med et rektangulært FFT-vindu. |
+| `processingMaterial` | `Material` | | Materialet som mottar verdiene. |
+| `fragmentSize` | `int` | `1024` | Lengden på hver flyttallstabell som sendes til shaderen. |
 | `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Tabellnavn for venstre kanal. |
 | `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Tabellnavn for høyre kanal. |
-| `volumeParameterName` | `string` | `_volume` | Navn på parameteren for lydkildens volum. |
-| `distanceParameterName` | `string` | `_distance` | Navn på parameteren for avstanden fra den lokale spillerens rotasjonspunkt til lydkilden. |
-| `pitchParameterName` | `string` | `_pitch` | Navn på parameteren for lydkildens tonehøyde. |
-| `dopplerParameterName` | `string` | `_doppler` | Navn på parameteren for lydkildens dopplernivå. |
-| `spatialParameterName` | `string` | `_spatial` | Navn på parameteren for lydkildens romlige miks. |
+| `volumeParameterName` | `string` | `_volume` | Lydkildens volum. |
+| `distanceParameterName` | `string` | `_distance` | Avstanden fra den lokale spilleren til lydkilden. |
+| `pitchParameterName` | `string` | `_pitch` | Lydkildens tonehøyde. |
+| `dopplerParameterName` | `string` | `_doppler` | Lydkildens dopplernivå. |
+| `spatialParameterName` | `string` | `_spatial` | Lydkildens blanding mellom 2D- og 3D-lyd. |
 
-I CCK har standardnavnene for venstre kanal liten l (`_leftSamples1`). Selv om standardverdien i spillklassen er `_LeftSamples1`, laster spillet inn verdien CCK har serialisert. Lar du et parameternavn stå tomt, hopper komponenten over den parameteren.
+Standardnavnene har liten forbokstav (`_leftSamples1`, `_rightSamples1`). Komponenten hopper over alle parametere som du lar stå uten navn.
 
-## Virkemåte [#behaviour]
+## Virkemåte
 
-Spillet henter 4096 prøver per kanal for hvert bilde og fordeler dem i rekkefølge på fire tabeller med `fragmentSize` flyttall hver (`L1`..`L4`, `R1`..`R4`). For at tabellene skal få plass i bufferen, bør `fragmentSize * 4` ikke overstige 4096. Med standardverdien `1024` bruker tabellene hele bufferen.
+For hvert bilde henter spillet 4096 lydprøver per kanal og deler dem inn i fire påfølgende tabeller med `fragmentSize` flyttall (`L1`..`L4`, `R1`..`R4`). Hold `fragmentSize` på `1024` eller lavere. Med en større verdi forsøker komponenten å kopiere forbi de 4096 lydprøvene. Et unntak loggføres for hvert bilde, og de senere tabellene, inkludert hele høyre kanal, mottar ingen data (over 4096 mottar ingen av dem data). En mindre verdi bruker bare de første `fragmentSize * 4` lydprøvene fra hver kanal.
 
-Når kanalene har hver sin lydkilde, bruker komponenten gjennomsnittet av verdiene fra de to kildene for parametere som tar ett flyttall, og måler avstanden til midtpunktet mellom kildene. Så lenge en påkrevd lydkilde mangler, lar komponenten alle verdiene stå uendret.
+Ved separate lydkilder er enkeltverdiene gjennomsnittet av de to kildene, og avstanden måles til midtpunktet mellom dem. Ingen verdier oppdateres så lenge en påkrevd lydkilde ikke er tilordnet.
 
-## Relaterte emner [#related]
+Deklarer hver tabell som en uniform med den aktuelle lengden i shaderen, for eksempel `float _leftSamples1[1024];` ved standardstørrelsen. Hver spillers klient beregner verdiene fra sin egen kopi av lyden.
 
-Se også [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) og [CVR Video Player](cvr-video-player).
+## Relaterte komponenter
 
-## Kilde [#source]
-
-Typen `ABI.CCK.Components.CVRAudioMaterialParser` ligger i `Assembly-CSharp.dll`.
+Se [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) og [CVR Video Player](cvr-video-player).

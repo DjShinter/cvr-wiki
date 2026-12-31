@@ -1,27 +1,29 @@
 ---
 title: "CVR Data Store"
-description: "Magazyn klucz-wartość konfigurowany w panelu Inspector. W grze dane trafiają do słownika, w którym kod może odczytywać i zmieniać wartości określonych typów."
+description: "Lista nazwanych wartości określonych typów, uzupełniana w panelu Inspector. W aktualnym buildzie gry żaden skrypt ani zdarzenie Unity nie może jeszcze ich odczytać."
 tags: [cck, components, data, scripting]
 source: "ABI.CCK.Components.CVRDataStore (Assembly-CSharp.dll)"
-sourceHash: "7f9fe35120ff"
+sourceHash: "537e46dfaf7b"
 ---
 
-Komponent `CVRDataStore` przechowuje listę wpisów, którym w panelu Inspector można przypisać nazwy, typy i wartości. Wartością może być liczba, ciąg znaków, wektor, kolor, odwołanie do obiektu lub tablica wartości dowolnego z tych typów. Podczas działania gry komponent tworzy z listy słownik, którego zawartość kod może odczytywać i zmieniać. Gra nie zapisuje ani nie synchronizuje zawartości słownika.
+Komponent `CVRDataStore` zawiera listę wartości, którym w panelu Inspector przypisuje się nazwy i typy. Mogą to być liczby, ciągi znaków, wektory, kolory, odwołania do obiektów lub tablice wartości dowolnego z tych typów. Gra wczytuje listę wraz z zawartością. Żadna z wartości nie jest trwale zapisywana ani synchronizowana, a każda kopia zawartości zaczyna od wartości ustawionych w edytorze.
 
 <Badge text="Dozwolone w avatarach, propach i światach" variant="success" />
 
+## Dostęp do wartości [#what-can-read-it]
+
+W aktualnym buildzie gry żaden mechanizm wykonywany przez zawartość nie może jeszcze odczytywać ani zmieniać tych wartości. Zdarzenia Unity mogą jedynie włączać i wyłączać komponent (`enabled`), a skrypty WASM nie mają do niego powiązania. W buildzie skryptowym Lua pozwala pobrać komponent, na przykład przez `DataStore` na komponencie [CVR Spawnable](cvr-spawnable), które zwraca magazyn danych z tego samego obiektu GameObject co CVR Spawnable. Nawet gdy brakuje magazynu danych, nadal zwraca obiekt zamiast `nil`, więc sprawdzenie, czy wynik to `nil`, nie pozwala ustalić, czy magazyn istnieje. Obiekt w Lua udostępnia jednak tylko standardowe składowe komponentu, takie jak `enabled`, `gameObject` i `GetComponent`, i żadnej z metod magazynu danych. Można już uzupełnić magazyn potrzebnymi danymi, ale na razie należy unikać rozwiązań zależnych od ich odczytu.
+
 ## Ustawienia w panelu Inspector [#inspector]
 
-Lista Data Store Items w panelu Inspector pozwala zmieniać kolejność wpisów, a pola dostępne dla każdego wpisu opisuje tabela.
+Panel Inspector zawiera listę Data Store Items, w której można zmieniać kolejność wpisów. Każdy wpis ma następujące pola.
 
 | Pole | Opis |
 |---|---|
-| `key` | Nazwa wartości, domyślnie `NewKey` dla nowego wpisu. |
-| `type` | Typ wartości wybrany spośród obsługiwanych typów podanych poniżej. |
-| `isArray` | Przy wyłączonym przełączniku Array wpis przechowuje pojedynczą wartość, a przy włączonym przechowuje tablicę wartości wybranego typu. |
-| value | Pojedyncza wartość lub elementy tablicy. W przypadku obiektów Unity pole wyboru pozwala wskazać obiekt GameObject albo jeden z jego komponentów. |
-
-Lista w postaci widocznej w panelu Inspector istnieje tylko w edytorze. Podczas walidacji komponent pakuje wpisy do swoich zserializowanych danych w `serializedBytes`, a odwołania do obiektów zapisuje w `serializedUnityObjects`.
+| `key` | Nazwa wartości. Nowe wpisy otrzymują nazwę `NewKey`. Jeśli dwa wpisy mają ten sam klucz, przy wczytywaniu zawartości gra przyjmuje wartość późniejszego wpisu. |
+| `type` | Jeden z poniższych obsługiwanych typów. |
+| `isArray` | Przełącznik Array. Wyłączony oznacza pojedynczą wartość, a włączony tablicę wartości danego typu. |
+| value | Wartość lub elementy tablicy. W przypadku obiektów Unity pole wyboru pozwala wskazać GameObject lub jeden z jego komponentów. |
 
 ### Obsługiwane typy [#supported-types]
 
@@ -45,41 +47,6 @@ Lista w postaci widocznej w panelu Inspector istnieje tylko w edytorze. Podczas 
 | `Color` | `Color` | `Color[]` |
 | `LayerMask` | `LayerMask` | `LayerMask[]` |
 
-## API dostępne w grze [#runtime-api]
-
-Podczas deserializacji komponent rozpakowuje dane do słownika zachowującego typ każdej wartości. Dostęp do słownika zapewniają poniższe metody publiczne.
-
-| Metoda | Opis |
-|---|---|
-| `bool SetValue<T>(string key, T value)` | Dodaje nowy klucz albo aktualizuje wartość istniejącego klucza, jeśli zapisany typ to dokładnie `T`. W przypadku niezgodności typów zwraca `false`. |
-| `bool SetValueForce<T>(string key, T value)` | Ustawia wartość pod kluczem, w razie niezgodności zastępując również zapisany typ. |
-| `bool TryGetValue<T>(string key, out T value)` | Odczytuje wartość pod istniejącym kluczem, o ile typ jest zgodny. |
-| `bool HasKey(string key)` | Sprawdza obecność klucza w słowniku. |
-| `bool HasKey<T>(string key)` | Sprawdza, czy pod danym kluczem zapisano wartość typu `T`. |
-| `bool RemoveKey(string key)` | Usuwa wskazany klucz ze słownika. |
-| `void Clear()` | Czyści słownik ze wszystkich kluczy. |
-| `string[] GetAllKeys()` | Zwraca wszystkie klucze obecne w słowniku. |
-| `Type GetValueType(string key)` | Zwraca typ wartości zapisanej pod danym kluczem lub `null`, gdy klucza nie ma w słowniku. |
-
-Typy muszą się dokładnie zgadzać, z wyjątkiem obiektów Unity. Zapisany obiekt pasuje do każdego typu z rodziny `UnityEngine.Object`, więc przy odczycie można wskazać konkretny typ obiektu.
-
-```csharp
-if (store.TryGetValue("spawnHeight", out float height))
-    target.position += Vector3.up * height;
-
-store.SetValue("score", 10);      // creates an int key
-store.SetValue("score", 10f);     // false: stored type is int
-store.SetValueForce("score", 10f); // replaces it with a float
-```
-
-## Działanie [#behaviour]
-
-Każda instancja komponentu ma własny zestaw wartości, a zmiany nie są synchronizowane przez sieć i znikają, gdy gra usuwa zawartość z pamięci.
-
-Główne komponenty zawartości udostępniają magazyn danych z tego samego obiektu GameObject. Każdy z komponentów [CVR Avatar](cvr-avatar), [CVR Spawnable](cvr-spawnable) i [CVR World](cvr-world) (`CVRAvatar`, `CVRSpawnable` i `CVRWorld`) ma właściwość `DataStore`, która zwraca komponent `CVRDataStore` z tego obiektu lub `null`, jeśli go tam nie ma.
-
-Gra zawiera również przeciążenia metod `TryGetValue`, `SetValue`, `SetValueForce`, `GetValueType`, `HasKey`, `RemoveKey`, `GetAllKeys` i `Clear` przeznaczone dla Lua. Przeciążenia konwertują wartości między typami Lua a typami przechowywanymi w słowniku, a przy odczycie wpisów tablicowych zwracają tablice Lua. W tym buildzie klasa opakowująca `CVRDataStore` po stronie Lua udostępnia jednak tylko standardowe składowe komponentu, więc przed użyciem tych przeciążeń sprawdź powiązania Lua.
-
 ## Powiązane komponenty [#related]
 
-Komponent [CVR Variable Buffer](cvr-variable-buffer) przechowuje pojedynczą wartość zmiennoprzecinkową, którą mogą odczytywać i zapisywać komponenty interaktywne oraz strumienie parametrów. Typy `ABI.CCK.Components.CVRDataStore` i `ABI_RC.Core.Base.UGCDescriptor` znajdują się w `Assembly-CSharp.dll`, a typ `CVRDataStoreEditor` w `Assembly-CSharp-Editor.dll`.
+Komponent [CVR Variable Buffer](cvr-variable-buffer) przechowuje pojedynczą wartość zmiennoprzecinkową, którą mogą odczytywać i zapisywać komponenty interaktywne oraz strumienie parametrów.

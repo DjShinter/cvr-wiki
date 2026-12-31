@@ -1,117 +1,103 @@
 ---
 title: パフォーマンス
-description: "ゲストとホストの間の呼び出しを減らし、取得した値をキャッシュして毎フレームのメモリ割り当てを避けることで、CVR の WASM スクリプトの負荷を抑えます。"
+description: "CVR の WASM スクリプトを高速に保つための、ゲームへの呼び出しコスト、キャッシュと一括処理、毎フレームのメモリ割り当ての抑制、フレームごとにコストがかかるイベント、処理時間の計測方法。"
 tags: [wasm, performance]
-sourceHash: "bca39a300405"
+sourceHash: "2e989ce0f2f9"
 ---
 
-CVR の WASM スクリプトでは、Unity や CVR の API を呼び出すたびに、バインディング層で引数や戻り値をマーシャリングします。このため、ゲストとホストの間の往復が処理時間を押し上げる主な要因になります。それに比べると、`Mathf` や `Vector3` を使った計算や、ゲスト内のコレクションに対する LINQ の処理は軽量です。負荷を抑えるには、取得した値をキャッシュし、複数の値をまとめて扱える API があれば活用し、毎フレーム実行するコードではメモリ割り当てを避けます。
+スクリプト内で完結する通常の C# の処理は高速です。時間がかかるのは、スクリプトから Unity や CVR の機能を呼び出すたびに発生する処理です。そのため、取得した値をキャッシュし、一度に多くの処理を行えるメソッドを使い、毎フレームのメモリ割り当てを避けることが重要です。いずれの処理時間も、[制限](limits.md#compute-budget)で説明する計算時間の上限に含まれます。
 
-## ゲストとホスト間の呼び出しコスト [#the-interop-cost-model]
+## ゲームへの呼び出しコスト
 
-スクリプトから Unity や CVR の API を呼び出すと、引数をホストに渡して結果を受け取るまでに、おおむね次の処理を経ます。
+スクリプトは独立したサンドボックス内で動作します。Unity や CVR のメンバーにアクセスするたびに、`transform.position` のようなプロパティの読み取りも含め、サンドボックスの外に処理が渡ります。引数がコピーされ、ゲームが対象オブジェクトへのアクセス権限を確認したうえで実際の Unity の処理を実行し、結果をスクリプトにコピーします。`Vector3`、`Quaternion`、`Mathf` による演算や、文字列、コレクション、スクリプト内のデータに対する LINQ の処理はスクリプト内で完結するため、このやり取りは発生しません。
 
-```text
-1. Guest C# calls a method on a shimmed type (e.g. Transform.position)
-2. The shim marshals args into guest linear memory and invokes an imported host function
-3. Host delegate runs, reads args from guest memory
-4. Host calls WasmAccessManager.CheckAccess (owner and scope check)
-5. Host calls the real UnityEngine/CVR method
-6. Host writes result back into guest memory
-7. Guest reads the result
+プロップやアバターのスクリプトには 1 回の呼び出しにつき最大 50 ms、1 秒あたり約 50 ms が割り当てられます。ワールドではそれぞれ 200 ms と約 200 ms です。補充速度を超えて時間を消費すると割り当て時間が底をつき、補充されるまでは 1 回の呼び出しが 2 ms（ワールドでは 10 ms）に制限されます。
 
-   VM -> CVR Links -> Unity -> CVR Links -> VM
-```
+## 取得した値のキャッシュ
 
-ゲストとホストの間を往復するたびにこの処理が発生し、その所要時間はすべて VM に割り当てられた計算時間から差し引かれます。プロップとアバターでは呼び出し 1 回につき 50 ms、1 秒あたり 50 ms が上限で、ワールドではそれぞれ 200 ms です。計算時間の補充が消費に追いつかない状態が続くと、計算時間バケットが空になり、1 回の呼び出しに使える時間は下限の 2 ms または 10 ms に制限されます。割り当ての詳細は[制限](limits.md#compute-budget)で確認できます。
+ゲームのプロパティを使うたびに読み取ると、その都度やり取りが発生します。一度読み取った値をローカル変数に保存して再利用します。
 
-## 取得した値のキャッシュ [#cache-what-you-fetched]
-
-ホスト側のプロパティは読み取るたびにゲストとホストの間を往復するため、同じ値を複数箇所で使う場合は、一度読み取ってローカル変数に保持し、その値を再利用します。
-
-### 個別のプロパティアクセス [#bad]
+### 悪い例
 
 ```csharp
 void Update()
 {
-    // Four host calls for what is the same transform.
+    // Four calls just to find the same camera transform twice.
     target.position = Camera.current.transform.position;
     target.rotation = Camera.current.transform.rotation;
 }
 ```
 
-### 参照のキャッシュと一括書き込み [#good]
+### 良い例
 
 ```csharp
 void Update()
 {
-    Transform cam = Camera.current.transform;        // 1 host call to resolve Camera.current
-    target.SetPositionAndRotation(cam.position, cam.rotation);  // 1 batched write (see below)
+    Transform cam = Camera.current.transform;        // 2 calls: Camera.current and its transform
+    target.SetPositionAndRotation(cam.position, cam.rotation);  // 2 reads and 1 write
 }
 ```
 
-キャッシュは、取得した値や参照が有効な範囲で、できるだけ長く保持します。
+値が有効な範囲に応じて、できるだけ長くキャッシュします。
 
-| タイミング | キャッシュするもの |
+| 範囲 | キャッシュするもの |
 |-------|---------------|
-| Start で 1 回 | スクリプトが所有するコンポーネントの参照（`Rigidbody`、`Animator`、`TextMeshProUGUI`）、自分のルートの `transform`、初期位置です。 |
-| イベントごとに 1 回 | そのイベントハンドラー内だけで使う参照です。たとえば、コライダーの `gameObject` やプレイヤーのアバターハンドルです。 |
-| Update では検索しない | `GameObject.Find` などの検索を毎フレーム行わず、取得した参照を使い回してください。 |
+| `Start` で 1 回 | スクリプトが使うコンポーネント（`Rigidbody`、`Animator`、`TextMeshProUGUI`）、スクリプトが付いているオブジェクトの `transform`、変化しない値。 |
+| イベントごとに 1 回 | コライダーの `gameObject` やプレイヤーのアバターなど、そのイベントハンドラーで複数回使うもの。 |
+| 毎フレームの検索を避ける | `GameObject.Find` や `GetComponent` による検索は一度だけ行い、結果を保持します。 |
 
-## 一括処理に使える API [#use-batched-apis]
+キャッシュした Unity オブジェクトは、参照を保持している間に破棄されることがあります。使用前に `== null`（または `IsDestroyed()`）で確認します。また、プレイヤーがデスクトップと VR を切り替えたときの `Camera.main` など、変化し得る参照は取得し直します。
 
-複数の値を一度の呼び出しで渡せば、値を一つずつ渡す場合に比べてホストとの往復が減り、処理の負荷を抑えられます。
+## 一括処理に使える API
 
-| 個別に処理する方法 | まとめて処理する方法 |
+必要なデータをまとめて渡す方が、何度も個別に呼び出すより低コストです。
+
+| 個別の処理 | 一括処理 |
 | --- | --- |
 | `transform.position = p; transform.rotation = r;` | `transform.SetPositionAndRotation(p, r);` |
-| `Material.SetFloat`、`SetColor`、`SetVector` を繰り返し呼び出す | `MaterialPropertyBlock` に値をまとめ、`Renderer.SetPropertyBlock` で一度に適用します。 |
-| 大きな配列を要素ごとに読み書きする | `ReadBlock` または `WriteBlock` を、`Span<T>` を渡して 1 回だけ呼び出します。 |
-| `a.position.x`、`a.position.y`、`a.position.z` | `a.position` を一度だけ読み取り、ローカル変数の `Vector3` に保存します。 |
+| `a.position.x`、`a.position.y`、`a.position.z` | `a.position` を一度読み取り、ローカル変数の `Vector3` に保存します。 |
+| ループ内で `mesh.vertices[i]` を変更（`mesh.vertices` を読み取るたびに配列全体がコピーされます） | スクリプト内に `Vector3[]` または `List<Vector3>` を保持し、その要素を変更してから `mesh.SetVertices(...)` に一度だけ渡します。 |
+| 多数のレンダラーに対する `renderer.material.SetFloat(...)`（`.material` にアクセスするたびにマテリアルが複製されます） | `MaterialPropertyBlock` を保持し、値を設定して `renderer.SetPropertyBlock(block)` で適用します。 |
 
-個々のプロパティにアクセスするコードを書く前に、同じ操作をまとめて行える API があるかどうかを [API リファレンス](/wasm/api/)で確認します。
+## スクリプト内での処理
 
-## ゲスト内での計算 [#push-computation-into-the-guest]
-
-数値計算、文字列の操作、並べ替え、データの解析、ゲスト内のコレクションに対する LINQ など、C# だけで完結する処理はホストを呼び出すことなく WASM モジュール内で実行でき、AOT コンパイルした .NET コードと同程度の速度で動作します。必要な値は最初に一度だけ読み取り、ゲスト内で処理を済ませてから、結果を一度に書き戻します。
+演算、文字列処理、ソート、解析、スクリプト内のコレクションに対する LINQ は、すべてスクリプト内で完結します。必要な値を一度読み取って処理し、結果を一度だけ書き戻します。
 
 ```csharp
-// Fast: one host read, one host write per frame.
-Vector3 p = transform.localPosition;            // host read
-Vector3 p2 = new Vector3(                       // guest math, no host call
+// Fast: one read and one write per frame.
+Vector3 p = transform.localPosition;            // call into the game
+Vector3 p2 = new Vector3(                       // plain C#, no call
     p.x + Mathf.Sin(Time.time) * 0.1f,
     p.y,
     p.z);
-transform.localPosition = p2;                    // host write
+transform.localPosition = p2;                    // call into the game
 ```
 
-次の例では成分ごとにプロパティを読み直すため、そのたびにホスト呼び出しが発生します。
+これを、成分ごとにゲームから値を取得する次の例と比べます。
 
 ```csharp
-// Slow: three host reads and three host writes via separate property accesses.
+// Slow: three reads and one write through separate property accesses.
 transform.localPosition = new Vector3(
     transform.localPosition.x + Mathf.Sin(Time.time) * 0.1f,
     transform.localPosition.y,
     transform.localPosition.z);
 ```
 
-## 毎フレームのメモリ割り当て [#watch-per-frame-allocations]
+## 毎フレームのメモリ割り当ての抑制
 
-`new T[]` による配列の生成、補間による `string` の生成、LINQ の `.ToArray()` は、いずれも実行するたびにメモリを割り当てます。ゲスト側ではガベージコレクターもスクリプトと同じ 1 本のスレッドで動くため、大規模な回収が発生すると、その呼び出しがエポックの期限に達することがあります。
+`new T[]`、文字列の連結や補間、LINQ の `.ToArray()` はいずれもメモリを割り当てます。ガベージコレクターはスクリプト内の同じ単一スレッドで動くため、大規模なガベージコレクションが発生すると呼び出し時間の上限を超えることがあります。スクリプトが一度確保したメモリは、コンテンツが読み込まれている間は返却されません。
 
-### `Update` と `FixedUpdate` で避けるメモリ割り当て [#allocation-offenders-to-avoid-in-update--fixedupdate]
-
-| コード | コスト |
+| `Update` や `FixedUpdate` 内のコード | コスト |
 |------|------|
-| `$"{a} / {b}"` | 文字列補間でメモリを割り当てます。HUD の更新は約 10 Hz に抑えてください（[04：レースシステム](examples/04-racing-system.md)を参照）。 |
-| `list.ToArray()`／`list.ToList()` | メモリを割り当てます。 |
-| 参照型の `new` | メモリを割り当てます。値型の構造体を優先してください。 |
-| ローカル変数をキャプチャするクロージャ（`() => localVar`） | クロージャのインスタンスを生成します。 |
+| `$"{a} / {b}"` | 文字列を割り当てます。テキストの更新は毎フレームではなく、1 秒に数回に抑えます（[04：周回レースシステム](examples/04-racing-system.md)を参照）。 |
+| `list.ToArray()`、`list.ToList()` | 新しいコレクションを割り当てます。 |
+| クラスの `new` | メモリを割り当てます。短時間しか使わない値には構造体を優先します。 |
+| ローカル変数をキャプチャするラムダ式（`() => localVar`） | 毎回クロージャを割り当てます。 |
 
-毎フレーム作業領域が必要な場合は、バッファーを一度だけ確保し、ビヘイビアーに保持して再利用します。
+毎フレーム使う作業領域は、一度バッファーを割り当ててビヘイビアーに保持します。実行時の状態なので `[WasmSerialized]` は不要です。
 
 ```csharp
-[WasmSerialized] private readonly Vector3[] buffer = new Vector3[128];
+private readonly Vector3[] buffer = new Vector3[128];
 
 void Update()
 {
@@ -120,45 +106,49 @@ void Update()
 }
 ```
 
-## イベント購読の絞り込み [#dont-subscribe-what-you-dont-need]
+## 毎フレーム実行される処理
 
-ビルド時にイベントメソッドの名前を検出し、見つかった名前に対応するフラグのビットを立てます。ホストは、そのビットが立っているイベントを VM に配信します。たとえば、トリガーを扱わないビヘイビアーに `OnPlayerTriggerEnter(Player)` が残っていると、そのビヘイビアーが属するコンテンツのルート以下で、いずれかのプレイヤーがトリガーに入るたびに配信のコストがかかります。処理が空のメソッドも、使わなくなったメソッドも、定義が残っているだけで実行時に配信されるため、不要なものは削除します。
+コンテンツ内に有効なビヘイビアーが 1 つでもある間、ゲームは毎フレーム `Update`、`PostUpdate`、`LateUpdate`、`PostLateUpdate` を呼び出し、物理ステップごとに `FixedUpdate` と `PostFixedUpdate` を呼び出します。各呼び出しでは、該当するメソッドを定義しているかどうかにかかわらず、コンテンツ内のすべての有効なビヘイビアーが処理の対象になります。1 つあたりのコストは小さくても、数百個になると積み重なります。処理する必要のないビヘイビアーやそのオブジェクトを無効にし、毎フレームの処理を少数のビヘイビアーにまとめます。
 
-## 処理に応じたフェーズの選択 [#sample-at-the-right-phase]
+ほかのイベントは、対応するメソッドを定義したビヘイビアーだけに配信されます。衝突やトリガーのイベント（Stay 系は接触中の物理ステップごと）、オブジェクトを描画するカメラごとの `OnWillRenderObject` と `OnRenderObject`、プレイヤーやプロップのイベントが該当します。空の `OnTriggerStay` や `OnCollisionStay` を残しておくと、物理ステップごとに呼ばれるため、使わないイベントメソッドは削除します。
+
+## 処理に応じたフェーズの選択
 
 | フェーズ | 用途 |
 |-------|---------|
-| `PostLateUpdate` | Avatar IK と Network IK の適用後に、プレイヤーの最終ポーズを取得します。この取得処理を `Update` や `LateUpdate` で行わないでください。 |
-| `FixedUpdate` | 物理演算に合わせた処理に使います。CVR では `Time.fixedDeltaTime` がディスプレイのリフレッシュレート（30 Hz～144 Hz）に応じて変わるので、50 Hz を前提にしないでください。 |
-| `Update` | 表示の更新、入力処理、物理演算に依存しない処理に使います。 |
+| `PostLateUpdate` | アバター IK とネットワーク IK の処理後にプレイヤーの最終的な姿勢を取得します。`Update` と `LateUpdate` ではこれらの処理前の姿勢を取得します。 |
+| `FixedUpdate` | 物理演算に関する処理。物理演算の頻度はプレイヤーごとのリフレッシュレートに従うため（毎秒 30～144 ステップ）、50 Hz を前提にせず `Time.fixedDeltaTime` を使います。 |
+| `Update` | 表示、入力、そのほか物理演算以外の処理。 |
 
-単純なビヘイビアーが 20 個あり、それぞれが 60 Hz の `Update` でホストを 2 回呼び出す場合、合計は毎秒 2400 回で、この程度なら無理なく処理できます。同じ頻度でも、ビヘイビアーが 200 個あり、それぞれの `Update` で 20 回呼び出すと、毎秒 240 000 回に達し、計測結果にも影響が現れます。
+規模の目安として、単純な `Update` を持つビヘイビアーが 20 個あり、それぞれ 60 Hz でゲームへの呼び出しを 2 回行う場合、毎秒 2400 回の呼び出しになります。この程度なら十分に処理できます。一方、200 個の `Update` ビヘイビアーがそれぞれ 20 回呼び出す場合、毎秒 240 000 回となり、計測できるほどの負荷が生じます。
 
-## プロファイリング [#profiling]
+## 処理時間の計測
 
-ゲスト側にはまだプロファイラーがないため、時刻を読み取って所要時間を測ります。計測対象の処理の前後で `Time.realtimeSinceStartup` を読み取る方法では、読み取り 1 回につきホスト呼び出しが 1 回発生しますが、そのコストは計測対象の処理に比べればごくわずかです。ゲスト内では `System.Diagnostics.Stopwatch` も使えます。WASI の時計を読む仕組み（`clock_time_get`、定義元は `WasmStubs`）を使っており、1 回の呼び出し内で経過時間を測れます。ログを出力するときもホストを呼び出すため、計測中は `Debug.Log` の使用を控えます。
+スクリプト専用のプロファイラーはないため、タイマーで処理時間を計測します。処理の前後で `Time.realtimeSinceStartup` を読み取ると、それぞれゲームへの呼び出しが 1 回発生しますが、計測対象の処理に比べればわずかなコストです。`System.Diagnostics.Stopwatch` もスクリプト内で使え、Unity への呼び出しは発生しません。計測中は `Debug.Log` を控えます。ログ 1 行ごとにも呼び出しが発生し、ゲームが `Player.log` に書き込む必要があるためです。
 
-## CVR チームによる実装例 [#worked-example-official-pattern]
+計測は `CCKWasmProjectDescriptor` の Enable Debugging をオフにして、Build & Test でゲーム内から行います。Unity の CCK テストモードでは常に Debug モジュールがビルドされ、Enable Debugging をオンにした場合も同様です。Debug モジュールは最適化されておらず、エラー報告のために各文の前後で追加の処理を行うので、アップロードするものより低速です。
 
-CVR チームの実装例では、カメラの Transform を一度だけ取得し、その位置と回転をまとめて書き込みます。
+## 実装例
+
+CVR チームによる実装ガイドには、次の例があります。
 
 ```csharp
 private void OnWillRenderObject()
 {
-    // 1 host call to resolve once
+    // 2 calls to find the camera's transform, once
     Transform camTransform = Camera.current.transform;
 
-    // 2 host calls to read
+    // 2 calls to read
     Vector3 pos = camTransform.position;
     Quaternion rot = camTransform.rotation;
 
-    // 1 host call to write both
+    // 2 calls: this object's transform and one write for both values
     transform.SetPositionAndRotation(pos, rot);
 }
 ```
 
-値をその都度読み書きする実装ではホストを 6 回以上呼び出しますが、この例では 4 回で済み、処理の流れも追いやすくなります。
+この例での呼び出しは 6 回です。`transform.position = Camera.current.transform.position;` に続けて `rotation` も同じ方法で代入すると 10 回になるため、呼び出し回数が減り、処理も読みやすくなります。
 
-## 関連ページ [#related]
+## 関連ページ
 
-[制限](limits.md)では計算時間の上限とその上限に達する条件を説明しています。イベントが配信されるタイミングは[ランタイムのライフサイクル](runtime-lifecycle.md)、フェーズ後イベントと実行順序は[イベント](events.md)で確認できます。
+[制限](limits.md)では計算時間の上限と超過時の動作、[ランタイムのライフサイクル](runtime-lifecycle.md)では各イベントの実行時期、[イベント](events.md)では各フェーズの後に実行されるイベントと実行順を確認できます。

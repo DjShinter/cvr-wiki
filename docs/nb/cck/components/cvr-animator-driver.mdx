@@ -1,33 +1,33 @@
 ---
 title: "CVR Animator Driver"
-description: "CVR Animator Driver skriver opptil 16 Animator-parametere fra animerte flyttallsfelt, slik at den primære Animator-komponenten kan styre én eller flere andre Animator-komponenter."
+description: "Skriver opptil 16 Animator-parametere fra animerte flyttallsfelt, slik at hovedanimatoren kan styre én eller flere andre Animator-komponenter."
 source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
-sourceHash: "ce556e963f80"
+sourceHash: "68a07e0871f6"
 ---
 
-CVR Animator Driver kopierer verdier fra 16 flyttallsfelt til parametere på andre [Animator-komponenter](https://docs.unity3d.com/ScriptReference/Animator.html). Når du animerer feltene fra den primære Animator-komponenten, skriver driveren verdiene videre til målparameterne. Dette er den vanlige måten å styre underordnede Animator-komponenter på.
+CVR Animator Driver kopierer verdier fra 16 flyttallsfelt til parametere i andre [Animator-komponenter](https://docs.unity3d.com/ScriptReference/Animator.html). Du animerer feltene fra hovedanimatoren, og komponenten videreformidler verdiene. Dette er den vanlige måten å styre underordnede Animator-komponenter på.
 
 <Badge text="Tillatt i avatarer, propper og verdener" variant="success" />
 
-## Felt [#fields]
+I Inspector har hver oppføring et Animator-felt, et Parameter-felt der du velger en parameter fra Animator-kontrolleren, og et Value-felt som du animerer. Listen har plass til opptil 16 oppføringer.
+
+## Felt
 
 | Navn | Type | Beskrivelse |
-| --- | --- | --- |
+|-------------------------|------------------|-------------|
 | `animatorParameter01` ... `animatorParameter16` | `float` | Felt som animeres, ett for hver oppføring i `animators`. |
-| `animators` | `List<Animator>` | Angir hvilken Animator-komponent hvert flyttallsfelt skriver til. CCK begrenser listen til 16 oppføringer i `OnValidate`. |
-| `animatorParameters` | `List<string>` | Navnet på målparameteren for hvert felt. Driveren hopper over feltet hvis parameternavnet er `-none-` eller feltet for parameternavnet står tomt. Listen har alltid like mange oppføringer som `animators`. |
-| `animatorParameterType` | `List<int>` | Parametertypen for hvert felt, som Unity-editoren henter fra målkomponentens Animator-kontroller. `0` er Float, `1` er Int (avrundes med `Mathf.RoundToInt`), `2` er Bool (`value > 0.5`), og `3` er Trigger (utløses når `value > 0.5`). `-1` angir et ugyldig felt. |
+| `animators` | `List<Animator>` | Animator-komponenten som hvert felt skriver til. CCK begrenser listen til 16 oppføringer. |
+| `animatorParameters` | `List<string>` | Parameternavn for hvert felt. Komponenten hopper over feltet ved `-none-` eller et tomt navn. Listen har alltid samme lengde som `animators`. |
+| `animatorParameterType` | `List<int>` | Parametertype for hvert felt, som Unity-editoren henter fra målets kontroller: `0` Float, `1` Int (avrundes til nærmeste heltall), `2` Bool (`value > 0.5`), `3` Trigger (utløses når `value > 0.5`). `-1` angir et ugyldig felt. |
 
-## Virkemåte [#behaviour]
+## Virkemåte
 
-Spillet går gjennom alle feltene både i `Update` og i `OnDidApplyAnimationProperties`, men skriver bare når verdien er forskjellig fra den som sist ble skrevet fra samme felt. Spillet hopper over felt der Animator-komponenten mangler, er deaktivert eller mangler en Animator-kontroller. Det samme gjelder felt uten parameternavn eller med navnet `-none-`.
+Hvert felt skriver verdien til målparameteren når verdien endres. Komponenten sjekker verdiene for hvert bilde og rett etter at en animasjon endrer feltene. Alle felt starter som om `0` allerede er skrevet, så et felt som forblir `0`, skriver ingenting. Et Trigger-felt utløses hver gang verdien endres til noe over `0.5`.
 
-Når målet er Animator-komponenten på den lokale spillerens avatar, sender spillet verdien via `PlayerSetup.Instance.AnimatorManager.SetParameter` og behandler den som enhver annen avatarparameter. Til andre Animator-komponenter skriver spillet direkte med `SetFloat`, `SetInteger`, `SetBool` eller `SetTrigger`. Spillet lar en eventuell animasjonskurve styre Float- og Int-parametere på disse komponentene og hopper da over skrivingen (`IsParameterControlledByCurve`).
+Komponenten hopper over et felt så lenge Animator-komponenten mangler, er deaktivert eller ikke har en kontroller, eller når parameteren er tom eller `-none-`.
 
-## Relaterte komponenter [#related]
+Når målet er Animator-komponenten på avataren du bruker, behandles verdien som andre endringer av avatarparametere. Skrivebeskyttede parametere (spillets kjerneparametere fra [Animator-parametere](/avatars/animator-parameters) og alle parametere som styres av animasjonskurver) forblir uendret, og synkroniserte parametere når andre spillere (se [Parametersettere](/avatars/parameter-setters)). Komponenten skriver direkte til alle andre Animator-komponenter, også på andre spilleres avatarer på din skjerm, men lar Float- og Int-parametere som styres av animasjonskurver, være i fred. Komponenten kjører på hver klient som har innholdet, slik at hver spillers kopi styrer sine egne Animator-komponenter.
 
-Se også [CVR Parameter Stream](cvr-parameter-stream) og [CVR Texture Property Parser](cvr-texture-property-parser).
+## Relaterte komponenter
 
-## Kilde [#source]
-
-Komponenten `ABI.CCK.Components.CVRAnimatorDriver` ligger i `Assembly-CSharp.dll`.
+Se [CVR Parameter Stream](cvr-parameter-stream) og [CVR Texture Property Parser](cvr-texture-property-parser).

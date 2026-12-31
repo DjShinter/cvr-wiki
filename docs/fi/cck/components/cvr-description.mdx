@@ -1,38 +1,30 @@
 ---
 title: "CVR Description"
-description: "Editorin muistiinpanokomponentti, joka näyttää Inspectorissa muotoillun kuvauksen, kuvakkeen ja tarvittaessa linkin."
+description: "Vain editorissa käytettävä muistiinpanokomponentti, joka näyttää Inspectorissa muotoillun kuvauksen, kuvakkeen ja valinnaisen linkin."
 tags: [cck, components, editor]
 source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
-sourceHash: "cdc9b67631e6"
+sourceHash: "c3c42df423c5"
 ---
 
-Liitä `CVRDescription` GameObjectiin, kun editorissa tarvitaan muistiinpano omaan käyttöön tai prefabin muille käyttäjille. Komponentti on käytettävissä vain editorissa, sillä CCK poistaa sen lähetettävästä sisällöstä koonnin aikana.
+`CVRDescription` on GameObjectiin liitettävä muistiinpano omaan käyttöön tai prefabin muille käyttäjille. Komponentti on käytettävissä vain editorissa, sillä se poistetaan koonnin aikana lähetettävästä sisällöstä.
 
 <Badge text="Vain editorissa" variant="note" />
 
-## Kentät [#fields]
+## Kentät
 
 | Kenttä | Tyyppi | Kuvaus |
 |---------------|----------|-------------------------------------------------------------------------------------|
-| `description` | `string` | Muistiinpanon teksti, jonka muotoilutunnisteet Inspector tulkitsee. |
-| `url` | `string` | Valinnainen linkki, jonka kenttä näkyy Inspectorissa nimellä Documentation Url. |
-| `type` | `int` | Muistiinpanon vieressä näkyvän kuvakkeen valinta. Vaihtoehdot ovat `0` None, `1` Info, `2` Warning ja `3` Error. Kenttä näkyy Inspectorissa nimellä Icon Type. |
-| `locked` | `bool` | Kun arvo on `true`, Inspector piilottaa muokkauskentät ja näyttää muistiinpanon valmiissa muodossaan. |
+| `description` | `string` | Muistiinpanon teksti. Muotoilutunnisteet tulkitaan. |
+| `url` | `string` | Valinnainen linkki. Kentän nimi Inspectorissa on Documentation Url. |
+| `type` | `int` | Muistiinpanon vieressä näkyvä kuvake: `0` None, `1` Info, `2` Warning, `3` Error. Kentän nimi Inspectorissa on Icon Type. |
+| `locked` | `bool` | Arvolla `true` Inspector näyttää valmiin muistiinpanon muokkauskenttien sijaan. |
 
-## Toiminta [#behaviour]
+## Toiminta
 
-Lukitsemattomassa tilassa Inspector näyttää kuvauksen tekstialueen, URL-kentän, kuvakevalikon ja **Lock info** -painikkeen. Lukituksen jälkeen kuvaus ja valittu kuvake näkyvät ohjelaatikossa. Jos kenttä `url` on asetettu, Inspector näyttää myös **Read more about this topic** -painikkeen, joka avaa linkin. Lukituksen avaamiseen ei ole erillistä painiketta, joten siirry Inspectorissa Debug-tilaan, jos kenttää `locked` pitää muokata uudelleen.
+Kun komponenttia ei ole lukittu, Inspector näyttää kuvauksen tekstialueen, URL-kentän, kuvakkeen valintavalikon ja Lock info -painikkeen. Lukittuna kuvaus näkyy ohjelaatikossa valitun kuvakkeen kanssa. Jos `url` on asetettu, näkyvissä on myös linkin avaava Read more about this topic -painike. Lukituksen avaamiseen ei ole painiketta, joten vaihda Inspector Debug-tilaan, kun kenttää `locked` on muokattava uudelleen.
 
-Koska komponentti toteuttaa CCK:n vain editorille tarkoitetun merkintärajapinnan (`ICCKEditorOnly`), CCK ohittaa sen tarkistuksessa ja poistaa sen koonnin aikana ennen lähetystä. Komponentti ei siten päädy peliin.
+Koontiprosessi poistaa komponentin ennen lähetystä ja koonnin tarkistukset ohittavat sen, joten komponentti ei koskaan päädy peliin.
 
-## Aiheesta lisää [#related]
+## Aiheesta lisää
 
-[CCK Build Action](build-action).
-
-## Lähdekoodi [#source]
-
-| Tyyppi | Kokoonpano |
-|------|----------|
-| `ABI.CCK.Components.CVRDescription` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Scripts.Editor.CCK_CVRDescriptionEditor` | `Assembly-CSharp-Editor.dll` |
-| `ICCKEditorOnly` | `Assembly-CSharp.dll` |
+Katso [CCK Build Action](build-action).

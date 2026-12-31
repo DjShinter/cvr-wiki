@@ -1,133 +1,77 @@
 ---
 title: "خانات الاستبدال والطبقات"
-description: "أسماء خانات استبدال مقاطع الحركة في Animator، من Emote1 إلى Emote8، ومن ToggleDefault إلى ToggleState7، وLocSitting، وثوابت أسماء الطبقات التي يستخدمها المحرّك، وتعطيل طبقتَي اليدين أثناء الحركات التعبيرية القديمة."
+description: "أسماء مقاطع الحركة التي تستبدلها اللعبة للحركات التعبيرية وحالات التبديل وحركات الجلوس وحركة الموت في القتال (من Emote1 إلى Emote8، ومن ToggleDefault إلى ToggleState7، وLocSitting)، وتسمياتها في القائمة السريعة، وطبقات Animator الأربع التي تستخدمها اللعبة."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
-sourceHash: "70408c688bcd"
+sourceHash: "b9ef3ab8401c"
 ---
 
-تشغّل اللعبة الحركات التعبيرية وحالات التبديل وحركتَي الجلوس والموت بالبحث عن المقاطع البديلة بأسماء محدّدة في `AnimatorOverrideController` للأفاتار. كما تشير إلى أربع طبقات في مكوّن Animator بأسمائها، وتضبط وزن كلّ من طبقتَي `LeftHand` و`RightHand` على `0` أثناء تشغيل حركة تعبيرية قديمة حتى لا تتداخل معها حركة اليدين.
+تعمل الحركات التعبيرية وحالات التبديل الثماني وحركات الجلوس وحركة الموت في القتال باستبدال المقاطع في وحدة التحكّم المحدّدة في Animation Overrides في مكوّن [CVR Avatar](/cck/components/cvr-avatar). تتعرّف اللعبة على كل خانة من اسم مقطع في وحدة التحكّم الأساسية التي تستند إليها وحدة تحكّم الاستبدال. لذا لا تعمل الخانة إلا إذا احتوت الوحدة الأساسية على مقطع يحمل ذلك الاسم حرفيًا. وتضمّ وحدة التحكّم الافتراضية `AvatarAnimator` في CCK جميع هذه المقاطع.
+
+## إعداد وحدة التحكّم في الحركة [#how-the-game-sets-up-your-controller]
+
+عند تحميل الأفاتار، تعيّن اللعبة وحدة التحكّم المحدّدة في Animation Overrides في مكوّن CVR Avatar على مكوّن `Animator` الموجود في جذر الأفاتار. وتملأ الخانات الفارغة فيها بمقاطع اللعبة التي تحمل الأسماء نفسها متى توفّرت. وإذا لم يكن للأفاتار وحدة تحكّم للاستبدال وكان مكوّن `Animator` يحتوي على وحدة تحكّم عادية من نوع Animator Controller، تستبدلها اللعبة بوحدة التحكّم الافتراضية للأفاتار، فتُفقد الطبقات المخصّصة.
+
+تضبط اللعبة أيضًا بعض خيارات مكوّن `Animator` في الجذر بصرف النظر عن الإعدادات المحفوظة.
+
+| الخيار | القيمة |
+|--------|-------|
+| Apply Root Motion | معطّل، فلا تنقل حركة الجذر في المقاطع اللاعب من مكانه |
+| Update Mode | Normal (يرفض CCK البناء بأي وضع آخر) |
+| Keep Animator State On Disable | مفعّل، فتُحفظ الحالات والمعاملات عند إخفاء الأفاتار |
+| Culling Mode | Always Animate، في الأفاتار المحلي ونسخه لدى اللاعبين الآخرين |
+
+لا تستطيع الحركات تغيير موضع الكائن الجذري نفسه أو دورانه (كائن GameObject الذي يحمل مكوّن CVR Avatar ومكوّن `Animator`). في العميل المحلي، تحفظ اللعبة موضع الجذر المحلي ودورانه قبل تشغيل `Animator` وتعيدهما فور انتهائه، وكذلك قبل وبعد تحديثات `Animator` التي تفرضها اللعبة نفسها. وفي عملاء اللاعبين الآخرين، يُعاد ضبط جذر الأفاتار على موضع اللاعب ودورانه في كل إطار. لذلك لا يظهر أي أثر للمقطع الذي يحرّك موضع الجذر أو دورانه، ويمكن تحريك كائن فرعي مثل الهيكل العظمي بدلًا منه. ولا تُعيد اللعبة ضبط مقياس الجذر، لذا لا تزال تكتشف حركات التحجيم القديمة (انظر [التحجيم والاستبعاد من العرض](/avatars/scaling-and-culling#legacy-scaling-animations)). قبل الإصدار 2026.6.0، لم تكن اللعبة تعيد الجذر إلى موضعه ودورانه السابقين.
 
 ## خانات الحركات التعبيرية [#emote-slots]
 
-| اسم الخانة | اسم المقطع الافتراضي | الدور |
-|-----------|-------------------|------|
-| `Emote1` | `Wave` | الحركة التعبيرية الافتراضية 1 |
-| `Emote2` | `Bow` | الحركة التعبيرية الافتراضية 2 |
-| `Emote3` | `Die` | الحركة التعبيرية الافتراضية 3. تُستخدم أيضًا مؤقتًا لتشغيل حركة الموت (انظر أدناه). |
-| `Emote4` | `Backflip` | الحركة التعبيرية الافتراضية 4 |
-| `Emote5` | `Point` | الحركة التعبيرية الافتراضية 5 |
-| `Emote6` | `Sad` | الحركة التعبيرية الافتراضية 6 |
-| `Emote7` | `Salute` | الحركة التعبيرية الافتراضية 7 |
-| `Emote8` | `Dance` | الحركة التعبيرية الافتراضية 8 |
+| الخانة | المقطع الافتراضي |
+|------|--------------|
+| `Emote1` | `Wave` |
+| `Emote2` | `Bow` |
+| `Emote3` | `Die`، وتُستخدم الخانة أيضًا مؤقتًا لحركة الموت في القتال (انظر أدناه) |
+| `Emote4` | `Backflip` |
+| `Emote5` | `Point` |
+| `Emote6` | `Sad` |
+| `Emote7` | `Salute` |
+| `Emote8` | `Dance` |
 
-تتاح أسماء العمودين على هيئة مصفوفتين، إذ تضمّ `AvatarAnimatorManager.DefaultEmoteSlotNames` أسماء الخانات التي يبحث عنها `AnimatorOverrideController`، وتضمّ `AvatarAnimatorManager.DefaultEmoteNames` أسماء المقاطع الافتراضية.
-
-عند إعداد الأفاتار، تفحص الدالة `FindLegacyEmotesAndToggles()` عناصر `_originalOverrides` وتدوّن في `_legacyOverrideEmoteNames` اسم كلّ مقطع بديل عُيّن في إحدى الخانات. وتسترجع قائمة الحركات التعبيرية هذه الأسماء لاحقًا عبر `AvatarAnimatorManager.GetLegacyEmoteNames()`، فيظهر للاعب اسم المقطع البديل نفسه.
+تحتوي صفحة إجراءات الأفاتار في القائمة السريعة على فئة Emotes تضمّ ثمانية أزرار. يعرض كل زر اسم المقطع المعيّن في خانته أو الاسم الافتراضي الوارد أعلاه إذا كانت فارغة. وهكذا يرى اللاعبون اسم المقطع نفسه. إذا طابق اسم الزر أحد الأسماء الافتراضية احتفظ بأيقونة الحركة التعبيرية المقابلة، أما الأسماء الأخرى فتظهر معها أيقونة الحركات التعبيرية المخصّصة. عند الضغط على زر، تضبط اللعبة المعامل الأساسي `Emote` على رقم الخانة لمدة 0.1 ثانية، ويجب أن تنتقل وحدة التحكّم إلى الحالة المقابلة عند هذه القيمة (انظر [معاملات Animator](/avatars/animator-parameters/)). وتؤدّي حركة اللاعب أثناء تشغيل حركة تعبيرية إلى ضبط `CancelEmote`، فتخرج وحدة التحكّم الافتراضية من حالة الحركة التعبيرية. في وضع سطح المكتب تشغّل مفاتيح الأرقام من 1 إلى 8 الحركات التعبيرية الثماني نفسها.
 
 ## خانات حالات التبديل [#toggle-slots]
 
-| اسم الخانة | الفهرس في قائمة حالات التبديل |
-|-----------|----------------------|
-| `ToggleDefault` | `0` (Default) |
-| `ToggleState1` | `1` |
-| `ToggleState2` | `2` |
-| `ToggleState3` | `3` |
-| `ToggleState4` | `4` |
-| `ToggleState5` | `5` |
-| `ToggleState6` | `6` |
-| `ToggleState7` | `7` |
+| الخانة | اسم الزر الافتراضي | قيمة `Toggle` |
+|------|---------------------|----------------|
+| `ToggleDefault` | Default | `0` |
+| `ToggleState1` | State 1 | `1` |
+| `ToggleState2` | State 2 | `2` |
+| `ToggleState3` | State 3 | `3` |
+| `ToggleState4` | State 4 | `4` |
+| `ToggleState5` | State 5 | `5` |
+| `ToggleState6` | State 6 | `6` |
+| `ToggleState7` | State 7 | `7` |
 
-وتستمدّ القائمة تسميات حالات التبديل أيضًا من أسماء المقاطع البديلة عبر `AvatarAnimatorManager.GetLegacyToggleNames()`، وتعرض الأسماء الافتراضية `Default, State 1..State 7` عند غياب الأسماء البديلة. ويحدّد معامل Animator من النوع Int، واسمه `Toggle`، الخانة النشطة كما تبيّن صفحة [معاملات Animator](/avatars/animator-parameters/).
+تضمّ الصفحة نفسها في القائمة السريعة فئة Toggles بثمانية أزرار، تحمل أسماء المقاطع البديلة في خانات التبديل، والأسماء الافتراضية لبقية الخانات. يضبط الزر المعامل الأساسي `Toggle` على قيمته، وتصل القيمة إلى اللاعبين الآخرين ضمن بيانات حركة اللاعب. تعمل حالات التبديل بصورة مستقلة عن إعدادات الأفاتار المتقدّمة ولا تستهلك شيئًا من ميزانية مزامنتها. وفي وضع سطح المكتب، يحدّد الضغط على Ctrl مع أحد مفاتيح الأرقام من 1 إلى 8 إحدى حالات التبديل من `0` إلى `7`.
 
-## خانات خاصة [#special-slots]
+## حركات الجلوس (`LocSitting`) [#seat-animations-locsitting]
 
-### `LocSitting` [#locsitting]
+عندما يتضمّن إجراء Sit At Position في مكوّن [CVR Interactable](/cck/components/cvr-interactable) في عالم أو عنصر قابل للاستدعاء مقطعًا في Overwrite Sit Animation، تستبدل اللعبة به مقطع خانة `LocSitting` في الأفاتار طوال الجلوس في ذلك الموضع، وتعيد مقطع `LocSitting` الخاص بالأفاتار عند النهوض. ويشمل ذلك جميع نسخ الأفاتار، إذ يحدّد العملاء الآخرون المقعد من حالة جلوس اللاعب والمقعد المرتبط به. وتعيد اللعبة تعيين مقطع المقعد أيضًا إذا حُمّل الأفاتار أو تبدّل أثناء الجلوس. قبل الإصدار 2026.4.0، كانت حركة المقعد تُطبّق على نسخة الأفاتار المحلية وحدها.
 
-يستخدم `CVRSeat` هذه الخانة عندما يوفّر المقعد حركة جلوس مخصّصة في `overrideAnimation`. وعند تغيّر المقعد الذي يجلس فيه اللاعب، تطبّق `PlayerBase.SetSeat` الحركة كما يلي.
+## حركة الموت في القتال (`Emote3`) [#combat-death-animation-emote3]
 
-```csharp
-if (overrideAnimation != null)
-    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
-else
-    AnimatorManager.RestoreOverrideAnimation("LocSitting");
-```
+في عالم يضمّ مكوّن [Combat System](/cck/components/combat-system)، يرى اللاعبون الآخرون حركة موت على الأفاتار عند سقوط اللاعب في القتال. تستبدل اللعبة مقطع خانة `Emote3` بمقطع الموت الخاص بها في نسخ الأفاتار لدى عملائهم، وتشغّل الخانة رقم 3، ثم تعيد مقطع `Emote3` الخاص بالأفاتار بعد انقضاء مدة Respawn Time في مكوّن Combat System. ولا يحدّد العالم أو الأفاتار مقطع الموت، ولا يظهر في النسخة المحلية للأفاتار. وأثناء تشغيله، تتجاهل نسخ الأفاتار لدى العملاء الآخرين قيم `Grounded` و`Emote` في بيانات الحركة.
 
-تطبّق اللعبة الحركة في جميع نسخ الأفاتار، فيراها اللاعبون الآخرون أيضًا. ويحدّد عملاؤهم المقعد من بتّ حالة الجلوس وكائن الحركة الأب الذي يتبعه اللاعب. وتعيد اللعبة تطبيق المقطع إذا حُمّل الأفاتار أو تبدّل بينما ظلّ اللاعب جالسًا. قبل 2026.4.0، كانت اللعبة تطبّق حركة المقعد في النسخة المحلية من الأفاتار وحدها.
+## استخدام اللعبة للطبقات [#layers-the-game-uses]
 
-لا تضمّ وحدة التحكّم القياسية مقطعًا افتراضيًا بهذا الاسم، فهذه الخانة مخصّصة لاستقبال مقطع بديل فقط.
+| اسم الطبقة | استخدام اللعبة لها |
+|------------|----------------------------|
+| `Locomotion/Emotes` | تقرأ المقطع الجاري تشغيله لتحدّد ما إذا كانت حركة تعبيرية قيد التشغيل |
+| `LeftHand` | تضبط الوزن على `0` أثناء تشغيل حركة تعبيرية وعلى `1` عند انتهائها |
+| `RightHand` | مثل `LeftHand` |
+| `Toggles` | لا تستخدمها اللعبة، فالاسم جزء من وحدة التحكّم الافتراضية فقط |
 
-### `Emote3` (حركة الموت) [#emote3-death-animation]
+تعدّ اللعبة المقطع في طبقة `Locomotion/Emotes` حركة تعبيرية إذا تضمّن اسمه `Emote` أو طابق أحد أسماء الحركات التعبيرية الثماني، وهي أسماء المقاطع البديلة والأسماء الافتراضية للخانات الفارغة (`Wave` و`Bow` وما إلى ذلك). ويؤدّي تشغيل أي مقطع من هذه المقاطع، بما فيها المقاطع المخصّصة، إلى تعطيل طبقتَي اليدين طوال تشغيله حتى لا تتداخل إيماءات اليدين مع الحركة التعبيرية. وبعد أول حركة تعبيرية، تترك اللعبة وزن كل من طبقتَي اليدين عند `1` حتى لو عيّنت وحدة التحكّم وزنًا ابتدائيًا آخر.
 
-تعيّن الدالة `PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` مقطع الموت مؤقتًا بدل المقطع المعيّن في خانة `Emote3`، ثم تشغّله وتعيد المقطع السابق عند الانتهاء.
+تعتمد نسخ الأفاتار لدى اللاعبين الآخرين على بيانات حركة اللاعب لتحديد ما إذا كانت حركة تعبيرية قيد التشغيل. فتضبط هذه النسخ طبقتَي اليدين بالطريقة نفسها، وتتوقّف عن اتباع وضعية اللاعب المتتبّعة وتشغّل الحركة التعبيرية من مكوّن `Animator` الخاص بها حتى تنتهي.
 
-```csharp
-PlayDeathAnimation(deathAnimation, time):
-    _deathAnimationRunning = true;
-    AnimatorManager.CancelEmote = true;
-    AnimatorManager.Grounded = true;
-    StartCoroutine(ProcessDeathAnimation(deathAnimation, time));
-
-ProcessDeathAnimation:
-    yield return new WaitForSeconds(0.05);
-    AnimatorManager.SetOverrideAnimation("Emote3", deathAnimation);
-    yield return new WaitForSeconds(0.05);
-    AnimatorManager.Emote = 3;                  // play the slot
-    StartCoroutine(ResetDeathAnimation(time));
-
-ResetDeathAnimation:
-    yield return new WaitForSeconds(time);
-    AnimatorManager.CancelEmote = true;
-    yield return new WaitForSeconds(0.05);
-    AnimatorManager.RestoreOverrideAnimation("Emote3");
-    _deathAnimationRunning = false;
-    yield return new WaitForSeconds(0.05);
-    AnimatorManager.CancelEmote = true;         // belt-and-braces
-```
-
-إذا كان لخانة `Emote3` (Die) مقطع بديل مخصّص، تعيده اللعبة عند انتهاء حركة الموت. أمّا مقطع حركة الموت نفسه فيأتي من العالم عبر نظام القتال، ولا يؤخذ من الأفاتار.
-
-## ثوابت أسماء طبقات Animator [#animator-layer-name-constants]
-
-ترد أسماء الطبقات الأربع التي تشير إليها اللعبة في `AvatarDefinitions`.
-
-```csharp
-public const string LOCOMOTION_EMOTES_LAYER_NAME = "Locomotion/Emotes";
-public const string HAND_LEFT_LAYER_NAME         = "LeftHand";
-public const string HAND_RIGHT_LAYER_NAME        = "RightHand";
-public const string TOGGLES_LAYER_NAME           = "Toggles";
-```
-
-يُستخدم ثابت اسم الطبقة `Toggles` في وحدة التحكّم الافتراضية للأفاتار وفي عمليات استبدال المقاطع، ولا تغيّر اللعبة وزن هذه الطبقة.
-
-## إعداد وحدة التحكّم في الحركة [#controller-setup]
-
-عند تحميل الأفاتار، تفحص `AvatarAnimatorManager.SetupManager` وحدة التحكّم في الحركة التي يستخدمها مكوّن Animator. وإذا كانت من نوع `AnimatorOverrideController`، تملأ اللعبة كلّ خانة لم يُعيّن لها مقطع بديل بالحركة الافتراضية المقابلة عبر `CVRAnimatorManager.ReplaceDefaultAnimations`، وفي سائر الحالات تستبدل وحدة التحكّم بوحدة التحكّم الافتراضية للأفاتار.
-
-## أوزان طبقتَي اليدين أثناء الحركات التعبيرية القديمة [#legacy-emote-layer-weight-gating]
-
-في الأفاتار المحلي، تُنفَّذ `PlayerBase.LegacyEmoteCheck()` في كلّ تحديث متأخّر، وتمرّر نتيجة `AnimatorManager.IsLegacyEmotePlaying()` إلى `ApplyEmoteState`.
-
-```csharp
-public void ApplyEmoteState(bool isEmotePlaying)
-{
-    if (isEmotePlaying && !IsEmotePlaying)
-    {
-        AnimatorManager.SetLayerWeight("LeftHand", 0f);
-        AnimatorManager.SetLayerWeight("RightHand", 0f);
-        IsEmotePlaying = true;
-    }
-    else if (!isEmotePlaying && IsEmotePlaying)
-    {
-        AnimatorManager.SetLayerWeight("LeftHand", 1f);
-        AnimatorManager.SetLayerWeight("RightHand", 1f);
-        IsEmotePlaying = false;
-    }
-}
-```
-
-تفحص الدالة `IsLegacyEmotePlaying()` اسم المقطع الجاري تشغيله في طبقة `Locomotion/Emotes`، وتعيد `true` إذا تضمّن الاسم `Emote` أو طابق اسم إحدى الحركات التعبيرية البديلة. لذا تتعطّل طبقتا اليدين طوال تشغيل أيّ حركة تعبيرية مدرجة في قائمة الاستبدال، بما فيها الحركات المخصّصة.
-
-يتولّى عميل اللاعب الذي يستخدم الأفاتار إرسال حالة «حركة تعبيرية قيد التشغيل» ضمن حالة الحركيات العكسية (IK) في حزمة الحركة، ويستدعي كلّ عميل مستقبِل `ApplyEmoteState` بهذه القيمة بدل إجراء الفحص على نسخته من الأفاتار. وهكذا تتبع حركة اليدين في تلك النسخ حالة اللاعب الذي يستخدم الأفاتار.
-
-لتشغيل مقطع غير مخصّص لحركة تعبيرية في طبقة `Locomotion/Emotes` مع بقاء وزن طبقتَي اليدين فوق الصفر، يجب أن يخلو اسم المقطع من `Emote` وألا يطابق اسم أيّ مقطع بديل. وقد يكفي تغيير اسم المقطع للإخلال بهذا الشرط، لذا يسهل ضبط هذا السلوك باستخدام طبقة منفصلة للمقطع.
+لتشغيل مقطع في طبقة `Locomotion/Emotes` مع بقاء طبقتَي اليدين نشطتين، يجب أن يخلو اسمه من `Emote` وألا يطابق اسم أي حركة تعبيرية. وقد يكفي تغيير اسم المقطع للإخلال بهذا الشرط، لذا يُفضّل وضع المقطع في طبقة مستقلة.

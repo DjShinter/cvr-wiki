@@ -1,304 +1,137 @@
 ---
 title: "Konteksti ja käyttöoikeudet"
-description: "BaseScriptedWrapper tarkistaa ajoympäristön, sisältötyypin, omistajuuden ja käyttöalueen aina, kun skripti lukee tai asettaa ominaisuuden tai kutsuu metodia."
+description: "Ketkä pelaajat suorittavat ChilloutVR:n Lua-skriptin, mitä skripti voi lukea ja muuttaa avatareissa, propeissa ja maailmoissa sekä millaisia virheitä estetyt kutsut aiheuttavat."
 tags: [lua, permissions, security]
-source: "ABI.Scripting.CVRSTL.Common.BaseScriptedWrapper (Assembly-CSharp.dll)"
-sourceHash: "b6ec2b0481d4"
+source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
+sourceHash: "fbaf00101ae7"
 ---
 
-Jokainen Lua-kääreen automaattisesti luotu metodi tarkistaa käyttöoikeuden kutsulla `CheckIfCanAccess{Property,Method,Constructor}` ennen kohdeobjektin käsittelyä. Tarkistus yhdistää kutsun vaatiman bittimaskin ja `CVRLuaContext`-kontekstin senhetkisen arvon bittikohtaisella JA-operaatiolla kullekin neljästä tekijästä.
+Jokainen Lua-skripti toimii osana sisältöä, jonka mukana se on lähetetty peliin. Peli tarkistaa jokaisesta kutsusta kolme asiaa: missä sisältötyypissä skripti on (avatar, prop tai maailma), omistaako paikallinen pelaaja sisällön ja kuuluuko käsiteltävä objekti skriptin omaan sisältöön. Arvoja voi lukea lähes kaikkialta. Muutokset rajoittuvat pääosin skriptin omaan sisältöön, ja jotkin kutsut edellyttävät omistajuutta. Estetty kutsu aiheuttaa virheen, joka pysäyttää skriptin. Tällä sivulla kerrotaan, miten tällaiset virheet voi välttää skriptejä kirjoitettaessa.
 
-Ajoympäristö kertoo, toimiiko virtuaalikone peliasiakkaassa vai palvelimella, ja sisältötyyppi kertoo, kuuluuko skripti avatariin, propiin tai maailmaan vai onko kyse varatusta tapahtumakutsusta. Omistajuus ilmaisee, onko paikallinen pelaaja avatarin käyttäjä tai propin maailmaan tuonut pelaaja. Käyttöalue puolestaan kertoo, kuuluuko kääreen kohde skriptin omaan sisältöön, ulkoiseen sisältöön vai pelimoottorin sisäiseen toteutukseen.
+## Skriptiä suorittavat pelaajat [#which-players-run-your-script]
 
-Jos jonkin tekijän tulos on nolla, kääre heittää `ScriptRuntimeException`-poikkeuksen, jonka viestistä ilmenee, mikä tarkistus esti kutsun.
+Luassa ei ole verkkoliikennettä, joten jokainen skriptiä suorittava pelaaja suorittaa omaa kopiotaan omalla tietokoneellaan. Se, ketkä pelaajat ylipäätään suorittavat skriptin, riippuu sisältötyypistä ja yhdestä `CVR Lua ClientBehaviour` -komponentin valinnasta.
 
-## Käyttöoikeustarkistuksen neljä tekijää [#the-four-axes]
+| Sisältö | Valinta käytössä (oletus) | Valinta pois käytöstä |
+| --- | --- | --- |
+| Avatar ("Run only for Avatar's Wearer") | Vain avatarin käyttäjän peliasiakas suorittaa skriptin. Muiden pelaajien peliasiakkaissa skripti ei käynnisty lainkaan. | Jokainen avatarin lataava peliasiakas suorittaa oman kopionsa. Muuttujan `IsWornByMe` arvo on `true` vain avatarin käyttäjän peliasiakkaassa. |
+| Prop ("Run only for Prop's Spawner") | Vain propin maailmaan tuoneen pelaajan peliasiakas suorittaa skriptin. Muissa peliasiakkaissa komponentti poistetaan propin latauksen yhteydessä. | Jokainen propin lataava peliasiakas suorittaa oman kopionsa. Muuttujan `IsSpawnedByMe` arvo on `true` vain propin maailmaan tuoneen pelaajan peliasiakkaassa. |
 
-Kunkin tekijän arvot määritellään `[Flags]`-luettelotyypillä, joten tarkistus voi sallia useita arvoja kerralla.
+Maailmaskripteillä ei ole tätä valintaa. Jokainen maailmassa oleva pelaaja suorittaa oman kopionsa.
 
-### Ajoympäristö [#environment-where-is-the-vm-running]
+Pidä suoritusvalinta käytössä, ellei koodin suorittaminen jokaisen katsojan peliasiakkaassa ole tarpeen esimerkiksi sellaisen paikallisen animaation toteuttamiseksi, jota avatarin Animator ei pysty toteuttamaan. CCK varoittaa, jos valinnan poistaa käytöstä avatarissa.
 
-```csharp
-[Flags]
-public enum CVRLuaEnvironmentContext {
-    NONE   = 0,
-    CLIENT = 1,
-    SERVER = 2,
-    ANY    = 3,
-}
-```
+Pelaajat voivat myös estää skriptit. Pelin asetusten sisältösuodattimissa on erillinen Scripts-suodatin avatareille ja propeille. Oletusarvoisesti molemmat sallivat skriptit vain ystävien käyttämissä avatareissa ja maailmaan tuomissa propeissa. Pelaajan oma avatar ja omat propit rinnastetaan ystävän sisältöön. Jos pelaaja pakottaa avatarin näkyviin omilla moderointivalinnoillaan (Force Show kohdassa Avatar Visibility, Quick Menu -valikon pelaajaluettelossa), avatarin skriptit toimivat, vaikka suodatin muuten estäisi ne. Propin pakottaminen näkyviin ei vaikuta skripteihin samalla tavalla. Nämä suodattimet eivät koske maailmaskriptejä. Sivu [Sisältösuodatus](/cck/content-filtering#filter-settings) luettelee suodattimien arvot.
 
-Ajoympäristön rinnalla on erillinen ajoympäristölippujen luettelotyyppi. Liput kertovat, missä ympäristöissä skripti *saa* tilata tapahtumia, kun taas varsinainen ajoympäristö kertoo, missä skripti parhaillaan toimii.
+Kun skripti estetään, pelaaja ei näe siitä mitään ilmoitusta. Skripti ei yksinkertaisesti käynnisty. Skriptit toimivat lisäksi vain erikseen valittavissa Steam-haaroissa public-scripting ja public-nightly. Oletushaara public poistaa Lua-komponentit kaikesta sisällöstä. Tee avatarista tai propista sellainen, että se näyttää asianmukaiselta ja toimii riittävän hyvin myös ilman skriptiä.
 
-```csharp
-[Flags]
-public enum CVRLuaEnvironmentFlags {
-    NONE      = 0,
-    ON_CLIENT = 1,
-    ON_SERVER = 2,
-}
-```
+Vaikka Lua ei voi lähettää viestejä pelaajien välillä, sama lopputulos voidaan silti näyttää kaikille. Pidä suoritusvalinta käytössä, jotta vain omistajan skriptikopio päättää muutoksista. Anna sen muuttaa tietoja, jotka peli jo synkronoi. Propin juuriobjektin (objekti, jossa on `CVR Spawnable`) tai lapsisynkronointiin määritetyn lapsiobjektin siirtäminen välittyy kaikille pelaajille. Metodi `SetValue(index, value)` propin `CVR Spawnable` -komponentissa muuttaa yhtä synkronointiarvoa (indeksi `0` tarkoittaa Inspectorin ensimmäistä arvoa, ja moduuli `CVR.CCK` on ladattava ennen komponentin hakemista). Arvon ohjaama Animator-parametri muuttuu kaikilla pelaajilla. Avatarin käyttäjän omaan avatariin kohdistuva `SetParameter`-kutsu muuttaa synkronoitavaa parametria kaikkien pelaajien peliasiakkaissa samaan tapaan kuin valikon kautta tehty muutos ([AvatarAPI](./avatar-api#animator-parameters)).
 
-Nykyisessä buildissa jokaisella `CVRLuaContextPolicy`-käytännöllä on asetukset `allowOnClient: true, allowOnServer: false`, joten skriptit toimivat vain peliasiakkaassa. Palvelinvaihtoehto mahdollistaa myöhemmin Lua-logiikan lisäämisen pelkästään palvelimelle ilman, että kääreitä tarvitsee julkaista uudelleen.
+## Objektien lukeminen ja muuttaminen [#reading-and-changing-objects]
 
-### Sisältötyyppi [#object-what-kind-of-content-hosts-the-script]
+Skripti voi lukea lähes kaikkea, minkä se tavoittaa, kuten toisen pelaajan avataria, toisen pelaajan maailmaan tuomaa propia, maailman objekteja ja sädetestien osumia. Taulukon alla lueteltuja poikkeuksia lukuun ottamatta skripti voi muuttaa vain omaan sisältöönsä kuuluvia objekteja.
 
-```csharp
-[Flags]
-public enum CVRLuaObjectContext {
-    NONE             = 0,
-    AVATAR           = 1,
-    PROP             = 2,
-    WORLD            = 4,
-    EVENT_WHITELIST  = 8,
-    ALL_BUT_EVENTS   = 7,
-    ANY              = 0xF,
-}
-```
-
-`LuaScriptFactory.ForLuaBehaviour` määrittää sisältötyypin kerran sisällön juuriobjektin perusteella, kun se luo `CVRLuaContext`-kontekstin.
-
-| Sisällön juurityyppi | `objContext` |
+| Skriptin sisältötyyppi | Muutettavat objektit |
 | --- | --- |
-| `CVRAvatar` | `AVATAR` |
-| `CVRSpawnable` | `PROP` |
-| Maailman skene | `WORLD` |
+| Avatar | Kaikki avatarin juuriobjektin alla olevat objektit. |
+| Prop | Kaikki propin juuriobjektin alla olevat objektit (juuriobjektissa on `CVR Spawnable`). |
+| Maailma | Maailman skenen objektit. |
 
-Pelimoottori käyttää arvoa `EVENT_WHITELIST` vain varatun tapahtumakutsun ajan. Tavallisten kääremetodien maski `ALL_BUT_EVENTS` sulkee arvon pois.
+Kaikki skriptin oman sisällön ulkopuolisen objektin ominaisuuksien kirjoitusmetodit aiheuttavat virheen. Samoin toimivat useimmat tilaa muuttavat metodit, kuten `SetActive`, tyypin `Transform` metodit ja tyypin `Animator` kirjoitusmetodit. Osa metodeista ohittaa tämän tarkistuksen ja toimii kaikilla skriptin tavoittamilla objekteilla. Esimerkkejä ovat `Rigidbody.AddForce` ja muut voimaa kohdistavat metodit, `AudioSource.Play` ja `Stop`, `SkinnedMeshRenderer.SetBlendShapeWeight`, TextMeshPro-tekstin `SetText`, mihin tahansa avatariin kohdistuva `SetParameter` ([AvatarAPI](./avatar-api#animator-parameters)), `CVRSpawnable.SetValue`, useimmat tyypin `CVRPickupObject` metodit, `CVRAttachment.DeAttach` sekä metodit `CallGlobalFunction`, `Crash` ja `Destroy` toisen skriptin `CVR Lua ClientBehaviour` -komponentissa ([Lua Behaviour](./lua-behaviour)). Muiden sisältöjen skriptit voivat kutsua näitä metodeja myös skriptin omiin objekteihin, joten suunnittele sisältö kestämään tällaiset kutsut. Koodissa kutsulla `UnityEngine.GameObject("name")` luodut objektit poistetaan skriptin sisällön mukana. Ne sijoittuvat kuitenkin skenen hierarkian ylimmälle tasolle, oman sisällön juuriobjektin ulkopuolelle, joten myös ne ovat avatarin tai propin skriptille ulkoista sisältöä.
 
-### Omistajuus [#owner-does-the-local-user-control-the-content]
+```lua
+UnityEngine = require("UnityEngine")
 
-```csharp
-[Flags]
-public enum CVRLuaOwnerContext {
-    NONE  = 0,
-    LOCAL = 1,
-    OTHER = 2,
-    ANY   = 3,
-}
+function Update()
+    local other = PlayerAPI.GetClosestPlayer(transform.position)
+    -- The closest player can be you, so skip the local player.
+    if other == nil or other.IsLocal then return end
+
+    -- Reading another player's avatar is fine.
+    local head = other.Avatar.GetBonePosition(UnityEngine.HumanBodyBones.Head)
+    if head == nil then return end
+
+    -- Changing your own objects is fine.
+    transform.LookAt(head)
+
+    -- Changing an object inside someone else's prop raises
+    -- "Access to property position (set) denied in a EXTERNAL_CONTENT scope context."
+    -- someoneElsesProp.RootTransform.position = head
+end
 ```
 
-| Sisältö | Omistajuus |
+Sama sääntö koskee [Bound Objects](./globals#bound-objects) -kentän objekteja. Skriptin oman sisällön ulkopuolelle osoittavan viitteen arvoksi tulee `nil`, ja skriptin loki kertoo syyn. Prefabeja voi sitoa vain maailmaskripteihin.
+
+## Omistajuutta edellyttävät kutsut [#calls-that-need-the-owner]
+
+Avatarin omistaa sen käyttäjä ja propin sen maailmaan tuonut pelaaja. Maailmaskripteissä omistajuusehto täyttyy aina. Kun suoritusvalinta on käytössä, vain omistaja suorittaa skriptin, joten näillä rajoituksilla on merkitystä vasta, kun valinta poistetaan käytöstä.
+
+| Kutsu | Kuka voi kutsua |
 | --- | --- |
-| Avatar | `LOCAL` täsmälleen silloin, kun paikallinen pelaaja käyttää avataria. Arvo vastaa globaalia muuttujaa `IsWornByMe`. |
-| Prop | `LOCAL` täsmälleen silloin, kun paikallinen pelaaja on tuonut propin maailmaan. Arvo vastaa muuttujaa `IsSpawnedByMe`. |
-| Maailma | Käytännössä aina `LOCAL`, sillä maailmaskriptien toiminnasta päättää vain paikallinen pelaaja. |
+| `Player.Respawn()`, `SetFlight(...)`, `SetImmobilized(...)`, `SwitchAvatar(...)` | Omistaja. Katso [PlayerAPI](./player-api#who-can-call-what). |
+| `Player.SetBodyControlHeadWeight(...)` ja muut `SetBodyControl*`-painoarvot | Omistaja. |
+| `Storage.Private` sekä kummankin tallennustilan `Set*` ja `Clear()` | Omistaja. Kaikki voivat lukea tallennustilaa `Storage.Public`. Katso [Tallennustila](./storage). |
 
-### Käyttöalue [#scope-what-object-is-the-call-touching]
+Liikkumiseen liittyvät kutsut, kuten `TeleportPlayerTo`, `AddForce` ja `SetPosition`, eivät edellytä omistajuutta, mutta peli toteuttaa ne vain, jos pelaajan oma liikkumisasetus ja maailma sallivat sen. Osiossa [Kutsujen käyttöoikeudet](./player-api#who-can-call-what) kuvataan säännöt.
 
-```csharp
-[Flags]
-public enum CVRLuaScopeContext {
-    NONE                  = 0,
-    SELF                  = 1,
-    EXTERNAL_CONTENT      = 2,
-    INTERNAL              = 4,
-    NOT_AVAILABLE         = 8,
-    ANY_EXCEPT_INTERNAL   = 0xB,
-    ANY                   = 0xF,
-}
-```
+## Sisältötyypin mukaan rajatut kutsut [#calls-that-only-work-on-one-content-type]
 
-Kun isäntä välittää objektin Luaan, se asettaa käyttöalueen objektin kääreelle. Lua-kääreet toteuttavat `IScriptedWrapper`-rajapinnan, johon kuuluu käyttöalueen ilmaiseva `ScopeContext`.
+Suurin osa rajapinnasta toimii sekä avatarien ja propien skripteissä että maailmaskripteissä. Seuraavat jäsenet toimivat vain tietyissä sisältötyypeissä.
 
-| Käyttöalue | Merkitys |
+| Käytettävissä vain | Jäsenet |
 | --- | --- |
-| `SELF` | Kääreen kohteena oleva `GameObject` tai `Component` on hierarkiassa skriptin juuriobjektin Transform-komponentin alla. Tämä on tavallisin tapaus, sillä `gameObject`, `transform`, kaikki `BoundObjects`-taulun kautta käytettävät objektit sekä kääreen skriptille luomat objektit saavat aluksi käyttöalueen `SELF`. |
-| `EXTERNAL_CONTENT` | Kääreen viite osoittaa skriptin juuriobjektin ulkopuolelle. Kohde voi olla esimerkiksi toisen pelaajan `Avatar`, `SpawnableAPI.AllSpawnables`-kokoelmasta löytynyt toinen prop tai maailman apurajapinnan palauttama Transform, joka kuuluu ulkoiseen sisältöön. |
-| `INTERNAL` | Varattu pelimoottorin sisäisille kääreille, joita skripti ei saa käsitellä lainkaan. |
-| `NONE` | Objekti kuuluu prefab-resurssiin eikä ole skenen objekti. Prefabeja voi sitoa vain maailmaskripteihin. |
-| `NOT_AVAILABLE` | Erikoisarvo yhden instanssin rajapintakääreille, kuten `PlayerAPI` ja `InstancesAPI`, joilla ei ole omaa käyttöaluetta. Kun kääreellä on arvo `NOT_AVAILABLE`, käyttöaluetarkistus *ohitetaan* alla olevan koodin mukaisesti. |
+| Maailmaskripteissä | Meshien luominen (`UnityEngine.Mesh()` tai `UnityEngine.NewMesh()`) sekä tyyppien `Mesh` ja `MeshFilter` kaikki jäsenet, `CharacterController`, `RenderSettings`, `GameObject.Instantiate` ja `GameObject.CreatePrimitive`, `Physics.IgnoreLayerCollision`, `Physics.RebuildBroadphaseRegions`, `Camera.GetSkyboxMaterial`, CCK:n `CVRVideoPlayer` soittolistoineen, `CVRVariableBuffer` sekä `RCC`-rajapinta. |
+| Avatarin skripteissä | `AvatarAPI.CurrentAvatar` ja `UnityEngine.AudioRenderer` (vain avatarin käyttäjälle). |
 
-## `CheckIfCanAccess`-tarkistus [#the-checkifcanaccess-gate]
+Kutsu väärästä sisältötyypistä aiheuttaa virheen, jonka ilmoituksessa mainitaan sisältötyyppi, esimerkiksi `Access to property CurrentAvatar (get) denied in a PROP object context.`
 
-Jokainen automaattisesti luotu kääre kutsuu yhtä kantaluokkansa kolmesta apumetodista.
+## Estetyn kutsun aiheuttama virhe [#when-a-call-is-denied]
 
-```csharp
-protected void CheckIfCanAccessMethod(
-    string methodName,
-    bool isStatic,
-    CVRLuaEnvironmentContext envContextMask,
-    CVRLuaObjectContext      objectContextMask,
-    CVRLuaOwnerContext       ownerContextMask,
-    CVRLuaScopeContext       scopeContextMask = CVRLuaScopeContext.ANY)
-{
-    if ((envContextMask    & Context.envContext)   == 0) throw new ScriptRuntimeException(...);
-    if ((objectContextMask & Context.objContext)   == 0) throw new ScriptRuntimeException(...);
-    if ((ownerContextMask  & Context.ownerContext) == 0) throw new ScriptRuntimeException(...);
-    if (this is IScriptedWrapper { ScopeContext: not CVRLuaScopeContext.NOT_AVAILABLE } w
-        && (scopeContextMask & w.ScopeContext) == 0)
-    {
-        throw new ScriptRuntimeException(...);
-    }
-}
-```
-
-Myös `CheckIfCanAccessProperty` ja `CheckIfCanAccessConstructor` toimivat samoin. Ainoa ero on, että ominaisuustarkistus saa lisäksi `isSet`-lipun, jonka perusteella virheilmoitus kertoo, oliko kyseessä `get` vai `set`.
-
-Kun `ScopeContext` on `NOT_AVAILABLE`, tarkistus ohittaa käyttöalueen. Siksi yhden instanssin rajapintakääreiden, kuten `PlayerAPI` ja `InstancesAPI`, jäseniä voi kutsua käyttöalueesta riippumatta.
-
-## Konteksti ja käyttöoikeuskäytäntö [#context--policy]
-
-`CVRLuaContext` sisältää kunkin virtuaalikoneen oman tilan.
-
-```csharp
-public class CVRLuaContext {
-    public CVRBaseLuaBehaviour behaviour;
-    public CVRLuaEnvironmentContext envContext;     // CLIENT | SERVER
-    public CVRLuaObjectContext      objContext;     // AVATAR | PROP | WORLD | EVENT_WHITELIST
-    public CVRLuaOwnerContext       ownerContext;   // LOCAL | OTHER
-    public CVRLuaEnvironmentFlags   environmentFlags;
-
-    public CVRLuaContextPolicy Policy => objContext.toPolicy();
-    public bool AllowedOnServer, AllowedOnClient;
-    public bool RunningOnServer, RunningOnClient;
-    public bool RunningInAvatar, RunningInProp, RunningInWorld;
-    public bool IsWornByMe;     public string WearerUserId;
-    public bool IsSpawnedByMe;  public string SpawnerUserId;
-}
-```
-
-`Policy` palauttaa sisältötyypin mukaisen käytännön, joka on jokin arvoista `CVRLuaContextPolicy.AVATAR`, `...PROP` ja `...WORLD`.
-
-```csharp
-public class CVRLuaContextPolicy {
-    public static readonly CVRLuaContextPolicy AVATAR =
-        new(allowOnClient: true, allowOnServer: false, CVRLuaEnvironmentFlags.ON_CLIENT);
-    public static readonly CVRLuaContextPolicy PROP   =
-        new(allowOnClient: true, allowOnServer: false, CVRLuaEnvironmentFlags.ON_CLIENT);
-    public static readonly CVRLuaContextPolicy WORLD  =
-        new(allowOnClient: true, allowOnServer: false, CVRLuaEnvironmentFlags.ON_CLIENT);
-
-    public readonly bool allowOnClient, allowOnServer;
-    public readonly CVRLuaEnvironmentFlags defaultEnvFlags;
-}
-```
-
-Kaikki kolme käytäntöä ovat nykyisin samanlaiset ja sallivat skriptien suorittamisen vain peliasiakkaassa. `CVRLuaContextTypeExtensions` valitsee käytännön luettelotyypin arvon perusteella.
-
-```csharp
-public static CVRLuaContextPolicy toPolicy(this CVRLuaObjectContext ctxType) => ctxType switch {
-    CVRLuaObjectContext.AVATAR => CVRLuaContextPolicy.AVATAR,
-    CVRLuaObjectContext.PROP   => CVRLuaContextPolicy.PROP,
-    CVRLuaObjectContext.WORLD  => CVRLuaContextPolicy.WORLD,
-    _ => throw new ArgumentException("Invalid CVRLuaObjectContext in toPolicy()."),
-};
-```
-
-Valinta aiheuttaisi poikkeuksen arvolla `EVENT_WHITELIST`, koska käyttöoikeuskäytäntö on määritetty vain kolmelle varsinaiselle sisältötyypille.
-
-## Esimerkkejä käyttöoikeustarkistuksista [#worked-examples]
-
-Esimerkit ovat pelin `Camera`-kääreestä (`_LUAINSTANCE_ScriptedCamera`).
-
-### Ominaisuuden lukeminen (`Camera.allowHDR`, get) [#read-a-property-cameraallowhdr-get]
-
-```csharp
-public bool allowHDR {
-    get {
-        CheckIfCanAccessProperty("allowHDR",
-            isStatic: false, isSet: false,
-            CVRLuaEnvironmentContext.ANY,
-            CVRLuaObjectContext.ALL_BUT_EVENTS,
-            CVRLuaOwnerContext.ANY);
-        return _wrapped.allowHDR;
-    }
-}
-```
-
-Ominaisuuden voi lukea virtuaalikoneesta, sisältötyypistä ja omistajasta riippumatta, paitsi sallittujen tapahtumien luettelon kautta välitetyn takaisinkutsun aikana. Käyttöalueen oletusarvo on `ANY`, joten skripti voi lukea `allowHDR`-ominaisuuden myös skenen hierarkiasta löytämästään ulkoisen sisällön kamerasta.
-
-### Ominaisuuden asettaminen (`Camera.allowHDR`, set) [#write-a-property-cameraallowhdr-set]
-
-```csharp
-set {
-    CheckIfCanAccessProperty("allowHDR",
-        isStatic: false, isSet: true,
-        CVRLuaEnvironmentContext.ANY,
-        CVRLuaObjectContext.ALL_BUT_EVENTS,
-        CVRLuaOwnerContext.ANY,
-        CVRLuaScopeContext.SELF);   // tightened
-    _wrapped.allowHDR = value;
-}
-```
-
-Kolme ensimmäistä tarkistusta ovat samat kuin luettaessa, mutta käyttöalueen on oltava `SELF`. Skripti voi siis lukea HDR-asetuksen minkä tahansa kameran tiedoista, mutta muuttaa sitä vain kamerassa, joka on skriptin oman sisällön juuriobjektin alla.
-
-Lukeminen onnistuu käyttöalueesta riippumatta, mutta kirjoittaminen edellyttää käyttöaluetta `SELF`. Sama käytäntö toistuu koko `UnityEngine`-moduulissa.
-
-### RenderTexture-kahvan lukeminen (`Camera.activeTexture`) [#read-a-rendertexture-handle-cameraactivetexture]
-
-```csharp
-public _LUAINSTANCE_ScriptedRenderTexture activeTexture {
-    get {
-        CheckIfCanAccessProperty("activeTexture",
-            isStatic: false, isSet: false,
-            CVRLuaEnvironmentContext.ANY,
-            CVRLuaObjectContext.ALL_BUT_EVENTS,
-            CVRLuaOwnerContext.ANY,
-            CVRLuaScopeContext.SELF);
-    return new _LUAINSTANCE_ScriptedRenderTexture(base.Context, _wrapped.activeTexture);
-    }
-}
-```
-
-Käyttöalue rajaa myös joidenkin ominaisuuksien lukemista. `activeTexture` palauttaa kahvan käytössä olevaan renderöintitekstuuriin, joten kääre sallii lukemisen vain käyttöalueella `SELF`. Uusi `_LUAINSTANCE_ScriptedRenderTexture` perii käyttöalueensa `Context`-kontekstista.
-
-## Skriptin rajoitukset eri konteksteissa [#how-a-script-is-narrowed-in-each-context]
-
-| Skriptin sijainti | `objContext` | Tyypillinen `ownerContext` | Huomioita |
-| --- | --- | --- | --- |
-| Paikallisen pelaajan käytössä oleva avatar | `AVATAR` | `LOCAL` | `IsWornByMe == true`. `PlayerAPI.LocalPlayer` viittaa paikalliseen pelaajaan. Viseemejä ja avatarin lisäasetuksia käsittelevät kääreet sallivat kirjoittamisen vain käyttöalueella `SELF`. |
-| Toisen pelaajan avatar | `AVATAR` | `OTHER` | `IsWornByMe == false`. Omistajuustarkistus estää paikallisen pelaajan tilaa muuttavat rajapintakutsut, kuten `SetFlight`. |
-| Paikallisen pelaajan maailmaan tuoma prop | `PROP` | `LOCAL` | `IsSpawnedByMe == true`. Skripti voi muuttaa propin omia Transform-komponentteja ja materiaaleja (käyttöalue `SELF`), mutta se ei voi siirtää toisen pelaajan propia. |
-| Toisen pelaajan maailmaan tuoma prop | `PROP` | `OTHER` | Skripti voi lukea arvoja, mutta omistajuustarkistus estää muutokset propin skriptin tilaan. |
-| Maailman juuriobjekti | `WORLD` | `LOCAL` | Paikalliselle pelaajalle aina `LOCAL`. Näistä viidestä tapauksesta maailmaskriptillä on käytössään laajin valikoima rajapintatoimintoja. |
-
-Isäntä asettaa nämä arvot `CVRLuaContext`-kontekstiin virtuaalikonetta luodessaan, ja ne säilyvät samoina koko virtuaalikoneen käyttöiän. Avatarin vaihto käynnistää virtuaalikoneen kokonaan uudelleen.
-
-## Estetyn kutsun virheilmoitus [#failure-mode]
-
-`ScriptRuntimeException` on MoonSharpin tavallinen poikkeus, jonka C#-kääre heittää ja joka välittyy Luaan ajonaikaisena virheenä. CVR-skriptit eivät voi käsitellä poikkeusta, koska niillä ei ole käytössään virheenkäsittelyfunktioita (`pcall`, `xpcall`, `error`). Tarkista siksi konteksti ennen kutsua muuttujalla `IsWornByMe`, `IsSpawnedByMe` tai `RunningIn*`. Lokiin kirjataan virheen lisäksi skriptin kutsupinon tuloste.
-
-Seuraavissa esimerkeissä virheilmoitus kertoo, mikä tarkistus esti kutsun.
+Estetty kutsu aiheuttaa Lua-virheen, jonka ilmoituksesta käy ilmi, mikä käyttöoikeustarkistus epäonnistui.
 
 ```text
-Access to property allowHDR (set) denied in a AVATAR object context.
-Access to method SetPosition denied in a OTHER owner context.
-Access to property activeTexture (get) denied in a EXTERNAL_CONTENT scope context.
-Access to constructor (static) UnityEngine.Texture2D denied in a SERVER environment context.
+Access to method Respawn denied in a OTHER owner context.
+Access to property CurrentAvatar (get) denied in a WORLD object context.
+Access to property position (set) denied in a EXTERNAL_CONTENT scope context.
+Access to constructor (static) .ctor() denied in a PROP object context.
 ```
 
-Kääre suorittaa kutsun `Debug.Log(Context)` juuri ennen poikkeuksen heittämistä, joten myös kaikki kontekstin arvot päätyvät pelaajan lokiin.
+Virhe keskeyttää kutsun tehneen tapahtumafunktion ja pysäyttää skriptin. Peli kirjaa lokiin merkinnän `Script Runtime Exception (Deferred): ...`, jota seuraavat virheilmoitus ja rivinumero, ja poistaa komponentin käytöstä. Skripti pysyy pysäytettynä, kunnes sisältö ladataan uudelleen. Skripti ei voi käsitellä virheitä, koska `pcall` ja `xpcall` eivät ole käytettävissä. Tarkista siis käyttöoikeudet ennen kutsua. Juuri ennen virhettä peli kirjoittaa lokiin myös merkkijonolla `<CVRLuaContext` alkavan rivin, josta käyvät ilmi skriptin sisältötyyppi ja omistajuus.
 
-## Tavallisimmat käyttöoikeusrajaukset [#rules-of-thumb]
+| Virheilmoituksen teksti | Merkitys | Korjaus |
+| --- | --- | --- |
+| `AVATAR`, `PROP` tai `WORLD object context` | Jäsen ei toimi tässä sisältötyypissä. | Katso yllä oleva taulukko tai siirrä koodi oikean tyyppiseen sisältöön. Jos samaa skriptiä käytetään eri sisältötyypeissä, tarkista ensin `RunningInAvatar`, `RunningInProp` tai `RunningInWorld`. |
+| `OTHER owner context` | Paikallinen pelaaja ei ole avatarin käyttäjä tai propin maailmaan tuonut pelaaja. | Poistu funktiosta ennen kutsua, jos `IsWornByMe` tai `IsSpawnedByMe` ei ole tosi, tai pidä suoritusvalinta käytössä. |
+| `EXTERNAL_CONTENT scope context` | Objekti kuuluu toiseen avatariin, propiin tai maailmaan. | Lue objektin arvoja ja kohdista muutokset skriptin oman sisällön objekteihin. |
+| `INTERNAL scope context` | Objekti kuuluu itse peliin, esimerkiksi pelaajan rigiin tai valikoihin. | Käytä objektien käsittelyn sijaan pelin rajapintoja (`PlayerAPI`, `AvatarAPI`). |
+| `NONE scope context` | Objekti on prefab-resurssi skenen ulkopuolella. | Prefab-resurssia ei voi lukea eikä muuttaa Luasta, sillä sen jokainen jäsen aiheuttaa tämän virheen. Maailmaskripti voi sitoa prefabin ja välittää sen metodille `GameObject.Instantiate` ja käsitellä sitten luotua kopiota. |
 
-Alla kuvatut käytännöt kattavat noin 95 prosenttia sidonnoista, mutta yksittäiset kääreet voivat rajata käyttöä tiukemmin.
+## Yhteiskäyttöisen koodin käyttöoikeustarkistukset [#guarding-shared-code]
 
-| Kutsun tyyppi | Tyypillinen ajoympäristö × sisältötyyppi × omistajuus × käyttöalue |
-| --- | --- |
-| Unity-ominaisuuden lukeminen (esimerkiksi `transform.position`) | `(ANY, ALL_BUT_EVENTS, ANY, ANY)`. Arvoja voi lukea mistä tahansa skenen objektista. |
-| Unity-ominaisuuden asettaminen (esimerkiksi `transform.position =`) | `(ANY, ALL_BUT_EVENTS, ANY, SELF)`. Skripti voi muuttaa vain omaan sisältöönsä kuuluvia objekteja. |
-| Tilaa muuttava instanssimetodi (`AudioSource:Play`, `Rigidbody:AddForce`) | `(ANY, ALL_BUT_EVENTS, ANY, SELF)`. |
-| Staattiset apumetodit (`UnityEngine.Mathf.Sin`, `UnityEngine.Physics.Raycast`) | `(ANY, ALL_BUT_EVENTS, ANY, ANY)`. Kutsulla ei ole `this`-objektia, jonka käyttöalue pitäisi tarkistaa. |
-| Vain maailmoissa käytettävät konstruktorit (esimerkiksi `UnityEngine.NewMesh()`) | `(ANY, WORLD, ANY, SELF)`. Konstruktoria voi kutsua vain maailmaskriptistä. |
-| Yhden instanssin rajapinnat (`PlayerAPI`, `InstancesAPI`, `AvatarAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`) | Arvo `NOT_AVAILABLE` ohittaa käyttöaluetarkistuksen kokonaan. Useimmat jäsenet ovat käytettävissä vain ympäristössä `CLIENT`. |
+Jos skripti voi toimia myös katsojien peliasiakkaissa tai sitä käytetään useissa sisältötyypeissä, tarkista käyttöoikeus ennen vain omistajalle tai tietylle sisältötyypille sallittujen jäsenten kutsumista.
 
-Kuten WASM-hiekkalaatikossa, lukuoikeudet ovat laajat ja kirjoitusoikeudet rajatut. Skripti voi lukea mitä tahansa skenestä, esimerkiksi tehdä sädetestin maailmaan avatarista, kysyä toisen pelaajan sijaintia tai käydä läpi propit. Ulkoiseen sisältöön skripti ei voi kirjoittaa.
+```lua
+UnityEngine = require("UnityEngine")
+CVR = require("CVR")
 
-Jos kääreen kutsu aiheuttaa `ScriptRuntimeException`-poikkeuksen, etsi virheilmoituksessa mainittu tarkistus alla olevasta taulukosta.
+local function IsOwner()
+    if RunningInAvatar then return IsWornByMe end
+    if RunningInProp then return IsSpawnedByMe end
+    return true -- world scripts always count as owner
+end
 
-| Tarkistus virheilmoituksessa | Merkitys ja korjaus |
-| --- | --- |
-| `environment context` | Kutsua ei sallita nykyisessä ajoympäristössä (`CLIENT` tai `SERVER`). Tällä on merkitystä vain, jos palvelimen ajoympäristö joskus julkaistaan. |
-| `object context` | Rajapinta on rajattu tiettyyn sisältötyyppiin eli maailmaan, avatariin tai propiin. Siirrä toiminto skriptiin, joka kuuluu oikeaan sisältötyyppiin. |
-| `owner context` | Paikallinen pelaaja ei omista sisältöä. Salli kutsu vain, jos omistajuustarkistus onnistuu, esimerkiksi ehdolla `if IsWornByMe then ...` tai `if IsSpawnedByMe then ...`. |
-| `scope context` | Kutsu kohdistui objektiin, joka on skriptin oman sisällön juuriobjektin ulkopuolella. Käytä viitettä sisällön juuriobjektin alla olevaan objektiin. Hae viite esimerkiksi `BoundObjects`-taulusta tai lapsiobjektin Transform-komponentin kautta tai määritä se CCK-editorissa. Vaihtoehtoisesti käytä rajapintaa, joka sallii vain lukemisen. |
+function OnTriggerEnter(other)
+    if not IsOwner() then return end
+    -- Only react to the local player's own collider.
+    if other.gameObject.layer ~= CVR.CVRLayers.PlayerLocal then return end
+    PlayerAPI.LocalPlayer.Respawn()
+end
+```
 
-## Lähde [#source]
+Moduulin `UnityEngine` lataaminen mahdollistaa törmäyttimen välittämisen pelistä funktiolle `OnTriggerEnter` ([Tapahtumat](./events#how-the-game-finds-your-functions)). Tason tarkistus estää muiden pelaajien törmäyttimiä ja propeja palauttamasta paikallista pelaajaa aloituspisteeseen.
 
-Pelin käyttöoikeusmallin määrittävät `CVRLuaContext`, `CVRLuaContextPolicy` ja `CVRLuaContextTypeExtensions` sekä luettelotyypit `CVRLuaEnvironmentContext`, `CVRLuaEnvironmentFlags`, `CVRLuaObjectContext`, `CVRLuaOwnerContext` ja `CVRLuaScopeContext`. Tarkistukset tekee `BaseScriptedWrapper` metodeillaan `CheckIfCanAccessConstructor`, `CheckIfCanAccessMethod` ja `CheckIfCanAccessProperty`.
+Huomaa, että nämä tarkistukset tehdään jokaisen pelaajan omalla tietokoneella. Ne määrittävät skriptin toiminnan kyseisessä peliasiakkaassa. Ne eivät määritä, mitä kukin pelaaja saa tehdä instanssissa. Sivu [Tietoturva](../security) käsittelee tämän merkitystä pelin kannalta tärkeissä toiminnoissa.
 
 ## Aiheesta lisää [#related]
 
-[Sidontaluettelo](./bindings) luettelee moduuleittain kaikki tyypit, joilla on Lua-sidonta, ja [Tietoturva](../security) sisältää yleisiä ohjeita sisällöntuottajille. WASM-ajoympäristö käyttää mallin kolmen tekijän versiota, jossa ajoympäristöä ei tarkisteta erikseen. Se kuvataan WASM-osion sivulla [Käyttöoikeudet](/wasm/permissions).
+[Globaalit muuttujat ja funktiot](./globals) luettelee kontekstiliput, [Tapahtumat](./events) pelin kutsumat funktiot ja [Sidontaluettelo](./bindings) Luassa käytettävissä olevat tyypit. WASM-skripteissä käytetään samankaltaista mallia, joka kuvataan WASM-osion sivulla [Käyttöoikeudet](/wasm/permissions).

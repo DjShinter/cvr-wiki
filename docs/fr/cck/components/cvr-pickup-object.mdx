@@ -2,79 +2,91 @@
 title: "CVR Pickup Object"
 description: "Rend un GameObject saisissable et permet de régler la prise en main, le vol entre joueurs, la distance de saisie, l’accrochage et le lancer."
 source: "ABI.CCK.Components.CVRPickupObject (Assembly-CSharp.dll)"
-sourceHash: "754e36a74568"
+sourceHash: "29f297b5c1e2"
 ---
 
-Ajoutez le composant CVR Pickup Object à tout objet que les joueurs doivent pouvoir saisir à la main ou avec le curseur en mode bureau. Ses réglages déterminent à quelle distance un joueur peut saisir l’objet et s’il peut le prendre à un autre joueur. Ils définissent aussi comment l’objet se place dans la main, où il peut s’accrocher, comment il se déplace tant qu’il est tenu et avec quelle force il est lancé.
+Ajoutez le composant CVR Pickup Object à tout objet que les joueurs doivent pouvoir saisir à la main ou avec le curseur en mode bureau. Ses champs définissent qui peut prendre l’objet à un autre joueur, à quelle distance la saisie est possible, comment l’objet se place dans la main, où il s’accroche, comment il se déplace lorsqu’il est tenu et avec quelle force il est lancé.
 
 <Badge text="Autorisé pour les props et les mondes" variant="success" />
 
-La saisie exige un collider sur le même GameObject. En jeu, le composant hérite de `Pickupable` et vérifie dans `Awake` la présence d’un `Rigidbody` et d’un composant [CVR Shared Physics Controller](cvr-shared-physics-controller). Il ajoute ceux qui manquent et configure le nouveau corps rigide en mode cinématique, sans gravité.
+L’objet doit avoir un collider sur le même GameObject pour pouvoir être saisi. Au chargement du contenu, le jeu ajoute au besoin un `Rigidbody` cinématique sans gravité, ainsi qu’un composant [CVR Shared Physics Controller](cvr-shared-physics-controller) s’il manque également.
+
+Un objet saisissable ne se synchronise pas tout seul. Dans un monde, ajoutez un composant [CVR Object Sync](cvr-object-sync) sur le même GameObject pour que les autres joueurs voient l’objet se déplacer et sachent qui le tient. Dans un prop, placez le composant de saisie sur le GameObject qui porte le [CVR Spawnable](cvr-spawnable) ou sur l’un de ses Transforms de synchronisation secondaire. Ailleurs, l’objet se déplace uniquement pour le joueur qui le tient. Faites un essai avec deux clients. Saisissez et lancez l’objet sur l’un, puis observez le résultat sur l’autre.
 
 ## Champs [#fields]
 
-Les champs sont répartis dans les sections Rules, Grip and Snap et Physics de la fenêtre Inspector.
+La fenêtre Inspector répartit les champs dans les sections Rules, Grip and Snap et Physics.
 
 ### Rules [#rules]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
-| `autoHold` | `bool` | `false` | Garde l’objet en main lorsque vous relâchez la commande de saisie, jusqu’à ce que vous le lâchiez explicitement. |
-| `disallowTheft` | `bool` | `false` | Empêche les autres joueurs de saisir l’objet tant que quelqu’un le tient. |
+| `autoHold` | `bool` | `false` | Maintient l’objet en main après le relâchement de la commande de saisie, jusqu’à ce que le joueur le lâche explicitement. |
+| `disallowTheft` | `bool` | `false` | Empêche un autre joueur de saisir l’objet tant que quelqu’un le tient. |
 | `disableObjectPushPull` | `bool` | `false` | Empêche de pousser ou de tirer l’objet tenu. S’applique uniquement au mode de prise `Free`. |
-| `maximumGrabDistance` | `float` | `5` | Distance maximale de saisie en mètres, bornée de `0` à `100`. Avec `0`, l’objet ne peut être saisi qu’à proximité immédiate. En mode bureau, le jeu ajoute `1.5 * playSpaceScale`. |
+| `maximumGrabDistance` | `float` | `5` | Distance maximale de saisie en mètres, de `0` à `100`. En VR, `0` limite la saisie à la proximité immédiate. En mode bureau, le jeu ajoute 1,5 m en proportion de la hauteur du point de vue de l’avatar (1,5 m pour une hauteur de 1,6 m, 0,75 m pour 0,8 m). Un objet réglé sur `0` reste donc saisissable à une certaine distance dans ce mode. Le total est limité à `100`. |
 
 ### Grip and Snap [#grip-and-snap]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
-| `gripType` | `GripType` | `Free` | En mode `Free` (`1`), l’objet reste là où vous l’avez saisi. Vous pouvez le faire pivoter, le pousser ou le tirer. En mode `Origin` (`2`), l’objet se cale de façon à aligner `gripOrigin` sur la main. |
-| `gripOrigin` | `Transform` | | Position et orientation de la main pour la prise `Origin`. Le champ s’affiche uniquement dans ce mode. En mode bureau, le jeu utilise un enfant nommé `[Desktop]` sous ce Transform, ce qui vous permet de définir une pose propre à ce mode. |
-| `snappingReferences` | `List<SnappingReference>` | vide | Points de l’objet saisissable qui peuvent s’accrocher à un [CVR Snapping Point](cvr-snapping-point). Chacun a un `referencePoint` (`Transform`) et un `allowedType` (`string`, comparé au type du point d’accrochage). |
-| `ikReference` | `Transform` | | Cible d’IK facultative qui définit la pose de la main lorsque vous tenez l’objet. |
+| `gripType` | `GripType` | `Free` | En mode `Free` (`1`), l’objet reste à l’endroit où il a été saisi. Le joueur peut le faire pivoter, le pousser ou le tirer. En mode `Origin` (`2`), l’objet se cale de façon à aligner `gripOrigin` sur la main. |
+| `gripOrigin` | `Transform` | | Position et orientation de la main pour la prise `Origin` (champ visible uniquement pour ce mode de prise). En mode bureau, le jeu utilise à la place un enfant nommé `[Desktop]` sous ce Transform, ce qui permet de définir une pose distincte. Le jeu passe de l’un à l’autre lorsque le joueur bascule entre le mode bureau et la VR, quel que soit le mode dans lequel l’objet a été chargé. |
+| `snappingReferences` | `List<SnappingReference>` | vide | Points de l’objet saisissable qui peuvent s’accrocher à un [CVR Snapping Point](cvr-snapping-point). Chacun comporte un `referencePoint` (`Transform`) et un `allowedType` (`string`, comparé au type du point d’accrochage). |
+| `ikReference` | `Transform` | | Cible d’IK facultative pour définir la pose de la main qui tient l’objet. |
 
 ### Physics [#physics]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
-| `moveMode` | `MoveMode` | `Rigidbody` | `Rigidbody (Physics)` règle la vitesse d’un corps non cinématique ou la position et la rotation d’un corps cinématique vers la fin de `FixedUpdate`. Ce mode tient partiellement compte des collisions. `Transform (Update)` modifie le Transform vers la fin de `Update` et ignore les collisions. |
+| `moveMode` | `MoveMode` | `Rigidbody` | En mode `Rigidbody (Physics)`, à chaque pas de simulation physique, le jeu règle la vitesse d’un corps non cinématique ou déplace un corps cinématique. Ce mode tient partiellement compte des collisions. En mode `Transform (Update)`, le jeu déplace le Transform à chaque image et ignore les collisions. |
 | `collisionWithPlayer` | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | `DisableWhileHeldAndColliding` (`0`), `DisableWhileHeld` (`1`) ou `DontDisable` (`2`). Règle les collisions entre l’objet tenu et le joueur. |
-| `throwForceMultiplier` | `float` | `1.5` | Multiplicateur de la force du lancer au moment où vous lâchez l’objet. |
+| `throwForceMultiplier` | `float` | `1.5` | Multiplicateur de la force du lancer au moment du lâcher. |
 | `throwForceMinVelocity` | `float` | `1` | Vitesse minimale à partir de laquelle le multiplicateur s’applique. |
-| `updateWithPhysics` | `bool` | `true` | Ancien champ remplacé par `moveMode`. Utilisé uniquement lors de la migration d’anciens objets saisissables. |
-| `version` | `int` | `1` sur les nouveaux composants | Version des données (`LATEST_VERSION = 1`). |
+| `updateWithPhysics` | `bool` | `true` | Ancien champ remplacé par `moveMode`. Lu uniquement lors de la migration d’anciens objets saisissables. |
+| `version` | `int` | `1` sur les nouveaux composants | Version des données. La version actuelle est `1`. |
 
 ### Migration des anciens objets saisissables [#migration-of-old-pickups]
 
-Le CCK, dans `OnValidate`, et le jeu, dans `Start`, migrent les données des objets saisissables dont la `version` vaut `0` vers la version `1`. Lorsque `updateWithPhysics` était désactivé ou que `gripType` vaut `Origin`, la migration règle `moveMode` sur `Transform`. Pour `maximumGrabDistance`, l’ancienne valeur `0`, qui indiquait une portée illimitée, est remplacée par `100`.
+Le CCK lors de la modification et le jeu lors du chargement migrent les objets saisissables dont la `version` vaut `0` vers la version `1`. Si `updateWithPhysics` était désactivé ou si `gripType` vaut `Origin`, `moveMode` passe à `Transform`. Pour `maximumGrabDistance`, la valeur `0`, qui signifiait auparavant une portée illimitée, devient `100`.
 
-### Champs propres au jeu [#game-only-fields]
+### Saisie télépathique [#telepathic-grab]
 
-La saisie télépathique reste autorisée sur tous les objets saisissables envoyés, car le CCK ne sérialise pas le champ `disableTelepathicGrab` de la classe du jeu. Le type `SnappingReference` contient également des champs propres au jeu que le CCK n’écrit jamais, à savoir `target`, `distance` (dont la valeur par défaut est `9999`) et `point`, conservé en cache.
+Le CCK ne propose aucun réglage de la saisie télépathique (attirer un objet saisissable vers la main à distance). Elle est donc active sur tous les objets saisissables envoyés. Dans la version avec scripts, un script Lua peut la désactiver sur un objet de son propre contenu en passant `disableTelepathicGrab` à `true`, puis la réactiver avec `false`.
 
 ## Fonctionnement [#behaviour]
 
-`CanPickup` vaut vrai si l’objet est saisissable, si son GameObject est actif et si le composant et le collider sont tous deux activés. Lorsque `disallowTheft` est activé, cette propriété vaut faux si un autre joueur tient déjà l’objet.
+Un joueur peut saisir l’objet si la saisie est autorisée, si le GameObject est actif, si le composant et le collider sont activés et, lorsque `disallowTheft` est activé, si aucun autre joueur ne le tient.
 
-Dans `Start`, le jeu mémorise la position et l’orientation de l’objet pour pouvoir les rétablir en cas de chute sous le seuil de réapparition. Ce seuil correspond à la hauteur de réapparition du monde ou, à défaut, à `-100`.
+Au chargement de l’objet, le jeu mémorise sa position et son orientation comme pose de réapparition, et utilise la hauteur de réapparition du monde (ou `-100`). Si l’objet tombe en dessous de cette hauteur, il revient à sa pose initiale.
 
-Dans la vue des gizmos en jeu, l’origine de la prise est matérialisée par la même main filaire que dans l’éditeur.
+Lorsque les gizmos en jeu sont activés dans les paramètres Experimental, y compris celui des objets saisissables, les colliders présents sur le GameObject de l’objet apparaissent sous forme de volumes blancs transparents. Le gizmo en forme de main qui indique l’origine de la prise apparaît uniquement dans l’éditeur Unity.
 
-## API en jeu [#runtime-api]
+## Réactions à la saisie [#reacting-to-grabs]
+
+Pour déclencher une action lorsqu’un joueur saisit, lâche ou utilise l’objet (appuie sur la commande d’interaction, la gâchette en VR, tout en le tenant), ajoutez un composant [CVR Interactable](cvr-interactable) sur le même GameObject et configurez ses actions On Pickup Grab, On Pickup Drop, On Pickup Use Down ou On Pickup Use Up. L’objet ne transmet ces événements qu’au CVR Interactable de son propre GameObject, jamais à celui d’un parent ou d’un enfant. Une action Method Call peut aussi appeler une méthode d’un script WASM (voir [Appel de scripts depuis les événements Unity](/wasm/unity-events-rewiring)).
+
+## Événements Unity et Lua [#unity-events-and-lua]
+
+Les événements Unity peuvent appeler `SetAutoHold`, `ForceRelease` et `ForcePickup` et modifier `IsPickupable` et `enabled`. La page [Composants autorisés](/cck/allowed-components) répertorie aussi `Drop`, `ResetLocation` et `ResetFlungStatus`, car le jeu les accepte. Ces méthodes sont absentes du composant du CCK et ne figurent donc pas dans l’inspecteur des événements. Les scripts Lua de la version avec scripts peuvent utiliser tous les membres ci-dessous.
 
 | Membre | Description |
 | --- | --- |
-| `IsPickupable` | Modifiable. Si la valeur est fausse, vous ne pouvez pas saisir l’objet. Si vous le tenez déjà, vous le gardez en main. |
+| `IsPickupable` | Modifiable. Si la valeur est fausse, l’objet ne peut pas être saisi (sans obliger le joueur qui le tient à le lâcher). |
 | `SetAutoHold(bool)` | Modifie `autoHold`. |
-| `ForceRelease()` | Lâche l’objet si vous le tenez. |
-| `ForcePickup()` | Place l’objet dans votre main. |
+| `ForceRelease()` | Fait lâcher l’objet au joueur local s’il le tient. |
+| `ForcePickup()` | Place l’objet dans la main du joueur local. |
 | `SetRespawnLocation(Vector3, Quaternion)` | Remplace la position et l’orientation de réapparition. |
 | `SetRespawnHeight(float)` | Remplace la hauteur sous laquelle l’objet réapparaît. |
-| `ResetLocation()` | Replace l’objet dans sa position et son orientation de réapparition, vous le fait lâcher si vous le tenez et remet sa vitesse à zéro si le corps est non cinématique. |
+| `ResetLocation()` | Replace l’objet à sa pose de réapparition, le fait lâcher au joueur local s’il le tient et remet la vitesse à zéro si le corps est non cinématique. |
 | `GetTimeSinceGrabStart()` | Nombre de secondes écoulées depuis le début de la saisie en cours (`GrabStartTime`). |
-| `IsTelepathicGrabbed` | Vaut vrai pendant que l’objet est projeté vers votre main. |
-| `Initialized` | Vaut vrai une fois `Start` exécuté. |
+| `IsTelepathicGrabbed` | Vaut vrai pendant que l’objet est projeté vers la main du joueur local. La désactivation de l’objet saisissable remet cette valeur à faux. |
+| `IsPickedUp`, `IsGrabbedByMe` | Valent vrai tant que le joueur local tient l’objet. |
+| `IsHeldByOther` | Vaut vrai tant qu’un autre joueur tient l’objet ou l’attire vers sa main (nécessite la synchronisation de l’objet saisissable). |
+| `Initialized` | Vaut vrai une fois la préparation de l’objet terminée après son chargement. |
+
+Lua peut aussi lire tous les champs de la rubrique [Champs](#fields) sur n’importe quel objet saisissable et les modifier, sauf `maximumGrabDistance`, sur un objet de son propre contenu. La page [Liaisons CCK et RCC](/lua/api/bindings-cck) répertorie les autres membres.
 
 ## Composants associés [#related]
 
-Les types `ABI.CCK.Components.CVRPickupObject`, `CollisionWithPlayer` et `ABI.CCK.Components.SnappingReference` se trouvent dans `Assembly-CSharp.dll`. Consultez également les pages [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) et [CVR Object Sync](cvr-object-sync).
+Consultez également les pages [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) et [CVR Object Sync](cvr-object-sync).

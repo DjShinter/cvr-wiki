@@ -1,230 +1,292 @@
 ---
 title: イベント
-description: WasmBehaviour が受け取る Unity、物理演算、レンダリング、CVR のゲームイベントを、発火しないイベントや実行順序とあわせて説明します。
+description: ChilloutVR の WASM スクリプトが受け取る全イベントのシグネチャ、発火するタイミング、対象のクライアントとコンテンツの種類、発火しない Unity イベント、実行順序を説明します。
 tags: [wasm, events]
-source: "WasmScripting.Enums (Assembly-CSharp.dll)"
-sourceHash: "144d11c680da"
+source: "WasmScripting.Enums.ScriptEvent (Assembly-CSharp.dll)"
+sourceHash: "e9b3b6bbe564"
 ---
 
-WasmBehaviour でイベントを受け取るには、列挙型 `UnityEvents` または `GameEvents` の値と同じ名前のインスタンスメソッドを定義します。ビルド時にリフレクションで対応するメソッドが検出され、ゲームはメソッドが見つかったイベントだけをスクリプトに配信します。ただし、スタブとして用意されている 6 つの Unity イベントは発火しません。CVR 独自のフェーズ後イベント（`PostUpdate`、`PostLateUpdate`、`PostFixedUpdate`）は、対応するフェーズで Unity と CVR の全スクリプトの処理が終わってから発火します。
+Unity が `Update` を `MonoBehaviour` 上で呼び出すのと同じように、イベントの名前とシグネチャに合ったメソッドを定義すると、スクリプトでそのイベントを受け取れます。ゲームが配信するすべてのイベントと、その発火条件や対象、コンパイルできても ChilloutVR では実行されない Unity イベントを紹介します。
 
-## イベントの検出方法 [#how-detection-works]
+## スクリプトでのイベントの受け取り方
 
-CCK のビルドでは、`WasmBuildProcessor.ScanForUnityEvents` と `ScanForGameEvents` がそれぞれ列挙型 `UnityEvents` と `GameEvents` の値を順に確認し、同名のメソッドを探します。
+以下の表にある名前とパラメーターに正確に合わせてインスタンスメソッドを定義します。`private` でも構いません。`override` を付けるとコンパイルに失敗します。名前が合っていればパラメーターの型が異なっていてもコンパイルできますが、実行時の呼び出しに失敗してログにエラーが出るため、シグネチャは正確に記述します。
+
+複数のスクリプトで共有する基底クラスにもイベントメソッドを定義できます。その場合は `protected` にします。基底クラスの `private` メソッドは呼び出せず、ビルドが `CS0122` で失敗します。
+
+イベントはネットワークで同期されません。各クライアントが、そのクライアント上のコンテンツのコピーに対して発火させます。どのクライアントで発火するかは以下の表に示します。特に記載がない限り、すべてのイベントはワールド、プロップ、アバタースクリプトで発火します。ただしアバタースクリプトでは、イベント内からほとんどの API を呼び出せません（[アバタースクリプト](permissions.md#avatar-scripts)を参照）。コンテンツ内のどのスクリプトにも定義されていないイベントはゲームが省略しますが、例外があります。コンテンツ内に有効なスクリプトが 1 つでもある間は、該当のメソッドが定義されているかどうかにかかわらず、ゲームは `Update`、`LateUpdate`、`FixedUpdate` と 3 つの `Post` イベントについて WASM モジュールを呼び出します。
+
+## ライフサイクルイベント
+
+| イベント | シグネチャ | 発火するタイミング |
+| --- | --- | --- |
+| `Awake` | `void Awake()` | オブジェクトが初めてアクティブになったときに 1 回発火します。コンテンツ内のすべてのスクリプトにはすでに Inspector の値が反映されています。 |
+| `OnEnable` | `void OnEnable()` | アクティブなオブジェクト上でコンポーネントが有効になるたびに発火します。 |
+| `Start` | `void Start()` | 有効なスクリプトの最初の `Update` の前に 1 回発火します。 |
+| `OnDisable` | `void OnDisable()` | コンポーネントやそのオブジェクトが無効になるたびに発火します。`OnDestroy` の前にも発火します。 |
+| `OnDestroy` | `void OnDestroy()` | オブジェクトが破棄されるか、コンテンツが削除されたときに発火します。 |
+| `OnAfterDeserialize` | `void OnAfterDeserialize()` | ゲーム内で読み込み時に 1 回、Inspector の値が反映された直後、`Awake` の前に発火します。 |
+| `OnBeforeSerialize` | `void OnBeforeSerialize()` | Unity エディターでビルドする際、Inspector の値を保存する直前に発火します。ゲーム内では発火しません。 |
+
+[スクリプトのライフサイクル](runtime-lifecycle.md)では、全体の実行順序とコンテンツの削除時の動作を説明しています。[シリアライズ](serialization.md#running-code-around-serialization)には 2 つのシリアライズ関連イベントのサンプルがあります。
+
+## フレームイベント
+
+| イベント | シグネチャ | 発火するタイミング |
+| --- | --- | --- |
+| `Update` | `void Update()` | 1 フレームにつき 1 回発火します。 |
+| `LateUpdate` | `void LateUpdate()` | 1 フレームにつき 1 回、アニメーションの処理後に発火します。 |
+| `FixedUpdate` | `void FixedUpdate()` | 物理ステップごとに発火します。1 フレームにつき 0 回以上です。ステップの時間幅はプレイヤーのフレームレート設定やヘッドセットのリフレッシュレートによって変わるため、`Time.fixedDeltaTime` を参照します。 |
+| `PostUpdate` | `void PostUpdate()` | ゲームとほかのすべてのスクリプトの `Update` が完了したあとに発火します。 |
+| `PostLateUpdate` | `void PostLateUpdate()` | `LateUpdate` のあと、ゲームがそのフレームの全プレイヤーのポーズを確定した時点で発火します。最終的なボーンや視点の位置を取得するのに適しています。 |
+| `PostFixedUpdate` | `void PostFixedUpdate()` | 各物理ステップのあと、すべての `FixedUpdate` が完了すると発火します。 |
+| `OnInputReady` | `void OnInputReady()` | 1 フレームにつき 1 回、ゲームが入力を取得した時点で発火します。ここで `CVRInput` を読み取ります。このイベント内で設定した入力の上書きが適用されるのはワールドスクリプトからの場合に限ります（[CVR の入力](api/cvr-input.md)を参照）。 |
+
+フレームイベントは、すべてのクライアントで、アクティブなオブジェクト上の有効なスクリプトすべてに配信されます。
+
+## 物理演算のイベント
+
+Unity は、コライダーが付いたゲームオブジェクトか、そのコライダーが属する `Rigidbody` が付いたゲームオブジェクト上のスクリプトに、以下のイベントを配信します。Unity と同様に、無効なスクリプトにも配信されます。
+
+| イベント | シグネチャ | 現在のゲームビルドでの発火 |
+| --- | --- | --- |
+| `OnTriggerEnter` | `void OnTriggerEnter(Collider other)` | 発火します。プレイヤーにもプロップにも属さないコライダーが対象です。 |
+| `OnTriggerStay` | `void OnTriggerStay(Collider other)` | 同じ条件のコライダーがトリガー内にいる間、物理ステップごとに発火します。 |
+| `OnTriggerExit` | `void OnTriggerExit(Collider other)` | 同じ条件のコライダーに対して発火します。 |
+| `OnCollisionEnter` | `void OnCollisionEnter(Collision collision)` | 発火します。プレイヤーにもプロップにも属さないコライダーが対象です。 |
+| `OnCollisionStay` | `void OnCollisionStay(Collision collision)` | 同じ条件のコライダーに対して発火します。 |
+| `OnCollisionExit` | `void OnCollisionExit(Collision collision)` | 同じ条件のコライダーに対して発火します。 |
+| `OnTriggerEnter2D`、`OnTriggerStay2D`、`OnTriggerExit2D` | `void OnTriggerEnter2D(Collider2D other)`、ほかも同様 | 発火しません。 |
+| `OnCollisionEnter2D`、`OnCollisionStay2D`、`OnCollisionExit2D` | `void OnCollisionEnter2D(Collision2D collision)`、ほかも同様 | 発火しません。 |
+| `OnControllerColliderHit` | `void OnControllerColliderHit(ControllerColliderHit hit)` | 発火しません。 |
+| `OnJointBreak` | `void OnJointBreak(float breakForce)` | 発火しません。 |
+| `OnJointBreak2D` | `void OnJointBreak2D(Joint2D brokenJoint)` | 発火しません。 |
+| `OnParticleTrigger` | `void OnParticleTrigger()` | 発火しません。 |
+| `OnParticleCollision` | `void OnParticleCollision(GameObject other)` | 発火しません。 |
+
+プレイヤーのコライダーやプロップ内のコライダーが接触した場合は、ゲームが以下の[プレイヤーイベント](#player-events)または[プロップイベント](#prop-events)を配信します。この接触では `OnTriggerEnter` や `OnCollisionEnter` は発火しません。
+
+## レンダリングのイベント
+
+| イベント | シグネチャ | 現在のゲームビルドでの発火 |
+| --- | --- | --- |
+| `OnBecameVisible` | `void OnBecameVisible()` | いずれかのカメラから見えるようになったとき、レンダラーが付いたオブジェクトで発火します。 |
+| `OnBecameInvisible` | `void OnBecameInvisible()` | どのカメラからも見えなくなったときに発火します。 |
+| `OnWillRenderObject` | `void OnWillRenderObject()` | オブジェクトを描画しようとするカメラごとに発火します。 |
+| `OnRenderObject` | `void OnRenderObject()` | カメラがシーンを描画したあとに発火します。 |
+| `OnPreCull`、`OnPreRender`、`OnPostRender` | `void OnPreCull()`、ほかも同様 | 発火しません。 |
+| `OnRenderImage` | `void OnRenderImage(RenderTexture src, RenderTexture dst)` | 発火しません。 |
+
+レンダリングのイベントはカメラごとに 1 回実行され、1 フレームで複数のカメラ（ミラーや携帯カメラ）が描画することもあるため、イベント内の処理はごく軽いものにします。
+
+## アニメーション、音声、Transform のイベント
+
+| イベント | シグネチャ | 現在のゲームビルドでの発火 |
+| --- | --- | --- |
+| `OnAnimatorMove` | `void OnAnimatorMove()` | `Animator` が付いたオブジェクトで発火します。Unity と同様に、この場合は Animator がルートモーションを自動で適用しなくなります。 |
+| `OnAnimatorIK` | `void OnAnimatorIK(int layerIndex)` | 発火しません。 |
+| `OnAudioFilterRead` | `void OnAudioFilterRead(float[] data, int channels)` | 発火しません。 |
+| `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` | 発火しません。 |
+| `OnTransformParentChanged` | `void OnTransformParentChanged()` | 発火しません。 |
+
+## マウスイベント
+
+`OnMouseEnter`、`OnMouseOver`、`OnMouseExit`、`OnMouseDown`、`OnMouseUp`、`OnMouseUpAsButton`、`OnMouseDrag` はコンパイルできますが、どのコンテンツでも発火せず、デスクトップでも VR でも同じです。クリックに反応させるには、UI の `Button` や CVR Interactable からスクリプトのメソッドを呼び出すように設定するか（[UnityEvent からのスクリプトの呼び出し](unity-events-rewiring.md)を参照）、`CVRInput` を読み取ってレイキャストを実行します（[プロップのスクリプティングガイド](prop-scripting.md#raycasting-from-a-prop)を参照）。
+
+## プレイヤーイベント
+
+| イベント | シグネチャ | 発火するタイミング |
+| --- | --- | --- |
+| `OnPlayerJoined` | `void OnPlayerJoined(Player player)` | プレイヤーがインスタンスに参加すると、全クライアントで発火します。クライアントはインスタンスに接続する前にワールドを読み込むため、ワールドスクリプトはローカルプレイヤーとインスタンスにすでに参加していた全プレイヤーについても受け取ります。プロップやアバタースクリプトが受け取るのは、コンテンツの読み込み後に参加したプレイヤーについてのみです。それ以外のプレイヤーは `Player.GetAllPlayers()` を `Start` で呼び出して取得し、すでに取得済みのプレイヤーは除外します。 |
+| `OnPlayerLeft` | `void OnPlayerLeft(Player player)` | プレイヤーが退出すると、全クライアントで発火します。ローカルクライアントがインスタンスから切断すると、ローカルプレイヤーについても発火します。 |
+| `OnPlayerRespawned` | `void OnPlayerRespawned(Player player)` | いずれかのプレイヤーがリスポーンすると、全クライアントで発火します。 |
+| `OnPlayerTriggerEnter` | `void OnPlayerTriggerEnter(Player player)` | プレイヤーのコライダーがスクリプトと同じゲームオブジェクト上のトリガーに進入し、Unity がそれを検出した各クライアントで発火します。 |
+| `OnPlayerTriggerStay` | `void OnPlayerTriggerStay(Player player)` | プレイヤーがトリガー内にいる間、物理ステップごとに発火します。スクリプトに `OnTriggerStay(Collider)` も定義する必要があり、空のメソッドでも構いません。定義しない場合は発火しません。 |
+| `OnPlayerTriggerExit` | `void OnPlayerTriggerExit(Player player)` | プレイヤーがトリガーから出たときに発火します。 |
+| `OnPlayerCollisionEnter` | `void OnPlayerCollisionEnter(Player player)` | プレイヤーのコライダーがスクリプトと同じゲームオブジェクト上のコライダーに衝突したときに発火します。 |
+| `OnPlayerCollisionStay` | `void OnPlayerCollisionStay(Player player)` | 接触している間に発火します。スクリプトには `OnCollisionStay(Collision)` も定義する必要があります。 |
+| `OnPlayerCollisionExit` | `void OnPlayerCollisionExit(Player player)` | 接触が終わったときに発火します。 |
+
+最初の 3 つは、対応するメソッドを定義したすべての有効なスクリプトに配信されます。トリガーと衝突のイベントは、接触したゲームオブジェクト上のスクリプトにのみ配信され、どのコライダーに接触したかは分かりません。区別する必要がある場合は、領域ごとに別のゲームオブジェクトを用意します。受け取った `Player` を使用する時点では、そのプレイヤーがすでに退出していることがあるため、ハンドラーの先頭に `if (player == null) return;` を記述します。
+
+## プロップイベント
+
+| イベント | シグネチャ | 発火するタイミング |
+| --- | --- | --- |
+| `OnPropSpawned` | `void OnPropSpawned(Prop prop)` | インスタンス内でいずれかのプロップのスポーンが完了すると、全クライアントで発火します。 |
+| `OnPropDespawned` | `void OnPropDespawned(Prop prop)` | いずれかのプロップが削除されると、全クライアントで発火します。 |
+| `OnPropTriggerEnter` | `void OnPropTriggerEnter(Prop prop, Collider other)` | プロップ内のコライダーがスクリプトと同じゲームオブジェクト上のトリガーに進入したときに発火します。`other` はプロップ側のコライダーです。 |
+| `OnPropTriggerStay` | `void OnPropTriggerStay(Prop prop, Collider other)` | コライダーがトリガー内にいる間に発火します。スクリプトには `OnTriggerStay(Collider)` も定義する必要があります。 |
+| `OnPropTriggerExit` | `void OnPropTriggerExit(Prop prop, Collider other)` | コライダーがトリガーから出たときに発火します。 |
+| `OnPropCollisionEnter` | `void OnPropCollisionEnter(Prop prop, Collision collision)` | プロップ内のコライダーがスクリプトと同じゲームオブジェクト上のコライダーに衝突したときに発火します。 |
+| `OnPropCollisionStay` | `void OnPropCollisionStay(Prop prop, Collision collision)` | 接触している間に発火します。スクリプトには `OnCollisionStay(Collision)` も定義する必要があります。 |
+| `OnPropCollisionExit` | `void OnPropCollisionExit(Prop prop, Collision collision)` | 接触が終わったときに発火します。 |
+
+プレイヤー、プロップ、それ以外のコライダーを処理する、ワールドまたはプロップ向けのトリガースクリプトです。
 
 ```csharp
-foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
-    MethodInfo method = scriptType.GetMethod(flag.ToString(),
-        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-    unityEvents = WasmEventUtils.SetEvent(unityEvents, flag, method != null);
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+// Put this on the GameObject that has the trigger collider.
+public partial class TriggerZone : WasmBehaviour
+{
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player == null) return;   // the player may already be gone
+        Debug.Log("[Zone] player entered: " + player.GetNetworkId());
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player == null) return;
+        Debug.Log("[Zone] player left: " + player.GetNetworkId());
+    }
+
+    void OnPropTriggerEnter(Prop prop, Collider other)
+    {
+        Debug.Log("[Zone] prop " + prop.GetName() + " entered with " + other.name);
+    }
+
+    // Only colliders that belong to neither a player nor a prop arrive here.
+    void OnTriggerEnter(Collider other)
+    {
+        Debug.Log("[Zone] collider entered: " + other.name);
+    }
+
+    // Needed as well when you use OnPlayerTriggerStay or OnPropTriggerStay.
+    void OnTriggerStay(Collider other) { }
+
+    void OnPlayerTriggerStay(Player player) { }
 }
 ```
 
-上のコードは `WasmBuildProcessor`（`ScanForUnityEvents`、`ScanForGameEvents`）の実装からの抜粋です。メソッドの照合は名前だけで行われ、この制約はソースにも TODO として記載されています。公開メソッドと非公開メソッドのどちらも検出しますが、パラメーターの型までは照合しないため、名前が合っていてもパラメーターの定義が異なると、実行時に型の合わない引数が渡ることがあります。メソッドを定義するときは、以下に示すシグネチャに正確に合わせます。
+## ポータルイベント
 
-ビルド時に検出したイベントは、ビヘイビアーごとに `WasmBehaviourInfo.definedEvents` にビットマスクとして保存されます。ゲームイベントについては、コンテンツのルートに属する全ビヘイビアーの `definedGameEvents` の和集合も `WasmVMAnchor.definedGameEvents` に保存されます。VM の初期化時には、`WasmVM.InitializeEvents` がその和集合に含まれる `WasmGameEvents` のデリゲートだけを購読します。Unity イベントについても、`WasmRuntimeBehaviour` が `BaseEventForwarder` コンポーネント（`OnAnimatorIKForwarder`、`OnRenderImageForwarder` など）を追加するのは、そのビヘイビアーが実装しているイベントに限られます。このため、使わないイベントの処理に実行時のコストはかかりません。
-
-## Unity のライフサイクルイベント [#unity-lifecycle-events]
-
-| イベント | シグネチャ | 補足 |
+| イベント | シグネチャ | 発火するタイミング |
 | --- | --- | --- |
-| `Awake` | `void Awake()` | `Start` の前に実行されます。 |
-| `Start` | `void Start()` | シリアライズされた状態を復元したあとに実行されます。 |
-| `Update` | `void Update()` | 毎フレーム実行されます。 |
-| `LateUpdate` | `void LateUpdate()` | アニメーションの処理後に実行されます。 |
-| `FixedUpdate` | `void FixedUpdate()` | 物理演算のステップです。CVR では `Time.fixedDeltaTime` がディスプレイのリフレッシュレート（30〜144 Hz）に応じて変わります。実行頻度は変わりますが、各ステップの時間幅は一定です。 |
-| `OnEnable` | `void OnEnable()` | ビヘイビアーが有効になったときに実行されます。 |
-| `OnDisable` | `void OnDisable()` | ビヘイビアーが無効になったときに実行されます。 |
-| `OnDestroy` | `void OnDestroy()` | 破棄処理の前に実行されます。 |
-| `OnBeforeSerialize` | `void OnBeforeSerialize()` | 状態を記録する前に実行されます。 |
-| `OnAfterDeserialize` | `void OnAfterDeserialize()` | 状態を復元したあとに実行されます。 |
+| `OnPortalCreated` | `void OnPortalCreated(Portal portal)` | インスタンスにポータルが現れると、全クライアントで発火します。 |
+| `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` | ポータルが閉じると、全クライアントで発火します。 |
 
-### フェーズ後イベント [#post-phase-events]
+## インスタンスのオーナーとネットワークメッセージ
 
-| イベント | シグネチャ | 説明 |
+| イベント | シグネチャ | 発火するタイミング |
 | --- | --- | --- |
-| `PostUpdate` | `void PostUpdate()` | Unity とシーンのすべての `Update` 呼び出しが終わったあとに実行されます。 |
-| `PostLateUpdate` | `void PostLateUpdate()` | ローカルアバターの IK とネットワーク IK を含め、すべての `LateUpdate` 呼び出しが終わったあとに実行されます。プレイヤーの最終ポーズを取得するのに適しています。 |
-| `PostFixedUpdate` | `void PostFixedUpdate()` | すべての `FixedUpdate` 呼び出しが終わったあとに実行されます。 |
+| `OnInstanceOwnerChange` | `void OnInstanceOwnerChange(Player newOwner)` | ゲームサーバーがインスタンスのオーナーの変更を通知すると、全クライアントで発火します。 |
 
-CVR 独自のフェーズ後イベントを使うと、各フェーズのほかの処理がすべて終わった時点で WASM スクリプトを実行できます。シーンの追加読み込みが関わる場合の注意点は、[実行順序](#execution-order)で説明しています。
+処理を担当するクライアントを決めるために `OnInstanceOwnerChange` や `Networking.GetInstanceOwner()` を使ってはいけません。現在のゲームビルドでは `GetInstanceOwner()` が実際のプレイヤーを返さず、イベントもゲームサーバーが通知した変更しか伝えないため、スクリプトがオーナーを特定できないことがあります。動作する方法は[ネットワーク通信](networking.md#authority-patterns)に掲載しています。
 
-## 物理演算のイベント [#physics-events]
-
-| イベント | シグネチャ | 補足 |
-| --- | --- | --- |
-| `OnTriggerEnter` | `void OnTriggerEnter(Collider other)` | 3D トリガーへの進入です。`other` は進入したコライダーです。 |
-| `OnTriggerStay` | `void OnTriggerStay(Collider other)` | トリガー内にいる間、毎フレーム実行されます。 |
-| `OnTriggerExit` | `void OnTriggerExit(Collider other)` | |
-| `OnTriggerEnter2D` | `void OnTriggerEnter2D(Collider2D other)` | 2D 版です。 |
-| `OnTriggerStay2D` | `void OnTriggerStay2D(Collider2D other)` | |
-| `OnTriggerExit2D` | `void OnTriggerExit2D(Collider2D other)` | |
-| `OnCollisionEnter` | `void OnCollisionEnter(Collision c)` | 3D コライダー同士の衝突です。 |
-| `OnCollisionStay` | `void OnCollisionStay(Collision c)` | |
-| `OnCollisionExit` | `void OnCollisionExit(Collision c)` | |
-| `OnCollisionEnter2D` | `void OnCollisionEnter2D(Collision2D c)` | 2D 版です。 |
-| `OnCollisionStay2D` | `void OnCollisionStay2D(Collision2D c)` | |
-| `OnCollisionExit2D` | `void OnCollisionExit2D(Collision2D c)` | |
-| `OnParticleTrigger` | `void OnParticleTrigger()` | |
-| `OnParticleCollision` | `void OnParticleCollision(GameObject other)` | |
-| `OnControllerColliderHit` | `void OnControllerColliderHit(ControllerColliderHit hit)` | Character Controller の衝突です。 |
-| `OnJointBreak` | `void OnJointBreak(float breakForce)` | |
-| `OnJointBreak2D` | `void OnJointBreak2D(Joint2D brokenJoint)` | |
-
-## レンダリングイベント [#rendering-events]
-
-| イベント | シグネチャ |
-| --- | --- |
-| `OnBecameVisible` | `void OnBecameVisible()` |
-| `OnBecameInvisible` | `void OnBecameInvisible()` |
-| `OnPreCull` | `void OnPreCull()` |
-| `OnPreRender` | `void OnPreRender()` |
-| `OnPostRender` | `void OnPostRender()` |
-| `OnRenderObject` | `void OnRenderObject()` |
-| `OnWillRenderObject` | `void OnWillRenderObject()` |
-| `OnRenderImage` | `void OnRenderImage(RenderTexture src, RenderTexture dst)` |
-
-## マウスイベント [#mouse-events]
-
-| イベント | シグネチャ |
-| --- | --- |
-| `OnMouseEnter` | `void OnMouseEnter()` |
-| `OnMouseOver` | `void OnMouseOver()` |
-| `OnMouseExit` | `void OnMouseExit()` |
-| `OnMouseDown` | `void OnMouseDown()` |
-| `OnMouseUp` | `void OnMouseUp()` |
-| `OnMouseUpAsButton` | `void OnMouseUpAsButton()` |
-| `OnMouseDrag` | `void OnMouseDrag()` |
-
-CCK はこれらのイベント名を認識しますが、現在のゲームビルドでは、デスクトップと VR のどちらでも、コンテンツ種別にかかわらず配信されません。Unity が `OnMouse*` メッセージを送るのは対応するメソッドを実装したコンポーネントに限られ、ゲーム側の `WasmScripting.WasmRuntimeBehaviour`（`Assembly-CSharp.dll`）には、該当するメソッドもイベントフォワーダーもありません。クリックを処理する方法の一つは、`CVRInput.InteractRight` と `CVRInput.GripRight` を読み取り、視点からレイキャストすることです。手順は[プロップのスクリプティングガイド](prop-scripting.md#raycasting-from-a-prop)で確認できます。もう一つは、`CVRInteractable` や UI の `Button` から `[ExternallyVisible]` を付けたメソッドを呼び出す方法です。この設定は [UnityEvent の参照先の付け替え](unity-events-rewiring.md)で説明しています。
-
-## アニメーション・オーディオ・Transform のイベント [#animation-audio-and-transform-events]
-
-| イベント | シグネチャ |
-| --- | --- |
-| `OnAnimatorMove` | `void OnAnimatorMove()` |
-| `OnAnimatorIK` | `void OnAnimatorIK(int layerIndex)` |
-| `OnAudioFilterRead` | `void OnAudioFilterRead(float[] data, int channels)` |
-| `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` |
-| `OnTransformParentChanged` | `void OnTransformParentChanged()` |
-
-## プレイヤーイベント [#player-events]
-
-トリガーや衝突のイベントは、スクリプトが属するコンテンツのルート内で、プレイヤーがトリガーを通過するかオブジェクトに衝突すると発火します。引数として渡されるのはプレイヤーだけなので、イベントからは該当するトリガーやコライダーを特定できません。特定する必要がある場合は、対象のトリガーを持つゲームオブジェクトで Unity の `OnTriggerEnter(Collider)` を使い、プレイヤーのコライダーだけを処理します。
-
-| イベント | シグネチャ |
-| --- | --- |
-| `OnPlayerJoined` | `void OnPlayerJoined(Player player)` |
-| `OnPlayerLeft` | `void OnPlayerLeft(Player player)` |
-| `OnPlayerRespawned` | `void OnPlayerRespawned(Player player)` |
-| `OnPlayerTriggerEnter` | `void OnPlayerTriggerEnter(Player player)` |
-| `OnPlayerTriggerStay` | `void OnPlayerTriggerStay(Player player)` |
-| `OnPlayerTriggerExit` | `void OnPlayerTriggerExit(Player player)` |
-| `OnPlayerCollisionEnter` | `void OnPlayerCollisionEnter(Player player)` |
-| `OnPlayerCollisionStay` | `void OnPlayerCollisionStay(Player player)` |
-| `OnPlayerCollisionExit` | `void OnPlayerCollisionExit(Player player)` |
-
-## プロップイベント [#prop-events]
-
-プロップのトリガーや衝突のイベントでは、`Prop` のハンドルに加えて Unity の `Collider` または `Collision` が渡されるため、同じプロップがコンテンツ内の複数のトリガーに入っても、どのトリガーに入ったときのイベントかを判別できます。
-
-| イベント | シグネチャ |
-| --- | --- |
-| `OnPropSpawned` | `void OnPropSpawned(Prop prop)` |
-| `OnPropDespawned` | `void OnPropDespawned(Prop prop)` |
-| `OnPropTriggerEnter` | `void OnPropTriggerEnter(Prop prop, Collider other)` |
-| `OnPropTriggerStay` | `void OnPropTriggerStay(Prop prop, Collider other)` |
-| `OnPropTriggerExit` | `void OnPropTriggerExit(Prop prop, Collider other)` |
-| `OnPropCollisionEnter` | `void OnPropCollisionEnter(Prop prop, Collision c)` |
-| `OnPropCollisionStay` | `void OnPropCollisionStay(Prop prop, Collision c)` |
-| `OnPropCollisionExit` | `void OnPropCollisionExit(Prop prop, Collision c)` |
-
-## ポータルイベント [#portal-events]
-
-| イベント | シグネチャ |
-| --- | --- |
-| `OnPortalCreated` | `void OnPortalCreated(Portal portal)` |
-| `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` |
-
-## ネットワーク通信のイベント [#networking-events]
-
-| イベント | シグネチャ | 補足 |
-| --- | --- | --- |
-| `OnInstanceOwnerChange` | `void OnInstanceOwnerChange(Player newOwner)` | ゲームサーバー情報の更新（`GSInfoHandler.OnGSInfoUpdate`）でオーナーの変更が通知されると発火します。`CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` を経由して配信されます。変更時にしか発火せず、現在のゲームビルドでは `Networking.GetInstanceOwner()` が実際のプレイヤーを返さないため、最初の変更まではスクリプトからオーナーを特定できません。決定権を持つクライアントの選出や引き継ぎには使わないでください。[ネットワーク通信](networking.md#authority-patterns)では、最小のネットワーク ID を使う方法を紹介しています。 |
-| `OnInputReady` | `void OnInputReady()` | 入力フレームごとに発火します。`CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)` を経由して配信されます。配信前に、ホストが現在の `CVRInputStruct` をゲストメモリにコピーします。このイベント内で `CVRInput.Set*` を使って上書きした値がゲーム側に読み戻されるのは、ワールドの VM だけです。[CVR の入力](api/cvr-input.md)を参照してください。 |
-| `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` | ワールドの VM（`gameObject.scene.buildIndex == -1`）だけで発火します。`CVR_WorldPermissions_OnWorldPermissionsChanged(marshalStructPtr)` を経由して配信されます。ほかのイベントがビヘイビアーのリストを受け取るのに対し、この呼び出しの引数は１つです。ゲスト側のディスパッチャーが、対応するメソッドを定義したすべてのビヘイビアーに配信します。 |
-
-`OnReceiveMessage` を受け取るには、同名のメソッドを定義するだけでは検出されないため、スクリプトで明示的に購読します。
+ネットワークメッセージ用のイベントメソッドはありません。スクリプトから `Networking.OnReceiveMessage` を購読し、スクリプトが破棄されるときに購読を解除します。
 
 ```csharp
-void Start()
-{
-    Networking.OnReceiveMessage += HandleNetMessage;
-}
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-void OnDestroy()
+public partial class NetListener : WasmBehaviour
 {
-    Networking.OnReceiveMessage -= HandleNetMessage;
-}
+    void Start()
+    {
+        Networking.OnReceiveMessage += HandleMessage;
+    }
 
-private void HandleNetMessage(Player sender, Span<byte> message)
-{
-    // parse and act
+    void OnDestroy()
+    {
+        Networking.OnReceiveMessage -= HandleMessage;
+    }
+
+    private void HandleMessage(Player sender, Span<byte> message)
+    {
+        BufferReader reader = new BufferReader(message);
+        reader.Read(out int value);
+        Debug.Log("[Net] " + sender.GetNetworkId() + " sent " + value);
+    }
 }
 ```
 
-ホストは受信したペイロードをゲストのエクスポート `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` に渡し（`WasmVM.CallOnReceiveMessage`）、シムが上の例で使ったデリゲートを呼び出します。メッセージの送受信全体の流れは[ネットワーク通信](networking.md)で確認できます。
+購読しているスクリプトが有効かどうかにかかわらず、コンテンツがメッセージを受信するたびにデリゲートが呼び出されます。[ネットワーク通信](networking.md)では送信方法、制限、途中参加したプレイヤーへの対応を説明しています。
 
-## 配信対象外のイベント [#explicitly-disallowed-events]
+## ワールド権限のイベント
 
-`OnServerInitialized()`、`OnConnectedToServer()`、`OnGUI()`、`OnApplicationQuit()`、`OnApplicationFocus(bool)`、`OnApplicationPause(bool)` は、`WasmScripting.WasmBehaviour` の `#if !CVR_SCRIPTING_ENVIRONMENT` 内に空のスタブとして定義されています。これらのメソッドを定義しても Unity でのコンパイルは通りますが、ゲームは実行時に対応するイベントを配信しないため、処理は呼び出されません。ライフサイクルに合わせて処理するには、`OnEnable`、`OnDisable`、`OnDestroy` を使います。
-
-## 実行順序 [#execution-order]
-
-### `[DefaultExecutionOrder]` [#defaultexecutionorder]
-
-この属性では、Unity やほかの CVR システムに対して WASM スクリプトがいつ実行されるかは変わりません。ホストは更新フェーズごと、また VM 全体に配信するゲームイベントごとに、アクティブな全ビヘイビアーのハンドルを順序のない集合から取り出し、1 回の呼び出しにまとめて渡します。同じ VM 内でどのビヘイビアーが先に動くかは、参照ソースに含まれていないゲストランタイムが決めます。処理に順序が必要な場合は、この実行順序に依存せず、先に処理するビヘイビアーから次のビヘイビアーを呼び出します。
-
-### フェーズ後イベントとシーンの追加読み込み [#post-phase-events-and-additive-scenes]
-
-Unity は実行順序をシーン単位で管理するため、シーンを追加読み込みした場合は、先のシーンのフェーズを一通り処理してから次のシーンに進みます。
-
-| 順序 | シーン | 実行される処理 |
+| イベント | シグネチャ | 発火するタイミング |
 | --- | --- | --- |
-| 1 | ワールドのシーン（アクティブ） | `FixedUpdate`、`Update`、`LateUpdate` の順です。 |
-| 2 | リモートアバター、プロップ、ポータルのシーン（追加読み込み） | `FixedUpdate`、`Update`、`LateUpdate` の順です。 |
-| 3 | ローカルアバターと `CVRFrameDriver` | `FixedUpdate` は、購読順にすべての購読先へ `PostFixedUpdate` を配信します。`Update` では `PostUpdate`、`LateUpdate` では `PostLateUpdate` が発火します。 |
+| `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` または `void OnWorldPermissionsChanged(WorldPermissions permissions)` | ワールドスクリプトで発火します。ワールドを読み込む際、プレイヤーが保存した選択内容で 1 回発火し、プレイヤーが新しい選択内容を適用するたびに再び発火します。現在のゲームビルドでは、アバターを使用しているプレイヤーのクライアント上のコピーも受け取りますが、プロップとほかのプレイヤーのクライアント上のアバターのコピーには配信されません（[ワールド権限](world-permissions.md#props-and-avatars)を参照）。 |
 
-ローカルアバターの IK とネットワーク IK が両方とも適用されたプレイヤーの最終ポーズを取得できるのは、`PostLateUpdate` だけです。ほかのシーンが次のフレームで読み取る共有状態に書き込む場合も、フェーズ後イベントが適しています。
+`OnWorldPermissionsChanged` は、有効かどうかにかかわらず、ワールド内の全スクリプトに配信されます。モジュールはこのイベント内で発生した例外を捕捉しません。例外が発生すると呼び出しが終了し、ログに `TrapException` が出力されるため、イベント内で例外を捕捉します。確認ダイアログとその項目については[ワールド権限](world-permissions.md)で説明しています。
 
-この順序を考慮する必要があるスクリプトは限られますが、処理結果が順序に左右される場合は、この節とあわせて [Unity マニュアルの実行順序](https://docs.unity3d.com/Manual/ExecutionOrder.html)も確認します。
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-## UI の UnityEvent から呼び出せるスクリプト定義イベント [#script-defined-events-reachable-from-unityevent-ui-bindings]
+public partial class PermissionsWatcher : WasmBehaviour
+{
+    void Start()
+    {
+        WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true });
+    }
 
-`WasmBehaviour` の公開メソッドは、`Button.onClick` や `Slider.onValueChanged` などの `UnityEvent` に、永続呼び出しの対象として登録できます。ビルド時にその参照先が `WasmRuntimeBehaviour.TriggerScriptEvent*(...)` に付け替えられ、実行時はそこからゲストのエクスポート `scripting_call_trigger_script_event*` が呼ばれます。処理の詳細は [UnityEvent の参照先の付け替え](unity-events-rewiring.md)で説明しています。呼び出し時に渡せる引数の型は次のとおりです。
+    // Also allowed without the parameter: void OnWorldPermissionsChanged()
+    void OnWorldPermissionsChanged(WorldPermissions permissions)
+    {
+        Debug.Log("[Perms] file storage allowed: " + permissions.FileStorageApiAllowed);
+    }
+}
+```
 
-| 型 | セッター | トリガー |
-| --- | --- | --- |
-| `UnityEngine.Object` | `set__InternalEventObjectArg` | `TriggerScriptEventObject("Method")` |
-| `int` | `set__InternalEventIntArg` | `TriggerScriptEventInt("Method")` |
-| `float` | `set__InternalEventFloatArg` | `TriggerScriptEventFloat("Method")` |
-| `string` | `set__InternalEventStringArg` | `TriggerScriptEventString("Method")` |
-| `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool("Method")` |
+## 実行されないイベント
 
-永続呼び出しで引数を渡さない場合、ビルド後の呼び出しは `TriggerScriptEvent("Method")` になります。
+`OnServerInitialized()`、`OnConnectedToServer()`、`OnGUI()`、`OnApplicationQuit()`、`OnApplicationFocus(bool)`、`OnApplicationPause(bool)` は `WasmBehaviour` では空の実装になっているため、定義しても効果がありません。`OnValidate`、`Reset`、`OnDrawGizmos` などのエディターコールバックは、スクリプトが通常のコンポーネントとして扱われる Unity エディター内で実行されますが、ゲーム内では実行されません。
 
-## 実装の参照先 [#source]
+## 実行順序
 
-| 参照元 | 内容 |
-| --- | --- |
-| `UnityEvents` | 47 個のフラグを持つ `[Flags]` 付きの long 型の列挙型です。Unity イベント１つにつき１ビットを使います。 |
-| `GameEvents` | 22 個のフラグを持つ `[Flags]` 付きの long 型の列挙型です。CVR のゲームイベント１つにつき１ビットを使います。 |
-| `ScriptEvent` | フラグを使わない `int` 型の列挙型で、値は `scripting_call_event` に渡されます。Unity イベントの ID は 0〜49、ゲームイベントの ID は 200〜221 です。 |
-| `WasmRuntimeBehaviour` | VM に処理を中継する Unity の `MonoBehaviour` コールバックです。 |
-| `WasmVM` | `InitializeEvents`、イベントごとの `Call*` メソッド、`CallGlobalOnPlayerEvent`、`CallOnReceiveMessage`、`CallOnWorldPermissionsChanged` があります。 |
+`[DefaultExecutionOrder]` はコンパイルできますが、現在の CCK では効果がありません。ビルド時にすべてのスクリプトに同じ実行順序が割り当てられるため、同じイベント内でのスクリプト間の実行順序は保証されません。フレームイベント、`Post` イベント、`OnInputReady`、`OnInstanceOwnerChange`、全スクリプトに配信されるプレイヤー、プロップ、ポータルのイベントのほか、Unity がオブジェクトごとに呼び出す `Awake`、`OnEnable`、`Start`、`OnDisable`、`OnDestroy`、トリガーや衝突のイベントも同様です。ゲーム自体のシステムやほかのコンテンツとの実行順序も保証されません。あるスクリプトを別のスクリプトより先に実行する必要がある場合は、先に実行する側から後のスクリプトを呼び出すか、後半の処理を対応するフェーズが全スクリプトで終了したあとに実行される `Post` イベントに記述します。次のワールドまたはプロップ向けの例では、管理用のスクリプトが配下のスクリプトを直接実行します。
 
-`WasmScripting.Proxies` にある `*Forwarder` クラスは、9 つの Unity イベント（`OnAnimatorIK`、`OnAnimatorMove`、`OnAudioFilterRead`、`OnCollisionStay`、`OnParticleCollision`、`OnRenderImage`、`OnRenderObject`、`OnTriggerStay`、`OnWillRenderObject`）をエンジン側で中継するためのもので、`WasmRuntimeBehaviour` が必要に応じて追加します。
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-## 関連ページ [#related]
+// For a world or prop. The manager calls its followers itself, so they always
+// run after it, whatever order the game sends Update in.
+public partial class OrderedManager : WasmBehaviour
+{
+    public Follower[] followers;   // drag the objects with a Follower here
+    public static int Tick;
 
-VM がイベントごとのエクスポートをどこで探すかは、[ランタイムのライフサイクル](runtime-lifecycle.md)で確認できます。イベントの種類を問わず、ハンドラー内でバインディングを呼び出すと `WasmAccessDeniedException` が発生することがあります。その理由は[権限とアクセス制御](permissions.md)で説明しています。UI からメソッドを呼び出す設定は [UnityEvent の参照先の付け替え](unity-events-rewiring.md)、イベント処理中の呼び出しにかかるコストは[パフォーマンス](performance.md)で確認できます。
+    void Update()
+    {
+        Tick++;
+        foreach (Follower follower in followers)
+        {
+            if (follower != null) follower.Step();
+        }
+    }
+}
+```
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+// Has no Update of its own: OrderedManager calls Step once per frame.
+public partial class Follower : WasmBehaviour
+{
+    public int lastTick;
+
+    public void Step()
+    {
+        lastTick = OrderedManager.Tick;
+    }
+}
+```
+
+共有イベント内でスクリプトが例外をスローし、捕捉しなかった場合、そのフレームでまだ実行順が回ってきていないスクリプトにはイベントが配信されません（[スクリプトの実行の仕組み](architecture.md#when-your-script-throws)を参照）。
+
+## UnityEvent からのメソッドの呼び出し
+
+ワールドやプロップでは、Inspector で呼び出し先を設定すると、UI の `Button`、`Toggle`、`Slider` や CVR Interactable からスクリプトのメソッドを呼び出せます。メソッドは `public` として宣言して `[ExternallyVisible]` を付け、引数を取らないか、`int`、`float`、`string`、`bool`、`UnityEngine.Object` のいずれかの引数を 1 つ取る必要があります。アニメーションイベントからは直接呼び出せません。[UnityEvent からのスクリプトの呼び出し](unity-events-rewiring.md)では、設定方法と呼び出しても何も起きない場合の確認箇所を説明しています。
+
+## 関連ページ
+
+[スクリプトのライフサイクル](runtime-lifecycle.md)では読み込みから削除までのイベントの順序、[スクリプトからアクセスできるもの](permissions.md)ではイベント内での呼び出しによって例外が発生する理由、[パフォーマンス](performance.md)ではフレームイベントの処理負荷を抑える方法を説明しています。

@@ -1,20 +1,16 @@
 ---
 title: كتابة نص برمجي لـ WASM
-description: "إنشاء نص برمجي لـ WASM في ChilloutVR، من إعداد ملف C# وتعريف صنف مشتق من WasmBehaviour إلى ربط الأحداث وتسجيل النص في المكوّن الواصف للمشروع."
+description: كتابة نصوص WASM البرمجية في ChilloutVR، وقواعد أصنافها، وكيفية العثور على النصوص الأخرى واستدعاء دوالها وإضافتها في وقت التشغيل، ورموز التصريف، وميزات C# وUnity غير المتاحة.
 tags: [wasm, authoring]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "8276eecc362d"
+sourceHash: "1f767d644438"
 ---
 
-نص WASM البرمجي هو صنف بلغة C# يرث `WasmBehaviour`، ويُنشأ في مشروع Unity يتضمّن حزمة CCK Wasm (`Assets > Create > CVR Wasm Behavior (C#)`). ولربط النص بالمحتوى، يُضاف `CCKWasmProjectDescriptor` إلى جذر الأفاتار أو العنصر القابل للاستدعاء أو العالم، ثم يُضاف مكوّن التشغيل إلى أي كائن فرعي أو يُدرج النص البرمجي في قائمة `includedScripts` في المكوّن الواصف. ويتعرّف نظام البناء تلقائيًا على الدوال التي تطابق أسماؤها قيمة من أحد التعدادين `UnityEvents` أو `GameEvents`، فتُستدعى هذه الدوال في وقت التشغيل.
+نص WASM البرمجي هو صنف بلغة C# يرث `WasmBehaviour` ويُضاف كمكوّن إلى كائن داخل عالم أو عنصر قابل للاستدعاء أو أفاتار. تشبه كتابته كتابة صنف `MonoBehaviour` في Unity، مع بعض القواعد التي يفرضها تصريفه إلى وحدة تعمل في بيئة معزولة. وتشمل هذه الصفحة تلك القواعد وأنماط العمل المشترك بين النصوص البرمجية.
 
-## المتطلّبات [#prerequisites]
+## إنشاء مكوّن تشغيل
 
-يتطلّب المشروع إصدار Unity المتوافق مع CVR CCK، مع استيراد حزمة `CVR.CCK.Wasm` إليه. ويلزم اتصال بالإنترنت عند البناء لأول مرّة، إذ تنزّل عملية البناء النسخة التجريبية من .NET 10 SDK، وWASI SDK 25، ووحدة CCK WASM 0.0.86 إلى `ChilloutVR/CVRBuildTools/` داخل مجلد بيانات التطبيقات المحلي (`%LOCALAPPDATA%` في Windows).
-
-## إنشاء مكوّن تشغيل [#create-a-behaviour]
-
-يُنشأ الملف في Unity من قائمة Assets > Create > CVR Wasm Behavior (C#)، ويأتي بالقالب الآتي.
+يُنشأ النص من نافذة Project باختيار Create > CVR Wasm Behavior (C#). ينشئ Unity الملف `NewWasmBehavior.cs` من القالب الآتي، ويسمّي الصنف باسم الملف.
 
 ```csharp
 using UnityEngine;
@@ -22,135 +18,184 @@ using WasmScripting;
 
 public partial class NewWasmBehavior : WasmBehaviour
 {
-    void Start()  { }
-    void Update() { }
+    // Start is called before the first frame update
+    void Start()
+    {
+        
+    }
+
+    // Update is called once per frame
+    void Update()
+    {
+        
+    }
 }
 ```
 
-يجب أن يرث الصنف `WasmBehaviour` مباشرةً أو عبر صنف آخر. ولإضافة مثيلات من الصنف إلى GameObject، يلزم أن يكون الصنف غير مجرّد، إذ يتجاوز `WasmBuildProcessor` الأنواع المجرّدة الواردة في قائمة المكوّن الواصف.
+يكفي إضافة النص البرمجي كمكوّن إلى أي كائن داخل المحتوى ثم بناؤه. يعثر CCK تلقائيًا على جميع مكوّنات النصوص البرمجية في المحتوى، بما فيها الموجودة على كائنات غير نشطة، فلا يلزم إعداد آخر. مكوّن CCK Wasm Project Descriptor اختياري ولا يضمّ سوى إعدادات البناء (انظر [عملية البناء](build-pipeline.md#project-descriptor)).
 
-يلزم إبقاء الكلمة المفتاحية `partial` في تعريف كل صنف مشتق من `WasmBehaviour` وكل صنف مخصّص يحمل السمة `[WasmSerialized]`، لأن عملية البناء تولّد الجزء الآخر من تعريف الصنف كي تدمجه مع نظام التسلسل. وقد يمرّ حذفها من صنف `WasmBehaviour` دون ملاحظة، إذ ينجح تصريفه بلا `partial` مع أن تسلسله لا يعمل كما ينبغي.
+## قواعد أصناف النصوص البرمجية
 
-يعمل تعريف نطاق الأسماء على مستوى الملف، وكذلك تعريف نوع واحد على المستوى الأعلى في كل ملف. وتقتصر عملية البناء في CCK على تصريف الملفات التي تجمع مساراتها، من دون تصريف كامل تجميعة Unity المعرّفة بملف `asmdef`.
+| القاعدة | نتيجة مخالفتها |
+| --- | --- |
+| وراثة `WasmBehaviour` مباشرةً أو عبر صنف أساسي مخصّص. | يفشل تصريف الصنف الذي يرث `MonoBehaviour` ضمن الوحدة بالخطأ `CS7036` ولا يعمل في اللعبة. |
+| تعريف الصنف باستخدام `partial`. | تضيف عملية البناء الجزء الآخر من تعريف الصنف، وتفشل بالخطأ `CS0260`. |
+| الإبقاء على مُنشئ عام بلا معاملات، أو عدم تعريف مُنشئ. | يؤدّي المُنشئ ذو المعاملات إلى فشل البناء بالخطأ `CS7036` في ملف تولّده عملية البناء، ويؤدّي المُنشئ بلا معاملات من نوع `private` أو `protected` إلى الخطأ `WASM0001`. يمكن إجراء التهيئة في `Awake` أو `Start`. |
+| تعريف صنف نص برمجي واحد في كل ملف، باسم مطابق لاسم الملف. | يشترط Unity تطابق الاسمين للمكوّنات. وقد يؤدّي وجود صنف نص برمجي إضافي في الملف إلى إنشاء اللعبة نصًا برمجيًا غير المقصود، إذ ترقّم عملية البناء الأصناف بحسب أسمائها. |
+| تخصيص اسم فريد لكل صنف نص برمجي، حتى عبر نطاقات الأسماء المختلفة. | تميّز عملية البناء بين الأصناف بالاسم وحده، لذا يفشل البناء عند تكرار الاسم حتى في نطاقَي أسماء مختلفين. يظهر التحذير `CS8785` بأن اسم الملف المولّد يجب أن يكون فريدًا، يليه `error CS0103: The name 'WasmInitializationHelper' does not exist in the current context`. |
+| تعريف دوال الأحداث في الصنف الأساسي المشترك باستخدام `protected`. | تؤدّي دالة حدث من نوع `private` في الصنف الأساسي إلى فشل البناء بالخطأ `CS0122`. |
+| عدم تعريف الحقول العامة باستخدام `readonly`. | يفشل البناء بالخطأ `CS0192` (انظر [التسلسل](serialization.md#which-fields-are-included)). |
 
-## ربط الأحداث [#hook-events]
+يمكن استخدام أصناف أساسية مجرّدة ما دامت الأصناف المضافة إلى الكائنات غير مجرّدة. ويعمل تعريف نطاق الأسماء على مستوى الملف أيضًا.
 
-يتعرّف معالج البناء على معالجات الأحداث من أسماء الدوال، فتُستدعى الدالة تلقائيًا إذا طابق اسمها إحدى قيم أيٍّ من التعدادين، سواء كانت عامة أم خاصة.
+## العمل المشترك بين النصوص البرمجية
 
-### أحداث Unity الشائعة [#unity-events-subset]
+تعمل جميع النصوص البرمجية للمحتوى الواحد في وحدة واحدة، لذا تتعامل فيما بينها مثل نصوص Unity. يظهر الحقل الذي نوعه أحد أصناف النصوص البرمجية في لوحة Inspector، ويشير داخل اللعبة إلى كائن النص البرمجي الآخر. وتعثر الدوال `GetComponent<T>()` و`GetComponentInChildren<T>()` و`GetComponentInParent<T>()` وصيغها التي تُعيد عدة مكوّنات على نصوص المحتوى بحسب أصنافها. وتشترك جميع نصوص المحتوى في الحقول `static`. ويجري استدعاء دالة في نص برمجي آخر كأي استدعاء في C# دون كلفة إضافية.
 
-ترد أدناه توقيعات أكثر الأحداث شيوعًا، وتضمّ صفحة [الأحداث](./events.md) القائمة كاملةً.
-
-```csharp
-void Awake()            { }
-void Start()            { }
-void Update()           { }
-void LateUpdate()       { }
-void FixedUpdate()      { }
-void OnEnable()         { }
-void OnDisable()        { }
-void OnDestroy()        { }
-void OnTriggerEnter(Collider other) { }
-void OnCollisionEnter(Collision hit) { }
-```
-
-### أحداث اللعبة [#game-events]
+يعمل النصّان الآتيان في العوالم والعناصر القابلة للاستدعاء.
 
 ```csharp
-void OnPlayerJoined(Player p) { }
-void OnPlayerLeft(Player p)   { }
-void OnPropSpawned(Prop p)    { }
-void OnInstanceOwnerChange(Player newOwner) { }
-void OnWorldPermissionsChanged() { }
-```
-
-لا يُطلَق `OnInstanceOwnerChange` إلا عند تغيّر مالك الجلسة، ولا تُرجع `Networking.GetInstanceOwner()` لاعبًا فعليًا في نسخة اللعبة الحالية، ولذلك لا يمكن للنص البرمجي معرفة المالك بالاعتماد على أيٍّ منهما. ولإسناد سلطة التحكّم في الحالة المشتركة إلى لاعب واحد، يُختار اللاعب صاحب أدنى معرّف شبكة وفق النمط الموضّح في [الاتصال عبر الشبكة](networking.md#authority-patterns).
-
-### أحداث Unity غير المسموح بها [#disallowed-unity-events]
-
-يعرّف `WasmBehaviour` تنفيذات صورية للدوال `OnServerInitialized` و`OnConnectedToServer` و`OnGUI` و`OnApplicationQuit` و`OnApplicationFocus(bool)` و`OnApplicationPause(bool)`، فلا تُستدعى معالجات هذه الأحداث حتى لو عرّفها النص البرمجي. وترد التنفيذات الصورية في كتلة `#if !CVR_SCRIPTING_ENVIRONMENT` في `WasmScripting.WasmBehaviour`.
-
-## تسلسل الحالة [#serialize-state]
-
-تخضع الحقول العامة للتسلسل افتراضيًا، ويمكن تغيير هذا السلوك لكل حقل على حدة باستخدام السمات التي يوفّرها `WasmScripting`.
-
-```csharp
+using UnityEngine;
 using WasmScripting;
 
-public partial class Score : WasmBehaviour
+public partial class Scoreboard : WasmBehaviour
 {
-    public int points;                 // serialized
+    public int score;
 
-    [NonWasmSerialized]
-    public float uiJiggleTimer;        // NOT serialized (transient UI state)
-
-    [WasmSerialized]
-    private int hiddenCombo;           // private, BUT serialized
-
-    [WasmSerialized]
-    private CustomBag savedBag;        // custom class must also carry [WasmSerialized]
+    public void AddPoints(int points)
+    {
+        score += points;
+        Debug.Log("[Scoreboard] score is now " + score);
+    }
 }
 ```
 
-يشمل التسلسل الافتراضي، دون حاجة إلى سمة، أنواع C# الأولية (`int` و`bool` و`string` و`float` وغيرها)، ومراجع `UnityEngine.Object`، والمصفوفات، و`IList<T>`، و`IDictionary<K,V>` (المصدر `WasmScripting.allow`). وترد القواعد كاملةً في صفحة [التسلسل](serialization.md).
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-## ربط النص البرمجي بجذر المحتوى [#attach-to-a-content-root]
+public partial class Target : WasmBehaviour
+{
+    public Scoreboard scoreboard;   // drag the object with the Scoreboard here
+    public int points = 10;
 
-يجب أن يحمل GameObject الجذري للأفاتار أو العنصر القابل للاستدعاء أو العالم مكوّن `CCKWasmProjectDescriptor`، الذي يُضاف من لوحة Inspector عبر `Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor`. ويضمّ المكوّن (`WasmScripting.CCKWasmProjectDescriptor`) الحقول الآتية.
+    void Start()
+    {
+        if (scoreboard == null)
+            scoreboard = GetComponentInParent<Scoreboard>();
+    }
 
-| الحقل | الغرض |
+    [ExternallyVisible]
+    public void Hit()
+    {
+        if (scoreboard != null)
+            scoreboard.AddPoints(points);
+    }
+}
+```
+
+تتيح السمة `[ExternallyVisible]` لزر في الواجهة أو مكوّن CVR Interactable استدعاء `Hit` (انظر [استدعاء النصوص البرمجية من أحداث Unity](unity-events-rewiring.md)). وتظلّ نصوص المحتويات الأخرى خارج نطاق الوصول، فلا يمكن لنص عنصر قابل للاستدعاء العثور على نص عالم أو استدعاء دواله. وللتواصل مع نُسخ المحتوى لدى العملاء الآخرين، تُستخدم الرسائل عبر [الاتصال عبر الشبكة](networking.md).
+
+## إضافة النصوص البرمجية في وقت التشغيل
+
+ينجح تصريف `AddComponent<T>()` عند استخدامه مع صنف نص برمجي مخصّص، ويعمل في وضع اختبار CCK داخل المحرّر، لكنه يطرح استثناءً في نصوص العوالم والعناصر القابلة للاستدعاء في نسخة اللعبة الحالية. ويمكن بدلًا من ذلك إضافة النص إلى الكائن في Unity مع تعطيل المكوّن بإزالة علامة تحديده، ثم ضبط حقوله من الشيفرة وتفعيله باستخدام `enabled = true`. تُستدعى `OnEnable` عندئذ، ثم `Start` قبل الاستدعاء التالي لـ `Update`. يعمل النصّان الآتيان في العوالم والعناصر القابلة للاستدعاء.
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinnerSwitch : WasmBehaviour
+{
+    public Spinner spinner;   // a Spinner in this prop or world, unticked in the inspector
+
+    [ExternallyVisible]
+    public void StartSpinning()
+    {
+        if (spinner == null) return;
+
+        spinner.degreesPerSecond = 180f;
+        spinner.enabled = true;   // OnEnable runs now, Start before its next Update
+    }
+}
+```
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Spinner : WasmBehaviour
+{
+    public float degreesPerSecond = 45f;
+
+    void Update()
+    {
+        transform.Rotate(0f, degreesPerSecond * Time.deltaTime, 0f);
+    }
+}
+```
+
+تقتصر إضافة مكوّنات Unity مثل `Light` على العوالم (انظر [الاستدعاءات المتاحة لنصوص العوالم فقط](architecture.md#what-only-world-scripts-can-call))، ولا يمكن لنصوص الأفاتارات إضافة أي مكوّن في نسخة اللعبة الحالية.
+
+## رموز التصريف
+
+تعرّف عملية البناء رمزًا واحدًا لنوع المحتوى، مما يتيح استبعاد الشيفرة التي لا تناسبه.
+
+| الرمز | نوع البناء الذي يعرّفه |
 | --- | --- |
-| `enableDebugging` | البناء بإعداد `Debug`، وهو أبطأ ويتضمّن رموز تنقيح الأخطاء. ويُبدَّل هذا الخيار تلقائيًا في Play Mode أيضًا. |
-| `enableReflection` | حذف `<IlcDisableReflection>true</IlcDisableReflection>` من ملف csproj المولّد. يفعّل الاستبطان في وقت التشغيل، على حساب زيادة كبيرة في حجم ملف `.wasm`. |
-| `includedScripts[]` | نصوص C# تُصرّف ضمن الوحدة حتى في غياب أي مكوّن يستخدمها في التسلسل الهرمي. كل إدخال يحوي `isActive` ومرجع `MonoScript`. |
-| `projectDefines[]` | رموز مخصّصة للمعالج المسبق (`isActive` و`define`). تُعدّل الأسماء تلقائيًا لتصبح معرّفات صالحة. |
-| `externalProjectPath` | مسار ملف `.csproj` الخاص بك. إذا ضبطته، تشغّل عملية البناء `dotnet publish` عليه مباشرةً، وتتخطّى توليد ملف csproj وتضمّن الناتج بصفته الوحدة. |
+| `CVR_SCRIPTING_CONTEXT_WORLD` | عالم |
+| `CVR_SCRIPTING_CONTEXT_PROP` | عنصر قابل للاستدعاء |
+| `CVR_SCRIPTING_CONTEXT_AVATAR` | أفاتار |
+| `CVR_SCRIPTING_ENVIRONMENT` | يُعرّف دائمًا عند بناء WASM، ولا يُعرّف عند التصريف الخاص بـ Unity |
 
-يُدرج معالج البناء النص البرمجي بإحدى طريقتين. ففي الحالة المعتادة، يُضاف الصنف المشتق من `WasmBehaviour` كمكوّن إلى أي GameObject ضمن جذر المحتوى، فيعثر عليه المعالج عند فحص التسلسل الهرمي. ويمكن أيضًا إضافة مرجع `MonoScript` إلى `includedScripts`، وهو ما يلائم الأنواع المساعدة أو الاستدعاءات الراجعة التي تُنفَّذ ديناميكيًا ولا تُضاف كمكوّنات.
+تُوضع الاستدعاءات المخصّصة للعوالم داخل شرط `#if CVR_SCRIPTING_CONTEXT_WORLD`، إذ ينجح تصريفها في عنصر قابل للاستدعاء أو أفاتار لكنها لا تُحدث أثرًا. ويُستخدم `#if !CVR_SCRIPTING_ENVIRONMENT` للشيفرة المخصّصة لـ Unity وحده، مثل أدوات المحرّر أو السمات غير المتاحة في الوحدة. وتُحدّد الرموز المخصّصة في Project Defines على المكوّن الواصف للمشروع.
 
-## رموز التصريف [#compile-defines]
+يخصّ المثال الآتي عالمًا أو عنصرًا قابلًا للاستدعاء. أما في الأفاتار، فيطرح `lamp.enabled = true` استثناءً في نسخة اللعبة الحالية (انظر [نصوص الأفاتارات](permissions.md#avatar-scripts)).
 
-يعرّف ملف csproj المولّد دائمًا رمز سياق واحدًا بالضبط من بين `CVR_SCRIPTING_CONTEXT_AVATAR` و`CVR_SCRIPTING_CONTEXT_PROP` و`CVR_SCRIPTING_CONTEXT_WORLD` وفق نوع المحتوى الجاري بناؤه، ويضمّ أيضًا أي رموز مخصّصة من `projectDefines`.
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-ازدادت أهمية رمز السياق منذ CCK 4.0.2 Preview.3، إذ تُربط وحدة العالم بأداة ربط العوالم، فيما تُربط وحدات الأفاتارات والعناصر القابلة للاستدعاء بأداة ربط العناصر القابلة للاستدعاء. وتغيب عن هذه الأداة عمليات إنشاء الكائنات، وإعدادات التصيير والفيزياء العمومية، و`Input`، وعمليات الحوسبة، و`World` و`WorldSettings` و`WorldPermissions` و`FileStorage`. وينجح تصريف الاستدعاءات إلى هذه الواجهات من نص أفاتار أو عنصر قابل للاستدعاء، لكنها لا تُحدث أثرًا في وقت التشغيل، لذا تُوضع الشيفرة المخصّصة للعوالم داخل شرط `#if CVR_SCRIPTING_CONTEXT_WORLD`. ويشرح [قسم أداة الربط في صفحة الأذونات](permissions.md#layer-1-the-linker) كيفية توزيع الربط.
+public partial class Lamp : WasmBehaviour
+{
+    public Light lamp;
 
-تعرّف بيئة النصوص البرمجية أيضًا الرمز `CVR_SCRIPTING_ENVIRONMENT` (ويستخدمه `WasmScripting.WasmBehaviour` في مطلع الملف). ويتيح هذا الرمز فصل أدوات محرّر Unity عن الشيفرة التي تُصرّف لـ WASM، مثل استبعاد الأنواع المخصّصة للمحرّر من التصريف بوضعها داخل شرط `#if !CVR_SCRIPTING_ENVIRONMENT`.
+    void Start()
+    {
+#if CVR_SCRIPTING_CONTEXT_WORLD
+        RenderSettings.fog = true;   // world only, so it is left out of prop and avatar builds
+#endif
+        lamp.enabled = true;
+    }
 
-## استدعاء الدوال [#invoke-and-call]
+#if !CVR_SCRIPTING_ENVIRONMENT
+    // Compiled by Unity for the inspector, never compiled into the module.
+    [ContextMenu("Find Lamp")]
+    void FindLamp()
+    {
+        lamp = GetComponentInChildren<Light>();
+    }
+#endif
+}
+```
 
-تجري استدعاءات الدوال داخل النص البرمجي وفق آلية C# المعتادة، بينما يتولّى معالج البناء توجيه الاستدعاءات الواردة إلى مكوّن التشغيل من نظام `UnityEvent` في Unity (مثل `Button.onClick`). ولهذا يعيد المعالج كتابة الاستدعاءات الدائمة كي تمرّ عبر `TriggerScriptEvent(...)`، كما توضّح صفحة [إعادة توصيل أحداث Unity](unity-events-rewiring.md).
+## الميزات غير المتاحة
 
-## القيود الحالية [#current-limitations]
-
-يشترط مولّد شيفرة التسلسل أن يتضمّن تعريف كل صنف مشتق من `WasmBehaviour` وكل صنف مخصّص يحمل السمة `[WasmSerialized]` الكلمة المفتاحية `partial`.
-
-من قيود CCK أن وحدة WASM المبنيّة لا تتضمّن النصوص البرمجية الموجودة على أصول من نوع Prefab خارج المشهد الرئيسي. لذا تُوضَع الكائنات المطلوبة في المشهد الرئيسي وتظلّ غير نشطة حتى يحين وقت إنشاء مثيلاتها منه. ويؤدّي تتبّع التسلسل الهرمي لأصول Prefab خارج المشهد إلى أخطاء في الأذونات أيضًا، لأن آلية تحديد النطاق تسند إلى محتوياتها `CVRScriptScopeContext.None`، وهو نطاق ترفضه جميع فحوص صلاحية الوصول.
-
-لا تجتاز نصوص الأفاتارات فحوص صلاحية الوصول في نسخة العميل الحالية. فسياق المالك لجذر الأفاتار هو `None`، ولذلك تطرح أي دالة ربط تستدعي `CheckAccess` استثناءً إذا استُدعيت من نص أفاتار. وترد التفاصيل في [قسم سياق النص البرمجي في صفحة الأذونات](permissions.md#layer-2-the-script-context).
-
-لا يدعم النظام حقول `ScriptableObject`، لذا تُوضع البيانات المشتركة في حقول تخضع للتسلسل على مكوّن `WasmBehaviour`.
-
-لا تغيّر السمة `[DefaultExecutionOrder]` ترتيب تشغيل النصوص البرمجية بالنسبة إلى الأنظمة المدمجة في Unity أو CVR، ولا ينبغي الاعتماد على ترتيب مكوّنات التشغيل داخل الآلة الافتراضية نفسها. ولتنفيذ عملية بعد سائر العمليات، تُستخدم `PostUpdate` أو `PostLateUpdate` أو `PostFixedUpdate`، وفق ما يوضّحه [قسم ترتيب التنفيذ في صفحة الأحداث](events.md#execution-order).
-
-لا يستطيع مكوّن `Animator` تغيير قيم حقول `WasmBehaviour` عن طريق الحركة، لذا يتولّى النص البرمجي تغيير هذه القيم باستدعاء الدوال.
-
-تعمل `StartCoroutine` وأنماط البرمجة غير المتزامنة على خيط التنفيذ الوحيد في WASM، من دون إعادة التحكّم إلى Unity بين عمليات الانتظار. لذا يُنفَّذ العمل الدوري في `Update` أو `FixedUpdate`.
-
-## التحقّق قبل البناء [#before-you-build]
-
-قبل البناء، يلزم التحقّق من وجود `CCKWasmProjectDescriptor` على جذر المحتوى، ومن أن كل نوع يشير إليه مرجع `MonoScript` يرث `WasmBehaviour` ويُعرّف باستخدام `partial`. وينبغي أن يخلو النص البرمجي من استدعاءات الواجهات غير المتاحة مثل `Application` و`System.IO` و`System.Net`، وأن تقتصر استدعاءات الواجهات المخصّصة للعوالم على نصوص العوالم دون نصوص الأفاتارات والعناصر القابلة للاستدعاء، وفق قائمة [الواجهات غير المتاحة](api/not-exposed.md). كذلك ينبغي ألّا يعتمد النص البرمجي على أيٍّ من أحداث Unity غير المسموح بها المذكورة أعلاه.
-
-تُخزّن الحالة المطلوب نقلها إلى وضع التشغيل في حقول تخضع لقواعد التسلسل الافتراضية أو تحمل السمة `[WasmSerialized]`. ويلزم أن يكون أي GameObject يُنشأ منه مثيل في وقت التشغيل موجودًا مسبقًا في المشهد الرئيسي، ويجوز أن يكون غير نشط. كما يجب أن يخلو `WasmBehaviour` من حقول `ScriptableObject`.
-
-## المصدر [#source]
-
-| المصدر | المحتويات |
+| الميزة غير المتاحة | البديل |
 | --- | --- |
-| `WasmScripting.WasmBehaviour` | الصنف الأساسي من نوع `MonoBehaviour` الذي ترثه نصوص WASM. ويتضمّن أيضًا التنفيذات الصورية الفارغة لـ `OnGUI` و`OnApplicationQuit` و`OnApplicationFocus` و`OnApplicationPause` و`OnServerInitialized` و`OnConnectedToServer`. |
-| نطاق الأسماء `WasmScripting` (Assembly-CSharp.dll) | `ExternallyVisibleAttribute` و`SerializationAttributes` (`WasmSerialized` و`NonWasmSerialized`) و`WasmRuntimeInitializeOnLoadMethod`. |
-| `WasmScripting.CCKWasmProjectDescriptor` | حقول المكوّن الواصف (`enableDebugging` و`enableReflection` و`includedScripts` و`projectDefines` و`externalProjectPath`). |
-| `Assets/CVR.CCK.Wasm/CCK/Editor/Templates/WasmBehaviorTemplate.cs.template` | القالب الذي يستخدمه `Assets > Create > CVR Wasm Behavior (C#)`. |
+| `StartCoroutine` و`Invoke` و`InvokeRepeating` | لا ينجح تصريفها. يمكن حساب الزمن في `Update`. |
+| خيوط التنفيذ والشيفرة غير المتزامنة التي تنتظر باستخدام `async` | لا توجد خيوط تنفيذ في الوحدة، ولا توجد آلية تستأنف تنفيذ الدالة المنتظرة (انظر [كيفية تشغيل النصوص البرمجية](architecture.md#one-thread-one-call-at-a-time)). |
+| `System.IO` و`System.Net` و`UnityEngine.Application` وسائر الواجهات البرمجية خارج البيئة المعزولة | تسرد صفحة [الواجهات غير المتاحة](api/not-exposed.md) البدائل، مثل [تخزين الملفات](file-storage.md) في العوالم. |
+| الاستبطان (`Type.GetType` و`GetMethod` و`Activator.CreateInstance`) | يمكن استخدام `switch` أو المفوّضات أو تفعيل Enable Reflection (انظر [عملية البناء](build-pipeline.md#reflection)). |
+| `OnMouseDown` وسائر أحداث الفأرة و`OnGUI` | يمكن استخدام زر في الواجهة أو مكوّن CVR Interactable أو `CVRInput` (انظر [الأحداث](events.md#mouse-events)). |
+| `Debug.DrawLine` و`Debug.DrawRay` | ينجح تصريفهما لكنهما لا يرسمان شيئًا. |
+| البيانات في أصول ScriptableObject المخصّصة | تُحفظ البيانات المشتركة في حقول على نص برمجي. |
+| النصوص البرمجية على أصول Prefab خارج المشهد | يُوضع الكائن في المشهد أو العنصر القابل للاستدعاء، ويمكن إبقاؤه غير نشط عند الحاجة، ثم إنشاء نسخة منه باستخدام `Instantiate` (في العوالم فقط). |
+| تحريك حقول النص البرمجي بواسطة `Animator` | يمكن ضبط القيم من الشيفرة أو قراءة معاملات Animator. |
 
-## صفحات ذات صلة [#related]
+## التحقّق قبل البناء
 
-تضمّ صفحة [الأحداث](events.md) القائمة الكاملة للأحداث وتوقيعاتها، وتوضّح صفحة [الأذونات](permissions.md) الحالات التي قد يطرح فيها الاستدعاء الاستثناء `WasmAccessDeniedException`. وتعرض صفحة [عملية البناء](build-pipeline.md) ما يجري عند الضغط على زر البناء في CCK.
+يلزم التحقّق من أن كل صنف مضاف إلى كائن يرث `WasmBehaviour` ويُعرّف باستخدام `partial`، وأن استدعاءات العوالم فقط في النصوص المشتركة محاطة بشرط `#if CVR_SCRIPTING_CONTEXT_WORLD`، وأن كل دالة يستدعيها زر تحمل السمة `[ExternallyVisible]`. وتتيح [أداة التحقق من النصوص البرمجية](validator.mdx) فحص النص وفق هذه القواعد قبل بدء البناء في Unity.
+
+## صفحات ذات صلة
+
+تسرد صفحة [الأحداث](events.md) جميع الأحداث وتوقيعاتها، وتوضّح صفحة [التسلسل](serialization.md) الحقول التي تصل إلى اللعبة، وتبيّن صفحة [نطاق وصول النص البرمجي](permissions.md) أسباب رفض الاستدعاءات، وتشرح صفحة [عملية البناء](build-pipeline.md) ما يجري عند بدء البناء.

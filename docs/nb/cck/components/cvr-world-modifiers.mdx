@@ -1,39 +1,35 @@
 ---
 title: "CVR World Modifiers"
-description: "Eldre komponent for overstyring av verdensinnstillinger som CCK beholder for eldre scener, men som er skjult i Add Component og ikke lastes inn av spillet."
+description: "Eldre komponent for overstyring av verdensinnstillinger som CCK beholder for gamle scener. Den er skjult i menyen Add Component, og spillet laster den ikke inn."
 tags: [cck, components, world, legacy]
 source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
-sourceHash: "9e7b6331c854"
+sourceHash: "12a9978743de"
 ---
 
-CVR World Modifiers overstyrte tidligere innstillinger for stemmerekkevidde, bevegelse og tillatelser i en verden. CCK beholder klassen slik at eldre scener fortsatt kan deserialiseres, men skjuler komponenten i menyen Add Component, og spillet har ingen tilsvarende klasse. De tilsvarende innstillingene angir du nå i [CVR World](cvr-world).
+CVR World Modifiers er en eldre komponent som overstyrte innstillinger for stemmerekkevidde, bevegelse og tillatelser i en verden. Klassen følger fortsatt med CCK slik at eldre scener kan deserialiseres, men komponenten er skjult i menyen Add Component og har ingen tilsvarende komponent i spillet. Angi de tilsvarende innstillingene i [CVR World](cvr-world).
 
 <Badge text="Ikke på tillatelseslisten" variant="caution" />
 
 ## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
-| --- | --- | --- | --- |
-| `voiceCommsMinDistance` | `float` | `1.5` | Avstanden der dempingen av stemmelyden begynner, fra 1 til 5. |
-| `voiceCommsMaxDistance` | `float` | `10` | Avstanden der dempingen av stemmelyden når maksimum, fra 3 til 50. |
+|---|---|---|---|
+| `voiceCommsMinDistance` | `float` | `1.5` | Avstanden der dempingen av stemmelyden begynner. Fra 1 til 5. |
+| `voiceCommsMaxDistance` | `float` | `10` | Avstanden der dempingen av stemmelyden når maksimum. Fra 3 til 50. |
 | `baseMovementSpeed` | `float` | `2` | Grunnfart ved gange. |
-| `jumpHeight` | `float` | `1` | Høyden på et hopp. |
-| `disableJumping` | `bool` | `false` | Hindrer spillere i å hoppe. |
-| `disableFlight` | `bool` | `false` | Hindrer spillere i å fly. |
+| `jumpHeight` | `float` | `1` | Hopphøyde. |
+| `disableJumping` | `bool` | `false` | Hindrer hopping. |
+| `disableFlight` | `bool` | `false` | Hindrer flyging. |
 | `disableTeleportRequests` | `bool` | `false` | Deaktiverer forespørsler om teleportering. |
 | `disableProps` | `bool` | `false` | Deaktiverer propper. |
-| `newtonEnabled` | `bool` | `false` | Felt under Newton Runtime. |
-| `autoRegisterFlavors` | `bool` | `false` | Felt under Newton Runtime. |
-| `useGameObjectRegistry` | `bool` | `false` | Felt under Newton Runtime. |
+| `newtonEnabled` | `bool` | `false` | Under overskriften Newton Runtime. |
+| `autoRegisterFlavors` | `bool` | `false` | Under overskriften Newton Runtime. |
+| `useGameObjectRegistry` | `bool` | `false` | Under overskriften Newton Runtime. |
 
 ## Virkemåte [#behaviour]
 
-Attributtet `[AddComponentMenu("")]` gjør at komponenten ikke kan legges til fra menyen i gjeldende CCK-versjoner. Ingen av verdiene har virkning i spillet, siden spillfilene ikke inneholder `CVRWorldModifiers` og innholdsfilteret mangler en regel for komponenten.
+I gjeldende CCK-versjoner kan du ikke legge til komponenten fra menyen. Gjeldende spillbuild har verken en slik komponent eller en regel for den i tillatelseslisten, så ingen av verdiene har virkning i spillet. Innstillingene for bevegelse, flyging og propper ligger nå blant de avanserte innstillingene i [CVR World](cvr-world).
 
 ## Se også [#related]
 
-Beslektede komponenter er [CVR World](cvr-world), [Gravity Zone](gravity-zone) og [Fluid Volume](fluid-volume).
-
-## Kilde [#source]
-
-Komponenttypen er `ABI.CCK.Components.CVRWorldModifiers` i `Assembly-CSharp.dll`.
+Se [CVR World](cvr-world), [Gravity Zone](gravity-zone) og [Fluid Volume](fluid-volume).

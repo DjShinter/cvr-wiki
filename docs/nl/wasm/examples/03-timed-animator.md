@@ -3,16 +3,21 @@ title: "03: Tijdgestuurde animatie"
 description: Een Transform die langs een instelbare as heen en weer beweegt en tijdens het uitvoeren via openbare methoden aan te sturen is.
 tags: [wasm, examples, animation]
 source: docs/examples/03_TimedAnimator.cs
-sourceHash: "3cbe304007e8"
+sourceHash: "e03f6d5cd6b1"
 ---
 
-Dit script laat een `Transform` volgens een sinus heen en weer bewegen rond de beginpositie, een beweging die past bij zwevende pickupobjecten en deinende platforms. De amplitude, frequentie en bewegingsas zijn instelbaar via openbare velden. De methoden `Play`, `Stop`, `SetAmplitude` en `SetFrequency` hebben het attribuut `[ExternallyVisible]`, zodat UI-knoppen, triggers en andere scripts ze kunnen aanroepen. Het script kan de positie alleen wijzigen als het doelobject tot dezelfde content behoort als het script (scope `Self`).
+Dit script laat een `Transform` volgens een sinus heen en weer bewegen rond de beginpositie, bijvoorbeeld voor zwevende pickupobjecten, deinende platforms en vergelijkbare bewegingen in rust. De amplitude, frequentie en bewegingsas zijn velden in de Inspector. De methoden `Play`, `Stop`, `SetAmplitude` en `SetFrequency` hebben het attribuut `[ExternallyVisible]` en zijn aan te roepen vanuit UI-knoppen, een `CVR Interactable` of andere scripts. Het script werkt in een wereld of prop.
 
-## Scèneconfiguratie [#scene-setup]
+## Scèneconfiguratie
 
-Koppel het script `TimedAnimator` aan een GameObject en voeg een `CCKWasmProjectDescriptor` toe aan het hoofdobject van de content. Wijs in het veld `Target` een Transform onder dat hoofdobject aan of laat het veld leeg om standaard de Transform van het GameObject met het script te gebruiken.
+1. Voeg de component `TimedAnimator` toe aan een GameObject in de wereld of prop.
+2. Laat `Target` leeg om dat GameObject te bewegen of sleep een andere Transform uit dezelfde wereld of prop naar het veld.
+3. Stel `Axis`, `Amplitude` (meter) en `Frequency Hz` in. Schakel `Auto Start` uit als de beweging met een knop moet worden gestart.
+4. Koppel eventueel knoppen via hun lijst On Click () aan `Play` en `Stop`, zoals bij [02: Klikteller](02-click-counter.md).
 
-## Code [#code]
+## Code
+
+Dit script werkt in een wereld of prop.
 
 ```csharp
 using UnityEngine;
@@ -71,24 +76,24 @@ public partial class TimedAnimator : WasmBehaviour
 }
 ```
 
-Het veld `cachedAxis` bewaart de genormaliseerde as en bespaart zo de berekening van `sqrt` die `axis.normalized` anders elk frame zou uitvoeren. `axis` blijft openbaar en is daardoor in de Inspector aan te passen, maar een wijziging gaat pas in bij de volgende aanroep van `Play()`.
+Het script is ook te downloaden als [/assets/examples/03_TimedAnimator.cs](/assets/examples/03_TimedAnimator.cs).
 
-Bronbestand `examples/03_TimedAnimator.cs`.
+Het veld `cachedAxis` bewaart de genormaliseerde bewegingsas, zodat die niet elk frame opnieuw hoeft te worden genormaliseerd. `axis` blijft een openbaar veld en is daardoor in de Inspector aan te passen. Een wijziging heeft pas effect bij de volgende aanroep van `Play()`.
 
-## Rechtenmodel [#permission-model]
+## De beginpositie in `originLocalPosition`
 
-| Aanroep | Eigenaar | Scope |
-| --- | --- | --- |
-| `Transform.localPosition` (lezen) | Elke eigenaar | `Self` of externe content |
-| `Transform.localPosition` (schrijven) | Elke eigenaar | Alleen `Self` |
-| `Time.time` | Elke eigenaar | Elke scope |
+Zonder dit veld zou het object rond `(0,0,0)` in het lokale coördinatenstelsel bewegen in plaats van rond de positie die het in de editor heeft gekregen. Door de beginpositie in `Start` vast te leggen, blijft die positie behouden als middelpunt van de beweging. Het attribuut `[WasmSerialized]` zorgt er alleen voor dat de waarde van een veld tijdens de build wordt opgeslagen. Telkens wanneer de content wordt geladen, begint het script opnieuw ([Serialisatie](../serialization.md) beschrijft de regels).
 
-`Mathf.Sin` en `Vector3.normalized` worden als gewone C#-code in de gastmodule uitgevoerd en roepen de host niet aan. Als `Target` naar een Transform in andere content verwijst, bijvoorbeeld die van een andere prop of een speler, leidt de eerste toewijzing aan de positie tot een `WasmAccessDeniedException`. [Rechten](../permissions.md) legt uit waarom schrijfbewerkingen de scope `Self` vereisen.
+## Beschikbaarheid
 
-## De beginpositie in `originLocalPosition` [#why-store-originlocalposition]
+Een script kan de Transform van elk object uitlezen, maar mag `localPosition` alleen wijzigen bij objecten in de eigen content. Voor een wereldscript zijn dat de objecten in de wereldscène, voor een propscript de objecten onder de prop. Als `Target` verwijst naar een Transform in andere content, zoals een prop van een andere speler of een avatar, leidt de eerste schrijfbewerking tot een uitzondering die meldt dat het doelobject niet tot de eigen content behoort. De foutmelding verschijnt in het logbestand van het spel. `Mathf.Sin` en de vectorberekeningen worden binnen het script uitgevoerd en werken overal. `Time.time` werkt in werelden en props. Op een avatar leiden `Time.time` en de aanroepen van de Transform in de huidige build van het spel tot een uitzondering ([Voorbeelden voor avatars](avatar/index.md)).
 
-Zonder dit veld zou het object in het lokale coördinatenstelsel rond `(0,0,0)` bewegen in plaats van rond de positie die het in de editor heeft gekregen. Het script legt de beginpositie bij de eerste aanroep van `Start` vast, zodat die het middelpunt van de beweging blijft. Dankzij `[WasmSerialized]` maakt het privéveld deel uit van de geserialiseerde toestand. [Serialisatie](../serialization.md) legt uit waarom privévelden dit attribuut nodig hebben.
+Elke client voert een eigen kopie van het script uit, waardoor de beweging tussen spelers niet wordt gesynchroniseerd. De sinusbeweging begint voor elke speler zodra de content bij die speler is geladen. Twee spelers kunnen het object daardoor op verschillende punten van de sinus zien. In een wereld is dat doorgaans geen probleem. Als de beweging gelijk moet lopen, stuur de fase dan aan met een gedeelde waarde die via [Netwerkcommunicatie](../networking.md) wordt verzonden.
 
-## Mogelijke varianten [#things-to-try]
+## Test
 
-Stel `axis` in op `new Vector3(1f, 0f, 1f)` voor een diagonale beweging of vervang de toewijzing aan `target.localPosition` door `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)` om het object te laten draaien. Voeg `[Range(0.1f, 5f)]` toe aan `frequencyHz` om in de Inspector een schuifregelaar te tonen. Het attribuut heeft alleen effect in de editor. Koppel `SetAmplitude(float)` aan een schuifregelaar in de UI om de beweging tijdens het spelen bij te stellen.
+Gebruik Build & Test in de CCK-builder en controleer of het object beweegt. Als er knoppen zijn gekoppeld, druk dan op Stop om het object terug te zetten op de beginpositie en op Play om de beweging te hervatten.
+
+## Mogelijke varianten
+
+Stel `axis` in op `new Vector3(1f, 0f, 1f)` voor een diagonale beweging of vervang de toewijzing aan `target.localPosition` door een rotatie met `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Voeg `[Range(0.1f, 5f)]` toe aan `frequencyHz` om in de Inspector een schuifregelaar te tonen (dit heeft alleen effect in de editor. `[Header]` en `[Tooltip]` werken ook, maar met `[Min]` en `[TextArea]` mislukt de build in de huidige CCK-module). Koppel `SetAmplitude(float)` aan een schuifregelaar in de UI om de beweging tijdens het spelen bij te stellen.

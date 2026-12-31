@@ -1,33 +1,33 @@
 ---
 title: "CVR Animator Driver"
-description: "Composant qui permet à un Animator principal de piloter un ou plusieurs autres composants Animator en écrivant des valeurs flottantes animées dans un maximum de 16 paramètres."
+description: "Écrit jusqu’à 16 paramètres d’animation à partir d’emplacements de valeurs flottantes animés pour piloter un ou plusieurs Animator secondaires depuis l’Animator principal."
 source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
-sourceHash: "ce556e963f80"
+sourceHash: "68a07e0871f6"
 ---
 
-Pour piloter des composants [Animator](https://docs.unity3d.com/ScriptReference/Animator.html) secondaires, la méthode habituelle consiste à animer les 16 emplacements de type float du composant CVR Animator Driver depuis l’Animator principal. Le composant recopie ensuite leurs valeurs dans les paramètres des Animator cibles.
+Le composant CVR Animator Driver transmet les valeurs de 16 emplacements de flottants aux paramètres d’autres [Animator](https://docs.unity3d.com/ScriptReference/Animator.html). Il suffit d’animer ces emplacements depuis l’Animator principal pour que le composant transmette leurs valeurs. C’est la méthode courante pour piloter des Animator secondaires.
 
 <Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" />
 
-## Champs [#fields]
+Dans l’Inspector, chaque entrée comporte un champ Animator, un champ Parameter qui permet de choisir un paramètre de son contrôleur d’animation et un champ Value qui correspond à l’emplacement à animer. La liste contient jusqu’à 16 entrées.
+
+## Champs
 
 | Nom | Type | Description |
 |-------------------------|------------------|-------------|
 | `animatorParameter01` ... `animatorParameter16` | `float` | Emplacements animés, un par entrée dans `animators`. |
-| `animators` | `List<Animator>` | Animator cible par emplacement. Le CCK limite cette liste à 16 entrées dans `OnValidate`. |
-| `animatorParameters` | `List<string>` | Nom du paramètre par emplacement. Une valeur `-none-` ou vide fait ignorer l’emplacement. La liste garde la même longueur que `animators`. |
-| `animatorParameterType` | `List<int>` | Type de paramètre par emplacement, renseigné par l’éditeur à partir du contrôleur cible. `0` désigne Float, `1` désigne Int (arrondi avec `Mathf.RoundToInt`), `2` désigne Bool (`value > 0.5`) et `3` désigne Trigger (activé quand `value > 0.5`). `-1` signale un emplacement invalide. |
+| `animators` | `List<Animator>` | Animator cible de chaque emplacement. Le CCK limite la liste à 16 entrées. |
+| `animatorParameters` | `List<string>` | Nom du paramètre de chaque emplacement. Une valeur `-none-` ou vide fait ignorer l’emplacement. La liste conserve la même longueur que `animators`. |
+| `animatorParameterType` | `List<int>` | Type du paramètre de chaque emplacement, renseigné par l’éditeur à partir du contrôleur cible : `0` Float, `1` Int (arrondi à l’entier le plus proche), `2` Bool (`value > 0.5`), `3` Trigger (activé lorsque `value > 0.5`). La valeur `-1` indique un emplacement invalide. |
 
-## Comportement [#behaviour]
+## Comportement
 
-Le jeu examine chaque emplacement dans `Update` et dans `OnDidApplyAnimationProperties`, puis écrit la valeur uniquement si elle diffère de celle qu’il a appliquée en dernier à cet emplacement. Il passe à l’emplacement suivant si l’Animator cible est absent, désactivé ou dépourvu de contrôleur d’animation, ou encore si le nom du paramètre est vide ou vaut `-none-`.
+Chaque emplacement écrit sa valeur dans le paramètre cible dès qu’elle change. Le composant vérifie cette valeur à chaque image et juste après qu’une animation a modifié les emplacements. À l’initialisation, chaque emplacement se comporte comme si la valeur `0` avait déjà été écrite. Un emplacement qui reste à `0` n’écrit donc rien, et un emplacement de type Trigger s’active à chaque changement vers une valeur supérieure à `0.5`.
 
-Lorsque la cible est l’Animator de l’avatar du joueur local, `PlayerSetup.Instance.AnimatorManager.SetParameter` traite la valeur comme celle de n’importe quel autre paramètre de l’avatar. Si la cible est un autre Animator, le jeu écrit directement la valeur au moyen de `SetFloat`, `SetInteger`, `SetBool` ou `SetTrigger`. Dans ce second cas, le jeu n’écrit pas dans les paramètres de type Float ou Int qu’une courbe d’animation pilote (`IsParameterControlledByCurve`).
+Un emplacement est ignoré si son Animator est absent, désactivé ou sans contrôleur d’animation, ou si son paramètre est vide ou vaut `-none-`.
 
-## Composants associés [#related]
+Lorsque la cible est l’Animator de l’avatar local, la valeur suit les mêmes règles que toute modification de paramètre d’avatar : les paramètres en lecture seule (les paramètres de base du jeu décrits dans [Paramètres de l’Animator](/avatars/animator-parameters) et ceux pilotés par une courbe d’animation) restent inchangés, et les paramètres synchronisés sont transmis aux autres joueurs (voir [Écriture des paramètres](/avatars/parameter-setters)). Le composant écrit directement dans les autres Animator, y compris ceux des avatars distants affichés sur le client local, en laissant intacts les paramètres Float et Int pilotés par une courbe d’animation. Le composant fonctionne sur chaque client où le contenu est chargé, de sorte que chaque copie pilote ses propres Animator.
 
-Consultez la documentation des composants [CVR Parameter Stream](cvr-parameter-stream) et [CVR Texture Property Parser](cvr-texture-property-parser).
+## Composants associés
 
-## Source [#source]
-
-Le type `ABI.CCK.Components.CVRAnimatorDriver` est défini dans `Assembly-CSharp.dll`.
+Voir [CVR Parameter Stream](cvr-parameter-stream) et [CVR Texture Property Parser](cvr-texture-property-parser).

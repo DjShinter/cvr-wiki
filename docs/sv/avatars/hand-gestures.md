@@ -1,51 +1,37 @@
 ---
 title: "Handgester"
-description: "Gestvärdena i GestureLeft och GestureRight, hur de bestäms för olika VR-handkontroller och hur spelet använder dem för blockerade avatarer."
+description: "Värdena som spelet skriver till GestureLeft och GestureRight, hur olika VR-handkontroller, tangentbord och gamepad ger dessa värden och hur händerna visas på en Lookalike."
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
-sourceHash: "da6f53ec3c80"
+sourceHash: "f4b47bdb845b"
 ---
 
-Spelet skriver vänster och höger hands gestvärde till `GestureLeft` respektive `GestureRight` som flyttal från `-1` till `6`. Värdet `-1` står för öppen hand, `0` är neutralläget och intervallet från `0` till `1` anger hur mycket handen knyts. Värdena `2` till `6` motsvarar i tur och ordning tummen upp, pistolgest, pekgest, segertecken och rocktecken. Vilka knapptryckningar eller fingerböjningar som ger de olika värdena beror på typen av handkontroll.
+Spelet skriver respektive hands gestvärde till `GestureLeft` och `GestureRight` som flyttal från `-1` till `6`. Värdet `-1` motsvarar öppen hand, `0` neutralläge och intervallet `0` till `1` en hand som knyts steglöst. Värdena `2` till `6` motsvarar tummen upp, pistolgest, pekgest, segertecken och rocktecken. Vilka knappar eller fingerböjningar som ger respektive värde beror på typen av handkontroll.
 
-## Gestvärden [#gesture-values]
+## Gestvärden
 
-CCK anger gesternas namn i `ABI.CCK.Scripts.CVRCommon.GestureIndex`.
+Följande värden och namn används i CCK.
 
 | Värde | Gest |
 | --- | --- |
 | `-1` | Öppen hand |
 | `0` | Neutralläge |
-| `0` till `1` | Handen knyts steglöst och är helt knuten vid `1`. |
+| `0` till `1` | Steglöst knuten hand (`1` är helt knuten) |
 | `2` | Tummen upp |
 | `3` | Pistolgest |
 | `4` | Pekgest |
 | `5` | Segertecken (fredstecken) |
 | `6` | Rocktecken |
 
-`GestureLeftIdx` och `GestureRightIdx` innehåller gestvärdena avrundade till heltal (se [Animator-parametrar](/avatars/animator-parameters/)). Lua-skript kan läsa heltalsvärdena via `Player.Core` (se [PlayerAPI](/lua/api/player-api#gesture-values)).
+`GestureLeftIdx` och `GestureRightIdx` innehåller samma värden avrundade till heltal (se [Animator-parametrar](/avatars/animator-parameters/)). Lua läser dem via `Player.Core` (se [PlayerAPI](/lua/api/player-api#gesture-values)).
 
-## Gesttolkning per typ av handkontroll [#per-device-behaviour]
+## Gesttolkning per typ av handkontroll
 
-`CVRXRModule.Update_Gestures()` använder typen av handkontroll för att välja en av tre metoder för gesttolkning.
+I VR väljer spelet en av tre metoder utifrån typen av handkontroll för respektive hand. Valve Index och XR-handspårning använder fingerböjningar, Vive och Windows Mixed Reality använder styrplattan och övriga handkontroller, till exempel Touch, använder standardmetoden.
 
-```csharp
-case eXRControllerType.Index:
-case eXRControllerType.XRHand:
-    Update_Gestures_Index(Type == eXRControllerType.Index);
-    break;
-case eXRControllerType.Vive:
-case eXRControllerType.MixedReality:
-    Update_Gestures_Vive();
-    break;
-default:
-    Update_Gestures_Default();
-    break;
-```
+### Standardmetod (handkontroller av Touch-typ)
 
-### Standardmetod för handkontroller av Touch-typ [#default-touch-style-controllers]
-
-Standardmetoden gäller för handkontroller som Touch. Index, handspårning, Vive och Mixed Reality hanteras separat. Spelet läser av om tummen har kontakt (`Primary2DAxisTouch`, `PrimaryTouch` eller `SecondaryTouch`), om avtryckaren är aktiv (`TriggerTouch` eller `Trigger > 0`) och om greppet är aktivt (`GripTouch` eller `Grip > 0`).
+Standardmetoden gäller för handkontroller som varken hör till Index, handspårning, Vive eller Mixed Reality. Spelet läser av om tummen vilar på styrspaken eller någon av de två knapparna på handkontrollens ovansida, om avtryckaren vidrörs eller trycks in och om greppknappen vidrörs eller trycks in.
 
 | Kontakt med tummen | Avtryckare | Grepp | Gest |
 | --- | --- | --- | --- |
@@ -57,11 +43,11 @@ Standardmetoden gäller för handkontroller som Touch. Index, handspårning, Viv
 | ja | nej | nej | `5` segertecken |
 | ja | `> 0.5` | nej | `6` rocktecken |
 
-Alla kombinationer som saknas i tabellen ger `0`. När alla tre insignaler är aktiva knyts handen steglöst, och hur mycket den knyts avgörs av greppaxeln, oberoende av hur långt avtryckaren trycks in.
+Övriga kombinationer ger `0`. För att handen ska knytas steglöst måste alla tre insignaler vara aktiva. Hur mycket handen knyts följer greppaxeln, oberoende av avtryckaren.
 
-### Vive och Windows Mixed Reality [#vive-and-windows-mixed-reality]
+### Vive och Windows Mixed Reality
 
-Spelet tolkar styrplattans värde som en vinkel och väljer gest utifrån den sektor där tummen befinner sig. Vinkeln hämtas från `Primary2DAxis` eller från emotens ersättningsvärde så länge spelaren håller kvar emotevalet. Inom dödzonen `VrViveGestureDeadZone` styr avtryckaren steglöst hur mycket handen knyts. När greppet trycks in förbi `0.5` utan klick på styrplattan blir gestvärdet `-1`.
+Styrplattans värde (`Primary2DAxis`) tolkas som en vinkel och gesten avgörs av vilken sektor tummen befinner sig i. Inom dödzonen i mitten av styrplattan (30 % av radien) styr avtryckaren steglöst hur mycket handen knyts. När greppet trycks in förbi `0.5` utan klick på styrplattan blir gestvärdet `-1`.
 
 | Sektor på styrplattan | Vänster hand | Höger hand |
 | --- | --- | --- |
@@ -70,36 +56,35 @@ Spelet tolkar styrplattans värde som en vinkel och väljer gest utifrån den se
 | `(324°, 360°]` och `[0°, 36°]` | `4` | `4` |
 | `(36°, 108°]` | `5` | `2` |
 | `(108°, 180°]` | `6` | `3` |
-| dödzon utan klick | avtryckarvärdet | avtryckarvärdet |
-| greppvärde `> 0.5` utan klick | `-1` | `-1` |
+| inom dödzonen, utan klick | avtryckarvärdet | avtryckarvärdet |
+| greppvärde `> 0.5`, utan klick | `-1` | `-1` |
 
-### Index och XR-handspårning [#index-and-xr-hand-tracking]
+### Index och XR-handspårning
 
-`Update_Gestures_Index` jämför två tröskelvärden med det normaliserade böjvärdet för vart och ett av de fem fingrarna. Värden under `VrIndexLowerBound` räknas som låga, medan värden från och med `VrIndexUpperBound` räknas som höga.
+Spelet jämför de fem fingrarnas böjvärden (`0` för rakt till `1` för helt böjt finger) med `0.5` och `0.75`.
 
-| Tumme | Pekfinger | Långfinger | Ringfinger | Lillfinger | Gest |
-| --- | --- | --- | --- | --- | --- |
-| lågt | lågt | lågt | lågt | lågt | `-1` öppen hand |
-| högt värde för något finger | | | | | avtryckarvärdet styr steglöst hur mycket handen knyts, om ingen rad nedan stämmer |
-| lågt | högt | högt | högt | högt | `2` tummen upp |
-| lågt | lågt | högt | högt | högt | `3` pistolgest |
-| högt | lågt | högt | högt | högt | `4` pekgest |
-| högt | lågt | lågt | högt | högt | `5` segertecken |
-| högt | högt | lågt | högt | högt | `6` |
-| högt | under den övre tröskeln | minst den nedre tröskeln | högt | under den övre tröskeln | `6` rocktecken |
-
-Resultatet sparas i `GestureRaw`. Med Index-handkontroller används värdet som gest när skelettspårning eller gesttolkning från fingerspårning är aktiverad. Med XR-handspårning används `GestureRaw` bara när skelettspårning är aktiverad och handen inte interagerar med någon knapp.
-
-## Blockerade avatarer [#blocked-avatars]
-
-För blockerade avatarer visar `CVRBlockedAvatarController` en handmesh med sju blendshapes och styr den med `GestureLeft` och `GestureRight`. Varje gestvärde översätts till det blendshape-index som anges i tabellen.
-
-| Gest | Blendshape-index |
+| Fingerböjningar | Gest |
 | --- | --- |
-| `-1` öppen hand | `0` |
-| `4` pekgest | `1` |
-| `3` pistolgest | `2` |
-| `5` segertecken | `3` |
-| övriga värden utom noll, till exempel när handen knyts steglöst | `4` |
-| `2` tummen upp | `5` |
-| `6` rocktecken | `6` |
+| Alla fem under `0.5` | `-1` öppen hand |
+| Tummen under `0.5`, övriga fyra minst `0.75` | `2` tummen upp |
+| Tummen och pekfingret under `0.5`, övriga tre minst `0.75` | `3` pistolgest |
+| Pekfingret under `0.5`, övriga fyra minst `0.75` | `4` pekgest |
+| Pekfingret och långfingret under `0.5`, tummen, ringfingret och lillfingret minst `0.75` | `5` segertecken |
+| Långfingret under `0.5`, övriga fyra minst `0.75` | `6` |
+| Pekfingret och lillfingret under `0.75`, långfingret minst `0.5`, tummen och ringfingret minst `0.75` | `6` rocktecken |
+| Övriga handformer med minst ett finger på `0.75` eller mer | avtryckarvärdet (steglöst knuten hand) |
+| Alla övriga fall | föregående värde behålls |
+
+Med Index följer gesten tabellen när Finger Gesture Recognition (Settings > Controls > VR Finger Tracking, aktiverat som standard) eller gestinmatning via skelettspårning är aktiverad. Gestinmatning via skelettspårning är avstängd från början med Index. Växla läge med den vänstra handkontrollens primära knapp (när enhandsläget är avstängt) eller knappbindningen `ControllerToggleGestures` i SteamVR. Vid aktivering stängs även individuell fingerspårning av. HUD visar en avisering vid varje växling om inte Skeletal Input Change under Settings > User Interface > HUD Notifications har stängts av. När båda gestlägena är avstängda behålls det senaste gestvärdet.
+
+Med XR-handspårning följer gesten tabellen när både gestinmatning via skelettspårning och Enable Hand Gestures (Settings > Experimental > OpenXR Hand Tracking, aktiverat som standard) är aktiverade. Här är gestinmatning via skelettspårning aktiv från början och växlas genom att nypa med lillfingret när höger handflata är vänd mot headsetet. Gestvärdet behålls också när handflatan för respektive hand är vänd mot headsetet eller när en nypgest som påbörjades i det läget fortfarande hålls kvar, eftersom spelet tolkar dessa nypgester som knapptryckningar.
+
+I SteamVR kan även `ControllerLockGestures` bindas till en knapp. Den låser båda händernas gester tills knappen trycks in igen.
+
+### Skrivbordsläge och gamepad
+
+Med standardbindningarna hålls Left Shift ned för vänster hand eller Right Shift för höger hand samtidigt som en siffertangent från 1 till 8 trycks in. Gestvärdet blir tangentens siffra minus två. 1 motsvarar öppen hand (`-1`), 2 neutralläge (`0`), 3 helt knuten hand (`1`), 4 tummen upp, 5 pistolgest, 6 pekgest, 7 segertecken och 8 rocktecken. Gesten behålls tills en annan väljs. Shift och 2 återställer alltså handen till neutralläget. Med gamepad hålls vänster eller höger axelknapp ned samtidigt som styrkorset trycks åt något håll. De åtta riktningarna motsvarar 1 till 8, räknat medurs från uppåt. Det är det snabbaste sättet att testa gestanimationer utan headset.
+
+## Handgester när avataren inte visas
+
+När en annan spelare inte ser avataren (den är blockerad, filtrerad, håller på att läsas in eller döljs på grund av avstånd) visas en [Lookalike](/avatars/lookalikes) eller reservfiguren i dess ställe. Ingen av dem läser `GestureLeft` eller `GestureRight`. Båda kopierar i stället avatarens fingerställning från IK-data som överförs över nätverket. Gestanimationer och fingerspårning syns därför på dem så länge den andra spelarens klient tar emot fingerdata. Det kräver att avataren är i spelarens synfält och tillräckligt nära. När en spelare döljs på grund av avstånd eller rang och visas som Lookalike begär den andra klienten bara kroppsdata, så fingrarna slutar följa avatarens rörelser.

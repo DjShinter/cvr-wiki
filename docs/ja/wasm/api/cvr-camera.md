@@ -1,18 +1,61 @@
 ---
 title: CVR のカメラ
-description: "CVR が管理するカメラ（CVR.CVRCamera、CVRPlayerCamera、CVRPortableCamera）の CCK スタブが現行ビルドで動作しない理由と、カメラを扱うための代替 API を説明します。"
+description: "プレイヤーの視界には Camera.main を使い、その他のカメラにはスクリプトが属するコンテンツ内に Camera コンポーネントを配置します。CCK が Unity で公開している CVR.CVRCamera の型は、このビルドでは使用できません。"
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
-sourceHash: "a49f4c9fecbd"
+sourceHash: "db0a4525473f"
 ---
 
-プレイヤーの視界は、ワールドとプロップに公開されている `UnityEngine.Camera.main` で取得できます（詳細は「[プレイヤーの視界と Camera.main](#the-players-view-cameramain)」を参照）。スクリプトが属するコンテンツ内のカメラを操作するには、バインド済みの `UnityEngine.Camera` 型を使います。
+プレイヤーの視界に合わせて照準を定めたり、どこを見ているかを調べたりするには、`UnityEngine.Camera.main` を使います。監視モニターや鏡用のカメラなどは、コンテンツ内に `Camera` を配置し、バインド済みの Unity のメンバーで操作します。Unity では CCK が `CVR.CVRCamera` クラスも公開しています。このクラスには `PlayerCamera` と `PortableCamera` がありますが、これを使用したスクリプトはビルドに失敗します。
 
-CCK には現在も、`PlayerCamera` と `PortableCamera` を備えた `CVR.CVRCamera` が含まれています。ただし、対応するホストバインディングは CCK 4.0.3-Preview.2-WASM に含まれず、ゲームの public-scripting 2026-12-08 版（ビルド 27217775、スクリプティング対応の安定版 2026.4.0）でも登録されていません。これらの型を使ってスクリプトをコンパイルすることはできますが、ホスト側で実際のカメラに結び付ける処理がないため、機能の実装に使えるのはバインディングが再び提供されてからです。
+## プレイヤーの視界と Camera.main
 
-## スタブの宣言 [#what-the-stub-declares]
+`Camera.main` は、ワールドとプロップのスクリプトで使えます。プレイヤーの視界に対応するゲームのメインカメラを返し、ゲームも画面からレイを飛ばす際にこのカメラを使います。クライアントごとにローカルプレイヤーのカメラを取得するため、プロップの各複製は、それぞれのクライアントのプレイヤーの視界に追従します。アバタースクリプトから呼び出すと、現行のゲームビルドでアクセスチェックのあるほかの呼び出しと同様に例外が発生します。
 
-CCK の `Assembly-CSharp.dll` では、`CVR` 名前空間のスタブに `CVR.CVRCamera`、`CVR.CVRPlayerCamera`、`CVR.CVRPortableCamera` と列挙型 `CVR.CVRCameraRenderingMode` を次のように宣言しています。
+メインカメラはスクリプトが属するコンテンツの外にあるため、読み取りはできますが変更はできません。プロップから `transform.position`、`transform.forward`、`fieldOfView` を読み取ったり、`ScreenPointToRay` や `ViewportPointToRay` を呼び出したりできます。メインカメラのセッターを呼び出すと、いずれも `... requires Self scope, the target object is ExternalContent.` というメッセージの例外が発生します。
+
+メインカメラとしてタグ付けされた有効なカメラが存在しない場合、`Camera.main` は `null` を返します。この場合に備えて戻り値を確認し、同じ参照を使い続けずに 1〜2 秒ごとに取得し直します。
+
+次のプロップスクリプトは、ローカルプレイヤーの視界の 2 m 前方にプロップのオブジェクトを浮かべ、視線と同じ方向に向けます。
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class LookPointer : WasmBehaviour
+{
+    Camera view;
+    float refreshAt;
+
+    void Update()
+    {
+        if (view == null || Time.time > refreshAt)
+        {
+            view = Camera.main;          // the local player's view, or null
+            refreshAt = Time.time + 2f;
+        }
+        if (view == null) return;
+
+        Ray ray = view.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        transform.SetPositionAndRotation(ray.origin + ray.direction * 2f, Quaternion.LookRotation(ray.direction));
+    }
+}
+```
+
+各クライアントがローカルプレイヤーの前にプロップを移動するため、プレイヤーごとに見え方が異なります。全員にスポーンしたプレイヤーの照準を表示するには、そのプレイヤーのクライアント上の複製から[ネットワーク通信](../networking.md)で結果を送信します。
+
+プレイヤーがどこを見ているかを調べるもう一つの方法は `Player.GetViewPoint()` です。カメラではなくアバターの頭のボーンに追従する視点を返し、リモートプレイヤーに対しても使えます。デスクトップのクロスヘアに照準を合わせる必要がある場合は `Camera.main` を優先し、リモートプレイヤーについては視点を使います（[AvatarPoint](cvr-bindings.md#avatarpoint)と[プロップスクリプティングガイド](../prop-scripting.md)を参照）。
+
+## スクリプトが属するコンテンツ内のカメラ
+
+ワールドやプロップ内に配置した `Camera` がスクリプトと同じコンテンツに属していれば、そのクリップ平面、カリングマスク、クリアフラグ、画角、`targetTexture` をスクリプトから設定できます。これらはプロップでも設定可能です。手動でのレンダリングはワールド専用で、プロップから `Camera.Render`、`RenderWithShader`、`RenderToCubemap` やコマンドバッファーのメソッドを呼び出しても何も起こりません（[ワールド専用のメンバー](unity-surface.md#world-only-members)を参照）。
+
+こうしたカメラの映像にローカルアバターの頭を映さないようにするには、`LocalPlayer.SetHeadHiddenCamera(camera, true)` を呼び出します（[LocalPlayer](cvr-bindings.md#localplayer) を参照）。カメラがスクリプトと同じコンテンツに属している必要があり、ワールドとプロップのスクリプトで使えます。
+
+## CCK の CVR.CVRCamera
+
+CCK は Unity 向けの API で次の型を宣言しているため、エディターの入力補完にも表示されます。
 
 ```csharp
 public abstract class CVRCamera
@@ -45,30 +88,8 @@ public sealed class CVRPortableCamera : CVRCamera { public bool IsActive(); }
 public enum CVRCameraRenderingMode { Normal, FakeMultiPass, MockHMD }
 ```
 
-宣言全体が `#if !CVR_CLIENT` で囲まれているため、これらの型が使われるのはエディターでのコンパイル時に限られます。スクリプトの WASM モジュールが実際に呼び出す関数は、CCK の WASM モジュールが提供します。
+スクリプトのビルドで参照する API（CCK WASM モジュール 0.0.86）にはこれらの型が一切含まれておらず、ゲーム側にも対応する機能がありません。これらの型を参照するスクリプトは Unity でのコンパイルには成功しても、ビルドに失敗します。`CVRCamera.PlayerCamera` では CS0103（`The name 'CVRCamera' does not exist in the current context`）、これらの型の変数を宣言した場合は CS0246、完全修飾名 `CVR.CVRCamera` では CS0234 が発生します。`Camera.main` とコンテンツ内のカメラを使います。
 
-## 現行ビルドでの動作 [#status-in-this-build]
+## 関連ページ
 
-CCK とゲームのどちらのバインダーにも `CVRCamera` の関数は含まれず、`CVR` モジュールにもカメラ用のホスト関数はありません。以前のプレビュービルドでは旧バインダーに手書きのカメラ用バインディングがありましたが、Preview.3 向けにバインダーを書き換えた際に引き継がれませんでした。
-
-ゲームの `CVR.Wrappers` 名前空間には、現在もカメラ用のラッパーと関連する型（`CVR.Wrappers.CVRCamera`、`CVR.Wrappers.CVRPlayerCamera`、`CVR.Wrappers.CVRPortableCamera`、`CVR.Wrappers.CVRCameraRenderingMode`）が残っています。ローカルプレイヤーを初期化する際は、`CVRWrappersHelper` が `CVRCamera.PlayerCamera`（デスクトップ用と VR 用のカメラ）と `CVRCamera.PortableCamera` に値を設定します。`LocalPlayer.CharacterController` のバインディングにも同じ名前空間のラッパーが使われており、将来のビルドではカメラもラッパーを介してバインドされる可能性があります。現時点でカメラのラッパーは WASM に公開されていません。
-
-モジュールがゲーム側に定義のないカメラ関数をインポートした場合は、`WasmVM.FillNonLinkedWithEmptyStubs` がその関数をゼロを返すスタブで置き換えます。そのため、`PlayerCamera` と `PortableCamera` は `null` として扱います。セッターを呼び出してもカメラの状態は変わりません。
-
-## カメラ操作の代替 API [#what-to-use-instead]
-
-スクリプトが属するコンテンツ内に `Camera` を配置すると、バインド済みの `UnityEngine.Camera` のメンバーを使って、クリップ平面、カリングマスク、クリアフラグ、`targetTexture` などを扱えます。セッターが使えるのは、カメラが呼び出し元のスクリプトのスコープ内にある場合に限ります。`Camera.Render`、`RenderWithShader`、コマンドバッファーのメソッド、`RenderToCubemap` はワールド専用です。各メンバーの詳細は [バインディング一覧](bindings-surface.mdx) で確認できます。
-
-スクリプトが属するコンテンツ内のカメラにローカルプレイヤーの頭が映らないようにするには、`LocalPlayer.SetHeadHiddenCamera(camera, true)` を呼び出します。関数の詳細は [CVR のホスト関数](cvr-bindings.md#localplayer) で確認できます。
-
-## プレイヤーの視界と Camera.main [#the-players-view-cameramain]
-
-`UnityEngine.Camera.main` はワールド用とプロップ用の両リンカーでバインドされており、それぞれのスクリプトから呼び出せます。取得できるメインカメラは、デスクトップと VR のどちらでもローカルプレイヤーの視界に対応し、デスクトップではゲームがポインターの向きを決める際の基準にもなります（`Assembly-CSharp.dll` の `ABI_RC.Core.InteractionSystem.ControllerRay`）。このバインディングでは、静的な対象に対するアクセスチェックでオーナーに `Any` を指定します。ワールドとプロップからの呼び出しはチェックを通過しますが、アバタースクリプトからの呼び出しは、ほかのアクセスチェック付きの呼び出しと同じく、[権限とアクセス制御](../permissions.md) で説明するオーナーコンテキストの制約により拒否されます。
-
-メインカメラはスクリプトが属するコンテンツの外にあるため、ハンドルのスコープは `ExternalContent` です。プロップスクリプトからは `transform.position`、`transform.forward`、`fieldOfView` を読み取ることができ、`ScreenPointToRay` や `ViewportPointToRay` も呼び出せます。一方、セッターはどれもスコープが `Self` であることを要求するため、メインカメラに対して呼び出すと `WasmAccessDeniedException` が発生します。メインカメラとしてタグ付けされた有効なカメラがないと `Camera.main` は `null` を返すため、戻り値を確認してから使います。プレイヤーがデスクトップと VR を切り替えた際にメインカメラのオブジェクトが入れ替わるかどうかは未確認のため、参照をキャッシュする場合は 1〜2 秒ごとに取得し直します。
-
-アバターの頭のボーンに追従する視点は、`LocalPlayer.PlayerObject` に対して `Player.GetViewPoint()` を呼び出すと取得できます。この視点とカメラでは基準が異なるため、照準をデスクトップのクロスヘアに合わせる必要がある場合は `Camera.main` を優先し、メインカメラが取得できない場合にこの視点を使います。詳しくは、プロップスクリプトの実装ガイドの「[プレイヤーの視点に合わせた照準](../prop-scripting.md#aim-from-the-players-view)」と [CVR のホスト関数](cvr-bindings.md#avatarpoint) を参照します。
-
-## 関連ページ [#related]
-
-利用できる関数や型は [CVR のホスト関数](cvr-bindings.md) と [UnityEngine の公開 API](unity-surface.md) で、現在バインドされていないものは [公開されていない API](not-exposed.md) で確認できます。
+[CVR API](cvr-bindings.md)、[UnityEngine の公開 API](unity-surface.md)、[公開されていない API](not-exposed.md)を参照します。

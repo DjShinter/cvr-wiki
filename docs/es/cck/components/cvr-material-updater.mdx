@@ -1,36 +1,32 @@
 ---
 title: "CVR Material Updater"
-description: "Escribe la velocidad lineal y la angular en dos propiedades del shader que usa el renderizador del objeto."
+description: "Escribe las propiedades de velocidad lineal y angular de CVR en el shader del material del renderizador asociado."
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
-sourceHash: "fd5c19284b86"
+sourceHash: "ef6c4aee5d3e"
 ---
 
-Para que un shader pueda reaccionar al movimiento de un objeto, CVR Material Updater escribe dos vectores, `_CVR_Velocity` y `_CVR_Angular_Velocity`, en el material del Renderer del mismo GameObject.
+CVR Material Updater permite que un shader reaccione al movimiento de un objeto. Para ello, escribe los vectores `_CVR_Velocity` y `_CVR_Angular_Velocity` en el material del Renderer del mismo GameObject.
 
 <Badge text="Permitido en avatares, props y mundos" variant="success" />
 
-En `Start`, el componente busca un [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) en su propio GameObject y solo actúa si lo encuentra.
+Al iniciarse, el componente busca un [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) en su propio GameObject y solo actúa si lo encuentra. Cada cliente calcula los valores a partir de su propia copia del objeto, de modo que corresponden al movimiento que el jugador ve en pantalla.
 
 ## Campos [#fields]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
-|-------|------|----------------------|-------------|
-| `updateType` | `UpdateType` | `Update` | Con `Update` (0), el componente se ejecuta en cada fotograma y divide el cambio de posición por `Time.deltaTime`. Con `FixedUpdate` (1), se ejecuta en cada paso de física y usa `Time.fixedDeltaTime` como divisor. |
+|--------------|--------------|----------|-------------|
+| `updateType` | `UpdateType` | `Update` | `Update` (0) se ejecuta en cada fotograma y divide por `Time.deltaTime`. `FixedUpdate` (1) se ejecuta en cada paso de física y divide por `Time.fixedDeltaTime`. |
 
 ## Propiedades del shader [#shader-properties]
 
 | Propiedad | Valor |
-|-----------|-------|
-| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`, en unidades del mundo por segundo. Por el orden de la resta, el vector apunta de la posición actual a la anterior. |
-| `_CVR_Angular_Velocity` | Cambio de `rotation.eulerAngles` desde la actualización anterior, en grados y sin dividir por el tiempo transcurrido. Al pasar, por ejemplo, de 359 a 0 grados, se obtiene una diferencia de gran magnitud. |
+|-------------------------|-------|
+| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`, en unidades del mundo por segundo. Por el signo de la resta, el vector apunta de la posición actual a la anterior. |
+| `_CVR_Angular_Velocity` | Diferencia de `rotation.eulerAngles` desde la última actualización, en grados y sin dividir por el tiempo transcurrido. Al pasar de 359 a 0 grados, por ejemplo, el cambio de ciclo de los ángulos de Euler produce un salto de gran magnitud. |
 
-El componente escribe los dos vectores con `Renderer.material.SetVector`, lo que da al renderizador su propia instancia del material. En el shader, ambas propiedades se declaran como `float4`. Como la primera actualización toma el origen como posición anterior, se obtiene un valor de gran magnitud justo después de que aparezca el objeto.
+Ambos vectores se escriben mediante `Renderer.material.SetVector`, lo que proporciona al renderizador su propia instancia del material. En el shader se declaran como propiedades `float4`. En la primera actualización se toma el origen como posición anterior, por lo que aparece un valor de gran magnitud justo después de que se genere el objeto.
 
 ## Componentes relacionados [#related]
 
-[CVR Material Driver](cvr-material-driver) y [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Código fuente [#source]
-
-`ABI.CCK.Components.CVRMaterialUpdater` en `Assembly-CSharp.dll`.
+Véanse [CVR Material Driver](cvr-material-driver) y [CVR Global Shader Updater](cvr-global-shader-updater).

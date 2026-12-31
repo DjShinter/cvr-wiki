@@ -1,29 +1,29 @@
 ---
 title: "Variables globales"
-description: "Variables globales que ChilloutVR registra para cada script de Lua, entre ellas require, las funciones auxiliares, los indicadores de contexto, los objetos del script y las API del juego."
+description: "Variables globales iniciales de un script de Lua de ChilloutVR: require, funciones auxiliares, indicadores de contexto, objetos propios del script, Bound Objects, API del juego y biblioteca estándar."
 tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "58d2b02271f1"
+sourceHash: "abab6e93d630"
 ---
 
-`LuaScriptFactory.ForLuaBehaviour` prepara el mismo conjunto de variables globales de solo lectura para todos los scripts. Incluye las funciones `require`, `cast`, `typeof` e `IsValid`, los indicadores de contexto `Running*`, `IsWornByMe` e `IsSpawnedByMe`, los objetos propios del script (`gameObject`, `transform`, `BoundObjects` y `Script`), `Storage` y seis objetos de las API del juego. El resto está disponible mediante `require(...)`.
+Todos los scripts parten del mismo conjunto de variables globales: `require`, las funciones auxiliares `cast`, `typeof` e `IsValid`, los indicadores que identifican dónde se ejecuta el script, sus propios objetos `gameObject`, `transform`, `BoundObjects` y `Script`, la persistencia local en `Storage` y seis objetos de la API del juego. Conviene reservar estos nombres y evitar su reutilización en variables propias. Todo lo demás se obtiene mediante `require(...)`.
 
 ## Módulos [#modules]
 
-`require(moduleName)` devuelve el objeto del módulo y registra en el intérprete los tipos que este expone. Una segunda llamada con el mismo nombre devuelve el mismo objeto.
+`require(moduleName)` carga un módulo y lo devuelve. Las llamadas posteriores devuelven el mismo módulo.
 
 | Nombre del módulo | Contenido | Referencia |
 | --- | --- | --- |
 | `System` | `System.ValueType` | [Catálogo de enlaces de la API](./bindings#system) |
-| `UnityEngine` | Tipos básicos de Unity y estructuras matemáticas, además de física, renderizado, audio y partículas | [Enlaces de UnityEngine](./bindings-unityengine) |
-| `UnityEngine.AI` | `NavMesh`, `NavMeshAgent` y otros tipos relacionados | [Enlaces de UnityEngine](./bindings-unityengine#unityengineai) |
+| `UnityEngine` | Tipos básicos de Unity, estructuras matemáticas, física, renderizado, audio y partículas | [Enlaces de UnityEngine](./bindings-unityengine) |
+| `UnityEngine.AI` | `NavMesh`, `NavMeshAgent` y tipos relacionados | [Enlaces de UnityEngine](./bindings-unityengine#unityengineai) |
 | `UnityEngine.UI` | Componentes de uGUI | [Enlaces de UnityEngine](./bindings-unityengine#unityengineui) |
-| `CVR` | `ControllerRay`, `CVRLayers`, `CVRContentType`, `CVRHand` | [Catálogo de enlaces de la API](./bindings#cvr) |
+| `CVR` | `CVRLayers`, `CVRContentType`, `CVRHand`, `ControllerRay` | [Catálogo de enlaces de la API](./bindings#cvr) |
 | `CVR.CCK` | Componentes del CCK y sus enumeraciones | [Enlaces de CCK y RCC](./bindings-cck) |
 | `TextMeshPro` | `TMP_Text`, `TextMeshPro`, `TextMeshProUGUI` | [Catálogo de enlaces de la API](./bindings#textmeshpro) |
 | `RCC` | Realistic Car Controller | [Enlaces de CCK y RCC](./bindings-cck#rcc-realistic-car-controller) |
 
-La función devuelve `nil` con cualquier otro nombre, incluido `CVR.Network`. Si una entrada de `BoundObjects` necesita un módulo, por ejemplo, al vincular un `AudioSource`, el juego lo carga automáticamente. Aun así, para acceder a los miembros estáticos y a los constructores del módulo hace falta `require`.
+Cualquier otro nombre devuelve `nil`, incluidos `CVR.Network` y las bibliotecas estándar de Lua que no se cargan. Si una entrada de `BoundObjects` requiere un módulo (por ejemplo, al vincular un `AudioSource`), el juego lo carga automáticamente. Aun así, para acceder a los miembros estáticos, las enumeraciones y los constructores del módulo se necesita `require`.
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -36,50 +36,79 @@ local coolVector = UnityEngine.NewVector3(1, 2, 3)
 
 | Función | Descripción |
 | --- | --- |
-| `IsValid(object) : bool` | Devuelve `false` para `nil`, para los objetos de Unity destruidos y para los objetos de la API que han dejado de ser válidos, como el objeto [Player](./player-api#player) de un jugador que ya salió de la instancia. Para los objetos de Unity aplica la comprobación de valores nulos del propio motor. |
-| `typeof(object) : string` | Devuelve el nombre completo del tipo .NET del valor expuesto, por ejemplo, `"UnityEngine.Transform"`. Si el objeto de Unity se ha destruido o el objeto de la API ya no es válido, devuelve `nil`. |
-| `cast(wrapper, typeName) : value` | Vuelve a envolver el valor para exponerlo con otro tipo, como en `cast(component, "UnityEngine.Collider")`. El parámetro `typeName` recibe el nombre completo del tipo. |
-| `print(...)` | Envía `print: <text>` al registro del juego y a la consola de scripts. |
+| `IsValid(object) : bool` | Devuelve `false` para `nil`, los objetos de Unity destruidos y los objetos de la API que ya no son válidos (por ejemplo, un [Player](./player-api#player) que salió de la instancia). Sirve para comprobar una referencia guardada anteriormente antes de usarla. |
+| `typeof(object) : string` | Nombre completo del tipo del valor, por ejemplo, `"UnityEngine.Transform"`. Devuelve `nil` para objetos de Unity destruidos y objetos de la API no válidos. |
+| `cast(object, typeName) : value` | Devuelve el mismo objeto con otro tipo, por ejemplo, `cast(component, "UnityEngine.Collider")`. El argumento `typeName` es el nombre completo del tipo. |
+| `print(...)` | Escribe `print: <text>` en el registro del script (véase más adelante). Elimina los saltos de línea y otros caracteres de control, de modo que cada llamada a `print` ocupa una sola línea. |
+| `error(message)`, `assert(value, message)` | Producen un error de Lua. Los scripts no pueden capturar errores, por lo que una de estas llamadas dentro de un evento detiene el script si produce un error. Véase [Eventos](./events#when-something-goes-wrong). |
+
+La salida de `print`, las advertencias del juego y los errores del script aparecen en dos sitios. En el archivo `Player.log` del juego, cada línea comienza con `[Lua]`, seguido de la ruta y el nombre del objeto que aloja el script. La consola de Lua del menú principal del juego muestra cada script en ejecución con el nombre de su recurso. En [Registros del juego](/logs/) se explica dónde se encuentra `Player.log`.
 
 ## Indicadores de contexto [#context-flags]
 
 | Variable global | Descripción |
 | --- | --- |
-| `RunningOnClient` | Vale `true` cuando el script se ejecuta en un cliente. En la versión actual, su valor es siempre `true`. |
-| `RunningOnServer` | Vale `true` si el script se ejecuta en un servidor. En la versión actual siempre vale `false`. |
-| `RunningInAvatar` | Indica que el script se ejecuta en un avatar. |
-| `RunningInProp` | Indica que el script se ejecuta en un prop. |
-| `RunningInWorld` | Indica que el script se ejecuta en un mundo. |
-| `IsWornByMe` | Para un script de avatar, vale `true` en el cliente de quien lo lleva y `false` en los demás. Fuera de ese contexto vale `nil`. |
-| `IsSpawnedByMe` | Para un script de prop, vale `true` en el cliente de quien lo generó y `false` en los demás. Fuera de ese contexto vale `nil`. |
+| `RunningOnClient` | Vale `true` cuando el script se ejecuta en un cliente. Actualmente siempre vale `true`. |
+| `RunningOnServer` | Vale `true` cuando el script se ejecuta en un servidor. Actualmente siempre vale `false`. |
+| `RunningInAvatar` | El script pertenece a un avatar. |
+| `RunningInProp` | El script pertenece a un prop. |
+| `RunningInWorld` | El script pertenece a un mundo. |
+| `IsWornByMe` | En avatares, vale `true` para quien lleva el avatar y `false` para los demás. Fuera de avatares vale `nil`. |
+| `IsSpawnedByMe` | En props, vale `true` para quien generó el prop y `false` para los demás. Fuera de props vale `nil`. |
 
-## Objetos del script [#the-scripts-own-objects]
+Con la casilla de ejecución del componente marcada (el valor predeterminado), el script de un avatar o prop solo se ejecuta para quien lo lleva o lo generó, respectivamente, de modo que `IsWornByMe` e `IsSpawnedByMe` siempre valen `true` en sus respectivos contextos. Estas variables resultan útiles al desmarcar la casilla, cuyo funcionamiento se explica en [Contexto y permisos](./context-and-permissions#which-players-run-your-script).
+
+## Objetos propios del script [#the-scripts-own-objects]
 
 | Variable global | Descripción |
 | --- | --- |
-| `gameObject` | GameObject al que está asociado el componente `CVRLuaClientBehaviour`, con alcance `SELF`. |
-| `transform` | Transformación del GameObject que aloja el script. |
-| `name` | Nombre del componente. |
-| `Hash` | Hash SHA-512 del texto del script, expresado en Base64. |
-| `BoundObjects` | Tabla de solo lectura con los objetos vinculados en el campo Bound Objects del componente. Las claves son los nombres asignados en el editor. En el apartado siguiente se detalla cómo se resuelven las entradas. |
-| [`Script`](./lua-behaviour) | Componente `CVRLuaClientBehaviour` en ejecución. Un ejemplo de llamada es `Script.Destroy("done")`. |
-| [`Storage`](./storage) | Almacenamiento persistente local para el contenido del que forma parte el script. |
+| `gameObject` | GameObject que contiene el componente `CVR Lua ClientBehaviour`. El script puede modificarlo porque forma parte de su propio contenido. |
+| `transform` | Transformación de ese GameObject. |
+| `name` | Nombre del GameObject. |
+| `Hash` | Hash SHA-512 del texto del script, codificado en Base64. |
+| `BoundObjects` | Tabla de solo lectura de los objetos configurados en Bound Objects del componente. Las claves son los nombres asignados a las entradas. Se detalla más adelante. |
+| [`Script`](./lua-behaviour) | El componente `CVRLuaClientBehaviour` en ejecución. Por ejemplo, `Script.Destroy("done")`. |
+| [`Storage`](./storage) | Persistencia local del contenido. |
 
 ### Bound Objects [#bound-objects]
 
-Cada entrada puede contener un GameObject, un componente u otro objeto de Unity, como un material o una textura. El juego omite las entradas sin nombre y emite una advertencia. Una entrada se resuelve como `nil` si la referencia está vacía, si apunta fuera del contenido del script (por ejemplo, a un objeto ajeno al avatar o al prop que lo aloja), si se trata de un prefab y el script no pertenece a un mundo, o si el tipo carece de enlaces para Lua. Solo los scripts de mundo pueden vincular prefabs. En cualquiera de estos casos, el registro del script indica el motivo.
+Bound Objects permite al script acceder a otros objetos de su contenido. En el componente, se pulsa Add Bound Object, se introduce un nombre en la columna izquierda y se arrastra el objeto a la columna derecha. El botón C junto a un GameObject permite seleccionar uno de sus componentes en lugar del propio GameObject. La entrada queda disponible en el script como `BoundObjects.<name>`.
+
+Cada entrada puede contener un GameObject, un componente u otro objeto de Unity, como un material, una textura o un clip de audio. Un componente vinculado conserva su tipo concreto, por lo que para invocar miembros del renderizador se vincula el propio `MeshRenderer`. Si dos entradas tienen el mismo nombre, prevalece la última.
+
+Algunas entradas devuelven `nil`. El registro del script indica el motivo.
+
+| Caso | Mensaje del registro |
+| --- | --- |
+| El nombre está vacío o solo contiene espacios. | Se omite la entrada y se emite una advertencia. |
+| La referencia está vacía. | `Found a null reference assigned to BoundObjects.<name>` |
+| El GameObject o componente está fuera del avatar o prop del script. | `You're probably trying to access something you shouldn't, like a prefab, or something outside of your avatar or prop.` |
+| Se trata de un prefab y el script no pertenece a un mundo. | Solo los scripts de mundo pueden vincular prefabs. El registro del juego indica que se ha omitido el prefab. |
+| Lua no admite el tipo del objeto. | `There are currently no bindings for <type>.` |
+
+Conviene comprobar cada entrada antes de usarla, por ejemplo, con `if not BoundObjects.Door then return end`, para evitar que el script se detenga con un error si falta un objeto vinculado.
 
 ## API del juego [#game-apis]
 
 | Variable global | Descripción | Ejemplo |
 | --- | --- | --- |
 | [`PlayerAPI`](./player-api) | Jugadores de la instancia. | `PlayerAPI.LocalPlayer.Respawn()` |
-| [`AvatarAPI`](./avatar-api) | Avatar local y avatar que aloja el script. | `print(AvatarAPI.LocalAvatar.AvatarID)` |
-| [`InstancesAPI`](./instances-api) | La instancia actual. | `print(InstancesAPI.Ping)` |
+| [`AvatarAPI`](./avatar-api) | Avatar local y avatar al que pertenece el script. | `print(AvatarAPI.LocalAvatar.AvatarID)` |
+| [`InstancesAPI`](./instances-api) | Instancia actual. | `print(InstancesAPI.Ping)` |
 | [`SpawnableAPI`](./spawnable-api) | Props de la instancia. | `print(#SpawnableAPI.AllSpawnables)` |
-| [`WorldAPI`](./world-api) | El mundo actual. | `print(WorldAPI.CurrentWorld.WorldID)` |
-| [`DebugAPI`](./debug-api) | Gizmos durante la ejecución del script. | `DebugAPI.RuntimeGizmos.DrawSphere(pos, 0.1)` |
+| [`WorldAPI`](./world-api) | Mundo actual. | `print(WorldAPI.CurrentWorld.WorldID)` |
+| [`DebugAPI`](./debug-api) | Gizmos durante la ejecución. | `DebugAPI.RuntimeGizmos.DrawSphere(pos, 0.1)` |
 
 ## Biblioteca estándar [#standard-library]
 
-Los módulos del núcleo de MoonSharp que se cargan para cada script incluyen las funciones básicas, las constantes globales, los iteradores de tablas, las metatablas, `string`, `table`, `math`, `coroutine`, `bit32` y las funciones de tiempo de `os`. El juego deja fuera las funciones de carga (`load`, `loadstring`, `dofile`), las de manejo de errores (`pcall`, `xpcall`, `error`), `io`, el resto de `os`, `debug` y `json`. El cargador de módulos de CVR descrito en esta página sustituye al `require` estándar.
+Los scripts se ejecutan en MoonSharp, un intérprete de Lua 5.2, con parte de la biblioteca estándar.
+
+| Elementos disponibles | Funciones |
+| --- | --- |
+| Funciones básicas | `print`, `type`, `tostring`, `tonumber`, `select`, `assert`, `error`, `collectgarbage`, `ipairs`, `pairs`, `next`, `unpack`, `pack` |
+| Metatablas | `setmetatable`, `getmetatable`, `rawget`, `rawset`, `rawequal`, `rawlen` |
+| Bibliotecas | `string`, `table`, `math`, `coroutine`, `bit32` |
+| Tiempo | `os.time`, `os.clock`, `os.date`, `os.difftime` |
+| Constantes | `_G`, `_VERSION` |
+
+No están disponibles `pcall` ni `xpcall`, las funciones de carga (`load`, `loadstring`, `loadfile`, `dofile`), `io`, el resto de `os`, `debug` ni `json`. El cargador de módulos descrito anteriormente sustituye al `require` estándar. Sin `pcall` no es posible capturar errores, por lo que conviene comprobar los valores con `IsValid` o compararlos con `nil` antes de usarlos.

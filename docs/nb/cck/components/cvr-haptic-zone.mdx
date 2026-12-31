@@ -1,12 +1,12 @@
 ---
 title: "CVR Haptic Zone"
-description: "Triggervolum med hendelser som styrer CVR Haptic Area Chest ved innpassering, opphold og utpassering."
+description: "Triggervolum med hendelser ved innpassering, opphold og utpassering som styrer CVR Haptic Area Chest."
 tags: [cck, components, haptics, worlds]
 source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
-sourceHash: "b269a88031cb"
+sourceHash: "92f3ac5260eb"
 ---
 
-CVR Haptic Zone definerer et boks- eller kuleformet triggervolum i verdenen. Sonen får vesten til å vibrere når spillerens [CVR Haptic Area Chest](cvr-haptic-area-chest) kommer inn i volumet, oppholder seg der eller forlater det.
+CVR Haptic Zone er et boks- eller kuleformet triggervolum i verdenen. Når en spillers [CVR Haptic Area Chest](cvr-haptic-area-chest) går inn i sonen, blir værende der eller forlater den, får sonen vesten til å vibrere.
 
 <Badge text="Tillatt i verdener" variant="success" />
 
@@ -16,43 +16,41 @@ CVR Haptic Zone definerer et boks- eller kuleformet triggervolum i verdenen. Son
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `triggerForm` | `TriggerForm` | `Box` | Form på triggervolumet, enten `Box` (1) eller `Sphere` (2). |
+| `triggerForm` | `TriggerForm` | `Box` | `Box` (1) eller `Sphere` (2). |
 | `center` | `Vector3` | `(0, 0, 0)` | Triggervolumets sentrum i lokale koordinater. |
-| `bounds` | `Vector3` | `(1, 1, 1)` | Boksens mål. Hvis sonen er en kule, angir `bounds.x` radiusen. |
+| `bounds` | `Vector3` | `(1, 1, 1)` | Boksens størrelse. For en kule angir `bounds.x` radiusen. |
 
 ### Hendelser [#events]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `enableOnEnter` | `bool` | `false` | Aktiverer hendelsen ved innpassering, når brystområdet kommer inn i sonen. |
-| `onEnterIntensity` | `float` | `0.2` | Intensiteten alle 40 punktene i brystområdet får ved innpassering. |
-| `enableOnStay` | `bool` | `false` | Aktiverer oppholdshendelsen, som gjelder mens brystområdet er i sonen. |
-| `onStayIntensity` | `float` | `0.2` | Intensiteten punktene i brystområdet får mens de er innenfor sonen. |
-| `onStayTiming` | `TriggerTiming` | `continuous` | Styrer når oppholdshendelsen utløses. Velg mellom `once` (1), `continuous` (2) og `random` (3). |
-| `onStayChance` | `float` | `0.1` | Med `random` angir feltet sannsynligheten fra 0 til 1 for at oppholdshendelsen utløses i det enkelte fysikksteget. |
-| `enableOnExit` | `bool` | `false` | Aktiverer hendelsen ved utpassering, når brystområdet forlater sonen. |
-| `onExitIntensity` | `float` | `0.2` | Intensiteten alle 40 punktene i brystområdet får ved utpassering. |
+| `enableOnEnter` | `bool` | `false` | Utløs hendelse når brystområdet kommer inn i sonen. |
+| `onEnterIntensity` | `float` | `0.2` | Verdien som settes for alle 40 brystpunktene ved innpassering. |
+| `enableOnStay` | `bool` | `false` | Utløs hendelse mens brystområdet oppholder seg i sonen. |
+| `onStayIntensity` | `float` | `0.2` | Verdien som settes for brystpunktene innenfor sonen. |
+| `onStayTiming` | `TriggerTiming` | `continuous` | `once` (1), `continuous` (2) eller `random` (3). |
+| `onStayChance` | `float` | `0.1` | Med `random` angir feltet sannsynligheten (fra 0 til 1) per fysikksteg for at oppholdshendelsen brukes. |
+| `enableOnExit` | `bool` | `false` | Utløs hendelse når brystområdet forlater sonen. |
+| `onExitIntensity` | `float` | `0.2` | Verdien som settes for alle 40 brystpunktene ved utpassering. |
 
 ### TriggerTiming [#triggertiming]
 
 | Verdi | Virkemåte |
 | --- | --- |
-| `once` | Når brystområdet kommer inn i sonen, får alle punktene intensiteten for oppholdshendelsen én gang. |
-| `continuous` | Så lenge brystområdet er i sonen, setter sonen intensiteten for oppholdshendelsen ved hvert fysikksteg. |
-| `random` | For hvert fysikksteg trekker spillet et tilfeldig tall og setter intensiteten bare hvis tallet er mindre enn `onStayChance`. |
+| `once` | Setter intensiteten for oppholdshendelsen på alle punktene én gang, når brystområdet kommer inn i sonen. |
+| `continuous` | Setter intensiteten for oppholdshendelsen ved hvert fysikksteg så lenge brystområdet er innenfor sonen. |
+| `random` | Setter intensiteten i et fysikksteg bare hvis et tilfeldig trukket tall er lavere enn `onStayChance`. |
 
-Med standardinnstillingene tar spillet 50 fysikksteg i sekundet, og brystområdet senker verdien til hvert punkt med `0.05` per steg. En kontinuerlig sone holder derfor vibrasjonen jevn, mens vibrasjonen fra en enkelthendelse avtar gradvis.
+Som standard kjører fysikken med 50 steg i sekundet, og brystområdet reduserer verdien til hvert punkt med `0.05` per steg. En kontinuerlig sone gir derfor jevn vibrasjon, mens vibrasjonen fra enkelthendelser avtar gradvis.
 
 ## Virkemåte [#behaviour]
 
-Hvis GameObject-et mangler en collider ved `Start`, legger spillet til en `BoxCollider` eller `SphereCollider` som triggercollider og beregner plassering og mål ut fra `center` og `bounds`. Den nye collideren lagres i feltet `collider`, som bare brukes under kjøring. La sonen opprette sin egen collider, siden brystområdet bruker collideren i dette feltet til å sjekke om det fortsatt er i sonen.
+Hvis GameObject-et ikke har en collider når sonen starter, legger spillet til en `BoxCollider` eller `SphereCollider` som triggercollider ut fra `center` og `bounds`. Har GameObject-et allerede en collider, bruker sonen denne og ser bort fra `center`, `bounds` og `triggerForm`. Spillet gjør ikke den eksisterende collideren om til en triggercollider, så kryss av Is Trigger selv med mindre sonen også skal sperre for spillere og objekter. Bruk en boks-, kule- eller kapselcollider eller en konveks meshcollider slik at testen av brystpunktene ved opphold fungerer. Før build 27541677 (2026-12-20) fungerte ikke oppholdshendelser med en collider du hadde lagt til selv.
 
-I Unity-editoren vises sonens gizmo som en gul boks eller kule i trådmodell.
+Sonen reagerer bare på en [CVR Haptic Area Chest](cvr-haptic-area-chest) på den lokale spillerens avatar, slik at hver spiller bare merker vibrasjonene i egen vest. Ingenting sendes til andre spillere.
+
+I Unity-editoren tegner sonen en gul boks- eller kuleformet gizmo i trådmodell.
 
 ## Relaterte emner [#related]
 
-[CVR Haptic Area Chest](cvr-haptic-area-chest) og [CVR Pointer](cvr-pointer)
-
-## Kilde [#source]
-
-`ABI.CCK.Components.CVRHapticZone` ligger i `Assembly-CSharp.dll`.
+Se [CVR Haptic Area Chest](cvr-haptic-area-chest) og [CVR Pointer](cvr-pointer).

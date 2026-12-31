@@ -1,147 +1,191 @@
 ---
-title: Feilsøking av WASM-skript
-description: Vanlige byggefeil og kjøretidsfeil i ChilloutVR, med symptomer, årsaker og løsninger.
+title: Feilsøking
+description: De vanligste byggefeilene og kjøretidsfeilene i WASM-skript for ChilloutVR, med symptomer og løsninger.
 tags: [wasm, troubleshooting]
-sourceHash: "46b629471d2f"
+sourceHash: "edf28996e493"
 ---
 
-Denne veiledningen hjelper deg med å kjenne igjen, forstå og rette vanlige feil i WASM-skript for ChilloutVR. Feilene er ordnet etter når de viser seg. Noen oppstår under bygging i Unity eller når CCK publiserer modulen, mens andre viser seg når skriptet kjører i spillet. Veiledningen tar også for seg logikkfeil i håndteringen av tillatelser, serialisering, nettverk og lagring.
+Her finner du vanlige feil som oppstår når du skriver WASM-skript for ChilloutVR, med symptomer, årsaker og løsninger. Feilene er ordnet etter når og hvor de viser seg, fra bygging i Unity til kjøring i spillet med eller uten feilmeldinger i loggen, samt problemer med tillatelser, lagring, nettverk og UnityEvents.
 
-[Kompileringsfeil og feilsøking](errors-and-debugging.md) gir en fullstendig oversikt over validatorens feilkoder og forklarer hva som kan utløse C#-kompileringsfeil i ChilloutVR. Der står det også hvor spilloggen ligger, og hvilke linjer du bør lete etter.
+[Kompileringsfeil og feilsøking](errors-and-debugging.md) gir en oversikt over alle validatorens ID-er og årsakene til C#-kompileringsfeil i ChilloutVR. Der står det også hvor spilloggen ligger, og hvilke linjer du bør søke etter.
 
-## Byggefeil [#build-time]
+## Byggefeil
 
-### Hvorfor blir den første CCK-builden stående på «Installing...»? [#first-cck-build-hangs-at-installing]
+### Hvorfor blir den første CCK-builden stående på «Installing...»?
 
-Første gang du bygger, kan fremdriftslinjen bli stående på «Installing .NET SDK» eller «Installing WASI SDK» i mer enn noen minutter. Byggeprosessen laster ned .NET SDK, WASI SDK og CCKs WASM-modul til `ChilloutVR/CVRBuildTools/` under mappen for lokale programdata, så det er normalt at det tar litt tid. La nedlastingen fullføres, så bruker byggeprosessen de samme filene neste gang. Hvis nedlastingen faktisk har stoppet, slett de ufullstendige mappene `local-dotnet/` og `wasi-sdk/` og prøv igjen. Da laster `WasmBuildUtility.EnsureDotnetInstalled` ned filene på nytt.
+Ved første bygging blir fremdriftslinjen stående på «Installing .NET SDK» eller «Installing WASI SDK» i mer enn noen minutter. Det tar tid fordi byggeprosessen laster ned .NET SDK, WASI SDK og CCKs WASM-modul til `ChilloutVR/CVRBuildTools/` under mappen for lokale programdata. La prosessen fullføre, så bruker den de nedlastede filene ved senere bygging. Hvis nedlastingen faktisk har stoppet, slett den ufullstendige mappen `local-dotnet` eller `wasi-sdk` og bygg på nytt. Da lastes filene ned igjen.
 
-### Hvorfor oppstår `error CS0103` i en underklasse av WasmBehaviour? [#error-cs0103-inside-a-wasmbehaviour-subclass]
+### Hvorfor får en importert type feilen `error CS0103`?
 
-Console i Unity viser `The name 'Foo' does not exist in the current context` selv om typen er importert. Når byggeprosessen publiserer WASM-modulen, bruker `Microsoft.NET.Sdk` mellomlagene som følger med CCKs WASM-modul. Unity bruker den fullstendige `UnityEngine`-DLL-en når editoren kompilerer skriptet, så en type som mangler i mellomlagene, for eksempel `UnityEngine.Application`, kan fungere i editoren og likevel gi feil under dotnet publish. Fjern koden som bruker typen, eller bytt til en type med binding. [API-er som ikke er tilgjengelige](api/not-exposed.md) viser hva som mangler.
+Console i Unity viser `The name 'Foo' does not exist in the current context`, selv om Unitys egen kompilering gikk gjennom. CCK kompilerer skriptene på nytt mot CCKs WASM-modul, som bare inneholder de delene av Unity skriptene kan bruke. Andre typer, for eksempel `UnityEngine.Application`, gir derfor kompileringsfeil. Fjern bruken av typen eller bytt til et tilgjengelig alternativ. [API-er som ikke er tilgjengelige](api/not-exposed.md) viser hva som mangler.
 
-### Hvorfor melder dotnet publish `error NETSDK1005` («No matching frameworks»)? [#error-netsdk1005-no-matching-frameworks]
+### Hvorfor vises `error CS0104`: 'Object' is an ambiguous reference?
 
-Når dotnet publish melder feil om målrammeverket, har byggeprosessen en annen dotnet-versjon enn den `WasmBuildUtility.DotnetVersion` angir (`10.0.100-preview.5.25277.114` i gjeldende CCK). Slett mappen `local-dotnet` i `CVRBuildTools`, slik at byggeprosessen installerer akkurat den versjonen den trenger.
+CCK legger til `using System;` og noen andre navnerom i hvert skript under kompileringen, slik at `Object` alene kan bety både `System.Object` og `UnityEngine.Object`. Skriv hele typenavnet `UnityEngine.Object`.
 
-### Hvorfor stopper CCK med `WasmCompilationException: Failed To Compile Wasm`? [#wasmcompilationexception-failed-to-compile-wasm]
+### Hvorfor vises `error NETSDK1005`: No matching frameworks?
 
-Rett over unntaket står det én eller flere linjer med `error`, som regel `error CS*`. I selve unntaksteksten står avslutningskoden fra `dotnet publish` og alle utdatalinjene med unntak av advarslene. Disse linjene viser hvor WASM-kompileringen mislyktes. Bla opp til feillinjene i Console i Unity og rett feilene der.
+Den installerte versjonen av .NET SDK avviker fra den faste versjonen CCK bruker (`10.0.100-preview.5.25277.114` i gjeldende CCK). Slett mappen `local-dotnet` i `CVRBuildTools`, slik at byggeprosessen installerer riktig versjon på nytt.
 
-En vanlig årsak er et API uten binding, som beskrevet ovenfor. Feilen kan også oppstå hvis kompilatoren trenger refleksjon for å løse et kall til en generisk metode og `IlcDisableReflection=true` er satt, eller hvis `async void`-metoder returnerer `Task` utenfor virkeområdet til `Update` eller en hendelsesbehandler.
+### Hvorfor stopper byggingen med `WasmCompilationException: Failed To Compile Wasm`?
 
-### Hvorfor stopper ILC kompileringen med refleksjonsadvarsler? [#ilc-complains-about-reflection]
+Når CCK avbryter byggingen med dette unntaket, står det én eller flere linjer med `error` rett over det, vanligvis `error CS`. Unntaksteksten inneholder også avslutningskoden fra `dotnet publish` og gjentar alle utdatalinjene med unntak av advarslene. Bla opp til feillinjene i Console i Unity og rett feilene der. Vanlige årsaker er bruk av et medlem som ikke er tilgjengelig for skript, kode som krever refleksjon når refleksjon er slått av (standardinnstillingen), eller at `partial` mangler på en `WasmBehaviour` (`CS0260`).
 
-Når koden krever refleksjon under kjøring, kan advarslene `IL2026` / `IL3050` / `IL3002` med teksten «Using dynamic code» stoppe kompileringen. Byggeprosessen behandler dem som feil, og csproj-filen som brukes som standard, har innstillingen `<IlcDisableReflection>true</IlcDisableReflection>`. Fjern helst bruken av refleksjon, siden Unity-bindingene nesten aldri trenger den. Du kan også slå på refleksjon med `CCKWasmProjectDescriptor.enableReflection = true`, men da blir modulen betydelig større.
+### Hvorfor vises advarsler eller feil om refleksjon?
 
-## Kjøretidsfeil i spilloggen [#runtime-errors-visible-in-the-cvr-log]
+Du får `IL2026`, `IL3050` eller `IL3002` om refleksjon eller «Using dynamic code». Noe i koden krever refleksjon under kjøring, noe byggeprosessen som standard slår av. Fjern helst bruken av refleksjon, siden skriptene nesten aldri trenger den. Du kan også slå på `enableReflection` på `CCKWasmProjectDescriptor`, men da blir modulen betydelig større.
 
-Når en binding sender et unntak videre til skriptet, skriver verten linjen `<import> threw <Type>, dispatching to the wasm module to handle.` i spilloggen. Der står navnet på vertsimporten som utløste unntaket, for eksempel `Transform_set_position_1`.
+## Kjøretidsfeil med feilmelding i loggen
 
-### Hvorfor avvises skriving til et eksternt objekt (`WasmAccessDeniedException: X requires Self scope, the target object is ExternalContent.`)? [#wasmaccessdeniedexception-x-requires-self-scope-the-target-object-is-externalcontent]
+Når spillet avviser et kall, viser loggen hvilket kall det gjelder og typen unntak. Skriptet mottar unntaket med samme melding (se [Unntak i skriptet](errors-and-debugging.md#exceptions-in-your-script)).
 
-Skriptet forsøkte å skrive til et objekt utenfor innholdets eget rotobjekt. Det skjer for eksempel ved skriving til en annen spillers avatar eller fra en prop til et objekt i verdenen. Skriptet kan lese fra eksterne objekter, men skriving krever en referanse til et underordnet objekt i skriptets eget innhold. Hvis målobjektet har tilgangsområdet `None`, tilhører det en prefab-ressurs. Bruk da en instans i scenen.
+### Hvorfor kjører ikke en `catch` for en bestemt unntakstype, eller hvorfor kan den ikke kompileres?
 
-### Hvorfor krever kallet at klienten eier innholdet (`WasmAccessDeniedException: X requires Self owner context, this script runs as Other.`)? [#wasmaccessdeniedexception-x-requires-self-owner-context-this-script-runs-as-other]
+I en Release-build (som standard ved Build & Test og opplasting) mottar skriptet alle unntak spillet kaster som `WasmScripting.WasmRemoteException`, uansett hvilken type som står i loggen. I en Debug-build (testmodus i CCK, eller Enable Debugging på `CCKWasmProjectDescriptor`) pakkes alle unntak inn før de når `catch`. Det hjelper heller ikke å angi de konkrete typene. `WasmRemoteException` mangler i CCK-kopien som Unity kompilerer skriptene mot, og `catch (WasmAccessDeniedException)` gir feilen `CS0246` under bygging med CCK. Fang opp `Exception` og les `e.GetBaseException().Message` (se [Unntak i skriptet](errors-and-debugging.md#exceptions-in-your-script)).
 
-Et kall som `Prop.Destroy` virker bare på klienten som eier innholdet. For en prop er det klienten til spilleren som satte den ut. Sjekk `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` før kallet, eller send en nettverksmelding til eieren slik at eierens klient kan gjøre kallet.
+### Hvorfor vises `requires Self scope, the target object is ExternalContent.`?
 
-### Hvorfor kaster alle Unity-kall i et avatarskript unntak? [#every-unity-call-throws-in-an-avatar-script]
+Skriptet forsøker å skrive til et objekt utenfor sitt eget innhold, for eksempel en annen spillers avatar eller et objekt i verdenen fra en prop. Skriptet kan lese fra annet innhold, men skriving krever et objekt i skriptets egen verden, prop eller avatar. Hvis målobjektet rapporteres som `None`, er det en prefab-ressurs. Bruk i så fall en instans i scenen.
 
-Et avatarskript kan virke i CCKs testmodus og i propper, men likevel kaste `WasmAccessDeniedException` med meldingen «this script runs as None» når det kjører på en avatar, selv om det bare leser en verdi som `transform.position`. Klienten gir avatarens rotobjekt `None` som både objektkontekst og eierkontekst, og ingen tilgangsmaske godtar `None` (se [Tillatelser og tilgangskontroll](permissions.md#layer-2-the-script-context)). Dette kan ikke rettes i skriptet i denne spillbuilden. Begrens derfor avatarskriptet til kall uten tilgangskontroll, eller flytt logikken til en prop eller en verden.
+### Hvorfor vises `requires Self owner context, this script runs as Other.`?
 
-### Hvorfor gir kallet verken synlig effekt eller en loggmelding? [#the-script-silently-does-nothing]
+Kallet virker bare på klienten som eier innholdet, det vil si klienten til spilleren som satte ut proppen hvis det gjelder en prop. `Prop.Destroy` er et eksempel. Sjekk `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` før kallet, eller send en nettverksmelding til spilleren som satte ut proppen, og la den spillerens klient gjøre kallet.
 
-Når et kall verken har synlig effekt eller gir en oppføring i loggen, kan du bruke tabellen til å sjekke de vanligste årsakene.
+### Hvorfor kaster alle Unity-kall i et avatarskript unntak?
+
+Et avatarskript kaster unntak med meldingen «this script runs as None», selv ved lesing av verdier som `transform.position`, mens samme skript virker i CCKs testmodus og i propper. I gjeldende spillbuild har avatarskript ingen eier, slik at alle kall som kontrollerer skriptets tilgang, avvises. Dette kan ikke rettes i skriptet (se [Tillatelser og tilgangskontroll](permissions.md#avatar-scripts)). Begrens avatarlogikken til kall som virker der (CVRs lesemetoder, `Networking`, `Debug.Log`), eller flytt den til en prop eller en verden.
+
+### Hvorfor vises `TrapException` i loggen?
+
+Spillet har stoppet et kall fordi det overskred beregningsbudsjettet eller skriptet traff en fatal feil. Hvis spillet stopper kallet mens det oppretter innholdets skriptkomponenter, merker det skriptene som krasjet, og ingen av dem kjører videre. Hvis budsjettet overskrides midt i koden under en senere hendelse, får det samme endelige utfall. Spillet fortsetter å gjøre kall, men alle senere kall til skriptene i innholdet mislykkes umiddelbart. Loggen viser da en `TrapException` for hvert bilde, og ingen av skriptene kjører før innholdet lastes inn på nytt. Et unntak som forplanter seg ut av `OnWorldPermissionsChanged`, gir også en `TrapException` i loggen, men i dette tilfellet fortsetter skriptene å kjøre.
+
+Fordel krevende arbeid over flere bilder og unngå lange løkker over spillere eller sceneobjekter. Propper og avatarer har et beregningsbudsjett på høyst 50 ms per kall og omtrent 50 ms per sekund, mens verdener har 200 ms per kall og omtrent 200 ms per sekund (se [Grenser](limits.md#compute-budget)).
+
+### Hvorfor gir et tekstur-, shader- eller fysikkall et unntak?
+
+En grensekontroll har avvist argumentene til kallet. Grensekontrollene avviser teksturer på over 16384 piksler per side eller 1 GiB, teksturer som ikke er initialisert, globale shaderegenskaper uten et av prefiksene `_CCK`, `_AudioTexture` eller `_Udon`, tyngdekraft over 1000 og verdier som ikke er endelige tall. Hold verdiene innenfor grensene på siden [Grenser](limits.md#guards).
+
+### Hvorfor stopper en feil i ett skript `Update` i de andre skriptene?
+
+Alle aktiverte skriptkomponenter i samme innhold mottar `Update` (og de andre hendelsene per bilde) i én gjennomgang, etter hverandre i en rekkefølge du ikke kan styre (`[DefaultExecutionOrder]` har ingen virkning, se [Kjørerekkefølge](events.md#execution-order)). Et unntak som forplanter seg ut av `Update` i én skriptkomponent, avslutter gjennomgangen for det aktuelle bildet. Dermed hopper spillet også over `Update` for skriptkomponentene som ennå ikke har fått sin tur, og unntaket vises i loggen for hvert bilde. Rett feilen eller fang opp unntaket i den aktuelle `Update`-metoden.
+
+## Kjøretidsfeil uten feilmelding i loggen
+
+### Hvorfor gjør skriptet tilsynelatende ingenting?
+
+Et kall har ingen synlig virkning, og loggen viser ingenting. Dette er de vanligste årsakene.
 
 | Årsak | Kontroll |
 | --- | --- |
-| Et propskript eller avatarskript kaller en funksjon som bare er tilgjengelig i verdener. Proplenkeren mangler funksjonen, så verten bruker en tom stub for importen. | Sjekk [Bindingsoversikten](api/bindings-surface.mdx) og [Arkitektur](architecture.md#what-only-the-world-linker-has). |
-| Klienten har ingen binding for funksjonen. | Se etter bindingen for typen i spillet (for eksempel `WasmScripting.Bindings.UnityEngine.TransformLinks`), i kompatibilitetsklassen `WasmScripting.Bindings.Legacy2022.Legacy2022Links` eller i CVRs bindingsklasser (blant annet `PlayerBindings`). |
-| Kallet bruker en overlastet variant som mangler binding for propper og avatarer, selv om andre varianter har binding. I gjeldende spillbuild gjelder dette `new Texture2D(...)` og `Graphics.DrawMeshInstanced`. For begge får propper bare den overlastede varianten som kompatibilitetsimportene for Unity 2022 legger til. | Merket for medlemmet i [Typereferansen](api/types/) angir hvilken overlastet variant som virker. |
-| CCK-modulen deklarerer API-et (`CVR.CVRClone`), men spillet har ingen binding for det. | Se [API-er som ikke er tilgjengelige](api/not-exposed.md#in-the-module-but-not-callable). |
-| Kallet til en stub ga en objektreferanse med håndtaket `0`. Verdien er ikke null, så den passerer nullsjekken, og neste kall kan mislykkes eller treffe et annet objekt. | Sjekk innholdstypen før kallet, slik at du slipper å basere deg på returverdien. |
-| Navnet på hendelsesmetoden avviker fra navnet i `UnityEvents` eller `GameEvents`. | Bruk `OnWorldPermissionsChanged` som metodenavn hvis metoden heter `OnPermissionsResult`. |
-| Omkoblingen omfattet ikke et vedvarende kall i en UnityEvent. | Kontroller at målet er en underklasse av `WasmBehaviour`, og bygg på nytt. |
-| En grensekontroll har justert verdien. For eksempel fjerner `Light.cullingMask` lagene fra 13 til 15, og skyggeavstanden begrenses oppad. | Se [Grenser](limits.md#guards). |
+| Kallet virker bare i verdener, og skriptet ligger i en prop eller avatar, der kallet kompileres, men ikke har noen virkning. | Medlemmets merke på siden i [Typereferansen](api/types/) eller [Bindingsoversikten](api/bindings-surface.mdx). |
+| CCK-modulen inneholder API-et, men spillet utfører ingenting ved kall til det (`CVR.CVRClone`). | [API-er som ikke er tilgjengelige](api/not-exposed.md#in-the-module-but-not-callable). |
+| Et kall som bare virker i verdener, returnerte et objekt. Objektet er ikke `null`, så det passerer nullsjekken, og neste kall på det mislykkes eller påvirker et annet objekt. | Sjekk innholdstypen før kallet, uten å basere deg på returverdien etterpå. |
+| Navnet på en hendelsesmetode er feilstavet, slik at spillet aldri kaller den. | Sammenlign med [Hendelser](events.md). Tillatelseshendelsen heter `OnWorldPermissionsChanged`. CCKs egne kodekommentarer nevner fortsatt et eldre navn, `OnPermissionsResult`, som aldri kalles. |
+| Målmetoden til en UnityEvent mangler `[ExternallyVisible]`. | Se [Hvorfor når UnityEvent-kall ikke frem til skriptet?](#unityevent-calls-do-not-reach-the-script). |
+| En grensekontroll har justert verdien. For eksempel fjerner `Light.cullingMask` lagene fra 13 til 15, og skyggeavstanden begrenses. | [Grenser](limits.md#guards). |
+| Koden kjører på en kopi der eierkontrollen avslutter kallet tidlig. | Logg `WasmUtils.GetOwnerContext()` på hver klient. |
 
-Kontroller at hendelsesnavnene stemmer med enumene `WasmScripting.Enums.UnityEvents` og `GameEvents`, og sjekk kallene mot bindingsoversiktene. Omslutt kode som bare skal kjøre i verdener, med `#if CVR_SCRIPTING_CONTEXT_WORLD`.
+Omslutt kode som bare skal kjøre i verdener, med `#if CVR_SCRIPTING_CONTEXT_WORLD`, slik at en build for en prop eller avatar utelater koden og dermed unngår kall uten virkning.
 
-### Hvorfor vises `TrapException` i spilloggen? [#trapexception-in-the-log]
+### Hvorfor slutter en prop å svare når spilleren som satte den ut, forlater instansen?
 
-Enten overskred kallet beregningsbudsjettet, eller så fikk gjesten et WASM-avbrudd på grunn av minnetilgang utenfor grensene, en instruksjon som ikke skal kunne nås, eller et uhåndtert unntak. Ved avbrudd under innlasting eller oppretting av en skriptkomponent merker kjøremiljøet VM-en som krasjet, og da kjører det ingen flere hendelser. Oppstår avbruddet i en senere hendelse, logger kjøremiljøet det og lar VM-en kjøre videre. En budsjettoverskridelse i `Update` gjentar seg derfor for hvert bilde.
+Eieren av en prop fastsettes når hver kopi lastes inn. Hvis proppen fortsatt finnes etter at spilleren som satte den ut, har forlatt instansen, kjører alle gjenværende kopier som `Other`. Kode som krever `Self`, kjører dermed ingen steder, og `Prop.GetCurrentProp().GetSpawner()` regnes som lik `null` ved sammenligning. Håndter `OnPlayerLeft` for spilleren som satte ut proppen, og frys proppen som vist på siden [Propskripting](prop-scripting.md#when-the-spawner-leaves).
 
-Fordel krevende arbeid over flere bilder, unngå lange løkker over spillere eller sceneobjekter, og fang opp forventede unntak i hendelsesbehandlerne. Beregningsbudsjettet for propper og avatarer er på opptil 50 ms per kall og 50 ms per sekund. Verdener har tilsvarende grenser på 200 ms per kall og 200 ms per sekund (se [Grenser](limits.md#compute-budget)).
+## Serialisering etter ny bygging
 
-### Hvorfor gir et tekstur-, shader- eller fysikkall `InvalidOperationException`? [#invalidoperationexception-from-a-texture-shader-or-physics-call]
+### Hvorfor tilbakestilles et offentlig felt etter ny bygging?
 
-En grensekontroll har avvist argumentene til kallet. Den avviser både teksturer som overskrider 16 384 piksler eller 1 GiB, og teksturer som ikke er initialisert. Den avviser også globale shaderegenskaper uten et av prefiksene `_CCK`, `_AudioTexture` eller `_Udon`, tyngdekraft over 1000 og verdier som ikke er endelige. Bruk verdier innenfor grensene på siden [Grenser](limits.md#guards).
+En verdi du angir i Inspector i Unity, går tilbake til standardverdien etter bygging med CCK. Feltet er `public`, men har enten en type som ikke støttes, eller det er en egendefinert klasse eller struktur med et felt som ikke støttes. Ett privat felt uten `[SerializeField]`, én automatisk implementert egenskap eller ett felt med en type som ikke støttes, er nok til at hele typen utelates. Bytt til en type som støttes, merk den egendefinerte typen med `[Serializable]` og `partial`, og rett feltene i den (se [Serialisering](serialization.md#your-own-classes-and-structs)).
 
-### Hvorfor utløses aldri `OnWorldPermissionsChanged`? [#onworldpermissionschanged-never-fires]
+### Hvorfor mister et privat felt verdien fra Inspector?
 
-Hvis skriptet ikke reagerer når spilleren endrer en tillatelse i CVR-grensesnittet, kan metoden ha feil navn, være statisk eller ta parametere. Oppslaget bruker `BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic`, så metoden kan være privat, men navnet må stemme nøyaktig med enumen, og hendelsen krever en metode uten parametere. Kontroller at signaturen er nøyaktig `void OnWorldPermissionsChanged()`.
+Et privat felt starter med standardverdien i spillet, selv om du har angitt en annen verdi i Inspector. Bruk `[SerializeField]`, som i Unity. Da vises feltet i Inspector, og verdien blir med i builden. `[WasmSerialized]` alene gjør ikke feltet synlig i Inspector, men tar med verdien feltet har i editoren når du bygger. Ingen av attributtene lagrer verdier som skriptet endrer under kjøring. Feltet går tilbake til verdien fra builden hver gang innholdet lastes inn. Bruk derfor [Fillagring](file-storage.md) for data som skal bevares til neste besøk.
 
-## Uventet skriptatferd etter ny bygging [#runtime-silent-behaviour-changes-after-rebuild]
+### Hvorfor beholder et offentlig felt en verdi uventet?
 
-### Hvorfor går et offentlig felt tilbake til standardverdien etter ny bygging? [#public-field-reset-after-rebuild]
+Et offentlig felt som du har tenkt å bruke til tilstand under kjøring, kan beholde verdien fra editoren fordi offentlige felt serialiseres som standard. Merk feltet med `[NonWasmSerialized]`.
 
-Et felt med `public` kan miste verdien du satte i Inspector i Unity, når CCK bygger innholdet. Hvis feltet går tilbake til standardverdien, har det enten en type som ikke støttes, eller så mangler klassen med feltet `[WasmSerialized]`. Bytt til en type som støttes (se [Serialisering](serialization.md)), eller legg til `[WasmSerialized]` på klassen hvis det er en egendefinert type.
+## Verdenstillatelser
 
-### Hvorfor mister et privat felt verdien hver gang skriptet lastes? [#private-field-resets-on-every-load]
+### Hvorfor vises aldri dialogboksen for tillatelser?
 
-En privat teller eller buffer som skulle beholdt verdien mellom innlastinger, starter på 0 igjen fordi serialiseringen som standard utelater private felt. Merk feltet med `[WasmSerialized]` for å ta det med.
+Spillet viser dialogboksen høyst én gang per innlasting av verdenen, og lar den være lukket hvis forespørselen samsvarer med det spilleren allerede har lagret for denne verdenen. Sjekk følgende i denne rekkefølgen.
 
-### Hvorfor beholder et offentlig felt verdien når det skulle vært tilbakestilt? [#public-field-unexpectedly-persists]
+1. Kontroller at skriptet er et verdensskript. I en prop eller avatar har `WorldPermissions.Request` ingen virkning.
+2. Sjekk at forespørselen gjøres i `Start` eller senere. Spillet kan forkaste en forespørsel fra `Awake` eller fra `OnWorldPermissionsChanged`-kallet verdenen mottar under innlasting.
+3. Kontroller at ingen andre forespørsler er gjort tidligere under samme besøk. Bare den første forespørselen som åpner dialogboksen, teller.
+4. Sjekk at spilleren ikke allerede har gitt et svar som samsvarer nøyaktig med forespørselen. Slett `WasmPermissions.json` i verdenens datamappe for å teste dialogboksen på nytt (se [Verdenstillatelser](world-permissions.md#testing) for plasseringen).
+5. Sjekk at `Request` ikke kastet et unntak. Et domene i `HttpAllowedDomains` som ikke begynner med `https://`, gir unntaket `only https protocol is allowed in http api`.
 
-Offentlige felt serialiseres som standard. Det gjør at for eksempel en verdi for tilstanden i grensesnittet eller en feilsøkingsteller kan beholde verdien når du forventer at den skal tilbakestilles. Merk feltet med `[NonWasmSerialized]` for å utelate det.
+### Hvorfor vises dialogboksen ved hvert besøk?
 
-## Nettverk [#networking]
+Spillerens lagrede svar avviker fra forespørselen, så spillet spør på nytt ved hvert besøk. Enten har spilleren slått av noe, eller så tilsvarer ikke `FileStorageStorageLimit` et av trinnene på glidebryteren, slik at den lagrede verdien aldri kan samsvare med forespørselen. Be om en verdi som tilsvarer et trinn, for eksempel 64 KB, 1 MB eller 4 MB. Se [Verdenstillatelser](world-permissions.md#asking) hvis du bare vil spørre én gang.
 
-### Hvorfor kommer ingen melding frem fra `Networking.SendMessage` selv om kallet ikke gir feil? [#networkingsendmessage-silently-fails]
+### Hvorfor utløses aldri `OnWorldPermissionsChanged`?
 
-Hvis ingen andre klienter mottar meldingen du sender med `Networking.SendMessage(...)`, kan meldingsinnholdet være større enn 8113 byte eller meldingskøen ha passert 256 KB. I begge tilfeller returnerer `Networking.WillMessageBeDropped(size)` verdien true. Budsjettet for sendetopper kan også være brukt opp. Bruk `Networking.NetworkCloggedPercentage()` til å sjekke belastningen og send mindre mens verdien er høy. Sjekk også om alle ID-ene i `playerIds` tilhører spillere som har forlatt instansen, eller om listen bare inneholder ID-en til den lokale spilleren. Skal avsenderklienten også motta kringkastingen, må du angi `loopback: true`.
+Enten er metodenavnet feilstavet (det heter `OnWorldPermissionsChanged`), eller så ligger skriptet i en prop eller i en annen spillers kopi av en avatar, der metoden ikke kjører (avatarkopien på klienten til spilleren som bruker avataren, mottar hendelsen fra verdenen, se [Verdenstillatelser](world-permissions.md#props-and-avatars)). Den kjører heller ikke når spilleren trykker på Ignore i dialogboksen. Både `void OnWorldPermissionsChanged()` og `void OnWorldPermissionsChanged(WorldPermissions granted)` virker, uansett om metoden er privat eller offentlig, og metoden kjører én gang under innlasting av verdenen selv om ingen tillatelser er etterspurt. Bruk en metode uten parametere eller med nøyaktig én parameter av typen `WorldPermissions`. Med en annen parametertype lykkes byggingen fortsatt, men kallet mislykkes med en ugyldig typekonvertering hver gang hendelsen kommer.
 
-Del meldingsinnholdet i mindre deler, send sjeldnere eller oppdater spillerlisten, alt etter hva som er årsaken. [Nettverk](networking.md) beskriver alle reglene for når meldinger forkastes.
+### Hvorfor returnerer `Player.GetUserId()` verdien `00000000-0000-0000-0000-000000000000`?
 
-### Hvorfor kjører hendelsesbehandlerne på feil klienter? [#handlers-fire-on-the-wrong-client]
+Spilleren har ikke tillatt User Identity for verdenen, eller skriptet leser verdien i `OnWorldPermissionsChanged`-kallet rett etter at spilleren har trykket på Apply. Da returnerer metoden fortsatt verdien fra det forrige valget. Les verdien ett bilde senere.
 
-Alle klienter kjører samme skript, så koden avgjør hvilken klient som har styringsrett. Dermed kan kode som er ment for én klient, kjøre på alle eller på ingen. Hvis koden bare kjører når `Networking.GetInstanceOwner() == LocalPlayer.PlayerObject` er sant, kjører den ingen steder. I gjeldende spillbuild er `GetInstanceOwner()` en plassholder som ikke returnerer noen faktisk spiller, så vilkåret er usant på alle klienter.
+## Fillagring
 
-La hver klient velge spilleren med lavest nettverks-ID fra `Player.GetAllPlayers()`. Da velger alle den samme spilleren. Avslutt kallet med en gang hvis den valgte spilleren ikke er `LocalPlayer.PlayerObject`, og godta bare tilstandsmeldinger fra spilleren som ble valgt. [Nettverk](networking.md#authority-patterns) viser hjelpefunksjonen og hvordan skriptet håndterer spillere som blir med i eller forlater instansen. Bruk vilkåret `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` i en prop, slik at spilleren som satte den ut, får styringsrett.
+### Hvorfor gir `FileStorage`-kall et unntak eller ingen virkning?
 
-## Fillagring [#file-storage]
+I en prop eller avatar har kallene ingen virkning og returnerer tomme verdier uten feilmelding. I en verden kaster de unntak med meldingen «File Storage API is currently not permitted.» frem til spilleren godkjenner File Storage.
 
-### Hvorfor gir `FileStorage`-kall enten et unntak eller ingen effekt? [#filestorage-calls-throw-or-do-nothing]
+Flytt lagringen til et verdensskript som avgjør hvilken klient som skal lagre. Kall `WorldPermissions.Request(...)` i `Start` i verdensskriptet, og bruk bare `FileStorage` når `OnWorldPermissionsChanged` rapporterer `FileStorageApiAllowed`.
 
-Propper og avatarer har bare tomme stubber for disse funksjonene, så kallene har ingen virkning og kaster ingen unntak. I en verden kaster funksjonene derimot et unntak med meldingen «File Storage API is currently not permitted.» inntil spilleren godkjenner `FileStorageApiAllowed`.
+### Hvorfor gir første lagringsforsøk `ArgumentNullException`?
 
-Hvis et avatar- eller propskript trenger fillagring, flytt lagringen til et verdensskript som avgjør hvilken klient som skal lagre. Kall `WorldPermissions.Request(...)` én gang i `Start` i verdensskriptet, og gjør bare `FileStorage`-kall når `CurrentPermissions.FileStorageApiAllowed` er sann.
+Selv om spilleren har tillatt File Storage, kaster et skrivekall `ArgumentNullException` hvis filen ennå ikke finnes. Det samme gjelder `ReadFile`, `GetFileSize` og `DeleteFile` for et filnavn som ikke finnes. I gjeldende spillbuild skjer dette med mindre spilleren også har tillatt Read User Files (`FileStorageReadRawFiles`). Be om begge tillatelsene, og kall `FileExists` før du leser. Problemet oppstår ikke i CCKs testmodus i editoren fordi CCK 4.0.3-Preview.2-WASM har nyere lagringskode enn spillet. [Fillagring](file-storage.md#differences-in-the-current-game-build) beskriver alle forskjellene.
 
-### Hvorfor gir det første lagringsforsøket `ArgumentNullException`? [#the-first-save-throws-argumentnullexception]
+### Hvorfor slutter lagringen å virke etter en stund?
 
-Selv om spilleren har godkjent fillagring, kaster et skrivekall `ArgumentNullException` hvis filen ennå ikke finnes. Det samme gjelder `ReadFile`, `GetFileSize` og `DeleteFile` når filnavnet ikke finnes. I gjeldende spillbuild gir et oppslag på et slikt filnavn tomt resultat hvis spilleren ikke også har godkjent `FileStorageReadRawFiles`. Be derfor om `FileStorageReadRawFiles = true` sammen med `FileStorageApiAllowed`, og sjekk `FileExists` før du leser filen.
+Skrivekallet kaster et unntak med meldingen «The directory size limit was reach...» eller «The max file limit was reached...». De lagrede filene i verdenen, filhodene og spillets egen indeksfil ville til sammen overskride lagringskvoten spilleren valgte, eller verdenen har allerede 1000 filer. Overskriv filer du ikke lenger trenger, med mindre data og gjenbruk filnavn (ved overskriving teller bare størrelsesforskjellen, og `DeleteFile` kan ikke fjerne en lagret fil i gjeldende spillbuild), hold dataene kompakte eller be om en større lagringskvote med `WorldPermissions.Request`. Spilleren kan også ha redusert kvoten på verdenens Permissions-side.
 
-I CCKs testmodus i Unity går det samme kallet gjennom, fordi CCK 4.0.3-Preview.2-WASM har nyere lagringskode enn gjeldende spillbuild. [Fillagring](file-storage.md#differences-in-the-current-game-build) beskriver alle forskjellene.
+### Hvorfor finner ikke skriptet igjen en lagret fil?
 
-### Hvorfor avvises skriving når verdenen nærmer seg lagringskvoten? [#quota-exceeded]
+Filnavnet inneholder tegn utenfor ASCII, som gjeldende spillbuild lagrer, men ikke finner igjen. To navn kan også bare skille seg fra hverandre i tegn som Windows ikke tillater i filnavn (for eksempel `/`). Disse tegnene fjernes, slik at begge navnene viser til samme fil. Bruk korte filnavn med bare ASCII-tegn.
 
-Skrivingen mislykkes hvis skrivingen ville fått den samlede størrelsen på verdenens `LocalStorage`-mappe til å overskride `FileStorageStorageLimit`, eller hvis det allerede ligger 1000 filer der. Slett filer før du skriver, eller be om en høyere lagringskvote ved å kalle `WorldPermissions.Request` på nytt med en høyere verdi for `FileStorageStorageLimit`.
+## Nettverk
 
-## Omkobling av Unity-hendelser [#unityevent-rewiring]
+### Hvorfor virker ikke `Networking.SendMessage` selv om ingen feil vises?
 
-### Hvorfor når et vedvarende kall ikke frem til skriptet? [#persistent-call-doesnt-reach-the-script]
+Du sender en melding, men ingen andre klienter mottar den. Meldingsinnholdet kan være større enn 8113 byte eller køen kan ha passert 256 KB. I begge tilfeller returnerer `Networking.WillMessageBeDropped(size)` verdien true (mål med `BufferWriter.Position`, ikke `Length`). Meldinger kan stå i kø fordi budsjettet for sendetopper er brukt opp, noe `Networking.NetworkCloggedPercentage()` viser. Alle ID-ene i `playerIds` kan tilhøre spillere som har forlatt instansen, eller bare den lokale spilleren. Hvis du forventer å motta meldingen på avsenderklienten, må du angi `loopback: true`. Det kan også hende mottakerens kopi av innholdet ennå ikke var lastet inn da meldingen kom.
 
-Knappen i Unity utløser hendelsen, men metoden i WASM kjører ikke. Tabellen viser de vanligste årsakene.
+Avhengig av årsaken kan du dele meldingsinnholdet i mindre deler, sende sjeldnere, oppdatere spillerlisten eller la kopier som lastes inn senere, be om tilstanden. [Nettverk](networking.md) beskriver alle reglene.
+
+### Hvorfor kommer meldinger fra en avatar aldri frem?
+
+I gjeldende spillbuild kan avatarkopien på klienten til spilleren som bruker avataren, ikke utveksle meldinger med de andre kopiene fordi den får en annen nettverksadresse. Legg den nettverkssynkroniserte logikken i en prop som avataren setter ut. [Nettverk](networking.md#avatar-scripts) forklarer årsaken.
+
+### Hvorfor kjører hendelsesbehandlerne på feil klient?
+
+Logikk som skal kjøre på én klient, kjører på alle eller ingen. Alle klienter kjører det samme skriptet, og koden avgjør hvilken klient som skal ha styringsrett. Hvis du bruker vilkåret `Networking.GetInstanceOwner() == LocalPlayer.PlayerObject`, kjører koden ingen steder. I gjeldende spillbuild returnerer `GetInstanceOwner()` et objekt som ikke er en faktisk spiller, slik at sammenligningen er usann på alle klienter.
+
+Velg selv hvilken klient som skal ha styringsrett. La hver klient velge spilleren med lavest nettverks-ID fra `Player.GetAllPlayers()`, slik at alle får samme resultat, og avslutte kallet tidlig hvis den valgte spilleren ikke er `LocalPlayer.PlayerObject`. Godta bare tilstandsmeldinger fra den valgte spilleren. [Nettverk](networking.md#authority-patterns) viser hjelpefunksjonen og hvordan skriptet håndterer spillere som blir med i eller forlater instansen. Bruk vilkåret `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` i en prop, slik at spilleren som satte den ut, har styringsrett.
+
+## UnityEvents
+
+### Hvorfor når UnityEvent-kall ikke frem til skriptet?
+
+En knapp utløser hendelsen, men metoden i skriptet kjører ikke. Årsaken er vanligvis en av følgende.
 
 | Årsak | Løsning |
 | --- | --- |
-| Målet for det vedvarende kallet har fortsatt typen `WasmBehaviour`. Sjekk målet i Inspector etter bygging. Der skal `WasmRuntimeBehaviour` stå som måltype. | Bygg innholdet på nytt med CCK, slik at byggeprosessen kobler om kallet på nytt. |
-| Skriptmetoden er ikke `public`, slik omkoblingen forutsetter. | Gjør metoden offentlig. |
-| Metoden har flere parametere, men omkoblingen støtter bare metoder med høyst én parameter. | Pakk argumentene i en struktur, og overfør den som ett argument i form av en streng eller en bytesekvens. |
+| Metoden mangler `[ExternallyVisible]`. | Legg til attributtet. Uten det kobler byggeprosessen fortsatt om kallet, men skriptet finner aldri metoden. |
+| Metoden er ikke `public`. | Gjør metoden offentlig. |
+| Metoden tar flere enn én parameter. Vedvarende kall overfører ingen eller ett argument. | Bruk ett argument av typen `int`, `float`, `string`, `bool` eller `Object`, eller ingen argumenter. |
+| Byggeprosessen koblet ikke om kallet. | Bygg på nytt med CCK og se etter målet i linjene med `[RewireUnityEvents]` i Console. |
 
-## Opplysninger ved feilrapportering [#asking-for-help]
+[Omkobling av Unity-hendelser](unity-events-rewiring.md) forklarer hvordan kallene kobles om, og hva linjene i Console betyr.
 
-Oppgi versjonene av CCK og Unity og hvilke valg du brukte i `CCKWasmProjectDescriptor` når du melder fra om et problem. Ta med den nøyaktige feillinjen fra Console i Unity hvis feilen oppsto under bygging, eller fra `Player.log` hvis den oppsto under kjøring. [Kompileringsfeil og feilsøking](errors-and-debugging.md#where-the-log-is) viser hvor spilloggen ligger. Legg gjerne ved et så kort skript som mulig som gjenskaper feilen, helst som en diff mot ett av [eksemplene](/wasm/examples/).
+## Opplysninger ved feilrapportering
 
-## Relatert dokumentasjon [#related]
+Oppgi versjonene av CCK og Unity, hvilke innstillinger du endret i `CCKWasmProjectDescriptor`, og den nøyaktige feillinjen fra Console i Unity (ved byggefeil) eller `Player.log` (ved kjøretidsfeil). [Kompileringsfeil og feilsøking](errors-and-debugging.md#where-the-log-is) viser hvor spilloggen ligger. Legg gjerne ved et så kort skript som mulig som gjenskaper problemet, helst sammenlignet med ett av [eksemplene](/wasm/examples/).
 
-[Tillatelser og tilgangskontroll](permissions.md) forklarer hvordan lenkerne er delt opp, og hvordan de kontrollerer tilgang. [Verdenstillatelser](world-permissions.md) beskriver hvordan skriptet ber om tillatelser og hvordan spilleren godkjenner dem. Du finner en gjennomgang av hvordan byggeprosessen kobler om vedvarende kall, i [Omkobling av Unity-hendelser](unity-events-rewiring.md).
+## Relatert dokumentasjon
+
+[Tillatelser og tilgangskontroll](permissions.md) beskriver hva skriptet har tilgang til, [Verdenstillatelser](world-permissions.md) dialogboksen for tillatelser og svarene på forespørselen, [Fillagring](file-storage.md) særegenhetene ved lagring og [Omkobling av Unity-hendelser](unity-events-rewiring.md) hvordan vedvarende kall når frem til skriptet.

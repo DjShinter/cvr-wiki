@@ -2,37 +2,39 @@
 title: "CVR Variable Buffer"
 description: "Armazena um único valor de ponto flutuante que objetos interativos, fluxos de parâmetros e scripts podem ler, gravar e comparar."
 source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
-sourceHash: "e3a57097e014"
+sourceHash: "30b57b71430f"
 ---
 
-O CVR Variable Buffer guarda um único valor de ponto flutuante em um GameObject do mundo. Ações e operações do [CVR Interactable](cvr-interactable), entradas do [CVR Parameter Stream](cvr-parameter-stream) e scripts Lua podem ler e gravar esse valor. Quando o valor muda, o buffer notifica os objetos interativos que fazem referência a ele.
+O CVR Variable Buffer guarda um único valor de ponto flutuante em um GameObject de um mundo. Gatilhos e ações do [CVR Interactable](cvr-interactable), entradas do [CVR Parameter Stream](cvr-parameter-stream), eventos do Unity e scripts Lua podem ler e gravar esse valor, e os objetos interativos que usam o buffer reagem quando ele muda. Use o componente como contador, placar, indicador numérico de estado ou valor compartilhado que vários objetos interativos comparam.
 
 <Badge text="Permitido em mundos" variant="success" />
 
+O jogo remove o componente de avatares e props durante o carregamento, de modo que ele só pode ser usado em mundos.
+
 ## Campos [#fields]
 
-| Nome | Tipo | Padrão | Descrição |
+| Nome | Tipo | Valor padrão | Descrição |
 | --- | --- | --- | --- |
-| `defaultValue` | `float` | `0` | Valor com que o buffer é inicializado. |
+| `defaultValue` | `float` | `0` | Valor inicial do buffer quando o mundo é carregado. |
 
-O CCK só serializa `defaultValue`, mas a classe do jogo também inclui o campo `value`, que guarda o valor atual e recebe `defaultValue` em `Start`.
+## Leitura e gravação [#reading-and-writing-it]
 
-## Comportamento [#behaviour]
+| Origem | Como acessar |
+| --- | --- |
+| CVR Interactable | Os gatilhos On Variable Buffer Update e On Variable Buffer Comparison, e ações como Variable Buffer Arithmetic, Set Animator Float By Var e Set Property By Value (consulte [CVR Interactable](cvr-interactable)). |
+| CVR Parameter Stream | Uma entrada com o tipo de alvo `VariableBuffer` grava no buffer durante o ciclo mais lento do fluxo, cerca de duas vezes por segundo. |
+| Eventos do Unity | `SetValue(float)`. |
+| Lua (build com suporte a scripts) | Scripts de mundo podem ler `defaultValue` e `value` e chamar `SetValue` em um buffer do próprio mundo. |
+| WASM | O acesso direto não está disponível, pois a API WASM não tem uma classe para o componente. Para reagir a uma mudança, configure um gatilho On Variable Buffer Update em um objeto interativo com uma ação Method Call que chame um método do script (consulte [Chamadas de scripts a partir de eventos do Unity](/wasm/unity-events-rewiring)). Uma ação Set Animator Float By Var antes de Method Call no mesmo gatilho pode copiar o valor para um parâmetro do Animator, que o script lê com `Animator.GetFloat`. |
 
-Cada `CVRInteractable` usa `AddInteracteable` para se registrar nos buffers indicados nos slots de buffer de variáveis das ações ou operações. Ao processar o registro, o buffer também retira da lista os objetos interativos que já não fazem referência a ele.
+## Alteração do valor [#when-it-changes]
 
-`SetValue(float)` grava o novo valor e chama `OnVariableBufferChange()` em cada objeto interativo registrado. Depois de notificar todos os objetos uma vez, o buffer apenas grava o valor nas chamadas seguintes a `SetValue` até que uma tarefa agendada reative as notificações, o que ocorre a cada 0,1 segundo. As gravações feitas nesse intervalo não geram notificações posteriores. Para que a próxima chamada a `SetValue` grave o valor sem notificar os objetos, chame `SuppressNextUpdate()`, que desativa as notificações até a próxima reativação agendada.
+A cada gravação, o buffer armazena o novo valor e notifica os objetos interativos que o utilizam, de modo que os gatilhos On Variable Buffer Update são disparados e os gatilhos On Variable Buffer Comparison verificam suas condições. O buffer notifica uma mudança no máximo uma vez a cada 0,1 segundo. Uma segunda gravação dentro desse intervalo ainda armazena o valor, mas não dispara gatilhos nem gera uma notificação posterior. Separe as gravações por intervalos suficientes se cada uma precisar disparar alguma ação.
 
-Quando uma entrada do [CVR Parameter Stream](cvr-parameter-stream) aponta para um buffer, a gravação ocorre no ciclo mais lento do fluxo, cerca de duas vezes por segundo.
+## Sincronização [#sync]
 
-## Uso em scripts [#scripting]
-
-No contexto de um mundo, os scripts Lua executados no cliente têm acesso à classe em `CVR.CCK` e a membros como `defaultValue`, `value` e `SetValue`.
+O buffer não é sincronizado por si só. Cada cliente mantém o próprio valor, a partir de `defaultValue`. O valor permanece igual para todos quando cada cliente realiza as mesmas gravações. Um gatilho On Variable Buffer Update sincronizado pela rede envia o valor do buffer junto com o disparo, e os demais clientes adotam esse valor antes de executar as ações, sem disparar novamente os próprios gatilhos. Quem entra depois começa com `defaultValue`. A página [CVR Interactable](cvr-interactable) explica quais gatilhos sincronizados pela rede são reproduzidos para esses jogadores.
 
 ## Tópicos relacionados [#related]
 
-Consulte o [CVR Interactable](cvr-interactable), o [CVR Parameter Stream](cvr-parameter-stream) e o [CVR Object Sync](cvr-object-sync).
-
-## Código-fonte [#source]
-
-A classe do componente é `ABI.CCK.Components.CVRVariableBuffer`, em `Assembly-CSharp.dll`.
+Consulte [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) e [CVR Object Sync](cvr-object-sync).

@@ -1,45 +1,47 @@
 ---
 title: "FPR Exclusion"
-description: "为 Humanoid 和 Generic avatar 设置各骨骼链在佩戴者第一人称视角下的可见性。"
+description: "控制 Humanoid 和 Generic avatar 的各骨骼链在本地玩家第一人称视角下的显示或隐藏。"
 tags: [cck, components, avatar]
 source: "ABI.CCK.Components.FPRExclusion (Assembly-CSharp.dll)"
-sourceHash: "503201d1023f"
+sourceHash: "da7e3e7338b6"
 ---
 
-ChilloutVR 默认在第一人称视角下隐藏 avatar 的头部。FPR Exclusion 可单独控制任意骨骼链在该视角下的可见性，例如让头盔或头发保持可见，或将其他部位隐藏起来。
+ChilloutVR 会在第一人称视角下隐藏本地 avatar 的头部。使用 FPR Exclusion 可以自行指定任意骨骼链的可见性，例如让头盔或头发保持可见，或隐藏其他部位。
 
 <Badge text="已列入白名单（本地 avatar）" variant="success" />
 
-此组件仅作用于本地玩家当前使用的 avatar，也只影响佩戴者的视角。其他玩家始终看到完整的 avatar。
+此组件只对本地玩家当前使用的 avatar 生效，且仅影响佩戴者的视角。其他玩家始终能看到完整的 avatar，因为游戏会从其他玩家客户端上的 avatar 副本中移除此组件，道具和世界中的此组件也会被移除。
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `isShown` | `bool` | `true` | 控制骨骼链在第一人称视角下是否可见，`true` 为显示，`false` 为隐藏。此值可通过动画控制。 |
-| `target` | `Transform` | 无 | 指定骨骼链的根节点，作用范围沿层级向下覆盖各子节点，直到遇到下一个 FPR Exclusion。 |
-| `shrinkToZero` | `bool` | `true` | Inspector 中的隐藏方式分为 Shrink（`true`，将各变换的缩放设为零）和 Cut（`false`，隐藏网格顶点）。 |
+|---|---|---|---|
+| `isShown` | `bool` | `true` | 在第一人称视角下显示（`true`）或隐藏（`false`）骨骼链。可通过动画控制。 |
+| `target` | `Transform` | 无 | 骨骼链的根节点。覆盖其下的所有子节点，直到遇到另一个 FPR Exclusion 的目标 Transform 为止。留空时，采用组件所在的 GameObject 作为目标。 |
+| `shrinkToZero` | `bool` | `true` | 隐藏方式。Inspector 中显示为 Shrink（`true`）或 Cut（`false`）。Shrink 将蒙皮网格中分配了该骨骼链权重的部分缩至一点，Cut 则直接隐藏这些部分。 |
 
-每个 GameObject 最多可添加一个 FPR Exclusion（`DisallowMultipleComponent`）。Inspector 会列出此组件影响的变换，并绘制相应的辅助标记。
+对于位于骨骼链上的 Renderer，例如作为头部骨骼子对象的帽子网格，两种模式都会将其整体隐藏。
+
+每个 GameObject 最多可添加一个 FPR Exclusion，但组件无需位于其控制的骨骼上，`target` 可指向 avatar 内的任意 Transform。为每个 FPR Exclusion 指定不同的目标，否则两个组件共用一个目标时，只有在层级中排在前面的组件生效。Inspector 会列出组件影响的 Transform，并为它们绘制辅助标记。如果组件不在 CVR Avatar 下，Inspector 还会显示警告。
 
 ## 头部自动隐藏 [#automatic-head-hiding]
 
-游戏默认通过 FPR Exclusion 隐藏头部。加载配置有效的 Humanoid avatar 时，若头部骨骼上还没有此组件，游戏会自动添加一个，将 `target` 指向头部，并设置 `isShown = false`。如需调整这一默认行为，可在头部骨骼上自行添加 FPR Exclusion。
+默认的头部隐藏功能本身也是通过 FPR Exclusion 实现的。加载配置有效的 Humanoid avatar 时，如果头部骨骼上没有该组件，游戏就会自动添加一个，将 `target` 设为头部，并关闭 `isShown`。如需更改默认行为，可自行在头部骨骼上添加 FPR Exclusion，开启其 `isShown` 即可使头部保持可见。
 
-## 运行行为 [#behaviour]
+## 游戏内可见性控制 [#changing-visibility-in-game]
 
-加载时，游戏会附加一个脚本行为，由它具体执行缩放或隐藏网格顶点的操作。只有 `isShown` 为 `false` 时，游戏才会应用一次初始状态。
-
-通过 Animator 即可控制可见性，无需编写代码。动画改变 `isShown` 时，游戏会通过 `OnDidApplyAnimationProperties` 响应变化并更新隐藏效果。调用 `UpdateExclusions()` 可重新应用当前状态。
+加载本地 avatar 时，游戏会隐藏所有关闭了 `isShown` 的骨骼链，其余骨骼链保持可见。随后可通过 Animator 切换骨骼链的可见性，无需编写代码。控制 `isShown` 的动画一旦生效，就会立即显示或隐藏相应骨骼链。通过 [CVR Avatar](cvr-avatar) 的 Advanced Avatar Settings 中的开关来驱动动画，即可在菜单中切换可见性。
 
 ## 旧版名称标记 `[FPR]` [#legacy-fpr-name-tag]
 
-旧版标记仍然有效。收集用于第一人称渲染的 Renderer 时，游戏会跳过名称含有 `[FPR]` 的 GameObject 上的 Renderer，因此这些 Renderer 不受头部隐藏功能影响。
+旧版标记仍然有效。如果 GameObject 的名称包含 `[FPR]`，第一人称渲染系统就会忽略该对象上的 Renderer，因此头部隐藏功能始终不会隐藏它。
+
+如果 avatar 使用 [CVR Avatar](cvr-avatar) 上的旧版 FPR 列表，CVR Avatar 的 Inspector 中会显示提示。Migrate FPR Settings 会将列表转换成 FPR Exclusion 组件，在 avatar 根节点下创建名为 `CCK.FPRExclusions` 的新 GameObject，每个条目对应一个子对象。Remove FPR Settings 会删除旧列表。这两项操作均无法撤销，转换结果也可能需要手动调整。
 
 ## 游戏内调试 [#debugging-in-game]
 
-在 Portable Camera 设置的 First Person Render Debug 中启用 Display FPR Exclusions，再将相机对准本地玩家，即可预览 avatar 在佩戴者第一人称视角下的渲染效果。
+Portable Camera 设置中的 First Person Render Debug 分区包含 Display FPR Exclusions 开关。开启后，将摄像机对准本地玩家，即可查看 avatar 在佩戴者第一人称视角下的渲染效果。
 
 ## 相关内容 [#related]
 
-FPR Exclusion 应添加在 [CVR Avatar](cvr-avatar) 下的骨骼上。`ABI.CCK.Components.FPRExclusion`、`ABI.CCK.Components.IExclusionBehaviour` 和 `ABI_RC.Core.Player.AvatarClone` 均定义于 `Assembly-CSharp.dll`。
+FPR Exclusion 用于 [CVR Avatar](cvr-avatar) 下的骨骼。

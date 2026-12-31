@@ -1,63 +1,58 @@
 ---
 title: "CVR Attachment"
-description: "CVR Attachment fester et GameObject til et avatarbein, en sporingsenhet eller et festepunkt innenfor den angitte avstandsgrensen."
+description: "Fester et GameObject til et avatarbein, en sporingsenhet eller et festepunkt innenfor en angitt avstandsgrense."
 source: "ABI.CCK.Components.CVRAttachment (Assembly-CSharp.dll)"
-sourceHash: "2351bf5a1b25"
+sourceHash: "4e1b5939b0d5"
 ---
 
-CVR Attachment fester et GameObject til et avatarbein, en sporingsenhet eller et [CVR Snapping Point](cvr-snapping-point) innenfor den angitte avstandsgrensen. Bruk komponenten til hatter, briller og andre propper som skal festes til en bestemt del av en avatar eller til en annen prop. Kall `Attach()` og `DeAttach()` fra interaktive objekter, animasjonshendelser eller skript.
+CVR Attachment fester et GameObject til et avatarbein, en sporingsenhet eller et [CVR Snapping Point](cvr-snapping-point) innenfor en angitt avstandsgrense. Bruk komponenten til hatter, briller eller andre propper som skal sitte fast på en bestemt del av en avatar eller en annen prop, og kall `Attach()` og `DeAttach()` fra interaktive objekter, animasjonshendelser eller skript.
 
 <Badge text="Tillatt i propper og verdener" variant="success" />
 
-Komponenten kjører med en høy `DefaultExecutionOrder (16000)`, slik at den oppdateres etter de fleste IK- og animasjonsoppdateringer.
+Bein og sporingsenheter tilhører alltid spilleren som kjører `Attach()` på sin klient. På din klient kan objektet bare festes til din egen avatar eller dine egne sporingsenheter. Andre spillere ser bare at objektet er festet hvis CVR Attachment sitter på proppens rotobjekt eller på en Transform med delsynkronisering i proppens [CVR Spawnable](cvr-spawnable), eller i en verden på samme GameObject som en [CVR Object Sync](cvr-object-sync). Ved andre plasseringer flytter komponenten objektet bare på din egen skjerm.
 
-## Felt [#fields]
+Festepunkter kan ligge på din egen avatar, på en prop eller i verdenen. Spillet fjerner festepunkter fra andre spilleres avatarer på din klient, så objektet kan ikke festes til disse. Objektet følger målet sent i bildeoppdateringen, etter IK og animasjon, slik at det sitter på den endelige posituren.
+
+## Felt
 
 | Felt | Type | Beskrivelse |
-| --- | --- | --- |
-| Attachment Type | `AttachmentType`-flagg | Angir hva objektet kan festes til. Du kan kombinere typene fritt, men som standard er ingen valgt. Typene er beskrevet nedenfor. |
-| Bone Type | `BoneType`-flagg | Beina komponenten vurderer. Velger du flere, bruker den det nærmeste. |
-| Tracker Type | `TrackerType`-flagg | `MainCamera`, `RightHand`, `LeftHand`, `AdditionalTracker`. Komponenten velger den nærmeste Transform-komponenten som samsvarer med valget. |
-| Snapping Point Types | `List<string>` | Angir hvilke verdier for `CVRSnappingPoint.type` komponenten godtar. |
-| Max Attachment Distance | `float` | Hvor langt unna en aktuell Transform-komponent objektet kan være og fortsatt feste seg. Med `0` ser komponenten bort fra avstanden. |
-| Normalize Bone Attachment | `bool` | Ved feste til et humanoidbein bruker komponenten IK-systemets `BoneCalibrationData` til å regne om posisjons- og rotasjonsforskyvningene fra Inspector til beinets lokale koordinater. Komponenten skalerer verdiene etter spilleområdets skala, slik at plasseringen holder seg konsistent på tvers av avatarer med ulike proporsjoner. |
-| Use Fixed Position Offset | `bool` | Når feltet er på, bruker komponenten `positionOffset` direkte. Når feltet er av, måler den forskyvningen objektet allerede har fra festepunktet. |
-| Use Fixed Rotation Offset | `bool` | Når feltet er på, multipliserer komponenten festets rotasjon med `Quaternion.Euler(rotationOffset)` og bruker resultatet som objektets rotasjon. Når feltet er av, beholder objektet rotasjonen det allerede har. |
-| Position Offset / Rotation Offset | `Vector3` | Posisjons- og rotasjonsforskyvning relativt til beinet, sporingsenheten eller festepunktet. |
-| Collision With Player | `CollisionWithPlayer` | Standardverdien er `DisableWhileHeld`. Som i [CVR Pickup Object](cvr-pickup-object) kan du velge mellom `DisableWhileHeldAndColliding`, `DisableWhileHeld` og `DontDisable`. |
-| On Attach / On DeAttach | `UnityEvent` | Hendelsene utløses når objektet festes eller løsnes. I `Start` bruker komponenten `UnityEventsHelper.DisableCallsToSelf` til å blokkere kall tilbake til seg selv. |
+|-------|------|-------------|
+| Attachment Type | `AttachmentType`-flagg | Angir hva objektet kan festes til. Du kan kombinere typene fritt. Som standard er ingen valgt. Se nedenfor. |
+| Bone Type | `BoneType`-flagg | Bein som vurderes. Velg gjerne flere, så brukes det nærmeste. Krever en humanoid avatar. |
+| Tracker Type | `TrackerType`-flagg | `MainCamera` (synspunktet ditt), `RightHand`, `LeftHand` (kontrollerne dine), `AdditionalTracker` (ekstra sporingsenheter). Komponenten velger den nærmeste som samsvarer. |
+| Snapping Point Types | `List<string>` | Filtrerer hvilke verdier for `CVRSnappingPoint.type` komponenten godtar, med skille mellom store og små bokstaver. En tom liste godtar alle festepunkter. Før build 27541677 (2026-12-20) godtok en tom liste ingen, så objektet kunne ikke festes til et festepunkt. |
+| Max Attachment Distance | `float` | Største avstand fra en aktuell Transform der objektet kan festes. Med `0` ser komponenten bort fra avstanden. |
+| Normalize Bone Attachment | `bool` | Ved feste til bein leser komponenten posisjons- og rotasjonsforskyvningene relativt til avatarens kalibrerte bein og skalert etter spillerens størrelse, slik at plasseringen blir konsistent på avatarer med ulike proporsjoner. |
+| Use Fixed Position Offset | `bool` | Bruker `positionOffset` direkte i stedet for å måle objektets gjeldende forskyvning fra festepunktet. |
+| Use Fixed Rotation Offset | `bool` | Roterer objektet til målets rotasjon pluss `rotationOffset` i stedet for å beholde objektets gjeldende rotasjon. |
+| Position Offset / Rotation Offset | `Vector3` | Forskyvninger relativt til beinet, sporingsenheten eller festepunktet. |
+| Collision With Player | `CollisionWithPlayer` | Standardverdien er `DisableWhileHeld`. Samme verdier som i [CVR Pickup Object](cvr-pickup-object): `DisableWhileHeldAndColliding`, `DisableWhileHeld`, `DontDisable`. |
+| On Attach / On DeAttach | `UnityEvent` | Kalles når objektet festes eller løsnes. Kall fra disse hendelsene tilbake til samme Attachment deaktiveres når komponenten starter, slik at en hendelse ikke kan feste eller løsne objektet på nytt. |
 
-`AttachmentType` kan inneholde følgende verdier.
+Verdier for `AttachmentType`:
 
-| Verdi | Mulig feste |
-| --- | --- |
-| `Bone` | Et humanoidbein på avataren. |
+| Verdi | Hva verdien samsvarer med |
+|-------|-----------------|
+| `Bone` | Et humanoidbein på en avatar. |
 | `Tracker` | Et kamera, en kontroller eller en ekstra sporingsenhet. |
-| `SnappingPoint` | En `CVRSnappingPoint`-komponent. |
+| `SnappingPoint` | En `CVRSnappingPoint`. |
 
-Ved valg av feste prioriterer komponenten `SnappingPoint` først, så `Tracker` og til slutt `Bone`.
+Når flere typer er valgt, har et festepunkt innenfor rekkevidde forrang over en sporingsenhet, og en sporingsenhet har forrang over et bein.
 
-`BoneType` støtter `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` og `Root` (Transform-komponenten på avatarens rotobjekt).
+Gyldige bein for `BoneType` er `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` og `Root` (avatarens rottransform).
 
-## API under kjøring [#runtime-api]
+## Festing og løsning av objekter
 
-| Medlem | Beskrivelse |
-| --- | --- |
-| `Attach()` | Ber om å feste objektet, noe komponenten behandler ved neste sene oppdatering. |
-| `Attach(InteractionContext)` | Varianten for handlinger som utløses ved samhandling. Metoden returnerer `bool`. |
-| `DeAttach()` | Løsner objektet, nullstiller referansen til Transform-komponenten det var festet til og utløser `onDeattach`. |
-| `IsAttached()` | Returnerer sann så lenge objektet er festet. Ved feste til en `SnappingPoint`-komponent må festepunktet i tillegg være både aktivt og aktivert. |
-| `ShouldSync(int depth = 0)` | `CVRSpawnable` bruker metoden til å avgjøre om denne klienten har styringsrett over proppen som objektet er festet til. Metoden følger kjeder av `SnappingPoint` ned til en dybde på 10. |
-| `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | Inngangspunkter for animasjonshendelser. `InteractionContext.ShouldExecuteAttachment` avgjør om de kjøres. |
+Kall `Attach()` og `DeAttach()` fra en Unity Event (en [CVR Interactable](cvr-interactable) Method Call eller en knapp i brukergrensesnittet) eller fra animasjonshendelser med funksjonsnavnene `Attach` og `DeAttach` på et klipp som spilles av en Animator på samme GameObject. `Attach()` leter etter et mål ved neste oppdatering og gjør ingenting hvis ingen er innenfor rekkevidde.
 
-Komponenten har i tillegg fire skrivebeskyttede egenskaper, `AttachedTransform`, `AttachedSnappingPoint`, `AttachedBone` (`HumanBodyBones?`) og `IsOnTracker`.
+På en prop som en spiller har opprettet i verdenen, kjøres en `Attach`-animasjonshendelse, en CVR Interactable Method Call som kaller `Attach()` eller `DeAttach()`, og `Attach()` fra Lua bare hvis innstillingen til den lokale spilleren tillater at noe festes uten spillerens eget initiativ. Dette er tillatt som standard. Hvis innstillingen blokkerer en Method Call, kjøres ingen av kallene i denne Method Call. Verdener og propper som er bakt inn i en verden, ser bort fra innstillingen. Spawn Object-handlinger med Auto Attach fester også den nye kopien til spilleren som aktiverte utløseren.
 
-Når spillet laster inn innholdet, lar det også `onAttach` og `onDeattach` gå gjennom filteret for serialiserte hendelser.
+Objektet løsner når du kaller `DeAttach()`, når komponenten eller GameObject-et deaktiveres, eller når festepunktet objektet sitter på, deaktiveres. Så lenge objektet er festet, regnes CVR Interactable-komponenter på objektet og underordnede objekter som festet i inndatafilteret Attached. Festepunktets egne hendelser utløses når objektet festes til eller løsner fra det.
 
-## Relaterte komponenter [#related]
+I skriptbuilden kan et Lua-skript kalle `IsAttached()` og `DeAttach()` på alle Attachment-komponenter og `Attach()` på en komponent i eget innhold. `Attach()` fra Lua returnerer `false` når innstillingen blokkerer kallet.
 
-Se også [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) og [CVR Snapping Point](cvr-snapping-point).
+Når innholdet lastes inn, beholder On Attach og On DeAttach bare kallene som spillet tillater (se [Tillatte komponenter](/cck/allowed-components)).
 
-## Kilde [#source]
+## Relaterte komponenter
 
-Komponenten `ABI.CCK.Components.CVRAttachment` ligger i `Assembly-CSharp.dll`.
+Se [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) og [CVR Snapping Point](cvr-snapping-point).

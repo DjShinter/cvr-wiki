@@ -1,11 +1,11 @@
 ---
 title: "CVR Object Library"
-description: "Ældre komponent til objektkataloger, som hverken vises i Add Component eller bevares ved indlæsning i spillet."
+description: "Ældre komponent til objektkataloger, som er skjult i menuen Add Component, og som spillet fjerner ved indlæsning."
 source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
-sourceHash: "2eb2e66d2a07"
+sourceHash: "b92f942d8f23"
 ---
 
-CVR Object Library gemmer kategorier og poster i et objektkatalog. Undlad at bruge denne ældre komponent i nyt indhold, da den ikke kan tilføjes via menuen, og spillet fjerner den, når det indlæser indholdet.
+CVR Object Library er en komponent fra et ældre system til lagring af kategorier og poster i objektkataloger. Undlad at bruge den i nyt indhold, da menuen ikke giver mulighed for at tilføje komponenten, og spillet fjerner den, når indholdet indlæses.
 
 <Badge text="Ikke på tilladelseslisten" variant="caution" />
 
@@ -13,20 +13,11 @@ CVR Object Library gemmer kategorier og poster i et objektkatalog. Undlad at bru
 
 | Navn | Type | Beskrivelse |
 |---|---|---|
-| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Katalogets kategorier, som hver har felterne `id` (`string`), `name` (`string`) og `image` (`Texture2D`). |
-| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Katalogets poster, som hver har felterne `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) og `guid` (`string`). |
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Kategorier med felterne `id` (`string`), `name` (`string`) og `image` (`Texture2D`) for hver kategori. |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Poster med felterne `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) og `guid` (`string`) for hver post. |
 
-Begge lister kan stadig redigeres i CCK's Inspector. CCK giver hver ny kategori et id på formen `b~<guid>`, og først når der findes mindst én kategori, kan du tilføje poster.
+Det er stadig muligt at redigere begge lister i CCK's Inspector. Nye kategorier får et id på formen `b~<guid>`, og der skal findes mindst én kategori, før du kan tilføje poster.
 
 ## Status [#status]
 
-Registreringen med `[AddComponentMenu("")]` holder komponenten ude af menuen Add Component. CCK markerer den ikke som `Deprecated`, men spillets indholdsfilter har ingen regel for den, så spillet fjerner den ved indlæsning af alle indholdstyper.
-
-## Kilde [#source]
-
-| Type | Assembly |
-|---|---|
-| `ABI.CCK.Components.CVRObjectLibrary` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Scripts.Editor.CCK_CVRObjectLibraryEditor` | `Assembly-CSharp-Editor.dll` |
-| `ABI.CCK.Components.CVRObjectCatalogCategory` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Components.CVRObjectCatalogEntry` | `Assembly-CSharp.dll` |
+Komponenten findes ikke i menuen Add Component og forekommer derfor kun i ældre projekter. Den er ikke på spillets tilladelsesliste, så spillet fjerner den fra avatarer, props og verdener ved indlæsning. Ingen af listernes data når dermed frem til spillet. CCK markerer ikke komponenten som udfaset.

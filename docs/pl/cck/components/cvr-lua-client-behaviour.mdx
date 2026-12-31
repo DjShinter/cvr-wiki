@@ -1,39 +1,41 @@
 ---
 title: "CVR Lua Client Behaviour"
-description: "Przypisuje do propa, avatara lub świata skrypt Lua, który działa po stronie klienta i może obsługiwać zdarzenia cyklu życia Unity, sterowania i API CVR."
+description: "Przypisuje do propa, avatara lub świata skrypt Lua działający po stronie klienta i odbierający zdarzenia cyklu życia Unity, sterowania oraz API CVR."
 tags: [cck, components, lua, scripting]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "d3df66cb1742"
+sourceHash: "3de190148e1b"
 ---
 
-Komponent CVR Lua Client Behaviour uruchamia po stronie klienta skrypt Lua z zasobu przypisanego do avatara, propa lub świata. W odpowiedzi na zdarzenia Unity i ChilloutVR gra wywołuje tylko te funkcje obsługi, które skrypt definiuje, na przykład `Start`, `Update` czy `OnPlayerJoined`.
+CVR Lua Client Behaviour uruchamia po stronie klienta skrypt Lua z zasobu przypisanego do avatara, propa lub świata. Gra wywołuje funkcje obsługi zdarzeń Unity i ChilloutVR zdefiniowane w skrypcie, na przykład `Start`, `Update` lub `OnPlayerJoined`.
 
-<Badge text="Dozwolone w avatarach, propach i światach" variant="success" />
+<Badge text="Dozwolone w avatarach, propach i światach (tylko w buildzie skryptowym)" variant="success" />
 
-Komponent jest dostępny w menu pod nazwą **ChilloutVR/CVR Lua ClientBehaviour**. Komponent dziedziczy po `CVRBaseLuaBehaviour` i implementuje `IStateMachineCallbackReceiver`, dzięki czemu skrypt odbiera także wywołania z maszyny stanów komponentu Animator.
+W menu komponentów figuruje jako ChilloutVR/CVR Lua ClientBehaviour. Stany komponentu Animator również mogą wywoływać funkcje skryptu za pośrednictwem zachowania stanu [State Machine Callback Sender](/cck/state-behaviours/state-machine-callback-sender).
+
+Lua działa wyłącznie w buildzie skryptowym (gałąź public-scripting). Stabilny build w ogóle nie dopuszcza tego komponentu, więc usuwa go z każdego avatara, propa i świata podczas wczytywania zawartości. Skrypty się tam nie uruchamiają.
 
 :::note
-Opis obejmuje pola komponentu i zdarzenia, które skrypt może obsłużyć. Wprowadzenie do pisania skryptów znajduje się w [dokumentacji Lua](/lua), począwszy od strony [Pierwszy skrypt Hello World](/lua/hello-world).
+Strona opisuje pola komponentu i zdarzenia, które skrypt może obsługiwać. Wprowadzenie do pisania skryptów znajduje się w [dziale Lua](/lua), począwszy od strony [Hello World](/lua/hello-world).
 :::
 
 ## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |----------------|-----------------|---------|-------------|
-| `asset` | `CVRLuaScript` | brak | Wymagany zasób skryptu do uruchomienia. Obiekt `CVRLuaScript` typu ScriptableObject przechowuje tekst skryptu (`m_ScriptText`) i ścieżkę do pliku źródłowego (`m_ScriptPath`). |
-| `localOnly` | `bool` | `true` | Pole klasy bazowej, które nie obsługuje klatek kluczowych. Po włączeniu skrypt avatara działa wyłącznie na kliencie gracza korzystającego z avatara, a skrypt propa wyłącznie na kliencie gracza, który go przywołał. W światach gra na razie pomija to ustawienie. |
-| `boundObjects` | `BoundObject[]` | pusta tablica | Pole klasy bazowej z parami nazw i obiektów, które komponent udostępnia skryptowi przy uruchomieniu. |
+| `asset` | `CVRLuaScript` | brak | Wymagany zasób skryptu do uruchomienia (plik `.lua` zaimportowany do projektu). |
+| `localOnly` | `bool` | `true` | Nie obsługuje klatek kluczowych. Na avatarze skrypt działa wyłącznie na kliencie gracza korzystającego z avatara, a na propie wyłącznie na kliencie gracza, który go przywołał. W światach gra na razie pomija to ustawienie. |
+| `boundObjects` | `BoundObject[]` | pusta tablica | Pary nazw i obiektów przekazywane skryptowi przy uruchomieniu. |
 
 ### BoundObject [#boundobject]
 
 | Nazwa | Typ | Opis |
 |--------------|----------------------|-------------|
-| `name` | `string` | Klucz, pod którym skrypt odczytuje powiązany obiekt. |
-| `boundThing` | `UnityEngine.Object` | Dowolny obiekt Unity, na przykład obiekt GameObject lub komponent taki jak Animator czy Audio Source. |
+| `name` | `string` | Klucz, za pomocą którego skrypt odszukuje obiekt. |
+| `boundThing` | `UnityEngine.Object` | Dowolny obiekt Unity, na przykład obiekt GameObject, komponent, Animator lub Audio Source. |
 
 ## Funkcje obsługi zdarzeń [#supported-event-functions]
 
-Skrypt Lua może definiować dowolną z poniższych funkcji. Ich nazwy odpowiadają komunikatom Unity, a listę uzupełniają funkcje obsługi zdarzeń właściwych dla ChilloutVR.
+Skrypt może implementować dowolną z poniższych funkcji Lua. Nazwy odpowiadają komunikatom Unity, a część funkcji jest charakterystyczna dla CVR.
 
 | Grupa | Funkcje |
 |-------|-----------|
@@ -50,22 +52,28 @@ Skrypt Lua może definiować dowolną z poniższych funkcji. Ich nazwy odpowiada
 | Tryb VR | `OnPreVRModeSwitch`, `OnPostVRModeSwitch`, `OnFailedVRModeSwitch` |
 | Zdarzenia po aktualizacji | `OnPostFixedUpdate`, `OnPostUpdate`, `OnPostLateUpdate` |
 | Maszyna stanów | `OnStateMachineEnter`, `OnStateMachineExit` |
-| Gizma wyświetlane podczas działania gry | `OnDrawRuntimeGizmos`. Gdy skrypt definiuje tę funkcję, komponent dodaje `RuntimeGizmo`, który wywołuje ją w metodzie `LateUpdate` w kontekście rysowania gizma. |
+| Gizma wyświetlane podczas działania gry | `OnDrawRuntimeGizmos`. Gra wywołuje funkcję pod koniec każdej klatki, gdy gracz włączył eksperymentalne gizma i zaznaczył typ Lua, dzięki czemu skrypt może rysować kształty do debugowania. |
 
-Argumenty zdarzeń API CVR i zdarzeń kolizji mają postać obiektów opakowujących typy Unity. Skrypt otrzymuje obiekty `_LUAINSTANCE_*`, na przykład `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision` lub `_LUAINSTANCE_ScriptedRenderTexture`. Zakres funkcji i właściwości każdego z tych typów opisuje dokumentacja API Lua.
+Zdarzenia API CVR i zdarzenia kolizji przekazują skryptowi obiekty graczy, kolizji i tekstur tego samego typu co pozostała część API Lua, zamiast typów bezpośrednio z Unity. Strona [Zdarzenia](/lua/api/events) wymienia argumenty poszczególnych zdarzeń, a dokumentacja [API Lua](/lua/api) opisuje możliwości każdego obiektu.
 
 ## Wykonywanie skryptu [#execution-notes]
 
-W metodzie `Start` komponent rejestruje procedury nasłuchujące tylko dla tych zdarzeń, których funkcje obsługi skrypt definiuje. W metodzie `OnDestroy` usuwa zarejestrowane procedury.
+Gra wywołuje funkcję tylko wtedy, gdy skrypt ją definiuje i komponent jeszcze istnieje. Po zniszczeniu komponentu wywołania ustają.
 
-Limit czasu na pojedyncze wywołanie zdarzenia wynosi 1000 ms, a na wczytanie i pierwsze uruchomienie skryptu przypada 5000 ms. Po przekroczeniu dowolnego z tych limitów skrypt otrzymuje status awarii.
+Limit czasu pojedynczego wywołania zdarzenia wynosi 1 sekundę, a kod poza funkcjami skryptu ma 5 sekund na wykonanie. Po przekroczeniu limitu wykonywanie kodu kończy się błędem `Method <name> took too long to execute.` Każdy błąd Lua podczas obsługi zdarzenia, w tym przekroczenie limitu czasu, zatrzymuje skrypt na stałe. Gra zapisuje `Script Runtime Exception (Deferred): ...` w wierszu rozpoczynającym się od `[Lua]` w pliku `Player.log`, wyłącza komponent i nie wywołuje już żadnych jego funkcji aż do ponownego wczytania zawartości. Błąd w kodzie poza funkcjami trafia do logu jako `Script Runtime Exception: ...` lub `Syntax Error: ...`, jeśli kodu nie można przeanalizować składniowo. Po błędzie podczas wykonywania kodu funkcje zdefiniowane powyżej wiersza z błędem nadal obsługują zdarzenia. Szczegóły opisano na stronie [Zdarzenia](/lua/api/events#when-something-goes-wrong).
 
-Funkcje obsługi zdarzeń Unity może wywoływać wyłącznie gra. Bezpośrednie wywołanie z Lua, na przykład `Update()`, kończy się błędem „Game Event function, and can't be manually called!”.
+Funkcji obsługi zdarzeń Unity nie można wywoływać samodzielnie. Na przykład wywołanie `Update()` z Lua powoduje błąd "Game Event function, and can't be manually called!".
+
+## Miejsce wykonywania skryptu [#where-it-runs]
+
+| Zawartość | Gracze, u których działa skrypt |
+|---------|---------------------|
+| Świat | Wszyscy gracze w instancji. Gra pomija ustawienie `localOnly`, a filtry zawartości graczy nie blokują skryptów świata. |
+| Avatar | Przy włączonym `localOnly` tylko gracz korzystający z avatara. Przy wyłączonej opcji każdy gracz, którego klient wczytuje avatar (zamiast wyświetlać model Lookalike lub postać zastępczą), o ile jego filtr zawartości nie usuwa kategorii Scripts z avatara. Wymuszenie wyświetlania avatara znosi to ograniczenie. W kopiach, w których skrypt nie działa, komponent pozostaje obecny, ale niczego nie wykonuje. |
+| Prop | Przy włączonym `localOnly` tylko gracz, który przywołał prop. Gra usuwa komponent z kopii pozostałych graczy. Przy wyłączonej opcji każdy gracz, którego filtr zawartości zezwala na kategorię Scripts w propach. |
+
+Każdy klient wykonuje własną kopię skryptu, dlatego do współdzielenia stanu między graczami służą funkcje komunikacji sieciowej API Lua.
 
 ## Powiązane komponenty [#related]
 
-Zobacz opisy komponentów [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) i [CVR Avatar](cvr-avatar).
-
-## Źródło [#source]
-
-Klasy `ABI.CCK.Components.CVRLuaClientBehaviour`, `ABI.CCK.Components.CVRBaseLuaBehaviour` i `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` znajdują się w `Assembly-CSharp.dll`.
+Zobacz także [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) i [CVR Avatar](cvr-avatar).

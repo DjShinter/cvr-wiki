@@ -1,24 +1,28 @@
 ---
 title: "KI-gestützte Skripterstellung"
-description: "Systemprompt, Referenzseiten und eine Checkliste für Lua-Skripte, die mit Claude, Gemini, ChatGPT oder lokalen Modellen für die API von ChilloutVR entstehen."
+description: "Systemprompt, Referenzseiten und eine Checkliste, mit denen Claude, Gemini, ChatGPT oder lokale Modelle Lua-Skripte für die tatsächlich verfügbare API von ChilloutVR erstellen können."
 tags: [lua, ai, workflow]
-sourceHash: "3f5853db64f6"
+sourceHash: "08177fa872e5"
 ---
 
-Sprachmodelle gehen zunächst von Standard-Lua aus. Ist ihnen die CVR-API unbekannt, erfinden sie eine eigene oder greifen auf Funktionen wie `io.open`, `socket.http` oder `os.execute` zurück. Der folgende Block legt deshalb im Systemprompt die Einschränkungen fest, während die Referenzseiten dem Modell die verfügbaren Funktionen zeigen. Vor der Veröffentlichung wird jeder Aufruf mit der [Bindungsübersicht](/lua/api/bindings/) abgeglichen.
+Sprachmodelle erzeugen standardmäßig gewöhnlichen Lua-Code. Wenn ihnen die CVR-API unbekannt ist, erfinden sie API-Elemente oder greifen auf Funktionen wie `io.open`, `socket.http` oder `os.execute` zurück. Drei Maßnahmen helfen dabei, solche Fehler zu vermeiden. Der folgende Block legt die Einschränkungen im Systemprompt fest, die Referenzseiten informieren das Modell über die verfügbare API und vor der Veröffentlichung wird jeder Aufruf anhand der [Bindungsübersicht](/lua/api/bindings/) geprüft.
 
 ## Systemprompt [#system-prompt]
 
-Der Block gehört an die Stelle, an der das jeweilige Werkzeug den Systemprompt erwartet, etwa in die Anweisungen eines Claude-Projekts, in ein Gemini-Gem, in die individuellen Anweisungen von ChatGPT oder in die Zeile `SYSTEM` eines Ollama-Modelfiles. Dieser knappe Kontext genügt, um die meisten erfundenen Funktionen bereits im Ansatz zu vermeiden.
+Der folgende Block wird an der für den Systemprompt vorgesehenen Stelle des jeweiligen Werkzeugs hinterlegt, beispielsweise in einem Claude-Projekt, einem Gemini-Gem, den individuellen Anweisungen von ChatGPT oder der Zeile `SYSTEM` eines Ollama-Modelfiles. Dieser kurze Kontext reicht aus, um die meisten erfundenen Funktionen zu verhindern.
 
 ```text
 You are helping write a Lua script for ChilloutVR (CVR). It runs in the CVR
 client under a modified MoonSharp interpreter. Constraints you MUST respect:
 
-1. Only these standard libraries exist: basic functions (print, type, pairs,
-   tostring, select, ...), string, table, math, coroutine, bit32, metatables
-   and os time functions (os.time, os.clock, os.date). There is NO io, NO
-   os.execute, NO debug, NO load/loadstring/dofile, NO pcall/xpcall/error.
+1. The interpreter follows Lua 5.2. Only these standard libraries exist:
+   basic functions (print, type, pairs, tostring, select, error, assert,
+   ...), string, table, math, coroutine, bit32, metatables and os time
+   functions (os.time, os.clock, os.date). There is NO io, NO os.execute,
+   NO debug, NO load/loadstring/dofile and NO pcall/xpcall: errors cannot
+   be caught. An error inside an event stops the script for good, and an
+   error in top-level code skips the rest of the file. There are no // or
+   bitwise operators; use math.floor and bit32.
 2. require() only loads these modules: "System", "UnityEngine",
    "UnityEngine.AI", "UnityEngine.UI", "CVR", "CVR.CCK", "TextMeshPro", "RCC".
    Anything else returns nil.
@@ -29,12 +33,18 @@ client under a modified MoonSharp interpreter. Constraints you MUST respect:
    IsWornByMe (avatars only), IsSpawnedByMe (props only).
 4. The script is client-side. Every player runs their own copy. There is no
    Lua networking API; do not invent one.
-5. Entry points are global functions with Unity names (Start, Update,
-   FixedUpdate, LateUpdate, OnTriggerEnter, ...) and CVR events
-   (OnPlayerJoined, OnPlayerLeft, OnLocalPlayerAvatarLoaded,
-   OnRemotePlayerAvatarLoaded, OnInstanceConnected, OnSpawnableCreated, ...).
-6. Every wrapped member is gated by Environment x Object x Owner x Scope.
-   Writes usually require the target to be inside the script's own content.
+5. Entry points are global functions defined at the top level of the
+   file, with Unity names (Start, Update, FixedUpdate, LateUpdate,
+   OnTriggerEnter, ...) and CVR events (OnPlayerJoined, OnPlayerLeft,
+   OnLocalPlayerAvatarLoaded, OnRemotePlayerAvatarLoaded,
+   OnInstanceConnected, OnSpawnableCreated, ...). Each call has a 1 second
+   limit; never loop for long in one frame.
+   A script that handles events with Unity arguments (collisions,
+   triggers) must load UnityEngine = require("UnityEngine") first.
+6. A script can read almost anything but can only change objects inside
+   its own avatar, prop or world. Some calls only work for the content's
+   owner (IsWornByMe / IsSpawnedByMe) or only in worlds. A denied call
+   raises an error and stops the script, so check before calling.
 7. Persistence is Storage.Public / Storage.Private (Get*/Set*/HasValue/Clear).
    There is no Save() call; the game saves automatically.
 8. Reference documentation lives at https://cvr.wiki/lua. Read those pages
@@ -45,28 +55,28 @@ When you are unsure whether a function exists, say so instead of inventing it.
 
 ## Referenzseiten für das Sprachmodell [#pages-to-give-the-model]
 
-Das Modell kann die folgenden Seiten selbst abrufen. Alternativ lassen sich die Inhalte in die Unterhaltung einfügen.
+Die folgenden Seiten lassen sich vom Modell abrufen oder direkt in die Unterhaltung einfügen.
 
 | Seite | Inhalt und Nutzen |
 | --- | --- |
-| `/lua/api/bindings/` und die dort verlinkten Modulseiten | Alle Typen, auf die Lua zugreifen kann, nach den mit `require()` ladbaren Modulen geordnet. |
-| `/lua/api/context-and-permissions/` | Zugriffsregeln, ohne die das Modell Aufrufe schreiben kann, die zur Laufzeit eine Ausnahme auslösen. |
-| `/lua/api/globals/` | Tatsächlich verfügbare Namen globaler Variablen. |
-| `/lua/api/events/` | Namen der Ereignisfunktionen mit den jeweiligen Argumenten. |
-| `/lua/api/storage/` | Dauerhafte Speicherung über die vorgesehene API, damit das Modell keine Aufrufe von `io.open` vorschlägt. |
-| `/lua/security/` | Hintergrund für den Fall, dass das Modell ein fest im Skript hinterlegtes Passwort „verschlüsseln“ will. |
-| `/lua/examples/` und `/lua/recipes/` | Ausgearbeitete Beispiele für wiederkehrende Aufgaben. |
+| `/lua/api/bindings/` und die verlinkten Modulseiten | Alle für Lua zugänglichen Typen mit ihren gebräuchlichen API-Elementen, geordnet nach den mit `require()` ladbaren Modulen. |
+| `/lua/api/context-and-permissions/` | Legt dar, welche Änderungen ein Skript vornehmen darf und wer es ausführt. Ohne diese Informationen erzeugt das Modell Aufrufe, die zur Laufzeit fehlschlagen und das Skript beenden. |
+| `/lua/api/globals/` | Die tatsächlich verfügbaren globalen Namen. |
+| `/lua/api/events/` | Die Namen der Ereignisfunktionen und ihre Argumente. |
+| `/lua/api/storage/` | Dauerhafte Speicherung von Daten über die vorgesehene API, damit das Modell nicht auf `io.open` zurückgreift. |
+| `/lua/security/` | Hilfreich, wenn das Modell ein fest im Skript hinterlegtes Passwort „verschlüsseln“ will. |
+| `/lua/examples/` und `/lua/recipes/` | Ausgearbeitete Lösungsbeispiele. |
 
-Unterstützt das Werkzeug den Zugriff auf Webseiten, etwa Claude per Webabruf, Gemini mit Grounding oder ChatGPT per Websuche, sollte das Modell ausdrücklich die angegebenen Adressen öffnen. So stützt sich die Antwort auf die Referenzseiten statt allein auf das Trainingswissen.
+Wenn das Werkzeug auf Webseiten zugreifen kann, etwa Claude per Webabruf, Gemini mit Grounding oder ChatGPT per Websuche, sollte das Modell ausdrücklich zum Öffnen dieser Adressen aufgefordert werden. So stützt es sich auf die Referenzseiten statt auf sein Trainingswissen.
 
 ## Hinweise für einzelne Werkzeuge [#tool-notes]
 
-| Werkzeug | Einrichtung und Verwendung |
+| Werkzeug | Hinweise |
 | --- | --- |
-| Claude | Der Block gehört in die Projektanweisungen. Das Modell sollte vor dem Schreiben die Referenzseiten öffnen und Kommentare auf Stellen beschränken, an denen der Grund für eine Entscheidung aus dem Code allein nicht hervorgeht. |
-| Gemini | Der Block wird in einem Gem hinterlegt. Da Gemini schneller wieder auf Standard-Lua zurückgreift, empfiehlt es sich, die Einschränkungen in längeren Unterhaltungen zu wiederholen. |
-| ChatGPT | Der Block lässt sich in den individuellen Anweisungen oder in einem Projekt hinterlegen. Bei Reasoning-Modellen hilft es, zunächst die vorgesehenen API-Bindungen auflisten zu lassen. |
-| Lokale Modelle | Im Modelfile genügen kurze, konkrete Vorgaben. Da kleinere Modelle leicht APIs erfinden, hilft es, erst einen Entwurf für das Vorgehen und danach den Code anzufordern. |
+| Claude | Der Block gehört in die Anweisungen eines Projekts. Das Modell sollte die Referenzadressen vor dem Schreiben öffnen und Kommentare auf Stellen beschränken, an denen der Grund für eine Entscheidung aus dem Code allein nicht hervorgeht. |
+| Gemini | Für den Block eignet sich ein Gem. Da Gemini schneller auf gewöhnliches Lua zurückgreift, sollten die Einschränkungen in längeren Unterhaltungen erneut genannt werden. |
+| ChatGPT | Der Block lässt sich in den individuellen Anweisungen oder einem Projekt hinterlegen. Bei Reasoning-Modellen hat es sich bewährt, zunächst die vorgesehenen API-Bindungen auflisten zu lassen. |
+| Lokale Modelle | Im Modelfile empfiehlt sich ein kurzer Block mit konkreten Aussagen. Kleinere Modelle neigen dazu, APIs zu erfinden. Daher hilft eine zweiteilige Anfrage, bei der zunächst ein Lösungsplan und anschließend der Code angefordert wird. |
 
 ## Anfragevorlage [#request-template]
 
@@ -88,34 +98,34 @@ Before writing, list the modules you will require() and the events you will
 define, and wait for me to confirm.
 ```
 
-Wenn das Modell zunächst die vorgesehenen Module und Ereignisse nennt und anschließend auf die Freigabe wartet, lassen sich die meisten erfundenen APIs erkennen, bevor sie in den Code gelangen.
+Wenn das Modell zunächst die vorgesehenen Module und Ereignisse auflistet und auf eine Bestätigung wartet, lassen sich die meisten erfundenen APIs noch vor der eigentlichen Skripterstellung erkennen.
 
 ## Häufige Fehler bei der Skripterstellung [#common-mistakes]
 
 | Fehler | Verhalten und Vorgehen |
 | --- | --- |
-| `require("socket")`, `require("http")`, `require("CVR.Network")` | Da Lua keine Netzwerk-API hat, lässt sich keines dieser Module laden. |
-| `io.open`, `os.execute` | Beide Funktionen fehlen. Daten lassen sich mit `Storage` dauerhaft speichern, Zeitangaben mit `UnityEngine.Time` oder `os.time()` ermitteln. |
-| `pcall` / `error` | Da die Bibliothek zur Fehlerbehandlung nicht geladen wird, sollten Werte vor dem Aufruf geprüft werden, etwa mit `IsValid`. |
-| `debug.*`, `load`, `loadstring` | Diese Funktionen sind in der Laufzeitumgebung nicht verfügbar. |
-| Kleingeschriebene oder erfundene Namen globaler Variablen (`players`, `boundObjects`, `PublicBin`) | Die Referenz der [globalen Variablen](/lua/api/globals/) führt die verfügbaren Namen auf. |
-| Lange Coroutinen zur Zeitsteuerung | Da die Skriptausführung ereignisgesteuert ist, eignen sich Timer in `Update()` besser für zeitgesteuerte Abläufe. |
-| Nachträgliche Änderungen an gebundenen Typen (Monkeypatching) | Die Wrapper für Unity- und CVR-Objekte liegen in Lua als Userdata vor. Ein Aufruf von `setmetatable` schlägt bei diesen Objekten fehl. |
+| `require("socket")`, `require("http")`, `require("CVR.Network")` | Keines dieser Module lässt sich laden, da Lua über keine Netzwerk-API verfügt. |
+| `io.open`, `os.execute` | Beide Funktionen sind nicht verfügbar. Daten lassen sich mit `Storage` dauerhaft speichern, Zeitangaben mit `UnityEngine.Time` oder `os.time()` ermitteln. |
+| `pcall` / `xpcall` | Nicht verfügbar. Die Funktionen `error` und `assert` existieren, ihre Fehler lassen sich jedoch nicht abfangen und beenden daher das Skript. Stattdessen sollten Werte vor dem Aufruf geprüft werden, beispielsweise mit `IsValid`. |
+| `debug.*`, `load`, `loadstring` | Nicht verfügbar. |
+| Kleingeschriebene oder erfundene globale Namen (`players`, `boundObjects`, `PublicBin`) | Die Seite [Globale Variablen](/lua/api/globals/) führt die tatsächlichen Namen auf. |
+| Lange Schleifen oder Coroutinen zur Zeitsteuerung | Für jeden Ereignisaufruf gilt ein Zeitlimit von einer Sekunde. Wird es überschritten, endet das Skript. Die verstrichene Zeit lässt sich stattdessen in `Update()` mit `UnityEngine.Time.deltaTime` aufsummieren. |
+| Nachträgliches Ändern von Unity- oder Spielobjekten (Monkeypatching) | Diese Objekte liegen als Userdata vor, während `setmetatable` nur bei Tabellen funktioniert. |
 
 ## Checkliste vor der Veröffentlichung [#checklist-before-you-ship]
 
-1. Für jeden Aufruf von `require(...)` prüfen, ob er eines der acht verfügbaren Module lädt.
-2. Alle Methodenaufrufe mit der Bindungsübersicht abgleichen. Dazu dem Modell das Skript erneut zusammen mit der Bindungsübersicht vorlegen und alle Aufrufe markieren lassen, die sich darin nicht belegen lassen.
-3. Prüfen, ob auf oberster Skriptebene ausschließlich Deklarationen und Ereignisfunktionen ausgeführt werden.
-4. Das Skript auf fest hinterlegte vertrauliche Werte prüfen, etwa Zugangsdaten (siehe [Sicherheit](/lua/security/)).
+1. Für jeden Aufruf von `require(...)` prüfen, ob eines der acht ladbaren Module verwendet wird.
+2. Alle im Skript verwendeten Typen mit den Bindungsseiten abgleichen und jedes dort nicht auffindbare API-Element im Spiel erproben. Die Seiten führen nur die gebräuchlichen API-Elemente auf. Der Zugriff auf ein nicht vorhandenes Element erzeugt einen Fehler, der in der Lua-Konsole angezeigt wird.
+3. Prüfen, ob auf oberster Skriptebene ausschließlich Deklarationen und Ereignisfunktionen ausgeführt werden und jede Ereignisfunktion dort als globale Funktion definiert ist.
+4. Das Skript auf fest hinterlegte vertrauliche Daten prüfen (siehe [Sicherheit](/lua/security/)).
 5. Aufrufe, die dem Besitzer vorbehalten sind, mit `IsWornByMe` oder `IsSpawnedByMe` absichern.
-6. Schreibzugriffe auf die vorgesehenen Speicherschlüssel beschränken, da Daten im privaten Speicher über Sitzungen hinweg erhalten bleiben.
+6. Schreibzugriffe auf die dafür vorgesehenen Speicherschlüssel beschränken, da die Daten im privaten Speicher über Sitzungen hinweg erhalten bleiben.
 
-## Was hilft, wenn das Sprachmodell beim Skriptentwurf nicht weiterkommt? [#when-the-model-is-stuck]
+## Unterstützung bei Schwierigkeiten mit dem Modell [#when-the-model-is-stuck]
 
-Die Bindungsübersicht führt Wrapperklassen wie `_LUAINSTANCE_ScriptedCamera` auf. Der genaue Klassenname gibt dem Modell einen verlässlicheren Bezugspunkt als eine Beschreibung der Klasse.
+Anhand der Bindungsseiten lassen sich dem Modell genaue Typ- und Elementnamen vorgeben, beispielsweise `UnityEngine.Camera` mit `fieldOfView` oder `Player.TeleportPlayerTo` mit der zugehörigen Argumentliste. Ein tatsächlich vorhandener Name gibt dem Modell einen deutlich verlässlicheren Bezugspunkt als eine Beschreibung.
 
-Noch vor der Skripterstellung kann das Modell beschreiben, wie sich die Funktion im Spiel überprüfen lässt. Hilft auch das nicht weiter, kann sich der Wechsel zu einem anderen Modell lohnen, da sich die Schwächen der Modelle unterscheiden.
+Noch vor der Skripterstellung sollte das Modell erläutern, wie sich die Funktionsfähigkeit des Skripts im Spiel überprüfen lässt. Führt auch das nicht zum Ziel, kann ein anderes Modell ausprobiert werden, da die Modelle unterschiedliche Schwächen aufweisen.
 
 ## Verwandte Themen [#see-also]
 

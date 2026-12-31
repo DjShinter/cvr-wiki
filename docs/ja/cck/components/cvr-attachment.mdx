@@ -1,63 +1,58 @@
 ---
 title: "CVR Attachment"
-description: "指定距離内にあるアバターのボーン、トラッカー、またはスナップポイントにゲームオブジェクトを取り付けるコンポーネントです。"
+description: "指定した最大距離内にあるアバターのボーン、トラッカー、スナップポイントに GameObject を取り付けます。"
 source: "ABI.CCK.Components.CVRAttachment (Assembly-CSharp.dll)"
-sourceHash: "2351bf5a1b25"
+sourceHash: "4e1b5939b0d5"
 ---
 
-CVR Attachment は、設定した距離以内にあるアバターのボーン、トラッカー、または [CVR Snapping Point](cvr-snapping-point) にゲームオブジェクトを取り付けます。帽子や眼鏡のように、アバターや別のプロップの決まった位置に固定するプロップに使います。取り付けと取り外しには、インタラクション可能なオブジェクト、アニメーションイベント、またはスクリプトから、それぞれ `Attach()` と `DeAttach()` を呼び出します。
+CVR Attachment は、指定した最大距離内にあるアバターのボーン、トラッカー、[CVR Snapping Point](cvr-snapping-point) に GameObject を取り付けます。帽子や眼鏡など、アバターや別のプロップの特定の箇所に固定したいプロップに使います。CVR Interactable、アニメーションイベント、スクリプトから `Attach()` と `DeAttach()` を呼び出します。
 
 <Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-ほとんどの IK とアニメーションの処理が済んでから更新されるよう、このコンポーネントの実行順には大きな値（`DefaultExecutionOrder (16000)`）が設定されています。
+ボーンとトラッカーは常に `Attach()` を実行するクライアントのプレイヤーのものです。ローカルクライアントでは、そのプレイヤーのアバターやトラッキングにのみ取り付けられます。取り付けた状態が他のプレイヤーにも見えるのは、CVR Attachment がプロップのルート、またはその [CVR Spawnable](cvr-spawnable) の子の同期対象の Transform にある場合、あるいはワールドで [CVR Object Sync](cvr-object-sync) と同じ GameObject にある場合に限ります。それ以外の箇所ではローカルの画面でのみオブジェクトが移動します。
 
-## フィールド [#fields]
+スナップポイントはローカルアバター、プロップ、ワールドに設置できます。ローカルクライアントでは他のプレイヤーのアバターからスナップポイントが除去されるため、それらには取り付けられません。取り付けたオブジェクトはフレームの終盤、IK とアニメーションの処理後に対象に追従し、最終的なポーズに合わせて配置されます。
+
+## フィールド
 
 | フィールド | 型 | 説明 |
 |-------|------|-------------|
-| Attachment Type | `AttachmentType` フラグ | 取り付け先の種類です。任意の組み合わせを選べます。既定では何も選ばれていません。各種類は下記を参照してください。 |
-| Bone Type | `BoneType` フラグ | 取り付け先の候補にするボーンです。複数選択でき、最も近いボーンが使われます。 |
-| Tracker Type | `TrackerType` フラグ | `MainCamera`、`RightHand`、`LeftHand`、`AdditionalTracker` から選びます。該当する Transform のうち最も近いものが使われます。 |
-| Snapping Point Types | `List<string>` | 取り付け先として受け付ける `CVRSnappingPoint.type` の値を絞り込みます。 |
-| Max Attachment Distance | `float` | 取り付けが可能な候補の Transform までの最大距離です。`0` では距離による制限がなくなります。 |
-| Normalize Bone Attachment | `bool` | ヒューマノイドのボーンに取り付ける際、IK システムの `BoneCalibrationData` を使い、Inspector で指定した位置と回転のオフセットを、プレイスペースのスケールを反映したボーンのローカル空間に変換します。体格の異なるアバターでも、取り付け位置を揃えられます。 |
+| Attachment Type | `AttachmentType` フラグ | 取り付け先の種類。任意の組み合わせを選択でき、既定では何も選択されていません。詳細は下記を参照してください。 |
+| Bone Type | `BoneType` フラグ | 取り付け先の候補となるボーン。複数選択でき、最も近いボーンが選ばれます。ヒューマノイドアバターが必要です。 |
+| Tracker Type | `TrackerType` フラグ | `MainCamera`（視点）、`RightHand`、`LeftHand`（コントローラー）、`AdditionalTracker`（追加トラッカー）。該当する候補のうち最も近いものが選ばれます。 |
+| Snapping Point Types | `List<string>` | 受け付ける `CVRSnappingPoint.type` の値を絞り込みます。大文字と小文字を区別します。空のリストではすべてのスナップポイントを受け付けます。ビルド 27541677（2026-12-20）より前は空のリストに一致するものがなく、スナップポイントに取り付けられませんでした。 |
+| Max Attachment Distance | `float` | 取り付けが可能な候補の Transform までの最大距離です。`0` では距離を考慮しません。 |
+| Normalize Bone Attachment | `bool` | ボーンに取り付ける場合、アバターのキャリブレーション済みのボーンを基準に、プレイヤーのサイズに合わせて位置と回転のオフセットを扱います。体格の異なるアバター間でも取り付け位置を揃えられます。 |
 | Use Fixed Position Offset | `bool` | 取り付け先から見たオブジェクトの現在のオフセットを取得せず、`positionOffset` を直接適用します。 |
-| Use Fixed Rotation Offset | `bool` | オブジェクトの現在の回転を維持せず、取り付け先の回転に `Quaternion.Euler(rotationOffset)` を掛けた回転に揃えます。 |
-| Position Offset / Rotation Offset | `Vector3` | ボーン、トラッカー、スナップポイントを基準にしたオフセットです。 |
+| Use Fixed Rotation Offset | `bool` | オブジェクトの現在の回転を維持せず、取り付け先の回転に `rotationOffset` を加えた向きにします。 |
+| Position Offset / Rotation Offset | `Vector3` | ボーン、トラッカー、スナップポイントを基準にしたオフセット。 |
 | Collision With Player | `CollisionWithPlayer` | 既定値は `DisableWhileHeld` です。[CVR Pickup Object](cvr-pickup-object) と同じく、`DisableWhileHeldAndColliding`、`DisableWhileHeld`、`DontDisable` から選びます。 |
-| On Attach / On DeAttach | `UnityEvent` | 取り付け時と取り外し時に呼び出されます。コンポーネント自身への呼び出しは、`Start` で `UnityEventsHelper.DisableCallsToSelf` によって無効になります。 |
+| On Attach / On DeAttach | `UnityEvent` | 取り付け時と取り外し時に呼び出されます。コンポーネントの起動時に、イベントから同じ Attachment への呼び出しが無効になるため、イベント内で再び取り付けたり取り外したりすることはできません。 |
 
-取り付け先の種類は、以下の `AttachmentType` の値から選びます。
+`AttachmentType` の値は次のとおりです。
 
 | 値 | 取り付け先 |
 |-------|-----------------|
-| `Bone` | アバターのヒューマノイドボーンです。 |
-| `Tracker` | カメラ、コントローラー、または追加トラッカーです。 |
-| `SnappingPoint` | `CVRSnappingPoint` です。 |
+| `Bone` | アバターのヒューマノイドボーン。 |
+| `Tracker` | カメラ、コントローラー、追加トラッカー。 |
+| `SnappingPoint` | `CVRSnappingPoint`。 |
 
-取り付け処理では、`SnappingPoint`、`Tracker`、`Bone` の順に優先されます。
+複数の種類を選択した場合、範囲内のスナップポイント、トラッカー、ボーンの順で優先されます。
 
-`BoneType` で取り付け先の候補にできるのは、`Hips`、`Spine`、`Chest`、`UpperChest`、`Neck`、`Head`、`LeftUpperLeg`、`LeftLowerLeg`、`LeftFoot`、`RightUpperLeg`、`RightLowerLeg`、`RightFoot`、`LeftShoulder`、`LeftArm`、`LeftForearm`、`LeftHand`、`RightShoulder`、`RightArm`、`RightForearm`、`RightHand`、`Root`（アバターのルート Transform）です。
+`BoneType` で指定できるボーンは `Hips`、`Spine`、`Chest`、`UpperChest`、`Neck`、`Head`、`LeftUpperLeg`、`LeftLowerLeg`、`LeftFoot`、`RightUpperLeg`、`RightLowerLeg`、`RightFoot`、`LeftShoulder`、`LeftArm`、`LeftForearm`、`LeftHand`、`RightShoulder`、`RightArm`、`RightForearm`、`RightHand`、`Root`（アバターのルート Transform）です。
 
-## ランタイム API [#runtime-api]
+## 取り付けと取り外し
 
-| メンバー | 説明 |
-|--------|-------------|
-| `Attach()` | 取り付けを要求します。次回の遅延更新で取り付け先が確定します。 |
-| `Attach(InteractionContext)` | インタラクションのアクションで使うオーバーロードです。`bool` を返します。 |
-| `DeAttach()` | 取り外し、取り付け先の Transform の参照をクリアして `onDeattach` を発火します。 |
-| `IsAttached()` | 取り付け中は真を返します。`SnappingPoint` への取り付けでは、対象がアクティブかつ有効であることも条件です。 |
-| `ShouldSync(int depth = 0)` | 取り付け先のプロップの同期をこのクライアントが担うかどうかを、`CVRSpawnable` が判断するために使います。`SnappingPoint` でつながっている場合は深さ 10 までたどります。 |
-| `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | アニメーションイベントから呼び出すメソッドです。`InteractionContext.ShouldExecuteAttachment` で実行可否を判定します。 |
+UnityEvent（[CVR Interactable](cvr-interactable) の Method Call や UI ボタン）から `Attach()` と `DeAttach()` を呼び出します。同じ GameObject の Animator で再生するクリップのアニメーションイベントからも、関数名に `Attach` と `DeAttach` を指定して呼び出せます。`Attach()` は次の更新で対象を探し、範囲内に候補がなければ何もしません。
 
-`AttachedTransform`、`AttachedSnappingPoint`、`AttachedBone`（`HumanBodyBones?`）、`IsOnTracker` の 4 つは、読み取り専用のプロパティです。
+プレイヤーがスポーンしたプロップでは、`Attach` のアニメーションイベント、`Attach()` や `DeAttach()` を呼び出す CVR Interactable の Method Call、Lua からの `Attach()` は、ローカルプレイヤーが自身の操作なしで取り付けられることを設定で許可している場合のみ実行されます。既定では許可されています。この設定で Method Call がブロックされると、その Method Call 内の呼び出しはすべて実行されません。ワールドとワールドに組み込まれたプロップにはこの設定が適用されません。Auto Attach を有効にした Spawn Object アクションでも、トリガーを発火させたプレイヤーに新しいコピーが取り付けられます。
 
-ゲームがコンテンツを読み込む際は、`onAttach` と `onDeattach` も、シリアライズされたイベントのフィルターを通ります。
+`DeAttach()` を呼び出すか、コンポーネント、その GameObject、または取り付け先のスナップポイントが無効になると、オブジェクトは取り外されます。取り付け中は、そのオブジェクトと子にある CVR Interactable が Attached 入力フィルターで取り付け済みとして扱われます。スナップポイントではオブジェクトの取り付け時と取り外し時に、それぞれのイベントが発火します。
 
-## 関連ページ [#related]
+スクリプティング対応ビルドでは、Lua スクリプトから任意の Attachment の `IsAttached()` と `DeAttach()` を呼び出せます。`Attach()` はスクリプトと同じコンテンツ内の Attachment に対して呼び出せます。Lua からの `Attach()` は前述の設定によってブロックされると `false` を返します。
 
-関連するコンポーネントの詳細は [CVR Pickup Object](cvr-pickup-object)、[CVR Avatar](cvr-avatar)、[CVR Snapping Point](cvr-snapping-point) で確認できます。
+On Attach と On DeAttach には、コンテンツの読み込み時にゲームが許可した呼び出しのみが残ります（[使用可能なコンポーネント](/cck/allowed-components) を参照）。
 
-## 実装の参照先 [#source]
+## 関連ページ
 
-コンポーネントの実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAttachment` にあります。
+[CVR Pickup Object](cvr-pickup-object)、[CVR Avatar](cvr-avatar)、[CVR Snapping Point](cvr-snapping-point) を参照してください。

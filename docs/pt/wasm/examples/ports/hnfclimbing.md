@@ -1,40 +1,44 @@
 ---
 title: Adaptação do HnFClimbing
-description: Adaptação para CVR WASM do HnFClimbing, de HeroesNFools (VRChat Udon), que usa os eixos de empunhadura de CVRInput e o ponto de vista da cabeça para controlar a escalada em VR.
+description: Adaptação do HnFClimbing de HeroesNFools (VRChat Udon) para CVR WASM, com escalada pelo botão de empunhadura, controlada pelos eixos de empunhadura de CVRInput e pelo ponto de vista da cabeça.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/HnFClimbing/HnFClimbing.cs
-sourceHash: "ee74c00ee0ac"
+sourceHash: "6dd076a053da"
 ---
 
-No HnFClimbing, é possível escalar paredes em VR pressionando o botão de empunhadura do controle. Ao detectar o acionamento, o script usa a mão que começou a segurar a parede como referência para o movimento do jogador. Como o CVR WASM disponibiliza os eixos de empunhadura (`CVRInput.GripLeft`, `CVRInput.GripRight`), mas não os transforms das mãos, a adaptação usa o ponto de vista da cabeça (`Player.GetViewPoint()`) como aproximação para a mão e move o jogador com `LocalPlayer.CharacterController`. A interação que permite agarrar outro jogador ficou de fora porque depende do acesso aos ossos de jogadores remotos.
+HnFClimbing permite que jogadores em VR escalem paredes segurando-as. O script detecta o acionamento da empunhadura do controle e usa a mão que começou a segurar a parede como referência para o movimento do jogador. O CVR WASM expõe os eixos de empunhadura (`CVRInput.GripLeft`, `CVRInput.GripRight`), mas não os transforms das mãos. A adaptação usa o ponto de vista da cabeça (`Player.GetViewPoint()`) como aproximação da posição da mão e move o jogador por meio de `LocalPlayer.CharacterController`. O recurso que permite agarrar outros jogadores ficou de fora porque requer acesso aos ossos de jogadores remotos.
 
 ## Compatibilidade dos recursos [#what-ports-and-what-doesnt]
 
 | Recurso | Compatibilidade |
 | --- | --- |
 | Detecção da empunhadura | Sim, com `CVRInput.GripLeft` / `GripRight` |
-| Detecção do gatilho na parede | Sim, com `OnPlayerTriggerEnter` / `OnPlayerTriggerExit` |
-| Movimento do jogador enquanto segura a parede | Parcial. Usa o ponto de vista da cabeça para aproximar a posição da mão e move o jogador com `LocalPlayer.CharacterController.SetPosition`. |
-| Barra de resistência e recuperação | Sim, só depende de cálculos numéricos. |
-| HUD preso à mão | Parcial. O HUD fica preso à cabeça, pois a API não expõe os transforms das mãos. |
-| Sincronização da escala do jogador | Parcial. O CVR não tem evento de mudança de escala do avatar. |
-| Agarrar outros jogadores pelos ossos | Indisponível. A API não dá acesso aos ossos de jogadores remotos. |
-| Ajuste da altura do pulo | Possível com `LocalPlayer.CharacterController.SetJumpImpulse`. Ficou de fora da adaptação. |
+| Detecção do gatilho da parede | Sim, com `OnPlayerTriggerEnter` / `OnPlayerTriggerExit` |
+| Movimento do jogador enquanto segura a parede | Parcial. Usa o ponto de vista da cabeça como referência no lugar da mão e move o jogador com `LocalPlayer.CharacterController.SetPosition`. |
+| Barra de resistência e recuperação | Sim. Depende apenas de cálculos numéricos. |
+| HUD preso à mão | Parcial. Fica preso à cabeça, pois os transforms das mãos não estão disponíveis. |
+| Sincronização da escala do jogador | Parcial. O CVR não tem um evento de alteração da escala do avatar. |
+| Agarrar outros jogadores pelos ossos | Não. Não há acesso aos ossos de jogadores remotos. |
+| Ajuste da altura do pulo | Possível com `LocalPlayer.CharacterController.SetJumpImpulse`, mas não incluído na adaptação. |
 
 ## Estratégia de adaptação [#port-strategy]
 
-Quando um jogador entra no volume de gatilho da parede, `OnPlayerTriggerEnter(Player player)` é disparado no comportamento associado à parede. O script só considera o jogador local (`LocalPlayer.PlayerObject`) e registra a entrada em `insideTrigger`. Em `Update`, se `insideTrigger` estiver ativo e um dos eixos de empunhadura estiver acima do limiar, o script calcula o deslocamento do ponto de vista da cabeça em relação à posição retornada por `LocalPlayer.CharacterController.GetPosition()`. Em seguida, move o jogador na direção oposta à variação desse deslocamento, pela mesma distância. Como a medição é relativa à posição do jogador, ela não inclui o movimento que o próprio script aplica.
+`OnPlayerTriggerEnter(Player player)` é disparado no comportamento da parede quando qualquer jogador entra no volume de gatilho. O script considera apenas o jogador local (`LocalPlayer.PlayerObject`) e registra a entrada em `insideTrigger`. Em `Update`, enquanto `insideTrigger` estiver ativo e um eixo de empunhadura estiver acima do limite, o script mede a posição do ponto de vista da cabeça em relação a `LocalPlayer.CharacterController.GetPosition()` e move o jogador no sentido oposto à variação desse deslocamento, pela mesma distância. A medição relativa à posição do jogador exclui da diferença o movimento aplicado pelo próprio script.
 
-A cada quadro em que o jogador segura a parede, o script zera a velocidade para impedir que a gravidade o faça cair e, em seguida, chama `LocalPlayer.CharacterController.SetPosition(..., false)` e `SignalDiscontinuity()`. A resistência diminui enquanto o jogador segura a parede e se recupera quando ele a solta.
+A cada quadro em que o jogador segura a parede, o script zera a velocidade para impedir que a gravidade o faça cair e chama `LocalPlayer.CharacterController.SetPosition(..., false)` e `SignalDiscontinuity()`. A resistência diminui enquanto o jogador segura a parede e se recupera quando ele a solta.
 
-O HUD (`HnFStaminaBar`) acompanha a cabeça a cada `LateUpdate` com `view.GetPointPosition()` + `view.GetPointRotation() * headOffset`. Como a API não expõe um transform de mão ao qual prender o HUD, a adaptação dispensa a opção `renderOnLeftHand` do original.
+O HUD (`HnFStaminaBar`) acompanha a cabeça a cada `LateUpdate` com `view.GetPointPosition()` + `view.GetPointRotation() * headOffset`. A opção `renderOnLeftHand` do original ficou de fora porque não há um transform de mão ao qual prender o HUD.
 
 ## Configuração [#wiring]
 
 1. Adicione à parede de escalada um collider com `IsTrigger = true` e o componente `HnFClimbing`.
-2. Crie um GameObject raiz separado para o HUD e adicione `HnFStaminaBar`. Atribua a `currentStaminaOutput` e `maxStaminaOutput` os componentes `Text` no espaço do mundo e, se houver um Animator para o indicador, atribua-o a `staminaGraphicAnimator`. Em seguida, vincule o HUD ao campo `HnFClimbing.staminaBar`.
-3. Ajuste `GripThreshold` (0,75 é um bom valor padrão), `MaxStamina` (tempo, em segundos, durante o qual o jogador pode segurar a parede sem soltar) e `StaminaRecoveryRate`.
+2. Crie uma raiz separada para o HUD com `HnFStaminaBar`. Atribua `currentStaminaOutput` e `maxStaminaOutput` (componentes `Text` no espaço do mundo) e, se houver um Animator para o indicador, atribua-o a `staminaGraphicAnimator`. Em seguida, arraste o HUD para `HnFClimbing.staminaBar`.
+3. Ajuste `GripThreshold` (0,75 é um bom valor padrão), `MaxStamina` (tempo em segundos durante o qual é possível segurar a parede sem soltar) e `StaminaRecoveryRate`.
+
+## Teste [#test-it]
+
+O script de escalada é destinado a mundos. Use Build & Test no builder do CCK e teste em VR. Entre no volume de gatilho da parede, pressione a empunhadura do controle acima do limite e mova a cabeça para baixo. O jogador sobe pela parede. A barra de resistência diminui enquanto a parede é segurada e se recupera ao soltá-la. Quando a resistência acaba, o jogador cai.
 
 ## Código-fonte [#source]
 
-O código-fonte da adaptação está nos arquivos [`examples/ports/HnFClimbing/HnFClimbing.cs`](/assets/examples/ports/HnFClimbing/HnFClimbing.cs) e [`examples/ports/HnFClimbing/HnFStaminaBar.cs`](/assets/examples/ports/HnFClimbing/HnFStaminaBar.cs).
+A adaptação está em [`examples/ports/HnFClimbing/HnFClimbing.cs`](/assets/examples/ports/HnFClimbing/HnFClimbing.cs) e [`examples/ports/HnFClimbing/HnFStaminaBar.cs`](/assets/examples/ports/HnFClimbing/HnFStaminaBar.cs).

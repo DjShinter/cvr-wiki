@@ -1,32 +1,23 @@
 ---
 title: "CVR Object Library"
-description: "保存对象目录的旧版组件。Add Component 菜单不显示该组件，游戏也会在加载内容时将其移除。"
+description: "旧版对象目录组件，已从 Add Component 菜单隐藏，游戏加载时会将其移除。"
 source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
-sourceHash: "2eb2e66d2a07"
+sourceHash: "b92f942d8f23"
 ---
 
-CVR Object Library 是用于保存对象目录类别和条目的旧版组件。由于无法通过菜单添加，且游戏加载内容时会移除它，制作新内容时应省去此组件。
+CVR Object Library 是保存对象目录类别及条目的旧版组件。菜单中无法添加此组件，游戏也会在加载内容时将其移除，因此新建内容时无需使用。
 
 <Badge text="未列入白名单" variant="caution" />
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | 目录的类别列表，每个类别含 `id`（`string`）、`name`（`string`）和 `image`（`Texture2D`）。 |
-| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | 目录的条目列表，每个条目含 `name`（`string`）、`prefab`（`GameObject`）、`preview`（`Texture2D`）、`categoryId`（`string`）和 `guid`（`string`）。 |
+|---|---|---|
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | 目录类别，每个类别包含 `id`（`string`）、`name`（`string`）和 `image`（`Texture2D`）。 |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | 目录条目，每个条目包含 `name`（`string`）、`prefab`（`GameObject`）、`preview`（`Texture2D`）、`categoryId`（`string`）和 `guid`（`string`）。 |
 
-这两个列表仍可在 CCK 的 Inspector 中编辑。新建类别的 ID 采用 `b~<guid>` 格式，且目录中至少有一个类别后，才能添加条目。
+CCK 的 Inspector 仍支持编辑这两个列表。新增类别时会生成格式为 `b~<guid>` 的 ID，至少有一个类别后才能添加条目。
 
 ## 当前状态 [#status]
 
-该类通过 `[AddComponentMenu("")]` 注册，因此不会出现在 Add Component 菜单中。虽然 CCK 未将它标记为 `Deprecated`，但游戏的内容过滤器没有针对它的规则，因此无论加载哪种内容，游戏都会销毁这个组件。
-
-## 代码出处 [#source]
-
-| 类型 | 程序集 |
-| --- | --- |
-| `ABI.CCK.Components.CVRObjectLibrary` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Scripts.Editor.CCK_CVRObjectLibraryEditor` | `Assembly-CSharp-Editor.dll` |
-| `ABI.CCK.Components.CVRObjectCatalogCategory` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Components.CVRObjectCatalogEntry` | `Assembly-CSharp.dll` |
+Add Component 菜单中没有此组件的选项，因此只在旧项目中才会遇到它。游戏的白名单中没有此组件的规则，加载 avatar、道具或世界时都会将其移除，两个列表中的数据也就无法在游戏中使用。CCK 尚未将此组件标记为已弃用。

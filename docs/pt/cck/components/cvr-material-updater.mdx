@@ -1,36 +1,32 @@
 ---
 title: "CVR Material Updater"
-description: "Grava as velocidades linear e angular do objeto em propriedades de shader do material do Renderer."
+description: "Grava as propriedades de shader de velocidade linear e angular do CVR no material do renderizador associado."
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
-sourceHash: "fd5c19284b86"
+sourceHash: "ef6c4aee5d3e"
 ---
 
-O CVR Material Updater grava os vetores `_CVR_Velocity` e `_CVR_Angular_Velocity` no material do Renderer do mesmo GameObject para que o shader possa reagir ao movimento do objeto.
+O Material Updater grava o movimento do objeto em dois vetores de shader, `_CVR_Velocity` e `_CVR_Angular_Velocity`, no material do Renderer do mesmo GameObject. Use o componente quando o shader precisar reagir ao movimento.
 
 <Badge text="Permitido em avatares, props e mundos" variant="success" />
 
-Em `Start`, o CVR Material Updater procura um [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) no mesmo GameObject e só atua se encontrar esse componente.
+Ao iniciar, o componente procura um [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) no mesmo GameObject e só atua se encontrá-lo. Cada cliente calcula os valores a partir de sua própria cópia do objeto, de modo que eles acompanham o movimento exibido na tela de cada jogador.
 
 ## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
 |---|---|---|---|
-| `updateType` | `UpdateType` | `Update` | `Update` (0) roda a cada quadro e divide por `Time.deltaTime`. `FixedUpdate` (1) roda a cada passo da física e divide por `Time.fixedDeltaTime`. |
+| `updateType` | `UpdateType` | `Update` | `Update` (0) executa a cada quadro e divide por `Time.deltaTime`. `FixedUpdate` (1) executa a cada passo da física e divide por `Time.fixedDeltaTime`. |
 
 ## Propriedades de shader [#shader-properties]
 
 | Propriedade | Valor |
 |---|---|
-| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`, em unidades do mundo por segundo. O vetor aponta da posição atual para a anterior. |
-| `_CVR_Angular_Velocity` | Diferença de `rotation.eulerAngles` desde o passo anterior, em graus, sem divisão pelo tempo. Quando os ângulos de Euler passam, por exemplo, de 359 para 0, o valor dá um salto. |
+| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`, em unidades do mundo por segundo. Observe o sinal: o vetor aponta da posição atual para a anterior. |
+| `_CVR_Angular_Velocity` | Diferença de `rotation.eulerAngles` desde o passo anterior, em graus, sem divisão pelo tempo. A passagem dos ângulos de Euler de 359 para 0, por exemplo, aparece como um salto de grande magnitude. |
 
-O componente grava os dois vetores com `Renderer.material.SetVector`, operação que dá ao Renderer uma instância própria do material. Declare ambos como propriedades `float4` no shader. É normal obter um valor de grande magnitude logo que o objeto aparece na cena, pois a primeira atualização usa a origem como posição anterior.
+O componente grava os dois vetores com `Renderer.material.SetVector`, o que dá ao renderizador uma instância própria do material. Declare-os no shader como propriedades `float4`. Na primeira atualização, a posição anterior é a origem, portanto é esperado um valor de grande magnitude logo que o objeto entra na cena.
 
 ## Tópicos relacionados [#related]
 
-Consulte também [CVR Material Driver](cvr-material-driver) e [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Código-fonte [#source]
-
-`ABI.CCK.Components.CVRMaterialUpdater` em `Assembly-CSharp.dll`.
+Consulte [CVR Material Driver](cvr-material-driver) e [CVR Global Shader Updater](cvr-global-shader-updater).

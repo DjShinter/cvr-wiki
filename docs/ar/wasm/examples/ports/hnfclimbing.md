@@ -1,40 +1,44 @@
 ---
 title: نقل HnFClimbing إلى CVR WASM
-description: نسخة من HnFClimbing، الذي طوّره HeroesNFools باستخدام VRChat Udon، تتيح تسلّق الجدران بالإمساك بها في CVR WASM بالاعتماد على محوري القبضة في CVRInput ونقطة رؤية الرأس.
+description: نسخة من HnFClimbing، الذي طوّره HeroesNFools باستخدام VRChat Udon، تتيح تسلّق الجدران بالإمساك بها في CVR WASM اعتمادًا على محوري القبضة في CVRInput ونقطة رؤية الرأس.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/HnFClimbing/HnFClimbing.cs
-sourceHash: "ee74c00ee0ac"
+sourceHash: "6dd076a053da"
 ---
 
-يتيح HnFClimbing للاعبي الواقع الافتراضي تسلّق الجدران بالإمساك بها، إذ يرصد ضغط زرّ القبضة في وحدة التحكّم ويربط حركة اللاعب باليد التي استخدمها للإمساك بالجدار أولًا. ويوفّر CVR WASM محورَي القبضة (`CVRInput.GripLeft` و`CVRInput.GripRight`)، لكنّه لا يتيح مكوّنات Transform لليدين. لذلك تتّخذ النسخة المنقولة نقطة رؤية الرأس (`Player.GetViewPoint()`) بديلًا عن اليد، وتحرّك اللاعب عبر `LocalPlayer.CharacterController`. وحُذفت ميزة إمساك لاعب بآخر لأنها تتطلّب الوصول إلى عظام أفاتار اللاعب الآخر.
+يتيح HnFClimbing تسلّق الجدران في الواقع الافتراضي بالإمساك بها، إذ يرصد ضغط القبضة في وحدة التحكّم ويربط حركة اللاعب باليد التي بدأ الإمساك بها. ويتيح CVR WASM محورَي القبضة (`CVRInput.GripLeft` و`CVRInput.GripRight`)، لكن مكوّنات Transform لليدين غير متاحة. لذلك تستعيض النسخة المنقولة عن اليد بنقطة رؤية الرأس (`Player.GetViewPoint()`) وتحرّك اللاعب عبر `LocalPlayer.CharacterController`. واستُبعدت ميزة إمساك لاعب بآخر لأنها تتطلّب الوصول إلى عظام أفاتار اللاعب الآخر.
 
-## إمكانات نقل ميزات التسلّق [#what-ports-and-what-doesnt]
+## إمكانات نقل الميزات [#what-ports-and-what-doesnt]
 
 | الميزة | إمكانية النقل |
 | --- | --- |
-| رصد القبضة | نعم، عبر `CVRInput.GripLeft` و`GripRight`. |
-| رصد دخول حيّز تشغيل الجدار | نعم، عبر `OnPlayerTriggerEnter` و`OnPlayerTriggerExit`. |
-| حركة اللاعب أثناء الإمساك | جزئيًا. تقوم نقطة رؤية الرأس مقام اليد، ويُحرّك اللاعب عبر `LocalPlayer.CharacterController.SetPosition`. |
-| شريط القدرة على التحمّل واستعادتها | نعم، فالحسابات رقمية فقط. |
-| شاشة عرض مثبّتة على اليد | جزئيًا. تُثبّت على الرأس لأنّ مكوّنات Transform لليدين غير متاحة. |
-| مزامنة مقياس اللاعب | جزئيًا. لا يوفّر CVR حدثًا لتغيّر مقياس الشخصية الافتراضية. |
-| إمساك لاعبين آخرين من عظام شخصياتهم | غير ممكن، لأنّ الوصول إلى عظام الشخصيات البعيدة غير متاح. |
-| ضبط ارتفاع القفزة | ممكن عبر `LocalPlayer.CharacterController.SetJumpImpulse`، لكنّه غير مضمّن في النسخة المنقولة. |
+| رصد القبضة | نعم، عبر `CVRInput.GripLeft` و`GripRight` |
+| رصد دخول حيّز تشغيل الجدار | نعم، عبر `OnPlayerTriggerEnter` و`OnPlayerTriggerExit` |
+| حركة اللاعب أثناء الإمساك | جزئيًا، تُستخدم نقطة رؤية الرأس بدل اليد، ويُحرّك اللاعب عبر `LocalPlayer.CharacterController.SetPosition` |
+| شريط القدرة على التحمّل واستعادتها | نعم، فالحسابات رقمية فقط |
+| شاشة عرض مثبّتة على اليد | جزئيًا، تُثبّت على الرأس لأن مكوّنات Transform لليدين غير متاحة |
+| مزامنة مقياس اللاعب | جزئيًا، لا يوفّر CVR حدثًا لتغيّر مقياس الأفاتار |
+| إمساك لاعبين آخرين من عظام أفاتاراتهم | لا، فالوصول إلى عظام أفاتارات الآخرين غير متاح |
+| ضبط ارتفاع القفزة | ممكن عبر `LocalPlayer.CharacterController.SetJumpImpulse`، لكنه غير مضمّن في النسخة المنقولة |
 
-## آلية الحركة في النسخة المنقولة [#port-strategy]
+## طريقة النقل [#port-strategy]
 
-عندما يدخل أي لاعب حيّز تشغيل الجدار، يقع حدث `OnPlayerTriggerEnter(Player player)` في مكوّن تشغيل الجدار. ولا يعالج النص البرمجي الحدث إلا للاعب المحلي (`LocalPlayer.PlayerObject`)، إذ يتتبّع وجوده في الحيّز عبر `insideTrigger`. وفي `Update`، ما دام `insideTrigger` مفعّلًا وتتجاوز قيمة أحد محورَي القبضة العتبة، يقيس النص البرمجي إزاحة نقطة رؤية الرأس عن الموضع الذي تعيده `LocalPlayer.CharacterController.GetPosition()`، ثم يحرّك اللاعب بمقدار تغيّر الإزاحة وفي الاتجاه المعاكس. وبهذا يبقى أثر الحركة التي يطبّقها النص البرمجي خارج حساب الفرق، لأن القياس يجري نسبةً إلى موضع اللاعب.
+يقع حدث `OnPlayerTriggerEnter(Player player)` على مكوّن التشغيل الخاص بالجدار حين يدخل أي لاعب حيّز تشغيله. ويقتصر النص البرمجي في معالجة الحدث على اللاعب المحلي (`LocalPlayer.PlayerObject`) ويتتبّع وجوده في الحيّز عبر `insideTrigger`. وفي `Update`، ما دام `insideTrigger` مفعّلًا وتتجاوز قيمة أحد محورَي القبضة العتبة، يقيس النص إزاحة نقطة رؤية الرأس نسبةً إلى `LocalPlayer.CharacterController.GetPosition()` ويحرّك اللاعب بمقدار تغيّر تلك الإزاحة في الاتجاه المعاكس. ويمنع القياس نسبةً إلى اللاعب دخول أثر الحركة التي أحدثها النص نفسه في حساب الفرق.
 
-في كل إطار يستمرّ فيه الإمساك، يصفّر النص البرمجي متّجه السرعة كي لا تسحب الجاذبية اللاعب بعيدًا عن الجدار، ثم يستدعي `LocalPlayer.CharacterController.SetPosition(..., false)` و`SignalDiscontinuity()`. وتتراجع القدرة على التحمّل ما دام اللاعب ممسكًا بالجدار، ثم يستعيدها تدريجيًا حين يتوقّف عن الإمساك.
+يصفّر النص البرمجي السرعة في كل إطار أثناء الإمساك كي لا تسحب الجاذبية اللاعب بعيدًا عن الجدار، ثم يستدعي `LocalPlayer.CharacterController.SetPosition(..., false)` و`SignalDiscontinuity()`. وتنخفض القدرة على التحمّل تدريجيًا أثناء الإمساك وتُستعاد في بقية الوقت.
 
-يثبّت مكوّن `HnFStaminaBar` شاشة العرض على الرأس في كل استدعاء لـ `LateUpdate`، بجمع `view.GetPointPosition()` مع `view.GetPointRotation() * headOffset`. واستُبعد خيار `renderOnLeftHand` من النسخة المنقولة لأن مكوّن Transform لليد غير متاح كي تُثبّت عليه الشاشة.
+تثبّت شاشة العرض (`HnFStaminaBar`) نفسها على الرأس في كل استدعاء لـ `LateUpdate` بجمع `view.GetPointPosition()` مع `view.GetPointRotation() * headOffset`. وحُذف الخيار `renderOnLeftHand` الموجود في الأصل لعدم إتاحة مكوّن Transform لليد يمكن تثبيت الشاشة عليه.
 
 ## إعداد الربط [#wiring]
 
-1. أضف إلى الجدار القابل للتسلّق مكوّن Collider مضبوطًا على `IsTrigger = true`، وأضف إليه مكوّن `HnFClimbing`.
-2. أنشئ كائنًا جذريًا مستقلًا لشاشة العرض وأضف إليه مكوّن `HnFStaminaBar`. عيّن في `currentStaminaOutput` و`maxStaminaOutput` مكوّنَي `Text` في إحداثيات العالم، وعيّن مرجع `staminaGraphicAnimator` إن وُجد، ثم اسحب جذر شاشة العرض إلى حقل `HnFClimbing.staminaBar`.
-3. اضبط عتبة القبضة `GripThreshold`، وقيمة 0.75 مناسبة كبداية، ثم اضبط `MaxStamina` لمدّة الإمساك المتواصل بالثواني، واضبط `StaminaRecoveryRate`.
+1. أضف إلى الجدار القابل للتسلّق مكوّن Collider مضبوطًا على `IsTrigger = true`، وأضف إليه `HnFClimbing`.
+2. أنشئ جذرًا مستقلًا لشاشة العرض يحمل `HnFStaminaBar`. عيّن في `currentStaminaOutput` و`maxStaminaOutput` مكوّنَي `Text` في إحداثيات العالم، وعيّن `staminaGraphicAnimator` إن توفّر، ثم اسحب الجذر إلى `HnFClimbing.staminaBar`.
+3. اضبط `GripThreshold` (تصلح 0.75 قيمة افتراضية)، و`MaxStamina` (مدة الإمساك المتواصل بالثواني)، و`StaminaRecoveryRate`.
+
+## الاختبار [#test-it]
+
+النص البرمجي للتسلّق مخصّص للعوالم. يُجرى الاختبار في الواقع الافتراضي باستخدام Build & Test في أداة البناء في CCK. يدخل اللاعب حيّز تشغيل الجدار ويضغط زرّ القبضة بما يتجاوز العتبة ويحرّك رأسه إلى أسفل، فيصعد على الجدار. ينقص شريط القدرة على التحمّل أثناء الإمساك ويمتلئ مجددًا عند الإفلات. ويسقط اللاعب عند نفاد القدرة على التحمّل.
 
 ## الشيفرة المصدرية [#source]
 
-تتألّف النسخة المنقولة من النصّين البرمجيين [`examples/ports/HnFClimbing/HnFClimbing.cs`](/assets/examples/ports/HnFClimbing/HnFClimbing.cs) و[`examples/ports/HnFClimbing/HnFStaminaBar.cs`](/assets/examples/ports/HnFClimbing/HnFStaminaBar.cs).
+تتألّف النسخة المنقولة من [`examples/ports/HnFClimbing/HnFClimbing.cs`](/assets/examples/ports/HnFClimbing/HnFClimbing.cs) و[`examples/ports/HnFClimbing/HnFStaminaBar.cs`](/assets/examples/ports/HnFClimbing/HnFStaminaBar.cs).

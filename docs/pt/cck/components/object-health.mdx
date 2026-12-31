@@ -1,90 +1,96 @@
 ---
 title: "Object Health"
-description: "Atribui vida, armadura e escudo a um GameObject para que ele possa receber dano de componentes Damage, com regeneração, regras de reaparecimento e números de dano."
+description: "Atribui vida, armadura e escudo a um GameObject para que ele receba dano de componentes Damage, com regeneração, comportamento de reaparecimento e números de dano."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.ObjectHealth (Assembly-CSharp.dll)"
-sourceHash: "178e2a1dfd68"
+sourceHash: "cfa409de1886"
 ---
 
-Com o Object Health, qualquer objeto, como um alvo de tiro, uma caixa ou um prop destrutível, pode receber dano de componentes [Damage](damage) e se regenerar. Quando a vida chega a zero, o objeto passa ao estado caído. O campo Down Behavior define o que acontece a partir daí, como a destruição do objeto ou o reaparecimento após um intervalo ou em função da rodada.
+O Object Health permite que qualquer objeto receba dano, seja um alvo de tiro, uma caixa ou um prop destrutível. O objeto recebe dano de componentes [Damage](damage), pode se regenerar e fica caído quando a vida chega a zero. O campo Down Behavior define o que acontece em seguida, como destruir o objeto ou fazê-lo reaparecer após um intervalo ou junto com a rodada.
 
 <Badge text="Permitido em props e mundos" variant="success" />
 
-A classe `ObjectHealth` deriva da classe base `Health` (`ABI.CCK.Scripts.Health`) do CCK, que o [Combat System](combat-system) também usa para os jogadores. Os campos de vida, armadura, escudo, regeneração e interface descritos a seguir são herdados de `Health`.
+O Object Health tem as mesmas reservas de vida, armadura e escudo e os mesmos campos de regeneração e interface que o [Combat System](combat-system) oferece aos jogadores. O dano também funciona da mesma forma.
 
-## Vida, armadura e escudo [#health-armor-and-shield]
+## Vida, armadura e escudo
 
 | Nome | Valor padrão | Descrição |
 | --- | --- | --- |
-| `referenceID` | novo GUID | O valor gerado em `Reset()` dá lugar ao ID que o jogo atribui à instância ao carregar o objeto. |
-| `healthBaseAmount` | `100` | Valor de vida no início e a cada reaparecimento. |
-| `healthMaxAmount` | `100` | Limite máximo de vida. |
-| `healthRegenerationDelay` | `0` | Tempo de espera, em segundos, entre o último dano recebido e o início da regeneração. |
-| `healthRegenerationRate` | `0` | Pontos de vida recuperados por segundo. Com `0`, a vida não se regenera. |
-| `healthRegenerationCap` | `0` | Valor de vida em que a regeneração termina. |
-| `armorBaseAmount`, `armorMaxAmount` | `0` | Valores base e máximo da armadura, com a mesma função dos campos de vida. |
+| `referenceID` | novo GUID | Gerado ao adicionar o componente. Em um mundo, o ID permanece igual. Em um prop, o jogo atribui um ID próprio a cada cópia colocada na cena quando ela é carregada. |
+| `healthBaseAmount` | `100` | Vida inicial e após o reaparecimento. |
+| `healthMaxAmount` | `100` | Vida máxima. |
+| `healthRegenerationDelay` | `0` | Tempo em segundos entre o último dano recebido e o início da regeneração. |
+| `healthRegenerationRate` | `0` | Pontos de vida recuperados por segundo. O valor `0` desativa a regeneração. |
+| `healthRegenerationCap` | `0` | Valor em que a regeneração para. |
+| `armorBaseAmount`, `armorMaxAmount` | `0` | Equivalentes aos campos de vida, mas para a armadura. |
 | `armorRegenerationDelay`, `armorRegenerationRate`, `armorRegenerationCap` | `0` | Regeneração da armadura. |
-| `shieldBaseAmount`, `shieldMaxAmount` | `0` | Valores base e máximo do escudo, com a mesma função dos campos de vida. |
+| `shieldBaseAmount`, `shieldMaxAmount` | `0` | Equivalentes aos campos de vida, mas para o escudo. |
 | `shieldRegenerationDelay`, `shieldRegenerationRate`, `shieldRegenerationCap` | `0` | Regeneração do escudo. |
 
-Os valores numéricos da tabela são do tipo `float`, e a regeneração só ocorre enquanto o objeto não estiver caído.
+Todos esses valores são do tipo `float`. A regeneração só ocorre enquanto o objeto não estiver caído.
 
-## Números de dano (interface) [#damage-numbers-ui]
+## Números de dano (interface)
 
-O CCK 4.0.2 introduziu a exibição de números de dano.
-
-| Nome | Tipo | Valor padrão | Descrição |
-| --- | --- | --- | --- |
-| `enableDamageNumbers` | `bool` | `false` | Exibe um número flutuante no ponto de impacto a cada vez que o objeto recebe dano. |
-| `customDamageNumbers` | `bool` | `false` | Cria um sistema de partículas próprio para exibir os números de dano do objeto com a folha de sprites e as cores definidas nos campos a seguir. |
-| `damageNumberSheet` | `Texture2D` | nenhuma | Folha de sprites com os dígitos. O CCK inclui `numbers.png` e `numbers_alternative.png` como exemplos em `Assets/CVR.CCK/Assets/Textures/`. |
-| `damageColor` | `Color` | vermelho | Cor dos números que indicam dano. |
-| `healingColor` | `Color` | verde | Cor dos números que indicam cura (dano negativo). |
-
-## Comportamento com vida zero [#down-behaviour]
+Recurso adicionado no CCK 4.0.2.
 
 | Nome | Tipo | Valor padrão | Descrição |
 | --- | --- | --- | --- |
-| `downBehavior` | `DownBehavior` | `Destroy` | Comportamento do objeto quando a vida chega a zero. |
-| `respawnTime` | `float` | `10` | Tempo de espera, em segundos, até o reaparecimento no modo `RespawnAfterTime`. |
-| `respawnPoint` | `Transform` | nenhum | Posição de reaparecimento. Com o campo vazio, o objeto reaparece onde já está. |
-| `connectedGameInstance` | `GameInstanceController` | nenhum | Controlador obrigatório para as opções vinculadas a uma rodada ou partida. |
+| `enableDamageNumbers` | `bool` | `false` | Exibe um número flutuante no ponto de impacto sempre que o objeto recebe dano. |
+| `customDamageNumbers` | `bool` | `false` | Cria um sistema de partículas exclusivo para os números de dano do objeto, com a folha de sprites e as cores definidas a seguir. |
+| `damageNumberSheet` | `Texture2D` | nenhuma | Folha de sprites dos dígitos. O CCK inclui dois exemplos entre as texturas, `numbers.png` e `numbers_alternative.png`. |
+| `damageColor` | `Color` | vermelho | Cor que indica dano. |
+| `healingColor` | `Color` | verde | Cor que indica cura (dano negativo). |
+
+## Comportamento com vida zero
+
+| Nome | Tipo | Valor padrão | Descrição |
+| --- | --- | --- | --- |
+| `downBehavior` | `DownBehavior` | `Destroy` | Define o que acontece quando a vida chega a zero. |
+| `respawnTime` | `float` | `10` | Intervalo em segundos até o reaparecimento no modo `RespawnAfterTime`. |
+| `respawnPoint` | `Transform` | nenhum | Posição para a qual o objeto se move ao reaparecer. Se o campo estiver vazio, o objeto permanece no lugar. |
+| `connectedGameInstance` | `GameInstanceController` | nenhum | Necessário para as opções vinculadas à rodada ou à partida. |
 
 | `DownBehavior` | Efeito |
 | --- | --- |
-| `Destroy` (0) | Destrói o GameObject ao executar `Respawn()`. Como nada chama o método automaticamente nesse modo, chame `Respawn()` a partir de `downEvent`, por exemplo. |
-| `RespawnAfterTime` (1) | O objeto reaparece `respawnTime` segundos depois que a vida chega a zero. |
-| `RespawnOnRoundStart` (2) | O objeto reaparece no início de uma rodada do controlador associado. |
-| `RespawnOnRoundEnd` (3) | O objeto reaparece ao fim da rodada. |
-| `RespawnOnGameStart` (4) | O objeto reaparece no início da partida. |
-| `RespawnOnGameEnd` (5) | O objeto reaparece ao fim da partida. |
-| `Manual` (6) | O objeto só reaparece quando há uma chamada explícita a `Respawn()`. |
+| `Destroy` (0) | Destrói o GameObject quando `Respawn()` é executado. Nesse modo, o método não é chamado automaticamente, por isso chame `Respawn()`, por exemplo, a partir de `downEvent`. |
+| `RespawnAfterTime` (1) | O objeto reaparece `respawnTime` segundos após ficar caído. |
+| `RespawnOnRoundStart` (2) | O objeto reaparece quando o controlador associado inicia uma rodada. |
+| `RespawnOnRoundEnd` (3) | O objeto reaparece quando uma rodada termina. |
+| `RespawnOnGameStart` (4) | O objeto reaparece quando uma partida começa. |
+| `RespawnOnGameEnd` (5) | O objeto reaparece quando uma partida termina. |
+| `Manual` (6) | O objeto só reaparece mediante uma chamada a `Respawn()`. |
 
 :::note
-Quando a vida chega a zero, o componente apenas marca o objeto como caído e dispara `downEvent`. As demais ações ocorrem em `Respawn()`, que primeiro restaura os valores base de vida, armadura e escudo. Depois, o método destrói o GameObject no modo `Destroy` ou move o objeto para `respawnPoint` nas opções por tempo, rodada ou partida. No modo `Manual`, o objeto permanece onde está. Em todos os modos, a última ação do método é disparar `respawnEvent`.
+Quando a vida chega a zero, o componente apenas marca o objeto como caído e dispara `downEvent`. As demais ações ocorrem em `Respawn()`, que restaura os valores base de vida, armadura e escudo. Em seguida, destrói o GameObject no modo `Destroy`, move-o para `respawnPoint` nas opções por tempo, rodada ou partida, ou mantém o objeto no lugar no modo `Manual`. Por fim, dispara `respawnEvent`.
 :::
 
-## Eventos [#events]
+## Eventos
 
 | Nome | Quando ocorre |
 | --- | --- |
-| `downEvent` | Quando a vida chega a zero. |
-| `respawnEvent` | Quando o objeto reaparece. |
+| `downEvent` | A vida chega a zero. |
+| `respawnEvent` | O objeto reaparece. |
 
-O jogo também dispara `damageReceivedEvent`, um evento de `Health` oculto no Inspector, sempre que o objeto recebe dano de valor positivo. Os três eventos passam pelas verificações de UnityEvent que o filtro de conteúdo realiza.
+Há também o evento `damageReceivedEvent`, disparado sempre que o objeto recebe dano positivo, embora ele não apareça no Inspector. As chamadas dos três eventos passam por verificação ao carregar o conteúdo, assim como as de qualquer UnityEvent (consulte [Componentes permitidos](/cck/allowed-components#unity-event-targets)).
 
-## Métodos [#methods]
+## Métodos
 
 | Nome | Descrição |
 | --- | --- |
-| `Respawn()` | Executa o comportamento de reaparecimento descrito acima. Para acioná-lo, chame o método a partir de um [CVR Interactable](cvr-interactable) ou de um UnityEvent. |
+| `Respawn()` | Faz o objeto reaparecer conforme descrito acima. Chame o método a partir de um [CVR Interactable](cvr-interactable) ou de um UnityEvent. |
 
-## Observações [#notes]
+## Exibição da vida e testes
 
-O componente `Damage` só consegue atingir o objeto por meio de um collider, por contato com um gatilho ou por colisão de partículas. Por isso, inclua um collider no objeto. O jogo também indexa o `Collider` do próprio objeto para que os raios lançados por um [CVR Damage Raycaster](cvr-damage-raycaster) possam detectá-lo.
+Em um prop, um [CVR Parameter Stream](cvr-parameter-stream) no mesmo GameObject que o Object Health ou em um de seus filhos pode transmitir Current Health, Current Armor ou Current Shield a um parâmetro do Animator. Assim é possível controlar uma barra de vida sem script. Em um mundo, fora de um prop, o fluxo de parâmetros não tem acesso ao Object Health. Na build com suporte a scripts, scripts Lua podem ler `currentHealth`, `currentArmor`, `currentShield` e `isDown` e chamar `Respawn()`, `Down()` e `DealDamageManually(amount)`. Scripts WASM não têm acesso ao Object Health. Durante os testes, ative Enable Gizmos na seção Runtime Gizmos da aba Experimental das configurações do jogo. Com o tipo de gizmo Damage Raycaster ativo (como ocorre por padrão), cada impacto exibe um número de dano mesmo com Enable Damage Numbers desativado (consulte [Testes e desempenho](/cck/testing-and-performance#runtime-gizmos)).
 
-O dano é aplicado localmente em cada cliente.
+## Observações
 
-## Tópicos relacionados [#related]
+O [Damage](damage) atinge o objeto por contato com um gatilho ou por colisão de partículas com seu collider. Por isso, adicione um collider ao mesmo GameObject que o Object Health. Um [CVR Damage Raycaster](cvr-damage-raycaster) só consegue atingir o objeto pelo primeiro collider desse GameObject. Um [Gun Controller](gun-controller) no modo Raycast também considera os colliders de objetos filhos.
 
-As opções de reaparecimento associadas ao início ou ao fim de uma rodada ou partida exigem um [Game Instance Controller](game-instance-controller). As classes `ABI.CCK.Components.ObjectHealth` e `ABI.CCK.Scripts.Health` estão em `Assembly-CSharp.dll`.
+Cada cliente mantém o próprio valor de vida do objeto e calcula o dano com base no que observa, sem sincronização. Os disparos do Gun Controller chegam a todos os clientes porque a arma os transmite. Um impacto que ocorre em apenas um cliente, ou uma chamada a `Respawn()` por um objeto interativo no modo Local Not Networked, altera o objeto apenas para aquele jogador. Quem entra depois vê o objeto com a vida inicial. Use um objeto interativo do mundo com um tipo de transmissão pela rede quando o reaparecimento precisar ser visível a todos.
+
+Antes da build 27800784 (2026-12-31), um Object Health em um mundo gerava um erro durante a inicialização. Os reaparecimentos associados às rodadas ou partidas de um Game Instance Controller não eram registrados, e os impactos do CVR Damage Raycaster não atingiam o objeto. O problema não afetava o Object Health em props.
+
+## Tópicos relacionados
+
+As opções de reaparecimento vinculadas à rodada ou à partida exigem um [Game Instance Controller](game-instance-controller).

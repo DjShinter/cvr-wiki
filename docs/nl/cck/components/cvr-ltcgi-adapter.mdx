@@ -1,93 +1,103 @@
 ---
 title: "CVR LTCGI Adapter"
-description: "Voegt LTCGI (globale verlichting met lineair getransformeerde cosinussen) toe aan een ChilloutVR-wereld en maakt de verlichting in het spel instelbaar."
+description: "Voegt LTCGI (globale verlichting met lineair getransformeerde cosinussen) toe aan een ChilloutVR-wereld en biedt mogelijkheden om de verlichting tijdens het spelen aan te sturen."
 tags: [cck, components, rendering, lighting, worlds]
 source: "ABI.CCK.Components.CVRLTCGIAdapter (Assembly-CSharp.dll)"
-sourceHash: "8c671df73324"
+sourceHash: "12438cdcd79e"
 ---
 
-Voeg de component CVR LTCGI Adapter toe om schermen en videospelers in een wereld met [LTCGI](https://ltcgi.dev/) als lichtgevende oppervlakken te gebruiken. Tijdens de build kopieert de CCK de gegevens van de LTCGI Controller naar de adapter, zodat het spel daaruit de LTCGI-runtime kan opbouwen.
+Met de component CVR LTCGI Adapter kunnen schermen en videospelers in een wereld via [LTCGI](https://ltcgi.dev/) als lichtgevende oppervlakken dienen. Bij het bouwen van de wereld kopieert de CCK de gegevens van de LTCGI Controller naar de adapter. Bij het laden van de wereld bouwt het spel LTCGI op aan de hand van die kopie.
 
 <Badge text="Toegestaan voor werelden" variant="success" />
 
+Op props en avatars verwijdert het spel de adapter bij het laden van de content. Shaders op avatars en props kunnen wel LTCGI-licht ontvangen van een wereld die LTCGI gebruikt (zie [LTCGI op avatars](#ltcgi-on-avatars)).
+
 :::caution[Compatibele LTCGI-fork]
-De editor van de CCK verwijst naar een fork van LTCGI (`https://github.com/kafeijao/ltcgi/`) in plaats van naar het oorspronkelijke pakket. Ook de installatieknoppen in de Inspector gebruiken die fork. De releases staan op [de releasepagina van de fork](https://github.com/kafeijao/ltcgi/releases/latest).
+De CCK-editor verwijst naar een fork van LTCGI (`https://github.com/kafeijao/ltcgi/`). De installatieknoppen in de Inspector gebruiken die fork in plaats van het oorspronkelijke pakket. De releases staan op [github.com/kafeijao/ltcgi/releases/latest](https://github.com/kafeijao/ltcgi/releases/latest).
 :::
 
 ## Configuratie [#setup]
 
-De Inspector geeft bij elke stap aan wat er nodig is.
+De Inspector geeft per stap aan wat er nodig is.
 
-1. Voeg **ChilloutVR/CVR LTCGI Adapter** toe aan een willekeurig GameObject. Als LTCGI nog niet in het project staat, meldt de Inspector onder **Missing LTCGI** dat het pakket niet is gevonden.
-2. Klik op **Import LTCGI via UPM** om het pakket `at.pimaker.ltcgi` te installeren als het nog ontbreekt. Als de installatie mislukt, bijvoorbeeld omdat git ontbreekt, kies dan **Download Unity 2021 LTCGI UnityPackage** en importeer het pakket handmatig. De knop **Open LTCGI Repo** opent de repository van de fork.
-3. Zodra LTCGI is geïnstalleerd, waarschuwt de Inspector dat de scène nog geen LTCGI Controller bevat.
-4. Klik op **Create LTCGI Controller** om de controller uit `Packages/at.pimaker.ltcgi/LTCGI Controller.prefab` aan hetzelfde GameObject toe te voegen.
-5. Configureer de LTCGI Controller op de gebruikelijke manier, bijvoorbeeld door de textuur van de videospeler toe te wijzen.
+1. Voeg ChilloutVR/CVR LTCGI Adapter toe aan een willekeurig GameObject. Als LTCGI nog ontbreekt in het project, toont de Inspector de sectie Missing LTCGI met een foutmelding dat LTCGI niet is gevonden.
+2. Klik op Import LTCGI via UPM om het pakket te installeren (pakketnaam `at.pimaker.ltcgi`), tenzij het al geïnstalleerd is. Mislukt de installatie, bijvoorbeeld omdat git niet is geïnstalleerd, kies dan Download Unity 2021 LTCGI UnityPackage en importeer het pakket handmatig. Open LTCGI Repo opent de repository van de fork.
+3. Controleer na de installatie van LTCGI de waarschuwing in de Inspector dat de scène nog geen LTCGI Controller bevat.
+4. Klik op Create LTCGI Controller om de controller (uit `Packages/at.pimaker.ltcgi/LTCGI Controller.prefab`) aan hetzelfde GameObject toe te voegen.
+5. Configureer de LTCGI Controller zoals gebruikelijk, bijvoorbeeld door de textuur van de videospeler toe te wijzen.
 
-Gebruik één adapter per scène. Bij een tweede adapter biedt een dialoogvenster aan de nieuwe adapter te verwijderen en de bestaande in de editor te markeren. Ook tijdens de build verschijnt een waarschuwing als de scène meer dan één adapter bevat.
+Gebruik hoogstens één adapter per scène. Bij het toevoegen van een tweede adapter verschijnt een dialoogvenster met de optie om de nieuwe adapter te verwijderen en de bestaande in de editor te markeren. Ook tijdens het bouwen verschijnt een waarschuwing als de scène meerdere adapters bevat.
 
 ## Buildstap [#build-step]
 
-Vanaf CCK 4.0.3-Preview.2-WASM vult de buildprocessor voor werelden, `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor`, de adapter bij elke build van een wereld behalve bij een testbuild in Play Mode. In CCK 4.0.2 Preview.3-Wasm.44 stond deze stap al in de editorcode van de adapter, maar werd die nergens aangeroepen. Als LTCGI in een met die versie geüploade wereld helemaal niet wordt ingeschakeld, werk dan de CCK bij en bouw de wereld opnieuw.
+Bij elke build en upload van een wereld worden de gegevens in de adapter ingevuld, behalve bij de testbuild voor Play Mode. CCK 4.0.2 Preview.3-Wasm.44 voerde deze stap nooit uit. Als LTCGI in een met deze versie geüploade wereld helemaal niet aangaat, werk dan de CCK bij en upload de wereld opnieuw.
 
-De buildstap wordt alleen uitgevoerd als het definitiesymbool `LTCGI_INCLUDED` is ingesteld en de scène een LTCGI Controller bevat. De buildprocessor werkt dan de LTCGI-materialen bij en maakt de LOD-textuurarrays aan als `PrecomputeOnBuild` op de controller aanstaat. De controller heeft een `LTCGI_UdonAdapter` op hetzelfde GameObject nodig. Ontbreekt die, dan waarschuwt de buildprocessor in het logbestand dat LTCGI niet zal werken en breekt de stap af. Anders gebruikt de buildprocessor de eerste CVR LTCGI Adapter in de scène. Is er nog geen, dan komt er een adapter naast de `LTCGI_UdonAdapter`. De buildprocessor stelt vervolgens `version` in op `V1`, kopieert de gegevens naar `serializedDataV1` en legt de pakketversie vast.
+Deze stap wordt alleen uitgevoerd als LTCGI is geïnstalleerd (het definitiesymbool `LTCGI_INCLUDED` is ingesteld) en de scène een LTCGI Controller bevat. Tijdens het bouwen worden de LTCGI-materialen bijgewerkt en worden de LOD-textuurarrays opgebouwd als Precompute On Build op de controller aanstaat. De controller heeft de component `LTCGI_UdonAdapter` nodig. Ontbreekt die, dan blijft de adapter leeg en verschijnt deze waarschuwing in het logbestand.
+
+```text
+Found a LTCGI_Controller component, but not a LTCGI_UdonAdapter. LTCGI won't work...
+```
+
+Anders gebruikt de CCK de eerste CVR LTCGI Adapter in de scène (of voegt er een toe naast de `LTCGI_UdonAdapter` als er nog geen is), slaat daarin de gegevens van de controller op en legt de pakketversie van LTCGI vast. Bij meerdere adapters verschijnt `There are Multiple CVRLTCGIAdapter Components (2) in the scene. This can cause unintended issues.` in het logbestand, met het werkelijke aantal.
 
 ## Velden [#fields]
 
-De buildstap vult deze velden automatisch. Handmatige invoer is overbodig.
+De buildstap vult deze velden in. Handmatige invoer is overbodig.
 
-| Naam               | Type       | Beschrijving |
-|--------------------|------------|-------------|
-| `version`          | `Versions` | Versie van de gegevensindeling. De waarde blijft `Invalid` (0) totdat de buildstap die instelt op `V1` (1). |
-| `ltgciVersion`     | `string`   | Versie van het geïnstalleerde pakket `at.pimaker.ltcgi` zoals vastgelegd tijdens de build. |
-| `serializedDataV1` | `DataV1`   | Momentopname van de invoergegevens die de LTCGI Controller in het spel nodig heeft. |
+| Naam | Type | Beschrijving |
+|------|------|--------------|
+| `version` | `Versions` | Versie van de gegevensindeling. De waarde blijft `Invalid` (0) totdat de buildstap die op `V1` (1) instelt. |
+| `ltgciVersion` | `string` | Versie van het geïnstalleerde pakket `at.pimaker.ltcgi` op het moment van bouwen. |
+| `serializedDataV1` | `DataV1` | Momentopname van de gegevens die LTCGI in het spel nodig heeft. Dit zijn de renderers waarvoor LTCGI aanstaat met hun lightmaps en maskers, de schermen en hun Transforms, de LUT- en LOD-texturen, de gegevens van de schermhoekpunten en de invoer voor de vervaging. |
 
-`DataV1` bevat alle gegevens die LTCGI tijdens het uitvoeren gebruikt, waaronder de renderers waarvoor LTCGI aanstaat, de standaardlightmaps en de lightmaps per renderer met hun ST-vectoren, de maskers voor avatars en renderers en de vermenigvuldigingsfactor voor de lightmaps. Voor de schermen bevat deze momentopname de GameObjects en Transforms, het totale aantal schermen en het aantal gemaskeerde, voor avatars gemaskeerde en dynamische schermen. Verder bevat de momentopname de twee LUT-texturen, de LOD-texturen en vier statische LOD-textuurarrays, vier arrays met schermhoekpunten, extra gegevens, de textuur met statische uniforms en de `CustomRenderTexture` die als invoer voor de vervaging dient.
+## In het spel [#in-game]
 
-## Runtime [#runtime]
+Bij het laden van de wereld configureert het spel LTCGI op basis van de opgeslagen gegevens. Een adapter die tijdens het bouwen nooit is ingevuld, wordt verwijderd met de volgende melding in het logbestand.
 
-Bij het laden van de wereld controleert het spel `version`. Als die op `V1` staat, voegt het spel op hetzelfde GameObject een LTCGI-runtimecomponent toe met de gegevens uit `serializedDataV1`. Voor elke andere versie schrijft het spel een waarschuwing naar het logbestand en verwijdert het de adapter.
+```text
+Found an invalid version of CVRLTCGIAdapter on <GameObject name>, version: Invalid. Deleting it...
+```
 
-De adapter heeft twee openbare methoden die via een UnityEvent kunnen worden aangeroepen, bijvoorbeeld met een UI-knop of een [CVR Interactable](cvr-interactable). LTCGI werkt ook zonder die aanroepen.
+Het logbestand van het spel laat ook zien hoe het opstarten is verlopen. De melding `LTCGI adapter started for 3 (1 dynamic) screens ...` vermeldt de aangetroffen schermen en renderers. Als er helemaal geen schermen zijn, verschijnt `LTCGI Adapter: No screens found!` en blijft LTCGI uit. Zijn er geen dynamische (bewegende) schermen of geen renderers, dan verschijnt `LTCGI adapter going to sleep` en stopt het bijwerken. Dat is normaal, want statische schermen blijven de scène verlichten. Dynamische schermen volgen elk frame hun Transforms.
 
-| Methode                           | Beschrijving |
-|-----------------------------------|-------------|
-| `SetGlobalState(bool state)`      | Schakelt LTCGI globaal in of uit. Gebruik voor de beste prestaties bij het uitschakelen ook materialen waarvoor LTCGI uitstaat. |
-| `SetVideoTexture(Texture texture)` | Vervangt de videotextuur die als realtime-invoer dient. Omdat dit relatief veel rekenwerk kost, is het van belang deze methode alleen aan te roepen wanneer de bron verandert. |
+Bij het ontladen van de wereld of het vernietigen van de adapter wordt LTCGI uitgeschakeld en worden de globale texturen ervan gewist.
 
-Als LTCGI is geïnstalleerd, leiden beide methoden hun aanroepen in de editor door naar de LTCGI Controller in de scène, zodat ze in Play Mode kunnen worden uitgeprobeerd.
+Twee openbare methoden zijn beschikbaar via UnityEvents, bijvoorbeeld via een UI-knop of een Method Call op een [CVR Interactable](cvr-interactable). Beide aanroepen zijn optioneel. LTCGI werkt ook zonder die aanroepen.
+
+| Methode | Beschrijving |
+|---------|--------------|
+| `SetGlobalState(bool state)` | Schakelt LTCGI globaal in of uit. Schakel voor de beste prestaties ook over op materialen waarvoor LTCGI uitstaat. |
+| `SetVideoTexture(Texture texture)` | Wijzigt de videotextuur die als realtime-invoer dient. Dit kost relatief veel rekenwerk, dus roep de methode alleen aan als de bron verandert. |
+
+Net als andere aanroepen via UnityEvents worden deze methoden alleen uitgevoerd op de client waarop de gebeurtenis plaatsvindt. Als iedereen de wijziging moet zien, gebruik dan een gebeurtenis die elke speler activeert of een interactable met netwerksynchronisatie. Als LTCGI geïnstalleerd is, leiden beide methoden in de editor de aanroep door naar de LTCGI Controller in de scène. Zo zijn ze in Play Mode uit te proberen.
 
 ## LTCGI op avatars [#ltcgi-on-avatars]
 
-Sommige shaders, zoals Poiyomi, ondersteunen LTCGI, maar tonen die optie pas nadat het LTCGI-pakket in het project is geïnstalleerd. Geef spelers een schakelaar om de verlichting op de avatar uit te zetten, omdat LTCGI de prestaties merkbaar vermindert.
+Sommige shaders, bijvoorbeeld Poiyomi, ondersteunen LTCGI maar tonen de optie pas als het LTCGI-pakket in het project is geïnstalleerd. Omdat LTCGI de prestaties merkbaar beïnvloedt, is een schakelaar waarmee spelers LTCGI op de avatar kunnen uitschakelen zinvol.
 
 ## Verwijdering van het LTCGI-pakket [#removing-the-ltcgi-package]
 
-1. Open **Window > Package Manager**, selecteer het LTCGI-pakket en klik op **Remove**.
-2. Open bij compileerfouten na het verwijderen **Edit > Project Settings > Player** en haal `LTCGI_INCLUDED` weg uit **Scripting Define Symbols**.
+1. Open Window > Package Manager, selecteer het LTCGI-pakket en klik op Remove.
+2. Open bij compileerfouten na het verwijderen Edit > Project Settings > Player, zoek Scripting Define Symbols en verwijder `LTCGI_INCLUDED`.
 
 ## Problemen en oplossingen [#troubleshooting]
 
-### Niet-compatibele LTCGI-versie [#incompatible-ltcgi-package]
+### Niet-compatibel LTCGI-pakket [#incompatible-ltcgi-package]
 
 ```text
 LTCGI_Controller.cs(151,58): error CS0117: 'SceneManager' does not contain a definition for 'loadedSceneCount'
 ```
 
-Deze fout treedt op als de geïnstalleerde LTCGI-versie niet compatibel is met de CCK. Verwijder het pakket via de Package Manager en installeer de compatibele release van de fork.
+De geïnstalleerde LTCGI-versie voldoet niet aan de eisen van de CCK. Verwijder het pakket via de Package Manager en installeer de compatibele release van de fork.
 
-### Onvolledige of beschadigde LTCGI-installatie [#broken-or-incomplete-installation]
+### Beschadigde of onvolledige installatie [#broken-or-incomplete-installation]
 
 ```text
-CVRLTCGIAdapter.cs(103,27): error CS0246: The type or namespace name 'LTCGI_UdonAdapter' could not be found
+error CS0246: The type or namespace name 'LTCGI_UdonAdapter' could not be found
 ```
 
-Deze fout treedt op als het definitiesymbool `LTCGI_INCLUDED` nog is ingesteld terwijl het pakket ontbreekt. Installeer LTCGI of volg de bovenstaande stappen om het volledig te verwijderen.
+Als deze fout naar de LTCGI Adapter van de CCK verwijst, is het definitiesymbool `LTCGI_INCLUDED` ingesteld terwijl het pakket ontbreekt. Installeer LTCGI of volg de bovenstaande stappen om het volledig te verwijderen.
 
 ## Verwante onderwerpen [#related]
 
-[CVR Mirror](cvr-mirror), [CVR Global Shader Updater](cvr-global-shader-updater) en [CVR Video Player](cvr-video-player).
-
-## Bron [#source]
-
-`ABI.CCK.Components.CVRLTCGIAdapter` en `ABI_RC.Systems.LTCGI.CVRLTCGIAdapterRuntime` staan in `Assembly-CSharp.dll`. Bijbehorende editorcode staat in de naamruimte `ABI.CCK.Components` en in `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor` in `Assembly-CSharp-Editor.dll`.
+Zie ook [CVR Mirror](cvr-mirror), [CVR Global Shader Updater](cvr-global-shader-updater) en [CVR Video Player](cvr-video-player).

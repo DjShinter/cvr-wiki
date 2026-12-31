@@ -2,19 +2,19 @@
 title: "Referência da API Lua"
 description: "Índice da API Lua do ChilloutVR, com variáveis globais, eventos, APIs do jogo, armazenamento, bindings e o modelo de permissões."
 tags: [lua, api]
-sourceHash: "a82eeb5ff4b9"
+sourceHash: "528b7858f4f3"
 ---
 
-Esta referência reúne os recursos disponíveis para chamadas em scripts Lua do ChilloutVR. Para começar, consulte [Variáveis globais](./globals), que descreve os recursos disponíveis em todos os scripts sem uma chamada a `require`, e depois [Eventos](./events), que mostra quais funções o jogo chama no script. Quando uma chamada lança uma exceção cuja causa não está clara, a página [Contexto e permissões](./context-and-permissions) costuma indicar o motivo.
+Esta referência reúne todos os recursos disponíveis para chamadas em scripts Lua do ChilloutVR. Para começar, consulte [Variáveis globais](./globals), que descreve o que cada script recebe sem precisar de `require`, e depois [Eventos](./events), que explica as funções que o jogo chama no script. Quando uma chamada gera um erro e interrompe o script, a página [Contexto e permissões](./context-and-permissions) costuma ajudar a identificar a causa.
 
 ## Fundamentos dos scripts [#script-basics]
 
 | Página | Conteúdo |
 | --- | --- |
-| [Variáveis globais](./globals) | Variáveis globais registradas de antemão, módulos e funções auxiliares. |
-| [Eventos](./events) | Funções de evento do Unity e do CVR. |
-| [Componente Lua](./lua-behaviour) | A variável global `Script` e como fazer chamadas a outros scripts. |
-| [Contexto e permissões](./context-and-permissions) | A verificação de acesso em quatro eixos aplicada a cada membro exposto pelo wrapper. |
+| [Variáveis globais](./globals) | Variáveis globais disponíveis desde o início de cada script, Bound Objects, módulos e biblioteca padrão. |
+| [Eventos](./events) | Funções de evento do Unity e do jogo, ordem de inicialização, limites de tempo e erros. |
+| [Componente Lua](./lua-behaviour) | A variável global `Script` e as chamadas a outros scripts. |
+| [Contexto e permissões](./context-and-permissions) | Quais jogadores executam o script, o que ele pode alterar, chamadas restritas ao proprietário e erros de acesso. |
 
 ## APIs do jogo [#game-apis]
 
@@ -32,6 +32,6 @@ Esta referência reúne os recursos disponíveis para chamadas em scripts Lua do
 
 | Página | Conteúdo |
 | --- | --- |
-| [Catálogo de bindings](./bindings) | Como funcionam os wrappers, `_CVRSpecial`, `System`, `CVR`, `TextMeshPro` e as funções auxiliares para componentes. |
+| [Catálogo de bindings](./bindings) | Comportamento dos tipos do Unity em Lua, objetos de API do jogo, busca por componentes e os módulos `System`, `CVR` e `TextMeshPro`. |
 | [Bindings do UnityEngine](./bindings-unityengine) | `UnityEngine`, `UnityEngine.AI` e `UnityEngine.UI`. |
 | [Bindings do CCK e do RCC](./bindings-cck) | `CVR.CCK` e `RCC`. |

@@ -1,42 +1,40 @@
 ---
 title: "CVR Damage Raycaster"
-description: "Aplica dano no Combat System por raycast, com um raio para cada partícula emitida."
+description: "Fonte de dano para o Combat System baseada em raycast, com um raio para cada partícula emitida."
 source: "ABI.CCK.Components.CVRDamageRaycaster (Assembly-CSharp.dll)"
-sourceHash: "d9bf2b45fd04"
+sourceHash: "92e57b9dd753"
 ---
 
-Para cada partícula que o sistema de partículas no mesmo GameObject emite, o CVR Damage Raycaster lança um raio e aplica ao alvo atingido o dano do [Damage](damage) associado ao CVR Damage Raycaster. Esse mecanismo permite usar qualquer sistema de partículas para simular uma arma de acerto instantâneo (hitscan), um disparo em cone ou uma rajada.
+O CVR Damage Raycaster lança um raio para cada nova partícula emitida pelo sistema de partículas associado e aplica ao alvo atingido o dano do componente [Damage](damage). Assim, é possível usar qualquer sistema de partículas como arma de acerto instantâneo (hitscan), para disparos em cone ou em rajada.
 
 <Badge text="Permitido em props e mundos" variant="success" />
 
-O CVR Damage Raycaster precisa de um [Damage](damage) e de um [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) no mesmo GameObject, conforme indica o atributo `[RequireComponent]`.
+O componente precisa de um [Damage](damage) e de um [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) no mesmo GameObject. O Unity adiciona ambos junto com ele.
 
-## Campos [#fields]
+## Campos
 
 | Nome | Tipo | Padrão | Descrição |
 |------|------|---------|-------------|
-| `onlyCoverFromEmitter` | `bool` | `false` | Quando a opção está ativada, cada raio se estende apenas até a distância necessária para alcançar a partícula. Com a opção desativada, os raios têm alcance ilimitado. Ative a opção para limitar um disparo em cone ao alcance das partículas. |
+| `onlyCoverFromEmitter` | `bool` | `false` | Com a opção ativada, cada raio tem apenas o comprimento necessário para alcançar a partícula. Com a opção desativada, o alcance dos raios é ilimitado. Ative a opção para limitar os disparos em cone ao alcance das partículas. |
 
-## Comportamento [#behaviour]
+## Comportamento
 
-A cada chamada de `Update`, o componente segue a sequência abaixo.
+A cada quadro, o raycaster segue estas etapas:
 
-1. Lê as partículas e verifica, por `randomSeed`, quais surgiram desde o quadro anterior.
-2. Para cada nova partícula, orienta o raio na direção de `totalVelocity` normalizada ou, se a velocidade for nula, na direção do eixo frontal do emissor.
-3. Determina a origem do raio pelo módulo Shape. Para Sphere, Hemisphere e Circle, o raio parte da posição do emissor. Para as demais formas, parte da interseção da reta definida pela velocidade da partícula com o plano frontal do emissor. Se a reta não cruzar o plano, o raio parte da posição do emissor.
-4. Executa `Physics.Raycast` com a máscara de colisão do sistema de partículas (`collision.collidesWith`) e ignora os colliders configurados como gatilhos.
-5. Envia o dano ao [Combat System](combat-system) se o raio atingir o jogador local. Se atingir um collider registrado por um [Object Health](object-health), envia o dano a esse componente.
+1. Identifica as partículas emitidas desde o quadro anterior.
+2. Para cada nova partícula, orienta o raio na direção de `totalVelocity` normalizada ou na direção do eixo frontal do emissor se a partícula não tiver velocidade.
+3. Determina a origem do raio com base no módulo Shape. Nas formas Sphere, Hemisphere e Circle, o raio parte da posição do emissor. Nas demais formas, parte da interseção da reta definida pela velocidade da partícula com o plano frontal do emissor. Se a reta não cruzar o plano, o raio parte da posição do emissor.
+4. Lança o raio contra as camadas definidas no módulo Collision do sistema de partículas (Collides With), ignorando os colliders configurados como gatilhos.
+5. Se o raio atingir o jogador local, o [Combat System](combat-system) do mundo recebe o dano. Se atingir um collider de um [Object Health](object-health), esse objeto recebe o dano.
 
-Com os gizmos em tempo de execução habilitados para esse tipo, o jogo desenha os raios lançados para facilitar a depuração.
+Cada cliente lança os próprios raios, portanto o próprio cliente de cada jogador determina se ele foi atingido. Acertos em jogadores só contam em mundos com um Combat System.
 
-### Limite de frequência [#rate-limiting]
+Para visualizar os raios, ative os gizmos experimentais nas configurações do jogo e habilite o tipo Damage Raycaster. Os raios que atingem alvos que recebem dano aparecem em vermelho, os demais em branco, e os valores de dano aparecem nos pontos atingidos.
 
-O contador interno `raycastBuffer` aumenta em 1 por raio lançado e diminui em `20 * deltaTime` a cada quadro. Para limitar a quantidade de raios nos quadros em que muitas partículas são emitidas de uma vez, o componente ignora as novas partículas enquanto o contador estiver em 20 ou mais.
+### Limite de frequência
 
-## Tópicos relacionados [#related]
+O raycaster lança no máximo 20 raios em uma rajada e cerca de 20 raios por segundo depois disso. As partículas emitidas enquanto o limite está esgotado não geram raios. Por isso, um sistema que emite partículas acima dessa frequência causa menos dano do que a quantidade de partículas sugere.
+
+## Tópicos relacionados
 
 Consulte [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) e [Object Health](object-health).
-
-## Código-fonte [#source]
-
-`ABI.CCK.Components.CVRDamageRaycaster` em `Assembly-CSharp.dll`.

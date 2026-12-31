@@ -1,45 +1,43 @@
 ---
 title: "CVR Haptic Area Chest"
-description: "Knytter 40 punkter på avatarens overkrop til motorerne i en bHaptics TactSuit X40, så berøringer og haptiske zoner kan udløse vibrationer."
+description: "Definerer et haptisk område med 40 punkter på overkroppen, så berøringer og haptiske zoner kan udløse vibrationer i en bHaptics TactSuit X40."
 tags: [cck, components, haptics, avatars]
 source: "ABI.CCK.Components.CVRHapticAreaChest (Assembly-CSharp.dll)"
-sourceHash: "ad129d46a8f0"
+sourceHash: "0d2e32b976da"
 ---
 
-CVR Haptic Area Chest danner en boks omkring avatarens bryst med 20 haptiske punkter foran og 20 bagpå, placeret som på en bHaptics TactSuit X40. Når collidere eller komponenter af typen [CVR Haptic Zone](cvr-haptic-zone) berører boksen, vibrerer de tilsvarende motorer i vesten.
+CVR Haptic Area Chest danner en boks på avatarens bryst med 40 haptiske punkter, fordelt med 20 foran og 20 bagpå, så de svarer til placeringen i en bHaptics TactSuit X40. Når collidere eller [CVR Haptic Zone-komponenter](cvr-haptic-zone) berører boksen, vibrerer de tilsvarende motorer.
 
 <Badge text="Tilladt på den lokale avatar og i verdener" variant="success" />
 
-Hvert punkt svarer til én af de 40 motorer i [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40). Vesten vibrerer kun, hvis spilleren har slået bHaptics til for den aktive tilstand, da VR og skrivebordstilstand har hver sin indstilling. Et godt udgangspunkt er en intensitet på omkring 20 % i bHaptics-softwaren.
+Hvert af de 40 punkter svarer til én af de 40 motorer i [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40). Haptikken virker kun, når spilleren har slået bHaptics til i sine indstillinger, hvor VR og skrivebordstilstand har hver sin indstilling. En intensitet på omkring 20 % i bHaptics-softwaren er et godt udgangspunkt.
 
 ## Felter [#fields]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 |------|------|---------------|-------------|
-| `chestAreaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Brystboksens mål i lokale enheder. Komponenten har kun virkning i spillet, hvis alle tre mål er større end `0`. |
-| `HapticPoints40` | `Vector3[]` | fast placering | Skjulte, normaliserede positioner for de 40 punkter. Punkterne danner et gitter på 4 gange 5 både på forsiden (`z = 1`) og på bagsiden (`z = -1`), og positionerne skaleres med halvdelen af `chestAreaSize`. |
-| `selectedPoint` | `int` | `-1` | Skjult felt, som kun bruges i editoren til at holde styr på det valgte punkt. |
+| `chestAreaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Brystboksens størrelse i lokale enheder. Komponenten har ingen virkning i spillet, hvis et af målene er `0` eller derunder. |
+| `HapticPoints40` | `Vector3[]` | fast placering | Skjult felt. De 40 punkters normaliserede positioner i et gitter på 4 gange 5 på både forsiden (`z = 1`) og bagsiden (`z = -1`). Positionerne skaleres med halvdelen af `chestAreaSize`. |
+| `selectedPoint` | `int` | `-1` | Skjult felt. Holder kun styr på det valgte punkt i editoren. |
 
 :::note[Komponentens placering]
-Placér komponenten på et separat GameObject under brystknoglen, så du kan flytte, dreje og skalere boksen, til den passer til avatarens overkrop.
+Placér komponenten på et selvstændigt GameObject under brystknoglen. Så kan du flytte, dreje og skalere brystboksen, så den passer til overkroppen.
 :::
 
 ## Udløsning af vibrationer [#behaviour]
 
-Hvis brystboksens mål er gyldige, tilføjer komponenten i `Start` en `BoxCollider` som trigger med mål på henholdsvis 110 %, 110 % og 120 % af `chestAreaSize`. For at modtage triggerhændelser tilføjer den også en kinematisk `Rigidbody` uden tyngdekraft.
+Komponenten virker kun på din egen avatar (andre spilleres kopier af den har ikke komponenten) og i verdener. Hvis størrelsen er gyldig ved start, tilføjer komponenten en `BoxCollider` som trigger med mål på henholdsvis 110 %, 110 % og 120 % af `chestAreaSize` samt en kinematisk `Rigidbody` uden tyngdekraft, så den kan modtage triggerhændelser.
 
-Når en collider befinder sig i boksen (`OnTriggerStay`), ser komponenten bort fra collidere på lagene `PlayerLocal` (8) og `PlayerClone` (9). Den medregner kun boks-, kugle-, kapsel- og konvekse mesh-collidere og ser også bort fra objekter med en `PuppetMaster`, en [CVR Interactable](cvr-interactable) eller en [CVR Pointer](cvr-pointer) af typen `mouth`.
+Mens en collider befinder sig i boksen, ser komponenten bort fra flere typer collidere: collidere på lagene `PlayerLocal` (8) og `PlayerClone` (9) (din egen avatar), andre former end boks-, kugle-, kapsel- og konvekse mesh-collidere, collidere på andre spilleres rodobjekter og objekter med en [CVR Interactable](cvr-interactable) eller en [CVR Pointer](cvr-pointer) af typen `mouth`.
 
-For en almindelig collider måler komponenten afstanden fra det nærmeste punkt på collideren til hvert haptisk punkt i brystboksen. Punkterne nær kontakten får en værdi, der vægtes efter afstanden og ganges med den lokale intensitet på `0.2`. Hvis opholdshændelsen er slået til på en [CVR Haptic Zone](cvr-haptic-zone), får alle haptiske punkter inden for zonens collider i stedet zonens opholdsintensitet. Det sker enten ved hvert fysiktrin eller, i tilfældig tilstand, med en vis sandsynlighed for hvert trin.
+For en almindelig collider sammenligner komponenten det nærmeste punkt på collideren med hvert haptisk punkt i brystboksen. Kontaktpunktets position afrundes til millimeter, og kontakten tæller kun med, når punktet har flyttet sig siden forrige fysiktrin. Collideren skal derfor bevæge sig for at blive ved med at øge intensiteten. Når kontakten tæller med, øges værdien for hvert punkt inden for halvdelen af `chestAreaSize.x` fra kontaktpunktet med `0.2` ganget med nærheden (`1` ved kontaktpunktet, `0` ved denne afstand), dog højst til `1`. En kontakt, der forbliver på samme sted, øger kun værdien én gang, hvorefter den aftager som beskrevet nedenfor. Før build 27541677 (2026-12-20) blev hele den akkumulerede værdi ganget med `0.2`, hver gang en kontakt talte med, i stedet for at øge den med `0.2` ganget med nærheden. En [CVR Haptic Zone](cvr-haptic-zone) med opholdshændelsen slået til virker anderledes. Hvert haptisk punkt inden for zonens collider får zonens opholdsintensitet, enten løbende eller med en vis sandsynlighed pr. fysiktrin i tilfældig tilstand.
 
-Når brystboksen kommer ind i eller forlader en haptisk zone, får alle 40 punkter intensiteten for den pågældende hændelse, hvis den er slået til. Hvis opholdshændelsen er indstillet til `once`, udløses den også, når brystboksen kommer ind i zonen.
+Når brystboksen kommer ind i eller forlader en haptisk zone, får alle 40 punkter zonens intensitet for den pågældende hændelse, hvis den er slået til. En opholdshændelse med tidsindstillingen `once` udløses også, når brystboksen kommer ind i zonen.
 
-Ved hvert `FixedUpdate` sænker komponenten værdien for hvert punkt med `0.05` mod nul. Hvert 50. millisekund sender en korutine de aktuelle værdier til bHaptics SDK som to vibrationsmønstre, ét til vestens forside og ét til bagsiden.
+For hvert fysiktrin aftager værdien for hvert punkt med `0.05` mod nul. Mens komponenten er aktiveret, sender den de aktuelle værdier til bHaptics hvert 50. millisekund, i ét mønster for vestens forside og ét for bagsiden. Hvis du deaktiverer og genaktiverer GameObjectet (f.eks. med en avatarindstilling), genoptages opdateringerne. Slå hele GameObjectet til og fra. Hvis du kun deaktiverer komponenten, fortsætter opdateringerne, og ved genaktivering starter endnu et sæt opdateringer, så vesten modtager hver opdatering to gange. Når spilleren slår bHaptics fra, lukker spillet forbindelsen til bHaptics.
+
+Hvis `HapticPoints40` indeholder mere end 40 punkter, begrænser spillet det til 40 ved indlæsning. Test funktionen ved at tage en vest på, slå bHaptics til i spillets indstillinger for den aktive tilstand og berøre brystboksen med en collider.
 
 ## Relaterede sider [#related]
 
 Se [CVR Haptic Zone](cvr-haptic-zone) og [CVR Avatar](cvr-avatar).
-
-## Kilde [#source]
-
-Typen `ABI.CCK.Components.CVRHapticAreaChest` findes i `Assembly-CSharp.dll`.

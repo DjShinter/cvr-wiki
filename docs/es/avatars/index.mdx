@@ -1,69 +1,70 @@
 ---
 title: "Avatares"
-description: "Funcionamiento del Animator de los avatares en ChilloutVR, con sus parámetros básicos, gestos, ranuras de sustitución, seguimiento facial por OSC, flujos y mecanismos de escritura de parámetros, y sincronización mediante Advanced Avatar Settings."
+description: "Funcionamiento del Animator de los avatares en ChilloutVR: parámetros básicos, gestos de las manos, ranuras de sustitución, seguimiento facial por OSC, flujos y escritura de parámetros, sincronización mediante Advanced Avatar Settings, ocultación y Lookalikes."
 tags: [avatars, runtime, animator, overview]
-sourceHash: "5b26b7e68931"
+sourceHash: "42704e869ad0"
 ---
 
-Estas páginas describen cómo controla ChilloutVR un avatar una vez que está en el juego. Explican qué parámetros escribe en su `Animator` y cómo llegan los valores a otros jugadores, además de recoger el significado de cada valor de gesto, las ranuras de sustitución y las capas que usa el juego y todos los mecanismos que pueden modificar un parámetro.
+Estas páginas explican cómo funciona un avatar dentro del juego: qué parámetros escribe el juego en su `Animator`, cómo llegan sus valores a los demás jugadores, qué significa cada valor de gesto, qué ranuras de sustitución y capas utiliza el juego, qué mecanismos pueden modificar un parámetro y qué ven los demás jugadores cuando no se muestra el avatar.
 
-La mayoría de las guías solo recoge una parte de los parámetros básicos (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` y algunos más). El juego también controla `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` y otros, siempre que el controlador los declare con el nombre y el tipo correspondientes.
+La mayoría de las guías recoge un grupo reducido de parámetros básicos (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` y otros), pero el conjunto es más amplio. El juego también controla `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` y más parámetros, siempre que estén declarados con el nombre correspondiente.
 
-## Referencia [#reference]
+## Referencia
 
 <CardGrid>
   <LinkCard
     title="Parámetros del Animator"
-    description="Los 25 parámetros básicos, su transmisión a jugadores remotos, el prefijo local # y el acceso desde Lua."
+    description="Los 25 parámetros básicos, cómo llegan a los jugadores remotos, el prefijo local # y su lectura desde Lua y WASM."
     href="/avatars/animator-parameters/"
   />
   <LinkCard
     title="Gestos de las manos"
-    description="Valores de -1 a 6, entradas con las que se obtienen en cada tipo de mando y correspondencia con los blendshapes de los avatares bloqueados."
+    description="Valores de gesto de -1 a 6, cómo se obtienen con cada tipo de mando y cómo se representan las manos en un Lookalike."
     href="/avatars/hand-gestures/"
   />
   <LinkCard
     title="Ranuras de sustitución y capas"
-    description="Ranuras para emotes y estados seleccionables, sustituciones de las animaciones de asiento y de muerte, nombres de las capas y desactivación de las capas de las manos durante los emotes clásicos."
+    description="Ranuras de sustitución para emotes y estados seleccionables, sustituciones de las animaciones de asiento y de muerte, nombres de las capas y control de las manos durante los emotes clásicos."
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
     title="OSC"
-    description="Activación de OSC, puertos y opciones de inicio, OSCQuery y direcciones de avatar, entradas y ChatBox que el juego envía y recibe."
+    description="Activación de OSC, puertos y opciones de lanzamiento, OSCQuery y todas las direcciones de avatar, entrada y ChatBox que el juego envía y recibe."
     href="/avatars/osc/"
   />
   <LinkCard
     title="Seguimiento facial por OSC"
-    description="Distribución de los valores de coma flotante de OSC entre el Animator y el seguimiento facial, con los nombres de los parámetros oculares y de Unified Expressions."
+    description="Cómo llegan los valores de coma flotante de OSC al Animator y al seguimiento facial, los nombres de los parámetros oculares y de Unified Expressions, y el orden de los bytes del bloque facial."
     href="/avatars/osc-face-tracking/"
   />
   <LinkCard
     title="Flujos de parámetros"
-    description="Todas las fuentes de CVRParameterStreamEntry que pueden alimentar un parámetro del Animator."
+    description="Todos los tipos de flujo de parámetros, el número con el que se guardan, los datos que leen y los modos de aplicación."
     href="/avatars/parameter-streams/"
   />
   <LinkCard
     title="Escritura de parámetros"
-    description="Escritura de parámetros del avatar mediante OSC, menús, flujos, controladores de parámetros, contactos, sensores, Lua y WASM, con indicaciones sobre la sincronización de los cambios."
+    description="Todos los mecanismos que escriben parámetros del avatar (menús, perfiles, OSC, activadores, flujos, controladores de parámetros, Lua y WASM), cuáles sincronizan los valores y las reglas comunes."
     href="/avatars/parameter-setters/"
   />
   <LinkCard
     title="Sincronización y perfiles de AAS"
-    description="Presupuesto de 3200 bits, distribución de los parámetros sincronizados, sufijos de los nombres que usa el menú de AAS y criterios de guardado en los perfiles."
+    description="El presupuesto de sincronización de 3200 bits, la distribución de los parámetros sincronizados, los sufijos de los nombres del menú de AAS y las reglas de los perfiles."
     href="/avatars/aas-bookkeeping/"
   />
   <LinkCard
     title="Dinámica"
-    description="Dynamic Bones, Magica Cloth, zonas de viento, colisiones entre componentes y elementos que retiran los filtros de contenido."
+    description="Dynamic Bones, Magica Cloth, zonas de viento, colisiones entre jugadores y elementos que eliminan los filtros de contenido."
     href="/avatars/dynamics/"
   />
   <LinkCard
     title="Escalado y ocultación"
-    description="Escalado universal de avatares, criterios de ocultación y reducción de la frecuencia de actualización de los avatares remotos, y sistemas que siguen activos cuando un avatar se oculta."
+    description="Escalado universal de avatares, criterios de ocultación, representación mediante Lookalikes y reducción de la frecuencia de actualización de los avatares remotos, y sistemas que siguen activos en un avatar oculto."
     href="/avatars/scaling-and-culling/"
   />
+  <LinkCard
+    title="Lookalikes"
+    description="La copia ligera que ven los demás jugadores cuando no se muestra un avatar, la figura de sustitución, el estado de la etiqueta de nombre, los ajustes del Lookalike y las opciones de los jugadores."
+    href="/avatars/lookalikes/"
+  />
 </CardGrid>
-
-<Aside type="note" title="Origen de los nombres">
-Los nombres de los parámetros proceden de `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions`, en `Assembly-CSharp.dll`. El campo `source:` de cada página indica qué clase del juego se documenta.
-</Aside>

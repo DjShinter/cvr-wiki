@@ -1,97 +1,97 @@
 ---
 title: "Game Instance Controller"
-description: "Nagpapatakbo ng mga game mode na may mga team, ready timer, round, mga kondisyon sa pagtatapos at mga event ng team."
+description: "Nagpapatakbo ng mga mode ng larong may team, ready timer, round, mga kondisyon sa pagtatapos at mga event ng team."
 tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
-sourceHash: "c4ed0b6b4a65"
+sourceHash: "66dcb36e0025"
 ---
 
-Pinapatakbo ng Game Instance Controller ang larong pang-team na sinusubaybayan ng server. Ilagay ang component sa isang object sa world at itakda ang mga team. Pinangangasiwaan ng controller ang yugto ng paghihintay na mag-ready ang mga manlalaro at ang mga round, at sinusunod nito ang itinakdang kondisyon sa pagtatapos. Nagti-trigger ito ng mga UnityEvent sa pagsisimula at pagtatapos ng laro at ng bawat round. Ipares ito sa [Score Board Controller](score-board-controller) upang makita ng mga manlalaro ang kasalukuyang state ng laro. Sa mga elimination mode, gumagana ito kasama ng [Combat System](combat-system).
+Namamahala ang Game Instance Controller sa larong may mga team na sinusubaybayan ng server. Ilagay ito sa isang object sa world at tukuyin ang mga team. Ang controller ang bahala sa paghahandang maglaro, sa mga round at sa kondisyon sa pagtatapos. Nagti-trigger ito ng mga UnityEvent sa pagsisimula at pagtatapos ng bawat laro at round. Gamitin ito kasama ng [Score Board Controller](score-board-controller) upang maipakita ang state ng laro sa mga manlalaro. Para naman sa mga elimination mode, gumagana ito kasama ng [Combat System](combat-system).
 
 <Badge text="Pinapayagan sa mga world" variant="success" />
 
-Hanggang limang controller ang puwede sa isang world. Inirerehistro ng laro ang bawat isa sa server kapag nagsimula ito at muli tuwing kumokonekta ka sa isang instance, at binabalewala nito ang anumang controller na lampas sa ikalima (may babala sa log). Bigyan ang bawat controller ng sariling `referenceID`, dahil binabalewala rin ang pangalawang controller na may ID na nakarehistro na.
+Puwedeng magkaroon ng hanggang limang controller sa isang world. Inirerehistro ng laro ang bawat controller sa server sa pagsisimula nito at sa tuwing kumokonekta ang manlalaro sa instance. Hindi pinapansin ng laro ang anumang controller na lampas sa ikalima at naglalabas ito ng warning sa log. Magtalaga ng natatanging `referenceID` sa bawat controller, dahil hindi rin pinapansin ang pangalawang controller kung nakarehistro na ang ID nito.
 
-## Mga global na field [#global-fields]
+## Mga global na field
 
 | Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
-| `referenceID` | `string` | bagong GUID | Nabubuo sa `Reset()` at ginagamit ng server upang subaybayan ang controller. Huwag baguhin nang manu-mano ang ID. |
-| `teams` | `List<Team>` | walang laman | Listahan ng mga team. Tingnan ang mga field ng team sa ibaba. Hanggang 16 lang: tinatanggal kapag nag-load ang world ang controller na may higit pa. |
-| `balanceTeamJoin` | `bool` | `false` | Sa team na may pinakakaunting manlalaro napupunta ang bawat bagong kasali. |
-| `autoBalanceTeams` | `bool` | `false` | Maaaring ilipat ang mga manlalaro sa ibang team habang may mga bagong sumasali. |
-| `readyPercentage` | `float` | `0.5` | Bahagi ng kabuuang bilang ng manlalaro na kailangang mag-ready bago magsimula ang ready timer. |
-| `readyTimer` | `int` | `60` | Bilang ng segundo mula sa sandaling sapat na ang mga nag-ready hanggang sa pagsisimula ng laro. |
-| `gameControllerType` | `GameControllerType` | `Default` | `Default` (0) para sa mga larong nakabatay sa score, o `CombatSystemController` (128) para sa mga larong gumagamit ng [Combat System](combat-system). |
-| `gameType` | `GameType` | `Single` | Sa `Single` (0), may isang round sa bawat laro. Sa `Rounds` (1), nagpapatuloy ang laro hanggang makapanalo ang isang team ng `roundsToWin` na round. |
-| `roundsToWin` | `int` | `1` | Bilang ng round na kailangang mapanalunan ng isang team upang manalo sa laro. |
-| `endCondition` | `EndCondition` | `Score` | Kondisyong magtatapos sa round. Tingnan ang mga opsyon sa ibaba. |
-| `endScore` | `int` | `0` | Score na kailangang maabot para matapos ang round. |
+| `referenceID` | `string` | bagong GUID | Nabubuo kapag idinagdag ang component. Ito ang ID na ginagamit ng server upang matukoy ang controller. Huwag mano-manong baguhin. |
+| `teams` | `List<Team>` | walang laman | Listahan ng mga team, tingnan sa ibaba. Hanggang 16 lamang ang puwede. Inaalis ang controller na may higit pa rito kapag nag-load ang world. |
+| `balanceTeamJoin` | `bool` | `false` | Sa team na may pinakamababang bilang ng manlalaro sumasali ang mga bagong manlalaro. |
+| `autoBalanceTeams` | `bool` | `false` | Maaaring ilipat sa ibang team ang mga manlalaro kapag may mga bagong sumali. |
+| `readyPercentage` | `float` | `0.5` | Proporsiyon ng mga manlalarong kailangang mag-ready bago magsimula ang ready timer. |
+| `readyTimer` | `int` | `60` | Bilang ng segundo mula sa pag-abot sa takdang proporsiyon ng mga nag-ready hanggang sa pagsisimula ng laro. |
+| `gameControllerType` | `GameControllerType` | `Default` | `Default` (0) para sa mga larong nakabatay sa score at `CombatSystemController` (128) para sa mga larong gumagamit ng [Combat System](combat-system). |
+| `gameType` | `GameType` | `Single` | `Single` (0) para sa larong may isang round. Sa `Rounds` (1), tuloy ang laro hanggang manalo ang isang team sa `roundsToWin` na round. |
+| `roundsToWin` | `int` | `1` | Bilang ng round na dapat mapanalunan ng isang team para manalo sa laro. |
+| `endCondition` | `EndCondition` | `Score` | Tingnan ang mga kondisyon sa ibaba. |
+| `endScore` | `int` | `0` | Score na magtatapos sa round. |
 | `endTime` | `int` | `0` | Bilang ng segundo bago matapos ang round. |
 
-### Mga kondisyon sa pagtatapos [#end-conditions]
+### Mga kondisyon sa pagtatapos
 
 | Value | Kahulugan |
 | --- | --- |
-| `Score` (0) | Nagtatapos ang round kapag naabot ng isang team ang `endScore`. |
-| `Time` (1) | Nagtatapos ang round pagkalipas ng `endTime` segundo. |
-| `TimeOrScore` (2) | Nagtatapos ang round kapag naubos ang oras o naabot ang itinakdang score, alinman ang mauna. |
-| `Elimination` (3) | Para lamang sa Combat System. Nagtatapos ang round kapag iisa na ang natitirang team. |
-| `TimeOrElimination` (4) | Para lamang sa Combat System. Nagtatapos ang round kapag naubos ang oras o iisa na ang natitirang team, alinman ang mauna. |
+| `Score` (0) | Matatapos ang round kapag umabot ang isang team sa `endScore`. |
+| `Time` (1) | Matatapos ang round pagkalipas ng `endTime` segundo. |
+| `TimeOrScore` (2) | Alinman ang unang mangyari. |
+| `Elimination` (3) | Para lamang sa Combat System. Matatapos ang round kapag iisa na lang ang natitirang team. |
+| `TimeOrElimination` (4) | Para lamang sa Combat System. Matatapos ang round sa takdang oras o sa elimination, alinman ang mauna. |
 
-## Mga field ng team [#team-fields]
+## Mga field ng team
 
 | Pangalan | Uri | Paglalarawan |
 | --- | --- | --- |
-| `index` | `int` | ID na ipinapadala sa server para sa team. |
-| `name` | `string` | Pangalan ng team na ipinapakita sa laro. |
-| `color` | `Color` | Kulay na nakatalaga sa team. |
-| `playerLimit` | `int` | Pinakamataas na bilang ng manlalaro sa team. |
-| `startingScore` | `int` | Score ng team sa simula. |
-| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | Nangyayari kapag may manlalarong sumali sa team o umalis dito. |
-| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Tinatawag para sa nanalong team sa pagtatapos ng round o laro. |
+| `index` | `int` | Numero ng team na ginagamit ng server para sa pagsali, mga score at mga panalo. Bigyan ng natatanging numero ang bawat team sa buong world, kahit nasa ibang controller. Sa unang team na nairehistro sa naturang numero napupunta ang mga sumasali at ang mga score, kaya hindi masasalihan ang pangalawang team na may kaparehong numero. Kapag nagdagdag ng team sa listahan, kinokopya ng Unity ang mga value ng naunang team, pati ang numero, kaya palitan ang numero. |
+| `name` | `string` | Pangalan na ipinapakita sa laro. |
+| `color` | `Color` | Kulay ng team. |
+| `playerLimit` | `int` | Maximum na bilang ng manlalaro sa team. |
+| `startingScore` | `int` | Score ng team sa pagsisimula. |
+| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | Kapag sumali sa team na ito ang lokal na manlalaro o umalis dito. Nati-trigger lamang sa sariling client ng manlalaro. Hindi ito nati-trigger sa pagsali o pag-alis ng ibang manlalaro. |
+| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Nati-trigger sa bawat client para sa team na nanalo sa round o laro. |
 
 :::note
-Sine-serialize rin ng class na `Team` sa CCK ang `teamMemberReadyEvent` at `teamMemberUnReadyEvent`, ngunit walang katumbas na mga field ang `Team` sa laro kaya hindi kailanman nangyayari ang mga event na iyon.
+May `teamMemberReadyEvent` at `teamMemberUnReadyEvent` din ang bawat team sa CCK, pero wala ang mga event na ito sa kasalukuyang build ng laro kaya hindi kailanman nati-trigger ang mga ito.
 :::
 
-## Mga global na event [#global-events]
+## Mga global na event
 
 | Pangalan | Kailan |
 | --- | --- |
-| `gameStarted` | Kapag sinimulan ng server ang laro. |
-| `roundStarted` | Nagsisimula ang round. Una, ibinabalik ang score ng bawat team sa `startingScore` nito, at nire-respawn ng Combat System ang mga manlalaro kung kailangan. |
-| `roundEnded` | Sa pagtatapos ng round, bago tawagin ang `teamWinRoundEvent` ng nanalong team. |
-| `gameEnded` | Sa pagtatapos ng laro, bago tawagin ang `teamWinGameEvent` ng nanalong team. |
+| `gameStarted` | Sinisimulan ng server ang laro. |
+| `roundStarted` | Nagsisimula ang round. Ibinabalik muna sa `startingScore` ang score ng bawat team, at nire-respawn ng Combat System ang mga manlalaro kung kinakailangan. |
+| `roundEnded` | Nagtatapos ang round, kasunod ang `teamWinRoundEvent` ng nanalong team. |
+| `gameEnded` | Nagtatapos ang laro, kasunod ang `teamWinGameEvent` ng nanalong team. |
 
-Sa parehong content filter na ginagamit ng laro para sa iba pang UnityEvent dumaraan ang mga serialized na event na ito.
+Sinusuri ang mga tawag sa mga event na ito kapag nag-load ang world. Dini-disable ang mga tawag sa mga target na hindi pinapayagan (tingnan ang [Mga pinapayagang component](/cck/allowed-components#unity-event-targets)).
 
-## Mga method [#methods]
+## Mga method
 
-Dahil public ang mga method na ito, puwedeng ikonekta ang mga ito sa custom event ng [CVR Interactable](cvr-interactable) o sa UnityEvent, gaya ng sa button para makasali sa bawat team.
+Puwedeng tawagin ang mga method mula sa [CVR Interactable](cvr-interactable) o anumang Unity Event sa world, halimbawa, mula sa button para sumali sa bawat team. Ang mga tawag para sa pagsali, pag-alis, pag-ready at pagbabago ng score ay para sa manlalarong may client na nagpapatakbo sa mga ito, kaya iwan sa Local Not Networked ang broadcast type ng interactable. Sa Global Networked, pinapatakbo ng bawat client ang tawag. Ilalagay ng button para sa pagsali ang lahat ng manlalaro sa instance sa iisang team, at magdaragdag ang `OwnScore` ng mga puntos nang isang beses para sa bawat manlalaro sa kani-kanilang team.
 
 | Method | Paglalarawan |
 | --- | --- |
-| `TryJoinTeam(int)` | Isinasali ang lokal na manlalaro sa team na nasa ibinigay na posisyon sa listahan, kung may team sa posisyong iyon. |
-| `JoinTeamAutoBalance()` | Ipinauubaya sa server ang pagpili ng team. |
-| `LeaveTeam()` | Inaalis ang lokal na manlalaro sa kasalukuyang team. |
-| `StartGame()` | Hinihiling sa server na simulan ang laro nang hindi na hinihintay na mag-ready ang mga manlalaro. |
-| `ToggleReady()` | Binabago ang ready state ng lokal na manlalaro mula ready tungong hindi ready, o pabalik. Walang keyboard shortcut para dito, kaya bigyan ang mga manlalaro ng button o interactable na tumatawag dito. |
-| `OwnScore(int)` | Idinaragdag ang ibinigay na value sa score ng team na kinabibilangan ng lokal na manlalaro. |
-| `EnemyScore(int)` | Dinadagdagan ng ibinigay na value ang score ng bawat team na hindi kinabibilangan ng lokal na manlalaro. |
+| `TryJoinTeam(int)` | Isinasali ang manlalaro sa team na nasa tinukoy na posisyon sa listahan, kung mayroon. |
+| `JoinTeamAutoBalance()` | Hinahayaan ang server na pumili ng team. |
+| `LeaveTeam()` | Inaalis ang manlalaro sa kasalukuyang team. |
+| `StartGame()` | Hinihiling sa server na simulan ang laro kahit hindi pa nagre-ready ang mga manlalaro. |
+| `ToggleReady()` | Nagpapalit ng ready state ng lokal na manlalaro. Walang keyboard shortcut para rito, kaya maglaan ng button o interactable na tatawag sa method. |
+| `OwnScore(int)` | Idinaragdag ang value sa score ng team ng lokal na manlalaro. |
+| `EnemyScore(int)` | Idinaragdag ang value sa score ng bawat team na hindi kinabibilangan ng lokal na manlalaro. |
 
-Bilang mga score modifier ipinapadala sa server ng laro ang mga pagbabago sa score. Gumagana lamang ang mga pagbabago habang may koneksiyon sa isang instance, kaya sa instance subukan ang scoring sa halip na sa editor.
+Ipinapadala sa server ng laro ang mga pagbabago sa score bilang mga score modifier. Gumagana lamang ang mga ito habang nakakonekta sa isang instance, kaya doon subukan ang pagbabago ng score sa halip na sa editor.
 
-## Mga parameter ng Animator [#animator-integration]
+## Integrasyon sa Animator
 
-Kung may `Animator` sa parehong GameObject at may naka-assign na controller dito, isinusulat ng laro sa Animator ang mga parameter sa talahanayan. Magagamit ang mga ito sa animation upang magpakita ng score o countdown nang walang script.
+Kung may `Animator` na may naka-assign na controller sa parehong GameObject, isinusulat dito ng laro ang mga sumusunod na parameter. Magagamit ang animation para kontrolin ang pagpapakita ng score o countdown nang walang script.
 
 | Parameter | Value |
 | --- | --- |
-| `teamScore0`, `teamScore1`, ... | Kasalukuyang score ng bawat team, ayon sa puwesto nito sa `teams`. Isinusulat ito may naka-link man na Score Board Controller o wala. |
-| `status` | Kasalukuyang state ng laro. Sa `0`, naghihintay ng mga manlalaro. Sa `5`, naghihintay na mag-ready sila. Sa `7`, nagsisimula ang round. Sa `10`, tumatakbo na ang laro. |
-| `timer` | Timer ng round, na sinusukat sa segundo. |
+| `teamScore0`, `teamScore1`, ... | Kasalukuyang score ng bawat team, batay sa posisyon nito sa `teams`. Isinusulat ang mga score kahit walang naka-link na Score Board Controller. |
+| `status` | Kasalukuyang state ng laro: `0` kapag naghihintay ng mga manlalaro, `5` kapag naghihintay na mag-ready ang mga manlalaro, `7` kapag magsisimula na ang round, `10` kapag kasalukuyang nagaganap ang laro. |
+| `timer` | Timer ng round sa segundo. |
 
-## Mga kaugnay na pahina [#related]
+## Mga kaugnay na pahina
 
-Iniimbak ng [Control Point](control-point) ang mga setting ng capture point na sakop ng controller na ito. Ang `ABI.CCK.Components.GameInstanceController` at `ABI.CCK.Components.Team` ay nasa `Assembly-CSharp.dll`.
+Sa [Control Point](control-point) nakaimbak ang mga setting ng capture point na sakop ng controller na ito.

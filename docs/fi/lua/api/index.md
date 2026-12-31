@@ -2,21 +2,21 @@
 title: "Lua-rajapintaviite"
 description: "ChilloutVR:n Lua-rajapinnan hakemisto kattaa globaalit muuttujat ja funktiot, tapahtumat, pelin rajapinnat, tallennuksen, sidonnat ja käyttöoikeusmallin."
 tags: [lua, api]
-sourceHash: "a82eeb5ff4b9"
+sourceHash: "528b7858f4f3"
 ---
 
-Rajapintaviite kattaa kaiken, mitä ChilloutVR:n Lua-skripti voi kutsua. Aloita sivulta [Globaalit muuttujat ja funktiot](./globals), jossa kerrotaan, mitkä toiminnot ovat jokaisen skriptin käytettävissä ilman `require`-kutsua. Siirry sitten sivulle [Tapahtumat](./events), jossa kuvataan, mitä skriptin funktioita peli kutsuu. Jos kutsu aiheuttaa odottamattoman poikkeuksen, syy selviää yleensä sivulta [Konteksti ja käyttöoikeudet](./context-and-permissions).
+Rajapintaviite kattaa kaikki ChilloutVR:n Lua-skriptin käytettävissä olevat kutsut. Tutustu ensin sivuun [Globaalit muuttujat ja funktiot](./globals), jossa kuvataan skriptin käytettävissä olevat toiminnot ilman `require`-kutsua. Sivulla [Tapahtumat](./events) kerrotaan, mitä skriptin funktioita peli kutsuu. Jos kutsu aiheuttaa virheen ja skripti pysähtyy, syy selviää yleensä sivulta [Konteksti ja käyttöoikeudet](./context-and-permissions).
 
-## Skriptin perusteet [#script-basics]
+## Skriptin perusteet
 
 | Sivu | Sisältö |
 | --- | --- |
-| [Globaalit muuttujat ja funktiot](./globals) | Skriptille valmiiksi rekisteröidyt globaalit muuttujat ja funktiot sekä käytettävissä olevat moduulit ja apufunktiot. |
-| [Tapahtumat](./events) | Unityn ja CVR:n tapahtumafunktiot. |
-| [Lua-skriptin komponentti](./lua-behaviour) | Globaali `Script`-muuttuja ja toisten skriptien funktioiden kutsuminen. |
-| [Konteksti ja käyttöoikeudet](./context-and-permissions) | Neljä tekijää, joiden perusteella kääre tarkistaa jäsentensä käyttöoikeudet. |
+| [Globaalit muuttujat ja funktiot](./globals) | Skriptin valmiit globaalit muuttujat ja funktiot, Bound Objects, moduulit ja vakiokirjasto. |
+| [Tapahtumat](./events) | Unityn ja pelin tapahtumafunktiot, käynnistysjärjestys, aikarajat ja virheet. |
+| [Lua-skriptin komponentti](./lua-behaviour) | Globaali `Script`-muuttuja ja muiden skriptien funktioiden kutsuminen. |
+| [Konteksti ja käyttöoikeudet](./context-and-permissions) | Ketkä pelaajat suorittavat skriptin, mitä skripti saa muuttaa, vain omistajalle sallitut kutsut ja käyttöoikeusvirheet. |
 
-## Pelin rajapinnat [#game-apis]
+## Pelin rajapinnat
 
 | Sivu | Sisältö |
 | --- | --- |
@@ -28,10 +28,10 @@ Rajapintaviite kattaa kaiken, mitä ChilloutVR:n Lua-skripti voi kutsua. Aloita 
 | [DebugAPI](./debug-api) | Ajonaikaiset gizmot. |
 | [Tallennus](./storage) | Paikallinen pysyvä tallennus. |
 
-## Sidonnat [#bindings]
+## Sidonnat
 
 | Sivu | Sisältö |
 | --- | --- |
-| [Sidontaluettelo](./bindings) | Kääreiden toiminta, `_CVRSpecial`, `System`, `CVR` ja `TextMeshPro` sekä komponenttien hakumetodit. |
+| [Sidontaluettelo](./bindings) | Unityn tyyppien toiminta Luassa, pelin rajapintaobjektit, komponenttien haku sekä moduulit `System`, `CVR` ja `TextMeshPro`. |
 | [UnityEngine-sidonnat](./bindings-unityengine) | `UnityEngine`, `UnityEngine.AI` ja `UnityEngine.UI`. |
 | [CCK- ja RCC-sidonnat](./bindings-cck) | `CVR.CCK` ja `RCC`. |

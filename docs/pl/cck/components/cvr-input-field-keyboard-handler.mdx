@@ -1,12 +1,12 @@
 ---
 title: "CVR Input Field Keyboard Handler"
-description: "Steruje otwieraniem wbudowanej klawiatury ChilloutVR po kliknięciu pola Input Field lub TMP Input Field w świecie."
+description: "Określa, czy po kliknięciu pola Input Field lub TMP Input Field w świecie pojawi się wbudowana klawiatura ChilloutVR."
 tags: [cck, components, ui]
 source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
-sourceHash: "a402ad7a3ef6"
+sourceHash: "8c9a3cf3ce09"
 ---
 
-Dodaj CVR Input Field Keyboard Handler do obiektu z polem `InputField` lub `TMP_InputField` w świecie. Ustawienie komponentu decyduje, czy po kliknięciu pola otworzy się klawiatura ekranowa ChilloutVR, czy gracz będzie wpisywać tekst bezpośrednio w polu.
+Dodaj komponent CVR Input Field Keyboard Handler do obiektu z polem `InputField` lub `TMP_InputField` w świecie, aby określić reakcję na kliknięcie. W zależności od ustawienia gra otwiera klawiaturę ekranową ChilloutVR lub pozwala graczowi wpisywać tekst bezpośrednio w polu.
 
 <Badge text="Dozwolone w propach i światach" variant="success" />
 
@@ -14,29 +14,25 @@ Dodaj CVR Input Field Keyboard Handler do obiektu z polem `InputField` lub `TMP_
 
 | Nazwa | Typ | Domyślnie | Opis |
 |-------|-----|-----------|------|
-| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Sposób obsługi pola po kliknięciu, z wbudowaną klawiaturą lub bez niej. |
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Określa, czy kliknięcie pola otwiera wbudowaną klawiaturę. |
 
 ### KeyboardMode [#keyboardmode]
 
 | Wartość | Działanie |
 |---------|-----------|
-| `OpenKeyboard` | Po kliknięciu klawiatura ChilloutVR otwiera się z tekstem odczytanym z pola, a po zatwierdzeniu gra zapisuje wynik edycji w polu. |
-| `Disabled` | Gra pomija klawiaturę ekranową, odblokowuje kursor i wyłącza sterowanie z klawiatury (ruch oraz skróty), aby naciśnięcia klawiszy trafiały do pola. Zakończenie edycji (`onEndEdit`) przywraca poprzedni stan kursora i sterowania. |
+| `OpenKeyboard` | Kliknięcie pola otwiera klawiaturę ChilloutVR z bieżącym tekstem z pola. Po zatwierdzeniu tekstu na klawiaturze gra zapisuje wynik w polu. |
+| `Disabled` | Klawiatura ekranowa się nie otwiera. Gra odblokowuje kursor i wstrzymuje sterowanie klawiaturą (ruch i skróty), aby naciśnięcia klawiszy trafiały do pola. Gdy gracz kończy edycję (zdarzenie End Edit pola), kursor i sterowanie wracają do zwykłego trybu. |
 
 ## Działanie [#behaviour]
 
-Komponent reaguje wyłącznie na kliknięcie lewym przyciskiem myszy w obiekt GameObject, na którym się znajduje.
+Komponent reaguje tylko na kliknięcia lewym przyciskiem myszy, które trafiają w obiekt GameObject zawierający ten komponent.
 
-W `Start` komponent przełącza pola korzystające z ustawienia Multi Line Newline na Multi Line Submit. Od tej chwili Enter zatwierdza tekst bez wstawiania nowego wiersza, zarówno w polach TMP, jak i w polach starszego typu.
+Przy uruchomieniu komponent przełącza pole z ustawienia Multi Line Newline na Multi Line Submit, jeśli korzystało z tego pierwszego. Klawisz Enter zatwierdza wtedy wpisaną treść zamiast wstawiać nowy wiersz. Dotyczy to zarówno pól TMP, jak i pól starszego typu.
 
-W trybie `OpenKeyboard` komponent przekazuje klawiaturze treść pola, ustawienie trybu wielowierszowego i limit znaków, a jeśli tekst zastępczy pochodzi ze starszego komponentu `Text`, przekazuje także ten tekst. Z chwilą otwarcia klawiatury pole traci zaznaczenie.
+W trybie `OpenKeyboard` klawiatura otrzymuje tekst pola, ustawienie trybu wielowierszowego, limit znaków oraz tekst zastępczy, jeśli pochodzi ze starszego komponentu `Text`. Po otwarciu klawiatury pole traci zaznaczenie.
 
-Jeśli obiekt GameObject zawiera oba typy pól, komponent wybiera `TMP_InputField`. Niezależnie od typu pole musi być aktywne i włączone.
+Jeśli obiekt GameObject zawiera oba rodzaje pól tekstowych, pierwszeństwo ma `TMP_InputField`. Pole musi być aktywne i włączone bez względu na typ. Tryb można ustawić tylko w panelu Inspector. Unity Events pozwalają włączać i wyłączać komponent, ale nie zmieniają jego trybu. Klawiatura i wpisany tekst są lokalne dla gracza, który kliknął pole. Aby udostępnić wpisaną treść innym graczom, odczytaj pole z poziomu skryptu lub zdarzenia i samodzielnie zsynchronizuj tekst.
 
 ## Powiązane strony [#related]
 
 Zobacz [CVR Canvas Wrapper](cvr-canvas-wrapper) i [CVR Interactable](cvr-interactable).
-
-## Źródło [#source]
-
-Typ `ABI.CCK.Components.CVRInputFieldKeyboardHandler` znajduje się w `Assembly-CSharp.dll`.

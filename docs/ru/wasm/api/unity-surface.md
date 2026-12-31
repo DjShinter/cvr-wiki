@@ -1,170 +1,131 @@
 ---
 title: Доступный API UnityEngine
-description: Как игра генерирует и именует привязки Unity и TMPro, какие функции доступны только в мирах и как действуют проверки доступа и дополнительные ограничения.
+description: Работа API Unity в скриптах WASM в ChilloutVR, типы и члены, доступные только в мирах, ограничения безопасности для текстур, шейдеров, физики и звука, сброс настроек при выгрузке мира и имена из Unity 2022.
 tags: [wasm, api, unity]
-sourceHash: "5b05b72aa3d9"
+sourceHash: "11708eeb6cd0"
 ---
 
-Когда скрипт обращается к API Unity, вызов проходит через сгенерированный класс привязок. Для каждого типа с привязками создаётся один класс `<Type>Links` с методами `BindWorld` и `BindProp`, которые регистрируют функции в двух разных компоновщиках. Скриптам миров доступно около 7100 функций Unity, а скриптам аватаров и предметов около 6770. Разница приходится на создание объектов, изменение глобального состояния, вычисления на GPU и прямой рендеринг, доступные только мирам. Область доступа проверяется при каждом вызове, а там, где нужны дополнительные ограничения, классы проверок приводят значения к допустимому диапазону или отклоняют их.
+Скрипты используют обычный API Unity: `UnityEngine`, `UnityEngine.UI`, `TMPro`, `UnityEngine.AI`, `Unity.AI.Navigation`, `UnityEngine.Animations`, `UnityEngine.Rendering`, `UnityEngine.Playables` и `UnityEngine.EventSystems`. Большая часть API работает как в Unity. На этой странице описаны отличия: какие объекты разрешено менять, что доступно только скриптам миров, какие ограничения игра накладывает на отдельные вызовы и какие прежние имена из Unity нужно указывать в коде. В [каталоге привязок](bindings-surface.mdx) перечислены все члены типов с привязками, а в [справочнике типов](/wasm/api/types/) для каждого типа есть отдельная страница.
 
-На этой странице описана работа привязок, а полный список типов приведён в [каталоге привязок](bindings-surface.mdx).
+## Чтение и изменение объектов
 
-## Расположение классов привязок [#where-the-binders-live]
+Члены типов для чтения (методы чтения свойств и методы, которые только возвращают данные) принимают объекты как собственного, так и внешнего контента в сцене. Для изменения (записи свойств и вызова методов вроде `SetActive`, `AddForce` или `Play`) нужен собственный контент скрипта. Переданные в аргументах объекты проверяются по тому же правилу, поэтому при `renderer.sharedMaterial = material` и компонент рендеринга, и материал должны относиться к собственному контенту скрипта. У статических членов вроде `Physics.Raycast`, `Time.time` или `Camera.main` нет целевого объекта, и они работают во всех скриптах миров и предметов. В [справочнике API](index.md#your-own-content) описано, что считается собственным контентом скрипта.
 
-| Где | Пространство имён (все в `Assembly-CSharp.dll`) | Содержимое |
-| --- | --- | --- |
-| CCK и игра | `WasmScripting.Bindings.<Namespace>` (например, `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`) | Один сгенерированный класс привязок на тип |
-| CCK и игра | `WasmScripting.Bindings.Manual` | Написанные вручную `DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks` |
-| CCK и игра | `WasmScripting` | Классы проверок |
-| Только игра | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Импорты для совместимости с Unity 2022, зарегистрированные в обоих компоновщиках |
+Ресурсы, на которые ссылаются поля скрипта (материалы, меши, текстуры и аудиоклипы), относятся к собственному контенту. При чтении ресурса из другого объекта его принадлежность определяется по этому объекту. Например, материал из компонента рендеринга другого предмета относится к внешнему контенту, поэтому его свойства доступны для чтения, но менять материал или назначать его своим компонентам рендеринга нельзя.
 
-`WasmScripting.Bindings.RegisterBindings` обращается к каждому классу привязок. Код регистрации помечен в начале файла как сгенерированный автоматически. В клиенте работает игровая копия, а в CCK есть своя, чтобы скрипты можно было запускать в тестовом режиме редактора.
+При отказе в доступе вызов выбрасывает исключение с сообщением вроде `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` В текущей сборке игры в скриптах аватаров любой член с проверкой доступа выбрасывает исключение, в том числе при чтении. Там работают только `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.ToString` и `Object.GetHashCode`.
 
-## Модули импорта и имена функций [#import-modules-and-names]
+### Объекты, найденные лучом и при проверке пересечений
 
-Для привязок Unity каждый модуль импорта WASM получает имя соответствующего пространства имён .NET.
+`Physics.Raycast`, `OverlapSphere` и другие запросы к подсистеме физики могут вернуть коллайдеры игроков, аватаров, других предметов и самой игры. Свойства `transform`, `gameObject`, `parent` или `position` такого коллайдера доступны для чтения независимо от его принадлежности. Вызов выбрасывает исключение при попытке изменить коллайдер (он относится к внешнему контенту), а также если объект был уничтожен после запроса. Проверяйте `WasmUtils.GetScopeContext(hit.collider)` перед изменением найденного объекта. В [руководстве по скриптам предметов](../prop-scripting.md) есть рабочий пример проверки попадания лучом.
 
-| Модуль импорта | Число функций (компоновщик для миров) |
+## Типы, доступные только в мирах
+
+Все члены этих типов работают только в скриптах миров. В предметах и аватарах вызовы компилируются, но ничего не делают.
+
+| Тип | Назначение |
 | --- | --- |
-| `UnityEngine` | Около 5200 |
-| `TMPro` | 639 |
-| `UnityEngine.UI` | 559 |
-| `UnityEngine.Rendering` | 248 |
-| `UnityEngine.AI` | 224 |
-| `UnityEngine.Animations` | 137 |
-| `Unity.AI.Navigation` | 71 |
-| `UnityEngine.Playables` | 17 |
-| `UnityEngine.EventSystems` | 6 |
+| `Input` | Чтение ввода с клавиатуры, мыши и кнопок (см. [«Ввод»](#input)) |
+| `ComputeBuffer`, `ComputeShader`, `GraphicsBuffer` | Буферы GPU и запуск вычислений на GPU, включая `GraphicsBuffer.SetData` и `GetData` |
+| `AvatarBuilder` | `BuildHumanAvatar` и `BuildGenericAvatar` |
+| `Graphics` | Прямой рендеринг и `Blit`. Одна перегрузка доступна и в предметах: `DrawMeshInstanced` с двенадцатью аргументами, последние из которых имеют типы `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`. В скрипте предмета меш, материал, блок свойств, камера и объём проб освещения должны относиться к собственному контенту скрипта, либо вместо них можно передать `null` |
+| `RenderParams` | Все конструкторы и свойства, кроме `lightProbeProxyVolume`, которое доступно и в предметах |
 
-В таблице указано число автоматически сгенерированных функций в сборке игры с учётом [импортов для совместимости](#compatibility-imports). Классы привязок, написанные вручную, добавляют к ним ещё несколько, в том числе `Debug_fn_Log_1` и `Object_fn_Instantiate_1`.
+## Члены типов, доступные только в мирах
 
-Имена функций образуются по шаблону `<Type>_<kind>_<Member>_<overload>`.
-
-| Вид | Пример | Значение |
-| --- | --- | --- |
-| `get` | `Transform_get_position_1` | Чтение свойства |
-| `set` | `Transform_set_position_1` | Запись свойства |
-| `fn` | `Transform_fn_Find_1`, `RenderTexture_fn_GetTemporary_3` | Метод, число в конце обозначает номер перегрузки |
-| `ctor` | `GameObject_ctor_1`, `Material_ctor_2` | Конструктор |
-
-В именах функций для вложенных типов подчёркивание отделяет имя внешнего типа от имени вложенного (`ParticleSystem_MainModule_get_duration_1`). Указывать имена импортов в скрипте не нужно. Среда выполнения, которую скачивает CCK (модуль версии 0.0.86), оборачивает эти вызовы в обычный API Unity.
-
-## Компоновщики для миров и предметов [#two-linkers]
-
-`BindingManager` регистрирует привязки в обоих компоновщиках один раз за сеанс.
-
-```csharp
-public static void BindWorld(Linker linker) {
-    WasmStubs.DefineWasmStubs(linker);
-    RegisterBindings.RegisterWorld(linker);
-    BindManualShared(linker);
-    ObjectLinks.BindWorldOnly(linker);
-    GameObjectLinks.BindWorldOnly(linker);
-    GraphicsBufferLinks.Bind(linker);
-    // ... CVR world APIs
-}
-```
-
-Метод `BindProp` вызывает только `RegisterBindings.RegisterProp` и общие классы привязок, написанные вручную. Модули миров компонуются через `WasmManager.WorldLinker`, а модули аватаров и предметов через `WasmManager.PropLinker`. Компоновщик выбирает `WasmScriptingBridge`. Для аватаров отдельного набора привязок нет, поэтому набор функций у скриптов аватаров и предметов совпадает.
-
-Модуль загружается, даже если нужной функции нет в компоновщике. Перед созданием экземпляра `WasmVM` подставляет заглушку для каждого неразрешённого импорта, поэтому при вызове функции, доступной только в мирах, скрипт предмета получает `0`, `false`, структуру с нулевыми значениями или пустую строку, и исключение не возникает. Если функция должна вернуть объект, заглушка возвращает дескриптор `0`, для которого модуль создаёт обёртку, поскольку нулевой ссылке соответствует только `-1`. Эта обёртка не представляет запрошенный объект. Если общий код может выполняться в предмете, проверьте тип контента, прежде чем полагаться на результат вызова функции, доступной только в мирах.
-
-## Типы, доступные только в мирах [#world-only-types]
-
-Метод `BindProp` пуст у классов привязок для семи типов: `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` и `AvatarBuilder`. Написанные вручную привязки `GraphicsBuffer.SetData` и `GetData` также доступны только в мирах. Класс привязок для совместимости регистрирует одинаковый набор функций в обоих компоновщиках, поэтому скриптам предметов доступны два члена этих типов: перегрузка `Graphics.DrawMeshInstanced` с двенадцатью аргументами (последние три имеют типы `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`) и свойство `RenderParams.lightProbeProxyVolume`. При вызове этой перегрузки `DrawMeshInstanced` в скрипте предмета меш, материал, блок свойств материала, камера и объём проб освещения должны находиться в собственном контенте скрипта. Вместо любого из этих объектов можно передать null. Остальные вызовы `Graphics` и все конструкторы `RenderParams` в скриптах предметов обрабатывают заглушки.
-
-## Члены типов, доступные только в мирах [#world-only-members]
-
-Даже в общих классах привязок есть члены типов, которых нет в компоновщике для предметов. Они отвечают за создание объектов, изменение глобального состояния и прямой рендеринг.
+Эти члены общих типов работают только в скриптах миров. Они создают объекты, изменяют общее для всего экземпляра мира состояние или выполняют прямой рендеринг. В предметах и аватарах вызовы компилируются, но ничего не делают.
 
 | Группа | Члены типов |
 | --- | --- |
-| Создание объектов | `Object.Instantiate` (все четыре перегрузки) и `GameObject.AddComponent` (привязки написаны вручную, `BindWorldOnly`) |
-| Создание объектов | Конструкторы `GameObject`, `Material`, `Mesh`, `Texture2D` (все перегрузки, кроме `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer`, `RenderParams`. Класс привязок для совместимости добавляет `new PhysicMaterial(...)` и конструктор `Texture2D` с восемью аргументами в оба компоновщика, поэтому они работают и в скриптах предметов. |
-| Создание объектов | Фабричные методы `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` и `ReleaseTemporary`, `Texture2D.PackTextures`, `Collider2D.CreateMesh` |
-| Глобальное состояние | Запись во все свойства `RenderSettings` (туман, рассеянное освещение, скайбокс, солнце и отражения) |
-| Глобальное состояние | `Shader.SetGlobal*` |
-| Глобальное состояние | `Physics.gravity`, `Physics2D.gravity`, `Physics2D.SetLayerCollisionMask` |
-| Глобальное состояние | `Time.timeScale`, `Random.InitState` |
-| Глобальное состояние | `QualitySettings.shadowDistance`, `shadowCascade2Split`, `shadowCascade4Split` |
-| Глобальное состояние | `NavMesh.AddNavMeshData`, `AddLink`, `RemoveNavMeshData`, `RemoveLink`, `RemoveAllNavMeshData`, `CreateSettings`, `RemoveSettings`, `SetAreaCost`, `CalculateTriangulation`, `avoidancePredictionTime` |
-| Глобальное состояние | `NavMeshSurface.BuildNavMesh`, `UpdateNavMesh`, `AddData`, `RemoveData` |
-| Глобальное состояние | `Canvas.ForceUpdateCanvases`, `ParticleSystem.SetMaximumPreMappedBufferCounts` |
-| Прямой рендеринг | `Camera.Render`, `RenderWithShader`, `RenderToCubemap`, `RenderDontRestore`, `SetTargetBuffers`, `SetupCurrent`, `CopyFrom` и семейство методов `AddCommandBuffer` и `RemoveCommandBuffer` |
+| Создание объектов | `Object.Instantiate` (все перегрузки) и `GameObject.AddComponent` |
+| Создание объектов | Конструкторы `GameObject`, `Material`, `Mesh`, `Texture2D` (все перегрузки, кроме `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer`, `RenderParams` |
+| Создание объектов | `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` и `ReleaseTemporary`, `Texture2D.PackTextures`, `Collider2D.CreateMesh` |
+| Общее состояние | Запись во все свойства `RenderSettings` (туман, рассеянное освещение, скайбокс, солнце, отражения) |
+| Общее состояние | `Shader.SetGlobal*` |
+| Общее состояние | `Physics.gravity`, `Physics2D.gravity`, `Physics2D.SetLayerCollisionMask` |
+| Общее состояние | `Time.timeScale`, `Random.InitState` |
+| Общее состояние | `QualitySettings.shadowDistance`, `shadowCascade2Split`, `shadowCascade4Split` |
+| Общее состояние | `NavMesh.AddNavMeshData`, `AddLink`, `RemoveNavMeshData`, `RemoveLink`, `RemoveAllNavMeshData`, `CreateSettings`, `RemoveSettings`, `SetAreaCost`, `CalculateTriangulation` и запись свойства `avoidancePredictionTime` |
+| Общее состояние | `NavMeshSurface.BuildNavMesh`, `UpdateNavMesh`, `AddData`, `RemoveData` |
+| Общее состояние | `Canvas.ForceUpdateCanvases`, `ParticleSystem.SetMaximumPreMappedBufferCounts` |
+| Прямой рендеринг | `Camera.Render`, `RenderWithShader`, `RenderToCubemap`, `RenderDontRestore`, `SetTargetBuffers`, `SetupCurrent`, `CopyFrom`, а также `AddCommandBuffer`, `AddCommandBufferAsync`, `RemoveCommandBuffer`, `RemoveCommandBuffers`, `GetCommandBuffers` |
 | Прямой рендеринг | `ReflectionProbe.RenderProbe`, `BlendCubemap`, `UpdateCachedState` |
 | Прямой рендеринг | `Texture2D.ReadPixels` |
+| Настройки звука | Запись свойств `AudioSource.priority` и `AudioSource.spatialize` |
 
-Свойства вроде `RenderSettings.fogColor` или `Time.timeScale` по-прежнему можно читать из скриптов любого типа контента, а менять их значения могут только скрипты миров.
+Чтение этих свойств по-прежнему работает в предметах, например `RenderSettings.fogColor`, `Time.timeScale` или `AudioSource.priority`. Только запись доступна исключительно в мирах. Два члена API с прежними именами из Unity 2022 работают и в предметах, хотя их группа доступна только в мирах: `new PhysicMaterial(...)` и конструктор `Texture2D` с восемью аргументами. Такие конструкторы значений, как `new MaterialPropertyBlock()`, `new Gradient()` или `new Keyframe(...)`, также работают в предметах.
 
-## Проверки доступа [#access-checks]
+`AudioSource.SetSpatializerFloat` ничего не делает в контенте любого типа и возвращает `false` (см. [«Недоступный API»](not-exposed.md#in-the-module-but-not-callable)).
 
-Каждая сгенерированная функция сначала получает объекты по дескрипторам и вызывает `CheckAccess`, а затем обращается к Unity.
+## Ограничения и правила безопасности
+
+При некоторых вызовах игра проверяет значения или приводит их к допустимому диапазону. При выходе за пределы диапазона вызов выбрасывает исключение с указанным сообщением (игра записывает его в журнал как `InvalidOperationException`) либо значение ограничивается без сообщения.
+
+| Область | Правило | При нарушении |
+| --- | --- | --- |
+| Размер текстур | Ширина, высота и глубина от 1 до 16384, не более 1 ГиБ на текстуру или текстуру рендеринга с учётом всех мип-уровней | Исключение `Texture dimensions are out of range: ...`, `Texture size is too large to be constructed at runtime: ...` или для текстуры рендеринга `RenderTexture size is too large: ...` |
+| Неинициализированные текстуры | `createUninitialized: true` не допускается | Исключение `Uninitialized texture creation is not allowed ...` |
+| Глобальные свойства шейдеров | `Shader.SetGlobal*` принимает только идентификатор, полученный через `Shader.PropertyToID` для имени, начинающегося с `_CCK`, `_AudioTexture` или `_Udon`. Доступны только перегрузки с идентификатором | Исключение `Global shader properties must use an id returned by Shader.PropertyToID for a name starting with _CCK/_AudioTexture/_Udon.` |
+| Гравитация | Векторы `Physics.gravity` и `Physics2D.gravity` должны иметь конечные значения и длину не более 1000 | Исключение `Physics.gravity magnitude is capped at 1000.` или `Physics.gravity must be a finite number.` (`Physics2D.gravity magnitude is capped at 1000.` и `Physics2D.gravity must be a finite number.` для `Physics2D.gravity`) |
+| Тени | `QualitySettings.shadowDistance` ограничивается диапазоном от 0 до 10000, границы каскадов диапазоном от 0 до 1 | Значение ограничивается |
+| Слои и области | Индексы слоёв для `Physics2D.SetLayerCollisionMask` и областей для `NavMesh.SetAreaCost` от 0 до 31 | Исключение `Layer index must be 0..31.` или `Area index must be 0..31.` |
+| NavMesh | `NavMesh.avoidancePredictionTime` ограничивается диапазоном от 0 до 60. `NavMesh.RemoveSettings` удаляет только настройки агентов, созданные скриптами этого мира | Значение ограничивается либо возникает исключение `Only agent settings created by this world's scripts can be removed.` |
+| Источники света | `Light.cullingMask` исключает слои 13, 14 и 15, зарезервированные игрой | Соответствующие биты обнуляются |
+| Аудиоклипы | Для `AudioClip.Create` нужно от 1 до 8 каналов, от 1000 до 192000 Гц и не более 48 000 000 отсчётов суммарно по всем каналам | Исключение `AudioClip.Create: invalid length/channels/frequency.` или `... clip is too large to be created at runtime.` |
+
+`AudioSource.PlayClipAtPoint` воспроизводит клип с полностью пространственным звуком и громкостью, ограниченной диапазоном от 0 до 1 через выход звуковых эффектов мира. В зависимости от типа вызвавшего скрипта игра настраивает приоритет и пространственную обработку звука так же, как для обычных источников звука мира или предмета. Звук из `AudioSource`, добавленного скриптом мира через `AddComponent`, тоже направляется на выход звуковых эффектов мира.
+
+Этот скрипт мира меняет глобальное свойство шейдера, которое любой материал в мире может прочитать под именем `_CCKPulse`.
 
 ```csharp
-WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
-    CVRScriptScopeContext.Self, current.AccessManager.GetScope(selfId),
-    "Transform_set_position_1");
-val.position = position;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class GlobalPulse : WasmBehaviour
+{
+    int pulseId;
+
+    void Start()
+    {
+        // Only ids from Shader.PropertyToID for names starting with _CCK, _AudioTexture or _Udon are accepted.
+        pulseId = Shader.PropertyToID("_CCKPulse");
+    }
+
+    void Update()
+    {
+        Shader.SetGlobalFloat(pulseId, Mathf.Sin(Time.time) * 0.5f + 0.5f);
+    }
+}
 ```
 
-Тип контента больше не передаётся в проверку, поскольку набор доступных скрипту функций уже определён компоновщиком. При проверке учитываются два параметра.
+## Сброс настроек при выгрузке мира
 
-| Проверка | Значения |
-| --- | --- |
-| Область доступа каждого дескриптора, используемого при вызове | `Self` (внутри вашего контента), `ExternalContent` (всё остальное в сцене, включая объекты CVR) или `None` (ресурсы префабов, к которым доступа нет) |
-| Владелец выполняемого скрипта | `Self` или `Other` для предметов, `Any` для миров |
+Когда игрок покидает мир, игра восстанавливает общее состояние, чтобы оно не влияло на следующий мир: `Time.timeScale` возвращается к 1, гравитация к `(0, -9.81, 0)` в 3D и 2D, каждая маска столкновений слоёв 2D снова включает все слои, дальность теней возвращается к 50 с четырьмя каскадами и границами по умолчанию. Глобальные свойства шейдеров, заданные скриптами, очищаются. Неосвобождённые временные текстуры рендеринга освобождаются, а добавленные скриптами данные NavMesh, связи и настройки агентов удаляются. Настройки движения локального игрока тоже сбрасываются (см. [LocalPlayer.CharacterController](character-controller.md)). Внутри мира автоматического сброса нет, поэтому восстанавливайте настройки самостоятельно по окончании сцены, управляемой скриптом.
 
-Следующие маски показывают, какая область доступа нужна для каждого вида операций в сгенерированных привязках.
+## Ввод
 
-| Вид члена типа | Маска области доступа | Что разрешено |
-| --- | --- | --- |
-| Чтение свойств и методы только для чтения | `Self` или `ExternalContent` | Вы можете читать данные любых объектов в сцене, в том числе игроков и объектов самой игры. Ресурсы префабов исключены. |
-| Запись свойств и методы изменения | `Self` | Вы можете менять только объекты внутри своего контента. Объекты, переданные как аргументы, тоже проверяются. |
-| Статические члены | `Self` или `Self` / `ExternalContent` | Область доступа цели передаётся как `Any`, поэтому проверка области доступа всегда проходит и учитывается только владелец. |
+`UnityEngine.Input` (`GetKey`, `GetKeyDown`, `GetAxis`, `GetButton`, `GetMouseButton`, `anyKey`, `inputString` и остальные члены) работает только в скриптах миров. В текущей сборке игры эти данные не блокируются, поэтому нажатия клавиш во время работы с меню тоже поступают в скрипт. Если это мешает, игнорируйте нажатия, пока интерфейс самого скрипта не используется. `Input` не даёт полезных данных от контроллеров VR и вообще недоступен предметам и аватарам, поэтому обычно удобнее использовать [ввод CVR](cvr-input.md).
 
-Все сгенерированные классы привязок передают маску владельца `Any`, однако `CVRScriptContext` в этой сборке игры распознаёт только `CVRSpawnable` (предмет) и `CVRWorld` (мир). Корневой объект аватара поэтому получает контекст владельца `None`, с которым даже проверка по маске `Any` завершается отказом. В результате скриптам аватаров недоступны все вызовы Unity, в которых выполняется `CheckAccess`. Подробнее см. [правила доступа](../permissions.md).
+## Имена из Unity 2022
 
-Если проверка завершается отказом, в модуле WASM возникает `WasmAccessDeniedException`, например с сообщением `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Кроме того, при вызове вне главного потока любая привязка выбрасывает `InvalidOperationException`.
+Модуль WASM в CCK создан на основе Unity 2022, а игра работает на Unity 6, где некоторые члены были переименованы. В скрипте нужно использовать имена из Unity 2022, а игра перенаправляет вызовы к соответствующим членам Unity 6. Они работают в мирах и предметах по обычным правилам доступа к собственному контенту, а в аватарах выбрасывают исключение, как и любой член с проверкой доступа.
 
-### Объекты, найденные лучом и при проверке пересечений [#objects-returned-by-raycasts-and-overlaps]
-
-`Physics.Raycast`, `OverlapSphere` и другие запросы к подсистеме физики могут вернуть коллайдеры игроков, аватаров, других предметов и самой игры. Для каждого существующего объекта сцены `WasmScripting.WasmAccessManager.GetWrappedObjectScope` определяет область доступа `Self`, если объект относится к собственному контенту скрипта, или `ExternalContent` во всех остальных случаях, включая объекты с тегом `ABI_INTERNAL_OBJECT`. Поэтому в текущей сборке игры при чтении `transform`, `gameObject`, `parent` или `position` такого коллайдера проверка проходит. Значение `GameInternal` в перечислении игры есть, но ни одному объекту оно не присваивается.
-
-Исключение возникает при обращении к дескриптору с областью доступа `None` (ресурс префаба), при обращении к объекту, уничтоженному после получения дескриптора (`WasmInvalidHandleException`, устаревший дескриптор), а также при попытке изменить свойство объекта, для которого не действует область доступа `Self`. Перед обходом иерархии найденного объекта проверьте его область доступа через `WasmUtils.GetScopeContext(obj)`. Так можно избежать всех трёх ошибок без заметных затрат. См. [проверку попадания лучом из скрипта предмета](../prop-scripting.md#raycasting-from-a-prop).
-
-## Дополнительные проверки [#guards]
-
-Некоторые привязки обращаются к Unity через классы проверок. К ним относятся `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmTextureGuards` и `WasmScripting.WasmInputGate`. Копии этих классов входят в пространство имён `WasmScripting` в сборке Assembly-CSharp.dll пакета CCK.
-
-| Класс проверок | Ограничения |
-| --- | --- |
-| `WasmTextureGuards` | Конструкторы текстур и `RenderTexture.GetTemporary` отклоняют текстуры с размером любой стороны больше 16384 или объёмом больше 1 ГиБ. Создание неинициализированной текстуры (`createUninitialized: true`) вызывает исключение. Временные текстуры, которые скрипт не освободил, освобождаются при выгрузке мира. |
-| `WasmShaderGuards` | `Shader.SetGlobal*` принимает только идентификатор, полученный через `Shader.PropertyToID` для имени, начинающегося с `_CCK`, `_AudioTexture` или `_Udon`. Изменённые глобальные свойства шейдера сбрасываются при выгрузке мира. |
-| `WasmGlobalStateGuards` | Модуль вектора гравитации должен быть конечным и не превышать 1000. Дальность теней ограничивается диапазоном 0..10000, а границы каскадов диапазоном 0..1. Индексы слоёв и областей должны быть в диапазоне 0..31. Система отслеживает данные NavMesh, связи и настройки агентов, добавленные скриптами. Метод `RemoveSettings` удаляет только настройки, созданные текущим миром. |
-| `WasmEngineGuards` | При записи в `Light.cullingMask` из маски исключаются слои с 13 по 15 (маска `57344`). Для `AudioClip.Create` допустимы от 1 до 8 каналов, частота от 1000 до 192000 Гц и суммарно не больше 48 000 000 отсчётов. `AudioSource.PlayClipAtPoint` и `GameObject.AddComponent<AudioSource>` направляют звук в группу аудиомикшера мира. `Destroy` также удаляет объект из списка объектов, которые нужно очистить при выгрузке контента. |
-| `WasmInputGate` | Чтение из `Input` возвращает `0`, `false` или пустую строку, пока CVR блокирует ввод, например когда меню в фокусе. |
-
-При выгрузке мира `WasmGlobalStateGuards.RestoreAll` восстанавливает глобальное состояние. Метод устанавливает `Time.timeScale = 1`, возвращает гравитацию к `(0, -9.81, 0)`, восстанавливает все маски столкновений слоёв 2D, дальность теней и границы каскадов. При выгрузке также сбрасываются значения глобальных свойств шейдеров, освобождаются временные текстуры и выполняется описанная выше очистка NavMesh.
-
-## Импорты для совместимости [#compatibility-imports]
-
-Модуль WASM для CCK сгенерирован на основе Unity 2022, а игра работает на Unity 6, где некоторые из этих членов получили новые имена или сигнатуры. Методы `RegisterBindings.RegisterWorld` и `RegisterBindings.RegisterProp` в конце вызывают `WasmScripting.Bindings.Legacy2022.Legacy2022Links.Register` с разрешением перекрывать уже зарегистрированные определения. Так в оба компоновщика добавляются одни и те же 134 функции. Этот класс привязок есть только в игре. Его регистрируют обе сборки, public-scripting и public-nightly.
-
-Большинство этих функций обрабатывают импорты, для которых в классах привязок Unity 6 нет определений, и перенаправляют вызовы к переименованным членам.
-
-| Имя в модуле CCK | Член, к которому обращается игра |
+| Имя в скрипте | Соответствующий член в игре |
 | --- | --- |
 | `Rigidbody.velocity`, `ArticulationBody.velocity`, `Rigidbody2D.velocity` | `linearVelocity` |
-| `Rigidbody.drag`, `angularDrag` (также у `Rigidbody2D`, `AreaEffector2D`, `PointEffector2D`) | `linearDamping`, `angularDamping` |
-| `PhysicMaterial` (конструкторы и все свойства) | `PhysicsMaterial` |
+| `Rigidbody.drag`, `angularDrag` и аналогичные члены у `Rigidbody2D`, `AreaEffector2D` и `PointEffector2D` | `linearDamping`, `angularDamping` |
+| `PhysicMaterial`, его конструкторы и все свойства | `PhysicsMaterial` |
 | `Physics2D.velocityThreshold` (только чтение) | `Physics2D.bounceThreshold` |
 
-Остальные функции обращаются к одноимённым членам: `Object.GetInstanceID`, `RaycastHit.colliderInstanceID`, `ColliderHit.instanceID`, `Rigidbody.SetDensity`, `Rigidbody2D.isKinematic`, `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `Light.shape` и `cookieSize`, `ParticleSystem.SetTrails`, `Sprite.GetPhysicsShapeCount` и `GetPhysicsShapePointCount`, `Physics.BakeMesh`, методы чтения `autoSyncTransforms` у `Physics` и `Physics2D`, запросы `Physics2D` `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc` и `LinecastNonAlloc`, а также четыре перегрузки `RaycastNonAlloc` и две перегрузки `GetRayIntersectionNonAlloc`. Сюда же относятся `OffMeshLink`, `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner` и `valid`, члены `TMP_Text`, `TMP_Asset`, `TMP_FontAsset`, `TMP_SpriteAsset` и `TMP_CharacterInfo` и несколько перегрузок (`TMP_Text.SetText(string, bool)`, `TMP_Dropdown.OptionData(string, Sprite)`, конструктор `Texture2D` с восемью аргументами, `BaseMeshEffect.ModifyMesh(Mesh)`). Для `TMP_TextInfo.Clear` и `ClearLineInfo` тоже есть привязки, но игра лишь проверяет доступ и оставляет данные без изменений.
+Следующие члены тоже работают под именами из Unity 2022: `Object.GetInstanceID`, `RaycastHit.colliderInstanceID`, `ColliderHit.instanceID`, `Rigidbody.SetDensity`, `Rigidbody2D.isKinematic`, `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `Light.shape` и `cookieSize`, `ParticleSystem.SetTrails`, `Sprite.GetPhysicsShapeCount` и `GetPhysicsShapePointCount`, `Physics.BakeMesh`, чтение у `Physics` и `Physics2D` свойств `autoSyncTransforms`, проверки попадания у `Physics2D` через `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc`, `LinecastNonAlloc`, `RaycastNonAlloc` и `GetRayIntersectionNonAlloc`, `OffMeshLink`, `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner` и `valid`, `NavMeshLink.costModifier` (тип `int` в скрипте), конструктор `GlobalKeyword`, `Create`, `name` и `ToString`, а также методы работы с ключевыми словами у `CommandBuffer`, которые принимают такой объект, члены `TMP_Text`, `TMP_Asset`, `TMP_FontAsset`, `TMP_SpriteAsset` и `TMP_CharacterInfo` вроде `TMP_Text.enableWordWrapping` и `enableKerning`, а также перегрузки `TMP_Text.SetText(string, bool)`, `TMP_Dropdown.OptionData(string, Sprite)`, `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)` и `BaseMeshEffect.ModifyMesh(Mesh)`.
 
-Девять функций заменяют привязки, уже зарегистрированные сгенерированными классами, поскольку модуль использует другие сигнатуры. Это `NavMeshLink.costModifier` (целое число в модуле, число с плавающей запятой в Unity 6), перегрузки `CommandBuffer` `EnableKeyword`, `DisableKeyword` и `SetKeyword`, принимающие `GlobalKeyword`, а также конструктор `GlobalKeyword` и его члены `Create`, `name` и `ToString`. Модуль представляет `GlobalKeyword` дескриптором, и функции совместимости принимают его в этом виде.
+| Ситуация | Что происходит |
+| --- | --- |
+| В скрипте указано имя из Unity 6, например `linearVelocity`, `linearDamping`, `textWrappingMode` или `PhysicsMaterial` | Сборка завершается ошибкой, поскольку в модуле такого члена нет |
+| Вызов `Object.GetInstanceID`, чтение у `TMP_Asset` свойств `hashCode`, `instanceID` и `materialHashCode`, `TMP_FontAsset.version` или `TMP_SpriteAsset.version` для внешнего контента | Исключение, поскольку для этих операций чтения нужен собственный контент скрипта. Сравнивайте объекты через `==` или используйте `GetHashCode()` |
+| `TMP_TextInfo.Clear` или `ClearLineInfo` | Выполняются, но ничего не очищают |
 
-Во всех функциях совместимости действует маска владельца `Any` и обычные маски области доступа. Для большинства операций чтения подходят целевые объекты в областях `Self` и `ExternalContent`, а запись свойств и вызов изменяющих методов требуют `Self`. Для некоторых операций чтения тоже требуется `Self`: это `Object.GetInstanceID`, чтение `hashCode`, `instanceID` и `materialHashCode` у `TMP_Asset`, а также `TMP_FontAsset.version` и `TMP_SpriteAsset.version`. Поэтому вызов `GetInstanceID` для объекта другого игрока или другого предмета приводит к исключению. В скриптах аватаров все эти функции выбрасывают исключение, как и другие вызовы с проверкой доступа.
+## См. также
 
-## См. также [#related]
-
-В [каталоге привязок](bindings-surface.mdx) перечислены все типы с привязками и отмечены те, что доступны только в мирах. На странице [«Недоступные API»](not-exposed.md) описаны возможности, для которых привязок нет. Полные правила проверки области доступа и владельца приведены на странице [«Разрешения и контроль доступа»](../permissions.md), а модуль импорта `CVR` описан на странице [«Функции хоста CVR»](cvr-bindings.md).
+В [каталоге привязок](bindings-surface.mdx) перечислены все типы и члены с привязками, на странице [«Недоступный API»](not-exposed.md) описаны отсутствующие возможности, а в [API CVR](cvr-bindings.md) представлены типы ChilloutVR.

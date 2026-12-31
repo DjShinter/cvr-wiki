@@ -1,38 +1,40 @@
 ---
 title: "CVR Variable Buffer"
-description: "保存一个浮点值，供可交互对象、参数流和脚本读写及比较。"
+description: "保存一个浮点值，供可交互对象、参数流和脚本读取、写入及比较。"
 source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
-sourceHash: "e3a57097e014"
+sourceHash: "30b57b71430f"
 ---
 
-CVR Variable Buffer 将一个浮点值存放在世界中的游戏对象上。[CVR Interactable](cvr-interactable) 的动作和运算、[CVR Parameter Stream](cvr-parameter-stream) 的条目以及 Lua 脚本均可读写该值，引用此变量缓冲区的可交互对象则会在数值变化时收到通知。
+Variable Buffer 在世界中的一个 GameObject 上保存单个浮点值。[CVR Interactable](cvr-interactable) 的触发器和动作、[CVR Parameter Stream](cvr-parameter-stream) 中的条目、Unity 事件以及 Lua 脚本都可以读写这个值，使用该缓冲区的可交互对象也会响应数值变化。可将它用作计数器、分数、表示状态的数值，或供多个可交互对象进行比较的共享数值。
 
 <Badge text="已列入白名单（世界）" variant="success" />
+
+avatar 和道具无法使用该组件，游戏加载它们时会将该组件移除。
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `defaultValue` | `float` | `0` | 缓冲区开始运行时存入的值。 |
+|---|---|---|---|
+| `defaultValue` | `float` | `0` | 世界加载时缓冲区使用的初始值。 |
 
-CCK 只序列化 `defaultValue`，游戏端的类则另用 `value` 字段记录当前值，并在 `Start` 时将该字段初始化为 `defaultValue`。
+## 读取和写入 [#reading-and-writing-it]
 
-## 运行机制 [#behaviour]
+| 来源 | 操作方式 |
+|---|---|
+| CVR Interactable | 使用 On Variable Buffer Update 和 On Variable Buffer Comparison 触发器，以及 Variable Buffer Arithmetic、Set Animator Float By Var、Set Property By Value 等动作（参见 [CVR Interactable](cvr-interactable)）。 |
+| CVR Parameter Stream | 目标类型为 `VariableBuffer` 的条目会随参数流的低频更新写入缓冲区，约每秒两次。 |
+| Unity 事件 | `SetValue(float)`。 |
+| Lua（脚本版游戏） | 世界脚本可读取所属世界内缓冲区的 `defaultValue` 和 `value`，并调用 `SetValue`。 |
+| WASM | WASM API 没有对应此组件的类，因此无法直接访问。若要响应数值变化，可为可交互对象配置 On Variable Buffer Update 触发器，并添加 Method Call 动作以调用脚本中的方法（参见[通过 Unity 事件调用脚本](/wasm/unity-events-rewiring)）。在同一个触发器中，将 Set Animator Float By Var 动作放在 Method Call 之前，即可将数值复制到 Animator 参数，供脚本通过 `Animator.GetFloat` 读取。 |
 
-`CVRInteractable` 会向自身动作或运算中每个变量缓冲区槽位所引用的缓冲区注册（`AddInteracteable`）。缓冲区收到注册时，也会注销已不再引用它的可交互对象。
+## 数值变化时的行为 [#when-it-changes]
 
-`SetValue(float)` 保存新值后，会对每个已注册的可交互对象调用 `OnVariableBufferChange()`，但发送频率受限。发出一轮通知后，后续调用 `SetValue` 只会保存新值，直到每 0.1 秒运行一次的定时任务重置通知标志。此间发生的写入不会在重置后补发通知。若要让重置前的下一次 `SetValue` 不发出通知，可调用 `SuppressNextUpdate()` 关闭通知，直至定时任务将其重新启用。
+每次写入都会保存新值，并通知使用该缓冲区的可交互对象，从而执行它们的 On Variable Buffer Update 触发器，并让 On Variable Buffer Comparison 触发器检查比较条件。缓冲区每 0.1 秒最多报告一次变化。在此间隔内再次写入时，仍会保存数值，但不会触发任何触发器，之后也不会补发通知。因此，如果每次写入都需要触发动作，应留出足够的时间间隔。
 
-[CVR Parameter Stream](cvr-parameter-stream) 中指向缓冲区的条目会随参数流的低频更新写入数值，约每秒两次。
+## 同步 [#sync]
 
-## 脚本访问 [#scripting]
-
-世界上下文中的 Lua 客户端脚本可通过 `CVR.CCK` 访问该类，包括 `defaultValue`、`value` 和 `SetValue`。
+缓冲区本身不会同步，每个客户端都保存自己的数值，初始为 `defaultValue`。只要所有客户端执行相同的写入操作，各端数值就会保持一致。启用了网络同步的 On Variable Buffer Update 触发器会在发送触发消息时附带缓冲区的数值，其他客户端会在执行动作之前采用该值，但不会再次执行本地的触发器。后加入的玩家从 `defaultValue` 开始，哪些联网触发器会为这些玩家重新执行，参见 [CVR Interactable](cvr-interactable)。
 
 ## 相关组件 [#related]
 
-与变量缓冲区相关的组件包括 [CVR Interactable](cvr-interactable)、[CVR Parameter Stream](cvr-parameter-stream) 和 [CVR Object Sync](cvr-object-sync)。
-
-## 实现 [#source]
-
-类型为 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRVariableBuffer`。
+参见 [CVR Interactable](cvr-interactable)、[CVR Parameter Stream](cvr-parameter-stream) 和 [CVR Object Sync](cvr-object-sync)。

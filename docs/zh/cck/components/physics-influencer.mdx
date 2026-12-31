@@ -1,90 +1,85 @@
 ---
 title: "Physics Influencer"
-description: "让刚体响应 Gravity Zone 和 Fluid Volume，并可配置质心、浮力、阻力与回正方式。"
+description: "使刚体响应 Gravity Zone 和 Fluid Volume，并支持设置质心、浮力、阻力与回正方式。"
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.PhysicsInfluencer (Assembly-CSharp.dll)"
-sourceHash: "ff6ae9345260"
+sourceHash: "97df081dfb0f"
 ---
 
-世界或道具中的刚体只有在添加 Physics Influencer 后，才会受到 [Gravity Zone](gravity-zone) 的重力和 [Fluid Volume](fluid-volume) 中水体的浮力。组件也能调整质心并让物体保持直立，例如用来维持船体的稳定。
+世界或道具中的刚体需要添加 Physics Influencer，才能受到 [Gravity Zone](gravity-zone) 的重力和 [Fluid Volume](fluid-volume) 中水体的浮力。组件还能调整质心，使物体保持直立，适合用于船只等物体。
 
 <Badge text="已列入白名单（道具、世界）" variant="success" />
 
-组件依赖 `Rigidbody` 和 `Collider`，并通过 `RequireComponent` 声明此要求。对象上若没有 Rigidbody，Unity 会自动添加。Inspector 每组设置的标题旁都有复选框，用于启用或停用整组设置。
+Physics Influencer 需要与 Rigidbody 和 Collider 位于同一个游戏对象上。添加 Physics Influencer 时，Unity 会自动添加 Rigidbody。Inspector 中各组设置的标题旁均有复选框，可开启或关闭整组设置。
 
 ## 质心设置 [#change-center-of-mass]
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `changeCenterOfMass` | `bool` | 启用或停用本组设置。 |
-| `centerOfMass` | `Transform` | 指定一个子对象的 Transform。组件会在 `Start` 时把 Rigidbody 的质心移到该位置，从而改变物体的稳定性和旋转中心，并间接改变浮力作用点。 |
-| `updateContinuously` | `bool` | 每个物理步都更新质心，使其随指定的 Transform 移动。 |
+| `changeCenterOfMass` | `bool` | 本组设置的开关。 |
+| `centerOfMass` | `Transform` | 指定子对象的 Transform。对象启动时，Rigidbody 的质心会移至该位置，从而改变物体的稳定性和旋转中心，并间接影响浮力作用点。 |
+| `updateContinuously` | `bool` | 每个物理步都重新设置质心，使其跟随指定的 Transform。 |
 
-指定 `centerOfMass` 后，重力便作用在所指定的位置，而非 Rigidbody 的中心。
+设置 `centerOfMass` 后，重力的作用点会从 Rigidbody 的中心改为指定位置。
 
 ## 浮力 [#buoyancy]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `enableBuoyancy` | `bool` | `false` | 启用或停用本组设置。 |
-| `density` | `float` | | Inspector 显示的物体密度，按 `mass / 1000 / volume` 计算，单位为 kg/L，仅供参考。 |
-| `volume` | `float` | | 计算浮力所用的体积，即所有碰撞体的总体积，单位为 m³。 |
-| `airDrag` | `float` | `0` | 物体处于流体外时的线性阻力。 |
-| `airAngularDrag` | `float` | `0.05` | 物体处于流体外时的角阻力。 |
-| `fluidDrag` | `float` | `3` | 物体浸没时的线性阻力。 |
-| `fluidAngularDrag` | `float` | `1` | 物体浸没时的角阻力。 |
+| `enableBuoyancy` | `bool` | `false` | 本组设置的开关。 |
+| `density` | `float` | | Inspector 中显示的物体密度，单位为 kg/L（`mass / 1000 / volume`）。仅供参考。 |
+| `volume` | `float` | | 所有碰撞体的总体积，单位为 m³，用于计算浮力。 |
+| `airDrag` | `float` | `0` | 在流体外的线性阻力。 |
+| `airAngularDrag` | `float` | `0.05` | 在流体外的角阻力。 |
+| `fluidDrag` | `float` | `3` | 浸没在流体中时的线性阻力。 |
+| `fluidAngularDrag` | `float` | `1` | 浸没在流体中时的角阻力。 |
 
-在 Inspector 中点击 Recalculate Density and Volume 按钮，组件会暂时把 Rigidbody 的密度设为 1 来测算体积，随后恢复原有质量。执行 `Reset` 时也会进行同样的计算。每次更改碰撞体或质量后，重新计算密度和体积。Fluid Volume 的密度设为 `1` 时相当于水，密度低于 `1` 的物体会浮起来。
+点击 Inspector 中的 Recalculate Density and Volume 按钮后，组件会将 Rigidbody 的密度设为 1 来测算体积，再恢复原来的质量。添加组件时也会进行此计算。每次修改碰撞体或质量后，都应重新计算。Fluid Volume 的密度为 `1` 时相当于水，因此密度低于 `1` 的物体会浮在水中。
 
 ## 局部重力 [#local-gravity]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `enableLocalGravity` | `bool` | `false` | 开启本组设置后，Gravity Zone 的重力和 `gravityFactor` 才会生效。 |
-| `gravityFactor` | `float` | `1` | 施加到物体上的重力倍率。 |
-| `forceAlignUpright` | `bool` | `false` | 每个物理步都立即将物体转正，使物体的上方向与重力方向相反。 |
-| `gentleAlignUpright` | `bool` | `false` | 通过施加扭矩使物体逐渐回正。 |
-| `gentleAlignSpeed` | `float` | `2` | 以该速度值的平方控制回正扭矩的强度。 |
-| `gentleAlignStability` | `float` | `0.3` | 计算阻尼时，将该值除以 `gentleAlignSpeed`（分母下限为 0.01），所得结果用于预测并抵消物体当前的旋转。 |
-| `gentleAlignAxis` | `Vector3` | 零向量 | 将回正扭矩限制在指定的局部轴上，设为零向量时可绕任意轴施加扭矩。 |
+| `enableLocalGravity` | `bool` | `false` | 本组设置的开关。启用后，Gravity Zone 的重力和 `gravityFactor` 会生效。 |
+| `gravityFactor` | `float` | `1` | 物体所受重力的倍率。 |
+| `forceAlignUpright` | `bool` | `false` | 每个物理步都立即将物体转正，使其上方向与重力方向相反。 |
+| `gentleAlignUpright` | `bool` | `false` | 施加扭矩，使物体逐渐回正。 |
+| `gentleAlignSpeed` | `float` | `2` | 回正扭矩的强度，按该速度值的平方施加。 |
+| `gentleAlignStability` | `float` | `0.3` | 阻尼。将此值除以 `gentleAlignSpeed`（分母最小为 0.01），用于预测并抵消当前的旋转。 |
+| `gentleAlignAxis` | `Vector3` | 零向量 | 限制扭矩作用的局部轴。零向量表示不限制轴向。 |
 
 ## 移动平台 [#movement-parent]
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `enableMovementParent` | `bool` | 预留用于让物体表面充当 [CVR Movement Parent](cvr-movement-parent) 移动平台。 |
-| `ignoreForcesWhileParented` | `bool` | 预留用于在物体随父级移动时暂停施加本组件的力。 |
+| `enableMovementParent` | `bool` | 预留用于将物体表面作为 [CVR Movement Parent](cvr-movement-parent) 移动平台。 |
+| `ignoreForcesWhileParented` | `bool` | 预留用于物体随父级移动时暂停施加本组件的力。 |
 
 :::note
-这两个字段虽会序列化，但当前游戏版本尚未读取它们，因此都不会生效。
+这两个字段都会序列化，但当前游戏版本不会读取，因此暂时均无效果。
 :::
 
 ## 运行行为 [#behaviour]
 
-Physics Influencer 会在 `Start` 时取得现有的 [CVR Shared Physics Controller](cvr-shared-physics-controller) 或在缺少时添加一个，再将该控制器标记为受自身影响。此后，Physics Influencer 会在每个物理步自行施加重力。启用局部重力且物体位于重力区域内时，重力取 Gravity Zone 的计算结果乘以 `gravityFactor`。其余情况下，采用世界为物体设定的重力，且只在启用局部重力时乘以 `gravityFactor`。
+Physics Influencer 接管 Rigidbody 的重力，若对象上没有 [CVR Shared Physics Controller](cvr-shared-physics-controller)，还会自动添加此组件。开启 Local Gravity 时，物体按所在 [Gravity Zone](gravity-zone) 的重力乘以 Gravity Factor 下落。物体在重力区域外时，重力取世界的 Object Gravity 乘以 Gravity Factor。关闭 Local Gravity 时，物体始终按世界的 Object Gravity 下落。
 
-计算浮力前，组件按网格在碰撞体的包围盒内采样，每轴取 5 个参考点，较大的物体则采样得稍密一些，再将参考点贴到碰撞体上。只要物体与 Fluid Volume 接触，组件就会在每个物理步依次进行以下计算。
+在 Fluid Volume 内，密度低于流体的物体会上浮，密度高于流体的物体则会下沉。组件在碰撞体范围内按网格采样，每轴取 5 个点，较大的物体则取更多点，以此测算物体的浸没比例。浮力作用在已浸没的采样点的中心。只要物体有一部分浸入水中，阻力就立即增至空气阻力与流体阻力的中间值，浸没一半时达到设定的流体阻力。物体最先接触到的流体区域会以水流推动物体，浸没部分越多，推力越大。当浮力与物体重力的差值不超过重力的 2.5% 时，组件不再施加这两种力，使物体保持悬浮，避免上下浮动。物体进入流体区域时，会生成该区域的水花粒子，粒子大小随物体尺寸调整。
 
-1. 计算落在所接触流体区域内的参考点占采样点总数的比例，记为 `Depth`，并以这些区域内参考点的平均位置作为浮力作用点。
-2. 按 `volume * Depth * fluidDensity * 1000` 计算浸没部分的质量，并将第一个接触到的流体区域的水流作用力乘以浸没体积，再把所得的力施加到物体上。
-3. 以 `Depth + 0.5` 为系数在空气阻力和流体阻力之间做线性插值，因此物体浸没一半时就会受到完整的流体阻力。
-4. 比较浸没部分的质量与 Rigidbody 的质量。两者相差超过 2.5% 时，分别在质心和浮力作用点施加重力和浮力。差值在 2.5% 以内时，两种力均不施加，物体因此悬浮。
-
-物体进入流体区域时，组件会生成该区域配置的水花粒子，其大小取决于物体的包围盒。网络同步将物理模拟交由另一所有者负责期间（`applyForces` 关闭），组件暂停施力。游戏中的运行时辅助标记会显示质心、重力方向箭头、重力强度及各参考点，其中浸没的点为绿色，其余为红色。
+只有负责模拟该物体的客户端才会施加这些力。其他玩家持有物体或拥有其位置同步的所有权时，本地客户端会按照同步位置移动物体，Physics Influencer 不施力。若要观察运行效果，在游戏设置的 Experimental 选项卡中找到 Runtime Gizmos，开启 Enable Gizmos（见[测试与性能工具](/cck/testing-and-performance#runtime-gizmos)）。辅助标记会显示质心、重力方向箭头和重力强度。启用浮力时，还会显示采样点，水下的点为绿色，水上的点为红色。
 
 ## 只读属性 [#read-only-properties]
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `Depth` | `float` | 物体的浸没比例，取值为 0 到 1。 |
-| `Submerged` | `bool` | 物体与至少一个 Fluid Volume 接触时为 `true`。 |
-| `AppliedGravity` | `Vector3` | 作用于物体的当前重力。 |
-| `AppliedGravityDirection` | `Vector3` | 将 `AppliedGravity` 归一化所得的方向。 |
-| `TimeSinceEnter` | `float` | 从物体进入流体起计时，单位为秒。 |
-| `TimeSinceExit` | `float` | 从物体完全离开所有流体起计时，单位为秒。 |
+| `Depth` | `float` | 浸没比例，范围为 0 到 1。 |
+| `Submerged` | `bool` | 接触至少一个 Fluid Volume 时为 `true`。 |
+| `AppliedGravity` | `Vector3` | 当前施加的重力。 |
+| `AppliedGravityDirection` | `Vector3` | 归一化后的 `AppliedGravity`。 |
+| `TimeSinceEnter` | `float` | 从物体进入流体起经过的秒数。 |
+| `TimeSinceExit` | `float` | 从物体离开所有流体起经过的秒数。 |
 
-也可通过 `GetDepth()`、`GetSubmerged()`、`GetAppliedGravity()`、`GetAppliedGravityDirection()`、`GetTimeSinceEnter()` 和 `GetTimeSinceExit()` 读取各自对应的属性值。
+在脚本版游戏中，Lua 脚本可以读取这些属性，`GetDepth()`、`GetSubmerged()`、`GetAppliedGravity()`、`GetAppliedGravityDirection()`、`GetTimeSinceEnter()` 和 `GetTimeSinceExit()` 方法也会返回相同的值。无需编写脚本，也可以通过 [CVR Parameter Stream](cvr-parameter-stream) 将物体状态传给 Animator。
 
 ## 相关内容 [#related]
 
-如需用发动机或螺旋桨推动物体，添加 [Force Applicator](force-applicator)。Physics Influencer 的对应类型 `ABI.CCK.Components.PhysicsInfluencer` 定义在 `Assembly-CSharp.dll` 中。
+若要模拟发动机或螺旋桨推动物体的效果，可添加 [Force Applicator](force-applicator)。

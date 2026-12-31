@@ -1,46 +1,50 @@
 ---
 title: Port ng PlayerPicker
-description: Sa port ng PickingAvatarsUp ni Reimajo (VRChat Udon) sa CVR WASM, ang client ng binubuhat na manlalaro ang nagpapalapit dito sa nagbubuhat ayon sa mga mensahe sa network.
+description: Port ng PickingAvatarsUp ni Reimajo (VRChat Udon) sa CVR WASM, kung saan sumusunod ang binubuhat sa nagbubuhat sa tulong ng mga mensahe sa network sa halip na direktang igalaw nito.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
-sourceHash: "d088020e9d6e"
+sourceHash: "ab777a346efd"
 ---
 
-Para makabuhat ng ibang manlalaro, sinusukat ng orihinal na script ang layo ng kamay sa mga bone ng manlalarong iyon at tine-teleport ang origin nito sa bawat frame. Sariling lokal na manlalaro lamang ang kayang igalaw ng bawat client sa CVR WASM, kaya ang client ng binubuhat ang gumagawa ng paggalaw sa port. Nagbo-broadcast ang client ng nagbubuhat ng mensaheng nagsasaad na hawak na ang target, at ang script sa client ng target ang nagpapalapit sa lokal na manlalaro sa nagbubuhat. Mukha pa ring binubuhat ang manlalaro, at nananatili ang paggalaw sa loob ng pinapayagang saklaw ng client.
+Sa orihinal, sinusukat ang layo ng kamay mula sa mga bone ng ibang manlalaro upang buhatin ito. Pagkatapos, tine-teleport ang origin ng binubuhat sa bawat frame. Sa CVR WASM, sariling lokal na manlalaro lamang ang maaaring igalaw ng bawat client, kaya binaligtad ang paraan ng pagpapatakbo sa port. Nagbo-broadcast ang nagbubuhat ng mensaheng nagsasaad na hawak na ang target, at ang sariling script ng target sa client nito ang nagpapalapit sa binubuhat sa nagbubuhat. Nananatili ang aksiyon sa loob ng pinapayagang saklaw at mukha pa ring binubuhat ang manlalaro.
 
 ## Saklaw ng port [#what-ports-and-what-doesnt]
 
-| Feature | Status sa port |
+| Feature | Kasama sa port? |
 | --- | --- |
-| Paghahanap sa pinakamalapit na manlalaro sa loob ng radius | Kasama, gamit ang `Player.GetRemotePlayers()` at `GetViewPoint().GetPointPosition()` |
-| Paggalaw sa binubuhat na manlalaro | Kasama. Kapag natanggap ang mensahe, ginagalaw ng client ng target ang lokal na manlalaro gamit ang `LocalPlayer.CharacterController.SetPosition()`. |
-| Allowlist | Kasama bilang listahan ng mga user ID na pinaghihiwalay ng kuwit. |
-| Pagsukat sa layo ng kamay mula sa bone | Walang access sa mga bone ng remote na manlalaro, kaya viewpoint ang ginagamit sa pagtatantiya. |
-| Suporta sa lumang paraan ng paggaya sa lupa | Hindi kasama dahil hindi kailangan sa CVR. |
-| Pag-log at labis na pagpapadala ng mga event | Hindi kasama sa port. |
+| Paghahanap sa pinakamalapit na manlalaro sa loob ng radius | Oo, `Player.GetRemotePlayers()` + `GetViewPoint().GetPointPosition()` |
+| Paggalaw sa binubuhat na manlalaro | Oo, gamit ang mensahe. Ang target ang gumagalaw sa sarili gamit ang `LocalPlayer.CharacterController.SetPosition()`. |
+| Allowlist | Oo, listahan ng mga user ID na pinaghihiwalay ng kuwit |
+| Pagsukat sa layo ng kamay mula sa bone | Hindi, walang access sa mga bone ng remote na manlalaro kaya tinatantiya gamit ang viewpoint |
+| Suporta sa lumang paraan ng paggaya sa lupa | Hindi, hindi kailangan sa CVR |
+| Pag-log at labis na pagpapadala ng mga event | Hindi kasama sa port |
 
 ## Daloy ng mga mensahe [#port-strategy]
 
-Dalawang mensahe sa network ang ginagamit sa pagbuhat at pagbitiw.
+Dalawang mensahe sa network ang ginagamit sa port.
 
-| Tag | Payload | Direksiyon | Aksiyon ng tumatanggap na client |
+| Tag | Payload | Direksiyon | Epekto sa tumatanggap |
 | --- | --- | --- | --- |
-| `MSG_HOLD` | Network ID ng target | Mula sa nagbubuhat papunta sa target | Itinatakda ang `beingHeld = true` at sinisimulang igalaw ang lokal na manlalaro. |
-| `MSG_RELEASE` | Network ID ng target | Mula sa nagbubuhat papunta sa target | Itinatakda ang `beingHeld = false` at itinitigil ang paggalaw sa lokal na manlalaro. |
+| `MSG_HOLD` | Network ID ng target | Nagbubuhat → target | Itinatakda ng target ang `beingHeld = true` at sinisimulang igalaw ang sarili |
+| `MSG_RELEASE` | Network ID ng target | Nagbubuhat → target | Itinatakda ng target ang `beingHeld = false` at itinitigil ang sariling paggalaw |
 
-Sa bawat frame, ginagamit ng `LateUpdate` ang transform ng nagbubuhat bilang destinasyon ng lokal na manlalaro. Itinatakda muna sa zero ang velocity bago tawagin ang `SetPosition` at `SignalDiscontinuity`. Sa client lamang ng target ginagawa ito, kaya walang client na kailangang magkaroon ng awtoridad sa iba.
+Sa client ng target, inililipat ng `LateUpdate` ang lokal na manlalaro sa posisyon ng object na `PlayerPicker` sa bawat frame (itinatakda muna sa zero ang velocity bago gamitin ang `SetPosition` at `SignalDiscontinuity`). Sa client lamang na iyon ginagawa ang paglipat, kaya hindi kailangan ang awtoridad sa ibang client.
 
 ## Paggalaw sa client ng target [#why-the-inversion-matters]
 
-Sa orihinal, ang client ng nagbubuhat ang nagpapagalaw sa binubuhat. Dahil ang lokal na manlalaro lamang sa client na tumawag sa `LocalPlayer.CharacterController` ang magagalaw sa CVR, kailangang gamitin ang parehong daloy ng mensahe sa tuwing ang kilos ng isang manlalaro ang dapat magpagalaw sa iba. Detalyadong inilalarawan ang modelong ito sa [Networking](../../networking.md).
+Sa orihinal, mula sa client ng nagbubuhat ginagalaw ang binubuhat. Sa CVR, ang manlalaro lamang sa client na tumatawag sa `LocalPlayer.CharacterController` ang magagalaw. Kailangang baligtarin din sa ganitong paraan ang anumang mekanikang nagpapagalaw sa ibang manlalaro. Detalyadong tinatalakay sa [Networking](../../networking.md) ang modelo ng pagpapadala ng mensahe.
 
 ## Pag-set up ng scene [#wiring]
 
-1. Idagdag ang `PlayerPicker` sa trigger volume na ginagamit sa paghawak o sa root ng prop na hawak sa kamay.
-2. Ikabit ang button ng CCK (o ang trigger volume) sa `OnGrabClicked()` at `OnReleaseClicked()`.
-3. Sapat na ang kasalukuyang setup sa client ng tatanggap. Dahil tumatakbo ang world script sa bawat client, ang kopya ng `PlayerPicker` sa client ng target ang tatanggap ng mensahe at magpapagalaw sa lokal na manlalaro.
-4. Iwanang blangko ang `whitelist` upang payagan ang lahat, o ilagay ang mga user ID na pinaghihiwalay ng kuwit. Kapag ginagamit ang allowlist, tinatawag ang `GetUserId()`, na nagbabalik ng GUID na puro zero kung hindi ipinagkaloob ng user ang pahintulot na `AccessUserIdentity` sa world. Hingin ang pahintulot nang isang beses sa pagsisimula (tingnan ang [Mga Pahintulot ng World](../../world-permissions.md)) o iwanang blangko ang allowlist.
+1. Idagdag ang `PlayerPicker` sa object sa world na dadalhin ng nagbubuhat, gaya ng `CVR Pickup Object` na may `CVR Object Sync`. Sa bawat frame, inililipat ang binubuhat sa posisyon ng object na ito sa sariling client ng binubuhat, kaya kailangang gumalaw ang object sa bawat client. Ginagawa ito ng Object Sync habang hawak ng isang manlalaro ang object.
+2. Idagdag ang `CVR Interactable` sa parehong object (o gumamit ng `Button` sa UI) at i-ugnay ang Method Call ng isang action sa `PlayerPicker.OnGrabClicked` at ang sa isa pang action sa `OnReleaseClicked`, halimbawa sa mga trigger na On Pickup Use Down at On Pickup Use Up. Panatilihin ang Broadcast Type sa Local Not Networked upang sa client lamang ng nagbubuhat tumakbo ang mga ito.
+3. Wala nang karagdagang kailangang i-set up sa panig ng tatanggap. Tumatakbo ang world script sa bawat client, kaya natatanggap ng kopya ng `PlayerPicker` sa client ng target ang mensahe at ginagalaw nito ang lokal na manlalaro.
+4. Iwanang blangko ang `whitelist` upang payagan ang lahat, o punan ito ng mga user ID na pinaghihiwalay ng kuwit. Kapag ginagamit ang allowlist, tinatawag ang `GetUserId()`, na nagbabalik ng GUID na puro zero maliban kung ipinagkaloob ng user ang pahintulot na `AccessUserIdentity` sa world. Hingin ang pahintulot nang isang beses sa pagsisimula (tingnan ang [Mga pahintulot sa world](../../world-permissions.md)) o iwanang blangko ang allowlist.
+
+## Pagsubok sa script [#test-it]
+
+World script ang picker at kailangan dito ng dalawang manlalaro. I-upload ang world at pumasok dito gamit ang dalawang client. Hawakan ang object na `PlayerPicker` sa loob ng `Grab Radius` (1 m bilang default) mula sa ulo ng kabilang manlalaro at pindutin ang button para sa pagbuhat. Mula sa object sinusukat ang distansiya, hindi mula sa nagbubuhat. Sa kabilang client, inililipat ang manlalaro sa object sa bawat frame kaya sumusunod ito sa object habang dinadala. Pindutin ang button para sa pagbitiw upang tumigil ang pagsunod. Kung pinunan ang `whitelist`, tiyaking walang mabubuhat na manlalaro ang wala sa listahan.
 
 ## Pinagmulan [#source]
 
-Makikita ang buong script sa [`examples/ports/PlayerPicker/PlayerPicker.cs`](/assets/examples/ports/PlayerPicker/PlayerPicker.cs).
+Makukuha ang buong script sa [`examples/ports/PlayerPicker/PlayerPicker.cs`](/assets/examples/ports/PlayerPicker/PlayerPicker.cs).

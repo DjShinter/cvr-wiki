@@ -1,47 +1,45 @@
 ---
 title: "CVR Distance Constrain"
-description: "Restringe a posição de um objeto à faixa entre as distâncias mínima e máxima de um transform de referência."
+description: "Mantém a posição de um objeto dentro de uma faixa de distâncias mínima e máxima de um transform alvo."
 tags: [cck, components, constraints]
 source: "ABI.CCK.Components.CVRDistanceConstrain (Assembly-CSharp.dll)"
-sourceHash: "b3a8ada9efd8"
+sourceHash: "763380c2bfda"
 ---
 
-O CVR Distance Constrain mantém um GameObject entre as distâncias mínima e máxima de um transform de referência. Para deixar um dos lados da faixa sem limite, defina o valor correspondente como `0`.
+O CVR Distance Constrain limita a distância entre um GameObject e um transform alvo a um intervalo definido por valores mínimo e máximo. Atribua `0` a qualquer um dos limites para desativá-lo.
 
 <Badge text="Permitido em avatares, props e mundos" variant="success" />
 
-No menu do Inspector, o componente aparece como **ChilloutVR/CVR Distance Constraint**, enquanto o nome da classe conserva a grafia antiga, `Constrain`.
+No menu Add Component, o componente aparece como ChilloutVR/CVR Distance Constraint, mas o nome do componente conserva a grafia antiga, `Constrain`.
 
-## Campos [#fields]
+## Campos
 
 | Nome | Tipo | Padrão | Descrição |
 |---------------|-------------|---------|------------------------------------------------------------|
-| `target` | `Transform` | nenhum | Referência a partir da qual o componente mede a distância. |
-| `minDistance` | `float` | `0` | Define a menor distância permitida entre o objeto e o alvo. O valor `0` desativa o limite inferior. |
-| `maxDistance` | `float` | `0` | Define até que distância o objeto pode se afastar do alvo. O valor `0` desativa o limite superior. |
+| `target` | `Transform` | nenhum | Transform a partir do qual se mede a distância. |
+| `minDistance` | `float` | `0` | Menor distância permitida entre o objeto e o alvo. O valor `0` desativa o limite inferior. |
+| `maxDistance` | `float` | `0` | Maior distância permitida entre o objeto e o alvo. O valor `0` desativa o limite superior. |
 
-A versão do CCK também serializa o campo privado `currentDistance`. No modo de edição, o componente atualiza esse valor a cada quadro, o que permite acompanhar a distância atual no Inspector. O jogo não usa o campo.
+No editor, o Inspector também mostra Current Distance, a distância atual até o alvo. Assim, é possível encontrar valores adequados movendo o objeto pela cena.
 
-## Comportamento [#behaviour]
+## Comportamento
 
-No jogo, `OnEnable` registra no sistema de restrições a faixa de distância a manter entre o transform do objeto e `target`. `OnDisable` remove esse registro.
+No jogo, o objeto permanece dentro da faixa enquanto o componente está habilitado e volta a se mover livremente quando ele é desabilitado.
 
-A faixa de distância pode ser animada. Quando a animação altera `minDistance` ou `maxDistance`, `OnDidApplyAnimationProperties` atualiza a restrição com os novos valores. O culling de um jogador remoto também suspende o processamento da restrição no avatar que ele usa.
+É possível animar os limites da faixa. Quando uma animação altera `minDistance` ou `maxDistance`, a restrição aplica os novos valores imediatamente. No avatar de outro jogador, a restrição fica suspensa enquanto o culling estiver ocultando esse jogador (consulte [Escala e culling](/avatars/scaling-and-culling)).
 
-Como o componente cria a restrição ao ser habilitado, atribua `target` antes de ativar o objeto. Alterações em `target` feitas em tempo de execução só têm efeito após desabilitar e habilitar o componente novamente, um detalhe fácil de passar despercebido.
+O componente lê a referência ao alvo ao ser habilitado, portanto atribua `target` antes que o objeto fique ativo. Alterações em `target` em tempo de execução só têm efeito após desabilitar e habilitar novamente o componente, um detalhe que pode passar despercebido.
+
+Se `target` estiver vazio quando o componente for habilitado, a restrição não tem efeito e o jogo não registra nada no log. Se `maxDistance` for maior que `0`, porém menor que `minDistance`, o objeto permanece exatamente à distância `minDistance` do alvo.
 
 :::caution[Uso com física]
-A restrição move o transform diretamente, o que pode interferir em corpos rígidos e outros objetos controlados pela física. Use o componente em objetos movidos por animação ou que acompanham o movimento de um objeto pai.
+A restrição move o transform diretamente e pode interferir em corpos rígidos ou outros objetos controlados pela física. Use o componente em objetos movidos por animação ou que acompanham o movimento de um objeto pai.
 :::
 
-## Gizmos [#gizmos]
+## Gizmos
 
-Quando o objeto está selecionado, o componente desenha uma linha que parte do alvo na direção do objeto. A linha fica vermelha até `minDistance` e verde na faixa permitida, até `maxDistance`. Sem limite superior, a parte verde se prolonga em um raio longo. Se `maxDistance` for diferente de zero e menor que `minDistance`, o gizmo fica oculto.
+Com o objeto selecionado, o componente desenha uma linha que parte do alvo em direção ao objeto. A linha é vermelha até `minDistance` e verde na faixa permitida até `maxDistance`, ou se prolonga como um raio verde quando não há limite superior. Se `maxDistance` for diferente de zero e menor que `minDistance`, o componente não desenha nada.
 
-## Tópicos relacionados [#related]
+## Tópicos relacionados
 
 Consulte [CVR Distance LOD](cvr-distance-lod) e [CVR Movement Parent](cvr-movement-parent).
-
-## Código-fonte [#source]
-
-`ABI.CCK.Components.CVRDistanceConstrain` em `Assembly-CSharp.dll`.

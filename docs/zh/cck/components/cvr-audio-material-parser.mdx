@@ -1,44 +1,42 @@
 ---
 title: "CVR Audio Material Parser"
-description: "将 AudioSource 的频谱或输出数据写入着色器参数，让世界中的画面随声音变化。"
+description: "将 AudioSource 的频谱或输出数据复制到着色器参数，使世界中的视觉效果能够随音频变化。"
 source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "4ac45ad5f268"
+sourceHash: "a93284959650"
 ---
 
-要让世界中的视觉效果随音乐或视频播放器的声音变化，可使用 CVR Audio Material Parser。组件每帧把 AudioSource 的输出或频谱采样写入材质的浮点数组，同时为音源的音量、距离、音高、多普勒效果强度和空间混合各写入一个浮点值。
+要在世界中制作随音乐或视频播放器的声音变化的视觉效果，可使用 CVR Audio Material Parser。组件每帧将 AudioSource 的输出或频谱采样复制到材质的浮点数组中，同时将音源的音量、距离、音高、多普勒效果强度和空间混合分别写入浮点参数。
 
 <Badge text="已列入白名单（世界）" variant="success" />
 
-## 字段 [#fields]
+## 字段
 
 | 名称 | 类型 | 默认值 | 说明 |
 |------|------|---------|-------------|
-| `useSeparateAudioSources` | `bool` | `false` | 关闭时，从 `sourceAudio` 读取两个声道。启用后，左右声道分别取自 `sourceAudioL` 和 `sourceAudioR` 的第 0 声道。 |
-| `sourceAudio` | `AudioSource` | | `useSeparateAudioSources` 关闭时，左右声道共用的音源。 |
-| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | `useSeparateAudioSources` 启用时，分别提供左、右声道的音源。 |
-| `audioDataType` | `AudioDataType` | `OutputData` | 选择 `OutputData`（0）时调用 `GetOutputData`，选择 `SpectrumData`（1）时调用 `GetSpectrumData` 并使用矩形 FFT 窗。 |
-| `processingMaterial` | `Material` | | 接收采样和其他参数的材质。 |
-| `fragmentSize` | `int` | `1024` | 写入着色器的每个浮点数组所含的元素数。 |
-| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | 左声道各采样数组的参数名。 |
-| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | 右声道各采样数组的参数名。 |
+| `useSeparateAudioSources` | `bool` | `false` | 关闭时，从 `sourceAudio` 读取两个声道。启用后，分别读取 `sourceAudioL` 和 `sourceAudioR` 的第 0 声道。 |
+| `sourceAudio` | `AudioSource` | | `useSeparateAudioSources` 关闭时使用的音源。 |
+| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | `useSeparateAudioSources` 启用时使用的左右声道音源。 |
+| `audioDataType` | `AudioDataType` | `OutputData` | `OutputData`（0）使用 `GetOutputData`。`SpectrumData`（1）使用 `GetSpectrumData`，采用矩形 FFT 窗。 |
+| `processingMaterial` | `Material` | | 接收数值的材质。 |
+| `fragmentSize` | `int` | `1024` | 发送给着色器的每个浮点数组的长度。 |
+| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | 左声道数组的名称。 |
+| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | 右声道数组的名称。 |
 | `volumeParameterName` | `string` | `_volume` | 音源音量。 |
-| `distanceParameterName` | `string` | `_distance` | 从本地玩家的旋转中心量到音源的距离。 |
+| `distanceParameterName` | `string` | `_distance` | 本地玩家与音源之间的距离。 |
 | `pitchParameterName` | `string` | `_pitch` | 音源音高。 |
 | `dopplerParameterName` | `string` | `_doppler` | 音源的多普勒效果强度。 |
 | `spatialParameterName` | `string` | `_spatial` | 音源的空间混合。 |
 
-CCK 默认使用首字母小写的左声道参数名（如 `_leftSamples1`），游戏类的默认值则是 `_LeftSamples1`。实际加载时以 CCK 序列化保存的值为准，名称留空的参数会跳过。
+默认参数名以小写字母开头（`_leftSamples1`、`_rightSamples1`）。参数名留空时，会跳过对应参数。
 
-## 运行方式 [#behaviour]
+## 运行方式
 
-游戏每帧从每个声道采集 4096 个采样值，按采样顺序截取四段，每段存为一个长度为 `fragmentSize` 的浮点数组（`L1`..`L4`、`R1`..`R4`）。因此，`fragmentSize * 4` 不应超过 4096，默认值 `1024` 恰好用完整个缓冲区。
+游戏每帧对每个声道采样 4096 个值，并将其依次分为四个长度为 `fragmentSize` 的浮点数组（`L1` 至 `L4`、`R1` 至 `R4`）。将 `fragmentSize` 保持在 `1024` 或以下。超过此值会使复制操作超出 4096 个采样值的范围，导致每帧都记录异常，后续数组（包括整个右声道）无法获得数据。如果超过 4096，则所有数组均无法获得数据。设置较小的值时，每个声道仅使用前 `fragmentSize * 4` 个采样值。
 
-左右声道各用一个音源时，标量参数对两路音源取平均值，距离则按两者的中点计算。只要有一个必需的音源未指定，组件就不会更新任何参数。
+分别使用左右音源时，标量参数取两个音源的平均值，距离则计算到两个音源中点的位置。所需的任一音源未指定时，所有参数均不更新。
 
-## 相关组件 [#related]
+在着色器中，将每个数组声明为长度相符的 uniform 变量。例如，使用默认长度时可声明为 `float _leftSamples1[1024];`。各玩家的客户端根据本地音频副本计算数值。
 
-另见 [CVR Audio Driver](cvr-audio-driver)、[CVR Material Driver](cvr-material-driver) 和 [CVR Video Player](cvr-video-player)。
+## 相关组件
 
-## 源码 [#source]
-
-组件对应 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRAudioMaterialParser` 类型。
+参见 [CVR Audio Driver](cvr-audio-driver)、[CVR Material Driver](cvr-material-driver) 和 [CVR Video Player](cvr-video-player)。

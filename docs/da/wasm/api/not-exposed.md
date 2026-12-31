@@ -1,159 +1,180 @@
 ---
 title: API'er uden bindinger
-description: De API'er, som CVR's WASM-scripts ikke kan bruge med CCK 4.0.3-Preview.2-WASM, virkningen af kald til dem og de alternativer, der findes.
+description: De API'er, som WASM-scripts i ChilloutVR ikke kan bruge med CCK 4.0.3-Preview.2-WASM, hvad der sker ved forsøg på at bruge dem (en buildfejl, et kald uden virkning eller en undtagelse), og hvad du kan bruge i stedet.
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "44e37b56b9ce"
+sourceHash: "90d3c14866fb"
 ---
 
-Et WASM-script kan kun bruge Unity-typer med en bindingsklasse, værtsfunktionerne i `CVR` og nogle få WASI-stubbe. Kald til andre API'er giver enten fejl, når scriptet kompileres mod gæstens kørselsmiljø, eller ender i en tom stub, der nulstiller returværdierne. Her er de begrænsninger, der oftest gør en forskel i scripts, og de alternativer, der findes.
+Et WASM-script har kun adgang til de bundne Unity-typer, ChilloutVR's API og almindelig C#. Her gennemgås de begrænsninger, du oftest vil støde på, hvad der sker ved forsøg på at bruge et utilgængeligt API, og hvilke alternativer der findes.
 
-## Kald til API'er uden bindinger [#how-a-missing-api-behaves]
+## Kald til utilgængelige API'er [#how-a-missing-api-behaves]
 
-API-grænsefladen fungerer som en tilladelsesliste, hvor et kald kun virker, hvis linkeren for scriptets indholdstype definerer den tilhørende import. Importerne er defineret i de genererede Unity-bindingsklasser under `WasmScripting.Bindings.*` (se [bindingskataloget](bindings-surface.mdx)), i værtsfunktionerne i `CVR` (se [CVR-værtsfunktioner](cvr-bindings.md)) og i de stubbe, som `WasmStubs` indeholder for WASI og kørselsmiljøet.
+Unity kompilerer dit script mod hele Unitys API, så editoren accepterer også kode, der bruger funktioner, spillet ikke har. Hvad der derefter sker, afhænger af typen af begrænsning.
 
-Hvis linkeren mangler en import, som modulet skal bruge, indsætter spillet en tom stub med `WasmVM.FillNonLinkedWithEmptyStubs`, før det opretter modulinstansen. Stubben nulstiller returværdierne, så kaldet returnerer `0`, `false`, en nulstillet struct eller en tom streng uden at kaste en undtagelse. Ved kald med en objektreturværdi får modulet referencen `0`, som det pakker ind som et objekt. Kun `-1` er en nullreference, så en kontrol for null afslører ikke problemet. Det samme sker, når et avatar- eller propscript kalder en funktion, der er forbeholdt verdener, fordi proplinkeren ikke definerer funktionen. Se [afsnittet om de to linkere på siden om UnityEngine-grænsefladen](unity-surface.md#two-linkers).
-
-## UnityEngine.Application [#unityengineapplication]
-
-Der er ingen bindinger til medlemmer af denne type.
-
-| Medlem | Brug i stedet |
+| Begrænsning | Virkning |
 | --- | --- |
-| `Application.platform`, `version`, `productName` | Medlemmerne er utilgængelige. Brug symbolerne `CVR_SCRIPTING_CONTEXT_AVATAR`, `_PROP` og `_WORLD` til at vælge kode på kompileringstidspunktet. |
-| `Application.Quit`, `OpenURL` | Medlemmerne er utilgængelige, da CVR har kontrol over processen. |
-| `Application.persistentDataPath`, `streamingAssetsPath` | Medlemmerne er utilgængelige. Brug [fillageret](../file-storage.md). |
+| Typen eller medlemmet findes ikke i buildets API (`Application`, `StartCoroutine`, `FindObjectOfType` og de øvrige eksempler på denne side) | Buildet fejler med CS0103, CS0117, CS0246 eller CS1061, selv om Unity kompilerede scriptet |
+| Medlemmet findes, men er forbeholdt verdener, og scriptet er på en prop eller avatar | Kaldet kompileres og gør ingenting. Det returnerer 0, `false`, en nulstillet struct, `null` (også for strenge og arrays fra Unity-medlemmer) eller et objekt, der ikke svarer til et reelt objekt |
+| Medlemmet findes, men spillet understøtter det ikke | Kaldet kaster en undtagelse eller har ingen virkning på nogen indholdstype, se [Medlemmer i modulet uden fungerende kald](#in-the-module-but-not-callable) |
 
-## UnityEngine.Input (avatarer og props) [#unityengineinput-avatars-and-props]
+[API-referencen](index.md#when-a-call-does-not-work-where-you-are) forklarer de enkelte udfald og fejlmeddelelserne.
 
-`Input` er kun bundet for verdensscripts, som kan kalde `GetKey`, `GetKeyDown`, `GetAxis`, `GetButton`, `GetMouseButton`, `anyKey`, `inputString` og de øvrige medlemmer i samme gruppe. Hvis CVR blokerer input, f.eks. fordi en menu har fokus, returnerer alle disse medlemmer `0`, `false` eller en tom streng.
+## Application, Screen, PlayerPrefs og indlæsning [#application-screen-playerprefs-and-loading]
 
-Avatar- og propscripts kan bruge [CVR-input](cvr-input.md) eller interaktionskomponenter med faste hændelseslyttere på UnityEvents (se [Omlægning af Unity-hændelser](../unity-events-rewiring.md)), da de ikke har adgang til `Input`. Når et script skal aflæse knapper på VR-controllere, er CVR's input-API også det bedste valg i verdener, fordi `Input` ikke giver brugbare værdier for de knapper.
+Ingen af disse API'er har bindinger, og kode, der bruger deres navne, giver fejl under build.
 
-## UnityEngine.Screen, PlayerPrefs, Resources, AssetBundle [#unityenginescreen-playerprefs-resources-assetbundle]
-
-Alle fire typer mangler bindinger.
-
-| Type | Bemærkninger |
+| API | Brug i stedet |
 | --- | --- |
-| `Screen` | CVR ejer vinduet. |
-| `PlayerPrefs` | Verdener kan bruge [fillageret](../file-storage.md), mens avatarer og props ikke har adgang til vedvarende lagring. |
-| `Resources.Load`, `AssetBundle` | Indhold kan kun indlæse de assets, der fulgte med, da det blev uploadet. Brug serialiserede felter til at referere til dem. |
+| `Application.platform`, `version`, `productName` | Vælg kode under build med `#if CVR_SCRIPTING_CONTEXT_WORLD`, `_PROP` eller `_AVATAR`, eller kald `WasmUtils.GetObjectContext()` |
+| `Application.Quit`, `OpenURL` | Ikke muligt. Spillet har kontrol over processen |
+| `Application.persistentDataPath`, `streamingAssetsPath`, `PlayerPrefs` | [Fillager](../file-storage.md) i verdener. Props og avatarer har intet lager |
+| `Screen`, `Cursor` | Ikke tilgængelige. Vinduet tilhører spillet |
+| `Resources.Load`, `AssetBundle` | Referér til assets i scriptets felter. Indhold kan ikke indlæse assets, der ikke fulgte med ved upload |
+| `SceneManager`, `Scene` | Ikke tilgængelige. Spillet indlæser selv scenerne for verdener |
 
-## UnityEngine.SceneManagement [#unityenginescenemanagement]
+## Søgning efter objekter [#finding-objects]
 
-Navnerummet har ingen bindinger. Det gælder også structen `Scene`, som var tilgængelig i tidligere builds. CVR indlæser selv scenerne for verdener.
+`GameObject.Find(string)` virker i verdener og på props og søger blandt de aktive objekter i alle indlæste scener. Metoden kan derfor returnere objekter fra andet indhold, som scriptet kan læse, men ikke ændre. `GameObject.FindWithTag`, `FindGameObjectsWithTag`, `Object.FindObjectOfType`, `FindObjectsOfType`, `FindFirstObjectByType`, `FindObjectsByType` og `DontDestroyOnLoad` findes ikke i buildet. Referér til de objekter, scriptet skal bruge, i felter, eller søg under dit eget rodobjekt med `Transform.Find` og `GetComponentsInChildren<T>()`.
+
+## Input på props og avatarer [#input-in-props-and-avatars]
+
+`UnityEngine.Input` er forbeholdt verdener. På props og avatarer kompileres alle læsekald og returnerer `0`, `false` eller `null` for `Input.inputString`. Aflæs spillerens input med [CVR-input](cvr-input.md), som virker på alle indholdstyper, eller brug interaktionskomponenter med UnityEvents (se [Omlægning af Unity-hændelser](../unity-events-rewiring.md)).
 
 ## Lydmixere og AudioListener [#audio-mixers-and-audiolistener]
 
-Bindingerne til `AudioMixer`, `AudioMixerSnapshot` og `AudioListener` er fjernet. `AudioMixerGroup` optræder kun som værdi for `AudioSource.outputAudioMixerGroup`, og scriptet kan kun sætte værdien, hvis både lydkilden og mixergruppen hører til scriptets eget indhold. Spillet fører automatisk lyden til verdenens mixergruppe, når en `AudioSource` tilføjes under kørsel, eller når lyd afspilles via `AudioSource.PlayClipAtPoint`.
+`AudioMixer`, `AudioMixerSnapshot` og `AudioListener` har ingen bindinger. `AudioMixerGroup` optræder kun som værdien af `AudioSource.outputAudioMixerGroup`. Scriptet kan kun sætte værdien, hvis både lydkilden og mixergruppen hører til dit eget indhold. Spillet fører lyden til verdenens lydeffektudgang, når et verdensscript tilføjer en `AudioSource` under kørsel, og når en lydkilde bruges af `AudioSource.PlayClipAtPoint`.
 
-## Korutiner og yield-instruktioner [#coroutines-and-yield-instructions]
+## Korutiner og Invoke [#coroutines-and-invoke]
 
-Der er ingen bindingsklasser til `Coroutine`, `MonoBehaviour.StartCoroutine` eller `WaitFor*`-typerne. Hvis en handling skal udføres efter en bestemt tid, kan scriptet styre forløbet med sine egne timere i `Update` eller med en lille tilstandsmaskine, som scriptet selv opdaterer.
+`StartCoroutine`, `Invoke`, `InvokeRepeating`, `Coroutine` og `WaitFor*`-typerne findes ikke i buildet. Styr tidsbestemte handlinger fra `Update` med en timer, eller opdatér en lille tilstandsmaskine dér.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class Blinker : WasmBehaviour
+{
+    public GameObject lamp;
+    public float interval = 0.5f;
+    float next;
+
+    void Update()
+    {
+        if (Time.time < next) return;   // a timer in Update instead of a coroutine or Invoke
+        next = Time.time + interval;
+        lamp.SetActive(!lamp.activeSelf);
+    }
+}
+```
 
 ## Begrænsninger i UnityEngine.Rendering [#most-of-unityenginerendering]
 
-De eneste ni renderingstyper med bindinger er `CommandBuffer`, `RenderTargetIdentifier`, `RenderTargetBinding`, `ShaderTagId`, `GlobalKeyword`, `LocalKeyword`, `LocalKeywordSpace`, `SortingGroup` og `SphericalHarmonicsL2`. Bindinger, der fandtes i tidligere builds, er fjernet for bl.a. `AsyncGPUReadbackRequest`, `GraphicsFence`, `RendererList`, `ScriptableCullingParameters` og raytracing-typerne i `UnityEngine.Experimental.Rendering`. Kun verdensscripts kan knytte en kommandobuffer til et kamera.
+Ni typer i `UnityEngine.Rendering` har bindinger, nemlig `CommandBuffer`, `RenderTargetIdentifier`, `RenderTargetBinding`, `ShaderTagId`, `GlobalKeyword`, `LocalKeyword`, `LocalKeywordSpace`, `SortingGroup` og `SphericalHarmonicsL2`. `AsyncGPUReadbackRequest`, `GraphicsFence`, `RendererList`, `ScriptableCullingParameters` og raytracing-typerne har ingen bindinger. Kun verdensscripts kan knytte en kommandobuffer til et kamera.
 
 ## API'er forbeholdt verdener [#world-only-apis]
 
-Disse API'er findes kun i verdenslinkeren, så kald fra avatar- og propscripts ender i tomme stubbe.
+Disse API'er findes, men de virker kun i verdensscripts. På avatarer og props kompileres kaldene uden at have nogen virkning.
 
 | Gruppe | API'er |
 | --- | --- |
-| Oprettelse af objekter | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, konstruktører til renderteksturer og alle teksturkonstruktører bortset fra `Texture2D`-konstruktøren med otte argumenter, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
-| Ændring af global tilstand | `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, skyggeindstillinger i `QualitySettings`, NavMesh-data og -forbindelser |
-| GPU og direkte rendering | `Graphics.Blit` og alle overbelastninger af `Graphics.DrawMeshInstanced` bortset fra den med tolv argumenter, der ender med `LightProbeProxyVolume`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, konstruktørerne for `RenderParams`, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
+| Oprettelse af objekter | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, konstruktører til renderteksturer, alle teksturkonstruktører bortset fra `Texture2D`-konstruktøren med otte argumenter, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
+| Fælles tilstand | Skrivemetoderne i `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, skrivemetoderne til skyggeindstillinger i `QualitySettings`, NavMesh-data og -forbindelser |
+| GPU og direkte rendering | `Graphics` (bortset fra én overbelastning af `DrawMeshInstanced`), `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, konstruktørerne til `RenderParams`, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
+| Indstillinger for lydkilder | Skrivemetoderne til `AudioSource.priority` og `AudioSource.spatialize` (læsning virker på props) |
 | Input og avatarer | `Input`, `AvatarBuilder` |
-| CVR-API'er til verdener | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
+| ChilloutVR | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
 
-Siden om UnityEngine-grænsefladen har den fulde liste over [medlemmer forbeholdt verdener](unity-surface.md#world-only-members).
+Se den fulde liste over [medlemmer forbeholdt verdener](unity-surface.md#world-only-members).
 
-## Modulmedlemmer uden fungerende kald [#in-the-module-but-not-callable]
+## Medlemmer i modulet uden fungerende kald [#in-the-module-but-not-callable]
 
-For nogle få API'er stemmer CCK's WASM-modul og klientbuildets bindinger ikke overens. Kald til dem virker derfor ikke på nogen indholdstype.
+Disse navne findes kun ét af de to steder, hvor scriptet kompileres, eller findes begge steder uden at virke i spillet.
 
 | API | Virkning i det aktuelle klientbuild |
 | --- | --- |
-| `CVR.CVRClone` (`Create`, `GetCloneRoot`, `SetPosition` og de øvrige medlemmer) | Modulet deklarerer typen, men ingen af de to linkere definerer importer på formen `CVRClone_*`, så alle kald ender i stubbe i verdener, på props og på avatarer. `Create` returnerer et klonobjekt med referencen `0` uden at klone noget. |
-| `UnityEngine.PhysicsMaterial` | Spillet binder typen under navnet `PhysicsMaterial` fra Unity 6, men modulet kender den kun som `PhysicMaterial` fra Unity 2022, så kode med `PhysicsMaterial` kan ikke kompileres. Brug `PhysicMaterial`. Spillets kompatibilitetsimporter videresender kaldene til `PhysicsMaterial`, så scripts i verdener og på props kan bruge `new PhysicMaterial()`, ændre materialets friktion og elasticitet og tildele det til en collider i scriptets eget indhold (se [Navne fra Unity 2022](#unity-2022-names)). |
-| `Player.SetOriginPosition`, `Player.SetOriginRotation` | Begge metoder er bundet, men kaster altid `NotImplementedException`. Brug `LocalPlayer.CharacterController.SetPosition` og `SetRotation` i stedet. |
-| `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | Medlemmerne er bundet for verdensscripts, men kaster altid `NotImplementedException`. Kald fra props og avatarer ender i stubbe. |
+| `CVR.CVRClone` (`Create`, `GetCloneRoot`, `SetPosition` og de øvrige medlemmer) | Findes i buildet, men ikke i Unity, så Unity kan ikke kompilere et script, der bruger typen. Heller ikke i buildet har typen nogen funktion. Alle kald gør ingenting, og `Create` returnerer et klonobjekt, der ikke svarer til en reel klon |
+| `CVR.CVRCamera`, `CVRPlayerCamera`, `CVRPortableCamera` | Findes i Unity, men ikke i buildet, så buildet fejler. Se [CVR-kameraer](cvr-camera.md) |
+| `CVR.WasmVM` (`GetThisVM`, `SendMessage`, `SubscribeToMessage` og de øvrige medlemmer) | Findes i buildet, men ikke i Unity. Alle medlemmer er uden virkning og returnerer `null` eller `0` |
+| `CVR.CVRUtils.CrashVM()` | Findes i buildet, men ikke i Unity, så placér kaldet inden for `#if CVR_SCRIPTING_ENVIRONMENT`. I spillet virker kaldet og stopper alle scripts i din verden eller i den pågældende kopi af din prop eller avatar på den lokale klient, indtil indholdet indlæses igen (se [Grænser](../limits.md#what-a-call-that-runs-over-does)) |
+| `catch (WasmAccessDeniedException)` | Klassen findes i Unity, men ikke under det navn i buildet, så buildet fejler. Fang `Exception` |
+| `UnityEngine.PhysicsMaterial` | Buildet fejler. Skriv navnet fra Unity 2022, `PhysicMaterial`, som virker i verdener og på props (se [Navne fra Unity 2022](#unity-2022-names)) |
+| `Player.SetOriginPosition`, `Player.SetOriginRotation` | Kaster altid en undtagelse. Spillet skriver `NotImplementedException` til loggen, men scriptet modtager en undtagelse med meddelelsen `The method or operation is not implemented.` (en adgangsfejl på en avatar), så fang `Exception`. Brug `LocalPlayer.CharacterController.SetPosition` og `SetRotation` |
+| `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | Forbeholdt verdensscripts, hvor de altid kaster den samme undtagelse om manglende implementering, så fang `Exception`. På en prop eller avatar returnerer `GetCurrentWorld` et objekt, der ikke svarer til et reelt objekt, og `Name` og `ContentId` kaster `ArgumentNullException` |
+| `Networking.GetInstanceOwner()` | Returnerer et spillerobjekt, der ikke svarer til en reel spiller, se [Netværk](../networking.md) |
+| `AudioSource.SetSpatializerFloat` | Har ingen virkning på nogen indholdstype og returnerer `false`. `GetSpatializerFloat` kan stadig læse værdierne. Tilpas 3D-lyden med `spatialBlend`, `spread`, `minDistance` og `maxDistance` |
+| `GameObject.AddComponent<T>()` med en af dine egne `WasmBehaviour`-klasser | Kaster en undtagelse i verdener og på props. Kaldet virker i Unitys Play Mode, så fejlen viser sig først ved en test i spillet. Placér scriptkomponenten på objektet i Unity, og aktivér den med `enabled`, når den skal bruges |
+| `[DefaultExecutionOrder]`, `[WasmRuntimeInitializeOnLoadMethod]` | Se [Tilgængelige attributter](available-attributes.md) |
 
 ## Navne fra Unity 2022 [#unity-2022-names]
 
-CCK's WASM-modul er genereret ud fra Unity 2022 og bruger derfor de ældre navne (`Rigidbody.velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial`, `OffMeshLink` og andre), mens spillet kører på Unity 6. Spillet registrerer kompatibilitetsimporterne fra `WasmScripting.Bindings.Legacy2022.Legacy2022Links` i `Assembly-CSharp.dll` i både verdenslinkeren og proplinkeren. Navnene virker derfor i verdener og på props med den sædvanlige adgangskontrol, og `velocity`, `drag` og `angularDrag` bruger henholdsvis `linearVelocity`, `linearDamping` og `angularDamping` fra Unity 6. Se [Kompatibilitetsimporter](unity-surface.md#compatibility-imports) på siden om UnityEngine-grænsefladen for den fulde liste og sammenhængen mellem navnene.
-
-Nogle kald har særlige begrænsninger.
+CCK's WASM-modul er lavet ud fra Unity 2022 og bruger derfor de ældre navne (`Rigidbody.velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial`, `OffMeshLink` og andre), mens spillet kører på Unity 6. Spillet videresender kald med disse navne til medlemmerne i Unity 6, så `velocity`, `drag` og `angularDrag` styrer henholdsvis `linearVelocity`, `linearDamping` og `angularDamping`. De virker i verdener og på props med de sædvanlige regler for eget indhold. Den fulde liste findes under [Navne fra Unity 2022](unity-surface.md#unity-2022-names) på siden om UnityEngine-grænsefladen.
 
 | Situation | Virkning |
 | --- | --- |
-| Scriptet bruger et navn fra Unity 6, f.eks. `Rigidbody.linearVelocity`, `Rigidbody.linearDamping`, `Rigidbody.angularDamping`, `TMP_Text.textWrappingMode` eller `PhysicsMaterial` | Kompileringen fejler, fordi modulet mangler medlemmet. Brug navnet fra Unity 2022. |
-| `TMP_TextInfo.Clear` eller `ClearLineInfo` | Spillet har bindinger til metoderne, men udfører kun adgangskontrollen. Metoderne rydder ingen data. |
-| `Object.GetInstanceID` på et objekt fra andet indhold | Kaldet kaster `WasmAccessDeniedException`, fordi det kræver adgangsområdet `Self`. Sammenlign objekterne direkte, eller brug `GetHashCode()` på objekter fra andet indhold. |
-| Et af navnene i et avatarscript | Kaldet kaster en undtagelse ligesom alle andre kald med adgangskontrol (se [Tilladelser](../permissions.md)). |
-| Medlemmer af `Rigidbody2D`, `ArticulationBody`, `AreaEffector2D` eller `PointEffector2D` på en prop | Spillet binder kaldene, men beholder kun komponenterne i verdener, så et propscript har ingen af disse komponenter at kalde medlemmerne på. |
+| Scriptet bruger et navn fra Unity 6 som `Rigidbody.linearVelocity`, `linearDamping`, `angularDamping`, `TMP_Text.textWrappingMode` eller `PhysicsMaterial` | Buildet fejler. Brug navnet fra Unity 2022 |
+| `TMP_TextInfo.Clear` eller `ClearLineInfo` | Kaldet udføres, men rydder ingen data |
+| `Object.GetInstanceID` på et objekt fra andet indhold | Kaster en undtagelse, fordi metoden kræver eget indhold. Sammenlign objekterne med `==`, eller brug `GetHashCode()` |
+| Et af disse navne i et avatarscript | Kaster en undtagelse ligesom alle medlemmer med adgangskontrol |
+| `Rigidbody2D`, `ArticulationBody`, `AreaEffector2D` eller `PointEffector2D` på en prop | Medlemmerne findes, men spillet beholder kun disse komponenter i verdener, så en prop har ingen af dem at foretage kaldene på |
 
-## Bindinger med begrænset adgang [#things-that-exist-but-are-restricted]
+## Bindinger med begrænset adgang [#bound-but-restricted]
 
-Bindingerne findes, men målobjektets adgangsområde afgør, hvilke kald der er tilladt.
+Disse API'er virker med visse begrænsninger. `Object.Destroy` og `DestroyImmediate` kræver, at objektet hører til dit eget indhold. Kald på objekter fra andet indhold kan kun læse deres værdier. Alle kald på et prefabasset, der ikke befinder sig i en scene, bliver afvist, også læsekald og `Instantiate`. Hvis du vil spawne kopier i en verden, skal du beholde et deaktiveret skabelonobjekt i verdenens scene og instansiere det.
 
-`GameObject.Find` er bundet for alle indholdstyper og kan også finde objekter uden for scriptets eget indhold. De fundne objekter fra andet indhold får adgangsområdet `ExternalContent`, så scriptet kan læse deres værdier, men ikke ændre dem. `Object.Destroy` og `DestroyImmediate` kræver, at målobjektet hører til scriptets eget indhold.
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-Prefab-assets har adgangsområdet `None`, så adgangskontrollen afviser alle kald på en reference til et prefab-asset, også læsekald. Prefabben kan kun bruges via `Instantiate`, som er forbeholdt verdener.
+public partial class Spawner : WasmBehaviour
+{
+    public GameObject template;   // a disabled object in this world's scene, not a prefab asset
 
-## ScriptableObject [#scriptableobject]
+    [ExternallyVisible]
+    public void SpawnOne()
+    {
+        GameObject copy = Instantiate(template, transform.position, transform.rotation);
+        copy.SetActive(true);
+    }
+}
+```
 
-Modulet understøtter ikke typen `ScriptableObject`, som kun nævnes som basistype og ikke har en bindingsklasse. Felter, der indeholder et `ScriptableObject`, overføres derfor ikke til modulet. Læg fælles data i `[WasmSerialized]`-klasser på en `WasmBehaviour` eller i almindelige felter på en scriptkomponent til konfiguration. Se [Serialisering](../serialization.md).
+## ScriptableObject og Gizmos [#scriptableobject-and-gizmos]
 
-## System.IO [#systemio]
+`ScriptableObject` kan bruges i kode, der kompileres, men typen har ingen bundne medlemmer, så scriptet kan ikke læse data i et ScriptableObject-asset. Opbevar i stedet fælles indstillinger i `[Serializable]` `partial`-klasser eller på en scriptkomponent til konfiguration (se [Serialisering](../serialization.md#your-own-classes-and-structs)). `Gizmos` findes, så kode med `OnDrawGizmos` kan kompileres, men alle `Gizmos`-kald er uden virkning i spillet.
 
-Kørselsmiljøet har intet filsystem, og WASI-importerne håndteres af stubbe i `WasmStubs`.
+## Fil-, netværks- og systemadgang [#files-network-and-system-access]
 
-| Import | Resultat |
-| --- | --- |
-| `fd_read`, `fd_write`, `fd_seek`, `fd_close`, `fd_filestat_get`, `fd_fdstat_get`, `fd_prestat_get`, ... | Returnerer `8` (`EBADF`) |
-| `path_open`, `path_filestat_get`, `path_readlink`, `path_unlink_file` | Returnerer `0`, men leverer ingen data |
-| `environ_get`, `environ_sizes_get` | Returnerer `0` og efterlader outputtet tomt |
-| `clock_time_get` | Aflæser de faktiske ure |
-| `random_get`, `mono_wasm_browser_entropy` | Fylder bufferen med tal fra `System.Random` |
-| `sched_yield`, `poll_oneoff` | Returnerer `0` |
+Der er intet filsystem. `System.IO` kan kompileres, men ingen data når frem til disken. Gem data med [fillageret](../file-storage.md) i verdener. Der er heller ingen netværksadgang ud over [netværks-API'et](../networking.md), som kopier af dit script kan bruge til at kommunikere. Der er hverken sockets eller HTTP. Verdenstilladelserne `HttpApiAllowed` og `HttpAllowedDomains` findes, men det aktuelle klientbuild har intet tilhørende HTTP-API.
 
-Verdensscripts kan bruge [fillageret](../file-storage.md) til vedvarende lagring. De tilfældige værdier fra `random_get` er ikke kryptografisk sikre, da de kommer fra `System.Random`.
-
-## System.Net og sockets [#systemnet-and-sockets]
-
-Scripts har ingen direkte adgang til TCP, UDP eller HTTP og kan i stedet bruge [netværks-API'et](../networking.md) til at kommunikere med andre spillere i instansen. Verdenstilladelserne `HttpApiAllowed` og `HttpAllowedDomains` findes, men i dette build mangler den HTTP-værtsfunktion, som skulle bruge dem. Se [Verdenstilladelser](../world-permissions.md).
-
-## Processer, P/Invoke og Reflection.Emit [#processes-pinvoke-and-reflectionemit]
+`DateTime.UtcNow` og `Stopwatch` aflæser reelle ure. Når kørselsmiljøet beder systemet om tilfældige værdier, f.eks. til `Guid.NewGuid()`, `RandomNumberGenerator` og standardseedværdier, kommer de fra en generator, der ikke er kryptografisk sikker. Brug dem derfor ikke til hemmelige oplysninger. Skriv output med `Debug.Log`, som skriver til spillets log.
 
 | API | Status |
 | --- | --- |
-| `System.Diagnostics.Process` | Scripts kan ikke starte underprocesser. |
-| `[DllImport]` | Modulet kan kun bruge funktioner, som CVR-linkeren definerer, for alle andre importer ender i tomme stubbe. |
-| `System.Reflection.Emit` | API'et er inkompatibelt med NativeAOT-værktøjskæden. Det genererede projekt sætter desuden `IlcDisableReflection`, medmindre du aktiverer refleksion på `CCKWasmProjectDescriptor`. Hvis du aktiverer refleksion, bliver modulet betydeligt større. |
+| `System.Diagnostics.Process` | Scripts kan ikke starte processer |
+| `[DllImport]` | Kompileres, men kald af metoden kaster `PlatformNotSupportedException` (`Lazy PInvoke resolution is not supported when targeting WebAssembly.`). Der er ingen maskinkode at kalde |
+| `System.Reflection.Emit` | Understøttes ikke af CCK's kompilator. Almindelig refleksion er slået fra, medmindre du slår den til i `CCKWasmProjectDescriptor`, hvilket gør modulet betydeligt større |
+| `System.Threading.Thread`, `Task`, `async` | Kompileres, men scriptet har kun én tråd, så intet kører parallelt. Alle Unity- og CVR-kald skal komme fra hovedtråden |
 
-## Tråde og asynkron kode [#threads-and-async]
+## Hændelser, spillet aldrig udløser [#events-that-never-run]
 
-Wasmtime er konfigureret uden WASM-tråde, så `System.Threading.Thread` ikke kan starte en egentlig tråd. Kode med `Task` og `async` kan godt kompileres, men den kører på VM'ens eneste tråd under det hændelseskald, der satte den i gang. Hvis et kald til en Unity- eller CVR-binding kommer fra en anden tråd end hovedtråden, kaster bindingen `InvalidOperationException`.
-
-## Udeladte hændelser [#disallowed-events]
-
-Værten udløser aldrig `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized` eller `OnConnectedToServer`. Se [Hændelser](../events.md).
+Spillet kalder aldrig `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized` eller `OnConnectedToServer` på en `WasmBehaviour`. Se [Hændelser](../events.md) for de metoder, spillet kalder.
 
 ## Oversigt [#summary]
 
-| Opgave | API eller fremgangsmåde |
+| Opgave | Fremgangsmåde |
 | --- | --- |
-| Læsning eller skrivning af en fil | [Fillager](../file-storage.md) i verdener med den nødvendige tilladelse |
-| Overførsel af data til andre spillere | [Netværk](../networking.md) |
-| Input fra tastatur eller mus | `Input` i verdener og [CVR-input](cvr-input.md) på alle indholdstyper |
-| Oprettelse af objekter under kørsel | `Instantiate` i verdener. Avatar- og propscripts kan ikke spawne objekter |
-| Aflæsning af brugerens identitet | `Player.GetUserId()` med verdenstilladelsen `AccessUserIdentity` |
-| Indlæsning af et asset under kørsel | Referér til assetet under build |
-| Kørsel af kode på en anden tråd | Understøttes ikke |
+| Læse eller skrive en fil | [Fillager](../file-storage.md) i verdener (kræver spillerens tilladelse) |
+| Sende data til andre spillere | [Netværk](../networking.md) |
+| Aflæse input fra tastatur, mus eller controllere | [CVR-input](cvr-input.md) på alle indholdstyper, `Input` i verdener |
+| Spawne objekter under kørsel | `Instantiate` af et skabelonobjekt i scenen i verdener. Props og avatarer kan ikke spawne objekter |
+| Vente, før scriptet udfører en handling | En timer i `Update` |
+| Aflæse spillerens identitet | `Player.GetUserId()` med verdenstilladelsen `AccessUserIdentity` |
+| Indlæse et asset under kørsel | Referér til assetet i et felt før build |
+| Køre kode på en anden tråd | Ikke muligt |
 
 ## Relaterede sider [#related]
 
-[Bindingskataloget](bindings-surface.mdx) viser alle bindinger, og [UnityEngine-grænsefladen](unity-surface.md) gennemgår de medlemmer, der er forbeholdt verdener, samt de ekstra kontroller. Siden om [tilladelser](../permissions.md) forklarer, hvorfor et kald stadig kan kaste en undtagelse, selv om der findes en binding.
+[Bindingskataloget](bindings-surface.mdx) viser alle bindinger. [UnityEngine-grænsefladen](unity-surface.md) gennemgår medlemmer forbeholdt verdener og grænserne, og [Tilladelser](../permissions.md) forklarer, hvorfor et bundet kald stadig kan kaste en undtagelse.

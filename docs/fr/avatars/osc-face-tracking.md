@@ -1,64 +1,43 @@
 ---
 title: "Suivi du visage par OSC"
-description: "Transmission des valeurs OSC à l’Animator et au tampon de suivi du visage, avec la liste complète des paramètres Unified Expressions reconnus par les modules OSC de ChilloutVR pour les yeux, les sourcils, la bouche, la mâchoire et la langue."
+description: "Transmission du suivi du visage à l’avatar par OSC : les flottants sur /avatar/parameters alimentent l’Animator et le suivi du visage, noms reconnus pour les yeux et les Unified Expressions, préfixe v2/, délai de validité, OSCQuery et ordre des octets du bloc de données."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "171e8157dead"
+sourceHash: "035d3e909d4f"
 ---
 
-Toute valeur flottante envoyée par OSC à `/avatar/parameters/<Name>` entre dans deux files d’attente, l’une pour les paramètres de l’Animator de l’avatar et l’autre pour le suivi du visage. Lorsque le suivi des yeux ou de la bouche est assuré par le module OSC correspondant, les valeurs reçues sous les noms indiqués ici pilotent le suivi du visage, que l’Animator déclare ou non ces paramètres. Les valeurs OSC de type `int` et `bool` alimentent uniquement l’Animator. Les modules OSC de suivi oculaire et de suivi de la bouche cessent de signaler des données s’ils ne reçoivent aucun paramètre reconnu pendant 5 s.
+Les applications de suivi du visage sur le PC peuvent animer le visage de l’avatar par OSC de deux façons, soit en envoyant des flottants individuels à l’adresse `/avatar/parameters/<Name>`, soit en envoyant un seul bloc de données de 102 octets à l’adresse `/tracking/face/v1`. Le jeu accepte les deux formats lorsque OSC est sélectionné comme module de suivi du visage, et l’avatar restitue les expressions grâce à ses composants [CVR Face Tracking](/cck/components/cvr-face-tracking). Cette page recense les noms et l’ordre des octets. Les ports et les autres adresses sont décrits dans la page [OSC](/avatars/osc/).
 
-## Écriture dans l’Animator et le suivi du visage [#how-the-dual-write-works]
+## Activation [#turning-it-on]
 
-`OSCAvatarModule.HandleIncoming` examine l’adresse et le type de la valeur reçue.
+Sélectionnez OSC dans Settings > Implementation > Face tracking > Eye Tracking Module et Mouth Tracking Module. Les deux modules peuvent être choisis indépendamment. OSC doit également être activé (voir [OSC](/avatars/osc/)). Un module OSC fournit des données uniquement lorsque le serveur OSC fonctionne et cesse d’en fournir 5 s après la dernière valeur reconnue, jusqu’à la réception de nouvelles données. Les types de [flux de paramètres](/avatars/parameter-streams/) Local Player Eye Tracking et Local Player Mouth Tracking lisent le même état.
 
-```csharp
-if (address.StartsWith("/avatar/parameters/"))
-{
-    string name = address.Substring("/avatar/parameters/".Length);
+## Transmission des flottants à l’Animator et au suivi du visage [#floats-feed-the-animator-and-face-tracking]
 
-    if (arg is int   i) _avatarIntParamQueue.Enqueue(...);
-    if (arg is float f)
-    {
-        _avatarFloatParamQueue.Enqueue(...);
-        _faceTrackingParamQueue.Enqueue(new FaceTrackingParameterPayload(name, f));
-    }
-    if (arg is bool  b) _avatarBoolParamQueue.Enqueue(...);
-    // a message with no argument goes to _avatarNullParamQueue and is applied as 1.0
-}
-```
+Chaque flottant envoyé à `/avatar/parameters/<Name>` a deux effets. Il est écrit dans le paramètre de l’Animator qui porte exactement ce nom, si l’avatar le déclare, comme pour toute écriture OSC. Il est également transmis aux modules OSC de suivi du visage actifs, qui reconnaissent la partie du nom située après le dernier `/`. Les adresses `/avatar/parameters/EyeLidRight` et `/avatar/parameters/v2/EyeLidRight` pilotent donc toutes deux la valeur de suivi du visage correspondant à `EyeLidRight`, que l’Animator déclare ou non ces paramètres.
 
-Pour le bloc de données du suivi du visage, le jeu calcule l’empreinte à partir de la partie du chemin qui suit le dernier `/`.
-
-```csharp
-ParameterHash = Animator.StringToHash(
-    name.LastIndexOf('/') == -1 ? name : name.Substring(name.LastIndexOf('/') + 1));
-```
-
-Les adresses `/avatar/parameters/EyeLidRight` et `/avatar/parameters/v2/EyeLidRight` produisent ainsi la même empreinte pour le suivi du visage. La file d’attente de l’Animator conserve comme nom de paramètre tout ce qui suit le préfixe de l’adresse (`v2/EyeLidRight` dans le second exemple). Un nom préfixé de type VRC ne peut donc atteindre qu’un paramètre déclaré sous le nom préfixé exact, par exemple `v2/Foo`.
-
-L’Animator reçoit toujours ces écritures par `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)`, dont le rôle est décrit dans [Écriture des paramètres](/avatars/parameter-setters/).
+Dans l’Animator, c’est le nom complet qui compte. `v2/EyeLidRight` écrit uniquement dans un paramètre nommé exactement `v2/EyeLidRight`. Les noms préfixés ne risquent donc jamais d’entrer en conflit avec les paramètres sans préfixe de l’avatar. Les entiers, les booléens et les messages sans argument agissent uniquement sur le paramètre de l’Animator. Le suivi du visage accepte exclusivement les flottants.
 
 ## Paramètres des yeux et des sourcils [#eye-and-brow-parameters]
 
-Le tableau recense les noms reconnus par le module OSC de suivi oculaire (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`).
+Le module OSC de suivi oculaire reconnaît les noms suivants.
 
 | Paramètre | Effet |
 | --- | --- |
-| `EyeLeftX`, `EyeLeftY`, `EyeRightX`, `EyeRightY` | Direction du regard de chaque œil, de `-1` à `1`. Le module combine les valeurs pour obtenir le point visé et les répartit aussi selon leur signe entre les expressions de regard à gauche, à droite, en haut et en bas. |
-| `EyeLidRight`, `EyeLidLeft` | Le clignement vaut `InverseLerp(0.75, 0, value)` avec l’œil complètement fermé à `0`. L’ouverture supplémentaire vaut `InverseLerp(0.75, 1, value)`. |
+| `EyeLeftX`, `EyeLeftY`, `EyeRightX`, `EyeRightY` | Direction du regard de chaque œil, de `-1` à `1`. Les valeurs sont combinées pour déterminer le point visé et réparties selon leur signe entre les expressions de regard à gauche, à droite, en haut et en bas. |
+| `EyeLidRight`, `EyeLidLeft` | À `0`, l’œil est fermé, à `0.75`, il est ouvert et détendu et à `1`, il est grand ouvert. La fermeture va de `0.75` à `0` et l’ouverture supplémentaire de `0.75` à `1`. |
 | `EyeSquintRight`, `EyeSquintLeft` | Plissement de l’œil. La valeur est écrite telle quelle. |
-| `PupilDiameterRight`, `PupilDiameterLeft` | Diamètre de la pupille de chaque œil. Le module retient la plus petite et la plus grande valeur reçues. Les valeurs au-dessus du milieu de cette plage dilatent la pupille, celles en dessous la contractent. |
+| `PupilDiameterRight`, `PupilDiameterLeft` | Diamètre de la pupille de chaque œil. Le module retient la plus petite et la plus grande valeur reçues. Les valeurs supérieures au milieu de cette plage commandent la dilatation de la pupille et les valeurs inférieures sa contraction. |
 | `BrowPinchRight`, `BrowPinchLeft` | Rapprochement des sourcils. |
 | `BrowLowererRight`, `BrowLowererLeft` | Abaissement du sourcil. |
 | `BrowInnerUpRight`, `BrowInnerUpLeft` | Haussement de l’extrémité intérieure du sourcil. |
 | `BrowOuterUpRight`, `BrowOuterUpLeft` | Haussement de l’extrémité extérieure du sourcil. |
 
-Les paramètres `PupilDiameterRight` et `PupilDiameterLeft` remplacent `PupilDilation`, qui était le seul paramètre de dilatation des pupilles dans les anciens builds. Le module établit la plage de valeurs à mesure qu’il reçoit des données, de sorte que la conversion des premières valeurs peut être irrégulière.
+`PupilDiameterRight` et `PupilDiameterLeft` remplacent le paramètre unique `PupilDilation` des anciens builds du jeu. Le module détermine sa plage de valeurs au fil de son utilisation, de sorte que la conversion des premières valeurs après son démarrage peut être irrégulière.
 
-## Bouche, mâchoire et langue (Unified Expressions) [#mouth-jaw-tongue-unified-expressions]
+## Bouche, mâchoire et langue (Unified Expressions) [#mouth-jaw-and-tongue-unified-expressions]
 
-Le module OSC de suivi de la bouche (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) associe chacun des noms Unified Expressions v2 ci-dessous à une expression de la bouche.
+Le module OSC de suivi de la bouche associe chaque nom Unified Expressions v2 à une expression de la bouche. Il reconnaît les noms suivants.
 
 ```text
 NoseSneerRight       NoseSneerLeft
@@ -91,11 +70,11 @@ SoftPalateClose      ThroatSwallow
 NeckFlexRight        NeckFlexLeft
 ```
 
-Le build actuel introduit `SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` et `NeckFlexLeft`.
+`SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` et `NeckFlexLeft` font leur apparition dans le build actuel du jeu.
 
-### Paramètres bipolaires de la bouche [#bipolar-mouth-parameters]
+### Paramètres signés de la bouche [#signed-mouth-parameters]
 
-Certains paramètres fournissent une seule valeur flottante signée. En fonction du signe, le module écrit dans l’une ou l’autre des deux entrées d’expression Unified Expressions associées au paramètre.
+Certains paramètres sont constitués d’un seul flottant signé que le module répartit entre deux expressions en fonction de son signe.
 
 | Paramètre | Effet d’une valeur positive | Effet d’une valeur négative |
 |-----------|-----------------------|-----------------------|
@@ -110,18 +89,32 @@ Certains paramètres fournissent une seule valeur flottante signée. En fonction
 | `TongueArchY` | langue courbée vers le haut | langue courbée vers le bas |
 | `TongueShape` | forme positive | forme négative |
 
-Le paramètre de l’Animator reçoit la valeur flottante brute avec son signe. La répartition entre les expressions intervient uniquement dans le suivi du visage.
+Si l’avatar déclare l’un de ces noms, son paramètre de l’Animator reçoit toujours le flottant brut avec son signe. La répartition entre les expressions intervient uniquement dans le suivi du visage.
 
-## Délai de validité des données [#timeout]
+## OSCQuery [#oscquery]
 
-Les deux modules gardent en mémoire le moment de la réception du dernier paramètre reconnu. Au bout de 5 s sans nouveau paramètre reconnu, `IsDataAvailable()` renvoie `false` jusqu’à l’arrivée de nouvelles données. La méthode renvoie aussi `false` tant que le serveur OSC est à l’arrêt.
+OSCQuery répertorie tous les paramètres déclarés par l’avatar sous `/avatar/parameters/`. Tant que le module OSC de suivi oculaire fonctionne, la liste contient aussi `v2/EyeLeftX`, `v2/EyeLeftY`, `v2/EyeRightX`, `v2/EyeRightY`, `v2/EyeLidRight` et `v2/EyeLidLeft`. Si l’avatar possède un composant CVR Face Tracking, OSCQuery ajoute les autres noms de paramètres oculaires préfixés par `v2/` (`v2/EyeSquintRight`, `v2/PupilDiameterRight`, etc.) tant que le module OSC de suivi oculaire fonctionne, ainsi que tous les noms de paramètres de la bouche préfixés par `v2/` tant que le module OSC de suivi de la bouche fonctionne. Un nom est omis lorsqu’un paramètre propre à l’avatar se termine déjà par ce nom. Une application compatible avec OSCQuery trouve ainsi une adresse pour chaque expression, même si l’avatar ne les déclare pas.
 
-## Paramètres exposés par OSCQuery [#oscquery-surface]
-
-Dès qu’un serveur OSC est lié à une adresse, `OSCAvatarModule.SetupOSCQuery` expose tous les paramètres de l’avatar sous `/avatar/parameters/...`. Si le module actif de suivi oculaire est le module OSC, la méthode ajoute les noms des paramètres oculaires préfixés par `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight`, entre autres), même lorsque l’Animator de l’avatar ne les déclare pas. Le même principe s’applique au module OSC de suivi de la bouche lorsqu’il est actif. Un client OSCQuery distant peut ainsi envoyer les données de suivi du visage par le canal standard `/avatar/parameters/`, sans qu’il soit nécessaire de déclarer chaque expression sur l’avatar.
-
-OSCQuery expose aussi `/avatar/name`, le nom de l’avatar actuel sous forme de chaîne en lecture seule, et `/avatar/avatarfullfacetracking`, un booléen en lecture seule. Celui-ci vaut vrai si l’avatar dispose du suivi du visage, si aucun de ses paramètres synchronisés ne porte un nom qui commence par `v2/` ou contient `/v2/`, et si un module OSC de suivi oculaire ou de suivi de la bouche est en cours d’exécution. L’application émettrice peut consulter ce booléen pour choisir entre le bloc de données décrit ci-dessous et le canal `/avatar/parameters/`.
+OSCQuery répertorie aussi `/avatar/avatarfullfacetracking`, un booléen en lecture seule qui vaut vrai lorsque l’avatar possède un composant CVR Face Tracking, qu’aucun paramètre synchronisé ne porte un nom commençant par `v2/` ou contenant `/v2/`, et qu’un module OSC de suivi oculaire ou de suivi de la bouche fonctionne. L’application émettrice peut lire cet indicateur (le jeu l’envoie également après chaque changement d’avatar) pour choisir entre le bloc de données de suivi du visage et le canal `/avatar/parameters/`.
 
 ## Bloc de données de suivi du visage [#face-blob]
 
-Le jeu accepte aussi les données de suivi du visage dans un seul message OSC à l’adresse `/tracking/face/v1`. Son unique argument est un bloc de données de 102 octets exactement, à raison d’un octet par expression Unified Expressions. La plage de 0 à 255 est ramenée à l’intervalle de 0 à 1. Le module OSC de suivi oculaire lit les 26 premiers octets et celui de suivi de la bouche les 76 suivants. Le jeu ignore les blocs de toute autre longueur et les messages qui contiennent plusieurs arguments.
+Le jeu accepte également les données de suivi du visage dans un seul message OSC à l’adresse `/tracking/face/v1`, dont l’unique argument est un bloc de données de 102 octets exactement, à raison d’un octet par expression Unified Expressions. Les valeurs de `0` à `255` sont ramenées à l’intervalle de `0` à `1`. Le module OSC de suivi oculaire lit les 26 premiers octets et celui de suivi de la bouche les 76 suivants. Le jeu ignore les blocs de toute autre longueur et les messages qui contiennent plusieurs arguments. Lorsque plusieurs blocs arrivent au cours d’une même image, seul le plus récent est utilisé. La direction du regard est calculée à partir des quatre expressions d’orientation du regard de chaque œil.
+
+| Octets | Expressions, dans l’ordre |
+|-------|------------------|
+| `0` à `7` | EyeLookOutRight, EyeLookInRight, EyeLookUpRight, EyeLookDownRight, EyeLookOutLeft, EyeLookInLeft, EyeLookUpLeft, EyeLookDownLeft |
+| `8` à `9` | EyeClosedRight, EyeClosedLeft |
+| `10` à `13` | EyeDilationRight, EyeDilationLeft, EyeConstrictRight, EyeConstrictLeft |
+| `14` à `17` | EyeSquintRight, EyeSquintLeft, EyeWideRight, EyeWideLeft |
+| `18` à `25` | BrowPinchRight, BrowPinchLeft, BrowLowererRight, BrowLowererLeft, BrowInnerUpRight, BrowInnerUpLeft, BrowOuterUpRight, BrowOuterUpLeft |
+| `26` à `35` | NasalDilationRight, NasalDilationLeft, NasalConstrictRight, NasalConstrictLeft, CheekSquintRight, CheekSquintLeft, CheekPuffRight, CheekPuffLeft, CheekSuckRight, CheekSuckLeft |
+| `36` à `43` | JawOpen, JawRight, JawLeft, JawForward, JawBackward, JawClench, JawMandibleRaise, MouthClosed |
+| `44` à `57` | LipSuckUpperRight, LipSuckUpperLeft, LipSuckLowerRight, LipSuckLowerLeft, LipSuckCornerRight, LipSuckCornerLeft, LipFunnelUpperRight, LipFunnelUpperLeft, LipFunnelLowerRight, LipFunnelLowerLeft, LipPuckerUpperRight, LipPuckerUpperLeft, LipPuckerLowerRight, LipPuckerLowerLeft |
+| `58` à `65` | MouthUpperUpRight, MouthUpperUpLeft, MouthUpperDeepenRight, MouthUpperDeepenLeft, NoseSneerRight, NoseSneerLeft, MouthLowerDownRight, MouthLowerDownLeft |
+| `66` à `85` | MouthUpperRight, MouthUpperLeft, MouthLowerRight, MouthLowerLeft, MouthCornerPullRight, MouthCornerPullLeft, MouthCornerSlantRight, MouthCornerSlantLeft, MouthFrownRight, MouthFrownLeft, MouthStretchRight, MouthStretchLeft, MouthDimpleRight, MouthDimpleLeft, MouthRaiserUpper, MouthRaiserLower, MouthPressRight, MouthPressLeft, MouthTightenerRight, MouthTightenerLeft |
+| `86` à `101` | TongueOut, TongueUp, TongueDown, TongueRight, TongueLeft, TongueRoll, TongueBendDown, TongueCurlUp, TongueSquish, TongueFlat, TongueTwistRight, TongueTwistLeft, SoftPalateClose, ThroatSwallow, NeckFlexRight, NeckFlexLeft |
+
+## Vérification [#testing]
+
+Activez Settings > Implementation > OSC > Enable Verbose Logging et recherchez la ligne `[Receiving] Found handler and Queued action for /tracking/face/v1` ou les adresses des paramètres utilisés dans le journal du jeu (voir [OSC](/avatars/osc/#testing-your-setup)). Les autres joueurs voient les mouvements du visage uniquement lorsqu’ils sont proches du joueur qui porte l’avatar et le regardent, voir [Échelle et masquage des avatars](/avatars/scaling-and-culling/#network-ik-interest).

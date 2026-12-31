@@ -1,12 +1,12 @@
 ---
 title: "CVR IK Angle Limit"
-description: "IK のボーンの傾きと、軸回りのねじれ角に上限を設けます。"
+description: "IK のボーンの傾きとねじれ角に上限を設ける角度制約です。"
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
-sourceHash: "4e1c83a0811a"
+sourceHash: "cd3271f8d397"
 ---
 
-CVR IK Angle Limit は、ボーンの傾きを指定軸を中心とする円すいの内側に収め、必要に応じて軸回りのねじれ角にも上限を設けます。ゲームは、同じゲームオブジェクトに Final IK の `RotationLimitAngle` を設定してこの制約を適用します。
+CVR IK Angle Limit を使うと、ボーンの回転を指定軸を中心とする円すいの内側に収め、必要に応じてねじれ角も制限できます。ゲーム内では、同じゲームオブジェクトに Final IK の `RotationLimitAngle` が設定されます。
 
 <Badge text="許可対象：プロップ" variant="success" />
 
@@ -15,19 +15,17 @@ CVR IK Angle Limit は、ボーンの傾きを指定軸を中心とする円す�
 | 名前 | 型 | 既定値 | 範囲 | 説明 |
 |--------------|-----------|------------------|----------|-------------|
 | `axis` | `Vector3` | `Vector3.down` | | 円すいの中心となるローカル軸です。 |
-| `limit` | `float` | `45` | 0 から 180 | 傾きの上限です。ボーンが `axis` に対して最大で何度傾けるかを指定します。 |
-| `twistLimit` | `float` | `180` | 0 から 180 | `axis` の周りのねじれ角の上限を度で指定します。`180` にすると、ねじれは制限されません。 |
+| `limit` | `float` | `45` | 0 から 180 | ボーンが `axis` からどれだけ傾けるかを度単位で指定する上限です。 |
+| `twistLimit` | `float` | `180` | 0 から 180 | `axis` 周りのねじれ角の上限を度単位で指定します。`180` ではねじれを制限しません。 |
 
 ## 動作 [#behaviour]
 
-ゲームは `Awake` で同じゲームオブジェクトに Final IK の `RotationLimitAngle` を追加し、3 つの設定値を渡します。これらの値は `LateUpdate` のたびに反映されるため、アニメーションで変更できます。
+プロップを読み込むと、ゲームは同じゲームオブジェクトに Final IK の `RotationLimitAngle` を追加し、3 つの設定値をコピーします。毎フレーム値が反映されるため、アニメーションで変更できます。アバターとワールドではコンテンツの読み込み時にコンポーネントが除去されます。
 
-オブジェクトを選択すると、Unity エディターに基準となる軸と、ボーンが傾ける範囲を示すシアンの円すいが表示されます。
+[CVR Leg](cvr-leg) のボーンに使用します。脚の IK は Segments に指定されたボーンの回転制限に従うため、膝などの関節に制限を設けると、IK ソルバーが逆方向に関節を曲げるのを防げます。このコンポーネントが残るのはプロップだけなので、アバターやワールドの CVR Leg には使えません。
+
+オブジェクトを選択すると、Unity エディターに基準軸と傾きの上限を示すシアンの円すいが描画されます。
 
 ## 関連ページ [#related]
 
-関連するコンポーネントには [CVR IK Hinge Limit](cvr-ik-hinge-limit) と [CVR Leg](cvr-leg) があります。
-
-## 実装の参照先 [#source]
-
-対応する型は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRIKAngleLimit` です。
+[CVR IK Hinge Limit](cvr-ik-hinge-limit) と [CVR Leg](cvr-leg) も参照できます。

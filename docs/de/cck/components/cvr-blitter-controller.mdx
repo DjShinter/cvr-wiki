@@ -1,32 +1,28 @@
 ---
 title: "CVR Blitter Controller"
-description: "Führt mehrere CVR Blitter in der festgelegten Reihenfolge aus."
+description: "Führt mehrere CVR Blitter in einer festgelegten Reihenfolge aus."
 source: "ABI.CCK.Components.CVRBlitterController (Assembly-CSharp.dll)"
-sourceHash: "00862896d278"
+sourceHash: "6c403cd4f86a"
 ---
 
-Wenn mehrere [CVR Blitter](cvr-blitter) voneinander abhängen, übernimmt der CVR Blitter Controller ihre Ausführung. So laufen die Blitter in einer festen Reihenfolge, bevor die Hauptkamera rendert, und werden nicht mehr einzeln ausgelöst.
+Wenn mehrere Komponenten vom Typ [CVR Blitter](cvr-blitter) voneinander abhängen, lässt sich die Ausführung über einen CVR Blitter Controller koordinieren. Er führt die Blitter in einer festen Reihenfolge aus, bevor die Hauptkamera rendert, und ersetzt damit ihre eigenständige Ausführung.
 
 <Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
-## Felder [#fields]
+## Felder
 
-| Name          | Typ               | Beschreibung |
-|---------------|--------------------|-------------|
-| `cvrBlitters` | `List<CVRBlitter>` | Blitter in der Reihenfolge ihrer Ausführung. Der Controller überspringt leere Einträge. |
+| Name | Typ | Beschreibung |
+| --- | --- | --- |
+| `cvrBlitters` | `List<CVRBlitter>` | Liste der Blitter in Ausführungsreihenfolge. Leere Einträge werden übersprungen. |
 
-## Verhalten [#behaviour]
+## Verhalten
 
-In `Awake` ruft der CVR Blitter Controller für jeden eingetragenen Blitter `SetupBlitterForExternalControl()` auf, woraufhin der jeweilige Blitter seinen eigenen Handler für `Camera.onPreRender` abmeldet. Solange der Controller aktiviert ist, ist sein eigener Handler für `Camera.onPreRender` registriert. Für `Camera.main` ruft dieser Handler `Execute` für die Blitter in der Reihenfolge der Liste auf.
+Sobald das GameObject des Controllers erstmals aktiv wird, stellen die eingetragenen Blitter ihre eigenständige Ausführung ein. Solange der Controller aktiviert ist, führt er sie fortan einmal pro Frame in der Reihenfolge der Liste aus, unmittelbar bevor die Hauptkamera rendert. Beim Deaktivieren des Controllers setzen alle zugehörigen Blitter aus.
 
-Blockiert der Inhaltsfilter des Betrachters Kameras für den betreffenden Inhalt, entfernt das Spiel auch den CVR Blitter Controller nach der Regel `Removable.Cameras`.
+Blockiert der Inhaltsfilter eines Spielers die Kameras eines Avatars oder Props, entfernt das Spiel für diesen Spieler auch diese Komponente.
 
-Die gemeinsame Ausführungsreihenfolge von Blittern und anderen Render-Komponenten wie [CVR Material Data Provider](cvr-material-data-provider) lässt sich mit dem [CVR Render Controller](cvr-render-controller) festlegen.
+Für eine gemeinsame Ausführungsreihenfolge mit anderen Render-Komponenten wie dem [CVR Material Data Provider](cvr-material-data-provider) ist der [CVR Render Controller](cvr-render-controller) vorgesehen.
 
-## Verwandte Themen [#related]
+## Verwandte Themen
 
-[CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) und [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater)
-
-## Quelle [#source]
-
-`ABI.CCK.Components.CVRBlitterController` in `Assembly-CSharp.dll`.
+Siehe [CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) und [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).

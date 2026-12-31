@@ -1,11 +1,11 @@
 ---
 title: "CVR Object Sync"
-description: "Sincroniza entre os clientes da instância a posição e a rotação de um objeto do mundo, além de indicar quem o segura ou está com ele encaixado."
+description: "Sincroniza a posição, a rotação, o estado de ativação e quem segura um objeto do mundo entre todos os jogadores da instância."
 source: "ABI.CCK.Components.CVRObjectSync (Assembly-CSharp.dll)"
-sourceHash: "72949239d5ef"
+sourceHash: "f67893735b3c"
 ---
 
-Para sincronizar pela rede o transform de um objeto do mundo sem [CVR Spawnable](cvr-spawnable), adicione um CVR Object Sync. Se o objeto também tiver um CVR Pickup Object ou um CVR Attachment, o jogo sincroniza a identidade de quem o segura ou está com ele encaixado.
+Adicione o CVR Object Sync a um objeto do mundo para que todos na instância o vejam no mesmo lugar e no mesmo estado, como uma bola que os jogadores arremessam ou uma tampa que pode ser aberta. O componente é exclusivo de mundos, pois o jogo o remove ao carregar props e avatares. Em um prop, o [CVR Spawnable](cvr-spawnable) já sincroniza a raiz, e um objeto filho que precisa se mover de forma independente requer uma [sincronização secundária](cvr-spawnable#sub-syncs) no CVR Spawnable.
 
 <Badge text="Permitido em mundos" variant="success" />
 
@@ -13,36 +13,46 @@ Para sincronizar pela rede o transform de um objeto do mundo sem [CVR Spawnable]
 
 | Nome | Tipo | Descrição |
 |---|---|---|
-| `guid` | `string` | ID de rede do objeto, gerado quando você adiciona o componente (`Reset`). O Inspector o mostra no campo Network ID. O ID deve ser único no mundo. |
-| `syncOwner` | `string` | Campo oculto no Inspector, sem uso na classe atual do jogo. |
+| `guid` | `string` | Exibido como Network ID. Um novo ID é gerado ao adicionar o componente, e o botão Create ao lado do campo permite gerar outro. Cada CVR Object Sync do mundo precisa de um ID exclusivo. |
 
-No Inspector aparecem apenas o ID de rede e uma nota que informa que o jogo sincroniza a posição e a rotação do objeto.
+O Inspector exibe apenas o campo Network ID e uma nota sobre a sincronização da posição e da rotação do objeto. No jogo, o GameObject também recebe um [CVR Shared Physics Controller](cvr-shared-physics-controller) caso ainda não tenha o componente.
 
-## Comportamento [#behaviour]
+Durante a validação da build do mundo, o CCK pode exibir "Some networked components are missing Network IDs." ou "Some networked components have conflicting Network IDs." conforme o problema encontrado. Ambos oferecem uma correção automática que cria novos IDs. Corrija esses problemas, pois um CVR Object Sync com Network ID vazio nunca é sincronizado. Quando dois componentes compartilham um ID, apenas o primeiro a iniciar é sincronizado, enquanto o outro permanece local sem gerar nenhuma mensagem no log.
 
-O jogo executa as duas etapas abaixo em `Start`.
+## Dados sincronizados [#what-is-synced]
 
-1. Se o GameObject ainda não tiver um [CVR Shared Physics Controller](cvr-shared-physics-controller), o jogo adiciona o componente.
-2. O jogo registra o objeto no `SyncedObjectManager` desde que `guid` esteja preenchido.
+O componente sincroniza apenas o GameObject ao qual está associado, sem incluir os filhos.
 
-O layout de sincronização do CVR Object Sync abrange apenas o transform do GameObject ao qual o componente está associado e exclui os GameObjects filhos. Se o mesmo GameObject tiver um [CVR Pickup Object](cvr-pickup-object) ou um [CVR Attachment](cvr-attachment), o layout inclui um slot adicional para sincronizar quem segura o objeto ou está com ele encaixado. Se o jogo não conseguir montar o layout, registra `<name> cannot be synced: <reason>` no log e mantém o objeto sem sincronização pela rede.
+| Dado | Detalhes |
+|---|---|
+| Posição e rotação | Posição e rotação desse transform no espaço do mundo. Os filhos acompanham o movimento normalmente, mas as alterações feitas diretamente em um filho não são sincronizadas. A escala também não é sincronizada. |
+| Estado de ativação | Se o GameObject está ativo (`activeSelf`). Quando um cliente o ativa ou desativa, o estado muda para todos. |
+| Quem segura o objeto | Somente quando há um [CVR Pickup Object](cvr-pickup-object) ou um [CVR Attachment](cvr-attachment) no mesmo GameObject. Os demais jogadores veem o objeto na mão de quem o segura ou na parte do corpo em que está encaixado. |
 
-Ao ser destruído, o objeto cancela o próprio registro.
+Como o estado de ativação é sincronizado, uma alternância local no próprio GameObject sincronizado (por exemplo, por meio de um CVR Interactable configurado para execução local) se propaga para todos. Para que a alternância tenha efeito apenas local, ative ou desative um objeto pai ou filho.
 
-## Membros em tempo de execução [#runtime-members]
+O componente inicia na primeira vez em que o GameObject fica ativo em um cliente. Um CVR Object Sync que começa inativo só entra em funcionamento nesse cliente depois de ser ativado pelo menos uma vez.
 
-| Nome | Tipo | Descrição |
-|---|---|---|
-| `SyncedByMe` | `bool` | Verdadeiro quando o cliente local está controlando o objeto. |
-| `SyncedBy` | `string` | ID do usuário que está controlando o objeto, ou vazio. O jogo define esse valor. |
-| `tasks` | `List<CVRObjectSyncTask>` | Lista de tarefas extras de sincronização usada pelo jogo. Como o componente do CCK não serializa a lista, ela fica vazia no conteúdo enviado. |
+## Controle do movimento [#who-moves-it]
 
-Para referência, os valores possíveis de `CVRObjectSyncTask.TaskType` são `Position` (1), `Rotation` (2), `ActivityState` (3), `PickupOwner` (4), `AnimatorParameter` (5), `AnimatorAnimationProgress` (6) e `VariableBufferValue` (7).
+A cada momento, o cliente de um jogador controla o objeto, enquanto os demais seguem as atualizações que ele envia, com movimento suavizado entre elas. O controle cabe ao jogador que segura o objeto, o puxa para a mão, está com ele encaixado no corpo ou está sentado em um assento no objeto (uma ação Sit At Position de um [CVR Interactable](cvr-interactable) com Lock Controls ativo). O mesmo vale para um jogador que empurra o objeto com o corpo, partículas ou objetos sincronizados. Quando ninguém interage com ele, o controle fica com o cliente que o movimenta por conta própria, por meio de uma animação, da física ou de outro componente.
+
+Enquanto outro jogador controla o objeto, a cópia local fica cinemática e sem gravidade para acompanhar o movimento, conforme a tabela em [CVR Shared Physics Controller](cvr-shared-physics-controller). Quando esse jogador deixa de controlá-lo, a cópia volta às próprias configurações de Rigidbody.
+
+## Solução de problemas de sincronização [#when-it-doesnt-sync]
+
+| Sintoma | Causa |
+|---|---|
+| O objeto só se move no cliente local e nada aparece no log | O Network ID está vazio, outro CVR Object Sync já usa esse ID ou o GameObject nunca esteve ativo nesse cliente. |
+| `<name> cannot be synced: <reason>` no log do jogador | O jogo não conseguiu configurar a sincronização desse objeto, que permanece local. |
+| `<network id> will not sync, <reason>` no log do jogador, com o erro Sync Error "Some objects are not synced" no HUD | O servidor rejeitou o objeto, por exemplo, pelo motivo `another player loaded this world's objects differently`. A mensagem no HUD e a notificação Synced Objects Error aparecem apenas para o primeiro objeto com falha, enquanto o log do jogador registra todos eles. |
+
+A sincronização só pode ser observada quando há um segundo jogador na instância. Faça o teste com dois clientes, pegando, empurrando, ativando ou desativando o objeto em um deles e observando o resultado no outro.
+
+## Scripts [#scripting]
+
+Na build com suporte a scripts, os scripts Lua podem ler `SyncedByMe`, que é verdadeiro enquanto o cliente local controla o objeto, `SyncedBy`, que contém o ID do usuário cujo cliente controla o objeto (uma string vazia enquanto ninguém o controla), e `guid`. Use `SyncedByMe` para executar uma lógica, como reproduzir um som de impacto, apenas no cliente que movimenta o objeto. Os scripts WASM não dispõem de uma classe para o componente.
 
 ## Tópicos relacionados [#related]
 
-Consulte também [CVR Pickup Object](cvr-pickup-object), [CVR Shared Physics Controller](cvr-shared-physics-controller), [CVR Variable Buffer](cvr-variable-buffer) e [CVR Movement Parent](cvr-movement-parent).
-
-## Código-fonte [#source]
-
-`ABI.CCK.Components.CVRObjectSync`, `ABI.CCK.Components.CVRObjectSyncTask` e `ABI_RC.Systems.SyncedObjects.SyncLayoutBuilder` em `Assembly-CSharp.dll`.
+Consulte [CVR Pickup Object](cvr-pickup-object), [CVR Shared Physics Controller](cvr-shared-physics-controller), [CVR Variable Buffer](cvr-variable-buffer) e [CVR Movement Parent](cvr-movement-parent).

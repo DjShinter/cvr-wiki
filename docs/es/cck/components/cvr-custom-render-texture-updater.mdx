@@ -2,32 +2,28 @@
 title: "CVR Custom Render Texture Updater"
 description: "Llama a Update() en la CustomRenderTexture asignada en cada fotograma o a intervalos definidos."
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
-sourceHash: "8d06f3dcb578"
+sourceHash: "7716fd763266"
 ---
 
-CVR Custom Render Texture Updater llama a [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) en la [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) asignada. De forma predeterminada lo hace en cada fotograma. Si se configura un intervalo, lo hace como máximo una vez cada `updatePeriod` segundos.
+Este componente llama a [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) en la [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) asignada, de forma predeterminada en cada fotograma o como máximo una vez cada `updatePeriod` segundos.
 
 <Badge text="Permitido en avatares, props y mundos" variant="success" />
 
-## Campos [#fields]
+## Campos
 
 | Campo | Tipo | Descripción |
-|-----------------------|-----------------------|-------------|
-| `customRenderTexture` | `CustomRenderTexture` | Textura que el juego actualiza. Mientras el campo esté sin asignar, se omite la actualización. |
-| `updatePeriod`        | `float`               | Intervalo en segundos entre actualizaciones, con valor predeterminado de `0`. Si el valor es `0` o negativo, la textura se actualiza en cada fotograma. |
+|---|---|---|
+| `customRenderTexture` | `CustomRenderTexture` | Textura que se actualiza. El juego omite la actualización mientras no esté asignada. |
+| `updatePeriod` | `float` | Intervalo entre actualizaciones en segundos, con valor predeterminado de `0`. Con `0` o un valor inferior, la textura se actualiza en cada fotograma. |
 
-Con un valor positivo de `updatePeriod`, el componente actualiza la textura como máximo una vez por intervalo, medido en tiempo de juego (`Time.time`). El campo está disponible en el juego desde 2026.4.0, pero CCK 4.0.3 preview 2 todavía no lo serializa, por lo que el contenido creado con esa versión se inicializa con `0`. Salvo los scripts de eventos, los scripts de Lua pueden leer `updatePeriod` en cualquier CVR Custom Render Texture Updater y cambiar el valor en los componentes de su propio contenido.
+Con un valor positivo de `updatePeriod`, el componente actualiza la textura como máximo una vez por intervalo, medido en tiempo de juego (`Time.time`). El juego dispone de este campo desde la versión 2026.4.0, pero el componente del CCK 4.0.3 preview 2 todavía carece de él, por lo que el contenido compilado con ese CCK comienza con un valor de `0`. En la versión con soporte para scripts, los scripts de Lua pueden leer `updatePeriod` de cualquier componente de este tipo y asignarle un valor a uno de su propio contenido.
 
-El juego retira este componente si el filtro de contenido del jugador bloquea el uso de cámaras para el avatar, el prop o el mundo que lo contiene (regla `Removable.Cameras`).
+Si el filtro de contenido de un jugador bloquea las cámaras de un avatar o prop, el juego elimina este componente para ese jugador.
 
-## Copias de texturas de renderizado [#copied-render-textures]
+## Copias de texturas de renderizado
 
-Cuando el juego carga un avatar o un prop y le asigna una copia propia de una Custom Render Texture, también duplica los materiales de actualización e inicialización de la copia si hacen referencia a una textura de renderizado. Los materiales duplicados pasan a usar las copias de las texturas de ese contenido en vez de las originales compartidas. Si el recurso de textura está configurado en Realtime, el juego pone la copia en OnDemand y la actualiza desde la raíz de contenido con el intervalo `updatePeriod` de la textura. Por eso se suspenden las actualizaciones mientras la raíz está inactiva. Aunque un script cambie después `updateMode` o `updatePeriod` de la copia, las actualizaciones se siguen ejecutando con el intervalo original.
+Al cargar un avatar o prop, cada copia recibe su propia Custom Render Texture, por lo que dos jugadores que llevan el mismo avatar no comparten la textura. Si los materiales de actualización e inicialización de la copia hacen referencia a una textura de renderizado, también se duplican y pasan a utilizar las texturas de renderizado de esa copia en lugar de las originales compartidas. Una textura configurada en Realtime pasa a OnDemand y el juego la actualiza según su propio ajuste Update Period mientras la raíz del avatar o prop está activa, por lo que deja de actualizarse cuando esa raíz está inactiva. Si posteriormente se cambia `updateMode` o `updatePeriod` de esa copia desde un script, las actualizaciones continúan con el mismo intervalo.
 
-## Componentes relacionados [#related]
+## Componentes relacionados
 
-[CVR Blitter](cvr-blitter) y [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Código fuente [#source]
-
-`ABI.CCK.Components.CVRCustomRenderTextureUpdater` en `Assembly-CSharp.dll`.
+Véanse [CVR Blitter](cvr-blitter) y [CVR Global Shader Updater](cvr-global-shader-updater).

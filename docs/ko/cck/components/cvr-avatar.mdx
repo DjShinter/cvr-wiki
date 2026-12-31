@@ -1,21 +1,21 @@
 ---
 title: "CVR Avatar"
-description: "아바타의 루트에 추가해 시점, 음성 송출 위치, 비짐, 눈 깜박임, 고급 아바타 설정을 구성하는 기본 컴포넌트입니다."
+description: "아바타 루트에 배치하여 시점과 음성 송출 위치, 비짐, 눈 깜박임, 고급 아바타 설정을 구성하는 기본 컴포넌트입니다."
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
-sourceHash: "6fb9072bd0ef"
+sourceHash: "12a8fdc4abbc"
 ---
 
-`CVRAvatar`는 모든 아바타에 필요한 루트 디스크립터로, 아바타의 루트 게임 오브젝트에 추가합니다. 이 컴포넌트에서 시점과 음성 송출 위치, 시선 이동, 눈 깜박임, 비짐, 고급 태그 지정, 고급 아바타 설정(AAS)을 구성합니다.
+`CVRAvatar`는 모든 아바타에 필요한 루트 디스크립터입니다. 아바타의 루트 게임 오브젝트에 추가하고 시점과 음성 송출 위치, 시선 이동, 눈 깜박임, 비짐, 고급 태그 지정, 고급 아바타 설정(AAS)을 구성합니다.
 
-같은 게임 오브젝트에는 [CVR Asset Info](cvr-asset-info)가 필요하므로(`[RequireComponent]`) CCK가 이를 자동으로 추가합니다. `CVRAvatar`는 루트 디스크립터이므로 콘텐츠 필터의 컴포넌트별 규칙에 독립된 항목이 없습니다.
+같은 게임 오브젝트에 [CVR Asset Info](cvr-asset-info)가 필요하며 CCK가 자동으로 추가합니다. 게임에서 아바타를 불러올 때 루트의 `CVRAvatar`는 유지되며 하위 계층에 추가로 배치한 컴포넌트는 제거됩니다.
 
-## 아바타 일반 설정 [#general-avatar-settings]
+## 아바타 일반 설정
 
 | 설정 | 타입 | 기본값 | 설명 |
 |---------|------|---------|-------------|
-| View Position | `Vector3` | `(0, 0.1, 0)` | 게임 내 뷰포트를 렌더링하는 기준점의 로컬 좌표이며, 에디터에는 초록색 구형 기즈모로 표시됩니다. 플레이어 리그가 없을 때는 `GetViewWorldPosition`과 `GetViewRelativePosition`이 이 좌표를 대신 사용합니다. |
-| Voice Position | `Vector3` | `(0, 0.15, 0)` | 아바타의 음성이 송출되는 지점의 로컬 좌표이며, 에디터에는 빨간색 구형 기즈모로 표시됩니다. |
-| Voice Parent | 열거형 | `Head` | 음성 소스가 따라갈 본을 지정합니다. 선택 가능한 값은 아래 표에 나와 있습니다. |
+| View Position | `Vector3` | `(0, 0.1, 0)` | 아바타 루트를 기준으로 1인칭 시점의 위치를 지정하며, 에디터에는 초록색 구형 기즈모로 표시됩니다. 아바타의 양쪽 눈 사이에 배치합니다. 이 위치의 높이는 아바타의 기본 눈높이이기도 합니다. 범용 크기 조절은 이 높이를 기준으로 선택한 높이에 맞춰 크기를 조절하므로 View Position을 너무 높게 배치하면 아바타가 지나치게 작아집니다([크기 조절과 컬링](/avatars/scaling-and-culling) 참고). |
+| Voice Position | `Vector3` | `(0, 0.15, 0)` | 음성 송출 위치의 로컬 좌표이며 에디터에는 빨간색 구형 기즈모로 표시됩니다. 다른 플레이어에게 음성이 들리는 최대 거리는 이 지점에서 15m로 고정되어 있으며 플레이어가 거리를 변경하는 설정은 없습니다. |
+| Voice Parent | 열거형 | `Head` | 음성 소스가 따라갈 본입니다. 선택 가능한 값은 아래 표에 나와 있습니다. |
 
 | Voice Parent 값 | 정수 |
 |-------|-----|
@@ -24,134 +24,118 @@ sourceHash: "6fb9072bd0ef"
 | `RightHand` | 3 |
 | `Hips` | 4 |
 
-## 아바타 애니메이션 교체 [#avatar-customization]
+1m 이상 떨어지면 음량이 줄어들고, 11.25m에서 15m 사이에서 점차 완전히 사라집니다. 음성에는 방향성도 있어 음성 송출 위치 뒤쪽에 있는 플레이어에게는 최대 35% 작고 먹먹하게 들립니다.
 
-Overrides (Animation Overrides)에는 기본 애니메이션을 개별적으로 교체하는 데 쓰는 직렬화된 `AnimatorOverrideController`가 들어갑니다. 교체할 수 있는 항목은 [오버라이드 슬롯과 레이어](/avatars/override-slots-and-layers)에 나와 있습니다.
+## 아바타 커스터마이징
 
-## 시선 이동 [#eye-movement]
+Overrides (Animation Overrides)에는 기본 애니메이션을 개별적으로 교체할 때 사용하는 직렬화된 `AnimatorOverrideController`를 지정합니다. [오버라이드 슬롯과 레이어](/avatars/override-slots-and-layers)를 참고합니다.
 
-Use Eye Movement는 기본적으로 켜져 있으며(`true`), 아바타가 주변 플레이어를 자동으로 바라보게 합니다. Eye Movement Interval은 시선을 옮기는 동작 사이의 간격을 정하는 `Vector2`로, 최솟값과 최댓값을 초 단위로 담습니다. 기본값은 `(5, 10)`이며, 설정 범위는 `EyeMovementMinIntervalLimit`(1초)와 `EyeMovementMaxIntervalLimit`(30초) 사이로 제한됩니다.
+## 시선 이동
 
-Eye Movement Info는 눈을 어떤 방식으로 움직일지 정하는 직렬화된 구조체입니다.
+Use Eye Movement는 기본적으로 켜져 있으며 눈이 주변 플레이어를 바라보게 합니다. Switch target interval (Seconds)로 새로운 시선 대상을 선택하기까지의 최소 및 최대 대기 시간을 1초에서 30초 사이로 지정합니다(기본값은 5초에서 10초). Eye Look Mode에서는 눈을 움직이는 방식을 선택합니다.
 
-| 필드 | 설명 |
-|-------|-------------|
-| `type` | 시선 이동 방식을 선택하는 `CVRAvatarEyeLookMode` 열거형으로, 값은 `Muscle`(0), `None`(1), `Transform`(2), `Blendshape`(3)입니다. |
-| `eyes` | 눈마다 하나씩 설정을 담는 `EyeMovementInfoEye` 배열입니다. 항목별 필드는 아래 표에 나와 있습니다. |
+| Eye Look Mode | 동작 |
+|---------------|--------------|
+| `Muscle` (기본값) | Unity의 휴머노이드 설정에 지정된 눈 근육 가동 범위 안에서 휴머노이드 눈 본을 회전합니다. 해당 설정에서 눈 본을 지정한 휴머노이드 아바타가 필요하며 Eyes에 항목이 없어야 합니다. 휴머노이드 아바타가 아니면 눈이 움직이지 않습니다. |
+| `Transform` | Eyes의 각 항목에서 지정한 Eye Transform을 해당 항목의 각도 제한 안에서 회전합니다. 눈마다 항목을 하나씩 추가합니다. |
+| `Blendshape` | 각 항목의 Eye Skinned Mesh Renderer에 있는 Look Up, Look Down, Look In, Look Out 블렌드셰이프를 제어합니다. 각 항목에는 눈 위치에 배치한 Eye Position Transform도 필요합니다. 해당 방향의 각도 제한까지 눈을 돌리면 블렌드셰이프 값이 100에 도달합니다. |
+| `None` | 시선 이동 없음 |
 
-| `EyeMovementInfoEye` 필드 | 설명 |
-|----------------------------|-------------|
-| `isLeft` | 설정 대상이 왼쪽 눈인지 오른쪽 눈인지 구분하는 값 |
-| `eyeTransform` | `type`이 `Transform`일 때 컴포넌트가 회전시킬 Transform |
-| `eyeSkinnedMeshRenderer` | `type`이 `Blendshape`일 때 컴포넌트가 사용할 메시 |
-| `eyeAngleLimitDown` / `eyeAngleLimitUp` / `eyeAngleLimitIn` / `eyeAngleLimitOut` | 시선이 움직일 수 있는 각도를 방향별로 제한합니다. 단위는 도이며, 기본값은 순서대로 `-10`, `15`, `-20`, `20`이고 모든 방향에 같은 제한을 적용할 때는 `25`입니다. |
-| `eyeBlendShapeUp` / `eyeBlendShapeDown` / `eyeBlendShapeIn` / `eyeBlendShapeOut` | `type`이 `Blendshape`일 때 방향별로 적용할 블렌드셰이프 이름 |
+왼쪽 눈 항목에서 Is Left를 체크합니다. 이 설정은 눈 안쪽과 바깥쪽 방향을 구분하는 데 사용되며, [파라미터 스트림](cvr-parameter-stream)은 왼쪽과 오른쪽 눈의 첫 번째 항목을 각각 읽습니다. 새로운 Transform 항목의 각도 기본값은 Down -10도, Up 15도, In -20도, Out 20도이며, Blendshape 항목의 기본값은 같은 순서로 -25도, 25도, -25도, 25도입니다.
 
-:::tip[런타임 중 시선 이동 제어]
-실행 중에 자동으로 시선이 움직이지 않게 하려면 애니메이션으로 해당 기능을 끌 수 있습니다.
+:::tip[런타임 중 전환]
+런타임에 애니메이션으로 시선 이동을 끌 수 있습니다.
 :::
 
-## 눈 깜박임 [#blinking]
+## 눈 깜박임
 
 | 설정 | 타입 | 기본값 | 설명 |
 |---------|------|---------|-------------|
-| Use Blink Blendshapes | `bool` | | 켜면 `blinkBlendshape`를 사용해 눈을 깜박입니다. |
-| Blink Blendshape | `string[4]` | | 눈 깜박임에 적용할 블렌드셰이프의 이름 |
-| Blink Gap | `Vector2` | `(3, 8)` | 눈을 깜박이는 간격의 최솟값과 최댓값이며, 0.1초에서 30초 사이로 설정합니다. |
-| Blink Duration | `Vector2` | `(0.25, 0.35)` | 눈을 감고 있는 시간의 최솟값과 최댓값이며, 0.1초에서 3초 사이로 설정합니다. |
-| Blink Mode | `CVRAvatarEyeBlinkMode` | `Combined` | 네 블렌드셰이프를 어떤 방식으로 움직일지 지정합니다. 모드별 동작은 아래 표에 나와 있습니다. |
+| Use Blink Blendshapes | `bool` | | `blinkBlendshape`로 제어하는 눈 깜박임을 활성화합니다. |
+| Blink Blendshape | `string[4]` | | 눈 깜박임에 사용할 블렌드셰이프 이름 |
+| Blink Gap | `Vector2` | `(3, 8)` | 눈을 깜박이는 간격의 최솟값과 최댓값(초). 설정 범위는 0.1초에서 30초입니다. |
+| Blink Duration | `Vector2` | `(0.25, 0.35)` | 눈을 감고 있는 시간의 최솟값과 최댓값. 설정 범위는 0.1초에서 3초입니다. |
+| Blink Mode | `CVRAvatarEyeBlinkMode` | CVR Avatar를 추가할 때는 `Separate`이며 이전 CCK에서 모드를 설정한 적이 없는 아바타는 `Combined`입니다. | 눈 깜박임용 블렌드셰이프의 동작 방식입니다. 선택 가능한 값은 아래 표에 나와 있습니다. |
 
 | Blink Mode 값 | 동작 |
 |-------|-----------|
-| `Combined (Legacy)` (`Combined`, 기본값) | 눈 깜박임용 블렌드셰이프 네 개를 동시에 움직입니다. |
-| `Separate` | 양쪽 눈의 블렌드셰이프를 눈마다 독립적으로 움직입니다. |
+| `Combined (Legacy)` (`Combined`) | 눈 깜박임용 블렌드셰이프 네 개가 함께 움직입니다. |
+| `Separate` | 양쪽 눈의 블렌드셰이프가 각각 움직입니다. |
+
+Separate 모드에서는 Inspector에 Left Blink와 Right Blink 슬롯 두 개가 표시되며 각 눈의 블렌드셰이프를 독립적으로 제어하므로 눈 추적 사용 시 한쪽 눈만 감을 수 있습니다. 자동으로 깜박일 때는 여전히 양쪽 눈을 함께 감습니다. Combined (Legacy) 모드에서는 Blink 1부터 Blink 4까지 슬롯 네 개가 표시되며, 양쪽 눈의 값 중 더 큰 값을 모든 슬롯에 적용합니다. CCK에서는 이 모드가 레거시 동작이며 사용을 권장하지 않는다고 안내합니다.
 
 :::caution
-눈 깜박임에 지정한 블렌드셰이프를 애니메이션에서 제어하면 자동으로 눈을 깜박이지 않으므로, 눈 깜박임용 블렌드셰이프는 애니메이션에 쓰는 것과 구분해 지정합니다.
+눈 깜박임에 지정한 블렌드셰이프를 애니메이션으로 제어하면 눈 깜박임이 동작하지 않으므로 애니메이션용과 눈 깜박임용 블렌드셰이프를 따로 사용합니다.
 :::
 
-## 비짐 [#visemes]
+## 비짐
 
 | 설정 | 타입 | 기본값 | 설명 |
 |---------|------|---------|-------------|
-| Body Mesh | `SkinnedMeshRenderer` | | 비짐과 눈 깜박임용 블렌드셰이프를 담고 있는 메시 |
-| Use Viseme Lipsync | `bool` | | 켜면 음성을 송출하는 동안 블렌드셰이프로 비짐을 제어합니다. |
-| Viseme Mode | `CVRAvatarVisemeMode` | | 비짐 제어 방식이며, 각 값의 동작은 아래 표에 나와 있습니다. |
-| Viseme Smoothing | `int` | `50` | 비짐 사이의 전환을 얼마나 부드럽게 처리할지 `1`에서 `100` 사이의 값으로 지정합니다. |
-| Viseme Blendshapes | `string[15]` | | 각 비짐에 하나씩 연결할 블렌드셰이프의 이름 |
+| Body Mesh | `SkinnedMeshRenderer` | | 비짐과 눈 깜박임용 블렌드셰이프가 들어 있는 메시 |
+| Use Viseme Lipsync | `bool` | | 음성을 송출하는 동안 블렌드셰이프로 비짐을 제어합니다. |
+| Viseme Mode | `CVRAvatarVisemeMode` | | 선택 가능한 값은 아래 표에 나와 있습니다. |
+| Viseme Smoothing | `int` | `50` | 비짐 전환을 부드럽게 처리하는 정도로, 범위는 `1`에서 `100`입니다. |
+| Viseme Blendshapes | `string[15]` | | 각 비짐에 하나씩 연결할 블렌드셰이프 이름 |
 
 | Viseme Mode 값 | 동작 |
 |-------|-----------|
-| `Visemes` | 음소 하나에 슬롯 하나씩, 블렌드셰이프 슬롯 15개를 사용합니다. |
-| `SingleBlendshape` | 음량에 맞춰 블렌드셰이프 하나를 움직입니다. |
-| `JawBone` | 블렌드셰이프 대신 턱 본을 움직여 비짐을 표현합니다. |
+| `Visemes` | 음소마다 하나씩 블렌드셰이프 슬롯 15개를 사용합니다. |
+| `SingleBlendshape` | 음량에 따라 블렌드셰이프 하나를 움직입니다. |
+| `JawBone` | 블렌드셰이프 대신 음량에 따라 휴머노이드 턱 본을 회전합니다. 소리가 없을 때는 리그의 Jaw Close 근육 값이 `1`일 때의 턱 위치를 유지하고, 음량이 최대일 때는 근육 값이 `0`일 때의 위치가 됩니다. 게임은 아바타를 불러올 때 두 회전 값을 한 번씩 계산하고 이후 매 프레임 Animator 처리가 끝난 뒤 턱 본에만 값을 쓰므로 립싱크가 동작하는 동안 턱 본의 애니메이션은 적용되지 않습니다. 턱 본이 매핑된 휴머노이드 리그가 필요합니다. |
 
 :::caution
-비짐에 할당한 블렌드셰이프를 애니메이션에서 제어하면 비짐이 동작하지 않으므로, 비짐에는 애니메이션과 별개의 블렌드셰이프를 사용합니다.
+비짐에 지정한 블렌드셰이프를 애니메이션으로 제어하면 비짐이 동작하지 않으므로 애니메이션용과 비짐용 블렌드셰이프를 따로 사용합니다.
 :::
 
-## 고급 태그 지정 [#advanced-tagging]
+## 고급 태그 지정
 
-고급 태그 지정을 사용하면 개별 게임 오브젝트에 콘텐츠 태그를 붙여 아바타 전체의 태그와 별도로 필터링할 수 있습니다. Enable Advanced Tagging을 켜면 게임이 `advancedTaggingList`에 지정된 태그를 기준으로 오브젝트를 필터링합니다.
+고급 태그 지정에서는 특정 게임 오브젝트에 콘텐츠 태그를 붙여 아바타 전체에 적용되는 태그와 별도로 필터링할 수 있습니다. Enable Advanced Tagging을 켜면 `advancedTaggingList`에 지정한 태그를 기준으로 필터링합니다.
 
 :::caution
-고급 태그 지정을 사용해도 아바타 자체에는 별도로 태그를 붙여야 하며, 개별 필터링을 적용할 게임 오브젝트는 모두 목록에 추가해야 합니다.
+고급 태그 지정을 사용하더라도 아바타 자체에 태그를 붙여야 하며, 개별 필터링을 적용할 게임 오브젝트는 모두 이 목록에 추가해야 합니다.
 :::
 
-Advanced Tagging List의 타입은 `List<CVRAvatarAdvancedTaggingEntry>`이며, 목록의 각 항목은 아래 필드로 구성됩니다.
+Advanced Tagging List는 `List<CVRAvatarAdvancedTaggingEntry>`이며 각 항목에 다음 필드가 있습니다.
 
 | 필드 | 설명 |
 |-------|-------------|
-| `tags` | `Tags` 플래그 열거형으로, 한 항목에 여러 태그를 함께 지정할 수 있습니다. CCK에서 쓰는 이름은 `LoudAudio`, `LongRangeAudio`, `ScreenFx`, `FlashingColors`(`FlashingEffects`), `FlashingLights`(`FlashingEffects2`), `Violence`, `Gore`, `Suggestive`, `Nudity`(`Explicit`), `Horror`이며, 이름이 다를 때는 괄호에 게임 쪽 표기를 적었습니다. 태그 값은 CCK와 게임 모두 1에서 512 사이로 같습니다. |
-| `gameObject` | 콘텐츠 태그를 적용할 게임 오브젝트 |
-| `fallbackGameObject` | 규칙에 따라 `gameObject`가 필터링될 때 대신 활성화할 오브젝트이며, 필요할 때만 지정합니다. |
+| `tags` | `Tags` 플래그입니다. 한 항목에 `LoudAudio`, `LongRangeAudio`, `ScreenFx`, `FlashingColors`, `FlashingLights`, `Violence`, `Gore`, `Suggestive`, `Nudity`, `Horror` 중 여러 태그를 함께 지정할 수 있습니다. |
+| `gameObject` | 태그를 붙일 게임 오브젝트 |
+| `fallbackGameObject` | 규칙에 따라 `gameObject`가 필터링될 때 활성화할 오브젝트(선택 사항) |
 
-## 고급 아바타 설정 [#advanced-avatar-settings]
+## 고급 아바타 설정
 
-아바타에서 AAS를 사용하려면 Avatar Uses Advanced Settings를 켜고, Avatar Settings에 입력 항목을 정의한 `CVRAdvancedAvatarSettings` 에셋을 지정합니다.
+Avatar Uses Advanced Settings(Inspector의 Advanced Settings 토글)를 켜면 해당 아바타의 Advanced Avatar Settings 메뉴가 활성화됩니다. 이 토글은 파라미터 동기화 여부도 결정하므로 끄면 커스텀 Animator 파라미터가 다른 플레이어에게 전달되지 않습니다. 켜면 동기화되는 파라미터가 3200비트를 공유하며(부동 소수점 값 또는 정수 하나당 32비트, 최대 8개의 불리언 값으로 이루어진 그룹당 8비트), Inspector에서 사용량을 확인할 수 있습니다. 메뉴 항목은 별도의 에셋에 저장되지 않고 CVR Avatar 자체에 저장됩니다. 이 섹션에 항목을 추가한 뒤 Create Controller를 누르면 기본 컨트롤러를 복사하여 필요한 레이어와 파라미터를 포함한 컨트롤러를 생성합니다. 동기화 대상 파라미터는 [AAS 동기화와 저장 규칙](/avatars/aas-bookkeeping)에서 다룹니다.
 
-### 입력 유형 [#input-types]
+### 입력 유형
 
-`SettingsType`에서 선택할 수 있는 값은 `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2`, `InputVector3`입니다. 각 입력은 `CVRAdvancesAvatarSetting*` 타입이 구현하며, 이 타입은 `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` 네임스페이스의 일부로 `Assembly-CSharp.dll`에 들어 있습니다.
+`SettingsType`의 값은 `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2`, `InputVector3`입니다.
 
 | 입력 | 동작 |
 |-------|--------------|
-| Game Object Toggle | 게임 오브젝트를 하나 이상 켜고 끌 수 있는 토글을 AAS 창에 추가합니다. |
-| Game Object Dropdown | 드롭다운으로 목록에 있는 게임 오브젝트를 바꿉니다. |
-| Material Color | 슬라이더 세 개로 색상을 나타내는 Vector3 타입의 머티리얼 속성을 제어합니다. |
-| Slider | 슬라이더 하나로 Animator 파라미터나 머티리얼 속성에 값을 쓰며, 양쪽에 동시에 쓸 수도 있습니다. |
-| Joystick 2D | 2D 평면에서 위치를 선택하는 입력으로, `Range Min`과 `Range Max`가 입력 범위를 정합니다. |
-| Joystick 3D | 2D 평면에 세로 슬라이더를 더해 3D 좌표를 지정합니다. |
-| Input Single / Input Vector 2 / Input Vector 3 | 부동 소수점 값을 각각 한 개, 두 개, 세 개 입력하는 숫자 필드 |
+| Game Object Toggle | 게임 오브젝트를 하나 이상 켜거나 끌 수 있는 토글을 AAS 창에 추가합니다. |
+| Game Object Dropdown | 드롭다운으로 목록에 있는 게임 오브젝트를 전환합니다. |
+| Material Color | 슬라이더 세 개로 색상에 사용하는 Vector3 머티리얼 속성을 제어합니다. |
+| Slider | 슬라이더 하나로 Animator 파라미터나 머티리얼 속성 또는 양쪽 모두에 값을 씁니다. |
+| Joystick 2D | 2D 평면에서 위치를 선택합니다. `Range Min`과 `Range Max`가 스케일을 지정합니다. |
+| Joystick 3D | 2D 평면과 세로 슬라이더를 사용해 3D 좌표를 지정합니다. |
+| Input Single / Input Vector 2 / Input Vector 3 | 부동 소수점 값 1개, 2개 또는 3개를 입력할 숫자 필드 |
 
-현재 게임 빌드는 Material Color 항목의 기본값으로 아바타 착용자의 플레이어 색상을 사용할 수 있습니다. `Assembly-CSharp.dll`에 있는 항목 타입 `ABI.CCK.Scripts.CVRAdvancedAvatarSettingMaterialColor`의 `defaultSource` 필드에서 기본 설정인 `Custom`은 항목에 지정된 기본값을 유지하고, `Primary`, `Secondary`, `Emission`은 각각 착용자의 현재 주 색상, 보조 색상, 발광 색상을 사용합니다. CCK 4.0.3 Preview.2에는 아직 이 필드가 없으므로 이 버전으로 빌드한 항목은 모두 자체 기본값을 사용합니다.
+Material Color 항목은 항상 자체 기본값으로 시작합니다.
 
-## 1인칭 렌더링 설정(사용 비권장) [#first-person-render-settings-deprecated]
+## 1인칭 렌더링 설정(사용 비권장)
 
-CCK에는 `enableCustomFPR`과 `fprSettingsList`가 남아 있습니다. 목록 타입은 `List<CVRAvatarFPREntry>`이며 각 항목은 `visibility`와 `transform` 필드를 갖습니다. CCK는 이 설정을 사용 비권장으로 표시하며 에디터에서만 컴파일하므로 빌드에는 포함되지 않습니다. 1인칭 렌더링을 설정할 때는 [FPR Exclusion](fpr-exclusion)을 사용합니다.
+CCK에는 여전히 `enableCustomFPR`과 `fprSettingsList`(`List<CVRAvatarFPREntry>`, 각 항목에 `visibility`와 `transform` 필드 포함)가 남아 있습니다. 에디터에서만 사용할 수 있고 사용 비권장으로 표시되므로 빌드에는 포함되지 않습니다. 대신 [FPR Exclusion](fpr-exclusion)을 사용합니다.
 
-## Animator의 Update Mode [#animator-update-mode]
+## Animator의 Update Mode
 
-CCK 4.0.3-Preview.2-WASM부터는 빌드 과정에서 아바타 루트의 `Animator`를 검사해 Update Mode가 Normal 이외의 값이면 오류를 표시하고 빌드를 중단합니다. 오류 메시지는 다른 모드가 지원되지 않으며 해당 모드에서는 게임의 일부 시스템이 제대로 동작하지 않는다고 안내합니다. 오류와 함께 제공되는 자동 수정 기능으로 Normal을 다시 적용할 수 있고, 변경을 실행 취소할 수도 있습니다. 이전 버전의 CCK에서는 이런 아바타도 별도 메시지 없이 빌드했습니다.
+CCK 4.0.3-Preview.2-WASM부터는 빌드 과정에서 아바타 루트의 `Animator`를 검사하고 Update Mode가 Normal 이외의 값이면 오류를 표시하며 빌드를 중단합니다. CCK의 메시지는 다른 모드가 지원되지 않으며 게임의 일부 시스템이 제대로 동작하지 않는다고 안내합니다. 오류와 함께 제공되는 자동 수정 기능은 모드를 Normal로 돌려놓으며 Undo로 실행 취소할 수 있습니다. 이전 CCK에서는 이와 같은 아바타도 별도의 메시지 없이 빌드했습니다.
 
-## 런타임 전용 데이터 [#runtime-only-data]
+## Lua
 
-아래 항목은 게임이 런타임에 채우므로 에디터에서 설정하지 않습니다.
+스크립팅 빌드에서는 Lua 스크립트로 `WornByMe`, `WornByFriend`와 시점, 음성, 시선 이동, 눈 깜박임, 비짐 설정을 읽을 수 있으며 `GetViewWorldPosition()`, `GetViewRelativePosition()`, `GetVoiceWorldPosition()`을 호출할 수 있습니다. 이 메서드들은 로컬 또는 원격 플레이어가 해당 아바타를 착용한 상태의 실시간 시점 및 음성 송출 위치를 반환합니다. 아무도 착용하지 않은 아바타에서는 루트 위치에 View Position 또는 Voice Position을 더한 값을 반환합니다(상대 위치를 반환하는 메서드는 View Position만 반환합니다).
 
-| 멤버 | 설명 |
-|--------|-------------|
-| `WornByMe` / `WornByFriend`, `PuppetMaster`, `Player` | 아바타를 누가 착용하고 있는지 나타내는 데이터 |
-| `faceTrackingComponents` | 아바타에서 찾은 [CVR Face Tracking](cvr-face-tracking) 컴포넌트 목록이며, `HasFaceTracking()`으로 얼굴 추적 컴포넌트가 있는지 확인합니다. |
-| `snappingPointTransforms`, `leftHandSender` / `rightHandSender` | 손 접촉과 스냅에 쓰는 숨은 데이터입니다. `SetLeftGrabPointer(bool)`와 `SetRightGrabPointer(bool)`는 각 손의 송신기에 붙은 잡기 태그를 켜고 끕니다. |
-| `boneIndex` / `boneIndexRev` | 휴머노이드 본 조회에 사용하는 데이터 |
-| `restMeasurements` | 기준 자세에서 측정한 눈과 음성 송출 위치의 높이, 시점과 음성의 기준 위치를 담은 숨은 데이터 |
+## 관련 문서
 
-`GetViewWorldPosition()`, `GetViewRelativePosition()`, `GetVoiceWorldPosition()`은 착용자의 플레이어 리그에서 위치를 먼저 가져오고, 리그가 없을 때에만 `viewPosition`과 `voicePosition`을 대신 사용합니다.
-
-## 관련 문서 [#related]
-
-에셋 정보는 [CVR Asset Info](cvr-asset-info), 파라미터 전달은 [CVR Parameter Stream](cvr-parameter-stream), 얼굴 추적은 [CVR Face Tracking](cvr-face-tracking)에서 다룹니다.
-
-## 소스 [#source]
-
-`ABI.CCK.Components.CVRAvatar`, `ABI.CCK.Scripts.CVRAdvancedAvatarSettings`, `ABI.CCK.Components.CVRAvatarAdvancedTaggingEntry`는 모두 `Assembly-CSharp.dll`에 정의되어 있습니다.
+[CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream), [CVR Face Tracking](cvr-face-tracking)을 참고합니다.

@@ -1,13 +1,21 @@
 ---
 title: "Rzutowanie promienia z punktu widoku gracza"
-description: "Skrypt avatara rzutuje promień z punktu widoku lokalnego gracza, uwzględniając warstwy wody i innych graczy."
+description: "Skrypt avatara rzutuje promień z punktu widoku gracza korzystającego z avatara, uwzględniając warstwy wody i innych graczy."
 tags: [lua, example]
-sourceHash: "48558526f230"
+sourceHash: "74b99f8c2404"
 ---
 
-Skrypt rzutuje promień z punktu widoku lokalnego gracza i wypisuje informację o trafieniu. Działa tylko w avatarze i tylko na kliencie gracza, który z niego korzysta. W pozostałych przypadkach sam się usuwa.
+Skrypt avatara rzutuje promień zgodnie z kierunkiem spojrzenia gracza korzystającego z avatara i wypisuje informacje o trafieniu. Przykład pokazuje tworzenie maski warstw na podstawie `CVR.CVRLayers`, odczyt informacji o trafieniu zwracanych przez `Physics.Raycast` oraz sprawdzanie miejsca uruchomienia skryptu i usuwanie go, jeśli działa w niewłaściwym miejscu.
 
-Promień może trafić tylko w kolidery innych graczy lub w obiekty z warstwy wody. Skrypt rzutuje go wyłącznie wtedy, gdy parametr podstawowy `Toggle` lokalnego gracza ma wartość `1`, którą można ustawić w menu Big Menu.
+Promień może trafić tylko w innych graczy i obiekty na warstwie wody. Skrypt rzutuje go wyłącznie wtedy, gdy parametr podstawowy `Toggle` ma wartość `1`. Aby ją ustawić, otwórz Quick Menu, przejdź do Emotes & Toggles i naciśnij drugi przycisk w sekcji Toggles, czyli `State 1` (w avatarze przycisk może mieć inną nazwę, patrz [Sloty przełączników](/avatars/override-slots-and-layers#toggle-slots)). Przycisk `Default` przywraca wartość `0`, a w trybie desktopowym parametr ustawiają również skróty klawiszowe przełączników.
+
+## Konfiguracja [#setup]
+
+1. Dodaj komponent `CVR Lua ClientBehaviour` do dowolnego obiektu GameObject w hierarchii avatara i pozostaw włączoną opcję „Run only for Avatar's Wearer”.
+2. Utwórz zasób CVR Lua Script z poniższym kodem i przeciągnij go do pola Script Asset.
+3. Prześlij avatar.
+
+## Kod [#code]
 
 ```lua
 
@@ -50,7 +58,7 @@ local maxDistance = 100.0
 function Update()
 
     -- Lets only fire raycasts when the Core parameter toggle is 1
-    -- You can set the toggles on the Big Menu
+    -- Set it with the Toggles buttons under Emotes & Toggles in the Quick Menu
     if PlayerAPI.LocalPlayer.Core.Toggle ~= 1 then return end
 
     -- Only raycast every 200 frames (let's not create a lot of spam)
@@ -94,6 +102,14 @@ end
 
 ```
 
+## Działanie skryptu [#how-it-works]
+
+Funkcja `Start` sprawdza `RunningInAvatar` i `IsWornByMe`, a jeśli którakolwiek z tych wartości jest fałszywa, wywołuje `Script.Destroy` z podaniem przyczyny. Gdy przełącznik ograniczający uruchamianie jest włączony, skrypt i tak działa tylko u gracza korzystającego z avatara. Sprawdzenia zabezpieczają skrypt na wypadek skopiowania go do propa lub wyłączenia przełącznika. Metoda `Script.Destroy` zapisuje komunikat jako błąd w pliku `Player.log` i usuwa skrypt, który znika również z konsoli Lua. Przyczynę usunięcia można sprawdzić w pliku `Player.log`.
+
+Maski warstw to liczby, w których każdej warstwie odpowiada jeden bit. Wywołanie `bit32.lshift(1, layer)` tworzy maskę jednej warstwy, a `bit32.bor` łączy dwie maski. Warstwa `CVR.CVRLayers.PlayerNetwork` obejmuje innych graczy.
+
+Oprócz punktu początkowego i kierunku metoda `UnityEngine.Physics.Raycast` przyjmuje odległość, maskę warstw i ustawienie określające, czy promień ma trafiać w kolidery w trybie Is Trigger. Zwraca dwie wartości, `true` lub `false` oraz informacje o trafieniu zawierające `point`, `normal` i `distance`. Rzutowanie promienia tylko co 200 klatek pozwala zachować czytelność logu. W docelowym skrypcie wystarczy rzutować promień wtedy, gdy potrzebny jest wynik.
+
 ## Przykładowy wynik [#expected-output]
 
 ```text
@@ -106,3 +122,5 @@ print: Hit point: (-1.61, 1.72, 5.73) | Hit normal: (-0.86, 0.00, -0.51) | Hit d
 print: Shooting the Raycast...
 
 ```
+
+Aby przetestować skrypt, załóż avatar, naciśnij przycisk `State 1` w sekcji Toggles na stronie Emotes & Toggles w Quick Menu i spójrz na innego gracza lub wodę. W konsoli Lua w menu głównym pod nazwą skryptu pojawią się powyższe wpisy. Na klientach innych graczy skrypt nigdy się nie uruchamia, ponieważ działa tylko u gracza korzystającego z avatara.

@@ -1,53 +1,61 @@
 ---
 title: "Fluid Volume"
-description: "Laatikon tai pallon muotoinen alue, jossa pelaajat uivat ja Physics Influencer laskee nosteen. Nesteelle määritetään tiheys ja tarvittaessa virtaus."
+description: "Määrittää laatikon tai pallon muotoisen nestealueen, jolla on tiheys ja valinnainen virtaus. Physics Influencer käyttää aluetta nosteen laskemiseen, ja pelaajat voivat uida siellä."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.FluidVolume (Assembly-CSharp.dll)"
-sourceHash: "72edf24a98e4"
+sourceHash: "bb6b349b042b"
 ---
 
-Fluid Volume määrittää laatikon tai pallon muotoisen alueen, jonka täyttää vesi tai muu neste, jolle on annettu tiheys. Alueelle tulevat pelaajat uivat, ja [Physics Influencer](physics-influencer) -komponenttia käyttävät Rigidbody-objektit kelluvat ja kulkeutuvat virtauksen mukana.
+Fluid Volume täyttää laatikon tai pallon vedellä tai muulla nesteellä, jolle on määritetty tiheys. [Physics Influencer](physics-influencer) -komponentilla varustetut Rigidbody-objektit kelluvat nesteessä ja kulkeutuvat virtauksen mukana. Alueelle tulevat pelaajat uivat.
 
 <Badge text="Sallittu propeissa ja maailmoissa" variant="success" />
 
-Pelaajat voivat poistaa Fluid Volume -komponentit propien sisältösuodattimella.
+Huomioi propeja tehtäessä, että pelaajat voivat poistaa Fluid Volume -komponentit propien sisältösuodattimella.
 
 ## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | `volumeType` | `VolumeType` | `Box` | `Box` (1) tai `Sphere` (2). |
 | `extend` | `Vector2` | `(10, 10)` | Vain laatikolle. Leveys paikallisella X-akselilla ja pituus paikallisella Z-akselilla. |
 | `depth` | `float` | `5` | Laatikon korkeus paikallisella Y-akselilla tai pallon säde. |
-| `placeFromCenter` | `bool` | `false` | Vain laatikolle. Arvolla `false` yläpinta on GameObjectin kohdalla ja neste ulottuu siitä alaspäin. Arvolla `true` laatikon keskipiste on GameObjectin kohdalla. |
-| `density` | `float` | `1` | Nesteen tiheys kilogrammoina litraa kohti (`1` vastaa vettä). Nostetta laskettaessa arvo kerrotaan 1000:lla. |
-| `streamType` | `StreamType` | `Directional` | Tilassa `Directional` (1) virtaus on samansuuntainen koko alueella. Tilassa `Outwards` (2) virtaus suuntautuu poispäin GameObjectin sijainnista. |
-| `streamAngle` | `float` | `0` | Vain tilassa Directional. Kulma asteina paikallisen Y-akselin ympäri. Arvo `0` vastaa paikallista suuntaa +Z. |
-| `streamStrength` | `float` | `0` | Virtauksen voima. Physics Influenceria käytettäessä voima kerrotaan nesteeseen uponneen osan tilavuudella. Negatiivinen arvo kääntää virtauksen suunnan. |
-| `splashParticleSystem` | `ParticleSystem` | ei mitään | Kun objekti tulee nesteeseen, hiukkasjärjestelmä tuottaa sen kohdalla yhden hiukkasen. Arvo `startSize` määräytyy objektin rajojen mukaan. |
+| `placeFromCenter` | `bool` | `false` | Vain laatikolle. Arvolla `false` yläpinta on GameObjectin kohdalla, joten neste ulottuu siitä alaspäin. Arvolla `true` laatikon keskipiste on GameObjectin kohdalla. |
+| `density` | `float` | `1` | Nesteen tiheys kg/l (`1` vastaa vettä). Nosteen laskennassa arvo kerrotaan 1000:lla. |
+| `streamType` | `StreamType` | `Directional` | `Directional` (1): virtaus on samansuuntainen koko alueella. `Outwards` (2): virtaus suuntautuu poispäin GameObjectin sijainnista. |
+| `streamAngle` | `float` | `0` | Vain tilassa Directional. Kulma asteina paikallisen Y-akselin ympäri, `0` vastaa paikallista suuntaa +Z. |
+| `streamStrength` | `float` | `0` | Virtauksen voima. Physics Influencer -komponenttien tapauksessa voima kerrotaan nesteeseen uponneen osan tilavuudella. Negatiivinen arvo kääntää virtauksen suunnan. |
+| `splashParticleSystem` | `ParticleSystem` | ei mitään | Kun objekti tulee alueelle, hiukkasjärjestelmä tuottaa sen sijainnissa yhden hiukkasen, jonka `startSize` määräytyy objektin ulottuvuuksien mukaan. |
 
 ## Toiminta [#behaviour]
 
-Törmäytintä ei tarvitse lisätä itse, sillä Fluid Volume luo `Start`-metodissa tasolle 4 (Water) `FluidTrigger`-nimisen lapsiobjektin ja lisää siihen laukaisutörmäyttimen. Laatikko saa `BoxCollider`-komponentin, jonka mitat ovat `(extend.x, depth, extend.y)`. Asetus `placeFromCenter` määrää, keskitetäänkö törmäytin vai siirretäänkö sitä alaspäin puolen syvyyden verran. Pallo saa `SphereCollider`-komponentin, jonka säde on `depth`. Jotta pallo pysyy pyöreänä, lapsiobjekti skaalataan ylemmän objektin suurimman akselikohtaisen skaalakertoimen mukaan.
+Törmäytintä ei tarvitse lisätä itse. Kun nestealue käynnistyy, peli luo tasolle 4 (Water) `FluidTrigger`-nimisen GameObjectin lapsiobjektiksi ja lisää siihen laukaisutörmäyttimen. Laatikolle luodaan `BoxCollider`, jonka mitat ovat `(extend.x, depth, extend.y)`. Asetus `placeFromCenter` määrää, keskitetäänkö törmäytin vai siirretäänkö sitä alaspäin puolen syvyyden verran. Pallolle luodaan `SphereCollider`, jonka säde on `depth`. Lapsiobjektin skaalaus perustuu ylemmän objektin suurimpaan akselikohtaiseen skaalakertoimeen, jotta pallo pysyy pyöreänä.
 
-Nestealue käyttää laukaisutörmäyttimenään vain itse luomaansa törmäytintä (`IsMainTrigger`) ja ohittaa GameObjectin muut törmäyttimet. Nestealueella ei ole vaikutusta objektiin, jos sen taso tai törmäyttimet on määritetty ohittamaan törmäykset nestealueen kanssa.
+Vain pelin luoma törmäytin määrittää nestealueen. Muut GameObjectin törmäyttimet ohitetaan, eikä alue vaikuta objekteihin, joiden taso tai törmäyttimet on asetettu ohittamaan törmäykset sen kanssa.
 
-`IsInside(point)` tarkistaa, kuuluuko piste nestealueeseen. Jos alue on laatikko ja `placeFromCenter` on pois käytöstä, yläpinnan alapuolella oleva piste kuuluu alueeseen syvyydestä riippumatta, kunhan se jää X- ja Z-suunnassa laatikon rajojen sisään. Kun virtaus on kaikkialla samansuuntainen, `GetStreamForce(position)` palauttaa sen suunnan kerrottuna arvolla `streamStrength`. Ulospäin suuntautuvassa virtauksessa metodi palauttaa arvolla `streamStrength` kerrotun normalisoidun vektorin, joka osoittaa nestealueen sijainnista annettuun pisteeseen.
+Nosteen laskennassa ja puheäänten vaimennuksessa kaikki laatikon yläpinnan alapuolella ja sen X- ja Z-suunnan rajojen sisällä olevat pisteet tulkitaan vedenalaisiksi syvyydestä riippumatta, jos Place From Center ei ole käytössä. Yhdensuuntainen virtaus työntää Stream Angle -kentän määrittämään suuntaan Stream Strength -kentän voimalla. Ulospäin suuntautuva virtaus työntää poispäin GameObjectin sijainnista yhtä voimakkaasti kaikilla etäisyyksillä. Skriptausversiossa Lua-skripti voi tarkistaa pisteen metodilla `IsInside(point)` ja lukea virtauksen työntövoiman tietyssä kohdassa metodilla `GetStreamForce(position)`.
 
-Kun nestealue poistetaan käytöstä, peli käsittelee sen niin kuin pelaaja olisi poistunut alueelta. Jos työntimen tai potkurin on toimittava vain veden alla, rajaa [Force Applicator](force-applicator) -komponentin toiminta Fluid Volume -alueen sisälle.
+Nestealueen poistaminen käytöstä vastaa pelaajan poistumista alueelta. Rajaa vain veden alla toimivan työntimen tai potkurin [Force Applicator](force-applicator) -komponentin toiminta Fluid Volume -alueen sisäpuolelle.
+
+## Pelaajat [#players]
+
+Pelaaja alkaa uida, kun noin 80 % hänen pituudestaan on pinnan alla, ja lopettaa, kun enintään puolet on pinnan alla. Lentävät ja istuvat pelaajat eivät ui, ja vedessä, jossa pelaaja pystyy seisomaan, hän liikkuu kävellen. Virtaus työntää vain uivia pelaajia. Peli käyttää pelaajaa koskettavien nestealueiden virtausten keskiarvoa, ja työntö heikkenee, kun pienempi osa pelaajasta on veden alla. Siksi virtaus ei liikuta matalassa vedessä kahlaavaa pelaajaa. Tiheys vaikuttaa vain [Physics Influencer](physics-influencer) -komponentin nosteeseen, ja pelaajat kelluvat samalla tavalla kaikissa Fluid Volume -alueissa. Uivan pelaajan avatarin parametri `Swimming` on käytössä (katso [Animator-parametrit](/avatars/animator-parameters)).
+
+## Puheäänet veden alla [#voices-underwater]
+
+Fluid Volume -alueet voivat vaimentaa puheääniä, mutta vain pelaajilla, jotka ottavat käyttöön asetuksen Fluid Volumes Affect Voices (Settings, Audio, Experimental). Se on oletuksena pois käytöstä. Kun asetus on käytössä, toisen pelaajan puheäänen alipäästösuodattimen rajataajuutta säädetään kohti 400 Hz:ä, jos kuuntelijan korvat ovat pinnan alla tai kyseisen pelaajan puheäänen sijainti on aktiivisella ja käytössä olevalla Fluid Volume -alueella. Veden alla puhuvan pelaajan ääni kuuluu siis vaimeana myös rannalta kuunneltaessa. Rajataajuus lähestyy tavoitearvoa vähitellen joka ruudulla. Kaikki Fluid Volume -alueet huomioidaan riippumatta siitä, ovatko ne osa maailmaa vai propia. Suodatin vaikuttaa vain pelaajien puheääniin, ei sisällön äänilähteisiin.
 
 ## Varjostinominaisuudet [#shader-properties]
 
-Jos GameObjectissa on Renderer-komponentti, peli asettaa siihen seuraavat ominaisuudet joka ruudulla `MaterialPropertyBlock`-lohkon kautta, jotta veden varjostin voi animoida pintaa virtauksen mukaan.
+Jos GameObjectissa on Renderer-komponentti, peli kirjoittaa siihen joka ruudulla seuraavat ominaisuudet `MaterialPropertyBlock`-lohkon kautta, jotta veden varjostin voi animoida pintaa virtauksen mukaan.
 
 | Ominaisuus | Tyyppi | Arvo |
-| --- | --- | --- |
-| `_StreamDirection` | `Vector` | Virtauksen suunta maailmakoordinaatistossa, kun virtaus on samansuuntainen koko alueella. |
+|---|---|---|
+| `_StreamDirection` | `Vector` | Virtauksen suunta maailmakoordinaatistossa (yhdensuuntaiset virtaukset). |
 | `_StreamStrength` | `Float` | `streamStrength`. |
 | `_StreamTime` | `Float` | Kertyy arvosta `streamStrength * deltaTime` tekstuurien vierittämistä varten. |
 
-Editori kirjoittaa gizmoa piirtäessään samat arvot Renderer-komponentin jaettuun materiaaliin, joten virtausta voi esikatsella siirtymättä Play Mode -tilaan. Gizmo näyttää nestealueen läpikuultavana laatikkona tai pallona ja piirtää virtauksen suuntaisen nuolen, kun `streamStrength` poikkeaa nollasta.
+Editorissa gizmon piirto kirjoittaa samat arvot Renderer-komponentin jaettuun materiaaliin, joten virtausta voi esikatsella siirtymättä Play Mode -tilaan. Gizmo esittää nestealueen läpikuultavana laatikkona tai pallona sekä näyttää virtauksen suunnan nuolella, kun `streamStrength` poikkeaa nollasta.
 
 ## Aiheesta lisää [#related]
 
-Alueen painovoimaa voi muuttaa [Gravity Zone](gravity-zone) -komponentilla. Luokka `ABI.CCK.Components.FluidVolume` on kokoonpanossa `Assembly-CSharp.dll`.
+Alueen painovoimaa voi muuttaa [Gravity Zone](gravity-zone) -komponentilla.

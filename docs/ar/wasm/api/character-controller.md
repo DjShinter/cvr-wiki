@@ -1,80 +1,117 @@
 ---
-title: التحكّم في حركة اللاعب المحلي عبر LocalPlayer.CharacterController
-description: "يتيح CVR.LocalPlayer.CharacterController لنصوص WASM قراءة إعدادات حركة اللاعب المحلي وقفزه وجاذبيته وضبطها، إلى جانب قراءة موضعه وتغييره."
+title: LocalPlayer.CharacterController
+description: "يتيح CVR.LocalPlayer.CharacterController قراءة إعدادات حركة اللاعب المحلي وضبط السرعات والاحتكاك والقفز والجاذبية والقوى والنقل الآني وتثبيت اللاعب في مكانه، مع توقيعات الدوال والقيم التي تستعيدها Reset()."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
-sourceHash: "8da854d90f06"
+sourceHash: "1618d0a92b50"
 ---
 
-يُستخدم `CVR.LocalPlayer.CharacterController` لتغيير طريقة حركة اللاعب المحلي، مثل خفض الجاذبية في منطقة، أو إنشاء منصّات للقفز، أو نقل اللاعب آنيًا، أو زيادة سرعته. وهو صنف ساكن يضمّ 138 دالة مضيف تُعنى بشكل مكوّن Collider وحالة الاستقرار على الأرض، وتضبط المشي والسقوط والطيران والسباحة، وتغطّي كذلك القفز والقوى والنقل الآني واستبدال الجاذبية.
+يغيّر `CVR.LocalPlayer.CharacterController` طريقة حركة اللاعب على هذا الحاسوب، ويُستخدم لإنشاء مناطق منخفضة الجاذبية ومنصّات القفز وزيادة السرعة والنقل الآني وضبط السباحة والطيران. وهو صنف ساكن يضمّ 138 عضوًا ويؤثّر دائمًا في اللاعب المحلي للعميل الذي ينفّذ سطر الشيفرة.
 
-تتوفّر دوال الصنف لنصوص العوالم والعناصر القابلة للاستدعاء على السواء. فدوال القراءة تعمل من دون التحقّق من صلاحية الوصول، ودوال التعديل تكتفي بفحص قناع المالك `Any`، ولذلك يستطيع أي نص برمجي في عنصر قابل للاستدعاء تغيير حركة اللاعب المحلي في هذه النسخة. وتعود الإعدادات كلّها إلى قيمها الأصلية عند إلغاء تحميل العالم.
+## أنواع المحتوى المدعومة واللاعب المتأثّر
 
-## الأنواع التي تنفّذ الواجهة [#where-it-lives]
+تعمل جميع دوال القراءة (`Get*` و`Is*` و`Was*` و`Has*`، وكذلك `ConstrainVectorToPlane` و`ConstrainDirectionToPlane`) في نصوص العوالم والعناصر القابلة للاستدعاء والأفاتارات. وتعمل جميع الدوال التي تُحدث تغييرًا (دوال الضبط والقوى والنقل الآني و`PauseGroundConstraint` و`Reset`) في نصوص العوالم والعناصر القابلة للاستدعاء، وتطرح استثناءً في نصوص الأفاتارات في نسخة اللعبة الحالية.
 
-| الطبقة | النوع |
-| --- | --- |
-| واجهة C# التي تُصرّف نصك البرمجي بالاعتماد عليها | `CVR.LocalPlayer` |
-| عمليات ربط المضيف في CCK | `WasmScripting.LocalPlayerCharacterControllerBindings` |
-| عمليات ربط المضيف في اللعبة | `LocalPlayerCharacterControllerBindings` |
-| الصنف المغلّف في اللعبة الذي تستدعيه عمليات الربط | `CVRCharacterController` |
+تغيّر الاستدعاءات حالة اللاعب المحلي وحده، لكن نصوص العوالم تعمل على جميع العملاء ونصوص العناصر القابلة للاستدعاء تعمل على كل عميل يسمح بتشغيلها. لذا فإن استدعاء `SetMaxWalkSpeed(6f)` دون شرط في عنصر قابل للاستدعاء يغيّر سرعة كل لاعب يشغّل عميله نص العنصر، كلٌّ على عميله. ولا تقصر اللعبة هذه الاستدعاءات على العالم أو اللاعب الذي استدعى العنصر. لذا يلزم تقييدها بشروط في النص البرمجي، مثل المقارنة `player == LocalPlayer.PlayerObject` في حدث حيّز التشغيل، وفحص `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` في عنصر قابل للاستدعاء يُفترض أن يؤثّر في اللاعب الذي استدعاه وحده (يعيد هذا الاستدعاء في العالم `Any` دون `Self`).
 
-تحمل استيرادات الوحدة `CVR` أسماء تتبع النمط `CharacterController_fn_<Method>_<n>`، ومنه تأتي تسميتا صيغتَي التحميل الزائد للدالة `TeleportTo`، وهما `CharacterController_fn_TeleportTo_1` و`CharacterController_fn_TeleportTo_2`.
+عندما يغادر اللاعب العالم، تستدعي اللعبة `Reset()`، فتظلّ التعديلات محصورة في العالم الذي أُجريت فيه. وداخل العالم نفسه تبقى التعديلات إلى أن تُستعاد القيم السابقة أو تُستدعى `Reset()` أو تُنفّذ إحدى دوال الضبط في `CVRWorld` (كما هو موضّح أدناه). تُقاس المسافات بالأمتار، والسرعات بالأمتار في الثانية، والمدد بالثواني، كما هو معتاد في Unity.
 
-## صلاحية الوصول [#access]
+## إعدادات الحركة في العالم
 
-| الفئة | المالك | النطاق | التأثير |
+يضبط مكوّن `CVRWorld` في العالم بعض القيم نفسها (راجع [CVRWorld](/cck/components/cvr-world#advanced-settings-movement-and-gravity)). عند تفعيل Advanced Settings، يحدّد Base Movement Speed سرعة المشي والسباحة والطيران، ويحدّد Jump Height دفعة القفز التي تساوي الجذر التربيعي لحاصل ضرب الارتفاع في 36. فالارتفاع الافتراضي 1 يعطي دفعة قدرها 6، بينما يعطي الارتفاع 2 دفعة قدرها 8.5 تقريبًا. وعند تعطيل Advanced Settings يكتب المكوّن القيمتين 2 و6. ويكتب القيم عند تحميل العالم، ثم يعيد كتابتها كلما استُدعيت `ApplyMovementSettings` أو إحدى دوال ضبط `CVRWorld` مثل `SetBaseMovementSpeed` أو `SetJumpHeight` أو `SetGravity` عبر حدث UnityEvent، فتُستبدل القيم الأربع التي ضبطها النص البرمجي.
+
+تعيد `Reset()` القيم إلى الإعدادات الافتراضية للعبة الواردة في الجداول أدناه دون الرجوع إلى قيم `CVRWorld`. وفي عالم له إعدادات حركة خاصة، يلزم قراءة القيم بدوال القراءة قبل تغييرها وإعادة ضبطها من النص البرمجي عند الحاجة.
+
+السرعات المذكورة هي السرعات الأساسية. فعند ركض اللاعب، تُضرب سرعة المشي والسباحة في معامل Sprint Multiplier الخاص بالعالم (2 افتراضيًا). وفي وضع القرفصاء والانبطاح يُستخدم معاملا Crouch وProne (0.5 و0.3) على الترتيب، باستثناء حالة تتبّع الجسم بالكامل. وتُطبّق معاملات Strafe وIn-Air Movement عند تحرّك اللاعب جانبيًا أو وجوده في الهواء. وتُضرب سرعة الطيران في Fly Multiplier (5 افتراضيًا، وفي VR لا يُطبّق إلا أثناء استمرار الضغط على زر القفز ما لم يُفعّل اللاعب VR Fast Flight)، ثم في 2.5 إضافية أثناء الركض. لذا يتيح `SetMaxFlySpeed(10f)` للاعب في وضع سطح المكتب الطيران بسرعة 50 مترًا في الثانية، أو 125 مترًا في الثانية أثناء الركض، بالمعاملات الافتراضية. وعند تفعيل Scale Movement Speed with Avatar Scale في إعدادات اللعبة، تُضرب جميع سرعات اللاعب أيضًا في `LocalPlayer.GetPlaySpaceScale()` مع حصر القيمة بين 0.05 و1، فتبطؤ حركته عند استخدام أفاتار صغير.
+
+## مكوّن Collider وحالة الأرض
+
+| الإعداد | القراءة | الكتابة | القيمة بعد `Reset()` |
 | --- | --- | --- | --- |
-| دوال القراءة (`Get*`، `Is*`، `Was*`، `Has*`) و`ConstrainVectorToPlane` / `ConstrainDirectionToPlane` | بلا قناع | بلا قناع | تعمل من أي نص برمجي |
-| بقية الدوال (الضبط والقوى والنقل الآني و`Reset`) | Any | Any | تعمل من نصوص العوالم والعناصر القابلة للاستدعاء على كل عميل. تُرفض استدعاءاتها من نصوص الشخصيات الافتراضية في هذه البنية |
+| مركز مكوّن Collider | `Vector3 GetColliderCenterWorld()`, `Vector3 GetColliderCenterLocal()` | | |
+| حجم مكوّن Collider | `float GetColliderRadius()`, `float GetColliderHeight()` | | |
+| مركز الحركة | `Vector3 GetWorldCenter()` | | |
+| كبسولة الحركة | `float GetMovementRadius()`, `float GetMovementHeight()` | `SetMovementRadius(float radius)`, `SetMovementHeight(float height)` | لا تتغيّر |
+| حدّ الميل بالدرجات | `float GetSlopeLimit()` | `SetSlopeLimit(float slopeLimit)` | `70` |
+| تجاوز حدّ الميل | `bool GetSlopeLimitOverride()` | `SetSlopeLimitOverride(bool value)` | `false` |
+| ارتفاع الدرجة | `float GetStepOffset()` | `SetStepOffset(float stepOffset)` | `0.3681` |
+| إزاحة الوقوف على الحواف | `float GetPerchOffset()` | `SetPerchOffset(float perchOffset)` | `0.5` |
+| الارتفاع الإضافي للوقوف على الحواف | `float GetPerchAdditionalHeight()` | `SetPerchAdditionalHeight(float perchAdditionalHeight)` | `0.4` |
+| الطبقات التي يصطدم بها اللاعب | `int GetCollisionLayers()` | `SetCollisionLayers(int layerMask)` | لا تتغيّر |
+| ملازمة اللاعب للأرض | `bool GetConstrainToGround()` | `SetConstrainToGround(bool value)` | `true` |
 
-تربط اللعبة الصنف كاملًا عبر `BindingManager.BindManualShared` في كلتا أداتَي الربط، وتتيح هذه النسخة دوال التعديل لنصوص العوالم والعناصر القابلة للاستدعاء، حتى حين يعمل نص العنصر على عميل لاعب لم يستدعه. فإذا استدعى نص العنصر الدالة `SetMaxWalkSpeed`، غيّر الاستدعاء إعدادات وحدة التحكّم في حركة اللاعب المحلي على كل عميل حمّل العنصر. ولقصر التأثير على اللاعب الذي استدعى العنصر، يلزم تقييد الاستدعاء بشرط مثل `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
-
-عند إلغاء تحميل العالم، تستدعي `WorldManager.OnWorldUnloaded` الدالة `CVRCharacterController.Reset()` وتستعيد بقية الحالة العمومية، وبذلك تبقى تعديلات الحركة محصورة في العالم الذي أُجريت فيه. ويمكن للنصوص البرمجية أيضًا استدعاء `Reset()`.
-
-## شكل مكوّن Collider وحالة الاستقرار على الأرض [#collider-and-grounding]
-
-| الأعضاء | ملاحظات |
+| حالة الأرض (للقراءة فقط) | المعنى |
 | --- | --- |
-| `GetColliderCenterWorld()`، `GetColliderCenterLocal()`، `GetColliderRadius()`، `GetColliderHeight()`، `GetWorldCenter()` | للقراءة فقط |
-| `GetMovementRadius()` / `SetMovementRadius(float)`, `GetMovementHeight()` / `SetMovementHeight(float)` | |
-| `GetSlopeLimit()` / `SetSlopeLimit(float)`، `GetSlopeLimitOverride()` / `SetSlopeLimitOverride(bool)` | تعيد `Reset` حدّ الميل إلى 70 |
-| `GetStepOffset()` / `SetStepOffset(float)` | تعيد `Reset` القيمة إلى 0.3681 |
-| `GetPerchOffset()` / `SetPerchOffset(float)`، `GetPerchAdditionalHeight()` / `SetPerchAdditionalHeight(float)` | تعيد `Reset` القيمتين إلى 0.5 و0.4 |
-| `GetCollisionLayers()` / `SetCollisionLayers(int layerMask)` | |
-| `GetConstrainToGround()` / `SetConstrainToGround(bool)`، `IsConstrainedToGround()`، `IsGroundConstraintPaused()`، `PauseGroundConstraint(float seconds = 0.1f)`، `GetUnconstrainedTimer()` | علّق قيد ملازمة الأرض قبل دفع اللاعب إلى أعلى |
-| `IsOnGround()`، `WasOnGround()`، `IsOnWalkableGround()`، `WasOnWalkableGround()`، `IsGrounded()`، `WasGrounded()`، `GetLandedVelocity()` | تقرأ دوال `Was*` حالة خطوة المحاكاة السابقة |
-| `GetPlaneConstraintNormal()`، `SetPlaneConstraint(Vector3)`، `ResetPlaneConstraint()`، `IsConstrainedToPlane()`، `ConstrainVectorToPlane(Vector3)`، `ConstrainDirectionToPlane(Vector3)` | استخدمها لتقييد الحركة بمستوى |
+| `bool IsOnGround()`, `bool WasOnGround()` | ملامسة الأرض حاليًا أو في خطوة الحركة السابقة |
+| `bool IsOnWalkableGround()`, `bool WasOnWalkableGround()` | ملامسة أرض ضمن حدّ الميل |
+| `bool IsGrounded()`, `bool WasGrounded()` | الوقوف على أرض قابلة للمشي |
+| `Vector3 GetLandedVelocity()` | السرعة المتّجهة عند آخر هبوط |
+| `bool IsConstrainedToGround()`, `bool IsGroundConstraintPaused()`, `float GetUnconstrainedTimer()` | حالة قيد ملازمة الأرض |
 
-## المنصات والتفاعل الفيزيائي [#platforms-and-physics-interaction]
+تتيح `void PauseGroundConstraint(float seconds = 0.1f)` للاعب مغادرة الأرض طوال المدة المحدّدة. ويجب استدعاؤها قبل إطلاق اللاعب أو دفعه نحو الأعلى مباشرةً، وإلا أبقته وحدة التحكّم ملازمًا للأرض.
 
-| الأعضاء |
-| --- |
-| `Get/SetImpartPlatformMovement(bool)`, `Get/SetImpartPlatformRotation(bool)`, `Get/SetImpartPlatformVelocity(bool)` |
-| `Get/SetEnablePhysicsInteraction(bool)`, `Get/SetPushForceScale(float)` |
-| `IgnoreCollision(Collider collider, bool ignore)` |
-
-## السرعات والاحتكاك [#speeds-and-friction]
-
-| وضع الحركة أو الإعداد | الأعضاء |
+| قيد المستوى | المعنى |
 | --- | --- |
-| المشي | `Get/SetMaxWalkSpeed`، `Get/SetMinAnalogWalkSpeed`، `Get/SetMaxAcceleration`، `Get/SetBrakingDecelerationWalking`، `Get/SetGroundFriction` |
-| السقوط | `Get/SetMaxFallSpeed`، `Get/SetBrakingDecelerationFalling`، `Get/SetFallingLateralFriction`، `GetFallingTime`، `Get/SetAirControl` |
-| الطيران | `Get/SetMaxFlySpeed`، `Get/SetBrakingDecelerationFlying`، `Get/SetFlyingFriction` |
-| السباحة | `Get/SetMaxSwimSpeed`، `Get/SetBrakingDecelerationSwimming`، `Get/SetSwimmingFriction`، `Get/SetBuoyancy` |
-| إعدادات الكبح البديلة | `Get/SetUseSeparateBrakingFriction`، `Get/SetBrakingFriction`، `Get/SetUseSeparateBrakingDeceleration`، `Get/SetBrakingDeceleration` |
-| القوة المؤثّرة نحو الأسفل عند الوقوف | `Get/SetApplyStandingDownwardForce`، `Get/SetStandingDownwardForceScale` |
-| قراءة السرعة | `GetSpeed()`، `GetForwardSpeed()`، `GetSidewaysSpeed()` |
+| `void SetPlaneConstraint(Vector3 planeNormal)` | حصر الحركة في المستوى الذي يحدّده المتّجه العمودي عليه، مثل `Vector3.forward` لمنظور جانبي |
+| `void ResetPlaneConstraint()` | إلغاء القيد. وتلغيه `Reset()` أيضًا |
+| `bool IsConstrainedToPlane()`, `Vector3 GetPlaneConstraintNormal()` | القيد الحالي |
+| `Vector3 ConstrainVectorToPlane(Vector3 vector)`, `Vector3 ConstrainDirectionToPlane(Vector3 direction)` | إسقاط متّجهات النص البرمجي على ذلك المستوى |
 
-## القفز [#jumping]
+## المنصّات والكائنات الفيزيائية
 
-| الأعضاء |
-| --- |
-| `Get/SetCanEverJump(bool)`, `Get/SetJumpMaxCount(int)`, `Get/SetJumpImpulse(float)` |
-| `Get/SetJumpMaxHoldTime(float)`, `Get/SetJumpMaxPreGroundedTime(float)`, `Get/SetJumpMaxPostGroundedTime(float)` |
-| `GetJumpInputHoldTime()`, `GetJumpForceTimeRemaining()`, `GetJumpCurrentCount()` |
+| الإعداد | القراءة | الكتابة | القيمة بعد `Reset()` |
+| --- | --- | --- | --- |
+| التحرّك مع المنصّة التي يقف عليها اللاعب | `bool GetImpartPlatformMovement()` | `SetImpartPlatformMovement(bool value)` | `true` |
+| الدوران مع المنصّة | `bool GetImpartPlatformRotation()` | `SetImpartPlatformRotation(bool value)` | `true` |
+| الاحتفاظ بسرعة المنصّة عند مغادرتها | `bool GetImpartPlatformVelocity()` | `SetImpartPlatformVelocity(bool value)` | `true` |
+| دفع الأجسام الصلبة | `bool GetEnablePhysicsInteraction()` | `SetEnablePhysicsInteraction(bool value)` | `true` |
+| شدّة الدفع | `float GetPushForceScale()` | `SetPushForceScale(float pushForceScale)` | `1` |
 
-## القوى والسرعة المتّجهة [#forces-and-velocity]
+تتيح `void IgnoreCollision(Collider collider, bool ignore)` للاعب المرور عبر مكوّن Collider معيّن أو استئناف التصادم معه.
+
+## السرعات والاحتكاك
+
+| الإعداد | القراءة | الكتابة | القيمة بعد `Reset()` |
+| --- | --- | --- | --- |
+| سرعة المشي | `float GetMaxWalkSpeed()` | `SetMaxWalkSpeed(float maxWalkSpeed)` | `2` |
+| أدنى سرعة للمشي بالمدخلات التناظرية | `float GetMinAnalogWalkSpeed()` | `SetMinAnalogWalkSpeed(float minAnalogWalkSpeed)` | `0` |
+| التسارع | `float GetMaxAcceleration()` | `SetMaxAcceleration(float maxAcceleration)` | `25` |
+| تباطؤ الكبح أثناء المشي | `float GetBrakingDecelerationWalking()` | `SetBrakingDecelerationWalking(float brakingDecelerationWalking)` | `25` |
+| الاحتكاك مع الأرض | `float GetGroundFriction()` | `SetGroundFriction(float groundFriction)` | `8` |
+| حدّ سرعة السقوط | `float GetMaxFallSpeed()` | `SetMaxFallSpeed(float maxFallSpeed)` | `40` |
+| تباطؤ الكبح أثناء السقوط | `float GetBrakingDecelerationFalling()` | `SetBrakingDecelerationFalling(float brakingDecelerationFalling)` | `0` |
+| الاحتكاك الجانبي أثناء السقوط | `float GetFallingLateralFriction()` | `SetFallingLateralFriction(float fallingLateralFriction)` | `0` |
+| التحكّم في الهواء | `float GetAirControl()` | `SetAirControl(float airControl)` | `1` |
+| سرعة الطيران | `float GetMaxFlySpeed()` | `SetMaxFlySpeed(float maxFlySpeed)` | `2` |
+| تباطؤ الكبح أثناء الطيران | `float GetBrakingDecelerationFlying()` | `SetBrakingDecelerationFlying(float brakingDecelerationFlying)` | `20` |
+| احتكاك الطيران | `float GetFlyingFriction()` | `SetFlyingFriction(float flyingFriction)` | `0.5` |
+| سرعة السباحة | `float GetMaxSwimSpeed()` | `SetMaxSwimSpeed(float maxSwimSpeed)` | `2` |
+| تباطؤ الكبح أثناء السباحة | `float GetBrakingDecelerationSwimming()` | `SetBrakingDecelerationSwimming(float brakingDecelerationSwimming)` | `4` |
+| احتكاك السباحة | `float GetSwimmingFriction()` | `SetSwimmingFriction(float swimmingFriction)` | `0.5` |
+| الطفو | `float GetBuoyancy()` | `SetBuoyancy(float buoyancy)` | `1` |
+| استخدام احتكاك مستقلّ للكبح | `bool GetUseSeparateBrakingFriction()` | `SetUseSeparateBrakingFriction(bool value)` | `false` |
+| احتكاك الكبح | `float GetBrakingFriction()` | `SetBrakingFriction(float brakingFriction)` | `0` |
+| استخدام تباطؤ مستقلّ للكبح | `bool GetUseSeparateBrakingDeceleration()` | `SetUseSeparateBrakingDeceleration(bool value)` | `false` |
+| تباطؤ الكبح | `float GetBrakingDeceleration()` | `SetBrakingDeceleration(float brakingDeceleration)` | `0` |
+| الدفع نحو الأسفل على ما يقف عليه اللاعب | `bool GetApplyStandingDownwardForce()` | `SetApplyStandingDownwardForce(bool value)` | `true` |
+| شدّة الدفع نحو الأسفل | `float GetStandingDownwardForceScale()` | `SetStandingDownwardForceScale(float standingDownwardForceScale)` | `0.2` |
+
+يمكن قراءة الحركة الحالية بواسطة `float GetSpeed()` و`float GetForwardSpeed()` و`float GetSidewaysSpeed()` و`float GetFallingTime()`.
+
+## القفز
+
+| الإعداد | القراءة | الكتابة | القيمة بعد `Reset()` |
+| --- | --- | --- | --- |
+| السماح بالقفز | `bool GetCanEverJump()` | `SetCanEverJump(bool value)` | `true` |
+| عدد القفزات قبل الهبوط | `int GetJumpMaxCount()` | `SetJumpMaxCount(int jumpMaxCount)` | `1` |
+| دفعة القفز | `float GetJumpImpulse()` | `SetJumpImpulse(float jumpImpulse)` | `6` |
+| أقصى مدة لاستمرار الضغط بما يزيد ارتفاع القفزة | `float GetJumpMaxHoldTime()` | `SetJumpMaxHoldTime(float jumpMaxHoldTime)` | `0` |
+| أقصى مدة قبل الهبوط يُحتسب خلالها ضغط زر القفز | `float GetJumpMaxPreGroundedTime()` | `SetJumpMaxPreGroundedTime(float jumpMaxPreGroundedTime)` | `0` |
+| أقصى مدة بعد مغادرة الأرض يُحتسب خلالها ضغط زر القفز | `float GetJumpMaxPostGroundedTime()` | `SetJumpMaxPostGroundedTime(float jumpMaxPostGroundedTime)` | `0` |
+
+تصف الدوال `float GetJumpInputHoldTime()` و`float GetJumpForceTimeRemaining()` و`int GetJumpCurrentCount()` القفزة الجارية. ويُستخدم الاستدعاء `SetJumpMaxCount(2)` لإتاحة القفز المزدوج للاعب.
+
+## القوى والسرعة المتّجهة
 
 ```csharp
 public static void ClearAccumulatedForces();
@@ -85,15 +122,36 @@ public static Vector3 GetVelocity();
 public static void SetVelocity(Vector3 velocity);
 ```
 
-يُمرَّر في `forceMode` العدد الصحيح المقابل لوضع القوة المطلوب في التعداد `UnityEngine.ForceMode`.
+تُمرّر قيمة `forceMode` من التعداد `UnityEngine.ForceMode` بعد تحويلها إلى `int`. فقيمة `(int)ForceMode.Force` هي 0، وقيمة `Impulse` هي 1، وقيمة `VelocityChange` هي 2، وقيمة `Acceleration` هي 5. وتضيف `LaunchCharacter` قيمة `launchVelocity` إلى سرعة اللاعب المتّجهة، بينما يؤدّي تفعيل أي من المؤشّرين إلى استبدال المركّبة المقابلة من السرعة (الرأسية أو الجانبية).
 
-## الموضع والدوران والنقل الآني [#position-rotation-and-teleport]
+في ما يلي نص برمجي لعالم يُضاف إلى مكوّن Collider مضبوط كحيّز تشغيل ليشكّل منصّة قفز تطلق كل لاعب يخطو عليها على عميله الخاص.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class JumpPad : WasmBehaviour
+{
+    public float launchSpeed = 12f;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject) return;
+        // Let go of the ground first, or the controller snaps the player back down.
+        LocalPlayer.CharacterController.PauseGroundConstraint(0.2f);
+        LocalPlayer.CharacterController.LaunchCharacter(transform.up * launchSpeed, true, false);
+    }
+}
+```
+
+## الموضع والدوران والنقل الآني
 
 ```csharp
 public static void TeleportTo(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity);
 public static void TeleportTo(Vector3 position, bool interpolate, bool updateGround, bool preserveVelocity);
-public static void OffsetBy(Vector3 offset);
 public static void MoveTo(Vector3 position);
+public static void OffsetBy(Vector3 offset);
 public static Vector3 GetPosition();
 public static void SetPosition(Vector3 position, bool updateGround);
 public static Quaternion GetRotation();
@@ -102,9 +160,18 @@ public static void SetPositionAndRotation(Vector3 position, Quaternion rotation,
 public static void SignalDiscontinuity();
 ```
 
-تزيد الدالة `SignalDiscontinuity()` رقم إصدار استمرارية حركة اللاعب المحلي كي تتعامل الأنظمة الأخرى مع التغيير اليدوي والمفاجئ في موضعه من دون استيفاء بين الموضعين، بينما تُجري `TeleportTo` النقل الآني بآلية وحدة التحكّم نفسها.
+تعيد `GetPosition()` موضع اللاعب، أي موضع كائن اللاعب في وضع سطح المكتب، والنقطة على الأرض تحت خوذة VR في وضع الواقع الافتراضي. وتعيد `GetRotation()` دوران كائن اللاعب في وضع سطح المكتب واتجاه خوذة VR في الواقع الافتراضي.
 
-## الجاذبية وتثبيت اللاعب في مكانه [#gravity-and-immobilize]
+| الاستدعاء | الوظيفة |
+| --- | --- |
+| `TeleportTo` | يضع اللاعب في الموضع `position`، ويمسح القوى والمنصّة التي كان يقف عليها ويصفّر السرعة ما لم تكن `preserveVelocity` تساوي true. وتحدّد `updateGround` الأرض عند الموضع الجديد. مع `interpolate: false` يرى اللاعبون الآخرون انتقال اللاعب آنيًا، ومع `true` تجعل الصيغة التي لا تتضمّن الدوران حركته سلسة لديهم، بينما تؤدّي الصيغة التي تتضمّن الدوران إلى انتقال آني دائمًا |
+| `MoveTo`, `OffsetBy` | تنقل موضع اللاعب إلى `position` أو بمقدار `offset` مع الاحتفاظ بالسرعة المتّجهة |
+| `SetPosition`, `SetRotation`, `SetPositionAndRotation` | تضبط وحدة التحكّم مباشرةً دون تصحيح الموضع في VR الذي تُجريه `TeleportTo` و`MoveTo`، فينتهي اللاعب في VR بموضع منحرف بمقدار إزاحة مساحة لعبه |
+| `SignalDiscontinuity()` | تبلّغ عملاء اللاعبين الآخرين بعدم تنعيم الانتقال الآني الذي أُجري بوسيلة أخرى |
+
+ترفض `TeleportTo` و`MoveTo` و`OffsetBy` المواضع المستهدفة على مسافة تزيد على 50,000 متر من أصل إحداثيات العالم أو التي تحتوي على قيمة ليست عددًا، وتكتب في السجلّ الرسالة `Attempted to teleport further than the maximum allowed bounds.` أو `Attempted to move player further than the maximum allowed bounds.` دون تحريك اللاعب.
+
+## الجاذبية وتثبيت اللاعب في مكانه
 
 ```csharp
 public static bool HasOverrideGravity();
@@ -117,15 +184,15 @@ public static void SetImmobilized(bool isImmobilized);
 public static void Reset();
 ```
 
-تُمرَّر في `alignmentMode` العدد الصحيح المقابل لوضع المحاذاة في تعداد اللعبة `GravitySystem.PlayerAlignmentMode`، وتكون القيمة `0` للوضع Auto، و`1` للوضع Disabled، و`2` للوضع Instantly، و`3` للوضع Custom الذي يستخدم `customAlignmentSpeed`.
+تستبدل `SetOverrideGravity` الجاذبية التي يشعر بها اللاعب، بما فيها جاذبية مناطق الجاذبية، إلى حين استدعاء `ResetOverrideGravity()`. ويحدّد `alignmentMode` كيفية دوران اللاعب ليتوافق مع اتجاهها، بالقيمة `0` للمحاذاة التلقائية، و`1` لتعطيلها، و`2` للمحاذاة الفورية، و`3` للمحاذاة بالسرعة `customAlignmentSpeed`.
 
-تحجز الدالة `SetImmobilized` قفلًا باسم محدّد في وحدة التحكّم، فيظلّ تثبيت اللاعب من خلالها ممكنًا مع بقاء أقفال الأنظمة الأخرى سارية.
+تثبّت `SetImmobilized(true)` اللاعب في مكانه بواسطة قفل مستقلّ عن الأسباب التي تثبّت اللعبة اللاعب من أجلها، وتظلّ أقفال اللعبة سارية. وتشترك جميع النصوص البرمجية على هذا العميل في القفل نفسه، سواء نصوص العالم أو العناصر القابلة للاستدعاء المحمّلة. لذا فإن استدعاء `SetImmobilized(false)` من أيّ منها أو استدعاء `Reset()` من أي نص يحرّر القفل، ويمكن بذلك لعنصر قابل للاستدعاء تحرير لاعب ثبّته العالم. وتعيد `GetImmobilize()` القيمة `1` ما دام هذا القفل مفعّلًا، و`2` إذا كان سبب التثبيت أمرًا آخر وحده، و`0` حين لا يكون اللاعب مثبّتًا. وإذا تطلّب العالم إبقاء اللاعب مثبّتًا، يلزم فحص `GetImmobilize()` وتفعيل القفل مجددًا.
 
-تعيد الدالة `Reset()` إعدادات الميل وإزاحة الخطوة والوقوف على الحواف والسرعة والاحتكاك والقفز إلى قيمها الافتراضية، كما تلغي استبدال الجاذبية وتحرّر قفل تثبيت اللاعب.
+تكتب `Reset()` القيم الواردة في الجداول السابقة، وتلغي استبدال الجاذبية وقيد المستوى، وتحرّر قفل تثبيت اللاعب المشترك بين النصوص البرمجية. وتبقى كبسولة الحركة وطبقات التصادم على حالها.
 
-## مثال [#example]
+## مثال
 
-في هذا المثال، تغيّر المنطقة منخفضة الجاذبية إعدادات القفز والجاذبية لكل لاعب يدخلها، ويقتصر التغيير على عميل ذلك اللاعب إلى أن يخرج منها فتعود الإعدادات إلى قيمها الافتراضية.
+في هذا المثال، يُضاف نص برمجي لعالم إلى مكوّن Collider مضبوط كحيّز تشغيل لإنشاء منطقة منخفضة الجاذبية. يغيّر النص القفز والجاذبية لكل لاعب يدخلها على عميله الخاص، ويستعيد القيم عند خروجه منها.
 
 ```csharp
 using CVR;
@@ -135,22 +202,32 @@ using WasmScripting;
 public partial class LowGravityZone : WasmBehaviour
 {
     public float jumpImpulse = 8f;
+    public Vector3 gravity = new Vector3(0f, -3f, 0f);
+
+    float savedJumpImpulse;
+    bool inside;
 
     void OnPlayerTriggerEnter(Player player)
     {
-        if (player.GetNetworkId() != LocalPlayer.PlayerObject.GetNetworkId()) return;
+        if (player != LocalPlayer.PlayerObject || inside) return;   // each client only changes its own player
+        inside = true;
+        savedJumpImpulse = LocalPlayer.CharacterController.GetJumpImpulse();   // what CVRWorld or another script set
         LocalPlayer.CharacterController.SetJumpImpulse(jumpImpulse);
-        LocalPlayer.CharacterController.SetOverrideGravity(new Vector3(0f, -3f, 0f), 0, 0f);
+        LocalPlayer.CharacterController.SetOverrideGravity(gravity, 0, 0f);   // 0 = Auto alignment
     }
 
     void OnPlayerTriggerExit(Player player)
     {
-        if (player.GetNetworkId() != LocalPlayer.PlayerObject.GetNetworkId()) return;
-        LocalPlayer.CharacterController.Reset(); // also clears the gravity override
+        if (player != LocalPlayer.PlayerObject || !inside) return;
+        inside = false;
+        LocalPlayer.CharacterController.SetJumpImpulse(savedJumpImpulse);   // put back the value from before
+        LocalPlayer.CharacterController.ResetOverrideGravity();
     }
 }
 ```
 
-## صفحات ذات صلة [#related]
+يمكن اختبار المنطقة باستخدام Build & Test. يضع Build & Test اللاعب وحده في جلسة اختبار محلية، لذا للتأكّد من أن اللاعب الثاني لا يتأثّر إلا عند دخوله المنطقة بنفسه، يلزم رفع العالم والانضمام إلى الجلسة نفسها من عميل ثانٍ.
 
-تعرض صفحة [دوال مضيف CVR](cvr-bindings.md) بقية دوال الوحدة `CVR`، بينما تشرح صفحة [إدخال CVR](cvr-input.md) تحريك اللاعب عبر المدخلات عوضًا عن وحدة التحكّم. وترد شروط الوصول في صفحة [الأذونات](../permissions.md).
+## صفحات ذات صلة
+
+تغطي صفحة [واجهة CVR البرمجية](cvr-bindings.md#localplayer) بقية أعضاء `LocalPlayer`، بما فيها `Respawn()`. وتشرح صفحة [إدخال CVR](cvr-input.md) توجيه الحركة عبر المدخلات عوضًا عن وحدة التحكّم، بينما تعرض صفحة [الأحداث](../events.md) أحداث حيّز التشغيل.

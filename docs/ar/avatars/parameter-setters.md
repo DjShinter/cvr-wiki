@@ -1,81 +1,62 @@
 ---
 title: "طرق ضبط المعاملات"
-description: "مسارات الكتابة إلى معاملات Animator للأفاتار وقت التشغيل عبر OSC وقائمة AAS وملفات الإعدادات وتدفّقات المعاملات وبرامج تشغيل Animator والتلامس والمستشعرات وLua وWASM، وبيان المسارات التي تزامن القيم."
+description: "طرق تغيير معاملات Animator للأفاتار وقت التشغيل عبر قائمة Advanced Settings وملفات الإعدادات وOSC ومشغّلات الإعدادات وتدفّقات المعاملات وبرامج تشغيل Animator وLua وWASM، وما يصل من تغييراتها إلى اللاعبين الآخرين والقواعد المشتركة بينها."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "28064f39525c"
+sourceHash: "7685783d392e"
 ---
 
-تتعدّد طرق ضبط معاملات الأفاتار، وتتوقّف مزامنة القيمة على مسار الكتابة. وتستدعي معظم المسارات الدالة `AvatarAnimatorManager.SetParameter`، التي تستبعد المعاملات الأساسية والخاضعة لمنحنيات الحركة وتحدّث حمولة بيانات مزامنة AAS لدى عميل اللاعب الذي يستخدم الأفاتار. وفي الأفاتار المحلي تستدعيها الدالة `PlayerSetup.ChangeAnimatorParam`، التي تتولّى أيضًا تحديث القوائم. أمّا مسارات التلامس والمستشعرات وWASM فتستدعي دوال مكوّن `Animator` في Unity مباشرة، فيقتصر أثر الكتابة على المكوّن لدى العميل المحلي.
+يمكن أن تتغيّر معاملات مكوّن Animator للأفاتار عبر قائمة Advanced Settings أو تطبيقات OSC أو مكوّنات CCK المضافة إلى الأفاتار أو النصوص البرمجية. ويتوقّف ظهور التغيير لدى اللاعبين الآخرين على طريقة الكتابة والمعامل نفسه. توضّح هذه الصفحة أسباب تغيّر قيمة لدى اللاعب وحده أو عدم تأثّر المعامل بمحاولة الكتابة إليه.
 
-## مسارات الكتابة [#mechanisms]
+## طرق تغيير المعامل
 
-| الآلية | كود اللعبة | المسار | هل تتزامن القيمة؟ |
-| --- | --- | --- | --- |
-| OSC `/avatar/parameters/<name>` | `ABI_RC.Systems.OSC.Modules.OSCAvatarModule` | `ChangeAnimatorParam(..., OSC)`. يقبل أعدادًا صحيحة وقيمًا عشرية ومنطقية. وتكتب الرسالة التي لا تحمل وسيطة القيمة `1.0`. وتصل القيم العشرية أيضًا إلى وحدات تتبّع الوجه. انظر [تتبّع الوجه عبر OSC](/avatars/osc-face-tracking/). | نعم |
-| قائمة AAS | `ABI_RC.Core.InteractionSystem.CVR_MenuManager` (Quick Menu)، `ABI_RC.Core.InteractionSystem.ViewManager` (Main Menu) | `ChangeAnimatorParam(..., QuickMenu)` أو `ChangeAnimatorParam(..., MainMenu)`. | نعم |
-| ملفات الإعدادات | `ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager` | تستدعي `ApplyAdvancedSettingsFileProfile` الدالة `SetParameter` لكل قيمة محفوظة. | نعم |
-| `CVRParameterStream` | `ABI.CCK.Components.CVRParameterStreamEntry` | يستدعي الهدف `AvatarAnimator` الدالة `ChangeAnimatorParam` على شخصية اللاعب المحلي وحدها. وتكتب سائر الأهداف إلى `Animator` في Unity أو إلى `CVRVariableBuffer` أو إلى قيمة تخص عنصرًا قابلًا للاستدعاء. انظر [تدفّقات المعاملات](/avatars/parameter-streams/). | للهدف `AvatarAnimator` فقط |
-| `CVRAnimatorDriver` | `ABI.CCK.Components.CVRAnimatorDriver` | يستدعي `AvatarAnimatorManager.SetParameter` على Animator للشخصية المحلية، ويستدعي `Animator.SetFloat` أو `SetInteger` أو `SetBool` مباشرة على أي Animator آخر. | على الشخصية المحلية |
-| [سلوك الحالة Animator Driver](/cck/state-behaviours/animator-driver) | `ABI.CCK.Components.AnimatorDriver` | في مكوّن Animator الرئيسي للأفاتار المحلي، تستدعي مهام الدخول والخروج `PlayerSetup.ChangeAnimatorParam` عبر المسار نفسه الذي تستخدمه القائمة. وفي النسخ البعيدة والعناصر القابلة للاستدعاء ومكوّنات Animator في العالم، يكتب السلوك القيمة مباشرة في المكوّن. | تتزامن في مكوّن Animator الرئيسي للأفاتار المحلي، وتبقى محلية لكل عميل في سائر الحالات. |
-| التلامس (`ContactAnimator`) | `NAK.Contacts.ContactAnimator` | يكتب قيمة التلامس باستخدام `Animator.SetFloat` أو `SetInteger` أو `SetBool`. | لا |
-| المستشعرات (`Sensor`) | `Koneko.Sensors.Sensor` | يكتب `Distance` و`BoxDistance` ومكوّنات المسافة ذات الإشارة ومكوّنات الدوران، والقيم الخاصة بكل هدف، باستخدام `Animator.Set*`. | لا |
-| Lua | `ABI_RC.API.Avatar` | تستدعي `Avatar.SetParameter` الدالة `ChangeAnimatorParam` على الشخصية المحلية، و`AvatarAnimatorManager.SetParameter` على النسخ البعيدة (يبقى التغيير محليًا). انظر [AvatarAPI](/lua/api/avatar-api#animator-parameters). | على الشخصية المحلية |
-| WASM | نطاق الأسماء `WasmScripting.Bindings.UnityEngine` | تستدعي النصوص البرمجية `Animator.SetBool` أو `SetFloat` أو `SetInteger` أو `SetTrigger` من Unity على مكوّنات Animator التي تستطيع الوصول إليها. | لا |
+| طريقة الكتابة | الإعداد المطلوب | هل يظهر التغيير لدى اللاعبين الآخرين؟ |
+| --- | --- | --- |
+| قائمة Advanced Settings في القائمة السريعة أو القائمة الرئيسية | مدخل في قائمة Advanced Settings في مكوّن [CVR Avatar](/cck/components/cvr-avatar) | نعم |
+| ملفات الإعدادات والقيم الافتراضية في القائمة | لا شيء، إذ يحفظ اللاعب ملفات الإعدادات وتأتي القيم الافتراضية من مداخل القائمة التي أعدّها منشئ المحتوى | نعم |
+| OSC `/avatar/parameters/<name>` | تطبيق OSC على حاسوب اللاعب الذي يستخدم الأفاتار، انظر [OSC](/avatars/osc/) | نعم |
+| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | حيّز تشغيل في الأفاتار تدخله المؤشّرات | نعم |
+| [CVR Parameter Stream](/cck/components/cvr-parameter-stream)، مع ضبط Output على Avatar Animator | مدخل تدفّق في الأفاتار، انظر [تدفّقات المعاملات](/avatars/parameter-streams/) | نعم |
+| CVR Parameter Stream، مع ضبط Output على Sub Animator | مدخل تدفّق يستهدف مكوّن `Animator` آخر داخل الأفاتار | لا |
+| مكوّن [CVR Animator Driver](/cck/components/cvr-animator-driver) يستهدف مكوّن `Animator` الرئيسي للأفاتار | برنامج تشغيل تغيّر الحركات قيم خاناته | نعم |
+| سلوك الحالة [Animator Driver](/cck/state-behaviours/animator-driver) في وحدة التحكّم في حركة الأفاتار | مهام عند الدخول إلى حالة والخروج منها | نعم، عند تنفيذه على عميل اللاعب الذي يستخدم الأفاتار |
+| Lua `SetParameter` | نص برمجي بلغة Lua، انظر [AvatarAPI](/lua/api/avatar-api#animator-parameters) | نعم على أفاتار اللاعب المحلي، ولا على أفاتارات الآخرين |
+| WASM | غير ممكن في نسخة البرمجة الحالية، انظر [النصوص البرمجية بلغة WASM](#wasm-scripts) | |
 
-تشير «لا» في الجدول إلى أن كتابة القيمة لا تحدّث حمولة بيانات AAS. ويكفي ذلك عادةً للتلامس والمستشعرات، إذ تجري العادة أن تعمل مكوّناتها لدى جميع العملاء، فيحسب كلّ عميل قيمته محليًا.
+تعني «نعم» أن القيمة تُكتب لدى عميل اللاعب الذي يستخدم الأفاتار، ثم تصل إلى الجميع عبر مزامنة إعدادات الأفاتار المتقدّمة. ويقتصر ذلك على المعاملات التي لها خانة مزامنة، أي عند تفعيل مربع الاختيار Advanced Settings في مكوّن CVR Avatar، وألّا يبدأ اسم المعامل بالرمز `#` أو يكون من نوع Trigger، وأن يتّسع له الحدّ البالغ 3200 بت ([إدارة المزامنة في AAS](/avatars/aas-bookkeeping/)). أمّا المعامل الذي لا خانة مزامنة له، فيظهر تغيّره لدى اللاعب الذي يستخدم الأفاتار وحده، أيًا كانت طريقة الكتابة إليه.
 
-## توجيه تحديثات المعاملات إلى القوائم [#the-central-dispatcher]
+يعمل مكوّنا CVR Parameter Stream وCVR Advanced Avatar Settings Trigger على النسخة المحلية من الأفاتار فقط. تزيلهما اللعبة من نسخ الأفاتار عند تحميلها لدى اللاعبين الآخرين، ولذلك لا يظهر أثر مدخل تدفّق من نوع Sub Animator على مكوّن `Animator` المستهدف إلا لدى اللاعب الذي يستخدم الأفاتار.
 
-```csharp
-public void ChangeAnimatorParam(string parameterName, float value,
-                                ParameterChangeSource source = ParameterChangeSource.Default)
-{
-    AnimatorManager.SetParameter(parameterName, value);
-    if (source != ParameterChangeSource.QuickMenu)
-        CVR_MenuManager.Instance.SendAdvancedAvatarUpdate(parameterName, value);
-    if (source != ParameterChangeSource.MainMenu)
-    {
-        ViewManager.Instance.OnAdvancedAvatarUpdate(parameterName, value);
-        AvatarSettingsPreview.Instance.OnLocalParameterChanged(parameterName, value);
-    }
-}
-```
+يعمل سلوك الحالة Animator Driver أيضًا على نسخ الأفاتار لدى اللاعبين الآخرين ويغيّر كلّ نسخة محليًا، ما لم يكن خيار Local Only مفعّلًا. ويغطّي جدول [قواعد المزامنة](/cck/state-behaviours/animator-driver#sync-rules) جميع أنواع مكوّنات Animator. كذلك يكتب مكوّن CVR Animator Driver الذي يستهدف مكوّن `Animator` الرئيسي للأفاتار قيمة المعامل في نسخة كل مشاهد كلّما غيّرت الحركة في نسخته قيمة الخانة.
 
-تقتصر وظيفة `ParameterChangeSource`، بقيمها `Default` و`QuickMenu` و`MainMenu` و`OSC`، على تحديد القوائم التي يصلها إشعار التغيير كي لا يُرسل التحديث إلى القائمة التي صدر عنها. وتتمّ الكتابة نفسها دائمًا عبر `AvatarAnimatorManager.SetParameter`.
+## القواعد المشتركة بين طرق الكتابة
 
-## حماية المعاملات المقيّدة بالقراءة فقط [#read-only-protection]
+تستخدم اللعبة آلية واحدة لكتابة المعاملات من القائمة وملفات الإعدادات وOSC ومشغّل الإعدادات ومخرج Avatar Animator لتدفّق المعاملات وسلوك الحالة Animator Driver والنصوص البرمجية بلغة Lua. ويستخدمها أيضًا مكوّن CVR Animator Driver عند استهداف مكوّن `Animator` الرئيسي للأفاتار، لكن لدى عميل اللاعب الذي يستخدم الأفاتار وحده. وتطبّق هذه الآلية القواعد الآتية.
 
-لا تكتب الدالة `SetParameter(name, value)` في مدير Animator إلا إلى معامل موجود وصالح ومتاح للكتابة.
+1. يجب أن يطابق الاسم اسم أحد معاملات مكوّن `Animator` للأفاتار تمامًا، بما في ذلك حالة الأحرف. وتتجاهل اللعبة الكتابة إلى اسم لم تعرّفه وحدة التحكّم من غير إظهار رسالة.
+2. جميع [المعاملات الأساسية](/avatars/animator-parameters/) البالغ عددها 25، مثل `GestureLeft` أو `Grounded`، وأي معامل يتحكّم فيه منحنى حركة، متاحة للقراءة فقط. وتتجاهل اللعبة الكتابة إليها.
+3. تُحوّل القيمة إلى النوع المحدّد للمعامل. يقبل Float القيمة كما هي، ويقرّبها Int إلى أقرب عدد صحيح، وتصبح قيمة Bool مساوية لـ`true` إذا بلغت `0.5` أو أكثر، ويُفعّل Trigger عند `0.5` أو أكثر ويُعاد ضبطه عند قيمة أدنى.
+4. تتجاوز اللعبة كتابة أي عدد بفاصلة عائمة أو عدد صحيح أو قيمة منطقية تطابق آخر قيمة كتبتها للمعامل، انظر [تجاوز القيم المكرّرة](#repeated-values-are-skipped).
+5. لا تصل القيمة إلى اللاعبين الآخرين إلا إذا كُتبت لدى عميل اللاعب الذي يستخدم الأفاتار وكان للمعامل خانة مزامنة. ولا تتزامن معاملات الإطلاق مطلقًا.
 
-```csharp
-if (Parameters.TryGetValue(name, out var p) && p.isValid && !p.IsReadOnly)
-{
-    ParameterChanged = true;
-    SetParameter_Internal(p, value);
-}
-```
+يستثني مكوّنان بعض هذه القواعد. يضبط مكوّن CVR Animator Driver الخانة من نوع Bool على `true` فقط عند تجاوز `0.5`، ويُفعّل معامل الإطلاق من خانة Trigger مباشرة في مكوّن `Animator` كلما تغيّرت قيمة الخانة إلى قيمة أكبر من `0.5`، من غير إجراء الفحوص السابقة. ويكتب مخرج Sub Animator لتدفّق المعاملات مباشرة في مكوّن `Animator` المستهدف، فتُحذف الكسور من قيم Int دون تقريب، وتكون قيمة Bool مساوية لـ`true` عند `0.5` أو أكثر، ولا تُكتب قيم معاملات Trigger، وتُستثنى المعاملات التي تتحكّم فيها منحنيات الحركة. وعلى نسخ الأفاتار لدى اللاعبين الآخرين، يكتب مكوّن CVR Animator Driver القيم مباشرة في مكوّن `Animator` فيها. فلا تستثني خانات Float وInt سوى المعاملات الخاضعة لمنحنيات الحركة، ولا تستثني خانات Bool وTrigger أي معامل. ولهذا يمكن لخانة في المكوّن أن تغيّر معاملًا أساسيًا مثل `Grounded` أو قيمة منطقية يتحكّم فيها منحنى حركة على تلك النسخ.
 
-يصبح المعامل للقراءة فقط إذا تحكّم فيه منحنى حركة أو كان من بين [المعاملات الأساسية](/avatars/animator-parameters/) الخمسة والعشرين، التي باتت تضمّ `Swimming` و`AFK` و`IsAnimatorEnabled` بعدما كانت النسخ السابقة تتيح الكتابة إليها. وتكتب اللعبة المعاملات الأساسية عبر خصائص محدّدة النوع في `AvatarAnimatorManager`، كما في `MovementX = 1f`، وتتجاوز هذه الخصائص فحص قابلية الكتابة.
+## تجاوز القيم المكرّرة
 
-## تحديث حمولة بيانات المزامنة [#sync-side-effects]
+تتذكّر اللعبة آخر قيمة كتبتها لكل معامل من نوع Float أو Int أو Bool، وتتجاوز كتابة القيمة نفسها من غير فحص القيمة الموجودة حاليًا في مكوّن `Animator`، فلا تُرسل الكتابة المتجاوَزة إلى اللاعبين الآخرين ولا تُبلّغ عنها عبر OSC. وتُستثنى معاملات الإطلاق، إذ تُفعّل عند كل كتابة.
 
-يعيد `AvatarAnimatorManager` تعريف دوال كتابة الأعداد ذات الفاصلة العائمة والأعداد الصحيحة والقيم المنطقية. فبعد أن يكتب القيمة في مكوّن Animator، يطلق الأحداث `OnParameterChangedFloat` و`Int` و`Bool`، التي يستخدمها نظام OSC لإرسال القيم. ويحدّث أيضًا خانة المعامل في حمولة بيانات AAS لدى عميل اللاعب الذي يستخدم الأفاتار ويؤشّر إلى تغيّرها. ويقتصر تحديث الحمولة على المعاملات التي لها خانة في تخطيط المزامنة، فتُستثنى المعاملات المحلية ذات البادئة `#` والمعاملات التي تتجاوز الميزانية وجميع معاملات الأفاتار الذي لا تكون فيه Advanced Avatar Settings مفعّلة. ولا تُكتب معاملات الإطلاق في الحمولة في أيّ حال. وترد تفاصيل التخطيط في [إدارة المزامنة في AAS](/avatars/aas-bookkeeping/).
+تظهر هذه المشكلة فقط عندما يتغيّر مكوّن `Animator` من دون علم اللعبة، مثلما يحدث عند استدعاء نص برمجي بلغة Lua دوال الضبط في مكوّن `Animator` في Unity مباشرة. عندئذ لا تؤثّر إعادة كتابة القيمة السابقة عبر أيّ طريق في هذه الصفحة إلى أن تُكتب قيمة مختلفة. ينبغي تجنّب الجمع بين نوعي الكتابة في معامل واحد. وتمحو اللعبة القيم التي تتذكّرها كلما أعادت تركيب وحدة التحكّم في الحركة، كما يحدث عند وضع حركة جلوس أو موت في [خانة استبدال](/avatars/override-slots-and-layers/)، أو عند إظهار أفاتار بعيد كان مخفيًا، أو عند إزالة عميل المشاهد الهيكل البشري لأفاتار بعيد أو إعادته (Dehumanize Remote Avatars). قبل 2026.4.0، كانت كل كتابة تصل إلى مكوّن `Animator`.
 
-## تجاوز القيم المكرّرة [#repeated-values-are-skipped]
+## القيم المعروضة في القوائم
 
-تحتفظ اللعبة بآخر قيمة كتبتها لكل معامل من نوع Float أو Int أو Bool، وتتجاوز أي محاولة لكتابة القيمة نفسها من غير فحص القيمة الحالية في Animator، إلى أن تعيد اللعبة نفسها ضبط المكوّن، كما يحدث بعد استبدال مقطع حركة. وعند تجاوز الكتابة، لا تطلق اللعبة حدث تغيير ولا تعدّل حمولة AAS. فإذا غيّر أحد مكوّنات التلامس أو المستشعرات أو دالة ضبط `Animator` من Lua القيمة في الأثناء، فلن تؤثّر إعادة كتابة القيمة السابقة عبر `SetParameter` أو `ChangeAnimatorParam` أو أحد برامج تشغيل Animator. وتُستثنى معاملات الإطلاق، إذ تُطلَق عند كل كتابة. قبل 2026.4.0، كانت كل عملية كتابة تصل إلى Animator.
+تعكس عناصر التحكّم في Advanced Settings في القائمة السريعة والقائمة الرئيسية التغييرات الصادرة من القوائم نفسها، ومن OSC ومشغّل الإعدادات ومخرج Avatar Animator لتدفّق المعاملات وسلوك الحالة Animator Driver وLua. ويغيّر مكوّن CVR Animator Driver المعامل دون إبلاغ القوائم، ولذلك قد يستمر مدخل القائمة الذي يكتب إليه هذا المكوّن في عرض قيمة قديمة.
 
-## توجيه رسائل OSC [#osc-dispatch]
+تضمّ صفحة إعدادات الأفاتار في القائمة الرئيسية خيار التبديل Auto Apply Changes بجوار زر Apply Changes (الإعداد `AvatarSettingsAutoApply`، مفعّل افتراضيًا). عند تعطيل الخيار، لا يظهر أي تغيير من هذه الصفحة إلا على أفاتار المعاينة فيها إلى أن يضغط اللاعب زر Apply Changes، وعندها يصل التغيير إلى الأفاتار الفعلي وإلى اللاعبين الآخرين.
 
-تسجّل وحدة `OSCAvatarModule` طابورًا مستقلًا لكلّ نوع من القيم. وعند معالجة قيمة في أيّ من هذه الطوابير، يبحث معالج الطابور عن المعامل المطابق لقيمة تجزئة اسمه، ثم يستدعي `ChangeAnimatorParam` مع `ParameterChangeSource.OSC`.
+## النصوص البرمجية بلغة WASM
 
-```csharp
-_avatarFloatParamQueue = OSCJobSystem.RegisterQueue(8192, payload =>
-{
-    if (AvatarAnimatorManager.ParametersHash.TryGetValue(payload.NameHash, out var p))
-        PlayerSetup.Instance.ChangeAnimatorParam(p.name, payload.FloatValue, PlayerSetup.ParameterChangeSource.OSC);
-});
-```
+لا يمكن لنص برمجي بلغة WASM الكتابة إلى معاملات الأفاتار في نسخة البرمجة الحالية (public-scripting، النسخة 27800895). تطرح كل دالة ضبط في مكوّن `Animator` (`SetFloat` و`SetInteger` و`SetBool` و`SetTrigger` و`ResetTrigger`) استثناءً عند استدعائها من نص برمجي في أفاتار، لأن اللعبة لا تمنح النصوص البرمجية في الأفاتارات سياق مالك ولا محتوى خاصًا بها. يظهر الخطأ في سجل اللعبة باسم `WasmAccessDeniedException`، لكن النص البرمجي يتلقّى استثناءً من نوع `WasmScripting.WasmRemoteException` يحمل رسالة اللعبة، مثل `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`، ولذلك يمكن التقاطه بصفته `Exception` (انظر [الاستثناءات في النص البرمجي](/wasm/errors-and-debugging#exceptions-in-your-script)). ولا يمكن لنص برمجي في عالم أو عنصر قابل للاستدعاء استدعاء هذه الدوال إلا على مكوّنات Animator الموجودة داخل عالمه أو عنصره، ولذلك لا يستطيع الكتابة إلى أفاتارات اللاعبين أيضًا. ويمكن استخدام مدخل في Advanced Settings أو نص برمجي بلغة Lua، التي لا تعمل أيضًا إلا على نسخة البرمجة. وتتاح قراءة المعاملات من النصوص البرمجية في العوالم والعناصر القابلة للاستدعاء، انظر [معاملات Animator](/avatars/animator-parameters/#scripting-view).
 
-تُرسل القيم المنطقية في صورة `1` أو `0`. وتتيح دوال الاستدعاء الراجع الساكنة `OnIncomingAvatarFloatOSCParameter` و`OnIncomingAvatarIntOSCParameter` و`OnIncomingAvatarBoolOSCParameter` و`OnIncomingAvatarNullOSCParameter` لتعديلات اللعبة مراقبة عمليات الكتابة الواردة عبر OSC.
+## الاختبار
+
+يمكن معرفة عمليات الكتابة التي تصل إلى المعاملات بتفعيل Settings > Implementation > OSC > Enable Verbose Logging. تسجّل اللعبة عندئذ كل معامل أفاتار ترسله عبر OSC، ولا ترسل المعامل إلا بعد أن تغيّر الكتابة قيمته فعليًا، ولذلك لا يظهر سطر في السجل لعملية كتابة متجاوَزة أو متجاهلة (انظر [OSC](/avatars/osc/)). وللتحقّق مما يراه الآخرون، يمكن دخول الجلسة نفسها من عميل ثانٍ أو الاستعانة بصديق، مع استخدام الأفاتار المرفوع، إذ لا يرسل الأفاتار من Build & Test أيّ قيم للمعاملات ويظهر للآخرين بحالة Incompatible. وتعكس نسخة الأفاتار لديهم القيم التي تزامنت فقط، دون القيم التي بقيت محليّة.

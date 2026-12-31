@@ -1,39 +1,41 @@
 ---
 title: "CVR Lua Client Behaviour"
-description: "Nagkakabit ng Lua script sa prop, avatar o world upang tumakbo ito sa client at makatanggap ng mga lifecycle event ng Unity, input event at event ng CVR API."
+description: "Nagkakabit ng Lua script na tumatakbo sa client para sa prop, avatar o world at tumatanggap ng mga event ng Unity lifecycle, input at CVR API."
 tags: [cck, components, lua, scripting]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "d3df66cb1742"
+sourceHash: "3de190148e1b"
 ---
 
-Pinapatakbo ng CVR Lua Client Behaviour sa client ang Lua script asset para sa isang avatar, prop o world. Kapag may event ng Unity o ChilloutVR, tinatawag ng laro ang katumbas na function kung naka-define ito sa script, gaya ng `Start`, `Update` o `OnPlayerJoined`.
+Nagpapatakbo ang CVR Lua Client Behaviour ng Lua script asset sa client para sa avatar, prop o world. Tinatawag ng laro ang mga function para sa mga event ng Unity at ChilloutVR na idineklara sa script, gaya ng `Start`, `Update` o `OnPlayerJoined`.
 
-<Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
+<Badge text="Pinapayagan sa mga avatar, prop at world (sa scripting build lamang)" variant="success" />
 
-Sa menu ng mga component, makikita ito bilang **ChilloutVR/CVR Lua ClientBehaviour**. Subclass ito ng `CVRBaseLuaBehaviour` at ipinapatupad nito ang `IStateMachineCallbackReceiver`, kaya natatanggap din ng script ang mga callback mula sa state machine ng Animator.
+Nakalista ito bilang ChilloutVR/CVR Lua ClientBehaviour sa menu ng mga component. Puwede ring tawagin ng mga state ng Animator ang script gamit ang state behaviour na [State Machine Callback Sender](/cck/state-behaviours/state-machine-callback-sender).
+
+Sa scripting build (branch na public-scripting) lamang tumatakbo ang Lua. Hindi pinapayagan ang component na ito sa stable build kaya inaalis ito sa bawat avatar, prop at world kapag nag-load ang content doon. Hindi nagsisimula ang mga script.
 
 :::note
-Saklaw ng pahinang ito ang mga field ng component at ang mga event na maaaring pangasiwaan ng script. Para sa pagsulat ng script, magsimula sa [seksyon ng Lua](/lua), sa gabay na [Hello World sa Lua](/lua/hello-world).
+Saklaw ng pahinang ito ang mga field ng component at mga event na puwedeng ipatupad sa script. Para sa pagsulat ng mga script, tingnan ang [seksiyon tungkol sa Lua](/lua), simula sa [Hello World](/lua/hello-world).
 :::
 
 ## Mga field [#fields]
 
-| Pangalan       | Uri             | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 |----------------|-----------------|---------|-------------|
-| `asset`        | `CVRLuaScript`  | wala    | Kinakailangang script asset na patatakbuhin ng component. Ang `CVRLuaScript` ay isang ScriptableObject na naglalaman ng teksto ng script (`m_ScriptText`) at ng path ng source (`m_ScriptPath`). |
-| `localOnly`    | `bool`          | `true`  | Nasa base class ang deklarasyon ng field at hindi ito puwedeng lagyan ng keyframe. Sa avatar, sa client lamang ng gumagamit ng avatar tumatakbo ang script, at sa prop, sa client lamang ng nag-spawn nito. Sa ngayon, walang epekto ang field sa mga world. |
-| `boundObjects` | `BoundObject[]` | walang laman | Mga pares ng pangalan at object na tinatanggap ng script sa pagsisimula nito. Nasa base class ang deklarasyon ng field. |
+| `asset` | `CVRLuaScript` | wala | Script asset na patatakbuhin (isang `.lua` file na na-import sa project). Kailangan ito. |
+| `localOnly` | `bool` | `true` | Hindi puwedeng lagyan ng keyframe. Sa mga avatar, sa client lamang ng gumagamit ng avatar tumatakbo ang script. Sa mga prop, sa client lamang ng nag-spawn nito. Sa ngayon, walang epekto ang field sa mga world. |
+| `boundObjects` | `BoundObject[]` | walang laman | Mga pares ng pangalan at object na ipinapasa sa script sa pagsisimula nito. |
 
 ### BoundObject [#boundobject]
 
-| Pangalan     | Uri                  | Paglalarawan |
+| Pangalan | Uri | Paglalarawan |
 |--------------|----------------------|-------------|
-| `name`       | `string`             | Key na pinagbabatayan ng script sa paghahanap ng object. |
+| `name` | `string` | Key na ginagamit ng script upang hanapin ang object. |
 | `boundThing` | `UnityEngine.Object` | Anumang object ng Unity, gaya ng GameObject, component, animator o audio source. |
 
 ## Mga suportadong function para sa mga event [#supported-event-functions]
 
-Maaaring i-implement sa script ang alinman sa mga Lua function sa ibaba. Kabilang dito ang mga function na sumusunod sa mga pangalan ng mensahe ng Unity at ang ilang function na para lamang sa CVR.
+Puwedeng ipatupad sa script ang alinman sa mga Lua function sa ibaba. Sinusunod ng mga ito ang mga pangalan ng mensahe ng Unity, kasama ang ilang partikular sa CVR.
 
 | Pangkat | Mga function |
 |-------|-----------|
@@ -50,22 +52,28 @@ Maaaring i-implement sa script ang alinman sa mga Lua function sa ibaba. Kabilan
 | VR mode | `OnPreVRModeSwitch`, `OnPostVRModeSwitch`, `OnFailedVRModeSwitch` |
 | Mga event pagkatapos ng update | `OnPostFixedUpdate`, `OnPostUpdate`, `OnPostLateUpdate` |
 | State machine | `OnStateMachineEnter`, `OnStateMachineExit` |
-| Runtime gizmo | `OnDrawRuntimeGizmos`. Kung idineklara ang function, nagkakabit ang component ng `RuntimeGizmo` na tumatawag dito sa `LateUpdate` sa loob ng context para sa pagguhit ng gizmo. |
+| Runtime gizmo | `OnDrawRuntimeGizmos`. Tinatawag ito sa bandang dulo ng bawat frame habang naka-on ang experimental na mga gizmo ng laro at naka-enable ang uri na Lua sa mga setting ng manlalaro, upang makaguhit ang script ng mga hugis para sa pag-debug. |
 
-Sa mga event ng CVR API at mga collision event, dumaraan muna sa wrapper ang mga type ng Unity bago ibigay sa script. Mga object na `_LUAINSTANCE_*` ang natatanggap ng script, gaya ng `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision` at `_LUAINSTANCE_ScriptedRenderTexture`. Nakasaad sa dokumentasyon ng Lua API kung ano ang magagamit mula sa bawat object.
+Ang mga object para sa manlalaro, collision at texture na ipinapasa ng mga event ng CVR API at collision sa script ay kapareho ng ginagamit sa iba pang bahagi ng Lua API, sa halip na mga raw na Unity type. Nakalista sa [Mga event](/lua/api/events) ang mga argument na tinatanggap ng bawat event, at inilalarawan sa mga pahina ng [Lua API](/lua/api) kung ano ang magagamit sa bawat object.
 
 ## Pagpapatakbo ng script [#execution-notes]
 
-Sa `Start` nirerehistro ang mga listener at sa `OnDestroy` inaalis ang mga ito. Nagrerehistro lamang ng listener kung may deklarasyon sa script para sa katumbas na function.
+Tinatawag lamang ang function kung idineklara ito sa script at habang umiiral pa ang component. Wala nang tinatawag pagkatapos ma-destroy ang component.
 
-May timeout na 1000 ms ang bawat tawag sa event, samantalang 5000 ms ang inilaan sa pag-load at unang pagpapatakbo ng script. Kapag lumampas sa alinmang timeout, minamarkahan ang script bilang nag-crash.
+May limitasyong 1 segundo ang bawat tawag sa event at 5 segundo ang top-level na code ng script. Humihinto ang code na lumampas sa limitasyon nito at lumalabas ang `Method <name> took too long to execute.` Ganap na pinatitigil ng anumang Lua error sa loob ng event ang script, kabilang ang timeout. Isinusulat ng laro ang `Script Runtime Exception (Deferred): ...` sa isang linyang nagsisimula sa `[Lua]` sa `Player.log`, dini-disable ang component, at wala nang tinatawag dito hanggang mag-load ulit ang content. Itinatala ang error sa top-level na code bilang `Script Runtime Exception: ...`, o `Syntax Error: ...` kung hindi ma-parse ang code. Pagkatapos ng runtime error, tumatakbo pa rin bilang mga event ang mga function na idineklara sa itaas ng linyang may error. Tingnan ang [Mga event](/lua/api/events#when-something-goes-wrong) para sa mga detalye.
 
-Hindi pinapayagan ang direktang pagtawag sa function para sa isang event ng Unity. Halimbawa, kapag tinawag ang `Update()` mula sa Lua, lalabas ang error na "Game Event function, and can't be manually called!".
+Hindi puwedeng direktang tawagin ang mga function para sa Unity event. Halimbawa, naglalabas ng error na "Game Event function, and can't be manually called!" ang pagtawag sa `Update()` mula sa Lua.
+
+## Saklaw ng pagpapatakbo [#where-it-runs]
+
+| Content | Nagpapatakbo ng script |
+|---------|---------------------|
+| World | Bawat manlalaro sa instance. Walang epekto ang `localOnly` at hindi pinipigilan ng mga content filter ng manlalaro ang mga script ng world. |
+| Avatar | Kapag naka-on ang `localOnly`, sa gumagamit lamang ng avatar. Kapag naka-off, sa bawat manlalarong nag-load ng avatar sa client (maliban sa nakakakita lamang ng Lookalike o fallback na pigura), hangga't hindi inaalis ng content filter nito ang Scripts mula sa avatar (ino-override ito kapag sapilitang ipinakita ang avatar). Nananatili ang component sa mga kopyang hindi nagpapatakbo ng script, pero wala itong ginagawa. |
+| Prop | Kapag naka-on ang `localOnly`, sa manlalarong nag-spawn lamang ng prop. Inaalis ang component sa kopya ng lahat ng iba pang manlalaro. Kapag naka-off, sa bawat manlalarong pinapayagan ng content filter ang Scripts sa mga prop. |
+
+Sariling kopya ng script ang pinapatakbo ng bawat client, kaya gamitin ang mga function ng Lua API para sa networking upang magbahagi ng state sa pagitan ng mga manlalaro.
 
 ## Mga kaugnay na pahina [#related]
 
-Tingnan din ang [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) at [CVR Avatar](cvr-avatar).
-
-## Pinagmulan [#source]
-
-`ABI.CCK.Components.CVRLuaClientBehaviour`, `ABI.CCK.Components.CVRBaseLuaBehaviour` at `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` sa `Assembly-CSharp.dll`.
+Tingnan ang [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) at [CVR Avatar](cvr-avatar).

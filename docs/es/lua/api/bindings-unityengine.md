@@ -1,14 +1,14 @@
 ---
 title: "Enlaces de UnityEngine"
-description: "Tipos de Unity que los módulos UnityEngine, UnityEngine.AI y UnityEngine.UI exponen a los scripts de Lua de ChilloutVR."
+description: "Tipos de Unity disponibles en Lua de ChilloutVR mediante los módulos UnityEngine, UnityEngine.AI y UnityEngine.UI."
 tags: [lua, api, bindings, unity]
 source: "ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule (Assembly-CSharp.dll)"
-sourceHash: "16facd4ab164"
+sourceHash: "b7b9d572684d"
 ---
 
-Los scripts usan estos tres módulos para la mayoría de las operaciones en la escena. `require("UnityEngine")` da acceso a los tipos básicos de Unity, desde las estructuras matemáticas y los GameObject hasta los tipos de renderizado, animación, física, audio y partículas. Con `require("UnityEngine.AI")` se cargan los tipos de navegación y con `require("UnityEngine.UI")`, los componentes de uGUI. Los miembros expuestos conservan los nombres de Unity y, por lo general, para modificar un objeto este debe formar parte del mismo contenido que el script.
+La mayoría de las operaciones de un script en la escena pasan por estos tres módulos. `require("UnityEngine")` da acceso a los tipos básicos de Unity (estructuras matemáticas, GameObject, renderizado, animación, física, audio y partículas), `require("UnityEngine.AI")` a los tipos de navegación y `require("UnityEngine.UI")` a los componentes de uGUI. Los miembros conservan los nombres de Unity, por lo que su funcionamiento se describe en la propia documentación de Unity. Se pueden consultar los miembros de cualquier objeto al que tenga acceso el script, pero los métodos de escritura y la mayoría de los métodos de modificación solo funcionan en objetos que pertenecen al mismo contenido que el script (en [Contexto y permisos](./context-and-permissions#reading-and-changing-objects) se enumeran las excepciones).
 
-El [catálogo de enlaces de la API](./bindings) describe el funcionamiento de las clases envolventes y [Contexto y permisos](./context-and-permissions) explica las reglas de acceso. Como la versión actual del juego usa Unity 6, las clases envolventes incluyen miembros más recientes, como `PhysicsMaterial` (que sustituye a `PhysicMaterial`), `transformHandle`, `GetEntityId` y `Time.timeAsRational`.
+Solo está disponible una parte de cada tipo de Unity. Las tablas recogen los miembros más utilizados por los scripts, sin enumerar todas las sobrecargas. El uso de un miembro que no está disponible provoca un error. El juego usa Unity 6, por lo que Lua incluye nombres de Unity 6 como `Rigidbody.linearVelocity`, `linearDamping` y `angularDamping` (los antiguos `velocity`, `drag` y `angularDrag` siguen funcionando como alias), además de miembros más recientes como `GetEntityId` y `Time.timeAsRational`. El [catálogo de enlaces de la API](./bindings) explica cómo funcionan los valores, los operadores y los constructores. Las reglas de acceso se describen en [Contexto y permisos](./context-and-permissions).
 
 ## `UnityEngine` [#unityengine]
 
@@ -16,143 +16,143 @@ El [catálogo de enlaces de la API](./bindings) describe el funcionamiento de la
 UnityEngine = require("UnityEngine")
 ```
 
-Este es el módulo más amplio, por lo que cada fila resume una clase envolvente sin enumerar todos sus miembros. Si se indica el nombre de la clase, esa clase contiene la lista exacta de miembros disponibles en la versión del juego.
+Este es el módulo más amplio, por lo que cada fila resume un tipo sin enumerar todos sus miembros. Cuatro tipos solo funcionan en scripts de mundo: `Mesh`, `MeshFilter`, `CharacterController` y `RenderSettings`. Cualquier uso de estos tipos en un script de avatar o de prop provoca un error.
 
 ### Matemáticas y geometría básicas (estructuras) [#core-math--geometry-structs]
 
-El módulo expone estas estructuras como `_LUASTRUCT_Scripted<Name>`, que se pasan por valor, y ofrece constructores para crearlas, como `UnityEngine.NewVector3(x, y, z)` y `UnityEngine.NewQuaternion(...)`.
+Estos tipos representan valores, por lo que al leer uno se obtiene una copia. Se pueden crear llamando al tipo, como en `UnityEngine.Vector3(x, y, z)`, o mediante la función correspondiente, como `UnityEngine.NewVector3(x, y, z)` y `UnityEngine.NewQuaternion(x, y, z, w)`.
 
-| Tipo expuesto | Miembros |
+| Tipo | Miembros |
 | --- | --- |
-| `Vector2` | Componentes `x`, `y` y funciones de aritmética, producto escalar, interpolación lineal y magnitud. La lista de miembros figura en `_LUASTRUCT_ScriptedVector2`. |
-| `Vector2Int` | Vector de dos dimensiones con componentes enteros. |
-| `Vector3` | Componentes `x`, `y` y `z`, con el conjunto completo de operaciones matemáticas (`Cross`, `Dot`, `Lerp`, `Slerp`, `Project`, `Reflect`, `Distance`, `magnitude`, `normalized`). |
-| `Vector3Int` | Vector de tres dimensiones con componentes enteros. |
-| `Vector4` | Componentes `x`, `y`, `z` y `w`, con interpolación lineal, proyección, producto escalar y distancia. |
-| `Quaternion` | Componentes `x`, `y`, `z` y `w`, con `Euler`, `AngleAxis`, `LookRotation`, `Slerp`, `Inverse` y `RotateTowards`. |
-| `Matrix4x4` | Funciones básicas para matrices de 4 × 4. |
-| `Color` | Canales `r`, `g`, `b` y `a`, con `Lerp`, `HSVToRGB` y `RGBToHSV`. |
-| `Color32` | Color con un byte por canal. |
+| `Vector2` | `x`, `y`, operaciones aritméticas, producto escalar, interpolación lineal y magnitud. |
+| `Vector2Int` | Vector 2D de componentes enteros. |
+| `Vector3` | `x`, `y`, `z`, conjunto completo de operaciones matemáticas (`Cross`, `Dot`, `Lerp`, `Slerp`, `Project`, `Reflect`, `Distance`, `magnitude`, `normalized`). |
+| `Vector3Int` | Vector 3D de componentes enteros. |
+| `Vector4` | `x`, `y`, `z`, `w`, interpolación lineal, proyección, producto escalar y distancia. |
+| `Quaternion` | `x`, `y`, `z`, `w`, `Euler`, `AngleAxis`, `LookRotation`, `Slerp`, `Inverse`, `RotateTowards`. |
+| `Matrix4x4` | Operaciones básicas con matrices de 4 × 4. |
+| `Color` | `r`, `g`, `b`, `a`, `Lerp`, `HSVToRGB`, `RGBToHSV`. |
+| `Color32` | Color de un byte por canal. |
 | `Rect` | `x`, `y`, `width`, `height`, `Contains`, `Overlaps`. |
-| `RectInt` | Rectángulo con coordenadas y dimensiones enteras. |
-| `RectOffset` | Márgenes a la izquierda, a la derecha, arriba y abajo. |
-| `Bounds` | Caja delimitadora alineada con los ejes, con `center`, `extents`, `size`, `Contains`, `Encapsulate`, `Expand`, `Intersects` y `SqrDistance`. |
-| `BoundsInt` | Caja delimitadora de valores enteros alineada con los ejes. |
-| `BoneWeight` | Tupla con los pesos de los huesos que deforman una malla. |
-| `BoundingSphere` | Esfera delimitadora definida por su centro y su radio. |
+| `RectInt` | Rectángulo de valores enteros. |
+| `RectOffset` | Márgenes izquierdo, derecho, superior e inferior. |
+| `Bounds` | Caja delimitadora alineada con los ejes: `center`, `extents`, `size`, `Contains`, `Encapsulate`, `Expand`, `Intersects`, `SqrDistance`. |
+| `BoundsInt` | Caja delimitadora alineada con los ejes, de valores enteros. |
+| `BoneWeight` | Tupla de pesos de los huesos que deforman una malla. |
+| `BoundingSphere` | Centro y radio. |
 | `RaycastHit`, `RaycastHit2D` | `point`, `normal`, `distance`, `collider`, `transform`, `rigidbody`, `textureCoord`. |
-| `ContactPoint` | Punto de contacto de una colisión (`point`, `normal`, `separation`, `thisCollider`, `otherCollider`). |
+| `ContactPoint` | Contacto de una colisión (`point`, `normal`, `separation`, `thisCollider`, `otherCollider`). |
 | `ConstraintSource` | `sourceTransform`, `weight`. |
-| `JointDrive`, `JointLimits`, `JointMotor`, `JointSpring`, `SoftJointLimit`, `SoftJointLimitSpring` | Estructuras con parámetros para las articulaciones de física. |
+| `JointDrive`, `JointLimits`, `JointMotor`, `JointSpring`, `SoftJointLimit`, `SoftJointLimitSpring` | Estructuras de parámetros de articulaciones de física. |
 | `ArticulationDrive` | Parámetros de accionamiento de un cuerpo articulado. |
 | `SphericalHarmonicsL2` | Coeficientes de la sonda de iluminación ambiental. |
-| `WheelHit` | Datos que se obtienen al detectar el contacto del colisionador de una rueda con el suelo. |
-| `LayerMask` | Funciones auxiliares para manejar las máscaras de bits que representan capas. |
+| `WheelHit` | Datos del contacto del colisionador de una rueda con el suelo. |
+| `LayerMask` | Funciones auxiliares para máscaras de bits de capas. |
 
 ### Funciones auxiliares estáticas [#static-helpers]
 
-Estas funciones están disponibles a través de la instancia única del módulo, como en `UnityEngine.Mathf.Sin(x)`.
+Se accede a estas funciones mediante la instancia única del módulo, por ejemplo `UnityEngine.Mathf.Sin(x)`.
 
-| Tipo expuesto | Miembros |
+| Tipo | Miembros |
 | --- | --- |
-| `Mathf` | Todos los miembros estáticos de `Mathf` en Unity, entre ellos `Sin`, `Cos`, `Lerp`, `Clamp`, `PerlinNoise` y `Approximately`. |
+| `Mathf` | Todos los miembros estáticos de `Mathf` de Unity: `Sin`, `Cos`, `Lerp`, `Clamp`, `PerlinNoise`, `Approximately`, etc. |
 | `Time` | `time`, `deltaTime`, `fixedDeltaTime`, `timeScale`, `frameCount`. |
 | `Random` | `value`, `Range`, `insideUnitSphere`, `onUnitSphere`, `rotation`. |
-| `Physics` | `Raycast`, `SphereCast`, `BoxCast`, `OverlapSphere`, `CheckSphere` y `gravity`. La lista de miembros figura en `_LUAINSTANCE_ScriptedPhysics`. |
-| `Graphics` | Funciones auxiliares para copiar texturas y dibujar. |
+| `Physics` | `Raycast`, `SphereCast`, `BoxCast`, `Linecast`, `OverlapSphere`, `CheckSphere`, `gravity`, `AllLayers`. `IgnoreLayerCollision` solo funciona en scripts de mundo. Al especificar una posición y una dirección, `Raycast` recibe `(origin, direction, maxDistance, layerMask, queryTriggerInteraction)` y devuelve un indicador de impacto y el objeto `RaycastHit`. |
+| `Graphics` | Funciones auxiliares de copia de texturas y dibujo. |
 | `ColorUtility` | `TryParseHtmlString`, `ToHtmlStringRGB`. |
-| `AnimatorUtility` | Permite optimizar las transformaciones del rig humanoide o revertir esa optimización. |
-| `AudioRenderer`, `AudioSettings` | Ajustes de reproducción de audio. |
-| `RenderSettings` | Ajustes del skybox, la iluminación ambiental y la niebla. |
-| `Compass` | Brújula para dispositivos móviles, disponible también en modo de escritorio, aunque puede no tener efecto en ese modo. |
+| `AnimatorUtility` | Permite optimizar las transformaciones humanoides o revertir la optimización. |
+| `AudioRenderer`, `AudioSettings` | Configuración de reproducción. |
+| `RenderSettings` | Solo para scripts de mundo. `skybox`, iluminación ambiental (`ambientLight`, `ambientMode` y otros miembros relacionados), niebla (`fog`, `fogColor`, `fogDensity` y otros relacionados). |
+| `Compass` | Brújula de dispositivos móviles. Está disponible, aunque puede no tener efecto en modo de escritorio. |
 
-### Jerarquía de los GameObject, componentes y transformaciones [#gameobject-tree-components-transforms]
+### Jerarquía de GameObject, componentes y transformaciones [#gameobject-tree-components-transforms]
 
-| Tipo expuesto | Miembros (resumen) |
+| Tipo | Miembros (resumen) |
 | --- | --- |
-| `UnityEngine.Object` | Clase de la que derivan todos los objetos de Unity. Expone `name`, `GetInstanceID`, `ToString`, `Destroy`, `DestroyImmediate` (sujeto a permisos) y la comparación de igualdad. |
-| `GameObject` | `name`, `tag`, `layer`, `activeSelf`, `activeInHierarchy`, `transform`, `SetActive`, `AddComponent(typeName)`, `GetComponent(typeName)`, `GetComponentInChildren`, `GetComponents` y `TryGetComponent`. Los métodos de búsqueda recurren a las [funciones auxiliares para buscar componentes](./bindings#component-helpers). |
-| `Transform` | `position`, `localPosition`, `rotation`, `localRotation`, `eulerAngles`, `localScale`, `parent`, `forward`, `up`, `right`, `Translate`, `Rotate`, `LookAt`, `Find`, recorrido de los objetos hijos, `DetachChildren`, `SetParent`, `SetSiblingIndex`, `InverseTransformPoint` y `TransformDirection`. La lista de miembros figura en `_LUAINSTANCE_ScriptedTransform`. |
-| `RectTransform` | Añade `anchoredPosition`, `sizeDelta`, `pivot`, `anchorMin`, `anchorMax`, `offsetMin`, `offsetMax`, `GetWorldCorners` y `GetLocalCorners`. La lista de miembros figura en `_LUAINSTANCE_ScriptedRectTransform`. |
-| `Component`, `Behaviour`, `MonoBehaviour`, `ScriptableObject`, `StateMachineBehaviour`, `TrackedReference` | Miembros de las clases base, principalmente `gameObject`, `transform`, `enabled` y la comparación de igualdad. |
+| `UnityEngine.Object` | Tipo base de todos los objetos de Unity: `name`, `GetInstanceID`, `GetEntityId`, `ToString` y comparación de igualdad. No dispone de `Destroy`, por lo que los objetos se ocultan mediante `SetActive(false)`. |
+| `GameObject` | `name`, `tag`, `layer`, `activeSelf`, `activeInHierarchy`, `transform`, `SetActive`, `GetComponent(typeName)`, `GetComponentInChildren`, `GetComponents`, `TryGetComponent`. No dispone de `AddComponent`. Las búsquedas de componentes reciben un nombre de tipo, como se explica en [funciones auxiliares para buscar componentes](./bindings#component-helpers). `UnityEngine.GameObject(name)` crea un objeto. `Instantiate` y `CreatePrimitive` solo funcionan en scripts de mundo. |
+| `Transform` | `position`, `localPosition`, `rotation`, `localRotation`, `eulerAngles`, `localEulerAngles`, `localScale`, `lossyScale`, `parent`, `root`, `forward`, `up`, `right`, `Translate`, `Rotate`, `LookAt`, `Find`, `childCount`, `GetChild`, `SetParent`, `IsChildOf`, `GetSiblingIndex`, `SetSiblingIndex`, `TransformPoint`, `InverseTransformPoint`, `TransformDirection`, `InverseTransformDirection`. |
+| `RectTransform` | Añade `anchoredPosition`, `anchoredPosition3D`, `sizeDelta`, `pivot`, `anchorMin`, `anchorMax`, `offsetMin`, `offsetMax`. |
+| `Component`, `Behaviour`, `MonoBehaviour`, `ScriptableObject`, `StateMachineBehaviour`, `TrackedReference` | Miembros de las clases base, principalmente `gameObject`, `transform`, `enabled` y comparación de igualdad. |
 
 ### Renderizado y mallas [#rendering--mesh]
 
-| Tipo expuesto | Notas |
+| Tipo | Notas |
 | --- | --- |
-| `Renderer`, `MeshRenderer`, `SkinnedMeshRenderer`, `BillboardRenderer`, `CanvasRenderer` | `enabled`, `material`, `sharedMaterial`, `materials`, `bounds`, `sortingLayer`, `sortingOrder`, `receiveShadows` y `shadowCastingMode`. Asignar un valor a `material` sustituye el material y solo se permite dentro del alcance `SELF`. Las listas de miembros figuran en `_LUAINSTANCE_ScriptedMeshRenderer` y `_LUAINSTANCE_ScriptedSkinnedMeshRenderer`. |
-| `Mesh` | `vertices`, `normals`, `tangents`, `uv`, de `uv2` a `uv8`, `colors`, `triangles`, `bounds`, `bindposes`, `boneWeights`, `blendShapeCount`, `GetBlendShapeName`, `SetVertices`, `SetTriangles`, `RecalculateNormals`, `RecalculateBounds` y `Clear`. La lista de miembros figura en `_LUAINSTANCE_ScriptedMesh`. |
-| `MeshFilter` | `mesh`, `sharedMesh`. |
-| `Material` | `color`, `mainTexture`, `mainTextureOffset`, `mainTextureScale`, `shader`, `SetColor`, `SetFloat`, `SetInt`, `SetVector`, `SetMatrix`, `SetTexture`, `GetColor`, `GetFloat`, `GetVector`, `HasProperty`, `EnableKeyword`, `DisableKeyword`. |
-| `Texture`, `Texture2D`, `Texture3D`, `RenderTexture`, `Cubemap`, `CubemapArray`, `GraphicsTexture` | Tipos básicos de textura que exponen `width`, `height`, `format`, `filterMode` y `wrapMode`. La versión actual del juego incorpora `GraphicsTexture` (`UnityEngine.Rendering.GraphicsTexture`). Por su parte, `Texture2D` añade `SetPixel`, `SetPixels`, `GetPixel`, `Apply`, `EncodeToPNG`, `EncodeToJPG` y `LoadImage`. |
+| `Renderer`, `MeshRenderer`, `SkinnedMeshRenderer`, `BillboardRenderer`, `CanvasRenderer` | `enabled`, `material`, `sharedMaterial`, `materials`, `sharedMaterials`, `bounds`, `sortingLayerName`, `sortingLayerID`, `sortingOrder`, `receiveShadows`, `shadowCastingMode`. `SkinnedMeshRenderer` añade `GetBlendShapeWeight`, `SetBlendShapeWeight`, `rootBone` y `bones`. Solo se puede cambiar un material en renderizadores del mismo contenido que el script. |
+| `Mesh` | Solo para scripts de mundo. `vertices`, `normals`, `tangents`, de `uv` a `uv8`, `colors`, `triangles`, `bounds`, `bindposes`, `boneWeights`, `blendShapeCount`, `GetBlendShapeName`, `SetVertices`, `SetTriangles`, `RecalculateNormals`, `RecalculateBounds`, `Clear`. Se crea con `UnityEngine.Mesh()`. El ejemplo de [generación de mallas durante la ejecución](../examples/runtime-mesh-gen) construye un cubo. |
+| `MeshFilter` | Solo para scripts de mundo. `mesh`. |
+| `Material` | `color`, `mainTexture`, `mainTextureOffset`, `mainTextureScale`, `shader`, `renderQueue`, `SetColor`, `SetFloat`, `SetInteger`, `SetVector`, `SetMatrix`, `SetTexture`, `GetColor`, `GetFloat`, `GetInteger`, `GetVector`, `HasProperty`, `EnableKeyword`, `DisableKeyword`. No se pueden crear materiales desde Lua. |
+| `Texture`, `Texture2D`, `Texture3D`, `RenderTexture`, `Cubemap`, `CubemapArray`, `GraphicsTexture` | `width`, `height`, `format`, `filterMode`, `wrapMode`. `Texture2D` añade `SetPixel`, `SetPixels`, `GetPixel`, `GetPixels`, `ReadPixels` y `Apply`. Solo se pueden crear `Cubemap` y `CubemapArray` desde Lua. |
 | `Shader` | `Find(name)`, `isSupported`, `passCount`, `renderQueue`. |
-| `Camera` | La lista completa de `_LUAINSTANCE_ScriptedCamera` incluye `fieldOfView`, `nearClipPlane`, `farClipPlane`, `orthographic`, `orthographicSize`, `clearFlags`, `backgroundColor`, `cullingMask`, `targetTexture`, `Render`, `ScreenPointToRay`, `WorldToScreenPoint`, `ScreenToWorldPoint`, `ViewportToWorldPoint` y numerosas propiedades de solo lectura del proceso de renderizado. |
+| `Camera` | `fieldOfView`, `nearClipPlane`, `farClipPlane`, `orthographic`, `orthographicSize`, `clearFlags`, `backgroundColor`, `cullingMask`, `targetTexture`, `Render`, `ScreenPointToRay`, `WorldToScreenPoint`, `ScreenToWorldPoint`, `ViewportToWorldPoint` y numerosas propiedades de renderizado de solo lectura. `GetSkyboxMaterial` solo funciona en scripts de mundo. |
 | `Canvas` | `renderMode`, `worldCamera`, `sortingOrder`, `pixelPerfect`, `planeDistance`. |
 | `CanvasGroup` | `alpha`, `interactable`, `blocksRaycasts`. |
-| `LookAtConstraint`, `AimConstraint`, `ParentConstraint`, `PositionConstraint`, `RotationConstraint`, `ScaleConstraint` | `weight`, `constraintActive`, `AddSource`, `RemoveSource`, `SetSource`. |
+| `LookAtConstraint`, `AimConstraint`, `ParentConstraint`, `PositionConstraint`, `RotationConstraint`, `ScaleConstraint` | `weight`, `constraintActive`, `AddSource`, `RemoveSource`. |
 | `Gradient` | `colorKeys`, `alphaKeys`, `Evaluate`, `mode`. |
-| `ScriptableCullingParameters` | Estructura con los parámetros de la fase de descarte del proceso de renderizado. |
+| `ScriptableCullingParameters` | Estructura de parámetros del proceso de descarte. |
 
 ### Animación [#animation]
 
-| Tipo expuesto | Notas |
+| Tipo | Notas |
 | --- | --- |
 | `Animator` | `runtimeAnimatorController`, `avatar`, `rootPosition`, `rootRotation`, `applyRootMotion`, `speed`, `updateMode`, `cullingMode`, `GetFloat`/`SetFloat`, `GetBool`/`SetBool`, `GetInteger`/`SetInteger`, `SetTrigger`, `ResetTrigger`, `IsInTransition`, `Play`, `CrossFade`, `GetCurrentAnimatorStateInfo`, `GetLayerWeight`, `SetLayerWeight`, `GetIKPosition`, `SetIKPosition`, `SetIKRotation`, `GetBoneTransform`. |
-| `Animation` | Componente del sistema de animación clásico, con reproducción, transiciones por fundido e IsPlaying. |
+| `Animation` | Componente del sistema de animación clásico (reproducción, transición por fundido, IsPlaying). |
 | `AnimationClip` | `name`, `length`, `frameRate`, `wrapMode`, `events`. |
 | `AnimationCurve` | `keys`, `Evaluate`, `AddKey`, `MoveKey`. |
 | `AnimationEvent` | `functionName`, `time`, `floatParameter`, `intParameter`, `stringParameter`. |
-| `AnimationState` | Estado de una animación en el sistema de animación clásico. |
-| `AnimatorOverrideController`, `RuntimeAnimatorController` | Recursos que actúan como controladores del Animator. El Animator Override Controller ofrece el indexador `this[clipName]`. |
+| `AnimationState` | Estado del sistema de animación clásico. |
+| `AnimatorOverrideController`, `RuntimeAnimatorController` | Recursos de controladores del Animator. El controlador de sustitución dispone del indexador `this[clipName]`. |
 | `AnimatorControllerParameter` | `name`, `type`, `defaultFloat`, `defaultInt`, `defaultBool`. |
-| `Avatar`, `AvatarMask` | Recurso de avatar humanoide y recurso de máscara de avatar. |
-| `Motion` | Clase de la que derivan los movimientos de un árbol de mezcla. |
+| `Avatar`, `AvatarMask` | Recurso de avatar humanoide y máscara de avatar. |
+| `Motion` | Tipo base de los movimientos de un árbol de mezcla. |
 
-Las estructuras `AnimatorClipInfo`, `AnimatorStateInfo` y `AnimatorTransitionInfo` también disponen de clases envolventes y son los tipos de valor que devuelven las consultas al Animator.
+Las estructuras `AnimatorClipInfo`, `AnimatorStateInfo` y `AnimatorTransitionInfo` también están expuestas. Son los tipos de valor que devuelven las consultas al Animator.
 
 ### Física [#physics]
 
-| Tipo expuesto | Notas |
+| Tipo | Notas |
 | --- | --- |
-| `Rigidbody` | `mass`, `drag`, `angularDrag`, `useGravity`, `isKinematic`, `velocity`, `angularVelocity`, `position`, `rotation`, `AddForce`, `AddTorque`, `AddForceAtPosition`, `MovePosition`, `MoveRotation`, `Sleep`, `WakeUp`, `IsSleeping`. |
-| `ArticulationBody` | Clase envolvente para las articulaciones de Physics-X, con los ajustes de accionamiento y de la articulación, `linearVelocity` y `AddForce`. |
-| `Collider`, `BoxCollider`, `SphereCollider`, `CapsuleCollider`, `MeshCollider`, `WheelCollider`, `TerrainCollider`, `CharacterController` | `enabled`, `isTrigger`, `material`, `sharedMaterial`, `bounds` y campos de dimensiones específicos de cada tipo (`size`, `radius`, `center`, `height`). |
-| `CharacterJoint`, `ConfigurableJoint`, `FixedJoint`, `HingeJoint`, `SpringJoint`, `Joint` | Miembros habituales de las articulaciones de física, como `connectedBody`, `anchor`, `breakForce`, `xMotion`, `yMotion`, `zMotion` y el accionamiento por eje. |
-| `Collision`, `Collision2D` | Datos de una colisión, entre ellos `relativeVelocity`, `contacts`, `impulse`, `gameObject`, `transform` y `rigidbody`. |
-| `Cloth` | Componente que simula el comportamiento de la tela. |
-| `ConstantForce`, `ConstantForce2D` | Componentes que aplican una fuerza constante. |
+| `Rigidbody` | `mass`, `linearDamping`, `angularDamping`, `useGravity`, `isKinematic`, `linearVelocity`, `angularVelocity`, `position`, `rotation`, `AddForce`, `AddTorque`, `AddForceAtPosition`, `MovePosition`, `MoveRotation`, `Sleep`, `WakeUp`, `IsSleeping`. |
+| `ArticulationBody` | Cuerpo articulado: ajustes de accionamiento y articulación, `linearVelocity`, `AddForce`. |
+| `Collider`, `BoxCollider`, `SphereCollider`, `CapsuleCollider`, `MeshCollider`, `WheelCollider`, `TerrainCollider`, `CharacterController` | `enabled`, `isTrigger`, `material`, `sharedMaterial`, `bounds`, campos de dimensiones específicos del tipo (`size`, `radius`, `center`, `height`). `CharacterController` solo funciona en scripts de mundo. |
+| `CharacterJoint`, `ConfigurableJoint`, `FixedJoint`, `HingeJoint`, `SpringJoint`, `Joint` | Miembros habituales de las articulaciones de física: `connectedBody`, `anchor`, `breakForce`, `xMotion`, `yMotion`, `zMotion`, accionamiento por eje. |
+| `Collision`, `Collision2D` | Datos de colisión: `relativeVelocity`, `contacts`, `impulse`, `gameObject`, `transform`, `rigidbody`. |
+| `Cloth` | Componente de simulación de tela. |
+| `ConstantForce`, `ConstantForce2D` | Aplican una fuerza constante. |
 | `PhysicsMaterial2D` | Material de física 2D. |
-| `PhysicsUpdateBehaviour2D` | Clase de la que derivan los efectores 2D. |
+| `PhysicsUpdateBehaviour2D` | Clase base de los efectores 2D. |
 
 ### Física 2D [#physics-2d]
 
-| Tipo expuesto | Notas |
+| Tipo | Notas |
 | --- | --- |
-| `AnchoredJoint2D`, `Joint2D` | Clases de las que derivan las articulaciones 2D. |
-| `AreaEffector2D`, `BuoyancyEffector2D`, `Effector2D` | Efectores de campos en física 2D. |
-| `BoxCollider2D`, `CapsuleCollider2D`, `CircleCollider2D`, `CompositeCollider2D`, `Collider2D` | Colisionadores 2D con `size`, `radius`, `edgeRadius`, `usedByComposite` y funciones para consultar contactos. |
+| `AnchoredJoint2D`, `Joint2D` | Tipos base de las articulaciones 2D. |
+| `AreaEffector2D`, `BuoyancyEffector2D`, `Effector2D` | Efectores de campos de fuerza en 2D. |
+| `BoxCollider2D`, `CapsuleCollider2D`, `CircleCollider2D`, `CompositeCollider2D`, `Collider2D` | Colisionadores 2D: `size`, `radius`, `edgeRadius` y consultas de contactos. |
 
 ### Audio [#audio]
 
-| Tipo expuesto | Notas |
+| Tipo | Notas |
 | --- | --- |
 | `AudioSource` | `clip`, `outputAudioMixerGroup`, `volume`, `pitch`, `mute`, `loop`, `priority`, `spatialBlend`, `dopplerLevel`, `rolloffMode`, `minDistance`, `maxDistance`, `Play`, `PlayOneShot`, `Stop`, `Pause`, `UnPause`, `isPlaying`, `time`, `timeSamples`. |
-| `AudioListener` | `volume`, `pause`. |
-| `AudioClip` | `length`, `samples`, `channels`, `frequency`, `loadState`, `GetData`, `SetData`. |
-| `AudioReverbZone` | Ajuste preestablecido de reverberación que se aplica en una zona. |
-| `AudioBehaviour` | Clase base de los comportamientos de audio. |
+| `AudioListener` | El propio componente (`enabled`, `velocityUpdateMode`). El volumen global de AudioListener no está disponible. |
+| `AudioClip` | `length`, `samples`, `channels`, `frequency`, `loadState`, `GetData`. |
+| `AudioReverbZone` | Ajuste preestablecido de reverberación de una zona. |
+| `AudioBehaviour` | Clase base. |
 
 ### Partículas [#particles]
 
-La clase envolvente de `ParticleSystem` incluye las estructuras anidadas `Burst`, `ColliderData`, `CollisionModule`, `ColorBySpeedModule`, `ColorOverLifetimeModule`, `CustomDataModule`, `EmissionModule`, `EmitParams`, `ExternalForcesModule`, `ForceOverLifetimeModule`, `InheritVelocityModule`, `LifetimeByEmitterSpeedModule`, `LightsModule`, `LimitVelocityOverLifetimeModule`, `SubEmittersModule`, `MinMaxGradient`, `NoiseModule`, `Particle`, `PlaybackState`, `RotationBySpeedModule`, `RotationOverLifetimeModule`, `ShapeModule`, `SizeBySpeedModule`, `SizeOverLifetimeModule`, `TextureSheetAnimationModule`, `TrailModule`, `Trails` y `VelocityOverLifetimeModule`. Cada estructura corresponde al módulo de Unity del mismo nombre, del que expone las opciones de activación y las curvas de animación. La lista completa de miembros figura en `_LUAINSTANCE_ScriptedParticleSystem`.
+`ParticleSystem` incluye los siguientes tipos de módulo: `Burst`, `ColliderData`, `CollisionModule`, `ColorBySpeedModule`, `ColorOverLifetimeModule`, `CustomDataModule`, `EmissionModule`, `EmitParams`, `ExternalForcesModule`, `ForceOverLifetimeModule`, `InheritVelocityModule`, `LifetimeByEmitterSpeedModule`, `LightsModule`, `LimitVelocityOverLifetimeModule`, `SubEmittersModule`, `MinMaxGradient`, `NoiseModule`, `Particle`, `PlaybackState`, `RotationBySpeedModule`, `RotationOverLifetimeModule`, `ShapeModule`, `SizeBySpeedModule`, `SizeOverLifetimeModule`, `TextureSheetAnimationModule`, `TrailModule`, `Trails`, `VelocityOverLifetimeModule`. Cada uno corresponde al módulo de Unity del mismo nombre y expone sus opciones de activación y sus curvas.
 
 ### Escenas, recursos y otros tipos [#misc--scene--assets]
 
-| Tipo expuesto | Notas |
+| Tipo | Notas |
 | --- | --- |
-| `Scene` | Estructura que representa una escena, con `name`, `path`, `buildIndex`, `rootCount` y `GetRootGameObjects`. |
-| `TextMesh` | Componente clásico de texto 3D, con `text`, `font`, `fontSize`, `color` y `alignment`. |
-| `BillboardAsset` | Recurso que representa un árbol u otro objeto mediante un plano orientado hacia la cámara. |
+| `Scene` | `name`, `path`, `buildIndex`, `rootCount`, `isLoaded`, `IsValid`. |
+| `TextMesh` | Componente clásico de texto 3D: `text`, `font`, `fontSize`, `color`, `alignment`. |
+| `BillboardAsset` | Representación de árboles u objetos de sustitución mediante planos orientados a la cámara. |
 
 ## `UnityEngine.AI` [#unityengineai]
 
@@ -160,12 +160,12 @@ La clase envolvente de `ParticleSystem` incluye las estructuras anidadas `Burst`
 UnityEngineAI = require("UnityEngine.AI")
 ```
 
-| Tipo expuesto | Resumen |
+| Tipo | Resumen |
 | --- | --- |
-| `NavMesh` | Funciones estáticas globales de consulta de la malla de navegación, como `SamplePosition`, `Raycast`, `CalculatePath`, `FindClosestEdge`, `allAreas` y `GetAreaNames`, además de funciones auxiliares para gestionar enlaces (`IsLinkActive`, `SetLinkActive`, `IsLinkOccupied`, `IsLinkValid`, `GetLinkOwner`, `SetLinkOwner`). Se exponen mediante `UnityEngineAI.NavMesh.*` y la lista de miembros figura en `_LUASTATIC_ScriptedNavMesh`. |
-| `NavMeshAgent` | Componente del agente de navegación, con `destination`, `speed`, `angularSpeed`, `acceleration`, `stoppingDistance`, `SetDestination`, `ResetPath`, `Warp`, `isStopped`, `remainingDistance` y `pathStatus`. La lista de miembros figura en `_LUAINSTANCE_ScriptedNavMeshAgent`. |
-| `NavMeshData` | Recurso que contiene la malla de navegación generada. |
-| `NavMeshHit` | Estructura que devuelve `SamplePosition` o `Raycast`, con `position`, `normal`, `distance`, `mask` y `hit`. |
+| `NavMesh` | Consultas de la malla de navegación: `SamplePosition`, `Raycast`, `CalculatePath`, `FindClosestEdge`, `AllAreas`, `GetAreaNames` y funciones auxiliares para enlaces (`IsLinkActive`, `SetLinkActive`, `IsLinkOccupied`, `IsLinkValid`, `GetLinkOwner`, `SetLinkOwner`). Se accede mediante `UnityEngineAI.NavMesh.*`. |
+| `NavMeshAgent` | Componente del agente de navegación: `destination`, `speed`, `angularSpeed`, `acceleration`, `stoppingDistance`, `SetDestination`, `ResetPath`, `Warp`, `isStopped`, `remainingDistance`, `pathStatus`. |
+| `NavMeshData` | Recurso de malla de navegación precalculada. |
+| `NavMeshHit` | Estructura que devuelve `SamplePosition` o `Raycast`: `position`, `normal`, `distance`, `mask`, `hit`. |
 
 ## `UnityEngine.UI` [#unityengineui]
 
@@ -173,29 +173,31 @@ UnityEngineAI = require("UnityEngine.AI")
 UI = require("UnityEngine.UI")
 ```
 
-| Tipo expuesto | Resumen |
+| Tipo | Resumen |
 | --- | --- |
-| `UIBehaviour` | Clase base de uGUI que expone `IsActive` e `IsDestroyed`. |
-| `AnimationTriggers` | Nombres de los parámetros de tipo Trigger que usa `Selectable` (`normalTrigger`, `highlightedTrigger`, `pressedTrigger`, `selectedTrigger`, `disabledTrigger`). |
-| `BaseMeshEffect` | Clase de la que derivan los efectos que modifican las mallas de la interfaz. |
-| `BaseRaycaster` | Clase de la que derivan los componentes que lanzan rayos en la interfaz. |
-| `Button` | Evento `onClick`, propiedad `interactable`, transición y `OnSubmit`. La lista de miembros figura en `_LUAINSTANCE_ScriptedButton`. |
+| `UIBehaviour` | Clase base de uGUI, con `IsActive` e `IsDestroyed`. |
+| `AnimationTriggers` | Conjunto de nombres de parámetros de tipo Trigger de `Selectable` (`normalTrigger`, `highlightedTrigger`, `pressedTrigger`, `selectedTrigger`, `disabledTrigger`). |
+| `BaseMeshEffect` | Tipo base de los efectos que modifican mallas de la interfaz. |
+| `BaseRaycaster` | Tipo base de los componentes que lanzan rayos en la interfaz. |
+| `Button` | `interactable`, transición, `OnSubmit`. |
 | `CanvasScaler` | `uiScaleMode`, `referenceResolution`, `screenMatchMode`, `matchWidthOrHeight`, `dynamicPixelsPerUnit`. |
-| `Dropdown` | `value`, `options`, `captionText`, `captionImage`, `itemText`, `itemImage`, `template`, `onValueChanged`. |
-| `FontData` | Estructura que define el estilo del texto, con `font`, `fontSize`, `fontStyle` y `alignment`. |
-| `Graphic` | Clase base de los elementos de la interfaz que se renderizan, con `color`, `material`, `raycastTarget`, `canvas`, `SetVerticesDirty` y `SetLayoutDirty`. |
-| `GraphicRaycaster` | Componente que lanza rayos para detectar elementos del Canvas. Expone `ignoreReversedGraphics` y `blockingObjects`. |
+| `Dropdown` | `value`, `options`, `captionText`, `captionImage`, `itemText`, `itemImage`, `template`. |
+| `FontData` | Estructura del estilo del texto: `font`, `fontSize`, `fontStyle`, `alignment`. |
+| `Graphic` | Tipo base de los elementos de la interfaz que se renderizan: `color`, `raycastTarget`, `canvas`, `mainTexture`, `CrossFadeColor`, `CrossFadeAlpha`. |
+| `GraphicRaycaster` | Componente de lanzamiento de rayos del Canvas: `ignoreReversedGraphics`, `blockingObjects`. |
 | `GridLayoutGroup` | `cellSize`, `spacing`, `startCorner`, `startAxis`, `constraint`, `constraintCount`, `childAlignment`. |
 | `HorizontalLayoutGroup`, `VerticalLayoutGroup`, `HorizontalOrVerticalLayoutGroup`, `LayoutGroup` | `spacing`, `childAlignment`, `childForceExpandWidth`/Height, `childControlWidth`/Height. |
 | `Image` | `sprite`, `color`, `type`, `fillMethod`, `fillAmount`, `preserveAspect`, `raycastTarget`. |
-| `InputField` | `text`, `placeholder`, `characterLimit`, `contentType`, `lineType`, `onValueChanged`, `onEndEdit`, `ActivateInputField`, `DeactivateInputField`, `Select`. |
+| `InputField` | `text`, `placeholder`, `characterLimit`, `contentType`, `lineType`, `ActivateInputField`, `DeactivateInputField`, `Select`. |
 | `LayoutElement` | `preferredWidth`, `preferredHeight`, `minWidth`, `minHeight`, `flexibleWidth`, `flexibleHeight`, `ignoreLayout`. |
 | `Mask` | `showMaskGraphic`, `IsRaycastLocationValid`. |
-| `MaskableGraphic` | Indicador `maskable` para los elementos gráficos hijos. |
+| `MaskableGraphic` | Indicador `maskable` de los elementos gráficos hijos. |
 | `Outline`, `Shadow` | `effectColor`, `effectDistance`, `useGraphicAlpha`. |
-| `Scrollbar` | `value`, `size`, `numberOfSteps`, `direction`, `onValueChanged`. |
-| `Selectable` | Clase base de los controles que se pueden seleccionar en la interfaz, con `interactable`, `targetGraphic`, `transition`, `colors`, `spriteState`, `animationTriggers`, `navigation` y `Select`. |
-| `Slider` | `minValue`, `maxValue`, `value`, `wholeNumbers`, `direction`, `onValueChanged`. |
+| `Scrollbar` | `value`, `size`, `numberOfSteps`, `direction`. |
+| `Selectable` | Tipo base de los controles seleccionables de la interfaz: `interactable`, `targetGraphic`, `transition`, `colors`, `spriteState`, `animationTriggers`, `navigation`, `Select`. |
+| `Slider` | `minValue`, `maxValue`, `value`, `wholeNumbers`, `direction`. |
 | `Text` | `text`, `font`, `fontSize`, `fontStyle`, `alignment`, `color`, `supportRichText`, `horizontalOverflow`, `verticalOverflow`, `resizeTextForBestFit`. |
-| `Toggle` | `isOn`, `group`, `graphic`, `onValueChanged`. |
+| `Toggle` | `isOn`, `group`, `graphic`. |
 | `ToggleGroup` | `allowSwitchOff`, `NotifyToggleOn`, `AnyTogglesOn`, `ActiveToggles`, `SetAllTogglesOff`. |
+
+Las propiedades de eventos de uGUI (`onClick`, `onValueChanged`, `onEndEdit`, `onSubmit`) no se pueden usar desde Lua. El juego carece de una versión de estos objetos de evento para Lua, por lo que al consultarlos se produce un error y el script no puede añadir escuchas. En su lugar, se consultan `value`, `isOn` o `text` en `Update`, y para un elemento en el que el jugador puede hacer clic se usa un [CVR Interactable](/cck/components/cvr-interactable) con una acción Lua Function Call.

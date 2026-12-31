@@ -1,24 +1,20 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger Helper"
-description: "クライアントから削除された、Advanced Avatar Settings のトリガー用の非推奨ヘルパーです。CCK には旧バージョンのプレハブとの互換性を保つために、空のコンポーネントとして残っています。"
+description: "非推奨となった Advanced Avatar Settings のトリガー用の空のヘルパーです。クライアントから削除され、古いプレハブのために CCK にのみ残っています。"
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper (Assembly-CSharp.dll)"
-sourceHash: "41338fcb6424"
+sourceHash: "632067076384"
 ---
 
-CVR Advanced Avatar Settings Trigger Helper は、中身のない非推奨コンポーネントで、クライアントからはすでに削除されています。トリガーを使うには、[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) を直接設定します。
+このヘルパーは非推奨で、機能がなく、現在のクライアントには存在しません。[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) を直接設定します。
 
 <Badge text="許可リスト未登録" variant="caution" /> <Badge text="非推奨" variant="caution" />
 
-## 提供状況 [#status]
+## 提供状況
 
-CCK では、このクラスを `[CVRComponent(ComponentStatus.Deprecated)]` で非推奨とし、Add Component メニューに表示されないようにしています。コードのコメントにはクライアントから削除されたと記されており、ゲーム側のファイルに同名のクラスはありません。CCK でも以前のメンバー（`triggers`、`onEnter`、`onExit`、`onStay`）はコメントアウトされているため、現行のクラスにはフィールドがありません。
+CCK では非推奨扱いで、Add Component メニューに表示されません。以前の `triggers`、`onEnter`、`onExit`、`onStay` の設定は削除され、フィールドは残っていません。ゲーム内では存在しないスクリプトとして扱われ、何も動作しません。
 
-旧バージョンのプレハブにこのコンポーネントが残っていれば、プレハブから削除し、トリガー本体を設定します。
+古いプレハブにこのコンポーネントが残っている場合は削除し、トリガー本体を設定します。
 
-## 関連ページ [#related]
+## 関連ページ
 
-トリガーとポインターの詳細は [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) と [CVR Pointer](cvr-pointer) で確認できます。
-
-## 実装の参照先 [#source]
-
-コンポーネントの定義は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper` にあります。
+[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)、[CVR Pointer](cvr-pointer) を参照してください。

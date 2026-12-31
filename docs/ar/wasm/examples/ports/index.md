@@ -1,42 +1,43 @@
 ---
 title: حزم منقولة من UdonSharp
-description: خمس حزم من صنع مجتمع VRChat نُقلت من UdonSharp إلى برمجة WASM في CVR، مع شرح لما أمكن الإبقاء عليه وما استلزم تعديلًا في كل حزمة.
+description: خمس حزم UdonSharp من صنع مجتمع VRChat نُقلت إلى برمجة CVR WASM، مع ملاحظات حول الميزات التي أمكن نقلها والتغييرات اللازمة في كل حزمة.
 tags: [wasm, ports, udonsharp, examples]
-sourceHash: "5292c6fe3e4b"
+sourceHash: "bc40654b6ced"
 ---
 
-تعرض الصفحة خمس حزم طوّرها مجتمع VRChat باستخدام UdonSharp ونُقلت إلى CVR WASM، ولكل حزمة شيفرتها المصدرية وملاحظات تبيّن ما أمكن نقله وما استلزم تعديلًا. ولمن اعتاد العمل بـ UdonSharp، يقدّم [مرجع المقابلات بين UdonSharp وCVR WASM](/wasm/udonsharp-mapping/) مدخلًا إلى الواجهات البرمجية قبل الانتقال إلى هذه الصفحات للاطّلاع على تطبيق الأنماط عمليًا.
+تضمّ هذه الصفحات خمس حزم من صنع مجتمع VRChat نُقلت من UdonSharp إلى CVR WASM، مع الشيفرة المصدرية لكل حزمة وملاحظات حول ما أمكن نقله وما تطلّب تغييرًا. ولمن اعتاد العمل بـ UdonSharp، يمكن البدء بـ [مرجع المقابلات بين UdonSharp وCVR WASM](/wasm/udonsharp-mapping/) للاطّلاع على الواجهات البرمجية، ثم الانتقال إلى الحزم لمعرفة كيفية تطبيق الأنماط البرمجية عمليًا.
 
-## مقتطفات برمجية منقولة [#snippets]
+## مقتطفات برمجية [#snippets]
 
-لتحويل نمط برمجي قصير من دون نقل حزمة كاملة، تعرض صفحة [مقتطفات منقولة من UdonSharp](/wasm/examples/ports/snippets/) ستة مقتطفات قصيرة من وثائق VRChat إلى جانب ما يقابلها في CVR WASM، ومنها تدوير مكعّب، والنقل الآني، وجلب قائمة اللاعبين، والتواصل بين مكوّنات التشغيل.
+لتسهيل نقل الأنماط البرمجية القصيرة دون الحاجة إلى نقل حزمة كاملة، تعرض صفحة [مقتطفات منقولة من UdonSharp](/wasm/examples/ports/snippets/) ستة مقتطفات قصيرة من وثائق VRChat (تدوير مكعّب والنقل الآني وجلب اللاعبين والتواصل بين مكوّنات التشغيل وغيرها) بجانب النسخ المقابلة في CVR WASM.
 
-## الحزم المنقولة [#the-packages]
+## الحزم [#the-packages]
 
 | الحزمة | الآلية الأساسية | إمكانية النقل |
 | --- | --- | --- |
-| [AAChair](/wasm/examples/ports/aachair/) | كرسي يضبط نفسه تلقائيًا حسب الشخصية الافتراضية | جزئيًا. حُذفت المحطّة، وصار الحساب يعتمد على ارتفاع الشخصية بدلًا من مواضع العظام. |
-| [OpenFlight](/wasm/examples/ports/openflight/) | طيران بالأجنحة مع رصد الرفرفة | نُقلت الآلية الأساسية فقط، فالطيران بالرفرفة يعتمد على تتبّع اليدين. |
-| [HnFClimbing](/wasm/examples/ports/hnfclimbing/) | تسلّق الجدران بالإمساك بها | جزئيًا. تُستخدم نقطة الرؤية لتقريب موضع اليد وحركتها. |
-| [PlayerPicker](/wasm/examples/ports/playerpicker/) | إمساك اللاعبين الآخرين وتحريكهم | تغيّرت آلية الربط. يمرّر CVR هذه العمليات عبر رسائل صريحة. |
-| [UdonChat](/wasm/examples/ports/udonchat/) | دردشة داخل العالم بلوحة مفاتيح | نُقلت وحدة التحكّم فقط، وتُرك إعداد واجهة لوحة المفاتيح لك. |
+| [AAChair](/wasm/examples/ports/aachair/) | كرسي يتكيّف تلقائيًا مع الأفاتار | جزئيًا، أُزيلت المحطّة واستُبدلت حسابات مواضع العظام بحسابات الارتفاع |
+| [OpenFlight](/wasm/examples/ports/openflight/) | طيران بالأجنحة مع رصد الرفرفة | الآلية الأساسية فقط، فالطيران بالرفرفة يعتمد على تتبّع اليدين |
+| [HnFClimbing](/wasm/examples/ports/hnfclimbing/) | تسلّق الجدران بالإمساك بها | جزئيًا، تُستخدم نقطة الرؤية لتقريب موضع اليد وحركتها |
+| [PlayerPicker](/wasm/examples/ports/playerpicker/) | الإمساك باللاعبين الآخرين وتحريكهم | تغيّر الربط، إذ يمرّر CVR هذه العمليات عبر رسائل صريحة |
+| [UdonChat](/wasm/examples/ports/udonchat/) | دردشة داخل العالم بلوحة مفاتيح | وحدة التحكّم فقط، وأُبقي إعداد واجهة لوحة المفاتيح تمرينًا تطبيقيًا |
 
-## قيود النقل المشتركة بين الحزم [#what-doesnt-translate-regardless-of-package]
+## قيود النقل المشتركة [#what-doesnt-translate-regardless-of-package]
 
-تستند بعض الحزم إلى مفاهيم في Udon لا مقابل مباشر لها في CVR WASM، ولذلك يتطلّب نقلها تعديل طريقة عملها بما يتجاوز البحث عن الأسماء واستبدالها.
+لبعض مفاهيم Udon وظائف لا مقابل مباشر لها في CVR WASM، ويتطلّب نقل الحزم التي تعتمد عليها تغيير طريقة العمل بما يتجاوز استبدال الأسماء.
 
-| المفهوم في Udon | ما تستخدمه في CVR WASM |
+| المفهوم في Udon | المقابل في CVR WASM |
 | --- | --- |
-| محطّات VRChat | لا يوفّر WASM واجهة برمجية للمحطّات. استخدم مكوّن `CVRSeat` من CCK وحدثَي UnityEvents فيه، `onEnterSeat` و`onExitSeat`. |
-| مكوّنات Transform لليدين وبيانات التتبّع | لا مقابل لـ `VRCPlayerApi.GetTrackingData(LeftHand\|RightHand)`. استخدم نقطة رؤية الرأس التي تعيدها `Player.GetViewPoint()`، أو حرّك الكائن اعتمادًا على محاور `CVRInput`. |
-| مواضع العظام | لا مقابل لـ `VRCPlayerApi.GetBonePosition(HumanBodyBones.X)`. استخدم قيمة الارتفاع العددية التي تعيدها `Player.GetCurrentHeight()` أو احذف الميزة. |
-| حقول `UdonSynced` | عليك إجراء المزامنة صراحةً في WASM. استبدل هذه الحقول بـ `Networking.SendMessage` و`Networking.OnReceiveMessage`، واستخدم `BufferWriter` لحزم البيانات و`BufferReader` لقراءتها. |
-| `OnDeserialization` و`RequestSerialization` | لا مقابل لهما. أعد البثّ عند تغيّر الحالة. |
-| دوال التنزيل المساعدة في VRChat | تتضمّن أذونات العالم في CVR علم HTTP ‏(`HttpApiAllowed` مع `HttpAllowedDomains`) يجب أن يوافق عليه المستخدم. ولا يوجد مكوّن لتنزيل السلاسل النصية أو الصور. |
+| محطّات VRChat | لا توجد واجهة WASM برمجية للمحطّات. يُضاف مكوّن CVR Interactable يتضمّن الإجراء Sit At Position، ويُربط الحدثان On Enter Seat وOn Exit Seat بدوال النص البرمجي التي تحمل السمة `[ExternallyVisible]`. |
+| مكوّنات Transform لليدين وبيانات التتبّع | لا مقابل لـ `VRCPlayerApi.GetTrackingData(LeftHand\|RightHand)`. يمكن الاستعانة بنقطة رؤية الرأس التي تعيدها `Player.GetViewPoint()` أو توليد الحركة من محاور `CVRInput`. |
+| مواضع العظام | لا مقابل لـ `VRCPlayerApi.GetBonePosition(HumanBodyBones.X)`. يمكن استخدام قيمة الارتفاع العددية التي تعيدها `Player.GetCurrentHeight()` أو استبعاد الميزة. |
+| حقول `UdonSynced` | تجري المزامنة صراحةً في WASM. ويُستعاض عنها بـ `Networking.SendMessage` و`Networking.OnReceiveMessage`، مع حزم البيانات وقراءتها باستخدام `BufferWriter` و`BufferReader`. |
+| `OnDeserialization` و`RequestSerialization` | لا مقابل لهما. يُعاد البثّ كلما تغيّرت الحالة. |
+| أدوات التنزيل المساعدة في VRChat | لا توجد أداة لتنزيل السلاسل النصية أو الصور. تتضمّن أذونات العالم إذن HTTPS Requests (`HttpApiAllowed` مع `HttpAllowedDomains`)، لكن وحدة CCK الحالية لا تتيح واجهة برمجية لإرسال تلك الطلبات من النصوص البرمجية. |
 
-يرد جدول المقابلات الكامل في الصفحة المرجعية.
+يرد الجدول الكامل في صفحة المقابلات.
 
-## تشغيل النسخ المنقولة [#running-the-ports]
+## تشغيل الحزم المنقولة [#running-the-ports]
 
-تتوفّر الشيفرة المصدرية للنسخ المنقولة تحت المسار `/assets/examples/ports/<package>/`. ولتشغيل حزمة، تُضاف ملفات `.cs` اللازمة إلى مجلد `Assets/` في مشروع Unity المعدّ لـ CVR WASM، وتُربط حقول GameObject بالطريقة الموضّحة في صفحة الحزمة.
+تتوفّر الشيفرات المصدرية لجميع الحزم تحت المسار `/assets/examples/ports/<package>/`. تُضاف النصوص البرمجية للحزمة إلى مجلد `Assets/` في مشروع Unity، وتُربط الحقول وفق التعليمات في صفحة الحزمة. والحزم الخمس جميعها مخصّصة للعوالم.
 
+يحمّل Build & Test في أداة البناء في CCK العالم على العميل المحلي، ويكفي ذلك لاختبار OpenFlight وHnFClimbing. أما AAChair وPlayerPicker وUdonChat فترسل رسائل بين اللاعبين، لذا يتطلّب اختبارها رفع العالم والانضمام إلى الجلسة نفسها من عميل ثانٍ (لاعب آخر أو حساب ثانٍ). وتحدّد كل صفحة ما يلزم التحقّق منه.

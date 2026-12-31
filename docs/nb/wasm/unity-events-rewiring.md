@@ -1,135 +1,124 @@
 ---
-title: Omkobling av Unity-hendelser
-description: Under bygging kobler CCK om lagrede UnityEvent-lyttere slik at knapper, av/på-brytere og glidebrytere i brukergrensesnittet kan kalle metoder i WASM-skriptkomponenter.
+title: Skriptkall fra Unity-hendelser
+description: Slik kaller du en metode i et WASM-skript for ChilloutVR fra en UI Button, Toggle, Slider, et inndatafelt, en CVR Interactable eller en annen UnityEvent, hvilke argumenttyper som fungerer, og hvordan du feilsøker kall uten virkning.
 tags: [wasm, unity-events]
-source: "WasmBuildProcessor (Assembly-CSharp-Editor.dll)"
-sourceHash: "7343b063ca07"
+source: "WasmScripting.ExternallyVisibleAttribute (Assembly-CSharp.dll)"
+sourceHash: "48e545845276"
 ---
 
-Når du kobler en knapp til et skript i Inspector, lagrer Unitys `UnityEvent` koblingen som et vedvarende kall. Blant annet `Button.onClick`, `Slider.onValueChanged` og utløsere i CCK bruker slike kall, som består av serialiserte data med en referanse til et bestemt `Object` og navnet på metoden. Under bygging erstatter CCK alle `WasmBehaviour`-komponenter og kobler derfor også om de vedvarende kallene som peker på dem. Det nye målet er `WasmRuntimeBehaviour`, og kallet går via én av flere faste videresendingsmetoder som kaller WASM-metoden ved navn.
+I en verden eller prop kan du koble en UI-komponent som `Button`, `Toggle`, `Slider`, `Dropdown` eller et inndatafelt, en CVR Interactable eller en annen komponent med en UnityEvent til en metode i skriptet ditt i Inspector, på samme måte som med vanlige Unity-skript. Metoden må være `public`, ha attributtet `[ExternallyVisible]` og ta enten ingen argumenter eller ett argument av typen `int`, `float`, `string`, `bool` eller `UnityEngine.Object`. Animasjonshendelser kan ikke kalle metoden direkte (se [Kilder til kall](#where-the-call-can-come-from)).
 
-## Omkoblingstabellen [#the-rewrite-map]
+## Oppsett [#setting-it-up]
 
-`WasmBuildProcessor.RewireMap` angir hvilke metoder byggeprosessoren bruker for hver argumenttype.
-
-| Opprinnelig argumenttype (`m_Mode`) | Setter | Utløsermetode | Felt for det serialiserte argumentet |
-| --- | --- | --- | --- |
-| `UnityEngine.Object` | `set__InternalEventObjectArg` | `TriggerScriptEventObject` | `m_ObjectArgument` |
-| `int` | `set__InternalEventIntArg` | `TriggerScriptEventInt` | `m_IntArgument` |
-| `float` | `set__InternalEventFloatArg` | `TriggerScriptEventFloat` | `m_FloatArgument` |
-| `string` | `set__InternalEventStringArg` | `TriggerScriptEventString` | `m_StringArgument` |
-| `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool` | `m_BoolArgument` |
-
-Unity definerer verdiene for `m_Mode` i `PersistentListenerMode`.
-
-| Verdi | Navn | Handling |
-| --- | --- | --- |
-| 0 | EventDefined | Hendelsens generiske argumenttype avgjør hvilken setter og utløsermetode byggeprosessoren velger. Har hendelsen ingen argumenter, velger den `TriggerScriptEvent` i Void-modus. |
-| 1 | Void | Når kallet ikke har noe argument, erstatter byggeprosessoren det med ett kall til `TriggerScriptEvent("MethodName")`. |
-| 2 | Object | Byggeprosessoren bruker `set__InternalEventObjectArg` etterfulgt av `TriggerScriptEventObject`. |
-| 3 | Int | `set__InternalEventIntArg` + `TriggerScriptEventInt`. |
-| 4 | Float | `set__InternalEventFloatArg` + `TriggerScriptEventFloat`. |
-| 5 | String | `set__InternalEventStringArg` + `TriggerScriptEventString`. |
-| 6 | Bool | `set__InternalEventBoolArg` + `TriggerScriptEventBool`. |
-
-## Kall til setter og utløsermetode [#the-two-call-pattern]
-
-I moduser med argumenter deler byggeprosessoren det serialiserte kallet i to kall som kjøres etter hverandre.
-
-1. Se først på setteren `set__InternalEventXxxArg(value)`, som lagrer det hardkodede eller hendelsesbestemte argumentet i skriptkomponenten som brukes under kjøring.
-2. Følg deretter kallet fra utløsermetoden `TriggerScriptEventXxx("MethodName")` til gjesten, som henter argumentet fra skriptkomponenten og kaller gjestemetoden.
-
-For setteren angir modus 2 til 6 typen på det opprinnelige argumentet, mens utløsermetoden alltid får modus `5` (String) fordi det serialiserte argumentet er metodenavnet i form av en streng.
-
-## Hardkodede og hendelsesbestemte argumenter [#hardcoded-vs-event-defined-arguments]
-
-Hvis du skriver inn `42` i Inspector for en hendelse med et heltallsargument, lagrer Unity verdien i det serialiserte vedvarende kallet. Med et slikt hardkodet argument er `isHardcoded = true`, og setteren får nøyaktig den verdien som ble lagret.
-
-Et hendelsesbestemt argument får verdien sin fra kallet under kjøring, som når `Slider.onValueChanged(float)` sender den gjeldende verdien. Da er `isHardcoded = false`, og byggeprosessoren nullstiller setterens argumentfelt slik at kjøremiljøet kan fylle det inn når hendelsen utløses.
-
-## `m_TargetAssemblyTypeName` [#m_targetassemblytypename]
-
-Byggeprosessoren setter feltet til `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"` i alle kall den kobler om. Med dette fullstendig kvalifiserte navnet på skriptkomponentens vertstype kan Unity finne metoden ved hjelp av refleksjon under kjøring, selv om det opprinnelige MonoScript-objektet er borte.
-
-## Krav til `[ExternallyVisible]` [#externallyvisible-is-required]
-
-Attributtet `WasmScripting.ExternallyVisibleAttribute` (`WasmScripting.ExternallyVisibleAttribute`) gjør metoden tilgjengelig utenfor WASM-modulen, slik at verten kan kalle den via `TriggerScriptEvent(methodName)`. Siden Preview.11-WASM har dette vært den eneste måten verten kan kalle metoden ved navn.
-
-Når du kobler en metode til en lagret UnityEvent-lytter, må metoden derfor være `public` og ha `[ExternallyVisible]`. Dette gjelder blant annet Button.onClick, Toggle.onValueChanged, Slider.onValueChanged, animasjonshendelser og CVRInteractable.
+1. Skriv en `public`-metode uten parametere eller med én parameter av en støttet type, og gi den attributtet `[ExternallyVisible]`.
+2. Velg komponenten med hendelsen, for eksempel `Button`, og trykk på + under hendelsen (On Click).
+3. Dra GameObject-et med skriptet ditt til objektfeltet, og velg skriptet og metoden fra funksjonslisten. Hvis metoden tar en parameter, velg oppføringen under Dynamic for å motta verdien fra komponenten (glidebryterens verdi, av/på-tilstanden eller teksten), eller oppføringen under Static for å angi en fast verdi.
+4. Bygg innholdet. Under bygging kobler CCK om hvert kall slik at det går til skriptet ditt, og skriver én logglinje med `[RewireUnityEvents]` per kall i Unitys Console.
 
 ```csharp
+using UnityEngine;
 using WasmScripting;
 
 public partial class Panel : WasmBehaviour
 {
-    [ExternallyVisible]
-    public void OnButtonClicked() { /* wired to Button.onClick in inspector */ }
+    [ExternallyVisible] public void OnButtonClicked()               { Debug.Log("[Panel] clicked"); }
+    [ExternallyVisible] public void OnToggled(bool on)              { Debug.Log("[Panel] toggle " + on); }
+    [ExternallyVisible] public void OnSliderChanged(float value)    { Debug.Log("[Panel] slider " + value); }
+    [ExternallyVisible] public void OnCountSet(int count)           { Debug.Log("[Panel] count " + count); }
+    [ExternallyVisible] public void OnNameEntered(string text)      { Debug.Log("[Panel] name " + text); }
+    [ExternallyVisible] public void OnObjectPicked(GameObject item) { Debug.Log("[Panel] picked " + item.name); }
 }
 ```
 
-### Metoder med krav om attributtet [#what-needs-the-attribute]
+## Krav til `[ExternallyVisible]` [#externallyvisible-is-required]
 
-En metode som er koblet til en lagret UnityEvent-lytter, trenger attributtet selv om lytteren ikke tar noe argument, som ved `UnityEngine.UI.Button.onClick`. Kravet gjelder også alle metoder verten kaller ved navn, blant annet fra `CVRInteractable`, ved `CVRPointer`-hendelser som går via `TriggerScriptEvent`, og i callbacker for animasjonshendelser.
+Spillet kaller metoden din ved navn og finner bare metoder som har attributtet `[ExternallyVisible]`. Uten attributtet viser Inspector fremdeles metoden, og byggingen lykkes, men kallet har ingen virkning eller feilmelding under kjøring. Attributtet fungerer også på private metoder, men funksjonslisten i Unity viser bare offentlige metoder, så deklarer metoden som `public`.
 
-### Metoder uten krav om attributtet [#what-doesnt]
+Gi hver metode du kaller på denne måten, et eget navn. Modulen kjenner bare til én metode per navn, nemlig den første som er deklarert i klassen. De andre overlastede variantene blir derfor aldri kalt. Hvis du kobler en overlastet metode til en dynamisk verdi, kan byggingen også mislykkes.
 
-Unitys livssyklusmetoder (`Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`, `OnDestroy` og metodene i familiene `OnTrigger*` og `OnCollision*`) trenger ikke attributtet, fordi `WasmBuildProcessor.ScanForUnityEvents` finner dem ut fra navnene i en enum. Det samme gjelder spillhendelsene (`OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnPropSpawned/Despawned`, `OnPlayerTriggerEnter/Stay/Exit`, `OnPlayerCollisionEnter/Stay/Exit`, `OnPropTrigger*`, `OnPropCollision*`, `OnPortalCreated/Destroyed`, `OnInstanceOwnerChange`, `OnInputReady`, `OnWorldPermissionsChanged`), som byggeprosessoren finner på tilsvarende måte med `ScanForGameEvents`. Byggeprosessoren finner også `OnInstanceOwnerChange`, men fordi `Networking.GetInstanceOwner()` ikke returnerer en faktisk spiller i gjeldende spillbuild, kan du ikke bruke instanseieren til å avgjøre hvem som har styringsrett. Bruk mønsteret i [Nettverk](networking.md#authority-patterns).
+Metoder som spillet kaller automatisk, trenger ikke attributtet. Dette gjelder Unity-hendelser og spillhendelser som `Update` og `OnPlayerJoined`, metoder du registrerer som lyttere på `Networking.OnReceiveMessage`, og kall mellom dine egne skript.
 
-Ved abonnement via en delegat, som i `Networking.OnReceiveMessage += HandleMessage`, kaller verten metoden gjennom delegatpekeren uten å slå opp metodenavnet. Metoden trenger derfor ikke attributtet. Det samme gjelder direkte kall mellom skriptkomponenter i samme virtuelle maskin (`other.RunMethod()`), fordi de er vanlige C#-kall som aldri går via verten.
+## Argumenttyper [#argument-types]
 
-### Hvorfor har et omkoblet UnityEvent-kall ingen virkning? [#failure-mode]
+| Parametertype | Statisk verdi fra Inspector | Dynamisk verdi fra hendelsen |
+| --- | --- | --- |
+| Ingen | Ja | Ikke relevant |
+| `int` | Ja | Ja, for eksempel fra `Dropdown.onValueChanged` |
+| `float` | Ja | Ja, for eksempel fra `Slider.onValueChanged` |
+| `string` | Ja, bortsett fra tomme strenger | Ja, bortsett fra tomme strenger |
+| `bool` | Ja | Ja, for eksempel fra `Toggle.onValueChanged` |
+| `UnityEngine.Object` eller en underklasse som `GameObject`, `Transform` eller `Material` | Ja, bortsett fra None | Ja, bortsett fra None |
+| Alle andre typer, for eksempel `Vector2` fra `ScrollRect.onValueChanged` | Unity tilbyr ikke dette valget | Nei |
 
-Når en UnityEvent-lytter peker på en metode som mangler attributtet, melder verken Unity-editoren eller byggeprosessen fra om feilen. Byggeprosessoren erstatter fortsatt lytteren med `TriggerScriptEvent("YourMethod")`, men CCK-verktøykjeden legger ikke inn metodenavnet i koden som videresender kallet hos gjesten. Derfor ser knappen ut til å være riktig koblet i Inspector, selv om kallet verken kjører metoden eller gir en feilmelding.
+I tre tilfeller oppstår det en feil under kjøring. Spillet skriver feilen til spilloggen uten å kalle metoden. En tom streng, enten angitt som en statisk verdi eller sendt fra et inndatafelt som er tømt, fører til et `ArgumentNullException`. Et objektargument med verdien None fører til et `NullReferenceException`. Under bygging forkaster CCK dynamiske verdier av typer som ikke støttes, slik at spillet prøver å kalle metoden uten argumentet. Kallet fører da til et `IndexOutOfRangeException` før metoden kjøres. Bruk en metode uten parameter for slike hendelser, og les verdien direkte fra komponenten.
 
-## Støttede metodesignaturer [#supported-signatures]
+En UnityEvent kan også slå skriptet av og på via avkrysningsboksen `enabled`. Under bygging deaktiverer CCK de arvede kallene som ikke har noen funksjon i spillet, `SendMessage`, `SendMessageUpwards`, `BroadcastMessage`, `CancelInvoke`, `StopCoroutine` og `StopAllCoroutines`.
 
-Byggeprosessoren kan bare koble om kall til metoder som tar høyst ett argument.
+## Kilder til kall [#where-the-call-can-come-from]
+
+| Kilde | Kobling |
+| --- | --- |
+| UI-komponenter (`Button`, `Toggle`, `Slider`, `Scrollbar`, `Dropdown`, inndatafelt) i verdener og propper | Bruk hendelsen i Inspector som beskrevet ovenfor. Avatarer kan ikke bruke disse komponentene fordi spillet fjerner alle UI-objekter på avataren ved innlasting. |
+| CVR Interactable, i verdener og propper | Legg til en handling med operasjonen Method Call, og koble metoden til hendelsen. |
+| Animasjonshendelser, i verdener og propper | Kan ikke kalle metoden direkte. Ved innlasting av innhold fjerner spillet alle animasjonshendelser med funksjoner som ikke står på spillets korte liste over funksjoner i CVR-komponenter. En animasjonshendelse som angir navnet på metoden din, kommer derfor aldri frem. Veien går via den egendefinerte utløseren i CVR Interactable. Angi `CustomTrigger` som funksjonsnavn i animasjonshendelsen, legg en CVR Interactable-komponent på samme GameObject som `Animator`, og gi komponenten en On Custom Trigger-handling med en Method Call som kaller metoden din. |
+| Andre komponenter i innholdet ditt | Bruk en hvilken som helst UnityEvent på en komponent som spillet beholder for innholdstypen. [Tillatte komponenter](/cck/allowed-components) viser hvilke komponenter som beholdes for hver innholdstype, og hvilke hendelseskall som beholdes. |
+
+## Klienten som kjører metoden [#which-client-runs-the-method]
+
+En UnityEvent kjøres på klienten der hendelsen utløses, og sender ingenting til andre klienter. Ved et klikk i brukergrensesnittet kjører metoden bare hos spilleren som klikket. Hvis alle skal se resultatet, send en nettverksmelding og håndter den på hver klient.
 
 ```csharp
-public partial class Panel : WasmBehaviour
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+// A Button calls Ring() only on the client of the player who clicked it.
+// The message makes every client run the same reaction.
+public partial class ClickBroadcaster : WasmBehaviour
 {
-    public void OnButtonClicked()             { }   // Void mode
-    public void OnSliderChanged(float v)      { }   // Float mode
-    public void OnNameEntered(string name)    { }   // String mode
-    public void OnToggled(bool on)            { }   // Bool mode
-    public void OnCountSet(int n)             { }   // Int mode
-    public void OnObjectPicked(UnityEngine.Object o) { }  // Object mode
+    public AudioSource bell;
+
+    void Start()  { Networking.OnReceiveMessage += OnMessage; }
+    void OnDestroy() { Networking.OnReceiveMessage -= OnMessage; }
+
+    [ExternallyVisible]
+    public void Ring()
+    {
+        BufferWriter writer = new BufferWriter();
+        writer.Write((byte)1);
+        Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);
+    }
+
+    private void OnMessage(Player sender, Span<byte> message)
+    {
+        if (message.Length > 0 && message[0] == 1)
+            bell.Play();
+    }
 }
 ```
 
-Unitys system for vedvarende kall kan i utgangspunktet ikke peke på metoder med flere argumenter. Samle verdiene i ett argument til hendelsesbehandleren, som deretter kan kalle metoden med de enkelte argumentene.
+Med `loopback: true` får også avsenderens egen kopi meldingen, slik at spilleren som klikket, hører klokken via samme kode. [Nettverk](networking.md) beskriver grensene for meldingsstørrelse og sendefrekvens.
 
-## Omkobling i byggeprosessen [#integration-in-the-build-flow]
+Den motsatte retningen, med et `UnityEvent`-felt i skriptet som du utløser fra kode, er beskrevet under [UnityEvent-felt](serialization.md#unityevent-fields). I gjeldende CCK kjøres aldri lytterne for en slik hendelse.
 
-Omkoblingen skjer i det tredje og siste trinnet i `WasmBuildProcessor.BuildScripts`.
+## Hvorfor har kallet ingen virkning? [#when-the-call-does-nothing]
 
-1. Bytt ut `WasmBehaviour` med `WasmRuntimeBehaviour`, og ta vare på sammenhengen mellom de gamle og de nye instans-ID-ene.
-2. Bruk `RemapWasmBehaviourReferences(...)` til å la alle serialiserte objektreferanser til den gamle skriptkomponenten peke på den nye.
-3. Bruk `RewireUnityEvents(...)` til å lete rekursivt gjennom alle komponentene etter `SerializedProperty`-oppføringer av typen `PersistentCall`. Koble om kallene som peker på en erstattet instans-ID, etter reglene i omkoblingstabellen.
+Se i Unitys Console etter bygging og i spilloggen etter at du har klikket. Under bygging skriver CCK én linje per omkoblet kall, for eksempel `[RewireUnityEvents] Panel.OnButtonClicked() -> TriggerScriptEvent` eller `[RewireUnityEvents] Panel.OnSliderChanged (event-defined, Float) -> setter+trigger`.
 
-## Loggmeldinger fra omkoblingen [#debug-logging]
-
-For hver omkobling skriver byggeprosessoren logglinjer som disse.
-
-```text
-[RerouteUnityEvents] -> Step 1: Panel.set__InternalEventIntArg
-[RerouteUnityEvents] -> Step 2: Panel.TriggerScriptEventInt("OnCountSet")
-```
-
-Hvis du er usikker på om byggeprosessoren har koblet om et vedvarende kall, se etter logglinjene for kallet i Console etter en CCK-build.
-
-## Begrensninger ved omkobling [#what-to-avoid]
-
-Dynamiske lyttere som registreres med `UnityEvent.AddListener(lambda)`, finnes bare i C#-kjøremiljøet og inngår ikke blant de vedvarende kallene. Siden WASM-skriptkomponenten ikke har noen tilsvarende funksjon, kan du sette opp vedvarende kall i Inspector eller håndtere videresendingen i gjesten selv. Byggeprosessoren kan heller ikke koble om kall fra brukergrensesnittet til metoder med flere argumenter eller kall med argumenter av typer som Unity ikke kan serialisere, for eksempel en egendefinert struktur. Omkoblingstabellen omfatter bare de fem primitivtypene Unity kan serialisere, i tillegg til `Object`.
-
-## Kilde [#source]
-
-| Type | Rolle |
+| Symptom | Årsak og løsning |
 | --- | --- |
-| `WasmBuildProcessor` | Metodene `RewireUnityEvents`, `RecursiveRewire`, `RewireCall`, `RewireVoidTarget` og `RewireEventDefinedTarget` samt oppslagstabellen `RewireMap`, som angir setter og utløsermetode for hver modus. |
-| `WasmRuntimeBehaviour` | Kallene kobles om til setterne `_InternalEventXxxArg` og videresendingsmetodene `TriggerScriptEvent` / `TriggerScriptEvent{String,Int,Float,Bool,Object}`. |
-| `WasmScripting.ExternallyVisibleAttribute` | Attributtet gjestens videresendingskode ser etter. |
+| Ingen linje med `[RewireUnityEvents]` for kallet | Hendelsen peker ikke på et skript som tilhører dette innholdet, eller målet mangler. Sjekk objektfeltet for hendelsen. |
+| Linjen finnes, men ingenting vises i spilloggen | Metoden mangler `[ExternallyVisible]`, eller den har fått nytt navn etter at den ble koblet til (da viser Unity at målet mangler). Legg til attributtet eller velg metoden på nytt. |
+| `-> no-op (disabled)` | Hendelsen kaller en av de deaktiverte arvede metodene, for eksempel `SendMessage`. |
+| `(event-defined, fallback) -> TriggerScriptEvent` for en metode med en parameter | Hendelsens verditype støttes ikke. Du kan forvente et `IndexOutOfRangeException` i spilloggen. |
+| Advarselen `Unhandled argument mode` | Kallet bruker en argumentmodus som CCK ikke kobler om. Sett opp koblingen på nytt med en støttet type. |
+| `ArgumentNullException` eller `NullReferenceException` i spilloggen | Kallet fikk en tom streng eller et objekt med verdien None. |
+| `... threw ..., dispatching to the wasm module to handle.` | Metoden kjørte, men et kall i den ble avvist (se [Hva et skript har tilgang til](permissions.md)). |
+| Fungerer hos deg, men ingen andre ser resultatet | Dette er forventet for UI-hendelser. Send en nettverksmelding som vist ovenfor. |
+
+Legg inn et kall til `Debug.Log` med en tagg som første linje i metoden, slik at du kan se i spilloggen om metoden i det hele tatt kjørte.
 
 ## Relatert dokumentasjon [#related]
 
-[Hendelser](events.md) viser hvilke Unity-hendelser og spillhendelser byggeprosessoren finner gjennom et eget oppslag. [Livssyklusen til skript](runtime-lifecycle.md) beskriver eksportene `scripting_call_trigger_script_event*` som tar imot de omkoblede kallene, og [WASM-skript fra bunnen av](authoring.md) viser metodesignaturene som anbefales for skriptkomponenten.
+[Hendelser](events.md) viser hendelsene som spillet kaller ved navn. [Skriv et WASM-skript](authoring.md) beskriver reglene for skriptklasser, og [Kompileringsfeil og feilsøking](errors-and-debugging.md) viser hvor spilloggen ligger.

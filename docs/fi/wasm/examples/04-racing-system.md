@@ -1,22 +1,24 @@
 ---
 title: "04: Kierroskilpailu"
-description: "Maailman ratakilpailu, jossa tarkistuspisteet ylitetään määräjärjestyksessä. Kierroslaskuri ja paras kierrosaika näkyvät HUD-näytössä, ja kilpailun voi nollata."
+description: "Maailman kierroskilpailu, jossa on järjestyksessä ylitettävät tarkistuspisteet, kierroslaskuri, parhaan kierrosajan seuranta, HUD-näyttö ja nollaustoiminto."
 tags: [wasm, examples, world, racing]
 source: docs/examples/04_RaceController.cs
-sourceHash: "fa615f53d727"
+sourceHash: "27b7f819629b"
 ---
 
-Maailman kierroskilpailu koostuu kahdesta yhdessä toimivasta käyttäytymiskomponentista. Kunkin tarkistuspisteen laukaisualueen GameObjectissa on `Checkpoint`-komponentti, joka ilmoittaa paikallisen pelaajan ylityksestä radan yhteiselle `RaceController`-komponentille, kun pelitapahtuma `OnPlayerTriggerEnter` laukeaa. Kilpailua ohjaava komponentti tarkistaa, missä järjestyksessä pelaaja ylittää pisteet, seuraa meneillään olevaa kierrosta ja parasta kierrosaikaa sekä päivittää TextMeshProlla toteutettua HUD-näyttöä.
+Maailmaan tarkoitettu kierroskilpailu koostuu kahdesta yhdessä toimivasta skriptistä. Kunkin tarkistuspisteen laukaisualueella oleva `Checkpoint` ilmoittaa paikallisen pelaajan ylityksistä. Yksi `RaceController` tarkistaa ylitysjärjestyksen, laskee kierrokset, mittaa kierrosajat ja päivittää TextMeshProlla toteutetun HUD-näytön. Esimerkki havainnollistaa pelaajien tunnistamista laukaisualueella ja skriptien välisiä metodikutsuja.
 
-## Maailman skenen valmistelu [#scene-setup-world-context]
+## Skenen valmistelu
 
-1. Luo maailmaan radan juuriobjektiksi `Race`-niminen GameObject ja lisää siihen `RaceController`. Luo sen alle yksi GameObject kutakin radan tarkistuspistettä varten ja nimeä ne `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`, ... Lisää jokaiselle tarkistuspisteelle `BoxCollider` tai muu perusmuotoinen törmäytin, aseta `Is Trigger = true` ja mitoita törmäytin niin, että pelaaja kulkee sen läpi. Lisää pisteeseen myös `Checkpoint` ja aseta sen `Race Controller` -kenttä viittaamaan radan juuriobjektiin. Aseta yhteisen lähtö- ja maaliviivan `Index`-kentän arvoksi `0` ja anna muille pisteille arvot `1`, `2`, ... kierroksen ajojärjestyksessä.
+1. Luo maailmaan `Race`-niminen GameObject ja lisää siihen `RaceController`.
+2. Luo sen alle yksi GameObject kutakin tarkistuspistettä varten, esimerkiksi `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`. Lisää kuhunkin `BoxCollider` (tai muu törmäytin), valitse Is Trigger ja mitoita törmäytin niin, että pelaaja kulkee sen läpi. Lisää myös `Checkpoint`-komponentti. Törmäyttimen ja `Checkpoint`-komponentin on oltava samassa GameObjectissa.
+3. Aseta kunkin `Checkpoint`-komponentin `Race Controller` -kenttään `Race`-objekti. Aseta `Index`-kenttään yhteiselle lähtö- ja maaliviivalle `0` ja muille pisteille `1`, `2` ja niin edelleen pelaajien ylitysjärjestyksessä.
+4. Lisää radan lähelle maailmakoordinaatistossa näkyvä `Canvas` ja siihen `TextMeshProUGUI`-tekstikomponentit kierrosnumerolle, ajalle ja parhaalle kierrosajalle sekä halutessasi tilaviestille. Vedä ne kenttiin `Lap Label`, `Time Label`, `Best Label` ja `Status Label` komponentissa `RaceController`.
+5. Täytä `Ordered Checkpoints` vetämällä tarkistuspisteiden komponentit siihen ajojärjestyksessä, yhteinen lähtö- ja maaliviiva ensimmäisenä. Aseta kierrosmäärä kenttään `Total Laps` (oletus `3`).
 
-2. Tee HUD-näyttö lisäämällä maailmakoordinaatistossa renderöitävä `Canvas` radan juuriobjektiin tai radan varrella olevaan näyttötauluun. Lisää sen lapsiobjekteihin `TextMeshProUGUI`-komponentit näyttämään kierrosnumeroa, aikaa ja parasta kierrosaikaa sekä halutessasi tilaviestiä. Kytke tekstikomponentit `RaceController`-komponentin kenttiin `lapLabel`, `timeLabel`, `bestLabel` ja `statusLabel`. Vedä kenttään `orderedCheckpoints` ensin yhteisen lähtö- ja maaliviivan tarkistuspiste ja sitten muut tarkistuspisteiden komponentit ajojärjestyksessä. Aseta kierrosmäärä kenttään `totalLaps`, jonka oletusarvo on `3`.
+## Checkpoint
 
-3. Lisää maailman juuriobjektiin `CCKWasmProjectDescriptor`.
-
-## Checkpoint [#checkpoint]
+Skripti on tarkoitettu maailmaan.
 
 ```csharp
 using UnityEngine;
@@ -40,9 +42,13 @@ public partial class Checkpoint : WasmBehaviour
 }
 ```
 
-Pelaajan törmäytin ei koskaan laukaise WASM-käyttäytymiskomponentin Unity-tapahtumaa `OnTriggerEnter(Collider)`. Kun laukaisualueelle saapuu törmäytin, jolla on tunniste `LocalPlayer` tai `NetworkPlayer`, `WasmRuntimeBehaviour` ohittaa Unity-tapahtuman ja välittää juuri kyseiselle käyttäytymiskomponentille pelitapahtuman `OnPlayerTriggerEnter(Player)`, jonka allekirjoitus on sivulla [Tapahtumat](../events.md). Koska kunkin pisteen komponentti saa oman tapahtumansa, `this.index` riittää ilmoittamaan `RaceController`-komponentille, minkä pisteen pelaaja ylitti. Skripti ottaa huomioon vain paikallisen pelaajan ylitykset.
+Pelaajien törmäyttimet eivät koskaan laukaise Unityn `OnTriggerEnter(Collider)`-tapahtumaa WASM-skriptissä. Kun pelaaja saapuu laukaisualueelle, peli kutsuu kyseisen GameObjectin skripteissä metodia `OnPlayerTriggerEnter(Player)` ja välittää sille saapuneen pelaajan. Pelaajan poistuessa peli kutsuu metodia `OnPlayerTriggerExit` (allekirjoitukset löytyvät sivulta [Tapahtumat](../events.md)). Koska tapahtuma saapuu kyseisen tarkistuspisteen omaan skriptiin, `this.index` riittää ilmoittamaan `RaceController`-komponentille, minkä tarkistuspisteen pelaaja ylitti. Myös muiden pelaajien ylitykset laukaisevat tapahtuman, joten skripti ottaa huomioon vain paikallisen pelaajan ylitykset.
 
-## RaceController [#racecontroller]
+`raceController.ReportCheckpoint(index)` on tavallinen C#-metodikutsu. Yhden maailman kaikki skriptit kootaan samaan moduuliin, joten ne voivat viitata toisiinsa kenttien kautta ja kutsua suoraan toistensa metodeja.
+
+## RaceController
+
+Skripti on tarkoitettu maailmaan.
 
 ```csharp
 using UnityEngine;
@@ -211,9 +217,11 @@ public partial class RaceController : WasmBehaviour
 }
 ```
 
-`Update` päivittää ajan tekstikomponenttiin vain, kun näytettävä sekunnin sadasosa vaihtuu, jotta TextMeshPro-tekstiin ei tarvitse kirjoittaa yhtä usein.
+Molemmat skriptit ovat myös ladattavissa tiedostoina [/assets/examples/04_Checkpoint.cs](/assets/examples/04_Checkpoint.cs) ja [/assets/examples/04_RaceController.cs](/assets/examples/04_RaceController.cs).
 
-## Tilakone [#the-state-machine]
+`Update` päivittää ajan tekstikomponenttiin vain, kun näytettävä sekunnin sadasosa vaihtuu. Näin tekstin kirjoituskertoja on vähemmän.
+
+## Tilakone
 
 ```mermaid
 stateDiagram-v2
@@ -228,32 +236,34 @@ stateDiagram-v2
 | Lähtötila | Laukaisin | Seuraava tila | Muutos |
 | --- | --- | --- | --- |
 | Odottaa (`raceActive` ja `raceFinished` ovat epätosia) | Pelaaja ylittää tarkistuspisteen 0 | Kilpailu käynnissä | `raceActive = true`, `currentLap = 1`, `expectedIndex = 1`, `lapStartTime = now` |
-| Kilpailu käynnissä | Pelaaja ylittää odotetun tarkistuspisteen (tarkistuspisteet 1…N-1) | Kilpailu käynnissä | `expectedIndex` siirtyy seuraavaan pisteeseen |
+| Kilpailu käynnissä | Pelaaja ylittää odotetun tarkistuspisteen (pisteet 1…N-1) | Kilpailu käynnissä | `expectedIndex` siirtyy seuraavaan pisteeseen |
 | Kilpailu käynnissä | `expectedIndex` on 0 ja pelaaja ylittää tarkistuspisteen 0 | Kierros valmis | `bestLapTime` päivittyy, jos kierros oli aiempaa nopeampi |
 | Kierros valmis | `currentLap` on pienempi kuin `totalLaps` | Kilpailu käynnissä | `currentLap++`, `lapStartTime = now`, `expectedIndex = 1` |
 | Kierros valmis | `currentLap` on yhtä suuri kuin `totalLaps` | Kilpailu päättynyt | `raceFinished = true`, `raceActive = false` |
 
-Jos pelaaja ylittää tarkistuspisteen väärässä järjestyksessä, skripti näyttää tilaviestin (`"Missed checkpoint N -- go back!"`), mutta kierros jatkuu. Tiukenna sääntöjä tarvittaessa muuttamalla `ReportCheckpoint`-metodia niin, että se aloittaa kierroksen alusta tai hylkää kierrosajan.
+Jos pelaaja ylittää tarkistuspisteen väärässä järjestyksessä, skripti näyttää tilaviestin (`"Missed checkpoint N -- go back!"`), mutta kierros jatkuu. Tiukenna tarvittaessa sääntöjä muuttamalla `ReportCheckpoint`-metodia niin, että se aloittaa kierroksen alusta tai hylkää kierrosajan.
 
-## Käyttöoikeusmalli [#permission-model]
+## Kilpailun toiminta paikallisessa peliasiakkaassa
 
-Isäntä välittää tapahtuman `OnPlayerTriggerEnter` suoraan laukaisualueen käyttäytymiskomponentille tarkistamatta käyttöoikeuksia, eikä käyttöoikeuksia tarkisteta myöskään ominaisuudessa `LocalPlayer.PlayerObject`. TextMeshPro-tekstiä voi muuttaa vain, jos tekstikomponentti kuuluu skriptin omaan sisältöön (käyttöalue `Self`). Maailman tekstikomponentit täyttävät tämän ehdon.
+Jokainen peliasiakas suorittaa oman kopionsa molemmista skripteistä, ilmoittaa vain paikallisen pelaajan ylityksistä ja mittaa kilpailuaikaa omalla kellollaan. Tietoja ei tarkoituksellisesti synkronoida. Vain pelaajan oma peliasiakas tietää varmasti, milloin pelaaja ylitti tarkistuspisteen, joten tapahtumajärjestystä ei tarvitse sovittaa yhteen eikä ohjausvastuusta tarvitse sopia.
 
-## Kilpailun toiminta peliasiakkaassa [#why-this-is-client-local]
+Toteuta kaikille yhteinen tulostaulu lähettämällä viimeisen kierroksen päättyessä ilmoitus maaliin saapumisesta metodilla `Networking.SendMessage` ja toimitustavalla `SendType.Reliable`. Kerää viestit jokaisessa peliasiakkaassa ja näytä tulokset erillisessä tekstikomponentissa. Viestien lähetys ja vastaanotto kuvataan sivulla [Verkkoliikenne](../networking.md), ja sivulla [06: Verkossa synkronoitava laskuri](06-networked-counter.md) on pieni esimerkki.
 
-`ReportCheckpoint`-metodia kutsutaan vain paikallisen pelaajan ylityksistä, ja jokainen peliasiakas mittaa kilpailuaikaa omalla kellollaan synkronoimatta tietoja muiden kanssa. Tämä on tarkoituksellista. Koska pelaajan oma peliasiakas ratkaisee, ylittikö pelaaja tarkistuspisteen, asiakkaiden tapahtumajärjestystä ei tarvitse sovittaa yhteen eikä ohjausvastuusta tarvitse sopia.
+## Tuetut sisältötyypit
 
-Toteuta moninpelin tulostaulu lähettämällä viimeisen kierroksen päättyessä `Reliable`-viesti metodilla `WasmScripting.Networking.SendMessage`. Kerää viestit jokaisessa peliasiakkaassa ja näytä tulokset erillisessä tekstikomponentissa. Viestien lähetys ja vastaanotto kuvataan sivulla [Verkkoliikenne](../networking.md).
+Kilpailu on tarkoitettu maailmaan. Laukaisutapahtumat toimivat myös propissa, mutta HUD-näytön tekstejä voi muuttaa vain skriptin omassa sisällössä. `LocalPlayer.CharacterController`-rajapinnan kautta tehdyt muutokset, kuten alla ehdotettu lähtölaskenta, vaikuttavat vain kyseisen peliasiakkaan paikalliseen pelaajaan.
 
-## Esimerkin laajentaminen [#extending-it]
+## Testaus
+
+Käytä CCK:n koontipaneelin Build & Test -toimintoa. Kulje pelissä lähtöviivan yli. Kierrosnäyttöön ilmestyy `Lap 1 / 3` ja ajanotto alkaa. Ylitä tarkistuspisteet järjestyksessä ja lopuksi uudelleen lähtöviiva, jolloin kierros päättyy. Jätä tarkoituksella yksi tarkistuspiste väliin, jotta näytössä näkyy viesti "Missed checkpoint". Jos mikään ei reagoi, tarkista, että kunkin tarkistuspisteen törmäyttimessä on Is Trigger valittuna ja että törmäytin on samassa GameObjectissa kuin kyseinen `Checkpoint`. Tarkista myös mahdolliset poikkeukset pelin lokista ([Pelin lokit](/logs/)).
+
+## Esimerkin laajentaminen
 
 | Laajennus | Toteutus |
 | --- | --- |
-| Haamutila | Tallenna `LocalPlayer.CharacterController.GetPosition()` rengaspuskuriin joka `FixedUpdate`-kutsulla parhaan kierroksen ajalta. Toista liike seuraavalla yrityksellä läpikuultavalla GameObjectilla. |
-| Lähtölaskenta | Toteuta lähtölaskenta `Time.time`-arvojen erotuksen avulla ennen kuin `raceActive` muuttuu todeksi. `LocalPlayer.CharacterController.SetImmobilized(true)` pitää pelaajan lähtöruudussa lähtömerkkiin asti. |
+| Haamutila | Tallenna `LocalPlayer.CharacterController.GetPosition()` rengaspuskuriin jokaisella `FixedUpdate`-kutsulla parhaan kierroksen ajalta. Toista liike seuraavalla yrityksellä läpikuultavalla haamua esittävällä GameObjectilla. |
+| Lähtölaskenta | Lisää lähtölaskenta 3, 2, 1 ja lähtömerkki ennen kuin `raceActive` muuttuu todeksi. Käytä `Time.time`-arvojen erotuksia. `LocalPlayer.CharacterController.SetImmobilized(true)` pitää pelaajan lähtöruudussa lähtömerkkiin asti. |
 | Väliajat | Tallenna `Time.time - lapStartTime` kullakin tarkistuspisteellä ja näytä ero parhaan kierroksen vastaavaan aikaan merkinnällä `+/-`. |
-| Uudelleenkäynnistyspainike | Lisää maailmakoordinaatistossa näkyvä käyttöliittymäpainike, jonka `OnClick ()` kutsuu metodia `RaceController.ResetRace()`. |
+| Uudelleenkäynnistyspainike | Maailmakoordinaatistossa näkyvä käyttöliittymäpainike, jonka On Click () kutsuu metodia `RaceController.ResetRace()`. |
 
-Lähtölaskennan vaiheet ovat 3, 2, 1 ja lähtömerkki.
-
-Ohje [UnityEventin kytkemisestä skriptin metodiin](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings) kuvaa, miten CCK käsittelee uudelleenkäynnistyspainikkeen `OnClick ()` -luettelon merkinnän koonnissa.
+Uudelleenkäynnistyspainikkeen metodin vaatimukset kuvataan ohjeessa [UnityEventin kytkemisestä skriptin metodiin](../events.md#calling-your-methods-from-unity-events).

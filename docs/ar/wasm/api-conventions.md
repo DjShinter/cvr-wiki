@@ -1,122 +1,100 @@
 ---
-title: أعراف واجهة WASM البرمجية
-description: أسباب استخدام دوال Get وSet في أنواع CVR والإبقاء على الخصائص في أنواع Unity، ومواضع الواجهات التي تغيّرت في WASM.
+title: اصطلاحات الواجهة البرمجية
+description: بنية واجهة WASM البرمجية في ChilloutVR، ودوال القراءة والضبط في أنواع CVR، وخصائص أنواع Unity، ونطاقات الأسماء المطلوبة، والقوائم التي تعاد بنسخ مستقلة، والأعضاء التي تغيّر موضعها.
 tags: [wasm, api, conventions]
-sourceHash: "eef1bdecd454"
+sourceHash: "2fd8e211de19"
 ---
 
-تستخدم واجهات CVR دوال صريحة مثل `Get*()` و`Set*()` لإبراز كلفة تهيئة البيانات ونقلها في كل استدعاء، بينما يظلّ الوصول إلى الخصائص في UnityEngine وواجهات المكتبات بالصورة المعتادة. وما دامت واجهة WASM في مرحلة الاختبار المغلق، فهي عرضة للتغيير، وقد تؤدّي بعض التغييرات إلى تعطّل الشيفرة التي تعتمد على الواجهة السابقة. يُرجع إلى هذه الصفحة مثلًا عند تحوّل خاصية مستخدمة في نص برمجي إلى دالة.
+تستخدم أنواع CVR في واجهة WASM البرمجية دوال `Get` و`Set`، وتحتفظ أنواع Unity بخصائصها المعتادة في Unity. تشرح هذه الصفحة صيغ الاستدعاءات ونطاقات الأسماء الواجب استيرادها، وبعض الاختلافات عن شيفرة Unity العادية، والأسماء التي تغيّرت في إصدارات CCK الأخيرة. لا تزال الواجهة البرمجية تتغيّر خلال الاختبار المغلق، لذا تفيد هذه الصفحة عند تعذّر تصريف استدعاء كان يعمل سابقًا.
 
-## الواجهات المتاحة لكتابة النصوص البرمجية في CCK 4.0.3-Preview.2-WASM [#author-facing-surface-as-of-cck-403-preview2-wasm]
+## الدوال في أنواع CVR
 
-### استخدام الدوال في أنواع CVR [#methods-not-properties-on-cvr-types]
-
-تُتاح على هيئة دالة كل عملية تُرجع كائنًا مغلّفًا من المضيف أو تعبر حدود الآلة الافتراضية.
+تأتي معظم الأعضاء التي تعيد بيانات اللعبة في أنواع CVR (`Player` و`Avatar` و`Prop` و`AvatarPoint` و`LocalPlayer` وغيرها) على هيئة دوال، ليكون واضحًا في الشيفرة أن كل استدعاء يطلب قيمة من اللعبة. تكفي قراءة القيمة مرّة واحدة في كل إطار وحفظها في متغيّر محلي بدلًا من تكرار استدعاء دالة قراءتها داخل حلقة.
 
 ```csharp
-// Player
-string   userId    = player.GetUserId();
-string   name      = player.GetUsername();
-short    netId     = player.GetNetworkId();
-GameObject rootGO  = player.GetGameObject();
-AvatarPoint view   = player.GetViewPoint();
-AvatarPoint voice  = player.GetVoicePoint();
-Avatar   avatar    = player.GetWornAvatar();
-Prop[]   spawned   = player.GetSpawnedProps();
+using CVR;
+using UnityEngine;
+using WasmScripting;
+using Avatar = CVR.Avatar;   // UnityEngine also has an Avatar type
 
-// Avatar
-Player   wearer    = avatar.GetWearer();
-string   aName     = avatar.GetName();
-string   aId       = avatar.GetContentId();
-GameObject aRoot   = avatar.GetRootObject();
-Transform  aT      = avatar.GetRootTransform();
-avatar.SetCollisionExcludeLayers(someLayerMask);
-LayerMask exclude  = avatar.GetCollisionExcludeLayers();
-avatar.ResetCollisionExcludeLayers();
+public partial class ApiShapes : WasmBehaviour
+{
+    void Start()
+    {
+        Player player = LocalPlayer.PlayerObject;
+        string name    = player.GetUsername();
+        short netId    = player.GetNetworkId();
+        AvatarPoint view = player.GetViewPoint();
+        Avatar avatar  = player.GetWornAvatar();
+        Prop[] props   = player.GetSpawnedProps();
 
-// Prop
-Player   spawner   = prop.GetSpawner();
-string   pName     = prop.GetName();
-string   pId       = prop.GetContentId();
-GameObject pRoot   = prop.GetRootObject();
-Transform  pT      = prop.GetRootTransform();
-prop.Destroy();
+        Player wearer  = avatar.GetWearer();
+        string avatarId = avatar.GetContentId();
+        Transform root = avatar.GetRootTransform();
 
-// World
-World world = World.GetCurrentWorld();
-string wName = world.Name;          // one of the few remaining property accessors
-string wId   = world.ContentId;
+        foreach (Prop prop in props)
+        {
+            Player spawner = prop.GetSpawner();
+            Debug.Log("[Api] " + prop.GetName() + " by " + spawner.GetNetworkId());
+        }
+
+        Debug.Log("[Api] " + name + " " + netId + " " + avatarId + " " + root.position + " " + view.GetPointPosition() + " " + wearer.GetNetworkId());
+    }
+
+    void OnPortalCreated(Portal created)
+    {
+        Player spawner = created.Spawner;         // still a property
+        Vector3 where  = created.GetPosition();   // a method
+        bool anchored  = created.IsAnchored();
+        Debug.Log("[Api] portal by " + spawner.GetNetworkId() + " at " + where + " anchored " + anchored);
+    }
+}
 ```
 
-يتطلّب كل استدعاء تهيئة البيانات لتمريرها بين المضيف والضيف، وتُبرز صيغة استدعاء الدالة هذه الكلفة التي قد تخفيها صيغة قراءة الخاصية. فقراءة `player.Username` داخل حلقة سريعة التكرار قد تبدو عملية بسيطة، مع أن كل قراءة تتضمّن إرسال طلب إلى المضيف وتلقّي الردّ منه.
+يعمل المثال في نصوص العوالم والعناصر القابلة للاستدعاء. أما في نص برمجي لأفاتار، فيطرح كل من `GetUsername()` و`root.position` استثناءً (انظر [النصوص البرمجية للأفاتارات](permissions.md#avatar-scripts)).
 
-### الخصائص القديمة المتبقّية [#legacy-properties-that-remain]
+لا تزال هناك بعض الخصائص. يستعلم كل من `LocalPlayer.PlayerObject` و`Networking.Ping` من اللعبة عند كل قراءة. ويحتفظ النوع `Portal` بالخصائص `Spawner` و`RootObject` و`RootTransform` إلى جانب دواله `GetPosition()` و`GetRotation()` و`SetPosition()` و`SetRotation()` و`IsAnchored()`. ويضمّ النوع `World` الدالة `World.GetCurrentWorld()` والخاصيتين `Name` و`ContentId`، لكن استعمال أيٍّ من الثلاثة في نصوص العوالم يفشل في نسخة اللعبة الحالية. تطرح اللعبة `NotImplementedException`، ويصل إلى النص البرمجي على هيئة `WasmRemoteException` بالرسالة `The method or operation is not implemented.`
 
-لم يكتمل بعد الانتقال إلى الدوال في أنواع CVR، فبعض خصائص `CVR.Portal` ما زال متاحًا.
+## الخصائص في أنواع Unity
 
-```csharp
-Player   pSpawner = portal.Spawner;       // still a property
-GameObject pRoot  = portal.RootObject;    // still a property
-Transform  pT     = portal.RootTransform; // still a property
-Vector3  pos      = portal.GetPosition(); // method
-portal.SetPosition(newPos);               // method
-bool     anchored = portal.IsAnchored();  // method
-```
+تحتفظ أنواع Unity المربوطة بخصائصها ودوالها، مثل `transform.position` و`rigidbody.mass` و`light.color` و`text.text` في مكوّن `TextMeshProUGUI`. لا يزال كل وصول إلى أحد الأعضاء استدعاءً للعبة، ولا تعمل دوال الضبط إلا على الكائنات داخل المحتوى الخاص بالنص البرمجي (انظر [الكائنات التي يمكن للنص البرمجي الوصول إليها](permissions.md#reading-and-changing)). لا تتاح جميع أعضاء Unity عبر الربط، وترد الأعضاء المتاحة في [مرجع الأنواع](/wasm/api/types/).
 
-ويحتفظ `CVR.World` أيضًا بخاصيتَي `Name` و`ContentId`، وقد تحلّ محلّهما دوال `Get*()` في نسخة تجريبية لاحقة. وفي نسخة اللعبة من فرع public-scripting بتاريخ 2026-12-08 (معرّف النسخة 27217775)، تطرح دوال المضيف الثلاث في `World` الاستثناء `NotImplementedException`.
+تعمل أنواع القيم مثل `Vector3` و`Quaternion` و`Color` و`Matrix4x4` و`Mathf` بكاملها داخل الوحدة، فلا تستلزم العمليات الحسابية عليها أي استدعاء للعبة.
 
-### الخصائص في UnityEngine وTMPro [#unityengine--tmpro-unchanged]
+## نطاقات الأسماء المطلوبة
 
-يتيح الربط الوصول إلى الخصائص بالصيغة المعتادة في شيفرة Unity.
+يبدأ كل نص برمجي بكلٍّ من `using CVR;` و`using WasmScripting;`، وتُستخدم أسماء أنواع الواجهة البرمجية دون بادئة نطاق الأسماء. تندرج بعض الأنواع تحت نطاق أسماء في محرّر Unity يختلف عن نطاقها في الوحدة، مثل `Networking` و`SendType`، لذا قد ينجح تصريف الاسم المؤهّل بالكامل في أحد الموضعين ويفشل في الآخر.
 
-```csharp
-transform.position        // property
-transform.localPosition   // property
-rigidbody.mass            // property
-display.text              // property on TextMeshProUGUI
-```
-
-يتحقّق صنف الربط من النطاق عند استدعاء دالة لضبط خاصية من خصائص Unity المقيّدة بالنطاق، وتتطلّب الكتابة عادةً `CVRScriptScopeContext.Self`. وترد التفاصيل في [القواعد العامة في صفحة الأذونات](permissions.md#rules-of-thumb).
-
-## الأصناف الساكنة في `WasmScripting` [#static-types-in-wasmscripting]
-
-تُعرَّف الأنظمة المساعدة في نطاق الأسماء `WasmScripting` على هيئة أصناف ساكنة. ويوفّر CCK لهذه الأصناف تنفيذات صورية تُصرّف ضمن `Assembly-CSharp.dll`.
-
-| النوع | الأعضاء |
+| النوع | الاستخدام |
 | --- | --- |
-| `WasmScripting.Networking` | `SendMessage(Span<byte>, short[], SendType, bool)`، `SendMessage(BufferWriter, ...)`، `WillMessageBeDropped(int)`، `NetworkCloggedPercentage()`، `GetInstanceOwner()` (تنفيذ صوري لا يُرجع لاعبًا فعليًا في بنية اللعبة الحالية، راجع [الاتصال عبر الشبكة](networking.md#authority-patterns))، `Ping` (خاصية)، `GetServerStartTime()`، `GetServerUptime()`، والمفوّض `OnReceiveMessage`. |
-| `WasmScripting.FileStorage` | `ReadFile`، `WriteFile`، `DeleteFile`، `RenameFile`، `FileExists`، `GetFiles`، `GetFileSize`، `GetTotalSize`، `GetTotalCapacity`. لا تتوفّر الدالتان المساعدتان `CanUseFileStorage` و`RequestUseFileStorage`، لذا استدعِ `WorldPermissions.Request` مباشرةً. |
-| `WasmScripting.WorldPermissions` | `Request(WorldPermissions)`، والخاصية `CurrentPermissions` على مستوى النوع. |
-| `WasmScripting.WasmUtils` | `GetObjectContext()` (تُرجع الوحدة الضيفة النتيجة دون استيراد دالة من المضيف)، و`GetScopeContext(UnityEngine.Object)` و`GetOwnerContext()` (كلتاهما تستدعي المضيف). |
-| `WasmScripting.BufferWriter`، `WasmScripting.BufferReader` | حزم البيانات بصيغة ثنائية لرسائل الشبكة. راجع [BufferReader وBufferWriter](api/buffer-reader-writer.md). |
+| `Networking` | `SendMessage(BufferWriter writer, short[] playerIds = null, SendType sendType = SendType.Unreliable, bool loopback = false)` والصيغة نفسها مع `Span<byte>`، و`WillMessageBeDropped(int)` و`NetworkCloggedPercentage()` و`Ping` و`GetServerStartTime()` و`GetServerUptime()` و`GetInstanceOwner()` ومفوّض `OnReceiveMessage`. في نسخة اللعبة الحالية، تعيد `GetServerStartTime()` القيمة 0، فتكون قيمة `GetServerUptime()` هي توقيت Unix الحالي بالملّي ثانية، ولا تعيد `GetInstanceOwner()` لاعبًا فعليًا. انظر [الاتصال عبر الشبكة](networking.md). |
+| `BufferWriter` و`BufferReader` | حزم رسائل الشبكة وفكّ حزمها. انظر [BufferReader وBufferWriter](api/buffer-reader-writer.md). |
+| `FileStorage` | `ReadFile` و`WriteFile` و`DeleteFile` و`RenameFile` و`FileExists` و`GetFiles` و`GetFileSize` و`GetTotalSize` و`GetTotalCapacity`. لنصوص العوالم فقط بعد موافقة اللاعب. انظر [تخزين الملفات](file-storage.md). |
+| `WorldPermissions` | `Request(WorldPermissions)` و`CurrentPermissions`. لنصوص العوالم فقط. انظر [أذونات العالم](world-permissions.md). |
+| `WorldSettings` | `SetPropVisibility(bool)` و`SetPlayerVisibility(bool)`. لنصوص العوالم فقط. |
+| `WasmUtils` | `GetOwnerContext()` و`GetScopeContext(UnityEngine.Object)` و`GetObjectContext()` التي تعيد نوع المحتوى الذي بُنيت الوحدة له دون الاستعلام من اللعبة. |
+| `LocalPlayer` | `PlayerObject` و`GetPlaySpaceScale()` و`GetPlaySpaceOffset()` و`SetHeadHiddenCamera(Camera, bool)` و`Respawn()`. |
+| `LocalPlayer.CharacterController` | حركة اللاعب المحلي وجاذبيته وقفزه ونقله الآني وسرعته المتّجهة. انظر [LocalPlayer.CharacterController](api/character-controller.md). |
+| `CVRInput` | مدخلات اللاعب المحلي واستبدالها في العوالم. انظر [مدخلات CVR](api/cvr-input.md). |
 
-ويضمّ نطاق الأسماء `CVR` أنواعًا ساكنة خاصة به.
+يوجد النوع `Avatar` بالاسمين `CVR.Avatar` و`UnityEngine.Avatar`، لذا يفشل تصريف الاسم المجرّد `Avatar` عند استيراد نطاقَي الأسماء معًا (`CS0104`). وتُحلّ المشكلة بإضافة `using Avatar = CVR.Avatar;` كما في المثال السابق.
 
-| النوع | الأعضاء |
-| --- | --- |
-| `CVR.LocalPlayer` | `PlayerObject`، `GetPlaySpaceScale()`، `GetPlaySpaceOffset()`، `SetHeadHiddenCamera(Camera, bool)`، `Respawn()`. |
-| `CVR.LocalPlayer.CharacterController` | حركة اللاعب المحلي وجاذبيته وقفزه ونقله الآني وسرعته المتّجهة. تجد هنا الآن دوال الحركة مثل `TeleportTo` و`SetPosition` و`SetVelocity`. راجع [LocalPlayer.CharacterController](api/character-controller.md). |
-| `CVR.WorldSettings` | `SetPropVisibility(bool)` و`SetPlayerVisibility(bool)`. للعوالم فقط. |
-| `CVR.CVRInput` | قيم المدخلات وإمكان استبدالها. راجع [CVRInput](api/cvr-input.md). |
+## النسخ المستقلة من القوائم والمصفوفات
 
-## نسخ القوائم والمصفوفات [#lists-and-arrays-are-copies]
+يعيد العضو المربوط الذي يرجع قائمة أو مصفوفة، مثل `Dropdown.options` أو `Mesh.vertices` أو `Renderer.materials`، نسخة جديدة إلى النص البرمجي في كل مرّة. لا يؤثّر تعديل تلك النسخة في اللعبة، مثل `dropdown.options.Add(...)` أو `mesh.vertices[0] = ...`. تُقرأ القيمة في متغيّر وتُعدّل ثم تُسند من جديد (`renderer.materials = mats;`)، أو تُستخدم دالة النوع المخصّصة للتعديل (`dropdown.AddOptions(...)` أو `mesh.SetVertices(...)`). ويختلف الأمر مع الكائنات داخل القائمة، إذ يكون العنصر مثل `Dropdown.OptionData` مرجعًا إلى الكائن الفعلي، ويؤثّر تعديله مباشرةً في اللعبة.
 
-إذا أعادت خاصية أو دالة مرتبطة بالمضيف قائمة أو مصفوفة، كما في `Dropdown.options` أو `Mesh.vertices` أو `Renderer.materials`، يتلقّى النص البرمجي نسخة جديدة في كل قراءة أو استدعاء. ولهذا يقتصر أثر التعديل على النسخة (`dropdown.options.Add(...)` أو `mesh.vertices[0] = ...`) من دون أن يظهر في اللعبة، وهو اختلاف يسهل إغفاله عند الاعتياد على شيفرة Unity العادية. ولكي يسري التعديل، يمكن حفظ القيمة في متغيّر وتعديلها، ثم إسنادها مجدّدًا إلى الخاصية (`renderer.materials = mats;`)، أو إجراء التعديل بدالة يوفّرها النوع نفسه (`dropdown.AddOptions(...)` أو `mesh.SetVertices(...)`). وتبقى عناصر القائمة التي تمثّل كائنات مراجع صالحة إلى الكائنات الفعلية، لذا يسري تعديل كائن `Dropdown.OptionData` مباشرةً في اللعبة.
+## الاستدعاءات التي ينجح تصريفها بلا أثر
 
-## الواجهات التي أُزيلت أو نُقلت [#known-removed-surface]
+ينجح تصريف `Debug.DrawLine` و`Debug.DrawRay` دون أن ترسما شيئًا. وينجح تصريف الاستدعاءات المخصّصة للعوالم في نصوص العناصر القابلة للاستدعاء والأفاتارات، لكنها تعيد القيم الافتراضية فيها (انظر [كيفية تشغيل النصوص البرمجية](architecture.md#what-only-world-scripts-can-call)). بعض الأعضاء معرّفة في وحدة WASM الخاصة بـ CCK من دون أن تتيحها اللعبة عبر الربط، ومنها جميع أعضاء `CVR.CVRClone`، وترد في صفحة [الأعضاء غير المتاحة](api/not-exposed.md).
 
-بعد إزالة `BufferReaderWriter`، تُستخدم `BufferWriter` للكتابة و`BufferReader` للقراءة. وأصبح موضع `LocalPlayer.SetPosition` و`SetVelocity` و`SetRotation` وسائر دوال الحركة المماثلة في `LocalPlayer.CharacterController`.
+## الأسماء التي تغيّرت مواضعها
 
-تتاح قراءة اسم المستخدم دون إذن `AccessUserIdentity`، إذ يقتصر اشتراط إذن العالم هذا على `GetUserId()`.
+لم يعد `BufferReaderWriter` موجودًا، وتُستخدم `BufferWriter` للكتابة و`BufferReader` للقراءة. وانتقلت `LocalPlayer.SetPosition` و`SetVelocity` و`SetRotation` وسائر استدعاءات الحركة إلى `LocalPlayer.CharacterController`. وأصبحت بيانات اللاعب التي كانت خصائص، مثل `player.Username`، تُقرأ بدوال مثل `player.GetUsername()`.
 
-## التحقّق من تغيّر موضع واجهة برمجية [#how-to-tell-if-a-surface-has-moved]
+لا تتطلّب قراءة اسم المستخدم إذنًا. تعتمد `GetUserId()` وحدها على إذن العالم `AccessUserIdentity`، وتعيد من دونه معرّفًا مكوّنًا بالكامل من أصفار.
 
-إذا كان استدعاء ما يُصرّف سابقًا ثم بدأ المصرّف يُظهر الخطأ `error CS1061: 'Player' does not contain a definition for 'Username'`، يكون التحقّق بالترتيب الآتي.
+عندما يفشل استدعاء كان ينجح تصريفه سابقًا بخطأ مثل `error CS1061: 'Player' does not contain a definition for 'Username'`، يُبحث أولًا عن صيغة الدالة المقابلة للاسم (`GetUsername()`)، ثم يُرجع إلى صفحة النوع في [مرجع الأنواع](/wasm/api/types/) أو يُلصق النص البرمجي في [أداة التحقق من النصوص البرمجية](validator.mdx)، التي تعرض الأعضاء الموجودة وتقترح أقرب عضو مطابق.
 
-1. تحقّق في هذه الصفحة من الاسم المعتمد بعد النقل (`GetUsername()`).
-2. راجع التنفيذات الصورية في CCK، ومنها `CVR.Player` و`WasmScripting.Networking` وسائر أصناف التنفيذ الصوري في `Assembly-CSharp.dll`، فهي المرجع لتحديد ما يظهر للوحدة الضيفة.
-3. ابحث عن الاستيراد من المضيف في أصناف ربط CVR في اللعبة (`PlayerBindings` و`PropBindings` وغيرها) إذا بقي موضع الدالة غير واضح. تُشتق أسماء الاستيرادات من واجهة الوحدة الضيفة، ولذلك يقابل الاستدعاء `player.GetUsername()` اسم الاستيراد `Player_fn_GetUsername_1`.
+## صفحات ذات صلة
 
-## صفحات ذات صلة [#related]
-
-تسرد صفحة [دوال مضيف CVR](api/cvr-bindings.md) أسماء الربط بصيغتها التي تستوردها وحدة WASM، فيما تعرض صفحة [كتابة النصوص البرمجية](authoring.md) خطوات العمل العامة، وتوضّح صفحة [الأذونات](permissions.md) أسباب طرح استثناء عند قراءة خاصية.
+تسرد صفحة [واجهة CVR البرمجية](api/cvr-bindings.md) جميع استدعاءات CVR وقواعدها، وتشرح صفحة [كتابة النصوص البرمجية](authoring.md) قواعد أصناف النصوص، وتبيّن صفحة [الكائنات التي يمكن للنص البرمجي الوصول إليها](permissions.md) أسباب طرح الاستثناءات.

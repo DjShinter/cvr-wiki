@@ -3,16 +3,21 @@ title: "03: Zeitgesteuerte Animation"
 description: Ein Transform schwingt entlang einer einstellbaren Achse und lässt sich zur Laufzeit über öffentliche Methoden steuern.
 tags: [wasm, examples, animation]
 source: docs/examples/03_TimedAnimator.cs
-sourceHash: "3cbe304007e8"
+sourceHash: "e03f6d5cd6b1"
 ---
 
-Das Skript bewegt einen `Transform` entlang einer Achse sinusförmig um seine Ausgangsposition. Damit lassen sich etwa schwebende Pickups, auf und ab schwingende Plattformen und ähnliche Bewegungen im Ruhezustand umsetzen. Amplitude, Frequenz und Achse sind als öffentliche Felder definiert. Die Methoden `Play`, `Stop`, `SetAmplitude` und `SetFrequency` sind mit `[ExternallyVisible]` gekennzeichnet und lassen sich dadurch mit Schaltflächen oder Triggern verknüpfen oder aus anderen Skripten aufrufen. Die Position lässt sich nur ändern, wenn das Ziel zum selben Inhalt gehört wie das Skript (Geltungsbereich `Self`).
+Dieses Skript bewegt einen `Transform` sinusförmig um seine Ausgangsposition. Damit lassen sich schwebende Pickups, auf und ab schwingende Plattformen und ähnliche Bewegungen im Ruhezustand umsetzen. Amplitude, Frequenz und Achse lassen sich im Inspector einstellen. Die mit `[ExternallyVisible]` gekennzeichneten Methoden `Play`, `Stop`, `SetAmplitude` und `SetFrequency` lassen sich über Schaltflächen der Benutzeroberfläche, ein `CVR Interactable` oder andere Skripte aufrufen. Das Skript funktioniert in einer Welt oder einem Prop.
 
 ## Einrichtung der Szene [#scene-setup]
 
-Das Skript `TimedAnimator` wird einem GameObject hinzugefügt, der `CCKWasmProjectDescriptor` dem Wurzelobjekt des Inhalts. Bleibt das Feld `Target` leer, bewegt das Skript den Transform des eigenen GameObjects. Alternativ lässt sich der Transform eines dem Wurzelobjekt untergeordneten GameObjects zuweisen.
+1. Die Komponente `TimedAnimator` einem GameObject in der Welt oder im Prop hinzufügen.
+2. `Target` leer lassen, um dieses GameObject zu bewegen, oder einen anderen Transform aus derselben Welt bzw. demselben Prop zuweisen.
+3. `Axis`, `Amplitude` (in Metern) und `Frequency Hz` einstellen. Falls eine Schaltfläche die Animation starten soll, `Auto Start` deaktivieren.
+4. Bei Bedarf Schaltflächen in deren Listen On Click () wie unter [02: Klickzähler](02-click-counter.md) beschrieben mit `Play` und `Stop` verknüpfen.
 
 ## Code [#code]
+
+Das Skript läuft in einer Welt oder einem Prop.
 
 ```csharp
 using UnityEngine;
@@ -71,24 +76,24 @@ public partial class TimedAnimator : WasmBehaviour
 }
 ```
 
-Das Feld `cachedAxis` speichert die normierte Achse, sodass die Wurzelberechnung mit `sqrt` in `axis.normalized` nicht in jedem Frame anfällt. Das Feld `axis` bleibt öffentlich, damit sich die Achse im Inspector einstellen lässt. Änderungen werden erst beim nächsten Aufruf von `Play()` wirksam.
+Das Skript steht auch unter [/assets/examples/03_TimedAnimator.cs](/assets/examples/03_TimedAnimator.cs) zum Download bereit.
 
-Das vollständige Beispiel steht in `examples/03_TimedAnimator.cs`.
-
-## Berechtigungsmodell [#permission-model]
-
-| Aufruf | Besitzer | Geltungsbereich |
-| --- | --- | --- |
-| `Transform.localPosition` (lesen) | Beliebig | `Self` oder fremder Inhalt |
-| `Transform.localPosition` (schreiben) | Beliebig | Nur `Self` |
-| `Time.time` | Beliebig | Beliebig |
-
-`Mathf.Sin` und `Vector3.normalized` werden als C#-Code im Gast ausgeführt, sodass kein Hostaufruf nötig ist. Wird dem Feld `Target` der Transform eines fremden Inhalts zugewiesen, etwa der eines anderen Props oder eines Spielers, löst bereits der erste Schreibzugriff auf die Position eine `WasmAccessDeniedException` aus. Unter [Berechtigungen](../permissions.md) ist erläutert, warum Schreibzugriffe den Geltungsbereich `Self` voraussetzen.
+Das Feld `cachedAxis` speichert die normierte Achse, sodass sie nicht in jedem Frame erneut normiert werden muss. `axis` bleibt ein öffentliches Feld und lässt sich im Inspector einstellen. Änderungen werden erst beim nächsten Aufruf von `Play()` wirksam.
 
 ## Speicherung der Ausgangsposition in `originLocalPosition` [#why-store-originlocalposition]
 
-Ohne das Feld würde das Objekt im lokalen Koordinatensystem um `(0,0,0)` schwingen. Der erste Aufruf von `Start` speichert die im Editor festgelegte Position, damit sich das Objekt um diesen Punkt bewegt. Das private Feld wird durch `[WasmSerialized]` in den serialisierten Zustand aufgenommen. Warum dieses Attribut für private Felder nötig ist, erläutert die Seite [Serialisierung](../serialization.md).
+Ohne dieses Feld würde die Animation im lokalen Koordinatensystem um `(0,0,0)` schwingen und nicht um die im Editor festgelegte Objektposition. Durch das Erfassen der Ausgangsposition in `Start` bleibt die Platzierung des Objekts erhalten. `[WasmSerialized]` bewirkt lediglich, dass der Wert des Feldes zum Zeitpunkt des Builds gespeichert wird. Das Skript beginnt weiterhin bei jedem Laden von vorn (siehe [Serialisierung](../serialization.md)).
+
+## Unterstützte Inhaltstypen [#where-it-works]
+
+Ein Transform lässt sich bei jedem Objekt auslesen, doch Schreibzugriffe auf `localPosition` sind nur bei Objekten des eigenen Inhalts zulässig. Für Weltskripte sind dies die Objekte in der Weltszene, für Prop-Skripte die Objekte unterhalb des Props. Wird dem Feld `Target` ein Transform aus fremdem Inhalt zugewiesen, etwa aus dem Prop eines anderen Spielers oder einem Avatar, löst bereits der erste Schreibzugriff eine Ausnahme aus, deren Meldung im Spiellog darauf hinweist, dass das Ziel nicht zum eigenen Inhalt gehört. `Mathf.Sin` und die Vektorberechnungen laufen innerhalb des Skripts und funktionieren bei allen Inhaltstypen. `Time.time` funktioniert in Welten und Props. Bei einem Avatar lösen `Time.time` und die Transform-Aufrufe im aktuellen Spiel-Build Ausnahmen aus ([Beispiele im Avatarkontext](avatar/index.md)).
+
+Jeder Client führt seine eigene Kopie des Skripts aus, sodass die Bewegung zwischen den Spielern nicht synchronisiert wird. Die Schwingung beginnt auf jedem Client beim Laden des Inhalts. Dadurch können zwei Spieler das Objekt an unterschiedlichen Punkten der Schwingung sehen. In einer Welt spielt dies meist keine Rolle. Falls es darauf ankommt, lässt sich die Phase anhand eines gemeinsamen Werts bestimmen, der über das [Netzwerk](../networking.md) übertragen wird.
+
+## Test des Skripts [#test-it]
+
+Mit Build & Test im Builder des CCK lässt sich die Bewegung des Objekts beobachten. Sind Schaltflächen verknüpft, kehrt das Objekt über Stop zur Ausgangsposition zurück und setzt sich über Play erneut in Bewegung.
 
 ## Varianten des Beispiels [#things-to-try]
 
-Wird `axis` auf `new Vector3(1f, 0f, 1f)` gesetzt, bewegt sich das Objekt diagonal. Für eine Drehung lässt sich die Zuweisung an `target.localPosition` durch `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)` ersetzen. Das Attribut `[Range(0.1f, 5f)]` an `frequencyHz` erzeugt einen Schieberegler im Inspector und wirkt nur im Editor. Wird `SetAmplitude(float)` mit einem Schieberegler in der Benutzeroberfläche verknüpft, lässt sich die Bewegung im laufenden Spiel einstellen.
+Wird `axis` auf `new Vector3(1f, 0f, 1f)` gesetzt, bewegt sich das Objekt diagonal. Für eine Drehung lässt sich der Schreibzugriff auf `target.localPosition` durch `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)` ersetzen. Das Attribut `[Range(0.1f, 5f)]` an `frequencyHz` erzeugt einen Schieberegler im Inspector. Es wirkt nur im Editor. Auch `[Header]` und `[Tooltip]` funktionieren, während `[Min]` und `[TextArea]` im aktuellen CCK-Modul zu Build-Fehlern führen. Durch die Verknüpfung von `SetAmplitude(float)` mit einem Schieberegler in der Benutzeroberfläche lässt sich die Bewegung im laufenden Spiel einstellen.

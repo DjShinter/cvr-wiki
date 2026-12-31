@@ -1,29 +1,25 @@
 ---
 title: "CVR Action"
-description: "Lumang component na naglalaman ng pangalan at listahan ng mga target na GameObject. Hindi ito kailanman ipinatupad sa client at hindi na inirerekomendang gamitin."
+description: "Lumang component na hindi na inirerekomendang gamitin, na may pangalan at listahan ng mga target na GameObject at hindi kailanman ipinatupad sa client."
 source: "ABI.CCK.Components.CVRAction (Assembly-CSharp.dll)"
-sourceHash: "28b86a933df7"
+sourceHash: "5f6881e9c9a0"
 ---
 
-Placeholder na may pangalan at listahan ng mga GameObject ang `CVRAction`. Hindi ito kailanman nagkaroon ng gamit sa client at hindi na ito inirerekomendang gamitin. Para sa mga aksiyong puwedeng i-trigger ng manlalaro, gamitin ang [CVR Interactable](cvr-interactable).
+Ang `CVRAction` ay isang placeholder na may pangalan at listahan ng mga GameObject at hindi na inirerekomendang gamitin. Hindi ito kailanman nagkaroon ng epekto sa client. Para sa mga aksiyong puwedeng i-trigger ng manlalaro, gamitin ang [CVR Interactable](cvr-interactable).
 
 <Badge text="Hindi pinapayagan" variant="caution" /> <Badge text="Hindi na inirerekomendang gamitin" variant="caution" />
 
 ## Katayuan [#status]
 
-Minamarkahan ng CCK ang class bilang `[CVRComponent(ComponentStatus.Deprecated)]` at ginagamit ang `[AddComponentMenu("/")]` upang itago ito sa menu na Add Component. Nakasaad sa comment sa attribute na hindi kailanman naidagdag sa client ang component. Wala rin ito sa allowlist ng content filter ng laro, kaya wala itong ginagawa sa runtime. Nananatili ito sa CCK upang ma-deserialize pa rin ang mga lumang prefab.
+Minarkahan ng CCK ang component bilang hindi na inirerekomendang gamitin at itinago ito sa menu na Add Component. Inaalis ito ng laro sa mga avatar, prop at world sa pag-load ng mga ito, kaya hindi ito kailanman gumana sa laro. Nananatili lamang ito sa CCK upang mag-load pa rin ang mga lumang prefab nang walang nawawalang script.
 
 ## Mga field [#fields]
 
 | Pangalan | Uri | Paglalarawan |
 |-----------------|----------------|---------------------------------------------|
-| `actionName` | `string` | Label na maaaring lagyan ng anumang teksto (sa ilalim ng "Meta"). |
-| `actionObjects` | `GameObject[]` | Mga GameObject na saklaw ng action (sa ilalim ng "Objects"). |
+| `actionName` | `string` | Label na puwedeng lagyan ng anumang teksto (sa ilalim ng "Meta"). |
+| `actionObjects` | `GameObject[]` | Mga GameObject na target ng action (sa ilalim ng "Objects"). |
 
 ## Mga kaugnay na pahina [#related]
 
-Tingnan din ang [CVR Interactable](cvr-interactable).
-
-## Pinagmulan [#source]
-
-`ABI.CCK.Components.CVRAction` sa `Assembly-CSharp.dll`.
+Tingnan ang [CVR Interactable](cvr-interactable).

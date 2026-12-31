@@ -1,177 +1,128 @@
 ---
-title: 런타임 생명 주기
-description: CVR이 WasmVMAnchor의 모듈을 준비하고 스크립트에 이벤트를 전달한 뒤 VM 리소스를 해제하기까지의 과정을 설명합니다.
+title: 스크립트 생명 주기
+description: ChilloutVR WASM 스크립트가 시작되는 시점, 생성자와 Inspector 값 적용 및 Awake, OnEnable, Start의 실행 순서, 프레임마다 실행되는 코드와 실행되는 클라이언트, 콘텐츠 제거 및 월드 재로드 시 동작을 설명합니다.
 tags: [wasm, lifecycle]
-source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "a866cb8f0407"
+source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
+sourceHash: "85f7cf74fe72"
 ---
 
-콘텐츠 루트의 `WasmVMAnchor`에는 스크립트를 컴파일한 결과인 `WasmModuleAsset`이 들어 있습니다. 콘텐츠가 로드되면 CVR은 `WasmVM`을 추가해 모듈을 로드하거나 컴파일한 뒤, 월드 링커나 프롭 링커로 모듈 인스턴스를 만들고 비헤이비어마다 `scripting_create_instance`와 `scripting_deserialize_instance`를 호출합니다. 초기화가 끝나면 호스트가 `scripting_call_*` 익스포트를 호출해 Unity, 물리, 게임 이벤트를 스크립트에 전달합니다.
+WASM 스크립트는 Unity와 같은 순서로 실행되며(`Awake`, `OnEnable`, `Start`, 이후 프레임 이벤트), 그 전에 Inspector 값을 적용하는 단계가 몇 가지 추가됩니다. 월드 스크립트는 모든 클라이언트에서 실행되지만 아바타와 프롭 스크립트는 Scripts 콘텐츠 필터에서 허용한 클라이언트에서만 실행됩니다. 콘텐츠 로드부터 제거까지 스크립트의 생명 주기와 테스트 방법을 설명합니다.
 
-## 실행 단계 [#stages]
+## 스크립트 시작 시점
 
-1. 빌드 단계에서는 [빌드 파이프라인](build-pipeline.md)에서 C# 코드를 `Assets/WasmModule.wasm`으로 컴파일한 뒤 각 `WasmBehaviour`를 `WasmRuntimeBehaviour`로 교체하고, `WasmVMAnchor`의 `behaviourInfos`, `moduleAsset`, `definedGameEvents`, `bindingVersion`을 채웁니다.
-2. 콘텐츠를 로드할 때는 `WasmScriptingBridge`를 통해 콘텐츠 유형에 맞는 경로로 초기화합니다. 프롭과 아바타는 콘텐츠 로더 작업인 `SetupWasmOnGameObject`에서 `WasmManager.PropLinker`를 사용해 `WasmVM.Setup`을 실행합니다. 월드는 씬 로드 이벤트 후 `WasmManager.WorldLinker`로 `SetupWasmInScene`을 실행해 월드 필터링 중에 수집한 모든 `WasmRuntimeBehaviour`를 초기화합니다.
-3. VM을 초기화할 때는 모듈을 로드하고 Store와 모듈 인스턴스를 생성한 뒤 초기화 익스포트를 호출하고 각 비헤이비어를 생성해 역직렬화합니다.
-4. 이벤트는 `WasmVM`과 `WasmRuntimeBehaviour`의 Unity 콜백 및 CVR 게임 이벤트를 통해 게스트를 호출하는 방식으로 전달합니다.
-5. VM이 종료될 때는 `WasmVM.OnDestroy`에서 Store와 Module을 해제하고, 게임을 종료할 때는 `WasmManager.OnDestroy`에서 링커와 Engine, Config를 해제합니다.
+| 콘텐츠 | 모듈 시작 시점 |
+| --- | --- |
+| 월드 | 월드 씬을 로드하는 중에 시작하며, 씬의 어느 오브젝트도 아직 `Awake`를 실행하지 않은 시점입니다. |
+| 프롭 | 프롭을 로드하는 중에 시작하며, 프롭이 나타나기 전입니다. |
+| 아바타 | 플레이어의 아바타를 로드하는 중에 시작하며, 아바타가 나타나기 전입니다. |
 
-월드가 뒤늦게 처리되어 `FilteredInCVRWorldAwake`가 false이면, 브리지는 "World processing was done late, WASM will not be available for this world."라는 메시지를 남기고 VM 초기화 전체를 건너뜁니다.
+클라이언트가 모듈을 처음 로드할 때 컴파일한 뒤 그 결과를 캐시에 저장하므로 이후 동일한 콘텐츠를 로드하면 더 빨리 시작됩니다.
 
-## VM별 초기화 [#setup-per-vm]
+모듈이 시작되면 게임은 오브젝트의 활성화 여부에 관계없이 콘텐츠의 모든 스크립트를 한꺼번에 생성합니다. 이후 오브젝트가 활성화되면서 일반적인 Unity 콜백 순서를 따릅니다.
 
-다음은 `WasmVM`의 `WasmVM.Setup`에서 초기화 흐름을 보여 주는 부분만 추린 코드입니다.
+1. 게임은 `new`로 각 스크립트 오브젝트를 생성합니다. 이때 생성자와 필드 초기화 코드가 실행됩니다. Inspector 값은 아직 적용되지 않은 상태입니다.
+2. 게임은 빌드할 때 저장한 Inspector 값을 각 스크립트에 차례로 적용하고, 해당 스크립트에 값이 적용되는 즉시 `OnAfterDeserialize`를 호출합니다. 이때 다른 스크립트에는 아직 값이 적용되지 않았을 수 있으므로 `OnAfterDeserialize`에서는 다른 스크립트의 필드를 읽지 않습니다.
+3. 활성 오브젝트마다 `Awake`가 실행되고, 컴포넌트가 활성화되어 있으면 이어서 `OnEnable`이 실행됩니다.
+4. 컴포넌트가 활성화되어 있으면 `Start`가 스크립트의 첫 `Update` 전에 실행됩니다.
+5. 프레임 이벤트 처리가 시작됩니다.
+
+어느 스크립트에서든 `Awake`가 실행되기 전에 모든 스크립트의 1단계와 2단계가 끝납니다. 따라서 `Awake`에서는 Inspector 값이 이미 적용된 다른 스크립트의 참조를 안전하게 사용할 수 있습니다. 비활성 오브젝트의 스크립트도 로드 시 1단계와 2단계를 거치지만, `Awake`는 오브젝트가 처음 활성화될 때 실행됩니다. 활성 오브젝트에 있는 비활성 컴포넌트의 경우 `Awake`는 실행되고, `OnEnable`과 `Start`는 컴포넌트가 활성화될 때까지 기다립니다. 비활성화했다가 다시 활성화하면 `OnDisable`과 `OnEnable`이 호출되며 `Awake`나 `Start`는 다시 호출되지 않습니다.
+
+생성자, 필드 초기화 코드, `OnAfterDeserialize`에서 예외가 발생하면 모듈 전체가 중단됩니다([WASM 스크립트 실행 방식](architecture.md#when-your-script-throws) 참고). 이 부분의 코드는 단순하게 유지하고 실제 처리는 `Awake`나 `Start`에서 수행합니다.
+
+다음 스크립트는 단계마다 로그를 남기므로 게임 로그에서 실행 순서를 확인할 수 있습니다.
 
 ```csharp
-LoadCachedWasmModule(assetInfo, moduleAsset, out _module);
-_store = new Store(WasmManager.Engine);
-FillNonLinkedWithEmptyStubs(linker, _store, _module);
-MTJobManager.RunOnMainThread("InitializeVM", () => {
-    _accessManager = new WasmAccessManager(rootTransform);
-    StartEpochTimer();
-    _instance = linker.Instantiate(_store, _module);
-    _data = new VMData { VM = this, AccessManager = _accessManager,
-        Memory = _instance.GetMemory("memory"),
-        GuestAlloc = _instance.GetFunction<int, int>("scripting_alloc"),
-        GuestRaiseException = _instance.GetAction<int, int, int>("scripting_raise_exception") };
-    _instance.GetAction("_initialize")?.Invoke();
-    _instance.GetAction("scripting_initialize")?.Invoke();
-    // look up scripting_create_instance / scripting_deserialize_instance
-    InitializeEvents();
-    WasmNetworkManager.RegisterVM(this);
-    // CreateInstance for every behaviour, then DeserializeInstance for every behaviour
-    StopEpochTimer();
-}, true);
-```
+using UnityEngine;
+using WasmScripting;
 
-프롭과 아바타는 콘텐츠 로더의 워커 작업에서 모듈을 로드하고 누락된 임포트를 스텁으로 채우며, 모듈 인스턴스 생성부터 게스트 호출까지는 모두 메인 스레드에서 처리합니다. 초기화 중에 예외가 발생하면 예외를 로그에 남기고 해당 VM의 `IsCrashed`를 설정합니다.
+public partial class LifecycleLogger : WasmBehaviour
+{
+    public string label = "A";
+    private int frames;
 
-### 모듈 캐시 [#module-cache]
+    public LifecycleLogger()  { Debug.Log("[Life] constructor, label is still the default"); }
+    void OnAfterDeserialize() { Debug.Log("[Life] OnAfterDeserialize, label = " + label); }
+    void Awake()              { Debug.Log("[Life] Awake " + label); }
+    void OnEnable()           { Debug.Log("[Life] OnEnable " + label); }
+    void Start()              { Debug.Log("[Life] Start " + label); }
 
-`LoadCachedWasmModule`은 모듈의 바이트에서 FNV-1a 해시를 구한 뒤 콘텐츠의 캐시 경로에서 직렬화된 모듈을 찾습니다. 캐시에 모듈이 있으면 `Module.DeserializeFile`로 불러오되, 클라이언트가 Wine이나 Proton에서 실행 중이면 바이트 배열을 `Module.Deserialize`에 넘겨 불러옵니다. 캐시에 모듈이 없으면 `Module.FromBytes`로 컴파일한 뒤 `module.Serialize()`의 결과를 캐시에 저장하며, 캐시를 읽지 못했을 때도 컴파일로 전환합니다.
+    void Update()
+    {
+        if (frames++ < 2) Debug.Log("[Life] Update " + label);
+    }
 
-### 링커에 없는 함수의 스텁 처리 [#stub-filling]
-
-`FillNonLinkedWithEmptyStubs`는 모듈이 임포트하는 함수를 확인해 링커에 정의되지 않은 함수마다 결과 슬롯을 비우는 스텁을 연결합니다. 이렇게 하면 월드 전용 함수를 임포트하는 프롭 모듈도 로드할 수 있고, 더 최신 CCK에서 빌드한 모듈도 이전 버전의 클라이언트에서 실행할 수 있습니다.
-
-## 비헤이비어별 인스턴스 생성 [#per-behaviour-instantiation]
-
-```csharp
-long handle = _data.AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true);
-_createInstance(handle, behaviour.info.behaviourId);
-
-int state = behaviour.serializationData.MarshalSerializedObject(_data);
-_deserializeInstance(handle, state);
-```
-
-`behaviourId`는 빌드에서 비헤이비어 클래스에 매긴 인덱스입니다. `WasmBuildProcessor`가 클래스 이름의 FNV-1a 해시 순으로 클래스를 정렬해 0부터 번호를 붙이면, 게스트는 그 ID에 해당하는 하위 클래스의 인스턴스를 생성합니다. 위의 생성 호출이나 역직렬화 호출에서 트랩이 발생하면 "WasmVM threw a trap exception"을 로그에 남기고 `IsCrashed`를 설정한 뒤 `WasmVM` 컴포넌트를 비활성화합니다.
-
-런타임에 `WasmUtils.AddWasmBehaviour`로 추가한 비헤이비어는 별도의 `WasmRuntimeBehaviour.LateInitialize` 경로에서 초기화됩니다.
-
-## 이벤트별 익스포트 [#event-export-table]
-
-`WasmVM.InitializeEvents`는 초기화할 때 아래 게스트 익스포트를 한 번씩 조회해 캐시에 보관합니다.
-
-### Unity 생명 주기 [#unity-lifecycle]
-
-각 비헤이비어에 개별적으로 전달하는 이벤트(`Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy`, 렌더링 및 마우스 이벤트 등)는 모두 `scripting_call_event(handle, scriptEventId)` 한 곳을 거치며, `scriptEventId`에는 `WasmScripting.Enums.ScriptEvent`의 값을 사용합니다.
-
-업데이트 계열은 익스포트를 한 번 호출하면 활성 비헤이비어 전체에 이벤트가 전달됩니다.
-
-| 게스트 익스포트 | 호출 위치 |
-| --- | --- |
-| `scripting_call_update(behavioursPtr, count)` | `WasmVM.Update` |
-| `scripting_call_post_update(...)` | `CVRFrameDriver.OnPostUpdate` |
-| `scripting_call_late_update(...)` | `WasmVM.LateUpdate` |
-| `scripting_call_post_late_update(...)` | `CVRFrameDriver.OnPostLateUpdate` |
-| `scripting_call_fixed_update(...)` | `WasmVM.FixedUpdate` |
-| `scripting_call_post_fixed_update(...)` | `CVRFrameDriver.OnPostFixedUpdate` |
-
-`behavioursPtr`는 비헤이비어 핸들을 담은 `long[count]` 배열을 가리키며, 호스트는 호출할 때마다 게스트 메모리에 이 배열을 할당합니다.
-
-### 물리 이벤트 [#physics]
-
-| 게스트 익스포트 | 대응 이벤트 |
-| --- | --- |
-| `scripting_call_on_collision_enter(handle, collisionHandle)` | `OnCollisionEnter` |
-| `scripting_call_on_collision_stay(handle, collisionHandle)` | `OnCollisionStay` |
-| `scripting_call_on_collision_exit(handle, collisionHandle)` | `OnCollisionExit` |
-| `scripting_call_on_trigger_enter(handle, colliderHandle, colliderTypeId)` | `OnTriggerEnter` |
-| `scripting_call_on_trigger_stay(handle, colliderHandle, colliderTypeId)` | `OnTriggerStay` |
-| `scripting_call_on_trigger_exit(handle, colliderHandle, colliderTypeId)` | `OnTriggerExit` |
-
-호스트가 `colliderTypeId`에 `TypeMap`에서 가져온 타입 ID를 넘기므로 게스트는 실제 콜라이더 타입에 맞는 래퍼를 만들 수 있습니다.
-
-### 스크립트 이벤트 [#script-events]
-
-빌드에서 호출 대상을 다시 연결한 Unity 이벤트와 `TriggerScriptEvent`는 다음 익스포트를 사용합니다.
-
-| 게스트 익스포트 | 전달하는 인수 |
-| --- | --- |
-| `scripting_call_trigger_script_event(handle, namePtr, nameLen)` | 없음 |
-| `scripting_call_trigger_script_event_string(handle, namePtr, nameLen, argPtr, argLen)` | string |
-| `scripting_call_trigger_script_event_int(handle, namePtr, nameLen, value)` | int |
-| `scripting_call_trigger_script_event_float(handle, namePtr, nameLen, value)` | float |
-| `scripting_call_trigger_script_event_bool(handle, namePtr, nameLen, value)` | i32로 전달하는 bool 값 |
-| `scripting_call_trigger_script_event_object(handle, namePtr, nameLen, objHandle, objTypeId)` | 래퍼에 담긴 오브젝트 |
-| `scripting_call_on_delegate_invoke(delegateId, argsPtr)` | 호스트 측 이벤트 구독 |
-
-### 게임 이벤트 [#game-events]
-
-| 게스트 익스포트 | 대응 이벤트 또는 용도 |
-| --- | --- |
-| `CVR_WasmBehaviour_OnPlayerEvent(behavioursPtr, count, playerHandle, scriptEventId)` | `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`와 플레이어의 트리거 및 충돌 이벤트 |
-| `CVR_WasmBehaviour_OnPropEvent(behavioursPtr, count, propHandle, scriptEventId)` | `OnPropSpawned`, `OnPropDespawned` |
-| `CVR_WasmBehaviour_OnPropTriggerEvent(handle, propHandle, colliderHandle, scriptEventId)` | 프롭 트리거 이벤트 |
-| `CVR_WasmBehaviour_OnPropCollisionEvent(handle, propHandle, collisionHandle, scriptEventId)` | 프롭 충돌 이벤트 |
-| `CVR_WasmBehaviour_OnPortalEvent(behavioursPtr, count, portalHandle, scriptEventId)` | `OnPortalCreated`, `OnPortalDestroyed` |
-| `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` | 소유자가 실제로 바뀔 때만 `OnInstanceOwnerChange`를 전달합니다. 현재 게임 빌드에서는 `Networking.GetInstanceOwner()`가 실제 플레이어를 반환하지 않으므로 이 반환값으로 처리 권한을 정하면 안 됩니다([네트워킹](networking.md#authority-patterns) 참고). |
-| `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)` | `OnInputReady` |
-| `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` | 수신한 네트워크 메시지 |
-| `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | 월드 VM 전용 |
-| `CVR_Input_GetInputPointer() -> i32` | 초기화할 때 한 번 읽어 호스트가 `CVRInputStruct`를 기록할 위치를 확인합니다. |
-
-호스트는 모듈 안의 비헤이비어가 하나라도 정의한 게임 이벤트만 구독합니다(`WasmVMAnchor.definedGameEvents`). 스크립트에서 사용할 수 있는 이벤트의 전체 목록은 [이벤트](events.md)에 나와 있습니다.
-
-## 이벤트 호출 순서 [#per-call-sequence]
-
-호스트는 모든 이벤트를 다음 네 단계에 따라 전달합니다.
-
-1. `IsCrashed`가 설정되어 있으면 즉시 반환합니다. 업데이트 계열 이벤트와 게임 이벤트는 활성 비헤이비어가 없는 경우에도 즉시 반환합니다.
-2. `StartEpochTimer()`를 호출해 `VMData.Current`를 설정하고, 연산 예산을 보충한 뒤 호출에 연산 한도를 적용합니다([제한](limits.md#compute-budget) 참고).
-3. 인수를 게스트 메모리로 마샬링한 뒤 익스포트를 호출합니다.
-4. `StopEpochTimer()`를 호출해 이번 호출에 걸린 시간을 연산 예산에서 빼고 타이머 스레드를 대기 상태로 돌립니다.
-
-이 빌드에서 `TrapException`을 잡는 곳은 초기화, 인스턴스 생성, 역직렬화 경로뿐입니다. 일반 이벤트를 처리하다 트랩이 발생하면 Unity 로그에는 기록되지만 VM은 비정상 종료 상태로 표시되지 않습니다.
-
-## 예외 처리 흐름 [#exception-flow]
-
-모든 바인딩은 본문을 `try`/`catch`로 감싸 예외가 발생하면 `WasmBindingUtils.RaiseException`에 넘깁니다.
-
-```csharp
-catch (Exception exception) {
-    WasmBindingUtils.RaiseException(current, exception, "Transform_set_position_1");
+    void OnDisable()          { Debug.Log("[Life] OnDisable " + label); }
+    void OnDestroy()          { Debug.Log("[Life] OnDestroy " + label); }
 }
 ```
 
-`RaiseException`은 예외를 오류로 기록하고 기본 타입을 거슬러 올라가며 예외 타입에 해당하는 숫자 ID를 찾습니다. 이어 `scripting_alloc`으로 할당한 게스트 메모리에 UTF-8 메시지를 쓴 뒤 `scripting_raise_exception(id, msgPtr, msgLen)`을 호출합니다. 이 빌드에서는 `BindingManager.Initialize`가 `System.Exception`만 ID 1로 등록하므로 스크립트에는 호스트 메시지를 담은 일반 예외만 전달됩니다. 스크립트에서 예외를 잡아 구분할 때는 타입 대신 메시지를 비교합니다.
+## 프레임별 실행
 
-## 종료 처리 [#teardown]
+활성 오브젝트의 활성화된 스크립트는 자신이 정의한 프레임 이벤트를 모두 받습니다.
 
-`WasmRuntimeBehaviour`는 비헤이비어가 `OnDestroy`를 정의한 경우에 해당 이벤트를 게스트에 전달합니다. 이어 `WasmVM.OnDestroy`는 `Disposed`를 설정한 뒤 프레임 드라이버, 게임 이벤트, 입력, 월드 권한 구독을 해제합니다. 호스트 이벤트 핸들러를 분리하고 `VMData.Current`를 비운 다음에는 Store와 Module을 해제하고 `WasmNetworkManager.UnregisterVM`을 호출합니다. 게임이 종료되면 `WasmManager.OnDestroy`가 두 링커와 Engine, Config를 해제하고 타이머 스레드를 멈춥니다.
-
-월드를 언로드할 때는 `WasmGlobalStateGuards.RestoreAll()`도 호출해 월드 스크립트가 변경한 전역 상태를 되돌립니다([제한](limits.md#guards) 참고).
-
-## 소스 [#source]
-
-| 소스 | 내용 |
+| 이벤트 | 실행 시점 |
 | --- | --- |
-| `WasmVM` | VM 초기화, 모듈 캐시, 이벤트 전달, 연산 예산, 종료 처리 |
-| `WasmRuntimeBehaviour` | 각 비헤이비어의 Unity 콜백 |
-| `VMData` | 바인딩이 참조하는 VM별 데이터 |
-| `WasmBindingUtils` | `RaiseException` |
-| `WasmScriptingBridge` | 콘텐츠 로드 경로 연결과 링커 선택 |
+| `FixedUpdate` | 물리 스텝마다 실행되며 한 프레임에서 한 번도 실행되지 않거나 여러 번 실행될 수 있습니다. 스텝 간격은 플레이어의 프레임 레이트 설정이나 헤드셋의 주사율에 따라 달라지므로 0.02초로 가정하지 말고 `Time.fixedDeltaTime`을 읽습니다. |
+| `PostFixedUpdate` | 각 물리 스텝에서 게임과 다른 모든 스크립트의 `FixedUpdate`가 끝난 뒤 실행됩니다. |
+| `Update` | 프레임당 한 번 실행됩니다. |
+| `PostUpdate` | 게임과 다른 모든 스크립트의 `Update`가 끝난 뒤 실행됩니다. |
+| `LateUpdate` | 애니메이션 처리 후 프레임당 한 번 실행됩니다. |
+| `PostLateUpdate` | `LateUpdate`가 끝나고 게임에서 해당 프레임의 모든 플레이어 포즈를 반영한 뒤 실행됩니다. 최종 본 위치와 시점 위치는 여기서 읽습니다. |
+| `OnInputReady` | 게임이 해당 프레임의 입력을 수집한 시점에 프레임당 한 번 실행됩니다. |
 
-## 관련 문서 [#related]
+`OnPlayerJoined`, `OnPropSpawned` 등의 게임 이벤트와 네트워크 메시지는 게임에서 이벤트를 발생시킬 때 프레임 이벤트 사이에 전달됩니다. 프레임 이벤트와 대부분의 게임 이벤트는 활성 오브젝트의 활성화된 스크립트에만 전달됩니다. `OnWorldPermissionsChanged`는 월드의 모든 스크립트에 전달되며, 트리거 및 충돌 이벤트는 Unity와 마찬가지로 비활성 스크립트에도 전달됩니다. 각 이벤트의 실행 시점은 [이벤트](events.md)에 정리되어 있습니다.
 
-스크립트에서 사용할 수 있는 이벤트는 [이벤트](events.md)에 정리되어 있으며, 런타임 구성 요소가 어떻게 연결되는지는 [WASM 런타임 구조](architecture.md)에서 다룹니다. 바인딩에서 발생할 수 있는 예외는 [권한과 접근 제어](permissions.md)에 나와 있습니다.
+동일한 이벤트에서 스크립트 간 실행 순서는 정해져 있지 않습니다. `[DefaultExecutionOrder]`는 컴파일되지만 현재 CCK에서는 효과가 없습니다([실행 순서](events.md#execution-order) 참고).
+
+## 스크립트를 실행하는 클라이언트
+
+인스턴스의 모든 클라이언트는 월드와 해당 플레이어의 필터에서 차단하지 않은 프롭 및 아바타를 로드합니다. 월드 스크립트는 모든 클라이언트에서 실행됩니다. 아바타와 프롭 스크립트는 플레이어의 Scripts 콘텐츠 필터에서 허용할 때만 실행됩니다. 각 플레이어가 Settings의 Content Filters 탭에서 아바타와 프롭에 대해 따로 설정합니다. 기본값은 플레이어 본인과 친구의 아바타 및 프롭에 있는 스크립트만 허용하므로 아바타를 착용하거나 프롭을 소환한 플레이어와 친구가 아닌 경우 해당 클라이언트에는 스크립트 자체가 존재하지 않습니다. 개인 차단 설정에서 아바타를 강제로 표시하면 필터 설정과 관계없이 그 플레이어의 클라이언트에서 스크립트가 실행됩니다. 프롭을 강제로 표시해도 스크립트까지 허용되지는 않습니다. 월드는 필터링되지 않습니다.
+
+스크립트가 제거되더라도 제작자나 플레이어에게 알림이 오지 않습니다. 해당 클라이언트에서는 아바타나 프롭이 스크립트 없이 동작하고 스크립트의 네트워크 메시지도 주고받지 않으므로, 스크립트 없이도 외형과 기능에 큰 문제가 없도록 제작합니다. Content Filter(Experimental settings)의 Enable Verbose Logging을 켜면 해당 플레이어의 로그에 `Destroying WasmRuntimeBehaviour on <name>.` 및 `Destroying WasmVMAnchor on <name>.`과 같은 메시지가 표시됩니다.
+
+한 클라이언트의 스크립트에서 일어난 변경 사항은 [네트워킹](networking.md)으로 전송해야 다른 클라이언트에 전달됩니다. 각 클라이언트에서는 `WasmUtils.GetOwnerContext()`로 소유자 컨텍스트를 확인할 수 있습니다.
+
+| 콘텐츠 | 소유자의 클라이언트에서 `GetOwnerContext()`의 반환값 | 다른 모든 클라이언트 |
+| --- | --- | --- |
+| 월드 | `Any` | `Any` |
+| 프롭 | 소환한 플레이어의 클라이언트에서 `Self` | `Other` |
+| 아바타 | 현재 게임 빌드에서는 착용한 플레이어도 `None` | `None` |
+
+프롭을 소환한 플레이어의 클라이언트에서 상태를 결정하고 다른 클라이언트에 전달하도록 구성합니다. 월드에서는 모든 클라이언트가 같은 스크립트를 실행하므로 처리 권한을 가진 플레이어를 직접 정합니다. 일반적으로 네트워크 ID가 가장 낮은 플레이어를 선택하면 모든 클라이언트에서 같은 결과를 얻을 수 있습니다([처리 권한을 정하는 방식](networking.md#authority-patterns) 참고). 현재 게임 빌드에서 `Networking.GetInstanceOwner()`는 실제 플레이어를 반환하지 않으므로 이 메서드에 의존하지 않습니다.
+
+나중에 들어온 플레이어는 콘텐츠를 새로 로드합니다. 해당 클라이언트의 스크립트는 다른 클라이언트에서 진행된 상태를 받지 않고 Inspector 값으로 위의 1단계부터 시작하므로 처리 권한을 가진 플레이어에게 현재 상태를 요청하도록 구성합니다. 월드는 클라이언트가 인스턴스에 접속하기 전에 로드되므로 이미 인스턴스에 있던 모든 플레이어에 대해서도 `OnPlayerJoined`가 발생합니다. 프롭과 아바타는 이미 플레이어가 존재하는 상태에서 로드되므로 기존 플레이어의 `OnPlayerJoined` 이벤트를 받지 않습니다. 따라서 `Player.GetAllPlayers()`를 호출해 초기 플레이어 목록을 구성하는 작업을 `Start`에서 수행합니다. 어느 경우든 목록에 이미 있는 플레이어는 건너뜁니다.
+
+## 실행 중 생성하는 스크립트
+
+월드 스크립트는 `Instantiate`로 오브젝트를 복제할 수 있습니다. 복제본의 각 스크립트가 생성되면 원본의 현재 필드 값 대신 빌드 시 저장한 Inspector 값이 적용됩니다. 이후 다른 스크립트와 마찬가지로 `Awake`, `OnEnable`, `Start`가 실행됩니다. 원본은 프로젝트의 프리팹 에셋이 아닌 콘텐츠 안의 오브젝트여야 합니다.
+
+직접 작성한 스크립트 클래스를 `gameObject.AddComponent<MyScript>()`로 추가하면 현재 게임 빌드의 월드 및 프롭 스크립트에서 예외가 발생합니다(에디터의 CCK 테스트 모드에서만 동작합니다). Unity에서 오브젝트에 스크립트를 추가하고 컴포넌트를 비활성화해 둔 뒤 필요할 때 활성화합니다. 활성화 시 `OnEnable`이 실행되고 `Start`가 다음 `Update` 전에 실행됩니다.
+
+## 스크립트 종료 시점
+
+오브젝트에서 `SetActive(false)`를 호출하거나 스크립트의 `enabled = false`를 설정하면 `OnDisable`이 호출되고 다시 활성화될 때까지 해당 스크립트의 프레임 이벤트가 중단됩니다. 월드 및 프롭 스크립트에서 콘텐츠 안의 오브젝트에 `Destroy`를 호출하면 프레임이 끝날 때 그 오브젝트의 스크립트에 `OnDisable`과 `OnDestroy`가 호출됩니다.
+
+다음과 같은 경우 콘텐츠 전체가 제거됩니다.
+
+| 콘텐츠 | 제거 시점 |
+| --- | --- |
+| 프롭 | 프롭을 소환한 플레이어가 삭제하거나, 스크립트에서 `Prop.Destroy()`를 호출하거나, 게임에서 삭제할 때 제거됩니다. 인스턴스를 나갈 때도 제거됩니다. |
+| 아바타 | 착용한 플레이어가 아바타를 변경하거나 인스턴스를 나갈 때 제거됩니다. 보는 플레이어의 클라이언트에서는 거리 또는 아바타 표시 개수 제한 때문에 60초(기본값) 동안 숨겨진 상태로 유지될 때도 제거됩니다. 다시 표시하면 1단계부터 로드됩니다. |
+| 월드 | 플레이어가 월드를 나가거나 다른 인스턴스에 입장하거나 월드를 다시 로드할 때 제거됩니다. |
+
+이때 Unity에서 콘텐츠의 오브젝트를 파괴하고 게임이 모듈도 함께 제거합니다. 이 시점에 실행되는 `OnDisable`과 `OnDestroy`는 모듈 내부의 정리 작업에 사용합니다. 모듈이 제거될 때 전송 대기열에 남아 있는 메시지는 폐기되므로 중요한 내용은 다른 플레이어에게 미리 전달합니다. 필드 값과 `static` 필드는 모듈과 함께 사라집니다. 다음 방문까지 데이터를 보존하려면 월드 스크립트에서 [파일 저장소](file-storage.md)를 사용해 저장해야 합니다.
+
+월드를 언로드하면 게임은 월드 스크립트에서 변경했을 수 있는 `Time.timeScale`, 중력, 그림자 설정, 전역 셰이더 값, NavMesh 데이터 등의 전역 설정도 초기화합니다([제한](limits.md#guards) 참고). 월드를 다시 로드하면 모듈은 처음 로드할 때와 같이 Inspector 값으로 1단계부터 시작합니다. 월드 권한 요청에서 플레이어가 선택한 설정은 다음 방문에도 유지됩니다([월드 권한](world-permissions.md) 참고).
+
+## 생명 주기 테스트
+
+CCK 제어판의 Build & Test로 월드나 아바타를 빌드하고 로컬 클라이언트의 ChilloutVR에 로드하면 실제 게임과 같은 규칙으로 실행됩니다. 현재 게임 빌드에서는 Build & Test로 프롭을 소환할 수 없으므로 프롭을 업로드하고 소환해 스크립트를 테스트합니다. Unity 에디터 내 CCK 테스트 모드에서도 스크립트를 실행할 수 있습니다. CCK 제어판의 Builder 탭에서 Selected Content 드롭다운 오른쪽의 작은 화살표 버튼을 누르고 Test in PlayMode를 선택합니다. 종료하려면 같은 메뉴에서 Exit PlayMode를 선택합니다. 스크립트의 `Debug.Log` 출력은 Unity Console에 표시되지만 에디터에서는 모든 스크립트가 모든 접근 권한을 가진 소유자로 실행되므로 게임에서 접근 오류가 발생하거나 아바타 스크립트에서 예외가 발생하는 문제를 확인할 수 없습니다.
+
+Build & Test 콘텐츠는 로컬 클라이언트에만 존재합니다. 테스트 월드에서는 혼자 로컬 테스트 인스턴스에 입장하며 테스트 아바타는 다른 플레이어에게 전달되지 않습니다. 스크립트를 실행하는 클라이언트에 따라 동작이 달라지는 기능은 콘텐츠를 업로드한 뒤 다른 계정이나 친구를 통해 두 번째 클라이언트로 같은 인스턴스에 입장해 테스트합니다. 로컬 플레이어가 소환한 프롭은 로컬 클라이언트에서 `Self`를, 상대방 클라이언트에서는 `Other`를 반환합니다. 나중에 들어온 플레이어에게 어떻게 보이는지는 두 번째 클라이언트에서만 확인할 수 있습니다. 기본 Scripts 필터에서는 친구의 클라이언트에서 아바타와 프롭 스크립트가 실행되고 친구가 아닌 플레이어의 클라이언트에서는 실행되지 않습니다. 친구 관계인 플레이어의 클라이언트(또는 Scripts 필터가 Show인 클라이언트)에서 다른 클라이언트의 스크립트를 테스트하고, 친구가 아닌 플레이어의 클라이언트나 Scripts 필터가 Hide인 클라이언트에서 나머지 플레이어에게 어떻게 보이는지 확인합니다.
+
+게임을 실행할 때마다 로그가 교체되므로 다시 실행하기 전에 게임 로그를 확보합니다. 로그 위치와 확인할 메시지는 [컴파일러 오류와 디버깅](errors-and-debugging.md)에 나와 있습니다.
+
+## 관련 문서
+
+[이벤트](events.md)에서는 모든 이벤트와 시그니처를, [WASM 스크립트 실행 방식](architecture.md)에서는 스크립트 간에 공유되는 데이터와 예외 발생 시 동작을, [직렬화](serialization.md)에서는 스크립트 필드에 적용되는 Inspector 값을, [네트워킹](networking.md)에서는 클라이언트 간 상태를 동기화하는 방법을 설명합니다.

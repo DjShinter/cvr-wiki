@@ -1,15 +1,17 @@
 ---
 title: "Escuta de eventos do jogo"
-description: "O script registra eventos da instância, dos jogadores e dos avatares, com uma verificação nas cópias executadas em avatares e props."
+description: "Script que registra eventos da instância, dos jogadores e dos avatares com uma verificação nas cópias executadas em avatares e props."
 tags: [lua, recipes]
-sourceHash: "db39363a1477"
+sourceHash: "a15a9061795c"
 ---
 
-Para escutar um evento do jogo, defina uma função global com o mesmo nome do evento. O script registra eventos da instância, dos jogadores e dos avatares, e a página [Eventos](../api/events) lista todos os eventos disponíveis.
+Para escutar um evento do jogo, defina uma função global com o nome do evento. O script abaixo registra os eventos da instância, dos jogadores e dos avatares. A página [Eventos](../api/events) traz a lista completa.
 
-É possível usar o script em um mundo, prop ou avatar. Como todo cliente que carrega um avatar ou prop executa o script, cada função de evento começa com um `if` que, nesses dois tipos de conteúdo, só permite que a função prossiga no cliente de quem usa o avatar ou de quem colocou o prop na cena.
+O script pode ser usado em um mundo, prop ou avatar. Com a opção de execução do componente ativada (a configuração padrão), um script em um avatar ou prop só é executado no cliente de quem usa o avatar ou colocou o prop na cena. Mesmo assim, cada função começa com uma verificação por meio de `if` que encerra a chamada imediatamente nos clientes dos demais jogadores. Dessa forma, o script continua imprimindo cada evento uma única vez, mesmo que a opção seja desativada e cada cliente execute a própria cópia.
 
-Os comentários `--#region` e `--#endregion` são opcionais e delimitam blocos que alguns editores de código permitem recolher e expandir.
+Para testar, envie o conteúdo, carregue-o e peça a um amigo que entre na instância, troque de avatar e saia, ou troque de avatar no próprio cliente. Cada evento imprime uma linha no console Lua do menu principal. Um script de mundo começa antes de o jogador local entrar na instância, por isso recebe `OnPlayerJoined` uma vez para cada jogador que já está lá, à medida que aparecem após a entrada do jogador local, e depois para cada jogador que chegar. Um script de avatar ou prop que inicia com jogadores já carregados, como no caso de um prop recém-colocado na cena, só recebe eventos relativos a jogadores que entram após o início do script. Para consultar os demais, leia `PlayerAPI.RemotePlayers` em `Start`.
+
+Os comentários `--#region` e `--#endregion` são opcionais. Alguns editores de código os reconhecem como delimitadores de blocos que podem ser recolhidos e expandidos.
 
 ```lua
 

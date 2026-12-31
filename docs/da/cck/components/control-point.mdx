@@ -1,33 +1,29 @@
 ---
 title: "Control Point"
-description: "Indstillinger for et erobringspunkt, som er beregnet til at give point via en Game Instance Controller. Spillets nuværende build bruger ikke indstillingerne."
+description: "Indstillinger for et erobringspunkt, der skal give point til en Game Instance Controller. Det nuværende klientbuild har ingen funktion, der bruger dem."
 source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
-sourceHash: "354892348e24"
+sourceHash: "9faa19b79fa4"
 ---
 
-Control Point gemmer indstillingerne for et erobringspunkt, der er knyttet til en [Game Instance Controller](game-instance-controller). I det nuværende build bliver værdierne gemt, men spillet læser dem ikke for at afgøre, om punktet er erobret.
+En Control Point-komponent gemmer indstillinger for et erobringspunkt, der hører til en [Game Instance Controller](game-instance-controller). Det nuværende klientbuild gemmer kun værdierne. De bruges ikke til at gennemføre en erobring.
 
 <Badge text="Tilladt i verdener" variant="success" />
 
 :::caution
-I både CCK og spillet består klassen udelukkende af indstillingsfelterne og metoden `Reset()`, der genererer `referenceID`. I resten af spillets filer optræder klassen kun på indholdsfiltrets tilladelsesliste og på listen over Lua-typer, så det nuværende build hverken håndterer erobringer eller tildeler point.
+Det nuværende klientbuild har ingen funktioner til erobring af Control Point eller tildeling af point. Komponenten bevares, når verdenen indlæses, og et Lua-script kan læse dens felter i buildet med scriptunderstøttelse. Det har dog ingen virkning at stå i området, og ingen hold får point for det.
 :::
 
 ## Felter [#fields]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 |------|------|---------|-------------|
-| `gameInstanceController` | `GameInstanceController` | ingen | Den controller, der skal modtage hændelser om erobring og point. |
-| `referenceID` | `string` | GUID ved `Reset()` | Id, som klienterne bruger til at identificere det samme punkt. Behold den genererede værdi. |
-| `captureTime` | `float` | `10` | Tid i sekunder, som én spiller skal opholde sig i området for at erobre punktet. |
-| `captureBonusForMultiplePeople` | `bool` | `false` | Beregnet til at forkorte erobringstiden, når flere spillere opholder sig i området. |
-| `recaptureDelay` | `float` | `30` | Ventetid i sekunder fra en erobring, til punktet igen kan erobres. |
-| `scorePerSecond` | `int` | `1` | Point pr. sekund til det hold, der har kontrol over punktet. |
+| `gameInstanceController` | `GameInstanceController` | ingen | Controller, der skal modtage hændelser om erobring og point. |
+| `referenceID` | `string` | nyt GUID ved tilføjelse | Id, der skal identificere det samme punkt for alle spillere. Behold den genererede værdi. |
+| `captureTime` | `float` | `10` | Sekunder, én spiller skal opholde sig i området for at erobre punktet. |
+| `captureBonusForMultiplePeople` | `bool` | `false` | Skal forkorte erobringstiden, når flere spillere befinder sig i området. |
+| `recaptureDelay` | `float` | `30` | Sekunder efter en erobring, før punktet kan erobres igen. |
+| `scorePerSecond` | `int` | `1` | Point pr. sekund til holdet, der kontrollerer punktet. |
 
 ## Relaterede sider [#related]
 
-Se også [Game Instance Controller](game-instance-controller), [Combat System](combat-system) og [Score Board Controller](score-board-controller).
-
-## Kilde [#source]
-
-Typen er `ABI.CCK.Components.ControlPoint` i `Assembly-CSharp.dll`.
+Se [Game Instance Controller](game-instance-controller), [Combat System](combat-system) og [Score Board Controller](score-board-controller).

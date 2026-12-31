@@ -1,15 +1,17 @@
 ---
 title: "Loggning av spelhändelser"
-description: "Ett skript som loggar instans-, spelar- och avatarhändelser och avgör vilken klient som får logga från en avatar eller prop."
+description: "Ett skript som loggar instans-, spelar- och avatarhändelser med en kontroll för skriptkopior på avatarer och props."
 tags: [lua, recipes]
-sourceHash: "db39363a1477"
+sourceHash: "a15a9061795c"
 ---
 
-Ett skript lyssnar efter en spelhändelse genom en global funktion som har samma namn som händelsen. Exemplet loggar händelser som rör instanser, spelare och avatarer. Den fullständiga listan finns på sidan [Händelser](../api/events).
+Ett skript lyssnar efter en spelhändelse genom att definiera en global funktion med samma namn som händelsen. Skriptet här loggar händelser för instanser, spelare och avatarer. Den fullständiga listan över händelser finns på sidan [Händelser](../api/events).
 
-Skriptet kan användas i en värld eller på en prop eller avatar. Eftersom varje klient som läser in en avatar eller prop också kör dess skript, börjar varje händelsefunktion med en `if`-sats som avslutar anropet direkt om den lokala spelaren inte bär avataren respektive inte har spawnat propen.
+Skriptet kan användas i en värld eller på en prop eller avatar. När komponentens kryssruta för skriptkörning är markerad (standardinställningen) körs avatar- eller propskriptet bara för spelaren som bär avataren eller har spawnat propen. Varje händelsefunktion börjar ändå med en `if`-kontroll som avslutar anropet direkt på alla andra spelares klienter. Varje händelse skrivs därmed ut bara en gång även om kryssrutan avmarkeras och varje klient kör en egen kopia av skriptet.
 
-De valfria kommentarerna `--#region` och `--#endregion` avgränsar kodavsnitt som vissa kodredigerare kan fälla ihop och fälla ut.
+Ladda upp innehållet och läs in det för att testa skriptet. Låt en vän ansluta, byta avatar och lämna instansen, eller byt den lokala spelarens avatar. Varje händelse ger en rad i Lua-konsolen i huvudmenyn. Ett världsskript startar innan den lokala spelaren ansluter till instansen och får därför `OnPlayerJoined` för alla spelare som redan finns där, med ett anrop per spelare allteftersom de dyker upp efter anslutningen, samt för alla som ansluter senare. Ett avatar- eller propskript som startar när spelare redan har lästs in, exempelvis när en prop spawnas, får bara händelser för spelare som ansluter efter skriptstart. Läs därför av `PlayerAPI.RemotePlayers` i `Start` för att hitta de övriga spelarna.
+
+Kommentarerna `--#region` och `--#endregion` är valfria. Vissa kodredigerare känner igen dem som gränser för kodavsnitt som kan fällas ihop och fällas ut.
 
 ```lua
 

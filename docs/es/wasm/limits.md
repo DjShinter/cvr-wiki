@@ -1,123 +1,121 @@
 ---
 title: Límites
-description: Límites de tiempo, memoria, almacenamiento y ancho de banda de los scripts de WASM en CVR, restricciones de las llamadas a Unity y funciones de WASM desactivadas.
+description: Tiempo, memoria, almacenamiento y ancho de banda disponibles para un script de WASM en CVR, efectos de superar los límites, restricciones de las llamadas a Unity y formas de ajustarse a esos límites.
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "f2b068243c8b"
+sourceHash: "1eb92271faed"
 ---
 
-Cada llamada a un script dispone de un presupuesto en milisegundos que se asigna a partir de la reserva de tiempo de cómputo de su máquina virtual (VM). En un mundo se asignan de 10 a 200 ms por llamada a partir de una reserva de 10 s, mientras que en un prop o un avatar se asignan de 2 a 50 ms a partir de una reserva de 0,5 s. Si una llamada supera el presupuesto, se interrumpe con un fallo de WASM (trap). Las clases de protección restringen las llamadas a Unity que implican más riesgo, la cuota predeterminada de almacenamiento es de 4 MB por mundo y el tráfico de red se limita a 8 KB/s por VM.
+Cada script está sujeto a varios límites: un tiempo de ejecución por llamada a su código, protecciones para las llamadas a Unity que implican mayor riesgo, una cuota de almacenamiento por mundo y un presupuesto de red por contenido. Esta página recoge los valores, los efectos de superarlos y cómo ajustarse a ellos.
 
 ## Presupuesto de cómputo [#compute-budget]
 
-El control del presupuesto está en `WasmScripting.WasmVM` (`StartEpochTimer` y `StopEpochTimer`). Los nombres de la tabla corresponden a variables locales de la copia de la clase que incluye el CCK.
+Cada copia cargada del contenido (el mundo, cada prop generado y cada avatar) dispone de una reserva de tiempo de cómputo que comparten todos sus comportamientos. Cada llamada a un script consume parte de esa reserva, ya sea un `Update`, un callback de física, un evento de jugador o la recepción de un mensaje. Se mide el tiempo real transcurrido desde que se entra en el código hasta que retorna, incluido el tiempo que consumen las llamadas a Unity y CVR.
 
-Cada `WasmVM` mantiene una reserva de tiempo de cómputo que se mide en milisegundos. Antes de cada llamada, la VM repone la reserva de acuerdo con el tiempo real transcurrido desde la llamada anterior, sin superar su capacidad. El presupuesto de la llamada se calcula a partir del saldo disponible, ajustado a un mínimo y un máximo. Al regresar de la llamada, la VM descuenta el tiempo que esta haya consumido.
-
-| Ajuste | VM de un mundo | VM de un prop o avatar |
+| Ajuste | Mundo | Prop o avatar |
 | --- | --- | --- |
-| `maxBucketCapacity` | 10000 ms | 500 ms |
-| `bucketFillRate` | 200 ms por segundo | 50 ms por segundo |
-| `minEpochTime` (mínimo por llamada) | 10 ms | 2 ms |
-| `maxEpochTime` (máximo por llamada) | 200 ms | 50 ms |
+| Capacidad de la reserva | 10000 ms | 500 ms |
+| Ritmo de reposición | 200 ms por segundo | 50 ms por segundo |
+| Tiempo mínimo por llamada | 10 ms | 2 ms |
+| Tiempo máximo por llamada | 200 ms | 50 ms |
 
-En promedio, un script de mundo puede usar 200 ms de cómputo por cada segundo de tiempo real (20 %), mientras que uno de prop o avatar dispone de 50 ms por segundo (5 %). Cuando el consumo supera ese ritmo, la reserva acaba por agotarse y las llamadas siguientes reciben solo el mínimo. Después del primer fotograma, el presupuesto de una llamada siempre queda entre el mínimo y el máximo, incluso si la reserva está vacía.
+Antes de cada llamada, la reserva se repone en función del tiempo transcurrido desde la anterior, hasta alcanzar su capacidad máxima. La llamada puede ejecutarse mientras quede tiempo disponible, con un presupuesto que siempre respeta los límites mínimo y máximo. Al terminar se descuenta el tiempo consumido. En la práctica, un script de mundo puede usar unos 200 ms de cómputo por segundo de tiempo real (20 %), y uno de prop o avatar, unos 50 ms (5 %). Si el consumo supera ese ritmo, la reserva se agota y cada llamada posterior dispone únicamente del tiempo mínimo.
 
-Hasta que termina el primer despacho de `PostFixedUpdate`, cada llamada dispone de toda la reserva y queda exenta del mínimo y el máximo habituales. Como la VM parte con la reserva llena, la preparación (`scripting_initialize`, `scripting_create_instance`, `scripting_deserialize_instance`) y el despacho de eventos del primer fotograma pueden consumir hasta 10 s en un mundo o 0,5 s en un prop o un avatar. El presupuesto se mide en tiempo real desde que la llamada entra en el módulo hasta que devuelve el control, por lo que el tiempo de ejecución de los enlaces del anfitrión también cuenta.
+El primer fotograma es una excepción. Hasta que se ejecuta el primer fotograma de física del contenido, una llamada puede consumir toda la reserva sin aplicar el límite máximo habitual, por lo que la creación de los comportamientos, la restauración de los valores de sus campos y la primera serie de eventos pueden tardar hasta 10 s en un mundo o 0,5 s en un prop o avatar.
 
-El hilo `WasmEpochTimer` de `WasmManager` hace cumplir el presupuesto. Cuando se agota el tiempo asignado, el hilo llama a `Engine.IncrementEpoch()`. Como el almacén de Wasmtime tiene un plazo de una época, la ejecución del módulo se interrumpe con un fallo de WASM en la siguiente comprobación de época.
+### Efectos de superar el tiempo por llamada [#what-a-call-that-runs-over-does]
 
-### Efectos de un fallo de WASM [#what-a-trap-does]
+El juego interrumpe la llamada en el punto en que se encuentra y aparece una `TrapException` en el registro. Las consecuencias dependen del momento en que se produce el fallo.
 
-El efecto depende del momento en que se produzca el fallo. Si ocurre durante la preparación (`CreateInstance` o `DeserializeInstance`), la VM captura y registra la excepción `TrapException` y establece `IsCrashed = true`, tras lo cual deja de recibir eventos.
-
-Durante el despacho de eventos (`Update`, eventos de física, del juego o del script), `WasmVM` deja que la excepción se propague en esta versión del juego. El fallo queda registrado en Unity y la VM sigue recibiendo eventos, por lo que, si un script excede el presupuesto en cada fotograma, también se produce un fallo de WASM en cada uno.
-
-Para detener deliberadamente una VM, el script puede llamar a `WasmUtils.CrashVM()` (`WasmUtils_fn_CrashVM_1`), que marca la máquina virtual como fallida.
-
-### Frecuencia variable de FixedUpdate [#variable-fixedupdate-rate]
-
-En ChilloutVR, `Time.fixedDeltaTime` se ajusta a la frecuencia de actualización de la pantalla del usuario y, por tanto, puede variar de un cliente a otro. Para obtener el intervalo efectivo, el script debe leer `Time.fixedDeltaTime`, pues el valor predeterminado de Unity (`0.02`) no siempre coincide con el del cliente.
-
-## Configuración de funciones de WASM [#wasm-feature-flags]
-
-La configuración de estas funciones se establece en `WasmManager.Awake()`.
-
-| Función | Activación |
+| Momento | Efecto |
 | --- | --- |
-| Interrupción por épocas | Activada |
-| Tipos de referencia | Activados |
-| Varios valores de retorno | Activados |
-| Operaciones de memoria en bloque | Activadas |
-| Información de depuración | Activada |
-| SIMD | Activado |
-| Excepciones de WASM | Activadas mediante `WithWasmExceptions(true)` en la configuración de `CVR.Wasmtime` |
-| Hilos | Sin activar |
+| Durante la creación de los comportamientos y la restauración de los valores guardados de sus campos | El registro muestra `WasmVM threw a trap exception:` junto con la causa. Los scripts del contenido se marcan como fallidos y ninguno de sus comportamientos recibe más eventos. |
+| En cualquier evento posterior | El registro muestra una `TrapException`. El juego sigue haciendo llamadas al contenido, pero el módulo no se recupera si se interrumpe en mitad de la ejecución del código. Cada llamada posterior al contenido falla de inmediato con otra `TrapException`, por lo que ninguno de sus scripts vuelve a ejecutarse hasta que se carga de nuevo el contenido. Las modificaciones que estaba haciendo la llamada interrumpida quedan a medias. |
 
-## Memoria [#memory]
+Una excepción no controlada dentro del código del script tiene otro efecto. El juego la captura al final del evento, la registra y continúa (véase [Errores de compilación y depuración](errors-and-debugging.md#exceptions-in-your-script)). Para detener deliberadamente los scripts del contenido, se puede llamar a `CVRUtils.CrashVM()` del espacio de nombres `CVR`. El registro muestra `Purposely crashing the WasmVM.` y ninguno de los comportamientos de ese contenido recibe más eventos. `CVRUtils` solo existe en la versión de WASM. La copia de la API del CCK con la que Unity compila los scripts carece de ese miembro, por lo que la llamada debe quedar dentro de `#if CVR_SCRIPTING_ENVIRONMENT`:
 
-Como el juego no fija un límite de memoria ni configura un limitador para el almacén de Wasmtime, se aplican los valores predeterminados de Wasmtime. Si `memory.grow` aumenta la memoria sin control, el crecimiento queda sujeto únicamente a los límites de Wasmtime y del proceso anfitrión.
+```csharp
+using CVR;
+using WasmScripting;
+
+public partial class CrashOnPurpose : WasmBehaviour
+{
+    [ExternallyVisible]
+    public void StopScripts()
+    {
+#if CVR_SCRIPTING_ENVIRONMENT
+        CVRUtils.CrashVM(); // exists only in the WASM build, not in the CCK copy Unity compiles
+#endif
+    }
+}
+```
+
+### Frecuencia de física [#physics-rate]
+
+`FixedUpdate` no se ejecuta a los 50 pasos por segundo habituales de Unity. El juego ajusta `Time.fixedDeltaTime` según la frecuencia de actualización del visor en VR y el límite de frecuencia de fotogramas en modo escritorio (144 si no hay límite), con valores de entre 30 y 144 pasos por segundo. Si los fotogramas tardan más en procesarse, el juego reduce la frecuencia de forma escalonada. Como varía entre jugadores y puede cambiar durante la ejecución del juego, conviene leer `Time.fixedDeltaTime` en lugar de dar por supuesto un valor.
+
+## Hilos y memoria [#threads-and-memory]
+
+Los scripts se ejecutan en un solo hilo. No hay hilos de trabajo y el código `async` continúa en el mismo hilo, por lo que `await` no permite ejecutar trabajo en paralelo.
+
+El juego no impone un límite de memoria propio a cada script. La memoria que reserva un script no se devuelve mientras el contenido siga cargado, incluso después de que el recolector de basura la libere dentro del script. Por tanto, reservar una sola vez un arreglo grande implica mantener esa cantidad de memoria durante toda la sesión.
 
 ## Protecciones [#guards]
 
-Los enlaces generados canalizan el acceso a varios miembros de Unity a través de clases de protección del espacio de nombres `WasmScripting`, de las que el CCK incluye copias. Si se infringe una restricción, la protección lanza `InvalidOperationException`, que el script recibe como una excepción ordinaria.
+El juego comprueba los argumentos de ciertas llamadas a Unity que podrían perjudicar al juego o a otros contenidos. Si rechaza una llamada, el script recibe una excepción con el mensaje de la tabla (el registro la identifica como `InvalidOperationException`; en [Excepciones en el código del script](errors-and-debugging.md#exceptions-in-your-script) se explica cómo capturarla). Si el valor se restringe a un intervalo, el juego lo modifica sin generar un error. La mayoría de estas llamadas son exclusivas de los mundos.
 
-| Clase de protección | Restricciones y comportamiento |
-| --- | --- |
-| `WasmTextureGuards` | Admite hasta 16384 por eje y 1 GiB por textura, incluidas las texturas de renderizado. Impide la creación de texturas sin inicializar (`createUninitialized: true`) y registra las texturas que devuelve `RenderTexture.GetTemporary` para liberarlas cuando se descarga el mundo. |
-| `WasmShaderGuards` | `Shader.SetGlobal*` solo admite los ID que devuelve `Shader.PropertyToID` para nombres de propiedad que empiezan por `_CCK`, `_AudioTexture` o `_Udon`. Al descargar el mundo, se restablecen las propiedades globales en las que se ha escrito. |
-| `WasmGlobalStateGuards` | Limita a 1000 la magnitud de `Physics.gravity` y `Physics2D.gravity`, ajusta la distancia de las sombras al intervalo de 0 a 10000 y los puntos de división de las cascadas al de 0 a 1. Los valores deben ser finitos. La clase registra los datos de mallas de navegación, los enlaces y los ajustes de agentes que crean los scripts. |
-| `WasmEngineGuards` | `Light.cullingMask` excluye siempre las capas 13 a 15 (máscara `57344`). `AudioClip.Create` admite de 1 a 8 canales y de 1000 a 192000 Hz, y el producto del número de muestras por el de canales no puede superar 48 000 000. `AddComponent<AudioSource>` envía la fuente de audio al grupo SFX del mezclador del mundo, y `Destroy` retira el objeto de la lista de limpieza del contenido. |
-| `WasmInputGate` | `Input.GetKey`, `GetAxis`, `GetMouseButton` y otros métodos de entrada devuelven sus valores predeterminados mientras `WasmInputGate.BlockInput` esté activo. |
+| Llamadas | Límite | Mensaje en caso de rechazo |
+| --- | --- | --- |
+| Creación de texturas y texturas de renderizado | Hasta 16384 píxeles por lado y 1 GiB por textura | `Texture dimensions are out of range: ...`, `Texture size is too large to be constructed at runtime: ...` o `RenderTexture size is too large: ...` |
+| Creación de texturas con `createUninitialized: true` | Se rechaza | `Uninitialized texture creation is not allowed (uninitialized GPU memory may hold stale data).` |
+| `Shader.SetGlobal*` | Solo los ID devueltos por `Shader.PropertyToID` para nombres que empiecen por `_CCK`, `_AudioTexture` o `_Udon` | `Global shader properties must use an id returned by Shader.PropertyToID for a name starting with _CCK/_AudioTexture/_Udon.` |
+| Asignación de `Physics.gravity` o `Physics2D.gravity` | Magnitud finita de hasta 1000 | `Physics.gravity magnitude is capped at 1000.` (o `Physics2D`) |
+| `QualitySettings.shadowDistance`, `shadowCascade2Split`, `shadowCascade4Split`, costos de áreas de NavMesh y `NavMesh.avoidancePredictionTime` | Deben ser valores finitos. La distancia de las sombras se restringe al intervalo de 0 a 10000, los puntos de división de las cascadas al de 0 a 1 y el tiempo de predicción al de 0 a 60 | `<setting> must be a finite number.` |
+| `Physics2D.SetLayerCollisionMask`, `NavMesh.SetAreaCost` | Índice de capa o área de 0 a 31 | `Layer index must be 0..31.` o `Area index must be 0..31.` |
+| `NavMesh.RemoveSettings` | Solo los ajustes de agentes que hayan creado los scripts del mundo | `Only agent settings created by this world's scripts can be removed.` |
+| `Light.cullingMask` | Las capas 13 a 15 siempre se eliminan de la máscara | Ninguno, se modifica el valor |
+| `AudioClip.Create` | De 1 a 8 canales, de 1000 a 192000 Hz, al menos una muestra y un máximo de 48 000 000 para el producto del número de muestras por el de canales | `AudioClip.Create: invalid length/channels/frequency.` o `AudioClip.Create: clip is too large to be created at runtime.` |
 
-Al descargarse un mundo, `WorldManager` llama a `WasmGlobalStateGuards.RestoreAll()` para restablecer `Time.timeScale` a 1 y la gravedad a `(0, -9.81, 0)`. La llamada también restaura las máscaras de colisión de las capas 2D y los ajustes de sombras, y elimina los datos de mallas de navegación, los enlaces y los ajustes de agentes que creó el script.
+Las fuentes de audio que añade un script con `AddComponent` se canalizan por el mezclador de efectos de sonido del mundo del juego. `AudioSource.PlayClipAtPoint` cuenta como audio del mundo en los scripts de mundo y como audio de prop en los demás.
 
-La mayoría de los miembros sujetos a estas protecciones son exclusivos de mundos y figuran como tales en [Arquitectura](architecture.md#what-only-the-world-linker-has).
+Al descargar un mundo, el juego revierte los cambios globales de sus scripts. `Time.timeScale` vuelve a 1, la gravedad a `(0, -9.81, 0)` y las máscaras de colisión de capas 2D y los ajustes de sombras a sus valores predeterminados. También se restablecen las propiedades globales de shaders que hayan modificado los scripts, se liberan las texturas de renderizado temporales que hayan conservado y se eliminan los datos de mallas de navegación, los enlaces y los ajustes de agentes que hayan creado.
 
 ## Almacenamiento de archivos [#file-storage]
 
-La API completa se describe en [Almacenamiento de archivos](file-storage.md). Sus límites se resumen en la tabla.
+La API completa se describe en [Almacenamiento de archivos](file-storage.md).
 
 | Límite | Valor |
 | --- | --- |
-| Cuota predeterminada | Cada mundo dispone de `4194304` bytes (4 MB) según `WorldPermissions.FileStorageStorageLimit`. El usuario puede modificar la cuota en la página de permisos del mundo. |
-| Permiso | La API necesita el permiso del mundo `FileStorageApiAllowed` y solo está disponible en el enlazador de mundos. En la versión actual del juego, la creación de archivos también requiere `FileStorageReadRawFiles`. |
-| Longitud de los nombres y número de archivos | `MaxFileNameCharacterLimit` limita el nombre a 100 caracteres y `MaxFileLimit` limita el total a 1000 archivos (`FileStorageManager`). Antes de comprobar la longitud, se eliminan los caracteres que devuelve `Path.GetInvalidFileNameChars()`. |
+| Cuota | La que el jugador haya elegido en la página de permisos del mundo: 4 MB si aceptó el valor predeterminado de la solicitud y 0 si nunca respondió. Cada archivo guardado ocupa el tamaño de sus datos más 129 bytes más el tamaño de su nombre. Si una escritura supera la cuota, se lanza una excepción y no se escribe nada. |
+| Archivos | 1000 por mundo, incluido el archivo de índice del juego. |
+| Nombres de archivos | Hasta 100 caracteres ASCII, sin los caracteres que Windows prohíbe en los nombres de archivos. |
+| Disponibilidad | Solo en scripts de mundo, una vez que el jugador concede el permiso File Storage. En la versión actual del juego, crear un archivo también requiere Read User Files. |
 
-## Red [#networking]
+## Comunicación en red [#networking]
 
-Las constantes de la tabla se definen en `WasmNetworkManager`. La página de [Red](networking.md) explica cómo intervienen en la cola de envío y en la agrupación de mensajes en lotes.
+En [Comunicación en red](networking.md) se explica cómo se aplican los límites a la cola de envío y la agrupación de mensajes en lotes. Cada copia cargada de un contenido tiene su propio presupuesto.
 
-| Constante | Valor | Efecto |
+| Límite | Valor | Efecto al superarlo |
 | --- | --- | --- |
-| `MaxBytesPerSecond` | 8192 | Tasa de envío sostenida de cada VM. El contador de bytes enviados baja a ese ritmo. |
-| `MaxBytesSendSpike` | 32768 | El lote queda en espera mientras su envío suponga rebasar este valor en el contador. |
-| `MaxBytesQueued` | 262144 | Se descarta cualquier mensaje que haga que la cola de la VM supere este valor. |
-| `MaxBatchBytes` | 8128 | Tamaño máximo de un lote. Como el mensaje y sus 15 bytes de cabecera deben caber en el mismo lote, se descartan los mensajes con más de 8113 bytes de datos. |
+| Tamaño del mensaje | 8113 bytes de datos | Se descarta al llamar a `SendMessage`, sin generar un error |
+| Tasa sostenida | 8 KB por segundo | Los mensajes esperan en la cola |
+| Límite de ráfaga | 32 KB | Los mensajes esperan hasta que se reponga el presupuesto |
+| Cola | 256 KB | Los mensajes nuevos se descartan sin generar un error |
 
 ## Costo de la primera compilación y carga [#startup-cost]
 
-Durante la primera compilación en un equipo, el CCK descarga el SDK de .NET, WASI SDK y el módulo WASM del CCK en la carpeta de herramientas de compilación de CVR. Las compilaciones posteriores reutilizan esos recursos. En el cliente, la primera carga compila el módulo y guarda una copia serializada en la caché, por lo que en las cargas posteriores basta con deserializar esa copia, una operación mucho más rápida.
+En la primera compilación que se hace con el CCK en un equipo, se descargan el SDK de .NET, WASI SDK y el módulo WASM del CCK en la carpeta de herramientas de compilación de CVR. Las compilaciones posteriores reutilizan esos recursos. El juego actúa de manera similar. La primera vez que carga el contenido, compila el módulo y guarda el resultado en caché, por lo que las cargas posteriores son mucho más rápidas al reutilizarlo.
 
-## Prácticas que conviene evitar [#things-to-avoid]
+## Prácticas para ajustarse a los límites [#staying-inside-the-limits]
 
-| Práctica | Motivo y alternativa |
+| Práctica que conviene evitar | Motivo y alternativa |
 | --- | --- |
-| Bucles largos en un solo evento | En props y avatares, el máximo por llamada es de 50 ms y, si se agota la reserva, el presupuesto baja a 2 ms. |
-| Asignación de memoria para arreglos grandes en cada fotograma | La memoria del módulo puede crecer, pero nunca disminuye. |
-| Demasiadas llamadas al anfitrión por comportamiento en cada fotograma | Cada llamada pasa del módulo al anfitrión. Conviene guardar los valores para reutilizarlos y agrupar el trabajo en lotes. |
-| Consulta de todos los jugadores en cada fotograma | El script puede mantener una lista de jugadores a partir de `OnPlayerJoined` y `OnPlayerLeft`. |
-
-## Código de referencia [#source]
-
-| Tipo | Responsabilidad |
-| --- | --- |
-| `WasmVM` | Gestión de la reserva de tiempo de cómputo y de los fallos de WASM. |
-| `WasmManager` | Configuración de funciones de WASM y gestión del hilo del temporizador de épocas. |
-| `WasmTextureGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmInputGate` | Restricciones y protecciones de las API. |
-| `WasmNetworkManager` | Constantes de red. |
-| `FileStorageManager` | Límites del número de archivos y de la longitud de sus nombres. |
+| Bucles largos en un solo evento | En props y avatares, el límite máximo por llamada es de 50 ms y, si se agota la reserva, solo se dispone de 2 ms. Conviene repartir el trabajo entre varios fotogramas. |
+| Reserva de memoria para arreglos grandes en cada fotograma | La memoria ocupada aumenta y no se devuelve. Es preferible reservarla una vez y reutilizar los arreglos. |
+| Muchas llamadas a Unity o CVR por comportamiento en cada fotograma | Cada llamada tiene el costo de acceder al juego. Conviene guardar los valores para reutilizarlos y agrupar el trabajo en lotes (véase [Rendimiento](performance.md)). |
+| Consulta de todos los jugadores en cada fotograma | El script puede mantener su propia lista a partir de `OnPlayerJoined` y `OnPlayerLeft`. |
+| Envío del estado en cada fotograma | Conviene enviarlo cuando cambia y mantener un tamaño reducido para los mensajes frecuentes. |
 
 ## Páginas relacionadas [#related]
 
-[Arquitectura](architecture.md) sitúa el temporizador y los enlazadores, y [Ciclo de vida durante la ejecución](runtime-lifecycle.md) enumera las llamadas cuyo tiempo se descuenta de la reserva. [Rendimiento](performance.md) explica cómo ajustar el trabajo al presupuesto disponible.
+[Rendimiento](performance.md) explica cómo ajustarse al presupuesto de cómputo, [Ciclo de vida durante la ejecución](runtime-lifecycle.md) enumera las llamadas que consumen parte de ese presupuesto y [Errores de compilación y depuración](errors-and-debugging.md) muestra los mensajes que aparecen en el registro por estos límites.

@@ -1,20 +1,22 @@
 ---
 title: "Lua スクリプトのサンプル"
-description: "そのまま使える ChilloutVR 向けの Lua スクリプトをまとめています。"
+description: "ChilloutVR Lua のスクリプト全文と、サンプルごとの対象コンテンツ、セットアップ、テスト方法。"
 tags: [lua, example]
-sourceHash: "b6f1a29fc7b7"
+sourceHash: "6b0aeca5daaf"
 ---
 
-どのサンプルにも、`CVRLuaClientBehaviour` にそのまま設定できるスクリプトの全文を掲載しています。サンプルごとに対象のコンテンツ種別（プロップ、アバター、ワールド）が決まっているため、別のコンテンツに流用する前に、各ページの説明を確認します。
+各サンプルには `CVR Lua ClientBehaviour` で動作するスクリプトの全文と、必要な設定、テスト時の確認事項を掲載しています。アバター、プロップ、ワールドのどれにスクリプトを配置するかによって許可される操作が異なるため（詳しくは [実行コンテキストと権限](/lua/api/context-and-permissions/) を参照）、各サンプルの対象コンテンツが決まっています。別の種類のコンテンツに流用する前に説明を確認します。
 
-| サンプル | 動作 |
-|---------|--------------|
-| [回転して移動するキューブ](/lua/examples/funny-cube/) | プロップをランダムな軸のまわりに回転させ、位置を変えます。 |
-| [ホームで GameObject を無効にする](/lua/examples/instances-disable-go-in-home/) | 自分のホームインスタンスで GameObject を無効にします。 |
-| [水中からのテレポート](/lua/examples/player-teleport-away-from-water/) | 全身が水に浸かるとテレポートします。 |
-| [両手のサムズアップでジャンプ](/lua/examples/player-thumbs-up-launch/) | 両手の親指を立てると、プレイヤーが上に飛びます。 |
-| [視点からのレイキャスト](/lua/examples/viewpoint-raycast/) | プレイヤーの視点からレイを飛ばします。 |
-| [プレイヤーのプロフィール画像とアバター画像](/lua/examples/player-profile-picture/) | プロフィール画像とアバター画像を表示します。 |
-| [データの永続化](/lua/examples/persistence/) | ユーザーの PC にデータを保存し、読み込みます。 |
-| [実行時のメッシュ生成（波打つキューブ）](/lua/examples/runtime-mesh-gen/) | ワールドでメッシュを作り、動かします。 |
-| [スクリプトにカスタムイベントを送る](/lua/examples/sending-events-to-a-script/) | 別のスクリプトの関数を呼び出します。 |
+| サンプル | コンテンツ | 動作 |
+|---------|---------|--------------|
+| [回転して移動するキューブ](/lua/examples/funny-cube/) | プロップ | プロップをランダムな軸で回転させ、移動させます。 |
+| [ホームで GameObject を無効にする](/lua/examples/instances-disable-go-in-home/) | すべて | ホームインスタンスにいる間、オブジェクトを非表示にします。 |
+| [水中からのテレポート](/lua/examples/player-teleport-away-from-water/) | ワールド | 全身が水中に入るとプレイヤーをテレポートさせます。 |
+| [両手のサムズアップでジャンプ](/lua/examples/player-thumbs-up-launch/) | ワールド | 両手の親指を立てるとプレイヤーを上方に飛ばします。 |
+| [視点からのレイキャスト](/lua/examples/viewpoint-raycast/) | アバター | アバターを使用しているプレイヤーの視点からレイを飛ばします。 |
+| [プレイヤーのプロフィール画像とアバター画像](/lua/examples/player-profile-picture/) | すべて | プレイヤー自身のプロフィール画像とアバター画像を 2 枚の平面に表示します。 |
+| [データの永続化](/lua/examples/persistence/) | ワールド | プレイヤーの PC に設定や進行状況を保存し、読み込みます。 |
+| [実行時のメッシュ生成（波打つキューブ）](/lua/examples/runtime-mesh-gen/) | ワールド | コードでメッシュを生成し、アニメーションさせます。 |
+| [スクリプトにカスタムイベントを送る](/lua/examples/sending-events-to-a-script/) | すべて | 別のスクリプトの関数を呼び出します。 |
+
+いずれのサンプルも、CCK でコンテンツをアップロードし、public-scripting または public-nightly ブランチのゲーム内で読み込んでテストします。スクリプトの `print` の出力やエラーは、メインメニューの Lua コンソールと `Player.log` に表示されます。エラーによって停止したスクリプトは、プロップをスポーンし直すか、アバターを再読み込みするか、ワールドに入り直すまで停止したままです。

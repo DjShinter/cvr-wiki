@@ -1,29 +1,25 @@
 ---
 title: "CVR Action"
-description: "Veraltete Komponente aus älteren CCK-Versionen, die einen Namen und eine Liste von GameObjects als Ziele speichert und im Client nie implementiert wurde."
+description: "Veraltete Komponente aus früheren CCK-Versionen mit einem Namen und einer Liste von GameObjects als Ziele, die im Client nie implementiert wurde."
 source: "ABI.CCK.Components.CVRAction (Assembly-CSharp.dll)"
-sourceHash: "28b86a933df7"
+sourceHash: "5f6881e9c9a0"
 ---
 
-`CVRAction` ist ein veralteter Platzhalter, der einen Namen und eine Liste von GameObjects speichert. Da die Komponente im Client nie eine Funktion hatte, eignet sich das [CVR Interactable](cvr-interactable) für Aktionen, die Spieler auslösen können.
+`CVRAction` ist ein veralteter Platzhalter mit einem Namen und einer Liste von GameObjects. Die Komponente hatte im Client nie eine Funktion. Für Aktionen, die sich von Spielern auslösen lassen, ist [CVR Interactable](cvr-interactable) vorgesehen.
 
 <Badge text="Nicht freigegeben" variant="caution" /> <Badge text="Veraltet" variant="caution" />
 
 ## Status [#status]
 
-Mit `[CVRComponent(ComponentStatus.Deprecated)]` kennzeichnet das CCK die Klasse als veraltet, während `[AddComponentMenu("/")]` sie im Menü Add Component ausblendet. Laut Kommentar zu diesem Attribut wurde die Komponente nie in den Client aufgenommen. Da sie auch in der Positivliste des Inhaltsfilters fehlt, hat sie im Spiel keine Wirkung. Im CCK bleibt die Klasse erhalten, damit sich ältere Prefabs weiterhin deserialisieren lassen.
+Das CCK kennzeichnet die Komponente als veraltet und blendet sie im Menü Add Component aus. Das Spiel entfernt sie beim Laden von Avataren, Props und Welten, sodass sie im Spiel nie eine Wirkung hatte. Im CCK bleibt sie erhalten, damit ältere Prefabs weiterhin ohne fehlende Skripte geladen werden können.
 
 ## Felder [#fields]
 
 | Name | Typ | Beschreibung |
-|------|-----|--------------|
-| `actionName` | `string` | Frei wählbare Bezeichnung im Abschnitt Meta. |
-| `actionObjects` | `GameObject[]` | Zielobjekte der Aktion im Abschnitt Objects. |
+|-----------------|----------------|---------------------------------------------|
+| `actionName` | `string` | Frei wählbare Bezeichnung (Überschrift Meta). |
+| `actionObjects` | `GameObject[]` | GameObjects, auf die die Aktion abzielt (Überschrift Objects). |
 
 ## Verwandte Themen [#related]
 
-[CVR Interactable](cvr-interactable)
-
-## Quelle [#source]
-
-Die Klasse `ABI.CCK.Components.CVRAction` liegt in `Assembly-CSharp.dll`.
+Siehe [CVR Interactable](cvr-interactable).

@@ -1,64 +1,43 @@
 ---
 title: "تتبّع الوجه عبر OSC"
-description: "مسارا كتابة معاملات OSC إلى مكوّن Animator ومخزن بيانات تتبّع الوجه، والقائمة الكاملة لمعاملات العين والحاجب والفم والفك واللسان من Unified Expressions التي تقبلها وحدات OSC في ChilloutVR."
+description: "كيفية وصول بيانات تتبّع الوجه عبر OSC إلى الأفاتار، من قيم الفاصلة العائمة على /avatar/parameters التي تغذّي Animator وتتبّع الوجه، إلى أسماء معاملات العينين وUnified Expressions التي تتعرّف عليها وحدات OSC، والبادئة v2/ والمهلة وOSCQuery وترتيب بايتات كتلة بيانات الوجه."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "171e8157dead"
+sourceHash: "035d3e909d4f"
 ---
 
-لكل عدد بفاصلة عائمة يصل عبر OSC إلى `/avatar/parameters/<Name>` وجهتان، هما طابور معاملات Animator للأفاتار وطابور معاملات تتبّع الوجه. لذا تُستخدم أسماء المعاملات الواردة هنا في تتبّع الوجه متى كانت وحدة تتبّع العينين أو الفم عبر OSC هي الوحدة النشطة، سواء وردت تلك الأسماء في تعريف معاملات مكوّن Animator أم لا. أمّا قيم `int` و`bool` الواردة عبر OSC فتحدّث معامل Animator وحده، وتتوقّف وحدتا تتبّع العينين والفم عن الإبلاغ عن توفّر البيانات إذا انقضت 5 ثوانٍ من دون وصول معامل تتعرّف عليه الوحدة.
+تستطيع تطبيقات تتبّع الوجه على الحاسوب تحريك وجه الأفاتار عبر OSC بطريقتين، إما بإرسال قيم منفردة بفاصلة عائمة إلى `/avatar/parameters/<Name>`، أو بإرسال كتلة بيانات ثنائية واحدة بطول 102 بايت إلى `/tracking/face/v1`. تقرأ اللعبة البيانات بأيّ من الطريقتين عند اختيار OSC بوصفه وحدة تتبّع الوجه، وتظهر التعبيرات على الأفاتار من خلال مكوّنات [CVR Face Tracking](/cck/components/cvr-face-tracking) فيه. ترد أسماء المعاملات وترتيب البايتات في هذه الصفحة، أما المنافذ وسائر واجهات OSC فترد في صفحة [OSC](/avatars/osc/).
 
-## مسارا كتابة قيم OSC [#how-the-dual-write-works]
+## تفعيل التتبّع [#turning-it-on]
 
-تقرأ الدالة `OSCAvatarModule.HandleIncoming` عنوان الرسالة وتحدّد نوع القيمة الواردة فيها.
+يُختار OSC من Settings > Implementation > Face tracking > Eye Tracking Module وMouth Tracking Module، ويمكن اختيار كل وحدة على حدة. ويجب تفعيل OSC نفسه (انظر [OSC](/avatars/osc/)). لا تبلّغ وحدة OSC عن البيانات إلا أثناء تشغيل الخادم، وتتوقّف عن الإبلاغ بعد مرور 5 ثوانٍ على آخر قيمة تتعرّف عليها حتى تصل بيانات جديدة. ويقرأ نوعا [تدفّق المعاملات](/avatars/parameter-streams/) Local Player Eye Tracking وLocal Player Mouth Tracking الحالة نفسها.
 
-```csharp
-if (address.StartsWith("/avatar/parameters/"))
-{
-    string name = address.Substring("/avatar/parameters/".Length);
+## قيم الفاصلة العائمة في Animator وتتبّع الوجه [#floats-feed-the-animator-and-face-tracking]
 
-    if (arg is int   i) _avatarIntParamQueue.Enqueue(...);
-    if (arg is float f)
-    {
-        _avatarFloatParamQueue.Enqueue(...);
-        _faceTrackingParamQueue.Enqueue(new FaceTrackingParameterPayload(name, f));
-    }
-    if (arg is bool  b) _avatarBoolParamQueue.Enqueue(...);
-    // a message with no argument goes to _avatarNullParamQueue and is applied as 1.0
-}
-```
+لكل قيمة بفاصلة عائمة تُرسَل إلى `/avatar/parameters/<Name>` وظيفتان. تكتب اللعبة القيمة في معامل Animator الذي يطابق الاسم حرفيًا إذا كان معرّفًا في الأفاتار، كما في أي كتابة لمعامل عبر OSC. وتمرّر القيمة أيضًا إلى وحدات تتبّع الوجه النشطة عبر OSC، والتي تطابق آخر جزء من الاسم بعد آخر علامة `/`. لذا يتحكّم كلّ من `/avatar/parameters/EyeLidRight` و`/avatar/parameters/v2/EyeLidRight` في قيمة تتبّع الوجه الخاصة بـ `EyeLidRight`، سواء عُرّف أحد الاسمين في مكوّن Animator أم لا.
 
-لاشتقاق قيمة تجزئة حمولة بيانات تتبّع الوجه، يُؤخذ آخر مقطع في المسار بعد الفاصل `/`، أو الاسم كاملًا إذا لم يتضمّن هذا الفاصل.
-
-```csharp
-ParameterHash = Animator.StringToHash(
-    name.LastIndexOf('/') == -1 ? name : name.Substring(name.LastIndexOf('/') + 1));
-```
-
-لهذا يعطي المساران `/avatar/parameters/EyeLidRight` و`/avatar/parameters/v2/EyeLidRight` قيمة التجزئة نفسها لتتبّع الوجه. أمّا في طابور معاملات Animator فيُستخدم الجزء الكامل بعد بادئة العنوان (`v2/EyeLidRight`) اسمًا للمعامل، لذا لا تتعارض الأسماء المسبوقة ببادئة على نمط VRC مع أسماء المعاملات من دون بادئة، إلا إذا عرّف الأفاتار معاملًا يحمل الاسم الكامل حرفيًا، مثل `v2/Foo`.
-
-تُكتب القيمة في مكوّن Animator دائمًا باستدعاء `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)`، وترد تفاصيل هذا المسار في صفحة [طرق ضبط المعاملات](/avatars/parameter-setters/).
+أما في Animator فيُستخدم الاسم كاملًا، فلا تكتب `v2/EyeLidRight` إلا في معامل اسمه حرفيًا `v2/EyeLidRight`. وهكذا لا تتعارض الأسماء ذات البادئة مع أسماء المعاملات التي بلا بادئة في الأفاتار. ولا تؤدّي الرسائل التي تحمل أعدادًا صحيحة أو قيمًا منطقية أو تخلو من الوسائط إلا إلى الكتابة في معاملات Animator، إذ يقتصر تتبّع الوجه على قيم الفاصلة العائمة.
 
 ## معاملات العينين والحاجبين [#eye-and-brow-parameters]
 
-تقبل وحدة تتبّع العينين عبر OSC (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`) أسماء المعاملات الواردة في الجدول.
+تتعرّف وحدة تتبّع العينين عبر OSC على الأسماء التالية.
 
 | المعامل | التأثير |
 | --- | --- |
-| `EyeLeftX`، `EyeLeftY`، `EyeRightX`، `EyeRightY` | اتجاه النظر لكل عين، من `-1` إلى `1`. تُجمع القيم لتحديد نقطة النظر، وتُوزّع بحسب إشارتها على تعابير النظر إلى اليسار واليمين والأعلى والأسفل. |
-| `EyeLidRight`، `EyeLidLeft` | يُحسب الرمش بـ `InverseLerp(0.75, 0, value)` (تُغلق العين تمامًا عند `0`)، ويُحسب اتّساع العين بـ `InverseLerp(0.75, 1, value)`. |
-| `EyeSquintRight`، `EyeSquintLeft` | تضييق العين. تُكتب القيمة كما هي. |
-| `PupilDiameterRight`، `PupilDiameterLeft` | حجم حدقة كل عين. تتتبّع الوحدة أصغر قيمة وأكبر قيمة وصلتا إليها. توسّع القيم فوق منتصف النطاق الحدقة، وتضيّقها القيم دونه. |
+| `EyeLeftX`، `EyeLeftY`، `EyeRightX`، `EyeRightY` | اتجاه النظر لكل عين، من `-1` إلى `1`. تُجمع القيم لتحديد نقطة النظر وتُوزّع أيضًا بحسب إشارتها على تعبيرات النظر إلى اليسار واليمين والأعلى والأسفل. |
+| `EyeLidRight`، `EyeLidLeft` | تُغلق العين عند `0`، وتكون مفتوحة في وضع الاسترخاء عند `0.75`، ومتّسعة عند `1`. يزداد الإغلاق من `0.75` نزولًا إلى `0`، ويزداد الاتّساع من `0.75` صعودًا إلى `1`. |
+| `EyeSquintRight`، `EyeSquintLeft` | تضييق العين، وتُكتب القيمة كما هي. |
+| `PupilDiameterRight`، `PupilDiameterLeft` | حجم حدقة كل عين. تتتبّع الوحدة أصغر قيمة وأكبر قيمة تلقتها. توسّع القيم فوق منتصف النطاق الحدقة، وتضيّقها القيم دونه. |
 | `BrowPinchRight`، `BrowPinchLeft` | شدّ الحاجب نحو الداخل. |
 | `BrowLowererRight`، `BrowLowererLeft` | خفض الحاجب. |
 | `BrowInnerUpRight`، `BrowInnerUpLeft` | رفع الطرف الداخلي للحاجب. |
 | `BrowOuterUpRight`، `BrowOuterUpLeft` | رفع الطرف الخارجي للحاجب. |
 
-حلّ المعاملان `PupilDiameterRight` و`PupilDiameterLeft` محلّ المعامل `PupilDilation`، الذي كان يُستخدم وحده في النسخ السابقة من اللعبة. ولأن الوحدة تستنتج نطاق القيم وقت التشغيل، فقد لا تنعكس القيم الأولى بعد تشغيلها بصورة متّسقة على اتّساع الحدقة أو تضييقها.
+حلّ المعاملان `PupilDiameterRight` و`PupilDiameterLeft` محلّ المعامل الوحيد `PupilDilation` في النسخ السابقة من اللعبة. ولأن الوحدة تستنتج نطاق القيم أثناء تشغيلها، فقد تتحوّل القيم الأولى بعد بدء التشغيل إلى درجات غير متّسقة من اتّساع الحدقة وتضيّقها.
 
-## الفم والفك واللسان (Unified Expressions) [#mouth-jaw-tongue-unified-expressions]
+## الفم والفك واللسان (Unified Expressions) [#mouth-jaw-and-tongue-unified-expressions]
 
-تربط وحدة تتبّع الفم عبر OSC (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) كل اسم تتعرّف عليه من Unified Expressions v2 بتعبير واحد للفم، وترد الأسماء التي تقبلها أدناه.
+تربط وحدة تتبّع الفم عبر OSC كل اسم من Unified Expressions v2 بتعبير واحد للفم. وتتعرّف على الأسماء التالية.
 
 ```text
 NoseSneerRight       NoseSneerLeft
@@ -91,17 +70,17 @@ SoftPalateClose      ThroatSwallow
 NeckFlexRight        NeckFlexLeft
 ```
 
-تشمل الإضافات في النسخة الحالية من اللعبة المعاملات `SoftPalateClose` و`ThroatSwallow` و`NeckFlexRight` و`NeckFlexLeft`.
+تُعدّ `SoftPalateClose` و`ThroatSwallow` و`NeckFlexRight` و`NeckFlexLeft` إضافات جديدة في النسخة الحالية من اللعبة.
 
-### معاملات الفم ذات الاتجاهَين [#bipolar-mouth-parameters]
+### معاملات الفم ذات الإشارة [#signed-mouth-parameters]
 
-تأخذ بعض المعاملات عددًا واحدًا بفاصلة عائمة يحمل إشارة، وتحدّد وحدة تتبّع الفم بحسب إشارته أيًّا من خانتَي التعبير في Unified Expressions تكتب فيها القيمة.
+تأخذ بعض المعاملات عددًا واحدًا بفاصلة عائمة ذا إشارة، وتوزّع الوحدة قيمته على تعبيرين بحسب إشارته.
 
 | المعامل | ما تحرّكه القيمة الموجبة | ما تحرّكه القيمة السالبة |
 |-----------|-----------------------|-----------------------|
 | `CheekPuffSuckRight` | نفخ الخد الأيمن | شفط الخد الأيمن |
 | `CheekPuffSuckLeft` | نفخ الخد الأيسر | شفط الخد الأيسر |
-| `JawX` | دفع الفك يمينًا | دفع الفك يسارًا |
+| `JawX` | إزاحة الفك يمينًا | إزاحة الفك يسارًا |
 | `JawZ` | دفع الفك إلى الأمام | إرجاع الفك إلى الخلف |
 | `MouthUpperX` | إزاحة أعلى الفم يمينًا | إزاحة أعلى الفم يسارًا |
 | `MouthLowerX` | إزاحة أسفل الفم يمينًا | إزاحة أسفل الفم يسارًا |
@@ -110,18 +89,32 @@ NeckFlexRight        NeckFlexLeft
 | `TongueArchY` | تقوّس اللسان إلى الأعلى | تقوّس اللسان إلى الأسفل |
 | `TongueShape` | شكل اللسان المقابل للإشارة الموجبة | شكل اللسان المقابل للإشارة السالبة |
 
-يتلقّى معامل Animator العدد ذا الفاصلة العائمة كما ورد، بما في ذلك إشارته، إذ يقتصر توزيع القيم على خانتَي التعبير على تتبّع الوجه.
+إذا عرّف الأفاتار معاملًا بأحد هذه الأسماء، يظلّ معامل Animator يتلقّى قيمة الفاصلة العائمة الأصلية بإشارتها. ويقتصر توزيع القيمة على التعبيرين على تتبّع الوجه.
 
-## مهلة توفّر بيانات التتبّع [#timeout]
+## OSCQuery [#oscquery]
 
-تسجّل كلّ من الوحدتين وقت آخر وصول لمعامل تتعرّف عليه. فإذا انقضت 5 ثوانٍ من دون وصول معامل من هذا القبيل، أعادت الدالة `IsDataAvailable()` القيمة `false` إلى أن تصل بيانات جديدة، وتعيد `false` أيضًا ما دام خادم OSC لا يعمل.
+تعرض OSCQuery جميع المعاملات المعرّفة في الأفاتار تحت `/avatar/parameters/`. وأثناء تشغيل وحدة تتبّع العينين عبر OSC تعرض أيضًا `v2/EyeLeftX` و`v2/EyeLeftY` و`v2/EyeRightX` و`v2/EyeRightY` و`v2/EyeLidRight` و`v2/EyeLidLeft`. وإذا كان الأفاتار يضمّ مكوّن CVR Face Tracking، تضيف OSCQuery بقية أسماء معاملات العينين ذات البادئة `v2/` (مثل `v2/EyeSquintRight` و`v2/PupilDiameterRight`) أثناء تشغيل وحدة تتبّع العينين عبر OSC، وجميع أسماء معاملات الفم ذات البادئة `v2/` أثناء تشغيل وحدة تتبّع الفم عبر OSC. ويُستثنى الاسم إذا كان أحد المعاملات المعرّفة في الأفاتار ينتهي به بالفعل. وبذلك يجد التطبيق الذي يدعم OSCQuery قناة لكل شكل من أشكال التعبير حتى دون تعريف معامل له في الأفاتار.
 
-## المعاملات المتاحة عبر OSCQuery [#oscquery-surface]
-
-عند ربط خادم OSC بعنوان، تعرض الدالة `OSCAvatarModule.SetupOSCQuery` جميع معاملات الأفاتار تحت `/avatar/parameters/...`. وإذا كانت وحدة تتبّع العينين النشطة تعمل عبر OSC، أضافت الدالة أسماء معاملات العينين ذات البادئة `v2/`، ومنها `v2/EyeLeftX` و`v2/EyeLidRight` و`v2/PupilDiameterRight`. وينطبق الأمر نفسه على أسماء معاملات الفم حين تكون وحدة تتبّع الفم عبر OSC هي النشطة، حتى إن لم تكن هذه الأسماء معرّفة في مكوّن Animator للأفاتار. وبذلك يستطيع عميل OSCQuery بعيد إرسال بيانات تتبّع الوجه عبر القناة المعتادة `/avatar/parameters/` من غير أن يضطر منشئ الأفاتار إلى تعريف معامل لكلّ شكل من أشكال التعبير.
-
-تعرض OSCQuery أيضًا `/avatar/name`، وهو اسم الأفاتار الحالي في سلسلة نصية للقراءة فقط، و`/avatar/avatarfullfacetracking`، وهو مؤشّر منطقي للقراءة فقط. تكون قيمة المؤشّر صحيحة إذا كان الأفاتار يدعم تتبّع الوجه، ولم يكن فيه معامل متزامن يبدأ اسمه بـ `v2/` أو يتضمّن `/v2/`، وكانت وحدة تتبّع العينين أو الفم عبر OSC قيد التشغيل. ويمكن للتطبيق المرسِل قراءة المؤشّر للاختيار بين كتلة بيانات الوجه الموضّحة أدناه وقناة `/avatar/parameters/`.
+تعرض OSCQuery أيضًا `/avatar/avatarfullfacetracking`، وهو مؤشّر منطقي للقراءة فقط، تكون قيمته صحيحة إذا كان الأفاتار يضمّ مكوّن CVR Face Tracking ولا يحتوي على معامل متزامن يبدأ اسمه بـ `v2/` أو يتضمّن `/v2/`، وكانت وحدة تتبّع العينين أو الفم عبر OSC قيد التشغيل. ويمكن للتطبيق المرسِل قراءة هذا المؤشّر (ترسله اللعبة أيضًا بعد كل تبديل للأفاتار) للاختيار بين كتلة بيانات الوجه وقناة `/avatar/parameters/`.
 
 ## كتلة بيانات الوجه [#face-blob]
 
-تستقبل اللعبة أيضًا بيانات تتبّع الوجه في رسالة OSC واحدة على العنوان `/tracking/face/v1`، بوسيط واحد هو كتلة بيانات ثنائية طولها 102 بايت بالضبط. وفي الكتلة بايت واحد لكل شكل من أشكال Unified Expressions، وتقابل قيمته في النطاق من 0 إلى 255 قيمةً في النطاق من 0 إلى 1. تقرأ وحدة تتبّع العينين عبر OSC البايتات الستة والعشرين الأولى، وتقرأ وحدة تتبّع الفم عبر OSC البايتات الستة والسبعين المتبقّية. وتتجاهل اللعبة أي كتلة بطول آخر أو أي رسالة تحمل أكثر من وسيط واحد.
+تستقبل اللعبة أيضًا بيانات تتبّع الوجه في رسالة OSC واحدة على العنوان `/tracking/face/v1`، بوسيط وحيد هو كتلة بيانات ثنائية بطول 102 بايت بالضبط. ويقابل كل شكل من أشكال Unified Expressions بايت واحد، بحيث تُحوّل القيم من `0` إلى `255` إلى قيم من `0` إلى `1`. تقرأ وحدة تتبّع العينين عبر OSC أول 26 بايت، وتقرأ وحدة تتبّع الفم عبر OSC البايتات الـ76 المتبقية. تتجاهل اللعبة أي كتلة بطول آخر وأي رسالة تحمل أكثر من وسيط واحد. وإذا وصلت عدة كتل في إطار واحد، تستخدم أحدثها فقط. وتستنتج اتجاه النظر من أشكال النظر الأربعة لكل عين.
+
+| البايتات | أشكال التعبير بالترتيب |
+|-------|------------------|
+| `0` إلى `7` | EyeLookOutRight, EyeLookInRight, EyeLookUpRight, EyeLookDownRight, EyeLookOutLeft, EyeLookInLeft, EyeLookUpLeft, EyeLookDownLeft |
+| `8` إلى `9` | EyeClosedRight, EyeClosedLeft |
+| `10` إلى `13` | EyeDilationRight, EyeDilationLeft, EyeConstrictRight, EyeConstrictLeft |
+| `14` إلى `17` | EyeSquintRight, EyeSquintLeft, EyeWideRight, EyeWideLeft |
+| `18` إلى `25` | BrowPinchRight, BrowPinchLeft, BrowLowererRight, BrowLowererLeft, BrowInnerUpRight, BrowInnerUpLeft, BrowOuterUpRight, BrowOuterUpLeft |
+| `26` إلى `35` | NasalDilationRight, NasalDilationLeft, NasalConstrictRight, NasalConstrictLeft, CheekSquintRight, CheekSquintLeft, CheekPuffRight, CheekPuffLeft, CheekSuckRight, CheekSuckLeft |
+| `36` إلى `43` | JawOpen, JawRight, JawLeft, JawForward, JawBackward, JawClench, JawMandibleRaise, MouthClosed |
+| `44` إلى `57` | LipSuckUpperRight, LipSuckUpperLeft, LipSuckLowerRight, LipSuckLowerLeft, LipSuckCornerRight, LipSuckCornerLeft, LipFunnelUpperRight, LipFunnelUpperLeft, LipFunnelLowerRight, LipFunnelLowerLeft, LipPuckerUpperRight, LipPuckerUpperLeft, LipPuckerLowerRight, LipPuckerLowerLeft |
+| `58` إلى `65` | MouthUpperUpRight, MouthUpperUpLeft, MouthUpperDeepenRight, MouthUpperDeepenLeft, NoseSneerRight, NoseSneerLeft, MouthLowerDownRight, MouthLowerDownLeft |
+| `66` إلى `85` | MouthUpperRight, MouthUpperLeft, MouthLowerRight, MouthLowerLeft, MouthCornerPullRight, MouthCornerPullLeft, MouthCornerSlantRight, MouthCornerSlantLeft, MouthFrownRight, MouthFrownLeft, MouthStretchRight, MouthStretchLeft, MouthDimpleRight, MouthDimpleLeft, MouthRaiserUpper, MouthRaiserLower, MouthPressRight, MouthPressLeft, MouthTightenerRight, MouthTightenerLeft |
+| `86` إلى `101` | TongueOut, TongueUp, TongueDown, TongueRight, TongueLeft, TongueRoll, TongueBendDown, TongueCurlUp, TongueSquish, TongueFlat, TongueTwistRight, TongueTwistLeft, SoftPalateClose, ThroatSwallow, NeckFlexRight, NeckFlexLeft |
+
+## اختبار التتبّع [#testing]
+
+يُفعّل خيار Settings > Implementation > OSC > Enable Verbose Logging، ثم يُفحص سجل اللعبة بحثًا عن `[Receiving] Found handler and Queued action for /tracking/face/v1` أو عناوين المعاملات (انظر [OSC](/avatars/osc/#testing-your-setup)). ولا يرى اللاعبون الآخرون حركة وجه الأفاتار إلا حين يكونون على مقربة منه وينظرون إليه، كما توضّح صفحة [التحجيم والاستبعاد من العرض](/avatars/scaling-and-culling/#network-ik-interest).

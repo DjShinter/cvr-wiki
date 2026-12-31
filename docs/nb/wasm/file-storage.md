@@ -1,163 +1,237 @@
 ---
 title: Fillagring
-description: Fillagring mellom økter for verdensskript i CVR, med filformatet på disk, lagringskvoten brukeren godkjenner og feilene i gjeldende spillbuild.
+description: Lagring av data fra verdensskript mellom besøk, med API-et, lagringskvoten og hva som skjer når den er brukt opp, regler for filnavn, særegenheter i gjeldende spillbuild og filplassering under testing.
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
-sourceHash: "e0f2cca18d79"
+sourceHash: "7033cfb34f2f"
 ---
 
-Verdensskript kan lagre data som beholdes mellom økter, mens skript i propper og avatarer ikke har denne muligheten. Under mappen for lokale programdata har hver verden sin egen lagringsmappe, `ChilloutVR/WorldData/{worldId}/LocalStorage/`, der spillet XOR-maskerer hver fil med en tilfeldig nøkkel på 128 byte. Du oppgir filnavnet, mens spillet lagrer filen under en hashverdi, slik at fillagringen i praksis fungerer som et nøkkelverdilager. Lagringskvoten følger verdenstillatelsene og er på 4 MB med mindre forespørselen angir en høyere verdi.
+Med `FileStorage` kan et verdensskript lagre filer på spillerens datamaskin og lese dem inn igjen ved et senere besøk, for eksempel lagrede spill, innstillinger eller rekordresultater. Fillagringen fungerer bare i verdensskript, når spilleren har gitt tillatelse, og innenfor lagringskvoten spilleren har valgt. Filene blir liggende på den enkelte spillerens maskin. Hver spiller har sin egen kopi, og ingen data deles eller synkroniseres, så send det andre spillere trenger, via [nettverket](networking.md).
 
-## Forutsetninger [#prerequisites]
+## Forutsetninger
 
-Fillagring krever et verdensskript, siden funksjonene i `FileStorage` bare finnes i verdenslenkeren. I propper og avatarer går hvert kall til en tom stub som returnerer en standardverdi.
+Skriptet må være et verdensskript. I propper og avatarer kan alle kall til `FileStorage` kompileres, men er uten virkning. `FileExists` returnerer `false`, `ReadFile` returnerer en tom fil, `GetFiles` en tom tabell, kall som henter størrelser returnerer 0, og spillet forkaster alle skriveoperasjoner. Ingen av kallene kaster unntak.
 
-Så lenge brukeren ikke har godkjent verdenstillatelsen `FileStorageApiAllowed`, kaster hvert kall `WasmAccessDeniedException` med meldingen «File Storage API is currently not permitted.» (se [Verdenstillatelser](world-permissions.md)). Alt skriptet skriver, må få plass innenfor den godkjente lagringskvoten `FileStorageStorageLimit`.
+Spilleren må også ha godkjent File Storage. Frem til da kaster alle kall unntak, bortsett fra `GetTotalCapacity()`, med en melding som begynner med `File Storage API is currently not permitted.` Be om tillatelsen med `WorldPermissions.Request`, og ta fillagringen i bruk når `OnWorldPermissionsChanged` melder om `FileStorageApiAllowed`. [Verdenstillatelser](world-permissions.md) forklarer dialogboksen, delvise godkjenninger og testing.
 
-Gjeldende spillbuild krever også `FileStorageReadRawFiles` for å opprette filer. Uten den tillatelsen får skriptet et tomt resultat når det slår opp et ubrukt filnavn, slik at det første kallet til `WriteFile` med det navnet kaster `ArgumentNullException`. Se [forskjellene mellom spillet og CCKs testmodus](#differences-in-the-current-game-build).
+I gjeldende spillbuild må du også be om `FileStorageReadRawFiles`. Uten den tillatelsen kan skriptet ikke opprette nye filer, og det første kallet til `WriteFile` med et ubrukt navn kaster `ArgumentNullException`. For å lese og overskrive eksisterende filer holder det med `FileStorageApiAllowed`. Se [Forskjeller i gjeldende spillbuild](#differences-in-the-current-game-build) for detaljene.
 
-## Forespørsel om tillatelse [#permission-request]
+## API
 
-I den gjeldende CCK-stubben videresender `WasmScripting.FileStorage` alle kall direkte til `FileStorageManager`. Innpakningen har ingen hjelpefunksjoner som `CanUseFileStorage` eller `RequestUseFileStorage`, så du må kalle `WorldPermissions.Request` direkte. Ta med lesetilgang til råfiler i forespørselen, slik at skriptet kan opprette filer i gjeldende spillbuild.
+Alle medlemmene i `WasmScripting.FileStorage` er statiske. Filnavn er strenger, og innholdet består av byte. Du velger selv formatet.
 
-```csharp
-var granted = WorldPermissions.CurrentPermissions;
-if (!granted.FileStorageApiAllowed || !granted.FileStorageReadRawFiles)
-{
-    WorldPermissions.Request(new WorldPermissions
-    {
-        FileStorageApiAllowed = true,
-        FileStorageReadRawFiles = true,
-        FileStorageStorageLimit = 4_194_304,
-    });
-    return;
-}
+| Medlem | Virkemåte i gjeldende spillbuild |
+| --- | --- |
+| `CVRFile ReadFile(string fileName)` | Leser hele filen. Kaster et unntak hvis det ikke finnes en fil med navnet, så kall `FileExists` først. |
+| `CVRFile ReadFile(string fileName, int offset, int length)` | Leser `length` byte fra `offset`. Returnerer en tom fil hvis området går forbi filslutten, og også når `length` er 0 og `offset` er større enn 0. |
+| `void WriteFile(string fileName, Span<byte> bytes)` | Erstatter filinnholdet med `bytes` eller oppretter filen. |
+| `void WriteFile(string fileName, Span<byte> bytes, int offset)` | Skal skrive ved en angitt forskyvning. Med `offset` lik 0 overskriver kallet begynnelsen av filen og beholder resten. Med en hvilken som helst `offset` over 0 legger kallet `bytes` til på slutten. Kaster et unntak hvis det ikke finnes en fil med navnet fra før. |
+| `void DeleteFile(string fileName)` | Skal slette filen. For en fil skriptet har lagret, kaster gjeldende spillbuild `IOException` ("The process cannot access the file ... because it is being used by another process", fordi spillet fortsatt holder filen åpen etter oppslaget), og filen blir liggende. Hvis spilleren har godkjent Read User Files, sletter kallet en fil spilleren har lagt i mappen selv. |
+| `void RenameFile(string oldFileName, string newFileName)` | Har ingen virkning hvis det ikke finnes en fil med det gamle navnet. Kaster `IOException` med meldingen "Target file already exists." hvis det nye navnet er i bruk. For en lagret fil skriver kallet en kopi med det nye navnet (som krever Read User Files i denne builden) og kaster deretter `IOException` ved sletting av den gamle, slik at begge navnene finnes etterpå. |
+| `bool FileExists(string fileName)` | Returnerer `false` hvis det ikke finnes en fil med navnet, så kall metoden før `ReadFile`, `GetFileSize` eller `DeleteFile`. Navn som [reglene for filnavn](#file-names) avviser (navn som ender på `.wasmdata`, eller som er tomme etter at tegn er fjernet), fører fortsatt til unntak. |
+| `string[] GetFiles()` | Navnene på alle lagrede filer og alle filer spilleren har lagt i mappen selv. |
+| `int GetFileSize(string fileName)` | Filstørrelsen på disk, inkludert dataene, et filhode på 129 byte og filnavnet. |
+| `long GetTotalSize()` | Antallet byte verdenen bruker, beregnet på samme måte som for lagringskvoten. Kaster `DirectoryNotFoundException` frem til et annet kall har opprettet verdensmappen. Et hvilket som helst kall til `FileExists` gjør det. |
+| `long GetTotalCapacity()` | Lagringskvoten i byte. Fungerer uten tillatelse og returnerer 0 for en verden der spilleren aldri har svart på forespørselen. |
 
-byte[] save = FileStorage.FileExists("save.dat")
-    ? FileStorage.ReadFile("save.dat").Bytes
-    : null; // no save yet, start from the initial state
-```
+`CVRFile` har to medlemmer, `Bytes` og `int Length`. I spillet er `Bytes` en `Span<byte>` som peker på minne som tilhører `CVRFile`. Minnet frigjøres når søppelinnsamleren fjerner objektet, så kopier dataene med `file.Bytes.ToArray()` hvis du trenger dem til mer enn en rask avlesning. CCK-versjonen som Unity kompilerer skriptene mot, deklarerer `Bytes` som en `byte[]`. Legg derfor til `using System.Linq;` slik at linjen kan kompileres i begge tilfeller.
 
-Bruk deretter `OnWorldPermissionsChanged` til å fortsette operasjonen når brukeren godkjenner forespørselen. Kontroller begge flaggene, siden brukeren kan godkjenne fillagring og samtidig avslå lesetilgang til råfiler.
+Unntakstypene på denne siden er de spillet oppgir i loggen. Skriptet fanger dem som `Exception`, og `e.GetBaseException().Message` gir deg feilmeldingen fra spillet ([Kompileringsfeil og feilsøking](errors-and-debugging.md#exceptions-in-your-script) forklarer hvorfor). Legg derfor lagringskoden i `try`/`catch`.
 
-```csharp
-void OnWorldPermissionsChanged()
-{
-    var granted = WorldPermissions.CurrentPermissions;
-    if (granted.FileStorageApiAllowed && granted.FileStorageReadRawFiles) LoadFromDisk();
-}
-```
+## Lagringskvoten
 
-## API-oversikt [#api-surface]
+Lagringskvoten er verdien spilleren har lagret for `FileStorageStorageLimit` i verdenen. Den følger glidebryteren i svaret, er på 4 MB hvis spilleren beholdt standardverdien fra forespørselen, og er 0 hvis spilleren aldri har svart. `GetTotalCapacity()` returnerer kvoten, og `GetTotalSize()` returnerer hvor mye som er brukt.
 
-`FileStorageBindings`, som heter `WasmScripting.FileStorageBindings` i CCK, definerer elleve vertsfunksjoner i importmodulen `CVR`, alle med binding bare i verdenslenkeren. Hver funksjon kontrollerer først tilgangen med `(Any, Any, Any)` og kaller deretter `FileStorageManager.CheckAPIAccess`.
+Hver lagret fil teller med sin størrelse på disk, altså dataene pluss 129 byte og lengden på filnavnet. Mappen inneholder også `index.wasmdata`, en fil spillet selv skriver til hver gang et kall finner en eksisterende fil. Spillet bruker den aldri til å finne filene dine, men den teller også med i kvoten. Filer spilleren selv har lagt i mappen, teller ikke med.
 
-| Gjeste-API (`WasmScripting.FileStorage`) | Vertsimport | Virkemåte |
-| --- | --- | --- |
-| `CVRFile ReadFile(string name)` | `FileStorage_fn_ReadFile_1` | Leser hele filen. Verten tildeler plass til resultatet i gjesteminnet. |
-| `CVRFile ReadFile(string name, int offset, int length)` | `FileStorage_fn_ReadFile_2` | Leser et intervall og gir tomt resultat hvis intervallet går forbi filslutten. |
-| `void WriteFile(string name, Span<byte> bytes)` | `FileStorage_fn_WriteFile_1` | Erstatter filen innenfor lagringskvoten. |
-| `void WriteFile(string name, Span<byte> bytes, int offset)` | `FileStorage_fn_WriteFile_2` | Forskyvningen skal angi hvor skrivingen starter. Gjeldende spillbuild legger dataene til på slutten av filen, som beskrevet nedenfor. |
-| `void DeleteFile(string name)` | `FileStorage_fn_DeleteFile_1` | |
-| `void RenameFile(string oldName, string newName)` | `FileStorage_fn_RenameFile_1` | Gir filen nytt navn i samme verden og kaster `IOException` hvis det nye navnet allerede er i bruk. |
-| `bool FileExists(string name)` | `FileStorage_fn_FileExists_1` | |
-| `string[] GetFiles()` | `FileStorage_fn_GetFiles_1` | Liste over alle filnavnene. |
-| `int GetFileSize(string name)` | `FileStorage_fn_GetFileSize_1` | Filstørrelsen på disk i gjeldende spillbuild, i byte og med filhodet medregnet. |
-| `long GetTotalSize()` | `FileStorage_fn_GetTotalSize_1` | Lagringsplass brukt av verdenen, i byte. |
-| `long GetTotalCapacity()` | `FileStorage_fn_GetTotalCapacity_1` | Gjeldende lagringskvote. |
+| Grense | Virkemåte |
+| --- | --- |
+| Lagringskvote | En skriveoperasjon som ville ha ført til at kvoten overskrides, kaster et unntak før noe skrives, slik at den gamle filen blir liggende som før. Meldingen er "The directory size limit was reach. Writing of files that crosses this limit is not allowed. Delete or overwrite files to write more". Ved overskriving teller bare endringen i størrelse. Kontrollen teller antallet byte du skriver, men utelater den nye filens filhode, så mappens størrelse kan ende opp over kvoten med filhodets størrelse. |
+| 1000 filer | Forsøk på å opprette en ny fil når mappen allerede inneholder 1000 lagrede filer, kaster et unntak med meldingen "The max file limit was reached. Creating more files are not allowed. Delete other files to create more". Spillets indeksfil er en av de 1000. `DeleteFile` kan ikke fjerne en lagret fil i gjeldende spillbuild, så gjenbruk filnavn. |
+| Redusert lagringskvote | Hvis spilleren senker kvoten til mindre enn det som allerede er i bruk, blir filene liggende og kan fortsatt leses. Skriving lykkes bare hvis totalstørrelsen etterpå ligger innenfor kvoten. `DeleteFile` kan ikke slette en lagret fil i gjeldende spillbuild. Skriptets eneste mulighet til å komme under kvoten igjen er å overskrive en fil med færre data, og den ene skriveoperasjonen må være nok til å få totalstørrelsen innenfor kvoten (bare størrelsesforskjellen teller ved overskriving). |
 
-Gjest og vert utveksler filnavn i UTF-8 (`WasmBindingUtils.ReadString`).
+Trenger du mer plass, kan du spørre på nytt med en høyere `FileStorageStorageLimit` (ett av trinnene på glidebryteren), eller vise spilleren til verdenens Permissions-side i hovedmenyen, der spilleren selv kan øke kvoten.
 
-## Lagring på disk [#on-disk-layout]
+## Filnavn
 
-```text
-<LocalApplicationData>/ChilloutVR/WorldData/{worldId}/
-  WasmPermissions.json       permission decisions (see World Permissions)
-  LocalStorage/
-    index.wasmdata           hash to original-name map
-    {hash}.wasmdata          one committed file per entry
-```
+Du angir filene ved navn, og spillet lagrer hver fil under et navn som er basert på en hashverdi av navnet. Alle filnavn ligger dermed på samme nivå uten undermapper. Legg eventuell gruppering inn i selve navnet, for eksempel `slot1-progress.bin`.
 
-Dette er formatet `FileStorageManager` bruker for hver `.wasmdata`-fil.
+| Regel | Virkning |
+| --- | --- |
+| Tegn Windows ikke tillater i filnavn (`\ / : * ? " < > \|` og kontrolltegn) fjernes, sammen med mellomrom først og sist i navnet | `saves/slot1.bin` og `savesslot1.bin` er samme fil. Et navn som blir tomt, fører til `ArgumentException` med meldingen "Given file name is not valid". |
+| Navn som ender på `.wasmdata`, avvises | De fører til `UnauthorizedAccessException` med meldingen "Accessing raw contents of internal files is not allowed." |
+| Bruk bare ASCII-tegn | Spillet lagrer filer med andre tegn i navnet, men finner dem aldri igjen i gjeldende spillbuild. `FileExists` returnerer `false`, filen teller fortsatt med i kvoten, og `GetFiles` returnerer et forvansket navn. |
+| Bruk navn på høyst 100 tegn | Spillet forkorter lengre navn til 101 tegn. Når det finnes en fil med et navn på 101 tegn, kaster `GetFiles` et unntak. |
+| Det skilles mellom store og små bokstaver | `Save.bin` og `save.bin` er to forskjellige filer. |
 
-```text
-[ 1 byte      ] filename length (N), limit 100 chars
-[ N bytes     ] UTF-8 filename
-[ 128 bytes   ] random XOR key (one per file)
-[ remaining   ] data XOR-masked with the 128-byte key (repeating)
-```
+## Lesing av spillerens egne filer
 
-Spillet skriver først til `{hash}.part.wasmdata` og erstatter deretter den gamle `{hash}.wasmdata`-filen ved å slette den og flytte den midlertidige filen på plass. Spillet gjør dette også hvis skrivingen kaster et unntak underveis, slik at en mislykket skriving kan etterlate en avkortet fil.
+Med `FileStorageReadRawFiles` (Read User Files i dialogboksen) finner `ReadFile` også filer som spilleren har kopiert inn i verdenens `LocalStorage`-mappe. Kallet slår dem opp etter filnavnet og returnerer dem slik de ligger på disk. De teller ikke med i lagringskvoten. Slik kan en verden laste innhold som spilleren selv stiller til rådighet, for eksempel ROM-filer til en emulator. En lagret fil med samme navn har forrang fremfor spillerens fil.
 
-`index.wasmdata` teller med i både lagringskvoten og grensen på 1000 filer, på lik linje med andre `.wasmdata`-filer. I gjeldende spillbuild finner spillet aldri en fil ved indeksoppslag. Selv om spillet finner en oppføring som passer, avbryter det oppslaget uten å finne selve filen og går i stedet gjennom mappen. Finner spillet filen der, skriver det en ny oppføring på (32 + navnelengden) × 2 + 2 byte der lesingen av indeksen stoppet. I en liten indeks skjer dette ved filslutten, slik at indeksen vokser. Hvis indeksen er større enn lesebufferen eller søket stoppet ved et tidlig treff, kan den nye oppføringen overskrive byte som allerede ligger der. Indeksen gir dermed ingen pålitelig filoversikt, men opptar plass av lagringskvoten uansett hvor stor den blir.
+`GetFiles` lister opp spillerens filer uansett om spilleren har godkjent Read User Files. Bare lesing krever tillatelsen. Dialogboksen forteller spillerne at verdener ikke kan endre disse filene, men i gjeldende spillbuild sletter `DeleteFile` spillerens fil hvis Read User Files er godkjent og kallet bruker filens navn. La derfor filene være i fred. `RenameFile` på en slik fil lagrer en kopi med det nye navnet, kaster deretter et unntak og lar spillerens fil ligge. Et kall til `WriteFile` med samme navn oppretter en lagret fil som deretter skjuler spillerens fil.
 
-## Filnavn og oppslag [#addressing]
+## Forskjeller i gjeldende spillbuild
 
-Du viser til filene med logiske navn som `"player_stats.bin"` eller `"session/last-run.json"`. Siden spillet bruker én hashverdi av navnet som filnavn på disk, oppretter en skråstrek ingen undermappe. Navnerommet er flatt, så legg eventuell gruppering i selve navnet.
-
-## Lagringskvote [#quota]
-
-En forespørsel angir som standard 4 MB (`FileStorageStorageLimit = 4194304` i `WorldPermissions` og CCK-stubben), mens en verden der ingen forespørsel har trådt i kraft, har en kvote på 0. Brukeren kan endre kvoten når spillet ber om tillatelse første gang, eller senere i CVR-grensesnittet, der skalaen har 46 trinn fra 1 KB til 16 GB.
-
-`sum(file sizes) + bufferSize` må holde seg innenfor `_maxSizeLimit`. Metoden `FileStorageManager.CheckCanWrite` går gjennom filene i mappen og kaster et unntak hvis skrivingen ville overskride lagringskvoten. Forsøk på å opprette en ny `.wasmdata`-fil når det allerede ligger 1000 slike filer i mappen, gir også et unntak (`MaxFileLimit = 1000`). `GetTotalCapacity()` returnerer gjeldende lagringskvote, mens `GetTotalSize()` returnerer plassen som er brukt, inkludert filhodene og indeksen.
-
-## Råfiler [#raw-files]
-
-Med `FileStorageReadRawFiles` kan verdenen lese råfiler som brukeren har lagt i mappen uten at filene belaster lagringskvoten. Dette er filer som skriptet selv ikke har skrevet. Tillatelsen er beregnet på store, skrivebeskyttede innholdspakker som brukeren legger der med vilje. Lagringskvoten gjelder fortsatt for all skriving.
-
-I gjeldende spillbuild lister `GetFiles` opp alle filer i `LocalStorage/` som ikke ender på `.wasmdata`, uavhengig av om brukeren har gitt lesetilgang til råfiler. Selve oppslaget som leser en slik fil ved navn, krever tillatelsen. Spillet behandler filene som `IsUserFile`, uten XOR-maskering og uten å regne dem med i lagringskvoten. Brukerens fil blir slettet ved kall til `DeleteFile` eller flyttet ved kall til `RenameFile`.
-
-## Forskjeller mellom spillet og CCKs testmodus [#differences-in-the-current-game-build]
-
-Versjonen av `FileStorageManager` i spillet (public-scripting fra 2026-12-08, build 27217775, den stabile utgaven 2026.4.0 med skriptstøtte) er fortsatt eldre enn den CCK 4.0.3-Preview.2-WASM bruker i Unity-editoren. Et skript som lagrer data som forventet i Play Mode, kan derfor feile i spillet. Ta utgangspunkt i kolonnen for spillbuilden når du skriver skriptet.
+Lagringskoden i spillet på public-scripting, build 27800895, er eldre enn versjonen i CCK 4.0.3-Preview.2-WASM. Testmodus i Unity-editoren bruker CCKs versjon. Et skript som lagrer data som forventet i Unity-editoren, kan dermed feile i spillet. Ta utgangspunkt i kolonnen for spillbuilden når du skriver skriptet.
 
 | Kall | Gjeldende spillbuild | CCK 4.0.3-Preview.2-WASM i Unity-editoren |
 | --- | --- | --- |
-| `WriteFile(name, bytes)` eller `RenameFile` til et ubrukt filnavn | Kaster `ArgumentNullException` uten tillatelsen `FileStorageReadRawFiles` | Oppretter filen |
-| `WriteFile(name, bytes, offset)` med et ubrukt filnavn | Kaster `ArgumentNullException` eller `FileNotFoundException` uavhengig av lesetilgang til råfiler | Oppretter filen |
-| `ReadFile(name)` eller `GetFileSize(name)` for en fil som ikke finnes | Kaster `ArgumentNullException` uten lesetilgang til råfiler og `FileNotFoundException` med slik tilgang | Gir en tom fil eller `0` |
+| `WriteFile(name, bytes)` eller `RenameFile` med et ubrukt filnavn | Kaster `ArgumentNullException` uten tillatelsen `FileStorageReadRawFiles` | Oppretter filen |
+| `WriteFile(name, bytes, offset)` med et ubrukt filnavn | Kaster et unntak uavhengig av lesetilgang til råfiler (`ArgumentNullException` eller `FileNotFoundException`) | Oppretter filen |
+| `ReadFile(name)` eller `GetFileSize(name)` for en fil som ikke finnes | Kaster et unntak (`ArgumentNullException` uten lesetilgang til råfiler, `FileNotFoundException` med slik tilgang) | Returnerer en tom fil eller `0` |
 | `DeleteFile(name)` for en fil som ikke finnes | Kaster `ArgumentNullException` uten lesetilgang til råfiler | Har ingen virkning |
-| `WriteFile(name, bytes, offset)` med `offset` større enn 0 | Legger `bytes` etter hele det gamle innholdet, uansett hvor stor forskyvningen er | Kopierer så mange byte som `offset` angir, med nuller hvis forskyvningen går forbi filslutten, skriver `bytes` og beholder resten av det gamle innholdet |
-| `ReadFile(name, offset, 0)` med `offset` større enn 0 | Gir en tom fil | Leser fra `offset` til filslutten |
-| `GetFileSize(name)` | Filstørrelsen på disk, inkludert filhodets 129 byte og filnavnet | Lengden på selve fildataene |
-| `GetFiles()` | Tar også med alle filer som ikke ender på `.wasmdata`, uavhengig av lesetilgang til råfiler | Tar bare med brukerens filer hvis lesetilgang til råfiler er gitt |
-| `GetTotalSize()` før noe annet kall har opprettet `LocalStorage/` | Kaster `DirectoryNotFoundException` | Gir `0` |
-| `DeleteFile` eller `RenameFile` for en råfil brukeren har lagt inn | Sletter eller flytter brukerens fil | Kaster `UnauthorizedAccessException` |
-| Negativ verdi for `offset` eller `length` | Kontrollerer ikke verdien | Kaster `ArgumentOutOfRangeException` |
-| Filnavn med tegn utenfor ASCII | Spillet lagrer filen, men finner den aldri ved oppslag, fordi oppslaget sammenligner antallet tegn i filhodet med antallet byte i UTF-8 | Navnet fungerer ved lagring og oppslag |
-| `index.wasmdata` | Spillet finner aldri en fil ved hjelp av indeksen. Kall som finner en eksisterende fil, skriver likevel til indeksen, slik at den kan vokse eller eksisterende oppføringer kan bli overskrevet | CCK bruker ikke indeksen |
+| `DeleteFile` for en lagret fil | Kaster `IOException`, og filen blir liggende | Sletter filen |
+| `RenameFile` for en lagret fil | Skriver filen med det nye navnet og kaster deretter `IOException`, slik at begge navnene finnes | Gir filen nytt navn |
+| `WriteFile(name, bytes, offset)` med `offset` over 0 | Beholder hele det gamle innholdet og legger til `bytes` til slutt, uansett forskyvning | Kopierer de første `offset` bytene (fyller med nuller forbi filslutten), skriver `bytes` og beholder deretter resten av det gamle innholdet |
+| `ReadFile(name, offset, 0)` med `offset` over 0 | Returnerer en tom fil | Leser fra `offset` til filslutten |
+| `GetFileSize(name)` | Filstørrelsen på disk, inkludert filhodet på 129 byte og filnavnet | Bare lengden på fildataene |
+| `GetFiles()` | Lister også opp alle filer spilleren har lagt i mappen, med eller uten lesetilgang til råfiler | Lister bare opp spillerens filer hvis lesetilgang til råfiler er gitt |
+| `GetTotalSize()` før et annet kall har opprettet mappen | Kaster `DirectoryNotFoundException` | Returnerer `0` |
+| `DeleteFile` for en av spillerens egne filer | Sletter filen | Kaster `UnauthorizedAccessException` |
+| `RenameFile` for en av spillerens egne filer | Lagrer en kopi med det nye navnet og kaster deretter `IOException`, slik at spillerens fil blir liggende | Kaster `UnauthorizedAccessException` |
+| Negativ `offset` eller `length` | Ingen kontroll av verdiene | Kaster `ArgumentOutOfRangeException` |
+| Filnavn med tegn utenfor ASCII | Spillet lagrer filene, men finner dem aldri igjen | Fungerer |
+| `index.wasmdata` | Brukes aldri til å finne en fil, men kall som finner en eksisterende fil, skriver til indeksen, og den teller med i lagringskvoten | Brukes ikke |
 
-Be om både `FileStorageReadRawFiles` og `FileStorageApiAllowed` fram til en spillbuild tar i bruk den nyere koden. Bruk bare ASCII-tegn i filnavn, og kall `FileExists` før `ReadFile`, `GetFileSize` eller `DeleteFile`. Det holder også med ett kall til `FileExists` for å opprette mappen som `GetTotalSize` trenger. Kontroller begge flaggene før du oppretter en fil. Hvis du vil endre data ved en bestemt forskyvning, skriver du hele filen på nytt med `WriteFile(name, bytes)`. Skal du legge til data på slutten av filen, oppretter du først filen med `WriteFile(name, bytes)` og bruker `WriteFile(name, bytes, GetFileSize(name))` først når filen finnes. I denne spillbuilden fører enhver forskyvning over 0 til at skrivingen fortsetter fra filslutten.
+Frem til en spillbuild tar i bruk den nyere koden, be om `FileStorageReadRawFiles` sammen med `FileStorageApiAllowed`. Bruk korte filnavn med bare ASCII-tegn, og kall `FileExists` før `ReadFile`, `GetFileSize` eller `DeleteFile` (ett kall til `FileExists` oppretter også mappen som `GetTotalSize` trenger). Kontroller begge flaggene før du oppretter en fil. Skriv hele filen på nytt med `WriteFile(name, bytes)` når du vil endre data ved en bestemt forskyvning. Skal du legge til data på slutten, opprett filen med `WriteFile(name, bytes)` og bruk `WriteFile(name, bytes, GetFileSize(name))` først når filen finnes. Dette fungerer i spillbuilden fordi enhver forskyvning over 0 fører til at skrivingen fortsetter fra filslutten.
 
-## Atomisitet [#atomicity]
+## Sikker lagring
 
-Når skriptet skriver hele filen, bruker spillet en midlertidig fil. I gjeldende spillbuild sletter spillet den gamle filen før det flytter den midlertidige filen på plass, selv hvis skrivingen mislyktes. Hvis det får følger å miste en lagringsfil, bør du beholde en ekstra kopi eller legge inn en byte som angir dataversjonen. Skriving til deler av en fil er heller ikke atomisk.
+Ved skriving av hele filen bruker spillet en midlertidig fil som deretter erstatter den gamle. I gjeldende spillbuild sletter spillet den gamle filen først og erstatter den selv om skrivingen mislyktes underveis (for eksempel hvis disken er full). En mislykket skriveoperasjon kan derfor etterlate en avkortet fil. En mislykket kvotekontroll er uproblematisk, fordi den kaster et unntak før noe endres. Hvis det får konsekvenser å miste en lagringsfil, behold to kopier og skriv til dem etter tur, som i eksemplet nedenfor. Legg også inn et versjonsnummer i dataene, slik at skriptet kan gjenkjenne en skadet eller utdatert fil.
 
-## Sikkerhet [#security]
+Spillet maskerer hver fil med en tilfeldig nøkkel som ligger i samme fil. Dialogboksen omtaler dette som kryptering, men det gjør bare at dataene ikke er umiddelbart lesbare. Alle kan lese eller redigere sine egne lagringsfiler. Hold hemmeligheter utenfor fillagringen, og kontroller alle verdiene du laster inn, siden spilleren kan endre dem.
 
-Lagringen gir ingen kryptografisk beskyttelse, fordi XOR med en nøkkel som ligger på et kjent sted i filen, bare maskerer dataene. Alle med tilgang til filsystemet kan lese dem. Bruk fillagringen til vanlige tilstandsdata, og hold innloggingsopplysninger, tilgangstokener og andre hemmeligheter utenfor.
+## Eksempel
 
-Innholdet ligger i mappen `{worldId}`, slik at hver verden har sin egen lagringskvote og sitt eget navnerom.
+Dette verdensskriptet bruker to lagringsplasser, skriver til dem etter tur og laster inn den nyeste som kan leses uten feil. Kall `Save` fra en knapp eller fra egen kode etter en endring.
 
-## Binærdata og serialisering [#working-with-binary-data]
+```csharp
+using System;
+using System.Linq;
+using UnityEngine;
+using WasmScripting;
 
-En fil er en samling byte uten typeinformasjon, og du velger selv hvilket serialiseringsformat skriptet skal bruke.
+// World script. Keeps two save slots and writes them in turn, so a write that fails
+// partway can only damage the older copy. Loads the newest slot that reads back cleanly.
+public partial class TwoSlotSave : WasmBehaviour
+{
+    const uint Magic = 0x31564153; // "SAV1"
+    static readonly string[] Slots = { "save-a.bin", "save-b.bin" };
 
-| Data | Format |
-|------|--------|
-| Små mengder strukturerte tilstandsdata | JSON via `System.Text.Json` i .NET. |
-| Data i fast binærformat | `BinaryWriter` / `BinaryReader` eller `MemoryMarshal.AsBytes`. |
-| Tabeller med primitive typer | `MemoryMarshal.AsBytes` alene for rask gjenbruk. |
+    public int coins;
+    public int level = 1;
 
-## Kilde [#source]
+    uint sequence;  // goes up by one with every save
+    bool canRead;   // FileStorageApiAllowed
+    bool canCreate; // FileStorageReadRawFiles as well, needed to create files in this game build
+    bool loaded;
 
-| Type | Rolle |
-|------|------|
-| `FileStorageManager` | XOR-formatet på disk og kontroll av lagringskvoten og grensene på 1000 filer og 100 tegn per filnavn. |
-| `FileStorageBindings` | Vertsbindinger (11 funksjoner). |
-| `CVRFile` | Innpakning for returverdien til gjesten (`byte[] Bytes`, `int Length`). |
-| `WasmScripting.FileStorage` | Mellomlag som gjesten kaller. |
+    void Start()
+    {
+        WorldPermissions.Request(new WorldPermissions
+        {
+            FileStorageApiAllowed = true,
+            FileStorageReadRawFiles = true,
+        });
+    }
 
-## Se også [#related]
+    void OnWorldPermissionsChanged(WorldPermissions p)
+    {
+        try
+        {
+            canRead = p.FileStorageApiAllowed;
+            canCreate = canRead && p.FileStorageReadRawFiles;
+            if (canRead && !loaded)
+            {
+                loaded = true;
+                LoadNewest();
+            }
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("[Save] " + e.GetBaseException().Message);
+        }
+    }
 
-[Verdenstillatelser](world-permissions.md) beskriver tillatelsesflagget og glidebryteren for lagringskvoten, mens [Tillatelser](permissions.md) forklarer hvorfor bare verdener har tilgang til API-et. [Notisblokkeksemplet](examples/05-file-storage-notepad.md) viser hvordan tillatelsene og fillagringen fungerer sammen.
+    [ExternallyVisible]
+    public void Save()
+    {
+        if (!canRead) return;
+        string slot = Slots[(int)((sequence + 1) % 2)];
+        try
+        {
+            if (!canCreate && !FileStorage.FileExists(slot)) return;
+            using var w = new BufferWriter(16);
+            w.Write(Magic);
+            w.Write(sequence + 1);
+            w.Write(coins);
+            w.Write(level);
+            FileStorage.WriteFile(slot, w.Span);
+            sequence++;
+        }
+        catch (Exception e)
+        {
+            // The quota or the file limit was reached, or storage was just turned off.
+            Debug.LogWarning("[Save] could not save " + slot + ": " + e.GetBaseException().Message);
+        }
+    }
+
+    void LoadNewest()
+    {
+        bool found = false;
+        foreach (string slot in Slots)
+        {
+            if (!TryRead(slot, out uint seq, out int savedCoins, out int savedLevel)) continue;
+            if (found && seq <= sequence) continue;
+            found = true;
+            sequence = seq;
+            coins = savedCoins;
+            level = savedLevel;
+        }
+    }
+
+    static bool TryRead(string slot, out uint seq, out int coins, out int level)
+    {
+        seq = 0;
+        coins = 0;
+        level = 1;
+        try
+        {
+            if (!FileStorage.FileExists(slot)) return false;
+            // Copy the bytes out: in the game, CVRFile.Bytes points at memory the
+            // CVRFile frees later. (System.Linq makes this line compile in Unity too.)
+            byte[] data = FileStorage.ReadFile(slot).Bytes.ToArray();
+            var r = new BufferReader(data);
+            if (r.Remaining != 16) return false;
+            r.Read(out uint magic);
+            r.Read(out seq);
+            r.Read(out coins);
+            r.Read(out level);
+            // Players can edit or damage their files, so check every value.
+            return magic == Magic && coins >= 0 && level >= 1 && level <= 100;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[Save] could not read " + slot + ": " + e.GetBaseException().Message);
+            return false;
+        }
+    }
+}
+```
+
+[BufferWriter og BufferReader](api/buffer-reader-writer.md) gjør det enkelt å pakke dataene som byte, slik eksemplet viser. Eksemplet [Notisblokk med fillagring](examples/05-file-storage-notepad.md) lagrer tekst, og [Verdenstillatelser](world-permissions.md#complete-example) viser hvordan et skript med lagring av innstillinger kan fortsette å fungere når spilleren avslår fillagring.
+
+## Filplassering
+
+Hver verden har sin egen mappe, slik at hver verden har sin egen lagringskvote og sine egne filnavn.
+
+| System | Mappe |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\ChilloutVR\WorldData\<world ID>\LocalStorage\` |
+| Linux med Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/Local/ChilloutVR/WorldData/<world ID>/LocalStorage/` i Steam-biblioteket der spillet ligger |
+
+Knappen Open Storage Folder på verdenens tillatelsesside åpner mappen. Lagrede filer heter `<hash>.wasmdata`, så filnavnene sier deg ikke hvilke filer det er. En fil spilleren selv legger i mappen, beholder sitt eget navn. En Build & Test-økt bruker en annen verden-ID enn den publiserte verdenen. Hvis du vil begynne med tom lagring under testing, forlat verdenen, slett mappen `LocalStorage` og last inn verdenen igjen. Slett også `WasmPermissions.json` ved siden av mappen hvis du vil vise dialogboksen for tillatelser på nytt.
+
+## Se også
+
+[Verdenstillatelser](world-permissions.md) dekker forespørsler om fillagring og lagringskvoten. [Grenser](limits.md) samler alle grensene på ett sted, og [Tillatelser](permissions.md) forklarer hva et skript har tilgang til utenfor fillagringen.

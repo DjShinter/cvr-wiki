@@ -1,119 +1,124 @@
 ---
 title: "Skaalaus ja näkyvyysrajaus"
-description: "Avatarien yleinen skaalaus nykyisessä peliversiossa, sen rajat, skaalan käyttöönotto, vanhat skaalausanimaatiot ja OSC-osoitteet sekä muiden pelaajien avatarien näkyvyysrajaus ja verkkotiedon rajoittaminen."
+description: "Avatarien yleinen skaalaus nykyisessä peliversiossa (arvoväli, skaalan käyttöönotto, Generic-avatarit, vanhat skaalausanimaatiot, asetukset ja OSC) sekä muiden pelaajien avatarien näkyvyysrajaus, korvaaminen Lookalikeilla, poistaminen muistista ja verkkotiedon rajoittaminen."
 tags: [avatars, runtime, scaling, culling, network, osc]
 source: "ABI_RC.Systems.AvatarScaling.UniversalScaling (Assembly-CSharp.dll)"
-sourceHash: "fc184f350df4"
+sourceHash: "9139927e76e3"
 ---
 
-Jokaisen avatarin kokoa voi muuttaa pelissä riippumatta siitä, onko avatarilla oma skaalausvalikko. Muiden pelaajien avatarit voidaan piilottaa tai niiden verkkotietoa vähentää, kun katsoja ei tarvitse sitä. Nämä toiminnot vaikuttavat siihen, miten avatarin juuren skaala, Animator ja kasvot toimivat muiden pelaajien näkymissä.
+Jokaisen avatarin kokoa voi muuttaa pelissä riippumatta siitä, onko sisällöntuottaja tehnyt sille skaalausvalikon. Kun katsoja ei tarvitse toisen pelaajan avataria tai kaikkia sen verkkotietoja, peli voi piilottaa avatarin, näyttää sen tilalla Lookaliken tai vähentää siitä välitettäviä tietoja. Nämä toiminnot määräävät, miten avatarin juuriobjektin skaala, Animator ja kasvot käyttäytyvät muiden pelaajien näkymissä.
 
 ## Yleinen skaalaus [#universal-scaling]
 
-Yleinen skaalaus antaa käyttäjän valita mille tahansa avatarille korkeuden. Korkeus tarkoittaa silmien korkeutta metreinä. Latauksessa peli lukee luonnollisen silmänkorkeuden [CVR Avatar](/cck/components/cvr-avatar) -komponentin View Position -asetuksen Y-koordinaatista ja suhteuttaa kaikki skaalat siihen. Skaalauslogiikka on tyypeissä `ABI_RC.Systems.AvatarScaling.UniversalScaling` ja `ABI_RC.Core.Player.PlayerSetup` kokoonpanossa `Assembly-CSharp.dll`.
+Yleisen skaalauksen ansiosta avatarin käyttäjä voi valita minkä tahansa avatarin korkeuden. Korkeudella tarkoitetaan silmänkorkeutta metreinä. Kun avatar on lähetetty ja ladattu peliin, peli käyttää sen luonnollisena silmänkorkeutena [CVR Avatar](/cck/components/cvr-avatar) -komponentin View Position -kentän Y-koordinaattia. Kaikki skaalaus suhteutetaan tähän korkeuteen.
 
 ### Arvoväli [#range]
 
-Pyynnön lähde määrää sallitun arvovälin.
+Sallittu arvoväli riippuu pyynnön lähteestä.
 
 | Lähde | Arvoväli | Käyttökohteet |
 |--------|-------|---------|
-| Käyttäjä | `0.2` m:stä `5` m:iin tai maailman säännön määrittämä suppeampi väli | Avatar Scale -liukusäädin, skaalausele, korkeuden palautus ja pelaajasivun Copy Height -painike |
-| Ulkoinen | `0.01` m:stä `10000` m:iin tai maailman määrittämä väli | OSC:n `/avatar/eyeheight` ja modit |
-| Maailma | `0.01` m:stä `10000` m:iin | Maailman säännöt |
+| Pelaaja | `0.2` m:stä `5` m:iin | Päävalikon (Main Menu) Avatar Height -liukusäädin (jonka asteikko alkaa arvosta `0.25` m), sen palautuspainike, skaalausele ja pelaajasivun Copy Height -painike |
+| OSC | `0.01` m:stä `10000` m:iin | `/avatar/eyeheight`, katso [OSC](/avatars/osc/) |
 
-Maailman sääntö voi estää manuaalisen skaalauksen tai supistaa käyttäjän arvoväliä (molemmat rajat välillä `0.2` ja `5` m). Säännöt poistuvat maailmasta poistuttaessa. Jos maailma asetti korkeuden, pelaajan itse valitsema korkeus palautuu. Nykyisessä peliversiossa vain modit voivat asettaa näitä sääntöjä. CCK, Lua ja WASM eivät tarjoa siihen toimintoa. Kun manuaalinen skaalaus on estetty, käyttäjän ja OSC:n pyynnöt ohitetaan. Skriptit voivat lukea korkeuden (Luan `Avatar`-tyypin `GetHeight`, WASM:n `GetInitialHeight` ja `GetCurrentHeight`, katso [CVR-sidonnat](/wasm/api/cvr-bindings)), mutta eivät asettaa sitä.
+Maailmat eivät voi rajoittaa skaalausta nykyisessä peliversiossa. Pelissä on valmius maailman määrittämälle korkeusvälille ja asetukselle, jolla manuaalisen skaalauksen voi estää. OSC välittää nämä tiedot osoitteissa `/avatar/eyeheightmin`, `/avatar/eyeheightmax` ja `/avatar/eyeheightscalingallowed`. CCK:ssa, Luassa tai WASMissa ei kuitenkaan ole toimintoa niiden asettamiseen, joten niiden arvot ovat aina `0.2`, `5` ja `true`. Skriptit voivat lukea korkeuden, mutta eivät asettaa sitä. Luassa tähän käytetään `Avatar`-tyypin metodia `GetHeight` ja WASMissa metodeja `GetInitialHeight()` ja `GetCurrentHeight()`, jotka kuuluvat tyyppiin `CVR.Player`, esimerkiksi `LocalPlayer.PlayerObject.GetCurrentHeight()` (katso [CVR-sidonnat](/wasm/api/cvr-bindings)).
+
+Tee VR:ssä skaalausele puristamalla molempien käsien tarttumispainikkeita (kädet nyrkkiin) ja liikuttamalla käsiä toisiaan kohti tai kauemmas toisistaan. Kun Invert Scale Gesture on pois käytöstä, käsien lähentäminen suurentaa avataria ja loitontaminen pienentää sitä. Asetuksen ohjetekstissä suunnat on ilmoitettu päinvastoin. Kun Avatar Scale Gesture -valintana on Grip + Trigger, pidä lisäksi molemmat liipaisimet painettuina. Eleen aikana peli näyttää korkeuden käsien välissä ja kohdistaa korkeuden avatarin luonnolliseen korkeuteen, kun tämä kohta ohitetaan.
 
 ### Skaalan käyttöönotto [#how-the-scale-is-applied]
 
-Paikallisessa peliasiakkaassa peli kirjoittaa avatarin juuren `localScale`-arvon joka ruudulla.
+Paikallisessa peliasiakkaassa peli kertoo joka ruudulla avatarin lähetyshetken juuriobjektin skaalan Y-arvon valitun korkeuden ja luonnollisen silmänkorkeuden suhteella ja asettaa tuloksen skaalaksi kaikilla kolmella akselilla. Laskennassa käytetään vain juuriobjektin skaalan Y-arvoa, joten akseleittain vaihteleva skaala yhdenmukaistuu yleisen skaalauksen ajaksi. Skaalan muuttuessa peli muuttaa pelaajahahmon törmäyttimen (vähintään `0.05`), pelialueen, kannettavan kameran, valikoiden ja ohjainten säteiden kokoa.
 
-```csharp
-float s = InitialScale.y * (height / initialEyeHeight);
-AvatarTransform.localScale = new Vector3(s, s, s);
-```
+Korkeus välittyy muille pelaajille silmänkorkeutena. Heidän peliasiakkaansa skaalaavat avatarin kopion samalla tavalla sen silmänkorkeuden ja juuriobjektin skaalan perusteella. Lisäksi ne muuttavat pelaajakapselin korkeudeksi vähintään `0.5` m ja säteeksi `height / 6` (vähintään `0.05` m).
 
-`InitialScale` on juuren skaala, jolla avatar julkaistiin. Siitä käytetään vain Y-arvoa, joten juuren eri akseleilla oleva skaala yhdenmukaistuu yleisen skaalauksen aikana. Skaalan muututtua peli muuttaa pelaajahahmon törmäyttimen (vähintään `0.05`), pelialueen, kannettavan kameran, valikoiden ja ohjainten säteiden kokoa.
+Tämä koskee myös Generic-avatareja. Muiden pelaajien peliasiakkaat skaalaavat Generic-avatarin juuriobjektin pelaajan silmänkorkeuden ja avatarin View Position -kentän korkeuden perusteella vain, jos kentän korkeus on yli nollan. Verkko-IK:lla ohjattava asento vaatii edelleen humanoidiavatarin. Jos peli ei pysty ottamaan avatarin IK:ta käyttöön paikallisessa peliasiakkaassa (käytännössä, jos avatarin `Animator`-komponentilla ei ole humanoidityyppistä Avatar-resurssia), peliasiakas ilmoittaa avatarin muille Generic-avatarina. Muiden pelaajien kopioon ei tällöin sovelleta verkko-IK:ta. Kun avatarin tilalla normaalisti näkyisi humanoidiavatarin Lookalike tai varahahmo, peli piirtää sen sijasta yleisen sijaismallin (katso [Lookaliket](/avatars/lookalikes)).
 
-Korkeus välitetään silmien korkeutena juuren verkkotiedoissa. Muut peliasiakkaat skaalaavat avatarkopionsa samalla tavalla sen silmien korkeuden ja juuren skaalan perusteella. Lisäksi ne asettavat pelaajakapselin korkeudeksi vähintään `0.5` m ja säteeksi `height / 6` (vähintään `0.05` m). Muiden pelaajien kopioiden skaalaus koskee vain humanoidiavatareja, sillä se kulkee verkon kautta ohjattavan IK-rungon mukana.
+Seuraavat pelaajan asetukset ovat valikossa Settings > Interactions > Avatar Scaling.
 
-| Asetusavain | Oletus | Merkitys |
-|-------------|---------|---------|
-| `AvatarHeight` | `0` (ei tallennettua arvoa) | Viimeksi valittu korkeus metreinä. |
-| `AvatarScalingPersistHeight` | `false` | Säilyttää korkeuden avataria vaihdettaessa. Muuten kukin avatar aloittaa omasta silmänkorkeudestaan. |
-| `AvatarScalingSmooth` | `false` | Siirtyy uuteen korkeuteen pehmeästi välittömän muutoksen sijaan. |
-| `GestureAvatarScale` | `2` | VR-skaalausele. `0` pois käytöstä, `1` tarttumispainike, `2` tarttumispainike ja liipaisin. |
-| `GestureAvatarScaleInvert` | `false` | Vaihtaa keskenään suurentavan ja pienentävän käden liikkeen. |
-| `ControlScalingDetectLegacy` | `true` | Tunnistaa skaalausanimaatiot. Katso jäljempänä. |
+| Asetus (avain) | Oletus | Merkitys |
+|---------------|---------|---------|
+| Detect Legacy Scaling (`ControlScalingDetectLegacy`) | käytössä | Antaa avatarin oman skaalausanimaation ohjata kokoa, katso jäljempänä. |
+| Persistent Height (`AvatarScalingPersistHeight`) | pois käytöstä | Säilyttää valitun korkeuden avataria vaihdettaessa ja peliä uudelleenkäynnistettäessä. Muuten jokainen avatar otetaan käyttöön luonnollisella silmänkorkeudellaan. |
+| Invert Scale Gesture (`GestureAvatarScaleInvert`) | pois käytöstä | Vaihtaa eleen suunnan, jolloin käsien loitontaminen suurentaa avataria. |
+| Smooth Scaling (`AvatarScalingSmooth`) | pois käytöstä | Siirtyy uuteen korkeuteen vähitellen välittömän muutoksen sijaan. |
+| Avatar Scale Gesture (`GestureAvatarScale`) | Grip + Trigger | Vaihtoehdot ovat Disabled, Grip ja Grip + Trigger. |
+
+Viimeksi valittu korkeus tallentuu asetukseen `AvatarHeight` (`0`, jos arvoa ei ole tallennettu).
 
 ### Vanhat skaalausanimaatiot [#legacy-scaling-animations]
 
-Vanhat avatarit skaalaavat itseään animoimalla juuren `localScale`-arvoa valikon vaihtovalinnalla tai liukusäätimellä. Yleinen skaalaus ohittaisi animaation, joten peli tunnistaa tällaiset muutokset. Kun vanhan skaalauksen tunnistus on käytössä, peli vaihtaa vanhaan tilaan, jos juuren skaala vaihtuu muuksi kuin pelin itse kirjoittamaksi arvoksi yli sekunti edellisen yleisen skaalamuutoksen jälkeen. Peli lakkaa silloin korvaamasta juuren skaalaa ja asettaa tallennetun korkeuden vastaamaan animaatiota (`initialEyeHeight * animatedScale.y / InitialScale.y`). Koska tämä korkeus lähetetään verkon kautta, myös muut pelaajat näkevät animoidun koon.
+Vanhoissa avatareissa kokoa muutetaan animoimalla juuriobjektin skaalaa valikon vaihtovalinnalla tai liukusäätimellä. Peli tunnistaa tällaiset animaatiot, jotta yleinen skaalaus ei kumoaisi niitä. Kun Detect Legacy Scaling on käytössä ja juuriobjektin skaala muuttuu muuksi kuin pelin asettamaksi arvoksi yli sekunnin kuluttua viimeisestä yleisen skaalauksen muutoksesta, peli siirtyy käyttämään vanhaa skaalaustapaa. Peli lakkaa korvaamasta juuriobjektin skaalaa, antaa animaation muuttaa sitä ja päivittää tallennetun korkeuden animaation mukaiseksi. Sama korkeus välittyy muille pelaajille, joten hekin näkevät animaatiolla asetetun koon.
 
-Kun liukusäädintä, elettä tai OSC:tä käytetään seuraavan kerran, yleinen skaalaus ottaa taas juuren skaalan hallintaansa ja ohittaa animaation. Jos vanhan skaalauksen tunnistus on pois käytöstä, peli hallitsee juuren skaalaa jatkuvasti eivätkä juuren skaalausanimaatiot vaikuta. Tunnistus on estetty myös ensimmäisen sekunnin ajan avatarin latauduttua, joten peli korvaa oletustilan asettaman juuren skaalan.
+Kun pelaaja seuraavan kerran käyttää liukusäädintä, skaalauselettä tai OSC:tä, yleinen skaalaus ottaa skaalan taas hallintaansa ja ohittaa animaation. Jos Detect Legacy Scaling on pois käytöstä, peli hallitsee skaalaa jatkuvasti eikä juuriobjektin skaalausanimaatioilla ole vaikutusta. Tunnistus ei ole käytössä myöskään ensimmäisen sekunnin aikana avatarin latauduttua, joten peli korvaa oletustilassa asetetun juuriobjektin skaalan.
 
 ### OSC-osoitteet [#osc-endpoints]
 
-OSC:n avatarimoduuli tarjoaa skaalan luettavaksi ja asetettavaksi. Vain luettavat arvot näkyvät myös OSCQueryssa. Muita OSC-toimintoja kuvataan sivulla [OSC-kasvonseuranta](/avatars/osc-face-tracking).
+Skaala on käytettävissä OSC:n kautta, ja vain luettavat arvot näkyvät myös OSCQueryssa. Muut OSC-toiminnot kuvataan sivulla [OSC ja OSCQuery](/avatars/osc/).
 
 | Osoite | Suunta | Tyyppi | Merkitys |
 |---------|-----------|------|---------|
-| `/avatar/eyeheight` | vastaanotto ja lähetys | liukuluku | Nykyinen silmänkorkeus metreinä. Yhden liukuluvun lähettäminen asettaa korkeuden ulkoisena pyyntönä. Peli lähettää arvon korkeuden muuttuessa ja avatarin vaihdon jälkeen. |
-| `/avatar/eyeheightmin` | lähetys | liukuluku | Pienin valittavissa oleva korkeus. |
-| `/avatar/eyeheightmax` | lähetys | liukuluku | Suurin valittavissa oleva korkeus. |
-| `/avatar/eyeheightscalingallowed` | lähetys | totuusarvo | `false`, kun maailman sääntö estää skaalauksen. Osoitteeseen `/avatar/eyeheight` kirjoitetut arvot ohitetaan silloin. |
+| `/avatar/eyeheight` | vastaanotto ja lähetys | liukuluku | Nykyinen silmänkorkeus metreinä. Yhden liukuluvun lähettäminen asettaa korkeuden. Peli lähettää arvon aina korkeuden muuttuessa ja avatarin vaihdon jälkeen. |
+| `/avatar/eyeheightmin` | lähetys | liukuluku | Pienin pelaajan valittavissa oleva korkeus. |
+| `/avatar/eyeheightmax` | lähetys | liukuluku | Suurin pelaajan valittavissa oleva korkeus. |
+| `/avatar/eyeheightscalingallowed` | lähetys | totuusarvo | Onko manuaalinen skaalaus sallittu. Nykyisessä peliversiossa aina `true`, katso [Arvoväli](#range). |
 
 ### Avatarin valmistelu skaalaukseen [#what-to-do-as-a-creator]
 
-1. Aseta [CVR Avatar](/cck/components/cvr-avatar) -komponentin View Position silmien kohdalle. Se määrittää silmänkorkeuden, johon skaala suhteutetaan. Liian korkea näkymäpiste tekee avatarista liian pienen kaikilla valituilla korkeuksilla.
-2. Poista kokoa muuttavat vaihtovalinnat ja liukusäätimet, jotka animoivat juuren skaalaa. Yleinen skaalaus toimii kaikilla pelaajilla, ja pelaajat, joilla vanhan skaalauksen tunnistus on pois käytöstä, eivät näe animaatiota.
-3. Animoi lapsiobjektia, jos vain avatarin osan koon on muututtava. Peli korvaa ainoastaan juuren skaalan.
+1. Aseta [CVR Avatar](/cck/components/cvr-avatar) -komponentin View Position -kentän arvo silmien kohdalle. Tämä piste määrittää silmänkorkeuden, johon kaikki skaalaus suhteutetaan. Jos katselupiste on liian korkealla, avatar jää liian pieneksi millä tahansa valitulla korkeudella. Sama koskee Generic-avatareja, sillä muut peliasiakkaat skaalaavat Generic-avatarin vain, jos sen View Position -kentän korkeus on yli nollan.
+2. Poista vaihtovalinnat ja liukusäätimet, joilla kokoa muutetaan animoimalla juuriobjektin skaalaa. Yleinen skaalaus toimii kaikilla pelaajilla, eivätkä pelaajat, joilla Detect Legacy Scaling on pois käytöstä, näe animaatiota lainkaan.
+3. Animoi lapsiobjektia, jos tehosteen on tarkoitus muuttaa vain osaa avatarista. Peli korvaa ainoastaan juuriobjektin skaalan. Toimi samoin sijainnin ja kierron kanssa. Peli palauttaa juuriobjektin paikallisen sijainnin ja kierron `Animator`-komponentin päivityksen jälkeen sekä paikallisessa että muiden pelaajien peliasiakkaissa (katso [Korvauspaikat ja tasot](/avatars/override-slots-and-layers)). Siksi animaatiolla voi liikuttaa vain lapsiobjektia, esimerkiksi luustoa.
+
+Testaa skaalausta muuttamalla Avatar Height -liukusäätimen arvoa ja tarkkailemalla avataria peilistä. Tarkista sitten toisella peliasiakkaalla, että muut pelaajat näkevät avatarin samankokoisena.
 
 ## Muiden pelaajien avatarien näkyvyysrajaus [#remote-avatar-culling]
 
-Kukin peliasiakas päättää erikseen, piirretäänkö kunkin muun pelaajan avatar ja kuinka paljon siitä pyydetään verkkotietoa. Toteutus on tyypissä `ABI_RC.Systems.NetworkIK.NetworkPlayerSystem` ja sen tyypissä `CullingJob` kokoonpanossa `Assembly-CSharp.dll`.
+Jokainen peliasiakas päättää kunkin muun pelaajan osalta, piirretäänkö avatar ja kuinka paljon sen verkkotietoja pyydetään.
 
 ### Huomioitavat kamerat [#cameras-that-count]
 
-Peli vertaa kaikkia muita pelaajia kameraluetteloon, johon kuuluu paikallinen näkymä (aktiivinen kuuntelukomponentti) ja enintään kahdeksan tärkeää kameraa. Kannettava kamera ja polkukamera rekisteröivät itsensä tärkeiksi kameroiksi, joten niiden kuvaamat avatarit katsotaan näkyviksi, vaikka pelaaja katsoisi muualle. Vain aktiiviset ja käytössä olevat kamerat huomioidaan. Peilit eivät kuulu luetteloon.
+Peli tarkistaa kaikkien muiden pelaajien näkyvyyden paikallisen pelaajan näkymässä sekä kannettavan kameran ja sen polkutilan näkymässä, kun ne ovat käytössä. Niiden kuvaamat pelaajat katsotaan siis näkyviksi silloinkin, kun paikallinen pelaaja katsoo muualle. Muita kameroita, kuten peilien sekä maailmojen ja propien kameroita, ei huomioida. Jos Cull Avatars by View on käytössä ja pelaaja on näkökentän ulkopuolella (katso jäljempänä), pelaaja jää piiloon myös peilissä tai maailman kameran näytöllä.
 
-Pelaaja on näkökentässä, kun avatarin juuri on enintään `3` m:n päässä jostakin näistä kameroista tai kun suunta kamerasta juureen poikkeaa kameran etusuunnasta alle noin 101 astetta (pistetulo vähintään `-0.2`). Tarkistus käyttää leveää kartiota ilman kameran varsinaisen näkymätilavuuden testausta. Jäljempänä etäisyys tarkoittaa aina etäisyyttä lähimpään huomioitavaan kameraan.
+Pelaaja on näkökentässä, jos avatarin juuriobjekti on enintään `3` m:n päässä jostakin huomioitavasta kamerasta tai suunta kamerasta juuriobjektiin poikkeaa kameran etusuunnasta alle noin 101 astetta (pistetulo on vähintään `-0.2`). Näkyvyys tarkistetaan leveän kartion perusteella kameran varsinaisen näkökartion sijaan. Kaikki jäljempänä mainitut etäisyydet mitataan lähimpään huomioitavaan kameraan.
 
 ### Näkyvyysrajauksen perusteet [#why-an-avatar-gets-culled]
 
-Avatarien piilottaminen edellyttää, että katsoja ottaa sen käyttöön sisältösuodattimessa. Kun kaikki kolme asetusta ovat pois käytöstä, näkyvyysrajaus ei piilota avatareja.
+Kutakin jäljempänä kuvattua perustetta vastaa katsojan asetus valikossa Settings > Content Filters > Avatar Distance Disabling. Jos kaikki kolme asetusta ovat pois käytöstä, näkyvyysrajaus ei piilota avatareja. Etäisyyteen perustuva rajaus on kuitenkin oletusarvoisesti käytössä. Uudessa tai oletusarvoihin palautetussa asetustiedostossa Disable Avatars at Distance on käytössä etäisyydellä `25` m ja myös Filter Friends on käytössä. Peli tallentaa kaikki asetukset oletusarvot mukaan lukien, joten pelaajilla, joilla oli asetustiedosto jo ennen versiota 2026.6.0, säilyvät aiemmin tallennetut arvot. Jos pelaaja ei ole koskaan muuttanut näitä asetuksia, vanhan oletuksen mukainen etäisyysraja on `10` m, rajaus on pois käytöstä ja kaverit jäävät rajauksen ulkopuolelle. Alla olevat oletusarvot vastaavat nykyistä peliversiota.
 
-| Peruste | Asetusavain | Oletus | Sääntö |
-|--------|-------------|---------|------|
-| `Distance` | `ContentFilterBlockAvatarsAtDistance`, etäisyys kentässä `ContentFilterBlockAvatarsAtDistanceDistance` | pois, `10` m | Avatar piilotetaan etäisyysrajan ulkopuolella. Piilotettu avatar palaa näkyviin `0.5` m rajan sisäpuolella. |
-| `View` | `ContentFilterBlockAvatarsOutsideView` | pois | Avatar piilotetaan, kun se ei ole näkökentässä. |
-| `Rank` | `ContentFilterBlockAvatarsUseMaximumLimit`, määrä kentässä `ContentFilterBlockAvatarsMaximumLimit` | pois, `10` | Vain lähimmät avatarit näytetään enimmäismäärään asti. Jo näkyvissä olevat avatarit saavat `1.5` m:n etumatkan, jotta ne eivät vilku rajalla. |
+| Peruste | Asetus (avain) | Oletus | Sääntö |
+|--------|---------------|---------|------|
+| Etäisyys | Disable Avatars at Distance (`ContentFilterBlockAvatarsAtDistance`), etäisyys asetuksessa Avatars Disable Distance (`ContentFilterBlockAvatarsAtDistanceDistance`, `5` m:stä `50` m:iin) | käytössä, `25` m | Avatar piilotetaan etäisyysrajan ylittyessä. Piilotettu avatar tulee takaisin näkyviin `0.5` m rajan sisäpuolella. |
+| Näkökenttä | Cull Avatars by View (`ContentFilterBlockAvatarsOutsideView`) | pois käytöstä | Avatar piilotetaan näkökentän ulkopuolella. |
+| Enimmäismäärä | Use Max Avatar Limit (`ContentFilterBlockAvatarsUseMaximumLimit`), määrä asetuksessa Max Shown Avatar Limit (`ContentFilterBlockAvatarsMaximumLimit`, `5`:stä `50`:een) | pois käytöstä, `10` | Vain lähimmät avatarit näytetään enimmäismäärään asti. Jo näkyvät avatarit saavat etäisyysvertailussa `1.5` m:n etumatkan, jotta ne eivät vilku näkyviin ja pois rajalla. |
 
-Kaverit ohittavat etäisyys- ja määrärajan, ellei katsoja ota käyttöön asetusta `ContentFilterBlockAvatarsAtDistanceDistanceFilterFriends`. Rajauksen ohittavat kaverit eivät vie paikkoja enimmäismäärästä.
+Filter Friends (`ContentFilterBlockAvatarsAtDistanceDistanceFilterFriends`) on oletusarvoisesti käytössä, joten etäisyys- ja määräraja koskevat kavereita samalla tavalla kuin muita pelaajia. Jos katsoja poistaa asetuksen käytöstä, kavereihin ei sovelleta kumpaakaan rajausta eivätkä he vie paikkoja näkyvien avatarien enimmäismäärästä. Vanhaa asetusta, joka näytti etäällä olevien pelaajien tilalla sijaisavatarin, ei enää ole. Piilotetun avatarin tilalla piirretään sen Lookalike.
 
-Nimikyltit rajataan erikseen. Nimikyltti näkyy, kun pelaaja on näkökentässä ja enintään `25` m:n päässä.
+Nimikyltit rajataan erikseen. Nimikyltti näkyy, kun pelaaja on näkökentässä enintään `25` m:n etäisyydellä.
 
 ### Näkyvyysrajauksen vaiheet [#what-happens-when-an-avatar-is-culled]
 
-1. Kun avatar rajataan pois, peli asettaa samalla ruudulla ydinparametrin `IsAnimatorEnabled` arvoksi `false`. Animator päivittyy vielä kerran tällä arvolla. Käytä parametria ohjataksesi avatarin tilaan, johon sen voi jättää pysäytetyksi (katso [Animator-parametrit](/avatars/animator-parameters)).
-2. Seuraavalla ruudulla avatarin juuri-GameObject muuttuu passiiviseksi. Animator säilyttää tilansa poissa käytöstä.
-3. Kun avatar on piilossa, peliasiakas lakkaa käyttämästä liikepaketin ydinparametreja ja lopettaa pelaajan [Advanced Avatar Settings](/avatars/aas-bookkeeping) -virran tilauksen.
-4. Kun avatar näytetään uudelleen, juuri aktivoidaan, `IsAnimatorEnabled` palautuu arvoon `true`, puskuroidut AAS-arvot otetaan käyttöön, kaikki ydinparametrit kirjoitetaan uudelleen ja `CancelEmote` pakotetaan päälle yhdeksi ruuduksi.
+Kun avatar on piilossa etäisyys- tai määrärajan vuoksi, katsojan peliasiakas piirtää sen tilalle pelaajan [Lookaliken](/avatars/lookalikes) tai varahahmon verkko-IK:n mukaisessa asennossa, jos pelaaja on näkökentässä tai Cull Avatars by View on pois käytöstä. Jos Cull Avatars by View piilottaa pelaajan, tämän kohdalle ei piirretä mitään.
 
-Juuren ollessa passiivinen kaikki avatarissa pysähtyy, mukaan lukien Animator, Dynamic Bones ja Magica Cloth (katso [Toissijainen liike](/avatars/dynamics)), Unityn rajoitteet, hiukkaset, äänilähteet, valot, Lua-skriptit ja Custom Render Texture -päivitykset sekä muut aktiivista GameObjectia edellyttävät toiminnot. Avatarin ulkopuolella toimivat edelleen pelaajan puheääni, pelaajakapselin törmäytin (jonka koko seuraa verkosta saatua korkeutta), nimikyltti, juuren sijainti ja verkkotieto vähennetyllä päivitystarpeella.
+1. Ruudulla, jolla avatar rajataan pois näkyvistä, peli asettaa ydinparametrin `IsAnimatorEnabled` arvoksi `false`. Animator päivittyy vielä kerran tällä arvolla. Ohjaa parametrilla avatar sellaiseen tilaan, johon sen voi jättää pysäytetyksi (katso [Animator-parametrit](/avatars/animator-parameters)).
+2. Seuraavalla ruudulla peli poistaa avatarin juuriobjektin (GameObject) käytöstä ja sen tilalle ilmestyy Lookalike. Animator säilyttää tilansa käytöstä poiston ajan.
+3. Avatarin ollessa piilossa peliasiakas lakkaa päivittämästä ydinparametreja pelaajan liikkumistietojen perusteella ja vastaanottamasta pelaajan [Advanced Avatar Settings](/avatars/aas-bookkeeping) -arvoja.
+4. Kun avatar tuodaan taas näkyviin, se ilmestyy ruudun lopussa, kun kyseisen ruudun verkon kautta saatu asento on päivitetty avatariin. Lookalike katoaa samalla hetkellä. Peli aktivoi juuriobjektin uudelleen, palauttaa parametrin `IsAnimatorEnabled` arvoon `true`, ottaa uusimmat Advanced Avatar Settings -arvot käyttöön, kirjoittaa kaikki ydinparametrit uudelleen ja pakottaa parametrin `CancelEmote` päälle yhden ruudun ajaksi.
 
-Jos avatar pysyy piilossa etäisyys- tai määrärajan takia pidempään kuin `ExperimentalDormantAvatarSeconds` (oletus `60`), peli poistaa sen muistista kokonaan. Kun avatar palaa sallitulle alueelle, peli lataa ja luo sen uudelleen. Näkökenttärajaus ei poista avataria muistista.
+Kun juuriobjekti ei ole aktiivinen, kaikki avatarin toiminnot pysähtyvät, mukaan lukien Animator, Dynamic Bones ja Magica Cloth (katso [Toissijainen liike](/avatars/dynamics)), Unityn rajoitteet, hiukkaset, äänilähteet, valot, Lua-skriptit ja Custom Render Texture -päivitykset sekä muut aktiivista GameObjectia edellyttävät toiminnot. Avatarin ulkopuoliset toiminnot jatkuvat. Pelaajan puheääni kuuluu edelleen, pelaajakapselin törmäyttimen koko muuttuu pelaajan korkeuden mukaan ja nimikyltti, juuriobjektin sijainti, avatarin tilalle piirrettävä Lookalike sekä verkkotiedot päivittyvät (katso [Verkko-IK:n päivitystarve](#network-ik-interest)).
 
-Näkyvissä oleviin muiden pelaajien avatareihin sovelletaan yhä Unityn omaa näkyvyysrajausta. Peli asettaa niiden Animator-tilaksi Cull Update Transforms, joten tilakone jatkaa toimintaansa näkymän ulkopuolella, mutta luihin ei kirjoiteta, kun mikään avatarin renderöijä ei ole näkyvissä.
+Jos avatar pysyy etäisyys- tai määrärajan vuoksi piilossa pidempään kuin Unload Hidden Avatars After -asetuksessa määritetyn ajan (Settings > Experimental > Remote Avatar Optimizations, `ExperimentalDormantAvatarSeconds`, oletus `60`, arvolla `0` avatarit pidetään muistissa), peli poistaa sen kokonaan muistista. Kun avatar palaa sallitulle alueelle, peli lataa sen uudelleen ja muodostaa sen uudestaan. Näkökenttärajaus ei koskaan poista avataria muistista. Lookalike pysyy näkyvissä avatarin ollessa poissa muistista. Kun pelaaja palaa sallitulle alueelle, nimikyltissä näkyy latausvaiheen tila Queued, Downloading N% tai Loading, kunnes avatar on taas näkyvissä. Uudelleen ladattu avatar aloittaa alusta ja sen komponentit alustetaan uudelleen. Avatarin latausta lykätään, kun pelaaja on piilossa mistä tahansa kolmesta syystä. Instanssiin kaukana liittyvä pelaaja näkyy siis Lookalikena, kunnes hän tulee sallitulle alueelle.
+
+Näkyviin jätetyn toisen pelaajan avatarin animaatiot jatkuvat silloinkin, kun yksikään sen renderöijistä ei näy ruudulla. Peli asettaa kaikkien avatarien `Animator`-komponentin tilaksi Always Animate, sekä paikallisessa että muiden pelaajien kopioissa, joten tilakone jatkaa toimintaansa ja luiden asentoja päivitetään edelleen. Vain pelin oma etäisyyteen, näkökenttään tai enimmäismäärään perustuva näkyvyysrajaus pysäyttää animaation poistamalla koko avatarin käytöstä.
+
+Kun Dehumanize Remote Avatars on käytössä (samassa asetusosiossa, oletusarvoisesti pois käytöstä), katsojan peliasiakas poistaa humanoidirigin muiden pelaajien avatareilta verkko-IK-ohjauksen ajaksi, jos avatarissa on enintään 256 tasoa ja 1024 parametria. Eleanimaation ajaksi peliasiakas palauttaa rigin ja säilyttää Animatorin tilan. Valikossa varoitetaan, että eleanimaatiot saattavat nytkähtää ja käynnissä olevat tilasiirtymät nollautua.
 
 ## Verkko-IK:n päivitystarve [#network-ik-interest]
 
-Näkyvyysrajauksesta erillään kukin peliasiakas ilmoittaa palvelimelle, kuinka paljon päivityksiä se tarvitsee kustakin toisesta pelaajasta. Arvo lasketaan pelaajakohtaisesti lähimmän huomioitavan kameran etäisyyden, avatarin piirtotilan ja näkökentässä olemisen perusteella. `0.5` m:n hystereesi estää arvon sahaamisen. Muutokset lähetetään enintään kerran `0.15` sekunnissa, ja palvelin pienentää pelaajan verkko-IK-pakettien kokoa ja lähetystiheyttä tämän mukaan samaan tapaan kuin puheäänen vuonohjauksessa.
+Piilottamisesta riippumatta katsojan peliasiakas saa sitä vähemmän pelaajan seurantatietoja, mitä kauempana pelaaja on katsojan huomioitavista kameroista. Tietoja saadaan vielä vähemmän avatarin ollessa piilossa tai näkökentän ulkopuolella. Palvelin määrittää tarkat etäisyysportaat.
 
-Kasvojen, silmien ja sormien seurantatietoja pyydetään vain näkökentässä olevilta pelaajilta. Päivitystarpeen laskiessa kasvojen ja silmien seuranta jää ensin pois ja seuraavaksi sormien seuranta. Pienimmillä tasoilla paketissa on lähinnä juuren tiedot ja kehon lihaspäivitysten tahtia rajoitetaan. Piilotetuille avatareille on oma pienennetty päivitystarpeen arvo. Tarkat etäisyysporrastukset kuuluvat palvelinprotokollaan, eivätkä ne näy kokoonpanossa `Assembly-CSharp.dll`.
+Kasvonseurannan, silmänseurannan ja sormien tietoja pyydetään vain näkökentässä olevilta pelaajilta. Päivitystarpeen pienentyessä ensimmäisenä jäävät pois kasvojen ja silmien seurantatiedot, sitten sormien tiedot. Pienimmillä tasoilla lähetetään lähinnä juuriobjektin tiedot ja kehon päivitystiheyttä rajoitetaan. Jos piilotetun avatarin tilalla piirretään Lookalike, kehon päivityksiä saadaan edelleen kyseistä etäisyyttä vastaavalla normaalilla tiheydellä, mutta kasvojen, silmien tai sormien tietoja ei saada. Piilotettujen avatarien pienennettyä päivitystarvetta käytetään vain, kun pelaajan kohdalle ei piirretä mitään (pelaaja on näkökentän ulkopuolella ja Cull Avatars by View on käytössä).
 
-Jos muun pelaajan avatarille ei enää pyydetä kasvotietoja, peli poistaa sen huulisynkronoinnin ja silmänliikkeet käytöstä. Viseemit, räpyttely, silmänliikkeet ja [OSC-kasvonseurannan](/avatars/osc-face-tracking) arvot lakkaavat päivittymästä kyseisessä kopiossa, kunnes pelaaja on jälleen lähellä ja näkökentässä. Huomioi tämä kasvonseurantaparametreihin perustuvissa tehosteissa. Kaukana tai katsojan takana olevien pelaajien kopioissa liike ei näy.
+Kun toisen pelaajan avatarin päivityksiin ei enää sisälly kasvotietoja, peli poistaa sen huulisynkronoinnin ja silmänliikkeet käytöstä. Viseemit, räpyttely, silmänliikkeet ja [OSC-kasvonseurannan](/avatars/osc-face-tracking) arvot eivät enää päivity kyseisessä avatarin kopiossa, kunnes pelaaja on taas lähellä ja näkökentässä. Ota tämä huomioon kasvonseurantaparametreihin perustuvia tehosteita tehdessä. Tehosteiden liike ei näy kaukana oleville katsojille eikä silloin, kun pelaaja on katsojan takana.
 
 ## Aiheesta lisää [#related]
 
-[Animator-parametrit](/avatars/animator-parameters) luettelee parametrin `IsAnimatorEnabled` ja muut ydinparametrit. [OSC-kasvonseuranta](/avatars/osc-face-tracking) kuvaa muita OSC-toimintoja, ja silmien korkeuden määräävä View Position asetetaan komponentissa [CVR Avatar](/cck/components/cvr-avatar).
+[Animator-parametrit](/avatars/animator-parameters) luettelee parametrin `IsAnimatorEnabled` ja muut ydinparametrit. [Lookaliket](/avatars/lookalikes) kuvaa, mitä katsojat näkevät piilotetun avatarin tilalla. Muut OSC-toiminnot kuvataan sivulla [OSC ja OSCQuery](/avatars/osc), ja View Position asetetaan komponentissa [CVR Avatar](/cck/components/cvr-avatar).

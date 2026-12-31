@@ -1,33 +1,29 @@
 ---
 title: "Control Point"
-description: "Control Point lagrer innstillingene for et kontrollpunkt som skal gi poeng via Game Instance Controller. I gjeldende spillbuild ligger innstillingene ubrukt."
+description: "Innstillinger for et kontrollpunkt som skal gi poeng via Game Instance Controller. Gjeldende spillbuild har ingen logikk som bruker dem."
 source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
-sourceHash: "354892348e24"
+sourceHash: "9faa19b79fa4"
 ---
 
-En Control Point-komponent lagrer innstillingene for et kontrollpunkt som hører til en [Game Instance Controller](game-instance-controller). I gjeldende spillbuild lagrer komponenten bare verdiene, uten at spillet bruker dem til å avgjøre om punktet erobres.
+Control Point lagrer innstillingene for et kontrollpunkt som hører til en [Game Instance Controller](game-instance-controller). I gjeldende spillbuild lagrer komponenten bare verdiene, uten at spillet bruker dem til å avgjøre om punktet erobres.
 
 <Badge text="Tillatt i verdener" variant="success" />
 
 :::caution
-I både CCK og spillet består klassen bare av innstillingsfeltene og metoden `Reset()`, som genererer `referenceID`. De eneste andre forekomstene i spillfilene er i tillatelseslisten for innholdsfilteret og i listen over Lua-typer. Gjeldende spillbuild har derfor ingen logikk for erobring eller poengtildeling.
+Gjeldende spillbuild mangler logikk for erobring og poengtildeling via Control Point. Komponenten beholdes når verdenen lastes inn, og i skriptbuilden kan et Lua-skript lese feltene. Å stå i volumet har likevel ingen virkning og gir ingen lag poeng.
 :::
 
 ## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | `gameInstanceController` | `GameInstanceController` | ingen | Kontrolleren som skal motta hendelser om erobring og poengtildeling. |
-| `referenceID` | `string` | GUID ved `Reset()` | ID-en som identifiserer det samme kontrollpunktet på tvers av klienter. La verdien stå. |
-| `captureTime` | `float` | `10` | Tiden i sekunder én spiller må oppholde seg i volumet for å erobre punktet. |
-| `captureBonusForMultiplePeople` | `bool` | `false` | Skal gi kortere erobringstid når flere spillere oppholder seg i volumet. |
-| `recaptureDelay` | `float` | `30` | Ventetid i sekunder fra punktet er erobret til neste mulige erobring. |
-| `scorePerSecond` | `int` | `1` | Antall poeng laget får per sekund så lenge det kontrollerer punktet. |
+| `referenceID` | `string` | ny GUID når komponenten legges til | ID som skal identifisere punktet på tvers av spillere. La den stå. |
+| `captureTime` | `float` | `10` | Antall sekunder én spiller må oppholde seg i volumet for å erobre punktet. |
+| `captureBonusForMultiplePeople` | `bool` | `false` | Skal forkorte erobringstiden når flere spillere befinner seg i volumet. |
+| `recaptureDelay` | `float` | `30` | Antall sekunder fra punktet er erobret til det kan erobres på nytt. |
+| `scorePerSecond` | `int` | `1` | Poeng per sekund til laget som kontrollerer punktet. |
 
 ## Relaterte komponenter [#related]
 
-Se også [Game Instance Controller](game-instance-controller), [Combat System](combat-system) og [Score Board Controller](score-board-controller).
-
-## Kilde [#source]
-
-Komponenten `ABI.CCK.Components.ControlPoint` ligger i `Assembly-CSharp.dll`.
+Se [Game Instance Controller](game-instance-controller), [Combat System](combat-system) og [Score Board Controller](score-board-controller).

@@ -1,11 +1,11 @@
 ---
 title: "CVR Object Sync"
-description: "Synkroniserer et objekts posisjon, rotasjon og hvem som eventuelt holder objektet eller har det festet til seg, mellom klientene i instansen."
+description: "Synkroniserer posisjon, rotasjon, aktiv tilstand og hvem som holder et objekt i verdenen hos alle spillere i instansen."
 source: "ABI.CCK.Components.CVRObjectSync (Assembly-CSharp.dll)"
-sourceHash: "72949239d5ef"
+sourceHash: "f67893735b3c"
 ---
 
-Bruk en CVR Object Sync-komponent til å synkronisere posisjonen og rotasjonen over nettverket for et objekt i verdenen som ikke har en [CVR Spawnable](cvr-spawnable)-komponent. Har objektet også en komponent som lar en spiller gripe det eller feste det til seg, synkroniserer CVR Object Sync hvem som holder objektet eller har det festet til seg.
+Legg CVR Object Sync på et objekt i verdenen når alle i instansen skal se objektet på samme sted og i samme tilstand, for eksempel en ball spillerne kaster til hverandre eller et lokk som kan åpnes. Spillet fjerner komponenten fra propper og avatarer ved innlasting. På en prop synkroniserer [CVR Spawnable](cvr-spawnable) allerede rotobjektet. Underordnede objekter som skal kunne bevege seg uavhengig, trenger en [delsynkronisering](cvr-spawnable#sub-syncs) på CVR Spawnable.
 
 <Badge text="Tillatt i verdener" variant="success" />
 
@@ -13,36 +13,46 @@ Bruk en CVR Object Sync-komponent til å synkronisere posisjonen og rotasjonen o
 
 | Navn | Type | Beskrivelse |
 |---|---|---|
-| `guid` | `string` | Objektets nettverks-ID. Den genereres når komponenten legges til (`Reset`) og vises i nettverks-ID-feltet i Inspector. ID-en må være unik i verdenen. |
-| `syncOwner` | `string` | Feltet vises ikke i Inspector og er ubrukt i den gjeldende spillklassen. |
+| `guid` | `string` | Vises som Network ID. Når du legger til komponenten, får den en ny ID. Knappen Create ved siden av feltet oppretter en ny. Alle Object Sync-komponenter i verdenen trenger hver sin ID. |
 
-I Inspector vises bare nettverks-ID-en og en merknad om at komponenten synkroniserer objektets posisjon og rotasjon.
+Inspector viser bare Network ID og en merknad om at objektets posisjon og rotasjon synkroniseres. I spillet får GameObject-et også en [CVR Shared Physics Controller](cvr-shared-physics-controller) hvis det ikke allerede har en.
 
-## Virkemåte [#behaviour]
+Når du bygger verdenen, viser CCKs validering ved manglende eller motstridende ID-er advarselen "Some networked components are missing Network IDs." eller "Some networked components have conflicting Network IDs." Begge advarslene tilbyr å løse problemet automatisk ved å opprette nye ID-er. Det er viktig å rette opp disse feilene. En Object Sync-komponent med tom Network ID synkroniseres aldri. Hvis to komponenter deler ID, synkroniseres bare den som starter først. Den andre forblir lokal uten noen logglinje.
 
-Ved `Start` utfører spillet disse to trinnene.
+## Synkroniserte egenskaper [#what-is-synced]
 
-1. Legg til en [CVR Shared Physics Controller](cvr-shared-physics-controller)-komponent hvis GameObject-et mangler en.
-2. Registrer objektet hos spillets `SyncedObjectManager` hvis `guid` er utfylt.
+Komponenten synkroniserer bare GameObject-et den selv sitter på.
 
-Synkroniseringsoppsettet omfatter bare Transform-komponenten på objektet der CVR Object Sync sitter. Underordnede objekter omfattes ikke. Hvis samme GameObject har en [CVR Pickup Object](cvr-pickup-object)- eller [CVR Attachment](cvr-attachment)-komponent, får oppsettet en ekstra plass til å synkronisere hvem som holder objektet eller har det festet til seg. Hvis spillet ikke får opprettet oppsettet, logger det `<name> cannot be synced: <reason>`, og objektet forblir lokalt.
+| Egenskap | Beskrivelse |
+|---|---|
+| Posisjon og rotasjon | Objektets posisjon og rotasjon i verdenskoordinater. Underordnede objekter følger med som vanlig, men endringer på et underordnet objekt synkroniseres ikke. Skalering synkroniseres heller ikke. |
+| Aktiv tilstand | Om GameObject-et er aktivt (`activeSelf`). Aktivering eller deaktivering på én klient gjelder for alle. |
+| Hvem som holder objektet | Bare når en [CVR Pickup Object](cvr-pickup-object)- eller [CVR Attachment](cvr-attachment)-komponent sitter på samme GameObject. Andre spillere ser da objektet i hånden til spilleren som holder det, eller på kroppsdelen det er festet til. |
 
-Når objektet slettes, avregistrerer det seg.
+Siden den aktive tilstanden synkroniseres, vil en lokal aktivering eller deaktivering av selve GameObject-et (for eksempel fra en Interactable som er satt til å kjøre lokalt) gjelde for alle spillere. Hvis endringen bare skal gjelde lokalt, aktiver eller deaktiver et overordnet eller underordnet objekt i stedet.
 
-## Medlemmer i kjøremiljøet [#runtime-members]
+Komponenten starter første gang GameObject-et er aktivt på en klient. En Object Sync-komponent som er inaktiv ved innlasting, gjør ingenting på denne klienten før GameObject-et har vært aktivt minst én gang.
 
-| Navn | Type | Beskrivelse |
-|---|---|---|
-| `SyncedByMe` | `bool` | Sann så lenge den lokale klienten styrer objektet. |
-| `SyncedBy` | `string` | Spillet setter feltet til ID-en til brukeren som styrer objektet, eller lar verdien stå tom. |
-| `tasks` | `List<CVRObjectSyncTask>` | Liste over ekstra synkroniseringsoppgaver i spillet. Listen er tom i opplastet innhold fordi CCK-komponenten ikke serialiserer den. |
+## Styring av objektet [#who-moves-it]
 
-`CVRObjectSyncTask.TaskType` har verdiene `Position` (1), `Rotation` (2), `ActivityState` (3), `PickupOwner` (4), `AnimatorParameter` (5), `AnimatorAnimationProgress` (6) og `VariableBufferValue` (7).
+Til enhver tid styrer én spillers klient objektet. De andre klientene følger oppdateringene den sender, med jevne overganger mellom dem. Spilleren som holder objektet, trekker det til hånden, har det festet til seg eller sitter på et sete på objektet, styrer det (en Sit At Position-handling i [CVR Interactable](cvr-interactable) med Lock Controls aktivert). Det samme gjelder en spiller som skyver objektet med kroppen, partikler eller synkroniserte objekter. Når ingen samhandler med objektet, tar klienten som flytter det gjennom en animasjon, fysikk eller en annen komponent, over styringen.
+
+Mens en annen spiller styrer objektet, blir den lokale kopien kinematisk og får tyngdekraften slått av, slik at den følger den andre spillerens klient. Tabellen på siden [CVR Shared Physics Controller](cvr-shared-physics-controller) viser hvordan dette fungerer. Når den andre spilleren slutter å styre objektet, går kopien tilbake til sine egne Rigidbody-innstillinger.
+
+## Hvorfor synkroniseres ikke objektet? [#when-it-doesnt-sync]
+
+| Symptom | Årsak |
+|---|---|
+| Objektet beveger seg bare på din klient, og ingenting vises i loggen | Network ID er tom, en annen Object Sync-komponent bruker allerede ID-en, eller GameObject-et har aldri vært aktivt på klienten. |
+| `<name> cannot be synced: <reason>` i spilloggen | Spillet klarte ikke å sette opp synkronisering for objektet, som dermed forblir lokalt. |
+| `<network id> will not sync, <reason>` i spilloggen, med Sync Error "Some objects are not synced" på HUD | Serveren avviste objektet, for eksempel med begrunnelsen `another player loaded this world's objects differently`. Meldingen på HUD og varselet Synced Objects Error vises bare for det første objektet som feiler, mens spilloggen inneholder en oppføring for hvert av dem. |
+
+Synkroniseringen kan bare observeres når minst to spillere er i instansen. Test derfor med to klienter. Grip, skyv, aktiver eller deaktiver objektet på den ene, og se hva som skjer på den andre.
+
+## Skripting [#scripting]
+
+I skriptbuilden kan Lua-skript lese `SyncedByMe`, som er sann mens den lokale klienten styrer objektet, `SyncedBy`, som er bruker-ID-en til spilleren hvis klient styrer objektet (en tom streng når ingen styrer det), og `guid`. Bruk `SyncedByMe` for å kjøre logikk, som avspilling av en trefflyd, bare på klienten som flytter objektet. WASM-skript har ingen klasse for komponenten.
 
 ## Relaterte komponenter [#related]
 
 Se [CVR Pickup Object](cvr-pickup-object), [CVR Shared Physics Controller](cvr-shared-physics-controller), [CVR Variable Buffer](cvr-variable-buffer) og [CVR Movement Parent](cvr-movement-parent).
-
-## Kilde [#source]
-
-`ABI.CCK.Components.CVRObjectSync`, `ABI.CCK.Components.CVRObjectSyncTask` og `ABI_RC.Systems.SyncedObjects.SyncLayoutBuilder` i `Assembly-CSharp.dll`.

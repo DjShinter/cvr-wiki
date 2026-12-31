@@ -1,39 +1,41 @@
 ---
 title: "CVR Lua Client Behaviour"
-description: "Koppelt een Lua-script aan een prop, avatar of wereld en voert het uit op de client, waar het reageert op Unity-gebeurtenissen voor levenscyclus en invoer en op gebeurtenissen van de CVR API."
+description: "Koppelt een Lua-script aan een prop, avatar of wereld dat op de client draait en gebeurtenissen van Unity voor levenscyclus en invoer en gebeurtenissen van de CVR API ontvangt."
 tags: [cck, components, lua, scripting]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "d3df66cb1742"
+sourceHash: "3de190148e1b"
 ---
 
-CVR Lua Client Behaviour voert op de client een Lua-script uit dat als asset aan een avatar, prop of wereld is gekoppeld. Bij gebeurtenissen van Unity en ChilloutVR roept het spel de functies aan die het script daarvoor definieert, zoals `Start`, `Update` of `OnPlayerJoined`.
+CVR Lua Client Behaviour voert een Lua-scriptasset van een avatar, prop of wereld uit op de client. Het spel roept de gebeurtenisfuncties van Unity en ChilloutVR aan die in het script zijn gedefinieerd, zoals `Start`, `Update` of `OnPlayerJoined`.
 
-<Badge text="Toegestaan voor avatars, props en werelden" variant="success" />
+<Badge text="Toegestaan voor avatars, props en werelden (alleen in de scriptingbuild)" variant="success" />
 
-In het componentmenu staat deze component onder **ChilloutVR/CVR Lua ClientBehaviour**. CVR Lua Client Behaviour erft van `CVRBaseLuaBehaviour` en implementeert `IStateMachineCallbackReceiver`, waardoor ook callbacks van de toestandsmachine van de Animator het script bereiken.
+In het componentmenu staat de component als ChilloutVR/CVR Lua ClientBehaviour. Ook toestanden van de Animator kunnen het script aanroepen, via het state behaviour [State Machine Callback Sender](/cck/state-behaviours/state-machine-callback-sender).
+
+Lua draait uitsluitend op de scriptingbuild (de branch public-scripting). De stabiele build staat deze component helemaal niet toe. Bij het laden van avatars, props en werelden verwijdert die build de component, waardoor de scripts nooit starten.
 
 :::note
-Deze pagina beschrijft de velden van de component en de gebeurtenissen die een script kan afhandelen. Raadpleeg voor het schrijven van scripts de sectie [Lua-scripts](/lua), met [Hello World](/lua/hello-world) als eerste voorbeeld.
+Deze pagina behandelt de velden van de component en de gebeurtenissen die een script kan afhandelen. De sectie [Lua-scripts](/lua) legt uit hoe scripts worden geschreven, te beginnen met [Hello World](/lua/hello-world).
 :::
 
 ## Velden [#fields]
 
-| Naam           | Type            | Standaard | Beschrijving |
-|----------------|-----------------|-----------|--------------|
-| `asset`        | `CVRLuaScript`  | geen      | Verplichte asset met het uit te voeren script. Het ScriptableObject `CVRLuaScript` bevat de scripttekst (`m_ScriptText`) en het pad naar het bronbestand (`m_ScriptPath`). |
-| `localOnly`    | `bool`          | `true`    | Veld van de basisklasse waarvoor geen keyframes kunnen worden ingesteld. Als dit veld aanstaat, draait een avatarscript alleen op de client van de speler die de avatar draagt en een propscript alleen op de client van de speler die de prop heeft gespawnd. Voor werelden heeft dit veld voorlopig geen effect. |
-| `boundObjects` | `BoundObject[]` | leeg      | Veld van de basisklasse met namen en de bijbehorende objecten. De component geeft de paren bij het starten door aan het script. |
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `asset` | `CVRLuaScript` | geen | Verplichte asset met het uit te voeren script (een in het project geïmporteerd `.lua`-bestand). |
+| `localOnly` | `bool` | `true` | Ondersteunt geen keyframes. Op avatars draait het script alleen op de client van de speler die de avatar draagt, op props alleen op de client van de speler die de prop heeft gespawnd. Voor werelden heeft dit veld voorlopig geen effect. |
+| `boundObjects` | `BoundObject[]` | leeg | Paren van namen en objecten die het script bij het starten ontvangt. |
 
 ### BoundObject [#boundobject]
 
-| Naam         | Type                 | Beschrijving |
-|--------------|----------------------|--------------|
-| `name`       | `string`             | Naam die als sleutel dient wanneer het script het object opzoekt. |
-| `boundThing` | `UnityEngine.Object` | Elk type Unity-object is toegestaan, bijvoorbeeld een GameObject, een component, een Animator of een Audio Source. |
+| Naam | Type | Beschrijving |
+|------|------|--------------|
+| `name` | `string` | Sleutel waarmee het script het object opzoekt. |
+| `boundThing` | `UnityEngine.Object` | Elk Unity-object, bijvoorbeeld een GameObject, een component, een Animator of een Audio Source. |
 
 ## Ondersteunde gebeurtenisfuncties [#supported-event-functions]
 
-Een Lua-script kan elk van de onderstaande functies definiëren. De functienamen volgen de namen van Unity-berichten, met aanvullende functies die specifiek zijn voor CVR.
+Een script kan elk van de onderstaande Lua-functies implementeren. De functies volgen de berichtnamen van Unity, aangevuld met functies die specifiek zijn voor CVR.
 
 | Groep | Functies |
 |-------|----------|
@@ -50,22 +52,28 @@ Een Lua-script kan elk van de onderstaande functies definiëren. De functienamen
 | VR-modus | `OnPreVRModeSwitch`, `OnPostVRModeSwitch`, `OnFailedVRModeSwitch` |
 | Gebeurtenissen na een updatefase | `OnPostFixedUpdate`, `OnPostUpdate`, `OnPostLateUpdate` |
 | Toestandsmachine | `OnStateMachineEnter`, `OnStateMachineExit` |
-| Runtimegizmo | `OnDrawRuntimeGizmos`. Als het script deze functie definieert, voegt de component een `RuntimeGizmo` toe die de functie vanuit `LateUpdate` aanroept binnen de context waarin de gizmo wordt getekend. |
+| Runtimegizmo | `OnDrawRuntimeGizmos`. Wordt vlak voor het einde van elk frame aangeroepen als de speler de experimentele gizmo's in het spel heeft ingeschakeld, met het type Lua aan. Zo kan het script vormen tekenen voor foutopsporing. |
 
-Bij gebeurtenissen van de CVR API en bij botsingen geeft het spel de Unity-objecten door via wrappers. Voorbeelden van zulke `_LUAINSTANCE_*`-objecten zijn `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision` en `_LUAINSTANCE_ScriptedRenderTexture`. De documentatie van de Lua-API beschrijft wat elk type beschikbaar stelt.
+Bij gebeurtenissen van de CVR API en botsingen ontvangt het script dezelfde speler-, botsings- en textuurobjecten als elders in de Lua-API, in plaats van de oorspronkelijke Unity-typen. [Gebeurtenissen](/lua/api/events) vermeldt de argumenten van elke gebeurtenis. De pagina's over de [Lua-API](/lua/api) beschrijven welke mogelijkheden elk object biedt.
 
 ## Uitvoering [#execution-notes]
 
-De component registreert in `Start` alleen listeners voor functies die het script definieert en verwijdert die listeners weer in `OnDestroy`.
+Het spel roept een functie alleen aan als het script deze definieert en zolang de component bestaat. Na vernietiging van de component worden geen functies meer aangeroepen.
 
-Voor elke aanroep van een gebeurtenisfunctie geldt een tijdslimiet van 1000 ms. Voor het laden en voor het eerst uitvoeren van het script geldt een limiet van 5000 ms. Bij overschrijding van een van beide limieten markeert het spel het script als gecrasht.
+Per aanroep van een gebeurtenisfunctie geldt een tijdslimiet van één seconde. Voor de code op het hoogste niveau van het script geldt een limiet van vijf seconden. Bij overschrijding stopt de code met de melding `Method <name> took too long to execute.` Elke Lua-fout binnen een gebeurtenis, ook een tijdsoverschrijding, stopt het script definitief. Het spel schrijft `Script Runtime Exception (Deferred): ...` op een regel die begint met `[Lua]` in `Player.log`, schakelt de component uit en roept geen functies ervan meer aan totdat de content opnieuw laadt. Een fout in de code op het hoogste niveau verschijnt als `Script Runtime Exception: ...`, of als `Syntax Error: ...` wanneer de syntaxis ongeldig is. Na een runtimefout blijven gebeurtenisfuncties die boven de foutieve regel zijn gedefinieerd wel werken. Zie [Gebeurtenissen](/lua/api/events#when-something-goes-wrong) voor meer informatie.
 
-Unity-gebeurtenisfuncties zijn voorbehouden aan het spel. Een rechtstreekse aanroep van bijvoorbeeld `Update()` vanuit Lua leidt tot de foutmelding "Game Event function, and can't be manually called!".
+Unity-gebeurtenisfuncties zijn uitsluitend bestemd voor aanroepen door het spel. Een aanroep van bijvoorbeeld `Update()` vanuit Lua leidt tot de foutmelding "Game Event function, and can't be manually called!".
+
+## Uitvoering per contenttype [#where-it-runs]
+
+| Content | Uitvoering van het script |
+|---------|---------------------------|
+| Wereld | Op de client van elke speler in de instantie. Het spel negeert `localOnly` en de contentfilters van spelers blokkeren wereldscripts niet. |
+| Avatar | Als `localOnly` aanstaat, alleen op de client van de speler die de avatar draagt. Anders op elke client die de avatar laadt (dus niet als daar de Lookalike of het vervangende model zichtbaar is), tenzij het contentfilter Scripts van de avatar verwijdert. Geforceerde weergave van de avatar gaat voor op dat filter. Op exemplaren waarop het script niet draait, blijft de component aanwezig zonder iets te doen. |
+| Prop | Als `localOnly` aanstaat, alleen op de client van de speler die de prop heeft gespawnd. Het spel verwijdert de component uit alle andere exemplaren. Anders op elke client waarvan het contentfilter Scripts op props toestaat. |
+
+Elke client voert een eigen exemplaar van het script uit. Gebruik de netwerkfuncties van de Lua-API om de toestand tussen spelers te delen.
 
 ## Verwante onderwerpen [#related]
 
-[CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) en [CVR Avatar](cvr-avatar).
-
-## Bron [#source]
-
-`ABI.CCK.Components.CVRLuaClientBehaviour`, `ABI.CCK.Components.CVRBaseLuaBehaviour` en `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` staan in `Assembly-CSharp.dll`.
+Zie ook [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) en [CVR Avatar](cvr-avatar).

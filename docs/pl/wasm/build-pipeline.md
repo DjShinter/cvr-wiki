@@ -1,129 +1,119 @@
 ---
-title: Proces budowania modułu WASM
-description: Budowanie modułu .wasm ze skryptów C# w CCK przy użyciu NativeAOT z testowej wersji .NET 10, WASI SDK 25 i modułu WASM CCK 0.0.86.
+title: Budowanie
+description: Kompilacja skryptów WASM ChilloutVR za pomocą Build & Test lub Build & Upload, instalacja narzędzi przy pierwszym budowaniu, odczytywanie błędów, konfiguracje Debug i Release oraz CCK Wasm Project Descriptor.
 tags: [wasm, build]
 source: "WasmBuildUtility (Assembly-CSharp-Editor.dll)"
-sourceHash: "89994f09ee9f"
+sourceHash: "d00b8bed260a"
 ---
 
-Przy każdym budowaniu avatara, propa lub świata w CCK procesor `WasmBuildProcessor` zbiera komponenty `WasmBehaviour` oraz skrypty wskazane w `CCKWasmProjectDescriptor.includedScripts`, po czym generuje `WasmModule.csproj` i uruchamia dla niego `dotnet publish`. Powstały plik `Assets/WasmModule.wasm` zapisuje w komponencie `WasmVMAnchor` na obiekcie głównym. Gdy narzędzia kompilacji są potrzebne po raz pierwszy, CCK pobiera testową wersję .NET 10 SDK, WASI SDK 25 oraz moduł WASM CCK 0.0.86 do katalogu `ChilloutVR/CVRBuildTools/` w lokalnym katalogu danych aplikacji.
+CCK kompiluje skrypty przy każdym budowaniu świata, propa lub avatara, zarówno po wybraniu Build & Test, jak i Build & Upload w panelu CCK. Na tej stronie opisano przetwarzanie skryptów podczas budowania, instalację przy pierwszym uruchomieniu tego procesu, odczytywanie błędów oraz ustawienia komponentu CCK Wasm Project Descriptor.
 
-## Wymagane wersje narzędzi [#pinned-tool-versions]
+## Przebieg budowania
 
-Wymagane wersje poszczególnych narzędzi określają stałe zdefiniowane w `WasmBuildUtility`.
+CCK pracuje na kopii zawartości, więc skrypty i ustawienia na scenie pozostają bez zmian.
 
-```csharp
-private const string DotnetVersion          = "10.0.100-preview.5.25277.114";
-private const string WasiVersion            = "25.0";
-private const string CCKWasmModuleVersion   = "0.0.86";
-```
+1. CCK zbiera wszystkie komponenty skryptów w zawartości, zarówno na aktywnych, jak i nieaktywnych obiektach, oraz skrypty z listy Included Scripts w deskryptorze projektu.
+2. Następnie zapisuje wartości pól każdego skryptu ustawione w panelu Inspector (patrz [Serializacja](serialization.md)) i przepina wywołania UnityEvent skierowane do skryptów (patrz [Wywoływanie skryptów ze zdarzeń Unity](unity-events-rewiring.md)).
+3. Instaluje brakujące lub nieaktualne narzędzia budowania.
+4. Kompiluje wszystkie zebrane pliki skryptów razem do jednego modułu. Na pasku postępu pojawiają się komunikaty "Compiling Wasm" i "Compiling Scripts".
+5. Importuje wynik jako `Assets/WasmModule.wasm` ("Importing Compiled Wasm Module") i pakuje go wraz z zawartością.
 
-| Narzędzie | Zastosowanie |
-|------|------|
-| .NET SDK 10.0.100-preview | Kompilator NativeAOT (ILC) generujący kod dla WASI/WASM. |
-| WASI SDK 25.0 | Zestaw narzędzi kompilacji `clang`/`wasm-ld`. |
-| Moduł WASM CCK 0.0.86 (CCK 4.0.3-Preview.2-WASM) | Plik `WasmModule.props` oraz biblioteki warstwy pośredniej używane do kompilacji skryptów. |
+W przypadku zawartości bez skryptów CCK pomija kompilację. Po udanym budowaniu Build & Test uruchamia grę ChilloutVR z zawartością wczytaną lokalnie, a Build & Upload rozpoczyna przesyłanie.
 
-## Katalog instalacji narzędzi [#tool-install-location]
+## Pierwsze budowanie
 
-CCK instaluje narzędzia w podkatalogu `ChilloutVR/CVRBuildTools/` katalogu `Environment.SpecialFolder.LocalApplicationData`, któremu w systemie Windows odpowiada `%LOCALAPPDATA%`.
+Podczas pierwszego budowania na danym komputerze CCK pobiera trzy narzędzia do folderu CVRBuildTools. Kolejne buildy korzystają z już pobranych narzędzi.
+
+| Folder | Zawartość | Źródło pobierania |
+| --- | --- | --- |
+| `local-dotnet` | .NET SDK 10.0.100-preview.5.25277.114, kompilator | `dot.net` |
+| `wasi-sdk` | WASI SDK 25.0, narzędzia kompilacji WebAssembly | `github.com` |
+| `CCKWasmModule` | Moduł WASM CCK 0.0.86, zawierający API Unity i CVR, względem którego kompilowane są skrypty | `files.chilloutvr.net` |
+
+W Windows jest to folder `%LOCALAPPDATA%\ChilloutVR\CVRBuildTools`, a w Linuksie `~/.local/share/ChilloutVR/CVRBuildTools`. Podczas pobierania na pasku postępu pojawiają się komunikaty "Installing .NET SDK", "Installing WASI SDK" i "Installing CCK Wasm Module". Przy pierwszej kompilacji pobierane są również pakiety kompilatora. Kompilator WebAssembly pochodzi ze źródła `dotnet-experimental` firmy Microsoft na `pkgs.dev.azure.com`, a pozostałe pakiety z `nuget.org`. Pierwsze budowanie trwa więc kilka minut i wymaga połączenia z internetem umożliwiającego dostęp do obu źródeł. Gdy aktualizacja CCK wprowadza nowsze wymagane wersje narzędzi, następny build pobiera je ponownie. CCK instaluje narzędzia tylko w edytorze Unity działającym w Windows lub Linuksie.
+
+Jeśli instalacja się nie powiedzie, w panelu Console pojawia się komunikat `Failed to install .NET SDK 10.0.100-preview.5.25277.114`, `Failed to install WASI SDK 25.0` lub `Failed to install latest CCK Wasm Module` wraz z przyczyną błędu. Sprawdź, czy edytor ma dostęp do wymienionych wyżej serwerów, usuń folder niepoprawnie zainstalowanego narzędzia z CVRBuildTools i ponów budowanie. Jeśli pierwsza kompilacja kończy się błędem podczas przywracania pakietów, sprawdź również dostęp edytora do `pkgs.dev.azure.com` oraz `nuget.org`.
+
+## Komunikaty o błędach budowania
+
+Błędy kompilatora pojawiają się w panelu Console w Unity jako czerwone wiersze, po jednym dla każdego problemu, w następującej postaci.
 
 ```text
-CVRBuildTools
-  local-dotnet       dotnet SDK 10 preview
-  wasi-sdk           clang and sysroot, version pinned in .version
-  CCKWasmModule      WasmModule.props and shim assemblies, version pinned in .version
+<project>/Assets/Scripts/Door.cs(12,19): error CS1061: 'Transform' does not contain a definition for 'positon' and no accessible extension method 'positon' accepting a first argument of type 'Transform' could be found [<project>/Library/CCKWasmBuilds/<id>/WasmModule.csproj]
+WasmCompilationException: Failed To Compile Wasm. dotnet publish exited with code 1.
 ```
 
-Metody `EnsureDotnetInstalled`, `EnsureWasiInstalled` i `EnsureCCKWasmModuleInstalled` w `WasmBuildUtility` sprawdzają, czy zainstalowano wymagane wersje, a w razie rozbieżności pobierają właściwą wersję danego narzędzia. .NET SDK dla x64 instaluje oficjalny skrypt `dotnet-install.ps1` lub `dotnet-install.sh`. Pakiet WASI SDK pochodzi z wydań publikowanych w `github.com/WebAssembly/wasi-sdk`, a moduł WASM CCK z archiwum `release-0.0.86.zip` udostępnionego w `files.chilloutvr.net/wasm_module/`. Przy włączonym ustawieniu edytora `UseDevWasmModule` CCK pomija pobieranie modułu, a plik csproj importuje `CCKWasmModule-dev`.
+Fragment przed `: error` wskazuje plik, numer wiersza i kolumnę. Dalej znajduje się kod błędu i komunikat. Budowanie kończy się następnie wyjątkiem `WasmCompilationException`, który powtarza wyjście kompilatora, oraz oknem "Script Compilation Failed" zawierającym jedynie tekst "Check logs for more info". Przewiń więc zawsze log w górę do czerwonych wierszy. Żółte wiersze z ostrzeżeniami nie przerywają budowania.
 
-## Generowanie pliku csproj [#generated-csproj]
+Unity również kompiluje skrypty, korzystając z pełnego API Unity. Kompilacja WASM korzysta z mniejszego modułu WASM CCK, więc kod akceptowany przez Unity może tutaj zgłaszać błędy, najczęściej `CS0103` lub `CS0246` dotyczące typu lub składowej niedostępnej w środowisku izolowanym. Niektóre błędy wskazują wygenerowane pliki, takie jak `Door.WasmBehaviour.g.cs`, lecz ich przyczyną są deklaracje w skrypcie, na przykład pole `public readonly` (`CS0192`) lub metoda obsługi zdarzenia oznaczona jako `private` w klasie bazowej (`CS0122`). Strona [Błędy kompilatora i debugowanie](errors-and-debugging.md) objaśnia najczęstsze kody błędów, a [walidator skryptów](validator.mdx) zgłasza te same błędy bez budowania w Unity.
 
-W standardowym procesie budowania, gdy pole `externalProjectPath` jest puste, metoda `WasmBuildUtility.GenerateCsproj` zapisuje poniższy plik projektu.
+Jeśli kompilacja się powiedzie, ale nie można zaimportować modułu, budowanie kończy się komunikatem `FileNotFoundException: Compiled wasm module Assets/WasmModule.wasm was not found or failed to import.`
+
+## Konfiguracje Debug i Release
+
+| Konfiguracja | Kiedy jest używana | Wynik |
+| --- | --- | --- |
+| Release | Build & Test oraz Build & Upload, jeśli opcja Enable Debugging jest wyłączona | Mniejszy i szybszy moduł. Tekst wyjątku nie zawiera śladu stosu. |
+| Debug | Gdy w deskryptorze projektu włączono Enable Debugging oraz zawsze w trybie testowym CCK w edytorze | Większy i wolniejszy moduł. Logowane wyjątki zawierają wykaz wszystkich metod, przez które wyjątek przeszedł, wraz z nazwą pliku, numerem wiersza i treścią wykonywanej tam instrukcji. |
+
+Build Debug zmienia jedno widoczne w kodzie zachowanie. Każdy wyjątek zgłoszony wewnątrz bloku `try` dociera do klauzul `catch` w postaci innego wyjątku, który zawiera pierwotny wyjątek jako `InnerException`. Klauzula określająca konkretny typ, na przykład `catch (FormatException)`, nigdy nie pasuje w buildzie Debug, a `Message` wyjątku opakowującego zawiera inny komunikat niż pierwotny. Przechwyć `Exception` i odczytaj `e.GetBaseException()`, które zwraca ten sam wyjątek w obu konfiguracjach (patrz [Działanie skryptów](architecture.md#when-your-script-throws)).
+
+Włącz Enable Debugging na czas szukania przyczyny wyjątku i wyłącz ponownie przed przesłaniem zawartości.
+
+## Refleksja
+
+Podczas budowania usuwane są metadane refleksji, co zmniejsza rozmiar modułu. Z tego powodu `Type.GetType`, `GetMethod`, `Activator.CreateInstance` i podobne wywołania nie działają. Opcja Enable Reflection w deskryptorze projektu pozwala zachować metadane kosztem znacznie większego modułu.
+
+## Deskryptor projektu
+
+Komponent CCK Wasm Project Descriptor jest opcjonalny. Aby skorzystać z jego ustawień, dodaj go do obiektu głównego zawartości, czyli obiektu z komponentem CVR World, CVR Spawnable lub CVR Avatar, za pomocą Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor. Deskryptor pozostaje w edytorze i nie jest przesyłany do gry.
+
+| Pole | Działanie |
+| --- | --- |
+| Enable Debugging | Buduje moduł w konfiguracji Debug (opis powyżej). |
+| Enable Reflection | Zachowuje metadane refleksji w module. |
+| Included Scripts | Pliki skryptów kompilowane do modułu, nawet jeśli żaden obiekt w zawartości ich nie zawiera. Każdy wpis ma pole wyboru umożliwiające jego wyłączenie. |
+| Project Defines | Dodatkowe symbole preprocesora dla `#if`, każdy z osobnym polem wyboru. |
+| External Project Path | Folder z własnym projektem C#, który ma zostać zbudowany w miejsce wygenerowanego projektu (opis poniżej). |
+
+Użyj Included Scripts dla klas pomocniczych, które nie są komponentami. W obecnym buildzie gry dodawanie własnych klas skryptów podczas działania za pomocą `AddComponent<T>()` zgłasza wyjątek, więc takie skrypty umieść na obiektach. Aby szybko dodać skrypty do listy, zaznacz je w oknie Project i wybierz Assets > ChilloutVR > Add To Wasm Project Descriptor, a następnie wskaż zawartość. CCK doda brakujący deskryptor.
+
+CCK usuwa z Project Defines wszystkie znaki poza literami, cyframi i podkreśleniami. Rozpoczynaj każdy symbol od litery lub podkreślenia. Jeśli CCK musi usunąć znaki z początku, w obecnej wersji usuwa również tyle samo znaków z końca. Symbole typu zawartości dodawane automatycznie podczas budowania wymieniono w sekcji [Symbole preprocesora](authoring.md#compile-defines).
+
+## Ścieżka do projektu zewnętrznego
+
+Ustaw External Project Path, aby korzystać z pakietów NuGet lub własnego układu projektu. CCK uruchamia wtedy `dotnet publish` w tym folderze zamiast generować projekt. Nie dodaje do niego skryptów ze sceny. Przywracanie pakietów korzysta z ustawień NuGet własnego projektu oraz dwóch źródeł dodawanych przez `WasmModule.props`, czyli `nuget.org` i źródła `dotnet-experimental` na `pkgs.dev.azure.com`. Przed każdym budowaniem CCK zapisuje w folderze plik `UnityEventRegister.cs`, a po jego zakończeniu oczekuje modułu pod ścieżką `Assets/WasmModule.wasm` w projekcie Unity.
+
+Projekt musi więc importować plik `WasmModule.props` z modułu WASM CCK, zachować nazwę zestawu `WasmModule`, ustawiać `WasmOutputPath` na folder `Assets` projektu Unity, samodzielnie definiować symbol typu zawartości i kompilować `UnityEventRegister.cs` wraz z dokładnie tymi klasami skryptów, których używa zawartość. Proces budowania numeruje klasy skryptów według nazw, więc dodatkowa klasa `WasmBehaviour`, której zawartość nie używa, powoduje utworzenie niewłaściwych skryptów w grze.
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <WasmOutputPath>{Unity Application.dataPath}/</WasmOutputPath>
-    <DefineConstants>CVR_SCRIPTING_CONTEXT_{AVATAR|PROP|WORLD};{custom defines}</DefineConstants>
-    <!-- Added only if enableReflection == false on the descriptor: -->
-    <IlcDisableReflection>true</IlcDisableReflection>
+    <WasmOutputPath>{your Unity project}/Assets/</WasmOutputPath>
+    <DefineConstants>CVR_SCRIPTING_CONTEXT_WORLD</DefineConstants>
   </PropertyGroup>
-
   <ItemGroup>
-    <Compile Include="{absolute path 1}" />
-    <Compile Include="{absolute path 2}" />
-    <!-- ... one line per script path collected ... -->
+    <Compile Include="{your Unity project}/Assets/Scripts/World/*.cs" />
+    <PackageReference Include="{package}" Version="{version}" />
   </ItemGroup>
-
-  <Import Project="{CVRBuildTools/CCKWasmModule[-dev]}/WasmModule.props" />
+  <Import Project="{CVRBuildTools}/CCKWasmModule/WasmModule.props" />
 </Project>
 ```
 
-Większość ustawień wczytywanych jest z importowanego pliku `WasmModule.props`, który określa platformę docelową .NET i identyfikator środowiska uruchomieniowego (RID) dla WASI/WASM, biblioteki warstwy pośredniej udostępniające typy Unity i API CVR, opcje ILC oraz ścieżkę wyjściową `{WasmOutputPath}WasmModule.wasm`.
+Przycisk Generate Project otwiera wybór folderu i zapisuje w nim początkowy plik `WasmModule.csproj` z ustawioną już ścieżką wyjściową i importem, włączoną refleksją, bez symbolu typu zawartości i bez listy skryptów. Projekt bez listy skryptów kompiluje każdy plik `.cs` w swoim folderze, w tym `UnityEventRegister.cs`.
 
-## Wyszukiwanie i budowanie skryptów [#script-discovery]
+## Verbose Wasm Build
 
-Metoda `WasmBuildProcessor.BuildScripts` uruchamia się przy `OnPreProcess{Avatar|Spawnable|World}`. Poniższe kroki przedstawiają algorytm wykonywany automatycznie przez procesor.
+Na karcie Settings w panelu CCK znajduje się przełącznik Verbose Wasm Build. Po jego włączeniu każdy wiersz wyjścia kompilatora trafia do panelu Console, a kompilator zapisuje binarny log budowania (`msbuild.binlog`) w folderze projektu. Wygenerowany projekt znajduje się w katalogu `Library/CCKWasmBuilds/` wewnątrz projektu Unity, w folderze nazwanym identyfikatorem nadanym przez CCK danej zawartości.
 
-1. Przejrzyj wszystkie komponenty `WasmBehaviour` w bieżącej hierarchii. Dla każdego z nich dołącz ścieżkę źródłowego `MonoScript` do zestawu plików do kompilacji i wstaw w to samo miejsce komponent `WasmRuntimeBehaviour` za pomocą `CCKCommonTools.AddComponentInPlace`, kopiując stan `enabled` oraz zserializowane dane pól. Usuń pierwotny komponent dopiero po przepisaniu odwołań i przepięciu wywołań zdarzeń UnityEvent.
-2. Przejrzyj `CCKWasmProjectDescriptor.includedScripts` i dołącz ścieżkę pliku każdego `MonoScript`, pomijając typy abstrakcyjne oraz typy, które nie dziedziczą po `WasmBehaviour`.
-3. Zbadaj przez refleksję każdy zebrany typ. Dla każdej flagi typu wyliczeniowego `UnityEvents` metoda `ScanForUnityEvents` szuka metody o nazwie zgodnej z nazwą flagi i ustawia odpowiedni bit, jeśli ją znajdzie. Metoda `ScanForGameEvents` działa tak samo dla `GameEvents`. Zapisz wynik w `WasmBehaviourInfo { behaviourId, definedEvents, definedGameEvents }`.
-4. Posortuj klasy według wartości zwracanej przez `WasmBuildUtility.GetHash` (skrót FNV-1a nazwy klasy) i ponumeruj je od zera. Indeks na tej liście to `behaviourId`.
-5. Wygeneruj `UnityEventRegister.cs` na podstawie `UnityEventSerializationContext` i zapisz go obok pliku csproj. Wygenerowany kod rejestruje wszystkie znalezione na scenie metody trwale przypisane do zdarzeń.
-6. Uruchom `dotnet publish -c Release`, a przy debugowaniu lub w trybie Play Mode użyj `-c Debug`. W przypadku wygenerowanego projektu dodaj argument `--source https://api.nuget.org/v3/index.json`. Odczytaj wiersz po wierszu standardowe wyjście i standardowe wyjście błędów. Wiersze zawierające `: warning ` zapisz przez `Debug.LogWarning`, a wiersze z `: error ` przez `Debug.LogError`. Przy włączonym szczegółowym logowaniu budowania zapisz pozostałe wiersze przez `Debug.Log`. Jeśli pojawi się wiersz z błędem lub proces zwróci niezerowy kod zakończenia, przerwij budowanie, zgłaszając `WasmCompilationException`.
-7. Zaimportuj plik `Assets/WasmModule.wasm`, zgłaszając `FileNotFoundException`, jeśli pliku brakuje lub import się nie powiedzie. Jeśli obiekt główny nie ma komponentu `WasmVMAnchor`, dodaj go. Ustaw `moduleAsset`, `behaviourInfos`, sumę flag ze wszystkich `definedGameEvents` oraz `bindingVersion` (`WasmBuildProcessor.CurrentBindingInterfaceVersion`, obecnie `1`).
+## Wyniki budowania
 
-Jeśli procesor nie znajdzie żadnej ścieżki do skryptu, kończy pracę przed kompilacją, a zawartość trafia do gry bez modułu.
+| Plik wyjściowy | Uwagi |
+| --- | --- |
+| `Assets/WasmModule.wasm` | Moduł ostatnio zbudowanej zawartości. Każdy build go nadpisuje, więc nie edytuj go ani nie przechowuj w systemie kontroli wersji. |
+| `Library/CCKWasmBuilds/<id>/WasmModule.csproj` | Wygenerowany projekt. CCK zapisuje go ponownie tylko po zmianie treści. |
+| `Library/CCKWasmBuilds/<id>/UnityEventRegister.cs` | Plik generowany z pól UnityEvent w skryptach. CCK zapisuje go ponownie tylko po zmianie treści. |
 
-## Katalog projektu [#project-directory]
+## Powiązane strony
 
-Gdy nie ma projektu zewnętrznego, CCK umieszcza wygenerowany projekt w katalogu `Library/CCKWasmBuilds/{localEditorIdentifier}/` wewnątrz projektu Unity. Plik csproj i plik `UnityEventRegister.cs` zapisuje ponownie tylko po zmianie treści, dzięki czemu przy budowaniu bez zmian można wykorzystać wyniki z poprzedniego buildu.
-
-## Moduły propów i avatarów [#prop-and-avatar-modules]
-
-Proces budowania przebiega tak samo dla wszystkich typów zawartości z wyjątkiem symbolu preprocesora `CVR_SCRIPTING_CONTEXT_*`. Dopiero przy wczytywaniu moduły światów korzystają z linkera świata, a moduły propów i avatarów z linkera propa. Moduł propa lub avatara można zbudować i wczytać nawet wtedy, gdy wywołuje API dostępne tylko w światach. Takie wywołania nie przynoszą jednak żadnego skutku. Działanie obu linkerów opisuje [sekcja o linkerach na stronie Architektura](architecture.md#two-linkers-world-and-prop).
-
-## Ścieżka do projektu zewnętrznego [#external-project-path]
-
-Jeśli pole `CCKWasmProjectDescriptor.externalProjectPath` zawiera ścieżkę, CCK pomija generowanie pliku csproj i uruchamia `dotnet publish` bezpośrednio dla wskazanego projektu. To rozwiązanie pozwala korzystać z pakietów NuGet, zachować własny układ katalogów lub używać projektu modułu WASM w narzędziach działających poza Unity. Aby dodać pakiety NuGet, wpisz samodzielnie odpowiednie deklaracje `<PackageReference>`. Przy publikowaniu projektu zewnętrznego CCK pomija argument `--source`, więc pakiety są pobierane ze źródeł wskazanych w konfiguracji NuGet tego projektu. Wygenerowany projekt zawsze pobiera pakiety z nuget.org.
-
-Zanim CCK uruchomi `dotnet`, usuwa zmienną `MSBuildSDKsPath` ze środowiska dziedziczonego po edytorze. Ścieżka do SDK ustawiona poza edytorem nie może więc skierować procesu budowania do innej instalacji.
-
-## Konfiguracje Debug i Release [#debug-vs-release]
-
-| Konfiguracja | Warunek | Polecenie | Wynik |
-|---------------|------|---------|--------|
-| Release | `enableDebugging == false` i wyłączony tryb Play Mode | `dotnet publish -c Release` | Mniejszy moduł `.wasm`, który działa szybciej i nie zawiera informacji debugowania. |
-| Debug | `enableDebugging == true` lub aktywny tryb Play Mode | `dotnet publish -c Debug` | Większy moduł `.wasm` z sekcjami DWARF. Opcja Wasmtime `WithDebugInfo(true)` w konfiguracji `WasmManager` umożliwia odczyt śladów stosu. |
-
-Po włączeniu `CCKEditorPrefs.WasmVerboseBuild` CCK dodaje do polecenia publikowania opcję `-bl` (log binarny) i zapisuje każdy wiersz wyjścia za pomocą `Debug.Log`.
-
-## Refleksja [#reflection]
-
-Plik csproj domyślnie zawiera ustawienie `<IlcDisableReflection>true</IlcDisableReflection>`, które nakazuje kompilatorowi ILC usunąć tabele metadanych refleksji. Dzięki temu moduł zajmuje mniej miejsca, ale kod korzystający z refleksji do badania typów przestaje działać. Po włączeniu `CCKWasmProjectDescriptor.enableReflection` CCK pomija tę właściwość i publikuje moduł z pełną obsługą refleksji, co znacznie zwiększa rozmiar pliku.
-
-## Przepinanie wywołań zdarzeń Unity [#unity-event-rewiring]
-
-W trakcie `BuildScripts` procesor sprawdza też wszystkie właściwości `SerializedProperty` typu `PersistentCall`, w których Unity zapisuje dane funkcji obsługi zdarzeń. Wywołania skierowane do instancji `WasmBehaviour` procesor przepina na zastępujący ją komponent `WasmRuntimeBehaviour`, przekazując nazwę metody jako ciąg znaków. Szczegóły opisuje strona [Przepinanie wywołań zdarzeń Unity](unity-events-rewiring.md).
-
-## Wyniki budowania [#output]
-
-| Wynik | Opis |
-|--------|-------------|
-| `Assets/WasmModule.wasm` | Plik binarny modułu. Ponieważ CCK generuje go przy każdym budowaniu, nie edytuj go ręcznie ani nie dodawaj do repozytorium. |
-| Komponent `WasmVMAnchor` na głównym obiekcie GameObject | Wskazuje moduł używany przez grę i przechowuje metadane komponentów skryptu. |
-| `{projectDirectory}/UnityEventRegister.cs` | Rejestruje metody trwale przypisane do zdarzeń UnityEvent. CCK zapisuje plik ponownie tylko po zmianie treści. |
-| `{projectDirectory}/WasmModule.csproj` | CCK zapisuje plik ponownie tylko po zmianie treści. |
-
-## Rozwiązywanie problemów [#common-issues]
-
-Gdy pasek postępu zatrzymuje się na 50%, zwykle trwa pierwsza instalacja .NET SDK lub WASI SDK. Sprawdź komunikat przy pasku postępu. „Installing .NET SDK” oznacza, że pobieranie jeszcze trwa.
-
-Błąd `error CS0103` w klasach `WasmModule` wynika z różnic między środowiskami kompilacji. Projekt csproj kompiluje kod za pomocą `Microsoft.NET.Sdk` zamiast kompilatora Unity, a typy takie jak `UnityEngine.Object` pochodzą z bibliotek warstwy pośredniej wskazanych w `WasmModule.props`. Jeśli kod odwołuje się do przestrzeni nazw, których te biblioteki nie udostępniają, kompilacja zakończy się błędem nawet wtedy, gdy ten sam kod kompiluje się w edytorze Unity.
-
-Niektóre powiązania nadal zgłaszają wyjątek `NotImplementedException`. Należy do nich `Player.SetOriginPosition`, a pozostałe wymienia strona [Funkcje hosta CVR](api/cvr-bindings.md). Jeśli wywołanie przechodzi kompilację, ale w propie lub avatarze nie daje żadnego efektu, dana funkcja API jest dostępna tylko w światach. Jej dostępność można potwierdzić w [wykazie powiązań](api/bindings-surface.mdx).
-
-## Powiązane strony [#related]
-
-Strona [Pisanie skryptów](authoring.md) opisuje tworzenie skryptów, [Cykl życia modułu](runtime-lifecycle.md) przedstawia działanie modułu po zbudowaniu, a [Limity](limits.md) wyjaśniają, co dzieje się, gdy wywołanie trwa zbyt długo.
+Strona [Pisanie skryptów](authoring.md) opisuje tworzenie skryptów, [Błędy kompilatora i debugowanie](errors-and-debugging.md) omawia wszystkie kody błędów i log gry, a [Rozwiązywanie problemów](troubleshooting.md) przedstawia typowe problemy przy pierwszym budowaniu.

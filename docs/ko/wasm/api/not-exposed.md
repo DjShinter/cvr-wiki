@@ -1,159 +1,180 @@
 ---
 title: 노출되지 않은 API
-description: CCK 4.0.3-Preview.2-WASM에서 CVR WASM 스크립트가 사용할 수 없는 API를 정리하고, 호출을 시도하면 어떤 결과가 나오는지와 대체 방법을 설명합니다.
+description: CCK 4.0.3-Preview.2-WASM에서 ChilloutVR WASM 스크립트가 사용할 수 없는 API와 호출 시 발생하는 현상(빌드 오류, 아무 동작도 하지 않는 호출, 예외), 대체 방법을 설명합니다.
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "44e37b56b9ce"
+sourceHash: "90d3c14866fb"
 ---
 
-WASM 스크립트에서 사용할 수 있는 것은 바인더가 있는 Unity 타입과 `CVR` 호스트 함수, 일부 WASI 스텁뿐입니다. 그 밖의 API를 쓰면 게스트 런타임용으로 컴파일하는 단계에서 오류가 나거나, 결과를 0으로 초기화하는 빈 스텁에 연결됩니다. 이 문서는 자주 마주치는 제약과 그에 맞는 대체 방법을 정리합니다.
+WASM 스크립트에서 사용할 수 있는 기능은 바인딩된 Unity 타입, ChilloutVR API, 일반 C#으로 한정됩니다. 그중 자주 마주치는 미지원 기능과 호출 시 나타나는 현상, 대체 방법을 정리합니다.
 
-## 바인딩이 없는 API의 동작 [#how-a-missing-api-behaves]
+## 지원되지 않는 API의 동작
 
-호출할 수 있는 API는 허용 목록을 따르므로, 해당 콘텐츠에 쓰이는 링커에 임포트가 정의되어 있어야 호출이 동작합니다. 임포트 정의는 `WasmScripting.Bindings.*`에 자동 생성된 Unity 바인더([바인딩 목록](bindings-surface.mdx)), `CVR` 호스트 함수([CVR 호스트 함수](cvr-bindings.md)), `WasmStubs`의 WASI 및 런타임 스텁에서 가져옵니다.
+Unity는 전체 Unity API를 기준으로 스크립트를 컴파일하므로 게임에 없는 기능도 에디터에서는 사용할 수 있습니다. 이후 동작은 지원되지 않는 기능의 유형에 따라 달라집니다.
 
-모듈에 필요한 임포트가 링커에 없으면 `WasmVM.FillNonLinkedWithEmptyStubs`가 모듈을 인스턴스화하기 전에 그 자리를 빈 스텁으로 채웁니다. 스텁은 결과를 0으로 초기화하므로 예외가 발생하지 않으며, 반환 타입에 따라 `0`, `false`, 모든 값이 0인 구조체 또는 빈 문자열을 반환합니다. 오브젝트를 반환하는 호출에서는 핸들 `0`이 돌아옵니다. 모듈은 `-1`만 null로 해석해 이 핸들을 null이 아닌 오브젝트로 감싸므로, null 검사로는 스텁이 반환한 값인지 알아낼 수 없습니다. 프롭 링커에는 월드 전용 함수가 없으므로 아바타나 프롭 스크립트에서 이런 함수를 호출해도 같은 결과가 나옵니다. 콘텐츠에 따라 어느 링커를 쓰는지는 [UnityEngine 바인딩 목록의 링커 구분](unity-surface.md#two-linkers)에 나와 있습니다.
-
-## UnityEngine.Application [#unityengineapplication]
-
-이 타입에는 바인딩이 없습니다.
-
-| 멤버 | 제약 및 대체 방법 |
+| 미지원 유형 | 실제 동작 |
 | --- | --- |
-| `Application.platform`, `version`, `productName` | 이 멤버는 사용할 수 없으므로 컴파일 시 `CVR_SCRIPTING_CONTEXT_AVATAR`, `_PROP`, `_WORLD` 기호에 따라 분기합니다. |
-| `Application.Quit`, `OpenURL` | CVR이 프로세스를 관리하므로 이 멤버는 사용할 수 없습니다. |
-| `Application.persistentDataPath`, `streamingAssetsPath` | 이 경로는 사용할 수 없으므로 [파일 저장소](../file-storage.md)를 사용합니다. |
+| 빌드의 API에 타입이나 멤버가 없음(`Application`, `StartCoroutine`, `FindObjectOfType` 및 이 문서의 다른 항목) | Unity에서 컴파일되었더라도 CS0103, CS0117, CS0246 또는 CS1061 오류로 빌드가 실패합니다. |
+| 멤버는 존재하지만 월드 전용이며 스크립트가 프롭이나 아바타에 있음 | 컴파일되지만 아무 동작도 하지 않습니다. 0, `false`, 모든 값이 0인 구조체, `null`(Unity 멤버의 문자열과 배열 포함) 또는 실제로 존재하지 않는 오브젝트를 반환합니다. |
+| 멤버가 존재하지만 게임에서 지원하지 않음 | 모든 콘텐츠에서 예외가 발생하거나 아무 동작도 하지 않습니다. [모듈에 선언되었으나 동작하지 않는 API](#in-the-module-but-not-callable)를 참조합니다. |
 
-## UnityEngine.Input (아바타와 프롭) [#unityengineinput-avatars-and-props]
+각 결과와 오류 메시지는 [API 레퍼런스](index.md#when-a-call-does-not-work-where-you-are)에 정리되어 있습니다.
 
-`Input`은 월드에만 바인딩되므로 월드 스크립트에서는 `GetKey`, `GetKeyDown`, `GetAxis`, `GetButton`, `GetMouseButton`, `anyKey`, `inputString`과 그 밖의 관련 멤버를 호출할 수 있습니다. 메뉴에 포커스가 있을 때처럼 CVR이 입력을 차단하는 동안에는 각 멤버가 반환 타입에 따라 `0`, `false` 또는 빈 문자열을 반환합니다.
+## Application, Screen, PlayerPrefs 및 로드 기능
 
-아바타와 프롭 스크립트에는 `Input` 바인딩이 없으므로 [CVR 입력](cvr-input.md) API를 쓰거나 UnityEvent에 영구 리스너가 등록된 상호작용 컴포넌트를 사용합니다. 이 이벤트를 연결하는 방법은 [Unity 이벤트 재연결](../unity-events-rewiring.md)에 나와 있습니다. `Input`으로는 VR 컨트롤러의 버튼 상태를 제대로 읽기 어려워 월드에서도 CVR 입력 API가 더 적합합니다.
+모두 바인딩되어 있지 않으므로 이를 참조하는 코드는 빌드에 실패합니다.
 
-## UnityEngine.Screen, PlayerPrefs, Resources, AssetBundle [#unityenginescreen-playerprefs-resources-assetbundle]
-
-이 타입들은 모두 바인딩에서 제외됩니다.
-
-| 타입 | 참고 |
+| API | 대체 방법 |
 | --- | --- |
-| `Screen` | CVR이 게임 창을 제어합니다. |
-| `PlayerPrefs` | 월드에서는 [파일 저장소](../file-storage.md)를 사용합니다. 아바타와 프롭에는 데이터를 영구 저장할 수단이 없습니다. |
-| `Resources.Load`, `AssetBundle` | 콘텐츠를 업로드할 때 포함한 에셋만 로드할 수 있으므로, 에셋은 직렬화된 필드를 통해 참조합니다. |
+| `Application.platform`, `version`, `productName` | 빌드 시 `#if CVR_SCRIPTING_CONTEXT_WORLD`, `_PROP`, `_AVATAR`에 따라 분기하거나 `WasmUtils.GetObjectContext()`를 호출합니다. |
+| `Application.Quit`, `OpenURL` | 게임에서 프로세스를 관리하므로 사용할 수 없습니다. |
+| `Application.persistentDataPath`, `streamingAssetsPath`, `PlayerPrefs` | 월드에서는 [파일 저장소](../file-storage.md)를 사용합니다. 프롭과 아바타에는 저장 기능이 없습니다. |
+| `Screen`, `Cursor` | 사용할 수 없습니다. 게임에서 창을 관리합니다. |
+| `Resources.Load`, `AssetBundle` | 스크립트의 필드로 에셋을 참조합니다. 콘텐츠를 업로드할 때 포함하지 않은 에셋은 로드할 수 없습니다. |
+| `SceneManager`, `Scene` | 사용할 수 없습니다. 게임이 월드 씬을 직접 로드합니다. |
 
-## UnityEngine.SceneManagement [#unityenginescenemanagement]
+## 오브젝트 검색
 
-이 네임스페이스에는 이전 빌드에서 제공하던 `Scene` 구조체를 포함해 어떤 바인딩도 없으며, 월드 씬은 CVR이 직접 로드합니다.
+`GameObject.Find(string)`은 월드와 프롭에서 동작하며 로드된 모든 씬의 활성 오브젝트를 검색합니다. 다른 콘텐츠의 오브젝트도 반환할 수 있으며 해당 오브젝트의 값은 읽을 수 있지만 변경할 수는 없습니다. `GameObject.FindWithTag`, `FindGameObjectsWithTag`, `Object.FindObjectOfType`, `FindObjectsOfType`, `FindFirstObjectByType`, `FindObjectsByType`, `DontDestroyOnLoad`는 빌드에 존재하지 않습니다. 필요한 오브젝트를 필드로 참조하거나 `Transform.Find`와 `GetComponentsInChildren<T>()`로 스크립트가 속한 콘텐츠의 루트 아래를 검색합니다.
 
-## 오디오 믹서와 AudioListener [#audio-mixers-and-audiolistener]
+## 프롭과 아바타의 입력
 
-`AudioMixer`, `AudioMixerSnapshot`, `AudioListener`는 바인딩에서 빠졌습니다. `AudioMixerGroup`은 `AudioSource.outputAudioMixerGroup`의 값으로만 다루며, 이 속성을 설정하려면 오디오 소스와 믹서 그룹이 둘 다 스크립트가 속한 콘텐츠 안에 있어야 합니다. 런타임에 추가한 `AudioSource`의 소리와 `AudioSource.PlayClipAtPoint`로 재생한 소리는 자동으로 월드 믹서 그룹에 연결됩니다.
+`UnityEngine.Input`은 월드 전용입니다. 프롭과 아바타에서는 값을 읽는 호출이 모두 컴파일되지만 `0`, `false`를 반환하며 `Input.inputString`은 `null`을 반환합니다. 모든 콘텐츠 유형에서 동작하는 [CVR 입력](cvr-input.md)으로 플레이어의 조작 상태를 읽거나 UnityEvent가 있는 상호작용 컴포넌트를 사용합니다([Unity 이벤트 재연결](../unity-events-rewiring.md) 참조).
 
-## 코루틴과 yield 명령 [#coroutines-and-yield-instructions]
+## 오디오 믹서와 AudioListener
 
-`Coroutine`과 `MonoBehaviour.StartCoroutine`, `WaitFor*` 타입에는 바인더가 없으므로 실행 시점을 제어할 때는 `Update`에서 자체 타이머를 관리하거나 간단한 상태 머신을 만들어 직접 갱신합니다.
+`AudioMixer`, `AudioMixerSnapshot`, `AudioListener`는 바인딩되어 있지 않습니다. `AudioMixerGroup`은 `AudioSource.outputAudioMixerGroup`의 값으로만 다룰 수 있으며, 이 속성을 설정하려면 오디오 소스와 믹서 그룹이 모두 스크립트가 속한 콘텐츠에 있어야 합니다. 월드 스크립트에서 런타임에 추가한 `AudioSource`와 `AudioSource.PlayClipAtPoint`에서 사용하는 오디오 소스의 소리는 월드 효과음 출력으로 전달됩니다.
 
-## UnityEngine.Rendering에서 제한되는 타입 [#most-of-unityenginerendering]
+## 코루틴과 Invoke
 
-바인딩이 있는 렌더링 타입은 `CommandBuffer`, `RenderTargetIdentifier`, `RenderTargetBinding`, `ShaderTagId`, `GlobalKeyword`, `LocalKeyword`, `LocalKeywordSpace`, `SortingGroup`, `SphericalHarmonicsL2`의 9개뿐입니다. 이전 빌드에서 제공하던 `AsyncGPUReadbackRequest`, `GraphicsFence`, `RendererList`, `ScriptableCullingParameters`와 `UnityEngine.Experimental.Rendering`의 레이 트레이싱 타입 등은 바인딩에서 빠졌으며, 카메라에 커맨드 버퍼를 연결하는 기능은 월드에서만 사용할 수 있습니다.
+`StartCoroutine`, `Invoke`, `InvokeRepeating`, `Coroutine`, `WaitFor*` 타입은 빌드에 존재하지 않습니다. 실행 시점을 제어해야 하는 작업은 `Update`에서 직접 타이머를 관리하거나 간단한 상태 머신을 갱신하는 방식으로 구현합니다.
 
-## 월드 전용 API [#world-only-apis]
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-아래 API는 월드 링커에만 정의되어 있으므로 아바타나 프롭에서 호출하면 빈 스텁에 연결됩니다.
+public partial class Blinker : WasmBehaviour
+{
+    public GameObject lamp;
+    public float interval = 0.5f;
+    float next;
 
-| 그룹 | API |
+    void Update()
+    {
+        if (Time.time < next) return;   // a timer in Update instead of a coroutine or Invoke
+        next = Time.time + interval;
+        lamp.SetActive(!lamp.activeSelf);
+    }
+}
+```
+
+## UnityEngine.Rendering에서 제한되는 타입
+
+`UnityEngine.Rendering`에서 바인딩된 타입은 `CommandBuffer`, `RenderTargetIdentifier`, `RenderTargetBinding`, `ShaderTagId`, `GlobalKeyword`, `LocalKeyword`, `LocalKeywordSpace`, `SortingGroup`, `SphericalHarmonicsL2`의 아홉 가지입니다. `AsyncGPUReadbackRequest`, `GraphicsFence`, `RendererList`, `ScriptableCullingParameters` 및 레이 트레이싱 타입은 바인딩되어 있지 않습니다. 카메라에 커맨드 버퍼를 연결하는 기능은 월드 전용입니다.
+
+## 월드 전용 API
+
+다음 API는 존재하지만 월드 스크립트에서만 동작합니다. 아바타나 프롭에서 호출하면 컴파일되지만 아무 동작도 하지 않습니다.
+
+| 구분 | API |
 | --- | --- |
 | 오브젝트 생성 | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, 렌더 텍스처 생성자, 인수 8개를 받는 `Texture2D` 생성자를 제외한 모든 텍스처 생성자, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
-| 전역 상태 설정 | `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, `QualitySettings`의 그림자 설정, NavMesh 데이터와 링크 |
-| GPU 및 직접 렌더링 | `Graphics.Blit`과 마지막 인수가 `LightProbeProxyVolume`인 12개 인수 오버로드를 제외한 모든 `Graphics.DrawMeshInstanced` 오버로드, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` 생성자, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
+| 공유 상태 | `RenderSettings`의 설정자, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, `QualitySettings`의 그림자 관련 설정자, NavMesh 데이터 및 링크 |
+| GPU 및 직접 렌더링 | `Graphics`(`DrawMeshInstanced`의 오버로드 하나 제외), `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` 생성자, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
+| 오디오 소스 설정 | `AudioSource.priority`와 `AudioSource.spatialize`의 설정자(프롭에서도 값 읽기는 가능) |
 | 입력과 아바타 | `Input`, `AvatarBuilder` |
-| CVR 월드 API | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
+| ChilloutVR | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
 
-전체 목록은 UnityEngine 바인딩 목록의 [월드 전용 멤버](unity-surface.md#world-only-members)에 나와 있습니다.
+전체 목록은 [월드 전용 멤버](unity-surface.md#world-only-members)에서 확인할 수 있습니다.
 
-## 모듈에 선언되었으나 동작하지 않는 API [#in-the-module-but-not-callable]
+## 모듈에 선언되었으나 동작하지 않는 API
 
-CCK WASM 모듈과 게임 빌드의 정의가 서로 달라, 일부 API는 어느 콘텐츠에서도 동작하지 않습니다.
+다음 이름은 스크립트를 컴파일하는 두 환경 중 한쪽에만 존재하거나, 양쪽에 존재하지만 게임에서 동작하지 않습니다.
 
 | API | 현재 게임 빌드에서의 동작 |
 | --- | --- |
-| `CVR.CVRClone` (`Create`, `GetCloneRoot`, `SetPosition` 등) | 모듈에는 선언되어 있지만 두 링커 어디에도 `CVRClone_*` 임포트가 없어 월드, 프롭, 아바타 모두에서 스텁이 호출됩니다. `Create`가 반환하는 복제본의 핸들은 `0`이며, 실제로 복제되는 오브젝트는 없습니다. |
-| `UnityEngine.PhysicsMaterial` | 게임은 Unity 6의 이름인 `PhysicsMaterial`을 바인딩하지만, 모듈에는 Unity 2022에서 사용한 `PhysicMaterial`만 있으므로 `PhysicsMaterial`을 참조하는 코드는 컴파일되지 않습니다. 이 경우 `PhysicMaterial`을 사용합니다. 게임의 호환 임포트가 호출을 `PhysicsMaterial`로 전달하므로 월드와 프롭에서 `new PhysicMaterial()`로 물리 머티리얼을 만들고 마찰과 반발력 속성을 사용하거나, 스크립트가 속한 콘텐츠의 콜라이더에 이 머티리얼을 지정할 수 있습니다. 자세한 내용은 [Unity 2022 이름](#unity-2022-names)에 나와 있습니다. |
-| `Player.SetOriginPosition`, `Player.SetOriginRotation` | 두 메서드 모두 바인딩은 되어 있지만 호출할 때마다 `NotImplementedException`이 발생하므로 `LocalPlayer.CharacterController.SetPosition`과 `SetRotation`을 사용합니다. |
-| `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | 월드에서는 바인딩되지만 호출하면 항상 `NotImplementedException`이 발생하고, 프롭과 아바타에서는 스텁에 연결됩니다. |
+| `CVR.CVRClone` (`Create`, `GetCloneRoot`, `SetPosition` 등) | 빌드에는 존재하지만 Unity에는 없으므로 이를 사용하는 스크립트는 Unity에서 컴파일되지 않습니다. 빌드에서도 게임에 구현된 기능이 없어 모든 호출이 아무 동작도 하지 않으며 `Create`는 실제로 존재하지 않는 복제본을 반환합니다. |
+| `CVR.CVRCamera`, `CVRPlayerCamera`, `CVRPortableCamera` | Unity에는 존재하지만 빌드에는 없으므로 빌드에 실패합니다. [CVR 카메라](cvr-camera.md)를 참조합니다. |
+| `CVR.WasmVM` (`GetThisVM`, `SendMessage`, `SubscribeToMessage` 등) | 빌드에는 존재하지만 Unity에는 없습니다. 모든 멤버는 `null` 또는 `0`을 반환하고 아무 동작도 하지 않습니다. |
+| `CVR.CVRUtils.CrashVM()` | 빌드에는 존재하지만 Unity에는 없으므로 호출은 `#if CVR_SCRIPTING_ENVIRONMENT` 안에 작성합니다. 게임에서는 동작하며 현재 클라이언트에서 월드의 모든 스크립트 또는 해당 프롭이나 아바타의 인스턴스에 속한 모든 스크립트를 콘텐츠를 다시 로드할 때까지 중단합니다([제한](../limits.md#what-a-call-that-runs-over-does) 참조). |
+| `catch (WasmAccessDeniedException)` | 클래스는 Unity에 존재하지만 빌드에는 해당 이름으로 존재하지 않으므로 빌드가 실패합니다. `Exception`을 처리합니다. |
+| `UnityEngine.PhysicsMaterial` | 빌드가 실패합니다. 월드와 프롭에서 동작하는 Unity 2022의 이름인 `PhysicMaterial`을 사용합니다([Unity 2022 이름](#unity-2022-names) 참조). |
+| `Player.SetOriginPosition`, `Player.SetOriginRotation` | 항상 예외가 발생합니다. 게임은 `NotImplementedException`을 로그에 기록하지만 스크립트에는 `The method or operation is not implemented.` 메시지를 포함한 예외가 전달됩니다(아바타에서는 접근 오류). 따라서 `Exception`을 처리합니다. `LocalPlayer.CharacterController.SetPosition`과 `SetRotation`을 사용합니다. |
+| `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | 월드 스크립트 전용이며 월드에서도 항상 같은 미구현 오류가 발생하므로 `Exception`을 처리합니다. 프롭이나 아바타에서는 `GetCurrentWorld`가 실제로 존재하지 않는 오브젝트를 반환하며 `Name`과 `ContentId`는 `ArgumentNullException`을 발생시킵니다. |
+| `Networking.GetInstanceOwner()` | 실제 플레이어에 대응하지 않는 플레이어 오브젝트를 반환합니다. [네트워킹](../networking.md)을 참조합니다. |
+| `AudioSource.SetSpatializerFloat` | 모든 콘텐츠 유형에서 아무 동작도 하지 않고 `false`를 반환합니다. `GetSpatializerFloat`로 읽는 것은 가능합니다. 3D 사운드는 `spatialBlend`, `spread`, `minDistance`, `maxDistance`로 조절합니다. |
+| 직접 작성한 `WasmBehaviour` 클래스를 사용하는 `GameObject.AddComponent<T>()` | 월드와 프롭에서 예외가 발생합니다. Unity의 Play Mode에서는 동작하므로 게임에서 테스트해야 문제를 확인할 수 있습니다. Unity에서 해당 비헤이비어를 오브젝트에 추가하고 필요할 때 `enabled`로 활성화합니다. |
+| `[DefaultExecutionOrder]`, `[WasmRuntimeInitializeOnLoadMethod]` | [WASM 스크립트용 C# 특성](available-attributes.md) 참조 |
 
-## Unity 2022 이름 [#unity-2022-names]
+## Unity 2022 이름
 
-CCK WASM 모듈은 Unity 2022를 기준으로 생성되어 `Rigidbody.velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial`, `OffMeshLink` 등 이전 이름을 제공합니다. Unity 6에서 실행되는 게임은 `Assembly-CSharp.dll`의 `WasmScripting.Bindings.Legacy2022.Legacy2022Links`가 제공하는 호환 임포트를 월드 링커와 프롭 링커에 모두 등록해 두 버전을 연결합니다. 따라서 월드와 프롭에서는 일반적인 접근 검사를 통과하면 이 이름을 사용할 수 있으며, `velocity`, `drag`, `angularDrag`는 각각 Unity 6의 `linearVelocity`, `linearDamping`, `angularDamping`에 연결됩니다. 전체 목록과 멤버별 대응 관계는 UnityEngine 바인딩 목록의 [Unity 2022 호환 임포트](unity-surface.md#compatibility-imports)에 나와 있습니다.
+CCK WASM 모듈은 Unity 2022를 기준으로 만들어져 `Rigidbody.velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial`, `OffMeshLink` 등 이전 이름을 제공하며 게임은 Unity 6에서 실행됩니다. 게임은 이 이름들을 Unity 6의 멤버로 연결하므로 `velocity`, `drag`, `angularDrag`는 각각 `linearVelocity`, `linearDamping`, `angularDamping`에 값을 반영합니다. 월드와 프롭에서 일반적인 콘텐츠 소속 조건을 충족하면 동작합니다. 전체 목록은 UnityEngine 바인딩 목록의 [Unity 2022 이름](unity-surface.md#unity-2022-names)에 나와 있습니다.
 
-호환 임포트를 사용할 때는 다음 동작에 유의합니다.
-
-| 상황 | 동작 |
+| 상황 | 실제 동작 |
 | --- | --- |
-| `Rigidbody.linearVelocity`, `Rigidbody.linearDamping`, `Rigidbody.angularDamping`, `TMP_Text.textWrappingMode`, `PhysicsMaterial` 등 Unity 6 이름 사용 | 모듈에 해당 멤버가 없어 컴파일되지 않습니다. Unity 2022 이름을 사용합니다. |
-| `TMP_TextInfo.Clear` 또는 `ClearLineInfo` 호출 | 두 메서드 모두 바인딩되어 있지만 게임은 접근 검사만 수행하며 데이터를 지우지 않습니다. |
-| 다른 콘텐츠의 오브젝트에 `Object.GetInstanceID` 호출 | 대상의 범위가 `Self`여야 하므로 `WasmAccessDeniedException`이 발생합니다. 다른 콘텐츠의 오브젝트는 직접 비교하거나 `GetHashCode()`를 사용합니다. |
-| 아바타 스크립트에서 이 이름 사용 | 접근 검사를 거치는 다른 멤버와 마찬가지로 예외가 발생합니다. 자세한 조건은 [권한](../permissions.md)에 나와 있습니다. |
-| 프롭에서 `Rigidbody2D`, `ArticulationBody`, `AreaEffector2D`, `PointEffector2D` 멤버 호출 | 호출은 바인딩되어 있지만 게임이 이 컴포넌트를 월드에만 남겨 두므로 프롭에는 호출할 대상이 없습니다. |
+| `Rigidbody.linearVelocity`, `linearDamping`, `angularDamping`, `TMP_Text.textWrappingMode`, `PhysicsMaterial` 등 Unity 6 이름 사용 | 빌드가 실패합니다. Unity 2022 이름을 사용합니다. |
+| `TMP_TextInfo.Clear` 또는 `ClearLineInfo` 호출 | 호출은 동작하지만 데이터는 지워지지 않습니다. |
+| 다른 콘텐츠의 오브젝트에 `Object.GetInstanceID` 호출 | 스크립트가 속한 콘텐츠만 허용하므로 예외가 발생합니다. `==`로 오브젝트를 비교하거나 `GetHashCode()`를 사용합니다. |
+| 아바타 스크립트에서 이 이름 사용 | 접근 검사를 거치는 모든 멤버와 마찬가지로 예외가 발생합니다. |
+| 프롭에서 `Rigidbody2D`, `ArticulationBody`, `AreaEffector2D`, `PointEffector2D` 사용 | 멤버는 존재하지만 게임이 이 컴포넌트를 월드에서만 유지하므로 프롭에는 호출할 대상이 없습니다. |
 
-## 사용 범위가 제한된 API [#things-that-exist-but-are-restricted]
+## 사용 범위가 제한된 API
 
-아래 API에는 바인딩이 있지만, 실제로 허용되는 동작은 범위 검사에서 결정됩니다.
+다음 API는 일정한 조건에서 동작합니다. `Object.Destroy`와 `DestroyImmediate`의 대상 오브젝트는 스크립트가 속한 콘텐츠에 있어야 합니다. 다른 콘텐츠의 오브젝트는 값을 읽는 호출만 가능하며 변경할 수 없습니다. 어느 씬에도 속하지 않은 프리팹 에셋은 읽기를 포함한 모든 호출에서 거부되며 `Instantiate`도 해당합니다. 월드에서 복제본을 소환하려면 월드 씬에 비활성화된 템플릿 오브젝트를 두고 이를 인스턴스화합니다.
 
-`GameObject.Find`는 모든 콘텐츠 유형에 바인딩되며 다른 콘텐츠에 속한 오브젝트도 찾을 수 있습니다. 다만 이렇게 찾은 외부 오브젝트에는 `ExternalContent` 범위가 적용되어 값을 읽을 수만 있습니다. `Object.Destroy`와 `DestroyImmediate`로 제거할 수 있는 대상은 스크립트가 속한 콘텐츠 안의 오브젝트뿐입니다.
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-프리팹 에셋에는 `None` 범위가 적용되므로 해당 핸들을 대상으로 호출하면 읽기까지 모두 거부됩니다. 프리팹을 사용하려면 월드 전용인 `Instantiate`로 인스턴스를 만들어야 합니다.
+public partial class Spawner : WasmBehaviour
+{
+    public GameObject template;   // a disabled object in this world's scene, not a prefab asset
 
-## ScriptableObject [#scriptableobject]
+    [ExternallyVisible]
+    public void SpawnOne()
+    {
+        GameObject copy = Instantiate(template, transform.position, transform.rotation);
+        copy.SetActive(true);
+    }
+}
+```
 
-`ScriptableObject`는 다른 타입이 참조하는 기반 타입일 뿐 바인더가 없어 지원되지 않으며, `ScriptableObject`를 담는 필드도 모듈에 전달되지 않습니다. 공유 데이터는 `[WasmSerialized]`를 붙인 클래스에 담아 `WasmBehaviour`에서 사용하거나 설정용 비헤이비어의 일반 필드에 둡니다. 모듈에 값을 전달하는 방식은 [직렬화](../serialization.md)에 나와 있습니다.
+## ScriptableObject와 Gizmos
 
-## System.IO [#systemio]
+`ScriptableObject`를 사용한 코드는 컴파일되지만 바인딩된 멤버가 없으므로 스크립트에서 ScriptableObject 에셋의 데이터를 읽을 수 없습니다. 공유 설정은 `[Serializable]`을 붙인 `partial` 클래스나 설정용 비헤이비어에 보관합니다([직렬화](../serialization.md#your-own-classes-and-structs) 참조). `Gizmos`는 `OnDrawGizmos` 코드가 빌드될 수 있도록 존재하지만 게임에서는 모든 `Gizmos` 호출이 아무 동작도 하지 않습니다.
 
-게스트에 파일 시스템을 제공하지 않으므로 WASI 임포트는 `WasmStubs`의 스텁으로 연결됩니다. 각 스텁의 동작은 다음과 같습니다.
+## 파일, 네트워크 및 시스템 접근
 
-| 임포트 | 동작 |
-| --- | --- |
-| `fd_read`, `fd_write`, `fd_seek`, `fd_close`, `fd_filestat_get`, `fd_fdstat_get`, `fd_prestat_get` 등 | 반환값은 `8` (`EBADF`)입니다. |
-| `path_open`, `path_filestat_get`, `path_readlink`, `path_unlink_file` | `0`을 반환하지만 데이터를 생성하지 않습니다. |
-| `environ_get`, `environ_sizes_get` | 반환값은 `0`이며 출력은 비어 있습니다. |
-| `clock_time_get` | 실제 클록의 시간 값을 가져옵니다. |
-| `random_get`, `mono_wasm_browser_entropy` | `System.Random`에서 가져온 값으로 버퍼를 채웁니다. |
-| `sched_yield`, `poll_oneoff` | 반환값은 `0`입니다. |
+파일 시스템은 제공되지 않습니다. `System.IO`를 사용한 코드는 컴파일되지만 디스크에는 접근할 수 없습니다. 월드에서 데이터를 저장하려면 [파일 저장소](../file-storage.md)를 사용합니다. 스크립트 인스턴스 간 [네트워킹](../networking.md) 외에는 네트워크 접근도 불가능하므로 소켓이나 HTTP를 사용할 수 없습니다. 월드 권한인 `HttpApiAllowed`와 `HttpAllowedDomains`는 존재하지만 현재 게임 빌드에는 이에 대응하는 HTTP API가 없습니다.
 
-월드에서 데이터를 영구 저장할 때는 [파일 저장소](../file-storage.md)를 사용합니다. `random_get`이 제공하는 난수는 `System.Random`에서 가져오므로 암호학적 용도로는 안전하지 않습니다.
-
-## System.Net과 소켓 [#systemnet-and-sockets]
-
-스크립트에서 TCP, UDP, HTTP를 직접 사용할 수 없으므로 같은 인스턴스의 다른 플레이어와 데이터를 주고받을 때는 [네트워킹](../networking.md)을 사용합니다. `HttpApiAllowed`와 `HttpAllowedDomains`는 월드 권한으로 정의되어 있지만, 현재 빌드에는 이 권한에 대응하는 HTTP 호스트 함수가 없습니다. 두 권한은 [월드 권한](../world-permissions.md)에 정리되어 있습니다.
-
-## 프로세스, P/Invoke, Reflection.Emit [#processes-pinvoke-and-reflectionemit]
+`DateTime.UtcNow`와 `Stopwatch`는 실제 시계의 값을 읽습니다. `Guid.NewGuid()`, `RandomNumberGenerator`, 기본 시드 등 런타임이 시스템에 요청하는 난수는 암호학적으로 안전하지 않은 생성기에서 가져오므로 비밀 정보에 사용하지 않습니다. 출력은 게임 로그에 기록되는 `Debug.Log`를 사용합니다.
 
 | API | 상태 |
 | --- | --- |
-| `System.Diagnostics.Process` | 하위 프로세스 실행 불가 |
-| `[DllImport]` | 모듈은 CVR 링커에 정의된 함수만 임포트할 수 있으며, 이외의 함수는 빈 스텁에 연결됩니다. |
-| `System.Reflection.Emit` | NativeAOT 빌드 도구 모음과 호환되지 않습니다. 생성된 프로젝트에는 기본적으로 `IlcDisableReflection`이 설정됩니다. `CCKWasmProjectDescriptor`에서 리플렉션을 활성화하면 이 설정이 적용되지 않으며 모듈 크기가 크게 늘어납니다. |
+| `System.Diagnostics.Process` | 프로세스 실행 불가 |
+| `[DllImport]` | 컴파일되지만 호출할 네이티브 코드가 없으므로 메서드를 호출하면 `PlatformNotSupportedException`(`Lazy PInvoke resolution is not supported when targeting WebAssembly.`)이 발생합니다. |
+| `System.Reflection.Emit` | CCK에서 사용하는 컴파일러가 지원하지 않습니다. 일반 리플렉션은 `CCKWasmProjectDescriptor`에서 활성화하지 않는 한 꺼져 있으며 활성화하면 모듈 크기가 크게 늘어납니다. |
+| `System.Threading.Thread`, `Task`, `async` | 컴파일되지만 스크립트는 단일 스레드에서 실행되므로 병렬로 실행되는 작업은 없습니다. 모든 Unity 및 CVR 호출은 메인 스레드에서 이루어져야 합니다. |
 
-## 스레드와 비동기 실행 [#threads-and-async]
+## 실행되지 않는 이벤트
 
-Wasmtime 설정에서 WASM 스레드를 활성화하지 않으므로 `System.Threading.Thread`로 실제 스레드를 시작할 수 없습니다. `Task`와 `async`를 사용한 코드는 컴파일되지만, 작업을 시작한 이벤트 호출이 진행되는 동안 VM의 단일 스레드에서 모든 작업을 실행합니다. Unity와 CVR 바인딩을 메인 스레드 이외의 스레드에서 호출하면 항상 `InvalidOperationException`이 발생합니다.
+게임은 `WasmBehaviour`의 `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized`, `OnConnectedToServer`를 호출하지 않습니다. 실제로 호출되는 이벤트는 [이벤트](../events.md)에서 확인할 수 있습니다.
 
-## 전달되지 않는 이벤트 [#disallowed-events]
-
-`OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized`, `OnConnectedToServer`는 호스트가 전달하지 않는 이벤트입니다. 호스트의 이벤트 전달 방식은 [이벤트](../events.md)에 나와 있습니다.
-
-## 요약 [#summary]
+## 요약
 
 | 작업 | 사용 방법 |
 | --- | --- |
-| 파일 읽기 및 쓰기 | [파일 저장소](../file-storage.md) (월드 전용, 권한 필요) |
+| 파일 읽기 또는 쓰기 | [파일 저장소](../file-storage.md) (월드 전용, 플레이어 권한 필요) |
 | 다른 플레이어에게 데이터 전송 | [네트워킹](../networking.md) |
-| 키보드 또는 마우스 입력 읽기 | `Input`은 월드에서, [CVR 입력](cvr-input.md)은 모든 콘텐츠에서 사용 가능 |
-| 런타임 오브젝트 생성 | 월드에서 `Instantiate` 사용 (아바타와 프롭에서는 생성 불가) |
-| 사용자 ID 조회 | `Player.GetUserId()` 호출 (`AccessUserIdentity` 월드 권한 필요) |
-| 런타임 에셋 로드 | 빌드 시 에셋 참조 설정 |
+| 키보드, 마우스 또는 컨트롤러 입력 읽기 | 모든 콘텐츠에서 [CVR 입력](cvr-input.md), 월드에서는 `Input` 사용 가능 |
+| 런타임에 오브젝트 소환 | 월드에서 씬의 템플릿에 `Instantiate` 사용. 프롭과 아바타에서는 불가능합니다. |
+| 일정 시간 후 작업 실행 | `Update`에서 타이머 사용 |
+| 플레이어의 식별 정보 조회 | `AccessUserIdentity` 월드 권한을 얻어 `Player.GetUserId()` 호출 |
+| 런타임에 에셋 로드 | 빌드 전에 필드로 에셋 참조 |
 | 다른 스레드에서 작업 실행 | 지원하지 않음 |
 
-## 관련 문서 [#related]
+## 관련 문서
 
-[바인딩 목록](bindings-surface.mdx)에는 제공되는 바인딩 전체가 정리되어 있습니다. 월드 전용 멤버와 접근 제한은 [UnityEngine 바인딩 목록](unity-surface.md)에, 바인딩이 있는 호출에서도 예외가 발생하는 조건은 [권한](../permissions.md)에 나와 있습니다.
+[바인딩 목록](bindings-surface.mdx)에는 바인딩된 API 전체가 정리되어 있습니다. 월드 전용 멤버와 제한은 [UnityEngine 바인딩 목록](unity-surface.md)에, 바인딩된 멤버를 호출해도 예외가 발생하는 이유는 [권한](../permissions.md)에 나와 있습니다.

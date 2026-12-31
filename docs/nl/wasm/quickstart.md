@@ -1,23 +1,21 @@
 ---
 title: Eerste stappen
-description: 'Een eerste CVR WASM-script schrijven, bouwen en uitvoeren om "Hello, world!" te loggen.'
+description: 'Een eerste ChilloutVR WASM-script schrijven, bouwen en uitvoeren, met een "Hello, world!"-bericht in het logbestand van het spel.'
 tags: [wasm, quickstart, tutorial]
-sourceHash: "75bf8356393a"
+sourceHash: "b4f1d141b8e6"
 ---
 
-Deze handleiding laat zien hoe een eerste CVR WASM-script het bericht "Hello, world!" naar het logbestand schrijft. Installeer het WASM-pakket van de CCK, voeg een `CCKWasmProjectDescriptor` toe aan het hoofdobject van de content en schrijf een `WasmBehaviour`-script dat het bericht logt. Bouw en upload vervolgens de content. Met ervaring in het schrijven van Unity-scripts duurt dit minder dan vijf minuten.
+In deze handleiding ontstaat uit een leeg script een bericht in het logbestand van het spel. Maak een `WasmBehaviour`, voeg het toe aan een object in een wereld, bouw de wereld met Build & Test en zoek het bericht op in het logbestand. Met ervaring in Unity-scripts neemt dit enkele minuten in beslag, plus de eenmalige download van de hulpmiddelen.
 
 ## Benodigdheden [#what-you-need]
 
-Gebruik de Unity-versie die bij de CVR CCK hoort en importeer het pakket `CVR.CCK.Wasm` in het Unity-project. Voor de eerste build is een internetverbinding nodig, omdat het buildproces de preview van de .NET 10 SDK, WASI SDK 25 en versie 0.0.86 van de WASM-module van de CCK downloadt naar `ChilloutVR/CVRBuildTools/` in de lokale map voor applicatiegegevens.
+Gebruik ChilloutVR op de bètabranch public-scripting (public-nightly werkt ook). Op de standaardbranch verwijdert het spel WASM-scripts uit alle werelden, props en avatars tijdens het laden, waardoor de scripts nooit worden uitgevoerd. Gebruik in Unity een project met de ChilloutVR CCK en het bijbehorende WASM-scriptpakket, in een editorversie van 2021.3.19f1 tot en met 2022.3.61f1 op Windows of Linux, met Windows als doelplatform. De CCK weigert editorversies buiten dat bereik met de melding "Unity version '...' is not supported." Voeg op Linux Windows Build Support toe zoals beschreven op [Linux](/linux). De WASM-versie van de CCK bevindt zich nog in een besloten testfase en de API verandert nog tussen releases.
 
-## Status [#status]
-
-Het spel voert al WASM-scripts uit op public-scripting, dat de stabiele release volgt, en op public-nightly. De WASM-versie van de CCK is nodig om de scripts te bouwen en bevindt zich nog in een besloten testfase op uitnodiging. Op termijn moet WASM de ondersteuning voor Lua-scripts in CVR vervangen.
+Bij de eerste build worden de compilerhulpmiddelen gedownload. Daarvoor zijn een internetverbinding en enkele minuten nodig. Daaropvolgende builds duren enkele seconden.
 
 ## Stap 1. Een nieuw script [#step-1-create-the-script]
 
-Kies in Unity `Assets > Create > CVR Wasm Behavior (C#)` en geef het bestand de naam `HelloWorld.cs`. Unity maakt het script aan met het volgende sjabloon.
+Kies in het venster Project de optie Create > CVR Wasm Behavior (C#) en geef het bestand de naam `HelloWorld`. Open het bestand en voeg in `Start` een logregel toe.
 
 ```csharp
 using UnityEngine;
@@ -25,76 +23,51 @@ using WasmScripting;
 
 public partial class HelloWorld : WasmBehaviour
 {
-    void Start()  { }
-    void Update() { }
-}
-```
-
-De volgende drie onderdelen bepalen hoe het script aan WASM en de serialisatie is gekoppeld.
-
-| Onderdeel | Functie |
-| --- | --- |
-| `using WasmScripting;` | Importeert de naamruimte met `WasmBehaviour` en de serialisatieattributen. |
-| `: WasmBehaviour` | Geeft de basisklasse aan waarvan WASM-scripts erven. Ze erven dus niet rechtstreeks van `MonoBehaviour`. |
-| `partial` | Is verplicht omdat de serialisatiegenerator tijdens de build een tweede deel van de klasse toevoegt. |
-
-## Stap 2. Een bericht in het logbestand [#step-2-say-hello]
-
-Voeg in `Start()` de aanroep toe die het bericht logt.
-
-```csharp
-using UnityEngine;
-using WasmScripting;
-
-public partial class HelloWorld : WasmBehaviour
-{
+    // Start is called before the first frame update
     void Start()
     {
-        Debug.Log("Hello, world!");
+        Debug.Log("[HelloWorld] Hello, world!");
     }
 
-    void Update() { }
+    // Update is called once per frame
+    void Update()
+    {
+        
+    }
 }
 ```
 
-Via `Debug.Log(string)` stuurt het logsysteem van CVR de tekenreeks in Play Mode naar de Unity Console en in het spel naar het CVR-logbestand.
+Drie onderdelen van het sjabloon zijn van belang. `using WasmScripting;` importeert de naamruimte met `WasmBehaviour` en de attributen. `: WasmBehaviour` vervangt `MonoBehaviour`, waarvan WASM-scripts geen gebruik kunnen maken. `partial` is verplicht omdat het buildproces het andere deel van de klasse genereert. De tag `[HelloWorld]` aan het begin van het bericht maakt het gemakkelijk om de regel terug te vinden, aangezien het logbestand niet vermeldt welk script een regel heeft geschreven.
 
-## Stap 3. Het script op een GameObject [#step-3-attach-to-a-gameobject]
+## Stap 2. Het script in de content [#step-2-put-it-in-your-content]
 
-1. Voeg via `GameObject > 3D Object > Cube` een kubus toe als primitief object in de scène.
-2. Selecteer de nieuwe kubus.
-3. Klik in de Inspector op Add Component, zoek `HelloWorld` en voeg het script toe.
+Gebruik een wereld voor de eerste test. In de huidige build van het spel spawnt Build & Test geen props (ChilloutVR toont "Loading local test prop", maar er verschijnt niets) en bij vrijwel elke aanroep vanuit een avatarscript treedt een uitzondering op (zie [Avatarscripts](permissions.md#avatar-scripts)). Upload en spawn een prop om een propscript uit te proberen.
 
-## Stap 4. De projectdescriptor op het hoofdobject [#step-4-wire-a-content-descriptor]
+1. Selecteer een object in de wereldscène. Een leeg object volstaat.
+2. Kies in de Inspector Add Component, zoek `HelloWorld` en voeg het toe.
 
-Het hoofdobject van de avatar, prop of wereld heeft een `CCKWasmProjectDescriptor` nodig. Gebruik voor de eerste test een prop of wereld. In de huidige client leidt elke aanroep met een toegangscontrole vanuit een avatarscript tot een uitzondering. Dat geldt voor bijna alle Unity-aanroepen (zie [Rechten](permissions.md#layer-2-the-script-context)). Dit voorbeeld werkt ook op een avatar doordat `Debug.Log` geen toegangscontrole uitvoert, maar bij een volgende test met andere aanroepen treedt waarschijnlijk wel een uitzondering op.
+Verdere configuratie is overbodig. De CCK vindt het script tijdens de build.
 
-1. Selecteer het hoofdobject van de content.
-2. Kies Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor.
-3. Behoud de standaardinstellingen. Het buildproces vindt de `WasmBehaviour`-componenten automatisch.
+## Stap 3. Build en test [#step-3-build-and-test]
 
-Maak het `HelloWorld`-GameObject zo nodig een onderliggend object van het hoofdobject van de content.
+1. Open het CCK-paneel en selecteer de wereld.
+2. Zet de buildmodus op Local Test en klik op Build & Test.
+3. Wacht bij de eerste build terwijl de voortgangsbalk "Installing .NET SDK", "Installing WASI SDK" en "Installing CCK Wasm Module" toont. Daarna volgt "Compiling Wasm" en start ChilloutVR met de content.
 
-## Stap 5. De build [#step-5-build]
+Bij een mislukte build geven de rode regels in de Unity Console de oorzaak aan. Op de pagina [Buildproces](build-pipeline.md#where-build-errors-appear) staat hoe deze meldingen te lezen zijn.
 
-Volg de gebruikelijke procedure van de CCK. Selecteer voor een prop de `CVRSpawnable` en klik op Upload. Gebruik voor een avatar of wereld de bijbehorende uploadknop. Tijdens de eerste build verschijnen in de Unity Console voortgangsbalken voor `Installing .NET SDK` en `Installing WASI SDK`. Die eenmalige installatie duurt enkele minuten. Daarna gebruikt het buildproces de bestanden uit de cache en is een build binnen enkele seconden klaar.
+## Stap 4. Het bericht in het logbestand [#step-4-find-your-message]
 
-Het buildproces schrijft de module naar `Assets/WasmModule.wasm` en voegt aan het hoofdobject van de content een `WasmVMAnchor` toe die naar dat bestand verwijst.
-
-## Stap 6. Controle van het logbestand [#step-6-see-the-log]
-
-Zodra een speler een instantie met de gebouwde content binnengaat, laadt CVR de WASM-module en roept het `Start` aan. Het volgende bericht hoort in het logbestand van de client te verschijnen of, bij een test in Play Mode, in de Unity Console.
+Er hoeft geen instantie te worden betreden. ChilloutVR verlaat de huidige instantie en laadt de wereld in een lokale testinstantie waarin de speler alleen is, met de melding "Loading local test world". Het script voert `Start` uit zodra de wereld is geladen. Open het logbestand van het spel en zoek naar `[HelloWorld]`.
 
 ```text
-Hello, world!
+[HelloWorld] Hello, world!
 ```
+
+Op Windows is het logbestand `Player.log` in `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR\`. Onder Proton staat het in dezelfde map binnen het Proton-prefix van het spel, `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/`. Open de map in het spel via Settings > Support > Open Logs Folder. Het spel maakt bij elke start een nieuw logbestand aan. Bekijk het daarom vóór een herstart. [Compileerfouten en foutopsporing](errors-and-debugging.md) geeft meer uitleg over het lezen ervan.
 
 ## Verwante onderwerpen [#what-to-read-next]
 
-[Ontwikkeling van WASM-scripts](authoring.md) beschrijft het volledige proces, inclusief de serialisatieattributen en de velden van de projectdescriptor. [Gebeurtenissen](events.md) geeft aan welke andere gebeurtenissen het script kan afhandelen, waaronder `Update`, `OnPlayerJoined` en triggergebeurtenissen. [Rechten](permissions.md) legt uit waarom bepaalde aanroepen een uitzondering opleveren en hoe scripts binnen de sandbox kunnen werken.
+[Ontwikkeling van WASM-scripts](authoring.md) behandelt de regels voor scriptklassen en de samenwerking tussen scripts. [Gebeurtenissen](events.md) bevat alle gebeurtenissen waarop scripts kunnen reageren, zoals `Update`, `OnPlayerJoined` en triggers. [Toegang tot objecten vanuit scripts](permissions.md) legt uit waarom bepaalde aanroepen een uitzondering opleveren. [Levenscyclus tijdens het uitvoeren](runtime-lifecycle.md) beschrijft wanneer scripts worden uitgevoerd en op welke clients.
 
-De [voorbeelden](/wasm/examples/) werken stapsgewijs toe naar een compleet racesysteem. [Prestaties](performance.md) beschrijft hoe een script efficiënt blijft naarmate het groeit.
-
-## Problemen en oplossingen [#if-something-went-wrong]
-
-[Problemen en oplossingen](troubleshooting.md) behandelt veelvoorkomende problemen bij een eerste script. De download tijdens de eerste build blijft hangen, de compiler meldt `error CS0103` voor een type dat geïmporteerd lijkt, een aanroep leidt tot `WasmAccessDeniedException` of het script compileert maar doet zonder foutmelding niets.
+De [voorbeelden](/wasm/examples/) werken vanaf hier stapsgewijs toe naar een compleet racesysteem. [Problemen en oplossingen](troubleshooting.md) behandelt veelvoorkomende problemen bij een eerste script, zoals een eerste build die lijkt vast te lopen, een type dat in Unity wel compileert maar tijdens de build niet, en een script dat compileert maar niets doet.

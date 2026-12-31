@@ -1,79 +1,85 @@
 ---
 title: "Gun Controller"
-description: "Configuration rapide d’une arme à distance avec chargeurs, modes de tir, détection des impacts par particules ou par lancer de rayon, sons et paramètres de l’Animator."
+description: "Configuration rapide d’une arme à distance avec chargeurs, modes de tir, impacts par particules ou par lancer de rayon, sons et paramètres de l’Animator."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.GunController (Assembly-CSharp.dll)"
-sourceHash: "71c7b93e7e79"
+sourceHash: "5d2ca26d6232"
 ---
 
-Le composant Gun Controller transforme un système de particules en arme synchronisée sur le réseau pour le composant [Combat System](combat-system). Il tient le compte des munitions dans le chargeur et en réserve, gère le mode de tir et joue les sons de tir et de rechargement. Il renseigne aussi les paramètres de l’Animator qui permettent d’animer l’arme, tandis qu’un composant [Damage](damage) placé sur le système de particules inflige les dégâts.
+Le composant Gun Controller permet de créer une arme synchronisée sur le réseau à partir d’un système de particules pour le composant [Combat System](combat-system). Il gère les munitions du chargeur et de la réserve, le mode de tir et les sons de tir et de rechargement. Il renseigne les paramètres de l’Animator qui servent à animer l’arme. Les dégâts proviennent d’un composant [Damage](damage) placé sur le système de particules.
 
 <Badge text="Autorisé pour les mondes" variant="success" />
 
-## Champs [#fields]
+Le jeu retire ce composant des props et des avatars à leur chargement. Pour créer une arme sous forme de prop, ajoutez plutôt les composants [Damage](damage) et [CVR Damage Raycaster](cvr-damage-raycaster) au système de particules.
+
+## Champs
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
-| `referenceID` | `string` | nouveau GUID | Généré dans `Reset()`. Identifie l’arme lors de la synchronisation des tirs. Laissez-le tel quel. |
-| `particleSystem` | `ParticleSystem` | aucun | Système de particules qui émet les projectiles. L’arme en a besoin pour fonctionner. |
-| `shootSounds` | `List<AudioClip>` | vide | Un clip est choisi au hasard à chaque tir. |
-| `reloadSounds` | `List<AudioClip>` | vide | Un clip est choisi au hasard au début de chaque rechargement. |
-| `emptyShootSounds` | `List<AudioClip>` | vide | Un clip est choisi au hasard quand vous tentez de tirer avec un chargeur vide. |
+| `referenceID` | `string` | nouveau GUID | Généré à l’ajout du composant. Identifie l’arme lors de la transmission des tirs sur le réseau. Ne le modifiez pas. |
+| `particleSystem` | `ParticleSystem` | aucun | Système de particules des projectiles. Obligatoire pour que l’arme fonctionne. |
+| `shootSounds` | `List<AudioClip>` | vide | Un clip est sélectionné au hasard à chaque tir. |
+| `reloadSounds` | `List<AudioClip>` | vide | Un clip est sélectionné au hasard au début du rechargement. |
+| `emptyShootSounds` | `List<AudioClip>` | vide | Un clip est sélectionné au hasard lors d’un tir avec un chargeur vide. |
 | `magazineSize` | `int` | `1` | Nombre de cartouches par chargeur. |
-| `ammoCapacity` | `int` | `10` | Nombre de cartouches en réserve. |
+| `ammoCapacity` | `int` | `10` | Munitions en réserve. |
 | `firingMode` | `FiringMode` | `HalfAuto` | Voir ci-dessous. |
-| `firingRate` | `float` | `1` | Nombre de cartouches par seconde. Le délai minimal entre deux tirs vaut `1 / firingRate`. |
-| `reloadTime` | `float` | `1` | Durée du rechargement en secondes. |
+| `firingRate` | `float` | `1` | Nombre de cartouches tirées par seconde. L’intervalle minimal entre deux tirs est de `1 / firingRate`. |
+| `reloadTime` | `float` | `1` | Temps de rechargement en secondes. |
 | `hitDetection` | `HitDetection` | `Particle` | `Particle` (0) ou `Raycast` (1), voir ci-dessous. |
-| `hitMask` | `LayerMask` | calques 0 et 8 | Calques que le rayon peut toucher. |
+| `hitMask` | `LayerMask` | calques 0 et 8 | Calques que le rayon peut atteindre. |
 
-### Modes de tir [#firing-modes]
+Chaque composant Gun Controller doit posséder son propre `referenceID`. Une arme dupliquée dans Unity ou ajoutée à nouveau depuis le même prefab conserve le même identifiant. Les autres clients ne reconnaissent alors qu’une seule des armes et reproduisent les tirs des deux sur celle-ci. Le tir apparaît à son point de départ réel, mais seuls l’Animator et le compteur de munitions de l’arme reconnue réagissent, et les sons de tir à vide et de rechargement proviennent de cette arme. Les vérifications du CCK à la compilation affichent alors l’avertissement « Some networked components have conflicting Network IDs. ». Le bouton Auto Fix attribue un nouvel identifiant à chaque copie.
+
+### Modes de tir
 
 | Valeur | Comportement à l’appel de `ShootDown()` |
 | --- | --- |
-| `Single` (0) | Tire une fois si le délai entre deux tirs est écoulé, puis lance aussitôt un rechargement. |
-| `HalfAuto` (1) | Tire une fois si le délai entre deux tirs est écoulé. Rappelez `ShootDown()` pour le tir suivant. |
-| `FullAuto` (2) | Tire toutes les `1 / firingRate` secondes jusqu’à l’appel de `ShootUp()` ou jusqu’à ce que le chargeur soit vide. |
+| `Single` (0) | Tire un coup lorsque le délai entre les tirs est écoulé, puis commence immédiatement le rechargement. |
+| `HalfAuto` (1) | Tire un coup lorsque le délai entre les tirs est écoulé. Appelez de nouveau `ShootDown()` pour tirer le coup suivant. |
+| `FullAuto` (2) | Tire toutes les `1 / firingRate` secondes jusqu’à l’appel de `ShootUp()` ou à l’épuisement du chargeur. |
 
-### Détection des impacts [#hit-detection]
+### Détection des impacts
 
-En mode `Particle`, le jeu active les collisions du système de particules, inclut le calque 8 parmi les calques de collision et active les messages de collision. Une particule inflige des dégâts lorsqu’elle touche un joueur ou un objet muni d’un composant [Object Health](object-health).
+Avec `Particle`, le jeu active les collisions sur le système de particules, ajoute le calque 8 aux calques de collision et active les messages de collision. Les particules infligent des dégâts au contact d’un joueur ou d’un objet doté d’un composant [Object Health](object-health).
 
-En mode `Raycast`, le jeu lance à chaque tir un rayon vers l’avant depuis le Transform du système de particules, avec le masque de calques `hitMask` auquel il ajoute systématiquement le calque 8. Le rayon ignore les colliders de déclenchement et, s’il touche un joueur ou un objet muni d’un composant Object Health, les dégâts s’appliquent au point d’impact. Les particules continuent d’être émises pour le seul effet visuel, avec les messages de collision désactivés.
+Avec `Raycast`, chaque tir lance un rayon vers l’avant à partir du Transform du système de particules, avec le masque `hitMask`. Le calque 8 est systématiquement ajouté au masque et les colliders de déclenchement sont ignorés. Si le rayon touche un joueur ou un objet doté d’un composant Object Health, les dégâts sont appliqués au point d’impact. Le système de particules continue à émettre pour le rendu visuel, mais les messages de collision sont désactivés.
 
-Dans les deux modes, l’arme pilote l’émission des particules. Elle désactive les réglages Rate over Time, Rate over Distance et Bursts du système de particules pour que celui-ci émette uniquement au moment du tir.
+Dans les deux modes, l’arme prend en charge l’émission des particules. Elle désactive les réglages Rate over Time, Rate over Distance et Bursts du système de particules, qui émet uniquement à chaque tir. Le nombre de particules émises par tir correspond à la valeur constante de Rate over Time réglée sur le système de particules, tronquée à l’entier inférieur, avec un minimum d’une particule. Réglez cette valeur sur `1` pour obtenir un seul projectile par tir.
 
-## Méthodes [#methods]
+## Méthodes
 
-Appelez ces méthodes depuis un composant [CVR Interactable](cvr-interactable), depuis les événements de commande d’un objet saisissable ou depuis n’importe quel UnityEvent.
+Appelez ces méthodes uniquement sur le client du joueur qui tire. La configuration habituelle consiste à placer un composant [CVR Interactable](cvr-interactable) sur le même GameObject que le composant [CVR Pickup Object](cvr-pickup-object) de l’arme. Le déclencheur On Pickup Use Down appelle `ShootDown()` via Method Call et le déclencheur On Pickup Use Up appelle `ShootUp()`. Conservez le mode de diffusion Local Not Networked pour les deux déclencheurs. L’arme communique elle-même chaque tir, tir à vide et rechargement aux autres joueurs. Si l’appel est exécuté sur tous les clients (déclencheur Global Networked ou événement déclenché pour tous), chacun tire et transmet son propre tir. Les joueurs voient alors autant de tirs qu’il y a de joueurs dans l’instance et le chargeur se vide d’autant plus vite.
 
 | Méthode | Description |
 | --- | --- |
-| `Shoot()` | Tire une fois immédiatement en ignorant le mode de tir et le délai entre deux tirs. Ce tir consomme une cartouche. |
-| `ShootDown()` | Correspond à l’appui sur la gâchette. Déclenche le tir selon `firingMode`. En VR, lance aussi un rechargement si le chargeur est vide. |
-| `ShootUp()` | Correspond au relâchement de la gâchette. Arrête le tir automatique. |
-| `Reload()` | Lance un rechargement. Transfère jusqu’à `magazineSize - current` cartouches de la réserve vers le chargeur après `reloadTime`. Un tir annule le rechargement en cours. |
-| `GrantMagazineAmmo(int)` | Ajoute des cartouches au chargeur dans la limite de `magazineSize`. |
-| `GrantReserveAmmo(int)` | Ajoute des cartouches à la réserve dans la limite de `ammoCapacity`. |
+| `Shoot()` | Tire immédiatement un coup, indépendamment du mode de tir et du délai entre les tirs. Consomme tout de même une cartouche. |
+| `ShootDown()` | Appui sur la gâchette. Déclenche le tir selon `firingMode`. En VR, lance également un rechargement si le chargeur est vide. |
+| `ShootUp()` | Relâchement de la gâchette. Interrompt le tir automatique. |
+| `Reload()` | Lance le rechargement. Transfère jusqu’à `magazineSize - current` cartouches de la réserve au chargeur après `reloadTime`. Sans effet si un rechargement est déjà en cours. Tout tir annule le rechargement en cours. |
+| `GrantMagazineAmmo(int)` | Ajoute des cartouches au chargeur, sans dépasser `magazineSize`. |
+| `GrantReserveAmmo(int)` | Ajoute des cartouches à la réserve, sans dépasser `ammoCapacity`. |
 
-Si le chargeur est vide et qu’aucun rechargement n’est en cours, une tentative de tir déclenche l’un des sons de tir à vide et active `dryFire`. Le jeu diffuse les tirs, les tirs à vide et les rechargements sur le réseau pour que les autres joueurs les voient et les entendent aussi.
+Une tentative de tir avec un chargeur vide, en dehors d’un rechargement en cours, joue un des sons de tir à vide et active `dryFire`. Les tirs, tirs à vide et rechargements sont tous diffusés sur le réseau. Les autres joueurs les voient et les entendent également.
 
-## Paramètres de l’Animator [#animator-parameters]
+Les sons de tir, de tir à vide et de rechargement sont joués comme des sons du monde. Chaque client peut jouer au maximum 50 sons ponctuels du monde simultanément et peut ignorer les sons supplémentaires (voir [Limites du contenu](/cck/content-limits#one-shot-sounds)). La destruction du composant Gun Controller interrompt ses sons et annule tout rechargement en attente.
 
-Lorsque le GameObject qui porte le composant Gun Controller possède aussi un `Animator` associé à un contrôleur d’animation, le jeu renseigne les paramètres ci-dessous. Leurs noms sont sensibles à la casse.
+## Paramètres de l’Animator
+
+Si le GameObject du composant Gun Controller porte un `Animator` doté d’un contrôleur d’animation, le jeu y renseigne les paramètres suivants. Les noms sont sensibles à la casse.
 
 | Paramètre | Type | Valeur |
 | --- | --- | --- |
-| `clipAmmoMax` | `int` | Capacité du chargeur, définie une seule fois au démarrage. |
-| `clipAmmo` | `int` | Nombre de cartouches dans le chargeur. |
-| `reserveAmmoMax` | `int` | Capacité de la réserve, définie une seule fois au démarrage. |
-| `reserveAmmo` | `int` | Nombre de cartouches en réserve. |
-| `reloading` | `bool` | `true` pendant le rechargement. |
+| `clipAmmoMax` | `int` | Capacité du chargeur, renseignée une seule fois au démarrage. |
+| `clipAmmo` | `int` | Cartouches restantes dans le chargeur. |
+| `reserveAmmoMax` | `int` | Capacité de la réserve, renseignée une seule fois au démarrage. |
+| `reserveAmmo` | `int` | Cartouches en réserve. |
+| `reloading` | `bool` | `true` pendant un rechargement. |
 | `fire` | `bool` | Passe à `true` à chaque tir. |
-| `dryFire` | `bool` | Passe à `true` lors d’un tir à vide. |
+| `dryFire` | `bool` | Passe à `true` lors d’un tir sans munitions. |
 
-Le jeu fait passer `fire` et `dryFire` à `true` sans jamais les ramener à `false`. Pour éviter qu’ils restent à `true` après le premier tir correspondant, choisissez le type Trigger pour ces paramètres ou réinitialisez-les dans l’Animator.
+Le jeu passe `fire` et `dryFire` à `true` sans jamais les rétablir à `false`. Définissez-les comme des paramètres de type Trigger ou réinitialisez-les dans l’Animator, sans quoi ils restent à `true` après le premier tir.
 
-## Composants associés [#related]
+## Composants associés
 
-Le composant [CVR Damage Raycaster](cvr-damage-raycaster) constitue une solution plus simple lorsqu’un seul rayon de dégâts par particule suffit, sans gestion des munitions ni du tir. Le type `ABI.CCK.Components.GunController` se trouve dans `Assembly-CSharp.dll`.
+Le composant [CVR Damage Raycaster](cvr-damage-raycaster) offre une solution plus simple lorsqu’il suffit de lancer un rayon de dégâts par particule sans gérer les munitions ni le déclenchement du tir.

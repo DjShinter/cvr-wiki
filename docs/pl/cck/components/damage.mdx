@@ -1,55 +1,61 @@
 ---
 title: "Damage"
-description: "Pozwala zadawać obrażenia w Combat System za pomocą kolidera lub systemu cząstek, z uwzględnieniem mnożników, spadku obrażeń z odległością oraz obrażeń w czasie."
+description: "Pozwala zadawać obrażenia w Combat System za pomocą kolidera lub systemu cząstek, z uwzględnieniem mnożników, spadku obrażeń z odległością i obrażeń w czasie."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
-sourceHash: "635423b43261"
+sourceHash: "8d8a43084bde"
 ---
 
-Komponent `Damage` określa obrażenia zadawane przy trafieniu. Dodaj go do obiektu z koliderem w trybie Is Trigger lub z systemem cząstek z włączonymi kolizjami albo umieść go obok komponentu [CVR Damage Raycaster](cvr-damage-raycaster), który go wymaga. Trafienie zada obrażenia każdemu celowi z punktami zdrowia, zarówno graczowi korzystającemu z [Combat System](combat-system), jak i obiektowi z komponentem [Object Health](object-health).
+Komponent `Damage` pozwala zadawać obrażenia. Dodaj go do obiektu z koliderem w trybie Is Trigger, systemem cząstek z włączonymi kolizjami lub komponentem [CVR Damage Raycaster](cvr-damage-raycaster), który go wymaga. Obrażenia otrzyma każdy cel z punktami zdrowia, z którym nastąpi kontakt, zarówno gracz korzystający z [Combat System](combat-system), jak i obiekt z komponentem [Object Health](object-health).
 
 <Badge text="Dozwolone w propach i światach" variant="success" />
+
+Avatary nie mogą w ten sposób zadawać obrażeń, ponieważ gra usuwa z nich komponent podczas wczytywania.
 
 ## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
-| `damageType` | `DamageType` | `Stack` | Określa, od których pul odejmowane są obrażenia. Dostępne rodzaje opisano poniżej. |
-| `damageAmount` | `float` | `10` | Jednorazowe obrażenia przy kontakcie. Wartość ujemna oznacza leczenie. |
+| `damageType` | `DamageType` | `Stack` | Pula punktów, w którą trafiają obrażenia (patrz niżej). |
+| `damageAmount` | `float` | `10` | Jednorazowe obrażenia przy kontakcie. Wartość ujemna leczy. |
 | `damageOverTimeAmount` | `float` | `0` | Obrażenia na sekundę. |
-| `damageOverTimeDuration` | `float` | `0` | Czas w sekundach, przez który po kontakcie cel nadal otrzymuje obrażenia. |
-| `damageOverTimeContact` | `bool` | `false` | Włącza dodatkowe naliczanie obrażeń w czasie w każdej klatce, dopóki cel styka się z koliderem w trybie Is Trigger. |
-| `healthMultiplier` | `float` | `1` | Mnożnik obrażeń pomniejszających punkty zdrowia. |
-| `armorMultiplier` | `float` | `1` | Mnożnik obrażeń, które pochłania pancerz. |
-| `shieldMultiplier` | `float` | `1` | Mnożnik obrażeń, które pochłania tarcza. |
-| `enableFalloff` | `bool` | `false` | Włącza spadek obrażeń z odległością. |
-| `falloffDistance` | `float` | `5` | Odległość odpowiadająca ostatniemu punktowi krzywej spadku obrażeń. |
-| `falloffCurve` | `AnimationCurve` | liniowo od 1 do 0 | Krzywa, z której gra odczytuje mnożnik obrażeń dla `distance / falloffDistance`. |
-| `falloffEffectDamageOverTime` | `bool` | `false` | Stosuje spadek obrażeń z odległością również do obrażeń w czasie. |
+| `damageOverTimeDuration` | `float` | `0` | Czas w sekundach, przez który po kontakcie nadal naliczane są obrażenia w czasie. |
+| `damageOverTimeContact` | `bool` | `false` | Dodatkowo nalicza obrażenia w czasie w każdej klatce, dopóki trwa kontakt z wyzwalaczem. |
+| `healthMultiplier` | `float` | `1` | Mnożnik obrażeń odejmowanych od punktów zdrowia. |
+| `armorMultiplier` | `float` | `1` | Mnożnik obrażeń zadawanych pancerzowi. |
+| `shieldMultiplier` | `float` | `1` | Mnożnik obrażeń zadawanych tarczy. |
+| `enableFalloff` | `bool` | `false` | Zmniejsza obrażenia wraz z odległością. |
+| `falloffDistance` | `float` | `5` | Odległość odpowiadająca końcowi krzywej spadku obrażeń. Spadek obrażeń obowiązuje tylko, gdy wartość ta przekracza `0`. |
+| `falloffCurve` | `AnimationCurve` | liniowo od 1 do 0 | Mnożnik odczytywany z krzywej dla `distance / falloffDistance`. |
+| `falloffEffectDamageOverTime` | `bool` | `false` | Pole przewidziane do stosowania spadku obrażeń z odległością również do obrażeń w czasie. Aktualny build gry go nie odczytuje (patrz niżej). |
 
 ### Rodzaje obrażeń [#damage-types]
 
 | Wartość | Efekt |
 |---|---|
-| `Stack` (0) | Obrażenia zmniejszają kolejno tarczę, pancerz i punkty zdrowia, z osobnym mnożnikiem dla każdej z tych pul. |
+| `Stack` (0) | Obrażenia trafiają kolejno w tarczę, pancerz i zdrowie, z osobnym mnożnikiem dla każdej puli. Pula o mnożniku `0` nie otrzymuje obrażeń i przekazuje je do następnej. |
 | `Shield` (1) | Tylko tarcza. |
 | `Armor` (2) | Tylko pancerz. |
-| `Health` (3) | Tylko punkty zdrowia. |
+| `Health` (3) | Tylko zdrowie. |
 
 ## Działanie [#behaviour]
 
-Komponent `Damage` dostarcza parametry, a obrażenia nalicza komponent `Health` po stronie trafionego celu (Combat System lub Object Health). Szuka on komponentu `Damage`, wywołując `GetComponentInParent` na koliderze lub systemie cząstek, z którym zetknął się cel, po czym stosuje odczytane parametry.
+Obrażenia nalicza trafiony cel. Gdy kolider zetknie się z komponentem [Combat System](combat-system) gracza lub [Object Health](object-health) albo trafi go cząstka, cel szuka komponentu `Damage` na obiekcie, z którym nastąpił kontakt, lub w jego hierarchii nadrzędnej i stosuje odczytane parametry. Kolider bez komponentu `Damage` w swojej hierarchii nadrzędnej nie wywołuje żadnego efektu.
 
 | Zdarzenie | Efekt |
 |---|---|
-| Wejście w strefę wyzwalacza | Cel otrzymuje jednorazowo `damageAmount` obrażeń. Gra nalicza też obrażenia w czasie przez `damageOverTimeDuration` sekund, jeśli `damageOverTimeAmount` ma wartość różną od zera. |
-| Pozostawanie w strefie wyzwalacza | Przy włączonej opcji `damageOverTimeContact` cel otrzymuje w każdej klatce `damageOverTimeAmount * deltaTime` obrażeń. |
-| Kolizja cząstki | Gdy cząstka zderzy się z celem, zadaje obrażenia w punkcie zderzenia. |
+| Wejście w strefę wyzwalacza | Zadaje jednorazowo `damageAmount` obrażeń i rozpoczyna naliczanie obrażeń w czasie przez `damageOverTimeDuration` sekund, jeśli `damageOverTimeAmount` jest różne od zera. |
+| Pozostawanie w strefie wyzwalacza | Przy włączonej opcji `damageOverTimeContact` zadaje `damageOverTimeAmount` obrażeń na sekundę, rozłożonych na klatki, w których trwa kontakt. |
+| Kolizja cząstki | Każda kolizja z celem zgłoszona przez system cząstek zadaje `damageAmount` obrażeń w punkcie zderzenia i rozpoczyna naliczanie obrażeń w czasie, jeśli odpowiednie wartości są różne od zera. |
 
-Przy obliczaniu spadku obrażeń gra mierzy odległość od źródła do celu i ogranicza wynik do `falloffDistance`. Jeśli obrażenia odbiera Combat System, za pozycję celu przyjmuje pozycję lokalnego gracza.
+Aby kolizje cząstek zadawały obrażenia bez komponentu [Gun Controller](gun-controller), skonfiguruj moduł Collision systemu cząstek. Włącz go, ustaw Type na World, zaznacz Send Collision Messages i uwzględnij w Collides With warstwy celów, czyli warstwę 8 (`PlayerLocal`) dla graczy oraz warstwę kolidera każdego komponentu Object Health. Bez Send Collision Messages cząstki nie zadają obrażeń. Komponent [CVR Damage Raycaster](cvr-damage-raycaster) nie potrzebuje komunikatów o kolizjach, ponieważ sam wysyła promienie uwzględniające warstwy w Collides With. Pozostaw w nim tę opcję wyłączoną, gdyż cząstka, która również uczestniczy w kolizji, zadałaby obrażenia po raz drugi. Cząstki propa nie trafią graczy, którzy w filtrze zawartości ukrywają systemy cząstek propów lub wyłączają ich kolizje (zobacz [Filtrowanie zawartości](/cck/content-filtering)).
 
-Powalone cele są odporne na obrażenia, a w Combat System trafienia od członków tej samej drużyny zadają obrażenia tylko przy włączonym ostrzale sojuszniczym.
+Przy obliczaniu spadku obrażeń gra mierzy odległość od źródła do celu i ogranicza ją do `falloffDistance`. Jeśli `falloffDistance` wynosi `0` lub mniej, cel otrzymuje pełne obrażenia bez uwzględniania odległości. Gdy celem jest Combat System, gra korzysta z pozycji lokalnego gracza. Do obliczenia spadku potrzebna jest pozycja źródła obrażeń. Dlatego spadek dotyczy kolizji cząstek, trafień z komponentu [CVR Damage Raycaster](cvr-damage-raycaster) lub Gun Controller w trybie `Raycast` (odległość od broni), a także kolejnych porcji obrażeń w czasie (od miejsca rozpoczęcia kontaktu). Jednorazowe trafienie i obrażenia od kontaktu z koliderem w trybie Is Trigger mają zawsze pełną wartość. Przy włączonym `enableFalloff` spadek obrażeń w czasie obowiązuje niezależnie od wartości `falloffEffectDamageOverTime`.
+
+Gra przypisuje obrażenia graczowi, który ostatnio strzelił z komponentu [Gun Controller](gun-controller) nadrzędnego wobec komponentu `Damage`, lub graczowi trzymającemu nadrzędny obiekt z komponentem [CVR Pickup Object](cvr-pickup-object). W pozostałych przypadkach obrażenia nie są przypisane do żadnego gracza.
+
+Powalony cel nie otrzymuje obrażeń. Jeśli celem jest Combat System lokalnego gracza z wyłączoną opcją Friendly Fire, obrażenia od graczy z tej samej drużyny są ignorowane. Gracze bez drużyny są traktowani jak członkowie jednej drużyny, więc poza rozgrywką drużynową inni gracze nie mogą zranić lokalnego gracza. Obrażenia nieprzypisane do żadnego gracza, na przykład te pochodzące z pułapki w świecie, są zawsze naliczane.
 
 ## Powiązane komponenty [#related]
 
-Do wystrzeliwania pocisków wyposażonych w ten komponent zwykle służy [Gun Controller](gun-controller). Typy `ABI.CCK.Components.Damage` i `ABI.CCK.Scripts.Health` znajdują się w `Assembly-CSharp.dll`.
+Do wystrzeliwania pocisków wyposażonych w ten komponent zwykle służy [Gun Controller](gun-controller).

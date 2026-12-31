@@ -1,24 +1,22 @@
 ---
 title: BufferReader i BufferWriter
-description: "Zapis wartości w postaci bajtów i ich odczyt za pomocą typów WasmScripting.BufferWriter i BufferReader w wiadomościach sieciowych i plikach zapisu."
+description: "Zapis wartości w postaci bajtów i ich odczyt za pomocą WasmScripting.BufferWriter i BufferReader w wiadomościach sieciowych i plikach zapisu, z dokładnym układem bajtów i opisem zgłaszanych wyjątków."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
-sourceHash: "68aa9c2177d7"
+sourceHash: "e1973bff8162"
 ---
 
-Do wysłania wiadomości sieciowej lub utworzenia pliku zapisu potrzebne są dane w postaci bajtów. Klasa `WasmScripting.BufferWriter` zapisuje wartości typów niezarządzanych, tablice i ciągi znaków w buforze bajtów. Tablicę bufora pobiera z puli, a w razie potrzeby zwiększa jego pojemność. `WasmScripting.BufferReader` ma postać `ref struct` i odczytuje dane w kolejności zapisu. Oba typy działają w całości wewnątrz modułu WASM, bez wywołań hosta, a jedno z przeciążeń `Networking.SendMessage` przyjmuje bezpośrednio `BufferWriter`. Dawny typ `BufferReaderWriter`, który służył zarówno do odczytu, jak i zapisu, został usunięty.
+Wysyłanie wiadomości sieciowych i zapisywanie plików wymaga danych w postaci bajtów. `WasmScripting.BufferWriter` zapisuje liczby, wektory, tablice i ciągi znaków w buforze bajtów o zmiennej pojemności, a `WasmScripting.BufferReader` odczytuje je w tej samej kolejności. Oba typy działają wewnątrz skryptu bez wywoływania funkcji gry, więc są dostępne w skryptach światów, propów i avatarów. Jedno z przeciążeń `Networking.SendMessage` przyjmuje bezpośrednio `BufferWriter`.
 
-## Publiczne składowe [#shape]
-
-Poniższe deklaracje obejmują publiczne składowe typów `WasmScripting.BufferWriter` i `WasmScripting.BufferReader`.
+## Składowe
 
 ```csharp
 public class BufferWriter : IDisposable
 {
     public BufferWriter(int initialSize = 64);
-    public byte[] Buffer { get; }      // the rented array, larger than what you wrote
-    public Span<byte> Span { get; }    // bytes 0..Position, what you send
-    public int Length { get; }         // capacity of Buffer, not bytes written
+    public byte[] Buffer { get; }      // the rented array, usually longer than what you wrote
+    public Span<byte> Span { get; }    // bytes 0..Position, what you send or save
+    public int Length { get; }         // size of Buffer, not the bytes written
     public int Position { get; set; }
 
     public void Write<T>(T value) where T : unmanaged;
@@ -53,88 +51,118 @@ public ref struct BufferReader
 }
 ```
 
-Do przekazania zapisanych bajtów użyj `writer.Span`. Właściwości `writer.Buffer` i `writer.Length` odnoszą się do całej tablicy z puli, a tablica zwracana przez `Buffer` zazwyczaj mieści więcej bajtów, niż zapisano.
+Parametr `T` musi być typem niezarządzanym. Może to być typ liczbowy, `bool`, `char`, typ wyliczeniowy lub prosta struktura, taka jak `Vector3`, `Quaternion` i `Color`. Referencji do obiektów takich jak `Player` lub `GameObject` nie można zapisywać, a na innym kliencie i tak nie wskazywałyby właściwego obiektu. Zapisz wartość identyfikującą obiekt, na przykład `Player.GetNetworkId()`.
 
-## Format binarny wiadomości [#wire-format]
+Do przekazywania bajtów używaj wyłącznie `writer.Span`. Nie używaj `writer.Buffer` ani `writer.Length`, ponieważ bufor pochodzi ze wspólnej puli i zazwyczaj jest dłuższy od zapisanych danych.
 
-Zapis i odczyt korzystają z poniższego układu bajtów, dlatego typy i kolejność wartości muszą się zgadzać po obu stronach.
+## Układ bajtów
+
+Kod wysyłający i odczytujący dane musi korzystać z tych samych typów w tej samej kolejności, ponieważ same bajty nie zawierają informacji o typach.
 
 | Zapisywana wartość | Bajty |
 | --- | --- |
-| `T` (typ niezarządzany) | `sizeof(T)` bajtów bez dodatkowego kodowania, w kolejności bajtów hosta (little-endian w WASM) |
-| `T?` | Flaga obecności wartości typu `bool`, po której następuje `T`, jeśli wartość jest obecna |
+| `T` (typ niezarządzany) | `sizeof(T)` bajtów w kolejności little-endian. Wartość typu `bool` zajmuje 1 bajt |
+| `T?` | Flaga obecności wartości typu `bool`, a następnie `T`, jeśli wartość jest obecna |
 | `ReadOnlySpan<T>` | Liczba bajtów zapisana jako `int`, a następnie same bajty |
-| `T[]?` | Flaga obecności wartości typu `bool`, po której następuje zapis w formacie zakresu elementów |
-| `string?` | Flaga obecności wartości typu `bool`, liczba bajtów zapisana jako `int`, a następnie treść zakodowana domyślnie w UTF-8 |
-| `string[]?` | Flaga obecności wartości typu `bool`, liczba elementów zapisana jako `int`, a następnie zapis kolejnych ciągów znaków |
-| `WriteRaw` | Bajty bez prefiksu |
+| `T[]?` | Flaga obecności wartości typu `bool`, a następnie zapis w formacie zakresu elementów |
+| `string?` | Flaga obecności wartości typu `bool`, liczba bajtów zapisana jako `int`, a następnie zakodowane bajty (w UTF-8, chyba że przekazano inne kodowanie) |
+| `string[]?` | Flaga obecności wartości typu `bool`, liczba elementów zapisana jako `int`, a następnie każdy element w formacie `string?` |
+| `WriteRaw` | Same bajty, bez flagi i długości |
 
-Zapis tablicy zawiera flagę obecności wartości, której nie ma w formacie zakresu elementów. Dane zapisane jako `ReadOnlySpan<T>` odczytaj więc jako `ReadOnlySpan<T>`, ponieważ odczyt w postaci `T[]` zakłada inny układ bajtów.
+Zakresów elementów i tablic nie można stosować zamiennie, ponieważ tylko format tablicy zawiera flagę obecności wartości. Dane zapisane jako `ReadOnlySpan<T>` odczytaj jako `ReadOnlySpan<T>`, a nie jako `T[]`.
 
-Przy próbie odczytu poza końcem danych metoda zgłasza wyjątek `IndexOutOfRangeException`, podając bieżącą pozycję i liczbę bajtów pozostałych do odczytu.
+Próba odczytu poza końcem danych zgłasza wyjątek `IndexOutOfRangeException` z komunikatem `Cannot read 4 byte(s) at position 10; only 2 byte(s) remain.` (z wartościami odpowiadającymi danym). Wiadomość od innego klienta może być krótsza, niż zakłada kod, na przykład po zmianie formatu. Sprawdź więc `Remaining` przed odczytem lub umieść operacje odczytu w bloku `try` i przechwyć `Exception` (w buildzie debugowania `catch (IndexOutOfRangeException)` nigdy nie przechwytuje tego wyjątku, zobacz [Wyjątki możliwe do przechwycenia](index.md#errors-you-can-catch)).
 
-## Zapis i wysyłanie [#writing-and-sending]
+## Wysyłanie i odbieranie
+
+Poniższy skrypt działa w światach, propach i avatarach. Wysyła wiadomość o stanie ze znacznikiem i odczytuje ją na pozostałych klientach:
 
 ```csharp
+using System;
 using CVR;
 using UnityEngine;
 using WasmScripting;
 
 public partial class PositionSync : WasmBehaviour
 {
+    const byte StateTag = 1;
+
+    void Start()
+    {
+        Networking.OnReceiveMessage += OnMessage;
+    }
+
     void SendState(Vector3 position, string status)
     {
         using var w = new BufferWriter(64);
-        w.Write((byte)1);                 // message tag
-        w.Write(position);                // Vector3 is unmanaged
-        w.Write(status);                  // bool + length + UTF-8
+        w.Write(StateTag);            // message tag
+        w.Write(position);            // Vector3 is unmanaged
+        w.Write(status);              // bool + length + UTF-8
         Networking.SendMessage(w, null, SendType.Unreliable);
+    }
+
+    void OnMessage(Player sender, Span<byte> bytes)
+    {
+        var r = new BufferReader(bytes);
+        r.Read(out byte tag);
+        if (tag != StateTag) return;
+        r.Read(out Vector3 position);
+        r.Read(out string status);
+        // Copy what you need into fields here: the bytes are only valid during this call.
     }
 }
 ```
 
-`SendMessage(BufferWriter, ...)` przekazuje `writer.Span`, a ponieważ host kopiuje bajty z pamięci modułu WASM jeszcze w trakcie wywołania, obiekt zapisujący można zwolnić zaraz po jego zakończeniu. Po wywołaniu `Dispose` nie wolno już korzystać z tego obiektu, ponieważ tablica wraca do `ArrayPool<byte>.Shared`.
+`SendMessage(BufferWriter, ...)` wysyła `writer.Span`, a gra kopiuje bajty w trakcie wywołania, więc zaraz po nim można zwolnić obiekt zapisujący. Metoda `Dispose` oddaje tablicę do wspólnej puli i usuwa referencję do niej z obiektu zapisującego. Po jej wywołaniu nie korzystaj już z tego obiektu.
 
-## Odczyt [#reading]
+`BufferReader` jest strukturą typu `ref struct`, więc nie można przechowywać go w polu, poddawać boxingowi ani zachować do wznowienia wykonania po `await`. Utwórz go w funkcji obsługi zdarzenia, zakończ w niej odczyt i skopiuj potrzebne dane do zwykłych pól. Sam zakres bajtów wiadomości również jest ważny tylko podczas wykonywania tej funkcji.
+
+## Powiększanie bufora, cofanie pozycji i rezerwowanie miejsca
+
+Obiekt zapisujący otrzymuje na początek tablicę o rozmiarze co najmniej `initialSize` bajtów. Gdy kolejny zapis sięgnąłby końca bufora, obiekt pobiera z puli tablicę dwukrotnie większą od wymaganej, kopiuje do niej dotychczasową zawartość i zwraca poprzednią tablicę do puli. Ustawienie `initialSize` na rozmiar typowej wiadomości pozwala uniknąć tego kopiowania.
+
+Ustawienie `Position` zmienia miejsce następnego zapisu, a `Span` zawsze kończy się na `Position`, więc cofnięcie pozycji skraca wysyłane dane. Metoda `Advance(int byteCount)` pomija bajty bez ich zerowania. Tablica pobrana z puli może zawierać stare dane, dlatego uzupełnij pominięte bajty, na przykład wpisując w tym miejscu długość po jej ustaleniu.
+
+Wysyłaj krótkie wiadomości. Gra bez zgłaszania błędu odrzuca każdą pojedynczą wiadomość przekraczającą 8113 bajtów oraz każdą wiadomość, która zwiększyłaby rozmiar kolejki wysyłania powyżej 262144 bajtów (zobacz [Komunikacja sieciowa](../networking.md)).
+
+## Zapisywanie plików
+
+Metoda `FileStorage.WriteFile(string, Span<byte>)` przyjmuje ten sam zakres bajtów, więc obiekt zapisujący nadaje się także do tworzenia plików zapisu w świecie:
 
 ```csharp
-void Start()
-{
-    Networking.OnReceiveMessage += OnMessage;
-}
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-void OnMessage(Player sender, Span<byte> bytes)
+public partial class SaveGame : WasmBehaviour
 {
-    var r = new BufferReader(bytes);
-    r.Read(out byte tag);
-    if (tag != 1) return;
-    r.Read(out Vector3 position);
-    r.Read(out string? status);
-    // apply ...
+    const int SaveVersion = 1;
+    public int[] highScores = new int[10];
+
+    void Save()
+    {
+        using var w = new BufferWriter(256);
+        w.Write(SaveVersion);
+        w.Write(highScores);                      // int[]: has-value flag, byte count, bytes
+        FileStorage.WriteFile("save.bin", w.Span);
+    }
+
+    void Load()
+    {
+        if (!FileStorage.FileExists("save.bin")) return;
+        CVRFile file = FileStorage.ReadFile("save.bin");
+        var r = new BufferReader(file.Bytes);
+        r.Read(out int version);
+        if (version != SaveVersion) return;
+        r.Read(out int[] scores);
+        if (scores != null) highScores = scores;
+    }
 }
 ```
 
-Ponieważ `BufferReader` jest strukturą typu `ref struct`, nie można przechowywać go w polu, poddawać boxingowi ani zachować do chwili wznowienia wykonania po `await` lub `yield`. Utwórz go w funkcji obsługi zdarzenia i w niej zakończ odczyt. Jeśli dane będą potrzebne później, skopiuj odczytane wartości do zwykłych pól.
+Zapisz najpierw numer wersji, tak jak powyżej, aby późniejsza wersja świata nadal mogła odczytywać starsze zapisy. Gracz musi wcześniej udzielić uprawnienia do przechowywania plików, a w bieżącym buildzie gry pierwsze wywołanie `WriteFile` dla nowej nazwy wymaga również `FileStorageReadRawFiles`. Uprawnienia i limity opisuje strona [Przechowywanie plików](../file-storage.md).
 
-## Pojemność i powiększanie bufora [#growth-and-capacity]
+## Powiązane tematy
 
-Obiekt zapisujący pobiera na początek z puli tablicę o rozmiarze `initialSize` bajtów. Jeśli kolejny zapis sięgnąłby końca bufora, obiekt pobiera z puli tablicę o pojemności równej dwukrotności wymaganego rozmiaru, kopiuje do niej dotychczasową zawartość i zwraca poprzednią tablicę do puli. Aby uniknąć kopiowania, ustaw `initialSize` na rozmiar typowej wiadomości.
-
-Wysyłaj krótkie wiadomości, ponieważ host odrzuca każdą wiadomość przekraczającą 8113 bajtów, a kolejka każdej maszyny wirtualnej mieści najwyżej 262144 bajty. Szczegóły opisuje strona [Komunikacja sieciowa](../networking.md).
-
-## Przechowywanie plików [#file-storage]
-
-`FileStorage.WriteFile(string, Span<byte>)` przyjmuje ten sam zakres bajtów, więc dane z bufora można w ten sam sposób zapisać w pliku.
-
-```csharp
-using var w = new BufferWriter(256);
-w.Write(saveVersion);
-w.Write(highScores);                      // int[]
-FileStorage.WriteFile("save.bin", w.Span);
-```
-
-Informacje o uprawnieniach i limitach zawiera strona [Przechowywanie plików](../file-storage.md).
-
-## Powiązane tematy [#related]
-
-Informacje o zastosowaniach bufora uzupełniają strony [Komunikacja sieciowa](../networking.md) i [Przechowywanie plików](../file-storage.md). Strona [Serializacja](../serialization.md) opisuje odrębny mechanizm serializacji pól widocznych w panelu Inspector.
+Zobacz [Komunikacja sieciowa](../networking.md) i [Przechowywanie plików](../file-storage.md). Strona [Serializacja](../serialization.md) opisuje odrębny mechanizm obsługi pól w panelu Inspector.

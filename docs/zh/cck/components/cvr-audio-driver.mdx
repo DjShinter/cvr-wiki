@@ -1,44 +1,50 @@
 ---
 title: "CVR Audio Driver"
-description: "在同一个 AudioSource 上切换音频片段，可在切换后立即播放新片段。"
+description: "让同一个 AudioSource 在多个音频片段间切换，并可在每次切换时播放新片段。"
 source: "ABI.CCK.Components.CVRAudioDriver (Assembly-CSharp.dll)"
-sourceHash: "f4a45163300c"
+sourceHash: "bc97f6ebddbc"
 ---
 
-如果多个音频片段需要共用播放位置和音频设置，可通过 CVR Audio Driver 在同一个 [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html) 上切换片段。通过动画调整索引即可选中片段，也可以从动画事件、可交互对象或 Lua 调用组件的方法。
+CVR Audio Driver 让一个 [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html) 在多个音频片段间切换。适用于需要在同一位置、使用相同音频设置播放多个片段的场景。可通过动画控制索引来选择片段，也可通过动画事件、交互组件或 Lua 调用此组件的方法进行选择。
 
 <Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
-## 字段 [#fields]
+## 字段
 
 | 名称 | 类型 | 默认值 | 说明 |
 |------|------|---------|-------------|
-| `audioSource` | `AudioSource` | | 用于播放片段的音源，组件会将选中的片段赋给 `audioSource.clip`。 |
-| `audioClips` | `List<AudioClip>` | 空 | 可供选择的音频片段列表。 |
-| `selectedAudioClip` | `int` | `0` | 所选片段的索引。动画改变索引时，组件会在 `OnDidApplyAnimationProperties` 中切换片段，在编辑器中还会通过 `OnValidate` 处理这一变化。 |
-| `playOnSwitch` | `bool` | `true` | 启用后，选中另一片段时会立即播放该片段。 |
+| `audioSource` | `AudioSource` | | 播放片段的音源。选中的片段会赋给 `audioSource.clip`。 |
+| `audioClips` | `List<AudioClip>` | 空 | 可供切换的音频片段。 |
+| `selectedAudioClip` | `int` | `0` | 所选片段的索引。动画改变索引时，组件会切换到相应片段。在编辑器中通过 Inspector 修改索引时，效果相同。 |
+| `playOnSwitch` | `bool` | `true` | 切换选择后立即播放新片段。 |
 
-## 方法 [#methods]
+## 方法
 
-`CVR.CCK` 模块向 Lua 开放了 `PlaySound`、`PlayNext`、`PlayPrev` 和 `SelectRandomSound`。
+可通过 Unity 事件调用以下方法，例如 UI 按钮或 [CVR Interactable](cvr-interactable) 的 Method Call。在脚本版游戏中也可通过 Lua 调用。
 
 | 方法 | 说明 |
 |--------|-------------|
-| `PlaySound(int index)` | 选中索引为 `index` 的片段，启用 `playOnSwitch` 时会立即播放。 |
-| `PlaySound()` | 当 AudioSource 所在的游戏对象处于活动状态且组件已启用时，播放当前片段。 |
-| `PlayNext()` | 选中下一片段，已到末尾时回到索引 `0`，启用 `playOnSwitch` 时会立即播放所选片段。 |
-| `PlayPrev()` | 选中上一片段，已在列表开头时跳到最后一个，启用 `playOnSwitch` 时会立即播放所选片段。 |
-| `SelectRandomSound()` | 随机选中一个片段，启用 `playOnSwitch` 时会立即播放。 |
-| `SetAudioClip(int index)` | 仅选中片段。索引越界、片段缺失或音源缺失时返回 `false`。此方法未向 Lua 开放。 |
+| `PlaySound(int index)` | 选择索引为 `index` 的片段，启用 `playOnSwitch` 时立即播放。 |
+| `PlaySound()` | AudioSource 处于活动状态且已启用时，播放当前片段。 |
+| `PlayNext()` | 选择下一片段，到达列表末尾后回到索引 `0`。启用 `playOnSwitch` 时播放所选片段。 |
+| `PlayPrev()` | 选择上一片段，已在列表开头时跳到最后一个。启用 `playOnSwitch` 时播放所选片段。 |
+| `SelectRandomSound()` | 随机选择一个片段，启用 `playOnSwitch` 时播放该片段。 |
 
-## 动画事件 [#animation-events]
+组件没有专门用于只选择片段而不播放的方法。要实现这一效果，可在 Inspector 中关闭 `playOnSwitch`，此时 `PlaySound(int index)` 仅选择片段，再通过 `PlaySound()` 播放。
 
-为 [AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html) 指定目标方法时，可选用 `AnimEventPlaySound`、`AnimEventPlayNext`、`AnimEventPlayPrev` 或 `AnimEventSelectRandomSound`。游戏仅为兼容旧内容保留 `AnimEventSetAudioClip`，此方法已标记为 `[Obsolete]`，CCK 也已停止公开。
+## 动画事件
 
-## 相关组件 [#related]
+同一 GameObject 上的 Animator 所播放的动画片段，可以使用以下函数名添加动画事件。加载内容时，游戏会移除使用其他函数名的事件。
 
-另见 [CVR Audio Material Parser](cvr-audio-material-parser) 和 [CVR Particle Sound](cvr-particle-sound)。
+| 函数名 | 效果 |
+|---------------|--------|
+| `PlaySound` | 根据事件的 Int 参数选择对应索引的片段，启用 `playOnSwitch` 时播放。 |
+| `PlayNext` / `PlayPrev` | 与上述方法相同。 |
+| `SelectRandomSound` | 与上述方法相同。 |
+| `SetAudioClip` | 根据事件的 Int 参数选择对应索引的片段，不播放。CCK 已不再提供此选项，但使用该事件的旧内容仍可正常运行。 |
 
-## 源码 [#source]
+该组件在每个玩家的客户端上独立运行。如果需要让所有玩家听到同一片段，可使用各客户端共享的值来驱动索引，例如已同步的 Animator 参数。如果某位玩家的内容过滤设置移除了 avatar 或道具的音频，该客户端上的组件就无法播放音频。
 
-组件对应 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRAudioDriver` 类型。
+## 相关组件
+
+参见 [CVR Audio Material Parser](cvr-audio-material-parser) 和 [CVR Particle Sound](cvr-particle-sound)。

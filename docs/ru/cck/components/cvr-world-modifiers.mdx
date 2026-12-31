@@ -1,39 +1,35 @@
 ---
 title: "CVR World Modifiers"
-description: "Устаревший компонент настроек мира, сохранённый в CCK для совместимости со старыми сценами. Компонент скрыт из меню Add Component и не загружается игрой."
+description: "Устаревший компонент настроек мира, сохранённый в CCK для старых сцен. Скрыт в меню Add Component и не загружается игрой."
 tags: [cck, components, world, legacy]
 source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
-sourceHash: "9e7b6331c854"
+sourceHash: "12a9978743de"
 ---
 
-Компонент CVR World Modifiers позволял переопределять дальность голосовой связи, параметры движения и разрешения мира. CCK по-прежнему содержит этот класс, чтобы Unity могла десериализовать старые сцены. Компонент скрыт из меню Add Component, а в игре соответствующего класса нет. Эти настройки задавайте в компоненте [CVR World](cvr-world).
+CVR World Modifiers раньше позволял переопределять дальность голосовой связи, параметры движения и разрешения мира. Класс остался в CCK, чтобы старые сцены можно было десериализовать, но скрыт в меню Add Component. В самой игре соответствующего компонента нет. Задавайте аналогичные настройки в [CVR World](cvr-world).
 
 <Badge text="Не входит в список разрешённых компонентов" variant="caution" />
 
 ## Поля [#fields]
 
 | Поле | Тип | По умолчанию | Описание |
-|------|-----|--------------|----------|
-| `voiceCommsMinDistance` | `float` | `1.5` | Расстояние, на котором голос начинает затихать. Допустимые значения от 1 до 5. |
-| `voiceCommsMaxDistance` | `float` | `10` | Расстояние, на котором голос полностью затихает. Допустимые значения от 3 до 50. |
+|---|---|---|---|
+| `voiceCommsMinDistance` | `float` | `1.5` | Расстояние, с которого начинается затухание голоса. Диапазон от 1 до 5. |
+| `voiceCommsMaxDistance` | `float` | `10` | Расстояние, на котором голос полностью затихает. Диапазон от 3 до 50. |
 | `baseMovementSpeed` | `float` | `2` | Базовая скорость ходьбы. |
 | `jumpHeight` | `float` | `1` | Высота прыжка. |
-| `disableJumping` | `bool` | `false` | Запрещает прыгать. |
-| `disableFlight` | `bool` | `false` | Запрещает летать. |
-| `disableTeleportRequests` | `bool` | `false` | Отключает запросы на телепортацию. |
+| `disableJumping` | `bool` | `false` | Запрещает прыжки. |
+| `disableFlight` | `bool` | `false` | Запрещает полёт. |
+| `disableTeleportRequests` | `bool` | `false` | Запрещает запросы на телепортацию. |
 | `disableProps` | `bool` | `false` | Отключает предметы. |
-| `newtonEnabled` | `bool` | `false` | Раздел Newton Runtime. |
-| `autoRegisterFlavors` | `bool` | `false` | Раздел Newton Runtime. |
-| `useGameObjectRegistry` | `bool` | `false` | Раздел Newton Runtime. |
+| `newtonEnabled` | `bool` | `false` | Заголовок Newton Runtime. |
+| `autoRegisterFlavors` | `bool` | `false` | Заголовок Newton Runtime. |
+| `useGameObjectRegistry` | `bool` | `false` | Заголовок Newton Runtime. |
 
 ## Работа компонента [#behaviour]
 
-Атрибут `[AddComponentMenu("")]` скрывает компонент из меню Add Component в текущих версиях CCK. Игра не применяет значения из таблицы, поскольку в её файлах нет класса `CVRWorldModifiers`, а в фильтре контента для него нет правила.
+В актуальных версиях CCK компонент нельзя добавить через меню. Ни одно из этих значений в игре не применяется, поскольку в текущей сборке нет ни компонента, ни правила, разрешающего его использование. Настройки движения, полёта и предметов теперь находятся в расширенных настройках [CVR World](cvr-world).
 
 ## См. также [#related]
 
-Связанные компоненты описаны на страницах [CVR World](cvr-world), [Gravity Zone](gravity-zone) и [Fluid Volume](fluid-volume).
-
-## Исходный код [#source]
-
-Компонент представлен классом `ABI.CCK.Components.CVRWorldModifiers` в сборке `Assembly-CSharp.dll`.
+См. [CVR World](cvr-world), [Gravity Zone](gravity-zone) и [Fluid Volume](fluid-volume).

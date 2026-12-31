@@ -1,26 +1,26 @@
 ---
 title: "05：ファイルストレージに保存するメモ帳"
-description: UI イベントで入力を受け取り、ワールド権限をリクエストして FileStorage でテキストをディスクに保存する、ワールド用のメモ帳です。
+description: UI イベントで入力を受け取り、ワールド権限をリクエストし、FileStorage でテキストをディスクに保存するワールド用のメモ帳です。
 tags: [wasm, examples, storage]
 source: docs/examples/05_Notepad.cs
-sourceHash: "789074d8c654"
+sourceHash: "0defd506ec88"
 ---
 
-入力したテキストをディスクに保存し、次のセッションでも読み込めるワールド専用のメモ帳です。永続呼び出しの参照先を付け替えることで、`TMP_InputField` の `onValueChanged(string)` から `OnTextChanged(string)` に入力を渡します。Save、Load、Clear ボタンはそれぞれ `FileStorage` を使った保存、読み込み、消去を実行し、読み込んだテキストは入力欄に書き戻します。スクリプトは初回実行時に、容量上限を 64 KB として `FileStorageApiAllowed` をリクエストします。ユーザーが拒否してもメモ帳の UI は動作し、ステータスメッセージで状況を知らせます。
+プレイヤーのコンピューターにテキストを保存し、次にワールドを訪れたときも使えるメモ帳です。プレイヤーは `TMP_InputField` にテキストを入力し、Save、Load、Clear ボタンで `FileStorage` のファイルへの保存、読み込み、削除を行います。初回の読み込み時にスクリプトは容量上限 64 KB のファイルストレージ権限をリクエストします。プレイヤーが拒否しても動作を続け、ステータスメッセージで状況を知らせます。ファイルストレージはワールドでのみ利用できます。
 
-## シーンの設定（ワールドコンテキスト） [#scene-setup-world-context]
+## シーンの設定
 
-1. ワールド空間に描画する `Canvas` を用意します。
-2. テキスト入力欄として `TMP_InputField` を子に配置し、必要に応じて複数行入力に設定します。
-3. 読み込んだテキストを入力欄とは別に表示する場合は、子に表示用の `TextMeshProUGUI` を配置します。
-4. ステータスメッセージを表示する `TextMeshProUGUI` を子に配置します。
-5. 子に `Button` を 3 つ配置し、保存用を `SaveBtn`、読み込み用を `LoadBtn`、消去用を `ClearBtn` と名付けます。
-6. ゲームオブジェクトを用意して `Notepad` スクリプトを追加します。`Input Field` に `TMP_InputField`、`Display Label` に読み込み結果の表示用 TMP、`Status Label` にステータスメッセージ用 TMP を割り当てます。読み込み結果の表示用ラベルを用意していない場合は、対応する欄を空けておきます。`File Name` の既定値は `"notepad.txt"` です。
-7. `TMP_InputField` の `On Value Changed (String)` リストに、`Notepad` を呼び出し先とする項目を追加し、イベントから引数を受け取る `OnTextChanged` を選択します。これでキー入力のたびに、その時点のテキストが渡されます。
-8. 3 つのボタンの `Button.OnClick ()` に、保存用の `OnSaveClicked`、読み込み用の `OnLoadClicked`、消去用の `OnClearClicked` をそれぞれ設定します。
-9. ワールドのルートに `CCKWasmProjectDescriptor` を設定します。
+1. ワールド内にワールド空間の `Canvas` を作成します。
+2. テキスト入力用の `TMP_InputField` を子に追加します。必要に応じて複数行入力に設定します。
+3. ステータスメッセージ用の `TextMeshProUGUI` を子に追加します。読み込んだテキストを別途表示する場合はもう 1 つ追加します。
+4. 子に `Button` を 3 つ追加し、`SaveBtn`、`LoadBtn`、`ClearBtn` と名付けます。
+5. ゲームオブジェクトを作成して `Notepad` コンポーネントを追加します。`Input Field` に入力欄、`Status Label` にステータス表示用のラベル、`Display Label` に読み込み結果の表示用ラベルを割り当てます（最後の欄は空でも構いません）。`File Name` の既定値は `notepad.txt` です。
+6. 入力欄の On Value Changed (String) リストに `Notepad` を呼び出し先とする項目を追加し、上部の動的な引数を受け取るセクションから `OnTextChanged` を選択します。キー入力のたびに、その時点のテキストが渡されます。
+7. 各ボタンの On Click () リストで `OnSaveClicked`、`OnLoadClicked`、`OnClearClicked` をそれぞれ選択します。
 
-## コード [#code]
+## コード
+
+ワールド用のスクリプトです。
 
 ```csharp
 using System;
@@ -168,45 +168,59 @@ public partial class Notepad : WasmBehaviour
 }
 ```
 
-サンプルのソースは `examples/05_Notepad.cs` にあります。
+[/assets/examples/05_Notepad.cs](/assets/examples/05_Notepad.cs) からもダウンロードできます。
 
-TMPro の公開 API には `TMP_InputField` が含まれ、その `text` と `SetTextWithoutNotify` もバインドされています。読み込んだ内容を書き戻すときや入力を消去するときは `SetTextWithoutNotify` を使い、入力欄への書き込みで `onValueChanged` が発火して `OnTextChanged` が再び呼ばれるのを防ぎます。いずれの書き込みでも、入力欄がスクリプトの属するコンテンツ内（スコープ `Self`）にある必要があります。
+スクリプトからは `TMP_InputField` と、その `text` や `SetTextWithoutNotify` を利用できます。読み込み時と消去時には `SetTextWithoutNotify` を使うため、入力欄を書き換えても On Value Changed が発火して `OnTextChanged` が再度呼び出されることはありません。他の書き込みと同様に、スクリプトが属するワールド内の入力欄に限って使用できます。
 
-## 権限リクエストから適用までの流れ [#permission-flow]
+## プレイヤーに表示される画面
 
-1. 初回実行時に `Start` が `WorldPermissions.Request(...)` を呼び出すと、権限設定ページが開き、ユーザーはリクエストの承認、容量上限の調整、リクエストの拒否を選べます。現在のゲームビルドでは、`FileStorageReadRawFiles` が許可されていないと新規ファイルを最初に保存するときに例外が発生するため、リクエストにはこの権限も含めます。この挙動は[ファイルストレージ](../file-storage.md#differences-in-the-current-game-build)で説明しています。例外が発生した場合は、保存処理の `try` と `catch` で捕捉し、ステータス欄に表示します。
-2. ホストがゲームイベント `OnWorldPermissionsChanged` を発火させると、スクリプトは `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` を読み直し、ステータス欄を更新します。イベントハンドラーはメソッド名で検出されるため、属性を付ける必要はありません。
-3. 次回以降のセッションでは、スクリプトが実行される前に `WasmPermissions.json` から保存済みの権限が読み込まれるため、許可済みであれば最初から `FileStorageApiAllowed` は真になります。`permissionsRequested` の役割は、同じセッション内に権限の確認ダイアログが 2 回表示されるのを防ぐことだけです。
+`Start` で `WorldPermissions.Request(...)` を呼び出すと Quick Menu が開き、「World Requesting Permissions」という確認画面が表示されます。プレイヤーは Review と Ignore ボタンで権限を確認するかどうかを選べます。Review を押すと Configure World Permissions ページが開き、リクエスト内容に合わせて File Storage、Read User Files の切り替え項目と「File Storage Limit: 64 KB」と表示された容量上限のスライダーが設定されています。プレイヤーはいずれの項目も変更でき、Apply を押して設定を適用します。
 
-ユーザーは CVR の UI からいつでも権限を変更でき、変更のたびにスクリプトに `OnWorldPermissionsChanged` が届きます。リクエスト時にユーザーに表示される画面は、[ワールド権限](../world-permissions.md)で確認できます。
+ゲームが確認画面を表示するのはワールドの読み込み 1 回につき最大 1 回で、リクエスト内容がプレイヤーの保存済み設定と異なる場合に限ります。容量上限も含め、すべての項目が比較の対象です。プレイヤーがスライダーの値を変更した場合、再参加後のリクエストは保存済み設定と異なるため、再び確認画面が表示されます。
 
-## ディスク上の保存形式 [#file-layout-on-disk]
+## 権限リクエストから適用までの流れ
 
-```text
-%LOCALAPPDATA%/ChilloutVR/WorldData/{worldId}/
-├── WasmPermissions.json
-└── LocalStorage/
-    ├── index.wasmdata
-    └── {hash-of-"notepad.txt"}.wasmdata
-```
+1. ワールドの読み込み時に、ゲームがそのワールドの保存済み権限設定を読み取り、その設定で `OnWorldPermissionsChanged` が呼び出されます。メソッドは名前で検出されるため、属性は不要です。初めて訪れるワールドでは、まだ何も許可されていません。
+2. `Start` がリクエストを送信します。現行のゲームビルドでは、`FileStorageReadRawFiles` が許可されていない状態で新規ファイルを初めて保存すると例外が発生するため、リクエストにこの権限を含めます（[ファイルストレージ](../file-storage.md#differences-in-the-current-game-build)を参照）。保存処理を囲む `try`/`catch` により、この場合もステータス欄に状況を表示できます。
+3. プレイヤーが Apply を押すと、ゲームは選択内容を保存し、再び `OnWorldPermissionsChanged` を呼び出します。スクリプトは `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` を読み直し、メモを読み込みます。
+4. 次回以降も同じ方法で保存済みの設定を受け取るため、確認画面を表示せずにメモを読み込めます。`permissionsRequested` は同じセッション中に 2 回リクエストするのを防ぐためだけに使います。
 
-各データファイルの先頭には `[1 byte filename length][N bytes UTF-8 filename][128 bytes random XOR key]` が入り、その後に XOR で暗号化したデータが続きます。保存時はまず `.part.wasmdata` ファイルに書き込み、完了してからそのファイルで既存のファイルを置き換えます。API とファイル形式の詳細は[ファイルストレージ](../file-storage.md)に記載しています。
+プレイヤーは後からゲームのメニューでワールドの権限設定ページを開き直すことができます。変更を適用するたびにスクリプトは `OnWorldPermissionsChanged` を受け取ります。確認画面の詳細は[ワールド権限](../world-permissions.md)で確認できます。
 
-## 権限モデル [#permission-model]
+## 権限の拒否・取り消し時の動作
 
-`FileStorage.*`、`WorldPermissions.Request`、`WorldSettings.*` がバインドされるのはワールド用のリンカーだけです。プロップやアバターのモジュールでは、ホストがこれらのインポートを空のスタブで補うため、呼び出しても処理は行われず、既定値が返ります。ワールドで `FileStorage` を呼び出す場合は、そのたびに `FileStorageApiAllowed` と容量上限が確認されます。一方、テキストの処理や `Encoding.UTF8.GetBytes`、`GetString` の呼び出しは、バインディングを使わず、ゲスト側の C# だけで行います。
+File Storage が無効になっている間は、`GetTotalCapacity()` を除くすべての `FileStorage` の呼び出しで例外が発生します。メッセージは `File Storage API is currently not permitted.` で、2 行目に `You must request permissions from the user and the user must accept.` と続きます。このため Save と Load では先に `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` を確認し、すべてのハンドラーではファイル操作を `try`/`catch` で囲んでいます（Clear は例外の捕捉だけで対処します）。プレイヤーが権限を拒否した場合も、後から無効にした場合も UI は動作を続け、Save、Load、Clear の処理が失敗した理由をステータス欄に表示します。
 
-## 権限の拒否・取り消し時の動作 [#when-permission-is-denied]
+容量上限を超える書き込みでは `The directory size limit was reach...` という例外が発生します。このほかに 1000 ファイルの上限やファイル名の制約もあります。ファイル名に使えない文字は削除され、名前は約 100 文字までに切り詰められます。`.wasmdata` で終わる名前は拒否されます。現行のゲームビルドでは存在しないファイルを `ReadFile` で読み込むと例外が発生するため、スクリプトは先に `FileExists` で確認します。
 
-各ハンドラーはファイル API を呼び出す前に `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` を再確認し、呼び出し時の例外は `try` と `catch` で処理します。ユーザーが権限を拒否した場合も、許可したあとに取り消した場合も、UI は引き続き動作し、保存、読み込み、消去が失敗した理由をステータス欄に表示します。
+## メモの保存先
 
-## 拡張例 [#extending-it]
+ゲームは `%LOCALAPPDATA%\ChilloutVR\WorldData\` 内にワールドの ID を名前とするフォルダーを作成して、ワールドごとのデータを保存します。スクリプトが書き込んだファイルはその中の `LocalStorage` フォルダーに暗号化して保存され、プレイヤーの権限設定は同じ階層の `WasmPermissions.json` に保存されます。権限設定ページの Open Storage Folder ボタンを押すと `LocalStorage` フォルダーが開きます。
+
+Build & Test ではアップロード済みワールドとは別の ID が割り当てられます。そのため、Build & Test のセッションには専用のフォルダーがあり、メモや権限設定も個別に保存されるので、アップロード済みのワールドでは確認画面が再び表示されます。権限設定ページ（確認画面で Review を押して開きます）のタイトルの下にワールドの ID が表示され、Open Storage Folder ボタンからそのワールドの `LocalStorage` フォルダーを開けます。
+
+テスト中に初期状態に戻すには、`WasmPermissions.json` を削除すると確認画面が再び表示されます。保存したメモも消去する場合はフォルダー全体を削除します。
+
+## 動作するコンテンツ
+
+`FileStorage`、`WorldPermissions`、`OnWorldPermissionsChanged` はワールド用です。プロップでも呼び出しを含むコードはコンパイルできますが、処理は実行されません。`WorldPermissions.CurrentPermissions.FileStorageApiAllowed` は `false` のままなので、このスクリプトは「Waiting for storage permission...」を表示し続けます。現行のゲームビルドでは、アバター上でステータス欄を書き換えようとした時点でも例外が発生するため、何も表示されません。アバターを使用しているプレイヤーのクライアントにある複製はワールドの `OnWorldPermissionsChanged` を受け取りますが、そこで `FileStorage` を呼び出しても何も起きません（[ワールド権限](../world-permissions.md#props-and-avatars)を参照）。テキストの処理と `Encoding.UTF8` はどのコンテンツでも利用できます。
+
+`FileStorage` はプレイヤーごと、ワールドごとに独立しています。各プレイヤーの `notepad.txt` は本人のコンピューターに保存され、ほかのプレイヤーからは読み取れません。
+
+## 動作確認
+
+1. CCK のビルドパネルで Build & Test を実行します。ワールドが読み込まれると権限の確認画面が表示されます。Review を押し、File Storage と Read User Files が有効になっていることを確認して Apply を押します。ステータス欄に「No saved note.」と表示されます（スクリプトは先に「Permission granted.」を設定しますが、同じフレーム内の読み込みで表示が置き換わります）。
+2. テキストを入力し、Save を押します。ステータス欄に保存したバイト数が表示されます。
+3. ワールドに再参加し、Load を押します（スクリプトの開始時にも読み込まれるため、そのまま待っても構いません）。保存したテキストが復元されます。
+4. 前述の方法で `WasmPermissions.json` を削除し、再参加して今度は Ignore を押します。Save、Load、Clear の操作では、何も知らせずに失敗することなく、権限がないことが表示されます。
+
+## 拡張例
 
 | 追加機能 | 実装方法 |
 | --- | --- |
 | 複数のメモ | `public` かつ `[ExternallyVisible]` な `void SetFileName(string)` を追加し、`TMP_Dropdown` から呼び出します。 |
-| 自動保存 | `OnTextChanged` で変更フラグを立て、１秒間入力がなければ `Update` から保存します。 |
-| 使用容量の表示 | 数秒ごとに `FileStorage.GetTotalSize()` と `FileStorage.GetTotalCapacity()` を読み、`"Used: 12.3 KB of 64.0 KB"` のように表示します。 |
-| バイナリ形式 | `WasmScripting.BufferWriter` で保存データを組み立て、`writer.Span` を `FileStorage.WriteFile` に渡します。読み戻すときは `new BufferReader(file.Bytes)` を使います。[放置ゲーム](world/idle.md)に実装例があります。 |
+| 自動保存 | `OnTextChanged` で変更フラグを立て、入力が 1 秒間なければ `Update` から保存します。 |
+| 使用容量の表示 | 数秒ごとに `FileStorage.GetTotalSize()` と `FileStorage.GetTotalCapacity()` を読み取り、`"Used: 12.3 KB of 64.0 KB"` のように表示します。 |
+| バイナリ形式 | `WasmScripting.BufferWriter` で保存データを組み立て、`writer.Span` を `FileStorage.WriteFile` に渡します。読み戻すには `new BufferReader(file.Bytes)` を使います。[放置ゲーム](world/idle.md)に実装例があります。 |
 
-入力欄の文字列が `OnTextChanged` に届くまでの処理は、[UnityEvent の参照先の付け替え](../unity-events-rewiring.md)で説明しています。
+入力欄のテキストが `OnTextChanged` に渡される仕組みは、[UnityEvent の参照先の付け替え](../unity-events-rewiring.md)で確認できます。

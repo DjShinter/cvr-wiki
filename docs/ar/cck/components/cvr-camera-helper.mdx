@@ -2,10 +2,10 @@
 title: "CVR Camera Helper"
 description: "مكوّن يتيح للكاميرا التبديل بين المظلّلات البديلة وحفظ لقطات الشاشة بمعدل لا يتجاوز لقطة واحدة في الثانية."
 source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
-sourceHash: "adae924607fc"
+sourceHash: "f364ebaf37e5"
 ---
 
-يعمل مكوّن CVR Camera Helper وسيطًا للكاميرا، إذ يتيح لها التصيير بمظلّل بديل ويحفظ لقطات الشاشة من نسيج تصييرها في المعرض. وهو مخصّص للكاميرات المحمولة باليد، لأن حفظ اللقطات مشروط بإمساك اللاعب المحلي بالكائن الأب القابل للإمساك.
+يتيح CVR Camera Helper للكاميرا التصيير بمظلّل بديل وحفظ لقطات الشاشة من نسيج تصييرها في المعرض. صُمّم المكوّن للكاميرات المحمولة باليد، إذ لا تُحفظ اللقطات إلا عندما يمسك اللاعب المحلي بالكائن الأب القابل للإمساك.
 
 <Badge text="مسموح به في الأفاتارات والعناصر القابلة للاستدعاء والعوالم" variant="success" />
 
@@ -14,35 +14,30 @@ sourceHash: "adae924607fc"
 | الحقل | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
 | `cam` | `Camera` | | الكاميرا المستخدمة للتصيير والتقاط الصور. حقل مطلوب. |
-| `setAsMirroringCamera` | `bool` | `false` | يوسم الكاميرا على أنها كاميرا مرآة. لا يقرأ هذا الحقل أي جزء من الصنف. |
-| `replacementShaders` | `List<Shader>` | فارغة | المظلّلات التي يمكنك التبديل إليها عن طريق `selectedShader`. |
+| `setAsMirroringCamera` | `bool` | `false` | يظهر في لوحة Inspector باسم Mirroring Camera، لكنه لا يؤثّر في النسخة الحالية من اللعبة، ويشير التلميح في CCK إلى أن الميزة لم تُنفّذ بعد. |
+| `replacementShaders` | `List<Shader>` | فارغة | المظلّلات المتاحة للتبديل بينها عبر `selectedShader`. |
 | `selectedShader` | `int` | `-1` | فهرس في `replacementShaders`. تعيد القيمة `-1` الكاميرا إلى مظلّلاتها الأصلية. |
 
 ## الدوال [#methods]
 
 | الدالة | الوصف |
 |---|---|
-| `TakeScreenshot()` | تحفظ `cam.targetTexture` باستخدام `CVRPlatformGalleryHelper.TakePicture` وتعرض رسالة "Taking screenshot" في واجهة اللعب. يمكنك استدعاؤها من النصوص البرمجية (`AvailableToScripting`، على العميل وفي نطاق المكوّن نفسه). |
-| `AnimEventTakeScreenshot(AnimationEvent)` | نقطة استدعاء من أحداث الحركة. تتحقّق `AnimationEventsHelper.CanExecute` من السماح بتنفيذها. |
+| `TakeScreenshot()` | تحفظ ما تصيّره الكاميرا في صورة بالطريقة نفسها التي تحفظ بها كاميرا اللعبة الصور، وتعرض رسالة "Taking screenshot" على شاشة العرض. |
 
 ## السلوك [#behaviour]
 
-لا تحفظ الدالة `TakeScreenshot()` لقطةً إلا عند تحقّق الشروط الثلاثة معًا.
+يمكن استدعاء `TakeScreenshot()` من أحداث Unity، أو من حدث حركة باسم الدالة `TakeScreenshot` في مقطع حركة يشغّله Animator على GameObject نفسه، أو من نص Lua برمجي ضمن المحتوى نفسه في نسخة النصوص البرمجية. ويشترط حفظ الصورة تعيين `cam` ووجود `targetTexture` لها، وانقضاء ثانية واحدة على الأقل منذ آخر صورة، وإمساك اللاعب المحلي بكائن قابل للإمساك يحمل مكوّن [CVR Pickup Object](cvr-pickup-object) موجود على GameObject نفسه أو على أحد الكائنات الأب (يبحث عنه CVR Camera Helper مرة واحدة عند بدء تشغيله).
 
-1. تكون الكاميرا `cam` معيّنة ولها `targetTexture`.
-2. تكون قد مرّت ثانية واحدة على الأقل منذ التقاط آخر لقطة شاشة، إذ يزداد عدّاد مهلة الانتظار في `Update` ويُصفّر عند الالتقاط.
-3. يكون اللاعب المحلي ممسكًا بالكائن القابل للإمساك الذي يعرّفه `CVRPickupObject` على GameObject نفسه أو على أحد الكائنات الأعلى منه في التسلسل الهرمي. يبحث المكوّن عنه مرة واحدة في `Start`.
+لا يُسمح بمكوّن CVR Pickup Object في الأفاتارات، ولذلك يتعذّر حفظ لقطات الشاشة من الأفاتار، مع بقاء المظلّلات البديلة صالحة للاستخدام.
 
-عند كل استدعاء لـ`Update`، يطبّق المكوّن المظلّل `replacementShaders[selectedShader]` باستدعاء `SetReplacementShader` متى كان الفهرس صالحًا، ويستدعي `ResetReplacementShader` إذا كانت قيمة `selectedShader` تساوي `-1`.
+في كل إطار، تصيّر الكاميرا باستخدام `replacementShaders[selectedShader]` كمظلّل بديل عندما يكون الفهرس صالحًا، أو بمظلّلاتها الأصلية عندما تساوي قيمة `selectedShader` العدد `-1`. ويمكن تغيير `selectedShader` بالحركة للتبديل بين أنماط الرؤية، مثل الرؤية الليلية أو الحرارية.
 
-يُنفَّذ هذا السلوك كله داخل اللعبة، إذ يقتصر صنف CCK على الحقول ودالة `TakeScreenshot()` فارغة.
+تُحفظ الصورة بصيغة PNG في مجلد Pictures لدى اللاعب، داخل مجلد ChilloutVR في مجلد مخصّص للسنة والشهر، باسم مثل `ChilloutVR-2026-12-24_18-30-00.png`. ويظهر في سجل اللعبة النص `Saved picture` متبوعًا بالمسار الكامل. وتُحفظ نسخة أيضًا ضمن لقطات الشاشة في Steam إذا سمحت إعدادات الالتقاط لدى اللاعب بذلك، وهو الإعداد الافتراضي.
 
-كما في كل كاميرا تُصيّر إلى نسيج، تحمي اللعبة كاميرا هذا المكوّن من أن تظلّ معطّلة عند تبديل حالة تنشيط GameObject الذي يحملها. ترد التفاصيل في [ترشيح المحتوى](/cck/content-filtering#cameras-that-render-to-a-texture).
+يقتصر هذا السلوك على اللعبة، ولذلك يلزم اختباره فيها. وعند فشل حفظ الصورة، يظهر في سجل اللعبة النص `Picture capture failed:` متبوعًا بالسبب.
+
+كما في جميع الكاميرات التي تصيّر إلى نسيج، تحمي اللعبة كاميرا هذا المكوّن من أن تظلّ معطّلة عند تبديل حالة تنشيط GameObject الذي يحملها. ترد التفاصيل في [ترشيح المحتوى](/cck/content-filtering#cameras-that-render-to-a-texture).
 
 ## صفحات ذات صلة [#related]
 
-تشمل المكوّنات ذات الصلة [CVR Mirror](cvr-mirror) و[CVR Skybox Manipulator](cvr-skybox-manipulator) و[CVR Pickup Object](cvr-pickup-object).
-
-## المصدر [#source]
-
-تعريف النوع `ABI.CCK.Components.CVRCameraHelper` في تجميعة `Assembly-CSharp.dll`.
+[CVR Mirror](cvr-mirror) و[CVR Skybox Manipulator](cvr-skybox-manipulator) و[CVR Pickup Object](cvr-pickup-object).

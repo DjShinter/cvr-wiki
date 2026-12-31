@@ -1,11 +1,11 @@
 ---
 title: "CVR Nav Controller"
-description: "Får en NavMeshAgent i Unity til at bevæge sig mod et valgt mål eller følge en patruljerute."
+description: "Styrer en NavMeshAgent i Unity mod et valgt mål eller langs en patruljerute."
 source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
-sourceHash: "ad071e3e4495"
+sourceHash: "0ac8ed2ea7cf"
 ---
 
-CVR Nav Controller opdaterer destinationen for en [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) ved hvert billede. Vælg et mål for agenten, eller angiv en række patruljepunkter, så agenten gentager ruten.
+CVR Nav Controller angiver destinationen for en [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) for hvert billede. Agenten bevæger sig enten mod et mål, du vælger, eller følger en rute gennem en række patruljepunkter, som den besøger igen og igen.
 
 <Badge text="Tilladt på props og i verdener" variant="success" />
 
@@ -13,26 +13,26 @@ CVR Nav Controller opdaterer destinationen for en [NavMeshAgent](https://docs.un
 
 | Navn | Type | Standardværdi | Beskrivelse |
 |---|---|---|---|
-| `navMeshAgent` | `NavMeshAgent` | | Den agent, komponenten skal styre. Så længe feltet er tomt, opdaterer komponenten ingen destination. |
-| `navTargetList` | `Transform[]` | | Listen over agentens mulige destinationer. |
-| `navTargetIndex` | `int` | `0` | Indeks for det aktuelt valgte mål i `navTargetList`. |
-| `patrolPoints` | `Transform[]` | | Listen over patruljepunkter i den rækkefølge, agenten besøger dem. |
-| `patrolPointIndex` | `int` | `0` | Indekset for det aktuelle patruljepunkt. Komponenten skifter selv til næste punkt under patruljering, men du kan også angive indekset. |
-| `patrolPointCheckDistance` | `float` | `0.5` | Den største afstand i meter, hvor komponenten regner patruljepunktet for nået. |
-| `patrolEnabled` | `bool` | `false` | Slår patruljering til, så komponenten bruger patruljepunkterne og ignorerer `navTargetList`. |
+| `navMeshAgent` | `NavMeshAgent` | | Agenten, som komponenten styrer. Komponenten har ingen virkning, så længe feltet er tomt. |
+| `navTargetList` | `Transform[]` | | Mål, som agenten kan bevæge sig hen til. |
+| `navTargetIndex` | `int` | `0` | Indekset for det aktuelle mål i `navTargetList`. |
+| `patrolPoints` | `Transform[]` | | Patruljepunkter, som agenten besøger i rækkefølge. |
+| `patrolPointIndex` | `int` | `0` | Indekset for det aktuelle patruljepunkt. Det stiger automatisk under patruljering, men du kan også angive det selv. |
+| `patrolPointCheckDistance` | `float` | `0.5` | Afstanden i meter, hvor et patruljepunkt regnes for nået. |
+| `patrolEnabled` | `bool` | `false` | Aktiverer patruljering. Komponenten ignorerer `navTargetList`, mens patruljering er slået til. |
 
-## Valg af destination under kørsel [#behaviour]
+## Virkemåde [#behaviour]
 
-Når Patrol Enabled er slået til, sætter komponenten ved hvert `Update` destinationen til `patrolPoints[patrolPointIndex]`. Når dens egen Transform kommer inden for `patrolPointCheckDistance` af patruljepunktet, går indekset videre til næste punkt og vender tilbage til `0` efter det sidste. Placér CVR Nav Controller på agentens GameObject, da komponenten måler afstanden fra sin egen Transform.
+Når Patrol Enabled er slået til, sætter komponenten agentens destination til `patrolPoints[patrolPointIndex]` for hvert billede. Så snart afstanden fra komponentens egen transform til punktet er inden for `patrolPointCheckDistance`, går indekset videre til næste punkt og vender tilbage til `0` efter det sidste. Placér komponenten på agentens GameObject, da den måler afstanden fra sin egen transform.
 
-Når patruljering er slået fra, bruger komponenten `navTargetList[navTargetIndex]` som destination. Indekset skifter aldrig af sig selv, så styr det med en animation, en komponent af typen [CVR Interactable](cvr-interactable) eller et script.
+Når patruljering er slået fra, er destinationen `navTargetList[navTargetIndex]`. Indekset skifter kun, hvis du ændrer det. Styr feltet med en animation (en [CVR Interactable](cvr-interactable) eller en trigger kan ændre den bagvedliggende Animator-parameter), eller angiv indekset fra et Lua-script i buildet med scriptunderstøttelse. Scriptet kan også ændre listerne og `patrolEnabled`. Unity-hændelser kan kun slå komponenten til og fra.
 
-Hvis indekset ligger uden for listen eller peger på en tom post, beholder agenten sin destination i det pågældende billede. Under patruljering går indekset heller ikke videre i den situation. Sørg derfor for, at begge lister er fri for tomme poster.
+Hvis det aktuelle indeks er større end det sidste indeks på listen eller henviser til en tom post, beholder agenten sin destination i det pågældende billede. Under patruljering går indekset heller ikke videre. Et negativt indeks får komponenten til at udløse en fejl for hvert billede. Sørg for, at begge lister er fri for tomme poster, og at begge indeks er mindst `0`.
+
+CVR Nav Controller har ingen netværkssynkronisering. Hver klient flytter sin egen kopi af agenten uafhængigt af de andre. Hvis agenterne skal følge samme rute, skal alle klienter derfor have de samme indeksændringer, f.eks. fra en synkroniseret Animator-parameter.
+
+Agenten skal bruge et NavMesh at bevæge sig på, og det kan kun verdenen levere. Spillet fjerner NavMesh Surface, NavMesh Modifier, NavMesh Modifier Volume og NavMesh Link fra props, og propscripts kan ikke tilføje NavMesh-data. CVR Nav Controller på en prop fungerer derfor kun i verdener med et NavMesh dér, hvor proppen er placeret. Andre steder kan agenten ikke bevæge sig.
 
 ## Relaterede sider [#related]
 
 Se [CVR Movement Driver](cvr-movement-driver) og [CVR Parameter Stream](cvr-parameter-stream).
-
-## Kilde [#source]
-
-`ABI.CCK.Components.CVRNavController` i `Assembly-CSharp.dll`.

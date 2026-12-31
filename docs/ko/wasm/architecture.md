@@ -1,133 +1,161 @@
 ---
-title: WASM 런타임 구조
-description: CVR이 Wasmtime을 내장하고 호스트 바인딩을 월드 링커와 프롭 링커로 나누어 등록하며, 콘텐츠 루트마다 Store를 하나씩 두는 구조를 설명합니다.
+title: WASM 스크립트 실행 방식
+description: ChilloutVR WASM 스크립트의 실행 환경과 스크립트 간에 공유하는 데이터, 오브젝트 참조가 핸들인 이유, 호출별 연산 한도와 예외 발생 시 동작을 설명합니다.
 tags: [wasm, architecture]
-source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
-sourceHash: "00438b7d8e22"
+source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
+sourceHash: "9c9543a3a044"
 ---
 
-CVR은 세션마다 콘텐츠 전체가 공유하는 Wasmtime `Engine` 하나와 월드용, 프롭용 `Linker`를 하나씩 생성합니다. 월드는 월드 링커로 인스턴스를 생성하고, 프롭과 아바타는 월드 전용 임포트만 빠진 프롭 링커를 사용합니다. 컴파일된 모듈이 있는 콘텐츠 루트에는 각각 별도의 `Store`와 `Instance`가 할당되며, 호출이 밀리초 단위로 정한 연산 한도를 넘기면 Wasmtime의 에포크 기능이 실행을 중단합니다. 이 구조를 알면 같은 호출이 프롭과 월드에서 다르게 동작하는 이유와 오브젝트 핸들이 무엇을 가리키는지 이해할 수 있습니다.
+월드, 프롭, 아바타를 빌드하면 CCK는 해당 콘텐츠의 모든 스크립트를 하나의 WebAssembly 모듈로 컴파일하고, 게임은 콘텐츠와 함께 모듈을 샌드박스에서 실행합니다. 스크립트 간에 무엇을 공유하고 어디까지 접근할 수 있는지, 오브젝트 참조가 일반 Unity와 어떻게 다른지, 호출에 허용되는 시간과 예외 발생 시 게임의 동작을 설명합니다.
 
-## 런타임 계층 [#layers]
+## 콘텐츠별 모듈
 
-```mermaid
-flowchart LR
-  guest["Your WASM module"] <-->|Wasmtime ABI| vm["WasmVM<br/>one per content root"]
-  world["World linker"] --> vm
-  prop["Prop linker"] --> vm
-  engine["WasmManager<br/>shared Engine"] --> world
-  engine --> prop
-```
+월드, 프롭, 아바타의 각 인스턴스를 로드할 때마다 독립된 모듈 인스턴스가 실행됩니다.
 
-| 계층 | 역할과 구성 |
+| 콘텐츠 | 실행되는 모듈 |
 | --- | --- |
-| WASM 모듈(게스트) | `CVR`, `UnityEngine`, `UnityEngine.UI`, `TMPro`, `env`, `wasi_snapshot_preview1`에서 기능을 임포트하고, `_initialize`, `scripting_initialize`, `scripting_create_instance`, `scripting_alloc`, `scripting_raise_exception` 및 `scripting_call_*` 진입점을 익스포트합니다. |
-| Wasmtime ABI | `i32`, `i64`, `f32`, `f64` 값과 모듈의 선형 메모리 |
-| `WasmVM`(호스트, 콘텐츠 루트당 하나) | 월드, 프롭 또는 아바타 하나에 속한 `Store`, `Module`, `Instance`, `VMData` |
-| 월드 링커와 프롭 링커 | `BindingManager.BindWorld`와 `BindingManager.BindProp`가 각각 바인딩을 등록하며, 월드는 월드 링커에, 프롭과 아바타는 프롭 링커에 연결됩니다. |
-| `WasmManager` | `CVR.Wasmtime` 래퍼로 관리하는 공용 `Config`와 `Engine` |
+| 월드 | 각 클라이언트에서 월드가 로드되어 있는 동안 하나씩 실행됩니다. |
+| 프롭 | 프롭을 로드하고 스크립트 실행을 허용하는 각 클라이언트에서 소환된 프롭마다 하나씩 실행됩니다. 같은 프롭을 두 번 소환해도 서로 공유하는 데이터는 없습니다. |
+| 아바타 | 플레이어의 아바타를 로드하고 스크립트 실행을 허용하는 각 클라이언트에서 해당 아바타를 착용한 플레이어마다 하나씩 실행됩니다. |
 
-## WasmManager의 공유 오브젝트 [#shared-objects-wasmmanager]
+한 콘텐츠에 속한 모든 스크립트는 모듈을 공유합니다. 서로의 참조를 필드에 저장하거나 `GetComponent<T>()`로 찾고, 서로의 공개 메서드를 호출하며 `static` 필드를 공유할 수 있습니다. 이런 호출은 모듈 내부에서 처리되므로 일반 C# 호출과 비용이 같습니다. 다른 콘텐츠의 스크립트에는 접근할 수 없습니다. 프롭에서 월드 스크립트를 호출할 수 없으며, 스크립트 타입을 대상으로 한 `GetComponent<T>()`는 같은 콘텐츠에 속한 스크립트만 찾습니다.
 
-같은 프로세스에서 함께 쓰는 Wasmtime 오브젝트는 `WasmManager`가 관리합니다.
+플레이어의 Scripts 콘텐츠 필터에 따라 해당 클라이언트에서 아바타나 프롭의 스크립트가 실행되는지가 결정됩니다. 기본적으로 자신의 아바타와 프롭, 친구의 아바타와 프롭에서만 스크립트가 실행됩니다([스크립트 실행 대상](runtime-lifecycle.md#who-runs-your-code) 참조). 월드 스크립트는 항상 실행됩니다.
 
-```csharp
-public static Config Config { get; private set; }
-public static Engine Engine { get; private set; }
-public static Linker WorldLinker { get; private set; }
-public static Linker PropLinker { get; private set; }
-```
+각 클라이언트에서 독립된 모듈을 실행하므로 `Start`는 클라이언트마다 한 번 실행되고, 난수는 클라이언트마다 다르며, 필드 값을 바꿔도 코드를 실행한 클라이언트에만 반영됩니다. 어느 클라이언트가 처리 권한을 가질지 정하고([스크립트 생명 주기](runtime-lifecycle.md#who-runs-your-code) 참조), [네트워킹](networking.md)으로 다른 클라이언트에 알립니다.
 
-`Awake()`에서 에포크 인터럽트, 참조 타입, 다중 반환값, 벌크 메모리, 디버그 정보, SIMD, WASM 예외를 켠 `Config`를 생성하며, WASM 스레드는 항상 비활성 상태로 둡니다. 이어 `Engine`과 두 링커를 만든 다음 예외 테이블을 등록하고(`BindingManager.Initialize`) 각 링커에 바인딩을 등록한 뒤, `WasmEpochTimer`를 백그라운드 스레드로 시작합니다. Windows에서는 연산 한도를 정확히 재기 위해 시스템 타이머 해상도도 1 ms로 높입니다.
+## 스크립트의 접근 범위
 
-CVR은 자체 `CVR.Wasmtime` 어셈블리(`Assets/CVR.CCK.Wasm/Wasmtime/CVR.Wasmtime.dll`)를 Wasmtime 래퍼로 사용합니다. `win-x64`와 `android-aarch64`용 네이티브 런타임은 `Assets/CVR.CCK.Wasm/Wasmtime/runtimes/`에 있으며, 이전 CCK에는 이 래퍼 대신 `Wasmtime.Dotnet` 34.0.2 패키지가 들어 있었습니다.
+호출의 성공 여부는 세 가지 규칙에 따라 결정됩니다.
 
-## 월드 링커와 프롭 링커 [#two-linkers-world-and-prop]
+콘텐츠 유형에 따라 사용할 수 있는 API가 결정됩니다. 월드 스크립트는 모든 API를 사용할 수 있습니다. 프롭과 아바타 스크립트에서는 아래에 나오는 오브젝트 생성, 전역 설정, 입력, 월드 서비스 관련 API가 제외됩니다. 프롭이나 아바타에서 이런 API를 호출하면 컴파일과 로드는 성공하지만 아무 동작도 하지 않습니다.
 
-게임과 CCK는 같은 `WasmScripting.BindingManager` 클래스를 사용해 두 링커에 바인딩을 등록합니다.
+소유권 규칙에 따라 변경할 수 있는 오브젝트가 결정됩니다. 대부분의 읽기 접근자는 참조를 얻을 수 있는 모든 오브젝트에서 동작하지만, 설정자와 값을 변경하는 메서드는 스크립트가 속한 콘텐츠 안의 오브젝트에서만 동작합니다. 상세 규칙과 이를 어겼을 때 발생하는 예외는 [스크립트의 접근 범위](permissions.md)에 나와 있습니다.
 
-```csharp
-public static void BindWorld(Linker linker) {
-    WasmStubs.DefineWasmStubs(linker);
-    RegisterBindings.RegisterWorld(linker);
-    BindManualShared(linker);
-    ObjectLinks.BindWorldOnly(linker);
-    GameObjectLinks.BindWorldOnly(linker);
-    GraphicsBufferLinks.Bind(linker);
-    WorldBindings.BindMethods(linker);
-    WorldSettingsBindings.BindMethods(linker);
-    WorldPermissionsBindings.BindMethods(linker);
-    FileStorageBindings.BindMethods(linker);
-}
-```
+현재 게임 빌드에서는 아바타 스크립트에 예외적인 규칙이 적용됩니다. 소유권 검사를 하는 모든 멤버에서 예외가 발생하며, 거의 모든 Unity 멤버가 이에 해당합니다. [아바타 스크립트](permissions.md#avatar-scripts)를 참조합니다.
 
-`BindProp`에서는 월드 링커와 같은 스텁을 등록한 뒤 `RegisterBindings.RegisterProp`와 `BindManualShared`만 실행합니다. `BindManualShared`는 `Debug.Log*`, `Object.Destroy*`, `GameObject.GetComponent*`와 함께 두 링커가 공통으로 쓰는 CVR API를 등록합니다. 공통 CVR API에는 Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop과 WasmUtils 헬퍼가 포함됩니다.
-
-각 VM에 어떤 링커를 연결할지는 `WasmScriptingBridge`가 결정합니다.
-
-| 콘텐츠 | 로드하는 메서드 | 링커 |
-| --- | --- | --- |
-| 월드 | 월드 씬을 로드한 뒤 호출하는 `SetupWasmInScene` | `WasmManager.WorldLinker` |
-| 프롭 | 콘텐츠 로더에서 호출하는 `SetupWasmOnGameObject` | `WasmManager.PropLinker` |
-| 아바타 | 콘텐츠 로더에서 호출하는 `SetupWasmOnGameObject` | `WasmManager.PropLinker` |
-
-브리지는 선택한 링커를 `WasmVM.Setup`에 전달합니다. CCK의 에디터 테스트 모드에서도 `CVRAssetInfo.type`에 따라 같은 링커를 선택합니다(`WasmScripting.WasmVM`).
-
-### 월드 링커 전용 바인딩 [#what-only-the-world-linker-has]
+### 월드 스크립트 전용 호출
 
 | 분류 | 멤버 |
 | --- | --- |
-| 바인더 단위 | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. 호환 임포트는 `Graphics.DrawMeshInstanced` 오버로드 하나와 `RenderParams.lightProbeProxyVolume`을 프롭 링커에도 등록합니다. |
-| 오브젝트 생성 | `Object.Instantiate*`, `GameObject.AddComponent`, `new GameObject`, `new Material`, `new Mesh`, `new Texture2D`(오버로드 하나 제외), `new RenderTexture` 등의 생성자와 `RenderTexture.GetTemporary`, `Sprite.Create`, `AudioClip.Create` |
-| 전역 상태 설정 | `RenderSettings.*` 설정자, `Shader.SetGlobal*`, `Physics.gravity`, `Physics2D.gravity`, `Time.timeScale`, `QualitySettings`의 그림자 설정, `Random.InitState`, `NavMesh` 데이터 및 링크 등록, `NavMeshSurface.BuildNavMesh` |
-| 직접 렌더링 | `Camera.Render*`, 카메라 커맨드 버퍼, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels`, `GraphicsBuffer.SetData`와 `GetData` |
-| CVR API | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
+| 입력 및 GPU 작업 | `Input`, `Graphics`(`Graphics.DrawMeshInstanced`의 12개 인수를 받는 오버로드는 프롭에서도 사용 가능, 마지막 세 인수는 `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`), `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. |
+| 오브젝트 생성 | `Object.Instantiate`, Unity 컴포넌트용 `GameObject.AddComponent`, `new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` 등의 생성자, 대부분의 `new Texture2D` 오버로드, `RenderTexture.GetTemporary`, `Sprite.Create`, `AudioClip.Create`. |
+| 전역 설정 | `RenderSettings` 설정자, `Shader.SetGlobal*`, `Physics.gravity`, `Physics2D.gravity`, `Time.timeScale`, `QualitySettings`의 그림자 설정, `Random.InitState`, NavMesh 데이터와 링크, `NavMeshSurface.BuildNavMesh`. |
+| 필요 시 렌더링 | `Camera.Render` 및 관련 메서드, 카메라 커맨드 버퍼, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels`, `GraphicsBuffer.SetData`와 `GetData`. |
+| CVR 서비스 | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage`. |
 
-타입별로 제공되는 항목은 [바인딩 목록](api/bindings-surface.mdx)과 [UnityEngine 바인딩 목록](api/unity-surface.md)에 정리되어 있습니다.
+현재 게임 빌드에서 직접 작성한 스크립트를 `gameObject.AddComponent<MyScript>()`로 추가하면 월드와 프롭 스크립트에서 예외가 발생하고, 로그에 `WasmUtils_fn_AddWasmBehaviour_1 threw NullReferenceException, dispatching to the wasm module to handle.`이 남습니다. Unity에서 오브젝트에 스크립트를 미리 연결하고 필요하면 비활성화해 둔 뒤 코드에서 활성화합니다. 타입별 세부 사항은 [바인딩 목록](api/bindings-surface.mdx)에 나와 있습니다.
 
-프롭이나 아바타 모듈이 월드 전용 함수를 임포트해도 `WasmVM.FillNonLinkedWithEmptyStubs`가 미해결 함수 임포트를 모두 반환값을 0으로 채우는 스텁으로 대체하므로 링크에 성공합니다. 이 스텁은 아무 작업도 하지 않고 반환 타입에 따라 `0`, `false` 또는 `default`를 반환합니다. 오브젝트를 반환하는 함수에서는 핸들 `0`을 받는데, `-1`만 null로 해석하므로 모듈은 이 핸들을 null이 아닌 오브젝트로 래핑합니다. 이 때문에 프롭에서 월드 전용 함수를 호출하면 오브젝트를 받은 뒤 실제로 사용할 때에야 실패할 수 있습니다.
+프롭이나 아바타에서 월드 전용 API를 호출하면 `0`, `false`, 영벡터, `null` 등의 기본값을 반환합니다. 오브젝트를 반환하는 호출에서는 `null`이 아니지만 유효한 대상을 가리키지 않는 오브젝트 참조를 받습니다. 이 참조를 사용해 처음 호출할 때 실패하거나 엉뚱한 오브젝트에 동작이 적용됩니다. 반환값을 검사하는 대신 `#if CVR_SCRIPTING_CONTEXT_WORLD`로 프롭과 아바타 빌드에서 해당 호출을 제외합니다([WASM 스크립트 작성](authoring.md#compile-defines) 참조).
 
-## 바인딩의 자동 생성과 직접 구현 [#generated-and-hand-written-bindings]
+## 오브젝트 참조와 핸들
 
-자동 생성된 Unity 바인딩은 게임과 CCK 양쪽의 `Assembly-CSharp.dll`에 들어 있으며, `WasmScripting.Bindings.<Namespace>` 아래에 타입마다 클래스가 하나씩 있습니다. `WasmScripting.Bindings.UnityEngine.TransformLinks`, `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`, `WasmScripting.Bindings.TMPro.TMP_TextLinks`, `WasmScripting.Bindings.Unity.AI.Navigation.NavMeshSurfaceLinks`가 그 예입니다. 각 클래스에는 `BindWorld`와 `BindProp` 메서드가 있으며, `WasmScripting.Bindings.RegisterBindings`는 타입마다 해당 링커에 맞는 메서드를 호출합니다.
+스크립트의 `GameObject`, `Transform`, `Player` 등의 게임 오브젝트는 게임이 호출할 때마다 조회하는 작은 핸들로 표현됩니다. 여기에는 세 가지 주의할 점이 있습니다.
 
-별도의 마샬링이나 호출 제한이 필요하면 `WasmScripting.Bindings.Manual`의 클래스(`DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks`)에서 직접 구현한 바인딩을 사용합니다. CVR 바인딩(`WasmScripting.PlayerBindings`, `PropBindings`, `WorldBindings` 등)도 모두 직접 구현하며, CCK에도 같은 구현이 들어 있습니다.
+`obj == null`과 `if (obj)`는 게임에 오브젝트가 아직 존재하는지 확인하므로 Unity에서와 마찬가지로 오브젝트가 파괴된 뒤에는 `obj == null`이 참이고 `if (obj)`는 거짓입니다. `obj is null`, `obj?.Member`, `obj ?? other`는 C# 참조만 확인하므로 오브젝트의 파괴 여부를 알 수 없습니다. 게임 오브젝트에 `== null`을 사용할 때마다 게임을 호출하므로 프레임마다 수천 번씩 검사하지 않습니다.
 
-별도 제한이 필요한 Unity 호출에는 인수를 검사하고 허용 범위로 조정하는 가드(`WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards`, `WasmInputGate`)가 적용됩니다. 각 가드가 적용하는 제한은 [제한의 가드 항목](limits.md#guards)에 정리되어 있습니다.
+같은 오브젝트의 참조 두 개는 서로 다른 호출에서 얻었더라도 `==`로 비교하면 동일하다고 판정됩니다. 이 비교에는 `ReferenceEquals`를 사용할 수 없습니다.
 
-게임에는 Unity 2022 호환 바인더인 `WasmScripting.Bindings.Legacy2022.Legacy2022Links`도 있습니다. `RegisterWorld`와 `RegisterProp`은 링커가 기존 정의를 덮어쓸 수 있도록 설정한 상태에서 마지막에 이 바인더를 호출합니다. 두 링커 모두 CCK 모듈이 여전히 쓰는 이전 임포트 이름(`Rigidbody_get_velocity_1`, `PhysicMaterial_*`, `Object_fn_GetInstanceID_1` 외 약 130개)을 같은 방식으로 처리하며, 해당 Unity 6 멤버를 호출합니다. 전체 목록은 [Unity 2022 호환 임포트](api/unity-surface.md#compatibility-imports)에 나와 있습니다.
+핸들은 이를 받은 모듈이 실행되는 동안 해당 모듈 내부에서만 의미가 있습니다. 다른 클라이언트나 콘텐츠를 다시 로드한 동일 클라이언트에서는 핸들이 달라지므로 핸들 자체를 `FileStorage`에 저장하거나 네트워크 메시지로 보내지 않습니다. 대신 `player.GetNetworkId()`나 자식 오브젝트의 인덱스, 배열 필드의 인덱스처럼 일정한 값을 전송합니다.
 
-임포트 이름은 `<Type>_<kind>_<Member>_<overload>` 형식을 따르며, `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1`, `GameObject_ctor_2`처럼 붙입니다. CVR API는 `CVR` 모듈에서 임포트하고(예: `Player_fn_GetUserId_1`), Unity API는 네임스페이스와 같은 이름의 모듈에서 임포트합니다(`UnityEngine`, `TMPro` 등).
+다음 프롭 또는 월드 스크립트는 실행 중에 `Player`를 참조하고 플레이어의 네트워크 ID만 전송합니다.
 
-## 콘텐츠 루트별 WasmVM 런타임 [#per-root-runtime-wasmvm]
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-`WasmVMAnchor`가 있는 콘텐츠 루트에는 `WasmVM` 컴포넌트가 하나씩 생성됩니다. `WasmVM`이 보유하는 `Module`은 모듈 바이트의 해시가 일치할 때 디스크 캐시에서 읽어 옵니다. VM은 공유 `Engine`에서 생성한 `Store`와 `linker.Instantiate(store, module)`이 반환한 `Instance`도 보유합니다. `VMData`에는 `WasmAccessManager`, 게스트의 `memory`, 게스트의 익스포트인 `scripting_alloc`과 `scripting_raise_exception`, 그리고 VM을 다시 가리키는 참조가 들어 있습니다.
+public partial class LastPresser : WasmBehaviour
+{
+    public GameObject marker;    // a child of this prop or world
+    private Player lastPresser;  // fine to keep while the module runs
 
-VM이 게스트를 호출하기 전에 설정하는 `VMData.Current`는 스레드별 정적 변수이며, 모든 바인딩이 이 값을 읽습니다. 메인 스레드 밖에서 바인딩을 호출하면 `InvalidOperationException`이 발생합니다(`WasmBindingUtils.ThrowIfNotMainThread`).
+    [ExternallyVisible]
+    public void Press()
+    {
+        lastPresser = LocalPlayer.PlayerObject;
 
-## 연산 한도 초과 시 실행 중단 [#preemption]
+        // Send a stable id, never the Player or GameObject reference itself.
+        BufferWriter writer = new BufferWriter();
+        writer.Write(lastPresser.GetNetworkId());
+        Networking.SendMessage(writer, null, SendType.Reliable);
+    }
 
-`WasmVM.StartEpochTimer`는 VM별 연산 예산을 바탕으로 이번 호출에 허용할 시간을 밀리초 단위로 계산한 뒤 `WasmManager.StartEpochTimer(store, budgetMs)`를 호출해 스토어의 에포크 기한을 1로 설정하고 타이머 스레드를 깨웁니다. 할당된 시간이 지나도 게스트 호출이 끝나지 않으면 타이머 스레드가 `Engine.IncrementEpoch()`를 호출해 게스트에서 트랩을 일으킵니다. 월드는 프롭이나 아바타보다 연산 예산이 크며, 구체적인 수치는 [제한의 연산 한도 항목](limits.md#compute-budget)에 나와 있습니다.
+    void Update()
+    {
+        // == null asks the game, so it is also true once the object is destroyed.
+        if (marker == null) return;
+        marker.SetActive(lastPresser != null);
+    }
+}
+```
 
-## 오브젝트 핸들 [#object-handles]
+## 단일 스레드와 순차 호출
 
-호스트 오브젝트는 `WasmAccessManager`가 만든 64비트 핸들로 ABI를 통해 전달됩니다. 하위 32비트는 슬롯 인덱스, 상위 32비트는 버전을 나타내며 `-1`은 null 핸들입니다. 각 슬롯에는 오브젝트를 래핑할 때 판정한 범위(`Self`, `ExternalContent` 등)도 기록합니다. 이미 파괴되었거나 교체된 오브젝트의 핸들을 사용하면 `WasmInvalidHandleException`이 발생합니다("Handle ... is stale").
+게임은 Unity의 메인 스레드에서 모듈을 한 번에 하나씩 호출하며 모듈 자체에는 스레드가 없습니다. 잠금이 필요하지 않지만 호출 도중 대기할 수도 없습니다. `StartCoroutine`, `Invoke`, `InvokeRepeating`은 제공되지 않아 컴파일되지 않습니다. 게임은 이벤트를 전달할 때만 모듈을 실행하므로 `async` 메서드가 `await`에서 대기하면 이후 실행을 재개할 수단이 없습니다. 직접 타이머를 구현해 `Update`에서 작업을 여러 프레임으로 나누어 처리합니다.
 
-## 빌드 과정 [#build-time-summary]
+모든 바인딩 호출은 메인 스레드에서 실행되는지 검사합니다. 다른 스레드에서 호출하면 `InvalidOperationException`이 발생하며 메시지는 `<member> must be called from the main thread.`입니다. 일반적인 이벤트 코드에서는 이 예외가 발생하지 않습니다.
 
-CCK 빌드에서 `WasmBuildProcessor`는 모든 `WasmBehaviour`와 `CCKWasmProjectDescriptor`에 등록된 스크립트를 수집한 다음 `WasmModule.csproj`를 생성합니다. 이어 `dotnet publish`를 실행한 뒤 콘텐츠 루트의 `WasmVMAnchor`에 결과물인 `Assets/WasmModule.wasm`을 저장합니다. 각 단계의 세부 동작은 [빌드 파이프라인](build-pipeline.md)에 나와 있습니다.
+## 연산 한도
 
-## 소스 [#source]
+모든 스크립트의 `Update` 한 번이나 트리거 이벤트 한 번처럼 모듈에 대한 각 호출에는 시간 제한이 있습니다. 시간이 지나면서 충전되는 연산 예산에 따라 호출별 한도가 정해집니다.
 
-| 타입 | 담당 기능 |
+| | 월드 | 프롭 또는 아바타 |
+| --- | --- | --- |
+| 단일 호출의 최대 시간 | 200 ms | 50 ms |
+| 연산 예산이 소진되었을 때의 최소 한도 | 10 ms | 2 ms |
+| 연산 예산 충전량 | 초당 200 ms | 초당 50 ms |
+| 연산 예산의 최대치 | 10 s | 0.5 s |
+
+따라서 평균적으로 월드 스크립트는 실제 시간의 20%, 프롭이나 아바타 스크립트는 5%를 사용할 수 있습니다. 콘텐츠의 첫 프레임이 실행되기 전에는 한 번의 호출에 연산 예산 전체를 사용할 수 있어 로드와 첫 `Start` 호출에 더 많은 시간을 할당할 수 있습니다. 게임이 모듈에 진입한 시점부터 반환될 때까지 시간을 재므로 게임을 호출하는 데 걸린 시간도 포함됩니다. 자세한 수치는 [제한](limits.md#compute-budget)에 나와 있습니다.
+
+호출이 한도를 넘으면 게임은 그 자리에서 실행을 중단합니다. 이후에는 `catch`나 `finally`도 실행되지 않으며, 해당 호출에서 아직 실행 순서가 돌아오지 않은 스크립트도 실행되지 않습니다. 게임은 `TrapException`을 로그에 남긴 뒤 계속 이벤트를 전달하지만 코드 실행 도중 중단된 모듈은 복구되지 않습니다. 이후 해당 콘텐츠에 대한 모든 호출에서도 즉시 `TrapException`이 발생하므로 콘텐츠를 다시 로드할 때까지 소속 스크립트가 하나도 실행되지 않습니다. 단순히 한 프레임을 건너뛰는 상황으로 생각하지 말고 반드시 지켜야 하는 상한으로 취급합니다. 게임이 스크립트를 생성하고 Inspector 값을 적용하는 동안 한도를 초과하면 이벤트 전달도 중단됩니다(아래 참조).
+
+## 스크립트 예외 발생 시 동작
+
+스크립트에서 처리하지 않은 예외의 동작은 발생 위치에 따라 달라집니다.
+
+| 예외 발생 위치 | 동작 |
 | --- | --- |
-| `WasmManager` | `Config`, `Engine`, 두 링커와 에포크 타이머 스레드 관리 |
-| `BindingManager` | `BindWorld`, `BindProp`, `BindManualShared` 구현 |
-| `RegisterBindings` | 타입별 `BindWorld` 또는 `BindProp`를 통한 등록 |
-| `WasmVM` | Store, 모듈 캐시, 연산 예산, 미해결 임포트의 스텁 처리 |
-| `WasmAccessManager` | 핸들 테이블 관리 및 범위 판정 |
-| `WasmScriptingBridge` | 콘텐츠 유형에 따른 링커 선택 |
+| `Start`, `OnTriggerEnter` 같은 개별 이벤트 또는 버튼이 호출하는 메서드 | 호출이 끝나고 모듈이 예외를 오류로 기록하며 스크립트는 계속 실행됩니다. |
+| `Update`, `LateUpdate`, `FixedUpdate`, `Post` 이벤트와 같은 프레임 이벤트 또는 `OnPlayerJoined`, `OnPropSpawned`, `OnInputReady`처럼 모든 스크립트에 한 번에 전달되는 이벤트 | 모든 스크립트의 호출이 동시에 끝납니다. 아직 실행 순서가 돌아오지 않은 스크립트는 해당 프레임의 이벤트를 놓칩니다([실행 순서](events.md#execution-order) 참조). 다음 호출에서는 모두 다시 실행됩니다. |
+| 생성자, 필드 초기화 코드 또는 `OnAfterDeserialize` | 모듈 전체가 중단됩니다. 로그에 `WasmVM threw a trap exception:`이 기록되고 콘텐츠를 다시 로드할 때까지 해당 콘텐츠의 모든 스크립트에 이벤트가 전달되지 않습니다. |
 
-## 관련 문서 [#related]
+어느 경우든 컴포넌트는 활성화 상태를 유지하며 플레이어에게는 아무것도 표시되지 않습니다. 예외가 발생할 수 있는 코드를 직접 `try`와 `catch`로 감싸고 생성자와 필드 초기화 코드는 단순하게 유지합니다. 초기 설정 작업은 `Awake`나 `Start`에서 처리합니다.
 
-[런타임 생명 주기](runtime-lifecycle.md)는 모듈의 로드부터 종료 처리까지를 다룹니다. 각 바인딩이 수행하는 소유자와 범위 검사는 [권한](permissions.md)에, 연산 한도와 가드, 할당량은 [제한](limits.md)에 나와 있습니다.
+스크립트가 속하지 않은 콘텐츠의 오브젝트에 값을 쓰는 등 게임 호출이 실패하면 게임은 `<member> threw <ExceptionType>, dispatching to the wasm module to handle.`을 로그에 남기고 스크립트에 예외를 발생시킵니다. 현재 게임 빌드에서는 게임에서 어떤 예외가 발생하든 스크립트에 전달되는 예외가 항상 `WasmScripting.WasmRemoteException`이므로 `catch (WasmAccessDeniedException)`으로는 잡을 수 없으며 빌드조차 되지 않습니다. WASM 빌드에서 해당 클래스가 `WasmScripting` 네임스페이스에 없으므로 CCK 빌드 시 `CS0246` 오류가 발생합니다. `WasmRemoteException`은 모듈에만 존재하므로 코드에서 이름을 직접 사용하면 Unity 자체 컴파일에 실패합니다. `Exception`을 잡아 `Transform_set_position_1 requires Self scope, the target object is ExternalContent.`처럼 게임이 전달한 메시지를 읽습니다. Debug 빌드에서는 `try` 블록 안에서 발생한 모든 예외가 다른 예외에 감싸진 형태로 `catch`에 전달되므로([빌드](build-pipeline.md#debug-and-release-builds) 참조), 두 빌드에서 동일한 예외를 반환하는 `e.GetBaseException()`을 읽습니다.
+
+```csharp
+using System;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeCall : WasmBehaviour
+{
+    public Transform target;
+
+    void Start()
+    {
+        try
+        {
+            target.position += Vector3.up;
+        }
+        catch (Exception e)
+        {
+            // The same exception in Debug and Release builds.
+            Exception cause = e.GetBaseException();
+            Debug.LogWarning("[SafeCall] could not move " + target.name + ": " + cause.Message);
+        }
+    }
+}
+```
+
+모듈을 의도적으로 중단하려면 `CVR.CVRUtils.CrashVM()`을 호출합니다. 게임은 `Purposely crashing the WasmVM.`을 로그에 남기고 해당 콘텐츠에 이벤트를 더 이상 전달하지 않습니다. 클래스는 모듈에만 존재하고 Unity 에디터에는 없으므로 호출을 `#if CVR_SCRIPTING_ENVIRONMENT` 안에 넣습니다.
+
+## 리플렉션 비활성화
+
+CCK는 모듈 크기를 줄이기 위해 리플렉션 메타데이터를 제거한 상태로 빌드합니다. `Type.GetType`, `GetMethod`, `Activator.CreateInstance`처럼 런타임에 이름으로 타입이나 멤버를 찾는 코드는 동작하지 않습니다. 대신 `switch`나 델리게이트 테이블을 사용합니다. 또는 프로젝트 디스크립터에서 Enable Reflection을 켤 수 있지만 모듈 크기가 크게 늘어납니다([빌드](build-pipeline.md#project-descriptor) 참조).
+
+## 관련 문서
+
+스크립트의 각 부분이 언제 실행되는지는 [스크립트 생명 주기](runtime-lifecycle.md)에, 소유권 규칙은 [스크립트의 접근 범위](permissions.md)에, 수신할 수 있는 모든 이벤트는 [이벤트](events.md)에, 시간, 저장소, 네트워킹의 제한 수치는 [제한](limits.md)에 나와 있습니다.

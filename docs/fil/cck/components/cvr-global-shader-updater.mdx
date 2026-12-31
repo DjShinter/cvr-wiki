@@ -1,56 +1,69 @@
 ---
 title: "CVR Global Shader Updater"
-description: "Nagtatakda ng mga global na shader property na mababasa ng anumang shader sa world, kabilang ang apat na vector at isang render texture."
+description: "Nagtatakda ng mga global na shader property (apat na vector at isang render texture) na mababasa ng anumang shader sa world."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRGlobalShaderUpdater (Assembly-CSharp.dll)"
-sourceHash: "47c12b68a13a"
+sourceHash: "8e4ad9621c32"
 ---
 
-Naglalaan ang CVR Global Shader Updater ng apat na global na `Vector4` na puwedeng i-animate (`CVR_CCK_Global_1` hanggang `_4`). Puwede ring magtakda ng isang global na render texture at pumili ng pangalan nito. Mababasa ng anumang shader ang mga vector at ang texture.
+Inilalathala ng Global Shader Updater ang isang render texture bilang global na shader texture sa napiling pangalan, kaya puwedeng mag-sample mula rito ang bawat shader sa world kahit walang reference sa material. May apat din itong global na `Vector4` na puwedeng baguhin ng animation (`CVR_CCK_Global_1` hanggang `_4`), pero hindi kailanman nagsusulat sa mga ito ang kasalukuyang build ng laro.
 
 <Badge text="Pinapayagan sa mga world" variant="success" />
 
+Sa prop o avatar, inaalis ang component kapag nilo-load ang content.
+
 ## Mga field [#fields]
 
-| Field | Uri | Default | Paglalarawan |
-|--------------------|-----------------|----------------|-------------|
-| `updateValues` | `bool` | `true` | Kapag naka-on, dapat maisulat ang mga bagong value sa mga global na vector tuwing ina-update ng animation ang component. Tinatanggihan ng kasalukuyang build ng laro ang bawat pagsulat na ito. Tingnan ang [Mga pinapayagang pangalan ng global na property](#allowed-global-names). |
-| `CVR_CCK_Global_1` | `Vector4` | `(0, 0, 0, 0)` | Value ng global na vector na `CVR_CCK_Global_1`. |
-| `CVR_CCK_Global_2` | `Vector4` | `(0, 0, 0, 0)` | Value ng global na vector na `CVR_CCK_Global_2`. |
-| `CVR_CCK_Global_3` | `Vector4` | `(0, 0, 0, 0)` | Value ng global na vector na `CVR_CCK_Global_3`. |
-| `CVR_CCK_Global_4` | `Vector4` | `(0, 0, 0, 0)` | Value ng global na vector na `CVR_CCK_Global_4`. |
-| `updateTexture` | `bool` | `false` | Kung naka-on, bina-bind sa bawat frame ang `renderTexture` bilang global na texture. |
-| `renderTexture` | `RenderTexture` | wala | Texture na gagawing global. |
-| `propertyName` | `string` | walang laman | Pangalan ng global na texture na gagamitin ng mga shader sa pag-sample. Iwanang blangko kung walang gagamiting texture. |
+| Field | Label sa Inspector | Uri | Default | Paglalarawan |
+|--------------------|------------------|-----------------|----------------|-------------|
+| `updateValues` | Update Values | `bool` | `true` | Inilaan para isulat ang apat na vector bilang global na value kapag binago ng animation ang mga ito. Tingnan ang [Mga global na vector](#the-vector-globals). |
+| `CVR_CCK_Global_1` | CVR_CCK_Global_1 | `Vector4` | `(0, 0, 0, 0)` | Global na vector na `CVR_CCK_Global_1`. |
+| `CVR_CCK_Global_2` | CVR_CCK_Global_2 | `Vector4` | `(0, 0, 0, 0)` | Global na vector na `CVR_CCK_Global_2`. |
+| `CVR_CCK_Global_3` | CVR_CCK_Global_3 | `Vector4` | `(0, 0, 0, 0)` | Global na vector na `CVR_CCK_Global_3`. |
+| `CVR_CCK_Global_4` | CVR_CCK_Global_4 | `Vector4` | `(0, 0, 0, 0)` | Global na vector na `CVR_CCK_Global_4`. |
+| `updateTexture` | Update Texture | `bool` | `false` | Kapag naka-on, bina-bind ang `renderTexture` bilang global na texture sa bawat frame. |
+| `renderTexture` | Render Texture | `RenderTexture` | wala | Texture na gagawing global. |
+| `propertyName` | Property Name | `string` | walang laman | Pangalan ng global na texture na gagamitin ng mga shader sa pag-sample. Iwanang blangko upang laktawan ang texture. |
 
-## Pag-andar ng component [#behaviour]
+Ipinapakita lamang ng Inspector ang apat na vector habang naka-on ang Update Values, at ang Render Texture at Property Name habang naka-on ang Update Texture. Kapag in-edit ang component habang naka-off ang isang toggle, nililinis ang mga field na itinatago nito.
 
-Sa `OnDidApplyAnimationProperties` lamang ipinapasa ang mga vector, kaya animation o script na nagti-trigger ng animation update ang kailangan para baguhin ang mga ito. Isinusulat lamang ang value ng bawat vector kung naiiba ito sa huling naisulat.
+## Paglalathala ng render texture [#publishing-a-render-texture]
 
-Ang texture parser manager ng laro ang namamahala sa texture. Nirerehistro rito ang component sa `Start` at inaalis sa rehistro kapag na-destroy. Sa bawat frame, bina-bind ng manager ang `renderTexture` sa global na property para sa bawat aktibong updater na may naka-on na `updateTexture` at wastong pangalan. Kung maraming updater ang gumagamit ng parehong pangalan, ang una sa kanila ang nasusunod sa bawat frame. Hindi na inaalis ng laro ang global na texture kapag na-destroy ang component, kaya mananatili ang huling naka-bind na texture hanggang may ibang magpalit dito.
+1. Idagdag ang component saanman sa world at i-on ang Update Texture.
+2. I-assign ang render texture (halimbawa ang target texture ng camera o ang output ng [CVR Blitter](cvr-blitter)).
+3. Itakda ang Property Name sa pangalang nagsisimula sa `_CVR_CCK`, gaya ng `_CVR_CCK_MyTexture` (tingnan ang [Mga pinapayagang pangalan ng global na property](#allowed-global-names)).
+4. Sa bawat shader na nagbabasa nito, magdeklara ng texture na may eksaktong pangalang iyon sa labas ng block na `Properties`. Kung may property na kapangalan nito sa block na `Properties`, ang value ng material ang gagamitin sa halip na ang global.
 
-## Allowed global names [#allowed-global-names]
+```hlsl
+sampler2D _CVR_CCK_MyTexture;
+```
 
-Dumaraan sa pagsusuri ang bawat pagtatangkang magsulat sa global na shader property. Nakarehistrong pangalan lamang ang nakapapasa, at depende sa branch kung aling mga pangalan ang tinatanggap. Sa public branch, sapat nang may laman ang `propertyName` para gumana ang texture. Sa public-scripting at public-nightly, kailangang magsimula ang pangalan sa isa sa mga prefix sa ibaba. Kung wala sa listahan ang prefix, tatanggihan ang pagsulat at lalabas sa log ang warning na `[ShaderGlobals] Rejected set`.
+Sa bawat frame, bina-bind ng bawat aktibo at naka-enable na updater na may pangalan at naka-on na Update Texture ang texture nito sa global na iyon. Kung may ilang updater na gumagamit ng parehong pangalan, ang unang nagsimula ang nasusunod. Puwedeng i-toggle ang Update Texture o ang buong GameObject gamit ang animation o [CVR Interactable](cvr-interactable). Habang naka-off ito, nananatili sa global ang huling texture.
+
+Isang beses lamang binabasa ang pangalan sa pagsisimula ng component, kaya walang epekto ang pagbabago sa `propertyName` kalaunan. Kapag umalis ang manlalaro sa world, nililinis ng laro ang lahat ng global na itinakda ng world, kaya walang nadadala sa susunod na world.
+
+## Mga global na vector [#the-vector-globals]
+
+Inilaan ang mga vector na kontrolin ng animation. Inaabisuhan ng Unity ang component kapag binago ng animation ang mga field nito, at dapat isulat bilang global ang bawat vector na nagbago. Sa kasalukuyang build ng laro, tinatanggihan ang lahat ng gayong pagsulat sa bawat branch, kaya hindi natatanggap ng mga shader na nagbabasa ng `CVR_CCK_Global_1` hanggang `_4` ang mga itinakdang value. Sa bawat tinanggihang pagbabago, lumalabas sa log ang warning na `[ShaderGlobals] Rejected set for '<number>'`, kung saan property ID ang numero sa halip na pangalan. Gamitin ang texture o ang [CVR Global Material Property Updater](cvr-global-material-property-updater).
+
+## Mga pinapayagang pangalan ng global na property [#allowed-global-names]
+
+Depende sa branch ang mga pangalang tinatanggap ng laro para sa texture. Sa public branch, puwede ang anumang pangalang may laman. Sa mga branch na public-scripting at public-nightly, tinatanggap lamang ang mga pangalang nagsisimula sa isa sa mga prefix na ito, at itinatapon ang lahat ng iba pang pagsulat na may kasamang warning sa log:
 
 ```text
 _CVR_CCK  _AudioTexture  _VideoTexture  _Udon  _IsAVProInput
 ```
 
-Para gumana ang texture sa lahat ng branch, gumamit ng pangalang gaya ng `_CVR_CCK_MyTexture`.
+```text
+[ShaderGlobals] Rejected set for '<name>'. Register it via ShaderGlobals.PropertyToID with an allowed prefix first.
+```
 
-:::caution[Pagtanggi sa pagsulat sa mga global na vector]
-Direktang hinahanap ng component sa Unity ang apat na global na vector na `CVR_CCK_Global_1` hanggang `_4` nang hindi nirerehistro ang mga pangalan. Kaya sa lahat ng kasalukuyang branch, tinatanggihan sa pagsusuri ang bawat pagsulat sa mga vector na ito anuman ang pangalan, at hindi nagbabago sa laro ang mga value na nababasa ng shader. Nairerehistro nang wasto ang global na texture kaya gumagana ang pagsulat dito.
-:::
+Gumagana sa bawat branch ang pangalang gaya ng `_CVR_CCK_MyTexture`, kaya gamitin iyon.
 
-## Lua [#lua]
+## Lua
 
-Sa Lua, inilalantad ng scripted wrapper na `ScriptedCVRGlobalShaderUpdater` ang mga vector at field. Sa content lamang na kinabibilangan ng script ito maaaring magsulat.
+Sa scripting build, mababasa ng Lua script ang `updateValues`, ang apat na vector, `updateTexture`, `renderTexture`, `propertyName` at `enabled` ng anumang Global Shader Updater, pero mababago lamang ang mga ito sa component na nasa sariling content ng script. Makikita sa susunod na frame ang pagbabago sa `renderTexture` o `updateTexture`. Walang epekto ang pagbabago sa mga vector o sa `propertyName` dahil sa mga nabanggit sa itaas.
 
 ## Mga kaugnay na pahina [#related]
 
-Tingnan din ang [CVR Global Material Property Updater](cvr-global-material-property-updater), [CVR Texture Property Parser](cvr-texture-property-parser) at [CVR Material Driver](cvr-material-driver).
-
-## Pinagmulan [#source]
-
-Nasa iisang DLL ang `ABI.CCK.Components.CVRGlobalShaderUpdater`, `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` at `ABI_RC.Core.CVRShaderGlobals`, ang `Assembly-CSharp.dll`.
+Tingnan ang [CVR Global Material Property Updater](cvr-global-material-property-updater), [CVR Texture Property Parser](cvr-texture-property-parser) at [CVR Material Driver](cvr-material-driver).

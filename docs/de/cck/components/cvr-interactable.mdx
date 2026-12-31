@@ -1,185 +1,231 @@
 ---
 title: "CVR Interactable"
-description: "Verknüpft Trigger und Aktionen für das Greifen von Objekten, Kollisionen, Zeigen auf Objekte, Eingaben, Timer, Cron, UI-Pointer, Zustandsautomaten, APF und Variablenpuffer."
+description: "Vielseitige Komponente für Trigger und Aktionen beim Greifen, bei Kollisionen, beim Zeigen auf Objekte sowie für Eingaben, Timer, Cron, UI-Pointer, Zustandsautomaten, APF und Variablenpuffer."
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
-sourceHash: "f4bdbdd93eed"
+sourceHash: "87c0088ff16f"
 ---
 
-Mit dem CVR Interactable lassen sich in Props und Welten Abläufe ohne Skript auslösen. Die Komponente verwaltet eine Liste von Triggern, denen jeweils eine oder mehrere Aktionen zugeordnet sind. Wird ein Trigger etwa durch einen Klick, das Greifen eines Objekts, eine Kollision, einen Timer, eine Eingabe oder die Änderung einer Variablen ausgelöst, führt die Komponente die zugehörigen Aktionen aus. So lassen sich beispielsweise Objekte umschalten, Animator-Parameter setzen, Spieler teleportieren oder auf einen Sitz setzen, Methoden aufrufen und Variablenpuffer ändern.
+Der CVR Interactable ermöglicht vielfältige Interaktionen in Props und Welten ohne Skript. Er enthält eine Liste von Triggern mit jeweils einer oder mehreren Aktionen. Wird ein Trigger beispielsweise durch einen Klick, einen Griff, eine Kollision, einen Timer, eine Eingabe oder eine Variablenänderung ausgelöst, folgen die zugehörigen Aktionen. Damit lassen sich unter anderem Objekte umschalten, Animator-Parameter setzen, Spieler teleportieren oder auf einen Sitz setzen, Methoden aufrufen und Variablenpuffer ändern.
 
 <Badge text="Freigegeben für Props und Welten" variant="success" />
 
-Weil die Komponente `IStateMachineCallbackReceiver` implementiert, kann auch ein Animator-Zustand über ein `StateMachineCallbackSender`-Behaviour einen Trigger auslösen.
+Auch Animator-Zustände können über das Zustandsverhalten [State Machine Callback Sender](/cck/state-behaviours/state-machine-callback-sender) Trigger auslösen.
 
-## Felder der Komponente [#top-level-fields]
+Solange die Komponente oder ihr GameObject deaktiviert ist, lösen eigene Ereignisse wie Klicks, Kollisionen, Timer, Eingaben und Aufrufe von `CustomTrigger` mit Ausnahme von On Disable keine Trigger aus. Beim Deaktivieren werden alle ausstehenden verzögerten Ausführungen und Timer abgebrochen. On APF-Trigger und über das Netzwerk von anderen Spielern ausgelöste Trigger führen ihre Aktionen auch bei deaktivierter Komponente aus, sofern diese seit dem Laden des Inhalts mindestens einmal aktiviert und aktiv war. Erst das Zerstören der Komponente unterbindet diese Ausführung.
+
+## Felder der Komponente
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
-| `tooltip` | `string` | Text, der angezeigt wird, solange ein Spieler auf das interaktive Objekt zeigt. |
-| `version` | `int` | Version des Datenformats. Für neue Komponenten gilt `LATEST_VERSION` (`1`). |
-| `actions` | `List<CVRInteractableAction>` | Liste, in der jeder Eintrag einen Trigger und die zugehörigen Aktionen enthält. |
-| `onEnterSeat` | `UnityEvent` | Ereignis beim Hinsetzen über die Aktion **Sit At Position**. |
-| `onExitSeat` | `UnityEvent` | Ereignis, sobald der Spieler diesen Sitz verlässt. |
+| `tooltip` | `string` | Erscheint als Tooltip im Inspector. Im aktuellen Spiel-Build wird der Text nirgends angezeigt. |
+| `version` | `int` | Version des Datenformats. Das CCK setzt sie bei neuen Komponenten auf `1`. Siehe [Versionsaktualisierung](#version-upgrade). |
+| `actions` | `List<CVRInteractableAction>` | Triggerliste. Jeder Eintrag umfasst einen Trigger und seine Operationen (Aktionen). |
+| `onEnterSeat` | `UnityEvent` | Wird auf dem Client des Spielers ausgeführt, wenn dieser durch eine Aktion Sit At Position Platz nimmt. |
+| `onExitSeat` | `UnityEvent` | Wird auf dessen Client beim Verlassen des Sitzes ausgeführt. |
 
-### Aktualisierung älterer Komponenten [#version-upgrade]
+### Versionsaktualisierung
 
-Beim Laden aktualisiert das Spiel Komponenten der Version `0`, wenn sie auf einem UI-Element mit `RectTransform` und ohne `Collider` liegen. Dabei wird On Interact Down/Up durch On Unity UI Pointer Down/Up ersetzt, On Pointer Enter/Exit durch On Unity UI Pointer Enter/Exit. Für solche Komponenten zeigt der Inspector eine Warnung zur älteren UI-Konfiguration mit der Schaltfläche **Auto Fix** an.
+Komponenten der Version `0` auf einem UI-Element (mit `RectTransform` und ohne `Collider`) werden beim Laden aktualisiert. On Interact Down/Up wird zu On Unity UI Pointer Down/Up und On Pointer Enter/Exit zu On Unity UI Pointer Enter/Exit. Bei solchen Komponenten zeigt der Inspector eine Warnung zur älteren UI-Konfiguration mit der Schaltfläche Auto Fix an, die dieselbe Umstellung im Editor vornimmt und die Version auf `1` setzt.
 
-## Methoden [#methods]
+Die Pointer-Ereignisse des UI-Elements werden nur bei der Aktualisierung während des Ladens mit dem Interactable verbunden. Im aktuellen Spiel-Build empfängt eine Komponente der Version `1` (alle neuen Komponenten und solche, bei denen Auto Fix ausgeführt wurde) keine Pointer-Ereignisse von Unity UI, sodass ihre On Unity UI Pointer-Trigger nie ausgelöst werden. Bei Schaltflächen kann stattdessen `CustomTrigger` über das Ereignis On Click eines `Button` aufgerufen werden.
+
+## Methoden
+
+Diese Methoden lassen sich über Unity-Ereignisse aufrufen (siehe [Zulässige Komponenten](/cck/allowed-components)).
 
 | Methode | Beschreibung |
 |---------|--------------|
-| `CustomTrigger()` | Löst alle Einträge mit **On Custom Trigger** aus. |
-| `CustomTriggerAtIndex(int)` | Löst den Eintrag aus, der in `actions` am angegebenen Index steht. |
-| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | Bricht verzögerte Ausführungen ab, die noch ausstehen. |
-| `AnimEventCustomTrigger(AnimationEvent)` | Leitet den Aufruf aus einem Animationsereignis an `CustomTrigger` weiter. |
+| `CustomTrigger()` | Löst alle Einträge vom Typ On Custom Trigger aus. |
+| `CustomTriggerAtIndex(int)` | Löst einen einzelnen Eintrag anhand seines Index in `actions` aus, sofern dieser vom Typ On Custom Trigger ist. |
+| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | Bricht ausstehende verzögerte Ausführungen ab. |
 
-Zur Laufzeit lassen sich `IsLookedAt`, `IsHeld`, `IsAttached` und `IsSitting` auslesen. Das Spiel behandelt das Objekt als interaktiv und zeigt den Interaktionshinweis an, sobald mindestens ein Trigger vom Typ On Interact Down/Up oder On Input Down/Up vorhanden ist.
+Auch ein Animationsereignis mit dem Funktionsnamen `CustomTrigger` löst die On Custom Trigger-Einträge aus, wenn der betreffende Clip von einem Animator auf demselben GameObject abgespielt wird.
 
-## Trigger-Einstellungen [#trigger-settings]
+Enthält die Komponente mindestens einen Trigger vom Typ On Interact Down/Up oder On Input Down/Up, hebt das Spiel das Objekt hervor, sobald ein Spieler in Reichweite darauf zeigt. Der Spieler kann dann die Interaktionstaste am Objekt verwenden. Da der Pointer das Interactable am getroffenen Collider sucht, muss der Collider auf demselben GameObject wie die Komponente liegen. Die Reichweite des Pointers beträgt 100 Meter.
 
-Die folgenden Einstellungen gelten für alle Trigger außer APF-Triggern, für die stattdessen ein Key angegeben wird.
+## Trigger-Einstellungen
+
+Die folgenden Einstellungen gelten für alle Trigger außer APF-Triggern. Für diese wird stattdessen ein Key angegeben, eine Verzögerung oder ein Broadcast-Typ ist nicht vorgesehen. Eine Aktion Update APF sendet den Key und den Wert über den Spielserver der Instanz. Sobald die Nachricht bei den vom Server ausgewählten Clients eintrifft, werden dort die passenden On APF-Trigger ausgeführt. Ohne Verbindung zu einer Instanz wird nichts gesendet, sodass APF-Trigger in einer lokalen Build & Test-Welt nie ausgelöst werden. Jede Update APF-Aktion öffnet dort das Hauptmenü mit dem Hinweis No Connection. Auch ein Key mit mehr als 256 Byte oder eine Zeichenkette mit mehr als 1024 Byte wird nicht gesendet. In diesem Fall erscheint eine Warnung im Log.
 
 | Einstellung | Feld | Beschreibung |
 |-------------|------|--------------|
-| Trigger Type | `actionType` | Ereignis, auf das der Trigger reagiert. Voreingestellt ist **On Interact Down**. |
-| Broadcast Type | `execType` | Legt in Welten fest, für wen die Aktionen ausgeführt werden und wie die Ausführung über das Netzwerk weitergegeben wird. Voreingestellt ist **Local Not Networked**. |
-| Network ID | `guid` | Kennung des Triggers im Netzwerk, die bei Broadcast-Typen mit Netzwerkübertragung angezeigt wird. |
-| Delay (Seconds) | `delay` | Zeitspanne zwischen dem Auslösen des Triggers und dem Beginn der Aktionen. |
+| Trigger Type | `actionType` | Ereignis, das den Trigger auslöst. Standardwert ist On Interact Down. |
+| Broadcast Type | `execType` | Art der Ausführung über das Netzwerk (nur in Welten). Standardwert ist Local Not Networked. |
+| Network ID | `guid` | Wird bei Broadcast-Typen mit Netzwerkübertragung angezeigt und identifiziert den Trigger im Netzwerk. |
+| Delay (Seconds) | `delay` | Wartezeit bis zur Ausführung der Aktionen. |
 
-### Broadcast-Typen [#broadcast-types]
+Ein neuer Trigger mit Netzwerkübertragung hat zunächst eine leere Network ID. Über die Schaltfläche Create neben dem Feld wird eine ID erzeugt. Jeder solche Trigger benötigt eine eigene ID, da die Clients der anderen Spieler den Trigger anhand dieser Kennung ermitteln. Haben zwei Trigger dieselbe oder beide keine ID, führen die anderen Clients den bei ihnen zuerst gestarteten Trigger mit dieser ID aus. Das muss nicht der tatsächlich ausgelöste Trigger sein. Beim Duplizieren eines GameObjects oder mehrfachen Platzieren eines Prefabs werden die IDs mitkopiert. Die Build-Prüfungen des CCK melden `Some networked components are missing Network IDs.` oder `Some networked components have conflicting Network IDs.`. Über die automatische Korrektur der Warnung lassen sich neue IDs zuweisen.
+
+Wird ein Trigger während seiner Wartezeit erneut ausgelöst, entfällt die ausstehende Ausführung und die Wartezeit beginnt von vorn. Bei On Disable-Triggern muss die Verzögerung auf `0` bleiben, da das Deaktivieren selbst die verzögerte Ausführung abbricht.
+
+### Broadcast-Typen
 
 | Typ | Wert | Verhalten |
 |-----|------|-----------|
-| `LocalNotNetworked` | 1 | Die Aktionen werden nur für den Spieler ausgeführt, der den Trigger ausgelöst hat. |
-| `GlobalNetworked` | 2 | Die Aktionen werden für alle Spieler in der Instanz ausgeführt. |
-| `GlobalInstanceOwnerOnly` | 3 | Ausführung wie bei Global Networked, wobei nur der Instanzbesitzer den Trigger auslösen kann. |
-| `GlobalNetworkedAllInstanceModerators` | 6 | Ausführung wie bei Global Networked, wobei nur Instanzmoderatoren den Trigger auslösen können. |
+| `LocalNotNetworked` | 1 | Ausführung nur für den Spieler, der den Trigger ausgelöst hat. |
+| `GlobalNetworked` | 2 | Ausführung für alle Spieler in der Instanz. |
+| `GlobalInstanceOwnerOnly` | 3 | Wie Global Networked, wobei nur der Instanzbesitzer den Trigger auslösen kann. |
+| `GlobalNetworkedAllInstanceModerators` | 6 | Wie Global Networked, wobei nur Instanzmoderatoren den Trigger auslösen können. |
 | `GlobalNetworkedBuffered` | 4 | Gepufferte Variante von `GlobalNetworked`. |
 | `GlobalInstanceOwnerOnlyBuffered` | 5 | Gepufferte Variante von `GlobalInstanceOwnerOnly`. |
 | `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | Gepufferte Variante des Typs für Instanzmoderatoren. |
 
-Bei den gepufferten Typen speichert der Server, wie oft die Aktionen ausgeführt wurden, damit ihre Ausführung auch mit später beitretenden Spielern synchronisiert wird.
+Ein Trigger mit Netzwerkübertragung führt seine Aktionen nach der Wartezeit auf dem auslösenden Client aus und sendet sie an die anderen Clients, die sie bei Empfang ausführen. Bei Umschaltvorgängen, Zufallswerten und Variable Buffer Arithmetic werden die Ergebnisse übertragen, sodass alle Spieler denselben Zustand und dieselbe Zufallszahl wie der auslösende Spieler erhalten.
 
-Für die dem Instanzbesitzer vorbehaltenen Typen zählt der Besitzer, den der Spielserver führt. Ein WASM-Skript kann ihn im aktuellen Spiel-Build nicht ermitteln, da `Networking.GetInstanceOwner()` keinen tatsächlichen Spieler zurückgibt. Muss ein vom Interactable verwendetes Skript den zuständigen Spieler selbst bestimmen, eignet sich dafür das Verfahren mit der kleinsten Netzwerk-ID aus dem Abschnitt [Netzwerk](/wasm/networking#authority-patterns).
+Bei den gepufferten Typen werden die Aktionen für später beitretende Spieler erneut ausgeführt, sofern sie eine bleibende Zustandsänderung bewirken. Einmalige Aktionen (Teleport Player, Teleport Object, Sit At Position, Set Animator Trigger, Set Spawnable Sync Value, Play Audio, Stop Audio, Update APF Trigger und die Detailseiten) werden dabei übersprungen. Enthält ein gepufferter Trigger ausschließlich einmalige Aktionen, wird er wie ein ungepufferter Trigger übertragen und erreicht später beitretende Spieler daher nicht.
 
-## Trigger [#triggers]
+Bei den dem Instanzbesitzer vorbehaltenen Typen ist der vom Spielserver geführte Besitzer maßgeblich. Ein WASM-Skript kann diesen im aktuellen Spiel-Build nicht ermitteln, da `Networking.GetInstanceOwner()` ein Objekt zurückgibt, das keinem tatsächlichen Spieler entspricht. Muss ein mit dem Interactable verbundenes Skript die Zuständigkeit selbst bestimmen, eignet sich dafür das Verfahren mit der kleinsten Netzwerk-ID unter [Netzwerk](/wasm/networking#authority-patterns).
 
-| Trigger | Auslösendes Ereignis | Weitere Einstellungen |
-|---------|----------------|------------------------|
-| On Interact Down / Up | Der Spieler drückt die Interaktionstaste oder lässt sie los, während er auf das Objekt zeigt. | Distance |
-| On Hover Enter / Exit | Ein Spieler beginnt, auf das Objekt zu zeigen, oder hört damit auf. Die früheren Namen lauten On Gaze Enter / Exit. | Distance |
-| On Pickup Grab / Drop | Das Objekt, ein Pickup, wird gegriffen oder losgelassen. | |
-| On Pickup Use Down / Up | Die Benutzungstaste wird gedrückt oder losgelassen, während der Spieler das Pickup hält. | |
-| On Trigger Enter / Exit | Ein Trigger-Collider dringt in diesen Collider ein oder verlässt ihn. | Layer Mask |
-| On Collider Enter / Exit | Ein Collider ohne Trigger-Funktion dringt in diesen Collider ein oder verlässt ihn. | Layer Mask |
-| On Player Trigger Enter / Exit | Der Spieler betritt oder verlässt den Bereich dieses Trigger-Colliders. | Local Player, Remote Player (mindestens eine Option) |
-| On Player Collider Enter / Exit | Der Spieler kommt mit diesem Collider in Kontakt oder der Kontakt endet. | Local Player, Remote Player |
+## Trigger
+
+| Trigger | Auslösung | Weitere Einstellungen |
+|---------|-----------|-----------------------|
+| On Interact Down / Up | Ein Spieler zeigt auf das Objekt und drückt oder löst die Interaktionstaste. Up wird auch ausgelöst, wenn der Pointer bei gedrückter Taste das Objekt verlässt. | Distance |
+| On Hover Enter / Exit | Ein Spieler beginnt oder beendet das Zeigen auf das Objekt. Früher On Gaze Enter / Exit. | Distance (beim Zeigen ohne Wirkung) |
+| On Pickup Grab / Drop | Das Objekt (ein Pickup) wird gegriffen oder fallen gelassen. | |
+| On Pickup Use Down / Up | Die Benutzungstaste wird gedrückt oder losgelassen, während das Pickup gehalten wird. | |
+| On Trigger Enter / Exit | Ein Trigger-Collider gelangt in diesen Collider oder verlässt ihn. | Layer Mask |
+| On Collider Enter / Exit | Ein Collider ohne Trigger-Funktion gelangt in diesen Collider oder verlässt ihn. | Layer Mask |
+| On Player Trigger Enter / Exit | Ein Spieler betritt oder verlässt diesen Trigger-Collider. | Local Player, Remote Player (mindestens eine Option) |
+| On Player Collider Enter / Exit | Ein Spieler beginnt oder beendet den Kontakt mit diesem Collider. | Local Player, Remote Player |
 | On Enable / On Disable | Das GameObject wird aktiviert oder deaktiviert. | |
-| On Timer | Der Timer läuft ab. | Invoke Rate (Seconds), Timer Mode (Single, Repeat, Deactivate Self) |
-| On Particle Hit | Ein Partikel trifft diesen Collider. Im Particle System muss Collision aktiviert und auf World eingestellt sein. | Specific Particle Systems (bei leerer Auswahl zählen alle Partikelsysteme) |
-| On Variable Buffer Update | Der Wert eines [CVR Variable Buffer](cvr-variable-buffer) ändert sich. | Value (Variablenpuffer) |
-| On Variable Buffer Comparison | Der Pufferwert ändert sich und die Vergleichsbedingung ist erfüllt. | Type, Value 1, Comparator, Value 2 |
-| On Cron | Die aktuelle Zeit entspricht dem Cron-Zeitplan. Die [Cron-Syntax](https://en.wikipedia.org/wiki/Cron) beschreibt das Format des Ausdrucks. | Cron Expression |
-| On Pointer Enter / Exit | Ein Collider mit einem [CVR Pointer](cvr-pointer) gelangt in diesen Trigger-Collider oder verlässt ihn. Einzelheiten stehen unter [Pointer-Trigger](#pointer-triggers). | Allowed Pointers, Allowed Types |
-| On World Trigger | Für diesen Trigger gibt es noch keine Implementierung. Der Inspector weist darauf mit einer Warnung hin. | Trigger Index |
-| On Custom Trigger | `CustomTrigger` wird über ein UnityEvent, ein Animationsereignis oder ein Skript aufgerufen. | |
-| On Input Down / Up | Eine konfigurierte Taste wird gedrückt oder losgelassen, oder eine konfigurierte Eingabe beginnt oder endet. | Interaction Filter, Interaction Input, Interaction Input Modifier |
-| On APF Trigger / Bool / Int / Float / String Change | Eine Aktion vom Typ **Update APF** sendet an anderer Stelle denselben Key. | Key |
-| On Became Visible / Invisible | Der Renderer auf diesem GameObject wird für eine Kamera sichtbar oder unsichtbar. Der Trigger setzt einen Renderer voraus. | |
-| On State Machine Enter / Exit | Ein `StateMachineCallbackSender` meldet den Eintritt in einen Animator-Zustand oder den Austritt daraus. Der Zustand gehört zu einem Animator weiter oben in der Hierarchie. | State Tag (bei leerem Feld zählen alle Zustände) |
-| On Unity UI Pointer Down / Up / Enter / Exit | Unity UI meldet ein Pointer-Ereignis auf diesem UI-Element. | |
+| On Timer | Ein Timer läuft ab. | Invoke Rate (Seconds), Timer Mode: Single, Repeat, Deactivate Self |
+| On Particle Hit | Ein Partikel kollidiert mit diesem Collider. Im Partikelsystem muss Collision aktiviert, auf World eingestellt und Send Collision Messages eingeschaltet sein. | Specific Particle Systems (bei leerer Auswahl zählen alle) |
+| On Variable Buffer Update | Ein [CVR Variable Buffer](cvr-variable-buffer) ändert sich. | Value (der Variablenpuffer) |
+| On Variable Buffer Comparison | Ein Variablenpuffer ändert sich und die Vergleichsbedingung ist erfüllt. | Type, Value 1, Comparator, Value 2 |
+| On Cron | Die aktuelle UTC-Zeit entspricht einem Zeitplan. Siehe [Timer und Cron](#timers-and-cron). | Cron Expression |
+| On Pointer Enter / Exit | Ein Collider mit einem [CVR Pointer](cvr-pointer) gelangt in diesen Trigger-Collider oder verlässt ihn. Siehe [Pointer-Trigger](#pointer-triggers). | Allowed Pointers, Allowed Types |
+| On World Trigger | Noch nicht implementiert. Der Inspector zeigt eine entsprechende Warnung an. | Trigger Index |
+| On Custom Trigger | `CustomTrigger` wird aufgerufen (Unity-Ereignis, Animationsereignis, Lua). | |
+| On Input Down / Up | Eine konfigurierte Taste oder Eingabe wird betätigt oder losgelassen. | Interaction Filter, Interaction Input, Interaction Input Modifier |
+| On APF Trigger / Bool / Int / Float / String Change | Eine Update APF-Aktion sendet an anderer Stelle denselben Key. | Key |
+| On Became Visible / Invisible | Der Renderer auf diesem GameObject wird für eine beliebige Kamera sichtbar oder unsichtbar. Erfordert einen Renderer. | |
+| On State Machine Enter / Exit | Ein State Machine Callback Sender meldet das Betreten oder Verlassen eines Animator-Zustands. Sein Receiver Path führt vom GameObject des Animators zu diesem GameObject. | State Tag (bei leerem Feld zählen alle Zustände) |
+| On Unity UI Pointer Down / Up / Enter / Exit | Pointer-Ereignisse von Unity UI auf diesem UI-Element. Funktioniert nur nach der unter [Versionsaktualisierung](#version-upgrade) beschriebenen Aktualisierung. | |
 
-### Pointer-Trigger [#pointer-triggers]
+Distance legt bei den Interact-Triggern fest, wie weit die Hand des Spielers (im Desktop-Modus die Sichtposition) in Metern von der Position des Interactable entfernt sein darf. Bei Werten unter `0.01`, einschließlich des Standardwerts `0`, gilt nur die Reichweite des Pointers. Solange die Interaktionstaste für das Objekt mit einer Hand gehalten wird, werden Betätigungen mit der anderen Hand ignoriert.
 
-On Pointer Enter und On Pointer Exit verwenden weiterhin die Trigger-Callbacks von Unity. Sie werden daher nur ausgelöst, wenn am Pointer-Objekt ein aktiver Collider vorhanden ist. Das System für [CVR Pointer](/cck/components/cvr-pointer) selbst benötigt keine Collider mehr. Automatisch erzeugte Avatar-Pointer haben keinen Collider und lösen diese Trigger daher nie aus. Bei manuellen Pointern wird der Collider beim Laden deaktiviert, sofern am selben GameObject kein CVR Pickup Object, CVR Interactable, Physics Influencer oder CVR Movement Parent sitzt. Beim Vergleich von Allowed Types mit dem `type` des Pointers wird hier, anders als im Pointer-System, die Groß- und Kleinschreibung berücksichtigt.
+Bei neuen Triggern steht Layer Mask zunächst auf Nothing, sodass kein Layer erfasst wird. Die Layermaske muss vor dem Testen eingestellt werden.
 
-### Vergleich von Variablenpuffern [#variable-buffer-comparison]
+Bei den Player-Triggern gilt auf jedem Client der eigene Spieler als Local Player und jeder andere Spieler als Remote Player. Bei einem Trigger mit Netzwerkübertragung sollte nur Local Player aktiviert sein. Mit aktiviertem Remote Player löst jeder Client, der das Betreten durch einen Spieler erkennt, den Trigger ebenfalls aus und sendet ihn.
 
-Unter Type stehen `Buffer -> Static` für einen Float-Wert als Value 2 und `Buffer -> Buffer` für einen weiteren Puffer als Value 2 zur Auswahl. Als Comparator sind `==`, `>=`, `>`, `<`, `<=` und `!=` möglich. Sobald sich Value 1 ändert, wird der Vergleich erneut ausgewertet.
+Vor Build 27800784 (2026-12-31) wurde On Player Collider Exit nur ausgelöst, wenn derselbe Interactable zusätzlich einen Trigger On Collider Exit oder On Player Trigger Exit enthielt. Inzwischen funktioniert der Trigger eigenständig, sodass kein zusätzlicher leerer On Collider Exit-Trigger mehr erforderlich ist.
 
-### Eingabe-Trigger [#input-triggers]
+### Pointer-Trigger
+
+On Pointer Enter und Exit verwenden die Trigger-Callbacks von Unity. Sie werden deshalb nur ausgelöst, wenn das GameObject des Pointers einen aktivierten Collider besitzt und sich der [CVR Pointer](/cck/components/cvr-pointer) auf demselben GameObject befindet. Das CVR Pointer-System selbst benötigt keine Collider mehr. Automatisch erzeugte Avatar-Pointer besitzen keinen Collider und lösen diese Trigger nie aus. Bei manuellen Pointern wird der Collider beim Laden deaktiviert, sofern sich auf demselben GameObject kein CVR Pickup Object, CVR Interactable, Physics Influencer oder CVR Movement Parent befindet. Beim Vergleich von Allowed Types mit dem `type` des Pointers wird hier im Unterschied zum Pointer-System die Groß- und Kleinschreibung berücksichtigt.
+
+### Vergleich von Variablenpuffern
+
+Unter Type lässt sich `Buffer -> Static` für einen Float-Wert als Value 2 oder `Buffer -> Buffer` für einen weiteren Variablenpuffer als Value 2 auswählen. Als Comparator stehen `==`, `>=`, `>`, `<`, `<=` und `!=` zur Verfügung.
+
+Beide Variablenpuffer-Trigger werden bei Änderungen an sämtlichen in Triggern oder Aktionen dieses Interactable verwendeten Variablenpuffern geprüft, unabhängig vom Eintrag im eigenen Feld Value. Ein Variablenpuffer meldet höchstens alle 0,1 Sekunden eine Änderung. Eine weitere Änderung innerhalb dieser Zeit aktualisiert den Wert, ohne Trigger auszulösen.
+
+### Eingabe-Trigger
 
 | Einstellung | Werte |
 |-------------|-------|
-| Interaction Filter | `Global` (immer aktiv), `Hovering` (nur beim Zeigen auf das Objekt, im Enum des Spiels `Looking`), `Attached`, `Held`, `Sitting` (nur wenn der Spieler auf einem Sitz dieser Komponente sitzt). |
-| Interaction Input | Tasten von `A` bis `Z` und von `Alpha0` bis `Alpha9` (voreingestellt ist `Alpha0`), außerdem `LeftShift`, `RightShift`, `LeftControl`, `RightControl`, `Space` sowie die abstrakten Eingaben `InputHorizontalNegative/Positive`, `InputVerticalNegative/Positive`, `InputJump`, `InputAccelerate`, `InputBrake`, `InputLeftClick`, `InputRightClick`. |
-| Interaction Input Modifier | Flags für die Modifikatortasten `LeftCtrl`, `LeftShift`, `LeftAlt`, `RightCtrl`, `RightShift` und `RightAlt`. |
+| Interaction Filter | `Global` (immer), `Hovering` (nur beim Zeigen auf das Objekt), `Attached`, `Held`, `Sitting` (auf einem Sitz dieses Interactable). |
+| Interaction Input | Tasten von `A` bis `Z`, von `Alpha0` bis `Alpha9` (Standardwert `Alpha0`), `LeftShift`, `RightShift`, `LeftControl`, `RightControl`, `Space` und die abstrakten Eingaben `InputHorizontalNegative/Positive`, `InputVerticalNegative/Positive`, `InputJump`, `InputAccelerate`, `InputBrake`, `InputLeftClick`, `InputRightClick`. |
+| Interaction Input Modifier | Flags: `LeftCtrl`, `LeftShift`, `LeftAlt`, `RightCtrl`, `RightShift`, `RightAlt`. Alle ausgewählten Modifikatortasten müssen gedrückt gehalten werden. |
 
-## Aktionen [#actions]
+Die Eingaben jedes Spielers lösen den Trigger auf dessen eigenem Client aus. Buchstaben, Ziffern, Shift, Control, Space, die Modifikatortasten und die beiden Klickeingaben werden direkt über Tastatur und Maus erfasst. Daher funktionieren in VR nur die Eingaben für Bewegung, Springen, Beschleunigen und Bremsen. Die Eingaben für Bewegung, Beschleunigen und Bremsen gelten oberhalb von 75 % ihres Wertebereichs als gedrückt.
 
-Beim Auslösen eines Triggers wird die zugehörige Liste von Aktionen ausgeführt. Die meisten Aktionen wirken auf die unter Targets eingetragenen GameObjects.
+### Timer und Cron
 
-### Objekte und Komponenten [#objects-and-components]
+On Timer beginnt mit der Zeitmessung, sobald der Interactable aktiviert wird. Single führt die Aktionen einmal aus, Repeat wiederholt die Ausführung im Abstand von Invoke Rate Sekunden, solange die Komponente aktiv ist, und Deactivate Self führt die Aktionen einmal aus und deaktiviert anschließend das GameObject des Interactable. Beim Deaktivieren der Komponente stoppt der Timer. Bei erneuter Aktivierung beginnt er bei null.
 
-| Aktion | Einstellungen | Wirkung |
-|--------|---------------|---------|
-| Set Game Object Active | Set GameObject State (Enable, Disable, Toggle) | Ändert den Aktivierungszustand der Zielobjekte. Je nach Einstellung werden sie aktiviert, deaktiviert oder in den jeweils anderen Zustand versetzt. |
-| Set Component Active | Component Type, Set Component State | Aktiviert oder deaktiviert Komponenten des gewählten Typs auf den Zielobjekten oder kehrt ihren Aktivierungszustand um. |
-| Spawn Object | Objects, Target Parent Object, Auto Pickup, Auto Attach | Instanziiert Szenenobjekte oder Prefabs als untergeordnete Objekte des angegebenen GameObjects. Ist keines angegeben, entstehen die Instanzen am Szenenursprung. Nur in Welten verfügbar. |
-| Teleport Object | Target Location | Versetzt die Zielobjekte an die Zielposition und übernimmt die Rotation des Ziels. |
-| Delete Game Object | Target, To Destroy (Target oder Children) | Löscht je nach Auswahl das Zielobjekt oder dessen untergeordnete Objekte. |
+On Cron wird zu Beginn jeder Minute nach UTC sowie einmal beim Start des Interactable geprüft. Der Ausdruck erfordert alle fünf Felder für Minute, Stunde, Tag des Monats, Monat und Wochentag (`0` steht für Sonntag). Jedes Feld enthält entweder `*` oder eine durch Kommas getrennte Liste exakter Zahlen ohne führende Nullen, beispielsweise `0,30 * * * *`. Bereiche, Schrittweiten wie `*/5` und Namen werden nicht unterstützt und ergeben nie eine Übereinstimmung.
 
-### Spieler [#player]
+## Aktionen
+
+Jeder Trigger führt eine Liste von Operationen aus. Die meisten wirken auf die in Targets angegebenen GameObjects.
+
+### Objekte und Komponenten
 
 | Aktion | Einstellungen | Wirkung |
 |--------|---------------|---------|
-| Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Teleportiert den Spieler an die Zielposition und übernimmt die Rotation des Ziels. |
-| Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Setzt den Spieler auf einen Sitz. Sitting Location bestimmt den Ursprung der Sitzanimation, Exit Location die Position, an die der Spieler beim Aufstehen versetzt wird. Bei aktiviertem Lock Controls werden die Fahreingaben an einen [CVR Movement Driver](cvr-movement-driver) oder CVR Wheel Hub Controller weiter oben in der Hierarchie des Sitzes übergeben. |
+| Set Game Object Active | Set GameObject State: Enable, Disable, Toggle | Legt den Aktivierungszustand der Zielobjekte fest. |
+| Set Component Active | Component Type, Set Component State | Aktiviert oder deaktiviert Komponenten des gewählten Typs auf den Zielobjekten oder kehrt ihren Aktivierungszustand um. Leere Einträge in Targets werden übersprungen. |
+| Spawn Object | Objects, Target Parent Object, Auto Pickup, Auto Attach | Instanziiert Szenenobjekte oder Prefabs als untergeordnete Objekte des angegebenen GameObjects (am Szenenursprung bei leerem Feld). Nur in Welten verfügbar. Die Kopie wird wie der übrige Weltinhalt gefiltert. Auto Pickup und Auto Attach erfolgen nur für den auslösenden Spieler. |
+| Teleport Object | Target Location | Versetzt die Zielobjekte an die angegebene Position und übernimmt die Zielrotation. |
+| Delete Game Object | Target, To Destroy: Target oder Children | Zerstört das Zielobjekt oder dessen untergeordnete Objekte. |
 
-Jede Aktion Sit At Position verwendet den Sitz, den sie selbst erstellt hat. Dadurch behalten mehrere Aktionen mit derselben Sitting Location jeweils ihre eigene Exit Location, Sitzanimation und Sitzereignisse. Vor 2026.4.0 setzten alle diese Aktionen den Spieler auf den ersten Sitz des Objekts.
+Bei einem Trigger mit Netzwerkübertragung erhält die durch Spawn Object erzeugte Kopie auf jedem Client dieselben Netzwerk-IDs. Dadurch bleiben die darin enthaltenen [CVR Object Sync](cvr-object-sync), [CVR Spawnable](cvr-spawnable) und Interactable-Trigger mit Netzwerkübertragung zwischen den Spielern verknüpft. Pro Trigger lassen sich etwa 128 solcher IDs senden. Bei Überschreitung erscheint `An interactable action's synced object list is over the 4736 byte limit and won't be sent` im Log und der Trigger wird nicht gesendet. Für die Ergebnisse von Umschaltvorgängen und Zufallsaktionen gilt ebenfalls eine Obergrenze von 128 Werten pro Trigger. Bei Überschreitung protokolliert das Spiel `An interactable action carries <n> replay values, over the 128 limit, and won't be sent` und sendet den Trigger nicht.
 
-Andere Spieler sehen die mit Overwrite Sit Animation festgelegte Animation. Ihr Client setzt den Clip des Sitzes in den Slot `LocSitting` des Avatars ein und wendet ihn erneut an, wenn der Avatar geladen oder gewechselt wird, während der Spieler sitzt (siehe [Override-Slots und Layer](/avatars/override-slots-and-layers/)).
-
-### Animator [#animator]
-
-Für jede Animator-Aktion werden pro Zielobjekt der erste Animator und der unter Parameter Name angegebene Parameter verwendet.
-
-| Aktion | Einstellungen | Wirkung |
-|--------|---------------|---------|
-| Set Animator Float / Bool / Int Value | Value | Weist dem Parameter den angegebenen Wert zu. |
-| Set Animator Trigger | | Setzt einen Trigger-Parameter, der sich über Set Animator Bool Value wieder zurücksetzen lässt. |
-| Toggle Animator Bool Value | | Wechselt den Bool-Wert auf sein Gegenteil. |
-| Set Animator Float / Int Random | Min Value, Max Value | Weist dem Parameter einen Zufallswert innerhalb des angegebenen Bereichs zu. |
-| Set Animator Bool Random | True Chance (0.0 bis 1.0) | Weist dem Parameter zufällig einen der beiden Bool-Werte zu. |
-| Set Animator Float / Int By Var | Variable Buffer Value | Übernimmt den Wert aus einem Variablenpuffer. |
-| Set Animator Bool / Int / Float By APF | | Übernimmt für den Parameter den APF-Wert, durch den der Trigger ausgelöst wurde. |
-
-### Variablen, APF und Eigenschaften [#variables-apf-and-properties]
+### Spieler
 
 | Aktion | Einstellungen | Wirkung |
 |--------|---------------|---------|
-| Variable Buffer Arithmetic | Type (Buffer -> Static, Buffer -> Buffer, Buffer -> Random), Value 1, Operator, Value 2 oder Min/Max, Result | Wertet `Value 1 op Value 2` aus und legt das Ergebnis im unter Result angegebenen Puffer ab. Als Operatoren stehen `+`, `-`, `*`, `÷`, `mod`, `pow` und `log` zur Verfügung. |
-| Set Variable Buffer By APF | Variable Buffer | Legt den über APF empfangenen Wert im Variablenpuffer ab. |
-| Update APF Trigger | Key | Löst alle Einträge vom Typ On APF Trigger aus, die denselben Key verwenden. |
-| Update APF Bool / Int / Float | Key, Set via (Static oder Variable Buffer), Value | Übermittelt den Wert an die passenden Trigger vom Typ On APF ... Change. |
-| Update APF String | Key, Set via (Static oder Property), Value oder Target + Component + Property | Sendet eine Zeichenkette, die entweder fest vorgegeben ist oder aus der Eigenschaft einer Komponente ausgelesen wird. |
-| Set Property By APF | Target, Component, Property | Weist einer Eigenschaft der Komponente den über APF empfangenen Wert zu. |
-| Set Property By Value | Variable Buffer, Target, Component, Property | Überträgt den Wert eines Variablenpuffers in eine öffentliche Eigenschaft oder ein öffentliches Feld einer Komponente. In der Auswahl fehlen die Felder, die für diese Aktion ausgeblendet sind, etwa die animierbaren Felder des [CVR Global Material Property Updater](cvr-global-material-property-updater). |
-| Set Spawnable Sync Value | Parameter, Value, Update Method (Override, Add, Subtract, Toggle) | Aktualisiert einen synchronisierten Wert am übergeordneten [CVR Spawnable](cvr-spawnable). |
+| Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Teleportiert den Spieler an die Zielposition und übernimmt die Zielrotation. Relative Teleport behält den Versatz des Spielers zum Interactable bei und überträgt ihn auf das Ziel. |
+| Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Setzt den Spieler auf einen Sitz. Sitting Location legt den Ursprung der Animation fest, Exit Location die Position beim Aufstehen (bei leerem Feld Sitting Location). Lock Controls übergibt die Fahreingaben an einen [CVR Movement Driver](cvr-movement-driver) oder Wheel Hub Controller weiter oben in der Hierarchie des Sitzes. |
 
-### Audiowiedergabe, Aufrufe und Detailseiten [#audio-calls-and-pages]
+Teleport Player bewegt auf jedem ausführenden Client den lokalen Spieler und teleportiert somit bei einem Trigger mit Netzwerkübertragung alle Spieler der Instanz. Sit At Position setzt nur den Spieler auf einen Sitz, der den Trigger ausgelöst hat. Ohne Lock Controls verlässt der Spieler den Sitz durch eine Bewegung, bei aktiviertem Lock Controls über die Menütaste. Dabei werden seine Menüs beim Hinsetzen und Aufstehen geschlossen. Wird das Objekt der Sitting Location deaktiviert oder zerstört, muss der Spieler den Sitz ebenfalls verlassen. Im Drohnenmodus der Kamera kann ein Spieler nicht Platz nehmen und erhält die Meldung `Unable to enter seat while in DroneMode`.
+
+Jede Sit At Position-Aktion verwendet den von ihr selbst erstellten Sitz. So behalten mehrere Aktionen mit derselben Sitting Location jeweils ihre eigene Exit Location, Sitzanimation und Sitzereignisse. Vor 2026.4.0 setzten alle diese Aktionen den Spieler auf den ersten Sitz des Objekts.
+
+Die mit Overwrite Sit Animation festgelegte Animation ist auch für andere Spieler sichtbar. Deren Clients spielen den Clip des Sitzes im Slot `LocSitting` des Avatars ab und wenden ihn erneut an, wenn der Avatar während des Sitzens geladen oder gewechselt wird (siehe [Override-Slots und Layer](/avatars/override-slots-and-layers/)).
+
+### Animator
+
+Jede Animator-Aktion verwendet den ersten Animator auf dem jeweiligen Zielobjekt und den unter Parameter Name angegebenen Parameter. Die meisten Aktionen überspringen einen Animator, wenn er deaktiviert ist oder keinen Controller besitzt.
 
 | Aktion | Einstellungen | Wirkung |
 |--------|---------------|---------|
-| Play Audio / Stop Audio | Audio Source | Startet oder beendet die Wiedergabe über die gewählte Audio Source. |
-| Method Call | Custom Event | Ruft ein UnityEvent auf. Ausgeführt werden nur Aufrufe, deren Ziele auf der Positivliste für Ereignisse stehen und außerhalb von Prefabs liegen. |
-| Lua Function Call | Lua Behaviour, Global Function Name | Ruft im Skript eines [CVR Lua Client Behaviour](cvr-lua-client-behaviour) eine globale Funktion auf. |
-| Display World / Avatar / Spawnable / Group Detail Page | ID | Öffnet die Detailseite zur angegebenen ID. Für alle diese Aktionen gilt dieselbe globale Sperrzeit von drei Sekunden. |
+| Set Animator Float / Bool / Int Value | Value | Setzt den Parameter. |
+| Set Animator Trigger | | Setzt einen Trigger-Parameter. Über Set Animator Bool Value lässt er sich zurücksetzen. |
+| Toggle Animator Bool Value | | Kehrt den Bool-Wert um. |
+| Set Animator Float / Int Random | Min Value, Max Value | Weist einen Zufallswert innerhalb des Bereichs zu. |
+| Set Animator Bool Random | True Chance (0.0 bis 1.0) | Weist einen zufälligen Bool-Wert zu. |
+| Set Animator Float / Int By Var | Variable Buffer Value | Float übernimmt den Wert eines Variablenpuffers. Int bleibt im aktuellen Spiel-Build ohne Wirkung. |
+| Set Animator Bool / Int / Float By APF | | Setzt den Parameter anhand des APF-Werts, der den Trigger ausgelöst hat. |
 
-Die Aktion Display Instance Detail Page ist im Spiel weiterhin vorhanden, lässt sich im CCK aber nicht mehr auswählen.
+Set Animator Float, Bool und Int Value, die Aktionen Float und Int Random, Set Animator Float By Var sowie Set Animator Int und Float By APF lassen einen Parameter unverändert, solange ihn eine Animationskurve im Controller steuert. Für Set Animator Bool Value gilt das erst seit Build 27541677 (2026-12-20). Toggle Animator Bool Value, Set Animator Bool Random, Set Animator Bool By APF und Set Animator Trigger prüfen dies nicht.
 
-## Verfügbarkeit in Props und Welten [#props-versus-worlds]
+### Variablen, APF und Eigenschaften
 
-Das CCK kennzeichnet für jeden Trigger und jede Aktion, ob sie in Welten, Props oder beiden Inhaltstypen zulässig sind. Der Inspector weist auf unzulässige Einträge hin, und beim Laden eines Props filtert auch das Spiel dessen Trigger und Aktionen.
+| Aktion | Einstellungen | Wirkung |
+|--------|---------------|---------|
+| Variable Buffer Arithmetic | Type (Buffer -> Static, Buffer -> Buffer, Buffer -> Random), Value 1, Operator, Value 2 oder Min/Max, Result | Berechnet `Value 1 op Value 2` und speichert das Ergebnis im unter Result angegebenen Variablenpuffer. Operatoren: `+`, `-`, `*`, `÷`, `mod`, `pow`, `log`. |
+| Set Variable Buffer By APF | Variable Buffer | Speichert den empfangenen APF-Wert in einem Variablenpuffer. |
+| Update APF Trigger | Key | Löst alle On APF Trigger-Einträge aus, die denselben Key verwenden. |
+| Update APF Bool / Int / Float | Key, Set via (Static oder Variable Buffer), Value | Sendet einen Wert an die passenden On APF ... Change-Trigger. Bei Verwendung eines Variablenpuffers sendet Bool den Wert wahr, wenn der Pufferwert mindestens `0.5` beträgt. |
+| Update APF String | Key, Set via (Static oder Property), Value oder Target + Component + Property | Sendet eine fest vorgegebene oder aus einer Komponenteneigenschaft ausgelesene Zeichenkette. |
+| Set Property By APF | Target, Component, Property | Schreibt den empfangenen APF-Wert in eine Komponenteneigenschaft. |
+| Set Property By Value | Variable Buffer, Target, Component, Property | Überträgt den Wert eines Variablenpuffers in eine öffentliche Eigenschaft oder ein öffentliches Feld einer Komponente. Für diese Aktion ausgeblendete Felder (beispielsweise die animierbaren Felder des [CVR Global Material Property Updater](cvr-global-material-property-updater)) erscheinen nicht in der Auswahl. |
+| Set Spawnable Sync Value | Parameter, Value, Update Method (Override, Add, Subtract, Toggle) | Ändert einen Synchronisierungswert des übergeordneten [CVR Spawnable](cvr-spawnable), bei dem Use Additional Values aktiviert sein muss. |
 
-Beim Laden bleiben in Props nur On Interact Down/Up, On Pickup Grab/Drop, On Pickup Use Down/Up, On Custom Trigger, On Input Down/Up, die fünf APF-Trigger und On State Machine Enter/Exit erhalten. Das Spiel entfernt alle übrigen Trigger, darunter Kollisionen, Timer, das Zeigen auf Objekte, Pointer und Pointer-Ereignisse von Unity UI. Außerdem setzt es Broadcast Type für alle Trigger auf Local Not Networked und entfernt Aktionen vom Typ Spawn Object.
+Im aktuellen Spiel-Build schlagen einige Aktionen bei Ausführung durch einen On APF-Trigger mit einer `NullReferenceException` im Log fehl. Auch die nachfolgenden Aktionen desselben Triggers werden dann nicht ausgeführt. Betroffen sind Toggle bei Set Game Object Active und Set Component Active, Toggle Animator Bool Value, die drei Random-Aktionen, Variable Buffer Arithmetic und Set Spawnable Sync Value. Spawn Object kann auf dieselbe Weise fehlschlagen, wenn das erzeugte Objekt einen CVR Object Sync, CVR Interactable oder CVR Spawnable enthält. Objekte ohne diese Komponenten werden regulär erzeugt. In APF-Triggern sollten die By APF-Aktionen sowie die gewöhnlichen Enable-, Disable- und Set-Aktionen verwendet werden.
 
-## Verwandte Themen [#related]
+### Audiowiedergabe, Aufrufe und Detailseiten
 
-[CVR Pointer](cvr-pointer), [CVR Variable Buffer](cvr-variable-buffer), [CVR Spawnable Trigger](cvr-spawnable-trigger) und [CVR Pickup Object](cvr-pickup-object)
+| Aktion | Einstellungen | Wirkung |
+|--------|---------------|---------|
+| Play Audio / Stop Audio | Audio Source | Startet oder stoppt die Wiedergabe über die Audio Source. Ohne Clip bleibt die Aktion ohne Wirkung. |
+| Method Call | Custom Event | Ruft ein UnityEvent auf. Nur Aufrufe mit Zielen auf der Positivliste für Ereignisse und außerhalb von Prefabs werden ausgeführt. |
+| Lua Function Call | Lua Behaviour, Global Function Name | Ruft eine globale Funktion im Skript eines [CVR Lua Client Behaviour](cvr-lua-client-behaviour) auf. |
+| Display World / Avatar / Spawnable / Group Detail Page | ID | Öffnet die Detailseite zur angegebenen ID nur für den Spieler, der den Trigger ausgelöst hat. Für alle diese Aktionen gilt dieselbe globale Sperrzeit von drei Sekunden. |
 
-## Quelle [#source]
+Die Aktion Display Instance Detail Page existiert weiterhin im Spiel, lässt sich jedoch im CCK nicht mehr auswählen.
 
-`ABI.CCK.Components.CVRInteractable`, `ABI.CCK.Components.CVRInteractableAction`, `ABI.CCK.Components.CVRInteractableActionOperation` und `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` in `Assembly-CSharp.dll` sowie der Inspector `ABI.CCK.Components.CCK_CVRInteractableEditor` in `Assembly-CSharp-Editor.dll`.
+## Verfügbarkeit in Props und Welten
+
+Das CCK kennzeichnet jeden Trigger und jede Aktion als zulässig für Welten, Props oder beide Inhaltstypen. Der Inspector weist auf unzulässige Einträge hin. Beim Laden eines Props filtert auch das Spiel dessen Trigger und Aktionen.
+
+In einem Prop bleiben nur On Interact Down/Up, On Pickup Grab/Drop, On Pickup Use Down/Up, On Custom Trigger, On Input Down/Up, die fünf APF-Trigger und On State Machine Enter/Exit erhalten. Das Spiel entfernt alle übrigen Trigger, darunter Kollisionen, Timer, das Zeigen auf Objekte, Pointer und die Pointer-Ereignisse von Unity UI (die der Inspector für Props zur Auswahl anbietet). Zudem setzt es Broadcast Type für alle Trigger auf Local Not Networked und entfernt Spawn Object-Aktionen.
+
+Bei einem Prop werden Teleport Player und Sit At Position stets ausgeführt, wenn der Trigger durch eine eigene Eingabe des Spielers (On Interact, On Pickup Grab, Drop oder Use oder On Input) oder einen On APF-Trigger ausgelöst wird. Bei On Custom Trigger und den On State Machine-Triggern richten sich diese Aktionen nach den Spielereinstellungen für Bewegungen ohne eigene Eingabe. Standardmäßig sind diese nur durch eigene Props und Props von Freunden zulässig. In Welten gilt diese Einschränkung nicht.
+
+## Beispiel: Schaltfläche in einer Welt mit sichtbarer Wirkung für alle Spieler
+
+1. Einen Collider und einen CVR Interactable zum GameObject der Schaltfläche hinzufügen. Der Collider muss sich auf demselben GameObject befinden.
+2. Beim ersten Trigger Trigger Type auf On Interact Down belassen und Broadcast Type auf Global Networked Buffered setzen, damit später beitretende Spieler den aktuellen Zustand erhalten. Neben Network ID die Schaltfläche Create betätigen.
+3. Eine Aktion Set Game Object Active hinzufügen, das umzuschaltende Objekt in Targets eintragen und Toggle auswählen.
+4. Mit Build & Test die lokale Funktion der Schaltfläche prüfen. Da eine lokale Testwelt offline läuft, für den Netzwerktest die Welt hochladen und mit zwei Clients derselben Instanz beitreten (mit der `--profile=<name>`-[Startoption](/cck/testing-and-performance#launch-options-for-testing) bleibt ein zweites Konto angemeldet). Die Schaltfläche auf einem Client betätigen und die Wirkung auf dem anderen beobachten. Anschließend mit einem Client erneut beitreten und prüfen, ob auch später beitretende Spieler denselben Zustand sehen.
+
+Bei einem Prop werden alle Trigger als Local Not Networked ausgeführt, sodass sich mit dieser Konfiguration nur die Ansicht des Spielers ändert, der die Schaltfläche betätigt hat. In diesem Fall lässt sich über Set Spawnable Sync Value ein Synchronisierungswert des [CVR Spawnable](cvr-spawnable) ändern, der einen Animator-Parameter steuert. Das Objekt wird dann über den Animator umgeschaltet.
+
+## Verwandte Themen
+
+Weitere Informationen unter [CVR Pointer](cvr-pointer), [CVR Variable Buffer](cvr-variable-buffer), [CVR Spawnable Trigger](cvr-spawnable-trigger) und [CVR Pickup Object](cvr-pickup-object).

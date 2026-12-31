@@ -1,93 +1,106 @@
 ---
 title: "CVR Spawnable"
-description: "Komponenten på propens rotobjekt som anger spawnhöjden, vem som får interagera med propen och vilka värden och transformkomponenter på barnobjekten som synkroniseras."
+description: "Propens rotkomponent, som anger spawnhöjd, synkvärden och vilka underordnade transformkomponenter som synkroniseras."
 source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
-sourceHash: "60014696e11b"
+sourceHash: "0a185a0473ba"
 ---
 
-Varje prop har komponenten CVR Spawnable på sitt rotobjekt. I komponenten anges hur högt propen spawnar och vilka spelare som får interagera med den, liksom vilka flyttal och vilka av barnobjektens transformkomponenter som synkroniseras över nätverket.
+Varje prop har en CVR Spawnable-komponent på rotobjektet. Den anger hur högt propen spawnar och innehåller de flyttal och underordnade transformkomponenter som synkroniseras över nätverket.
 
 <Badge text="Tillåten i världar" variant="success" />
 
-Etiketten kan verka oväntad för en komponent som hör till alla props. På propens rotobjekt fungerar komponenten som innehållsbeskrivare och behålls alltid, eftersom innehållsfiltret bara reglerar ytterligare `CVRSpawnable`-komponenter. Sådana komponenter tillåts i världar för props som byggts in i världen och tas bort i annat innehåll. När CVR Spawnable läggs till följer även en [CVR Asset Info](cvr-asset-info)-komponent av typen `Spawnable` med om en sådan saknas.
+Etiketten ovan kan verka märklig för en propkomponent. På propens rotobjekt beskriver komponenten innehållet och behålls alltid. Listan över tillåtna komponenter gäller bara ytterligare `CVRSpawnable`-komponenter, som tillåts i världar (props som byggts in i en värld) och tas bort i övrigt innehåll. När komponenten läggs till skapas också en [CVR Asset Info](cvr-asset-info)-komponent av typen `Spawnable` om en sådan saknas.
 
 ## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
-|-----|-----|--------------|-------------|
-| `spawnHeight` | `float` | `0` | Höjden över golvet där propen placeras. När propen är markerad visas en gizmo med en linje ned till en ring på golvet. |
+|---|---|---|---|
+| `spawnHeight` | `float` | `0` | Höjd över golvet där propen placeras. När propen är markerad visas en gizmo med en linje ned till en ring på golvet. |
 | `useAdditionalValues` | `bool` | `false` | Aktiverar avsnittet för synkvärden och delsynkningar i Inspector. |
-| `syncValues` | `List<CVRSpawnableValue>` | tom lista | Flyttal som synkroniseras. Se avsnittet om synkvärden nedan. |
-| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone` (`1`) för alla eller `owner` (`2`) för ägaren. |
-| `subSyncs` | `List<CVRSpawnableSubSync>` | tom lista | Transformkomponenter vars position och rotation synkroniseras för respektive barnobjekt. |
-| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Dolt fält. Värdet är `StandaloneSpawnable` (`0`) för en fristående prop eller `WorldSpawnable` (`1`) för en prop som byggts in i en värld. |
-| `preGeneratedInstanceId` | `string` | tom sträng | Dolt fält med ett fast instans-ID för props som byggts in i en värld. |
+| `syncValues` | `List<CVRSpawnableValue>` | tom lista | Flyttal som synkroniseras, se nedan. |
+| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone` (`1`) eller `owner` (`2`). Fältet visas inte i Inspector och har ingen effekt i den aktuella spelbuilden. |
+| `subSyncs` | `List<CVRSpawnableSubSync>` | tom lista | Underordnade transformkomponenter vars position och rotation synkroniseras. |
+| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Dolt fält. `StandaloneSpawnable` (`0`) eller `WorldSpawnable` (`1`) för en prop som byggts in i en värld. |
+| `preGeneratedInstanceId` | `string` | tom sträng | Dolt fält. Fast instans-ID för props som byggts in i en värld. |
 
 ## Synkbudget [#sync-budget]
 
-I CCK:s Inspector ryms totalt 40 synkroniserade värden (`CVRCommon.SPAWNABLE_BIT_LIMIT`). Varje synkvärde tar 1 enhet av budgeten och varje synkroniserad axel i en delsynkning tar `precision / 4`, vilket motsvarar 1 för `Full`, 0,5 för `Half` och 0,25 för `Quarter`. Summan för alla delsynkningar avrundas uppåt, och när totalsumman överstiger 39 försvinner knapparna för att lägga till poster. Lägre precision för en delsynkning lämnar därför utrymme för fler axlar inom samma budget.
+CCK:s Inspector tillåter totalt 40 synkroniserade värden. Ett synkvärde tar upp en plats, och varje synkroniserad axel i en delsynkning tar upp `precision / 4` platser, alltså 1 för `Full`, 0,5 för `Half` och 0,25 för `Quarter`. Delsynkningarnas sammanlagda antal platser avrundas uppåt, och knapparna för att lägga till poster försvinner när totalsumman överstiger 39. Med lägre precision för en delsynkning ryms därför fler axlar inom samma budget.
 
-Spelet godtar högst 160 synkvärden och högst 160 delsynkningar. Om någon av listorna överskrider gränsen ignoreras hela den berörda listan. Delsynkningar med ogiltig precision synkroniseras aldrig.
+Spelet tillämpar samma budget i byte, med 160 byte per prop. Ett synkvärde tar 4 byte och varje synkroniserad axel i en delsynkning tar 4, 2 eller 1 byte för `Full`, `Half` respektive `Quarter`. Synkvärden räknas först och därefter delsynkningar, i listordning. Från och med den första post som inte ryms synkroniseras inga fler poster. Spelloggen visar då `<prop name> is over the sync limit, only the first <n> of its <total> sync values will sync`, eller motsvarande för delsynkningar.
+
+En lista med fler än 160 poster tas bort i sin helhet när propen läses in, inklusive de poster som ryms. Loggraden är då `A spawnable carries <n> sync values, more than the 160 that can sync. All of them were dropped` (eller motsvarande för delsynkningar). En delsynkning med ogiltig precision synkroniseras inte, och precisionen anges i loggen.
 
 ## Synkvärden [#sync-values]
 
-Posterna i `syncValues` är av typen `CVRSpawnableValue`.
+Varje post i `syncValues` är av typen `CVRSpawnableValue`:
 
 | Namn | Typ | Standardvärde | Beskrivning |
-|-----|-----|--------------|-------------|
-| `name` | `string` | | Namn som bland annat [CVR Parameter Stream](cvr-parameter-stream) använder för att hitta synkvärdet. |
-| `startValue` | `float` | `0` | Synkvärdets startvärde när propen spawnar. |
-| `updatedBy` | `UpdatedBy` | `None` | Valfri källa för automatisk uppdatering. Källorna beskrivs nedan. |
-| `updateMethod` | `UpdateMethod` | `Override` | Metod som avgör hur värdet från källan används. Alternativen är `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`) och `DefaultDividedByCurrent` (`7`). |
-| `animator` | `Animator` | | Animator-komponent som tar emot värdet. |
-| `animatorParameterName` | `string` | | Animator-parameter som värdet skrivs till. Med ett tomt fält eller värdet `-none-` skrivs inget värde. Spelet identifierar parametertypen (Float, Int, Bool eller Trigger) vid `Start`. |
+|---|---|---|---|
+| `name` | `string` | | Namn. Används även av [CVR Parameter Stream](cvr-parameter-stream) och andra komponenter för att hitta värdet. |
+| `startValue` | `float` | `0` | Värde när propen spawnar. |
+| `updatedBy` | `UpdatedBy` | `None` | Valfri källa för automatisk uppdatering, se nedan. |
+| `updateMethod` | `UpdateMethod` | `Override` | Metod för att tillämpa källans värde: `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`), `DefaultDividedByCurrent` (`7`). |
+| `animator` | `Animator` | | Animator-komponent som värdet skrivs till. |
+| `animatorParameterName` | `string` | | Parameter som värdet skrivs till. Ett tomt fält eller `-none-` stänger av skrivningen. Spelet fastställer parametertypen när propen startar. |
 
-Följande källor kan anges i `updatedBy`.
+Varje gång värdet anges får en Float-parameter värdet direkt, en Int-parameter får värdet omvandlat till ett heltal och en Bool-parameter får `true` från `0.5` och uppåt. En Trigger-parameter aktiveras om värdet är `0.5` eller högre. Inget skrivs när Animator-komponenten är inaktiverad eller saknar en controller, eller när en animationskurva styr parametern.
+
+`updatedBy` kan använda följande källor:
 
 | Grupp | Värden |
 |---|---|
-| Tidskällor | `SystemTime` (1), `WorldTime` (2) |
+| Tid | `SystemTime` (1), `WorldTime` (2) |
 | Position för spelaren som spawnade propen | `SpawnerPositionX` (3), `SpawnerPositionY` (4), `SpawnerPositionZ` (5), `SpawnerDistance` (6) |
-| Blickens och händernas riktning för spelaren som spawnade propen | `SpawnerLookDirectionX/Y/Z` (7-9), `SpawnerLeftHandDirectionX/Y/Z` (10-12), `SpawnerRightHandDirectionX/Y/Z` (13-15) |
+| Riktningar för spelaren som spawnade propen | `SpawnerLookDirectionX/Y/Z` (7-9), `SpawnerLeftHandDirectionX/Y/Z` (10-12), `SpawnerRightHandDirectionX/Y/Z` (13-15) |
 | Insignaler från spelaren som spawnade propen | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
 | Insignaler från spelaren som håller propen | `OwnerLeftGrip` (20), `OwnerRightGrip` (21), `OwnerLeftTrigger` (22), `OwnerRightTrigger` (23), `OwnerCurrentGrip` (24), `OwnerCurrentTrigger` (25), `OwnerOppositeGrip` (26), `OwnerOppositeTrigger` (27) |
 
-Tidskällor och källor av typen `Spawner*` läses bara av klienten för spelaren som spawnade propen. Källor av typen `Owner*` kräver en [CVR Pickup Object](cvr-pickup-object)-komponent på propens rotobjekt och läses av den lokala klienten så länge ingen annan spelare håller propen. När den lokala spelaren släpper propen återställs de `OwnerCurrentGrip`-värden som använder `Override` till `0`.
+Tidskällor och källor av typen `Spawner*` beräknas bara på klienten hos spelaren som spawnade propen. Källor av typen `Owner*` kräver en [CVR Pickup Object](cvr-pickup-object)-komponent på propens rotobjekt och beräknas på den lokala klienten så länge ingen annan håller propen. När spelaren släpper propen återställs synkvärden med `OwnerCurrentGrip` och `Override` till `0`.
+
+Ett synkvärde ändras på den klient där ändringen görs (av en utlösare, ett interaktivt objekt, en parameterström, en källa ovan eller ett Lua-skript), och propens synkronisering skickar det nya värdet till alla andra. Medan en annan spelares klient ändrar samma värde ignorerar den lokala klienten sina egna automatiska ändringar i värdet (från utlösare, parameterströmmar, källorna ovan, Lua och åtgärder i interaktiva objekt som inte körs till följd av den lokala spelarens inmatning) och följer den andra klientens värde.
 
 ## Delsynkningar [#sub-syncs]
 
-Posterna i `subSyncs` är av typen `CVRSpawnableSubSync`.
+Varje post i `subSyncs` är av typen `CVRSpawnableSubSync`:
 
 | Namn | Typ | Standardvärde | Beskrivning |
-|-----|-----|--------------|-------------|
-| `transform` | `Transform` | | Transformkomponent på det barnobjekt som ska synkroniseras. |
-| `syncedValues` | `SyncFlags` | alla sex axlar | Flaggor för position längs axlarna, `TransformX` (2), `TransformY` (4) och `TransformZ` (8), samt för rotation runt axlarna, `RotationX` (16), `RotationY` (32) och `RotationZ` (64). |
-| `precision` | `SyncPrecision` | `Full` | Precision per axel, med `Quarter` (1 byte), `Half` (2 byte) eller `Full` (4 byte). |
-| `syncBoundary` | `float` | `0.5` | Med `Half` och `Quarter` får varje lokal positionskoordinat ligga mellan minus och plus det angivna värdet. |
+|---|---|---|---|
+| `transform` | `Transform` | | Underordnad transformkomponent som ska synkroniseras. |
+| `syncedValues` | `SyncFlags` | alla sex axlar | Flaggor: `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32), `RotationZ` (64). |
+| `precision` | `SyncPrecision` | `Full` | `Quarter` (1 byte), `Half` (2 byte) eller `Full` (4 byte) per axel. |
+| `syncBoundary` | `float` | `0.5` | För `Half` och `Quarter` begränsas lokala positioner till plus eller minus detta värde. |
 
-När propen är markerad visar en gizmo gränsen för varje delsynkning med lägre precision som en kub runt föräldraobjektet. Kuben är blå så länge den synkroniserade positionen ligger innanför gränsen och blir röd när positionen hamnar utanför.
+När propen är markerad visar en gizmo gränsen för varje delsynkning med reducerad precision som en kub runt föräldraobjektet. Kuben är blå när transformkomponenten befinner sig innanför gränsen och blir röd när den hamnar utanför.
 
-## Beteende vid körning [#runtime-behaviour]
+Propens rotobjekt synkroniserar alltid sin position och rotation. En [CVR Pickup Object](cvr-pickup-object)- eller [CVR Attachment](cvr-attachment)-komponent synkroniserar bara vem som håller den om komponenten sitter på rotobjektet eller på ett objekt vars transformkomponent ingår i en delsynkning.
 
-Vid `Start` lägger spelet till en [CVR Shared Physics Controller](cvr-shared-physics-controller)-komponent om den saknas och registrerar propen. Därefter återställer spelet varje synkvärde till `startValue`, söker efter ett gripbart objekt på propens rotobjekt och efter fästen på barnobjekten och tillämpar det initiala tillståndet för nätverkssynkroniseringen.
+## Inläsning av propen [#when-the-prop-loads]
 
-Vid körning tillhandahåller komponenten också `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend` och `ContentType` (alltid `Spawnable`) samt metoderna i tabellen.
+Spelet lägger till en [CVR Shared Physics Controller](cvr-shared-physics-controller) om en sådan saknas, sätter varje synkvärde till dess `startValue`, hittar det gripbara objektet på rotobjektet och fästena under det och tillämpar sedan det tillstånd som propen redan har i instansen.
 
-| Metod | Beskrivning |
+## Borttagning av propen [#deleting-the-prop]
+
+En animationshändelse med funktionsnamnet `DestroyProp` eller `DestroyThis` i en Animator-komponent på propens rotobjekt tar bort propen. Om spelaren som spawnade propen gör detta tas den bort för alla. På andra spelares klienter döljs den bara lokalt. Props som ingår i en värld kan inte tas bort på detta sätt.
+
+## Skriptning [#scripting]
+
+Lua-skript i builden med skriptstöd kan använda följande medlemmar:
+
+| Medlem | Beskrivning |
 |---|---|
-| `SetValue(int index, float value)` | Anger ett synkvärde på den lokala klienten. |
-| `GetValue(int index)` | Läser det aktuella synkvärdet och returnerar `0` om indexet är ogiltigt. |
-| `UpdateValueIfNecessary(string name, float value)` | Uppdaterar alla synkvärden vars `animatorParameterName` matchar det angivna namnet. Anropet fungerar bara för spelaren som spawnade propen. |
+| `ownerId`, `guid`, `instanceId`, `customData` | Användar-ID för spelaren som spawnade propen, propens innehålls-GUID, dess instans-ID och dess anpassade data. |
+| `SpawnedByMe`, `SpawnedByFriend` | Om den lokala spelaren eller en vän till spelaren spawnade propen. |
+| `SetValue(int index, float value)` | Anger ett synkvärde, som sedan synkroniseras. |
+| `UpdateValueIfNecessary(string name, float value)` | Anger alla synkvärden vars `animatorParameterName` matchar. Fungerar bara för spelaren som spawnade propen. |
 | `IsMine()` | Sant om den lokala spelaren spawnade propen. |
-| `IsSyncedByMe()` | Sant om den lokala spelaren håller propens gripbara objekt eller om något av propens fästen ska synkroniseras från den lokala klienten. |
-| `CheckTransformInSync(Transform t)` | Sant om `t` är den transformkomponent som synkroniseras i en delsynkning. |
-| `Delete()` | Begär att spelet tar bort propen. |
-| `AnimEventDestroyProp`, `AnimEventDestroyThis` | Tar bort propen vid en animationshändelse. |
+| `IsSyncedByMe()` | Sant om den lokala spelaren håller propens gripbara objekt eller om något av propens fästen synkroniseras från den lokala klienten. |
+| `Delete()` | Tar bort propen enligt samma regler som animationshändelserna. |
+
+`isPhysicsSynced` och `SyncType` finns bara kvar för att äldre Lua-skript ska fortsätta fungera. `ForceUpdate` och `SetSyncTickRate` har inte längre någon effekt.
+
+WASM-API:t saknar en klass för CVR Spawnable, så WASM-skript kan inte läsa eller ange komponentens synkvärden direkt. Ett propskript kan läsa synkvärdet från den Animator-parameter som värdet skrivs till med `Animator.GetFloat` (`GetBool` eller `GetInteger` för respektive parametertyp). `Prop.GetCurrentProp().Destroy()` tar bort propen enligt samma regler som `Delete()`. I ett propskript får bara skriptkopian hos spelaren som spawnade propen göra anropet. I alla andra kopior kastas ett undantag, och spelloggen anger `WasmAccessDeniedException` (se [CVR API](/wasm/api/cvr-bindings#prop)). Tillstånd som bestäms av skriptet skickas med `Networking.SendMessage` (se [Propskript](/wasm/prop-scripting#syncing-state-and-late-joiners)).
 
 ## Vidare läsning [#related]
 
-Närliggande komponenter beskrivs på sidorna [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) och [Spawnable Pickup Marker](spawnable-pickup-marker).
-
-## Källkod [#source]
-
-Spelkoden finns i `ABI.CCK.Components.CVRSpawnable`, `ABI.CCK.Components.CVRSpawnableValue` och `ABI.CCK.Components.CVRSpawnableSubSync` i `Assembly-CSharp.dll`, medan Inspector använder `ABI.CCK.Components.CCK_CVRSpawnableEditor` i `Assembly-CSharp-Editor.dll`.
+Se [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) och [Spawnable Pickup Marker](spawnable-pickup-marker).

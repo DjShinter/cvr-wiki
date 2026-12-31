@@ -1,36 +1,38 @@
 ---
 title: "Force Applicator"
-description: "対象の Rigidbody に、ローカル座標系で指定した方向へ一定の力を加えます。Fluid Volume の内側にある間だけ動作するようにも設定できます。"
+description: "対象の Rigidbody にローカル座標系で指定した方向へ一定の力を加えます。Fluid Volume 内にある間だけ動作するように設定することもできます。"
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
-sourceHash: "610e3d2947d0"
+sourceHash: "37fece577ab4"
 ---
 
-スラスターやジェット、プロペラには、Rigidbody に物理ステップごとに力を加える Force Applicator を使います。力を加える方向はローカル座標系で指定し、Only While Submerged をオンにすると、[Fluid Volume](fluid-volume) の内側にある間だけ力が働きます。
+Force Applicator は、物理ステップごとに Rigidbody をローカル座標系で指定した方向へ押すコンポーネントです。スラスターやジェット、プロペラなどに使います。Only While Submerged にチェックを入れると、[Fluid Volume](fluid-volume) の内側にある間だけ力が働きます。
 
 <Badge text="許可対象：プロップ、ワールド" variant="success" />
+
+アバターでは利用できません。ゲームはアバターの読み込み時にこのコンポーネントを除去します。
 
 ## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
-| --- | --- | --- |
+|---|---|---|
 | `target` | `Rigidbody` | 力を加える対象の Rigidbody です。 |
-| `forceVector` | `Vector3` | この GameObject のローカル座標系で指定する力の方向です。 |
-| `strength` | `float` | `forceVector` に掛ける倍率です。負の値を指定すると逆向きに押します。 |
+| `forceVector` | `Vector3` | この GameObject のローカル座標系での力の方向です。 |
+| `strength` | `float` | `forceVector` に掛ける倍率です。負の値にすると逆向きに押します。 |
 | `onlyWhenSubmerged` | `bool` | この GameObject が Fluid Volume の内側にある間だけ力を加えます。 |
 
 ## 動作 [#behaviour]
 
-`FixedUpdate` のたびに力を加えるには、`target` が指定されていることが前提です。このコンポーネントを付けたゲームオブジェクトが流体領域内にある場合、または `onlyWhenSubmerged` がオフの場合に、`target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)` を呼び出します。力はこのゲームオブジェクトの位置に加わるので、作用線が対象の重心から外れると対象が回転します。まっすぐ押すだけなら、作用線が重心を通る位置に配置します。
+物理ステップごとに、`target` が設定され、水没条件を満たしている場合（または `onlyWhenSubmerged` がオフの場合）、`forceVector` と `strength` を掛け合わせたベクトルを、この GameObject の回転に応じてワールド座標系に変換し、`target` に力として加えます。Unity の既定の力の適用モードを使うため、力の単位はニュートンで、重い Rigidbody ほど加速度が小さくなります。力は対象の重心ではなく、この GameObject の位置に加わるため、作用線が重心から外れると対象が回転します。まっすぐ押すだけなら、作用線が重心を通るように配置します。Force Applicator の GameObject を回転させたりアニメーションさせたりすると力の方向を変えられ、`strength` をアニメーションさせたり、コンポーネントを無効にしたりすると推力を調整できます。
 
-トリガーの進入時と退出時のイベントを使って、オブジェクトがどの Fluid Volume の内側にあるかを追跡します。判定に使うのは各領域のメイントリガーに限られ（`FluidVolume.IsMainTrigger`）、破棄済みの領域は物理ステップごとに追跡対象から除外します。`onlyWhenSubmerged` がオンで、ゲームオブジェクトにコライダーが付いていなければ、トリガーイベントを受け取れるように、`Start` で半径 `0.0125` のトリガー用 `SphereCollider` を追加します。
+Force Applicator は、その GameObject が Fluid Volume のメインの流体領域に入っている間、水没していると判定されます。この判定にはコライダーが必要です。`onlyWhenSubmerged` がオンで、GameObject に Collider がない場合、ゲームは動作開始時に小さなトリガー用の `SphereCollider`（半径 `0.0125`）を追加し、Force Applicator の位置で判定します。
 
-Force Applicator が加える力は推力のみです。浮力を持たせる場合は [Physics Influencer](physics-influencer) を使います。
+Force Applicator は推力のみを加えます。浮力を持たせるには [Physics Influencer](physics-influencer) を使います。
 
 ## ギズモ [#gizmos]
 
-Unity エディターでは、`forceVector` を `max(strength * 0.001, 0.25)` 倍したベクトルを黄色の線で表示します。ゲーム内では実行時のギズモが黄色の矢印で力の向きを示し、`strength` が負の場合は矢印の向きが反転します。
+Unity エディターでは、`forceVector` を `max(strength * 0.001, 0.25)` 倍したベクトルを黄色の線で表示します。ゲーム内では、設定の Experimental タブにある Runtime Gizmos の Enable Gizmos をオンにすると、力の向きが黄色の矢印で表示されます。`strength` が負の場合は矢印の向きが反転します。Force Applicator のギズモの種類は既定で有効になっています（[テストとパフォーマンス](/cck/testing-and-performance#runtime-gizmos)を参照）。
 
 ## 関連ページ [#related]
 
-領域内にあるすべての対象の重力を変える場合は、[Gravity Zone](gravity-zone) を使います。Force Applicator の実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.ForceApplicator` にあります。
+領域内のすべての対象にかかる重力を変更するには、[Gravity Zone](gravity-zone) を参照してください。

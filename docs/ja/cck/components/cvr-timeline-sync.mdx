@@ -1,20 +1,16 @@
 ---
 title: "CVR Timeline Sync"
-description: "実装が空の旧式のタイムライン同期コンポーネントで、CCK のメニューには表示されず、ゲームでは読み込み時に除去されます。"
+description: "実装が空の旧式のタイムライン同期コンポーネントで、CCK のメニューには表示されず、ゲームで除去されます。"
 source: "ABI.CCK.Components.CVRTimelineSync (Assembly-CSharp.dll)"
-sourceHash: "30a79c9e44f9"
+sourceHash: "4ee1aa785c67"
 ---
 
-CVR Timeline Sync は、古いシーンを引き続き読み込めるように CCK に残っているコンポーネントです。実装は空で、ゲームがコンテンツを読み込むと除去されます。
+CVR Timeline Sync は、古いシーンを引き続き読み込めるように CCK に残っているコンポーネントです。機能はなく、ゲームはコンテンツの読み込み時に除去します。
 
 <Badge text="許可リスト未登録" variant="caution" />
 
-## CCK とゲームでの扱い [#status]
+## CCK とゲームでの扱い
 
-CCK 側のクラスにはフィールドがなく、`Deprecated` の指定もありません。クラスは `[AddComponentMenu("")]` で登録されているため、Add Component メニューには表示されません。ゲーム側の実装は空の `Start` メソッドだけで、コンテンツフィルターに対応するルールがないため、読み込み時に破棄されます。
+CCK 側のクラスにはフィールドがなく、非推奨にも指定されていませんが、Add Component メニューには表示されません。ゲームの許可リストに対応するルールがないため、アバター、プロップ、ワールドを読み込む際にコンポーネントが除去され、設定内容がゲームに反映されることはありません。
 
-状態の同期には、[CVR Object Sync](cvr-object-sync) またはスクリプトを使います。
-
-## 実装の参照先 [#source]
-
-`Assembly-CSharp.dll` に `ABI.CCK.Components.CVRTimelineSync` があります。
+状態を同期するには [CVR Object Sync](cvr-object-sync) またはスクリプトを使います。

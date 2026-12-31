@@ -1,114 +1,138 @@
 ---
 title: "CVR World"
-description: "Główny komponent wymagany przy przesyłaniu świata. Określa punkty pojawiania się, wysokość odradzania i kamerę referencyjną oraz udostępnia opcjonalne ustawienia zasad świata, ruchu, grawitacji i kolizji."
+description: "Główny komponent każdego przesyłanego świata. Określa punkty pojawiania się, wysokość odradzania i kamerę referencyjną oraz opcjonalne zasady świata, parametry ruchu, grawitacji i kolizji."
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
-sourceHash: "69562181b912"
+sourceHash: "25b8c98967ec"
 ---
 
-Każdy świat wymaga dokładnie jednego komponentu `CVRWorld`, który określa miejsca pojawiania się i odradzania graczy oraz ustawienia ich kamer. Opcja Use Advanced Settings pozwala dodatkowo ustawić zasady świata, parametry ruchu, grawitację i macierz kolizji warstw.
+Każdy świat wymaga dokładnie jednego komponentu `CVRWorld`. Komponent określa miejsca pojawiania się i odradzania graczy oraz ustawienia ich kamer, a kamera referencyjna pozwala również wpływać na brzmienie głosów graczy. Po włączeniu opcji Advanced Settings można ustawić zasady świata, parametry ruchu, grawitację i macierz kolizji warstw.
 
 <Badge text="Dozwolone w światach" variant="success" />
 
-Podczas edycji CVR World dodaje do tego samego obiektu GameObject wymagany przez grę komponent [CVR Asset Info](cvr-asset-info) typu World. Gra inicjalizuje `CVRWorld` przed pozostałymi skryptami dzięki wartości `int.MinValue` w kolejności wykonywania. Jeśli na scenie są dwa takie komponenty, gra usuwa drugi.
+Przy edycji komponentu do jego obiektu GameObject dołączany jest wymagany przez grę komponent [CVR Asset Info](cvr-asset-info) typu World. Jeśli na scenie znajduje się drugi komponent `CVRWorld`, gra usuwa nadmiarowy komponent.
 
 ## Ustawienia ogólne [#general-settings]
 
-| Nazwa | Typ | Wartość domyślna (CCK) | Opis |
-|---|---|---|---|
-| `referenceCamera` | `GameObject` | brak | Gra kopiuje ustawienia tej kamery wraz z komponentami nasłuchu Steam Audio do kamer graczy. Gra nie kopiuje maski renderowania, więc kamery graczy zawsze pokazują wszystkie warstwy poza zarezerwowanymi (zobacz [Warstwy](/cck/layers)). Jeśli pole jest puste, stosuje domyślne ustawienia kamery. |
-| `spawns` | `GameObject[]` | pusta tablica | Punkty pojawiania się określające pozycję i obrót graczy. Gra usuwa puste wpisy przy wczytywaniu, a jeśli nie zostanie żaden punkt, korzysta z transformacji komponentu `CVRWorld`. |
-| `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) lub `Random` (2). |
-| `spawnRadius` | `float` | `0.5` | Zakres losowego przesunięcia wokół punktu pojawiania się. Przy dodawaniu komponentu pole otrzymuje wartość `0.5`, a najniższa dopuszczalna wartość to 0. |
-| `respawnHeightY` | `int` | `-25` | Współrzędna Y w układzie świata, poniżej której gracze się odradzają. Zasada wyznaczania faktycznego progu odradzania znajduje się pod tabelą. |
-| `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | Pole przewidziane do obsługi obiektów poniżej wysokości odradzania. Przyjmuje wartości `Respawn` (1) lub `Destroy` (2), ale aktualny build gry go nie odczytuje. |
+| Etykieta w panelu Inspector | Pole | Typ | Wartość domyślna | Opis |
+|---|---|---|---|---|
+| Reference Camera | `referenceCamera` | `GameObject` | brak | Kamera, z której kamery graczy przejmują ustawienia. Zobacz [Kamera referencyjna](#reference-camera). |
+| Spawns | `spawns` | `GameObject[]` | pusta tablica | Punkty pojawiania się (pozycja i obrót). Gra usuwa puste wpisy przy wczytywaniu. Jeśli nie ma żadnego punktu, korzysta z transformacji komponentu `CVRWorld`. |
+| Spawn Rule | `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) lub `Random` (2). |
+| Spawn Radius | `spawnRadius` | `float` | `0.5` | Losowe przesunięcie wokół punktu pojawiania się. Przy dodawaniu komponentu pole otrzymuje wartość `0.5`. Najniższa dopuszczalna wartość to 0. |
+| Respawn Height Y | `respawnHeightY` | `int` | `-25` | Gracze odradzają się po spadnięciu poniżej tej współrzędnej Y w układzie świata (patrz niżej). |
+| Object Respawn Behaviour | `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | Pole przewidziane do obsługi obiektów poniżej wysokości odradzania. Dostępne wartości to `Respawn` (1) i `Destroy` (2). Aktualny build gry nie odczytuje tego pola. |
 
-Pole `portalReferenceTransform` jest dostępne tylko w edytorze i służy do podglądu portalu. Jeśli pole jest puste, edytor używa w podglądzie pierwszego punktu pojawiania się, a w razie jego braku korzysta z obiektu świata.
+Pole Portal Pano Reference (`portalReferenceTransform`) istnieje tylko w edytorze i określa miejsce wykonania ujęcia podglądu portalu. Jeśli pole jest puste, edytor korzysta z pierwszego punktu pojawiania się, a w razie jego braku z obiektu świata.
 
-:::note
-Klasa używana przez grę nadaje polom inne wartości początkowe (`-100` i `Destroy`). Mają one znaczenie tylko dla zawartości, w której tych pól nigdy nie zserializowano. Zawartość zbudowana w aktualnym CCK korzysta z wartości podanych w tabeli.
-:::
+Faktyczna wysokość odradzania graczy to niższa z dwóch wartości, Respawn Height Y oraz poziom o metr poniżej najniższego punktu pojawiania się (lub poniżej `y = 0`, jeśli ten poziom jest niższy). Umieść punkty pojawiania się nieco nad podłożem.
 
-Kontroler gracza przyjmuje za wysokość odradzania niższą z dwóch wartości. Porównuje `respawnHeightY` z poziomem o metr niższym od najniższego punktu pojawiania się, a jeśli nie ma żadnego punktu, z poziomem o metr poniżej `y = 0`. Umieść punkty pojawiania się tuż nad podłożem.
+## Kamera referencyjna [#reference-camera]
+
+Podczas wczytywania świata gra kopiuje poniższe ustawienia z kamery referencyjnej do kamer gracza, po czym wyłącza kamerę referencyjną.
+
+| Ustawienie | Ustawienie kamery gracza |
+|---|---|
+| Far clipping plane | Ustawiona wartość, ograniczona do 25 000 m, chyba że w ustawieniach zaawansowanych włączono Allow Extreme Far Clip Plane. |
+| HDR | Ustawiona wartość. |
+| Clear flags and background | Ustawione wartości. |
+| Post Process Layer | Maska warstw obszarów efektów postprocessingu z dodaną warstwą 13 dla obszaru należącego do gry i bez warstwy 12. Postprocessing jest zawsze włączony, nawet gdy warstwa wybrana przez twórcę jest wyłączona. |
+| Flare Layer | Gra dodaje ten komponent, jeśli znajduje się na kamerze referencyjnej. |
+| Steam Audio Listener | Tylko `applyReverb`, `reverbType`, `useAllProbeBatches` i `probeBatches`, a także powiązany Steam Audio Baked Listener, gdy wybrano typ pogłosu oparty na wypiekanych danych. |
+
+Bliższa płaszczyzna odcinania ma zawsze wartość `0.01`, a tekstura głębi jest zawsze włączona. Gra nie kopiuje maski renderowania, więc gracze widzą wszystkie warstwy oprócz zarezerwowanych (zobacz [Warstwy](/cck/layers)). Bez kamery referencyjnej obowiązują domyślne ustawienia gry, czyli dalsza płaszczyzna odcinania w odległości 1000 m, włączone HDR i tło typu skybox.
+
+## Głosy graczy [#player-voices]
+
+Komponenty na obiekcie GameObject kamery referencyjnej służą również jako wzorzec dla głosów innych graczy.
+
+| Komponent | Wpływ na głosy graczy |
+|---|---|
+| `AudioSource` | Gra wyłącza komponent. Gdy jego `mute` jest włączone, głosy wszystkich graczy są wyciszone. |
+| `AudioLowPassFilter`, `AudioHighPassFilter`, `AudioEchoFilter`, `AudioDistortionFilter`, `AudioReverbFilter`, `AudioChorusFilter` | Każdy głos otrzymuje taki sam filtr z tymi samymi ustawieniami, w tym stanem włączenia. |
+| `SteamAudioSource` | Każdy głos przejmuje ustawienia komponentu (dźwięk binauralny, pochłanianie przez powietrze, kierunkowość, okluzja itd.). Gra pomija wówczas własny mechanizm okluzji głosu. |
+
+Gra odczytuje te komponenty w każdej klatce, więc zmiana ich ustawień, na przykład za pomocą animacji, wpływa jednocześnie na wszystkie głosy u danego klienta. Opcja `mute` źródła dźwięku pozwala wyciszyć wszystkich podczas pokazu, a filtr dolnoprzepustowy daje efekt przytłumionych głosów pod wodą. Zdarzenie Unity również może ustawić `AudioSource.mute`, ponieważ ta metoda zapisu jest dozwolona w światach (zobacz [Dozwolone komponenty](/cck/allowed-components)). Bieżący stan obejmuje również głosy graczy, którzy dołączą później.
 
 ## Zaawansowane ustawienia zasad świata [#advanced-settings-world-rules]
 
-Ustawienia te obowiązują po włączeniu `useAdvancedSettings`. Gdy opcja jest wyłączona, domyślne zasady gry zezwalają na latanie, przywoływanie propów, stawianie portali i wyświetlanie plakietek z nazwami graczy. Obowiązują wtedy również domyślny profil podświetlenia i domyślna macierz kolizji.
+Ustawienia obowiązują tylko po włączeniu opcji Advanced Settings (`useAdvancedSettings`). W przeciwnym razie gra stosuje domyślne ustawienia, które zezwalają na latanie, przywoływanie propów, stawianie portali, wyświetlanie plakietek z nazwami graczy i przybliżanie obrazu oraz korzystają z domyślnego profilu podświetlenia i macierzy kolizji.
 
-| Nazwa | Typ | Wartość domyślna | Opis |
+| Etykieta w panelu Inspector | Pole | Wartość domyślna | Opis |
 |---|---|---|---|
-| `useAdvancedSettings` | `bool` | `false` | Włącza ustawienia zaawansowane. |
-| `allowSpawnables` | `bool` | `true` | Zezwala graczom na przywoływanie propów. |
-| `allowPortals` | `bool` | `true` | Zezwala graczom na stawianie portali. |
-| `allowFlying` | `bool` | `true` | Zezwala na latanie. Gdy opcja jest wyłączona, gra sprowadza latających graczy na ziemię. |
-| `showNamePlates` | `bool` | `true` | Włącza wyświetlanie plakietek z nazwami graczy. |
-| `enableZoom` | `bool` | `true` | Przybliżanie w trybie desktopowym. Wyłączone blokuje polecenie przybliżenia, ale zachowuje pole widzenia, które gracz ustawił dla trybu desktopowego. |
-| `enableDepthNormals` | `bool` | `false` | Pole przewidziane do renderowania głębi i wektorów normalnych na potrzeby shaderów. Aktualny build gry go nie odczytuje. |
-| `allowExtremeFarClippingPlane` | `bool` | `false` | Pozwala skopiować odległość dalszej płaszczyzny odcinania kamery referencyjnej z pominięciem standardowego limitu. Poprzednia nazwa pola to `allowCustomFarClippingPlane`. |
-| `highlightProfile` | `HighlightProfile` | brak | Profil Highlight Plus określający wygląd obrysów obiektów interaktywnych. Pole pojawia się tylko wtedy, gdy zainstalowano dodatek Highlight Plus, a w razie braku przypisanego profilu gra używa domyślnego. |
+| Advanced Settings | `useAdvancedSettings` | `false` | Główny przełącznik ustawień zaawansowanych. |
+| Allow Spawning Props | `allowSpawnables` | `true` | Gracze mogą przywoływać propy. |
+| Allow Spawning Portals | `allowPortals` | `true` | Gracze mogą stawiać portale. |
+| Allow Flight Mode | `allowFlying` | `true` | Gracze mogą latać. Wyłączenie opcji sprowadza latających graczy na ziemię. |
+| Show Nameplates | `showNamePlates` | `true` | Wyświetla plakietki z nazwami graczy. |
+| Allow Desktop Zoom | `enableZoom` | `true` | Przybliżanie w trybie desktopowym. Wyłączenie opcji blokuje sterowanie przybliżeniem, ale zachowuje pole widzenia ustawione przez gracza dla trybu desktopowego. |
+| Enable Depth Normals | `enableDepthNormals` | `false` | Pole przewidziane do renderowania głębi i wektorów normalnych na potrzeby shaderów. Aktualny build gry go nie odczytuje. |
+| Allow Extreme Far Clip Plane | `allowExtremeFarClippingPlane` | `false` | Kopiuje dalszą płaszczyznę odcinania kamery referencyjnej bez ograniczenia do 25 000 m. Poprzednia nazwa pola to `allowCustomFarClippingPlane`. |
+| Highlighting Profile | `highlightProfile` | brak | Profil Highlight Plus określający obrysy obiektów interaktywnych. Pole pojawia się tylko wtedy, gdy dostępny jest dodatek Highlight Plus. W razie braku przypisanego profilu gra korzysta z domyślnego. |
 
-Menu gry pokazuje graczom, czy w danym świecie wyłączono latanie, przywoływanie propów, stawianie portali, plakietki z nazwami graczy lub przybliżanie obrazu, a także czy zmieniono ustawienia fizyki.
+Menu gry wyświetla obowiązujące ograniczenia (zakaz lotu, przywoływania propów i stawiania portali, brak plakietek i przybliżania obrazu) oraz informację o zmodyfikowanej fizyce.
 
-Pole `enableBuilder` jest ukryte i nadal podlega serializacji, choć gra go nie używa. Pole `fov` usunięto, ponieważ pole widzenia jest teraz jednym z ustawień dostępności gracza.
+Próba przywołania propa przy wyłączonej opcji Allow Spawning Props wywołuje powiadomienie "Cannot spawn prop" z komunikatem "Props are not allowed in this world". Próba postawienia portalu przy wyłączonej opcji Allow Spawning Portals wywołuje powiadomienie "Cannot drop portal" z komunikatem "Portals are not allowed in this world".
+
+Pole `fov` usunięto, ponieważ pole widzenia jest teraz jednym z ustawień dostępności gracza. Pola narzędzia do budowania i katalogu obiektów ze starszych wersji CCK nadal podlegają serializacji, ale są ukryte i aktualny build gry ich nie odczytuje.
 
 ## Zaawansowane ustawienia ruchu i grawitacji [#advanced-settings-movement-and-gravity]
 
-| Nazwa | Wartość domyślna | Opis |
-|---|---|---|
-| `baseMovementSpeed` | `2` | Prędkość chodu. |
-| `sprintMultiplier` | `2` | Mnożnik prędkości sprintu. |
-| `strafeMultiplier` | `1` | Mnożnik prędkości ruchu w bok. |
-| `crouchMultiplier` | `0.5` | Mnożnik prędkości poruszania się w przysiadzie. |
-| `proneMultiplier` | `0.3` | Mnożnik prędkości poruszania się w pozycji leżącej. |
-| `flyMultiplier` | `5` | Mnożnik prędkości lotu. |
-| `inAirMovementMultiplier` | `1` | Mnożnik określający, jak mocno gracz może zmieniać swój ruch w powietrzu. |
-| `jumpHeight` | `1` | Impuls skoku. |
-| `airFriction` | `0.3` | Opór działający na gracza w powietrzu, także przy spadaniu lub unoszeniu się w stanie nieważkości. |
-| `gravity` | `18` | Grawitacja działająca na graczy. |
-| `objectGravity` | `9.81` | Grawitacja działająca na obiekty fizyczne. Ta sama wartość trafia też do `Physics.gravity`. |
-| `playerGravityAlignmentMode` | `Auto` | Domyślny tryb ustawiania gracza względem grawitacji, wybierany spośród tych samych opcji co w komponencie [Gravity Zone](gravity-zone). |
-| `playerGravityCustomAlignmentValue` | `0` | Prędkość obrotu w stopniach na sekundę w trybie `Custom`, ograniczona do przedziału od 0 do 3600. |
+| Etykieta w panelu Inspector | Pole | Wartość domyślna | Opis |
+|---|---|---|---|
+| Base Movement Speed | `baseMovementSpeed` | `2` | Prędkość chodu. |
+| Sprint Multiplier | `sprintMultiplier` | `2` | Mnożnik prędkości sprintu. Gra stosuje wartości poniżej `0.01` jako `0.01`. |
+| Strafe Multiplier | `strafeMultiplier` | `1` | Mnożnik prędkości ruchu w bok. |
+| Crouch Multiplier | `crouchMultiplier` | `0.5` | Mnożnik prędkości poruszania się w przysiadzie. |
+| Prone Multiplier | `proneMultiplier` | `0.3` | Mnożnik prędkości poruszania się w pozycji leżącej. |
+| Fly Multiplier | `flyMultiplier` | `5` | Mnożnik prędkości lotu. |
+| In-Air Movement Multiplier | `inAirMovementMultiplier` | `1` | Mnożnik sterowania ruchem w powietrzu. |
+| Jump Height | `jumpHeight` | `1` | Impuls skoku. Gra stosuje wartości ujemne jako `0`. |
+| Air Friction | `airFriction` | `0.3` | Opór w powietrzu, także podczas spadania lub unoszenia się przy zerowej grawitacji. Gra stosuje wartości ujemne jako `0`. |
+| Player Gravity | `gravity` | `18` | Grawitacja działająca na graczy. |
+| Object Gravity | `objectGravity` | `9.81` | Grawitacja działająca na obiekty podlegające fizyce. Ustawia również `Physics.gravity` w Unity. |
+| Player Gravity Alignment Mode | `playerGravityAlignmentMode` | `Auto` | Domyślny tryb ustawiania gracza względem grawitacji, z tymi samymi opcjami co w komponencie [Gravity Zone](gravity-zone). |
+| Rotation Speed (Degrees/second) | `playerGravityCustomAlignmentValue` | `0` | Prędkość obrotu w stopniach na sekundę dla trybu `Custom`, ograniczona do przedziału od 0 do 3600. |
 
-Jeśli którekolwiek z tych pól zawiera NaN lub nieskończoność, gra zapisuje ostrzeżenie w logu i przyjmuje wartości domyślne dla wszystkich pól z tabeli. Już jedna wartość inna niż domyślna wystarczy, aby gra oznaczyła świat jako korzystający ze zmienionych ustawień fizyki.
+Jeśli którakolwiek z tych wartości to NaN lub nieskończoność, gra zapisuje w logu komunikat `Attempted to apply NaN/Infinite world movement settings values. Ignoring...` i stosuje wartości domyślne dla wszystkich pól. Wystarczy jedna wartość różna od domyślnej, aby świat został oznaczony jako korzystający ze zmodyfikowanej fizyki. Ograniczenia wartości Sprint Multiplier, Jump Height i Air Friction obowiązują także przy zmianach podczas gry. Dotyczą wyłącznie wartości stosowanych wobec gracza. W polach pozostają ustawione wartości i nadal są uwzględniane przy oznaczaniu świata.
 
 ## Zaawansowane ustawienia macierzy kolizji [#advanced-settings-collision-matrix]
 
-| Nazwa | Typ | Opis |
+| Etykieta w panelu Inspector | Pole | Opis |
 |---|---|---|
-| `useCustomCollisionMatrix` | `bool` | Zastępuje domyślną macierz kolizji macierzą `collisionMatrix`. |
-| `collisionMatrix` | `List<CVRCollisionListWrapper>` | Trójkątna tabela określająca, które warstwy uczestniczą w kolizjach z warstwami zawartości o numerach od 16 do 31. Domyślnie każda komórka ma wartość `true`. |
+| Use Custom Collision Matrix | `useCustomCollisionMatrix` | Stosuje poniższą tabelę zamiast domyślnej macierzy. |
+| (tabela) | `collisionMatrix` | Trójkątna tabela określająca, które warstwy kolidują z warstwami zawartości od 16 do 31. Domyślnie wszystkie wpisy mają wartość `true`. |
 
-Metoda `CaptureCollisionMatrix()` wypełnia tabelę na podstawie bieżących ustawień fizyki projektu. Ustawienia kolizji z warstwą 8, do której należy lokalny gracz, zmieniają też zestaw warstw uwzględnianych przez jego kontroler. Przy domyślnej macierzy warstwy 5 i 15 nie kolidują z warstwami od 16 do 31.
+Przycisk Capture Collision Matrix wypełnia tabelę na podstawie bieżących ustawień fizyki projektu. Ustawienia kolizji z warstwą 8 (lokalny gracz) określają również, z czym koliduje kapsuła gracza. Bez własnej macierzy warstwy 5 i 15 nie kolidują z warstwami od 16 do 31. Jeśli we własnej tabeli brakuje wierszy lub któryś wiersz jest za krótki, gra traktuje każdy brakujący wpis jako `true`, więc te pary warstw uczestniczą w kolizjach.
 
-## Katalog obiektów [#object-catalog]
+## Pogłos i okluzja głosów [#voice-reverb-and-occlusion]
 
-Pola `objectCatalogCategories` (`List<CVRObjectCatalogCategory>`) i `objectCatalogEntries` (`List<CVRObjectCatalogEntry>`) przechowują dane katalogu narzędzia do budowania, choć samo narzędzie jest już wyłączone, a pole `enableBuilder` nie jest używane.
+Dwa eksperymentalne ustawienia dźwięku pozwalają graczom usłyszeć wpływ akustyki świata na głosy innych graczy. Oba są domyślnie wyłączone, więc warto traktować je jako dodatki i unikać rozwiązań zależnych od ich działania.
+
+Po włączeniu Reverb Zones Affect Voices (Settings, Audio, Experimental) komponenty `AudioReverbZone` w świecie dodają pogłos również do głosów innych graczy. W każdej klatce gra wybiera aktywną strefę o najsilniejszym wpływie w miejscu, w którym znajduje się słuchacz. Wewnątrz `minDistance` wpływ jest pełny i stopniowo zanika do zera przy `maxDistance`. Obowiązują ustawienia pogłosu wybranej strefy, a poziom pogłosu pomieszczenia jest skalowany zgodnie z siłą jej wpływu. W danym momencie działa tylko jedna strefa, a strefy pogłosu z avatarów i propów nie są uwzględniane.
+
+Po włączeniu Occlusion (w tej samej sekcji) gra tworzy geometrię okluzji świata jednokrotnie, przy włączeniu ustawienia lub wczytaniu świata z włączonym ustawieniem. Jeśli w świecie znajdują się komponenty `SteamAudioStaticMesh` z wyeksportowanymi danymi, gra korzysta wyłącznie z nich. W przeciwnym razie uwzględnia włączone i aktywne kolidery świata na warstwach 0, 3 lub od 16 do 31. Pomija kolidery w trybie Is Trigger, komponenty Wheel Collider i Character Controller, kolidery powiązane z komponentem Rigidbody oraz znajdujące się w hierarchii obiektu do chwytania lub propa. Po utworzeniu geometrii pozostaje ona w tym stanie. Kolider, który później się przesunie lub zostanie wyłączony, nadal jest uwzględniany w pierwotnym położeniu. Źródła dźwięku w świecie z własnym komponentem `SteamAudioSource` pomijają tę okluzję, podobnie jak głosy graczy, gdy kamera referencyjna ma komponent `SteamAudioSource` (zobacz [Głosy graczy](#player-voices)).
+
+Trzecie eksperymentalne ustawienie, Duck Content For Voices na stronie Audio w szybkim menu (również domyślnie wyłączone), obniża głośność dźwięków avatarów, propów, świata i odtwarzaczy wideo o około 6 dB, gdy mówi gracz, którego głos dociera do słuchacza ze wzmocnieniem wynoszącym co najmniej jedną czwartą pełnego wzmocnienia. Następnie głośność stopniowo wraca do poprzedniego poziomu.
 
 ## Metody [#methods]
 
-Każda z poniższych metod po zmianie odpowiedniej wartości wywołuje `ApplyMovementSettings()`, dzięki czemu parametry ruchu można zmieniać podczas gry ze zdarzenia UnityEvent, z komponentu [CVR Interactable](cvr-interactable) lub ze skryptu.
+Poniższe metody można wywoływać ze zdarzeń Unity w świecie, między innymi za pomocą operacji Method Call komponentu [CVR Interactable](cvr-interactable). Działają wyłącznie u klienta, który wykonuje zdarzenie.
 
-`SetBaseMovementSpeed`, `SetSprintMultiplier`, `SetStrafeMultiplier`, `SetCrouchMultiplier`, `SetProneMultiplier`, `SetFlyMultiplier`, `SetInAirMovementMultiplier`, `SetJumpHeight`, `SetAirFriction`, `SetGravity`, `SetObjectGravity`, `SetPlayerGravityAlignmentMode(int)`, `SetPlayerGravityCustomAlignmentValue`.
-
-Poniższe metody udostępnia build gry.
-
-| Metoda | Opis |
+| Metoda | Efekt |
 |---|---|
-| `ApplyMovementSettings()` | Ponownie ustawia wartości parametrów ruchu i grawitacji. |
-| `SetPlayerRemotePlayerVisibility(bool)` | Zmienia widoczność innych graczy. |
-| `SetPlayerPropVisibility(bool)` | Zmienia widoczność propów. |
-| `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Zarządzają rejestrem instancji komponentu [CVR Video Player](cvr-video-player). |
-| `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Zwracają wyznaczone wysokości odradzania. |
-| `GetReferenceCamera()` | W CCK zwraca komponent `Camera`, jeśli znajduje się on na obiekcie `referenceCamera`. |
+| `SetBaseMovementSpeed(float)`, `SetSprintMultiplier(float)`, `SetStrafeMultiplier(float)`, `SetCrouchMultiplier(float)`, `SetProneMultiplier(float)`, `SetFlyMultiplier(float)`, `SetInAirMovementMultiplier(float)`, `SetJumpHeight(float)`, `SetAirFriction(float)`, `SetGravity(float)`, `SetObjectGravity(float)`, `SetPlayerGravityCustomAlignmentValue(float)` | Zmienia daną wartość i natychmiast ją stosuje. |
+| `SetPlayerGravityAlignmentMode(int)` | `0` Auto, `1` Disabled, `2` Instantly, `3` Custom. Pozostałe liczby są ignorowane. |
+| `ApplyMovementSettings()` | Ponownie stosuje bieżące parametry ruchu i grawitacji. |
+| `SetPlayerRemotePlayerVisibility(bool)` | Ukrywa lub pokazuje wszystkich pozostałych graczy u tego klienta. HUD wyświetla komunikaty "Player visibility changed by world!" i "Other players are now hidden for you" (lub informację o przywróceniu widoczności). |
+| `SetPlayerPropVisibility(bool)` | Ukrywa lub pokazuje wszystkie przywołane propy u tego klienta. Ukrycie usuwa również własne propy gracza, z komunikatami HUD "Your props were removed" i "This world hides props for you", oraz blokuje ich przywoływanie z tego samego powodu, aż do przywrócenia widoczności. |
+
+Metody zapisu parametrów ruchu i grawitacji działają tylko przy włączonej opcji Advanced Settings. Bez niej gra nadal stosuje wartości domyślne niezależnie od ustawionych wartości. Oba ustawienia widoczności wracają do stanu widocznego po opuszczeniu świata. Skrypty C# i Lua nie mogą bezpośrednio wywoływać tych metod. Skrypt C# w świecie ukrywa graczy lub propy za pomocą `CVR.WorldSettings.SetPlayerVisibility` i `SetPropVisibility` (zobacz [Ustawienia świata](/wasm/api/world-settings)), a ruch lokalnego gracza zmienia za pomocą `CVR.LocalPlayer.CharacterController` (zobacz [Kontroler ruchu](/wasm/api/character-controller)).
 
 ## Odległość od początku układu współrzędnych [#distance-from-the-origin]
 
-Gra utrzymuje graczy w promieniu 50 000 m od początku układu współrzędnych świata. Odrzuca teleportację poza ten promień, a gdy gracz lub siedzenie znajdzie się dalej, gra uruchamia odrodzenie. Pozostałe ograniczenia opisuje strona [Limity zawartości](/cck/content-limits).
+Gra utrzymuje graczy w promieniu 50 000 m od początku układu współrzędnych świata. Odrzuca teleportację poza tę odległość, a gdy gracz lub siedzenie znajdzie się dalej, gra uruchamia odrodzenie. Pozostałe ograniczenia narzucane przez grę opisuje strona [Limity zawartości](/cck/content-limits).
 
 ## Powiązane komponenty [#related]
 
 Zobacz także [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) i [CVR Warp Point](cvr-warp-point).
-
-## Źródło [#source]
-
-Komponent `ABI.CCK.Components.CVRWorld` znajduje się w `Assembly-CSharp.dll`.

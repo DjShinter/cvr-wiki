@@ -1,36 +1,18 @@
 ---
 title: "CVR Builder Spawnable"
-description: "Veraltetes Spawnable aus dem Baumodus, das lediglich seine Renderer einfärbt. Es wurde im Client nie implementiert und ist nicht freigegeben."
+description: "Veraltete Komponente aus einem nie veröffentlichten Baumodus, die das Spiel aus allen Inhalten entfernt."
 source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
-sourceHash: "fe7b888283e4"
+sourceHash: "bd9ad4016249"
 ---
 
-Das CVR Builder Spawnable stammt aus einem Baumodus, der nie veröffentlicht wurde. Die Komponente ist veraltet. Für Props ist [CVR Spawnable](cvr-spawnable) vorgesehen.
+Das veraltete CVR Builder Spawnable geht auf einen nie veröffentlichten Baumodus zurück. Für Props ist [CVR Spawnable](cvr-spawnable) vorgesehen.
 
 <Badge text="Nicht freigegeben" variant="caution" /> <Badge text="Veraltet" variant="caution" />
 
-## Status [#status]
+## Status
 
-Das CCK kennzeichnet die Klasse mit `[CVRComponent(ComponentStatus.Deprecated)]` als veraltet und blendet die Komponente mit dem Kommentar „Not implemented“ in Add Component aus. Die Klasse hat keine serialisierten Felder und führt nur in `Reset()` eine Aktion aus. Dort entfernt sich die Komponente selbst, falls am GameObject bereits ein `CVRSpawnable` vorhanden ist. Auf der Positivliste des Inhaltsfilters steht das CVR Builder Spawnable nicht.
+Das CCK kennzeichnet die Komponente als veraltet und blendet sie wegen fehlender Implementierung im Menü Add Component aus. Sie besitzt keine Einstellungen und entfernt sich selbst, wenn sie einem GameObject hinzugefügt wird, auf dem bereits ein [CVR Spawnable](cvr-spawnable) vorhanden ist. Beim Laden von Avataren, Props und Welten entfernt das Spiel die Komponente, weshalb sie im Spiel wirkungslos bleibt.
 
-## Felder der Spielklasse [#game-side-fields]
+## Verwandte Themen
 
-Die Spielklasse deklariert weiterhin die folgenden Felder. Da die CCK-Version sie nicht serialisiert, lassen sie sich im CCK nicht setzen.
-
-| Name                   | Typ      | Standardwert | Beschreibung |
-|------------------------|----------|------------|-------------|
-| `allowGenerateTrigger` | `bool`   | `true`     | Flag für den Baumodus. Innerhalb der Klasse wird sein Wert nirgends gelesen. |
-| `PrimaryColour`        | `string` | `#E100FF`  | HTML-Farbwert, der in `_PrimaryColor` und `_Color` geschrieben wird. |
-| `SecondaryColour`      | `string` | `#E100FF`  | HTML-Farbwert, der in `_SecondaryColor` und `_EmissionColor` geschrieben wird. |
-| `guid`                 | `string` | `""`       | Asset-ID, die innerhalb der Klasse nirgends gelesen wird. |
-| `instanceId`           | `string` | `""`       | Instanz-ID, die innerhalb der Klasse nirgends gelesen wird. |
-
-`SetColours(string primary, string secondary)` wertet beide Zeichenketten mit `ColorUtility.TryParseHtmlString` aus. Ist eine der beiden Farben ungültig, löst die Methode eine Ausnahme aus. Andernfalls wendet sie auf jeden untergeordneten Renderer einen `MaterialPropertyBlock` an. In `Start()` wird die Methode mit den gespeicherten Farbwerten aufgerufen. Die Spielklasse enthält keinen Netzwerk- oder Synchronisierungscode mehr.
-
-## Verwandte Themen [#related]
-
-[CVR Spawnable](cvr-spawnable)
-
-## Quelle [#source]
-
-`ABI.CCK.Components.CVRBuilderSpawnable` in `Assembly-CSharp.dll`.
+Siehe [CVR Spawnable](cvr-spawnable).

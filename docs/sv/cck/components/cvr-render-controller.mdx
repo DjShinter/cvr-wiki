@@ -1,39 +1,36 @@
 ---
 title: "CVR Render Controller"
-description: "Kör komponenterna CVR Blitter och CVR Material Data Provider i listans ordning en gång per bildruta och kan ge renderare egna meshkopior."
+description: "Kör en lista med komponenterna CVR Blitter och CVR Material Data Provider i en fast ordning en gång per bildruta och kan ge renderare egna meshkopior."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRRenderController (Assembly-CSharp.dll)"
-sourceHash: "892853bd7e4a"
+sourceHash: "536dbf9e65e8"
 ---
 
-`CVRRenderController` samordnar körningen av renderingskomponenterna (`CVRBlitter` och `CVRMaterialDataProvider`) så att de körs en gång per bildruta i den ordning de står i listan. Det är användbart när en avatar eller prop kör flera texturkopieringar i kedja eller förser shaders med buffertar, eftersom körordningen då spelar roll.
+`CVRRenderController` samordnar renderingskomponenterna (`CVRBlitter` och `CVRMaterialDataProvider`) så att de körs en gång per bildruta i den angivna ordningen. Komponenten används när en avatar eller prop kopplar samman flera kopieringar via material eller förser shaders med buffertar, eftersom körordningen då har betydelse.
 
 <Badge text="Tillåten på avatarer och props" variant="success" />
+
+Komponenten kan inte användas i världar. Spelet tar bort den och alla [CVR Material Data Provider](cvr-material-data-provider)-komponenter när världen läses in. En [CVR Blitter](cvr-blitter)-komponent är tillåten i världar och körs då på egen hand före huvudkamerans rendering. På avatarer och props omfattas kontrollern och de blitter- och dataleverantörskomponenter som den kör av [innehållsfiltret](/cck/content-filtering#filter-settings) Cameras. En betraktare som filtrerar bort Cameras för avataren eller propen ser därför inget av kedjan (standardvärdet för Cameras är Show).
 
 ## Fält [#fields]
 
 | Namn | Typ | Beskrivning |
-|-----|-----|-------------|
-| `cvrRenderComponents` | `List<CVRRenderComponent>` | Lista över renderingskomponenterna i körordning. Listan kan innehålla `CVRBlitter` och `CVRMaterialDataProvider`. |
-| `renderersToInstantiate` | `List<Renderer>` | Mesh Renderer- och Skinned Mesh Renderer-komponenter vars delade mesh ersätts med en kopia vid start. |
+|---|---|---|
+| `cvrRenderComponents` | `List<CVRRenderComponent>` | Renderingskomponenter i körordning. Godtar `CVRBlitter` och `CVRMaterialDataProvider`. |
+| `renderersToInstantiate` | `List<Renderer>` | Mesh Renderer- och Skinned Mesh Renderer-komponenter vars delade mesh ersätts med en egen kopia vid start. |
 
 ## Beteende [#behaviour]
 
-Vid start och varje gång komponenten aktiveras kopieras den delade meshen för varje renderare i `renderersToInstantiate`, så att ändringar i buffertarna inte påverkar andra objekt som använder samma meshresurs. Renderare som använder samma mesh får dela på en kopia, och kopiorna förstörs när kontrollern förstörs.
+Vid start och varje gång kontrollern aktiveras kopierar den den delade meshen för varje renderare i `renderersToInstantiate`. På så sätt påverkar ändringar i buffertarna inga andra objekt som använder samma meshresurs. Renderare som använder samma mesh delar på en kopia, och kopiorna förstörs tillsammans med kontrollern.
 
-Samtidigt kopplas varje `CVRBlitter` i listan om till extern styrning. Kontrollern tar då över körningen från komponentens eget återanrop före kamerarenderingen. I spelet valideras också varje `CVRMaterialDataProvider` i listan, och nullposter tas bort från `cvrRenderComponents`.
+Därefter körs varje `CVRBlitter` i listan bara på kontrollerns initiativ. Tomma poster i `cvrRenderComponents` tas bort.
 
-Spelet uppdaterar varje aktiv CVR Render Controller-komponent en gång per bildruta. Kontrollern anropar först `Execute` på komponenterna i listans ordning, rensar sedan målen för skrivning till valfri position (UAV) och frigör de tillfälliga grafikbuffertar som komponenterna lämnat tillbaka. Uppdateringen upphör när kontrollern inaktiveras, och när den aktiveras igen upprepas konfigurationen.
+En gång per bildruta, efter animationer och LateUpdate-skript men innan någon kamera renderar, kör kontrollern komponenterna i listans ordning. Därefter rensar den målen för skrivning till valfri position (UAV) och frigör tillfälliga grafikbuffertar som komponenterna har lämnat tillbaka. Körningen upphör när kontrollern inaktiveras, och konfigurationen upprepas när den aktiveras igen.
 
 ## Kontroll av UAV-register [#uav-slot-check]
 
-I Inspector visas också ett fel om en `CVRBlitter` i läget för flera renderingsmål skriver till fler mål än indexet för det lägsta UAV-register som en `CVRMaterialDataProvider` med läs- och skrivåtkomst använder. Det lägsta bindningsindexet för UAV måste vara högre än antalet renderingsmål. Konflikten kan lösas genom att ange ett högre UAV Register på dataleverantören eller använda färre måltexturer.
+Inspector kontrollerar även en möjlig bindningskonflikt. Om en `CVRBlitter` i läget för flera renderingsmål skriver till fler renderingsmål än indexet för det lägsta UAV-register som används av en `CVRMaterialDataProvider` med läs- och skrivåtkomst visas ett fel, eftersom det lägsta bindningsindexet för UAV måste vara högre än antalet renderingsmål. Välj ett högre UAV Register på dataleverantören eller använd färre måltexturer för att lösa konflikten.
 
 ## Vidare läsning [#related]
 
-Renderingskontrollern kan användas tillsammans med [CVR Blitter](cvr-blitter), [CVR Blitter Controller](cvr-blitter-controller) och [CVR Material Data Provider](cvr-material-data-provider).
-
-## Källkod [#source]
-
-Spelkoden finns i `ABI.CCK.Components.CVRRenderController` och `ABI.CCK.Components.CVRRenderComponent` i `Assembly-CSharp.dll`, medan Inspector använder `ABI.CCK.Components.CCK_CVRRenderController` i `Assembly-CSharp-Editor.dll`.
-
+Kontrollern fungerar tillsammans med [CVR Blitter](cvr-blitter), [CVR Blitter Controller](cvr-blitter-controller) och [CVR Material Data Provider](cvr-material-data-provider).

@@ -1,32 +1,28 @@
 ---
 title: "CVR Toggle State Trigger"
-description: "حيّز تشغيل صُمّم لتغيير حالة التبديل في الأفاتار عند دخول مؤشّر CVR Pointer إليه."
+description: "حيّز تشغيل يُفترض أن يبدّل حالة التبديل في الأفاتار عند دخول مكوّن CVR Pointer إليه."
 source: "ABI.CCK.Components.CVRToggleStateTrigger (Assembly-CSharp.dll)"
-sourceHash: "cbb6454bd9ca"
+sourceHash: "0f114dc3eaf8"
 ---
 
-يحدّد مكوّن CVR Toggle State Trigger حيّزًا على هيئة صندوق في الأفاتار ويربطه بمعرّف حالة تبديل. وبحسب وصفه في CCK، يُفترض أن يضبط حالة التبديل في الأفاتار حين يدخل مؤشّر [CVR Pointer](cvr-pointer) هذا الحيّز، لكن اللعبة لا تستجيب لدخوله في نسختها الحالية.
+مكوّن CVR Toggle State Trigger هو حيّز على شكل صندوق في الأفاتار، يرتبط به معرّف حالة تبديل. يصف CCK وظيفته بأنها ضبط حالة تبديل الأفاتار عند دخول [CVR Pointer](cvr-pointer) إليه، لكن اللعبة الحالية لا تستجيب له.
 
 <Badge text="مسموح به في الأفاتار المحلي" variant="success" />
 
-## الحقول [#fields]
+## الحقول
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
-| --- | --- | --- | --- |
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | أبعاد حيّز التشغيل. |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | إزاحة الحيّز عن موضع GameObject. |
-| `toggleStateID` | `int` | `0` | حالة التبديل التي تريد تفعيلها. القيمة `0` للحالة الافتراضية، و`1` لحالة التبديل الأولى، وهكذا. |
+|---|---|---|---|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | أبعاد صندوق حيّز التشغيل. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | إزاحة الصندوق عن GameObject. |
+| `toggleStateID` | `int` | `0` | حالة التبديل المراد تفعيلها. تمثّل `0` الحالة الافتراضية، وتمثّل `1` حالة التبديل الأولى، وهكذا. |
 
-يرسم المحرّر الحيّز على هيئة مكعّب أخضر مصمت.
+يظهر الصندوق في المحرّر على هيئة مكعّب أخضر مصمت.
 
-## الحالة [#status]
+## الحالة
 
-لا يزال المكوّن متاحًا في قائمة Add Component، ولا يحمل وسم `Deprecated`، كما تحتفظ به اللعبة في الأفاتار المحلي. ومع ذلك، يقتصر صنف المكوّن في اللعبة على الحقول الثلاثة، ولا تقرؤها سوى طبقة الربط مع Lua، التي تتيح الوصول إلى `toggleStateID`. ولإعداد تفاعلات الأفاتار في النسخة الحالية، يمكن استخدام مكوّن [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+لا يزال المكوّن متاحًا في قائمة Add Component ولم يُوسم بأنه مهمل، وتحتفظ به اللعبة على الأفاتار الذي يرتديه اللاعب المحلي (وتزيله من نسخ أفاتاره عند اللاعبين الآخرين). لكن لا يستجيب له أي جزء من اللعبة، فلا يغيّر دخول مؤشّر إلى الصندوق شيئًا. وفي نسخة النصوص البرمجية يستطيع نص Lua برمجي قراءة الحقول الثلاثة وتعديلها في الأفاتار المحلي، ولا أثر لذلك أيضًا. ولإنشاء تفاعلات تعمل على الأفاتار في النسخة الحالية، يُستخدم مكوّن [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
-## صفحات ذات صلة [#related]
+## صفحات ذات صلة
 
-تشمل المكوّنات ذات الصلة [CVR Pointer](cvr-pointer) و[CVR Toggle State Pointer](cvr-toggle-state-pointer) و[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
-
-## المصدر [#source]
-
-صنف المكوّن هو `ABI.CCK.Components.CVRToggleStateTrigger` في `Assembly-CSharp.dll`.
+انظر [CVR Pointer](cvr-pointer) و[CVR Toggle State Pointer](cvr-toggle-state-pointer) و[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).

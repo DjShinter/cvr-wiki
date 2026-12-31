@@ -1,29 +1,29 @@
 ---
 title: نقل UdonChat إلى CVR WASM
-description: تعمل وحدة التحكّم الأساسية ومعالج الأحداث في UdonChat على CVR WASM باستدعاءات مباشرة للدوال وإرسال صريح عبر الشبكة، بعدما كان EventReceiver يوجّه الأحداث بأسمائها النصية.
+description: نسخة من وحدة التحكّم الأساسية ومعالج الأحداث في UdonChat تعمل على CVR WASM باستدعاءات مباشرة للدوال واتصال صريح عبر الشبكة عوضًا عن توجيه الأحداث بأسمائها النصية عبر EventReceiver.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
-sourceHash: "511b855dd8df"
+sourceHash: "55636cfb8507"
 ---
 
-تعمل آلية الدردشة الأساسية في UdonChat بالطريقة نفسها على CVR WASM، إذ يقرأ النص البرمجي المدخل من `InputField`، ثم يبثّ الرسالة ويعرضها في سجل الدردشة. وبما أن النصوص البرمجية في WASM تستطيع استدعاء دوال بعضها مباشرةً، يكفي في النسخة المنقولة الاحتفاظ بمرجع واستدعاء الدالة عليه، وهو ما يغني عن ناقل الأحداث UdonStringEvent في الحزمة (`EventReceiver.SendEvent(name, payload)`). ولم يُنقل نظام لوحة المفاتيح داخل العالم، لأن إدخال النصوص مدمج في CVR، فلا حاجة إلى نقل النصوص البرمجية الثلاثة عشر المعنيّة بتتبّع المفاتيح.
+يمكن نقل آلية UdonChat الأساسية مباشرة إلى CVR WASM، وهي قراءة النص من `InputField` وبثّ رسالة الدردشة وعرضها في السجل. وبما أن نصوص WASM البرمجية تستطيع استدعاء دوال بعضها مباشرة، تكتفي النسخة المنقولة بمرجع إلى المكوّن واستدعاء دالته عوضًا عن ناقل الأحداث UdonStringEvent في الحزمة (`EventReceiver.SendEvent(name, payload)`). أما نظام لوحة المفاتيح داخل العالم فلم يُنقل، إذ يدعم CVR إدخال النصوص مباشرة، فلا فائدة إضافية من نقل النصوص البرمجية الثلاثة عشر التي تتتبّع المفاتيح.
 
-## حالة نقل النصوص البرمجية [#what-ports-and-what-doesnt]
+## إمكانات النقل وحدوده
 
 | النص البرمجي من UdonChat | حالة النقل |
 | --- | --- |
 | `ChatController` | نُقل (`ChatController.cs`) |
 | `ChatEventHandler` | نُقل (`ChatEventHandler.cs`) ويُستدعى مباشرةً من دون ناقل أحداث |
-| `UdonLogger` مع `LoggerButtons` | نُقلا في `UdonChatLog.cs` باستخدام مخزن حلقي أبسط |
-| `EventEmitter` / `EventReceiver` (UdonStringEvent) | حلّت الاستدعاءات المباشرة محل ناقل الأحداث |
-| `InWorldKeyboardManager` مع 12 نصًا برمجيًا للوحة المفاتيح | لم تُنقل. استخدم لوحة المفاتيح المدمجة |
-| `PlayerTracker` و`GenericButton*` و`KeyEventListener` | لم تُنقل لأنها تربط عناصر واجهة لوحة المفاتيح الخاصة بالحزمة |
+| `UdonLogger` و`LoggerButtons` | نُقلا في `UdonChatLog.cs` بمخزن حلقي أبسط |
+| `EventEmitter` / `EventReceiver` (UdonStringEvent) | أُزيلا، إذ تحلّ الاستدعاءات المباشرة محلّ الناقل |
+| `InWorldKeyboardManager` و12 نصًا برمجيًا للوحة المفاتيح | لم تُنقل، إذ تُستخدم لوحة المفاتيح المدمجة |
+| `PlayerTracker` و`GenericButton*` و`KeyEventListener` | لم تُنقل، فهي معنيّة بربط عناصر واجهة لوحة المفاتيح الخاصة بالحزمة |
 
-## آلية النقل [#port-strategy]
+## آلية النقل
 
-### الاستدعاءات المباشرة بدل توجيه الأحداث بأسمائها عبر EventReceiver [#from-eventreceiver-string-dispatch-to-direct-calls]
+### الاستدعاءات المباشرة بدل توجيه الأحداث بأسمائها عبر EventReceiver
 
-لا يوفّر UdonSharp آلية عامة لاستخدام مؤشّرات الدوال أو المفوّضات في الاستدعاءات بين مكوّنات التشغيل، لذلك يحدّد UdonChat الحدث المطلوب من اسمه المُمثّل بسلسلة نصية.
+لا يوفّر UdonSharp واجهة عامة لمؤشّرات الدوال أو المفوّضات لإجراء الاستدعاءات بين مكوّنات التشغيل، لذا يوجّه UdonChat الأحداث بحسب أسمائها في صورة سلاسل نصية.
 
 ```csharp
 // Udon original — broadcast
@@ -36,7 +36,7 @@ switch (e[0])
 }
 ```
 
-في WASM، يكفي أن يحتفظ مكوّن التشغيل بمرجع إلى المكوّن الآخر ليستدعي دالته مباشرةً.
+في WASM يكفي الاحتفاظ بمرجع إلى المكوّن لاستدعاء دالته.
 
 ```csharp
 // WASM port — broadcast over the network + deliver to the local handler
@@ -45,21 +45,26 @@ Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);
 receiver.Handle(sender.GetUsername(), text);
 ```
 
-### الاتصال عبر الشبكة [#networking]
+### الاتصال عبر الشبكة
 
-يستدعي النص البرمجي `Networking.SendMessage` صراحةً مع `loopback: true`، فيتلقّى العميل المرسِل رسالته أيضًا ويعرضها في السجل. تتألّف الرسالة من `[byte tag, string text]`، وتكتب `BufferWriter.Write(string)` قبل محتوى السلسلة النصية مؤشّر القيمة الفارغة وطول السلسلة، ثم تقرأهما `BufferReader.Read(out string)` عند فكّ الرسالة. ويحدّد وسيط `sender` في الاستدعاء الراجع عند الاستلام اسم كاتب الرسالة، فلا يمكن انتحال اسم لاعب آخر بتغيير حمولة البيانات. ويقتطع كل عميل مستلِم ما يتجاوز `maxMessageLength` من النص.
+يتمّ البثّ باستدعاء `Networking.SendMessage` صراحةً مع `loopback: true`، فتصل الرسالة إلى مرسِلها أيضًا ويعرضها في السجل. تحمل الرسالة `[byte tag, string text]`، وتضيف `BufferWriter.Write(string)` مؤشّر القيمة الفارغة والطول قبل النص، ثم تقرأهما `BufferReader.Read(out string)` عند الاستلام. يؤخذ اسم كاتب الرسالة من وسيط `sender` في الاستدعاء الراجع عند الاستلام دون الاعتماد على حمولة البيانات، فلا يستطيع أحد النشر باسم لاعب آخر. ويقصّ العملاء المستلِمون النص عند حدّ `maxMessageLength` أيضًا.
 
-### مرشّح الكلمات المحظورة [#bad-word-filter]
+### مرشّح الكلمات المحظورة
 
-تحتفظ النسخة المنقولة بمرشّح الكلمات المحظورة، ويعمل كلّه محليًا لدى العميل المرسِل قبل البثّ. يعيد المرشّح الحروف التي تُستبدل عادةً بأرقام شبيهة بها إلى صورتها المعتادة (`1→i` و`3→e` وغيرهما)، ثم يحوّل النص إلى أحرف صغيرة ويبحث فيه عن كل كلمة محظورة باستخدام `IndexOf(..., OrdinalIgnoreCase)`.
+تحتفظ النسخة المنقولة بالمرشّح. يعيد الحروف المستبدلة بأرقام شبيهة بها إلى صورتها المعتادة (`1→i` و`3→e` وغيرهما)، ويحوّل النص إلى أحرف صغيرة ثم يفحص وجود كل كلمة محظورة باستخدام `IndexOf(..., OrdinalIgnoreCase)`. تتمّ هذه العمليات كلّها محليًا لدى المرسِل قبل البثّ.
 
-## إعداد الربط [#wiring]
+## إعداد الربط
 
-1. أنشئ Canvas يضمّ حقلًا للكتابة من نوع `InputField` في إحداثيات العالم، ومكوّن `Text` لعرض السجل، ومكوّن `Button` للإرسال.","59":"2. أضف `ChatController` بجوار `InputField`. اربط `input` بـ `InputField` و`receiver` بـ `ChatEventHandler` المبيّن أدناه، واضبط مصفوفة `badWords` في لوحة Inspector.
-3. اضبط حدث OnClick لزر الإرسال بحيث يستدعي `ChatController.OnSendClicked`.
-4. ضع `ChatEventHandler` على GameObject يشترك مع GameObject وحدة التحكّم في الكائن الذي يعلوهما مباشرةً، واربط الحقل `logger` بمكوّن `UdonChatLog`.
-5. اربط حقل `output` في `UdonChatLog` بمكوّن `Text` الذي يعرض السجل.
+1. أنشئ Canvas يضمّ مكوّن `InputField` في إحداثيات العالم للكتابة، ومكوّن `Text` لعرض السجل، ومكوّن `Button` للإرسال.
+2. أضف `ChatController` بجوار `InputField`. اربط `input` بمكوّن `InputField` و`receiver` بمكوّن `ChatEventHandler` (انظر الخطوات التالية)، واضبط مصفوفة `badWords` في لوحة Inspector.
+3. اضبط حدث OnClick لزر الإرسال لاستدعاء `ChatController.OnSendClicked`.
+4. ضع `ChatEventHandler` على كائن GameObject يشترك مع كائن وحدة التحكّم في الكائن الذي يعلوهما مباشرة، واربط حقله `logger` بمكوّن `UdonChatLog`.
+5. اربط الحقل المخصّص للإخراج في `UdonChatLog`، وهو `output`، بمكوّن `Text` الخاص بالسجل.
 
-## ملفات النسخة المنقولة [#source]
+## الاختبار
 
-تتألّف النسخة المنقولة من ملفات [`examples/ports/UdonChat/ChatController.cs`](/assets/examples/ports/UdonChat/ChatController.cs) و[`examples/ports/UdonChat/ChatEventHandler.cs`](/assets/examples/ports/UdonChat/ChatEventHandler.cs) و[`examples/ports/UdonChat/UdonChatLog.cs`](/assets/examples/ports/UdonChat/UdonChatLog.cs).
+الدردشة نص برمجي للعالم، لذا يتطلّب اختبارها رفع العالم والانضمام إليه من عميلين. عند كتابة رسالة على أحدهما والضغط على زر الإرسال، تظهر في السجل لدى العميلين مع اسم المستخدم للمرسِل. وللتحقّق من المرشّح تُرسل كلمة واردة في `badWords` ويُتأكّد من عدم وصولها إلى العميل الآخر.
+
+## الشيفرة المصدرية
+
+تتألّف النسخة المنقولة من [`examples/ports/UdonChat/ChatController.cs`](/assets/examples/ports/UdonChat/ChatController.cs) و[`examples/ports/UdonChat/ChatEventHandler.cs`](/assets/examples/ports/UdonChat/ChatEventHandler.cs) و[`examples/ports/UdonChat/UdonChatLog.cs`](/assets/examples/ports/UdonChat/UdonChatLog.cs).

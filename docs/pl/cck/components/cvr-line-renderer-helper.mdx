@@ -1,12 +1,12 @@
 ---
 title: "CVR Line Renderer Helper"
-description: "W każdym wywołaniu LateUpdate wyznacza położenie wierzchołków linii na podstawie listy komponentów Transform."
+description: "W każdej klatce ustawia pozycje wierzchołków komponentu LineRenderer na podstawie listy transformacji, po ich przesunięciu przez animacje."
 tags: [cck, components, rendering]
 source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
-sourceHash: "f1c1b856c261"
+sourceHash: "38bffd67fa2f"
 ---
 
-CVR Line Renderer Helper co klatkę przekazuje pozycje z listy komponentów Transform do komponentu [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html). W ten sposób można bez pisania skryptu poprowadzić linię między poruszającymi się kośćmi lub obiektami.
+CVR Line Renderer Helper w każdej klatce kopiuje pozycje z listy transformacji do komponentu [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html). Pozwala w ten sposób rysować linię łączącą poruszające się kości lub obiekty bez pisania skryptu.
 
 <Badge text="Dozwolone w avatarach, propach i światach" variant="success" />
 
@@ -14,19 +14,15 @@ CVR Line Renderer Helper co klatkę przekazuje pozycje z listy komponentów Tran
 
 | Nazwa | Typ | Opis |
 |----------------|-------------------|-------------|
-| `lineRenderer` | `LineRenderer` | Komponent rysujący linię. Gdy pole jest puste, CVR Line Renderer Helper nie wykonuje żadnych operacji. |
-| `points` | `List<Transform>` | Komponenty Transform uporządkowane według kolejności wierzchołków linii. |
+| `lineRenderer` | `LineRenderer` | Docelowy komponent rysujący linię. Przy pustym polu nic się nie dzieje. |
+| `points` | `List<Transform>` | Transformacje wyznaczające kolejne wierzchołki linii. |
 
-## Aktualizacja wierzchołków linii [#behaviour]
+## Działanie [#behaviour]
 
-W metodzie `Start` komponent ustawia `positionCount` na liczbę wpisów na liście `points`. Przy każdym kolejnym wywołaniu `LateUpdate` zapisuje położenie z każdego wypełnionego wpisu jako kolejny wierzchołek. Jeśli linia nie korzysta z układu współrzędnych świata, komponent przed zapisem przelicza położenie na lokalny układ współrzędnych renderera linii.
+Przy uruchomieniu komponent ustawia liczbę wierzchołków linii na liczbę wpisów na liście `points`. Następnie w każdej klatce, po animacji i obliczeniu IK, zapisuje pozycję z każdego niepustego wpisu jako kolejny wierzchołek. Jeśli linia nie korzysta z układu współrzędnych świata, najpierw przelicza pozycję na lokalny układ współrzędnych renderera linii. Dodawanie wpisów podczas działania nie zmienia liczby wierzchołków.
 
-Puste wpisy wliczają się do `positionCount`, choć komponent pomija je przy zapisie, więc końcowe wierzchołki zachowują poprzednie położenia. Uzupełnij wszystkie pozycje na liście albo usuń puste wpisy.
+Puste wpisy nadal wliczają się do `positionCount`, mimo że komponent je pomija przy zapisie, przez co końcowe wierzchołki zachowują poprzednie pozycje. Wypełnij wszystkie pozycje na liście lub usuń z niej puste wpisy.
 
 ## Powiązane komponenty [#related]
 
-Zobacz opis komponentu [CVR Material Updater](cvr-material-updater).
-
-## Źródło [#source]
-
-Klasa `ABI.CCK.Components.CVRLineRendererHelper` znajduje się w `Assembly-CSharp.dll`.
+Patrz [CVR Material Updater](cvr-material-updater).

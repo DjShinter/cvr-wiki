@@ -1,97 +1,97 @@
 ---
 title: "Game Instance Controller"
-description: "Styrer lagbaserte spillmoduser med nedtelling til kampstart, runder, sluttvilkår og hendelser for lagene."
+description: "Styrer lagbaserte spillmoduser med nedtelling til kampstart, runder, sluttvilkår og laghendelser."
 tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
-sourceHash: "c4ed0b6b4a65"
+sourceHash: "66dcb36e0025"
 ---
 
-En Game Instance Controller-komponent styrer en lagkamp som serveren holder oversikt over. Når du har lagt komponenten på et objekt i verdenen og definert lagene, håndterer den fasen der spillerne melder seg klare, selve rundene og sluttvilkåret. Den utløser UnityEvents når en kamp eller runde starter eller slutter. Kombiner den med [Score Board Controller](score-board-controller) for å vise spillerne kampstatusen, og med [Combat System](combat-system) i spillmoduser med eliminering.
+Game Instance Controller styrer lagkamper der serveren holder rede på kampstatusen. Legg komponenten på et objekt i verdenen og definer lagene, så håndterer den klarmeldingsfasen, rundene og sluttvilkåret. Den utløser UnityEvents ved kampstart, rundestart, kampslutt og rundeslutt. Bruk [Score Board Controller](score-board-controller) sammen med komponenten for å vise spillerne kampstatusen. I elimineringsmoduser samarbeider den med [Combat System](combat-system).
 
 <Badge text="Tillatt i verdener" variant="success" />
 
-En verden kan bruke opptil fem kontrollere. Spillet registrerer hver av dem hos serveren når den starter, og på nytt hver gang du kobler deg til en instans. Kontrollere etter den femte ignoreres, med en advarsel i loggen. Gi hver kontroller sin egen `referenceID`, for en kontroller med en ID som allerede er registrert, ignoreres også.
+En verden kan ha opptil fem kontrollere. Spillet registrerer hver kontroller hos serveren ved oppstart og hver gang du kobler deg til en instans. Hvis det finnes flere enn fem kontrollere, ignorerer spillet de overskytende og skriver en advarsel i loggen. Gi hver kontroller en egen `referenceID`. Spillet ignorerer også kontrollere med en ID som allerede er registrert.
 
-## Felt for hele kampen [#global-fields]
+## Felt for hele kampen
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `referenceID` | `string` | ny GUID | `Reset()` oppretter ID-en som serveren bruker til å identifisere kontrolleren. La verdien stå som den er. |
-| `teams` | `List<Team>` | tom | Lagene som deltar i kampen. Se lagfeltene nedenfor. Det kan være høyst 16. En kontroller med flere lag fjernes når verdenen lastes. |
-| `balanceTeamJoin` | `bool` | `false` | Plasserer nye spillere på laget som har færrest spillere. |
-| `autoBalanceTeams` | `bool` | `false` | Lar spillet flytte spillere mellom lagene når nye spillere blir med. |
-| `readyPercentage` | `float` | `0.5` | Andelen som må melde seg klare for at nedtellingen til kampstart skal begynne. |
-| `readyTimer` | `int` | `60` | Nedtellingen i sekunder fra nok spillere har meldt seg klare til kampen begynner. |
-| `gameControllerType` | `GameControllerType` | `Default` | `Default` (0) brukes for poengspill og `CombatSystemController` (128) for kamper med [Combat System](combat-system). |
-| `gameType` | `GameType` | `Single` | Med `Single` (0) består kampen av én runde, mens den med `Rounds` (1) varer til et lag har vunnet `roundsToWin` runder. |
-| `roundsToWin` | `int` | `1` | Antall rundeseire som kreves for å vinne kampen. |
-| `endCondition` | `EndCondition` | `Score` | Vilkåret for å avslutte runden. Se valgene nedenfor. |
-| `endScore` | `int` | `0` | Poenggrensen for å avslutte runden. |
-| `endTime` | `int` | `0` | Tidsgrensen for runden, i sekunder. |
+| `referenceID` | `string` | ny GUID | Opprettes når du legger til komponenten. Serveren identifiserer kontrolleren med denne ID-en. Ikke rediger den manuelt. |
+| `teams` | `List<Team>` | tom | Lagene, som beskrevet nedenfor. Grensen er 16 lag. Spillet fjerner kontrollere med flere lag når verdenen lastes inn. |
+| `balanceTeamJoin` | `bool` | `false` | Nye spillere blir med på laget med færrest spillere. |
+| `autoBalanceTeams` | `bool` | `false` | Spillere kan flyttes til et annet lag når nye spillere blir med. |
+| `readyPercentage` | `float` | `0.5` | Andelen spillere som må melde seg klare før nedtellingen til kampstart begynner. |
+| `readyTimer` | `int` | `60` | Antall sekunder fra den nødvendige andelen spillere har meldt seg klare, til kampen starter. |
+| `gameControllerType` | `GameControllerType` | `Default` | Bruk `Default` (0) for poengspill og `CombatSystemController` (128) for spill med [Combat System](combat-system). |
+| `gameType` | `GameType` | `Single` | `Single` (0) gir én runde per kamp. Med `Rounds` (1) fortsetter kampen til et lag har vunnet `roundsToWin` runder. |
+| `roundsToWin` | `int` | `1` | Antall runder et lag må vinne for å vinne kampen. |
+| `endCondition` | `EndCondition` | `Score` | Se sluttvilkårene nedenfor. |
+| `endScore` | `int` | `0` | Poengsum som avslutter runden. |
+| `endTime` | `int` | `0` | Antall sekunder før runden avsluttes. |
 
-### Sluttvilkår [#end-conditions]
+### Sluttvilkår
 
 | Verdi | Betydning |
 | --- | --- |
-| `Score` (0) | Runden varer til et lag når `endScore`. |
-| `Time` (1) | Runden varer i `endTime` sekunder. |
-| `TimeOrScore` (2) | Runden avsluttes så snart tiden er ute eller et lag når poenggrensen. |
-| `Elimination` (3) | Gjelder bare Combat System, der runden avsluttes når ett lag står igjen. |
-| `TimeOrElimination` (4) | Gjelder bare Combat System. Runden avsluttes så snart tiden er ute eller ett lag står igjen. |
+| `Score` (0) | Runden avsluttes når et lag når `endScore`. |
+| `Time` (1) | Runden avsluttes etter `endTime` sekunder. |
+| `TimeOrScore` (2) | Det første av de to vilkårene som oppfylles, avslutter runden. |
+| `Elimination` (3) | Bare for Combat System. Runden avsluttes når bare ett lag står igjen. |
+| `TimeOrElimination` (4) | Bare for Combat System. Runden avsluttes når tiden er ute eller ett lag står igjen, avhengig av hva som skjer først. |
 
-## Felt for hvert lag [#team-fields]
+## Felt for hvert lag
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
-| `index` | `int` | ID-en spillet sender til serveren for dette laget. |
-| `name` | `string` | Lagets visningsnavn. |
-| `color` | `Color` | Fargen som representerer laget. |
-| `playerLimit` | `int` | Øvre grense for antall spillere på laget. |
-| `startingScore` | `int` | Poeng laget har ved start. |
-| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | Hendelsene utløses henholdsvis når en spiller blir med på laget og når en spiller forlater det. |
-| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Hendelser på vinnerlaget ved henholdsvis runde- og kampslutt. |
+| `index` | `int` | Lagnummeret serveren bruker ved innmelding på lag, poengberegning og seire. Gi hvert lag i verdenen et unikt nummer på tvers av alle kontrollere. Innmeldinger og poeng for et gitt nummer går til laget som først ble registrert med nummeret, så det er umulig å bli med på et annet lag med samme nummer. Når du legger til et lag i listen, kopierer Unity verdiene fra forrige lag, inkludert lagnummeret. Endre derfor nummeret. |
+| `name` | `string` | Visningsnavn. |
+| `color` | `Color` | Lagfarge. |
+| `playerLimit` | `int` | Høyeste antall spillere på laget. |
+| `startingScore` | `int` | Poengsummen laget starter med. |
+| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | Utløses henholdsvis når du blir med på eller forlater laget. Hendelsene utløses bare på din egen klient, uavhengig av om andre spillere blir med på eller forlater laget. |
+| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Utløses på alle klienter for laget som vant henholdsvis runden eller kampen. |
 
 :::note
-CCK-klassen `Team` serialiserer også `teamMemberReadyEvent` og `teamMemberUnReadyEvent`, men spillets `Team` har ingen tilsvarende felt og utløser derfor aldri disse hendelsene.
+I CCK har hvert lag også `teamMemberReadyEvent` og `teamMemberUnReadyEvent`. Gjeldende spillbuild har ingen slike hendelser, så de utløses aldri.
 :::
 
-## Hendelser for hele kampen [#global-events]
+## Hendelser for hele kampen
 
 | Navn | Når |
 | --- | --- |
-| `gameStarted` | Ved kampstart på serveren. |
-| `roundStarted` | Ved rundestart, etter at poengsummen for hvert lag er satt tilbake til lagets `startingScore`, og Combat System har gjenopplivet spillere ved behov. |
-| `roundEnded` | Ved rundeslutt, før vinnerlagets `teamWinRoundEvent` utløses. |
-| `gameEnded` | Ved kampslutt, før vinnerlagets `teamWinGameEvent` utløses. |
+| `gameStarted` | Serveren starter kampen. |
+| `roundStarted` | En runde starter. Først tilbakestilles hvert lags poengsum til lagets `startingScore`, og Combat System gjenoppliver spillere ved behov. |
+| `roundEnded` | En runde avsluttes, etterfulgt av vinnerlagets `teamWinRoundEvent`. |
+| `gameEnded` | Kampen avsluttes, etterfulgt av vinnerlagets `teamWinGameEvent`. |
 
-Spillet bruker det samme innholdsfilteret på disse serialiserte hendelsene som på andre UnityEvents.
+Når verdenen lastes inn, kontrollerer spillet kallene som er knyttet til disse hendelsene, og deaktiverer kall til mål som ikke er tillatt (se [Tillatte komponenter](/cck/allowed-components#unity-event-targets)).
 
-## Metoder [#methods]
+## Metoder
 
-Siden metodene er offentlige, kan du koble dem til en egendefinert hendelse på en [CVR Interactable](cvr-interactable) eller til en UnityEvent, for eksempel hvis du vil ha en knapp for å bli med på hvert lag.
+Du kan kalle disse metodene fra en [CVR Interactable](cvr-interactable) eller en hvilken som helst UnityEvent i verdenen, for eksempel fra en knapp for å bli med på hvert lag. Kall for innmelding, utmelding, klarmelding og poeng gjelder spilleren på klienten som kjører dem. Behold derfor distribusjonstypen Local Not Networked på det interaktive objektet. Med Global Networked kjører alle klientene kallet. Da melder én innmeldingsknapp alle spillerne i instansen inn på samme lag, og `OwnScore` legger til poengene én gang per spiller, på laget til hver enkelt spiller.
 
 | Metode | Beskrivelse |
 | --- | --- |
-| `TryJoinTeam(int)` | Melder spilleren inn på laget som ligger på den angitte plassen i listen, hvis det finnes et lag der. |
-| `JoinTeamAutoBalance()` | Overlater lagvalget til serveren. |
-| `LeaveTeam()` | Melder spilleren ut av laget spilleren er på. |
-| `StartGame()` | Ber serveren starte kampen uten å vente på at spillerne melder seg klare. |
-| `ToggleReady()` | Veksler mellom klar og ikke klar for den lokale spilleren. Det finnes ingen tastatursnarvei for den, så gi spillerne en knapp eller en interaktiv komponent som kaller den. |
+| `TryJoinTeam(int)` | Melder spilleren inn på laget på den angitte plassen i listen, hvis laget finnes. |
+| `JoinTeamAutoBalance()` | Lar serveren velge lag. |
+| `LeaveTeam()` | Melder spilleren ut av sitt nåværende lag. |
+| `StartGame()` | Ber serveren starte kampen uten å vente på klarmeldinger. |
+| `ToggleReady()` | Veksler mellom klar og ikke klar for den lokale spilleren. Det finnes ingen tastatursnarvei for dette, så gi spillerne en knapp eller et interaktivt objekt som kaller metoden. |
 | `OwnScore(int)` | Legger verdien til poengsummen til den lokale spillerens lag. |
-| `EnemyScore(int)` | Legger verdien til poengsummen til hvert lag som den lokale spilleren ikke er med på. |
+| `EnemyScore(int)` | Legger verdien til poengsummen til alle lag den lokale spilleren ikke er med på. |
 
-Spillet sender poengjusteringene til serveren, og de får bare virkning mens du er koblet til en instans. Test derfor poengberegningen i en spillinstans utenfor Unity-editoren.
+Spillet sender poengendringer til spillserveren som poengjusteringer. De virker bare når du er koblet til en instans. Test derfor poengberegningen i en instans fremfor i Unity-editoren.
 
-## Integrasjon med Animator [#animator-integration]
+## Integrasjon med Animator
 
-Når samme GameObject har en `Animator` med en tilordnet Animator-kontroller, skriver spillet parameterverdiene nedenfor til den. Dermed kan du bruke animasjoner til å vise poengsummer eller nedtelling uten å skrive skript.
+Hvis samme GameObject har en `Animator` med en tilordnet Animator-kontroller, skriver spillet parameterne nedenfor til den. Du kan dermed styre poengvisning eller nedtelling med animasjoner uten skript.
 
 | Parameter | Verdi |
 | --- | --- |
-| `teamScore0`, `teamScore1`, ... | Gjeldende poengsum for hvert lag, der tallet i parameternavnet svarer til lagets plass i `teams`. Verdien skrives enten en Score Board Controller er koblet til eller ikke. |
-| `status` | Gjeldende kampstatus, der `0` betyr at spillet venter på spillere, `5` at spillerne melder seg klare, `7` at runden starter, og `10` at kampen pågår. |
-| `timer` | Verdien på rundens tidsur, i sekunder. |
+| `teamScore0`, `teamScore1`, ... | Hvert lags gjeldende poengsum, etter plasseringen i `teams`. Spillet skriver verdiene uavhengig av om en Score Board Controller er koblet til. |
+| `status` | Gjeldende kampstatus. `0` betyr at spillet venter på spillere, `5` at spillerne melder seg klare, `7` at runden starter og `10` at kampen pågår. |
+| `timer` | Rundens tidsur i sekunder. |
 
-## Relaterte komponenter [#related]
+## Relaterte komponenter
 
-En [Control Point](control-point)-komponent lagrer innstillingene for et kontrollpunkt som er knyttet til kontrolleren. Typene `ABI.CCK.Components.GameInstanceController` og `ABI.CCK.Components.Team` ligger i `Assembly-CSharp.dll`.
+En [Control Point](control-point)-komponent lagrer innstillingene for et kontrollpunkt som tilhører denne kontrolleren.

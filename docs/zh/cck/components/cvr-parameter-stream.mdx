@@ -1,255 +1,261 @@
 ---
 title: "CVR Parameter Stream"
-description: "将时间、输入、眼动追踪、刚体速度和伤害等游戏状态写入 Animator 参数、自定义浮点值或变量缓冲区。"
+description: "将时间、输入、眼动追踪、刚体速度和伤害等游戏状态数据写入 Animator 参数、自定义浮点值或变量缓冲区。"
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "0a75220c8dbf"
+sourceHash: "c15393526362"
 ---
 
-CVR Parameter Stream 无需脚本即可将游戏中的实时数据接入内容。每个条目读取一项数据，例如时间、输入、眼动追踪、刚体速度或生命值，可先用常量对读到的值做运算，再将结果写入目标 Animator 的参数、变量缓冲区、本地 avatar 的 Animator 或可生成道具的同步值。
+通过参数流，无需编写脚本即可在内容中使用实时游戏数据。每个条目读取一个值（如时间、输入、眼动追踪、刚体速度或生命值），可以将其与常量进行运算，再把结果写入 Animator 参数、变量缓冲区、本地 avatar 的 Animator 或道具的同步值。
 
 <Badge text="已列入白名单（本地 avatar、道具、世界）" variant="success" />
 
-添加 CVR Parameter Stream 时，需根据流类型选择挂载位置，因为有些类型会从同一 GameObject 或父级 GameObject 上的组件读取数据。各类流类型所需的组件见下文。
+注意 CVR Parameter Stream 的放置位置，部分流类型需要从同一 GameObject 或父对象上的组件读取数据。下文分别说明各类数据的来源要求。
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `referenceType` | `ReferenceType` | `World` | 用 `World`、`Avatar` 或 `Spawnable` 指定参数流所属的外层内容。此字段无法通过动画设置关键帧。 |
-| `entries` | `List<CVRParameterStreamEntry>` | 空 | 条目列表，每项将一个数据源映射到一个目标。 |
-| `onlyUpdateWhenHeld` | `bool` | `false` | 仅当本地玩家握持父级的 [CVR Pickup Object](cvr-pickup-object) 时更新。 |
-| `onlyUpdateWhenAttached` | `bool` | `false` | 仅在父级的 [CVR Attachment](cvr-attachment) 处于附着状态时更新。 |
-| `onlyUpdateWhenControlled` | `bool` | `false` | 仅当本地玩家坐在子级座位上时更新。该座位须为启用了 `lockControls` 的 `CVRSeat`，组件先在参数流下查找，再到可生成道具下查找。 |
-| `onlyUpdateWhenOwner` | `bool` | `false` | 若父级 [CVR Spawnable](cvr-spawnable) 归本地玩家所有，也允许更新。 |
+|---|---|---|---|
+| `referenceType` | `ReferenceType` | `World` | 界面中显示为 Stream Type，取值为 World、Avatar 或 Spawnable，无需手动选择。每次选中此组件时，Inspector 都会根据它所在的位置（CVR Avatar 下、CVR Spawnable 下或两者之外）自动设置此值。将 CVR Parameter Stream 移入其他内容后，构建前需重新选中组件一次。无法为此字段设置动画关键帧。 |
+| `entries` | `List<CVRParameterStreamEntry>` | 空 | 每个条目对应一组数据来源与目标的映射。 |
+| `onlyUpdateWhenHeld` | `bool` | `false` | 仅当本地玩家抓取父级 [CVR Pickup Object](cvr-pickup-object) 时更新。 |
+| `onlyUpdateWhenAttached` | `bool` | `false` | 仅当父级 [CVR Attachment](cvr-attachment) 处于附着状态时更新。 |
+| `onlyUpdateWhenControlled` | `bool` | `false` | 仅当本地玩家坐在开启 Lock Controls 的座位上时更新。座位由 [CVR Interactable](cvr-interactable) 的 Sit At Position 操作指定，Sitting Location 位于 CVR Parameter Stream 下，若该组件下没有座位，则在道具下查找。 |
+| `onlyUpdateWhenOwner` | `bool` | `false` | 父级 [CVR Spawnable](cvr-spawnable) 归本地玩家所有时也允许更新。 |
+
+Inspector 将四个 `onlyUpdateWhen*` 字段合并为可多选的 Update Mode 下拉菜单，包含 Update When Held、Update When Attached、Update When Controlled 和 Update When Owner。此菜单只在道具和世界上显示。
 
 ### 条目字段 [#entry-fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `type` | `Type` | `TimeSeconds` | 指定读取哪项数据，可选类型见下文。 |
-| `targetType` | `TargetType` | `Animator` | 写入目标，可选 `Animator`（`target` 上的 Animator）、`VariableBuffer`（`target` 上的 [CVR Variable Buffer](cvr-variable-buffer)）、`AvatarAnimator`（本地 avatar 的 Animator）或 `CustomFloat`（按名称查找可生成道具的同步值）。 |
-| `applicationType` | `ApplicationType` | `Override` | 指定读取值在写入前如何参与运算，见[应用模式](#value-application)。 |
-| `staticValue` | `float` | `0` | 以固定值为操作数的运算和比较运算所用的常量。 |
-| `target` | `GameObject` | | 指定承载目标 Animator 或 CVR Variable Buffer 的 GameObject。 |
-| `parameterName` | `string` | | 要写入的 Animator 参数或同步值的名称，区分大小写。 |
+|---|---|---|---|
+| `type` | `Type` | `TimeSeconds` | 要读取的值，分类见下文。 |
+| `targetType` | `TargetType` | `Animator` | `Animator`（`target` 上的 Animator）、`VariableBuffer`（`target` 上的 [CVR Variable Buffer](cvr-variable-buffer)）、`AvatarAnimator`（本地玩家 avatar 的 Animator）或 `CustomFloat`（按名称指定的道具同步值）。 |
+| `applicationType` | `ApplicationType` | `Override` | 写入前对数值进行运算的方式（见[应用模式](#value-application)）。 |
+| `staticValue` | `float` | `0` | Static 运算和比较运算使用的常量。 |
+| `target` | `GameObject` | | 带有 Animator 或 CVR Variable Buffer 的 GameObject。 |
+| `parameterName` | `string` | | Animator 参数或同步值的名称，区分大小写。 |
 
 ## 更新规则 [#update-rules]
 
-更新条件仅适用于 `Spawnable` 和 `World` 引用。握持、附着和控制三项中至少勾选一项，参数流才会按条件更新，此时满足任一已勾选的条件即可运行。`onlyUpdateWhenOwner` 可作为额外的更新条件，单独勾选时不会启用更新限制。
+如果未指定更新模式，实例中的各个客户端会使用本地数据运行道具或世界中的参数流，因此道具的 Local Ping 会为每位观看者显示各自的网络延迟。对于 avatar，只有佩戴者客户端上的副本带有该组件（见[参数流](/avatars/parameter-streams/)）。
 
-为避免所有客户端都写入同一个同步值，至少勾选一项更新条件后，组件才会处理 `CustomFloat` 条目。`VariableBuffer` 条目只在低频更新时写入（约每秒两次），其余目标则每帧写入。
+更新条件只适用于 `Spawnable` 和 `World` 引用，且只有勾选握持、附着或控制三项中的至少一项后才会生效。此后只要任一勾选的条件成立，参数流就会运行。`onlyUpdateWhenOwner` 可作为额外的条件，但单独勾选时不会启用条件限制。
 
-引用设为 `Avatar` 时，参数流须位于 `CVRAvatar` 下才会运行，设为 `Spawnable` 时则须位于 `CVRSpawnable` 下。类型为 `AvatarAnimator` 的目标仅写入本地 avatar 的 Animator。
+至少勾选一项更新条件，组件才会处理 `CustomFloat` 条目，以免所有客户端都写入同一个同步值。`VariableBuffer` 条目仅在低频更新时写入（约每秒两次），其他目标则每帧更新。
 
-当目标为 `Animator` 时，组件会直接写入 Float 和 Int 参数，并将 Bool 参数设为 `value >= 0.5` 的运算结果。Trigger 参数和由动画曲线驱动的参数均会跳过。
+引用类型设为 `Avatar` 时，组件必须位于 [CVR Avatar](cvr-avatar) 下才能运行。设为 `Spawnable` 时则必须位于 [CVR Spawnable](cvr-spawnable) 下。`AvatarAnimator` 目标仅写入本地玩家自己的 avatar。`target` 必须位于同一 avatar、道具或世界内，内容加载时游戏会清除指向外部对象的目标引用。
 
-参数流每次更新都会覆盖手动改动，因此应避免再从其他途径驱动同一个参数。
+对于 `Animator` 目标，组件直接设置 Float 和 Int 参数，将 Bool 参数设为 `value >= 0.5` 的结果，并跳过 Trigger 参数及由动画曲线控制的参数。游戏仅在 CVR Parameter Stream 启动时查询一次各 Animator 目标的参数类型。如果当时 Animator 已禁用、没有控制器或不存在指定名称的参数，该条目就始终无法写入。
+
+参数流每次更新都会覆盖手动修改的值，因此应避免同时通过其他方式控制同一个参数。
 
 ## 流类型 [#stream-types]
 
 ### 常规数据 [#general]
 
-读取本组数据无需其他组件。
+本组流类型无需其他组件即可使用。
 
 | 流类型 | 参数类型 | 说明 |
-| --- | --- | --- |
-| Time Seconds | Float | 按本地系统时间计算自午夜起经过的秒数，毫秒用小数部分表示。 |
-| Time Seconds Utc | Float | 按 UTC 计算自午夜起经过的秒数。 |
-| Device Mode | Bool | 当前设备模式，VR 为 `1`，桌面为 `0`。 |
-| Headset On Head | Bool | 本地玩家是否正佩戴头显。 |
-| Game Focused | Bool | 焦点是否在游戏窗口上。 |
-| Zoom Factor | Float | 桌面模式的缩放输入，`0` 表示未缩放，`1` 表示缩放到最大。 |
-| Zoom Factor Curve | Float | 桌面模式的缩放程度，当前游戏版本中与 Zoom Factor 的返回值相同。 |
-| Time Since Headset Removed | Float | 从本地玩家摘下头显起经过的秒数。 |
-| Time Since Game Unfocused | Float | 从游戏窗口失去焦点起经过的秒数。 |
-| Time Since AFK | Float | 从本地玩家进入暂离状态起经过的秒数，未暂离时为 `0`。 |
-| Time Since Local Avatar Loaded | Float | 自本地 avatar 加载完成以来经过的秒数。 |
-| Local World Download Percentage | Float | 下一个世界的下载进度，以 `0` 到 `1` 表示。 |
-| Local FPS | Float | 本地玩家的当前帧率，按 `1 / Time.deltaTime` 计算；帧间隔为零时为 `0`。 |
-| Local Ping | Int | 本地客户端与游戏服务器之间的延迟。 |
-| Local Player Count | Int | 当前在线实例内的玩家总数。 |
-| Local Time Since First World Join | Float | 从本次启动游戏后首次进入世界起算的秒数。 |
-| Local Time Since World Join | Float | 自最近一次进入世界起算的秒数。 |
-| Local Player Muted | Bool | 本地玩家是否处于静音状态。 |
-| Local Player Hud Enabled | Bool | 本地玩家的 HUD 是否启用。 |
-| Local Player Nameplates Enabled | Bool | 本地玩家能否看到头顶名牌。 |
-| Local Player Height | Float | 本地玩家在菜单中设定的身高，单位为厘米。 |
-| Local Player Left Controller Type | Int | 左手柄的类型，编号见[手柄类型](#controller-types)。 |
-| Local Player Right Controller Type | Int | 本地玩家所用的右手柄类型。 |
-| Local Player Full Body Enabled | Bool | 本地玩家是否已启用全身追踪且拥有足够的追踪器。 |
-| Local Player Eye Tracking | Bool | 本地玩家是否正在接收眼动追踪数据。 |
-| Local Player Mouth Tracking | Bool | 本地玩家是否正在接收嘴部追踪数据。 |
+|---|---|---|
+| Time Seconds | Float | 本地系统时间距当日午夜的秒数，小数部分表示毫秒。 |
+| Time Seconds Utc | Float | UTC 时间距当日午夜的秒数。 |
+| Device Mode | Bool | VR 模式为 `1`，桌面模式为 `0`。 |
+| Headset On Head | Bool | 本地玩家是否戴着头显。 |
+| Game Focused | Bool | 游戏窗口是否拥有焦点。 |
+| Zoom Factor | Float | 桌面模式的缩放输入（`0` 为未缩放，`1` 为最大缩放）。 |
+| Zoom Factor Curve | Float | 桌面模式的缩放程度。当前游戏版本返回的值与 Zoom Factor 相同。 |
+| Time Since Headset Removed | Float | 从摘下头显起经过的秒数。 |
+| Time Since Game Unfocused | Float | 游戏窗口失去焦点后经过的秒数。 |
+| Time Since AFK | Float | 本地玩家暂离后经过的秒数，未暂离时为 `0`。 |
+| Time Since Local Avatar Loaded | Float | 游戏上次为本地玩家应用形象后经过的秒数。除了 avatar 加载完成，每次切换 avatar 时开始使用加载期间的备用形象，以及佩戴 Lookalike 进行预览时，也会重新计时。因此数值较小并不能说明已上传的 avatar 已经加载完成。 |
+| Local World Download Percentage | Float | 即将进入的世界的下载进度（`0` 到 `1`）。 |
+| Local FPS | Float | 本地当前帧率，按 `1 / Time.deltaTime` 计算。帧间隔为零时返回 `0`。 |
+| Local Ping | Int | 本地客户端到游戏服务器的网络延迟。 |
+| Local Player Count | Int | 当前在线实例中的玩家人数。 |
+| Local Time Since First World Join | Float | 启动游戏后首次进入世界至今经过的秒数。 |
+| Local Time Since World Join | Float | 最近一次进入世界后经过的秒数。 |
+| Local Player Muted | Bool | 本地玩家是否已静音。 |
+| Local Player Hud Enabled | Bool | 本地玩家是否启用了 HUD。 |
+| Local Player Nameplates Enabled | Bool | 本地玩家是否可以看到头顶名牌。 |
+| Local Player Height | Float | 将本地玩家的 Player Height 设置值换算成米，再除以 `1.084`。例如设置为 175 cm 时，输出约为 `1.61`。CCK 的工具提示虽然注明单位为厘米，但游戏实际输出的值采用的单位与此不同。 |
+| Local Player Left Controller Type | Int | 左手柄的类型，见[手柄类型](#controller-types)。 |
+| Local Player Right Controller Type | Int | 右手柄的类型。 |
+| Local Player Full Body Enabled | Bool | 是否启用了全身追踪且追踪器数量充足。 |
+| Local Player Eye Tracking | Bool | 本地客户端是否正在接收眼动追踪数据。 |
+| Local Player Mouth Tracking | Bool | 本地客户端是否正在接收口部追踪数据。 |
 | ChatBox Is Typing | Bool | 本地玩家是否正在 ChatBox 中输入文字。 |
 
 #### 手柄类型 [#controller-types]
 
-手柄类型的编号与名称依次为 `0` None、`1` Other、`2` Vive、`3` MixedReality、`4` HpMotion、`5` Index、`6` Oculus、`7` Pico、`8` XRHand、`9` ViveCosmos。
+`0` None、`1` Other、`2` Vive、`3` MixedReality、`4` HpMotion、`5` Index、`6` Oculus、`7` Pico、`8` XRHand、`9` ViveCosmos。
 
 ### 实例状态 [#instance]
 
-读取实例状态无需其他组件。
+读取本组数据无需其他组件。
 
 | 流类型 | 参数类型 | 说明 |
-| --- | --- | --- |
-| Current Instance Type | Int | 实例类型编号依次为 `0` Public、`1` Friends of Friends、`2` Friends、`3` Group Members Only、`4` Everyone Can Invite、`5` Owner Must Invite、`6` Group Friends Of Members、`7` Group Public。 |
-| Is Private Instance | Bool | 当前所在的实例是否为私密实例。 |
-| Is Public Instance | Bool | 取 Is Private Instance 的逻辑反值。 |
-| Is Group Instance | Bool | 当前所在的实例是否为群组实例。 |
+|---|---|---|
+| Current Instance Type | Int | `0` Public、`1` Friends of Friends、`2` Friends、`3` Group Members Only、`4` Everyone Can Invite、`5` Owner Must Invite、`6` Group Friends Of Members、`7` Group Public。 |
+| Is Private Instance | Bool | 当前实例是否为私密实例。 |
+| Is Public Instance | Bool | Is Private Instance 的逻辑反值。 |
+| Is Group Instance | Bool | 当前实例是否为群组实例。 |
 
 ### 眼动追踪和口型同步 [#eye-tracking-and-lip-sync]
 
-读取眼球转动和口型数据无需其他组件。
+本组数据可直接读取，无需其他组件。
 
 | 流类型 | 参数类型 | 说明 |
-| --- | --- | --- |
-| Eye Movement Left X / Left Y | Float | 左眼转动量，取值为 `-1` 到 `1`，其中 `0` 表示居中。 |
-| Eye Movement Right X / Right Y | Float | 右眼转动量，取值为 `-1` 到 `1`。 |
-| Eye Blinking Left / Right | Float | 眨眼时的眼睑闭合程度，`0` 表示睁眼，`1` 表示闭眼。 |
-| Viseme Level | Float | 用单个 Blend Shape 或下颌骨骼同步口型时，返回语音音量。其余情况下，将当前音素口型的索引映射到 `0` 到 `1` 的范围内（sil `0.000`、PP `0.071`、FF `0.143`、TH `0.214`、DD `0.286`、kk `0.357`、CH `0.429`、SS `0.500`、nn `0.571`、RR `0.643`、aa `0.714`、E `0.786`、ih `0.857`、oh `0.929`、ou `1.000`）。 |
+|---|---|---|
+| Eye Movement Left X / Left Y | Float | 左眼的眼球转动量，范围为 `-1` 到 `1`，`0` 为居中。 |
+| Eye Movement Right X / Right Y | Float | 右眼的眼球转动量，范围为 `-1` 到 `1`。 |
+| Eye Blinking Left / Right | Float | 眨眼时的闭合程度，`0` 为睁眼，`1` 为闭眼。 |
+| Viseme Level | Float | 使用单个 Blend Shape 或下颌骨骼进行口型同步时，输出语音音量。其他情况下则将当前音素口型索引映射到 `0` 至 `1`（sil `0.000`、PP `0.071`、FF `0.143`、TH `0.214`、DD `0.286`、kk `0.357`、CH `0.429`、SS `0.500`、nn `0.571`、RR `0.643`、aa `0.714`、E `0.786`、ih `0.857`、oh `0.929`、ou `1.000`）。 |
 
 ### 输入 [#input]
 
-读取以下输入无需其他组件。
+以下输入不依赖其他组件。
 
 | 流类型 | 参数类型 | 说明 |
-| --- | --- | --- |
-| Trigger Left Value | Float | 左扳机的输入值，取值为 `0` 到 `1`。 |
-| Trigger Right Value | Float | 取自 VR 手柄的右扳机、鼠标左键或游戏手柄的右扳机。 |
-| Grip Left Value | Float | 左手柄握持键的输入值，取值为 `0` 到 `1`。 |
-| Grip Right Value | Float | 取自右手柄的握持键、鼠标右键或游戏手柄的左扳机。 |
+|---|---|---|
+| Trigger Left Value | Float | 左扳机输入，范围为 `0` 到 `1`。 |
+| Trigger Right Value | Float | VR 手柄右扳机、鼠标左键或游戏手柄右扳机的输入。 |
+| Grip Left Value | Float | 左手柄的握持输入，范围为 `0` 到 `1`。 |
+| Grip Right Value | Float | 右手柄握持输入、鼠标右键或游戏手柄左扳机的输入。 |
 | Gripped Object Left | Bool | 本地玩家左手是否握持物体。 |
-| Gripped Object Right | Bool | 本地玩家右手是否握持物体。桌面模式下表示玩家是否正握持物体。 |
-| Input Movement X / Y | Float | 移动方向的输入值，取值为 `-1` 到 `1`。 |
-| Input Look X / Y | Float | 控制视角的输入值，取值为 `-1` 到 `1`。 |
-| Input Jump | Bool | 玩家是否输入跳跃指令。 |
-| Input Gesture Left / Right | Float | 手部的手势值，与 `GestureLeft` 和 `GestureRight` 动画器参数的值相同（见[手势](/avatars/hand-gestures/)）。 |
+| Gripped Object Right | Bool | 本地玩家右手是否握持物体，桌面模式下表示玩家是否握持物体。 |
+| Input Movement X / Y | Float | 移动输入，范围为 `-1` 到 `1`。 |
+| Input Look X / Y | Float | 视角输入，范围为 `-1` 到 `1`。 |
+| Input Jump | Bool | 跳跃输入。 |
+| Input Gesture Left / Right | Float | 手势值，与 Animator 参数 `GestureLeft` 和 `GestureRight` 的值一致（见[手势](/avatars/hand-gestures/)）。 |
 
 ### 驾驶输入 [#input-car]
 
-驾驶输入无需其他组件，即使本地玩家并未乘坐载具，游戏也会设置这些值。
+驾驶输入不依赖其他组件，也不要求本地玩家正在乘坐载具。
 
 | 流类型 | 参数类型 | 说明 |
-| --- | --- | --- |
-| Input Car Steering | Float | 取值为 `-1` 到 `1`，输入来自 VR 手柄或游戏手柄的左摇杆，键盘上则用 A、D 键。 |
-| Input Car Accelerate | Float | VR 手柄和游戏手柄的右扳机取值为 `0` 到 `1`，左扳机为 `0` 到 `-1`。在键盘上，W 键对应 `1`，S 键对应 `-1`。 |
-| Input Car Brake | Float | 取值为 `0` 到 `1`，输入来自 VR 手柄或游戏手柄的左扳机，键盘上则用 S 键。 |
-| Input Car Handbrake | Float | 取值为 `0` 到 `1`，在 VR 中向下推右摇杆，用键盘时按空格键，用游戏手柄时按正面四键中最下方的键。 |
-| Input Car Boost | Float | 取值为 `0` 到 `1`，在 VR 中向上推右摇杆，用键盘时按 F 键，用游戏手柄时按正面四键中最右侧的键。 |
+|---|---|---|
+| Input Car Steering | Float | 范围为 `-1` 到 `1`。VR 手柄及游戏手柄使用左摇杆，键盘使用 A、D 键。 |
+| Input Car Accelerate | Float | VR 手柄和游戏手柄右扳机对应 `0` 到 `1`，左扳机对应 `0` 到 `-1`。键盘 W 键对应 `1`，S 键对应 `-1`。 |
+| Input Car Brake | Float | 范围为 `0` 到 `1`。VR 手柄和游戏手柄使用左扳机，键盘使用 S 键。 |
+| Input Car Handbrake | Float | 范围为 `0` 到 `1`。VR 中向下推右摇杆，键盘使用空格键，游戏手柄使用正面按键中最下方的键。 |
+| Input Car Boost | Float | 范围为 `0` 到 `1`。VR 中向上推右摇杆，键盘使用 F 键，游戏手柄使用正面按键中最右侧的键。 |
 
 ### avatar 与菜单 [#avatar-and-menu]
 
-读取 avatar 和菜单的状态无需其他组件。
+本组状态数据无需其他组件。
 
 | 流类型 | 参数类型 | 说明 |
-| --- | --- | --- |
+|---|---|---|
 | Avatar Height | Float | 当前本地 avatar 的视点高度，单位为米。 |
-| Avatar Upright | Float | avatar 的直立程度，`0` 表示躺在地面上，`1` 表示完全直立。 |
-| Is Any Menu Open | Bool | 是否打开了至少一个菜单。 |
-| Is Main Menu Open | Bool | 当前是否打开了主菜单。 |
-| Is Quick Menu Open | Bool | 当前是否打开了快捷菜单。 |
+| Avatar Upright | Float | `0` 表示躺在地上，`1` 表示完全直立。 |
+| Is Any Menu Open | Bool | 是否有任意菜单处于打开状态。 |
+| Is Main Menu Open | Bool | 主菜单是否打开。 |
+| Is Quick Menu Open | Bool | 快捷菜单是否打开。 |
 
 ### 种子与用户 [#seed-and-user]
 
-本组流类型仅能用于 avatar 和道具。
+此类流类型只在 avatar 和道具上生效。
 
 | 流类型 | 参数类型 | 说明 |
-| --- | --- | --- |
-| Seed Owner | Int | 对 avatar 佩戴者或道具生成者的用户 ID 计算所得的 CRC32 值。 |
-| Seed Instance | Int | 由道具的实例 ID 推导出的数值。 |
-| Is Owner | Bool | 道具由本地玩家生成，或 avatar 由本地玩家佩戴时，取值为 `1`。 |
-| Owner Primary Color R / G / B | Float | 所有者主要玩家颜色中对应通道的值，范围为 `0` 到 `1`。 |
-| Owner Secondary Color R / G / B | Float | 所有者次要玩家颜色中对应通道的值。 |
-| Owner Emission Color R / G / B | Float | 所有者自发光颜色中对应通道的值。若所有者选择以主色作为自发光颜色，则取主色，否则取次色。 |
+|---|---|---|
+| Seed Owner | Int | 对佩戴者或道具生成者的用户 ID 计算得到的 CRC32 值。 |
+| Seed Instance | Int | 根据道具实例 ID 得出的数值。 |
+| Is Owner | Bool | 本地玩家是道具生成者，或 avatar 属于本地玩家时为 `1`。 |
+| Owner Primary Color R / G / B | Float | 所有者的主色的对应通道值，范围为 `0` 到 `1`。 |
+| Owner Secondary Color R / G / B | Float | 所有者的次色的对应通道值。 |
+| Owner Emission Color R / G / B | Float | 所有者自发光颜色的对应通道值。如果所有者选择使用主色作为自发光颜色，则取主色，否则取次色。 |
 
-所有者指 avatar 的佩戴者或道具的生成者。[参数流](/avatars/parameter-streams/) 列出了所有类型的 ID。
+所有者指 avatar 的佩戴者或道具生成者。各流类型的 ID 见[参数流](/avatars/parameter-streams/)。
 
 ### Transform [#transform]
 
-本组流类型从 CVR Parameter Stream 所在对象的 Transform 读取数据。
+以下流类型读取 CVR Parameter Stream 所在对象的 Transform 数据。
 
 | 流类型 | 参数类型 | 说明 |
-| --- | --- | --- |
-| Transform Global Position X / Y / Z | Float | 对象在世界空间中的位置。 |
-| Transform Global Rotation X / Y / Z | Float | 世界空间中的旋转，以 `0` 到 `360` 的欧拉角表示。 |
-| Transform Global Scale X / Y / Z | Float | 世界空间中的（近似）缩放值。 |
-| Transform Local Position X / Y / Z | Float | 对象在局部空间中的位置。 |
-| Transform Local Rotation X / Y / Z | Float | 局部空间中的旋转，以 `0` 到 `360` 的欧拉角表示。 |
-| Transform Local Scale X / Y / Z | Float | 局部空间中的缩放值。 |
+|---|---|---|
+| Transform Global Position X / Y / Z | Float | 世界空间位置。 |
+| Transform Global Rotation X / Y / Z | Float | 世界空间欧拉角，范围为 `0` 到 `360`。 |
+| Transform Local Position X / Y / Z | Float | 局部空间位置。 |
+| Transform Local Rotation X / Y / Z | Float | 局部空间欧拉角，范围为 `0` 到 `360`。 |
+| Transform Global Scale X / Y / Z | Float | 世界空间缩放值（近似值）。 |
+| Transform Local Scale X / Y / Z | Float | 局部空间缩放值。 |
 
 ### 流体区域 [#fluid-volume]
 
-引用设为 `Avatar` 时，读取的是本地玩家在流体中的状态。使用其他引用类型时，则从同一 GameObject 或父级 GameObject 上的 [Physics Influencer](physics-influencer) 读取。
+当引用类型为 `Avatar` 时，返回本地玩家的状态。其他引用类型则从同一 GameObject 或父对象上的 [Physics Influencer](physics-influencer) 读取。
 
 | 流类型 | 参数类型 | 说明 |
-| --- | --- | --- |
-| Fluid Volume Submerged | Bool | 玩家肩部或 Physics Influencer 是否已浸没在流体中。 |
-| Fluid Volume Depth | Float | 浸没程度，以 `0` 到 `1` 表示。 |
-| Fluid Volume Time Since Entered | Float | 自进入流体区域起算的秒数。 |
-| Fluid Volume Time Since Exit | Float | 自离开流体区域起算的秒数。 |
+|---|---|---|
+| Fluid Volume Submerged | Bool | 玩家肩部或 Physics Influencer 是否浸没于流体中。 |
+| Fluid Volume Depth | Float | 浸没程度，范围为 `0` 到 `1`。 |
+| Fluid Volume Time Since Entered | Float | 进入流体区域后经过的秒数。 |
+| Fluid Volume Time Since Exit | Float | 离开流体区域后经过的秒数。 |
 
 ### Rigidbody [#rigidbody]
 
-本组流类型使用在同一 GameObject 或父级 GameObject 上找到的第一个 Rigidbody，其中加速度在 `FixedUpdate` 中计算。
+以下流类型读取同一 GameObject 或父对象上的第一个 Rigidbody。加速度在每个物理步测量一次。
 
 | 流类型 | 参数类型 | 说明 |
-| --- | --- | --- |
-| Speed | Float | 刚体的速率，单位为 m/s。 |
-| Velocity X / Y / Z | Float | 世界空间中的速度分量，单位为 m/s。 |
-| Local Velocity X / Y / Z | Float | 局部空间中的速度分量，单位为 m/s。 |
-| Acceleration | Float | 加速度的大小，单位为 m/s²。 |
-| Acceleration X / Y / Z | Float | 世界空间中的加速度分量。 |
-| Local Acceleration X / Y / Z | Float | 局部空间中的加速度分量。 |
+|---|---|---|
+| Speed | Float | 速率，单位为 m/s。 |
+| Velocity X / Y / Z | Float | 世界空间速度分量，单位为 m/s。 |
+| Local Velocity X / Y / Z | Float | 局部空间速度分量，单位为 m/s。 |
+| Acceleration | Float | 加速度大小，单位为 m/s²。 |
+| Acceleration X / Y / Z | Float | 世界空间加速度分量。 |
+| Local Acceleration X / Y / Z | Float | 局部空间加速度分量。 |
 
 ### 车轮 [#wheels]
 
-车轮数据来自同一 GameObject 或父级 GameObject 上的 [CVR Wheel Hub Controller](cvr-wheel-hub-controller) 或 [CVR Wheel Controller](cvr-wheel-controller)。
+本组数据来自同一 GameObject 或父对象上的 [CVR Wheel Hub Controller](cvr-wheel-hub-controller) 或 [CVR Wheel Controller](cvr-wheel-controller)。
 
 | 流类型 | 参数类型 | 说明 |
-| --- | --- | --- |
-| WheelHubController Current Speed | Float | 沿前进方向的速度，单位为 m/s，倒车时取负值。 |
-| WheelHubController Speed Factor | Float | 速度系数，取值为 `0` 到 `1`，其中 `1` 对应设定的最高速度。 |
-| WheelHubController Is Grounded | Bool | 是否有一个或多个车轮接地。 |
-| WheelController Is Grounded | Bool | 当前车轮是否接地。 |
-| WheelController RPM | Float | 车轮转速，以每分钟转数表示，乘以 `0.016667` 即可换算为每秒转数。 |
+|---|---|---|
+| WheelHubController Current Speed | Float | 沿前进方向的速度，单位为 m/s，倒车时为负值。 |
+| WheelHubController Speed Factor | Float | 范围为 `0` 到 `1`，`1` 表示所设置的最高速度。 |
+| WheelHubController Is Grounded | Bool | 至少有一个车轮接地。 |
+| WheelController Is Grounded | Bool | 此车轮是否接地。 |
+| WheelController RPM | Float | 车轮每分钟转数，乘以 `0.016667` 可换算为每秒转数。 |
 
 ### 伤害系统 [#damage-system]
 
-本组流类型适用于 avatar 和道具。引用设为 `Avatar` 时，从本地玩家的 [Combat System](combat-system) 读取生命值等数据。设为 `Spawnable` 时，则从同一 GameObject 或父级 GameObject 上的 [Object Health](object-health) 读取。各项数值的上限由对应的 Combat System 或 Object Health 设定。
+本组流类型在 avatar 和道具上可用。引用类型为 `Avatar` 时，数据来自本地玩家的 [Combat System](combat-system)。为 `Spawnable` 时，数据来自同一 GameObject 或父对象上的 [Object Health](object-health)。各项数值的上限由 Combat System 或 Object Health 设定。
 
 | 流类型 | 参数类型 | 说明 |
-| --- | --- | --- |
-| Current Health | Float | 当前生命值。 |
-| Current Armor | Float | 当前护甲值。 |
-| Current Shield | Float | 当前护盾值。 |
+|---|---|---|
+| Current Health | Float | 生命值。 |
+| Current Armor | Float | 护甲值。 |
+| Current Shield | Float | 护盾值。 |
 
 ### NavMeshAgent [#navmeshagent]
 
-导航数据来自同一 GameObject 或父级 GameObject 上的 NavMeshAgent。
+以下数据取自同一 GameObject 或父对象上的 NavMeshAgent。
 
 | 流类型 | 参数类型 | 说明 |
-| --- | --- | --- |
-| Speed | Float | 导航代理当前的速率。 |
-| Remaining Distance | Float | 到达目标还需行进的距离。 |
-| Has Path | Bool | 导航代理是否已有路径。 |
-| On OffMeshLink | Bool | 导航代理当前是否位于 OffMeshLink 上。 |
-| OffMeshLink Type | Int | 网格外连接的类型编号为 `0` Manual、`1` DropDown、`2` JumpAcross。 |
+|---|---|---|
+| Speed | Float | 当前速率。 |
+| Remaining Distance | Float | 距目标的剩余行进距离。 |
+| Has Path | Bool | 是否存在导航路径。 |
+| On OffMeshLink | Bool | 导航代理是否位于 OffMeshLink 上。 |
+| OffMeshLink Type | Int | `0` Manual、`1` DropDown、`2` JumpAcross。 |
 
 ### 腿部 [#leg]
 
-此流类型从同一 GameObject 或父级 GameObject 上的 [CVR Leg](cvr-leg) 读取接地状态。
+此流类型读取同一 GameObject 或父对象上的 [CVR Leg](cvr-leg)。
 
 | 流类型 | 参数类型 | 说明 |
-| --- | --- | --- |
+|---|---|---|
 | Is on ground | Bool | 该腿是否接地。 |
 
-2026.4.0 之前，游戏没有读取 Local Player Eye Tracking、Local Player Mouth Tracking、Input Gesture Left 和 Right、六种 Transform 缩放类型以及九种 Owner 配色类型的代码，因此使用这些类型的条目会读出 `0`。使用 CCK 4.0.3-Preview.2-WASM 构建且用到这些类型的内容，在 2026.4.0 及之后的版本中可以正常工作。
+### CCK 4.0.3 新增流类型 [#types-added-in-cck-403]
+
+CCK 4.0.3-Preview.2-WASM 新增了 Local Player Eye Tracking、Local Player Mouth Tracking、Input Gesture Left 和 Right，以及六种 Transform 缩放类型和九种 Owner 颜色类型。2026.4.0 之前的游戏版本尚未支持这些类型，因此相关条目的输出均为 `0`。自 2026.4.0 起，这些类型与其他流类型一样正常工作，使用该版本 CCK 构建的内容也可以使用它们。
 
 ## 应用模式 [#value-application]
 
-下表用 `value` 表示参数流读取的值，用 `current` 表示目标的当前值，用 `static` 表示条目中 `staticValue` 的值。
+下表中的 `value` 为参数流读取的值，`current` 为目标的当前值，`static` 为条目中的 `staticValue`。
 
 | 应用模式 | 结果 |
-| --- | --- |
+|---|---|
 | Override | `value` |
 | Add To Current | `current + value` |
 | Add To Static | `static + value` |
@@ -260,17 +266,11 @@ CVR Parameter Stream 无需脚本即可将游戏中的实时数据接入内容�
 | Multiply With Current | `value * current` |
 | Multiply With Static | `value * static` |
 | Compare Less Than / Less Than Equals / Equals / More Than Equals / More Than | 返回 `1` 表示 `value` 与 `static` 的比较成立，否则返回 `0`。 |
-| Mod | `value % abs(static)`，种子值按整数取模。 |
+| Mod | `value % abs(static)`（种子值按整数取模） |
 | Pow | `value ^ static` |
 
-所有四种「Current」运算都会先从目标读取 `current`，再应用读取到的值。Animator 目标通过 `Animator.GetFloat` 读取指定参数。Avatar Animator 目标按参数类型读取本地玩家 avatar 上的参数：float 原样读取，int 转换为 float，bool 则转换为 `1` 或 `0`，avatar 上没有该名称的参数时取 `0`。Variable Buffer 目标读取缓冲区的 `value`，Custom Float 目标读取同步值。在构建版本 27541677（2026-12-20）之前，Animator 目标的 `current` 始终取 `0`，Subtract With Current 在所有目标类型上都取 `0`，因此其行为与 Override 相同。
+四种含有 Current 的运算都先从目标读取 `current`，再进行运算。Animator 目标将指定名称的参数作为浮点数读取。Avatar Animator 目标根据参数类型读取本地玩家 avatar 上的参数，float 保持原值，int 转换为 float，bool 对应 `1` 或 `0`，参数不存在时取 `0`。Variable Buffer 目标读取缓冲区的 `value`，Custom Float 目标读取同步值。构建版本 27541677（2026-12-20）之前，Animator 目标始终用 `0` 表示 `current`，Subtract With Current 对所有目标类型都取 `0`，因此效果与 Override 相同。
 
-游戏端的条目还支持 `DateTimeSecondsUtc` 流类型、`Clamp`、`Remap` 和 `ClampRemap` 应用模式，以及 `staticValue2` 到 `staticValue4` 这些附加字段。由于 CCK 4.0.3-Preview.2-WASM 尚未开放或序列化这些选项，目前无法通过 CCK 使用它们。
-
-## 相关内容 [#related]
+## 相关组件 [#related]
 
 另见 [CVR Animator Driver](cvr-animator-driver)、[CVR Variable Buffer](cvr-variable-buffer) 和 [CVR Leg](cvr-leg)。
-
-## 代码出处 [#source]
-
-`ABI.CCK.Components.CVRParameterStream` 和 `ABI.CCK.Components.CVRParameterStreamEntry` 均定义在 `Assembly-CSharp.dll` 中。`ABI.CCK.Components.CCK_CVRParameterStreamEditor` 定义在 `Assembly-CSharp-Editor.dll` 中。

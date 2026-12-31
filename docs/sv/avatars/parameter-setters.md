@@ -1,81 +1,62 @@
 ---
 title: "Skrivning till parametrar"
-description: "Skrivning till avatarens Animator-parametrar vid körning via OSC, AAS-menyn, profiler, parameterströmmar, Animator-drivare, kontakter, sensorer, Lua och WASM, med villkor för synkronisering."
+description: "Alla sätt att ändra avatarens Animator-parametrar vid körning (menyn Advanced Settings, profiler, OSC, utlösare, parameterströmmar, Animator-drivare, Lua och WASM), vilka ändringar som når andra spelare och vilka regler som gäller."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "28064f39525c"
+sourceHash: "7685783d392e"
 ---
 
-Om ett nytt värde för en avatarparameter synkroniseras beror på hur värdet skrivs. De flesta skrivningar går via `AvatarAnimatorManager.SetParameter`, som hoppar över kärnparametrar och parametrar som styrs av animationskurvor. På bärarens klient uppdaterar metoden också AAS-datablocket för synkronisering. För den lokala avataren anropar `PlayerSetup.ChangeAnimatorParam` den metoden och uppdaterar samtidigt menyerna. Kontakter, sensorer och WASM anropar Unitys `Animator` direkt, så de ändrar bara värdet i Animator på den egna klienten.
+Avatarens Animator-parametrar kan ändras via menyn Advanced Settings, OSC-program, CCK-komponenter på avataren och skript. Om andra spelare ser ändringen beror både på hur värdet skrivs och på vilken parameter det gäller. Reglerna nedan hjälper vid felsökning av värden som bara ändras lokalt eller skrivningar som verkar sakna effekt.
 
-## Anropsvägar för skrivning till parametrar [#mechanisms]
+## Sätt att ändra en parameter
 
-| Källa | Spelkod | Anropsväg | Synkronisering |
-| --- | --- | --- | --- |
-| OSC `/avatar/parameters/<name>` | `ABI_RC.Systems.OSC.Modules.OSCAvatarModule` | Värdet skrivs via `ChangeAnimatorParam(..., OSC)`. OSC-meddelandet kan innehålla ett heltal, ett flyttal eller ett booleskt värde. Om argumentet saknas skrivs `1.0`. Flyttal går även till [ansiktsspårningen via OSC](/avatars/osc-face-tracking/). | ja |
-| AAS-menyn | `ABI_RC.Core.InteractionSystem.CVR_MenuManager` (Quick Menu), `ABI_RC.Core.InteractionSystem.ViewManager` (Main Menu) | `ChangeAnimatorParam(..., QuickMenu)` eller `ChangeAnimatorParam(..., MainMenu)`. | ja |
-| Profiler | `ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager` | När profilen läses in anropar `ApplyAdvancedSettingsFileProfile` metoden `SetParameter` för varje sparat värde. | ja |
-| `CVRParameterStream` | `ABI.CCK.Components.CVRParameterStreamEntry` | Med målet `AvatarAnimator` anropas `ChangeAnimatorParam` enbart på den lokala spelarens egen avatar. Med andra mål skrivs värdet till Unitys `Animator`, en `CVRVariableBuffer` eller en prop. Se [Parameterströmmar](/avatars/parameter-streams/). | enbart med målet `AvatarAnimator` |
-| `CVRAnimatorDriver` | `ABI.CCK.Components.CVRAnimatorDriver` | Komponenten anropar `AvatarAnimatorManager.SetParameter` för den lokala avatarens Animator. För alla andra Animator-komponenter anropar den `Animator.SetFloat`/`SetInteger`/`SetBool` direkt. | på den lokala avataren |
-| [Animator Driver som tillståndsbeteende](/cck/state-behaviours/animator-driver) | `ABI.CCK.Components.AnimatorDriver` | På huvudkomponenten Animator för den lokala spelarens egen avatar anropar uppgifterna vid inträde och utträde `PlayerSetup.ChangeAnimatorParam`, samma väg som menyn. På andra spelares avatarkopior, props och Animator-komponenter i världar skriver de direkt till Animator. | Ja på den egna avatarens huvudkomponent Animator. I övriga fall gäller ändringen lokalt på varje klient. |
-| Kontakter (`ContactAnimator`) | `NAK.Contacts.ContactAnimator` | Kontaktvärdet skrivs med `Animator.SetFloat`, `SetInteger` eller `SetBool`. | nej |
-| Sensorer (`Sensor`) | `Koneko.Sensors.Sensor` | Värdena för `Distance` och `BoxDistance`, avstånds- och rotationskomponenterna med tecken samt värdena för varje mål skrivs med `Animator.Set*`. | nej |
-| Lua | `ABI_RC.API.Avatar` | `Avatar.SetParameter` anropar `ChangeAnimatorParam` för den lokala avataren. För kopior av andra spelares avatarer går anropet via `AvatarAnimatorManager.SetParameter` och ändringen stannar på den egna klienten. Se [AvatarAPI](/lua/api/avatar-api#animator-parameters). | på den lokala avataren |
-| WASM | namnrymden `WasmScripting.Bindings.UnityEngine` | Skripten använder Unitys `Animator.SetBool`/`SetFloat`/`SetInteger`/`SetTrigger` för de Animator-komponenter som de har åtkomst till. | nej |
+| Skrivväg | Konfiguration | Andra spelare ser ändringen |
+| --- | --- | --- |
+| Menyn Advanced Settings i Quick Menu eller Main Menu | En post i listan Advanced Settings på [CVR Avatar](/cck/components/cvr-avatar) | Ja |
+| Profiler och standardvärden i menyn | Ingen särskild konfiguration. Spelaren sparar profiler och standardvärdena hämtas från menyposterna | Ja |
+| OSC `/avatar/parameters/<name>` | Ett OSC-program på datorn hos spelaren som bär avataren, se [OSC](/avatars/osc/) | Ja |
+| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Ett utlösarområde på avataren som pekare kan träda in i | Ja |
+| [CVR Parameter Stream](/cck/components/cvr-parameter-stream), Output inställt på Avatar Animator | En post i en parameterström på avataren, se [Parameterströmmar](/avatars/parameter-streams/) | Ja |
+| CVR Parameter Stream, Output inställt på Sub Animator | En post i en parameterström med en annan `Animator` på avataren som mål | Nej |
+| [CVR Animator Driver](/cck/components/cvr-animator-driver) med avatarens egen `Animator` som mål | En drivare vars fältvärden ändras av animationerna | Ja |
+| Tillståndsbeteendet [Animator Driver](/cck/state-behaviours/animator-driver) på avatarens Animator Controller | Uppgifter vid inträde i och utträde ur ett tillstånd | Ja, när beteendet körs på bärarens klient |
+| Lua `SetParameter` | Ett Lua-skript, se [AvatarAPI](/lua/api/avatar-api#animator-parameters) | Ja på den lokala spelarens egen avatar, nej på andra spelares avatarer |
+| WASM | Saknar stöd i den aktuella skriptbuilden, se [WASM-skript](#wasm-scripts) | |
 
-Ett nej i tabellen betyder att ändringen stannar på den egna klienten eftersom den inte går via AAS-datablocket. För kontakter och sensorer brukar det räcka, eftersom de normalt körs på alla klienter och varje klient beräknar sitt eget värde.
+”Ja” innebär att värdet skrivs på bärarens klient och sedan når alla andra genom synkroniseringen i Advanced Avatar Settings. Det gäller bara parametrar som har en plats i synklayouten. Kryssrutan Advanced Settings på CVR Avatar måste vara markerad, parameternamnet får inte börja med `#`, parametern får inte vara en utlösarparameter och den måste rymmas inom budgeten på 3200 bitar ([Synkronisering och profiler i AAS](/avatars/aas-bookkeeping/)). En parameter utan plats i synklayouten ändras bara på bärarens skärm, oavsett hur värdet skrivs.
 
-## Central skrivmetod och menyuppdateringar [#the-central-dispatcher]
+Parameterströmmen och komponenten Advanced Avatar Settings Trigger körs bara på bärarens egen kopia av avataren. Spelet tar bort båda komponenterna när det läser in avatarens kopior hos andra spelare. En post med Sub Animator som utgång påverkar därför bara den aktuella `Animator` på bärarens skärm.
 
-```csharp
-public void ChangeAnimatorParam(string parameterName, float value,
-                                ParameterChangeSource source = ParameterChangeSource.Default)
-{
-    AnimatorManager.SetParameter(parameterName, value);
-    if (source != ParameterChangeSource.QuickMenu)
-        CVR_MenuManager.Instance.SendAdvancedAvatarUpdate(parameterName, value);
-    if (source != ParameterChangeSource.MainMenu)
-    {
-        ViewManager.Instance.OnAdvancedAvatarUpdate(parameterName, value);
-        AvatarSettingsPreview.Instance.OnLocalParameterChanged(parameterName, value);
-    }
-}
-```
+Tillståndsbeteendet Animator Driver körs även på andra spelares kopior, där det bara ändrar den lokala kopian, såvida Local Only inte är markerat. Tabellen [Synkroniseringsregler](/cck/state-behaviours/animator-driver#sync-rules) omfattar alla typer av Animator-komponenter. En CVR Animator Driver-komponent med avatarens egen `Animator` som mål skriver på samma sätt till parametern på varje betraktares kopia när animationen på den kopian ändrar fältvärdet.
 
-`ParameterChangeSource` kan vara `Default`, `QuickMenu`, `MainMenu` eller `OSC`. Värdet styr enbart vilka menyer som meddelas om ändringen, så att den meny som gjorde ändringen inte får den tillbaka. Skrivningen går alltid via `AvatarAnimatorManager.SetParameter`.
+## Gemensamma regler för parameterskrivning
 
-## Skrivskydd [#read-only-protection]
+Menyn, profiler, OSC, utlösaren, parameterströmmens utgång Avatar Animator, tillståndsbeteendet Animator Driver och Lua använder samma skrivmetod i spelet. En CVR Animator Driver-komponent med avatarens egen `Animator` som mål använder också metoden, men bara på bärarens klient. Följande regler gäller:
 
-`SetParameter(name, value)` i Animator-hanteraren skriver bara värdet när parametern finns, är giltig och saknar skrivskydd.
+1. Parameternamnet måste stämma exakt med namnet på en parameter i avatarens `Animator`, inklusive stora och små bokstäver. En skrivning till ett namn som inte finns i kontrollern ignoreras utan något meddelande.
+2. De 25 [kärnparametrarna](/avatars/animator-parameters/), till exempel `GestureLeft` och `Grounded`, samt alla parametrar som styrs av en animationskurva är skrivskyddade. Skrivningar till dem ignoreras.
+3. Värdet omvandlas till parameterns deklarerade typ. Float tar värdet som det är, Int avrundar till närmaste heltal, Bool blir `true` vid `0.5` eller högre och Trigger aktiveras vid `0.5` eller högre och återställs under den gränsen.
+4. Skrivningar av flyttal, heltal och booleska värden hoppas över om värdet är identiskt med det senaste som spelet skrev, se [Upprepade parametervärden](#repeated-values-are-skipped).
+5. Bara skrivningar på bärarens klient kan nå andra spelare, och då bara för parametrar med en plats i synklayouten. Utlösarparametrar synkroniseras aldrig.
 
-```csharp
-if (Parameters.TryGetValue(name, out var p) && p.isValid && !p.IsReadOnly)
-{
-    ParameterChanged = true;
-    SetParameter_Internal(p, value);
-}
-```
+Två komponenter förbigår delar av reglerna. I CVR Animator Driver blir ett Bool-fält `true` först över `0.5`. Ett Trigger-fält utlöser parametern direkt på `Animator` varje gång värdet ändras till något över `0.5`, utan kontrollerna ovan. Med utgången Sub Animator skriver parameterströmmen direkt till sin `Animator`. Decimaldelen i Int-värden kapas utan avrundning, Bool blir `true` vid `0.5` eller högre, utlösarparametrar skrivs aldrig och parametrar som styrs av animationskurvor hoppas över. På andra spelares kopior skriver CVR Animator Driver direkt till respektive `Animator`. Float- och Int-fälten hoppar bara över kurvstyrda parametrar, medan Bool- och Trigger-fälten inte hoppar över några parametrar. Där kan ett fält i drivaren alltså även ändra en kärnparameter som `Grounded` eller en kurvstyrd boolesk parameter.
 
-Skrivskyddet gäller parametrar som styrs av en animationskurva och de 25 [kärnparametrarna](/avatars/animator-parameters/). Bland kärnparametrarna finns numera `Swimming`, `AFK` och `IsAnimatorEnabled` (i tidigare spelbuilds var de skrivbara). När spelet självt skriver ett kärnvärde använder det typade egenskaper i `AvatarAnimatorManager`, till exempel `MovementX = 1f`, som passerar förbi skrivskyddskontrollen.
+## Upprepade parametervärden
 
-## Ändringar i AAS-datablocket [#sync-side-effects]
+Spelet minns det senaste flyttal, heltal eller booleska värde som det skrev till varje parameter. En ny skrivning av samma värde hoppas över utan kontroll av det aktuella värdet i `Animator`. En skrivning som hoppas över skickas varken till andra spelare eller via OSC. Utlösarparametrar är undantagna och utlöses vid varje skrivning.
 
-`AvatarAnimatorManager` åsidosätter skrivmetoderna för flyttal, heltal och booleska värden. Efter skrivningen till Animator utlöser den `OnParameterChangedFloat`/`Int`/`Bool`, som OSC använder för att skicka värden vidare. På bärarens klient uppdaterar den dessutom parameterns post i AAS-datablocket och markerar posten som ändrad. Skrivningar till parametrar utan plats i synklayouten påverkar aldrig datablocket. Det gäller lokala parametrar med prefixet `#`, utlösarparametrar, parametrar som inte ryms inom budgeten och alla parametrar på avatarer utan Advanced Avatar Settings. Se [Synkronisering och profiler i AAS](/avatars/aas-bookkeeping/) för en beskrivning av synklayouten.
+Problemet uppstår bara när något ändrar `Animator` utan att gå via spelets skrivmetod, till exempel ett Lua-skript som anropar Unitys egna skrivmetoder i `Animator` direkt. En ny skrivning av det tidigare värdet via någon av vägarna på den här sidan får då ingen effekt förrän skrivvärdet ändras. Undvik att blanda de två skrivsätten för samma parameter. Spelet glömmer de sparade värdena varje gång det sätter ihop kontrollern på nytt. Det sker när en sitt- eller dödsanimation byts in på en [plats för ersättningsklipp](/avatars/override-slots-and-layers/), när en dold avatar tillhörande en annan spelare visas igen och när en betraktares klient tar bort eller återställer humanoidriggen på en annan spelares avatar (Dehumanize Remote Avatars). Före 2026.4.0 nådde varje skrivning `Animator`.
 
-## Upprepade parametervärden [#repeated-values-are-skipped]
+## Värden som visas i menyerna
 
-Spelet behåller det senaste flyttal, heltal eller booleska värde som det har skrivit till varje parameter. Om samma värde skrivs igen hoppar spelet över skrivningen utan att läsa av det aktuella värdet i Animator. Det gäller tills spelet självt återställer Animator, till exempel när ett klipp har ersatts. När skrivningen hoppas över utlöses ingen ändringshändelse och AAS-datablocket lämnas orört. Om en kontakt, en sensor eller en skrivmetod i `Animator` som anropas från Lua ändrar parametern under tiden, får en ny skrivning av det tidigare värdet via `SetParameter`, `ChangeAnimatorParam` eller en Animator-drivare ingen effekt. Utlösarparametrar är undantagna och utlöses vid varje skrivning. Före 2026.4.0 nådde varje skrivning Animator.
+Reglagen under Advanced Settings i Quick Menu och Main Menu följer ändringar från menyerna själva, OSC, utlösaren, parameterströmmens utgång Avatar Animator, tillståndsbeteendet Animator Driver och Lua. Komponenten CVR Animator Driver ändrar parametern utan att meddela menyerna. En menypost som också skrivs av en sådan drivare kan därför visa ett gammalt värde.
 
-## Köer för inkommande OSC-meddelanden [#osc-dispatch]
+På sidan för avatarinställningar i Main Menu finns alternativet Auto Apply Changes bredvid knappen Apply Changes (inställningen `AvatarSettingsAutoApply`, aktiverad som standard). När alternativet är avstängt syns en ändring som görs på sidan bara på förhandsvisningsavataren tills spelaren trycker på Apply Changes. Först då når den den faktiska avataren och andra spelare.
 
-`OSCAvatarModule` registrerar en kö för varje värdetyp. När ett meddelande behandlas i kön slås parametern upp med hjälp av parameternamnets hashvärde och `ChangeAnimatorParam` anropas med `ParameterChangeSource.OSC`.
+## WASM-skript
 
-```csharp
-_avatarFloatParamQueue = OSCJobSystem.RegisterQueue(8192, payload =>
-{
-    if (AvatarAnimatorManager.ParametersHash.TryGetValue(payload.NameHash, out var p))
-        PlayerSetup.Instance.ChangeAnimatorParam(p.name, payload.FloatValue, PlayerSetup.ParameterChangeSource.OSC);
-});
-```
+I den aktuella skriptbuilden (public-scripting, build 27800895) kan WASM-skript inte skriva till avatarparametrar. I ett avatarskript ger varje skrivmetod i `Animator` (`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`) ett undantag eftersom spelet inte ger avatarskript någon ägarkontext eller något eget innehåll. I spelloggen heter felet `WasmAccessDeniedException`, men skriptet får ett `WasmScripting.WasmRemoteException` med spelets felmeddelande, exempelvis `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`. Fånga därför undantaget som `Exception` (se [Undantag i skript](/wasm/errors-and-debugging#exceptions-in-your-script)). Ett världs- eller propskript får bara anropa dessa skrivmetoder på Animator-komponenter inom den egna världen eller propen och kan alltså inte heller nå någon spelares avatar. Använd en post i Advanced Settings eller Lua, som också bara körs i skriptbuilden. Läsning fungerar från världs- och propskript, se [Animator-parametrar](/avatars/animator-parameters/#scripting-view).
 
-Booleska värden skickas som `1` respektive `0`. Moddar kan bevaka inkommande OSC-skrivningar via de statiska återanropen `OnIncomingAvatarFloatOSCParameter`, `OnIncomingAvatarIntOSCParameter`, `OnIncomingAvatarBoolOSCParameter` och `OnIncomingAvatarNullOSCParameter`.
+## Testning
+
+Aktivera Settings > Implementation > OSC > Enable Verbose Logging för att kontrollera vilka skrivningar som når parametern. Spelet loggar då varje avatarparameter som skickas via OSC och skickar bara en parameter när en skrivning faktiskt har ändrat den. En skrivning som hoppas över eller ignoreras ger därför ingen loggrad (se [OSC](/avatars/osc/)). Anslut till samma instans med en andra klient eller be en vän kontrollera avataren för att se vad andra spelare ser. Använd den uppladdade avataren vid testet, eftersom en Build & Test-avatar inte skickar några parametervärden och visas som Incompatible för andra spelare. Kopian av avataren hos andra spelare visar precis de synkroniserade värdena, utan de ändringar som stannat lokalt.

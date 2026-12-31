@@ -1,117 +1,103 @@
 ---
 title: Bilis ng mga WASM script
-description: "Pagpapabilis ng mga CVR WASM script sa pamamagitan ng pagbawas sa mga tawag sa pagitan ng guest at host, pag-cache ng nabasang data at pag-iwas sa allocation sa bawat frame."
+description: "Pagpapabilis ng mga CVR WASM script: gastos ng pagtawag sa laro, pag-cache at batching, pag-iwas sa allocation sa bawat frame, mga event na may gastos sa bawat frame, at pagsukat ng bilis."
 tags: [wasm, performance]
-sourceHash: "bca39a300405"
+sourceHash: "2e989ce0f2f9"
 ---
 
-Karamihan sa oras na inuubos ng mabagal na CVR WASM script ay napupunta sa mga tawag sa pagitan ng guest at host, dahil kailangang dumaan sa marshalling sa binder layer ang bawat tawag sa Unity o CVR. Kung ihahambing, maliit ang gastos ng mga operasyong nananatili sa guest (`Mathf`, `Vector3` at LINQ sa mga collection sa guest). Para mapabilis ang script, i-cache ang data na nakuha na, gumamit ng mga API na tumatanggap ng batch kung mayroon at iwasang mag-allocate ng memory sa code na tumatakbo sa bawat frame.
+Mabilis tumakbo ang purong C# sa loob ng script. Ang bawat tawag mula sa script papunta sa Unity o CVR ang umuubos ng oras. Kaya nakatuon ang mga payo sa pahinang ito sa tatlong gawain: i-cache ang nakuhang data, gumamit ng mga tawag na sabay-sabay na nagpoproseso ng data, at iwasan ang allocation sa code na tumatakbo sa bawat frame. Lahat ng ito ay ibinabawas sa budget sa oras na nakasaad sa [Mga limitasyon](limits.md#compute-budget).
 
-## Gastos ng mga tawag sa pagitan ng guest at host [#the-interop-cost-model]
+## Gastos ng mga tawag sa laro
 
-Ganito sa pangkalahatan ang proseso sa bawat tawag ng script sa Unity o CVR API.
+Tumatakbo ang script sa sarili nitong sandbox. Sa bawat paggamit ng member ng Unity o CVR, kabilang ang pagbasa ng property gaya ng `transform.position`, lumalabas ang tawag sa sandbox. Kinokopya palabas ang mga argument, sinusuri ng laro kung pinapayagang gamitin ng script ang object, isinasagawa ang mismong tawag sa Unity at kinokopya pabalik ang resulta. Ang pagkalkula gamit ang `Vector3`, `Quaternion` at `Mathf`, pagproseso ng mga string at collection, at paggamit ng LINQ sa sariling data ng script ay pawang nagaganap sa loob ng script.
 
-```text
-1. Guest C# calls a method on a shimmed type (e.g. Transform.position)
-2. The shim marshals args into guest linear memory and invokes an imported host function
-3. Host delegate runs, reads args from guest memory
-4. Host calls WasmAccessManager.CheckAccess (owner and scope check)
-5. Host calls the real UnityEngine/CVR method
-6. Host writes result back into guest memory
-7. Guest reads the result
+Hanggang 50 ms bawat tawag at humigit-kumulang 50 ms bawat segundo ang budget ng script ng prop o avatar. Para sa world, hanggang 200 ms bawat tawag at humigit-kumulang 200 ms bawat segundo. Kung mas mabilis maubos ng script ang budget, lilimitahan ito sa 2 ms bawat tawag (o 10 ms sa world) hanggang mapunan muli ang budget.
 
-   VM -> CVR Links -> Unity -> CVR Links -> VM
-```
+## Pag-cache ng nakuhang data
 
-Bawat tawag mula sa guest papunta sa host at pabalik ay dumaraan sa prosesong ito, at ibinabawas ang buong gastos nito sa compute budget ng VM. Para sa mga prop at avatar, hanggang 50 ms bawat tawag at 50 ms bawat segundo ang budget, samantalang para sa mga world, hanggang 200 ms bawat tawag at 200 ms bawat segundo. Kung mas mabilis gamitin ng script ang budget kaysa sa bilis ng pagdagdag dito, mauubos ang natitirang budget at ang minimum na lamang ang mailalaan sa bawat tawag (2 ms o 10 ms). Nasa [Mga limitasyon](limits.md#compute-budget) ang mga detalye.
+Kung muling binabasa ang isang property mula sa laro sa bawat paggamit, nauulit din ang gastos ng pagtawag sa laro. Basahin ito nang isang beses sa isang lokal na variable at gamitin muli ang value.
 
-## Pag-cache ng nabasang data [#cache-what-you-fetched]
-
-Kung sa host muling binabasa ang isang property sa bawat paggamit, inuulit din ang buong proseso ng pagtawag. Basahin nang isang beses ang property, ilagay ang value sa lokal na variable at gamitin muli ang nakaimbak na value.
-
-### Paulit-ulit na pagkuha ng reference [#bad]
+### Paulit-ulit na pagkuha ng reference
 
 ```csharp
 void Update()
 {
-    // Four host calls for what is the same transform.
+    // Four calls just to find the same camera transform twice.
     target.position = Camera.current.transform.position;
     target.rotation = Camera.current.transform.rotation;
 }
 ```
 
-### Muling paggamit ng reference [#good]
+### Muling paggamit ng reference
 
 ```csharp
 void Update()
 {
-    Transform cam = Camera.current.transform;        // 1 host call to resolve Camera.current
-    target.SetPositionAndRotation(cam.position, cam.rotation);  // 1 batched write (see below)
+    Transform cam = Camera.current.transform;        // 2 calls: Camera.current and its transform
+    target.SetPositionAndRotation(cam.position, cam.rotation);  // 2 reads and 1 write
 }
 ```
 
-Panatilihin ang data sa cache hanggang sa pinakamahabang panahong angkop sa gamit nito.
+Panatilihin ang naka-cache na data sa pinakamalawak na saklaw na angkop sa gamit nito.
 
 | Saklaw | Data na ika-cache |
 |-------|---------------|
-| Isang beses sa Start | Mga reference sa mga component na pag-aari ng script (`Rigidbody`, `Animator`, `TextMeshProUGUI`), ang `transform` ng root ng script at ang panimulang posisyon. |
-| Isang beses kada event | Mga pansamantalang reference para lamang sa handler ng event na iyon (ang `gameObject` ng collider o ang handle ng avatar ng manlalaro). |
-| Hindi sa Update | Iwasang ulitin sa bawat frame ang mga lookup gaya ng `GameObject.Find`. |
+| Isang beses sa `Start` | Mga component na ginagamit ng script (`Rigidbody`, `Animator`, `TextMeshProUGUI`), ang `transform` ng sarili nitong object, at mga value na hindi nagbabago. |
+| Isang beses kada event | Data na paulit-ulit na kailangan ng handler ng event na iyon, gaya ng `gameObject` ng collider o avatar ng manlalaro. |
+| Hindi sa bawat frame | Mga lookup gamit ang `GameObject.Find` at `GetComponent`. Gawin ang mga ito nang isang beses at itabi ang resulta. |
 
-## Mga API na tumatanggap ng batch [#use-batched-apis]
+Posibleng ma-destroy ang mga naka-cache na object ng Unity. Suriin ang mga ito gamit ang `== null` (o `IsDestroyed()`) bago gamitin, at kunin muli ang mga reference na maaaring magbago, gaya ng `Camera.main` kapag lumilipat ang manlalaro sa desktop o VR.
 
-Mas maliit ang gastos kapag kasama na ang lahat ng data sa isang tawag kaysa kapag hiwalay ang tawag sa host para sa bawat value.
+## Sabay-sabay na pagproseso ng data sa iisang tawag
+
+Mas maliit ang gastos ng isang tawag na naglalaman ng lahat ng data kaysa sa ilang magkakahiwalay na tawag sa laro.
 
 | Iwasan | Gamitin |
 | --- | --- |
 | `transform.position = p; transform.rotation = r;` | `transform.SetPositionAndRotation(p, r);` |
-| Magkakahiwalay na tawag sa `Material.SetFloat` / `SetColor` / `SetVector` | Bumuo ng isang `MaterialPropertyBlock` at ilapat ito sa iisang tawag sa `Renderer.SetPropertyBlock`. |
-| Pagbasa o pagsulat nang paisa-isa sa mga element ng malaking array | Isang tawag sa `ReadBlock` / `WriteBlock` gamit ang `Span<T>` |
-| `a.position.x`, `a.position.y`, `a.position.z` | Basahin nang isang beses ang `a.position` at itabi ang value sa lokal na `Vector3`. |
+| `a.position.x`, `a.position.y`, `a.position.z` | Basahin nang isang beses ang `a.position` sa isang lokal na `Vector3`. |
+| Pagbabago ng `mesh.vertices[i]` sa loop (kinokopya ang buong array sa bawat pagbasa ng `mesh.vertices`) | Magpanatili ng sariling `Vector3[]` o `List<Vector3>`, baguhin ito sa script at ipasa nang isang beses sa `mesh.SetVertices(...)`. |
+| `renderer.material.SetFloat(...)` sa maraming renderer (gumagawa ng kopya ng material ang bawat `.material`) | Magpanatili ng `MaterialPropertyBlock`, itakda ang mga value nito at ilapat gamit ang `renderer.SetPropertyBlock(block)`. |
 
-Bago gumamit ng mga property na humahawak ng tig-iisang value, tingnan muna sa [Reperensiya ng API](/wasm/api/) kung may katumbas na tumatanggap ng batch.
+## Pagproseso ng data sa loob ng script
 
-## Pagproseso ng data sa guest [#push-computation-into-the-guest]
-
-Ang mga operasyong purong C#, gaya ng pagkalkula, pagbabago ng mga string, pag-sort, pag-parse at paggamit ng LINQ sa mga collection sa guest, ay tumatakbo nang buo sa loob ng WASM module. Dahil walang tawag sa host, kasingbilis ng .NET na na-compile gamit ang AOT ang mga operasyong ito. Basahin nang isang beses ang mga kailangang value, iproseso ang mga ito sa guest at isulat pabalik sa host ang resulta nang isang beses.
+Sa loob lamang ng script nagaganap ang pagkalkula, pagproseso ng mga string, pag-sort, pag-parse at paggamit ng LINQ sa sariling mga collection nito. Basahin nang isang beses ang mga kailangang value, iproseso ang mga ito at isulat pabalik ang resulta nang isang beses.
 
 ```csharp
-// Fast: one host read, one host write per frame.
-Vector3 p = transform.localPosition;            // host read
-Vector3 p2 = new Vector3(                       // guest math, no host call
+// Fast: one read and one write per frame.
+Vector3 p = transform.localPosition;            // call into the game
+Vector3 p2 = new Vector3(                       // plain C#, no call
     p.x + Mathf.Sin(Time.time) * 0.1f,
     p.y,
     p.z);
-transform.localPosition = p2;                    // host write
+transform.localPosition = p2;                    // call into the game
 ```
 
-Sa kabilang halimbawa, may hiwalay na tawag sa host para sa bawat bahagi ng vector.
+Ihambing ito sa bersiyong tumatawag muli sa laro para sa bawat bahagi.
 
 ```csharp
-// Slow: three host reads and three host writes via separate property accesses.
+// Slow: three reads and one write through separate property accesses.
 transform.localPosition = new Vector3(
     transform.localPosition.x + Mathf.Sin(Time.time) * 0.1f,
     transform.localPosition.y,
     transform.localPosition.z);
 ```
 
-## Mga allocation sa bawat frame [#watch-per-frame-allocations]
+## Pag-iwas sa allocation sa bawat frame
 
-May allocation ng memory sa bawat `new T[]`, interpolation ng `string` o tawag sa `.ToArray()` ng LINQ. Dahil sa nag-iisang thread ng guest tumatakbo ang garbage collector, maaaring umabot sa epoch deadline ang isang tawag kung magtatagal ang garbage collection.
+May allocation sa bawat `new T[]`, concatenation o interpolation ng string at `.ToArray()` ng LINQ. Tumatakbo ang garbage collector sa loob ng script sa iisang thread din, kaya maaaring lumampas sa limitasyon sa oras ang isang tawag kapag malaki ang saklaw ng garbage collection. Hindi ibinabalik ang nadagdag na memory ng script habang naka-load ang content.
 
-### Mga allocation na dapat iwasan sa `Update` / `FixedUpdate` [#allocation-offenders-to-avoid-in-update--fixedupdate]
-
-| Code | Epekto sa allocation |
+| Code sa `Update` o `FixedUpdate` | Gastos |
 |------|------|
-| `$"{a} / {b}"` | May allocation sa string interpolation, kaya limitahan sa humigit-kumulang 10 Hz ang pag-update ng HUD (tingnan ang [04: Sistema ng karerang may mga lap](examples/04-racing-system.md)). |
-| `list.ToArray()` / `list.ToList()` | May allocation ng memory. |
-| `new` para sa reference type | May allocation ng memory, kaya kung maaari, gumamit ng mga struct na value type. |
-| Mga closure na kumukuha ng mga lokal na variable (`() => localVar`) | Nag-a-allocate ng isang instance ng closure. |
+| `$"{a} / {b}"` | Nag-a-allocate ng string. I-update ang text nang ilang beses bawat segundo sa halip na sa bawat frame (tingnan ang [04: Sistema ng karerang may mga lap](examples/04-racing-system.md)). |
+| `list.ToArray()`, `list.ToList()` | Nag-a-allocate ng bagong collection. |
+| `new` para sa isang class | May allocation. Gumamit ng struct para sa panandaliang mga value kung maaari. |
+| Mga lambda na kumukuha ng mga lokal na variable (`() => localVar`) | Nag-a-allocate ng closure sa bawat pagkakataon. |
 
-Kung kailangan ng pansamantalang storage sa bawat frame, mag-allocate ng buffer nang isang beses at panatilihin ito sa behaviour para magamit muli.
+Kung kailangan ng pansamantalang storage sa bawat frame, mag-allocate ng buffer nang isang beses at panatilihin ito sa behaviour. Bahagi ito ng state sa runtime, kaya hindi kailangan ang `[WasmSerialized]`.
 
 ```csharp
-[WasmSerialized] private readonly Vector3[] buffer = new Vector3[128];
+private readonly Vector3[] buffer = new Vector3[128];
 
 void Update()
 {
@@ -120,45 +106,49 @@ void Update()
 }
 ```
 
-## Pag-subscribe sa mga kailangang event [#dont-subscribe-what-you-dont-need]
+## Mga event na tumatakbo sa bawat frame
 
-Nagtatakda ang build scanner ng bit flag para sa bawat pangalan ng event method na makita nito, at para sa bawat naka-enable na bit, idi-dispatch ng host sa VM ang katumbas na event. Kung naka-define ang `OnPlayerTriggerEnter(Player)` sa isang behaviour na walang kinalaman sa mga trigger, may gastos pa rin sa pag-dispatch sa tuwing may manlalarong tatawid sa alinmang trigger sa root ng content. Kahit walang kailangang isulat sa loob ng isang event method o naiwan lamang ito sa code, may gastos pa rin sa runtime, kaya alisin ang mga method na hindi ginagamit.
+Habang may kahit isang naka-enable na behaviour ang content, tumatawag ang laro rito sa bawat frame para sa `Update`, `PostUpdate`, `LateUpdate` at `PostLateUpdate`, at sa bawat physics step para sa `FixedUpdate` at `PostFixedUpdate`. Dumadaan ang bawat tawag sa lahat ng naka-enable na behaviour sa content, naka-define man o wala ang ganoong method. Maliit ang gastos sa bawat behaviour, pero lumalaki ito kapag daan-daan na ang mga behaviour. I-disable ang mga behaviour (o ang mga object ng mga ito) na walang kailangang gawin, at ilagay ang logic na tumatakbo sa bawat frame sa ilang behaviour lamang.
 
-## Pagkuha ng sample ayon sa phase [#sample-at-the-right-phase]
+Tumatakbo lamang ang ibang event para sa mga behaviour kung saan naka-define ang mga iyon. Kabilang dito ang mga collision at trigger (ang mga variant na Stay ay tumatakbo sa bawat physics step habang may nakadikit), `OnWillRenderObject` at `OnRenderObject` para sa bawat camera na nagre-render ng object, at mga event ng manlalaro at prop. Kahit walang laman ang naiwang `OnTriggerStay` o `OnCollisionStay`, tinatawag pa rin ito sa bawat physics step, kaya alisin ang mga event method na hindi ginagamit.
+
+## Pagkuha ng sample sa angkop na phase
 
 | Phase | Gamit |
 |-------|---------|
-| `PostLateUpdate` | Pagkuha ng pinal na pose ng manlalaro pagkatapos ng Avatar IK at Network IK. Huwag itong gawin sa `Update` o `LateUpdate`. |
-| `FixedUpdate` | Mga operasyong nakabatay sa physics. Sa CVR, umaayon ang `Time.fixedDeltaTime` sa refresh rate ng display (30 Hz hanggang 144 Hz), kaya huwag ituring na palaging 50 Hz ang takbo ng phase. |
-| `Update` | Mga visual, input at pagtugon sa mga pagbabagong walang kinalaman sa physics. |
+| `PostLateUpdate` | Pagkuha ng pinal na pose ng manlalaro pagkatapos ng avatar IK at network IK. Sa `Update` at `LateUpdate`, nakukuha ang pose bago tumakbo ang mga iyon. |
+| `FixedUpdate` | Mga operasyong may kinalaman sa physics. Umaayon ang rate ng physics sa refresh rate ng bawat manlalaro (30 hanggang 144 step bawat segundo), kaya gamitin ang `Time.fixedDeltaTime` sa halip na ipagpalagay na 50 Hz ang rate. |
+| `Update` | Mga visual, input at iba pang operasyong walang kinalaman sa physics. |
 
-Halimbawa, maliit pa ang gastos kung 20 simpleng `Update` behaviour ang tumatakbo sa 60 Hz at tumatawag sa host nang tigdalawang beses, na katumbas ng 2400 tawag bawat segundo. Kung 200 ang `Update` behaviour at tig-20 ang tawag sa host, aabot sa 240 000 tawag bawat segundo at masusukat na ang epekto.
+Bilang halimbawa, ang 20 simpleng `Update` behaviour na tumatakbo sa 60 Hz at tumatawag sa laro nang tigdalawang beses ay gumagawa ng 2400 tawag bawat segundo, na hindi problema. Kung 200 ang `Update` behaviour at tig-20 ang tawag, aabot sa 240 000 tawag bawat segundo at masusukat na ang epekto nito.
 
-## Profiling [#profiling]
+## Pagsukat ng bilis
 
-Wala pang profiler sa guest, kaya maaaring sukatin ang lumipas na oras sa ibang paraan. Kapag binasa ang `Time.realtimeSinceStartup` sa simula at dulo ng isang block, isang tawag sa host lamang ang kailangan sa bawat pagbasa, na halos walang gastos kung ihahambing sa sinusukat. Maaari ring gamitin sa guest ang `System.Diagnostics.Stopwatch` para sukatin ang lumipas na oras sa loob ng iisang tawag, dahil binabasa nito ang WASI clock (`clock_time_get`, na naka-define sa `WasmStubs`). Limitahan ang paggamit ng `Debug.Log` habang nagpo-profile, dahil nangangailangan din ng tawag sa host ang pag-log.
+Walang profiler para sa mga script, kaya gumamit ng mga timer sa pagsukat. Ang pagbasa ng `Time.realtimeSinceStartup` sa simula at dulo ng isang block ng code ay nangangailangan ng isang tawag bawat pagbasa, na napakaliit na gastos kumpara sa sinusukat nito. Gumagana rin ang `System.Diagnostics.Stopwatch` sa loob ng script at walang kailangang tawag sa Unity. Limitahan ang paggamit ng `Debug.Log` habang nagsusukat, dahil may tawag din sa bawat linya ng log at kailangang isulat iyon ng laro sa `Player.log`.
 
-## Halimbawa mula sa gabay ng CVR [#worked-example-official-pattern]
+Magsukat sa loob ng laro gamit ang Build & Test, habang naka-off ang Enable Debugging sa `CCKWasmProjectDescriptor`. Palaging gumagawa ng Debug module ang CCK test mode sa Unity, gayundin kapag naka-on ang Enable Debugging. Walang optimization ang Debug module at may dagdag itong pagtatala sa bawat statement para sa mga ulat ng error, kaya mas mabagal itong tumakbo kaysa sa module na ina-upload.
 
-Mula mismo sa gabay ng CVR team ang paraang makikita sa halimbawang ito.
+## Halimbawa
+
+Mula mismo sa gabay ng CVR team ang sumusunod na paraan.
 
 ```csharp
 private void OnWillRenderObject()
 {
-    // 1 host call to resolve once
+    // 2 calls to find the camera's transform, once
     Transform camTransform = Camera.current.transform;
 
-    // 2 host calls to read
+    // 2 calls to read
     Vector3 pos = camTransform.position;
     Quaternion rot = camTransform.rotation;
 
-    // 1 host call to write both
+    // 2 calls: this object's transform and one write for both values
     transform.SetPositionAndRotation(pos, rot);
 }
 ```
 
-Apat na tawag lamang sa host ang kailangan sa paraang ito at mas madaling basahin ang logic. Kung paisa-isa ang pagkuha ng data, aabot sa anim o higit pa ang tawag.
+Anim na tawag ang kailangan dito. Sa simpleng bersiyon, kung susundan ang `transform.position = Camera.current.transform.position;` ng kaparehong linya para sa `rotation`, sampu ang tawag. Mas madaling basahin din ang logic ng halimbawa.
 
-## Mga kaugnay na pahina [#related]
+## Mga kaugnay na pahina
 
-Nasa [Mga limitasyon](limits.md) ang detalye ng compute budget at kung ano ang maaaring magpaabot sa limitasyon nito. Makikita sa [Lifecycle ng runtime](runtime-lifecycle.md) kung saan nagaganap ang pag-dispatch, samantalang nasa [Mga Event](events.md) ang mga event na tumatakbo pagkatapos ng isang phase at ang pagkakasunod-sunod ng pagpapatakbo.
+Nasa [Mga limitasyon](limits.md) ang compute budget at ang mangyayari kapag lumampas dito ang isang tawag. Ipinapakita sa [Lifecycle ng runtime](runtime-lifecycle.md) kung kailan tumatakbo ang bawat event. Saklaw ng [Mga Event](events.md) ang mga event pagkatapos ng phase at ang pagkakasunod-sunod ng pagpapatakbo.

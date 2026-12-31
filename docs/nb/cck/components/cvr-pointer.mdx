@@ -1,68 +1,76 @@
 ---
 title: "CVR Pointer"
-description: "Merker en Transform som peker for utløsere på avatarer og propper, med oversikt over innebygde avatarpekere, kollisjonssystemet uten collidere, grensene og oppsettene som sluttet å virke."
+description: "Merker en Transform som peker for utløsere på avatarer og propper, med oversikt over automatisk genererte avatarpekere, kollisjonssystemet uten collidere, kapasitetsgrensene og oppsettene som sluttet å fungere."
 tags: [pointers, triggers, avatars, props, worlds]
 source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
-sourceHash: "c2068a49c010"
+sourceHash: "465fe730708a"
 ---
 
-Med en CVR Pointer-komponent kan et GameObject aktivere utløsere. Du angir pekertypen som tekst i `type` og gir pekeren en verdi i `value`. Utløsere som godtar typen, reagerer når pekeren kommer inn i området, blir værende eller forlater det. Bruk oversikten når du bygger berøringsinteraksjoner på avatarer eller propper, eller når et eldre oppsett sluttet å reagere etter omleggingen av kollisjonssystemet i 2026r181.
+CVR Pointer merker et GameObject som kan aktivere utløsere. Du angir en tekststreng i `type` og en verdi i `value`. Alle utløsere som godtar denne typen, reagerer når pekeren kommer inn i området, blir værende eller forlater det. Bruk komponenten til samhandling via berøring på avatarer og propper. Her finner du også informasjon om eldre oppsett som sluttet å reagere etter omleggingen av kollisjonssystemet i 2026r181.
 
 <Badge text="Tillatt i avatarer, propper og verdener" variant="success" />
 
-Hvert GameObject kan ha høyst én CVR Pointer-komponent (`DisallowMultipleComponent`), som Unity-editoren viser som en liten blå kule.
+Det kan bare være én CVR Pointer per GameObject (`DisallowMultipleComponent`). Unity-editoren tegner pekeren som en liten blå kule.
 
 ## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 |---|---|---|---|
-| `type` | `string` |  | Tekst som utløserne filtrerer på. Spillet skiller ikke mellom store og små bokstaver, så `LeftHand`, `lefthand` og `LEFTHAND` er samme type. |
-| `value` | `float` | `0` | Verdien som følger med pekeren. Oppgaver av typen `SetFromPointer` kopierer den. Hvis du animerer verdien, fanger spillet opp endringene, også mens pekeren er deaktivert. Da tar spillet verdien i bruk når pekeren aktiveres igjen. |
+| `type` | `string` | | Betegnelse som utløserne filtrerer på. Samsvaret er uavhengig av store og små bokstaver, så `LeftHand`, `lefthand` og `LEFTHAND` er samme type. |
+| `value` | `float` | `0` | Verdi som følger med pekeren. Oppgaver satt til `SetFromPointer` kopierer den. Animer verdien for å endre den under kjøring. Spillet registrerer endringer fra animasjon, også mens pekeren er deaktivert, og tar da i bruk endringen ved neste aktivering. En verdi som angis på andre måter, for eksempel fra et Lua-skript, trer først i kraft neste gang pekerkomponenten aktiveres. |
 
 ## Kollisjoner mellom pekere og utløsere [#how-pointers-and-triggers-collide]
 
-Fra 2026r181 bruker pekere og utløsere et eget kollisjonssystem uten Unity-collidere og triggermeldinger fra Unity. I `Start` gjør spillet hver CVR Pointer til en kontaktsender (`PointerToContact.Create`) og hver [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) eller [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) til en kontaktmottaker (`TriggerToContact.Create`). `NAK.Contacts.ContactManager` sjekker alle aktive sendere mot alle aktive mottakere med enkle geometriske beregninger i bakgrunnsjobber.
+Fra 2026r181 bruker pekere og utløsere verken Unity-collidere eller triggermeldinger fra Unity. Når en peker, en [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) eller en [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) starter, leser spillet komponentens form og innstillinger én gang. Deretter sjekker spillet alle aktive pekere mot alle aktive utløsere ved hjelp av enkle geometriske beregninger.
 
-Spillet sjekker kontaktene én gang per gjengitte bilde, etter at alle constraints har gjort sine justeringer, og bruker resultatene før Animator-komponentene kjører i neste bilde. Sjekken er uavhengig av fysikkoppdateringene, og oppgavene ved utpassering kjører nå pålitelig.
+Sjekken skjer én gang per gjengitte bilde, etter at alle Constraint-komponenter har flyttet objektene, og spillet tar i bruk resultatene før Animator-komponentene kjører i neste bilde. Sjekken er ikke lenger knyttet til fysikksteget, og oppgavene ved utpassering kjører nå pålitelig.
 
-Unity-lagene og kollisjonsmatrisen for fysikk påvirker ikke sjekken. Spillet sjekker følgende før en peker kan aktivere en utløser.
+Unity-lagene og kollisjonsmatrisen for fysikk har ingen betydning. En peker kan aktivere en utløser når alle de tre vilkårene er oppfylt.
 
-1. Sjekk om formene overlapper.
-2. Sjekk eierskapet. En peker fra samme avatar eller prop som utløseren teller bare hvis utløseren tillater interaksjon med eget innhold. En peker utenfra teller bare hvis utløseren tillater interaksjon med andre. Avatarutløsere bruker `isLocalInteractable` og `isNetworkInteractable` til dette. CVR Spawnable Trigger tillater alltid begge deler.
-3. Sjekk at typene samsvarer. En utløser uten filter godtar alle pekere. Med et filter må minst én av oppføringene samsvare med én av pekerens typer.
+| Vilkår | Regel |
+|---|---|
+| Overlapp | Formene overlapper. |
+| Eierskap | En peker fra samme avatar eller prop som utløseren teller bare hvis utløseren tillater samhandling med eget innhold. En peker fra annet innhold teller bare hvis utløseren tillater samhandling med andre. Avatarutløsere bruker `isLocalInteractable` og `isNetworkInteractable` til dette. CVR Spawnable Trigger tillater alltid begge deler. |
+| Type | En utløser uten filter godtar alle pekere. Med et filter må minst én av oppføringene samsvare med en av pekerens typer. |
 
-Når flere pekere overlapper samme utløser, styrer bare én av dem oppgavene for innpassering og opphold i hvert bilde. Alle klienter som ser samme overlapp, velger samme peker. Oppgavene for utpassering kjører fortsatt for hver peker som forlater området.
+Når flere pekere overlapper samme utløser, styrer bare én av dem utløserens oppgaver ved innpassering og opphold i hvert bilde, slik at alle klienter som ser samme overlapp, velger samme peker. Oppgavene ved utpassering kjører fortsatt for hver peker som forlater området.
+
+### Aktivering og deaktivering av pekere og utløsere [#switching-pointers-and-triggers-on-and-off]
+
+Aktiver eller deaktiver GameObject-et for å slå en peker eller utløser av og på. Etter oppstart har avkrysningsboksen på selve komponenten ingen virkning lenger (en utløserkomponent vises til og med som deaktivert i spillet). Hvis komponenten er deaktivert ved innlasting av innholdet, starter pekeren eller utløseren første gang du aktiverer den.
+
+Siden spillet leser innstillingene én gang ved oppstart, får senere endringer av collideren, `areaSize`, `areaOffset`, `type` eller filterlistene ingen virkning. Endringer av GameObject-ets posisjon, rotasjon og skalering trer derimot i kraft, og det samme gjelder animasjon av `value`.
 
 ### Former [#shapes]
 
-Kontaktsystemet bruker kule, kapsel og boks. En peker kan bare være en kule eller kapsel. Spillet leser bare den første collideren på GameObject-et og bruker den til å bestemme formen som vist i tabellen.
+Systemet bruker tre former, kule, kapsel og boks. Pekere kan bare være kuler eller kapsler. Spillet leser bare den første collideren på GameObject-et og bestemmer formen ut fra denne.
 
 | Collider på GameObject-et | Pekerform | Utløserform |
-|----------------------------|-----------------|-----------------|
+|---|---|---|
 | Ingen | Punkt (kule med radius `0`) i GameObject-ets origo | Boks fra `areaOffset` og `areaSize` |
 | Sphere Collider | Samme kule | Samme kule |
 | Capsule Collider | Samme kapsel | Samme kapsel |
-| Box Collider | Kapsel langs den lengste siden, med halve den korteste siden som radius | Samme boks |
-| Mesh Collider eller en annen collider | Kapsel rundt colliderens yttergrenser | Kapsel rundt colliderens yttergrenser |
+| Box Collider | Kapsel langs den lengste siden, med halvparten av den korteste siden som radius | Samme boks |
+| Mesh Collider eller en annen type | Kapsel tilpasset colliderens yttergrenser | Kapsel tilpasset colliderens yttergrenser |
 
-Formene følger GameObject-ets posisjon, rotasjon og skala. Kuler og kapsler bruker gjennomsnittet av de tre skalaaksene, mens bokser skaleres langs hver akse for seg.
+Formene følger posisjonen, rotasjonen og skaleringen til GameObject-et. Kuler og kapsler bruker gjennomsnittet av de tre skalaaksene, mens bokser skaleres langs hver akse for seg.
 
-Spillet deaktiverer collideren etter å ha lest den, med mindre samme GameObject har en [CVR Pickup Object](/cck/components/cvr-pickup-object), [CVR Interactable](/cck/components/cvr-interactable), [Physics Influencer](/cck/components/physics-influencer) eller [CVR Movement Parent](/cck/components/cvr-movement-parent) som kan ha bruk for den. Spillet genererer aldri en Unity-collider for selve pekeren eller utløseren.
+Spillet deaktiverer collideren etter avlesing, med mindre samme GameObject har en [CVR Pickup Object](/cck/components/cvr-pickup-object), [CVR Interactable](/cck/components/cvr-interactable), [Physics Influencer](/cck/components/physics-influencer) eller [CVR Movement Parent](/cck/components/cvr-movement-parent) som kan trenge den. Spillet genererer aldri Unity-collidere for pekere eller utløsere.
 
 ### Typefiltrering [#type-matching]
 
-Spillet skiller ikke mellom store og små bokstaver når det sjekker pekertypen mot filteret. Filtre finnes bare i avansert modus (`useAdvancedTrigger`). En utløser i enkel modus godtar alle pekere. En avatarutløser bruker `allowedPointer` når listen har oppføringer og faller tilbake på `allowedTypes` når listen er tom. CVR Spawnable Trigger filtrerer bare med `allowedTypes`. Spillet bruker bare de første 16 oppføringene i listen. En peker med tom `type` aktiverer bare utløsere uten filter eller utløsere som viser til akkurat den pekeren i `allowedPointer`.
+Spillet skiller ikke mellom store og små bokstaver når det sammenligner pekertyper med utløsernes filtre. Filtre finnes bare i avansert modus (`useAdvancedTrigger`). En utløser i enkel modus godtar alle pekere. På en avatarutløser har `allowedPointer` forrang når listen inneholder oppføringer. `allowedTypes` brukes bare når den førstnevnte listen er tom. CVR Spawnable Trigger filtrerer bare med `allowedTypes`. Begge listene begrenses til sine første 16 oppføringer. En peker med tom `type` samsvarer bare med utløsere uten filter eller utløsere som har akkurat denne pekeren oppført i `allowedPointer`.
 
 ### Partikkelpekere [#particle-pointers]
 
-Hvis GameObject-et også har en Particle System, fungerer partiklene som pekere. For hver utløser med `allowParticleInteraction` på legger spillet til en skjult trigger-collider og registrerer den i Trigger-modulen til hver partikkelpeker. Aktiver selve modulen og sett Enter til Callback. Hver gang partikler kommer inn i en av colliderne, kopierer spillet de to første til to kulepekere. Størrelsen følger partikkelstørrelsen og modulens Radius Scale, og pekerne forblir aktive i 10 bilder. Disse pekerne bruker fortsatt partikkeltriggerhendelser fra Unity og krever mer enn vanlige pekere, så bruk dem med måte.
+Hvis GameObject-et også har en Particle System-komponent, fungerer partiklene som pekere i stedet. For hver utløser med `allowParticleInteraction` på legger spillet til en skjult triggercollider og registrerer den i Trigger-modulen for hver partikkelpeker. Spillet aktiverer ikke selve modulen automatisk, så aktiver den og sett Enter til Callback. Hver gang partikler kommer inn i en av disse colliderne, kopieres de to første til to kulepekere. Størrelsen på kulene følger partikkelstørrelsen og modulens Radius Scale, og pekerne forblir aktive i 10 bilder. De er fortsatt avhengige av partikkeltriggerhendelser fra Unity og krever mer ressurser enn vanlige pekere, så bruk dem med måte.
 
-## Innebygde avatarpekere [#pointers-on-every-avatar]
+## Automatisk genererte avatarpekere [#pointers-on-every-avatar]
 
-Fra 2026r181 legger spillet til pekere når det laster inn en Humanoid-avatar, både din egen og andres. Pekerne er skjulte objekter under beina i hierarkiet. Du kan ikke endre dem, men du kan angi typene deres i `allowedTypes` på en utløser. En peker kan ha flere typer, slik at du kan velge en hel gruppe (`Finger`) eller én bestemt kroppsdel (`LeftIndex`).
+Fra 2026r181 legger spillet til pekere på alle Humanoid-avatarer ved innlasting, både din egen og andres. Pekerne er skjulte objekter som ligger under beina i hierarkiet. Du kan ikke endre dem, men kan reagere på dem ved å føre opp typene deres i `allowedTypes` på en utløser. Hver peker har flere typer, slik at du kan velge en hel gruppe (`Finger`) eller én bestemt kroppsdel (`LeftIndex`).
 
 | Peker | Typer | Form og plassering |
-|---------|-------|---------------------|
+|---|---|---|
 | Hode | `Head` | Kule på hodebeinet, dimensjonert etter det høyeste av øynene, synspunktet og stemmepunktet |
 | Overkropp | `Torso` | Kapsel fra ryggraden til nakken, på brystbeinet |
 | Venstre hånd | `Hand`, `LeftHand`, `Grab` ved grep | Kapsel fra håndleddet over håndflaten |
@@ -79,22 +87,24 @@ Fra 2026r181 legger spillet til pekere når det laster inn en Humanoid-avatar, b
 | Høyre ringfinger | `Finger`, `RightRing` | Kapsel langs fingerens ytterste segment |
 | Høyre lillefinger | `Finger`, `RightLittle` | Kapsel langs fingerens ytterste segment |
 
-Spillet legger ikke til pekere på tomlene og hopper over kroppsdeler som mangler de nødvendige beina. Overkroppen trenger rygg- og nakkebein, hver hånd trenger tommelbein og minst ett bein ved roten av en finger, og hver fot trenger et tåbein eller et underordnet objekt med `toe` eller `_end` i navnet. Generic-avatarer får ingen slike pekere. Avatarpekerne har `value` lik `1`, så en `SetFromPointer`-oppgave som bruker en slik peker, skriver `1`.
+Tomlene får ingen peker. Spillet hopper over en kroppsdel når den mangler de nødvendige beina. Overkroppen trenger et ryggbein og et nakkebein, hver hånd trenger tommelbeinet og minst ett bein ved roten av en finger, og hver fot trenger et tåbein eller et underordnet objekt med `toe` eller `_end` i navnet. Generic-avatarer (avatarer uten humanoidrigg) får ingen slike pekere. Pekerne har `value` lik `1`, så en oppgave av typen `SetFromPointer` som mottar verdien fra en av dem, skriver `1`.
 
-Pekerne tilhører avataren de sitter på og aktiverer også utløserne på din egen avatar når `isLocalInteractable` er på. Hvis en utløser er i enkel modus eller har tomme filtre i avansert modus, kan du dermed aktivere den med din egen hånd, ditt eget hode eller dine egne fingre. Angi en liste i `allowedTypes` hvis du vil begrense hvilke pekere som aktiverer den.
+Pekerne tilhører avataren de sitter på. De berører derfor også utløserne på din egen avatar når `isLocalInteractable` er på. En utløser i enkel modus, eller i avansert modus med tomme filtre, aktiveres nå når hånden, hodet eller fingrene dine streifer den. Bruk en liste i `allowedTypes` hvis du vil unngå dette.
+
+For andre spillere finnes pekerne bare når avataren er lastet inn. Når klienten din viser en annen spiller som en [Lookalike](/avatars/lookalikes) eller som reservefiguren (avataren lastes fortsatt inn, er skjult på grunn av avstand, er blokkert av filtrene dine eller kunne ikke lastes inn), har erstatningsfiguren verken pekere, kontakter eller collidere. Hendene og hodet til spilleren kan dermed ikke aktivere utløsere på klienten din før den egentlige avataren vises. Før 2026.6.0 hadde erstatningsfiguren for en blokkert avatar slike pekere. På din egen klient får reservefiguren (mens avataren lastes inn, eller hvis innlastingen mislykkes eller avataren blokkeres) og Lookaliken din under forhåndsvisning samme oppsett som en avatar. Hvis figuren har en humanoidrigg, får den derfor automatisk genererte pekere for beina den har.
 
 ### Grepspekeren [#the-grab-pointer]
 
-Spillet aktiverer `Grab` for en hånd bare mens hånden regnes som gripende. Din egen klient avgjør det ut fra håndbevegelsen. Hånden griper når `GestureLeft` eller `GestureRight` ligger mellom `0.5` og `1`, altså når en analog knyttneve er minst halvveis lukket (se [Håndbevegelser](/avatars/hand-gestures)). Når skjelettdata for fingrene styrer hendene, teller det også som grep når alle fem fingrene er minst halvveis bøyd. Andre spillere mottar tilstanden over nettverket, slik at alle ser samme grep.
+`Grab` er bare aktiv for en hånd mens hånden regnes som gripende. Din egen klient avgjør dette ut fra verdien for håndbevegelsen. Hånden regnes som gripende når `GestureLeft` eller `GestureRight` ligger mellom `0.5` og `1`, altså når en analog knyttneve er minst halvveis lukket (se [Håndbevegelser](/avatars/hand-gestures)). Når skjelettdata for fingrene styrer hendene, regnes det også som grep når alle fem fingrene er minst halvveis bøyd. Andre spillere mottar tilstanden over nettverket, slik at alle ser det samme grepet.
 
-Før 2026r181 fulgte den lokale grepspekeren inndata for grep. Nå virker derfor grepspekeren på venstre hånd også i Desktop-modus når du bruker en knyttneve.
+Før 2026r181 fulgte den lokale grepspekeren inndata for grep. Med den nye løsningen fungerer grepspekeren for venstre hånd også i skrivebordsmodus når du bruker håndbevegelsen for knyttneve.
 
 ## Kapasitetsgrenser [#limits]
 
-Kollisjonssystemet har faste grenser. Alle aktive pekere og utløsere teller med, inkludert avatarpekerne spillet genererer.
+Kollisjonssystemet har faste kapasitetsgrenser, og alle aktive pekere og utløsere teller med, inkludert automatisk genererte avatarpekere.
 
 | Omfang | Grense |
-|------|-------|
+|---|---|
 | Din egen avatar | 256 aktive pekere og utløsere |
 | Hver annen spillers avatar | 64 aktive pekere |
 | Hver prop | 64 aktive pekere og utløsere |
@@ -102,53 +112,51 @@ Kollisjonssystemet har faste grenser. Alle aktive pekere og utløsere teller med
 | Hele scenen | 4096 aktive pekere og utløsere |
 | Filteroppføringer per utløser | 16 (`allowedTypes` eller `allowedPointer`) |
 | Partikkelpeker | Teller som 2 pekere og gjør høyst 2 partikler til pekere per triggerhendelse |
-| Par av pekere og utløsere per bilde | 512 for hele scenen, med prioritet til par som allerede har kontakt |
+| Par av pekere og utløsere per bilde | 512 i hele scenen, med prioritet til par som allerede berører hverandre |
 
-Avatarutløsere finnes bare på din egen kopi av avataren, så andre spilleres kopier har bare pekere. Grensen på 64 for disse kopiene inkluderer opptil 15 automatisk genererte pekere. Ta høyde for dem hvis andre spillere skal kunne bruke dine egne pekere.
+Avatarutløsere finnes bare på kopien av din egen avatar på klienten din. Kopiene hos andre spillere har dermed bare pekere. Grensen på 64 for disse kopiene inkluderer opptil 15 automatisk genererte pekere, så ta hensyn til dette hvis andre spillere skal kunne bruke pekerne du legger til.
 
-Når en avatar eller prop overskrider grensen, fjerner spillet de eldste aktive pekerne og utløserne fra registeret for å gjøre plass. Dermed kan noe annet på samme innhold slutte å reagere uten varsel. Når hele scenen har nådd 4096, legger spillet ikke til flere pekere eller utløsere.
+Når en avatar eller prop overskrider sin grense, avregistrerer spillet de eldste aktive pekerne og utløserne for å gjøre plass. Dermed kan en annen del av samme innhold slutte å reagere uten varsel. Når hele scenen har nådd 4096, legger spillet ikke til nye pekere eller utløsere.
 
-## Hvorfor sluttet eldre oppsett å virke? [#setups-that-stopped-working]
+## Oppsett som sluttet å fungere [#setups-that-stopped-working]
 
-Spillet konverterer eldre innhold automatisk. Noen oppsett var avhengige av hvordan triggersystemet i Unity fungerte, og sluttet å virke i 2026r181.
+Spillet konverterer eldre innhold automatisk, men noen oppsett fungerte bare på grunn av virkemåten til triggersystemet i Unity, og sluttet å fungere i 2026r181.
 
-### Hvorfor aktiverer pekeren utløseren på samme GameObject? [#pointer-and-trigger-on-the-same-gameobject]
+### Peker og utløser på samme GameObject [#pointer-and-trigger-on-the-same-gameobject]
 
-På enkelte avatarer lå pekeren og utløseren på samme GameObject. Oppsettet brukte laget ved opplasting og lagendringen ved innholdsfiltrering til å hindre kontakt mellom dem. Laget spiller ikke lenger noen rolle, så pekeren aktiverer nå sin egen utløser når interaksjon med eget innhold er tillatt.
+På enkelte avatarer lå en peker og en utløser på samme GameObject. Oppsettet var avhengig av laget ved opplasting og endringen av lag under innholdsfiltrering for å hindre at de registrerte hverandre. Lagene har ikke lenger betydning, så pekeren aktiverer nå sin egen utløser når samhandling med eget innhold er tillatt.
 
-Bytt utløseren til avansert modus og før bare typene den skal reagere på inn i `allowedTypes`. Gi din egen peker en annen type. Hvis en avatarutløser bare skal reagere på andre spillere, slår du av `isLocalInteractable`. Da får du samme virkning som lagoppsettet ga før. På propper godtar CVR Spawnable Trigger alltid proppens egne pekere, så der må du bruke typefilteret.
+Bytt utløseren til avansert modus, før bare typene den skal reagere på opp i `allowedTypes`, og gi din egen peker en annen type. Hvis en avatarutløser bare skal reagere på andre spillere, slår du av `isLocalInteractable`, som gir samme virkning som det tidligere lagoppsettet. På propper godtar CVR Spawnable Trigger alltid proppens egne pekere, så der er typefilteret eneste løsning.
 
-### Hvorfor har en egendefinert collider endret form? [#custom-or-mesh-collider-shapes]
+### Egendefinerte colliderformer og Mesh Collider [#custom-or-mesh-collider-shapes]
 
-Egne collidere på utløsere var aldri en tiltenkt funksjon. Med triggersystemet i Unity så det likevel ut til at Mesh Collider og flere collidere på samme objekt fungerte, og hver collider sendte egne hendelser ved inn- og utpassering. Nå leser spillet bare den første collideren og erstatter en Mesh Collider med en omtrentlig kapsel rundt yttergrensene.
+Å legge til egne collidere på en utløser var aldri en tiltenkt funksjon. Med triggersystemet i Unity så det ut til at Mesh Collider og flere collidere på samme objekt fungerte, og hver collider på objektet utløste egne hendelser ved inn- og utpassering. Nå leser spillet bare den første collideren, og Mesh Collider blir til en omtrentlig kapsel rundt yttergrensene.
 
-Bruk én Sphere, Capsule eller Box Collider per utløser (Sphere eller Capsule for en peker), eller fjern collideren og dimensjoner utløseren med `areaSize` og `areaOffset`. Del uvanlige former opp i flere utløsere på underordnede GameObjects, og ta hensyn til grensene ovenfor.
+Bruk én Sphere, Capsule eller Box Collider per utløser (Sphere eller Capsule for en peker), eller fjern collideren og dimensjoner utløseren med `areaSize` og `areaOffset`. Del en uvanlig form opp i flere utløsere på underordnede GameObjects, og ta hensyn til grensene ovenfor.
 
-### Hvorfor virker ikke gripeobjektet eller den interaktive komponenten? [#pickups-and-interactables-that-used-the-generated-collider]
+### Objekter som brukte den genererte collideren til grep eller samhandling [#pickups-and-interactables-that-used-the-generated-collider]
 
-Pekere og utløsere genererte tidligere en Unity-collider. Enkelte gripeobjekter og interaktive komponenter på samme GameObject var avhengige av den for å virke. Spillet oppretter den ikke lenger, så slike gripeobjekter kan ikke gripes. Har du lagt til en collider for gripeobjektet, lar spillet den fortsatt være aktiv. Pekeren eller utløseren henter nå også formen sin fra den, så virkemåten til én av dem kan ha endret seg.
+Tidligere genererte pekere og utløsere en Unity-collider. Enkelte objekter som kunne gripes eller brukes til samhandling på samme GameObject, var avhengige av denne. Collideren genereres ikke lenger, så slike objekter kan ikke lenger gripes. Hvis du la til en egen collider for objektet som kan gripes, beholder spillet denne aktivert, men nå henter også pekeren eller utløseren formen sin fra den. Det kan føre til at en av dem oppfører seg annerledes enn før.
 
-Gi gripeobjektet eller den interaktive komponenten en egen collider og flytt pekeren eller utløseren til et underordnet GameObject, slik at formene blir uavhengige av hverandre.
+Gi objektet som skal gripes eller brukes til samhandling, en egen collider, og flytt pekeren eller utløseren til et underordnet GameObject, slik at formene er uavhengige av hverandre.
 
 ## Komponenter som bruker pekere [#consumers]
 
 | Komponent | Bruk av pekere |
 |---|---|
-| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Kontaktmottaker på din egen avatar. Filtrerer med `allowedPointer` eller `allowedTypes`. |
-| [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) | Kontaktmottaker på en prop. Filtrerer med `allowedTypes` og endrer synkroniserte verdier. |
-| [CVR Interactable](/cck/components/cvr-interactable) | On Pointer Enter og Exit bruker fortsatt triggerhendelser fra Unity og registrerer bare pekere hvis GameObject-et deres beholder en aktiv collider (se avsnittet om former). Automatisk genererte avatarpekere har ingen collider. `allowedTypes` krever nøyaktig samsvar, også mellom store og små bokstaver. |
+| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Utløser på din egen avatar som endrer avatarens Animator-parametere. Filtrerer med `allowedPointer` eller `allowedTypes`. |
+| [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) | Utløser på en prop som endrer proppens synkroniserte verdier. Filtrerer med `allowedTypes`. |
+| [CVR Interactable](/cck/components/cvr-interactable) | On Pointer Enter og Exit bruker fortsatt triggerhendelser fra Unity og registrerer derfor bare pekere der GameObject-et beholder en aktivert collider (se avsnittet om former). Automatisk genererte avatarpekere har ingen collider. Sjekken av `allowedTypes` krever nøyaktig samsvar, også mellom store og små bokstaver. |
 | [CVR Toggle State Trigger](/cck/components/cvr-toggle-state-trigger) | Ingen funksjon i gjeldende spillbuild bruker komponenten. |
 
 ## Testing [#testing]
 
-Gizmoene under Experimental i spillinnstillingene kan vise pekere og utløsere. Når du slår dem på, tegner spillet alle pekere og utløsere innenfor 15 m fra kameraet, inkludert automatisk genererte avatarpekere, med form og typeliste. Slik ser du raskt hvorfor en utløser ikke reagerer.
-
-La `OwnerId` og `SourceContentType` stå urørt. Spillet fyller ut disse egenskapene når det laster inn innholdet.
+Gizmoene i spillinnstillingene under Experimental kan tegne pekere og utløsere under kjøring. Når de er på, tegner spillet alle pekere og utløsere innenfor 15 m fra kameraet med form og typeliste, inkludert de automatisk genererte avatarpekerne. Dette er den raskeste måten å se hvorfor noe ikke aktiveres.
 
 :::caution[MagicaCloth]
-En MagicaCloth-komponent på pekerens GameObject eller et overordnet objekt kan føre til at pekeren ikke virker som den skal. Derfor viser Inspector i CCK en feilmelding for dette oppsettet.
+Inspector i CCK viser en feilmelding når en MagicaCloth-komponent ligger på pekerens GameObject eller et overordnet objekt, fordi pekeren da kanskje ikke fungerer som tiltenkt.
 :::
 
-## Relaterte komponenter [#related]
+## Relaterte sider [#related]
 
-Implementasjonen ligger i `ABI.CCK.Components.CVRPointer`, `NAK.Contacts.PointerToContact`, `NAK.Contacts.TriggerToContact`, `NAK.Contacts.ContactConversion`, `NAK.Contacts.ContactsTools` og `NAK.Contacts.ContactManager` i `Assembly-CSharp.dll`. Se også [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger), [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) og [Håndbevegelser](/avatars/hand-gestures).
+De mest aktuelle sidene videre er [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger), [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) og [Håndbevegelser](/avatars/hand-gestures).

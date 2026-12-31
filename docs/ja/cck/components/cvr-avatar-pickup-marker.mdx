@@ -1,43 +1,38 @@
 ---
 title: "CVR Avatar Pickup Marker"
-description: "アバターを展示するための非推奨マーカーで、ゲーム内での処理は CVR Content Placard が担います。新規ワールドでは CVR Content Placard を使います。"
+description: "非推奨のアバターペデスタル用マーカーです。現在はゲーム内で CVR Content Placard として動作するため、新しいワールドでは CVR Content Placard を使います。"
 source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
-sourceHash: "656fefd61d14"
+sourceHash: "b09b7ff592c4"
 ---
 
-CVR Avatar Pickup Marker を置くと、プレイヤーがアバターをプレビューし、そのアバターに切り替えられる場所をワールド内に設けられます。ゲーム内の処理を担う [CVR Content Placard](cvr-content-placard) が後継となり、このマーカーは CCK 4.0.2 で非推奨になりました。
+Avatar Pickup Marker は、プレイヤーがアバターをプレビューし、そのアバターに切り替えられる場所をワールド内に指定します。CCK 4.0.2 から非推奨になり、ゲーム内でも実際に使われている [CVR Content Placard](cvr-content-placard) に置き換えられました。
 
 <Badge text="許可対象：ワールド" variant="success" /> <Badge text="非推奨" variant="caution" />
 
-## 非推奨化と互換性 [#status]
+## 非推奨化と互換性
 
-CCK 4.0.2 では、コードに「Deprecated, use CVRContentPlacard instead」というコメントを添えて、このコンポーネントを Add Component メニューから除外しています。Inspector でも **Convert to CVRContentPlacard** ボタンの横に同じ警告が表示されます。このボタンを押すと、エディターは `CVRContentPlacard` を追加するか、すでにあれば再利用し、`contentType = Avatar` と元の GUID を設定してからマーカーを削除します。複数のオブジェクトを選択して一括変換でき、変換を元に戻すこともできます。
+CCK 4.0.2 以降は Add Component メニューに表示されず、Inspector に非推奨の警告と Convert to CVRContentPlacard ボタンが表示されます。このボタンを押すと CVR Content Placard が追加されます（すでにあれば再利用されます）。コンテンツ種別が Avatar に設定され、同じ GUID が引き継がれた後、マーカーが削除されます。変換は Undo と複数オブジェクトの編集に対応しています。
 
-配置済みのマーカーがそのまま動作するのは、ゲームが `Start` で同じゲームオブジェクトに `CVRContentPlacard` を追加するためです。ゲームはコンテンツ種別に `PlacardContentType.Avatar`、GUID に `avatarGuid` の値を設定し、マーカーのメソッドに対する呼び出しをすべて追加先のコンポーネントへ転送します。
+すでに設置したマーカーは引き続き動作します。ゲーム内では各マーカーと同じ GameObject に、指定したアバターの CVR Content Placard が追加されます。プレイヤーにはこの Placard が見え、操作も Placard に対して行われます。マーカーのメソッドも Placard に作用します。
 
-## フィールド [#fields]
+## フィールド
 
 | 名前         | 型     | 説明 |
 |--------------|----------|-------------|
-| `avatarGuid` | `string` | 表示するアバターの GUID です。 |
+| `avatarGuid` | `string` | 表示するアバターの GUID。 |
 
-## メソッド [#methods]
+## メソッド
 
 | 名前 | 説明 |
 |------|-------------|
-| `ShowAvatarDetailsPage()` | メインメニューでアバターの詳細ページを開きます（CVR Content Placard の `OpenDetails()`）。 |
-| `ChangeAvatar()` | ローカルプレイヤーを表示中のアバターに切り替えます（CVR Content Placard の `PrimaryAction()`）。 |
-| `TrySetGuid(string)` | 表示先を別のアバターに切り替え、`TrySetContent` の結果を返します。ゲーム側のクラスでのみ使えます。 |
-| `SetGuid(string)` | `TrySetGuid` を呼び出す従来のメソッドです。結果は返しません。 |
+| `ShowAvatarDetailsPage()` | Placard の詳細ボタンと同様に、メインメニューでアバターの詳細ページを開きます。 |
+| `ChangeAvatar()` | Placard のメインボタンと同様に、ローカルプレイヤーを指定したアバターに切り替えます。そのアバターを使用できないプレイヤーの場合は何も起こりません。 |
+| `SetGuid(string)` | Placard の対象を別のアバターに変更します。 |
 
-:::tip[詳細ページを開く頻度の上限]
-詳細ページを開ける頻度は 3 秒に 1 回までで、この上限はすべての CVR Content Placard とマーカーで共有されます。
+:::tip[呼び出し頻度の制限]
+UnityEvent から呼び出す場合、`ShowAvatarDetailsPage()` と `ChangeAvatar()` はそれぞれ 3 秒に 1 回まで実行でき、この制限はワールド内のすべての Placard とマーカーで共有されます。
 :::
 
-## 関連ページ [#related]
+## 関連ページ
 
-ワールド内でのコンテンツの案内には、[CVR Content Placard](cvr-content-placard)、[Spawnable Pickup Marker](spawnable-pickup-marker)、[CVR Portal Marker](cvr-portal-marker) も参照できます。
-
-## 実装の参照先 [#source]
-
-ゲーム側の実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAvatarPickupMarker` に、エディター側の実装は `Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` にあります。
+[CVR Content Placard](cvr-content-placard)、[Spawnable Pickup Marker](spawnable-pickup-marker)、[CVR Portal Marker](cvr-portal-marker) を参照してください。

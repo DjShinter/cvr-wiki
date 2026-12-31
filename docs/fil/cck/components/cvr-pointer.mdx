@@ -1,74 +1,82 @@
 ---
 title: "CVR Pointer"
-description: "Ginagawang pointer ang transform upang makapagpaandar ng mga trigger ng avatar at spawnable, kasama ang mga awtomatikong pointer, collision system na walang collider, mga limitasyon nito at mga setup na tumigil sa paggana."
+description: "Ginagawang pointer ang transform upang magpaandar ng mga trigger ng avatar at spawnable, kasama ang mga pointer na idinadagdag ng laro sa bawat avatar, ang collision system na walang collider, mga limitasyon nito at mga setup na naapektuhan."
 tags: [pointers, triggers, avatars, props, worlds]
 source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
-sourceHash: "c2068a49c010"
+sourceHash: "465fe730708a"
 ---
 
-Nilalagyan ng CVR Pointer ang isang GameObject ng kakayahang mag-activate ng mga trigger. Nagtataglay ito ng string na `type` at ng `value`. Tumutugon ang trigger na tumatanggap sa type kapag pumasok, nanatili o lumabas ang pointer. Magagamit ito sa pagbuo ng touch interaction sa avatar o prop at sa pag-aayos ng mga lumang setup na tumigil sa pagtugon matapos baguhin ang collision system sa 2026r181.
+Ginagawang pointer ng CVR Pointer ang GameObject upang makapagpaandar ng mga trigger. Itinatakda rito ang string na `type` at ang `value`. Tumutugon ang anumang trigger na tumatanggap sa type kapag pumasok, nanatili sa loob o lumabas ang pointer. Mahalaga ito sa pagbuo ng mga interaksiyon sa paghipo sa avatar o prop, at sa pag-aayos ng mga lumang setup na tumigil sa pagtugon mula nang baguhin ang collision system sa 2026r181.
 
 <Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
-Iisang CVR Pointer lamang ang puwedeng idagdag sa bawat GameObject (`DisallowMultipleComponent`). Sa editor, ipinapakita ang pointer bilang maliit na asul na sphere.
+Isang CVR Pointer lamang ang maaaring ilagay sa bawat GameObject (`DisallowMultipleComponent`). Ipinapakita ito sa editor bilang maliit na asul na sphere.
 
 ## Mga field [#fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
 |---|---|---|---|
-| `type`  | `string` |         | Label na ginagamit sa pag-filter ng trigger. Walang pagkakaiba ang malaki at maliit na titik, kaya iisang type ang `LeftHand`, `lefthand` at `LEFTHAND`. |
-| `value` | `float`  | `0`     | Value na dala ng pointer at kinokopya ng mga task na naka-set sa `SetFromPointer`. Maaaring i-animate ito. Kinukuha rin ng laro ang pagbabagong ginawa habang naka-disable ang pointer at inilalapat iyon kapag muli itong na-enable. |
+| `type` | `string` | | Label na batayan ng pag-filter ng mga trigger. Hindi isinasaalang-alang ang laki ng titik sa pagtutugma, kaya iisang type ang `LeftHand`, `lefthand` at `LEFTHAND`. |
+| `value` | `float` | `0` | Value na dala ng pointer. Kinokopya ito ng mga task na nakatakda sa `SetFromPointer`. I-animate ito upang baguhin sa runtime. Nakukuha ng laro ang mga pagbabagong mula sa animation, pati ang pagbabagong ginawa habang naka-disable ang pointer, na inilalapat kapag naka-on itong muli. Ang value na itinakda sa ibang paraan, halimbawa mula sa Lua script, ay magkakabisa lamang sa susunod na pag-enable ng pointer component. |
 
 ## Collision ng pointer at trigger [#how-pointers-and-triggers-collide]
 
-Mula 2026r181, hindi na gumagamit ang mga pointer at trigger ng mga Unity collider o trigger message ng Unity. Sa `Start`, ginagawang contact sender ng laro ang bawat CVR Pointer (`PointerToContact.Create`) at contact receiver ang bawat [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) o [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) (`TriggerToContact.Create`). Sinusuri ng `NAK.Contacts.ContactManager` ang bawat aktibong sender laban sa bawat aktibong receiver gamit ang mga kalkulasyon sa hugis sa mga background job.
+Mula 2026r181, hindi na gumagamit ang mga pointer at trigger ng mga Unity collider o mga trigger message ng Unity. Sa pagsisimula ng pointer, [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) o [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger), isang beses lamang binabasa ng laro ang hugis at mga setting nito. Mula noon, sariling sinusuri ng laro ang bawat aktibong pointer laban sa bawat aktibong trigger sa pamamagitan ng mga simpleng kalkulasyon sa hugis.
 
-Tumatakbo ang pagsusuri nang minsan bawat frame na nire-render, pagkatapos gumalaw ang mga object ayon sa mga constraint. Inilalapat ang resulta bago tumakbo ang mga Animator sa susunod na frame. Hiwalay na ito sa physics tick at maaasahan na ang pagtakbo ng mga exit task.
+Isang beses bawat frame na nire-render ang pagsusuri, kapag nailipat na ng mga constraint ang lahat ng object. Inilalapat ang mga resulta bago tumakbo ang mga Animator sa susunod na frame. Hiwalay na ang pagsusuri sa physics tick at maaasahan na ang pagtakbo ng mga task sa paglabas ng pointer.
 
-Walang epekto ang mga layer at physics collision matrix ng Unity. Tatlong kondisyon ang kailangang matupad bago mag-interact ang pointer at trigger.
+Walang epekto ang mga layer ng Unity at ang physics collision matrix. Nagkakaroon ng interaksiyon ang pointer at trigger kapag natupad ang tatlong kondisyong ito.
 
-1. Tiyaking magkapatong ang mga hugis.
-2. Tiyaking pinapayagan ng tuntunin sa ownership ang interaction. Binibilang lamang ang pointer mula sa parehong avatar o prop kung pinapayagan ng trigger ang self interaction. Binibilang lamang ang pointer mula sa ibang content kung pinapayagan ang interaction mula sa iba. Ang batayan sa avatar trigger ay `isLocalInteractable` at `isNetworkInteractable`. Parehong palaging pinapayagan sa spawnable trigger.
-3. Tiyaking tugma ang mga type. Tumatanggap ng anumang pointer ang trigger na walang filter. Kung may filter, kailangang tumugma ang kahit isang entry nito sa isa sa mga type ng pointer.
+| Kundisyon | Patakaran |
+|---|---|
+| Overlap | Magkapatong ang kanilang mga hugis. |
+| Ownership | Binibilang lamang ang pointer mula sa parehong avatar o prop kung pinapayagan ng trigger ang interaksiyon sa sarili, at ang pointer mula sa iba pang content kung pinapayagan nito ang interaksiyon mula sa iba. Sa avatar trigger, ibinabatay ito sa `isLocalInteractable` at `isNetworkInteractable`. Sa spawnable trigger, palaging pinapayagan ang dalawa. |
+| Type | Tumatanggap ng lahat ng pointer ang trigger na walang filter. Kung may filter, kailangang tumugma ang kahit isang entry nito sa isa sa mga type ng pointer. |
 
-Kapag magkapatong ang ilang pointer sa isang trigger, isa lamang ang nagpapatakbo ng mga enter at stay task nito sa bawat frame. Parehong pointer ang pinipili ng lahat ng client na nakakakita ng parehong overlap. Tumatakbo pa rin ang exit task para sa bawat pointer na lumalabas.
+Kapag magkapatong ang ilang pointer sa iisang trigger, isa lamang ang nagpapatakbo sa mga task sa pagpasok at pananatili sa loob ng trigger sa bawat frame, kaya iisang pointer ang pinipili ng bawat client na nakakakita ng parehong overlap. Tumatakbo pa rin ang task sa paglabas para sa bawat pointer na lumalabas.
+
+### Pag-on at pag-off ng mga pointer at trigger [#switching-pointers-and-triggers-on-and-off]
+
+I-toggle ang GameObject upang i-on o i-off ang pointer o trigger. Kapag nakapagsimula na ito, wala nang epekto ang enabled na checkbox ng mismong component (lumalabas pa ngang naka-disable ang trigger component sa laro). Kung naka-disable ang component ng pointer o trigger sa pag-load ng content, magsisimula ito sa unang pag-enable.
+
+Dahil isang beses lamang binabasa ang mga setting sa pagsisimula, walang epekto ang pagbabago sa collider, `areaSize`, `areaOffset`, `type` o mga listahan ng filter pagkatapos nito. May epekto pa rin ang paggalaw, pag-ikot at pag-scale ng GameObject, pati ang pag-animate sa `value`.
 
 ### Mga hugis [#shapes]
 
-Tatlong hugis ang kinikilala ng contact system, ang sphere, capsule at box. Sphere o capsule lamang ang maaaring hugis ng pointer. Ang unang collider lamang sa GameObject ang binabasa at dito ibinabatay ang hugis.
+Tatlo ang posibleng hugis, ang sphere, capsule at box. Sphere o capsule lamang ang puwedeng hugis ng pointer. Ang unang collider lang sa GameObject ang binabasa, at dito ibinabatay ang hugis ayon sa talahanayan.
 
 | Collider sa GameObject | Hugis ng pointer | Hugis ng trigger |
-|----------------------------|-----------------|-----------------|
-| Wala | Point (sphere na may radius na `0`) sa origin ng GameObject | Box mula sa `areaOffset` at `areaSize` |
+|---|---|---|
+| Wala | Punto (sphere na may radius na `0`) sa origin ng GameObject | Box mula sa `areaOffset` at `areaSize` |
 | Sphere Collider | Parehong sphere | Parehong sphere |
 | Capsule Collider | Parehong capsule | Parehong capsule |
-| Box Collider | Capsule sa kahabaan ng pinakamahabang gilid, na ang radius ay kalahati ng pinakamaikling gilid | Parehong box |
-| Mesh Collider o iba pa | Capsule na nakapalibot sa bounds ng collider | Capsule na nakapalibot sa bounds ng collider |
+| Box Collider | Capsule sa kahabaan ng pinakamahabang gilid na may radius na kalahati ng pinakamaikling gilid | Parehong box |
+| Mesh Collider o iba pa | Capsule na iniangkop sa palibot ng bounds ng collider | Capsule na iniangkop sa palibot ng bounds ng collider |
 
-Sumusunod ang mga hugis sa posisyon, rotation at scale ng GameObject. Ginagamit sa sphere at capsule ang average ng scale sa tatlong axis. Magkahiwalay na sinusunod ng box ang scale ng bawat axis.
+Sumusunod ang mga hugis sa posisyon, rotation at scale ng kanilang GameObject. Sa sphere at capsule, ginagamit ang average ng scale sa tatlong axis. Ang box ay nag-i-scale ayon sa bawat axis.
 
-Dini-disable ng laro ang collider matapos itong basahin, maliban kung may [CVR Pickup Object](/cck/components/cvr-pickup-object), [CVR Interactable](/cck/components/cvr-interactable), [Physics Influencer](/cck/components/physics-influencer) o [CVR Movement Parent](/cck/components/cvr-movement-parent) sa parehong GameObject na maaaring mangailangan nito. Walang ginagawang Unity collider para sa mismong pointer o trigger.
+Pagkatapos basahin ang collider, dini-disable ito ng laro maliban kung may [CVR Pickup Object](/cck/components/cvr-pickup-object), [CVR Interactable](/cck/components/cvr-interactable), [Physics Influencer](/cck/components/physics-influencer) o [CVR Movement Parent](/cck/components/cvr-movement-parent) sa parehong GameObject na posibleng mangailangan nito. Hindi kailanman gumagawa ng Unity collider para sa pointer o trigger.
 
 ### Pagtutugma ng type [#type-matching]
 
-Walang pagkakaiba ang malaki at maliit na titik sa pagtutugma ng type ng pointer at filter ng trigger. May filter lamang sa advanced mode (`useAdvancedTrigger`). Tumatanggap ng anumang pointer ang trigger sa simple mode. Sa avatar trigger, `allowedPointer` ang ginagamit kung may laman ito, at `allowedTypes` kung wala. Sa spawnable trigger, `allowedTypes` lamang ang filter. Unang 16 na entry lamang ang ginagamit sa alinmang listahan. Ang pointer na walang laman ang `type` ay tumutugma lamang sa trigger na walang filter o sa trigger na naglilista ng mismong pointer sa `allowedPointer`.
+Hindi isinasaalang-alang ang laki ng titik sa paghahambing ng mga type ng pointer at mga filter ng trigger. Sa advanced mode lamang may filter ang trigger (`useAdvancedTrigger`). Tumatanggap ng anumang pointer ang trigger sa simple mode. Sa avatar trigger, inuuna ang `allowedPointer` kung may laman ito, at ginagamit lamang ang `allowedTypes` kung walang laman ang una. Sa spawnable trigger, `allowedTypes` lamang ang batayan ng pag-filter. Nililimitahan ang alinmang listahan sa unang 16 na entry. Ang pointer na walang laman ang `type` ay tumutugma lamang sa mga trigger na walang filter o sa mga trigger na naglilista ng mismong pointer na iyon sa `allowedPointer`.
 
 ### Mga particle pointer [#particle-pointers]
 
-Kung may Particle System din sa GameObject, ang mga particle nito ang nagsisilbing pointer. Para sa bawat trigger na naka-on ang `allowParticleInteraction`, nagdaragdag ang laro ng nakatagong trigger collider at nirerehistro ito sa Trigger module ng bawat particle pointer. I-enable ang module at itakda ang Enter sa Callback. Sa tuwing may pumapasok na mga particle sa collider na iyon, kinokopya ang unang dalawa upang maging dalawang sphere pointer. Ibinabatay ang laki sa laki ng particle at sa Radius Scale ng module. Nananatiling aktibo ang mga pointer nang 10 frame. Umaasa pa rin ang mga ito sa mga particle trigger event ng Unity at mas mabigat ang pagproseso kaysa sa karaniwang pointer, kaya limitahan ang paggamit.
+Kapag may Particle System din sa GameObject, ang mga particle nito ang nagsisilbing pointer. Para sa bawat trigger na naka-on ang `allowParticleInteraction`, nagdaragdag ang laro ng nakatagong trigger collider at nirerehistro ito sa Trigger module ng bawat particle pointer. Hindi awtomatikong ino-on ang module, kaya i-enable ito at itakda ang Enter sa Callback. Sa tuwing pumapasok ang mga particle sa isa sa mga collider na iyon, kinokopya ang unang dalawa bilang dalawang sphere pointer na ang laki ay batay sa laki ng particle at sa Radius Scale ng module. Nananatiling aktibo ang mga ito nang 10 frame. Umaasa pa rin ang mga ito sa mga particle trigger event ng Unity at mas mabigat ang pagproseso kaysa sa mga karaniwang pointer, kaya limitahan ang paggamit.
 
 ## Mga pointer sa bawat avatar [#pointers-on-every-avatar]
 
-Mula 2026r181, nagdaragdag ang laro ng mga pointer sa bawat humanoid avatar sa pag-load, lokal man o remote. Mga nakatagong object ang mga ito na naka-parent sa mga bone at hindi maaaring baguhin. Upang tumugon ang trigger, ilista ang mga type sa `allowedTypes` nito. Maraming type ang dala ng bawat pointer, kaya maaaring tumugma sa buong pangkat (`Finger`) o sa isang partikular na bahagi (`LeftIndex`).
+Mula 2026r181, nagdaragdag ang laro ng mga pointer sa bawat humanoid avatar sa pag-load, lokal man o remote. Nakatago ang mga object na ito, naka-parent sa mga bone at hindi puwedeng baguhin. Upang tumugon sa mga ito, ilista ang mga type nila sa `allowedTypes` ng trigger. Maraming type ang dala ng bawat pointer, kaya puwedeng tumugma sa buong pangkat (`Finger`) o sa isang partikular na bahagi (`LeftIndex`).
 
 | Pointer | Mga type | Hugis at posisyon |
-|---------|-------|---------------------|
+|---|---|---|
 | Ulo | `Head` | Sphere na nakapatong sa bone ng ulo, na ang laki ay batay sa pinakamataas sa mga mata, viewpoint at voice point |
 | Katawan | `Torso` | Capsule mula sa gulugod hanggang leeg, sa bone ng dibdib |
 | Kaliwang kamay | `Hand`, `LeftHand`, `Grab` habang nakakapit | Capsule mula sa pulsuhan na tumatawid sa palad |
 | Kanang kamay | `Hand`, `RightHand`, `Grab` habang nakakapit | Capsule mula sa pulsuhan na tumatawid sa palad |
-| Kaliwang paa | `Foot`, `LeftFoot` | Capsule mula sa bone ng paa hanggang sa mga daliri |
-| Kanang paa | `Foot`, `RightFoot` | Capsule mula sa bone ng paa hanggang sa mga daliri |
+| Kaliwang paa | `Foot`, `LeftFoot` | Capsule mula sa bone ng paa hanggang sa mga daliri ng paa |
+| Kanang paa | `Foot`, `RightFoot` | Capsule mula sa bone ng paa hanggang sa mga daliri ng paa |
 | Bibig | `Mouth` | Sphere na may radius na humigit-kumulang 2 cm sa posisyon ng boses |
 | Kaliwang hintuturo | `Finger`, `LeftIndex`, `Index` | Capsule sa dulong segment ng daliri |
 | Kaliwang gitnang daliri | `Finger`, `LeftMiddle` | Capsule sa dulong segment ng daliri |
@@ -79,76 +87,76 @@ Mula 2026r181, nagdaragdag ang laro ng mga pointer sa bawat humanoid avatar sa p
 | Kanang palasingsingan | `Finger`, `RightRing` | Capsule sa dulong segment ng daliri |
 | Kanang hinliliit | `Finger`, `RightLittle` | Capsule sa dulong segment ng daliri |
 
-Walang pointer ang hinlalaki. Nilalaktawan ang bahaging kulang sa kinakailangang bone. Kailangan ng katawan ang gulugod at leeg, ng bawat kamay ang hinlalaki at kahit isang bone sa base ng daliri, at ng bawat paa ang bone ng mga daliri o child na may `toe` o `_end` sa pangalan. Walang awtomatikong pointer ang Generic na avatar. `1` ang `value` ng bawat awtomatikong pointer, kaya `1` ang isinusulat ng task na `SetFromPointer` kapag iyon ang source.
+Walang pointer ang mga hinlalaki. Nilalaktawan ang bahagi kung kulang ang mga kinakailangang bone. Kailangan ng katawan ang gulugod at leeg, ng bawat kamay ang hinlalaki at kahit isang bone sa base ng daliri, at ng bawat paa ang bone ng mga daliri ng paa o child na may `toe` o `_end` sa pangalan. Walang ganitong pointer ang mga Generic na avatar (hindi humanoid). Ang `value` ng mga pointer na ito ay `1`, kaya nagsusulat ang task na `SetFromPointer` ng `1` kapag isa sa mga ito ang source.
 
-Pag-aari ng avatar ang mga pointer na ito, kaya maaari rin nilang ma-activate ang mga trigger ng parehong avatar kapag naka-on ang `isLocalInteractable`. Ang trigger sa simple mode o nasa advanced mode na walang laman ang mga filter ay gumagana kapag nasagi ng sariling kamay, ulo o mga daliri ng avatar. Magtakda ng listahang `allowedTypes` upang limitahan kung aling type ang tatanggapin.
+Pag-aari ng avatar ang mga pointer na nakakabit dito, kaya nakaaabot din ang mga ito sa sariling mga trigger ng avatar kapag naka-on ang `isLocalInteractable`. Gumagana na ang trigger sa simple mode, o nasa advanced mode na walang laman ang mga filter, kapag nasagi ng sariling kamay, ulo o mga daliri ng avatar. Kung hindi ito ang gustong mangyari, magtakda ng listahang `allowedTypes`.
+
+Sa ibang manlalaro, tanging ang na-load na avatar ang may ganitong mga pointer. Habang ipinapakita ng lokal na client ang [Lookalike](/avatars/lookalikes) ng ibang manlalaro o ang fallback na pigura (naglo-load pa ang avatar, nakatago dahil sa distansya, naka-block ng mga filter o nabigong mag-load), walang pointer, contact o collider ang pamalit na iyon. Kaya hindi mapapagana ng mga kamay at ulo nito ang mga trigger sa lokal na client hanggang maipakita ang aktuwal na avatar. Bago ang 2026.6.0, may mga pointer, contact at collider ang placeholder na ipinapakita para sa naka-block na avatar. Sa client mismo ng gumagamit ng avatar, ang fallback na pigura (habang naglo-load ang avatar, o kapag nabigong mag-load o na-block ito) at ang Lookalike habang pini-preview ito ay sine-set up tulad ng isang avatar, kaya kung humanoid ito, magkakaroon ito ng mga awtomatikong pointer para sa mga bone na mayroon ito.
 
 ### Grab pointer [#the-grab-pointer]
 
-Aktibo lamang ang `Grab` sa kamay habang itinuturing itong nakakapit. Ibinabatay ito ng lokal na client sa value ng gesture. Nakakapit ang kamay kapag nasa pagitan ng `0.5` at `1` ang `GestureLeft` o `GestureRight`, ibig sabihin ay nakatikom nang kalahati o higit pa ang analog na kamao (tingnan ang [Mga Galaw ng Kamay](/avatars/hand-gestures)). Kapag skeletal finger data ang kumokontrol sa mga kamay, itinuturing din itong nakakapit kapag nakabaluktot nang kahit kalahati ang limang daliri. Natatanggap ng ibang manlalaro ang state sa network, kaya pareho ang grab na nakikita ng lahat.
+Naka-on lamang ang `Grab` para sa kamay habang itinuturing na nakakapit ang kamay na iyon. Ibinabatay ito ng lokal na client sa value ng gesture. Nakakapit ang kamay kapag ang `GestureLeft` o `GestureRight` ay nasa pagitan ng `0.5` at `1`, ibig sabihin ay nakatikom nang hindi bababa sa kalahati ang analog na kamao (tingnan ang [Mga Galaw ng Kamay](/avatars/hand-gestures)). Kapag skeletal finger data ang kumokontrol sa mga kamay, itinuturing din itong nakakapit kapag nakabaluktot nang hindi bababa sa kalahati ang lahat ng limang daliri. Natatanggap ng ibang manlalaro ang state sa network, kaya iisang grab ang nakikita ng lahat.
 
-Bago ang 2026r181, nakabatay sa grip input ang lokal na grab pointer. Sa kasalukuyang sistema, gumagana na rin ang grab pointer ng kaliwang kamay sa Desktop mode kapag kamao ang gesture.
+Bago ang 2026r181, sumusunod sa grip input ang lokal na grab pointer, kaya gumagana na rin ngayon ang grab pointer ng kaliwang kamay sa Desktop mode sa tuwing kamao ang gesture.
 
 ## Mga limitasyon [#limits]
 
-May takdang kapasidad ang collision system. Binibilang ang bawat aktibong pointer at trigger, pati ang mga awtomatikong pointer ng avatar.
+May mga takdang kapasidad ang collision system, at binibilang ang bawat aktibong pointer at trigger, kasama ang mga awtomatikong pointer ng avatar.
 
 | Saklaw | Limitasyon |
-|------|-------|
+|---|---|
 | Lokal na avatar | 256 na aktibong pointer at trigger |
 | Avatar ng bawat ibang manlalaro | 64 na aktibong pointer |
 | Bawat prop | 64 na aktibong pointer at trigger |
-| World | Walang sariling limitasyon at kasama sa kabuuan ng scene |
+| World | Walang sariling limitasyon, kasama sa kabuuan ng scene |
 | Buong scene | 4096 na aktibong pointer at trigger |
 | Mga entry ng filter bawat trigger | 16 (`allowedTypes` o `allowedPointer`) |
-| Particle pointer | Binibilang na 2 pointer at ginagawang pointer ang hanggang 2 particle kada trigger event |
-| Mga pares ng pointer at trigger bawat frame | 512 sa buong scene. Inuuna ang mga pares na magkadikit na. |
+| Particle pointer | Binibilang na 2 pointer at ginagawang pointer ang hanggang 2 particle bawat trigger event |
+| Mga pares ng pointer at trigger bawat frame | 512 sa buong scene, inuuna ang mga pares na magkadikit na |
 
-Sa lokal na kopya lamang ng avatar naroon ang mga trigger ng avatar, kaya pointer lamang ang nasa mga remote na kopya. Kasama sa limitasyong 64 ng bawat remote na kopya ang hanggang 15 awtomatikong pointer. Isama ang mga ito sa pagbilang ng mga custom na pointer na gagamitin ng ibang manlalaro.
+Sa sariling kopya lamang ng avatar ng lokal na manlalaro naroon ang mga avatar trigger, kaya pointer lamang ang nasa mga kopya ng ibang manlalaro. Kasama sa 64 na limitasyon ng mga kopyang iyon ang hanggang 15 awtomatikong pointer, kaya isaalang-alang ang mga ito kapag naglalagay ng mga sariling pointer na gagamitin ng ibang manlalaro.
 
-Kapag lumampas sa limitasyon ang avatar o prop, inaalis ng laro sa rehistro ang mga pinakamatagal nang aktibong pointer at trigger upang magkaroon ng puwang. May ibang bahagi sa parehong content na titigil sa pagtugon nang walang abiso. Kapag umabot na sa 4096 sa buong scene, hindi na idinaragdag ang mga bagong pointer at trigger.
+Kapag lumampas sa limitasyon ang avatar o prop, inaalis ng laro sa rehistro ang mga pinakamatagal nang aktibong pointer at trigger upang magkaroon ng puwang, kaya may ibang bahagi ng parehong content na titigil sa pagtugon nang walang abiso. Kapag umabot na sa 4096 sa buong scene, hindi na idinaragdag ang mga bagong pointer at trigger.
 
-## Bakit tumigil sa paggana ang ilang setup? [#setups-that-stopped-working]
+## Mga setup na tumigil sa paggana [#setups-that-stopped-working]
 
-Awtomatikong kino-convert ng laro ang lumang content. Ang ilang setup ay umaasa sa dating kilos ng trigger system ng Unity kaya tumigil ang mga ito sa paggana sa 2026r181.
+Awtomatikong kino-convert ng laro ang lumang content. Gayunman, may mga setup na gumagana lamang dahil sa dating kilos ng trigger system ng Unity, at tumigil ang mga ito sa paggana sa 2026r181.
 
-### Bakit gumagana ang trigger sa pointer sa parehong GameObject? [#pointer-and-trigger-on-the-same-gameobject]
+### Pointer at trigger sa parehong GameObject [#pointer-and-trigger-on-the-same-gameobject]
 
-May mga avatar na naglalagay ng pointer at trigger sa parehong GameObject at umaasa sa upload layer at sa pagbabago ng layer habang nagfi-filter ng content upang hindi mag-interact ang dalawa. Wala nang epekto ang layer, kaya napapagana ng pointer ang sarili nitong trigger kapag pinapayagan ang self interaction.
+May mga avatar na may pointer at trigger sa iisang GameObject at umaasa sa upload layer, pati sa pagbabago ng layer habang nagfi-filter ng content, upang hindi magkita ang dalawa. Wala nang epekto ang mga layer, kaya pinapagana na ng pointer ang sarili nitong trigger sa tuwing pinapayagan ang interaksiyon sa sarili.
 
-Ilipat ang trigger sa advanced mode at ilista sa `allowedTypes` ang mga type lamang na dapat nitong tugunan. Magtakda ng ibang type para sa pointer na nasa parehong object. Kung dapat tumugon ang avatar trigger sa ibang manlalaro lamang, i-off ang `isLocalInteractable` upang maibalik ang dating epekto ng layer. Palaging tinatanggap ng spawnable trigger ang sariling mga pointer ng prop, kaya ang type filter lamang ang makapaglilimita rito.
+Upang ayusin ito, ilipat ang trigger sa advanced mode at ilista sa `allowedTypes` ang mga type lamang na dapat nitong tugunan, at magtakda ng ibang type para sa sariling pointer. Kung dapat tumugon lamang ang avatar trigger sa ibang manlalaro, i-off ang `isLocalInteractable`, na siyang epektong ginagaya ng dating paraan gamit ang layer. Sa prop, palaging tinatanggap ng mga spawnable trigger ang mga sariling pointer ng prop, kaya ang type filter lamang ang maaaring gamitin.
 
-### Bakit nagbago ang hugis ng custom o mesh collider? [#custom-or-mesh-collider-shapes]
+### Mga hugis ng custom o mesh collider [#custom-or-mesh-collider-shapes]
 
-Hindi nilayon ang pagdagdag ng custom collider sa trigger. Sa dating trigger system ng Unity, tila gumagana ang mesh collider at magkakapatong na collider, at nagpapadala ang bawat collider sa object ng sarili nitong enter at exit event. Ngayon, unang collider lamang ang binabasa at nagiging capsule na humigit-kumulang na sumasaklaw sa bounds ang mesh collider.
+Hindi kailanman nilayong suportahan ang pagdagdag ng sariling collider sa trigger. Sa trigger system ng Unity, tila gumagana ang mga mesh collider at magkakapatong na collider, at nagti-trigger ang bawat collider sa object ng sarili nitong mga event sa pagpasok at paglabas. Ngayon, unang collider lamang ang binabasa, at nagiging capsule na tinatayang sumasaklaw sa bounds ng mesh collider ang hugis nito.
 
-Gumamit ng iisang Sphere Collider, Capsule Collider o Box Collider bawat trigger (Sphere Collider o Capsule Collider lamang para sa pointer), o alisin ang collider at itakda ang laki ng trigger gamit ang `areaSize` at `areaOffset`. Kung hindi regular ang hugis, hatiin ito sa ilang trigger sa mga child GameObject at sundin ang mga limitasyon sa itaas.
+Gumamit ng iisang Sphere, Capsule o Box Collider bawat trigger (Sphere o Capsule para sa pointer), o alisin ang collider at itakda ang laki ng trigger gamit ang `areaSize` at `areaOffset`. Kung kakaiba ang hugis, hatiin ito sa ilang trigger sa mga child GameObject at isaalang-alang ang mga limitasyon sa itaas.
 
-### Bakit tumigil ang pickup o interactable na gumagamit ng awtomatikong collider? [#pickups-and-interactables-that-used-the-generated-collider]
+### Mga pickup at interactable na gumamit ng awtomatikong collider [#pickups-and-interactables-that-used-the-generated-collider]
 
-Dati, gumagawa ng Unity collider ang mga pointer at trigger. Ito lamang ang dahilan kung bakit gumagana ang ilang pickup at interactable sa parehong GameObject. Wala na ang collider na iyon, kaya hindi na mahahawakan ang ganitong pickup. Nananatiling naka-enable ang collider na sadyang idinagdag para sa pickup, pero mula rin dito kinukuha ang hugis ng pointer o trigger, kaya maaaring magbago ang kilos ng alinman sa dalawa.
+Dati, gumagawa ng Unity collider ang mga pointer at trigger, at dahil lamang dito gumagana ang ilang pickup at interactable sa parehong GameObject. Wala na ang collider na iyon, kaya hindi na mahahawakan ang ganitong pickup. Nananatiling naka-enable ang collider na idinagdag para sa pickup, pero dito na rin kinukuha ang hugis ng pointer o trigger, kaya maaaring mag-iba ang kilos ng alinman sa mga ito.
 
-Lagyan ng sariling collider ang pickup o interactable at ilipat ang pointer o trigger sa child GameObject upang magkahiwalay ang batayan ng kanilang mga hugis.
+Lagyan ng sariling collider ang pickup o interactable, at ilipat ang pointer o trigger sa child GameObject upang hindi nakadepende sa isa't isa ang dalawang hugis.
 
 ## Mga component na gumagamit ng pointer [#consumers]
 
 | Component | Paggamit ng pointer |
-|-----------|----------------------|
-| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Contact receiver sa lokal na avatar na nagfi-filter ayon sa `allowedPointer` o `allowedTypes`. |
-| [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) | Contact receiver sa prop na nagfi-filter ayon sa `allowedTypes` at nagbabago ng mga sync value. |
-| [CVR Interactable](/cck/components/cvr-interactable) | Gumagamit pa rin ng Unity trigger event ang On Pointer Enter at Exit, kaya nakikita lamang ng mga ito ang pointer na may naka-enable na collider sa GameObject (tingnan ang seksiyon ng mga hugis). Walang collider ang mga awtomatikong pointer ng avatar. Eksakto ang pagtutugma sa `allowedTypes`, kabilang ang laki ng titik. |
-| [CVR Toggle State Trigger](/cck/components/cvr-toggle-state-trigger) | Walang gumagamit nito sa kasalukuyang build ng laro. |
+|---|---|
+| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Trigger sa lokal na avatar na nagbabago ng mga parameter ng Animator nito. Nagfi-filter ayon sa `allowedPointer` o `allowedTypes`. |
+| [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) | Trigger sa prop na nagbabago ng mga sync value nito. Nagfi-filter ayon sa `allowedTypes`. |
+| [CVR Interactable](/cck/components/cvr-interactable) | Gumagamit pa rin ng Unity trigger event ang On Pointer Enter at Exit, kaya nakikita lamang ng mga ito ang pointer na may nananatiling naka-enable na collider sa GameObject (tingnan ang seksiyon ng mga hugis). Walang collider ang mga awtomatikong pointer ng avatar. Eksakto ang pagtutugma nito sa `allowedTypes`, kabilang ang laki ng titik. |
+| [CVR Toggle State Trigger](/cck/components/cvr-toggle-state-trigger) | Walang tumutugon dito sa kasalukuyang build ng laro. |
 
 ## Pagsusuri [#testing]
 
-Maaaring gamitin ang runtime gizmo sa mga Experimental setting ng laro upang makita ang mga pointer at trigger. Kapag naka-on, ipinapakita ang hugis at mga type ng bawat pointer at trigger sa loob ng 15 m mula sa camera ng manlalaro, pati ang mga awtomatikong pointer ng avatar. Ito ang pinakamabilis na paraan upang matukoy kung bakit hindi gumagana ang trigger.
-
-Mga runtime property ang `OwnerId` at `SourceContentType` na pinupunan ng laro sa pag-load ng content. Panatilihin ang mga value na iyon.
+Maaaring ipakita ng mga runtime gizmo sa Experimental na mga setting ng laro ang mga pointer at trigger. Kapag naka-on ang mga ito, ipinapakita ang bawat pointer at trigger sa loob ng 15 m mula sa camera ng lokal na manlalaro kasama ang hugis at listahan ng mga type nito, pati ang mga awtomatikong pointer ng avatar. Ito ang pinakamabilis na paraan upang matukoy kung bakit hindi gumagana ang isang trigger.
 
 :::caution[MagicaCloth]
-Kung may MagicaCloth sa mismong GameObject ng pointer o sa alinman sa mga parent nito, nagpapakita ng error ang Inspector ng CCK dahil maaaring hindi gumana ang mga pointer gaya ng inaasahan.
+Nagpapakita ng error ang Inspector ng CCK kapag may MagicaCloth component sa GameObject ng pointer o sa parent nito, dahil maaaring hindi gumana ang mga pointer gaya ng inaasahan.
 :::
 
 ## Mga kaugnay na pahina [#related]
 
-Saklaw ng pahinang ito ang `ABI.CCK.Components.CVRPointer`, `NAK.Contacts.PointerToContact`, `NAK.Contacts.TriggerToContact`, `NAK.Contacts.ContactConversion`, `NAK.Contacts.ContactsTools` at `NAK.Contacts.ContactManager` sa `Assembly-CSharp.dll`. Tingnan din ang [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger), [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) at [Mga Galaw ng Kamay](/avatars/hand-gestures).
+Ang mga susunod na malamang na kailanganing sanggunian ay [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger), [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) at [Mga Galaw ng Kamay](/avatars/hand-gestures).

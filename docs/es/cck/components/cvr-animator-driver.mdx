@@ -1,33 +1,33 @@
 ---
 title: "CVR Animator Driver"
-description: "Permite que el Animator principal controle uno o varios componentes Animator al copiar valores de ranuras animadas de coma flotante a un máximo de 16 parámetros."
+description: "Escribe hasta 16 parámetros del Animator a partir de ranuras animadas de valores de coma flotante, de modo que el Animator principal puede controlar otros Animator."
 source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
-sourceHash: "ce556e963f80"
+sourceHash: "68a07e0871f6"
 ---
 
-CVR Animator Driver copia los valores de 16 ranuras de coma flotante a parámetros de otros componentes [Animator](https://docs.unity3d.com/ScriptReference/Animator.html). Para controlar los componentes Animator secundarios, lo habitual es animar esas ranuras desde el Animator principal, de modo que los valores lleguen a los parámetros de destino.
+CVR Animator Driver copia los valores de 16 ranuras de coma flotante a parámetros de otros componentes [Animator](https://docs.unity3d.com/ScriptReference/Animator.html). Para controlar otros Animator, lo habitual es animar las ranuras desde el Animator principal, ya que el componente transfiere los valores a los destinos correspondientes.
 
 <Badge text="Permitido en avatares, props y mundos" variant="success" />
 
-## Campos [#fields]
+En el Inspector, cada entrada contiene un Animator, un Parameter seleccionado de su controlador y un Value, que es la ranura que se anima. La lista admite hasta 16 entradas.
+
+## Campos
 
 | Nombre | Tipo | Descripción |
 |-------------------------|------------------|-------------|
-| `animatorParameter01` ... `animatorParameter16` | `float` | Valores de las ranuras que se animan, con una ranura por entrada de `animators`. |
-| `animators` | `List<Animator>` | Lista de componentes Animator de destino, uno por ranura. En `OnValidate`, el CCK limita la lista a 16 entradas. |
-| `animatorParameters` | `List<string>` | Nombre del parámetro de destino de cada ranura. Si el nombre es `-none-` o está vacío, se omite esa ranura. La lista conserva el mismo número de entradas que `animators`. |
-| `animatorParameterType` | `List<int>` | El editor obtiene del controlador de destino el tipo de parámetro de cada ranura. El código `0` corresponde a Float, `1` a Int (con redondeo mediante `Mathf.RoundToInt`), `2` a Bool (verdadero si `value > 0.5`) y `3` a Trigger (se activa si `value > 0.5`). El valor `-1` identifica una ranura no válida. |
+| `animatorParameter01` ... `animatorParameter16` | `float` | Ranuras animadas, una por entrada de `animators`. |
+| `animators` | `List<Animator>` | Animator de destino de cada ranura. El CCK limita la lista a 16 entradas. |
+| `animatorParameters` | `List<string>` | Nombre del parámetro de cada ranura. Si vale `-none-` o está vacío, se omite la ranura. La lista mantiene la misma longitud que `animators`. |
+| `animatorParameterType` | `List<int>` | Tipo de parámetro de cada ranura, que el editor obtiene del controlador de destino: `0` Float (valor de coma flotante), `1` Int (redondeo al entero más cercano), `2` Bool (`value > 0.5`), `3` Trigger (se dispara si `value > 0.5`). `-1` indica una ranura no válida. |
 
-## Comportamiento [#behaviour]
+## Comportamiento
 
-Tanto en `Update` como en `OnDidApplyAnimationProperties`, el juego revisa todas las ranuras y solo escribe los valores que han cambiado desde la última vez que los aplicó. Una ranura se omite si su Animator falta, está desactivado o carece de controlador, o si el nombre del parámetro está vacío o es `-none-`.
+Cada ranura escribe su valor en el destino cuando este cambia. La comprobación se realiza en cada fotograma y de nuevo justo después de que una animación modifique las ranuras. Al inicio se considera que todas las ranuras ya han escrito el valor `0`, por lo que una ranura que permanezca en `0` no escribe nada. Una ranura de tipo Trigger se dispara cada vez que su valor cambia a otro superior a `0.5`.
 
-Cuando el destino es el Animator del avatar del jugador local, el juego escribe el valor mediante `PlayerSetup.Instance.AnimatorManager.SetParameter` y lo procesa como cualquier otro parámetro del avatar. En los demás componentes Animator, lo escribe directamente con `SetFloat`, `SetInteger`, `SetBool` o `SetTrigger`, salvo en los parámetros Float e Int que ya controla una curva de animación (`IsParameterControlledByCurve`).
+Se omite la ranura mientras falte su Animator, esté desactivado o carezca de controlador, o mientras el parámetro esté vacío o sea `-none-`.
 
-## Componentes relacionados [#related]
+Si el destino es el Animator del avatar local, el valor se aplica del mismo modo que cualquier otra modificación de un parámetro de avatar. Los parámetros de solo lectura (los parámetros básicos del juego descritos en [Parámetros del Animator](/avatars/animator-parameters) y los que controla una curva de animación) conservan su valor, y los parámetros sincronizados llegan a los demás jugadores (véase [Escritura de parámetros](/avatars/parameter-setters)). En cualquier otro Animator, incluidos los de avatares de otros jugadores visibles en pantalla, se escribe directamente el valor, salvo en los parámetros Float e Int controlados por una curva de animación. El componente funciona en cada cliente que tiene el contenido, por lo que cada copia controla sus propios Animator.
 
-[CVR Parameter Stream](cvr-parameter-stream) y [CVR Texture Property Parser](cvr-texture-property-parser).
+## Componentes relacionados
 
-## Código fuente [#source]
-
-`ABI.CCK.Components.CVRAnimatorDriver` en `Assembly-CSharp.dll`.
+Véanse [CVR Parameter Stream](cvr-parameter-stream) y [CVR Texture Property Parser](cvr-texture-property-parser).

@@ -1,20 +1,29 @@
 ---
 title: "Spelarens profilbild och avatarbild"
-description: "Ett skript som hämtar den lokala spelarens profilbild och avatarbild och visar dem på varsitt plan."
+description: "Hämta den lokala spelarens profilbild och avatarbild och visa dem på varsitt plan."
 tags: [lua, example]
-sourceHash: "f25565d41e25"
+sourceHash: "db095fbe98f6"
 ---
 
-Skriptet hämtar den lokala spelarens profilbild och den aktuella avatarens bild för att sedan visa dem på varsitt plan i scenen.
+Skriptet begär den lokala spelarens profilbild och den aktuella avatarens bild och visar dem sedan på varsitt plan. Exemplet visar hur asynkrona begäranden hanteras: en funktion skickas med som argument och spelet anropar den när bilden har laddats ned.
 
-Skapa ett plan för profilbilden och ett för avatarbilden. Bind planens Mesh Renderer-komponenter under Bound Objects på skriptkomponenten med namnen `playerMeshRenderer` respektive `avatarMeshRenderer`. I Inspector visar ikonen vid varje post vad som är bundet. Mesh Renderer-ikonen står för själva komponenten och GameObject-ikonen för objektet som bär den. Om bindningarna pekar på objekten behöver skriptet anropa `GetComponent` på vart och ett för att hämta dess Mesh Renderer.
+Skriptet fungerar i en värld, på en prop eller på en avatar, förutsatt att båda planen ingår i samma innehåll. Varje spelare som kör skriptet ser sina egna bilder. Om kryssrutan för skriptkörning är markerad på en avatar eller prop körs skriptet bara för ägaren, så andra spelare ser planen med deras ursprungliga material.
+
+## Konfiguration
+
+1. Skapa två plan i innehållet, ett för profilbilden och ett för avatarbilden. Ge dem ett material med en shader som har texturen `_MainTex`, till exempel Unitys Standard eller Unlit/Texture.
+2. Lägg till en `CVR Lua ClientBehaviour` på valfritt GameObject i samma innehåll.
+3. Lägg till posterna `playerMeshRenderer` och `avatarMeshRenderer` under Bound Objects. Dra in respektive plan och välj dess Mesh Renderer-komponent med knappen C så att posten pekar på själva renderaren (posten visar då ikonen för Mesh Renderer). Om posterna i stället pekar på objektens GameObject, anropa `GetComponent("UnityEngine.MeshRenderer")` på dem i skriptet.
+4. Skapa en CVR Lua Script-resurs med koden nedan och dra den till Script Asset.
+
+## Kod
 
 ```lua
 UnityEngine = require "UnityEngine"
 
 function Start()
 
-    -- Get the references to the mesh rendereres
+    -- The two Mesh Renderers bound in Bound Objects
     local playerMeshRenderer = BoundObjects.playerMeshRenderer
     local avatarMeshRenderer = BoundObjects.avatarMeshRenderer
 
@@ -24,16 +33,14 @@ function Start()
     -- Request the profile picture image for the player
     print("Requesting the player's profile image for player " .. player.UserID)
     player.RequestProfileImage(function(texture)
-        -- Call the GetProfileImage while wrapping the function in a local create function
-        -- so we can send some additional context (the player's reference, and the mesh renderer)
+        -- Wrap the handler so it also receives the player and the renderer
         OnPlayerProfileImage(texture, player, playerMeshRenderer)
     end, true)
 
     -- If the player has the avatar loaded, request the current avatar image for the player
     if player.Avatar.IsLoaded then
         print("Requesting the avatar's profile image for avatar " .. player.Avatar.AvatarID)
-        -- Call the GetProfileImage while wrapping the function in a local create function
-        -- so we can send some additional context (the player's avatar reference, and the mesh renderer)
+        -- Wrap the handler so it also receives the avatar and the renderer
         player.Avatar.RequestImage(function(texture)
             OnAvatarImage(texture, player.Avatar, avatarMeshRenderer)
         end, true)
@@ -47,9 +54,8 @@ function OnPlayerProfileImage(texture, player, playerMeshRenderer)
         return
     end
     -- Get the current material on the meshrenderer and set the texture
-    -- The material SetTexture requires a Texture instance, and not Texture2D
-    -- which is why we called GetProfileImage with the second arg true, so the
-    -- texture is returned as a Texture instead of Texture2D
+    -- Material.SetTexture takes a Texture, not a Texture2D, which is why the
+    -- request passed true as its second argument
     local materialInstance = playerMeshRenderer.material
     materialInstance.SetTexture("_MainTex", texture)
 end
@@ -61,10 +67,21 @@ function OnAvatarImage(texture, avatar, avatarMeshRenderer)
         return
     end
     -- Get the current material on the meshrenderer and set the texture
-    -- The material SetTexture requires a Texture instance, and not Texture2D
-    -- which is why we called GetProfileImage with the second arg true, so the
-    -- texture is returned as a Texture instead of Texture2D
+    -- Material.SetTexture takes a Texture, not a Texture2D, which is why the
+    -- request passed true as its second argument
     local materialInstance = avatarMeshRenderer.material
     materialInstance.SetTexture("_MainTex", texture)
 end
 ```
+
+## Funktion
+
+`RequestProfileImage` och `RequestImage` returnerar direkt och anropar den angivna funktionen när bilden har laddats ned. Det första argumentet är texturen eller `nil` om nedladdningen misslyckades. Det andra argumentet är användar-ID för `RequestProfileImage` eller avatar-ID för `RequestImage`. I exemplet omsluter de anonyma funktionerna de egentliga händelsehanterarna för att även kunna skicka med spelaren och respektive renderare.
+
+Det andra argumentet `true` begär en `Texture` i stället för en `Texture2D`, eftersom `Material.SetTexture` tar en `Texture`. Vid läsning av `renderer.material` hämtas renderarens egen kopia av materialet, så bara det aktuella planet påverkas när texturen ändras.
+
+`player.Avatar.IsLoaded` kontrolleras innan avatarbilden begärs, eftersom det ännu inte finns någon avatarbild att hämta när spelarens avatar fortfarande läses in.
+
+## Testning
+
+Läs in innehållet. Efter en kort stund visar det första planet den lokala spelarens profilbild och det andra den aktuella avatarens bild. Lua-konsolen i huvudmenyn visar raderna "Requesting" och "Received". Om ett plan förblir tomt, kontrollera om konsolen visar "it was nil", vilket betyder att nedladdningen misslyckades, och kontrollera att planets material använder `_MainTex`.

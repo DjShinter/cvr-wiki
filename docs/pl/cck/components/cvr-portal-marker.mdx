@@ -1,11 +1,11 @@
 ---
 title: "CVR Portal Marker"
-description: "Przy wczytywaniu świata otwiera stały portal do świata wskazanego identyfikatorem GUID."
+description: "Podczas wczytywania świata umieszcza w nim stały portal do innego świata, wskazanego identyfikatorem GUID."
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
-sourceHash: "09df69ef6297"
+sourceHash: "ce3aa9dc5081"
 ---
 
-CVR Portal Marker wyznacza miejsce, w którym gra otwiera stały portal przy wczytywaniu świata. Portal prowadzi do świata o identyfikatorze GUID podanym w znaczniku.
+CVR Portal Marker wyznacza miejsce stałego portalu do świata wskazanego identyfikatorem GUID. Portal pojawia się u każdego gracza wczytującego świat ze znacznikiem. Komponent przydaje się w światach pełniących funkcję hubów oraz do łączenia ze sobą własnych światów.
 
 <Badge text="Dozwolone w światach" variant="success" />
 
@@ -13,14 +13,24 @@ CVR Portal Marker wyznacza miejsce, w którym gra otwiera stały portal przy wcz
 
 | Nazwa | Typ | Opis |
 |---|---|---|
-| `worldGUID` | `string` | Identyfikator GUID świata docelowego, dostępny w komponencie [CVR Asset Info](cvr-asset-info) tego świata. |
+| `worldGUID` | `string` | Identyfikator GUID świata docelowego. Identyfikator świata jest dostępny w jego komponencie [CVR Asset Info](cvr-asset-info). |
 
-## Tworzenie portalu [#behaviour]
+Aby ułatwić rozmieszczenie znacznika, edytor rysuje obrys sześcianu w kolorze magenta u jego podstawy i obrys kuli metr wyżej. Oba obrysy skalują się zgodnie z transformacją. Portal przejmuje pozycję i obrót znacznika oraz porusza się razem z nim.
 
-W `Start` gra wywołuje `CVRPortalManager.CreateWorldPortal` z transformacją znacznika i identyfikatorem `worldGUID`. Używa domyślnego typu i wersji portalu, a nowy portal przejmuje pozycję i obrót znacznika.
+## Portal z perspektywy graczy [#what-players-see]
 
-Aby ułatwić ustawienie znacznika, edytor rysuje u jego podstawy obrys sześcianu w kolorze magenta, a metr powyżej obrys kuli. Oba obrysy skalują się wraz ze znacznikiem.
+Klient każdego gracza tworzy portal samodzielnie po uruchomieniu znacznika, więc portal działa niezależnie od obecności innych osób w instancji i nigdy nie wygasa. Nie jest też traktowany jako portal postawiony przez gracza. Pojawia się i działa nawet przy wyłączonym `allowPortals` w [CVR World](cvr-world), ponieważ pole to blokuje wyłącznie stawianie portali przez graczy.
+
+Portal wczytuje informacje o świecie docelowym i pokazuje jego panoramę. Gra nie wyświetla portali oddalonych o ponad 20 m, a jednocześnie pokazuje najwyżej pięć najbliższych, łącznie z portalami postawionymi przez graczy. Jeśli gracz stoi w odległości około metra od znacznika w chwili, gdy portal miałby pojawić się po raz pierwszy, na HUD pojawiają się komunikaty "You are standing on an unactivated portal" i "Walk away to make it visible". Dlatego znaczniki należy umieszczać z dala od punktów pojawiania się graczy.
+
+| Akcja gracza | Wynik |
+|---|---|
+| Podejście do portalu i zwrócenie się w jego stronę (z odległości do około 1,5 m) | Na HUD pojawia się komunikat "Press J to enter the *world name* portal" w trybie desktopowym lub "Press Trigger to enter ..." w VR. |
+| Naciśnięcie J lub spustu w VR | Gra tworzy nową instancję świata docelowego z poziomem prywatności i regionem wybranymi przez gracza dla instancji domowej, a następnie przenosi go do niej. Każdy wchodzący gracz otrzymuje osobną nową instancję, więc gracze nie trafiają do jednej instancji. Jeśli prywatność instancji domowej gracza jest ustawiona na offline, nic się nie dzieje. |
+| Kliknięcie portalu przy otwartym menu lub odblokowanym kursorze w trybie desktopowym, z odległości do 5 m | Otwiera się strona szczegółów świata. |
+
+Jeśli portal w ogóle niczego nie wyświetla, poszukaj w logu gry wpisu `[Portal] Failed to fetch portal details for <guid>`. Identyfikator GUID jest nieprawidłowy lub gra nie mogła pobrać informacji o świecie.
 
 ## Powiązane komponenty [#related]
 
-Komponent odpowiada typowi `ABI.CCK.Components.CVRPortalMarker` z biblioteki `Assembly-CSharp.dll`. Powiązane komponenty to [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) oraz [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), starszy znacznik podstawki z avatarem.
+Zobacz także [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) i [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), starszy znacznik podstawek z avatarami.

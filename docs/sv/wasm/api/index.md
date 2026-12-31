@@ -1,118 +1,172 @@
 ---
 title: API-referens
-description: Anrop från WASM-skript i CVR, namngivning av importer och skillnader mellan bindningarna för världs-, prop- och avatarskript.
+description: Vilka anrop ett WASM-skript i ChilloutVR kan göra, hur typreferensen visar stödet i världar, props och avatarer, vilka objekt som får ändras och vad som händer när ett anrop inte fungerar i skriptets innehållstyp.
 tags: [wasm, api, reference]
-source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
-sourceHash: "6a68d70e660f"
+source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
+sourceHash: "fe451dd01c74"
 ---
 
-Ett C#-skript kan anropa Unity-typer och ett fåtal CVR-typer (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking`, ...), och vid kompileringen blir varje sådant anrop en WASM-import. Spelet slår upp importen i världslänkaren för världsskript och i proplänkaren för prop- och avatarskript. Utöver proplänkarens bindningar ger världslänkaren stöd för att skapa objekt och åtkomst till renderingens och fysikens globala tillstånd, GPU-beräkningar, `Input` och API:erna World, WorldSettings, WorldPermissions och FileStorage.
+Utöver vanlig C# har ett `WasmBehaviour`-skript tillgång till tre delar: ChilloutVR:s API, hjälpfunktionerna i `WasmScripting` och stora delar av Unitys API. Här beskrivs vad varje del innehåller, hur stödet anges i typreferensen, vilka objekt skriptet får ändra och vad som händer när ett anrop inte fungerar i den aktuella innehållstypen.
 
-Referensen gäller CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86) tillsammans med spelbuilden public-scripting från 2026-12-08 (build-ID 27217775), den stabila versionen 2026.4.0 med skriptstöd.
+Avsnittet gäller CCK 4.0.3-Preview.2-WASM (CCK:s WASM-modul 0.0.86) och spelbuilden public-scripting från 2026-12-31 (build-ID 27800895).
 
-## Översikt över API-referensen [#pages-in-this-section]
+## Tillgängliga anrop
 
-| Sida | Ämne |
+| Del | Namnrymder | Innehåll | Dokumentation |
+| --- | --- | --- | --- |
+| ChilloutVR:s API | `CVR` | `Player`, `LocalPlayer`, `LocalPlayer.CharacterController`, `Avatar`, `AvatarPoint`, `Prop`, `Portal`, `World`, `WorldSettings`, `CVRInput` samt `Networking` och `SendType` (i `CVR` i builden och i `WasmScripting` i Unity, så båda namnrymderna behöver importeras) | [CVR-API](cvr-bindings.md) |
+| Hjälpfunktioner för skript | `WasmScripting` | `WasmBehaviour`, `FileStorage`, `WorldPermissions`, `WasmUtils`, `BufferWriter`, `BufferReader` samt attribut för serialisering och händelser | [CVR-API](cvr-bindings.md), [BufferReader och BufferWriter](buffer-reader-writer.md), [Tillgängliga attribut](available-attributes.md) |
+| Unitys API | `UnityEngine`, `UnityEngine.UI`, `TMPro`, `UnityEngine.AI`, `Unity.AI.Navigation`, `UnityEngine.Animations`, `UnityEngine.Rendering`, `UnityEngine.Playables`, `UnityEngine.EventSystems` | Omkring 320 typer för transformer, fysik, rendering, ljud, animation, användargränssnitt, text och navigering | [Tillgängliga delar av UnityEngine](unity-surface.md), [Typreferens](/wasm/api/types/), [Bindningsöversikten](bindings-surface.mdx) |
+| Vanlig C# | `System` och övriga .NET | Matematik, strängar, samlingar, LINQ och Unitys värdetyper som `Vector3`, `Quaternion` och `Color` | Körs inuti skriptet utan anrop till spelet och fungerar därför i alla innehållstyper |
+
+Övriga API:er, som `Application`, `PlayerPrefs` och korutiner, saknas helt. Sidan [API:er som saknas](not-exposed.md) beskriver vanliga begränsningar och alternativen till dem.
+
+## Kod som kan kompileras i både Unity och builden
+
+Skriptet kompileras två gånger. Unity kompilerar det mot CCK:s kopia av API:et så att skriptet kan redigeras och dess fält fyllas i i Inspector. När innehållet byggs kompilerar CCK skriptet igen mot API:et som spelet kör, CCK:s WASM-modul 0.0.86. Den andra kompileringen avgör om innehållet går att bygga, och API:erna är inte helt identiska.
+
+| I Unity | I builden | Åtgärd |
+| --- | --- | --- |
+| Unity-medlemmar utan bindning, som `StartCoroutine`, `Invoke`, `Application`, `PlayerPrefs`, `Resources`, `[TextArea]`, `[ContextMenu]` | Saknas. Byggprocessen misslyckas, oftast med CS0103, CS0117, CS0246 eller CS1061 | Utelämna medlemmarna. Lägg attribut som bara används i Unity inuti `#if !CVR_SCRIPTING_ENVIRONMENT` |
+| `Networking` och `SendType` ligger i `WasmScripting` | De ligger i `CVR` | Skriv `using CVR;` och `using WasmScripting;` och använd de korta namnen |
+| `WasmAccessDeniedException` finns | Saknas under det namnet | Fånga `Exception`, se [Undantag som kan fångas](#errors-you-can-catch) |
+| `CVRFile.Bytes` är en `byte[]` | Typen är `Span<byte>` | Använd värdet som en span |
+| `CVR.CVRCamera` finns | Saknas | Undvik typen, se [CVR-kameror](cvr-camera.md) |
+| `CVR.CVRClone`, `CVR.CVRUtils`, `CVR.WasmVM` saknas | De finns | Lägg kod som använder dem inuti `#if CVR_SCRIPTING_ENVIRONMENT`. Bara `CVRUtils.CrashVM()` har någon effekt, se [Begränsningar](../limits.md#what-a-call-that-runs-over-does) |
+| `CVRLayers` ligger i `ABI_RC.Core` | Namnet är `CVR.CVRLayers` | Använd lagernumren från [Lager](/cck/layers#the-layer-table) |
+
+En namnkonflikt finns i båda miljöerna. Med både `using CVR;` och `using UnityEngine;` kan `Avatar` syfta på antingen `CVR.Avatar` eller `UnityEngine.Avatar`. Därför måste namnet `CVR.Avatar` skrivas ut, annars misslyckas kompileringen med CS0104.
+
+Vid byggandet definieras också någon av symbolerna `CVR_SCRIPTING_CONTEXT_WORLD`, `CVR_SCRIPTING_CONTEXT_PROP` eller `CVR_SCRIPTING_CONTEXT_AVATAR` för innehållstypen. Med `#if CVR_SCRIPTING_CONTEXT_WORLD` utesluts kod som bara fungerar i världar när en prop byggs. Unity definierar ingen av symbolerna, och under körning ger `WasmUtils.GetObjectContext()` motsvarande besked.
+
+`CVR_SCRIPTING_ENVIRONMENT` definieras i alla builds men aldrig i Unity. Med `#if CVR_SCRIPTING_ENVIRONMENT` döljs namn som bara finns i builden för Unity, och med `#if !CVR_SCRIPTING_ENVIRONMENT` utesluts kod som bara fungerar i Unity från builden (se [Preprocessorsymboler vid kompilering](../authoring.md#compile-defines)).
+
+## Typreferensens sidor
+
+Varje typ med bindning har en sida i [typreferensen](/wasm/api/types/). Varje medlem har tre etiketter, en för världsskript, en för propskript och en för avatarskript.
+
+| Etikett | Betydelse |
 | --- | --- |
-| [Bindningsöversikten](bindings-surface.mdx) | Samtliga Unity-typer med bindning, ordnade efter namnrymd, med uppgift om vilka som är tillgängliga i världar och props |
-| [CVR:s värdfunktioner](cvr-bindings.md) | Samtliga importer i modulen `CVR` och deras åtkomstkontroller, ordnade efter API |
-| [LocalPlayer.CharacterController](character-controller.md) | Rörelse, gravitation, hopp och teleportering för den lokala spelaren |
-| [Tillgängliga delar av UnityEngine](unity-surface.md) | Praktisk vägledning för de vanligaste Unity-typerna i skript |
-| [API:er som saknas](not-exposed.md) | API:er som inte är tillgängliga i sandlådan och möjliga alternativ |
-| [Tillgängliga attribut](available-attributes.md) | Attribut som stöds av WASM-verktygskedjan |
-| [BufferReader och BufferWriter](buffer-reader-writer.md) | Hjälpklasser för att packa nätverksmeddelanden och datablock för filer i binärt format |
-| [CVR:s insignaler](cvr-input.md) | Avläsning och åsidosättning av den lokala spelarens insignaler med `CVR.CVRInput` |
-| [CVR-kameror](cvr-camera.md) | Tillgänglighet och beteende för stubbarna till `CVR.CVRCamera` i den aktuella spelbuilden |
-| [Världsinställningar](world-settings.md) | Styrning av vilka props och spelare som syns lokalt med `CVR.WorldSettings` |
+| Works | Anropet fungerar. Kolumnen Access anger vilka objekt anropet godtar |
+| Limited | Bara vissa överlagringar, enbart läsning eller enbart skrivning fungerar här |
+| Does nothing | Medlemmen fungerar bara i världar. I props eller avatarer kompileras anropet men får ingen effekt och returnerar ett standardvärde |
+| Throws | Anropet kastar undantag här. I avatarer gäller det alla medlemmar med åtkomstkontroll |
 
-## Anropets väg till spelet [#how-a-call-reaches-the-game]
+| Access | Betydelse |
+| --- | --- |
+| none | Ingen kontroll, så anropet fungerar även i avatarskript |
+| any target | Godtar alla objekt. Kastar aldrig undantag i världar och props och kastar alltid undantag i avatarer |
+| own or other content | Godtar det egna innehållet och annat innehåll i scenen. En prefabresurs ger undantag |
+| own content only | Kastar undantag om objektet inte tillhör skriptets eget innehåll |
+| spawner's copy only | I en prop får bara skriptkopian som körs för spelaren som spawnade propen göra anropet. Världsskript godkänns alltid |
 
-```mermaid
-flowchart LR
-  script["Your C# call"] --> imp["WASM import"] --> host["Linker delegate<br/>and access check"] --> call["Unity or CVR"]
+Reglerna för läsning och skrivning av samma egenskap skiljer sig ofta åt. `Transform.position` kan läsas från annat innehåll men får bara ändras på eget innehåll. I [bindningsöversikten](bindings-surface.mdx) går det att söka fram samma uppgifter för alla medlemmar, samt se om spelet behåller respektive komponenttyp på avatarer, props och i världar.
+
+## Eget innehåll
+
+De flesta anrop som berör ett objekt kontrollerar först vilket innehåll objektet tillhör.
+
+| Skriptet finns på | Skriptets eget innehåll |
+| --- | --- |
+| En värld | Alla objekt i världens egen scen, inklusive objekt som skriptet skapar där |
+| En prop | Propens rotobjekt och alla objekt under det |
+| En avatar | Inget användbart i den aktuella spelbuilden, se nedan |
+
+Allt annat räknas som annat innehåll: spelare och deras avatarer, andra props, portaler och spelets egna objekt. Läsning från annat innehåll fungerar vanligtvis, medan ändringar får anropet att kasta undantag. Alla anrop på prefabresurser utanför en scen nekas, även läsanrop och `Instantiate`. För att spawna kopior i en värld används därför ett inaktivt mallobjekt i scenen som instansieras. Statiska medlemmar som `Physics.Raycast` eller `Time.time` saknar målobjekt och beror därför bara på vilken innehållstyp skriptet körs i.
+
+Propskript körs på varje klient som har propen inläst och vars innehållsfilter Scripts tillåter skriptkörning (som standard för spelaren som spawnade propen och den spelarens vänner). Skriptkopian på datorn hos spelaren som spawnade propen är ägaren. De övriga kopiorna har ingen sådan ägarroll, och vissa anrop som `Prop.Destroy()` är reserverade för ägarens kopia. `WasmUtils.GetOwnerContext()` anger vilken kopia skriptet körs i. Världsskript körs också på varje klient och uppfyller alla ägarregler.
+
+Avatarskript läses in och körs, men den aktuella spelbuilden tilldelar dem ingen ägare, så alla anrop med åtkomstkontroll kastar undantag. Det gäller alla Unity-medlemmar utom `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.ToString` och `Object.GetHashCode` samt alla CVR-anrop som ändrar något. Vanlig C#, de flesta läsmetoder i CVR (utom `Player.GetUserId()` och `GetUsername()`), `Networking`, `CVRInput` och kontroller med `== null` fungerar fortfarande. Typreferensen anger stödet för varje medlem.
+
+Med `WasmUtils.GetScopeContext(obj)` kan skriptet kontrollera åtkomsten innan ett objekt ändras. Metoden returnerar `Self` för eget innehåll, `ExternalContent` för annat innehåll och `None` för en prefabresurs. Följande världs- eller propskript roterar ett tilldelat objekt förutsatt att objektet tillhör samma värld eller prop.
+
+```csharp
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeRotator : WasmBehaviour
+{
+    public Transform target;   // any object, set in the inspector
+
+    void Update()
+    {
+        if (target == null) return;   // never set, or destroyed since
+
+        // Only change objects that belong to this world or prop.
+        if (WasmUtils.GetScopeContext(target) != CVRScriptScopeContext.Self) return;
+
+        try
+        {
+            target.Rotate(0f, 45f * Time.deltaTime, 0f);
+        }
+        catch (Exception e)
+        {
+            Exception cause = e.GetBaseException();   // debug builds wrap the error, see below
+            Debug.LogWarning("SafeRotator stopped: " + cause.Message);
+            target = null;
+        }
+    }
+}
 ```
 
-Vid kompileringen används adaptrarna i CCK:s WASM-modul, som gör varje anrop till en Unity- eller CVR-medlem till en WASM-import. Ett exempel är importen i modulen `UnityEngine` med namnet `Transform_set_position_1`. I spelet hanteras importen av en delegat i världslänkaren eller proplänkaren. Delegaten anropar `WasmAccessManager.CheckAccess` med ägarmasken, åtkomstmasken och målobjektets åtkomstomfång innan den gör själva anropet till Unity eller CVR.
+Unitys Play Mode provar inga av dessa regler. I redigeraren behandlar CCK alla objekt som skriptets eget innehåll och alla skript som ägare, så ett anrop som kastar undantag i spelet fungerar där. Världsskript testas i spelet med Build & Test. Build & Test spawnar inga props i den aktuella spelbuilden, så en prop behöver laddas upp, spawnas och sedan testas från ytterligare en klient som inte spawnade den. På den klienten körs propskriptet bara om spelaren är vän med spelaren som spawnade propen eller har ställt in filtret Scripts för props på Show.
 
-Adaptrarna som används av skripten följer med WASM-modulen som CCK hämtar när innehållet byggs. På värdsidan genereras en bindningsklass per typ enligt mönstret `WasmScripting.Bindings.<Namespace>.<Type>Links` (till exempel `WasmScripting.Bindings.UnityEngine.TransformLinks`). Bindningsklasserna finns i `Assembly-CSharp.dll` hos både CCK och spelet. Några Unity-bindningar är skrivna för hand och finns i `WasmScripting.Bindings.Manual`, medan CVR:s API:er finns i bindningsklasser som `WasmScripting.PlayerBindings`.
+## Anrop som inte fungerar i innehållstypen
 
-## Namngivning av importer [#import-naming]
+Fyra olika utfall är möjliga. Bara det första märks under byggprocessen.
 
-WASM-modulen för en import får sitt namn från C#-namnrymden för den typ som binds. Modulerna heter `UnityEngine`, `UnityEngine.AI`, `UnityEngine.Animations`, `UnityEngine.EventSystems`, `UnityEngine.Playables`, `UnityEngine.Rendering`, `UnityEngine.UI`, `Unity.AI.Navigation` och `TMPro`. CVR:s API:er finns i modulen `CVR`. Själva importens namn följer mönstret i tabellen.
-
-| Mönster | Exempel | Betydelse |
+| Utfall | Villkor | Resultat |
 | --- | --- | --- |
-| `<Type>_fn_<Method>_<n>` | `Player_fn_GetUserId_1` | Metod, där `<n>` anger vilken överlagring som avses |
-| `<Type>_get_<Property>_<n>` | `World_get_Name_1` | Läsmetod för en egenskap |
-| `<Type>_set_<Property>_<n>` | `Transform_set_position_1` | Skrivmetod för en egenskap |
-| `<Type>_ctor_<n>` | `GameObject_ctor_1` | Konstruktor |
+| Byggprocessen misslyckas | Medlemmen finns inte i buildens API | Ett C#-fel i CCK:s byggutdata, vanligen CS0103, CS0117, CS0246 eller CS1061, trots att Unity kompilerade skriptet |
+| Anropet får ingen effekt | En medlem som bara fungerar i världar anropas från ett prop- eller avatarskript | Inget fel. Tal returneras som 0, `bool` som false och strukturer nollställs. Strängar och arrayer från Unity-medlemmar returneras som `null`, medan CVR-medlemmar som `FileStorage` returnerar tomma värden. Ett anrop som ska returnera ett objekt ger `null` eller ett objekt som inte är `null` men som inte motsvarar något verkligt objekt. Användning av objektet kastar `Handle resolves to ..., expected ...` eller påverkar ett annat objekt i det egna innehållet |
+| Anropet kastar undantag | En åtkomstkontroll misslyckas, en gräns nås eller medlemmen är inte implementerad | Ett undantag med spelets meddelande, se nedan |
+| Skriptet avbryts | Ett anrop överskrider den tilldelade körtiden | Se [Begränsningar](../limits.md) |
 
-För nästlade typer skiljs typnamnen åt med understreck (`ParticleSystem_MainModule`). Adaptrarna skriver importnamnen automatiskt, så de blir synliga först vid läsning av en bygglogg, ett felmeddelande från en WASM-trap eller [bindningsinformationen](bindings-surface.mdx).
+Delad kod som kan hamna i en prop bör kontrollera `WasmUtils.GetObjectContext()` innan en medlem som bara fungerar i världar anropas, eftersom skriptet inte får något besked i efterhand om att anropet saknade effekt.
 
-## Världslänkaren och proplänkaren [#world-linker-versus-prop-linker]
+### Undantag som kan fångas
 
-Vid start skapar `WasmManager` två `Linker`-objekt med en gemensam `Engine`. `BindingManager.BindWorld` registrerar bindningarna i världslänkaren och `BindingManager.BindProp` registrerar dem i proplänkaren. När innehållet läses in skapar `WasmScriptingBridge` en instans av världens modul med `WasmManager.WorldLinker` och en instans av varje avatar- eller propmodul med `WasmManager.PropLinker`.
+Följande felmeddelanden är de vanligaste.
 
-| Bindningsgrupp | Världsskript | Propskript | Avatarskript |
-| --- | --- | --- | --- |
-| Genererade Unity-bindningar (de flesta typer) | Ja | Ja, om åtkomstkontrollen godkänner anropet | Kastar undantag (se nedan) |
-| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, konstruktorerna för `RenderParams` och alla anrop till `Graphics` utom överlagringen av `DrawMeshInstanced` med tolv argument | Ja | Nej (stubbar) | Nej (stubbar) |
-| Medlemmar som bara fungerar i världar trots att typen finns i båda länkarna (objektkonstruktorer, skrivmetoder för globalt tillstånd, direkt rendering) | Ja | Nej (stubbar) | Nej (stubbar) |
-| `Object.Instantiate`, `GameObject.AddComponent` (handskrivna) | Ja | Nej (stubbar) | Nej (stubbar) |
-| Kompatibilitetsimporter för Unity 2022 (`Rigidbody.velocity`, `drag`, `PhysicMaterial`, `Object.GetInstanceID` med flera, se [Kompatibilitetsimporter](unity-surface.md#compatibility-imports)) | Ja | Ja, om åtkomstkontrollen godkänner anropet | Kastar undantag |
-| `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (handskrivna, utan åtkomstkontroll) | Ja | Ja | Ja |
-| `Object.Destroy`, `GameObject.GetComponent*` (handskrivna) | Ja | Ja, om åtkomstkontrollen godkänner anropet | Kastar undantag |
-| `CVR` (Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils) | Ja | Ja | Ja (se nedan) |
-| `CVR` (World, WorldSettings, WorldPermissions, FileStorage) | Ja (alla medlemmar i `World` kastar `NotImplementedException`) | Nej (stubbar) | Nej (stubbar) |
-
-Även Unity-typer med bindningar i båda länkarna har medlemmar som bara fungerar i världar, eftersom de skapar objekt eller ändrar globalt tillstånd. Dit hör exempelvis `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()` (alla överlagringar utom en), `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, alla skrivmetoder i `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, skrivmetoderna för skugginställningar i `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` och metoderna för kommandobuffertar. I [Bindningsöversikten](bindings-surface.mdx) är medlemmarna ordnade efter typ.
-
-En modul för en prop eller avatar kan läsas in även om den importerar en funktion som bara fungerar i världar. Innan modulen instansieras kopplar `WasmVM.FillNonLinkedWithEmptyStubs` varje import som saknar definition till en stubb som nollställer returvärdet. Anropet får då ingen effekt och returnerar `0`, `false`, en nollställd struktur eller en tom sträng utan att kasta något undantag. Om anropet ska returnera ett objekt får modulen handtaget `0` och kapslar in det i ett objekt, eftersom endast `-1` betyder null. Resultatet klarar därmed en nullkontroll trots att det begärda objektet aldrig returnerades.
-
-I den här spelbuilden känner `CVRScriptContext` bara igen rotobjekt av typen `CVRSpawnable` (prop) och `CVRWorld` (värld), så en avatars rotobjekt får värdet `None` för både objektkontext och ägarkontext. För att `CheckAccess` ska godkänna anropet måste ägarmasken ha minst en flagga gemensam med skriptets ägarkontext. Värdet `None` matchar ingen flagga, så i avatarskript kastar varje bindning med åtkomstkontroll `WasmAccessDeniedException`, även om kontrollen godtar vilket målobjekt som helst.
-
-Begränsningen gäller alla Unity-medlemmar utom `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.GetHashCode` och `Object.ToString`, och den gäller alla metoder som ändrar tillstånd i CVR. Medlemmar utan åtkomstkontroll fungerar fortfarande. Dit hör läsmetoderna i `Player`, `Avatar`, `AvatarPoint`, `Prop` och `Portal`, läsmetoderna i `LocalPlayer.CharacterController`, `Networking.SendMessage` och övriga anrop till `Networking` samt `WasmUtils.GetOwnerContext`. Av de bundna medlemmarna fungerar ungefär 137 i avatarskript, och [Typreferensen](types/) markerar vilka de är. Kod som aldrig anropar värden körs helt i modulen och fungerar för alla innehållstyper. Det gäller till exempel beräkningar med `Vector3`, `Quaternion` och `Mathf`.
-
-## Åtkomstkontroller [#access-checks]
-
-`CheckAccess` tar tre argument, nämligen den ägarmask och den åtkomstmask som krävs samt målobjektets åtkomstomfång. Vilka anrop som är tillgängliga i varje objektkontext avgörs redan av valet av länkare, så objektkontexten prövas inte separat i åtkomstkontrollen.
-
-| Dimension | Värden | Tilldelning |
-| --- | --- | --- |
-| Ägare | `Self`, `Other`, `Any` | En prop får `Self` på klienten för spelaren som spawnade propen och `Other` på övriga klienter. Världar får `Any` och avatarer `None`. |
-| Åtkomstomfång | `Self`, `ExternalContent`, `GameInternal`, `Any` | Varje handtag har ett eget åtkomstomfång. Handtag inom skriptets eget innehåll får `Self`, handtag utanför det får `ExternalContent` och handtag till prefabresurser får `None`. |
-
-De flesta läsmetoder i Unity kräver åtkomstomfånget `Self | ExternalContent`, medan de flesta skrivmetoder kräver `Self`. Ett skript kan alltså läsa från annat innehåll men bara ändra sitt eget. Statiska medlemmar och medlemmar i värdetyper saknar oftast målobjekt, så åtkomstkontrollen prövar bara ägarkontexten. Kontrollen godkänner anropet i alla världs- och propskript men kastar undantag i avatarskript. I typreferensen markeras sådana medlemmar med ”valfritt mål”. Mer om åtkomstkontrollen finns under [Behörigheter](../permissions.md).
-
-## Tabellernas kolumner och typer [#reading-the-tables]
-
-| Kolumn | Betydelse |
+| Meddelande | Orsak |
 | --- | --- |
-| Import | Importens namn i modulen `CVR`, utan modulprefix. |
-| Ägare / Åtkomstomfång | Maskerna som används vid anropet till `CheckAccess`. Med värdet `none` gör bindningen inget anrop till `CheckAccess`. |
+| `... requires Self scope, the target object is ExternalContent.` | Skriptet försökte ändra annat innehåll än sitt eget |
+| `... requires Self or ExternalContent scope, the target object is None.` | Objektet är en prefabresurs |
+| `... requires Any owner context, this script runs as None.` | Ett avatarskript anropade en medlem med åtkomstkontroll |
+| `... requires Self owner context, this script runs as Other.` | En propkopia hos någon annan än spelaren som spawnade propen anropade en medlem som bara ägaren får använda |
+| `The method or operation is not implemented.` | Medlemmen finns men har ännu ingen funktion (`World`, `Player.SetOriginPosition`) |
+| `Texture dimensions are out of range ...`, `Physics.gravity magnitude is capped at 1000.` med flera | En säkerhetsgräns, se [Gränser och säkerhetsregler](unity-surface.md#limits-and-safety-rules) |
+| `File Storage API is currently not permitted. ...` | Spelaren har inte beviljat tillstånd till fillagring |
 
-Signaturerna anges med WASM-typer. Typen `i32` är ett 32-bitarsvärde som också används för pekare till modulens minne och för längder, medan `i64` är ett 64-bitarsvärde som används för objekthandtag. Typerna `f32` och `f64` representerar flyttal.
+Det första ordet i ett åtkomstfel anger medlemmen enligt spelets namngivning, exempelvis `Transform_set_position_1` för skrivmetoden till `Transform.position`.
 
-## Handtag och minne [#handles-and-memory]
+Vad `catch` tar emot beror på hur innehållet byggdes. I en vanlig build (Build & Test eller uppladdning) kommer varje fel som spelet rapporterar som en `WasmScripting.WasmRemoteException` med motsvarande meddelande ovan. Typen finns bara i builden, så Unity kan inte kompilera en `catch` för den. I en felsökningsbuild (Unitys Play Mode eller med felsökning aktiverad på `CCKWasmProjectDescriptor`) omsluter CCK alla undantag som kastas inuti `try` innan de når skriptets `catch`, även fel från skriptets egen kod. `e.Message` innehåller då inte det verkliga meddelandet (omslaget saknar eget meddelande och utan aktiverad reflektion visas något i stil med `Exception_WasThrown, ...`), och det verkliga undantaget finns i `e.InnerException`. Fånga därför alltid `Exception` och läs `e.GetBaseException().Message`, som i exemplet ovan. En typad `catch`, exempelvis `catch (IndexOutOfRangeException)`, matchar i en vanlig build men aldrig i en felsökningsbuild.
 
-När ett objekt på värdsidan skickas mellan värden och modulen representeras det som ett 64-bitars handtag. I handtaget anger de 32 lägsta bitarna platsens index i uppslagstabellen i `WasmAccessManager`, medan de 32 högsta bitarna anger platsens version.
+Spelet skriver också en rad som `Transform_set_position_1 threw WasmAccessDeniedException, dispatching to the wasm module to handle.` och hela undantaget till sin logg, oavsett om skriptet fångar undantaget. Även undantag som inte fångas loggas (från `OnWorldPermissionsChanged` visas i stället en `TrapException`, se [Världsbehörigheter](../world-permissions.md#when-your-script-learns-the-answer)). Vid en händelse som skickas till alla innehållets skript samtidigt, exempelvis `Update`, avbryts också händelsen för de återstående skripten. De skriptkomponenter i samma värld eller prop som fortfarande väntar på `Update` får alltså inget anrop under den bildrutan.
 
-Ett handtag är ingen pekare och ska varken användas i beräkningar eller sparas för senare bruk. När platsen i tabellen frigörs ändras versionen, så ett anrop med det gamla handtaget kastar `WasmInvalidHandleException` ("Handle ... is stale"). Värdet `-1` är nullhandtaget.
+### Objektreferenser
 
-För resultat med variabel längd, som strängar och arrayer, anropar värden modulens exporterade funktion `scripting_alloc(size)`, skriver resultatet i bufferten som funktionen returnerar och skickar en pekare och en längd tillbaka till modulen. Undantag från värden kastas i modulen via `scripting_raise_exception`, så att de kan fångas med `try`/`catch` i C#.
+Objekt som returneras från API:et är referenser till objekt i spelet och lagras i en tabell för skriptet på den aktuella klienten. Kontroll med `== null` frågar spelet om objektet fortfarande finns. `is null`, `?.` och `??` kontrollerar bara C#-variabeln. Ett förstört objekt jämförs som lika med `null`, och anrop på objektet kastar undantag.
 
-## Källtyper [#source]
+En referens har ingen betydelse utanför skriptet på den aktuella klienten och får därför aldrig sparas via fillagring eller skickas i ett nätverksmeddelande. Skicka i stället ett stabilt värde, exempelvis `Player.GetNetworkId()` eller ett index i en array med skriptets egna objekt. Arrayer som returneras från exempelvis `Player.GetAllPlayers()` eller `GetComponents<T>()` är kopior som skapas vid anropet. Gör därför ett nytt anrop när aktuella data behövs, och spara hämtade värden i fält för att undvika anrop varje bildruta (se [Prestanda](../performance.md)).
 
-| Typ | Relevanta medlemmar |
+All skriptkod körs på spelets huvudtråd inuti händelsen som anropade den. Reflektion är avstängd om funktionen inte har aktiverats på `CCKWasmProjectDescriptor`, vilket gör modulen betydligt större.
+
+## Dokumentation per område
+
+| Uppgift | Sida |
 | --- | --- |
-| `WasmScripting.BindingManager` | `BindWorld`, `BindProp`, `BindManualShared`. |
-| `WasmManager` | `WorldLinker`, `PropLinker`. |
-| `WasmScriptingBridge` | Val av länkare för respektive innehållstyp. |
-| `CVRScriptContext` | Fastställande av objektkontext och ägarkontext. |
-| `WasmAccessManager` | Hantering av handtag och åtkomstomfång samt `CheckAccess`. |
-| `RegisterBindings` | `RegisterWorld` och `RegisterProp`. |
-| `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Kompatibilitetsimporter för Unity 2022 som registreras i båda länkarna. |
-
-## Vidare läsning [#related]
-
-Kompletterande referenser finns på sidorna [Arkitektur](../architecture.md), [Behörigheter](../permissions.md) och [Gränser](../limits.md).
+| Hitta spelare, props, avatarer och portaler | [CVR-API](cvr-bindings.md) |
+| Förflytta den lokala spelaren, ändra fart, hopp eller gravitation | [LocalPlayer.CharacterController](character-controller.md) |
+| Läsa av eller åsidosätta spelarens kontroller | [CVR:s insignaler](cvr-input.md) |
+| Dölja props eller andra spelare | [Världsinställningar](world-settings.md) |
+| Använda spelarens kamera eller egna kameror | [CVR-kameror](cvr-camera.md) |
+| Skicka data till andra spelare | [Nätverk](../networking.md) och [BufferReader och BufferWriter](buffer-reader-writer.md) |
+| Spara data mellan besök | [Fillagring](../file-storage.md) och [Världsbehörigheter](../world-permissions.md) |
+| Ange fältvärden i Inspector, anropa metoder från knappar | [Tillgängliga attribut](available-attributes.md) och [Serialisering](../serialization.md) |
+| Reagera på att spelare ansluter, utlösare och insignaler | [Händelser](../events.md) |
+| Använda Unity-typer och se deras begränsningar | [Tillgängliga delar av UnityEngine](unity-surface.md) |
+| Ta reda på varför något saknas | [API:er som saknas](not-exposed.md) |
+| Slå upp en enskild medlem | [Typreferens](/wasm/api/types/) eller [Bindningsöversikten](bindings-surface.mdx) |

@@ -1,24 +1,22 @@
 ---
 title: BufferReader와 BufferWriter
-description: "WasmScripting.BufferWriter와 BufferReader로 네트워크 메시지와 파일 저장소에 쓸 데이터를 바이트로 기록하고 다시 읽는 방법입니다."
+description: "WasmScripting.BufferWriter와 BufferReader로 네트워크 메시지와 저장 파일에 쓸 값을 바이트로 기록하고 다시 읽는 방법과 정확한 바이트 배치, 발생하는 오류를 설명합니다."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
-sourceHash: "68aa9c2177d7"
+sourceHash: "e1973bff8162"
 ---
 
-네트워크 메시지로 보내거나 저장 파일에 쓸 데이터는 먼저 바이트로 변환해야 합니다. `WasmScripting.BufferWriter`는 풀에서 빌린 버퍼에 비관리 타입의 값과 배열, 문자열을 기록하는 클래스로, 공간이 부족하면 버퍼를 늘립니다. `WasmScripting.BufferReader`는 그 값을 기록한 순서대로 읽는 `ref struct`입니다. 두 타입은 모두 호스트를 호출하지 않고 모듈 안에서만 동작하며, `Networking.SendMessage`에는 `BufferWriter`를 직접 받는 오버로드가 있습니다. 읽기와 쓰기를 하나로 묶었던 이전 타입 `BufferReaderWriter`는 제거되었습니다.
+네트워크 메시지를 보내거나 파일을 저장하려면 데이터가 바이트로 되어 있어야 합니다. `WasmScripting.BufferWriter`는 숫자, 벡터, 배열, 문자열을 크기를 늘릴 수 있는 바이트 버퍼에 기록하고, `WasmScripting.BufferReader`는 기록한 순서대로 값을 읽습니다. 둘 다 게임을 호출하지 않고 스크립트 안에서 동작하므로 월드, 프롭, 아바타 스크립트에서 사용할 수 있습니다. `Networking.SendMessage`에는 `BufferWriter`를 직접 받는 오버로드도 있습니다.
 
-## 공개 멤버 [#shape]
-
-`WasmScripting.BufferWriter`와 `WasmScripting.BufferReader`에서 사용할 수 있는 공개 멤버의 시그니처는 다음과 같습니다.
+## 멤버 [#members]
 
 ```csharp
 public class BufferWriter : IDisposable
 {
     public BufferWriter(int initialSize = 64);
-    public byte[] Buffer { get; }      // the rented array, larger than what you wrote
-    public Span<byte> Span { get; }    // bytes 0..Position, what you send
-    public int Length { get; }         // capacity of Buffer, not bytes written
+    public byte[] Buffer { get; }      // the rented array, usually longer than what you wrote
+    public Span<byte> Span { get; }    // bytes 0..Position, what you send or save
+    public int Length { get; }         // size of Buffer, not the bytes written
     public int Position { get; set; }
 
     public void Write<T>(T value) where T : unmanaged;
@@ -53,88 +51,118 @@ public ref struct BufferReader
 }
 ```
 
-바이트를 전달할 때는 실제로 기록한 구간만 참조하는 `writer.Span`을 사용합니다. `writer.Buffer`와 `writer.Length`는 각각 배열 전체와 그 용량을 나타냅니다. 풀에서 빌린 배열인 `Buffer`에는 대개 데이터를 쓰고 남은 공간이 있습니다.
+`T`는 비관리 타입이어야 합니다. 숫자, `bool`, `char`, 열거형과 `Vector3`, `Quaternion`, `Color` 같은 단순한 구조체를 사용할 수 있습니다. `Player`나 `GameObject` 같은 오브젝트 참조는 쓸 수 없으며, 기록하더라도 다른 클라이언트에서는 의미가 없습니다. 대신 `Player.GetNetworkId()`처럼 오브젝트를 식별할 수 있는 값을 기록합니다.
 
-## 바이트 형식 [#wire-format]
+바이트를 전달할 때는 반드시 `writer.Span`을 사용합니다. `writer.Buffer`와 `writer.Length`는 사용하지 않습니다. 공유 풀에서 빌린 버퍼는 대개 기록한 데이터보다 길기 때문입니다.
 
-읽기와 쓰기에 같은 형식을 쓰므로 보내는 코드와 받는 코드에서 데이터의 타입과 순서를 정확히 맞춰야 합니다.
+## 바이트 배치 [#byte-layout]
+
+바이트 자체에는 어떤 타입인지 나타내는 정보가 없으므로 보내는 코드와 읽는 코드는 같은 타입을 같은 순서로 사용해야 합니다.
 
 | 기록하는 값 | 바이트 배치 |
 | --- | --- |
-| `T` (비관리 타입) | 원시 바이트 `sizeof(T)`개를 호스트의 바이트 순서로 기록(WASM은 리틀 엔디언) |
-| `T?` | `bool` 플래그로 값 유무를 표시한 뒤, 값이 있으면 `T` 기록 |
-| `ReadOnlySpan<T>` | 바이트 수를 `int`로 기록한 뒤 원시 바이트 기록 |
-| `T[]?` | `bool` 플래그로 값 유무를 표시한 뒤 스팬 형식으로 기록 |
-| `string?` | 값 유무를 나타내는 `bool` 플래그와 바이트 수를 담은 `int`에 이어 인코딩한 바이트 기록(기본 인코딩은 UTF-8) |
-| `string[]?` | 값 유무를 나타내는 `bool` 플래그와 요소 수를 담은 `int`에 이어 각 문자열 기록 |
-| `WriteRaw` | 앞에 별도 정보를 붙이지 않고 바이트만 기록 |
+| `T` (비관리 타입) | `sizeof(T)`바이트를 리틀 엔디언 순서로 기록. `bool`은 1바이트 |
+| `T?` | 값 유무를 나타내는 `bool` 플래그에 이어, 값이 있으면 `T` 기록 |
+| `ReadOnlySpan<T>` | 바이트 수를 `int`로 기록한 뒤 바이트 기록 |
+| `T[]?` | 값 유무를 나타내는 `bool` 플래그에 이어 스팬 형식으로 기록 |
+| `string?` | 값 유무를 나타내는 `bool` 플래그, 바이트 수를 나타내는 `int`, 인코딩한 바이트 순으로 기록(다른 인코딩을 넘기지 않으면 UTF-8) |
+| `string[]?` | 값 유무를 나타내는 `bool` 플래그, 요소 수를 나타내는 `int`, 각 요소를 `string?` 형식으로 기록 |
+| `WriteRaw` | 플래그나 길이 없이 바이트만 기록 |
 
-배열에만 값 유무 플래그가 붙으므로 스팬과 배열은 서로 바꿔 읽을 수 없습니다. `ReadOnlySpan<T>`로 쓴 데이터는 `ReadOnlySpan<T>`로 읽어야 하며, `T[]`로 읽으면 바이트 배치가 맞지 않습니다.
+배열에만 값 유무 플래그가 붙으므로 스팬과 배열을 바꾸어 사용할 수 없습니다. `ReadOnlySpan<T>`로 기록했다면 `ReadOnlySpan<T>`로 읽으며, `T[]`로 읽지 않습니다.
 
-버퍼의 끝을 넘어 읽으려 하면 `IndexOutOfRangeException`이 발생하며, 예외에는 현재 읽기 위치와 남은 바이트 수가 표시됩니다.
+버퍼 끝을 넘어 읽으려 하면 `IndexOutOfRangeException`이 발생하며, 메시지에 `Cannot read 4 byte(s) at position 10; only 2 byte(s) remain.`처럼 실제 수치가 표시됩니다. 예를 들어 메시지 형식을 변경한 뒤에는 다른 클라이언트에서 기대한 것보다 짧은 메시지가 올 수 있습니다. 읽기 전에 `Remaining`을 확인하거나 읽기 코드를 `try`로 감싸고 `Exception`을 처리합니다(디버그 빌드에서는 `catch (IndexOutOfRangeException)`에 해당하는 예외가 잡히지 않습니다. [처리할 수 있는 오류](index.md#errors-you-can-catch) 참고).
 
-## 쓰기와 전송 [#writing-and-sending]
+## 송신과 수신 [#sending-and-receiving]
+
+다음 스크립트는 월드, 프롭, 아바타에서 동작하며, 태그를 붙여 상태 메시지를 보내고 다른 클라이언트에서 이를 읽습니다.
 
 ```csharp
+using System;
 using CVR;
 using UnityEngine;
 using WasmScripting;
 
 public partial class PositionSync : WasmBehaviour
 {
+    const byte StateTag = 1;
+
+    void Start()
+    {
+        Networking.OnReceiveMessage += OnMessage;
+    }
+
     void SendState(Vector3 position, string status)
     {
         using var w = new BufferWriter(64);
-        w.Write((byte)1);                 // message tag
-        w.Write(position);                // Vector3 is unmanaged
-        w.Write(status);                  // bool + length + UTF-8
+        w.Write(StateTag);            // message tag
+        w.Write(position);            // Vector3 is unmanaged
+        w.Write(status);              // bool + length + UTF-8
         Networking.SendMessage(w, null, SendType.Unreliable);
+    }
+
+    void OnMessage(Player sender, Span<byte> bytes)
+    {
+        var r = new BufferReader(bytes);
+        r.Read(out byte tag);
+        if (tag != StateTag) return;
+        r.Read(out Vector3 position);
+        r.Read(out string status);
+        // Copy what you need into fields here: the bytes are only valid during this call.
     }
 }
 ```
 
-`SendMessage(BufferWriter, ...)`가 `writer.Span`을 넘기면 호스트가 호출이 끝나기 전에 게스트 메모리에서 바이트를 복사하므로, 호출 직후 쓰기 객체를 해제해도 됩니다. `Dispose`를 호출하면 배열이 `ArrayPool<byte>.Shared`로 돌아가므로 해제한 객체는 다시 사용하지 않습니다.
+`SendMessage(BufferWriter, ...)`는 `writer.Span`을 전송합니다. 게임은 호출 중에 바이트를 복사하므로 호출 직후 쓰기 객체를 해제해도 됩니다. `Dispose`는 배열을 공유 풀에 돌려주고 쓰기 객체의 배열 참조를 제거하므로 그 이후에는 쓰기 객체를 사용하지 않습니다.
 
-## 읽기 [#reading]
+`BufferReader`는 `ref struct`이므로 필드에 저장하거나 박싱할 수 없으며, `await` 전후에 걸쳐 유지할 수도 없습니다. 핸들러 안에서 생성해 그 안에서 읽기를 마치고, 필요한 값은 일반 필드에 복사합니다. 메시지 스팬 자체도 핸들러가 실행되는 동안에만 유효합니다.
+
+## 버퍼 확장, 위치 되돌리기 및 공간 확보 [#growing-rewinding-and-reserving]
+
+쓰기 객체는 최소 `initialSize`바이트의 배열로 시작합니다. 데이터를 쓰다가 배열 끝에 닿게 되면 필요한 크기의 두 배인 배열을 빌려 기존 내용을 복사한 뒤 이전 배열을 반환합니다. 따라서 `initialSize`를 평소 메시지 크기에 맞추면 이런 복사를 줄일 수 있습니다.
+
+`Position`을 설정하면 다음에 쓸 위치가 바뀝니다. `Span`은 항상 `Position`에서 끝나므로 위치를 앞으로 되돌리면 전송하는 데이터가 짧아집니다. `Advance(int byteCount)`는 바이트를 지우지 않고 건너뜁니다. 풀에서 빌린 배열에는 이전 데이터가 남아 있을 수 있으므로 건너뛴 바이트는 직접 채웁니다. 예를 들어 길이가 확정된 뒤 해당 위치에 길이를 기록할 수 있습니다.
+
+네트워크 메시지는 작게 유지합니다. 게임은 메시지 하나가 8113바이트를 넘거나 해당 메시지를 추가했을 때 전송 대기열이 262144바이트를 넘으면 오류 없이 메시지를 버립니다([네트워킹](../networking.md) 참고).
+
+## 파일 저장 [#saving-files]
+
+`FileStorage.WriteFile(string, Span<byte>)`도 같은 스팬을 받으므로 월드의 저장 파일에도 쓰기 객체를 사용할 수 있습니다.
 
 ```csharp
-void Start()
-{
-    Networking.OnReceiveMessage += OnMessage;
-}
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-void OnMessage(Player sender, Span<byte> bytes)
+public partial class SaveGame : WasmBehaviour
 {
-    var r = new BufferReader(bytes);
-    r.Read(out byte tag);
-    if (tag != 1) return;
-    r.Read(out Vector3 position);
-    r.Read(out string? status);
-    // apply ...
+    const int SaveVersion = 1;
+    public int[] highScores = new int[10];
+
+    void Save()
+    {
+        using var w = new BufferWriter(256);
+        w.Write(SaveVersion);
+        w.Write(highScores);                      // int[]: has-value flag, byte count, bytes
+        FileStorage.WriteFile("save.bin", w.Span);
+    }
+
+    void Load()
+    {
+        if (!FileStorage.FileExists("save.bin")) return;
+        CVRFile file = FileStorage.ReadFile("save.bin");
+        var r = new BufferReader(file.Bytes);
+        r.Read(out int version);
+        if (version != SaveVersion) return;
+        r.Read(out int[] scores);
+        if (scores != null) highScores = scores;
+    }
 }
 ```
 
-`BufferReader`는 `ref struct`이므로 필드에 저장하거나 박싱할 수 없으며, `await`나 `yield` 이후까지 유지할 수도 없습니다. 핸들러 안에서 생성해 그 안에서 읽기를 마치고, 나중에도 데이터가 필요하면 읽은 값을 일반 필드에 복사해 둡니다.
-
-## 버퍼 확장과 용량 [#growth-and-capacity]
-
-쓰기 객체는 처음에 풀에서 `initialSize`바이트를 담을 배열을 빌립니다. 데이터를 더 쓰면 버퍼 끝에 닿을 경우, 필요한 크기의 두 배에 해당하는 배열을 빌려 기존 데이터를 옮긴 뒤 이전 배열을 풀에 돌려줍니다. `initialSize`를 보통 보내는 메시지의 크기에 맞추면 버퍼를 늘리느라 데이터를 복사하는 일을 피할 수 있습니다.
-
-호스트는 8113바이트를 넘는 메시지를 버리고 VM별 전송 대기열도 262144바이트로 제한하므로, 네트워크 메시지는 되도록 작게 유지합니다. 전송 한도는 [네트워킹](../networking.md)에 나와 있습니다.
-
-## 파일 저장소 [#file-storage]
-
-`FileStorage.WriteFile(string, Span<byte>)`도 같은 스팬을 받으므로 쓰기 객체로 기록한 바이트를 그대로 저장 파일에 쓸 수 있습니다.
-
-```csharp
-using var w = new BufferWriter(256);
-w.Write(saveVersion);
-w.Write(highScores);                      // int[]
-FileStorage.WriteFile("save.bin", w.Span);
-```
-
-저장에 필요한 권한과 할당량은 [파일 저장소](../file-storage.md)에 나와 있습니다.
+위 예제처럼 버전 번호를 먼저 기록하면 이후 버전의 월드에서도 기존 저장 데이터를 읽을 수 있습니다. 이 기능을 사용하려면 플레이어가 파일 저장소 사용을 허용해야 합니다. 현재 게임 빌드에서 새 이름으로 처음 `WriteFile`을 호출할 때는 `FileStorageReadRawFiles` 권한도 필요합니다. 권한과 할당량은 [파일 저장소](../file-storage.md)에서 설명합니다.
 
 ## 관련 문서 [#related]
 
-기록한 바이트를 전송하거나 저장하는 방법은 [네트워킹](../networking.md)과 [파일 저장소](../file-storage.md)에 나와 있습니다. [직렬화](../serialization.md)에서는 이와 별개로 동작하는 Inspector 필드 직렬화를 설명합니다.
+[네트워킹](../networking.md)과 [파일 저장소](../file-storage.md)를 참고합니다. [직렬화](../serialization.md)에서는 별도의 시스템으로 동작하는 Inspector 필드 직렬화를 설명합니다.

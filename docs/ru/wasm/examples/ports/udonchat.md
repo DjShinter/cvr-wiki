@@ -1,29 +1,29 @@
 ---
 title: Порт UdonChat
-description: В порте основного контроллера и обработчика событий UdonChat на CVR WASM прямые вызовы методов и явная отправка сетевых сообщений заменяют диспетчеризацию по именам событий в EventReceiver.
+description: Порт основного контроллера и обработчика событий UdonChat на CVR WASM с прямыми вызовами методов и явным сетевым обменом вместо выбора обработчика по строке в EventReceiver.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
-sourceHash: "511b855dd8df"
+sourceHash: "55636cfb8507"
 ---
 
-Основная логика UdonChat переносится на CVR WASM напрямую. Скрипт по-прежнему считывает текст из `InputField`, рассылает сообщение чата и выводит его в журнал. Скрипты WASM могут вызывать методы друг друга напрямую, поэтому шину событий UdonStringEvent (`EventReceiver.SendEvent(name, payload)`) в порте заменяет вызов метода по ссылке на компонент. Клавиатуру внутри мира не переносили, поскольку в CVR есть встроенный ввод текста и 13 скриптов для отслеживания нажатий здесь не нужны.
+Основная механика UdonChat переносится на CVR WASM без затруднений: скрипт читает текст из `InputField`, рассылает сообщение чата и выводит его в журнал. Поскольку скрипты WASM могут напрямую вызывать методы друг друга, шину событий UdonStringEvent (`EventReceiver.SendEvent(name, payload)`) в порте заменяют ссылка на компонент и вызов метода. Клавиатуру внутри мира не переносили, поскольку в CVR уже есть встроенный ввод текста и 13 скриптов отслеживания клавиш здесь не нужны.
 
-## Возможности порта [#what-ports-and-what-doesnt]
+## Возможности порта
 
-| Скрипт UdonChat | Что с ним сделали |
+| Скрипт UdonChat | Состояние переноса |
 | --- | --- |
-| `ChatController` | Перенесли (`ChatController.cs`) |
-| `ChatEventHandler` | Перенесли (`ChatEventHandler.cs`), вызывается напрямую без шины событий |
-| `UdonLogger` + `LoggerButtons` | Перенесли в `UdonChatLog.cs` с более простым кольцевым буфером |
-| `EventEmitter` / `EventReceiver` (UdonStringEvent) | Убрали. Вместо шины используются прямые вызовы |
-| `InWorldKeyboardManager` + 12 скриптов клавиатуры | Не переносили. Используйте встроенную клавиатуру |
-| `PlayerTracker`, `GenericButton*`, `KeyEventListener` | Не переносили. Эти скрипты обслуживают интерфейс клавиатуры |
+| `ChatController` | Перенесён (`ChatController.cs`) |
+| `ChatEventHandler` | Перенесён (`ChatEventHandler.cs`), вызывается напрямую без шины событий |
+| `UdonLogger` + `LoggerButtons` | Перенесены в `UdonChatLog.cs` с более простым кольцевым буфером |
+| `EventEmitter` / `EventReceiver` (UdonStringEvent) | Удалены, шину заменяют прямые вызовы |
+| `InWorldKeyboardManager` + 12 скриптов клавиатуры | Не перенесены, используйте встроенную клавиатуру |
+| `PlayerTracker`, `GenericButton*`, `KeyEventListener` | Не перенесены, служат для работы интерфейса клавиатуры |
 
-## Устройство порта [#port-strategy]
+## Устройство порта
 
-### Переход с EventReceiver на прямые вызовы [#from-eventreceiver-string-dispatch-to-direct-calls]
+### Переход с EventReceiver на прямые вызовы
 
-UdonSharp не предоставляет универсального механизма указателей на функции или делегатов для вызовов между компонентами, поэтому UdonChat выбирает обработчик по имени, переданному строкой.
+В UdonSharp нет универсального механизма указателей на функции или делегатов для вызовов между компонентами, поэтому UdonChat выбирает обработчик по имени, переданному в строке.
 
 ```csharp
 // Udon original — broadcast
@@ -36,7 +36,7 @@ switch (e[0])
 }
 ```
 
-В WASM метод можно вызвать напрямую по сохранённой ссылке на компонент.
+В WASM достаточно сохранить ссылку на компонент и вызвать его метод.
 
 ```csharp
 // WASM port — broadcast over the network + deliver to the local handler
@@ -45,22 +45,26 @@ Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);
 receiver.Handle(sender.GetUsername(), text);
 ```
 
-### Сетевой обмен [#networking]
+### Сетевой обмен
 
-Для рассылки скрипт явно вызывает `Networking.SendMessage` с параметром `loopback: true`, чтобы клиент отправителя тоже получил сообщение и вывел его в журнал. При записи сообщения `[byte tag, string text]` метод `BufferWriter.Write(string)` добавляет признак нулевой ссылки и префикс длины строки, а `BufferReader.Read(out string)` считывает их. Принимающий клиент берёт имя автора из аргумента `sender` обработчика приёма и тем самым исключает подмену имени через блок данных. При приёме сообщения длина текста также ограничивается значением `maxMessageLength`.
+Для рассылки скрипт явно вызывает `Networking.SendMessage` с параметром `loopback: true`, чтобы отправитель также получил своё сообщение и вывел его в журнал. Сообщение содержит `[byte tag, string text]`. Метод `BufferWriter.Write(string)` дописывает признак нулевой ссылки и префикс длины строки, а `BufferReader.Read(out string)` считывает их обратно. Имя автора берётся из аргумента `sender` обработчика приёма, поэтому подменить имя в блоке данных и написать от чужого имени нельзя. Принимающие клиенты также ограничивают длину текста значением `maxMessageLength`.
 
-### Фильтр запрещённых слов [#bad-word-filter]
+### Фильтр запрещённых слов
 
-В порте сохранён фильтр запрещённых слов. Перед рассылкой он на клиенте отправителя восстанавливает буквы в распространённых подстановках (`1→i`, `3→e` и так далее), переводит текст в нижний регистр и ищет в нём каждое запрещённое слово с помощью `IndexOf(..., OrdinalIgnoreCase)`.
+Фильтр сохранён. Он заменяет распространённые подстановки в стиле leet (`1→i`, `3→e` и т. д.) обычными буквами, приводит текст к нижнему регистру и проверяет каждое запрещённое слово с помощью `IndexOf(..., OrdinalIgnoreCase)`. Все операции выполняются локально на клиенте отправителя до рассылки.
 
-## Настройка [#wiring]
+## Настройка
 
-1. Создайте Canvas в мировых координатах с полем ввода `InputField`, текстовым компонентом `Text` для журнала и кнопкой отправки `Button`.
-2. Добавьте `ChatController` рядом с `InputField` и назначьте в поле `input` компонент `InputField`, а в поле `receiver` компонент `ChatEventHandler` из шага 4. Заполните массив `badWords` в окне Inspector.
-3. Настройте событие OnClick кнопки отправки на вызов `ChatController.OnSendClicked`.
-4. Поместите `ChatEventHandler` на соседний игровой объект с тем же родителем и назначьте в поле `logger` компонент `UdonChatLog`.
-5. Укажите у компонента `UdonChatLog` в поле `output` тот `Text`, в котором должен отображаться журнал.
+1. Создайте Canvas в мировых координатах с `InputField` для ввода, `Text` для журнала и `Button` для отправки.
+2. Добавьте `ChatController` рядом с `InputField`. Назначьте в `input` компонент `InputField`, а в `receiver` компонент `ChatEventHandler` (см. ниже). Задайте массив `badWords` в окне Inspector.
+3. Назначьте в OnClick кнопки отправки вызов `ChatController.OnSendClicked`.
+4. Добавьте `ChatEventHandler` на соседний игровой объект с тем же родителем и назначьте в поле `logger` компонент `UdonChatLog`.
+5. У компонента `UdonChatLog` назначьте в поле `output` компонент журнала `Text`.
 
-## Исходный код [#source]
+## Проверка
 
-Код порта приведён в файлах [`examples/ports/UdonChat/ChatController.cs`](/assets/examples/ports/UdonChat/ChatController.cs), [`examples/ports/UdonChat/ChatEventHandler.cs`](/assets/examples/ports/UdonChat/ChatEventHandler.cs) и [`examples/ports/UdonChat/UdonChatLog.cs`](/assets/examples/ports/UdonChat/UdonChatLog.cs).
+Чат представляет собой скрипт мира. Загрузите мир и войдите в него с двух клиентов. Введите сообщение на одном из них и нажмите кнопку отправки. Сообщение появится в журнале обоих клиентов с именем пользователя отправителя. Попробуйте отправить слово из `badWords` и убедитесь, что оно не попадёт на другой клиент.
+
+## Исходный код
+
+Файлы порта: [`examples/ports/UdonChat/ChatController.cs`](/assets/examples/ports/UdonChat/ChatController.cs), [`examples/ports/UdonChat/ChatEventHandler.cs`](/assets/examples/ports/UdonChat/ChatEventHandler.cs) и [`examples/ports/UdonChat/UdonChatLog.cs`](/assets/examples/ports/UdonChat/UdonChatLog.cs).

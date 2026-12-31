@@ -1,37 +1,45 @@
 ---
 title: نقل AAChair إلى CVR WASM
-description: نسخة من AAChair، الذي طوّره Kamishiro باستخدام VRChat Udon، تستخدم في CVR WASM مقاعد CCK عوضًا عن المحطّات، وتضبط المقعد بحسب ارتفاع الأفاتار عوضًا عن مواضع عظامه.
+description: نسخة من AAChair، الذي طوّره Kamishiro باستخدام VRChat Udon، تعتمد على مقاعد CCK وارتفاع الأفاتار بدلًا من المحطّات وضبط المقعد بحسب العظام.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
-sourceHash: "292ecea62430"
+sourceHash: "07814f6ae411"
 ---
 
-يضبط كرسي AAChair في VRChat ارتفاع مقعده تلقائيًا ليلائم الأفاتار، اعتمادًا على مواضع عظام القدم وأسفل الساق وأعلاها. ولأن CVR WASM لا يوفّر واجهة برمجية للمحطّات ولا يتيح الوصول إلى عظام الأفاتارات لدى اللاعبين الآخرين، تستخدم النسخة المنقولة مكوّن `CVRSeat` من CCK وتربطه بأحداث UnityEvent الخاصة به. وتحسب إزاحة المقعد بعلاقة خطّية تعتمد على ارتفاع أفاتار اللاعب المحلي الذي تعيده `Player.GetCurrentHeight()` بدلًا من مواضع العظام.
+AAChair كرسي في VRChat يضبط ارتفاع مقعده تلقائيًا بحسب مواضع عظام الأفاتار (القدم وأسفل الساق وأعلاها). ولا يتيح CVR WASM واجهة برمجية للمحطّات أو الوصول إلى عظام أفاتارات اللاعبين الآخرين. لذلك تستخدم النسخة المنقولة إجراء Sit At Position في مكوّن CVR Interactable بدلًا من المحطّة، وتستدعي أحداث المقعد النص البرمجي. وتُحسب إزاحة المقعد بعلاقة خطّية تعتمد على ارتفاع أفاتار اللاعب المحلي الذي تعيده `Player.GetCurrentHeight()`.
 
 ## آلية عمل النسخة الأصلية [#what-the-original-does]
 
-1. عندما ينقر اللاعب على الكرسي، تستدعي `Interact()` الدالة `UseAttachedStation()`.
-2. يتولّى النص البرمجي الملكية في `OnStationEntered`، ويبثّ أمر تعطيل مكوّن Collider ويضبط معاملًا منطقيًا في `Animator` على «صواب».
-3. ما دام اللاعب جالسًا، يأخذ النص البرمجي في كل استدعاء لـ `LateUpdate` أدنى قيمة للإحداثي `y` من أربع عظام في أسفل الساقين، وأدنى قيمة للإحداثي `z` من أربع عظام في القدمين، ثم يحسب منهما إزاحة المقعد ويضبط نقطة دخول المحطّة.
-4. تصل الإزاحة إلى المشاهدين عبر `[UdonSynced]`، فيظهر المقعد في الموضع نفسه لدى عملائهم.
+1. ينقر اللاعب على الكرسي، فتستدعي `Interact()` الدالة `UseAttachedStation()`.
+2. يتولّى `OnStationEntered` الملكية ويبثّ أمر تعطيل مكوّن Collider ويضبط معاملًا منطقيًا في `Animator` على صواب.
+3. في كل استدعاء لـ `LateUpdate` أثناء الجلوس، يُحسب أصغر إحداثي `y` لأربع عظام في أسفل الساقين وأصغر إحداثي `z` لأربع عظام في القدمين، ثم تُحسب إزاحة موضع المقعد منهما وتُضبط نقطة دخول المحطّة.
+4. تزامن `[UdonSynced]` الإزاحة لدى المشاهدين لكي يروا المقعد في الموضع نفسه.
 
-## مقابلات المكوّنات والآليات في النسخة المنقولة [#port-strategy]
+## طريقة النقل [#port-strategy]
 
 | الأصل | النسخة المنقولة |
 | --- | --- |
-| `VRCStation` مع `UseAttachedStation()` | `CVRSeat` من CCK. يستدعي `onEnterSeat` و`onExitSeat` الدالتين `OnSitClicked()` و`OnStandClicked()` على الترتيب. |
+| `VRCStation` مع `UseAttachedStation()` | إجراء Sit At Position في مكوّن CVR Interactable، والحدثان On Enter Seat وOn Exit Seat يستدعيان `OnSitClicked()` و`OnStandClicked()` على الترتيب |
 | `GetBonePosition(HumanBodyBones.*)` | `Player.GetCurrentHeight()` (قيمة عددية مفردة فقط) |
-| ضبط المقعد بحسب مواضع العظام | إزاحة خطّية وفق `delta.y = (h − referenceHeight) * verticalGain` |
+| ضبط المقعد بحسب العظام | إزاحة خطّية: `delta.y = (h − referenceHeight) * verticalGain` |
 | `[UdonSynced]` مع `RequestSerialization` | `BufferWriter` و`BufferReader` مع `Networking.SendMessage(..., Reliable)` |
-| إعادة المزامنة عند `OnPlayerJoined` | الاسم نفسه للحدث في WASM (دالة عادية) |
+| إعادة المزامنة عند `OnPlayerJoined` | اسم الحدث نفسه في WASM (دالة عادية) |
 
 ## إعداد الربط [#wiring]
 
 1. أضف `AutoAdjustSeat` إلى جذر الكرسي.
-2. أضف مكوّن `CVRSeat` من CCK إلى GameObject نفسه، ثم اربط حدث UnityEvent المسمّى **On Enter Seat** بالدالة `AutoAdjustSeat.OnSitClicked`، والحدث **On Exit Seat** بالدالة `OnStandClicked`. يطلق `CVRSeat` هذين الحدثين لدى عميل اللاعب الذي يجلس أو ينهض وحده، فيتولّى ذلك العميل حساب الإزاحة وبثّها.
-3. عيّن مرجع مكوّن `Animator`، ثم عيّن في `enterPoint` مكوّن Transform للكائن الفرعي الذي يتّخذه المقعد نقطة تثبيت.
-4. اضبط `referenceHeight` على الارتفاع المرجعي المناسب للأفاتار وهو جالس. وتحدّد قيمة `verticalGain` مدى انخفاض المقعد للأفاتارات الأقصر.
+2. أضف مكوّن Collider ومكوّن `CVR Interactable` إلى الكرسي. أضف مشغّل On Interact Down يتضمّن الإجراء Sit At Position، واضبط حقل Sitting Location للإجراء على الكائن الفرعي `enterPoint`، واربط الحدث On Enter Seat بالدالة `AutoAdjustSeat.OnSitClicked` والحدث On Exit Seat بالدالة `OnStandClicked`. يتبع المقعد موضع Sitting Location، لذا يتحرّك اللاعب الجالس معه حين يحرّك النص البرمجي `enterPoint`. ولا يُطلق الحدثان إلا لدى عميل اللاعب الذي يجلس أو ينهض، فيحسب ذلك العميل الإزاحة ويبثّها.
+3. عيّن مرجع `Animator` ومكوّن Transform الخاص بـ `enterPoint` (الكائن الفرعي المحدّد في Sitting Location).
+4. اضبط `referenceHeight` على الارتفاع المثالي للأفاتار في وضع الجلوس. وتحدّد `verticalGain` مقدار انخفاض المقعد للأفاتارات الأقصر.
+
+## الاختبار [#test-it]
+
+النص البرمجي للكرسي مخصّص للعوالم. يتطلّب الاختبار رفع العالم والانضمام إليه من عميلين، لأن موضع المقعد يُرسل إلى الجميع.
+
+1. اجلس على الكرسي من العميل الأول. يرتفع المقعد أو ينخفض بحسب ارتفاع الأفاتار، ويرى العميل الثاني المقعد في الموضع نفسه.
+2. انهض عن الكرسي. يعود المقعد إلى موضعه الأصلي لدى العميلين.
+3. اجعل عميلًا آخر ينضمّ أثناء جلوس أحد اللاعبين. يتلقّى العميل المنضمّ موضع المقعد الحالي من صاحب سلطة التحكّم.
 
 ## الشيفرة المصدرية [#source]
 
-يضمّ الملف [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs) النص البرمجي الذي ينفّذ هذه الآلية. وفيه يعيد صاحب سلطة التحكّم بثّ حالة المقعد الحالية في `OnPlayerJoined`، كي يظهر المقعد في الموضع نفسه لمن ينضمّ لاحقًا. وبما أن `Networking.GetInstanceOwner()` لا تعيد لاعبًا فعليًا في نسخة اللعبة الحالية، يحدّد كل عميل صاحب سلطة التحكّم محليًا باختيار اللاعب صاحب أدنى معرّف شبكة في `Player.GetAllPlayers()`، فيصل جميع العملاء إلى الاختيار نفسه.
+النص البرمجي في الملف [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs). يعيد صاحب سلطة التحكّم بثّ حالة المقعد الحالية في `OnPlayerJoined` لتتطابق لدى المنضمّين لاحقًا. وبما أن `Networking.GetInstanceOwner()` لا تعيد لاعبًا فعليًا في نسخة اللعبة الحالية، يختار كل عميل صاحب سلطة التحكّم بنفسه من `Player.GetAllPlayers()` وفق أدنى معرّف شبكة، فيقع الاختيار على اللاعب نفسه لدى الجميع.

@@ -1,32 +1,23 @@
 ---
 title: "CVR Object Library"
-description: "Vanha objektiluettelon komponentti, joka puuttuu Add Component -valikosta ja jonka peli poistaa sisältöä ladatessaan."
+description: "Vanha objektiluettelon komponentti, joka on piilotettu Add Component -valikosta ja jonka peli poistaa."
 source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
-sourceHash: "2eb2e66d2a07"
+sourceHash: "b92f942d8f23"
 ---
 
-CVR Object Library on vanha komponentti, johon tallennetaan objektiluettelon luokat ja merkinnät. Jätä komponentti pois uudesta sisällöstä, sillä sitä ei voi lisätä valikosta ja peli poistaa sen sisältöä ladatessaan.
+CVR Object Library on vanha komponentti, joka sisältää objektiluettelon luokat ja merkinnät. Sitä ei voi lisätä valikosta, ja peli poistaa sen sisältöä ladatessaan. Jätä komponentti pois uudesta sisällöstä.
 
 <Badge text="Ei sallittu missään sisältötyypissä" variant="caution" />
 
 ## Kentät [#fields]
 
 | Nimi | Tyyppi | Kuvaus |
-|------|--------|--------|
-| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Luokat. Kullakin on kentät `id` (`string`), `name` (`string`) ja `image` (`Texture2D`). |
-| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Merkinnät. Kullakin on kentät `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) ja `guid` (`string`). |
+|---|---|---|
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Luokat, joista kullakin on kentät `id` (`string`), `name` (`string`) ja `image` (`Texture2D`). |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Merkinnät, joista kullakin on kentät `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) ja `guid` (`string`). |
 
-Molempia listoja voi edelleen muokata CCK:n Inspectorissa. Uusi luokka saa muotoa `b~<guid>` olevan tunnisteen, ja merkintöjä voi lisätä vasta, kun luettelossa on vähintään yksi luokka.
+CCK:n Inspectorissa voi edelleen muokata kumpaakin listaa. Uudet luokat saavat muotoa `b~<guid>` olevan tunnisteen. Merkintöjä voi lisätä vasta, kun luettelossa on vähintään yksi luokka.
 
 ## Saatavuus [#status]
 
-Luokan määrite `[AddComponentMenu("")]` jättää komponentin pois Add Component -valikosta. CCK:ssa luokalla ei ole `Deprecated`-merkintää, mutta koska pelin sisältösuodattimessa ei ole komponentille sääntöä, peli poistaa sen latauksen yhteydessä kaikista sisältötyypeistä.
-
-## Lähde [#source]
-
-| Tyyppi | Kirjasto |
-|--------|----------|
-| `ABI.CCK.Components.CVRObjectLibrary` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Scripts.Editor.CCK_CVRObjectLibraryEditor` | `Assembly-CSharp-Editor.dll` |
-| `ABI.CCK.Components.CVRObjectCatalogCategory` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Components.CVRObjectCatalogEntry` | `Assembly-CSharp.dll` |
+Komponenttia ei ole Add Component -valikossa, joten sitä esiintyy vain vanhoissa projekteissa. Komponentille ei ole sääntöä pelin sallittujen komponenttien luettelossa, joten peli poistaa sen avatareista, propeista ja maailmoista niiden latautuessa. Kummankaan listan sisältö ei siten päädy peliin. CCK:ssa komponenttia ei ole merkitty vanhentuneeksi.

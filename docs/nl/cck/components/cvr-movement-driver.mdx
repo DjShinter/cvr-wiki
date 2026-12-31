@@ -1,16 +1,16 @@
 ---
 title: "CVR Movement Driver"
-description: "Stuurt de Rigidbody van een voertuig of een wezen met benen aan met CVR Legs en PID-regeling voor de snelheid."
+description: "Stuurt de Rigidbody van een voertuig of een wezen met benen aan met CVR Legs en PID-snelheidsregeling."
 tags: [cck, components, locomotion, physics]
 source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
-sourceHash: "b6ef8e32b8e9"
+sourceHash: "c105df08cd06"
 ---
 
-CVR Movement Driver laat een Rigidbody versnellen, zijwaarts bewegen en draaien op basis van invoer. Terwijl PID-regelaars de snelheid geleidelijk aanpassen, houden [CVR Legs](cvr-leg) het lichaam overeind. Via een onderliggende zitplaats waarop Lock Controls aanstaat, kan de speler de beweging rechtstreeks besturen.
+De component CVR Movement Driver brengt de Rigidbody van een prop in beweging op basis van invoer voor gas geven, zijwaarts bewegen en sturen. De snelheid neemt geleidelijk toe en af, terwijl een aantal [CVR Legs](cvr-leg) het lichaam ondersteunt. Met een zitplaats waarbij de normale besturing is geblokkeerd, kan de zittende speler de prop zelf besturen, zoals een lopend of zwevend voertuig.
 
 <Badge text="Toegestaan voor props" variant="success" />
 
-Op hetzelfde GameObject is een [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) vereist (`[RequireComponent(typeof(Rigidbody))]`). Voeg de component op naam toe, want die heeft geen eigen menu-item in **Add Component**.
+De component heeft een [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) op hetzelfde GameObject nodig. Unity voegt deze toe bij het toevoegen van de component. De component heeft geen eigen item onder ChilloutVR in het menu Add Component. Zoek daarom naar Movement Driver. De Inspector toont een waarschuwing dat het een experimentele component is. In een wereld of op een avatar verwijdert het spel die bij het laden van de content.
 
 ## Velden [#fields]
 
@@ -18,54 +18,53 @@ Op hetzelfde GameObject is een [Rigidbody](https://docs.unity3d.com/ScriptRefere
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|-----------|--------------|
-| `Legs` | `List<CVRLeg>` | leeg | Benen die de Rigidbody bij elke simulatiestap ondersteunen door er kracht op uit te oefenen. |
+| `Legs` | `List<CVRLeg>` | leeg | Benen die deze Rigidbody elke simulatiestap omhoogduwen. Zie [CVR Leg](cvr-leg). |
 
 ### Snelheid [#speed]
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|-----------|--------------|
-| `MaxForwardSpeed` | `float` | `10` | Maximale voorwaartse snelheid in m/s. |
-| `MaxBackwardSpeed` | `float` | `10` | Maximale achterwaartse snelheid in m/s. |
-| `MaxSidewaysSpeed` | `float` | `10` | Maximale zijwaartse snelheid langs de lokale X-as, in m/s. |
-| `timeToTopSpeed` | `float` | `2` | Aantal seconden waarin de doelsnelheid van nul naar het maximum gaat. |
-| `timeToZeroSpeed` | `float` | `1` | Aantal seconden dat de doelsnelheid nodig heeft om naar nul terug te keren zodra de invoer wegvalt. |
-| `steerForce` | `float` | `100` | Draaimoment om de lokale verticale as, per eenheid stuurinvoer. |
+| `MaxForwardSpeed` | `float` | `10` | Maximale snelheid vooruit, in m/s. |
+| `MaxBackwardSpeed` | `float` | `10` | Maximale snelheid achteruit, in m/s. |
+| `MaxSidewaysSpeed` | `float` | `10` | Maximale zijwaartse snelheid (lokale X-as), in m/s. |
+| `timeToTopSpeed` | `float` | `2` | Aantal seconden waarin de doelsnelheid geleidelijk stijgt van nul tot het maximum. |
+| `timeToZeroSpeed` | `float` | `1` | Aantal seconden waarin de doelsnelheid weer daalt tot nul nadat de invoer wegvalt. |
+| `steerForce` | `float` | `100` | Draaimoment om de lokale verticale as per eenheid stuurinvoer. |
 
 ### Invoer [#input]
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|-----------|--------------|
-| `inputAccelerate` | `float` | `0` | `-1` tot `1`, met positieve waarden voor vooruit en negatieve waarden voor achteruit. |
-| `inputSteering` | `float` | `0` | Stuurinvoer van `-1` tot `1`, die rechtstreeks als draaimoment wordt toegepast. |
-| `inputStrafe` | `float` | `0` | Invoer voor zijwaartse beweging, van `-1` tot `1`. |
-| `useDefaultCarControls` | `bool` | `false` | Leest de invoer uit van de lokale speler op de bestuurdersplaats (zie hieronder). |
+| `inputAccelerate` | `float` | `0` | `-1` tot `1`. Positieve waarden voor vooruit, negatieve voor achteruit. |
+| `inputSteering` | `float` | `0` | `-1` tot `1`. Wordt rechtstreeks als draaimoment toegepast. |
+| `inputStrafe` | `float` | `0` | `-1` tot `1`. Zijwaartse beweging. |
+| `useDefaultCarControls` | `bool` | `false` | Vult de invoerwaarden in op basis van de bediening door de zittende speler (zie hieronder). |
 
-Een animatie, een [CVR Interactable](cvr-interactable) of een script kan deze invoerwaarden instellen.
+Gebruik als `useDefaultCarControls` uitstaat een animatie voor deze invoervelden. De velden zijn niet toegankelijk via een UnityEvent of script.
 
 ## Besturing vanaf een zitplaats [#seat-control]
 
-Een zitplaats met Lock Controls ingeschakeld meldt zich aan als bestuurdersplaats als die zich op hetzelfde of een onderliggend GameObject bevindt. De eerste zitplaats die daarvoor in aanmerking komt, krijgt voorrang. Als `useDefaultCarControls` aanstaat, leest de component elk frame de invoer van de lokale speler uit zolang die op de bestuurdersplaats zit.
+Voeg een [CVR Interactable](cvr-interactable) toe met een Sit At Position-actie waarbij Lock Controls aanstaat en Sitting Location verwijst naar dit GameObject of een onderliggend object. Die zitplaats wordt de bestuurdersplaats. Bij meerdere geschikte zitplaatsen krijgt de eerste voorrang. Als `useDefaultCarControls` aanstaat, vult de component de invoerwaarden elk frame in zolang de speler op die zitplaats zit.
 
 | Invoer | Bron |
 |--------|------|
-| `inputAccelerate` | Invoer voor gas geven, verminderd met de invoer voor remmen. |
-| `inputSteering` | Waarde van de stuurinvoer. |
-| `inputStrafe` | In VR de X-as van de stick voor rondkijken, op desktop `Q` (links) en `E` (rechts). |
+| `inputAccelerate` | Gas geven min remmen. |
+| `inputSteering` | Stuurinvoer. |
+| `inputStrafe` | De X-as van de stick voor rondkijken in VR, of `Q` (links) en `E` (rechts) in desktopmodus. |
 
-## Gedrag [#behaviour]
+De invoer voor gas geven, remmen en sturen komt overeen met de waarden die een [CVR Parameter Stream](cvr-parameter-stream) uitleest als Input Car Accelerate, Input Car Brake en Input Car Steering. In de bijbehorende tabel Input car staan de toetsen en knoppen. Alleen de client van de zittende speler leest de invoer uit. Via de gebruikelijke synchronisatie van de prop ontvangt iedereen de positie ervan, terwijl de zittende speler de prop bestuurt.
 
-De component doorloopt bij elke `FixedUpdate` de volgende stappen.
+De invoerwaarden worden alleen ingesteld zolang de speler op de bestuurdersplaats zit. Bij het opstaan behouden ze de waarden van het laatste frame op de zitplaats. De component blijft die toepassen, zodat het lichaam op de client van de voormalige bestuurder blijft bewegen of draaien als die tijdens het opstaan nog gas geeft, remt, stuurt of zijwaartse invoer geeft. Laat de bedieningsknoppen los voordat de menuknop wordt ingedrukt om op te staan.
 
-1. Zet de snelheid van de Rigidbody om naar het lokale coördinatenstelsel.
-2. Roep `ApplyForce` aan voor elk been in `Legs` en geef de Rigidbody mee.
-3. Laat de voorwaartse en zijwaartse doelsnelheid afzonderlijk naar `input * max speed` gaan, met `timeToTopSpeed` als overgangstijd. Laat de doelsnelheid in `timeToZeroSpeed` teruggaan naar nul als de invoer voor die richting `0` is.
-4. Bereken de kracht uit het verschil tussen de doelsnelheid en de huidige snelheid. Gebruik per as een PID-regelaar voor versnellen en een voor remmen, begrens de uitvoer tot `-10..10` en vermenigvuldig die met de massa van de Rigidbody.
-5. Pas de kracht toe in het wereldcoördinatenstelsel en oefen een draaimoment van `inputSteering * steerForce` uit om `transform.up`.
+## Beweging van het lichaam [#how-it-moves-the-body]
+
+De component doorloopt elke simulatiestap het volgende proces.
+
+1. Elk been in `Legs` duwt het lichaam omhoog.
+2. Voor de voorwaartse en zijwaartse beweging gaat de doelsnelheid afzonderlijk in de richting van de invoer vermenigvuldigd met de bijbehorende maximumsnelheid. Van nul tot het maximum duurt `timeToTopSpeed`. Als de invoer `0` is, daalt de doelsnelheid in `timeToZeroSpeed` weer tot nul.
+3. Een kracht brengt de snelheid van de Rigidbody in de richting van de doelsnelheid. De kracht wordt geschaald met de massa van het lichaam, zodat de versnelling ongeacht de massa maximaal 10 m/s² per as bedraagt.
+4. Een draaimoment van `inputSteering` maal `steerForce` draait het lichaam om de eigen verticale as. Het draaimoment wordt niet geschaald met de massa. Een zwaarder of groter lichaam draait dus langzamer bij dezelfde `steerForce`.
 
 ## Verwante onderwerpen [#related]
 
 Zie ook [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) en [CVR Wheel Hub Controller](cvr-wheel-hub-controller).
-
-## Bron [#source]
-
-`ABI.CCK.Components.CVRMovementDriver` en `ABI_RC.Core.InteractionSystem.CVRSeat` in `Assembly-CSharp.dll`.

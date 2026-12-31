@@ -1,80 +1,111 @@
 ---
 title: CVR 입력
-description: "CVR.CVRInput은 모든 스크립트에 로컬 플레이어의 이동, 시점, 버튼 상태를 제공하며 월드 스크립트에는 입력을 덮어쓰는 기능도 제공합니다."
+description: "CVR.CVRInput은 월드, 프롭, 아바타 스크립트에서 로컬 플레이어의 이동, 시점, 버튼 상태를 읽고 월드 스크립트에서 입력을 덮어쓰는 기능을 제공합니다."
 tags: [wasm, api, input]
 source: "CVR.CVRInput (Assembly-CSharp.dll)"
-sourceHash: "ad6a08bdee09"
+sourceHash: "88d2cd075136"
 ---
 
-`CVR.CVRInput`은 로컬 플레이어의 이동과 시점, 상호작용과 그립 입력, 버튼 상태를 제공합니다. 월드, 프롭, 아바타 스크립트에서 현재 입력뿐 아니라 이전 프레임의 값과 변화량도 읽을 수 있습니다. `Set*` 메서드로 덮어쓴 입력은 스크립트가 월드 VM에서 실행되고 월드에 `OnInputReady`가 정의되어 있을 때만 게임에 반영됩니다.
+`CVR.CVRInput`으로 현재 컴퓨터에서 플레이하는 사람의 이동, 시점 조작, 상호작용, 그립, 점프, 달리기 입력과 이전 입력 프레임의 값을 읽을 수 있습니다. 게임이 입력 프레임마다 스크립트에 값을 전달하므로 월드, 프롭, 아바타 스크립트 모두에서 별도의 호출 비용 없이 읽을 수 있습니다. 월드 스크립트에서는 입력을 덮어쓸 수도 있습니다.
 
-호스트가 입력 프레임마다 `CVRInputStruct`를 모듈 메모리에 복사하므로 스크립트는 호스트 함수를 호출하는 비용 없이 메모리에서 바로 값을 읽습니다.
+## 입력을 읽는 대상
 
-## 동작 방식 [#how-it-works]
+`CVRInput`은 항상 현재 컴퓨터에서 플레이하는 사람의 입력을 반환합니다. 프롭이나 아바타를 로드하고 스크립트 실행을 허용한 모든 클라이언트에서 각각 스크립트가 실행되므로, 각 스크립트 인스턴스는 소환한 플레이어나 착용자의 입력 대신 해당 클라이언트의 플레이어 입력을 읽습니다. 다음 조건으로 어느 스크립트 인스턴스가 입력에 반응할지 정합니다.
 
-게임의 `CVRInputModuleWasm`은 입력 관리자에서 가져온 값으로 `CVRInputStruct`를 채웁니다. 매 프레임 `Update_Interaction`에서 이 작업을 마친 뒤 `OnInputReady`를 발생시키면 각 `WasmVM`은 `CallOnInputReady`에서 다음 순서로 이벤트를 처리합니다.
-
-1. 초기화할 때 게스트 익스포트 `CVR_Input_GetInputPointer()`를 한 번 호출해 게스트 메모리에서 입력 상태를 보관하는 위치를 확인합니다.
-2. 입력 프레임마다 VM이 비정상 종료 상태가 아니고 활성 비헤이비어가 있으면, 호스트는 기존 구조체를 바로 뒤의 이전 프레임 슬롯으로 옮긴 뒤 현재 프레임 슬롯에 새 구조체를 씁니다.
-3. VM의 비헤이비어에 `OnInputReady`가 정의되어 있으면 호스트는 모든 활성 비헤이비어에 대해 `CVR_WasmBehaviour_OnInputReady`를 호출합니다.
-4. 호출이 끝나면 호스트는 월드 VM(`ScriptContext.RunningInWorld`)에서만 구조체를 다시 읽어 `CVRInputModuleWasm.Instance.Input`에 대입합니다. 이어 입력 모듈이 이 값을 입력 관리자에 쓰면 플레이어 조작에 스크립트가 바꾼 입력값이 적용됩니다.
-
-프롭과 아바타 VM에서도 입력을 읽을 수 있지만 3단계까지만 처리하므로, 스크립트에서 쓴 값은 VM 메모리에만 남고 게임에는 전달되지 않습니다. 프롭에는 `UnityEngine.Input` 바인딩이 전혀 없어 항상 `0`이나 `false`가 반환되므로 프롭 스크립트에서 클릭을 감지할 때는 이 API로 입력을 읽습니다.
-
-## 버튼 대응표 [#which-button-is-which]
-
-| 필드 및 버튼 비트 | 데스크톱 (기본 입력 바인딩) | VR |
+| 스크립트 위치 | 반응할 플레이어 | 검사 조건 |
 | --- | --- | --- |
-| `InteractRight`, `CVRButton.InteractRight` | 마우스 왼쪽 버튼 (Interact 동작) | 오른쪽 컨트롤러의 트리거 |
-| `GripRight`, `CVRButton.GripRight` | 마우스 오른쪽 버튼 (Grab 동작) | 오른쪽 컨트롤러의 그립 |
-| `InteractLeft`, `GripLeft` | 마우스에 연결된 동작 없음 | 왼쪽 컨트롤러의 트리거와 그립 |
+| 프롭 | 소환한 플레이어 | `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` |
+| 아바타 | 착용자 | `CVR.Avatar.GetCurrentAvatar().GetWearer() == LocalPlayer.PlayerObject` |
+| 월드 | 각 클라이언트의 로컬 플레이어 | 검사 불필요 |
 
-데스크톱에서는 `ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse`가 `Interact`와 `Grab` 동작의 값을 입력 관리자의 상호작용 필드와 그립 필드에 각각 전달합니다. `DesktopControls`에는 두 동작이 `<Mouse>/leftButton`과 `<Mouse>/rightButton`에 각각 바인딩되어 있으며, 관련 코드는 모두 `Assembly-CSharp.dll`에 있습니다. 데스크톱에서는 입력값이 `0` 또는 `1`이고 VR에서는 누르는 정도에 따라 달라지는 아날로그 값입니다.
-
-`CVRInput`으로는 메뉴가 열려 있는지나 텍스트를 입력 중인지 알 수 없으며, 메뉴에 포커스가 있을 때 게임이 상호작용과 그립 입력을 0으로 처리하는지도 확인되지 않았습니다. 메뉴 조작에 쓰인 클릭을 프롭에서 무시하는 방법은 [프롭 스크립팅 가이드](../prop-scripting.md#read-clicks-on-desktop-and-in-vr)에 나와 있습니다.
-
-## 입력 읽기 [#reading]
+다음 프롭 스크립트는 프롭을 소환한 플레이어의 트리거 클릭 횟수만 셉니다.
 
 ```csharp
-// Buttons
-// WasPressedThisFrame and WasReleasedThisFrame both fire on any change, see Caveats
-bool jumpPressed = CVRInput.GetButtonDown(CVRButton.Jump) && !CVRInput.WasButtonDown(CVRButton.Jump);
-bool sprinting = CVRInput.GetButtonDown(CVRButton.Sprint);     // held now
-bool wasSprinting = CVRInput.WasButtonDown(CVRButton.Sprint);  // held last frame
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-// Analog
-Vector3 move  = CVRInput.Movement;
-Vector2 look  = CVRInput.Look;
-float trigger = CVRInput.InteractRight;   // 0..1
-float grip    = CVRInput.GripLeft;        // 0..1
+public partial class ClickCounter : WasmBehaviour
+{
+    public int presses;
 
-// Previous frame and delta
-Vector3 lastMove  = CVRInput.LastMovement;
-Vector3 moveDelta = CVRInput.MovementDelta;
+    void Update()
+    {
+        // Every client runs this prop script and reads its own player's input.
+        // Count only the spawner's clicks.
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+
+        bool held = CVRInput.GetButtonDown(CVRButton.InteractRight);
+        bool pressed = held && !CVRInput.WasButtonDown(CVRButton.InteractRight);
+        if (pressed) presses++;
+    }
+}
 ```
 
-| 현재 프레임 | 이전 프레임 | 변화량 |
+## 버튼 대응표
+
+| 필드 및 버튼 | 데스크톱 | VR |
 | --- | --- | --- |
-| `Movement` (`Vector3`) | `LastMovement` | `MovementDelta` |
-| `Look` (`Vector2`) | `LastLook` | `LookDelta` |
-| `InteractRight` / `InteractLeft` (`float`) | `LastInteractRight` / `LastInteractLeft` | `InteractRightDelta` / `InteractLeftDelta` |
-| `GripRight` / `GripLeft` (`float`) | `LastGripRight` / `LastGripLeft` | `GripRightDelta` / `GripLeftDelta` |
+| `InteractRight`, `CVRButton.InteractRight` | 마우스 왼쪽 버튼 (Interact) | 오른쪽 컨트롤러의 트리거 |
+| `GripRight`, `CVRButton.GripRight` | 마우스 오른쪽 버튼 (Grab) | 오른쪽 컨트롤러의 그립 |
+| `InteractLeft`, `GripLeft` | 마우스에 연결된 동작 없음 | 왼쪽 컨트롤러의 트리거와 그립 |
+| `CVRButton.Jump` | Space | 컨트롤러에 지정된 점프 입력 |
+| `CVRButton.Sprint` | Shift | 컨트롤러에 지정된 달리기 입력 |
+| `Movement` | 이동 키 | 이동 스틱 |
+| `Look` | 마우스 움직임 | 회전 스틱 |
 
-각 값은 가장 최근 입력 프레임에서 가져오므로 `Update`나 이후에 실행되는 이벤트에서 읽어도 최신 입력 상태를 얻습니다.
+데스크톱에서 상호작용과 그립 값은 `0` 또는 `1`이며, VR에서는 0부터 1까지의 아날로그 값입니다. 표의 데스크톱 열은 게임에 고정된 키보드와 마우스 바인딩을 나타내며 현재 게임 빌드에서는 변경할 수 없습니다. Keyboard Sprint Mode를 Always로 설정하면 달리기 입력이 항상 활성화되므로 Shift를 누르지 않아도 `CVRButton.Sprint`가 눌린 상태로 읽힐 수 있습니다. `CVRInput`으로는 메뉴가 열려 있는지나 텍스트를 입력 중인지 알 수 없습니다. 메뉴 조작용 클릭에 프롭이 반응하지 않도록 하는 방법은 [프롭 스크립팅 가이드](../prop-scripting.md)에 나와 있습니다.
 
-## 모듈 0.0.86의 입력 헬퍼 동작 [#caveats-in-module-0086]
+## 입력 읽기
 
-CCK WASM 모듈 0.0.86에는 이름에서 예상하는 동작과 실제 반환값이 다른 입력 헬퍼가 있습니다.
+가장 최근 입력 프레임의 값이 전달되므로 `Update`와 그 이후 이벤트에서 최신 값을 읽을 수 있습니다.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class InputRead : WasmBehaviour
+{
+    void Update()
+    {
+        // Buttons (see the caveats below before you use the other helpers)
+        bool sprinting    = CVRInput.GetButtonDown(CVRButton.Sprint);    // held now
+        bool wasSprinting = CVRInput.WasButtonDown(CVRButton.Sprint);    // held last input frame
+        bool jumpPressed  = CVRInput.GetButtonDown(CVRButton.Jump) && !CVRInput.WasButtonDown(CVRButton.Jump);
+
+        // Analog values
+        Vector3 move  = CVRInput.Movement;
+        Vector2 look  = CVRInput.Look;
+        float trigger = CVRInput.InteractRight;   // 0..1
+        float grip    = CVRInput.GripLeft;        // 0..1
+
+        // Previous input frame
+        Vector3 lastMove = CVRInput.LastMovement;
+    }
+}
+```
+
+| 현재 값 | 이전 입력 프레임 | 변화량 |
+| --- | --- | --- |
+| `Vector3 Movement` | `LastMovement` | `MovementDelta` |
+| `Vector2 Look` | `LastLook` | `LookDelta` |
+| `float InteractRight`, `float InteractLeft` | `LastInteractRight`, `LastInteractLeft` | `InteractRightDelta`, `InteractLeftDelta` |
+| `float GripRight`, `float GripLeft` | `LastGripRight`, `LastGripLeft` | `GripRightDelta`, `GripLeftDelta` |
+
+## 모듈 0.0.86의 주의 사항
+
+CCK WASM 모듈 0.0.86의 버튼 검사 메서드와 변화량 값은 이름에서 예상할 수 있는 동작과 차이가 있습니다.
 
 | 멤버 | 실제 반환값 |
 | --- | --- |
-| `GetButtonDown(b)` | 버튼을 처음 누른 프레임부터 누르고 있는 동안 계속 `true` |
-| `WasButtonDown(b)` | 이전 입력 프레임에 버튼이 눌린 상태였다면 `true` |
-| `WasPressedThisFrame(b)` | 현재 프레임에서 버튼을 누르거나 떼어 눌림 상태가 바뀌면 `true` |
-| `WasReleasedThisFrame(b)` | 버튼을 눌렀는지 뗐는지와 관계없이 `WasPressedThisFrame(b)`와 같은 값 |
-| `MovementDelta`, `LookDelta`, `InteractRightDelta` 등 변화량 | 이전 프레임 값에서 현재 값을 빼므로 일반적인 변화량과 부호가 반대입니다. |
+| `bool GetButtonDown(CVRButton button)` | 처음 누른 프레임을 포함해 버튼을 누르고 있는 동안 `true` |
+| `bool WasButtonDown(CVRButton button)` | 이전 입력 프레임에 버튼을 누르고 있었다면 `true` |
+| `bool WasPressedThisFrame(CVRButton button)` | 현재 프레임에 버튼 상태가 바뀌면 `true` (버튼을 누르거나 뗄 때 모두 해당) |
+| `bool WasReleasedThisFrame(CVRButton button)` | `WasPressedThisFrame`과 같은 값 |
+| `MovementDelta`, `LookDelta`, `InteractRightDelta` 등 변화량 | 이전 값에서 현재 값을 뺀 값으로, 일반적인 변화량과 부호가 반대입니다. |
 
-버튼을 누른 프레임과 뗀 프레임을 구별하려면 이전 프레임과 현재 프레임의 눌림 상태를 비교합니다.
+버튼을 누르거나 떼는 시점을 감지하려면 현재와 이전의 버튼 상태를 비교합니다.
 
 ```csharp
 bool held     = CVRInput.GetButtonDown(CVRButton.InteractRight);
@@ -82,7 +113,7 @@ bool pressed  = held && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool released = !held && CVRInput.WasButtonDown(CVRButton.InteractRight);
 ```
 
-## 버튼 [#buttons]
+## 버튼
 
 ```csharp
 [Flags]
@@ -97,22 +128,20 @@ public enum CVRButton : ulong
 }
 ```
 
-게임 내부의 `CVRButton`에도 버튼별로 동일한 값이 할당됩니다.
-
-## 입력 덮어쓰기(월드 스크립트) [#overriding-world-scripts]
+## 입력 덮어쓰기 (월드 스크립트)
 
 ```csharp
-CVRInput.SetMovement(new Vector3(0f, 0f, 1f));
-CVRInput.SetLook(new Vector2(0.2f, 0f));
-CVRInput.SetInteractRight(1f);
-CVRInput.SetGripLeft(0f);
-CVRInput.SetButton(CVRButton.Jump, true);
-CVRInput.SetAllButtons(CVRButton.Sprint | CVRButton.Jump);
+public static void SetButton(CVRButton button, bool state);
+public static void SetAllButtons(CVRButton buttons);
+public static void SetMovement(Vector3 movement);
+public static void SetLook(Vector2 look);
+public static void SetInteractRight(float interact);
+public static void SetInteractLeft(float interact);
+public static void SetGripRight(float grip);
+public static void SetGripLeft(float grip);
 ```
 
-설정자는 게스트 메모리의 구조체에 값을 쓰며, 호스트는 이벤트를 전달한 뒤에만 구조체를 다시 읽습니다. 따라서 덮어쓴 입력이 게임에 반영되려면 스크립트가 월드 VM에서 실행되고 월드의 비헤이비어 중 적어도 하나에 `OnInputReady`가 정의되어 있어야 합니다.
-
-값을 덮어쓰는 코드도 `OnInputReady` 안에 둡니다. 호스트가 이벤트를 전달할 때마다 먼저 구조체를 새 입력으로 채우므로 `Update`에서 설정한 값은 다음 입력 프레임에 사라집니다.
+설정한 값은 해당 입력 프레임에서 플레이어의 실제 이동, 시점 조작, 점프, 달리기, 상호작용과 그립 입력을 대체합니다. 세 가지 조건을 충족해야 합니다. 월드 스크립트여야 하며 월드 내 비헤이비어 중 적어도 하나에 `OnInputReady`가 정의되어 있어야 하고, `OnInputReady` 안에서 값을 설정해야 합니다. 게임이 호출할 때마다 먼저 새 입력을 기록하고 호출 직후에만 스크립트가 설정한 값을 가져가기 때문입니다. 프롭과 아바타에서도 설정자 호출은 컴파일되지만 해당 스크립트 인스턴스의 값만 바뀌며 게임에는 반영되지 않습니다.
 
 ```csharp
 using CVR;
@@ -132,13 +161,13 @@ public partial class AutoWalk : WasmBehaviour
 }
 ```
 
-입력 모듈은 상호작용과 그립 입력의 상태가 바뀌는 순간을 보고 버튼을 눌렀는지 뗐는지 판단합니다. 따라서 한 프레임에 버튼을 누른 상태로 설정하고 다음 프레임에 해제하면 버튼을 한 번 눌렀다가 뗀 것으로 처리합니다.
+게임은 상호작용과 그립 버튼의 상태 변화로 버튼을 누르거나 떼는 동작을 처리합니다. 따라서 한 프레임 동안 버튼을 강제로 누른 상태로 만들고 다음 프레임에 떼면 클릭으로 처리됩니다.
 
-## OnInputReady [#oninputready]
+## OnInputReady
 
-`void OnInputReady()`는 이름과 달리 초기화할 때 한 번만 호출되는 이벤트가 아닙니다. 어느 VM에서든 이 메서드를 정의한 비헤이비어마다 입력 프레임당 한 번씩 호출됩니다. 입력 갱신 도중에 실행되는 데다 다른 이벤트와 같은 호출당 연산 한도가 적용되므로 처리 코드는 짧게 작성합니다. 연산 한도는 [제한](../limits.md)에 나와 있습니다.
+`void OnInputReady()`는 클라이언트에서 실행되는 모든 월드, 프롭, 아바타 스크립트 중 이 메서드를 정의한 활성 비헤이비어마다 입력 프레임당 한 번 호출됩니다. 이름과 달리 초기화 시 한 번만 호출되는 이벤트가 아닙니다. 게임의 입력 갱신 중에 실행되며 다른 이벤트와 같은 실행 시간 제한이 적용되므로([제한](../limits.md) 참조) 짧게 처리합니다.
 
-## CVRInputStruct [#cvrinputstruct]
+## CVRInputStruct
 
 ```csharp
 public struct CVRInputStruct
@@ -153,8 +182,8 @@ public struct CVRInputStruct
 }
 ```
 
-위 코드는 호스트가 게스트 메모리에 복사하는 구조체의 레이아웃입니다. 메모리에서 이 구조체 바로 뒤에 이전 프레임의 복사본이 있으며, 일반적으로 입력값은 구조체에 직접 접근하지 않고 `CVRInput`의 속성으로 읽습니다.
+입력 프레임 하나의 데이터를 담는 구조체입니다. 일반적으로는 `CVRInput`의 속성으로 값을 읽습니다.
 
-## 관련 문서 [#related]
+## 관련 문서
 
-[이벤트](../events.md)에는 `OnInputReady`가 언제 어떻게 전달되는지 나와 있습니다. 입력값을 덮어쓰는 대신 플레이어 이동에 적용되는 물리 동작을 바꾸려면 [LocalPlayer.CharacterController](character-controller.md)를 사용합니다. `UnityEngine.Input`이 월드 스크립트에만 바인딩되는 점은 [바인딩 목록](bindings-surface.mdx)에서 확인할 수 있습니다.
+[이벤트](../events.md)에는 `OnInputReady`를 비롯한 다른 이벤트가 정리되어 있습니다. 입력 대신 이동의 물리 동작을 바꾸려면 [LocalPlayer.CharacterController](character-controller.md)를 사용합니다. `UnityEngine.Input`은 월드 스크립트에서만 동작하며 자세한 내용은 [UnityEngine 바인딩 목록](unity-surface.md#input)에 나와 있습니다.

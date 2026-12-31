@@ -1,36 +1,32 @@
 ---
 title: "CVR Material Updater"
-description: "Välittää objektin nopeuden ja kulmanopeuden saman GameObjectin Renderer-komponentin materiaalille varjostinominaisuuksina."
+description: "Kirjoittaa CVR:n nopeutta ja kulmanopeutta kuvaavat varjostinominaisuudet saman GameObjectin renderöijän materiaaliin."
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
-sourceHash: "fd5c19284b86"
+sourceHash: "ef6c4aee5d3e"
 ---
 
-Kun varjostimen on reagoitava objektin liikkeeseen, käytä CVR Material Updater -komponenttia. Se kirjoittaa liiketiedot saman GameObjectin Renderer-komponentin materiaaliin vektoreina `_CVR_Velocity` ja `_CVR_Angular_Velocity`.
+Material Updater kirjoittaa objektin liiketiedot saman GameObjectin Renderer-komponentin materiaaliin varjostinvektoreina `_CVR_Velocity` ja `_CVR_Angular_Velocity`. Käytä komponenttia, kun varjostimen pitää reagoida liikkeeseen.
 
 <Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
-Komponentti etsii `Start`-metodissa samasta GameObjectista [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html)-komponenttia ja päivittää arvoja vain, jos se löytyy.
+Käynnistyessään komponentti etsii omasta GameObjectistaan [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html)-komponentin. Ilman sitä päivityksiä ei tehdä. Kukin peliasiakas laskee arvot omasta objektikopiostaan, joten arvot vastaavat objektin liikettä kyseisen pelaajan näkymässä.
 
 ## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
-|------|--------|--------|--------|
-| `updateType` | `UpdateType` | `Update` | `Update` (0) päivittää joka ruudulla ja jakaa arvon luvulla `Time.deltaTime`. `FixedUpdate` (1) päivittää fysiikka-askeleella ja jakaa arvon luvulla `Time.fixedDeltaTime`. |
+|---|---|---|---|
+| `updateType` | `UpdateType` | `Update` | `Update` (0) suoritetaan joka ruudulla ja jakajana on `Time.deltaTime`. `FixedUpdate` (1) suoritetaan fysiikka-askeleella ja jakajana on `Time.fixedDeltaTime`. |
 
 ## Varjostinominaisuudet [#shader-properties]
 
 | Ominaisuus | Arvo |
-|------------|------|
-| `_CVR_Velocity` | `(lastPosition - position) / deltaTime`, maailman pituusyksikköinä sekunnissa. Huomaa etumerkki. Vektori osoittaa nykyisestä sijainnista edelliseen. |
-| `_CVR_Angular_Velocity` | Arvon `rotation.eulerAngles` muutos edellisestä päivityksestä asteina. Arvoa ei jaeta ajalla. Euler-kulman kiertyminen asteikon ympäri näkyy suurena hyppynä, esimerkiksi 359 asteesta nollaan. |
+|---|---|
+| `_CVR_Velocity` | `(lastPosition - position) / deltaTime` maailman pituusyksikköinä sekunnissa. Huomaa etumerkki. Vektori osoittaa nykyisestä sijainnista takaisin edelliseen. |
+| `_CVR_Angular_Velocity` | Arvon `rotation.eulerAngles` muutos edellisestä päivityksestä asteina ilman ajalla jakamista. Euler-kulman siirtyminen asteikon päästä toiseen (esimerkiksi 359 asteesta nollaan) näkyy suurena hyppynä. |
 
-Kun komponentti kirjoittaa molemmat vektorit metodilla `Renderer.material.SetVector`, Renderer saa oman materiaali-instanssin. Määritä varjostimessa vektoreille `float4`-ominaisuudet. Varaudu yksittäiseen suureen arvoon heti objektin ilmestyttyä, sillä ensimmäisessä päivityksessä komponentti käyttää edellisenä sijaintina origoa.
+Komponentti kirjoittaa molemmat vektorit metodilla `Renderer.material.SetVector`, jolloin renderöijä saa oman materiaali-instanssinsa. Määritä ne varjostimessa `float4`-ominaisuuksina. Ensimmäisessä päivityksessä edellinen sijainti on origo, joten varaudu yhteen suureen arvoon heti objektin ilmestyttyä.
 
-## Aiheesta lisää [#related]
+## Aiheeseen liittyvät komponentit [#related]
 
-Katso myös sivut [CVR Material Driver](cvr-material-driver) ja [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Lähde [#source]
-
-Tyyppi `ABI.CCK.Components.CVRMaterialUpdater` on määritelty kirjastossa `Assembly-CSharp.dll`.
+Katso myös [CVR Material Driver](cvr-material-driver) ja [CVR Global Shader Updater](cvr-global-shader-updater).

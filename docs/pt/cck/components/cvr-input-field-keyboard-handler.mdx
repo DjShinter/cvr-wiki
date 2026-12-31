@@ -1,12 +1,12 @@
 ---
 title: "CVR Input Field Keyboard Handler"
-description: "Define se um clique em um Input Field ou TMP Input Field no mundo abre o teclado virtual do ChilloutVR."
+description: "Controla se o teclado virtual do ChilloutVR aparece ao clicar em um Input Field ou TMP Input Field no mundo."
 tags: [cck, components, ui]
 source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
-sourceHash: "a402ad7a3ef6"
+sourceHash: "8c9a3cf3ce09"
 ---
 
-Adicione o CVR Input Field Keyboard Handler ao GameObject que contém o `InputField` ou `TMP_InputField` no mundo. Conforme a configuração, um clique no campo abre o teclado virtual do ChilloutVR ou permite que o jogador digite diretamente no campo.
+Adicione o CVR Input Field Keyboard Handler ao mesmo GameObject de um `InputField` ou `TMP_InputField` no mundo para definir o comportamento ao clicar nele. Conforme a configuração, o clique abre o teclado virtual do ChilloutVR ou permite que o jogador digite diretamente no campo.
 
 <Badge text="Permitido em props e mundos" variant="success" />
 
@@ -14,29 +14,25 @@ Adicione o CVR Input Field Keyboard Handler ao GameObject que contém o `InputFi
 
 | Nome | Tipo | Padrão | Descrição |
 |----------------|----------------|----------------|-------------|
-| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Determina se um clique no campo abre o teclado virtual do ChilloutVR. |
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Determina se o teclado virtual do jogo abre ao clicar no campo. |
 
 ### KeyboardMode [#keyboardmode]
 
 | Valor | Comportamento |
 |----------------|-----------|
-| `OpenKeyboard` | O clique abre o teclado do ChilloutVR com o texto atual do campo. Quando o jogador confirma a edição no teclado, o resultado é gravado no campo. |
-| `Disabled` | O teclado virtual permanece fechado, e o jogo libera o cursor e bloqueia os comandos de teclado, como movimento e atalhos. Assim, as teclas são encaminhadas ao campo até o fim da edição (`onEndEdit`), quando o jogo restaura o estado do cursor e dos comandos de teclado. |
+| `OpenKeyboard` | O clique no campo abre o teclado do ChilloutVR com o texto atual do campo. Ao confirmar a edição no teclado, o resultado é gravado de volta no campo. |
+| `Disabled` | O teclado virtual não abre. O jogo libera o cursor e suspende os comandos de teclado (movimento e atalhos) para que as teclas pressionadas sejam encaminhadas ao campo. Quando o jogador termina a edição (evento End Edit do campo), o cursor e os comandos voltam ao estado normal. |
 
 ## Comportamento [#behaviour]
 
-O componente responde apenas a cliques com o botão esquerdo no GameObject em que está instalado.
+O componente reage apenas a cliques com o botão esquerdo que atinjam o próprio GameObject.
 
-Em `Start`, o componente troca a configuração Multi Line Newline por Multi Line Submit, tanto em campos TMP quanto em campos legados. Com essa mudança, a tecla Enter envia o texto do campo sem inserir uma quebra de linha.
+Ao iniciar, o componente troca Multi Line Newline por Multi Line Submit nos campos com essa configuração, de modo que Enter confirme o texto em vez de inserir uma quebra de linha. Isso ocorre tanto nos campos TMP quanto nos campos legados.
 
-No modo `OpenKeyboard`, o teclado recebe o texto do campo, a indicação de que o campo aceita ou não várias linhas e o limite de caracteres. Se o campo usar um `Text` legado para o texto de orientação, esse texto também é enviado. O campo perde a seleção assim que o teclado abre.
+No modo `OpenKeyboard`, o teclado recebe o texto do campo, a indicação de que o campo aceita várias linhas, o limite de caracteres e, caso o texto de orientação seja definido por um `Text` legado, o próprio texto de orientação. O campo perde a seleção assim que o teclado abre.
 
-Quando os dois tipos de campo estão no mesmo GameObject, o `TMP_InputField` tem prioridade. Seja qual for o tipo, o campo precisa estar ativo e habilitado.
+Se o GameObject contiver os dois tipos de campo, o `TMP_InputField` tem prioridade. Em qualquer caso, o campo precisa estar ativo e habilitado. O modo só pode ser definido no Inspector. Os Unity Events podem habilitar e desabilitar o componente, mas não mudar o modo. O teclado e o texto digitado são locais ao jogador que clicou. Para compartilhar o que ele digitou, leia o conteúdo do campo por um script ou evento e implemente a sincronização.
 
 ## Tópicos relacionados [#related]
 
 Consulte também [CVR Canvas Wrapper](cvr-canvas-wrapper) e [CVR Interactable](cvr-interactable).
-
-## Código-fonte [#source]
-
-O tipo `ABI.CCK.Components.CVRInputFieldKeyboardHandler` está em `Assembly-CSharp.dll`.

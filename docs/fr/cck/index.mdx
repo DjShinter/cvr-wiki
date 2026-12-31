@@ -1,54 +1,54 @@
 ---
 title: "Content Creation Kit"
-description: "Le Content Creation Kit (CCK) réunit les outils Unity nécessaires à la compilation et à la publication d’avatars, de mondes et de props dans ChilloutVR."
+description: "Le Content Creation Kit (CCK) réunit les outils Unity de compilation et de publication des avatars, des mondes et des props dans ChilloutVR."
 tags: [cck, overview]
-sourceHash: "901447266b5d"
+sourceHash: "10eea6b8e331"
 ---
 
-Le CCK est le package Unity qui sert à compiler des avatars, des mondes et des props, puis à les envoyer à ChilloutVR. La référence porte sur le CCK 4.0.3 (4.0.3-Preview.2-WASM).
+Le CCK est le paquet Unity qui permet de créer des avatars, des mondes et des props, puis de les envoyer à ChilloutVR. Cette référence couvre le CCK 4.0.3 (4.0.3-Preview.2-WASM).
 
-Le package réunit les outils, les composants et les chaînes de compilation qui préparent le contenu d’un projet Unity pour sa publication. Il comprend des composants d’information sur les ressources, un panneau de compilation, des contrôles de validation, des outils de marquage et un navigateur de contenu.
+Le paquet réunit les outils, les composants et les chaînes de compilation nécessaires pour transformer un projet Unity en contenu publiable. Il comprend des composants d’information sur les ressources, un panneau de compilation, des contrôles de validation, des outils d’attribution de tags au contenu et un navigateur de contenu.
 
 ## Référence [#reference]
 
 <CardGrid>
   <LinkCard
     title="Référence des composants"
-    description="Rôle de chaque composant CVR, données sérialisées et types de contenu pour lesquels le jeu l’autorise."
+    description="Fonction de chaque composant CVR, données sérialisées et types de contenu dans lesquels il est autorisé."
     href="/cck/components/"
   />
   <LinkCard
     title="Limites de contenu"
-    description="Limites strictes imposées aux avatars, aux props et aux mondes, et comportement du jeu en cas de dépassement."
+    description="Limites strictes imposées par le jeu aux avatars, aux props et aux mondes, et conséquences d’un dépassement."
     href="/cck/content-limits/"
   />
   <LinkCard
     title="Composants autorisés"
-    description="Composants Unity, tiers et du CCK, et cibles Unity Event autorisés pour chaque type de contenu."
+    description="Composants Unity, tiers et du CCK ainsi que cibles des Unity Event autorisés pour chaque type de contenu, et identification des éléments retirés."
     href="/cck/allowed-components/"
   />
   <LinkCard
     title="Filtrage du contenu"
-    description="Traitement du contenu au chargement : filtres des joueurs, contenu bloqué, remplacement des shaders et création d’instances de matériaux."
+    description="Traitement du contenu au chargement, filtres des joueurs, contenu bloqué, remplacement des shaders et instanciation des matériaux."
     href="/cck/content-filtering/"
   />
   <LinkCard
-    title="Couches"
-    description="Couches réservées par le jeu, couches accessibles aux props et règles de collision et de rendu des caméras."
+    title="Calques"
+    description="Calques réservés par le jeu, calques autorisés pour les props, règles de collision et de rendu des caméras."
     href="/cck/layers/"
   />
   <LinkCard
     title="Comportements d’état"
-    description="Comportements d’état de l’Animator fournis par le CCK : Animator Driver, BodyControl et StateMachineCallbackSender."
+    description="Comportements d’état de l’Animator fournis par le CCK (Animator Driver, BodyControl et StateMachineCallbackSender)."
     href="/cck/state-behaviours/"
   />
   <LinkCard
     title="Essais et performances"
-    description="Outils en jeu pour tester et optimiser le contenu : Shader Performance Viewer, gizmos, MockHMD et props hors ligne."
+    description="Outils en jeu pour tester et optimiser le contenu (Shader Performance Viewer, gizmos, journalisation détaillée, MockHMD et props hors ligne)."
     href="/cck/testing-and-performance/"
   />
 </CardGrid>
 
 <Aside type="tip" title="Écriture de scripts">
-La section [Écriture de scripts WASM](../wasm/) explique comment définir le comportement des mondes, des props et des avatars à l’aide de scripts. Elle comprend aussi la référence de l’API, le modèle d’autorisation et des projets d’exemple.
+La section [Écriture de scripts WASM](../wasm/) couvre la logique des scripts pour les mondes, les props et les avatars, ainsi que la référence de l’API, le modèle d’autorisation et des projets d’exemple.
 </Aside>

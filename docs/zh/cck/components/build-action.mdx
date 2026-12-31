@@ -1,23 +1,23 @@
 ---
 title: "CCK Build Action"
-description: "在 CCK 构建内容时启用、禁用、修改、销毁或实例化对象的组件，仅限编辑器使用，可为各目标平台分别配置。"
+description: "仅限编辑器使用的组件，可在 CCK 构建内容时切换对象状态、修改、销毁或实例化对象，并针对不同目标平台分别配置。"
 tags: [cck, components, editor, build]
 source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
-sourceHash: "11a950828c6d"
+sourceHash: "e597ac7c4281"
 ---
 
-同一个项目需要为 Windows 和 Android 发布不同配置时，可用 `CCKBuildAction` 在 CCK 构建场景或预制件的过程中依次执行预设的修改。CCK 会在上传前移除组件本身。
+`CCKBuildAction` 会在 CCK 构建场景或预制件时依次执行一组修改，适合在同一个项目中为 Windows 和 Android 准备不同的发布配置。上传前会移除组件本身。
 
 <Badge text="仅限编辑器" variant="note" />
 
-选择 **Add Component > ChilloutVR Editor > CCK Build Action** 添加组件。修改只作用于构建副本，因此不会影响正在编辑的场景。
+通过 Add Component > ChilloutVR Editor > CCK Build Action 添加组件。所有修改都作用于构建副本，正在编辑的场景保持原样。
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |----------------|------------------|---------------------|--------------------------------------------------------------|
-| `platformType` | `PlatformType` | `Windows, Android` | 控制哪些构建目标会执行这些操作的标志位。 |
-| `buildActions` | `BuildAction[]` | 空 | 构建时按列表顺序执行的操作。 |
+| `platformType` | `PlatformType` | `Windows, Android` | 指定在哪些构建目标上执行操作的标志位。 |
+| `buildActions` | `BuildAction[]` | 空 | 按顺序执行的操作列表。 |
 
 ### PlatformType（标志位） [#platformtype-flags]
 
@@ -28,32 +28,30 @@ sourceHash: "11a950828c6d"
 
 ## BuildAction [#buildaction]
 
-每条操作都有 `actionType` 和 `targetObject`，其余字段是否适用取决于操作类型。Inspector 只显示当前类型用到的字段。
+每个条目都包含 `actionType` 和 `targetObject`。其余字段只适用于部分操作类型，Inspector 会根据所选类型显示对应字段。
 
 | 操作类型 | 目标 | 使用的字段 | 效果 |
 |---------------------------------|----------------------------------|-----------------------------------------------|------------------------------------------------------------------------|
-| `SetGameObjectOrBehaviourState` | `GameObject` 或 `Behaviour` | `boolValue`（Enabled） | 目标为 GameObject 时调用 `SetActive`，目标为 Behaviour 时设置其 `enabled`。 |
-| `SetPropertyValue` | 任意对象 | `propertyName` 和一个值字段 | 根据名称找到公开且可写的属性或公开字段，并写入指定值。 |
-| `DestroyObject` | 场景中的 `GameObject` 或 `Component` | 无 | 销毁指定目标，仅接受场景内的对象。 |
-| `InstantiateObject` | 预制件的 `GameObject` | 无 | 将预制件实例化，再执行新实例根对象上的构建操作。 |
-| `SetGameObjectLayer` | `GameObject` | `layerValue`（Layer）、`boolValue`（Include Children） | 设置目标的 Layer。勾选 Include Children 时，直接子对象也会设为同一层。 |
+| `SetGameObjectOrBehaviourState` | `GameObject` 或 `Behaviour` | `boolValue`（Enabled） | 对 GameObject 调用 `SetActive`，或设置 Behaviour 的 `enabled`。 |
+| `SetPropertyValue` | 任意对象 | `propertyName` 和一个值字段 | 按名称设置公开且可写的属性或公开字段。 |
+| `DestroyObject` | 场景中的 `GameObject` 或 `Component` | 无 | 销毁目标。场景之外的资源会被拒绝。 |
+| `InstantiateObject` | 预制件的 `GameObject` | 无 | 实例化预制件，随后执行新实例根对象上的构建操作。 |
+| `SetGameObjectLayer` | `GameObject` | `layerValue`（Layer）、`boolValue`（Include Children） | 设置层。启用 Include Children 后也会设置其直接子对象的层。 |
 
-`SetPropertyValue` 会按属性类型从 `intValue`、`floatValue`、`stringValue`、`boolPropertyValue`、`vector3Value` 或 `colorValue` 读取要写入的值。其余属性类型均不受支持，Inspector 会提示这一点。
+`SetPropertyValue` 根据属性类型选择对应的值字段：`intValue`、`floatValue`、`stringValue`、`boolPropertyValue`、`vector3Value` 或 `colorValue`。其他类型的属性均不受支持，Inspector 会显示提示。
 
 ## 运行方式 [#behaviour]
 
-在预处理 avatar、道具和世界时，构建流程会检查内容中的每个 `CCKBuildAction`，只有当前构建目标与 `platformType` 匹配才会执行其中的操作。在 Inspector 中取消勾选组件后，构建流程会跳过该组件，其字段在禁用期间也会变灰。
+每次构建 avatar、道具或世界时，CCK 都会在上传前执行内容中的 CCK Build Action，包括 Play Mode 测试构建。只有当前构建目标与 `platformType` 匹配时才会执行操作。在 Inspector 中取消勾选组件后，构建时会跳过该组件，禁用期间其字段也会变灰。
 
-`InstantiateObject` 可以嵌套执行，深度达到 10 时会报错并中止。每次实例化后，构建流程只执行新实例根对象上的操作。
+`InstantiateObject` 可以嵌套执行，深度达到 10 时会停止，并在控制台输出 `Maximum recursion depth reached in BuildAction.Execute`。只有新实例根对象上的操作会执行，子对象上的操作不会执行。
 
-某条操作抛出异常时，构建流程会将异常写入日志，并跳过该组件列表中剩余的操作。
+`InstantiateObject` 会将实例放在当前打开场景的顶层，而非内容的下级对象中。构建世界时，该场景就是世界的构建副本，因此实例会随世界上传。构建 avatar 或道具时，实例位于 avatar 或道具之外，无法随内容上传，Online Publish 或 Local Test 构建结束后还会留在场景中。在世界中使用 `InstantiateObject`。对于 avatar 或道具，将对象放在内容内部，再通过 `SetGameObjectOrBehaviourState` 或 `DestroyObject` 按平台切换。
 
-构建流程会在上传前移除此组件，因为它实现了 CCK 用于标记编辑器专用组件的接口（`ICCKEditorOnly`）。
+操作执行期间抛出的异常会写入控制台，并中止该组件列表中剩余的操作。操作自身的检查不会中止整个列表：`SetGameObjectOrBehaviourState` 的目标既非 GameObject 也非 Behaviour，`DestroyObject` 的目标并非场景中的 GameObject 或组件，或者 `SetPropertyValue` 指定的名称找不到对应的公开属性或字段时，均会记录错误并跳过当前操作。`SetGameObjectLayer` 或 `InstantiateObject` 的目标不是 GameObject，或者 `SetPropertyValue` 未指定目标时，会直接跳过该操作，不输出消息。
+
+构建流程会在上传前移除组件本身，游戏不会收到该组件。
 
 ## 相关组件 [#related]
 
 另见 [CVR Description](cvr-description)。
-
-## 类型与程序集 [#source]
-
-`CCK.CE.Runtime.BuildActions.CCKBuildAction` 定义在 `Assembly-CSharp.dll`，`CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` 定义在 `Assembly-CSharp-Editor.dll`。

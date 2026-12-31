@@ -1,20 +1,16 @@
 ---
-title: WASM-skript fra bunnen av
-description: "Opprett et WASM-skript i C# for CVR, la klassen arve fra WasmBehaviour, koble til hendelser og registrer skriptet i prosjektbeskrivelsen."
+title: Utvikling av WASM-skript
+description: Skriving av WASM-skript for ChilloutVR, regler for skriptklasser, samspill mellom skript, tillegg av skript under kjøring, betingede kompileringssymboler og funksjoner fra C# og Unity som ikke er tilgjengelige.
 tags: [wasm, authoring]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
-sourceHash: "8276eecc362d"
+sourceHash: "1f767d644438"
 ---
 
-Et WASM-skript er en C#-klasse som arver fra `WasmBehaviour`. Opprett skriptet i et Unity-prosjekt der du har importert CCK Wasm-pakken (`Assets > Create > CVR Wasm Behavior (C#)`), og legg til en `CCKWasmProjectDescriptor`-komponent på rotobjektet til avataren, proppen eller verdenen. Legg deretter skriptet til som komponent på et underordnet objekt, eller før det opp i listen `includedScripts` i prosjektbeskrivelsen. Byggeprosessoren gjenkjenner automatisk metoder med samme navn som en verdi i enumene `UnityEvents` eller `GameEvents`, slik at de blir kalt når skriptet kjører.
-
-## Forutsetninger [#prerequisites]
-
-Bruk Unity-versjonen som samsvarer med CVR CCK, og importer pakken `CVR.CCK.Wasm` i prosjektet. Første gang du bygger, må du også ha nettilgang fordi byggeprosessen laster ned forhåndsversjonen av .NET 10 SDK, WASI SDK 25 og CCKs WASM-modul 0.0.86 til `ChilloutVR/CVRBuildTools/` i mappen for lokale programdata (`%LOCALAPPDATA%` på Windows).
+Et WASM-skript er en C#-klasse som arver fra `WasmBehaviour` og ligger som en komponent på et objekt i verdenen, proppen eller avataren. Du skriver det omtrent som en `MonoBehaviour` i Unity, med noen ekstra regler fordi skriptet kompileres til en modul som kjører i en sandkasse. Her beskrives reglene og hvordan du kan få flere skript til å fungere sammen.
 
 ## Oppretting av en skriptklasse [#create-a-behaviour]
 
-Velg Assets > Create > CVR Wasm Behavior (C#) i Unity for å opprette en fil med denne malen.
+Velg Create > CVR Wasm Behavior (C#) i Project-vinduet. Unity oppretter `NewWasmBehavior.cs` med denne malen og gir klassen samme navn som filen:
 
 ```csharp
 using UnityEngine;
@@ -22,135 +18,184 @@ using WasmScripting;
 
 public partial class NewWasmBehavior : WasmBehaviour
 {
-    void Start()  { }
-    void Update() { }
+    // Start is called before the first frame update
+    void Start()
+    {
+        
+    }
+
+    // Update is called once per frame
+    void Update()
+    {
+        
+    }
 }
 ```
 
-Klassen må arve fra `WasmBehaviour`, enten direkte eller via en annen klasse. Hvis du vil legge skriptet til som komponent på et GameObject, kan klassen ikke være abstrakt, siden `WasmBuildProcessor` hopper over abstrakte typer i listen i prosjektbeskrivelsen.
+Legg til skriptet som en komponent på et valgfritt objekt i innholdet, og bygg. CCK finner automatisk alle skriptkomponentene i innholdet, også på inaktive objekter, så det trengs ikke noe annet oppsett. CCK Wasm Project Descriptor er valgfri og inneholder bare byggeinnstillinger (se [Byggeprosessen](build-pipeline.md#project-descriptor)).
 
-Behold nøkkelordet `partial` både på klasser som arver fra `WasmBehaviour`, og på egne klasser du merker med `[WasmSerialized]`. Byggeprosessen genererer den andre delen av hver klasse for å koble den til serialiseringskoden. En `WasmBehaviour`-klasse uten `partial` lar seg kompilere likevel, men serialiseringen blir feil, så dette er lett å overse.
+## Regler for skriptklasser [#rules-for-script-classes]
 
-Du kan bruke et navnerom som gjelder hele filen, og ha én type på toppnivå per fil. Byggeprosessoren i CCK kompilerer bare filene den har samlet inn filbanene til, så en hel Unity-`asmdef` blir ikke med automatisk.
+| Regel | Følge hvis regelen brytes |
+| --- | --- |
+| Arv fra `WasmBehaviour`, direkte eller via en egen basisklasse. | En klasse som arver fra `MonoBehaviour`, gir kompileringsfeilen `CS7036` når modulen bygges, og kjører ikke i spillet. |
+| Deklarer klassen med `partial`. | Byggeprosessen legger til den andre delen av klassen og stopper med `CS0260`. |
+| Bruk en offentlig konstruktør uten parametere, eller utelat konstruktøren. | En konstruktør med parametere gir `CS7036` i en generert fil, mens en konstruktør uten parametere merket med `private` eller `protected` gir `WASM0001`. Legg oppstartskoden i `Awake` eller `Start` i stedet. |
+| Bruk én skriptklasse per fil med samme navn som filen. | Unity krever at navnene samsvarer for komponenter. En ekstra skriptklasse i filen kan også føre til at spillet oppretter feil skript, fordi byggeprosessen nummererer skriptklassene etter navn. |
+| Gi hver skriptklasse et unikt navn, også på tvers av navnerom. | Byggeprosessen skiller skriptklassene fra hverandre bare ved hjelp av navnene. To skriptklasser med samme navn stopper derfor byggingen selv om de ligger i forskjellige navnerom. En advarsel med `CS8785` sier at et generert filnavn må være unikt, etterfulgt av `error CS0103: The name 'WasmInitializationHelper' does not exist in the current context`. |
+| Merk hendelsesmetoder i en felles basisklasse med `protected`. | En hendelsesmetode merket med `private` i en basisklasse stopper byggingen med `CS0122`. |
+| Unngå `readonly` på offentlige felt. | Byggingen stopper med `CS0192` (se [Serialisering](serialization.md#which-fields-are-included)). |
 
-## Kobling til hendelser [#hook-events]
+Abstrakte basisklasser fungerer så lenge klassene du legger på objektene, er konkrete. Navnerom som gjelder hele filen, fungerer også.
 
-Gi en offentlig eller privat metode samme navn som en verdi i en av de to enumene. Da kan byggeprosessoren koble metoden til hendelsen ut fra navnet, slik at metoden kalles automatisk.
+## Samspill mellom skript [#how-scripts-work-together]
 
-### Unity-hendelser (utvalg) [#unity-events-subset]
+Alle skript i samme innhold kjører i én modul, slik at de kan samhandle på samme måte som Unity-skript. Et felt med din egen skriptklasse som type vises i Inspector, og i spillet refererer feltet til det andre skriptobjektet. `GetComponent<T>()`, `GetComponentInChildren<T>()`, `GetComponentInParent<T>()` og variantene som returnerer flere komponenter, finner skript i innholdet ut fra klassen. Alle skriptene i innholdet deler verdiene i `static`-felt. Et metodekall til et annet skript er et vanlig C#-kall uten ekstra kostnad.
 
-Utvalget nedenfor dekker de vanligste Unity-hendelsene. Den fullstendige listen står under [Hendelser](./events.md).
-
-```csharp
-void Awake()            { }
-void Start()            { }
-void Update()           { }
-void LateUpdate()       { }
-void FixedUpdate()      { }
-void OnEnable()         { }
-void OnDisable()        { }
-void OnDestroy()        { }
-void OnTriggerEnter(Collider other) { }
-void OnCollisionEnter(Collision hit) { }
-```
-
-### Spillhendelser [#game-events]
+Disse to skriptene fungerer i verdener og propper:
 
 ```csharp
-void OnPlayerJoined(Player p) { }
-void OnPlayerLeft(Player p)   { }
-void OnPropSpawned(Prop p)    { }
-void OnInstanceOwnerChange(Player newOwner) { }
-void OnWorldPermissionsChanged() { }
-```
-
-`OnInstanceOwnerChange` utløses bare ved eierskifte, og `Networking.GetInstanceOwner()` returnerer ingen faktisk spiller i gjeldende spillbuild. Skriptet kan derfor ikke bruke noen av dem til å slå opp hvem som eier instansen. Hvis én spiller skal styre den delte tilstanden, velg spilleren med lavest nettverks-ID som beskrevet under [Nettverk](networking.md#authority-patterns).
-
-### Sperrede Unity-hendelser [#disallowed-unity-events]
-
-`WasmBehaviour` har stubber for `OnServerInitialized`, `OnConnectedToServer`, `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus(bool)` og `OnApplicationPause(bool)`, så disse hendelsesmetodene kjører aldri selv om du definerer dem. Stubbene ligger i blokken `#if !CVR_SCRIPTING_ENVIRONMENT` i `WasmScripting.WasmBehaviour`.
-
-## Serialisering av tilstand [#serialize-state]
-
-Som standard serialiserer CCK offentlige felt. Bruk attributtene i `WasmScripting` hvis du vil overstyre dette for et enkelt felt.
-
-```csharp
+using UnityEngine;
 using WasmScripting;
 
-public partial class Score : WasmBehaviour
+public partial class Scoreboard : WasmBehaviour
 {
-    public int points;                 // serialized
+    public int score;
 
-    [NonWasmSerialized]
-    public float uiJiggleTimer;        // NOT serialized (transient UI state)
-
-    [WasmSerialized]
-    private int hiddenCombo;           // private, BUT serialized
-
-    [WasmSerialized]
-    private CustomBag savedBag;        // custom class must also carry [WasmSerialized]
+    public void AddPoints(int points)
+    {
+        score += points;
+        Debug.Log("[Scoreboard] score is now " + score);
+    }
 }
 ```
 
-For felt uten attributt omfatter standard serialisering primitive C#-typer (`int`, `bool`, `string`, `float`, ...), referanser til `UnityEngine.Object`, tabeller, `IList<T>` og `IDictionary<K,V>` (se `WasmScripting.allow`). [Serialisering](serialization.md) beskriver alle reglene.
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-## Skriptoppsett på rotobjektet [#attach-to-a-content-root]
+public partial class Target : WasmBehaviour
+{
+    public Scoreboard scoreboard;   // drag the object with the Scoreboard here
+    public int points = 10;
 
-Det øverste GameObject-et i avataren, proppen eller verdenen må ha en `CCKWasmProjectDescriptor`-komponent. Legg den til ved å velge `Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor` i Inspector. Tabellen viser feltene i `WasmScripting.CCKWasmProjectDescriptor`.
+    void Start()
+    {
+        if (scoreboard == null)
+            scoreboard = GetComponentInParent<Scoreboard>();
+    }
 
-| Felt | Formål |
-| --- | --- |
-| `enableDebugging` | Bruker konfigurasjonen `Debug`, som gir feilsøkingssymboler og tar lengre tid å bygge. Innstillingen veksler også automatisk i Play Mode. |
-| `enableReflection` | Utelater `<IlcDisableReflection>true</IlcDisableReflection>` fra den genererte csproj-filen, slik at refleksjon er tilgjengelig under kjøring. Det gjør `.wasm`-filen mye større. |
-| `includedScripts[]` | C#-skript som blir med i modulen selv om ingen komponent i hierarkiet bruker dem. Hver oppføring består av `isActive` og en referanse til et `MonoScript`. |
-| `projectDefines[]` | Egne betingede kompileringssymboler (`isActive` og `define`). Byggeprosessen tilpasser navnene automatisk slik at de blir gyldige identifikatorer. |
-| `externalProjectPath` | Filbane til en egen `.csproj`. Hvis feltet er fylt ut, kjører byggeprosessen `dotnet publish` direkte på den oppgitte filen og bruker resultatet som modul uten å generere en csproj-fil. |
+    [ExternallyVisible]
+    public void Hit()
+    {
+        if (scoreboard != null)
+            scoreboard.AddPoints(points);
+    }
+}
+```
 
-Byggeprosessoren går gjennom hierarkiet, så vanligvis holder det å legge skriptklassen som arver fra `WasmBehaviour`, på et valgfritt GameObject under rotobjektet. For hjelpetyper eller callbacker som kalles dynamisk uten å være lagt til som komponenter, kan du i stedet føre opp `MonoScript` i `includedScripts`.
+Med `[ExternallyVisible]` kan en knapp i brukergrensesnittet eller en CVR Interactable-komponent kalle `Hit` (se [Skriptkall fra Unity-hendelser](unity-events-rewiring.md)). Skript i annet innhold er utilgjengelige. En prop kan verken finne eller kalle et verdensskript. Bruk [nettverk](networking.md) til å sende en melding til kopiene av innholdet på andre klienter.
+
+## Tillegg av skript under kjøring [#adding-scripts-at-run-time]
+
+`AddComponent<T>()` med en av dine egne skriptklasser lar seg kompilere og fungerer i CCKs testmodus i Unity-editoren, men i gjeldende spillbuild kaster kallet et unntak i verdensskript og propskript. Legg heller skriptet på objektet i Unity med komponentens avkrysningsboks tom, angi feltverdiene fra kode og slå på komponenten med `enabled = true`. Da kjører `OnEnable` med en gang, og `Start` kjører før neste `Update`. Disse to skriptene fungerer i verdener og propper:
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class SpinnerSwitch : WasmBehaviour
+{
+    public Spinner spinner;   // a Spinner in this prop or world, unticked in the inspector
+
+    [ExternallyVisible]
+    public void StartSpinning()
+    {
+        if (spinner == null) return;
+
+        spinner.degreesPerSecond = 180f;
+        spinner.enabled = true;   // OnEnable runs now, Start before its next Update
+    }
+}
+```
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class Spinner : WasmBehaviour
+{
+    public float degreesPerSecond = 45f;
+
+    void Update()
+    {
+        transform.Rotate(0f, degreesPerSecond * Time.deltaTime, 0f);
+    }
+}
+```
+
+Du kan bare legge til Unity-komponenter som `Light` i verdener (se [Kall som bare fungerer i verdensskript](architecture.md#what-only-world-scripts-can-call)). Avatarskript kan ikke legge til noen komponenter i gjeldende spillbuild.
 
 ## Betingede kompileringssymboler [#compile-defines]
 
-Ut fra innholdstypen definerer den genererte csproj-filen alltid nøyaktig ett av symbolene `CVR_SCRIPTING_CONTEXT_AVATAR`, `CVR_SCRIPTING_CONTEXT_PROP` og `CVR_SCRIPTING_CONTEXT_WORLD` og tar i tillegg med eventuelle egne symboler fra `projectDefines`.
+Byggeprosessen definerer nøyaktig ett symbol for innholdstypen, slik at du kan utelate kode som ikke gjelder for den:
 
-Kontekstsymbolet har fått større betydning fra og med CCK 4.0.2 Preview.3. Verdensmoduler bruker nå verdenslenkeren, mens prop- og avatarmoduler bruker proplenkeren. Proplenkeren har ingen bindinger for objektoppretting, globale innstillinger for gjengivelse og fysikk, `Input`, GPU-beregninger, `World`, `WorldSettings`, `WorldPermissions` eller `FileStorage`. Slike kall lar seg kompilere i prop- og avatarskript, men får ingen virkning under kjøring. Bruk derfor `#if CVR_SCRIPTING_CONTEXT_WORLD` rundt kode som bare skal kjøre i verdener. [Avsnittet om lenkerne under Tillatelser](permissions.md#layer-1-the-linker) forklarer forskjellen.
+| Symbol | Defineres ved bygging av |
+| --- | --- |
+| `CVR_SCRIPTING_CONTEXT_WORLD` | En verden |
+| `CVR_SCRIPTING_CONTEXT_PROP` | En prop |
+| `CVR_SCRIPTING_CONTEXT_AVATAR` | En avatar |
+| `CVR_SCRIPTING_ENVIRONMENT` | Alltid ved WASM-bygging, men aldri når Unity selv kompilerer |
 
-Skriptmiljøet definerer også `CVR_SCRIPTING_ENVIRONMENT`, som `WasmScripting.WasmBehaviour` bruker øverst i filen. Med symbolet kan du holde verktøykode for Unity-editoren adskilt fra kode som kompileres til WASM, for eksempel ved å legge typer som bare brukes i editoren, bak `#if !CVR_SCRIPTING_ENVIRONMENT`.
+Legg kall som bare fungerer i verdener, bak `#if CVR_SCRIPTING_CONTEXT_WORLD`. I en prop eller avatar ville de ha blitt kompilert uten å ha noen virkning. Bruk `#if !CVR_SCRIPTING_ENVIRONMENT` for kode som bare Unity skal se, for eksempel hjelpeverktøy for editoren eller attributter som ikke finnes i modulen. Du kan angi egne symboler under Project Defines i prosjektbeskrivelsen.
 
-## Metodekall og Unity-hendelser [#invoke-and-call]
+Dette eksempelet er beregnet på en verden eller en prop. I en avatar kaster `lamp.enabled = true` et unntak i gjeldende spillbuild (se [Avatarskript](permissions.md#avatar-scripts)).
 
-Inne i skriptet bruker du vanlige C#-metodekall. Når Unitys `UnityEvent`-system skal kalle skriptkomponenten, for eksempel via `Button.onClick`, sørger byggeprosessoren for at lagrede kall skrives om til å gå via `TriggerScriptEvent(...)`. [Omkobling av Unity-hendelser](unity-events-rewiring.md) beskriver hvordan det skjer.
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-## Gjeldende begrensninger [#current-limitations]
+public partial class Lamp : WasmBehaviour
+{
+    public Light lamp;
 
-Serialiseringsgeneratoren krever at alle klasser som arver fra `WasmBehaviour`, og alle egne klasser merket med `[WasmSerialized]`, er deklarert med `partial`.
+    void Start()
+    {
+#if CVR_SCRIPTING_CONTEXT_WORLD
+        RenderSettings.fog = true;   // world only, so it is left out of prop and avatar builds
+#endif
+        lamp.enabled = true;
+    }
 
-CCK utelater skript på prefaber utenfor hovedscenen når WASM-modulen bygges. Legg derfor objektene du trenger i hovedscenen, la dem være inaktive til de trengs, og instansier dem derfra. Et skript som går gjennom hierarkiet til en prefab utenfor scenen, får også en tillatelsesfeil, fordi innholdet i prefaben får tilgangsområdet `CVRScriptScopeContext.None`, som alle tilgangskontroller avviser.
+#if !CVR_SCRIPTING_ENVIRONMENT
+    // Compiled by Unity for the inspector, never compiled into the module.
+    [ContextMenu("Find Lamp")]
+    void FindLamp()
+    {
+        lamp = GetComponentInChildren<Light>();
+    }
+#endif
+}
+```
 
-I gjeldende klient får avatarens rotobjekt eierkonteksten `None`, slik at alle bindinger som kaller `CheckAccess`, kaster et unntak når et avatarskript kaller dem. [Avsnittet om skriptkontekst under Tillatelser](permissions.md#layer-2-the-script-context) beskriver tilgangskontrollen.
+## Funksjoner som ikke er tilgjengelige [#what-is-not-available]
 
-Felt av typen `ScriptableObject` støttes ikke, så legg delte data i serialiserte felt på en `WasmBehaviour`-komponent.
-
-`[DefaultExecutionOrder]` påvirker ikke skriptenes kjørerekkefølge i forhold til systemene som er innebygd i Unity eller CVR. Unngå også å gjøre skript avhengige av rekkefølgen mellom komponenter i samme virtuelle maskin. Bruk `PostUpdate`, `PostLateUpdate` eller `PostFixedUpdate` når noe må kjøre etter alt annet (se [kjørerekkefølgen under Hendelser](events.md#execution-order)).
-
-En `Animator`-komponent kan ikke animere felt på en `WasmBehaviour`-komponent, så bruk metodekall fra skriptet til å styre tilstanden.
-
-`StartCoroutine` og asynkron kode kjører på den ene WASM-tråden uten å gi Unity kontrollen tilbake mellom asynkrone ventepunkter. Legg kode som skal kjøres med jevne mellomrom, i `Update` eller `FixedUpdate`.
+| Utilgjengelig funksjon | Alternativ |
+| --- | --- |
+| `StartCoroutine`, `Invoke`, `InvokeRepeating` | Kallene gir kompileringsfeil. Hold styr på tiden i `Update`. |
+| Tråder og `async`-kode som venter | Modulen har ingen tråder, og ingen mekanisme gjenopptar en metode som venter (se [Kjøring av skript](architecture.md#one-thread-one-call-at-a-time)). |
+| `System.IO`, `System.Net`, `UnityEngine.Application` og andre API-er utenfor sandkassen | [API-er som ikke er tilgjengelige](api/not-exposed.md) viser alternativer som [fillagring](file-storage.md) i verdener. |
+| Refleksjon (`Type.GetType`, `GetMethod`, `Activator.CreateInstance`) | Bruk `switch` eller delegater, eller slå på Enable Reflection (se [Byggeprosessen](build-pipeline.md#reflection)). |
+| `OnMouseDown` og de andre musehendelsene, `OnGUI` | Bruk en knapp i brukergrensesnittet, en CVR Interactable-komponent eller `CVRInput` (se [Hendelser](events.md#mouse-events)). |
+| `Debug.DrawLine` og `Debug.DrawRay` | Kallene lar seg kompilere, men tegner ingenting. |
+| Data i egne ScriptableObject-ressurser | Legg delte data i felt på et skript. |
+| Skript på prefab-ressurser utenfor scenen | Legg objektet i scenen eller proppen, inaktivt om nødvendig, og kopier det med `Instantiate` (bare i verdener). |
+| En `Animator` som animerer felt på skriptet | Styr verdiene fra kode, eller les Animator-parametere. |
 
 ## Kontroll før bygging [#before-you-build]
 
-Sjekk at rotobjektet har en `CCKWasmProjectDescriptor`-komponent, og at alle typer du refererer til via `MonoScript`, arver fra `WasmBehaviour` og er deklarert med `partial`. Skriptet skal verken bruke utilgjengelige API-er som `Application`, `System.IO` og `System.Net` eller være avhengig av de sperrede Unity-hendelsene. Prop- og avatarskript skal heller ikke bruke API-er som er forbeholdt verdener. Se listen over [API-er som ikke er tilgjengelige](api/not-exposed.md).
-
-Tilstand som skal følge med inn i spillet, må ligge i felt som enten følger standardreglene for serialisering eller er merket med `[WasmSerialized]`. Alle objekter av typen GameObject som du instansierer under kjøring, må allerede ligge i hovedscenen. De kan være inaktive. Kontroller at `WasmBehaviour`-komponenten ikke har felt av typen `ScriptableObject`.
-
-## Kilde [#source]
-
-| Kilde | Innhold |
-| --- | --- |
-| `WasmScripting.WasmBehaviour` | Basisklassen for WASM-skript. Den arver fra `MonoBehaviour` og har tomme stubber for `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized` og `OnConnectedToServer`. |
-| Navnerommet `WasmScripting` (Assembly-CSharp.dll) | `ExternallyVisibleAttribute`, `SerializationAttributes` (`WasmSerialized`, `NonWasmSerialized`), `WasmRuntimeInitializeOnLoadMethod`. |
-| `WasmScripting.CCKWasmProjectDescriptor` | Prosjektbeskrivelsens felt `enableDebugging`, `enableReflection`, `includedScripts`, `projectDefines` og `externalProjectPath`. |
-| `Assets/CVR.CCK.Wasm/CCK/Editor/Templates/WasmBehaviorTemplate.cs.template` | Unity bruker denne malen når du velger `Assets > Create > CVR Wasm Behavior (C#)`. |
+Kontroller at hver klasse som ligger på et objekt, arver fra `WasmBehaviour` og er deklarert med `partial`. Kall i delte skript som bare fungerer i verdener, må ligge bak `#if CVR_SCRIPTING_CONTEXT_WORLD`, og alle metoder som kalles av en knapp, må ha `[ExternallyVisible]`. [Skriptvalidatoren](validator.mdx) kontrollerer skriptet mot disse reglene før du starter en build i Unity.
 
 ## Relaterte sider [#related]
 
-[Hendelser](events.md) viser alle hendelsene med signaturer. [Tillatelser](permissions.md) forklarer når et kall kan kaste `WasmAccessDeniedException`, og [Byggeprosessen](build-pipeline.md) beskriver hva CCK gjør når du trykker på byggeknappen.
+[Hendelser](events.md) viser alle hendelsene med signaturer, [Serialisering](serialization.md) forklarer hvilke felt som blir med inn i spillet, [Tilgang for skript](permissions.md) beskriver hvorfor et kall kan bli avvist, og [Byggeprosessen](build-pipeline.md) forklarer hva som skjer når du bygger.

@@ -1,46 +1,50 @@
 ---
-title: PlayerPicker dans CVR WASM
-description: Dans ce portage de PickingAvatarsUp de Reimajo (VRChat Udon), des messages réseau permettent au joueur saisi de suivre celui qui le tient sans que ce dernier le déplace directement.
+title: Portage de PlayerPicker
+description: Portage de PickingAvatarsUp de Reimajo (VRChat Udon) vers CVR WASM, dans lequel le joueur saisi suit celui qui le tient grâce à des messages réseau et à son propre script de déplacement.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
-sourceHash: "d088020e9d6e"
+sourceHash: "ab777a346efd"
 ---
 
-Pour saisir un autre joueur, le script d’origine mesure la distance entre les mains du joueur qui effectue la prise et les os de sa cible, puis téléporte à chaque image le point d’origine du joueur saisi. Comme CVR WASM limite chaque client au déplacement de son joueur local, le portage confie ce mouvement au client du joueur saisi. Le joueur qui effectue la prise la signale par un message réseau pour que le script du destinataire déplace le joueur saisi vers lui. En jeu, l’effet reste celui d’une prise et respecte les limites du modèle de sécurité.
+Le script d’origine permet de soulever un autre joueur en mesurant la distance entre les mains et les os de la cible, puis en téléportant l’origine de ce joueur à chaque image. CVR WASM autorise chaque client à déplacer uniquement son joueur local. Le portage inverse donc le fonctionnement de la prise. Le joueur qui saisit diffuse un message signalant la prise, puis le script du destinataire déplace son propre joueur en direction de celui qui le tient. L’effet de prise reste le même en jeu, dans les limites du modèle de sécurité.
 
-## Fonctionnalités et limites du portage [#what-ports-and-what-doesnt]
+## Fonctionnalités conservées et limites du portage
 
-| Fonctionnalité | Prise en charge |
+| Fonctionnalité | Portage possible ? |
 | --- | --- |
 | Recherche du joueur le plus proche dans un rayon donné | Oui, avec `Player.GetRemotePlayers()` et `GetViewPoint().GetPointPosition()` |
-| Déplacement du joueur saisi | Oui, par message. Le joueur saisi se déplace lui-même avec `LocalPlayer.CharacterController.SetPosition()` |
-| Liste d’autorisation | Oui, sous forme d’identifiants utilisateur séparés par des virgules |
-| Mesure de la distance entre les mains et les os | Non, les os des joueurs distants ne sont pas exposés. Le point de vue sert d’approximation |
-| Ancienne gestion d’un sol factice | Non, inutile dans CVR |
-| Journalisation et envoi répété d’événements | Non, absents du portage |
+| Déplacement du joueur saisi | Oui, par message. La cible se déplace elle-même avec `LocalPlayer.CharacterController.SetPosition()` |
+| Liste d’autorisation | Oui, sous forme d’une liste d’identifiants utilisateur séparés par des virgules |
+| Mesure de la distance entre la main et les os | Non, les os des joueurs distants ne sont pas accessibles. Le point de vue sert d’approximation |
+| Ancienne gestion du sol factice | Non, superflue dans CVR |
+| Journalisation et envoi massif d’événements | Non, ces fonctions n’ont pas été portées |
 
-## Protocole réseau [#port-strategy]
+## Protocole du portage
 
-Deux messages réseau signalent le début et la fin de la prise.
+Le portage repose sur deux messages réseau.
 
 | Marqueur | Bloc de données | Sens | Effet à la réception |
 | --- | --- | --- | --- |
-| `MSG_HOLD` | Identifiant réseau de la cible | Du joueur qui saisit vers la cible | La cible passe à `beingHeld = true` et commence à se déplacer sur son propre client |
-| `MSG_RELEASE` | Identifiant réseau de la cible | Du joueur qui saisit vers la cible | La cible passe à `beingHeld = false` et cesse ce déplacement |
+| `MSG_HOLD` | Identifiant réseau de la cible | Du joueur qui saisit vers la cible | La cible passe à `beingHeld = true` et commence à se déplacer elle-même |
+| `MSG_RELEASE` | Identifiant réseau de la cible | Du joueur qui saisit vers la cible | La cible passe à `beingHeld = false` et s’arrête de se déplacer elle-même |
 
-À chaque image, `LateUpdate` amène le joueur saisi à la position du Transform du joueur qui le tient. Le script remet d’abord la vitesse à zéro, puis appelle `SetPosition` et `SignalDiscontinuity`. Tout se passe sur le client du joueur saisi, qui garde l’autorité sur son déplacement.
+Sur le client de la cible, `LateUpdate` amène à chaque image le joueur local à la position de l’objet `PlayerPicker`. Le script annule sa vitesse, puis appelle `SetPosition` et `SignalDiscontinuity`. Ce client est le seul à effectuer le déplacement et conserve ainsi l’autorité sur son propre joueur.
 
-## Autorité sur le déplacement [#why-the-inversion-matters]
+## Autorité sur le déplacement
 
-Le script d’origine déplace le joueur saisi depuis le client du joueur qui le tient. Dans CVR, `LocalPlayer.CharacterController` agit uniquement sur le joueur local du client qui effectue l’appel. Tout portage où un joueur en déplace un autre doit donc confier le mouvement au client du joueur à déplacer. Le modèle de messagerie est détaillé dans la page [Réseau](../../networking.md).
+Le script d’origine déplace le joueur saisi depuis le client de celui qui le tient. Dans CVR, `LocalPlayer.CharacterController` agit exclusivement sur le joueur local du client qui effectue l’appel. Toute mécanique dans laquelle un joueur en déplace un autre doit donc être adaptée sur ce principe. La page [Réseau](../../networking.md) détaille le modèle de messagerie.
 
-## Configuration [#wiring]
+## Configuration
 
-1. Placez `PlayerPicker` sur le volume de déclenchement de la saisie ou à la racine d’un prop tenu en main.
-2. Configurez un bouton du CCK ou un volume de déclenchement pour appeler `OnGrabClicked()` à la saisie et `OnReleaseClicked()` au relâchement.
-3. Aucune configuration supplémentaire à la réception. Le script de monde s’exécute sur chaque client, de sorte que la copie de `PlayerPicker` du joueur saisi reçoit le message et déplace son joueur local.
-4. Pour autoriser tous les joueurs, laissez `whitelist` vide. Pour limiter l’accès, renseignez les identifiants des utilisateurs autorisés en les séparant par des virgules. La liste d’autorisation fait appel à `GetUserId()`, qui renvoie un GUID composé uniquement de zéros tant que l’utilisateur n’a pas accordé l’autorisation de monde `AccessUserIdentity`. Demandez cette autorisation une seule fois au démarrage si la liste est renseignée (voir [Autorisations des mondes](../../world-permissions.md)).
+1. Ajoutez `PlayerPicker` à un objet du monde que le joueur peut transporter, par exemple un `CVR Pickup Object` équipé d’un `CVR Object Sync`. À chaque image, le joueur saisi est déplacé sur son propre client jusqu’à la position de cet objet. Il faut donc que celui-ci se déplace sur tous les clients, ce que garantit Object Sync tant qu’un joueur le tient.
+2. Ajoutez un `CVR Interactable` au même objet (ou utilisez un `Button` dans l’interface). Configurez l’opération Method Call d’une action pour appeler `PlayerPicker.OnGrabClicked` et celle d’une autre pour appeler `OnReleaseClicked`, par exemple avec les déclencheurs On Pickup Use Down et On Pickup Use Up. Laissez le champ Broadcast Type sur Local Not Networked afin que seul le client du joueur qui saisit les exécute.
+3. Aucune configuration supplémentaire n’est nécessaire à la réception. Le script du monde s’exécute sur tous les clients. La copie de `PlayerPicker` du destinataire reçoit donc le message et déplace son joueur local.
+4. Laissez `whitelist` vide pour donner l’accès à tous les joueurs, ou renseignez les identifiants utilisateur séparés par des virgules. Le contrôle de la liste appelle `GetUserId()`, qui renvoie un GUID entièrement composé de zéros tant que l’utilisateur n’a pas accordé l’autorisation de monde `AccessUserIdentity`. Demandez-la une seule fois au démarrage (voir [Autorisations des mondes](../../world-permissions.md)) ou laissez la liste vide.
 
-## Code source [#source]
+## Essai en jeu
 
-Le script complet figure dans le fichier [`examples/ports/PlayerPicker/PlayerPicker.cs`](/assets/examples/ports/PlayerPicker/PlayerPicker.cs).
+PlayerPicker est un script de monde qui nécessite deux joueurs. Envoyez le monde et rejoignez-le avec deux clients. Approchez l’objet `PlayerPicker` de la tête de l’autre joueur à une distance inférieure à `Grab Radius` (1 m par défaut), puis appuyez sur le bouton de prise. La distance est mesurée depuis l’objet lui-même. Sur l’autre client, le joueur est amené à la position de l’objet à chaque image et suit ainsi ses déplacements. Appuyez sur le bouton de relâchement pour interrompre le mouvement. Si `whitelist` est renseigné, vérifiez qu’un joueur absent de la liste ne peut saisir personne.
+
+## Code source
+
+Le script complet est disponible dans [`examples/ports/PlayerPicker/PlayerPicker.cs`](/assets/examples/ports/PlayerPicker/PlayerPicker.cs).

@@ -1,56 +1,69 @@
 ---
 title: "CVR Global Shader Updater"
-description: "Ustawia cztery wektory i jedną teksturę renderowania jako właściwości globalne dostępne dla wszystkich shaderów w świecie."
+description: "Ustawia globalne właściwości shaderów (cztery wektory i jedną teksturę renderowania), które może odczytywać każdy shader w świecie."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRGlobalShaderUpdater (Assembly-CSharp.dll)"
-sourceHash: "47c12b68a13a"
+sourceHash: "8e4ad9621c32"
 ---
 
-CVR Global Shader Updater udostępnia shaderom cztery globalne wektory typu `Vector4` (od `CVR_CCK_Global_1` do `_4`), które można animować, oraz opcjonalnie jedną globalną teksturę renderowania pod wybraną nazwą. Wektory i teksturę może odczytać dowolny shader.
+CVR Global Shader Updater udostępnia teksturę renderowania jako globalną teksturę shaderów pod wybraną nazwą, dzięki czemu każdy shader w świecie może ją próbkować bez odwołania do materiału. Komponent ma też cztery animowane globalne wektory typu `Vector4` (od `CVR_CCK_Global_1` do `_4`), ale w bieżącym buildzie gry ich wartości nigdy nie są zapisywane.
 
 <Badge text="Dozwolone w światach" variant="success" />
 
+W propach i avatarach gra usuwa komponent podczas wczytywania zawartości.
+
 ## Pola [#fields]
 
-| Nazwa | Typ | Domyślnie | Opis |
-|-------|-----|-----------|------|
-| `updateValues` | `bool` | `true` | Jeśli opcja jest włączona, przy każdej aktualizacji przez animację komponent próbuje zapisać zmienione wektory jako właściwości globalne. Bieżący build gry odrzuca te zapisy, co opisano w sekcji [Dozwolone nazwy właściwości globalnych](#allowed-global-names). |
-| `CVR_CCK_Global_1` | `Vector4` | `(0, 0, 0, 0)` | Globalny wektor `CVR_CCK_Global_1`. |
-| `CVR_CCK_Global_2` | `Vector4` | `(0, 0, 0, 0)` | Globalny wektor `CVR_CCK_Global_2`. |
-| `CVR_CCK_Global_3` | `Vector4` | `(0, 0, 0, 0)` | Globalny wektor `CVR_CCK_Global_3`. |
-| `CVR_CCK_Global_4` | `Vector4` | `(0, 0, 0, 0)` | Globalny wektor `CVR_CCK_Global_4`. |
-| `updateTexture` | `bool` | `false` | Włącza przypisywanie `renderTexture` jako tekstury globalnej w każdej klatce. |
-| `renderTexture` | `RenderTexture` | brak | Tekstura udostępniana shaderom. |
-| `propertyName` | `string` | pusta nazwa | Nazwa, pod którą shadery próbkują globalną teksturę. Aby pominąć teksturę, pozostaw pole puste. |
+| Nazwa | Etykieta w panelu Inspector | Typ | Domyślnie | Opis |
+|-------|----------------------------|-----|-----------|------|
+| `updateValues` | Update Values | `bool` | `true` | Opcja ma umożliwiać zapis czterech wektorów jako właściwości globalnych po zmianie przez animację. Zobacz [Globalne wektory](#the-vector-globals). |
+| `CVR_CCK_Global_1` | CVR_CCK_Global_1 | `Vector4` | `(0, 0, 0, 0)` | Globalny wektor `CVR_CCK_Global_1`. |
+| `CVR_CCK_Global_2` | CVR_CCK_Global_2 | `Vector4` | `(0, 0, 0, 0)` | Globalny wektor `CVR_CCK_Global_2`. |
+| `CVR_CCK_Global_3` | CVR_CCK_Global_3 | `Vector4` | `(0, 0, 0, 0)` | Globalny wektor `CVR_CCK_Global_3`. |
+| `CVR_CCK_Global_4` | CVR_CCK_Global_4 | `Vector4` | `(0, 0, 0, 0)` | Globalny wektor `CVR_CCK_Global_4`. |
+| `updateTexture` | Update Texture | `bool` | `false` | Włącza przypisywanie `renderTexture` jako tekstury globalnej w każdej klatce. |
+| `renderTexture` | Render Texture | `RenderTexture` | brak | Tekstura do udostępnienia. |
+| `propertyName` | Property Name | `string` | pusta nazwa | Nazwa globalnej tekstury próbkowanej przez shadery. Aby pominąć teksturę, pozostaw pole puste. |
 
-## Działanie [#behaviour]
+Panel Inspector pokazuje cztery wektory tylko przy włączonej opcji Update Values, a pola Render Texture i Property Name tylko przy włączonej opcji Update Texture. Edycja komponentu przy wyłączonej opcji powoduje wyczyszczenie ukrytych przez nią pól.
 
-Komponent próbuje zapisać wektory wyłącznie w `OnDidApplyAnimationProperties`, więc do sterowania nimi użyj animacji albo skryptu, który wywołuje jej aktualizację. Do zapisu trafiają tylko wektory, których wartości zmieniły się od ostatniego zapisu.
+## Udostępnianie tekstury renderowania [#publishing-a-render-texture]
 
-Teksturę obsługuje menedżer parserów tekstur w grze. Komponent rejestruje się w nim w `Start` i wyrejestrowuje przy usunięciu. W każdej klatce menedżer wiąże `renderTexture` z właściwością globalną dla każdego aktywnego komponentu z włączoną opcją `updateTexture` i prawidłową nazwą właściwości. Gdy kilka komponentów używa tej samej nazwy, w danej klatce obowiązuje tekstura pierwszego z nich. Gra przestała czyścić globalną teksturę po usunięciu komponentu, więc zachowuje ostatnie przypisanie, dopóki coś go nie nadpisze.
+1. Dodaj komponent w dowolnym miejscu w świecie i włącz opcję Update Texture.
+2. Przypisz teksturę renderowania, na przykład teksturę docelową kamery lub teksturę wyjściową komponentu [CVR Blitter](cvr-blitter).
+3. W polu Property Name wpisz nazwę zaczynającą się od `_CVR_CCK`, na przykład `_CVR_CCK_MyTexture` (zobacz [Dozwolone nazwy właściwości globalnych](#allowed-global-names)).
+4. W każdym shaderze korzystającym z tekstury zadeklaruj teksturę o dokładnie tej samej nazwie poza blokiem `Properties`. Właściwość o tej samej nazwie zadeklarowana w bloku `Properties` przyjmuje wartość z materiału zamiast wartości globalnej.
+
+```hlsl
+sampler2D _CVR_CCK_MyTexture;
+```
+
+W każdej klatce aktywny i włączony komponent, w którym włączono opcję Update Texture i podano nazwę, przypisuje teksturę do wskazanej właściwości globalnej. Jeśli kilka komponentów używa tej samej nazwy, pierwszeństwo ma ten, który uruchomił się najwcześniej. Opcję Update Texture lub cały obiekt GameObject można przełączać za pomocą animacji albo komponentu [CVR Interactable](cvr-interactable). Po wyłączeniu właściwość globalna zachowuje ostatnią przypisaną teksturę.
+
+Komponent odczytuje nazwę jednokrotnie przy uruchomieniu, więc późniejsza zmiana `propertyName` nie działa. Gdy gracz opuszcza świat, gra czyści wszystkie ustawione w nim właściwości globalne, dzięki czemu nie przechodzą do kolejnego świata.
+
+## Globalne wektory [#the-vector-globals]
+
+Animacja ma sterować wektorami w taki sposób, że Unity informuje komponent o zmianie pól, a komponent zapisuje każdy zmieniony wektor jako właściwość globalną. W bieżącym buildzie gry każda taka próba zapisu kończy się odrzuceniem we wszystkich gałęziach, więc shadery odczytujące wartości od `CVR_CCK_Global_1` do `_4` nigdy nie otrzymują ustawionych wartości. Każda odrzucona zmiana powoduje dodanie do logu ostrzeżenia `[ShaderGlobals] Rejected set for '<number>'`, w którym liczba oznacza identyfikator właściwości zamiast jej nazwy. Użyj tekstury lub komponentu [CVR Global Material Property Updater](cvr-global-material-property-updater).
 
 ## Dozwolone nazwy właściwości globalnych [#allowed-global-names]
 
-Przy zapisie globalnej właściwości shadera zabezpieczenie w grze przepuszcza tylko nazwy, które wcześniej zarejestrowano. Kryteria rejestracji zależą od gałęzi. W gałęzi publicznej tekstura działa z każdą niepustą wartością `propertyName`, natomiast w gałęziach public-scripting i public-nightly nazwa musi zaczynać się od jednego z poniższych prefiksów. W przeciwnym razie gra odrzuca zapis i dodaje do logu ostrzeżenie `[ShaderGlobals] Rejected set`.
+Nazwy akceptowane przez grę dla tekstury zależą od gałęzi. W gałęzi publicznej działa każda niepusta nazwa. Gałęzie public-scripting i public-nightly przyjmują tylko nazwy zaczynające się od jednego z poniższych prefiksów i odrzucają pozostałe próby zapisu z ostrzeżeniem w logu.
 
 ```text
 _CVR_CCK  _AudioTexture  _VideoTexture  _Udon  _IsAVProInput
 ```
 
-Użyj nazwy z dozwolonym prefiksem, na przykład `_CVR_CCK_MyTexture`, aby tekstura działała w każdej gałęzi.
+```text
+[ShaderGlobals] Rejected set for '<name>'. Register it via ShaderGlobals.PropertyToID with an allowed prefix first.
+```
 
-:::caution[Dlaczego wartości globalnych wektorów nie zmieniają się w grze?]
-Komponent wyszukuje cztery globalne wektory (od `CVR_CCK_Global_1` do `_4`) bezpośrednio w Unity, bez rejestrowania ich w zabezpieczeniu. W każdej z obecnych gałęzi zabezpieczenie odrzuca więc wszystkie próby zapisu tych wektorów, niezależnie od ich nazw. Shader odczytuje w grze wciąż te same wartości. Globalna tekstura jest prawidłowo rejestrowana i jej zapis działa.
-:::
+Użyj nazwy takiej jak `_CVR_CCK_MyTexture`, która działa we wszystkich gałęziach.
 
 ## Lua [#lua]
 
-Skrypty Lua mają dostęp do wektorów i pól przez obiekt opakowujący komponent (`ScriptedCVRGlobalShaderUpdater`), przy czym mogą zapisywać wartości wyłącznie we własnej zawartości.
+W buildzie skryptowym skrypt Lua może odczytywać `updateValues`, cztery wektory, `updateTexture`, `renderTexture`, `propertyName` i `enabled` w dowolnym komponencie CVR Global Shader Updater, ale zmieniać je może jedynie w komponencie należącym do tej samej zawartości co skrypt. Zmiana `renderTexture` lub `updateTexture` jest uwzględniana w następnej klatce. Zmiany wektorów i `propertyName` nie działają z opisanych wcześniej powodów.
 
 ## Powiązane strony [#related]
 
 Zobacz [CVR Global Material Property Updater](cvr-global-material-property-updater), [CVR Texture Property Parser](cvr-texture-property-parser) i [CVR Material Driver](cvr-material-driver).
-
-## Źródło [#source]
-
-Typy `ABI.CCK.Components.CVRGlobalShaderUpdater`, `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` i `ABI_RC.Core.CVRShaderGlobals` znajdują się w `Assembly-CSharp.dll`.

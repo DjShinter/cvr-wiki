@@ -1,26 +1,26 @@
 ---
 title: "05: Tiedostoon tallentava muistio"
-description: Maailman muistio vastaanottaa tekstin käyttöliittymätapahtumien kautta ja pyytää maailman käyttöoikeudet, jotta teksti voidaan tallentaa levylle FileStorage-rajapinnalla.
+description: Maailman muistio tallentaa tekstin levylle FileStorage-rajapinnalla, pyytää maailman käyttöoikeudet ja vastaanottaa syötteen käyttöliittymätapahtumien kautta.
 tags: [wasm, examples, storage]
 source: docs/examples/05_Notepad.cs
-sourceHash: "789074d8c654"
+sourceHash: "0defd506ec88"
 ---
 
-Muistio toimii vain maailmoissa ja säilyttää tekstin levyllä istuntojen välillä. Uudelleenkytketty pysyvä kutsu välittää `TMP_InputField`-komponentin tapahtuman `onValueChanged(string)` metodiin `OnTextChanged(string)`. Tallennus-, lataus- ja tyhjennyspainikkeet käsittelevät muistiota `FileStorage`-rajapinnan kautta, ja tiedostosta ladattu teksti palautetaan syöttökenttään. Ensimmäisellä suorituskerralla skripti pyytää käyttöoikeutta `FileStorageApiAllowed` ja 64 kilotavun tallennuskiintiötä. Jos käyttäjä epää käyttöoikeuden, muistion käyttöliittymä pysyy käytössä ja näyttää tilaviestin.
+Maailman muistio säilyttää tekstin pelaajan tietokoneella käyntikertojen välillä. Pelaaja kirjoittaa `TMP_InputField`-kenttään tekstiä, jonka voi tallentaa Save-painikkeella `FileStorage`-tiedostoon, ladata takaisin Load-painikkeella ja poistaa Clear-painikkeella. Ensimmäisellä latauskerralla skripti pyytää pelaajalta tiedostotallennuksen käyttöoikeutta ja 64 kilotavun tallennuskiintiötä. Jos pelaaja epää käyttöoikeuden, muistio pysyy käytössä ja näyttää tilaviestin. Tiedostotallennus on käytettävissä vain maailmoissa.
 
-## Maailman skenen valmistelu [#scene-setup-world-context]
+## Skenen valmistelu
 
-1. Luo maailmakoordinaatistossa renderöitävä `Canvas`.
-2. Lisää lapsiobjektiin tekstinsyöttöä varten `TMP_InputField` ja salli halutessasi usean rivin syöttö.
-3. Lisää halutessasi lapsiobjektiin `TextMeshProUGUI` näyttämään tiedostosta ladattu teksti.
-4. Lisää tilaviestejä varten oma lapsiobjekti, jossa on `TextMeshProUGUI`.
-5. Luo kolme lapsiobjektia, joissa kussakin on `Button`-komponentti, ja nimeä ne `SaveBtn`, `LoadBtn` ja `ClearBtn`.
-6. Liitä `Notepad`-skripti GameObjectiin ja aseta kenttään `Input Field` komponentti `TMP_InputField`, kenttään `Display Label` ladatun tekstin näyttävä tekstikomponentti ja kenttään `Status Label` tilaviestien tekstikomponentti. Jätä ladatun tekstin viite tyhjäksi, jos skenessä ei ole sille omaa tekstikomponenttia. Kentässä `File Name` on oletuksena `"notepad.txt"`.
-7. Lisää `TMP_InputField`-komponentin `On Value Changed (String)` -luetteloon kutsu, jonka kohteena on `Notepad`, ja valitse dynaaminen `OnTextChanged`, jotta skripti saa kentän koko senhetkisen tekstin jokaisella näppäinpainalluksella.
-8. Kytke kunkin painikkeen `Button.OnClick ()` sitä vastaavaan metodiin `OnSaveClicked`, `OnLoadClicked` tai `OnClearClicked`.
-9. Lisää maailman juuriobjektiin `CCKWasmProjectDescriptor`.
+1. Luo maailmaan maailmakoordinaatistossa näkyvä `Canvas`.
+2. Lisää lapsiobjektiin tekstinsyöttöä varten `TMP_InputField`. Salli halutessasi usean rivin syöttö.
+3. Lisää lapsiobjektiin `TextMeshProUGUI` tilaviestejä varten ja halutessasi toinen näyttämään tiedostosta ladattu teksti.
+4. Lisää kolme lapsiobjektia, joissa kussakin on `Button`-komponentti, ja nimeä ne `SaveBtn`, `LoadBtn` ja `ClearBtn`.
+5. Luo GameObject, jossa on `Notepad`-komponentti. Aseta `Input Field` -kenttään syöttökenttä, `Status Label` -kenttään tilaviestien tekstikomponentti ja `Display Label` -kenttään ladatun tekstin näyttävä tekstikomponentti (tai jätä kenttä tyhjäksi). Kentässä `File Name` on oletuksena `notepad.txt`.
+6. Lisää syöttökentän On Value Changed (String) -luetteloon kutsu, jonka kohteena on `Notepad`. Valitse luettelon yläosan dynaamisista vaihtoehdoista `OnTextChanged`, jotta skripti saa kentän koko senhetkisen tekstin jokaisella näppäinpainalluksella.
+7. Valitse kunkin painikkeen On Click () -luettelosta sitä vastaava metodi `OnSaveClicked`, `OnLoadClicked` tai `OnClearClicked`.
 
-## Koodi [#code]
+## Koodi
+
+Skripti on tarkoitettu maailmaan.
 
 ```csharp
 using System;
@@ -168,45 +168,59 @@ public partial class Notepad : WasmBehaviour
 }
 ```
 
-Esimerkin koodi on tiedostossa `examples/05_Notepad.cs`.
+Skripti on myös ladattavissa tiedostona [/assets/examples/05_Notepad.cs](/assets/examples/05_Notepad.cs).
 
-TMPro-rajapinnan sidonnat kattavat myös `TMP_InputField`-komponentin, sen `text`-ominaisuuden ja metodin `SetTextWithoutNotify`. Kun skripti lataa tai tyhjentää tekstin, se asettaa kentän arvon metodilla `SetTextWithoutNotify`, jotta muutos ei laukaise tapahtumaa `onValueChanged` ja sitä kautta uutta kutsua metodiin `OnTextChanged`. Kummassakin tapauksessa kentän arvon muuttaminen edellyttää, että kenttä kuuluu skriptin omaan sisältöön (käyttöalue `Self`).
+Skriptit voivat käyttää `TMP_InputField`-komponenttia, myös sen `text`-ominaisuutta ja metodia `SetTextWithoutNotify`. Kun skripti lataa tai tyhjentää tekstin, se käyttää metodia `SetTextWithoutNotify`, jotta kentän arvon muuttaminen ei laukaise On Value Changed -tapahtuman kautta uutta kutsua metodiin `OnTextChanged`. Kuten muissakin kirjoitustoiminnoissa, syöttökentän on kuuluttava skriptin omaan maailmaan.
 
-## Käyttöoikeuspyynnön vaiheet [#permission-flow]
+## Pelaajalle näkyvä käyttöoikeuspyyntö
 
-1. Ensimmäisellä suorituskerralla `Start` kutsuu metodia `WorldPermissions.Request(...)`, jolloin avautuu käyttöoikeussivu. Käyttäjä voi myöntää oikeuden, muuttaa tallennuskiintiötä tai evätä oikeuden. Pyyntö sisältää myös oikeuden `FileStorageReadRawFiles`, koska pelin nykyisessä buildissa uuden tiedoston ensimmäinen tallennus aiheuttaa muuten poikkeuksen. Tätä poikkeusta käsitellään sivulla [Tiedostotallennus](../file-storage.md#differences-in-the-current-game-build). Tallennusta ympäröivä `try`/`catch`-rakenne ottaa poikkeuksen kiinni ja näyttää siitä tilaviestin.
-2. Isäntä välittää pelitapahtuman `OnWorldPermissionsChanged`, jonka metodi tunnistetaan nimen perusteella ilman attribuuttia. Skripti lukee sitten arvon `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` uudelleen ja päivittää tilaviestin.
-3. Seuraavissa istunnoissa peli lukee tallennetut käyttöoikeudet tiedostosta `WasmPermissions.json` ennen skriptin suoritusta, joten aiemmin myönnetty `FileStorageApiAllowed` on heti voimassa. Kenttä `permissionsRequested` estää vain pyynnön toistumisen saman istunnon aikana.
+`WorldPermissions.Request(...)` metodissa `Start` avaa Quick Menu -valikon, jossa näkyy "World Requesting Permissions" -ilmoitus. Ilmoituksessa kysytään, haluaako pelaaja tarkastella käyttöoikeuksia, ja siinä on painikkeet Review ja Ignore. Review avaa Configure World Permissions -sivun, jossa on pyynnön mukaiset esivalinnat kohdissa File Storage ja Read User Files sekä tallennuskiintiön liukusäädin, jossa lukee "File Storage Limit: 64 KB". Pelaaja voi muuttaa mitä tahansa näistä asetuksista ja hyväksyy valintansa Apply-painikkeella.
 
-Käyttäjä voi muuttaa käyttöoikeuksia milloin tahansa CVR:n käyttöliittymässä, jolloin skripti saa uudelleen tapahtuman `OnWorldPermissionsChanged`. Käyttäjälle näytettävä käyttöoikeuspyyntö esitellään sivulla [Maailman käyttöoikeudet](../world-permissions.md).
+Peli näyttää ilmoituksen enintään kerran maailman latauskertaa kohti ja vain, jos pyyntö poikkeaa pelaajan aiemmin kyseiselle maailmalle tallentamista valinnoista. Vertailussa huomioidaan kaikki kentät, myös tallennuskiintiö. Jos pelaaja on muuttanut liukusäätimen arvoa, seuraava pyyntö maailmaan palaamisen jälkeen poikkeaa tallennetuista valinnoista ja ilmoitus näkyy uudelleen.
 
-## Tiedostojen rakenne levyllä [#file-layout-on-disk]
+## Käyttöoikeuspyynnön vaiheet
 
-```text
-%LOCALAPPDATA%/ChilloutVR/WorldData/{worldId}/
-├── WasmPermissions.json
-└── LocalStorage/
-    ├── index.wasmdata
-    └── {hash-of-"notepad.txt"}.wasmdata
-```
+1. Kun maailma latautuu, peli lukee pelaajan kyseiselle maailmalle tallentamat valinnat ja skriptin `OnWorldPermissionsChanged` suoritetaan niiden mukaisesti. Metodi tunnistetaan nimen perusteella, joten attribuuttia ei tarvita. Ensimmäisellä käyntikerralla mitään käyttöoikeutta ei ole vielä myönnetty.
+2. `Start` lähettää pyynnön. Pyyntö sisältää myös käyttöoikeuden `FileStorageReadRawFiles`, koska pelin nykyisessä buildissa uuden tiedoston ensimmäinen tallennus aiheuttaa muuten poikkeuksen (katso [Tiedostotallennus](../file-storage.md#differences-in-the-current-game-build)). Tallennuksen ympärillä oleva `try`/`catch`-rakenne ilmoittaa tästä tilaviestissä.
+3. Kun pelaaja painaa Apply-painiketta, peli tallentaa valinnat ja `OnWorldPermissionsChanged` suoritetaan uudelleen. Skripti lukee arvon `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` uudelleen ja lataa muistiinpanon.
+4. Myöhemmillä käyntikerroilla tallennetut valinnat välitetään samalla tavalla, joten muistiinpano latautuu ilman käyttöoikeuspyyntöä. `permissionsRequested` estää vain pyynnön toistumisen saman istunnon aikana.
 
-Jokaisen datatiedoston alussa on otsake `[1 byte filename length][N bytes UTF-8 filename][128 bytes random XOR key]`, jonka jälkeen tulee XOR-salattu sisältö. Tiedot tallennetaan ensin väliaikaiseen `.part.wasmdata`-tiedostoon, joka korvaa vanhan tiedoston vasta, kun kirjoitus on valmis. Rajapinta ja tiedostomuoto kuvataan kokonaisuudessaan sivulla [Tiedostotallennus](../file-storage.md).
+Pelaaja voi myöhemmin avata maailman käyttöoikeussivun uudelleen pelin valikosta. Kun pelaaja vahvistaa muutoksen, skripti saa jälleen tapahtuman `OnWorldPermissionsChanged`. Käyttöoikeuspyyntö kuvataan tarkemmin sivulla [Maailman käyttöoikeudet](../world-permissions.md).
 
-## Käyttöoikeusmalli [#permission-model]
+## Käyttöoikeuden epääminen
 
-`FileStorage.*`, `WorldPermissions.Request` ja `WorldSettings.*` sidotaan vain maailman linkittäjässä. Propin tai avatarin moduulia varten isäntä tarjoaa näille tuonneille tyhjät tyngät, joten kutsuilla ei ole vaikutusta ja ne palauttavat oletusarvot. Maailmassa jokainen `FileStorage`-kutsu tarkistaa lisäksi käyttöoikeuden `FileStorageApiAllowed` ja tallennuskiintiön. Tekstinkäsittely sekä kutsut `Encoding.UTF8.GetBytes` ja `GetString` ovat tavallista vierasmoduulin C#-koodia, joka ei tarvitse sidontoja.
+Kaikki `FileStorage`-kutsut paitsi `GetTotalCapacity()` aiheuttavat poikkeuksen, jos File Storage ei ole käytössä. Virheilmoituksen ensimmäinen rivi on `File Storage API is currently not permitted.` ja toinen rivi `You must request permissions from the user and the user must accept.` Siksi Save- ja Load-toiminnot tarkistavat ensin arvon `WorldPermissions.CurrentPermissions.FileStorageApiAllowed`, ja jokainen tapahtumankäsittelijä ympäröi tiedostokutsut `try`/`catch`-rakenteella (Clear luottaa pelkästään poikkeuksen käsittelyyn). Jos pelaaja epää käyttöoikeuden tai peruu sen myöhemmin, käyttöliittymä pysyy käytössä ja Save-, Load- ja Clear-toiminnot ilmoittavat tilaviestissä, mikä meni vikaan.
 
-## Käyttöoikeuden epääminen ja peruminen [#when-permission-is-denied]
+Virheitä voivat aiheuttaa myös tallennuskiintiö (rajan ylittävä kirjoitus aiheuttaa poikkeuksen `The directory size limit was reach...`), 1 000 tiedoston enimmäismäärä ja tiedostonimet. Tiedostonimistä poistetaan kielletyt merkit ja nimet lyhennetään noin 100 merkkiin. Nimeä, jonka pääte on `.wasmdata`, ei hyväksytä. Pelin nykyisessä buildissa `ReadFile` aiheuttaa poikkeuksen, jos tiedostoa ei ole, joten skripti tarkistaa ensin tiedoston olemassaolon metodilla `FileExists`.
 
-Jokainen tapahtumankäsittelijä tarkistaa arvon `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` uudelleen ennen tiedostorajapinnan käyttöä ja tekee tiedostokutsun `try`/`catch`-rakenteessa. Jos käyttäjä epää käyttöoikeuden tai peruu sen myöhemmin, käyttöliittymä pysyy käytössä ja tallennus-, lataus- ja tyhjennystoiminnot ilmoittavat tilaviestissä, miksi toiminto ei onnistunut.
+## Muistiinpanon tallennuspaikka
 
-## Esimerkin laajentaminen [#extending-it]
+Peli säilyttää kunkin maailman tiedot polussa `%LOCALAPPDATA%\ChilloutVR\WorldData\` maailman tunnisteen mukaan nimetyssä kansiossa. Skriptin kirjoittamat tiedostot tallennetaan salattuina sen `LocalStorage`-kansioon ja pelaajan käyttöoikeusvalinnat kansion viereiseen `WasmPermissions.json`-tiedostoon. Käyttöoikeussivun Open Storage Folder -painike avaa `LocalStorage`-kansion.
+
+Build & Test antaa maailmalle oman, julkaistun maailman tunnisteesta erillisen tunnisteen. Testi-istunnolla on siis oma kansionsa, tallennettu muistiinpanonsa ja tallennetut käyttöoikeusvalintansa, ja julkaistu maailma näyttää käyttöoikeuspyynnön uudelleen. Käyttöoikeussivulla (avaa se pyynnön Review-painikkeella) näkyy maailman tunniste sivun otsikon alla, ja Open Storage Folder -painike avaa kyseisen maailman `LocalStorage`-kansion.
+
+Aloita testaus alusta poistamalla `WasmPermissions.json`, jolloin käyttöoikeuspyyntö näkyy uudelleen. Poista koko kansio, jos myös tallennettu muistiinpano on tarkoitus poistaa.
+
+## Tuetut sisältötyypit
+
+`FileStorage`, `WorldPermissions` ja `OnWorldPermissionsChanged` on tarkoitettu maailmoille. Propissa kutsut kääntyvät, mutta niillä ei ole vaikutusta. `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` pysyy arvossa `false`, joten skripti näyttää jatkuvasti viestin "Waiting for storage permission...". Avatarissa jopa tilaviestin kirjoittaminen tekstikomponenttiin aiheuttaa pelin nykyisessä buildissa poikkeuksen, joten mitään ei näy. Pelaajan oman avatarin paikallinen kopio saa kyllä maailman tapahtuman `OnWorldPermissionsChanged`, mutta sen `FileStorage`-kutsuilla ei silti ole vaikutusta ([Maailman käyttöoikeudet](../world-permissions.md#props-and-avatars)). Tekstinkäsittely ja `Encoding.UTF8` toimivat kaikissa sisältötyypeissä.
+
+`FileStorage` on pelaaja- ja maailmakohtainen. Jokaisella pelaajalla on omalla tietokoneellaan oma `notepad.txt`-tiedosto, jota kukaan muu ei voi lukea.
+
+## Testaus
+
+1. Käytä CCK:n koontipaneelin Build & Test -toimintoa. Kun maailma latautuu, käyttöoikeuspyyntö tulee näkyviin. Paina Review, tarkista, että File Storage ja Read User Files ovat käytössä, ja paina Apply. Tilaviestinä näkyy "No saved note." (skripti asettaa ensin viestin "Permission granted.", mutta lataus korvaa sen saman ruudun aikana).
+2. Kirjoita jotakin ja paina Save. Tilaviesti kertoo, kuinka monta tavua tallennettiin.
+3. Liity maailmaan uudelleen ja paina Load (tai odota hetki, koska skripti lataa tekstin käynnistyessään). Teksti tulee takaisin näkyviin.
+4. Poista `WasmPermissions.json` edellä kuvatulla tavalla, liity uudelleen ja paina tällä kertaa Ignore. Save, Load ja Clear ilmoittavat nyt tilaviestissä puuttuvasta käyttöoikeudesta.
+
+## Esimerkin laajentaminen
 
 | Laajennus | Toteutus |
 | --- | --- |
 | Useita muistiinpanoja | Lisää `public`-metodi, jolla on attribuutti `[ExternallyVisible]` ja allekirjoitus `void SetFileName(string)`. Kytke se `TMP_Dropdown`-komponenttiin. |
 | Automaattinen tallennus | Merkitse teksti muuttuneeksi metodissa `OnTextChanged` ja tallenna metodissa `Update`, kun viimeisestä näppäinpainalluksesta on kulunut sekunti. |
-| Tallennuskiintiön näyttö | Lue `FileStorage.GetTotalSize()` ja `FileStorage.GetTotalCapacity()` muutaman sekunnin välein ja näytä esimerkiksi `"Used: 12.3 KB of 64.0 KB"`. |
-| Binäärimuodot | Kokoa tallennettavat tiedot tyypillä `WasmScripting.BufferWriter` ja anna `writer.Span` metodille `FileStorage.WriteFile`. Lue tiedot takaisin lausekkeella `new BufferReader(file.Bytes)`. [Itsekseen etenevä peli](world/idle.md) käyttää tätä tapaa. |
+| Tallennuskiintiön näyttö | Lue `FileStorage.GetTotalSize()` ja `FileStorage.GetTotalCapacity()` muutaman sekunnin välein ja näytä `"Used: 12.3 KB of 64.0 KB"`. |
+| Binäärimuodot | Kokoa tallennettavat tiedot tyypillä `WasmScripting.BufferWriter` ja anna `writer.Span` metodille `FileStorage.WriteFile`. Lue tiedot takaisin lausekkeella `new BufferReader(file.Bytes)`. [Joutopeli](world/idle.md) käyttää tätä tapaa. |
 
-Merkkijonon välitys syöttökentästä metodiin `OnTextChanged` kuvataan sivulla [Unity-tapahtumien uudelleenkytkentä](../unity-events-rewiring.md).
+Tekstin välitys syöttökentästä metodiin `OnTextChanged` kuvataan sivulla [Unity-tapahtumien uudelleenkytkentä](../unity-events-rewiring.md).

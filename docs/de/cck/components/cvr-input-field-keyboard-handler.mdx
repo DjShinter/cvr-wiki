@@ -1,42 +1,38 @@
 ---
 title: "CVR Input Field Keyboard Handler"
-description: "Legt fest, ob ein Klick auf ein Input Field oder TMP Input Field in der Welt die Bildschirmtastatur von ChilloutVR öffnet."
+description: "Legt fest, ob beim Anklicken eines Input Field oder TMP Input Field in der Welt die Bildschirmtastatur von ChilloutVR erscheint."
 tags: [cck, components, ui]
 source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
-sourceHash: "a402ad7a3ef6"
+sourceHash: "8c9a3cf3ce09"
 ---
 
-Der CVR Input Field Keyboard Handler wird in einer Welt am selben GameObject wie das `InputField` oder `TMP_InputField` hinzugefügt. Je nach Einstellung öffnet ein Klick auf das Feld die Bildschirmtastatur von ChilloutVR oder ermöglicht die direkte Eingabe im Feld.
+CVR Input Field Keyboard Handler wird am selben GameObject wie ein `InputField` oder `TMP_InputField` in der Welt hinzugefügt und legt fest, wie das Feld auf einen Klick reagiert. Je nach Einstellung öffnet sich die Bildschirmtastatur von ChilloutVR oder der Spieler kann direkt in das Feld schreiben.
 
 <Badge text="Freigegeben für Props und Welten" variant="success" />
 
 ## Felder [#fields]
 
-| Name           | Typ            | Standardwert   | Beschreibung |
-|----------------|----------------|----------------|--------------|
-| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Bestimmt, ob sich beim Anklicken des Eingabefelds die Bildschirmtastatur öffnet. |
+| Name | Typ | Standardwert | Beschreibung |
+|---|---|---|---|
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Legt fest, ob sich beim Anklicken des Feldes die integrierte Tastatur öffnet. |
 
 ### KeyboardMode [#keyboardmode]
 
-| Wert           | Verhalten |
-|----------------|-----------|
-| `OpenKeyboard` | Beim Anklicken des Felds öffnet sich die Bildschirmtastatur von ChilloutVR mit dem aktuellen Feldinhalt. Nach der Bestätigung wird der bearbeitete Text in das Feld übernommen. |
-| `Disabled`     | Die Eingabe erfolgt direkt im Feld, ohne dass sich die Bildschirmtastatur öffnet. Das Spiel gibt den Mauszeiger frei und sperrt die Tasten für Bewegungssteuerung und Tastenkürzel, damit Tastatureingaben im Feld ankommen. Beim Ende der Bearbeitung (`onEndEdit`) stellt das Spiel den vorherigen Zustand des Mauszeigers und der Tastatursteuerung wieder her. |
+| Wert | Verhalten |
+|---|---|
+| `OpenKeyboard` | Beim Anklicken des Feldes öffnet sich die ChilloutVR-Tastatur mit dem aktuellen Feldinhalt. Nach der Bestätigung wird der bearbeitete Text in das Feld übernommen. |
+| `Disabled` | Die Bildschirmtastatur bleibt geschlossen. Das Spiel gibt den Mauszeiger frei und setzt seine Tastatursteuerung für Bewegungen und Tastenkürzel aus, damit Tastatureingaben im Feld ankommen. Sobald der Spieler die Bearbeitung beendet (End Edit des Feldes), kehren beide zum normalen Zustand zurück. |
 
 ## Verhalten [#behaviour]
 
-Die Komponente reagiert ausschließlich auf Klicks mit der linken Maustaste auf das eigene GameObject.
+Die Komponente reagiert ausschließlich auf Klicks mit der linken Maustaste, die das eigene GameObject treffen.
 
-Bei `Start` stellt die Komponente Eingabefelder von Multi Line Newline auf Multi Line Submit um, damit die Eingabetaste den Text bestätigt, statt einen Zeilenumbruch einzufügen. Das gilt sowohl für TMP-Eingabefelder als auch für Eingabefelder des älteren Typs.
+Beim Start stellt die Komponente ein auf Multi Line Newline eingestelltes Feld auf Multi Line Submit um, damit die Eingabetaste den Inhalt bestätigt, statt einen Zeilenumbruch einzufügen. Dies betrifft sowohl TMP-Eingabefelder als auch Eingabefelder des älteren Typs.
 
-Im Modus `OpenKeyboard` erhält die Bildschirmtastatur den aktuellen Feldinhalt, die Einstellung für mehrzeilige Eingaben und die maximale Zeichenzahl. Wird die ältere Komponente `Text` für den Platzhalter verwendet, wird auch dessen Text übergeben. Sobald sich die Bildschirmtastatur öffnet, verliert das Eingabefeld den Fokus.
+Im Modus `OpenKeyboard` erhält die Bildschirmtastatur den Feldinhalt, die Einstellung für mehrzeilige Eingaben und die maximale Zeichenzahl. Ist der Platzhalter eine ältere `Text`-Komponente, wird auch sein Text übergeben. Nach dem Öffnen der Tastatur verliert das Feld den Fokus.
 
-Sind beide Feldtypen am GameObject vorhanden, hat das `TMP_InputField` Vorrang. Unabhängig vom Typ muss das Feld aktiv und seine Komponente aktiviert sein.
+Sind beide Feldtypen am GameObject vorhanden, hat das `TMP_InputField` Vorrang. Bei beiden Typen muss das Feld aktiv und seine Komponente aktiviert sein. Der Modus lässt sich ausschließlich im Inspector festlegen. Unity-Ereignisse können den Handler ein- und ausschalten, seinen Modus jedoch nicht ändern. Die Tastatur und der eingegebene Text sind lokal auf den Spieler beschränkt, der auf das Feld geklickt hat. Damit andere Spieler die Eingabe erhalten, muss der Feldinhalt über ein Skript oder ein Ereignis gelesen und synchronisiert werden.
 
 ## Verwandte Themen [#related]
 
-[CVR Canvas Wrapper](cvr-canvas-wrapper) und [CVR Interactable](cvr-interactable)
-
-## Quelle [#source]
-
-Der Typ `ABI.CCK.Components.CVRInputFieldKeyboardHandler` ist in `Assembly-CSharp.dll` definiert.
+Siehe [CVR Canvas Wrapper](cvr-canvas-wrapper) und [CVR Interactable](cvr-interactable).

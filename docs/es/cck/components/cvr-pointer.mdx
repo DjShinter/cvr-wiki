@@ -1,75 +1,83 @@
 ---
 title: "CVR Pointer"
-description: "Define una transformación como puntero para activadores de avatares y props, con los punteros automáticos de los avatares, el sistema de colisiones sin colisionadores, sus límites y los problemas de compatibilidad."
+description: "Marca una transformación como puntero que acciona activadores de avatares y props, con los punteros automáticos de los avatares, el sistema de colisiones sin colisionadores, sus límites y los problemas de compatibilidad."
 tags: [pointers, triggers, avatars, props, worlds]
 source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
-sourceHash: "c2068a49c010"
+sourceHash: "465fe730708a"
 ---
 
-CVR Pointer marca un GameObject como puntero capaz de accionar activadores. El puntero tiene una cadena `type` y un `value`. Los activadores que admiten ese tipo reaccionan cuando el puntero entra en su volumen, permanece dentro o sale. Este componente permite configurar interacciones por contacto en avatares y props. Los cambios en el sistema de colisiones de 2026r181 también afectan a algunas configuraciones antiguas.
+CVR Pointer convierte un GameObject en un puntero capaz de accionar activadores. Se le asigna una cadena `type` y un `value`, y cualquier activador que admita ese tipo reacciona cuando el puntero entra, permanece dentro o sale de su volumen. Esto permite crear interacciones por contacto en avatares y props. También conviene revisar su configuración si ha dejado de responder tras la renovación del sistema de colisiones en 2026r181.
 
 <Badge text="Permitido en avatares, props y mundos" variant="success" />
 
-Cada GameObject admite un solo CVR Pointer (`DisallowMultipleComponent`), que el editor representa con una pequeña esfera azul.
+Solo se admite un CVR Pointer por GameObject (`DisallowMultipleComponent`). El editor lo dibuja como una pequeña esfera azul.
 
 ## Campos [#fields]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
-| `type` | `string` | | Etiqueta por la que filtran los activadores. La comparación no distingue mayúsculas de minúsculas, de modo que `LeftHand`, `lefthand` y `LEFTHAND` representan el mismo tipo. |
-| `value` | `float` | `0` | Valor que transmite el puntero. Las tareas configuradas como `SetFromPointer` lo copian. Es animable y el juego recoge los cambios de la animación, incluso si se producen mientras el puntero está desactivado. En ese caso, los aplica al reactivarlo. |
+| `type` | `string` | | Etiqueta que utilizan los activadores como filtro. La comparación no distingue mayúsculas de minúsculas, por lo que `LeftHand`, `lefthand` y `LEFTHAND` son el mismo tipo. |
+| `value` | `float` | `0` | Valor que transmite el puntero. Las tareas configuradas como `SetFromPointer` lo copian. Para modificarlo durante la ejecución se puede animar. El juego detecta los cambios por animación, incluso los que se producen mientras el puntero está deshabilitado, y los aplica al volver a habilitarlo. Los valores asignados de cualquier otra forma, por ejemplo, desde un script de Lua, solo surten efecto la próxima vez que se habilita el componente del puntero. |
 
 ## Colisiones entre punteros y activadores [#how-pointers-and-triggers-collide]
 
-Desde 2026r181, los punteros y activadores ya no usan los colisionadores ni los mensajes de activación de Unity. En `Start`, el juego convierte cada CVR Pointer en un emisor de contacto (`PointerToContact.Create`) y cada [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) o [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) en un receptor de contacto (`TriggerToContact.Create`). El gestor `NAK.Contacts.ContactManager` comprueba cada emisor activo frente a cada receptor activo en tareas en segundo plano, mediante cálculos geométricos sencillos.
+Desde 2026r181, los punteros y activadores han dejado de usar los colisionadores y los mensajes de activación de Unity. Cuando se inicia un puntero, un [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) o un [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger), el juego lee su forma y configuración una sola vez. A partir de entonces comprueba por su cuenta cada puntero activo frente a cada activador activo mediante cálculos geométricos sencillos.
 
-La comprobación se ejecuta una vez por fotograma renderizado, después de que las restricciones hayan actualizado las posiciones. Los resultados se aplican antes de que se ejecuten los animators en el fotograma siguiente. La comprobación ya no depende del paso de física y las tareas de salida se ejecutan de forma fiable.
+La comprobación se realiza una vez por fotograma renderizado, después de que las restricciones hayan actualizado todas las posiciones, y sus resultados se aplican antes de que se ejecuten los componentes Animator en el fotograma siguiente. Ya no depende del ciclo de física y las tareas de salida se ejecutan de forma fiable.
 
-Las capas de Unity y la matriz de colisiones de física no intervienen. Para que un puntero y un activador interactúen, se deben cumplir las siguientes condiciones.
+Las capas de Unity y la matriz de colisiones de física no intervienen. Para que un puntero y un activador interactúen, deben cumplirse las tres condiciones de la tabla.
 
-1. Las formas se solapan.
-2. Se cumple la regla de propiedad. Un puntero del mismo avatar o prop que el activador solo cuenta si este admite interacciones con su propio contenido. Un puntero de otro contenido solo cuenta si el activador admite interacciones externas. En los activadores de avatar, estas opciones corresponden a `isLocalInteractable` e `isNetworkInteractable`. Los activadores de props siempre admiten ambas.
-3. Los tipos coinciden. Un activador sin filtro admite todos los punteros. Si tiene filtro, al menos una de sus entradas debe coincidir con uno de los tipos del puntero.
+| Condición | Regla |
+|---|---|
+| Solapamiento | Las formas se solapan. |
+| Propiedad | Un puntero del mismo avatar o prop que el activador solo cuenta si este permite interacciones con el propio contenido, y un puntero de otro contenido solo cuenta si permite interacciones externas. Los activadores de avatar toman estos ajustes de `isLocalInteractable` e `isNetworkInteractable`. Los activadores de props siempre permiten ambas interacciones. |
+| Tipo | Un activador sin filtro acepta cualquier puntero. Si hay un filtro, al menos una de sus entradas debe coincidir con uno de los tipos del puntero. |
 
-Si varios punteros coinciden con el mismo activador, solo uno controla las tareas de entrada y permanencia en cada fotograma. Los clientes que detectan el mismo solapamiento eligen el mismo puntero. Las tareas de salida se ejecutan por cada puntero que sale.
+Cuando varios punteros se solapan con el mismo activador, solo uno controla las tareas de entrada y permanencia de ese fotograma. Así, todos los clientes que detectan el mismo solapamiento eligen el mismo puntero. Las tareas de salida se siguen ejecutando por cada puntero que sale.
+
+### Activación y desactivación de punteros y activadores [#switching-pointers-and-triggers-on-and-off]
+
+Para activar o desactivar un puntero o activador, se activa o desactiva el GameObject. Una vez iniciado, la casilla de habilitación del propio componente deja de tener efecto (el componente del activador incluso aparece deshabilitado en el juego). Si el componente de un puntero o activador está deshabilitado al cargar el contenido, se inicia la primera vez que se habilita.
+
+Como la configuración se lee una sola vez al inicio, los cambios posteriores en el colisionador, `areaSize`, `areaOffset`, `type` o las listas de filtros no surten efecto. Sí se aplican los cambios de posición, rotación y escala del GameObject y los de `value` realizados mediante animación.
 
 ### Formas [#shapes]
 
-El sistema de contactos admite esferas, cápsulas y cajas. Los punteros solo pueden ser esferas o cápsulas. El juego solo lee el primer colisionador del GameObject y determina la forma como se indica en la tabla.
+Existen tres formas: esfera, cápsula y caja. Los punteros solo pueden ser esferas o cápsulas. Se lee únicamente el primer colisionador del GameObject, del cual se obtiene la forma según la siguiente tabla.
 
 | Colisionador del GameObject | Forma del puntero | Forma del activador |
 |---|---|---|
-| Ninguno | Punto (esfera de radio `0`) en el origen del GameObject | Caja definida por `areaOffset` y `areaSize` |
+| Ninguno | Un punto (esfera de radio `0`) en el origen del GameObject | Una caja definida por `areaOffset` y `areaSize` |
 | Sphere Collider | La misma esfera | La misma esfera |
 | Capsule Collider | La misma cápsula | La misma cápsula |
-| Box Collider | Cápsula alineada con el lado más largo, con un radio igual a la mitad del lado más corto | La misma caja |
+| Box Collider | Cápsula a lo largo del lado más largo, cuyo radio es la mitad del lado más corto | La misma caja |
 | Mesh Collider o cualquier otro | Cápsula ajustada a los límites del colisionador | Cápsula ajustada a los límites del colisionador |
 
-Las formas siguen la posición, la rotación y la escala de su GameObject. Las esferas y cápsulas usan la media de los tres ejes de escala. Las cajas se escalan por eje.
+Las formas siguen la posición, rotación y escala de su GameObject. Las esferas y cápsulas usan el promedio de la escala de los tres ejes, mientras que las cajas se escalan por eje.
 
-Después de leer el colisionador, el juego lo desactiva salvo que el mismo GameObject contenga un [CVR Pickup Object](/cck/components/cvr-pickup-object), un [CVR Interactable](/cck/components/cvr-interactable), un [Physics Influencer](/cck/components/physics-influencer) o un [CVR Movement Parent](/cck/components/cvr-movement-parent) que pueda necesitarlo. El juego no genera colisionadores de Unity para los punteros ni los activadores.
+Después de leer el colisionador, el juego lo deshabilita salvo que en el mismo GameObject haya un [CVR Pickup Object](/cck/components/cvr-pickup-object), un [CVR Interactable](/cck/components/cvr-interactable), un [Physics Influencer](/cck/components/physics-influencer) o un [CVR Movement Parent](/cck/components/cvr-movement-parent) que pueda necesitarlo. El juego nunca genera un colisionador de Unity para un puntero o activador.
 
 ### Coincidencia de tipos [#type-matching]
 
-La comparación de los tipos de puntero con los filtros de activador no distingue mayúsculas de minúsculas. Los filtros solo se usan en modo avanzado (`useAdvancedTrigger`). En modo simple, el activador admite cualquier puntero. En un activador de avatar, se usa `allowedPointer` si contiene entradas y `allowedTypes` si está vacío. Los activadores de props solo filtran por `allowedTypes`. En ambos casos se usan como máximo las primeras 16 entradas de la lista. Un puntero con `type` vacío solo coincide con activadores sin filtro o con activadores que incluyen ese puntero concreto en `allowedPointer`.
+Los tipos de puntero y los filtros de activador se comparan sin distinguir mayúsculas de minúsculas. Los filtros de activador solo existen en modo avanzado (`useAdvancedTrigger`). Un activador en modo simple admite cualquier puntero. En un activador de avatar, `allowedPointer` tiene prioridad si contiene entradas, y `allowedTypes` solo se usa si la otra lista está vacía. Los activadores de props únicamente filtran por `allowedTypes`. Se conservan como máximo las primeras 16 entradas de cada lista. Un puntero con `type` vacío solo coincide con activadores sin filtro o con activadores que incluyen ese puntero concreto en `allowedPointer`.
 
 ### Punteros de partículas [#particle-pointers]
 
-Si el GameObject contiene también un Particle System, sus partículas actúan como puntero. Por cada activador con `allowParticleInteraction` habilitado, el juego añade un colisionador de tipo trigger oculto y lo registra en el módulo Trigger de cada puntero de partículas. El módulo debe habilitarse manualmente y Enter debe configurarse en Callback. Cada vez que entran partículas en uno de esos colisionadores, el juego copia las dos primeras en dos punteros esféricos. El tamaño de cada esfera se obtiene del tamaño de la partícula y del valor Radius Scale del módulo. Los punteros permanecen activos durante 10 fotogramas. Como este mecanismo sigue usando los eventos de activación de partículas de Unity y tiene un coste mayor que el de los punteros normales, conviene limitar su uso.
+Cuando el GameObject también tiene un Particle System, son sus partículas las que actúan como puntero. Por cada activador con `allowParticleInteraction` habilitado, el juego añade un colisionador de activación oculto y lo registra en el módulo Trigger de cada puntero de partículas. Es necesario habilitar el módulo y configurar Enter en Callback de forma manual. Cada vez que entran partículas en uno de esos colisionadores, las dos primeras se copian en dos punteros esféricos cuyo tamaño se obtiene del tamaño de la partícula y del valor Radius Scale del módulo. Estos punteros permanecen activos durante 10 fotogramas. Como siguen dependiendo de los eventos de activación de partículas de Unity y su costo es mayor que el de los punteros normales, conviene limitar su uso.
 
 ## Punteros automáticos de los avatares [#pointers-on-every-avatar]
 
-Desde 2026r181, el juego añade punteros al cargar cualquier avatar humanoide, tanto local como remoto. Son objetos ocultos que tienen los huesos como padres y no se pueden modificar. Para que un activador reaccione a ellos, sus tipos deben figurar en `allowedTypes`. Un puntero puede tener varios tipos, lo que permite detectar un grupo completo (`Finger`) o una parte concreta (`LeftIndex`).
+Desde 2026r181, el juego añade punteros al cargar cualquier avatar humanoide, tanto local como remoto. Son objetos ocultos con los huesos como padres y no se pueden modificar. Para reaccionar a ellos, se incluyen sus tipos en `allowedTypes` de un activador. Cada puntero tiene varios tipos, por lo que es posible detectar un grupo completo (`Finger`) o una parte concreta (`LeftIndex`).
 
 | Puntero | Tipos | Forma y ubicación |
 |---|---|---|
-| Cabeza | `Head` | Esfera apoyada en el hueso de la cabeza, dimensionada según el punto más alto entre los ojos, el punto de vista y el punto de voz |
-| Torso | `Torso` | Cápsula de la columna al cuello, en el hueso del pecho |
-| Mano izquierda | `Hand`, `LeftHand`, `Grab` durante el agarre | Cápsula desde la muñeca a través de la palma |
-| Mano derecha | `Hand`, `RightHand`, `Grab` durante el agarre | Cápsula desde la muñeca a través de la palma |
+| Cabeza | `Head` | Esfera apoyada en el hueso de la cabeza, cuyo tamaño se determina según el punto más alto entre los ojos, el punto de vista y el punto de voz |
+| Torso | `Torso` | Cápsula desde la columna hasta el cuello, situada en el hueso del pecho |
+| Mano izquierda | `Hand`, `LeftHand`, `Grab` durante el agarre | Cápsula desde la muñeca a lo largo de la palma |
+| Mano derecha | `Hand`, `RightHand`, `Grab` durante el agarre | Cápsula desde la muñeca a lo largo de la palma |
 | Pie izquierdo | `Foot`, `LeftFoot` | Cápsula desde el hueso del pie hasta los dedos |
 | Pie derecho | `Foot`, `RightFoot` | Cápsula desde el hueso del pie hasta los dedos |
-| Boca | `Mouth` | Esfera de unos 2 cm de radio en el punto de voz |
+| Boca | `Mouth` | Esfera de aproximadamente 2 cm de radio en el punto de voz |
 | Índice izquierdo | `Finger`, `LeftIndex`, `Index` | Cápsula en la falange distal |
 | Medio izquierdo | `Finger`, `LeftMiddle` | Cápsula en la falange distal |
 | Anular izquierdo | `Finger`, `LeftRing` | Cápsula en la falange distal |
@@ -79,76 +87,76 @@ Desde 2026r181, el juego añade punteros al cargar cualquier avatar humanoide, t
 | Anular derecho | `Finger`, `RightRing` | Cápsula en la falange distal |
 | Meñique derecho | `Finger`, `RightLittle` | Cápsula en la falange distal |
 
-Los pulgares no tienen puntero. Si faltan los huesos necesarios, se omite el puntero de la parte correspondiente. El torso requiere la columna y el cuello, cada mano requiere el pulgar y la base de al menos un dedo, y cada pie requiere un hueso para los dedos o un hijo cuyo nombre contenga `toe` o `_end`. Los avatares Generic (no humanoides) no reciben punteros automáticos. El `value` de estos punteros es `1`, por lo que una tarea `SetFromPointer` que recibe uno de ellos escribe `1`.
+Los pulgares carecen de puntero. Si faltan los huesos necesarios, se omite el puntero de la parte correspondiente. El torso requiere la columna y el cuello, cada mano requiere el pulgar y la base de al menos un dedo, y cada pie requiere un hueso para los dedos o un objeto hijo cuyo nombre contenga `toe` o `_end`. Los avatares Generic (no humanoides) no reciben ninguno. El `value` de estos punteros es `1`, por lo que una tarea `SetFromPointer` que recibe uno de ellos escribe `1`.
 
-Como los punteros pertenecen al avatar que los lleva, también pueden accionar sus propios activadores si `isLocalInteractable` está habilitado. Un activador en modo simple, o en modo avanzado con los filtros vacíos, se acciona cuando lo roza una mano, la cabeza o un dedo del mismo avatar. Una lista `allowedTypes` permite restringir qué punteros lo accionan.
+Estos punteros pertenecen al avatar que los lleva, por lo que también entran en contacto con los activadores del propio avatar siempre que `isLocalInteractable` esté activado. Un activador en modo simple o en modo avanzado con los filtros vacíos se acciona ahora cuando lo rozan la mano, la cabeza o los dedos del mismo avatar. Si no se desea ese comportamiento, se puede configurar una lista `allowedTypes`.
+
+En los demás jugadores, solo los avatares que se han cargado tienen estos punteros. Mientras el cliente local muestra a otro jugador con su [Lookalike](/avatars/lookalikes) o con la figura de sustitución (porque su avatar aún se está cargando, está oculto por distancia, queda bloqueado por los filtros locales o no se pudo cargar), ese modelo de sustitución carece de punteros, contactos y colisionadores. Sus manos y cabeza no pueden accionar activadores en el cliente local hasta que se muestre el avatar real. Antes de 2026.6.0, el modelo de sustitución que se mostraba para un avatar bloqueado sí tenía estos elementos. En el cliente del propio jugador, la figura de sustitución (mientras se carga el avatar, o si no se ha podido cargar o se ha bloqueado) y el Lookalike durante su previsualización se configuran como un avatar. Si son humanoides, reciben los punteros automáticos correspondientes a los huesos que tengan.
 
 ### Puntero de agarre [#the-grab-pointer]
 
-El tipo `Grab` se activa en una mano solo mientras esta se considera en posición de agarre. El cliente local lo determina a partir del valor del gesto. La mano agarra si `GestureLeft` o `GestureRight` está entre `0.5` y `1`, es decir, si el puño analógico está cerrado al menos hasta la mitad. Véase [Gestos de las manos](/avatars/hand-gestures). Cuando las manos usan datos de seguimiento esquelético de los dedos, también se considera un agarre si los cinco dedos están flexionados al menos hasta la mitad. Los demás jugadores reciben el estado por la red y ven el mismo agarre.
+El tipo `Grab` solo se activa en una mano mientras se considera que está agarrando. El cliente local determina este estado a partir del valor del gesto. La mano está agarrando mientras `GestureLeft` o `GestureRight` tiene un valor entre `0.5` y `1`, es decir, cuando el puño analógico está cerrado al menos hasta la mitad (véase [Gestos de las manos](/avatars/hand-gestures)). Cuando las manos se controlan mediante datos de seguimiento esquelético de los dedos, también se considera que hay un agarre en cuanto los cinco dedos están flexionados al menos hasta la mitad. Los demás jugadores reciben el estado por la red, de modo que todos ven el mismo agarre.
 
-Antes de 2026r181, el puntero de agarre local seguía la entrada de agarre. Ahora el puntero de agarre de la mano izquierda también funciona en modo Desktop cuando el gesto es un puño.
+Antes de 2026r181, el puntero de agarre local seguía la entrada de agarre. Por eso, ahora el puntero de agarre de la mano izquierda también funciona en modo Desktop siempre que el gesto sea un puño.
 
 ## Límites [#limits]
 
-El sistema de colisiones tiene capacidades fijas. Cada puntero y activador activo cuenta para el límite, incluidos los punteros generados para los avatares.
+El sistema de colisiones tiene límites fijos. En ellos se cuentan todos los punteros y activadores activos, incluidos los punteros que se generan para los avatares.
 
 | Ámbito | Límite |
 |---|---|
 | Avatar local | 256 punteros y activadores activos |
 | Avatar de cada jugador remoto | 64 punteros activos |
 | Cada prop | 64 punteros y activadores activos |
-| Mundo | Comparte el límite total de la escena y carece de límite propio |
+| Mundo | Sin límite propio, comparte el total de la escena |
 | Escena completa | 4096 punteros y activadores activos |
 | Entradas de filtro por activador | 16 (`allowedTypes` o `allowedPointer`) |
-| Puntero de partículas | Cuenta como 2 punteros y convierte como máximo 2 partículas en punteros por evento de activación |
-| Pares de puntero y activador por fotograma | 512 para toda la escena, con prioridad para los pares que ya están en contacto |
+| Puntero de partículas | Cuenta como 2 punteros y convierte un máximo de 2 partículas en punteros por evento de activación |
+| Pares de puntero y activador por fotograma | 512 en toda la escena, con prioridad para los pares que ya están en contacto |
 
-Los activadores de un avatar solo existen en su copia local. Las copias que ven los demás jugadores contienen únicamente punteros. Su límite de 64 incluye hasta 15 punteros generados, lo que reduce el número de punteros personalizados que pueden usar otros jugadores.
+Los activadores de avatar solo existen en la copia local del propio avatar, por lo que las copias de los demás jugadores contienen únicamente punteros. El límite de 64 de esas copias incluye hasta 15 punteros automáticos, algo que debe tenerse en cuenta al definir los punteros personalizados que deben poder usar otros jugadores.
 
-Si un avatar o prop supera su límite, el juego retira del registro los punteros y activadores activos más antiguos de ese contenido para dejar espacio. Esos elementos dejan de responder sin mostrar un aviso. Al alcanzar el límite de 4096 de la escena, el juego deja de registrar punteros y activadores nuevos.
+Cuando un avatar o prop supera su límite, el juego retira del registro los punteros y activadores activos más antiguos de ese contenido para hacer espacio. Así, otros elementos del mismo contenido dejan de responder sin previo aviso. Cuando la escena alcanza los 4096, ya no se añaden nuevos punteros ni activadores.
 
-## ¿Qué configuraciones dejaron de funcionar en 2026r181? [#setups-that-stopped-working]
+## Configuraciones que dejaron de funcionar [#setups-that-stopped-working]
 
-El juego convierte automáticamente el contenido antiguo. Algunas configuraciones dependían del comportamiento del sistema de activación de Unity y dejaron de funcionar en 2026r181.
+El juego convierte automáticamente el contenido antiguo, pero algunas configuraciones solo funcionaban por el comportamiento del sistema de activación de Unity y dejaron de hacerlo en 2026r181.
 
 ### ¿Por qué un puntero acciona un activador del mismo GameObject? [#pointer-and-trigger-on-the-same-gameobject]
 
-Algunos avatares colocaban el puntero y el activador en el mismo GameObject y dependían de la capa de subida y del cambio de capa durante el filtrado para impedir que se detectaran entre sí. Como las capas ya no intervienen, el puntero acciona su propio activador si se permiten las interacciones con el mismo contenido.
+Algunos avatares colocaban el puntero y el activador en un mismo GameObject y aprovechaban la capa de subida y el cambio de capa durante el filtrado de contenido para evitar que se detectaran entre sí. Como las capas ya no intervienen, ese puntero acciona su propio activador siempre que se permitan las interacciones con el propio contenido.
 
-Para corregirlo, se puede configurar el activador en modo avanzado, incluir en `allowedTypes` solo los tipos a los que debe responder y asignar otro tipo al puntero del mismo GameObject. Si un activador de avatar solo debe responder a otros jugadores, se desactiva `isLocalInteractable` para reproducir el efecto que antes se conseguía con las capas. Los activadores de props siempre admiten los punteros del mismo prop, por lo que en ese caso solo se puede usar el filtro por tipos.
+Para corregirlo, se configura el activador en modo avanzado y se incluyen en `allowedTypes` solo los tipos a los que debe reaccionar, asignando un tipo diferente al puntero del propio GameObject. Si un activador de avatar solo debe reaccionar a otros jugadores, se desactiva `isLocalInteractable`, que reproduce el efecto que antes se obtenía mediante las capas. En los props, los activadores siempre aceptan los punteros del mismo prop, por lo que la única opción es el filtro de tipos.
 
-### ¿Por qué ha cambiado la forma de detección de un colisionador personalizado? [#custom-or-mesh-collider-shapes]
+### ¿Por qué ha cambiado la forma de los colisionadores personalizados o de malla? [#custom-or-mesh-collider-shapes]
 
-El sistema nunca se diseñó para admitir colisionadores personalizados en un activador. Con el sistema de activación de Unity, los colisionadores de malla y las combinaciones de varios colisionadores parecían funcionar porque cada colisionador del objeto generaba sus propios eventos de entrada y salida. Ahora el juego solo lee el primer colisionador y convierte los de malla en cápsulas que aproximan sus límites.
+Añadir un colisionador propio a un activador nunca fue una función prevista. Con el sistema de activación de Unity, los colisionadores de malla y las agrupaciones de varios colisionadores parecían funcionar, y cada colisionador del objeto generaba sus propios eventos de entrada y salida. Ahora solo se lee el primer colisionador, y los colisionadores de malla se convierten en cápsulas que aproximan sus límites.
 
-Cada activador puede usar un único Sphere Collider, Capsule Collider o Box Collider. Para los punteros se puede usar un Sphere Collider o un Capsule Collider. Otra opción es retirar el colisionador y dimensionar el activador con `areaSize` y `areaOffset`. Para una forma irregular, se puede dividir el volumen entre varios activadores en GameObjects hijos, dentro de los límites indicados.
+Se utiliza un único Sphere Collider, Capsule Collider o Box Collider por activador (Sphere Collider o Capsule Collider para un puntero), o se retira el colisionador y se dimensiona el activador con `areaSize` y `areaOffset`. Si la forma es irregular, se puede dividir entre varios activadores en GameObjects hijos, teniendo en cuenta los límites anteriores.
 
-### ¿Por qué ha dejado de funcionar un objeto agarrable o interactivo? [#pickups-and-interactables-that-used-the-generated-collider]
+### ¿Por qué ha dejado de funcionar un objeto agarrable o interactivo que usaba el colisionador generado? [#pickups-and-interactables-that-used-the-generated-collider]
 
-Antes, los punteros y activadores generaban un colisionador de Unity. Algunos objetos agarrables e interactivos del mismo GameObject dependían de ese colisionador. Como el juego ya no lo genera, esos objetos agarrables ya no se pueden agarrar. Si el objeto agarrable tiene un colisionador propio, este permanece habilitado, pero el puntero o el activador también toma su forma. Esto puede cambiar el comportamiento de cualquiera de los dos.
+Antes, los punteros y activadores generaban un colisionador de Unity y algunos objetos agarrables e interactivos del mismo GameObject dependían de él para funcionar. Ese colisionador ya no existe, por lo que esos objetos agarrables no se pueden agarrar. Si se añadió un colisionador propio al objeto agarrable, este permanece habilitado, pero el puntero o activador también toma su forma, lo que puede alterar el comportamiento de cualquiera de los dos.
 
-Para que ambas formas sean independientes, el objeto agarrable o interactivo debe tener su propio colisionador y el puntero o activador debe situarse en un GameObject hijo.
+Para que las dos formas sean independientes, el objeto agarrable o interactivo debe tener su propio colisionador y el puntero o activador se debe trasladar a un GameObject hijo.
 
 ## Componentes que usan punteros [#consumers]
 
 | Componente | Uso de los punteros |
 |---|---|
-| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Receptor de contacto en el avatar local. Filtra por `allowedPointer` o `allowedTypes`. |
-| [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) | Receptor de contacto en un prop. Filtra por `allowedTypes` y modifica valores sincronizados. |
-| [CVR Interactable](/cck/components/cvr-interactable) | On Pointer Enter y On Pointer Exit siguen usando los eventos de activación de Unity, por lo que solo detectan punteros cuyo GameObject conserva un colisionador habilitado. Véase la sección de formas. Los punteros generados para los avatares carecen de colisionador. La comparación de `allowedTypes` es exacta y distingue mayúsculas de minúsculas. |
-| [CVR Toggle State Trigger](/cck/components/cvr-toggle-state-trigger) | Ningún sistema de la versión actual del juego actúa sobre este componente. |
+| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Activador del avatar local que modifica sus parámetros del Animator. Filtra por `allowedPointer` o `allowedTypes`. |
+| [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) | Activador de un prop que modifica sus valores sincronizados. Filtra por `allowedTypes`. |
+| [CVR Interactable](/cck/components/cvr-interactable) | On Pointer Enter y On Pointer Exit siguen usando eventos de activación de Unity, por lo que solo detectan punteros cuyo GameObject conserva un colisionador habilitado (véase la sección de formas). Los punteros automáticos de los avatares carecen de colisionador. La comparación de `allowedTypes` es exacta y distingue mayúsculas de minúsculas. |
+| [CVR Toggle State Trigger](/cck/components/cvr-toggle-state-trigger) | Ningún elemento del juego actual actúa sobre él. |
 
 ## Pruebas [#testing]
 
-Los gizmos de ejecución de los ajustes Experimental del juego permiten visualizar los punteros y activadores. Cuando están habilitados, dibujan la forma y la lista de tipos de cada puntero o activador situado a menos de 15 m de la cámara, incluidos los punteros generados para los avatares. Esto permite identificar rápidamente por qué no se acciona un activador.
-
-El juego rellena las propiedades `OwnerId` y `SourceContentType` al cargar el contenido. Estas propiedades deben conservarse tal como están.
+Los gizmos durante la ejecución de los ajustes Experimental del juego permiten dibujar punteros y activadores. Al habilitarlos, se dibujan la forma y la lista de tipos de cada puntero y activador situado a 15 m o menos de la cámara, incluidos los punteros automáticos de los avatares. Es la forma más rápida de determinar por qué no se acciona un activador.
 
 :::caution[MagicaCloth]
-El Inspector del CCK muestra un error si hay un componente MagicaCloth en el GameObject del puntero o en uno de sus antecesores, ya que el puntero podría no funcionar como se espera.
+El Inspector del CCK muestra un error si hay un componente MagicaCloth en el GameObject del puntero o en uno de sus antecesores, porque en ese caso los punteros podrían no funcionar como se espera.
 :::
 
 ## Componentes relacionados [#related]
 
-Los tipos `ABI.CCK.Components.CVRPointer`, `NAK.Contacts.PointerToContact`, `NAK.Contacts.TriggerToContact`, `NAK.Contacts.ContactConversion`, `NAK.Contacts.ContactsTools` y `NAK.Contacts.ContactManager` se encuentran en `Assembly-CSharp.dll`. También están relacionados [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger), [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) y [Gestos de las manos](/avatars/hand-gestures).
+Las páginas más relacionadas son [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger), [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) y [Gestos de las manos](/avatars/hand-gestures).

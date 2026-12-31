@@ -2,69 +2,69 @@
 title: "CVR Advanced Avatar Settings Trigger"
 description: "Utlösarvolym på den lokala avataren som ändrar parametrar i Advanced Avatar Settings när en CVR Pointer kommer in i volymen, befinner sig där eller lämnar den."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "989365eca0ba"
+sourceHash: "6002fd0e5afc"
 ---
 
-Med komponenten CVR Advanced Avatar Settings Trigger på avataren kan en [CVR Pointer](cvr-pointer) ändra en parameter i Advanced Avatar Settings genom att komma i kontakt med en utlösarvolym. Utlösaren kan antingen skriva över parametervärdet med en enda uppgift eller köra separata uppgiftslistor när pekaren kommer in, medan den befinner sig i volymen och när den lämnar den.
+Med CVR Advanced Avatar Settings Trigger på avataren kan en [CVR Pointer](cvr-pointer) ändra en parameter i Advanced Avatar Settings genom att vidröra ett område. Komponenten kan skriva över ett parametervärde direkt eller köra separata uppgiftslistor vid inträde, utträde och pågående kontakt.
 
 <Badge text="Tillåten på den lokala avataren" variant="success" />
 
-I menyn Add Component visas komponenten som **CVR Advanced Avatar Trigger**. Varje GameObject får ha högst en sådan komponent (`[DisallowMultipleComponent]`).
+Komponenten heter "CVR Advanced Avatar Trigger" i menyn Add Component. Varje GameObject får ha högst en sådan komponent.
 
-## Kontaktmottagaren vid körning [#how-the-game-runs-it]
+Utlösaren körs bara på den lokala klienten för avataren som spelaren bär och finns inte på andra spelares kopior av avataren. Ändringar tillämpas på samma sätt som ändringar från menyn Advanced Avatar Settings, så menyn uppdateras och andra spelare ser resultatet genom den vanliga parametersynkroniseringen. Använd i stället [CVR Spawnable Trigger](cvr-spawnable-trigger) eller [CVR Interactable](cvr-interactable) på props och i världar.
 
-I spelet ärver klassen från `CVRTrigger` och anropar i `Start` metoden `TriggerToContact.Create`. Metoden inaktiverar utlösarkomponenten och lägger till en `ContactReceiver` på samma GameObject. Kontaktmottagaren fungerar bara lokalt och visas med ett cyanfärgat gizmo.
+## Detektering av pekare
 
-Om objektet har en collider kopierar mottagaren formen från den första collidern. Former från Box Collider, Sphere Collider och Capsule Collider behålls. För andra typer används en kapsel runt colliderns begränsningsvolym. Spelet inaktiverar sedan collidern såvida den inte verkar användas av en annan komponent. Finns det ingen collider använder mottagaren en box som bestäms av `areaOffset` och `areaSize`. Oavsett form följer volymen det ben eller GameObject som den är underordnad i hierarkin.
+Utlösaren använder inte Unitys fysiksystem. Om objektet har en collider får utlösarvolymen samma form som den första collidern. Box Collider, Sphere Collider och Capsule Collider behåller sin form, medan övriga typer ersätts av en kapsel runt colliderns begränsningsvolym. Spelet inaktiverar sedan collidern såvida inte CVR Pickup Object, CVR Interactable, Physics Influencer eller CVR Movement Parent på samma GameObject behöver den. Om objektet saknar collider används en box som bestäms av `areaOffset` och `areaSize`. I båda fallen följer volymen det ben eller GameObject som den är underordnad.
 
-Inställningarna `isLocalInteractable` och `isNetworkInteractable` överförs till mottagarens `allowSelf` respektive `allowOthers`. I avancerat läge används `allowedPointer` som filter om listan innehåller poster, annars används `allowedTypes`. Bara de första 16 posterna används och jämförelsen är skiftlägesokänslig. I enkelt läge finns inget filter. Då aktiveras utlösaren av alla pekare, även de som spelet lägger till på varje avatar. Den lokala spelarens egna händer och fingrar räknas också när `isLocalInteractable` är aktiverat. Sidan om [CVR Pointer](/cck/components/cvr-pointer) beskriver de pekarna, gränsen på 256 pekare och utlösare på den egna avataren samt vilka konfigurationer som slutade fungera när systemet ersatte Unitys colliders i 2026r181.
+Med `isLocalInteractable` kan pekare på den egna avataren aktivera utlösaren, även hand- och fingerpekarna som spelet lägger till på varje avatar. Med `isNetworkInteractable` kan pekare på andra spelares avatarer, på props och i världen aktivera den.
 
-## Fält [#fields]
+I avancerat läge begränsar Allowed Pointers kontakten till de angivna pekarna om listan innehåller poster. Annars filtrerar Allowed Types efter pekarens `type` utan hänsyn till skiftläge. Bara de första 16 posterna i respektive lista används. I enkelt läge saknas filter, så alla pekare kan aktivera utlösaren, även de som spelet lägger till på varje avatar. Se [CVR Pointer](/cck/components/cvr-pointer) för information om de pekarna, gränsen på 256 pekare och utlösare på den egna avataren samt vilka konfigurationer som slutade fungera när systemet ersatte Unitys colliders i 2026r181.
+
+## Fält
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------|------|---------|-------------|
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Storlek på boxen som används om objektet saknar collider. |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Boxens storlek när objektet saknar collider. |
 | `areaOffset` | `Vector3` | `(0, 0, 0)` | Boxens förskjutning i förhållande till objektet. |
-| `settingName` | `string` | | Namn på parametern som ändras i enkelt läge. |
-| `settingValue` | `float` | `0` | Värde som parametern får i enkelt läge. |
-| `useAdvancedTrigger` | `bool` | `false` | Om fältet är avmarkerat körs en enda uppgift när pekaren kommer in. Den ger parametern i `settingName` värdet i `settingValue`. Om fältet är markerat körs uppgiftslistorna nedan. |
-| `isLocalInteractable` | `bool` | `true` | Tillåter aktivering med den lokala spelarens pekare. |
-| `isNetworkInteractable` | `bool` | `true` | Tillåter aktivering med andra spelares pekare. |
-| `allowParticleInteraction` | `bool` | `false` | Tillåter aktivering från partikelsystem som har en `CVRPointer`. |
-| `allowedPointer` | `List<CVRPointer>` | tom | Enskilda pekare som får aktivera utlösaren. |
-| `allowedTypes` | `string[]` | tom | Strängvärden som godtas för `CVRPointer.type`. |
-| `enterTasks` / `exitTasks` | uppgiftslista | tom | Uppgifter som körs i avancerat läge när en pekare kommer in i respektive lämnar volymen. |
-| `stayTasks` | uppgiftslista för pågående kontakt | tom | Uppgifter som körs i avancerat läge vid varje bildruta så länge en pekare befinner sig i volymen. |
-| `sampleDirection` | `SampleDirection` | `XPositive` | Axel och riktning som `SetFromPosition` läser av (`XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`). |
+| `settingName` | `string` | | Parameter som ändras i enkelt läge. |
+| `settingValue` | `float` | `0` | Värde som tilldelas i enkelt läge. |
+| `useAdvancedTrigger` | `bool` | `false` | Avmarkerad: parametern `settingName` får värdet `settingValue` när en pekare kommer in. Markerad: uppgiftslistorna nedan körs. |
+| `isLocalInteractable` | `bool` | `true` | Pekare på den egna avataren kan aktivera utlösaren. |
+| `isNetworkInteractable` | `bool` | `true` | Pekare på andra avatarer, på props och i världen kan aktivera utlösaren. |
+| `allowParticleInteraction` | `bool` | `false` | Partikelsystem med en `CVRPointer` kan aktivera utlösaren med sina partiklar. |
+| `allowedPointer` | `List<CVRPointer>` | tom | Enskilda pekare som får aktivera utlösaren (avancerat läge). |
+| `allowedTypes` | `string[]` | tom | Tillåtna strängvärden för `CVRPointer.type` (avancerat läge). |
+| `enterTasks` / `exitTasks` | uppgiftslista | tom | Körs när en pekare kommer in i respektive lämnar volymen (avancerat läge). |
+| `stayTasks` | uppgiftslista för pågående kontakt | tom | Körs varje bildruta medan en pekare befinner sig i volymen (avancerat läge). |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Axel och riktning som `SetFromPosition` läser av: `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
 
-Spelets versioner av `CVRTrigger` och uppgiftsklasserna har även fältet `settingIndex`, som spelet slår upp vid körning och som CCK inte serialiserar.
+I enkelt läge händer inget när pekaren lämnar volymen, så parametern behåller `settingValue` tills något annat ändrar den. För en parameter som bara ska vara aktiv under kontakt med volymen, aktivera `useAdvancedTrigger` och lägg till en uppgift vid inträde (`Override`, värde 1) och en vid utträde (`Override`, värde 0) för samma parameter.
 
-## Uppgifter vid inträde och utträde [#enter-and-exit-tasks]
-
-| Fält | Standardvärde | Beskrivning |
-|-------|---------|-------------|
-| `settingName` | | Namn på parametern som uppgiften ändrar. |
-| `settingValue` | `0` | Värde som anges för operationen i `updateMethod`. |
-| `delay` | `0` | Väntetid i sekunder före körning. |
-| `holdTime` | `0` | Tid i sekunder som pekaren måste vara kvar i volymen för att uppgiften ska köras. |
-| `updateMethod` | `Override` | `Override` (1) ersätter parameterns värde. `Add` (2) och `Subtract` (3) ökar respektive minskar det med `settingValue`. Med `Toggle` (4) får parametern värdet `settingValue` om den är `0`, annars får den värdet `0`. `SetFromPointer` (5) hämtar värdet från pekaren. |
-
-## Uppgifter under pågående kontakt [#stay-tasks]
+## Uppgifter vid inträde och utträde
 
 | Fält | Standardvärde | Beskrivning |
 |-------|---------|-------------|
-| `settingName` | | Namn på parametern som uppgiften ändrar. |
-| `minValue` / `maxValue` | `0` / `1` | Intervall för resultatet från `SetFromPosition`. |
-| `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) räknar om pekarens position längs `sampleDirection` till ett värde från `minValue` till `maxValue`. `Add` (2) och `Subtract` (3) ökar respektive minskar värdet med `minValue` per sekund. `SetFromDistance` (4) utgår från hur nära pekaren är mottagaren, medan `SetFromPointer` (5) hämtar värdet från pekaren. |
+| `settingName` | | Parameter som uppgiften ändrar. |
+| `settingValue` | `0` | Värde som används av `updateMethod`. |
+| `delay` | `0` | Väntetid i sekunder innan uppgiften körs. |
+| `holdTime` | `0` | Tid i sekunder som pekaren måste vara kvar i volymen innan uppgiften körs. |
+| `updateMethod` | `Override` | `Override` (1) tilldelar värdet. `Add` (2) och `Subtract` (3) ökar respektive minskar det med `settingValue`. Med `Toggle` (4) får parametern värdet `settingValue` om den är `0`, annars får den värdet `0`. `SetFromPointer` (5) använder pekarens `value`. |
+
+Om pekaren lämnar volymen innan hålltiden har löpt ut avbryts uppgiften vid inträde. När hålltiden har löpt ut körs uppgiften efter fördröjningen även om pekaren har lämnat volymen. Om en pekare kommer in medan en uppgift fortfarande väntar börjar nedräkningen för uppgiften om utan att ytterligare en körning köas.
+
+## Uppgifter under pågående kontakt
+
+| Fält | Standardvärde | Beskrivning |
+|-------|---------|-------------|
+| `settingName` | | Parameter som uppgiften ändrar. |
+| `minValue` / `maxValue` | `0` / `1` | Utdataområde för `SetFromPosition`. |
+| `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) räknar om pekarens position längs `sampleDirection`, från volymens ena sida till den andra, till intervallet `minValue`..`maxValue`. `Add` (2) och `Subtract` (3) ökar respektive minskar värdet med `minValue` per sekund. `SetFromDistance` (4) skriver hur nära pekaren är volymens mitt, från `0` vid kanten till `1` i mitten, utan hänsyn till `minValue` och `maxValue`. `SetFromPointer` (5) använder pekarens `value`. |
 
 :::note
-När `Add` eller `Subtract` körs som uppgift under pågående kontakt multiplicerar spelet `minValue` med `Time.deltaTime`. Eftersom `maxValue` inte ingår i beräkningen anges förändringen per sekund i `minValue`.
+För uppgifter av typen `Add` och `Subtract` under pågående kontakt anges förändringen per sekund i `minValue`, inte i `maxValue`.
 :::
 
-## Vidare läsning [#related]
+## Vidare läsning
 
 Se [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) och [CVR Spawnable Trigger](cvr-spawnable-trigger).
-
-## Källa [#source]
-
-Typerna `ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay` och `NAK.Contacts.TriggerToContact` finns alla i `Assembly-CSharp.dll`.

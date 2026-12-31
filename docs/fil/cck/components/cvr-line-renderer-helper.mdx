@@ -1,32 +1,28 @@
 ---
 title: "CVR Line Renderer Helper"
-description: "Sa bawat LateUpdate, inaayon ang mga vertex ng LineRenderer sa mga posisyon sa isang listahan ng mga transform."
+description: "Itinatakda ang mga posisyon ng vertex ng isang LineRenderer mula sa listahan ng mga transform sa bawat frame, matapos igalaw ang mga ito ng animation."
 tags: [cck, components, rendering]
 source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
-sourceHash: "f1c1b856c261"
+sourceHash: "38bffd67fa2f"
 ---
 
-Sa bawat frame, kinokopya ng CVR Line Renderer Helper ang mga posisyon mula sa isang listahan ng mga transform patungo sa [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html), kaya nakaguguhit ito ng linya sa pagitan ng mga gumagalaw na bone o object kahit walang script.
+Kinokopya ng Line Renderer Helper ang mga posisyon ng mga transform sa listahan nito patungo sa isang [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html) sa bawat frame. Gamitin ito upang gumuhit ng linya sa pagitan ng mga gumagalaw na bone o object nang walang script.
 
 <Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
 ## Mga field [#fields]
 
-| Pangalan       | Uri               | Paglalarawan |
+| Pangalan | Uri | Paglalarawan |
 |----------------|-------------------|-------------|
-| `lineRenderer` | `LineRenderer`    | LineRenderer na susulatan ng mga posisyon. Walang mangyayari kung walang naka-assign. |
-| `points`       | `List<Transform>` | Mga transform na pinagmumulan ng posisyon ng bawat vertex, ayon sa pagkakasunod sa listahan. |
+| `lineRenderer` | `LineRenderer` | Linya na susulatan ng mga posisyon. Walang mangyayari kung walang laman ang field. |
+| `points` | `List<Transform>` | Mga transform na magiging mga vertex ng linya, ayon sa pagkakasunod-sunod sa listahan. |
 
 ## Pag-andar ng component [#behaviour]
 
-Sa `Start`, itinatakda ang `positionCount` ng linya sa bilang ng mga entry sa `points`. Sa bawat `LateUpdate`, isinusulat ang posisyon ng bawat transform na naka-assign bilang posisyon ng susunod na vertex. Kung hindi world space ang gamit ng linya, kino-convert muna ang posisyon sa local space ng Line Renderer.
+Sa pagsisimula ng helper, itinatakda ang bilang ng mga vertex ng linya sa bilang ng mga entry sa `points`. Pagkatapos, sa bawat frame matapos ang animation at IK, isinusulat ang posisyon ng bawat entry na may laman bilang susunod na vertex. Kung hindi world space ang gamit ng linya, kino-convert muna ang posisyon sa local space ng line renderer. Hindi nagbabago ang bilang ng mga vertex kapag nagdagdag ng mga entry sa runtime.
 
-Nilalaktawan ang mga bakanteng entry, ngunit kasama pa rin ang mga ito sa `positionCount`, kaya nananatili sa dating posisyon ang mga vertex sa dulo ng linya. Tiyaking may naka-assign sa bawat slot o alisin ang mga bakanteng entry sa listahan.
+Nilalaktawan ang mga bakanteng entry ngunit kasama pa rin ang mga ito sa `positionCount`, kaya nananatili sa dating posisyon ang mga vertex sa dulo ng linya. Punan ang bawat slot o alisin ang mga bakanteng entry sa listahan.
 
 ## Mga kaugnay na pahina [#related]
 
 Tingnan din ang [CVR Material Updater](cvr-material-updater).
-
-## Pinagmulan [#source]
-
-`ABI.CCK.Components.CVRLineRendererHelper` sa `Assembly-CSharp.dll`.

@@ -1,72 +1,72 @@
 ---
 title: "AvatarAPI"
-description: "Reperensiya ng global na AvatarAPI at ng Avatar object para sa pagkakakilanlan, taas, mga bone, mga parameter ng Animator at larawan ng avatar."
+description: "Ang global na AvatarAPI at ang Avatar object: pagkakakilanlan, taas, mga bone, parameter ng Animator at mga larawan ng avatar."
 tags: [lua, api, avatar]
 source: "ABI_RC.API.Avatar (Assembly-CSharp.dll)"
-sourceHash: "0be8ec55795d"
+sourceHash: "5d8062948b73"
 ---
 
-Dalawang avatar ang makukuha mula sa `AvatarAPI`. Ang `AvatarAPI.LocalAvatar` ang avatar ng lokal na manlalaro, at ang `AvatarAPI.CurrentAvatar` ang avatar kung saan tumatakbo ang script. Sa [Avatar](#avatar) maaaring basahin ang ID, taas, mga humanoid bone at mga parameter ng Animator, at humiling ng larawan ng avatar. Nasa [Mga event ng avatar](./events#avatar-events) ang mga callback para sa pag-load at pag-clear ng avatar.
+Dalawang avatar ang makukuha sa `AvatarAPI`. Ang `AvatarAPI.LocalAvatar` ay ang avatar ng lokal na manlalaro, at ang `AvatarAPI.CurrentAvatar` ay ang avatar kung saan tumatakbo ang script. Mula sa isang [Avatar](#avatar), mababasa ang ID, taas, mga humanoid bone at mga parameter ng Animator nito. Puwede ring humingi ng larawan nito. Nasa [Mga event ng avatar](./events#avatar-events) ang dokumentasyon ng mga callback sa pag-load at pag-clear.
 
-## Mga static na property [#static-properties]
+## Mga static na property
 
 | Pangalan | Paglalarawan |
 | --- | --- |
-| `LocalAvatar : Avatar` | Tinutukoy ang avatar ng lokal na manlalaro. |
-| `CurrentAvatar : Avatar` | Tinutukoy ang avatar kung saan tumatakbo ang script. Sa avatar script lamang magagamit ang property na ito, kaya makatatanggap ng error sa access ang ibang uri ng script kapag binasa ito. |
+| `LocalAvatar : Avatar` | Avatar ng lokal na manlalaro. |
+| `CurrentAvatar : Avatar` | Avatar kung saan tumatakbo ang script. Sa mga script ng avatar lamang ito magagamit. Kapag binasa ito sa script ng prop o world, lalabas ang error na `Access to property CurrentAvatar (get) denied in a PROP object context.` (o `WORLD`) at titigil ang script. |
 
-## Avatar [#avatar]
+## Avatar
 
-Makukuha ang `Avatar` sa `AvatarAPI` o sa property na `Player.Avatar` ng isang [Player](./player-api#player).
+Makukuha ang isang `Avatar` mula sa `AvatarAPI` o sa `Player.Avatar` ng isang [Player](./player-api#player).
 
-### Mga property [#properties]
+### Mga property
 
 | Property | Paglalarawan |
 | --- | --- |
-| `AvatarID : string` | ID ng asset ng avatar. |
-| `Wearer : Player` | [Player](./player-api#player) na gumagamit ng avatar. |
-| `IsLoaded : bool` | Nagsasaad kung may naka-load na avatar. |
-| `IsHuman : bool` | Nagsasaad kung humanoid ang Animator ng avatar. |
+| `AvatarID : string` | Asset ID ng avatar, o walang laman na string habang walang naka-load na avatar. |
+| `Wearer : Player` | Ang [Player](./player-api#player) na gumagamit ng avatar. |
+| `IsLoaded : bool` | Kung naka-load ang avatar ng manlalaro sa lokal na client. `false` habang naglo-load ito, habang Lookalike o fallback na pigura ang nakikita dahil na-block o nabigong mag-load ang avatar, at matapos i-unload ang nakatagong avatar (tingnan ang [Mga event ng avatar](./events#avatar-events)). |
+| `IsHuman : bool` | Kung humanoid ang Animator ng avatar. |
 
-### Taas ng avatar [#height]
-
-| Method | Paglalarawan |
-| --- | --- |
-| `GetHeight() : float` | Ibinabalik ang taas ng avatar, o ang taas ng viewpoint kung walang naka-load na avatar. |
-| `GetInitialHeight() : float` | Ibinabalik ang panimulang taas ng avatar, o `1.6` kung walang naka-load na avatar. |
-
-### Mga bone [#bones]
+### Taas
 
 | Method | Paglalarawan |
 | --- | --- |
-| `HasBone(HumanBodyBones humanBone) : bool` | Sinusuri kung nasa avatar ang tinukoy na humanoid bone. |
-| `GetBonePosition(HumanBodyBones humanBone) : Vector3` | Ibinabalik ang posisyon ng bone sa world space, o `nil` kung wala ang bone. |
-| `GetBoneRotation(HumanBodyBones humanBone) : Quaternion` | Ibinabalik ang rotation ng bone sa world space, o `nil` kung wala ang bone. |
-| `GetBonePositionAndRotation(HumanBodyBones humanBone) : Vector3, Quaternion` | Ibinabalik ang posisyon at rotation ng bone sa world space, o `nil` kung wala ang bone. |
+| `GetHeight() : float` | Taas ng avatar. Ibinabalik ang taas ng viewpoint kung walang naka-load na avatar. |
+| `GetInitialHeight() : float` | Paunang taas ng avatar. `1.6` kung walang naka-load na avatar. |
 
-Ang `HumanBodyBones` ay mula sa module na `UnityEngine`, gaya ng ipinapakita ng `UnityEngine.HumanBodyBones.Head`.
-
-### Mga parameter ng Animator [#animator-parameters]
+### Mga bone
 
 | Method | Paglalarawan |
 | --- | --- |
-| `HasParameter(string parameterName) : bool` | Sinusuri kung nasa Animator ng avatar ang tinukoy na parameter. |
-| `GetParameterAsBool(string parameterName) : bool` | Ibinabalik ang value bilang bool, o `nil` kung wala ang parameter. |
-| `GetParameterAsInt(string parameterName) : int` | Ibinabalik ang value bilang int, o `nil` kung wala ang parameter. |
-| `GetParameterAsFloat(string parameterName) : float` | Ibinabalik ang value bilang float, o `nil` kung wala ang parameter. |
-| `SetParameter(string parameterName, bool/int/float value) : void` | Itinatakda ang parameter matapos i-convert ang value sa type ng parameter. |
+| `HasBone(HumanBodyBones humanBone) : bool` | Kung mayroon ang avatar ng tinukoy na humanoid bone. |
+| `GetBonePosition(HumanBodyBones humanBone) : Vector3` | Posisyon ng bone sa world space, o `nil` kung wala ang bone. |
+| `GetBoneRotation(HumanBodyBones humanBone) : Quaternion` | Rotation ng bone sa world space, o `nil` kung wala ang bone. |
+| `GetBonePositionAndRotation(HumanBodyBones humanBone) : Vector3, Quaternion` | Parehong value, o `nil` kung wala ang bone. |
 
-Gaya ng ibang [setter ng parameter](/avatars/parameter-setters/), nilalaktawan ng `SetParameter` nang walang abiso ang mga read-only na [core parameter](/avatars/animator-parameters/) gaya ng `MovementX` o `GestureLeft`. Kapag sa avatar ng lokal na manlalaro inilalapat ang pagbabago, dumadaan ang tawag sa `PlayerSetup.ChangeAnimatorParam`, kaya natatanggap ng ibang manlalaro ang mga value ng naka-sync na parameter at naa-update ang menu ng AAS. Kapag avatar ng remote na manlalaro ang target, sa client lamang na tumawag sa method nagbabago ang value.
+Ang `HumanBodyBones` ay mula sa module na `UnityEngine`, gaya ng `UnityEngine.HumanBodyBones.Head`.
 
-Walang epekto ang `SetParameter` sa float, int o bool na parameter kung pareho ang bagong value at ang huling value na isinulat ng laro sa parameter. Ganito pa rin ang resulta kahit direktang binago ang Animator sa pagitan ng mga tawag, halimbawa gamit ang isang setter ng `Animator` sa Lua. Hindi sakop nito ang mga trigger parameter, na muling nati-trigger sa bawat tawag. Kung kailangang muling magkabisa ang parehong value, iwasang gamitin ang dalawang paraan ng pagsulat sa iisang parameter. Nasa [Mga Setter ng Parameter](/avatars/parameter-setters/) ang mga detalye.
-
-Pinapayagan ng pagsusuri ng access ang anumang uri ng script anuman ang may-ari, kaya maaari ring magtakda ng mga parameter sa lokal na avatar ang isang world o prop script.
-
-### Larawan ng avatar [#avatar-picture]
-
-Dahil kailangan munang i-download ang larawan, walang ibinabalik na value ang `RequestImage`. Kapag natapos ang kahilingan, tinatawag nito ang callback na ipinasa ng script. Ipinapakita ang paggamit nito sa halimbawang [Larawan sa Profile at Larawan ng Avatar](../examples/player-profile-picture).
+### Mga parameter ng Animator
 
 | Method | Paglalarawan |
 | --- | --- |
-| `RequestImage(function callback, bool castToTexture = false) : void` | Humihiling ng larawan ng avatar. Ipasa ang `true` upang `Texture` ang matanggap sa halip na `Texture2D`. |
-| `callback(texture, avatarId)` | Kapag tinawag ang callback, ipinapasa ang texture (o `nil` kung nabigo ang pag-download) at ang ID ng avatar. |
+| `HasParameter(string parameterName) : bool` | Kung nasa Animator ng avatar ang tinukoy na parameter. |
+| `GetParameterAsBool(string parameterName) : bool` | Value ng parameter bilang bool, o `nil` kung wala ang parameter. |
+| `GetParameterAsInt(string parameterName) : int` | Value ng parameter bilang int, o `nil` kung wala ang parameter. |
+| `GetParameterAsFloat(string parameterName) : float` | Value ng parameter bilang float, o `nil` kung wala ang parameter. |
+| `SetParameter(string parameterName, bool/int/float value) : void` | Itinatakda ang parameter. Kino-convert ang value sa aktuwal na type ng parameter. |
+
+Pareho ang mga patakaran ng `SetParameter` at ng iba pang [setter ng parameter](/avatars/parameter-setters/), kaya read-only ang mga [core parameter](/avatars/animator-parameters/) gaya ng `MovementX` o `GestureLeft` at nilalaktawan ang mga ito nang walang abiso. Sa avatar ng lokal na manlalaro, katulad ng pagbabago mula sa menu ang epekto nito. Umaabot sa ibang manlalaro ang mga naka-sync na parameter at ipinapakita sa Advanced Avatar Settings sa Quick Menu at Main Menu ang bagong value. Sa avatar ng remote na manlalaro, sa lokal na client lamang nagbabago ang value.
+
+Walang ginagawa ang `SetParameter` sa float, int o bool na parameter kapag katumbas ng bagong value ang huling value na isinulat dito ng laro, kahit direktang binago ang Animator pagkatapos noon (halimbawa, gamit ang setter ng `Animator` sa Lua). Hindi saklaw nito ang mga trigger na parameter, na muling nagti-trigger sa bawat tawag. Iwasang pagsabayin ang dalawang paraan ng pagsulat sa iisang parameter kung kailangang magkabisa ulit ang parehong value. Nasa [Mga setter ng parameter](/avatars/parameter-setters/) ang mga detalye.
+
+Puwedeng tawagin ng anumang script ang `SetParameter`, anuman ang content na kinalalagyan nito o kung sino ang may-ari. Kaya puwede ring magtakda ng parameter sa lokal na avatar ang script ng world o prop. Kapag naka-on ang toggle para sa pagpapatakbo, sa client lamang ng gumagamit ng avatar tumatakbo ang script ng avatar. Kaya binabago ng `AvatarAPI.CurrentAvatar.SetParameter(...)` ang sariling avatar ng gumagamit nito at umaabot sa ibang manlalaro ang mga naka-sync na parameter.
+
+### Larawan ng avatar
+
+Kailangang ma-download muna ang larawan, kaya walang ibinabalik na value ang `RequestImage` at tinatawag nito ang ibinigay na function kapag natapos ang kahilingan. Makikita ang paggamit nito sa halimbawang [Larawan sa profile at larawan ng avatar](../examples/player-profile-picture).
+
+| Method | Paglalarawan |
+| --- | --- |
+| `RequestImage(function callback, bool castToTexture = false) : void` | Humihingi ng larawan ng avatar. Ipasa ang `true` para makatanggap ng `Texture` sa halip na `Texture2D`. |
+| `callback(texture, avatarId)` | Tinatawag kasama ang texture (o `nil` kung nabigong mag-download) at ang ID ng avatar. |

@@ -1,93 +1,106 @@
 ---
 title: "CVR Spawnable"
-description: "مكوّن على جذر العنصر القابل للاستدعاء يحدّد ارتفاع ظهوره وخصوصيته، والقيم ومكوّنات Transform الفرعية التي تزامنها اللعبة."
+description: "مكوّن جذر العنصر القابل للاستدعاء، يحدّد ارتفاع استدعائه وقيم المزامنة ومكوّنات Transform الفرعية التي تخضع للمزامنة."
 source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
-sourceHash: "60014696e11b"
+sourceHash: "0a185a0473ba"
 ---
 
-يحمل الكائن الجذري لكل عنصر قابل للاستدعاء مكوّن CVR Spawnable، الذي يحدّد ارتفاع ظهور العنصر عند استدعائه ومن يحقّ له التفاعل معه. ويضمّ المكوّن أيضًا القيم ذات الفاصلة العائمة ومكوّنات Transform الفرعية التي تزامنها اللعبة عبر الشبكة.
+يحمل جذر كل عنصر قابل للاستدعاء مكوّن CVR Spawnable. يحدّد المكوّن ارتفاع العنصر عند استدعائه، ويحتوي على قيم الأعداد ذات الفاصلة العائمة ومكوّنات Transform الفرعية التي تخضع للمزامنة عبر الشبكة.
 
 <Badge text="مسموح به في العوالم" variant="success" />
 
-تخصّ شارة «مسموح به في العوالم» مكوّنات `CVRSpawnable` الإضافية وحدها. يسمح مرشّح المحتوى بهذه المكوّنات في العوالم، حيث تُستخدم للعناصر القابلة للاستدعاء المدمجة فيها، ويزيلها في سائر الحالات. أمّا المكوّن الموجود على جذر العنصر فهو المكوّن الواصف للمحتوى، لذا يحتفظ به المرشّح دائمًا. وعند إضافة المكوّن، يُضاف أيضًا مكوّن [CVR Asset Info](cvr-asset-info) من نوع `Spawnable` إذا لم يكن موجودًا.
+قد تبدو الشارة أعلاه غريبة لمكوّن خاص بالعناصر القابلة للاستدعاء. عندما يكون المكوّن على جذر العنصر، فهو يصف المحتوى وتحتفظ به اللعبة دائمًا. لا تشمل قائمة السماح إلا مكوّنات `CVRSpawnable` الإضافية، وهي مسموحة في العوالم (العناصر القابلة للاستدعاء المضمّنة في العالم) وتُزال في سائر أنواع المحتوى. تؤدي إضافة المكوّن أيضًا إلى إضافة [CVR Asset Info](cvr-asset-info) من نوع `Spawnable` إذا لم يكن موجودًا.
 
-## الحقول [#fields]
+## الحقول
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
-| `spawnHeight` | `float` | `0` | ارتفاع موضع العنصر فوق الأرض عند استدعائه. عند تحديد العنصر، يرسم المحرر خطًا نازلًا إلى حلقة على الأرض. |
+| `spawnHeight` | `float` | `0` | ارتفاع العنصر عن الأرض عند وضعه. عند تحديده يرسم المحرّر خطًا يمتدّ إلى حلقة على الأرض. |
 | `useAdditionalValues` | `bool` | `false` | يفعّل قسم قيم المزامنة والمزامنة الفرعية في لوحة Inspector. |
-| `syncValues` | `List<CVRSpawnableValue>` | فارغ | القيم العشرية التي تزامنها اللعبة. راجع التفاصيل أدناه. |
-| `propPrivacy` | `PropPrivacy` | `everyone` | يقبل `everyone` (`1`) أو `owner` (`2`). |
-| `subSyncs` | `List<CVRSpawnableSubSync>` | فارغ | مكوّنات Transform الفرعية التي تزامن اللعبة مواضعها ودورانها. |
-| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | حقل مخفي. يقبل `StandaloneSpawnable` (`0`) أو `WorldSpawnable` (`1`) لعنصر مدمج في عالم. |
-| `preGeneratedInstanceId` | `string` | فارغ | حقل مخفي. معرّف مثيل ثابت تستخدمه العناصر القابلة للاستدعاء المدمجة في العوالم. |
+| `syncValues` | `List<CVRSpawnableValue>` | فارغ | قيم الأعداد ذات الفاصلة العائمة التي تخضع للمزامنة، انظر أدناه. |
+| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone` (`1`) أو `owner` (`2`). لا تعرضه لوحة Inspector ولا تستخدمه نسخة اللعبة الحالية. |
+| `subSyncs` | `List<CVRSpawnableSubSync>` | فارغ | مكوّنات Transform الفرعية التي تخضع مواضعها ودورانها للمزامنة. |
+| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | مخفي. `StandaloneSpawnable` (`0`) أو `WorldSpawnable` (`1`) لعنصر مضمّن في العالم أثناء بنائه. |
+| `preGeneratedInstanceId` | `string` | فارغ | مخفي. معرّف مثيل ثابت تستخدمه العناصر المضمّنة في العوالم. |
 
-## ميزانية المزامنة [#sync-budget]
+## ميزانية المزامنة
 
-تخصّص لوحة Inspector في CCK ميزانية إجمالية قدرها 40 وحدة للمزامنة (`CVRCommon.SPAWNABLE_BIT_LIMIT`). تستهلك كلّ قيمة مزامنة وحدة واحدة، ويستهلك كلّ محور في مزامنة فرعية `precision / 4` من الوحدة، أي 1 عند الدقة `Full`، و0.5 عند الدقة `Half`، و0.25 عند الدقة `Quarter`. وإذا احتوى مجموع تكلفة المزامنات الفرعية على كسر، ترفعه اللوحة إلى العدد الصحيح التالي. وتختفي أزرار الإضافة حالما يتجاوز المجموع الكلّي 39، لذا يتيح خفض دقة المزامنة الفرعية مزامنة محاور أكثر ضمن الميزانية نفسها.
+تتيح لوحة Inspector في CCK ما مجموعه 40 قيمة مزامنة. تشغل قيمة المزامنة وحدة واحدة، ويشغل كل محور خاضع للمزامنة في مزامنة فرعية مقدار `precision / 4`، أي وحدة واحدة للدقة `Full`، و0.5 للدقة `Half`، و0.25 للدقة `Quarter`. يُقرّب مجموع المزامنة الفرعية إلى العدد الصحيح الأعلى، وتختفي أزرار الإضافة عندما يتجاوز المجموع الكلّي 39. لذلك يتيح خفض دقة المزامنة الفرعية إضافة مزيد من المحاور ضمن الميزانية نفسها.
 
-تضع اللعبة حدًّا قدره 160 بندًا لكلّ من قائمة قيم المزامنة وقائمة المزامنة الفرعية. فإذا تجاوزت إحدى القائمتين الحدّ، تجاهلت اللعبة القائمة بأكملها، بما فيها البنود الواقعة ضمن الحدّ. وتتجاهل اللعبة أيضًا المزامنات الفرعية ذات الدقة غير الصالحة.
+تفرض اللعبة الميزانية نفسها بالبايتات، بحدّ 160 بايت لكل عنصر. تشغل قيمة المزامنة 4 بايتات، ويشغل كل محور خاضع للمزامنة في مزامنة فرعية 4 بايتات أو بايتين أو بايتًا واحدًا للدقة `Full` أو `Half` أو `Quarter` على الترتيب. تُحتسب قيم المزامنة أولًا ثم المزامنات الفرعية بترتيب القائمة، وتتوقّف المزامنة عند أول إدخال يتجاوز الميزانية، بما في ذلك جميع الإدخالات التي تليه. يعرض سجل اللاعب عندئذٍ الرسالة `<prop name> is over the sync limit, only the first <n> of its <total> sync values will sync`، أو الرسالة المقابلة للمزامنات الفرعية.
 
-## قيم المزامنة [#sync-values]
+إذا تجاوز عدد إدخالات القائمة 160، تستبعد اللعبة القائمة بأكملها عند تحميل العنصر، بما فيها الإدخالات الواقعة ضمن الحدّ، وتكتب في السجل `A spawnable carries <n> sync values, more than the 160 that can sync. All of them were dropped` (أو الرسالة المقابلة للمزامنات الفرعية). وتستبعد أي مزامنة فرعية ذات دقة غير صالحة، وتذكر الدقة في السجل.
 
-تضمّ قائمة `syncValues` بنودًا من نوع `CVRSpawnableValue`، ولكلّ بند الحقول الآتية.
+## قيم المزامنة
+
+كل إدخال في `syncValues` من نوع `CVRSpawnableValue`.
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
-| `name` | `string` | | تسمية القيمة. يستخدمها [CVR Parameter Stream](cvr-parameter-stream) ومكوّنات أخرى للعثور على القيمة. |
-| `startValue` | `float` | `0` | القيمة عند الاستدعاء. |
-| `updatedBy` | `UpdatedBy` | `None` | مصدر اختياري للتحديث التلقائي. راجع التفاصيل أدناه. |
-| `updateMethod` | `UpdateMethod` | `Override` | طريقة تطبيق المصدر. القيم الممكنة هي `Override` (`1`) و`AddToDefault` (`2`) و`AddToCurrent` (`3`) و`SubtractFromDefault` (`4`) و`SubtractFromCurrent` (`5`) و`MultiplyWithDefault` (`6`) و`DefaultDividedByCurrent` (`7`). |
+| `name` | `string` | | تسمية تستخدمها أيضًا مكوّنات مثل [CVR Parameter Stream](cvr-parameter-stream) للعثور على القيمة. |
+| `startValue` | `float` | `0` | القيمة عند استدعاء العنصر. |
+| `updatedBy` | `UpdatedBy` | `None` | مصدر اختياري للتحديث التلقائي، انظر أدناه. |
+| `updateMethod` | `UpdateMethod` | `Override` | طريقة تطبيق قيمة المصدر: `Override` (`1`)، و`AddToDefault` (`2`)، و`AddToCurrent` (`3`)، و`SubtractFromDefault` (`4`)، و`SubtractFromCurrent` (`5`)، و`MultiplyWithDefault` (`6`)، و`DefaultDividedByCurrent` (`7`). |
 | `animator` | `Animator` | | مكوّن Animator الذي تُكتب فيه القيمة. |
-| `animatorParameterName` | `string` | | اسم المعامل الذي تُكتب فيه القيمة. اتركه فارغًا أو اضبطه على `-none-` لتعطيل الكتابة. تتعرّف اللعبة على نوع المعامل (Float أو Int أو Bool أو Trigger) عند `Start`. |
+| `animatorParameterName` | `string` | | المعامل المراد الكتابة إليه. تُعطّل الكتابة إذا كان الحقل فارغًا أو كانت قيمته `-none-`. تبحث اللعبة عن نوع المعامل عند بدء تشغيل العنصر. |
 
-يحدّد حقل `updatedBy` أحد مصادر التحديث التالية.
+في كل مرة تُضبط فيها قيمة المزامنة، يتلقّى المعامل من نوع Float القيمة كما هي، وInt القيمة بعد تحويلها إلى عدد صحيح، وBool القيمة `true` بدءًا من `0.5`، ويُفعّل المعامل من نوع Trigger إذا بلغت القيمة `0.5` أو أكثر. تتوقّف الكتابة أثناء تعطيل مكوّن Animator أو في غياب وحدة تحكّم فيه، أو عندما يتحكّم منحنى حركة في ذلك المعامل.
+
+يقبل `updatedBy` أحد المصادر الآتية.
 
 | المجموعة | القيم |
 |---|---|
-| الوقت | `SystemTime` (1)، `WorldTime` (2) |
-| موضع اللاعب الذي استدعى العنصر | `SpawnerPositionX` (3)، `SpawnerPositionY` (4)، `SpawnerPositionZ` (5)، `SpawnerDistance` (6) |
-| اتجاه نظر اللاعب الذي استدعى العنصر واتجاه كل يد | `SpawnerLookDirectionX/Y/Z` (7-9)، `SpawnerLeftHandDirectionX/Y/Z` (10-12)، `SpawnerRightHandDirectionX/Y/Z` (13-15) |
-| مدخلات اللاعب الذي استدعى العنصر | `SpawnerLeftGrip` (16)، `SpawnerRightGrip` (17)، `SpawnerLeftTrigger` (18)، `SpawnerRightTrigger` (19) |
-| مدخلات اللاعب الممسك بالعنصر | `OwnerLeftGrip` (20)، `OwnerRightGrip` (21)، `OwnerLeftTrigger` (22)، `OwnerRightTrigger` (23)، `OwnerCurrentGrip` (24)، `OwnerCurrentTrigger` (25)، `OwnerOppositeGrip` (26)، `OwnerOppositeTrigger` (27) |
+| الوقت | `SystemTime` (1)، و`WorldTime` (2) |
+| موضع اللاعب الذي استدعى العنصر | `SpawnerPositionX` (3)، و`SpawnerPositionY` (4)، و`SpawnerPositionZ` (5)، و`SpawnerDistance` (6) |
+| اتجاهات اللاعب الذي استدعى العنصر | `SpawnerLookDirectionX/Y/Z` (7-9)، و`SpawnerLeftHandDirectionX/Y/Z` (10-12)، و`SpawnerRightHandDirectionX/Y/Z` (13-15) |
+| مدخلات اللاعب الذي استدعى العنصر | `SpawnerLeftGrip` (16)، و`SpawnerRightGrip` (17)، و`SpawnerLeftTrigger` (18)، و`SpawnerRightTrigger` (19) |
+| مدخلات اللاعب الممسك بالعنصر | `OwnerLeftGrip` (20)، و`OwnerRightGrip` (21)، و`OwnerLeftTrigger` (22)، و`OwnerRightTrigger` (23)، و`OwnerCurrentGrip` (24)، و`OwnerCurrentTrigger` (25)، و`OwnerOppositeGrip` (26)، و`OwnerOppositeTrigger` (27) |
 
-يقتصر حساب القيم المستمدّة من الوقت أو من مصادر `Spawner*` على عميل اللاعب الذي استدعى العنصر. وتتطلّب مصادر `Owner*` وجود مكوّن [CVR Pickup Object](cvr-pickup-object) على جذر العنصر، ويحسب العميل المحلي قيمها ما دام العنصر غير ممسوك أو كان في يد اللاعب المحلي. وعندما يفلت اللاعب المحلي العنصر، تعود قيم `OwnerCurrentGrip` التي تستخدم `Override` إلى `0`.
+لا يحسب قيم مصادر الوقت و`Spawner*` إلا عميل اللاعب الذي استدعى العنصر. تتطلّب مصادر `Owner*` وجود [CVR Pickup Object](cvr-pickup-object) على جذر العنصر، ويحسب العميل المحلي قيمها ما دام لا يمسك العنصر لاعب آخر. عند إفلات العنصر، تُعاد قيم `OwnerCurrentGrip` التي تستخدم `Override` إلى `0`.
 
-## المزامنة الفرعية [#sub-syncs]
+تتغيّر قيمة المزامنة على العميل الذي يعدّلها (عن طريق حيّز تشغيل أو كائن تفاعلي أو تدفّق معاملات أو أحد المصادر أعلاه أو نص Lua برمجي)، ثم تنقل مزامنة العنصر القيمة الجديدة إلى بقية اللاعبين. أثناء تعديل عميل لاعب آخر للقيمة نفسها، يتجاهل العميل المحلي تعديلاته التلقائية عليها (من أحياز التشغيل وتدفّقات المعاملات والمصادر أعلاه وLua وإجراءات الكائنات التفاعلية التي لا تنطلق من مدخلات اللاعب المحلي)، ويتّبع قيمة العميل الآخر.
 
-تضمّ قائمة `subSyncs` بنودًا من نوع `CVRSpawnableSubSync`، ولكلّ بند الحقول الآتية.
+## المزامنة الفرعية
+
+كل إدخال في `subSyncs` من نوع `CVRSpawnableSubSync`.
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
-| `transform` | `Transform` | | مكوّن Transform الفرعي المطلوب مزامنته. |
-| `syncedValues` | `SyncFlags` | المحاور الستة كلها | الأعلام هي `TransformX` (2) و`TransformY` (4) و`TransformZ` (8) و`RotationX` (16) و`RotationY` (32) و`RotationZ` (64). |
-| `precision` | `SyncPrecision` | `Full` | لكل محور، `Quarter` (1 بايت) أو `Half` (2 بايت) أو `Full` (4 بايت). |
-| `syncBoundary` | `float` | `0.5` | مع `Half` و`Quarter`، تُقيّد إحداثيات الموضع المحلي ضمن نطاق يمتد من سالب هذه القيمة إلى موجبها. |
+| `transform` | `Transform` | | مكوّن Transform الفرعي المراد مزامنته. |
+| `syncedValues` | `SyncFlags` | المحاور الستة جميعها | مؤشّرات الحالة: `TransformX` (2)، و`TransformY` (4)، و`TransformZ` (8)، و`RotationX` (16)، و`RotationY` (32)، و`RotationZ` (64). |
+| `precision` | `SyncPrecision` | `Full` | `Quarter` (بايت واحد) أو `Half` (بايتان) أو `Full` (4 بايتات) لكل محور. |
+| `syncBoundary` | `float` | `0.5` | في `Half` و`Quarter`، تُقيّد إحداثيات الموضع المحلية ضمن نطاق يمتدّ من سالب هذه القيمة إلى موجبها. |
 
-عند تحديد العنصر القابل للاستدعاء، يبيّن المحرّر حدود كلّ مزامنة فرعية منخفضة الدقة بمكعّب حول الكائن الأصل. ويظلّ المكعّب أزرق ما دام موضع مكوّن Transform داخل حدوده، ويتحوّل إلى الأحمر عند خروجه منها.
+عند تحديد العنصر، يرسم المحرّر حدود كل مزامنة فرعية منخفضة الدقة على هيئة مكعّب حول الكائن الذي يعلو مكوّن Transform في التسلسل الهرمي. يكون المكعّب أزرق ما دام الموضع داخله، ويتحوّل إلى الأحمر عند خروجه منه.
 
-## السلوك وقت التشغيل [#runtime-behaviour]
+يخضع موضع جذر العنصر ودورانه للمزامنة دائمًا. ولا تتزامن هوية اللاعب الممسك بمكوّن [CVR Pickup Object](cvr-pickup-object) أو [CVR Attachment](cvr-attachment) إلا إذا كان المكوّن على الجذر أو على مكوّن Transform يخضع لمزامنة فرعية.
 
-تضيف اللعبة عند `Start` مكوّن [CVR Shared Physics Controller](cvr-shared-physics-controller) إذا لم يكن موجودًا، وتُسجّل العنصر. ثم تعيد قيم المزامنة إلى قيمة `startValue` الخاصّة بكلّ منها، وتبحث عن مكوّن الإمساك على الجذر وعن مكوّنات التثبيت على الكائنات الفرعية، قبل أن تطبّق الحالة الأولية المتزامنة عبر الشبكة.
+## تحميل العنصر
 
-تتيح الواجهة البرمجية للمكوّن وقت التشغيل أيضًا الأعضاء `ownerId` و`guid` و`instanceId` و`customData` و`SpawnedByMe` و`SpawnedByFriend` و`ContentType` (قيمته دائمًا `Spawnable`)، إلى جانب الدوال المبيّنة في الجدول.
+تضيف اللعبة [CVR Shared Physics Controller](cvr-shared-physics-controller) إن لم يكن موجودًا، وتضبط كل قيمة مزامنة على `startValue` الخاصّة بها، وتعثر على الكائن القابل للإمساك في الجذر والتثبيتات المتفرّعة منه، ثم تتبنّى الحالة القائمة للعنصر في الجلسة.
 
-| الدالة | الوصف |
+## حذف العنصر
+
+يحذف حدث حركة باسم الدالة `DestroyProp` أو `DestroyThis` العنصر إذا كان الحدث على مكوّن Animator في جذر العنصر. إذا انطلق الحدث عند اللاعب الذي استدعى العنصر، يُحذف العنصر لدى الجميع. أمّا على عميل أي لاعب آخر فلا يحدث سوى إخفائه لدى ذلك اللاعب. ولا يمكن حذف العناصر المضمّنة في العالم بهذه الطريقة.
+
+## برمجة النصوص
+
+يمكن لنصوص Lua البرمجية في نسخة النصوص البرمجية استخدام الأعضاء الآتية.
+
+| العضو | الوصف |
 |---|---|
-| `SetValue(int index, float value)` | يضبط قيمة مزامنة محليًا. |
-| `GetValue(int index)` | يعيد القيمة الحالية، أو `0` إذا كان الفهرس غير صالح. |
-| `UpdateValueIfNecessary(string name, float value)` | يضبط كل قيمة مزامنة يطابق فيها `animatorParameterName` الاسم المعطى. يعمل فقط لدى اللاعب الذي استدعى العنصر. |
-| `IsMine()` | يعيد قيمة صحيحة إذا كنت أنت من استدعى العنصر. |
-| `IsSyncedByMe()` | يعيد قيمة صحيحة إذا كنت تمسك بالعنصر أو إذا كان على عميلك مزامنة أحد مكوّنات التثبيت التابعة له. |
-| `CheckTransformInSync(Transform t)` | يعيد قيمة صحيحة إذا كان `t` من مكوّنات Transform المشمولة بالمزامنة الفرعية. |
-| `Delete()` | يطلب إزالة العنصر القابل للاستدعاء. |
-| `AnimEventDestroyProp` و`AnimEventDestroyThis` | حدثا حركة يحذفان العنصر القابل للاستدعاء. |
+| `ownerId`، و`guid`، و`instanceId`، و`customData` | معرّف المستخدم الذي استدعى العنصر، ومعرّف GUID لمحتوى العنصر، ومعرّف مثيله، وبياناته المخصّصة. |
+| `SpawnedByMe`، و`SpawnedByFriend` | ما إذا كان اللاعب المحلي أو أحد أصدقائه قد استدعى العنصر. |
+| `SetValue(int index, float value)` | يضبط قيمة مزامنة، ثم تتزامن القيمة. |
+| `UpdateValueIfNecessary(string name, float value)` | يضبط كل قيمة مزامنة يطابق حقلها `animatorParameterName` الاسم المحدّد. لا يعمل إلا لدى اللاعب الذي استدعى العنصر. |
+| `IsMine()` | يعيد قيمة منطقية صحيحة إذا كان اللاعب المحلي هو من استدعى العنصر. |
+| `IsSyncedByMe()` | يعيد قيمة منطقية صحيحة إذا كان اللاعب المحلي ممسكًا بالكائن القابل للإمساك في العنصر أو كانت مزامنة أحد تثبيتاته صادرة من هذا اللاعب. |
+| `Delete()` | يحذف العنصر وفق قواعد أحداث الحركة نفسها. |
 
-## صفحات ذات صلة [#related]
+لا يزال العضوان `isPhysicsSynced` و`SyncType` موجودين لتوافق نصوص Lua البرمجية القديمة، في حين لم يعد للدالتين `ForceUpdate` و`SetSyncTickRate` أي أثر.
 
-ترد تفاصيل المكوّنات المرتبطة بالعنصر القابل للاستدعاء في صفحات [CVR Asset Info](cvr-asset-info) و[CVR Spawnable Trigger](cvr-spawnable-trigger) و[CVR Pickup Object](cvr-pickup-object) و[Spawnable Pickup Marker](spawnable-pickup-marker).
+لا تتضمّن واجهة WASM البرمجية صنفًا لمكوّن CVR Spawnable، ولذلك لا يمكن للنص البرمجي قراءة قيم مزامنته أو ضبطها مباشرةً. يستطيع النص البرمجي للعنصر قراءة قيمة المزامنة من معامل Animator الذي تُكتب فيه القيمة، باستخدام `Animator.GetFloat` (أو `GetBool` أو `GetInteger` بحسب نوع المعامل). تحذف `Prop.GetCurrentProp().Destroy()` العنصر وفق قواعد `Delete()` نفسها. وفي نص برمجي لعنصر قابل للاستدعاء، لا تستطيع استدعاءها إلا النسخة التي تعمل لدى اللاعب الذي استدعى العنصر. يطرح الاستدعاء في أي نسخة أخرى استثناءً، ويذكر سجل اللعبة `WasmAccessDeniedException` (انظر [واجهة CVR البرمجية](/wasm/api/cvr-bindings#prop)). ويمكن إرسال الحالة التي يحدّدها النص البرمجي باستخدام `Networking.SendMessage` (انظر [برمجة العناصر القابلة للاستدعاء](/wasm/prop-scripting#syncing-state-and-late-joiners)).
 
-## المصدر [#source]
+## صفحات ذات صلة
 
-يستند سلوك المكوّن إلى الأنواع `ABI.CCK.Components.CVRSpawnable` و`ABI.CCK.Components.CVRSpawnableValue` و`ABI.CCK.Components.CVRSpawnableSubSync` في `Assembly-CSharp.dll`، ويعرّف النوع `ABI.CCK.Components.CCK_CVRSpawnableEditor` واجهته في لوحة Inspector ضمن `Assembly-CSharp-Editor.dll`.
+انظر [CVR Asset Info](cvr-asset-info) و[CVR Spawnable Trigger](cvr-spawnable-trigger) و[CVR Pickup Object](cvr-pickup-object) و[Spawnable Pickup Marker](spawnable-pickup-marker).

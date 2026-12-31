@@ -1,122 +1,100 @@
 ---
 title: API 约定
-description: CVR 和 Unity API 的方法与属性约定，以及 WASM API 中已迁移的接口。
+description: ChilloutVR WASM API 的接口形式、CVR 类型的 Get 和 Set 方法、Unity 类型的属性、需要导入的命名空间、列表副本，以及已迁移的接口。
 tags: [wasm, api, conventions]
-sourceHash: "eef1bdecd454"
+sourceHash: "2fd8e211de19"
 ---
 
-CVR API 采用显式的 `Get*()` 和 `Set*()` 方法，提醒调用方每次都要跨边界封送数据，而 UnityEngine 和库 API 则沿用原有的属性访问方式。封闭测试期间，API 仍在调整，偶尔会有破坏性变更。原先通过属性访问的接口如果改成了方法，可在本页查找新用法。
+WASM API 中的 CVR 类型采用 `Get` 和 `Set` 方法，Unity 类型则保留 Unity 原有的属性。本页介绍这些接口的形式、需要导入的命名空间、与常规 Unity 代码不同的几项行为，以及近期 CCK 版本中发生变化的名称。封闭测试期间 API 仍在调整，如果之前能通过编译的调用突然出现编译错误，可以在本页查找原因。
 
-## CCK 4.0.3-Preview.2-WASM 的脚本接口 [#author-facing-surface-as-of-cck-403-preview2-wasm]
+## CVR 类型的方法
 
-### CVR 类型的方法约定 [#methods-not-properties-on-cvr-types]
-
-在 CVR 类型中，凡是返回经包装的宿主对象或需要跨越虚拟机边界的操作，都通过方法提供。
+CVR 类型（`Player`、`Avatar`、`Prop`、`AvatarPoint`、`LocalPlayer` 等）中，几乎所有返回游戏数据的成员都是方法。这样可以从代码中直观看出每次调用都要向游戏查询数据。每帧读取一次值并存入局部变量，避免在循环中重复调用同一个读取方法。
 
 ```csharp
-// Player
-string   userId    = player.GetUserId();
-string   name      = player.GetUsername();
-short    netId     = player.GetNetworkId();
-GameObject rootGO  = player.GetGameObject();
-AvatarPoint view   = player.GetViewPoint();
-AvatarPoint voice  = player.GetVoicePoint();
-Avatar   avatar    = player.GetWornAvatar();
-Prop[]   spawned   = player.GetSpawnedProps();
+using CVR;
+using UnityEngine;
+using WasmScripting;
+using Avatar = CVR.Avatar;   // UnityEngine also has an Avatar type
 
-// Avatar
-Player   wearer    = avatar.GetWearer();
-string   aName     = avatar.GetName();
-string   aId       = avatar.GetContentId();
-GameObject aRoot   = avatar.GetRootObject();
-Transform  aT      = avatar.GetRootTransform();
-avatar.SetCollisionExcludeLayers(someLayerMask);
-LayerMask exclude  = avatar.GetCollisionExcludeLayers();
-avatar.ResetCollisionExcludeLayers();
+public partial class ApiShapes : WasmBehaviour
+{
+    void Start()
+    {
+        Player player = LocalPlayer.PlayerObject;
+        string name    = player.GetUsername();
+        short netId    = player.GetNetworkId();
+        AvatarPoint view = player.GetViewPoint();
+        Avatar avatar  = player.GetWornAvatar();
+        Prop[] props   = player.GetSpawnedProps();
 
-// Prop
-Player   spawner   = prop.GetSpawner();
-string   pName     = prop.GetName();
-string   pId       = prop.GetContentId();
-GameObject pRoot   = prop.GetRootObject();
-Transform  pT      = prop.GetRootTransform();
-prop.Destroy();
+        Player wearer  = avatar.GetWearer();
+        string avatarId = avatar.GetContentId();
+        Transform root = avatar.GetRootTransform();
 
-// World
-World world = World.GetCurrentWorld();
-string wName = world.Name;          // one of the few remaining property accessors
-string wId   = world.ContentId;
+        foreach (Prop prop in props)
+        {
+            Player spawner = prop.GetSpawner();
+            Debug.Log("[Api] " + prop.GetName() + " by " + spawner.GetNetworkId());
+        }
+
+        Debug.Log("[Api] " + name + " " + netId + " " + avatarId + " " + root.position + " " + view.GetPointPosition() + " " + wearer.GetNetworkId());
+    }
+
+    void OnPortalCreated(Portal created)
+    {
+        Player spawner = created.Spawner;         // still a property
+        Vector3 where  = created.GetPosition();   // a method
+        bool anchored  = created.IsAnchored();
+        Debug.Log("[Api] portal by " + spawner.GetNetworkId() + " at " + where + " anchored " + anchored);
+    }
+}
 ```
 
-每次调用都要在宿主和 WASM 模块之间封送数据，而与读取属性相比，显式调用方法更能体现这项开销。以 `player.Username` 为例，在高频循环中很容易把它当作简单的属性读取，但每读一次都会与宿主往返通信一次。
+以上代码可在世界和道具脚本中运行。在 avatar 脚本中，`GetUsername()` 和 `root.position` 会抛出异常（见 [avatar 脚本](permissions.md#avatar-scripts)）。
 
-### 保留的旧版属性 [#legacy-properties-that-remain]
+部分成员仍采用属性形式。`LocalPlayer.PlayerObject` 和 `Networking.Ping` 都是每次读取时向游戏查询的属性。`Portal` 保留了 `Spawner`、`RootObject` 和 `RootTransform` 属性，同时提供 `GetPosition()`、`GetRotation()`、`SetPosition()`、`SetRotation()` 和 `IsAnchored()` 方法。`World` 提供 `World.GetCurrentWorld()` 以及 `Name` 和 `ContentId` 属性，但在当前游戏版本中，三者在世界脚本中均会失败。游戏抛出 `NotImplementedException`，脚本收到的是 `WasmRemoteException`，消息为 `The method or operation is not implemented.`
 
-CVR 类型尚未全部迁移，例如 `CVR.Portal` 仍提供若干属性。
+## Unity 类型的属性
 
-```csharp
-Player   pSpawner = portal.Spawner;       // still a property
-GameObject pRoot  = portal.RootObject;    // still a property
-Transform  pT     = portal.RootTransform; // still a property
-Vector3  pos      = portal.GetPosition(); // method
-portal.SetPosition(newPos);               // method
-bool     anchored = portal.IsAnchored();  // method
-```
+已绑定的 Unity 类型保留原有的属性和方法，例如 `transform.position`、`rigidbody.mass`、`light.color` 和 `text.text`（用于 `TextMeshProUGUI`）。每次访问仍需调用游戏，属性写入方法只对脚本所在内容中的对象有效（见[权限与访问控制](permissions.md#reading-and-changing)）。Unity 并非所有成员都有绑定，使用前应查看[类型参考](/wasm/api/types/)。
 
-`CVR.World` 也保留了 `Name` 和 `ContentId` 两个属性，后续预览版可能会将它们改为 `Get*()` 方法。至于 2026-12-08 的 public-scripting 游戏构建版本（构建 ID 27217775），`World` 的三个宿主函数都会抛出 `NotImplementedException`。
+`Vector3`、`Quaternion`、`Color`、`Matrix4x4` 和 `Mathf` 等值类型的运算完全在模块内部执行，因此数学运算无需调用游戏。
 
-### UnityEngine 和 TMPro 的属性 [#unityengine--tmpro-unchanged]
+## 需要导入的命名空间
 
-对于 Unity 代码惯用的属性，WASM 绑定保留了原有的访问方式。
+在每个脚本开头同时添加 `using CVR;` 和 `using WasmScripting;`，引用 API 类型时省略命名空间前缀。有些类型在 Unity 编辑器和模块中的命名空间不同，例如 `Networking` 和 `SendType`，因此在一处可用的完全限定名称可能在另一处无法通过编译。
 
-```csharp
-transform.position        // property
-transform.localPosition   // property
-rigidbody.mass            // property
-display.text              // property on TextMeshProUGUI
-```
-
-对受作用域限制的 Unity 属性赋值时，绑定类会检查访问权限，通常只有满足 `CVRScriptScopeContext.Self` 才能写入。具体规则见权限页的[实用规则](permissions.md#rules-of-thumb)。
-
-## `WasmScripting` 中的静态类型 [#static-types-in-wasmscripting]
-
-这些辅助功能由 `WasmScripting` 命名空间下的静态类提供，其 CCK 存根会编译到 `Assembly-CSharp.dll` 中。
-
-| 类型 | 成员 |
+| 类型 | 用途 |
 | --- | --- |
-| `WasmScripting.Networking` | `SendMessage(Span<byte>, short[], SendType, bool)`、`SendMessage(BufferWriter, ...)`、`WillMessageBeDropped(int)`、`NetworkCloggedPercentage()`、`GetInstanceOwner()`（在当前游戏版本中只是占位实现，不会返回实际玩家，详见[网络通信](networking.md#authority-patterns)）、`Ping` 属性、`GetServerStartTime()`、`GetServerUptime()` 和 `OnReceiveMessage` 委托。 |
-| `WasmScripting.FileStorage` | `ReadFile`、`WriteFile`、`DeleteFile`、`RenameFile`、`FileExists`、`GetFiles`、`GetFileSize`、`GetTotalSize`、`GetTotalCapacity`。由于没有 `CanUseFileStorage` 或 `RequestUseFileStorage` 辅助方法，需直接调用 `WorldPermissions.Request`。 |
-| `WasmScripting.WorldPermissions` | `Request(WorldPermissions)` 方法和 `CurrentPermissions` 静态属性。 |
-| `WasmScripting.WasmUtils` | `GetObjectContext()` 由模块内部处理，无需从宿主导入，而 `GetScopeContext(UnityEngine.Object)` 和 `GetOwnerContext()` 都需要调用宿主。 |
-| `WasmScripting.BufferWriter`、`WasmScripting.BufferReader` | 用于网络消息的二进制打包。详见 [BufferReader 与 BufferWriter](api/buffer-reader-writer.md)。 |
+| `Networking` | `SendMessage(BufferWriter writer, short[] playerIds = null, SendType sendType = SendType.Unreliable, bool loopback = false)` 及其接受 `Span<byte>` 的重载、`WillMessageBeDropped(int)`、`NetworkCloggedPercentage()`、`Ping`、`GetServerStartTime()`、`GetServerUptime()`、`GetInstanceOwner()` 和委托 `OnReceiveMessage`。当前游戏版本中，`GetServerStartTime()` 返回 0，因此 `GetServerUptime()` 仅返回当前的 Unix 时间戳（毫秒），而 `GetInstanceOwner()` 无法返回实际的玩家。见[网络通信](networking.md)。 |
+| `BufferWriter`、`BufferReader` | 打包和解包网络消息。见 [BufferReader 和 BufferWriter](api/buffer-reader-writer.md)。 |
+| `FileStorage` | `ReadFile`、`WriteFile`、`DeleteFile`、`RenameFile`、`FileExists`、`GetFiles`、`GetFileSize`、`GetTotalSize`、`GetTotalCapacity`。仅限世界脚本，且须经玩家授权。见[文件存储](file-storage.md)。 |
+| `WorldPermissions` | `Request(WorldPermissions)` 和 `CurrentPermissions`。仅限世界脚本。见[世界权限](world-permissions.md)。 |
+| `WorldSettings` | `SetPropVisibility(bool)`、`SetPlayerVisibility(bool)`。仅限世界脚本。 |
+| `WasmUtils` | `GetOwnerContext()`、`GetScopeContext(UnityEngine.Object)` 和 `GetObjectContext()`，最后一个方法无需向游戏查询即可返回构建时所针对的内容类型。 |
+| `LocalPlayer` | `PlayerObject`、`GetPlaySpaceScale()`、`GetPlaySpaceOffset()`、`SetHeadHiddenCamera(Camera, bool)`、`Respawn()`。 |
+| `LocalPlayer.CharacterController` | 本地玩家的移动、重力、跳跃、传送和速度。见 [LocalPlayer.CharacterController](api/character-controller.md)。 |
+| `CVRInput` | 本地玩家的输入，以及在世界中覆盖输入。见 [CVR 输入](api/cvr-input.md)。 |
 
-`CVR` 命名空间也提供以下静态类型。
+`Avatar` 同时存在于 `CVR.Avatar` 和 `UnityEngine.Avatar` 中，因此同时导入两个命名空间后，直接使用 `Avatar` 无法通过编译（`CS0104`）。按上例添加 `using Avatar = CVR.Avatar;` 即可。
 
-| 类型 | 成员 |
-| --- | --- |
-| `CVR.LocalPlayer` | `PlayerObject`、`GetPlaySpaceScale()`、`GetPlaySpaceOffset()`、`SetHeadHiddenCamera(Camera, bool)`、`Respawn()`。 |
-| `CVR.LocalPlayer.CharacterController` | 控制本地玩家的移动、重力、跳跃、传送和速度。`TeleportTo`、`SetPosition` 和 `SetVelocity` 等移动方法现已迁入该类型。详见 [LocalPlayer.CharacterController](api/character-controller.md)。 |
-| `CVR.WorldSettings` | `SetPropVisibility(bool)` 和 `SetPlayerVisibility(bool)`，均仅限世界脚本使用。 |
-| `CVR.CVRInput` | 提供输入值和覆盖输入的接口。详见 [CVRInput](api/cvr-input.md)。 |
+## 列表和数组的副本
 
-## 列表和数组的返回值 [#lists-and-arrays-are-copies]
+返回列表或数组的绑定成员，例如 `Dropdown.options`、`Mesh.vertices` 和 `Renderer.materials`，每次都会向脚本返回一个新副本。通过 `dropdown.options.Add(...)` 或 `mesh.vertices[0] = ...` 等方式修改副本不会改变游戏中的数据。先将值读入变量，修改后再赋值回去（`renderer.materials = mats;`），或调用类型自身提供的修改方法（`dropdown.AddOptions(...)`、`mesh.SetVertices(...)`）。但这类列表中的对象有所不同，例如 `Dropdown.OptionData` 元素是对实际对象的引用，因此直接修改该元素会生效。
 
-通过已绑定的属性或方法获取列表或数组时，例如访问 `Dropdown.options`、`Mesh.vertices` 或 `Renderer.materials`，脚本每次得到的都是新的副本。因此，即使按常规 Unity 代码的写法执行 `dropdown.options.Add(...)` 或 `mesh.vertices[0] = ...`，修改的也只是副本，游戏中的数据不会随之改变。要使修改生效，可先把值读入变量，修改后再赋回原属性（`renderer.materials = mats;`），也可直接调用类型提供的修改方法（`dropdown.AddOptions(...)`、`mesh.SetVertices(...)`）。列表本身是副本，但列表项可以是指向实际对象的有效句柄，例如直接修改其中一个 `Dropdown.OptionData` 仍会生效。
+## 编译成功但无效果的调用
 
-## 已知移除或迁移的接口 [#known-removed-surface]
+`Debug.DrawLine` 和 `Debug.DrawRay` 可以通过编译，但不会绘制任何内容。仅限世界的调用在道具和 avatar 脚本中也能通过编译，但只返回默认值（见[脚本的运行方式](architecture.md#what-only-world-scripts-can-call)）。有些成员虽然在 CCK WASM 模块中声明，却未在游戏中绑定，例如 `CVR.CVRClone` 的所有成员，清单见[未开放的 API](api/not-exposed.md)。
 
-`BufferReaderWriter` 已移除，写入和读取分别改用 `BufferWriter` 和 `BufferReader`。`LocalPlayer.SetPosition`、`SetVelocity`、`SetRotation` 等移动方法则迁到了 `LocalPlayer.CharacterController`。
+## 已迁移的名称
 
-`AccessUserIdentity` 这项世界权限只在调用 `GetUserId()` 时需要，读取用户名不受此限制。
+`BufferReaderWriter` 已移除，改用 `BufferWriter` 写入，`BufferReader` 读取。`LocalPlayer.SetPosition`、`SetVelocity`、`SetRotation` 等移动相关调用已迁移到 `LocalPlayer.CharacterController`。原先以属性形式提供的玩家数据，如 `player.Username`，现已改为 `player.GetUsername()` 等方法。
 
-## 接口迁移的排查步骤 [#how-to-tell-if-a-surface-has-moved]
+读取用户名无需权限。只有 `GetUserId()` 需要世界权限 `AccessUserIdentity`，未获得权限时返回全零 ID。
 
-如果原先能编译的调用现在出现 `error CS1061: 'Player' does not contain a definition for 'Username'`，可按以下顺序排查。
+原先可以通过编译的调用如果报出 `error CS1061: 'Player' does not contain a definition for 'Username'` 之类的错误，先查找该名称对应的方法（`GetUsername()`），再查看[类型参考](/wasm/api/types/)中的类型页面，或把脚本粘贴到[脚本验证器](validator.mdx)中。验证器会列出现有成员并建议最接近的名称。
 
-1. 查阅本页，找到迁移后的方法名（`GetUsername()`）。
-2. 查看 CCK 存根（`CVR.Player`、`WasmScripting.Networking` 及 `Assembly-CSharp.dll` 中的其他存根类），以这些类为准确认模块侧可见的接口。
-3. 在游戏的 CVR 绑定类（`PlayerBindings`、`PropBindings` 等）中查找宿主导入项，以确认仍有疑问的接口。导入项沿用模块侧的 API 名称，例如 `player.GetUsername()` 对应 `Player_fn_GetUsername_1`。
+## 相关页面
 
-## 相关页面 [#related]
-
-[CVR 宿主函数](api/cvr-bindings.md)列出了 WASM 模块导入时使用的原始绑定名称。[编写 WASM 脚本](authoring.md)介绍常用的编写流程，[权限](permissions.md)说明属性读取可能抛出异常的原因。
+[CVR API](api/cvr-bindings.md)列出了所有 CVR 调用及其使用规则，[编写 WASM 脚本](authoring.md)介绍脚本类的编写规则，[权限与访问控制](permissions.md)解释调用可能抛出异常的原因。

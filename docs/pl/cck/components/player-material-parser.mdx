@@ -1,36 +1,36 @@
 ---
 title: "Player Material Parser"
-description: "Przestarzały komponent służył do zapisywania pozycji graczy w materiale. Gra udostępnia teraz te pozycje shaderom w globalnych tablicach."
+description: "Przestarzały komponent zapisywał pozycje graczy w materiale. Obecnie gra udostępnia je w globalnych tablicach shaderów."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "9a4d637b5d05"
+sourceHash: "58b49890cce2"
 ---
 
-Komponent Player Material Parser jest przestarzały i nie wykonuje w grze żadnych operacji. Klasa w CCK nadal przechowuje materiał docelowy i nazwy właściwości, a klasa `PlayerMaterialParser` w grze jest pusta. Gra udostępnia teraz pozycje graczy w globalnych właściwościach shaderów.
+Player Material Parser jest przestarzałym komponentem, który w grze nie wykonuje żadnych operacji. Pozycje graczy są obecnie dostępne w każdym shaderze za pośrednictwem globalnych tablic shaderów. Wystarczy odczytać te tablice.
 
 <Badge text="Dozwolone w avatarach, propach i światach" variant="success" /> <Badge text="Przestarzały" variant="caution" />
 
 ## Pola w CCK [#fields-cck]
 
-| Nazwa                      | Typ        | Wartość domyślna              |
-|----------------------------|------------|-------------------------------|
-| `targetMaterial`           | `Material` |                               |
-| `playerRootPositions`      | `string`   | `_PlayerRootPositions`        |
-| `playerHipPositions`       | `string`   | `_PlayerHipPositions`         |
-| `playerHeadPositions`      | `string`   | `_PlayerHeadPositions`        |
-| `playerLeftHandPositions`  | `string`   | `_PlayerLeftHandPositions`     |
-| `playerRightHandPositions` | `string`   | `_PlayerRightHandPositions`   |
-| `playerChestPositions`     | `string`   | `_PlayerChestPositions`       |
-| `playerLeftFootPositions`  | `string`   | `_PlayerLeftFootPositions`    |
-| `playerRightFootPositions` | `string`   | `_PlayerRightFootPositions`   |
+| Nazwa | Typ | Wartość domyślna |
+|---|---|---|
+| `targetMaterial` | `Material` | |
+| `playerRootPositions` | `string` | `_PlayerRootPositions` |
+| `playerHipPositions` | `string` | `_PlayerHipPositions` |
+| `playerHeadPositions` | `string` | `_PlayerHeadPositions` |
+| `playerLeftHandPositions` | `string` | `_PlayerLeftHandPositions` |
+| `playerRightHandPositions` | `string` | `_PlayerRightHandPositions` |
+| `playerChestPositions` | `string` | `_PlayerChestPositions` |
+| `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
+| `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
 
 ## Działanie [#behaviour]
 
-W CCK atrybut `[CVRComponent(ComponentStatus.Deprecated)]` oznacza klasę jako przestarzałą, a `[AddComponentMenu("/")]` ukrywa ją w menu Add Component. W grze klasa nie ma żadnych pól ani logiki, a na liście dozwolonych komponentów pozostaje wyłącznie po to, by starsza zawartość nadal się wczytywała.
+CCK oznacza komponent jako przestarzały i ukrywa go w menu Add Component. Gra zachowuje go na liście dozwolonych komponentów wyłącznie po to, żeby starsza zawartość nadal się wczytywała. Niezależnie od ustawień pól gra nigdy nie zapisuje danych w materiale `targetMaterial`.
 
 ## Globalne tablice pozycji graczy [#replacement]
 
-Zadanie komponentu przejęła gra, która ustawia globalne tablice typu `Vector4` po 255 elementów każda. Tablice może odczytać dowolny shader.
+W każdej klatce gra ustawia poniższe globalne tablice typu `Vector4`, po 255 elementów każda. Może je odczytać dowolny shader avatara, propa lub świata. Zadeklaruj tablice w shaderze bez dodawania ich do właściwości materiału.
 
 ```hlsl
 float4 _CVR_PlayerRootPositions[255];
@@ -43,10 +43,37 @@ float4 _CVR_PlayerLeftFootPositions[255];
 float4 _CVR_PlayerRightFootPositions[255];
 ```
 
-Przy przenoszeniu starszego shadera uwzględnij prefiks `_CVR_`, którego nie było w dawnych domyślnych nazwach właściwości.
+Podczas przenoszenia starszego shadera zwróć uwagę na prefiks `_CVR_`, którego nie zawierały dawne domyślne nazwy właściwości.
 
-Wpis `0` odpowiada lokalnemu graczowi i zawiera rzeczywiste pozycje kości. Gra nie udostępnia rzeczywistych pozycji kości innych graczy. Wpisy dla klatki piersiowej, dłoni i stóp mają zerowe współrzędne XYZ, ale wpisy dla dłoni zachowują wartość gestu w składowej `w`. Dla wyświetlanego avatara innego gracza gra wyznacza pozycję głowy, dodając do pozycji obiektu głównego wysokość oczu przesłaną przez sieć, mierzoną wzdłuż lokalnej osi pionowej tego obiektu. Pozycję bioder odczytuje z pozy przesłanej przez sieć zamiast z kości bioder renderowanego modelu. Jeśli gra wyłączy zdalną kopię avatara, zachowuje tylko wpis obiektu głównego, a pozycje głowy i bioder zeruje. Shader odczytujący pozycje kończyn avatara innego gracza otrzymuje więc współrzędne początku układu. Przed wersją 2026.4.0 wpisy innych graczy zawierały pozycje kości renderowanego modelu.
+Pozycje są podane w układzie współrzędnych świata. Składowe `w` zawierają dodatkowe dane.
 
-## Źródło [#source]
+| Tablica | `w` |
+|---|---|
+| `_CVR_PlayerRootPositions` | Wysokość avatara gracza. |
+| `_CVR_PlayerLeftHandPositions`, `_CVR_PlayerRightHandPositions` | Gest danej dłoni, o tej samej wartości co parametry komponentu Animator `GestureLeft` i `GestureRight` (patrz [Gesty dłoni](/avatars/hand-gestures)). |
+| Pozostałe | `0`. |
 
-Implementacja znajduje się w klasach `ABI.CCK.Components.PlayerMaterialParser` i `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` w bibliotece `Assembly-CSharp.dll`.
+Element `0` zawsze odpowiada lokalnemu graczowi. Kolejne elementy odpowiadają pozostałym graczom instancji, w liczbie mieszczącej się w tablicy. Każdy element po ostatnim graczu jest wyzerowany, więc pętla może się zakończyć przy pierwszej całkowicie wyzerowanej pozycji obiektu głównego. Kolejność wynika z listy graczy w grze i zmienia się, gdy gracze dołączają lub wychodzą, więc indeks nie nadaje się do śledzenia konkretnego gracza przez dłuższy czas.
+
+Wpis lokalnego gracza wykorzystuje rzeczywiste kości jego avatara typu Humanoid. W przypadku avatara typu Generic gra uzupełnia tylko pozycję obiektu głównego, a wpisy dłoni nadal zawierają gest w składowej `w`. Gra nie otrzymuje rzeczywistych pozycji kości innych graczy. Ich wpisy klatki piersiowej, dłoni i stóp mają zerowe współrzędne XYZ (wpisy dłoni zachowują gest w składowej `w`). Jeśli avatar innego gracza jest wyświetlany, wpis głowy zawiera pozycję obiektu głównego przesuniętą w górę wzdłuż jego lokalnej osi pionowej o wysokość oczu przekazaną przez sieć. Wpis bioder pochodzi z pozy przesłanej przez sieć zamiast z kości bioder renderowanego modelu. Gdy gra wyłączy avatar innego gracza, zachowuje tylko wpis jego obiektu głównego, a wpisy głowy i bioder zeruje. Shader odczytujący pozycje kończyn innych graczy otrzyma więc współrzędne początku układu. Przed wersją 2026.4.0 wpisy innych graczy pochodziły z kości renderowanego modelu.
+
+Poniższa funkcja pomocnicza zwraca odległość od punktu do obiektu głównego najbliższego gracza.
+
+```hlsl
+float4 _CVR_PlayerRootPositions[255];
+
+float NearestPlayerDistance(float3 worldPos)
+{
+    float nearest = 1e6;
+    for (int i = 0; i < 255; i++)
+    {
+        float4 root = _CVR_PlayerRootPositions[i];
+        if (all(root == 0))
+            break;          // no more players
+        nearest = min(nearest, distance(worldPos, root.xyz));
+    }
+    return nearest;
+}
+```
+
+U graczy, którzy za pomocą filtra zawartości ukrywają niestandardowe shadery na avatarach lub propach, gra stosuje shader zastępczy. Tacy gracze nie zobaczą efektu utworzonego w ten sposób na avatarze lub propie.

@@ -1,33 +1,29 @@
 ---
 title: "Control Point"
-description: "Mga setting ng capture point na inilaan sa pagpapadala ng score sa Game Instance Controller, bagaman walang logic sa kasalukuyang build ng laro na gumagamit sa mga ito."
+description: "Mga setting ng capture point na nilalayong magbigay ng score sa Game Instance Controller, ngunit walang logic sa kasalukuyang build ng laro na gumagamit sa mga ito."
 source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
-sourceHash: "354892348e24"
+sourceHash: "9faa19b79fa4"
 ---
 
-Sa Control Point nakalagay ang mga setting ng capture point na kabilang sa isang [Game Instance Controller](game-instance-controller). Iniimbak lamang ng component ang mga value sa kasalukuyang build ng laro dahil walang logic na bumabasa sa mga ito para magsagawa ng pag-capture.
+Naglalaman ang Control Point ng mga setting para sa capture point na kabilang sa isang [Game Instance Controller](game-instance-controller). Sa kasalukuyang build ng laro, iniimbak lamang ng component ang mga value at walang bumabasa sa mga ito upang magsagawa ng pag-capture.
 
 <Badge text="Pinapayagan sa mga world" variant="success" />
 
 :::caution
-Sa CCK at sa laro, mga field ng configuration at ang `Reset()` na bumubuo ng `referenceID` lamang ang laman ng class. Sa ibang bahagi ng mga file ng laro, makikita lamang ito sa allowlist ng content filter at sa talaan ng mga type ng Lua. Kaya sa kasalukuyang build, walang nagaganap na pag-capture o pagbibigay ng score.
+Walang logic para sa pag-capture o pagbibigay ng score ang Control Point sa kasalukuyang build ng laro. Nananatili ang component sa world kapag nag-load ito at puwedeng basahin ng Lua script ang mga field nito sa scripting build, pero walang epekto ang pagtayo sa loob ng volume at walang team na makakatanggap ng score mula rito.
 :::
 
 ## Mga field [#fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
 |------|------|---------|-------------|
-| `gameInstanceController` | `GameInstanceController` | wala | Controller na nakatalagang tumanggap ng mga event sa pag-capture at pagbibigay ng score. |
-| `referenceID` | `string` | GUID mula sa `Reset()` | Identifier para matukoy ang parehong capture point sa iba't ibang peer. Huwag baguhin ang value na ito. |
-| `captureTime` | `float` | `10` | Tagal sa segundo na kailangang manatili ang isang manlalaro sa loob ng volume upang ma-capture ang point. |
-| `captureBonusForMultiplePeople` | `bool` | `false` | Opsyon na nilalayong paikliin ang pag-capture kapag higit sa isang manlalaro ang nasa loob ng volume. |
-| `recaptureDelay` | `float` | `30` | Bilang ng segundong kailangang lumipas mula sa pag-capture bago muling ma-capture ang point. |
-| `scorePerSecond` | `int` | `1` | Score na matatanggap kada segundo ng team na may kontrol sa point. |
+| `gameInstanceController` | `GameInstanceController` | wala | Controller na dapat tumanggap ng mga event sa pag-capture at pagbibigay ng score. |
+| `referenceID` | `string` | bagong GUID kapag idinagdag ang component | Identifier na nilalayong matukoy ang parehong point sa lahat ng manlalaro. Huwag itong baguhin. |
+| `captureTime` | `float` | `10` | Bilang ng segundong kailangang manatili ang isang manlalaro sa loob ng volume para ma-capture ito. |
+| `captureBonusForMultiplePeople` | `bool` | `false` | Nilalayong paikliin ang tagal ng pag-capture kapag maraming manlalaro ang nasa loob. |
+| `recaptureDelay` | `float` | `30` | Bilang ng segundong kailangang lumipas matapos ma-capture ang point bago ito muling ma-capture. |
+| `scorePerSecond` | `int` | `1` | Score kada segundo para sa team na may kontrol sa point. |
 
 ## Mga kaugnay na pahina [#related]
 
-Tingnan din ang [Game Instance Controller](game-instance-controller), [Combat System](combat-system) at [Score Board Controller](score-board-controller).
-
-## Pinagmulan [#source]
-
-`ABI.CCK.Components.ControlPoint` sa `Assembly-CSharp.dll`.
+Tingnan ang [Game Instance Controller](game-instance-controller), [Combat System](combat-system) at [Score Board Controller](score-board-controller).

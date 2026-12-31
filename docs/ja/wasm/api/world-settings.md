@@ -1,70 +1,92 @@
 ---
 title: ワールド設定
-description: "CVR.WorldSettings を使うと、ワールドスクリプトからローカルプレイヤーに対するプロップやリモートプレイヤーの表示を切り替えられます。"
+description: "CVR.WorldSettings を使って、ショーの演出中や静かな部屋などでローカルプレイヤーに対するプロップやほかのプレイヤーの表示を切り替える方法と、そのときのゲーム内の表示を説明します。"
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
-sourceHash: "afa8fe9db9c4"
+sourceHash: "514182765e19"
 ---
 
-`CVR.WorldSettings` を使うと、ワールドスクリプトによる演出中などに、プロップやリモートプレイヤーをローカルプレイヤーから見えないようにできます。利用できるメソッドは `SetPropVisibility(bool)` と `SetPlayerVisibility(bool)` の 2 つで、どちらもローカルプレイヤーに見えるものと、利用できる操作を切り替えます。バインディングが用意されているのはワールドスクリプトだけです。プロップやアバターのスクリプトではインポートがスタブに置き換わるため、呼び出しても何も起きません。
+`CVR.WorldSettings` を使うと、映画館やショーの演出中、一人で解く必要があるパズルなどで、ローカルプレイヤーからプロップやほかのプレイヤーを隠すことができます。どちらの呼び出しも、そのクライアントでの表示だけを切り替えるもので、ワールドスクリプトでのみ機能します。
 
-## API の定義 [#shape]
+## メンバー
 
 ```csharp
 namespace CVR
 {
     public static class WorldSettings
     {
-        public static void SetPropVisibility(bool visible);
-        public static void SetPlayerVisibility(bool visible);
+        public static void SetPropVisibility(bool visibility);
+        public static void SetPlayerVisibility(bool visibility);
     }
 }
 ```
 
-スタブ内の `SetPropUsability`、`SetPenVisibility`、`SetPenUsability` は、いずれもコメントアウトされており、対応するホストバインディングもないため呼び出せません。
+CCK 側のクラスには `SetPropUsability`、`SetPenVisibility`、`SetPenUsability` もありますが、コメントアウトされているためスクリプトからは使えません。
 
-## ホストバインディング [#host-bindings]
+プロップやアバターのスクリプトでは、どちらもコンパイルは通りますが何も起きません。ゲッターもイベントもないため、設定した値はスクリプトのフィールドに保持します。すでに設定されている値を指定しても何も起きず、メッセージも表示されません。
 
-| インポート（モジュール `CVR`） | オーナー | スコープ | ゲーム側の呼び出し |
-| --- | --- | --- | --- |
-| `WorldSettings_fn_SetPropVisibility_1` | Any | Any | `SpawnableManager.SetSpawnableVisibility(visible)` |
-| `WorldSettings_fn_SetPlayerVisibility_1` | Any | Any | `CVRPlayerManager.Instance.SetRemotePlayerVisibility(visible)` |
+## プロップの表示
 
-`BindingManager.BindWorld` が登録する `WorldSettingsBindings` は `BindProp` では登録されないため、これらのメソッドはワールドスクリプトからのみ使えます。リンカーごとの違いは [API リファレンス](index.md#world-linker-versus-prop-linker)で確認できます。
+`SetPropVisibility(false)` を呼び出すと、そのクライアントで 4 つの変化が起きます。ローカルプレイヤーがスポーンしたプロップは全員に対して削除され、HUD に「Your props were removed」と「This world hides props for you」が表示されます。ほかのプレイヤーのプロップは無効になりますが、ロードされたままなので後ですぐに表示を戻せます。プロップのスポーンも禁止され、ゲームは「This world hides props for you」という理由でスポーンを拒否します。非表示の間にほかのプレイヤーがスポーンしたプロップは、表示を戻すまでダウンロードされません。
 
-## プロップの表示 [#prop-visibility]
+`SetPropVisibility(true)` を呼び出すと、プロップが再び有効になり、待機中のプロップもダウンロードされて表示されます。ローカルプレイヤーの削除されたプロップは元に戻らないため、改めてスポーンする必要があります。
 
-```csharp
-WorldSettings.SetPropVisibility(false);   // hide props, block spawning
-WorldSettings.SetPropVisibility(true);    // restore
-```
+## プレイヤーの表示
 
-スタブの説明によると、非表示にしている間はローカルプレイヤーがプロップをスポーンできなくなり、ほかのプレイヤーがスポーンしたプロップも見えなくなります。スポーン済みのプロップはロードされたまま無効になり、プロップのダウンロードとインスタンス化も一時停止します。
+`SetPlayerVisibility(false)` を呼び出すと、そのクライアントでほかのすべてのプレイヤーのアバターと音声が無効になります。その後に参加したりアバターを変更したりしたプレイヤーも非表示になります。HUD には「Player visibility changed by world!」と「Other players are now hidden for you」が表示されます。`SetPlayerVisibility(true)` を呼び出すと元に戻り、「Other players are now visible for you」と表示されます。
 
-設定が適用されるのは、メソッドを呼び出したクライアントです。ただし、ワールドスクリプトはすべてのクライアントで実行されるため、呼び出しを条件で絞らなければ、インスタンス内の全員に各自のクライアントで同じ設定が適用されます。
+設定が適用されるのはそのクライアントだけなので、ほかのプレイヤーには引き続きローカルプレイヤーの姿が見え、声も聞こえます。プロップには影響しません。
 
-## プレイヤーの表示 [#player-visibility]
+## 設定が適用される対象
+
+ワールドスクリプトはすべてのクライアントで実行されます。条件を付けずに呼び出すと、インスタンス内の全員のクライアントでプロップやプレイヤーが非表示になります。一人だけを対象にする場合は、ローカルプレイヤーがトリガーに入ったときなど、対象のプレイヤーのクライアントで条件を判定します。
+
+次のワールドスクリプトをトリガーコライダーに設定すると、領域内にいるプレイヤーのクライアントでほかのプレイヤーが非表示になり、領域から出ると表示が戻ります。
 
 ```csharp
-WorldSettings.SetPlayerVisibility(false); // hide remote players and their voice
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class QuietZone : WasmBehaviour
+{
+    bool hidden;
+
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject || hidden) return;
+        WorldSettings.SetPlayerVisibility(false);
+        hidden = true;
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player != LocalPlayer.PlayerObject || !hidden) return;
+        WorldSettings.SetPlayerVisibility(true);
+        hidden = false;
+    }
+
+    void OnDisable()
+    {
+        if (!hidden) return;
+        WorldSettings.SetPlayerVisibility(true);
+        hidden = false;
+    }
+}
 ```
 
-スタブの説明によると、この設定をオフにしている間、ローカルプレイヤーにはほかのプレイヤーが見えなくなり、ボイスチャットでのやり取りもできなくなります。ほかのプレイヤーからは引き続きローカルプレイヤーが見え、プロップやペンには影響しません。
+## スクリプトを使わない設定
 
-## 設定値の管理と復元 [#notes]
+ワールドの `CVRWorld` コンポーネントには、同じ動作をする公開メソッド `SetPlayerPropVisibility(bool)` と `SetPlayerRemotePlayerVisibility(bool)` があります。ゲームではどちらもワールドの UnityEvent から呼び出せるため、コードを書かずにボタンや操作可能なオブジェクトから利用できます。
 
-どちらの設定にもゲッターや変更イベントが用意されていないため、設定した値はスクリプト内のフィールドに保持します。
+## 設定のリセット
 
-ワールドのアンロード時には `WorldLoader` が両方の設定を表示に戻すため、変更は次のワールドに持ち越されません。同じワールド内では変更するまで設定が保持されるので、演出が終わった時点で表示設定を `true` に戻します。
+プレイヤーがワールドを離れるとどちらの設定も表示に戻るため、次のワールドには持ち越されません。同じワールド内では変更するまで設定が保持されるので、必要な演出が終わった時点で必ず表示を戻します。上の例のように `OnDisable` でも表示を戻します。
 
-## 実装の参照先 [#source]
+## テスト
 
-| 型 | 役割 |
-| --- | --- |
-| `CVR.WorldSettings` | C# API とコメントアウトされたメソッドです。 |
-| `WasmScripting.WorldSettingsBindings` | CCK 側のホストバインディングです。 |
-| `WorldSettingsBindings` | ゲーム側のホストバインディングです。 |
+Build & Test で開いたワールドは一人用のローカルテストインスタンスになるため、2 台目のクライアントからは参加できません。ワールドをアップロードし、2 台目のクライアントから同じインスタンスに参加します。設定を変更するたびに HUD のメッセージが 1 回表示されること、2 台目でスポーンしたプロップが消えて再び表示されること、1 台目でほかのプレイヤーを非表示にしても 2 台目からは 1 台目のプレイヤーが見えることを確認します。プロップ、プレイヤー、HUD はゲーム内にしか存在しないため、Unity の Play Mode ではこれらの動作を確認できません。
 
-## 関連ページ [#related]
+## 関連ページ
 
-ホスト側に公開される関数は [CVR のホスト関数](cvr-bindings.md)、アクセスの条件は[権限](../permissions.md)で確認できます。
+ChilloutVR のその他の API は [CVR API](cvr-bindings.md#worldsettings)、`OnPlayerTriggerEnter` と `OnPlayerTriggerExit` は[イベント](../events.md)で確認できます。

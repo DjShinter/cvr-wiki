@@ -1,11 +1,11 @@
 ---
 title: "CVR Camera Helper"
-description: "为摄像机提供替换着色器切换和截图功能，每秒最多保存一张截图。"
+description: "为摄像机提供切换替换着色器和保存截图的功能，每秒最多保存一张。"
 source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
-sourceHash: "adae924607fc"
+sourceHash: "f364ebaf37e5"
 ---
 
-CVR Camera Helper 可切换摄像机的替换着色器，并将摄像机的渲染纹理保存为图库中的截图。该组件适合制作手持相机，只有本地玩家正拿着相机所依附的可拾取对象时，才能保存截图。
+CVR Camera Helper 为摄像机提供使用替换着色器渲染的功能，也可将渲染纹理保存为图库中的截图。该组件专为手持相机设计，只有本地玩家正拿着相机所在的可拾取对象时，才可以保存截图。
 
 <Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
@@ -13,36 +13,31 @@ CVR Camera Helper 可切换摄像机的替换着色器，并将摄像机的渲�
 
 | 名称 | 类型 | 默认值 | 说明 |
 |------------------------|----------------|---------|-------------|
-| `cam`                  | `Camera`       |         | 负责渲染并提供截图的摄像机（必填）。 |
-| `setAsMirroringCamera` | `bool`         | `false` | 镜像摄像机标记，类中的代码并不读取此字段。 |
-| `replacementShaders`   | `List<Shader>` | 空      | 供 `selectedShader` 选择的替换着色器列表。 |
-| `selectedShader`       | `int`          | `-1`    | 所选着色器在 `replacementShaders` 中的索引，设为 `-1` 即恢复摄像机原有的着色器。 |
+| `cam` | `Camera` | | 用于渲染和截图的摄像机，必填。 |
+| `setAsMirroringCamera` | `bool` | `false` | Inspector 中显示为 Mirroring Camera，但在当前游戏版本中没有效果。CCK 的工具提示注明该功能尚未实现。 |
+| `replacementShaders` | `List<Shader>` | 空 | 可通过 `selectedShader` 切换的替换着色器。 |
+| `selectedShader` | `int` | `-1` | `replacementShaders` 中的索引。设为 `-1` 可恢复摄像机原有的着色器。 |
 
 ## 方法 [#methods]
 
 | 名称 | 说明 |
 |-------------------------------------------|-------------|
-| `TakeScreenshot()`                        | 调用 `CVRPlatformGalleryHelper.TakePicture` 保存 `cam.targetTexture`，同时在 HUD 上显示「Taking screenshot」。脚本可在客户端调用此方法，作用域限自身（`AvailableToScripting`）。 |
-| `AnimEventTakeScreenshot(AnimationEvent)` | 供动画事件调用的入口，由 `AnimationEventsHelper.CanExecute` 判定能否执行。 |
+| `TakeScreenshot()` | 与游戏自带相机保存照片的方式相同，将摄像机的渲染结果保存为图片，并在 HUD 中显示「Taking screenshot」提示。 |
 
 ## 运行方式 [#behaviour]
 
-只有同时满足以下三个条件，`TakeScreenshot()` 才会保存截图。
+可以通过 Unity 事件调用 `TakeScreenshot()`，也可以在同一游戏对象的 Animator 播放的动画片段中添加函数名为 `TakeScreenshot` 的动画事件来调用。在脚本版游戏中，还可以从同一内容中的 Lua 脚本调用此方法。只有在已指定 `cam` 且该摄像机设有 `targetTexture`、距上次截图至少一秒，以及本地玩家正拿着位于该游戏对象或其父对象上的 [CVR Pickup Object](cvr-pickup-object) 时，才能保存图片。组件只在启动时查找一次可拾取对象。
 
-1. 将 `cam` 指向带有 `targetTexture` 的摄像机。
-2. 等待距上一次截图至少一秒。组件在 `Update` 中累加冷却计时，并在截图时重置。
-3. 让本地玩家持有相机对应的可拾取对象。其 `CVRPickupObject` 须位于同一游戏对象或其父对象上，CVR Camera Helper 只在 `Start` 中查找一次。
+avatar 不允许使用 CVR Pickup Object，因此 avatar 上的 CVR Camera Helper 无法保存截图，但替换着色器仍然有效。
 
-每次执行 `Update` 时，若所选索引有效，组件会通过 `SetReplacementShader` 应用 `replacementShaders[selectedShader]`，而当 `selectedShader` 为 `-1` 时，则调用 `ResetReplacementShader` 恢复原有着色器。
+每帧渲染时，如果索引有效，摄像机就使用 `replacementShaders[selectedShader]` 作为替换着色器。如果 `selectedShader` 为 `-1`，则使用原有的着色器。可通过动画改变 `selectedShader`，切换夜视、热成像等视觉效果。
 
-上述功能均由游戏实现，CCK 中的类仅声明字段并提供空的 `TakeScreenshot()` 方法。
+图片以 PNG 格式保存在玩家的 Pictures 文件夹中，位于 ChilloutVR 下按年月划分的文件夹内，文件名例如 `ChilloutVR-2026-12-24_18-30-00.png`。游戏日志会显示 `Saved picture` 及完整路径。如果玩家的截图设置允许（默认允许），游戏还会向 Steam 截图中保存一份副本。
 
-该组件的摄像机与所有输出到纹理的摄像机一样，受到保护，避免 GameObject 切换激活状态后仍处于禁用状态。详见[内容过滤](/cck/content-filtering#cameras-that-render-to-a-texture)。
+这些功能在编辑器中均不生效，因此需要在游戏中测试。如果保存失败，游戏日志中会显示 `Picture capture failed:`，后面附有失败原因。
+
+与其他输出到纹理的摄像机一样，组件所用的摄像机也受到保护，避免游戏对象切换激活状态后摄像机仍处于禁用状态。详见[内容过滤](/cck/content-filtering#cameras-that-render-to-a-texture)。
 
 ## 相关组件 [#related]
 
 另见 [CVR Mirror](cvr-mirror)、[CVR Skybox Manipulator](cvr-skybox-manipulator) 和 [CVR Pickup Object](cvr-pickup-object)。
-
-## 源码 [#source]
-
-组件对应 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRCameraHelper` 类型。

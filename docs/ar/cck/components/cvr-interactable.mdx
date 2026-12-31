@@ -1,185 +1,231 @@
 ---
 title: "CVR Interactable"
-description: "مكوّن عام لتنفيذ إجراءات استجابةً للإمساك والتصادم ومرور المؤشّر والمدخلات والمؤقّتات وجداول cron وأحداث مؤشّر الواجهة وآلات الحالات وAPF وتغيّرات مخازن المتغيّرات."
+description: "مكوّن عام للمشغّلات والإجراءات التي تستجيب للإمساك والتصادم ومرور المؤشّر والمدخلات والمؤقّتات وجداول cron ومؤشّر الواجهة وآلات الحالات وAPF ومخازن المتغيّرات."
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
-sourceHash: "f4bdbdd93eed"
+sourceHash: "87c0088ff16f"
 ---
 
-يتيح مكوّن CVR Interactable إعداد تفاعلات في العناصر القابلة للاستدعاء والعوالم من دون نص برمجي، إذ يربط كل مشغّل في قائمته بإجراء واحد أو أكثر. وحين يتفعّل المشغّل، بسبب نقرة أو إمساك أو تصادم أو انقضاء مؤقّت أو ورود مدخل أو تغيّر متغيّر مثلًا، ينفّذ المكوّن الإجراءات المرتبطة به، ومنها تبديل حالة الكائنات وضبط معاملات مكوّن Animator ونقل اللاعب آنيًا أو إجلاسه واستدعاء الدوال وتغيير مخازن المتغيّرات.
+يتيح مكوّن CVR Interactable إعداد التفاعلات في العناصر القابلة للاستدعاء والعوالم من دون نص برمجي، إذ يحتوي على قائمة مشغّلات يرتبط كل منها بإجراء واحد أو أكثر. عند تفعيل المشغّل، سواء بنقرة أو إمساك أو تصادم أو انقضاء مؤقّت أو ورود مدخلات أو تغيّر متغيّر مثلًا، تُنفّذ إجراءاته لتبديل حالة الكائنات وضبط معاملات Animator ونقل اللاعب آنيًا أو إجلاسه واستدعاء الدوال وتعديل مخازن المتغيّرات وغيرها.
 
 <Badge text="مسموح به في العناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-ينفّذ المكوّن الواجهة `IStateMachineCallbackReceiver`، ما يتيح لحالات الحركة في مكوّن Animator تفعيله عبر السلوك `StateMachineCallbackSender`.
+يمكن لحالات الحركة في مكوّن Animator تفعيله أيضًا عبر سلوك الحالة [State Machine Callback Sender](/cck/state-behaviours/state-machine-callback-sender).
+
+عندما يكون المكوّن أو كائن GameObject الذي يحمله معطّلًا، لا تفعّل أحداثه الخاصة (مثل النقر والتصادم والمؤقّتات والمدخلات واستدعاءات `CustomTrigger`) مشغّلاته، باستثناء On Disable. ويلغي التعطيل جميع عمليات التنفيذ المؤجّلة والمؤقّتات المعلّقة. أما مشغّلات On APF والمشغّلات عبر الشبكة التي يفعّلها لاعب آخر، فتستمر في تنفيذ إجراءاتها حتى على المكوّن المعطّل، بشرط أن يكون قد فُعّل وكان نشطًا مرة واحدة على الأقل منذ تحميل المحتوى. ولا تتوقّف عن العمل إلا عند حذف المكوّن.
 
 ## الحقول الرئيسية [#top-level-fields]
 
 | الاسم | النوع | الوصف |
-|-------|-------|-------|
-| `tooltip` | `string` | النص الذي يظهر عندما يمرّر اللاعب المؤشّر فوق الكائن التفاعلي. |
-| `version` | `int` | إصدار البيانات. تبدأ المكوّنات الجديدة بالإصدار `LATEST_VERSION` (`1`). |
-| `actions` | `List<CVRInteractableAction>` | قائمة المشغّلات. يضم كل إدخال مشغّلًا واحدًا والعمليات المرتبطة به (الإجراءات). |
-| `onEnterSeat` | `UnityEvent` | يُطلَق عندما يجلس لاعب بإجراء **Sit At Position**. |
-| `onExitSeat` | `UnityEvent` | يُطلَق عندما يغادر اللاعب ذلك المقعد. |
+|---------------|-------------------------------|-------------|
+| `tooltip` | `string` | يظهر باسم Tooltip في لوحة Inspector. لا تعرض نسخة اللعبة الحالية نصّه في أي موضع. |
+| `version` | `int` | إصدار البيانات. يضبطه CCK على `1` في المكوّنات الجديدة. ترد التفاصيل في [ترقية الإصدار](#version-upgrade). |
+| `actions` | `List<CVRInteractableAction>` | المشغّلات. يضم كل عنصر في القائمة مشغّلًا واحدًا وعملياته (الإجراءات). |
+| `onEnterSeat` | `UnityEvent` | يُنفّذ على عميل اللاعب عند جلوسه بإجراء Sit At Position. |
+| `onExitSeat` | `UnityEvent` | يُنفّذ على عميل اللاعب عند مغادرته ذلك المقعد. |
 
 ### ترقية الإصدار [#version-upgrade]
 
-تُرقّى بيانات مكوّن CVR Interactable من الإصدار `0` عند تحميله إذا كان على عنصر واجهة فيه `RectTransform` من دون `Collider`. تستبدل الترقية مشغّلات On Interact Down/Up بمشغّلات On Unity UI Pointer Down/Up، ومشغّلات On Pointer Enter/Exit بمشغّلات On Unity UI Pointer Enter/Exit. وفي هذه الحالة تعرض لوحة Inspector تحذيرًا بشأن إعداد الواجهة القديم، مصحوبًا بزر **Auto Fix**.
+تُرقّى مكوّنات CVR Interactable من الإصدار `0` عند تحميلها إذا كانت على عنصر واجهة يحمل مكوّن `RectTransform` من دون `Collider`. تستبدل الترقية On Interact Down/Up بـ On Unity UI Pointer Down/Up، وOn Pointer Enter/Exit بـ On Unity UI Pointer Enter/Exit. تعرض لوحة Inspector لهذه المكوّنات تحذيرًا بشأن إعداد الواجهة القديم مع زر Auto Fix، الذي يجري الاستبدال نفسه في المحرّر ويضبط الإصدار على `1`.
+
+لا تُربط أحداث مؤشّر عنصر الواجهة بمكوّن CVR Interactable إلا أثناء الترقية عند التحميل. وفي نسخة اللعبة الحالية، لا يتلقّى المكوّن بالإصدار `1` (سواء كان جديدًا أو خضع لإصلاح Auto Fix) أي أحداث لمؤشّر Unity UI، فلا تتفعّل مشغّلات On Unity UI Pointer فيه. ويمكن للأزرار استدعاء `CustomTrigger` من حدث On Click في مكوّن `Button`.
 
 ## الدوال [#methods]
 
-| الدالة | الوصف |
-|--------|-------|
-| `CustomTrigger()` | يفعّل جميع إدخالات **On Custom Trigger**. |
-| `CustomTriggerAtIndex(int)` | يفعّل إدخالًا واحدًا بحسب فهرسه في `actions`. |
-| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | يلغي عمليات التنفيذ المؤجّلة التي ما زالت معلّقة. |
-| `AnimEventCustomTrigger(AnimationEvent)` | نقطة دخول لأحداث الحركة تستدعي `CustomTrigger`. |
+يمكن استدعاء الدوال التالية من أحداث Unity (انظر [المكوّنات المسموح بها](/cck/allowed-components)).
 
-تتوفر قيم `IsLookedAt` و`IsHeld` و`IsAttached` و`IsSitting` للقراءة في وقت التشغيل. وتعدّ اللعبة الكائن تفاعليًا وتعرض رسالة التفاعل إذا كان فيه أيٌّ من مشغّلات On Interact Down/Up أو On Input Down/Up.
+| الدالة | الوصف |
+|--------|-------------|
+| `CustomTrigger()` | يفعّل كل مشغّلات On Custom Trigger في القائمة. |
+| `CustomTriggerAtIndex(int)` | يفعّل مشغّلًا واحدًا بحسب فهرسه في `actions`، إذا كان من نوع On Custom Trigger. |
+| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | يلغي عمليات التنفيذ المؤجّلة المعلّقة. |
+
+يمكن أيضًا تفعيل مشغّلات On Custom Trigger من حدث حركة يحمل اسم الدالة `CustomTrigger` في مقطع حركة يشغّله مكوّن Animator على كائن GameObject نفسه.
+
+تبرز اللعبة الكائن عند توجيه اللاعب المؤشّر نحوه ضمن المدى، ويعمل عليه زر التفاعل إذا كان أيّ من مشغّلاته من نوع On Interact Down/Up أو On Input Down/Up. يبحث المؤشّر عن مكوّن CVR Interactable على مكوّن Collider الذي يصيبه، لذا يلزم وضعهما على كائن GameObject نفسه. يصل مدى المؤشّر إلى 100 متر.
 
 ## إعدادات المشغّل [#trigger-settings]
 
-تنطبق الإعدادات التالية على جميع المشغّلات عدا مشغّلات APF، التي تستخدم إعداد Key بدلًا منها.
+تنطبق الإعدادات التالية على كل مشغّل عدا مشغّلات APF، التي تستخدم حقل Key بدلًا منها ولا تتيح ضبط التأخير أو نوع البث. لا يفعّل إجراء Update APF تلك المشغّلات مباشرة، إذ يرسل المفتاح والقيمة عبر خادم اللعبة الخاص بالجلسة. وعند وصول الرسالة، تعمل مشغّلات On APF المطابقة على العملاء الذين يمرّر الخادم الرسالة إليهم. لا تُرسل أي بيانات ما دامت اللعبة غير متّصلة بجلسة، لذا لا تعمل مشغّلات APF في عالم اختبار محلي باستخدام Build & Test، ويفتح فيه كل إجراء Update APF القائمة الرئيسية مع تنبيه No Connection. كذلك لا يُرسل مفتاح يتجاوز 256 بايت أو قيمة نصية تتجاوز 1024 بايت، ويظهر تحذير في السجل.
 
 | الإعداد | الحقل | الوصف |
-|---------|-------|-------|
-| Trigger Type | `actionType` | الحدث الذي يفعّل المشغّل. القيمة الافتراضية **On Interact Down**. |
-| Broadcast Type | `execType` | طريقة توزيع التنفيذ عبر الشبكة (في العوالم فقط). القيمة الافتراضية **Local Not Networked**. |
-| Network ID | `guid` | يظهر لأنواع البث التي تستخدم الشبكة، ويعرّف المشغّل عليها. |
-| Delay (Seconds) | `delay` | مدّة الانتظار قبل تنفيذ العمليات. |
+|---------|-------|-------------|
+| Trigger Type | `actionType` | الحدث الذي يفعّل المشغّل. الخيار الافتراضي On Interact Down. |
+| Broadcast Type | `execType` | طريقة توزيع التنفيذ عبر الشبكة (في العوالم فقط). الخيار الافتراضي Local Not Networked. |
+| Network ID | `guid` | يظهر لأنواع البث عبر الشبكة، ويعرّف المشغّل على الشبكة. |
+| Delay (Seconds) | `delay` | مدة الانتظار قبل تنفيذ العمليات. |
+
+يكون حقل Network ID فارغًا عند إنشاء مشغّل يعمل عبر الشبكة، ويُستخدم زر Create بجانب الحقل لتعيين معرّف له. يلزم لكل مشغّل عبر الشبكة معرّف خاص به لأن عملاء اللاعبين الآخرين يعثرون عليه بواسطة هذا المعرّف. إذا اشترك مشغّلان في المعرّف نفسه أو كان كلاهما بلا معرّف، ينفّذ عملاء اللاعبين الآخرين المشغّل الذي بدأ تشغيله أولًا لديهم من بين المشغّلات التي تحمل ذلك المعرّف، وقد يكون مختلفًا عن المشغّل الذي فُعّل. تُنسخ المعرّفات عند تكرار كائن GameObject أو وضع مثيلين من أصل Prefab واحد. تعرض فحوص البناء في CCK التحذير `Some networked components are missing Network IDs.` أو `Some networked components have conflicting Network IDs.`، ويمكن استخدام الإصلاح التلقائي المصاحب للتحذير لتعيين معرّفات جديدة.
+
+إذا تفعّل المشغّل مجددًا أثناء مدة التأخير، تُلغى عملية التنفيذ المعلّقة ويبدأ احتساب مدة التأخير من جديد. يلزم إبقاء التأخير على `0` في مشغّلات On Disable، لأن التعطيل نفسه يلغي تنفيذ المشغّل المؤجّل، فلا يعمل أبدًا.
 
 ### أنواع البث [#broadcast-types]
 
 | النوع | القيمة | السلوك |
-|------|--------|--------|
+|------|-------|-----------|
 | `LocalNotNetworked` | 1 | يُنفّذ لدى اللاعب الذي فعّل المشغّل فقط. |
-| `GlobalNetworked` | 2 | يُنفّذ لدى جميع من في الجلسة. |
-| `GlobalInstanceOwnerOnly` | 3 | يُنفّذ مثل Global Networked، ويمكن لمالك الجلسة وحده تفعيله. |
-| `GlobalNetworkedAllInstanceModerators` | 6 | يُنفّذ مثل Global Networked، ويمكن لمشرفي الجلسة وحدهم تفعيله. |
-| `GlobalNetworkedBuffered` | 4 | صيغة من `GlobalNetworked` تحتفظ بعدد مرات التنفيذ للمزامنة. |
-| `GlobalInstanceOwnerOnlyBuffered` | 5 | صيغة من `GlobalInstanceOwnerOnly` تحتفظ بعدد مرات التنفيذ للمزامنة. |
-| `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | صيغة من نوع المشرفين تحتفظ بعدد مرات التنفيذ للمزامنة. |
+| `GlobalNetworked` | 2 | يُنفّذ لدى جميع اللاعبين في الجلسة. |
+| `GlobalInstanceOwnerOnly` | 3 | يعمل مثل Global Networked، ويمكن لمالك الجلسة وحده تفعيله. |
+| `GlobalNetworkedAllInstanceModerators` | 6 | يعمل مثل Global Networked، ويمكن لمشرفي الجلسة وحدهم تفعيله. |
+| `GlobalNetworkedBuffered` | 4 | صيغة من `GlobalNetworked` تحتفظ بعمليات التنفيذ للمزامنة. |
+| `GlobalInstanceOwnerOnlyBuffered` | 5 | صيغة من `GlobalInstanceOwnerOnly` تحتفظ بعمليات التنفيذ للمزامنة. |
+| `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | صيغة من نوع البث الخاص بالمشرفين تحتفظ بعمليات التنفيذ للمزامنة. |
 
-تُزامَن الإجراءات مع اللاعبين الذين ينضمّون لاحقًا في أنواع البث التي يحتفظ فيها الخادم بعدد مرّات التنفيذ.
+ينفّذ المشغّل عبر الشبكة إجراءاته على العميل الذي فعّله (بعد انقضاء مدة التأخير)، ويرسلها إلى العملاء الآخرين لينفّذوها عند وصول الرسالة. تُرسل نتائج عمليات التبديل والقيم العشوائية وإجراء Variable Buffer Arithmetic، بحيث تكون الحالة والعدد العشوائي لدى كل لاعب مطابقين لما لدى اللاعب الذي فعّل المشغّل.
 
-إذا كان نوع البث يقصر تفعيل المشغّل على مالك الجلسة، فالمقصود هو المالك الذي يتتبّعه خادم اللعبة. ويتعذّر الحصول على هوية المالك من نص برمجي بلغة WASM في نسخة اللعبة الحالية، لأن `Networking.GetInstanceOwner()` لا يعيد لاعبًا فعليًا. فإذا احتاج النص المرتبط بالكائن التفاعلي إلى تحديد صاحب سلطة التحكّم بنفسه، يمكنه استخدام نمط اختيار صاحب أصغر معرّف شبكة الموضّح في صفحة [الاتصال عبر الشبكة](/wasm/networking#authority-patterns).
+تُعاد عمليات التنفيذ المحفوظة للاعبين الذين ينضمّون لاحقًا. وعند الإعادة، لا تُنفّذ إلا الإجراءات التي تترك حالة مستمرة، وتُستبعد الإجراءات ذات الأثر اللحظي (Teleport Player وTeleport Object وSit At Position وSet Animator Trigger وSet Spawnable Sync Value وPlay Audio وStop Audio وUpdate APF Trigger وإجراءات صفحات التفاصيل). إذا كانت جميع إجراءات المشغّل الذي يحتفظ بعمليات التنفيذ للمزامنة ذات أثر لحظي، يُرسل كبث عادي بلا حفظ، فلا يُعاد للاعبين الذين ينضمّون لاحقًا.
+
+مالك الجلسة في أنواع البث المخصّصة للمالك هو المالك الذي يتتبّعه خادم اللعبة. ويتعذّر على نص برمجي من نوع WASM معرفته في نسخة اللعبة الحالية، لأن `Networking.GetInstanceOwner()` تعيد كائنًا لا يمثّل لاعبًا فعليًا. لذا إذا احتاج نص برمجي مرتبط بالمكوّن إلى تحديد صاحب سلطة التحكّم بنفسه، يمكن استخدام نمط اختيار صاحب أصغر معرّف شبكة الموضّح في صفحة [الاتصال عبر الشبكة](/wasm/networking#authority-patterns).
 
 ## المشغّلات [#triggers]
 
 | المشغّل | متى يتفعّل | إعدادات إضافية |
 |---------|------------|----------------|
-| On Interact Down / Up | يوجّه اللاعب المؤشّر نحو الكائن ويضغط زر التفاعل أو يحرّره. | Distance |
-| On Hover Enter / Exit | يبدأ اللاعب بتوجيه المؤشّر نحو الكائن أو يبعده عنه. كان اسمه On Gaze Enter / Exit. | Distance |
+| On Interact Down / Up | يوجّه اللاعب المؤشّر نحو الكائن ويضغط زر التفاعل أو يحرّره. يتفعّل Up أيضًا عند إبعاد المؤشّر عن الكائن مع استمرار الضغط على الزر. | Distance |
+| On Hover Enter / Exit | يبدأ اللاعب بتوجيه المؤشّر نحو الكائن أو يبعده عنه. كان اسمه On Gaze Enter / Exit. | Distance (لا يُستخدم مع هذا المشغّل) |
 | On Pickup Grab / Drop | يمسك اللاعب الكائن القابل للإمساك أو يفلته. | |
-| On Pickup Use Down / Up | يضغط اللاعب زر الاستخدام أو يحرّره وهو ممسك بالكائن. | |
-| On Trigger Enter / Exit | يدخل Collider مهيّأ بصفته حيّز تشغيل في هذا الـ Collider أو يخرج منه. | Layer Mask |
-| On Collider Enter / Exit | يدخل Collider غير مهيّأ بصفته حيّز تشغيل في هذا الـ Collider أو يخرج منه. | Layer Mask |
-| On Player Trigger Enter / Exit | يدخل لاعب في حيّز التشغيل لهذا الـ Collider أو يخرج منه. | Local Player وRemote Player (اختر واحدًا على الأقل) |
-| On Player Collider Enter / Exit | يبدأ لاعب بملامسة هذا الـ Collider أو ينهي ملامسته. | Local Player وRemote Player |
+| On Pickup Use Down / Up | يضغط اللاعب زر الاستخدام أو يحرّره أثناء الإمساك بالكائن. | |
+| On Trigger Enter / Exit | يدخل مكوّن Collider مضبوط كحيّز تشغيل في نطاق مكوّن Collider هذا أو يخرج منه. | Layer Mask |
+| On Collider Enter / Exit | يدخل مكوّن Collider غير مضبوط كحيّز تشغيل في نطاق مكوّن Collider هذا أو يخرج منه. | Layer Mask |
+| On Player Trigger Enter / Exit | يدخل لاعب نطاق مكوّن Collider هذا المضبوط كحيّز تشغيل أو يخرج منه. | Local Player وRemote Player (أحدهما على الأقل) |
+| On Player Collider Enter / Exit | يبدأ لاعب بملامسة مكوّن Collider هذا أو ينهي ملامسته. | Local Player وRemote Player |
 | On Enable / On Disable | يُفعّل كائن GameObject أو يُعطّل. | |
-| On Timer | تنقضي مدّة المؤقّت. | Invoke Rate (Seconds) وTimer Mode (Single أو Repeat أو Deactivate Self) |
-| On Particle Hit | يصطدم جسيم بهذا الـ Collider. فعّل التصادم في نظام الجسيمات واضبطه على World. | Specific Particle Systems (اتركه فارغًا للسماح بأي نظام جسيمات) |
-| On Variable Buffer Update | يتغيّر مخزن [CVR Variable Buffer](cvr-variable-buffer). | Value (المخزن) |
-| On Variable Buffer Comparison | يتغيّر المخزن وتكون نتيجة المقارنة صحيحة. | Type وValue 1 وComparator وValue 2 |
-| On Cron | يحين موعد يطابق جدول cron. راجع [صيغة cron](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
-| On Pointer Enter / Exit | يدخل مكوّن Collider يحمل [CVR Pointer](cvr-pointer) في حيّز Collider الخاص بالمشغّل أو يخرج منه. ترد التفاصيل في [مشغّلات المؤشّر](#pointer-triggers). | Allowed Pointers وAllowed Types |
-| On World Trigger | لم يُنفّذ بعد، وتعرض لوحة Inspector تحذيرًا بشأنه. | Trigger Index |
-| On Custom Trigger | يُستدعى `CustomTrigger` من UnityEvent أو حدث حركة أو نص برمجي. | |
+| On Timer | تنقضي مدة المؤقّت. | Invoke Rate (Seconds)، وTimer Mode (Single أو Repeat أو Deactivate Self) |
+| On Particle Hit | يصطدم جسيم بمكوّن Collider هذا. يتطلّب تفعيل التصادم في نظام الجسيمات وضبطه على World وتفعيل Send Collision Messages. | Specific Particle Systems (الفراغ يسمح بأي نظام جسيمات) |
+| On Variable Buffer Update | تتغيّر قيمة مخزن [CVR Variable Buffer](cvr-variable-buffer). | Value (المخزن) |
+| On Variable Buffer Comparison | تتغيّر قيمة مخزن وتكون نتيجة المقارنة صحيحة. | Type وValue 1 وComparator وValue 2 |
+| On Cron | يطابق الوقت الحالي بتوقيت UTC جدولًا زمنيًا. انظر [المؤقّتات وجداول cron](#timers-and-cron). | Cron Expression |
+| On Pointer Enter / Exit | يدخل مكوّن Collider يحمل كائنه مكوّن [CVR Pointer](cvr-pointer) في حيّز تشغيل مكوّن Collider هذا أو يخرج منه. انظر [مشغّلات المؤشّر](#pointer-triggers). | Allowed Pointers وAllowed Types |
+| On World Trigger | غير مُنفّذ، وتعرض لوحة Inspector تحذيرًا بشأنه. | Trigger Index |
+| On Custom Trigger | يُستدعى `CustomTrigger` (من حدث Unity أو حدث حركة أو Lua). | |
 | On Input Down / Up | يُضغط مفتاح أو زر إدخال سبق ضبطه، أو يُحرّر. | Interaction Filter وInteraction Input وInteraction Input Modifier |
-| On APF Trigger / Bool / Int / Float / String Change | يرسل إجراء **Update APF** في مكان آخر المفتاح نفسه. | Key |
-| On Became Visible / Invisible | يدخل مكوّن Renderer على كائن GameObject هذا مجال رؤية إحدى الكاميرات أو يخرج من مجال رؤية جميع الكاميرات. يتطلّب وجود Renderer. | |
-| On State Machine Enter / Exit | يُبلغ `StateMachineCallbackSender` على حالة Animator أعلى من هذا الكائن في التسلسل الهرمي بدخول الحالة أو مغادرتها. | State Tag (الفراغ يطابق أي حالة) |
-| On Unity UI Pointer Down / Up / Enter / Exit | يقع أحد أحداث مؤشّر Unity UI على عنصر الواجهة هذا. | |
+| On APF Trigger / Bool / Int / Float / String Change | يرسل إجراء Update APF في موضع آخر المفتاح نفسه. | Key |
+| On Became Visible / Invisible | يدخل مكوّن Renderer على كائن GameObject هذا مجال رؤية أي كاميرا أو يخرج من مجال رؤية جميع الكاميرات. يتطلّب وجود مكوّن Renderer. | |
+| On State Machine Enter / Exit | يُبلغ سلوك State Machine Callback Sender على إحدى حالات الحركة بدخول الحالة أو مغادرتها. يشير Receiver Path إلى المسار من كائن GameObject الذي يحمل Animator إلى هذا الكائن. | State Tag (الفراغ يطابق أي حالة) |
+| On Unity UI Pointer Down / Up / Enter / Exit | يقع أحد أحداث مؤشّر Unity UI على عنصر الواجهة هذا. لا يعمل إلا بعد الترقية الموضّحة في [ترقية الإصدار](#version-upgrade). | |
+
+يحدّد حقل Distance في مشغّلات التفاعل أقصى مسافة بالأمتار بين يد اللاعب (أو موضع الرؤية في وضع سطح المكتب) وموضع الكائن التفاعلي. إذا قلّت القيمة عن `0.01`، بما في ذلك القيمة الافتراضية `0`، فلا يقيّد التفاعل سوى مدى المؤشّر. وطالما استمر الضغط على زر التفاعل بإحدى اليدين على الكائن، يتجاهل المكوّن الضغطات من اليد الأخرى.
+
+يبدأ حقل Layer Mask في المشغّل الجديد بالقيمة Nothing التي لا تطابق أي طبقة، لذلك يلزم ضبطه قبل الاختبار.
+
+تتعامل مشغّلات اللاعب على كل عميل على حدة مع لاعبه بصفته Local Player ومع بقية اللاعبين بصفتهم Remote Player. في المشغّل عبر الشبكة، يُكتفى بتفعيل Local Player، لأن تفعيل Remote Player يجعل كل عميل يرى لاعبًا يدخل يفعّل المشغّل ويرسله أيضًا.
+
+قبل النسخة 27800784 (2026-12-31)، لم يكن On Player Collider Exit يتفعّل إلا إذا احتوى مكوّن CVR Interactable نفسه أيضًا على مشغّل On Collider Exit أو On Player Trigger Exit. يتفعّل الآن بمفرده، فلم تعد هناك حاجة إلى إضافة مشغّل On Collider Exit فارغ بجانبه.
 
 ### مشغّلات المؤشّر [#pointer-triggers]
 
-لا يزال On Pointer Enter وOn Pointer Exit يعتمدان على استدعاءات المشغّلات في Unity، فلا يعملان إلا عند تفعيل مكوّن Collider على كائن المؤشّر. أمّا نظام [CVR Pointer](/cck/components/cvr-pointer) نفسه، فلم يعد يحتاج إلى مكوّنات Collider. ولذلك لا تُفعّل مؤشّرات الأفاتار التي تنشئها اللعبة تلقائيًا هذين المشغّلين، إذ لا تحمل أي Collider، وتعطّل اللعبة Collider الخاص بالمؤشّر اليدوي عند التحميل ما لم يكن على GameObject نفسه مكوّن CVR Pickup Object أو CVR Interactable أو Physics Influencer أو CVR Movement Parent. وتُقارن عناصر Allowed Types مع `type` للمؤشّر مع التمييز بين الأحرف الكبيرة والصغيرة، بخلاف المطابقة في نظام المؤشّرات.
+يعتمد On Pointer Enter وOn Pointer Exit على الاستدعاءات الراجعة لأحداث أحيزة التشغيل في Unity. لذا لا يتفعّلان إلا إذا كان على كائن GameObject الخاص بالمؤشّر مكوّن Collider مفعّل وكان مكوّن [CVR Pointer](/cck/components/cvr-pointer) على الكائن نفسه. أما نظام CVR Pointer نفسه فلم يعد يحتاج إلى مكوّنات Collider. تخلو مؤشّرات الأفاتار التي تنشئها اللعبة تلقائيًا منها، فلا تفعّل هذه المشغّلات أبدًا. وتعطّل اللعبة مكوّن Collider الخاص بالمؤشّر المعدّ يدويًا عند التحميل ما لم يكن على كائن GameObject نفسه مكوّن CVR Pickup Object أو CVR Interactable أو Physics Influencer أو CVR Movement Parent. وتُقارن عناصر Allowed Types بقيمة `type` للمؤشّر مع التمييز بين الأحرف الكبيرة والصغيرة، بخلاف المطابقة في نظام المؤشّرات.
 
 ### مقارنة مخزن المتغيّرات [#variable-buffer-comparison]
 
-يحدّد إعداد Type نوع القيمة في Value 2، فهي عدد بفاصلة عائمة مع `Buffer -> Static`، ومخزن آخر مع `Buffer -> Buffer`. وكلما تغيّرت Value 1، أعاد المكوّن تقييم المقارنة بالعامل المحدّد في Comparator، وهو أحد العوامل `==` أو `>=` أو `>` أو `<` أو `<=` أو `!=`.
+يحدّد حقل Type نوع القيمة في Value 2، فهي عدد بفاصلة عائمة مع `Buffer -> Static`، ومخزن آخر مع `Buffer -> Buffer`. يُختار في Comparator أحد عوامل المقارنة `==` أو `>=` أو `>` أو `<` أو `<=` أو `!=`.
+
+يُفحص مشغّلا المخازن عند تغيّر أي مخزن متغيّرات يستخدمه هذا المكوّن، سواء في مشغّل أو إجراء، حتى إن لم يكن المخزن المحدّد في حقل Value الخاص بهما. يُبلغ المخزن عن تغيّره مرة واحدة على الأكثر كل 0.1 ثانية، وإذا تغيّر مرة أخرى خلال تلك المدة تُحدّث قيمته من دون تفعيل المشغّلات.
 
 ### مشغّلات الإدخال [#input-triggers]
 
 | الإعداد | القيم |
-|---------|-------|
-| Interaction Filter | `Global` (دائمًا)، و`Hovering` (عند توجيه المؤشّر نحو الكائن فقط، واسمه `Looking` في تعداد اللعبة)، و`Attached`، و`Held`، و`Sitting` (عند الجلوس على هذا الكائن التفاعلي). |
-| Interaction Input | المفاتيح من `A` إلى `Z`، ومن `Alpha0` إلى `Alpha9` (الافتراضي `Alpha0`)، والمفاتيح `LeftShift` و`RightShift` و`LeftControl` و`RightControl` و`Space`، والإدخالات المجرّدة `InputHorizontalNegative/Positive` و`InputVerticalNegative/Positive` و`InputJump` و`InputAccelerate` و`InputBrake` و`InputLeftClick` و`InputRightClick`. |
-| Interaction Input Modifier | الأعلام `LeftCtrl` و`LeftShift` و`LeftAlt` و`RightCtrl` و`RightShift` و`RightAlt`. |
+|---------|--------|
+| Interaction Filter | `Global` (دائمًا)، و`Hovering` (عند توجيه المؤشّر نحو الكائن فقط)، و`Attached`، و`Held`، و`Sitting` (عند الجلوس على مقعد هذا المكوّن). |
+| Interaction Input | المفاتيح من `A` إلى `Z`، ومن `Alpha0` إلى `Alpha9` (الافتراضي `Alpha0`)، و`LeftShift` و`RightShift` و`LeftControl` و`RightControl` و`Space`، والمدخلات المجرّدة `InputHorizontalNegative/Positive` و`InputVerticalNegative/Positive` و`InputJump` و`InputAccelerate` و`InputBrake` و`InputLeftClick` و`InputRightClick`. |
+| Interaction Input Modifier | مؤشّرات الحالة `LeftCtrl` و`LeftShift` و`LeftAlt` و`RightCtrl` و`RightShift` و`RightAlt`. يلزم استمرار الضغط على جميع المفاتيح المعدِّلة المحدّدة. |
+
+تفعّل مدخلات كل لاعب المشغّل على عميله. تُقرأ الحروف والأرقام ومفاتيح Shift وControl وSpace والمفاتيح المعدِّلة ومدخلا النقر مباشرة من لوحة المفاتيح والفأرة، لذا لا تعمل في الواقع الافتراضي سوى مدخلات الحركة والقفز والتسارع والكبح. تُحتسب مدخلات الحركة والتسارع والكبح ضغطات عند تجاوز 75 بالمئة من نطاقها.
+
+### المؤقّتات وجداول cron [#timers-and-cron]
+
+يبدأ On Timer العدّ عند تفعيل مكوّن CVR Interactable. يُنفّذ Single مرة واحدة، ويكرّر Repeat التنفيذ كل عدد من الثواني يحدّده Invoke Rate طالما كان المكوّن نشطًا، أما Deactivate Self فيُنفّذ مرة واحدة ثم يعطّل كائن GameObject الذي يحمل المكوّن. يتوقّف المؤقّت عند تعطيل المكوّن ويبدأ العدّ من الصفر عند تفعيله مجددًا.
+
+يُفحص On Cron في بداية كل دقيقة بتوقيت UTC، ومرة واحدة عند بدء تشغيل المكوّن. يلزم أن يتضمّن التعبير الحقول الخمسة كلها، وهي الدقيقة والساعة ويوم الشهر والشهر ويوم الأسبوع (`0` هو الأحد). يكون كل حقل إما `*` أو قائمة أعداد محدّدة تفصل بينها فواصل من دون أصفار بادئة، كما في `0,30 * * * *`. لا يتعرّف المشغّل على النطاقات أو الفواصل الدورية مثل `*/5` أو الأسماء، لذا لا تطابق أي وقت.
 
 ## الإجراءات [#actions]
 
-ينفّذ كل مشغّل قائمة عملياته، وتعمل معظم هذه العمليات على عناصر GameObject المدرجة في قائمة Targets.
+ينفّذ كل مشغّل قائمة عمليات، وتعمل معظمها على كائنات GameObject المدرجة في قائمة Targets.
 
 ### الكائنات والمكوّنات [#objects-and-components]
 
 | الإجراء | الإعدادات | الأثر |
-|--------|-----------|-------|
+|--------|----------|--------|
 | Set Game Object Active | Set GameObject State (Enable أو Disable أو Toggle) | يضبط حالة تفعيل الكائنات المستهدفة. |
-| Set Component Active | Component Type وSet Component State | يفعّل مكوّنات النوع المحدّد على الأهداف أو يعطّلها أو يبدّل حالتها. |
-| Spawn Object | Objects وTarget Parent Object وAuto Pickup وAuto Attach | ينشئ نُسخًا من كائنات المشهد أو أصول Prefab بوصفها كائنات فرعية للأصل المحدّد. إذا تركت الأصل فارغًا، ينشئها عند نقطة أصل المشهد. متاح في العوالم فقط. |
-| Teleport Object | Target Location | ينقل الأهداف إلى موضع الوجهة ويطابق دورانها معها. |
+| Set Component Active | Component Type وSet Component State | يفعّل مكوّنات النوع المحدّد على الأهداف أو يعطّلها أو يبدّل حالتها. يتخطّى الخانات الفارغة في Targets. |
+| Spawn Object | Objects وTarget Parent Object وAuto Pickup وAuto Attach | ينشئ مثيلات من كائنات المشهد أو أصول Prefab بوصفها كائنات فرعية للكائن المحدّد (عند نقطة أصل المشهد إذا كان الحقل فارغًا). متاح في العوالم فقط. تخضع النسخة لمرشّح المحتوى كسائر كائنات العالم. لا يعمل Auto Pickup وAuto Attach إلا لدى اللاعب الذي فعّل المشغّل. |
+| Teleport Object | Target Location | ينقل الأهداف إلى موضع الوجهة ودورانها. |
 | Delete Game Object | Target وTo Destroy (Target أو Children) | يحذف الكائن المستهدف أو كائناته الفرعية. |
+
+في المشغّل عبر الشبكة، تحصل نسخة كل لاعب الناتجة عن Spawn Object على معرّفات الشبكة نفسها، فتظل مكوّنات [CVR Object Sync](cvr-object-sync) و[CVR Spawnable](cvr-spawnable) ومشغّلات CVR Interactable عبر الشبكة داخلها مرتبطة بين اللاعبين. يستطيع المشغّل الواحد إرسال نحو 128 معرّفًا من هذه المعرّفات. عند تجاوز الحد، تسجّل اللعبة `An interactable action's synced object list is over the 4736 byte limit and won't be sent` ولا تُرسل المشغّل. تخضع نتائج عمليات التبديل والإجراءات العشوائية لحدّ مماثل يبلغ 128 قيمة لكل مشغّل. وعند تجاوزه، تسجّل اللعبة `An interactable action carries <n> replay values, over the 128 limit, and won't be sent` ولا تُرسل المشغّل.
 
 ### إجراءات اللاعب [#player]
 
 | الإجراء | الإعدادات | الأثر |
-|--------|-----------|-------|
-| Teleport Player | Player Up Alignment (World Up أو Target Up أو Gravity أو None)، وTarget Location وRelative Teleport وPreserve Velocity | ينقل اللاعب آنيًا إلى موضع الوجهة ويطابق دورانه معها. |
-| Sit At Position | Sitting Location وExit Location وOverwrite Sit Animation وLock Controls وOn Enter Seat وOn Exit Seat | يُجلس اللاعب. يبدأ مقطع حركة الجلوس عند موضع الجلوس، وينتقل اللاعب إلى موضع الخروج عندما يغادر المقعد. يوجّه Lock Controls إدخالات القيادة إلى [CVR Movement Driver](cvr-movement-driver) أو إلى وحدة تحكّم محور العجلة فوق المقعد في التسلسل الهرمي. |
+|--------|----------|--------|
+| Teleport Player | Player Up Alignment (World Up أو Target Up أو Gravity أو None)، وTarget Location وRelative Teleport وPreserve Velocity | ينقل اللاعب آنيًا إلى موضع الوجهة ودورانها. يحافظ Relative Teleport على إزاحة اللاعب عن الكائن التفاعلي ويطبّقها حول الوجهة. |
+| Sit At Position | Sitting Location وExit Location وOverwrite Sit Animation وLock Controls وOn Enter Seat وOn Exit Seat | يُجلس اللاعب. موضع الجلوس هو نقطة أصل الحركة، وينتقل اللاعب إلى موضع الخروج عند المغادرة (أو إلى موضع الجلوس إذا كان حقل الخروج فارغًا). يوجّه Lock Controls مدخلات القيادة إلى مكوّن [CVR Movement Driver](cvr-movement-driver) أو وحدة تحكّم محور العجلة التي تعلو المقعد في التسلسل الهرمي. |
 
-يستخدم كل إجراء Sit At Position المقعد الذي أنشأه، فتحتفظ الإجراءات التي تشترك في Sitting Location نفسه بقيمة Exit Location وحركة الجلوس وأحداث المقعد الخاصة بكلّ منها. قبل 2026.4.0، كانت هذه الإجراءات جميعًا تُجلس اللاعب في المقعد الأول على ذلك الكائن.
+ينقل Teleport Player اللاعب المحلي على كل عميل ينفّذه، لذا ينقل جميع اللاعبين في الجلسة عند استخدامه في مشغّل عبر الشبكة. أما Sit At Position فلا يُجلس سوى اللاعب الذي فعّل المشغّل. عند إيقاف Lock Controls، يغادر اللاعب المقعد بإدخال الحركة، وعند تفعيله يغادر بزر القائمة وتُغلق قوائمه عند الجلوس أو النهوض. تؤدي إزالة كائن موضع الجلوس أو تعطيله أيضًا إلى مغادرة المقعد. يتعذّر الجلوس على اللاعب أثناء وضع الطائرة المسيّرة للكاميرا، وتظهر له الرسالة `Unable to enter seat while in DroneMode`.
 
-تظهر حركة Overwrite Sit Animation للاعبين الآخرين، إذ يطبّق عميل كلٍّ منهم مقطع حركة المقعد على خانة `LocSitting` في أفاتار اللاعب الجالس، ويعيد تطبيقه إذا حُمّل الأفاتار أو تغيّر بينما لا يزال اللاعب جالسًا. ترد التفاصيل في [خانات الاستبدال والطبقات](/avatars/override-slots-and-layers/).
+يستخدم كل إجراء Sit At Position المقعد الذي أنشأه لنفسه، فتحتفظ الإجراءات التي تشترك في Sitting Location نفسه بقيم Exit Location وحركة الجلوس وأحداث المقعد الخاصة بكل منها. قبل 2026.4.0، كانت جميعها تُجلس اللاعب في المقعد الأول على ذلك الكائن.
+
+تظهر حركة Overwrite Sit Animation للاعبين الآخرين، إذ يشغّل عميل كل منهم مقطع حركة المقعد في خانة `LocSitting` في أفاتار اللاعب الجالس. ويعيد تشغيله عند تحميل الأفاتار أو تغيّره أثناء الجلوس (انظر [خانات الاستبدال والطبقات](/avatars/override-slots-and-layers/)).
 
 ### Animator [#animator]
 
-يعمل كل إجراء من هذه المجموعة على أول مكوّن Animator في كل هدف، ويحدّد حقل Parameter Name المعامل الذي يغيّره.
+يستخدم كل إجراء من هذه المجموعة أول مكوّن Animator على كل هدف إلى جانب حقل Parameter Name. وتتخطّى معظم الإجراءات مكوّن Animator إذا كان معطّلًا أو بلا وحدة تحكّم في الحركة.
 
 | الإجراء | الإعدادات | الأثر |
-|--------|-----------|-------|
+|--------|----------|--------|
 | Set Animator Float / Bool / Int Value | Value | يضبط قيمة المعامل. |
-| Set Animator Trigger | | يفعّل معاملًا من نوع مشغّل. استخدم Set Animator Bool Value لإعادة ضبطه. |
-| Toggle Animator Bool Value | | يعكس قيمة المعامل المنطقية. |
+| Set Animator Trigger | | يفعّل معاملًا من نوع Trigger. يُستخدم Set Animator Bool Value لإلغاء التفعيل. |
+| Toggle Animator Bool Value | | يعكس قيمة منطقية. |
 | Set Animator Float / Int Random | Min Value وMax Value | يختار قيمة عشوائية ضمن النطاق. |
 | Set Animator Bool Random | True Chance (من 0.0 إلى 1.0) | يختار قيمة منطقية عشوائية. |
-| Set Animator Float / Int By Var | Variable Buffer Value | ينسخ قيمة مخزن متغيّرات. |
-| Set Animator Bool / Int / Float By APF | | يضبط المعامل استنادًا إلى قيمة APF التي فعّلت المشغّل. |
+| Set Animator Float / Int By Var | Variable Buffer Value | ينسخ إجراء Float قيمة مخزن متغيّرات. لا أثر لإجراء Int في نسخة اللعبة الحالية. |
+| Set Animator Bool / Int / Float By APF | | يضبط المعامل من قيمة APF التي فعّلت المشغّل. |
+
+لا تعدّل إجراءات Set Animator Float أو Bool أو Int Value، وإجراءا Float وInt Random، وإجراء Set Animator Float By Var، وإجراءا Set Animator Int وFloat By APF المعامل طالما يتحكّم فيه منحنى حركة في وحدة التحكّم. بدأ Set Animator Bool Value باتباع هذا السلوك في النسخة 27541677 (2026-12-20). ولا تتحقّق من هذا الشرط إجراءات Toggle Animator Bool Value وSet Animator Bool Random وSet Animator Bool By APF وSet Animator Trigger.
 
 ### المتغيّرات وAPF والخصائص [#variables-apf-and-properties]
 
 | الإجراء | الإعدادات | الأثر |
-|--------|-----------|-------|
+|--------|----------|--------|
 | Variable Buffer Arithmetic | Type (Buffer -> Static أو Buffer -> Buffer أو Buffer -> Random)، وValue 1 وOperator وValue 2 أو Min/Max، وResult | يحسب `Value 1 op Value 2` ويضع الناتج في مخزن Result. العوامل المتاحة هي `+` و`-` و`*` و`÷` و`mod` و`pow` و`log`. |
-| Set Variable Buffer By APF | Variable Buffer | يحفظ قيمة APF الواردة في مخزن متغيّرات. |
+| Set Variable Buffer By APF | Variable Buffer | يخزّن قيمة APF الواردة في مخزن متغيّرات. |
 | Update APF Trigger | Key | يفعّل جميع مشغّلات On APF Trigger التي تنتظر المفتاح. |
-| Update APF Bool / Int / Float | Key وSet via (Static أو Variable Buffer) وValue | يرسل قيمة إلى مشغّلات On APF ... Change المطابقة. |
-| Update APF String | Key وSet via (Static أو Property) وValue أو Target + Component + Property | يرسل نصًا ثابتًا أو نصًا يقرؤه من خاصية في مكوّن. |
-| Set Property By APF | Target وComponent وProperty | يكتب قيمة APF الواردة في خاصية المكوّن. |
-| Set Property By Value | Variable Buffer وTarget وComponent وProperty | يكتب قيمة المخزن في خاصية أو حقل عام في المكوّن. لا تظهر الحقول المخفية عن هذا الإجراء، مثل الحقول القابلة للتحريك في [CVR Global Material Property Updater](cvr-global-material-property-updater). |
-| Set Spawnable Sync Value | Parameter وValue وUpdate Method (Override أو Add أو Subtract أو Toggle) | يغيّر قيمة متزامنة في المكوّن الأب [CVR Spawnable](cvr-spawnable). |
+| Update APF Bool / Int / Float | Key وSet via (Static أو Variable Buffer) وValue | يرسل قيمة إلى مشغّلات On APF ... Change المطابقة. عند القراءة من مخزن، يرسل Bool قيمة منطقية صحيحة إذا بلغت قيمة المخزن `0.5` أو أكثر. |
+| Update APF String | Key وSet via (Static أو Property) وValue أو Target + Component + Property | يرسل نصًا ثابتًا أو نصًا يقرؤه من خاصية مكوّن. |
+| Set Property By APF | Target وComponent وProperty | يكتب قيمة APF الواردة في خاصية مكوّن. |
+| Set Property By Value | Variable Buffer وTarget وComponent وProperty | يكتب قيمة المخزن في خاصية أو حقل عام في مكوّن. لا تظهر الحقول المحدّدة على أنها مخفية عن هذا الإجراء، مثل الحقول القابلة للتحريك في [CVR Global Material Property Updater](cvr-global-material-property-updater). |
+| Set Spawnable Sync Value | Parameter وValue وUpdate Method (Override أو Add أو Subtract أو Toggle) | يعدّل قيمة متزامنة على مكوّن [CVR Spawnable](cvr-spawnable) الذي يعلوه في التسلسل الهرمي، ويلزم تفعيل Use Additional Values فيه. |
+
+في نسخة اللعبة الحالية، تفشل بعض الإجراءات عند تنفيذها من مشغّل On APF ويظهر الاستثناء `NullReferenceException` في السجل، كما تتوقّف بقية إجراءات ذلك المشغّل عن التنفيذ بعد الإجراء الذي فشل. وتشمل هذه الحالات خيار Toggle في Set Game Object Active وSet Component Active، وإجراء Toggle Animator Bool Value، وإجراءات Random الثلاثة، وVariable Buffer Arithmetic وSet Spawnable Sync Value. قد يفشل Spawn Object بالطريقة نفسها عندما يضم الكائن الذي ينشئه مكوّن CVR Object Sync أو CVR Interactable أو CVR Spawnable. أما الكائن الخالي من تلك المكوّنات فيُنشأ بصورة طبيعية. مع مشغّلات APF، يمكن استخدام إجراءات By APF وإجراءات وخيارات Enable وDisable وSet المباشرة.
 
 ### الصوت والاستدعاءات والصفحات [#audio-calls-and-pages]
 
 | الإجراء | الإعدادات | الأثر |
-|--------|-----------|-------|
-| Play Audio / Stop Audio | Audio Source | يشغّل مصدر الصوت أو يوقفه. |
-| Method Call | Custom Event | يستدعي UnityEvent. يُستبعد من الاستدعاء أي هدف خارج قائمة سماح الحدث أو داخل أصل Prefab. |
+|--------|----------|--------|
+| Play Audio / Stop Audio | Audio Source | يشغّل مصدر الصوت أو يوقفه. لا يحدث شيء إذا لم يكن له مقطع صوتي. |
+| Method Call | Custom Event | يستدعي UnityEvent. تخضع الاستدعاءات للترشيح، فلا تُنفّذ الاستدعاءات التي تشير إلى أهداف خارج قائمة سماح الحدث أو داخل أصول Prefab. |
 | Lua Function Call | Lua Behaviour وGlobal Function Name | يستدعي دالة عمومية في نص برمجي تابع لمكوّن [CVR Lua Client Behaviour](cvr-lua-client-behaviour). |
-| Display World / Avatar / Spawnable / Group Detail Page | ID | يفتح صفحة التفاصيل للمعرّف المحدّد. تشترك هذه الإجراءات في مهلة انتظار عامة قدرها 3 ثوانٍ بين الاستدعاءات. |
+| Display World / Avatar / Spawnable / Group Detail Page | ID | يفتح صفحة التفاصيل للمعرّف المحدّد لدى اللاعب الذي فعّل المشغّل فقط. تشترك هذه الإجراءات في مهلة انتظار عامة قدرها 3 ثوانٍ بين الاستدعاءات. |
 
-أزال CCK إجراء Display Instance Detail Page من الخيارات المتاحة فيه، ولا يزال الإجراء موجودًا في اللعبة.
+لا يزال إجراء Display Instance Detail Page موجودًا في اللعبة، لكن CCK لم يعد يتيحه.
 
 ## العناصر القابلة للاستدعاء والعوالم [#props-versus-worlds]
 
-يحدّد CCK لكل مشغّل وإجراء أنواع المحتوى التي يجوز استخدامه فيها، سواء كانت العوالم أو العناصر القابلة للاستدعاء أو كليهما، وتعرض لوحة Inspector تنبيهًا عند اختيار ما لا يلائم نوع المحتوى. وتطبّق اللعبة القيود نفسها عند تحميل عنصر قابل للاستدعاء.
+يحدّد CCK لكل مشغّل وإجراء ما إذا كان مسموحًا به في العوالم أو العناصر القابلة للاستدعاء أو كليهما، وتنبّه لوحة Inspector إلى الخيارات غير الملائمة لنوع المحتوى. وتطبّق اللعبة مرشّح المحتوى على العنصر القابل للاستدعاء عند تحميله أيضًا.
 
-تُبقي اللعبة في العنصر القابل للاستدعاء مشغّلات On Interact Down/Up وOn Pickup Grab/Drop وOn Pickup Use Down/Up وOn Custom Trigger وOn Input Down/Up ومشغّلات APF الخمسة وOn State Machine Enter/Exit فقط، وتزيل ما عداها، بما في ذلك مشغّلات التصادم والمؤقّتات ومرور المؤشّر فوق الكائن وأحداث مكوّن CVR Pointer وأحداث مؤشّر Unity UI. كما تضبط نوع بث كل مشغّل على Local Not Networked وتحذف إجراءات Spawn Object.
+تقتصر المشغّلات التي يحتفظ بها العنصر القابل للاستدعاء على On Interact Down/Up وOn Pickup Grab/Drop وOn Pickup Use Down/Up وOn Custom Trigger وOn Input Down/Up ومشغّلات APF الخمسة وOn State Machine Enter/Exit. تُحذف جميع المشغّلات الأخرى، بما فيها مشغّلات التصادم والمؤقّتات ومرور المؤشّر والمؤشّرات ومؤشّر Unity UI (التي تتيحها لوحة Inspector للعناصر القابلة للاستدعاء). وتضبط اللعبة أيضًا نوع البث في جميع المشغّلات على Local Not Networked وتحذف إجراءات Spawn Object.
+
+على العنصر القابل للاستدعاء، يعمل Teleport Player وSit At Position دائمًا إذا تفعّل المشغّل بمدخلات اللاعب نفسه (On Interact أو On Pickup Grab أو Drop أو Use أو On Input) أو كان من نوع On APF. أما عند تفعيل On Custom Trigger أو مشغّلات On State Machine، فتخضع هذه الإجراءات لإعدادات اللاعب الخاصة بالسماح بتحريكه من دون مدخلات منه. ولا يسمح الإعداد الافتراضي بذلك إلا للعناصر القابلة للاستدعاء التي يملكها اللاعب أو أصدقاؤه. لا تخضع العوالم لهذا القيد.
+
+## مثال على زر في العالم يظهر أثره للجميع [#example-a-world-button-everyone-sees]
+
+1. أضف مكوّن Collider ومكوّن CVR Interactable إلى كائن GameObject الخاص بالزر. يلزم أن يكون المكوّنان على الكائن نفسه.
+2. أبقِ Trigger Type في المشغّل الأول على On Interact Down، واضبط Broadcast Type على Global Networked Buffered حتى يتلقّى اللاعبون الذين ينضمّون لاحقًا الحالة الحالية، ثم اضغط Create بجانب Network ID.
+3. أضف عملية Set Game Object Active، وضع الكائن المراد تبديل حالته في Targets واختر Toggle.
+4. استخدم Build & Test للتحقّق من عمل النقرة محليًا. يعمل عالم الاختبار المحلي دون اتصال، لذا ارفع العالم وانضم إلى جلسة واحدة بعميلين لاختبار الاتصال عبر الشبكة (يحافظ `--profile=<name>` ([خيار التشغيل](/cck/testing-and-performance#launch-options-for-testing)) على تسجيل دخول حساب ثانٍ). انقر في أحد العميلين وراقب الآخر، ثم أعد الانضمام بأحدهما للتحقّق من أن اللاعب المنضمّ لاحقًا يرى الحالة نفسها.
+
+في العنصر القابل للاستدعاء، تعمل جميع المشغّلات بنوع البث Local Not Networked، لذا لا يغيّر هذا الإعداد سوى ما يراه اللاعب الذي نقر الزر. ويمكن في هذه الحالة استخدام Set Spawnable Sync Value لتعديل قيمة متزامنة في مكوّن [CVR Spawnable](cvr-spawnable) تتحكّم في معامل Animator، ثم تبديل حالة الكائن من مكوّن Animator نفسه.
 
 ## صفحات ذات صلة [#related]
 
-[CVR Pointer](cvr-pointer)، و[CVR Variable Buffer](cvr-variable-buffer)، و[CVR Spawnable Trigger](cvr-spawnable-trigger)، و[CVR Pickup Object](cvr-pickup-object).
-
-## المصدر [#source]
-
-ترد الأنواع `ABI.CCK.Components.CVRInteractable` و`ABI.CCK.Components.CVRInteractableAction` و`ABI.CCK.Components.CVRInteractableActionOperation` و`ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` في `Assembly-CSharp.dll`، ويرد النوع المسؤول عن لوحة Inspector، `ABI.CCK.Components.CCK_CVRInteractableEditor`، في `Assembly-CSharp-Editor.dll`.
+انظر [CVR Pointer](cvr-pointer) و[CVR Variable Buffer](cvr-variable-buffer) و[CVR Spawnable Trigger](cvr-spawnable-trigger) و[CVR Pickup Object](cvr-pickup-object).

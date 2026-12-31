@@ -1,12 +1,12 @@
 ---
 title: "CVR Warp Point"
-description: "Ældre markør for teleporteringspunkter, som CCK beholder af hensyn til ældre scener. Markøren er skjult i menuen Add Component, og spillet indlæser den ikke."
+description: "Ældre markør for teleporteringspunkter, som CCK beholder af hensyn til gamle scener. Markøren er skjult i menuen Add Component, og spillet indlæser den ikke."
 tags: [cck, components, world, legacy]
 source: "CVRWarpPoint (Assembly-CSharp.dll)"
-sourceHash: "84cae5c57609"
+sourceHash: "70fb8500d736"
 ---
 
-CVR Warp Point blev brugt til at navngive teleporteringsmål i en verden. CCK indeholder stadig klassen, så ældre scener kan deserialiseres, men komponenten er skjult i menuen Add Component, og spillet har ingen tilsvarende klasse. Hvis du finder markøren på en ældre prefab, kan du slette den.
+CVR Warp Point er en ældre markør, der blev brugt til at navngive et mål for teleportering i en verden. CCK indeholder stadig klassen, så gamle scener kan deserialiseres, men komponenten er skjult i menuen Add Component og findes ikke i spillet. Hvis du finder den på en gammel prefab, kan du slette den.
 
 <Badge text="Ikke på tilladelseslisten" variant="caution" />
 
@@ -15,16 +15,12 @@ CVR Warp Point blev brugt til at navngive teleporteringsmål i en verden. CCK in
 | Navn | Type | Beskrivelse |
 |---|---|---|
 | `warpPointName` | `string` | Teleporteringspunktets visningsnavn. |
-| `warpPointDescription` | `string` | Beskrivelse, som vises sammen med navnet. |
+| `warpPointDescription` | `string` | Beskrivelse, der vises sammen med navnet. |
 
-I Inspector står der »Will teleport you to the position of this object on ui interaction.«
+Overskriften i Inspector lyder »Will teleport you to the position of this object on ui interaction.«
 
-## Kompatibilitet [#behaviour]
+## Status [#status]
 
-Attributten `[AddComponentMenu("")]` skjuler komponenten, så den ikke kan tilføjes via menuen i de aktuelle versioner af CCK. Klassen `CVRWorld` beholder kun det skjulte array `warpPoints` (`CVRWarpPoint[]`) af hensyn til serialisering.
+I de aktuelle versioner af CCK kan komponenten ikke tilføjes via menuen. [CVR World](cvr-world) har stadig en skjult liste over teleporteringspunkter, så gamle scener kan indlæses, men listen bruges ikke.
 
-Spillet indeholder ingen `CVRWarpPoint`, og indholdsfilteret har ingen regel for komponenten, så den har ingen virkning i spillet. Brug spawnpunkterne i [CVR World](cvr-world) eller en [CVR Portal Marker](cvr-portal-marker) til at angive mål for teleportering.
-
-## Kilde [#source]
-
-Komponenten er defineret som `CVRWarpPoint` i `Assembly-CSharp.dll`.
+Det aktuelle klientbuild har hverken komponenten eller en regel på tilladelseslisten for den, så et teleporteringspunkt har ingen virkning i spillet. Brug i stedet spawnpunkterne i [CVR World](cvr-world), en [CVR Portal Marker](cvr-portal-marker) eller handlingen Teleport Player i en [CVR Interactable](cvr-interactable).

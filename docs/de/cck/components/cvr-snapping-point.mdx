@@ -1,35 +1,43 @@
 ---
 title: "CVR Snapping Point"
-description: "Einrastpunkt für gehaltene Pickups und befestigbare Objekte, der beim Einrasten und Lösen Ereignisse auslöst."
+description: "Einrastpunkt für gehaltene Pickups und befestigbare Objekte mit Ereignissen beim Einrasten und Lösen."
 source: "ABI.CCK.Components.CVRSnappingPoint (Assembly-CSharp.dll)"
-sourceHash: "2f9c4cec1284"
+sourceHash: "06f66856ec79"
 ---
 
-An einem CVR Snapping Point rastet ein gehaltenes [CVR Pickup Object](cvr-pickup-object) ein, sobald eine Einrastreferenz des passenden Typs in Reichweite kommt. So lässt sich beispielsweise ein Gegenstand in eine Halterung einsetzen. Über die Ereignisse des Einrastpunkts können beim Einrasten und Herausziehen weitere Aktionen ausgelöst werden.
+An einem CVR Snapping Point rastet ein gehaltenes [CVR Pickup Object](cvr-pickup-object) ein, sobald eine seiner Einrastreferenzen mit passendem Typ in Reichweite kommt. Damit lässt sich etwa ein Gegenstand in eine Halterung oder ein Holster einsetzen. Über die Ereignisse des Einrastpunkts lassen sich beim Einrasten und Herausziehen weitere Aktionen auslösen.
 
 <Badge text="Freigegeben für den lokalen Avatar, für Props und für Welten" variant="success" />
 
-## Felder [#fields]
+Auf Avataren bleibt der Einrastpunkt nur auf der lokalen Kopie erhalten. Da er in den Kopien auf anderen Clients fehlt, kann nur der Avatarträger Pickups an den Einrastpunkten seines Avatars einrasten lassen.
+
+## Felder
 
 | Name | Typ | Standardwert | Beschreibung |
-|------|-----|--------------|--------------|
-| `type` | `string` | | Frei wählbare Kennung, mit der `allowedType` der Einrastreferenz übereinstimmen muss. |
-| `distance` | `float` | `0.05` | Radius in Metern, innerhalb dessen ein Objekt einrasten kann. |
-| `onSnapped` | `UnityEvent` | | Ereignis beim Einrasten eines Pickups oder eines befestigbaren Objekts an diesem Punkt. |
-| `onReleased` | `UnityEvent` | | Ereignis, das beim Lösen des eingerasteten Objekts ausgelöst wird. |
+|---|---|---|---|
+| `type` | `string` | | Kennung für passende Einrastreferenzen. Eine Referenz wird nur berücksichtigt, wenn ihr `allowedType` exakt übereinstimmt, einschließlich Groß- und Kleinschreibung. Ein leerer Typ gilt als `default`, sodass ein Einrastpunkt und eine Referenz mit jeweils leerem Typ zusammenpassen. |
+| `distance` | `float` | `0.05` | Einrastradius in Metern. Er wird im Weltkoordinatensystem gemessen und ist unabhängig von der Skalierung des GameObjects. |
+| `onSnapped` | `UnityEvent` | | Wird ausgelöst, wenn ein Pickup oder ein befestigbares Objekt an diesem Punkt einrastet. |
+| `onReleased` | `UnityEvent` | | Wird ausgelöst, wenn das eingerastete Objekt diesen Punkt verlässt. |
 
-Bei ausgewähltem Einrastpunkt stellt der Editor den Einrastradius als weiße Drahtgitterkugel mit Achsenlinien dar. Eine dunkle Kugel mit dem 1,25-Fachen dieses Radius markiert die Grenze, ab der sich das Pickup wieder löst.
+Bei ausgewähltem Einrastpunkt zeigt der Editor den Radius als weiße Drahtgitterkugel mit Achsenlinien. Eine dunkle Kugel mit dem 1,25-Fachen des Radius markiert die Grenze, ab der sich das Pickup löst.
 
-## Verhalten [#behaviour]
+## Einrasten eines gehaltenen Pickups
 
-In `Start` registriert sich der Einrastpunkt beim `CVRSnappingPointManager` des Spiels. Der Manager aktualisiert seine Liste, wenn das GameObject aktiviert oder deaktiviert wird, und trägt den Einrastpunkt aus, sobald das GameObject zerstört wird.
+Solange ein Spieler ein Pickup hält, sucht das Spiel den nächstgelegenen aktivierten Einrastpunkt, dessen Typ mit einer Einrastreferenz des Pickups übereinstimmt und in dessen Radius `distance` diese Referenz liegt. Das Spiel verschiebt das Pickup so, dass Referenzpunkt und Einrastpunkt zusammenfallen. Dabei ändert sich nur die Position, während die Drehung weiterhin durch die Hand bestimmt wird. Das Pickup bleibt eingerastet, bis die Hand die Referenz um mehr als das 1,25-Fache von `distance` vom Einrastpunkt wegbewegen würde.
 
-Solange ein Spieler das Pickup hält, sucht das Spiel den nächstgelegenen Einrastpunkt mit passendem Typ, in dessen Radius `distance` eine Einrastreferenz des Pickups liegt. Das Spiel zieht das Pickup so weit heran, dass Referenzpunkt und Einrastpunkt zusammenfallen. Das Pickup bleibt eingerastet, bis sich die Einrastreferenz um mehr als `1.25 * distance` vom Einrastpunkt entfernt.
+`onSnapped` wird beim Einrasten ausgelöst. `onReleased` wird am betreffenden Punkt ausgelöst, wenn der Spieler das Pickup aus dem zulässigen Bereich herauszieht oder es an einem anderen Punkt einrastet. Beim Loslassen des Pickups wird keines der beiden Ereignisse ausgelöst. Sobald kein Spieler das Pickup mehr hält, zieht der Einrastpunkt es nicht weiter an und es verhält sich wie gewohnt. Soll es in der Halterung bleiben, muss daher die Schwerkraft deaktiviert oder das Pickup kinematisch eingestellt werden.
 
-`onSnapped` wird zu Beginn des Einrastens an einem neuen Punkt ausgelöst, während `onReleased` am bisherigen Punkt ausgelöst wird, sobald das Pickup wegbewegt wird oder an einem anderen Punkt einrastet. Eine [CVR Attachment](cvr-attachment) mit dem Befestigungstyp für Einrastpunkte löst dieselben Ereignisse aus. `onSnapped` wird beim Befestigen an einem GameObject mit einem CVR Snapping Point ausgelöst, `onReleased` beim Lösen.
+Der Client des Spielers, der das Pickup hält, berechnet das Einrasten und löst als einziger die Ereignisse aus. Andere Spieler sehen über die normale Synchronisierung des Pickups, wie es sich zum Einrastpunkt bewegt, erhalten aber weder `onSnapped` noch `onReleased`. Die Ereignisse eignen sich für lokale Effekte oder zum Auslösen von Vorgängen mit eigener Synchronisierung.
 
-Wie bei anderen CCK-Ereignissen prüft das Spiel beim Laden des Inhalts die Aufrufe von `onSnapped` und `onReleased`. Dabei verwirft es unzulässige Aufrufe sowie Aufrufe an Objekten außerhalb des Inhalts.
+Das Spiel liest `type` einmal beim Start des Einrastpunkts aus, sodass spätere Änderungen ohne Wirkung bleiben. Das Feld `allowedType` einer Einrastreferenz wird bei jedem Greifen des Pickups ausgelesen. Eine Änderung wirkt sich daher ab dem nächsten Greifen aus. Wird die Komponente oder ihr GameObject deaktiviert, bleibt der Einrastpunkt bis zur erneuten Aktivierung außer Betrieb.
 
-## Verwandte Themen [#related]
+## Befestigungen
 
-Die Implementierung umfasst die Typen `ABI.CCK.Components.CVRSnappingPoint` und `ABI_RC.Core.InteractionSystem.BasePickupHandler` in `Assembly-CSharp.dll`. Einrastreferenzen werden im [CVR Pickup Object](cvr-pickup-object) eingerichtet. Die Befestigung von Objekten ist unter [CVR Attachment](cvr-attachment) beschrieben.
+Ein [CVR Attachment](cvr-attachment) mit dem Befestigungstyp für Einrastpunkte löst dieselben Ereignisse aus. `onSnapped` wird beim Befestigen an einem GameObject mit dieser Komponente ausgelöst, `onReleased` beim Lösen. Das befestigbare Objekt wählt den nächstgelegenen aktiven Einrastpunkt anhand seiner eigenen Typenliste und maximalen Befestigungsreichweite. Das Feld `distance` des Einrastpunkts spielt dabei keine Rolle.
+
+Wie bei anderen CCK-Ereignissen prüft das Spiel beim Laden des Inhalts die Aufrufe von `onSnapped` und `onReleased` und deaktiviert unzulässige Aufrufe sowie Aufrufe an Objekten außerhalb des Inhalts (siehe [Zulässige Komponenten](/cck/allowed-components)).
+
+## Verwandte Themen
+
+Die Einrastreferenzen werden am [CVR Pickup Object](cvr-pickup-object) eingerichtet. Befestigungen sind unter [CVR Attachment](cvr-attachment) beschrieben.

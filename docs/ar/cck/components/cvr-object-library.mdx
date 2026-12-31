@@ -1,32 +1,23 @@
 ---
 title: "CVR Object Library"
-description: "مكوّن قديم لفهرس الكائنات لا يظهر في قائمة Add Component وتزيله اللعبة عند تحميل المحتوى."
+description: "مكوّن قديم لفهرس الكائنات، مخفي من قائمة Add Component وتزيله اللعبة."
 source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
-sourceHash: "2eb2e66d2a07"
+sourceHash: "b92f942d8f23"
 ---
 
-يحتفظ مكوّن CVR Object Library القديم بفئات فهرس الكائنات وإدخالاته. ويُستبعد من المحتوى الجديد، إذ لا يمكن إضافته من القائمة وتزيله اللعبة عند تحميل المحتوى.
+يخزّن مكوّن CVR Object Library القديم فئات فهرس الكائنات وإدخالاته. لا تتاح إضافته من القائمة، وتزيله اللعبة عند تحميل المحتوى، لذا يُستبعد من المحتوى الجديد.
 
 <Badge text="غير مسموح به" variant="caution" />
 
 ## الحقول [#fields]
 
 | الاسم | النوع | الوصف |
-|---------------------------|----------------------------------|-------------|
-| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | الفئات، ولكل فئة `id` (`string`) و`name` (`string`) و`image` (`Texture2D`). |
-| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | الإدخالات، ولكل إدخال `name` (`string`) و`prefab` (`GameObject`) و`preview` (`Texture2D`) و`categoryId` (`string`) و`guid` (`string`). |
+|---|---|---|
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | الفئات، ولكلّ منها `id` (`string`) و`name` (`string`) و`image` (`Texture2D`). |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | الإدخالات، ولكلّ منها `name` (`string`) و`prefab` (`GameObject`) و`preview` (`Texture2D`) و`categoryId` (`string`) و`guid` (`string`). |
 
-يظلّ تعديل القائمتين ممكنًا من لوحة Inspector في CCK، حيث تحصل كل فئة جديدة على معرّف بالصيغة `b~<guid>`، ولا تتاح إضافة إدخالات إلى الفهرس إلا بعد إنشاء فئة واحدة على الأقل.
+لا يزال تعديل القائمتين متاحًا في لوحة Inspector في CCK. يُخصّص لكل فئة جديدة معرّف بالصيغة `b~<guid>`، ولا يمكن إضافة إدخالات قبل إنشاء فئة واحدة على الأقل.
 
 ## الحالة [#status]
 
-يُسجَّل الصنف بالسمة `[AddComponentMenu("")]`، ولذلك لا يظهر في قائمة Add Component. لا يضع CCK عليه وسم `Deprecated`، إلا أن مرشّح المحتوى في اللعبة لا يتضمّن قاعدة تخصّه، فتزيله اللعبة عند تحميل المحتوى أيًّا كان نوعه.
-
-## المصدر [#source]
-
-| النوع | التجميعة |
-|------|----------|
-| `ABI.CCK.Components.CVRObjectLibrary` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Scripts.Editor.CCK_CVRObjectLibraryEditor` | `Assembly-CSharp-Editor.dll` |
-| `ABI.CCK.Components.CVRObjectCatalogCategory` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Components.CVRObjectCatalogEntry` | `Assembly-CSharp.dll` |
+لا يظهر المكوّن في قائمة Add Component، لذا لا يوجد إلا في المشاريع القديمة. لا تتضمّن قائمة السماح في اللعبة قاعدة تخصّه، فتزيله من الأفاتارات والعناصر القابلة للاستدعاء والعوالم عند تحميلها، ولا تصل أيّ بيانات من القائمتين إلى اللعبة. ولا يوسم CCK المكوّن بأنه مهمل.

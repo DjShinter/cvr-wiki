@@ -1,176 +1,205 @@
 ---
 title: "Contentfilters"
-description: "De filters die het spel toepast bij het laden van avatars, props en werelden, met geblokkeerde content, de vervangende avatar, shadervervanging, non-SPI-compatibiliteit en materiaalkopieën."
+description: "Wat het spel tijdens het laden van avatars, props en werelden doet: filterinstellingen, groottelimieten, geblokkeerde avatars, Lookalikes en de vervangende figuur, serververwerking, shaderfilters, non-SPI-compatibiliteit en materiaalkopieën."
 tags: [cck, avatars, props, worlds, content-filter, shaders]
 source: "ABI_RC.Core.Util.ContentFiltering.ContentFilter (Assembly-CSharp.dll)"
-sourceHash: "2d93472bc03e"
+sourceHash: "5a91f4b0a537"
 ---
 
-Het spel filtert elke avatar, prop en wereld voordat die in de scène verschijnt. Het verwijdert niet-toegestane componenten en onderdelen die de kijker heeft uitgezet, vervangt zo nodig shaders en kan laadexemplaren eigen materialen geven. Deze regels verklaren waarom onderdelen die in de editor werken soms in het spel verdwijnen.
+Elke avatar, prop en wereld passeert het contentfilter van het spel voordat de content in de scène verschijnt. Het spel verwijdert componenten die niet zijn toegestaan of die de kijker heeft uitgeschakeld, vervangt indien nodig shaders en kopieert materialen per geladen exemplaar. De werking van het filter verklaart waarom iets in de editor werkt maar in het spel verdwijnt, en welke aanpassingen ervoor zorgen dat andere spelers de content zien zoals die is ontworpen.
 
-## Laadvolgorde [#the-load-pipeline]
+## Laadvolgorde
 
-1. Vóór het downloaden van een avatar controleert het spel voor de speler die de avatar draagt de blokkeerredenen (zelfmoderatie, contenttags en zichtbaarheid) en de maximale downloadgrootte van de kijker. Een avatar die voor niemand in de instantie zichtbaar zou zijn, wordt niet gedownload. De speler krijgt de vervangende avatar.
-2. Het spel koppelt de bundel. Het leest uit de API de compatibiliteitsversie en uit de bundelheader of de content met Unity 2019 is gebouwd. Beide bepalen welke correcties voor oudere content gelden.
-3. De **broncontrole** draait eenmaal per bundel op de prefab. Het spel verwijdert elk componenttype waarvoor geen regel voor dit contenttype bestaat (zie [Toegestane componenten](/cck/allowed-components)), schakelt niet-toegestane UnityEvent-aanroepen uit, zet alle GameObject-tags op `Untagged`, corrigeert lagen en maakt waar nodig collidermeshes leesbaar.
-4. Het spel maakt elk exemplaar inactief aan en voert de **exemplaarcontrole** uit. Daarbij gelden de filters van de kijker, telt het spel componenten voor de limieten per exemplaar, verplaatst het avatars naar de spelerslagen en kopieert het materialen. Het spel verdeelt dit werk over frames. Alle lopende laadbewerkingen delen een budget van 3 ms per frame.
-5. Als de exemplaarcontrole een uitzondering geeft, toont het spel de vervangende avatar met `Error`. Geeft alleen het filteren van een component een uitzondering, dan verwijdert het spel die component en gaat het door.
+1. Als de servers van ChilloutVR de upload nog verwerken, wacht het spel eerst tot die verwerking klaar is (zie [Serververwerking](#server-processing)).
+2. Voordat het spel een avatar downloadt, controleert het of de kijker deze mag zien op basis van zelfmoderatie, contenttags, de instelling Show Avatars for en de limieten voor de downloadgrootte en de uitgepakte grootte. Als de avatar niet mag worden weergegeven, downloadt het spel deze niet. De kijker ziet dan de Lookalike van de speler die de avatar draagt of de vervangende figuur, met de reden als status op diens naamplaatje (zie [Geblokkeerde content, Lookalikes en de status op het naamplaatje](#blocked-content-lookalikes-and-the-nameplate-status)). De lokale avatar wordt altijd gedownload en valt buiten de eigen groottelimieten. Bij het laden blijven de instelling voor content voor volwassenen en, zolang Filter Own Avatar aanstaat, de eigen tagfilters wel van toepassing (zie [Content voor volwassenen en contenttags](#mature-content-and-content-tags)). Als die de avatar blokkeren, gebruikt de lokale speler de vervangende figuur als rood hologram.
+3. Bij het laden van de bundel leest het spel de markering die aangeeft of de upload non-SPI is. Deze markering heeft geen effect meer op avatars en props. Bij een wereld bepaalt de markering alleen of in VR de handmatige multi-passmodus als terugvaloptie wordt gebruikt (zie [Shaders zonder single pass instanced-ondersteuning](#shaders-without-single-pass-instanced-support)). Het spel past geen [correcties voor oudere content](#legacy-content-fixes) meer toe op oude bundels.
+4. Eenmaal per bundel verwijdert het spel alle componenttypen die voor het betreffende contenttype niet zijn toegestaan (zie de lijsten onder [Toegestane componenten](/cck/allowed-components)). Het schakelt niet-toegestane UnityEvent-aanroepen uit, zet alle GameObject-tags op `Untagged` en corrigeert de lagen.
+5. Het spel bereidt vervolgens elk exemplaar dat spawnt voor op weergave aan de kijker. Het past de filterinstellingen van die speler toe, telt componenten voor de limieten per exemplaar, verplaatst avatars naar de spelerslagen en kopieert waar nodig materialen. Wanneer veel content tegelijk laadt, verdeelt het spel dit werk over meerdere frames. Het kan daardoor even duren voordat de content verschijnt.
+6. Als de voorbereiding van een exemplaar mislukt, verwijdert het spel de avatar en zien de kijkers de vervangende figuur als rood hologram, met de status Failed to load op het naamplaatje van de speler die de avatar draagt. Als de verwerking van slechts één component mislukt, verwijdert het spel die component en gaat het verder.
 
-Voor werelden voert het spel beide controles tegelijk uit op de scène, en opnieuw op elke prefab die de wereld later instantieert. De instellingen van de kijker gelden niet voor werelden. De onderstaande schakelaars verwijderen daar dus geen onderdelen.
+Voor werelden voert het spel stappen 4 en 5 tegelijk uit bij het laden van de scène, en opnieuw voor elke prefab waarvan de wereld later een exemplaar maakt. De filterinstellingen van de kijker gelden niet voor werelden. Geen van de onderstaande instellingen verwijdert dus onderdelen uit een wereld.
 
-## Filterinstellingen [#filter-settings]
+## Filterinstellingen
 
-Elke speler stelt de filters afzonderlijk in voor avatars en props. Elk filter heeft drie waarden, opgeslagen als geheel getal.
+Elke speler stelt de filters in via het tabblad Content Filters onder Settings, met een aparte lijst voor avatars en props. Een aantal botsingsinstellingen voor avatars staat op het tabblad Interactions. Elk filter biedt drie keuzes.
 
-| Waarde | Betekenis |
-|-------|---------|
-| `0` | Verwijderd voor iedereen. |
-| `1` | Verwijderd tenzij een vriend de avatar draagt of de prop heeft gespawnd. De eigen avatar en props tellen mee als content van een vriend. |
-| `2` | Nooit verwijderd. |
+| Keuze | Betekenis |
+|--------|---------|
+| Hide (Disable bij de botsingsinstellingen) | Verwijderd voor iedereen. |
+| Friends | Verwijderd, behalve bij content van vrienden (avatars die vrienden dragen en props die vrienden hebben gespawnd). De eigen avatar en props tellen mee als content van vrienden. |
+| Show (Everyone bij de botsingsinstellingen) | Nooit verwijderd. |
 
-De tabel vermeldt wat elk filter verwijdert, welke `Removable`-vlag in de componentregel hoort en wat de standaardwaarden zijn. De instellingssleutels zijn `ContentFilter<Name>` voor avatars en `ContentFilterProps<Name>` voor props, tenzij anders vermeld.
+De tabel vermeldt wat elke instelling verwijdert en welke standaardwaarde geldt. Een lege cel bij de standaardwaarde voor props betekent dat de instelling voor props niet bestaat.
 
-| Filter (`Name`) | `Removable`-vlag | Wat het filter verwijdert | Standaard voor avatars | Standaard voor props |
-|-----------------|------------------|-----------|----------------|--------------|
-| `LoudAudio` | `Audio` (1), ook `AudioFilters` | `AudioSource`, [CVR Particle Sound](/cck/components/cvr-particle-sound) en alle audiofilters | 2 | 2 |
-| `AudioFilters` | `AudioFilters` (2) | Unity-audiofilters (chorus, vervorming, echo, hoogdoorlaatfilter, laagdoorlaatfilter en galm) en `SteamAudioSource` | 1 | 1 |
-| `LongRangeAudio` | `LongRangeAudio` (4) | Elke `AudioSource` met Spatial Blend lager dan `1` | 2 | 2 |
-| `ParticleSystems` | `Particles` (8) | `ParticleSystem`, de bijbehorende renderer en krachtvelden | 2 | 2 |
-| `Cameras` | `Cameras` (16) | `Camera`, `Projector`, [CVR Blitter](/cck/components/cvr-blitter), [CVR Blitter Controller](/cck/components/cvr-blitter-controller), [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater), [CVR Material Data Provider](/cck/components/cvr-material-data-provider), [CVR Render Controller](/cck/components/cvr-render-controller), [CVR Texture Property Parser](/cck/components/cvr-texture-property-parser) | 2 | 2 |
-| `Lights` | `Lights` (32) | `Light`. Het spel schakelt ook de module Lights van deeltjessystemen uit. | 2 | 2 |
-| `Collider` | `Colliders` (64) | Box Collider, Capsule Collider, Sphere Collider en Mesh Collider, en op avatars ook Wheel Collider | 2 | 2 |
-| `InteractionPhysicsCollidersEnabled`, `InteractionPropsPhysicsCollidersEnabled` | `PhysicsColliders` (128) | Op avatars alle colliders behalve triggers op de lokale avatar. Op props vaste colliders. Triggers en Wheel Colliders blijven behouden, maar botsen niet meer met de lokale speler. | 2 | 2 |
-| `InteractionPhysicsCollidersSelfEnabled` | `SelfCollision` (256) | Vaste colliders op de lokale avatar | alleen lokale avatar | |
-| `InteractionPhysicsCollisionEnabled`, `InteractionPropsPhysicsCollisionEnabled` | `PhysicsCollision` (512) | Botsingen tussen deeltjes en de lokale spelerslaag | 2 | 2 |
-| `DynamicBone` | `DynamicBones` (1024) | Dynamic Bone en bone cloth en bone spring van Magica Cloth | 2 | 2 |
-| `DynamicMesh` | `DynamicMesh` (2048) | Mesh cloth van Magica Cloth | 2 | 2 |
-| `DynamicBoneCollision` | `DynamicsColliders` (4096) | Colliders van Dynamic Bone en Magica Cloth | 2 | 2 |
-| `InteractionMovementParentEnabled` (gedeeld) | `MovementParent` (8192) | [CVR Movement Parent](/cck/components/cvr-movement-parent) | 2 | 2 |
-| `VideoPlayers` | `VideoPlayer` (16384) | [CVR Video Player](/cck/components/cvr-video-player) | alleen props | 1 |
-| `WindZones` | `WindZone` (32768) | Windzones van Unity en Magica | alleen props | 2 |
-| `FluidVolumes` | `FluidVolume` (65536) | [Fluid Volume](/cck/components/fluid-volume) | alleen props | 2 |
-| `GravityZones` | `GravityZone` (131072) | [Gravity Zone](/cck/components/gravity-zone) | alleen props | 1 |
-| `CustomShaders` | `CustomShaders` (262144) | Het filter vervangt alleen shaders, zoals hieronder beschreven. | 2 | 2 |
-| `Scripts` | `Scripts` (524288) | Lua-scripts worden niet gestart. | 1 | 1 |
+| Menu-instelling | Wat het filter verwijdert | Standaard voor avatars | Standaard voor props |
+|--------------|-----------|----------------|--------------|
+| Loud Audio | Elke `AudioSource`, elke [CVR Particle Sound](/cck/components/cvr-particle-sound) en alle audiofilters, ongeacht het volume | Show | Show |
+| Audio Filters | Unity-audiofilters (chorus, vervorming, echo, hoogdoorlaatfilter, laagdoorlaatfilter en galm) en `SteamAudioSource` | Friends | Friends |
+| Long Range Audio | Niets. Het spel markeert `AudioSource` en [CVR Particle Sound](/cck/components/cvr-particle-sound) op de avatar of prop als geluid met een kort bereik (zie [Audio](#audio)) | Show | Show |
+| Particle Systems | `ParticleSystem`, de bijbehorende renderer en krachtvelden | Show | Show |
+| Cameras | `Camera`, `Projector`, [CVR Blitter](/cck/components/cvr-blitter), [CVR Blitter Controller](/cck/components/cvr-blitter-controller), [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater), [CVR Material Data Provider](/cck/components/cvr-material-data-provider), [CVR Render Controller](/cck/components/cvr-render-controller), [CVR Texture Property Parser](/cck/components/cvr-texture-property-parser) | Show | Show |
+| Lights | `Light`. Het spel schakelt ook de module Lights van deeltjessystemen uit | Show | Show |
+| Collider/Trigger (voor props onder Prop Animator Triggers Interaction) | Box Collider, Capsule Collider, Sphere Collider en Mesh Collider (en bij avatars Wheel Collider) | Show | Show |
+| Enable Colliders (op het tabblad Interactions voor avatars, Prop Physics Intercollision voor props) | Avatars: alle colliders behalve triggers op de lokale avatar. Props: vaste colliders. Triggers en Wheel Colliders blijven behouden, maar botsen niet meer met de lokale speler | Everyone | Everyone |
+| Enable Selfcollision (schakelaar op het tabblad Interactions) | Vaste colliders op de lokale avatar als de instelling uitstaat | On | |
+| Enable Particle Collision (op het tabblad Interactions voor avatars, Prop Physics Intercollision voor props) | Botsingen van deeltjes met de lokale spelerslaag | Everyone | Everyone |
+| Bone Dynamics | Dynamic Bone en de bone cloth en bone spring van Magica Cloth | Show | Show |
+| Cloth Dynamics | Mesh cloth van Magica Cloth | Show | Show |
+| Dynamics Colliders | Colliders van Dynamic Bone en Magica Cloth | Show | Show |
+| Enable Movement Parent (op het tabblad Interactions, gedeelde instelling voor avatars en props) | [CVR Movement Parent](/cck/components/cvr-movement-parent) | Everyone | Everyone |
+| Video Players | [CVR Video Player](/cck/components/cvr-video-player) | | Friends |
+| Wind Zones | Windzones van Unity en Magica | | Show |
+| Fluid Volumes | [Fluid Volume](/cck/components/fluid-volume) | | Show |
+| Gravity Zones | [Gravity Zone](/cck/components/gravity-zone) | | Friends |
+| Custom Shaders | Het spel vervangt shaders, zoals hieronder beschreven. Er worden geen onderdelen verwijderd | Show | Show |
+| Scripts | Lua-scripts starten niet. Op de scriptingbranch worden ook WASM-scripts verwijderd | Friends | Friends |
 
-Wanneer een speler onder zelfmoderatie **Show** kiest voor een avatar, blijven camera’s, lichten, dynamische bones, dynamische meshes, dynamische colliders en scripts behouden, ook als het filter die zou verwijderen. De filters voor audio, deeltjes, colliders en shaders blijven van kracht.
+Sommige tooltips in het menu omschrijven deze instellingen vrij ruim. Loud Audio verwijdert alle audiobronnen, ongeacht hun volume. Long Range Audio verkort het bereik van geluid en laat de bronnen intact.
 
-Scripts zijn alleen relevant op de scriptingbranches. Op de standaardbranch `public` hebben Lua- en WASM-componenten geen toelatingsregel en verdwijnen ze uit alle avatars, props en werelden.
+Op de scriptingbranch (public-scripting) verwijdert het filter Scripts WASM-scripts uit avatars en props. Als de kijker scripts verbergt, heeft diens client dus helemaal geen exemplaar van het script. Standaard draaien de scripts alleen voor de speler die de avatar draagt of de prop heeft gespawnd en diens vrienden. Werelden vallen buiten deze filters, waardoor wereldscripts voor iedereen draaien.
 
-Op avatars krijgen colliders die behouden blijven zo nodig een kinematische `Rigidbody` zonder zwaartekracht. Op de lokale avatar verwijdert het spel altijd vaste colliders onder de heupbone, zodat die de speler niet kunnen wegduwen. Deeltjes van avatars en props botsen nooit met laag 2 (`Ignore Raycast`) en de kracht op colliders is begrensd tot `1000000`.
+In de spelerslijst van het Quick Menu biedt Avatar Visibility de opties Force Hide, Force Lookalike, Use Content Filter (standaard) en Force Show. Prop Visibility biedt Force Hide, Use Content Filter en Force Show. Als een speler via zelfmoderatie Force Show kiest voor een speler of diens avatar, blijven camera's, lichten, dynamische bones, dynamische meshes, colliders voor dynamics en scripts behouden, ook als een filter die zou verwijderen. De filters voor audio, deeltjes, colliders en shaders blijven van toepassing. Bij props houdt Force Show geen van deze onderdelen in stand.
 
-## Limieten tijdens het filteren [#limits-applied-while-filtering]
+Filter Own Avatar (standaard aan) past deze filters ook toe op de lokale avatar, met de instellingen voor vrienden. Als deze optie uitstaat, behandelt het spel de lokale avatar alsof Force Show is gekozen. Houd hier tijdens het testen rekening mee, want de eigen instellingen voor Friends bepalen mede hoe de lokale avatar eruitziet.
 
-Het spel telt bepaalde componenten per geladen exemplaar en verwijdert alles boven de limiet. Avatars en props mogen elk 100 audiobronnen en 100 audiofilters hebben. Props mogen één videospeler bevatten. Zie [Contentlimieten](/cck/content-limits) voor de overige waarden en de inschakelbare limieten van Advanced Safety.
+Op de standaardbranch `public` staan Lua- en WASM-scripts niet op de toelatingslijst. Het spel verwijdert ze daarom uit alle avatars, props en werelden. Ze draaien alleen op de scriptingbranch (public-scripting).
 
-## Geblokkeerde content en de vervangende avatar [#blocked-content-and-the-fallback-avatar]
+Colliders op avatars die het filter passeren krijgen een kinematische `Rigidbody` zonder zwaartekracht als die nog ontbreekt. Het spel verwijdert altijd de vaste colliders onder de heupbone van de lokale avatar, zodat die de speler niet kunnen wegduwen. Deeltjes van avatars en props botsen nooit met laag 2 (`Ignore Raycast`). De kracht op colliders is begrensd tot `1000000`.
 
-Als een avatar niet kan of mag laden, gebruikt het spel de vervangende avatar. Daarop staat de reden als tekst. De redenen komen uit de vlaggenenum `ABI_RC.Systems.ContentLoading.BlockReasons`.
+Show Lookalikes for (Nobody, Friends of Everyone, standaard Everyone, opgeslagen als `ContentFilterLookalikes`) verwijdert geen onderdelen. De instelling bepaalt van welke spelers de kijker een Lookalike ziet wanneer hun avatar niet wordt weergegeven. Voor de overige spelers verschijnt de vervangende figuur (zie [Lookalikes](/avatars/lookalikes)).
 
-| Reden | Waarde | Tekst op de vervangende avatar | Oorzaak |
-|--------|-------|-----------------------------|-------|
-| `NotLoggedIn` | 1 | Not Logged In | Avatar van de speler in de aanmeldruimte. |
-| `AvatarRemoved` | 2 | Avatar Removed | De avatar is niet meer beschikbaar. |
-| `LoadFailed` | 4 | Failed to load Avatar | Het spawnen vanuit de bundel is mislukt. |
-| `BundleLoadFailed` | 8 | Bundle Load Failure | De assetbundel kon niet worden geladen. |
-| `AsyncError` | 16 | Async Error | Een initialisatietaak is na filtering mislukt. |
-| `FilterError` | 32 | Error | Het contentfilter gaf een uitzondering. |
-| `Incompatible` | 64 | Content Incompatible | De API markeert de avatar als incompatibel (verkeerd platform, niet-ondersteunde versie of geen geldige sleutel). |
-| `MaxSize` | 128 | Blocked by Max Size | Het bestand overschrijdt `ContentFilterMaxDLSize` van de kijker, in MB (`0` betekent geen limiet). |
-| `SelfModeration` | 512 | Avatar Blocked by Self Moderation | De kijker heeft de speler of de avatar geblokkeerd. |
-| `Hidden` | 1024 | Avatar Blocked by Visibility | De kijker heeft de avatar handmatig verborgen. |
-| `MatureContent` | 2048 | Avatar Blocked for Mature Content | De avatar heeft de tag `Explicit` of `Gore` en de kijker staat content voor volwassenen niet toe. |
-| `Visibility` | 4096 | Avatar Blocked by Visibility | `ContentFilterVisibility` van de kijker verbergt avatars van spelers buiten de vriendenlijst of van alle spelers. |
-| `Explicit` tot `Jumpscare` | 8192 tot 1048576 | Avatar Blocked by (tagnamen) | De avatar heeft een tag die de kijker filtert, zoals hieronder beschreven. |
+### Groottelimieten
 
-De vervangende avatar gebruikt dezelfde spelerslagen als een gewone avatar en ondergaat dezelfde exemplaarcontrole. Voor props is er geen vervangend model. Het spel spawnt een geblokkeerde prop niet en toont de reden op de HUD, bijvoorbeeld “Prop Blocked by Self Moderation”, “Blocked by Max Size” of de tagnamen. Bij props gebruikt de groottecontrole `ContentFilterPropsMaxDLSize`. Eigen props slaan het zichtbaarheidsfilter over en een prop die het systeem spawnt, wordt nooit geblokkeerd.
+Elke speler stelt ook twee groottelimieten in voor avatars en twee voor props. De maximale downloadgrootte is standaard `200` MB (`ContentFilterMaxDownloadSize` en voor props `ContentFilterPropsMaxDownloadSize`). De maximale uitgepakte grootte is standaard `500` MB (`ContentFilterMaxDecompressedSize` en `ContentFilterPropsMaxDecompressedSize`). Eén MB staat hier voor 1.048.576 bytes. De downloadgrootte is de bestandsgrootte. De uitgepakte grootte is de waarde die de servers van ChilloutVR voor de upload melden en die in de releaseopmerkingen van 2026.6.0 wordt omschreven als geschat geheugengebruik. Het spel controleert eerst de downloadgrootte. Bij een limiet van `0` geldt geen beperking. Een upload waarvoor geen uitgepakte grootte bekend is, passeert die controle altijd. De waarde uit de oude instelling met één groottelimiet blijft voor spelers die deze hadden ingesteld behouden als maximale downloadgrootte.
 
-## Content voor volwassenen en contenttags [#mature-content-and-content-tags]
+Het spel controleert de grootte nooit bij de lokale avatar, een Build & Test-avatar, een avatar of prop waarvoor de speler via zelfmoderatie Force Show kiest, of een wereld. Voor eigen props gelden de eigen limieten zolang het filter voor eigen props aanstaat (`PlayerLocalPropFiltering`, standaard aan). Bij een overschrijding weigert het spel de prop te spawnen met de melding Prop spawn refused, "Over your max download size" of "Over your max decompressed size". Als een prop toch binnenkomt en een limiet overschrijdt, verwijdert het spel deze met de melding Your prop was removed.
 
-De tags komen uit de metadata die bij het uploaden wordt ingesteld: `Gore`, `Horror`, `Jumpscare`, `Explicit` (naaktheid), `Suggestive`, `Violence`, `FlashingEffects`, `LoudAudio`, `ScreenEffects` en `LongRangeAudio`. Het spel controleert ze in deze volgorde.
+## Limieten tijdens het filteren
 
-1. Een handmatig verborgen avatar of prop wordt geblokkeerd met `Hidden`.
-2. Content met `Explicit` of `Gore` geldt als content voor volwassenen. Als die niet aanstaat voor de kijker, wordt de content geblokkeerd met `MatureContent`. De optie moet op het account ontgrendeld én ingeschakeld zijn. Handmatig weergeven via zelfmoderatie omzeilt dit niet.
-3. Vanaf dit punt blijft handmatig weergegeven content zichtbaar.
-4. Voor `Explicit`, `Suggestive`, `FlashingEffects`, `ScreenEffects`, `Violence`, `Gore`, `Horror` en `Jumpscare` blokkeert het spel de content als het overeenkomstige filter die voor de betreffende speler verwijdert. `Explicit` en `Gore` staan standaard op `0`, de overige op `2`.
-5. Tot slot past het spel het zichtbaarheidsfilter toe.
+Het spel telt bepaalde componenten per geladen exemplaar en verwijdert alles boven het maximum: 100 audiobronnen en 100 audiofilters op avatars en props, en één videospeler per prop. Zie [Contentlimieten](/cck/content-limits) voor de overige waarden en de experimentele limieten die een speler via Advanced Safety kan inschakelen.
 
-De tags `LoudAudio` en `LongRangeAudio` blokkeren nooit een hele avatar of prop. De audiofilters werken op de componenten, ongeacht de tags.
+## Audio
 
-Met [Advanced Tagging](/cck/components/cvr-avatar) kunnen afzonderlijke GameObjects op een avatar tags krijgen. Tijdens de exemplaarcontrole verwijdert het spel elk item waarvan de kijker de tags filtert en activeert het bijbehorende `fallbackGameObject`. Items met `Explicit` of `Gore` verdwijnen ook als de kijker content voor volwassenen heeft uitgezet. Als het account de optie nog niet heeft ontgrendeld, verdwijnen ze al bij de broncontrole.
+Bij de voorbereiding van elk exemplaar leidt het spel elke `AudioSource` naar de mixergroep voor avatars, props of werelden en stelt het de beginprioriteit in op 64 voor werelden, 128 voor avatars en 192 voor props. Het spel stelt deze prioriteit eenmaal in bij het laden en herstelt de waarde later niet.
 
-## Filters voor aangepaste shaders [#custom-shader-filtering]
+Voor alle audiobronnen op avatars en props zet het spel Spatialize aan, ongeacht Spatial Blend, zodat het geluid via de spatializer van het spel gaat. De spatializer krijgt een bereiklimiet van 40 m voor avatarbronnen, 80 m voor propbronnen en 15 m voor bronnen met een kort bereik. Een bron krijgt een kort bereik wanneer de instelling Long Range Audio van de kijker geluid met een groot bereik verbergt voor die avatar of prop. De bron zelf blijft behouden. Audiobronnen in werelden behouden hun ingestelde waarde voor Spatialize. Voor geluiden uit [CVR Particle Sound](/cck/components/cvr-particle-sound) gelden dezelfde regels, afhankelijk van het contenttype waartoe de component behoort.
 
-Wanneer `CustomShaders` voor een avatar of prop wordt gefilterd, krijgt elk materiaal van dat exemplaar een eigen kopie. Het spel zoekt de shader van de kopie opnieuw op naam met `Shader.Find` en gebruikt het gevonden resultaat. Als de shader ontbreekt, gebruikt het materiaal de `Standard`-shader van Unity. Materialen waar alleen animaties naartoe wisselen, worden ook verwerkt, zodat de oorspronkelijke shader niet kan terugkeren via zo’n wissel. Het avatarvoorbeeld in de menu’s past alleen de filters voor deeltjes en aangepaste shaders toe.
+## Geblokkeerde content, Lookalikes en de status op het naamplaatje
 
-`Standard` behoudt eigenschappen met overeenkomstige namen. Als een materiaal de hoofdtextuur ook in `_MainTex` opslaat en de kleur in `_Color`, blijft het uiterlijk na vervanging ongeveer gelijk.
+Wanneer een avatar voor een kijker niet kan of mag laden, verschijnt de reden niet meer als tekst op een vervangende avatar. De kijker ziet de [Lookalike](/avatars/lookalikes) van de speler die de avatar draagt, of de vervangende figuur, het ingebouwde vervangende model in de spelerskleuren van die speler. De reden staat als statusregel op diens naamplaatje. Als de speler een Generic-avatar draagt, vervangt het spel een Humanoid-Lookalike of de vervangende figuur door het generieke vervangende model.
 
-## Shaders zonder single pass instanced-ondersteuning [#shaders-without-single-pass-instanced-support]
+De Lookalike verschijnt alleen als alle redenen binnen deze categorieën vallen: incompatibele content, een Build & Test-avatar of Lookalike-voorbeeld, een van beide groottelimieten, de instelling Show Avatars for, de tags Flashing Effects, Screen Effects of Jumpscare, serververwerking of Force Lookalike. Als de maker heeft aangegeven dat geen van de tags van de avatar op de Lookalike van toepassing is, kan deze ook verschijnen bij blokkades vanwege content voor volwassenen en de tags Explicit, Suggestive, Violence, Gore en Horror. Behalve bij Force Lookalike moet de instelling Show Lookalikes for van de kijker ook de speler omvatten die de avatar draagt. Een kijker die Force Hide voor de avatar heeft ingesteld, ziet altijd de vervangende figuur. Dat geldt ook voor een kijker bij wie het laden van de avatar mislukt, met de figuur als rood hologram.
 
-ChilloutVR rendert VR met single pass instanced-stereo (SPI). Shaders die voor de oude dubbelbrede stereomodus zijn geschreven, kunnen maar in één oog zichtbaar zijn. De API kent aan elke avatar, prop en wereld een compatibiliteitsversie toe. Content met `NotSpi` krijgt de correctie `ShaderReplacement`. `ABI_RC.Core.LegacyMitigation.NonSpiHelper` kiest het verdere gedrag op basis van de huidige wereld.
+De oude teksten op de vervangende avatar komen overeen met de volgende statussen op het naamplaatje.
 
-| Huidige wereld | Modus | Strategie | Effect |
-|---------------|-----------|----------|--------|
-| Non-SPI | VR of Desktop | Handmatige multi-pass | In VR rendert elk oog met een eigen camera en staat het globale shadersleutelwoord `CVR_NON_SPI_HACK` aan. Non-SPI-avatars en -props behouden hun shaders. De shaders van de wereld worden nooit vervangen. |
-| SPI | VR | Shadervervanging | Voor non-SPI-avatars en -props zoekt het spel shaders op dezelfde manier op naam als bij het filter voor aangepaste shaders. |
-| SPI | Desktop | Geen | Er verandert niets. |
+| Oude tekst op de vervangende avatar | Status op het naamplaatje |
+|---------------------------------|------------------|
+| Not Logged In | Not logged in, op het eigen naamplaatje in de aanmeldruimte |
+| Avatar Removed | Removed |
+| Failed to load Avatar, Bundle Load Failure, Async Error, Error | Failed to load, ook bij mislukte serververwerking en als de client van de speler die de avatar draagt deze zelf niet kon laden |
+| Content Incompatible | Incompatible, ook voor Build & Test-avatars en tegenwoordig Lookalike-voorbeelden |
+| Blocked by Max Size | Download size of Decompressed size |
+| Avatar Blocked by Self Moderation | Self Moderation, ook bij Force Hide |
+| Avatar Blocked by Visibility | Visibility, door de instelling Show Avatars for |
+| Avatar Blocked for Mature Content | Mature |
+| Avatar Blocked by (tagnamen) | De tagnaam, gevolgd door ` +` als er meerdere redenen gelden |
 
-Bij het wisselen tussen Desktop en VR kiest het spel de strategie opnieuw en vervangt het shaders die daar nog op wachten. De API kan ook aangeven dat een non-SPI-bundel geen compatibiliteitscorrecties meer nodig heeft, bijvoorbeeld nadat de server de bundel heeft verwerkt. Het spel behandelt de bundel dan als moderne content. In Desktop zijn deze correcties niet nodig. Test non-SPI-content daarom altijd in VR in een moderne wereld.
+Nieuwe statussen geven de voortgang en keuzes bij zelfmoderatie aan: Queued, Downloading N%, Loading, Waiting for wearer, Processing, Processing paused, Lookalike en Shown. [Lookalikes](/avatars/lookalikes#the-nameplate-status) vermeldt alle statussen met hun betekenis.
 
-## Correcties voor oudere content [#legacy-content-fixes]
+Als de lokale avatar niet kan laden, krijgt de lokale speler zelf de vervangende figuur als rood hologram. Het spel filtert een Lookalike of vervangende figuur niet en voert daarop ook niet de gebruikelijke voorbereiding voor avatars uit. Het spel rendert de figuren op dezelfde spelerslagen: `PlayerLocal` (8) voor de lokale speler en `PlayerNetwork` (10) voor alle andere spelers.
 
-Bij het koppelen van een bundel kent het spel een verzameling `ContentFixes` toe.
+Props hebben geen vervangend model. Een geblokkeerde prop spawnt niet. Bij een eigen prop toont de HUD Your prop was removed met de reden ("Prop Blocked by Self Moderation", "Blocked by Download Size", "Blocked by Decompressed Size", de tagnamen). Eigen props slaan het zichtbaarheidsfilter over en een prop die het systeem spawnt, wordt nooit geblokkeerd.
 
-| Correctie | Waarde | Van toepassing op | Effect |
-|-----|-------|------------|--------------|
-| `ReadableColliderMeshes` | 1 | Elke bundel | Een `MeshCollider` met een niet-leesbare mesh krijgt een leesbare kopie, tenzij de standaard Cooking Options bij een uniforme schaal worden gebruikt. |
-| `ShaderReplacement` | 2 | Compatibiliteitsversie `NotSpi` | Maakt de hierboven beschreven shadervervanging mogelijk. |
-| `TerrainFoliage` | 4 | Bundels gebouwd met Unity 2019 | In werelden met terrein zet het spel gras dat met `Legacy Shaders/Diffuse` is geladen terug op de shader `Hidden/TerrainEngine/Details/WavingDoublePass` uit de bundel. |
+## Content voor volwassenen en contenttags
 
-Voor werelden die vóór Unity 6 zijn gebouwd, zoekt het spel ook de TextMeshPro-materialen opnieuw op shadernaam op.
+De tags komen uit de metadata die bij het uploaden van de content wordt ingesteld: `Gore`, `Horror`, `Jumpscare`, `Explicit` (naaktheid), `Suggestive`, `Violence`, `FlashingEffects`, `LoudAudio`, `ScreenEffects` en `LongRangeAudio`. Het spel voert de controles in deze volgorde uit.
 
-## Materiaalkopieën [#material-instancing]
+1. Voor een avatar waarvoor via zelfmoderatie Force Lookalike is gekozen, op de speler of op die avatar zelf, toont het spel vóór alle andere controles de Lookalike (of de vervangende figuur als er geen Lookalike bestaat) met de status Lookalike. Als de avatar de tag `Explicit` of `Gore` heeft en de kijker content voor volwassenen niet heeft ingeschakeld, wordt de avatar om die reden geblokkeerd (status Mature). Force Lookalike geldt nooit voor de lokale avatar.
+2. Het spel blokkeert avatars en props waarvoor Force Hide is gekozen. Bij een avatar verschijnt de status Self Moderation, bij een prop de melding Prop Blocked by Self Moderation.
+3. Content met de tag `Explicit` of `Gore` geldt als content voor volwassenen. Als de speler die optie niet heeft ingeschakeld (de optie moet op het account ontgrendeld én aangezet zijn), blokkeert het spel de content met de status Mature (Prop Blocked for Mature Content bij een prop). Force Show via zelfmoderatie omzeilt deze blokkade niet.
+4. Vanaf dit punt geeft het spel content weer waarvoor Force Show is gekozen.
+5. Voor elk van de tags `Explicit`, `Suggestive`, `FlashingEffects`, `ScreenEffects`, `Violence`, `Gore`, `Horror` en `Jumpscare` blokkeert het spel de content als de bijbehorende instelling onder Avatar Tag Blocking of Prop Tag Blocking deze verbergt voor de speler die de avatar draagt of de prop heeft gespawnd. Explicit en Gore, Death, Cruelty staan standaard op Hide, de overige op Show.
+6. De instelling Show Avatars for of Show Props for wordt toegepast (status Visibility). De lokale avatar en eigen props slaan deze controle over.
+7. Avatars en props die de controles passeren, worden eerst op downloadgrootte en vervolgens op uitgepakte grootte gecontroleerd, behalve de lokale avatar en content waarvoor Force Show geldt.
 
-Als de experimentele instelling `ExperimentalContentFilterMinimalInstancing` aanstaat, zoals standaard het geval is, krijgt een geladen avatar of prop alleen een eigen kopie van materialen die een rendertextuur gebruiken. Het spel kopieert alle materialen als de content een Lua- of WASM-script bevat, als shaders worden vervangen (door het aangepaste shaderfilter of de non-SPI-correctie) of als de speler de instelling uitzet. Zonder die voorwaarden delen alle geladen exemplaren van dezelfde avatar of prop het materiaal uit de bundel.
+Stappen 5 en 6 kunnen beide van toepassing zijn. De status vermeldt dan eerst Visibility en voegt ` +` toe. Bij avatars verschijnt alsnog de Lookalike van de speler in de volgende gevallen: Force Lookalike, Visibility, de groottelimieten en de tags Flashing Effects, Screen Effects en Jumpscare. Behalve bij Force Lookalike moet de instelling Show Lookalikes for van de kijker de speler ook omvatten. Bij content voor volwassenen en de overige tags verschijnt de Lookalike alleen als de maker heeft aangegeven dat geen van de tags van de avatar op de Lookalike van toepassing is. Bij Force Hide verschijnt altijd de vervangende figuur. Zie [Lookalikes](/avatars/lookalikes#content-tags-and-filters) voor de details.
 
-Rendertexturen van gekopieerde materialen, cameradoelen en uitvoer van videospelers krijgen ook eigen kopieën. Het spel neemt het bijwerken van realtime Custom Render Textures van Unity over. Als een materiaal wordt gekopieerd, kopieert het spel ook de Animator Controller, zodat animaties die materialen wisselen naar de kopieën verwijzen. Werelden krijgen nooit materiaalkopieën per exemplaar.
+De tags `LoudAudio` en `LongRangeAudio` blokkeren nooit een volledige avatar of prop. De audiofilters uit de bovenstaande tabel werken rechtstreeks op de componenten, ongeacht de tags.
 
-Een wijziging aan een gedeeld materiaal is op elk exemplaar in de instantie zichtbaar. [CVR Material Driver](/cck/components/cvr-material-driver) schrijft naar het gedeelde materiaal. Animeer voor verschillen per avatar de materiaaleigenschappen op de renderer. Unity past die per renderer toe zonder het materiaalasset te wijzigen.
+Met [Advanced Tagging](/cck/components/cvr-avatar) kunnen afzonderlijke GameObjects op een avatar tags krijgen. De items in de lijst tellen alleen mee wanneer Enable Advanced Tagging (`enableAdvancedTagging`) aanstaat. Als de optie uitstaat, negeren alle onderstaande controles de lijst, ook als deze is ingevuld. Bij de voorbereiding van een exemplaar vernietigt het spel elk getagd item waarvan de kijker de tags filtert en activeert het bijbehorende `fallbackGameObject`. Items met de tag `Explicit` of `Gore` verdwijnen ook als de kijker content voor volwassenen heeft uitgezet. Als het account die optie nog niet heeft ontgrendeld, verdwijnen ze al bij het laden van de bundel.
 
-## Vaste filterbewerkingen [#other-things-the-filter-always-does]
+## Serververwerking
+
+De servers van ChilloutVR verwerken geüploade avatars, props en werelden. Als de API meldt dat de verwerking nog bezig is, wacht het spel zonder tijdslimiet tot de taak is voltooid voordat het bestand wordt gedownload. Volgens de releaseopmerkingen van 2026.6.0 past deze verwerking content aan voor de huidige Unity-versie en corrigeert ze non-SPI-shaders zodat deze in VR renderen. Een Build & Test-bundel laadt vanaf de lokale schijf en ondergaat nooit deze verwerking.
+
+| Content | Tijdens de verwerking | Verwerking mislukt | Verwerking gepauzeerd |
+|---------|-----------------------|-------------------|-------------------|
+| Wereld | De laadindicator toont Server Processing World. | HUD-melding World unavailable, "Processing it failed, job <id>". De indicator toont Processing Failed. | HUD-melding World unavailable, "Processing is paused for maintenance". De indicator toont Processing Paused. |
+| Lokale avatar | De lokale speler draagt de vervangende figuur en op het naamplaatje staat de status Processing. | HUD-melding Avatar unavailable, "Processing it failed, job <id>". De lokale speler draagt de vervangende figuur als rood hologram. | HUD-melding Avatar unavailable, "Processing is paused for maintenance". De lokale speler draagt de vervangende figuur als rood hologram. |
+| Avatar van een andere speler | Op het naamplaatje staat Processing en de kijker ziet de Lookalike of de vervangende figuur. | Failed to load, vervangende figuur als rood hologram | Processing paused, vervangende figuur |
+| Prop in een instantie | De prop blijft voor iedereen in de laadstatus en laadt zodra de verwerking is voltooid. | De speler die de prop heeft gespawnd krijgt de melding Your prop was removed, "Processing it failed, job <id>". Het spel verwijdert de prop. | De prop laadt niet. |
+| Offline gespawnde prop | HUD-melding Prop is being processed, "It spawns once it's ready". De prop spawnt alleen als de speler zich nog in dezelfde wereld bevindt. | HUD-melding Cannot spawn prop, "Processing it failed, job <id>". | HUD-melding Cannot spawn prop, "Processing is paused for maintenance". |
+
+Als het spel weigert een prop te spawnen, kan ook de melding Prop spawn refused verschijnen met "Prop is being processed", "Processing it failed" of "Processing is paused for maintenance". Bij mislukte verwerking van een wereld verschijnt in het logbestand `Server side processing failed for world <name> (<id>). This content will be unavailable. You can report this with job ID <id>`, bij gepauzeerde verwerking van een wereld `Server side processing is paused for maintenance. World <name> (<id>) will be unavailable until it resumes` en bij mislukte verwerking van een prop `Prop <prop id> (<instance id>) failed processing, job <id>`. Vermeld bij het melden van een mislukte upload het taak-ID.
+
+## Filters voor aangepaste shaders
+
+Als Custom Shaders de shaders van een avatar of prop verbergt, krijgt elk materiaal in dat exemplaar een eigen instantie. Het spel zoekt de shader van die instantie opnieuw op naam op met `Shader.Find`. Als er een shader met die naam bestaat, gebruikt het materiaal deze. Anders valt het terug op de `Standard`-shader van Unity. Ook materialen die uitsluitend via materiaalwissels in animaties worden gebruikt, worden verwerkt. Zo kan de oorspronkelijke shader niet via een materiaalwissel terugkeren. Het avatarvoorbeeld in de menu's past alleen de filters voor deeltjes en aangepaste shaders toe.
+
+Omdat `Standard` eigenschappen met overeenkomstige namen behoudt, blijft een materiaal dat de hoofdtextuur ook in `_MainTex` en de kleur in `_Color` opslaat er na de vervanging ongeveer hetzelfde uitzien.
+
+## Shaders zonder single pass instanced-ondersteuning
+
+ChilloutVR rendert VR met single pass instanced-stereo (SPI). Shaders die voor de oude dubbelbrede stereomodus zijn geschreven, zijn soms maar in één oog zichtbaar. De API kan een upload nog steeds als non-SPI markeren, maar op de detailpagina's verschijnt geen waarschuwing meer en het spel vervangt in geen enkele wereld nog de shaders van non-SPI-avatars en -props. Volgens de releaseopmerkingen van 2026.6.0 corrigeren de servers van ChilloutVR tegenwoordig non-SPI-content zodat deze met SPI rendert.
+
+Een wereld die het spel nog als non-SPI behandelt, rendert in VR met de handmatige multi-passmodus als terugvaloptie. Elk oog wordt door een eigen camera gerenderd en het globale shaderkeyword `CVR_NON_SPI_HACK` staat aan. In het logbestand verschijnt `World loaded, non-SPI world detected. Manual multi-pass mitigation strategy selected.` Bij het overschakelen naar VR in zo'n wereld vraagt het spel niet langer om bevestiging. De desktopmodus ondervindt hier geen gevolgen van. Test oudere content daarom in VR.
+
+## Correcties voor oudere content
+
+De huidige build van het spel corrigeert oude bundels niet meer tijdens het laden. Een `MeshCollider` met een niet-leesbare mesh blijft zoals deze is. Content met de non-SPI-markering behoudt de eigen shaders. Gras op terrein in Unity 2019-werelden krijgt de shader voor wuivend gras uit de bundel niet meer terug. TextMeshPro-tekst in content die vóór Unity 6 is gebouwd, krijgt geen `keepGammaVertexColors` meer. Volgens de releaseopmerkingen van 2026.6.0 corrigeren de servers van ChilloutVR de uploads voor de huidige Unity-versie (zie [Serververwerking](#server-processing)). In werelden die vóór Unity 6 zijn gebouwd, zoekt het spel de TextMeshPro-materialen nog wel opnieuw op shadernaam op.
+
+Unity moet een mesh kunnen lezen om er een Mesh Collider van te maken bij afwijkende Cooking Options of een niet-uniforme schaal. Zet daarom Read/Write aan voor die meshes, want het spel maakt geen leesbare kopie meer.
+
+## Materiaalkopieën
+
+Avatars en props krijgen slechts onder bepaalde omstandigheden een eigen kopie van elk materiaal. Met Minimal Instancing aan (Settings, Experimental, Content Filter, standaard ingeschakeld) krijgt een geladen exemplaar alleen een eigen materiaalinstantie als het materiaal een rendertextuur bevat. Het spel kopieert alle materialen als de content een Lua- of WASM-script bevat, als het filter voor aangepaste shaders de shaders vervangt of als de speler de instelling uitschakelt. In de overige gevallen blijft het materiaal uit de bundel gedeeld tussen alle geladen exemplaren van dezelfde avatar of prop.
+
+Rendertexturen van gekopieerde materialen, renderdoelen van camera's en uitvoer van videospelers krijgen ook een eigen kopie. Het spel neemt het bijwerken van realtime Custom Render Textures over van Unity. Zodra het spel een materiaal kopieert, kopieert het ook de Animator Controller, zodat animaties die materialen wisselen naar de kopieën verwijzen. Werelden krijgen nooit afzonderlijke materialen per exemplaar.
+
+Elke wijziging aan een gedeeld materiaal is op alle exemplaren in de instantie zichtbaar. [CVR Material Driver](/cck/components/cvr-material-driver) schrijft naar het gedeelde materiaal. Animeer voor een verschillend uiterlijk per avatar de materiaaleigenschappen op de renderer. Unity past die per renderer toe zonder de asset te wijzigen.
+
+## Overige vaste filterbewerkingen
 
 | Content | Wijziging |
 |----|--------|
-| Alle content | Elk GameObject krijgt de tag `Untagged`. Het spel schakelt UnityEvent-aanroepen uit als ze geen doel hebben, een niet-toegestaan type of niet-toegestane methode gebruiken, of een object buiten de content aanroepen. |
-| Avatars en props | Renderers krijgen sorteerlaag `0` en een sorteervolgorde van maximaal `1`. Het spel verwijdert een `Camera` zonder doeltextuur en begrenst de camera-instelling Depth tot `1` à `99`. Audiobronnen met Spatial Blend `1` krijgen ruimtelijk geluid. |
-| Werelden | Het spel schakelt een `Camera` zonder doeltextuur uit. Objecten op gereserveerde lagen gaan naar `Default` (zie [Lagen](/cck/layers)). In een scène zonder `CVRWorld` worden alle UnityEvent-aanroepen uitgeschakeld. |
+| Alle content | Elk GameObject krijgt de tag `Untagged`. Het spel schakelt UnityEvent-aanroepen uit als ze geen doel hebben, een type of methode aanroepen die voor het contenttype niet is toegestaan, of objecten buiten de content aanroepen. |
+| Avatars en props | Renderers krijgen sorteerlaag `0` en een sorteervolgorde van maximaal `1`. Het spel verwijdert een `Camera` zonder doeltextuur en begrenst de instelling Depth tot `1` à `99`. Voor elke audiobron zet het spel Spatialize aan (zie [Audio](#audio)). |
+| Werelden | Het spel schakelt een `Camera` zonder doeltextuur uit. Objecten op gereserveerde lagen gaan naar `Default` (zie [Lagen](/cck/layers)). |
 | Props | Objecten op lagen die props niet mogen gebruiken, gaan naar `Default` (zie [Lagen](/cck/layers)). |
-| Avatars | Elk object gaat naar de lokale spelerslaag of de laag voor andere spelers. |
+| Avatars | Elk object gaat naar de laag voor de lokale speler of de laag voor andere spelers. |
 
-## Content die geschikt blijft voor filtering [#making-your-content-survive-the-filter]
+## Content die bestand is tegen filtering
 
 | Onderdeel | Aanpak |
 |------------|---------|
-| Audio | Stel Spatial Blend in op `1` tenzij het geluid overal hoorbaar moet zijn, en blijf onder 100 bronnen. Vermijd afhankelijkheid van audiofilters, omdat de meeste spelers die alleen voor vrienden toelaten. |
-| Camera’s en projectors | Geef elke camera een doeltextuur en zorg dat de content er ook goed uitziet als camera’s worden gefilterd. |
-| Aangepaste shaders | Vul `_MainTex` en `_Color` in voor een bruikbaar resultaat met `Standard` als vervanging en gebruik shaders met SPI-ondersteuning. |
-| Oudere uploads | Upload opnieuw met een actuele CCK. Voor content met de non-SPI-markering of gebouwd met Unity 2019 gelden de bovenstaande compatibiliteitscorrecties. |
-| Onderdelen met tags | Kies passende tags voor de avatar en voeg Advanced Tagging-items met een `fallbackGameObject` toe, zodat gefilterde onderdelen een vervanger krijgen. |
-| Colliders, cloth en lichten | Behandel ze als optioneel. De kijker kan elk van deze onderdelen uitschakelen. |
-| Scripts | Zorg dat de content ook zonder scripts bruikbaar blijft. Standaard draaien scripts alleen voor vrienden en de stabiele branch verwijdert ze. |
-| Bestandsgrootte | Houd de bundel klein, omdat spelers een maximale downloadgrootte kunnen instellen. |
-| GameObject-tags | Vermijd afhankelijkheid van tags. Het spel zet ze allemaal op `Untagged`. |
+| Audio | Blijf onder 100 bronnen en ontwerp geluiden voor de bereiklimieten van de spatializer (zie [Audio](#audio)), zonder erop te rekenen dat Spatial Blend het geluid overal hoorbaar maakt. Vermijd afhankelijkheid van audiofilters, omdat de meeste spelers die alleen voor vrienden toestaan. |
+| Camera's en projectors | Geef elke camera een rendertextuur als doel en zorg dat de content er ook goed uitziet als camera's worden gefilterd. |
+| Aangepaste shaders | Vul `_MainTex` en `_Color` in voor een bruikbaar resultaat als het spel terugvalt op `Standard` en gebruik shaders met SPI-ondersteuning. |
+| Oudere uploads | Upload opnieuw met een actuele CCK. Het spel corrigeert oudere content niet meer tijdens het laden. |
+| Meshcolliders | Zet Read/Write aan voor meshes van een Mesh Collider met afwijkende Cooking Options of een niet-uniforme schaal. |
+| Onderdelen met tags | Geef avatars de tags die daadwerkelijk van toepassing zijn en voeg items aan Advanced Tagging toe met een `fallbackGameObject`, zodat gefilterde onderdelen een vervanger krijgen. |
+| Colliders, cloth en lichten | Behandel deze onderdelen als optioneel. De kijker kan ze elk uitschakelen. |
+| Scripts | Zorg dat de content ook bruikbaar blijft wanneer de scripts niet draaien. Standaard starten Lua-scripts alleen voor de speler die de avatar draagt of de prop heeft gespawnd en diens vrienden. WASM-scripts op de scriptingbranch bestaan alleen voor die spelers. De public-branch verwijdert Lua- en WASM-scripts volledig. |
+| Bestandsgrootte | Houd avatars en props onder 200 MB voor de download en 500 MB uitgepakt, de standaardlimieten van elke speler. Houd de content nog kleiner voor spelers die hun limieten verlagen. |
+| Uiterlijk bij verborgen avatars | Controleer de [Lookalike](/avatars/lookalikes) van de avatar. Andere spelers zien deze als ze de avatar filteren, verbergen of nog niet hebben geladen. |
+| GameObject-tags | Zorg dat de werking niet van deze tags afhangt. Het spel zet ze allemaal op `Untagged`. |
 | UnityEvents | Roep alleen toegestane doelen binnen dezelfde content aan. |
-| Gedeelde materialen | Houd er rekening mee dat wijzigingen op elk exemplaar zichtbaar zijn, tenzij het materiaal een eigen instantie heeft. |
+| Gedeelde materialen | Houd er rekening mee dat materiaalwijzigingen op alle exemplaren zichtbaar zijn, tenzij het materiaal een eigen instantie heeft (zie hierboven). |
 
-## Camera’s die naar een textuur renderen [#cameras-that-render-to-a-texture]
+## Camera's die naar een textuur renderen
 
-De eerste keer dat een camera naar een `targetTexture` rendert, voegt het spel `ABI_RC.Core.LegacyMitigation.CameraDeactivationGuard` (in `Assembly-CSharp.dll`) aan het GameObject van de camera toe. Zodra dat GameObject inactief wordt, schakelt de bewaker de camera uit als die aanstond. Bij heractivering zet de bewaker de camera weer aan, ook als een script of animatie de camera in de tussentijd heeft uitgeschakeld. Een camera die via de component wordt uitgeschakeld terwijl het GameObject inactief is, kan daardoor weer aangaan zodra het GameObject actief wordt.
+Zodra een camera naar een `targetTexture` heeft gerenderd, koppelt het spel de werking van de camera aan het GameObject waarop deze staat. Als het GameObject inactief wordt, schakelt het spel de camera uit als deze aanstond. Bij heractivering van het GameObject zet het spel de camera weer aan, zelfs als een script of animatie de camera in de tussentijd heeft uitgeschakeld. Wordt zo'n camera via de component uitgeschakeld terwijl het GameObject inactief is, dan gaat de camera dus weer aan zodra het GameObject actief wordt.
 
-## Verwante onderwerpen [#related]
+## Verwante onderwerpen
 
-[Toegestane componenten](/cck/allowed-components) geeft aan welke componenten per contenttype behouden blijven. [Contentlimieten](/cck/content-limits) beschrijft de vaste limieten en [Lagen](/cck/layers) de laagregels. De pagina’s onder [CCK-componenten](/cck/components/) vermelden de filtercategorie per component.
-
-## Bron [#source]
-
-`ABI_RC.Core.Util.ContentFiltering.ContentFilter`, `ContentPermissions`, `ContentProfiles`, `Removable`, `ContentFixes`, `ABI_RC.Systems.ContentLoading.BlockReasons`, `ABI_RC.Systems.ContentLoading.AvatarLoader` en `ABI_RC.Core.LegacyMitigation.NonSpiHelper` in `Assembly-CSharp.dll`.
+[Toegestane componenten](/cck/allowed-components) vermeldt welke componenten per contenttype behouden mogen blijven en hoe te zien is welke componenten zijn verwijderd. [Contentlimieten](/cck/content-limits) beschrijft de limieten per contenttype, [Lagen](/cck/layers) de laagregels en [Lookalikes](/avatars/lookalikes) wat spelers zien in plaats van een avatar die ze niet weergeven. De pagina's onder [CCK-componenten](/cck/components/) vermelden de filtercategorie van elke component.

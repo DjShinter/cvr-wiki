@@ -1,24 +1,24 @@
 ---
 title: "DebugAPI"
-description: "Globalny obiekt DebugAPI udostępnia RuntimeGizmos do rysowania linii, strzałek, brył, koliderów, siatek i tekstu podczas obsługi zdarzenia OnDrawRuntimeGizmos."
+description: "Globalny obiekt DebugAPI i mechanizm RuntimeGizmos do rysowania linii, strzałek, kształtów, koliderów, siatek i tekstu podczas obsługi zdarzenia OnDrawRuntimeGizmos."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
-sourceHash: "edc42c7f388d"
+sourceHash: "384fd560a15c"
 ---
 
-`DebugAPI.RuntimeGizmos` rysuje podczas działania gry między innymi linie, kule i tekst, dzięki czemu można obserwować działanie skryptu podczas debugowania. Wywołuj metody rysujące wyłącznie wewnątrz funkcji `OnDrawRuntimeGizmos()`. Aby zobaczyć wynik, włącz w ustawieniach gry zarówno eksperymentalne gizma, jak i kategorię Lua.
+`DebugAPI.RuntimeGizmos` rysuje podczas działania gry elementy do debugowania, takie jak linie, kule i tekst. Dzięki nim można obserwować działanie skryptu, na przykład sprawdzić przebieg rzutowanego promienia, rozmiar kolidera w trybie Is Trigger lub wybrany cel. Wywołuj metody rysujące wyłącznie wewnątrz funkcji `OnDrawRuntimeGizmos()` i włącz eksperymentalne gizma w ustawieniach gry, aby zobaczyć wynik.
 
 ## Warunki rysowania gizm [#when-gizmos-are-drawn]
 
-Jeśli skrypt definiuje globalną funkcję `OnDrawRuntimeGizmos()`, komponent rejestruje gizmo na czas, w którym pozostaje włączony. Gra wywołuje tę funkcję za każdym razem, gdy rysuje gizma, czyli tylko u graczy, którzy włączyli eksperymentalne gizma i kategorię Lua. Rozgrywka powinna więc działać niezależnie od gizm, ponieważ przy wyłączonych ustawieniach gracze ich nie widzą.
+Zdefiniuj globalną funkcję `OnDrawRuntimeGizmos()` na najwyższym poziomie skryptu. Dopóki komponent jest włączony, gra wywołuje tę funkcję za każdym razem, gdy rysuje gizma. Tak jak w przypadku każdego zdarzenia, obowiązuje limit jednej sekundy. Gra rysuje gizma tylko u gracza, który włączył eksperymentalne gizma w ustawieniach (domyślnie wyłączone) i nie wyłączył kategorii gizm Lua (domyślnie włączonej). Pozostali gracze w ogóle ich nie widzą, dlatego rozgrywka powinna działać niezależnie od gizm.
 
-Każda próba wywołania metody rysującej poza `OnDrawRuntimeGizmos()` kończy się błędem.
+Wywołanie metody rysującej w dowolnym innym miejscu, na przykład w `Update`, zgłasza błąd `Invalid attempt to use RuntimeGizmos outside of the designated gizmos callback context.` i zatrzymuje skrypt.
 
 ## DebugAPI [#debugapi]
 
 | Właściwość | Opis |
 | --- | --- |
-| `RuntimeGizmos` | Obiekt do rysowania gizm, opisany w następnej sekcji. |
+| `RuntimeGizmos` | Obiekt służący do rysowania gizm, opisany poniżej. |
 
 ## RuntimeGizmos [#runtimegizmos]
 
@@ -26,12 +26,12 @@ Każda próba wywołania metody rysującej poza `OnDrawRuntimeGizmos()` kończy 
 
 | Nazwa | Opis |
 | --- | --- |
-| `Color : Color` | Kolor używany, gdy wywołanie nie podaje koloru. |
-| `Opacity : float` | Nieprzezroczystość używana, gdy wywołanie jej nie podaje. |
+| `Color : Color` | Domyślny kolor dla wywołań metod rysujących bez podanego koloru. |
+| `Opacity : float` | Domyślna nieprzezroczystość dla wywołań metod rysujących bez podanej nieprzezroczystości. |
 
 ### Metody [#methods]
 
-Każda metoda ma także dwa przeciążenia, które na końcu listy argumentów przyjmują samo `Color` albo parę `Color` i `opacity`.
+Każda metoda ma również dwa przeciążenia, które jako ostatnie argumenty przyjmują `Color` lub parę `Color` i `opacity`.
 
 | Metoda | Opis |
 | --- | --- |
@@ -42,8 +42,8 @@ Każda metoda ma także dwa przeciążenia, które na końcu listy argumentów p
 | `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | Walec. |
 | `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | Stożek. |
 | `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | Siatka. |
-| `DrawCollider(Collider collider)` | Kształt pojedynczego kolidera. |
-| `DrawColliders(Collider[] colliders)` | Kształty wielu koliderów. |
+| `DrawCollider(Collider collider)` | Kształt jednego kolidera. |
+| `DrawColliders(Collider[] colliders)` | Kształty kilku koliderów. |
 | `DrawText(Vector3 position, string text, float size)` | Etykieta tekstowa. |
 
 ## Przykład [#example]

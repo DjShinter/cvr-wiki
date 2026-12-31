@@ -1,52 +1,109 @@
 ---
 title: "绑定目录"
-description: "ChilloutVR 为 Lua 包装 .NET 类型的方式、_CVRSpecial、System、CVR 和 TextMeshPro 模块的类型清单，以及通用的组件查找辅助方法。"
+description: "Lua 中的 Unity 和 ChilloutVR 类型：模块加载、值类型、对象创建、组件查找，以及 System、CVR 和 TextMeshPro 模块。"
 tags: [lua, api, bindings, reference]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "11b2091a008b"
+sourceHash: "b3ef7d43dc7a"
 ---
 
-.NET 类型只有在生成了包装类并由模块注册后，才能供 Lua 使用。游戏会为所有脚本注册 `_CVRSpecial`，`System`、`UnityEngine`、`UnityEngine.AI`、`UnityEngine.UI`、`CVR`、`CVR.CCK`、`TextMeshPro` 和 `RCC` 则在脚本通过 `require()` 加载相应模块时注册。未列在任何模块中的类型无法从 Lua 访问。
+Lua 脚本只能使用游戏向其开放的类型和成员。`PlayerAPI` 和 `Storage` 等游戏 API 属于每个脚本都可直接使用的[全局名称](./globals)。Unity 类型、CCK 组件及少数游戏类型则来自通过 `require` 加载的模块。即使 Unity 提供了某个类型或成员，只要它不在 Lua 的绑定列表中，脚本就无法使用。
 
-绑定目录分为三页。本页说明包装类的工作原理，列出 `_CVRSpecial`、`System`、`CVR`、`TextMeshPro` 的绑定类型和组件查找辅助方法，并说明已移除的 `CVR.Network` 模块。`UnityEngine`、`UnityEngine.AI` 和 `UnityEngine.UI` 的类型见 [UnityEngine 绑定](./bindings-unityengine)，`CVR.CCK` 和 `RCC` 的类型见 [CCK 与 RCC 绑定](./bindings-cck)。
+模块列表分为三页。本页介绍如何在 Lua 中使用这些类型、游戏 API 对象、组件查找方法，以及较小的 `System`、`CVR` 和 `TextMeshPro` 模块。[UnityEngine 绑定](./bindings-unityengine)介绍 `UnityEngine`、`UnityEngine.AI` 和 `UnityEngine.UI`，[CCK 与 RCC 绑定](./bindings-cck)介绍 `CVR.CCK` 和 `RCC`。
 
-## 包装类的工作原理 [#how-wrappers-work]
+## 模块 [#modules]
 
-以 `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule`（`Assembly-CSharp.dll`）为例，模块类各有一个 `RegisteredTypes` 集合，用来记录已注册的类型。每种已注册的类型最多对应三种包装类。
-
-| 包装类 | 用途 |
-| --- | --- |
-| `_LUAINSTANCE_Scripted<Name>` | 实例包装类，用于对具体实例调用方法。 |
-| `_LUASTATIC_Scripted<Name>` | 静态包装类，用于访问 `Module.Name.StaticMember` 形式的静态成员，访问前需调用 `require` 加载模块。 |
-| `_LUASTRUCT_Scripted<Name>` | 值类型包装类，用于 `Vector3`、`Bounds` 等按值传递的 Unity 结构体。 |
-
-脚本每次读写属性或调用方法时，包装类都会先执行 `CheckIfCanAccessProperty` 或 `CheckIfCanAccessMethod`，检查规则见[上下文与权限](./context-and-permissions)。判断某个成员能否从 Lua 访问时，以包装类为准。Unity 本身即使提供该成员，包装类没有公开它，Lua 也无法使用。
-
-这几页集中介绍大多数脚本常用的成员，重载只列出其中一部分。
-
-## `_CVRSpecial`（始终加载） [#_cvrspecial-always-loaded]
-
-`LuaScriptFactory.ForLuaBehaviour` 为每个脚本注册此模块，并将 API 对象公开为[全局名称](./globals)，脚本无需再调用 `require`。
-
-| 包装类型 | 用途 | 参考页面 |
+| 模块 | 加载方式 | 提供的内容 |
 | --- | --- | --- |
-| `ABI_RC.API.PlayerAPI` | `LocalPlayer`、`AllPlayers`、`RemotePlayers`、`PlayerCount`、`FindPlayerByUserId`、`FindPlayerByUsername`、`GetClosestPlayer`、`IsFriendsWith`。 | [PlayerAPI](./player-api) |
-| `ABI_RC.API.Player` | 表示一名本地或远端玩家，涵盖身份信息、核心参数、位置、移动、传送、飞行、IK 权重及个人资料图片。 | [PlayerAPI](./player-api#player) |
-| `ABI_RC.API.Player.CoreParameters` | Animator 核心参数的只读值（`Player.Core`）。 | [PlayerAPI](./player-api#core-parameters) |
-| `ABI_RC.API.AvatarAPI` | `LocalAvatar`、`CurrentAvatar`。 | [AvatarAPI](./avatar-api) |
-| `ABI_RC.API.Avatar` | 表示单个 avatar，可查询 ID、佩戴者、高度、骨骼、Animator 参数及 avatar 图片。 | [AvatarAPI](./avatar-api#avatar) |
-| `ABI_RC.API.InstancesAPI` | `InstanceID`、`InstanceName`、`InstancePrivacy`、`IsConnected`、`IsHomeInstance`、`Ping`。 | [InstancesAPI](./instances-api) |
-| `ABI_RC.API.SpawnableAPI` | `AllSpawnables`、`MySpawnables`、`OthersSpawnables`。 | [SpawnableAPI](./spawnable-api) |
-| `ABI_RC.API.Spawnable` | 表示单个道具，可查询相应的 ID、生成者、根对象及道具图片。 | [SpawnableAPI](./spawnable-api#spawnable) |
-| `ABI_RC.API.WorldAPI` | `CurrentWorld`。 | [WorldAPI](./world-api) |
-| `ABI_RC.API.World` | 世界的 `WorldID` 和图片。 | [WorldAPI](./world-api#world) |
-| `ABI_RC.API.DebugAPI` | `RuntimeGizmos`。 | [DebugAPI](./debug-api) |
-| `ABI_RC.API.RuntimeGizmosAPI` | 可绘制线条、箭头、形状、碰撞体、网格和文本等辅助标记。 | [DebugAPI](./debug-api#runtimegizmos) |
-| `ABI_RC.Scripting.Persistence.PersistenceCollection` | 全局对象 `Storage`，可通过 `Public`、`Private` 和 `GetPublicStorage` 访问存储区。 | [存储](./storage) |
-| `ABI_RC.Scripting.Persistence.BasePersistentStorage` | 公共和私有存储区的共同基类。 | [存储](./storage#bin-members) |
-| `ABI_RC.Scripting.Persistence.PublicPersistentStorage` | 公共存储区中的数据以明文 JSON 保存，其他内容也可读取。 | [存储](./storage#public-bin) |
-| `ABI_RC.Scripting.Persistence.PrivatePersistentStorage` | 私有存储区中的数据经过加密，只有所有者可以访问。 | [存储](./storage#private-bin) |
-| `ABI_RC.Scripting.Persistence.PublicPersistentStorageReadonly` | 查看其他资源公共存储区的只读接口。 | [存储](./storage#read-only-public-bin) |
+| `UnityEngine` | `UnityEngine = require("UnityEngine")` | 数学类型、GameObject 和组件，以及渲染、动画、物理、音频和粒子功能。见 [UnityEngine 绑定](./bindings-unityengine)。 |
+| `UnityEngine.AI` | `AI = require("UnityEngine.AI")` | `NavMesh` 和 `NavMeshAgent`。见 [UnityEngine 绑定](./bindings-unityengine#unityengineai)。 |
+| `UnityEngine.UI` | `UI = require("UnityEngine.UI")` | `Button`、`Text` 和 `Slider` 等 uGUI 组件。见 [UnityEngine 绑定](./bindings-unityengine#unityengineui)。 |
+| `CVR` | `CVR = require("CVR")` | 层编号、内容类型和手部枚举。见[下文](#cvr)。 |
+| `CVR.CCK` | `CCK = require("CVR.CCK")` | CCK 组件及其枚举。见 [CCK 与 RCC 绑定](./bindings-cck)。 |
+| `TextMeshPro` | `TMP = require("TextMeshPro")` | TextMeshPro 文本组件。见[下文](#textmeshpro)。 |
+| `RCC` | `RCC = require("RCC")` | Realistic Car Controller。见 [CCK 与 RCC 绑定](./bindings-cck#rcc-realistic-car-controller)。 |
+| `System` | `System = require("System")` | 没有可直接调用的成员。见[下文](#system)。 |
+
+向 `require` 传入其他名称会返回 `nil`。重复加载同一模块时，返回的是同一个模块。如果 Bound Objects 中绑定了这些模块的组件，游戏会自动加载相应模块，使该对象可用。但访问模块中的类型、枚举和构造函数仍需调用 `require`。
+
+## Unity 类型的用法 [#working-with-unity-types]
+
+经过包装的类型保留 Unity 中的名称和成员，因此可以参考 Unity 官方文档了解各成员的用途。Lua 使用 Unity 6 中的名称，例如 `Rigidbody.linearVelocity` 和 `linearDamping`。Rigidbody 中旧版的 `velocity`、`drag` 和 `angularDrag` 仍可作为别名使用。每种 Unity 类型只有部分成员可供 Lua 使用，各模块页面的表格列出了常用成员。
+
+使用 `object.property` 读取属性，也可以直接向它赋值。写入属性时，目标对象必须位于脚本所在的内容中，详见[上下文与权限](./context-and-permissions#reading-and-changing-objects)。
+
+向量、四元数、颜色、矩形和包围盒均为值类型。读取 `transform.position` 得到的是一份副本，因此修改该副本的 `.x` 不会移动任何对象。应构造新值并将整个值赋回属性：
+
+```lua
+UnityEngine = require("UnityEngine")
+
+function Start()
+    local p = transform.position
+    transform.position = UnityEngine.Vector3(p.x, p.y + 1, p.z)
+end
+```
+
+向量和四元数支持常用运算符，可以对向量进行加减、将向量乘以或除以一个数值、将两个四元数相乘，或用四元数乘以向量来旋转向量。`==` 用于比较两个值是否相等。
+
+```lua
+local forward = PlayerAPI.LocalPlayer.GetViewPointRotation() * UnityEngine.Vector3.forward
+local target = transform.position + forward * 2
+```
+
+创建值时，可以直接调用对应类型，也可以使用模块中相应的 `New` 函数。`UnityEngine.Vector3(1, 2, 3)` 和 `UnityEngine.NewVector3(1, 2, 3)` 的作用相同。`Vector2`、`Vector3`、`Vector4`、`Quaternion`、`Color`、`Color32`、`Rect` 和整型向量均支持这两种方式。静态成员位于类型上，例如 `UnityEngine.Vector3.up`、`UnityEngine.Quaternion.Euler(0, 90, 0)` 和 `UnityEngine.Mathf.Clamp(x, 0, 1)`。
+
+任何脚本都可调用 `UnityEngine.GameObject("Name")` 创建对象，游戏会在卸载脚本所在的内容时一并移除它。不过，新对象位于场景根层级，不在 avatar 或道具的根对象下。因此，avatar 或道具脚本会将其视为外部内容中的对象，之后无法修改它。创建网格以及调用 `GameObject.Instantiate` 和 `GameObject.CreatePrimitive` 均仅限世界脚本。Lua 完全不支持创建材质、`Texture2D`、`Texture3D` 和 `RenderTexture`。
+
+枚举位于对应模块中，例如 `UnityEngine.ForceMode.Impulse`、`UnityEngine.HumanBodyBones.Head`、`UnityEngine.QueryTriggerInteraction.Collide`、`CCK.PropPrivacy.owner`。
+
+如果 Unity 方法带有 `out` 参数，该值会作为额外的返回值返回，调用时无需传入此参数。以起点和方向进行射线检测时，`Physics.Raycast` 只有一种调用形式，必须传入全部五个参数（起点、方向、最大距离、层遮罩和触发器处理方式），返回是否命中以及 `RaycastHit`：
+
+```lua
+local hit, info = UnityEngine.Physics.Raycast(origin, direction, 50, UnityEngine.Physics.AllLayers, UnityEngine.QueryTriggerInteraction.Ignore)
+if hit then
+    print(info.point.ToString())
+end
+```
+
+`typeof(value)` 返回经过包装的值的类型名称，`cast(value, "UnityEngine.Collider")` 将同一个对象作为另一种类型返回，`IsValid(value)` 则用于判断对象是否仍然存在。这三个函数的用法详见[全局名称](./globals#helper-functions)。
+
+## 游戏 API 对象 [#game-api-objects]
+
+这些对象可通过全局名称获取，无需调用 `require`。
+
+| 对象 | 用途 | 参考页面 |
+| --- | --- | --- |
+| `PlayerAPI` | 玩家列表和查找方法：`LocalPlayer`、`AllPlayers`、`RemotePlayers`、`PlayerCount`、`FindPlayerByUserId`、`FindPlayerByUsername`、`GetClosestPlayer`、`IsFriendsWith`。 | [PlayerAPI](./player-api) |
+| `Player` | 表示单个本地或远端玩家，涵盖身份信息、位置、移动、传送、飞行、IK 权重和个人资料图片。 | [PlayerAPI](./player-api#player) |
+| `Player.Core` | 玩家的 Animator 核心参数值，只读。 | [PlayerAPI](./player-api#core-parameters) |
+| `AvatarAPI` | `LocalAvatar`，以及 avatar 脚本中的 `CurrentAvatar`。 | [AvatarAPI](./avatar-api) |
+| `Avatar` | 表示单个 avatar，涵盖 ID、佩戴者、高度、骨骼、Animator 参数和 avatar 图片。 | [AvatarAPI](./avatar-api#avatar) |
+| `InstancesAPI` | `InstanceID`、`InstanceName`、`InstancePrivacy`、`IsConnected`、`IsHomeInstance`、`Ping`。 | [InstancesAPI](./instances-api) |
+| `SpawnableAPI` | `AllSpawnables`、`MySpawnables`、`OthersSpawnables`。 | [SpawnableAPI](./spawnable-api) |
+| `Spawnable` | 表示单个道具，涵盖相关 ID、生成者、根对象和道具图片。 | [SpawnableAPI](./spawnable-api#spawnable) |
+| `WorldAPI` | `CurrentWorld`。 | [WorldAPI](./world-api) |
+| `World` | `WorldID` 和世界图片。 | [WorldAPI](./world-api#world) |
+| `DebugAPI.RuntimeGizmos` | 绘制线段、箭头、形状、碰撞体、网格和文本等调试辅助标记。 | [DebugAPI](./debug-api#runtimegizmos) |
+| `Storage` | `Public`、`Private` 和 `GetPublicStorage`。 | [存储](./storage) |
+| `Storage.Public`、`Storage.Private` | 脚本所在内容的两个存储区，具有相同的成员。 | [存储](./storage#bin-members) |
+| `Storage.Public` | 以明文 JSON 保存，其他内容也可读取。 | [存储](./storage#public-bin) |
+| `Storage.Private` | 加密保存，仅供所有者访问。 | [存储](./storage#private-bin) |
+| `GetPublicStorage` 返回的存储区 | 用于只读访问其他资源的公共存储区。 | [存储](./storage#read-only-public-bin) |
+
+## 组件查找辅助方法 [#component-helpers]
+
+所有 GameObject 和大多数组件都支持通过字符串查找组件。传入完整类型名称，例如 `"UnityEngine.Transform"`、`"TMPro.TextMeshPro"` 或 `"ABI.CCK.Components.CVRSpawnable"`。名称不区分大小写。TextMeshPro 文本组件、`Button`、`Slider` 和 `Toggle` 等 uGUI 控件及大多数 RCC 组件均没有查找方法，也不提供 `gameObject`，因此应保留找到这些组件时使用的 GameObject。
+
+| 方法 | 返回值 |
+| --- | --- |
+| `GetComponent(typeName)` | 该类型的第一个组件，找不到时返回 `nil`。 |
+| `GetComponentInChildren(typeName, includeInactive)` | 对象本身或其子对象上的第一个匹配组件。 |
+| `GetComponentInParent(typeName, includeInactive)` | 对象本身或其父级对象上的第一个匹配组件。 |
+| `GetComponents(typeName)` | 组件数组。 |
+| `GetComponentsInChildren(typeName, includeInactive)` | 对象本身及其子对象上所有匹配组件的数组。 |
+| `GetComponentsInParent(typeName, includeInactive)` | 对象本身及其父级对象上所有匹配组件的数组。 |
+| `TryGetComponent(typeName)` | 成功时返回 `true` 和组件，否则返回 `false` 和 `nil`。 |
+
+`includeInactive` 是可选参数。在组件上调用时，默认值为 `false`。在 GameObject 上调用时，`GetComponentInChildren` 和 `GetComponentInParent` 的默认值为 `true`，对应的复数形式默认值为 `false`。如果类型名称与任何类型都不匹配，脚本日志会记录警告 `Type <name> not found in game.`，并返回 `nil` 或空数组。GameObject 上的 `GetComponentInChildren` 是例外，它不会记录日志，而是直接报错，因此需要核对传入的名称。在 GameObject 上查找不到组件时，返回的是空对象，而非 `nil`。它与 `nil` 通过 `==` 比较时相等，但在 `if` 中会被视为真，因此应使用 `IsValid(...)` 检查结果。如果组件类型不受 Lua 支持，则返回 `nil`。这些方法可在脚本能够访问的任意对象上调用，但查找到的外部内容中的组件基本只能读取。查找组件的开销较大，建议只查找一次并保留组件引用。[获取组件](../recipes/getting-components)一节演示了各方法的用法。
 
 ## `System` [#system]
 
@@ -54,9 +111,7 @@ sourceHash: "11b2091a008b"
 System = require("System")
 ```
 
-| 包装类型 | 说明 |
-| --- | --- |
-| `System.ValueType` | .NET 值类型的基类，本身不提供成员。注册后，Unity 结构体可以传入 Lua，再从 Lua 传回 Unity。 |
+此模块包含 .NET 值类型的基类 `System.ValueType`。该类型本身没有成员，其作用是让 Unity 结构体能够在 Lua 与游戏之间传递。大多数脚本都无需加载此模块。
 
 ## `CVR` [#cvr]
 
@@ -64,17 +119,14 @@ System = require("System")
 CVR = require("CVR")
 ```
 
-| 包装类型 | 说明 |
+| 成员 | 用途 |
 | --- | --- |
-| `ABI_RC.Core.InteractionSystem.ControllerRay` | 手柄或桌面模式的交互射线，可获取其变换、方向及另一只手的射线，也提供常用的组件成员。 |
-| `ABI_RC.Core.CVRLayers` | CVR 使用的静态层索引，包括 `CVR.CVRLayers.PlayerNetwork`、`PlayerLocal`、`MirrorReflection`、`UI` 以及 `CVRContent1` 到 `CVRContent16` 各层。可通过 `bit32.lshift` 将这些层索引转换为相应的位，再组合为层遮罩。 |
+| `CVR.CVRLayers` | ChilloutVR 使用的层编号，例如 `CVRLayers.PlayerLocal`、`PlayerNetwork`、`PlayerClone`、`MirrorReflection`、`Water`、`UI`、`UIInternal`、`PassPlayer`、`BlockPlayer`、`CameraOnly`，以及 `CVRContent1` 到 `CVRContent16` 各内容层。使用 `bit32.lshift(1, layer)` 将层编号转换为层遮罩，再用 `bit32.bor` 合并遮罩。 |
+| `CVR.CVRContentType` | `Avatar`、`World`、`Spawnable`。`Storage.GetPublicStorage` 接收其中一个值。 |
+| `CVR.CVRHand` | `Left`、`Right`。 |
+| `ControllerRay` | 玩家的交互射线，可通过 CCK 的拾取和交互组件获取，成员包括 `hand`、`controllerTransform`、`RayDirection`、`otherRay`、`isDesktopRay`、`isHeadRay`、`isInteractionRay`。 |
 
-此模块还直接公开以下两种枚举。
-
-| 枚举 | 取值与用途 |
-| --- | --- |
-| `CVR.CVRContentType` | `Avatar`、`World` 和 `Spawnable`，用于 `Storage.GetPublicStorage`。 |
-| `CVR.CVRHand` | 指明交互对应哪只手。 |
+[视点射线检测](../examples/viewpoint-raycast)示例使用 `CVR.CVRLayers` 构造层遮罩。
 
 ## `TextMeshPro` [#textmeshpro]
 
@@ -82,34 +134,25 @@ CVR = require("CVR")
 TMP = require("TextMeshPro")
 ```
 
-| 包装类型 | 说明 |
+此模块包装了 `TMPro.TMP_Text` 及其两个组件类型 `TMPro.TextMeshPro`（世界空间中的文本）和 `TMPro.TextMeshProUGUI`（Canvas 上的文本）。三者都提供以下少数成员：
+
+| 成员 | 说明 |
 | --- | --- |
-| `TMP_Text` | 文本基类，成员包括 `text`、`fontSize`、`fontStyle`、`color`、`alignment`、间距属性、`richText`、`maxVisibleCharacters`、`maxVisibleWords`、`maxVisibleLines`、`pageToDisplay`、`margin`、`textInfo`、首选尺寸和渲染后的尺寸，以及 `ForceMeshUpdate` 和 `SetText`。 |
-| `TMPro.TextMeshPro` | 用于世界空间的文本组件，继承上述基类的所有成员。 |
-| `TextMeshProUGUI` | 用于 uGUI 的文本组件，同样继承上述基类的所有成员。 |
+| `text : string` | 文本内容。只有文本对象位于脚本所在的内容中时，才可写入此属性。 |
+| `fontSize : float` | 字体大小。 |
+| `color : Color` | 文本颜色。 |
+| `alpha : float` | 文本不透明度。 |
+| `outlineColor : Color32` | 描边颜色。 |
+| `outlineWidth : float` | 描边宽度。 |
+| `alignment` | 文本对齐方式。 |
+| `SetText(text)` | 设置文本。其他重载可将最多八个数值格式化到 `text` 中，或接收字符数组，并可选传入起始位置和长度。 |
 
-`SetText(string)` 不再接受 `syncTextInputBox` 标志。其余重载可将最多八个数字按格式写入文本，或接收 `StringBuilder`、字符数组作为输入。
-
-## 组件查找辅助方法 [#component-helpers]
-
-`Component` 和 `GameObject` 的各个包装类都通过 `ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers`（`Assembly-CSharp.dll`）提供按类型名查找组件的方法。调用时以字符串传入完整类型名，例如 `"UnityEngine.Transform"` 或 `"TMPro.TextMeshPro"`。
-
-| 方法 | 返回值 |
-| --- | --- |
-| `GetComponent(typeName)` | 返回此类型的第一个组件，未找到则返回 `nil`。 |
-| `GetComponentInChildren(typeName, includeInactive)` | 返回对象自身及其子对象中第一个符合类型的组件。 |
-| `GetComponentInParent(typeName, includeInactive)` | 返回对象自身及其各级父对象中第一个符合类型的组件。 |
-| `GetComponents(typeName)` | 返回组件包装对象组成的数组。 |
-| `GetComponentsInChildren(typeName, includeInactive)` | 返回对象自身及其子对象中所有符合类型的组件，结果为数组。 |
-| `GetComponentsInParent(typeName, includeInactive)` | 返回对象自身及其各级父对象中所有符合类型的组件，结果为数组。 |
-| `TryGetComponent(typeName)` | 找到组件时返回 `true` 和该组件，找不到时返回 `false` 和 `nil`。 |
-
-省略 `includeInactive` 时，默认使用 `false`。如果类型名无法解析，辅助方法会将警告写入脚本日志，并返回 `nil` 或空数组。具体用法见[组件查找示例](../recipes/getting-components)。
+Lua 中的 TextMeshPro 对象不提供 `gameObject` 或 `transform`，如需访问这些成员，应保留找到文本组件时使用的 GameObject。[输出文本](../recipes/outputting-text)一节演示了如何查找组件并设置文本。
 
 ## `CVR.Network`（已移除） [#cvrnetwork-removed]
 
-早期游戏版本的 `CVR.Network` 模块包含 `IncomingScriptNetworkMessage`、`OutgoingScriptNetworkMessage` 和 `SubscribeToScriptMessages`。当前版本已不再为这个模块注册任何类型，`require("CVR.Network")` 返回 `nil`，因此 Lua 目前没有任何可用于网络通信的 API。
+早期游戏版本提供 `CVR.Network` 模块用于发送脚本消息。在当前游戏版本中，`require("CVR.Network")` 返回 `nil`，Lua 完全没有网络通信 API。每位玩家运行各自的脚本副本，副本之间无法通信。[脚本的运行端](./context-and-permissions#which-players-run-your-script)介绍了如何在这种情况下仍让所有玩家看到相同结果。
 
 ## 相关资料 [#related]
 
-[全局名称](./globals)列出无需调用 `require` 即可访问的内容，[上下文与权限](./context-and-permissions)说明每次访问成员时如何检查权限，[事件](./events)则列出游戏会转发给脚本的 Unity 和 CVR 事件。
+[全局名称](./globals)列出了无需调用 `require` 即可使用的名称，[上下文与权限](./context-and-permissions)说明了脚本可以修改哪些对象，[事件](./events)列出了游戏调用的函数。

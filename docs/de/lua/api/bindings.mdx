@@ -1,115 +1,158 @@
 ---
 title: "Bindungsübersicht"
-description: "Wrapper für .NET-Typen in Lua, die Typen der Module _CVRSpecial, System, CVR und TextMeshPro sowie gemeinsame Hilfsfunktionen für die Komponentensuche."
+description: "Unity- und ChilloutVR-Typen in Lua: Module für require, Werttypen, Objekterstellung, Komponentensuche sowie die Module System, CVR und TextMeshPro."
 tags: [lua, api, bindings, reference]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "11b2091a008b"
+sourceHash: "b3ef7d43dc7a"
 ---
 
-Lua kann auf einen .NET-Typ nur zugreifen, wenn dafür ein Wrapper generiert wurde und ein Modul den Typ registriert. Während `_CVRSpecial` für jedes Skript registriert wird, erfolgt die Registrierung von `System`, `UnityEngine`, `UnityEngine.AI`, `UnityEngine.UI`, `CVR`, `CVR.CCK`, `TextMeshPro` und `RCC` erst beim Laden mit `require()`. Typen, die in keinem Modul aufgeführt sind, bleiben für Lua unzugänglich.
+Ein Lua-Skript kann ausschließlich die Typen und API-Elemente verwenden, die das Spiel dafür bereitstellt. Spiel-APIs wie `PlayerAPI` und `Storage` stehen jedem Skript als [globale Variablen](./globals) zur Verfügung. Unity-Typen, CCK-Komponenten und einige Spieltypen stammen aus Modulen, die mit `require` geladen werden. Ist ein Typ oder API-Element für Lua nicht aufgeführt, bleibt es für das Skript auch dann unzugänglich, wenn Unity es bereitstellt.
 
-Die Bindungsübersicht erstreckt sich über drei Seiten. Diese Seite beschreibt die Wrapper, die Module `_CVRSpecial`, `System`, `CVR` und `TextMeshPro`, die Hilfsfunktionen für die Komponentensuche und das entfernte Modul `CVR.Network`. `UnityEngine`, `UnityEngine.AI` und `UnityEngine.UI` sind unter [UnityEngine-Bindungen](./bindings-unityengine) dokumentiert, `CVR.CCK` und `RCC` unter [CCK- und RCC-Bindungen](./bindings-cck).
+Die Modulübersicht verteilt sich auf drei Seiten. Diese Seite beschreibt die Verwendung der Typen in Lua, die Objekte der Spiel-API, die Komponentensuche und die kleinen Module `System`, `CVR` und `TextMeshPro`. Die [UnityEngine-Bindungen](./bindings-unityengine) behandeln `UnityEngine`, `UnityEngine.AI` und `UnityEngine.UI`, die [CCK- und RCC-Bindungen](./bindings-cck) hingegen `CVR.CCK` und `RCC`.
 
-## Aufbau und Zugriffsregeln der Wrapper [#how-wrappers-work]
+## Module
 
-Jede Modulklasse, etwa `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule` in `Assembly-CSharp.dll`, führt ihre registrierten Typen in der Menge `RegisteredTypes`. Pro registriertem Typ können bis zu drei Wrapperklassen existieren.
-
-| Wrapper | Zweck |
-| --- | --- |
-| `_LUAINSTANCE_Scripted<Name>` | Wrapper für einzelne Instanzen, über den sich deren Methoden aufrufen lassen. |
-| `_LUASTATIC_Scripted<Name>` | Wrapper für statische API-Elemente. Für einen Zugriff über `Module.Name.StaticMember` muss das Modul zuvor mit `require` geladen worden sein. |
-| `_LUASTRUCT_Scripted<Name>` | Wrapper für Unity-Structs wie `Vector3` oder `Bounds`, die als Wert übergeben werden. |
-
-Vor jedem Lesen oder Setzen einer Eigenschaft und vor jedem Methodenaufruf auf einem Wrapper wird `CheckIfCanAccessProperty` oder `CheckIfCanAccessMethod` ausgeführt. Wie diese Prüfungen den Zugriff einschränken, ist unter [Kontext und Berechtigungen](./context-and-permissions) beschrieben. Maßgeblich für den Zugriff aus Lua ist die Wrapperklasse. Fehlt ein API-Element dort, ist es in Lua auch dann unzugänglich, wenn Unity es bereitstellt.
-
-Die Tabellen beschränken sich auf die API-Elemente, die für die meisten Skripte relevant sind. Sie führen daher nur ausgewählte Überladungen auf.
-
-## `_CVRSpecial` (automatische Registrierung) [#_cvrspecial-always-loaded]
-
-`LuaScriptFactory.ForLuaBehaviour` registriert dieses Modul für jedes Skript und stellt seine API-Objekte als [globale Variablen](./globals) bereit. Ein Aufruf von `require` entfällt damit.
-
-| Bereitgestellter Typ | Zweck | Seite |
+| Modul | Aufruf zum Laden | Inhalt |
 | --- | --- | --- |
-| `ABI_RC.API.PlayerAPI` | `LocalPlayer`, `AllPlayers`, `RemotePlayers`, `PlayerCount`, `FindPlayerByUserId`, `FindPlayerByUsername`, `GetClosestPlayer`, `IsFriendsWith`. | [PlayerAPI](./player-api) |
-| `ABI_RC.API.Player` | Repräsentiert den lokalen oder einen anderen Spieler und bündelt Angaben zur Identität, Kernparameter, Positionen und das Profilbild sowie Funktionen für Bewegung, Teleportation, Flug und IK-Gewichtungen. | [PlayerAPI](./player-api#player) |
-| `ABI_RC.API.Player.CoreParameters` | Kernparameter des Animators, die sich über `Player.Core` nur lesen lassen. | [PlayerAPI](./player-api#core-parameters) |
-| `ABI_RC.API.AvatarAPI` | `LocalAvatar`, `CurrentAvatar`. | [AvatarAPI](./avatar-api) |
-| `ABI_RC.API.Avatar` | Repräsentiert einen Avatar mit ID, Avatarträger, Körpergröße, Knochen, Animator-Parametern und Avatarbild. | [AvatarAPI](./avatar-api#avatar) |
-| `ABI_RC.API.InstancesAPI` | `InstanceID`, `InstanceName`, `InstancePrivacy`, `IsConnected`, `IsHomeInstance`, `Ping`. | [InstancesAPI](./instances-api) |
-| `ABI_RC.API.SpawnableAPI` | `AllSpawnables`, `MySpawnables`, `OthersSpawnables`. | [SpawnableAPI](./spawnable-api) |
-| `ABI_RC.API.Spawnable` | Repräsentiert ein Prop mit seinen IDs, dem Wurzelobjekt und dem Prop-Bild sowie dem Spieler, der es gespawnt hat. | [SpawnableAPI](./spawnable-api#spawnable) |
-| `ABI_RC.API.WorldAPI` | `CurrentWorld`. | [WorldAPI](./world-api) |
-| `ABI_RC.API.World` | Welt mit `WorldID` und Weltbild. | [WorldAPI](./world-api#world) |
-| `ABI_RC.API.DebugAPI` | `RuntimeGizmos`. | [DebugAPI](./debug-api) |
-| `ABI_RC.API.RuntimeGizmosAPI` | Laufzeit-Gizmos für Linien, Pfeile, Formen, Collider, Meshes und Text. | [DebugAPI](./debug-api#runtimegizmos) |
-| `ABI_RC.Scripting.Persistence.PersistenceCollection` | Typ der globalen Variablen `Storage` mit `Public`, `Private` und `GetPublicStorage`. | [Storage](./storage) |
-| `ABI_RC.Scripting.Persistence.BasePersistentStorage` | Basisklasse, von der alle Speicherbereiche erben. | [Storage](./storage#bin-members) |
-| `ABI_RC.Scripting.Persistence.PublicPersistentStorage` | Öffentlicher Speicher, dessen JSON-Daten andere Inhalte im Klartext lesen können. | [Storage](./storage#public-bin) |
-| `ABI_RC.Scripting.Persistence.PrivatePersistentStorage` | Privater, verschlüsselter Speicher, auf den ausschließlich der Besitzer Zugriff hat. | [Storage](./storage#private-bin) |
-| `ABI_RC.Scripting.Persistence.PublicPersistentStorageReadonly` | Schreibgeschützte Sicht auf den öffentlichen Speicher eines anderen Assets. | [Storage](./storage#read-only-public-bin) |
+| `UnityEngine` | `UnityEngine = require("UnityEngine")` | Mathematische Typen, GameObjects und Komponenten, Rendering, Animation, Physik, Audio und Partikel. [UnityEngine-Bindungen](./bindings-unityengine). |
+| `UnityEngine.AI` | `AI = require("UnityEngine.AI")` | `NavMesh` und `NavMeshAgent`. [UnityEngine-Bindungen](./bindings-unityengine#unityengineai). |
+| `UnityEngine.UI` | `UI = require("UnityEngine.UI")` | uGUI-Komponenten wie `Button`, `Text` und `Slider`. [UnityEngine-Bindungen](./bindings-unityengine#unityengineui). |
+| `CVR` | `CVR = require("CVR")` | Layer-Indizes und Enums für den Inhaltstyp und die Hand. [Abschnitt CVR](#cvr). |
+| `CVR.CCK` | `CCK = require("CVR.CCK")` | CCK-Komponenten und deren Enums. [CCK- und RCC-Bindungen](./bindings-cck). |
+| `TextMeshPro` | `TMP = require("TextMeshPro")` | Textkomponenten von TextMeshPro. [Abschnitt TextMeshPro](#textmeshpro). |
+| `RCC` | `RCC = require("RCC")` | Realistic Car Controller. [CCK- und RCC-Bindungen](./bindings-cck#rcc-realistic-car-controller). |
+| `System` | `System = require("System")` | Keine direkt aufrufbaren API-Elemente. [Abschnitt System](#system). |
 
-## `System` [#system]
+Bei allen anderen Modulnamen gibt `require` den Wert `nil` zurück. Ein erneuter Aufruf für ein geladenes Modul liefert dasselbe Modul. Ist über Bound Objects eine Komponente aus einem dieser Module gebunden, lädt das Spiel das zugehörige Modul automatisch, sodass sich das Objekt verwenden lässt. Für den Zugriff auf die Typen, Enums und Konstruktoren des Moduls ist dennoch `require` erforderlich.
+
+## Verwendung von Unity-Typen
+
+Die über Wrapper bereitgestellten Typen behalten ihre Unity-Namen und API-Elemente. Die Unity-Dokumentation eignet sich daher als Referenz für deren Verhalten. Lua verwendet die Namen aus Unity 6, beispielsweise `Rigidbody.linearVelocity` und `linearDamping`. Beim Rigidbody bleiben die älteren Namen `velocity`, `drag` und `angularDrag` als Aliasse gültig. Für jeden Unity-Typ ist nur ein Teil der API verfügbar. Die Tabellen auf den Modulseiten führen die relevanten API-Elemente auf.
+
+Eigenschaften lassen sich mit `object.property` lesen und auf dieselbe Weise setzen. Schreibzugriffe setzen voraus, dass das Objekt zum selben Inhalt wie das Skript gehört. Die Regeln stehen unter [Kontext und Berechtigungen](./context-and-permissions#reading-and-changing-objects).
+
+Vektoren, Quaternionen, Farben, Rechtecke und Begrenzungsboxen sind Werttypen. Beim Lesen von `transform.position` entsteht eine Kopie, sodass eine Änderung an `.x` das Objekt nicht verschiebt. Dazu wird ein neuer Wert gebildet und als Ganzes zugewiesen.
+
+```lua
+UnityEngine = require("UnityEngine")
+
+function Start()
+    local p = transform.position
+    transform.position = UnityEngine.Vector3(p.x, p.y + 1, p.z)
+end
+```
+
+Für Vektoren und Quaternionen gelten die üblichen Operatoren. Vektoren lassen sich addieren und subtrahieren sowie mit einer Zahl multiplizieren oder durch eine Zahl dividieren. Die Multiplikation zweier Quaternionen ist ebenso möglich wie die Multiplikation einer Quaternion mit einem Vektor, um diesen zu drehen. Mit `==` werden zwei Werte verglichen.
+
+```lua
+local forward = PlayerAPI.LocalPlayer.GetViewPointRotation() * UnityEngine.Vector3.forward
+local target = transform.position + forward * 2
+```
+
+Ein Wert wird durch Aufruf seines Typs oder der entsprechenden `New`-Funktion des Moduls erzeugt. `UnityEngine.Vector3(1, 2, 3)` und `UnityEngine.NewVector3(1, 2, 3)` sind gleichwertig. Das gilt für `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Color32`, `Rect` und die Vektortypen mit ganzzahligen Komponenten. Statische API-Elemente sind am Typ verfügbar, etwa `UnityEngine.Vector3.up`, `UnityEngine.Quaternion.Euler(0, 90, 0)` und `UnityEngine.Mathf.Clamp(x, 0, 1)`.
+
+Mit `UnityEngine.GameObject("Name")` lässt sich aus jedem Skript ein Objekt erstellen, das das Spiel zusammen mit dem zugehörigen Inhalt entfernt. Das neue Objekt liegt allerdings auf der obersten Ebene der Szene außerhalb der Hierarchie des Avatars oder Props. Ein Avatar- oder Prop-Skript behandelt es daher als fremden Inhalt und kann es anschließend nicht ändern. Das Erstellen von Meshes sowie `GameObject.Instantiate` und `GameObject.CreatePrimitive` sind auf Weltskripte beschränkt. Materialien, `Texture2D`, `Texture3D` und `RenderTexture` lassen sich aus Lua überhaupt nicht erstellen.
+
+Enums sind am Modul verfügbar, beispielsweise `UnityEngine.ForceMode.Impulse`, `UnityEngine.HumanBodyBones.Head`, `UnityEngine.QueryTriggerInteraction.Collide` und `CCK.PropPrivacy.owner`.
+
+Eine Unity-Methode mit einem `out`-Parameter liefert dessen Wert als zusätzlichen Rückgabewert und benötigt ihn nicht als Argument. Für Aufrufe von `Physics.Raycast` mit Ursprung und Richtung gibt es nur eine Variante. Sie erwartet alle fünf Argumente (Ursprung, Richtung, maximale Entfernung, Layermaske und Behandlung von Triggern) und gibt an, ob etwas getroffen wurde, sowie den `RaycastHit` zurück.
+
+```lua
+local hit, info = UnityEngine.Physics.Raycast(origin, direction, 50, UnityEngine.Physics.AllLayers, UnityEngine.QueryTriggerInteraction.Ignore)
+if hit then
+    print(info.point.ToString())
+end
+```
+
+`typeof(value)` liefert den Typnamen eines über einen Wrapper bereitgestellten Werts, `cast(value, "UnityEngine.Collider")` liefert dasselbe Objekt als anderen Typ und `IsValid(value)` prüft, ob es noch existiert. Alle drei Funktionen sind unter [Globale Variablen](./globals#helper-functions) beschrieben.
+
+## Objekte der Spiel-API
+
+Diese Objekte sind über die globalen Variablen bereits verfügbar, ohne Aufruf von `require`.
+
+| Objekt | Beschreibung | Seite |
+| --- | --- | --- |
+| `PlayerAPI` | Spielerlisten und Spielersuche mit `LocalPlayer`, `AllPlayers`, `RemotePlayers`, `PlayerCount`, `FindPlayerByUserId`, `FindPlayerByUsername`, `GetClosestPlayer` und `IsFriendsWith`. | [PlayerAPI](./player-api) |
+| `Player` | Repräsentiert den lokalen oder einen anderen Spieler und bietet Angaben zur Identität, zu Positionen und zum Profilbild sowie Funktionen für Bewegung, Teleportation, Flug und IK-Gewichtungen. | [PlayerAPI](./player-api#player) |
+| `Player.Core` | Schreibgeschützte Kernparameter des Animators eines Spielers. | [PlayerAPI](./player-api#core-parameters) |
+| `AvatarAPI` | `LocalAvatar` sowie `CurrentAvatar` in Avatar-Skripten. | [AvatarAPI](./avatar-api) |
+| `Avatar` | Ein Avatar mit ID, Avatarträger, Körpergröße, Knochen, Animator-Parametern und Avatarbild. | [AvatarAPI](./avatar-api#avatar) |
+| `InstancesAPI` | `InstanceID`, `InstanceName`, `InstancePrivacy`, `IsConnected`, `IsHomeInstance`, `Ping`. | [InstancesAPI](./instances-api) |
+| `SpawnableAPI` | `AllSpawnables`, `MySpawnables`, `OthersSpawnables`. | [SpawnableAPI](./spawnable-api) |
+| `Spawnable` | Ein Prop mit IDs, dem Spieler, der es gespawnt hat, dem Wurzelobjekt und dem Prop-Bild. | [SpawnableAPI](./spawnable-api#spawnable) |
+| `WorldAPI` | `CurrentWorld`. | [WorldAPI](./world-api) |
+| `World` | `WorldID` und Weltbild. | [WorldAPI](./world-api#world) |
+| `DebugAPI.RuntimeGizmos` | Linien, Pfeile, Formen, Collider, Meshes und Text als Gizmos für das Debugging. | [DebugAPI](./debug-api#runtimegizmos) |
+| `Storage` | `Public`, `Private` und `GetPublicStorage`. | [Storage](./storage) |
+| `Storage.Public`, `Storage.Private` | Die beiden Speicherbereiche des eigenen Inhalts mit denselben API-Elementen. | [Storage](./storage#bin-members) |
+| `Storage.Public` | JSON-Daten im Klartext, die sich aus anderen Inhalten lesen lassen. | [Storage](./storage#public-bin) |
+| `Storage.Private` | Verschlüsselter Speicher, auf den nur der Besitzer Zugriff hat. | [Storage](./storage#private-bin) |
+| Speicherbereich aus `GetPublicStorage` | Schreibgeschützter Zugriff auf den öffentlichen Speicher eines anderen Assets. | [Storage](./storage#read-only-public-bin) |
+
+## Hilfsfunktionen für die Komponentensuche
+
+An jedem GameObject und an den meisten Komponenten lassen sich Komponenten anhand ihres Typnamens suchen. Als Argument dient der vollständige Typname, beispielsweise `"UnityEngine.Transform"`, `"TMPro.TextMeshPro"` oder `"ABI.CCK.Components.CVRSpawnable"`. Groß- und Kleinschreibung spielen dabei keine Rolle. Die Textkomponenten von TextMeshPro, uGUI-Bedienelemente wie `Button`, `Slider` und `Toggle` sowie die meisten RCC-Komponenten bieten weder Suchfunktionen noch `gameObject`. Daher sollte das GameObject, an dem sie gefunden wurden, gespeichert werden.
+
+| Methode | Rückgabewert |
+| --- | --- |
+| `GetComponent(typeName)` | Die erste Komponente des Typs oder `nil`. |
+| `GetComponentInChildren(typeName, includeInactive)` | Der erste Treffer am Objekt oder an dessen untergeordneten Objekten. |
+| `GetComponentInParent(typeName, includeInactive)` | Der erste Treffer am Objekt oder an dessen übergeordneten Objekten. |
+| `GetComponents(typeName)` | Ein Array mit Komponenten. |
+| `GetComponentsInChildren(typeName, includeInactive)` | Ein Array mit Treffern am Objekt und an dessen untergeordneten Objekten. |
+| `GetComponentsInParent(typeName, includeInactive)` | Ein Array mit Treffern am Objekt und an dessen übergeordneten Objekten. |
+| `TryGetComponent(typeName)` | Bei einem Treffer `true` und die Komponente, andernfalls `false` und `nil`. |
+
+Das Argument `includeInactive` ist optional. Bei einem Aufruf an einer Komponente gilt standardmäßig `false`. An einem GameObject verwenden `GetComponentInChildren` und `GetComponentInParent` den Standardwert `true`, die Varianten für mehrere Treffer hingegen `false`. Entspricht der Typname keinem Typ, erscheint die Warnung `Type <name> not found in game.` im Skriptlog und der Aufruf liefert `nil` oder ein leeres Array. Eine Ausnahme bildet `GetComponentInChildren` an einem GameObject. Diese Methode erzeugt keinen Logeintrag, sondern löst einen Fehler aus. Die übergebenen Typnamen müssen daher geprüft werden. Bei einer erfolglosen Suche an einem GameObject lautet das Ergebnis statt `nil` ein leeres Objekt. Im Vergleich mit `nil` über `==` gelten beide als gleich, in einer `if`-Bedingung wird das leere Objekt jedoch als wahr gewertet. Zur Prüfung des Ergebnisses eignet sich daher `IsValid(...)`. Bei einer Komponente, deren Typ in Lua nicht unterstützt wird, lautet das Ergebnis `nil`. Die Suche funktioniert an jedem für das Skript erreichbaren Objekt, doch Treffer außerhalb des eigenen Inhalts lassen sich größtenteils nur lesen. Da die Suche Rechenzeit kostet, empfiehlt es sich, Komponenten einmal zu suchen und die Referenzen zu speichern. Das Rezept [Komponenten abrufen](../recipes/getting-components) zeigt alle Varianten.
+
+## `System`
 
 ```lua
 System = require("System")
 ```
 
-| Bereitgestellter Typ | Kurzbeschreibung |
-| --- | --- |
-| `System.ValueType` | Basistyp der .NET-Werttypen ohne eigene API-Elemente. Dank der Registrierung lassen sich Unity-Structs an Lua und von dort wieder an Unity übergeben. |
+Das Modul enthält `System.ValueType`, den Basistyp der .NET-Werttypen. Er besitzt keine eigenen API-Elemente und ermöglicht die Übergabe von Unity-Structs zwischen Lua und dem Spiel. Die meisten Skripte benötigen das Modul nicht.
 
-## `CVR` [#cvr]
+## `CVR`
 
 ```lua
 CVR = require("CVR")
 ```
 
-| Bereitgestellter Typ | Kurzbeschreibung |
+| API-Element | Beschreibung |
 | --- | --- |
-| `ABI_RC.Core.InteractionSystem.ControllerRay` | Interaktionsstrahl eines Controllers oder des Desktop-Pointers mit Transform, Richtung, Strahl der anderen Hand und den üblichen API-Elementen der Komponente. |
-| `ABI_RC.Core.CVRLayers` | Statische Layer-Indizes, die CVR verwendet, etwa `CVR.CVRLayers.PlayerNetwork`, `PlayerLocal`, `MirrorReflection`, `UI` und die Layer `CVRContent1` bis `CVRContent16`. Mit `bit32.lshift` lassen sich die Indizes zu Layermasken kombinieren. |
+| `CVR.CVRLayers` | Die Layer-Indizes von ChilloutVR, beispielsweise `CVRLayers.PlayerLocal`, `PlayerNetwork`, `PlayerClone`, `MirrorReflection`, `Water`, `UI`, `UIInternal`, `PassPlayer`, `BlockPlayer`, `CameraOnly` sowie die Inhaltslayer `CVRContent1` bis `CVRContent16`. Mit `bit32.lshift(1, layer)` lassen sich daraus Layermasken bilden, die sich mit `bit32.bor` kombinieren lassen. |
+| `CVR.CVRContentType` | `Avatar`, `World`, `Spawnable`. `Storage.GetPublicStorage` erwartet einen dieser Werte. |
+| `CVR.CVRHand` | `Left`, `Right`. |
+| `ControllerRay` | Interaktionsstrahl eines Spielers, wie er von den CCK-Komponenten für Pickups und Interactables geliefert wird, mit `hand`, `controllerTransform`, `RayDirection`, `otherRay`, `isDesktopRay`, `isHeadRay` und `isInteractionRay`. |
 
-Zwei weitere Enums sind direkt im Modul verfügbar.
+Das Beispiel [Raycast vom Blickpunkt](../examples/viewpoint-raycast) bildet eine Layermaske aus `CVR.CVRLayers`.
 
-| Enum | Werte |
-| --- | --- |
-| `CVR.CVRContentType` | Die Werte `Avatar`, `World` und `Spawnable` werden von `Storage.GetPublicStorage` verwendet. |
-| `CVR.CVRHand` | Kennzeichnet die Hand, der eine Interaktion zugeordnet ist. |
-
-## `TextMeshPro` [#textmeshpro]
+## `TextMeshPro`
 
 ```lua
 TMP = require("TextMeshPro")
 ```
 
-| Bereitgestellter Typ | Kurzbeschreibung |
+Das Modul stellt Wrapper für `TMPro.TMP_Text` und die beiden zugehörigen Komponenten `TMPro.TextMeshPro` (Text in der Welt) und `TMPro.TextMeshProUGUI` (Text auf einem Canvas) bereit. Alle drei bieten dieselben wenigen API-Elemente.
+
+| API-Element | Beschreibung |
 | --- | --- |
-| `TMP_Text` | Basisklasse für Textkomponenten mit `text`, `fontSize`, `fontStyle`, `color` und `alignment`, Einstellungen für Abstände, `richText`, `maxVisibleCharacters`, `maxVisibleWords`, `maxVisibleLines`, `pageToDisplay`, `margin` und `textInfo` sowie Eigenschaften für die bevorzugten und die gerenderten Abmessungen und den Methoden `ForceMeshUpdate` und `SetText`. |
-| `TMPro.TextMeshPro` | Textkomponente im Weltkoordinatensystem mit allen API-Elementen der Basisklasse. |
-| `TextMeshProUGUI` | Textkomponente für uGUI mit allen API-Elementen der Basisklasse. |
+| `text : string` | Textinhalt. Zum Setzen muss das Textobjekt zum selben Inhalt wie das Skript gehören. |
+| `fontSize : float` | Schriftgröße. |
+| `color : Color` | Textfarbe. |
+| `alpha : float` | Deckkraft des Texts. |
+| `outlineColor : Color32` | Konturfarbe. |
+| `outlineWidth : float` | Konturbreite. |
+| `alignment` | Textausrichtung. |
+| `SetText(text)` | Setzt den Text. Weitere Überladungen fügen bis zu acht Zahlen formatiert in `text` ein oder übernehmen ein Zeichenarray mit optionaler Startposition und Länge. |
 
-`SetText(string)` unterstützt den Parameter `syncTextInputBox` nicht mehr. Die übrigen Überladungen setzen bis zu acht Zahlen formatiert in den Text ein oder übernehmen einen `StringBuilder` beziehungsweise ein Array aus Zeichen.
+TextMeshPro-Objekte besitzen in Lua weder `gameObject` noch `transform`. Falls das zugehörige GameObject benötigt wird, sollte seine Referenz bei der Suche gespeichert werden. Das Rezept [Textausgabe](../recipes/outputting-text) zeigt die Suche nach einer Textkomponente und das Setzen ihres Texts.
 
-## Hilfsfunktionen für die Komponentensuche [#component-helpers]
+## `CVR.Network` (entfernt)
 
-Die Wrapper für `Component` und `GameObject` verwenden die Hilfsfunktionen aus `ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers` in `Assembly-CSharp.dll`, um Komponenten anhand ihres Typnamens zu suchen. Als Argument dient der vollständige Typname, etwa `"UnityEngine.Transform"` oder `"TMPro.TextMeshPro"`.
+Frühere Spiel-Builds enthielten das Modul `CVR.Network` zum Senden von Skriptnachrichten. Im aktuellen Spiel-Build liefert `require("CVR.Network")` den Wert `nil`. Lua bietet keine Netzwerk-API mehr. Jeder Spieler führt eine eigene Kopie eines Skripts aus, und die Kopien können keine Nachrichten untereinander austauschen. Der Abschnitt [Ausführung von Skripten auf den Clients](./context-and-permissions#which-players-run-your-script) beschreibt, wie dennoch für alle Spieler dasselbe Ergebnis sichtbar wird.
 
-| Methode | Rückgabewert |
-| --- | --- |
-| `GetComponent(typeName)` | Erste Komponente des angegebenen Typs oder `nil`. |
-| `GetComponentInChildren(typeName, includeInactive)` | Erste passende Komponente am GameObject oder an einem seiner untergeordneten GameObjects. |
-| `GetComponentInParent(typeName, includeInactive)` | Erste passende Komponente am GameObject oder an einem seiner übergeordneten GameObjects. |
-| `GetComponents(typeName)` | Array mit Wrappern für die gefundenen Komponenten. |
-| `GetComponentsInChildren(typeName, includeInactive)` | Array aller passenden Komponenten am GameObject und an seinen untergeordneten GameObjects. |
-| `GetComponentsInParent(typeName, includeInactive)` | Array aller passenden Komponenten am GameObject und an seinen übergeordneten GameObjects. |
-| `TryGetComponent(typeName)` | Bei einem Treffer `true` und die gefundene Komponente, andernfalls `false` und `nil`. |
+## Verwandte Themen
 
-Ohne Angabe von `includeInactive` gilt der Standardwert `false`. Lässt sich der Typname nicht auflösen, schreibt die Hilfsfunktion eine Warnung ins Skriptlog und gibt `nil` oder ein leeres Array zurück. Das Rezept [Komponenten abrufen](../recipes/getting-components) enthält Anwendungsbeispiele.
-
-## Entferntes Modul `CVR.Network` [#cvrnetwork-removed]
-
-Frühere Spiel-Builds enthielten das Modul `CVR.Network` mit `IncomingScriptNetworkMessage`, `OutgoingScriptNetworkMessage` und `SubscribeToScriptMessages`. Im aktuellen Build registriert das Modul keine Typen mehr. `require("CVR.Network")` liefert daher `nil`, und für Lua gibt es keine Netzwerk-API.
-
-## Verwandte Themen [#related]
-
-Die Referenz der [globalen Variablen](./globals) führt auf, was ohne `require` verfügbar ist. [Kontext und Berechtigungen](./context-and-permissions) beschreibt die Prüfung jedes Zugriffs auf ein API-Element, während [Ereignisse](./events) die an das Skript weitergeleiteten Unity- und CVR-Ereignisse aufführt.
+Die Seite [Globale Variablen](./globals) führt die ohne `require` verfügbaren API-Elemente auf, [Kontext und Berechtigungen](./context-and-permissions) erläutert die zulässigen Änderungen und [Ereignisse](./events) listet die vom Spiel aufgerufenen Funktionen auf.

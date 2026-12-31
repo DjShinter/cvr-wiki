@@ -1,177 +1,128 @@
 ---
 title: Levenscyclus tijdens het uitvoeren
-description: Hoe CVR de WASM-module op de WasmVMAnchor laadt, gebeurtenissen aan het script doorgeeft en de VM opruimt.
+description: Wanneer een ChilloutVR WASM-script start, de volgorde van de constructor, Inspector-waarden, Awake, OnEnable en Start, de uitvoering per frame en per client, en wat er gebeurt bij het verwijderen van content of het herladen van een wereld.
 tags: [wasm, lifecycle]
-source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "a866cb8f0407"
+source: "WasmScripting.WasmRuntimeBehaviour (Assembly-CSharp.dll)"
+sourceHash: "85f7cf74fe72"
 ---
 
-De `WasmVMAnchor` op het hoofdobject van de content bevat de gecompileerde `WasmModuleAsset` waarmee het script start. Zodra de content wordt geladen, voegt CVR een `WasmVM` toe, laadt of compileert het de module en maakt het met de wereldlinker of proplinker een instantie van die module. Voor elke scriptinstantie roept CVR vervolgens `scripting_create_instance` en `scripting_deserialize_instance` aan. Daarna geeft de host Unity-gebeurtenissen, fysicagebeurtenissen en spelgebeurtenissen door aan het script via de bijbehorende `scripting_call_*`-exports.
+Een WASM-script volgt de gebruikelijke volgorde van Unity (`Awake`, `OnEnable`, `Start` en daarna de framegebeurtenissen), met enkele voorafgaande stappen waarin het spel de waarden uit de Inspector toepast. Wereldscripts draaien op elke client. Avatar- en propscripts draaien alleen op clients waar het contentfilter Scripts ze toestaat. Deze pagina behandelt de levenscyclus van een script, van het laden tot het verwijderen, en beschrijft hoe die te testen is.
 
-## Fasen van de levenscyclus [#stages]
+## Start van scripts [#when-your-scripts-start]
 
-1. Het [buildproces](build-pipeline.md) compileert de C#-code naar `Assets/WasmModule.wasm` en vervangt elke `WasmBehaviour` door een `WasmRuntimeBehaviour`. Daarbij krijgt de `WasmVMAnchor` waarden voor `behaviourInfos`, `moduleAsset`, `definedGameEvents` en `bindingVersion`.
-2. Bij het laden van de content kiest `WasmScriptingBridge` een van twee routes. Voor props en avatars roept de laadtaak `SetupWasmOnGameObject` de methode `WasmVM.Setup` aan met `WasmManager.PropLinker`. Na de laadgebeurtenis van een wereldscène verwerkt `SetupWasmInScene` met `WasmManager.WorldLinker` alle `WasmRuntimeBehaviour`-componenten die bij het filteren van de wereld zijn verzameld.
-3. Bij de initialisatie van de VM laadt de host de module, maakt hij de Store en een instantie van de module aan en roept hij de initialisatie-exports aan. Daarna maakt de host de scriptinstanties aan en deserialiseert hij hun veldwaarden.
-4. De host roept functies in de gastmodule aan wanneer `WasmVM` of `WasmRuntimeBehaviour` een Unity-callback ontvangt of wanneer CVR een spelgebeurtenis doorgeeft.
-5. `WasmVM.OnDestroy` geeft bij het opruimen van de VM de Store en Module vrij. Bij het afsluiten geeft `WasmManager.OnDestroy` ook de linkers, Engine en Config vrij.
+| Content | Startmoment van de module |
+| --- | --- |
+| Wereld | Tijdens het laden van de wereldscène, voordat een object in de scène `Awake` uitvoert. |
+| Prop | Tijdens het laden van de prop, voordat deze verschijnt. |
+| Avatar | Tijdens het laden van de avatar voor een speler, voordat deze verschijnt. |
 
-Als een wereld te laat wordt verwerkt (`FilteredInCVRWorldAwake` is false), blijft de initialisatie helemaal achterwege en verschijnt de melding "World processing was done late, WASM will not be available for this world." in het logbestand.
+De eerste keer dat een client een module laadt, compileert deze de module en bewaart een gecompileerde kopie in de cache, zodat het laden van dezelfde content voortaan sneller gaat.
 
-## Initialisatie per VM [#setup-per-vm]
+Bij de start van de module maakt het spel alle scripts in de content in één keer aan, zowel op actieve als op inactieve objecten. Daarna volgen de normale Unity-callbacks zodra de objecten actief worden.
 
-De verkorte code hieronder toont `WasmVM.Setup` van `WasmVM`.
+1. Het spel maakt elke scriptinstantie aan met `new`, waardoor de constructor en de veldinitialisaties worden uitgevoerd. De Inspector-waarden zijn nog afwezig.
+2. Het spel past voor elk script achtereenvolgens de tijdens de build opgeslagen Inspector-waarden toe en roept meteen na het toepassen van de eigen waarden `OnAfterDeserialize` van dat script aan. Andere scripts bevatten op dat moment mogelijk nog niet hun eigen waarden. Lees daarom geen velden van andere scripts uit in `OnAfterDeserialize`.
+3. Voor elk actief object wordt `Awake` uitgevoerd, gevolgd door `OnEnable` als de component is ingeschakeld.
+4. Als de component is ingeschakeld, wordt `Start` vóór de eerste `Update` van het script uitgevoerd.
+5. De framegebeurtenissen beginnen.
+
+Omdat de stappen 1 en 2 voor alle scripts voltooid zijn voordat de eerste `Awake` wordt uitgevoerd, kan elk script in `Awake` veilig verwijzingen naar andere scripts gebruiken. Hun velden bevatten dan de Inspector-waarden. Ook voor een script op een inactief object vinden de stappen 1 en 2 plaats tijdens het laden, maar `Awake` wacht tot het object voor het eerst actief wordt. Bij een uitgeschakelde component op een actief object wordt `Awake` wel uitgevoerd, terwijl `OnEnable` en `Start` wachten tot de component wordt ingeschakeld. Bij het uit- en opnieuw inschakelen volgen `OnDisable` en `OnEnable`. Een tweede `Awake` of `Start` vindt nooit plaats.
+
+Bij de constructor, veldinitialisaties en `OnAfterDeserialize` is enige voorzichtigheid nodig. Een uitzondering in deze stappen stopt de hele module (zie [Uitvoering van scripts](architecture.md#when-your-script-throws)). Houd deze stappen eenvoudig en voer het eigenlijke werk uit in `Awake` of `Start`.
+
+Dit script logt elke stap, zodat de volgorde in het logbestand van het spel te zien is.
 
 ```csharp
-LoadCachedWasmModule(assetInfo, moduleAsset, out _module);
-_store = new Store(WasmManager.Engine);
-FillNonLinkedWithEmptyStubs(linker, _store, _module);
-MTJobManager.RunOnMainThread("InitializeVM", () => {
-    _accessManager = new WasmAccessManager(rootTransform);
-    StartEpochTimer();
-    _instance = linker.Instantiate(_store, _module);
-    _data = new VMData { VM = this, AccessManager = _accessManager,
-        Memory = _instance.GetMemory("memory"),
-        GuestAlloc = _instance.GetFunction<int, int>("scripting_alloc"),
-        GuestRaiseException = _instance.GetAction<int, int, int>("scripting_raise_exception") };
-    _instance.GetAction("_initialize")?.Invoke();
-    _instance.GetAction("scripting_initialize")?.Invoke();
-    // look up scripting_create_instance / scripting_deserialize_instance
-    InitializeEvents();
-    WasmNetworkManager.RegisterVM(this);
-    // CreateInstance for every behaviour, then DeserializeInstance for every behaviour
-    StopEpochTimer();
-}, true);
-```
+using UnityEngine;
+using WasmScripting;
 
-Voor props en avatars laadt een laadtaak op de achtergrond de module en voegt die de stubs toe. Het aanmaken van de module-instantie en alle aanroepen naar de gastmodule gebeuren op de hoofdthread. Bij elke uitzondering tijdens de initialisatie schrijft de host de fout naar het logbestand en markeert hij de VM als gecrasht met `IsCrashed`.
+public partial class LifecycleLogger : WasmBehaviour
+{
+    public string label = "A";
+    private int frames;
 
-### Modulecache [#module-cache]
+    public LifecycleLogger()  { Debug.Log("[Life] constructor, label is still the default"); }
+    void OnAfterDeserialize() { Debug.Log("[Life] OnAfterDeserialize, label = " + label); }
+    void Awake()              { Debug.Log("[Life] Awake " + label); }
+    void OnEnable()           { Debug.Log("[Life] OnEnable " + label); }
+    void Start()              { Debug.Log("[Life] Start " + label); }
 
-`LoadCachedWasmModule` berekent met FNV-1a een hash van de bytes van de module en zoekt in de cachemap van de content naar de geserialiseerde module. Als de module in de cache staat, laadt de functie die met `Module.DeserializeFile`. Onder Wine of Proton leest de functie de module uit een bytearray met `Module.Deserialize`. Als de module ontbreekt of het lezen uit de cache mislukt, compileert de functie de module met `Module.FromBytes` en schrijft ze het resultaat van `module.Serialize()` naar de cache.
+    void Update()
+    {
+        if (frames++ < 2) Debug.Log("[Life] Update " + label);
+    }
 
-### Stubs voor imports zonder binding [#stub-filling]
-
-`FillNonLinkedWithEmptyStubs` doorloopt de functie-imports van de module. Voor elke functie waarvoor de linker geen definitie heeft, voegt de methode een stub toe die de velden voor het resultaat op nul zet. Daardoor kan een propmodule ook laden als ze een functie importeert die alleen in werelden beschikbaar is. Om dezelfde reden kan een module die met een nieuwere CCK is gebouwd op een oudere client draaien.
-
-## Aanmaak van scriptinstanties [#per-behaviour-instantiation]
-
-```csharp
-long handle = _data.AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true);
-_createInstance(handle, behaviour.info.behaviourId);
-
-int state = behaviour.serializationData.MarshalSerializedObject(_data);
-_deserializeInstance(handle, state);
-```
-
-`behaviourId` is de index die de klasse van de scriptinstantie in de build krijgt. `WasmBuildProcessor` sorteert de klassen op de FNV-1a-hash van hun klassenaam en nummert ze vanaf 0, zodat de gastmodule aan de hand van het ID de juiste subklasse kan instantiëren. Leidt een van beide aanroepen tot een WASM-trap, dan schrijft de host "WasmVM threw a trap exception" naar het logbestand, zet hij `IsCrashed` en schakelt hij de component `WasmVM` uit.
-
-Voor scriptinstanties die tijdens het uitvoeren met `WasmUtils.AddWasmBehaviour` worden toegevoegd, verloopt de initialisatie via `WasmRuntimeBehaviour.LateInitialize`.
-
-## Gastexports voor gebeurtenissen [#event-export-table]
-
-`WasmVM.InitializeEvents` zoekt de volgende gastexports eenmalig op en slaat ze op in de cache.
-
-### Levenscyclus in Unity [#unity-lifecycle]
-
-Unity-gebeurtenissen voor afzonderlijke scriptinstanties (`Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy`, render- en muisgebeurtenissen, enzovoort) gaan via één gastexport, `scripting_call_event(handle, scriptEventId)`, die het gebeurtenis-ID `scriptEventId` uit `WasmScripting.Enums.ScriptEvent` meekrijgt.
-
-Voor updategebeurtenissen bereikt één aanroep alle actieve scriptinstanties tegelijk.
-
-| Gastexport | Aanroepende methode |
-| --- | --- |
-| `scripting_call_update(behavioursPtr, count)` | `WasmVM.Update` |
-| `scripting_call_post_update(...)` | `CVRFrameDriver.OnPostUpdate` |
-| `scripting_call_late_update(...)` | `WasmVM.LateUpdate` |
-| `scripting_call_post_late_update(...)` | `CVRFrameDriver.OnPostLateUpdate` |
-| `scripting_call_fixed_update(...)` | `WasmVM.FixedUpdate` |
-| `scripting_call_post_fixed_update(...)` | `CVRFrameDriver.OnPostFixedUpdate` |
-
-`behavioursPtr` wijst naar een array van het type `long[count]` met de handles van de scriptinstanties. De host reserveert bij elke aanroep ruimte voor die array in het gastgeheugen.
-
-### Fysica [#physics]
-
-| Gastexport | Betekenis |
-| --- | --- |
-| `scripting_call_on_collision_enter(handle, collisionHandle)` | `OnCollisionEnter` |
-| `scripting_call_on_collision_stay(handle, collisionHandle)` | `OnCollisionStay` |
-| `scripting_call_on_collision_exit(handle, collisionHandle)` | `OnCollisionExit` |
-| `scripting_call_on_trigger_enter(handle, colliderHandle, colliderTypeId)` | `OnTriggerEnter` |
-| `scripting_call_on_trigger_stay(handle, colliderHandle, colliderTypeId)` | `OnTriggerStay` |
-| `scripting_call_on_trigger_exit(handle, colliderHandle, colliderTypeId)` | `OnTriggerExit` |
-
-Met de waarde van `colliderTypeId` uit `TypeMap` kan de gastmodule een wrapper voor het specifieke collidertype maken.
-
-### Scriptgebeurtenissen [#script-events]
-
-Omgeleide UnityEvents en aanroepen via `TriggerScriptEvent` lopen via de volgende gastexports.
-
-| Gastexport | Argument |
-| --- | --- |
-| `scripting_call_trigger_script_event(handle, namePtr, nameLen)` | Geen |
-| `scripting_call_trigger_script_event_string(handle, namePtr, nameLen, argPtr, argLen)` | Tekenreeks |
-| `scripting_call_trigger_script_event_int(handle, namePtr, nameLen, value)` | int |
-| `scripting_call_trigger_script_event_float(handle, namePtr, nameLen, value)` | float |
-| `scripting_call_trigger_script_event_bool(handle, namePtr, nameLen, value)` | bool als i32 |
-| `scripting_call_trigger_script_event_object(handle, namePtr, nameLen, objHandle, objTypeId)` | Object via een wrapper |
-| `scripting_call_on_delegate_invoke(delegateId, argsPtr)` | Abonnementen op gebeurtenissen bij de host |
-
-### Spelgebeurtenissen [#game-events]
-
-| Gastexport | Betekenis |
-| --- | --- |
-| `CVR_WasmBehaviour_OnPlayerEvent(behavioursPtr, count, playerHandle, scriptEventId)` | `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned` en trigger- en botsingsgebeurtenissen voor spelers |
-| `CVR_WasmBehaviour_OnPropEvent(behavioursPtr, count, propHandle, scriptEventId)` | `OnPropSpawned`, `OnPropDespawned` |
-| `CVR_WasmBehaviour_OnPropTriggerEvent(handle, propHandle, colliderHandle, scriptEventId)` | Triggergebeurtenissen voor props |
-| `CVR_WasmBehaviour_OnPropCollisionEvent(handle, propHandle, collisionHandle, scriptEventId)` | Botsingsgebeurtenissen voor props |
-| `CVR_WasmBehaviour_OnPortalEvent(behavioursPtr, count, portalHandle, scriptEventId)` | `OnPortalCreated`, `OnPortalDestroyed` |
-| `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` | `OnInstanceOwnerChange`, alleen wanneer de eigenaar van de instantie verandert. Gebruik `Networking.GetInstanceOwner()` niet om aan te wijzen welke speler de toestand bepaalt. In de huidige build geeft die aanroep geen echte speler terug (zie [Netwerkcommunicatie](networking.md#authority-patterns)). |
-| `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)` | `OnInputReady` |
-| `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` | Binnenkomend netwerkbericht |
-| `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | Alleen voor VM's van werelden |
-| `CVR_Input_GetInputPointer() -> i32` | Geeft het adres waar de host `CVRInputStruct` schrijft en wordt bij de initialisatie eenmaal uitgelezen. |
-
-De host abonneert zich alleen op spelgebeurtenissen die ten minste één script in de module definieert (`WasmVMAnchor.definedGameEvents`). [Gebeurtenissen](events.md) bevat de volledige lijst voor scripts.
-
-## Volgorde per aanroep [#per-call-sequence]
-
-De host verwerkt elke aanroep in deze vier stappen.
-
-1. Breek de aanroep af als `IsCrashed` is ingesteld of als het om een update- of spelgebeurtenis gaat en er geen actieve scriptinstanties zijn.
-2. Roep `StartEpochTimer()` aan om `VMData.Current` in te stellen, de tijdreserve aan te vullen en het rekenbudget te activeren (zie [Limieten](limits.md#compute-budget)).
-3. Zet de argumenten om voor de gastmodule, schrijf ze naar het gastgeheugen en roep de gastexport aan.
-4. Roep `StopEpochTimer()` aan om de verstreken tijd van de tijdreserve af te trekken en de timerthread te laten wachten.
-
-In deze build vangt de host `TrapException` alleen af bij het initialiseren van de VM en het aanmaken of deserialiseren van een scriptinstantie. Een WASM-trap tijdens de afhandeling van een gewone gebeurtenis komt in het logbestand van Unity terecht zonder dat de host de VM als gecrasht markeert.
-
-## Afhandeling van uitzonderingen [#exception-flow]
-
-Elke binding voert de aanroep uit binnen een `try`/`catch` en geeft opgevangen uitzonderingen door aan `WasmBindingUtils.RaiseException`.
-
-```csharp
-catch (Exception exception) {
-    WasmBindingUtils.RaiseException(current, exception, "Transform_set_position_1");
+    void OnDisable()          { Debug.Log("[Life] OnDisable " + label); }
+    void OnDestroy()          { Debug.Log("[Life] OnDestroy " + label); }
 }
 ```
 
-`RaiseException` schrijft de uitzondering als fout naar het logbestand en zoekt het numerieke ID van het uitzonderingstype op, zo nodig via de basistypen. Daarna schrijft de functie het bericht in UTF-8 met `scripting_alloc` naar het gastgeheugen en roept ze `scripting_raise_exception(id, msgPtr, msgLen)` aan. Omdat `BindingManager.Initialize` in deze build alleen `System.Exception` registreert, met ID 1, ontvangt het script altijd een algemene uitzondering met de melding van de host. Gebruik bij het opvangen van zulke uitzonderingen de melding om ze te onderscheiden, aangezien het type steeds hetzelfde is.
+## Uitvoering per frame [#every-frame]
 
-## Opruiming van de VM [#teardown]
+Elk ingeschakeld script op een actief object ontvangt de framegebeurtenissen die het definieert.
 
-`WasmRuntimeBehaviour` geeft `OnDestroy` aan de gastmodule door als de scriptinstantie die gebeurtenis definieert. Vervolgens zet `WasmVM.OnDestroy` de vlag `Disposed`, meldt het zich af bij de framedriver en voor spelgebeurtenissen, invoer en wijzigingen van wereldrechten, en koppelt het de afhandelingsfuncties van de host los. Daarna wist de methode `VMData.Current`, geeft ze de Store en Module vrij en roept ze `WasmNetworkManager.UnregisterVM` aan. Bij het afsluiten stopt `WasmManager.OnDestroy` de timerthread nadat het beide linkers, de Engine en de Config heeft vrijgegeven.
-
-Bij het ontladen van een wereld herstelt `WasmGlobalStateGuards.RestoreAll()` ook de globale toestand die wereldscripts hebben gewijzigd (zie [Limieten](limits.md#guards)).
-
-## Bron [#source]
-
-| Bron | Inhoud |
+| Gebeurtenis | Tijdstip |
 | --- | --- |
-| `WasmVM` | Initialisatie, modulecache, gebeurtenissen, tijdreserve en opruiming |
-| `WasmRuntimeBehaviour` | Unity-callbacks per scriptinstantie |
-| `VMData` | Gegevens die bindings per VM uitlezen |
-| `WasmBindingUtils` | `RaiseException` |
-| `WasmScriptingBridge` | Laden van content en keuze van de linker |
+| `FixedUpdate` | Nul of meer keren per frame, tijdens de simulatiestap. De stapduur hangt af van de ingestelde framerate van de speler of de verversingsfrequentie van de headset. Lees daarom `Time.fixedDeltaTime` uit in plaats van uit te gaan van 0,02 s. |
+| `PostFixedUpdate` | Na elke simulatiestap, zodra het spel en alle andere scripts hun `FixedUpdate` hebben voltooid. |
+| `Update` | Eenmaal per frame. |
+| `PostUpdate` | Nadat het spel en alle andere scripts `Update` hebben voltooid. |
+| `LateUpdate` | Eenmaal per frame, na de animatie. |
+| `PostLateUpdate` | Na `LateUpdate`, zodra het spel de pose van elke speler voor dit frame heeft bepaald. Lees hier de definitieve posities van de bones en kijkpunten uit. |
+| `OnInputReady` | Eenmaal per frame, zodra het spel de invoer voor dat frame heeft verzameld. |
+
+Spelgebeurtenissen zoals `OnPlayerJoined`, `OnPropSpawned` of de ontvangst van een netwerkbericht vallen daartussen, op het moment dat het spel ze activeert. Framegebeurtenissen en de meeste spelgebeurtenissen bereiken alleen ingeschakelde scripts op actieve objecten. `OnWorldPermissionsChanged` bereikt elk script in een wereld, en trigger- en botsingsgebeurtenissen bereiken ook uitgeschakelde scripts, net als in Unity. [Gebeurtenissen](events.md) bevat alle gebeurtenissen met hun tijdstip.
+
+Binnen één gebeurtenis is de uitvoeringsvolgorde van scripts niet vastgelegd. `[DefaultExecutionOrder]` compileert wel, maar heeft in de huidige CCK geen effect (zie [Uitvoeringsvolgorde](events.md#execution-order)).
+
+## Uitvoering per client [#who-runs-your-code]
+
+Elke client in de instantie laadt de wereld en alle props en avatars die de filters van de speler doorlaten. Wereldscripts draaien op elke client. Avatar- en propscripts draaien alleen waar het contentfilter Scripts van de speler dat toestaat. Elke speler stelt dit in via Settings, op het tabblad Content Filters, afzonderlijk voor avatars en props. Standaard laat het filter scripts toe op de eigen avatar en props van de speler en op die van vrienden. Een speler die geen vriend is van de drager van de avatar of de speler die de prop heeft gespawnd, ontvangt dus helemaal geen kopie van het script. Als een speler via zelfmoderatie de weergave van een avatar forceert, draaien de scripts van die avatar ongeacht het filter. Bij het geforceerd weergeven van een prop gebeurt dit niet. Werelden worden nooit gefilterd.
+
+De maker en de speler krijgen geen melding wanneer een script is verwijderd. Op die client werkt de avatar of prop zonder dat script en kan het geen bijbehorende netwerkberichten ontvangen of verzenden. Zorg daarom dat de content er ook zonder script acceptabel uitziet en bruikbaar blijft. Als Enable Verbose Logging onder Content Filter (Experimental-instellingen) is ingeschakeld, bevat het logbestand van die speler regels zoals `Destroying WasmRuntimeBehaviour on <name>.` en `Destroying WasmVMAnchor on <name>.`
+
+Wijzigingen in de kopie op één client komen alleen bij andere clients terecht als het script ze via [Netwerkcommunicatie](networking.md) verstuurt. Met `WasmUtils.GetOwnerContext()` kan elke kopie de eigen eigenaarscontext opvragen.
+
+| Content | `GetOwnerContext()` op de client van de eigenaar | Op alle andere clients |
+| --- | --- | --- |
+| Wereld | `Any` | `Any` |
+| Prop | `Self` op de client van de speler die de prop heeft gespawnd | `Other` |
+| Avatar | `None` in de huidige build van het spel, ook voor de drager | `None` |
+
+Laat bij een prop de kopie op de client van de speler die de prop heeft gespawnd de toestand bepalen en doorgeven aan de andere clients. Bij een wereld draait hetzelfde script op elke client, dus moet het script zelf een beslissende client aanwijzen. Doorgaans is dat de speler met het laagste netwerk-ID, omdat elke client op dezelfde manier tot die keuze komt (zie [Beheer van de gedeelde toestand](networking.md#authority-patterns)). `Networking.GetInstanceOwner()` geeft in de huidige build van het spel geen echte speler terug. Baseer de keuze daar dus niet op.
+
+Een speler die later aansluit, laadt de content opnieuw vanaf stap 1, met de Inspector-waarden. De toestand die de andere clients inmiddels hebben bereikt, komt niet automatisch mee. Laat de client van een nieuwkomer daarom de huidige toestand opvragen bij de beslissende client. In een wereld wordt `OnPlayerJoined` ook geactiveerd voor elke speler die al in de instantie aanwezig was, omdat een client de wereld laadt voordat deze verbinding met de instantie maakt. Een prop of avatar wordt pas na de aanwezigheid van die spelers geladen en ontvangt daarom voor hen geen `OnPlayerJoined`. Bouw de eerste spelerslijst op met `Player.GetAllPlayers()` in `Start`. Sla in beide gevallen spelers over die al in de lijst staan.
+
+## Nieuwe scripts tijdens het uitvoeren [#scripts-created-while-running]
+
+Een wereldscript kan objecten kopiëren met `Instantiate`. Het spel maakt elk script op de kopie aan met de tijdens de build opgeslagen Inspector-waarden. De actuele veldwaarden van het origineel gaan niet mee. Vervolgens worden `Awake`, `OnEnable` en `Start` uitgevoerd, net als bij elk ander script. Het origineel moet een object in de eigen content zijn. Een prefabasset uit het project is hiervoor ongeschikt.
+
+`gameObject.AddComponent<MyScript>()` met een eigen scriptklasse leidt in de huidige build van het spel tot een uitzondering in wereld- en propscripts (de aanroep werkt alleen in de testmodus van de CCK in de editor). Voeg het script in Unity toe aan het object met de component uitgeschakeld en schakel de component in zodra deze nodig is. Dan wordt `OnEnable` uitgevoerd, gevolgd door `Start` vóór de eerstvolgende `Update`.
+
+## Stoppen van scripts [#when-scripts-stop]
+
+`SetActive(false)` op een object of `enabled = false` op een script roept `OnDisable` aan, waarna het script geen framegebeurtenissen meer ontvangt totdat het opnieuw wordt ingeschakeld. `Destroy` op een object in de eigen content (vanuit wereld- en propscripts) roept aan het eind van het frame `OnDisable` en `OnDestroy` aan op de scripts van dat object.
+
+Content wordt volledig verwijderd in de volgende gevallen.
+
+| Content | Verwijderingsmoment |
+| --- | --- |
+| Prop | Zodra de speler die de prop heeft gespawnd, een script via `Prop.Destroy()` of het spel zelf de prop verwijdert, en wanneer de speler de instantie verlaat. |
+| Avatar | Zodra de drager van avatar wisselt of de instantie verlaat. Op de client van een andere speler ook als de avatar 60 seconden (de standaardwaarde) verborgen is gebleven vanwege de afstand of de limiet van die speler voor het aantal getoonde avatars. Zodra de avatar weer wordt weergegeven, laadt deze opnieuw vanaf stap 1. |
+| Wereld | Zodra de speler de wereld verlaat, een andere instantie betreedt of de wereld herlaadt. |
+
+Unity vernietigt dan de objecten in de content en het spel verwijdert tegelijkertijd de module. Gebruik `OnDisable` en `OnDestroy` op dat moment voor het opruimen binnen de eigen module. Berichten die nog in de verzendwachtrij staan bij het verwijderen van de module worden verworpen. Geef belangrijke informatie daarom eerder door aan andere spelers. Veldwaarden en `static`-velden verdwijnen samen met de module. Om gegevens voor het volgende bezoek te behouden, moet een wereldscript ze opslaan via [Bestandsopslag](file-storage.md).
+
+Bij het ontladen van een wereld herstelt het spel ook de algemene instellingen die wereldscripts mogelijk hebben gewijzigd, zoals `Time.timeScale`, zwaartekracht, schaduwinstellingen, globale shaderwaarden en NavMesh-gegevens (zie [Limieten](limits.md#guards)). Bij het herladen van de wereld begint de module opnieuw bij stap 1 met de Inspector-waarden, zoals bij de eerste keer. De keuzes die een speler in het verzoek om wereldrechten heeft gemaakt, blijven wel behouden tussen bezoeken (zie [Wereldrechten](world-permissions.md)).
+
+## Testen van de levenscyclus [#testing-the-lifecycle]
+
+Gebruik Build & Test in het CCK-paneel om een wereld of avatar te bouwen en in ChilloutVR op de lokale client te laden. Daar gelden de regels van het spel. In de huidige build van het spel spawnt Build & Test geen props. Upload en spawn een prop om het bijbehorende script te testen. Ook in de testmodus van de CCK in de Unity-editor worden scripts uitgevoerd. Klik op het tabblad Builder van het CCK-paneel op de kleine pijl rechts van de keuzelijst Selected Content en kies Test in PlayMode. Kies in hetzelfde menu Exit PlayMode om te stoppen. De uitvoer van `Debug.Log` verschijnt in de Unity Console, maar daar draait elk script als eigenaar met volledige toegang. Daardoor is een toegangsfout of een uitzondering die een avatarscript in het spel oplevert niet zichtbaar in de editor.
+
+Content uit Build & Test bestaat alleen op de lokale client. Een testwereld plaatst de speler alleen in een lokale testinstantie, en andere spelers ontvangen nooit een testavatar. Upload voor tests die afhangen van welke client het script uitvoert de content en betreed dezelfde instantie vanaf een tweede client, bijvoorbeeld met een tweede account of met hulp van een vriend. Een gespawnde prop geeft `Self` terug op de client van de speler die de prop spawnde en `Other` op die van de andere speler. Alleen met de tweede client is te zien wat een speler die later aansluit ziet. Met het standaardfilter Scripts draait een client van een vriend de avatar- en propscripts van de maker wel, terwijl de client van een onbekende speler dat niet doet. Test de andere kopieën vanaf de client van een vriend (of met het filter Scripts op Show). Controleer wat alle overige spelers zien vanaf de client van iemand die geen vriend is, of met het filter Scripts op Hide.
+
+Bewaar het logbestand van het spel voordat het spel opnieuw wordt gestart, omdat het bij elke start wordt vervangen. [Compileerfouten en foutopsporing](errors-and-debugging.md) beschrijft waar het logbestand staat en welke regels van belang zijn.
 
 ## Verwante onderwerpen [#related]
 
-[Gebeurtenissen](events.md) geeft aan welke gebeurtenissen scripts kunnen afhandelen. [Architectuur](architecture.md) beschrijft hoe de onderdelen met elkaar verbonden zijn en [Rechten](permissions.md) behandelt de uitzonderingen die bindings kunnen opleveren.
+[Gebeurtenissen](events.md) bevat alle gebeurtenissen en hun signaturen. [Uitvoering van scripts](architecture.md) beschrijft wat scripts onderling delen en hoe uitzonderingen worden afgehandeld. [Serialisatie](serialization.md) behandelt welke Inspector-waarden in de velden terechtkomen. [Netwerkcommunicatie](networking.md) legt uit hoe clients hun toestand onderling afstemmen.

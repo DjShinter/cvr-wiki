@@ -1,33 +1,33 @@
 ---
 title: "CVR Animator Driver"
-description: "Überträgt die Werte aus animierten Float-Slots in bis zu 16 Animator-Parameter, damit ein Haupt-Animator weitere Animator-Komponenten steuern kann."
+description: "Setzt bis zu 16 Animator-Parameter anhand animierter Float-Slots, um weitere Animator-Komponenten über einen Hauptanimator zu steuern."
 source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
-sourceHash: "ce556e963f80"
+sourceHash: "68a07e0871f6"
 ---
 
-Der CVR Animator Driver kopiert die Werte aus 16 Float-Slots in die Parameter anderer [Animator-Komponenten](https://docs.unity3d.com/ScriptReference/Animator.html). Zur Ansteuerung untergeordneter Animator-Komponenten werden die Slots üblicherweise im Haupt-Animator animiert, damit der Driver die Werte an die jeweiligen Ziele weitergibt.
+Der Animator Driver überträgt Werte aus 16 Float-Slots in Parameter anderer [Animatoren](https://docs.unity3d.com/ScriptReference/Animator.html). Die Slots werden vom Hauptanimator animiert und die Komponente gibt die Werte weiter. So werden üblicherweise untergeordnete Animatoren gesteuert.
 
 <Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
-## Felder [#fields]
+Jeder Eintrag im Inspector enthält die Felder Animator, Parameter zur Auswahl eines Parameters aus dem zugehörigen Controller und Value für den animierbaren Slot. Die Liste fasst bis zu 16 Einträge.
 
-| Name | Typ | Beschreibung |
-|------|-----|--------------|
-| `animatorParameter01` ... `animatorParameter16` | `float` | Animierte Float-Slots, je einer pro Eintrag in `animators`. |
-| `animators` | `List<Animator>` | Ziel-Animator für jeden Slot. In `OnValidate` begrenzt das CCK die Liste auf 16 Einträge. |
-| `animatorParameters` | `List<string>` | Name des Zielparameters für jeden Slot. Lautet der Name `-none-` oder bleibt er leer, wird der Slot übersprungen. Die Liste hat stets dieselbe Länge wie `animators`. |
-| `animatorParameterType` | `List<int>` | Parametertyp je Slot, den der Editor aus dem Animator Controller des Ziels übernimmt. `0` steht für Float, `1` für Int (Rundung mit `Mathf.RoundToInt`), `2` für Bool (`value > 0.5`) und `3` für Trigger (Auslösung bei `value > 0.5`). `-1` kennzeichnet einen ungültigen Slot. |
+## Felder
 
-## Verhalten [#behaviour]
+| Name                    | Typ              | Beschreibung |
+|-------------------------|------------------|-------------|
+| `animatorParameter01` ... `animatorParameter16` | `float` | Animierte Slots, je einer pro Eintrag in `animators`. |
+| `animators`             | `List<Animator>` | Zielanimator pro Slot. Das CCK begrenzt die Liste auf 16 Einträge. |
+| `animatorParameters`    | `List<string>`   | Parametername pro Slot. Bei `-none-` oder einem leeren Namen wird der Slot übersprungen. Die Liste hat dieselbe Länge wie `animators`. |
+| `animatorParameterType` | `List<int>`      | Parametertyp pro Slot, den der Editor aus dem Zielcontroller übernimmt: `0` Float (Gleitkommazahl), `1` Int (auf die nächste Ganzzahl gerundet), `2` Bool (`value > 0.5`), `3` Trigger (Auslösung bei `value > 0.5`). `-1` kennzeichnet einen ungültigen Slot. |
 
-Das Spiel prüft jeden Slot sowohl in `Update` als auch in `OnDidApplyAnimationProperties` und schreibt den Wert nur, wenn er sich gegenüber dem zuletzt für diesen Slot übernommenen Wert geändert hat. Ein Slot wird übersprungen, wenn sein Animator fehlt, deaktiviert ist oder keinen Controller hat oder wenn der Parametername leer ist oder `-none-` lautet.
+## Verhalten
 
-Ist der Animator des lokalen Avatars das Ziel, übergibt das Spiel den Wert an `PlayerSetup.Instance.AnimatorManager.SetParameter` und behandelt ihn wie jeden anderen Avatar-Parameter. Bei jedem anderen Ziel-Animator setzt das Spiel den Parameter direkt mit `SetFloat`, `SetInteger`, `SetBool` oder `SetTrigger`. Schreibzugriffe auf Float- und Int-Parameter unterbleiben dabei, wenn eine Animationskurve den jeweiligen Parameter steuert (`IsParameterControlledByCurve`).
+Ein Slot schreibt seinen Wert bei jeder Änderung in den Zielparameter. Die Prüfung erfolgt pro Frame sowie unmittelbar nach einer Änderung der Slots durch eine Animation. Jeder Slot verhält sich anfänglich so, als wäre bereits `0` geschrieben worden. Bleibt ein Slot bei `0`, erfolgt daher kein Schreibzugriff. Ein Trigger-Slot löst bei jeder Änderung auf einen Wert über `0.5` aus.
 
-## Verwandte Themen [#related]
+Ein Slot wird übersprungen, solange sein Animator fehlt, deaktiviert ist oder keinen Controller besitzt oder wenn der Parametername leer ist oder `-none-` lautet.
 
-[CVR Parameter Stream](cvr-parameter-stream) und [CVR Texture Property Parser](cvr-texture-property-parser)
+Ist der Animator des eigenen Avatars das Ziel, gelten dieselben Regeln wie für andere Änderungen an Avatar-Parametern. Schreibgeschützte Parameter (die Kernparameter des Spiels unter [Animator-Parameter](/avatars/animator-parameters) und alle durch Animationskurven gesteuerten Parameter) behalten ihren Wert bei. Synchronisierte Parameter erreichen auch andere Spieler (siehe [Schreibzugriffe auf Parameter](/avatars/parameter-setters)). Bei allen anderen Animatoren, einschließlich der Avatare anderer Spieler auf dem lokalen Client, werden die Werte direkt geschrieben, wobei durch Animationskurven gesteuerte Float- und Int-Parameter unverändert bleiben. Die Komponente wird auf jedem Client ausgeführt, auf dem der Inhalt vorhanden ist, sodass jede Kopie ihre eigenen Animatoren steuert.
 
-## Quelle [#source]
+## Verwandte Themen
 
-Die Klasse `ABI.CCK.Components.CVRAnimatorDriver` liegt in `Assembly-CSharp.dll`.
+Siehe [CVR Parameter Stream](cvr-parameter-stream) und [CVR Texture Property Parser](cvr-texture-property-parser).

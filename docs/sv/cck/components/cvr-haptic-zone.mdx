@@ -1,12 +1,12 @@
 ---
 title: "CVR Haptic Zone"
-description: "Utlösarvolym som styr haptiken när ett område med CVR Haptic Area Chest kommer in i zonen, är kvar i den eller lämnar den."
+description: "Utlösarvolym med händelser vid inträde, kvarvaro och utträde som styr en CVR Haptic Area Chest."
 tags: [cck, components, haptics, worlds]
 source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
-sourceHash: "b269a88031cb"
+sourceHash: "92f3ac5260eb"
 ---
 
-CVR Haptic Zone skapar en box eller sfär som fungerar som utlösare i världen. När spelarens haptikområde, som definieras av [CVR Haptic Area Chest](cvr-haptic-area-chest), kommer in i zonen, är kvar i den eller lämnar den kan zonen få västen att vibrera.
+CVR Haptic Zone är en box eller sfär som fungerar som utlösare i världen. När en spelares [CVR Haptic Area Chest](cvr-haptic-area-chest) kommer in i zonen, är kvar i den eller lämnar den får zonen västen att vibrera.
 
 <Badge text="Tillåten i världar" variant="success" />
 
@@ -15,44 +15,42 @@ CVR Haptic Zone skapar en box eller sfär som fungerar som utlösare i världen.
 ### Form [#shape]
 
 | Namn | Typ | Standardvärde | Beskrivning |
-|---------------|---------------|-------------|-------------|
-| `triggerForm` | `TriggerForm` | `Box` | Zonens form är antingen `Box` (1) eller `Sphere` (2). |
-| `center` | `Vector3` | `(0, 0, 0)` | Utlösarvolymens mittpunkt i lokala koordinater. |
-| `bounds` | `Vector3` | `(1, 1, 1)` | Boxens mått. Om zonen är en sfär anger `bounds.x` dess radie. |
+|---|---|---|---|
+| `triggerForm` | `TriggerForm` | `Box` | `Box` (1) eller `Sphere` (2). |
+| `center` | `Vector3` | `(0, 0, 0)` | Utlösarens mittpunkt i lokala koordinater. |
+| `bounds` | `Vector3` | `(1, 1, 1)` | Boxens storlek. För en sfär anger `bounds.x` radien. |
 
 ### Händelser [#events]
 
 | Namn | Typ | Standardvärde | Beskrivning |
-|--------------------|-----------------|--------------|-------------|
-| `enableOnEnter` | `bool` | `false` | Aktiverar händelsen som utlöses när haptikområdet kommer in i zonen. |
-| `onEnterIntensity` | `float` | `0.2` | Intensitet som alla 40 haptikpunkter får vid inträdet. |
-| `enableOnStay` | `bool` | `false` | Aktiverar händelsen för tiden då haptikområdet är i zonen. |
-| `onStayIntensity` | `float` | `0.2` | Intensitet som haptikpunkterna inom zonen får. |
-| `onStayTiming` | `TriggerTiming` | `continuous` | Styr när händelsen utlöses. Möjliga värden är `once` (1), `continuous` (2) och `random` (3). |
-| `onStayChance` | `float` | `0.1` | Sannolikhet (0 till 1) för att zonen ska utlösa händelsen vid ett enskilt fysiksteg i läget `random`. |
-| `enableOnExit` | `bool` | `false` | Aktiverar händelsen som utlöses när haptikområdet lämnar zonen. |
-| `onExitIntensity` | `float` | `0.2` | Intensitet som alla 40 haptikpunkter får vid utträdet. |
+|---|---|---|---|
+| `enableOnEnter` | `bool` | `false` | Utlöser händelsen när haptikområdet kommer in i zonen. |
+| `onEnterIntensity` | `float` | `0.2` | Värde som tillämpas på alla 40 haptikpunkter vid inträde. |
+| `enableOnStay` | `bool` | `false` | Utlöser händelsen medan haptikområdet är kvar i zonen. |
+| `onStayIntensity` | `float` | `0.2` | Värde som tillämpas på haptikpunkterna inuti zonen. |
+| `onStayTiming` | `TriggerTiming` | `continuous` | `once` (1), `continuous` (2) eller `random` (3). |
+| `onStayChance` | `float` | `0.1` | I läget `random`: sannolikhet (0 till 1) per fysiksteg för att händelsen vid kvarvaro tillämpas. |
+| `enableOnExit` | `bool` | `false` | Utlöser händelsen när haptikområdet lämnar zonen. |
+| `onExitIntensity` | `float` | `0.2` | Värde som tillämpas på alla 40 haptikpunkter vid utträde. |
 
 ### TriggerTiming [#triggertiming]
 
 | Värde | Beteende |
-|--------------|-----------|
-| `once` | Alla punkter får intensiteten för tiden i zonen en enda gång, när haptikområdet kommer in. |
-| `continuous` | Intensiteten sätts vid varje fysiksteg så länge haptikområdet är kvar i zonen. |
-| `random` | Intensiteten sätts bara om slumptalet för fysiksteget är lägre än `onStayChance`. |
+|---|---|
+| `once` | Tillämpar intensiteten vid kvarvaro på alla punkter en gång, när haptikområdet kommer in i zonen. |
+| `continuous` | Tillämpar intensiteten vid kvarvaro varje fysiksteg medan haptikområdet är inuti zonen. |
+| `random` | Tillämpar intensiteten för ett fysiksteg bara om ett slumpat tal är lägre än `onStayChance`. |
 
-Som standard körs fysiken i 50 steg per sekund, och i varje steg minskar haptikområdet varje punktvärde med `0.05`. En zon i kontinuerligt läge håller därför vibrationen jämn, medan vibrationer från engångshändelser klingar av.
+Som standard körs fysiken i 50 steg per sekund, och haptikområdet minskar varje punktvärde med `0.05` per steg. En kontinuerlig zon håller därför vibrationen jämn, medan engångshändelser klingar av.
 
 ## Beteende [#behaviour]
 
-Om zonens GameObject saknar en collider vid `Start` skapar spelet en `BoxCollider` eller `SphereCollider` som fungerar som utlösare. Spelet utgår från `center` och `bounds` och sparar den nya collidern i fältet `collider`, som bara används vid körning. Eftersom haptikområdet använder den sparade collidern för att avgöra vilka punkter som är kvar i zonen behöver zonen skapa sin egen collider.
+När zonen startar lägger spelet till en `BoxCollider` eller `SphereCollider` som fungerar som utlösare utifrån `center` och `bounds`, förutsatt att GameObject saknar collider. Om GameObject redan har en collider använder zonen den, och `center`, `bounds` och `triggerForm` används inte. Spelet ändrar inte collidern till en utlösare. Markera därför Is Trigger om zonen inte också ska blockera spelare och objekt. Använd en collider i form av en box, sfär, kapsel eller konvex mesh så att testet av punkter vid kvarvaro fungerar. Före build 27541677 (2026-12-20) fungerade händelser vid kvarvaro inte med en manuellt tillagd collider.
 
-Zonens gizmo visas i redigeraren som en gul box eller sfär i trådmodell.
+Zonen reagerar bara på en [CVR Haptic Area Chest](cvr-haptic-area-chest), som finns på den lokala spelarens avatar. Varje spelare känner därför bara vibrationerna i sin egen väst, och inga värden skickas till andra spelare.
+
+I redigeraren visas zonens gizmo som en gul box eller sfär i trådmodell.
 
 ## Vidare läsning [#related]
 
-[CVR Haptic Area Chest](cvr-haptic-area-chest) och [CVR Pointer](cvr-pointer).
-
-## Källa [#source]
-
-Komponenten `ABI.CCK.Components.CVRHapticZone` finns i `Assembly-CSharp.dll`.
+Se [CVR Haptic Area Chest](cvr-haptic-area-chest) och [CVR Pointer](cvr-pointer).

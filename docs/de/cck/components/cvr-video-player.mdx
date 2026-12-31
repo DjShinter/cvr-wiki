@@ -3,131 +3,150 @@ title: "CVR Video Player"
 description: "Videoplayer für Welten und Props mit Netzwerksynchronisierung, Playlists, integrierter Oberfläche, Audiomodi, Wiedergabeereignissen, optionaler Wiedergabe, Regeln für vertrauenswürdige URLs, Decodern und Steuerungsberechtigungen."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "22e5cf555604"
+sourceHash: "a3a570c5bf48"
 ---
 
-Der CVR Video Player synchronisiert die Videowiedergabe in Welten und auf Props. Er gibt das Bild auf einer Render-Textur aus und kann die integrierte Oberfläche der Videobibliothek anzeigen. Der Ton lässt sich direkt, über eine Audio Source oder im Modus RoomScale ausgeben. Beim Starten, Beenden oder Pausieren der Wiedergabe sowie bei einer Änderung der URL löst der Videoplayer UnityEvents aus.
+Der CVR Video Player spielt Videos oder Streams von einer URL auf einer Render-Textur ab und synchronisiert URL, Wiedergabestatus und Wiedergabeposition für alle Spieler in der Instanz. Für Kinoleinwände in Welten oder Fernseher als Props bietet er eine integrierte Bibliotheksoberfläche mit eigenen Playlists, drei Arten der Tonausgabe sowie Unity-Ereignisse für den Beginn, das Pausieren und das Ende der Wiedergabe.
 
 <Badge text="Freigegeben für Props und Welten" variant="success" />
 
-Pro Prop ist höchstens ein Videoplayer zulässig, da das Spiel weitere Videoplayer beim Laden entfernt. Über den Inhaltsfilter für Props können Spieler auch den verbleibenden Videoplayer entfernen lassen.
+Beim Laden von Avataren entfernt das Spiel Videoplayer. Pro Prop bleibt höchstens ein Videoplayer erhalten, weitere werden entfernt. In Welten ist die Anzahl frei wählbar. Über die Kategorie Video players im Inhaltsfilter können Betrachter Videoplayer von Props entfernen lassen (siehe [Zulässige Komponenten](/cck/allowed-components#viewer-filter-categories)).
+
+Jede gespawnte Kopie eines Props erhält eine eigene Kopie der Projektionstextur. Die Materialien des Props, die diese Textur anzeigen, werden auf die jeweilige Kopie umgestellt. So lassen sich auf zwei Exemplaren desselben Props unterschiedliche Videos anzeigen und getrennt synchronisieren.
 
 ## Grundeinstellungen [#general]
 
-| Name | Typ | Standardwert | Beschreibung |
+| Inspector-Beschriftung | Feld | Standardwert | Beschreibung |
 | --- | --- | --- | --- |
-| `playerId` | `string` | neue GUID | Ausgeblendete Kennung, die in `Reset()` erzeugt wird und den Videoplayer bei der Synchronisierung identifiziert. |
-| `syncEnabled` | `bool` | `true` | Die Einstellung Network Sync im Inspector synchronisiert URL, Wiedergabestatus und Wiedergabeposition mit der Instanz. |
-| `autoplay` | `bool` | `false` | Die Einstellung Play On Awake im Inspector startet die Wiedergabe von `playOnAwakeObject`, sofern keine andere Wiedergabe läuft. Ohne eingetragenes Objekt dient das erste Video der ersten Playlist als Startvideo. |
-| `interactiveUI` | `bool` | `true` | Zeigt die integrierte Oberfläche der Videobibliothek an, sofern `videoPlayerUIPosition` eingerichtet ist. |
-| `videoPlayerUIPosition` | `Transform` | keiner | Übergeordneter Transform der Oberfläche, über den sich diese positionieren und skalieren lässt. Dafür genügt ein leeres GameObject. Der Editor zeichnet dort den Umriss der Oberfläche. |
-| `localPlaybackSpeed` | `float` | `1` | Wiedergabegeschwindigkeit zwischen 0,5 und 2. Bei `2` werden pro Sekunde zwei Sekunden Videomaterial abgespielt. |
-| `ProjectionTexture` | `RenderTexture` | keine | Die Schaltfläche Create Sample Render Texture im Inspector legt eine Ausgabetextur an. Der Videoplayer passt das Bild unter Beibehaltung seines Seitenverhältnisses an die Textur an und füllt den übrigen Bereich bei Bedarf mit schwarzen Balken. |
-| `subtitleTextComponents` | `List<Text>` | leer | CCK-Feld für Textfelder zur Anzeige von Untertiteln. Der aktuelle Spiel-Build hat kein entsprechendes Feld und zeigt Untertitel in der spielinternen Oberfläche an. |
+| Network Sync | `syncEnabled` | `true` | Synchronisiert URL, Wiedergabestatus und Wiedergabeposition mit der Instanz. Bei deaktivierter Einstellung erfolgt die Wiedergabe für jeden Betrachter lokal. |
+| Network ID | `playerId` | neue GUID | Kennung des Videoplayers für die Synchronisierung. Create erzeugt eine neue Kennung. |
+| Use Interactive Library UI | `interactiveUI` | `true` | Zeigt die integrierte Bibliotheksoberfläche an. Ohne Zuweisung unter UI Position/Parent deaktiviert das Spiel die Oberfläche. |
+| UI Position/Parent | `videoPlayerUIPosition` | keiner | Übergeordnetes Objekt der Oberfläche. Durch Verschieben oder Skalieren lässt sich die Oberfläche platzieren. Ein leeres GameObject genügt. Der Editor zeichnet dort den Umriss der Oberfläche. |
+| Projection Texture | `ProjectionTexture` | keine | Textur, auf der das Video ausgegeben wird. Sie lässt sich mit einem beliebigen Material anzeigen. |
+| Play On Awake | `autoplay` | `false` | Spielt beim Start des Videoplayers das Play On Awake Object ab oder, wenn keines ausgewählt wurde, das erste Video der ersten Playlist. |
+| Playback Speed | `localPlaybackSpeed` | `1` | Wiedergabegeschwindigkeit für alle Betrachter. Bei `0.5` wird pro Sekunde eine halbe Sekunde Videomaterial abgespielt. |
+| Playback Volume | `playbackVolume` | `1` | Anfangslautstärke von 0 bis 1. |
+| (keine Beschriftung) | `subtitleTextComponents` | leer | CCK-Feld für Textanzeigen von Untertiteln. Der aktuelle Spiel-Build ignoriert es und zeigt Untertitel in seiner eigenen Oberfläche an. |
 
-`localPlaybackSpeed` funktioniert mit beiden Decodern. Das Spiel überspringt die Änderung, wenn die gewünschte Geschwindigkeit höchstens 0,005 von der aktuellen abweicht. Der VLC-Decoder verwendet präzise statt schneller Zeitsprünge. Vor 2026.4.0 ignorierte VLC die Geschwindigkeitseinstellung und spielte in normaler Geschwindigkeit ab.
+Ohne Projection Texture weist der Inspector darauf hin, dass kein Videobild ausgegeben wird. Über die Schaltfläche Auto Create Render Texture lässt sich eine Textur mit 1920 mal 1080 Pixeln erstellen. Das Bild wird unter Beibehaltung seines Seitenverhältnisses an die Textur angepasst, bei Bedarf mit schwarzen Balken.
 
-Ist Network Sync aktiv, wartet ein Videoplayer beim Aktivieren der Wiedergabe zunächst auf die Antwort des Spielservers auf die Synchronisierungsanfrage. Lehnt der Server die Anfrage ab, spielt der Videoplayer die bereits gespeicherte URL lokal ab. Beim Pausieren eines Videos, das kein Livestream ist, wird die Wiedergabeposition sofort an die Instanz gesendet. Das gilt auch für einen im pausierten Zustand angewendeten Zeitsprung zur Synchronisierung. Nach einem Zeitsprung zur Korrektur einer Abweichung wartet der Videoplayer fünf Sekunden bis zur nächsten solchen Korrektur.
+Das Spiel übernimmt den gespeicherten Wert von Playback Speed bei beiden Decodern. Der Schieberegler im Inspector reicht allerdings nur von 0 bis 1 und erlaubt damit nur eine Verlangsamung der Wiedergabe. Vor 2026.4.0 ignorierte der VLC-Decoder die Geschwindigkeitseinstellung.
+
+In einer Welt benötigt jeder Videoplayer eine eigene Network ID. Beim Duplizieren bleibt die Kennung in beiden Kopien gleich. Die Build-Prüfungen des CCK melden dann „Some networked components have conflicting Network IDs.“ Über Auto Fix erhalten die Duplikate neue Kennungen. Eine Kennung mit mehr als 256 Byte lässt sich nicht synchronisieren. Das Spiel protokolliert in diesem Fall `This video player's id is over the 256 byte limit so it cannot be synced.` Auf Props ersetzt das Spiel die Kennung durch die Instanz-ID des Props, sodass keine manuelle Verwaltung nötig ist.
+
+## Synchronisierungsverhalten [#how-sync-behaves]
+
+Bei aktiviertem Network Sync werden Play, Pause, Sprünge zu einer Wiedergabeposition und neue URLs über den Spielserver übertragen. Die Änderungen werden bei allen Spielern einschließlich des auslösenden Spielers wirksam, sobald der Server sie zurücksendet. Ohne Verbindung zur Instanz oder bei deaktiviertem Network Sync wirken sich Änderungen nur lokal aus. Lehnt der Server die Synchronisierung eines Videoplayers ab, protokolliert das Spiel `The game server refused to sync video player <id>, it will stay local` und spielt die bereits gespeicherte URL ausschließlich lokal ab.
+
+Weicht die Wiedergabeposition eines Betrachters um mehr als fünf Sekunden von der Position der Instanz ab, springt der Videoplayer an die synchronisierte Position. Nach Beginn der Wiedergabe, einem Sprung zu einer Wiedergabeposition oder einer solchen Korrektur wartet er fünf Sekunden bis zur nächsten Korrektur. Bei Livestreams findet kein zeitlicher Abgleich statt. Beim Pausieren eines Videos, das kein Livestream ist, wird die Wiedergabeposition sofort an die Instanz gesendet.
+
+Bei aktiviertem Network Sync wartet Play On Awake nach dem Start des Videoplayers 10 Sekunden und weitere 5 Sekunden, falls sich andere Spieler in der Instanz befinden. Die Wiedergabe beginnt nur, wenn zwischenzeitlich keine URL gesetzt wurde. Dadurch wird bei später beitretenden Spielern das bereits laufende Video übernommen, ohne es neu zu starten. Ohne Network Sync beginnt Play On Awake sofort mit der Wiedergabe.
 
 ## Audio [#audio]
 
-| Name | Typ | Standardwert | Beschreibung |
+| Inspector-Beschriftung | Feld | Standardwert | Beschreibung |
 | --- | --- | --- | --- |
-| `playbackVolume` | `float` | `1` | Lautstärke zu Beginn der Wiedergabe, einstellbar von 0 bis 1. |
-| `audioPlaybackMode` | `AudioMode` | `Direct` | Die Modi sind in der folgenden Tabelle beschrieben und lassen sich zur Laufzeit mit `SetAudioMode` wechseln. |
-| `customAudioSource` | `AudioSource` | keine | Audio Source, die dem Modus `AudioSource` als Vorlage dient. |
-| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>` | leer | Lautsprecher im Modus `RoomScale`. Jeder Eintrag ordnet einem Kanal (`type`) eine Audio Source (`audioSource`) zu. |
+| Audio Playback Mode | `audioPlaybackMode` | `Direct` | Siehe folgende Tabelle. Der Modus lässt sich über Unity-Ereignisse mit `SetAudioMode` ändern. |
+| Custom Audio Source | `customAudioSource` | keine | Vorlage für den Modus `AudioSource`. |
+| Room Scale Audio Sources | `roomScaleAudioSources` | leer | Lautsprecher für `RoomScale`. Jeder Eintrag enthält einen Kanaltyp `type` und eine Audio Source `audioSource`. |
 
-| `AudioMode` | Verhalten |
-| --- | --- |
-| `Direct` (2) | 2D-Tonausgabe ohne zusätzliche Einrichtung. Der Wert 1 bezeichnete den früheren Modus Direct2D. |
-| `AudioSource` (3) | Das Spiel erstellt zur Laufzeit eine untergeordnete Audio Source mit den Einstellungen aus `customAudioSource`, etwa für Lautstärkeabnahme und Reichweite. Die Vorlage kann daher deaktiviert bleiben. |
-| `RoomScale` (4) | Experimenteller Modus für 5.1- oder 7.1-Ton mit einem Lautsprecher pro Kanal. Stereoton klingt in diesem Modus schlechter. Als Ausgangspunkt dient das Beispiel-Prefab `VideoPlayerRoomScaleAudioPrefab` unter `Assets/CVR.CCK/Samples/VideoPlayer/`. |
+| Modus | Wert | Verhalten |
+| --- | --- | --- |
+| `Direct` | `2` | 2D-Tonausgabe ohne zusätzliche Einrichtung. Der Wert `1` bezeichnete den früheren Modus Direct2D. |
+| `AudioSource` | `3` | Das Spiel erstellt zur Laufzeit eine Audioquelle und übernimmt die Einstellungen aus Custom Audio Source (Lautstärkeabnahme mit der Entfernung, Reichweite usw.). Die Vorlage kann daher deaktiviert bleiben. |
+| `RoomScale` | `4` | Experimenteller Modus mit einem Lautsprecher pro Kanal für 5.1- oder 7.1-Ton. Stereoton klingt in diesem Modus schlechter. Als Ausgangspunkt eignet sich das mit dem CCK gelieferte Beispiel-Prefab `VideoPlayerRoomScaleAudioPrefab`. |
 
-Im Modus RoomScale stehen für die Lautsprecher die Kanaltypen aus `AudioChannelMaskFlags` zur Auswahl (`FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft`, `SideRight`).
+Für die Lautsprecher im Modus RoomScale stehen die Kanaltypen `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` und `SideRight` zur Auswahl.
+
+Mit dem VLC-Decoder behält das Spiel die ursprüngliche Kanalanordnung des Mediums mit bis zu acht Kanälen bei. In den Modi `Direct` und `AudioSource` wird Surround-Ton auf Stereo oder Mono heruntergemischt, wenn die Audioausgabe des Betrachters entsprechend eingerichtet ist. Im Modus `RoomScale` gibt jeder Lautsprecher ausschließlich den zugeordneten Kanal wieder. Fehlt dieser Kanal im Medium, bleibt der Lautsprecher stumm. Bei einem Stereovideo erfolgt die Tonausgabe daher nur über die Lautsprecher `FrontLeft` und `FrontRight`, bei einem Monovideo ausschließlich über `FrontCenter`. Außerdem stellt das Spiel sämtliche RoomScale-Lautsprecher auf vollständig räumliche Tonausgabe (`spatialBlend` 1).
+
+Im Modus `AudioSource` mit VLC wird die erzeugte Audioquelle als untergeordnetes Objekt von Custom Audio Source mit deren Position und Rotation angelegt, sodass sie der Vorlage auch bei einer Bewegung folgt. Während der Wiedergabe mit VLC setzt das Spiel in jedem Frame Lautstärke, Stummschaltung und Tonhöhe dieser Audioquellen und der RoomScale-Lautsprecher anhand der Lautstärke und Geschwindigkeit des Videoplayers. Eine Animation von `AudioSource.volume` bleibt deshalb während der Wiedergabe wirkungslos. Maßgeblich sind Playback Volume und der Lautstärkeregler in der Oberfläche des Videoplayers.
+
+Über den Schieberegler Video Players auf der Seite Audio des Schnellmenüs können Betrachter die Lautstärke aller Videoplayer verringern. Bei aktiviertem Duck Content For Voices auf derselben Seite (standardmäßig deaktiviert) wird der Ton von Videoplayern, Avataren, Props und Welten um etwa 6 dB abgesenkt, solange ein Spieler in der Nähe spricht (siehe [CVR World](cvr-world#voice-reverb-and-occlusion)).
 
 ## Playlists [#playlists]
 
-Das Feld `entities` enthält die Playlists als `List<CVRVideoPlayerPlaylist>`. Zu jeder Playlist gehören der Titel `playlistTitle`, die URL des Vorschaubilds `playlistThumbnailUrl` und die Videoliste `playlistVideos`. Die folgende Tabelle beschreibt die Felder eines Videoeintrags (`CVRVideoPlayerPlaylistEntity`).
+Playlists enthalten die Videos, die in der Bibliotheksoberfläche zur Auswahl stehen. Jede Playlist besteht aus einem Titel, einer URL für das Vorschaubild und den zugehörigen Videos. Für jeden Videoeintrag gibt es folgende Felder.
 
 | Name | Typ | Beschreibung |
 | --- | --- | --- |
-| `videoTitle` | `string` | Titel des Videos in der Oberfläche. |
-| `videoUrl` | `string` | URL, unter der das Video abgerufen wird. |
-| `thumbnailUrl` | `string` | URL, unter der das Vorschaubild abgerufen wird. |
-| `introEndInSeconds` | `int` | Wiedergabeposition, an der das Intro endet. |
-| `creditsStartInSeconds` | `int` | Wiedergabeposition, an der der Abspann beginnt. |
+| `videoTitle` | `string` | Titel in der Oberfläche. |
+| `videoUrl` | `string` | URL des Videos. |
+| `thumbnailUrl` | `string` | URL des Vorschaubilds. |
+| `introEndInSeconds` | `int` | Ende des Intros. Der aktuelle Spiel-Build speichert den Wert, wertet ihn jedoch nicht aus. |
+| `creditsStartInSeconds` | `int` | Beginn des Abspanns. Bei einem Wert ungleich `0` gilt das Video als beendet, sobald die Wiedergabe diese Position erreicht. |
 
-Über Set as Play On Awake Object lässt sich ein Video für die Wiedergabe beim Start auswählen. Die Auswahl wird in `playOnAwakeObject` gespeichert und kann mit Remove Play On Awake Object wieder aufgehoben werden.
+Mit Set as Play On Awake Object lässt sich das Video für den Wiedergabebeginn beim Start auswählen. Remove Play on Awake Object hebt diese Auswahl wieder auf.
+
+Sobald ein Video aus einer Playlist endet, wechselt der Videoplayer zum nächsten Video derselben Playlist. Nach dem letzten Video beginnt die Playlist wieder von vorn. Allerdings meldet nur der AVPro-Decoder das Ende eines Videos. Bei VLC gilt ein Video erst beim Erreichen von `creditsStartInSeconds` als beendet (dies funktioniert mit beiden Decodern). Ohne diesen Wert wechselt der Videoplayer nicht selbstständig zum nächsten Video. Bei synchronisierter Wiedergabe erhalten Betrachter mit VLC das nächste Video erst, wenn ein Client mit AVPro den Wechsel auslöst.
+
+Auch `Next` und `Previous` wechseln am Ende bzw. Anfang der Playlist zum gegenüberliegenden Ende. `Next` beim letzten Video führt zum ersten, `Previous` beim ersten Video zum letzten. Bei einer URL außerhalb einer Playlist gibt es kein nächstes Video, sodass `Next` und `Previous` wirkungslos bleiben. Wird das bereits laufende Video erneut ausgewählt, stoppt der Videoplayer die Wiedergabe und lädt es neu. Nur wenn eine URL noch geladen wird, bleibt das erneute Setzen derselben URL ohne Wirkung.
+
+Für URLs aus Playlists gilt dieselbe Vertrauensprüfung wie für alle anderen URLs (siehe [Vertrauenswürdige URLs und Auto Play](#trusted-urls-and-auto-play)). Für Videos, die bei Standardeinstellungen ohne Rückfrage abgespielt werden sollen, eignen sich Hosts aus der integrierten Liste.
 
 ## Ereignisse [#events]
 
 | Name | Auslöser |
 | --- | --- |
-| `startedPlayback` | Beginn der Wiedergabe. |
-| `finishedPlayback` | Ende des Videos. |
+| `startedPlayback` | Beginn oder Fortsetzung der Wiedergabe. Bei AVPro wird das Ereignis auch nach einem Sprung zu einer Wiedergabeposition ausgelöst, außer wenn diese weniger als 3 Sekunden vor dem Videoende liegt. |
+| `finishedPlayback` | Ein Video endet (nur AVPro), erreicht `creditsStartInSeconds` (beide Decoder) oder die laufende Wiedergabe endet, weil eine neue URL gesetzt, die URL gelöscht, die Wiedergabe vom Betrachter deaktiviert oder die Komponente deaktiviert wurde. Bei AVPro löst auch ein Sprung an eine Position innerhalb der letzten 3 Sekunden das Ereignis aus. |
 | `pausedPlayback` | Pausieren der Wiedergabe. |
-| `setUrl` | Setzen einer neuen URL. |
+| `setUrl` | Eine URL wird nach erfolgreicher Vertrauensprüfung im Videoplayer des jeweiligen Betrachters geladen. |
 
-Ein Video, das im pausierten Zustand fertig geladen wird, bleibt pausiert und löst `pausedPlayback` statt `startedPlayback` aus. Beim VLC-Decoder bleibt es bis zum Start der Wiedergabe außerdem stumm.
+Die Ereignisse werden im lokalen Videoplayer des jeweiligen Betrachters ausgeführt und daher nur bei aktivierter Wiedergabe ausgelöst. Keines der drei Wiedergabeereignisse wird zweimal hintereinander ausgelöst. Ein zweites `startedPlayback` ohne zwischenzeitliches Pausieren oder Beenden der Wiedergabe wird übersprungen. Ein Video, dessen Ladevorgang im pausierten Zustand abgeschlossen wird, bleibt pausiert und löst `pausedPlayback` anstelle von `startedPlayback` aus. Mit dem VLC-Decoder bleibt es außerdem bis zum Beginn der Wiedergabe stumm.
 
-Der Spiel-Build löst bei einem Wechsel der Untertitelzeile zusätzlich `subtitleChange` aus. Dieses Ereignis ist in der CCK-Komponente noch nicht verfügbar. Alle Ereignisse unterliegen den UnityEvent-Prüfungen des Inhaltsfilters.
+Alle Ereignisziele unterliegen den Prüfungen für Unity-Ereignisse im Spiel. Nur die unter [Zulässige Komponenten](/cck/allowed-components) aufgeführten Aufrufe bleiben erhalten. Der aktuelle Spiel-Build enthält zusätzlich ein Ereignis für den Wechsel der Untertitel, das im CCK nicht verfügbar ist.
 
 ## Methoden [#methods]
 
-Die CCK-Methoden `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` und `SetAudioMode(int)` lassen sich aus UnityEvents aufrufen. Der Spiel-Build stellt weitere Methoden und Eigenschaften bereit, darunter die folgenden.
+Über Unity-Ereignisse lassen sich `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` und `SetAudioMode(int)` aufrufen. `SetNetworkSync(true)` lädt zusätzlich die aktuelle URL der Instanz erneut.
 
-| Name | Beschreibung |
-| --- | --- |
-| `SetVolume(float)` | Stellt die Lautstärke ein. |
-| `SetTime(double)` | Springt an die angegebene Wiedergabeposition. |
-| `SetVideo(playlist, video)` | Wählt das angegebene Video aus einer Playlist aus. |
-| `SetMaxResolution(int)` | Legt die Obergrenze für die Stream-Auflösung fest (144 bis 1440 und darüber hinaus, standardmäßig 720p). |
-| `SetYTAudioOnly(bool)` | Schaltet die reine Audiowiedergabe des Streams ein oder aus. |
-| `SetBuiltinWhitelistUrl(string)` | Setzt eine URL aus der integrierten Positivliste für URLs. Für alle anderen URLs schlägt der Aufruf fehl. |
-| `SetControlPermission(permission)` | Legt fest, wer den Videoplayer steuern darf (siehe [Steuerungsberechtigung](#control-permission)). Weder aus dem CCK noch aus Lua aufrufbar. |
-| `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | Eigenschaften zur Zustandsabfrage. Bis zur Initialisierung des Videoplayers liefern die meisten `null`. |
+Im Scripting-Build können Lua-Skripte einer Welt die Methoden `Play`, `Pause`, `Next`, `Previous`, `SetTime(double)`, `SetVideo(playlist, video)` und `SetBuiltinWhitelistUrl(string)` auf einem Videoplayer derselben Welt aufrufen. Außerdem lassen sich `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` sowie `entities` (die im Inspector eingerichteten Playlists) auslesen (siehe [CCK- und RCC-Bindungen](/lua/api/bindings-cck)). `SetBuiltinWhitelistUrl` akzeptiert ausschließlich URLs aus der unten aufgeführten integrierten Liste. Bei anderen URLs entsteht der Lua-Fehler `Attempted to Set a Whitelisted video URL via Scripting that's either invalid or not present on the built-in whitelist.` Die meisten Eigenschaften zur Zustandsabfrage liefern bis zur Initialisierung des Videoplayers `nil`.
 
-Lokal lässt sich die URL mit höchstens zehn Aufrufen in 20 Sekunden setzen. URLs mit mehr als 2000 Zeichen werden abgelehnt. Ob eine URL sofort abgespielt wird, hängt von der Einstellung [Auto Play](#trusted-urls-and-auto-play) des Betrachters ab.
+Für WASM-Skripte gibt es keine API des Videoplayers. Die Komponente lässt sich in einem Skript nicht referenzieren, sodass direktes Starten, Pausieren, Springen zu einer Wiedergabeposition oder Setzen einer URL nicht möglich ist. Um Skriptcode bei Änderungen der Wiedergabe auszuführen, wird `startedPlayback`, `pausedPlayback`, `finishedPlayback` oder `setUrl` mit einer Methode des Skripts verbunden, die mit `[ExternallyVisible]` gekennzeichnet ist (siehe [Aufruf von Skripten über Unity-Ereignisse](/wasm/unity-events-rewiring)). Für die Wiedergabesteuerung lassen sich Schaltflächen der Oberfläche direkt mit den Methoden des Videoplayers verbinden.
+
+Pro Client sind über alle Videoplayer hinweg höchstens 10 Aufrufe zum Setzen einer URL innerhalb von 20 Sekunden zulässig. URLs mit mehr als 2000 Zeichen werden abgelehnt. Ob eine URL sofort abgespielt wird, hängt von der [Einstellung Auto Play](#trusted-urls-and-auto-play) des Betrachters ab.
 
 ## Aktivierung der Wiedergabe [#watching]
 
-Für jeden Videoplayer wird die Wiedergabe pro Spieler separat aktiviert. Bis dahin lädt der Videoplayer keine Medien und spielt nichts ab, verfolgt aber die URL und den Wiedergabestatus der Instanz. Play und Pause ändern bei einem Videoplayer mit inaktiver Wiedergabe lediglich den gespeicherten Zustand.
+Die Wiedergabe wird für jeden Videoplayer und jeden Spieler separat aktiviert. Bis dahin lädt der Videoplayer keine Medien und spielt nichts ab, verfolgt aber weiterhin die URL und den Wiedergabestatus der Instanz. Play und Pause ändern bei deaktivierter Wiedergabe lediglich den gespeicherten Zustand.
 
-Beim Start eines Videoplayers wird die Wiedergabe automatisch aktiviert, wenn die allgemeinen Einstellungen des Betrachters dies für den jeweiligen Inhaltstyp zulassen. Standardmäßig ist dies für Videoplayer in Welten aktiviert und für Videoplayer an Props deaktiviert. Ein Videoplayer an einem Prop bleibt daher stumm, bis Watch in seiner Oberfläche gewählt wird. Auch die Eingabe einer eigenen URL aktiviert die Wiedergabe. In der Spielkomponente ließe sich der automatische Start über das Feld `watchByDefault` (Standardwert `true`) abschalten. Das CCK serialisiert dieses Feld jedoch nicht, sodass hochgeladene Videoplayer stets der Einstellung des Betrachters folgen.
+Beim Start eines Videoplayers aktiviert sich die Wiedergabe automatisch, sofern die allgemeinen Einstellungen des Betrachters dies für den jeweiligen Inhaltstyp zulassen. Standardmäßig ist die Einstellung für Videoplayer in Welten aktiviert und für Videoplayer auf Props deaktiviert. Ein Videoplayer auf einem Prop bleibt daher stumm, bis Watch in seiner Oberfläche ausgewählt wird. Auch das eigene Setzen einer URL aktiviert die Wiedergabe. Der automatische Beginn lässt sich im CCK nicht abschalten, da sich die Videoplayer stets nach der Einstellung des Betrachters richten.
+
+Wenn ein Betrachter die Wiedergabe deaktiviert (auch durch Deny in der Vertrauensabfrage), die URL gelöscht oder die Komponente bzw. ihr GameObject deaktiviert wird, füllt das Spiel die Projection Texture mit Schwarz, sodass der letzte Frame nicht sichtbar bleibt. Ein Vorschaubild, dessen Download erst danach abgeschlossen wird, überschreibt die schwarze Fläche nicht. Beim Pausieren oder beim Erreichen des Videoendes bleibt der letzte Frame sichtbar. Vor Build 27800784 (2026-12-31) blieb der letzte Frame in allen Fällen auf der Textur erhalten.
 
 ## Vertrauenswürdige URLs und Auto Play [#trusted-urls-and-auto-play]
 
-Eine URL wird ohne Rückfrage abgespielt, wenn ihr Host für den Betrachter als vertrauenswürdig gilt. Maßgeblich ist die Option Auto Play in den allgemeinen Einstellungen.
+Ob eine URL ohne Rückfrage abgespielt wird, richtet sich danach, ob ihr Host für den Betrachter als vertrauenswürdig gilt. Maßgeblich ist die Option Auto Play in General settings.
 
 | Auto Play | Wert | Verhalten |
-|---|---|---|
-| Only Trusted URLs | `0` (Standard) | Hosts aus der persönlichen oder integrierten Positivliste werden sofort abgespielt. Bei allen anderen wird zuvor nachgefragt. |
-| Always Ask | `1` | Vor der Wiedergabe wird bei jeder URL nachgefragt. |
-| Always Allow | `2` | Jede URL wird ohne Rückfrage abgespielt. Bei einem nicht vertrauenswürdigen Host zeigt das HUD dessen Namen an. |
+| --- | --- | --- |
+| Only Trusted URLs | `0` (Standard) | URLs von Hosts aus der persönlichen oder integrierten Liste vertrauenswürdiger Hosts werden sofort abgespielt. Bei allen anderen erfolgt zuvor eine Rückfrage. |
+| Always Ask | `1` | Bei jeder URL erfolgt zuvor eine Rückfrage. |
+| Always Allow | `2` | Jede URL wird ohne Rückfrage abgespielt. Bei einem nicht vertrauenswürdigen Host zeigt das HUD `VideoPlayer Untrusted URL Loaded` zusammen mit dem Hostnamen an. |
 
-Die Rückfrage zeigt an, wer die URL geladen hat, und enthält die vollständige URL. Sie erscheint in der Oberfläche des Videoplayers sowie als 60 Sekunden lang sichtbare Menübenachrichtigung mit den Optionen Watch und Deny. Deny deaktiviert die Wiedergabe dieses Videoplayers. Bei selbst eingegebenen URLs erfolgt keine Rückfrage. Jede URL muss `http`, `https`, `rtsp`, `rtspt` oder `rtmp` verwenden.
+Die Rückfrage zeigt an, wer die URL geladen hat, und enthält die vollständige URL. Sie erscheint in der Oberfläche des Videoplayers und als Menübenachrichtigung mit dem Titel „Untrusted Video Requested“, die 60 Sekunden lang sichtbar bleibt und Watch sowie Deny anbietet. Deny deaktiviert die Wiedergabe dieses Videoplayers. Wird ein Host über die Oberfläche des Videoplayers dauerhaft oder für die Sitzung als vertrauenswürdig eingestuft, gilt dies für den Host der in der Rückfrage angezeigten URL, selbst wenn bei geöffneter Rückfrage bereits eine neuere URL über das Netzwerk eingegangen ist. Bei selbst eingegebenen URLs außerhalb einer Playlist erfolgt keine Rückfrage. Eine durch `SetUrl` aus einem Unity-Ereignis gesetzte URL gilt nicht als selbst eingegeben. Bei lokaler Verarbeitung (Network Sync deaktiviert oder keine Verbindung zur Instanz) nennt die Rückfrage `UNITY_EVENT_CALL` als Anfragenden, und die Auto Play-Regel des Betrachters gilt. Jede URL muss `http`, `https`, `rtsp`, `rtspt` oder `rtmp` verwenden.
 
-Die integrierte Liste enthält `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `kick.com` und `mixcloud.com`. `SetBuiltinWhitelistUrl` prüft ausschließlich diese Liste.
+Die integrierte Liste vertraut den Hosts `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `*.potato.moe`, `kick.com` und `mixcloud.com`. `SetBuiltinWhitelistUrl` gleicht URLs ausschließlich mit dieser Liste ab.
 
 ### Syntax für vertrauenswürdige Hosts [#trusted-host-syntax]
 
-Die persönlichen vertrauenswürdigen Hosts werden in einer Spieleinstellung gespeichert. Hosts, die über die Rückfrage eines Videoplayers als vertrauenswürdig eingestuft werden, kommen ebenfalls in diese Liste. Vor dem Abgleich wird die URL in Kleinbuchstaben umgewandelt. Die Einträge werden nur mit dem Host der URL abgeglichen, der Pfad bleibt unberücksichtigt.
+Die persönliche Liste vertrauenswürdiger Hosts ist eine Spieleinstellung, der auch Hosts hinzugefügt werden, die über die Rückfrage eines Videoplayers als vertrauenswürdig eingestuft werden. Vor dem Abgleich wird die URL in Kleinbuchstaben umgewandelt. Die Einträge werden ausschließlich mit dem Host der URL abgeglichen, der Pfad bleibt unberücksichtigt.
 
 | Eintrag | Übereinstimmung |
-|---|---|
+| --- | --- |
 | `example.com` | Genau dieser Host. Der Eintrag muss kleingeschrieben sein. |
 | `*.example.com` | `example.com` und alle zugehörigen Subdomains. Ein `*` an jeder anderen Stelle steht für eine beliebige Zeichenfolge. |
 | `^media[0-9]+\.example\.com$` | Regulärer Ausdruck ohne Berücksichtigung der Groß- und Kleinschreibung. Der Eintrag muss mit `^` beginnen und mit `$` enden. |
 
-Die Einstellung wird als JSON-Liste aus Strings gespeichert. Bei manueller Bearbeitung dieser Liste muss jeder Backslash in einem regulären Ausdruck verdoppelt werden. Nur für die Sitzung zugelassene Hosts werden beim Wechsel in eine andere Instanz verworfen. Der aktuelle Build hat keine Sperrliste. Für jeden nicht vertrauenswürdigen Host gelten die Regeln von Auto Play.
+Die Einstellung wird als JSON-Liste von Zeichenketten gespeichert. Bei manueller Bearbeitung der Liste muss ein Backslash in einem regulären Ausdruck verdoppelt werden. Nur für die Sitzung zugelassene Hosts werden beim Wechsel in eine andere Instanz verworfen. Der aktuelle Build enthält keine Sperrliste. Für jeden Host, der nicht als vertrauenswürdig gilt, gelten die Regeln von Auto Play.
 
 ## Steuerungsberechtigung [#control-permission]
 
-Die Steuerungsberechtigung eines synchronisierten Videoplayers wird als `VideoPlayerLockOption` festgelegt. Die Auswahl erfolgt in der Oberfläche des Videoplayers. Der Spielserver bestimmt, welche Stufen angeboten werden und welche Stufe der jeweilige Spieler hat. Eine Änderung ist nur möglich, wenn die eigene Stufe mindestens der aktuellen Einstellung entspricht. Zur Auswahl stehen höchstens Stufen bis zur eigenen.
+Bei einem synchronisierten Videoplayer legt die Steuerungsberechtigung fest, wer ihn bedienen darf. Die Spieler wählen sie in der Oberfläche des Videoplayers aus. Der Spielserver bestimmt die angebotenen Stufen und die Berechtigungsstufe jedes Spielers. Eine Änderung ist nur möglich, wenn die eigene Stufe mindestens der aktuell eingestellten Stufe entspricht. Zur Auswahl stehen höchstens Stufen bis zur eigenen.
 
 | Wert | Bezeichnung |
-|---|---|
+| --- | --- |
 | `1` | Everyone (Standard) |
 | `2` | Group Members |
 | `4` | Instance Creator |
@@ -136,28 +155,39 @@ Die Steuerungsberechtigung eines synchronisierten Videoplayers wird als `VideoPl
 | `32` | Instance Moderators |
 | `64` | CVR Staff |
 
-Die Spielkomponente enthält weiterhin `ControlPermission` und `SetControlPermission`. CCK 4.0.2 hat das CCK-Enum `ControlPermission` entfernt und Lua hat den Zugriff auf beide API-Elemente verloren (siehe [Lua-Änderungen in CCK 4.0.2](/lua/changelog/cck-4-0-2)). Inhalte können die Berechtigung daher nicht setzen.
+Die Berechtigung lässt sich nicht aus dem Inhalt heraus festlegen. Seit CCK 4.0.2 gibt es dafür kein Feld im CCK mehr, und auch in Lua ist kein Zugriff mehr möglich (siehe [Lua-Änderungen in CCK 4.0.2](/lua/changelog/cck-4-0-2)).
+
+## Anzeigen für Betrachter [#what-viewers-see]
+
+Neben der Bibliothek enthält die Oberfläche des Videoplayers ein Protokoll darüber, wer die Wiedergabe gestartet oder pausiert hat, an eine Wiedergabeposition gesprungen ist oder die URL gesetzt bzw. gelöscht hat. Zusätzlich kann der Videoplayer folgende HUD-Meldungen anzeigen.
+
+| HUD-Titel | Ursache |
+| --- | --- |
+| `VideoPlayer URL Too Long` | Es wurde versucht, eine URL mit mehr als 2000 Zeichen zu setzen. |
+| `VideoPlayer Rate Limit` | Innerhalb von 20 Sekunden wurden mehr als 10 URLs gesetzt. Der Meldungstext gibt die Wartezeit an. |
+| `VideoPlayer URL Invalid` | Es wurde versucht, eine synchronisierte URL zu setzen, die keine gültige absolute Adresse ist. |
+| `VideoPlayer Untrusted URL Loaded` | Auto Play steht auf Always Allow und der Ladevorgang für eine URL eines nicht vertrauenswürdigen Hosts hat begonnen. |
 
 ## Decoder [#decoders]
 
-Die Einstellung Video Decoder gilt pro Betrachter. Zur Auswahl stehen AVPro (`0`, Standard), VLC (`1`) und Disabled (`2`). Disabled entfernt jeden Videoplayer beim Laden. Ein Videoplayer liest die Einstellung beim Start, daher wirken sich Änderungen nur auf anschließend geladene Videoplayer aus. Die beiden Startoptionen zur Decoderwahl setzen die Einstellung auf dem jeweiligen Rechner außer Kraft, sofern sie nicht auf Disabled steht.
+Jeder Betrachter wählt den Decoder über die Einstellung Video Decoder aus. Verfügbar sind AVPro (`0`, Standard), VLC (`1`) und Disabled (`2`). Disabled entfernt jeden Videoplayer beim Laden. Der Videoplayer liest die Einstellung beim Start aus, sodass Änderungen nur für anschließend geladene Videoplayer gelten. Zwei Startoptionen zur Decoderwahl setzen die Einstellung auf dem jeweiligen Rechner für alle außer Kraft, sofern sie nicht auf Disabled steht.
 
 | Startoption | Wirkung |
-|---|---|
+| --- | --- |
 | `--force-avpro` | Verwendet stets AVPro. |
 | `--force-libvlc` | Verwendet stets VLC. |
 | `--disable-videoplayers` | Entfernt wie Disabled jeden Videoplayer. |
 
-Unter [Linux](/linux) ist beschrieben, wann VLC besser geeignet ist. Da die Wahl des Decoders beim Betrachter liegt, sollte der Videoplayer mit beiden Decodern getestet werden.
+Unter [Linux](/linux) ist beschrieben, wann VLC besser geeignet ist.
 
 ## Unterstützte Medien [#supported-media]
 
-Für AVPro führt die [Liste der von AVPro unterstützten Medien](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) die verfügbaren Formate und Codecs auf. Bei VLC richtet sich die Unterstützung nach den Formaten und Codecs von libVLC.
+Für AVPro dient die [Liste der von AVPro unterstützten Medien](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) als Referenz für Formate und Codecs. Bei VLC richtet sich die Unterstützung nach den von libVLC unterstützten Medienformaten.
+
+## Tests [#testing]
+
+Ein synchronisierter Videoplayer lässt sich mit zwei Clients in derselben Instanz testen. Dazu wird die Wiedergabe auf einem Client gestartet, pausiert und an eine andere Wiedergabeposition gesetzt. Auf dem anderen Client sollten die Änderungen innerhalb weniger Sekunden wirksam werden. Da die Wahl des Decoders beim Betrachter liegt, empfiehlt sich ein Test mit beiden Decodern. Außerdem sollte ein Videoplayer auf einem Prop mit einem Client mit Standardeinstellungen betrachtet werden, bei dem die Wiedergabe erst nach Auswahl von Watch beginnt. Wenn für einen dauerhaft als vertrauenswürdig eingestuften Host erneut eine Rückfrage erscheinen soll, muss der Host in den Einstellungen aus der Liste vertrauenswürdiger Hosts entfernt werden. Nur für die Sitzung zugelassene Hosts werden beim Wechsel in eine andere Instanz verworfen.
 
 ## Verwandte Themen [#related]
 
 Verwandte Komponenten sind [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) und [CVR LTCGI Adapter](cvr-ltcgi-adapter).
-
-## Quelle [#source]
-
-Die Implementierung liegt in den Klassen `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyManager`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyEntry` und `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` in `Assembly-CSharp.dll`.

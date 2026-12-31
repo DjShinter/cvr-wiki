@@ -1,122 +1,100 @@
 ---
 title: API の規約
-description: CVR の型では Get と Set のメソッドを使い、Unity の型では従来どおりプロパティを使う理由と、WASM API の移動先を説明します。
+description: ChilloutVR の WASM API における CVR の型の Get と Set メソッド、Unity の型のプロパティ、インポートする名前空間、リストのコピー、API の移動先を説明します。
 tags: [wasm, api, conventions]
-sourceHash: "eef1bdecd454"
+sourceHash: "2fd8e211de19"
 ---
 
-CVR の API では、呼び出すたびに相互運用のためのマーシャリングが発生することが分かるよう、`Get*()` と `Set*()` をメソッドとして明示しています。UnityEngine やライブラリの API は、従来どおりプロパティで値にアクセスします。クローズドテスト中は公開される API が変わり、破壊的変更が入ることもあります。これまで使っていたプロパティがメソッドに変わった場合は、このページで移行先を確認できます。
+WASM API では、CVR の型に `Get` と `Set` メソッドが用意され、Unity の型は通常の Unity と同じプロパティを使います。ここでは各 API の形式、インポートする名前空間、通常の Unity コードとは異なる動作、最近の CCK のリリースで変更された名前を説明します。クローズドテスト中は API が引き続き変わるため、以前はコンパイルできた呼び出しでエラーが出るようになったら、このページで確認します。
 
-## CCK 4.0.3-Preview.2-WASM の公開 API [#author-facing-surface-as-of-cck-403-preview2-wasm]
+## CVR の型のメソッド
 
-### CVR の型でのメソッド呼び出し [#methods-not-properties-on-cvr-types]
-
-ラップしたホストオブジェクトを返す処理や、VM の境界を越える処理は、いずれもメソッドとして公開されています。
+CVR の型（`Player`、`Avatar`、`Prop`、`AvatarPoint`、`LocalPlayer` など）からゲームのデータを取得する処理は、ほとんどがメソッドとして用意されています。呼び出すたびにゲームに問い合わせることがコードから分かるようになっています。ループ内で同じゲッターを何度も呼び出す代わりに、1 フレームにつき 1 回だけ値を読み取り、ローカル変数に保持します。
 
 ```csharp
-// Player
-string   userId    = player.GetUserId();
-string   name      = player.GetUsername();
-short    netId     = player.GetNetworkId();
-GameObject rootGO  = player.GetGameObject();
-AvatarPoint view   = player.GetViewPoint();
-AvatarPoint voice  = player.GetVoicePoint();
-Avatar   avatar    = player.GetWornAvatar();
-Prop[]   spawned   = player.GetSpawnedProps();
+using CVR;
+using UnityEngine;
+using WasmScripting;
+using Avatar = CVR.Avatar;   // UnityEngine also has an Avatar type
 
-// Avatar
-Player   wearer    = avatar.GetWearer();
-string   aName     = avatar.GetName();
-string   aId       = avatar.GetContentId();
-GameObject aRoot   = avatar.GetRootObject();
-Transform  aT      = avatar.GetRootTransform();
-avatar.SetCollisionExcludeLayers(someLayerMask);
-LayerMask exclude  = avatar.GetCollisionExcludeLayers();
-avatar.ResetCollisionExcludeLayers();
+public partial class ApiShapes : WasmBehaviour
+{
+    void Start()
+    {
+        Player player = LocalPlayer.PlayerObject;
+        string name    = player.GetUsername();
+        short netId    = player.GetNetworkId();
+        AvatarPoint view = player.GetViewPoint();
+        Avatar avatar  = player.GetWornAvatar();
+        Prop[] props   = player.GetSpawnedProps();
 
-// Prop
-Player   spawner   = prop.GetSpawner();
-string   pName     = prop.GetName();
-string   pId       = prop.GetContentId();
-GameObject pRoot   = prop.GetRootObject();
-Transform  pT      = prop.GetRootTransform();
-prop.Destroy();
+        Player wearer  = avatar.GetWearer();
+        string avatarId = avatar.GetContentId();
+        Transform root = avatar.GetRootTransform();
 
-// World
-World world = World.GetCurrentWorld();
-string wName = world.Name;          // one of the few remaining property accessors
-string wId   = world.ContentId;
+        foreach (Prop prop in props)
+        {
+            Player spawner = prop.GetSpawner();
+            Debug.Log("[Api] " + prop.GetName() + " by " + spawner.GetNetworkId());
+        }
+
+        Debug.Log("[Api] " + name + " " + netId + " " + avatarId + " " + root.position + " " + view.GetPointPosition() + " " + wearer.GetNetworkId());
+    }
+
+    void OnPortalCreated(Portal created)
+    {
+        Player spawner = created.Spawner;         // still a property
+        Vector3 where  = created.GetPosition();   // a method
+        bool anchored  = created.IsAnchored();
+        Debug.Log("[Api] portal by " + spawner.GetNetworkId() + " at " + where + " anchored " + anchored);
+    }
+}
 ```
 
-呼び出すたびに、ホストとゲストの境界を越えてデータを渡すためのマーシャリングが発生します。プロパティの参照に比べ、メソッド呼び出しはその場で処理が走ると分かりやすく、たとえば短時間に何度も回るループで `player.Username` を読み取るたびにホストとの往復が発生する、といった見落としを防げます。
+この例はワールドスクリプトとプロップスクリプトで動作します。アバタースクリプトでは `GetUsername()` と `root.position` で例外が発生します（[アバタースクリプト](permissions.md#avatar-scripts)を参照）。
 
-### 移行前の形式が残るプロパティ [#legacy-properties-that-remain]
+一部にはプロパティも残っています。`LocalPlayer.PlayerObject` と `Networking.Ping` はプロパティで、読み取るたびにゲームに問い合わせます。`Portal` には、プロパティの `Spawner`、`RootObject`、`RootTransform` と、メソッドの `GetPosition()`、`GetRotation()`、`SetPosition()`、`SetRotation()`、`IsAnchored()` があります。`World` には `World.GetCurrentWorld()` とプロパティの `Name`、`ContentId` がありますが、現在のゲームビルドではワールドスクリプトでこの 3 つすべてが失敗します。ゲームが `NotImplementedException` をスローし、スクリプトには `WasmRemoteException` としてメッセージ `The method or operation is not implemented.` が届きます。
 
-メソッドへの移行は CVR のすべての型で済んでいるわけではなく、`CVR.Portal` では一部の値に引き続きプロパティでアクセスします。
+## Unity の型のプロパティ
 
-```csharp
-Player   pSpawner = portal.Spawner;       // still a property
-GameObject pRoot  = portal.RootObject;    // still a property
-Transform  pT     = portal.RootTransform; // still a property
-Vector3  pos      = portal.GetPosition(); // method
-portal.SetPosition(newPos);               // method
-bool     anchored = portal.IsAnchored();  // method
-```
+バインディングが用意されている Unity の型は、従来どおりプロパティとメソッドを使えます。たとえば `transform.position`、`rigidbody.mass`、`light.color`、`text.text`（`TextMeshProUGUI` の場合） です。どのアクセスでもゲームへの呼び出しが発生し、セッターが使えるのはスクリプトが属するコンテンツ内のオブジェクトに限られます（[スクリプトからアクセスできるもの](permissions.md#reading-and-changing)を参照）。Unity のすべてのメンバーが使えるわけではないので、利用する前に[型リファレンス](/wasm/api/types/)で確認します。
 
-`CVR.World` の `Name` と `ContentId` も現時点ではプロパティですが、今後のプレビュービルドで `Get*()` メソッドに変わる可能性があります。ゲームの public-scripting 2026-12-08 版（ビルド 27217775）では、`World` のホスト関数を呼び出すと、3 つのうちどれでも `NotImplementedException` が発生します。
+`Vector3`、`Quaternion`、`Color`、`Matrix4x4`、`Mathf` などの値型の処理はモジュール内で完結するため、これらの型を使った計算でゲームへの呼び出しは発生しません。
 
-### UnityEngine と TMPro のプロパティ [#unityengine--tmpro-unchanged]
+## インポートする名前空間
 
-Unity のプロパティには、バインディング経由でも通常の Unity コードと同じ構文でアクセスできます。
+各スクリプトの先頭に `using CVR;` と `using WasmScripting;` の両方を書き、API の型を参照するときは名前空間を付けずに記述します。`Networking` や `SendType` など、Unity エディターとモジュールで名前空間が異なる型があるため、完全修飾名を使うと片方でコンパイルできてももう片方でエラーになります。
 
-```csharp
-transform.position        // property
-transform.localPosition   // property
-rigidbody.mass            // property
-display.text              // property on TextMeshProUGUI
-```
-
-スコープによる制限がある Unity のプロパティでは、バインダーがセッターへのアクセスをチェックするため、書き込みには通常 `CVRScriptScopeContext.Self` が必要です。スコープごとの判断基準は[権限の判断の目安](permissions.md#rules-of-thumb)で確認できます。
-
-## `WasmScripting` の静的クラス [#static-types-in-wasmscripting]
-
-補助機能を提供する静的クラスは、CCK のスタブとして `WasmScripting` 名前空間に定義され、`Assembly-CSharp.dll` にコンパイルされます。
-
-| 型 | メンバー |
+| 型 | 用途 |
 | --- | --- |
-| `WasmScripting.Networking` | `SendMessage(Span<byte>, short[], SendType, bool)`、`SendMessage(BufferWriter, ...)`、`WillMessageBeDropped(int)`、`NetworkCloggedPercentage()`、`GetInstanceOwner()`（現在のゲームビルドでは実際のプレイヤーを返さないプレースホルダーです。[ネットワーク通信](networking.md#authority-patterns)を参照してください）、`Ping`（プロパティ）、`GetServerStartTime()`、`GetServerUptime()`、`OnReceiveMessage` デリゲート。 |
-| `WasmScripting.FileStorage` | `ReadFile`、`WriteFile`、`DeleteFile`、`RenameFile`、`FileExists`、`GetFiles`、`GetFileSize`、`GetTotalSize`、`GetTotalCapacity`。補助メソッドの `CanUseFileStorage` と `RequestUseFileStorage` はないため、`WorldPermissions.Request` を直接呼び出してください。 |
-| `WasmScripting.WorldPermissions` | `Request(WorldPermissions)`、静的プロパティの `CurrentPermissions`。 |
-| `WasmScripting.WasmUtils` | `GetObjectContext()`（ホストインポートはなく、ゲストモジュール内で値を返します）、`GetScopeContext(UnityEngine.Object)`、`GetOwnerContext()`（どちらもホストを呼び出します）。 |
-| `WasmScripting.BufferWriter`、`WasmScripting.BufferReader` | ネットワークメッセージをバイト列にまとめるための型です。[BufferReader と BufferWriter](api/buffer-reader-writer.md)を参照してください。 |
+| `Networking` | `SendMessage(BufferWriter writer, short[] playerIds = null, SendType sendType = SendType.Unreliable, bool loopback = false)` と、同様に `Span<byte>` を使うオーバーロード、`WillMessageBeDropped(int)`、`NetworkCloggedPercentage()`、`Ping`、`GetServerStartTime()`、`GetServerUptime()`、`GetInstanceOwner()`、`OnReceiveMessage` デリゲート。現在のゲームビルドでは `GetServerStartTime()` が 0 を返すため、`GetServerUptime()` は単に現在の Unix 時間をミリ秒単位で返します。`GetInstanceOwner()` は実際のプレイヤーを返しません。詳細は[ネットワーク通信](networking.md)を参照してください。 |
+| `BufferWriter`、`BufferReader` | ネットワークメッセージの組み立てと読み取り。詳細は [BufferReader と BufferWriter](api/buffer-reader-writer.md)を参照してください。 |
+| `FileStorage` | `ReadFile`、`WriteFile`、`DeleteFile`、`RenameFile`、`FileExists`、`GetFiles`、`GetFileSize`、`GetTotalSize`、`GetTotalCapacity`。ワールドスクリプト専用で、プレイヤーの許可が必要です。詳細は[ファイルストレージ](file-storage.md)を参照してください。 |
+| `WorldPermissions` | `Request(WorldPermissions)` と `CurrentPermissions`。ワールドスクリプト専用です。詳細は[ワールド権限](world-permissions.md)を参照してください。 |
+| `WorldSettings` | `SetPropVisibility(bool)`、`SetPlayerVisibility(bool)`。ワールドスクリプト専用です。 |
+| `WasmUtils` | `GetOwnerContext()`、`GetScopeContext(UnityEngine.Object)`、`GetObjectContext()`。最後のメソッドはゲームへの問い合わせなしに、ビルド対象のコンテンツ種別を返します。 |
+| `LocalPlayer` | `PlayerObject`、`GetPlaySpaceScale()`、`GetPlaySpaceOffset()`、`SetHeadHiddenCamera(Camera, bool)`、`Respawn()`。 |
+| `LocalPlayer.CharacterController` | ローカルプレイヤーの移動、重力、ジャンプ、テレポート、速度を扱います。詳細は [LocalPlayer.CharacterController](api/character-controller.md)を参照してください。 |
+| `CVRInput` | ローカルプレイヤーの入力の取得と、ワールドでの入力の上書き。詳細は [CVR Input](api/cvr-input.md)を参照してください。 |
 
-`CVR` 名前空間が提供する静的な型は次のとおりです。
+`Avatar` は `CVR.Avatar` と `UnityEngine.Avatar` の両方に存在するため、両方の名前空間をインポートした状態で単に `Avatar` と書くとコンパイルエラー（`CS0104`）になります。上の例のように `using Avatar = CVR.Avatar;` を追加します。
 
-| 型 | メンバー |
-| --- | --- |
-| `CVR.LocalPlayer` | `PlayerObject`、`GetPlaySpaceScale()`、`GetPlaySpaceOffset()`、`SetHeadHiddenCamera(Camera, bool)`、`Respawn()`。 |
-| `CVR.LocalPlayer.CharacterController` | ローカルプレイヤーの移動、重力、ジャンプ、テレポート、速度を扱います。`TeleportTo`、`SetPosition`、`SetVelocity` など、移動に関する呼び出しはここに移りました。[LocalPlayer.CharacterController](api/character-controller.md)を参照してください。 |
-| `CVR.WorldSettings` | `SetPropVisibility(bool)`、`SetPlayerVisibility(bool)`。ワールド専用です。 |
-| `CVR.CVRInput` | 入力値の取得と上書きを行います。[CVRInput](api/cvr-input.md)を参照してください。 |
+## リストと配列のコピー
 
-## リストと配列のコピー [#lists-and-arrays-are-copies]
+`Dropdown.options`、`Mesh.vertices`、`Renderer.materials` など、リストや配列を返すメンバーは、呼び出すたびに新しいコピーをスクリプトに渡します。`dropdown.options.Add(...)` や `mesh.vertices[0] = ...` のようにコピーを変更しても、ゲームには何も反映されません。取得した値を変数に入れて編集してから代入し直す（`renderer.materials = mats;`）か、型が用意している変更用のメソッド（`dropdown.AddOptions(...)`、`mesh.SetVertices(...)`）を使います。ただし、リスト内のオブジェクトについては扱いが異なります。`Dropdown.OptionData` のような要素は実際のオブジェクトへの参照なので、その場で編集すると変更が反映されます。
 
-`Dropdown.options`、`Mesh.vertices`、`Renderer.materials` など、リストや配列を返すプロパティやメソッドをバインディング経由で使うと、取得するたびに新しいコピーが返ります。`dropdown.options.Add(...)` や `mesh.vertices[0] = ...` で変更しているのはコピーなので、変更はゲーム側には反映されません。通常の Unity コードと同じ感覚で書くと見落としやすい挙動です。変更を反映するには、取得した値を変数に入れて編集し、`renderer.materials = mats;` のように代入し直すか、`dropdown.AddOptions(...)` や `mesh.SetVertices(...)` のように型が用意しているメソッドを使います。一方、リストの要素である `Dropdown.OptionData` は実際のオブジェクトを指すハンドルなので、そのオブジェクトを直接編集すれば変更が反映されます。
+## コンパイルできても何も起きない呼び出し
 
-## 削除・移動が確認されている API [#known-removed-surface]
+`Debug.DrawLine` と `Debug.DrawRay` はコンパイルできますが、何も描画されません。ワールド専用の呼び出しはプロップやアバターのスクリプトでもコンパイルでき、その場合は既定値が返ります（[スクリプトの実行の仕組み](architecture.md#what-only-world-scripts-can-call)を参照）。`CVR.CVRClone` の全メンバーのように、CCK WASM モジュールで宣言されていてもゲーム側で利用できないメンバーもあります。[公開されていない API](api/not-exposed.md)で確認できます。
 
-`BufferReaderWriter` の削除に伴い、書き込みには `BufferWriter`、読み取りには `BufferReader` を使います。`LocalPlayer.SetPosition`、`SetVelocity`、`SetRotation` などの移動を扱うメソッドは、現在は `LocalPlayer.CharacterController` にあります。
+## 移動した API
 
-ユーザー名は `AccessUserIdentity` なしで取得でき、このワールド権限が必要なのは `GetUserId()` だけです。
+`BufferReaderWriter` は削除されたため、書き込みには `BufferWriter`、読み取りには `BufferReader` を使います。`LocalPlayer.SetPosition`、`SetVelocity`、`SetRotation` などの移動に関する呼び出しは `LocalPlayer.CharacterController` に移りました。`player.Username` など、以前はプロパティだったプレイヤーのデータは、`player.GetUsername()` のようなメソッドから取得するようになりました。
 
-## API の移行先の確認 [#how-to-tell-if-a-surface-has-moved]
+ユーザー名の取得に権限は必要ありません。`GetUserId()` のみワールド権限 `AccessUserIdentity` が必要で、権限がなければすべての桁が 0 の ID が返ります。
 
-以前はコンパイルできた呼び出しで `error CS1061: 'Player' does not contain a definition for 'Username'` が出る場合は、API の移行先を次の順に確認します。
+以前はコンパイルできた呼び出しで `error CS1061: 'Player' does not contain a definition for 'Username'` のようなエラーが出たら、まず同じ名前のメソッド形式（`GetUsername()`）を探します。その後、[型リファレンス](/wasm/api/types/)で該当する型のページを確認するか、[スクリプトバリデーター](validator.mdx)にスクリプトを貼り付けます。バリデーターは存在するメンバーを一覧表示し、最も近い名前を提示します。
 
-1. このページで移行後の名前（`GetUsername()`）を確認します。
-2. CCK のスタブクラス（`CVR.Player`、`WasmScripting.Networking` など、`Assembly-CSharp.dll` に含まれるクラス）を確認します。ゲストから利用できる API は、これらのスタブで定義されています。
-3. それでも分からなければ、ゲーム側の CVR バインダークラス（`PlayerBindings`、`PropBindings` など）でホストインポートを調べます。インポート名はゲスト側の API に対応しており、`player.GetUsername()` に対応する名前は `Player_fn_GetUsername_1` です。
+## 関連ページ
 
-## 関連ページ [#related]
-
-WASM モジュールが実際にインポートする名前は [CVR のホスト関数](api/cvr-bindings.md)で確認できます。スクリプト作成の流れは [WASM スクリプトの作成](authoring.md)、プロパティの読み取りで例外が発生する条件は[権限](permissions.md)に記載しています。
+すべての CVR の呼び出しと利用条件は [CVR API](api/cvr-bindings.md)、スクリプトのクラスに関する規約は [WASM スクリプトの作成](authoring.md)、呼び出しで例外が発生する理由は[スクリプトからアクセスできるもの](permissions.md)で確認できます。

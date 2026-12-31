@@ -1,95 +1,95 @@
 ---
 title: "Animator Driver (tilatoiminto)"
-description: "Tilatoiminto, joka asettaa, kopioi, arpoo tai laskee Animator-parametreja tilaan siirryttäessä tai siitä poistuttaessa."
+description: "Tilatoiminto, joka asettaa, kopioi, arpoo tai laskee Animator-parametrien arvoja tilaan siirryttäessä tai siitä poistuttaessa."
 tags: [cck, animator, state-behaviours, parameters]
 source: "ABI.CCK.Components.AnimatorDriver (Assembly-CSharp.dll)"
-sourceHash: "3bb7542b04a7"
+sourceHash: "14a0dc2a71a2"
 ---
 
-Animator Driver suorittaa yhden luettelon parametritehtäviä Animatorin tilaan siirryttäessä ja toisen siitä poistuttaessa. Kukin tehtävä kirjoittaa yhteen parametriin vakion, toisen parametrin arvon, satunnaisluvun tai laskutoimituksen tuloksen. Käytä tilatoimintoa laskureihin, satunnaisiin odotusanimaatioihin, valikkologiikkaan ja muihin toimintoihin, jotka on suoritettava kerran tilan vaihtuessa.
+Animator Driver -tilatoiminto suorittaa luettelollisen parametritehtäviä Animatorin tilaan siirryttäessä ja toisen luettelon tilasta poistuttaessa. Kukin tehtävä kirjoittaa yhteen parametriin vakioarvon, toisen parametrin arvon, satunnaisluvun tai pienen laskutoimituksen tuloksen. Käytä tilatoimintoa laskureihin, satunnaisiin odotusanimaatioihin, valikkologiikkaan ja muihin toimintoihin, joiden kuuluu tapahtua kerran tilan vaihtuessa.
 
-[CVR Animator Driver](/cck/components/cvr-animator-driver) -komponentti liitetään GameObjectiin, ja se kopioi animoituja liukulukuarvoja muihin Animator-komponentteihin joka ruudulla. Tilatoiminto liitetään Animatorin tilaan.
+Tilatoiminto eroaa [CVR Animator Driver](/cck/components/cvr-animator-driver) -komponentista. Komponentti liitetään GameObjectiin, ja se kopioi animoitavia liukulukuarvoja muihin Animator-komponentteihin joka ruudulla. Tilatoiminto puolestaan liitetään Animatorin tilaan.
 
 ## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 | --- | --- | --- | --- |
-| `EnterTasks` | `List<AnimatorDriverTask>` | tyhjä | Tehtävät suoritetaan luettelon järjestyksessä metodissa `OnStateEnter`. Näkyy nimellä On Enter Tasks. |
-| `ExitTasks` | `List<AnimatorDriverTask>` | tyhjä | Tehtävät suoritetaan luettelon järjestyksessä metodissa `OnStateExit`. Näkyy nimellä On Exit Tasks. |
-| `localOnly` | `bool` | `false` | Ohittaa tehtävät muiden pelaajien avatarien kopioissa ja propeissa, jotka joku muu toi maailmaan. Katso [Synkronointisäännöt](#sync-rules). |
+| `EnterTasks` | `List<AnimatorDriverTask>` | tyhjä | Tehtävät suoritetaan luettelon järjestyksessä tilaan siirryttäessä. Näkyy nimellä On Enter Tasks. |
+| `ExitTasks` | `List<AnimatorDriverTask>` | tyhjä | Tehtävät suoritetaan luettelon järjestyksessä tilasta poistuttaessa. Näkyy nimellä On Exit Tasks. |
+| `localOnly` | `bool` | `false` | Tehtävät ohitetaan toisten pelaajien avatarien paikallisissa kopioissa ja propeissa, jotka toinen pelaaja on tuonut maailmaan. Katso [Synkronointisäännöt](#sync-rules). |
 
-Inspector näyttää tehtävät kaavoina, esimerkiksi `Counter = Counter + 1`. Valikosta voi siirtää yksittäisen tehtävän tai kaikki tehtävät saapumisluettelosta poistumisluetteloon tai päinvastoin. Tilatoimintoa ei voi muokata Play Modessa.
+Inspector näyttää jokaisen tehtävän kaavana, esimerkiksi `Counter = Counter + 1`. Valikossa on toimintoja, joilla yksittäinen tehtävä tai kaikki tehtävät voi siirtää saapumis- ja poistumisluettelon välillä. Tilatoimintoa ei voi muokata Play Modessa.
 
 ## Tehtävän kentät [#task-fields]
 
-Kukin merkintä on tyyppiä `ABI.CCK.Components.AnimatorDriverTask`.
+Kummankin luettelon jokaisessa tehtävässä on seuraavat kentät.
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 | --- | --- | --- | --- |
-| `targetType` | `ParameterType` | `None` | Kirjoitettavan parametrin tyyppi. Vaihtoehdot ovat `None`, `Float`, `Int`, `Bool` ja `Trigger`. Editori täyttää tyypin ohjaimesta parametrin valinnan yhteydessä. |
+| `targetType` | `ParameterType` | `None` | Kirjoitettavan parametrin tyyppi: `None`, `Float`, `Int`, `Bool` tai `Trigger`. Editori hakee tyypin Animator-ohjaimesta parametrin valinnan yhteydessä. |
 | `targetName` | `string` | tyhjä | Kirjoitettavan parametrin nimi. |
-| `op` | `Operator` | `Set` | Suoritettava operaatio. Katso alla oleva taulukko. |
-| `aType`, `bType`, `cType` | `SourceType` | `Static` | Kunkin operandin lähde on `Static`, `Parameter` tai `Random`. |
+| `op` | `Operator` | `Set` | Operaatio. Katso alla oleva taulukko. |
+| `aType`, `bType`, `cType` | `SourceType` | `Static` | Kunkin operandin lähde: `Static`, `Parameter` tai `Random`. |
 | `aValue`, `bValue`, `cValue` | `float` | `0` | Vakio lähteelle `Static` tai pienin arvo lähteelle `Random`. |
 | `aMax`, `bMax`, `cMax` | `float` | `1` | Suurin arvo lähteelle `Random`. |
 | `aParamType`, `bParamType`, `cParamType` | `ParameterType` | `None` | Lähdeparametrin tyyppi lähteelle `Parameter`. |
 | `aName`, `bName`, `cName` | `string` | tyhjä | Lähdeparametrin nimi lähteelle `Parameter`. |
 
-`Random`-operandi arpoo liukuluvun kutsulla `Random.Range(min, max)`. `Parameter`-operandi lukee totuusarvon lukuna `1` tai `0`, kokonaisluvun metodilla `GetInteger` ja liukuluvun metodilla `GetFloat`. Laukaisin ja `None` palauttavat arvon `0`.
+`Random`-operandi arpoo liukuluvun kutsulla `Random.Range(min, max)`. `Parameter`-operandi lukee Bool-parametrin arvona `1` tai `0`, Int-parametrin metodilla `GetInteger` ja Float-parametrin metodilla `GetFloat`. Trigger tai `None` lähteenä antaa arvon `0`.
 
 ## Operaattorit [#operators]
 
-Tehtävä lukee aina operandin A. B luetaan kaikilla operaattoreilla paitsi `Set`, `IPart` ja `FPart`, ja C vain operaattorilla `Conditional`. Tulos säilyy liukulukuna kirjoittamiseen asti.
+Operandi A luetaan aina. B luetaan kaikilla operaattoreilla paitsi `Set`, `IPart` ja `FPart`. C luetaan vain operaattorilla `Conditional`. Kaikki tulokset ovat liukulukuja kirjoittamiseen asti.
 
 | Operaattori | Tulos |
 | --- | --- |
 | `Set` | A |
 | `Addition`, `Subtraction`, `Multiplication`, `Division` | `A + B`, `A - B`, `A * B`, `A / B` |
-| `Modulo` | A % B (C#:n liukulukujakojäännös, joka säilyttää A:n etumerkin) |
+| `Modulo` | A % B (C#:n liukulukujen jakojäännös, jonka etumerkki on sama kuin A:n) |
 | `Power` | A potenssiin B |
 | `Log` | A:n logaritmi kantaluvulla B |
 | `Equal`, `NotEqual` | `1` tai `0`, vertailu metodilla `Mathf.Approximately` |
 | `LessThan`, `LessEqual`, `MoreThan`, `MoreEqual` | `1` tai `0` |
 | `IPart` | A pyöristettynä alaspäin kokonaisluvuksi |
-| `FPart` | A vähennettynä A:lla alaspäin kokonaisluvuksi pyöristettynä |
-| `LogicalAnd`, `LogicalOr` | `1` tai `0`. Arvo tulkitaan todeksi, kun se on vähintään `0.5`. |
-| `BitwiseAnd`, `BitwiseOr`, `BitwiseXor` | A ja B katkaistaan tyyppiin `int`, minkä jälkeen niille tehdään bittikohtainen operaatio. |
-| `LeftShift`, `RightShift` | A katkaistaan tyyppiin `int`, minkä jälkeen sen bittejä siirretään B:n verran. |
-| `RotateLeft`, `RotateRight` | A katkaistaan tyyppiin `int`, minkä jälkeen sen bittejä kierretään B:n ja 32:n jakojäännöksen verran. |
-| `Conditional` | B, jos A on vähintään `0.5`, muuten C. |
+| `FPart` | A, josta on vähennetty A alaspäin kokonaisluvuksi pyöristettynä |
+| `LogicalAnd`, `LogicalOr` | `1` tai `0`, vähintään `0.5`:n arvo tulkitaan todeksi |
+| `BitwiseAnd`, `BitwiseOr`, `BitwiseXor` | A ja B muunnetaan katkaisemalla tyyppiin `int`, minkä jälkeen niille tehdään bittikohtainen operaatio |
+| `LeftShift`, `RightShift` | A muunnetaan katkaisemalla tyyppiin `int`, minkä jälkeen sen bittejä siirretään B:n verran |
+| `RotateLeft`, `RotateRight` | A muunnetaan katkaisemalla tyyppiin `int`, minkä jälkeen sen bittejä kierretään B:n ja 32:n jakojäännöksen verran |
+| `Conditional` | B, jos A on vähintään `0.5`, muuten C |
 
-Peliversiossa kahden operaattorin nimet ovat `LessThen` ja `MoreThen`. Operaattorit tallennetaan numeroina, joten kirjoitusasu ei vaikuta ohjaimeen.
+Peliversiossa kahden operaattorin kirjoitusasu on `LessThen` ja `MoreThen`. Operaattorit tallennetaan numeroina, joten ero ei vaikuta Animator-ohjaimeen.
 
-Kirjoitettaessa totuusarvoksi tulee tosi, kun tulos on vähintään `0.5`. Kokonaislukukohteen tulos pyöristetään metodilla `Mathf.RoundToInt`. Laukaisin aktivoituu, kun tulos on vähintään `0.5`. Pienemmällä tuloksella ei ole vaikutusta laukaisimeen.
+Tulosta kirjoitettaessa Bool-kohteen arvoksi tulee tosi, jos tulos on vähintään `0.5`. Int-kohteen arvo pyöristetään lähimpään kokonaislukuun (tasan kahden kokonaisluvun puolivälissä oleva luku, kuten `2.5`, pyöristetään parilliseen lukuun). Trigger-kohde laukeaa, kun tulos on vähintään `0.5`. Pienemmällä tuloksella ei ole vaikutusta propien tai maailmojen Animator-komponenteissa eikä avatarien muissa Animator-komponenteissa. Avatarin pääasiallisessa Animatorissa (omassa avatarissa tai toisen pelaajan avatarin paikallisessa kopiossa) pienempi tulos kuitenkin nollaa laukaisimen, jolloin asetettu laukaisin nollautuu, jos tilasiirtymä ei ole vielä käyttänyt sitä.
 
-## Tilaan saapuminen ja siitä poistuminen [#enter-and-exit]
+## Tilaan siirtyminen ja siitä poistuminen [#enter-and-exit]
 
-Saapumistehtävät suoritetaan järjestyksessä tilaan siirryttäessä ja poistumistehtävät vasta tilasta poistuttaessa, samoin luettelon järjestyksessä. Tehtävä lukee parametrit suoritushetkellä, joten saman luettelon myöhempi tehtävä näkee aiemman tehtävän tuloksen, jos kirjoitus tehtiin suoraan Animatoriin. Unityn Play Modessa CCK kirjoittaa tuloksen suoraan Animatoriin ilman synkronointisääntöjä.
+Kaikki saapumistehtävät suoritetaan järjestyksessä tilaan siirryttäessä. Tämän jälkeen tilatoiminto ei tee mitään ennen tilasta poistumista, jolloin kaikki poistumistehtävät suoritetaan järjestyksessä. Tehtävät lukevat parametrit suoritushetkellään, joten saman luettelon myöhempi tehtävä lukee aiemman tehtävän kirjoittaman arvon, jos kirjoitus tehtiin suoraan Animatoriin. CCK:ssa Unityn Play Modessa tilatoiminto kirjoittaa suoraan Animatoriin ilman synkronointisääntöjä.
 
 ## Synkronointisäännöt [#sync-rules]
 
-Ensimmäisellä suorituskerralla tilatoiminto tunnistaa Animatorin luokan (katso [Tilatoiminnot](/cck/state-behaviours/)). Luokka määrää, suoritetaanko tehtävät ja miten tulos kirjoitetaan.
+Ensimmäisellä suorituskerralla tilatoiminto tunnistaa, minkälaisessa Animatorissa se toimii (katso [Tilatoiminnot](/cck/state-behaviours/)). Animatorin tyyppi määrää sekä tehtävien suorittamisen että tuloksen kirjoitustavan.
 
 | Animator | Suoritusehto | Kirjoitustapa |
 | --- | --- | --- |
-| Oman avatarin pääasiallinen Animator | Aina | Sama `PlayerSetup.ChangeAnimatorParam`-metodi kuin valikossa. Synkronoitavat parametrit välittyvät muille pelaajille tavalliseen tapaan, ja vain luettavat parametrit ohitetaan. |
-| Toisen pelaajan avatarin pääasiallinen Animator | Vain, kun Local Only on poissa käytöstä | Avatarin kopion Animator-hallinnan kautta. Kirjoitus jää paikalliselle peliasiakkaalle. |
-| Propin Animator propin maailmaan tuoneella pelaajalla | Aina | Jos [CVR Spawnable](/cck/components/cvr-spawnable) -komponentilla on samanniminen synkronointiarvo, se asetetaan ja välitetään muille. Muuten kirjoitus tehdään suoraan Animatoriin. |
-| Propin Animator muilla pelaajilla | Vain, kun Local Only on poissa käytöstä | Suoraan Animatoriin. Kirjoitus jää kyseiselle peliasiakkaalle. |
-| Maailman Animator-komponentit ja avatarien muut Animator-komponentit | Aina. Local Only ohitetaan. | Suoraan Animatoriin jokaisella peliasiakkaalla. |
+| Oman avatarin pääasiallinen Animator | Aina | Samalla tavalla kuin Advanced Settings -valikosta. Synkronoitavat parametrit välitetään muille pelaajille tavalliseen tapaan ja vain luettavat parametrit ohitetaan (katso [Parametrien asettaminen](/avatars/parameter-setters)). |
+| Toisen pelaajan avatarin pääasiallinen Animator | Vain, kun Local Only on poissa käytöstä | Vain kyseisen avatarin paikalliseen kopioon. Kirjoitus jää paikalliselle peliasiakkaalle. |
+| Propin Animator sen maailmaan tuoneen pelaajan peliasiakkaalla | Aina | Jos [CVR Spawnable](/cck/components/cvr-spawnable) -komponentin synkronointiarvolla on kyseisen parametrin nimi, synkronointiarvo asetetaan ja välitetään muille. Muuten kirjoitetaan suoraan Animatoriin. |
+| Propin Animator muiden pelaajien peliasiakkailla | Vain, kun Local Only on poissa käytöstä | Suoraan Animatoriin. Kirjoitus jää kyseiselle peliasiakkaalle. |
+| Maailmojen Animator-komponentit ja avatarien muut Animator-komponentit | Aina, Local Only ohitetaan | Suoraan Animatoriin jokaisella peliasiakkaalla. |
 
-Ota Local Only käyttöön, kun tilatoiminto kirjoittaa synkronoitavaan parametriin. Omistaja laskee arvon kerran ja muut saavat sen synkronoinnin kautta, joten eri peliasiakkaat eivät kirjoita kilpailevia arvoja. Jätä asetus pois käytöstä, kun jokaisen peliasiakkaan kuuluu laskea arvo itse, esimerkiksi avatarin paikalliselle `#`-parametrille. Satunnaisoperandit arvotaan erikseen kullakin tehtävän suorittavalla peliasiakkaalla, joten tulos on sama kaikille vain, jos omistaja kirjoittaa arvotun arvon synkronoitavaan parametriin.
+Ota Local Only käyttöön, kun tilatoiminto kirjoittaa synkronoitavaan parametriin. Omistaja laskee arvon kerran ja muut saavat sen synkronoinnin kautta, joten eri peliasiakkaat eivät kirjoita ristiriitaisia arvoja. Jätä asetus pois käytöstä, kun jokaisen peliasiakkaan kuuluu laskea arvo itse, esimerkiksi avatarin paikallisen `#`-parametrin tapauksessa. Satunnaisoperandit arvotaan erikseen kullakin tehtävän suorittavalla peliasiakkaalla, joten satunnaisarvo on sama kaikilla pelaajilla vain, jos omistaja arpoo sen synkronoitavaan parametriin.
 
-Avatarin muut Animator-komponentit luokitellaan ryhmään Muu. Niiden tilatoiminnot suoritetaan kaikilla peliasiakkailla Local Only -asetuksesta riippumatta, eikä kirjoitus kulje avatarin parametrien synkronoinnin kautta.
+Avatarin muut Animator-komponentit kuuluvat ryhmään "muut". Niissä tilatoiminto suoritetaan kaikilla peliasiakkailla Local Only -asetuksesta riippumatta, eikä kirjoitus koskaan kulje avatarin parametrien synkronoinnin kautta.
 
 ## Avatarit, propit ja maailmat [#avatars-props-and-worlds]
 
 | Sisältö | Huomioita |
 | --- | --- |
-| Avatarit | Toimii avatarin käyttäjän pääasiallisessa Animatorissa täydellä synkronoinnilla. [Parametrien asettaminen](/avatars/parameter-setters) kuvaa kirjoituksen välittymisen muille pelaajille. |
-| Propit | Propin maailmaan tuonut pelaaja kirjoittaa synkronointiarvot parametrin nimen perusteella. Muilla pelaajilla toiminto suoritetaan vain, kun Local Only on poissa käytöstä, ja kirjoitus jää paikalliseksi. |
-| Maailmat | Toimii kaikilla peliasiakkailla. Tilatoiminto ei itse synkronoi arvoja, joten käytä lähteitä, joiden arvot ovat jo samat kaikilla peliasiakkailla. |
+| Avatarit | Toimii pääasiallisessa Animatorissa avatarin käyttäjällä täydellä synkronoinnilla. Katso [Parametrien asettaminen](/avatars/parameter-setters), jossa kuvataan kirjoitetun arvon välittyminen muille pelaajille. |
+| Propit | Propin maailmaan tuonut pelaaja ohjaa synkronointiarvoja parametrin nimen perusteella. Muilla pelaajilla tilatoiminto suoritetaan vain, kun Local Only on poissa käytöstä, ja kirjoitukset jäävät paikallisiksi. |
+| Maailmat | Suoritetaan kaikilla peliasiakkailla. Tilatoiminto ei itse synkronoi mitään, joten määritä sen lähteiksi arvot, jotka ovat jo samat kaikilla peliasiakkailla. |
 
 ## Aiheesta lisää [#related]
 
-Sama tyyppi on käytettävissä Luassa. Katso [CCK-sidonnat](/lua/api/bindings-cck).
+Sama tyyppi on käytettävissä myös Luassa. Katso [CCK-sidonnat](/lua/api/bindings-cck).

@@ -1,42 +1,40 @@
 ---
 title: "CVR Damage Raycaster"
-description: "Skadekilde til Combat System, som foretager ét raycast for hver partikel, der spawner."
+description: "Skadekilde til Combat System, der udfører ét raycast for hver partikel, der spawner."
 source: "ABI.CCK.Components.CVRDamageRaycaster (Assembly-CSharp.dll)"
-sourceHash: "d9bf2b45fd04"
+sourceHash: "92e57b9dd753"
 ---
 
-CVR Damage Raycaster foretager et raycast for hver ny partikel fra partikelsystemet på samme GameObject og bruger den tilknyttede [Damage](damage)-komponent til at skade det, strålen rammer. Dermed kan ethvert partikelsystem bruges til våben med øjeblikkelig registrering af træffere, til kegleformede skudmønstre eller til salver.
+CVR Damage Raycaster udsender én stråle for hver ny partikel fra partikelsystemet på samme GameObject og påfører det, strålen rammer, skade fra den tilknyttede [Damage](damage)-komponent. På den måde kan ethvert partikelsystem bruges som skydevåben med øjeblikkelig registrering af træffere, til et kegleformet skudmønster eller til en salve.
 
 <Badge text="Tilladt på props og i verdener" variant="success" />
 
-På samme GameObject skal der sidde både en [Damage](damage)-komponent og et [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html), som angivet med `[RequireComponent]`.
+Komponenten kræver en [Damage](damage)-komponent og et [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) på samme GameObject. Unity tilføjer begge sammen med den.
 
 ## Felter [#fields]
 
 | Navn | Type | Standardværdi | Beskrivelse |
-|------|------|---------|-------------|
-| `onlyCoverFromEmitter` | `bool` | `false` | Når indstillingen er slået til, er hver stråle lige så lang som afstanden fra dens udgangspunkt til partiklen. Ellers har strålerne ubegrænset rækkevidde. Slå indstillingen til, hvis strålerne i et keglemønster kun skal nå lige så langt som partiklerne. |
+|---|---|---|---|
+| `onlyCoverFromEmitter` | `bool` | `false` | Slået til: Strålerne når kun lige så langt som den pågældende partikel. Slået fra: Strålerne har ubegrænset rækkevidde. Brug indstillingen til kegleformede skudmønstre, hvor strålerne skal stoppe ved partiklernes rækkevidde. |
 
 ## Beregning af stråler og træffere [#behaviour]
 
-Komponenten udfører følgende trin i hvert `Update`.
+Komponenten udfører følgende trin for hvert billede.
 
-1. Komponenten læser partikelsystemets partikler og bruger `randomSeed` til at identificere dem, der er kommet til siden sidste billede.
-2. For hver ny partikel følger strålen retningen fra partiklens normaliserede `totalVelocity`. Hvis partiklen står stille, følger strålen i stedet emitterens fremadakse.
-3. Komponenten vælger strålens udgangspunkt ud fra formen i modulet Shape. Med Sphere, Hemisphere og Circle starter strålen ved emitterens position. Med andre former starter den, hvor linjen langs partiklens hastighedsvektor skærer planet vinkelret på emitterens fremadakse. Hvis der ikke er et skæringspunkt, bruger komponenten emitterens position.
-4. Komponenten kalder `Physics.Raycast` med partikelsystemets kollisionsmaske (`collision.collidesWith`) og ser bort fra triggere.
-5. Rammer strålen den lokale spiller, sender komponenten skaden til [Combat System](combat-system). Rammer den en collider, som en [Object Health](object-health)-komponent har registreret, sender CVR Damage Raycaster skaden til Object Health.
+1. Komponenten finder de partikler, der er dannet siden sidste billede.
+2. For hver ny partikel retter komponenten strålen langs partiklens normaliserede `totalVelocity` eller langs emitterens fremadakse, hvis partiklen står stille.
+3. Komponenten vælger strålens udgangspunkt ud fra modulet Shape. Med formerne Sphere, Hemisphere og Circle starter strålen ved emitterens position. Med andre former starter strålen, hvor linjen langs partiklens hastighedsvektor skærer planet vinkelret på emitterens fremadakse. Hvis der ikke er et skæringspunkt, bruges emitterens position.
+4. Komponenten udfører raycastet mod lagene i partikelsystemets modul Collision (Collides With) og ser bort fra trigger-collidere.
+5. Rammer strålen den lokale spiller, modtager verdenens [Combat System](combat-system) skaden. Rammer den en collider, der hører til en [Object Health](object-health)-komponent, tager det pågældende objekt skade.
 
-Hvis du aktiverer gizmoer under kørsel for denne type, tegner spillet strålerne, så de er synlige under fejlfinding.
+Hver klient udfører sine egne raycasts, så det er spillerens egen klient, der afgør, om spilleren bliver ramt. Træffere på spillere tæller kun i en verden med Combat System.
+
+Slå spillets eksperimentelle gizmoer til i indstillingerne med typen Damage Raycaster aktiveret for at se strålerne. Spillet tegner stråler, der rammer noget, som tager skade, med rødt og de øvrige med hvidt. Skadens størrelse vises ved træfpunkterne.
 
 ### Begrænsning af antal raycasts [#rate-limiting]
 
-Den interne tæller `raycastBuffer` stiger med 1 for hvert raycast og falder med `20 * deltaTime` for hvert billede. Komponenten springer nye partikler over, når tælleren er på 20 eller derover, og begrænser dermed antallet af raycasts, hvis mange partikler spawner i samme billede.
+Komponenten kan udsende højst 20 stråler på én gang og derefter ca. 20 stråler pr. sekund. Partikler, der dannes, mens denne kapacitet er opbrugt, udsender ingen stråler. Et partikelsystem, som danner partikler hurtigere end dette, giver derfor mindre skade, end antallet af partikler antyder.
 
 ## Relaterede sider [#related]
 
-Se også [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) og [Object Health](object-health).
-
-## Kilde [#source]
-
-`ABI.CCK.Components.CVRDamageRaycaster` i `Assembly-CSharp.dll`.
+Se [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) og [Object Health](object-health).

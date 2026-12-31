@@ -1,32 +1,28 @@
 ---
 title: "CVR Line Renderer Helper"
-description: "Coloca los vértices de un Line Renderer a partir de una lista de transformaciones en cada LateUpdate."
+description: "Ajusta las posiciones de los vértices de un LineRenderer a partir de una lista de transformaciones en cada fotograma, después de que las animaciones las hayan movido."
 tags: [cck, components, rendering]
 source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
-sourceHash: "f1c1b856c261"
+sourceHash: "38bffd67fa2f"
 ---
 
-CVR Line Renderer Helper copia en cada fotograma las posiciones de una lista de transformaciones a los vértices de un [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html). Así se puede trazar una línea entre huesos u objetos en movimiento sin escribir un script.
+CVR Line Renderer Helper copia las posiciones de una lista de transformaciones a un [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html) en cada fotograma. Permite trazar una línea entre huesos u objetos en movimiento sin escribir un script.
 
 <Badge text="Permitido en avatares, props y mundos" variant="success" />
 
 ## Campos [#fields]
 
 | Campo | Tipo | Descripción |
-|-------|------|-------------|
-| `lineRenderer` | `LineRenderer` | Componente que dibuja la línea de destino. Si el campo queda vacío, no se actualiza ninguna línea. |
-| `points` | `List<Transform>` | Lista de transformaciones que fija la posición y el orden de los vértices. |
+|----------------|-------------------|-------------|
+| `lineRenderer` | `LineRenderer` | Línea de destino. Si el campo está vacío, no ocurre nada. |
+| `points` | `List<Transform>` | Transformaciones que corresponden a los vértices de la línea, en orden. |
 
 ## Comportamiento [#behaviour]
 
-En `Start`, el componente fija `positionCount` en el número de entradas de `points`. En cada `LateUpdate` recorre la lista y asigna al siguiente vértice la posición de cada entrada no vacía, tras convertirla al espacio local del Line Renderer si la línea no usa el espacio del mundo.
+Al iniciarse el componente, se establece el número de vértices de la línea en el número de entradas de `points`. Después, en cada fotograma, tras la animación y la IK, se asigna al siguiente vértice la posición de cada entrada no vacía. Si la línea no usa el espacio del mundo, primero se convierte la posición al espacio local del Line Renderer. Añadir entradas durante la ejecución no modifica el número de vértices.
 
-El componente salta las entradas vacías al asignar las posiciones, aunque siguen contando para `positionCount`. Como resultado, los vértices que quedan al final conservan la posición anterior. Para evitarlo, se pueden rellenar las entradas vacías o eliminarlas de la lista.
+Las entradas vacías se omiten, pero siguen contando para `positionCount`, de modo que los vértices del final conservan sus posiciones anteriores. Para evitarlo, se pueden rellenar todas las ranuras o mantener la lista sin huecos.
 
 ## Componentes relacionados [#related]
 
-[CVR Material Updater](cvr-material-updater).
-
-## Código fuente [#source]
-
-La clase `ABI.CCK.Components.CVRLineRendererHelper` está en `Assembly-CSharp.dll`.
+Véase [CVR Material Updater](cvr-material-updater).

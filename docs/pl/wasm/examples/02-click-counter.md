@@ -1,22 +1,25 @@
 ---
 title: "02: Licznik kliknięć"
-description: Licznik w etykiecie TextMeshPro, którego wartość zwiększa przycisk podłączony do skryptu przez przepięcie trwałego wywołania zdarzenia Unity.
+description: Przycisk interfejsu zwiększający licznik wyświetlany na etykiecie TextMeshPro, połączony ze skryptem za pomocą listy On Click przycisku.
 tags: [wasm, examples, ui]
 source: docs/examples/02_ClickCounter.cs
-sourceHash: "878594afcfe8"
+sourceHash: "c3506eb6581b"
 ---
 
-Przycisk w tym przykładzie wywołuje metodę skryptu WASM, która zwiększa licznik wyświetlany w interfejsie. Trwałe wywołanie zdarzenia `UnityEngine.UI.Button.onClick` wskazuje metodę `public` z atrybutem `[ExternallyVisible]` w komponencie `ClickCounter`. CCK przepina to wywołanie podczas budowania, dzięki czemu kliknięcie dociera do modułu WASM przez `TriggerScriptEvent("OnClicked")`, a wynik pojawia się na etykiecie `TextMeshProUGUI`.
+W tym przykładzie przycisk umieszczony w przestrzeni świata zlicza kliknięcia i wyświetla ich sumę na etykiecie TextMeshPro. Przykład pokazuje, jak przycisk interfejsu lub dowolne inne zdarzenie UnityEvent może wywołać metodę skryptu. Metodę wybiera się na liście On Click przycisku, a sama metoda musi być oznaczona jako `public` i mieć atrybut `[ExternallyVisible]`. Przykład przygotowano dla świata, ale działa też w propie.
 
-## Konfiguracja sceny (kontekst świata) [#scene-setup-world-context]
+## Konfiguracja sceny
 
-Utwórz `Canvas` renderowany w układzie współrzędnych świata. Jako obiekty podrzędne dodaj przycisk `Button` (`UnityEngine.UI.Button`) i etykietę `TextMeshProUGUI` do wyświetlania wartości licznika. Jeśli licznik ma mieć opcję zerowania, dodaj drugi `Button`.
+1. Utwórz w świecie obiekt z komponentem `Canvas` i ustaw tryb renderowania World Space.
+2. Dodaj jako obiekty podrzędne przycisk `Button` (`UnityEngine.UI.Button`) i etykietę `TextMeshProUGUI`. Opcjonalnie dodaj drugi przycisk `Button` do zerowania licznika.
+3. Utwórz obiekt GameObject, dodaj komponent `ClickCounter` i przeciągnij etykietę do pola `Display`.
+4. Na liście On Click () przycisku dodaj wpis, przeciągnij do niego obiekt GameObject z komponentem `ClickCounter` i wybierz `ClickCounter > OnClicked`. W przypadku przycisku zerowania wykonaj te same czynności z metodą `OnResetClicked`.
 
-Na obiekcie GameObject umieść komponent `ClickCounter`, a do pola `Display` przeciągnij etykietę licznika. Na liście **OnClick ()** przycisku wskaż komponent `ClickCounter` i wybierz metodę `OnClicked`, a dla opcjonalnego przycisku zerowania wybierz na tej liście metodę `OnResetClicked`. Dodaj `CCKWasmProjectDescriptor` do głównego obiektu świata.
+Skrypt nie przechowuje referencji do przycisku. Typ `UnityEngine.UI.Button` jest niedostępny dla skryptów, więc nie można dodawać funkcji obsługi zdarzeń z kodu. Połączenie konfiguruje się w panelu Inspector.
 
-Skrypt nie przechowuje referencji do przycisku, ponieważ `UnityEngine.UI.Button` nie należy do zakresu powiązań API Unity dostępnych w WASM. Za połączenie przycisku ze skryptem odpowiada w całości mechanizm trwałych wywołań.
+## Kod
 
-## Kod [#code]
+Skrypt działa w świecie lub propie.
 
 ```csharp
 using TMPro;
@@ -68,31 +71,34 @@ public partial class ClickCounter : WasmBehaviour
 }
 ```
 
-Kod źródłowy znajduje się w pliku `examples/02_ClickCounter.cs`.
+Plik można również pobrać bezpośrednio z adresu [/assets/examples/02_ClickCounter.cs](/assets/examples/02_ClickCounter.cs).
 
-## Przepinanie wywołań podczas budowania [#what-happens-at-build-time]
+## Wywołanie metody po kliknięciu
 
-Jeśli `PersistentCall` zdarzenia `Button.onClick` wskazuje `WasmBehaviour`, CCK ustawia w polu `m_Target` zastępujący go komponent `WasmRuntimeBehaviour` na tym samym obiekcie GameObject. W przypadku metod bez wartości zwrotnej CCK wpisuje do pola `m_MethodName` nazwę `TriggerScriptEvent`. Dotychczasową nazwę metody, w tym przykładzie `OnClicked`, zachowuje jako `"OnClicked"` w polu `m_StringArgument`.
+Podczas budowania CCK przepisuje każdy wpis UnityEvent wskazujący na skrypt WASM, aby gra mogła wywoływać metodę według nazwy. Dla każdego przetworzonego wpisu w konsoli Unity pojawia się komunikat z oznaczeniem `[RewireUnityEvents]`. W grze kliknięcie wywołuje metodę tak samo jak każde inne zdarzenie.
 
-W grze kliknięcie uruchamia `WasmRuntimeBehaviour.TriggerScriptEvent("OnClicked")`, a to wywołanie przekazuje nazwę metody do eksportowanej funkcji modułu WASM `scripting_call_trigger_script_event`. Wygenerowany kod obsługi wyszukuje i wywołuje metodę `OnClicked` w komponencie skryptu. Ponieważ udostępnia tylko metody oznaczone atrybutem `[ExternallyVisible]`, dodaj ten atrybut do każdej metody, którą ma wywoływać UnityEvent.
+O powodzeniu decydują dwie zasady. Metoda musi być oznaczona jako `public`, ponieważ w przeciwnym razie Unity nie pokaże jej na liście rozwijanej. Musi też mieć atrybut `[ExternallyVisible]`. CCK udostępnia do wywoływania ze zdarzeń tylko metody z tym atrybutem, a kliknięcie przycisku przypisanego do metody bez atrybutu nie daje żadnego efektu.
 
-Pełny opis mechanizmu, łącznie ze sposobem przekazywania argumentu określonego typu w dwóch wywołaniach, znajduje się na stronie [Przepinanie zdarzeń Unity](../unity-events-rewiring.md).
-
-## Przykłady wywołań z argumentem określonego typu [#typed-argument-examples]
-
-| Metoda | Przepinanie |
+| Metoda | Sposób przypisania |
 | --- | --- |
-| `AddAmount(int)` | W panelu Inspector przypisz metodę i podaj stałą liczbę całkowitą jako argument, a CCK wstawi parę wywołań `set__InternalEventIntArg(42)` i `TriggerScriptEventInt("AddAmount")`. |
-| `SetLabel(string)` | W przypadku ciągu znaków obowiązuje ta sama zasada, a parę wywołań tworzą `set__InternalEventStringArg` i `TriggerScriptEventString`. |
+| `OnClicked()`, `OnResetClicked()` | Bez argumentu. Wybierz metodę na liście On Click (). |
+| `AddAmount(int)` | Wybierz metodę i wpisz liczbę w odpowiednim polu (argument statyczny), na przykład `5`. |
+| `SetLabel(string)` | Tak samo, podając statyczny argument w postaci ciągu znaków. |
 
-Jeśli wywołanie przekazuje argument, można je przepiąć tylko na metodę z jednym parametrem, zgodnie z zasadami opisanymi w sekcji [Zdarzenia skryptu wywoływane z interfejsu przez UnityEvent](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings).
+Metoda może nie przyjmować żadnego argumentu lub przyjmować jeden argument typu `int`, `float`, `string`, `bool` lub `UnityEngine.Object`. Oprócz wartości statycznej wpisanej w konfiguracji argument może pochodzić z samego zdarzenia, na przykład wartość typu `float` ze zdarzenia On Value Changed komponentu `Slider` lub wartość typu `string` z pola tekstowego. Pełne zasady opisuje strona [Zdarzenia](../events.md#calling-your-methods-from-unity-events).
 
-## Model uprawnień [#permission-model]
+## Obsługiwane typy zawartości
 
-Po wykryciu kliknięcia Unity uruchamia zdarzenie `Button.onClick`, którego trwałe wywołanie dociera do metody skryptu przez `WasmRuntimeBehaviour` i eksportowaną funkcję modułu WASM. Zapis do `TextMeshProUGUI.text` wymaga, aby etykieta należała do tej samej zawartości co skrypt (zakres `Self`), co w tym przypadku zapewnia umieszczenie jej w tym samym świecie.
+W świecie etykieta należy do sceny świata, więc skrypt może ją modyfikować. W propie działa to tak samo, jeśli etykieta znajduje się wewnątrz propa. Zapis do `text` etykiety należącej do innej zawartości zgłasza wyjątek informujący, że obiekt docelowy nie należy do zawartości skryptu. W avatarze zapis do etykiety zgłasza wyjątek w bieżącym buildzie gry ([Przykłady w kontekście avatara](avatar/index.md)).
 
-## Warianty przykładu [#things-to-try]
+Każdy klient zlicza kliknięcia osobno. Każdy gracz ma własny licznik i pozostali gracze nie widzą jego kliknięć. Przykład [06: Licznik sieciowy](06-networked-counter.md) pokazuje, jak współdzielić licznik.
 
-Druga etykieta `TextMeshProUGUI` może pokazywać czas od ostatniego kliknięcia. W tym celu obliczaj różnicę między bieżącą wartością `Time.time` a zapamiętanym czasem kliknięcia przy każdym wywołaniu `Update`. Ponieważ mechanizm przepinania obsługuje pojedynczy argument zmiennoprzecinkowy, można też przypisać zdarzenie suwaka `onValueChanged(float)` do metody `public` z atrybutem `[ExternallyVisible]` i sygnaturą `void SetStep(float)`. Aby zachować wartość licznika między sesjami, połącz ten skrypt z przykładem [05: Notatnik z zapisem do pliku](05-file-storage-notepad.md).
+## Testowanie
 
-Typy argumentów, które mogą przyjmować metody skryptu, zestawiono na stronie [Zdarzenia](../events.md).
+Użyj opcji Build & Test w panelu budowania CCK. W grze klikaj przycisk laserem lub myszą i obserwuj, jak wartość na etykiecie rośnie, a następnie naciśnij przycisk zerowania. Jeśli kliknięcie nic nie daje, sprawdź, czy wpis na liście On Click () nadal wskazuje komponent `ClickCounter` i czy metoda ma atrybut `[ExternallyVisible]`, a następnie poszukaj wyjątku w logu gry ([Logi gry](/logs/)).
+
+## Warianty przykładu
+
+Dodaj drugą etykietę `TextMeshProUGUI`, która wyświetla czas od ostatniego kliknięcia, obliczany na podstawie `Time.time` w `Update`. Przypisz zdarzenie On Value Changed (Single) komponentu `Slider` do nowej metody `public` z atrybutem `[ExternallyVisible]` i sygnaturą `void SetStep(float)`. Wybierz wpis dynamiczny, aby do metody trafiała wartość suwaka. Aby zachować wartość licznika między sesjami, połącz skrypt z przykładem [05: Notatnik z zapisem do pliku](05-file-storage-notepad.md).
+
+Strona [Przepinanie zdarzeń Unity](../unity-events-rewiring.md) dokładniej opisuje operacje wykonywane podczas budowania.

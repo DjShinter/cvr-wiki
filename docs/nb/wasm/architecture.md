@@ -1,133 +1,161 @@
 ---
-title: Arkitektur
-description: Wasmtime i CVR, fordeling av vertsbindinger mellom verdenslenkeren og proplenkeren og bruk av ett Wasmtime-lager per rotobjekt.
+title: Kjøring av skript
+description: Kjøremiljøet for WASM-skript i ChilloutVR, deling mellom skript, hvorfor objektreferanser er håndtak, tidsbudsjettet per kall og hva som skjer når et skript kaster unntak.
 tags: [wasm, architecture]
-source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
-sourceHash: "00438b7d8e22"
+source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
+sourceHash: "9c9543a3a044"
 ---
 
-For hver økt oppretter CVR én felles Wasmtime-`Engine` og to `Linker`-objekter. CVR instansierer verdener med verdenslenkeren og bruker proplenkeren for propper og avatarer. Proplenkeren har de samme bindingene, med unntak av importene som er forbeholdt verdener. Hvert rotobjekt med en kompilert modul får sin egen `Store` og `Instance`, og Wasmtime bruker epoker til å avbryte kall som går over beregningsbudsjettet målt i millisekunder. Denne arkitekturen forklarer hvorfor samme kall kan oppføre seg ulikt i en prop og en verden, og hva skriptet får når det mottar et håndtak.
+Når du bygger en verden, en prop eller en avatar, kompilerer CCK alle skriptene i innholdet til én WebAssembly-modul. Spillet kjører modulen i en sandkasse ved siden av innholdet. Denne siden beskriver hva skriptene deler og har tilgang til, hvorfor objektreferanser oppfører seg litt annerledes enn i vanlig Unity-kode, hvor lenge et kall kan vare, og hva spillet gjør når koden kaster unntak.
 
-## Lag [#layers]
+## Én modul per innhold
 
-```mermaid
-flowchart LR
-  guest["Your WASM module"] <-->|Wasmtime ABI| vm["WasmVM<br/>one per content root"]
-  world["World linker"] --> vm
-  prop["Prop linker"] --> vm
-  engine["WasmManager<br/>shared Engine"] --> world
-  engine --> prop
-```
+Hver innlastede kopi av en verden, en prop eller en avatar får sin egen kjørende kopi av modulen.
 
-| Lag | Innhold |
+| Innhold | Kjørende kopier |
 | --- | --- |
-| WASM-modulen (gjesten) | Modulen importerer fra `CVR`, `UnityEngine`, `UnityEngine.UI`, `TMPro`, `env` og `wasi_snapshot_preview1` og eksporterer `_initialize`, `scripting_initialize`, `scripting_create_instance`, `scripting_alloc`, `scripting_raise_exception` og inngangspunktene `scripting_call_*`. |
-| Wasmtimes ABI | Verdier av typene `i32`, `i64`, `f32` og `f64` og modulens lineære minne. |
-| `WasmVM` (vert, én per rotobjekt) | `Store`, `Module`, `Instance` og `VMData` for en enkelt verden, prop eller avatar. |
-| Verdenslenker og proplenker | `BindingManager.BindWorld` registrerer bindingene for verdener, mens `BindingManager.BindProp` registrerer dem for propper og avatarer. |
-| `WasmManager` | Felles `Config` og `Engine`, tilgjengelige gjennom innpakningen `CVR.Wasmtime`. |
+| Verden | Én på hver klient, så lenge verdenen er innlastet. |
+| Prop | Én for hver prop som settes ut, på hver klient som laster den inn og lar skriptene kjøre. To kopier av samme prop deler ingenting. |
+| Avatar | Én for hver spiller som bruker avataren, på hver klient som laster inn spillerens avatar og lar skriptene kjøre. |
 
-## Felles objekter i WasmManager [#shared-objects-wasmmanager]
+Alle skriptene i ett og samme innhold deler modul. De kan lagre referanser til hverandre i felt, finne hverandre med `GetComponent<T>()`, kalle hverandres offentlige metoder og dele `static`-felt. Slike kall foregår i modulen og koster dermed ikke mer enn andre C#-kall. Skript i forskjellig innhold har ikke tilgang til hverandre. En prop kan ikke kalle et verdensskript, og `GetComponent<T>()` for en skripttype finner bare skript i ditt eget innhold.
 
-`WasmManager` eier Wasmtime-objektene som er felles for hele prosessen.
+Innholdsfilteret Scripts hos en spiller avgjør om skriptene på en avatar eller prop i det hele tatt kjører på spillerens klient. Som standard kjører klienten bare skript på spillerens egen avatar og egne propper, samt på vennenes avatarer og propper (se [Hvem som kjører koden](runtime-lifecycle.md#who-runs-your-code)). Verdensskript kjører alltid.
 
-```csharp
-public static Config Config { get; private set; }
-public static Engine Engine { get; private set; }
-public static Linker WorldLinker { get; private set; }
-public static Linker PropLinker { get; private set; }
-```
+Siden hver klient kjører sin egen kopi, kjører `Start` én gang på hver klient, tilfeldige tall varierer mellom klientene, og endringer i felt gjelder bare klienten som kjørte koden. Bestem hvilken klient som skal ha styringsrett (se [Livssyklusen til skript](runtime-lifecycle.md#who-runs-your-code)), og bruk [Nettverk](networking.md) til å informere de andre klientene.
 
-`Awake()` oppretter `Config` med støtte for epokeavbrudd, referansetyper, flere returverdier, blokkoperasjoner på minne, feilsøkingsinformasjon, SIMD og WASM-unntak. Trådstøtten i WASM er alltid av. Metoden oppretter så `Engine` og de to lenkerne, registrerer unntakstabellen (`BindingManager.Initialize`), legger inn bindingene i hver lenker og starter bakgrunnstråden `WasmEpochTimer`. På Windows setter metoden også systemets tidsoppløsning til 1 ms slik at tråden kan måle beregningstiden presist.
+## Tilgang fra skript
 
-CVR har sin egen innpakning for Wasmtime i `CVR.Wasmtime` (`Assets/CVR.CCK.Wasm/Wasmtime/CVR.Wasmtime.dll`), med plattformspesifikke kjøremiljøer for `win-x64` og `android-aarch64` under `Assets/CVR.CCK.Wasm/Wasmtime/runtimes/`. Med eldre CCK-versjoner fulgte i stedet pakken `Wasmtime.Dotnet` 34.0.2.
+Tre regler avgjør om et kall fungerer.
 
-## Verdenslenkeren og proplenkeren [#two-linkers-world-and-prop]
+Innholdstypen avgjør hvilke API-er som er tilgjengelige. Verdensskript har tilgang til alle. Prop- og avatarskript har et mindre utvalg, som utelater objektoppretting, globale innstillinger, inndata og verdenstjenestene oppført nedenfor. Kall til disse fra en prop eller avatar kompileres og lastes inn, men har ingen virkning.
 
-`WasmScripting.BindingManager`, som også følger med CCK, registrerer bindingene i de to lenkerne.
+Regelen for eierskap avgjør hvilke objekter du kan endre. De fleste lesemetoder fungerer på alle objekter du kan få en referanse til, men settere og metoder som endrer noe, fungerer bare på objekter i ditt eget innhold. [Hva et skript har tilgang til](permissions.md) forklarer regelen og hvilket unntak skriptet får hvis den brytes.
 
-```csharp
-public static void BindWorld(Linker linker) {
-    WasmStubs.DefineWasmStubs(linker);
-    RegisterBindings.RegisterWorld(linker);
-    BindManualShared(linker);
-    ObjectLinks.BindWorldOnly(linker);
-    GameObjectLinks.BindWorldOnly(linker);
-    GraphicsBufferLinks.Bind(linker);
-    WorldBindings.BindMethods(linker);
-    WorldSettingsBindings.BindMethods(linker);
-    WorldPermissionsBindings.BindMethods(linker);
-    FileStorageBindings.BindMethods(linker);
-}
-```
+Avatarskript er et særtilfelle i gjeldende spillbuild. Alle medlemmer som kontrollerer eierskapet, kaster unntak i slike skript. Dette gjelder nesten alle Unity-medlemmer. Se [Avatarskript](permissions.md#avatar-scripts).
 
-`BindProp` nøyer seg med å registrere de samme stubbene og kalle `RegisterBindings.RegisterProp` og `BindManualShared`. Fra `BindManualShared` får begge lenkerne `Debug.Log*`, `Object.Destroy*`, `GameObject.GetComponent*` og de felles CVR-API-ene. Det omfatter Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop og hjelpefunksjonene i WasmUtils.
-
-`WasmScriptingBridge` velger lenker for den virtuelle maskinen ut fra innholdstypen.
-
-| Innhold | Lastes inn av | Lenker |
-| --- | --- | --- |
-| Verden | `SetupWasmInScene` etter at spillet har lastet inn scenen for verdenen | `WasmManager.WorldLinker` |
-| Prop | `SetupWasmOnGameObject` som del av innholdslastingen | `WasmManager.PropLinker` |
-| Avatar | `SetupWasmOnGameObject` som del av innholdslastingen | `WasmManager.PropLinker` |
-
-`WasmScriptingBridge` sender den valgte lenkeren til `WasmVM.Setup`. I testmodus i Unity-editoren bruker CCK `CVRAssetInfo.type` til å velge lenker på samme måte (`WasmScripting.WasmVM`).
-
-### Bindinger forbeholdt verdenslenkeren [#what-only-the-world-linker-has]
+### Kall som bare fungerer i verdensskript
 
 | Gruppe | Medlemmer |
 | --- | --- |
-| Hele bindingsklasser | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. Kompatibilitetsimportene gir proplenkeren igjen tilgang til én overlastet variant av `Graphics.DrawMeshInstanced` og til `RenderParams.lightProbeProxyVolume`. |
-| Objektoppretting | `Object.Instantiate*`, `GameObject.AddComponent`, konstruktører som `new GameObject`, `new Material`, `new Mesh`, `new Texture2D` (alle overlastede varianter unntatt én) og `new RenderTexture`, samt `RenderTexture.GetTemporary`, `Sprite.Create` og `AudioClip.Create`. |
-| Endringer i global tilstand | Settere i `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Physics2D.gravity`, `Time.timeScale`, skyggeinnstillinger i `QualitySettings`, `Random.InitState`, registrering av data og forbindelser i `NavMesh` og `NavMeshSurface.BuildNavMesh`. |
-| Direkte gjengivelse | `Camera.Render*`, kameraets kommandobuffere, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels`, `GraphicsBuffer.SetData` og `GetData`. |
-| CVR-API-er | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage`. |
+| Inndata og GPU-arbeid | `Input`, `Graphics` (propper beholder den overlastede varianten av `Graphics.DrawMeshInstanced` med tolv argumenter som slutter med `Camera`, `LightProbeUsage` og `LightProbeProxyVolume`), `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. |
+| Objektoppretting | `Object.Instantiate`, `GameObject.AddComponent` for Unity-komponenter og konstruktører som `new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, de fleste overlastede variantene av `new Texture2D`, `RenderTexture.GetTemporary`, `Sprite.Create`, `AudioClip.Create`. |
+| Globale innstillinger | Settere på `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Physics2D.gravity`, `Time.timeScale`, skyggeinnstillingene på `QualitySettings`, `Random.InitState`, NavMesh-data og -forbindelser, `NavMeshSurface.BuildNavMesh`. |
+| Gjengivelse ved behov | `Camera.Render` og variantene av denne, kommandobuffere for kameraer, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels`, `GraphicsBuffer.SetData` og `GetData`. |
+| CVR-tjenester | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage`. |
 
-[Bindingsoversikten](api/bindings-surface.mdx) og [Bindinger for UnityEngine og TMPro](api/unity-surface.md) viser hva som er tilgjengelig for hver type.
+Forsøk på å legge til et av dine egne skript med `gameObject.AddComponent<MyScript>()` kaster unntak i verdens- og propskript i gjeldende spillbuild, og loggen viser `WasmUtils_fn_AddWasmBehaviour_1 threw NullReferenceException, dispatching to the wasm module to handle.` Legg skriptet på objektet i Unity, deaktiver det om nødvendig og aktiver det fra koden. [Bindingsoversikten](api/bindings-surface.mdx) viser detaljene for hver type.
 
-En prop- eller avatarmodul kan lenkes selv om den importerer en funksjon som er forbeholdt verdenslenkeren. Det skyldes at `WasmVM.FillNonLinkedWithEmptyStubs` gir hver funksjonsimport uten binding en stub som returnerer `0`, `false` eller `default` uten å gjøre noe. Hvis kallet skal returnere et objekt, får modulen håndtaket `0`. Siden bare `-1` betyr null, pakker modulen inn håndtaket som et objekt. Et slikt kall fra en prop kan derfor gi skriptet et tilsynelatende gyldig objekt som først gir feil når skriptet prøver å bruke det.
+Et kall som bare gjelder verdener, returnerer en standardverdi som `0`, `false`, en nullvektor eller `null` i propper og avatarer. Hvis kallet returnerer et objekt, får skriptet en objektreferanse som ikke er `null`, men som ikke peker på noe brukbart. Det første kallet på referansen feiler eller påvirker feil objekt. Bruk `#if CVR_SCRIPTING_CONTEXT_WORLD` (se [Skriptskriving](authoring.md#compile-defines)) til å utelate slike kall fra builds for propper og avatarer fremfor å sjekke returverdien.
 
-## Genererte og håndskrevne bindinger [#generated-and-hand-written-bindings]
+## Objektreferanser som håndtak
 
-For hver Unity-type med bindinger finnes det én generert klasse i `WasmScripting.Bindings.<Namespace>`, i `Assembly-CSharp.dll` både i spillet og i CCK. Det gjelder for eksempel `WasmScripting.Bindings.UnityEngine.TransformLinks`, `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`, `WasmScripting.Bindings.TMPro.TMP_TextLinks` og `WasmScripting.Bindings.Unity.AI.Navigation.NavMeshSurfaceLinks`. Hver klasse har metodene `BindWorld` og `BindProp`, og `WasmScripting.Bindings.RegisterBindings` velger hvilken av dem som skal kalles for hver type.
+Et spillobjekt av typen `GameObject`, `Transform`, `Player` eller en annen type i skriptet er representert med et lite håndtak som spillet slår opp ved hvert kall. Dette har tre følger.
 
-Når et kall krever særskilt klargjøring av data for overføring eller egne tilgangsregler, ligger bindingen i en av de håndskrevne klassene i `WasmScripting.Bindings.Manual` (`DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks`). Alle CVR-bindingene er håndskrevne (`WasmScripting.PlayerBindings`, `PropBindings`, `WorldBindings` og flere), og CCK har tilsvarende kopier.
+`obj == null` og `if (obj)` spør spillet om objektet fortsatt finnes. Når objektet er ødelagt, er `obj == null` derfor sann og `if (obj)` usann, akkurat som i Unity. `obj is null`, `obj?.Member` og `obj ?? other` undersøker bare C#-referansen og oppdager dermed ikke at objektet er ødelagt. Hver `== null` på et spillobjekt er et kall til spillet, så unngå å kjøre denne testen tusenvis av ganger per bilde.
 
-Unity-kall med større risiko går via vaktklasser (`WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards`, `WasmInputGate`) som validerer argumentene og justerer verdier til de tillatte grensene. Se [vaktklassene under Begrensninger](limits.md#guards).
+To referanser til samme objekt regnes som like med `==`, selv om de kom fra forskjellige kall. `ReferenceEquals` fungerer ikke til dette.
 
-Spillet har også en kompatibilitetsklasse for Unity 2022, `WasmScripting.Bindings.Legacy2022.Legacy2022Links`. Både `RegisterWorld` og `RegisterProp` kaller den til slutt og lar den overstyre eksisterende bindinger. Klassen har samme virkemåte i begge lenkerne. Den håndterer de eldre importnavnene som CCK-modulen fortsatt bruker (`Rigidbody_get_velocity_1`, `PhysicMaterial_*`, `Object_fn_GetInstanceID_1` og rundt 130 andre) ved å kalle de tilsvarende medlemmene i Unity 6. Se [Kompatibilitetsimporter](api/unity-surface.md#compatibility-imports) for hele listen.
+Et håndtak har bare betydning i den kjørende modulen som mottok det. Unngå å lagre det med `FileStorage` eller å sende verdien i en nettverksmelding. Andre klienter, og samme klient etter ny innlasting, har andre håndtak. Send heller en stabil verdi som `player.GetNetworkId()`, indeksen til et underordnet objekt eller en indeks i et tabellfelt.
 
-Importene har navn på formen `<Type>_<kind>_<Member>_<overload>`, som i `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` og `GameObject_ctor_2`. CVR-API-ene bruker importmodulen `CVR` (`Player_fn_GetUserId_1`), mens Unity-API-ene bruker moduler oppkalt etter sine respektive navnerom (`UnityEngine`, `TMPro`, ...).
+Dette prop- eller verdensskriptet beholder en `Player` mens det kjører, og sender bare spillerens nettverks-ID:
 
-## WasmVM som kjøremiljø for hvert rotobjekt [#per-root-runtime-wasmvm]
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-Hvert rotobjekt med en `WasmVMAnchor`-komponent får én `WasmVM`-komponent (`WasmVM`). Den virtuelle maskinen eier en `Module`, som den henter fra mellomlageret på disk hvis hashverdien for modulens byte samsvarer, og en `Store` som opprettes på den felles `Engine`. Til maskinen hører også en `Instance` fra `linker.Instantiate(store, module)` og en `VMData` med `WasmAccessManager`, gjestens `memory`, gjesteeksportene `scripting_alloc` og `scripting_raise_exception` og en referanse tilbake til maskinen.
+public partial class LastPresser : WasmBehaviour
+{
+    public GameObject marker;    // a child of this prop or world
+    private Player lastPresser;  // fine to keep while the module runs
 
-Før hvert kall til gjesten setter den virtuelle maskinen `VMData.Current`, en trådlokal statisk variabel som alle bindingene leser. Ved kall utenfor hovedtråden kaster bindingen `InvalidOperationException` (`WasmBindingUtils.ThrowIfNotMainThread`).
+    [ExternallyVisible]
+    public void Press()
+    {
+        lastPresser = LocalPlayer.PlayerObject;
 
-## Avbrudd ved overskredet beregningsbudsjett [#preemption]
+        // Send a stable id, never the Player or GameObject reference itself.
+        BufferWriter writer = new BufferWriter();
+        writer.Write(lastPresser.GetNetworkId());
+        Networking.SendMessage(writer, null, SendType.Reliable);
+    }
 
-`WasmVM.StartEpochTimer` beregner tidsbudsjettet i millisekunder ut fra beregningspotten til den virtuelle maskinen og kaller `WasmManager.StartEpochTimer(store, budgetMs)`. Det setter epokefristen for Wasmtime-lageret til 1 og vekker tråden som følger med på tiden. Hvis gjestekallet fortsatt kjører når tiden er ute, kaller tråden `Engine.IncrementEpoch()`, slik at kjøringen i gjesten avbrytes. Verdener får en større beregningspott enn propper og avatarer. De konkrete verdiene står under [beregningsbudsjett i Begrensninger](limits.md#compute-budget).
+    void Update()
+    {
+        // == null asks the game, so it is also true once the object is destroyed.
+        if (marker == null) return;
+        marker.SetActive(lastPresser != null);
+    }
+}
+```
 
-## Objekthåndtak [#object-handles]
+## Én tråd med ett kall om gangen
 
-Vertsobjekter passerer ABI-grensen som 64-biters håndtak som `WasmAccessManager` oppretter. De 32 laveste bitene angir en indeks i håndtakstabellen, og de 32 høyeste angir en versjon. Verdien `-1` er nullhåndtaket. På hver plass i tabellen ligger også tilgangsområdet (`Self`, `ExternalContent`, ...) som objektet hadde da det ble pakket inn. Hvis skriptet bruker et håndtak til et objekt som siden er destruert eller erstattet, får det `WasmInvalidHandleException` («Handle ... is stale»).
+Spillet kaller modulen fra Unitys hovedtråd, ett kall om gangen, og modulen har ingen egne tråder. Du trenger aldri en lås, men kan heller ikke vente inne i et kall. `StartCoroutine`, `Invoke` og `InvokeRepeating` finnes ikke og gir kompileringsfeil. En `async`-metode som må vente ved en `await`, har heller ingen mekanisme som gjenopptar den senere, fordi spillet bare kjører modulen når det sender en hendelse. Fordel arbeidet over flere bilder fra `Update` med egne tidsur.
 
-## Bygging med CCK [#build-time-summary]
+Hvert kall med binding kontrollerer at det kjøres på hovedtråden, og kaster ellers `InvalidOperationException` med meldingen `<member> must be called from the main thread.` Dette skjer ikke i vanlig hendelseskode.
 
-Under bygging samler `WasmBuildProcessor` inn alle `WasmBehaviour`-komponenter og alle skript som står oppført i `CCKWasmProjectDescriptor`. Deretter genererer prosessoren `WasmModule.csproj`, kjører `dotnet publish` og lagrer `Assets/WasmModule.wasm` på rotobjektets `WasmVMAnchor`. [Byggeprosessen](build-pipeline.md) beskriver hvert trinn.
+## Tidsbudsjett
 
-## Kilde [#source]
+Hvert kall til modulen, for eksempel én `Update` for alle skriptene eller én triggerhendelse, har en tidsgrense. Grensen beregnes ut fra et budsjett som fylles opp over tid.
 
-| Type | Innhold |
+| | Verden | Prop eller avatar |
+| --- | --- | --- |
+| Lengste enkeltkall | 200 ms | 50 ms |
+| Korteste tidsgrense når budsjettet er oppbrukt | 10 ms | 2 ms |
+| Påfyll av budsjett | 200 ms per sekund | 50 ms per sekund |
+| Budsjettstørrelse | 10 s | 0,5 s |
+
+Et verdensskript kan dermed i gjennomsnitt bruke 20 % av den faktiske tiden, mens et prop- eller avatarskript kan bruke 5 %. Før det første bildet for innholdet er kjørt, kan et kall bruke hele budsjettet, slik at innlasting og de første `Start`-kallene får mer tid. Tiden regnes fra spillet går inn i modulen til kallet returnerer, så tid brukt i kall til spillet teller også med. Se [Grenser](limits.md#compute-budget) for detaljer.
+
+Når et kall overskrider tidsgrensen, avbryter spillet det umiddelbart. Ingen etterfølgende kode kjøres, verken `catch` eller `finally`, og skriptene som ennå ikke har fått sin tur i kallet, går glipp av det. Spillet logger en `TrapException` og fortsetter å sende hendelser, men en modul som avbrytes midt i koden, gjenopptar ikke kjøringen. Alle senere kall til innholdet feiler umiddelbart med en ny `TrapException`, og ingen av skriptene kjører igjen før innholdet lastes inn på nytt. Grensen er et absolutt tak. En overskridelse innebærer mer enn at ett bilde hoppes over. Hvis grensen nås mens spillet oppretter skriptene og setter verdiene fra Inspector, slutter spillet også å sende hendelser (se nedenfor).
+
+## Unntak i skriptet
+
+Hva som skjer med et unntak du ikke fanger opp, avhenger av hvor det oppstår.
+
+| Hvor unntaket oppstår | Hva som skjer |
 | --- | --- |
-| `WasmManager` | `Config`, `Engine`, begge lenkerne og tråden som tar tiden for epokeavbrudd. |
-| `BindingManager` | `BindWorld`, `BindProp`, `BindManualShared`. |
-| `RegisterBindings` | Registrering via `BindWorld` og `BindProp` for hver type. |
-| `WasmVM` | Wasmtime-lageret, mellomlageret for moduler, beregningspotten og stubbene for import uten binding. |
-| `WasmAccessManager` | Tabellen over håndtak og oppslag av objektenes tilgangsområder. |
-| `WasmScriptingBridge` | Valg av lenker etter innholdstype. |
+| En enkelt hendelse som `Start`, `OnTriggerEnter` eller en metode som en knapp kaller | Kallet avsluttes, modulen logger unntaket som en feil, og skriptet fortsetter å kjøre. |
+| En hendelse per bilde som `Update`, `LateUpdate`, `FixedUpdate` eller en `Post`-hendelse, eller en hendelse som sendes til alle skriptene samtidig, som `OnPlayerJoined`, `OnPropSpawned` eller `OnInputReady` | Kallet avsluttes for alle skriptene samtidig. De som ennå ikke har fått tur, går glipp av hendelsen for dette bildet (se [Kjørerekkefølge](events.md#execution-order)). Alt kjører igjen neste gang. |
+| En konstruktør, en feltinitialisator eller `OnAfterDeserialize` | Hele modulen stopper. Loggen viser `WasmVM threw a trap exception:`, og ingen skript i innholdet mottar nye hendelser før innholdet lastes inn på nytt. |
 
-## Relaterte sider [#related]
+Komponentene forblir aktiverte i alle tilfellene, og spillerne får ingen melding. Bruk `try` og `catch` rundt kode som kan kaste unntak, og hold konstruktører og feltinitialisatorer enkle. Gjør oppsettet i `Awake` eller `Start`.
 
-[Livssyklusen til skript](runtime-lifecycle.md) følger en modul fra innlasting til opprydding. [Tillatelser](permissions.md) forklarer hvordan hver binding kontrollerer eier og tilgangsområde, og [Begrensninger](limits.md) beskriver beregningsbudsjett, vaktklasser og kvoter.
+Når et kall til spillet feiler, for eksempel ved skriving til et objekt du ikke eier, logger spillet `<member> threw <ExceptionType>, dispatching to the wasm module to handle.` og kaster deretter et unntak i skriptet. I gjeldende spillbuild er dette alltid en `WasmScripting.WasmRemoteException`, uansett hvilket unntak spillet kastet, så en `catch (WasmAccessDeniedException)` ville aldri fange det opp. Koden kan heller ikke bygges, fordi klassen ikke ligger i navnerommet `WasmScripting` i WASM-builden, slik at CCK-builden feiler med `CS0246`. `WasmRemoteException` finnes bare i modulen, så Unitys egen kompilering feiler hvis du bruker navnet. Fang opp `Exception` og les meldingen, som er den opprinnelige meldingen fra spillet, for eksempel `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` I en Debug-build når alle unntak i en `try`-blokk frem til `catch` innpakket i et annet unntak (se [Bygging](build-pipeline.md#debug-and-release-builds)). Les derfor `e.GetBaseException()`, som er det samme unntaket i begge builds:
+
+```csharp
+using System;
+using UnityEngine;
+using WasmScripting;
+
+public partial class SafeCall : WasmBehaviour
+{
+    public Transform target;
+
+    void Start()
+    {
+        try
+        {
+            target.position += Vector3.up;
+        }
+        catch (Exception e)
+        {
+            // The same exception in Debug and Release builds.
+            Exception cause = e.GetBaseException();
+            Debug.LogWarning("[SafeCall] could not move " + target.name + ": " + cause.Message);
+        }
+    }
+}
+```
+
+Hvis du vil stoppe modulen med vilje, kall `CVR.CVRUtils.CrashVM()`. Spillet logger `Purposely crashing the WasmVM.` og slutter å sende hendelser til innholdet. Siden klassen bare finnes i modulen og ikke i Unity-editoren, må kallet ligge i `#if CVR_SCRIPTING_ENVIRONMENT`.
+
+## Refleksjon
+
+CCK bygger modulen uten metadata for refleksjon for å holde den liten. Kode som slår opp typer eller medlemmer etter navn under kjøring, som `Type.GetType`, `GetMethod` eller `Activator.CreateInstance`, fungerer dermed ikke. Bruk en `switch` eller en tabell med delegater, eller aktiver Enable Reflection i prosjektbeskrivelsen hvis du kan godta en betydelig større modul (se [Bygging](build-pipeline.md#project-descriptor)).
+
+## Relatert
+
+[Livssyklusen til skript](runtime-lifecycle.md) beskriver når hver del av skriptet kjører, [Hva et skript har tilgang til](permissions.md) beskriver regelen for eierskap, [Hendelser](events.md) dekker alle hendelsene skriptet kan motta, og [Grenser](limits.md) angir grensene for tid, lagring og nettverk.

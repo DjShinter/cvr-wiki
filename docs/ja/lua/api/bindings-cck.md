@@ -1,14 +1,14 @@
 ---
 title: "CCK と RCC のバインディング"
-description: "ChilloutVR の Lua スクリプトから CVR.CCK と RCC を読み込むと利用できる、CCK コンポーネントと Realistic Car Controller の型をまとめています。"
+description: "ChilloutVR の Lua から CVR.CCK と RCC の各モジュールを通じて使える CCK コンポーネントと Realistic Car Controller の型。"
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
-sourceHash: "fd579258c6b3"
+sourceHash: "8c5786ddcee1"
 ---
 
-Lua から CCK コンポーネントや車両を扱うときは、対象に応じて 2 つのモジュールを使い分けます。`require("CVR.CCK")` を呼び出すと、CCK コンポーネントの 83 種類の型と関連する列挙型、一部のコンストラクターを利用でき、`require("RCC")` を呼び出すと Realistic Car Controller の 20 種類の型を利用できます。以前のスクリプトを移植する場合、現行のゲームビルドでは `CVRAvatarPickupMarker`、`SpawnablePickupMarker`、CVR Video Player の `ControlPermission` にアクセスできなくなっている点に注意が必要です。
+Lua から CCK コンポーネントや車両を操作するには、2 つのモジュールを使います。`require("CVR.CCK")` では 83 種類の CCK コンポーネントの型と関連する列挙型、一部のコンストラクターが使えます。`require("RCC")` では Realistic Car Controller の 20 種類の型が使えます。古いスクリプトを移植するときは、現行のゲームビルドで `CVRAvatarPickupMarker`、`SpawnablePickupMarker` および動画プレイヤーの `ControlPermission` にアクセスできなくなっている点に注意します。
 
-ラッパー全般の仕組みは[バインディング一覧](./bindings)で説明しています。個々のコンポーネントの動作は、[CCK コンポーネントのリファレンス](/cck/)で確認できます。
+以下の表は、各型でできることと主なメンバーをまとめたものです。Lua で Unity や CCK の型を扱う方法は[バインディング一覧](./bindings)、個々のコンポーネントの機能は [CCK コンポーネントのリファレンス](/cck/)で説明しています。アクセス可能なコンポーネントであれば読み取りができます。フィールドの設定や大半のメソッドの呼び出しは、スクリプトが属するコンテンツ内のコンポーネントに限られます。ただし、一部のメソッドはどのコンテンツのコンポーネントに対しても呼び出せます。たとえば `CVRSpawnable.SetValue`、`CVRPickupObject` の大半のメソッド（`ForcePickup`、`ForceRelease`、`ResetLocation`、`SetAutoHold`、リスポーン関連のセッター、`UseDown`、`UseUp`）、`CVRAttachment.DeAttach`、`Health`、`ObjectHealth`、`CombatSystem` のダメージ関連メソッド、`CVRAudioDriver.PlaySound`、および `CallGlobalFunction`、`Crash`、`Destroy`（`CVRLuaClientBehaviour` のメソッド）が該当します。制作したプロップに対しても、ほかのコンテンツのスクリプトからこれらを呼び出せるため、外部からの呼び出しによって正常に動作しなくなるような設計は避けます。
 
 ## `CVR.CCK` [#cvrcck]
 
@@ -16,142 +16,142 @@ Lua から CCK コンポーネントや車両を扱うときは、対象に応�
 CCK = require("CVR.CCK")
 ```
 
-このモジュールは 83 種類の CCK の型を登録型を、用途別に示します。
+このモジュールで利用できる 83 種類の CCK の型を用途別に示します。そのうち `CVRVideoPlayer` とそのプレイリスト、および `CVRVariableBuffer` はワールドスクリプトでのみ動作します。
 
 ### アバターとつかめるオブジェクト [#avatar--pickup]
 
-| ラップされる型 | 概要 |
+| 型 | 概要 |
 | --- | --- |
-| `CVRAvatar` | アバターのルートコンポーネントです。`voicePitch`、`voiceGain`、ビジーム設定、`CVRAvatarVisemeMode`、`CVRAvatarVoiceParent` を扱えます。 |
-| `CVRAvatarAdvancedTaggingEntry` | アバターの詳細タグ設定のエントリーです（タグの種類とタグマスク）。 |
-| `CVRPickupObject` | オブジェクトをつかめるようにするコンポーネントです。`gripType`、`maximumGrabDistance`、`autoHold`、`disallowTheft`、`IsPickedUp`、`GrabbedBy`、`HeldBy`、`IsHeldByOther`、`IsGrabbedByMe` を扱えます。 |
-| `CVRAttachment` | オブジェクトをボーンやトラッカーに取り付けます。`AttachmentType`、`BoneType`、`TrackerType` を扱えます。 |
-| `Pickupable`、`SnappingReference`、`CVRSnappingPoint` | プロップをつかんだりスナップしたりするための型です。 |
+| `CVRAvatar` | アバターのルートコンポーネントです。`viewPosition`、`voicePosition`、`voiceParent`、`useVisemeLipsync`、`visemeMode`、まばたきと視線移動の設定、`WornByMe`、`WornByFriend`、`GetViewWorldPosition`、`GetVoiceWorldPosition` を扱えます。 |
+| `CVRAvatarAdvancedTaggingEntry` | アバターの詳細タグ設定 1 件分のデータです（タグの種類とタグマスク）。 |
+| `CVRPickupObject` | オブジェクトをつかめるようにするコンポーネントです。`gripType`、`maximumGrabDistance`、`autoHold`、`disallowTheft`、`IsPickedUp`、`GrabbedBy`、`HeldBy`、`IsHeldByOther`、`IsGrabbedByMe`、`ControllerRay` を扱えます。 |
+| `CVRAttachment` | オブジェクトをボーンまたはトラッカーに取り付けます。`attachmentType`、`boneType`、`trackerType`、`IsAttached`、`Attach`、`DeAttach` を利用できます。 |
+| `Pickupable`、`SnappingReference`、`CVRSnappingPoint` | プロップの把持やスナップに使う型です。 |
 
 ### Advanced Avatar Settings [#advanced-avatar-settings]
 
-| ラップされる型 | 概要 |
+| 型 | 概要 |
 | --- | --- |
-| `CVRAdvancedAvatarSettingsPointer` | メニュー用ポインターのインスタンスです。 |
-| `CVRAdvancedAvatarSettingsTrigger` | AAS のトリガー領域で、ポインターの対象になります。 |
+| `CVRAdvancedAvatarSettingsPointer` | メニューを操作するポインターのインスタンスです。 |
+| `CVRAdvancedAvatarSettingsTrigger` | AAS のトリガー領域で、ポインターの操作対象です。 |
 
 ### スポーン可能なアイテムとネットワークでの状態共有 [#spawnable--networked-state]
 
-| ラップされる型 | 概要 |
+| 型 | 概要 |
 | --- | --- |
-| `CVRSpawnable` | プロップのルートコンポーネントです。`props`、`subSyncs`、スポーン時のメタデータ、`SpawnableType`、`PropPrivacy` を扱えます。 |
-| `CVRSpawnableValue` | スポーン可能なアイテムの同期値を 1 つ保持します。 |
-| `CVRSpawnableMenuValue` | メニューと連動する、スポーン可能なアイテムの値です（`CCK.NewCVRSpawnableMenuValue()` で作成します）。 |
-| `CVRSpawnableSubSync` | スポーン可能なアイテムの子の Transform を同期します（`CCK.NewCVRSpawnableSubSync()` で作成します）。 |
+| `CVRSpawnable` | プロップのルートコンポーネントです。`syncValues`、`subSyncs`、`SetValue`、`IsMine`、`SpawnedByMe`、`ownerId`、`propPrivacy`、`spawnableType`、`Delete` を扱えます。自身が所有するプロップに対して `Delete()` を呼び出すと、スポーンしたプレイヤーのクライアントから呼び出した場合は全員のクライアントから削除され、ほかのクライアントから呼び出した場合はそのクライアントでのみ非表示になります。`ForceUpdate` と `SetSyncTickRate` は古いスクリプトを読み込めるように残されていますが、呼び出しても何も起こりません。 |
+| `CVRSpawnableValue` | スポーン可能なアイテムの同期値 1 件分です。 |
+| `CVRSpawnableMenuValue` | スポーン可能なアイテムのメニューと連動する値です（`CCK.NewCVRSpawnableMenuValue()` で作成）。 |
+| `CVRSpawnableSubSync` | スポーン可能なアイテムの子の Transform の同期に使います（`CCK.NewCVRSpawnableSubSync()` で作成）。 |
 | `CVRSpawnableTrigger` | スポーン可能なアイテムのトリガー領域です。 |
-| `CVRObjectSync`、`CVRObjectSyncTask` | オブジェクトをネットワークで同期する汎用コンポーネントと、その同期を制御するタスクです（`TaskType`）。 |
-| `CVRParameterStream`、`CVRParameterStreamEntry` | ネットワーク上のパラメーターストリームを扱います（`ReferenceType`）。 |
-| `CVRVariableBuffer` | スクリプト間で共有する変数バッファーです。 |
+| `CVRObjectSync`、`CVRObjectSyncTask` | ワールド内のオブジェクトの位置、回転、アクティブ状態、保持しているプレイヤーをインスタンス内の全員で同期します。詳細は [CVR Object Sync](/cck/components/cvr-object-sync) を参照してください。 |
+| `CVRParameterStream`、`CVRParameterStreamEntry` | 時間や入力、トラッキングなどのゲーム内の値を Animator パラメーター、変数バッファー、同期値に渡します。詳細は [CVR Parameter Stream](/cck/components/cvr-parameter-stream) を参照してください。 |
+| `CVRVariableBuffer` | ほかの CCK コンポーネントが読み取ったり制御したりできる浮動小数点値です。`value`、`defaultValue`、`SetValue` を扱えます。ワールドスクリプト専用です。 |
 
 ### ドライバー [#drivers]
 
-| ラップされる型 | 概要 |
+| 型 | 概要 |
 | --- | --- |
-| `AnimatorDriver`、`AnimatorDriverTask`、`CVRAnimatorDriver` | CCK のデータソースに応じて Animator パラメーターを制御します（`AnimatorType`）。 |
-| `BodyControl`、`BodyControlTask` | 身体の IK を有効または無効にする領域です（`BodyMask`）。 |
-| `CVRAudioDriver`、`CVRAudioMaterialParser` | オーディオデータでマテリアルを制御します（`AudioDataType`）。 |
-| `CVRMaterialDriver`、`CVRMaterialDriverTask`、`CVRMaterialUpdater`、`CVRGlobalMaterialPropertyUpdater`、`CVRGlobalShaderUpdater` | 実行時にマテリアルやシェーダーを制御します（`Type`）。 |
+| `AnimatorDriver`、`AnimatorDriverTask`、`CVRAnimatorDriver` | `AnimatorDriver` はアニメーションの状態に入ったときや抜けたときに Animator パラメーターを設定するステートビヘイビアです。`CVRAnimatorDriver` はアニメーションで変化するスロットの値をほかの Animator のパラメーターにコピーします。詳細は [Animator Driver](/cck/state-behaviours/animator-driver) と [CVR Animator Driver](/cck/components/cvr-animator-driver) を参照してください。 |
+| `BodyControl`、`BodyControlTask` | ローカルプレイヤーの身体の部位ごとに IK の有効、無効を切り替えるステートビヘイビアです。詳細は [BodyControl](/cck/state-behaviours/body-control) を参照してください。 |
+| `CVRAudioDriver`、`CVRAudioMaterialParser` | `CVRAudioDriver` は AudioSource で再生するクリップを切り替えます（`PlaySound`、`PlayNext`、`PlayPrev`）。`CVRAudioMaterialParser` はオーディオデータをシェーダーパラメーターに渡します。 |
+| `CVRMaterialDriver`、`CVRMaterialDriverTask`、`CVRMaterialUpdater`、`CVRGlobalMaterialPropertyUpdater`、`CVRGlobalShaderUpdater` | アニメーションで変化するスロット、オブジェクトの速度、グローバルな値をもとにマテリアルやシェーダーのプロパティを設定します。 |
 | `CVRCustomRenderTextureUpdater` | Custom Render Texture（CRT）を更新します。 |
 
-`CVRCustomRenderTextureUpdater` ラッパーには、更新間隔を秒単位で指定する `updatePeriod : float` プロパティがあり、`0` を設定すると毎フレーム更新します。この値はコンポーネントのオーナーにかかわらず、アバタースクリプト、プロップスクリプト、ワールドスクリプトから読み取れます。イベントスクリプトでの読み取りは許可されていません。値を設定できるのは、スクリプトが属するコンテンツ内のコンポーネントに限られます（`SELF` スコープ）。更新の仕組みは [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater) で説明しています。
+`CVRCustomRenderTextureUpdater` の `updatePeriod : float` プロパティは更新間隔を秒単位で表します（`0` なら毎フレーム更新）。どのスクリプトからでも読み取れますが、設定できるのはスクリプトが属するコンテンツ内のコンポーネントに限られます。詳細は [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater) を参照してください。
 
 ### インタラクション [#interaction]
 
-| ラップされる型 | 概要 |
+| 型 | 概要 |
 | --- | --- |
-| `CVRInteractable` | オブジェクトを操作できるようにします。`CustomTrigger()` はカスタムトリガーのアクションを発火させ、`CustomTriggerAtIndex(int)` は指定したインデックスのアクションを 1 つ発火させます。 |
-| `CVRInteractableAction` | バインドできるアクション 1 件分の設定です（`ActionRegister`、`ExecutionType`、`InteractionFilter`、`InteractionInput`、`InteractionInputModifier`）。 |
-| `CVRInteractableActionData`、`CVRInteractableActionOperation` | アクション内の処理に使う、型付きのペイロードです（`ActionType`）。 |
-| `CVRToggleStatePointer`、`CVRToggleStateTrigger` | トグル状態を扱う領域です。 |
-| `CVRAction` | アクションのマーカーとなるコンポーネントです。 |
-| `CVRPointer` | メニューやインタラクションで使うポインターのコンポーネントです。 |
-| `Interactable` | `ABI_RC.Core.InteractionSystem.Base` にある、操作可能なオブジェクトの基底クラスです。 |
+| `CVRInteractable` | オブジェクトを操作可能にします。`CustomTrigger()` はカスタムトリガーに設定されたアクションを発火させ、`CustomTriggerAtIndex(int)` はインデックスで指定したアクション 1 件を発火させます。 |
+| `CVRInteractableAction` | バインド可能なアクション 1 件分です（`ActionRegister`、`ExecutionType`、`InteractionFilter`、`InteractionInput`、`InteractionInputModifier`）。 |
+| `CVRInteractableActionData`、`CVRInteractableActionOperation` | アクションの処理内容を表す型付きのペイロードです（`ActionType`）。 |
+| `CVRToggleStatePointer`、`CVRToggleStateTrigger` | トグル状態を切り替えるための領域です。 |
+| `CVRAction` | アクションの目印となるコンポーネントです。 |
+| `CVRPointer` | メニューやインタラクションに使うポインターのコンポーネントです。 |
+| `Interactable` | `CVRInteractable` の基底型であるため、`CVRInteractable` からも次の読み取り専用メンバーを利用できます。`IsHovering` と `IsInteracting` では、ローカルプレイヤーが対象にポインターを合わせているか、操作ボタンを押し続けているかをそれぞれ確認できます。`HoveringController` と `InteractingController` はそれぞれの操作を行っているローカルプレイヤーの [`ControllerRay`](./bindings#cvr) を返します（該当するものがない場合は空のオブジェクトなので、先に `IsHovering` または `IsInteracting` を確認します）。`HoveringControllers` と `InteractingControllers` は該当するレイをすべて列挙します。`IsInteractable` は操作ボタンによる操作に対応しているか、`CanInteract` は現在操作可能か、`AllowMultipleInteractions` は複数のレイから同時に操作できるか（`CVRInteractable` では不可）、`IsInteractableWithinRange(position)` は `position` が操作可能な距離内にあるかを示します。 |
 
 ### ワールドとインスタンス [#world--instance]
 
-| ラップされる型 | 概要 |
+| 型 | 概要 |
 | --- | --- |
 | `CVRBuilderSpawnable` | ワールド側でスポーン可能なアイテムを登録します。 |
-| `CVRDataStore` | ワールドのデータストアを扱うコンポーネントです。 |
+| `CVRDataStore` | ワールド用のデータストアのコンポーネントです。 |
 | `CVRDistanceConstrain`、`CVRDistanceLod`、`CVRDistanceLodGroup` | 距離に応じた制約や LOD を扱います。 |
-| `CVRMovementParent` | Transform をプレイヤーの移動の親にします。 |
-| `CVRNavController` | AI の NavMesh ナビゲーションを制御します。 |
-| `CVRObjectCatalogCategory`、`CVRObjectCatalogEntry`、`CVRObjectLibrary` | ワールドのオブジェクトカタログやライブラリです。 |
-| `CVRMirror` | ミラーのコンポーネントです。 |
+| `CVRMovementParent` | プレイヤーが指定の Transform の動きに追従するようにします。 |
+| `CVRNavController` | AI の NavMesh による移動を制御します。 |
+| `CVRObjectCatalogCategory`、`CVRObjectCatalogEntry`、`CVRObjectLibrary` | ワールド用のオブジェクトカタログとライブラリです。 |
+| `CVRMirror` | ミラーを制御するコンポーネントです。 |
 | `CVRPortalMarker` | ポータルの移動先を示すマーカーです。 |
-| `CVRSkyboxManipulator` | 実行時にスカイボックスを制御します。 |
+| `CVRSkyboxManipulator` | 実行時のスカイボックスを制御します。 |
 | `CVRCameraHelper` | カメラの視錐台を扱うヘルパーです。 |
-| `CVRBlitter` | RenderTexture をブリットします。 |
+| `CVRBlitter` | RenderTexture に対してブリット処理を行います。 |
 | `CVRSharedPhysicsController` | 共有の物理シーンを制御します。 |
-| `FluidVolume` | 泳げる流体領域です。 |
+| `FluidVolume` | プレイヤーが泳げる領域です。 |
 | `GravityZone` | 領域内の重力を上書きします。 |
 | `GameInstanceController` | インスタンス単位のコントローラーです。 |
 | `ScoreBoardController`、`ScoreBoardDisplayElementsTeam` | スコアボードの UI です。 |
-| `ControlPoint` | 占領の目標となる地点です。 |
+| `ControlPoint` | 占領目標となる地点です。 |
 
 ### ハプティクスとフェイストラッキング [#haptics--face-tracking]
 
-| ラップされる型 | 概要 |
+| 型 | 概要 |
 | --- | --- |
-| `CVRHapticZone`、`CVRHapticAreaChest` | ハプティックゾーンです。 |
-| `CVRFaceTracking` | フェイストラッキングのパラメーターにアクセスできます。 |
-| `CVRParticleSound` | パーティクルの衝突時に音を再生します。 |
+| `CVRHapticZone`、`CVRHapticAreaChest` | ハプティックゾーンを設定します。 |
+| `CVRFaceTracking` | フェイストラッキングのパラメーターを扱います。 |
+| `CVRParticleSound` | パーティクルが衝突したときに音を再生します。 |
 
-`CVRFaceTracking` ラッパーには、コンポーネントの通常のフィールドに加えて、以下のメンバーがあります。アバタースクリプト、プロップスクリプト、ワールドスクリプトでは、コンポーネントのオーナーを問わず読み取れます。イベントスクリプトには読み取り権限がありません。`PauseBuiltIn` で始まる 2 つのプロパティに書き込めるのは、スクリプトが属するコンテンツ内のコンポーネントに限られます（`SELF` スコープ）。静的メソッドは `CCK.CVRFaceTracking` から呼び出します。各メンバーが何を制御するかは、[CVR Face Tracking](/cck/components/cvr-face-tracking) で確認できます。
+`CVRFaceTracking` ではコンポーネントの通常のフィールドに加え、以下のメンバーが利用できます。どのスクリプトからも読み取れますが、`PauseBuiltIn` で始まる 2 つのプロパティの設定は、スクリプトが属するコンテンツ内のコンポーネントに限られます。制御対象は [CVR Face Tracking](/cck/components/cvr-face-tracking) で確認できます。
 
 | メンバー | 説明 |
 | --- | --- |
-| `PauseBuiltInBlinking : bool` | 読み書きできます。このコンポーネントが目を閉じる表情を割り当てるとき、組み込みのまばたきを一時停止できるかどうかを指定します。 |
-| `PauseBuiltInGaze : bool` | 読み書きできます。このコンポーネントが視線を動かす表情を割り当てるとき、組み込みの目の動きを一時停止できるかどうかを指定します。 |
-| `AnySyncExpressions(components, out eyes, out mouth) : bool` | 静的メソッドです。リスト内でフェイストラッキングが有効なアクティブコンポーネントのうち、直近のローカル更新で、アイトラッキングデータを使って目の処理を行ったもの（`FaceMesh` が設定され、Unified Expressions モードの場合）か、口のトラッキングデータを使って口の処理を行ったもの（どちらのモードでも可）が 1 つでもあれば真を返します。どちらの処理が行われたかは `eyes` と `mouth` でわかります。リモート側のコピーは判定に含まれません。 |
+| `PauseBuiltInBlinking : bool` | 読み書き可能です。目を閉じる表情をこのコンポーネントが割り当てる際に、ゲーム標準のまばたきを一時停止してよいかを指定します。 |
+| `PauseBuiltInGaze : bool` | 読み書き可能です。視線を動かす表情をこのコンポーネントが割り当てる際に、ゲーム標準の視線移動を一時停止してよいかを指定します。 |
+| `AnySyncExpressions(components) : bool, bool, bool` | 静的メソッドで、`CCK.CVRFaceTracking.AnySyncExpressions` からアクセスします。引数にはフェイストラッキングのコンポーネントを格納した C# のリストが必要ですが、Lua では作成できません。`GetComponent` で取得したコンポーネントを Lua のテーブルにまとめて渡してもエラーになります。現行のゲームビルドでは、このヘルパーを Lua から利用できません。 |
 
-2026.4.0 より前のナイトリービルド向けに作成したスクリプトからは、`IsLocal`、`OverridesBlinking`、`OverridesGaze`、`SyncUpdatedEyeExpressions`、`SyncUpdatedMouthExpressions`、`AnyBlinkingOverride`、`AnyGazeOverride` を削除します。これらは安定版のリリース前に削除されました。
+2026.4.0 より前のナイトリービルド向けに書いたスクリプトでは、`IsLocal`、`OverridesBlinking`、`OverridesGaze`、`SyncUpdatedEyeExpressions`、`SyncUpdatedMouthExpressions`、`AnyBlinkingOverride`、`AnyGazeOverride` を取り除きます。安定版がリリースされる前にこれらのメンバーは再び削除されました。
 
 ### 戦闘とダメージ [#combat--damage]
 
-| ラップされる型 | 概要 |
+| 型 | 概要 |
 | --- | --- |
-| `CombatSystem` | 戦闘ルールを設定します（`RespawnBehavior`）。 |
-| `Damage`、`DamageHit` | ダメージのイベントです。 |
-| `Health`、`ObjectHealth` | 体力を管理するコンポーネントです。 |
-| `GunController` | ゲーム内の銃を制御します。 |
+| `CombatSystem` | ワールドの戦闘ルールを管理し、ローカルプレイヤーの体力、アーマー、シールド、リスポーンを制御します。詳細は [Combat System](/cck/components/combat-system) を参照してください。 |
+| `Damage`、`DamageHit` | ダメージ発生時のイベントです。 |
+| `Health`、`ObjectHealth` | HP を管理するコンポーネントです。 |
+| `GunController` | 銃を制御するコンポーネントです。 |
 | `ForceApplicator` | 押し出しやノックバックを発生させます。 |
-| `PhysicsInfluencer` | オブジェクト単位で物理挙動に影響を与えます。 |
+| `PhysicsInfluencer` | オブジェクトごとの物理挙動に影響を与えます。 |
 
 ### 動画 [#video]
 
-| ラップされる型 | 概要 |
+| 型 | 概要 |
 | --- | --- |
-| `CVRVideoPlayer` | 動画プレイヤーです。`Play`、`Pause`、`Next`、`Previous`、`SetVideo`、`SetTime`、`IsPlaying`、`CurrentPlaylist`、`CurrentPlaylistVideo` を扱えます（`PlayerState`）。 |
-| `CVRVideoPlayerPlaylist`、`CVRVideoPlayerPlaylistEntity` | プレイリストの再生を扱います。 |
+| `CVRVideoPlayer` | ワールドスクリプト専用です。動画プレイヤーの `Play`、`Pause`、`Next`、`Previous`、`SetVideo`、`SetTime`、`IsPlaying`、`CurrentPlaylist`、`CurrentPlaylistVideo`、`PlayerState` を利用できます。 |
+| `CVRVideoPlayerPlaylist`、`CVRVideoPlayerPlaylistEntity` | ワールドスクリプト専用です。プレイリストとその各エントリーを扱います。 |
 
 ### シェーダー [#shaders]
 
-| ラップされる型 | 概要 |
+| 型 | 概要 |
 | --- | --- |
-| `PlayerMaterialParser` | プレイヤーごとのグローバルなシェーダープロパティの値を解析します。 |
+| `PlayerMaterialParser` | プレイヤーごとのグローバルなシェーダーの値を処理します。 |
 
 ### スクリプトとの連携 [#scripting-bridge]
 
-| ラップされる型 | 概要 |
+| 型 | 概要 |
 | --- | --- |
-| `CVRBaseLuaBehaviour` | CVR のすべての Lua Behaviour の基底クラスです。[Lua Behaviour](./lua-behaviour) を参照してください。 |
-| `CVRLuaClientBehaviour` | プロップやアバターで、クライアント側で動く Lua Behaviour です。 |
-| `CVRBaseLuaBehaviour.BoundObject` | `BoundObjects` の 1 行分を表す構造体です（名前と参照）。 |
+| `CVRBaseLuaBehaviour` | CVR の Lua コンポーネントすべての基底クラスです。[Lua Behaviour](./lua-behaviour) を参照してください。 |
+| `CVRLuaClientBehaviour` | プロップやアバターでクライアント側で動作する Lua コンポーネントです。 |
+| `CVRBaseLuaBehaviour.BoundObject` | Bound Objects のエントリー 1 件分です（名前と参照）。 |
 | `CVRAssetInfo` | アセットのルートにある `AssetType`、GUID、アップロード情報を扱います。 |
 
-### CCK モジュールの列挙型 [#cck-module-enums-accessed-without-a-wrapper-instance]
+### CCK の列挙型 [#cck-enums]
 
-`CVR_CCKLuaModule` は列挙型を `UserData.CreateStatic` で登録します。ラッパーのインスタンスを用意せずに、`CCK.PropPrivacy.Private` のように列挙値を直接参照できます。登録されるのは `ActionRegister`、`ActionType`、`AnimatorType`、`AssetType`、`AttachmentType`、`AudioDataType`、`BodyMask`、`BoneType`、`CVRAvatarVisemeMode`、`CVRAvatarVoiceParent`、`ExecutionType`、`GripType`、`InteractionFilter`、`InteractionInput`、`InteractionInputModifier`、`PlayerState`、`PropPrivacy`、`ReferenceType`、`RespawnBehavior`、`SpawnableType`、`Tags`、`TaskType`、`TrackerType`、`Type`（`CVRMaterialDriverTask.Type`）です。
+モジュールには CCK の列挙型も含まれているため、`CCK.PropPrivacy.owner` のように直接指定できます（もう一方の値は `CCK.PropPrivacy.everyone` です）。列挙型は `ActionRegister`、`ActionType`、`AnimatorType`、`AssetType`、`AttachmentType`、`AudioDataType`、`BodyMask`、`BoneType`、`CVRAvatarVisemeMode`、`CVRAvatarVoiceParent`、`ExecutionType`、`GripType`、`InteractionFilter`、`InteractionInput`、`InteractionInputModifier`、`PlayerState`、`PropPrivacy`、`ReferenceType`、`RespawnBehavior`、`SpawnableType`、`Tags`、`TaskType`、`TrackerType`、`Type`（`CVRMaterialDriverTask.Type`）です。
 
-### CCK モジュールのコンストラクター [#cck-module-constructors]
+### CCK オブジェクトの作成 [#creating-cck-objects]
 
-CCK の型は多くの場合、シーンからインスタンスを取得して使います。以下の型は、コンストラクターを呼び出して Lua からインスタンスを作成できます。
+大半の CCK の型はシーンから取得しますが、一部は Lua から作成できます。
 
 ```lua
 CCK.NewCVRDistanceLodGroup()
@@ -162,22 +162,22 @@ CCK.NewCVRSpawnableSubSync()
 CCK.NewCVRSpawnableValue()
 ```
 
-## `RCC`（Realistic Car Controller） [#rcc-realistic-car-controller]
+## `RCC` (Realistic Car Controller) [#rcc-realistic-car-controller]
 
 ```lua
 RCC = require("RCC")
 ```
 
-| ラップされる型 | 概要 |
+| 型 | 概要 |
 | --- | --- |
-| `RCC` | RCC の主な操作をまとめた窓口です。 |
-| `RCC_CarControllerV3` | 車両コントローラーです。アクセル、ブレーキ、操舵、ギア、オーディオ設定、車輪のダメージを扱います。 |
-| `RCC_CarControllerV3.ConfigureVehicleSubsteps` | 物理演算のサブステップを設定する構造体です。 |
+| `RCC` | RCC の主要な操作窓口です。インスタンスの作成と静的メンバーの利用はワールドスクリプトに限られます。 |
+| `RCC_CarControllerV3` | 車両のコントローラーです。アクセル、ブレーキ、ステアリング、ギア、オーディオ設定、車輪の損傷を扱います。 |
+| `RCC_CarControllerV3.ConfigureVehicleSubsteps` | 物理サブステップの設定を表す構造体です。 |
 | `RCC_CarControllerV3.Gear` | ギアごとのギア比を表す構造体です。 |
 | `RCC_Camera`、`RCC_CinematicCamera` | 車両用のカメラリグです。 |
-| `RCC_Caliper`、`RCC_Exhaust`、`RCC_Light`、`RCC_Mirror` | 車両の外観に関わるパーツです。 |
-| `RCC_Core`、`RCC_Settings`、`RCC_Version`、`RCC_AssetPaths` | RCC 全体の状態や設定を扱います。 |
-| `RCC_FuelStation`、`RCC_RepairStation`、`RCC_Teleporter`、`RCC_Waypoint`、`RCC_SceneManager` | ワールドに配置して車両をサポートするコンポーネントです。 |
-| `RCC_Inputs` | アクセル、ブレーキ、操舵、ハンドブレーキ、クラッチの入力を表す構造体です。 |
+| `RCC_Caliper`、`RCC_Exhaust`、`RCC_Light`、`RCC_Mirror` | 車両の外観を構成する部品です。 |
+| `RCC_Core`、`RCC_Settings`、`RCC_Version`、`RCC_AssetPaths` | RCC 全体の状態と設定を扱います。 |
+| `RCC_FuelStation`、`RCC_RepairStation`、`RCC_Teleporter`、`RCC_Waypoint`、`RCC_SceneManager` | ワールドに配置する車両向けの補助機能です。 |
+| `RCC_Inputs` | 入力を表す構造体です（アクセル、ブレーキ、ステアリング、ハンドブレーキ、クラッチ）。 |
 
-このモジュールが公開する列挙型は `AudioType`、`IndicatorsOn`、`WheelDamage`、`WheelType` で、いずれも `RCC_CarControllerV3` の入れ子の型です。
+モジュール内の列挙型は `AudioType`、`IndicatorsOn`、`WheelDamage`、`WheelType` で、いずれも `RCC_CarControllerV3` の入れ子の型です。

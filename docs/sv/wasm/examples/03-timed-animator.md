@@ -3,16 +3,21 @@ title: "03: Tidsstyrd rörelse"
 description: En Transform-komponent som pendlar längs en valbar axel och vars rörelse kan styras vid körning med publika metoder.
 tags: [wasm, examples, animation]
 source: docs/examples/03_TimedAnimator.cs
-sourceHash: "3cbe304007e8"
+sourceHash: "e03f6d5cd6b1"
 ---
 
-Skriptet förskjuter positionen för en `Transform` fram och tillbaka kring startläget enligt en sinuskurva, vilket räcker för svävande gripbara objekt, gungande plattformar och liknande rörelser i viloläge. Amplitud, frekvens och rörelseaxel anges i publika fält, medan metoderna `Play`, `Stop`, `SetAmplitude` och `SetFrequency` har attributet `[ExternallyVisible]` så att de kan kopplas till knappar i gränssnittet eller till utlösare. Metoderna kan även anropas från andra skript. Positionen får bara ändras om målet finns i samma innehåll som skriptet (åtkomstomfång `Self`).
+Skriptet förflyttar en `Transform` fram och tillbaka längs en sinuskurva kring startpositionen, vilket räcker för svävande gripbara objekt, gungande plattformar och liknande rörelser i viloläge. Amplitud, frekvens och rörelseaxel anges i fält i Inspector. Metoderna `Play`, `Stop`, `SetAmplitude` och `SetFrequency` har attributet `[ExternallyVisible]` och kan anropas från knappar i gränssnittet, en `CVR Interactable` eller andra skript. Skriptet fungerar i en värld eller prop.
 
 ## Scenkonfiguration [#scene-setup]
 
-Lägg skriptet `TimedAnimator` på ett GameObject och komponenten `CCKWasmProjectDescriptor` på innehållets rotobjekt. Lämna fältet `Target` tomt om skriptet ska använda sin egen Transform-komponent, eller välj en Transform-komponent på ett barnobjekt till innehållets rotobjekt.
+1. Lägg till komponenten `TimedAnimator` på ett GameObject i världen eller propen.
+2. Lämna fältet `Target` tomt för att flytta samma GameObject, eller dra dit en annan Transform-komponent som tillhör samma värld eller prop.
+3. Ställ in `Axis`, `Amplitude` (meter) och `Frequency Hz` och avmarkera `Auto Start` om rörelsen ska startas med en knapp.
+4. Koppla eventuellt knappar till `Play` och `Stop` i deras listor On Click (), enligt [02: Klickräknare](02-click-counter.md).
 
 ## Kod [#code]
+
+Skriptet körs i en värld eller prop.
 
 ```csharp
 using UnityEngine;
@@ -71,24 +76,24 @@ public partial class TimedAnimator : WasmBehaviour
 }
 ```
 
-Fältet `cachedAxis` sparar resultatet från `axis.normalized` så att det interna anropet till `sqrt` inte behöver göras varje bildruta. Fältet `axis` är fortfarande publikt och kan justeras i Inspector, men ändringen börjar gälla först nästa gång `Play()` anropas.
+Skriptet kan även laddas ner som [/assets/examples/03_TimedAnimator.cs](/assets/examples/03_TimedAnimator.cs).
 
-Källfilen till exemplet är `examples/03_TimedAnimator.cs`.
-
-## Behörighetsmodell [#permission-model]
-
-| Anrop | Ägare | Åtkomstomfång |
-| --- | --- | --- |
-| `Transform.localPosition` (läsning) | Alla | `Self` eller externt innehåll |
-| `Transform.localPosition` (skrivning) | Alla | Endast `Self` |
-| `Time.time` | Alla | Alla |
-
-`Mathf.Sin` och `Vector3.normalized` körs som vanlig C#-kod i modulen utan värdanrop. Om en Transform-komponent från annat innehåll, exempelvis en annan prop eller en spelare, dras till fältet `Target` kastas `WasmAccessDeniedException` vid den första tilldelningen. [Behörigheter](../permissions.md) förklarar varför det krävs åtkomstomfånget `Self` för att skriva ett värde.
+Fältet `cachedAxis` gör att axeln inte behöver normaliseras på nytt i varje bildruta. `axis` är fortfarande ett publikt fält så att axeln kan justeras i Inspector, men en ändring börjar gälla först vid nästa anrop till `Play()`.
 
 ## Startpositionen i `originLocalPosition` [#why-store-originlocalposition]
 
-Utan fältet skulle objektet pendla kring `(0,0,0)` i lokala koordinater. När startpositionen sparas vid det första anropet till `Start` får pendlingen i stället sin mittpunkt där objektet placerades i redigeraren. Attributet `[WasmSerialized]` gör att det privata fältet ingår i det serialiserade tillståndet. [Serialisering](../serialization.md) förklarar varför privata fält behöver attributet.
+Utan den sparade startpositionen skulle objektet pendla kring `(0,0,0)` i lokala koordinater i stället för kring den position som angetts i redigeraren. Genom att läsa av startpositionen i `Start` bevaras placeringen. Attributet `[WasmSerialized]` innebär bara att fältets värde vid bygget sparas. Skriptet börjar fortfarande om från början vid varje inläsning ([Serialisering](../serialization.md) beskriver reglerna).
+
+## Innehållstyper [#where-it-works]
+
+En Transform-komponent kan läsas på vilket objekt som helst, men `localPosition` kan bara ändras på objekt inom skriptets eget innehåll. För ett världsskript gäller det objekt i världens scen, och för ett propskript objekt under propen. Om en Transform-komponent från annat innehåll, exempelvis en annan spelares prop eller en avatar, dras till `Target` kastas ett undantag vid det första skrivförsöket. Undantaget anger att målet inte tillhör skriptets eget innehåll och felet visas i spelloggen. `Mathf.Sin` och vektorberäkningarna körs inuti skriptet och fungerar överallt, medan `Time.time` fungerar i världar och props. På en avatar kastar `Time.time` och anropen till Transform-komponenten undantag i den aktuella spelbuilden ([WASM-exempel för avatarer](avatar/index.md)).
+
+Varje klient kör en egen kopia av skriptet, så rörelsen synkroniseras inte mellan spelarna. Varje klient startar sinuskurvan när innehållet läses in lokalt, så två spelare kan se objektet i olika faser av rörelsen. I en värld spelar det oftast ingen roll. Om det behövs kan fasen styras av ett gemensamt värde som skickas via [nätverket](../networking.md).
+
+## Testning [#test-it]
+
+Använd Build & Test i CCK:s byggverktyg och kontrollera att objektet rör sig. Om knappar har kopplats till skriptet återgår objektet till startpositionen med Stop och börjar röra sig igen med Play.
 
 ## Anpassningar av skriptet [#things-to-try]
 
-Objektet rör sig diagonalt om `axis` sätts till `new Vector3(1f, 0f, 1f)`. För att få objektet att rotera kan tilldelningen till `target.localPosition` ersättas med `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Attributet `[Range(0.1f, 5f)]` på `frequencyHz` ger ett reglage i Inspector och påverkar bara redigeraren. Rörelsen kan också justeras medan skriptet körs genom att koppla `SetAmplitude(float)` till ett reglage i gränssnittet.
+Sätt `axis` till `new Vector3(1f, 0f, 1f)` för diagonal rörelse, eller byt ut skrivningen till `target.localPosition` mot en rotation med `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Med attributet `[Range(0.1f, 5f)]` på `frequencyHz` visas ett reglage i Inspector (det påverkar bara redigeraren, `[Header]` och `[Tooltip]` fungerar också, men `[Min]` och `[TextArea]` gör att bygget misslyckas i den aktuella CCK-modulen). Genom att koppla `SetAmplitude(float)` till ett reglage i gränssnittet kan rörelsen justeras medan skriptet körs.

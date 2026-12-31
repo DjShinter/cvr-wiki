@@ -1,28 +1,28 @@
 ---
 title: "Pierwszy skrypt Lua"
-description: "Podstawy Lua na przykładzie skryptu dla ChilloutVR, który po przywołaniu propa wypisuje komunikat „Hello, world!”."
+description: "Pierwszy skrypt Lua dla ChilloutVR: prop wypisujący komunikat \"Hello, world!\", przesyłanie go do gry, odczyt komunikatu i podstawowe pojęcia języka."
 tags: [lua, tutorial]
-sourceHash: "b842d4249a8b"
+sourceHash: "2d783b45639c"
 ---
 
-Sześcian z przykładu wypisuje komunikat „Hello, world!” po przywołaniu w grze. Dodaj do niego komponent `CVRLuaClientBehaviour`, przypisz mu nowy plik typu CVR Lua Script z wywołaniem `print("Hello, world!")` w `Start()`, a następnie prześlij sześcian jako prop. Przykład objaśnia podstawowe pojęcia Lua potrzebne do napisania skryptu.
+Pierwszy skrypt powstanie na propie w kształcie sześcianu, który po przywołaniu wypisze komunikat „Hello, world!”. W tym celu wystarczy dodać do sześcianu komponent `CVR Lua ClientBehaviour`, przypisać mu nowy zasób CVR Lua Script z wywołaniem `print("Hello, world!")` w `Start()`, przesłać sześcian jako prop i odczytać komunikat w grze. Przykład objaśnia też podstawowe pojęcia Lua.
 
-## Komponent skryptu [#the-component]
+## Przygotowanie sześcianu
 
-Za przypisanie skryptu do obiektu i jego uruchamianie odpowiada komponent `CVRLuaClientBehaviour`.
+1. W edytorze Unity utwórz sześcian, wybierając *GameObject* > *3D Object* > *Cube*.
+2. Zaznacz sześcian, kliknij *Add Component* i dodaj *CVR Spawnable*. Dzięki temu sześcian stanie się propem.
+3. Ponownie kliknij *Add Component*, wyszukaj `Lua` i wybierz *CVR Lua ClientBehaviour* (w kategorii *ChilloutVR*). Ten komponent zawiera i uruchamia skrypt.
 
-1. W edytorze Unity wybierz *GameObject* > *3D Object* > *Cube*, aby utworzyć sześcian.
-2. Zaznacz nowy sześcian.
-3. U dołu panelu Inspector kliknij *Add Component*, wpisz `cvrlua` w polu wyszukiwania i wybierz *CVR Lua Client Behaviour*.
+Komponent ma dwie sekcje. Lua Script zawiera domyślnie włączony przełącznik „Run only for Prop's Spawner”, dzięki któremu skrypt działa wyłącznie u gracza, który przywołał prop. W tej sekcji znajduje się również pole Script Asset i podgląd treści skryptu. W sekcji Bound Objects wskazuje się pozostałe obiekty potrzebne skryptowi. Ten skrypt ich nie potrzebuje.
 
-## Plik skryptu [#the-script]
+## Tworzenie skryptu
 
-1. Utwórz osobny folder na skrypty, na przykład `Lua/Hello World`, aby zachować porządek w projekcie. Ten krok jest opcjonalny.
-2. Z menu kontekstowego folderu wybierz *Create* > *CVR Lua Script*.
-3. Nadaj plikowi nazwę `helloworld.lua` i przypisz go w polu Script komponentu.
-4. W VSCode otwórz folder projektu zawierający `Assets`, a następnie plik `helloworld.lua`. Jeśli edytor wymaga jeszcze konfiguracji, wykonaj kroki z poradnika [Pierwsze kroki z Lua](/lua/getting-started/).
+1. Utwórz folder na skrypty, na przykład `Lua/Hello World`. Folder jest opcjonalny, ale pomaga zachować porządek w projekcie.
+2. Kliknij folder prawym przyciskiem myszy i wybierz *Create* > *CVR Lua Script*.
+3. Nadaj plikowi nazwę `helloworld.lua` i przeciągnij go do pola Script Asset komponentu.
+4. Otwórz w VSCode folder projektu (folder nadrzędny wobec `Assets`), a następnie plik `helloworld.lua`. Jeśli VSCode wymaga jeszcze konfiguracji, przejdź do poradnika [Pierwsze kroki z Lua](/lua/getting-started/).
 
-## Zawartość szablonu [#what-the-template-contains]
+## Zawartość szablonu
 
 ```lua
 -- Start is called before the first frame update
@@ -36,36 +36,50 @@ function Update()
 end
 ```
 
-Szablon pokazuje już, jak w Lua zapisuje się funkcje i komentarze.
+Szablon zawiera już dwa elementy języka Lua: funkcje i komentarze.
 
-Definicja *funkcji* zaczyna się od słowa kluczowego `function`, po którym następuje nazwa bez spacji i bez cyfry na początku. Po nazwie podaje się w nawiasach listę *argumentów* (może być pusta), potem *instrukcje* do wykonania, a na końcu słowo `end`. Funkcja może przyjmować argumenty różnych typów, takie jak *liczby*, *ciągi znaków* (tekst) czy *tablice* (listy lub struktury z parami klucz i wartość), a także *zwracać* wartość.
+Definicja *funkcji* zaczyna się od słowa kluczowego `function` i nazwy (bez spacji i bez cyfry na początku). Po nazwie następują w nawiasach opcjonalne *argumenty*, dalej *instrukcje* do wykonania, a na końcu `end`. Funkcje mogą przyjmować argumenty różnych typów, na przykład *liczby*, *ciągi znaków* (tekst) i *tablice* (listy lub struktury zawierające pary klucz i wartość), a także *zwracać* wartość.
 
-Dwa łączniki (`--`) otwierają *komentarz*. Interpreter pomija jego treść, która służy osobom czytającym kod.
+Dwa łączniki (`--`) rozpoczynają *komentarz*. Interpreter go pomija, więc komentarze służą wyłącznie osobom czytającym kod.
 
-Tak jak komponent `MonoBehaviour` w Unity, komponent skryptu Lua zaczyna działać, gdy CVR tworzy instancję avatara, propa lub obiektu świata, i działa aż do zniszczenia tej instancji. Przy uruchomieniu skryptu CVR wywołuje `Start()` jednorazowo, a następnie wywołuje `Update()` w każdej klatce, w której komponent jest aktywny. Wszystkie funkcje, które CVR może wywołać, opisuje strona [Zdarzenia](/lua/api/events/).
+`Start` i `Update` to *zdarzenia*, czyli funkcje o specjalnych nazwach, które gra wywołuje automatycznie. Podobnie jak `MonoBehaviour` w Unity, skrypt zaczyna działać po wczytaniu avatara, propa lub obiektu świata i istnieje aż do zniszczenia tego obiektu. Gra wywołuje `Start()` raz, przy uruchomieniu skryptu, a następnie `Update()` w każdej klatce, gdy komponent jest włączony. Pełny wykaz funkcji wywoływanych przez grę zawiera strona [Zdarzenia](/lua/api/events/).
 
-## Wypisywanie komunikatu [#print-the-message]
+## Wypisywanie komunikatu
 
-Umieść wywołanie funkcji `print` w funkcji `Start()`.
+Dodaj wywołanie `print` wewnątrz `Start()` i usuń pustą funkcję `Update()`, ponieważ ten skrypt jej nie potrzebuje.
 
 ```lua
 -- Start is called before the first frame update
 function Start()
     print("Hello, world!")
 end
-
--- Update is called once per frame
-function Update()
-
-end
 ```
 
-W CVR wbudowana funkcja `print` zapisuje komunikat w logu gry i wyświetla go w konsoli skryptów.
+`print` to funkcja wbudowana. W ChilloutVR zapisuje komunikat w logu skryptu, który można odczytać w grze.
 
-Jeśli jedynym argumentem jest literał tekstowy, Lua pozwala pominąć nawiasy, więc `print "Hello, world!"` oznacza to samo wywołanie. Takie uproszczenie zapisu to *cukier składniowy*.
+Jeśli jedynym argumentem jest literał tekstowy, Lua pozwala pominąć nawiasy. Wyrażenie `print "Hello, world!"` oznacza więc to samo wywołanie. Takie uproszczenia zapisu określa się jako *cukier składniowy*.
 
-Argumenty są *pozycyjne*, więc pierwsza przekazana wartość trafia do pierwszego parametru funkcji, druga do drugiego i tak dalej.
+Argumenty są *pozycyjne*. Pierwsza przekazana wartość trafia do pierwszego parametru funkcji, druga do drugiego i tak dalej.
 
-## Przesyłanie propa [#upload]
+Zapisz plik i wróć do Unity. Nowy wiersz w podglądzie skryptu w komponencie potwierdza, że Unity wczytało zmianę.
 
-Dodaj do sześcianu komponent `CVRSpawnable` i prześlij sześcian jako prop. Po przywołaniu propa w grze komunikat „Hello, world!” pojawi się w logu gry i w konsoli skryptów.
+## Przesyłanie i testowanie propa
+
+1. Upewnij się, że w Steam wybrana jest gałąź public-scripting lub public-nightly. Domyślna gałąź nie uruchamia skryptów.
+2. Prześlij sześcian jako prop za pomocą CCK.
+3. Przywołaj prop w grze.
+4. Otwórz menu główne i sprawdź konsolę Lua. Konsola wyświetla działające skrypty według nazw ich zasobów, więc wybierz `helloworld`. W jego logu pojawi się `print: Hello, world!`.
+
+Ten sam wpis pojawia się w pliku `Player.log` gry po prefiksie `[Lua]` wraz ze ścieżką i nazwą sześcianu.
+
+```text
+[Lua] /<path of the object>:Client Lua[<object name>]: print: Hello, world!
+```
+
+Lokalizację pliku `Player.log` podaje strona [Logi gry](/logs/).
+
+Gdy przełącznik „Run only for Prop's Spawner” jest włączony, skrypt działa wyłącznie na kliencie gracza, który przywołał prop. Znajomy widzący sześcian nie uruchamia skryptu, więc w jego logu nic się nie pojawia. Po wyłączeniu przełącznika każdy gracz, którego filtr zawartości zezwala na skrypty na propach przywołanych przez właściciela tego propa, uruchamia własną kopię skryptu i otrzymuje komunikat. Domyślnie dotyczy to tylko znajomych gracza przywołującego prop, ponieważ filtr Scripts dla propów blokuje skrypty na propach osób spoza listy znajomych.
+
+## Dlaczego komunikat się nie pojawia?
+
+Sprawdź, czy pole Script Asset komponentu jest uzupełnione, czy podgląd zawiera właściwy kod i czy gra działa na gałęzi obsługującej skrypty. Następnie poszukaj w konsoli Lua wpisu zaczynającego się od `Syntax Error:` (w `Player.log` ten sam tekst znajduje się po prefiksie `[Lua] ...:`). Oznacza on, że analiza składni skryptu zakończyła się błędem i żaden jego fragment się nie wykonał. Wpis zaczynający się od `Script Runtime Exception (Deferred):` oznacza, że składnia była poprawna, ale podczas obsługi zdarzenia, na przykład `Start`, wystąpił błąd, choćby wskutek literówki w nazwie wywoływanej funkcji, takiej jak `prnt`. Komunikat podaje ścieżkę skryptu i numer wiersza. Skrypt pozostaje zatrzymany do ponownego przywołania propa. Skrypty na własnych propach przechodzą przez filtr zawartości, chyba że filtr Scripts dla propów blokuje je u wszystkich graczy.

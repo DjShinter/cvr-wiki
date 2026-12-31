@@ -1,38 +1,30 @@
 ---
 title: "CVR Description"
-description: "Toont in de Inspector een opgemaakte notitie met een pictogram en desgewenst een link. De component werkt alleen in de editor."
+description: "Toont in de Inspector een opgemaakte notitie met een pictogram en een optionele link. De component werkt alleen in de editor."
 tags: [cck, components, editor]
 source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
-sourceHash: "cdc9b67631e6"
+sourceHash: "c3c42df423c5"
 ---
 
-`CVRDescription` is een notitie op een GameObject voor eigen gebruik of voor anderen die met de prefab werken. De notitie is alleen in de editor beschikbaar. Het buildproces verwijdert de component uit de upload.
+Met `CVRDescription` kan een GameObject een notitie bevatten voor de maker zelf of voor anderen die de prefab gebruiken. De component is alleen in de editor beschikbaar en wordt tijdens het buildproces uit de upload verwijderd.
 
 <Badge text="Alleen in de editor" variant="note" />
 
-## Velden [#fields]
+## Velden
 
-| Naam          | Type     | Beschrijving |
-|---------------|----------|-------------------------------------------------------------------------------------|
-| `description` | `string` | Tekst van de notitie, weergegeven met de opmaak uit de richtext-tags. |
-| `url`         | `string` | Optionele link. Het veld heet Documentation Url in de Inspector. |
-| `type`        | `int`    | Pictogram naast de notitie, met de waarden `0` None, `1` Info, `2` Warning en `3` Error. Het veld heet Icon Type in de Inspector. |
-| `locked`      | `bool`   | Bij `true` toont de Inspector de opgemaakte notitie en verbergt de bewerkingsvelden. |
+| Naam | Type | Beschrijving |
+|---|---|---|
+| `description` | `string` | Tekst van de notitie. De Inspector geeft de opmaak uit richtext-tags weer. |
+| `url` | `string` | Optionele link. Het veld heet Documentation Url in de Inspector. |
+| `type` | `int` | Pictogram naast de notitie: `0` None, `1` Info, `2` Warning, `3` Error. Het veld heet Icon Type in de Inspector. |
+| `locked` | `bool` | Bij `true` toont de Inspector de afgewerkte notitie in plaats van de bewerkingsvelden. |
 
-## Gedrag [#behaviour]
+## Gedrag
 
-Bij een ontgrendelde notitie toont de Inspector een tekstvak voor de beschrijving, het URL-veld, een keuzemenu voor het pictogram en de knop **Lock info**. Na vergrendeling verschijnt de beschrijving in een hulpvak met het gekozen pictogram. Als `url` is ingevuld, bevat het hulpvak ook de knop **Read more about this topic**, die de link opent. Schakel de Inspector over naar Debug om `locked` opnieuw te bewerken, aangezien er geen ontgrendelknop is.
+Zolang de notitie niet is vergrendeld, toont de Inspector een tekstvak voor de beschrijving, het URL-veld, een keuzemenu voor het pictogram en de knop Lock info. Na vergrendeling verschijnt de beschrijving in een hulpvak met het gekozen pictogram. Als `url` is ingevuld, bevat het hulpvak ook de knop Read more about this topic om de link te openen. Omdat er geen ontgrendelknop is, moet de Inspector naar de modus Debug worden omgeschakeld om `locked` opnieuw te bewerken.
 
-De component implementeert `ICCKEditorOnly`, de markerinterface waarmee de CCK componenten aanduidt die uitsluitend in de editor bestaan. Daarom slaat de CCK de component bij validatie over en verwijdert het buildproces die vóór het uploaden. De component komt zo nooit in het spel terecht.
+Het buildproces verwijdert de component vóór het uploaden en de buildcontroles laten deze buiten beschouwing. De component komt daardoor nooit in het spel terecht.
 
-## Verwante onderwerpen [#related]
+## Verwante onderwerpen
 
 Zie [CCK Build Action](build-action).
-
-## Bron [#source]
-
-| Type | Assembly |
-|------|----------|
-| `ABI.CCK.Components.CVRDescription` | `Assembly-CSharp.dll` |
-| `ABI.CCK.Scripts.Editor.CCK_CVRDescriptionEditor` | `Assembly-CSharp-Editor.dll` |
-| `ICCKEditorOnly` | `Assembly-CSharp.dll` |

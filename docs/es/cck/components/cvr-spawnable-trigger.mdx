@@ -1,63 +1,76 @@
 ---
 title: "CVR Spawnable Trigger"
-description: "Equivalente para props del CVR Advanced Avatar Settings Trigger, que modifica un valor sincronizado cuando un puntero entra, permanece en el volumen de activación o sale."
+description: "Versión para props del CVR Advanced Avatar Settings Trigger, que modifica los valores sincronizados de un prop cuando un puntero entra en el volumen, permanece dentro o sale."
 source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
-sourceHash: "fac4321fdb0c"
+sourceHash: "53ab6abc84a4"
 ---
 
-CVR Spawnable Trigger define un volumen de activación que modifica un valor sincronizado de un [CVR Spawnable](cvr-spawnable) cuando un [CVR Pointer](cvr-pointer) entra en él, permanece dentro o sale. Cumple en los props una función equivalente a la de [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) en los avatares y funciona de forma similar.
+CVR Spawnable Trigger define un volumen de activación que modifica un valor sincronizado de [CVR Spawnable](cvr-spawnable) cuando un [CVR Pointer](cvr-pointer) entra en él, permanece dentro o sale. Es el equivalente para props de [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) y funciona de forma similar a los activadores de avatares.
 
 <Badge text="Permitido en props y mundos" variant="success" />
 
-El activador requiere un CVR Spawnable en el mismo GameObject o en uno de sus antecesores y localiza cada valor sincronizado por su índice en la lista `syncValues` de ese componente.
+El activador necesita un CVR Spawnable en el mismo GameObject o en uno de sus antecesores. Los valores sincronizados se identifican por su índice en la lista `syncValues` de ese componente.
 
-## Campos [#fields]
+## Campos
 
-| Campo | Tipo | Valor predeterminado | Descripción |
+| Nombre | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Dimensiones de la caja de activación que se usa cuando no hay colisionador. |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | Desplazamiento de la caja que delimita el volumen de activación. |
-| `settingIndex` | `int` | `-1` | En modo simple, índice del valor sincronizado que cambia cuando entra un puntero. |
-| `settingValue` | `float` | `0` | Valor asignado al entrar un puntero en modo simple. |
-| `useAdvancedTrigger` | `bool` | `false` | Activa las listas de tareas y el filtro de punteros por tipo, que se describen a continuación. |
-| `allowedTypes` | `string[]` | vacío | Tipos de puntero que pueden accionar el activador en modo avanzado. Se tienen en cuenta hasta 16, en el orden de la lista. Si no se indica ningún tipo, se admiten todos los punteros. |
-| `allowParticleInteraction` | `bool` | `false` | Admite la activación por contacto con partículas que actúan como puntero. |
-| `enterTasks` | `List<CVRSpawnableTriggerTask>` | vacío | Tareas del modo avanzado que se ejecutan al entrar un puntero. |
-| `exitTasks` | `List<CVRSpawnableTriggerTask>` | vacío | Tareas del modo avanzado que se ejecutan al salir un puntero. |
-| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | vacío | Tareas del modo avanzado que se ejecutan en cada fotograma mientras el puntero permanece en el volumen. |
-| `sampleDirection` | `SampleDirection` | `XPositive` | Eje y sentido en que las tareas de permanencia `SetFromPosition` miden la posición del puntero (`XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`). |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Dimensiones de la caja de activación cuando no hay colisionador. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Desplazamiento de la caja de activación. |
+| `settingIndex` | `int` | `-1` | Modo simple: valor sincronizado que se modifica al entrar un puntero. |
+| `settingValue` | `float` | `0` | Modo simple: valor que se asigna. |
+| `useAdvancedTrigger` | `bool` | `false` | Habilita las listas de tareas y el filtro por tipo de puntero que se describen a continuación. |
+| `allowedTypes` | `string[]` | vacío | Modo avanzado: tipos de puntero que pueden activar el componente. Solo se utilizan los primeros 16. Una lista vacía admite cualquier puntero. |
+| `allowParticleInteraction` | `bool` | `false` | Las partículas con puntero pueden activar el componente. |
+| `enterTasks` | `List<CVRSpawnableTriggerTask>` | vacío | Modo avanzado: tareas que se ejecutan cuando entra un puntero. |
+| `exitTasks` | `List<CVRSpawnableTriggerTask>` | vacío | Modo avanzado: tareas que se ejecutan cuando sale un puntero. |
+| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | vacío | Modo avanzado: tareas que se ejecutan en cada fotograma mientras hay un puntero dentro. |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Eje que usan las tareas de permanencia `SetFromPosition`: `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
 
-### Tareas de entrada y salida [#enter-and-exit-tasks]
+### Tareas de entrada y salida
 
-| Campo | Tipo | Valor predeterminado | Descripción |
+| Nombre | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
-| `settingIndex` | `int` | `-1` | Índice del valor sincronizado que modifica la tarea. |
-| `settingValue` | `float` | `0` | Valor que se aplica según el método de actualización. |
-| `delay` | `float` | `0` | Tiempo de espera antes de ejecutar la tarea, en segundos. |
-| `holdTime` | `float` | `0` | Tiempo, en segundos, que el puntero debe permanecer dentro del volumen para que se ejecute la tarea. |
-| `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) reemplaza el valor actual. `Add` (2) y `Subtract` (3) lo modifican sumando o restando `settingValue`, respectivamente. `Toggle` (4) alterna entre `0` y `settingValue`, y `SetFromPointer` (5) toma el `value` del puntero. |
+| `settingIndex` | `int` | `-1` | Valor sincronizado que se modifica. |
+| `settingValue` | `float` | `0` | Valor que utiliza el método de actualización. |
+| `delay` | `float` | `0` | Tiempo de espera en segundos antes de ejecutar la tarea. |
+| `holdTime` | `float` | `0` | Segundos que debe permanecer el puntero para que se ejecute la tarea. |
+| `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) asigna el valor, `Add` (2) y `Subtract` (3) suman o restan `settingValue`, `Toggle` (4) alterna entre `0` y `settingValue`, y `SetFromPointer` (5) copia el `value` del puntero. |
 
-### Tareas de permanencia [#stay-tasks]
+### Tareas de permanencia
 
-| Campo | Tipo | Valor predeterminado | Descripción |
+| Nombre | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
-| `settingIndex` | `int` | `-1` | Índice del valor sincronizado durante la permanencia del puntero. |
-| `minValue` | `float` | `0` | Valor mínimo con `SetFromPosition`, o cantidad por segundo que se suma con `Add` o se resta con `Subtract`. |
-| `maxValue` | `float` | `1` | Valor máximo con `SetFromPosition`. |
-| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) interpola linealmente entre el mínimo y el máximo según la posición del puntero en la dirección `sampleDirection`. `Add` (2) y `Subtract` (3) modifican el valor sumando o restando `minValue` por segundo, respectivamente. `SetFromDistance` (4) calcula el valor según la proximidad del puntero, y `SetFromPointer` (5) toma el `value` del puntero. |
+| `settingIndex` | `int` | `-1` | Valor sincronizado que se modifica. |
+| `minValue` | `float` | `0` | Límite inferior para `SetFromPosition` o cambio por segundo para `Add` y `Subtract`. |
+| `maxValue` | `float` | `1` | Límite superior para `SetFromPosition`. |
+| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) interpola linealmente entre el mínimo y el máximo según la posición del puntero a lo largo de `sampleDirection`, `Add` (2) y `Subtract` (3) suman o restan `minValue` por segundo, `SetFromDistance` (4) utiliza la proximidad del puntero y `SetFromPointer` (5) copia el `value` del puntero. |
 
-## Comportamiento [#behaviour]
+## Comportamiento
 
-En `Start`, el juego deshabilita el componente y lo sustituye por un receptor de contacto (`TriggerToContact.Create`). Si el GameObject tiene un colisionador, el receptor toma su forma y el colisionador se desactiva, salvo que otro componente pueda necesitarlo. Si no hay colisionador, se usa la caja definida por `areaOffset` y `areaSize`. La clase del juego y `CVRTrigger` comparten los mismos campos.
+Al inicializar el activador, el juego lee su forma una sola vez. Si hay un colisionador en el GameObject, el activador adopta su forma y el colisionador se deshabilita, salvo que otro componente del GameObject pueda necesitarlo (véase [Formas](/cck/components/cvr-pointer#shapes)). Si no hay colisionador, se utiliza la caja definida por `areaOffset` y `areaSize`. A partir de entonces el propio componente aparece deshabilitado en el juego, por lo que se debe activar o desactivar el GameObject para habilitar o deshabilitar el activador, tal como se explica en [CVR Pointer](/cck/components/cvr-pointer#switching-pointers-and-triggers-on-and-off).
 
-En modo simple, con `useAdvancedTrigger` desactivado, la única acción al entrar un puntero es reemplazar el valor sincronizado del índice `settingIndex` por `settingValue`. En modo avanzado se ejecutan las tareas de entrada, salida y permanencia descritas en las tablas, y `allowedTypes` limita qué punteros pueden activarlas, sin distinguir mayúsculas de minúsculas.
+En modo simple (con `useAdvancedTrigger` desactivado), la entrada de un puntero en el volumen se limita a sustituir el valor sincronizado indicado por `settingIndex` por `settingValue`. En modo avanzado se ejecutan las listas de tareas de entrada, salida y permanencia según las tablas anteriores, y `allowedTypes` filtra los punteros sin distinguir entre mayúsculas y minúsculas.
 
-Si no hay filtro, cualquier puntero acciona el activador, incluidos los que añade el juego a todos los avatares y los del mismo prop. Los activadores de props siempre aceptan punteros de su propio prop. Cada puntero y activador activo del prop cuenta para su límite de 64. [CVR Pointer](/cck/components/cvr-pointer) describe los punteros generados para los avatares, los límites y las configuraciones que dejaron de funcionar cuando este sistema sustituyó a los colisionadores de Unity en 2026r181.
+Una tarea de entrada con `holdTime` se cancela si el puntero sale antes de que transcurra ese tiempo. Una vez cumplido el tiempo de permanencia, se agota el `delay` y la tarea se ejecuta aunque el puntero haya salido durante la espera. Las tareas de salida siempre se ejecutan cuando transcurren sus tiempos de permanencia y espera.
 
-El valor solo se modifica cuando es probable que el cliente local tenga autoridad sobre el prop. Es el caso si el jugador local sostiene o sincroniza el prop al que pertenece el puntero, si el puntero está en su propio avatar o si un puntero del mundo toca un prop que el jugador local está sincronizando. Si el activador no parece responder durante las pruebas, conviene comprobar primero si se cumple alguna de esas condiciones.
+Sin filtro, cualquier puntero activa el componente, incluidos los que el juego añade a todos los avatares y los punteros del mismo prop, que CVR Spawnable Trigger siempre admite. Cada puntero y activador activo del prop cuenta para su límite de 64. En [CVR Pointer](/cck/components/cvr-pointer) se describen los punteros generados en los avatares, los límites y las configuraciones que dejaron de funcionar cuando este sistema sustituyó a los colisionadores de Unity en 2026r181.
 
-Al seleccionar el activador en el editor, se dibuja en cian la caja de activación, o una esfera si solo hay tareas de permanencia `SetFromDistance`. Las flechas indican la dirección de muestreo.
+## Cliente que modifica el valor
 
-## Componentes relacionados [#related]
+La tarea modifica el valor sincronizado en un cliente y la sincronización del prop transmite el nuevo valor a los demás. Para evitar que todos los clientes apliquen el mismo contacto, cada cliente solo ejecuta la tarea cuando probablemente está a cargo del prop:
 
-Los tipos `ABI.CCK.Components.CVRSpawnableTrigger`, `ABI.CCK.Components.CVRTrigger` y `NAK.Contacts.TriggerToContact` se encuentran en `Assembly-CSharp.dll`. Los componentes vinculados a este mecanismo se describen en [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) y [CVR Pointer](cvr-pointer).
+| Ubicación del puntero | El cliente local ejecuta la tarea cuando |
+|---|---|
+| Avatar local | Siempre. |
+| Avatar de otro jugador | Nunca. La ejecuta el cliente de ese jugador. |
+| Un prop | El jugador local sostiene o lleva puesto el prop del puntero, o su cliente controla ese prop. |
+| El mundo | El jugador local sostiene o lleva puesto el prop del activador, o su cliente controla ese prop. |
+
+Si el activador parece no tener efecto durante una prueba, conviene comprobar primero esta tabla.
+
+Al seleccionar el activador en el editor, se dibuja la caja en color cian (o una esfera si solo tiene tareas de permanencia `SetFromDistance`), con flechas que indican la dirección de muestreo.
+
+## Véase también
+
+Véanse [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) y [CVR Pointer](cvr-pointer).

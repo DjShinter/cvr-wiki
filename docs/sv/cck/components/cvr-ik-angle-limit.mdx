@@ -1,33 +1,31 @@
 ---
 title: "CVR IK Angle Limit"
-description: "Anger hur långt ett skelettben i en IK-rigg får luta från en axel och vrida sig kring den."
+description: "Vinkelbegränsning för ett skelettben i en IK-rigg som anger hur långt benet får luta och vridas."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
-sourceHash: "4e1c83a0811a"
+sourceHash: "cd3271f8d397"
 ---
 
-CVR IK Angle Limit begränsar skelettbenets lutning till en kon kring en axel och kan även begränsa vridningen kring axeln. I spelet sker det med en Final IK-komponent av typen `RotationLimitAngle` som läggs till på samma GameObject.
+CVR IK Angle Limit håller ett skelettbens rotation inom en kon runt en axel och kan även begränsa vridningen runt axeln. I spelet skapas en Final IK-komponent av typen `RotationLimitAngle` på samma GameObject.
 
 <Badge text="Tillåten på props" variant="success" />
 
 ## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Intervall | Beskrivning |
-|--------------|-----------|------------------|----------|-------------|
-| `axis` | `Vector3` | `Vector3.down` | | Konens axel i lokala koordinater. |
-| `limit` | `float` | `45` | 0 till 180 | Största tillåtna lutning från `axis`, i grader. |
-| `twistLimit` | `float` | `180` | 0 till 180 | Största tillåtna vridning kring `axis`, i grader. Med värdet `180` är vridningen fri. |
+|---|---|---|---|---|
+| `axis` | `Vector3` | `Vector3.down` | | Lokal axel som konen öppnar sig runt. |
+| `limit` | `float` | `45` | 0 till 180 | Lutningsgräns i grader som anger hur långt benet får luta bort från `axis`. |
+| `twistLimit` | `float` | `180` | 0 till 180 | Vridningsgräns i grader runt `axis`. Med `180` är vridningen fri. |
 
 ## Beteende [#behaviour]
 
-Vid `Awake` skapar spelet en Final IK-komponent av typen `RotationLimitAngle` på samma GameObject och kopierar de tre fältens värden till den. Eftersom spelet kopierar värdena igen vid varje `LateUpdate` kan de animeras.
+När propen läses in lägger spelet till en Final IK-komponent av typen `RotationLimitAngle` på samma GameObject och kopierar de tre värdena till den. Värdena kopieras på nytt varje bildruta och kan därför animeras. På avatarer och i världar tas komponenten bort när innehållet läses in.
 
-När objektet är markerat ritar redigeraren axeln och en cyanfärgad kon som visar den största tillåtna lutningen.
+Komponenten kan användas på skelettbenen i en [CVR Leg](cvr-leg). Benets IK tar hänsyn till rotationsbegränsningarna på skelettbenen i Segments, så en begränsning på en led som knät hindrar IK-lösaren från att böja leden åt fel håll. Begränsningen behålls bara på props, så en CVR Leg på en avatar eller i en värld kan inte använda den.
+
+När objektet är markerat ritar redigeraren axeln och en cyanfärgad kon som visar lutningsgränsen.
 
 ## Vidare läsning [#related]
 
-[CVR IK Hinge Limit](cvr-ik-hinge-limit) och [CVR Leg](cvr-leg).
-
-## Källa [#source]
-
-Komponenten `ABI.CCK.Components.CVRIKAngleLimit` finns i `Assembly-CSharp.dll`.
+Se [CVR IK Hinge Limit](cvr-ik-hinge-limit) och [CVR Leg](cvr-leg).

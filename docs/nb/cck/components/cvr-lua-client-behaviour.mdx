@@ -1,42 +1,44 @@
 ---
 title: "CVR Lua Client Behaviour"
-description: "Kjører et Lua-skript for en avatar, en prop eller en verden på klienten, der skriptet mottar livssyklushendelser fra Unity, inndatahendelser og hendelser fra CVR API."
+description: "Kjører et Lua-skript på klienten for en prop, en avatar eller en verden, med livssyklushendelser fra Unity, inndatahendelser og hendelser fra CVR API."
 tags: [cck, components, lua, scripting]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "d3df66cb1742"
+sourceHash: "3de190148e1b"
 ---
 
-Med CVR Lua Client Behaviour kan du knytte en Lua-skriptressurs til en avatar, en prop eller en verden og kjøre skriptet på klienten. Spillet kaller de av hendelsesfunksjonene i Unity og ChilloutVR som skriptet definerer, for eksempel `Start`, `Update` eller `OnPlayerJoined`.
+CVR Lua Client Behaviour kjører en Lua-skriptressurs på klienten for en avatar, en prop eller en verden. Spillet kaller de hendelsesfunksjonene fra Unity og ChilloutVR som skriptet definerer, for eksempel `Start`, `Update` eller `OnPlayerJoined`.
 
-<Badge text="Tillatt i avatarer, propper og verdener" variant="success" />
+<Badge text="Tillatt i avatarer, propper og verdener (bare skriptbuilden)" variant="success" />
 
-I komponentmenyen ligger den under **ChilloutVR/CVR Lua ClientBehaviour**. Komponenten arver fra `CVRBaseLuaBehaviour` og implementerer `IStateMachineCallbackReceiver`, slik at skriptet også kan motta callbacks fra tilstandsmaskinen i Animator.
+I komponentmenyen heter den ChilloutVR/CVR Lua ClientBehaviour. Tilstander i Animator kan også kalle skriptet via tilstandsatferden [State Machine Callback Sender](/cck/state-behaviours/state-machine-callback-sender).
+
+Lua kjører bare i skriptbuilden (grenen public-scripting). Den stabile builden tillater ikke komponenten, så spillet fjerner den fra alle avatarer, propper og verdener ved innlasting der. Skriptene starter dermed aldri.
 
 :::note
-Feltene og hendelsesfunksjonene nedenfor viser hvilke innstillinger komponenten har, og hvilke hendelser skriptet kan håndtere. Hvis du vil lære å skrive Lua-skript, gå til [Lua-delen](/lua) og begynn med [Hello World](/lua/hello-world).
+Denne siden beskriver feltene i komponenten og hendelsene et skript kan implementere. Se [Lua-delen](/lua), med [Hello World](/lua/hello-world) som utgangspunkt, for å lære å skrive skriptene.
 :::
 
 ## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
-| --- | --- | --- | --- |
-| `asset` | `CVRLuaScript` | ingen | Påkrevd ressurs for skriptet komponenten skal kjøre. `CVRLuaScript` er et ScriptableObject som lagrer skriptteksten (`m_ScriptText`) og stien til kildefilen (`m_ScriptPath`). |
-| `localOnly` | `bool` | `true` | Felt i basisklassen som ikke kan animeres med nøkkelbilder. Når feltet er aktivert, kjører skriptet bare på klienten til spilleren som bruker avataren eller satte ut proppen. For verdener har feltet foreløpig ingen virkning. |
-| `boundObjects` | `BoundObject[]` | tom | Felt i basisklassen med par av objekter og navn som sendes til skriptet ved oppstart. |
+|------|------|--------------|-------------|
+| `asset` | `CVRLuaScript` | ingen | Skriptressursen som skal kjøres (en `.lua`-fil importert til prosjektet). Påkrevd. |
+| `localOnly` | `bool` | `true` | Kan ikke animeres med nøkkelbilder. På avatarer kjører skriptet bare på klienten til spilleren som bruker avataren, og på propper bare på klienten til spilleren som satte ut proppen. For verdener har feltet foreløpig ingen virkning. |
+| `boundObjects` | `BoundObject[]` | tom | Par med navn og objekt som skriptet mottar ved oppstart. |
 
 ### BoundObject [#boundobject]
 
 | Navn | Type | Beskrivelse |
-| --- | --- | --- |
-| `name` | `string` | Oppslagsnøkkel for objektet i skriptet. |
+|------|------|-------------|
+| `name` | `string` | Nøkkelen skriptet bruker til å slå opp objektet. |
 | `boundThing` | `UnityEngine.Object` | Et vilkårlig Unity-objekt, for eksempel et GameObject, en komponent, en Animator-komponent eller en lydkilde. |
 
 ## Støttede hendelsesfunksjoner [#supported-event-functions]
 
-Skriptet kan implementere hvilken som helst av Lua-funksjonene i tabellen. Navnene følger Unitys meldingsnavn, og ChilloutVR har i tillegg egne hendelsesfunksjoner.
+Skriptet kan implementere hvilken som helst av Lua-funksjonene nedenfor. Navnene følger Unitys meldingsnavn, med enkelte egne funksjoner for CVR.
 
 | Gruppe | Funksjoner |
-| --- | --- |
+|--------|------------|
 | Livssyklus | `Awake`, `Start`, `OnDestroy`, `Update`, `FixedUpdate`, `LateUpdate`, `OnEnable`, `OnDisable`, `OnApplicationQuit`, `OnApplicationPause`, `OnApplicationFocus` |
 | Kollisjon | `OnCollisionEnter`, `OnCollisionExit`, `OnCollisionStay`, `OnCollisionEnter2D`, `OnCollisionExit2D`, `OnCollisionStay2D` |
 | Triggerhendelser | `OnTriggerEnter`, `OnTriggerExit`, `OnTriggerStay`, `OnTriggerEnter2D`, `OnTriggerExit2D`, `OnTriggerStay2D` |
@@ -48,24 +50,30 @@ Skriptet kan implementere hvilken som helst av Lua-funksjonene i tabellen. Navne
 | Partikler | `OnParticleCollision`, `OnParticleSystemStopped`, `OnParticleTrigger`, `OnParticleUpdateJobScheduled` |
 | CVR API | `OnPlayerJoined`, `OnPlayerLeft`, `OnInstanceConnected`, `OnInstanceDisconnected`, `OnInstanceConnectionLost`, `OnInstanceConnectionRecovered`, `OnLocalPlayerAvatarLoaded`, `OnLocalPlayerAvatarClear`, `OnRemotePlayerAvatarLoaded`, `OnRemotePlayerAvatarClear`, `OnSpawnableCreated`, `OnSpawnableDestroyed` |
 | VR-modus | `OnPreVRModeSwitch`, `OnPostVRModeSwitch`, `OnFailedVRModeSwitch` |
-| Hendelser etter oppdatering | `OnPostFixedUpdate`, `OnPostUpdate`, `OnPostLateUpdate` |
+| Sene hendelser | `OnPostFixedUpdate`, `OnPostUpdate`, `OnPostLateUpdate` |
 | Tilstandsmaskin | `OnStateMachineEnter`, `OnStateMachineExit` |
-| Gizmoer under kjøring | `OnDrawRuntimeGizmos`. Når skriptet definerer denne funksjonen, legger komponenten til en `RuntimeGizmo` som kaller funksjonen fra `LateUpdate` i konteksten der gizmoer tegnes. |
+| Gizmo under kjøring | `OnDrawRuntimeGizmos`. Kalles sent i hvert bilde når spilleren har aktivert spillets eksperimentelle gizmoer med Lua-typen aktivert, slik at skriptet kan tegne former til feilsøking. |
 
-Ved kollisjonshendelser og hendelser fra CVR API sender spillet dataene til skriptet som innpakkede `_LUAINSTANCE_*`-objekter, for eksempel `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision` og `_LUAINSTANCE_ScriptedRenderTexture`. Dokumentasjonen for Lua-API-et beskriver hva hver innpakning gir tilgang til.
+Hendelser fra CVR API og kollisjonshendelser gir skriptet de samme spiller-, kollisjons- og teksturobjektene som resten av Lua API-et bruker, i stedet for rå Unity-typer. [Hendelser](/lua/api/events) viser hvilke argumenter hver hendelse mottar, og sidene om [Lua API](/lua/api) beskriver hva hvert objekt tilbyr.
 
 ## Kjøring [#execution-notes]
 
-For hver hendelsesfunksjon som skriptet definerer, registrerer spillet en hendelseslytter i `Start` og fjerner den igjen i `OnDestroy`.
+Spillet kaller bare en funksjon hvis skriptet definerer den, og bare så lenge komponenten finnes. Når komponenten er ødelagt, kalles ingen funksjoner.
 
-Hvert hendelseskall har en tidsgrense på 1000 ms, mens innlasting og første kjøring av skriptet har en grense på 5000 ms. Spillet merker skriptet som krasjet hvis det overskrider en av grensene.
+Hvert hendelseskall har en tidsgrense på 1 sekund, mens kode på skriptets øverste nivå får 5 sekunder. Kode som overskrider tidsgrensen, stopper med `Method <name> took too long to execute.` Enhver Lua-feil i en hendelse, også et tidsavbrudd, stopper skriptet permanent. Spillet logger `Script Runtime Exception (Deferred): ...` på en linje som begynner med `[Lua]` i `Player.log`, deaktiverer komponenten og kaller ingen funksjoner på den før innholdet lastes inn igjen. En feil i kode på øverste nivå logges som `Script Runtime Exception: ...`, eller `Syntax Error: ...` hvis koden ikke kan tolkes. Etter en kjøretidsfeil kjører funksjonene som er definert før linjen med feilen, fortsatt som hendelsesfunksjoner. Se [Hendelser](/lua/api/events#when-something-goes-wrong) for detaljer.
 
-Direkte kall fra Lua til Unitys hendelsesfunksjoner gir en feilmelding. Et kall til `Update()` gir for eksempel «Game Event function, and can't be manually called!».
+Du kan ikke kalle en Unity-hendelsesfunksjon selv. Hvis du for eksempel kaller `Update()` fra Lua, oppstår feilen "Game Event function, and can't be manually called!".
+
+## Kjøring etter innholdstype [#where-it-runs]
+
+| Innhold | Hvem kjører skriptet |
+|---------|----------------------|
+| Verden | Alle spillere i instansen. Spillet ignorerer `localOnly`, og spillernes innholdsfiltre stopper ikke verdensskript. |
+| Avatar | Med `localOnly` på kjører bare spilleren som bruker avataren, skriptet. Med feltet av kjører alle spillere som får avataren lastet inn på klienten (og ikke ser en Lookalike eller reservefiguren), skriptet, med mindre innholdsfilteret fjerner Scripts fra avataren (tvungen visning av avataren overstyrer dette). På kopier der skriptet ikke kjører, blir komponenten stående uten å gjøre noe. |
+| Prop | Med `localOnly` på kjører bare spilleren som satte ut proppen, skriptet, og spillet fjerner komponenten fra alle andres kopier. Med feltet av kjører skriptet hos alle spillere hvis innholdsfilter tillater Scripts på propper. |
+
+Hver klient kjører sin egen kopi av skriptet. Bruk derfor nettverksfunksjonene i Lua API-et til å dele tilstand mellom spillere.
 
 ## Relaterte komponenter [#related]
 
 Se [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) og [CVR Avatar](cvr-avatar).
-
-## Kilde [#source]
-
-`ABI.CCK.Components.CVRLuaClientBehaviour`, `ABI.CCK.Components.CVRBaseLuaBehaviour` og `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` i `Assembly-CSharp.dll`.

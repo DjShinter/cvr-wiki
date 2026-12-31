@@ -1,72 +1,72 @@
 ---
 title: "AvatarAPI"
-description: "Zugriff auf Avatar-ID, Größe, Knochen, Animator-Parameter und Avatarbild über die globale Variable AvatarAPI und das Avatar-Objekt."
+description: "Die globale Variable AvatarAPI und das Avatar-Objekt ermöglichen den Zugriff auf Identität, Größe, Knochen, Animator-Parameter und Avatarbilder."
 tags: [lua, api, avatar]
 source: "ABI_RC.API.Avatar (Assembly-CSharp.dll)"
-sourceHash: "0be8ec55795d"
+sourceHash: "5d8062948b73"
 ---
 
-Die globale Variable `AvatarAPI` bietet zwei Eigenschaften für den Zugriff auf Avatare. `AvatarAPI.LocalAvatar` verweist auf den Avatar des lokalen Spielers, während `AvatarAPI.CurrentAvatar` den Avatar bezeichnet, auf dem das Skript läuft. Ein [Avatar-Objekt](#avatar) ermöglicht es, die ID, die Größe, die Knochen des Humanoid-Rigs und die Animator-Parameter abzufragen sowie das Avatarbild anzufordern. Die Callbacks beim Laden und Entfernen sind unter [Avatar-Ereignisse](./events#avatar-events) dokumentiert.
+Über `AvatarAPI` lassen sich zwei Avatare ansprechen: `AvatarAPI.LocalAvatar` bezeichnet den Avatar des lokalen Spielers, `AvatarAPI.CurrentAvatar` den Avatar, auf dem das Skript ausgeführt wird. Ein [Avatar-Objekt](#avatar) erlaubt es, dessen ID, Größe, Knochen des Humanoid-Rigs und Animator-Parameter abzufragen sowie das Avatarbild anzufordern. Die Callbacks beim Laden und Entfernen sind unter [Avatar-Ereignisse](./events#avatar-events) dokumentiert.
 
-## Statische Eigenschaften [#static-properties]
+## Statische Eigenschaften
 
 | Name | Beschreibung |
 | --- | --- |
 | `LocalAvatar : Avatar` | Avatar des lokalen Spielers. |
-| `CurrentAvatar : Avatar` | Avatar, auf dem das Skript läuft. Nur Avatar-Skripte können auf diese Eigenschaft zugreifen. Bei anderen Skripttypen führt der Zugriff zu einem Fehler. |
+| `CurrentAvatar : Avatar` | Avatar, auf dem das Skript ausgeführt wird. Nur in Avatar-Skripten verfügbar. Beim Lesen der Eigenschaft in einem Prop- oder Weltskript tritt der Fehler `Access to property CurrentAvatar (get) denied in a PROP object context.` (bzw. `WORLD`) auf und das Skript wird beendet. |
 
-## Avatar [#avatar]
+## Avatar
 
-Ein `Avatar`-Objekt ist entweder über `AvatarAPI` oder über die Eigenschaft `Player.Avatar` eines [Spielers](./player-api#player) verfügbar.
+Ein `Avatar`-Objekt lässt sich entweder über `AvatarAPI` oder über die Eigenschaft `Player.Avatar` eines [Spielers](./player-api#player) abrufen.
 
-### Eigenschaften [#properties]
+### Eigenschaften
 
 | Eigenschaft | Beschreibung |
 | --- | --- |
-| `AvatarID : string` | Asset-ID des Avatars. |
+| `AvatarID : string` | Asset-ID des Avatars. Solange kein Avatar geladen ist, wird eine leere Zeichenkette zurückgegeben. |
 | `Wearer : Player` | [Spieler](./player-api#player), der den Avatar trägt. |
-| `IsLoaded : bool` | Gibt an, ob bereits ein Avatar geladen ist. |
-| `IsHuman : bool` | Gibt an, ob der Animator des Avatars als humanoid eingerichtet ist. |
+| `IsLoaded : bool` | Gibt an, ob der Avatar des Spielers auf dem lokalen Client geladen ist. Der Wert lautet `false`, während der Avatar geladen wird, wenn aufgrund einer Blockierung oder eines Fehlers das Lookalike oder das Ersatzmodell angezeigt wird sowie nachdem ein ausgeblendeter Avatar aus dem Speicher entfernt wurde (siehe [Avatar-Ereignisse](./events#avatar-events)). |
+| `IsHuman : bool` | Gibt an, ob der Animator des Avatars humanoid ist. |
 
-### Größe [#height]
-
-| Methode | Beschreibung |
-| --- | --- |
-| `GetHeight() : float` | Liefert die Größe des Avatars. Ist kein Avatar geladen, wird die Höhe der Blickposition zurückgegeben. |
-| `GetInitialHeight() : float` | Liefert die Ausgangsgröße des Avatars. Ist kein Avatar geladen, lautet der Rückgabewert `1.6`. |
-
-### Knochen [#bones]
+### Größe
 
 | Methode | Beschreibung |
 | --- | --- |
-| `HasBone(HumanBodyBones humanBone) : bool` | Gibt an, ob der angegebene Knochen im Humanoid-Rig des Avatars vorhanden ist. |
-| `GetBonePosition(HumanBodyBones humanBone) : Vector3` | Position des Knochens im Weltkoordinatensystem. Fehlt der Knochen, lautet der Rückgabewert `nil`. |
-| `GetBoneRotation(HumanBodyBones humanBone) : Quaternion` | Rotation des Knochens im Weltkoordinatensystem. Fehlt der Knochen, lautet der Rückgabewert `nil`. |
-| `GetBonePositionAndRotation(HumanBodyBones humanBone) : Vector3, Quaternion` | Position und Rotation im Weltkoordinatensystem oder `nil`, falls der Knochen fehlt. |
+| `GetHeight() : float` | Gibt die Größe des Avatars zurück. Ist kein Avatar geladen, wird die Höhe der Blickposition geliefert. |
+| `GetInitialHeight() : float` | Gibt die ursprüngliche Größe des Avatars zurück. Ist kein Avatar geladen, lautet der Rückgabewert `1.6`. |
 
-Das Enum `HumanBodyBones` ist im Modul `UnityEngine` definiert. Einer seiner Werte ist `UnityEngine.HumanBodyBones.Head`.
-
-### Animator-Parameter [#animator-parameters]
+### Knochen
 
 | Methode | Beschreibung |
 | --- | --- |
-| `HasParameter(string parameterName) : bool` | Gibt an, ob der angegebene Parameter im Animator des Avatars vorhanden ist. |
-| `GetParameterAsBool(string parameterName) : bool` | Wert des Parameters als Bool oder `nil`, falls der Parameter fehlt. |
-| `GetParameterAsInt(string parameterName) : int` | Wert des Parameters als Int oder `nil`, falls der Parameter fehlt. |
-| `GetParameterAsFloat(string parameterName) : float` | Wert des Parameters als Float oder `nil`, falls der Parameter fehlt. |
-| `SetParameter(string parameterName, bool/int/float value) : void` | Setzt den Parameter, nachdem der übergebene Wert in dessen tatsächlichen Typ umgewandelt wurde. |
+| `HasBone(HumanBodyBones humanBone) : bool` | Prüft, ob der angegebene Knochen im Humanoid-Rig des Avatars vorhanden ist. |
+| `GetBonePosition(HumanBodyBones humanBone) : Vector3` | Position des Knochens im Weltkoordinatensystem oder `nil`, falls er fehlt. |
+| `GetBoneRotation(HumanBodyBones humanBone) : Quaternion` | Rotation des Knochens im Weltkoordinatensystem oder `nil`, falls er fehlt. |
+| `GetBonePositionAndRotation(HumanBodyBones humanBone) : Vector3, Quaternion` | Beide Werte oder `nil`, falls der Knochen fehlt. |
 
-Für `SetParameter` gelten dieselben Regeln wie für andere [Schreibzugriffe auf Animator-Parameter](/avatars/parameter-setters/). Da [Kernparameter](/avatars/animator-parameters/) wie `MovementX` und `GestureLeft` schreibgeschützt sind, werden Schreibversuche ohne Fehlermeldung ignoriert. Beim Avatar des lokalen Spielers verarbeitet `PlayerSetup.ChangeAnimatorParam` den Aufruf, sodass Änderungen an synchronisierten Parametern an andere Spieler übertragen werden und das AAS-Menü aktualisiert wird. Betrifft der Aufruf den Avatar eines anderen Spielers, ändert sich der Wert nur auf dem Client, auf dem der Aufruf erfolgt.
+Das Enum `HumanBodyBones` stammt aus dem Modul `UnityEngine`. Ein Beispiel für einen seiner Werte ist `UnityEngine.HumanBodyBones.Head`.
 
-`SetParameter` bleibt bei Float-, Int- und Bool-Parametern ohne Wirkung, wenn der übergebene Wert dem zuletzt vom Spiel geschriebenen Wert entspricht. Das gilt auch, wenn der Animator inzwischen direkt geändert wurde, etwa über einen Setter von `Animator` in Lua. Trigger-Parameter sind davon ausgenommen und werden bei jedem Aufruf erneut ausgelöst. Soll derselbe Wert bei einem weiteren Aufruf erneut wirksam werden, darf für den betreffenden Parameter nur eine der beiden Schreibmethoden verwendet werden. Weitere Einzelheiten stehen unter [Schreibzugriffe auf Animator-Parameter](/avatars/parameter-setters/).
-
-Da die Zugriffsprüfung weder den Skripttyp noch den Besitzer einschränkt, können auch Welt- und Prop-Skripte Parameter am lokalen Avatar setzen.
-
-### Avatarbild [#avatar-picture]
-
-Das Avatarbild muss zuerst heruntergeladen werden. Daher liefert `RequestImage` keinen Rückgabewert und ruft die übergebene Funktion erst auf, wenn die Anfrage abgeschlossen ist. Der Ablauf ist im [Beispiel zu Spielerprofil und Avatarbild](../examples/player-profile-picture) dargestellt.
+### Animator-Parameter
 
 | Methode | Beschreibung |
 | --- | --- |
-| `RequestImage(function callback, bool castToTexture = false) : void` | Fordert das Avatarbild an. Mit `true` erhält der Callback eine `Texture` anstelle einer `Texture2D`. |
-| `callback(texture, avatarId)` | Der Callback erhält die Textur (bei einem fehlgeschlagenen Download `nil`) sowie die ID des Avatars. |
+| `HasParameter(string parameterName) : bool` | Prüft, ob der Animator des Avatars den angegebenen Parameter enthält. |
+| `GetParameterAsBool(string parameterName) : bool` | Parameter als boolescher Wert oder `nil`, falls er nicht existiert. |
+| `GetParameterAsInt(string parameterName) : int` | Parameter als Int-Wert oder `nil`, falls er nicht existiert. |
+| `GetParameterAsFloat(string parameterName) : float` | Parameter als Float-Wert oder `nil`, falls er nicht existiert. |
+| `SetParameter(string parameterName, bool/int/float value) : void` | Setzt einen Parameter. Dabei wird der übergebene Wert in den tatsächlichen Typ des Parameters umgewandelt. |
+
+Für `SetParameter` gelten dieselben Regeln wie für alle anderen [Schreibzugriffe auf Parameter](/avatars/parameter-setters/). Daher sind [Kernparameter](/avatars/animator-parameters/) wie `MovementX` oder `GestureLeft` schreibgeschützt und Schreibversuche werden ohne Fehlermeldung ignoriert. Beim Avatar des lokalen Spielers wirkt sich die Änderung genauso aus wie eine Änderung über das Menü. Synchronisierte Parameter werden an die anderen Spieler übertragen und die Advanced Avatar Settings im Quick Menu und im Main Menu zeigen den neuen Wert an. Beim Avatar eines anderen Spielers ändert sich der Wert ausschließlich auf dem lokalen Client.
+
+Bei Float-, Int- und Bool-Parametern hat `SetParameter` keine Wirkung, wenn der übergebene Wert dem zuletzt vom Spiel gesetzten Wert entspricht. Das gilt auch, wenn der Wert zwischenzeitlich direkt im Animator geändert wurde (etwa über einen Setter von `Animator` in Lua). Trigger-Parameter sind davon ausgenommen und lösen bei jedem Aufruf erneut aus. Soll ein wiederholt übergebener Wert wirksam werden, dürfen die beiden Arten des Schreibzugriffs für denselben Parameter nicht kombiniert werden. Einzelheiten finden sich unter [Schreibzugriffe auf Parameter](/avatars/parameter-setters/).
+
+Jedes Skript kann `SetParameter` unabhängig vom Inhalt und dessen Besitzer aufrufen. Somit lassen sich auch aus Welt- oder Prop-Skripten Parameter am lokalen Avatar setzen. Ist der Schalter für die Skriptausführung aktiviert, läuft ein Avatar-Skript nur beim Avatarträger. Entsprechend ändert `AvatarAPI.CurrentAvatar.SetParameter(...)` dessen eigenen Avatar und die synchronisierten Parameter werden an die anderen Spieler übertragen.
+
+### Avatarbild
+
+Da das Bild zunächst heruntergeladen werden muss, liefert `RequestImage` keinen Rückgabewert und ruft die übergebene Funktion erst nach Abschluss der Anfrage auf. Die Anwendung zeigt das [Beispiel zu Spielerprofil und Avatarbild](../examples/player-profile-picture).
+
+| Methode | Beschreibung |
+| --- | --- |
+| `RequestImage(function callback, bool castToTexture = false) : void` | Fordert das Avatarbild an. Bei Übergabe von `true` erhält der Callback eine `Texture` anstelle einer `Texture2D`. |
+| `callback(texture, avatarId)` | Wird mit der Textur (bei fehlgeschlagenem Download mit `nil`) und der ID des Avatars aufgerufen. |

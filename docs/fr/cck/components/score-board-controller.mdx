@@ -1,36 +1,38 @@
 ---
 title: "Score Board Controller"
-description: "Affiche les données de Game Instance Controller dans des libellés Text de l’interface Unity, notamment les chronomètres, l’état de la partie, les scores des équipes et les listes de joueurs."
+description: "Affiche l’état du composant Game Instance Controller (chronomètres, états, scores des équipes et listes de joueurs) dans les libellés Text de l’interface Unity."
 tags: [cck, components, gameplay, ui, world]
 source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
-sourceHash: "96ee2794f355"
+sourceHash: "15de542d659e"
 ---
 
-Le composant Score Board Controller relie les libellés `Text` de l’ancien système d’interface Unity à un composant [Game Instance Controller](game-instance-controller). Le jeu y affiche ainsi le chronomètre de la manche, l’état de la partie, le score de chaque équipe et la liste de ses joueurs.
+Le composant Score Board Controller associe les libellés `Text` de l’ancien système d’interface Unity à un composant [Game Instance Controller](game-instance-controller). Le jeu y inscrit automatiquement le chronomètre de la manche, l’état de la partie, les scores des équipes et les listes de joueurs.
 
 <Badge text="Autorisé pour les mondes" variant="success" />
 
-## Champs [#fields]
+Le composant est réservé aux mondes. Le jeu le retire des props et des avatars lors de leur chargement.
+
+## Champs
 
 | Nom | Type | Description |
 | --- | --- | --- |
-| `gameInstanceController` | `GameInstanceController` | Contrôleur qui alimente ce tableau des scores. |
+| `gameInstanceController` | `GameInstanceController` | Contrôleur qui pilote le tableau des scores. |
 | `roundTimers` | `List<Text>` | Libellés qui affichent le chronomètre de la manche au format `mm:ss`. |
-| `roundStatus` | `List<Text>` | Libellés qui affichent l’état de la partie. |
+| `roundStatus` | `List<Text>` | Libellés qui affichent le texte indiquant l’état de la partie. |
 | `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Une entrée par équipe, dans le même ordre que dans la liste `teams` du contrôleur. |
 
-Une entrée `ScoreBoardDisplayElementsTeam` comporte les champs suivants.
+Chaque entrée `ScoreBoardDisplayElementsTeam` comprend les champs suivants.
 
 | Nom | Type | Description |
 | --- | --- | --- |
-| `playerLists` | `List<Text>` | Liste des joueurs de l’équipe, avec un nom par ligne, précédé de `[R] ` si le joueur est prêt ou de `[_] ` sinon. |
+| `playerLists` | `List<Text>` | Liste des membres de l’équipe, avec un nom par ligne précédé de `[R] ` si le joueur est prêt ou de `[_] ` sinon. |
 | `teamScore` | `List<Text>` | Score actuel de l’équipe. |
 
-## Comportement [#behaviour]
+## Comportement
 
-Le tableau des scores dépend entièrement du composant Game Instance Controller pour ses mises à jour. À l’appel de `Start`, il s’inscrit dans la liste `ScoreBoardControllers` de ce composant, qui actualise ensuite les libellés dès que la liste des équipes, les scores ou l’état de la partie changent.
+Le tableau des scores repose entièrement sur le composant Game Instance Controller. Une fois le tableau initialisé, le contrôleur actualise ses libellés dès que la liste des équipes, les scores ou l’état de la partie changent. Un même contrôleur peut piloter plusieurs tableaux des scores.
 
-Le libellé d’état affiche le texte associé à la valeur de `GameInstanceController.GameStates`.
+Les libellés d’état affichent l’état de la partie indiqué par le contrôleur.
 
 | État | Texte |
 | --- | --- |
@@ -40,9 +42,9 @@ Le libellé d’état affiche le texte associé à la valeur de `GameInstanceCon
 | `10` | `game in progress` |
 
 :::note
-Ces champs attendent des libellés de type `UnityEngine.UI.Text`, issu de l’ancien système d’interface Unity, ce qui exclut les libellés TextMeshPro.
+Les champs attendent des libellés de type `UnityEngine.UI.Text` (ancien système d’interface Unity). Il est donc impossible de leur attribuer des libellés TextMeshPro.
 :::
 
-## Composants associés [#related]
+## Composants associés
 
-Pour les autres aspects de la configuration d’une partie, consultez les fiches des composants [Combat System](combat-system) et [Control Point](control-point). Les types `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` et `ABI.CCK.Components.GameInstanceController` se trouvent dans `Assembly-CSharp.dll`.
+Pour les autres aspects de la configuration d’une partie, consultez les fiches des composants [Combat System](combat-system) et [Control Point](control-point).

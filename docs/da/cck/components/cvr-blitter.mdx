@@ -1,49 +1,45 @@
 ---
 title: "CVR Blitter"
-description: "Kopierer en tekstur med Graphics.Blit og et materiale for hvert billede. Komponenten kan rydde rendermålet først eller skrive til flere renderteksturer på én gang."
+description: "Kører Graphics.Blit med et materiale for hvert billede og kan rydde rendermålet eller skrive til flere renderteksturer på én gang."
 source: "CVRBlitter (Assembly-CSharp.dll)"
-sourceHash: "e3191202d1f8"
+sourceHash: "04f68c70bb96"
 ---
 
-CVR Blitter kopierer `originTexture` med `blitMaterial` én gang pr. billede, lige før hovedkameraet renderer. Afhængigt af indstillingerne kan komponenten rydde rendermålet før kopieringen eller skrive til flere renderteksturer i samme renderpass.
+CVR Blitter udfører en blit-kopiering af `originTexture` med `blitMaterial` én gang pr. billede, umiddelbart før hovedkameraet renderer. Komponenten kan rydde rendermålet først eller tegne i flere renderteksturer i samme renderpass.
 
 <Badge text="Tilladt på avatarer og props samt i verdener" variant="success" />
 
-Fordi `CVRBlitter` nedarver fra `CVRRenderComponent`, kan både [CVR Blitter Controller](cvr-blitter-controller) og [CVR Render Controller](cvr-render-controller) stå for kørslen.
+En [CVR Blitter Controller](cvr-blitter-controller) eller [CVR Render Controller](cvr-render-controller) kan køre komponenten i en fast rækkefølge sammen med andre Blitter-komponenter. Ved indlæsning får hver kopi af en avatar eller prop sine egne instanser af blit-materialet og renderteksturerne. To spillere med samme avatar eller to kopier af en prop skriver derfor til hver sin tekstur.
 
 ## Felter [#fields]
 
-| Navn                   | Type              | Beskrivelse |
-|------------------------|-------------------|-------------|
-| `originTexture`        | `RenderTexture`   | Den påkrævede kildetekstur til kopieringen. |
-| `destinationTexture`   | `RenderTexture`   | Den tekstur, som komponenten skriver til i tilstanden med ét rendermål. |
-| `blitMaterial`         | `Material`        | Det påkrævede materiale til blit-kopieringen. |
-| `clearEveryFrame`      | `bool`            | Rydder `destinationTexture` før hver kopiering i tilstanden med ét rendermål, så teksturen starter som gennemsigtig. |
-| `destinationTextures`  | `RenderTexture[]` | De teksturer, som komponenten skriver til i tilstanden med flere rendermål. Komponenten fjerner tomme poster i `Start`. |
-| `_MultiTargetBlitMode` | `bool`            | Skifter til det GL-renderpass, der skriver til flere rendermål. |
+| Navn | Type | Beskrivelse |
+|---|---|---|
+| `originTexture` | `RenderTexture` | Kildetekstur. Påkrævet. |
+| `destinationTexture` | `RenderTexture` | Rendermål i tilstanden med ét rendermål. |
+| `blitMaterial` | `Material` | Materiale til blit-kopieringen. Påkrævet. |
+| `clearEveryFrame` | `bool` | Rydder `destinationTexture`, så den er gennemsigtig inden hver blit-kopiering (tilstanden med ét rendermål). |
+| `destinationTextures` | `RenderTexture[]` | Rendermål i tilstanden med flere rendermål. Komponenten fjerner tomme poster ved start. |
+| `_MultiTargetBlitMode` | `bool` | Skifter til GL-renderpasset med flere rendermål. |
 
 ## Blit-kopiering [#behaviour]
 
-`Execute` udfører kun kopieringen, hvis komponenten er slået til, dens GameObject er aktivt, og både `originTexture` og `blitMaterial` er tilknyttet.
+Komponenten springer blit-kopieringen over, hvis den er slået fra, dens GameObject er inaktivt, eller `originTexture` eller `blitMaterial` mangler.
 
 ### Ét rendermål (standard) [#single-target-mode-default]
 
-Når `destinationTexture` ikke er tilknyttet, skriver komponenten til det aktuelle rendermål med `Graphics.Blit(originTexture, blitMaterial)`. Ellers kopierer den `originTexture` til `destinationTexture` med `blitMaterial`. Er kilden og målet samme tekstur, skriver komponenten først til en midlertidig tekstur og kopierer derefter resultatet tilbage.
+Hvis `destinationTexture` ikke er tilknyttet, kalder komponenten `Graphics.Blit(originTexture, blitMaterial)` og skriver dermed til det aktuelle rendermål. Ellers kopierer den `originTexture` til `destinationTexture` med `blitMaterial`. Er kilden og målet samme tekstur, skriver komponenten først til en midlertidig tekstur og kopierer derefter resultatet tilbage.
 
 ### Flere rendermål [#multi-target-mode]
 
-Når `_MultiTargetBlitMode` er slået til, binder komponenten farvebufferne for alle teksturer i `destinationTextures` på én gang sammen med dybdebufferen fra `destinationTextures[0]`. Derefter tegner den en firkant, der dækker hele skærmen, med renderpass nummer 0 i `blitMaterial`. Under dette renderpass peger materialets `_MainTex` på `originTexture`, hvorefter komponenten gendanner parameterens tidligere værdi.
+Slå `_MultiTargetBlitMode` til for at udfylde flere renderteksturer i ét renderpass. For hvert billede tegner spillet en firkant, der dækker hele skærmen, med det første renderpass i `blitMaterial` i alle teksturer i `destinationTextures` på én gang. Spillet bruger den første teksturs dybdebuffer. Skriv fragmentshaderen, så den returnerer én farve pr. tekstur. `SV_Target0` går til den første post, `SV_Target1` til den anden og så videre. I denne tilstand ignoreres `clearEveryFrame` og `destinationTexture`, men `originTexture` skal stadig være tilknyttet, før spillet tegner noget. Tilknyt selv den tekstur, der skal læses, til materialets `_MainTex`. Spillet indsætter ikke automatisk `originTexture`.
 
 ## Kørselsrækkefølge [#execution-order]
 
-Når CVR Blitter kører selvstændigt, afvikles den ved `Camera.onPreRender` for `Camera.main`. Står komponenten på listen i [CVR Blitter Controller](cvr-blitter-controller), kalder controlleren `SetupBlitterForExternalControl()`, så komponenten stopper sin selvstændige kørsel og i stedet afvikles sammen med de øvrige komponenter i listens rækkefølge.
+En selvstændig Blitter-komponent kører én gang pr. billede, lige før hovedkameraet renderer. Når komponenten er på listen i en [CVR Blitter Controller](cvr-blitter-controller), stopper den med at køre selvstændigt, og controlleren kører den i listens rækkefølge.
 
-Hvis indholdsfilteret blokerer kameraer i det indhold, spilleren ser, fjerner spillet også komponenten (reglen `Removable.Cameras`).
+Hvis en spillers indholdsfilter blokerer kameraer på din avatar eller prop, fjerner spillet denne komponent hos den pågældende spiller.
 
 ## Relaterede sider [#related]
 
-Se også [CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) og [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Kilde [#source]
-
-`CVRBlitter` og `ABI.CCK.Components.CVRRenderComponent` i `Assembly-CSharp.dll`.
+Se [CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) og [CVR Global Shader Updater](cvr-global-shader-updater).

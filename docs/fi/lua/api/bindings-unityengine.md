@@ -1,160 +1,160 @@
 ---
 title: "UnityEngine-sidonnat"
-description: "Unity-tyypit, jotka ovat ChilloutVR:n Luassa käytettävissä UnityEngine-, UnityEngine.AI- ja UnityEngine.UI-moduulien kautta."
+description: "Unity-tyypit, joita ChilloutVR:n Lua voi käyttää UnityEngine-, UnityEngine.AI- ja UnityEngine.UI-moduulien kautta."
 tags: [lua, api, bindings, unity]
 source: "ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule (Assembly-CSharp.dll)"
-sourceHash: "16facd4ab164"
+sourceHash: "b7b9d572684d"
 ---
 
-Valtaosa Lua-skriptin skenessä tekemistä toimista käyttää näitä kolmea moduulia. `require("UnityEngine")` lataa Unityn perustyypit, kuten matemaattiset tietuerakenteet, GameObject-tyypin sekä renderöinnin, animaation, fysiikan, äänen ja hiukkasten tyypit. Navigointityypit saa käyttöön kutsulla `require("UnityEngine.AI")` ja uGUI-komponentit kutsulla `require("UnityEngine.UI")`. Jäsenillä on kääreissä samat nimet kuin Unityssa, ja arvoja voi yleensä kirjoittaa vain objekteihin, jotka kuuluvat skriptin omaan sisältöön.
+Suurin osa skriptin toiminnasta skenessä tapahtuu näiden kolmen moduulin kautta. `require("UnityEngine")` tarjoaa Unityn perustyypit (matemaattiset tietuerakenteet, GameObject-objektit sekä renderöinnin, animaation, fysiikan, äänen ja hiukkasten tyypit), `require("UnityEngine.AI")` navigointityypit ja `require("UnityEngine.UI")` uGUI-komponentit. Jäsenten nimet vastaavat Unityn nimiä, joten niiden toiminta selviää Unityn omasta dokumentaatiosta. Skripti voi lukea kaikkien sellaisten objektien jäseniä, joihin sillä on pääsy. Kirjoitusmetodit ja useimmat tilaa muuttavat metodit toimivat kuitenkin vain skriptin omaan sisältöön kuuluvissa objekteissa ([Konteksti ja käyttöoikeudet](./context-and-permissions#reading-and-changing-objects) luettelee poikkeukset).
 
-Kääreiden toiminta kuvataan [sidontaluettelossa](./bindings) ja käyttöoikeussäännöt sivulla [Konteksti ja käyttöoikeudet](./context-and-permissions). Nykyinen build perustuu Unity 6:een, joten kääreissä on mukana uudempia Unityn jäseniä, kuten `PhysicsMaterial`, joka korvaa nimen `PhysicMaterial`, sekä `transformHandle`, `GetEntityId` ja `Time.timeAsRational`.
+Kustakin Unity-tyypistä on käytettävissä vain osa. Taulukoissa esitellään useimpien skriptien tarvitsemat jäsenet, ja osa metodien ylikuormituksista on jätetty pois. Jos jäsen ei ole käytettävissä, sen käyttö aiheuttaa virheen. Peli käyttää Unity 6:ta, joten Luassa on käytössä sen mukaiset nimet, kuten `Rigidbody.linearVelocity`, `linearDamping` ja `angularDamping` (vanhat nimet `velocity`, `drag` ja `angularDrag` toimivat edelleen rinnakkaisniminä), sekä uudempia jäseniä, kuten `GetEntityId` ja `Time.timeAsRational`. [Sidontaluettelo](./bindings) kuvaa arvojen, operaattorien ja konstruktorien toiminnan, ja [Konteksti ja käyttöoikeudet](./context-and-permissions) esittelee käyttöoikeussäännöt.
 
-## `UnityEngine` [#unityengine]
+## `UnityEngine`
 
 ```lua
 UnityEngine = require("UnityEngine")
 ```
 
-Tämä on moduuleista laajin, joten kukin taulukon rivi esittelee kääreen keskeiset jäsenet. Jos rivillä nimetään kääreluokka, luokasta saa tarkan luettelon kyseisen buildin jäsenistä.
+Tämä on moduuleista laajin, joten kukin taulukon rivi esittelee tyypin keskeiset jäsenet. Neljä tyyppiä toimii vain maailmaskripteissä: `Mesh`, `MeshFilter`, `CharacterController` ja `RenderSettings`. Avatarin tai propin skriptissä niiden käyttö aiheuttaa aina virheen.
 
-### Matematiikan ja geometrian perustyypit (tietuerakenteet) [#core-math--geometry-structs]
+### Matematiikan ja geometrian perustyypit (tietuerakenteet)
 
-Nämä tietuerakenteet välitetään arvoina `_LUASTRUCT_Scripted<Name>`-kääreiden kautta. Moduuli sisältää myös niiden konstruktoreita, kuten `UnityEngine.NewVector3(x, y, z)` ja `UnityEngine.NewQuaternion(...)`.
+Nämä ovat arvotyyppejä, joten arvoa luettaessa saadaan siitä kopio. Luo instanssi kutsumalla tyyppiä esimerkiksi muodossa `UnityEngine.Vector3(x, y, z)` tai vastaavalla funktiolla, kuten `UnityEngine.NewVector3(x, y, z)` tai `UnityEngine.NewQuaternion(x, y, z, w)`.
 
 | Sidottu tyyppi | Jäsenet |
 | --- | --- |
-| `Vector2` | `x`, `y`, aritmeettiset operaatiot, pistetulo, lineaarinen interpolointi ja vektorin pituus. Katso `_LUASTRUCT_ScriptedVector2`. |
-| `Vector2Int` | Kaksiulotteinen vektori, jonka komponentit ovat kokonaislukuja. |
-| `Vector3` | `x`, `y`, `z` ja kaikki vektorilaskennan jäsenet (`Cross`, `Dot`, `Lerp`, `Slerp`, `Project`, `Reflect`, `Distance`, `magnitude`, `normalized`). |
-| `Vector3Int` | Kolmiulotteinen vektori, jonka komponentit ovat kokonaislukuja. |
-| `Vector4` | Komponentit `x`, `y`, `z` ja `w` sekä lineaarinen interpolointi, projektio, pistetulo ja etäisyyden laskenta. |
-| `Quaternion` | `x`, `y`, `z`, `w` sekä `Euler`, `AngleAxis`, `LookRotation`, `Slerp`, `Inverse`, `RotateTowards`. |
-| `Matrix4x4` | 4 × 4 -matriisien perustoiminnot. |
-| `Color` | `r`, `g`, `b`, `a` sekä `Lerp`, `HSVToRGB`, `RGBToHSV`. |
-| `Color32` | Väri, jonka jokainen kanava mahtuu yhteen tavuun. |
+| `Vector2` | `x` ja `y` sekä laskutoimitukset, pistetulo, lineaarinen interpolointi ja pituus. |
+| `Vector2Int` | Kaksiulotteinen kokonaislukuvektori. |
+| `Vector3` | `x`, `y` ja `z` sekä kattavat matemaattiset toiminnot (`Cross`, `Dot`, `Lerp`, `Slerp`, `Project`, `Reflect`, `Distance`, `magnitude`, `normalized`). |
+| `Vector3Int` | Kolmiulotteinen kokonaislukuvektori. |
+| `Vector4` | `x`, `y`, `z` ja `w` sekä lineaarinen interpolointi, projektio, pistetulo ja etäisyys. |
+| `Quaternion` | `x`, `y`, `z`, `w`, `Euler`, `AngleAxis`, `LookRotation`, `Slerp`, `Inverse` ja `RotateTowards`. |
+| `Matrix4x4` | 4x4-matriisin perustoiminnot. |
+| `Color` | `r`, `g`, `b`, `a`; `Lerp`, `HSVToRGB`, `RGBToHSV`. |
+| `Color32` | Väri, jonka kanavien arvot ovat tavun kokoisia. |
 | `Rect` | `x`, `y`, `width`, `height`, `Contains`, `Overlaps`. |
-| `RectInt` | Suorakulmio, jonka koordinaatit ja mitat ovat kokonaislukuja. |
-| `RectOffset` | Vasen ja oikea marginaali sekä ylä- ja alamarginaali. |
+| `RectInt` | Kokonaislukukoordinaatteihin perustuva suorakulmio. |
+| `RectOffset` | Vasen, oikea, ylä- ja alamarginaali. |
 | `Bounds` | Koordinaattiakselien suuntainen rajauslaatikko (`center`, `extents`, `size`, `Contains`, `Encapsulate`, `Expand`, `Intersects`, `SqrDistance`). |
-| `BoundsInt` | Koordinaattiakselien suuntainen rajauslaatikko (AABB), jonka arvot ovat kokonaislukuja. |
-| `BoneWeight` | Luustoon sidotun meshin luupainoista koostuva monikko. |
+| `BoundsInt` | Kokonaislukukoordinaatteihin perustuva koordinaattiakselien suuntainen rajauslaatikko (AABB). |
+| `BoneWeight` | Luustoon sidotun meshin luupainojen monikko. |
 | `BoundingSphere` | Keskipiste ja säde. |
 | `RaycastHit`, `RaycastHit2D` | `point`, `normal`, `distance`, `collider`, `transform`, `rigidbody`, `textureCoord`. |
-| `ContactPoint` | Törmäyksen kosketuspisteen tiedot (`point`, `normal`, `separation`, `thisCollider`, `otherCollider`). |
+| `ContactPoint` | Törmäyksen kosketuspiste (`point`, `normal`, `separation`, `thisCollider`, `otherCollider`). |
 | `ConstraintSource` | `sourceTransform`, `weight`. |
-| `JointDrive`, `JointLimits`, `JointMotor`, `JointSpring`, `SoftJointLimit`, `SoftJointLimitSpring` | Tietuerakenteet fysiikkanivelten parametreille. |
-| `ArticulationDrive` | Nivelketjun toimilaitteen parametrit. |
+| `JointDrive`, `JointLimits`, `JointMotor`, `JointSpring`, `SoftJointLimit`, `SoftJointLimitSpring` | Fysiikkanivelten parametrien tietuerakenteet. |
+| `ArticulationDrive` | Nivelketjun ohjausparametrit. |
 | `SphericalHarmonicsL2` | Ympäristövalon luotaimen kertoimet. |
-| `WheelHit` | Wheel Collider -komponentin näyte pyörän ja alustan kosketuksesta. |
-| `LayerMask` | Tasomaskien käsittelyn aputoiminnot. |
+| `WheelHit` | WheelCollider-komponentin kosketustiedot maasta. |
+| `LayerMask` | Tasojen bittimaskien aputoiminnot. |
 
-### Staattiset aputoiminnot [#static-helpers]
+### Staattiset aputoiminnot
 
-Staattiset aputoiminnot ovat käytettävissä moduulin ainoan instanssin kautta, esimerkiksi kutsulla `UnityEngine.Mathf.Sin(x)`.
+Näitä käytetään moduulin ainoan instanssin kautta, esimerkiksi muodossa `UnityEngine.Mathf.Sin(x)`.
 
 | Sidottu tyyppi | Jäsenet |
 | --- | --- |
-| `Mathf` | Unityn `Mathf`-tyypin kaikki staattiset jäsenet, kuten `Sin`, `Cos`, `Lerp`, `Clamp`, `PerlinNoise` ja `Approximately`. |
+| `Mathf` | Kaikki Unityn `Mathf`-tyypin staattiset jäsenet, esimerkiksi `Sin`, `Cos`, `Lerp`, `Clamp`, `PerlinNoise` ja `Approximately`. |
 | `Time` | `time`, `deltaTime`, `fixedDeltaTime`, `timeScale`, `frameCount`. |
 | `Random` | `value`, `Range`, `insideUnitSphere`, `onUnitSphere`, `rotation`. |
-| `Physics` | `Raycast`, `SphereCast`, `BoxCast`, `OverlapSphere`, `CheckSphere`, `gravity`. Katso `_LUAINSTANCE_ScriptedPhysics`. |
-| `Graphics` | Aputoiminnot tekstuurien piirtämiseen kohteeseen ja muihin piirto-operaatioihin. |
+| `Physics` | `Raycast`, `SphereCast`, `BoxCast`, `Linecast`, `OverlapSphere`, `CheckSphere`, `gravity` ja `AllLayers`. `IgnoreLayerCollision` toimii vain maailmaskripteissä. Kun `Raycast`-kutsulle annetaan sijainti ja suunta, se ottaa argumentit `(origin, direction, maxDistance, layerMask, queryTriggerInteraction)` ja palauttaa osumaa ilmaisevan lipun sekä `RaycastHit`-tietuerakenteen. |
+| `Graphics` | Tekstuurien kohteeseen piirtämisen ja muiden piirtotoimintojen apumetodit. |
 | `ColorUtility` | `TryParseHtmlString`, `ToHtmlStringRGB`. |
-| `AnimatorUtility` | Humanoidirigin Transformien optimointi ja optimoinnin purkaminen. |
+| `AnimatorUtility` | Humanoidirigin Transform-komponenttien optimointi ja optimoinnin purkaminen. |
 | `AudioRenderer`, `AudioSettings` | Toistoasetukset. |
-| `RenderSettings` | Skyboxin, ympäristövalaistuksen ja sumun asetukset. |
-| `Compass` | Mobiililaitteen kompassi on käytettävissä Luasta, mutta työpöytätilassa se ei välttämättä toimi. |
+| `RenderSettings` | Vain maailmaskripteissä. `skybox`, ympäristövalo (`ambientLight`, `ambientMode` ja niihin liittyvät jäsenet) sekä sumu (`fog`, `fogColor`, `fogDensity` ja niihin liittyvät jäsenet). |
+| `Compass` | Mobiililaitteen kompassi. Saatavilla, mutta ei välttämättä toimi tietokoneella. |
 
-### GameObject-hierarkia, komponentit ja Transformit [#gameobject-tree-components-transforms]
+### GameObject-hierarkia, komponentit ja Transformit
 
 | Sidottu tyyppi | Keskeiset jäsenet |
 | --- | --- |
-| `UnityEngine.Object` | Kaikkien Unity-objektien kantaluokka, joka tarjoaa jäsenet `name`, `GetInstanceID`, `ToString`, `Destroy` ja `DestroyImmediate` sekä yhtäsuuruusvertailun. Viimeisen metodin käyttöä rajoitetaan. |
-| `GameObject` | `name`, `tag`, `layer`, `activeSelf`, `activeInHierarchy`, `transform`, `SetActive`, `AddComponent(typeName)`, `GetComponent(typeName)`, `GetComponentInChildren`, `GetComponents`, `TryGetComponent`. Haku toimii yhteisten [komponenttien hakumetodien](./bindings#component-helpers) kautta. |
-| `Transform` | `position`, `localPosition`, `rotation`, `localRotation`, `eulerAngles`, `localScale`, `parent`, `forward`, `up`, `right`, `Translate`, `Rotate`, `LookAt`, `Find`, lapsiobjektien läpikäynti, `DetachChildren`, `SetParent`, `SetSiblingIndex`, `InverseTransformPoint`, `TransformDirection`. Katso `_LUAINSTANCE_ScriptedTransform`. |
-| `RectTransform` | Kääre lisää jäsenet `anchoredPosition`, `sizeDelta`, `pivot`, `anchorMin`, `anchorMax`, `offsetMin`, `offsetMax`, `GetWorldCorners` ja `GetLocalCorners`. Katso `_LUAINSTANCE_ScriptedRectTransform`. |
-| `Component`, `Behaviour`, `MonoBehaviour`, `ScriptableObject`, `StateMachineBehaviour`, `TrackedReference` | Kantaluokkien sidonnat, joissa keskeisiä ovat `gameObject`, `transform`, `enabled` ja yhtäsuuruusvertailu. |
+| `UnityEngine.Object` | Kaikkien Unity-objektien kantatyyppi, jonka jäseniä ovat `name`, `GetInstanceID`, `GetEntityId` ja `ToString` sekä yhtäsuuruusvertailu. `Destroy` ei ole käytettävissä, joten piilota objektit kutsulla `SetActive(false)`. |
+| `GameObject` | `name`, `tag`, `layer`, `activeSelf`, `activeInHierarchy`, `transform`, `SetActive`, `GetComponent(typeName)`, `GetComponentInChildren`, `GetComponents` ja `TryGetComponent`. `AddComponent` ei ole käytettävissä. Komponenttihakuun annetaan tyypin nimi. Katso [komponenttien aputoiminnot](./bindings#component-helpers). `UnityEngine.GameObject(name)` luo objektin. `Instantiate` ja `CreatePrimitive` toimivat vain maailmaskripteissä. |
+| `Transform` | `position`, `localPosition`, `rotation`, `localRotation`, `eulerAngles`, `localEulerAngles`, `localScale`, `lossyScale`, `parent`, `root`, `forward`, `up`, `right`, `Translate`, `Rotate`, `LookAt`, `Find`, `childCount`, `GetChild`, `SetParent`, `IsChildOf`, `GetSiblingIndex`, `SetSiblingIndex`, `TransformPoint`, `InverseTransformPoint`, `TransformDirection`, `InverseTransformDirection`. |
+| `RectTransform` | Lisäksi `anchoredPosition`, `anchoredPosition3D`, `sizeDelta`, `pivot`, `anchorMin`, `anchorMax`, `offsetMin` ja `offsetMax`. |
+| `Component`, `Behaviour`, `MonoBehaviour`, `ScriptableObject`, `StateMachineBehaviour`, `TrackedReference` | Kantaluokkien jäsenet, lähinnä `gameObject`, `transform` ja `enabled` sekä yhtäsuuruusvertailu. |
 
-### Renderöinti ja meshit [#rendering--mesh]
+### Renderöinti ja mesh
 
-| Sidottu tyyppi | Huomautukset |
+| Sidottu tyyppi | Huomioita |
 | --- | --- |
-| `Renderer`, `MeshRenderer`, `SkinnedMeshRenderer`, `BillboardRenderer`, `CanvasRenderer` | `enabled`, `material`, `sharedMaterial`, `materials`, `bounds`, `sortingLayer`, `sortingOrder`, `receiveShadows`, `shadowCastingMode`. Materiaalin voi vaihtaa asettamalla `material`-ominaisuuden vain `SELF`-käyttöalueella. Tarkemmat jäsenluettelot ovat kääreissä `_LUAINSTANCE_ScriptedMeshRenderer` ja `_LUAINSTANCE_ScriptedSkinnedMeshRenderer`. |
-| `Mesh` | `vertices`, `normals`, `tangents`, `uv`, `uv2`…`uv8`, `colors`, `triangles`, `bounds`, `bindposes`, `boneWeights`, `blendShapeCount`, `GetBlendShapeName`, `SetVertices`, `SetTriangles`, `RecalculateNormals`, `RecalculateBounds`, `Clear`. Katso `_LUAINSTANCE_ScriptedMesh`. |
-| `MeshFilter` | `mesh`, `sharedMesh`. |
-| `Material` | `color`, `mainTexture`, `mainTextureOffset`, `mainTextureScale`, `shader`, `SetColor`, `SetFloat`, `SetInt`, `SetVector`, `SetMatrix`, `SetTexture`, `GetColor`, `GetFloat`, `GetVector`, `HasProperty`, `EnableKeyword`, `DisableKeyword`. |
-| `Texture`, `Texture2D`, `Texture3D`, `RenderTexture`, `Cubemap`, `CubemapArray`, `GraphicsTexture` | Tekstuurien perustyyppien jäseniä ovat `width`, `height`, `format`, `filterMode` ja `wrapMode`. `GraphicsTexture` (`UnityEngine.Rendering.GraphicsTexture`) on uusi nykyisessä buildissa. `Texture2D` tarjoaa lisäksi jäsenet `SetPixel`, `SetPixels`, `GetPixel`, `Apply`, `EncodeToPNG`, `EncodeToJPG` ja `LoadImage`. |
+| `Renderer`, `MeshRenderer`, `SkinnedMeshRenderer`, `BillboardRenderer`, `CanvasRenderer` | `enabled`, `material`, `sharedMaterial`, `materials`, `sharedMaterials`, `bounds`, `sortingLayerName`, `sortingLayerID`, `sortingOrder`, `receiveShadows` ja `shadowCastingMode`. Tyypillä `SkinnedMeshRenderer` on lisäksi jäsenet `GetBlendShapeWeight`, `SetBlendShapeWeight`, `rootBone` ja `bones`. Materiaalia voi muuttaa vain skriptin omaan sisältöön kuuluvissa renderöijissä. |
+| `Mesh` | Vain maailmaskripteissä. `vertices`, `normals`, `tangents`, `uv`:sta `uv8`:aan, `colors`, `triangles`, `bounds`, `bindposes`, `boneWeights`, `blendShapeCount`, `GetBlendShapeName`, `SetVertices`, `SetTriangles`, `RecalculateNormals`, `RecalculateBounds` ja `Clear`. Luo mesh kutsulla `UnityEngine.Mesh()`. Esimerkissä [Meshin luominen ajon aikana](../examples/runtime-mesh-gen) luodaan kuutio. |
+| `MeshFilter` | Vain maailmaskripteissä. `mesh`. |
+| `Material` | `color`, `mainTexture`, `mainTextureOffset`, `mainTextureScale`, `shader`, `renderQueue`, `SetColor`, `SetFloat`, `SetInteger`, `SetVector`, `SetMatrix`, `SetTexture`, `GetColor`, `GetFloat`, `GetInteger`, `GetVector`, `HasProperty`, `EnableKeyword` ja `DisableKeyword`. Materiaaleja ei voi luoda Luasta. |
+| `Texture`, `Texture2D`, `Texture3D`, `RenderTexture`, `Cubemap`, `CubemapArray`, `GraphicsTexture` | `width`, `height`, `format`, `filterMode` ja `wrapMode`. Tyypillä `Texture2D` on lisäksi jäsenet `SetPixel`, `SetPixels`, `GetPixel`, `GetPixels`, `ReadPixels` ja `Apply`. Luasta voi luoda vain tyyppejä `Cubemap` ja `CubemapArray`. |
 | `Shader` | `Find(name)`, `isSupported`, `passCount`, `renderQueue`. |
-| `Camera` | Täydellinen jäsenluettelo on kääreessä `_LUAINSTANCE_ScriptedCamera`. Siinä ovat esimerkiksi `fieldOfView`, `nearClipPlane`, `farClipPlane`, `orthographic`, `orthographicSize`, `clearFlags`, `backgroundColor`, `cullingMask`, `targetTexture`, `Render`, `ScreenPointToRay`, `WorldToScreenPoint`, `ScreenToWorldPoint`, `ViewportToWorldPoint` sekä useita renderöintiputken ominaisuuksia, joita voi vain lukea. |
+| `Camera` | `fieldOfView`, `nearClipPlane`, `farClipPlane`, `orthographic`, `orthographicSize`, `clearFlags`, `backgroundColor`, `cullingMask`, `targetTexture`, `Render`, `ScreenPointToRay`, `WorldToScreenPoint`, `ScreenToWorldPoint` ja `ViewportToWorldPoint` sekä useita vain luettavia renderöintiominaisuuksia. `GetSkyboxMaterial` toimii vain maailmaskripteissä. |
 | `Canvas` | `renderMode`, `worldCamera`, `sortingOrder`, `pixelPerfect`, `planeDistance`. |
 | `CanvasGroup` | `alpha`, `interactable`, `blocksRaycasts`. |
-| `LookAtConstraint`, `AimConstraint`, `ParentConstraint`, `PositionConstraint`, `RotationConstraint`, `ScaleConstraint` | `weight`, `constraintActive`, `AddSource`, `RemoveSource`, `SetSource`. |
+| `LookAtConstraint`, `AimConstraint`, `ParentConstraint`, `PositionConstraint`, `RotationConstraint`, `ScaleConstraint` | `weight`, `constraintActive`, `AddSource`, `RemoveSource`. |
 | `Gradient` | `colorKeys`, `alphaKeys`, `Evaluate`, `mode`. |
-| `ScriptableCullingParameters` | Tietuerakenne renderöinnin karsintaputken parametreille. |
+| `ScriptableCullingParameters` | Karsintaprosessin parametrien tietuerakenne. |
 
-### Animaatio [#animation]
+### Animaatio
 
-| Sidottu tyyppi | Huomautukset |
+| Sidottu tyyppi | Huomioita |
 | --- | --- |
 | `Animator` | `runtimeAnimatorController`, `avatar`, `rootPosition`, `rootRotation`, `applyRootMotion`, `speed`, `updateMode`, `cullingMode`, `GetFloat`/`SetFloat`, `GetBool`/`SetBool`, `GetInteger`/`SetInteger`, `SetTrigger`, `ResetTrigger`, `IsInTransition`, `Play`, `CrossFade`, `GetCurrentAnimatorStateInfo`, `GetLayerWeight`, `SetLayerWeight`, `GetIKPosition`, `SetIKPosition`, `SetIKRotation`, `GetBoneTransform`. |
-| `Animation` | Vanhan animaatiojärjestelmän komponentti, joka tarjoaa toiston, ristiinhäivytyksen ja IsPlaying-tarkistuksen. |
+| `Animation` | Vanhan animaatiojärjestelmän komponentti (play, crossfade, IsPlaying). |
 | `AnimationClip` | `name`, `length`, `frameRate`, `wrapMode`, `events`. |
 | `AnimationCurve` | `keys`, `Evaluate`, `AddKey`, `MoveKey`. |
 | `AnimationEvent` | `functionName`, `time`, `floatParameter`, `intParameter`, `stringParameter`. |
-| `AnimationState` | Vanhan animaatiojärjestelmän animaatiotila. |
-| `AnimatorOverrideController`, `RuntimeAnimatorController` | Animator-ohjainten resurssityypit. Korvaava ohjain tarjoaa indeksoijan `this[clipName]`. |
+| `AnimationState` | Vanhan animaatiojärjestelmän tila. |
+| `AnimatorOverrideController`, `RuntimeAnimatorController` | Animator-ohjainten resurssit. Korvaavien animaatioleikkeiden ohjaimessa on indeksoija `this[clipName]`. |
 | `AnimatorControllerParameter` | `name`, `type`, `defaultFloat`, `defaultInt`, `defaultBool`. |
 | `Avatar`, `AvatarMask` | Humanoid-avatarin resurssi ja maski. |
-| `Motion` | Sekoituspuussa käytettävien liikkeiden kantaluokka. |
+| `Motion` | Blend Tree -liikkeiden kantatyyppi. |
 
-Animator-kyselyiden palauttamilla arvotyyppisillä tietuerakenteilla `AnimatorClipInfo`, `AnimatorStateInfo` ja `AnimatorTransitionInfo` on myös kääreet.
+Myös tietuerakenteet `AnimatorClipInfo`, `AnimatorStateInfo` ja `AnimatorTransitionInfo` ovat käytettävissä sidontojen kautta. Animator-kyselyt palauttavat näitä arvotyyppejä.
 
-### Fysiikka [#physics]
+### Fysiikka
 
-| Sidottu tyyppi | Huomautukset |
+| Sidottu tyyppi | Huomioita |
 | --- | --- |
-| `Rigidbody` | `mass`, `drag`, `angularDrag`, `useGravity`, `isKinematic`, `velocity`, `angularVelocity`, `position`, `rotation`, `AddForce`, `AddTorque`, `AddForceAtPosition`, `MovePosition`, `MoveRotation`, `Sleep`, `WakeUp`, `IsSleeping`. |
-| `ArticulationBody` | PhysX:n nivelketjun kääre, joka kattaa toimilaitteen ja nivelen asetukset sekä jäsenet `linearVelocity` ja `AddForce`. |
-| `Collider`, `BoxCollider`, `SphereCollider`, `CapsuleCollider`, `MeshCollider`, `WheelCollider`, `TerrainCollider`, `CharacterController` | `enabled`, `isTrigger`, `material`, `sharedMaterial` ja `bounds` sekä tyypistä riippuvat mittakentät (`size`, `radius`, `center`, `height`). |
-| `CharacterJoint`, `ConfigurableJoint`, `FixedJoint`, `HingeJoint`, `SpringJoint`, `Joint` | Fysiikkanivelten tavalliset jäsenet `connectedBody`, `anchor`, `breakForce`, `xMotion`, `yMotion` ja `zMotion` sekä akselikohtaiset toimilaitteet. |
+| `Rigidbody` | `mass`, `linearDamping`, `angularDamping`, `useGravity`, `isKinematic`, `linearVelocity`, `angularVelocity`, `position`, `rotation`, `AddForce`, `AddTorque`, `AddForceAtPosition`, `MovePosition`, `MoveRotation`, `Sleep`, `WakeUp`, `IsSleeping`. |
+| `ArticulationBody` | Nivelketjun ohjaimen ja nivelten asetukset sekä `linearVelocity` ja `AddForce`. |
+| `Collider`, `BoxCollider`, `SphereCollider`, `CapsuleCollider`, `MeshCollider`, `WheelCollider`, `TerrainCollider`, `CharacterController` | `enabled`, `isTrigger`, `material`, `sharedMaterial` ja `bounds` sekä tyyppikohtaiset kokokentät (`size`, `radius`, `center`, `height`). `CharacterController` toimii vain maailmaskripteissä. |
+| `CharacterJoint`, `ConfigurableJoint`, `FixedJoint`, `HingeJoint`, `SpringJoint`, `Joint` | Fysiikkanivelten tavalliset jäsenet (`connectedBody`, `anchor`, `breakForce`, `xMotion`, `yMotion`, `zMotion`) sekä akselikohtaiset ohjaimet. |
 | `Collision`, `Collision2D` | Törmäyksen tiedot (`relativeVelocity`, `contacts`, `impulse`, `gameObject`, `transform`, `rigidbody`). |
-| `Cloth` | Komponentti kankaan simulointiin. |
-| `ConstantForce`, `ConstantForce2D` | Kohdistavat objektiin jatkuvan vakiovoiman. |
+| `Cloth` | Kankaan simulointikomponentti. |
+| `ConstantForce`, `ConstantForce2D` | Kohdistaa jatkuvan voiman. |
 | `PhysicsMaterial2D` | 2D-fysiikkamateriaali. |
-| `PhysicsUpdateBehaviour2D` | 2D-fysiikan vaikutinkomponenttien kantaluokka. |
+| `PhysicsUpdateBehaviour2D` | 2D-fysiikan vaikutuskomponenttien kantatyyppi. |
 
-### 2D-fysiikka [#physics-2d]
+### 2D-fysiikka
 
-| Sidottu tyyppi | Huomautukset |
+| Sidottu tyyppi | Huomioita |
 | --- | --- |
-| `AnchoredJoint2D`, `Joint2D` | 2D-fysiikkanivelten kantaluokat. |
-| `AreaEffector2D`, `BuoyancyEffector2D`, `Effector2D` | Kenttiin perustuvat 2D-fysiikan vaikutinkomponentit. |
-| `BoxCollider2D`, `CapsuleCollider2D`, `CircleCollider2D`, `CompositeCollider2D`, `Collider2D` | 2D-törmäyttimien kentät `size`, `radius`, `edgeRadius` ja `usedByComposite` sekä kosketuskyselyt. |
+| `AnchoredJoint2D`, `Joint2D` | 2D-nivelten kantatyypit. |
+| `AreaEffector2D`, `BuoyancyEffector2D`, `Effector2D` | 2D-fysiikan alueelliset vaikutuskomponentit. |
+| `BoxCollider2D`, `CapsuleCollider2D`, `CircleCollider2D`, `CompositeCollider2D`, `Collider2D` | 2D-törmäyttimien jäsenet `size`, `radius` ja `edgeRadius` sekä kosketuskyselyt. |
 
-### Ääni [#audio]
+### Ääni
 
-| Sidottu tyyppi | Huomautukset |
+| Sidottu tyyppi | Huomioita |
 | --- | --- |
 | `AudioSource` | `clip`, `outputAudioMixerGroup`, `volume`, `pitch`, `mute`, `loop`, `priority`, `spatialBlend`, `dopplerLevel`, `rolloffMode`, `minDistance`, `maxDistance`, `Play`, `PlayOneShot`, `Stop`, `Pause`, `UnPause`, `isPlaying`, `time`, `timeSamples`. |
-| `AudioListener` | `volume`, `pause`. |
-| `AudioClip` | `length`, `samples`, `channels`, `frequency`, `loadState`, `GetData`, `SetData`. |
-| `AudioReverbZone` | Esiasetus alueella kuuluvalle tilakaiulle. |
+| `AudioListener` | Itse komponentin jäsenet (`enabled`, `velocityUpdateMode`). Kuuntelijan globaali äänenvoimakkuus ei ole käytettävissä. |
+| `AudioClip` | `length`, `samples`, `channels`, `frequency`, `loadState`, `GetData`. |
+| `AudioReverbZone` | Alueen tilakaiun esiasetus. |
 | `AudioBehaviour` | Kantaluokka. |
 
-### Hiukkaset [#particles]
+### Hiukkaset
 
-`ParticleSystem`-kääre sisältää sisäiset tietuerakenteet `Burst`, `ColliderData`, `CollisionModule`, `ColorBySpeedModule`, `ColorOverLifetimeModule`, `CustomDataModule`, `EmissionModule`, `EmitParams`, `ExternalForcesModule`, `ForceOverLifetimeModule`, `InheritVelocityModule`, `LifetimeByEmitterSpeedModule`, `LightsModule`, `LimitVelocityOverLifetimeModule`, `SubEmittersModule`, `MinMaxGradient`, `NoiseModule`, `Particle`, `PlaybackState`, `RotationBySpeedModule`, `RotationOverLifetimeModule`, `ShapeModule`, `SizeBySpeedModule`, `SizeOverLifetimeModule`, `TextureSheetAnimationModule`, `TrailModule`, `Trails` ja `VelocityOverLifetimeModule`. Kukin vastaa samannimistä Unityn moduulia, jonka kytkimiä ja animaatiokäyriä voi käyttää kääreen kautta. Kaikki jäsenet on lueteltu kääreessä `_LUAINSTANCE_ScriptedParticleSystem`.
+Tyypin `ParticleSystem` mukana ovat seuraavat moduulityypit: `Burst`, `ColliderData`, `CollisionModule`, `ColorBySpeedModule`, `ColorOverLifetimeModule`, `CustomDataModule`, `EmissionModule`, `EmitParams`, `ExternalForcesModule`, `ForceOverLifetimeModule`, `InheritVelocityModule`, `LifetimeByEmitterSpeedModule`, `LightsModule`, `LimitVelocityOverLifetimeModule`, `SubEmittersModule`, `MinMaxGradient`, `NoiseModule`, `Particle`, `PlaybackState`, `RotationBySpeedModule`, `RotationOverLifetimeModule`, `ShapeModule`, `SizeBySpeedModule`, `SizeOverLifetimeModule`, `TextureSheetAnimationModule`, `TrailModule`, `Trails` ja `VelocityOverLifetimeModule`. Kukin vastaa samannimistä Unityn moduulia ja tarjoaa sen vaihtovalinnat ja käyrät käyttöön.
 
-### Skenet, resurssit ja muut tyypit [#misc--scene--assets]
+### Muut tyypit, skene ja resurssit
 
-| Sidottu tyyppi | Huomautukset |
+| Sidottu tyyppi | Huomioita |
 | --- | --- |
-| `Scene` | Skenen tietuerakenne (`name`, `path`, `buildIndex`, `rootCount`, `GetRootGameObjects`). |
+| `Scene` | `name`, `path`, `buildIndex`, `rootCount`, `isLoaded`, `IsValid`. |
 | `TextMesh` | Vanhan järjestelmän 3D-teksti (`text`, `font`, `fontSize`, `color`, `alignment`). |
-| `BillboardAsset` | Tasokuva, jolla voi korvata puun tai muun kohteen 3D-mallin. |
+| `BillboardAsset` | Puun tai muun 3D-kohteen korvaava tasokuva. |
 
-## `UnityEngine.AI` [#unityengineai]
+## `UnityEngine.AI`
 
 ```lua
 UnityEngineAI = require("UnityEngine.AI")
@@ -162,12 +162,12 @@ UnityEngineAI = require("UnityEngine.AI")
 
 | Sidottu tyyppi | Kuvaus |
 | --- | --- |
-| `NavMesh` | Navigointiverkon globaalit staattiset kyselytoiminnot `SamplePosition`, `Raycast`, `CalculatePath`, `FindClosestEdge`, `allAreas` ja `GetAreaNames` sekä linkkien apumetodit (`IsLinkActive`, `SetLinkActive`, `IsLinkOccupied`, `IsLinkValid`, `GetLinkOwner`, `SetLinkOwner`). Jäsenet ovat käytettävissä muodossa `UnityEngineAI.NavMesh.*`, ja täydellinen luettelo on kääreessä `_LUASTATIC_ScriptedNavMesh`. |
-| `NavMeshAgent` | Navigointiagentin komponentti (`destination`, `speed`, `angularSpeed`, `acceleration`, `stoppingDistance`, `SetDestination`, `ResetPath`, `Warp`, `isStopped`, `remainingDistance`, `pathStatus`). Täydellinen jäsenluettelo on kääreessä `_LUAINSTANCE_ScriptedNavMeshAgent`. |
-| `NavMeshData` | Valmiiksi lasketun navigointiverkon sisältävä resurssi. |
-| `NavMeshHit` | Tietuerakenne, jonka `SamplePosition` ja `Raycast` palauttavat (`position`, `normal`, `distance`, `mask`, `hit`). |
+| `NavMesh` | Navigointiverkon kyselyt `SamplePosition`, `Raycast`, `CalculatePath`, `FindClosestEdge`, `AllAreas` ja `GetAreaNames` sekä linkkien aputoiminnot (`IsLinkActive`, `SetLinkActive`, `IsLinkOccupied`, `IsLinkValid`, `GetLinkOwner`, `SetLinkOwner`). Käyttö muodossa `UnityEngineAI.NavMesh.*`. |
+| `NavMeshAgent` | Navigointiagentin komponentti (`destination`, `speed`, `angularSpeed`, `acceleration`, `stoppingDistance`, `SetDestination`, `ResetPath`, `Warp`, `isStopped`, `remainingDistance`, `pathStatus`). |
+| `NavMeshData` | Valmiiksi lasketun navigointiverkon resurssi. |
+| `NavMeshHit` | Metodien `SamplePosition` ja `Raycast` palauttama tietuerakenne (`position`, `normal`, `distance`, `mask`, `hit`). |
 
-## `UnityEngine.UI` [#unityengineui]
+## `UnityEngine.UI`
 
 ```lua
 UI = require("UnityEngine.UI")
@@ -175,27 +175,29 @@ UI = require("UnityEngine.UI")
 
 | Sidottu tyyppi | Kuvaus |
 | --- | --- |
-| `UIBehaviour` | uGUI:n kantaluokka, jonka jäseniin kuuluvat `IsActive` ja `IsDestroyed`. |
-| `AnimationTriggers` | `Selectable`-tyypin laukaisinten nimet samassa tietorakenteessa (`normalTrigger`, `highlightedTrigger`, `pressedTrigger`, `selectedTrigger`, `disabledTrigger`). |
+| `UIBehaviour` | uGUI:n kantaluokka, jonka jäseniä ovat `IsActive` ja `IsDestroyed`. |
+| `AnimationTriggers` | Tyypin `Selectable` laukaisimien nimet samassa tietorakenteessa (`normalTrigger`, `highlightedTrigger`, `pressedTrigger`, `selectedTrigger`, `disabledTrigger`). |
 | `BaseMeshEffect` | Meshiä muokkaavien käyttöliittymätehosteiden kantaluokka. |
 | `BaseRaycaster` | Käyttöliittymän sädetestauskomponenttien kantaluokka. |
-| `Button` | Tapahtuma `onClick` sekä `interactable`, siirtymä ja `OnSubmit`. Täydellinen jäsenluettelo on kääreessä `_LUAINSTANCE_ScriptedButton`. |
+| `Button` | `interactable`, siirtymä ja `OnSubmit`. |
 | `CanvasScaler` | `uiScaleMode`, `referenceResolution`, `screenMatchMode`, `matchWidthOrHeight`, `dynamicPixelsPerUnit`. |
-| `Dropdown` | `value`, `options`, `captionText`, `captionImage`, `itemText`, `itemImage`, `template`, `onValueChanged`. |
-| `FontData` | Tekstin tyylin määrittävä tietuerakenne (`font`, `fontSize`, `fontStyle`, `alignment`). |
-| `Graphic` | Piirrettävien käyttöliittymäelementtien kantaluokka (`color`, `material`, `raycastTarget`, `canvas`, `SetVerticesDirty`, `SetLayoutDirty`). |
+| `Dropdown` | `value`, `options`, `captionText`, `captionImage`, `itemText`, `itemImage`, `template`. |
+| `FontData` | Tekstin tyylin tietuerakenne (`font`, `fontSize`, `fontStyle`, `alignment`). |
+| `Graphic` | Renderöitävien käyttöliittymäelementtien kantaluokka (`color`, `raycastTarget`, `canvas`, `mainTexture`, `CrossFadeColor`, `CrossFadeAlpha`). |
 | `GraphicRaycaster` | Canvas-komponentin sädetestaus (`ignoreReversedGraphics`, `blockingObjects`). |
 | `GridLayoutGroup` | `cellSize`, `spacing`, `startCorner`, `startAxis`, `constraint`, `constraintCount`, `childAlignment`. |
 | `HorizontalLayoutGroup`, `VerticalLayoutGroup`, `HorizontalOrVerticalLayoutGroup`, `LayoutGroup` | `spacing`, `childAlignment`, `childForceExpandWidth`/Height, `childControlWidth`/Height. |
 | `Image` | `sprite`, `color`, `type`, `fillMethod`, `fillAmount`, `preserveAspect`, `raycastTarget`. |
-| `InputField` | `text`, `placeholder`, `characterLimit`, `contentType`, `lineType`, `onValueChanged`, `onEndEdit`, `ActivateInputField`, `DeactivateInputField`, `Select`. |
+| `InputField` | `text`, `placeholder`, `characterLimit`, `contentType`, `lineType`, `ActivateInputField`, `DeactivateInputField`, `Select`. |
 | `LayoutElement` | `preferredWidth`, `preferredHeight`, `minWidth`, `minHeight`, `flexibleWidth`, `flexibleHeight`, `ignoreLayout`. |
 | `Mask` | `showMaskGraphic`, `IsRaycastLocationValid`. |
-| `MaskableGraphic` | Lapsiobjektien grafiikkaelementtien `maskable`-lippu. |
+| `MaskableGraphic` | Lapsiobjektien grafiikan `maskable`-lippu. |
 | `Outline`, `Shadow` | `effectColor`, `effectDistance`, `useGraphicAlpha`. |
-| `Scrollbar` | `value`, `size`, `numberOfSteps`, `direction`, `onValueChanged`. |
-| `Selectable` | Valittavien käyttöliittymäelementtien kantaluokka (`interactable`, `targetGraphic`, `transition`, `colors`, `spriteState`, `animationTriggers`, `navigation`, `Select`). |
-| `Slider` | `minValue`, `maxValue`, `value`, `wholeNumbers`, `direction`, `onValueChanged`. |
+| `Scrollbar` | `value`, `size`, `numberOfSteps`, `direction`. |
+| `Selectable` | Valittavien käyttöliittymäelementtien kantatyyppi (`interactable`, `targetGraphic`, `transition`, `colors`, `spriteState`, `animationTriggers`, `navigation`, `Select`). |
+| `Slider` | `minValue`, `maxValue`, `value`, `wholeNumbers`, `direction`. |
 | `Text` | `text`, `font`, `fontSize`, `fontStyle`, `alignment`, `color`, `supportRichText`, `horizontalOverflow`, `verticalOverflow`, `resizeTextForBestFit`. |
-| `Toggle` | `isOn`, `group`, `graphic`, `onValueChanged`. |
+| `Toggle` | `isOn`, `group`, `graphic`. |
 | `ToggleGroup` | `allowSwitchOff`, `NotifyToggleOn`, `AnyTogglesOn`, `ActiveToggles`, `SetAllTogglesOff`. |
+
+uGUI:n tapahtumaominaisuuksia (`onClick`, `onValueChanged`, `onEndEdit`, `onSubmit`) ei voi käyttää Luasta, koska pelissä ei ole näiden tapahtumaobjektien Lua-vastineita. Ominaisuuden lukeminen aiheuttaa virheen, eikä skripti voi lisätä tapahtumalle kuuntelijoita. Lue `value`, `isOn` tai `text` funktiossa `Update` ja toteuta pelaajan napsauttamat kohteet [CVR Interactable](/cck/components/cvr-interactable) -komponentilla käyttäen Lua Function Call -toimintoa.

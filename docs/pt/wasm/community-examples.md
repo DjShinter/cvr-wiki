@@ -1,13 +1,13 @@
 ---
 title: Exemplos da comunidade
-description: Projetos WASM compartilhados por criadores do CVR, com notas sobre o que cada um demonstra e como compilá-lo com o CCK atual.
+description: Projetos WASM compartilhados por criadores do CVR, o que cada um demonstra e quais ajustes são necessários para compilá-los com o CCK atual.
 tags: [wasm, examples, community]
-sourceHash: "f3eb3259a961"
+sourceHash: "452207720110"
 ---
 
-Criadores da comunidade de testes do CVR compartilharam os projetos WASM reunidos nesta página. As notas de cada projeto explicam o que ele demonstra e quais chamadas precisam ser atualizadas para funcionar com o CCK atual, a versão 4.0.3-Preview.2-WASM. A maioria dos scripts antigos é afetada pelas mesmas mudanças de API. Propriedades deram lugar a métodos (`Player.Username` agora é `GetUsername()`), `BufferReaderWriter` deu lugar a dois tipos, `BufferWriter` e `BufferReader`, e os métodos de movimento do jogador local passaram para `LocalPlayer.CharacterController`.
+Esta página reúne projetos WASM que criadores compartilharam na comunidade de testes do CVR, com explicações sobre cada exemplo e as chamadas que precisam ser atualizadas para o CCK atual, na versão 4.0.3-Preview.2-WASM. A maioria dos scripts antigos apresenta problemas nos mesmos pontos. Os membros que eram propriedades passaram a ser métodos (`Player.Username` agora é `GetUsername()`), `BufferReaderWriter` foi dividido em `BufferWriter` e `BufferReader`, e o controle do movimento do jogador local passou para `LocalPlayer.CharacterController`.
 
-## Mudanças na API [#api-moves-to-check]
+## Mudanças na API
 
 | Antes | Agora |
 | --- | --- |
@@ -16,63 +16,63 @@ Criadores da comunidade de testes do CVR compartilharam os projetos WASM reunido
 | `new BufferReaderWriter(n)` + `Write` + `w.Buffer.Slice(0, w.Length)` | `using var w = new BufferWriter(n);` + `Write` + `Networking.SendMessage(w, ...)` ou `w.Span` |
 | `new BufferReaderWriter(message)` + `Read` | `new BufferReader(message)` + `Read` |
 | `LocalPlayer.GetPosition()` / `GetRotation()` | `LocalPlayer.CharacterController.GetPosition()` / `GetRotation()` |
-| `LocalPlayer.SetPosition(p)`, `SetVelocity`, `SetImmobilized`, `SignalDiscontinuity` | Métodos de mesmo nome em `LocalPlayer.CharacterController` (`SetPosition` recebe o sinalizador `updateGround`). |
+| `LocalPlayer.SetPosition(p)`, `SetVelocity`, `SetImmobilized`, `SignalDiscontinuity` | Os mesmos métodos em `LocalPlayer.CharacterController` (`SetPosition` recebe o sinalizador `updateGround`). |
 
-`LocalPlayer.PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera()` e `Respawn()` permanecem disponíveis em `LocalPlayer`.
+`LocalPlayer.PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera()` e `Respawn()` continuam em `LocalPlayer`.
 
-## GB Emulator [#gb-emulator]
+## GB Emulator
 
 | Campo | Valor |
 | --- | --- |
 | ID do mundo | `w+acebfff3-ec94-4d05-bdc0-cd3e72b6eee4` |
 | Código-fonte | https://github.com/NotAKidoS/chilloutvr-gameboy |
-| Pasta de ROMs | `%LOCALAPPDATA%/ChilloutVR/LocalStorage/acebfff3-ec94-4d05-bdc0-cd3e72b6eee4/` |
-| Uso | Coloque os arquivos `.gb` na pasta indicada acima e, no jogo, pressione `Insert` para alternar entre as ROMs detectadas. |
+| Pasta de ROMs | `%LOCALAPPDATA%\ChilloutVR\WorldData\<world ID>\LocalStorage\` na build atual do jogo. O botão Open Storage Folder na página de permissões do mundo abre essa pasta. |
+| Uso | Coloque os arquivos `.gb` na pasta indicada. No jogo, pressione `Insert` para passar à próxima ROM detectada. |
 
-Este emulador completo de Game Boy mostra o que o ambiente de execução WASM comporta. O projeto emula a CPU, renderiza pela PPU, dá suporte ao mapeador MBC3 e mapeia os controles.
+Este emulador completo de Game Boy funciona com scripts WASM e inclui emulação da CPU, renderização pela PPU, o mapeador MBC3 e mapeamento dos controles. O projeto demonstra a capacidade do ambiente de execução em uma aplicação complexa.
 
-O emulador localiza as ROMs com `FileStorage.GetFiles()` e lê o conteúdo bruto dos arquivos, operação disponível apenas em mundos com a permissão `FileStorageReadRawFiles`. A cada quadro, o emulador simula a CPU em `Update` dentro do limite de processamento por chamada imposto pela interrupção por épocas (50 ms nas VMs de mundos na build atual do jogo) e desenha a imagem do LCD em uma `Texture2D`.
+O emulador encontra as ROMs com `FileStorage.GetFiles()` e as lê como arquivos do próprio jogador. Essa operação só funciona em mundos e exige a permissão Read User Files (`FileStorageReadRawFiles`). A CPU é emulada a cada quadro em `Update`, respeitando o limite de tempo do mundo, de até 200 ms por chamada e cerca de 200 ms por segundo (consulte [Limites](limits.md#compute-budget)). A imagem do LCD é desenhada em uma `Texture2D`.
 
-O emulador mede o tempo com `System.Diagnostics.Stopwatch`. O validador classifica `System.Diagnostics` como um namespace proibido por causa de `Process`, mas o aviso pode ser considerado um falso positivo quando o código usa apenas `Stopwatch`, que serve para medir o tempo.
+O emulador usa `System.Diagnostics.Stopwatch` para medir o tempo. Esse tipo compila e funciona em scripts, mas o validador ainda aponta `using System.Diagnostics;` como erro `CVR0002`, e a validação falha. Escreva o nome completo `System.Diagnostics.Stopwatch` e omita o `using`. Dessa forma, o validador não aponta nenhum problema com esse uso.
 
-Antes de compilar, confira se o código já incorpora as mudanças da tabela acima e certifique-se de que o mundo solicite as permissões `FileStorageApiAllowed` e `FileStorageReadRawFiles` e as receba. O nome da pasta `Assets/test_UdonProgramSources/` no repositório vem de uma adaptação anterior para Udon (VRChat), que serviu de base para os scripts.
+Confira as mudanças na API da tabela anterior antes de compilar. O mundo precisa solicitar e obter as permissões `FileStorageApiAllowed` e `FileStorageReadRawFiles`. O nome da pasta `Assets/test_UdonProgramSources/` no repositório remonta a uma adaptação anterior para Udon (VRChat), da qual vieram os scripts.
 
-## Optime GBA [#optime-gba]
+## Optime GBA
 
 Código-fonte em https://github.com/Exterrata/CVROptimeGBA
 
-Esta adaptação do emulador Optime GBA inclui uma pasta `Proxies/` com uma implementação manual de `WasmBehaviour`, um `ExternallyVisibleAttribute` e adaptadores de tipos (`Avatar`, `AvatarPoint`, `BufferReadWriter`, `FileStorage`, `LocalPlayer`, `Networking`, `Player`, `Prop`, `World`). O projeto foi estruturado dessa forma antes de o CCK oferecer as próprias implementações vazias.
+Esta adaptação do emulador Optime GBA inclui um diretório próprio, `Proxies/`, com uma implementação de `WasmBehaviour` escrita à mão, um `ExternallyVisibleAttribute` e adaptadores de tipos (`Avatar`, `AvatarPoint`, `BufferReadWriter`, `FileStorage`, `LocalPlayer`, `Networking`, `Player`, `Prop`, `World`). Todo esse código precede as implementações vazias que o CCK oferece hoje.
 
-Como `Proxies/WasmBehaviour.cs` usa reflexão para encaminhar `TriggerScriptEvent` em tempo de execução, o projeto exige `CCKWasmProjectDescriptor.enableReflection = true`, configuração que aumenta consideravelmente o tamanho do arquivo `.wasm` compilado.
+O arquivo `Proxies/WasmBehaviour.cs` encaminha as chamadas de `TriggerScriptEvent` por reflexão em tempo de execução. Por isso, exige `CCKWasmProjectDescriptor.enableReflection = true`, o que aumenta bastante o tamanho do arquivo `.wasm` compilado.
 
-Para adaptar o projeto ao CCK atual, remova `Proxies/` e use o gerador de código-fonte e as implementações vazias do CCK para encaminhar as chamadas. Com isso, o módulo fica menor e a reflexão pode permanecer desativada. Substitua também o adaptador `BufferReadWriter` por `BufferWriter` e `BufferReader` e troque os acessos a propriedades, como `player.Username`, por chamadas aos métodos `Get*()`.
+Para migrar o projeto para o CCK atual, remova `Proxies/` e deixe o encaminhamento das chamadas a cargo do gerador de código-fonte e das implementações vazias do CCK. O módulo fica menor, e a reflexão pode permanecer desativada. Substitua o adaptador `BufferReadWriter` por `BufferWriter` e `BufferReader` e converta os acessos a propriedades no código do emulador (`player.Username`, por exemplo) em chamadas aos métodos `Get*()`.
 
-Como o projeto ainda usa uma versão antiga da API, esses ajustes são necessários para compilá-lo sem erros com o CCK atual.
+O projeto corresponde a uma versão antiga da API e precisa dessas alterações para compilar sem erros com o CCK atual.
 
-## Example Gimmicks World [#example-gimmicks-world]
+## Example Gimmicks World
 
 | Campo | Valor |
 | --- | --- |
 | ID do mundo | `w+54dbf379-6456-4b8d-bfe4-a4c3a509a337` |
 | Pacote do projeto | `WasmExamplesWorld.unitypackage` (requer ProBuilder, TextMeshPro e a versão mais recente do CCK WASM) |
 
-O mundo registra no log os eventos `join`, `leave` e `respawn` dos jogadores e oferece um chat de texto pela rede. O projeto inclui ainda uma zona de destruição que ergue, gira e encolhe o prop antes de chamar `Prop.Destroy()` e um clone que exibe o jogador local como se fosse um reflexo. Dentro do próprio mundo há um minimundo em outra escala, com uma câmera que compensa essa diferença. O projeto também demonstra algumas técnicas simples de registro no log.
+O mundo registra no log os eventos de jogador `join`, `leave` e `respawn` e oferece um chat de texto pela rede. Há também uma zona de destruição de props, que levanta, gira e encolhe o prop antes de chamar `Prop.Destroy()`, um clone que renderiza o jogador local como em um espelho, um minimundo (uma versão em escala do mundo, dentro dele, com uma câmera que compensa a diferença de escala) e algumas técnicas simples para registrar mensagens no log.
 
-Quatro dos sete scripts do pacote precisam de pequenos ajustes para funcionar com o CCK atual.
+Dos sete scripts do pacote, quatro precisam de pequenos ajustes para funcionar com o CCK atual.
 
-### Scripts do pacote [#scripts-in-the-package]
+### Scripts do pacote
 
 | Script | Situação | Observações |
 | --- | --- | --- |
-| `CameraDepthHelper.cs` | Compatível | O comportamento serve apenas de marcador e, como não tem lógica própria, continua funcionando. |
-| `NetworkManager.cs` | Ajuste necessário | Substitua `sender.Username` por `sender.GetUsername()`. A consulta ao nome dispensa permissões, pois só `GetUserId()` exige `AccessUserIdentity`. |
-| `PlayerClone.cs` | Ajuste necessário | `LocalPlayer.GetPosition()` e `GetRotation()` passaram para `LocalPlayer.CharacterController`, enquanto `GetPlaySpaceScale()` permanece como antes. |
-| `PropDestroyer.cs` | Ajuste necessário | Substitua o acesso à propriedade `prop.RootTransform` pela chamada a `prop.GetRootTransform()`. |
-| `SimpleLogger.cs` | Compatível com ressalva | A chamada a `System.IO.Path.GetFileNameWithoutExtension(filePath)` só manipula uma string, mas o validador sinaliza `System.IO.Path` como proibido mesmo sem acesso ao sistema de arquivos. Para eliminar o aviso, use uma função auxiliar simples com `LastIndexOf`. |
-| `SmallWorld.cs` | Compatível | O script já usa `GetPlaySpaceScale()`. |
-| `TextWall.cs` | Ajuste necessário | Nas quatro ocorrências de `player.Username` (`AddGlobalUserText`, `AddPlayerJoinedMessage`, `AddPlayerLeftMessage` e `AddPlayerRespawnedMessage`), substitua a propriedade por `player.GetUsername()`. |
+| `CameraDepthHelper.cs` | Compatível | Comportamento vazio que serve apenas como marcador, sem nenhuma lógica sujeita a incompatibilidades. |
+| `NetworkManager.cs` | Ajuste necessário | Troque `sender.Username` por `sender.GetUsername()`, que dispensa permissão. Apenas `GetUserId()` exige `AccessUserIdentity`. |
+| `PlayerClone.cs` | Ajuste necessário | `LocalPlayer.GetPosition()` e `GetRotation()` passaram para `LocalPlayer.CharacterController`. `GetPlaySpaceScale()` continua igual. |
+| `PropDestroyer.cs` | Ajuste necessário | Troque `prop.RootTransform` por `prop.GetRootTransform()`. |
+| `SimpleLogger.cs` | Compatível com ressalva | `System.IO.Path.GetFileNameWithoutExtension(filePath)` opera apenas sobre a string e compila normalmente, mas o validador aponta `System.IO.Path` como erro `CVR0003`. Uma pequena função auxiliar com `LastIndexOf` elimina o erro. |
+| `SmallWorld.cs` | Compatível | Já usa `GetPlaySpaceScale()`. |
+| `TextWall.cs` | Ajuste necessário | Há quatro ocorrências de `player.Username` (`AddGlobalUserText`, `AddPlayerJoinedMessage`, `AddPlayerLeftMessage`, `AddPlayerRespawnedMessage`). Substitua todas por `player.GetUsername()`. |
 
-### Ajustes necessários para o CCK atual [#required-edits-for-current-cck]
+### Ajustes necessários para o CCK atual
 
 ```csharp
 // NetworkManager.cs
@@ -100,27 +100,27 @@ Quatro dos sete scripts do pacote precisam de pequenos ajustes para funcionar co
 +  Quaternion rotation = LocalPlayer.CharacterController.GetRotation();
 ```
 
-O trecho de `PlayerClone.cs` mostra como ficam as chamadas, embora os nomes das variáveis no pacote possam ser diferentes. Se algum script também usar `BufferReaderWriter` para empacotar mensagens de rede, aplique os ajustes de leitura e escrita indicados na tabela no início da página.
+As linhas de `PlayerClone.cs` ilustram a forma das chamadas. Os nomes das variáveis no pacote podem ser diferentes. Se algum script também empacotar mensagens de rede com `BufferReaderWriter`, siga as linhas sobre os buffers na tabela do início da página.
 
-### Verificação no validador da sandbox [#cross-reference-against-the-sandbox-validator]
+### Conferência no validador da sandbox
 
-Ao receber o `TextWall.cs` sem alterações, o [Validador de scripts](validator.mdx) aponta quatro ocorrências de `` `Player.Username` not found `` e sugere `GetUsername` como a correspondência mais próxima. Também exibe a mensagem informativa `Game events detected: OnPlayerJoined, OnPlayerLeft, OnPlayerRespawned`, que é a única exibida para a versão corrigida.
+Ao colar o arquivo `TextWall.cs` original no [Validador de scripts](validator.mdx), a compilação falha com o erro `CS1061` ('Player' does not contain a definition for 'Username') nas quatro ocorrências. O validador também exibe a mensagem informativa `Game events detected: OnPlayerJoined, OnPlayerLeft, OnPlayerRespawned`. A versão corrigida exibe apenas essa mensagem sobre os eventos.
 
-## Lista simples de permissões [#simple-whitelist]
+## Lista simples de permissões
 
-Este exemplo restringe o acesso a um GameObject ou a execução de um callback aos usuários com ID na lista. O mesmo padrão serve para itens de recompensa, sobreposições da interface de administração ou painéis de depuração visíveis apenas para desenvolvedores.
+Este exemplo mostra como restringir o acesso a um GameObject ou a execução de um callback a uma lista de IDs de usuários. O padrão serve, por exemplo, para itens de recompensa, sobreposições da interface de administração ou painéis de depuração que só os desenvolvedores devem ver.
 
-### Trecho original (desatualizado) [#original-snippet-outdated]
+### Trecho original (desatualizado)
 
-O trecho publicado ainda usa a propriedade `Player.UserId`, por isso não compila com o CCK atual.
+O trecho publicado usa a antiga propriedade `Player.UserId`, que não compila com o CCK atual.
 
 ```csharp
 if (whitelist == _localPlayer.UserId) { ... }
 ```
 
-O método `GetUserId()` substitui a propriedade e continua sujeito à permissão de mundo `AccessUserIdentity`. O mundo precisa solicitar essa permissão antes da consulta, pois, sem ela, o jogo retorna um GUID zerado (`00000000-0000-0000-0000-000000000000`) no lugar do ID real.
+A propriedade deu lugar ao método `GetUserId()`, que continua sujeito à permissão de mundo `AccessUserIdentity`. Sem essa permissão, o jogo retorna um GUID zerado (`00000000-0000-0000-0000-000000000000`) em vez do ID real, por isso o mundo precisa solicitá-la primeiro.
 
-### Versão corrigida (CCK atual) [#fixed-version-current-cck]
+### Versão corrigida (CCK atual)
 
 ```csharp
 using UnityEngine;
@@ -136,6 +136,7 @@ public partial class Whitelist : WasmBehaviour
 
     private Player _localPlayer;
     private bool _permissionRequested;
+    private bool _checkNextFrame;
 
     private void Start()
     {
@@ -154,7 +155,16 @@ public partial class Whitelist : WasmBehaviour
 
     public void OnWorldPermissionsChanged()
     {
-        if (WorldPermissions.CurrentPermissions.AccessUserIdentity) WhitelistCheck();
+        // Right after the player presses Apply, GetUserId() still answers with the
+        // previous choice, so run the check on the next frame.
+        if (WorldPermissions.CurrentPermissions.AccessUserIdentity) _checkNextFrame = true;
+    }
+
+    private void Update()
+    {
+        if (!_checkNextFrame) return;
+        _checkNextFrame = false;
+        WhitelistCheck();
     }
 
     private void WhitelistCheck()
@@ -185,29 +195,39 @@ public partial class Whitelist : WasmBehaviour
 }
 ```
 
-Nesta versão, `UserId` dá lugar ao método `GetUserId()`, e o script solicita a permissão uma única vez com `WorldPermissions.Request(new WorldPermissions { AccessUserIdentity = true })`. Com a permissão concedida, `GetUserId()` retorna o ID real em vez do GUID zerado. Quando o usuário aceita a solicitação, `OnWorldPermissionsChanged()` executa a verificação novamente. Se a solicitação for recusada, o script trata o usuário como fora da lista de permissões sem emitir aviso. As verificações de valores nulos, vazios ou zerados encerram a rotina de imediato, o que evita mensagens repetidas no log.
+Em relação ao original, `UserId` passou a ser o método `GetUserId()`, e uma única solicitação com `WorldPermissions.Request(new WorldPermissions { AccessUserIdentity = true })` permite que `GetUserId()` retorne o ID real em vez do GUID zerado. Quando o jogador aceita a solicitação, `OnWorldPermissionsChanged()` agenda a verificação para o próximo quadro, pois durante essa chamada `GetUserId()` ainda retorna o resultado da escolha anterior. Em caso de recusa, o script simplesmente considera o jogador fora da lista de permissões. As verificações de valores nulos, vazios e zerados encerram a rotina antecipadamente, sem inundar o log de mensagens.
 
-### Uso em outro script [#consuming-from-another-script]
+### Uso em outro script
 
 ```csharp
+using UnityEngine;
+using WasmScripting;
+
+// World script. Shows the admin UI once the Whitelist has confirmed the local player.
 public partial class AdminPanel : WasmBehaviour
 {
     public Whitelist whitelist;
+    public GameObject adminUi;
 
-    private void Start()
+    private bool _shown;
+
+    private void Update()
     {
-        if (whitelist != null && whitelist.IsWhitelisted)
-            ShowAdminUi();
+        // The answer can arrive well after Start (the player may still be looking at
+        // the permission prompt), so keep checking the cached flag until it is true.
+        if (_shown || whitelist == null || !whitelist.IsWhitelisted) return;
+        _shown = true;
+        if (adminUi != null) adminUi.SetActive(true);
     }
 }
 ```
 
-Como `Whitelist.IsWhitelisted` guarda o resultado da primeira verificação em cache, outros scripts podem consultá-lo sem recorrer aos bindings a cada quadro.
+`Whitelist.IsWhitelisted` mantém o resultado em cache, de modo que outros scripts podem consultá-lo a cada quadro com baixo custo até receber a resposta.
 
-## Permissões necessárias [#permissions-reminder]
+## Permissões necessárias
 
-Apenas o exemplo da lista de permissões exige uma permissão. No Example Gimmicks World, `NetworkManager` e `TextWall` chamam `GetUsername()`, que dispensa autorização. Já a lista consulta `GetUserId()`, que retorna um GUID zerado enquanto o mundo não tiver `AccessUserIdentity`. Por isso, o mundo precisa solicitar essa permissão. A página [Permissões de mundo](world-permissions.md) descreve todo o fluxo de solicitação e aprovação.
+Apenas o exemplo da lista de permissões depende de uma autorização. No mundo Gimmicks, `NetworkManager` e `TextWall` chamam `GetUsername()`, que funciona sem permissão. A lista consulta `GetUserId()`, que exige `AccessUserIdentity`. Sem ela, o jogo retorna um GUID zerado, por isso o mundo precisa solicitar essa permissão. A página [Permissões de mundo](world-permissions.md) explica o que o jogador vê, como funcionam as respostas parciais e como testar novamente a solicitação.
 
-## Tópicos relacionados [#related]
+## Tópicos relacionados
 
-Para identificar os erros de compatibilidade com o CCK atual, cole qualquer um dos scripts acima no [Validador de scripts](validator.mdx). A página [Convenções da API](api-conventions.md) explica por que as propriedades deram lugar a métodos `Get*()`. O [Histórico de alterações do CCK](changelog/index.md) registra quando cada API mudou, e a página [Eventos](events.md) descreve os eventos de jogadores, props e rede usados nos exemplos.
+Cole os scripts acima no [Validador de scripts](validator.mdx) para identificar os erros de compatibilidade com o CCK atual. A página [Convenções da API](api-conventions.md) explica por que as propriedades deram lugar aos métodos `Get*()`, o [Histórico de alterações do CCK](changelog/index.md) mostra quando cada API mudou, e [Eventos](events.md) aborda os eventos de jogador, prop e rede usados nos exemplos.

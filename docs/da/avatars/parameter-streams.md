@@ -1,218 +1,186 @@
 ---
 title: "Parameterstrømme"
-description: "Oversigt over alle datakilder i CVRParameterStreamEntry.Type, som CVR Parameter Stream under kørsel kan føre videre til en Animator-parameter, en variabelbuffer, en brugerdefineret float-værdi eller en parameter i en avatars Animator."
+description: "Alle typer i CVR Parameter Stream med det tal, CCK gemmer for hver type, hvad de aflæser, værdiernes intervaller, operationerne på værdierne og parameterstrømmenes funktion på en avatar."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
-sourceHash: "964b4ade2b96"
+sourceHash: "b1f0f46ba12b"
 ---
 
-Med `CVRParameterStream` kan dit indhold reagere på data fra spillet, f.eks. klokkeslæt, headsettets tilstand, ping, hastighed eller livspoint. Hver post læser én af kilderne nedenfor og skriver resultatet til en Animator-parameter, en `CVRVariableBuffer`, en brugerdefineret float-værdi på en prop eller en parameter i en avatars Animator. Tabellerne dækker alle værdier i enumtypen `CVRParameterStreamEntry.Type` og viser deres numeriske id'er. Det er disse id'er, Unity serialiserer, og derfor er de ikke fortløbende.
+Med [CVR Parameter Stream](/cck/components/cvr-parameter-stream) kan du bruge aktuelle værdier fra spillet, f.eks. klokkeslættet, mikrofonens tilstand, din ping eller en Rigidbody-komponents hastighed, i Animator-parametre uden scripts. Denne side viser alle typer af parameterstrømme med det tal, CCK gemmer for hver type, hvad de aflæser, og hvilket interval værdien ligger i, efterfulgt af de mulige operationer på værdien. Komponentens egen side beskriver felterne, betingelserne for opdatering og de øvrige komponenter, hver kategori kræver.
 
-## Felter og opdatering af poster [#how-a-stream-entry-works]
+## Parameterstrømme på en avatar
 
-Tabellen beskriver felterne i hver post.
+En Parameter Stream på en avatar kører kun på din egen kopi. Spillet fjerner komponenten, når det indlæser andre spilleres kopier. På en avatar tilbyder Inspector to mål.
 
-| Felt | Formål |
-|-------|---------|
-| `type` | Datakilden, som posten læser fra. Se oversigten nedenfor. |
-| `targetType` | Målet kan være af typen `Animator`, `VariableBuffer`, `AvatarAnimator` eller `CustomFloat`. |
-| `applicationType` | Operationen, f.eks. `Override`, `AddToCurrent`, `MultiplyWithStatic`, `Clamp`, `Remap` eller `CompareEquals`. |
-| `staticValue` (og op til `staticValue4`) | De værdier, der indgår i addition, multiplikation, sammenligning, afgrænsning eller omskalering. |
-| `parameterName`, `target` | Navnet på parameteren og målet, som posten skriver resultatet til. |
+| Output | Skriver til | Ændringen er synlig for andre spillere |
+| --- | --- | --- |
+| Avatar Animator | En parameter på avatarens egen `Animator` via samme skrivemetode som menuen Advanced Settings | Ja, når parameteren har en plads i synkroniseringslayoutet |
+| Sub Animator | En parameter på en anden `Animator` i avataren, som sættes direkte | Nej |
 
-`CVRParameterStreamEntry.CheckUpdate(stream, slowUpdate)` kører ved hver opdatering i Unity, bortset fra mål af typen `VariableBuffer`, som kun behandles ved hver langsom opdatering. Metoden gemmer først værdien fra kilden i den lokale variabel `value` (eller `intValue`, hvis kilden leverer en seedværdi) og udfører derefter den valgte operation, før den skriver resultatet.
+Med Avatar Animator som mål følger parameterstrømmen [reglerne for ændring af parametre](/avatars/parameter-setters/). Den springer kerneparametre over og konverterer værdien til parameterens type. Værdien når kun frem til andre spillere, hvis parameteren har en plads i synkroniseringslayoutet ([Synkronisering og profiler i AAS](/avatars/aas-bookkeeping/)). Indled parameternavnet med `#`, hvis værdien kun skal gælde på din egen skærm, f.eks. for et ikon, der viser, at din mikrofon er slået fra, og som kun du behøver at se.
 
-Med målet `AvatarAnimator` skriver spillet kun værdien, når parameterstrømmen hører til den lokale spillers egen avatar. Skrivningen går via `PlayerSetup.ChangeAnimatorParam`, så spillet springer kerneparametrene over og sender synkroniserede parametre til de andre spillere (se [Ændring af avatarparametre](/avatars/parameter-setters/)). Med `Animator` skriver spillet direkte til en `Animator` i Unity, mens `CustomFloat` skriver til en værdi i proppens `syncValues`.
+Da parameterstrømmen kun kører på din klient, aflæser alle typer, der læser »den lokale spiller«, værdier om dig, som bruger avataren. På en prop eller i en verden kører parameterstrømmen på hver klient med klientens egne værdier, medmindre en af komponentens opdateringsbetingelser forhindrer det. Local Ping på en prop viser derfor hver spiller sin egen ping.
 
-## Datakilder [#source-catalogue]
+De fleste typer opdateres pr. billede. Poster, der skriver til en CVR Variable Buffer, opdateres kun ved den langsomme opdatering, cirka to gange i sekundet.
 
-### Klokkeslæt og tid [#time]
+## Tid
 
-| ID | Kilde | Beskrivelse |
-|----|--------|-------------|
-| `0` | `TimeSeconds` | Antal sekunder siden midnat efter lokal tid. |
-| `10` | `TimeSecondsUtc` | Antal sekunder siden midnat efter UTC. |
-| `11` | `DateTimeSecondsUtc` | Tid siden 1. januar 1970 kl. 00.00 UTC, målt i sekunder som i Unix-tid. |
+| ID | Navn i Inspector | Værdi |
+|----|----------------|-------|
+| `0` | Time Seconds | Lokal tid i sekunder siden midnat, med millisekunder som decimaldel. |
+| `10` | Time Seconds Utc | Samme værdi efter UTC. |
 
-### Headset, vinduesfokus og zoom [#headset-focus-zoom]
+## Headset, vinduesfokus og zoom
 
-| ID | Kilde | Beskrivelse |
-|----|--------|-------------|
-| `20` | `DeviceMode` | `1` i VR-tilstand og `0` i skrivebordstilstand. |
-| `30` | `HeadsetOnHead` | `1`, så længe headsettets nærhedssensor registrerer, at spilleren har det på. |
-| `31` | `GameFocused` | `1`, så længe spilvinduet har fokus. |
-| `40` | `ZoomFactor` | Den aktuelle zoomfaktor, f.eks. for et sigte. |
-| `50` | `ZoomFactorCurve` | Værdien fra `ZoomFactor` efter omregning med en kurve. |
-| `130` | `TimeSinceHeadsetRemoved` | Tid i sekunder beregnet som `Time.time - HeadsetLastOnHead`. |
-| `131` | `TimeSinceGameUnfocused` | Tid i sekunder beregnet som `Time.time - LastFocusChangeTime`. |
-| `132` | `TimeSinceAFK` | `Time.time - TimeAFKStarted`, så længe spilleren er AFK, og ellers `0`. |
+| ID | Navn i Inspector | Værdi |
+|----|----------------|-------|
+| `20` | Device Mode | `1` i VR, `0` i skrivebordstilstand. |
+| `30` | Headset On Head | `1`, så længe headsettets nærhedssensor registrerer, at du har det på. |
+| `31` | Game Focused | `1`, så længe spilvinduet har fokus. |
+| `40` | Zoom Factor | Den aktuelle zoom i skrivebordstilstand. Værdien er `0` uden zoom og stiger gradvist til `0.5` ved standardzoom. Når du scroller, mens du zoomer, ændres værdien mellem `0` og `0.9`. |
+| `50` | Zoom Factor Curve | Samme værdi som Zoom Factor. |
+| `130` | Time Since Headset Removed | Sekunder siden du tog headsettet af, `0`, mens du har det på. |
+| `131` | Time Since Game Unfocused | Sekunder siden spilvinduet mistede fokus, `0`, mens det har fokus. |
+| `132` | Time Since AFK | Sekunder siden du gik AFK, `0`, når du ikke er AFK. |
 
-### Øjenbevægelser og visemer [#vision-eye--viseme]
+## Øjne og læbesynkronisering
 
-| ID | Kilde | Beskrivelse |
-|----|--------|-------------|
-| `60` / `70` | `EyeMovementLeftX` / `EyeMovementLeftY` | Det venstre øjes værdier for `EyeAngleInOut` / `EyeAngleDownUp`. |
-| `80` / `90` | `EyeMovementRightX` / `EyeMovementRightY` | Det højre øjes værdier for de samme vinkler. |
-| `100` / `110` | `EyeBlinkingLeft` / `EyeBlinkingRight` | `blinkProgressLeft` / `blinkProgressRight`. |
-| `120` | `VisemeLevel` | `LipSyncManager._visemeLoudness`. |
+| ID | Navn i Inspector | Værdi |
+|----|----------------|-------|
+| `60`, `70` | Eye Movement Left X, Left Y | Blikretningen for avatarens venstre øje, indad og udad (X) samt nedad og opad (Y), fra `-1` til `1` i forhold til øjets vinkelgrænser. |
+| `80`, `90` | Eye Movement Right X, Right Y | Samme værdier for højre øje. |
+| `100`, `110` | Eye Blinking Left, Right | Hvor lukket det pågældende øje er, fra `0` til `1`. |
+| `120` | Viseme Level | Lydstyrken ved læbesynkronisering, samme værdi som kerneparameteren `VisemeLoudness`. |
 
-### Avatarens højde og orientering [#avatar-metrics]
+## Avatar og lokal spiller
 
-| ID | Kilde | Beskrivelse |
-|----|--------|-------------|
-| `400` | `AvatarHeight` | Avatarens højde som beregnet ved den automatiske kalibrering. |
-| `401` | `AvatarUpright` | Prikproduktet af de to vektorer, der peger opad i henholdsvis avatarens og verdenens koordinatsystem. |
-| `140` | `TimeSinceLocalAvatarLoaded` | `Time.time - timeAvatarLoaded`. |
+| ID | Navn i Inspector | Værdi |
+|----|----------------|-------|
+| `140` | Time Since Local Avatar Loaded | Sekunder siden spillet sidst gav dig en krop. Det gælder, når avataren er færdig med at indlæse, men også reservefiguren, som spillet giver dig ved begyndelsen af hvert avatarskift, og din Lookalike, når du bruger den som forhåndsvisning. På din egen avatar begynder tællingen, når den pågældende avatar er indlæst. På en prop eller i en verden starter den forfra, så snart du begynder at skifte avatar, så en lille værdi er ingen garanti for, at din nye avatar er klar. |
+| `150` | Local World Download Percentage | Fra `0` til `1`, mens spillet henter den verden, du er på vej ind i, ellers `0`. |
+| `160` | Local FPS | Din billedfrekvens beregnet ud fra det seneste billedes varighed. |
+| `170` | Local Ping | Din aktuelle ping til instansens spilserver, `0`, når du ikke har forbindelse. |
+| `180` | Local Player Count | Antal spillere i instansen inklusive dig selv. |
+| `190` | Local Time Since First World Join | Sekunder siden du kom ind i den første verden i denne session. |
+| `200` | Local Time Since World Join | Sekunder siden du kom ind i den aktuelle verden. |
+| `210` | Local Player Muted | `1`, mens din mikrofon er slået fra, og mens tekst til tale forbereder eller afspiller din besked. |
+| `220` | Local Player Hud Enabled | `1`, så længe HUD vises. |
+| `230` | Local Player Nameplates Enabled | `1`, så længe andre spilleres navneskilte vises. |
+| `240` | Local Player Height | Værdien af din indstilling Player Height i meter divideret med `1.084`. |
+| `250`, `251` | Local Player Left Controller Type, Right Controller Type | En talværdi for controlleren i den pågældende hånd. Se listen på komponentens side. |
+| `260` | Local Player Full Body Enabled | `1`, så længe helkropssporing er aktiv. |
+| `265` | Local Player Eye Tracking | `1`, så længe spillet modtager data fra din øjensporing. |
+| `266` | Local Player Mouth Tracking | `1`, så længe spillet modtager data fra din mundsporing. |
+| `400` | Avatar Height | Højden på avatarens synsposition (øjenhøjde) i meter, med skalering medregnet. |
+| `401` | Avatar Upright | Din aktuelle synshøjde divideret med synshøjden i stående stilling, fra `0` til `1`. Værdien falder, når du sætter dig på hug, lægger dig ned eller læner dig. |
 
-### Den lokale spillers tilstand [#local-player-state]
+## Hænder og input
 
-| ID | Kilde | Beskrivelse |
-|----|--------|-------------|
-| `150` | `LocalWorldDownloadPercentage` | Den andel af verdenen, som klienten har hentet under indlæsningen (`0..1`). |
-| `160` | `LocalFPS` | `1f / Time.deltaTime`. |
-| `170` | `LocalPing` | `NetworkManager.GameNetworkPing`. |
-| `180` | `LocalPlayerCount` | `NetworkPlayers.Count + 1` (inklusive den lokale spiller). |
-| `190` / `200` | `LocalTimeSinceFirstWorldJoin` / `LocalTimeSinceWorldJoin` | Tid i sekunder, siden den lokale spiller kom ind i henholdsvis sessionens første verden og den aktuelle verden. |
-| `210` | `LocalPlayerMuted` | Angiver, om mikrofonen er slået fra, og tager højde for, om der afspilles tekst til tale. |
-| `220` | `LocalPlayerHudEnabled` | Værdien af indstillingen `GeneralShowHud`. |
-| `230` | `LocalPlayerNameplatesEnabled` | `ShouldDisplayRemoteNameplate()`. |
-| `240` | `LocalPlayerHeight` | `playerHeight`. |
-| `250` / `251` | `LocalPlayerLeftControllerType` / `LocalPlayerRightControllerType` | Controllerens type som en værdi fra enumtypen `eXRControllerType`. |
-| `260` | `LocalPlayerFullBodyEnabled` | `BodySystem.FullBodyActive`. |
+| ID | Navn i Inspector | Værdi |
+|----|----------------|-------|
+| `270`, `280` | Trigger Left Value, Trigger Right Value | Hvor langt aftrækkeren er trykket ind, fra `0` til `1`. Værdien for venstre hånd er altid `0` i skrivebordstilstand. |
+| `290`, `300` | Grip Left Value, Grip Right Value | Hvor langt grebsknappen er trykket ind, fra `0` til `1`. Værdien for venstre hånd er altid `0` i skrivebordstilstand. |
+| `310`, `320` | Gripped Object Left, Gripped Object Right | `1`, så længe hånden holder et objekt. I skrivebordstilstand følger højre hånd det ene objekt, du holder, mens værdien for venstre hånd forbliver `0`. |
+| `1000` til `1004` | Input Car Steering, Accelerate, Brake, Handbrake, Boost | Dit input til køretøjet. |
+| `1100`, `1101` | Input Movement X, Y | Dit input til bevægelse sidelæns (X) og fremad (Y). |
+| `1110`, `1111` | Input Look X, Y | Dit ubehandlede input til blikretningen. |
+| `1120` | Input Jump | `1`, så længe hoppeknappen holdes nede. |
+| `1150`, `1151` | Input Gesture Left, Right | Den pågældende hånds gestus, samme værdi som `GestureLeft` og `GestureRight` (se [Håndgestusser](/avatars/hand-gestures/)). |
 
-### Aftrækkere, greb og objekter i hånden [#trigger-grip-grabbed-object]
+## Transform
 
-| ID | Kilde | Beskrivelse |
-|----|--------|-------------|
-| `270` / `280` | `TriggerLeftValue` / `TriggerRightValue` | `interactLeftValue` / `interactRightValue`. Værdien for venstre hånd er kun tilgængelig i VR. |
-| `290` / `300` | `GripLeftValue` / `GripRightValue` | `gripLeftValue` / `gripRightValue`. Værdien for venstre hånd er kun tilgængelig i VR. |
-| `310` / `320` | `GrippedObjectLeft` / `GrippedObjectRight` | `1`, når spilleren har fat i et objekt med den pågældende hånd. |
+Disse typer aflæser transformen på det GameObject, som komponenten Parameter Stream sidder på.
 
-### Transform [#transform]
+| ID | Navn i Inspector | Værdi |
+|----|----------------|-------|
+| `500` til `502` | Transform Global Position X, Y, Z | Position i verdenskoordinater. |
+| `510` til `512` | Transform Global Rotation X, Y, Z | Euler-vinkler i verdenskoordinater, fra `0` til `360`. |
+| `513` til `515` | Transform Global Scale X, Y, Z | Tilnærmet skalering i verdensrummet (lossy scale). |
+| `520` til `522` | Transform Local Position X, Y, Z | Lokal position. |
+| `530` til `532` | Transform Local Rotation X, Y, Z | Lokale Euler-vinkler, fra `0` til `360`. |
+| `533` til `535` | Transform Local Scale X, Y, Z | Lokal skalering. |
 
-Kilderne læser transformen for det GameObject, der er angivet i `target`.
+## Væskevolumener
 
-| ID | Kilde | Beskrivelse |
-|----|--------|-------------|
-| `500` / `501` / `502` | `TransformGlobalPositionX/Y/Z` | Objektets position i verdenskoordinater. |
-| `510` / `511` / `512` | `TransformGlobalRotationX/Y/Z` | Objektets rotation som Euler-vinkler i verdenskoordinater. |
-| `520` / `521` / `522` | `TransformLocalPositionX/Y/Z` | Objektets position i lokale koordinater. |
-| `530` / `531` / `532` | `TransformLocalRotationX/Y/Z` | Objektets rotation som Euler-vinkler i lokale koordinater. |
+På en avatar aflæser disse typer værdier for din egen spillerfigur. På en prop aflæser de komponenten [Physics Influencer](/cck/components/physics-influencer) på parameterstrømmens GameObject eller et overordnet objekt.
 
-### Væskevolumen [#fluid-volume]
+| ID | Navn i Inspector | Værdi |
+|----|----------------|-------|
+| `600` | Fluid Volume Submerged | `1`, så længe du er nedsænket til skuldrene (avatar), eller så længe proppen befinder sig i en væske. |
+| `601` | Fluid Volume Depth | Din eller proppens dybde i væsken. |
+| `602` | Fluid Volume Time Since Entered | Sekunder siden du eller proppen kom ind i en væske. |
+| `603` | Fluid Volume Time Since Exit | Sekunder siden du eller proppen forlod en væske. |
 
-Med en `Avatar`-reference læser kilderne fra `BetterBetterCharacterController`, mens de med en `Spawnable`-reference læser fra den tilknyttede `FluidInfluencer`.
+## Instans og menuer
 
-| ID | Kilde | Beskrivelse |
-|----|--------|-------------|
-| `600` | `FluidVolumeSubmerged` | `1`, når avataren er nedsænket til skuldrene, eller når objektet med FluidInfluencer befinder sig i væsken. |
-| `601` | `FluidVolumeDepth` | `GetImmersionDepth()` / `GetDepth()`. |
-| `602` | `FluidVolumeTimeSinceEntered` | Tid i sekunder, siden avataren eller objektet udløste hændelsen ved at komme ind i væsken. |
-| `603` | `FluidVolumeTimeSinceExit` | Tid i sekunder, siden avataren eller objektet udløste hændelsen ved at forlade væsken. |
+| ID | Navn i Inspector | Værdi |
+|----|----------------|-------|
+| `1400` | Current Instance Type | Instansens adgangstype som talværdi. Se listen på komponentens side. |
+| `1401` | Is Private Instance | `1` i en privat instans. |
+| `1402` | Is Public Instance | `1`, når instansen ikke er privat. |
+| `1403` | Is Group Instance | `1` i en gruppeinstans. |
+| `3000` | Is Any Menu Open | `1`, så længe en af spillets menuer er åben. |
+| `3001` | Is Main Menu Open | `1`, så længe Main Menu er åben. |
+| `3002` | Is Quick Menu Open | `1`, så længe Quick Menu er åben. |
+| `10000` | ChatBox Is Typing | `1`, så længe indikatoren for, at du skriver, vises. |
 
-### Input [#input]
+## Fysik, køretøjer, kamp og navigation
 
-| ID | Kilde | Beskrivelse |
-|----|--------|-------------|
-| `1000` / `1001` / `1002` / `1003` / `1004` | `InputCarSteering` / `Accelerate` / `Brake` / `Handbrake` / `Boost` | Input til styring af et køretøj. |
-| `1100` / `1101` | `InputMovementX` / `InputMovementY` | De ubehandlede akseværdier fra `movementVector.x` / `.z`. |
-| `1110` / `1111` | `InputLookX` / `InputLookY` | Den ubehandlede værdi på den pågældende akse for blikretningen. |
-| `1120` | `InputJump` | `1`, så længe hoppeknappen holdes nede. |
+Hver af disse typer læser fra en komponent på parameterstrømmens GameObject eller et overordnet objekt. Værdien forbliver `0`, hvis komponenten mangler.
 
-### Instansens adgangstype [#instance]
+| ID | Navn i Inspector | Læser fra | Værdi |
+|----|----------------|-------|-------|
+| `1600` | Rigidbody/Speed | `Rigidbody` | Fart i meter pr. sekund. |
+| `1601` til `1603` | Rigidbody/Velocity X, Y, Z | `Rigidbody` | Hastighed i verdenskoordinater. |
+| `1604` til `1606` | Rigidbody/Local Velocity X, Y, Z | `Rigidbody` | Hastighed i komponentens lokale koordinatsystem. |
+| `1610` | Rigidbody/Acceleration | `Rigidbody` | Størrelsen af hastighedsændringen pr. sekund. |
+| `1611` til `1613` | Rigidbody/Acceleration X, Y, Z | `Rigidbody` | Acceleration i verdenskoordinater. |
+| `1614` til `1616` | Rigidbody/Local Acceleration X, Y, Z | `Rigidbody` | Acceleration i lokale koordinater. |
+| `1700` | WheelHubController/Current Speed | [CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller) | Hastighed i fremadgående retning. |
+| `1701` | WheelHubController/Speed Factor | CVR Wheel Hub Controller | Hastighedsfaktor. |
+| `1710` | WheelHubController/Is Grounded | CVR Wheel Hub Controller | `1`, så længe mindst ét hjul rører underlaget. |
+| `1720` | WheelController/Is Grounded | [CVR Wheel Controller](/cck/components/cvr-wheel-controller) | `1`, så længe dette hjul rører underlaget. |
+| `1721` | WheelController/RPM | CVR Wheel Controller | Hjulets omdrejninger pr. minut. |
+| `1800` til `1802` | Current Health, Current Armor, Current Shield | På en avatar læses verdenens [Combat System](/cck/components/combat-system). På en prop læses en [Object Health](/cck/components/object-health) | Det aktuelle antal point. |
+| `1900` | NavMeshAgent/Speed | `NavMeshAgent` | Fart. |
+| `1901` | NavMeshAgent/Remaining Distance | `NavMeshAgent` | Resterende afstand langs ruten. |
+| `1902` | NavMeshAgent/Has Path | `NavMeshAgent` | `1`, så længe agenten har en rute. |
+| `1903` | NavMeshAgent/On OffMeshLink | `NavMeshAgent` | `1`, så længe agenten er på en forbindelse uden for NavMesh. |
+| `1904` | NavMeshAgent/OffMeshLink Type | `NavMeshAgent` | Typen af den aktuelle forbindelse, når en forbindelse er aktiv. |
+| `2000` | Leg/Is on ground | [CVR Leg](/cck/components/cvr-leg) | `1`, så længe den pågældende fod rører underlaget. |
 
-| ID | Kilde | Beskrivelse |
-|----|--------|-------------|
-| `1400` | `CurrentInstanceType` | Instansens adgangstype som en værdi fra enumtypen `InstancePrivacyType`. |
-| `1401` | `IsPrivateInstance` | `1` for en privat instans. |
-| `1402` | `IsPublicInstance` | `1` for enhver instans, der ikke er privat. |
-| `1403` | `IsGroupInstance` | `1` for en gruppeinstans. |
+## Ejer, seedværdier og spillerfarver
 
-### Rigidbody [#rigidbody]
+Disse typer virker på avatarer og props og har altid værdien `0` i en verden. Ejeren er spilleren, der bruger avataren eller spawnede proppen.
 
-Kilderne læser fra den Rigidbody-komponent, der er angivet i `stream.rigidBody`.
+| ID | Navn i Inspector | Værdi |
+|----|----------------|-------|
+| `90000` | Seed Owner | CRC32 beregnet ud fra ejerens bruger-id, samme tal på hver klient. |
+| `90001` | Seed Instance | CRC32 beregnet ud fra proppens instans-id. Kun for props. |
+| `90010` | Is Owner | `1` på props, du selv har spawnet, `0` på andre spilleres props. På en avatar er værdien altid `1`, fordi parameterstrømmen kun kører på kopien hos den spiller, der bruger avataren. |
+| `90100` til `90102` | Owner Primary Color R, G, B | Ejerens primære spillerfarve, fra `0` til `1` pr. kanal. |
+| `90103` til `90105` | Owner Secondary Color R, G, B | Ejerens sekundære farve. |
+| `90106` til `90108` | Owner Emission Color R, G, B | Ejerens farve til lysudsendelse. Kilden bruger primærfarven, hvis ejeren har valgt den til lysudsendelse, og ellers sekundærfarven. |
 
-| ID | Kilde | Beskrivelse |
-|----|--------|-------------|
-| `1600` | `RigidBodySpeed` | `velocity.magnitude`. |
-| `1601` / `1602` / `1603` | `RigidBodyVelocityX/Y/Z` | Hastighedsvektorens komponenter i verdenskoordinater. |
-| `1604` / `1605` / `1606` | `RigidBodyLocalVelocityX/Y/Z` | Hastighedsvektorens komponenter i lokale koordinater (`InverseTransformDirection`). |
-| `1610` | `RigidBodyAcceleration` | `deltaVelocity.magnitude`. |
-| `1611` / `1612` / `1613` | `RigidBodyAccelerationX/Y/Z` | Accelerationsvektorens komponenter i verdenskoordinater. |
-| `1614` / `1615` / `1616` | `RigidBodyLocalAccelerationX/Y/Z` | Accelerationsvektorens komponenter i lokale koordinater. |
+En CRC32 er et heltal på op til cirka 4,3 milliarder. En float kan kun repræsentere heltal nøjagtigt op til cirka 16,7 millioner, og halvdelen af alle CRC32-værdier er for store til en Int-parameter. Brug derfor seedværdierne med operationen `Mod` nedenfor, som regner med heltallet. Seed Owner med `Mod` og en statisk værdi på `4` giver hver spiller en stabil værdi fra `0` til `3`. Hvis ejeren ikke er i instansen, leverer farvekilderne ChilloutVRs standardfarver.
 
-### Hjulcontrollere [#wheel-controllers]
+## Operationer på kildeværdien
 
-| ID | Kilde | Beskrivelse |
-|----|--------|-------------|
-| `1700` | `WheelHubControllerForwardSpeed` | `GetForwardSpeed()`. |
-| `1701` | `WheelHubControllerSpeedFactor` | `GetSpeedFactor()`. |
-| `1710` | `WheelHubControllerGrounded` | `1`, når et eller flere hjul har kontakt med underlaget. |
-| `1720` | `WheelControllerGrounded` | Angiver for hvert hjul, om det har kontakt med underlaget. |
-| `1721` | `WheelControllerRPM` | Omdrejninger pr. minut målt for hvert hjul. |
+Hver post kombinerer værdien fra parameterstrømmen med en konstant (Static Value) eller med målets aktuelle værdi, inden posten skriver resultatet.
 
-### Kamp [#combat]
-
-| ID | Kilde | Beskrivelse |
-|----|--------|-------------|
-| `1800` | `CurrentHealth` | Livspoint fra `CombatSystem.currentHealth` for en avatar eller fra `objectHealth.currentHealth` for en prop. |
-| `1801` | `CurrentArmor` | Rustningens aktuelle værdi, som læses efter samme princip som livspoint. |
-| `1802` | `CurrentShield` | Skjoldets aktuelle værdi, som læses efter samme princip som livspoint. |
-
-### NavMesh-agent [#navmesh-agent]
-
-| ID | Kilde | Beskrivelse |
-|----|--------|-------------|
-| `1900` | `NavMeshAgentSpeed` | `velocity.magnitude`. |
-| `1901` | `NavMeshAgentRemainingDistance` | `remainingDistance`. |
-| `1902` | `NavMeshAgentHasPath` | `1`, når `hasPath` er sand. |
-| `1903` | `NavMeshAgentOnOffMeshLink` | `1`, når agenten er på en forbindelse uden for NavMesh. |
-| `1904` | `NavMeshAgentOffMeshLinkType` | Den aktive forbindelses type, hvis forbindelsen er gyldig. |
-
-### Øvrige kilder [#misc]
-
-| ID | Kilde | Beskrivelse |
-|----|--------|-------------|
-| `2000` | `LegIsOnGround` | Aflæser med `CVRLeg.IsFootOnGround()`, om den enkelte fod har kontakt med underlaget. |
-| `3000` | `IsAnyMenuOpen` | `ViewManager.IsAnyMenuOpen`. |
-| `3001` | `IsMainMenuOpen` | `ViewManager.IsViewShown`. |
-| `3002` | `IsQuickMenuOpen` | `CVR_MenuManager.IsViewShown`. |
-| `10000` | `ChatBoxIsTyping` | `LocalPlayerBubble.IsTypingIndicatorActive`. |
-
-### Stabile seedværdier og ejerskab [#stable-seeds--ownership]
-
-| ID | Kilde | Beskrivelse |
-|----|--------|-------------|
-| `90000` | `SeedOwner` | CRC32 beregnet ud fra ejerens bruger-id. For en anden spillers avatar læses id'et fra `PlayerDescriptor.ownerId`, for den lokale spillers egen avatar bruges det lokale `ownerId`, og for en prop bruges dens `ownerId`. Resultatet gemmes i `intValue`, så `Mod` kan regne med heltal. |
-| `90001` | `SeedInstance` | Kun for props. CRC32 beregnet ud fra proppens `instanceId`. |
-| `90010` | `IsOwner` | `1`, når den spiller, der ser avataren eller proppen, også ejer den. |
-
-### Ejerens spillerfarver [#owner-player-colors]
-
-Disse ni kilder læser ejerens spillerfarver som kanalværdier fra `0` til `1`. Ejerens id kommer fra avatarens `PlayerDescriptor.ownerId` (eller den lokale `ownerId`, hvis avataren ikke har et ejer-id) eller proppens `ownerId`. For en reference af typen `World` leverer kilderne altid `0`. Hvis ejeren ikke er i instansen, leverer de ChilloutVRs standardfarver.
-
-| Id | Kilde | Beskrivelse |
-|----|--------|-------------|
-| `90100` til `90102` | `OwnerPrimaryColorR`, `G`, `B` | Primærfarvens kanaler. |
-| `90103` til `90105` | `OwnerSecondaryColorR`, `G`, `B` | Sekundærfarvens kanaler. |
-| `90106` til `90108` | `OwnerEmissionColorR`, `G`, `B` | Kanalerne for lysudsendelse. Kilden bruger ejerens primærfarve, hvis ejeren har valgt den til lysudsendelse, og ellers sekundærfarven. |
-
-## Operationer på kildeværdien [#application-modes]
-
-| ID | Operation | Virkning |
+| ID | Operation | Resultat |
 |----|------|--------|
-| `0` | `Override` | `output = value` |
-| `10` | `AddToCurrent` | `output = currentTargetValue + value` |
-| `21` | `AddToStatic` | `output = staticValue + value` |
-| `30` | `SubtractFromCurrent` | `output = currentTargetValue - value` |
-| `41` | `SubtractFromStatic` | `output = staticValue - value` |
-| `50` | `SubtractWithCurrent` | `output = value - currentTargetValue` |
-| `61` | `SubtractWithStatic` | `output = value - staticValue` |
-| `70` | `MultiplyWithCurrent` | `output = value * currentTargetValue` |
-| `81` | `MultiplyWithStatic` | `output = value * staticValue` |
-| `91` / `101` / `111` / `121` / `131` | `CompareLessThen` / `CompareLessThenEquals` / `CompareEquals` / `CompareMoreThenEquals` / `CompareMoreThen` | `output = (value <op> staticValue) ? 1 : 0` |
-| `141` | `Mod` | `output = value % max(abs(staticValue), 0.0001)` (med heltalsberegning for seedværdier) |
-| `151` | `Pow` | `output = pow(value, staticValue)` |
-| `200` | `Clamp` | `output = clamp(value, staticValue, staticValue2)` |
-| `201` | `Remap` | `output = remap(value, 0, 1, staticValue, staticValue2)` |
-| `202` | `ClampRemap` | Afgrænser værdien og omskalerer derefter resultatet. Der indgår i alt fire `staticValue*`-operander. |
+| `0` | Override | `value` |
+| `10` | AddToCurrent | `current + value` |
+| `21` | AddToStatic | `static + value` |
+| `30` | SubtractFromCurrent | `current - value` |
+| `41` | SubtractFromStatic | `static - value` |
+| `50` | SubtractWithCurrent | `value - current` |
+| `61` | SubtractWithStatic | `value - static` |
+| `70` | MultiplyWithCurrent | `value * current` |
+| `81` | MultiplyWithStatic | `value * static` |
+| `91`, `101`, `111`, `121`, `131` | CompareLessThen, CompareLessThenEquals, CompareEquals, CompareMoreThenEquals, CompareMoreThen | `1`, når `value` henholdsvis er mindre end, højst lig med, lig med, mindst lig med eller større end `static`, ellers `0` |
+| `141` | Mod | `value % static`, hvor den absolutte værdi af `static` anvendes, dog mindst `0.0001`. For Seed Owner og Seed Instance beregnes resten ved heltalsdivision med den absolutte værdi af `static`, hvor decimalerne fjernes, og værdien er mindst `1`. |
+| `151` | Pow | `value` opløftet i `static` |
+
+CCK viser kun feltet Static Value for operationer, hvis id ender på `1`. De fire operationer med `Current` læser målets aktuelle værdi ved hver opdatering. For Avatar Animator er det avatarens parameterværdi (en bool som `1` eller `0`), for en `Animator` er det float-værdien af den navngivne parameter, for en variabelbuffer er det bufferens værdi, og for en brugerdefineret float-værdi er det den synkroniserede værdi. Før build 27541677 (2026-12-20) læste mål af typen `Animator` altid `0` her, og SubtractWithCurrent læste `0` for alle mål.

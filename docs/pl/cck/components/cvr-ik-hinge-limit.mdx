@@ -1,12 +1,12 @@
 ---
 title: "CVR IK Hinge Limit"
-description: "Ograniczenie zawiasowe, które pozwala kości w układzie IK obracać się tylko wokół jednej osi."
+description: "Ograniczenie zawiasowe obrotu kości w układzie IK do jednej osi."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
-sourceHash: "e23214941849"
+sourceHash: "6de8db4a0345"
 ---
 
-CVR IK Hinge Limit ogranicza obrót kości do jednej osi i pozwala dodatkowo określić zakres między kątem minimalnym a maksymalnym. W grze konfiguruje komponent `RotationLimitHinge` z Final IK na tym samym obiekcie GameObject.
+CVR IK Hinge Limit pozwala kości obracać się wyłącznie wokół jednej osi, opcjonalnie w zakresie od kąta minimalnego do maksymalnego. W grze konfiguruje komponent Final IK `RotationLimitHinge` na tym samym obiekcie GameObject.
 
 <Badge text="Dozwolone w propach" variant="success" />
 
@@ -15,21 +15,19 @@ CVR IK Hinge Limit ogranicza obrót kości do jednej osi i pozwala dodatkowo okr
 | Nazwa | Typ | Domyślnie | Opis |
 |-------|-----|-----------|------|
 | `axis` | `Vector3` | `Vector3.forward` | Oś zawiasu w lokalnym układzie współrzędnych. |
-| `useLimits` | `bool` | `true` | Włącza ograniczenie kąta obrotu do przedziału od `minAngle` do `maxAngle`. Gdy opcja jest wyłączona, kość nadal obraca się tylko wokół jednej osi, ale w pełnym zakresie. |
-| `minAngle` | `float` | `-45` | Minimalny kąt obrotu w stopniach. |
-| `maxAngle` | `float` | `45` | Maksymalny kąt obrotu w stopniach. |
-| `displayRotation` | `float` | `0` | Obrót gizma widocznego tylko w CCK. Pole nie wpływa na ograniczenie obrotu kości. |
+| `useLimits` | `bool` | `true` | Ogranicza zakres obrotu zawiasu do przedziału od `minAngle` do `maxAngle`. Po wyłączeniu pozostaje jedynie ograniczenie obrotu do jednej osi. |
+| `minAngle` | `float` | `-45` | Dolna granica w stopniach. |
+| `maxAngle` | `float` | `45` | Górna granica w stopniach. |
+| `displayRotation` | `float` | `0` | Tylko w CCK. Obraca gizmo w edytorze bez wpływu na ograniczenie obrotu kości. |
 
 ## Działanie [#behaviour]
 
-W `Awake` gra dodaje komponent `RotationLimitHinge` z Final IK do tego samego obiektu GameObject i przekazuje mu wartości pól `axis`, `useLimits`, `minAngle` i `maxAngle`. Ponawia kopiowanie przy każdym `LateUpdate`, dzięki czemu pola można animować.
+Podczas wczytywania propa gra dodaje komponent Final IK `RotationLimitHinge` do tego samego obiektu GameObject i kopiuje do niego wartości `axis`, `useLimits`, `minAngle` i `maxAngle`. Powtarza tę operację w każdej klatce, dzięki czemu wartości można animować. W avatarach i światach gra usuwa komponent podczas wczytywania zawartości.
 
-Gdy obiekt jest zaznaczony, edytor rysuje oś, cyjanowy wycinek koła wyznaczający zakres obrotu oraz białą linię wskazującą wartość `displayRotation`.
+Użyj komponentu na kościach [CVR Leg](cvr-leg). Układ IK nogi uwzględnia ograniczenia obrotu kości z listy Segments, więc ograniczenie stawu, na przykład kolana, uniemożliwia algorytmowi IK wygięcie go w niewłaściwym kierunku. Gra zachowuje komponent ograniczenia tylko w propach, dlatego CVR Leg na avatarze lub w świecie nie może z niego korzystać.
+
+Po zaznaczeniu obiektu edytor rysuje oś, cyjanowy wycinek koła odpowiadający dopuszczalnemu zakresowi obrotu oraz białą linię wskazującą `displayRotation`.
 
 ## Powiązane strony [#related]
 
 Zobacz [CVR IK Angle Limit](cvr-ik-angle-limit) i [CVR Leg](cvr-leg).
-
-## Źródło [#source]
-
-Typ `ABI.CCK.Components.CVRIKHingeLimit` znajduje się w `Assembly-CSharp.dll`.

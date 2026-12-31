@@ -1,37 +1,45 @@
 ---
 title: Adaptación de AAChair
-description: Adaptación a CVR WASM de AAChair, de Kamishiro (VRChat Udon), que sustituye las estaciones por asientos del CCK y ajusta su posición según la altura del avatar.
+description: Adaptación a CVR WASM de AAChair, de Kamishiro (VRChat Udon), que sustituye las estaciones por asientos del CCK y el ajuste mediante huesos por un ajuste según la altura del avatar.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
-sourceHash: "292ecea62430"
+sourceHash: "07814f6ae411"
 ---
 
-AAChair es una silla de VRChat que ajusta la altura del asiento al avatar a partir de las posiciones de los huesos del pie, la parte inferior de la pierna y el muslo. Como CVR WASM carece de una API de estaciones y no permite consultar los huesos de jugadores remotos, la adaptación usa un `CVRSeat` del CCK conectado mediante sus UnityEvents. El ajuste se calcula como un desplazamiento lineal a partir de la altura que devuelve `Player.GetCurrentHeight()` para el jugador local.
+AAChair es una silla de VRChat que ajusta automáticamente la altura del asiento a la del avatar a partir de las posiciones de los huesos del pie, la parte inferior de la pierna y el muslo. CVR WASM carece de una API de estaciones y de acceso a los huesos de jugadores remotos. Por eso, la adaptación sustituye la estación por una acción Sit At Position de CVR Interactable cuyos eventos de asiento llaman al script, y los cálculos con los huesos por un desplazamiento lineal basado en la altura del jugador local, que devuelve `Player.GetCurrentHeight()`.
 
 ## Funcionamiento del original [#what-the-original-does]
 
-1. Cuando el jugador hace clic en la silla, `Interact()` llama a `UseAttachedStation()`.
-2. Al sentarse el jugador, `OnStationEntered` toma la propiedad, difunde la orden de desactivar el colisionador y activa un parámetro booleano del `Animator`.
-3. En cada `LateUpdate` mientras el jugador permanece sentado, el script toma el menor valor de `y` entre cuatro huesos de la parte inferior de la pierna y el menor valor de `z` entre cuatro huesos del pie. A partir de ambos mínimos calcula cuánto debe desplazar el asiento y fija el punto de entrada de la estación.
-4. `[UdonSynced]` sincroniza ese desplazamiento con los clientes remotos para que todos vean el asiento en la misma posición.
+1. El jugador hace clic en la silla e `Interact()` activa `UseAttachedStation()`.
+2. `OnStationEntered` adquiere la propiedad, difunde la orden "disable collider" y activa un parámetro booleano del `Animator`.
+3. En cada `LateUpdate` mientras el jugador permanece sentado, el script calcula el valor mínimo de `y` entre cuatro huesos de la parte inferior de la pierna y el mínimo de `z` entre cuatro huesos del pie. Con esos valores calcula el desplazamiento de la posición del asiento y establece el punto de entrada de la estación.
+4. `[UdonSynced]` transmite el desplazamiento a los clientes remotos para que todos vean la misma posición del asiento.
 
 ## Estrategia de adaptación [#port-strategy]
 
 | Original | Adaptación |
 | --- | --- |
-| `VRCStation` + `UseAttachedStation()` | `CVRSeat` del CCK, con `onEnterSeat` y `onExitSeat` conectados a `OnSitClicked()` y `OnStandClicked()` |
-| `GetBonePosition(HumanBodyBones.*)` | `Player.GetCurrentHeight()` devuelve un valor escalar |
-| Ajuste según la posición de los huesos | Desplazamiento lineal mediante `delta.y = (h − referenceHeight) * verticalGain` |
+| `VRCStation` + `UseAttachedStation()` | Acción Sit At Position de CVR Interactable, On Enter Seat / On Exit Seat → `OnSitClicked()` / `OnStandClicked()` |
+| `GetBonePosition(HumanBodyBones.*)` | `Player.GetCurrentHeight()` (solo un valor escalar) |
+| Ajuste por hueso | Lineal: `delta.y = (h − referenceHeight) * verticalGain` |
 | `[UdonSynced]` + `RequestSerialization` | `BufferWriter` / `BufferReader` + `Networking.SendMessage(..., Reliable)` |
-| Nueva sincronización en `OnPlayerJoined` | WASM conserva el nombre del evento, que se maneja con un método normal |
+| `OnPlayerJoined` → nueva sincronización | Mismo nombre de evento en WASM (método normal) |
 
 ## Configuración [#wiring]
 
-1. Añadir `AutoAdjustSeat` al objeto raíz de la silla.
-2. Añadir un `CVRSeat` del CCK al mismo GameObject y conectar el UnityEvent **On Enter Seat** a `AutoAdjustSeat.OnSitClicked` y **On Exit Seat** a `OnStandClicked`. Como `CVRSeat` solo invoca esos eventos en el cliente del jugador que se sienta o se levanta, es ese cliente el que calcula y difunde el desplazamiento.
-3. Asignar el `Animator` y la transformación `enterPoint` del objeto hijo que sirve de anclaje al asiento.
-4. Fijar `referenceHeight` en la altura considerada ideal para un avatar sentado. El valor de `verticalGain` determina cuánto desciende el asiento con avatares más bajos.
+1. Añadir `AutoAdjustSeat` a la raíz de la silla.
+2. Añadir un colisionador y un `CVR Interactable` a la silla. Configurar un activador On Interact Down con una acción Sit At Position, asignar el objeto hijo `enterPoint` a Sitting Location de la acción y conectar el evento On Enter Seat a `AutoAdjustSeat.OnSitClicked` y On Exit Seat a `OnStandClicked`. El asiento sigue la posición de Sitting Location, por lo que el jugador sentado se mueve cuando el script desplaza `enterPoint`. Ambos eventos solo se ejecutan en el cliente del jugador que se sienta o se levanta, de modo que ese cliente calcula el desplazamiento y lo difunde.
+3. Asignar el `Animator` y la transformación `enterPoint` (el objeto hijo asignado a Sitting Location).
+4. Fijar `referenceHeight` en la altura considerada ideal para un avatar sentado. `verticalGain` controla cuánto baja el asiento con los avatares de menor estatura.
+
+## Pruebas [#test-it]
+
+La silla utiliza un script de mundo. Para probarla se sube el mundo y se entra con dos clientes, porque la posición del asiento se envía a todos los jugadores.
+
+1. Sentarse en la silla desde el primer cliente. El asiento sube o baja en función de la altura del avatar y el segundo cliente ve la misma posición del asiento.
+2. Levantarse. El asiento vuelve a su posición de reposo en ambos clientes.
+3. Entrar con otro cliente mientras alguien está sentado. El nuevo cliente recibe del jugador con autoridad la posición actual del asiento.
 
 ## Código fuente [#source]
 
-En [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs), el cliente con autoridad vuelve a difundir el estado del asiento en `OnPlayerJoined` para que quienes entren más tarde lo vean en la misma posición. Como `Networking.GetInstanceOwner()` no devuelve ningún jugador real en la versión actual del juego, cada cliente determina por su cuenta quién tiene la autoridad. Todos obtienen de `Player.GetAllPlayers()` al mismo jugador, el que tiene el ID de red más bajo.
+El script es [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs). En él, el jugador con autoridad vuelve a difundir el estado actual del asiento en `OnPlayerJoined` para sincronizar a quienes entran más tarde. `Networking.GetInstanceOwner()` no devuelve ningún jugador real en la versión actual del juego, por lo que cada cliente elige por su cuenta al jugador con autoridad, el que tiene el ID de red más bajo de `Player.GetAllPlayers()`. Todos los clientes eligen al mismo jugador.

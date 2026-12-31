@@ -1,41 +1,43 @@
 ---
 title: Portages UdonSharp
-description: Cinq packages UdonSharp de la communauté VRChat adaptés à CVR WASM, avec les éléments conservés et les modifications propres à chaque portage.
+description: Cinq paquets UdonSharp de la communauté VRChat portés vers CVR WASM, avec des explications sur les fonctionnalités conservées et les adaptations nécessaires.
 tags: [wasm, ports, udonsharp, examples]
-sourceHash: "5292c6fe3e4b"
+sourceHash: "bc40654b6ced"
 ---
 
-Chaque portage reprend un package UdonSharp de la communauté VRChat et s’accompagne de son code source, avec des explications sur les éléments conservés et les adaptations nécessaires. Pour passer d’UdonSharp à CVR WASM, consultez d’abord les [correspondances entre UdonSharp et CVR WASM](/wasm/udonsharp-mapping/) pour repérer les équivalents dans les API, puis reportez-vous aux pages des portages pour voir comment les employer.
+Ces cinq portages adaptent des paquets UdonSharp de la communauté VRChat à CVR WASM. Chacun comprend le code source et explique les fonctionnalités conservées ainsi que celles qui ont nécessité des modifications. Pour passer d’UdonSharp à CVR WASM, consultez d’abord les [correspondances entre UdonSharp et CVR WASM](/wasm/udonsharp-mapping/) pour les équivalences entre API, puis reportez-vous aux portages pour des exemples concrets.
 
 ## Extraits de code [#snippets]
 
-Pour transposer une technique précise sans porter tout un package, consultez les [portages d’extraits UdonSharp](/wasm/examples/ports/snippets/). Six courts exemples de la documentation de VRChat y figurent à côté de leur version CVR WASM, notamment la rotation d’un cube, la téléportation, la récupération de la liste des joueurs et la communication entre comportements.
+Les [portages d’extraits UdonSharp](/wasm/examples/ports/snippets/) permettent de transposer rapidement une technique sans porter un paquet entier. Six courts extraits de la documentation de VRChat y côtoient leur équivalent CVR WASM (rotation d’un cube, téléportation, récupération de la liste des joueurs, communication entre comportements, etc.).
 
-## Packages portés [#the-packages]
+## Paquets portés [#the-packages]
 
-| Package | Fonction principale | Étendue du portage |
+| Paquet | Mécanisme principal | Portage direct possible ? |
 | --- | --- | --- |
-| [AAChair](/wasm/examples/ports/aachair/) | Siège qui s’ajuste automatiquement à l’avatar | Partiel. Le siège du CCK remplace la station et l’ajustement se fait d’après la taille de l’avatar. |
-| [OpenFlight](/wasm/examples/ports/openflight/) | Vol avec des ailes et détection des battements | Fonctions de base. Le vol par battements dépend du suivi des mains. |
-| [HnFClimbing](/wasm/examples/ports/hnfclimbing/) | Escalade de murs par préhension | Partiel. Le point de vue sert à estimer le déplacement de la main. |
-| [PlayerPicker](/wasm/examples/ports/playerpicker/) | Saisie et déplacement d’autres joueurs | Adapté. CVR utilise des messages explicites. |
-| [UdonChat](/wasm/examples/ports/udonchat/) | Chat dans le monde avec clavier | Contrôleur du chat uniquement. L’interface du clavier reste à réaliser. |
+| [AAChair](/wasm/examples/ports/aachair/) | Chaise qui s’adapte automatiquement à l’avatar | Partiel, la station disparaît et la taille remplace les calculs à partir des os |
+| [OpenFlight](/wasm/examples/ports/openflight/) | Vol avec des ailes et détection des battements | Logique principale uniquement, le vol par battements dépend du suivi des mains |
+| [HnFClimbing](/wasm/examples/ports/hnfclimbing/) | Escalade en s’agrippant aux murs | Partiel, le point de vue sert à approximer le Transform de la main |
+| [PlayerPicker](/wasm/examples/ports/playerpicker/) | Saisie et déplacement d’autres joueurs | Adaptation, CVR passe par des messages explicites |
+| [UdonChat](/wasm/examples/ports/udonchat/) | Chat dans un monde avec clavier | Contrôleur uniquement, interface du clavier laissée en exercice |
 
 ## Limites communes aux portages [#what-doesnt-translate-regardless-of-package]
 
-Certains mécanismes d’Udon n’ont aucun équivalent direct dans CVR WASM. Les packages qui en dépendent demandent donc une adaptation de leur fonctionnement qui va au-delà du remplacement de noms.
+Certaines notions d’Udon n’ont aucun équivalent direct dans CVR WASM. Les paquets qui en dépendent nécessitent des modifications de fond, au-delà d’un simple remplacement de noms.
 
-| Mécanisme Udon | Équivalent dans CVR WASM |
+| Notion Udon | Adaptation dans CVR WASM |
 | --- | --- |
-| Stations VRChat | WASM ne fournit aucune API pour les stations. Utilisez le composant `CVRSeat` du CCK et ses UnityEvents `onEnterSeat` et `onExitSeat`. |
-| Transform et données de suivi des mains | `VRCPlayerApi.GetTrackingData(LeftHand\|RightHand)` n’a pas d’équivalent. Utilisez le point de vue de la tête fourni par `Player.GetViewPoint()` ou pilotez le mouvement à partir des axes de `CVRInput`. |
-| Positions des os | `VRCPlayerApi.GetBonePosition(HumanBodyBones.X)` n’a pas d’équivalent. Utilisez la valeur scalaire renvoyée par `Player.GetCurrentHeight()` ou retirez la fonctionnalité. |
-| Champs `UdonSynced` | En WASM, vous gérez toute la synchronisation explicitement. Utilisez `Networking.SendMessage` et `Networking.OnReceiveMessage` avec `BufferWriter` et `BufferReader` pour sérialiser et lire les données. |
-| `OnDeserialization` / `RequestSerialization` | Aucun équivalent. Diffusez de nouveau l’état à chaque changement. |
-| Utilitaires de téléchargement de VRChat | Les autorisations des mondes CVR comprennent un indicateur HTTP (`HttpApiAllowed` avec `HttpAllowedDomains`) que l’utilisateur doit approuver. Aucun composant ne télécharge directement de chaînes ou d’images. |
+| Stations de VRChat | WASM ne fournit aucune API de station. Ajoutez un composant CVR Interactable avec une action Sit At Position et reliez les événements On Enter Seat et On Exit Seat aux méthodes `[ExternallyVisible]` du script. |
+| Transform des mains et données de suivi | `VRCPlayerApi.GetTrackingData(LeftHand\|RightHand)` n’a aucun équivalent. Utilisez le point de vue de la tête obtenu avec `Player.GetViewPoint()` ou pilotez les déplacements à partir des axes de `CVRInput`. |
+| Position des os | `VRCPlayerApi.GetBonePosition(HumanBodyBones.X)` n’a aucun équivalent. Utilisez la valeur scalaire renvoyée par `Player.GetCurrentHeight()` ou abandonnez la fonctionnalité. |
+| Champs `UdonSynced` | Toute synchronisation en WASM est explicite. Remplacez ces champs par `Networking.SendMessage` et `Networking.OnReceiveMessage`, avec `BufferWriter` / `BufferReader` pour encoder et décoder les données. |
+| `OnDeserialization` / `RequestSerialization` | Aucun équivalent. Diffusez à nouveau l’état à chaque modification. |
+| Utilitaires de téléchargement de VRChat | Aucune API de téléchargement de chaînes ou d’images. Les autorisations de monde comprennent une autorisation HTTPS Requests (`HttpApiAllowed` avec `HttpAllowedDomains`), mais le module actuel du CCK ne fournit aucune API permettant aux scripts d’effectuer ces requêtes. |
 
 Le tableau complet figure sur la page des correspondances.
 
 ## Installation des portages dans Unity [#running-the-ports]
 
-Le code source de chaque portage est accessible sous `/assets/examples/ports/<package>/`. Copiez les fichiers `.cs` nécessaires dans le dossier `Assets/` du projet Unity configuré pour CVR WASM, puis renseignez les champs qui référencent des GameObjects comme indiqué sur la page du package.
+Toutes les sources des portages sont disponibles sous `/assets/examples/ports/<package>/`. Placez les scripts du paquet dans le dossier `Assets/` du projet Unity et renseignez les champs décrits sur la page correspondante. Les cinq portages sont destinés aux mondes.
+
+Dans le panneau de compilation du CCK, Build & Test charge le monde sur le client local, ce qui suffit pour OpenFlight et HnFClimbing. AAChair, PlayerPicker et UdonChat transmettent des messages entre joueurs. Envoyez donc le monde et testez-les avec un second client dans la même instance (un autre joueur ou un second compte). Chaque page indique les points à vérifier.

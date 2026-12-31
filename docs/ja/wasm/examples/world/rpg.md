@@ -1,22 +1,20 @@
 ---
 title: RPG（1 人用）
-description: HP、XP、レベル、所持金を管理するワールド向けの 1 人用 RPG です。レベルが上がるにつれて次のレベルに必要な XP が増え、進行状況は FileStorage に保存できます。
+description: HP、XP、レベル、所持金を管理し、レベルに応じて必要な XP が増加する仕組みと FileStorage による保存を備えた、ワールド向けの 1 人用 RPG です。
 tags: [wasm, examples, world, game, rpg]
 source: docs/examples/world/RpgGame.cs
-sourceHash: "de9fd1ab41fd"
+sourceHash: "170fd737bfe1"
 ---
 
-RPG の土台として使える最小構成のサンプルです。操作には「Attack」「Heal」「Rest」の 3 つのボタンを使い、能力値は「HP」「Level」「XP」「Gold」の 4 つのラベルに表示します。XP がしきい値に達すると自動でレベルアップし、進行状況は `FileStorage` に保存されます。
-
-保存領域はワールド単位で分かれ、ファイルの内容はローカルクライアントごとに独立しているため、プレイヤーごとにセーブデータを持てます。このサンプルが管理する状態をもとに、敵との遭遇や所持品、クエストを追加できます。スクリプトをワールドで実行するのは、主に `FileStorage` を使うためです。
+RPG の土台となる最小構成のサンプルです。行動を選ぶ 3 つのボタン（Attack、Heal、Rest）と、能力値を表示する 4 つのラベル（HP、Level、XP、Gold）があります。XP がしきい値に達すると自動でレベルアップし、`FileStorage` で進行状況を保存できます。保存領域はワールドごとに分かれ、ファイルの内容はローカルクライアントごとに独立しているので、プレイヤーごとにセーブデータを持てます。このサンプルで管理している状態をもとに、敵との遭遇や所持品、クエストなどの機能を追加できます。`FileStorage` が必要なのでワールドでのみ動作し、プロップで保存用の API を呼び出しても何も起きません。
 
 ## シーンの設定 [#scene-setup]
 
-ワールド内に Canvas を作成し、能力値を表示する 4 つの TMP ラベル（`hpLabel`、`levelLabel`、`xpLabel`、`goldLabel`）に加え、行動の結果を表示する `statusLabel` を用意します。
+ワールド内に Canvas を作成し、4 つの TMP ラベル（`hpLabel`、`levelLabel`、`xpLabel`、`goldLabel`）と、行動の結果を表示する `statusLabel` を用意します。
 
-「Attack」「Heal」「Rest」の各ボタンを追加し、クリックするとそれぞれ `OnAttackClicked`、`OnHealClicked`、`OnRestClicked` が呼ばれるように設定します。「Reset」ボタンの呼び出し先は `OnResetClicked` です。4 つのメソッドはいずれも `public` で、`[ExternallyVisible]` が付いています。
+Attack、Heal、Rest の 3 つの操作ボタンを追加して、それぞれ `OnAttackClicked`、`OnHealClicked`、`OnRestClicked` を呼び出すように設定します。Reset ボタンも追加し、`OnResetClicked` を呼び出すように設定します。4 つのメソッドはいずれも `public` で、`[ExternallyVisible]` が付いています。
 
-ワールドのルートに `RpgGame` コンポーネントを追加して、すべてのラベルを対応するフィールドに割り当てます。セーブファイル名は `saveFileName` で指定し、既定値は `rpg-save.bin` です。
+ワールド内のゲームオブジェクトに `RpgGame` コンポーネントを追加し、すべてのラベルをドラッグして割り当て、`Save File Name`（既定値は `rpg-save.bin`）を設定します。
 
 ## セーブデータの形式 [#save-format]
 
@@ -30,7 +28,7 @@ RPG の土台として使える最小構成のサンプルです。操作には�
 [4 bytes ] xpForNext
 ```
 
-セーブデータのサイズは 25 バイトです。保存時は `BufferWriter` でデータを組み立て、`w.Span` として `FileStorage.WriteFile` に渡します。読み込み時は、取得したファイルの内容を `new BufferReader(file.Bytes)` で取り出します。セーブデータ本体の読み書きに必要な `FileStorage` のホスト呼び出しは、それぞれ 1 回です。
+セーブデータのサイズは 25 バイトです。`BufferWriter` でデータを組み立て、`w.Span` として `FileStorage.WriteFile` に渡し、読み込み時は `new BufferReader(file.Bytes)` で読み取ります。保存と読み込みはそれぞれ 1 回の `FileStorage` の呼び出しで済みます。
 
 ## レベルアップに必要な XP [#level-up-curve]
 
@@ -49,36 +47,43 @@ private void AddXp(int amount)
 }
 ```
 
-レベルが上がるたびに、最大 HP が 10 増えて HP が全回復し、次のレベルに必要な XP も 50 増えます。これらの数値はゲームに合わせて調整できます。一度に大量の XP を獲得して複数のしきい値に達しても、`while` ループで到達したレベルごとにレベルアップの処理を行います。
+レベルアップするたびに最大 HP が 10 増えて HP が全回復し、次のレベルに必要な XP が 50 増えます。数値はゲームに合わせて調整します。`while` ループを使うことで、一度に大量の XP を獲得して複数のしきい値を超えても、各レベルのレベルアップが適用されます。
 
 ## 実装上の注意点 [#tips-and-common-mistakes]
 
-このサンプルでは 1 回の書き込みが 25 バイトと小さいため、ボタンを押すたびに保存します。通常は、保存が必要な状態の変化があったときにだけ書き込み、`Update` ではファイルを読み書きしません。毎フレーム保存しても利点がなく、すぐに容量上限を超えるためです。保存のたびに `FileStorage.GetTotalSize()` で容量を確認する必要もありません。上限を超えると書き込みが失敗し、`catch` で失敗したことを通知します。
+このサンプルではボタンを押すたびに保存します。1 クリックにつき 25 バイトと処理の負荷が小さいためです。通常は保存が必要な状態の変化があったときだけ書き込み、`Update` では読み書きしません。毎フレーム保存するとそのたびにディスクへの書き込みが発生し、フレームの処理時間とスクリプトに許された計算時間を消費します。容量上限の対象はファイルサイズだけなので、同じ小さなファイルを繰り返し書き直しても容量は埋まりません。保存のたびに `FileStorage.GetTotalSize()` を呼び出して容量上限を確認する必要もありません。上限を超える書き込みは失敗し、`catch` で通知します。
 
-`StorageReady()` は、`FileStorageApiAllowed` と `FileStorageReadRawFiles` の両方が有効かどうかを確認します。現行のゲームビルドでセーブファイルを作成するには両方が必要なため、どちらかが欠けていれば権限をリクエストします。現行ビルドでの権限の扱いは [ファイルストレージ](../../file-storage.md#differences-in-the-current-game-build) で確認できます。
+`StorageReady()` は `FileStorageApiAllowed` と `FileStorageReadRawFiles` の両方を確認します。現行のゲームビルドでは両方がそろわないとセーブファイルを作成できないため、どちらかが欠けていれば権限をリクエストします（[ファイルストレージ](../../file-storage.md#differences-in-the-current-game-build)を参照）。
 
-セーブデータに破損やバージョンの不一致がある場合や、ファイルが見つからない場合は、初期状態からゲームを始めます。それまでの進行状況は失われますが、プレイは可能です。
+セーブデータが破損している場合や、ファイルがない場合、バージョンが異なる場合は初期状態から始めます。ユーザーの進行状況は失われますが、引き続きプレイできます。
 
-状態の保持には基本型を使います。`int` や `byte` なら `BufferWriter` でデータを小さくまとめられるため、シリアライズ可能な独自クラスは、制作の手間を減らせる場合に限って使います。HP を整数で持たせると、`float` の精度に起因する不具合を避けながら、データ量も抑えられます。
-
-セーブデータには現在の状態のスナップショットを保存します。行動のたびに追記するとファイルが際限なく大きくなるため、履歴はイベントや別のログから取得します。モジュールではリフレクションが既定で無効なので、`Newtonsoft.Json` のようにリフレクションに依存するシリアライザーは使えません。通常は `BufferWriter` と `BufferReader` で読み書きします。
+状態の保持にはプリミティブ型を使います。`int` や `byte` は `BufferWriter` で小さくまとめられるので、シリアライズ可能な独自クラスは制作の手間を大きく減らせる場合に限って使います。HP を整数で保持すると、`float` の精度に起因する不具合を避け、データ量も抑えられます。セーブデータは現在の状態のスナップショットとして保持し、無制限に大きくなる形式（例えば行動のたびに追記する形式）は避けます。履歴はイベントや別のログから取得します。`Newtonsoft.Json` のようにリフレクションに依存するシリアライザーは、`CCK Wasm Project Descriptor` で Enable Reflection を有効にしない限りリフレクションが無効なので使えません。通常は `BufferWriter` と `BufferReader` を使います。
 
 乱数を生成するときは `UnityEngine.Random.Range(...)` のように名前空間まで指定します。`using System;` があると `System.Random` も参照できるためです。
 
+## 動作確認 [#test-it]
+
+1. CCK のビルダーで Build & Test を実行し、権限の確認ダイアログで File Storage と Read User Files を有効にして許可します。
+2. レベルアップするまで Attack を何度か押し、そのあと Heal と Rest を押します。
+3. ワールドに再参加します。レベル、XP、所持金がセーブデータから復元されます。
+4. Reset を押して初期状態に戻します。権限の確認ダイアログを再表示するには、[05：ファイルストレージに保存するメモ帳](../05-file-storage-notepad.md#where-the-note-is-saved)の説明に従って、ワールドの `WasmPermissions.json` を削除します。
+
 ## バリデーター [#validator]
 
-[バリデーター](../../validator.mdx) では、コンテキストに **World** を選び、`RpgGame.cs` を貼り付けます。**Avatar** または **Prop** を選ぶと、`FileStorage` と `WorldPermissions` はワールド専用であるという診断が表示されます。
+[バリデーター](../../validator.mdx)に `RpgGame.cs` を貼り付け、コンテキストに **World** を選択します。**Avatar** または **Prop** を選ぶと、`FileStorage` と `WorldPermissions` がワールド専用であるという診断が表示されます。
 
 ## 拡張例 [#extending-it]
 
 | 拡張 | 実装方法 |
 | --- | --- |
-| 所持品 | `int[] itemIds` または `byte[] itemCounts` の配列を使います。配列の長さに続けてデータのバイト列をシリアライズしてください。 |
-| 敵 | `TurnBasedGame` と同じように、更新権限を持つ側で進行を処理します。「オーナー」に当たるのはワールドで、「敵」の行動は NPC のロジックで決めます。 |
-| クエスト | `byte[] questFlags` 配列を使い、アイテムを拾ったときや特定の場所を訪れたときに、対応するビットを切り替えます。 |
-| マルチプレイヤー | 同じワールドで複数人が遊べるようにする方法は [ネットワーク同期 RPG](networked-rpg.md) を参照してください。 |
+| 所持品 | `int[] itemIds` または `byte[] itemCounts` の配列を使い、配列の長さに続けてデータのバイト列をシリアライズします。 |
+| 敵 | `TurnBasedGame` と同じように更新権限を持つ側で進行を処理し、「オーナー」に当たるのはワールド、「敵」に当たるのは NPC のロジックとします。 |
+| クエスト | `byte[] questFlags` の配列を使い、アイテムを拾ったときや場所を訪れたときに対応するビットを反転させます。 |
+| マルチプレイヤー | ワールドを共有する複数人向けの RPG への拡張方法は[ネットワーク同期 RPG](networked-rpg.md)で確認できます。 |
 
 ## ソースコード全文 [#full-source]
+
+[/assets/examples/world/RpgGame.cs](/assets/examples/world/RpgGame.cs) からもダウンロードできます。
 
 ```csharp
 using System;
@@ -263,4 +268,4 @@ public partial class RpgGame : WasmBehaviour
 
 ## 関連ページ [#related]
 
-保存用の API は [ファイルストレージ](../../file-storage.md)、データをバイナリ形式でまとめる方法は [BufferReader と BufferWriter](../../api/buffer-reader-writer.md) で確認できます。[放置ゲーム](idle.md) では、経過時間を使うゲームに同様の保存・読み込みの仕組みを組み込んでいます。
+保存用の API は[ファイルストレージ](../../file-storage.md)、バイナリ形式へのデータのまとめ方は [BufferReader と BufferWriter](../../api/buffer-reader-writer.md) で確認できます。[放置ゲーム](idle.md)では、経過時間を使って同様の保存と読み込みの仕組みを実装しています。

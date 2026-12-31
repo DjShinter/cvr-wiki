@@ -1,45 +1,47 @@
 ---
 title: "FPR Exclusion"
-description: "Humanoid와 Generic 아바타에서 로컬 플레이어의 1인칭 시점에 표시할 본 체인과 숨길 본 체인을 지정합니다."
+description: "Humanoid와 Generic 아바타에서 착용자의 1인칭 시점에 표시하거나 숨길 본 체인을 지정합니다."
 tags: [cck, components, avatar]
 source: "ABI.CCK.Components.FPRExclusion (Assembly-CSharp.dll)"
-sourceHash: "503201d1023f"
+sourceHash: "da7e3e7338b6"
 ---
 
-ChilloutVR은 1인칭 시점에서 아바타의 머리를 기본적으로 숨깁니다. FPR Exclusion으로 본 체인마다 표시 여부를 지정하면 헬멧이나 머리카락을 계속 보이게 하거나 다른 파츠를 숨길 수 있습니다.
+ChilloutVR은 1인칭 시점에서 아바타의 머리를 숨깁니다. FPR Exclusion을 사용하면 원하는 본 체인마다 표시 여부를 지정해 헬멧이나 머리카락이 계속 보이게 하거나 다른 파츠를 숨길 수 있습니다.
 
 <Badge text="로컬 아바타에서 사용 가능" variant="success" />
 
-이 설정은 로컬 플레이어가 착용 중인 아바타에 적용되며, 변화는 해당 플레이어의 1인칭 시점에서만 보입니다. 다른 플레이어에게는 언제나 아바타 전체가 표시됩니다.
+이 컴포넌트는 착용 중인 아바타에 적용되며, 변화는 착용자 자신의 시점에서만 보입니다. 다른 플레이어에게는 아바타 전체가 항상 보이고, 다른 플레이어 쪽의 아바타 인스턴스에서는 프롭 및 월드와 마찬가지로 게임이 이 컴포넌트를 제거합니다.
 
 ## 필드 [#fields]
 
 | 이름 | 타입 | 기본값 | 설명 |
 |---|---|---|---|
-| `isShown` | `bool` | `true` | 1인칭 시점에서 본 체인을 표시할지(`true`) 숨길지(`false`) 정하며, 애니메이션으로 값을 바꿀 수도 있습니다. |
-| `target` | `Transform` | 없음 | 본 체인의 루트입니다. 다음 FPR Exclusion이 붙은 지점에 닿기 전까지 모든 하위 본이 체인에 포함됩니다. |
-| `shrinkToZero` | `bool` | `true` | 본 체인을 숨기는 방식입니다. Inspector에서는 트랜스폼의 스케일을 0으로 줄이는 Shrink(`true`)와 메시 버텍스를 숨기는 Cut(`false`)을 선택할 수 있습니다. |
+| `isShown` | `bool` | `true` | 1인칭 시점에서 본 체인을 표시할지(`true`) 숨길지(`false`) 정합니다. 애니메이션으로 값을 바꿀 수 있습니다. |
+| `target` | `Transform` | 없음 | 본 체인의 루트입니다. 다른 FPR Exclusion이 대상으로 지정한 트랜스폼에 이르기 전까지 모든 하위 트랜스폼을 포함합니다. 비워 두면 컴포넌트가 붙은 게임 오브젝트를 대상으로 삼습니다. |
+| `shrinkToZero` | `bool` | `true` | 숨김 방식입니다. Inspector에서는 Shrink(`true`) 또는 Cut(`false`)으로 표시됩니다. Shrink는 스키닝된 메시에서 해당 본 체인의 가중치가 적용된 부분을 한 점으로 축소하고, Cut은 해당 부분을 보이지 않게 제거합니다. |
 
-게임 오브젝트 하나에는 FPR Exclusion을 하나만 추가할 수 있습니다(`DisallowMultipleComponent`). Inspector에서는 영향을 받는 트랜스폼을 목록으로 확인할 수 있으며, 각 트랜스폼은 기즈모로도 표시됩니다.
+머리 본의 자식으로 배치된 모자 메시처럼 본 체인 자체에 붙은 Renderer는 어느 방식을 사용하든 통째로 숨겨집니다.
+
+게임 오브젝트 하나에는 FPR Exclusion을 하나만 추가할 수 있습니다. 제어할 본에 직접 추가할 필요는 없으며, `target`에 아바타 안의 어느 트랜스폼이든 지정할 수 있습니다. 두 컴포넌트가 대상을 공유하면 계층 구조에서 첫 번째 컴포넌트만 작동하므로 각 FPR Exclusion에 서로 다른 대상을 지정합니다. Inspector에는 영향을 받는 트랜스폼이 목록과 기즈모로 표시되며, 컴포넌트가 CVR Avatar 아래에 없으면 경고가 표시됩니다.
 
 ## 머리 자동 숨김 [#automatic-head-hiding]
 
-아바타의 머리를 기본적으로 숨기는 데도 FPR Exclusion을 사용합니다. 유효한 Humanoid 아바타의 머리 본에 이 컴포넌트가 없으면 게임이 아바타를 로드하면서 컴포넌트를 추가하고, `target`에 머리 본을 지정한 뒤 `isShown = false`로 설정합니다. 기본 동작을 바꾸려면 머리 본에 FPR Exclusion을 직접 추가합니다.
+기본 머리 숨김 기능에도 FPR Exclusion을 사용합니다. 유효한 Humanoid 아바타의 머리 본에 이 컴포넌트가 없으면 게임이 아바타를 로드할 때 추가하고, `target`을 머리 본으로 지정한 뒤 `isShown`을 끕니다. 기본 동작을 바꾸려면 머리 본에 FPR Exclusion을 직접 추가합니다. 머리가 계속 보이게 하려면 `isShown`을 켭니다.
 
-## 동작 [#behaviour]
+## 게임 내 표시 전환 [#changing-visibility-in-game]
 
-게임은 아바타를 로드할 때 스케일을 줄이거나 버텍스를 숨기는 별도 컴포넌트를 붙이며, 초기 상태는 `isShown`이 `false`일 때에만 한 차례 적용합니다.
-
-표시 여부는 코드 없이 Animator에서 전환할 수 있습니다. 애니메이션으로 `isShown` 값이 바뀌면 게임은 `OnDidApplyAnimationProperties`를 통해 변경을 감지하고 숨김 상태를 갱신합니다. `UpdateExclusions()`를 호출하면 현재 상태가 다시 적용됩니다.
+아바타를 로드할 때 `isShown`이 꺼진 본 체인은 모두 숨겨지고 나머지는 계속 표시됩니다. 이후 Animator에서 코드 없이 본 체인의 표시 여부를 전환할 수 있습니다. 애니메이션이 `isShown` 값을 바꾸면 적용되는 즉시 본 체인이 표시되거나 숨겨집니다. [CVR Avatar](cvr-avatar)의 Advanced Avatar Settings(고급 아바타 설정, AAS)에 있는 토글로 애니메이션을 제어하면 메뉴에서 전환할 수 있습니다.
 
 ## 기존 이름 태그 `[FPR]` [#legacy-fpr-name-tag]
 
-이름 태그를 쓰는 기존 방식도 계속 지원됩니다. 게임은 1인칭 렌더러를 수집할 때 이름에 `[FPR]`이 들어간 게임 오브젝트의 Renderer를 아예 제외하므로, 머리를 숨기는 동작이 해당 Renderer에는 적용되지 않습니다.
+기존 이름 태그 방식도 계속 작동합니다. 게임은 이름에 `[FPR]`이 포함된 게임 오브젝트의 Renderer를 1인칭 처리 대상에서 제외하므로 머리를 숨길 때도 이 Renderer는 숨겨지지 않습니다.
+
+[CVR Avatar](cvr-avatar)의 기존 FPR 목록을 사용해 빌드한 아바타는 CVR Avatar의 Inspector에 안내가 표시됩니다. Migrate FPR Settings를 누르면 아바타 루트에 `CCK.FPRExclusions`라는 새 게임 오브젝트를 만들고, 목록의 항목마다 자식 오브젝트 하나에 FPR Exclusion을 추가합니다. Remove FPR Settings를 누르면 기존 목록을 삭제합니다. 두 작업 모두 실행 취소할 수 없으며 결과를 추가로 조정해야 할 수도 있습니다.
 
 ## 게임 내 디버깅 [#debugging-in-game]
 
-Portable Camera 설정의 First Person Render Debug에서 Display FPR Exclusions를 켠 뒤 카메라를 로컬 아바타 쪽으로 돌리면, 로컬 플레이어의 1인칭 화면에 렌더링되는 모습 그대로 아바타를 확인할 수 있습니다.
+Portable Camera 설정의 First Person Render Debug에는 Display FPR Exclusions 토글이 있습니다. 이 토글을 켠 뒤 카메라를 자신의 아바타 쪽으로 돌리면 1인칭 시점과 같은 모습으로 렌더링되는 아바타를 확인할 수 있습니다.
 
 ## 관련 문서 [#related]
 
-FPR Exclusion은 [CVR Avatar](cvr-avatar) 아래에 있는 본에 추가합니다. `Assembly-CSharp.dll`의 관련 타입은 `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour`, `ABI_RC.Core.Player.AvatarClone`입니다.
+FPR Exclusion은 [CVR Avatar](cvr-avatar) 아래에 있는 본에 추가합니다.

@@ -1,20 +1,21 @@
 ---
 title: "Prop: Dobbelsteen"
-description: Met deze dobbelsteen gooit alleen de speler die de prop heeft gespawnd, terwijl iedereen in de instantie dezelfde uitkomst ziet.
+description: Een dobbelsteenprop waarbij de speler die de prop heeft gespawnd gooit en iedereen in de instantie dezelfde uitkomst ziet.
 tags: [wasm, examples, prop]
 source: docs/examples/prop/DiceRoller.cs
-sourceHash: "4611e5432470"
+sourceHash: "791d921ed5c1"
 ---
 
-Deze dobbelsteen met een instelbaar aantal zijden laat aan de hand van een kort script zien hoe een prop op elke client dezelfde toestand behoudt. Alleen de speler die de prop heeft gespawnd, kan gooien. Het script verstuurt de uitkomst met het verzendtype `Reliable`, en de ontvangende clients accepteren alleen berichten van die speler. Als een client de prop later laadt, vraagt die client de laatst geworpen waarde bij dezelfde speler op. Het script bepaalt met `WasmUtils.GetOwnerContext()` of de lokale speler de prop heeft gespawnd.
+Deze dobbelsteen met een instelbaar aantal zijden is een kort voorbeeld van hoe een prop voor iedereen dezelfde toestand kan behouden. Alleen de speler die de prop heeft gespawnd, kan gooien. Het script verstuurt de uitkomst als `Reliable`-bericht. Elke kopie accepteert alleen uitkomsten van die speler en als een client de prop later laadt, vraagt die client de huidige waarde bij dezelfde speler op.
 
-## Scèneconfiguratie (hoofdobject van de prop) [#scene-setup-prop-root]
+## Scèneconfiguratie
 
-Plaats de component `DiceRoller` op het GameObject dat als hoofdobject van de prop dient. Koppel een onderliggende `TextMeshProUGUI` aan `faceLabel` om de uitkomst te tonen. Wijs voor statusmeldingen desgewenst ook een TMP-tekstveld toe aan `statusLabel`.
+1. Maak het hoofdobject van de prop met een `CVR Spawnable` en voeg de component `DiceRoller` toe.
+2. Voeg onder het hoofdobject een `Canvas` in World Space toe met een `TextMeshProUGUI` voor de uitkomst en sleep deze naar `Face Label`. Een tweede label voor `Status Label` is optioneel.
+3. Stel `Sides` in (standaard `6`).
+4. Maak een bedieningselement om te gooien. Gebruik een `Button` op het canvas waarvan On Click () de methode `Roll()` aanroept, of een `CVR Interactable` op een collider met een actie waarvan de Method Call-bewerking `DiceRoller.Roll` aanroept. `Roll` moet zowel `public` zijn als het attribuut `[ExternallyVisible]` hebben (zie [Omleiding van UnityEvent-aanroepen](../../unity-events-rewiring.md) voor de reden).
 
-Voeg een `Button` toe die via `OnClick ()` de methode `Roll()` aanroept, of laat een `CVRInteractable` de aanroep uitvoeren via een `MethodCall`-bewerking. Voor een aanroep vanuit een UnityEvent moet `Roll` zowel `public` zijn als het attribuut `[ExternallyVisible]` hebben. De reden voor die vereisten staat beschreven in [Omleiding van UnityEvent-aanroepen](../../unity-events-rewiring.md).
-
-## Kern van het script [#code-highlights]
+## Kern van het script
 
 ```csharp
 [ExternallyVisible]
@@ -33,45 +34,59 @@ private bool IsSpawner()
 }
 ```
 
-De code gebruikt de volledig gekwalificeerde naam `UnityEngine.Random`, omdat met `using System;` ook `System.Random` zichtbaar is.
+De code gebruikt de volledig gekwalificeerde naam `UnityEngine.Random`, omdat `using System;` ook `System.Random` beschikbaar maakt.
 
-## Berichtprotocol [#message-protocol]
+## Berichtprotocol
 
 | Tag | Naam | Afzender en ontvangers | Payload |
 | --- | --- | --- | --- |
-| 1 | `MSG_RESULT` | De speler die de prop heeft gespawnd, stuurt de uitkomst naar iedereen of alleen naar de aanvrager | Geworpen getal als `int` |
-| 2 | `MSG_REQUEST` | Een andere speler vraagt de uitkomst op bij de speler die de prop heeft gespawnd | Geen payload |
+| 1 | `MSG_RESULT` | Van de speler die de prop heeft gespawnd naar iedereen of naar één aanvrager | Geworpen getal als `int` |
+| 2 | `MSG_REQUEST` | Van een andere speler naar de speler die de prop heeft gespawnd | Geen |
 
-## Zeggenschap over de worp [#why-spawner-authoritative]
+## Zeggenschap over de worp
 
-Hoewel de prop in de scène van elke speler aanwezig is, mag alleen de speler die de prop heeft gespawnd de toestand ervan wijzigen. Als elke client zelf zou gooien, zou het getal per speler kunnen verschillen. Daarom gooit alleen die ene speler en stuurt diens client de uitkomst naar iedereen. Zo toont de prop overal hetzelfde getal en voorkomt de afzendercontrole bij ontvangst dat andere spelers een worp vervalsen.
+De prop is in de scène van elke speler aanwezig, maar alleen de speler die de prop heeft gespawnd mag de toestand ervan wijzigen. Als elke client zelf zou gooien, zou iedereen een ander getal zien. Door alleen die ene speler te laten gooien en de uitkomst te versturen, ziet iedereen hetzelfde. Controle van de afzender bij ontvangst voorkomt dat andere spelers een worp vervalsen. Het spel vult de afzender van het bericht zelf in, onafhankelijk van de inhoud van het bericht. Daardoor is de afzender betrouwbaar.
 
-## Synchronisatie voor spelers die later aansluiten [#late-viewer-re-sync]
+## Synchronisatie voor spelers die later aansluiten
 
-Wanneer een speler na een worp bij de instantie aansluit, is de uitkomst al verstuurd. Op het moment van verzending bestaat de VM van deze speler nog niet, omdat diens client de prop pas later laadt dan de client die de uitkomst verstuurt. De nieuwe client vraagt de uitkomst zelf op, zodat de afzender niet hoeft in te schatten wanneer die client klaar is. In `Start` stuurt de client van een andere speler `MSG_REQUEST` naar het netwerk-ID van de speler die de prop heeft gespawnd. Die stuurt `MSG_RESULT` alleen terug naar de aanvrager. Doordat de VM van de aanvrager zelf het verzoek verstuurt, kan het verzoek pas aankomen als die VM ook het antwoord kan ontvangen.
+Als een speler na een worp bij de instantie aansluit, laadt die de prop later dan de speler die de prop heeft gespawnd. De uitkomst is dus verstuurd voordat de nieuwe kopie bestond. De nieuwe client vraagt zelf de uitkomst op, zodat de afzender niet hoeft in te schatten wanneer die client klaar is. In `Start` stuurt een kopie op een andere client `MSG_REQUEST` naar het netwerk-ID van de speler die de prop heeft gespawnd. Die stuurt `MSG_RESULT` alleen terug naar de aanvrager. Omdat de kopie van de aanvrager het verzoek zelf verstuurt, kan het verzoek pas aankomen zodra die kopie draait.
 
-## Tips en veelgemaakte fouten [#tips-and-common-mistakes]
+## Beschikbare contenttypen
 
-Gebruik `WasmUtils.GetOwnerContext()` om te bepalen of de lokale speler de prop heeft gespawnd en vergelijk bij elk ontvangen `MSG_RESULT` de afzender met `Prop.GetCurrentProp().GetSpawner()`. Zonder afzendercontrole op berichten die de toestand wijzigen, kunnen andere spelers de toestand van de prop veranderen. Valideer ook de payload, zoals de afhandelingsfunctie doet door waarden buiten `1..sides` te verwerpen. Voor afzonderlijke gebeurtenissen zoals worpen is `Reliable` het geschikte verzendtype. Verstuur de uitkomst één keer per worp op het moment dat een speler gooit, en stuur die uitkomst niet opnieuw bij elke aanroep van `Update`. Adresseer het antwoord op een verzoek met `new short[] { sender.GetNetworkId() }`, zodat alleen de aanvrager het ontvangt.
+Het script is geschreven voor een prop. Het gebruikt geen functies die uitsluitend in werelden beschikbaar zijn, zodat het ook in een wereld bouwt en draait. Daar geeft `WasmUtils.GetOwnerContext()` echter `Any` terug, is `IsSpawner()` op elke client onwaar en kan niemand gooien zolang de controle op de speler die de prop heeft gespawnd niet is vervangen door een eigen regeling die bepaalt welke speler de toestand mag wijzigen, zoals in [06: Gesynchroniseerde teller](../06-networked-counter.md). Op een avatar werkt het script niet in de huidige build van het spel ([Voorbeelden voor avatars](../avatar/index.md)). Op een prop draait het alleen voor spelers bij wie het contentfilter Scripts de scripts van de prop toestaat, standaard de speler die de prop heeft gespawnd en diens vrienden. Alle andere spelers zien de dobbelsteen zonder script en zien nooit een worp.
 
-`prop.Destroy()` leidt op de client van een andere speler tot een uitzondering, omdat de methode eigenaarscontext `Self` vereist. Alleen de VM van de speler die de prop heeft gespawnd, mag de methode aanroepen.
+## Test
 
-Let bij `Random.Range` op de onder- en bovengrens. De overload voor gehele getallen telt `min` mee en laat `max` buiten het bereik, zodat `Random.Range(1, 7)` alleen waarden van 1 tot en met 6 teruggeeft. Daarom gebruikt het voorbeeld `sides + 1` als bovengrens.
+Build & Test spawnt in de huidige build van het spel geen props (ChilloutVR toont "Loading local test prop", maar er verschijnt niets). Upload de prop daarom. Om te controleren of het gooien werkt, is het voldoende om de prop op de eigen client te spawnen. Betreed voor de synchronisatietest dezelfde instantie met een tweede client waarvan de speler bevriend is met de eerste speler, of waarvan het filter Scripts voor props op Show staat. Anders heeft die client geen kopie van het script.
 
-## Scriptvalidator [#validator]
+1. Spawn de dobbelsteen op de eerste client en gooi. Beide clients tonen hetzelfde getal.
+2. Gooi vanaf de tweede client. De statusregel toont "only the spawner can roll" en er verandert niets.
+3. Laat de tweede client opnieuw aansluiten. De kopie toont direct na het laden de laatst geworpen waarde.
 
-Plak `DiceRoller.cs` in de [scriptvalidator](../../validator.mdx) en selecteer **Prop** als context. Het script doorstaat de controle ook met **World**, omdat het geen functies gebruikt die alleen in werelden beschikbaar zijn.
+## Tips en veelgemaakte fouten
 
-## Mogelijke uitbreidingen [#extending-it]
+Controleer met `WasmUtils.GetOwnerContext()` of de lokale speler de prop heeft gespawnd en vergelijk bij elk ontvangen `MSG_RESULT` de afzender met `Prop.GetCurrentProp().GetSpawner()`. Als deze controle ontbreekt bij een bericht dat de toestand wijzigt, kunnen andere spelers de toestand wijzigen. Valideer ook de payload. De afhandelingsfunctie verwerpt waarden buiten `1..sides`. Voor afzonderlijke gebeurtenissen zoals worpen is `Reliable` het juiste verzendtype. Een speler bepaalt wanneer er wordt gegooid, dus verstuur één bericht per worp en geen bericht bij elke `Update`. Adresseer het antwoord op een verzoek met `new short[] { sender.GetNetworkId() }`, zodat alleen de aanvrager het ontvangt.
+
+`Prop.Destroy()` werkt alleen op de client van de speler die de prop heeft gespawnd. Op de client van een andere speler leidt de aanroep tot een uitzondering.
+
+Let op de grenzen van `Random.Range`. De overload voor gehele getallen omvat `min` en sluit `max` uit, waardoor `Random.Range(1, 7)` waarden van 1 tot en met 6 teruggeeft. Daarom gebruikt het voorbeeld `sides + 1`.
+
+## Scriptvalidator
+
+Plak het script in de [scriptvalidator](../../validator.mdx) en selecteer de context Prop. Het script gebruikt geen functies die uitsluitend in werelden beschikbaar zijn en doorstaat de controle dus ook met World.
+
+## Mogelijke uitbreidingen
 
 | Uitbreiding | Aanpak |
 | --- | --- |
-| Meerdere dobbelstenen | Gooi met N dobbelstenen en verstuur de uitkomsten als een `byte[]`. Bij het schrijven van de array voegt `BufferWriter.Write(byte[])` automatisch de lengte toe aan het bericht. |
-| Fysieke dobbelsteen | Vervang de worp per klik door een worp met een fysieke dobbelsteen en lees de waarde op de bovenzijde uit zodra de dobbelsteen stilligt. |
+| Meerdere dobbelstenen | Gooi met N dobbelstenen en verstuur de uitkomsten als een `byte[]`. `BufferWriter.Write(byte[])` voegt automatisch de lengte toe. |
+| Fysieke dobbelsteen | Vervang de worp via een klik door een fysieke dobbelsteen en lees de waarde op de bovenzijde uit zodra deze stilligt. |
 | Dobbelanimatie | Laat de getallen in het label 200 ms lang wisselen voordat de uitkomst verschijnt. |
-| Eerdere worpen | Sla de laatste 10 uitkomsten op in een ringbuffer en geef ze weer in een tweede label. |
+| Eerdere worpen | Bewaar de laatste 10 uitkomsten in een ringbuffer en toon ze in een tweede label. |
 
-## Volledige broncode [#full-source]
+## Volledige broncode
+
+Het script is bedoeld voor een prop en is ook te downloaden als [/assets/examples/prop/DiceRoller.cs](/assets/examples/prop/DiceRoller.cs).
 
 ```csharp
 using System;
@@ -186,6 +201,6 @@ public partial class DiceRoller : WasmBehaviour
 }
 ```
 
-## Verwante onderwerpen [#related]
+## Verwante onderwerpen
 
-Een overzicht van wat propscripts kunnen, staat bij [Voorbeelden voor props](/wasm/examples/prop/). De signaturen van propgebeurtenissen staan onder [Gebeurtenissen](../../events.md#prop-events). Meer over `SendType` en het adresseren van netwerkberichten staat in [Netwerkcommunicatie](../../networking.md).
+[Voorbeelden voor props](/wasm/examples/prop/) biedt een overzicht van de mogelijkheden, [Gebeurtenissen](../../events.md#prop-events) bevat de signaturen van propgebeurtenissen en [Netwerkcommunicatie](../../networking.md) beschrijft `SendType` en het adresseren van berichten in detail.

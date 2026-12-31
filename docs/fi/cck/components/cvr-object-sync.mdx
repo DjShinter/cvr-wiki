@@ -1,48 +1,58 @@
 ---
 title: "CVR Object Sync"
-description: "Synkronoi instanssin peliasiakkaiden välillä maailman objektin sijainnin ja kierron sekä tiedon siitä, kuka mahdollisesti pitää objektia kädessään tai yllään."
+description: "Synkronoi maailman objektin sijainnin, kierron ja aktiivisuustilan sekä tiedon objektia pitävästä pelaajasta kaikille instanssissa."
 source: "ABI.CCK.Components.CVRObjectSync (Assembly-CSharp.dll)"
-sourceHash: "72949239d5ef"
+sourceHash: "f67893735b3c"
 ---
 
-Lisää CVR Object Sync -komponentti maailman objektiin, jonka sijainti ja kierto on synkronoitava verkossa ja jolla ei ole [CVR Spawnable](cvr-spawnable) -komponenttia. Jos objektissa on myös tarttumis- tai kiinnityskomponentti, peli synkronoi lisäksi tiedon siitä, kuka on tarttunut objektiin tai kenellä se on yllään.
+Lisää CVR Object Sync maailman objektiin, jonka on tarkoitus näkyä kaikille instanssin pelaajille samassa paikassa ja tilassa, esimerkiksi heiteltävään palloon tai avattavaan kanteen. Peli poistaa komponentin propeista ja avatareista niitä ladatessaan. Propin [CVR Spawnable](cvr-spawnable) synkronoi jo juuriobjektin. Jos lapsiobjektin pitää liikkua itsenäisesti, lisää CVR Spawnable -komponenttiin [lapsisynkronointi](cvr-spawnable#sub-syncs).
 
 <Badge text="Sallittu maailmoissa" variant="success" />
 
 ## Kentät [#fields]
 
 | Nimi | Tyyppi | Kuvaus |
-|------|--------|--------|
-| `guid` | `string` | Objektin verkkotunniste, joka luodaan, kun komponentti lisätään (`Reset`). Inspectorissa sille on oma kenttä. Tunnisteen on oltava yksilöllinen maailman sisällä. |
-| `syncOwner` | `string` | Piilotettu Inspectorissa. Pelin nykyinen luokka ei käytä kenttää. |
+|---|---|---|
+| `guid` | `string` | Näkyy nimellä Network ID. Uusi tunniste luodaan, kun komponentti lisätään, ja kentän vieressä oleva Create-painike luo uuden tunnisteen. Jokaisella maailman Object Sync -komponentilla on oltava oma tunniste. |
 
-Inspectorissa näkyvät ainoastaan verkkotunniste ja ilmoitus objektin sijainnin ja kierron synkronoinnista.
+Inspectorissa näkyvät vain Network ID ja huomautus siitä, että objektin sijainti ja kierto synkronoidaan. Pelissä GameObject saa myös [CVR Shared Physics Controller](cvr-shared-physics-controller) -komponentin, jos sillä ei vielä ole sellaista.
 
-## Rekisteröinti ja synkronointi [#behaviour]
+Maailman koonnin yhteydessä CCK:n tarkistus voi antaa varoituksen "Some networked components are missing Network IDs." tai "Some networked components have conflicting Network IDs." Kumpaankin on tarjolla automaattinen korjaus, joka luo uudet tunnisteet. Korjaa varoitukset. Object Sync ei synkronoidu lainkaan, jos Network ID on tyhjä. Jos kahdella komponentilla on sama tunniste, vain ensin käynnistyvä synkronoituu ja toinen jää paikalliseksi ilman lokimerkintää.
 
-Peli valmistelee objektin synkronointia varten `Start`-metodissa.
+## Synkronoitavat tiedot [#what-is-synced]
 
-1. Peli lisää [CVR Shared Physics Controller](cvr-shared-physics-controller) -komponentin GameObjectiin, jos komponentti puuttuu.
-2. Peli rekisteröi objektin `SyncedObjectManager`-järjestelmään, jos `guid` ei ole tyhjä.
+Komponentti synkronoi vain oman GameObjectinsa.
 
-Synkronointirakenne kattaa hierarkiasta vain CVR Object Sync -komponentin oman GameObjectin Transform-komponentin. Jos samassa GameObjectissa on [CVR Pickup Object](cvr-pickup-object)- tai [CVR Attachment](cvr-attachment) -komponentti, synkronointirakenteeseen lisätään paikka tiedolle siitä, kuka on tarttunut objektiin tai kenellä se on yllään. Jos rakenteen luominen epäonnistuu, peli kirjaa lokiin viestin `<name> cannot be synced: <reason>` ja objekti jää paikalliseksi.
+| Tieto | Kuvaus |
+|---|---|
+| Sijainti ja kierto | Transform-komponentin sijainti ja kierto maailmakoordinaatistossa. Lapsiobjektit liikkuvat sen mukana tavalliseen tapaan, mutta niihin tehtyjä muutoksia ei synkronoida. Skaalaa ei synkronoida. |
+| Aktiivisuustila | Onko GameObject aktiivinen (`activeSelf`). Kun se kytketään päälle tai pois yhdellä peliasiakkaalla, tila muuttuu kaikilla. |
+| Objektia pitävä pelaaja | Vain jos samassa GameObjectissa on [CVR Pickup Object](cvr-pickup-object) tai [CVR Attachment](cvr-attachment). Muut pelaajat näkevät silloin objektin sitä pitävän pelaajan kädessä tai siinä kehonosassa, johon se on kiinnitetty. |
 
-Objekti poistaa itsensä rekisteristä tuhoutuessaan.
+Koska aktiivisuustila synkronoidaan, myös paikallisesti tehty synkronoitavan GameObjectin tilan muutos välittyy kaikille (esimerkiksi paikallisesti suoritettavaksi asetetusta Interactable-toiminnosta). Jos tilan muutoksen kuuluu jäädä paikalliseksi, kytke ylempi objekti tai lapsiobjekti päälle tai pois.
 
-## Ajonaikaiset jäsenet [#runtime-members]
+Komponentti käynnistyy, kun sen GameObject on ensimmäisen kerran aktiivinen kyseisellä peliasiakkaalla. Aluksi passiivinen Object Sync ei toimi kyseisellä peliasiakkaalla ennen kuin GameObject on kytketty ainakin kerran päälle.
 
-| Nimi | Tyyppi | Kuvaus |
-|------|--------|--------|
-| `SyncedByMe` | `bool` | Tosi, kun paikallinen peliasiakas ohjaa objektia. |
-| `SyncedBy` | `string` | Objektia parhaillaan ohjaavan käyttäjän tunniste tai tyhjä arvo. Peli asettaa arvon. |
-| `tasks` | `List<CVRObjectSyncTask>` | Pelin lista ylimääräisistä synkronointitehtävistä. CCK-komponentti ei serialisoi listaa, joten se on tyhjä lähetetyssä sisällössä. |
+## Objektin ohjaus [#who-moves-it]
 
-Luettelotyyppi `CVRObjectSyncTask.TaskType` määrittää arvot `Position` (1), `Rotation` (2), `ActivityState` (3), `PickupOwner` (4), `AnimatorParameter` (5), `AnimatorAnimationProgress` (6) ja `VariableBufferValue` (7).
+Kulloinkin yhden pelaajan peliasiakas ohjaa objektia. Muut peliasiakkaat seuraavat sen lähettämiä päivityksiä ja tasoittavat liikettä niiden välillä. Objektia ohjaa pelaaja, joka pitää sitä kädessään, vetää sitä käteensä, käyttää sitä kiinnitettävänä esineenä tai istuu sen istuimella ([CVR Interactable](cvr-interactable) -komponentin Sit At Position -toiminto, jossa Lock Controls on käytössä). Objektia ohjaa myös pelaaja, jonka keho, hiukkaset tai synkronoidut objektit työntävät sitä. Kun kukaan ei käsittele objektia, sitä ohjaa se peliasiakas, jolla objekti liikkuu itsestään animaation, fysiikan tai muun komponentin vaikutuksesta.
+
+Kun toinen pelaaja ohjaa objektia, paikallisen kopion Rigidbody muuttuu kinemaattiseksi ja painovoima poistuu käytöstä, jotta kopio seuraa toisen pelaajan liikuttamaa objektia. Tämä näkyy [CVR Shared Physics Controller](cvr-shared-physics-controller) -sivun taulukossa. Kun toinen pelaaja lakkaa ohjaamasta objektia, paikallisen kopion omat Rigidbody-asetukset palautuvat.
+
+## Synkronoinnin ongelmat [#when-it-doesnt-sync]
+
+| Oire | Syy |
+|---|---|
+| Objekti liikkuu vain paikallisesti eikä lokiin tule merkintää | Network ID on tyhjä, toinen Object Sync käyttää jo samaa tunnistetta tai GameObject ei ole vielä kertaakaan ollut aktiivinen kyseisellä peliasiakkaalla. |
+| Pelaajan lokissa näkyy `<name> cannot be synced: <reason>` | Peli ei onnistunut ottamaan objektin synkronointia käyttöön, joten objekti jää paikalliseksi. |
+| Pelaajan lokissa näkyy `<network id> will not sync, <reason>` ja HUD-näytössä Sync Error -viesti "Some objects are not synced" | Palvelin hylkäsi objektin, esimerkiksi syystä `another player loaded this world's objects differently`. HUD-viesti ja Synced Objects Error -ilmoitus näkyvät vain ensimmäisestä objektista, jonka synkronointi epäonnistuu. Pelaajan lokiin kirjataan kaikki epäonnistuneet objektit. |
+
+Synkronoinnin näkee vasta, kun instanssissa on toinen pelaaja. Testaa siis kahdella peliasiakkaalla. Tartu objektiin, työnnä sitä tai kytke se päälle tai pois toisella peliasiakkaalla ja seuraa, mitä toisella tapahtuu.
+
+## Skriptaus [#scripting]
+
+Skriptausversiossa Lua-skriptit voivat lukea jäsenet `SyncedByMe` (tosi, kun paikallinen peliasiakas ohjaa objektia), `SyncedBy` (objektia ohjaavan pelaajan käyttäjätunniste, tai tyhjä merkkijono, kun kukaan ei ohjaa objektia) ja `guid`. Käytä jäsentä `SyncedByMe`, kun esimerkiksi törmäysääni on tarkoitus toistaa vain objektia liikuttavalla peliasiakkaalla. WASM-skripteille ei ole tarjolla komponenttia vastaavaa luokkaa.
 
 ## Aiheesta lisää [#related]
 
-Katso myös sivut [CVR Pickup Object](cvr-pickup-object), [CVR Shared Physics Controller](cvr-shared-physics-controller), [CVR Variable Buffer](cvr-variable-buffer) ja [CVR Movement Parent](cvr-movement-parent).
-
-## Lähde [#source]
-
-Tyypit `ABI.CCK.Components.CVRObjectSync`, `ABI.CCK.Components.CVRObjectSyncTask` ja `ABI_RC.Systems.SyncedObjects.SyncLayoutBuilder` on määritelty kirjastossa `Assembly-CSharp.dll`.
+Katso myös [CVR Pickup Object](cvr-pickup-object), [CVR Shared Physics Controller](cvr-shared-physics-controller), [CVR Variable Buffer](cvr-variable-buffer) ja [CVR Movement Parent](cvr-movement-parent).

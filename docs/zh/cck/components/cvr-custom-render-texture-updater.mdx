@@ -1,11 +1,11 @@
 ---
 title: "CVR Custom Render Texture Updater"
-description: "每帧或按设定间隔调用指定 CustomRenderTexture 的 Update() 方法。"
+description: "每帧或按指定间隔调用所指定的 CustomRenderTexture 的 Update() 方法。"
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
-sourceHash: "8d06f3dcb578"
+sourceHash: "7716fd763266"
 ---
 
-CVR Custom Render Texture Updater 会对指定的 [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) 调用 [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html)，默认每帧调用一次，也可通过 `updatePeriod` 限制为每隔指定秒数最多调用一次。
+此组件通过 [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) 方法更新指定的 [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html)，默认每帧调用一次，也可限制为每隔 `updatePeriod` 秒最多调用一次。
 
 <Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
@@ -13,21 +13,17 @@ CVR Custom Render Texture Updater 会对指定的 [Custom Render Texture](https:
 
 | 名称 | 类型 | 说明 |
 |-----------------------|-----------------------|-------------|
-| `customRenderTexture` | `CustomRenderTexture` | 要更新的纹理，留空时游戏跳过更新。 |
-| `updatePeriod`        | `float`               | 更新间隔，单位为秒，默认为 `0`。设为 `0` 或负值时，纹理每帧更新。 |
+| `customRenderTexture` | `CustomRenderTexture` | 待更新的纹理。未指定时，游戏跳过更新。 |
+| `updatePeriod` | `float` | 更新间隔，单位为秒，默认为 `0`。设为 `0` 或负值时，纹理每帧更新。 |
 
-`updatePeriod` 为正值时，组件按游戏时间（`Time.time`）计时，每个间隔最多更新一次纹理。游戏自 2026.4.0 起提供此字段，但 CCK 4.0.3 preview 2 中的组件尚不会序列化该字段，因此用该版本 CCK 构建的内容初始值为 `0`。事件脚本除外，Lua 脚本可读取任意此类组件的 `updatePeriod`，并可改写脚本所属内容中此类组件的该字段。
+当 `updatePeriod` 为正值时，组件按游戏时间（`Time.time`）计时，每个间隔最多更新一次纹理。游戏从 2026.4.0 起支持该字段，但 CCK 4.0.3 preview 2 中的组件还没有此字段，以该版本 CCK 构建的内容初始值为 `0`。在脚本版游戏中，Lua 脚本可以读取任何此类组件的 `updatePeriod`，并可为脚本所在内容中的此类组件设置该字段。
 
-观看者的内容过滤设置若屏蔽了这项内容的摄像机，游戏会按 `Removable.Cameras` 规则移除该组件。
+如果观看者的内容过滤设置屏蔽了 avatar 或道具上的摄像机，游戏也会在该玩家的客户端移除此组件。
 
 ## 渲染纹理副本 [#copied-render-textures]
 
-加载 avatar 或道具时，如果游戏为其创建专用的 Custom Render Texture 副本，那么引用了渲染纹理的更新材质和初始化材质也会各自生成副本，并改为引用该内容自己的渲染纹理副本。原纹理资源设为 Realtime 时，游戏会将纹理副本切换到 OnDemand，并由内容根对象按该纹理自身的 `updatePeriod` 调度更新。根对象处于非活动状态时，更新会暂停。之后通过脚本更改该副本的 `updateMode` 或 `updatePeriod`，既不会停止更新，也不会改变更新间隔。
+加载 avatar 或道具时，每个 avatar 或道具副本都会获得独立的 Custom Render Texture 副本，因此使用同一 avatar 的两名玩家不会共用一张纹理。如果纹理的更新材质和初始化材质引用了渲染纹理，这些材质也会各自生成副本，并改为引用当前内容副本的渲染纹理。设为 Realtime 的纹理会切换到 OnDemand，游戏在 avatar 或道具的根对象处于激活状态期间，按纹理自身的 Update Period 更新它。根对象停用时，更新也会停止。此后即使通过脚本修改纹理副本的 `updateMode` 或 `updatePeriod`，也不会停止这种更新或改变其更新间隔。
 
 ## 相关组件 [#related]
 
 另见 [CVR Blitter](cvr-blitter) 和 [CVR Global Shader Updater](cvr-global-shader-updater)。
-
-## 源码 [#source]
-
-组件对应 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRCustomRenderTextureUpdater` 类型。

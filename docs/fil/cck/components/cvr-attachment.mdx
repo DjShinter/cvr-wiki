@@ -1,63 +1,58 @@
 ---
 title: "CVR Attachment"
-description: "Nagkakabit ng GameObject sa bone ng avatar, tracker o snapping point na pasok sa itinakdang limitasyon sa distansya."
+description: "Ikinakabit ang GameObject sa bone ng avatar, tracker o snapping point na nasa loob ng maximum na distansya."
 source: "ABI.CCK.Components.CVRAttachment (Assembly-CSharp.dll)"
-sourceHash: "2351bf5a1b25"
+sourceHash: "4e1b5939b0d5"
 ---
 
-Ikinakabit ng CVR Attachment ang GameObject sa bone ng avatar, tracker o [CVR Snapping Point](cvr-snapping-point) kung pasok sa itinakdang limitasyon ang layo ng pagkakabitan. Gamitin ito para sa sombrero, salamin sa mata o anumang prop na kailangang manatiling nakakabit sa isang partikular na bahagi ng avatar o ng ibang prop. Tawagin ang `Attach()` at `DeAttach()` mula sa mga interactable, animation event o script.
+Isini-snap ng CVR Attachment ang isang GameObject sa bone ng avatar, tracker o [CVR Snapping Point](cvr-snapping-point) na nasa loob ng maximum na distansya. Gamitin ito sa mga sumbrero, salamin sa mata o anumang prop na kailangang manatiling nakakabit sa isang partikular na bahagi ng avatar o ibang prop. Tawagin ang `Attach()` at `DeAttach()` mula sa mga interactable, animation event o script.
 
 <Badge text="Pinapayagan sa mga prop at world" variant="success" />
 
-Dahil mataas ang `DefaultExecutionOrder (16000)`, saka pa lamang nag-a-update ang component kapag tapos na ang karamihan ng mga update sa IK at animation.
+Ang mga bone at tracker na tinutukoy ay palaging sa manlalarong may client na nagpapatakbo ng `Attach()`. Sa lokal na client, sa sariling avatar o tracking lamang ng lokal na manlalaro puwedeng kumabit ang attachment. Makikita lamang ng ibang manlalaro na nakakabit ang object kapag nasa root ng prop o nasa sub-sync transform ng [CVR Spawnable](cvr-spawnable) nito ang CVR Attachment, o kapag nasa parehong GameObject ito ng [CVR Object Sync](cvr-object-sync) sa world. Sa ibang lokasyon, sa screen lamang ng lokal na manlalaro gagalaw ang object.
 
-## Mga field [#fields]
+Puwedeng nasa lokal na avatar, prop o world ang mga snapping point. Inaalis ng laro ang mga snapping point mula sa mga avatar ng ibang manlalaro sa lokal na client, kaya hindi puwedeng mag-snap sa mga iyon ang attachment. Sumusunod ang nakakabit na object sa target nito sa huling bahagi ng frame, pagkatapos ng IK at animation, kaya nakapuwesto ito ayon sa huling pose.
+
+## Mga field
 
 | Field | Uri | Paglalarawan |
 |-------|------|-------------|
-| Attachment Type | mga flag ng `AttachmentType` | Mga uri ng target na puwedeng kabitan. Puwedeng pagsamahin ang anumang opsyon at walang napili bilang default. Nasa ibaba ang mga opsyon. |
-| Bone Type | mga flag ng `BoneType` | Mga bone na maaaring pagpilian bilang pagkakabitan. Puwedeng pumili ng higit sa isa, at sa pinakamalapit na bone na napili kakabit ang object. |
-| Tracker Type | mga flag ng `TrackerType` | `MainCamera`, `RightHand`, `LeftHand` at `AdditionalTracker`. Sa pinakamalapit na katugmang transform kakabit ang object. |
-| Snapping Point Types | `List<string>` | Nililimitahan ang mga puwedeng kabitang snapping point ayon sa kanilang `CVRSnappingPoint.type`. |
-| Max Attachment Distance | `float` | Limitasyon sa distansya mula sa transform na pagkakabitan. Kapag `0` ang value, hindi isinasaalang-alang ang distansya. |
-| Normalize Bone Attachment | `bool` | Kapag humanoid bone ang pagkakabitan, ginagamit ang `BoneCalibrationData` ng IK system upang ilipat sa local space ng bone ang mga offset ng posisyon at rotation sa Inspector at i-scale ang mga offset ayon sa scale ng playspace. Sa gayon, pare-pareho ang pagkakalagay kahit magkakaiba ang proporsiyon ng mga avatar. |
-| Use Fixed Position Offset | `bool` | Direktang inilalapat ang `positionOffset`, kaya hindi na kinukuha ang kasalukuyang offset ng object mula sa pagkakabitan. |
-| Use Fixed Rotation Offset | `bool` | Pinapalitan ang kasalukuyang rotation ng object ng rotation ng pagkakabitan na pinarami sa `Quaternion.Euler(rotationOffset)`. |
-| Position Offset / Rotation Offset | `Vector3` | Mga offset na nakabatay sa bone, tracker o snapping point. |
-| Collision With Player | `CollisionWithPlayer` | Ang default na value ay `DisableWhileHeld`. Pareho ang mga opsyon dito at sa [CVR Pickup Object](cvr-pickup-object), na `DisableWhileHeldAndColliding`, `DisableWhileHeld` at `DontDisable`. |
-| On Attach / On DeAttach | `UnityEvent` | Tinatawag ang mga event kapag kumabit o kumalas ang object. Sa `Start`, dini-disable ang mga tawag sa mismong component gamit ang `UnityEventsHelper.DisableCallsToSelf`. |
+| Attachment Type | mga flag na `AttachmentType` | Mga uri ng target na puwedeng pagkabitan ng attachment. Puwedeng pumili ng anumang kombinasyon at walang napili bilang default. Tingnan ang nasa ibaba. |
+| Bone Type | mga flag na `BoneType` | Mga bone na pagpipilian. Puwedeng pumili ng ilan at gagamitin ang pinakamalapit. Kailangan ng humanoid na avatar. |
+| Tracker Type | mga flag na `TrackerType` | `MainCamera` (view ng lokal na manlalaro), `RightHand`, `LeftHand` (mga controller ng lokal na manlalaro), `AdditionalTracker` (mga dagdag na tracker ng lokal na manlalaro). Pinipili ang pinakamalapit na tumutugma. |
+| Snapping Point Types | `List<string>` | Nililimitahan ang mga value ng `CVRSnappingPoint.type` na tinatanggap ng attachment, na isinasaalang-alang ang eksaktong laki o liit ng mga titik. Tinatanggap ang lahat ng snapping point kapag walang laman ang listahan. Bago ang build 27541677 (2026-12-20), walang tinatanggap kapag walang laman ang listahan, kaya hindi nakakapag-snap ang attachment sa anumang snapping point. |
+| Max Attachment Distance | `float` | Maximum na distansya mula sa transform na posibleng pagkabitan para kumabit ang attachment. Binabalewala ang distansya kapag `0`. |
+| Normalize Bone Attachment | `bool` | Para sa pagkabit sa bone, binabasa ang mga offset ng posisyon at rotation batay sa na-calibrate na bone ng avatar at ini-scale ayon sa laki ng manlalaro, kaya pare-pareho ang pagkakapuwesto sa mga avatar na magkakaiba ang proporsiyon. |
+| Use Fixed Position Offset | `bool` | Direktang inilalapat ang `positionOffset` sa halip na sukatin ang kasalukuyang offset ng object mula sa attachment point. |
+| Use Fixed Rotation Offset | `bool` | Iniikot ang object ayon sa rotation ng target na dinagdagan ng `rotationOffset` sa halip na panatilihin ang kasalukuyang rotation nito. |
+| Position Offset / Rotation Offset | `Vector3` | Mga offset mula sa bone, tracker o snapping point. |
+| Collision With Player | `CollisionWithPlayer` | Default ang `DisableWhileHeld`. Pareho ang mga value sa [CVR Pickup Object](cvr-pickup-object): `DisableWhileHeldAndColliding`, `DisableWhileHeld`, `DontDisable`. |
+| On Attach / On DeAttach | `UnityEvent` | Tinatawag kapag ikinabit o inalis ang attachment. Sa pagsisimula ng component, dini-disable ang mga tawag mula sa mga event na ito pabalik sa parehong Attachment, kaya hindi ito muling maikakabit o maaalis ng event. |
 
-Mga value ng `AttachmentType`
+Mga value ng `AttachmentType`:
 
-| Value | Katugmang target |
+| Value | Tinutugma sa |
 |-------|-----------------|
-| `Bone` | Isang humanoid bone ng avatar. |
-| `Tracker` | Isang camera, controller o karagdagang tracker. |
+| `Bone` | Humanoid bone ng avatar. |
+| `Tracker` | Camera, controller o karagdagang tracker. |
 | `SnappingPoint` | Isang `CVRSnappingPoint`. |
 
-Sa pagpili ng pagkakabitan, inuuna ng component ang `SnappingPoint`, saka ang `Tracker` at panghuli ang `Bone`.
+Kapag maraming uri ang napili, inuuna ang snapping point na nasa range bago ang tracker, at ang tracker bago ang bone.
 
-Puwedeng piliin sa `BoneType` ang `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` at `Root` (ang transform sa root ng avatar).
+Ang mga valid na bone ng `BoneType` ay `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` at `Root` (root transform ng avatar).
 
-## API sa runtime [#runtime-api]
+## Pagkabit at pag-alis
 
-| Member | Paglalarawan |
-|--------|-------------|
-| `Attach()` | Humihiling na ikabit ang object. Sa susunod na late update pinoproseso ang hiling. |
-| `Attach(InteractionContext)` | Bersiyong ginagamit ng mga action para sa interaksiyon, na nagbabalik ng `bool`. |
-| `DeAttach()` | Kinakalas ang object, nire-reset sa zero ang value para sa transform na pinagkabitan at tini-trigger ang `onDeattach`. |
-| `IsAttached()` | Nagbabalik ng true habang nakakabit ang object. Kung `SnappingPoint` ang pagkakabitan, kailangan ding aktibo at naka-enable ang target. |
-| `ShouldSync(int depth = 0)` | Ginagamit ng `CVRSpawnable` upang matukoy kung ang client na ito ang may awtoridad sa prop na pinagkabitan. Sinusundan ng method ang magkakaugnay na `SnappingPoint` hanggang sa ika-10 antas. |
-| `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | Mga entry point para sa animation event na maaari lamang tumakbo kung pinapayagan ng `InteractionContext.ShouldExecuteAttachment`. |
+Tawagin ang `Attach()` at `DeAttach()` mula sa Unity Event (Method Call ng [CVR Interactable](cvr-interactable) o UI button) o mula sa mga animation event na may function name na `Attach` at `DeAttach`, sa clip na pine-play ng Animator sa parehong GameObject. Naghahanap ng target ang `Attach()` sa susunod na update at walang ginagawa kung walang target sa range.
 
-Kabilang din sa API ang apat na read-only na property na `AttachedTransform`, `AttachedSnappingPoint`, `AttachedBone` (`HumanBodyBones?`) at `IsOnTracker`.
+Sa prop na na-spawn ng manlalaro, tatakbo lamang ang animation event na `Attach`, Method Call ng CVR Interactable na tumatawag sa `Attach()` o `DeAttach()`, at `Attach()` mula sa Lua kung pinapayagan ng setting ng lokal na manlalaro ang pagkabit nang walang sariling input. Pinapayagan ito bilang default. Kapag hinarang ng setting ang Method Call, walang tatakbo sa mga tawag ng Method Call na iyon. Hindi isinasaalang-alang ang setting sa world at sa prop na naka-bake sa world. Sa mga action na Spawn Object na may Auto Attach, ikinakabit din ang bagong kopya para sa manlalarong nag-trigger ng action.
 
-Sinusuri rin ang `onAttach` at `onDeattach` ng filter ng laro para sa mga naka-serialize na event kapag naglo-load ang content.
+Naaalis ang pagkakabit ng object kapag tinawag ang `DeAttach()`, kapag na-disable ang component o GameObject nito, o kapag na-disable ang snapping point na kinabitan nito. Habang nakakabit ito, itinuturing na nakakabit din ang mga CVR Interactable sa object at sa mga child nito para sa kanilang Attached na filter ng input. Nangyayari rin ang sariling mga event ng snapping point kapag nag-snap o umalis dito ang object.
 
-## Mga kaugnay na pahina [#related]
+Sa scripting build, puwedeng tawagin ng Lua script ang `IsAttached()` at `DeAttach()` sa anumang attachment, at ang `Attach()` sa attachment na nasa mismong content ng script. Ibinabalik ng `Attach()` mula sa Lua ang `false` kapag hinarang ito ng setting na iyon.
 
-Tingnan din ang [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) at [CVR Snapping Point](cvr-snapping-point).
+Pinananatili ng On Attach at On DeAttach ang mga tawag lamang na pinapayagan ng laro sa pag-load ng content (tingnan ang [Mga pinapayagang component](/cck/allowed-components)).
 
-## Pinagmulan [#source]
+## Mga kaugnay na pahina
 
-Makikita ang `ABI.CCK.Components.CVRAttachment` sa `Assembly-CSharp.dll`.
+Tingnan ang [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) at [CVR Snapping Point](cvr-snapping-point).

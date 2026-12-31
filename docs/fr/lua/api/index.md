@@ -1,37 +1,37 @@
 ---
 title: "Référence de l’API Lua"
-description: "Répertoire des variables globales, des événements, des API du jeu, du stockage et des liaisons Lua de ChilloutVR, avec le modèle d’autorisation."
+description: "Répertoire de l’API Lua de ChilloutVR, des variables globales, des événements, des API du jeu, du stockage, des liaisons et du modèle d’autorisation."
 tags: [lua, api]
-sourceHash: "a82eeb5ff4b9"
+sourceHash: "528b7858f4f3"
 ---
 
-Cette référence recense tout ce qu’un script Lua peut appeler dans ChilloutVR. Pour prendre en main l’API, consultez d’abord la page [Variables globales](./globals) pour repérer les éléments dont chaque script dispose sans appel à `require`, puis la page [Événements](./events) pour connaître les fonctions que le jeu appelle dans le script. Lorsqu’un appel lève une exception dont la cause n’est pas claire, la page [Contexte et autorisations](./context-and-permissions) permet généralement d’en trouver l’origine.
+Cette référence recense tout ce qu’un script Lua peut appeler dans ChilloutVR. Pour découvrir l’API, consultez d’abord les [Variables globales](./globals) pour connaître les éléments disponibles dans chaque script sans appel à `require`, puis les [Événements](./events) pour connaître les fonctions que le jeu appelle dans le script. Lorsqu’un appel provoque une erreur et arrête le script, la page [Contexte et autorisations](./context-and-permissions) permet généralement d’en comprendre la cause.
 
 ## Principes de base des scripts [#script-basics]
 
 | Page | Contenu |
 | --- | --- |
-| [Variables globales](./globals) | Variables globales préenregistrées, modules et fonctions utilitaires. |
-| [Événements](./events) | Fonctions d’événement de Unity et de CVR. |
-| [Composant de script Lua](./lua-behaviour) | La variable globale `Script` et les appels à d’autres scripts. |
-| [Contexte et autorisations](./context-and-permissions) | Le contrôle d’accès selon quatre axes pour chaque membre exposé par une enveloppe. |
+| [Variables globales](./globals) | Variables globales disponibles dès le lancement du script, Bound Objects, modules et bibliothèque standard. |
+| [Événements](./events) | Fonctions d’événement de Unity et du jeu, ordre de démarrage, limites de temps et erreurs. |
+| [Composant de script Lua](./lua-behaviour) | Variable globale `Script` et appels à d’autres scripts. |
+| [Contexte et autorisations](./context-and-permissions) | Joueurs qui exécutent le script, éléments qu’il peut modifier, appels réservés au propriétaire et erreurs d’accès. |
 
 ## API du jeu [#game-apis]
 
 | Page | Contenu |
 | --- | --- |
-| [PlayerAPI](./player-api) | Joueurs, paramètres de base, déplacements et réglages de cinématique inverse (IK). |
-| [AvatarAPI](./avatar-api) | Avatars, os, paramètres d’Animator et images. |
-| [InstancesAPI](./instances-api) | L’instance actuelle. |
-| [SpawnableAPI](./spawnable-api) | Les props. |
-| [WorldAPI](./world-api) | Le monde actuel. |
-| [DebugAPI](./debug-api) | Les gizmos en jeu. |
-| [Storage](./storage) | Le stockage persistant local. |
+| [PlayerAPI](./player-api) | Joueurs, paramètres de base, déplacements et contrôle de la cinématique inverse (IK). |
+| [AvatarAPI](./avatar-api) | Avatars, os, paramètres de l’Animator et images. |
+| [InstancesAPI](./instances-api) | Instance actuelle. |
+| [SpawnableAPI](./spawnable-api) | Props. |
+| [WorldAPI](./world-api) | Monde actuel. |
+| [DebugAPI](./debug-api) | Gizmos en jeu. |
+| [Storage](./storage) | Stockage persistant local. |
 
 ## Liaisons [#bindings]
 
 | Page | Contenu |
 | --- | --- |
-| [Catalogue des liaisons](./bindings) | Fonctionnement des enveloppes, `_CVRSpecial`, `System`, `CVR`, `TextMeshPro` et fonctions utilitaires des composants. |
+| [Catalogue des liaisons](./bindings) | Comportement des types Unity en Lua, objets des API du jeu, recherche de composants et modules `System`, `CVR` et `TextMeshPro`. |
 | [Liaisons UnityEngine](./bindings-unityengine) | `UnityEngine`, `UnityEngine.AI` et `UnityEngine.UI`. |
 | [Liaisons CCK et RCC](./bindings-cck) | `CVR.CCK` et `RCC`. |

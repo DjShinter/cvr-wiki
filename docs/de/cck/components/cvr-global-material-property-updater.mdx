@@ -1,54 +1,52 @@
 ---
 title: "CVR Global Material Property Updater"
-description: "Setzt eine Shader-Eigenschaft im gemeinsamen Material-Asset, sodass die Änderung für alle Renderer gilt, die dieses Material verwenden."
+description: "Setzt eine Shader-Eigenschaft in einem gemeinsam genutzten Material-Asset, sodass die Änderung für alle Renderer mit diesem Material gilt."
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater (Assembly-CSharp.dll)"
-sourceHash: "aed41ab65de7"
+sourceHash: "66256bfe29d0"
 ---
 
-Der CVR Global Material Property Updater setzt eine einzelne Shader-Eigenschaft im gemeinsam genutzten Material-Asset, sodass der neue Wert für alle Renderer mit diesem Material gilt. Die Komponente lässt sich über eine Animation oder die Aktion Set Property eines [CVR Interactable](cvr-interactable) steuern.
+CVR Global Material Property Updater setzt eine einzelne Shader-Eigenschaft direkt im Material-Asset statt in einer Materialinstanz eines einzelnen Renderers. Dadurch gilt der neue Wert für alle Renderer, die sich das Material teilen. Die Steuerung erfolgt über eine Animation oder die Aktion Set Property eines [CVR Interactable](cvr-interactable).
 
 <Badge text="Freigegeben für Props und Welten" variant="success" />
 
 ## Felder [#fields]
 
-| Name            | Typ            | Standardwert | Beschreibung |
-|-----------------|----------------|--------------|--------------|
-| `material`      | `Material`     | keines       | Material, dessen Eigenschaft geändert wird. Ist das Feld zur Laufzeit leer, entfernt sich die Komponente bei `Start` selbst. Das Feld lässt sich nicht animieren. |
-| `propertyName`  | `string`       | leer         | Name der Shader-Eigenschaft, etwa `_EmissionStrength`. Das Feld lässt sich nicht animieren. |
-| `propertyType`  | `PropertyType` | `paramFloat` | Legt fest, welche Schreibmethode verwendet wird. Das Feld lässt sich nicht animieren. |
-| `intValueAnimatable`     | `int`     | | Per Animation gesetzter Wert für `paramInt`. |
-| `floatValueAnimatable`   | `float`   | | Per Animation gesetzter Wert für `paramFloat`. |
-| `vector4ValueAnimatable` | `Vector4` | | Per Animation gesetzter Wert für `paramVector4`. |
-| `integerValueAnimatable` | `int`     | | Per Animation gesetzter Wert für `paramInteger`. |
+| Name | Typ | Standardwert | Beschreibung |
+|---|---|---|---|
+| `material` | `Material` | keines | Zu änderndes Material. Ist das Feld leer, entfernt sich die Komponente beim Start selbst. Nicht animierbar. |
+| `propertyName` | `string` | leer | Name der Shader-Eigenschaft, etwa `_EmissionStrength`. Nicht animierbar. |
+| `propertyType` | `PropertyType` | `paramFloat` | Legt die zu verwendende Schreibmethode fest. Nicht animierbar. |
+| `intValueAnimatable` | `int` | | Animierter Wert für `paramInt`. |
+| `floatValueAnimatable` | `float` | | Animierter Wert für `paramFloat`. |
+| `vector4ValueAnimatable` | `Vector4` | | Animierter Wert für `paramVector4`. |
+| `integerValueAnimatable` | `int` | | Animierter Wert für `paramInteger`. |
 
-Außerhalb der Animationsaufzeichnung übernimmt `OnValidate` den aktuellen Wert der Shader-Eigenschaft in das passende animierbare Feld im Editor, damit der Inspector zunächst den bereits im Material hinterlegten Wert anzeigt.
+Im Editor übernimmt der Inspector den aktuellen Wert der Materialeigenschaft in das entsprechende animierbare Feld, außer während der Animationsaufzeichnung. Der Ausgangswert entspricht daher dem bereits hinterlegten Materialwert.
 
 :::tip[Name der Shader-Eigenschaft]
-Der Name lässt sich im Shader-Quelltext oder durch Auswahl des Shader-Assets in Unity ermitteln. Bei den meisten Shadern stehen die Deklarationen der Eigenschaften am Anfang im Block `Properties`.
+Der Name lässt sich im Shader-Quelltext oder durch Auswahl des Shader-Assets in Unity ermitteln. Bei den meisten Shadern sind die Eigenschaften am Anfang im Block `Properties` deklariert.
 :::
 
 ### PropertyType [#propertytype]
 
-| Wert           | Schreibmethode         | Hinweise |
-|----------------|------------------------|----------|
-| `paramInt`     | `Material.SetInt`      | Bleibt aus Gründen der Kompatibilität mit älteren Inhalten verfügbar. Da Unity Shader-Eigenschaften vom Typ `Int` als Float-Werte speichert, wird dafür in neueren Inhalten `paramFloat` verwendet. |
-| `paramFloat`   | `Material.SetFloat`    | Voreinstellung. |
-| `paramVector4` | `Material.SetVector`   | Eignet sich auch für Farben. |
-| `paramInteger` | `Material.SetInteger`  | Für Eigenschaften mit echten Ganzzahlwerten (`Integer` im Shader). |
+| Wert | Schreibmethode | Hinweise |
+|---|---|---|
+| `paramInt` | `Material.SetInt` | Aus Kompatibilitätsgründen für ältere Inhalte verfügbar. Da Unity Shader-Eigenschaften vom Typ `Int` intern als Float-Werte behandelt, verwenden neuere Inhalte dafür `paramFloat`. |
+| `paramFloat` | `Material.SetFloat` | Standardwert. |
+| `paramVector4` | `Material.SetVector` | Auch für Farben. |
+| `paramInteger` | `Material.SetInteger` | Ganzzahlige Eigenschaften (`Integer` im Shader). |
 
 ## Verhalten [#behaviour]
 
-Bei `Start` ermittelt die Komponente die ID der Shader-Eigenschaft und überträgt einmal den aktuellen Wert des Materials. Anschließend schreibt sie bei jeder Aktualisierung durch eine Animation (`OnDidApplyAnimationProperties`) den Wert aus dem animierbaren Feld, das zu `propertyType` passt, in das Material.
+Beim Start liest die Komponente ausschließlich den aktuellen Wert des Materials. Die Werte in den animierbaren Feldern werden zu diesem Zeitpunkt nicht übernommen, sodass der Materialwert beim Laden erhalten bleibt. Erst wenn eine Animation der Komponente oder die Aktion Set Property eines [CVR Interactable](cvr-interactable) einen abweichenden Wert liefert, ändert sich das Material. Bei jeder weiteren Änderung der Komponente durch eine Animation wird der Wert des zu `propertyType` passenden animierbaren Feldes in das Material geschrieben.
 
-Die Aktion Set Property eines [CVR Interactable](cvr-interactable) verwendet die nicht serialisierten Setter `intValue`, `floatValue`, `vector4Value` oder `integerValue`, von denen nur der zu `propertyType` passende Setter wirksam ist. Die Felder `*Animatable` sind in der Aktion ausgeblendet.
+Die Aktion Set Property eines [CVR Interactable](cvr-interactable) setzt hingegen die Eigenschaft `intValue`, `floatValue`, `vector4Value` oder `integerValue`. Nur die zu `propertyType` passende Eigenschaft wirkt sich aus. Die Felder `*Animatable` sind in dieser Aktion ausgeblendet.
 
-Die Komponente schreibt nur Werte, die vom jeweils zuletzt geschriebenen Wert abweichen, und vergleicht Float-Werte dazu mit `Mathf.Approximately`. Da die Änderung direkt in das Material-Asset `material` geschrieben wird, bleibt ein Renderer mit eigener Materialinstanz davon unberührt, etwa wenn zuvor auf `Renderer.material` zugegriffen wurde.
+Ein Schreibzugriff erfolgt nur, wenn der Wert vom zuletzt geschriebenen Wert abweicht. Bei Float-Werten gelten auch nahezu identische Werte als gleich. Jeder Client wendet die Änderung eigenständig an, weshalb eine synchronisierte Quelle erforderlich ist, damit alle Spieler die Änderung sehen. Da der Wert direkt in das Asset `material` geschrieben wird, bleibt ein Renderer mit eigener Materialinstanz davon unberührt, etwa wenn zuvor auf `Renderer.material` zugegriffen wurde.
+
+Bei Props erhält jedes gespawnte Exemplar beim Laden eine eigene Kopie von `material`. Die Renderer dieses Exemplars, die das Material verwenden, werden auf diese Kopie umgestellt. Der Updater ändert daher nur das eigene Prop-Exemplar. In einer Welt setzt er die Eigenschaft direkt im Material, womit die Änderung für jeden Renderer der Welt gilt, der dieses Material verwendet.
 
 ## Verwandte Themen [#related]
 
-[CVR Global Shader Updater](cvr-global-shader-updater), [CVR Material Driver](cvr-material-driver) und [CVR Texture Property Parser](cvr-texture-property-parser)
-
-## Quelle [#source]
-
-Der Typ `ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` ist in `Assembly-CSharp.dll` definiert.
+Siehe [CVR Global Shader Updater](cvr-global-shader-updater), [CVR Material Driver](cvr-material-driver) und [CVR Texture Property Parser](cvr-texture-property-parser).

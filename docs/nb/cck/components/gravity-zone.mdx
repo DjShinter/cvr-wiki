@@ -1,77 +1,85 @@
 ---
 title: "Gravity Zone"
-description: "Definerer tyngdefelt med valgfri form som kan legges sammen, overstyre hverandre, snu kraftretningen og dreie spillere og fysikkobjekter i volumet."
+description: "Oppretter tyngdefelt med ulike former som kan legges sammen, overstyre hverandre, snu kraftretningen og endre orienteringen til spillere og fysikkobjekter i volumet."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.GravityZone (Assembly-CSharp.dll)"
-sourceHash: "40efe98ff7e9"
+sourceHash: "51975b630f4e"
 ---
 
-En Gravity Zone-komponent gir et avgrenset område sin egen tyngdekraft, som trekker langs en akse eller mot midten. Du kan velge mellom elleve former. Når soner overlapper, kan de overstyre hverandre etter prioritet eller bidra til en samlet tyngdekraft. Hver sone kan påvirke spillere, objekter eller begge deler, og kan dreie spillere slik at føttene peker i den nye retningen for «ned».
+Med Gravity Zone får et avgrenset volum sin egen tyngdekraft som trekker langs en akse eller mot sentrum. Komponenten har elleve mulige soneformer. Overlappende soner kan overstyre hverandre etter prioritet eller få bidragene sine lagt sammen. Du velger om en sone påvirker spillere, objekter eller begge deler, og om spillerne i sonen dreies slik at føttene peker i den nye retningen for «ned».
 
 <Badge text="Tillatt i propper og verdener" variant="success" />
 
-Spillere kan filtrere bort Gravity Zone-komponenter fra propper med innholdsfilteret.
+Spillet fjerner komponenten fra avatarer ved innlasting. Spillere kan også velge å filtrere bort Gravity Zone-komponenter fra propper med innholdsfilteret for propper.
 
-En Gravity Zone-komponent påvirker bare fysikkobjekter som har en [Physics Influencer](physics-influencer)-komponent med lokal tyngdekraft slått på. Hvis et objekt med Rigidbody ikke reagerer på sonen, er det som regel fordi dette oppsettet mangler.
+Fysikkobjekter reagerer bare på Gravity Zone hvis de har en [Physics Influencer](physics-influencer)-komponent med lokal tyngdekraft aktivert. Manglende oppsett av dette er den vanligste grunnen til at et objekt med Rigidbody ikke reagerer på sonen.
 
-## Soneinnstillinger [#zone-configuration]
+## Soneinnstillinger
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `zoneShape` | `ZoneShape` | `Box` | Sonens form, valgt blant formene nedenfor. |
-| `center` | `Vector3` | nullvektor | Forskyver formen i lokale koordinater. Inspector skjuler feltet for `Custom`. |
-| `size` | `Vector3` | `(1, 1, 1)` | For en boks angir feltet hele utstrekningen langs X, Y og Z. For en kule angir `x` radiusen. For kapsler og sylindere angir `x` radiusen og `y` høyden. Inspector viser feltene Radius og Height for de aktuelle formene. |
-| `gravityDirection` | `GravityDirection` | `DirectionY` | Angir tyngdekraftens retning i en boks. Valgene er `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) og `TowardsCenter` (4). |
-| `customZoneShapeMesh` | `Mesh` | ingen | Meshen som gir sonen form når du velger `Custom`. |
+| `zoneShape` | `ZoneShape` | `Box` | Sonens form, se nedenfor. |
+| `center` | `Vector3` | nullvektor | Formens forskyvning i lokale koordinater. Inspector skjuler feltet for `Custom`. |
+| `size` | `Vector3` | `(1, 1, 1)` | For en boks angir verdien hele utstrekningen langs X, Y og Z. For en kule er `x` radiusen. For kapsler og sylindere er `x` radiusen og `y` høyden. Inspector viser feltene Radius og Height for de aktuelle formene. |
+| `gravityDirection` | `GravityDirection` | `DirectionY` | Gjelder bare bokser. For alle andre former setter Inspector verdien til `TowardsCenter`. Velg mellom `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) og `TowardsCenter` (4). |
+| `customZoneShapeMesh` | `Mesh` | ingen | Bare for `Custom`. Meshen som former sonen. |
 
-### Soneformer [#shapes]
+### Soneformer
 
-| `ZoneShape` | Triggercollidere som komponenten oppretter |
+| `ZoneShape` | Triggercollidere som opprettes |
 | --- | --- |
 | `Box` (1) | En `BoxCollider` med dimensjonene `size`. |
-| `Sphere` (2) | En `SphereCollider` med `size.x` som radius. |
-| `Capsule` (3) | En `CapsuleCollider` med radius `size.x` og høyde `size.y` fra den ene enden til den andre. |
-| `Cylinder` (4) | En `CapsuleCollider` med høyde `size.y + 2 * size.x` og en `BoxCollider` som skjærer bort de avrundede endene, slik at `size.y` er avstanden mellom de flate endene. |
-| `HalfSphere` (5), `QuarterSphere` (6) | En kule der en `BoxCollider` avgrenser sonen til bare den øvre halvdelen eller fjerdedelen. |
-| `HalfCapsule` (7), `QuarterCapsule` (8) | En kapsel som en `BoxCollider` avgrenser til den aktuelle delen. |
-| `HalfCylinder` (9), `QuarterCylinder` (10) | En kapsel der en `BoxCollider` skjærer bort delen utenfor sonen. |
-| `Custom` (11) | En konveks `MeshCollider` som fungerer som triggercollider og får formen fra `customZoneShapeMesh`. |
+| `Sphere` (2) | En `SphereCollider` med radius `size.x`. |
+| `Capsule` (3) | En `CapsuleCollider` med radius `size.x` og høyde `size.y` målt fra ytterpunkt til ytterpunkt. |
+| `Cylinder` (4) | En `CapsuleCollider` med høyde `size.y + 2 * size.x` og en `BoxCollider` som skjærer bort de avrundede endene. Dermed er `size.y` avstanden mellom de flate endene. |
+| `HalfSphere` (5), `QuarterSphere` (6) | En kule og en `BoxCollider` som avgrenser formen til den øvre halvdelen eller fjerdedelen. |
+| `HalfCapsule` (7), `QuarterCapsule` (8) | En kapsel og en avgrensende `BoxCollider`. |
+| `HalfCylinder` (9), `QuarterCylinder` (10) | En kapsel og en avgrensende `BoxCollider`. |
+| `Custom` (11) | En konveks `MeshCollider` som fungerer som triggercollider, basert på `customZoneShapeMesh`. |
 
-Komponenten oppretter et underordnet objekt med navnet `trigger` på lag 2 og legger colliderne der. Et objekt regnes bare som innenfor sonen når det berører alle colliderne. Dermed kan boksene avgrense en form til en halvdel eller fjerdedel.
+Colliderne ligger på et underordnet objekt som spillet oppretter med navnet `trigger` på lag 2 (Ignore Raycast). Et objekt regnes bare som innenfor sonen hvis det berører alle colliderne i sonen. Slik kan boksene avgrense formene til halvdeler og fjerdedeler. Spillet oppretter colliderne én gang ved oppstart av sonen, så senere endringer av formen, `center` eller `size`, for eksempel gjennom en animasjon, flytter ikke sonen eller endrer størrelsen.
 
-Hvis `Custom` mangler en mesh, viser Inspector feilmeldingen «Custom Mesh cannot be null!». I spillet fører det til at sonen logger en advarsel og fjerner seg selv.
+Hvis `Custom` mangler en mesh, viser Inspector feilmeldingen "Custom Mesh cannot be null!". I spillet logger sonen `The Gravity Zone <name> has the zone shape set to Custom, but hasn't provided a Mesh. It will be destroyed.` og fjerner seg selv. Du trenger ingen egen `MeshCollider`, siden spillet oppretter den konvekse triggercollideren fra `customZoneShapeMesh` på det underordnede objektet `trigger`.
 
-## Generelle innstillinger [#general-configuration]
+### Retningen for tyngdekraften
+
+`DirectionX`, `DirectionY` og `DirectionZ` trekker i negativ retning langs henholdsvis sonens lokale X-, Y- og Z-akse. Roter sonen for å endre kraftretningen. Standarden er nedover i sonens lokale koordinater. Virkemåten til `TowardsCenter` avhenger av formen. En kule trekker mot sentrum, en kapsel eller sylinder mot nærmeste punkt på midtaksen, og en egendefinert mesh mot sonens egen posisjon. I en boks trekker tyngdekraften i den av sonens seks lokale akseretninger som peker mest direkte fra spilleren eller objektet mot sentrum. Skillet mellom retningene følger diagonalene i sonens lokale koordinater uavhengig av Size. Alle boksens flater fungerer derfor som gulv bare når de tre Size-verdiene er like. For en avlang boks beholder du samme Size-verdi langs alle aksene og skalerer selve GameObject-et. Nær diagonalene er det en gradvis overgang mellom retningene. Behold Center på null for bokser med TowardsCenter, siden kraften kan peke bort fra sentrum hvis du forskyver det.
+
+## Generelle innstillinger
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `gravityMix` | `GravityMix` | `Override` | `Override` (1) overstyrer soner med lavere prioritet, mens `Additive` (2) legger sonens tyngdekraft til resultatet fra sonene den ikke overstyrer. |
-| `priority` | `int` | `0` | Hvis overstyrende soner overlapper, vinner den med høyest prioritet. En overstyrende sone fjerner også bidrag fra additive soner med samme eller lavere prioritet. |
-| `useStrictMode` | `bool` | `false` | Feltet Strict Collision i Inspector bruker en mindre kollisjonsform for å registrere spillere. Dette kan hjelpe ved trange overganger, for eksempel en kvart sylinder mellom gulv og vegg. La innstillingen stå av ellers. |
-| `gravityType` | `GravityType` | `Absolute` | Med `Absolute` (1) angir `strength` akselerasjonen i m/s². Med `Relative` (2) er `strength` faktoren som verdens tyngdekraft ganges med. |
-| `strength` | `float` | `9.81` | Akselerasjonen, begrenset til intervallet fra −10000 til 10000. En negativ verdi snur retningen. |
-| `gravityEffect` | `GravityEffect`-flagg | Objects, Players | I feltet Effected Objects i Inspector kan du velge `Objects` (1), `Players` (2), begge eller ingen. |
-| `gravityFalloff` | `AnimationCurve` | konstant 1 | Feltet serialiseres selv om det er skjult i Inspector. Spillet bruker foreløpig ikke verdien. |
-| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Angir hvordan spillerne dreies for å rette seg inn etter tyngdekraften. Se modusene nedenfor. |
-| `playerGravityCustomAlignmentValue` | `float` | `0` | Gjelder bare i modusen `Custom`. Feltet heter Rotation Speed (Degrees/Second) i Inspector og har et verdiområde fra 0 til 3600. |
+| `gravityMix` | `GravityMix` | `Override` | `Override` (1) erstatter bidraget fra soner med lavere prioritet. `Additive` (2) legger sonens bidrag til resultatet fra soner den ikke overstyrer. |
+| `priority` | `int` | `0` | Ved overlapp mellom overstyrende soner har den med høyest prioritet forrang. En overstyrende sone fjerner også bidrag fra additive soner med samme eller lavere prioritet. |
+| `useStrictMode` | `bool` | `false` | Feltet Strict Collision i Inspector bruker en mindre form for å registrere spillere. Det hjelper ved trange overganger mellom flater, for eksempel en kvart sylinder mellom gulv og vegg. La innstillingen være deaktivert ellers. |
+| `gravityType` | `GravityType` | `Absolute` | Med `Absolute` (1) er `strength` akselerasjonen i m/s². Med `Relative` (2) er `strength` en multiplikator for tyngdekraften i verdenen. |
+| `strength` | `float` | `9.81` | Akselerasjon. Negative verdier snur retningen. Verdien begrenses til pluss eller minus 10000. |
+| `gravityEffect` | `GravityEffect`-flagg | Objects, Players | Feltet Effected Objects i Inspector. Velg `Objects` (1), `Players` (2), begge eller ingen. |
+| `gravityFalloff` | `AnimationCurve` | konstant 1 | Feltet er serialisert, men skjult i Inspector. Spillet bruker det foreløpig ikke. |
+| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Angir hvordan spillerne dreies etter tyngdekraften, se nedenfor. |
+| `playerGravityCustomAlignmentValue` | `float` | `0` | Bare for modusen `Custom`. Feltet heter Rotation Speed (Degrees/Second) i Inspector. Verdien begrenses til intervallet 0 til 3600. |
 
-Med `Relative` ganger sonen verdenens grunnverdi for tyngdekraft med multiplikatoren. Grunnverdien er tyngdekraften for spillere eller tyngdekraften for objekter (9,81 som standard), alt etter hva sonen påvirker. Multiplikatoren gjelder aldri resultatet fra andre soner.
+Med `Relative` gjelder multiplikatoren verdenens grunnverdi for tyngdekraft. Spillere påvirkes ut fra grunnverdien for spillere, mens objekter bruker grunnverdien for objekter (9,81 som standard). Bidrag fra andre soner ganges aldri med multiplikatoren.
 
-### Innretting av spillere etter tyngdekraften [#player-alignment-modes]
+### Innretting av spillere etter tyngdekraften
 
 | Verdi | Virkemåte |
 | --- | --- |
-| `Auto` (0) | Dreier spilleren med en hastighet som avhenger av hvor sterk tyngdekraften er. Spilleren kan overstyre hastigheten i egne innstillinger for bedre komfort. Denne modusen anbefales. |
-| `Disabled` (1) | Lar spilleren beholde styringen som brukes i vektløshet, uten å dreie spilleren etter tyngdekraften. |
-| `Instantly` (2) | Dreier spilleren umiddelbart slik at føttene peker i tyngdekraftens retning. |
-| `Custom` (3) | Dreier spilleren med en hastighet på `playerGravityCustomAlignmentValue` grader per sekund. |
+| `Auto` (0) | Dreier spilleren med en hastighet som avhenger av tyngdekraftens styrke, og langsommere under svømming. I VR kan spillerne av komforthensyn overstyre modusen med sin egen innstilling for rotasjon etter tyngdekraften (umiddelbart, med egen hastighet eller i trinn). Anbefales. |
+| `Disabled` (1) | Ingen innretting. Spilleren dreies ikke. |
+| `Instantly` (2) | Retter spilleren inn etter tyngdekraftens retning umiddelbart. |
+| `Custom` (3) | Dreier spilleren med `playerGravityCustomAlignmentValue` grader per sekund. Hastigheten `0` gir samme virkemåte som `Disabled`. |
 
-Bare `Auto` følger spillerens egen innstilling. Hvis du velger en annen modus, viser Inspector en advarsel fordi tvungen innretting kan føre til bevegelsessyke.
+Det er bare `Auto` som tar hensyn til spillerens egen innstilling. Hvis du velger en annen modus, viser Inspector en advarsel fordi tvungen innretting kan føre til bevegelsessyke. Når flere soner overlapper, følger spilleren innrettingsmodusen til sonen med høyest prioritet som spilleren befinner seg i. Ved lik prioritet har en overstyrende sone forrang over additive soner. Blant soner av samme type og med samme prioritet velges sonen med sentrum nærmest spilleren. En additiv sone med høyere prioritet enn alle overstyrende soner spilleren befinner seg i, bestemmer dermed fortsatt innrettingen, samtidig som kraften legges til kraften fra den overstyrende sonen.
 
-## Gizmoer i Unity-editoren [#editor-gizmos]
+## Aktivering og deaktivering av soner
 
-Utvid Editor Gizmos for å finne innstillingene som bare gjelder i Unity-editoren og virker på alle sonene samtidig. Draw Gizmos styrer om gizmoene vises. Gravity Visual Animation slår strømanimasjonen av eller på mens kanten fortsatt vises, og Opacity angir opasiteten fra 0 til 1.
+Spillet leser alle innstillinger bortsett fra formen fortløpende, så endringer av `strength` eller `priority` gjennom en animasjon får virkning straks. Deaktiver komponenten eller GameObject-et for å slå av sonen, for eksempel med en animasjon eller en UnityEvent som kaller `GameObject.SetActive`. Alt i sonen frigjøres umiddelbart og påvirkes igjen av de gjenværende sonene eller tyngdekraften i verdenen.
 
-## Relaterte komponenter [#related]
+## Gizmoer i Unity-editoren
 
-Bruk [Fluid Volume](fluid-volume) for vann og oppdrift, og [Force Applicator](force-applicator) for å skyve på én Rigidbody-komponent. [CVR World](cvr-world) angir verdenens grunnverdi for tyngdekraft. Typene `ABI.CCK.Components.GravityZone` og `ABI_RC.Systems.Gravity.GravitySystem` ligger i `Assembly-CSharp.dll`, mens `ABI.CCK.Components.CCK_GravityZoneEditor` ligger i `Assembly-CSharp-Editor.dll`.
+Under Editor Gizmos finner du innstillinger som bare gjelder i Unity-editoren, for alle soner samtidig. Draw Gizmos slår gizmoene av eller på, Gravity Visual Animation styrer om strømanimasjonen vises (omrisset er synlig uansett), og Opacity angir opasiteten fra 0 til 1.
+
+## Relaterte komponenter
+
+Se [Fluid Volume](fluid-volume) for vann og oppdrift, og [Force Applicator](force-applicator) hvis du vil påføre en kraft på én Rigidbody-komponent. Verdenens grunnverdi for tyngdekraft angis på [CVR World](cvr-world).

@@ -1,35 +1,43 @@
 ---
 title: "CVR Snapping Point"
-description: "为玩家握持的可拾取对象和附着对象提供吸附位置，并在吸附和脱离时触发事件。"
+description: "为握持中的可拾取对象和附着对象提供吸附点，并在吸附和脱离时触发事件。"
 source: "ABI.CCK.Components.CVRSnappingPoint (Assembly-CSharp.dll)"
-sourceHash: "2f9c4cec1284"
+sourceHash: "06f66856ec79"
 ---
 
-玩家握持带有 [CVR Pickup Object](cvr-pickup-object) 的对象时，只要有类型匹配的吸附参考点靠近 CVR Snapping Point，对象就会吸附过去。这个组件可用来将物品嵌入支架，也可通过绑定事件，在物品吸附或被拉离时执行相应操作。
+玩家握持带有 [CVR Pickup Object](cvr-pickup-object) 的物品时，只要物品上有类型匹配的吸附参考点靠近 CVR Snapping Point，物品就会吸附到该点。可用它将物品插入支架或枪套，并绑定事件，在物品吸附或被拉离时执行相应操作。
 
 <Badge text="已列入白名单（本地 avatar、道具、世界）" variant="success" />
+
+avatar 上的吸附点只保留在佩戴者客户端的本地副本中。其他玩家客户端上的该 avatar 副本没有这些吸附点，因此只有佩戴者才能将可拾取对象吸附到身上的吸附点。
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `type` | `string` | | 可自由填写的类型标签。吸附点只接受 `allowedType` 与此标签匹配的吸附参考点。 |
-| `distance` | `float` | `0.05` | 以米为单位设置吸附半径。 |
-| `onSnapped` | `UnityEvent` | | 当可拾取对象或附着对象吸附到此处时触发。 |
-| `onReleased` | `UnityEvent` | | 当已吸附的对象脱离此处时触发。 |
+| `type` | `string` | | 吸附参考点必须匹配的类型标签。参考点的 `allowedType` 必须与此处的文本完全一致，包括字母大小写。空类型按 `default` 处理，因此类型均为空的吸附点和参考点可以相互匹配。 |
+| `distance` | `float` | `0.05` | 吸附半径，单位为米。以世界空间为准，不随 GameObject 的缩放变化。 |
+| `onSnapped` | `UnityEvent` | | 可拾取对象或附着对象吸附到此点时触发。 |
+| `onReleased` | `UnityEvent` | | 已吸附的对象脱离此点时触发。 |
 
-选中吸附点后，编辑器会用带轴线的白色线框球标出吸附半径，并用半径为其 1.25 倍的深色球标出可拾取对象脱离吸附的位置。
+选中吸附点时，编辑器会绘制带轴线的白色线框球以标明半径，另有一个半径为其 1.25 倍的深色球，标明可拾取对象脱离吸附的位置。
 
-## 运行方式 [#behaviour]
+## 握持物品的吸附 [#snapping-a-held-pickup]
 
-吸附点在 `Start` 时向游戏的 `CVRSnappingPointManager` 注册。此后，GameObject 启用或禁用都会使管理器刷新列表，销毁时则会注销该吸附点。
+玩家握持可拾取对象期间，游戏会查找最近的已启用吸附点，要求该点与物品的某个吸附参考点类型匹配，且该参考点位于其 `distance` 范围内。找到后，游戏会移动物品，使参考点与吸附点重合。游戏只改变位置，物品仍保持玩家手部控制的旋转。只有手部移动到足以使参考点与吸附点的距离超过 `distance` 的 1.25 倍时，物品才会脱离。
 
-玩家握持可拾取对象时，游戏会从类型匹配且吸附参考点已进入其 `distance` 范围的吸附点中选出最近的一个，拉动对象，使参考点与该吸附点对齐。参考点与吸附点的距离超过 `1.25 * distance` 时，对象才会脱离。
+物品吸附到某点时触发 `onSnapped`。握持者将物品拉出范围或使其吸附到另一点时，原吸附点触发 `onReleased`。松手不会触发这两个事件中的任何一个。一旦无人握持物品，吸附点就不再拉动物品，物品恢复正常行为。如果希望物品留在槽位内，应关闭其重力或将刚体设为运动学刚体。
 
-对象开始吸附到新点时，新吸附点会触发 `onSnapped`，而对象移开或改为吸附到别处时，原吸附点会触发 `onReleased`。采用吸附点附着类型的 [CVR Attachment](cvr-attachment) 也会触发这两个事件，在附着到带有此组件的 GameObject 时触发 `onSnapped`，并在解除附着时触发 `onReleased`。
+吸附由握持物品的玩家客户端计算，也只有该客户端会触发事件。其他玩家通过物品原有的同步机制看到物品移动到位，但不会收到 `onSnapped` 或 `onReleased` 事件。可利用这些事件实现本地效果，或启动具有独立同步机制的操作。
 
-和处理其他 CCK 事件一样，游戏会在加载内容时筛查 `onSnapped` 和 `onReleased` 的调用，移除不受允许或指向该内容之外对象的调用。
+游戏只在吸附点启动时读取一次 `type`，之后修改不会生效。吸附参考点的 `allowedType` 则在每次抓取物品时读取，因此修改从下次抓取起生效。禁用组件或其 GameObject 会使吸附点停止工作，直到重新启用。
+
+## 附着 [#attachments]
+
+将 [CVR Attachment](cvr-attachment) 的附着类型设为吸附点时，也会触发相同的事件。附着到带有此组件的 GameObject 时触发 `onSnapped`，解除附着时触发 `onReleased`。附着组件会根据自身的类型列表和最大附着距离选择最近的活动吸附点，不使用该点的 `distance`。
+
+与其他 CCK 事件一样，游戏在加载内容时会检查 `onSnapped` 和 `onReleased` 上的调用，禁用不受允许或指向该内容之外对象的调用（参见[允许的组件](/cck/allowed-components)）。
 
 ## 相关组件 [#related]
 
-相关类型 `ABI.CCK.Components.CVRSnappingPoint` 和 `ABI_RC.Core.InteractionSystem.BasePickupHandler` 均位于 `Assembly-CSharp.dll`。在 [CVR Pickup Object](cvr-pickup-object) 上配置吸附参考点，附着机制则见 [CVR Attachment](cvr-attachment)。
+吸附参考点在 [CVR Pickup Object](cvr-pickup-object) 上配置，附着的具体用法见 [CVR Attachment](cvr-attachment)。

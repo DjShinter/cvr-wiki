@@ -1,44 +1,50 @@
 ---
 title: "CVR Audio Driver"
-description: "Nagpapalit ng clip sa iisang AudioSource at maaaring i-play kaagad ang bagong clip sa bawat pagpapalit."
+description: "Nagpapalit ng audio clip sa iisang AudioSource at puwedeng i-play ang bagong clip sa bawat pagpapalit."
 source: "ABI.CCK.Components.CVRAudioDriver (Assembly-CSharp.dll)"
-sourceHash: "f4a45163300c"
+sourceHash: "bc97f6ebddbc"
 ---
 
-Sa CVR Audio Driver, maaaring mag-play ng iba’t ibang clip mula sa iisang puwesto gamit ang iisang [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html) at ang parehong mga setting ng audio. Para pumili sa listahan ng mga clip, i-animate ang index o tawagin ang mga method ng component mula sa animation event, interactable o Lua.
+Sa CVR Audio Driver, puwedeng magpalit-palit ng clip mula sa isang listahan ang iisang [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html). Gamitin ito kung kailangang mag-play ng maraming clip mula sa parehong lugar at may parehong mga setting ng audio. Pumili ng clip sa pamamagitan ng pag-animate ng index o pagtawag sa mga method nito mula sa mga animation event, interactable o Lua.
 
 <Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
-## Mga field [#fields]
+## Mga field
 
-| Field | Uri | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 |------|------|---------|-------------|
-| `audioSource` | `AudioSource` | | AudioSource na magpe-play ng mga clip. Sa `audioSource.clip` inilalagay ang napiling clip. |
-| `audioClips` | `List<AudioClip>` | walang laman | Listahan ng mga clip na mapagpipilian. |
-| `selectedAudioClip` | `int` | `0` | Index ng napiling clip. Kapag binago ng animation ang index, nakikita ng component ang pagbabago sa `OnDidApplyAnimationProperties` (at sa `OnValidate` sa Unity Editor) at inililipat nito ang AudioSource sa napiling clip. |
-| `playOnSwitch` | `bool` | `true` | Agad na pine-play ang bagong clip sa tuwing magbabago ang napili. |
+| `audioSource` | `AudioSource` | | Source kung saan pine-play ang mga clip. Ina-assign ang napiling clip sa `audioSource.clip`. |
+| `audioClips` | `List<AudioClip>` | walang laman | Mga clip na pagpipilian. |
+| `selectedAudioClip` | `int` | `0` | Index ng napiling clip. Kapag binago ito ng animation, lumilipat ang component sa clip na iyon. Ganito rin ang nangyayari sa editor kapag binago ito sa Inspector. |
+| `playOnSwitch` | `bool` | `true` | Pine-play agad ang bagong clip kapag nagbago ang napiling clip. |
 
-## Mga method [#methods]
+## Mga method
 
-Maaaring tawagin sa Lua ang `PlaySound`, `PlayNext`, `PlayPrev` at `SelectRandomSound` gamit ang module na `CVR.CCK`.
+Puwedeng tawagin ang mga ito mula sa mga Unity Event, gaya ng mula sa UI button o Method Call ng [CVR Interactable](cvr-interactable), at mula sa Lua sa scripting build.
 
 | Method | Paglalarawan |
 |--------|-------------|
 | `PlaySound(int index)` | Pinipili ang clip sa `index` at pine-play ito kung naka-on ang `playOnSwitch`. |
-| `PlaySound()` | Pine-play ang kasalukuyang clip kapag parehong active at naka-enable ang AudioSource. |
-| `PlayNext()` | Pinipili ang susunod na clip, o ang nasa `0` kung nasa huling clip na, at pine-play ang napili kung naka-on ang `playOnSwitch`. |
-| `PlayPrev()` | Pinipili ang naunang clip, o ang nasa hulihan kung nasa unang clip na, at pine-play ang napili kung naka-on ang `playOnSwitch`. |
-| `SelectRandomSound()` | Pumipili ng clip nang sapalaran at pine-play ito kung naka-on ang `playOnSwitch`. |
-| `SetAudioClip(int index)` | Pinipili ang clip nang hindi ito pine-play at ibinabalik ang `false` kung wala sa range ang index o kung wala ang clip o ang AudioSource. Hindi magagamit ang method sa Lua. |
+| `PlaySound()` | Pine-play ang kasalukuyang clip kung active at naka-enable ang AudioSource. |
+| `PlayNext()` | Pinipili ang susunod na clip at bumabalik sa `0` pagkatapos ng huli. Pine-play ito kung naka-on ang `playOnSwitch`. |
+| `PlayPrev()` | Pinipili ang naunang clip at bumabalik sa huli kapag nasa unang clip. Pine-play ito kung naka-on ang `playOnSwitch`. |
+| `SelectRandomSound()` | Pumipili ng clip nang sapalaran. Pine-play ito kung naka-on ang `playOnSwitch`. |
 
-## Mga animation event [#animation-events]
+Walang method na sadyang pumipili ng clip nang hindi ito pine-play. Para magawa iyon, i-off ang `playOnSwitch` sa Inspector. Pipiliin na lamang ng `PlaySound(int index)` ang clip, at ang `PlaySound()` ang magpe-play nito.
 
-Itakda bilang target ng [AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html) ang `AnimEventPlaySound`, `AnimEventPlayNext`, `AnimEventPlayPrev` o `AnimEventSelectRandomSound`. Para lamang sa lumang content ang `AnimEventSetAudioClip`, na nasa laro pa rin ngunit may markang `[Obsolete]` at hindi na magagamit sa CCK.
+## Mga animation event
 
-## Mga kaugnay na pahina [#related]
+Puwedeng gamitin ang mga function name na ito sa mga animation event sa clip na pine-play ng Animator sa parehong GameObject. Inaalis ng laro ang mga event na may ibang pangalan sa pag-load ng content.
 
-Tingnan din ang [CVR Audio Material Parser](cvr-audio-material-parser) at [CVR Particle Sound](cvr-particle-sound).
+| Pangalan ng function | Epekto |
+|---------------|--------|
+| `PlaySound` | Pinipili ang clip na may index na katumbas ng Int parameter ng event at pine-play ito kung naka-on ang `playOnSwitch`. |
+| `PlayNext` / `PlayPrev` | Katulad ng mga method sa itaas. |
+| `SelectRandomSound` | Katulad ng method sa itaas. |
+| `SetAudioClip` | Pinipili ang clip na nasa Int parameter ng event nang hindi ito pine-play. Hindi na ito iniaalok ng CCK pero gumagana pa rin ang lumang content na gumagamit nito. |
 
-## Pinagmulan [#source]
+Hiwalay na tumatakbo ang driver sa client ng bawat manlalaro, kaya kontrolin ang index gamit ang isang value na pare-pareho para sa lahat, gaya ng naka-sync na parameter ng Animator, kung kailangang marinig ng lahat ang parehong clip. Kung inalis ng content filter ng isang manlalaro ang audio sa avatar o prop, walang audio na maipe-play ang driver para sa manlalarong iyon.
 
-`ABI.CCK.Components.CVRAudioDriver` sa `Assembly-CSharp.dll`.
+## Mga kaugnay na pahina
+
+Tingnan ang [CVR Audio Material Parser](cvr-audio-material-parser) at [CVR Particle Sound](cvr-particle-sound).

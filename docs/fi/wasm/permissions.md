@@ -1,139 +1,211 @@
 ---
-title: Käyttöoikeudet ja pääsynhallinta
-description: CVR rajaa WASM-skriptin käyttöoikeuksia maailman tai propin linkittäjällä ja tarkistaa sidonnoissa skriptin omistajakontekstin sekä kohdeobjektin käyttöalueen.
+title: Skriptin käyttöoikeudet
+description: Mitä objekteja ChilloutVR:n WASM-skripti saa lukea ja muuttaa maailmoissa, propeissa ja avatareissa, omistajalle rajattu kutsu, hylätyn kutsun poikkeus ja lokirivi sekä nykyisen pelibuildin avatarirajoitukset.
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
-sourceHash: "12ac8b74d05c"
+sourceHash: "ec116a278d1e"
 ---
 
-WASM-skriptin pääsyä rajapintoihin ja objekteihin rajataan kahdessa vaiheessa. Sisältötyyppi määrää ensin linkittäjän, joten vain maailmoille tarkoitetut rajapinnat puuttuvat propeista ja avatareista kokonaan. Sidonnassa `WasmAccessManager.CheckAccess` vertaa skriptin omistajakontekstia ja kohdeobjektin käyttöaluetta sidonnan koodissa määritettyihin maskeihin. Jos jompikumpi ei vastaa maskiaan, metodi aiheuttaa `WasmAccessDeniedException`-poikkeuksen.
+Skripti saa lukea useimpia objekteja, joihin se saa viitteen, mutta muuttaa vain oman sisältönsä objekteja. Yksi kutsu, `Prop.Destroy()`, toimii vain sisältöä hallitsevassa peliasiakkaassa. Tällä sivulla kuvataan, mikä lasketaan skriptin omaksi sisällöksi maailmoissa, propeissa ja avatareissa, mitä hylätystä kutsusta seuraa ja miten koodissa noudatetaan käyttöoikeuksia.
 
-## Kerros 1. Linkittäjän valinta [#layer-1-the-linker]
+Nämä säännöt ovat erillisiä [maailman käyttöoikeuksista](world-permissions.md), joita koskevassa kyselyssä pelaaja sallii maailmalle tiedostotallennuksen, käyttäjätunnisteensa käytön tai verkkopyynnöt.
 
-Versiosta CCK 4.0.2 Preview.3 lähtien peli ei tarkista objektikontekstia ajon aikana. Se luo maailmojen skripti-instanssit maailman linkittäjällä sekä propien ja avatarien skripti-instanssit propin linkittäjällä. Linkittäjät kuvataan sivulla [Arkkitehtuuri](architecture.md#two-linkers-world-and-prop). Propin linkittäjästä puuttuvat yksinomaan maailmoille tarkoitetut kutsut, kuten `Object.Instantiate`, `FileStorage.WriteFile` ja `RenderSettings.fog = ...`. Latauksen yhteydessä tällaisen kutsun tuonnin tilalle asetetaan tyhjä tynkä, joten propissa tai avatarissa kutsu palauttaa oletusarvon aiheuttamatta poikkeusta. Siksi voi aluksi olla vaikea huomata, ettei kutsu tee mitään.
+## Käyttöoikeudet yhdellä silmäyksellä
 
-| Sisältö | Linkittäjä | Vain maailmoissa käytettävät rajapinnat |
-| --- | --- | --- |
-| Maailma | Maailman linkittäjä | Käytössä |
-| Esine | Esineen linkittäjä | Pois käytöstä |
-| Avatar | Esineen linkittäjä | Pois käytöstä |
+| | Maailmaskripti | Propin skripti | Avatarin skripti (nykyinen pelibuild) |
+| --- | --- | --- | --- |
+| Käytettävissä oleva rajapinta | Kaikki | Ei objektien luontia, globaaleja asetuksia, syötettä tai maailman palveluja (katso [Vain maailmaskriptien käytettävissä olevat kutsut](architecture.md#what-only-world-scripts-can-call)) | Sama kuin propissa |
+| Muokattavat objektit | Kaikki maailman skenessä | Propin omat objektit | Ei mitään |
+| Luettavat objektit | Kaikki, joihin skripti saa viitteen, prefab-resursseja lukuun ottamatta | Samat | Vain CVR:n lukumetodeilla, joissa ei ole käyttöoikeustarkistusta |
+| `Prop.Destroy()`, ainoa omistajalle rajattu kutsu | Sallittu kaikissa peliasiakkaissa | Vain propin maailmaan tuoneen pelaajan peliasiakkaassa | Ei koskaan |
+| `WasmUtils.GetOwnerContext()` | `Any` | `Self` propin maailmaan tuoneella pelaajalla, `Other` muissa peliasiakkaissa | `None` |
 
-Valitse käännettävä koodi sisältötyypin mukaan käyttämällä esikääntäjän määrittelyjä `CVR_SCRIPTING_CONTEXT_WORLD`, `CVR_SCRIPTING_CONTEXT_PROP` ja `CVR_SCRIPTING_CONTEXT_AVATAR`. Määrittelyt kuvataan sivulla [WASM-skriptin kirjoittaminen](authoring.md#compile-defines).
+## Skriptin oma sisältö
 
-## Kerros 2. Skriptin konteksti [#layer-2-the-script-context]
+Maailmaskriptin omaan sisältöön kuuluu jokainen maailman skenen objekti. Pelaajat, heidän avatarinsa, propit, portaalit ja pelin valikoita ja järjestelmiä varten lisäämät objektit eivät kuulu maailman skeneen, vaikka ne olisivat maailmassa. Maailmaskripti saa siis lukea niitä, mutta ei muuttaa niitä.
 
-`CVRScriptContext` päättelee virtuaalikoneen objekti- ja omistajakontekstin sisällön juuriobjektin `ICleanableContent`-komponentista.
+Propin skriptin oma sisältö käsittää CVR Spawnable -komponentin sisältävän objektin ja kaikki sen alaiset objektit. Maailma, muut propit, pelaajat ja avatarit jäävät sen ulkopuolelle.
 
-| Juuriobjektin komponentti | `ObjectContext` | `OwnerContext` |
-| --- | --- | --- |
-| `CVRWorld` | `World` | `Any` |
-| Paikallisen pelaajan maailmaan tuoma `CVRSpawnable` | `Prop` | `Self` |
-| Toisen pelaajan maailmaan tuoma `CVRSpawnable` | `Prop` | `Other` |
-| Mikä tahansa muu, myös `CVRAvatar` | `None` | `None` |
+Inspectorissa skriptin kenttiin määritetyt resurssit, kuten materiaalit, meshit, tekstuurit ja äänileikkeet, kuuluvat skriptin omaan sisältöön. Projektin prefab-resurssi ei kuulu mihinkään sisältöön. Kaikki siihen kohdistuvat käyttöoikeustarkistuksen sisältävät kutsut epäonnistuvat, joten skripti ei voi lukea sitä tai kopioida sitä metodilla `Instantiate`. Lisää kopioitava objekti skeneen tai propiin (se voi olla poissa käytöstä) ja viittaa siihen. Metodilla `Instantiate` luotu kopio kuuluu samaan sisältöön kuin alkuperäinen.
 
-Objektikontekstin luettelotyyppi on `CVRScriptObjectContext`. Omistajakontekstille ja käyttöalueelle on omat luettelotyyppinsä, ja CCK:ssa on vastine kullekin näistä tyypeistä, esimerkiksi `WasmScripting.CVRScriptObjectContext`.
+Peli määrittää objektin kuulumisen sisältöön, kun skripti saa siihen ensimmäisen kerran viitteen. Tulos säilyy samana, vaikka objekti siirrettäisiin myöhemmin toisen emo-objektin alle. `WasmUtils.GetScopeContext(obj)` palauttaa käyttöalueen. Skriptin omilla objekteilla se on `CVRScriptScopeContext.Self`, muilla skriptin tavoittamilla objekteilla `ExternalContent` ja prefab-resursseilla `None`.
 
-```csharp
-[Flags] public enum CVRScriptObjectContext : byte { None = 0, World = 1, Prop = 2, Any = World | Prop }
-[Flags] public enum CVRScriptOwnerContext  : byte { None = 0, Self = 1, Other = 2, Any = Self | Other }
-[Flags] public enum CVRScriptScopeContext  : byte { None = 0, Self = 1, ExternalContent = 2, GameInternal = 4,
-                                                    Any = Self | ExternalContent | GameInternal }
+## Objektien lukeminen ja muuttaminen
+
+Useimmat Unity-objektien lukumetodit, kuten `transform.position`, `renderer.enabled` ja `light.color`, toimivat skriptin omilla objekteilla ja kaikilla muilla objekteilla, joihin skriptillä on viite. Kirjoitusmetodit ja muut tilaa muuttavat metodit, kuten arvon `transform.position` asettaminen, `SetActive`, `Destroy` ja `AudioSource.Play`, toimivat vain skriptin omilla objekteilla. Joillakin jäsenillä on poikkeavat säännöt, jotka löytyvät jäsenen omalta sivulta [tyyppiviitteestä](/wasm/api/types/).
+
+Useimmat CVR:n lukumetodit (tyyppien `Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal` ja `LocalPlayer.CharacterController` lukumetodit) sekä `Networking`-kutsut toimivat ilman käyttöoikeustarkistusta. Osa CVR:n kutsuista hyväksyy minkä tahansa kohteen sen omistajasta riippumatta. `LocalPlayer.Respawn()`, tyypin `LocalPlayer.CharacterController` liikkumismetodit, `Portal.SetPosition` ja `SetRotation` sekä tyyppien `Avatar` ja `Prop` törmäystasometodit toimivat maailman ja propin skripteissä kaikissa peliasiakkaissa. Propin skriptiä suoritetaan jokaisessa peliasiakkaassa, jossa propi on ladattuna ja sen skriptit sallittu (oletuksena propin maailmaan tuoneen pelaajan ja hänen ystäviensä peliasiakkaat). Rajoittamaton `LocalPlayer.CharacterController.MoveTo(...)`-kutsu siirtää siis jokaisen näiden peliasiakkaiden paikallista pelaajaa. Suorita tällaiset kutsut vain siinä peliasiakkaassa, jossa toiminnon on tarkoitus tapahtua, esimerkiksi painikkeen painalluksesta, joka käsitellään vain painaneen pelaajan peliasiakkaassa, tai tarkistamalla ensin `WasmUtils.GetOwnerContext()`.
+
+## Hylätty kutsu
+
+Hylätty kutsu aiheuttaa poikkeuksen. Peli kirjoittaa siitä ensin lokirivin.
+
+```text
+Transform_set_position_1 threw WasmAccessDeniedException, dispatching to the wasm module to handle.
 ```
 
-Arvo `Avatar` on poistunut luettelotyypistä `CVRScriptObjectContext`, mutta laskentabudjetti määräytyy edelleen objektikontekstin mukaan. Budjetti kuvataan sivulla [Rajoitukset](limits.md#compute-budget).
+Sen jälkeen peli välittää poikkeuksen skriptille. Nykyisessä pelibuildissa poikkeuksen tyyppi on `WasmScripting.WasmRemoteException` (ei `WasmAccessDeniedException`), joten sieppaa `Exception` ja lue sen viesti. Viesti nimeää kutsun ja kertoo, mikä sääntö esti sen.
 
-:::caution[Avatarien skriptit tässä buildissa]
-Avatarin juuriobjektin omistajakontekstiksi määräytyy `None`, johon yksikään omistajamaski ei täsmää. Maskikaan `Any` ei kata arvoa `None`. Siksi public-scripting-haaran buildissa 27217775 (2026-12-08) avatarin skriptin kutsut epäonnistuvat kaikissa sidonnoissa, jotka kutsuvat metodia `CheckAccess`. Skripti voi edelleen käyttää sidontoja, jotka ohittavat tarkistuksen. Näihin kuuluvat useimmat CVR:n lukumetodit, kuten `Player.GetAllPlayers` ja `Avatar.GetWearer`, sekä verkkokutsut. Generoidut Unity-sidonnat aiheuttavat `WasmAccessDeniedException`-poikkeuksen, vaikka skripti vain lukisi ominaisuutta, esimerkiksi `Transform.position`. Koska CCK:n testitila käyttää editorissa aina arvoja `Self` ja `Any`, ongelma ilmenee vasta peliasiakkaalla testattaessa.
-:::
+| Viesti | Merkitys |
+| --- | --- |
+| `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` | Skripti yritti muuttaa oman sisältönsä ulkopuolista objektia. |
+| `Transform_get_position_1 requires Self or ExternalContent scope, the target object is None.` | Objekti on prefab-resurssi, jota skripti ei saa käsitellä. |
+| `Prop_fn_Destroy_1 requires Self owner context, this script runs as Other.` | Kutsu toimii vain omistajan, tässä tapauksessa propin maailmaan tuoneen pelaajan, peliasiakkaassa. |
+| `Transform_get_position_1 requires Any owner context, this script runs as None.` | Avatarin skriptin kutsu johti käyttöoikeustarkistukseen (katso jäljempänä). |
 
-## Kohdeobjektin käyttöalue [#scope-of-a-target-object]
+Viestin ensimmäinen sana on kutsutun jäsenen nimi pelissä. Lopussa oleva numero erottaa ylikuormitukset toisistaan. `Transform_set_position_1` tarkoittaa ominaisuuden `transform.position` kirjoitusmetodia, `Transform_get_position_1` sen lukumetodia ja `Prop_fn_Destroy_1` kutsua `Prop.Destroy()`.
 
-Kun isäntä luo objektille kahvan, `WasmAccessManager.GetWrappedObjectScope` tallentaa objektin käyttöalueen ensimmäisen soveltuvan säännön mukaan.
+Jos skripti ei sieppaa poikkeusta, tapahtumankäsittelijän loppuosa jää suorittamatta ja moduuli kirjaa poikkeuksen uudelleen virheenä (katso [Skriptien suoritus](architecture.md#when-your-script-throws)). Pelaajille ei näy mitään.
 
-1. Prefab-resurssiin kuuluva objekti saa käyttöalueen `None`, jota mikään tarkistus ei hyväksy.
-2. CVR:n sisäinen objekti (`ContentTools.IsInternalObject`) saa käyttöalueen `ExternalContent`.
-3. Propin virtuaalikoneessa propin juuriobjektin lapsi saa käyttöalueen `Self`.
-4. Jos virtuaalikone kuuluu maailmalle ja objekti on maailman skenessä (ei skenessä `DontDestroyOnLoad`), käyttöalue on `Self`.
-5. Kaikissa muissa tapauksissa, esimerkiksi muiden pelaajien, avatarien ja propien kohdalla, käyttöalue on `ExternalContent`.
+Sisältötyypissä puuttuva kutsu, esimerkiksi `FileStorage.WriteFile` tai ominaisuuden `RenderSettings.fog` asettaminen propissa, ei tee mitään, aiheuta poikkeusta tai jätä lokimerkintää. Jos kutsulla on paluuarvo, se on oletusarvo. Tarkista sisältötyyppi ennen tällaista kutsua.
 
-Kun skriptille välitetään käyttäytymiskomponentin kahva, sen käyttöalue on aina `Self`. Arvo `GameInternal` on määritetty luettelotyypissä ja näkyy virheilmoituksissa, mutta tässä buildissa mikään koodihaara ei anna sitä objektille käyttöalueeksi.
+## Avatarin skriptit
 
-Skriptissä `WasmUtils.GetScopeContext(obj)` palauttaa objektin käyttöalueen ja `WasmUtils.GetOwnerContext()` skriptin oman omistajakontekstin.
+Nykyisessä pelibuildissa avatarin skriptiä suoritetaan ilman omistajaa jokaisessa peliasiakkaassa, myös avatarin käyttäjän omassa peliasiakkaassa. Yksikään käyttöoikeustarkistus ei hyväksy tätä. Siksi kaikki käyttöoikeuden tarkistavat jäsenet aiheuttavat poikkeuksen, mukaan lukien lähes kaikki Unityn jäsenet, myös lukumetodit kuten `transform.position` ja `Time.deltaTime`, sekä `Player.GetUsername()`. Lukumetodit epäonnistuvat viestillä `... requires Any owner context, this script runs as None.` ja avatarin omien objektien muuttaminen viestillä `... requires Self scope, the target object is ExternalContent.`, koska avatarin objektitkaan eivät kuulu skriptin omaan sisältöön. CCK:n testitila editorissa ei jäljittele tätä tilannetta, joten editorissa toimiva avatarin skripti voi epäonnistua pelissä.
 
-## CheckAccess [#checkaccess]
+Toimivia kutsuja ovat edelleen `Debug.Log` ja vastaavat metodit, `Object.ToString` ja `Object.GetHashCode`, CVR:n käyttöoikeutta tarkistamattomat lukumetodit (`Player.GetAllPlayers`, `Player.GetNetworkId`, `Player.GetViewPoint`, tyyppien `Avatar`, `AvatarPoint`, `Prop` ja `Portal` lukumetodit, `LocalPlayer.PlayerObject`), `WasmUtils.GetOwnerContext()`, `Networking`-kutsut sekä C#-laskenta tyypeillä `Vector3`, `Quaternion` ja `Mathf`. Toteuta näkyvä tai verkon kautta välitettävä toiminta propissa, jonka avatarin käyttäjä tuo maailmaan tai kiinnittää avatariin (katso [Asusteen tilan vaihtaminen](/wasm/examples/avatar/accessory-toggle/)).
 
-Käyttöoikeustarkistuksen toteuttaa luokka `WasmScripting.WasmAccessManager`.
-
-```csharp
-public void CheckAccess(CVRScriptOwnerContext ownerContextMask,
-                        CVRScriptScopeContext scopeContextMask,
-                        CVRScriptScopeContext targetScopeContext,
-                        string member = null)
-```
-
-Metodi tarkistaa käyttöalueen ensin. Jos `scopeContextMask & targetScopeContext` on nolla, se aiheuttaa poikkeuksen. Muussa tapauksessa metodi tarkistaa omistajakontekstin ja aiheuttaa poikkeuksen, jos `ownerContextMask & OwnerContext` on nolla. Käyttöaluetarkistus voi epäonnistuessaan antaa ilmoituksen `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Omistajuustarkistuksesta voi vastaavasti tulla ilmoitus `Prop_fn_Destroy_1 requires Self owner context, this script runs as Other.`
-
-Sidonta tekee tarkistuksen metodin `WasmBindingUtils.CheckAccess` kautta. Jos tarkistus aiheuttaa poikkeuksen, sidonta sieppaa sen ja välittää sen vierasmoduulille metodilla `WasmBindingUtils.RaiseException`, jolloin skripti voi käsitellä poikkeuksen `try`/`catch`-rakenteella. Isäntä kirjaa lisäksi jokaisen välittämänsä poikkeuksen virheenä lokiin.
-
-## Esimerkkejä käyttöoikeustarkistuksista [#worked-examples]
-
-### Transform.position [#transformposition]
-
-Luokassa `TransformLinks` sijainnin lukemiselle ja asettamiselle on eri käyttöaluemaskit.
+Seuraava avatarin skripti käyttää vain toimivia kutsuja.
 
 ```csharp
-// Transform_get_position_1
-WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
-    CVRScriptScopeContext.Self | CVRScriptScopeContext.ExternalContent,
-    current.AccessManager.GetScope(selfId), "Transform_get_position_1");
+using CVR;
+using UnityEngine;
+using WasmScripting;
+using Avatar = CVR.Avatar;
 
-// Transform_set_position_1
-WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
-    CVRScriptScopeContext.Self,
-    current.AccessManager.GetScope(selfId), "Transform_set_position_1");
+// Avatar script: only CVR getters without an access check work in the current game build.
+public partial class AvatarReader : WasmBehaviour
+{
+    private int frames;
+
+    void Update()
+    {
+        if (++frames % 600 != 0) return;   // counting frames needs no game call
+
+        Avatar avatar = Avatar.GetCurrentAvatar();
+        Player wearer = avatar.GetWearer();
+        Vector3 head = wearer.GetViewPoint().GetPointPosition();
+        Debug.Log("[AvatarReader] " + avatar.GetName() + " worn by " + wearer.GetNetworkId() + ", head at " + head);
+
+        // transform.position, SetActive, Time.deltaTime and GetUsername throw here.
+    }
+}
 ```
 
-Skripti voi lukea minkä tahansa sellaisen Transform-komponentin sijainnin, johon sillä on kahva, kunhan kyseessä ei ole prefab-resurssi. Sijaintia voi muuttaa vain skriptin omaan sisältöön kuuluvissa Transform-komponenteissa.
+## Käytännön esimerkkejä
 
-### Prop.Destroy [#propdestroy]
+### Propin omien osien siirtäminen
 
-`PropBindings` edellyttää omistajamaskia `Self` vastaavaa omistajakontekstia ja sallii minkä tahansa käyttöalueen. Kutsu onnistuu maailman skriptissä (omistajakonteksti `Any`) sekä propin skriptissä sillä peliasiakkaalla, joka toi propin maailmaan. Muilla peliasiakkailla saman propin skripti ei voi tehdä kutsua.
+Propi saa siirtää omia lapsiobjektejaan ja lukea muita objekteja. Seuraava propin skripti tarkistaa ennen kirjoittamista, kuuluuko objekti sen omaan sisältöön, ja sieppaa lisäksi poikkeuksen siltä varalta, että tarkistus antoi väärän tuloksen.
 
-### LocalPlayer.Respawn [#localplayerrespawn]
+```csharp
+using System;
+using UnityEngine;
+using WasmScripting;
 
-`LocalPlayerBindings` käyttää tarkistuksessa arvoja `(Any, Any, Any)`, ja funktio on käytettävissä kummassakin linkittäjässä. Siksi sekä maailman että propin skripti voi palauttaa paikallisen pelaajan aloituspisteeseen.
+public partial class PropMover : WasmBehaviour
+{
+    public Transform lid;           // a child of this prop
+    public Transform somethingElse; // any object, maybe outside the prop
 
-## Sidontojen yleiset käyttöoikeudet [#rules-of-thumb]
+    void Start()
+    {
+        lid.localPosition += Vector3.up * 0.1f;   // allowed: inside your own content
 
-Taulukko kuvaa useimpien generoitujen sidontojen toimintaa, mutta yksittäisten sidontojen tarkistukset voivat poiketa siitä.
+        Vector3 seen = somethingElse.position;     // reading works on any object you can reach
+        if (WasmUtils.GetScopeContext(somethingElse) != CVRScriptScopeContext.Self)
+        {
+            Debug.Log("[Mover] not ours, only reading it at " + seen);
+            return;
+        }
 
-| Kutsun tyyppi | Omistajakonteksti | Käyttöalue |
-| --- | --- | --- |
-| Instanssin lukumetodit | `Any` | `Self` tai `ExternalContent` |
-| Instanssin kirjoitusmetodit ja tilaa muuttavat metodit | `Any` | `Self` |
-| Kahvoiksi käärityt objektit parametreina | `Any` | Tarkistetaan yleensä samaa maskia vasten kuin kohde. |
-| Arvotyyppien staattiset apumetodit (`Vector3`, `Mathf`, `Quaternion`) | Ei tarkistusta | Ei tarkistusta, koska metodit ajetaan vierasmoduulissa. |
-| CVR:n lukumetodit (`Player`, `Avatar`, `Prop`, `Portal`, `Networking`) | Yleensä ei tarkistusta | Yleensä ei tarkistusta |
-| Tilaa muuttavat CVR-metodit (`Portal.SetPosition`, `Prop.SetCollisionExcludeLayers`, `LocalPlayer.CharacterController.*`) | `Any`, metodille `Prop.Destroy` arvo `Self` | `Any` tai kohteen käyttöalue |
+        try
+        {
+            somethingElse.position = seen + Vector3.forward;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[Mover] " + e.GetBaseException().Message);
+        }
+    }
+}
+```
 
-Skripti voi yleensä lukea tietoja vapaasti, mutta muutokset sallitaan vain skriptin omassa sisällössä. Jos kutsu epäonnistuu, oire kertoo, mikä rajoitus esti sen toiminnan.
+### Omistajalle rajatut kutsut
+
+`Prop.Destroy()` on ainoa omistajalle rajattu kutsu. Sitä saa käyttää vain propin maailmaan tuoneen pelaajan skriptikopio tai maailmaskripti. Propin maailmaan tuoneen pelaajan peliasiakkaassa kutsu poistaa propin kaikilta. Muissa peliasiakkaissa, esimerkiksi kun maailmaskripti reagoi pelaajan painikkeen painallukseen, kutsu vain piilottaa propin kyseisessä peliasiakkaassa. Tarkista omistaja ensin, jotta kutsu ei aiheuta poikkeusta muissa peliasiakkaissa.
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PropCleaner : WasmBehaviour
+{
+    [ExternallyVisible]
+    public void DeleteThisProp()
+    {
+        // Only the spawner's copy may delete the prop. Other clients would throw.
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+
+        Prop.GetCurrentProp().Destroy();
+    }
+}
+```
+
+### Pelaajien lukeminen ja maailman omien objektien siirtäminen
+
+Maailmaskripti saa lukea kaikkia pelaajia, mutta siirtää vain maailman objekteja. Seuraava skripti suuntaa nuolen korkeimmalla olevaan pelaajaan.
+
+```csharp
+using System.Collections.Generic;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class PlayerTracker : WasmBehaviour
+{
+    public Transform pointer;   // an object in this world
+    private readonly List<Player> players = new List<Player>();
+
+    void Start()
+    {
+        // In a world, OnPlayerJoined also reports the players who were already in the
+        // instance when you joined, so OnPlayerJoined skips anyone already in the list.
+        players.AddRange(Player.GetAllPlayers());
+    }
+
+    void OnPlayerJoined(Player player) { if (!players.Contains(player)) players.Add(player); }
+    void OnPlayerLeft(Player player)   { players.Remove(player); }
+
+    void Update()
+    {
+        Player highest = null;
+        float best = float.MinValue;
+        foreach (Player p in players)
+        {
+            if (p == null) continue;
+            float y = p.GetViewPoint().GetPointPosition().y;   // reading another player is allowed
+            if (y > best) { best = y; highest = p; }
+        }
+
+        if (highest != null)
+            pointer.position = highest.GetViewPoint().GetPointPosition() + Vector3.up * 0.5f;   // writing your own object
+    }
+}
+```
+
+## Vianmääritys
 
 | Oire | Syy ja korjaus |
 | --- | --- |
-| "requires Self scope" | Kutsu kohdistui sisältöjuuresi ulkopuoliseen objektiin. Käytä viitettä oman juuriobjektisi lapsiobjektiin. |
-| "requires Self owner context" | Kutsu toimii vain sisältöä omistavalla peliasiakkaalla. Tarkista ensin `WasmUtils.GetOwnerContext()`. |
-| Poikkeusta ei tule eikä mitään tapahdu | Kutsu on käytettävissä vain maailmassa, ja skripti ajetaan esineessä tai avatarissa. |
+| `requires Self scope, the target object is ExternalContent` | Skripti muutti oman sisältönsä ulkopuolista objektia. Viittaa oman maailman tai propin lapsiobjektiin tai lähetä pyyntö objektin omistajalle verkon kautta. |
+| `the target object is None` | Viite osoittaa prefab-resurssiin. Viittaa skenessä tai propissa olevaan objektiin. |
+| `requires Self owner context, this script runs as Other` | Kutsu toimii vain propin maailmaan tuoneen pelaajan peliasiakkaassa. Tarkista ensin `WasmUtils.GetOwnerContext()` tai lähetä viesti propin maailmaan tuoneelle pelaajalle. |
+| `this script runs as None` | Avatarin skriptin kutsu johti käyttöoikeustarkistukseen. Käytä vain kohdassa [Avatarin skriptit](#avatar-scripts) lueteltuja kutsuja tai siirrä toiminta propiin. |
+| Ei poikkeusta eikä vaikutusta | Kutsu on käytettävissä vain maailmoissa, ja skripti on propissa tai avatarissa. Käytä määrittelyä `#if CVR_SCRIPTING_CONTEXT_WORLD` (katso [WASM-skriptin kirjoittaminen](authoring.md#compile-defines)). |
+| Toimii editorissa mutta ei pelissä | Editorin testitila suorittaa jokaisen skriptin omistajan ominaisuudessa täydellä käyttöoikeudella. Testaa pelissä. Testaa omistajalle rajattu koodi peliin lähetetyllä buildilla ja toisella peliasiakkaalla, koska Build & Test -sisältö on käytettävissä vain omassa peliasiakkaassa. |
 
-## Lähde [#source]
+## Aiheesta lisää
 
-| Tyyppi | Tehtävä |
-| --- | --- |
-| `CVRScriptContext` | Päättelee objekti- ja omistajakontekstin juuriobjektin komponentista. |
-| `WasmAccessManager` | Kahvataulukko sekä metodit `GetWrappedObjectScope` ja `CheckAccess`. |
-| `WasmBindingUtils` | Metodin `CheckAccess` kääre, `RaiseException` sekä käyttöalueiden ja omistajakontekstien nimet. |
-| `WasmAccessDeniedException` | Poikkeuksen tyyppi. |
-| `WasmScripting.CVRScriptContext` | CCK:n kopio, jossa on myös editorin vara-arvot `Self` ja `Any`. |
-
-## Aiheeseen liittyvät sivut [#related]
-
-Toiminnot, joihin tarvitaan näiden tarkistusten lisäksi käyttäjän lupa, kuvataan sivulla [Maailman käyttöoikeudet](world-permissions.md). Linkittäjien työnjako selitetään sivulla [Arkkitehtuuri](architecture.md), ja kunkin funktion maskit löytyvät sivulta [CVR:n isäntäfunktiot](api/cvr-bindings.md).
+[Skriptien suoritus](architecture.md) kuvaa sisältötyypit ja objektiviitteet, [Maailman käyttöoikeudet](world-permissions.md) pelaajan hyväksymät toiminnot ja [CVR:n rajapinta](api/cvr-bindings.md) kunkin CVR-kutsun säännöt.

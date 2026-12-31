@@ -1,56 +1,69 @@
 ---
 title: "CVR Global Shader Updater"
-description: "يضبط أربعة متّجهات ونسيج تصيير واحدًا بوصفها خصائص عمومية يمكن لأيّ مظلّل في العالم قراءتها."
+description: "يضبط خصائص مظلّل عمومية (أربعة متّجهات ونسيج تصيير واحد) يمكن لأي مظلّل في العالم قراءتها."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRGlobalShaderUpdater (Assembly-CSharp.dll)"
-sourceHash: "47c12b68a13a"
+sourceHash: "8e4ad9621c32"
 ---
 
-يتيح مكوّن CVR Global Shader Updater لأيّ مظلّل قراءة أربعة متّجهات عمومية من نوع `Vector4` قابلة للتحريك (من `CVR_CCK_Global_1` إلى `_4`)، مع إمكان إتاحة نسيج تصيير عمومي واحد باسم يُحدَّد في إعدادات المكوّن.
+يتيح مكوّن CVR Global Shader Updater نسيج تصيير بوصفه نسيج مظلّل عموميًا باسم يُحدّد في الإعدادات، بحيث يستطيع أي مظلّل في العالم قراءة عيّنات منه دون مرجع إلى خامة. ويضمّ أيضًا أربعة متّجهات عمومية من نوع `Vector4` قابلة للتحريك (من `CVR_CCK_Global_1` إلى `_4`)، لكن نسخة اللعبة الحالية لا تكتب قيمها مطلقًا.
 
 <Badge text="مسموح به في العوالم" variant="success" />
 
+في العناصر القابلة للاستدعاء والأفاتارات، تزيل اللعبة المكوّن عند تحميل المحتوى.
+
 ## الحقول [#fields]
 
-| الحقل | النوع | القيمة الافتراضية | الوصف |
-|---|---|---|---|
-| `updateValues` | `bool` | `true` | عند تفعيله، يُفترض أن تُكتب قيم المتّجهات التي تغيّرت في الخصائص العمومية كلما حدّثت حركة المكوّن. ترفض بنية اللعبة الحالية عمليات الكتابة هذه. راجع [الأسماء المسموح بها للخصائص العمومية](#allowed-global-names). |
-| `CVR_CCK_Global_1` | `Vector4` | `(0, 0, 0, 0)` | المتّجه العمومي `CVR_CCK_Global_1`. |
-| `CVR_CCK_Global_2` | `Vector4` | `(0, 0, 0, 0)` | المتّجه العمومي `CVR_CCK_Global_2`. |
-| `CVR_CCK_Global_3` | `Vector4` | `(0, 0, 0, 0)` | المتّجه العمومي `CVR_CCK_Global_3`. |
-| `CVR_CCK_Global_4` | `Vector4` | `(0, 0, 0, 0)` | المتّجه العمومي `CVR_CCK_Global_4`. |
-| `updateTexture` | `bool` | `false` | عند تفعيله، يُربط `renderTexture` بوصفه نسيجًا عموميًا في كل إطار. |
-| `renderTexture` | `RenderTexture` | بلا قيمة | النسيج المراد إتاحته للمظلّلات. |
-| `propertyName` | `string` | فارغ | اسم النسيج العمومي الذي تقرأ المظلّلات عيّناته. اتركه فارغًا لتخطّي النسيج. |
+| الحقل | التسمية في Inspector | النوع | القيمة الافتراضية | الوصف |
+|---|---|---|---|---|
+| `updateValues` | Update Values | `bool` | `true` | الغرض منه كتابة المتّجهات الأربعة في الخصائص العمومية عند تغييرها بحركة. راجع [المتّجهات العمومية](#the-vector-globals). |
+| `CVR_CCK_Global_1` | CVR_CCK_Global_1 | `Vector4` | `(0, 0, 0, 0)` | المتّجه العمومي `CVR_CCK_Global_1`. |
+| `CVR_CCK_Global_2` | CVR_CCK_Global_2 | `Vector4` | `(0, 0, 0, 0)` | المتّجه العمومي `CVR_CCK_Global_2`. |
+| `CVR_CCK_Global_3` | CVR_CCK_Global_3 | `Vector4` | `(0, 0, 0, 0)` | المتّجه العمومي `CVR_CCK_Global_3`. |
+| `CVR_CCK_Global_4` | CVR_CCK_Global_4 | `Vector4` | `(0, 0, 0, 0)` | المتّجه العمومي `CVR_CCK_Global_4`. |
+| `updateTexture` | Update Texture | `bool` | `false` | عند تفعيله، يُربط `renderTexture` بوصفه نسيجًا عموميًا في كل إطار. |
+| `renderTexture` | Render Texture | `RenderTexture` | بلا قيمة | النسيج المراد إتاحته للمظلّلات. |
+| `propertyName` | Property Name | `string` | فارغ | اسم النسيج العمومي الذي تقرأ المظلّلات عيّناته. يُترك فارغًا لتخطّي النسيج. |
 
-## السلوك [#behaviour]
+لا تعرض لوحة Inspector المتّجهات الأربعة إلا عند تفعيل Update Values، ولا تعرض Render Texture وProperty Name إلا عند تفعيل Update Texture. ويؤدّي تعديل المكوّن أثناء تعطيل أحد الخيارين إلى مسح الحقول التي يخفيها ذلك الخيار.
 
-لا يمرّر المكوّن قيم المتّجهات إلا عند استدعاء `OnDidApplyAnimationProperties`، لذا تُضبط بحركة أو بنص برمجي يؤدّي إلى تحديث الحركة. ولا يحاول المكوّن كتابة قيمة المتّجه إلا إذا تغيّرت منذ آخر كتابة.
+## إتاحة نسيج تصيير [#publishing-a-render-texture]
 
-يتولّى مدير تحليل الأنسجة في اللعبة ربط النسيج بالخاصية العمومية. يسجّل المكوّن نفسه لدى المدير عند `Start`، ويلغي تسجيله عند تدميره. وفي كل إطار، يربط المدير `renderTexture` بالخاصية العمومية لكل مكوّن تحديث نشط له اسم صالح وخيار `updateTexture` مفعّل. وإذا اشتركت عدّة مكوّنات في الاسم نفسه، أخذ المدير بأولها في كل إطار. ولم تعد اللعبة تمحو النسيج العمومي عند تدمير المكوّن، فيظلّ آخر نسيج ربطه المدير حاضرًا حتى يُستبدل بقيمة أخرى.
+1. أضف المكوّن في أي موضع من العالم وفعّل Update Texture.
+2. عيّن نسيج التصيير (مثل نسيج هدف لكاميرا أو ناتج مكوّن [CVR Blitter](cvr-blitter)).
+3. اضبط Property Name على اسم يبدأ بـ `_CVR_CCK`، مثل `_CVR_CCK_MyTexture` (راجع [الأسماء المسموح بها للخصائص العمومية](#allowed-global-names)).
+4. عرّف في كل مظلّل يقرأ النسيج نسيجًا يحمل الاسم نفسه تمامًا خارج كتلة `Properties`. فالخاصية التي تحمل الاسم نفسه داخل كتلة `Properties` تأخذ قيمتها من الخامة بدلًا من القيمة العمومية.
+
+```hlsl
+sampler2D _CVR_CCK_MyTexture;
+```
+
+في كل إطار، يربط كل مكوّن تحديث نشط ومفعّل له اسم وخيار Update Texture مفعّل نسيجه بالخاصية العمومية. وإذا استخدمت عدة مكوّنات الاسم نفسه، تكون الأولوية للمكوّن الذي بدأ تشغيله أولًا. ويمكن تبديل Update Texture أو GameObject بأكمله بواسطة حركة أو مكوّن [CVR Interactable](cvr-interactable)، وتحتفظ الخاصية العمومية بآخر نسيج لها أثناء التعطيل.
+
+يُقرأ الاسم مرة واحدة عند بدء تشغيل المكوّن، لذا لا يؤثّر تغيير `propertyName` لاحقًا. وعندما يغادر اللاعب العالم تمحو اللعبة جميع الخصائص العمومية التي ضبطها العالم، فلا تنتقل إلى العالم التالي.
+
+## المتّجهات العمومية [#the-vector-globals]
+
+الغرض من المتّجهات هو ضبطها بحركة. يُبلغ Unity المكوّن حين تغيّر حركة حقوله، ومن المفترض حينئذ كتابة كل متّجه تغيّر في خاصية عمومية. في نسخة اللعبة الحالية تُرفض جميع عمليات الكتابة هذه في كل الفروع، فلا تتلقّى المظلّلات التي تقرأ `CVR_CCK_Global_1` إلى `_4` القيم المعيّنة. ويُسجّل عند رفض كل تغيير التحذير `[ShaderGlobals] Rejected set for '<number>'`، حيث يظهر معرّف الخاصية العددي مكان اسمها. يمكن استخدام النسيج أو مكوّن [CVR Global Material Property Updater](cvr-global-material-property-updater) بدلًا من ذلك.
 
 ## الأسماء المسموح بها للخصائص العمومية [#allowed-global-names]
 
-تمرّ عمليات الكتابة إلى خصائص المظلّل العمومية بآلية تحقّق لا تجيز إلا الأسماء المسجّلة لديها مسبقًا، وتختلف شروط التسجيل باختلاف الفرع. ففي فرع public يُقبل كل اسم غير فارغ في `propertyName`، ويعمل النسيج تحت ذلك الاسم. وفي فرعَي public-scripting وpublic-nightly، تشترط اللعبة أن يبدأ الاسم بإحدى البادئات التالية، وإلّا رفضت الكتابة وسجّلت التحذير `[ShaderGlobals] Rejected set`:
+تختلف الأسماء التي تقبلها اللعبة للنسيج باختلاف الفرع. في فرع public يعمل أي اسم غير فارغ. ولا يقبل فرعا public-scripting وpublic-nightly إلا الأسماء التي تبدأ بإحدى البادئات الآتية، ويرفضان أي كتابة أخرى مع تسجيل تحذير:
 
 ```text
 _CVR_CCK  _AudioTexture  _VideoTexture  _Udon  _IsAVProInput
 ```
 
-يعمل النسيج على جميع الفروع عند اختيار اسم مثل `_CVR_CCK_MyTexture`.
+```text
+[ShaderGlobals] Rejected set for '<name>'. Register it via ShaderGlobals.PropertyToID with an allowed prefix first.
+```
 
-:::caution[تعذّر الكتابة إلى المتّجهات العمومية]
-يستعلم المكوّن عن المتّجهات العمومية الأربعة، من `CVR_CCK_Global_1` إلى `_4`، مباشرةً عبر Unity من دون تسجيلها لدى آلية التحقّق. فترفض الآلية كل محاولة لتحديثها في جميع الفروع الحالية مهما كانت أسماؤها، ولهذا تبقى القيم التي تقرؤها المظلّلات من هذه المتّجهات ثابتة داخل اللعبة. أمّا النسيج العمومي فيُسجَّل بالطريقة المطلوبة ويظلّ قابلًا للتحديث.
-:::
+يُفضّل استخدام اسم مثل `_CVR_CCK_MyTexture` لأنه يعمل على جميع الفروع.
 
 ## Lua [#lua]
 
-يتيح النوع المغلّف (`ScriptedCVRGlobalShaderUpdater`) الوصول إلى المتّجهات والحقول من Lua، مع حصر الكتابة في المحتوى الذي ينتمي إليه النص البرمجي.
+في نسخة برمجة النصوص، يستطيع نص برمجي بلغة Lua قراءة `updateValues` والمتّجهات الأربعة و`updateTexture` و`renderTexture` و`propertyName` و`enabled` في أي مكوّن CVR Global Shader Updater، ولا يستطيع تغييرها إلا على مكوّن داخل المحتوى الذي ينتمي إليه. ويسري تغيير `renderTexture` أو `updateTexture` في الإطار التالي، في حين لا يؤثّر تغيير المتّجهات أو `propertyName` للأسباب المذكورة أعلاه.
 
 ## صفحات ذات صلة [#related]
 
 [CVR Global Material Property Updater](cvr-global-material-property-updater) و[CVR Texture Property Parser](cvr-texture-property-parser) و[CVR Material Driver](cvr-material-driver).
-
-## المصدر [#source]
-
-ترد تعريفات الأنواع `ABI.CCK.Components.CVRGlobalShaderUpdater` و`ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` و`ABI_RC.Core.CVRShaderGlobals` في `Assembly-CSharp.dll`.

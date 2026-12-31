@@ -1,44 +1,42 @@
 ---
 title: "CVR Audio Material Parser"
-description: "För över frekvensspektrum eller utsignalen från en ljudkälla till shaderparametrar så att grafiken i en värld kan reagera på ljudet."
+description: "Kopierar frekvensspektrum eller utsignal från en Audio Source till shaderparametrar så att grafiken i en värld kan reagera på ljudet."
 source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "4ac45ad5f268"
+sourceHash: "a93284959650"
 ---
 
-Med CVR Audio Material Parser kan grafiken i en värld reagera på musik eller på ljudet från en videospelare. För varje bildruta skriver komponenten sampel från utsignalen eller frekvensspektrumet hos en Audio Source till arrayer med flyttal i ett material. Ljudkällans volym, avstånd, tonhöjd, dopplernivå och blandning mellan 2D- och 3D-ljud skrivs till samma material som separata flyttal.
+Med CVR Audio Material Parser kan grafiken i en värld reagera på musik eller ljud från en videospelare. Varje bildruta kopierar komponenten sampel från utsignalen eller frekvensspektrumet hos en Audio Source till flyttalsarrayer i ett material, tillsammans med ljudkällans volym, avstånd, tonhöjd, dopplernivå och blandning mellan 2D- och 3D-ljud som enskilda flyttal.
 
 <Badge text="Tillåten i världar" variant="success" />
 
-## Fält [#fields]
+## Fält
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------|------|---------|-------------|
-| `useSeparateAudioSources` | `bool` | `false` | När inställningen är avstängd läses båda kanalerna från `sourceAudio`. När den är aktiverad läses kanal 0 från både `sourceAudioL` och `sourceAudioR`. |
-| `sourceAudio` | `AudioSource` | | Gemensam ljudkälla för båda kanalerna när `useSeparateAudioSources` är avstängt. |
-| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Ljudkälla för vänster respektive höger kanal när `useSeparateAudioSources` är aktiverat. |
-| `audioDataType` | `AudioDataType` | `OutputData` | Med `OutputData` (0) används `GetOutputData`. Med `SpectrumData` (1) används `GetSpectrumData` med ett rektangulärt FFT-fönster. |
-| `processingMaterial` | `Material` | | Materialet som komponenten skriver värdena till. |
-| `fragmentSize` | `int` | `1024` | Antal flyttal i varje array som skickas till shadern. |
+| `useSeparateAudioSources` | `bool` | `false` | Av: läser båda kanalerna från `sourceAudio`. På: läser kanal 0 från `sourceAudioL` och `sourceAudioR`. |
+| `sourceAudio` | `AudioSource` | | Ljudkälla som används när `useSeparateAudioSources` är avstängt. |
+| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Ljudkällor för vänster respektive höger kanal när `useSeparateAudioSources` är aktiverat. |
+| `audioDataType` | `AudioDataType` | `OutputData` | `OutputData` (0) använder `GetOutputData`. `SpectrumData` (1) använder `GetSpectrumData` med ett rektangulärt FFT-fönster. |
+| `processingMaterial` | `Material` | | Material som tar emot värdena. |
+| `fragmentSize` | `int` | `1024` | Längd på varje flyttalsarray som skickas till shadern. |
 | `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Namn på arrayerna för vänster kanal. |
 | `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Namn på arrayerna för höger kanal. |
-| `volumeParameterName` | `string` | `_volume` | Parameter för ljudkällans volym. |
-| `distanceParameterName` | `string` | `_distance` | Avståndet mellan den lokala spelarens pivotpunkt för rotation och ljudkällan. |
-| `pitchParameterName` | `string` | `_pitch` | Parameter för ljudkällans tonhöjd. |
-| `dopplerParameterName` | `string` | `_doppler` | Parameter för ljudkällans dopplernivå. |
-| `spatialParameterName` | `string` | `_spatial` | Parameter för ljudkällans blandning mellan 2D- och 3D-ljud. |
+| `volumeParameterName` | `string` | `_volume` | Ljudkällans volym. |
+| `distanceParameterName` | `string` | `_distance` | Avstånd från den lokala spelaren till ljudkällan. |
+| `pitchParameterName` | `string` | `_pitch` | Ljudkällans tonhöjd. |
+| `dopplerParameterName` | `string` | `_doppler` | Ljudkällans dopplernivå. |
+| `spatialParameterName` | `string` | `_spatial` | Ljudkällans blandning mellan 2D- och 3D-ljud. |
 
-I CCK börjar standardnamnen för vänster kanal med gement l (`_leftSamples1`), medan spelklassens standardnamn börjar med versalt L (`_LeftSamples1`). Vid inläsning används värdet som CCK sparade vid serialiseringen, och parametrar med tomma namn hoppas över.
+Standardnamnen inleds med en gemen efter understrecket (`_leftSamples1`, `_rightSamples1`). Parametrar med tomma namn hoppas över.
 
-## Beteende [#behaviour]
+## Beteende
 
-För varje bildruta läser spelet 4 096 sampel per kanal och delar upp dem i fyra arrayer med `fragmentSize` flyttal i följd (`L1`..`L4`, `R1`..`R4`). Därför bör `fragmentSize * 4` vara högst 4 096. Standardvärdet `1024` utnyttjar hela bufferten.
+Varje bildruta läser spelet 4 096 sampel per kanal och delar upp dem i fyra arrayer med vardera `fragmentSize` flyttal i följd (`L1`..`L4`, `R1`..`R4`). Håll `fragmentSize` på högst `1024`. Ett större värde gör att kopieringen går utanför de 4 096 samplen, så ett undantag loggas varje bildruta och de senare arrayerna får aldrig några data, inklusive hela höger kanal (vid värden över 4 096 får ingen array data). Ett mindre värde använder bara de första `fragmentSize * 4` samplen i varje kanal.
 
-Med separata ljudkällor beräknas de enskilda parametervärdena som medelvärden av värdena från båda källorna, medan avståndet mäts till mittpunkten mellan dem. Uppdateringen uteblir om någon av de ljudkällor som behövs saknas.
+Med separata ljudkällor beräknas de skalära parametrarna som medelvärden från båda källorna och avståndet mäts till mittpunkten mellan dem. Inga värden uppdateras så länge någon av ljudkällorna som behövs saknas.
 
-## Vidare läsning [#related]
+Deklarera varje array i shadern som en uniform med motsvarande längd, till exempel `float _leftSamples1[1024];` för standardstorleken. Varje spelares klient beräknar värdena utifrån sin egen kopia av ljudet.
 
-Se även [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) och [CVR Video Player](cvr-video-player).
+## Vidare läsning
 
-## Källa [#source]
-
-`ABI.CCK.Components.CVRAudioMaterialParser` i `Assembly-CSharp.dll`.
+Se [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) och [CVR Video Player](cvr-video-player).

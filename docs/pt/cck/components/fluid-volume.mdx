@@ -1,53 +1,61 @@
 ---
 title: "Fluid Volume"
-description: "Define um volume de fluido em forma de caixa ou esfera, com densidade configurável e corrente opcional, para simular o empuxo com o Physics Influencer e permitir que os jogadores nadem."
+description: "Define um volume de fluido em forma de caixa ou esfera, com densidade e corrente opcional, para simular o empuxo com o Physics Influencer e permitir que os jogadores nadem."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.FluidVolume (Assembly-CSharp.dll)"
-sourceHash: "72edf24a98e4"
+sourceHash: "bb6b349b042b"
 ---
 
-O Fluid Volume preenche uma caixa ou esfera com água ou outro fluido de densidade configurável. Dentro desse volume, os corpos rígidos com um [Physics Influencer](physics-influencer) flutuam e são levados pela corrente, enquanto os jogadores podem nadar.
+O Fluid Volume preenche uma caixa ou esfera com água ou qualquer outro fluido de densidade configurável. Os corpos rígidos com um [Physics Influencer](physics-influencer) flutuam nesse volume e são levados pela corrente, enquanto os jogadores nadam ao entrar nele.
 
 <Badge text="Permitido em props e mundos" variant="success" />
 
-O filtro de conteúdo de props permite que os jogadores removam o Fluid Volume.
+Em props, considere que os jogadores podem remover os componentes Fluid Volume por meio do filtro de conteúdo de props.
 
 ## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | `volumeType` | `VolumeType` | `Box` | `Box` (1) ou `Sphere` (2). |
-| `extend` | `Vector2` | `(10, 10)` | Aplica-se apenas a caixas e define a largura em X e o comprimento em Z no espaço local. |
-| `depth` | `float` | `5` | Altura ao longo do eixo Y local para caixas e raio para esferas. |
-| `placeFromCenter` | `bool` | `false` | Aplica-se apenas a caixas. Com `false`, a face superior fica na posição do GameObject, de onde o fluido se estende para baixo. Com `true`, o centro da caixa fica nessa posição. |
-| `density` | `float` | `1` | Densidade do fluido em kg/L (`1` corresponde à água). No cálculo do empuxo, o jogo multiplica a densidade por 1000. |
-| `streamType` | `StreamType` | `Directional` | Em `Directional` (1), a corrente segue na mesma direção em todo o volume. Em `Outwards` (2), ela flui para longe da posição do GameObject. |
-| `streamAngle` | `float` | `0` | Ângulo da corrente no modo Directional, em graus em torno do eixo Y local. O valor `0` corresponde à direção +Z local. |
-| `streamStrength` | `float` | `0` | Força da corrente, cujo sentido se inverte com valores negativos. Para objetos com Physics Influencer, o jogo multiplica essa força pelo volume submerso do objeto. |
-| `splashParticleSystem` | `ParticleSystem` | nenhum | Quando um objeto entra no volume, o sistema emite uma partícula na posição em que o objeto está, com `startSize` definido a partir dos limites espaciais do objeto. |
+| `extend` | `Vector2` | `(10, 10)` | Apenas para caixas. Largura no eixo X local e comprimento no eixo Z local. |
+| `depth` | `float` | `5` | Altura no eixo Y local para caixas e raio para esferas. |
+| `placeFromCenter` | `bool` | `false` | Apenas para caixas. Com `false`, a face superior fica na posição do GameObject, e o fluido se estende para baixo. Com `true`, a caixa fica centralizada nessa posição. |
+| `density` | `float` | `1` | Densidade do fluido em kg/L (`1` corresponde à água). O jogo multiplica esse valor por 1000 para calcular o empuxo. |
+| `streamType` | `StreamType` | `Directional` | Em `Directional` (1), a corrente tem uma única direção em todo o volume. Em `Outwards` (2), flui para longe da posição do GameObject. |
+| `streamAngle` | `float` | `0` | Apenas para Directional. Ângulo em graus em torno de Y local, em que `0` corresponde a +Z local. |
+| `streamStrength` | `float` | `0` | Força da corrente. Para objetos com Physics Influencer, o jogo multiplica a força pelo volume submerso do objeto. Valores negativos invertem a corrente. |
+| `splashParticleSystem` | `ParticleSystem` | nenhum | Emite uma partícula quando um objeto entra, na posição do objeto, com `startSize` definido a partir dos limites espaciais do objeto. |
 
 ## Comportamento [#behaviour]
 
-O collider é gerado automaticamente em `Start`, quando o componente cria um GameObject filho chamado `FluidTrigger` na camada 4 (Water) e adiciona a ele um collider configurado como gatilho. Para uma caixa, o componente gera um `BoxCollider` de dimensões `(extend.x, depth, extend.y)` e, conforme `placeFromCenter`, centraliza o collider ou o desloca para baixo em metade da profundidade. Para uma esfera, cria um `SphereCollider` de raio `depth` e aplica ao GameObject filho, em todos os eixos, o maior fator de escala do GameObject pai para preservar a forma esférica.
+Não é preciso adicionar um collider. Quando o volume é inicializado, o jogo cria um GameObject filho chamado `FluidTrigger` na camada 4 (Water), com um collider configurado como gatilho. Para uma caixa, cria um `BoxCollider` de dimensões `(extend.x, depth, extend.y)`, centralizado ou deslocado para baixo em metade da profundidade, conforme `placeFromCenter`. Para uma esfera, cria um `SphereCollider` de raio `depth` e aplica ao filho o maior fator de escala do pai em todos os eixos para preservar a forma esférica.
 
-O volume reconhece apenas o collider que ele mesmo gerou como gatilho (`IsMainTrigger`) e ignora os demais colliders do GameObject. Se a camada ou os colliders de um objeto estiverem configurados para ignorar colisões com o volume, o objeto não sofre nenhum efeito.
+Apenas o collider gerado pelo jogo delimita o volume. Os demais colliders do GameObject são ignorados, e os objetos cujas camadas ou colliders estão configurados para ignorar colisões com esse gatilho não sofrem nenhum efeito.
 
-`IsInside(point)` verifica se um ponto está dentro do volume. Em uma caixa com `placeFromCenter` desativado, basta o ponto estar abaixo da face superior e dentro dos limites em X e Z para contar como interno, por mais distante que esteja da superfície. Se a corrente for direcional, `GetStreamForce(position)` retorna a direção da corrente multiplicada por `streamStrength`. Se fluir para fora, o método retorna o vetor da posição do volume até o ponto consultado, normalizado e multiplicado por `streamStrength`.
+Para o cálculo do empuxo e o abafamento das vozes, uma caixa com Place From Center desativado considera submerso qualquer ponto abaixo da face superior e dentro dos limites em X e Z, por mais distante que esteja abaixo da caixa. Uma corrente direcional empurra na direção de Stream Angle com a força de Stream Strength. Uma corrente no modo Outwards empurra para longe da posição do GameObject, com a mesma força a qualquer distância. Na build com suporte a scripts, scripts Lua podem testar um ponto com `IsInside(point)` e consultar a força da corrente em uma posição com `GetStreamForce(position)`.
 
-Quando o volume é desativado, o jogo considera que o jogador saiu dele. Para que um propulsor ou uma hélice só funcione debaixo d'água, configure um [Force Applicator](force-applicator) para aplicar força apenas dentro de um Fluid Volume.
+Ao desativar o volume, o jogo considera que o jogador saiu dele. Para criar um propulsor ou uma hélice que só funcione debaixo d'água, restrinja um [Force Applicator](force-applicator) ao interior de um Fluid Volume.
+
+## Jogadores [#players]
+
+O jogador começa a nadar quando cerca de 80% de sua altura fica abaixo da superfície e para de nadar quando apenas metade ou menos está submersa. Jogadores sentados ou voando não nadam, e na água em que conseguem ficar de pé, simplesmente caminham. A corrente só empurra jogadores que estão nadando. O jogo usa a média das correntes dos volumes com os quais o jogador está em contato e reduz a força quanto menor for a parte submersa do jogador. Assim, quem atravessa uma corrente rasa a pé não é arrastado. A densidade só influencia o empuxo do [Physics Influencer](physics-influencer). Os jogadores flutuam da mesma forma em qualquer Fluid Volume. Enquanto um jogador nada, o parâmetro `Swimming` do avatar fica ativado (consulte [Parâmetros do Animator](/avatars/animator-parameters)).
+
+## Vozes debaixo d'água [#voices-underwater]
+
+O Fluid Volume também pode abafar vozes, mas apenas para os jogadores que ativarem Fluid Volumes Affect Voices (Settings, Audio, Experimental), opção desativada por padrão. Com a opção ativada, um filtro passa-baixas na voz de um jogador remoto se aproxima de 400 Hz quando os ouvidos do ouvinte estão abaixo da superfície ou quando a posição da voz daquele jogador está dentro de qualquer Fluid Volume ativo e habilitado. Assim, mesmo da margem, é possível ouvir a voz abafada de alguém falando debaixo d'água. A frequência de corte se aproxima gradualmente do valor alvo a cada quadro, sem mudanças bruscas. Todos os componentes Fluid Volume contam, sejam do mundo ou de um prop. O filtro afeta apenas as vozes dos jogadores, sem afetar as fontes de áudio do conteúdo.
 
 ## Propriedades de shader [#shader-properties]
 
-Se houver um Renderer no GameObject, o jogo usa um `MaterialPropertyBlock` para atualizar as propriedades abaixo a cada quadro, o que permite animar um shader de água de acordo com a corrente.
+Se houver um Renderer no GameObject, o jogo grava as propriedades a seguir a cada quadro por meio de um `MaterialPropertyBlock`, permitindo que um shader de água anime o fluxo da corrente.
 
 | Propriedade | Tipo | Valor |
-| --- | --- | --- |
-| `_StreamDirection` | `Vector` | Direção da corrente no espaço do mundo, para correntes direcionais. |
+|---|---|---|
+| `_StreamDirection` | `Vector` | Direção da corrente no espaço do mundo (para correntes direcionais). |
 | `_StreamStrength` | `Float` | `streamStrength`. |
-| `_StreamTime` | `Float` | Soma acumulada de `streamStrength * deltaTime`, usada para deslocar as texturas. |
+| `_StreamTime` | `Float` | Acumula `streamStrength * deltaTime` para deslocar texturas. |
 
-Ao desenhar o gizmo no editor, o componente grava os mesmos valores no material compartilhado do Renderer, permitindo visualizar a corrente sem entrar no Play Mode. O gizmo representa o volume com uma caixa ou esfera translúcida e, quando `streamStrength` é diferente de zero, mostra uma seta na direção da corrente.
+Ao desenhar os gizmos no editor, o componente grava os mesmos valores no material compartilhado do Renderer, o que permite visualizar a corrente sem entrar no Play Mode. O gizmo representa o volume com uma caixa ou esfera translúcida e mostra uma seta na direção da corrente quando `streamStrength` é diferente de zero.
 
 ## Tópicos relacionados [#related]
 
-Para alterar a gravidade em uma área, consulte o [Gravity Zone](gravity-zone). O tipo `ABI.CCK.Components.FluidVolume` está em `Assembly-CSharp.dll`.
+Para alterar a gravidade dentro de uma área, consulte o [Gravity Zone](gravity-zone).

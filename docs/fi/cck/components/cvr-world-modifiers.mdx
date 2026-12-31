@@ -1,19 +1,19 @@
 ---
 title: "CVR World Modifiers"
-description: "Maailman asetuksia muuttanut vanha komponentti säilyy CCK:ssa vanhoja skenejä varten. Komponentti on piilotettu Add Component -valikosta, eikä peli lataa sitä."
+description: "Maailman asetuksia muuttanut vanha komponentti, jonka CCK sisältää yhä vanhoja skenejä varten. Komponentti on piilotettu Add Component -valikosta, eikä peli lataa sitä."
 tags: [cck, components, world, legacy]
 source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
-sourceHash: "9e7b6331c854"
+sourceHash: "12a9978743de"
 ---
 
-CVR World Modifiers -komponentilla voitiin aiemmin muuttaa maailman puheäänen kuuluvuutta, liikkumista ja käyttöoikeuksia koskevia asetuksia. CCK sisältää luokan yhä, jotta vanhojen skenejen tallennetut tiedot voidaan lukea, mutta komponentti on piilotettu Add Component -valikosta ja pelistä puuttuu sille ajonaikainen vastine. Määritä vastaavat asetukset [CVR World](cvr-world) -komponentissa.
+CVR World Modifiers on vanha komponentti, jolla muutettiin maailman puheäänen kuuluvuutta, liikkumista ja käyttöoikeuksia koskevia asetuksia. CCK sisältää luokan edelleen, jotta vanhojen skenejen tallennetut tiedot voidaan lukea. Komponentti on piilotettu Add Component -valikosta, eikä pelissä ole sille ajonaikaista vastinetta. Määritä vastaavat asetukset [CVR World](cvr-world) -komponentissa.
 
 <Badge text="Ei sallittu" variant="caution" />
 
 ## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
-|------|--------|--------|--------|
+|---|---|---|---|
 | `voiceCommsMinDistance` | `float` | `1.5` | Etäisyys, jolla puheääni alkaa vaimentua. Välillä 1 ja 5. |
 | `voiceCommsMaxDistance` | `float` | `10` | Etäisyys, jolla puheäänen vaimeneminen päättyy. Välillä 3 ja 50. |
 | `baseMovementSpeed` | `float` | `2` | Kävelyn perusnopeus. |
@@ -21,19 +21,15 @@ CVR World Modifiers -komponentilla voitiin aiemmin muuttaa maailman puheäänen 
 | `disableJumping` | `bool` | `false` | Estää hyppäämisen. |
 | `disableFlight` | `bool` | `false` | Estää lentämisen. |
 | `disableTeleportRequests` | `bool` | `false` | Estää teleporttauspyynnöt. |
-| `disableProps` | `bool` | `false` | Estää esineiden käytön. |
-| `newtonEnabled` | `bool` | `false` | Kohdassa "Newton Runtime". |
-| `autoRegisterFlavors` | `bool` | `false` | Kohdassa "Newton Runtime". |
-| `useGameObjectRegistry` | `bool` | `false` | Kohdassa "Newton Runtime". |
+| `disableProps` | `bool` | `false` | Estää propien käytön. |
+| `newtonEnabled` | `bool` | `false` | Otsikon "Newton Runtime" alla. |
+| `autoRegisterFlavors` | `bool` | `false` | Otsikon "Newton Runtime" alla. |
+| `useGameObjectRegistry` | `bool` | `false` | Otsikon "Newton Runtime" alla. |
 
 ## Toiminta [#behaviour]
 
-Attribuutin `[AddComponentMenu("")]` vuoksi komponenttia ei voi lisätä nykyisten CCK-versioiden valikosta. Pelitiedostoissa ei ole `CVRWorldModifiers`-luokkaa eikä sisältösuodattimessa ole sille sääntöä, joten yksikään näistä asetuksista ei vaikuta pelissä.
+Komponenttia ei voi lisätä nykyisten CCK-versioiden valikosta. Nykyisessä peliversiossa ei ole kyseistä komponenttia eikä sitä ole sallittujen komponenttien luettelossa, joten yksikään näistä arvoista ei vaikuta pelissä. Liikkumisen, lentämisen ja propien asetukset ovat nykyään [CVR World](cvr-world) -komponentin lisäasetuksissa.
 
 ## Aiheesta lisää [#related]
 
-Maailman asetuksiin ja liikkumiseen liittyvät myös [CVR World](cvr-world), [Gravity Zone](gravity-zone) ja [Fluid Volume](fluid-volume).
-
-## Lähde [#source]
-
-Komponentin luokka on `ABI.CCK.Components.CVRWorldModifiers` kokoonpanossa `Assembly-CSharp.dll`.
+Katso myös [CVR World](cvr-world), [Gravity Zone](gravity-zone) ja [Fluid Volume](fluid-volume).

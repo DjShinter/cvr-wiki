@@ -1,130 +1,149 @@
 ---
 title: "CVR Video Player"
-description: "供世界和道具使用的网络同步视频播放器，涵盖播放列表、内置界面、音频模式、播放事件、自主观看、URL 信任规则、解码器和控制权限。"
+description: "适用于世界和道具的网络同步视频播放器，支持播放列表、内置界面、音频模式、播放事件、按需观看、URL 信任规则、解码器及控制权限。"
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
-sourceHash: "22e5cf555604"
+sourceHash: "a3a570c5bf48"
 ---
 
-CVR Video Player 为世界和道具提供同步视频播放功能。播放器将画面渲染到 RenderTexture，可显示内置的视频库界面，并可按 Direct、Audio Source 或 Room Scale 模式输出音频。播放开始、结束或暂停时，以及 URL 变化时，播放器均会触发相应的 UnityEvent。
+CVR Video Player 将 URL 对应的视频或媒体流播放到 RenderTexture，并在整个实例内同步 URL、播放状态和播放进度。可用于世界中的影院银幕或电视道具，支持在内置视频库界面中展示自定义播放列表、以三种模式播放音频，并在播放开始、暂停或结束时触发 Unity 事件。
 
 <Badge text="已列入白名单（道具、世界）" variant="success" />
 
-每个道具最多只能保留一个视频播放器，游戏会在加载时移除多余的播放器。玩家也可通过道具的内容过滤设置移除道具中的视频播放器。
+游戏在加载 avatar 时会移除其中的视频播放器。每个道具最多保留一个视频播放器，多余的播放器会被移除，世界中的播放器数量则不限。观看者还可在内容过滤器中通过 Video players 类别移除道具上的视频播放器（参见[允许使用的组件](/cck/allowed-components#viewer-filter-categories)）。
+
+每次生成道具时，游戏都会为该道具创建独立的投影纹理副本，并将显示该纹理的道具材质切换为使用此副本，因此同一道具的两个副本可以分别播放并同步各自的视频。
 
 ## 常规设置 [#general]
 
-| 名称 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `playerId` | `string` | 新生成的 GUID | 隐藏字段，由 `Reset()` 生成，作为同步时使用的播放器标识。 |
-| `syncEnabled` | `bool` | `true` | Inspector 中显示为 Network Sync，用于在实例内同步 URL、播放状态和播放进度。 |
-| `autoplay` | `bool` | `false` | Inspector 中显示为 Play On Awake。启动时若没有其他视频正在播放，播放器会播放 `playOnAwakeObject` 指定的视频。若未指定，则播放第一个播放列表中的首个视频。 |
-| `interactiveUI` | `bool` | `true` | 用于显示内置的视频库界面，需先设置 `videoPlayerUIPosition`。 |
-| `videoPlayerUIPosition` | `Transform` | 无 | 界面的父级，可使用空的游戏对象。通过移动或缩放该对象调整界面的位置与大小，编辑器会在对应位置显示界面的线框轮廓。 |
-| `localPlaybackSpeed` | `float` | `1` | 播放速度可设为 0.5 至 2，设为 `2` 时，每秒播放两秒的视频内容。 |
-| `ProjectionTexture` | `RenderTexture` | 无 | 视频画面输出到这张纹理，可通过 Inspector 中的 Create Sample Render Texture 按钮创建。视频保持原有宽高比，必要时用黑边填充纹理中未被画面占用的区域。 |
-| `subtitleTextComponents` | `List<Text>` | 空 | CCK 用此字段指定显示字幕的文本组件。当前游戏版本没有对应字段，字幕由播放器自己的界面显示。 |
+| Inspector 标签 | 字段 | 默认值 | 说明 |
+|---|---|---|---|
+| Network Sync | `syncEnabled` | `true` | 在实例内同步 URL、播放状态和播放进度。关闭后，各观看者的播放器均在本地独立运行。 |
+| Network ID | `playerId` | 新 GUID | 用于同步的播放器标识。点击 Create 可生成新标识。 |
+| Use Interactive Library UI | `interactiveUI` | `true` | 显示内置视频库界面。必须设置 UI Position/Parent，否则游戏会关闭该功能。 |
+| UI Position/Parent | `videoPlayerUIPosition` | 无 | 界面的父级。通过移动或缩放父级调整界面的位置和尺寸，可使用空 GameObject。编辑器会在此处绘制界面的线框轮廓。 |
+| Projection Texture | `ProjectionTexture` | 无 | 用于渲染视频的纹理，可用任意材质显示。 |
+| Play On Awake | `autoplay` | `false` | 播放器启动时播放 Play On Awake Object 指定的视频。未指定时，播放第一个播放列表中的首个视频。 |
+| Playback Speed | `localPlaybackSpeed` | `1` | 所有观看者的播放速度。`0.5` 表示每秒播放半秒的视频内容。 |
+| Playback Volume | `playbackVolume` | `1` | 初始音量，取值为 0 至 1。 |
+| （无标签） | `subtitleTextComponents` | 空 | CCK 中用于指定字幕文本组件的字段。当前游戏版本会忽略此字段，并在播放器自身的界面中显示字幕。 |
 
-`localPlaybackSpeed` 对两种解码器均有效。请求速度与当前速度相差不超过 0.005 时，游戏会跳过调速。VLC 解码器改用精确定位，取代原先的快速定位。2026.4.0 之前，VLC 会忽略播放速度设置，始终以正常速度播放。
+未设置 Projection Texture 时，Inspector 会警告视频画面无法渲染。点击其中的 Auto Create Render Texture 按钮可创建一张 1920 × 1080 的纹理。视频会保持原有宽高比，按纹理的宽高比添加黑边。
 
-启用 Network Sync 后，开始观看的客户端会等待游戏服务器回复同步请求，收到拒绝回复后才会在本地播放原有 URL 对应的视频。暂停非直播视频时，或在暂停期间执行同步定位时，播放器都会立即将当前播放进度发给实例。播放器通过跳转修正一次进度偏差后，会至少间隔 5 秒再进行下一次此类修正。
+两种解码器都会按保存的 Playback Speed 数值播放，但 Inspector 中的滑动条范围只有 0 至 1，因此只能在此处降低播放速度。2026.4.0 之前，VLC 解码器会忽略播放速度设置。
+
+世界中每个视频播放器都必须有独立的 Network ID。复制播放器时，两个副本会保留相同的 ID。CCK 在构建检查中会警告「Some networked components have conflicting Network IDs.」，点击 Auto Fix 可为重复的播放器分配新 ID。超过 256 字节的 ID 无法同步，游戏会记录日志 `This video player's id is over the 256 byte limit so it cannot be synced.`。对于道具，游戏会用道具自身的实例 ID 替换该 ID，无需手动管理。
+
+## 同步机制 [#how-sync-behaves]
+
+启用 Network Sync 后，Play、Pause、播放进度跳转和新 URL 都会通过游戏服务器同步。服务器将操作发回客户端时，发起操作的玩家与其他玩家的播放器才会一同执行。未连接实例或 Network Sync 关闭时，操作仅在本地生效。如果服务器拒绝同步某个播放器，游戏会记录日志 `The game server refused to sync video player <id>, it will stay local`，并仅在本地播放原有 URL 对应的视频。
+
+观看者的播放进度与实例中的进度相差超过 5 秒时，播放器会跳转到实例中的进度。开始播放、主动跳转或进行此类进度修正后，播放器会等待 5 秒再进行下一次修正。直播不会按时间修正进度。暂停非直播视频时，播放器会立即将当前播放进度发送给实例。
+
+启用 Network Sync 时，Play On Awake 会在播放器启动后等待 10 秒。如果实例中还有其他玩家，则再等待 5 秒，且只有期间无人设置 URL 才会开始播放。这样后加入的玩家会接着观看其他玩家正在看的视频，避免重新开始播放。关闭 Network Sync 时，Play On Awake 会立即开始播放。
 
 ## 音频 [#audio]
 
-| 名称 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `playbackVolume` | `float` | `1` | 开始播放时的音量，可设为 0 至 1。 |
-| `audioPlaybackMode` | `AudioMode` | `Direct` | 各模式见下表，运行时可调用 `SetAudioMode` 切换。 |
-| `customAudioSource` | `AudioSource` | 无 | 用作 `AudioSource` 模式的音源模板。 |
-| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>` | 空 | 用于 `RoomScale` 模式的扬声器列表，每项以 `type` 指定声道，以 `audioSource` 指定音源。 |
+| Inspector 标签 | 字段 | 默认值 | 说明 |
+|---|---|---|---|
+| Audio Playback Mode | `audioPlaybackMode` | `Direct` | 各模式见下表。Unity 事件可通过 `SetAudioMode` 切换模式。 |
+| Custom Audio Source | `customAudioSource` | 无 | `AudioSource` 模式所用的音源模板。 |
+| Room Scale Audio Sources | `roomScaleAudioSources` | 空 | `RoomScale` 模式的扬声器列表。每项包含声道 `type` 和音源 `audioSource`。 |
 
-| `AudioMode` | 运行方式 |
-| --- | --- |
-| `Direct`（2） | 直接输出 2D 音频，无需额外配置。数值 1 对应旧版 Direct2D 模式。 |
-| `AudioSource`（3） | 游戏会在运行时创建子级音源，并从 `customAudioSource` 复制衰减、距离范围等设置，因此模板本身可保持禁用。 |
-| `RoomScale`（4） | 实验性模式，5.1 或 7.1 音频的每个声道各对应一个扬声器，立体声在此模式下的音质较差。可从 `Assets/CVR.CCK/Samples/VideoPlayer/` 下的 `VideoPlayerRoomScaleAudioPrefab` 示例着手配置。 |
+| 模式 | 值 | 行为 |
+|---|---|---|
+| `Direct` | `2` | 直接输出 2D 音频，无需额外配置。数值 `1` 对应旧版 Direct2D 模式。 |
+| `AudioSource` | `3` | 游戏在运行时创建音源，并复制 Custom Audio Source 的衰减、距离范围等设置，因此模板本身可保持禁用。 |
+| `RoomScale` | `4` | 实验性模式。5.1 或 7.1 音频的每个声道对应一个扬声器，立体声在此模式下效果较差。可从 CCK 随附的 `VideoPlayerRoomScaleAudioPrefab` 示例着手配置。 |
 
-Room Scale 模式可为扬声器指定以下声道（`AudioChannelMaskFlags`）：`FrontLeft`、`FrontRight`、`FrontCenter`、`LowFrequency`、`BackLeft`、`BackRight`、`SideLeft`、`SideRight`。
+Room Scale 模式的扬声器使用以下声道类型：`FrontLeft`、`FrontRight`、`FrontCenter`、`LowFrequency`、`BackLeft`、`BackRight`、`SideLeft` 和 `SideRight`。
+
+使用 VLC 解码器时，游戏会保留媒体原有的声道布局，最多支持 8 个声道。在 `Direct` 和 `AudioSource` 模式下，如果观看者的音频输出为立体声或单声道，游戏会将环绕声混缩为相应声道。在 `RoomScale` 模式下，各扬声器只播放对应声道，媒体中没有的声道所对应的扬声器保持静音。因此，立体声视频只通过 `FrontLeft` 和 `FrontRight` 扬声器播放，单声道视频只通过 `FrontCenter` 播放。游戏还会将所有 Room Scale 扬声器设为完全 3D 的音源（`spatialBlend` 为 1）。
+
+在 VLC 的 `AudioSource` 模式下，游戏会在 Custom Audio Source 下创建子音源，其位置和旋转与模板一致，因此移动模板时音源也会随之移动。VLC 播放期间，游戏会根据播放器的音量和播放速度，每帧设置这些音源及 Room Scale 扬声器的音量、静音状态和音高。因此播放期间通过动画改变它们的 `AudioSource.volume` 不会生效，音量由 Playback Volume 和播放器界面中的音量滑动条决定。
+
+观看者可通过快捷菜单 Audio 页面上的 Video Players 滑动条调低所有视频播放器的音量。若在同一页面启用了 Duck Content For Voices（默认关闭），附近有玩家说话时，视频播放器以及 avatar、道具和世界的音频音量都会降低约 6 dB（参见 [CVR World](cvr-world#voice-reverb-and-occlusion)）。
 
 ## 播放列表 [#playlists]
 
-播放列表集合 `entities` 的类型为 `List<CVRVideoPlayerPlaylist>`。每个列表都包含标题 `playlistTitle`、缩略图 URL `playlistThumbnailUrl` 和视频列表 `playlistVideos`，其中每个视频条目（`CVRVideoPlayerPlaylistEntity`）均包含下表所列的字段。
+视频库界面提供的视频来自播放列表。每个播放列表包含标题、缩略图 URL 和视频，每个视频包含以下字段。
 
 | 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `videoTitle` | `string` | 播放器界面中显示的视频标题。 |
-| `videoUrl` | `string` | 视频的播放地址（URL）。 |
-| `thumbnailUrl` | `string` | 视频缩略图的 URL。 |
-| `introEndInSeconds` | `int` | 片头结束时的播放位置。 |
-| `creditsStartInSeconds` | `int` | 片尾字幕开始时的播放位置。 |
+|---|---|---|
+| `videoTitle` | `string` | 界面上显示的标题。 |
+| `videoUrl` | `string` | 视频 URL。 |
+| `thumbnailUrl` | `string` | 缩略图 URL。 |
+| `introEndInSeconds` | `int` | 片头结束时的播放位置。当前游戏版本仅保存该值，尚未使用。 |
+| `creditsStartInSeconds` | `int` | 片尾字幕开始时的播放位置。值不为 `0` 时，播放进度达到该位置即视为视频已播完。 |
 
-对某个视频选择 Set as Play On Awake Object，可将它存入 `playOnAwakeObject`，作为启动时播放的视频。选择 Remove Play On Awake Object 可清除此设置。
+对某个视频选择 Set as Play On Awake Object，可将其设为启动时播放的视频。选择 Remove Play on Awake Object 可清除此设置。
+
+播放列表中的视频播完后，播放器会继续播放同一列表中的下一个视频，播完最后一个后回到第一个，实现列表循环播放。但只有 AVPro 解码器会报告视频播放结束。使用 VLC 的观看者只有在播放进度达到 `creditsStartInSeconds` 时，播放器才会将视频视为已播完（两种解码器均支持此字段）。未设置该值时，VLC 播放器不会自动切换到下一个视频。对于同步播放器，只有使用 AVPro 的观看者的客户端切换视频后，使用 VLC 的观看者才会收到下一个视频。
+
+`Next` 和 `Previous` 也会循环切换。`Next` 在最后一个视频处切换到第一个，`Previous` 在第一个视频处切换到最后一个。若当前 URL 不属于播放列表，就没有下一个视频，此时 `Next` 和 `Previous` 均无效果。再次选择正在播放的视频会停止播放并重新加载，只有重复设置尚在加载中的 URL 才会被忽略。
+
+播放列表中的 URL 与其他 URL 一样需要通过信任检查（参见[受信任的 URL 与自动播放](#trusted-urls-and-auto-play)）。要让视频在默认设置下无需确认即可播放，使用内置信任列表中的主机。
 
 ## 事件 [#events]
 
 | 名称 | 触发时机 |
-| --- | --- |
-| `startedPlayback` | 播放器开始播放时。 |
-| `finishedPlayback` | 视频播完时。 |
-| `pausedPlayback` | 播放器进入暂停状态时。 |
-| `setUrl` | 播放器设定新 URL 时。 |
+|---|---|
+| `startedPlayback` | 开始或恢复播放。使用 AVPro 时，跳转播放进度也会触发该事件，跳转后距离视频结束 3 秒以内的情况除外。 |
+| `finishedPlayback` | 视频播完（仅 AVPro）、播放进度达到 `creditsStartInSeconds`（两种解码器均支持），或因设置了新 URL、清除 URL、观看者停止观看或组件被禁用而停止正在播放的视频。使用 AVPro 时，跳转到距离视频结束 3 秒以内的位置也会触发该事件。 |
+| `pausedPlayback` | 播放暂停时。 |
+| `setUrl` | URL 通过信任检查后，开始在该观看者的播放器上加载时。 |
 
-若视频加载完成时播放器处于暂停状态，播放器会继续暂停，此时会触发 `pausedPlayback`，不会触发 `startedPlayback`。使用 VLC 解码器时，音频也会一直保持静音，直至开始播放。
+事件在各观看者自己的播放器上执行，因此只会对正在观看的玩家触发。三种播放事件均不会连续触发两次，例如两次 `startedPlayback` 之间没有暂停或结束事件时，第二次会被跳过。播放器处于暂停状态时加载完成的视频会继续保持暂停，并触发 `pausedPlayback` 而非 `startedPlayback`。使用 VLC 解码器时，音频也会保持静音，直到开始播放。
 
-游戏中还定义了 `subtitleChange` 事件，字幕切换到另一行时触发，CCK 组件暂未公开此事件。所有事件均须通过内容过滤器对 UnityEvent 的检查。
+所有事件目标均须经过游戏的 Unity 事件检查，只有[允许使用的组件](/cck/allowed-components)页面所列的调用会被保留。当前游戏版本还有字幕变化事件，但 CCK 尚未公开该事件。
 
 ## 方法 [#methods]
 
-UnityEvent 可调用 CCK 提供的 `Play()`、`Pause()`、`Previous()`、`Next()`、`SetUrl(string)`、`SetNetworkSync(bool)` 和 `SetAudioMode(int)`。游戏还提供更多成员，部分见下表。
+Unity 事件可调用 `Play()`、`Pause()`、`Previous()`、`Next()`、`SetUrl(string)`、`SetNetworkSync(bool)` 和 `SetAudioMode(int)`。`SetNetworkSync(true)` 还会重新加载实例中当前的 URL。
 
-| 成员 | 说明 |
-| --- | --- |
-| `SetVolume(float)` | 设置播放音量。 |
-| `SetTime(double)` | 将播放进度跳转到指定时间。 |
-| `SetVideo(playlist, video)` | 从播放列表中选定一个视频条目。 |
-| `SetMaxResolution(int)` | 设置视频流的分辨率上限，最低可设为 144，最高可设为 1440 或更高，默认为 720p。 |
-| `SetYTAudioOnly(bool)` | 设置是否仅使用音频流。 |
-| `SetBuiltinWhitelistUrl(string)` | 设置 URL，若该 URL 未列入内置白名单，则设置失败。 |
-| `SetControlPermission(permission)` | 指定哪些玩家可以操作播放器，详见[控制权限](#control-permission)。CCK 和 Lua 均无法调用。 |
-| `IsPlaying`、`PlayerState`、`Time`、`CurrentVideoUrl`、`CurrentPlaylist`、`CurrentPlaylistVideo` | 用于读取播放状态、进度和当前视频等信息的属性，其中大多数在播放器初始化之前返回 `null`。 |
+在脚本版游戏中，世界上的 Lua 脚本可对所在世界的视频播放器调用 `Play`、`Pause`、`Next`、`Previous`、`SetTime(double)`、`SetVideo(playlist, video)` 和 `SetBuiltinWhitelistUrl(string)`，并读取 `IsPlaying`、`PlayerState`、`Time`、`CurrentVideoUrl`、`CurrentPlaylist`、`CurrentPlaylistVideo` 以及 Inspector 中配置的播放列表 `entities`（参见 [CCK 与 RCC 绑定](/lua/api/bindings-cck)）。`SetBuiltinWhitelistUrl` 只接受下方内置信任列表中的 URL，传入其他地址会引发 Lua 错误 `Attempted to Set a Whitelisted video URL via Scripting that's either invalid or not present on the built-in whitelist.`。播放器初始化之前，大部分用于读取状态的成员均返回 `nil`。
 
-在本地设置 URL 的操作每 20 秒最多可调用 10 次，超过 2000 个字符的 URL 会被拒绝。URL 是否立即播放取决于观看者的[自动播放设置](#trusted-urls-and-auto-play)。
+WASM 脚本没有可用于视频播放器的 API，无法引用该组件类型，因此无法直接控制播放、暂停、进度跳转或设置 URL。要在播放状态变化时执行脚本，将 `startedPlayback`、`pausedPlayback`、`finishedPlayback` 或 `setUrl` 绑定到脚本中带有 `[ExternallyVisible]` 的方法（参见[通过 Unity 事件调用脚本](/wasm/unity-events-rewiring)）。要制作播放器控制界面，可将 UI 按钮直接绑定到视频播放器的方法。
+
+每个客户端设置 URL 的操作每 20 秒最多可调用 10 次，所有视频播放器共用此额度。超过 2000 个字符的 URL 会被拒绝。URL 是否立即播放取决于观看者的[自动播放设置](#trusted-urls-and-auto-play)。
 
 ## 观看机制 [#watching]
 
-每位玩家可分别选择观看哪些视频播放器。开始观看前，播放器不会加载或播放任何内容，但仍会跟踪实例中的 URL 和播放状态。对尚未观看的播放器执行 Play 或 Pause 只会记录状态。
+每位玩家可分别选择观看各个视频播放器。开始观看前，播放器不会加载或播放任何内容，但仍会跟踪实例中的 URL 和播放状态。对尚未观看的播放器执行 Play 或 Pause 只会记录状态。
 
-视频播放器启动时，如果观看者的一般设置允许自动观看该类内容，就会自动开始观看。世界播放器默认允许，道具播放器默认关闭，因此道具播放器会保持静音，直到有人点击其界面中的 Watch。自行设置 URL 也会开始观看。游戏端组件的 `watchByDefault` 字段（默认 `true`）可用于关闭自动观看，但 CCK 不会序列化此字段，因此已上传的播放器始终遵循观看者的设置。
+视频播放器启动时，如果观看者针对该类内容的常规设置允许自动观看，就会自动开始观看。该选项默认对世界播放器开启，对道具播放器关闭，因此道具播放器会保持静音，直到有玩家点击其界面中的 Watch。自行设置 URL 也会开始观看。CCK 无法关闭自动观看功能，播放器始终遵循观看者的设置。
+
+观看者停止观看播放器时（包括在信任确认提示中选择 Deny）、URL 被清除时，或组件及其 GameObject 被禁用时，游戏都会用黑色填充 Projection Texture，避免屏幕继续显示最后一帧画面。之后才下载完成的视频缩略图也不会覆盖黑色画面。暂停播放或视频播完时则会保留最后一帧。在构建版本 27800784（2026-12-31）之前，上述所有情况下纹理均会保留最后一帧。
 
 ## 受信任的 URL 与自动播放 [#trusted-urls-and-auto-play]
 
-URL 能否在无需确认的情况下播放取决于观看者是否信任其主机，具体行为由 General 设置下的 Auto Play 决定。
+URL 能否在无需确认的情况下播放取决于观看者是否信任其主机，具体规则由 General 设置下的 Auto Play 决定。
 
 | Auto Play | 值 | 行为 |
 |---|---|---|
-| Only Trusted URLs | `0`（默认） | 主机在观看者的信任列表或内置信任列表中时立即播放，其他 URL 必须先确认。 |
-| Always Ask | `1` | 所有 URL 均须先确认。 |
-| Always Allow | `2` | 所有 URL 均可直接播放，HUD 会显示不受信任的主机。 |
+| Only Trusted URLs | `0`（默认） | 观看者的信任列表或内置信任列表中的主机可立即播放，其他 URL 需先确认。 |
+| Always Ask | `1` | 所有 URL 均需先确认。 |
+| Always Allow | `2` | 所有 URL 均无需确认即可播放，遇到不受信任的主机时，HUD 会显示 `VideoPlayer Untrusted URL Loaded` 及该主机。 |
 
-确认提示会显示加载 URL 的玩家和完整 URL，并提供 Watch 和 Deny 选项。提示同时出现在播放器界面及菜单通知中，菜单通知会保留 60 秒。选择 Deny 会停止观看该播放器。观看者手动输入的 URL 无需确认，从播放列表选取的 URL 则仍遵循确认规则。所有 URL 必须使用 `http`、`https`、`rtsp`、`rtspt` 或 `rtmp`。
+确认提示会显示加载 URL 的玩家和完整 URL，提供 Watch 和 Deny 选项。提示同时出现在播放器界面和标题为「Untrusted Video Requested」的菜单通知中，菜单通知会保留 60 秒。选择 Deny 会停止观看该播放器。在播放器界面中选择永久信任或仅在当前会话信任某个主机时，即使提示打开期间通过网络收到了更新的 URL，也仍以该提示所显示的 URL 的主机为准。手动输入的 URL 无需确认，从播放列表选择的 URL 仍需遵循信任规则。通过 Unity 事件调用 `SetUrl` 设置的 URL 不算手动输入。此类 URL 在本地处理时（Network Sync 关闭或未连接实例），确认提示会将请求者显示为 `UNITY_EVENT_CALL`，并遵循观看者的 Auto Play 规则。所有 URL 必须使用 `http`、`https`、`rtsp`、`rtspt` 或 `rtmp`。
 
-内置信任列表包含 `*.youtube.com`、`*.youtu.be`、`*.vivo.sx`、`*.twitch.tv`、`*.soundcloud.com`、`*.chilloutvr.net`、`*.streamable.com`、`*.vimeo.com`、`*.dailymotion.com`、`*.google.com`、`*.googlevideo.com`、`*.vrcdn.live`、`*.vrcdn.video`、`kick.com` 和 `mixcloud.com`。`SetBuiltinWhitelistUrl` 只检查此列表。
+内置信任列表包含 `*.youtube.com`、`*.youtu.be`、`*.vivo.sx`、`*.twitch.tv`、`*.soundcloud.com`、`*.chilloutvr.net`、`*.streamable.com`、`*.vimeo.com`、`*.dailymotion.com`、`*.google.com`、`*.googlevideo.com`、`*.vrcdn.live`、`*.vrcdn.video`、`*.potato.moe`、`kick.com` 和 `mixcloud.com`。`SetBuiltinWhitelistUrl` 仅检查此列表。
 
 ### 受信任主机的匹配语法 [#trusted-host-syntax]
 
-玩家的信任主机列表保存在游戏设置中，通过播放器提示设为信任的主机也会加入列表。匹配前会将 URL 转为小写，每个条目仅与主机部分匹配，路径不参与匹配。
+玩家自行信任的主机保存在游戏设置中，通过视频播放器的确认提示设为信任的主机也会加入该列表。匹配前会先将 URL 转为小写，各条目只匹配 URL 的主机部分，路径不参与匹配。
 
 | 条目 | 匹配范围 |
 |---|---|
-| `example.com` | 仅匹配该主机。条目应使用小写。 |
-| `*.example.com` | 匹配 `example.com` 及其任意子域名。出现在其他位置的 `*` 匹配任意字符序列。 |
-| `^media[0-9]+\.example\.com$` | 不区分大小写的正则表达式匹配，适用于以 `^` 开头且以 `$` 结尾的条目。 |
+| `example.com` | 仅匹配该主机，使用小写填写。 |
+| `*.example.com` | 匹配 `example.com` 及其任意子域名。其他位置的 `*` 匹配任意字符序列。 |
+| `^media[0-9]+\.example\.com$` | 不区分大小写的正则表达式，适用于以 `^` 开头、以 `$` 结尾的条目。 |
 
-该设置保存为 JSON 字符串列表。手动编辑时，正则表达式中的反斜杠需写成两个。仅在当前会话允许的主机会在加入其他实例后清除。当前版本没有屏蔽列表，所有未受信任的主机均按 Auto Play 规则处理。
+该设置以 JSON 字符串列表保存，因此手动编辑列表时，正则表达式中的反斜杠需写成两个。仅在当前会话允许的主机会在加入其他实例后清除。当前版本没有屏蔽列表，所有未受信任的主机均按 Auto Play 规则处理。
 
 ## 控制权限 [#control-permission]
 
-同步播放器的控制权限由 `VideoPlayerLockOption` 指定。玩家可在播放器界面中选择，游戏服务器决定可选的级别和各玩家拥有的级别。玩家只能选择不高于自身的级别，且只有自身级别达到或超过当前设置的级别时才可更改。
+同步播放器设有控制权限，用于指定哪些玩家可以操作播放器。玩家在视频播放器界面中选择权限级别，游戏服务器决定各玩家可选的级别及自身拥有的级别。玩家只能选择不高于自身的级别，并且只有自身级别达到或超过当前设置的级别时才能更改。
 
 | 值 | 界面标签 |
 |---|---|
@@ -136,11 +155,22 @@ URL 能否在无需确认的情况下播放取决于观看者是否信任其主�
 | `32` | Instance Moderators |
 | `64` | CVR Staff |
 
-游戏组件仍提供 `ControlPermission` 和 `SetControlPermission`，但 CCK 4.0.2 移除了 CCK 中的 `ControlPermission` 枚举，Lua 也无法再访问这两个成员，详见 [CCK 4.0.2 Lua 变更日志](/lua/changelog/cck-4-0-2)。因此无法从内容中设置控制权限。
+无法通过内容设置控制权限。自 CCK 4.0.2 起，CCK 已不再提供对应字段，Lua 也无法再访问该权限（参见 [CCK 4.0.2 Lua 变更日志](/lua/changelog/cck-4-0-2)）。
+
+## 观看者看到的界面与提示 [#what-viewers-see]
+
+除视频库之外，播放器界面还会记录哪些玩家执行了播放、暂停、进度跳转、设置或清除 URL 的操作。视频播放器也可能显示以下 HUD 消息。
+
+| HUD 标题 | 原因 |
+|---|---|
+| `VideoPlayer URL Too Long` | 尝试设置超过 2000 个字符的 URL。 |
+| `VideoPlayer Rate Limit` | 20 秒内设置 URL 超过 10 次。提示正文会说明还需等待多久。 |
+| `VideoPlayer URL Invalid` | 尝试设置需要同步的 URL，但该 URL 不是有效的绝对地址。 |
+| `VideoPlayer Untrusted URL Loaded` | 当前 Auto Play 设为 Always Allow，且来自不受信任主机的 URL 已开始加载。 |
 
 ## 解码器 [#decoders]
 
-每位观看者可通过 Video Decoder 设置选择 AVPro（`0`，默认）、VLC（`1`）或 Disabled（`2`）。选择 Disabled 时，所有视频播放器都会在加载时移除。播放器在启动时读取设置，因此修改只对之后加载的播放器生效。除选择 Disabled 的情况外，以下两个用于指定解码器的启动选项会覆盖该设备上的设置。另有启动选项可禁用所有播放器。
+各观看者通过 Video Decoder 设置选择解码器，可选 AVPro（`0`，默认）、VLC（`1`）或 Disabled（`2`）。选择 Disabled 会在加载时移除所有视频播放器。视频播放器在启动时读取该设置，因此更改只对之后加载的播放器生效。除设置为 Disabled 的情况外，以下两个指定解码器的启动选项会覆盖该设备上所有玩家的设置，另有启动选项可禁用播放器。
 
 | 启动选项 | 效果 |
 |---|---|
@@ -148,16 +178,16 @@ URL 能否在无需确认的情况下播放取决于观看者是否信任其主�
 | `--force-libvlc` | 始终使用 VLC。 |
 | `--disable-videoplayers` | 移除所有视频播放器，效果与 Disabled 相同。 |
 
-[Linux](/linux) 页面说明了哪些情况更适合使用 VLC。解码器由观看者自行选择，因此应使用两种解码器分别测试播放器。
+[Linux](/linux) 页面介绍了哪些情况下更适合使用 VLC。
 
 ## 支持的媒体格式 [#supported-media]
 
-使用 AVPro 时，支持的媒体格式和编解码器以 [AVPro 支持的媒体列表](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) 为准。使用 VLC 的观看者则采用 libVLC 自身支持的格式。
+使用 AVPro 时，支持的媒体格式和编解码器以 [AVPro 支持的媒体列表](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) 为准。使用 VLC 的观看者则可播放 libVLC 自身支持的格式。
+
+## 测试 [#testing]
+
+使用同一实例中的两个客户端测试同步播放器。在其中一个客户端执行播放、暂停和进度跳转操作，观察另一个客户端是否在几秒内同步。由于解码器由观看者自行选择，应分别使用两种解码器测试。再使用默认设置的客户端查看道具上的播放器，确认其会等待玩家点击 Watch。永久信任某个主机后，如需再次查看信任确认提示，可在设置中将该主机从受信任主机列表中移除。仅在当前会话允许的主机会在加入其他实例后清除。
 
 ## 相关组件 [#related]
 
 另可参阅 [CVR World](cvr-world)、[CVR Audio Material Parser](cvr-audio-material-parser)、[CVR Audio Driver](cvr-audio-driver) 和 [CVR LTCGI Adapter](cvr-ltcgi-adapter)。
-
-## 实现 [#source]
-
-实现位于 `Assembly-CSharp.dll`，涉及 `ABI.CCK.Components.CVRVideoPlayer`、`ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils`、`ABI_RC.VideoPlayer.Scripts.UrlPolicyManager`、`ABI_RC.VideoPlayer.Scripts.UrlPolicyEntry` 和 `ABI_RC.Core.Util.ContentFiltering.ContentPermissions`。

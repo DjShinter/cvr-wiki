@@ -1,111 +1,145 @@
 ---
 title: Serialisatie
-description: "Welke WasmBehaviour-velden hun waarde uit de Inspector behouden en hoe attributen bepalen welke velden de serializer verwerkt."
+description: Welke Inspector-waarden in de velden van een ChilloutVR WASM-script terechtkomen, de ondersteunde typen en attributen, verwijzingen naar objecten en assets, UnityEvent-velden en gegevens die niet worden opgeslagen.
 tags: [wasm, serialization]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
-sourceHash: "325d825ffc60"
+sourceHash: "962b1ae39cb3"
 ---
 
-Serialisatie zorgt ervoor dat een script begint met de waarden die in de Unity Inspector voor een `WasmBehaviour` zijn ingesteld. Het buildproces legt die beginwaarden vast, waarna de WASM-gastmodule ze deserialiseert zodra er een scriptinstantie wordt aangemaakt. Openbare velden van ondersteunde typen gaan standaard mee. Gebruik `[WasmSerialized]` voor privévelden of eigen klassen en `[NonWasmSerialized]` om een openbaar veld uit te sluiten.
+De waarden die in de Unity Inspector op een script zijn ingesteld, worden tijdens de build opgeslagen. Het spel zet ze bij het laden van de content terug in de velden, vóór `Awake`. Serialisatie dient uitsluitend om de waarden uit de editor over te brengen naar het spel. Wijzigingen die een script tijdens het uitvoeren aanbrengt, worden niet opgeslagen. Bij elke laadbeurt begint het script opnieuw met de Inspector-waarden. Om gegevens tussen bezoeken te behouden, moet een wereldscript ze wegschrijven via [Bestandsopslag](file-storage.md).
 
-## Standaardgedrag [#default-behavior]
+## Velden die meegaan in de serialisatie [#which-fields-are-included]
 
-Zonder attribuut serialiseert de serializer alleen openbare instantievelden met een type uit de tabel hieronder. Zo'n veld moet rechtstreeks bij een subklasse van `WasmBehaviour` horen of bereikbaar zijn via een reeks klassen die zelf voor serialisatie in aanmerking komen. De tabel is gebaseerd op het documentatiecommentaar bij `WasmSerializedAttribute`.
+| Veld | Opgenomen |
+| --- | --- |
+| `public` instantieveld van een ondersteund type | Ja, tenzij het veld `[NonWasmSerialized]` of `[System.NonSerialized]` heeft. |
+| `private`, `protected` of `internal` veld met `[SerializeField]` | Ja, en Unity toont het veld in de Inspector. |
+| `private` veld met `[WasmSerialized]` | Ja, maar Unity toont het veld niet en slaat het ook niet op. Alleen de waarde die het veld tijdens de build in de editor heeft, gaat mee. |
+| `static`- en `const`-velden | Nee. |
+| Eigenschappen, waaronder automatische eigenschappen | Nee. |
+| `public readonly`-veld | De build mislukt met `CS0192`. Voeg `[NonWasmSerialized]` toe of verwijder `readonly`. |
+
+Gebruik net als in Unity `[SerializeField]` voor een privéveld dat in de Inspector bewerkbaar moet zijn. `[WasmSerialized]` is alleen zinvol voor een waarde die in de editor wordt berekend, bijvoorbeeld in `OnBeforeSerialize`.
+
+Een veld dat buiten de serialisatie valt, is in het spel niet zomaar leeg. Het behoudt de waarde die het bij de veldinitialisatie of in de constructor krijgt, omdat het spel het script met `new` aanmaakt voordat het de opgeslagen waarden toepast.
+
+```csharp
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using WasmScripting;
+
+[Serializable]
+public partial class Checkpoint
+{
+    public string name;
+    public Transform marker;
+    public float bonusSeconds;
+}
+
+public partial class FieldsDemo : WasmBehaviour
+{
+    [Header("Race")]
+    [Range(1, 10)] public int laps = 3;
+    [Tooltip("Seconds before the race starts")]
+    public float countdown = 5f;
+    public Checkpoint[] checkpoints;
+    public List<Color> teamColors;
+    public AnimationCurve speedCurve;
+
+    [SerializeField] private Transform startLine;
+    [NonWasmSerialized] public float elapsed;
+    private int currentLap = 1;
+
+    void Start()
+    {
+        Debug.Log("[Race] lap " + currentLap + ", " + checkpoints.Length + " checkpoints, start at " + startLine.position);
+    }
+}
+```
+
+## Ondersteunde typen [#supported-types]
 
 | Categorie | Typen |
 | --- | --- |
-| Primitieve C#-typen | `bool`, `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `decimal`, `char`, `string` |
-| Unity-objecten | Subklassen van `UnityEngine.Object` (`GameObject`, `Component`, `ScriptableObject`, assets) |
-| Verzamelingen | `T[]`, `IList<T>` en `IDictionary<K,V>`, mits `T`/`K`/`V` zelf serialiseerbaar zijn |
+| C#-waarden | `bool`, `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `char`, `float`, `double`, `string` en elk `enum`-type |
+| Unity-waarden | `Vector2`, `Vector3`, `Vector4`, `Vector2Int`, `Vector3Int`, `Quaternion`, `Color`, `Color32`, `Rect`, `RectInt`, `Bounds`, `BoundsInt`, `Matrix4x4`, `LayerMask`, `Plane`, `Ray`, `Ray2D` |
+| Unity-objecten | `GameObject`, elke component inclusief andere eigen scripts, en assets zoals `Material`, `Mesh`, `Texture2D` of `AudioClip` |
+| Curven | `AnimationCurve`, `Gradient` |
+| Gebeurtenissen | `UnityEvent` compileert en behoudt de listeners in de Inspector, maar in de huidige CCK worden deze nooit aangeroepen (zie [UnityEvent-velden](#unityevent-fields)) |
+| Eigen typen | Klassen en structs met `[Serializable]` en `partial` (zie hieronder) |
+| Verzamelingen | `T[]` en `List<T>` van elk van de bovenstaande typen |
 
-Unity-structs (`Vector3`, `Quaternion`, `Color`, `Bounds`, enzovoort) doorlopen dezelfde verwerking als andere Unity-typen, mits er een WASM-binding voor bestaat. Voor de gangbare structs is zo'n binding beschikbaar.
+Niet ondersteund zijn `decimal`, `Dictionary` en de overige verzamelingstypen, arrays of lijsten van arrays of lijsten (`int[][]`, `List<int[]>`), zelfgeschreven generieke klassen en velden met een interface als type. Velden van deze typen worden zonder waarschuwing overgeslagen. `UnityEvent<T>` compileert helemaal niet.
 
-## Serialisatieattributen [#the-attributes]
+## Eigen klassen en structs [#your-own-classes-and-structs]
 
-De naamruimte `WasmScripting` bevat beide attributen onder de namen `WasmScripting.WasmSerializedAttribute` en `WasmScripting.NonWasmSerializedAttribute`.
+Voorzie een klasse of struct van `[System.Serializable]` en `partial`. Unity heeft `[Serializable]` nodig om het type in de Inspector te tonen en het buildproces genereert de code voor het opslaan ervan in het andere `partial`-deel. `[WasmSerialized]` op een klasse werkt ook tijdens de build, maar Unity toont het veld dan niet en slaat het ook niet op. Het attribuut kan helemaal niet op een struct worden gebruikt.
+
+Elk instantieveld van het type moet zelf aan de bovenstaande regels voor serialisatie voldoen. Het moet openbaar en van een ondersteund type zijn, of voorzien zijn van `[SerializeField]`. Eén privéveld voor interne gegevens, één veld met `[NonSerialized]` of `[NonWasmSerialized]` of één automatische eigenschap maakt het hele type ongeschikt voor serialisatie. Alle velden van dat type worden dan zonder waarschuwing overgeslagen. Bewaar interne gegevens in het script zelf of in een tweede type dat buiten de serialisatie valt. Methoden, `static`-velden en `const`-velden zijn wel toegestaan.
+
+## Verwijzingen naar objecten en assets [#references-to-objects-and-assets]
+
+Een referentieveld bevat een handle naar het object in het spel (zie [Uitvoering van scripts](architecture.md#object-references-are-handles)). De mogelijkheden hangen af van het object waarnaar het veld verwijst.
+
+| Het veld verwijst naar | In het spel |
+| --- | --- |
+| Een object of component binnen de eigen content | Een bruikbare referentie waarmee het object uit te lezen en te wijzigen is. |
+| Een ander eigen script | De scriptinstantie zelf, met de bijbehorende velden en methoden. |
+| Een asset zoals een materiaal, mesh, textuur of audioclip | Een referentie waarmee de asset uit te lezen en te wijzigen is. |
+| Een prefabasset uit het project | Onbruikbaar. Elke aanroep met een toegangscontrole mislukt, ook `Instantiate`. Verwijs naar een kopie in de eigen scène of prop. |
+| Een eigen ScriptableObject | Niet ondersteund. De module bevat geen kopie van de klasse of gegevens van de asset. Bewaar gedeelde gegevens daarom op een script. |
+
+Velden van het type `AnimationCurve` en `Gradient` bevatten een bruikbare referentie naar de kopie in het spel, zodat `speedCurve.Evaluate(t)` een aanroep naar het spel is. Bewaar de resultaten voor hergebruik bij veelvuldige evaluatie.
+
+## UnityEvent-velden [#unityevent-fields]
+
+Een veld van het type `public UnityEvent` compileert en toont de gebruikelijke lijst met gebeurtenissen in de Inspector, maar in de huidige CCK koppelt het buildproces de daar toegevoegde listeners niet aan het veld. Een aanroep van `Invoke()` op het veld doet niets, ongeacht de listeners. Zowel de build als het spel geeft daarbij geen waarschuwing. Roep de benodigde methoden vanuit het script aan, bijvoorbeeld via een veld dat naar het andere script verwijst.
+
+De omgekeerde richting, waarbij een UI-knop of CVR Interactable een script aanroept, werkt wel met argumenten en wordt behandeld op de pagina [Omleiding van UnityEvent-aanroepen](unity-events-rewiring.md).
+
+## Uitvoering van code rond serialisatie [#running-code-around-serialization]
+
+Twee gebeurtenissen bieden de mogelijkheid om op deze momenten code uit te voeren. `OnBeforeSerialize` wordt tijdens de build in de Unity-editor uitgevoerd, vlak voordat de waarden worden uitgelezen, zodat het script gegevens kan berekenen die in de build terechtkomen. `OnAfterDeserialize` wordt in het spel direct na het toepassen van de waarden en vóór `Awake` uitgevoerd. Een uitzondering in `OnAfterDeserialize` stopt de hele module. Houd deze stap daarom eenvoudig.
 
 ```csharp
-[AttributeUsage(AttributeTargets.Field | AttributeTargets.Class)]
-public class WasmSerializedAttribute : Attribute {}   // include
+using UnityEngine;
+using WasmScripting;
 
-[AttributeUsage(AttributeTargets.Field)]
-public class NonWasmSerializedAttribute : Attribute {} // exclude
-```
-
-### `[WasmSerialized]` op een veld [#wasmserialized-on-a-field]
-
-Een veld hoeft met dit attribuut niet openbaar te zijn om mee te gaan in de serialisatie.
-
-```csharp
-public partial class LapState : WasmBehaviour
+public partial class BuildTimeTable : WasmBehaviour
 {
-    [WasmSerialized] private int bestLapMs = int.MaxValue;
+    public float[] sineTable;
+
+    // Runs in the Unity editor when you build, before the values are saved.
+    void OnBeforeSerialize()
+    {
+        sineTable = new float[64];
+        for (int i = 0; i < sineTable.Length; i++)
+            sineTable[i] = Mathf.Sin(i / 64f * Mathf.PI * 2f);
+    }
+
+    // Runs in the game right after the saved values are applied, before Awake.
+    void OnAfterDeserialize()
+    {
+        Debug.Log("[Table] loaded " + sineTable.Length + " entries");
+    }
 }
 ```
 
-### `[WasmSerialized]` op een klasse [#wasmserialized-on-a-class]
+## Inspector-attributen [#inspector-attributes]
 
-Plaats het attribuut op een eigen klasse die geen Unity-type is als de velden ervan geserialiseerd moeten worden. Zonder het attribuut bereikt de serializer via de verwijzing wel het object, maar slaat hij de velden ervan over.
+De module ondersteunt de volgende Unity-attributen op velden: `[SerializeField]`, `[HideInInspector]`, `[Header]`, `[Space]`, `[Tooltip]`, `[Range]`, `[ColorUsage]` en op klassen `[RequireComponent]` en `[DefaultExecutionOrder]` (dat laatste compileert wel, maar heeft geen effect, zie [Uitvoeringsvolgorde](events.md#execution-order)). Andere Unity-attributen zoals `[TextArea]`, `[Min]`, `[ContextMenu]` of `[FormerlySerializedAs]` compileren in Unity, maar zorgen ervoor dat de WASM-build mislukt met `CS0246`. Sluit ze met `#if !CVR_SCRIPTING_ENVIRONMENT` uit van de build als ze in de editor nodig zijn (zie [Ontwikkeling van WASM-scripts](authoring.md#compile-defines)).
 
-```csharp
-[WasmSerialized]
-public class Checkpoint
-{
-    public int  index;
-    public Vector3 position;
-}
-
-public partial class Track : WasmBehaviour
-{
-    public Checkpoint[] checkpoints;  // array of a WasmSerialized class -> deep serialized
-}
-```
-
-### `[NonWasmSerialized]` op een openbaar veld [#nonwasmserialized-on-a-public-field]
-
-Gebruik het attribuut om tijdelijke gegevens van de interface of voor foutopsporing uit te sluiten van serialisatie.
-
-```csharp
-public partial class Hud : WasmBehaviour
-{
-    public int score;
-    [NonWasmSerialized] public float debugAnimatedValue;  // not baked
-}
-```
-
-## Serialisatie en herstel van veldwaarden [#when-serialization-happens]
-
-1. Tijdens de build roept `WasmBuildProcessor.BuildScripts` de methode `WasmSerializer.SerializeBehaviour(component, eventContext)` aan voor elke `WasmBehaviour` in de scène. De methode legt de waarden uit de Inspector vast in een `WasmSerializedObject`, bestaande uit `references[]` en een blob. Het buildproces bewaart dat object op de vervangende component in `WasmRuntimeBehaviour.serializationData`.
-2. Bij het opzetten van de VM krijgt elke scriptinstantie een WASM-handle via `AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true)`. Daarna kopieert `MarshalSerializedObject(vmData)` de geserialiseerde blob naar het gastgeheugen en geeft het een pointer terug. Via `_deserializeInstance(handle, ptr)` gebruikt de gastmodule die pointer om de veldwaarden te herstellen.
-
-Ook `references[]`, de array met verwijzingen naar Unity-objecten, gaat mee met de blob, zodat velden met verwijzingen naar GameObjects en Components na de build bruikbaar blijven tijdens het uitvoeren.
-
-## Gegevens buiten de serialisatie [#what-does-not-survive-serialization]
+## Gegevens die niet worden opgeslagen [#what-is-not-saved]
 
 | Gegevens | Gedrag |
 | --- | --- |
-| Velden met een niet-ondersteund type en zonder `[WasmSerialized]` | Hebben na deserialisatie altijd de waarde null. |
-| Lokale variabelen in methoden | Bestaan alleen tijdens het uitvoeren van de methode. |
-| Statische velden | Maken deel uit van de globale toestand van de gastmodule. Scriptinstanties binnen dezelfde VM delen die velden. Bij een herstart van de VM gaan de waarden verloren. |
-| Delegates, functiepointers en ruwe native pointers | Gaan niet mee in de serialisatie. |
-
-## UnityEvents [#unityevents]
-
-Tijdens de build worden in de Unity Inspector opgeslagen aanroepen, bijvoorbeeld op `Button.onClick`, omgeleid naar `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`. De geserialiseerde waarden in `m_Arguments`/`m_Mode` blijven behouden, aangezien alleen het doel van de aanroep wijzigt. De pagina [Omleiding van UnityEvent-aanroepen](unity-events-rewiring.md) beschrijft hoe dit werkt.
-
-## Markerinterface [#interface]
-
-De serializer bepaalt aan de hand van de markerinterface `IWasmSerialized` welke typen in aanmerking komen. Dat geldt voor zowel `WasmScripting.IWasmSerialized` als `IWasmSerialized`. De klasse `WasmBehaviour` implementeert de interface impliciet.
-
-## Attribuutkeuze per gegevenstype [#practical-guidance]
-
-| Gegevens | Veld of attribuut |
-| --- | --- |
-| Waarden die zichtbaar moeten zijn in de Inspector | Gebruik een openbaar veld, zodat de waarde behouden blijft en eenvoudig te bewerken is. |
-| Privévelden waarvan de waarde tussen speelsessies behouden moet blijven | Gebruik `[WasmSerialized]`. |
-| Caches of interfacegegevens die het script in `Start` of `OnEnable` opnieuw opbouwt | Gebruik `[NonWasmSerialized]` op een openbaar veld of laat het veld privé zonder `[WasmSerialized]`. |
-| Eigen gegevenstypen | Voeg `[WasmSerialized]` toe aan de klasse. Voor de velden gelden de gewone regels voor zichtbaarheid en attributen. |
+| Wijzigingen die het script tijdens het uitvoeren aanbrengt | Gaan verloren bij het ontladen van de content. Sla wereldgegevens op via [Bestandsopslag](file-storage.md). |
+| Toestand op andere clients | Elke client, ook die van een speler die later aansluit, begint met de Inspector-waarden. Verstuur de toestand via [Netwerkcommunicatie](networking.md). |
+| Veldwaarden van het origineel bij het kopiëren via `Instantiate` | De scripts op de kopie krijgen de Inspector-waarden die tijdens de build zijn opgeslagen. Stel de benodigde waarden op de kopie in na `Instantiate`. |
+| `static`-velden | Alle scripts binnen dezelfde content delen deze velden. Ze worden elke keer dat de content laadt opnieuw geïnitialiseerd. |
+| Velden van niet-ondersteunde typen | De waarde uit de veldinitialisatie. |
 
 ## Verwante onderwerpen [#related]
 
-[Ontwikkeling van WASM-scripts](authoring.md) laat zien waar de attributen in het ontwikkelproces van pas komen. [Levenscyclus tijdens het uitvoeren](runtime-lifecycle.md) beschrijft hoe de aanroep van `_deserializeInstance` verloopt. Raadpleeg in [Gebeurtenissen](events.md) de callbacks `OnBeforeSerialize` en `OnAfterDeserialize` om gegevens vóór serialisatie of na deserialisatie aan te passen.
+[Ontwikkeling van WASM-scripts](authoring.md) laat zien waar deze attributen bij het schrijven van een script van pas komen. [Levenscyclus tijdens het uitvoeren](runtime-lifecycle.md) beschrijft wanneer de waarden worden toegepast, en [Gebeurtenissen](events.md) bevat de volledige lijst met gebeurtenissen.

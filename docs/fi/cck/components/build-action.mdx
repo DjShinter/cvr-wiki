@@ -1,59 +1,57 @@
 ---
 title: "CCK Build Action"
-description: "Vain editorissa toimiva komponentti, jolla voi CCK:n koonnin aikana ottaa objekteja käyttöön tai pois käytöstä, muokata ja tuhota niitä sekä luoda niistä instansseja kohdealustakohtaisten asetusten mukaan."
+description: "Vain editorissa toimiva komponentti, joka ottaa objekteja käyttöön tai pois käytöstä, muokkaa ja tuhoaa niitä tai luo instansseja CCK:n koonnin aikana kohdealustakohtaisten asetusten mukaan."
 tags: [cck, components, editor, build]
 source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
-sourceHash: "11a950828c6d"
+sourceHash: "e597ac7c4281"
 ---
 
-`CCKBuildAction` suorittaa skenelle tai prefabille määritetyt koontitoiminnot, kun CCK kokoaa sisällön. Käytä komponenttia, jos samasta projektista on tarkoitus julkaista eri versiot Windowsille ja Androidille. CCK poistaa komponentin ennen sisällön lähetystä.
+`CCKBuildAction` tekee määritetyt muutokset skeneen tai prefabiin CCK:n koonnin aikana. Käytä komponenttia, kun samasta projektista on tarkoitus julkaista erilaiset versiot Windowsille ja Androidille. CCK poistaa itse komponentin ennen sisällön lähetystä.
 
 <Badge text="Vain editorissa" variant="note" />
 
-Lisää komponentti valitsemalla **Add Component > ChilloutVR Editor > CCK Build Action**. CCK tekee muutokset koontia varten luotuun kopioon, joten projektin skene säilyy ennallaan.
+Lisää komponentti polusta Add Component > ChilloutVR Editor > CCK Build Action. Muutokset kohdistuvat koontia varten tehtyyn kopioon, joten alkuperäinen skene säilyy ennallaan.
 
 ## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
-|------|--------|--------|--------|
-| `platformType` | `PlatformType` | `Windows, Android` | Liput, jotka määräävät, millä kohdealustoilla CCK suorittaa toiminnot. |
+|---|---|---|---|
+| `platformType` | `PlatformType` | `Windows, Android` | Liput, jotka määrittävät, millä kohdealustoilla toiminnot suoritetaan. |
 | `buildActions` | `BuildAction[]` | tyhjä | Koontitoiminnot suoritusjärjestyksessä. |
 
 ### PlatformType (liput) [#platformtype-flags]
 
 | Arvo | Kohdealusta |
-|------|-------------|
+|---|---|
 | `Windows` | `StandaloneWindows64` |
 | `Android` | `Android` |
 
 ## BuildAction [#buildaction]
 
-Koontitoiminnon tyyppi määräytyy kentästä `actionType` ja kohde kentästä `targetObject`. Inspector näyttää näiden lisäksi vain kentät, joita valittu toimintotyyppi voi käyttää.
+Jokaisessa toiminnossa on kentät `actionType` ja `targetObject`. Muita kenttiä tarvitaan vain tietyissä toimintotyypeissä, ja Inspector näyttää valitulle tyypille soveltuvat kentät.
 
 | Toiminnon tyyppi | Kohde | Käytetyt kentät | Vaikutus |
-|------------------|-------|-----------------|----------|
-| `SetGameObjectOrBehaviourState` | `GameObject` tai `Behaviour` | `boolValue` (Enabled) | Kutsuu GameObjectin `SetActive`-metodia tai asettaa Behaviour-komponentin `enabled`-kentän arvon. |
-| `SetPropertyValue` | mikä tahansa objekti | `propertyName` ja yksi arvokenttä | Etsii annetulla nimellä julkisen ominaisuuden tai kentän ja asettaa sen arvon. Ominaisuuteen on voitava kirjoittaa. |
-| `DestroyObject` | skenen `GameObject` tai `Component` | ei kenttiä | Tuhoaa kohteen, jos se kuuluu skeneen. Skeneen kuulumattomat resurssit hylätään. |
-| `InstantiateObject` | prefab, jonka tyyppi on `GameObject` | ei kenttiä | Luo prefabista instanssin ja suorittaa sen juuriobjektille määritetyt koontitoiminnot. |
-| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Asettaa objektin tason ja, jos Include Children on käytössä, myös sen suorien lapsiobjektien tason. |
+|---|---|---|---|
+| `SetGameObjectOrBehaviourState` | `GameObject` tai `Behaviour` | `boolValue` (Enabled) | Kutsuu GameObjectin metodia `SetActive` tai asettaa Behaviour-komponentin arvon `enabled`. |
+| `SetPropertyValue` | mikä tahansa objekti | `propertyName` ja yksi arvokenttä | Asettaa nimellä haetun julkisen kentän tai julkisen, kirjoitettavissa olevan ominaisuuden arvon. |
+| `DestroyObject` | skenen `GameObject` tai `Component` | ei kenttiä | Tuhoaa kohteen. Skenen ulkopuoliset resurssit hylätään. |
+| `InstantiateObject` | prefab, jonka tyyppi on `GameObject` | ei kenttiä | Luo prefabista instanssin ja suorittaa sen juuriobjektin koontitoiminnot. |
+| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Asettaa tason. Jos Include Children on käytössä, myös suorien lapsiobjektien taso muuttuu. |
 
-`SetPropertyValue` lukee uuden arvon ominaisuuden tyyppiä vastaavasta kentästä. Vaihtoehdot ovat `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` ja `colorValue`. Jos ominaisuuden tyyppi ei vastaa mitään näistä kentistä, Inspector ilmoittaa, ettei tyyppiä tueta.
+`SetPropertyValue` lukee arvon ominaisuuden tyyppiä vastaavasta kentästä: `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` tai `colorValue`. Inspector ilmoittaa, jos ominaisuuden tyyppiä ei tueta.
 
 ## Toiminta [#behaviour]
 
-Avatarin, propin tai maailman esikäsittelyssä CCK käy läpi kaikki sisällön `CCKBuildAction`-komponentit, mutta suorittaa niiden toiminnot vain, jos aktiivinen kohdealusta on valittu `platformType`-kentässä. Kun komponentti poistetaan käytöstä Inspectorissa, CCK ohittaa sen ja kentät näkyvät harmaina niin kauan kuin komponentti on poissa käytöstä.
+CCK suorittaa sisällön CCK Build Action -komponenttien toiminnot jokaisessa avatarin, propin ja maailman koonnissa ennen lähetystä, myös Play Mode -testibuildia koottaessa. Toiminnot suoritetaan vain, jos aktiivinen kohdealusta vastaa kentän `platformType` arvoa. Jos komponentti poistetaan käytöstä Inspectorissa, CCK ohittaa sen ja kentät näkyvät harmaina, kunnes komponentti otetaan taas käyttöön.
 
-`InstantiateObject`-toiminnot voivat luoda instansseja sisäkkäin, mutta syvyydellä 10 CCK keskeyttää ketjun ja ilmoittaa virheestä. CCK suorittaa luodusta instanssista vain juuriobjektin koontitoiminnot, joten lapsiobjektien toiminnot jäävät suorittamatta.
+`InstantiateObject`-toiminnot voivat ketjuuntua sisäkkäin, mutta syvyydellä 10 suoritus keskeytyy ja konsoliin tulee ilmoitus `Maximum recursion depth reached in BuildAction.Execute`. Luodusta instanssista suoritetaan vain juuriobjektin koontitoiminnot. Lapsiobjektien toimintoja ei suoriteta.
 
-Jos jokin toiminto aiheuttaa poikkeuksen, CCK kirjaa sen lokiin ja jättää kyseisen komponentin jäljellä olevat toiminnot suorittamatta.
+`InstantiateObject` sijoittaa kopion avoimen skenen ylimmälle tasolle sisällön hierarkian ulkopuolelle. Maailman koonnissa kyseessä on maailman koontikopio, joten instanssi lähetetään sen mukana. Avatarin tai propin koonnissa instanssi jää avatarin tai propin ulkopuolelle. Sitä ei lähetetä ja se jää skeneen Online Publish- tai Local Test -koonnin jälkeen. Käytä toimintoa `InstantiateObject` maailmoissa. Sijoita avatarin tai propin objekti sisällön sisään ja käytä kohdealustan mukaan toimintoa `SetGameObjectOrBehaviourState` tai `DestroyObject`.
 
-Komponentti toteuttaa merkintärajapinnan `ICCKEditorOnly`, joka osoittaa sen olevan tarkoitettu vain editoriin. CCK poistaa siksi komponentin buildista ennen lähetystä.
+Toiminnon aikana syntynyt poikkeus kirjataan konsoliin, ja kyseisen komponentin loput toiminnot jäävät suorittamatta. Toimintojen omat tarkistukset eivät keskeytä koko luettelon suoritusta. Jos `SetGameObjectOrBehaviourState`-toiminnon kohde ei ole GameObject tai Behaviour, `DestroyObject`-toiminnon kohde ei ole skenen GameObject tai komponentti tai `SetPropertyValue`-toiminnon nimi ei vastaa julkista ominaisuutta tai kenttää, konsoliin kirjataan virhe ja vain kyseinen toiminto ohitetaan. Jos `SetGameObjectLayer`- tai `InstantiateObject`-toiminnon kohde ei ole GameObject tai `SetPropertyValue`-toiminnolta puuttuu kohde, toiminto ohitetaan ilman ilmoitusta.
+
+CCK poistaa komponentin buildista ennen lähetystä, joten siitä ei päädy mitään peliin.
 
 ## Aiheesta lisää [#related]
 
-[CVR Description](cvr-description).
-
-## Lähdekoodi [#source]
-
-`CCK.CE.Runtime.BuildActions.CCKBuildAction` on kokoonpanossa `Assembly-CSharp.dll` ja `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` kokoonpanossa `Assembly-CSharp-Editor.dll`.
+Katso [CVR Description](cvr-description).

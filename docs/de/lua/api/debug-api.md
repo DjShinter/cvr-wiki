@@ -1,52 +1,52 @@
 ---
 title: "DebugAPI"
-description: "Die globale Variable DebugAPI stellt RuntimeGizmos bereit, um im Ereignis OnDrawRuntimeGizmos Linien, Pfeile, Formen, Collider, Meshes und Text zu zeichnen."
+description: "Die globale Variable DebugAPI mit RuntimeGizmos zum Zeichnen von Linien, Pfeilen, Formen, Collidern, Meshes und Text aus dem Ereignis OnDrawRuntimeGizmos."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
-sourceHash: "edc42c7f388d"
+sourceHash: "384fd560a15c"
 ---
 
-Mit `DebugAPI.RuntimeGizmos` lassen sich Abläufe eines Skripts im laufenden Spiel sichtbar machen, etwa durch Linien, Kugeln oder Text. Die Zeichenmethoden dürfen nur innerhalb der Funktion `OnDrawRuntimeGizmos()` aufgerufen werden. Damit die Zeichnungen sichtbar sind, müssen in den experimentellen Spieleinstellungen sowohl die Gizmos als auch die Kategorie für Lua-Gizmos aktiviert sein.
+Mit `DebugAPI.RuntimeGizmos` lassen sich Formen wie Linien und Kugeln sowie Text zum Debugging im laufenden Spiel zeichnen. So wird beispielsweise sichtbar, wohin ein Raycast verläuft, wie groß ein Trigger ist oder welches Ziel ein Skript ausgewählt hat. Die Zeichenmethoden dürfen ausschließlich innerhalb einer Funktion `OnDrawRuntimeGizmos()` aufgerufen werden. Zur Anzeige müssen die experimentellen Gizmos in den Spieleinstellungen aktiviert sein.
 
-## Voraussetzungen für die Anzeige von Gizmos [#when-gizmos-are-drawn]
+## Voraussetzungen für die Anzeige von Gizmos
 
-Definiert ein Skript die globale Funktion `OnDrawRuntimeGizmos()`, registriert das Behaviour für die Dauer seiner Aktivierung ein Laufzeit-Gizmo. Das Spiel ruft die Funktion bei jedem Zeichnen der Gizmos auf, sofern der Spieler sowohl die experimentellen Gizmos als auch die Kategorie für Lua-Gizmos aktiviert hat. Da Spieler die Gizmos nur mit diesen Einstellungen sehen, darf der Spielablauf von ihrer Anzeige nicht abhängen.
+Die globale Funktion `OnDrawRuntimeGizmos()` wird auf oberster Ebene des Skripts definiert. Solange die Komponente aktiviert ist, ruft das Spiel sie bei jedem Zeichnen der Gizmos auf. Wie für alle Ereignisse gilt dabei ein Zeitlimit von einer Sekunde. Das Spiel zeichnet die Gizmos nur für Spieler, die in den Einstellungen die experimentellen Gizmos aktiviert (standardmäßig deaktiviert) und die Kategorie für Lua-Gizmos nicht deaktiviert haben (standardmäßig aktiviert). Da die übrigen Spieler keine Gizmos sehen, darf der Spielablauf nicht von deren Anzeige abhängen.
 
-Aufrufe von Zeichenmethoden außerhalb von `OnDrawRuntimeGizmos()` lösen einen Fehler aus.
+Der Aufruf einer Zeichenmethode an anderer Stelle, etwa in `Update`, löst den Fehler `Invalid attempt to use RuntimeGizmos outside of the designated gizmos callback context.` aus und beendet das Skript.
 
-## DebugAPI [#debugapi]
+## DebugAPI
 
 | Eigenschaft | Beschreibung |
 | --- | --- |
-| `RuntimeGizmos` | Objekt zum Zeichnen von Gizmos mit den unten beschriebenen Eigenschaften und Methoden. |
+| `RuntimeGizmos` | Das im Folgenden beschriebene Objekt zum Zeichnen von Gizmos. |
 
-## RuntimeGizmos [#runtimegizmos]
+## RuntimeGizmos
 
-### Eigenschaften [#properties]
+### Eigenschaften
 
 | Name | Beschreibung |
 | --- | --- |
-| `Color : Color` | Farbe, die bei einem Zeichenaufruf ohne Farbangabe verwendet wird. |
-| `Opacity : float` | Deckkraft, die bei einem Zeichenaufruf ohne eigene Angabe verwendet wird. |
+| `Color : Color` | Standardfarbe für Zeichenaufrufe ohne eigene Farbangabe. |
+| `Opacity : float` | Standarddeckkraft für Zeichenaufrufe ohne eigene Angabe. |
 
-### Methoden [#methods]
+### Methoden
 
-Für jede Methode gibt es zwei weitere Überladungen, die am Ende der Argumentliste entweder nur `Color` oder zusätzlich zu `Color` auch `opacity` erwarten.
+Für jede Methode gibt es zwei weitere Überladungen mit zusätzlichen Argumenten am Ende der Argumentliste, entweder `Color` allein oder `Color` und `opacity`.
 
 | Methode | Beschreibung |
 | --- | --- |
-| `DrawLine(Vector3 from, Vector3 to, float thickness)` | Linie |
-| `DrawArrow(Vector3 from, Vector3 to, float thickness)` | Pfeil von `from` nach `to` |
-| `DrawSphere(Vector3 position, float radius)` | Kugel |
-| `DrawCube(Vector3 position, Quaternion rotation, Vector3 size)` | Quader |
-| `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | Zylinder |
-| `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | Kegel |
-| `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | Mesh |
-| `DrawCollider(Collider collider)` | Form eines Colliders |
-| `DrawColliders(Collider[] colliders)` | Formen mehrerer Collider |
-| `DrawText(Vector3 position, string text, float size)` | Beschriftung |
+| `DrawLine(Vector3 from, Vector3 to, float thickness)` | Linie. |
+| `DrawArrow(Vector3 from, Vector3 to, float thickness)` | Pfeil von `from` nach `to`. |
+| `DrawSphere(Vector3 position, float radius)` | Kugel. |
+| `DrawCube(Vector3 position, Quaternion rotation, Vector3 size)` | Quader. |
+| `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | Zylinder. |
+| `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | Kegel. |
+| `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | Mesh. |
+| `DrawCollider(Collider collider)` | Form eines einzelnen Colliders. |
+| `DrawColliders(Collider[] colliders)` | Formen mehrerer Collider. |
+| `DrawText(Vector3 position, string text, float size)` | Beschriftung. |
 
-## Beispiel [#example]
+## Beispiel
 
 ```lua
 UnityEngine = require("UnityEngine")

@@ -1,56 +1,44 @@
 ---
 title: "CVR Translatable"
-description: "يبدّل النصوص العادية ونصوص TextMeshPro والمقاطع الصوتية والكائنات من نوع GameObject بحسب لغة اللاعب، لكن مرشّح المحتوى في النسخة الحالية من اللعبة لا يسمح به."
+description: "يبدّل النصوص أو نصوص TextMeshPro أو المقاطع الصوتية أو كائنات GameObject بحسب لغة اللاعب، لكن مرشّح المحتوى في اللعبة الحالية لا يسمح به."
 source: "ABI.CCK.Components.CVRTranslatable (Assembly-CSharp.dll)"
-sourceHash: "b133a6c6b4cb"
+sourceHash: "e24a87d5a15c"
 ---
 
-يحتفظ مكوّن CVR Translatable بنسخة لكل لغة، سواء أكان الهدف نصًا عاديًا أم نصًا من نوع TextMeshPro أم مقطعًا صوتيًا أم GameObject، ثم يختار النسخة المطابقة للغة اللعبة لدى اللاعب. ويتعذّر استخدام المكوّن حاليًا لأن مرشّح المحتوى لا يتضمّن قاعدة تسمح به، فتزيله اللعبة عند تحميل المحتوى.
+يحتفظ مكوّن CVR Translatable بنسخ بلغات مختلفة من نص أو نص TextMeshPro أو مقطع صوتي أو GameObject، ويُفترض أن يختار منها النسخة المطابقة للغة اللعبة لدى اللاعب. يتعذّر استخدامه حاليًا، إذ تزيله نسخة اللعبة الحالية عند تحميل المحتوى.
 
 <Badge text="غير مسموح به" variant="caution" />
 
 :::caution[إزالة المكوّن عند التحميل]
-تزيل اللعبة عند تحميل الأفاتارات والعناصر القابلة للاستدعاء والعوالم أي مكوّن لا تشمله قواعد مرشّح المحتوى، ومنها `CVRTranslatable`. ومع أن المكوّن ما زال متاحًا في قائمة CCK ولا يحمل وسم `Deprecated`، فلا أثر له في النسخة الحالية من اللعبة.
+لا توجد في قائمة السماح في اللعبة قاعدة للمكوّن `CVRTranslatable`، ولذلك تزيله اللعبة من الأفاتارات والعناصر القابلة للاستدعاء والعوالم عند تحميلها، وتبقى النصوص والمقاطع والكائنات على حالها في المحرّر. لا يزال المكوّن موجودًا في قائمة CCK ولم يُوسم بأنه مهمل، لكنه بلا أثر في نسخة اللعبة الحالية.
 :::
 
-## الحقول [#fields]
+## الحقول
 
 | الاسم | النوع | الوصف |
-| --- | --- | --- |
-| `Translatables` | `List<ObjectTranslatable_t>` | إدخال واحد لكل هدف تريد ترجمته. |
+|---|---|---|
+| `Translatables` | `List<ObjectTranslatable_t>` | إدخال لكل هدف مراد ترجمته. |
 
-### ObjectTranslatable_t [#objecttranslatable_t]
+### ObjectTranslatable_t
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | `Type` | `TranslatableType` | `Text` | `AudioClip` (`0`) أو `Text` (`1`) أو `TextMeshPro` (`2`) أو `GameObject` (`3`). |
-| `Translations` | `List<Translation_t>` | فارغ | إدخال واحد لكل لغة. |
-| `Text` | `Text` | | مكوّن النص في واجهة Unity الذي يستهدفه النوع `Text`. |
-| `TmpText` | `TMP_Text` | | مكوّن TextMeshPro الذي يستهدفه النوع `TextMeshPro`. |
-| `Source` | `AudioSource` | | مصدر الصوت الذي يستهدفه النوع `AudioClip`. |
-| `FallbackLanguage` | `string` | `en` | اللغة التي يستخدمها المكوّن إذا لم يجد ترجمة مطابقة. |
+| `Translations` | `List<Translation_t>` | فارغ | إدخال لكل لغة. |
+| `Text` | `Text` | | نص واجهة Unity المستهدف في حالة `Text`. |
+| `TmpText` | `TMP_Text` | | هدف TextMeshPro في حالة `TextMeshPro`. |
+| `Source` | `AudioSource` | | مصدر الصوت المستهدف في حالة `AudioClip`. |
+| `FallbackLanguage` | `string` | `en` | اللغة المستخدمة في غياب ترجمة مطابقة. |
 
-لا يتوفّر النوع `TextMeshPro` ولا الحقل `TmpText` في CCK إلا عند تعريف رمز المعالج المسبق `CCK_ADDIN_TRANSLATABLE_TMP`.
+لا يتوفّر النوع `TextMeshPro` والحقل `TmpText` في CCK إلا عند تعريف الرمز `CCK_ADDIN_TRANSLATABLE_TMP`.
 
-### Translation_t [#translation_t]
+### Translation_t
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
-| --- | --- | --- | --- |
-| `Language` | `string` | `en` | رمز اللغة وفق معيار ISO 639-1. تعرض لوحة Inspector قائمة منسدلة من جدول `CVRTranslatable.Languages` على مستوى النوع، من `ab` للأبخازية إلى `zu` للزولو. |
-| `Text` | `string` | | النص المستخدم مع `Text` و`TextMeshPro`. |
-| `Clip` | `AudioClip` | | المقطع المستخدم مع `AudioClip`. |
-| `Object` | `GameObject` | | الكائن المستخدم مع `GameObject`. |
+|---|---|---|---|
+| `Language` | `string` | `en` | رمز ISO 639-1. تعرض لوحة Inspector قائمة منسدلة باللغات من الأبخازية `ab` إلى الزولو `zu`. |
+| `Text` | `string` | | النص في حالة `Text` و`TextMeshPro`. |
+| `Clip` | `AudioClip` | | المقطع في حالة `AudioClip`. |
+| `Object` | `GameObject` | | الكائن في حالة `GameObject`. |
 
-## سلوك المكوّن في اللعبة [#game-side-behaviour]
-
-ما زال صنف المكوّن في اللعبة يتضمّن منطق الترجمة. وهو يبحث لكل إدخال عن نسخة بلغة اللاعب، فإذا لم يجد نسخة مطابقة استخدم اللغة المحدّدة في `FallbackLanguage`، ثم طبّق الترجمة بحسب نوع الإدخال.
-
-| `Type` | الإجراء |
-| --- | --- |
-| `Text` و`TextMeshPro` | يكتب نص الترجمة المطابقة. |
-| `AudioClip` | يعيّن المقطع المطابق إلى `Source` من دون تشغيله. |
-| `GameObject` | يفعّل كائن الترجمة المطابقة ويعطّل بقية الكائنات. |
-
-## المصدر [#source]
-
-صنف المكوّن هو `ABI.CCK.Components.CVRTranslatable` في `Assembly-CSharp.dll`، وصنف المحرّر هو `ABI.CCK.Scripts.Editor.CCK_CVRTranslatableEditor` في `Assembly-CSharp-Editor.dll`.
+لتوفير لغات متعددة في الوقت الحالي، يمكن إعداد التبديل بينها يدويًا، مثل تخصيص كائن مستقل لكل لغة يفعّله أو يعطّله مكوّن [CVR Interactable](cvr-interactable).

@@ -1,240 +1,263 @@
 ---
-title: Функции хоста CVR
-description: Справочник по всем импортам модуля CVR для WASM (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage) с указанием доступных компоновщиков и проверок доступа.
+title: API CVR
+description: Справочник по API скриптов ChilloutVR по типам (Player, LocalPlayer, Avatar, AvatarPoint, Prop, Portal, Networking, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage) с сигнатурами, результатами, областью применения и допустимыми целями каждого члена.
 tags: [wasm, api, cvr]
-source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
-sourceHash: "95a35387bbbf"
+source: "CVR.Player (Assembly-CSharp.dll)"
+sourceHash: "f9095a3cefdb"
 ---
 
-Скрипты обращаются к API ChilloutVR через модуль импорта `CVR`, куда входят 226 написанных вручную функций хоста с такими именами, как `Player_fn_GetUserId_1`. Модуль охватывает работу с игроками и предметами, сетевой обмен, файловое хранилище и другие возможности игры. Привязки World, WorldSettings, WorldPermissions и FileStorage доступны только скриптам миров, остальные доступны также скриптам предметов и аватаров. Большинство методов чтения не вызывают `CheckAccess`, а методы изменения проверяют контекст владельца и область доступа.
+С помощью этих типов ChilloutVR скрипт может находить игроков, предметы, аватары и порталы, перемещать локального игрока, отправлять сетевые сообщения и сохранять файлы. Для каждого члена API приведены сигнатура C#, результат или действие, типы контента, в которых он работает, и особенности вызова.
 
-В таблицах приведены данные для CCK 4.0.3-Preview.2-WASM (модуль WASM 0.0.86) и сборки игры 27217775 из ветки public-scripting от 2026-12-08, которая соответствует стабильному выпуску 2026.4.0 с поддержкой скриптов. Модуль CCK импортирует все 226 функций под именами, которые определены в игре, и объявляет ещё 12 импортов `CVRClone_*`, для которых в игре нет функций. Поэтому код с `CVR.CVRClone` компилируется, но при выполнении в любом скрипте работают только заглушки (см. [Недоступный API](not-exposed.md#in-the-module-but-not-callable)).
+Таблицы составлены для CCK 4.0.3-Preview.2-WASM (модуль WASM CCK 0.0.86) и игры из ветки public-scripting от 2026-12-31 (сборка 27800895).
 
-## Обозначения в таблицах [#conventions]
+## Обозначения в таблицах [#reading-the-tables]
 
-В модуле `CVR` имена импортируемых методов строятся по схеме `<Type>_fn_<Method>_<n>`, а имена импортируемых методов чтения свойств следуют схеме `<Type>_get_<Property>_<n>` (см. [Справочник API](index.md#import-naming)).
+В столбце «Где работает» указано, в каких скриптах вызов действует. «Везде» означает скрипты миров, предметов и аватаров. «Мир, предмет» означает, что при обращении к члену API выполняется проверка доступа: вызов работает в мирах и предметах, а в скриптах аватаров выбрасывает исключение. В текущей сборке игры у скриптов аватаров нет владельца, необходимого для любой проверки доступа (см. [Собственный контент скрипта](index.md#your-own-content)). «Мир» означает, что вызов действует только в скриптах миров. В предмете или аватаре такой вызов компилируется, ничего не делает и возвращает значение по умолчанию.
 
-В столбце «API C#» указан член, к которому обращается скрипт. Его объявление берётся из заглушек CCK в пространствах имён `CVR` и `WasmScripting` (`Assembly-CSharp.dll`). Столбцы «Владелец» и «Область доступа» показывают, какие маски функция передаёт в `CheckAccess(owner, scope, targetScope)`. Метка `none` означает, что функция не вызывает `CheckAccess`. Если область доступа проверяется у дескриптора, переданного в аргументе, в ячейке приведено имя этого аргумента, например `Self (target)`. Под каждым заголовком указано, есть ли привязки в обоих компоновщиках или только в компоновщике для миров. Компоновщиком для предметов пользуются также скрипты аватаров. Когда скрипт предмета или аватара вызывает функцию, привязанную только для миров, срабатывает заглушка, которая возвращает значение по умолчанию.
+Вызов действует на локальном клиенте. Данные отправляются другим игрокам только в случаях, указанных в таблицах. Однако скрипты мира работают на каждом клиенте в экземпляре мира, а скрипты предмета на каждом клиенте, который разрешает их выполнение. Поэтому строка кода, изменяющая состояние локального игрока (возрождение, телепортация, скорость), воздействует на каждого игрока, на клиенте которого она выполняется. Если действие должно затронуть только одного игрока, сначала выполните проверку, например `player == LocalPlayer.PlayerObject` в событии триггера или `WasmUtils.GetOwnerContext()` в предмете.
 
-Вне главного потока Unity любая из этих функций выбрасывает `InvalidOperationException`.
+Объекты `Player`, `Prop`, `Avatar` и другие представляют собой ссылки на объекты игры. При сравнении через `==` две ссылки на одного игрока равны, а ссылка на исчезнувший объект (вышедшего игрока или удалённый предмет) равна `null`. Скрипт получает ошибки в виде исключений с сообщением игры, см. [Если вызов не работает в данном типе контента](index.md#when-a-call-does-not-work-where-you-are).
 
-В этой сборке игры контекст владельца у скрипта аватара равен `None` (см. [Справочник API](index.md#world-linker-versus-prop-linker)), поэтому любая проверка владельца в таком скрипте приводит к `WasmAccessDeniedException`, даже с маской `Any`. Из скрипта аватара работают только функции с меткой `none`.
+Добавьте в начало скриптов обе директивы, `using CVR;` и `using WasmScripting;`. При компиляции скрипта в Unity типы `Networking` и `SendType` находятся в пространстве имён `WasmScripting`, а при сборке через CCK в пространстве имён `CVR`. Поэтому полное имя типа в одном из случаев приведёт к ошибке.
 
-## Player [#player]
+## Player
 
-Оба компоновщика привязывают функции типа C# `CVR.Player`.
+`CVR.Player` представляет одного из игроков в экземпляре мира, локального или удалённого.
 
-| Импорт | API C# | Владелец | Область доступа | Примечания |
-| --- | --- | --- | --- | --- |
-| `Player_fn_GetAllPlayers_1` | `Player.GetAllPlayers()` | none | none | Включает локального игрока |
-| `Player_fn_GetRemotePlayers_1` | `Player.GetRemotePlayers()` | none | none | |
-| `Player_fn_GetUserId_1` | `GetUserId()` | Any | Any | Возвращает `Guid.Empty`, если миру не выдано разрешение `AccessUserIdentity` |
-| `Player_fn_GetUsername_1` | `GetUsername()` | Any | Any | Разрешения мира не проверяются |
-| `Player_fn_GetNetworkId_1` | `GetNetworkId()` | none | none | Сетевой идентификатор типа `short`, по которому адресуются сетевые сообщения |
-| `Player_fn_GetGameObject_1` | `GetGameObject()` | none | none | |
-| `Player_fn_GetViewPoint_1` | `GetViewPoint()` | none | none | Возвращает `AvatarPoint` |
-| `Player_fn_GetVoicePoint_1` | `GetVoicePoint()` | none | none | Возвращает `AvatarPoint` |
-| `Player_fn_GetInitialHeight_1` | `GetInitialHeight()` | none | none | |
-| `Player_fn_GetCurrentHeight_1` | `GetCurrentHeight()` | none | none | |
-| `Player_fn_GetGravity_1` | `GetGravity()` | none | none | |
-| `Player_fn_SetOriginPosition_1` | `SetOriginPosition(Vector3)` | Any | Any | Выбрасывает `NotImplementedException` |
-| `Player_fn_SetOriginRotation_1` | `SetOriginRotation(Quaternion)` | Any | Any | Выбрасывает `NotImplementedException` |
-| `Player_fn_GetWornAvatar_1` | `GetWornAvatar()` | none | none | Возвращает `CVR.Avatar` |
-| `Player_fn_GetSpawnedProps_1` | `GetSpawnedProps()` | none | none | Возвращает `CVR.Prop[]` |
+| Член API | Результат или действие | Где работает | Примечания |
+| --- | --- | --- | --- |
+| `static Player[] GetAllPlayers()` | Все игроки в экземпляре мира | Везде | Сначала удалённые игроки, последним локальный |
+| `static Player[] GetRemotePlayers()` | Все игроки, кроме локального | Везде | |
+| `string GetUserId()` | Идентификатор пользователя | Мир, предмет | `00000000-0000-0000-0000-000000000000`, если игрок не выдал текущему миру разрешение `AccessUserIdentity`, см. ниже |
+| `string GetUsername()` | Отображаемое имя игрока | Мир, предмет | Не требует разрешения |
+| `short GetNetworkId()` | Идентификатор для адресации сетевых сообщений | Везде | Чтобы указать игрока другим клиентам, отправляйте этот идентификатор вместо объекта `Player` |
+| `GameObject GetGameObject()` | Корневой объект игрока | Везде | Только для чтения, объект находится за пределами собственного контента скрипта |
+| `AvatarPoint GetViewPoint()` | Точка обзора аватара | Везде | См. [AvatarPoint](#avatarpoint) |
+| `AvatarPoint GetVoicePoint()` | Точка, из которой звучит голос игрока | Везде | Голова, кисть руки или таз, в зависимости от родительской кости точки голоса в настройках аватара |
+| `float GetInitialHeight()` | Высота точки обзора аватара в том виде, в каком он был загружен в игру, в метрах | Везде | 1,8 для удалённого игрока с ещё не загруженным аватаром |
+| `float GetCurrentHeight()` | Текущая высота точки обзора над ступнями игрока в метрах | Везде | Меняется при приседании, переходе в положение лёжа и масштабировании аватара |
+| `Vector3 GetGravity()` | Гравитация, действующая на игрока | Везде | С учётом зон гравитации |
+| `Avatar GetWornAvatar()` | Аватар игрока | Везде | `null`, пока аватар игрока не загружен на локальном клиенте: идёт скачивание или обработка, игра ожидает игрока, использующего аватар, аватар заблокирован или принудительно заменён на Lookalike фильтрами или личной модерацией, произошла ошибка либо аватар выгружен после 60 секунд (по умолчанию) скрытия по расстоянию или по лимиту отображаемых аватаров. В это время видна облегчённая копия Lookalike, замещающая фигура или, для аватара типа Generic, замещающая модель для Generic. Для локального игрока возвращается `null` при загрузке аватара, после ошибки загрузки или блокировки, а также при предварительном просмотре своего Lookalike. До версии 2026.6.0 при блокировке или ошибке загрузки возвращался замещающий аватар игры |
+| `Prop[] GetSpawnedProps()` | Предметы, размещённые локальным игроком | Везде | Возвращает предметы локального игрока независимо от того, у какого игрока вызван метод. Элемент равен `null`, пока соответствующий предмет загружается |
+| `void SetOriginPosition(Vector3 targetPos)` | Ничего | Мир, предмет | В текущей сборке игры метод не реализован: вызов выбрасывает исключение, и скрипт получает `WasmRemoteException` с сообщением "The method or operation is not implemented." Используйте `LocalPlayer.CharacterController.SetPosition` |
+| `void SetOriginRotation(Quaternion targetRot)` | Ничего | Мир, предмет | В текущей сборке игры метод не реализован: вызов выбрасывает исключение, и скрипт получает `WasmRemoteException` с сообщением "The method or operation is not implemented." Используйте `LocalPlayer.CharacterController.SetRotation` |
 
-Чтобы переместить локального игрока, вызовите один из методов [LocalPlayer.CharacterController](character-controller.md), например `TeleportTo` или `SetPosition`, поскольку вызовы `SetOrigin*` из таблицы приводят к исключению.
+Метод `GetUserId()` учитывает решение игрока о разрешениях текущего мира, в том числе при вызове из скрипта предмета. В обработчике `OnWorldPermissionsChanged`, сразу после подтверждения запроса игроком, он ещё возвращает пустой идентификатор, поскольку игра применяет новое решение после вызова скриптов. Прочитайте идентификатор позже, например в следующем `Update`. См. [Разрешения мира](../world-permissions.md).
 
-## LocalPlayer [#localplayer]
+## LocalPlayer
 
-Оба компоновщика привязывают функции типа C# `CVR.LocalPlayer`. За движение и физику локального игрока отвечает вложенный класс `LocalPlayer.CharacterController`, методы которого описаны в [справочнике контроллера персонажа](character-controller.md).
+`CVR.LocalPlayer` представляет собой статический класс для игрока на данном компьютере. За движение и физику отвечает `LocalPlayer.CharacterController`, которому посвящена отдельная страница [LocalPlayer.CharacterController](character-controller.md).
 
-| Импорт | API C# | Владелец | Область доступа | Примечания |
-| --- | --- | --- | --- | --- |
-| `LocalPlayer_get_PlayerObject_1` | `LocalPlayer.PlayerObject` | none | none | Дескриптор `Player` для локального игрока |
-| `LocalPlayer_fn_GetPlaySpaceScale_1` | `GetPlaySpaceScale()` | none | none | |
-| `LocalPlayer_fn_GetPlaySpaceOffset_1` | `GetPlaySpaceOffset()` | none | none | |
-| `LocalPlayer_fn_SetHeadHiddenCamera_1` | `SetHeadHiddenCamera(Camera, bool)` | Any | Self (camera) | Скрывает голову локального аватара для указанной камеры. Камера должна находиться в вашем контенте |
-| `LocalPlayer_fn_Respawn_1` | `Respawn()` | Any | Any | |
+| Член API | Результат или действие | Где работает | Примечания |
+| --- | --- | --- | --- |
+| `static Player PlayerObject { get; }` | Локальный игрок в виде `Player` | Везде | Сравнивайте через `==`, чтобы найти локального игрока в событиях и списках |
+| `static float GetPlaySpaceScale()` | Отношение роста аватара к реальному росту игрока в режиме VR или к 1,6 м в режиме без VR | Везде | |
+| `static Vector3 GetPlaySpaceOffset()` | Смещение гарнитуры VR относительно центра игровой зоны в плоскости пола | Везде | `Vector3.zero` в режиме без VR |
+| `static void SetHeadHiddenCamera(Camera camera, bool hideHead)` | Скрывает голову локального аватара в изображении с камеры `camera` | Мир, предмет | Камера должна входить в собственный контент скрипта. Передайте `false`, чтобы снова показать голову |
+| `static void Respawn()` | Перемещает локального игрока в одну из точек появления мира | Мир, предмет | Учитывает правила и радиус появления, поднимает игрока с сиденья, оставляет открытые меню открытыми и вызывает `OnPlayerRespawned` |
 
-При переносе старого скрипта замените вызовы `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation`, `SetImmobilized`, `IgnoreCollision` и подобных функций. Этих функций больше нет в `LocalPlayer`, а соответствующие методы теперь доступны в `LocalPlayer.CharacterController`.
+Метод `Respawn()` и каждый метод записи `CharacterController` действуют на игрока, на клиенте которого выполняется соответствующая строка кода. В предмете это каждый игрок, на клиенте которого работает его скрипт (по умолчанию разместивший предмет игрок и его друзья), поэтому вызов `LocalPlayer.Respawn()` в `Start` скрипта предмета приводит к возрождению всех этих игроков. В старых скриптах, где вызываются `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation`, `SetImmobilized` или `IgnoreCollision`, нужно использовать соответствующие методы `LocalPlayer.CharacterController`.
 
-## Avatar [#avatar]
+## Avatar
 
-Оба компоновщика привязывают функции типа C# `CVR.Avatar`.
+`CVR.Avatar` представляет загруженный аватар в экземпляре мира. В Unity тоже есть класс `Avatar`, поэтому в скрипте с обеими директивами `using CVR;` и `using UnityEngine;` указывайте `CVR.Avatar`, иначе сборка завершится ошибкой CS0104.
 
-| Импорт | API C# | Владелец | Область доступа | Примечания |
-| --- | --- | --- | --- | --- |
-| `Avatar_fn_GetAllAvatars_1` | `Avatar.GetAllAvatars()` | none | none | |
-| `Avatar_fn_GetCurrentAvatar_1` | `Avatar.GetCurrentAvatar()` | none | none | Возвращает аватар, на котором запущен скрипт. Вне аватара возвращает `null` |
-| `Avatar_fn_GetWearer_1` | `GetWearer()` | none | none | |
-| `Avatar_fn_GetName_1` | `GetName()` | none | none | |
-| `Avatar_fn_GetContentId_1` | `GetContentId()` | none | none | |
-| `Avatar_fn_GetRootObject_1` | `GetRootObject()` | none | none | |
-| `Avatar_fn_GetRootTransform_1` | `GetRootTransform()` | none | none | |
-| `Avatar_fn_SetCollisionExcludeLayers_1` | `SetCollisionExcludeLayers(LayerMask)` | Any | Any | Область доступа не ограничивает выбор аватара. Скрипт мира или предмета может задать слои для любого аватара |
-| `Avatar_fn_GetCollisionExcludeLayers_1` | `GetCollisionExcludeLayers()` | none | none | |
-| `Avatar_fn_ResetCollisionExcludeLayers_1` | `ResetCollisionExcludeLayers()` | Any | Any | |
+| Член API | Результат или действие | Где работает | Примечания |
+| --- | --- | --- | --- |
+| `static Avatar[] GetAllAvatars()` | Все загруженные аватары, включая локальный | Везде | |
+| `static Avatar GetCurrentAvatar()` | В скрипте аватара тот аватар, на котором работает скрипт | Везде | `null` в скриптах миров и предметов |
+| `Player GetWearer()` | Игрок, использующий аватар | Везде | `null`, если аватар никто не использует |
+| `string GetName()` | Имя, под которым опубликован аватар | Везде | |
+| `string GetContentId()` | Идентификатор контента аватара | Везде | |
+| `GameObject GetRootObject()` | Корневой объект аватара | Везде | Только для чтения |
+| `Transform GetRootTransform()` | Корневой Transform аватара | Везде | Только для чтения |
+| `void SetCollisionExcludeLayers(LayerMask layerMask)` | Указывает всем коллайдерам аватара игнорировать столкновения с этими слоями | Мир, предмет | Для любого аватара, только на локальном клиенте. Заменяет набор исключаемых слоёв каждого коллайдера, включая неактивные |
+| `LayerMask GetCollisionExcludeLayers()` | Последняя маска, заданная через этот API | Везде | `0`, пока маска не задана. Метод не считывает настройки коллайдеров |
+| `void ResetCollisionExcludeLayers()` | Очищает набор исключаемых слоёв всех коллайдеров аватара | Мир, предмет | Полностью убирает исключения, без восстановления настроек загруженного аватара |
 
-## AvatarPoint [#avatarpoint]
+## AvatarPoint
 
-Оба компоновщика привязывают функции типа C# `CVR.AvatarPoint`, экземпляры которого возвращают методы `Player.GetViewPoint()` и `GetVoicePoint()`. Функции из этого раздела не вызывают `CheckAccess`.
+`CVR.AvatarPoint` представляет отслеживаемую точку на аватаре игрока. Её можно получить через `Player.GetViewPoint()` или `Player.GetVoicePoint()`. Все члены этого типа работают в скриптах миров, предметов и аватаров, поскольку для них нет проверок доступа.
 
-| Импорт | API C# |
+| Член API | Результат |
 | --- | --- |
-| `AvatarPoint_fn_GetPointTransform_1` | `GetPointTransform()` |
-| `AvatarPoint_fn_GetPointPosition_1` | `GetPointPosition()` (мировые координаты) |
-| `AvatarPoint_fn_GetLocalPointPosition_1` | `GetLocalPointPosition()` |
-| `AvatarPoint_fn_GetRelativePointPosition_1` | `GetRelativePointPosition()` |
-| `AvatarPoint_fn_GetPointRotation_1` | `GetPointRotation()` (мировые координаты) |
-| `AvatarPoint_fn_GetLocalPointRotation_1` | `GetLocalPointRotation()` |
-| `AvatarPoint_fn_GetRelativePointRotation_1` | `GetRelativePointRotation()` |
-| `AvatarPoint_fn_GetPointForward_1` | `GetPointForward()` |
-| `AvatarPoint_fn_GetPointRight_1` | `GetPointRight()` |
-| `AvatarPoint_fn_GetPointUp_1` | `GetPointUp()` |
+| `Transform GetPointTransform()` | Transform точки на аватаре или `null`, пока аватар не загружен (см. ниже) |
+| `Vector3 GetPointPosition()` | Положение в мировых координатах |
+| `Vector3 GetLocalPointPosition()` | Положение относительно объекта, к которому прикреплена точка (кости головы для точки обзора, родительской кости точки голоса или корневого объекта аватара для негуманоидного аватара) |
+| `Vector3 GetRelativePointPosition()` | Разность положения точки в мировых координатах и положения корневого объекта аватара (объекта игрока, пока аватар не загружен), без учёта поворота |
+| `Quaternion GetPointRotation()` | Поворот в мировых координатах |
+| `Quaternion GetLocalPointRotation()` | Поворот относительно объекта, к которому прикреплена точка |
+| `Quaternion GetRelativePointRotation()` | Поворот относительно поворота корневого объекта аватара (объекта игрока, пока аватар не загружен) |
+| `Vector3 GetPointForward()`, `GetPointRight()`, `GetPointUp()` | Оси точки в мировых координатах |
 
-В модуле CCK у этих функций следующие сигнатуры.
+При загрузке аватара игра размещает точку обзора на кости головы в позиции обзора аватара и ориентирует её по направлению вперёд аватара в исходной позе. Точка голоса размещается на выбранной в настройках аватара родительской кости точки голоса, в позиции голоса. Обе точки следуют за своими костями, поэтому наклон точки обзора повторяет наклон кости головы. Её направление может отличаться от направления камеры. Чтобы направление точно совпадало с прицелом в режиме без VR, используйте `Camera.main` (см. [Камеры CVR](cvr-camera.md#the-players-view-cameramain)).
 
-| API C# | Возвращаемое значение | Что возвращает игра |
+У негуманоидного аватара нет кости головы, поэтому игра прикрепляет обе точки к корневому объекту аватара в позициях обзора и голоса. Метод `GetPointTransform()` по-прежнему возвращает Transform, но точка поворачивается только вместе с корневым объектом аватара, поэтому её вектор направления вперёд не наклоняется вверх или вниз.
+
+Пока локальный клиент отображает удалённого игрока в виде его [Lookalike](/avatars/lookalikes) или замещающей фигуры (аватар загружается, скрыт по расстоянию, заблокирован или не загрузился из-за ошибки), все методы чтения, кроме `GetPointTransform()`, используют точку обзора или голоса замещающей модели, которая следует за её головой. Локальные значения в этом случае вычисляются относительно головы замещающей модели. Метод `GetPointTransform()` продолжает возвращать точку самого аватара: точку скрытого аватара, пока тот загружен, и `null` после выгрузки.
+
+Если аватар игрока объявлен по сети как Generic, другие игроки видят замещающую модель игры для Generic вместо гуманоидного Lookalike или замещающей фигуры, хотя при ошибке загрузки аватара по-прежнему отображается красная замещающая фигура. У замещающей модели для Generic нет точки обзора или голоса. Методы чтения для такого игрока используют точку скрытого аватара, пока он загружен, а в остальных случаях точку на 1,6 м выше объекта игрока с поворотом этого объекта. Та же точка на высоте 1,6 м используется для удалённого игрока, у которого нет ни загруженного аватара, ни Lookalike, ни замещающей фигуры.
+
+Замещающая фигура локального игрока, отображаемая при загрузке аватара, после ошибки загрузки или блокировки, а также его Lookalike при предварительном просмотре устроены как обычный аватар. Точки локального игрока и результат `GetPointTransform()` соответствуют этой модели. Transform точек находятся за пределами собственного контента скрипта, поэтому доступны только для чтения.
+
+## Prop
+
+`CVR.Prop` представляет предмет, размещённый в экземпляре мира.
+
+| Член API | Результат или действие | Где работает | Примечания |
+| --- | --- | --- | --- |
+| `static Prop[] GetAllProps()` | Все предметы в экземпляре мира | Везде | Элемент равен `null`, когда на локальном клиенте нет загруженного объекта этого предмета, например при скачивании или после скрытия игроком |
+| `static Prop GetCurrentProp()` | В скрипте предмета тот предмет, на котором работает скрипт | Везде | `null` в скриптах миров и аватаров |
+| `Player GetSpawner()` | Игрок, разместивший предмет | Везде | `null`, если игрока нет в экземпляре мира |
+| `string GetName()` | Имя, под которым опубликован предмет | Везде | |
+| `string GetContentId()` | Идентификатор контента предмета | Везде | |
+| `GameObject GetRootObject()` | Корневой объект предмета | Везде | Только для чтения, если предмет не входит в собственный контент скрипта |
+| `Transform GetRootTransform()` | Корневой Transform предмета | Везде | Только для чтения, если предмет не входит в собственный контент скрипта |
+| `void Destroy()` | Удаляет предмет | Мир, предмет | Из скрипта предмета вызов разрешён только на клиенте игрока, разместившего предмет. На остальных клиентах он выбрасывает исключение. См. ниже |
+| `void SetCollisionExcludeLayers(LayerMask layerMask)` | Указывает всем коллайдерам предмета игнорировать столкновения с этими слоями | Мир, предмет | Для любого предмета, только на локальном клиенте. Заменяет набор исключаемых слоёв каждого коллайдера |
+| `LayerMask GetCollisionExcludeLayers()` | Последняя маска, заданная через этот API | Везде | `0`, пока маска не задана |
+| `void ResetCollisionExcludeLayers()` | Очищает набор исключаемых слоёв всех коллайдеров предмета | Мир, предмет | Полностью убирает исключения |
+
+Действие `Destroy()` зависит от того, кто разместил предмет. Если его разместил локальный игрок, предмет удаляется у всех. Любой другой предмет лишь скрывается на локальном клиенте, как при выборе Hide в меню. На предметы, входящие в состав мира или размещённые самой игрой, вызов не действует. Скрипт мира выполняется на каждом клиенте, поэтому вызов `Destroy()` на всех клиентах удаляет предмет: клиент разместившего его игрока удаляет предмет для всех.
+
+Этот скрипт предмета удаляет свой предмет через минуту. Действие выполняется только на клиенте разместившего предмет игрока, поскольку лишь там разрешён вызов `Destroy()`:
+
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+public partial class TimedProp : WasmBehaviour
+{
+    public float lifetime = 60f;
+    float timer;
+
+    void Update()
+    {
+        // Every client runs this script. Only the spawner's copy may delete the prop.
+        if (WasmUtils.GetOwnerContext() != CVRScriptOwnerContext.Self) return;
+
+        timer += Time.deltaTime;
+        if (timer < lifetime) return;
+
+        Prop prop = Prop.GetCurrentProp();
+        if (prop != null) prop.Destroy();   // spawned by this player: removed for everyone
+        enabled = false;
+    }
+}
+```
+
+## Portal
+
+`CVR.Portal` представляет портал в экземпляре мира. Скрипт получает порталы в обработчиках `OnPortalCreated(Portal portal)` и `OnPortalDestroyed(Portal portal)`, см. [События](../events.md).
+
+| Член API | Результат или действие | Где работает | Примечания |
+| --- | --- | --- | --- |
+| `Player Spawner { get; }` | Игрок, разместивший портал | Везде | `null` после исчезновения портала или если игрока нет в экземпляре мира |
+| `GameObject RootObject { get; }` | Корневой объект портала | Везде | `null` после исчезновения портала |
+| `Transform RootTransform { get; }` | Корневой Transform портала | Везде | `null` после исчезновения портала |
+| `Vector3 GetPosition()` | Положение портала | Везде | `Vector3.zero` после исчезновения портала |
+| `Quaternion GetRotation()` | Поворот портала | Везде | `Quaternion.identity` после исчезновения портала |
+| `void SetPosition(Vector3 position)` | Перемещает портал | Мир, предмет | Для любого портала, только на локальном клиенте. После исчезновения портала вызов игнорируется |
+| `void SetRotation(Quaternion rotation)` | Поворачивает портал | Мир, предмет | Те же условия, что и для `SetPosition` |
+| `bool IsAnchored()` | Прикреплён ли портал к родительскому объекту | Везде | Обычно возвращает true только для порталов, размещённых в мире с помощью CCK |
+
+В отличие от других типов, ссылка на `Portal` при сравнении никогда не равна `null` после закрытия портала. Используйте проверку `portal.RootObject == null`.
+
+## Networking
+
+`Networking` позволяет передавать байты между копиями скрипта на разных клиентах. На странице [Сетевой обмен](../networking.md) описаны доставка сообщений, лимиты и схемы управления общим состоянием.
+
+| Член API | Результат или действие | Где работает | Примечания |
+| --- | --- | --- | --- |
+| `static void SendMessage(Span<byte> message, short[] playerIds = null, SendType sendType = SendType.Unreliable, bool loopback = false)` | Ставит в очередь сообщение для того же контента на других клиентах | Везде | При значении `playerIds`, равном `null` или пустому массиву, сообщение отправляется всем остальным игрокам. В списке пропускаются идентификатор локального игрока и идентификаторы отсутствующих игроков. Если получателей не осталось, сообщение не отправляется |
+| `static void SendMessage(BufferWriter writer, short[] playerIds = null, SendType sendType = SendType.Unreliable, bool loopback = false)` | То же действие, с отправкой `writer.Span` | Везде | См. [BufferReader и BufferWriter](buffer-reader-writer.md) |
+| `static OnReceiveMessageEvent OnReceiveMessage` | Поле обработчика с сигнатурой `void (Player sender, Span<byte> message)` | Везде | Обычное поле делегата: добавляйте обработчик через `+=`, поскольку `=` заменяет обработчики, добавленные другими компонентами WASM. Диапазон действителен только во время вызова, поэтому скопируйте данные, которые нужны после него |
+| `static bool WillMessageBeDropped(int messageSize)` | Будет ли сейчас отброшено сообщение такого размера | Везде | |
+| `static float NetworkCloggedPercentage()` | Используемая доля лимита на всплеск исходящего трафика | Везде | Дробное значение от 0 до 1, без перевода в проценты |
+| `static int Ping { get; }` | Время прохождения сообщения до игрового сервера и обратно в миллисекундах | Везде | |
+| `static Player GetInstanceOwner()` | Ссылка без реального игрока | Везде | Заглушка в этой сборке: результат не равен ни одному игроку. Используйте схему с наименьшим сетевым идентификатором со страницы [Сетевой обмен](../networking.md) |
+| `static long GetServerStartTime()` | `0` | Везде | Заглушка в этой сборке |
+| `static long GetServerUptime()` | Текущее время Unix в миллисекундах | Везде | Поскольку время запуска равно `0` |
+
+Сообщение длиной больше 8113 байт или сообщение, после добавления которого размер очереди превысил бы 262144 байта, отбрасывается без ошибки. То же самое происходит со всеми сообщениями, отправленными в отсутствие подключения клиента. Тип `SendType` содержит значения `Unreliable`, `UnreliableSequenced` и `Reliable`. В текущей сборке игры сообщения с `UnreliableSequenced` отправляются так же, как с `Unreliable`. При `loopback: true` локальный обработчик `OnReceiveMessage` тоже вызывается сразу, без передачи по сети, с локальным игроком в качестве отправителя.
+
+## WasmUtils
+
+`WasmScripting.WasmUtils` позволяет получить сведения о самом скрипте и об объектах. Ни один из его членов не выполняет проверку доступа.
+
+| Член API | Результат | Примечания |
 | --- | --- | --- |
-| `Transform GetPointTransform()` | `Transform` | Опорный Transform или `null`, если у аватара его нет (см. ниже) |
-| `Vector3 GetPointPosition()` | Позиция в мировых координатах | Позиция опорного Transform или запасной точки, если опорного Transform нет |
-| `Vector3 GetLocalPointPosition()` | Позиция в локальных координатах | Относительно кости головы для точки обзора или родительской кости точки голоса |
-| `Vector3 GetRelativePointPosition()` | `Vector3` | Позиция точки за вычетом позиции корня аватара |
-| `Quaternion GetPointRotation()` | Поворот в мировых координатах | |
-| `Quaternion GetLocalPointRotation()` | Поворот в локальных координатах | |
-| `Quaternion GetRelativePointRotation()` | `Quaternion` | Поворот точки относительно поворота корня аватара |
-| `Vector3 GetPointForward()`, `GetPointRight()`, `GetPointUp()` | Направления в мировых координатах | Оси опорного Transform или запасной точки |
+| `static CVRScriptObjectContext GetObjectContext()` | `World`, `Prop` или `Avatar`: тип контента, для которого собран скрипт | Определяется при сборке, поэтому не требует вычислений во время выполнения |
+| `static CVRScriptScopeContext GetScopeContext(UnityEngine.Object unityObject)` | `Self` для собственного контента скрипта, `ExternalContent` для остального контента, `None` для ресурса префаба | Проверьте область доступа перед изменением объекта, созданного вне скрипта. Уничтоженный объект сохраняет прежнее значение области доступа, поэтому сначала выполните проверку `== null` |
+| `static CVRScriptOwnerContext GetOwnerContext()` | Предмет: `Self` на клиенте разместившего его игрока, `Other` на остальных. Мир: `Any`. Аватар: `None` в этой сборке | Для мира возвращается `Any`, хотя в комментарии CCK указано `Self`. В общем коде для миров и предметов используйте проверку `(GetOwnerContext() & CVRScriptOwnerContext.Self) != 0` |
 
-Точки обзора и голоса создают классы `ABI_RC.Core.Player.AvatarTracking.PlayerAvatarPoint` и `AvatarHeadPoint` из `Assembly-CSharp.dll`. Когда аватар загружается, игра создаёт для точки обзора опорный Transform и делает его дочерним объектом кости головы. Для точки голоса родительская кость определяется настройкой аватара. Игра размещает опорный Transform в соответствующей точке и поворачивает его так, чтобы направление вперёд совпало с направлением аватара в состоянии покоя. Точка обзора перемещается и поворачивается вместе с костью головы, в том числе повторяет её наклон вверх и вниз. Камера может смотреть в другом направлении, поэтому для точного совпадения с прицелом используйте `Camera.main` (см. [Камеры CVR](cvr-camera.md#the-players-view-cameramain)).
+Числовые значения: `CVRScriptObjectContext.None` 0, `Avatar` 1, `Prop` 2, `World` 4; `CVRScriptScopeContext.None` 0, `Self` 1, `ExternalContent` 2, `Any` 3; `CVRScriptOwnerContext.None` 0, `Self` 1, `Other` 2, `Any` 3.
 
-Если аватар негуманоидный или точка помечена как скрытая, все методы чтения берут данные запасной точки, расположенной на 1,6 м выше объекта игрока. В текущей сборке игры флаг скрытия нигде не устанавливается. Поворот запасной точки совпадает с поворотом объекта игрока, поэтому её вектор направления вперёд остаётся горизонтальным. Опорный Transform и Transform запасной точки принадлежат игровым объектам с тегом `ABI_INTERNAL_OBJECT`. Область доступа `ExternalContent` у их дескрипторов позволяет читать данные таких объектов, а перемещать их из скрипта нельзя.
+`WasmScripting.ProxyExtensions` добавляет метод `bool IsDestroyed(this object obj)`, который возвращает true, когда объект перестаёт существовать. Это та же проверка, что и `obj == null`. Возможность добавить компонент собственного класса `WasmBehaviour` через `GameObject.AddComponent<T>()` видна в API, но в текущей сборке игры такой вызов выбрасывает исключение (см. [Недоступный API](not-exposed.md#in-the-module-but-not-callable)). Вызов `CVR.CVRUtils.CrashVM()` работает в игре: он останавливает все скрипты мира или данной копии предмета либо аватара на локальном клиенте до повторной загрузки контента. Метод есть только в API для сборки, поэтому поместите вызов внутрь условия `#if CVR_SCRIPTING_ENVIRONMENT`, иначе компиляция в Unity завершится ошибкой (см. [Ограничения](../limits.md#what-a-call-that-runs-over-does)).
 
-## Prop [#prop]
+## World
 
-Оба компоновщика привязывают функции типа C# `CVR.Prop`, который служит обёрткой для `CVRSpawnable`.
+`CVR.World` предназначен для получения сведений о текущем мире. Все три члена доступны только скриптам миров, но ни один из них в текущей сборке игры не реализован. При вызове скрипт получает исключение `WasmRemoteException` с сообщением "The method or operation is not implemented." Конструкция `catch (NotImplementedException)` такое исключение не перехватит. Перехватывайте `Exception`.
 
-| Импорт | API C# | Владелец | Область доступа | Примечания |
-| --- | --- | --- | --- | --- |
-| `Prop_fn_GetAllProps_1` | `Prop.GetAllProps()` | none | none | |
-| `Prop_fn_GetCurrentProp_1` | `Prop.GetCurrentProp()` | none | none | Возвращает предмет, на котором запущен скрипт. Вне предмета возвращает `null` |
-| `Prop_fn_GetSpawner_1` | `GetSpawner()` | none | none | |
-| `Prop_fn_GetName_1` | `GetName()` | none | none | |
-| `Prop_fn_GetContentId_1` | `GetContentId()` | none | none | |
-| `Prop_fn_GetRootObject_1` | `GetRootObject()` | none | none | |
-| `Prop_fn_GetRootTransform_1` | `GetRootTransform()` | none | none | |
-| `Prop_fn_Destroy_1` | `Destroy()` | Self | Any (target) | Вызывает `CVRSpawnable.Delete()`. Работает в мирах и в скрипте предмета на клиенте игрока, который разместил предмет |
-| `Prop_fn_SetCollisionExcludeLayers_1` | `SetCollisionExcludeLayers(LayerMask)` | Any | Any (target) | |
-| `Prop_fn_GetCollisionExcludeLayers_1` | `GetCollisionExcludeLayers()` | none | none | |
-| `Prop_fn_ResetCollisionExcludeLayers_1` | `ResetCollisionExcludeLayers()` | Any | Any (target) | |
-
-Даже проверку «Any (target)» не проходит дескриптор с областью доступа `None`, который соответствует ресурсу префаба.
-
-## Portal [#portal]
-
-Оба компоновщика привязывают функции типа C# `CVR.Portal`.
-
-| Импорт | API C# | Владелец | Область доступа | Примечания |
-| --- | --- | --- | --- | --- |
-| `Portal_fn_GetPosition_1` | `GetPosition()` | none | none | |
-| `Portal_fn_GetRotation_1` | `GetRotation()` | none | none | |
-| `Portal_fn_SetPosition_1` | `SetPosition(Vector3)` | Any | Any (target) | Вызов игнорируется, если портал уже недействителен |
-| `Portal_fn_SetRotation_1` | `SetRotation(Quaternion)` | Any | Any (target) | |
-| `Portal_fn_IsAnchored_1` | `IsAnchored()` | none | none | |
-| `Portal_get_Spawner_1` | `Spawner` | none | none | |
-| `Portal_get_RootObject_1` | `RootObject` | none | none | |
-| `Portal_get_RootTransform_1` | `RootTransform` | none | none | |
-
-## Networking [#networking]
-
-Оба компоновщика привязывают функции типа C# `WasmScripting.Networking`, и ни одна из них не вызывает `CheckAccess`. Правила передачи сообщений и ограничения на их отправку описаны в разделе [Сетевой обмен](../networking.md).
-
-| Импорт | API C# | Примечания |
-| --- | --- | --- |
-| `Networking_fn_SendMessage_1` | `SendMessage(Span<byte>` или `BufferWriter, short[] playerIds = null, SendType = Unreliable, bool loopback = false)` | Хост получает `(msgPtr, msgLen, idsPtr, idsLen, sendType)`. Возврат сообщения самому отправителю обрабатывается внутри модуля WASM. Хост никогда не ставит сообщение для локального клиента в очередь |
-| `Networking_fn_WillMessageBeDropped_1` | `WillMessageBeDropped(int)` | Возвращает true, если с этим сообщением размер очереди превысит 262144 байта или если одно сообщение вместе с 15 байтами заголовков превысит лимит пакета в 8128 байт |
-| `Networking_fn_NetworkCloggedPercentage_1` | `NetworkCloggedPercentage()` | Текущий объём данных в серии отправок, делённый на 32768. Результат не ограничивается диапазоном |
-| `Networking_fn_GetInstanceOwner_1` | `GetInstanceOwner()` | В текущей сборке это заглушка. Она возвращает дескриптор `0` без поиска владельца. Модуль WASM получает обёртку `Player`, за которой нет реального игрока, поэтому `GetInstanceOwner() == LocalPlayer.PlayerObject` никогда не выполняется. Используйте игрока с наименьшим сетевым идентификатором, как описано на странице [Сетевой обмен](../networking.md#authority-patterns) |
-| `Networking_get_Ping_1` | `Ping` | Миллисекунды |
-| `Networking_fn_GetServerStartTime_1` | `GetServerStartTime()` | В этой сборке игры возвращает `0` |
-| `Networking_fn_GetServerUptime_1` | `GetServerUptime()` | Текущее время Unix в миллисекундах за вычетом времени запуска. В этой сборке результат равен текущему времени Unix |
-
-Входящие сообщения поступают через экспорт модуля WASM `CVR_Networking_OnReceiveMessage` и доступны скрипту через делегат `Networking.OnReceiveMessage(Player sender, Span<byte> message)`.
-
-## WasmUtils [#wasmutils]
-
-Оба компоновщика привязывают функции типа C# `WasmScripting.WasmUtils`. Для `WasmUtils_fn_IsDestroyed_1`, `WasmUtils_fn_AddWasmBehaviour_1` и `WasmUtils_fn_CrashVM_1` пакет CCK не объявляет публичных заглушек в `CVR.CCK.Wasm`. Эти три функции вызываются только внутри модуля WASM из CCK. На стороне хоста их реализации распределены между `WasmScripting.UtilBindings` и `WasmScripting.WasmUtilsBindings`.
-
-| Импорт | API C# | Владелец | Область доступа | Примечания |
-| --- | --- | --- | --- | --- |
-| `WasmUtils_fn_GetScopeContext_1` | `WasmUtils.GetScopeContext(Object)` | none | none | Область доступа дескриптора на стороне хоста |
-| `WasmUtils_fn_GetOwnerContext_1` | `WasmUtils.GetOwnerContext()` | none | none | Контекст владельца этой виртуальной машины |
-| `WasmUtils_fn_IsDestroyed_1` | Среда выполнения | none | none | Возвращает true, если объект в обёртке больше не существует. В редакторе ту же проверку на C# выполняет `ProxyExtensions.IsDestroyed()` |
-| `WasmUtils_fn_AddWasmBehaviour_1` | Среда выполнения | Any | Self (GameObject) | Добавляет `WasmRuntimeBehaviour` и вызывает `LateInitialize`, передавая идентификатор поведения |
-| `WasmUtils_fn_CrashVM_1` | Среда выполнения | none | none | Помечает виртуальную машину как аварийно завершившуюся и выбрасывает исключение |
-
-У `WasmUtils.GetObjectContext()` нет импорта хоста, поскольку результат определяет сам модуль WASM.
-
-## World [#world]
-
-Функции типа C# `CVR.World` привязывает только компоновщик для миров.
-
-| Импорт | API C# | Примечания |
-| --- | --- | --- |
-| `World_fn_GetCurrentWorld_1` | `World.GetCurrentWorld()` | В этой сборке игры выбрасывает `NotImplementedException` |
-| `World_get_Name_1` | `Name` | Выбрасывает `NotImplementedException` |
-| `World_get_ContentId_1` | `ContentId` | Выбрасывает `NotImplementedException` |
-
-## WorldSettings [#worldsettings]
-
-Функции типа C# `CVR.WorldSettings` привязывает только компоновщик для миров. Их назначение описано в разделе [Настройки мира](world-settings.md).
-
-| Импорт | API C# | Владелец | Область доступа | Что вызывает |
-| --- | --- | --- | --- | --- |
-| `WorldSettings_fn_SetPropVisibility_1` | `SetPropVisibility(bool)` | Any | Any | `SpawnableManager.SetSpawnableVisibility` |
-| `WorldSettings_fn_SetPlayerVisibility_1` | `SetPlayerVisibility(bool)` | Any | Any | `CVRPlayerManager.SetRemotePlayerVisibility` |
-
-## WorldPermissions [#worldpermissions]
-
-Функцию типа C# `WasmScripting.WorldPermissions` привязывает только компоновщик для миров. И в CCK, и в игре за привязку хоста отвечает класс `WasmScripting.WorldPermissionsBindings`. О назначении разрешений см. раздел [Разрешения мира](../world-permissions.md).
-
-| Импорт | API C# | Владелец | Область доступа | Примечания |
-| --- | --- | --- | --- | --- |
-| `WorldPermissions_fn_Request_1` | `WorldPermissions.Request(WorldPermissions)` | Any | Any | Читает набор запрошенных разрешений из памяти модуля WASM и при необходимости открывает окно запроса |
-
-Набор выданных разрешений поступает через экспорт модуля WASM `CVR_WorldPermissions_OnWorldPermissionsChanged` и доступен скрипту в `WorldPermissions.CurrentPermissions`.
-
-## FileStorage [#filestorage]
-
-Функции типа C# `WasmScripting.FileStorage` привязывает только компоновщик для миров. Каждая функция сначала проверяет доступ с масками `(Any, Any)`, после чего `FileStorageManager` выбрасывает исключение, если миру не выдано разрешение `FileStorageApiAllowed`. Подробнее об этом API см. в разделе [Файловое хранилище](../file-storage.md).
-
-| Импорт | API C# |
+| Член API | Предполагаемый результат |
 | --- | --- |
-| `FileStorage_fn_ReadFile_1` | `ReadFile(string)` |
-| `FileStorage_fn_ReadFile_2` | `ReadFile(string, int offset, int length)` |
-| `FileStorage_fn_WriteFile_1` | `WriteFile(string, Span<byte>)` |
-| `FileStorage_fn_WriteFile_2` | `WriteFile(string, Span<byte>, int offset)` |
-| `FileStorage_fn_DeleteFile_1` | `DeleteFile(string)` |
-| `FileStorage_fn_RenameFile_1` | `RenameFile(string, string)` |
-| `FileStorage_fn_FileExists_1` | `FileExists(string)` |
-| `FileStorage_fn_GetFiles_1` | `GetFiles()` |
-| `FileStorage_fn_GetFileSize_1` | `GetFileSize(string)` |
-| `FileStorage_fn_GetTotalSize_1` | `GetTotalSize()` |
-| `FileStorage_fn_GetTotalCapacity_1` | `GetTotalCapacity()` |
+| `static World GetCurrentWorld()` | Текущий мир |
+| `string Name { get; }` | Имя мира |
+| `string ContentId { get; }` | Идентификатор контента мира |
 
-## API за пределами модуля CVR [#not-in-the-cvr-module]
+## WorldSettings
 
-Часть API, связанного с ChilloutVR, находится за пределами этого модуля. `CVR.CVRInput` не требует функций хоста, поскольку читает структуру, которую хост записывает в память модуля WASM (см. [CVR Input](cvr-input.md)). Для `CVR.CVRCamera` в CCK объявлены заглушки, для которых в этой сборке нет функций хоста (см. [Камеры CVR](cvr-camera.md)). Вручную написанные привязки `Debug.Log*`, `Object.Destroy`, `Object.Instantiate`, `GameObject.GetComponent*` и `AddComponent` входят в модуль импорта `UnityEngine` и реализованы в пространстве имён `WasmScripting.Bindings.Manual` сборки `Assembly-CSharp.dll` (см. [Каталог привязок](bindings-surface.mdx)).
+`CVR.WorldSettings` позволяет скрывать предметы или других игроков для локального игрока. Оба члена работают только в скриптах миров. В предметах и аватарах вызовы ничего не делают. На странице [Настройки мира](world-settings.md) описано, что при этом видит игрок.
 
-## Исходный код [#source]
-
-| Код | Назначение |
+| Член API | Действие |
 | --- | --- |
-| Пространство имён `WasmScripting` в `Assembly-CSharp.dll` | Копии привязок хоста в CCK. |
-| Заглушки CCK в пространствах имён `CVR` и `WasmScripting` (`Assembly-CSharp.dll`) | API C#, с которым компилируется ваш скрипт. |
-| `PlayerBindings`, `WasmScripting.LocalPlayerBindings`, `WasmScripting.AvatarBindings`, `WasmScripting.PropBindings`, `WasmScripting.PortalBindings`, `WasmScripting.NetworkingBindings`, `WasmScripting.UtilBindings`, `WasmScripting.WasmUtilsBindings`, `WasmScripting.WorldBindings`, `WasmScripting.WorldSettingsBindings`, `WasmScripting.WorldPermissionsBindings`, `WasmScripting.FileStorageBindings` | Копии привязок в игре. |
-| `BindingManager` | Определяет, какие группы привязок получает каждый компоновщик. |
-| `WasmNetworkManager` | Сетевая очередь и её ограничения. |
+| `static void SetPropVisibility(bool visibility)` | При `false` удаляет предметы локального игрока, скрывает все чужие предметы и запрещает размещение предметов на локальном клиенте |
+| `static void SetPlayerVisibility(bool visibility)` | При `false` скрывает всех остальных игроков на локальном клиенте |
+
+## WorldPermissions
+
+`WasmScripting.WorldPermissions` запрашивает у игрока разрешение на доступ к идентификаторам пользователей и файловому хранилищу. Запрос возможен только из скриптов миров. На странице [Разрешения мира](../world-permissions.md) показано окно запроса разрешений и описано, где сохраняются решения игрока.
+
+| Член API | Тип и значение по умолчанию | Значение |
+| --- | --- | --- |
+| `AccessUserIdentity` | `bool`, `false` | `Player.GetUserId()` возвращает реальные идентификаторы |
+| `FileStorageApiAllowed` | `bool`, `false` | Вызовы `FileStorage` работают |
+| `FileStorageReadRawFiles` | `bool`, `false` | `FileStorage` может читать файлы, которые игрок поместил в папку хранилища мира. В текущей сборке игры это разрешение нужно также для создания файлов, см. [FileStorage](#filestorage) |
+| `FileStorageStorageLimit` | `long`, `4194304` | Квота хранилища в байтах (4 МиБ) |
+| `HttpApiAllowed` | `bool`, `false` | Зарезервировано: в текущей сборке игры нет HTTP API |
+| `HttpAllowedDomains` | `string[]`, `null` | Зарезервировано. Каждый элемент должен начинаться с `https://`, иначе `Request` выбрасывает исключение |
+| `static WorldPermissions CurrentPermissions { get; }` | | Выданные игроком разрешения, обновляются перед вызовом `OnWorldPermissionsChanged` |
+| `static void Request(WorldPermissions permissions)` | | Показывает окно запроса разрешений не чаще одного раза за загрузку мира и только если запрос отличается от предыдущего выбора игрока |
+
+Ответ игрока поступает в `void OnWorldPermissionsChanged(WorldPermissions permissions)`. Этот обработчик вызывается у всех компонентов WASM мира, включённых и выключенных. Если аргумент не нужен, можно использовать `void OnWorldPermissionsChanged()`.
+
+## FileStorage
+
+`WasmScripting.FileStorage` читает и записывает файлы текущего мира на компьютере игрока. Он работает только в скриптах миров. Пока игрок не разрешил доступ к файловому хранилищу, каждый вызов, кроме `GetTotalCapacity()`, выбрасывает исключение с сообщением `File Storage API is currently not permitted.` На странице [Файловое хранилище](../file-storage.md) описаны имена файлов, квоты и ошибки.
+
+| Член API | Результат или действие |
+| --- | --- |
+| `static CVRFile ReadFile(string fileName)` | Весь файл. Если файл не существует, выбрасывает исключение, поэтому сначала вызовите `FileExists` |
+| `static CVRFile ReadFile(string fileName, int offset, int length)` | `length` байт со смещения `offset` или пустой файл, если диапазон выходит за конец файла |
+| `static void WriteFile(string fileName, Span<byte> bytes)` | Заменяет содержимое файла данными `bytes` или создаёт файл (см. ниже) |
+| `static void WriteFile(string fileName, Span<byte> bytes, int offset)` | Предназначен для записи `bytes` со смещения `offset` в существующий файл. В текущей сборке игры при `offset` 0 метод перезаписывает начало файла и сохраняет оставшуюся часть, а при любом значении `offset` больше 0 добавляет `bytes` в самый конец файла. Если файла с таким именем ещё нет, выбрасывает исключение. Чтобы изменить байты в середине файла, прочитайте его, измените нужную часть и запишите файл целиком через `WriteFile(string, Span<byte>)` (см. [Файловое хранилище](../file-storage.md#differences-in-the-current-game-build)) |
+| `static void DeleteFile(string fileName)` | Удаляет файл |
+| `static void RenameFile(string oldFileName, string newFileName)` | Переименовывает файл. Ничего не делает, если исходный файл отсутствует, и выбрасывает исключение, если новое имя уже занято |
+| `static bool FileExists(string fileName)` | Существует ли файл |
+| `static string[] GetFiles()` | Имена файлов мира |
+| `static int GetFileSize(string fileName)` | Размер файла на диске. Для файлов, записанных миром, включает небольшой заголовок, поэтому превышает объём самих данных |
+| `static long GetTotalSize()` | Объём файлов мира на диске в байтах |
+| `static long GetTotalCapacity()` | Выданная игроком квота в байтах |
+
+В текущей сборке игры игра находит имя, которому ещё не соответствует файл, только при наличии дополнительного разрешения `FileStorageReadRawFiles`. Без него вызов `WriteFile` или `RenameFile` с новым именем, а также `ReadFile`, `GetFileSize` или `DeleteFile` для отсутствующего файла выбрасывает `ArgumentNullException`. Поэтому запрашивайте `FileStorageReadRawFiles` вместе с `FileStorageApiAllowed` и проверяйте наличие файла через `FileExists` перед чтением. Все отличия перечислены на странице [Файловое хранилище](../file-storage.md).
+
+У `CVRFile` есть члены `int Length` и `Bytes`. Член `Bytes` имеет тип `Span<byte>` при сборке и `byte[]` в Unity. Используйте его как диапазон (`new BufferReader(file.Bytes)`, `file.Bytes.Length`), тогда код компилируется в обоих случаях.
+
+## CVRInput и другие типы [#cvrinput-and-the-rest]
+
+`CVR.CVRInput` считывает ввод локального игрока для движения, управления обзором и кнопок, а также позволяет скрипту мира его переопределять. Этот тип описан на отдельной странице [CVR Input](cvr-input.md). `CVR.CVRClone` и `CVR.CVRCamera` присутствуют в некоторых версиях API, но в текущей сборке использовать их нельзя, см. [Недоступный API](not-exposed.md#in-the-module-but-not-callable) и [Камеры CVR](cvr-camera.md).
 
 ## См. также [#related]
 
-Различия между компоновщиками и порядок проверки доступа описаны в [справочнике API](index.md). О движении локального игрока и условиях доступа к API см. [LocalPlayer.CharacterController](character-controller.md) и [Разрешения](../permissions.md).
+На странице [Справочник API](index.md) описано правило собственного контента скрипта и поведение при неудачных вызовах. В [справочнике типов](/wasm/api/types/) для каждого типа есть отдельная страница с отметками доступности, а проверки доступа подробнее описаны на странице [Разрешения](../permissions.md).

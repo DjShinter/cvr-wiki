@@ -1,18 +1,23 @@
 ---
 title: "03: Animasyon ayon sa oras"
-description: Script na nagpapagalaw ng Transform nang pabalik-balik sa isang axis na maaaring itakda, na may mga public na method para kontrolin ang galaw sa runtime.
+description: Transform na gumagalaw nang pabalik-balik sa axis na maaaring itakda, na may mga public na method para kontrolin ang galaw sa runtime.
 tags: [wasm, examples, animation]
 source: docs/examples/03_TimedAnimator.cs
-sourceHash: "3cbe304007e8"
+sourceHash: "e03f6d5cd6b1"
 ---
 
-Pinapagalaw ng script ang isang `Transform` nang pabalik-balik ayon sa sine wave na nakasentro sa panimulang posisyon. Sapat ang ganitong galaw para sa mga lumulutang na pickup, mga platform na salit-salit na umaangat at bumababa, at iba pang kahalintulad na galaw habang idle. Mga public na field ang amplitude, frequency at axis. Ang mga method na `Play`, `Stop`, `SetAmplitude` at `SetFrequency` ay may `[ExternallyVisible]`, kaya puwedeng i-bind ang mga ito sa mga button sa UI o sa mga trigger, o tawagin mula sa ibang script. Puwede lamang baguhin ng script ang posisyon ng target kung nasa loob ito ng content ng script (saklaw na `Self`).
+Pinapagalaw ng script ang isang `Transform` ayon sa sine wave sa paligid ng panimulang posisyon nito. Magagamit ito para sa mga lumulutang na pickup, mga platform na umaangat at bumababa, at iba pang katulad na galaw habang idle. Mga field sa Inspector ang amplitude, frequency at axis. Ang `Play`, `Stop`, `SetAmplitude` at `SetFrequency` ay mga method na may `[ExternallyVisible]` na puwedeng tawagin mula sa mga button sa UI, isang `CVR Interactable` o ibang script. Gumagana ito sa world o prop.
 
-## Pag-set up ng scene [#scene-setup]
+## Pag-set up ng scene
 
-Ikabit ang script na `TimedAnimator` sa isang GameObject at ilagay ang `CCKWasmProjectDescriptor` sa root ng content. Iwanang blangko ang field na `Target` para gamitin ang transform ng GameObject na may script, o i-assign dito ang Transform ng isang child ng root ng content.
+1. Idagdag ang component na `TimedAnimator` sa isang GameObject sa world o prop.
+2. Iwanang blangko ang `Target` para pagalawin ang mismong GameObject, o i-drag dito ang ibang transform na bahagi ng parehong world o prop.
+3. Itakda ang `Axis`, `Amplitude` (metro) at `Frequency Hz`, at alisin ang check sa `Auto Start` kung button ang dapat magpasimula sa galaw.
+4. Kung nais, ikonekta ang mga button sa `Play` at `Stop` sa kani-kanilang listahang On Click (), gaya sa [02: Counter para sa mga pag-click](02-click-counter.md).
 
-## Code ng script [#code]
+## Code ng script
+
+Tumatakbo ang script na ito sa world o prop.
 
 ```csharp
 using UnityEngine;
@@ -71,24 +76,24 @@ public partial class TimedAnimator : WasmBehaviour
 }
 ```
 
-Iniimbak ng field na `cachedAxis` ang normalized na axis upang hindi na kailangang kuwentahin ang `sqrt` sa `axis.normalized` sa bawat frame. Public pa rin ang field na `axis` para mabago ito sa Inspector, pero sa susunod na tawag pa sa `Play()` magkakabisa ang pagbabago.
+Puwede ring i-download ang script bilang [/assets/examples/03_TimedAnimator.cs](/assets/examples/03_TimedAnimator.cs).
 
-Ang source file ay `examples/03_TimedAnimator.cs`.
+Dahil sa field na `cachedAxis`, hindi na kailangang i-normalize ang axis sa bawat frame. Public pa rin ang field na `axis` upang mai-adjust ito sa Inspector, pero sa susunod na `Play()` pa magkakabisa ang pagbabago.
 
-## Mga pahintulot [#permission-model]
+## Pag-iimbak ng `originLocalPosition`
 
-| Tawag | May-ari | Saklaw |
-| --- | --- | --- |
-| `Transform.localPosition` (get) | Kahit sino | `Self` o ibang content |
-| `Transform.localPosition` (set) | Kahit sino | `Self` lamang |
-| `Time.time` | Kahit sino | Anuman |
+Kung walang nakaimbak na panimulang posisyon, sa paligid ng `(0,0,0)` sa local space gagalaw nang pabalik-balik ang animator, sa halip na sa paligid ng posisyong itinakda para sa object sa editor. Sa pagkuha ng panimulang posisyon sa `Start`, napapanatili ang puwestong iyon. Ang ibig sabihin lamang ng `[WasmSerialized]` ay nase-save ang value ng field noong i-build ang content. Nagsisimula pa rin sa simula ang script sa bawat pag-load (nasa [Serialization](../serialization.md) ang mga tuntunin).
 
-Sa C# mismo ng guest tumatakbo ang `Mathf.Sin` at `Vector3.normalized`, kaya walang tawag sa host. Kapag nag-drag ng transform mula sa ibang content, gaya ng ibang prop o isang manlalaro, papunta sa `Target`, maglalabas ng `WasmAccessDeniedException` sa unang pagtatakda ng posisyon. Ipinaliliwanag sa [Mga Pahintulot at Pagkontrol ng Access](../permissions.md) kung bakit kailangan ang saklaw na `Self` para makapagsulat ng value.
+## Mga sinusuportahang uri ng content
 
-## Pag-iimbak ng `originLocalPosition` [#why-store-originlocalposition]
+Puwedeng basahin ang transform ng anumang object, pero sa mga object lamang na nasa sariling content puwedeng magsulat sa `localPosition`. Para sa script ng world, ito ang mga object sa scene ng world, at para sa script ng prop, ito ang mga object sa ilalim ng prop. Kapag nag-drag ng transform mula sa ibang content sa `Target`, gaya ng prop ng ibang manlalaro o isang avatar, maglalabas ng exception sa unang pagsusulat na nagsasabing hindi bahagi ng sariling content ang target, at lilitaw ang error sa log ng laro. Ang `Mathf.Sin` at mga kalkulasyon ng vector ay tumatakbo sa loob mismo ng script at gumagana sa lahat ng uri ng content, at gumagana ang `Time.time` sa mga world at prop. Sa avatar, naglalabas ng exception ang `Time.time` at mga tawag sa transform sa kasalukuyang build ng laro ([Mga Halimbawa para sa Context ng Avatar](avatar/index.md)).
 
-Kung walang nakaimbak na panimulang posisyon, sa paligid ng `(0,0,0)` sa local space gagalaw ang object sa halip na sa paligid ng puwestong pinaglagyan dito sa editor. Kinukuha ng unang tawag sa `Start` ang panimulang posisyon para manatiling sentro ng galaw ang puwestong iyon. Pinananatili naman ng `[WasmSerialized]` ang private na field sa na-serialize na state. Ipinaliliwanag sa [Serialization](../serialization.md) kung bakit kailangan ng mga private na field ang attribute na ito.
+May sariling kopya ng script na pinapatakbo ang bawat client, kaya hindi naka-sync ang galaw sa pagitan ng mga manlalaro. Nagsisimula ang sine wave sa bawat client kapag nag-load ang content doon, kaya posibleng makita ng dalawang manlalaro ang object sa magkaibang punto ng wave. Sa world, karaniwan ay ayos lang ito. Kung mahalaga ang pagsabay ng galaw, ibatay ang phase sa shared na value na ipinapadala gamit ang [Networking](../networking.md).
 
-## Mga pagsubok sa script [#things-to-try]
+## Pagsubok sa script
 
-Itakda ang `axis` sa `new Vector3(1f, 0f, 1f)` para gumalaw nang pahilis. Para paikutin ang object, palitan ang pagsusulat sa `target.localPosition` ng `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Lagyan ng `[Range(0.1f, 5f)]` ang `frequencyHz` para magkaroon ng slider sa Inspector. Sa editor lamang may epekto ang attribute na ito. Para mabago ang galaw habang tumatakbo ang script, i-bind ang `SetAmplitude(float)` sa isang slider sa UI.
+Gamitin ang Build & Test sa builder ng CCK at tingnan ang paggalaw ng object. Kung may mga nakakonektang button, pindutin ang Stop upang ibalik ang object sa panimulang posisyon at ang Play upang magsimula ulit ang galaw.
+
+## Mga karagdagang pagsubok
+
+Itakda ang `axis` sa `new Vector3(1f, 0f, 1f)` para gumalaw nang pahilis, o palitan ang pagsusulat sa `target.localPosition` ng rotation gamit ang `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Kapag nilagyan ng `[Range(0.1f, 5f)]` ang `frequencyHz`, magkakaroon ng slider sa Inspector (sa editor lamang ito may epekto. Gumagana rin ang `[Header]` at `[Tooltip]`, pero nagiging sanhi ng pagkabigo ng build ang `[Min]` at `[TextArea]` sa kasalukuyang module ng CCK). Puwede ring i-bind ang `SetAmplitude(float)` sa slider sa UI upang mai-adjust ang galaw habang tumatakbo ang script.

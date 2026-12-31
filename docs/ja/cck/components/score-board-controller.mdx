@@ -1,36 +1,38 @@
 ---
 title: "Score Board Controller"
-description: "Game Instance Controller のタイマー、ゲームの状態、チームの得点、プレイヤー一覧を、Unity UI の Text ラベルで表示するコンポーネントです。"
+description: "Game Instance Controller の状態（タイマー、ステータス、チームの得点、プレイヤー一覧）を Unity UI の Text ラベルに表示します。"
 tags: [cck, components, gameplay, ui, world]
 source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
-sourceHash: "96ee2794f355"
+sourceHash: "15de542d659e"
 ---
 
-Score Board Controller で旧式の UI `Text` ラベルを [Game Instance Controller](game-instance-controller) に関連付けると、ゲームがラウンドタイマー、ゲームの状態、チームの得点、プレイヤー一覧を各ラベルに表示します。
+Score Board Controller は、旧式の UI `Text` ラベルを [Game Instance Controller](game-instance-controller) に関連付けるコンポーネントです。設定すると、ゲームがラウンドタイマー、ゲームの状態、チームの得点、プレイヤー一覧を各ラベルに書き込みます。
 
 <Badge text="許可対象：ワールド" variant="success" />
 
-## フィールド [#fields]
+プロップやアバターでは読み込み時にゲームがこのコンポーネントを除去するため、使用できません。
+
+## フィールド
 
 | 名前 | 型 | 説明 |
 | --- | --- | --- |
-| `gameInstanceController` | `GameInstanceController` | スコアボードを更新するコントローラーです。 |
+| `gameInstanceController` | `GameInstanceController` | このスコアボードを更新するコントローラーです。 |
 | `roundTimers` | `List<Text>` | ラウンドタイマーを `mm:ss` 形式で表示するラベルです。 |
-| `roundStatus` | `List<Text>` | ゲームの状態を示すテキストを表示するラベルです。 |
-| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | チームごとに 1 エントリーを設定します。順序はコントローラーの `teams` リストとそろえてください。 |
+| `roundStatus` | `List<Text>` | ゲームの状態をテキストで表示するラベルです。 |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | チームごとに 1 エントリーを設定し、コントローラーの `teams` リストと同じ順序で並べます。 |
 
-次のフィールドは、`ScoreBoardDisplayElementsTeam` の各エントリーに含まれます。
+`ScoreBoardDisplayElementsTeam` の各エントリーには次のフィールドがあります。
 
 | 名前 | 型 | 説明 |
 | --- | --- | --- |
-| `playerLists` | `List<Text>` | チームのプレイヤー一覧です。1 行に 1 人ずつ表示し、名前の前に準備完了なら `[R] `、準備が済んでいなければ `[_] ` が付きます。 |
+| `playerLists` | `List<Text>` | チームのメンバー一覧です。名前を 1 行に 1 人ずつ表示し、準備完了なら名前の前に `[R] `、準備が済んでいなければ `[_] ` が付きます。 |
 | `teamScore` | `List<Text>` | チームの現在の得点です。 |
 
-## 動作 [#behaviour]
+## 動作
 
-スコアボードは `Start` でコントローラーの `ScoreBoardControllers` リストに自らを登録し、表示の更新はコントローラーに任せます。チーム一覧、得点、ゲームの状態のいずれかが変わるたびに、コントローラーがラベルを書き換えます。
+スコアボードには独自の処理ロジックはありません。起動後はチーム一覧、得点、ゲームの状態が変わるたびに Game Instance Controller が各ラベルを更新します。1 つのコントローラーで複数のスコアボードを更新できます。
 
-どの文言が表示されるかは、`GameInstanceController.GameStates` の値で決まります。
+ステータス用のラベルには、コントローラーのゲームの状態に応じて次の文言が表示されます。
 
 | 状態 | 表示テキスト |
 | --- | --- |
@@ -40,9 +42,9 @@ Score Board Controller で旧式の UI `Text` ラベルを [Game Instance Contro
 | `10` | `game in progress` |
 
 :::note
-ラベル用のフィールドは、旧式の UI テキスト型 `UnityEngine.UI.Text` を使うため、TextMeshPro のラベルは割り当てられません。
+フィールドには旧式 UI のテキスト型 `UnityEngine.UI.Text` が使われているため、TextMeshPro のラベルは割り当てられません。
 :::
 
-## 関連ページ [#related]
+## 関連ページ
 
-ゲームを構成するほかの要素は、[Combat System](combat-system) と [Control Point](control-point) で説明しています。実装の参照先は、`Assembly-CSharp.dll` の `ABI.CCK.Components.ScoreBoardController`、`ABI.CCK.Components.ScoreBoardDisplayElementsTeam`、`ABI.CCK.Components.GameInstanceController` です。
+ゲームの構成に必要なその他の設定については、[Combat System](combat-system) と [Control Point](control-point) を参照します。

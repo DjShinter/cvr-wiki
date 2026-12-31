@@ -1,63 +1,76 @@
 ---
 title: "CVR Spawnable Trigger"
-description: "Variante des Advanced Avatar Trigger für Props, die einen Synchronisierungswert ändert, wenn ein Pointer den Triggerbereich betritt, sich darin aufhält oder ihn verlässt."
+description: "Variante des Advanced Avatar Trigger für Props, die Synchronisierungswerte eines Spawnables beim Betreten, Aufenthalt oder Verlassen durch einen Pointer ändert."
 source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
-sourceHash: "fac4321fdb0c"
+sourceHash: "53ab6abc84a4"
 ---
 
-Ein CVR Spawnable Trigger definiert einen Triggerbereich, in dem sich ein Synchronisierungswert eines [CVR Spawnable](cvr-spawnable) ändern lässt, wenn ein [CVR Pointer](cvr-pointer) den Bereich betritt, sich darin aufhält oder ihn verlässt. Die Komponente überträgt damit das Prinzip des [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) auf Props.
+Ein CVR Spawnable Trigger definiert einen Triggerbereich, der einen Synchronisierungswert eines [CVR Spawnable](cvr-spawnable) ändert, sobald ein [CVR Pointer](cvr-pointer) den Bereich betritt, sich darin aufhält oder ihn verlässt. Die Komponente ist das Gegenstück zum [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) für Props und funktioniert weitgehend nach demselben Prinzip.
 
 <Badge text="Freigegeben für Props und Welten" variant="success" />
 
-Der Trigger setzt ein CVR Spawnable am selben oder an einem übergeordneten GameObject voraus und greift über den jeweiligen Index in dessen Liste `syncValues` auf die Synchronisierungswerte zu.
+Voraussetzung ist ein CVR Spawnable am selben oder an einem übergeordneten GameObject. Der Trigger greift über den jeweiligen Index in dessen Liste `syncValues` auf die Synchronisierungswerte zu.
 
-## Felder [#fields]
+## Felder
 
 | Name | Typ | Standardwert | Beschreibung |
-|------|-----|--------------|--------------|
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Abmessungen des quaderförmigen Triggerbereichs, der ohne Collider verwendet wird. |
+|---|---|---|---|
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Abmessungen des quaderförmigen Triggerbereichs ohne Collider. |
 | `areaOffset` | `Vector3` | `(0, 0, 0)` | Positionsversatz des quaderförmigen Triggerbereichs. |
-| `settingIndex` | `int` | `-1` | Index des Synchronisierungswerts, den der Trigger im einfachen Modus beim Betreten setzt. |
-| `settingValue` | `float` | `0` | Neuer Synchronisierungswert im einfachen Modus. |
-| `useAdvancedTrigger` | `bool` | `false` | Schaltet die unten beschriebenen Aufgabenlisten und den Filter für Pointer-Typen ein. |
-| `allowedTypes` | `string[]` | leer | Liste der Pointer-Typen, die den Trigger im erweiterten Modus auslösen können. Der Trigger berücksichtigt die ersten 16 Einträge. Ist die Liste leer, sind alle Pointer zugelassen. |
-| `allowParticleInteraction` | `bool` | `false` | Erlaubt es Partikeln mit Pointer, den Trigger auszulösen. |
-| `enterTasks` | `List<CVRSpawnableTriggerTask>` | leer | Aufgaben, die der Trigger im erweiterten Modus beim Betreten durch einen Pointer ausführt. |
-| `exitTasks` | `List<CVRSpawnableTriggerTask>` | leer | Aufgaben, die der Trigger im erweiterten Modus beim Verlassen durch einen Pointer ausführt. |
-| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | leer | Aufgaben, die der Trigger im erweiterten Modus pro Frame ausführt, solange sich ein Pointer im Triggerbereich befindet. |
-| `sampleDirection` | `SampleDirection` | `XPositive` | Achsenrichtung, in der Aufgaben vom Typ `SetFromPosition` die Position des Pointers während des Aufenthalts auswerten. Zur Auswahl stehen `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` und `ZNegative`. |
+| `settingIndex` | `int` | `-1` | Einfacher Modus: Index des beim Betreten zu setzenden Synchronisierungswerts. |
+| `settingValue` | `float` | `0` | Einfacher Modus: zu setzender Wert. |
+| `useAdvancedTrigger` | `bool` | `false` | Aktiviert die unten beschriebenen Aufgabenlisten und den Filter für Pointer-Typen. |
+| `allowedTypes` | `string[]` | leer | Erweiterter Modus: Pointer-Typen, die den Trigger auslösen können. Es werden nur die ersten 16 Einträge berücksichtigt. Eine leere Liste erlaubt alle Pointer. |
+| `allowParticleInteraction` | `bool` | `false` | Partikel mit einem Pointer können den Trigger auslösen. |
+| `enterTasks` | `List<CVRSpawnableTriggerTask>` | leer | Erweiterter Modus: Aufgaben beim Betreten durch einen Pointer. |
+| `exitTasks` | `List<CVRSpawnableTriggerTask>` | leer | Erweiterter Modus: Aufgaben beim Verlassen durch einen Pointer. |
+| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | leer | Erweiterter Modus: Aufgaben, die pro Frame ausgeführt werden, solange sich ein Pointer im Triggerbereich befindet. |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Achsenrichtung zur Positionsauswertung bei Aufenthaltsaufgaben vom Typ `SetFromPosition`: `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
 
-### Aufgaben beim Betreten und Verlassen [#enter-and-exit-tasks]
+### Aufgaben beim Betreten und Verlassen
 
 | Name | Typ | Standardwert | Beschreibung |
-|------|-----|--------------|--------------|
+|---|---|---|---|
 | `settingIndex` | `int` | `-1` | Index des zu ändernden Synchronisierungswerts. |
 | `settingValue` | `float` | `0` | Eingabewert für die Aktualisierungsmethode. |
 | `delay` | `float` | `0` | Verzögerung der Ausführung in Sekunden. |
-| `holdTime` | `float` | `0` | Mindestdauer in Sekunden, für die sich der Pointer im Triggerbereich aufhalten muss, damit die Aufgabe ausgeführt wird. |
-| `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) setzt den Wert, `Add` (2) und `Subtract` (3) erhöhen beziehungsweise verringern ihn um `settingValue`. `Toggle` (4) schaltet zwischen `0` und `settingValue` um, und `SetFromPointer` (5) übernimmt `value` vom Pointer. |
+| `holdTime` | `float` | `0` | Mindestdauer in Sekunden, die sich der Pointer im Triggerbereich aufhalten muss, damit die Aufgabe ausgeführt wird. |
+| `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) setzt den Wert, `Add` (2) und `Subtract` (3) erhöhen bzw. verringern ihn um `settingValue`. `Toggle` (4) schaltet zwischen `0` und `settingValue` um, `SetFromPointer` (5) übernimmt `value` vom Pointer. |
 
-### Aufgaben während des Aufenthalts [#stay-tasks]
+### Aufgaben während des Aufenthalts
 
 | Name | Typ | Standardwert | Beschreibung |
-|------|-----|--------------|--------------|
+|---|---|---|---|
 | `settingIndex` | `int` | `-1` | Index des zu ändernden Synchronisierungswerts. |
-| `minValue` | `float` | `0` | Kleinster Wert bei `SetFromPosition` beziehungsweise Änderungsbetrag pro Sekunde bei `Add` und `Subtract`. |
-| `maxValue` | `float` | `1` | Größter Wert bei `SetFromPosition`. |
-| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) interpoliert linear zwischen Unter- und Obergrenze, abhängig von der Position des Pointers entlang `sampleDirection`. `Add` (2) und `Subtract` (3) ändern den Wert um `minValue` pro Sekunde, indem sie den Betrag addieren beziehungsweise abziehen. `SetFromDistance` (4) wertet den Abstand zum Pointer aus, während `SetFromPointer` (5) dessen `value` übernimmt. |
+| `minValue` | `float` | `0` | Untergrenze für `SetFromPosition` oder Änderungsbetrag pro Sekunde bei `Add` und `Subtract`. |
+| `maxValue` | `float` | `1` | Obergrenze für `SetFromPosition`. |
+| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) interpoliert anhand der Pointer-Position entlang `sampleDirection` linear zwischen Unter- und Obergrenze. `Add` (2) und `Subtract` (3) ändern den Wert um `minValue` pro Sekunde. `SetFromDistance` (4) wertet die Nähe des Pointers aus, `SetFromPointer` (5) übernimmt dessen `value`. |
 
-## Verhalten [#behaviour]
+## Verhalten
 
-In `Start` übernimmt ein Kontaktempfänger die Funktion der Komponente, die das Spiel dabei deaktiviert (`TriggerToContact.Create`). Der Empfänger übernimmt die Form eines vorhandenen Colliders, den das Spiel deaktiviert, sofern ihn keine andere Komponente benötigen könnte. Ohne Collider ergibt sich der Triggerbereich aus dem durch `areaOffset` und `areaSize` definierten Quader. Die Spielklasse und `CVRTrigger` verwenden dieselben Felder.
+Beim Start des Triggers liest das Spiel einmal dessen Form aus. Befindet sich am GameObject ein Collider, übernimmt der Trigger dessen Form. Das Spiel deaktiviert den Collider, sofern ihn keine andere Komponente am GameObject benötigen könnte (siehe [Formen](/cck/components/cvr-pointer#shapes)). Ohne Collider ergibt sich der Triggerbereich aus dem Quader mit `areaOffset` und `areaSize`. Die Triggerkomponente selbst erscheint danach im Spiel als deaktiviert. Der Trigger lässt sich über das GameObject ein- und ausschalten, wie unter [CVR Pointer](/cck/components/cvr-pointer#switching-pointers-and-triggers-on-and-off) beschrieben.
 
-Im einfachen Modus ist `useAdvancedTrigger` deaktiviert. Beim Betreten des Bereichs setzt der Trigger lediglich den Synchronisierungswert am Index `settingIndex` auf `settingValue`. Im erweiterten Modus führt der Trigger die in den Tabellen beschriebenen Aufgaben beim Betreten, beim Verlassen und während des Aufenthalts aus, sofern `allowedTypes` den Pointer zulässt. Beim Vergleich spielt die Groß- und Kleinschreibung keine Rolle.
+Im einfachen Modus (bei deaktiviertem `useAdvancedTrigger`) setzt ein eintretender Pointer lediglich den Synchronisierungswert am Index `settingIndex` auf `settingValue`. Im erweiterten Modus werden die Aufgaben beim Betreten, Verlassen und während des Aufenthalts gemäß den obigen Tabellen ausgeführt. Welche Pointer dabei berücksichtigt werden, bestimmt `allowedTypes` unabhängig von der Groß- und Kleinschreibung.
 
-Ohne Filter löst jeder Pointer den Trigger aus. Dazu gehören die automatisch hinzugefügten Avatar-Pointer und Pointer am selben Prop, die ein Spawnable Trigger grundsätzlich akzeptiert. Jeder aktive Pointer und Trigger an einem Prop zählt zur Obergrenze von 64. [CVR Pointer](/cck/components/cvr-pointer) beschreibt die automatisch angelegten Avatar-Pointer, die Obergrenzen und die Konfigurationen, die seit der Umstellung von Unity-Collidern in 2026r181 nicht mehr funktionieren.
+Eine Aufgabe beim Betreten mit gesetztem `holdTime` wird abgebrochen, wenn der Pointer den Bereich vor Ablauf dieser Zeit verlässt. Ist die Mindestaufenthaltsdauer erreicht, läuft `delay` weiter ab und die Aufgabe wird auch dann ausgeführt, wenn der Pointer den Bereich inzwischen verlassen hat. Aufgaben beim Verlassen werden immer ausgeführt, sobald Mindestaufenthaltsdauer und Verzögerung abgelaufen sind.
 
-Ein Synchronisierungswert ändert sich nur, wenn der lokale Client voraussichtlich für das Prop zuständig ist. Das gilt, wenn der lokale Spieler das zum Pointer gehörende Prop hält oder synchronisiert, wenn der Pointer am lokalen Avatar sitzt oder wenn ein Pointer aus der Welt ein vom lokalen Client synchronisiertes Prop trifft. Bleibt der Trigger im Test ohne Wirkung, sind zuerst diese Bedingungen zu prüfen.
+Ohne Filter löst jeder Pointer den Trigger aus, auch die vom Spiel an jedem Avatar angelegten Pointer sowie Pointer am selben Prop, die ein Spawnable Trigger grundsätzlich akzeptiert. Jeder aktive Pointer und Trigger an einem Prop zählt zur Obergrenze von 64. Unter [CVR Pointer](/cck/components/cvr-pointer) sind die automatisch erzeugten Avatar-Pointer, die Obergrenzen und die Konfigurationen beschrieben, die seit der Ablösung der Unity-Collider durch dieses System in 2026r181 nicht mehr funktionieren.
 
-Bei ausgewähltem Trigger zeichnet der Editor den Quader cyanfarben und kennzeichnet die Achsenrichtung durch Pfeile. Sind für den Aufenthalt ausschließlich Aufgaben vom Typ `SetFromDistance` eingerichtet, erscheint eine Kugel.
+## Zuständigkeit für Wertänderungen
 
-## Verwandte Themen [#related]
+Eine Aufgabe ändert den Synchronisierungswert auf einem Client, woraufhin das Prop den neuen Wert an alle anderen Clients überträgt. Damit nicht alle Clients denselben Kontakt anwenden, führt ein Client die Aufgabe nur aus, wenn er voraussichtlich für das Prop zuständig ist.
 
-Die Implementierung umfasst die Typen `ABI.CCK.Components.CVRSpawnableTrigger`, `ABI.CCK.Components.CVRTrigger` und `NAK.Contacts.TriggerToContact` in `Assembly-CSharp.dll`. Verwandte Komponenten sind das [CVR Spawnable](cvr-spawnable), der [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) und der [CVR Pointer](cvr-pointer).
+| Pointer an | Bedingungen für die Ausführung auf dem lokalen Client |
+|---|---|
+| Eigenem Avatar | Immer. |
+| Avatar eines anderen Spielers | Nie. Der Client dieses Spielers führt die Aufgabe aus. |
+| Einem Prop | Der lokale Spieler hält oder trägt das Prop mit dem Pointer, oder der lokale Client steuert es. |
+| Der Welt | Der lokale Spieler hält oder trägt das Prop mit dem Trigger, oder der lokale Client steuert es. |
+
+Bleibt der Trigger im Test ohne erkennbare Wirkung, sind zunächst die Bedingungen in dieser Tabelle zu prüfen.
+
+Bei ausgewähltem Trigger zeichnet der Editor den Quader cyanfarben (bei ausschließlich `SetFromDistance`-Aufgaben während des Aufenthalts eine Kugel) und markiert die Auswertungsrichtung mit Pfeilen.
+
+## Verwandte Themen
+
+Verwandte Komponenten sind [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) und [CVR Pointer](cvr-pointer).

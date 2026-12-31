@@ -1,16 +1,16 @@
 ---
 title: "手势"
-description: "GestureLeft 和 GestureRight 的取值、各类 VR 手柄的手势判定方式，以及被屏蔽的 avatar 所用的手势映射。"
+description: "游戏写入 GestureLeft 和 GestureRight 的数值、各类 VR 手柄、桌面模式和游戏手柄如何产生这些值，以及 Lookalike 如何呈现手部动作。"
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
-sourceHash: "da6f53ec3c80"
+sourceHash: "f4b47bdb845b"
 ---
 
-游戏将左右手的手势值分别写入 `GestureLeft` 和 `GestureRight`，均为 `-1` 到 `6` 的浮点数。其中 `-1` 表示张开手掌，`0` 表示中立，`0` 到 `1` 对应连续变化的握拳力度，`2` 到 `6` 则依次表示竖起拇指、手枪手势、伸出食指、V 字手势和摇滚手势。各手势值对应的按键或手指弯曲状态取决于手柄类型，下文按设备说明判定方式。
+游戏将左右手的手势分别写入 `GestureLeft` 和 `GestureRight`，取值为 `-1` 到 `6` 的浮点数。其中 `-1` 表示张开手掌，`0` 表示中立，`0` 到 `1` 表示力度连续变化的握拳，`2` 到 `6` 依次表示竖起拇指、手枪手势、伸出食指、V 字手势和摇滚手势。不同类型的手柄采用不同的按键和手指弯曲度来判定手势，下文按设备分别说明。
 
-## 手势值 [#gesture-values]
+## 手势值
 
-下表列出 CCK 的 `ABI.CCK.Scripts.CVRCommon.GestureIndex` 中各手势对应的值。
+下表列出各手势的取值及 CCK 中对应的名称。
 
 | 值 | 手势 |
 | --- | --- |
@@ -23,45 +23,31 @@ sourceHash: "da6f53ec3c80"
 | `5` | V 字手势（胜利手势） |
 | `6` | 摇滚手势 |
 
-`GestureLeftIdx` 和 `GestureRightIdx` 分别保存左右手手势值取最近整数后的结果，具体计算方式见 [Animator 参数](/avatars/animator-parameters/)。在 Lua 中，可通过 `Player.Core` 读取这两个值，参见 [PlayerAPI](/lua/api/player-api#gesture-values)。
+`GestureLeftIdx` 和 `GestureRightIdx` 保存对应手势值四舍五入后的整数（参见 [Animator 参数](/avatars/animator-parameters/)）。Lua 可通过 `Player.Core` 读取这两个值（参见 [PlayerAPI](/lua/api/player-api#gesture-values)）。
 
-## 各设备的手势判定 [#per-device-behaviour]
+## 各设备的手势判定
 
-`CVRXRModule.Update_Gestures()` 按手柄类型从以下三种规则中选择一种来判定手势。
+在 VR 中，游戏根据每只手使用的手柄类型选择三种判定规则之一。Valve Index 手柄和 XR 手部追踪根据手指弯曲度判定，Vive 和 Windows Mixed Reality 手柄使用触控板，其余手柄（例如 Touch 类手柄）使用默认规则。
 
-```csharp
-case eXRControllerType.Index:
-case eXRControllerType.XRHand:
-    Update_Gestures_Index(Type == eXRControllerType.Index);
-    break;
-case eXRControllerType.Vive:
-case eXRControllerType.MixedReality:
-    Update_Gestures_Vive();
-    break;
-default:
-    Update_Gestures_Default();
-    break;
-```
+### 默认规则（Touch 类手柄）
 
-### 默认判定规则（Touch 类手柄） [#default-touch-style-controllers]
-
-默认规则适用于 Index、手部追踪、Vive 和 Windows Mixed Reality 以外的输入设备。游戏根据三类输入的组合判定手势。拇指接触以 `Primary2DAxisTouch`、`PrimaryTouch` 或 `SecondaryTouch` 任一项成立为准，扳机和握持输入则分别在 `TriggerTouch` 或 `Trigger > 0`、`GripTouch` 或 `Grip > 0` 时生效。
+Index、手部追踪、Vive 和 Mixed Reality 以外的输入设备均采用默认规则。游戏检测拇指是否接触摇杆或任一正面按键、扳机是否被触碰或按下（无论按下多少），以及握持键是否被触碰或握紧（无论握紧多少）。
 
 | 拇指接触 | 扳机输入 | 握持输入 | 手势 |
 | --- | --- | --- | --- |
 | 否 | 否 | 否 | `-1` 张开手掌 |
-| 是 | 是 | 是 | 握拳，力度随握持轴的值连续变化 |
+| 是 | 是 | 是 | 握拳，力度随握持输入值连续变化 |
 | 否 | 是 | `> 0.5` | `2` 竖起拇指 |
 | 否 | 否 | `> 0.5` | `3` 手枪手势 |
 | 是 | 否 | `> 0.5` | `4` 伸出食指 |
 | 是 | 否 | 否 | `5` V 字手势 |
 | 是 | `> 0.5` | 否 | `6` 摇滚手势 |
 
-其余组合均返回 `0`。只有三种输入同时有效时，才会得到力度连续变化的握拳手势，此时以握持轴的值确定力度，扳机仅参与判定。
+其余组合均得到 `0`。只有三种输入同时有效时，才会得到力度连续变化的握拳手势，且力度取决于握持轴而非扳机。
 
-### Vive 和 Windows Mixed Reality [#vive-and-windows-mixed-reality]
+### Vive 和 Windows Mixed Reality
 
-游戏将触控板输入（`Primary2DAxis`，按住表情动作覆盖键时取覆盖输入）换算为角度，再按拇指所在的扇区判定手势。落在 `VrViveGestureDeadZone` 死区内时，扳机输入决定连续变化的握拳力度。如果未按下触控板且握持轴的值超过 `0.5`，手势值为 `-1`。
+游戏将触控板输入（`Primary2DAxis`）换算为角度，按拇指所在的扇区判定手势。在触控板中央的死区内（半径的 30%），握拳力度随扳机输入连续变化。如果未按下触控板且握持输入超过 `0.5`，手势值为 `-1`。
 
 | 触控板扇区 | 左手 | 右手 |
 | --- | --- | --- |
@@ -71,35 +57,34 @@ default:
 | `(36°, 108°]` | `5` | `2` |
 | `(108°, 180°]` | `6` | `3` |
 | 位于死区内，未按下触控板 | 扳机输入值 | 扳机输入值 |
-| 握持轴 `> 0.5`，未按下触控板 | `-1` | `-1` |
+| 握持输入 `> 0.5`，未按下触控板 | `-1` | `-1` |
 
-### Index 和 XR 手部追踪 [#index-and-xr-hand-tracking]
+### Index 和 XR 手部追踪
 
-`Update_Gestures_Index` 分别比较五根手指归一化后的弯曲度。低于 `VrIndexLowerBound` 时记为低，达到或超过 `VrIndexUpperBound` 时记为高。
+游戏将五根手指的弯曲度（`0` 表示伸直，`1` 表示完全弯曲）分别与 `0.5` 和 `0.75` 比较。
 
-| 拇指 | 食指 | 中指 | 无名指 | 小指 | 手势 |
-| --- | --- | --- | --- | --- | --- |
-| 低 | 低 | 低 | 低 | 低 | `-1` 张开手掌 |
-| 任一手指为高 | | | | | 下方各行均不匹配时，握拳力度取扳机输入值 |
-| 低 | 高 | 高 | 高 | 高 | `2` 竖起拇指 |
-| 低 | 低 | 高 | 高 | 高 | `3` 手枪手势 |
-| 高 | 低 | 高 | 高 | 高 | `4` 伸出食指 |
-| 高 | 低 | 低 | 高 | 高 | `5` V 字手势 |
-| 高 | 高 | 低 | 高 | 高 | `6` |
-| 高 | 低于上限 | 达到或超过下限 | 高 | 低于上限 | `6` 摇滚手势 |
-
-游戏将判定结果存入 `GestureRaw`。使用 Index 手柄时，只要打开骨骼追踪开关，或启用根据手指追踪推断手势的功能，游戏就会采用该值。使用 XR 手部追踪时，则只有在骨骼追踪开关已打开且手未与按钮交互的情况下，游戏才会采用 `GestureRaw`。
-
-## 屏蔽状态下的 avatar 手势映射 [#blocked-avatars]
-
-avatar 被屏蔽时，`CVRBlockedAvatarController` 会显示一个带有 7 个 Blend Shape 的手部网格。组件先按下表将 `GestureLeft` 和 `GestureRight` 的手势值换算为 Blend Shape 索引，再用对应的 Blend Shape 驱动手部网格。
-
-| 手势 | Blend Shape 索引 |
+| 手指弯曲度 | 手势 |
 | --- | --- |
-| `-1` 张开手掌 | `0` |
-| `4` 伸出食指 | `1` |
-| `3` 手枪手势 | `2` |
-| `5` V 字手势 | `3` |
-| 其余非零值（例如表示握拳力度的值） | `4` |
-| `2` 竖起拇指 | `5` |
-| `6` 摇滚手势 | `6` |
+| 五指均低于 `0.5` | `-1` 张开手掌 |
+| 拇指低于 `0.5`，其余四指达到或超过 `0.75` | `2` 竖起拇指 |
+| 拇指和食指低于 `0.5`，其余三指达到或超过 `0.75` | `3` 手枪手势 |
+| 食指低于 `0.5`，其余四指达到或超过 `0.75` | `4` 伸出食指 |
+| 食指和中指低于 `0.5`，拇指、无名指和小指达到或超过 `0.75` | `5` V 字手势 |
+| 中指低于 `0.5`，其余四指达到或超过 `0.75` | `6` |
+| 食指和小指低于 `0.75`，中指达到或超过 `0.5`，拇指和无名指达到或超过 `0.75` | `6` 摇滚手势 |
+| 其他任一手指达到或超过 `0.75` 的手形 | 扳机输入值（力度连续变化的握拳） |
+| 其余情况 | 保留上一次的值 |
+
+使用 Index 手柄时，只要启用 Finger Gesture Recognition（位于 Settings > Controls > VR Finger Tracking，默认开启）或骨骼手势输入，游戏就会按上表判定手势。Index 手柄的骨骼手势输入开关初始为关闭状态。按左手柄的主按键（单手模式关闭时），或触发 SteamVR 中的 `ControllerToggleGestures` 绑定即可切换。开启时还会关闭独立的手指追踪。每次切换都会在 HUD 上显示通知，除非已在 Settings > User Interface > HUD Notifications 中关闭 Skeletal Input Change。两项功能均关闭时，手势保留上一次的值。
+
+使用 XR 手部追踪时，只有同时开启骨骼手势输入和 Enable Hand Gestures（位于 Settings > Experimental > OpenXR Hand Tracking，默认开启），游戏才会按上表判定手势。此时骨骼手势输入初始为开启状态，将右手掌心朝向头显并用小指做捏合动作即可切换。当某只手的掌心朝向头显，或在该姿势下开始的捏合动作尚未松开时，该手也会保留上一次的手势值，因为游戏将这类捏合识别为按键输入。
+
+在 SteamVR 中还可绑定 `ControllerLockGestures`，锁定双手的手势，直到再次按下。
+
+### 桌面模式和游戏手柄
+
+使用默认键位时，按住左 Shift 键控制左手，或按住右 Shift 键控制右手，再按 1 到 8 中的任一数字键。手势值为数字键上的数字减 2：1 对应张开手掌（`-1`），2 对应中立（`0`），3 对应完全握拳（`1`），4 对应竖起拇指，5 对应手枪手势，6 对应伸出食指，7 对应 V 字手势，8 对应摇滚手势。手势会保持到下次设置，因此按住 Shift 并按 2 可将对应的手恢复为中立状态。使用游戏手柄时，按住左或右肩键，再按方向键。八个方向从上方开始顺时针对应 1 到 8。这是在没有头显的情况下测试手势动画最快的方法。
+
+## 观看者未显示 avatar 时的手势
+
+观看者未显示某个 avatar 时（avatar 被屏蔽、过滤、仍在加载或因距离而隐藏），会看到对应的 [Lookalike](/avatars/lookalikes) 或备用形象，两者均不读取 `GestureLeft` 或 `GestureRight`。它们通过网络 IK 复制原 avatar 的手指姿势，因此手势动画或手指追踪对原 avatar 手指产生的效果也会呈现出来，但前提是观看者的客户端仍在接收该玩家的手指数据。这要求玩家处于观看者的视野内且距离足够近。如果玩家因距离或显示优先级而被隐藏，改为显示 Lookalike，观看者的客户端只会请求身体数据，手指便不再跟随。

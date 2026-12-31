@@ -1,24 +1,22 @@
 ---
 title: "CVR Movement Parent"
-description: "Koppelt een speler aan een bewegend platform, zodat de speler de snelheid en desgewenst ook de rotatie van het platform overneemt."
+description: "Koppelt een speler aan een bewegend platform en laat de speler de snelheid en eventueel de rotatie van het platform overnemen."
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
-sourceHash: "a147799484ed"
+sourceHash: "460a1aa43546"
 ---
 
-Plaats CVR Movement Parent op het GameObject met de collider van een bewegend platform, zodat spelers die op het platform staan meebewegen. Ze nemen de snelheid van het platform over en kunnen ook meedraaien.
+Plaats de component CVR Movement Parent op het object met de collider van een bewegend platform. Zo worden spelers die erop staan meegevoerd. Ze nemen de snelheid van het platform over en kunnen ook meedraaien.
 
 <Badge text="Toegestaan voor avatars, props en werelden" variant="success" />
 
-Het contentfilter van andere spelers kan de component van avatars en props verwijderen, omdat die onder de verwijderbare categorie `MovementParent` valt.
+Voor avatars en props kunnen spelers movement parents uitschakelen of uitsluitend voor vrienden toestaan via Enable Movement Parent op het tabblad Interactions van de instellingen. Deze instelling geldt voor beide contenttypen en staat standaard op Everyone (zie [Contentfilters](/cck/content-filtering#filter-settings)). Zorg daarom dat een avatar of prop ook zonder deze component bruikbaar is.
 
 ## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|-----------|--------------|
-| `orientationMode` | `OrientationMode` | `RotateWithParent` | Bepaalt of de speler meedraait met het platform. |
-| `velocityInheritance` | `VelocityInheritanceMode` | `Reference` | Bepaalt op welke manier de speler de snelheid van het platform overneemt. |
-
-De CCK-component serialiseert uitsluitend deze twee velden. De klasse in het spel heeft daarnaast een booleaans veld `applyForcesFromPlayers`. Dat bepaalt of spelers op de bovenliggende niet-kinematische Rigidbody kracht uitoefenen in hun bewegingsrichting en omlaag. Omdat de CCK dit veld niet beschikbaar stelt, geldt voor geüploade content de standaardwaarde `false`.
+| `orientationMode` | `OrientationMode` | `RotateWithParent` | Bepaalt of de speler met het bewegende platform meedraait. |
+| `velocityInheritance` | `VelocityInheritanceMode` | `Reference` | Bepaalt hoe de speler de snelheid van het bewegende platform overneemt. |
 
 ## Enumeraties [#enums]
 
@@ -26,45 +24,41 @@ De CCK-component serialiseert uitsluitend deze twee velden. De klasse in het spe
 
 | Naam | Waarde | Beschrijving |
 |------|--------|--------------|
-| `None` | `0` | De snelheid van het platform telt niet mee. |
-| `Parent` | `1` | De component bepaalt de snelheid in `FixedUpdate` aan de hand van de positie van de Transform van het platform. |
-| `Reference` | `2` | De speler neemt de snelheid van het platform over op het punt waar die staat. |
+| `None` | `0` | De snelheid wordt niet overgenomen. |
+| `Parent` | `1` | De snelheid van het platform wordt bepaald aan de hand van de positieverandering per simulatiestap. Als de speler van het platform af stapt of springt, wordt die snelheid bij de eigen snelheid van de speler opgeteld. |
+| `Reference` | `2` | De snelheid wordt overgenomen op het punt waar de speler op het platform staat. |
 
 ### OrientationMode [#orientationmode]
 
 | Naam | Waarde | Beschrijving |
 |------|--------|--------------|
-| `Disabled` | `0` | Het platform kan draaien zonder dat de speler meedraait. |
-| `RotateWithParent` | `1` | De rotatie van het platform wordt op de speler toegepast. |
+| `Disabled` | `0` | De speler draait niet mee met het platform. |
+| `RotateWithParent` | `1` | De speler neemt de rotatie van het platform over. |
+
+Bij `RotateWithParent` neemt de speler alleen de draaiing om de verticale as (yaw) van het platform over, tenzij er een [Gravity Zone](gravity-zone) op hetzelfde GameObject staat. In dat geval volgt de speler de volledige rotatie.
 
 :::tip[Timing van platformbewegingen]
-Verplaats het platform vanuit een script in `FixedUpdate` of stel de Animator zo in dat die tegelijk met de fysica wordt bijgewerkt. De controller van de lokale speler rekent tijdens de simulatiestap, waardoor het beeld schokt als het platform buiten die stap beweegt.
+Verplaats het platform vanuit een script in `FixedUpdate` of stel de Animator in op bijwerken tijdens de fysicasimulatie. Omdat de controller van de lokale speler tijdens de simulatiestap rekent, ontstaan zichtbare schokken als het platform daarbuiten beweegt.
 :::
 
-:::tip[Synchronisatie van de spelerpositie]
-Zolang een speler op een platform staat, zien andere spelers diens positie ten opzichte van het platform. Zo blijft de speler op dezelfde plek op het platform, ook als het snel beweegt. Dit gedrag kan ook bewust worden ingezet om spelerposities tussen clients uiteen te laten lopen.
+:::tip[Relatieve synchronisatie van spelerposities]
+Zolang een speler op een platform staat, zien andere spelers die speler op een vaste positie ten opzichte van het platform. Daardoor loopt de zichtbare positie niet achter bij een snel bewegend platform. Dit gedrag is ook bewust te gebruiken om spelerposities tussen clients uiteen te laten lopen.
 :::
-
-## Openbare eigenschappen [#public-properties]
-
-| Naam | Type | Beschrijving |
-|------|------|--------------|
-| `fixedVelocity` | `Vector3` | Alleen-lezen eigenschap die de snelheid van het platform uit de laatste `FixedUpdate` bevat. De component werkt deze waarde alleen bij zolang de speler aan dit platform gekoppeld is en `velocityInheritance` op `Parent` staat. In alle andere gevallen is de waarde nul. Lua-scripts op de client kunnen de eigenschap uitlezen. |
 
 ## Gedrag [#behaviour]
 
-De klasse in het spel erft van `RelativeSyncedBehaviour`, die de positie ten opzichte van het platform synchroniseert. Tijdens `Start` stelt de klasse `ApplyRelativeRotation` in op basis van `orientationMode`, zodat de speler alleen bij `RotateWithParent` meedraait. De klasse zet `OnlyApplyRelativeHeading` op true, tenzij op hetzelfde GameObject een [Gravity Zone](gravity-zone) aanwezig is. Zonder Gravity Zone neemt de speler alleen de draaiing om de verticale as (yaw) over. Met een Gravity Zone neemt de speler de volledige rotatie over.
+Spelers kunnen platforms niet wegduwen. Een niet-kinematische Rigidbody met een actieve Movement Parent op hetzelfde of een willekeurig onderliggend object wordt niet verplaatst door spelers die ertegenaan lopen of erop staan.
 
-De ID die een markering op alle clients aan hetzelfde object koppelt, is een hash van het pad naar dat object. Staan er meerdere markeringen voor relatieve synchronisatie op één GameObject, zoals movement parents of zitplaatsen van Sit At Position-acties, dan voegt het spel aan elk pad de index van de betreffende markering binnen die reeks componenten toe. De volgorde van de componenten op het GameObject bepaalt daarmee de ID's. Behoud die volgorde om de ID's tussen uploads gelijk te houden. Vóór 2026.4.0 leverde hetzelfde pad voor alle markeringen op één GameObject dezelfde hash op en kregen de latere markeringen een verschoven ID.
+Op de lokale avatar verwijdert de component zichzelf, zodat een speler niet op de eigen avatar kan staan. Op exemplaren van die avatar bij andere spelers werkt de component wel, zodat zij erop kunnen staan.
 
-De component verwijdert zichzelf onder de lokale `PlayerSetup` en draait daardoor nooit op de lokale avatar. Op avatars van andere spelers blijft de component werken.
+Elke client identificeert een platform aan de hand van het pad in de hiërarchie. Dat pad bevat de namen van het GameObject en de bovenliggende objecten, met nummering als meerdere objecten op hetzelfde niveau dezelfde naam hebben. Als één GameObject meerdere movement parents of zitplaatsen bevat (zitplaatsen die door Sit At Position-acties worden aangemaakt), onderscheidt het spel die aan de hand van de volgorde van de componenten op het GameObject. Behoud deze volgorde tussen uploads. Vóór 2026.4.0 kregen ze allemaal dezelfde identiteit en vielen de latere componenten terug op een andere identiteit. Als twee platforms toch hetzelfde pad krijgen, verschijnt `Duplicate RelativeSyncMarker found at path <path>` in het logbestand van het spel.
 
-Zodra de speler aan het platform is gekoppeld, begint de component in de modus `Parent` de snelheid te meten. In de modus `Reference` bepaalt de spelercontroller zelf de snelheid op het contactpunt. Tijdens het spelen toont de gizmoweergave de colliders van het platform in groen.
+Als runtimegizmo's zijn ingeschakeld in de instellingen onder Experimental, worden de colliders van het platform in groen getekend.
+
+## Lua
+
+Lua-scripts op de scriptingbuild kunnen `fixedVelocity` (`Vector3`) uitlezen, de snelheid van het platform die tijdens de laatste simulatiestap is gemeten. De waarde wordt alleen bijgewerkt zolang de lokale speler aan dat platform gekoppeld is en `velocityInheritance` op `Parent` staat. In alle andere gevallen is de waarde nul.
 
 ## Verwante onderwerpen [#related]
 
 Zie ook [CVR Movement Driver](cvr-movement-driver), [CVR Object Sync](cvr-object-sync) en [Gravity Zone](gravity-zone).
-
-## Bron [#source]
-
-`ABI.CCK.Components.CVRMovementParent` in `Assembly-CSharp.dll`.

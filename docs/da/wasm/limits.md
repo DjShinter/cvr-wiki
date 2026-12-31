@@ -1,123 +1,121 @@
 ---
 title: Grænser
-description: Grænserne for tid, hukommelse, lagerplads og båndbredde i CVR WASM-scripts samt begrænsede Unity-kald og deaktiverede WASM-funktioner.
+description: Grænser for tid, hukommelse, lagerplads og båndbredde i WASM-scripts i CVR, konsekvenserne ved overskridelse, hvilke Unity-kald spillet begrænser eller afviser, og hvordan du holder dig inden for grænserne.
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
-sourceHash: "f2b068243c8b"
+sourceHash: "1eb92271faed"
 ---
 
-Når klienten kalder et script, afsætter scriptets virtuelle maskine (VM) et beregningsbudget i millisekunder fra sin tidspulje. Verdener får 10 til 200 ms pr. kald fra en pulje på 10 s, mens props og avatarer får 2 til 50 ms fra en pulje på 0,5 s. Overskrider et kald sit budget, afbryder Wasmtime det med en WASM-trap. Kontrolklasser begrænser desuden de mest risikable Unity-kald, fillageret har som standard en kvote på 4 MB pr. verden, og hver VM kan højst sende 8 KB/s over netværket.
+Alle scripts har en tidspulje til kald af koden, ekstra kontrol af de mere risikable Unity-kald, en lagerkvote pr. verden og et netværksbudget pr. indhold. Her kan du se de konkrete grænser, hvad der sker ved en overskridelse, og hvordan du holder scriptet inden for dem.
 
-## Beregningsbudget [#compute-budget]
+## Beregningsbudget
 
-Koden til beregningsbudgettet ligger i `WasmScripting.WasmVM` (`StartEpochTimer`, `StopEpochTimer`). Tabellen bruger navnene på de lokale variabler i CCK's udgave af klassen.
+Hver indlæst kopi af dit indhold (verdenen, hver spawnet prop og hver avatar) har en tidspulje, som alle dens scriptkomponenter deler. Alle kald til dine scripts trækker på puljen, både et `Update`, en fysikcallback, en spillerhændelse og en modtaget besked. Spillet måler den faktiske tid fra kaldet til din kode, til den returnerer, inklusive den tid, der bruges på de Unity- og CVR-kald, scriptet foretager.
 
-Hver `WasmVM` har en tidspulje målt i millisekunder. Før et kald fylder VM'en puljen op i takt med den tid, der er gået siden sidste kald, dog højst til puljens kapacitetsgrænse. Den tid, der er tilbage i puljen, afgør, hvor meget tid kaldet får, inden for et fast minimum og maksimum. Efter kaldet trækker VM'en den tid, kaldet faktisk tog, fra puljen.
-
-| Indstilling | VM for en verden | VM for en prop eller avatar |
+| Indstilling | Verden | Prop eller avatar |
 | --- | --- | --- |
-| `maxBucketCapacity` | 10000 ms | 500 ms |
-| `bucketFillRate` | 200 ms pr. sekund | 50 ms pr. sekund |
-| `minEpochTime` (minimum pr. kald) | 10 ms | 2 ms |
-| `maxEpochTime` (maksimum pr. kald) | 200 ms | 50 ms |
+| Fuld tidspulje | 10000 ms | 500 ms |
+| Genopfyldningshastighed | 200 ms pr. sekund | 50 ms pr. sekund |
+| Mindste tidsbudget pr. kald | 10 ms | 2 ms |
+| Største tidsbudget pr. kald | 200 ms | 50 ms |
 
-Det giver et verdensscript i gennemsnit 200 ms til beregninger pr. sekund (20 %), mens et propscript eller avatarscript får 50 ms pr. sekund (5 %). Hvis scriptet bruger tid hurtigere, end puljen fyldes op, tømmes den, og de efterfølgende kald får kun minimumsbudgettet. Fra og med det andet billede får et kald aldrig mere end maksimum eller mindre end minimum, selv hvis puljen er tom.
+Før hvert kald fylder spillet puljen op svarende til den tid, der er gået siden sidste kald, dog højst til puljens fulde kapacitet. Kaldet må derefter køre, så længe der er tid i puljen, men får altid mindst minimumsbudgettet og højst maksimumsbudgettet. Bagefter trækkes den tid, kaldet brugte, fra puljen. I praksis har et verdensscript ca. 200 ms til beregninger pr. sekund i realtid (20 %), mens et propscript eller avatarscript har ca. 50 ms (5 %). Bruger scriptet mere tid end det, tømmes puljen, og alle efterfølgende kald får kun minimumsbudgettet.
 
-For det første billede gælder en særregel. Indtil VM'en har færdigbehandlet den første `PostFixedUpdate`-hændelse, kan kald bruge hele tidspuljen uden de normale grænser pr. kald. Da puljen er fuld ved opstart, kan opsætningen (`scripting_initialize`, `scripting_create_instance`, `scripting_deserialize_instance`) og hændelserne i det første billede bruge op til 10 s i en verden eller 0,5 s på en prop eller avatar. Tiden måles, fra gæsten modtager kaldet, til den returnerer, så arbejdet i værtsbindingerne også tæller med.
+Det første billede er en undtagelse. Indtil det første fysiktrin for indholdet er gennemført, kan et kald bruge hele tidspuljen uden den normale maksimumsgrænse. Oprettelsen af scriptkomponenterne, gendannelsen af deres feltværdier og de første hændelser kan derfor tage op til 10 s i en verden eller 0,5 s på en prop eller avatar.
 
-Timertråden `WasmEpochTimer` i `WasmManager` venter, indtil budgettet er opbrugt, og kalder så `Engine.IncrementEpoch()`. Epokefristen for Wasmtimes Store er sat til én epoke, så Wasmtime afbryder gæsten med en WASM-trap, næste gang gæsten kontrollerer epoken.
+### Konsekvenser ved overskridelse af tidsbudgettet
 
-### Håndtering af WASM-traps [#what-a-trap-does]
+Spillet afbryder kaldet med det samme, og loggen viser en `TrapException`. Hvad der derefter sker, afhænger af tidspunktet for afbrydelsen.
 
-Følgerne af en WASM-trap afhænger af, hvornår afbrydelsen sker. Hvis den sker under opsætningen (`CreateInstance` eller `DeserializeInstance`), fanger VM'en `TrapException`, skriver undtagelsen til loggen og sætter `IsCrashed = true`, så VM'en ikke længere modtager hændelser.
-
-Under fordeling af hændelser (`Update`, fysikhændelser, spilhændelser og scripthændelser) fanger `WasmVM` ikke undtagelsen i det nuværende klientbuild. Undtagelsen ender i Unitys log, mens VM'en fortsat modtager hændelser. Et script, der bruger mere end sit budget i hvert billede, bliver derfor også afbrudt i hvert billede.
-
-Hvis du har brug for at standse en VM, markerer `WasmUtils.CrashVM()` (`WasmUtils_fn_CrashVM_1`) den som gået ned.
-
-### Variabel frekvens for FixedUpdate [#variable-fixedupdate-rate]
-
-I CVR afhænger `Time.fixedDeltaTime` af skærmens opdateringsfrekvens hos den enkelte bruger, så værdien kan variere mellem klienter. Læs derfor `Time.fixedDeltaTime` i scriptet, da Unitys standardværdi på `0.02` ikke gælder på alle klienter.
-
-## Funktionsflag for WASM [#wasm-feature-flags]
-
-`WasmManager.Awake()` indstiller funktionsflagene som vist i tabellen.
-
-| Funktion | Indstilling |
+| Tidspunkt | Konsekvens |
 | --- | --- |
-| Afbrydelse via epoker | Slået til |
-| Referencetyper | Slået til |
-| Flere returværdier | Slået til |
-| Blokoperationer på hukommelsen | Slået til |
-| Fejlfindingsoplysninger | Slået til |
-| SIMD | Slået til |
-| WASM-undtagelser | Slået til (`WithWasmExceptions(true)` i konfigurationen for `CVR.Wasmtime`) |
-| Tråde | Slået fra |
+| Under oprettelsen af scriptkomponenterne og gendannelsen af deres gemte feltværdier | Loggen viser `WasmVM threw a trap exception:` sammen med årsagen. Spillet markerer indholdets scripts som gået ned, og ingen af indholdets scriptkomponenter modtager flere hændelser. |
+| Under en senere hændelse | Loggen viser en `TrapException`. Spillet bliver ved med at kalde indholdets scripts, men et modul, der er blevet afbrudt midt i koden, kan ikke fortsætte. Alle efterfølgende kald til indholdets scripts fejler straks med endnu en `TrapException`. Ingen af dem kører igen, før indholdet indlæses på ny. De ændringer, det afbrudte kald var i gang med, bliver stående i en ufuldstændig tilstand. |
 
-## Hukommelse [#memory]
+Ved en uhåndteret undtagelse i din kode gælder andre regler. Spillet fanger undtagelsen ved afslutningen af hændelsen, skriver den til loggen og fortsætter (se [Kompileringsfejl og fejlfinding](errors-and-debugging.md#exceptions-in-your-script)). Hvis du vil standse indholdets scripts med vilje, skal du kalde `CVRUtils.CrashVM()` fra navnerummet `CVR`. Loggen viser `Purposely crashing the WasmVM.`, og ingen af indholdets scriptkomponenter modtager flere hændelser. `CVRUtils` findes kun i WASM-buildet og ikke i den udgave af API'et fra CCK, som Unity kompilerer dine scripts mod. Placér derfor kaldet inden for `#if CVR_SCRIPTING_ENVIRONMENT`:
 
-CVR anvender Wasmtimes standardindstillinger uden at sætte en hukommelsesgrænse eller konfigurere en ressourcebegrænser for Wasmtimes Store. Hvis `memory.grow` bliver ved med at udvide hukommelsen, begrænses væksten alene af Wasmtimes egne grænser og værtsprocessen.
+```csharp
+using CVR;
+using WasmScripting;
 
-## Kontrolklasser [#guards]
+public partial class CrashOnPurpose : WasmBehaviour
+{
+    [ExternallyVisible]
+    public void StopScripts()
+    {
+#if CVR_SCRIPTING_ENVIRONMENT
+        CVRUtils.CrashVM(); // exists only in the WASM build, not in the CCK copy Unity compiles
+#endif
+    }
+}
+```
 
-De genererede bindinger fører kald til flere Unity-medlemmer gennem kontrolklasserne i navnerummet `WasmScripting`, og CCK leverer kopier af klasserne. Når et kald bryder en regel, kaster kontrolklassen `InvalidOperationException`, som scriptet modtager som en almindelig undtagelse.
+### Fysikfrekvens
 
-| Kontrolklasse | Regler |
-| --- | --- |
-| `WasmTextureGuards` | Teksturer og renderteksturer må højst måle 16384 langs hver akse og fylde 1 GiB hver. Klassen afviser oprettelse af teksturer uden initialisering (`createUninitialized: true`) og registrerer resultaterne fra `RenderTexture.GetTemporary`. Spillet frigiver disse resultater, når verdenen fjernes fra hukommelsen. |
-| `WasmShaderGuards` | `Shader.SetGlobal*` accepterer kun de egenskabs-id'er, som `Shader.PropertyToID` har dannet ud fra navne, der begynder med `_CCK`, `_AudioTexture` eller `_Udon`. Når verdenen fjernes fra hukommelsen, nulstiller spillet de globale værdier, som scriptet har sat. |
-| `WasmGlobalStateGuards` | Størrelsen af `Physics.gravity` og `Physics2D.gravity` må højst være 1000. Klassen holder skyggeafstanden mellem 0 og 10000 og grænserne mellem skyggekaskader inden for intervallet fra 0 til 1. Værdierne skal være endelige. Klassen registrerer også de NavMesh-data, forbindelser og agentindstillinger, som scripts opretter. |
-| `WasmEngineGuards` | `Light.cullingMask` udelader altid lag 13 til 15 (maske `57344`). `AudioClip.Create` kræver 1 til 8 kanaler og en samplingsfrekvens på 1000 til 192000 Hz, og antallet af samples ganget med antallet af kanaler må højst være 48.000.000. `AddComponent<AudioSource>` knytter lydkilden til verdenens SFX-mixergruppe, og `Destroy` fjerner objektet fra indholdets oprydningsliste. |
-| `WasmInputGate` | `Input.GetKey`, `GetAxis`, `GetMouseButton` og tilsvarende kald giver standardværdier, så længe flaget `WasmInputGate.BlockInput` er sat. |
+`FixedUpdate` kører ikke med Unitys normale frekvens på 50 trin pr. sekund. Spillet fastlægger `Time.fixedDeltaTime` ud fra headsettets opdateringsfrekvens i VR og ud fra grænsen for billedfrekvensen i skrivebordstilstand (144, hvis der ingen grænse er). Frekvensen ligger mellem 30 og 144 trin pr. sekund, og spillet sænker den trinvist, når billederne tager længere tid at beregne. Frekvensen varierer mellem spillere og kan ændre sig, mens spillet kører, så læs `Time.fixedDeltaTime` i stedet for at regne med en fast værdi.
 
-Når en verden fjernes fra hukommelsen, kalder `WorldManager` `WasmGlobalStateGuards.RestoreAll()`, som sætter `Time.timeScale` tilbage til 1 og tyngdekraften til `(0, -9.81, 0)`. Kaldet gendanner også 2D-lagenes kollisionsmasker og skyggeindstillingerne og fjerner de NavMesh-data, forbindelser og agentindstillinger, som scriptet har oprettet.
+## Tråde og hukommelse
 
-Som det fremgår af [Arkitektur](architecture.md#what-only-the-world-linker-has), er de fleste af de medlemmer, kontrolklasserne omfatter, forbeholdt verdener.
+Scripts kører i én tråd. Der er ingen arbejdstråde, og kode med `async` fortsætter på samme tråd, så `await` gør det ikke muligt at udføre arbejde parallelt.
 
-## Fillager [#file-storage]
+Spillet sætter ingen særskilt hukommelsesgrænse for scripts. Den hukommelse, scriptet allokerer, frigives først, når indholdet fjernes fra hukommelsen, også selv om garbage collectoren har frigivet den internt i scriptet. Et stort array, der allokeres én gang, optager derfor hukommelsen under hele sessionen.
 
-[Fillager](file-storage.md) dækker hele API'et. Tabellen viser de grænser, der gælder for det.
+## Ekstra kontrol af Unity-kald
+
+Spillet kontrollerer argumenterne i en række Unity-kald, der kan påvirke spillet eller andet indhold negativt. Et afvist kald kaster en undtagelse med den angivne meddelelse i scriptet (loggen viser typen `InvalidOperationException`. Se [Undtagelser i dit script](errors-and-debugging.md#exceptions-in-your-script) for at læse, hvordan den fanges). Hvis en værdi blot begrænses til et interval, ændrer spillet den uden en fejlmeddelelse. De fleste af disse kald er i forvejen forbeholdt verdener.
+
+| Kald | Grænse | Meddelelse ved afvisning |
+| --- | --- | --- |
+| Oprettelse af teksturer og renderteksturer | Højst 16384 pixel pr. side og 1 GiB pr. tekstur | `Texture dimensions are out of range: ...`, `Texture size is too large to be constructed at runtime: ...` eller `RenderTexture size is too large: ...` |
+| Oprettelse af teksturer med `createUninitialized: true` | Afvises | `Uninitialized texture creation is not allowed (uninitialized GPU memory may hold stale data).` |
+| `Shader.SetGlobal*` | Kun id'er, som `Shader.PropertyToID` har returneret for et navn, der starter med `_CCK`, `_AudioTexture` eller `_Udon` | `Global shader properties must use an id returned by Shader.PropertyToID for a name starting with _CCK/_AudioTexture/_Udon.` |
+| Indstilling af `Physics.gravity` eller `Physics2D.gravity` | Størrelsen skal være endelig og højst 1000 | `Physics.gravity magnitude is capped at 1000.` (eller `Physics2D`) |
+| `QualitySettings.shadowDistance`, `shadowCascade2Split`, `shadowCascade4Split`, områdeomkostninger for NavMesh og `NavMesh.avoidancePredictionTime` | Værdierne skal være endelige. Skyggeafstanden begrænses til 0 til 10000, kaskadeinddelingerne til 0 til 1 og forudsigelsestiden til 0 til 60 | `<setting> must be a finite number.` |
+| `Physics2D.SetLayerCollisionMask`, `NavMesh.SetAreaCost` | Lag- eller områdeindeks fra 0 til 31 | `Layer index must be 0..31.` eller `Area index must be 0..31.` |
+| `NavMesh.RemoveSettings` | Kun agentindstillinger, som verdenens scripts selv har oprettet | `Only agent settings created by this world's scripts can be removed.` |
+| `Light.cullingMask` | Lag 13 til 15 fjernes altid fra masken | Ingen, værdien ændres |
+| `AudioClip.Create` | 1 til 8 kanaler, 1000 til 192000 Hz, mindst én sample og højst 48.000.000 for antallet af samples ganget med antallet af kanaler | `AudioClip.Create: invalid length/channels/frequency.` eller `AudioClip.Create: clip is too large to be created at runtime.` |
+
+Lydkilder, som et script tilføjer med `AddComponent`, føres gennem spillets mixer til lydeffekter i verdenen. `AudioSource.PlayClipAtPoint` tæller som verdenslyd i et verdensscript og ellers som proplyd.
+
+Når en verden fjernes fra hukommelsen, gendanner spillet de globale indstillinger, som verdensscripts har ændret. `Time.timeScale` sættes tilbage til 1, tyngdekraften til `(0, -9.81, 0)` og 2D-lagenes kollisionsmasker og skyggeindstillingerne til deres standardværdier. Spillet nulstiller de globale shaderværdier, som scriptet har ændret, frigiver de midlertidige renderteksturer, scriptet har beholdt, og fjerner de NavMesh-data, forbindelser og agentindstillinger, det har oprettet.
+
+## Fillager
+
+Hele API'et er beskrevet på siden [Fillager](file-storage.md).
 
 | Grænse | Værdi |
 | --- | --- |
-| Standardkvote | `4194304` byte (4 MB) pr. verden (`WorldPermissions.FileStorageStorageLimit`). På siden med verdenstilladelser kan brugeren ændre kvoten. |
-| Tilladelse | API'et findes kun i verdenslinkeren og kræver verdenstilladelsen `FileStorageApiAllowed`. I det nuværende klientbuild kræves også `FileStorageReadRawFiles` for at oprette en fil. |
-| Filnavne og antal filer | `MaxFileNameCharacterLimit` sætter en grænse på 100 tegn pr. filnavn, og `MaxFileLimit` sætter en grænse på 1000 filer (`FileStorageManager`). Tegn, som `Path.GetInvalidFileNameChars()` returnerer, fjernes fra filnavnet, før længden kontrolleres. |
+| Kvote | Den værdi, spilleren har valgt på siden med tilladelser. Kvoten er 4 MB, hvis spilleren har accepteret standardværdien i din anmodning, og 0, hvis spilleren aldrig har svaret. Hver gemt fil tæller med i kvoten med sine data plus 129 byte plus filnavnet. Overskrider et skrivekald kvoten, kaster det en undtagelse uden at skrive noget. |
+| Filer | 1000 pr. verden, inklusive spillets egen indeksfil. |
+| Filnavne | Højst 100 tegn, ASCII, uden tegn, som Windows ikke tillader i filnavne. |
+| Tilgængelighed | Kun verdensscripts, efter at spilleren har givet tilladelsen File Storage. I det nuværende klientbuild kræver oprettelse af en fil også Read User Files. |
 
-## Netværk [#networking]
+## Netværk
 
-Tabellen viser konstanterne fra `WasmNetworkManager`, og [Netværk](networking.md) gennemgår, hvordan de styrer beskedkøen og samlingen af beskeder.
+[Netværk](networking.md) beskriver, hvordan grænserne gælder for køen og samlingen af beskeder. Hver indlæst kopi af et stykke indhold har sit eget budget.
 
-| Konstant | Værdi | Betydning |
+| Grænse | Værdi | Konsekvens ved overskridelse |
 | --- | --- | --- |
-| `MaxBytesPerSecond` | 8192 | Grænsen for, hvor hurtigt en VM kan sende over tid. Tælleren for afsendte byte falder med denne hastighed. |
-| `MaxBytesSendSpike` | 32768 | Afsendelsen af en gruppe beskeder venter, så længe den ville få tælleren til at overskride grænsen. |
-| `MaxBytesQueued` | 262144 | En besked kasseres, hvis den ville få køen for den pågældende VM til at overskride grænsen. |
-| `MaxBatchBytes` | 8128 | Det maksimale antal byte i en gruppe beskeder. En enkelt besked skal kunne være i gruppen sammen med 15 byte til beskedhoveder, så beskeder med over 8113 byte nyttedata kasseres. |
+| Beskedstørrelse | 8113 byte nyttedata | Beskeden kasseres ved kald til `SendMessage` uden fejlmeddelelse |
+| Afsendelseshastighed over tid | 8 KB pr. sekund | Beskederne venter i køen |
+| Kortvarig spidsbelastning | 32 KB | Beskederne venter, til der igen er plads i budgettet |
+| Kø | 256 KB | Nye beskeder kasseres uden fejlmeddelelse |
 
-## Første build og indlæsning [#startup-cost]
+## Første build og indlæsning
 
-Første gang CCK bygger på en maskine, henter det .NET SDK, WASI SDK og sit WASM-modul til mappen med CVR's buildværktøjer, så de kan genbruges ved senere builds. Klienten kompilerer modulet ved første indlæsning og gemmer en serialiseret kopi i cachen. Næste gang kan klienten nøjes med at deserialisere kopien, hvilket går meget hurtigere.
+Første gang CCK bygger på en maskine, henter det .NET SDK, WASI SDK og CCK's WASM-modul til mappen med CVR's buildværktøjer. De genbruges ved senere builds. Spillet fungerer på samme måde. Første gang det indlæser dit indhold, kompilerer det modulet og gemmer resultatet i cachen. Ved senere indlæsninger bruger spillet cachen, hvilket går meget hurtigere.
 
-## Ydeevneproblemer og alternativer [#things-to-avoid]
+## Overholdelse af grænserne
 
-| Belastning | Konsekvenser og alternativer |
+| Undgå | Konsekvenser og alternativer |
 | --- | --- |
-| Lange løkker under en enkelt hændelse | På props og avatarer er grænsen 50 ms pr. kald, og er puljen tom, får kaldet kun 2 ms. |
-| Allokering af store arrays i hvert billede | Gæstens hukommelse vokser, men skrumper aldrig igen. |
-| Mange værtskald pr. scriptkomponent i hvert billede | Hvert kald krydser grænsen fra gæst til vært, så gem værdierne i cachen og saml arbejdet i færre kald. |
-| Forespørgsler på alle spillere i hvert billede | Vedligehold en liste over spillerne med `OnPlayerJoined` og `OnPlayerLeft`. |
+| Lange løkker under en enkelt hændelse | For props og avatarer er 50 ms den absolutte grænse pr. kald, og med en tom tidspulje får kaldet kun 2 ms. Fordel arbejdet over flere billeder. |
+| Allokering af store arrays i hvert billede | Hukommelsesforbruget vokser, og hukommelsen frigives ikke. Allokér én gang, og genbrug arrayet. |
+| Mange Unity- eller CVR-kald fra hver scriptkomponent i hvert billede | Hvert kald kræver overførsel af kontrollen til spillet. Gem værdier i cachen, og saml arbejdet i færre kald (se [Ydeevne](performance.md)). |
+| Forespørgsler på alle spillere i hvert billede | Vedligehold din egen liste ved hjælp af `OnPlayerJoined` og `OnPlayerLeft`. |
+| Afsendelse af tilstand i hvert billede | Send tilstanden, når den ændrer sig, og hold hyppige beskeder små. |
 
-## Kilde [#source]
+## Relaterede sider
 
-| Type | Rolle |
-| --- | --- |
-| `WasmVM` | Styrer tidspuljen og håndterer WASM-traps. |
-| `WasmManager` | Indstiller funktionsflagene og står for tråden, der styrer epoketimeren. |
-| `WasmTextureGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmInputGate` | Kontrolklasser. |
-| `WasmNetworkManager` | Definerer netværkskonstanterne. |
-| `FileStorageManager` | Begrænser antallet af filer og længden på filnavnene. |
-
-## Relaterede sider [#related]
-
-[Arkitektur](architecture.md) viser, hvor timeren og linkerne ligger, mens [Kørselsforløb](runtime-lifecycle.md) gennemgår de kald, der trækker på tidspuljen. I [Ydeevne](performance.md) kan du læse, hvordan du holder scriptet inden for budgettet.
+[Ydeevne](performance.md) beskriver, hvordan du holder scriptet inden for beregningsbudgettet. [Kørselsforløb](runtime-lifecycle.md) viser, hvilke kald der trækker på budgettet, og [Kompileringsfejl og fejlfinding](errors-and-debugging.md) viser de loglinjer, som grænserne kan give anledning til.

@@ -1,70 +1,70 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger"
-description: "Triggerzone på den lokale avatar, som ændrer parametre i Advanced Avatar Settings, når en CVR Pointer bevæger sig ind i zonen, opholder sig i den eller forlader den."
+description: "Triggerzone på den lokale avatar, som ændrer parametre for avancerede avatarindstillinger, når en CVR Pointer kommer ind i zonen, opholder sig i den eller forlader den."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
-sourceHash: "989365eca0ba"
+sourceHash: "6002fd0e5afc"
 ---
 
-Tilføj komponenten til din avatar, hvis kontakten med en [CVR Pointer](cvr-pointer) i en bestemt zone skal ændre en parameter i Advanced Avatar Settings. Triggeren kan enten overskrive en enkelt værdi eller køre særskilte opgavelister, når pointeren kommer ind i zonen, bliver i den eller forlader den.
+Tilføj komponenten til din avatar, hvis en [CVR Pointer](cvr-pointer), der berører et område, skal ændre en parameter for de avancerede avatarindstillinger. Triggeren kan overskrive en enkelt værdi eller udføre separate lister med opgaver ved indgang, udgang og ophold i zonen.
 
 <Badge text="Tilladt på den lokale avatar" variant="success" />
 
-Komponenten står som »CVR Advanced Avatar Trigger« i menuen Add Component, og der kan højst være én på hvert GameObject (`[DisallowMultipleComponent]`).
+I menuen Add Component hedder komponenten "CVR Advanced Avatar Trigger". Et GameObject kan kun have én.
 
-## Triggerens kørselsforløb [#how-the-game-runs-it]
+Triggeren kører kun på din egen klient for den avatar, du bruger. Andre spilleres kopier af din avatar har den ikke. En ændring fra triggeren behandles på samme måde som en ændring i menuen Advanced Avatar Settings. Menuen opdateres, og andre spillere ser resultatet via den normale parametersynkronisering. Brug i stedet [CVR Spawnable Trigger](cvr-spawnable-trigger) eller [CVR Interactable](cvr-interactable) på props og i verdener.
 
-I spillet nedarver klassen fra `CVRTrigger` og kalder i `Start` metoden `TriggerToContact.Create`, som slår triggerkomponenten fra og tilføjer en `ContactReceiver` på samme GameObject. Modtageren virker kun lokalt og vises med en cyanfarvet gizmo.
+## Registrering af pointere
 
-Har GameObject en collider, overtager modtageren formen fra den første collider. Modtageren bevarer formen for Box Collider, Sphere Collider og Capsule Collider og bruger en kapsel omkring de øvrige collideres afgrænsning. Spillet slår derefter collideren fra, medmindre en anden komponent ser ud til at bruge den. Uden en collider bruger modtageren en kasse med forskydningen og størrelsen fra `areaOffset` og `areaSize`. Zonen følger i begge tilfælde den knogle eller det GameObject, den ligger under i hierarkiet.
+Triggeren bruger ikke Unitys fysiksystem. Hvis GameObject har en collider, overtager triggerzonen formen på den første collider. Box Collider, Sphere Collider og Capsule Collider beholder deres form, mens andre typer erstattes af en kapsel omkring colliderens afgrænsning. Spillet deaktiverer derefter collideren, medmindre CVR Pickup Object, CVR Interactable, Physics Influencer eller CVR Movement Parent på samme GameObject har brug for den. Uden en collider dannes zonen som en boks ud fra `areaOffset` og `areaSize`. I begge tilfælde følger zonen den knogle eller det GameObject, den er underordnet.
 
-Spillet overfører `isLocalInteractable` og `isNetworkInteractable` til modtagerens `allowSelf` og `allowOthers`. I avanceret tilstand bruger modtageren `allowedPointer` som filter, hvis listen har poster, og ellers `allowedTypes`. Modtageren bruger kun de første 16 poster og ser bort fra forskelle på store og små bogstaver. I simpel tilstand udløser alle pointere triggeren, herunder dem spillet føjer til alle avatarer. Når `isLocalInteractable` er slået til, gælder det også pointerne på dine egne hænder og fingre. Se [CVR Pointer](/cck/components/cvr-pointer) for de automatisk tilføjede pointere, grænsen på 256 pointere og triggere på din egen avatar og de opsætninger, der holdt op med at virke, da systemet erstattede Unity-collidere i 2026r181.
+Med `isLocalInteractable` kan pointere på din egen avatar aktivere triggeren, herunder de hånd- og fingerpointere, spillet tilføjer til alle avatarer. Med `isNetworkInteractable` kan pointere fra andet indhold aktivere den, dvs. fra andre spilleres avatarer, props og verdenen.
 
-## Felter [#fields]
+I avanceret tilstand filtrerer Allowed Pointers efter specifikke pointere, hvis listen har elementer. Ellers filtrerer Allowed Types efter pointerens `type` uden at skelne mellem store og små bogstaver. Kun de første 16 elementer på hver liste tæller. I simpel tilstand er der intet filter, så alle pointere kan aktivere triggeren, også dem spillet tilføjer til alle avatarer. Se [CVR Pointer](/cck/components/cvr-pointer) for oplysninger om disse pointere, grænsen på 256 pointere og triggere på din avatar samt de opsætninger, der holdt op med at virke, da systemet erstattede Unitys collidere i 2026r181.
+
+## Felter
 
 | Navn | Type | Standardværdi | Beskrivelse |
 |------|------|---------|-------------|
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Størrelsen på den kasse, modtageren bruger, hvis der ikke er en collider. |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | Kassens forskydning fra det GameObject, hvor triggeren sidder. |
-| `settingName` | `string` | | Navnet på den parameter, triggeren ændrer i simpel tilstand. |
-| `settingValue` | `float` | `0` | Den værdi, triggeren skriver i simpel tilstand. |
-| `useAdvancedTrigger` | `bool` | `false` | Er feltet slået fra, kører triggeren en enkelt opgave, som sætter parameteren i `settingName` til `settingValue`, når pointeren kommer ind i zonen. Er feltet slået til, bruger triggeren opgavelisterne nedenfor. |
-| `isLocalInteractable` | `bool` | `true` | Tillader, at den lokale spillers pointere udløser triggeren. |
-| `isNetworkInteractable` | `bool` | `true` | Tillader, at andre spilleres pointere udløser triggeren. |
-| `allowParticleInteraction` | `bool` | `false` | Tillader, at partikelsystemer med en `CVRPointer` udløser triggeren. |
-| `allowedPointer` | `List<CVRPointer>` | tom | Liste over de konkrete pointere, der må udløse triggeren. |
-| `allowedTypes` | `string[]` | tom | Liste over tilladte strenge i `CVRPointer.type`. |
-| `enterTasks` / `exitTasks` | opgaveliste | tom | I avanceret tilstand kører triggeren disse opgaver, når en pointer kommer ind i zonen eller forlader den. |
-| `stayTasks` | opgaveliste for ophold | tom | I avanceret tilstand kører triggeren disse opgaver for hvert billede, så længe en pointer er i zonen. |
-| `sampleDirection` | `SampleDirection` | `XPositive` | Angiver, langs hvilken akse og i hvilken retning `SetFromPosition` måler. Mulige værdier er `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` eller `ZNegative`. |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Boksens størrelse, når der ikke er en collider. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Boksens forskydning i forhold til GameObject. |
+| `settingName` | `string` | | Parameter, der ændres i simpel tilstand. |
+| `settingValue` | `float` | `0` | Værdi, der angives i simpel tilstand. |
+| `useAdvancedTrigger` | `bool` | `false` | Fra: en pointer, der kommer ind i zonen, sætter `settingName` til `settingValue`. Til: opgavelisterne nedenfor køres. |
+| `isLocalInteractable` | `bool` | `true` | Pointere på din egen avatar kan aktivere triggeren. |
+| `isNetworkInteractable` | `bool` | `true` | Pointere på andre avatarer, props og i verdenen kan aktivere triggeren. |
+| `allowParticleInteraction` | `bool` | `false` | Partikelsystemer med en `CVRPointer` kan aktivere triggeren med deres partikler. |
+| `allowedPointer` | `List<CVRPointer>` | tom | Specifikke pointere, som må aktivere triggeren (avanceret tilstand). |
+| `allowedTypes` | `string[]` | tom | Tilladte strenge for `CVRPointer.type` (avanceret tilstand). |
+| `enterTasks` / `exitTasks` | opgaveliste | tom | Køres, når en pointer kommer ind i zonen eller forlader den (avanceret tilstand). |
+| `stayTasks` | liste over opholdsopgaver | tom | Køres for hvert billede, mens en pointer er i zonen (avanceret tilstand). |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Akse, som `SetFromPosition` måler langs: `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
 
-Spillets udgaver af `CVRTrigger` og opgaveklasserne har desuden feltet `settingIndex`, som spillet finder værdien for under kørsel. CCK serialiserer ikke feltet.
+I simpel tilstand sker der ingenting, når pointeren forlader zonen. Parameteren beholder derfor `settingValue`, indtil noget andet ændrer den. Hvis en parameter kun skal være slået til, mens zonen berøres, skal du slå `useAdvancedTrigger` til og føje en indgangsopgave (`Override`, værdi 1) og en udgangsopgave (`Override`, værdi 0) til den samme parameter.
 
-## Opgaver ved passage ind og ud af zonen [#enter-and-exit-tasks]
-
-| Felt | Standardværdi | Beskrivelse |
-|-------|---------|-------------|
-| `settingName` | | Navnet på den parameter, opgaven skriver til. |
-| `settingValue` | `0` | Den værdi, der indgår i operationen valgt i `updateMethod`. |
-| `delay` | `0` | Ventetid i sekunder, før triggeren kører opgaven. |
-| `holdTime` | `0` | Tid i sekunder, som pointeren skal blive i zonen, før triggeren kører opgaven. |
-| `updateMethod` | `Override` | `Override` (1) overskriver parameterens værdi, mens `Add` (2) og `Subtract` (3) lægger `settingValue` til eller trækker den fra. `Toggle` (4) sætter parameteren til `settingValue`, hvis den er `0`, og ellers til `0`. `SetFromPointer` (5) henter værdien fra pointeren. |
-
-## Opgaver under ophold i zonen [#stay-tasks]
+## Opgaver ved indgang og udgang
 
 | Felt | Standardværdi | Beskrivelse |
 |-------|---------|-------------|
-| `settingName` | | Navnet på den parameter, opgaven skriver til. |
-| `minValue` / `maxValue` | `0` / `1` | Nedre og øvre grænse for resultatet af `SetFromPosition`. |
-| `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) omsætter pointerens position langs `sampleDirection` til en værdi mellem `minValue` og `maxValue`, mens `Add` (2) og `Subtract` (3) øger eller mindsker værdien med `minValue` pr. sekund. `SetFromDistance` (4) bruger afstanden mellem pointeren og modtageren, mens `SetFromPointer` (5) henter værdien fra pointeren. |
+| `settingName` | | Målparameter. |
+| `settingValue` | `0` | Værdi, som `updateMethod` bruger. |
+| `delay` | `0` | Ventetid i sekunder, før opgaven køres. |
+| `holdTime` | `0` | Antal sekunder, pointeren skal opholde sig i zonen, før opgaven køres. |
+| `updateMethod` | `Override` | `Override` (1) angiver værdien. `Add` (2) og `Subtract` (3) ændrer den med `settingValue`. `Toggle` (4) angiver `settingValue`, hvis parameteren er `0`, ellers angiver den `0`. `SetFromPointer` (5) bruger pointerens `value`. |
+
+Hvis pointeren forlader zonen, før opholdstiden er gået, annulleres indgangsopgaven. Når opholdstiden er gået, køres opgaven efter sin forsinkelse, selv om pointeren har forladt zonen. En pointer, der kommer ind i zonen, mens en opgave stadig venter, starter opgavens nedtælling forfra i stedet for at sætte en ekstra kørsel i kø.
+
+## Opgaver under ophold i zonen
+
+| Felt | Standardværdi | Beskrivelse |
+|-------|---------|-------------|
+| `settingName` | | Målparameter. |
+| `minValue` / `maxValue` | `0` / `1` | Værdiinterval for `SetFromPosition`. |
+| `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) omsætter pointerens position langs `sampleDirection`, fra den ene side af zonen til den anden, til intervallet `minValue`..`maxValue`. `Add` (2) og `Subtract` (3) ændrer værdien med `minValue` pr. sekund. `SetFromDistance` (4) skriver, hvor tæt pointeren er på zonens centrum, fra `0` ved kanten til `1` i centrum, uanset `minValue` og `maxValue`. `SetFromPointer` (5) bruger pointerens `value`. |
 
 :::note
-Når `Add` eller `Subtract` kører under pointerens ophold i zonen, ganger spillet `minValue` med `Time.deltaTime`, mens `maxValue` ikke indgår. Angiv derfor ændringen pr. sekund i `minValue`.
+Ved opholdsopgaver med `Add` og `Subtract` angiver `minValue` ændringen pr. sekund, ikke `maxValue`.
 :::
 
-## Relaterede sider [#related]
+## Relaterede sider
 
-Se også [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) og [CVR Spawnable Trigger](cvr-spawnable-trigger).
-
-## Kilde [#source]
-
-De relevante typer er `ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay` og `NAK.Contacts.TriggerToContact`, som alle ligger i `Assembly-CSharp.dll`.
+Se [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) og [CVR Spawnable Trigger](cvr-spawnable-trigger).

@@ -1,112 +1,107 @@
 ---
 title: Criação de scripts WASM
-description: Execução de scripts C# em uma sandbox WebAssembly com Wasmtime no ChilloutVR, com links para a documentação de arquitetura, criação de scripts, permissões, referência da API e exemplos.
+description: Como funciona a criação de scripts WASM no ChilloutVR, o que os scripts de mundo, prop e avatar podem fazer, respostas a dúvidas frequentes e links para os guias, a referência da API e os exemplos.
 tags: [wasm, scripting]
-source: "WasmScripting (Assembly-CSharp.dll)"
-sourceHash: "8b7df6cdf4ed"
+source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
+sourceHash: "fbde854219f1"
 ---
 
-O CVR executa scripts C# como módulos WebAssembly em um ambiente Wasmtime integrado ao jogo. O CCK compila os scripts com as ferramentas NativeAOT da prévia do .NET 10 e com o WASI SDK 25, e o cliente carrega um módulo por raiz do conteúdo, seja de um mundo, de um prop ou de um avatar. A API completa fica disponível para mundos, enquanto props e avatares usam um conjunto reduzido que exclui a criação de objetos, as configurações globais e os serviços de mundo.
+Com WASM, é possível adicionar scripts C# a mundos, props e avatares. O desenvolvimento de um `WasmBehaviour` é semelhante ao de um `MonoBehaviour` do Unity. Durante a build, o CCK compila todos os scripts do conteúdo em um módulo WebAssembly, e o jogo executa esse módulo em uma sandbox em cada cliente que carrega o conteúdo.
 
-Esta seção tem como referência o CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86) e a build 27217775 do jogo, publicada na branch public-scripting em 2026-12-08 e correspondente à versão estável 2026.4.0 com suporte a scripts.
+Esta seção tem como referência o CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86) e a build do jogo de 31/12/2026 na branch public-scripting (build 27800895).
 
-> O jogo já executa conteúdo WASM nas branches public-scripting, que acompanha a versão estável, e public-nightly, embora o CCK para WASM, que gera esse conteúdo, ainda esteja em testes fechados. O plano é substituir os scripts Lua do CVR por WASM, e tanto a API exposta quanto o conjunto de ferramentas de compilação ainda mudam de uma versão do CCK para outra.
+> Situação atual: o jogo já executa conteúdo WASM na branch public-scripting, que acompanha a versão estável, e na public-nightly, mas o CCK para WASM, que gera esse conteúdo, ainda está em testes fechados. O plano é substituir os scripts Lua do CVR por WASM, e tanto a API quanto as ferramentas de compilação ainda mudam de uma versão do CCK para outra.
 
-## Scripts de mundos, props e avatares [#world-prop-and-avatar-scripts]
+## Scripts de mundos, props e avatares
 
 | | Mundo | Prop | Avatar |
 | --- | --- | --- | --- |
-| Linker do host | Linker de mundos | Linker de props | Linker de props |
-| Limite de processamento por chamada | 10 a 200 ms | 2 a 50 ms | 2 a 50 ms |
-| Criação de objetos (`Instantiate`, `AddComponent`, `new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` e a maioria das sobrecargas de `new Texture2D`) | Sim | Não | Não |
-| Configurações globais de renderização, física, tempo e qualidade | Sim | Não | Não |
-| `Input`, shaders de computação, `Graphics` (com exceção de uma sobrecarga de `DrawMeshInstanced`) | Sim | Não | Não |
+| Duração máxima de uma chamada | 200 ms | 50 ms | 50 ms |
+| Alterar objetos do mesmo conteúdo que o script | Sim | Sim | Não, lança uma exceção na build atual do jogo |
+| Consultar outros objetos, jogadores e props | Sim | Sim | Apenas por métodos de consulta do CVR sem verificação de acesso |
+| Criar objetos (`Instantiate`, `new GameObject`, `new Material`, `AddComponent` do Unity) | Sim | Não | Não |
+| Adicionar classes de script do criador com `AddComponent<T>()` | Não, lança uma exceção na build atual do jogo | Não, lança uma exceção | Não |
+| Configurações globais (renderização, física, tempo, qualidade), `Input`, shaders de computação | Sim | Não | Não |
 | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` | Sim | Não | Não |
-| APIs Player, Prop, Portal, Networking e LocalPlayer | Sim | Sim | Apenas os membros sem verificação de acesso (os métodos de consulta e `Networking`) |
-| Membros do Unity com verificação de acesso (quase todos, inclusive `transform.position`) | Sim | Sim, para os alvos permitidos pela verificação | Não, as chamadas lançam exceções |
-| Contexto de proprietário | `Any` | `Self` no cliente de quem colocou o prop na cena, `Other` nos demais | `None` nesta build |
+| `Player`, `Prop`, `Portal`, `Networking`, `LocalPlayer` | Sim | Sim | Apenas a maioria dos métodos de consulta e `Networking` |
+| `WasmUtils.GetOwnerContext()` | `Any` em todos os clientes | `Self` no cliente de quem colocou o prop na cena, `Other` nos demais | `None` |
 
-Um script de prop ou avatar que faz uma chamada exclusiva de mundos compila e é carregado normalmente, mas a chamada não tem efeito. A restrição é maior em avatares. Na build atual do jogo, qualquer membro que faça uma verificação de acesso provoca uma exceção quando chamado por um script de avatar, o que abrange todos os membros do Unity, exceto `Debug.Log*`, `Object.ToString` e `Object.GetHashCode`. Em avatares, funcionam cerca de 137 membros com binding, a maioria métodos de consulta do CVR. Os detalhes estão em [Arquitetura](architecture.md) e [Permissões](permissions.md).
+Uma chamada exclusiva de mundos em um script de prop ou avatar compila e é carregada, mas não tem efeito e retorna um valor padrão. Em avatares, a restrição é ainda maior: na build atual do jogo, todos os membros com verificação de acesso lançam exceções, o que abrange quase todos os membros do Unity, inclusive `transform.position` e `Time.deltaTime`. As páginas [Execução de scripts](architecture.md) e [Escopo de acesso dos scripts](permissions.md) explicam essas regras.
 
-Para escrever um script de prop, comece pelo [Guia de scripts para props](/wasm/prop-scripting/), que mostra quais chamadas estão disponíveis, como mirar e lançar raios a partir do ponto de vista do jogador, como detectar cliques e quais chamadas são executadas sem efeito e sem aviso.
+Para escrever scripts de prop, comece pelo [Guia de scripts para props](/wasm/prop-scripting/). Ele mostra quais chamadas estão disponíveis, como mirar e lançar raios a partir do ponto de vista do jogador, como detectar cliques e quais chamadas são executadas sem efeito e sem aviso.
 
-## Verificações antes da implementação [#before-you-write-code]
+## Verificações antes da implementação
 
-Como a compilação aceita chamadas a membros sem binding ou exclusivos de mundos, uma build bem-sucedida não garante que essas chamadas funcionem. Sem registrar erro no log, a chamada pode retornar `0`, `false`, um vetor zero ou um identificador interno diferente de `null` que falha assim que o script tenta usá-lo. Antes de usar um membro, consulte a página correspondente na [Referência de tipos](/wasm/api/types/) ou no catálogo de [Bindings disponíveis](/wasm/api/bindings-surface/). Confira também a página do tipo de conteúdo em questão, pois o comportamento pode diferir do habitual no Unity. A tabela reúne os enganos mais frequentes de quem escreve scripts e dos assistentes de IA.
+Nem todos os membros do Unity estão disponíveis, e as falhas ocorrem de duas formas. Um membro ausente no módulo do CCK provoca um erro de compilação, geralmente `CS1061`, `CS0117`, `CS0103` ou `CS0246`. Um membro que compila, mas não funciona para determinado tipo de conteúdo, como uma chamada exclusiva de mundos em um prop, falha silenciosamente. A chamada retorna `0`, `false`, um vetor zero, `null` ou uma referência de objeto diferente de `null` que falha na primeira tentativa de acesso, sem registrar erro no log. Antes de usar um membro, consulte a página correspondente na [Referência de tipos](/wasm/api/types/) ou no catálogo de [Bindings disponíveis](/wasm/api/bindings-surface/). A tabela reúne os enganos mais frequentes de quem escreve scripts e dos assistentes de IA.
 
 | Pergunta | Resposta na build atual do jogo |
 | --- | --- |
-| Um prop pode ler entradas do mouse ou do teclado? | Como `UnityEngine.Input` é exclusivo de mundos, use `CVR.CVRInput`. No modo desktop, o botão esquerdo do mouse corresponde a `InteractRight` e o direito, a `GripRight`. Consulte [Entrada do CVR](/wasm/api/cvr-input/). |
-| O jogo dispara `OnMouseDown` e os demais eventos `OnMouse*`? | Esses eventos não são disparados em nenhum tipo de conteúdo. Consulte [Eventos](/wasm/events/). |
-| Um prop pode lançar raios? | Sim, todas as consultas de `Physics` têm binding para props, inclusive as sobrecargas com `Ray` e `QueryTriggerInteraction`. Apenas a alteração de `Physics.gravity` é exclusiva de mundos. |
-| Qual é a origem da mira de um prop? | Use `Camera.main`, que permite apenas leitura, ou recorra a `LocalPlayer.PlayerObject.GetViewPoint()` como alternativa. |
-| Em quais clientes o código de entrada é executado? | O script é executado em todos os clientes. Para processar a entrada somente no cliente de quem colocou o prop na cena, use a condição `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`. |
-| Um prop pode criar objetos ou adicionar componentes? | As chamadas a `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` e aos construtores de textura têm implementação vazia em props. Inclua os objetos e componentes no prop e alterne o estado deles conforme necessário. A criação de objetos pequenos que representam valores, como `new MaterialPropertyBlock()` e `new Keyframe(...)`, funciona. Também funcionam `new PhysicMaterial()` e a sobrecarga de `new Texture2D(...)` com oito argumentos, que têm binding em props pelas importações do jogo para compatibilidade com o Unity 2022. |
-| Quais membros estão disponíveis para scripts de avatar? | Apenas os que dispensam verificação de acesso, entre eles os métodos de consulta do CVR (`Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal` e os métodos de consulta de `CharacterController`), além de `Networking`, `WasmUtils.GetOwnerContext` e `Debug.Log*`. Na build atual do jogo, os demais membros, inclusive `transform.position` e `SetActive`, lançam `WasmAccessDeniedException`. Como `GetOwnerContext()` retorna `None` e as mensagens da cópia do script de quem usa o avatar nunca chegam aos outros clientes, coloque a lógica que precisa ter efeito visível ou em rede em um prop acoplado ao avatar. Consulte [Alternar um acessório](/wasm/examples/avatar/accessory-toggle/). |
-| `Rigidbody.velocity` funciona? | Sim, em mundos e props. O jogo registra as importações para compatibilidade com o Unity 2022 nos dois linkers, de modo que os nomes usados pelo módulo do CCK acionam os membros correspondentes do Unity 6. `velocity` lê e altera `linearVelocity`, enquanto `drag` e `angularDrag` correspondem a `linearDamping` e `angularDamping`. `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial` e cerca de 60 outros membros funcionam pelo mesmo mecanismo. Assim como nas demais operações de escrita, o alvo precisa fazer parte do conteúdo do próprio script. O mesmo vale para `GetInstanceID`. Em avatares, essas chamadas lançam exceções, como qualquer outra chamada com verificação de acesso. Consulte [Recursos não expostos](/wasm/api/not-exposed/#unity-2022-names). |
+| Um prop pode ler entradas do mouse ou do teclado? | `UnityEngine.Input` é exclusivo de mundos. Use `CVR.CVRInput`: no modo desktop, o botão esquerdo do mouse corresponde a `InteractRight` e o direito a `GripRight`. Consulte [Entrada do CVR](/wasm/api/cvr-input/). |
+| O jogo dispara `OnMouseDown` e os demais eventos `OnMouse*`? | Esses eventos não são disparados em nenhum tipo de conteúdo. Consulte [Eventos](/wasm/events/#mouse-events). |
+| Um prop pode lançar raios? | Sim. Todas as consultas de `Physics` têm binding para props, inclusive as sobrecargas com `Ray` e `QueryTriggerInteraction`. Apenas a alteração de `Physics.gravity` é exclusiva de mundos. |
+| Qual é a origem da mira de um prop? | Use `Camera.main` (de somente leitura) ou `LocalPlayer.PlayerObject.GetViewPoint()` como alternativa. |
+| Em quais clientes o código de entrada é executado? | Em todos os clientes que executam o script: todos os clientes em um mundo e, no caso de um prop, aqueles cujo filtro de conteúdo Scripts permite a execução. Em um prop, condicione o processamento da entrada a `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, que só é verdadeiro para quem colocou o prop na cena. Em um mundo, `GetOwnerContext()` é `Any` em todos os clientes. Faça cada cliente ler a entrada do jogador local e enviar aos outros clientes as informações de que precisam. |
+| Um prop pode criar objetos ou adicionar componentes? | Objetos do Unity não podem ser criados: `Instantiate`, `AddComponent` para componentes do Unity, `new GameObject()`, `new Material(...)`, `new Mesh()` e os construtores de textura não têm efeito em props. Inclua todos os objetos e componentes no prop e alterne seu estado de ativação conforme necessário. Objetos pequenos que representam valores, como `new MaterialPropertyBlock()` e `new Keyframe(...)`, funcionam, assim como `new PhysicMaterial()` e a sobrecarga de `new Texture2D(...)` com oito argumentos. Adicionar uma classe de script do próprio criador com `AddComponent<T>()` também lança uma exceção na build atual do jogo (funciona apenas no modo de teste do CCK no editor). Adicione o script ao objeto no Unity, desative-o se necessário e ative-o com `enabled`. |
+| Quais membros estão disponíveis para scripts de avatar? | Apenas membros sem verificação de acesso: os métodos de consulta do CVR (`Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal` e os métodos de consulta de `CharacterController`), `Networking`, `WasmUtils.GetOwnerContext` e `Debug.Log*`. Todos os demais lançam exceções, inclusive `transform.position`, `SetActive`, `Time.deltaTime` e `Player.GetUsername()`. Coloque a lógica que precisa produzir efeitos visíveis ou pela rede em um prop encaixado no avatar. Consulte [Scripts de avatar](/wasm/permissions/#avatar-scripts) e [Alternância de acessório](/wasm/examples/avatar/accessory-toggle/). |
+| É possível capturar `WasmAccessDeniedException`? | Não. Cada erro do jogo chega ao script como uma `WasmScripting.WasmRemoteException` com a mensagem do jogo. Capture `Exception` e leia a mensagem. Consulte [Exceções no script](/wasm/architecture/#when-your-script-throws). |
+| `[WasmSerialized]` preserva um valor entre sessões? | Não. O atributo apenas transfere um valor do editor para a build. Nenhuma alteração que o script faz em tempo de execução é salva. Um mundo pode salvar dados com `FileStorage`. Consulte [Serialização](/wasm/serialization/). |
+| `Rigidbody.velocity` funciona? | Sim, em mundos e props, com o nome do Unity 2022. Use `velocity`, `drag` e `angularDrag`. O módulo do CCK não contém os nomes do Unity 6, `linearVelocity`, `linearDamping` e `angularDamping`, que por isso provocam o erro `CS1061`. O jogo encaminha as chamadas com os nomes antigos aos membros do Unity 6. O mesmo vale para `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial` e cerca de 60 outros membros. Como em qualquer método de escrita, o alvo precisa pertencer ao mesmo conteúdo que o script. Consulte [Recursos não expostos](/wasm/api/not-exposed/#unity-2022-names). |
 | Um script pode controlar um CVR Wheel Hub Controller? | Os componentes de veículo do CCK não têm binding WASM para controle direto. Use um Animator para controlar as entradas, leia a velocidade com um CVR Parameter Stream ou controle `WheelCollider` pelo script. Consulte [CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller/#from-a-wasm-script). |
-| Um mundo pode salvar arquivos? | Um mundo pode usar `FileStorage` assim que o usuário conceder `FileStorageApiAllowed`. Na build atual do jogo, a criação de arquivos também exige `FileStorageReadRawFiles`, um problema que passa despercebido no modo de teste do editor porque ele usa uma implementação mais recente. Consulte [Armazenamento de arquivos](/wasm/file-storage/#differences-in-the-current-game-build). |
-| Quem entra depois recebe as mensagens de rede já enviadas? | O jogo não reenvia as mensagens anteriores para quem entra depois. Solicite o estado atual ao proprietário em `Start`. Consulte [Rede](/wasm/networking/). |
+| Um prop pode alterar, em um `AudioSource`, os valores de `priority` ou `spatialize`? | Não. Os dois métodos de escrita são exclusivos de mundos e não têm efeito em props, embora seja possível ler os valores. `SetSpatializerFloat` não tem efeito em nenhum tipo de conteúdo e retorna `false`. Ajuste o som do prop com `spatialBlend`, `spread`, `minDistance` e `maxDistance`. Consulte [Recursos não expostos](/wasm/api/not-exposed/#in-the-module-but-not-callable). |
+| Um mundo pode salvar arquivos? | Sim, com `FileStorage`, assim que o jogador conceder `FileStorageApiAllowed`. Na build atual do jogo, a criação de arquivos também exige `FileStorageReadRawFiles`. Esse problema passa despercebido no modo de teste do editor, que usa um código de armazenamento mais recente. Consulte [Armazenamento de arquivos](/wasm/file-storage/#differences-in-the-current-game-build). |
+| Quem entra depois recebe as mensagens de rede já enviadas? | Não. Solicite o estado atual ao cliente responsável em `Start`. Consulte [Rede](/wasm/networking/). |
 
-## Leitura das páginas em texto simples [#reading-these-pages-as-plain-text]
+## Leitura das páginas em texto simples
 
-O endereço de cada página com `.md` no final retorna uma cópia em Markdown, como em https://cvr.wiki/wasm/events.md ou https://cvr.wiki/wasm/prop-scripting.md. Uma solicitação ao endereço normal com o cabeçalho `Accept: text/markdown` retorna a mesma cópia. O arquivo em https://cvr.wiki/llms.txt lista todas as páginas, e os endereços https://cvr.wiki/wasm/llms-full.txt e https://cvr.wiki/wasm/api/llms-full.txt oferecem um arquivo por seção, com o conteúdo completo. Essas versões ajudam quando a ferramenta resume a página renderizada ou omite os blocos de código.
+Cada página tem uma cópia em Markdown, acessível pelo endereço da página com `.md` no final, como https://cvr.wiki/wasm/events.md ou https://cvr.wiki/wasm/prop-scripting.md. Uma solicitação ao endereço normal com o cabeçalho `Accept: text/markdown` retorna a mesma cópia. O endereço https://cvr.wiki/llms.txt lista todas as páginas, e https://cvr.wiki/wasm/llms-full.txt e https://cvr.wiki/wasm/api/llms-full.txt reúnem o conteúdo de seções inteiras em um arquivo cada. Essas versões ajudam quando uma ferramenta retorna apenas um resumo da página renderizada ou omite os blocos de código.
 
-## Organização desta seção [#how-this-section-is-organized]
+## Organização desta seção
 
-### Primeiros passos [#start-here]
+### Primeiros passos
 
-O [Guia rápido](/wasm/quickstart/) mostra como colocar um script "Hello, world!" em execução em cinco minutos. Para usar uma ferramenta de IA, consulte [Criação de scripts com assistência de IA](/wasm/ai-assisted-authoring/) e use o [Gerador de prompts](/wasm/prompt-builder/).
+O [Guia rápido](/wasm/quickstart/) mostra como colocar um script "Hello, world!" em execução em poucos minutos. Para usar uma ferramenta de IA como auxílio, consulte [Criação de scripts com assistência de IA](/wasm/ai-assisted-authoring/) e use o [Gerador de prompts](/wasm/prompt-builder/).
 
-### Conceitos [#concepts]
+### Conceitos
 
 | Página | Conteúdo |
 | --- | --- |
-| [Convenções da API](/wasm/api-conventions/) | Métodos da API, namespaces e convenções de nomenclatura. |
-| [Arquitetura](/wasm/architecture/) | Integração do Wasmtime, linkers de mundos e de props e uso de um Store por raiz do conteúdo. |
-| [Ciclo de vida em tempo de execução](/wasm/runtime-lifecycle/) | Carregamento e instanciação do módulo, disparo de eventos e encerramento. |
-| [Criação de um script WASM](/wasm/authoring/) | Criação de subclasses de `WasmBehaviour`, detecção de eventos e uso de `CCKWasmProjectDescriptor`. |
-| [Eventos](/wasm/events/) | Eventos do Unity, da física e do jogo. |
-| [Permissões](/wasm/permissions/) | Divisão da API entre linkers e verificações de proprietário e de escopo. |
-| [Permissões de mundo](/wasm/world-permissions/) | Recursos sujeitos à aprovação do usuário, como identidade, armazenamento e domínios HTTP. |
-| [Serialização](/wasm/serialization/) | `[WasmSerialized]`, `[NonWasmSerialized]` e valores padrão. |
-| [Limites](/wasm/limits/) | Limites de processamento, proteções e cotas. |
-| [Redirecionamento de eventos do Unity](/wasm/unity-events-rewiring/) | Caminho do evento `Button.onClick` até o script. |
+| [Convenções da API](/wasm/api-conventions/) | Métodos Get e Set, namespaces a importar, listas retornadas como cópias e membros renomeados. |
+| [Execução de scripts](/wasm/architecture/) | Um módulo por conteúdo, referências de objetos, limite de tempo de processamento e exceções. |
+| [Ciclo de vida dos scripts](/wasm/runtime-lifecycle/) | Ordem de carregamento, eventos por quadro, clientes que executam o código, remoção e recarregamento. |
+| [Criação de scripts](/wasm/authoring/) | Regras para classes de script, comunicação entre scripts e símbolos de compilação condicional. |
+| [Eventos](/wasm/events/) | Todos os eventos, com assinatura, momento do disparo e clientes em que são disparados. |
+| [Escopo de acesso dos scripts](/wasm/permissions/) | Acesso ao mesmo conteúdo que o script, chamada exclusiva do proprietário, chamadas recusadas e limites dos avatares. |
+| [Permissões de mundo](/wasm/world-permissions/) | Solicitação pela qual o jogador autoriza o acesso a IDs de usuário, o armazenamento de arquivos e as requisições web. |
+| [Serialização](/wasm/serialization/) | Valores do Inspector que chegam aos campos do script, tipos compatíveis e campos UnityEvent. |
+| [Limites](/wasm/limits/) | Limite de tempo de processamento, proteções e cotas. |
+| [Chamadas a scripts por eventos do Unity](/wasm/unity-events-rewiring/) | Chamadas a métodos do script por botões, caixas de seleção, controles deslizantes e CVR Interactables. |
 
 Para investigar uma falha, consulte [Solução de problemas](/wasm/troubleshooting/), [Erros de compilação e depuração de scripts WASM](/wasm/errors-and-debugging/) e o [Validador](/wasm/validator/). Na transição do VRChat para o CVR, consulte [Correspondências entre UdonSharp e CVR WASM](/wasm/udonsharp-mapping/).
 
-### Build [#build]
+### Build
 
-O [Pipeline de build](/wasm/build-pipeline/) descreve o arquivo `WasmModule.csproj` que o CCK gera, a etapa `dotnet publish` e a instalação das ferramentas conforme a necessidade.
+A página [Geração de builds](/wasm/build-pipeline/) explica o que acontece ao clicar em Build & Test ou Build & Upload, o que a primeira build instala, como interpretar erros de build e as configurações do descritor de projeto.
 
-### Entrada e saída [#io]
+### Entrada e saída
 
-[Rede](/wasm/networking/) descreve `SendType`, o agrupamento em lotes, os limites de envio e as sondas. Em [Armazenamento de arquivos](/wasm/file-storage/), estão o funcionamento do armazenamento de chave e valor e a cota de cada mundo.
+[Rede](/wasm/networking/) explica `SendType`, o agrupamento em lotes, os limites de envio e as sondas. [Armazenamento de arquivos](/wasm/file-storage/) explica os arquivos de cada mundo e suas cotas.
 
-### Desempenho [#performance]
+### Desempenho
 
-[Desempenho](/wasm/performance/) explica o custo das chamadas entre o módulo e o host e aborda o uso de cache, o agrupamento em lotes e formas de reduzir as alocações.
+[Desempenho](/wasm/performance/) aborda o custo das chamadas ao jogo, o uso de cache, o agrupamento em lotes e a redução das alocações de memória.
 
-### Referência da API [#api-reference]
+### Referência da API
 
-A [Visão geral da API](/wasm/api/) é o ponto de partida para consultar a referência.
+Comece pela [Visão geral da API](/wasm/api/).
 
 | Página | Conteúdo |
 | --- | --- |
-| [Bindings disponíveis](/wasm/api/bindings-surface/) | Relação completa dos tipos do Unity com binding, incluindo a indicação dos que são exclusivos de mundos. |
-| [Funções do host do CVR](/wasm/api/cvr-bindings/) | Funções do módulo de importação `CVR`, entre elas `Player_fn_GetUserId_1`. |
+| [Bindings disponíveis](/wasm/api/bindings-surface/) | Todos os tipos do Unity com binding, incluindo a indicação dos que são exclusivos de mundos. |
+| [API do CVR](/wasm/api/cvr-bindings/) | Todas as chamadas da API do CVR, com os tipos de conteúdo em que funcionam e as respectivas regras de acesso. |
 | [LocalPlayer.CharacterController](/wasm/api/character-controller/) | Movimentação e física do jogador local. |
-| [API exposta do UnityEngine](/wasm/api/unity-surface/) | Geração, divisão e proteção dos bindings do Unity. |
+| [API exposta do UnityEngine](/wasm/api/unity-surface/) | Membros do Unity que têm binding e os que são exclusivos de mundos. |
 | [Recursos não expostos](/wasm/api/not-exposed/) | Recursos indisponíveis na sandbox e alternativas. |
 
-### Exemplos [#examples]
+### Exemplos
 
-O [Índice de exemplos](/wasm/examples/) agrupa os exemplos por tipo de conteúdo, com conjuntos para [avatares](/wasm/examples/avatar/), [props](/wasm/examples/prop/) e [mundos](/wasm/examples/world/), além de [adaptações de scripts UdonSharp](/wasm/examples/ports/). A página [Exemplos da comunidade](/wasm/community-examples/) reúne scripts de outros criadores.
-
-## Código de referência [#reference-sources]
-
-No jogo, o ambiente de execução do host está no namespace `WasmScripting` de `Assembly-CSharp.dll`, onde ficam a VM, os bindings e as proteções, e em `ABI_RC.Systems.WasmScripting`, que reúne a integração com o carregamento de conteúdo e a página de permissões. Os bindings gerados para o Unity ficam em `WasmScripting.Bindings.*`.
-
-No CCK, a compilação gera `Assembly-CSharp-Editor.dll` a partir do código do editor e da build (`WasmBuildProcessor`, `WasmBuildUtility`, `CCKWasmProjectDescriptorEditor`). A cópia do ambiente de execução, os atributos, os enums, as implementações vazias e os bindings ficam em `Assembly-CSharp.dll`, principalmente nos namespaces `WasmScripting`, `WasmScripting.Bindings.*`, `WasmScripting.Enums` e `CVR`.
-
-O CCK inclui o Wasmtime em `Assets/CVR.CCK.Wasm/Wasmtime/`, que contém `CVR.Wasmtime.dll` e os ambientes de execução nativos para `win-x64` e `android-aarch64`.
+O [Índice de exemplos](/wasm/examples/) reúne conjuntos de exemplos por contexto para [avatares](/wasm/examples/avatar/), [props](/wasm/examples/prop/) e [mundos](/wasm/examples/world/), além de [adaptações de scripts UdonSharp](/wasm/examples/ports/). A página [Exemplos da comunidade](/wasm/community-examples/) reúne scripts escritos por outros criadores.

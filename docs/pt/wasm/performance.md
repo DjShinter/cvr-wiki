@@ -1,117 +1,103 @@
 ---
 title: Desempenho
-description: "Como reduzir o custo das chamadas entre a VM e o host, reutilizar valores em cache e evitar alocações por quadro em scripts WASM do CVR."
+description: "Como manter o bom desempenho dos scripts WASM no CVR, entender o custo das chamadas ao jogo, usar cache e agrupar operações, evitar alocações por quadro, identificar o custo dos eventos e medir o tempo de execução."
 tags: [wasm, performance]
-sourceHash: "bca39a300405"
+sourceHash: "2e989ce0f2f9"
 ---
 
-A comunicação entre o módulo e o host costuma ser a principal fonte de lentidão em scripts WASM do CVR, pois cada chamada ao Unity ou ao CVR exige a conversão de dados pela camada de bindings. Em comparação, as operações que ficam no módulo custam pouco (`Mathf`, `Vector3`, LINQ sobre coleções do próprio módulo). Para reduzir o custo de execução, guarde em cache os valores já consultados, use APIs que agrupam operações quando estiverem disponíveis e evite alocações no código executado a cada quadro.
+As operações em C# executadas dentro do script são rápidas. O que consome tempo são as chamadas do script ao Unity ou ao CVR. Por isso, três práticas concentram a maior parte das recomendações desta página. Mantenha em cache os dados já consultados, use chamadas que realizam várias operações de uma vez e evite alocações no código executado a cada quadro. Todo esse tempo é descontado da cota descrita em [Limites](limits.md#compute-budget).
 
-## Custo da interoperabilidade [#the-interop-cost-model]
+## Custo de uma chamada ao jogo
 
-Cada chamada do script à API do Unity ou do CVR percorre, em linhas gerais, as etapas abaixo.
+O script é executado em uma sandbox própria. Cada acesso a um membro do Unity ou do CVR, inclusive a leitura de uma propriedade como `transform.position`, sai da sandbox. O jogo recebe uma cópia dos argumentos, verifica se o script tem acesso ao objeto, executa a chamada ao Unity e devolve uma cópia do resultado. Operações matemáticas com `Vector3`, `Quaternion` e `Mathf`, strings, coleções e LINQ sobre os dados do próprio script são processadas localmente, sem essa comunicação com o jogo.
 
-```text
-1. Guest C# calls a method on a shimmed type (e.g. Transform.position)
-2. The shim marshals args into guest linear memory and invokes an imported host function
-3. Host delegate runs, reads args from guest memory
-4. Host calls WasmAccessManager.CheckAccess (owner and scope check)
-5. Host calls the real UnityEngine/CVR method
-6. Host writes result back into guest memory
-7. Guest reads the result
+Scripts de props e avatares dispõem de até 50 ms por chamada e cerca de 50 ms por segundo. Scripts de mundos dispõem de 200 ms por chamada e cerca de 200 ms por segundo. Se um script consumir tempo mais rápido do que essa taxa, esgota a cota e passa a ter apenas 2 ms por chamada (ou 10 ms em mundos) até que a cota seja reposta.
 
-   VM -> CVR Links -> Unity -> CVR Links -> VM
-```
+## Cache dos valores consultados
 
-Todo o tempo gasto em cada ida e volta entre o módulo e o host conta para o limite de processamento da VM, que é de até 50 ms por chamada e 50 ms por segundo para props e avatares, e de até 200 ms por chamada e 200 ms por segundo para mundos. Quando o script consome tempo de processamento mais rápido do que a VM repõe a cota, o saldo se esgota e a VM passa a conceder apenas o mínimo por chamada (2 ms ou 10 ms). Consulte os detalhes em [Limites](limits.md#compute-budget).
+Consultar uma propriedade do jogo toda vez que o valor é usado repete o custo da comunicação. Leia a propriedade uma vez em uma variável local e reutilize o valor.
 
-## Cache de valores consultados [#cache-what-you-fetched]
-
-Cada leitura de uma propriedade do host exige uma ida e volta entre o módulo e o host. Quando o mesmo valor é usado várias vezes, leia a propriedade uma vez e guarde o resultado em uma variável local para reutilizá-lo.
-
-### Leituras repetidas [#bad]
+### Exemplo inadequado
 
 ```csharp
 void Update()
 {
-    // Four host calls for what is the same transform.
+    // Four calls just to find the same camera transform twice.
     target.position = Camera.current.transform.position;
     target.rotation = Camera.current.transform.rotation;
 }
 ```
 
-### Referência em cache [#good]
+### Exemplo recomendado
 
 ```csharp
 void Update()
 {
-    Transform cam = Camera.current.transform;        // 1 host call to resolve Camera.current
-    target.SetPositionAndRotation(cam.position, cam.rotation);  // 1 batched write (see below)
+    Transform cam = Camera.current.transform;        // 2 calls: Camera.current and its transform
+    target.SetPositionAndRotation(cam.position, cam.rotation);  // 2 reads and 1 write
 }
 ```
 
-Mantenha o valor em cache no escopo mais amplo em que ainda fizer sentido reutilizá-lo.
+Mantenha os valores em cache pelo maior período em que ainda sejam válidos.
 
-| Quando | O que guardar em cache |
+| Escopo | O que manter em cache |
 |-------|---------------|
-| Uma vez em Start | Referências aos componentes que pertencem ao script (`Rigidbody`, `Animator`, `TextMeshProUGUI`), o `transform` da própria raiz e a posição inicial. |
-| Uma vez por evento | Referências temporárias que só aquele manipulador de eventos usa, como o `gameObject` do collider ou o identificador interno do avatar de um jogador. |
-| Nunca em Update | Buscas como `GameObject.Find` a cada quadro. |
+| Uma vez em `Start` | Componentes usados pelo script (`Rigidbody`, `Animator`, `TextMeshProUGUI`), o `transform` do próprio objeto e valores constantes. |
+| Uma vez por evento | Dados consultados várias vezes no mesmo método de tratamento, como o `gameObject` de um collider ou o avatar de um jogador. |
+| Nunca a cada quadro | Buscas com `GameObject.Find` e `GetComponent`. Faça a busca uma vez e guarde o resultado. |
 
-## APIs que agrupam operações [#use-batched-apis]
+Objetos do Unity mantidos em cache podem ser destruídos. Verifique-os com `== null` (ou `IsDestroyed()`) antes de usá-los e atualize as referências que podem mudar, como `Camera.main` quando o jogador alterna entre o modo desktop e VR.
 
-Passar todos os dados em uma única chamada custa menos do que passá-los um a um, pois cada chamada separada exige uma ida e volta entre o módulo e o host.
+## Agrupamento de operações em uma chamada
 
-| Operações separadas | Operação agrupada |
+Uma chamada que transmite todos os dados tem custo menor do que várias chamadas que se comunicam com o jogo separadamente.
+
+| Em vez de | Use |
 | --- | --- |
 | `transform.position = p; transform.rotation = r;` | `transform.SetPositionAndRotation(p, r);` |
-| Chamadas repetidas a `Material.SetFloat` / `SetColor` / `SetVector` | Monte um `MaterialPropertyBlock` uma vez e aplique-o em uma única chamada a `Renderer.SetPropertyBlock`. |
-| Leitura ou escrita elemento por elemento em um array grande | Faça uma única chamada a `ReadBlock` / `WriteBlock` com um `Span<T>`. |
-| `a.position.x`, `a.position.y`, `a.position.z` | Leia `a.position` uma vez e guarde o resultado em um `Vector3` local. |
+| `a.position.x`, `a.position.y`, `a.position.z` | Leia `a.position` uma vez em uma variável local do tipo `Vector3`. |
+| Alterar `mesh.vertices[i]` em um loop (cada leitura de `mesh.vertices` copia o array inteiro) | Mantenha um `Vector3[]` ou `List<Vector3>` no script, faça as alterações nele e passe o resultado a `mesh.SetVertices(...)` uma vez. |
+| `renderer.material.SetFloat(...)` em vários renderizadores (cada acesso a `.material` cria uma cópia do material) | Mantenha um `MaterialPropertyBlock`, defina os valores e aplique-os com `renderer.SetPropertyBlock(block)`. |
 
-Antes de recorrer a propriedades escalares, consulte a [Referência da API](/wasm/api/) para verificar se há uma chamada que agrupe as operações.
+## Processamento dentro do script
 
-## Processamento no módulo [#push-computation-into-the-guest]
-
-Operações em C# puro, como cálculos, manipulação de strings, ordenação, análise sintática e consultas LINQ sobre coleções do módulo, são executadas inteiramente no WASM à mesma velocidade do .NET compilado com AOT, sem chamadas ao host. Leia os valores necessários uma única vez, processe-os no módulo e escreva o resultado de volta no host em uma só chamada.
+Cálculos, manipulação de strings, ordenação, análise de dados e operações LINQ sobre as coleções do próprio script são executados inteiramente no script. Leia os valores necessários uma vez, processe-os e grave o resultado de uma só vez.
 
 ```csharp
-// Fast: one host read, one host write per frame.
-Vector3 p = transform.localPosition;            // host read
-Vector3 p2 = new Vector3(                       // guest math, no host call
+// Fast: one read and one write per frame.
+Vector3 p = transform.localPosition;            // call into the game
+Vector3 p2 = new Vector3(                       // plain C#, no call
     p.x + Mathf.Sin(Time.time) * 0.1f,
     p.y,
     p.z);
-transform.localPosition = p2;                    // host write
+transform.localPosition = p2;                    // call into the game
 ```
 
-Compare o exemplo com a versão abaixo, que volta ao host para acessar cada coordenada.
+Compare com a versão que consulta o jogo para cada componente do vetor.
 
 ```csharp
-// Slow: three host reads and three host writes via separate property accesses.
+// Slow: three reads and one write through separate property accesses.
 transform.localPosition = new Vector3(
     transform.localPosition.x + Mathf.Sin(Time.time) * 0.1f,
     transform.localPosition.y,
     transform.localPosition.z);
 ```
 
-## Alocações por quadro [#watch-per-frame-allocations]
+## Alocações no código executado a cada quadro
 
-Operações como `new T[]`, interpolação de `string` e chamadas a `.ToArray()` do LINQ alocam memória a cada execução. Como o coletor de lixo usa a única thread do módulo, uma coleta demorada pode fazer a chamada atingir o limite de tempo do mecanismo de interrupção por épocas.
+Cada `new T[]`, concatenação ou interpolação de strings e chamada LINQ a `.ToArray()` aloca memória. O coletor de lixo é executado dentro do script, na mesma thread, e uma coleta grande pode fazer uma chamada ultrapassar o limite de tempo. A memória adicional ocupada pelo script não é devolvida enquanto o conteúdo permanece carregado.
 
-### Alocações a evitar em `Update` e `FixedUpdate` [#allocation-offenders-to-avoid-in-update--fixedupdate]
-
-| Código | Custo |
+| Código em `Update` ou `FixedUpdate` | Custo |
 |------|------|
-| `$"{a} / {b}"` | A interpolação de strings aloca memória. Limite as atualizações do HUD a cerca de 10 Hz (veja [04: Sistema de corrida com voltas](examples/04-racing-system.md)). |
-| `list.ToArray()` / `list.ToList()` | Aloca memória. |
-| `new` com um tipo por referência | Aloca memória. Prefira estruturas, que são tipos por valor. |
-| Closure que captura variáveis locais (`() => localVar`) | Aloca uma instância da closure. |
+| `$"{a} / {b}"` | Aloca uma string. Atualize o texto algumas vezes por segundo em vez de a cada quadro (consulte [04: Corrida com contagem de voltas](examples/04-racing-system.md)). |
+| `list.ToArray()`, `list.ToList()` | Aloca uma nova coleção. |
+| `new` de uma classe | Aloca memória. Prefira estruturas para valores de curta duração. |
+| Lambdas que capturam variáveis locais (`() => localVar`) | Alocam uma closure a cada execução. |
 
-Quando o código precisar de espaço temporário a cada quadro, aloque o buffer uma única vez e mantenha-o no comportamento.
+Para dados temporários usados a cada quadro, aloque o buffer uma vez e mantenha-o no comportamento. Como faz parte do estado em tempo de execução, não precisa de `[WasmSerialized]`.
 
 ```csharp
-[WasmSerialized] private readonly Vector3[] buffer = new Vector3[128];
+private readonly Vector3[] buffer = new Vector3[128];
 
 void Update()
 {
@@ -120,45 +106,49 @@ void Update()
 }
 ```
 
-## Seleção de eventos [#dont-subscribe-what-you-dont-need]
+## Eventos processados a cada quadro
 
-Durante a build, a etapa que procura métodos de evento ativa um bit para cada nome encontrado, e cada bit ativo indica que o host deve encaminhar o evento correspondente à VM. Se um comportamento define `OnPlayerTriggerEnter(Player)` sem usar gatilhos, a chamada ainda tem um custo toda vez que um jogador atravessa qualquer gatilho sob a raiz do conteúdo. Remova os métodos de evento que não são usados, pois até os que estão vazios ou sobraram de uma versão anterior têm custo em tempo de execução.
+Enquanto um conteúdo tiver pelo menos um comportamento habilitado, o jogo o chama a cada quadro para executar `Update`, `PostUpdate`, `LateUpdate` e `PostLateUpdate`, e a cada passo da física para executar `FixedUpdate` e `PostFixedUpdate`. Cada chamada percorre todos os comportamentos habilitados no conteúdo, mesmo os que não definem o método correspondente. O custo por comportamento é baixo, mas se acumula quando há centenas deles. Desabilite os comportamentos (ou os objetos que os contêm) que não têm trabalho a fazer e concentre a lógica executada por quadro em poucos comportamentos.
 
-## Escolha da fase de execução [#sample-at-the-right-phase]
+Os demais eventos só são executados nos comportamentos que os definem. É o caso dos eventos de colisão e de gatilho (as variantes Stay a cada passo da física enquanto houver contato), de `OnWillRenderObject` e `OnRenderObject` para cada câmera que renderiza o objeto, e dos eventos de jogadores e props. Mesmo um `OnTriggerStay` ou `OnCollisionStay` vazio é chamado a cada passo da física. Remova os métodos de evento que não são usados.
 
-| Fase | Quando usar |
+## Momento da leitura dos dados
+
+| Fase | Finalidade |
 |-------|---------|
-| `PostLateUpdate` | Para ler a pose final de um jogador, depois de Avatar IK e Network IK. Reserve essa leitura para esta fase, pois em `Update` e `LateUpdate` a pose ainda pode mudar. |
-| `FixedUpdate` | Para operações que dependem da física. No CVR, `Time.fixedDeltaTime` varia com a taxa de atualização da tela (de 30 Hz a 144 Hz), então evite presumir que ela seja de 50 Hz. |
-| `Update` | Para tarefas visuais, leitura de entrada e reações que não dependem da física. |
+| `PostLateUpdate` | Leitura da pose final de um jogador, após a IK do avatar e a IK pela rede. `Update` e `LateUpdate` leem a pose antes dessas etapas. |
+| `FixedUpdate` | Operações de física. A frequência da física acompanha a taxa de atualização da tela de cada jogador (30 a 144 passos por segundo). Use `Time.fixedDeltaTime` em vez de presumir uma frequência de 50 Hz. |
+| `Update` | Efeitos visuais, entrada e outras operações que não envolvem física. |
 
-A 60 Hz, 20 comportamentos simples com duas chamadas ao host por `Update` somam 2400 chamadas por segundo, uma carga fácil de sustentar. Já com 200 comportamentos e 20 chamadas ao host por `Update`, o total chega a 240 000 chamadas por segundo, com impacto mensurável.
+Para ter uma noção da escala, 20 comportamentos simples com `Update` a 60 Hz e duas chamadas ao jogo cada um fazem 2.400 chamadas por segundo, um volume que o jogo suporta com folga. Já 200 comportamentos com `Update` e 20 chamadas cada um fazem 240.000 chamadas por segundo, com impacto mensurável.
 
-## Medição de desempenho [#profiling]
+## Medição de desempenho
 
-Como ainda não há uma ferramenta de perfil de desempenho no módulo, use medições indiretas. Leia `Time.realtimeSinceStartup` antes e depois do trecho a medir. Cada leitura exige uma chamada ao host, cujo custo é praticamente desprezível em relação ao tempo medido. Para medir intervalos dentro de uma mesma chamada, também é possível usar `System.Diagnostics.Stopwatch` no módulo, pois ele consulta o relógio do WASI (`clock_time_get`, definido em `WasmStubs`). Durante a medição, use `Debug.Log` com moderação, já que gravar no log também exige uma chamada ao host.
+Como não há uma ferramenta de perfil de desempenho para scripts, use temporizadores. Ler `Time.realtimeSinceStartup` no início e no fim de um trecho de código custa uma chamada por leitura, um custo desprezível em relação ao que se mede. `System.Diagnostics.Stopwatch` também funciona dentro do script, sem realizar chamadas ao Unity. Use `Debug.Log` com moderação durante a medição, pois cada linha de log também exige uma chamada e o jogo precisa gravá-la em `Player.log`.
 
-## Exemplo prático da equipe do CVR [#worked-example-official-pattern]
+Faça a medição no jogo com Build & Test, mantendo a opção Enable Debugging desativada no `CCKWasmProjectDescriptor`. O modo de teste do CCK no Unity sempre gera um módulo Debug, assim como a opção Enable Debugging. O módulo Debug não passa por otimização e registra informações adicionais em cada instrução para os relatórios de erros, por isso é mais lento do que o módulo enviado.
 
-A própria equipe do CVR apresenta o exemplo abaixo em suas orientações.
+## Exemplo prático
+
+Este padrão vem das orientações da própria equipe do CVR.
 
 ```csharp
 private void OnWillRenderObject()
 {
-    // 1 host call to resolve once
+    // 2 calls to find the camera's transform, once
     Transform camTransform = Camera.current.transform;
 
-    // 2 host calls to read
+    // 2 calls to read
     Vector3 pos = camTransform.position;
     Quaternion rot = camTransform.rotation;
 
-    // 1 host call to write both
+    // 2 calls: this object's transform and one write for both values
     transform.SetPositionAndRotation(pos, rot);
 }
 ```
 
-Nesse exemplo, bastam quatro chamadas ao host para uma operação que exigiria seis ou mais com acessos separados, e a lógica fica mais fácil de acompanhar.
+São seis chamadas, enquanto a versão direta, com `transform.position = Camera.current.transform.position;` seguida da mesma linha para `rotation`, faz dez. A lógica também fica mais fácil de ler.
 
-## Tópicos relacionados [#related]
+## Tópicos relacionados
 
-A página [Limites](limits.md) explica o limite de processamento e em que condições ele interrompe a execução do script. [Ciclo de vida em tempo de execução](runtime-lifecycle.md) indica em que momento o host encaminha os eventos, e [Eventos](events.md) descreve os eventos de fim de fase e a ordem de execução.
+[Limites](limits.md) descreve o limite de processamento e o que acontece quando uma chamada o ultrapassa, [Ciclo de vida em tempo de execução](runtime-lifecycle.md) mostra quando cada evento é executado e [Eventos](events.md) aborda os eventos de fim de fase e a ordem de execução.

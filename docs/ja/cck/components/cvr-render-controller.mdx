@@ -1,38 +1,36 @@
 ---
 title: "CVR Render Controller"
-description: "リストに登録した CVR Blitter と CVR Material Data Provider を、毎フレーム決まった順に 1 回実行します。レンダラー専用のメッシュも用意できます。"
+description: "登録した CVR Blitter と CVR Material Data Provider を毎フレーム決まった順序で 1 回実行し、レンダラー用のメッシュのコピーも作成できます。"
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRRenderController (Assembly-CSharp.dll)"
-sourceHash: "892853bd7e4a"
+sourceHash: "536dbf9e65e8"
 ---
 
-`CVRRenderController` に描画用コンポーネント（`CVRBlitter` と `CVRMaterialDataProvider`）を登録すると、リストに並べた順に、毎フレーム 1 回ずつ実行できます。アバターやプロップで複数のブリットをつないだり、シェーダーにバッファーを渡したりする場合は処理の順序が重要になるため、このコンポーネントで実行順をそろえます。
+`CVRRenderController` は描画用コンポーネント（`CVRBlitter` と `CVRMaterialDataProvider`）を一元管理し、リストに登録した順に毎フレーム 1 回実行します。アバターやプロップで複数のブリットをつなぐ場合や、シェーダーにバッファーを渡す場合など、実行順序が重要な構成に使います。
 
 <Badge text="許可対象：アバター、プロップ" variant="success" />
+
+ワールドでは使用できません。ワールドの読み込み時に、このコンポーネントとすべての [CVR Material Data Provider](cvr-material-data-provider) が除去されます。[CVR Blitter](cvr-blitter) はワールドでも許可され、メインカメラの描画前に単独で動作します。アバターやプロップでは、コントローラーと登録先の Blitter、Data Provider のすべてが Cameras の[コンテンツフィルター](/cck/content-filtering#filter-settings)の対象になります。表示する側のプレイヤーがそのアバターやプロップの Cameras を非表示にすると、一連の処理全体が反映されません（Cameras の既定値は Show です）。
 
 ## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
 |--------------------------|------------------------------|-----------------------------------------------------------------------------------------------------|
-| `cvrRenderComponents` | `List<CVRRenderComponent>` | 実行する順に並べた描画用コンポーネントです。`CVRBlitter` と `CVRMaterialDataProvider` を指定できます。 |
-| `renderersToInstantiate` | `List<Renderer>` | 開始時に共有メッシュを専用のコピーに差し替える Mesh Renderer と Skinned Mesh Renderer です。 |
+| `cvrRenderComponents` | `List<CVRRenderComponent>` | 描画用コンポーネントを実行順に登録します。`CVRBlitter` と `CVRMaterialDataProvider` を指定できます。 |
+| `renderersToInstantiate` | `List<Renderer>` | 開始時に共有メッシュを専用のコピーに差し替える Mesh Renderer と Skinned Mesh Renderer を指定します。 |
 
 ## 動作 [#behaviour]
 
-コントローラーは、開始時と有効になるたびに、`renderersToInstantiate` に登録されたレンダラーの共有メッシュを複製します。バッファーを変更しても、同じメッシュアセットを使うほかのオブジェクトに影響が及ばないようにするためです。リスト内で同じメッシュを使うレンダラーは 1 つのコピーを共有し、そのコピーはコントローラーとともに破棄されます。
+動作の開始時と、その後有効になるたびに、コントローラーは `renderersToInstantiate` に登録された各レンダラーの共有メッシュを複製します。これによりバッファーを変更しても、同じメッシュアセットを利用する他の箇所には影響しません。同一のメッシュを参照するレンダラーには共通のコピーが割り当てられ、コピーはコントローラーとともに破棄されます。
 
-同じ準備処理で、リスト内のすべての `CVRBlitter` を外部制御に切り替えます。切り替え後はカメラの描画直前に自動実行する処理が止まり、コントローラーから呼び出されたときに限って動作します。ゲーム内では、この時点でリスト内のすべての `CVRMaterialDataProvider` も検証し、`cvrRenderComponents` から参照先のない項目を取り除きます。
+以降、リストに登録した各 `CVRBlitter` は単独では動作せず、コントローラーから実行されたときにのみ動作します。`cvrRenderComponents` の空の項目は取り除かれます。
 
-ゲームは毎フレーム、有効なコントローラーをすべて実行します。各コントローラーはリスト順にコンポーネントの `Execute` を呼び出してから、ランダム書き込み先（UAV）をクリアし、コンポーネントが解放した一時グラフィックスバッファーを破棄します。コントローラーを無効にしている間はこの処理が止まり、再度有効にすると準備処理から再開します。
+毎フレーム、アニメーションと LateUpdate のスクリプト処理が終わってから、カメラが描画を始めるまでの間に、コントローラーは登録されたコンポーネントを順に実行します。その後でランダム書き込み先（UAV）をクリアし、コンポーネントが手放した一時グラフィックスバッファーを解放します。コントローラーを無効にするとこの処理は止まり、再び有効にすると初期設定からやり直します。
 
 ## UAV スロットの競合チェック [#uav-slot-check]
 
-Inspector では、レンダーターゲットと UAV のバインディングが競合していないかも確認できます。複数ターゲットモードの `CVRBlitter` で、書き込み先のレンダーターゲット数が、読み書き用の `CVRMaterialDataProvider` が使う最小の UAV スロット番号を上回ると、エラーが表示されます。UAV の最小バインディングインデックスはレンダーターゲット数より大きい必要があるため、データプロバイダーの UAV Register でより大きい番号を選ぶか、書き込み先のテクスチャを減らします。
+Inspector ではバインディングの競合も 1 種類チェックします。マルチターゲットモードの `CVRBlitter` が書き込むレンダーターゲット数が、読み書き用の `CVRMaterialDataProvider` が使用する最小の UAV スロット番号を上回ると、エラーが表示されます。UAV の最小バインディングインデックスはレンダーターゲット数より大きくする必要があるため、Data Provider の UAV Register でより大きい番号を選ぶか、書き込み先のテクスチャの数を減らします。
 
 ## 関連ページ [#related]
 
-[CVR Blitter](cvr-blitter)、[CVR Blitter Controller](cvr-blitter-controller)、[CVR Material Data Provider](cvr-material-data-provider) は、このコントローラーと組み合わせて使えます。
-
-## 実装の参照先 [#source]
-
-本体は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRRenderController` と `ABI.CCK.Components.CVRRenderComponent`、Inspector の実装は `Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRRenderController` にあります。
+このコントローラーと組み合わせて使えるコンポーネントは [CVR Blitter](cvr-blitter)、[CVR Blitter Controller](cvr-blitter-controller)、[CVR Material Data Provider](cvr-material-data-provider) です。

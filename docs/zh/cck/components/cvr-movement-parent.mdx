@@ -1,24 +1,22 @@
 ---
 title: "CVR Movement Parent"
-description: "让站在移动平台上的玩家随平台移动并继承其速度，还可设置玩家是否随平台旋转。"
+description: "让玩家跟随移动平台并继承其速度，还可选择随平台旋转。"
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
-sourceHash: "a147799484ed"
+sourceHash: "460a1aa43546"
 ---
 
-将 CVR Movement Parent 添加到移动平台的碰撞体所在的 GameObject 上，站在平台上的玩家便会随平台移动并继承其速度，也可按设置随平台旋转。
+在移动平台的碰撞体所在对象上添加 CVR Movement Parent，站在该平台上的玩家就能随平台移动。玩家会继承平台的速度，也可随平台旋转。
 
 <Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
-此组件归入可移除的 `MovementParent` 类别，因此 avatar 和道具上的组件可能会因观看者的内容过滤设置而被移除。
+对于 avatar 和道具，玩家可在设置的 Interactions 选项卡中通过 Enable Movement Parent 关闭此功能，或仅允许好友使用（两种内容共用此设置，默认为 Everyone，参见[内容过滤](/cck/content-filtering#filter-settings)）。因此，应避免让 avatar 或道具的正常使用依赖此组件。
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `orientationMode` | `OrientationMode` | `RotateWithParent` | 控制平台旋转时玩家是否一同旋转。 |
-| `velocityInheritance` | `VelocityInheritanceMode` | `Reference` | 指定继承平台速度的方式。 |
-
-CCK 组件只序列化上表所列的两个字段。游戏端另有布尔字段 `applyForcesFromPlayers`，用于决定玩家是否会对作为父级的非运动学刚体施加朝向平台的力和向下的力。由于 CCK 未开放该字段，上传的内容始终使用默认值 `false`。
+| `orientationMode` | `OrientationMode` | `RotateWithParent` | 玩家是否随移动平台旋转。 |
+| `velocityInheritance` | `VelocityInheritanceMode` | `Reference` | 玩家继承移动平台速度的方式。 |
 
 ## 枚举 [#enums]
 
@@ -26,45 +24,41 @@ CCK 组件只序列化上表所列的两个字段。游戏端另有布尔字段 
 
 | 名称 | 值 | 说明 |
 | --- | --- | --- |
-| `None` | `0` | 玩家不会获得平台传递的速度。 |
-| `Parent` | `1` | 在 `FixedUpdate` 中采样平台 Transform 的位置，据此计算平台速度。 |
-| `Reference` | `2` | 采用玩家站立处的平台速度。 |
+| `None` | `0` | 不继承平台速度。 |
+| `Parent` | `1` | 根据每个物理步中平台的位置变化测得其速度。玩家走下或跳离平台时，该速度会叠加到玩家自身的速度上。 |
+| `Reference` | `2` | 取玩家在平台上站立处的速度。 |
 
 ### OrientationMode [#orientationmode]
 
 | 名称 | 值 | 说明 |
 | --- | --- | --- |
-| `Disabled` | `0` | 平台转动时，玩家不会随之旋转。 |
-| `RotateWithParent` | `1` | 玩家随平台一同旋转。 |
+| `Disabled` | `0` | 玩家不随平台旋转。 |
+| `RotateWithParent` | `1` | 玩家继承平台的旋转。 |
 
-:::tip[平台移动时机]
-本地玩家控制器在物理更新阶段执行模拟，若在该阶段之外移动平台，画面就会抖动。用脚本移动平台时，在 `FixedUpdate` 中更新平台位置，或将 Animator 设为随物理更新。
+使用 `RotateWithParent` 时，玩家只继承平台的朝向（偏航角）。若同一 GameObject 上还有 [Gravity Zone](gravity-zone)，玩家则会随平台完整旋转。
+
+:::tip[移动平台的时机]
+通过脚本移动平台时，在 `FixedUpdate` 中执行移动，或将 Animator 设为随物理更新。本地玩家控制器在物理更新阶段执行模拟，若在该阶段之外移动平台，画面就会抖动。
 :::
 
 :::tip[玩家的相对位置同步]
-玩家站在平台上时，其他客户端会以平台为参照显示该玩家的位置。即使平台移动得很快，玩家在其他客户端上也不会落在后面。也可利用这种同步方式，有意让不同客户端显示的玩家位置出现差异。
+玩家站在平台上时，远端玩家会看到该玩家的位置以平台为参照进行同步，因此即使平台快速移动，玩家的显示位置也不会落后于平台。也可利用这种方式，有意让不同客户端上的玩家位置失去同步。
 :::
 
-## 公开属性 [#public-properties]
+## 运行方式 [#behaviour]
 
-| 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `fixedVelocity` | `Vector3` | 最近一次 `FixedUpdate` 采样所得的平台速度。只有该平台当前作为玩家的父级，且 `velocityInheritance` 为 `Parent` 时，该属性才会更新，其他情况下为零。此属性为只读，可由 Lua 客户端脚本读取。 |
+玩家不会推动平台。若非运动学刚体所在对象或其任意下级对象上有处于活动状态的 CVR Movement Parent，玩家撞向该刚体或站在其上时，都不会推动刚体。
 
-## 运行时行为 [#behaviour]
+本地玩家使用的 avatar 上，此组件会自行移除，因此玩家无法站在自身 avatar 上。其他玩家客户端中的该 avatar 副本仍能使用此组件，因此其他玩家可以站在该 avatar 上。
 
-游戏端的类继承自负责相对位置同步的 `RelativeSyncedBehaviour`。游戏会在 `Start` 时设置 `ApplyRelativeRotation`，其取值由 `orientationMode` 决定，只有选用 `RotateWithParent` 时，玩家才随平台旋转。若同一 GameObject 上没有 [Gravity Zone](gravity-zone)，游戏还会将 `OnlyApplyRelativeHeading` 设为真，玩家仅继承平台朝向（偏航角）。若有 Gravity Zone，玩家则继承完整旋转。
+每个客户端都通过平台在 Hierarchy 中的路径识别平台。路径由 GameObject 及其父对象的名称组成，同级对象同名时会加上编号。同一 GameObject 上有多个 CVR Movement Parent 或座位（由 Sit At Position 动作创建的座位）时，通过这些组件在该 GameObject 上的排列顺序来区分，因此多次上传时应保持此顺序一致。2026.4.0 之前，这些组件都会获得同一标识，排列在后面的组件会改用其他标识。如果两个平台最终仍具有相同路径，玩家日志会显示 `Duplicate RelativeSyncMarker found at path <path>`。
 
-各客户端通过标记 ID 识别同一个对象，ID 由对象路径的哈希生成。同一 GameObject 上若有多个相对同步标记（CVR Movement Parent 组件或 Sit At Position 动作创建的座位），生成 ID 时会将各标记在这组组件中的索引加入对象路径。因此，对象上的组件顺序决定各标记的 ID。若要让 ID 在多次上传之间保持一致，应保留该顺序。2026.4.0 之前，同一对象上的所有标记都使用相同的路径计算哈希，后续标记则会获得偏移后的 ID。
+开启游戏 Experimental 设置中的运行时辅助标记后，平台的碰撞体会以绿色显示。
 
-最后，如果组件位于本地 `PlayerSetup` 下，就会自行销毁，因此本地玩家正在使用的 avatar 不会运行该组件。远端玩家 avatar 上的组件副本仍可正常运行。
+## Lua [#lua]
 
-平台成为玩家的父级后，仅在 `Parent` 模式下才开始采样平台速度。使用 `Reference` 模式时，玩家控制器会根据接触点确定速度。游戏会在运行时的辅助标记视图中用绿色绘制平台的碰撞体。
+脚本版游戏中的 Lua 脚本可读取 `fixedVelocity`（`Vector3`），即上一个物理步测得的平台速度。只有该平台当前作为本地玩家的移动平台，且 `velocityInheritance` 为 `Parent` 时，此值才会更新，否则为零。
 
 ## 相关组件 [#related]
 
 另见 [CVR Movement Driver](cvr-movement-driver)、[CVR Object Sync](cvr-object-sync) 和 [Gravity Zone](gravity-zone)。
-
-## 代码出处 [#source]
-
-`ABI.CCK.Components.CVRMovementParent` 定义在 `Assembly-CSharp.dll` 中。

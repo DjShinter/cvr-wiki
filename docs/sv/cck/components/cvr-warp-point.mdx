@@ -3,28 +3,24 @@ title: "CVR Warp Point"
 description: "Äldre markör för teleporteringsmål som finns kvar i CCK för äldre scener. Markören är dold i menyn Add Component och läses inte in av spelet."
 tags: [cck, components, world, legacy]
 source: "CVRWarpPoint (Assembly-CSharp.dll)"
-sourceHash: "84cae5c57609"
+sourceHash: "70fb8500d736"
 ---
 
-CVR Warp Point användes tidigare för att namnge ett teleporteringsmål i en värld. Klassen finns fortfarande i CCK så att äldre scener kan deserialiseras, men komponenten är dold i menyn Add Component och saknar motsvarighet i spelet. En sådan markör på en äldre prefab går därför att ta bort.
+CVR Warp Point är en äldre markör som användes för att namnge teleporteringsmål i världar. Klassen finns kvar i CCK så att äldre scener kan deserialiseras, men komponenten är dold i menyn Add Component och saknar motsvarighet vid körning i spelet. Markören kan tas bort från äldre prefabs.
 
 <Badge text="Inte tillåten" variant="caution" />
 
 ## Fält [#fields]
 
 | Namn | Typ | Beskrivning |
-| --- | --- | --- |
-| `warpPointName` | `string` | Namn som visas för teleporteringsmålet. |
-| `warpPointDescription` | `string` | Text som visas intill teleporteringsmålets namn. |
+|---|---|---|
+| `warpPointName` | `string` | Visningsnamn för teleporteringsmålet. |
+| `warpPointDescription` | `string` | Beskrivning som visas intill namnet. |
 
 Rubriken i Inspector lyder ”Will teleport you to the position of this object on ui interaction.”
 
-## Beteende [#behaviour]
+## Status [#status]
 
-Attributet `[AddComponentMenu("")]` gör att komponenten inte går att lägga till via menyn i aktuella versioner av CCK. `CVRWorld` har kvar den dolda arrayen `warpPoints` (`CVRWarpPoint[]`) enbart för serialisering.
+I aktuella versioner av CCK går det inte att lägga till komponenten från menyn. [CVR World](cvr-world) har kvar en dold lista över teleporteringsmål så att äldre scener kan läsas in, men listan används inte.
 
-Eftersom `CVRWarpPoint` saknas i spelfilerna och innehållsfiltret saknar en regel för komponenten har den ingen effekt i spelet. I stället kan spawnpunkter i [CVR World](cvr-world) eller en [CVR Portal Marker](cvr-portal-marker) användas.
-
-## Källa [#source]
-
-`CVRWarpPoint` i `Assembly-CSharp.dll`.
+Komponenten saknas i den aktuella spelbuilden och det finns ingen regel som tillåter den, så markören har ingen effekt i spelet. Använd i stället spawnpunkter i [CVR World](cvr-world), en [CVR Portal Marker](cvr-portal-marker) eller åtgärden Teleport Player i en [CVR Interactable](cvr-interactable).

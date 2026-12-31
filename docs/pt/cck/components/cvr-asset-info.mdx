@@ -1,47 +1,43 @@
 ---
 title: "CVR Asset Info"
-description: "Componente que identifica avatares, mundos e objetos que podem ser colocados na cena por um GUID, usado pelo backend para localizar o registro a atualizar no envio."
+description: "Componente de identificação que vincula um GUID a avatares, mundos e objetos que podem ser colocados na cena para que o backend saiba qual registro atualizar no envio."
 source: "ABI.CCK.Components.CVRAssetInfo (Assembly-CSharp.dll)"
-sourceHash: "eca4433a7cc7"
+sourceHash: "174d9f9cb794"
 ---
 
-O CVR Asset Info armazena o GUID de envio (`objectId`) de um avatar, mundo ou objeto que pode ser colocado na cena, junto com as versões do Unity e do CCK usadas para gerar a build. Como o CCK adiciona o componente automaticamente, só é preciso acessá-lo para vincular, desvincular ou copiar um GUID.
+O CVR Asset Info guarda o GUID de envio (`objectId`) de um avatar, mundo ou objeto que pode ser colocado na cena, além das versões do Unity e do CCK usadas para gerar a build. O CCK adiciona o componente automaticamente. Só é preciso acessá-lo para vincular, desvincular ou copiar um GUID.
 
 <Badge text="Permitido em avatares, props e mundos" variant="success" /> <Badge text="Obsoleto" variant="caution" />
 
-Embora o CCK marque a classe como obsoleta com `[CVRComponent(ComponentStatus.Deprecated)]` e a oculte no menu Add Component, o componente continua em uso. O `CVRAvatar`, o `CVRWorld` e o `CVRSpawnable` adicionam o componente ao GameObject em que estão e definem `type`. Cada GameObject admite uma única instância do componente (`[DisallowMultipleComponent]`), e o código-fonte não indica um substituto.
+O CCK marca o componente como obsoleto e o oculta no menu Add Component, embora ele continue obrigatório. O CVR Avatar, o CVR World e o CVR Spawnable adicionam o componente ao mesmo GameObject e definem seu tipo. Cada GameObject admite apenas uma instância.
 
-## Campos [#fields]
+## Campos
 
 | Nome | Tipo | Descrição |
 |------|------|-------------|
-| `type` | `AssetType` | `Avatar` (1), `World` (2) ou `Spawnable` (3). No editor, `Reset` e `OnValidate` definem o valor com base no descritor do mesmo GameObject. |
-| `objectId` | `string` | GUID do recurso. O backend usa esse identificador para decidir qual registro um envio atualiza. O jogo mantém `FormerlySerializedAs("guid")` para recursos antigos. |
-| `unityVersion` | `string` | Campo oculto. O editor atribui a ele o valor de `Application.unityVersion`. |
-| `cckVersion` | `string` | Campo oculto. O editor atribui a ele a versão de informações de recursos do CCK. |
+| `type` | `AssetType` | `Avatar` (1), `World` (2) ou `Spawnable` (3). O CCK define o valor com base no CVR Avatar, CVR World ou CVR Spawnable presente no mesmo GameObject. |
+| `objectId` | `string` | GUID do recurso. O backend usa esse identificador para determinar qual registro será atualizado no envio. Recursos antigos que armazenavam o identificador com o nome `guid` continuam sendo carregados. |
+| `unityVersion` | `string` | Campo oculto. Versão do Unity usada para gerar a build do conteúdo. |
+| `cckVersion` | `string` | Campo oculto. Versão do CCK usada para gerar a build do conteúdo. |
 | `randomNum` | `string` | Campo oculto, exclusivo do CCK. |
-| `localEditorIdentifier` | `string` | Exclusivo do editor. É um ID gerado localmente que o painel de build usa para reconhecer o conteúdo entre carregamentos de cenas. |
+| `localEditorIdentifier` | `string` | Exclusivo do editor. ID gerado localmente que permite ao painel de build reconhecer o conteúdo entre carregamentos de cenas. |
 
-No jogo, `GetVersion()` interpreta `cckVersion` e devolve um valor do tipo `CCKVersion`, enquanto `GetUnityVersion()` retorna `unityVersion` ou recorre a `2019.4` ou `2021.3` se o campo estiver vazio. Os scripts Lua têm acesso de leitura a `type`, `objectId`, `unityVersion` e `cckVersion`.
+O jogo lê a versão do CCK armazenada no componente para manter a compatibilidade com conteúdo antigo. Por exemplo, nas ações Teleport Player e Delete Game Object do [CVR Interactable](cvr-interactable) geradas com versões antigas do CCK, o jogo redefine os campos que passaram a ter outra finalidade. Na build com suporte a scripts, os scripts Lua podem ler `type`, `objectId`, `unityVersion` e `cckVersion`.
 
-## Inspector [#inspector]
+## Inspector
 
-Se o componente estiver sem vínculo, digite ou cole o ID no campo e vincule-o. O Inspector explica o efeito do vínculo em um aviso e só aceita um ID que consiga interpretar como GUID.
+Enquanto o componente estiver sem vínculo, digite ou cole um ID no campo e vincule-o. Um aviso explica o efeito do vínculo, e o campo só aceita um ID válido no formato GUID.
 
-Com o GUID vinculado, o Inspector exibe o valor atual e os botões **Detach** e **Copy**. O botão **Detach** pede confirmação antes de desvincular o GUID. Após a confirmação, o componente limpa `objectId`, mas deixa o valor anterior no campo de texto para edição. O botão **Copy** coloca o GUID na área de transferência para facilitar um novo envio do mesmo recurso a partir de outro projeto.
+Após o vínculo, o Inspector mostra o GUID atual, o botão Detach, que pede confirmação, e o botão Copy. Ao desvincular, o componente limpa `objectId` e mantém o valor anterior no campo de texto para edição. Copy coloca o GUID na área de transferência, o que facilita o reenvio do mesmo recurso a partir de outro projeto.
 
-## Por que o painel de build rejeita o GUID? [#when-the-build-panel-refuses-the-guid]
+## Por que o painel de build rejeita o GUID?
 
-Se a API de conteúdo indicar que o GUID vinculado não pode ser usado, o painel de build substitui os detalhes do conteúdo por uma mensagem de erro e um botão para desvincular o GUID. Desde o CCK 4.0.3-Preview.2-WASM, a mensagem distingue os dois casos. Quando o conteúdo associado foi excluído, o painel informa que o GUID foi excluído e indica que é preciso desvinculá-lo para fazer um envio como conteúdo novo. Caso contrário, informa que o GUID não pertence à conta conectada e orienta a entrar na conta do proprietário ou a desvincular o GUID.
+Quando a API de conteúdo indica que o GUID vinculado não pode ser usado, o painel de build exibe um erro com um botão para desvincular o GUID no lugar dos detalhes do conteúdo. Desde o CCK 4.0.3-Preview.2-WASM, a mensagem distingue dois casos. Se o conteúdo associado ao GUID foi excluído, a mensagem informa que o GUID foi excluído e orienta a desvinculá-lo para fazer um envio como conteúdo novo. Caso contrário, informa que o GUID não pertence à conta conectada e que é preciso entrar na conta do proprietário ou desvincular o GUID.
 
-## Consulta ao GUID de um recurso [#finding-your-assets-guid]
+## Consulta ao GUID de um recurso
 
-No Hub, abra **My Content** e acesse a seção de gerenciamento do tipo de recurso correspondente para consultar os GUIDs de todos os recursos enviados.
+No Hub, abra My Content e acesse o gerenciamento do tipo de recurso correspondente para consultar os GUIDs de todo o conteúdo enviado.
 
-## Tópicos relacionados [#related]
+## Tópicos relacionados
 
 Consulte [CVR Avatar](cvr-avatar), [CVR World](cvr-world) e [CVR Spawnable](cvr-spawnable).
-
-## Código-fonte [#source]
-
-`ABI.CCK.Components.CVRAssetInfo` em `Assembly-CSharp.dll` e `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` em `Assembly-CSharp-Editor.dll`.

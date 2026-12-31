@@ -1,63 +1,76 @@
 ---
 title: "CVR Spawnable Trigger"
-description: "Bersiyon ng Advanced Avatar Trigger para sa mga prop na nagbabago sa mga naka-sync na value ng spawnable sa pagpasok, pananatili sa loob o paglabas ng pointer."
+description: "Bersiyon ng Advanced Avatar Trigger para sa prop na nagbabago sa mga naka-sync na value ng spawnable kapag pumasok, nanatili sa loob o lumabas ang pointer."
 source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
-sourceHash: "fac4321fdb0c"
+sourceHash: "53ab6abc84a4"
 ---
 
-Binabago ng CVR Spawnable Trigger ang isang sync value ng [CVR Spawnable](cvr-spawnable) kapag may [CVR Pointer](cvr-pointer) na pumapasok sa trigger volume, nananatili sa loob o lumalabas dito. Sa mga prop, gumagana ang trigger sa halos parehong paraan ng [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) para sa mga avatar.
+Ang CVR Spawnable Trigger ay isang trigger volume na nagbabago ng sync value ng [CVR Spawnable](cvr-spawnable) kapag may [CVR Pointer](cvr-pointer) na pumasok, nanatili sa loob o lumabas dito. Bersiyon ito ng [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) para sa mga prop at halos pareho ang pag-andar ng dalawa.
 
 <Badge text="Pinapayagan sa mga prop at world" variant="success" />
 
-Kailangang may CVR Spawnable sa mismong GameObject o sa isa sa mga parent nito, dahil sa index sa listahang `syncValues` ng spawnable ibinabatay ng trigger kung aling sync value ang babaguhin.
+Kailangan ng trigger ng CVR Spawnable sa parehong GameObject o sa isang parent nito, at pinipili nito ang mga sync value ayon sa index sa listahang `syncValues` ng spawnable.
 
-## Mga field [#fields]
-
-| Pangalan | Uri | Default | Paglalarawan |
-|---|---|---|---|
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Mga sukat ng box na ginagamit bilang trigger volume kapag walang collider. |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | Offset ng box na nagsisilbing trigger volume. |
-| `settingIndex` | `int` | `-1` | Sa simple mode, index ng sync value na itatakda sa pagpasok ng pointer. |
-| `settingValue` | `float` | `0` | Bagong value na itatakda sa simple mode. |
-| `useAdvancedTrigger` | `bool` | `false` | Nagpapagana sa mga listahan ng task at sa filter ayon sa type ng pointer na nakasaad sa ibaba. |
-| `allowedTypes` | `string[]` | walang laman | Sa advanced mode, nililista rito ang mga type ng pointer na makapag-a-activate sa trigger. Unang 16 na type lamang ang binabasa. Kapag walang laman ang listahan, tinatanggap ang anumang pointer. |
-| `allowParticleInteraction` | `bool` | `false` | Pinapayagang mag-activate sa trigger ang mga particle na may pointer. |
-| `enterTasks` | `List<CVRSpawnableTriggerTask>` | walang laman | Mga task na pinapatakbo sa advanced mode kapag pumapasok ang pointer. |
-| `exitTasks` | `List<CVRSpawnableTriggerTask>` | walang laman | Mga task na pinapatakbo sa advanced mode kapag lumalabas ang pointer. |
-| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | walang laman | Mga task na pinapatakbo sa advanced mode kada frame habang nasa loob ang pointer. |
-| `sampleDirection` | `SampleDirection` | `XPositive` | Axis na sinusundan ng mga task na `SetFromPosition` habang nasa loob ang pointer. Kasama sa mga pagpipilian ang `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` at `ZNegative`. |
-
-### Mga task sa pagpasok at paglabas ng pointer [#enter-and-exit-tasks]
+## Mga field
 
 | Pangalan | Uri | Default | Paglalarawan |
 |---|---|---|---|
-| `settingIndex` | `int` | `-1` | Index ng sync value na papalitan o babaguhin ng task. |
-| `settingValue` | `float` | `0` | Value na pagbabatayan ng method sa pag-update. |
-| `delay` | `float` | `0` | Tagal ng paghihintay sa segundo bago patakbuhin ang task. |
-| `holdTime` | `float` | `0` | Tagal sa segundo na kailangang manatili sa loob ang pointer bago patakbuhin ang task. |
-| `updateMethod` | `UpdateMethod` | `Override` | Direktang itinatakda ng `Override` (1) ang value. Idinadagdag naman ng `Add` (2) ang `settingValue` sa kasalukuyang value at ibinabawas ito ng `Subtract` (3). Pinagpapalit ng `Toggle` (4) ang `0` at `settingValue`, at kinokopya ng `SetFromPointer` (5) ang `value` ng pointer. |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Sukat ng trigger box kapag walang collider. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Offset ng trigger box. |
+| `settingIndex` | `int` | `-1` | Simple mode, index ng sync value na itatakda sa pagpasok. |
+| `settingValue` | `float` | `0` | Simple mode, value na itatakda. |
+| `useAdvancedTrigger` | `bool` | `false` | Pinapagana ang mga listahan ng task at ang filter ng type ng pointer sa ibaba. |
+| `allowedTypes` | `string[]` | walang laman | Advanced mode, mga type ng pointer na makapag-a-activate sa trigger. Unang 16 lamang ang ginagamit. Tinatanggap ang anumang pointer kung walang laman ang listahan. |
+| `allowParticleInteraction` | `bool` | `false` | Puwedeng mag-activate sa trigger ang mga particle na may pointer. |
+| `enterTasks` | `List<CVRSpawnableTriggerTask>` | walang laman | Advanced mode, mga task na tumatakbo kapag pumasok ang pointer. |
+| `exitTasks` | `List<CVRSpawnableTriggerTask>` | walang laman | Advanced mode, mga task na tumatakbo kapag lumabas ang pointer. |
+| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | walang laman | Advanced mode, mga task na tumatakbo kada frame habang nasa loob ang pointer. |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Axis na ginagamit ng mga task na `SetFromPosition` habang nasa loob ang pointer. Mga opsyon ang `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` at `ZNegative`. |
 
-### Mga task habang nasa loob ang pointer [#stay-tasks]
+### Mga task sa pagpasok at paglabas ng pointer
 
 | Pangalan | Uri | Default | Paglalarawan |
 |---|---|---|---|
-| `settingIndex` | `int` | `-1` | Index ng sync value na babaguhin habang nasa loob ang pointer. |
-| `minValue` | `float` | `0` | Mababang hangganan para sa `SetFromPosition` o laki ng pagbabago kada segundo para sa `Add` at `Subtract`. |
-| `maxValue` | `float` | `1` | Mataas na hangganan na ginagamit ng `SetFromPosition`. |
-| `updateMethod` | `UpdateMethod` | `SetFromPosition` | Sa `SetFromPosition` (1), ini-interpolate ang value mula minimum hanggang maximum ayon sa posisyon ng pointer sa direksiyong `sampleDirection`. Nagdaragdag ang `Add` (2) at nagbabawas ang `Subtract` (3) nang katumbas ng `minValue` kada segundo. Nakabatay sa lapit ng pointer ang value sa `SetFromDistance` (4), samantalang kinokopya ng `SetFromPointer` (5) ang `value` ng pointer. |
+| `settingIndex` | `int` | `-1` | Sync value na babaguhin. |
+| `settingValue` | `float` | `0` | Value na ginagamit ng method sa pag-update. |
+| `delay` | `float` | `0` | Tagal ng paghihintay sa segundo bago tumakbo ang task. |
+| `holdTime` | `float` | `0` | Tagal sa segundo na dapat manatili ang pointer bago tumakbo ang task. |
+| `updateMethod` | `UpdateMethod` | `Override` | Itinatakda ng `Override` (1) ang value, idinaragdag ng `Add` (2) o ibinabawas ng `Subtract` (3) ang `settingValue`, pinagpapalit ng `Toggle` (4) ang `0` at `settingValue`, at kinokopya ng `SetFromPointer` (5) ang `value` ng pointer. |
 
-## Pag-andar ng component [#behaviour]
+### Mga task habang nasa loob ang pointer
 
-Sa `Start`, dini-disable ng laro ang component at gumagamit ng contact receiver bilang kapalit (`TriggerToContact.Create`). Kung may collider sa GameObject, ginagamit ng receiver ang hugis nito at dini-disable ng laro ang collider maliban kung maaaring kailanganin pa ito ng ibang component. Kung walang collider, ang box na tinutukoy ng `areaOffset`/`areaSize` ang ginagamit. Pareho ang mga field ng class sa laro at ng `CVRTrigger`.
+| Pangalan | Uri | Default | Paglalarawan |
+|---|---|---|---|
+| `settingIndex` | `int` | `-1` | Sync value na babaguhin. |
+| `minValue` | `float` | `0` | Mababang hangganan para sa `SetFromPosition` o rate ng pagbabago kada segundo para sa `Add` at `Subtract`. |
+| `maxValue` | `float` | `1` | Mataas na hangganan para sa `SetFromPosition`. |
+| `updateMethod` | `UpdateMethod` | `SetFromPosition` | Ini-interpolate ng `SetFromPosition` (1) ang value sa pagitan ng minimum at maximum ayon sa posisyon ng pointer sa direksiyong `sampleDirection`. Binabago ng `Add` (2) at `Subtract` (3) ang value nang katumbas ng `minValue` kada segundo. Nakabatay sa lapit ng pointer ang `SetFromDistance` (4), at kinokopya ng `SetFromPointer` (5) ang `value` ng pointer. |
 
-Sa simple mode (naka-off ang `useAdvancedTrigger`), ang tanging aksiyon sa pagpasok ng pointer ay palitan ng `settingValue` ang sync value na nasa index na `settingIndex`. Sa advanced mode, tumatakbo ang mga task sa pagpasok, paglabas at habang nasa loob ang pointer ayon sa mga talahanayan sa itaas, at `allowedTypes` ang batayan kung aling mga pointer ang tatanggapin, nang walang pagkakaiba ang malaki at maliit na titik sa pagtutugma.
+## Pag-andar ng component
 
-Kung walang filter, anumang pointer ang makapagpapagana sa trigger, kabilang ang mga pointer na idinaragdag ng laro sa bawat avatar at ang mga pointer sa parehong prop. Palaging tinatanggap ng spawnable trigger ang mga pointer sa prop na kinabibilangan nito. Kasama ang bawat aktibong pointer at trigger sa limitasyong 64 bawat prop. Nasa [CVR Pointer](/cck/components/cvr-pointer) ang mga detalye tungkol sa mga awtomatikong pointer ng avatar, mga limitasyon at mga setup na tumigil sa paggana nang palitan ng sistemang ito ang mga Unity collider sa 2026r181.
+Isang beses binabasa ng laro ang hugis ng trigger sa pagsisimula nito. Kung may collider sa GameObject, ginagamit ng trigger ang hugis ng collider at dini-disable ang collider maliban kung maaaring kailanganin ito ng ibang component sa GameObject (tingnan ang [Mga hugis](/cck/components/cvr-pointer#shapes)). Kung walang collider, ginagamit ang box na tinutukoy ng `areaOffset` at `areaSize`. Mula noon, lalabas na naka-disable sa laro ang mismong component, kaya i-enable o i-disable ang GameObject para paganahin o patayin ang trigger, gaya ng paliwanag sa [CVR Pointer](/cck/components/cvr-pointer#switching-pointers-and-triggers-on-and-off).
 
-Magbabago lamang ang value kung malamang na may awtoridad sa prop ang lokal na client. Ibig sabihin, hawak o sini-sync ng lokal na manlalaro ang prop na kinabibilangan ng pointer, nasa sariling avatar ng lokal na manlalaro ang pointer, o tinamaan ng pointer sa world ang prop na sini-sync ng lokal na client. Kung tila walang epekto ang trigger habang sinusubukan ito, suriin muna kung natutupad ang isa sa mga kundisyong ito.
+Sa simple mode (naka-off ang `useAdvancedTrigger`), pinapalitan lamang ng pointer na pumapasok sa volume ang sync value sa index na `settingIndex` ng `settingValue`. Sa advanced mode, tumatakbo ang mga task sa pagpasok, paglabas at pananatili ayon sa mga talahanayan sa itaas. Sinasala ng `allowedTypes` ang mga pointer na tatanggapin, nang walang pagkakaiba sa malaki at maliit na titik.
 
-Kapag napili ang trigger sa editor, ipinapakita ito bilang cyan na box, o bilang sphere kung puro `SetFromDistance` ang mga task habang nasa loob ang pointer. Ipinapakita rin ng mga arrow ang direksiyong ginagamit sa pag-sample.
+Kinakansela ang task sa pagpasok ng pointer na may `holdTime` kung lumabas ang pointer bago lumipas ang itinakdang tagal. Kapag lumipas na ang hold time, magpapatuloy ang paghihintay sa `delay` at tatakbo ang task kahit nakalabas na ang pointer. Palaging tumatakbo ang mga task sa paglabas ng pointer kapag lumipas na ang hold time at delay ng mga ito.
 
-## Mga kaugnay na pahina [#related]
+Kung walang filter, anumang pointer ang makapagpapagana sa trigger, kasama ang mga pointer na idinaragdag ng laro sa bawat avatar at ang mga pointer sa mismong prop, na palaging tinatanggap ng spawnable trigger. Kasama ang bawat aktibong pointer at trigger sa limitasyong 64 bawat prop. Tingnan ang [CVR Pointer](/cck/components/cvr-pointer) para sa mga awtomatikong pointer ng avatar, mga limitasyon at mga setup na tumigil sa paggana nang palitan ng sistemang ito ang mga Unity collider sa 2026r181.
 
-Ang `ABI.CCK.Components.CVRSpawnableTrigger`, `ABI.CCK.Components.CVRTrigger` at `NAK.Contacts.TriggerToContact` ay nasa `Assembly-CSharp.dll`. Para sa iba pang bahagi ng pag-set up ng trigger, tingnan ang [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) at [CVR Pointer](cvr-pointer).
+## Client na nagbabago ng value
+
+Binabago ng task ang sync value sa isang client, saka ipinapadala sa lahat ang bagong value sa pamamagitan ng pag-sync ng prop. Para hindi ilapat ng bawat client ang iisang pagdikit ng pointer, inilalapat lamang ng client ang task kapag malamang na ito ang may kontrol sa prop.
+
+| Kinalalagyan ng pointer | Kundisyon para ilapat ng lokal na client ang task |
+|---|---|
+| Sariling avatar | Palagi. |
+| Avatar ng ibang manlalaro | Hindi kailanman. Client ng manlalarong iyon ang naglalapat nito. |
+| Prop | Hawak o suot ng lokal na manlalaro ang prop na kinalalagyan ng pointer, o lokal na client ang kumokontrol sa prop na iyon. |
+| World | Hawak o suot ng lokal na manlalaro ang prop na may trigger, o lokal na client ang kumokontrol sa prop na iyon. |
+
+Kung tila walang epekto ang trigger sa pagsubok, suriin muna ang talahanayang ito.
+
+Kapag napili ang trigger sa editor, iginuguhit ang box nito sa kulay cyan (o sphere kung puro `SetFromDistance` ang mga task habang nasa loob ang pointer), na may mga arrow para sa direksiyon ng pag-sample.
+
+## Mga kaugnay na pahina
+
+Tingnan din ang [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) at [CVR Pointer](cvr-pointer).

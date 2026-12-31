@@ -1,117 +1,103 @@
 ---
 title: Wydajność
-description: "Sposoby na przyspieszenie skryptów WASM w ChilloutVR przez ograniczenie wywołań hosta, ponowne użycie odczytanych wartości i unikanie alokacji w każdej klatce."
+description: "Wydajne skrypty WASM w CVR: koszt wywołań do gry, buforowanie i operacje zbiorcze, unikanie alokacji w każdej klatce, koszt zdarzeń klatkowych i pomiar czasu."
 tags: [wasm, performance]
-sourceHash: "bca39a300405"
+sourceHash: "2e989ce0f2f9"
 ---
 
-Największym obciążeniem dla skryptu WASM w ChilloutVR są wywołania hosta, ponieważ przy każdym wywołaniu API Unity lub CVR warstwa powiązań przygotowuje dane do przekazania między modułem a grą. Obliczenia w samym module, na przykład z użyciem `Mathf`, `Vector3` lub zapytań LINQ na kolekcjach modułu, kosztują znacznie mniej. Aby ograniczyć narzut, zachowuj pobrane wartości do ponownego użycia, korzystaj z operacji zbiorczych, gdy API je udostępnia, i unikaj alokacji pamięci w kodzie wykonywanym co klatkę.
+Zwykły kod C# wykonywany w skrypcie jest szybki. Czas pochłaniają przede wszystkim wywołania Unity i CVR poza skryptem. Warto więc zachowywać pobrane wartości do ponownego użycia, korzystać z wywołań wykonujących kilka operacji naraz i unikać alokacji pamięci w kodzie wykonywanym co klatkę. Cały ten czas wlicza się do budżetu opisanego na stronie [Limity](limits.md#compute-budget).
 
-## Koszt wywołań między modułem WASM a hostem [#the-interop-cost-model]
+## Koszt wywołań do gry
 
-Poniższy schemat przedstawia typowy przebieg wywołania API Unity lub CVR ze skryptu.
+Skrypt działa we własnym środowisku izolowanym. Każde odwołanie do składowej Unity lub CVR, w tym odczyt właściwości takiej jak `transform.position`, wymaga wyjścia poza to środowisko. Gra otrzymuje kopię argumentów, sprawdza uprawnienia skryptu do obiektu, wykonuje właściwe wywołanie Unity i przekazuje z powrotem kopię wyniku. Obliczenia na `Vector3`, `Quaternion` i `Mathf`, operacje na ciągach znaków i kolekcjach oraz zapytania LINQ na danych skryptu odbywają się w samym skrypcie.
 
-```text
-1. Guest C# calls a method on a shimmed type (e.g. Transform.position)
-2. The shim marshals args into guest linear memory and invokes an imported host function
-3. Host delegate runs, reads args from guest memory
-4. Host calls WasmAccessManager.CheckAccess (owner and scope check)
-5. Host calls the real UnityEngine/CVR method
-6. Host writes result back into guest memory
-7. Guest reads the result
+Skrypt propa lub avatara ma do dyspozycji najwyżej 50 ms na wywołanie i około 50 ms na sekundę, a skrypt świata odpowiednio 200 ms i około 200 ms. Jeśli skrypt zużywa czas szybciej, niż pula się uzupełnia, po jej wyczerpaniu otrzymuje tylko 2 ms (w świecie 10 ms) na wywołanie do czasu uzupełnienia puli.
 
-   VM -> CVR Links -> Unity -> CVR Links -> VM
-```
+## Ponowne użycie odczytanych wartości
 
-Do budżetu czasu obliczeń maszyny wirtualnej wlicza się cały czas od wywołania hosta do odebrania wyniku. W propach i avatarach obowiązują limity 50 ms na wywołanie i 50 ms na sekundę, a w światach 200 ms na wywołanie i 200 ms na sekundę. Gdy skrypt zużywa czas szybciej, niż odnawia się budżet, po jego wyczerpaniu na każde wywołanie przypada jedynie minimalny przydział czasu (2 ms lub 10 ms). Szczegóły zawiera [sekcja o budżecie czasu obliczeń](limits.md#compute-budget).
+Każdy odczyt właściwości z gry wiąże się z kosztem wywołania. Odczytaj wartość raz do zmiennej lokalnej i używaj jej ponownie.
 
-## Ponowne użycie odczytanych wartości [#cache-what-you-fetched]
-
-Każdy odczyt właściwości z hosta wiąże się z pełnym kosztem wywołania. Odczytaj wartość raz i zapisz ją w zmiennej lokalnej, aby móc z niej korzystać bez kolejnych wywołań hosta.
-
-### Wielokrotny odczyt [#bad]
+### Wielokrotny odczyt
 
 ```csharp
 void Update()
 {
-    // Four host calls for what is the same transform.
+    // Four calls just to find the same camera transform twice.
     target.position = Camera.current.transform.position;
     target.rotation = Camera.current.transform.rotation;
 }
 ```
 
-### Ponowne użycie transformacji kamery [#good]
+### Ponowne użycie wartości
 
 ```csharp
 void Update()
 {
-    Transform cam = Camera.current.transform;        // 1 host call to resolve Camera.current
-    target.SetPositionAndRotation(cam.position, cam.rotation);  // 1 batched write (see below)
+    Transform cam = Camera.current.transform;        // 2 calls: Camera.current and its transform
+    target.SetPositionAndRotation(cam.position, cam.rotation);  // 2 reads and 1 write
 }
 ```
 
-Przechowuj odczytane wartości w najszerszym zakresie, w którym ich ponowne użycie ma sens.
+Zachowuj wartości tak długo, jak pozostają przydatne i aktualne.
 
-| Kiedy | Co zachować |
+| Zakres | Wartości do zachowania |
 |-------|---------------|
-| Raz w Start | Referencje do komponentów należących do skryptu (`Rigidbody`, `Animator`, `TextMeshProUGUI`), `transform` własnego głównego obiektu i pozycję początkową. |
-| Raz na zdarzenie | Obiekty potrzebne tylko do obsługi danego zdarzenia, na przykład `gameObject` kolidera lub uchwyt awatara gracza. |
-| Nigdy w Update | Unikaj wyszukiwania obiektów za pomocą metod takich jak `GameObject.Find` w każdej klatce. |
+| Raz w `Start` | Komponenty używane przez skrypt (`Rigidbody`, `Animator`, `TextMeshProUGUI`), `transform` obiektu ze skryptem oraz wartości, które się nie zmieniają. |
+| Raz na zdarzenie | Dane potrzebne wielokrotnie w jednej funkcji obsługi zdarzenia, np. `gameObject` kolidera lub avatar gracza. |
+| Poza kodem klatkowym | Wyniki wyszukiwania przez `GameObject.Find` i `GetComponent`. Wyszukaj obiekt raz i zachowaj wynik. |
 
-## Operacje zbiorcze API [#use-batched-apis]
+Obiekty Unity przechowywane w pamięci podręcznej mogą w międzyczasie zostać zniszczone. Przed użyciem sprawdź je za pomocą `== null` (lub `IsDestroyed()`) i odświeżaj wartości, które mogą się zmienić, na przykład `Camera.main` przy przejściu gracza z trybu desktopowego do VR lub odwrotnie.
 
-Przekazanie wszystkich danych w jednym wywołaniu kosztuje mniej niż osobne wywołanie hosta dla każdej wartości.
+## Operacje zbiorcze
 
-| Zamiast | Użyj |
+Jedno wywołanie przekazujące wszystkie dane jest tańsze od kilku osobnych wywołań do gry.
+
+| Zamiast | Zalecane rozwiązanie |
 | --- | --- |
 | `transform.position = p; transform.rotation = r;` | `transform.SetPositionAndRotation(p, r);` |
-| wielokrotnych wywołań `Material.SetFloat` / `SetColor` / `SetVector` | przygotuj raz `MaterialPropertyBlock` i zastosuj go jednym wywołaniem `Renderer.SetPropertyBlock` |
-| osobnego odczytu lub zapisu każdego elementu dużej tablicy | jednego wywołania `ReadBlock` / `WriteBlock` z `Span<T>` |
-| `a.position.x`, `a.position.y`, `a.position.z` | odczytaj `a.position` raz do lokalnej zmiennej typu `Vector3` |
+| `a.position.x`, `a.position.y`, `a.position.z` | Odczytaj `a.position` raz do lokalnej zmiennej typu `Vector3`. |
+| Zmiana `mesh.vertices[i]` w pętli (każdy odczyt `mesh.vertices` kopiuje całą tablicę) | Zachowaj własną tablicę `Vector3[]` lub listę `List<Vector3>`, zmodyfikuj ją w skrypcie i przekaż raz do `mesh.SetVertices(...)`. |
+| `renderer.material.SetFloat(...)` na wielu rendererach (każde odwołanie do `.material` tworzy kopię materiału) | Zachowaj obiekt `MaterialPropertyBlock`, ustaw jego wartości i zastosuj go za pomocą `renderer.SetPropertyBlock(block)`. |
 
-Przed użyciem właściwości udostępniających pojedyncze wartości sprawdź w [dokumentacji API](/wasm/api/), czy istnieje odpowiednia operacja zbiorcza.
+## Obliczenia wewnątrz skryptu
 
-## Obliczenia w module WASM [#push-computation-into-the-guest]
-
-Moduł WASM wykonuje operacje napisane w samym C# z szybkością kodu .NET skompilowanego w trybie AOT. Obliczenia, przetwarzanie ciągów znaków, sortowanie, parsowanie czy zapytania LINQ na kolekcjach modułu nie wymagają żadnego wywołania hosta. Odczytaj potrzebne wartości raz, wykonaj operacje w module i przekaż wynik hostowi jednym zapisem.
+Obliczenia matematyczne, operacje na ciągach znaków, sortowanie, parsowanie i zapytania LINQ na kolekcjach skryptu odbywają się w samym skrypcie. Odczytaj potrzebne wartości raz, wykonaj obliczenia i zapisz wynik jednym wywołaniem.
 
 ```csharp
-// Fast: one host read, one host write per frame.
-Vector3 p = transform.localPosition;            // host read
-Vector3 p2 = new Vector3(                       // guest math, no host call
+// Fast: one read and one write per frame.
+Vector3 p = transform.localPosition;            // call into the game
+Vector3 p2 = new Vector3(                       // plain C#, no call
     p.x + Mathf.Sin(Time.time) * 0.1f,
     p.y,
     p.z);
-transform.localPosition = p2;                    // host write
+transform.localPosition = p2;                    // call into the game
 ```
 
-W poniższym wariancie skrypt odwołuje się do hosta osobno dla każdej składowej.
+Dla porównania poniższa wersja odwołuje się do gry osobno przy każdym odczycie współrzędnej.
 
 ```csharp
-// Slow: three host reads and three host writes via separate property accesses.
+// Slow: three reads and one write through separate property accesses.
 transform.localPosition = new Vector3(
     transform.localPosition.x + Mathf.Sin(Time.time) * 0.1f,
     transform.localPosition.y,
     transform.localPosition.z);
 ```
 
-## Alokacje pamięci w każdej klatce [#watch-per-frame-allocations]
+## Alokacje pamięci poza kodem klatkowym
 
-Wyrażenie `new T[]`, interpolacja ciągu znaków typu `string` i wywołanie `.ToArray()` z LINQ za każdym razem alokują pamięć. Mechanizm odśmiecania pamięci działa na jedynym wątku modułu WASM, więc dłuższe odśmiecanie może sprawić, że wywołanie osiągnie limit czasu wyznaczony przez epokę.
+Każde `new T[]`, łączenie lub interpolacja ciągów znaków i wywołanie LINQ `.ToArray()` wiąże się z alokacją. Mechanizm odśmiecania pamięci działa wewnątrz skryptu na tym samym, jedynym wątku. Dłuższy cykl odśmiecania może doprowadzić do przekroczenia limitu czasu wywołania. Pamięć przydzielona skryptowi w miarę wzrostu zapotrzebowania nie jest zwracana, dopóki zawartość pozostaje wczytana.
 
-### Alokacje do ograniczenia w `Update` i `FixedUpdate` [#allocation-offenders-to-avoid-in-update--fixedupdate]
-
-| Kod | Koszt |
+| Kod w `Update` lub `FixedUpdate` | Koszt |
 |------|------|
-| `$"{a} / {b}"` | Interpolacja napisów alokuje pamięć. Ogranicz odświeżanie HUD-u do około 10 Hz (zobacz [04. System wyścigów](examples/04-racing-system.md)). |
-| `list.ToArray()` / `list.ToList()` | Alokuje pamięć. |
-| `new` dla typu referencyjnego | Alokuje pamięć. Używaj struktur, które są typami wartościowymi. |
-| Domknięcie przechwytujące zmienne lokalne (`() => localVar`) | Alokuje instancję domknięcia. |
+| `$"{a} / {b}"` | Alokuje ciąg znaków. Aktualizuj tekst kilka razy na sekundę zamiast co klatkę (zob. [04: System wyścigów](examples/04-racing-system.md)). |
+| `list.ToArray()`, `list.ToList()` | Alokuje nową kolekcję. |
+| `new` dla klasy | Alokuje pamięć. Do krótkotrwałych wartości lepiej używać struktur. |
+| Wyrażenia lambda przechwytujące zmienne lokalne (`() => localVar`) | Za każdym razem alokują domknięcie. |
 
-Jeśli skrypt w każdej klatce korzysta z pamięci roboczej, zaalokuj bufor jednorazowo i przechowuj go w komponencie skryptu.
+Jeśli w każdej klatce potrzebny jest bufor roboczy, zaalokuj go raz i przechowuj w komponencie skryptu. Są to dane używane podczas działania, więc nie wymagają atrybutu `[WasmSerialized]`.
 
 ```csharp
-[WasmSerialized] private readonly Vector3[] buffer = new Vector3[128];
+private readonly Vector3[] buffer = new Vector3[128];
 
 void Update()
 {
@@ -120,45 +106,49 @@ void Update()
 }
 ```
 
-## Koszt subskrypcji zdarzeń [#dont-subscribe-what-you-dont-need]
+## Zdarzenia wywoływane w każdej klatce
 
-Podczas budowania projektu mechanizm skanujący ustawia bit dla każdej znalezionej nazwy funkcji obsługi zdarzenia. Ustawienie bitu sprawia, że host przekazuje odpowiadające mu zdarzenie do maszyny wirtualnej skryptu. Sama obecność `OnPlayerTriggerEnter(Player)` wystarczy, aby host przekazał zdarzenie za każdym razem, gdy którykolwiek gracz wejdzie w dowolną strefę wyzwalacza w hierarchii obiektu głównego zawartości, nawet jeśli komponent skryptu nie korzysta z wyzwalaczy. Usuń nieużywane funkcje obsługi zdarzeń, ponieważ nawet pusta funkcja albo pozostałość po wcześniejszej wersji skryptu nadal generuje narzut podczas działania gry.
+Dopóki zawartość ma choć jeden włączony komponent skryptu, gra wywołuje w niej `Update`, `PostUpdate`, `LateUpdate` i `PostLateUpdate` w każdej klatce, a `FixedUpdate` i `PostFixedUpdate` w każdym kroku symulacji fizyki. Każde z tych wywołań obejmuje wszystkie włączone komponenty skryptów w danej zawartości, niezależnie od tego, czy definiują daną metodę. Koszt pojedynczego komponentu jest niewielki, lecz przy setkach komponentów się sumuje. Wyłącz więc niepotrzebne w danej chwili komponenty (lub ich obiekty) i skup logikę klatkową w kilku komponentach zamiast rozdzielać ją między wiele.
 
-## Dobór fazy aktualizacji do operacji [#sample-at-the-right-phase]
+Pozostałe zdarzenia trafiają tylko do komponentów skryptów, które je definiują. Dotyczy to zdarzeń kolizji i koliderów w trybie Is Trigger (warianty Stay w każdym kroku symulacji podczas kontaktu), `OnWillRenderObject` i `OnRenderObject` dla każdej kamery renderującej obiekt oraz zdarzeń graczy i propów. Nawet pozostawione puste metody `OnTriggerStay` lub `OnCollisionStay` są wywoływane w każdym kroku symulacji. Usuń nieużywane metody obsługi zdarzeń.
+
+## Dobór fazy aktualizacji
 
 | Faza | Zastosowanie |
 |-------|---------|
-| `PostLateUpdate` | Odczyt końcowej pozy gracza po Avatar IK i Network IK. Unikaj tego odczytu w `Update` lub `LateUpdate`. |
-| `FixedUpdate` | Operacje zależne od fizyki. W CVR `Time.fixedDeltaTime` zależy od częstotliwości odświeżania ekranu (od 30 Hz do 144 Hz), więc nie zakładaj 50 Hz. |
-| `Update` | Aktualizowanie wyglądu, obsługa sterowania i reagowanie na zmiany niezwiązane z fizyką. |
+| `PostLateUpdate` | Odczyt końcowej pozy gracza po obliczeniach IK avatara i sieciowego IK. W `Update` i `LateUpdate` poza pochodzi sprzed tych obliczeń. |
+| `FixedUpdate` | Operacje związane z fizyką. Częstotliwość symulacji zależy od częstotliwości odświeżania u danego gracza (od 30 do 144 kroków na sekundę), więc używaj `Time.fixedDeltaTime` zamiast zakładać 50 Hz. |
+| `Update` | Efekty wizualne, sterowanie i pozostałe operacje niezwiązane z fizyką. |
 
-Przy częstotliwości 60 Hz dwadzieścia prostych komponentów skryptu, z których każdy wykonuje po dwa wywołania hosta w `Update`, daje łącznie 2400 wywołań na sekundę. Gra bez problemu radzi sobie z takim obciążeniem, a przy dwustu komponentach wykonujących po 20 wywołań w `Update` liczba rośnie do 240 000 na sekundę i obciążenie staje się mierzalne.
+Dla porównania 20 prostych komponentów skryptów z metodą `Update` wykonywaną z częstotliwością 60 Hz i dwoma wywołaniami do gry daje 2400 wywołań na sekundę, co bez trudu mieści się w limicie. Przy 200 komponentach z metodą `Update` i 20 wywołaniach w każdym jest to już 240 000 wywołań na sekundę, których koszt można zmierzyć.
 
-## Profilowanie [#profiling]
+## Pomiar wydajności
 
-Moduł WASM nie ma jeszcze własnego profilera, więc czas wykonania mierzy się pośrednio. Odczyt `Time.realtimeSinceStartup` przed blokiem kodu i po nim wymaga po jednym wywołaniu hosta, ale w porównaniu z czasem wykonania mierzonego bloku jest to pomijalny narzut. Do pomiaru względnego w obrębie jednego wywołania można też użyć `System.Diagnostics.Stopwatch` w module WASM, ponieważ korzysta on z zegara WASI (`clock_time_get`, zdefiniowanego w `WasmStubs`). Podczas profilowania ogranicz wywołania `Debug.Log`, ponieważ zapis do logu również wymaga wywołania hosta.
+Skrypty nie mają profilera, więc do pomiarów służą zegary. Odczyt `Time.realtimeSinceStartup` przed blokiem kodu i po nim kosztuje po jednym wywołaniu, co jest pomijalne w stosunku do mierzonego czasu. `System.Diagnostics.Stopwatch` również działa wewnątrz skryptu i nie wymaga wywołania Unity. Ogranicz użycie `Debug.Log` podczas pomiarów, ponieważ każdy wpis w logu to kolejne wywołanie, które gra musi zapisać w `Player.log`.
 
-## Przykład z zaleceń zespołu CVR [#worked-example-official-pattern]
+Wykonuj pomiary w grze za pomocą Build & Test z wyłączoną opcją Enable Debugging w komponencie `CCKWasmProjectDescriptor`. Tryb testowy CCK w Unity zawsze buduje moduł w konfiguracji Debug, podobnie jak włączenie Enable Debugging. Taki moduł nie jest zoptymalizowany i wykonuje dodatkowe operacje przy każdej instrukcji na potrzeby raportowania błędów, dlatego jest wolniejszy od przesyłanego buildu.
+
+## Przykład optymalizacji
 
 Poniższy wzorzec pochodzi z zaleceń zespołu CVR.
 
 ```csharp
 private void OnWillRenderObject()
 {
-    // 1 host call to resolve once
+    // 2 calls to find the camera's transform, once
     Transform camTransform = Camera.current.transform;
 
-    // 2 host calls to read
+    // 2 calls to read
     Vector3 pos = camTransform.position;
     Quaternion rot = camTransform.rotation;
 
-    // 1 host call to write both
+    // 2 calls: this object's transform and one write for both values
     transform.SetPositionAndRotation(pos, rot);
 }
 ```
 
-Ten zapis jest czytelniejszy i wymaga czterech wywołań hosta, podczas gdy osobne odczyty i zapisy wymagałyby co najmniej sześciu.
+To sześć wywołań w porównaniu z dziesięcioma w prostej wersji, w której po instrukcji `transform.position = Camera.current.transform.position;` następuje analogiczna instrukcja dla `rotation`. Kod jest przy tym czytelniejszy.
 
-## Powiązane strony [#related]
+## Powiązana dokumentacja
 
-[Limity](limits.md) omawiają budżet czasu obliczeń i warunki jego przekroczenia, a [Cykl życia skryptu](runtime-lifecycle.md) wskazuje, kiedy host przekazuje zdarzenia. Strona [Zdarzenia](events.md) opisuje zdarzenia po zakończeniu fazy oraz kolejność wykonywania.
+Strona [Limity](limits.md) opisuje budżet czasu obliczeń oraz skutki przekroczenia limitu wywołania, [Cykl działania skryptu](runtime-lifecycle.md) pokazuje, kiedy następują poszczególne zdarzenia, a [Zdarzenia](events.md) omawiają zdarzenia po zakończeniu fazy i kolejność wykonywania.

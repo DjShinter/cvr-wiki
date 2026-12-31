@@ -2,12 +2,20 @@
 title: "Sädetesti katselupisteestä"
 description: "Avatarin skripti tekee käyttäjän katselupisteestä sädetestin, joka kattaa vain veden ja muiden pelaajien tasot."
 tags: [lua, example]
-sourceHash: "48558526f230"
+sourceHash: "74b99f8c2404"
 ---
 
-Skripti lähettää säteen avatarin käyttäjän katselupisteestä ja tulostaa osumatiedot. Se toimii vain avatarissa ja vain avatarin käyttäjän peliasiakkaalla. Jos jompikumpi ehto ei täyty, skripti poistaa itsensä.
+Avatarin skripti lähettää säteen käyttäjän katselupisteestä katselusuuntaan ja tulostaa osumatiedot. Esimerkissä muodostetaan tasomaski tyyppiä `CVR.CVRLayers` käyttäen, luetaan metodin `Physics.Raycast` palauttamat osumatiedot sekä tarkistetaan skriptin suorituspaikka ja poistetaan skripti, jos se suoritetaan väärässä paikassa.
 
-Sädetesti voi osua vain muiden pelaajien törmäyttimiin ja veden tasolla oleviin kohteisiin, ja skripti tekee testin vain, kun ydinparametrin `Toggle` arvo on `1`. Aseta arvo Big Menussa.
+Säde osuu vain muihin pelaajiin ja veden tasolla oleviin kohteisiin. Skripti tekee sädetestin vain, kun ydinparametrin `Toggle` arvo on `1`. Avaa Quick Menu, siirry sivulle Emotes & Toggles ja paina Toggles-osion toista painiketta, `State 1` (painikkeen nimi voi olla avatarissa toinen, katso [Vaihtovalintojen korvauspaikat](/avatars/override-slots-and-layers#toggle-slots)). Painike `Default` palauttaa arvoksi `0`. Työpöytätilassa arvoa voi muuttaa myös vaihtovalintojen pikanäppäimillä.
+
+## Käyttöönotto
+
+1. Lisää `CVR Lua ClientBehaviour` mihin tahansa avatarin GameObjectiin ja jätä "Run only for Avatar's Wearer" käyttöön.
+2. Luo alla olevasta koodista CVR Lua Script ja vedä se Script Asset -kenttään.
+3. Lähetä avatar.
+
+## Koodi
 
 ```lua
 
@@ -50,7 +58,7 @@ local maxDistance = 100.0
 function Update()
 
     -- Lets only fire raycasts when the Core parameter toggle is 1
-    -- You can set the toggles on the Big Menu
+    -- Set it with the Toggles buttons under Emotes & Toggles in the Quick Menu
     if PlayerAPI.LocalPlayer.Core.Toggle ~= 1 then return end
 
     -- Only raycast every 200 frames (let's not create a lot of spam)
@@ -94,7 +102,15 @@ end
 
 ```
 
-## Esimerkkituloste [#expected-output]
+## Toimintaperiaate
+
+`Start` tarkistaa arvot `RunningInAvatar` ja `IsWornByMe` ja kutsuu metodia `Script.Destroy` syyn sisältävällä viestillä, jos jompikumpi arvo on epätosi. Suoritusvalinnan ollessa käytössä skripti suoritetaan joka tapauksessa vain avatarin käyttäjän peliasiakkaalla. Tarkistukset estävät tarpeettoman suorituksen myös, jos skripti kopioidaan propiin tai suoritusvalinta poistetaan käytöstä. `Script.Destroy` kirjoittaa viestinsä virheenä tiedostoon `Player.log` ja poistaa skriptin, jolloin skripti katoaa myös Lua-konsolista. Poiston syy selviää tiedostosta `Player.log`.
+
+Tasomaskit ovat lukuja, joissa on yksi bitti tasoa kohden. `bit32.lshift(1, layer)` muodostaa yhden tason maskin ja `bit32.bor` yhdistää kaksi maskia. `CVR.CVRLayers.PlayerNetwork` on taso, jolla toiset pelaajat ovat.
+
+Alkupisteen ja suunnan lisäksi `UnityEngine.Physics.Raycast` ottaa argumenteikseen etäisyyden, tasomaskin ja tiedon siitä, osuuko säde myös laukaisutörmäyttimiin. Metodi palauttaa kaksi arvoa, `true` tai `false` sekä osumatiedot, joissa on `point`, `normal` ja `distance`. Sädetesti tehdään vain joka 200. ruudulla, jotta loki pysyy luettavana. Varsinaisessa skriptissä testi tehtäisiin silloin, kun tulosta tarvitaan.
+
+## Esimerkkituloste
 
 ```text
 print: Starting the Viewpoint Raycaster example!
@@ -106,3 +122,5 @@ print: Hit point: (-1.61, 1.72, 5.73) | Hit normal: (-0.86, 0.00, -0.51) | Hit d
 print: Shooting the Raycast...
 
 ```
+
+Ota avatar käyttöön, paina Quick Menun Emotes & Toggles -sivun Toggles-osiossa painiketta `State 1` ja katso toista pelaajaa tai vettä. Päävalikon Lua-konsoli näyttää skriptin kohdalla yllä olevat rivit. Skripti ei käynnisty muiden pelaajien peliasiakkailla, sillä se suoritetaan vain avatarin käyttäjälle.

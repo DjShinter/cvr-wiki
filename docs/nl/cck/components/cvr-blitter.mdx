@@ -1,49 +1,45 @@
 ---
 title: "CVR Blitter"
-description: "Voert elk frame met Graphics.Blit een blit uit via een materiaal. De component kan de uitvoer vooraf wissen of naar meerdere rendertexturen tegelijk schrijven."
+description: "Voert elk frame Graphics.Blit uit via een materiaal, met de mogelijkheid om de uitvoer vooraf te wissen of naar meerdere rendertexturen tegelijk te schrijven."
 source: "CVRBlitter (Assembly-CSharp.dll)"
-sourceHash: "e3191202d1f8"
+sourceHash: "04f68c70bb96"
 ---
 
-CVR Blitter voert eenmaal per frame, vlak voordat de hoofdcamera rendert, een blit uit met `originTexture` als bron en `blitMaterial` als materiaal. De component kan de uitvoer vooraf wissen of in één renderpass naar meerdere rendertexturen schrijven.
+CVR Blitter voert eenmaal per frame een blit uit met `originTexture` als brontextuur en `blitMaterial` als materiaal, vlak voordat de hoofdcamera rendert. De component kan de uitvoer vooraf wissen of in één renderpass naar meerdere rendertexturen schrijven.
 
 <Badge text="Toegestaan voor avatars, props en werelden" variant="success" />
 
-Omdat `CVRBlitter` een subklasse van `CVRRenderComponent` is, kan een [CVR Blitter Controller](cvr-blitter-controller) of een [CVR Render Controller](cvr-render-controller) de uitvoering overnemen.
+Een [CVR Blitter Controller](cvr-blitter-controller) of [CVR Render Controller](cvr-render-controller) kan de component samen met andere blitters in een vaste volgorde uitvoeren. Elke geladen kopie van een avatar of prop krijgt een eigen exemplaar van het blitmateriaal en de rendertexturen. Twee spelers met dezelfde avatar of twee kopieën van dezelfde prop schrijven daardoor niet naar dezelfde textuur.
 
-## Velden [#fields]
+## Velden
 
-| Naam                   | Type              | Beschrijving |
-|------------------------|-------------------|-------------|
-| `originTexture`        | `RenderTexture`   | Verplichte brontextuur. |
-| `destinationTexture`   | `RenderTexture`   | Doeltextuur bij gebruik van één renderdoel. |
-| `blitMaterial`         | `Material`        | Verplicht materiaal waarmee de component de blit uitvoert. |
-| `clearEveryFrame`      | `bool`            | Maakt `destinationTexture` vóór elke blit volledig transparant wanneer er één renderdoel is. |
-| `destinationTextures`  | `RenderTexture[]` | Doeltexturen bij gebruik van meerdere renderdoelen. In `Start` verwijdert de component lege vermeldingen. |
-| `_MultiTargetBlitMode` | `bool`            | Activeert de GL-renderpass voor meerdere renderdoelen. |
+| Naam | Type | Beschrijving |
+|---|---|---|
+| `originTexture` | `RenderTexture` | Verplichte brontextuur. |
+| `destinationTexture` | `RenderTexture` | Uitvoertextuur bij gebruik van één renderdoel. |
+| `blitMaterial` | `Material` | Verplicht materiaal voor de blit. |
+| `clearEveryFrame` | `bool` | Maakt `destinationTexture` vóór elke blit volledig transparant (bij één renderdoel). |
+| `destinationTextures` | `RenderTexture[]` | Uitvoertexturen bij gebruik van meerdere renderdoelen. Bij het starten verwijdert de component lege vermeldingen. |
+| `_MultiTargetBlitMode` | `bool` | Schakelt over naar de GL-renderpass voor meerdere renderdoelen. |
 
-## Gedrag [#behaviour]
+## Gedrag
 
-`Execute` slaat de blit over als de component is uitgeschakeld, het GameObject inactief is of `originTexture` dan wel `blitMaterial` ontbreekt.
+De component slaat de blit over als die is uitgeschakeld, het GameObject inactief is of `originTexture` of `blitMaterial` ontbreekt.
 
-### Eén renderdoel (standaard) [#single-target-mode-default]
+### Eén renderdoel (standaard)
 
-Als `destinationTexture` niet is ingesteld, schrijft de component via `Graphics.Blit(originTexture, blitMaterial)` naar het huidige renderdoel. Is er wel een doeltextuur, dan gebruikt de component `originTexture` als bron en voert de blit met `blitMaterial` uit naar `destinationTexture`. Zijn bron en doel dezelfde textuur, dan schrijft de component eerst naar een tijdelijke textuur en kopieert vervolgens het resultaat terug.
+Als `destinationTexture` niet is ingesteld, schrijft de component via `Graphics.Blit(originTexture, blitMaterial)` naar het huidige renderdoel. Anders voert de component een blit uit van `originTexture` naar `destinationTexture` via `blitMaterial`. Zijn bron en doel dezelfde textuur, dan voert de component de blit eerst uit naar een tijdelijke textuur en kopieert vervolgens het resultaat terug.
 
-### Meerdere renderdoelen [#multi-target-mode]
+### Meerdere renderdoelen
 
-Met `_MultiTargetBlitMode` ingeschakeld bindt de component de kleurbuffers van alle texturen in `destinationTextures` tegelijk, met `destinationTextures[0]` als bron voor de dieptebuffer. De component tekent met pass 0 van `blitMaterial` een vierhoek die het scherm vult. Tijdens die renderpass verwijst `_MainTex` op het materiaal naar `originTexture`, waarna de vorige waarde wordt hersteld.
+Schakel `_MultiTargetBlitMode` in om meerdere rendertexturen in één renderpass te vullen. Elk frame tekent het spel met de eerste pass van `blitMaterial` een vierhoek die het hele scherm vult, tegelijk in alle texturen in `destinationTextures`. Daarbij gebruikt het de dieptebuffer van de eerste textuur. Zorg dat de fragmentshader één kleur per textuur teruggeeft: `SV_Target0` gaat naar de eerste textuur, `SV_Target1` naar de tweede, enzovoort. In deze modus hebben `clearEveryFrame` en `destinationTexture` geen effect. Wijs wel een textuur toe aan `originTexture`, anders wordt er niets getekend. Wijs de uit te lezen textuur zelf toe aan `_MainTex` van het materiaal. Het spel vult die niet automatisch in met `originTexture`.
 
-## Uitvoeringsvolgorde [#execution-order]
+## Uitvoeringsvolgorde
 
-Een zelfstandig werkende blitter wordt uitgevoerd bij `Camera.onPreRender` voor `Camera.main`. Staat de blitter in de lijst van een [CVR Blitter Controller](cvr-blitter-controller), dan roept de controller `SetupBlitterForExternalControl()` aan en neemt de uitvoering over, in de volgorde van de lijst.
+Een zelfstandig werkende blitter wordt eenmaal per frame uitgevoerd, vlak voordat de hoofdcamera rendert. Zodra een blitter in de lijst van een [CVR Blitter Controller](cvr-blitter-controller) staat, stopt de zelfstandige uitvoering en voert de controller de blitter in de volgorde van de lijst uit.
 
-Blokkeert het contentfilter van de kijker camera’s voor de betreffende content, dan verwijdert het de component op grond van de regel `Removable.Cameras`.
+Als het contentfilter van een speler camera's op een avatar of prop blokkeert, verwijdert het spel deze component voor die speler.
 
-## Verwante onderwerpen [#related]
+## Verwante onderwerpen
 
 Zie [CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) en [CVR Global Shader Updater](cvr-global-shader-updater).
-
-## Bron [#source]
-
-`CVRBlitter` en `ABI.CCK.Components.CVRRenderComponent` in `Assembly-CSharp.dll`.

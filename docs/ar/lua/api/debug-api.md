@@ -1,24 +1,24 @@
 ---
 title: "DebugAPI"
-description: "الاسم العمومي DebugAPI وأداة RuntimeGizmos لرسم الخطوط والأسهم والأشكال وحدود التصادم التي تحدّدها مكوّنات Collider، والمجسّمات الشبكية والنصوص، عبر حدث OnDrawRuntimeGizmos."
+description: "الاسم العمومي DebugAPI وأداة RuntimeGizmos لرسم الخطوط والأسهم والأشكال وحدود مكوّنات Collider والمجسّمات الشبكية والنصوص عبر حدث OnDrawRuntimeGizmos."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
-sourceHash: "edc42c7f388d"
+sourceHash: "384fd560a15c"
 ---
 
-ترسم أداة `DebugAPI.RuntimeGizmos` علامات مرئية داخل اللعبة، مثل الخطوط والكرات والنصوص، لتوضيح ما يفعله النص البرمجي أثناء تشغيله. يقتصر استدعاء دوال الرسم على دالة `OnDrawRuntimeGizmos()`، ويتطلّب ظهور العلامات تفعيل العلامات المرئية التجريبية وفئة علامات Lua في إعدادات اللعبة.
+ترسم `DebugAPI.RuntimeGizmos` علامات مرئية لتنقيح الأخطاء، مثل الخطوط والكرات والنصوص داخل اللعبة أثناء تشغيلها. وتفيد في توضيح ما يفعله النص البرمجي، كمسار شعاع فحص الإصابة وحجم حيّز التشغيل والهدف الذي اختاره النص. ويقتصر استدعاء دوال الرسم على دالة `OnDrawRuntimeGizmos()`، ويتطلّب ظهور العلامات تفعيل العلامات المرئية التجريبية في اللعبة.
 
 ## شروط ظهور العلامات المرئية [#when-gizmos-are-drawn]
 
-إذا تضمّن النص البرمجي دالة عمومية باسم `OnDrawRuntimeGizmos()`، يسجّل المكوّن علامة مرئية في وقت التشغيل ما دام مفعّلًا، وتستدعي اللعبة الدالة كلما رسمت العلامات. ولأن اللعبة لا ترسمها إلا لدى من فعّل العلامات المرئية التجريبية وفئة علامات Lua في إعداداته، ينبغي ألّا يعتمد سير اللعب على ظهورها.
+تُعرّف دالة عمومية باسم `OnDrawRuntimeGizmos()` في المستوى الأعلى من النص البرمجي. وما دام المكوّن مفعّلًا، تستدعي اللعبة الدالة كلما رسمت العلامات المرئية، وتسري عليها مهلة تنفيذ قدرها ثانية واحدة كسائر الأحداث. ولا ترسم اللعبة العلامات إلا لدى اللاعب الذي فعّل العلامات المرئية التجريبية في الإعدادات (معطّلة افتراضيًا) وأبقى فئة علامات Lua مفعّلة (مفعّلة افتراضيًا). ولا يراها بقية اللاعبين إطلاقًا، لذا ينبغي ألّا يعتمد سير اللعب على ظهورها.
 
-يؤدّي أي استدعاء لدوال الرسم خارج `OnDrawRuntimeGizmos()` إلى خطأ.
+يؤدّي استدعاء دالة رسم في أي موضع آخر، مثل `Update`، إلى الخطأ `Invalid attempt to use RuntimeGizmos outside of the designated gizmos callback context.` ويتوقّف النص البرمجي.
 
 ## DebugAPI [#debugapi]
 
 | الخاصية | الوصف |
 | --- | --- |
-| `RuntimeGizmos` | أداة رسم العلامات المرئية، وترد خصائصها ودوالها في القسم التالي. |
+| `RuntimeGizmos` | أداة رسم العلامات المرئية الموضّحة أدناه. |
 
 ## RuntimeGizmos [#runtimegizmos]
 
@@ -26,25 +26,25 @@ sourceHash: "edc42c7f388d"
 
 | الاسم | الوصف |
 | --- | --- |
-| `Color : Color` | اللون الافتراضي الذي تستخدمه دالة الرسم إذا لم يُحدّد لون في الاستدعاء. |
-| `Opacity : float` | العتامة الافتراضية التي تستخدمها دالة الرسم إذا لم تُحدّد عتامة في الاستدعاء. |
+| `Color : Color` | اللون الافتراضي لاستدعاءات الرسم التي لا تحدّد لونًا. |
+| `Opacity : float` | العتامة الافتراضية لاستدعاءات الرسم التي لا تحدّد عتامة. |
 
 ### الدوال [#methods]
 
-لكل دالة صيغتا تحميل زائد تقبلان وسائط إضافية في آخر الاستدعاء، إحداهما تقبل `Color` وحده والأخرى تقبل `Color` و`opacity`.
+لكل دالة أيضًا صيغتا تحميل زائد، تقبل إحداهما `Color` في آخر الاستدعاء، وتقبل الأخرى `Color` و`opacity` في آخره.
 
 | الدالة | الوصف |
 | --- | --- |
-| `DrawLine(Vector3 from, Vector3 to, float thickness)` | يرسم خطًا. |
-| `DrawArrow(Vector3 from, Vector3 to, float thickness)` | يرسم سهمًا من `from` إلى `to`. |
-| `DrawSphere(Vector3 position, float radius)` | يرسم كرة. |
-| `DrawCube(Vector3 position, Quaternion rotation, Vector3 size)` | يرسم صندوقًا. |
-| `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | يرسم أسطوانة. |
-| `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | يرسم مخروطًا. |
-| `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | يرسم مجسّمًا شبكيًا. |
-| `DrawCollider(Collider collider)` | يرسم شكل مكوّن Collider واحد. |
-| `DrawColliders(Collider[] colliders)` | يرسم أشكال عدّة مكوّنات Collider. |
-| `DrawText(Vector3 position, string text, float size)` | يرسم تسمية نصية. |
+| `DrawLine(Vector3 from, Vector3 to, float thickness)` | خط. |
+| `DrawArrow(Vector3 from, Vector3 to, float thickness)` | سهم من `from` إلى `to`. |
+| `DrawSphere(Vector3 position, float radius)` | كرة. |
+| `DrawCube(Vector3 position, Quaternion rotation, Vector3 size)` | صندوق. |
+| `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | أسطوانة. |
+| `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | مخروط. |
+| `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | مجسّم شبكي. |
+| `DrawCollider(Collider collider)` | شكل مكوّن Collider واحد. |
+| `DrawColliders(Collider[] colliders)` | أشكال عدّة مكوّنات Collider. |
+| `DrawText(Vector3 position, string text, float size)` | تسمية نصية. |
 
 ## مثال [#example]
 

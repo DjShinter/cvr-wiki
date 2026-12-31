@@ -1,50 +1,44 @@
 ---
 title: "CVR Canvas Wrapper"
-description: "Styrer rækkevidden for interaktion med brugerflader i verdensrummet og tilpasser en trigger-collider til dem."
+description: "Styrer interaktionsafstanden og trigger-collideren for brugerflader med Canvas i verdensrummet."
 source: "ABI.CCK.Components.CVRCanvasWrapper (Assembly-CSharp.dll)"
-sourceHash: "23ddb9073ac2"
+sourceHash: "6cfa3dbe1584"
 ---
 
-Tilføj CVR Canvas Wrapper på samme GameObject som en `Canvas` for at styre, hvor langt væk spillerne kan bruge brugerfladen, og få en trigger-collider, der passer til den. Til en Canvas uden wrapper tilføjer spillet automatisk CVR Canvas Wrapper med standardindstillingerne.
+Tilføj CVR Canvas Wrapper på samme GameObject som en `Canvas` for at angive, hvor langt væk spillerne kan interagere med brugerfladen, og få en trigger-collider, der passer til dens størrelse. Når spillet indlæser en prop eller verden, tilføjer det en wrapper med standardindstillingerne til hver Canvas, som mangler en.
 
 <Badge text="Tilladt på props og i verdener" variant="success" />
 
 ## Felter [#fields]
 
-| Navn                  | Type    | Standardværdi | Beskrivelse |
-|-----------------------|---------|---------|-------------|
-| `interactionDistance` | `float` | `100`   | Maksimal interaktionsafstand, målt fra træfpunktet til strålens udgangspunkt. CCK afgrænser værdien til intervallet fra `0` til `100`. |
+| Navn | Type | Standardværdi | Beskrivelse |
+|---|---|---|---|
+| `interactionDistance` | `float` | `100` | Maksimal interaktionsafstand i meter, målt fra udgangspunktet for spillerens pointer til dens træfpunkt. CCK begrænser værdien til intervallet fra `0` til `100`, og pointerens rækkevidde er under alle omstændigheder højst 100 m. |
 
-Spillets version har også feltet `doNotTouchCollider`, som forhindrer komponenten i at tilpasse collideren i `Start`, når feltet er slået til. Da CCK ikke serialiserer feltet, kan det ikke indstilles der.
+## Kald fra Unity-hændelser [#unity-event-calls]
 
-## Egenskaber og metoder [#properties-and-methods]
+Unity-hændelser kan kalde denne metode. De kan ikke ændre `interactionDistance`, så angiv værdien i Inspector.
 
-| Navn                                         | Beskrivelse |
-|----------------------------------------------|-------------|
-| `IsCanvasEnabled`                            | Returnerer `true`, hvis der findes en Canvas, hvor `isActiveAndEnabled` er sand. |
-| `UpdateColliderForRenderMode()`              | Slår kun `BoxCollider` til i tilstanden `RenderMode.WorldSpace` og tilpasser størrelsen til `RectTransform`. Kald metoden efter et skift af renderingstilstand under kørsel. |
-| `CVRCanvasWrapper.AddForLegacyCanvas(Canvas)` | Statisk metode, der tilføjer en wrapper, hvis Canvas-komponenten mangler en. Metoden markerer wrapperen som en del af det ældre system, så brugerfladen også får en `GraphicRaycaster`. |
+| Navn | Beskrivelse |
+|---|---|
+| `UpdateColliderForRenderMode()` | Slår kun `BoxCollider` til, når Canvas er i tilstanden World Space, og tilpasser størrelsen til `RectTransform`. Kald metoden efter skift af renderingstilstand eller ændring af brugerfladens størrelse under kørsel. |
 
 ## Collider og kamera [#behaviour]
 
-CVR Canvas Wrapper kræver en `Canvas` på samme GameObject. Mangler den, skriver komponenten en fejl i loggen og fjerner sig selv.
+Komponenten kræver en `Canvas` på samme GameObject. Mangler den, skriver komponenten `CVRCanvasWrapper requires a Canvas component on the GameObject.` i loggen og fjerner sig selv.
 
-I `Start` tilføjer komponenten en `BoxCollider`, hvis objektet ikke allerede har en. Kun en automatisk tilføjet wrapper fra det ældre system tilføjer også en `GraphicRaycaster`, så ved en ny opsætning skal du selv tilføje en Graphic Raycaster. Komponenten gør collideren til en trigger med rektanglets `sizeDelta`, en dybde på `0.0125 / lossyScale.z` og et centrum, der forskydes efter pivotpunktet. Er en dimension NaN eller uendelig, bruger komponenten `0.0125` for den dimension.
+Ved start tilføjer komponenten en `BoxCollider`, hvis der ikke allerede er en. Kun en wrapper, som spillet selv har tilføjet, tilføjer også en `GraphicRaycaster`. Tilføj derfor selv en Graphic Raycaster, når du tilføjer wrapperen. Collideren bliver en trigger på størrelse med brugerfladens rektangel, med en dybde på 0,0125 m og et centrum tilpasset pivotpunktet.
 
-Komponenten sætter Canvas-feltet `worldCamera` til spillerens aktive kamera i `Start` og gentager det, hver gang spilleren skifter mellem skrivebordstilstand og VR.
+Spillet sætter feltet Event Camera på Canvas til spillerens kamera og gentager det, hver gang spilleren skifter mellem skrivebordstilstand og VR. Når en prop indlæses, sletter spillet enhver Canvas, der ikke er i tilstanden World Space, sammen med dens GameObject. Canvas er slet ikke tilladt på avatarer.
 
 :::tip[Elementer uden for brugerfladens rektangel]
-Collideren dækker kun Canvas-rektanglet, så interaktive elementer, der går ud over bredden eller højden på `Canvas`-komponenten, skal have deres egne collidere.
+Den genererede collider dækker kun brugerfladens rektangel, så interaktive elementer uden for bredden og højden på `Canvas` skal have deres egne collidere.
 :::
 
 :::tip[Deaktivering af interaktion]
-Tilføj komponenten, og slå den fra, hvis spillerne ikke skal kunne bruge brugerfladen i verdensrummet.
+Hvis spillerne ikke skal kunne interagere med en Canvas i verdensrummet, skal du tilføje komponenten, slå den fra og undlade at give Canvas sin egen collider. En deaktiveret wrapper starter aldrig, så der tilføjes ingen collider, og pointeren passerer gennem brugerfladen.
 :::
 
 ## Relaterede sider [#related]
 
-Se også [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) og [CVR Interactable](cvr-interactable).
-
-## Kilde [#source]
-
-`ABI.CCK.Components.CVRCanvasWrapper` i `Assembly-CSharp.dll`.
+Se [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) og [CVR Interactable](cvr-interactable).

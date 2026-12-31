@@ -1,56 +1,69 @@
 ---
 title: "CVR Global Shader Updater"
-description: "Setter fire vektorer og én rendertekstur som globale egenskaper alle shadere i verdenen kan lese."
+description: "Setter globale shaderegenskaper (fire vektorer og én rendertekstur) som alle shadere i verdenen kan lese."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRGlobalShaderUpdater (Assembly-CSharp.dll)"
-sourceHash: "47c12b68a13a"
+sourceHash: "8e4ad9621c32"
 ---
 
-CVR Global Shader Updater er laget for å gi alle shadere tilgang til fire animerbare, globale `Vector4`-verdier (`CVR_CCK_Global_1` til `_4`). Du kan også angi én global rendertekstur og velge hvilket navn shaderne skal lese den fra.
+CVR Global Shader Updater gjør en rendertekstur tilgjengelig som en global shadertekstur under et navn du velger, slik at alle shadere i verdenen kan lese den uten en materialreferanse. Komponenten har også fire animerbare, globale `Vector4`-verdier (`CVR_CCK_Global_1` til `_4`), men gjeldende spillbuild skriver aldri til dem.
 
 <Badge text="Tillatt i verdener" variant="success" />
 
+Spillet fjerner komponenten ved innlasting av propper og avatarer.
+
 ## Felt [#fields]
 
-| Navn | Type | Standardverdi | Beskrivelse |
-| --- | --- | --- | --- |
-| `updateValues` | `bool` | `true` | Når feltet er på og en animasjon oppdaterer komponenten, forsøker den å skrive vektorverdiene som har endret seg, til de globale egenskapene. Den gjeldende spillbuilden avviser disse forsøkene. Se [Tillatte navn på globale egenskaper](#allowed-global-names). |
-| `CVR_CCK_Global_1` | `Vector4` | `(0, 0, 0, 0)` | Verdi for den globale vektoren `CVR_CCK_Global_1`. |
-| `CVR_CCK_Global_2` | `Vector4` | `(0, 0, 0, 0)` | Verdi for den globale vektoren `CVR_CCK_Global_2`. |
-| `CVR_CCK_Global_3` | `Vector4` | `(0, 0, 0, 0)` | Verdi for den globale vektoren `CVR_CCK_Global_3`. |
-| `CVR_CCK_Global_4` | `Vector4` | `(0, 0, 0, 0)` | Verdi for den globale vektoren `CVR_CCK_Global_4`. |
-| `updateTexture` | `bool` | `false` | Når feltet er på, binder spillet `renderTexture` som en global tekstur for hvert bilde. |
-| `renderTexture` | `RenderTexture` | ingen | Renderteksturen som skal gjøres tilgjengelig globalt. |
-| `propertyName` | `string` | tom | Navnet shadere bruker til å slå opp den globale teksturen. La feltet stå tomt hvis du ikke vil gjøre teksturen tilgjengelig. |
+| Navn | Navn i Inspector | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- | --- |
+| `updateValues` | Update Values | `bool` | `true` | Skal skrive de fire vektorene som globale verdier når en animasjon endrer dem. Se [Globale vektorer](#the-vector-globals). |
+| `CVR_CCK_Global_1` | CVR_CCK_Global_1 | `Vector4` | `(0, 0, 0, 0)` | Global vektor `CVR_CCK_Global_1`. |
+| `CVR_CCK_Global_2` | CVR_CCK_Global_2 | `Vector4` | `(0, 0, 0, 0)` | Global vektor `CVR_CCK_Global_2`. |
+| `CVR_CCK_Global_3` | CVR_CCK_Global_3 | `Vector4` | `(0, 0, 0, 0)` | Global vektor `CVR_CCK_Global_3`. |
+| `CVR_CCK_Global_4` | CVR_CCK_Global_4 | `Vector4` | `(0, 0, 0, 0)` | Global vektor `CVR_CCK_Global_4`. |
+| `updateTexture` | Update Texture | `bool` | `false` | Når feltet er på, bindes `renderTexture` som global tekstur for hvert bilde. |
+| `renderTexture` | Render Texture | `RenderTexture` | ingen | Teksturen som skal gjøres tilgjengelig. |
+| `propertyName` | Property Name | `string` | tom | Navnet shadere bruker til å lese den globale teksturen. La feltet stå tomt for å hoppe over teksturen. |
 
-## Virkemåte [#behaviour]
+Inspector viser de fire vektorene bare når Update Values er på, og Render Texture og Property Name bare når Update Texture er på. Hvis du redigerer komponenten mens en bryter er av, tømmes feltene bryteren skjuler.
 
-Komponenten forsøker bare å skrive vektorverdiene fra `OnDidApplyAnimationProperties`, og bare for vektorer som har endret seg siden forrige skriving. Styr verdiene med en animasjon eller med et skript som utløser en animasjonsoppdatering.
+## Publisering av en rendertekstur [#publishing-a-render-texture]
 
-Komponenten registrerer seg hos spillets system for teksturtolking ved `Start` og fjernes fra registeret når den blir ødelagt. For hvert bilde går systemet gjennom de aktive komponentene og binder `renderTexture` til den globale egenskapen der `updateTexture` er på og navnet er gyldig. Hvis flere komponenter bruker samme navn, får den første forrang for det bildet. Spillet tømmer ikke lenger den globale teksturen når komponenten blir ødelagt, så den sist bundne teksturen blir liggende til noe annet overskriver den.
+1. Legg til komponenten hvor som helst i verdenen, og slå på Update Texture.
+2. Tilordne renderteksturen (for eksempel målteksturen til et kamera eller utdata fra en [CVR Blitter](cvr-blitter)).
+3. Sett Property Name til et navn som starter med `_CVR_CCK`, for eksempel `_CVR_CCK_MyTexture` (se [Tillatte navn på globale egenskaper](#allowed-global-names)).
+4. Deklarer en tekstur med nøyaktig samme navn utenfor `Properties`-blokken i hver shader som leser den. Hvis en egenskap med samme navn finnes i `Properties`-blokken, bruker shaderen materialets verdi fremfor den globale verdien.
+
+```hlsl
+sampler2D _CVR_CCK_MyTexture;
+```
+
+For hvert bilde binder hver aktiv og aktivert komponent med Update Texture på og et angitt navn teksturen sin til den globale egenskapen. Hvis flere komponenter bruker samme navn, får den som startet først, forrang. Du kan slå Update Texture eller hele GameObject-et av og på fra en animasjon eller en [CVR Interactable](cvr-interactable). Mens den er av, beholder den globale egenskapen teksturen den sist hadde.
+
+Komponenten leser navnet én gang ved oppstart, så en senere endring av `propertyName` har ingen virkning. Når spilleren forlater verdenen, tømmer spillet alle globale egenskaper verdenen satte, slik at ingen verdier følger med til neste verden.
+
+## Globale vektorer [#the-vector-globals]
+
+Vektorene er beregnet på å styres av animasjoner. Unity gir komponenten beskjed når en animasjon har endret feltene, og hver endrede vektor skulle da bli skrevet som en global verdi. Gjeldende spillbuild avviser alle disse skriveoperasjonene på alle grener, så shadere som leser `CVR_CCK_Global_1` til `_4`, får aldri verdiene dine. Hver avvist endring gir advarselen `[ShaderGlobals] Rejected set for '<number>'` i loggen, der tallet er egenskapens ID i stedet for navnet. Bruk heller teksturen eller en [CVR Global Material Property Updater](cvr-global-material-property-updater).
 
 ## Tillatte navn på globale egenskaper [#allowed-global-names]
 
-Før spillet skriver til en global shaderegenskap, sjekker det at navnet er registrert. Hva som kan registreres, avhenger av grenen. På public-grenen kan du velge hvilken som helst verdi for `propertyName` så lenge den ikke er tom. På public-scripting og public-nightly må navnet begynne med et av prefiksene nedenfor. Spillet avviser skriving til andre navn og logger advarselen `[ShaderGlobals] Rejected set`.
+Hvilke teksturnavn spillet godtar, avhenger av grenen. På public-grenen fungerer alle navn som ikke er tomme. På public-scripting og public-nightly godtar spillet bare navn som starter med et av disse prefiksene. Andre skriveoperasjoner forkastes med en advarsel i loggen:
 
 ```text
 _CVR_CCK  _AudioTexture  _VideoTexture  _Udon  _IsAVProInput
 ```
 
-Bruk for eksempel `_CVR_CCK_MyTexture` som navn for at teksturen skal fungere på alle grenene.
+```text
+[ShaderGlobals] Rejected set for '<name>'. Register it via ShaderGlobals.PropertyToID with an allowed prefix first.
+```
 
-:::caution[Avviste oppdateringer av globale vektorer]
-Komponenten slår opp de fire globale vektorene `CVR_CCK_Global_1` til `_4` direkte i Unity uten å registrere dem. Det gjør at spillet avviser alle forsøk på å skrive til dem på alle gjeldende grener, uansett navn. En shader som leser disse vektorene, får derfor ingen nye verdier i spillet. Navnet på den globale teksturen registreres, så teksturen fungerer som vanlig.
-:::
+Bruk et navn som `_CVR_CCK_MyTexture`, som fungerer på alle grenene.
 
 ## Lua [#lua]
 
-Lua har tilgang til vektorene og feltene via en innpakning for skript (`ScriptedCVRGlobalShaderUpdater`), men et skript kan bare skrive til innholdet det tilhører.
+I skriptbuilden kan et Lua-skript lese `updateValues`, de fire vektorene, `updateTexture`, `renderTexture`, `propertyName` og `enabled` på alle CVR Global Shader Updater-komponenter. Skriptet kan bare endre dem på en komponent i eget innhold. Endringer i `renderTexture` eller `updateTexture` tas i bruk ved neste bilde. Endringer i vektorene eller `propertyName` har ingen virkning, av årsakene beskrevet ovenfor.
 
 ## Relaterte emner [#related]
 
-[CVR Global Material Property Updater](cvr-global-material-property-updater), [CVR Texture Property Parser](cvr-texture-property-parser) og [CVR Material Driver](cvr-material-driver)
-
-## Kilde [#source]
-
-`ABI.CCK.Components.CVRGlobalShaderUpdater`, `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` og `ABI_RC.Core.CVRShaderGlobals` ligger i `Assembly-CSharp.dll`.
+Se [CVR Global Material Property Updater](cvr-global-material-property-updater), [CVR Texture Property Parser](cvr-texture-property-parser) og [CVR Material Driver](cvr-material-driver).

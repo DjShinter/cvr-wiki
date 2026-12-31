@@ -1,31 +1,57 @@
 ---
 title: 可用特性
-description: CVR WASM 脚本中用于控制序列化和 UnityEvent 调用的 C# 特性，以及 WASM 运行时会忽略的 Unity 特性。
+description: ChilloutVR WASM 脚本中常用的 C# 特性，哪些字段值会传入脚本、按钮可以调用哪些方法，以及哪些 Unity 特性能正常构建、哪些无效、哪些会导致构建失败。
 tags: [wasm, api, attributes]
-source: "WasmScripting (Assembly-CSharp.dll)"
-sourceHash: "5273d362909f"
+source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
+sourceHash: "e26fb788037a"
 ---
 
-CVR 在 `WasmScripting` 命名空间中定义了四个特性。用 `[WasmSerialized]` 和 `[NonWasmSerialized]` 控制哪些数据会序列化到模块，用 `[ExternallyVisible]` 指定宿主可以按名称调用的方法，`[WasmRuntimeInitializeOnLoadMethod]` 则是预留的占位特性。Unity 用来控制 Inspector 的特性仍在编辑器中生效，但 CVR 运行时不会读取这些特性。CCK 4.0.3-Preview.2-WASM 沿用这些规则。
+WASM 脚本中的特性决定两件事：Inspector 中设置的哪些字段值会传入游戏中的脚本，以及按钮或其他 UnityEvent 可以调用哪些方法。CVR 添加的 `[WasmSerialized]`、`[NonWasmSerialized]` 和 `[ExternallyVisible]` 均位于 `WasmScripting` 命名空间中。部分 Unity 特性也能使用，但有几个常用特性会导致构建失败。
 
-## CVR 特性 [#cvr-attributes]
+## 传入脚本的字段
 
-这些特性在 CCK 中定义于 Assembly-CSharp.dll 的 `WasmScripting` 命名空间，游戏也在自己的 `WasmScripting` 命名空间中提供了对应的实现（`WasmScripting.WasmSerializedAttribute`、`WasmScripting.NonWasmSerializedAttribute`、`WasmScripting.ExternallyVisibleAttribute`、`WasmScripting.WasmRuntimeInitializeOnLoadMethod`）。
+Inspector 中设置的值会在构建时保存，并在 `Awake` 运行前赋给相应的字段。以下字段会参与保存：
+
+| 字段 | 是否保存 |
+| --- | --- |
+| `public` | 是，除非标记了 `[NonWasmSerialized]` 或 `[NonSerialized]` |
+| `private` 字段，标记了 `[WasmSerialized]` 或 `[SerializeField]` | 是 |
+| 其他 `private` 字段 | 否，初始值为默认值 |
+
+| 字段类型 | 是否保存 |
+| --- | --- |
+| 数值、`bool`、枚举以及 `Vector3`、`Color` 或 `LayerMask` 等 Unity 结构体 | 是 |
+| `string` | 是 |
+| Unity 对象的引用，包括组件、游戏对象、材质、音频剪辑和其他资源 | 是 |
+| `UnityEvent` | 是 |
+| 标记了 `[WasmSerialized]` 或 `[Serializable]`、声明为 `partial` 且不是泛型的自定义类 | 是，逐个保存字段，但该类的所有实例字段都必须符合上述保存规则。只要有一个字段不符合规则（未标记 `[SerializeField]` 或 `[WasmSerialized]` 的私有字段、标记了 `[NonSerialized]` 或 `[NonWasmSerialized]` 的字段、字典或自动属性），就会跳过所有以该类为类型的字段，且不会发出警告 |
+| 以上类型的数组和 `List<T>` | 是 |
+| 字典、声明为 `IList<T>` 等接口类型的字段，以及未标记上述任一特性的类 | 否 |
+
+`[WasmSerialized]` 的注释将 `IList` 和 `IDictionary` 列为默认保存的类型。在当前 CCK 中，`List<T>` 字段会保存，但声明为 `IList<T>` 等接口类型的字段以及所有字典都会被跳过。详情见[序列化](../serialization.md)。
+
+## CVR 特性
 
 | 特性 | 适用对象 | 用途 |
 | --- | --- | --- |
-| `[WasmSerialized]` | 字段、类 | 标记私有字段后，该字段会参与序列化。用在类上时，可序列化该类型的字段。 |
-| `[NonWasmSerialized]` | 字段 | 序列化时跳过标记了此特性的公共字段。 |
-| `[ExternallyVisible]` | 方法 | 允许宿主在处理 UnityEvent 或脚本事件时按名称调用该方法。 |
-| `[WasmRuntimeInitializeOnLoadMethod]` | 无限制 | 仅作占位，源码中留有 TODO，目前没有代码读取此特性。 |
+| `[WasmSerialized]` | 字段或类 | 用在私有字段上时保存其值，用在类上时允许保存以该类为类型的字段 |
+| `[NonWasmSerialized]` | 字段 | 跳过公共字段 |
+| `[ExternallyVisible]` | 方法 | 允许按钮的 `onClick` 等 UnityEvent 按名称调用方法 |
 
-### `[WasmSerialized]` [#wasmserialized]
+### 类上的 `[WasmSerialized]`
 
-此特性定义在 `WasmScripting.allow` 中。根据文档注释，默认参与序列化的类型包括 C# 基本类型（如 `int`、`bool`、`string`）、Unity 对象、数组、`IList` 和 `IDictionary`。如果字段的类型是自定义类，而该类没有标记 `[WasmSerialized]`，序列化器就会跳过整个字段，因此在 Inspector 中为该字段设置的值也不会写入模块。
+用作字段类型的类必须标记 `[WasmSerialized]` 或 `[Serializable]`，并声明为 `partial`，因为 CCK 会向类本身添加保存字段值的代码。如果没有声明 `partial`，只要字段有值，CCK 就会在构建时抛出 `InvalidCastException`。此外，Unity 会为 Inspector 中显示的每个 `[Serializable]` 字段填充值。需要在 Inspector 中编辑这些值时，添加 `[Serializable]`，因为 Unity 在这里仅显示标记了 `[Serializable]` 的类。
+
+该类的每个实例字段都必须符合上述保存规则。只要有一个私有辅助字段、一个标记了 `[NonSerialized]` 或 `[NonWasmSerialized]` 的字段，或者一个自动属性，CCK 就会跳过所有以该类为类型的字段，且不会发出警告。即使类仍因 `[Serializable]` 而显示在 Unity 的 Inspector 中，情况也是如此。将辅助状态保存在脚本行为中即可。类中的方法、`static` 字段和 `const` 字段不受此限制（见[序列化](../serialization.md#your-own-classes-and-structs)）。
 
 ```csharp
-[WasmSerialized]
-public class Checkpoint
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+[Serializable, WasmSerialized]
+public partial class Checkpoint
 {
     public int index;
     public Vector3 position;
@@ -33,54 +59,50 @@ public class Checkpoint
 
 public partial class Track : WasmBehaviour
 {
-    public Checkpoint[] checkpoints;            // serialized: Checkpoint has the attribute
-    [WasmSerialized] private int privateState;  // private field opted in
-}
-```
+    public Checkpoint[] checkpoints;                // saved: Checkpoint is partial and marked
+    [SerializeField] private float lapRecord;       // private, opted in by [SerializeField]
+    [WasmSerialized] private int bestLapIndex;      // private, opted in by [WasmSerialized]
+    [NonWasmSerialized] public float debugTimer;    // public, left out
 
-构建时，序列化器 `WasmScripting.Serialization.WasmSerializer` 会将各脚本行为的字段值写入对应的 `WasmRuntimeBehaviour`。具体规则见[序列化](../serialization.md)。
+#if !CVR_SCRIPTING_ENVIRONMENT
+    [TextArea]
+#endif
+    public string notes;                            // [TextArea] exists only in Unity, so guard it
 
-### `[NonWasmSerialized]` [#nonwasmserialized]
-
-此特性也定义在 `WasmScripting.allow` 中，用于标记不应写入模块的公共字段，例如调试字段或仅供编辑器使用的状态字段。
-
-```csharp
-[NonWasmSerialized] public float debugTimer;
-```
-
-### `[ExternallyVisible]` [#externallyvisible]
-
-`WasmScripting.ExternallyVisibleAttribute` 用 `[AttributeUsage(AttributeTargets.Method)]` 将适用范围限定为方法。
-
-凡是由宿主按名称调用的方法，都必须标记此特性。这既包括 UnityEvent 持久化监听器指向的方法（如 `Button.onClick`、`Toggle.onValueChanged`、`Slider.onValueChanged` 和动画事件绑定的方法），也包括宿主按方法名触发脚本事件时调用的方法。即使方法没有标记，构建处理器也会重新绑定监听器，但模块内的事件分发器找不到对应的方法名，因而无法执行调用。此时，Inspector 会显示按钮已绑定方法，点击按钮却不会执行该方法。
-
-```csharp
-public partial class Panel : WasmBehaviour
-{
     [ExternallyVisible]
-    public void OnButtonClicked() { }
+    public void OnResetPressed()                    // wired to a Button's onClick in the inspector
+    {
+        bestLapIndex = 0;
+        lapRecord = 0f;
+    }
 }
 ```
 
-Unity 生命周期和物理回调（如 `Start`、`Update`、`OnTriggerEnter`）、CVR 游戏事件（如 `OnPlayerJoined`、`OnPlayerLeft`）以及通过委托订阅的事件（如 `Networking.OnReceiveMessage`）都无需此特性，项目中的脚本行为彼此直接调用时也一样。调用流程见 [Unity 事件重新绑定](../unity-events-rewiring.md)。
+### `[ExternallyVisible]`
 
-### `[WasmRuntimeInitializeOnLoadMethod]` [#wasmruntimeinitializeonloadmethod]
+UnityEvent 调用的每个方法都需要此特性，包括 `Button.onClick`、`Toggle.onValueChanged`、`Slider.onValueChanged` 和内容中其他 UnityEvent 的持久化监听器。构建时，无论方法是否有此特性，CCK 都会重新绑定监听器，使其按名称调用方法。但在游戏中，只有标记了此特性的方法才能按名称找到。缺少此特性时，Inspector 中的按钮看起来已绑定方法，但按下后不会执行任何操作，也不会报错。[Unity 事件重新绑定](../unity-events-rewiring.md)列出了方法可以接收的实参类型。
 
-`WasmScripting.WasmRuntimeInitializeOnLoadMethod` 目前只有类声明和一条待实现的 TODO。由于 CCK 构建流程和游戏都不会读取此特性，添加它也不会触发调用。
+Unity 消息（`Start`、`Update`、`OnTriggerEnter` 等）、CVR 事件（`OnPlayerJoined`、`OnInputReady` 等）、通过委托订阅的事件（如 `Networking.OnReceiveMessage`），以及自定义脚本行为之间的调用都不需要此特性。
 
-## Unity 特性 [#unity-attributes]
+### `[WasmRuntimeInitializeOnLoadMethod]`
+
+CCK 供 Unity 使用的 API 中将此特性声明为占位特性，没有任何代码读取它，WASM 构建所用的 API 也没有它。因此，使用此特性的脚本会因 CS0246 错误而构建失败。
+
+## Unity 特性
 
 | 特性 | 在 WASM 脚本中的效果 |
 | --- | --- |
-| `[SerializeField]` | 在 Inspector 中显示私有字段。WASM 默认只序列化公共字段，因此还需加上 `[WasmSerialized]`，才能将私有字段的值写入模块。 |
-| `[Serializable]` | 允许在 Inspector 中编辑自定义类的值。要序列化这些值，还需配合 `[WasmSerialized]`。 |
-| `[Header]`、`[Tooltip]`、`[Range]`、`[Space]`、`[TextArea]`、`[ColorUsage]`、`[HideInInspector]`、`[FormerlySerializedAs]` | 仅在编辑器中生效，用于调整 `WasmBehaviour` 在 Inspector 中的显示。 |
-| `[ContextMenu]` | 通过此特性配置的调用仅在编辑器内执行，游戏内不会执行。 |
-| `[DefaultExecutionOrder]` | 不会改变虚拟机在 Unity 或 CVR 系统中的相对执行顺序。每次分发 `Update`、`LateUpdate` 或 `FixedUpdate` 时，宿主只调用每台虚拟机一次，同时传入所有处于活动状态的脚本行为的句柄。模块运行时负责安排这些行为的执行顺序，参考源码未包含这部分实现，因此不应依赖此特性控制顺序。 |
-| `[RuntimeInitializeOnLoadMethod]` | WASM 运行时不会调用由此 Unity 特性标记的方法。 |
-| `[DllImport]` | 此特性无法在 WASM 脚本中使用，因为模块只能导入 CVR 链接器定义的函数。 |
-| `[Preserve]` | 此特性不会改变 NativeAOT 的代码裁剪结果。 |
+| `[SerializeField]` | 在 Inspector 中显示私有字段，并像 `[WasmSerialized]` 一样保存其值 |
+| `[Serializable]` | 在 Inspector 中显示自定义类，配合 `partial` 保存其值（见上文） |
+| `[NonSerialized]` | 与 `[NonWasmSerialized]` 一样，跳过公共字段 |
+| `[Header]`、`[Tooltip]`、`[Range]`、`[Space]`、`[ColorUsage]`、`[HideInInspector]`、`[RequireComponent]` | 可以通过构建，仅在 Unity 编辑器中生效。标记了 `[HideInInspector]` 的公共字段仍会保存，值为 Unity 保留的值 |
+| `[TextArea]`、`[Multiline]`、`[Min]`、`[FormerlySerializedAs]`、`[ContextMenu]` | 仅存在于 Unity 中，会导致构建失败。按照示例，将它们放在 `#if !CVR_SCRIPTING_ENVIRONMENT` 内 |
+| `[RuntimeInitializeOnLoadMethod]`、`[Preserve]` | WASM 构建中不存在，会导致构建失败。即使存在，也没有代码会使用这些特性 |
+| `[DefaultExecutionOrder]` | 可以通过构建，但在游戏中无效。每个脚本行为的执行顺序值相同，同一内容中的各脚本行为之间没有固定的执行顺序 |
+| `[DllImport]` | 可以通过构建，但游戏中没有可加载的原生代码，调用该方法会抛出 `PlatformNotSupportedException`（`Lazy PInvoke resolution is not supported when targeting WebAssembly.`） |
 
-## 相关页面 [#related]
+如果一个脚本行为必须先于另一个运行，可从前者调用后者，以确保顺序。例如，让一个脚本行为的 `Update` 调用另一个脚本行为的方法。
 
-[脚本编写](../authoring.md)介绍这些特性在编写流程中的用途，[序列化](../serialization.md)说明哪些数据会写入模块以及如何写入，[Unity 事件重新绑定](../unity-events-rewiring.md)则说明按名称调用时为何需要 `[ExternallyVisible]`。
+## 相关页面
+
+[序列化](../serialization.md)介绍哪些值会保存以及保存的时机，[Unity 事件重新绑定](../unity-events-rewiring.md)说明为何需要 `[ExternallyVisible]`，[脚本编写](../authoring.md)介绍这些特性在编写流程中的用途。

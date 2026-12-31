@@ -1,20 +1,16 @@
 ---
 title: "CVR Timeline Sync"
-description: "Verouderde, lege component voor tijdlijnsynchronisatie die in de CCK verborgen blijft en die het spel bij het laden verwijdert."
+description: "Lege component voor oudere tijdlijnsynchronisatie, verborgen in de CCK en verwijderd door het spel."
 source: "ABI.CCK.Components.CVRTimelineSync (Assembly-CSharp.dll)"
-sourceHash: "30a79c9e44f9"
+sourceHash: "4ee1aa785c67"
 ---
 
-De CCK behoudt de lege component CVR Timeline Sync zodat oude scènes nog kunnen worden geladen. De component voert niets uit en verdwijnt zodra het spel de content laadt.
+De lege component CVR Timeline Sync bestaat nog in de CCK zodat oude scènes geladen kunnen worden. De component heeft geen functie en het spel verwijdert die bij het laden van de content.
 
 <Badge text="Niet toegestaan" variant="caution" />
 
-## Status [#status]
+## Status
 
-De CCK-klasse bevat geen velden en blijft door de registratie met `[AddComponentMenu("")]` buiten het menu Add Component, hoewel de markering `Deprecated` ontbreekt. In het spel bevat de klasse alleen een lege methode `Start`. Bij het laden verwijdert het contentfilter de component omdat er geen filterregel voor is.
+De klasse in de CCK heeft geen velden en is verborgen in het menu Add Component, hoewel de component ook niet als verouderd is gemarkeerd. Er staat geen regel voor de component in de toelatingslijst van het spel, waardoor die bij het laden uit avatars, props en werelden verdwijnt. Instellingen op de component bereiken het spel dus niet.
 
-Synchroniseer de toestand met [CVR Object Sync](cvr-object-sync) of via een script.
-
-## Bron [#source]
-
-De component is geïmplementeerd als `ABI.CCK.Components.CVRTimelineSync` in `Assembly-CSharp.dll`.
+Gebruik [CVR Object Sync](cvr-object-sync) of scripts om een toestand te synchroniseren.

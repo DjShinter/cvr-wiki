@@ -2,31 +2,27 @@
 title: "CVR Toggle State Trigger"
 description: "Laukaisualue, jonka on tarkoitus vaihtaa avatarin vaihtovalinnan tila, kun CVR Pointer saapuu alueelle."
 source: "ABI.CCK.Components.CVRToggleStateTrigger (Assembly-CSharp.dll)"
-sourceHash: "cbb6454bd9ca"
+sourceHash: "0f114dc3eaf8"
 ---
 
-CVR Toggle State Trigger määrittää avatariin laatikon muotoisen laukaisualueen, johon on liitetty vaihtovalinnan tilan tunniste. CCK:n mukaan tarkoitus on, että avatarin vaihtovalinta siirtyy tähän tilaan, kun [CVR Pointer](cvr-pointer) saapuu alueelle. Nykyinen peliversio ei reagoi saapumiseen.
+CVR Toggle State Trigger määrittää avatariin laatikon muotoisen laukaisualueen, johon liitetään vaihtovalinnan tilan tunniste. CCK:n kuvauksen mukaan laukaisimen on tarkoitus asettaa avatarin vaihtovalinnan tila, kun [CVR Pointer](cvr-pointer) saapuu alueelle, mutta nykyinen peli ei reagoi siihen.
 
 <Badge text="Sallittu paikallisen pelaajan avatarissa" variant="success" />
 
-## Kentät [#fields]
+## Kentät
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
-|------|--------|--------|--------|
+|---|---|---|---|
 | `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Laukaisualueen koko. |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | Laukaisualueen siirtymä suhteessa GameObjectiin. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Laukaisualueen siirtymä GameObjectista. |
 | `toggleStateID` | `int` | `0` | Aktivoitava vaihtovalinnan tila. `0` on oletustila, `1` ensimmäinen vaihtovalinnan tila ja niin edelleen. |
 
-Laukaisualue näkyy editorissa täytettynä vihreänä kuutiona.
+Editori piirtää laukaisualueen täytettynä vihreänä kuutiona.
 
-## Tila [#status]
+## Tila
 
-Komponentin voi edelleen lisätä Add Component -valikosta, eikä sillä ole `Deprecated`-merkintää. Peli säilyttää komponentin paikallisen pelaajan avatarissa, mutta pelin puolella luokka sisältää vain taulukossa luetellut kolme kenttää. Pelikoodissa kenttiin viittaavat vain Lua-sidonnat, joiden kautta voi käyttää kenttää `toggleStateID`. Toteuta avatarin vuorovaikutus nykyisessä peliversiossa [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) -komponentilla.
+Komponentin voi edelleen lisätä Add Component -valikosta, eikä sitä ole merkitty vanhentuneeksi. Peli säilyttää komponentin paikallisen pelaajan avatarissa, mutta poistaa sen muiden pelaajien peliasiakkaissa olevista avatarin kopioista. Komponentilla ei kuitenkaan ole pelissä vaikutusta, sillä osoittimen saapuminen alueelle ei muuta mitään. Skriptausversiossa Lua-skripti voi lukea ja muuttaa kaikkia kolmea kenttää paikallisen pelaajan avatarissa, mutta sekään ei vaikuta mihinkään. Toteuta nykyisessä peliversiossa toimiva avatarin vuorovaikutus [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) -komponentilla.
 
-## Aiheesta lisää [#related]
+## Aiheesta lisää
 
-Osoittimia ja laukaisualueita kuvataan sivuilla [CVR Pointer](cvr-pointer), [CVR Toggle State Pointer](cvr-toggle-state-pointer) ja [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
-
-## Lähde [#source]
-
-Komponentin luokka on `ABI.CCK.Components.CVRToggleStateTrigger` kokoonpanossa `Assembly-CSharp.dll`.
+Katso [CVR Pointer](cvr-pointer), [CVR Toggle State Pointer](cvr-toggle-state-pointer) ja [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).

@@ -1,55 +1,61 @@
 ---
 title: "Damage"
-description: "让碰撞体或粒子系统在 Combat System 中造成伤害，并可配置倍率、距离衰减和持续伤害。"
+description: "为碰撞体或粒子系统配置 Combat System 伤害，支持伤害倍率、距离衰减和持续伤害。"
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
-sourceHash: "635423b43261"
+sourceHash: "8d8a43084bde"
 ---
 
-`Damage` 为触发器碰撞体或启用了碰撞的粒子系统配置伤害，也是 [CVR Damage Raycaster](cvr-damage-raycaster) 所需的组件。带有此组件的伤害源一旦命中具有生命值的目标，就会按配置造成伤害，无论目标是采用 [Combat System](combat-system) 的玩家，还是带有 [Object Health](object-health) 的对象。
+`Damage` 用于让对象造成伤害。将它添加到触发器碰撞体、启用了碰撞的粒子系统，或与 [CVR Damage Raycaster](cvr-damage-raycaster)（必须搭配此组件）放在一起，就可以使接触到的、有生命值的目标受到伤害，包括使用 [Combat System](combat-system) 的玩家和带有 [Object Health](object-health) 的对象。
 
 <Badge text="已列入白名单（道具、世界）" variant="success" />
+
+游戏加载 avatar 时会移除此组件，因此 avatar 无法通过此方式造成伤害。
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `damageType` | `DamageType` | `Stack` | 指定由护盾、护甲还是生命值承受伤害，结算方式见下文。 |
-| `damageAmount` | `float` | `10` | 接触时结算一次的伤害量，负值会恢复相应数值。 |
-| `damageOverTimeAmount` | `float` | `0` | 持续伤害生效时每秒造成的伤害量。 |
-| `damageOverTimeDuration` | `float` | `0` | 接触后持续伤害生效的时长，以秒为单位。 |
-| `damageOverTimeContact` | `bool` | `false` | 保持与触发器接触时，额外逐帧结算持续伤害。 |
-| `healthMultiplier` | `float` | `1` | 伤害结算到生命值时使用的倍率。 |
-| `armorMultiplier` | `float` | `1` | 伤害结算到护甲时使用的倍率。 |
-| `shieldMultiplier` | `float` | `1` | 伤害结算到护盾时使用的倍率。 |
-| `enableFalloff` | `bool` | `false` | 启用后，伤害随距离衰减。 |
-| `falloffDistance` | `float` | `5` | 衰减曲线终点所对应的距离。 |
-| `falloffCurve` | `AnimationCurve` | 从 1 线性降至 0 | 以 `distance / falloffDistance` 为输入在曲线上取样，得出伤害倍率。 |
-| `falloffEffectDamageOverTime` | `bool` | `false` | 启用后，距离衰减同样适用于持续伤害。 |
+|---|---|---|---|
+| `damageType` | `DamageType` | `Stack` | 指定由哪一项数值承受伤害，详见下文。 |
+| `damageAmount` | `float` | `10` | 接触时一次性造成的伤害量。负值会恢复相应数值。 |
+| `damageOverTimeAmount` | `float` | `0` | 每秒造成的伤害量。 |
+| `damageOverTimeDuration` | `float` | `0` | 接触后持续伤害维持的秒数。 |
+| `damageOverTimeContact` | `bool` | `false` | 与触发器保持接触期间，额外逐帧结算持续伤害。 |
+| `healthMultiplier` | `float` | `1` | 生命值伤害倍率。 |
+| `armorMultiplier` | `float` | `1` | 护甲伤害倍率。 |
+| `shieldMultiplier` | `float` | `1` | 护盾伤害倍率。 |
+| `enableFalloff` | `bool` | `false` | 使伤害随距离衰减。 |
+| `falloffDistance` | `float` | `5` | 衰减曲线终点对应的距离。只有大于 `0` 时才会应用衰减。 |
+| `falloffCurve` | `AnimationCurve` | 从 1 线性降至 0 | 在曲线上按 `distance / falloffDistance` 取样，得到伤害倍率。 |
+| `falloffEffectDamageOverTime` | `bool` | `false` | 原本用于让距离衰减也影响持续伤害。当前游戏版本未读取此字段（见下文）。 |
 
 ### 伤害类型 [#damage-types]
 
 | 值 | 效果 |
-| --- | --- |
-| `Stack`（0） | 护盾、护甲和生命值依次承受伤害，每项均按对应的倍率结算。 |
-| `Shield`（1） | 只结算护盾伤害。 |
-| `Armor`（2） | 只结算护甲伤害。 |
-| `Health`（3） | 只结算生命值伤害。 |
+|---|---|
+| `Stack`（0） | 依次由护盾、护甲和生命值承受伤害，各自采用对应的倍率。若某项倍率为 `0`，该项不会承受伤害，伤害会传递到下一项。 |
+| `Shield`（1） | 只对护盾造成伤害。 |
+| `Armor`（2） | 只对护甲造成伤害。 |
+| `Health`（3） | 只对生命值造成伤害。 |
 
 ## 运行行为 [#behaviour]
 
-`Damage` 只提供伤害设置，实际伤害由接收方的 `Health` 组件结算。Combat System 和 Object Health 都会从伤害来源的碰撞体或粒子系统调用 `GetComponentInParent` 查找 `Damage`，再按其中的设置结算。
+伤害由接收方结算。当玩家的 [Combat System](combat-system) 或 [Object Health](object-health) 接触到碰撞体或被粒子系统击中时，游戏会从伤害源对象及其父级查找 `Damage` 组件，并按其配置结算伤害。如果碰撞体及其所有父级都没有 `Damage`，则不会造成伤害。
 
 | 事件 | 效果 |
-| --- | --- |
-| 进入触发器 | 按 `damageAmount` 结算一次伤害，若 `damageOverTimeAmount` 非零，则同时开始结算为期 `damageOverTimeDuration` 秒的持续伤害。 |
-| 与触发器持续接触 | 启用 `damageOverTimeContact` 后，每帧按 `damageOverTimeAmount * deltaTime` 结算伤害。 |
-| 粒子碰撞 | 粒子与接收方发生碰撞时，伤害作用在碰撞点。 |
+|---|---|
+| 进入触发器 | 按 `damageAmount` 造成一次伤害，同时开始持续 `damageOverTimeDuration` 秒的伤害（若 `damageOverTimeAmount` 不为零）。 |
+| 与触发器持续接触 | 启用 `damageOverTimeContact` 后，每秒造成 `damageOverTimeAmount` 的伤害，分摊到接触期间的各帧结算。 |
+| 粒子碰撞 | 粒子系统每报告一次与接收方的碰撞，便在碰撞点按 `damageAmount` 造成伤害并开始持续伤害（对应的伤害量不为零时）。 |
 
-计算衰减时，取伤害来源到接收方的距离，超过 `falloffDistance` 时则按该上限计算。若伤害由 Combat System 接收，测量距离时以本地玩家为终点。
+未使用 [Gun Controller](gun-controller) 时，要让粒子碰撞造成伤害，需手动配置粒子系统的 Collision 模块。启用模块，将 Type 设为 World，勾选 Send Collision Messages，并确保 Collides With 包含接收方所在的层，即玩家所在的第 8 层（`PlayerLocal`）以及各 Object Health 碰撞体所在的层。未勾选 Send Collision Messages 时，粒子不会造成伤害。[CVR Damage Raycaster](cvr-damage-raycaster) 会对 Collides With 中的层进行射线检测，因此无需发送碰撞消息。此时应关闭 Send Collision Messages，否则同时发生碰撞的粒子会造成第二次伤害。对于道具上的粒子，玩家若通过内容过滤设置隐藏道具的粒子系统或关闭道具的粒子碰撞，就不会被这些粒子击中（见[内容过滤](/cck/content-filtering)）。
 
-处于倒地状态的目标免受伤害。在 Combat System 中，只有启用友军伤害，才会结算同队玩家造成的伤害。
+计算衰减时，取伤害来源位置到接收方的距离，上限为 `falloffDistance`。若 `falloffDistance` 小于或等于 `0`，则跳过衰减，按完整伤害量结算。接收方为 Combat System 时，以本地玩家的位置为准。衰减需要伤害来源的位置，因此适用于粒子碰撞、[CVR Damage Raycaster](cvr-damage-raycaster) 或 `Raycast` 模式的 Gun Controller 造成的命中（从枪的位置计算），以及持续伤害的每次结算（从最初接触的位置计算）。触发器碰撞体的一次性命中伤害和接触伤害则始终按完整伤害量结算。启用 `enableFalloff` 后，无论 `falloffEffectDamageOverTime` 如何设置，持续伤害都会应用衰减。
+
+伤害会归属于最后一次使用 `Damage` 上级 [Gun Controller](gun-controller) 开火的玩家，或持有其上级 [CVR Pickup Object](cvr-pickup-object) 的玩家，否则不归属于任何玩家。
+
+倒地的接收方不会受到伤害。当接收方为本地玩家自身的 Combat System 且关闭 Friendly Fire 时，同队玩家造成的伤害会被忽略。未加入队伍的玩家均视为同队，因此在非队伍玩法中，其他玩家也无法伤害本地玩家。不归属于任何玩家的伤害，例如世界中的危险区域，始终会生效。
 
 ## 相关内容 [#related]
 
-带有此组件的投射物通常由 [Gun Controller](gun-controller) 发射。`ABI.CCK.Components.Damage` 和 `ABI.CCK.Scripts.Health` 均定义于 `Assembly-CSharp.dll`。
+带有此组件的投射物通常通过 [Gun Controller](gun-controller) 发射。

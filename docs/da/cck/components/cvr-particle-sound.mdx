@@ -1,44 +1,42 @@
 ---
 title: "CVR Particle Sound"
-description: "Afspiller et tilfældigt lydklip dér, hvor en partikel opstår eller forsvinder."
+description: "Afspiller et tilfældigt lydklip på en partikels position, når partiklen opstår eller forsvinder."
 source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
-sourceHash: "9fc46557a577"
+sourceHash: "a06185afe499"
 ---
 
-CVR Particle Sound følger partiklerne i et Particle System og afspiller et tilfældigt [lydklip](https://docs.unity3d.com/ScriptReference/AudioClip.html) på partiklens position, hver gang en partikel opstår eller forsvinder. Brug komponenten til f.eks. gnister eller sammenstød, hvor lyden skal komme fra partiklerne frem for det objekt, der udsender dem.
+CVR Particle Sound overvåger et Particle System. Hver gang en partikel opstår eller forsvinder, afspiller komponenten et tilfældigt [lydklip](https://docs.unity3d.com/ScriptReference/AudioClip.html) på partiklens position. Brug den til f.eks. gnister eller sammenstød, hvor lyden skal komme fra de enkelte partikler frem for det objekt, der udsender dem.
 
 <Badge text="Tilladt på avatarer og props samt i verdener" variant="success" />
 
-Komponenten er mærket med kategorien `Audio`, så spillere, hvis indholdsfilter fjerner lyd, slet ikke hører den.
+På avatarer og props fjerner spillet komponenten for spillere, der har valgt Hide under Loud Audio i indholdsfilterets indstillinger. Det gælder også ved indstillingen Friends, hvis indholdet ikke tilhører en ven. De pågældende spillere hører ingen af komponentens lyde (se [Spillerens filterkategorier](/cck/allowed-components#viewer-filter-categories)). Dette filter gælder aldrig for verdener.
 
 ## Felter [#fields]
 
-| Navn | Type | Standard | Beskrivelse |
+| Navn | Type | Standardværdi | Beskrivelse |
 |---|---|---|---|
-| `particleSystem` | `ParticleSystem` | | Påkrævet reference til det partikelsystem, komponenten skal følge. Uden den fjernes komponenten, når indholdet indlæses. |
-| `spawnSound` | `AudioClip[]` | | Komponentens udvalg af lydklip til nye partikler. Den vælger et tilfældigt klip for hver ny partikel, så lad feltet stå tomt, hvis partiklerne skal opstå lydløst. Mindst én af `spawnSound` og `dieSound` skal have et klip. |
-| `spawnPlaybackVolume` | `float` | `1` | Lydstyrke for de klip, der afspilles, når en partikel opstår. |
-| `spawnAudioSourceReference` | `AudioSource` | | Valgfri reference til en Audio Source, som leverer indstillingerne for afstandsdæmpning, Spatial Blend og 3D-lyd, når en partikel opstår. |
-| `minSpawnAudioPitch` | `float` | `1` | Den laveste tonehøjde, komponenten kan vælge, når en partikel opstår. |
-| `maxSpawnAudioPitch` | `float` | `1` | Den højeste tonehøjde, komponenten kan vælge, når en partikel opstår. |
-| `dieSound` | `AudioClip[]` | | Komponentens udvalg af lydklip til partikler, der forsvinder. Den vælger et tilfældigt klip for hver partikel, så lad feltet stå tomt, hvis partiklerne skal forsvinde lydløst. |
-| `diePlaybackVolume` | `float` | `1` | Lydstyrke for de klip, der afspilles, når en partikel forsvinder. |
-| `dieAudioSourceReference` | `AudioSource` | | Valgfri reference til en Audio Source, som leverer lydindstillingerne, når en partikel forsvinder. |
-| `minDieAudioPitch` | `float` | `1` | Den laveste tonehøjde, komponenten kan vælge, når en partikel forsvinder. |
-| `maxDieAudioPitch` | `float` | `1` | Den højeste tonehøjde, komponenten kan vælge, når en partikel forsvinder. |
-
-Spillets klasse har også det booleske felt `simulateSpeedOfSound`, der kan forsinke afspilningen alt efter afstanden. Feltet forbliver `false` i uploadet indhold, fordi CCK ikke serialiserer det.
+| `particleSystem` | `ParticleSystem` | | Partikelsystemet, som komponenten overvåger. Referencen er påkrævet. Spillet fjerner komponenten ved indlæsning, hvis den mangler. |
+| `spawnSound` | `AudioClip[]` | | Lydklip, som komponenten vælger tilfældigt imellem for hver ny partikel. Lad feltet stå tomt, hvis nye partikler skal være lydløse. Mindst ét af felterne `spawnSound` og `dieSound` skal indeholde et klip. |
+| `spawnPlaybackVolume` | `float` | `1` | Lydstyrken, når partikler opstår. |
+| `spawnAudioSourceReference` | `AudioSource` | | Valgfri Audio Source, hvis indstillinger (afstandsdæmpning, Spatial Blend og 3D-indstillinger) bruges til lydene fra nye partikler. |
+| `minSpawnAudioPitch` | `float` | `1` | Nederste grænse for den tilfældige tonehøjde, når en partikel opstår. |
+| `maxSpawnAudioPitch` | `float` | `1` | Øverste grænse for den tilfældige tonehøjde, når en partikel opstår. |
+| `dieSound` | `AudioClip[]` | | Lydklip, som komponenten vælger tilfældigt imellem, når en partikel forsvinder. Lad feltet stå tomt, hvis partiklerne skal forsvinde lydløst. |
+| `diePlaybackVolume` | `float` | `1` | Lydstyrken, når partikler forsvinder. |
+| `dieAudioSourceReference` | `AudioSource` | | Valgfri reference til en Audio Source med lydindstillinger til partikler, der forsvinder. |
+| `minDieAudioPitch` | `float` | `1` | Nederste grænse for den tilfældige tonehøjde, når en partikel forsvinder. |
+| `maxDieAudioPitch` | `float` | `1` | Øverste grænse for den tilfældige tonehøjde, når en partikel forsvinder. |
 
 ## Virkemåde [#behaviour]
 
-Når indholdet indlæses, fjerner indholdsfilteret komponenten, hvis `particleSystem` ikke er angivet, hvis både `spawnSound` og `dieSound` er tomme, eller hvis partikelsystemet bruger simuleringsrummet `Custom` uden en transform til det. Filteret bestemmer også, hvordan lyden rutes, ud fra det indhold, komponenten hører til: lyde fra avatarer bruger avatarkategorien, lyde fra props propkategorien og lyde fra verdener verdenskategorien. Valget bestemmer, hvilken lydstyrkekategori, prioritet og rækkevidde for rumlig lyd der gælder (se [Indholdsfiltrering](/cck/content-filtering#audio)). På avatarer og props markeres lydene som kortrækkende, når seeren filtrerer lang rækkevidde fra.
+Ved indlæsning af indholdet fjerner spillet komponenten, hvis `particleSystem` ikke er angivet, hvis både `spawnSound` og `dieSound` er tomme, eller hvis partikelsystemet bruger simuleringsrummet `Custom` uden en tilhørende transform. Indholdstypen afgør, hvordan spillet behandler lydene. De regnes som lyd fra henholdsvis avatarer, props eller verdener, og det bestemmer den gældende lydstyrkekategori, prioritet og rækkevidde for rumlig lyd (se [Indholdsfiltrering](/cck/content-filtering#audio)). På avatarer og props regnes lydene som kortrækkende, hvis spilleren, der ser indholdet, filtrerer lyd med lang rækkevidde fra.
 
-Én gang per billede, fra spillets egen billeddriver og ikke fra komponentens Update, sammenligner spillet de aktuelle partikler med forrige billede ud fra deres tilfældige seedværdi. En ny partikel afspiller en spawnlyd, og en partikel, der mangler, afspiller en dielyd. Hver lyd afspilles gennem spillets håndtering af enkeltlyde med en tilfældig tonehøjde mellem minimums- og maksimumværdien. Simulerer partikelsystemet i `Local` eller `Custom`, knyttes lyden til transformen, så den følger partiklerne. I `World` afspilles lyden på en fast position i verdensrummet. Hvis partikelsystemet senere ødelægges, fjerner komponenten sig selv.
+For hvert billede sammenligner spillet partiklerne med dem fra det foregående billede. Hver ny partikel og hver partikel, der er forsvundet, udløser sin respektive enkeltlyd med en tilfældig tonehøjde mellem minimums- og maksimumværdien. En partikel, der både opstår og forsvinder mellem to billeder, laver ingen lyd, og der udløses ingen lyde, mens komponenten er slået fra. Hvis partikelsystemet simulerer i `Local` eller `Custom`, følger lyden den pågældende transform og bevæger sig med partiklerne. I `World` afspilles lyden på en fast position i verdensrummet. Hvis partikelsystemet senere destrueres, fjerner komponenten sig selv.
 
-Håndteringen af enkeltlyde begrænser, hvor mange af disse lyde der kan afspilles samtidig (10 for avatarer, 25 for props og 50 for verdener, delt mellem alt, der er indlæst), og en lyd over grænsen kan blive udeladt. [Indholdsgrænser](/cck/content-limits#one-shot-sounds) beskriver reglerne. Når komponenten fjernes, stoppes de lyde, den har startet.
+Spillet begrænser antallet af enkeltlyde, der kan afspilles samtidig (10 for avatarer, 25 for props og 50 for verdener, fordelt på alt indlæst indhold). Lyde, der overskrider grænsen, kan blive udeladt. Reglerne fremgår af [Indholdsgrænser](/cck/content-limits#one-shot-sounds). Når komponenten destrueres, stopper de lyde, den har startet.
 
-Lydene kan afprøves i Play Mode, fordi CCK i editorens `Update` afspiller klippene med `AudioSource.PlayClipAtPoint`. Det uploadede indhold kan dog lyde anderledes, fordi indstillingerne for tonehøjde og de valgte lydkilder først træder i kraft i spillet.
+I editorens Play Mode afspiller CCK klippene med Unitys `AudioSource.PlayClipAtPoint`, så du kan lytte til dem under arbejdet. Indstillingerne for tonehøjde og de refererede lydkilder træder dog først i kraft i spillet, så lyden i editoren kan afvige fra det uploadede resultat.
 
 ## Relaterede sider [#related]
 
-Komponentens type er `ABI.CCK.Components.CVRParticleSound` i `Assembly-CSharp.dll`. Andre måder at styre lyd i indholdet på er beskrevet under [CVR Audio Driver](cvr-audio-driver) og [CVR Audio Material Parser](cvr-audio-material-parser).
+Se [CVR Audio Driver](cvr-audio-driver) og [CVR Audio Material Parser](cvr-audio-material-parser) for andre måder at styre lyd fra indhold på.

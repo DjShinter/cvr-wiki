@@ -1,38 +1,36 @@
 ---
 title: "CVR Render Controller"
-description: "Stuurt CVR Blitter en CVR Material Data Provider eenmaal per frame in een vaste volgorde aan en kan renderers een eigen meshkopie geven."
+description: "Voert een lijst met CVR Blitter- en CVR Material Data Provider-componenten eenmaal per frame in een vaste volgorde uit en kan renderers een eigen meshkopie geven."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRRenderController (Assembly-CSharp.dll)"
-sourceHash: "892853bd7e4a"
+sourceHash: "536dbf9e65e8"
 ---
 
-`CVRRenderController` stuurt de rendercomponenten (`CVRBlitter` en `CVRMaterialDataProvider`) centraal aan en voert ze eenmaal per frame uit in de volgorde van de lijst. Gebruik de controller wanneer een avatar of prop meerdere blits achter elkaar uitvoert of buffers aan shaders doorgeeft, omdat de volgorde bij die bewerkingen van belang is.
+Met `CVRRenderController` worden rendercomponenten (`CVRBlitter` en `CVRMaterialDataProvider`) centraal, eenmaal per frame uitgevoerd in de opgegeven volgorde. Gebruik de controller op avatars en props die blits achter elkaar uitvoeren of buffers aan shaders doorgeven, omdat bij die bewerkingen de volgorde van belang is.
 
 <Badge text="Toegestaan voor avatars en props" variant="success" />
 
+In werelden verwijdert het spel de controller en elke [CVR Material Data Provider](cvr-material-data-provider) bij het laden. Een [CVR Blitter](cvr-blitter) is wel toegestaan in werelden en draait daar zelfstandig voordat de hoofdcamera rendert. Op avatars en props vallen de controller en de blitters en gegevensproviders die deze uitvoert onder het [contentfilter](/cck/content-filtering#filter-settings) Cameras. Een speler die Cameras voor een avatar of prop filtert, ziet het resultaat van geen enkele component in de keten (Cameras staat standaard op Show).
+
 ## Velden [#fields]
 
-| Naam                     | Type                         | Beschrijving |
-|--------------------------|------------------------------|-----------------------------------------------------------------------------------------------------|
-| `cvrRenderComponents`    | `List<CVRRenderComponent>`   | Lijst met rendercomponenten in de volgorde waarin de controller ze uitvoert. Ondersteunt `CVRBlitter` en `CVRMaterialDataProvider`. |
-| `renderersToInstantiate` | `List<Renderer>`             | Mesh Renderers en Skinned Mesh Renderers die bij het opstarten elk een eigen kopie in plaats van de gedeelde mesh gebruiken. |
+| Naam | Type | Beschrijving |
+|---|---|---|
+| `cvrRenderComponents` | `List<CVRRenderComponent>` | Rendercomponenten in uitvoeringsvolgorde. Accepteert `CVRBlitter` en `CVRMaterialDataProvider`. |
+| `renderersToInstantiate` | `List<Renderer>` | Mesh Renderers en Skinned Mesh Renderers waarvan de gedeelde mesh bij het opstarten door een eigen kopie wordt vervangen. |
 
 ## Gedrag [#behaviour]
 
-Bij het opstarten en telkens wanneer de controller wordt ingeschakeld, maakt die voor elke renderer in `renderersToInstantiate` een kopie van de gedeelde mesh. Zo blijven bufferwijzigingen beperkt tot de renderers die de kopie gebruiken. Renderers die dezelfde meshasset gebruiken, delen één kopie. Als de controller wordt vernietigd, verdwijnen ook de kopieën.
+Bij het opstarten en telkens wanneer de controller wordt ingeschakeld, kopieert deze de gedeelde mesh van elke renderer in `renderersToInstantiate`. Op die manier hebben bufferwijzigingen geen invloed op andere gebruikers van dezelfde meshasset. Renderers met dezelfde mesh delen één kopie. Bij het vernietigen van de controller worden ook de kopieën vernietigd.
 
-Bij diezelfde initialisatie neemt de controller de aansturing van elke opgegeven `CVRBlitter` over. Die voert zijn blit voortaan alleen uit op aanroep van de controller en reageert niet meer op de callback die de camera vóór het renderen aanroept. In het spel wordt op dat moment ook elke opgegeven `CVRMaterialDataProvider` gevalideerd en verdwijnen lege verwijzingen uit `cvrRenderComponents`.
+Vanaf dat moment wordt elke opgegeven `CVRBlitter` uitsluitend door de controller uitgevoerd. Lege vermeldingen worden uit `cvrRenderComponents` verwijderd.
 
-Elke actieve controller komt eenmaal per frame aan de beurt. De controller roept in de opgegeven volgorde `Execute` aan op elke component in de lijst, wist daarna de UAV-bindingen voor schrijftoegang op willekeurige posities en ruimt tijdelijke grafische buffers op die de componenten hebben vrijgegeven. Bij uitschakeling stopt deze cyclus. Zodra de controller weer aanstaat, doorloopt die de initialisatie opnieuw.
+Eenmaal per frame, na de animaties en LateUpdate-scripts en voordat een camera rendert, voert de controller de componenten in de opgegeven volgorde uit. Vervolgens wist deze de doelen voor schrijftoegang op willekeurige posities (UAV's) en ruimt de tijdelijke grafische buffers op die de componenten hebben vrijgegeven. Bij uitschakeling stopt deze cyclus. Bij opnieuw inschakelen wordt de controller opnieuw ingesteld.
 
 ## Controle van UAV-slots [#uav-slot-check]
 
-De Inspector controleert of de renderdoelen en UAV-slots elkaar overlappen. Als een `CVRBlitter` in de stand voor meerdere renderdoelen naar meer renderdoelen schrijft dan het laagste UAV-slot van een `CVRMaterialDataProvider` met lees- en schrijftoegang, geeft de Inspector een foutmelding. De laagste UAV-bindingsindex moet namelijk hoger zijn dan het aantal renderdoelen. Kies een hoger UAV Register in de component die de gegevens levert of gebruik minder doeltexturen.
+De Inspector controleert ook op een bindingsconflict. Als een `CVRBlitter` in de stand voor meerdere renderdoelen naar meer renderdoelen schrijft dan het laagste UAV-slot van een `CVRMaterialDataProvider` met lees- en schrijftoegang, verschijnt een foutmelding. De laagste UAV-bindingsindex moet namelijk hoger zijn dan het aantal renderdoelen. Kies een hoger UAV Register bij de gegevensprovider of gebruik minder doeltexturen.
 
 ## Verwante onderwerpen [#related]
 
 De controller werkt samen met [CVR Blitter](cvr-blitter), [CVR Blitter Controller](cvr-blitter-controller) en [CVR Material Data Provider](cvr-material-data-provider).
-
-## Bron [#source]
-
-`ABI.CCK.Components.CVRRenderController` en `ABI.CCK.Components.CVRRenderComponent` staan in `Assembly-CSharp.dll`. De code voor de Inspector staat in `ABI.CCK.Components.CCK_CVRRenderController` in `Assembly-CSharp-Editor.dll`.

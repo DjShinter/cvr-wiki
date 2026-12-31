@@ -3,16 +3,21 @@ title: "03：周期摆动动画"
 description: 让 Transform 沿可配置的轴往复移动，并通过公有方法在运行时控制运动。
 tags: [wasm, examples, animation]
 source: docs/examples/03_TimedAnimator.cs
-sourceHash: "3cbe304007e8"
+sourceHash: "e03f6d5cd6b1"
 ---
 
-这个脚本让 `Transform` 沿指定轴以初始位置为中心做正弦往复运动，可用于悬浮的可拾取物、上下浮动的平台等待机动画。振幅、频率和运动轴都是公有字段，`Play`、`Stop`、`SetAmplitude` 和 `SetFrequency` 则是带有 `[ExternallyVisible]` 特性的方法，既可绑定到 UI 按钮或触发器，也可由其他脚本调用。只有目标位于脚本所在的内容中（作用域为 `Self`），脚本才能写入其位置。
+此脚本让 `Transform` 围绕初始位置做正弦往复运动，可用于悬浮的可拾取对象、上下浮动的平台等静置时的运动效果。振幅、频率和运动轴都可通过 Inspector 字段设置，`Play`、`Stop`、`SetAmplitude` 和 `SetFrequency` 则是带有 `[ExternallyVisible]` 特性的方法，可以通过 UI 按钮、`CVR Interactable` 或其他脚本调用。此脚本适用于世界和道具。
 
 ## 场景配置 [#scene-setup]
 
-将 `TimedAnimator` 脚本挂到一个 GameObject 上，并在内容根对象上添加 `CCKWasmProjectDescriptor`。将 `Target` 留空时，脚本默认使用自身所在对象的 Transform，也可将内容根对象下某个子对象的 Transform 指定为目标。
+1. 在世界或道具中的一个 GameObject 上添加 `TimedAnimator` 组件。
+2. 将 `Target` 留空即可移动该 GameObject，也可将同一世界或道具中的另一个 Transform 拖入该字段。
+3. 设置 `Axis`、`Amplitude`（单位为米）和 `Frequency Hz`，如果希望通过按钮启动运动，则取消勾选 `Auto Start`。
+4. 如有需要，可参照 [02：点击计数器](02-click-counter.md)，在按钮的 On Click () 列表中分别绑定 `Play` 和 `Stop`。
 
 ## 代码 [#code]
+
+此脚本可在世界或道具中运行。
 
 ```csharp
 using UnityEngine;
@@ -71,24 +76,24 @@ public partial class TimedAnimator : WasmBehaviour
 }
 ```
 
-`cachedAxis` 缓存的是归一化后的轴，省去每帧执行 `sqrt` 的开销，这一步原本由 `axis.normalized` 完成。`axis` 保留为公有字段，可在 Inspector 中调整，改动要等下次通过 `Play()` 开始播放时才会生效。
+也可下载脚本文件 [/assets/examples/03_TimedAnimator.cs](/assets/examples/03_TimedAnimator.cs)。
 
-脚本源文件为 `examples/03_TimedAnimator.cs`。
+`cachedAxis` 字段保存归一化后的轴，省去每帧归一化的开销。`axis` 仍为公有字段，因此可在 Inspector 中调整，但修改后要等下次调用 `Play()` 才会生效。
 
-## 权限模型 [#permission-model]
+## 保存 `originLocalPosition` 的原因 [#why-store-originlocalposition]
 
-| 调用 | 所有者 | 作用域 |
-| --- | --- | --- |
-| `Transform.localPosition`（读取） | 任意 | `Self` 或外部内容 |
-| `Transform.localPosition`（写入） | 任意 | 仅限 `Self` |
-| `Time.time` | 任意 | 任意 |
+如果没有记录初始位置，物体就会以局部空间的 `(0,0,0)` 为中心往复移动。在 `Start` 中记录初始位置，就能以物体在编辑器中摆放的位置作为运动中心。注意，`[WasmSerialized]` 仅表示保存字段在构建时的值，每次加载内容时脚本仍会重新开始运行（具体规则见[序列化](../serialization.md)）。
 
-`Mathf.Sin` 和 `Vector3.normalized` 由 WASM 模块内的 C# 代码直接计算，无需调用宿主。若将其他内容中的 Transform（例如另一个道具或玩家的 Transform）拖入 `Target` 字段，第一次写入位置时就会抛出 `WasmAccessDeniedException`。写入时对 `Self` 作用域的要求见[权限](../permissions.md)。
+## 适用范围 [#where-it-works]
 
-## 初始位置字段 `originLocalPosition` [#why-store-originlocalposition]
+读取 Transform 适用于任意对象，但只能对脚本所在内容内的对象写入 `localPosition`。对世界脚本而言，这些对象位于世界场景内。对道具脚本而言，则位于该道具下。如果将其他内容的 Transform（例如其他玩家的道具或 avatar）拖入 `Target`，首次写入便会抛出异常，提示目标不属于脚本所在的内容，并在游戏日志中显示错误。`Mathf.Sin` 和矢量运算均在脚本内部执行，适用于所有内容类型，`Time.time` 则可在世界和道具中使用。当前游戏版本中，avatar 脚本调用 `Time.time` 和 Transform 的相关成员时均会抛出异常（见 [avatar 上下文示例](avatar/index.md)）。
 
-若不记录初始位置，物体就会以局部空间的 `(0,0,0)` 为中心来回移动。脚本在 `Start` 首次运行时记录物体在编辑器中摆放的位置，以此作为运动中心，并通过 `[WasmSerialized]` 将这个私有字段纳入序列化状态。私有字段需要此特性的原因见[序列化](../serialization.md)。
+每个客户端都会独立运行一份脚本，因此玩家之间的运动不同步。各客户端在加载内容时分别开始正弦运动，两位玩家可能会看到物体处于运动周期中的不同位置。世界中的这类效果通常无需同步。如果必须保持一致，可通过[网络通信](../networking.md)发送共享值来控制正弦运动的相位。
+
+## 测试方法 [#test-it]
+
+在 CCK 的构建工具中使用 Build & Test，观察物体是否移动。如果已绑定按钮，点击 Stop 应使物体回到初始位置，点击 Play 则会重新开始运动。
 
 ## 可选练习 [#things-to-try]
 
-将 `axis` 设为 `new Vector3(1f, 0f, 1f)`，物体就会沿斜线移动。若要改为往复旋转，可将对 `target.localPosition` 的写入改为 `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`。用 `[Range(0.1f, 5f)]` 修饰 `frequencyHz` 后，便可在 Inspector 中用滑动条调整频率。此特性只影响编辑器，对运行时无效。将 `SetAmplitude(float)` 绑定到 UI 滑动条，则可在运行中实时调整振幅。
+将 `axis` 设为 `new Vector3(1f, 0f, 1f)`，使物体沿斜线移动，也可将写入 `target.localPosition` 的操作改为旋转，即 `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`。为 `frequencyHz` 加上 `[Range(0.1f, 5f)]`，即可在 Inspector 中通过滑动条调整频率（此特性只影响编辑器，`[Header]` 和 `[Tooltip]` 也有效，但在当前 CCK 模块中使用 `[Min]` 和 `[TextArea]` 会导致构建失败）。将 `SetAmplitude(float)` 绑定到 UI 滑动条，还可在运行时实时调整运动效果。

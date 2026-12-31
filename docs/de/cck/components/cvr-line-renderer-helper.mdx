@@ -1,32 +1,28 @@
 ---
 title: "CVR Line Renderer Helper"
-description: "Aktualisiert bei jedem LateUpdate die Stützpunkte eines Line Renderers anhand einer Liste von Transforms."
+description: "Setzt die Stützpunkte eines LineRenderer in jedem Frame anhand einer Liste von Transforms, nachdem diese durch Animationen bewegt wurden."
 tags: [cck, components, rendering]
 source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
-sourceHash: "f1c1b856c261"
+sourceHash: "38bffd67fa2f"
 ---
 
-Der CVR Line Renderer Helper überträgt in jedem Frame die Positionen der eingetragenen Transforms an einen [Line Renderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html). So lässt sich eine Linie zwischen bewegten Knochen oder Objekten zeichnen, ohne dafür ein Skript zu schreiben.
+Der Line Renderer Helper überträgt in jedem Frame die Positionen einer Liste von Transforms an einen [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html). Mit der Komponente lässt sich ohne Skript eine Linie zwischen bewegten Knochen oder Objekten zeichnen.
 
 <Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
-## Felder [#fields]
+## Felder
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
-| `lineRenderer` | `LineRenderer` | Line Renderer, dessen Stützpunkte aktualisiert werden. Ohne Zuweisung bleibt die Komponente ohne Wirkung. |
-| `points` | `List<Transform>` | Transforms, deren Positionen in Listenreihenfolge als Stützpunkte der Linie dienen. |
+| `lineRenderer` | `LineRenderer` | Ziellinie. Ohne Zuweisung bleibt die Komponente ohne Wirkung. |
+| `points` | `List<Transform>` | Transforms, deren Positionen in Listenreihenfolge die Stützpunkte der Linie bilden. |
 
-## Verhalten [#behaviour]
+## Verhalten
 
-In `Start` setzt die Komponente `positionCount` auf die Anzahl der Einträge in `points`. Bei jedem anschließenden `LateUpdate` übernimmt sie die Positionen der belegten Einträge der Reihe nach als Stützpunkte. Verwendet die Linie keine Weltkoordinaten, rechnet die Komponente die Positionen vor dem Übertragen in das lokale Koordinatensystem des Line Renderers um.
+Beim Start der Komponente wird die Anzahl der Stützpunkte auf die Anzahl der Einträge in `points` gesetzt. Anschließend übernimmt die Komponente in jedem Frame nach der Animation und IK die Positionen der belegten Einträge der Reihe nach als Stützpunkte. Falls die Linie keine Weltkoordinaten verwendet, rechnet die Komponente die Positionen zuvor in das lokale Koordinatensystem des Line Renderers um. Werden zur Laufzeit weitere Einträge hinzugefügt, ändert sich die Anzahl der Stützpunkte nicht.
 
-Leere Einträge zählen zu `positionCount`, obwohl die Komponente sie beim Übertragen überspringt. Dadurch bleiben die Stützpunkte am Ende der Linie an ihren bisherigen Positionen. Das lässt sich vermeiden, indem alle Einträge belegt oder leere Einträge aus der Liste entfernt werden.
+Leere Einträge werden übersprungen, zählen aber trotzdem zu `positionCount`. Dadurch verbleiben die letzten Stützpunkte an ihren bisherigen Positionen. Um dies zu vermeiden, müssen alle Einträge belegt oder leere Einträge aus der Liste entfernt werden.
 
-## Verwandte Themen [#related]
+## Verwandte Themen
 
-[CVR Material Updater](cvr-material-updater)
-
-## Quelle [#source]
-
-`ABI.CCK.Components.CVRLineRendererHelper` in `Assembly-CSharp.dll`.
+Weitere Informationen unter [CVR Material Updater](cvr-material-updater).

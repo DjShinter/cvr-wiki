@@ -1,14 +1,61 @@
 ---
 title: "Hændelser"
-description: "Lua-callbacks til hændelser fra Unitys MonoBehaviour og spilhændelser fra ChilloutVR."
+description: "De funktioner, spillet kalder i et Lua-script i ChilloutVR: Unity-hændelser og spilhændelser, deres kørsel og tidsgrænser, og hvad der sker ved fejl."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
-sourceHash: "c58439b4a9af"
+sourceHash: "daa88b16b4de"
 ---
 
-Når du definerer en global funktion med samme navn som en hændelse, kalder spillet den, hver gang hændelsen udløses. Hændelserne falder i to grupper. Spilhændelserne vedrører spillere, avatarer, instansforbindelsen, props og skift af VR-tilstand, mens Unity-hændelserne kommer fra komponenten `CVRLuaClientBehaviour` og kun udløses, når den er aktiv og slået til.
+Definér en global funktion med hændelsens navn for at håndtere den. Spillet kalder så funktionen. Hændelserne er opdelt i to grupper. Unity-hændelser som `Start`, `Update` og kollisions- og triggercallbacks kommer fra selve komponenten `CVR Lua ClientBehaviour`. Spilhændelserne vedrører spillere, avatarer, props, forbindelsen til instansen og skift mellem VR og skrivebordstilstand.
 
-Hændelsesfunktioner skal være globale, og andre scripts kan ikke kalde dem via `CallGlobalFunction`.
+```lua
+function Start()
+    print("Started on " .. name)
+end
+
+function OnPlayerJoined(player)
+    print(player.Username .. " joined")
+end
+```
+
+## Spillets registrering af hændelsesfunktioner [#how-the-game-finds-your-functions]
+
+Spillet gennemgår scriptets globale funktioner én gang, lige efter at koden på scriptets øverste niveau er kørt. Spillet kalder kun de hændelsesfunktioner, der findes på det tidspunkt, så definér dem på filens øverste niveau. Funktioner, der først defineres, efter at koden på øverste niveau er kørt, f.eks. inde i `Start`, bliver aldrig kaldt som hændelsesfunktioner. Hændelsesfunktionerne skal være globale. Spillet kalder aldrig en `local function Update()`.
+
+De fleste hændelsesfunktioner kører kun, mens komponenten er aktiv og slået til. `Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy` og `OnApplicationQuit` følger Unitys sædvanlige regler. Hvis et GameObject er inaktivt fra starten, kører scriptet på det slet ikke, heller ikke koden på øverste niveau, før objektet aktiveres første gang.
+
+Mange Unity-hændelser medsender Unity-objekter, f.eks. typen `Collider` i `OnTriggerEnter` eller `Collision` i `OnCollisionEnter`. Indlæs det modul, typerne tilhører, normalt med `UnityEngine = require("UnityEngine")` øverst i scriptet, så funktionen kan modtage objekterne.
+
+Scriptet begynder at modtage spilhændelser, når komponentens `Start` kører. Spillere, der allerede befinder sig i instansen på det tidspunkt, udløser ikke `OnPlayerJoined`. Læs derfor `PlayerAPI.RemotePlayers` i `Start`, hvis du har brug for alle spillerne.
+
+Andre scripts kan ikke kalde scriptets hændelsesfunktioner via `CallGlobalFunction`. Forsøget stopper scriptet med en fejl som beskrevet under [Lua-komponenten](./lua-behaviour#methods).
+
+En CVR Interactable i en verden eller prop kan også kalde scriptets funktioner. Tilføj en Lua Function Call-handling, træk GameObject med `CVR Lua ClientBehaviour` ind i feltet Lua Behaviour, og skriv funktionens navn i Global Function Name. Spillet kalder den globale funktion uden argumenter og med samme tidsgrænse på 1 sekund som for en hændelse. Et navn, som scriptet ikke har defineret, gør ingenting. Hvis navnet tilhører en af scriptets hændelsesfunktioner, stopper scriptet med fejlen `... is a Game Event function, and can't be manually called!`. [CVR Interactable](/cck/components/cvr-interactable) beskriver de triggere, der kan udføre handlingen.
+
+## Startrækkefølge [#startup-order]
+
+1. Koden på scriptets øverste niveau kører umiddelbart før den første hændelse, scriptet modtager (normalt `Awake`, når objektet bliver aktivt). Placér kald til `require`, konstanter og funktionsdefinitioner her.
+2. Først kører `Awake`, derefter `OnEnable` og til sidst `Start`.
+3. `Update`, `LateUpdate` og `FixedUpdate` kører pr. billede eller fysiktrin, mens komponenten er slået til. De øvrige hændelser modtages, efterhånden som de udløses.
+4. `OnDisable` og `OnDestroy` kører, når objektet deaktiveres, eller spillet fjerner indholdet fra hukommelsen.
+
+## Tidsgrænser [#time-limits]
+
+| Kode | Tidsgrænse |
+| --- | --- |
+| Koden på scriptets øverste niveau | 5 sekunder |
+| Hvert kald til en hændelsesfunktion, f.eks. ét kald til `Update` | 1 sekund |
+| Hvert kald til `CallGlobalFunction` | 1 sekund |
+
+Spillet afbryder koden, hvis den overskrider tidsgrænsen, med fejlen `Method <name> took too long to execute.` (`RunScript` for koden på øverste niveau). Reglerne i næste afsnit gælder derefter. Tidsgrænsen giver god plads til normale scripts. Den nås kun ved en uendelig løkke eller en meget stor opgave i ét billede. Fordel store opgaver over flere billeder.
+
+## Fejl under kørsel [#when-something-goes-wrong]
+
+En Lua-fejl i en hændelsesfunktion stopper scriptet helt. Det gælder afviste kald, kald til en `nil`-værdi, `error(...)`, en mislykket `assert` og overskridelser af tidsgrænsen. Spillet skriver `Script Runtime Exception (Deferred): ` efterfulgt af meddelelsen og linjenummeret i loggen, slår komponenten fra og foretager ingen flere kald til scriptet. Scripts kan ikke opfange fejl, fordi `pcall` og `xpcall` ikke er tilgængelige. Scriptet forbliver stoppet, indtil indholdet indlæses igen. Spawn proppen på ny, genindlæs avataren eller tilslut dig verdenen igen.
+
+En fejl i koden på øverste niveau vises i loggen som `Script Runtime Exception: ...` eller som `Syntax Error: ...`, hvis koden har en syntaksfejl. Efter en syntaksfejl kører ingen del af scriptet. Ved en kørselsfejl stopper koden på øverste niveau på den pågældende linje. Funktionerne defineret ovenover kører stadig som hændelsesfunktioner, og det, der står nedenunder, findes ikke.
+
+Spillerne ser ingen meddelelse, når scriptet stopper. Fejlen står i `Player.log` på en linje, der begynder med `[Lua]`, og i Lua-konsollen i spillets hovedmenu. Kontrollér en af dem, når et script tilsyneladende ikke gør noget.
 
 ## Spilhændelser [#game]
 
@@ -16,19 +63,21 @@ Hændelsesfunktioner skal være globale, og andre scripts kan ikke kalde dem via
 
 | Hændelse | Beskrivelse |
 | --- | --- |
-| `OnPlayerJoined(remotePlayer)` <br>(Argumenter: [Player](player-api#player)) | Kaldes, når en anden spiller tilslutter sig instansen. |
-| `OnPlayerLeft(remotePlayer)`  <br>(Argumenter: [Player](player-api#player)) | Kaldes, når en anden spiller forlader instansen. |
+| `OnPlayerJoined(remotePlayer)` (argumenter: [Player](player-api#player)) | Kaldes, når en anden spiller tilslutter sig instansen. |
+| `OnPlayerLeft(remotePlayer)` (argumenter: [Player](player-api#player)) | Kaldes, når en anden spiller forlader instansen. |
 
 ### Avatarhændelser [#avatar-events]
 
 | Hændelse | Beskrivelse |
 | --- | --- |
-| `OnLocalPlayerAvatarLoaded(avatar, localPlayer)` <br>(Argumenter: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Kaldes, når spillet har indlæst den lokale spillers avatar. |
-| `OnLocalPlayerAvatarClear(avatar, localPlayer)` <br>(Argumenter: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Kaldes, når spillet fjerner den lokale spillers avatar. |
-| `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Argumenter: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Kaldes, når spillet har indlæst en anden spillers avatar. |
-| `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Argumenter: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Kaldes, når spillet fjerner en anden spillers avatar. |
+| `OnLocalPlayerAvatarLoaded(avatar, localPlayer)` (argumenter: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Kaldes, når den lokale spillers avatar er indlæst. |
+| `OnLocalPlayerAvatarClear(avatar, localPlayer)` (argumenter: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Kaldes, når spillet fjerner den lokale spillers avatar. |
+| `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` (argumenter: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Kaldes, når en anden spillers avatar er indlæst. |
+| `OnRemotePlayerAvatarClear(avatar, remotePlayer)` (argumenter: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Kaldes, når spillet fjerner en anden spillers avatar. |
 
-Spillet holder en anden spillers avatar inaktiv, så længe det venter på spillerens første positur og avatarindstillinger, og kalder først `OnRemotePlayerAvatarLoaded`, når ventetiden er omme. Hvis spillet modtager et komplet sæt synkroniserede parametre i ventetiden, kontrollerer det inden kaldet, om sættet passer til avatarens synkroniseringslayout, og anvender det kun, hvis det passer. Selve kaldet fortæller derfor ikke, om parametrene er synkroniseret.
+Disse fire hændelser udløses kun for rigtige avatarer. Den [Lookalike](/avatars/lookalikes) eller erstatningsfigur, der vises for en spiller, mens avataren indlæses, eller hvis den er blokeret eller ikke kunne indlæses på din klient, udløser aldrig hændelserne. Hvis en avatar aldrig indlæses på din klient, modtager scriptet derfor ingen hændelse om indlæsningen. Før 2026.6.0 udløste pladsholderen for en blokeret eller fejlslagen avatar også hændelserne. En anden spillers avatar, som skjules på grund af afstanden eller din grænse for antallet af viste avatarer, regnes som indlæst, indtil den har været skjult i 60 sekunder (standardværdien). Derefter fjerner spillet avataren fra hukommelsen og udløser `OnRemotePlayerAvatarClear`. Når avataren vises og er indlæst igen, udløses `OnRemotePlayerAvatarLoaded` på ny.
+
+En anden spillers avatar forbliver inaktiv, mens spillet venter på spillerens første positur og avatarindstillinger. Først når ventetiden er ovre, udløses `OnRemotePlayerAvatarLoaded`. Hvis et komplet sæt synkroniserede parametre er modtaget i ventetiden, kontrollerer spillet inden hændelsen, om det passer til avatarens synkroniseringslayout. Spillet anvender kun parametrene, hvis sættet passer. Hændelsen fortæller derfor ikke i sig selv, om parametrene er blevet synkroniseret.
 
 ### Instanshændelser [#instances-events]
 
@@ -36,149 +85,149 @@ Spillet holder en anden spillers avatar inaktiv, så længe det venter på spill
 | --- | --- |
 | `OnInstanceConnected()` | Kaldes, når klienten opretter forbindelse til en onlineinstans. |
 | `OnInstanceDisconnected()` | Kaldes, når klienten afbryder forbindelsen til en onlineinstans. |
-| `OnInstanceConnectionLost()` | Kaldes, når forbindelsen til en onlineinstans går tabt. |
-| `OnInstanceConnectionRecovered()` | Kaldes, når klienten genopretter forbindelsen til instansen. |
+| `OnInstanceConnectionLost()` | Kaldes, når klienten mister forbindelsen til en onlineinstans. |
+| `OnInstanceConnectionRecovered()` | Kaldes, når forbindelsen til instansen genoprettes. |
 
 ### Prophændelser [#spawnable-events]
 
 | Hændelse | Beskrivelse |
 | --- | --- |
-| `OnSpawnableCreated(spawnable, spawner)` <br>(Argumenter: [Spawnable](spawnable-api#spawnable), [Player](player-api#player)) | Kaldes, når en spiller spawner en prop. |
-| `OnSpawnableDestroyed(spawnable, spawner)` <br>(Argumenter: [Spawnable](spawnable-api#spawnable), [Player](player-api#player)) | Kaldes, når en prop bliver slettet. |
+| `OnSpawnableCreated(spawnable, spawner)` (argumenter: [Spawnable](spawnable-api#spawnable), [Player](player-api#player)) | Kaldes, når en prop spawnes. |
+| `OnSpawnableDestroyed(spawnable, spawner)` (argumenter: [Spawnable](spawnable-api#spawnable), [Player](player-api#player)) | Kaldes, når en prop slettes. |
 
 ### Hændelser ved skift af VR-tilstand [#vr-mode-switch-events]
 
 | Hændelse | Beskrivelse |
 | --- | --- |
-| `OnPreVRModeSwitch(switchingToXR : bool)` | Kaldes i billedet før initialiseringen af XR-loaderne. På det tidspunkt kan skiftet stadig mislykkes. |
-| `OnPostVRModeSwitch(switchingToXR: bool)` | Kaldes i billedet efter initialiseringen af XR-loaderne og angiver, at skiftet er lykkedes. |
-| `OnFailedVRModeSwitch(switchingToXR: bool)` | Kaldes i billedet umiddelbart efter, at skiftet mislykkedes. |
+| `OnPreVRModeSwitch(switchingToXR : bool)` | Kaldes i billedet, før skiftet mellem skrivebordstilstand og VR begynder. Skiftet kan stadig mislykkes. |
+| `OnPostVRModeSwitch(switchingToXR : bool)` | Kaldes i billedet, efter at skiftet er lykkedes. |
+| `OnFailedVRModeSwitch(switchingToXR : bool)` | Kaldes i billedet, efter at skiftet er mislykkedes. |
 
 ## Unity [#unity]
 
-Lua-komponenten videresender de fleste af Unitys MonoBehaviour-hændelser til scriptet, hvor du kan håndtere dem ved at definere funktioner med navnene nedenfor.
+Scriptet modtager Unitys `MonoBehaviour`-hændelser med deres oprindelige navne.
 
 ### Generelle hændelser [#general-events]
 
 | Hændelse | Beskrivelse |
 | --- | --- |
-| `Awake()` | Kaldes under indlæsningen af en scriptinstans, der er slået til. |
-| `Start()` | Kaldes i det billede, hvor scriptet slås til, før de første kald til `Update`-metoderne. |
-| `Update()` | Kaldes én gang pr. billede, så længe scriptet er slået til. |
-| `FixedUpdate()` | Kaldes i forbindelse med fysikberegningerne. |
-| `LateUpdate()` | Kaldes én gang pr. billede, så længe scriptet er slået til. |
-| `OnEnable()` | Kaldes, når objektet bliver aktivt og er slået til. |
-| `OnDisable()` | Kaldes, når scriptet slås fra. |
-| `OnDestroy()` | Kaldes, når spillet destruerer scriptet. |
+| `Awake()` | Kaldes én gang, når scriptinstansen indlæses. |
+| `Start()` | Kaldes én gang før den første `Update`. |
+| `Update()` | Kaldes for hvert billede. |
+| `FixedUpdate()` | Kaldes for hvert fysiktrin. |
+| `LateUpdate()` | Kaldes for hvert billede efter alle kald til `Update`. |
+| `OnEnable()` | Kaldes, når komponenten bliver aktiv og er slået til. |
+| `OnDisable()` | Kaldes, når komponenten slås fra. |
+| `OnDestroy()` | Kaldes, når komponenten destrueres, f.eks. når spillet fjerner indholdet fra hukommelsen. |
 
 :::note
-ChilloutVR fastlægger `UnityEngine.Time.fixedDeltaTime` ud fra headsettets opdateringsfrekvens i OpenXR eller den ønskede billedfrekvens i andre tilfælde. Spillet holder frekvensen inden for intervallet fra 30 Hz til 144 Hz, så antallet af fysiktrin pr. sekund afhænger af spillerens opsætning.
+ChilloutVR fastlægger fysikfrekvensen ud fra headsettets opdateringsfrekvens i VR og den ønskede billedfrekvens i skrivebordstilstand. Frekvensen ligger mellem 30 Hz og 144 Hz, og spillet sænker den, når billederne tager længere tid at beregne. Derfor kører `FixedUpdate` med forskellig frekvens hos forskellige spillere. Gang med `UnityEngine.Time.fixedDeltaTime` i stedet for at regne med et fast tidsinterval.
 :::
 
 ### Hændelser med særlig kørselsrækkefølge [#special-execution-order-events]
 
 | Hændelse | Beskrivelse |
 | --- | --- |
-| `OnPostFixedUpdate()` | Svarer til `FixedUpdate()`, men kommer efter alle andre `FixedUpdate()`-hændelser i Unitys kørselsrækkefølge. |
-| `OnPostUpdate()` | Svarer til `Update()`, men kommer efter alle andre `Update()`-hændelser i Unitys kørselsrækkefølge. |
-| `OnPostLateUpdate()` | Svarer til `LateUpdate()`, men kommer efter alle andre `LateUpdate()`-hændelser i Unitys kørselsrækkefølge. |
+| `OnPostFixedUpdate()` | Svarer til `FixedUpdate()`, men kører efter alle andre `FixedUpdate()` i billedet. |
+| `OnPostUpdate()` | Svarer til `Update()`, men kører efter alle andre `Update()` i billedet. |
+| `OnPostLateUpdate()` | Svarer til `LateUpdate()`, men kører efter alle andre `LateUpdate()` i billedet. |
 
 ### Kollisionshændelser [#collision-events]
 
 | Hændelse | Beskrivelse |
 | --- | --- |
-| `OnCollisionEnter(collision)` | Kaldes, når en collider eller Rigidbody-komponent på dette objekt kommer i kontakt med en anden collider eller Rigidbody-komponent. |
-| `OnCollisionStay(collision)` | Kaldes én gang pr. billede for hver collider eller Rigidbody-komponent, der fortsat er i kontakt med en anden collider eller Rigidbody-komponent. |
-| `OnCollisionExit(collision)` | Kaldes, når en collider eller Rigidbody-komponent på dette objekt ikke længere er i kontakt med en anden collider eller Rigidbody-komponent. |
-| `OnCollisionEnter2D(collision)` | Kaldes, når en collider på et andet objekt rammer dette objekts collider (kun 2D-fysik). |
-| `OnCollisionStay2D(collision)` | Kaldes pr. billede, så længe en collider på et andet objekt er i kontakt med dette objekts collider (kun 2D-fysik). |
-| `OnCollisionExit2D(collision)` | Kaldes, når kontakten mellem en collider på et andet objekt og dette objekts collider ophører (kun 2D-fysik). |
-| `OnControllerColliderHit(hit)` | Kaldes, når objektets `CharacterController` rammer en collider, mens den er i bevægelse. |
+| `OnCollisionEnter(collision)` | En collider eller Rigidbody-komponent på objektet kommer i kontakt med en anden collider eller Rigidbody-komponent. |
+| `OnCollisionStay(collision)` | Kaldes for hvert fysiktrin, så længe kontakten varer. |
+| `OnCollisionExit(collision)` | Kontakten ophører. |
+| `OnCollisionEnter2D(collision)` | 2D-udgaven af `OnCollisionEnter`. |
+| `OnCollisionStay2D(collision)` | 2D-udgaven af `OnCollisionStay`. |
+| `OnCollisionExit2D(collision)` | 2D-udgaven af `OnCollisionExit`. |
+| `OnControllerColliderHit(hit)` | Kan ikke bruges fra Lua i det nuværende build af spillet. Spillet kan ikke overføre oplysningerne om sammenstødet til Lua. Hvis funktionen er defineret, stopper scriptet første gang en `CharacterController` på objektet rammer en collider. |
 
 ### Triggerhændelser [#trigger-events]
 
 | Hændelse | Beskrivelse |
 | --- | --- |
-| `OnTriggerEnter(other)` | Kaldes, når to GameObjects kolliderer. |
-| `OnTriggerStay(other)` | Kaldes én gang pr. fysiktrin for hver collider, der er i kontakt med triggeren. |
-| `OnTriggerExit(other)` | Kaldes, når den anden collider ikke længere er i kontakt med triggeren. |
-| `OnTriggerEnter2D(collision)` | Kaldes, når et andet objekt bevæger sig ind i en trigger-collider, der sidder på dette objekt (kun 2D-fysik). |
-| `OnTriggerStay2D(collision)` | Kaldes for hvert billede, så længe et andet objekt befinder sig inden for en trigger-collider, der sidder på dette objekt (kun 2D-fysik). |
-| `OnTriggerExit2D(collision)` | Kaldes, når et andet objekt bevæger sig ud af en trigger-collider, der sidder på dette objekt (kun 2D-fysik). |
+| `OnTriggerEnter(other)` | En collider bevæger sig ind i triggeren. |
+| `OnTriggerStay(other)` | Kaldes for hvert fysiktrin for hver collider inden for triggeren. |
+| `OnTriggerExit(other)` | En collider forlader triggeren. |
+| `OnTriggerEnter2D(collision)` | 2D-udgaven af `OnTriggerEnter`. |
+| `OnTriggerStay2D(collision)` | 2D-udgaven af `OnTriggerStay`. |
+| `OnTriggerExit2D(collision)` | 2D-udgaven af `OnTriggerExit`. |
 
 ### Musehændelser [#mouse-events]
 
 | Hændelse | Beskrivelse |
 | --- | --- |
-| `OnMouseDown()` | Kaldes, når spilleren trykker på museknappen med markøren over collideren. |
-| `OnMouseDrag()` | Kaldes, så længe spilleren holder museknappen nede efter et klik på en collider. |
-| `OnMouseEnter()` | Kaldes, når markøren bevæger sig ind over collideren. |
-| `OnMouseExit()` | Kaldes, når markøren bevæger sig væk fra collideren. |
-| `OnMouseOver()` | Kaldes for hvert billede, så længe markøren befinder sig over collideren. |
-| `OnMouseUp()` | Kaldes, når spilleren slipper museknappen. |
-| `OnMouseUpAsButton()` | Kaldes, når spilleren slipper museknappen, mens markøren er over den samme collider som ved trykket. |
+| `OnMouseDown()` | Spilleren trykker på museknappen med markøren over collideren. |
+| `OnMouseDrag()` | Spilleren holder museknappen nede efter et tryk over collideren. |
+| `OnMouseEnter()` | Markøren bevæger sig ind over collideren. |
+| `OnMouseExit()` | Markøren bevæger sig væk fra collideren. |
+| `OnMouseOver()` | Kaldes for hvert billede, mens markøren er over collideren. |
+| `OnMouseUp()` | Spilleren slipper museknappen. |
+| `OnMouseUpAsButton()` | Spilleren slipper museknappen med markøren over samme collider som ved trykket. |
 
 ### Programhændelser [#application-events]
 
 | Hændelse | Beskrivelse |
 | --- | --- |
-| `OnApplicationQuit()` | Kaldes, inden programmet afsluttes. |
-| `OnApplicationPause(pause)` | Kaldes både ved pause, når programmet mister fokus, og ved genoptagelse, når det får fokus igen. |
-| `OnApplicationFocus(focus)` | Kaldes, når spillet mister fokus eller får det igen. |
+| `OnApplicationQuit()` | Kaldes, før spillet afsluttes. |
+| `OnApplicationPause(pause)` | Spillet sættes på pause eller genoptages. |
+| `OnApplicationFocus(focus)` | Spillets vindue får eller mister fokus. |
 
 ### Animator-hændelser [#animator-events]
 
 | Hændelse | Beskrivelse |
 | --- | --- |
 | `OnAnimatorMove()` | Kaldes, når en `Animator` opdaterer bevægelsen. |
-| `OnAnimatorIK(layerIndex)` | Kaldes, når animationens inverse kinematik (IK) skal sættes op. |
-| `OnStateMachineEnter(animator, stateInfo, layerIndex)` | Kaldes, når Animator-komponenten går ind i en tilstand med en `StateMachineCallbackSender` fra CCK, der peger på dette script. |
-| `OnStateMachineExit(animator, stateInfo, layerIndex)` | Kaldes, når Animator-komponenten går ud af den samme tilstand. |
+| `OnAnimatorIK(layerIndex)` | Kaldes, når `Animator` sætter IK op. |
+| `OnStateMachineEnter(animator, stateInfo, layerIndex)` | Animator-komponenten går ind i en tilstand med en `StateMachineCallbackSender` fra CCK, der peger på dette script. |
+| `OnStateMachineExit(animator, stateInfo, layerIndex)` | Animator-komponenten forlader den tilstand. |
 
-`StateMachineCallbackSender` finder det modtagende script ved at slå stien op med udgangspunkt i Animator-komponenten. Hvis senderen sidder på en anden spillers avatar eller på en prop, som en anden spiller har spawnet, videresender den kun callbacken, når indstillingen `localOnly` er slået fra.
+`StateMachineCallbackSender` finder det modtagende script via en sti relativt til Animator-komponenten. På andre spilleres avatarer eller props, som andre spillere har spawnet, videresender den kun callbacken, hvis indstillingen `localOnly` er slået fra.
 
 ### Partikelhændelser [#particle-events]
 
 | Hændelse | Beskrivelse |
 | --- | --- |
-| `OnParticleCollision(other)` | Kaldes ved sammenstød mellem en partikel og en collider. |
-| `OnParticleSystemStopped()` | Kaldes, når alle partikler har nået slutningen af deres levetid, og systemet ikke længere udsender nye partikler. |
-| `OnParticleTrigger()` | Kaldes, så snart partikler i et Particle System opfylder betingelserne i Trigger-modulet. |
-| `OnParticleUpdateJobScheduled()` | Kaldes, når det indbyggede opdateringsjob for et Particle System er blevet planlagt. |
+| `OnParticleCollision(other)` | En partikel rammer en collider. |
+| `OnParticleSystemStopped()` | Alle partikler i systemet er udløbet, og der dannes ikke flere. |
+| `OnParticleTrigger()` | Partikler opfylder betingelserne i modulet Trigger. |
+| `OnParticleUpdateJobScheduled()` | Partikelsystemets opdateringsjob er planlagt. |
 
 ### Transform-hændelser [#transform-events]
 
 | Hændelse | Beskrivelse |
 | --- | --- |
-| `OnTransformParentChanged()` | Kaldes, når et direkte eller indirekte overordnet objekt til en Transform-komponent ændres. |
-| `OnTransformChildrenChanged()` | Kaldes ved ændringer i listen over Transform-komponentens underobjekter. |
-| `OnBeforeTransformParentChanged()` | Kaldes, lige før Transform-komponenten skifter overordnet objekt. |
+| `OnTransformParentChanged()` | Et direkte eller indirekte overordnet objekt til transformen ændres. |
+| `OnTransformChildrenChanged()` | Listen over underobjekter ændres. |
+| `OnBeforeTransformParentChanged()` | Kaldes, før det overordnede objekt ændres. |
 
 ### Renderingshændelser [#rendering-events]
 
 | Hændelse | Beskrivelse |
 | --- | --- |
-| `OnBecameVisible()` | Kaldes, så snart rendereren bliver synlig for et kamera. |
-| `OnBecameInvisible()` | Kaldes, når rendereren ikke længere er synlig for noget kamera. |
-| `OnWillRenderObject()` | Kaldes for hvert kamera, der kan se objektet, medmindre objektet er et UI-element. |
-| `OnRenderObject()` | Kaldes efter kameraets rendering af scenen. |
-| `OnPreCull()` | Kaldes, inden kameraet frasorterer de dele af scenen, som det ikke skal rendere. |
-| `OnPreRender()` | Kaldes, inden kameraet går i gang med at rendere scenen. |
-| `OnPostRender()` | Kaldes, når kameraet har afsluttet renderingen af scenen. |
-| `OnRenderImage(source, destination)` | Kaldes, når kameraet har afsluttet renderingen, og giver scriptet mulighed for at ændre det færdige billede. |
-| `OnDrawRuntimeGizmos()` | Kaldes, når spillet tegner gizmoer under kørsel. Det er kun i denne funktion, at scriptet kan foretage tegnekald via [DebugAPI](./debug-api). |
+| `OnBecameVisible()` | Rendereren bliver synlig for et kamera. |
+| `OnBecameInvisible()` | Rendereren er ikke længere synlig for noget kamera. |
+| `OnWillRenderObject()` | Kaldes for hvert kamera, der renderer objektet. |
+| `OnRenderObject()` | Kaldes, efter at et kamera har renderet scenen. |
+| `OnPreCull()` | Kaldes, før et kamera frasorterer de dele af scenen, det ikke skal rendere. |
+| `OnPreRender()` | Kaldes, før et kamera renderer scenen. |
+| `OnPostRender()` | Kaldes, når et kamera er færdigt med renderingen. |
+| `OnRenderImage(source, destination)` | Kaldes, når et kamera er færdigt med renderingen, og medsender kameraets kilde- og målrenderteksturer. |
+| `OnDrawRuntimeGizmos()` | Kaldes, når spillet tegner gizmoer under kørsel. Tegnekald via [DebugAPI](./debug-api) virker kun her. |
 
 ### Canvas-hændelser [#canvas-events]
 
 | Hændelse | Beskrivelse |
 | --- | --- |
-| `OnCanvasGroupChanged()` | Kaldes ved ændringer i komponenten Canvas Group. |
-| `OnRectTransformRemoved()` | Kaldes, når komponenten Rect Transform fjernes. |
-| `OnRectTransformDimensionsChange()` | Kaldes, når komponenten Rect Transform skifter størrelse. |
+| `OnCanvasGroupChanged()` | Der sker ændringer i `CanvasGroup`. |
+| `OnRectTransformRemoved()` | `RectTransform` fjernes. |
+| `OnRectTransformDimensionsChange()` | Størrelsen på `RectTransform` ændres. |
 
 ### Ledhændelser [#joint-events]
 
 | Hændelse | Beskrivelse |
 | --- | --- |
-| `OnJointBreak(breakForce)` | Kaldes, når et led på det samme GameObject knækker. |
-| `OnJointBreak2D(joint)` | Kaldes, når et led af typen `Joint2D` på det samme GameObject knækker. |
+| `OnJointBreak(breakForce)` | Et led på samme GameObject knækker. |
+| `OnJointBreak2D(joint)` | Et led af typen `Joint2D` på samme GameObject knækker. |

@@ -1,230 +1,292 @@
 ---
 title: Événements
-description: Événements Unity et CVR qu’un WasmBehaviour peut traiter, notamment en physique et en rendu, événements jamais transmis et ordre d’exécution des scripts.
+description: Événements reçus par les scripts WASM de ChilloutVR, avec leur signature, leurs conditions de déclenchement, les clients et les types de contenu concernés, les événements Unity jamais transmis et l’ordre d’exécution.
 tags: [wasm, events]
-source: "WasmScripting.Enums (Assembly-CSharp.dll)"
-sourceHash: "144d11c680da"
+source: "WasmScripting.Enums.ScriptEvent (Assembly-CSharp.dll)"
+sourceHash: "e9b3b6bbe564"
 ---
 
-Un WasmBehaviour ne reçoit que les événements pour lesquels il définit une méthode d’instance portant le nom de l’événement dans l’énumération `UnityEvents` ou `GameEvents`. Le CCK repère ces méthodes par réflexion à la compilation. Six événements Unity ont une implémentation vide et ne se déclenchent donc jamais. CVR ajoute des événements de fin de phase (`PostUpdate`, `PostLateUpdate`, `PostFixedUpdate`) qui interviennent une fois que tous les scripts Unity et CVR ont terminé la phase correspondante.
+Un script reçoit un événement s’il possède une méthode dont le nom et la signature lui correspondent, de la même manière que Unity appelle `Update` sur un `MonoBehaviour`. Cette page répertorie tous les événements transmis par le jeu, précise quand et où ils se déclenchent et indique les événements Unity dont les méthodes compilent mais ne sont jamais appelées dans ChilloutVR.
 
-## Détection des événements [#how-detection-works]
+## Réception des événements par un script
 
-Lors de la compilation par le CCK, `WasmBuildProcessor.ScanForUnityEvents` et `ScanForGameEvents` passent en revue les valeurs des énumérations `UnityEvents` et `GameEvents` pour rechercher les méthodes du même nom.
+Déclarez une méthode d’instance dont le nom et les paramètres correspondent exactement à ceux des tableaux ci-dessous. Elle peut être `private`. N’utilisez pas `override`, qui provoque une erreur de compilation. Une méthode portant le bon nom mais dont les paramètres sont de types différents compile également, mais son appel échoue à l’exécution et une erreur apparaît dans le journal. Reprenez donc les signatures à l’identique.
+
+Les méthodes de traitement des événements peuvent être définies dans une classe de base commune à plusieurs scripts. Déclarez-les alors `protected`. Un appel à une méthode `private` d’une classe de base ne peut pas être généré et la compilation échoue avec l’erreur `CS0122`.
+
+Les événements ne sont pas transmis sur le réseau. Chaque client les déclenche pour sa propre copie du contenu. Les tableaux indiquent les clients concernés. Sauf indication contraire, tous ces événements se déclenchent dans les scripts de monde, de prop et d’avatar. Toutefois, la majeure partie de l’API reste inaccessible depuis les méthodes de traitement des événements d’un script d’avatar (voir [Scripts d’avatar](permissions.md#avatar-scripts)). Le jeu ignore les événements qu’aucun script du contenu ne traite, à une exception près. Tant qu’au moins un script du contenu est activé, le jeu appelle son module pour `Update`, `LateUpdate`, `FixedUpdate` et les trois événements `Post`, même si aucun script ne définit les méthodes correspondantes.
+
+## Événements du cycle de vie
+
+| Événement | Signature | Déclenchement |
+| --- | --- | --- |
+| `Awake` | `void Awake()` | Une seule fois, à la première activation de l’objet. Tous les scripts du contenu possèdent déjà les valeurs définies dans l’Inspector. |
+| `OnEnable` | `void OnEnable()` | À chaque activation du composant sur un objet actif. |
+| `Start` | `void Start()` | Une seule fois, avant le premier `Update` d’un script activé. |
+| `OnDisable` | `void OnDisable()` | À chaque désactivation du composant ou de son objet, ainsi qu’avant `OnDestroy`. |
+| `OnDestroy` | `void OnDestroy()` | À la destruction de l’objet ou au retrait du contenu. |
+| `OnAfterDeserialize` | `void OnAfterDeserialize()` | En jeu, une seule fois au chargement, juste après l’application des valeurs de l’Inspector et avant `Awake`. |
+| `OnBeforeSerialize` | `void OnBeforeSerialize()` | Dans l’éditeur Unity, lors de la compilation, juste avant l’enregistrement des valeurs de l’Inspector. Jamais en jeu. |
+
+La page [Cycle de vie à l’exécution](runtime-lifecycle.md) présente l’ordre complet des événements et le déroulement du retrait du contenu. La page [Sérialisation](serialization.md#running-code-around-serialization) donne un exemple d’utilisation des deux événements de sérialisation.
+
+## Événements par image
+
+| Événement | Signature | Déclenchement |
+| --- | --- | --- |
+| `Update` | `void Update()` | Une fois par image. |
+| `LateUpdate` | `void LateUpdate()` | Une fois par image, après les animations. |
+| `FixedUpdate` | `void FixedUpdate()` | À chaque pas de simulation physique, soit zéro, une ou plusieurs fois par image. La durée du pas dépend de la fréquence d’images configurée par le joueur ou de la fréquence de rafraîchissement du casque. Lisez donc `Time.fixedDeltaTime`. |
+| `PostUpdate` | `void PostUpdate()` | Une fois que le jeu et tous les autres scripts ont terminé leur phase `Update`. |
+| `PostLateUpdate` | `void PostLateUpdate()` | Après `LateUpdate`, une fois que le jeu a calculé la pose de tous les joueurs pour l’image en cours. C’est à ce moment qu’il faut relever les positions finales des os et des points de vue. |
+| `PostFixedUpdate` | `void PostFixedUpdate()` | Après chaque pas de simulation physique, une fois tous les appels à `FixedUpdate` terminés. |
+| `OnInputReady` | `void OnInputReady()` | Une fois par image, lorsque le jeu a récupéré les commandes du joueur. Lisez `CVRInput` à ce moment. Les valeurs de remplacement définies lors de cet événement ne sont appliquées que si elles proviennent d’un script de monde (voir [CVR Input](api/cvr-input.md)). |
+
+Les événements par image sont transmis à tous les scripts activés sur des objets actifs, sur chaque client.
+
+## Événements de physique
+
+Unity transmet ces événements aux scripts du GameObject portant le collider ou à ceux du GameObject portant le composant `Rigidbody` auquel appartient le collider. Comme dans Unity, les scripts désactivés les reçoivent également.
+
+| Événement | Signature | Déclenchement dans la version actuelle du jeu |
+| --- | --- | --- |
+| `OnTriggerEnter` | `void OnTriggerEnter(Collider other)` | Oui, pour les colliders qui n’appartiennent ni à un joueur ni à un prop. |
+| `OnTriggerStay` | `void OnTriggerStay(Collider other)` | Oui, pour les mêmes colliders, à chaque pas de simulation physique tant qu’ils restent dans le volume. |
+| `OnTriggerExit` | `void OnTriggerExit(Collider other)` | Oui, pour les mêmes colliders. |
+| `OnCollisionEnter` | `void OnCollisionEnter(Collision collision)` | Oui, pour les colliders qui n’appartiennent ni à un joueur ni à un prop. |
+| `OnCollisionStay` | `void OnCollisionStay(Collision collision)` | Oui, pour les mêmes colliders. |
+| `OnCollisionExit` | `void OnCollisionExit(Collision collision)` | Oui, pour les mêmes colliders. |
+| `OnTriggerEnter2D`, `OnTriggerStay2D`, `OnTriggerExit2D` | `void OnTriggerEnter2D(Collider2D other)` et même signature pour les autres | Jamais. |
+| `OnCollisionEnter2D`, `OnCollisionStay2D`, `OnCollisionExit2D` | `void OnCollisionEnter2D(Collision2D collision)` et même signature pour les autres | Jamais. |
+| `OnControllerColliderHit` | `void OnControllerColliderHit(ControllerColliderHit hit)` | Jamais. |
+| `OnJointBreak` | `void OnJointBreak(float breakForce)` | Jamais. |
+| `OnJointBreak2D` | `void OnJointBreak2D(Joint2D brokenJoint)` | Jamais. |
+| `OnParticleTrigger` | `void OnParticleTrigger()` | Jamais. |
+| `OnParticleCollision` | `void OnParticleCollision(GameObject other)` | Jamais. |
+
+Lorsqu’un collider de joueur ou un collider situé dans un prop entre en contact avec celui du contenu, le jeu transmet les [événements liés aux joueurs](#player-events) ou les [événements liés aux props](#prop-events) décrits ci-dessous. Dans ce cas, `OnTriggerEnter` et `OnCollisionEnter` ne se déclenchent pas.
+
+## Événements de rendu
+
+| Événement | Signature | Déclenchement dans la version actuelle du jeu |
+| --- | --- | --- |
+| `OnBecameVisible` | `void OnBecameVisible()` | Oui, sur l’objet muni du renderer, dès qu’une caméra commence à le voir. |
+| `OnBecameInvisible` | `void OnBecameInvisible()` | Oui, lorsqu’aucune caméra ne le voit plus. |
+| `OnWillRenderObject` | `void OnWillRenderObject()` | Oui, pour chaque caméra sur le point d’effectuer le rendu de l’objet. |
+| `OnRenderObject` | `void OnRenderObject()` | Oui, après le rendu de la scène par une caméra. |
+| `OnPreCull`, `OnPreRender`, `OnPostRender` | `void OnPreCull()` et même signature pour les autres | Jamais. |
+| `OnRenderImage` | `void OnRenderImage(RenderTexture src, RenderTexture dst)` | Jamais. |
+
+Les événements de rendu s’exécutent une fois par caméra. Plusieurs caméras peuvent effectuer un rendu au cours d’une même image (miroirs, caméra portable). Limitez donc au strict minimum les traitements effectués lors de ces événements.
+
+## Événements d’animation, d’audio et de Transform
+
+| Événement | Signature | Déclenchement dans la version actuelle du jeu |
+| --- | --- | --- |
+| `OnAnimatorMove` | `void OnAnimatorMove()` | Oui, sur l’objet portant le composant `Animator`. Comme dans Unity, le composant Animator cesse alors d’appliquer automatiquement le mouvement racine. |
+| `OnAnimatorIK` | `void OnAnimatorIK(int layerIndex)` | Jamais. |
+| `OnAudioFilterRead` | `void OnAudioFilterRead(float[] data, int channels)` | Jamais. |
+| `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` | Jamais. |
+| `OnTransformParentChanged` | `void OnTransformParentChanged()` | Jamais. |
+
+## Événements de la souris
+
+Les méthodes `OnMouseEnter`, `OnMouseOver`, `OnMouseExit`, `OnMouseDown`, `OnMouseUp`, `OnMouseUpAsButton` et `OnMouseDrag` compilent mais ne sont jamais appelées, quel que soit le type de contenu, en mode bureau comme en VR. Pour traiter les clics, utilisez un composant d’interface `Button` ou un composant CVR Interactable qui appelle une méthode du script (voir [Appel de scripts depuis les événements Unity](unity-events-rewiring.md)), ou lisez `CVRInput` et effectuez un lancer de rayon dans le script (voir le [Guide des scripts de props](prop-scripting.md#raycasting-from-a-prop)).
+
+## Événements liés aux joueurs
+
+| Événement | Signature | Déclenchement |
+| --- | --- | --- |
+| `OnPlayerJoined` | `void OnPlayerJoined(Player player)` | Sur chaque client, lorsqu’un joueur rejoint l’instance. Un script de monde reçoit également cet événement pour le joueur local et pour tous les joueurs déjà présents dans l’instance, car le client charge le monde avant de se connecter à l’instance. Un script de prop ou d’avatar ne le reçoit que pour les joueurs qui rejoignent l’instance après le chargement du contenu. Récupérez les autres avec `Player.GetAllPlayers()` dans `Start` et ignorez les joueurs déjà enregistrés. |
+| `OnPlayerLeft` | `void OnPlayerLeft(Player player)` | Sur chaque client, lorsqu’un joueur quitte l’instance, ainsi que pour le joueur local lorsque son client se déconnecte de l’instance. |
+| `OnPlayerRespawned` | `void OnPlayerRespawned(Player player)` | Sur chaque client, à la réapparition de n’importe quel joueur. |
+| `OnPlayerTriggerEnter` | `void OnPlayerTriggerEnter(Player player)` | Lorsqu’un collider de joueur entre dans un volume de déclenchement sur le même GameObject que le script, sur chaque client où Unity détecte le contact. |
+| `OnPlayerTriggerStay` | `void OnPlayerTriggerStay(Player player)` | À chaque pas de simulation physique tant que le joueur reste dans le volume. Le script doit aussi définir `OnTriggerStay(Collider)`, quitte à laisser le corps de la méthode vide. Sans cette méthode, l’événement ne se déclenche jamais. |
+| `OnPlayerTriggerExit` | `void OnPlayerTriggerExit(Player player)` | Lorsque le joueur quitte le volume de déclenchement. |
+| `OnPlayerCollisionEnter` | `void OnPlayerCollisionEnter(Player player)` | Lorsqu’un collider de joueur heurte un collider du GameObject portant le script. |
+| `OnPlayerCollisionStay` | `void OnPlayerCollisionStay(Player player)` | Tant que le contact persiste. Le script doit également définir `OnCollisionStay(Collision)`. |
+| `OnPlayerCollisionExit` | `void OnPlayerCollisionExit(Player player)` | Lorsque le contact prend fin. |
+
+Les trois premiers événements sont transmis à tous les scripts activés qui définissent les méthodes correspondantes. Les événements de déclenchement et de collision ne parviennent qu’au script du GameObject touché et ne précisent pas quel collider de cet objet est concerné. Placez chaque zone sur son propre GameObject pour les distinguer. Le `Player` reçu peut correspondre à un joueur qui a déjà quitté l’instance au moment où le script utilise cette référence. Commencez donc la méthode de traitement par `if (player == null) return;`.
+
+## Événements liés aux props
+
+| Événement | Signature | Déclenchement |
+| --- | --- | --- |
+| `OnPropSpawned` | `void OnPropSpawned(Prop prop)` | Sur chaque client, à la fin de l’apparition de n’importe quel prop dans l’instance. |
+| `OnPropDespawned` | `void OnPropDespawned(Prop prop)` | Sur chaque client, au retrait de n’importe quel prop. |
+| `OnPropTriggerEnter` | `void OnPropTriggerEnter(Prop prop, Collider other)` | Lorsqu’un collider situé dans un prop entre dans un volume de déclenchement du GameObject portant le script. `other` désigne le collider du prop. |
+| `OnPropTriggerStay` | `void OnPropTriggerStay(Prop prop, Collider other)` | Tant que le collider reste dans le volume. Le script doit également définir `OnTriggerStay(Collider)`. |
+| `OnPropTriggerExit` | `void OnPropTriggerExit(Prop prop, Collider other)` | Lorsque le collider quitte le volume. |
+| `OnPropCollisionEnter` | `void OnPropCollisionEnter(Prop prop, Collision collision)` | Lorsqu’un collider situé dans un prop heurte un collider du GameObject portant le script. |
+| `OnPropCollisionStay` | `void OnPropCollisionStay(Prop prop, Collision collision)` | Tant que le contact persiste. Le script doit également définir `OnCollisionStay(Collision)`. |
+| `OnPropCollisionExit` | `void OnPropCollisionExit(Prop prop, Collision collision)` | Lorsque le contact prend fin. |
+
+Voici un script de zone de déclenchement qui traite les contacts avec les joueurs, les props et les autres colliders, dans un monde ou un prop.
 
 ```csharp
-foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
-    MethodInfo method = scriptType.GetMethod(flag.ToString(),
-        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-    unityEvents = WasmEventUtils.SetEvent(unityEvents, flag, method != null);
+using CVR;
+using UnityEngine;
+using WasmScripting;
+
+// Put this on the GameObject that has the trigger collider.
+public partial class TriggerZone : WasmBehaviour
+{
+    void OnPlayerTriggerEnter(Player player)
+    {
+        if (player == null) return;   // the player may already be gone
+        Debug.Log("[Zone] player entered: " + player.GetNetworkId());
+    }
+
+    void OnPlayerTriggerExit(Player player)
+    {
+        if (player == null) return;
+        Debug.Log("[Zone] player left: " + player.GetNetworkId());
+    }
+
+    void OnPropTriggerEnter(Prop prop, Collider other)
+    {
+        Debug.Log("[Zone] prop " + prop.GetName() + " entered with " + other.name);
+    }
+
+    // Only colliders that belong to neither a player nor a prop arrive here.
+    void OnTriggerEnter(Collider other)
+    {
+        Debug.Log("[Zone] collider entered: " + other.name);
+    }
+
+    // Needed as well when you use OnPlayerTriggerStay or OnPropTriggerStay.
+    void OnTriggerStay(Collider other) { }
+
+    void OnPlayerTriggerStay(Player player) { }
 }
 ```
 
-Cet extrait de `WasmBuildProcessor` (`ScanForUnityEvents`, `ScanForGameEvents`) illustre une limite signalée par un TODO dans le code. Le processeur se fonde uniquement sur le nom de la méthode, qu’elle soit publique ou privée, sans vérifier les types de ses paramètres. Une méthode peut donc porter le bon nom et recevoir en jeu des arguments incompatibles avec ses paramètres. Reprenez exactement les signatures ci-dessous.
+## Événements liés aux portails
 
-Pour chaque comportement, le masque de bits dans `WasmBehaviourInfo.definedEvents` indique les événements détectés. Le champ `definedGameEvents` de chaque comportement sur la racine de contenu contribue à l’ensemble enregistré dans `WasmVMAnchor.definedGameEvents`. À l’initialisation de la VM, `WasmVM.InitializeEvents` s’abonne seulement aux délégués `WasmGameEvents` qui correspondent à cet ensemble, tandis que `WasmRuntimeBehaviour` n’ajoute de composants `BaseEventForwarder` (`OnAnimatorIKForwarder`, `OnRenderImageForwarder`, etc.) que pour les événements Unity implémentés par le comportement. Les événements inutilisés n’entraînent donc aucun coût en jeu.
-
-## Événements du cycle de vie Unity [#unity-lifecycle-events]
-
-| Événement | Signature | Notes |
+| Événement | Signature | Déclenchement |
 | --- | --- | --- |
-| `Awake` | `void Awake()` | Avant `Start`. |
-| `Start` | `void Start()` | Après la restauration de l’état sérialisé. |
-| `Update` | `void Update()` | À chaque image. |
-| `LateUpdate` | `void LateUpdate()` | Après les animations. |
-| `FixedUpdate` | `void FixedUpdate()` | Pas de simulation physique. Dans CVR, `Time.fixedDeltaTime` s’ajuste à la fréquence de rafraîchissement de l’écran (de 30 à 144 Hz). La cadence varie, avec un pas de temps régulier pour une fréquence donnée. |
-| `OnEnable` | `void OnEnable()` | À l’activation du comportement. |
-| `OnDisable` | `void OnDisable()` | À la désactivation du comportement. |
-| `OnDestroy` | `void OnDestroy()` | Avant la destruction du comportement. |
-| `OnBeforeSerialize` | `void OnBeforeSerialize()` | Avant la capture de l’état. |
-| `OnAfterDeserialize` | `void OnAfterDeserialize()` | Après la restauration de l’état. |
+| `OnPortalCreated` | `void OnPortalCreated(Portal portal)` | Sur chaque client, lorsqu’un portail apparaît dans l’instance. |
+| `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` | Sur chaque client, lorsqu’un portail se ferme. |
 
-### Événements de fin de phase [#post-phase-events]
+## Propriétaire de l’instance et messages réseau
 
-| Événement | Signature | Description |
+| Événement | Signature | Déclenchement |
 | --- | --- | --- |
-| `PostUpdate` | `void PostUpdate()` | Après tous les appels à `Update` de Unity et des scripts de la scène. |
-| `PostLateUpdate` | `void PostLateUpdate()` | Après tous les appels à `LateUpdate`, y compris ceux d’Avatar IK (local) et de Network IK. C’est le meilleur moment pour relever la pose finale d’un joueur. |
-| `PostFixedUpdate` | `void PostFixedUpdate()` | Après tous les appels à `FixedUpdate`. |
+| `OnInstanceOwnerChange` | `void OnInstanceOwnerChange(Player newOwner)` | Sur chaque client, lorsque le serveur de jeu signale un changement de propriétaire de l’instance. |
 
-Ces événements propres à CVR permettent à un script WASM d’intervenir une fois tous les autres traitements de la phase terminés. La section [Ordre d’exécution](#execution-order) précise comment le chargement des scènes en mode additif influe sur ce fonctionnement.
+Évitez d’utiliser `OnInstanceOwnerChange` ou `Networking.GetInstanceOwner()` pour déterminer quel client doit faire autorité. Dans la version actuelle du jeu, `GetInstanceOwner()` ne renvoie aucun joueur réel et l’événement ne signale que les changements annoncés par le serveur de jeu. Un script peut donc ne jamais connaître le propriétaire. La page [Échanges réseau](networking.md#authority-patterns) présente une méthode fonctionnelle.
 
-## Événements de physique [#physics-events]
-
-| Événement | Signature | Notes |
-| --- | --- | --- |
-| `OnTriggerEnter` | `void OnTriggerEnter(Collider other)` | Déclencheur 3D. `other` désigne le collider qui entre. |
-| `OnTriggerStay` | `void OnTriggerStay(Collider other)` | À chaque image tant que le collider reste dans le volume. |
-| `OnTriggerExit` | `void OnTriggerExit(Collider other)` | |
-| `OnTriggerEnter2D` | `void OnTriggerEnter2D(Collider2D other)` | Variante 2D. |
-| `OnTriggerStay2D` | `void OnTriggerStay2D(Collider2D other)` | |
-| `OnTriggerExit2D` | `void OnTriggerExit2D(Collider2D other)` | |
-| `OnCollisionEnter` | `void OnCollisionEnter(Collision c)` | Contact entre colliders solides en 3D. |
-| `OnCollisionStay` | `void OnCollisionStay(Collision c)` | |
-| `OnCollisionExit` | `void OnCollisionExit(Collision c)` | |
-| `OnCollisionEnter2D` | `void OnCollisionEnter2D(Collision2D c)` | Variante 2D. |
-| `OnCollisionStay2D` | `void OnCollisionStay2D(Collision2D c)` | |
-| `OnCollisionExit2D` | `void OnCollisionExit2D(Collision2D c)` | |
-| `OnParticleTrigger` | `void OnParticleTrigger()` | |
-| `OnParticleCollision` | `void OnParticleCollision(GameObject other)` | |
-| `OnControllerColliderHit` | `void OnControllerColliderHit(ControllerColliderHit hit)` | Contrôleur de personnage. |
-| `OnJointBreak` | `void OnJointBreak(float breakForce)` | |
-| `OnJointBreak2D` | `void OnJointBreak2D(Joint2D brokenJoint)` | |
-
-## Événements de rendu [#rendering-events]
-
-| Événement | Signature |
-| --- | --- |
-| `OnBecameVisible` | `void OnBecameVisible()` |
-| `OnBecameInvisible` | `void OnBecameInvisible()` |
-| `OnPreCull` | `void OnPreCull()` |
-| `OnPreRender` | `void OnPreRender()` |
-| `OnPostRender` | `void OnPostRender()` |
-| `OnRenderObject` | `void OnRenderObject()` |
-| `OnWillRenderObject` | `void OnWillRenderObject()` |
-| `OnRenderImage` | `void OnRenderImage(RenderTexture src, RenderTexture dst)` |
-
-## Événements de la souris [#mouse-events]
-
-| Événement | Signature |
-| --- | --- |
-| `OnMouseEnter` | `void OnMouseEnter()` |
-| `OnMouseOver` | `void OnMouseOver()` |
-| `OnMouseExit` | `void OnMouseExit()` |
-| `OnMouseDown` | `void OnMouseDown()` |
-| `OnMouseUp` | `void OnMouseUp()` |
-| `OnMouseUpAsButton` | `void OnMouseUpAsButton()` |
-| `OnMouseDrag` | `void OnMouseDrag()` |
-
-Bien que le CCK reconnaisse ces noms, la version actuelle du jeu ne transmet ces événements pour aucun type de contenu, que ce soit en mode bureau ou en VR. Unity transmet les messages `OnMouse*` aux seuls composants qui les implémentent. Or le composant `WasmScripting.WasmRuntimeBehaviour` dans `Assembly-CSharp.dll` ne les implémente pas et ne dispose d’aucun relais pour les recevoir. Pour traiter les clics, lisez `CVRInput.InteractRight` et `CVRInput.GripRight`, puis lancez un rayon depuis le point de vue, comme l’explique le [Guide des scripts de props](prop-scripting.md#raycasting-from-a-prop). Le traitement des clics peut également passer par un composant `CVRInteractable` ou un composant d’interface `Button` qui appelle une méthode marquée `[ExternallyVisible]` (voir [Redirection des événements Unity](unity-events-rewiring.md)).
-
-## Événements d’animation, d’audio et de Transform [#animation-audio-and-transform-events]
-
-| Événement | Signature |
-| --- | --- |
-| `OnAnimatorMove` | `void OnAnimatorMove()` |
-| `OnAnimatorIK` | `void OnAnimatorIK(int layerIndex)` |
-| `OnAudioFilterRead` | `void OnAudioFilterRead(float[] data, int channels)` |
-| `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` |
-| `OnTransformParentChanged` | `void OnTransformParentChanged()` |
-
-## Événements liés aux joueurs [#player-events]
-
-Lorsqu’un joueur traverse un volume de déclenchement ou heurte un objet sous la racine de contenu du script, l’événement correspondant ne transmet qu’un argument, le joueur lui-même. Il ne précise donc ni quel volume le joueur a traversé ni quel collider il a heurté. Pour identifier le déclencheur ou le collider en cause, utilisez l’événement Unity `OnTriggerEnter(Collider)` sur le GameObject qui porte le déclencheur voulu, puis filtrez les colliders pour ne retenir que ceux des joueurs.
-
-| Événement | Signature |
-| --- | --- |
-| `OnPlayerJoined` | `void OnPlayerJoined(Player player)` |
-| `OnPlayerLeft` | `void OnPlayerLeft(Player player)` |
-| `OnPlayerRespawned` | `void OnPlayerRespawned(Player player)` |
-| `OnPlayerTriggerEnter` | `void OnPlayerTriggerEnter(Player player)` |
-| `OnPlayerTriggerStay` | `void OnPlayerTriggerStay(Player player)` |
-| `OnPlayerTriggerExit` | `void OnPlayerTriggerExit(Player player)` |
-| `OnPlayerCollisionEnter` | `void OnPlayerCollisionEnter(Player player)` |
-| `OnPlayerCollisionStay` | `void OnPlayerCollisionStay(Player player)` |
-| `OnPlayerCollisionExit` | `void OnPlayerCollisionExit(Player player)` |
-
-## Événements liés aux props [#prop-events]
-
-Ces événements transmettent la référence `Prop` ainsi que le `Collider` ou la `Collision` fournis par Unity, ce qui permet de distinguer les volumes de déclenchement qu’un même prop traverse dans le contenu.
-
-| Événement | Signature |
-| --- | --- |
-| `OnPropSpawned` | `void OnPropSpawned(Prop prop)` |
-| `OnPropDespawned` | `void OnPropDespawned(Prop prop)` |
-| `OnPropTriggerEnter` | `void OnPropTriggerEnter(Prop prop, Collider other)` |
-| `OnPropTriggerStay` | `void OnPropTriggerStay(Prop prop, Collider other)` |
-| `OnPropTriggerExit` | `void OnPropTriggerExit(Prop prop, Collider other)` |
-| `OnPropCollisionEnter` | `void OnPropCollisionEnter(Prop prop, Collision c)` |
-| `OnPropCollisionStay` | `void OnPropCollisionStay(Prop prop, Collision c)` |
-| `OnPropCollisionExit` | `void OnPropCollisionExit(Prop prop, Collision c)` |
-
-## Événements liés aux portails [#portal-events]
-
-| Événement | Signature |
-| --- | --- |
-| `OnPortalCreated` | `void OnPortalCreated(Portal portal)` |
-| `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` |
-
-## Événements réseau [#networking-events]
-
-| Événement | Signature | Notes |
-| --- | --- | --- |
-| `OnInstanceOwnerChange` | `void OnInstanceOwnerChange(Player newOwner)` | Le serveur de jeu signale un changement de propriétaire dans une mise à jour de ses informations (`GSInfoHandler.OnGSInfoUpdate`). L’événement est transmis via `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)`. Il se déclenche uniquement lors d’un changement. Dans la version actuelle du jeu, `Networking.GetInstanceOwner()` ne renvoie aucun joueur réel. Le script ne peut donc déterminer le propriétaire qu’au premier changement. Pour choisir ou transférer l’autorité, utilisez la méthode du plus petit identifiant réseau décrite dans [Réseau](networking.md#authority-patterns). |
-| `OnInputReady` | `void OnInputReady()` | Se déclenche à chaque cycle de mise à jour des commandes. L’hôte transmet l’événement via `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)`. Avant l’envoi, il copie le `CVRInputStruct` courant dans la mémoire du module invité. Le jeu récupère les valeurs de remplacement définies par `CVRInput.Set*` pendant cet événement uniquement pour la VM du monde. Voir [CVRInput](api/cvr-input.md). |
-| `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` | Se déclenche uniquement sur les VM de monde (`gameObject.scene.buildIndex == -1`). L’appel `CVR_WorldPermissions_OnWorldPermissionsChanged(marshalStructPtr)` reçoit un seul argument. Les autres événements reçoivent une liste de comportements. Le module invité transmet l’événement à chaque comportement qui définit la méthode. |
-
-La détection par nom ne couvre pas `OnReceiveMessage`. Abonnez-vous explicitement à cet événement.
+Il n’existe aucune méthode d’événement pour les messages réseau. Abonnez-vous explicitement à `Networking.OnReceiveMessage` et désabonnez-vous à la destruction du script.
 
 ```csharp
-void Start()
-{
-    Networking.OnReceiveMessage += HandleNetMessage;
-}
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-void OnDestroy()
+public partial class NetListener : WasmBehaviour
 {
-    Networking.OnReceiveMessage -= HandleNetMessage;
-}
+    void Start()
+    {
+        Networking.OnReceiveMessage += HandleMessage;
+    }
 
-private void HandleNetMessage(Player sender, Span<byte> message)
-{
-    // parse and act
+    void OnDestroy()
+    {
+        Networking.OnReceiveMessage -= HandleMessage;
+    }
+
+    private void HandleMessage(Player sender, Span<byte> message)
+    {
+        BufferReader reader = new BufferReader(message);
+        reader.Read(out int value);
+        Debug.Log("[Net] " + sender.GetNetworkId() + " sent " + value);
+    }
 }
 ```
 
-L’hôte transmet les blocs de données reçus à l’export `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` du module invité (`WasmVM.CallOnReceiveMessage`), puis l’adaptateur appelle le délégué de l’exemple. La page [Réseau](networking.md) détaille le traitement des messages.
+Le délégué est invoqué pour chaque message reçu par le contenu, que le script abonné soit activé ou non. La page [Échanges réseau](networking.md) détaille l’envoi des messages, les limites et la gestion des nouveaux arrivants.
 
-## Événements explicitement désactivés [#explicitly-disallowed-events]
+## Événement lié aux autorisations de monde
 
-`OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` et `OnApplicationPause(bool)` ont une implémentation vide dans `WasmScripting.WasmBehaviour`, sous `#if !CVR_SCRIPTING_ENVIRONMENT`. Unity compile ces méthodes, mais le jeu ne transmet jamais les événements correspondants, si bien que les définir ne change rien en jeu. Utilisez plutôt `OnEnable`, `OnDisable` et `OnDestroy` pour intervenir aux étapes du cycle de vie.
-
-## Ordre d’exécution [#execution-order]
-
-### `[DefaultExecutionOrder]` [#defaultexecutionorder]
-
-L’attribut n’a aucun effet sur l’ordre d’exécution des scripts par rapport à Unity ou aux autres systèmes de CVR. Pour chaque phase de mise à jour et pour chaque événement de jeu destiné à toute la VM, l’hôte réunit dans un seul appel les références de tous les comportements actifs, issues d’un ensemble non ordonné. L’ordre d’exécution au sein d’une même VM relève donc de l’environnement d’exécution du module invité, qui ne figure pas dans les sources de référence. Évitez de faire dépendre la logique de cet ordre. Si un comportement doit précéder un autre, faites en sorte que le premier appelle directement le second.
-
-### Événements de fin de phase et chargement additif [#post-phase-events-and-additive-scenes]
-
-Unity applique l’ordre d’exécution à l’échelle de chaque scène. Lorsque plusieurs scènes sont chargées en mode additif, chacune exécute la phase entière avant que la scène suivante n’entame cette même phase.
-
-| Ordre | Scène | Exécution |
+| Événement | Signature | Déclenchement |
 | --- | --- | --- |
-| 1 | Scène du monde (active) | `FixedUpdate`, puis `Update`, puis `LateUpdate` |
-| 2 | Scène des avatars distants, des props et des portails (additive) | `FixedUpdate`, puis `Update`, puis `LateUpdate` |
-| 3 | Avatar local et `CVRFrameDriver` | `FixedUpdate` déclenche `PostFixedUpdate` pour chaque abonné dans l’ordre d’abonnement, `Update` déclenche `PostUpdate` et `LateUpdate` déclenche `PostLateUpdate` |
+| `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` ou `void OnWorldPermissionsChanged(WorldPermissions permissions)` | Scripts de monde. Une fois au chargement du monde avec les choix enregistrés par le joueur, puis à chaque fois que celui-ci applique de nouveaux choix. Dans la version actuelle du jeu, la copie locale de l’avatar du joueur le reçoit aussi. Les props et les copies de l’avatar chez les autres joueurs ne le reçoivent jamais (voir [Autorisations des mondes](world-permissions.md#props-and-avatars)). |
 
-Pour relever la pose finale d’un joueur, utilisez `PostLateUpdate`. C’esc’est le seul événement qui intervient une fois qu’Avatar IK (local) et Network IK ont tous deux été appliqués. Les événements de fin de phase conviennent aussi pour mettre à jour un état partagé qu’une autre scène lira à l’image suivante.
+`OnWorldPermissionsChanged` est transmis à tous les scripts du monde, qu’ils soient activés ou non. Le module ne capture pas les exceptions levées lors de cet événement. Une exception met fin à l’appel et une erreur `TrapException` apparaît dans le journal. Interceptez donc les exceptions dans la méthode de traitement. La page [Autorisations des mondes](world-permissions.md) décrit la demande d’autorisation et ses champs.
 
-La plupart des scripts fonctionnent indépendamment de cet ordre. Pour un script qui en dépend, consultez également la [documentation Unity sur l’ordre d’exécution](https://docs.unity3d.com/Manual/ExecutionOrder.html).
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-## Événements de script accessibles depuis l’interface avec UnityEvent [#script-defined-events-reachable-from-unityevent-ui-bindings]
+public partial class PermissionsWatcher : WasmBehaviour
+{
+    void Start()
+    {
+        WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true });
+    }
 
-Un appel persistant associé à un `UnityEvent`, par exemple `Button.onClick` ou `Slider.onValueChanged`, peut cibler toute méthode publique d’un `WasmBehaviour`. À la compilation, le CCK redirige cet appel vers `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`, qui invoque à son tour un export `scripting_call_trigger_script_event*`. Le tableau ci-dessous indique les types d’arguments pris en charge. La page [Redirection des événements Unity](unity-events-rewiring.md) détaille le mécanisme.
+    // Also allowed without the parameter: void OnWorldPermissionsChanged()
+    void OnWorldPermissionsChanged(WorldPermissions permissions)
+    {
+        Debug.Log("[Perms] file storage allowed: " + permissions.FileStorageApiAllowed);
+    }
+}
+```
 
-| Type | Méthode d’écriture | Déclencheur |
-| --- | --- | --- |
-| `UnityEngine.Object` | `set__InternalEventObjectArg` | `TriggerScriptEventObject("Method")` |
-| `int` | `set__InternalEventIntArg` | `TriggerScriptEventInt("Method")` |
-| `float` | `set__InternalEventFloatArg` | `TriggerScriptEventFloat("Method")` |
-| `string` | `set__InternalEventStringArg` | `TriggerScriptEventString("Method")` |
-| `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool("Method")` |
+## Événements jamais transmis
 
-Si l’appel persistant ne comporte aucun argument, le CCK le remplace par `TriggerScriptEvent("Method")`.
+Les méthodes `OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` et `OnApplicationPause(bool)` ont une implémentation vide dans `WasmBehaviour`. Les définir est donc sans effet. Les fonctions de rappel de l’éditeur, comme `OnValidate`, `Reset` et `OnDrawGizmos`, s’exécutent sur le composant dans l’éditeur Unity, où le script est un composant ordinaire. Elles ne sont jamais appelées en jeu.
 
-## Sources de référence [#source]
+## Ordre d’exécution
 
-| Source | Contenu |
-| --- | --- |
-| `UnityEvents` | Énumération de type long avec `[Flags]` et 47 indicateurs, à raison d’un bit par événement Unity. |
-| `GameEvents` | Énumération de type long avec `[Flags]` et 22 indicateurs, à raison d’un bit par événement de jeu de CVR. |
-| `ScriptEvent` | Énumération `int` sans indicateurs, dont les valeurs sont transmises à `scripting_call_event`. Les identifiants Unity vont de 0 à 49 et ceux du jeu de 200 à 221. |
-| `WasmRuntimeBehaviour` | Rappels du `MonoBehaviour` Unity qui transmettent les événements à la VM. |
-| `WasmVM` | `InitializeEvents`, méthodes `Call*` propres à chaque événement, `CallGlobalOnPlayerEvent`, `CallOnReceiveMessage`, `CallOnWorldPermissionsChanged`. |
+L’attribut `[DefaultExecutionOrder]` compile, mais reste sans effet dans la version actuelle du CCK. La compilation attribue le même ordre à tous les scripts, si bien que leur ordre d’exécution pour un événement donné n’est pas garanti. Cela concerne les événements par image, les événements `Post`, `OnInputReady`, `OnInstanceOwnerChange` et les événements liés aux joueurs, aux props et aux portails transmis à tous les scripts, ainsi que `Awake`, `OnEnable`, `Start`, `OnDisable`, `OnDestroy` et les événements de déclenchement et de collision, que Unity appelle par objet. Aucun ordre n’est garanti non plus par rapport aux systèmes du jeu ou aux autres contenus. Lorsqu’un script doit précéder un autre, faites en sorte que le premier appelle le second, ou effectuez la seconde partie du traitement lors d’un événement `Post`, qui intervient après que tous les scripts ont terminé la phase correspondante. Dans cet exemple pour un monde ou un prop, le gestionnaire appelle lui-même les scripts qui dépendent de lui.
 
-Les classes `*Forwarder` de `WasmScripting.Proxies` servent de relais côté moteur pour neuf événements Unity (`OnAnimatorIK`, `OnAnimatorMove`, `OnAudioFilterRead`, `OnCollisionStay`, `OnParticleCollision`, `OnRenderImage`, `OnRenderObject`, `OnTriggerStay`, `OnWillRenderObject`). Le composant `WasmRuntimeBehaviour` installe ces relais au besoin.
+```csharp
+using UnityEngine;
+using WasmScripting;
 
-## Pages connexes [#related]
+// For a world or prop. The manager calls its followers itself, so they always
+// run after it, whatever order the game sends Update in.
+public partial class OrderedManager : WasmBehaviour
+{
+    public Follower[] followers;   // drag the objects with a Follower here
+    public static int Tick;
 
-La page [Cycle de vie à l’exécution](runtime-lifecycle.md) indique où la VM recherche l’export de chaque événement, et la page [Autorisations](permissions.md) explique pourquoi un appel à une liaison lors du traitement d’un événement peut lever `WasmAccessDeniedException`. La page [Redirection des événements Unity](unity-events-rewiring.md) décrit comment relier les éléments de l’interface aux méthodes d’un script. Le coût des appels effectués lors du traitement d’un événement est détaillé dans [Performances](performance.md).
+    void Update()
+    {
+        Tick++;
+        foreach (Follower follower in followers)
+        {
+            if (follower != null) follower.Step();
+        }
+    }
+}
+```
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+// Has no Update of its own: OrderedManager calls Step once per frame.
+public partial class Follower : WasmBehaviour
+{
+    public int lastTick;
+
+    public void Step()
+    {
+        lastTick = OrderedManager.Tick;
+    }
+}
+```
+
+Si un script lève une exception lors d’un événement commun et ne l’intercepte pas, les scripts qui n’avaient pas encore été exécutés ne reçoivent pas cet événement pour l’image en cours (voir [Fonctionnement des scripts](architecture.md#when-your-script-throws)).
+
+## Appel de méthodes depuis les événements Unity
+
+Dans un monde ou un prop, un composant d’interface `Button`, `Toggle`, `Slider` ou un composant CVR Interactable peut appeler une méthode du script si l’association est configurée dans l’Inspector. La méthode doit être `public`, porter l’attribut `[ExternallyVisible]` et accepter soit aucun argument, soit un seul argument de type `int`, `float`, `string`, `bool` ou `UnityEngine.Object`. Les événements d’animation ne peuvent pas l’appeler directement. La page [Appel de scripts depuis les événements Unity](unity-events-rewiring.md) explique comment configurer ces appels et quoi vérifier lorsqu’ils restent sans effet.
+
+## Pages connexes
+
+La page [Cycle de vie à l’exécution](runtime-lifecycle.md) présente ces événements dans l’ordre, du chargement au retrait du contenu. La page [Autorisations et contrôle d’accès](permissions.md) explique pourquoi un appel effectué lors d’un événement peut lever une exception, et la page [Performances](performance.md) indique comment limiter le coût des événements par image.

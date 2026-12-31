@@ -1,36 +1,18 @@
 ---
 title: "CVR Builder Spawnable"
-description: "Utfasad propkomponent för ett byggläge som aldrig implementerades i klienten. Den ändrar bara renderarnas färger och finns inte på listan över tillåtna komponenter."
+description: "Utfasad komponent från ett byggläge som aldrig släpptes. Spelet tar bort den från allt innehåll."
 source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
-sourceHash: "fe7b888283e4"
+sourceHash: "bd9ad4016249"
 ---
 
-CVR Builder Spawnable är en utfasad komponent som finns kvar från ett byggläge som aldrig släpptes. För props används [CVR Spawnable](cvr-spawnable).
+CVR Builder Spawnable finns kvar från ett byggläge som aldrig släpptes och är numera utfasad. För props används [CVR Spawnable](cvr-spawnable).
 
 <Badge text="Inte tillåten" variant="caution" /> <Badge text="Utfasad" variant="caution" />
 
-## Status [#status]
+## Status
 
-CCK märker klassen med `[CVRComponent(ComponentStatus.Deprecated)]` och döljer den i menyn Add Component med kommentaren "Not implemented". Klassen har inga serialiserade fält, och den enda logiken finns i `Reset()`, där komponenten tar bort sig själv om samma GameObject redan har en `CVRSpawnable`. Komponenten finns inte med på innehållsfiltrets lista över tillåtna komponenter.
+CCK markerar komponenten som utfasad och döljer den i menyn Add Component eftersom den inte har implementerats. Komponenten saknar inställningar och tar bort sig själv om den läggs till på ett GameObject som redan har en [CVR Spawnable](cvr-spawnable). Spelet tar bort den från avatarer, props och världar vid inläsningen, så den har ingen funktion i spelet.
 
-## Fält i spelklassen [#game-side-fields]
-
-Spelklassen deklarerar fortfarande följande fält. Eftersom CCK-versionen inte serialiserar dem går de inte att ställa in i CCK.
-
-| Namn                   | Typ      | Standardvärde | Beskrivning |
-|------------------------|----------|------------|-------------|
-| `allowGenerateTrigger` | `bool`   | `true`     | Flagga för byggläget som ingen annan del av klassen läser. |
-| `PrimaryColour`        | `string` | `#E100FF`  | Färg i HTML-format som skrivs till `_PrimaryColor` och `_Color`. |
-| `SecondaryColour`      | `string` | `#E100FF`  | Färg i HTML-format som skrivs till `_SecondaryColor` och `_EmissionColor`. |
-| `guid`                 | `string` | `""`       | Resurs-ID som ingen annan del av klassen läser. |
-| `instanceId`           | `string` | `""`       | Instans-ID som ingen annan del av klassen läser. |
-
-`SetColours(string primary, string secondary)` tolkar båda strängarna med `ColorUtility.TryParseHtmlString` och kastar ett undantag om någon av dem är ogiltig. Annars tilldelar metoden ett `MaterialPropertyBlock` till varje underordnad renderare. `Start()` anropar metoden med de lagrade färgerna. Det finns ingen kod för nätverk eller synkronisering kvar i spelklassen.
-
-## Vidare läsning [#related]
+## Vidare läsning
 
 Se även [CVR Spawnable](cvr-spawnable).
-
-## Källa [#source]
-
-`ABI.CCK.Components.CVRBuilderSpawnable` i `Assembly-CSharp.dll`.

@@ -1,48 +1,50 @@
 ---
 title: "Score Board Controller"
-description: "Geeft de rondetimer, spelstatus, teamscores en spelerslijsten van een Game Instance Controller weer in Text-labels van Unity UI."
+description: "Toont gegevens van een Game Instance Controller (timers, statussen, teamscores en spelerslijsten) in Unity UI Text-labels."
 tags: [cck, components, gameplay, ui, world]
 source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
-sourceHash: "96ee2794f355"
+sourceHash: "15de542d659e"
 ---
 
-De component Score Board Controller koppelt de oudere Unity UI-labels van het type `Text` aan een [Game Instance Controller](game-instance-controller). Via die koppeling toont het spel de rondetimer, de spelstatus, de teamscores en de spelerslijsten in de labels.
+Met de component Score Board Controller worden tekstlabels van het oudere UI-type `Text` gekoppeld aan een [Game Instance Controller](game-instance-controller). Het spel vult de labels vervolgens met de rondetimer, de spelstatus, de teamscores en de spelerslijsten.
 
 <Badge text="Toegestaan voor werelden" variant="success" />
 
-## Velden [#fields]
+De component werkt uitsluitend in werelden. Bij het laden van props en avatars verwijdert het spel de component.
+
+## Velden
 
 | Naam | Type | Beschrijving |
-|------|------|--------------|
-| `gameInstanceController` | `GameInstanceController` | De Game Instance Controller die het scorebord aanstuurt. |
-| `roundTimers` | `List<Text>` | Labels voor de rondetimer in het formaat `mm:ss`. |
-| `roundStatus` | `List<Text>` | Labels voor de tekst die de spelstatus aangeeft. |
-| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Eén element per team, in de volgorde van de lijst `teams` van de Game Instance Controller. |
+|---|---|---|
+| `gameInstanceController` | `GameInstanceController` | Controller die dit scorebord aanstuurt. |
+| `roundTimers` | `List<Text>` | Labels die de rondetimer weergeven in het formaat `mm:ss`. |
+| `roundStatus` | `List<Text>` | Labels die de tekst van de spelstatus weergeven. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Eén element per team, in dezelfde volgorde als de lijst `teams` van de controller. |
 
-De velden van `ScoreBoardDisplayElementsTeam` bepalen per team welke labels het spel bijwerkt.
+Elk element van het type `ScoreBoardDisplayElementsTeam` heeft de volgende velden.
 
 | Naam | Type | Beschrijving |
-|------|------|--------------|
-| `playerLists` | `List<Text>` | Spelerslijst van het team. Elke regel bevat één naam met daarvoor `[R] ` als de speler klaar is of `[_] ` als de speler nog niet klaar is. |
-| `teamScore` | `List<Text>` | Labels voor de actuele teamscore. |
+|---|---|---|
+| `playerLists` | `List<Text>` | Spelerslijst van het team met één naam per regel, voorafgegaan door `[R] ` als de speler klaar is of `[_] ` als de speler nog niet klaar is. |
+| `teamScore` | `List<Text>` | Actuele score van het team. |
 
-## Gedrag [#behaviour]
+## Gedrag
 
-Het scorebord heeft geen eigen logica om de labels bij te werken. Bij `Start` voegt de component zichzelf toe aan de lijst `ScoreBoardControllers` van de Game Instance Controller, die vanaf dat moment de labels bijwerkt zodra de teamlijst, de scores of de status veranderen.
+Het scorebord bevat zelf geen spellogica. Vanaf het moment dat het scorebord actief wordt, werkt de Game Instance Controller de labels bij telkens wanneer de teamlijst, de scores of de status veranderen. Eén controller kan meerdere scoreborden aansturen.
 
-Welke tekst bij de spelstatus verschijnt, volgt uit `GameInstanceController.GameStates`.
+De statuslabels geven de speltoestand van de controller weer.
 
-| Status | Tekst |
-|--------|-------|
+| Toestand | Tekst |
+|---|---|
 | `0` | `waiting for players` |
 | `5` | `ready up` |
 | `7` | `Round starting` |
 | `10` | `game in progress` |
 
 :::note
-De velden accepteren uitsluitend labels van het oudere Unity UI-type `UnityEngine.UI.Text`. TextMeshPro-labels kunnen daarom niet aan deze velden worden toegewezen.
+De velden zijn van het oudere UI-type `UnityEngine.UI.Text` en accepteren daarom geen TextMeshPro-labels.
 :::
 
-## Verwante onderwerpen [#related]
+## Verwante onderwerpen
 
-Zie [Combat System](combat-system) en [Control Point](control-point) voor de overige onderdelen van de spelopzet. De typen `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` en `ABI.CCK.Components.GameInstanceController` staan in `Assembly-CSharp.dll`.
+Zie [Combat System](combat-system) en [Control Point](control-point) voor de overige onderdelen van de spelopzet.

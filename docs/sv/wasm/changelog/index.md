@@ -1,105 +1,117 @@
 ---
 title: Ändringslogg för WASM CCK
-description: Historik över CVR:s WASM CCK från den första förhandsbuilden för testning till 4.0.3-Preview.2-WASM, kontrollerad mot de publicerade paketen.
+description: Hela historiken för CVR:s WASM CCK, från den första förhandsbuilden för testning till 4.0.3-Preview.2-WASM, kontrollerad mot de utgivna paketen.
 tags: [wasm, changelog, history]
-sourceHash: "52a770a7f377"
+sourceHash: "c5dedabde4ff"
 ---
 
-Ändringsloggen omfattar alla builds av CVR:s WASM CCK som släpptes på grenen för slutna tester, från `Preview.N-WASM.M` och `Release-WASM.M` via `4.0.2 Preview.N` till `4.0.3`, där den senaste builden är `4.0.3-Preview.2-WASM`. Inför en uppgradering är posten om 4.0.2 Preview.3 viktig, eftersom den omskrivna bindningskoden gör att tidigare byggt innehåll slutar fungera.
+Här finns alla builds av CVR:s WASM CCK som har getts ut på grenen för slutna tester, från serierna `Preview.N-WASM.M` och `Release-WASM.M` till `4.0.2 Preview.N` och `4.0.3` (senast `4.0.3-Preview.2-WASM`). Bindningskoden skrevs om i 4.0.2 Preview.3, vilket gör tidigare byggt innehåll inkompatibelt. Posten för den versionen bör därför läsas före en uppgradering.
 
-Posterna återger utvecklarnas ändringsloggar och anger Steam-build-ID när det finns. Grennamn och build-ID:n anges, medan nycklarna till Steam-grenarna utelämnas. Beteckningarna **[Verifierat]** och **[Nämndes inte i inlägget]** markerar iakttagelser från jämförelsen mellan paketinnehållet och utvecklarnas chattinlägg.
+Varje post innehåller utvecklarnas publicerade ändringslogg och Steam-build-ID där sådant finns. Nycklarna till Steam-grenarna har utelämnats, medan grennamn och build-ID:n har behållits. Markeringarna **[Verifierat]** och **[Nämndes inte i inlägget]** betecknar iakttagelser från en kontroll av paketinnehållet mot utvecklarnas chattinlägg.
 
-## Versioner [#versions]
+## Versioner
 
 | Sida | Ingående versioner |
 | --- | --- |
-| [Builds av CCK 4.0.3](./4-0-3.md) | 4.0.3-Preview.2-WASM (senaste builden) |
-| [Builds av CCK 4.0.2](./4-0-2.md) | Preview.1 till Preview.3-Wasm.44 |
-| [Builds av CCK 4.0.1](./4-0-1.md) | Release-WASM.35 till Release-WASM.38 |
-| [Builds i Release-serien för CCK 4.0.0](./4-0-0-release.md) | Release-WASM.28 till Release-WASM.34 |
-| [Förhandsbuilds av CCK 4.0.0](./4-0-0-preview.md) | Preview.11.WASM.1 till Preview.27-WASM.27 |
+| [Builds av 4.0.3](./4-0-3.md) | 4.0.3-Preview.2-WASM (senast) |
+| [Builds av 4.0.2](./4-0-2.md) | Preview.1 till Preview.3-Wasm.44 |
+| [Builds av 4.0.1](./4-0-1.md) | Release-WASM.35 till Release-WASM.38 |
+| [Release-builds av 4.0.0](./4-0-0-release.md) | Release-WASM.28 till Release-WASM.34 |
+| [Förhandsbuilds av 4.0.0](./4-0-0-preview.md) | Preview.11.WASM.1 till Preview.27-WASM.27 |
 
-## Viktigaste ändringar per version [#at-a-glance]
+## Viktigaste ändringar per version
 
-| Version | Build-ID | Viktigaste ändring |
+| Version | Build-ID | Huvudändring |
 | --- | --- | --- |
-| Preview.11.WASM.1 | saknas | I den första builden hämtas WASM-modulen automatiskt, och metoder i modulen kan anropas via `[ExternallyVisible]`. |
-| Preview.11-WASM.2 | saknas | Lokala tester och tester i Play Mode rättades, och ett menyalternativ för att skapa WasmBehaviour lades till. |
-| Preview.11-WASM.3 | saknas | Interactable och WASM kan nu anropa varandras metoder. |
-| Preview.11-WASM.4 | 20022802 | Ändringarna från develop togs in samtidigt som initieringen av `WasmScriptingBridge` rättades. |
-| Preview.11-WASM.5 | 20023329 | Händelserna `OnBecameVisible/Invisible` kopplades in, och LocalPlayer fick `GetPosition/GetRotation`. |
-| Preview.11-WASM.6 | saknas | Felet som förstörde ljuskartedata vid världsbyggen rättades. En projektbeskrivare lades till, liksom möjligt stöd för Linux. |
-| Preview.12-WASM.8 | saknas | Komponenten `CCKWasmProjectDescriptor` ingår nu, tillsammans med ett alternativ för utförligare loggning när WASM-moduler byggs. |
-| Preview.12-WASM.9 | saknas | Nya bindningsfiler genererades. |
-| Preview.12-WASM.10 | (NAK 20249206) | LocalPlayer fick `Get/Set`-egenskaper och fel i kodgeneratorn rättades. |
-| Preview.12-WASM.12 | saknas | Portalhändelser tillkom tillsammans med bindningar för `CustomRenderTexture`, `Texture2DArray` och `Texture3D`. Initiering av WasmBehaviour sker nu utan reflektion. |
-| Preview.12-WASM.13 | 20599241 | Fel vid serialisering av `List<Object>` och `List<WasmBehaviour>` rättades. |
-| Preview.12-WASM.14 | 20599241 | **Nytt behörighetssystem.** Undantag från bindningar skickas vidare till den virtuella maskinen, och strukturer går att serialisera. |
-| Preview.12-WASM.15 | saknas | Redigerarattribut följer bara med i WASM-modulen om preprocessorsymbolen `UNITY_EDITOR_ATTRIBUTES` är definierad. |
-| Preview.13-WASM.16 | 20913710 | `WasmBehaviour` stöds nu av `Instantiate`, `AddComponent` och `GetComponent`. CVR fick ett API för insignaler och FileStorage skapar nu sin lagringsmapp. |
-| Preview.13-WASM.17 | 20940079 | VR-insignalerna rättades, liksom felet som gjorde att FileStorage returnerade en fil med en nullpekare. |
-| Preview.13-WASM.18 | 21097861 | Bindningar för `GraphicsBuffer`, `GeometryUtility` och `CVRCamera` samt preprocessorsymboler för skriptens innehållskontext. |
-| Preview.13-WASM.18.1 | saknas | En konflikt mellan olika assemblyn för Newtonsoft.Json rättades. |
-| Preview.16-WASM.18.1 | saknas | Felet vid uppladdning från versioner av Unity 2022 rättades. |
-| Preview.16-WASM.19 | saknas | `Unity.Mathematics` lades till, och serialiserbara typer kan nu delas upp i flera partial-deklarationer. Skriptkomponenter fungerar utan reflektion. |
-| Preview.16-WASM.20 | saknas | Stöd för arvskedjor som går tillbaka till WasmBehaviour. Anrop till `Object.Instantiate` fungerar nu korrekt utan reflektion. |
-| Preview.16-WASM.20.1 | saknas | Fel i hanteringen av spelhändelser rättades. |
-| Preview.16-WASM.20.2 | saknas | Hanteringen av samtliga WasmBehaviour-händelser rättades. |
-| Preview.16-WASM.21 | saknas | Serialiseringen arbetades om och ett testramverk lades till. Unity-händelser på WasmBehaviour-komponenter går nu att serialisera. |
-| Preview.22-WASM.22 | 22346714 | **API för `WorldPermissions`.** Åtkomst till Username och UserId kräver behörighet för användaridentitet. Hanteringen av handtag gjordes om, och epokavbrott ersatte bränsleräkningen. |
-| Preview.27-WASM.23 | 22724834 | Nya API:er för undantag från kollisioner med valda lager på props. |
-| Preview.27-WASM.24 | 22727107 | Det nya API:t `WasmUtils` kan slå upp kontext, och undantag från bindningar loggas nu på Unity-sidan. |
-| Preview.27-WASM.25 | 22791065 | LocalPlayer fick `IgnoreCollision`, `SetHeadHiddenCamera` och `Respawn`, samtidigt som WorldSettings fick ett API. Oanvända behörighetsstubbar i FileStorage togs bort. |
-| Preview.27-WASM.26 | 22792582 | LocalPlayer fick `SetPositionAndRotation` och `SignalDiscontinuity`, och Networking fick metoder för servertid. |
-| Preview.27-WASM.27 | 22810120 | **Inkompatibel ändring.** Egenskaper i CVR:s API:er ersattes av `Get*()`-metoder. Bindningarna för `CVR.Avatar` aktiverades, och Username kan nu läsas utan behörighet för användaridentitet. |
-| Release-WASM.28 | saknas | **Första WASM CCK med beteckningen Release.** Alla undantag omsluts av `ScriptException`, som anger källfil och radnummer, visar raden där felet uppstod och redovisar varje ram i anropsstacken. Körmiljömodulen uppdaterades från 0.0.65 till 0.0.66. |
-| Release-WASM.29 | saknas | Undantagshanteringen fungerar nu även i projekt med mycket kod. Körmiljömodulen uppdaterades från 0.0.66 till 0.0.67. |
-| Release-WASM.30 | saknas | Fel i Unitys matematiktyper rättades, och körmiljömodulen uppdaterades från 0.0.67 till 0.0.68. |
-| Release-WASM.31 | 23402374 | **Första ändringen i utbudet av bindningar sedan .28.** Bindningar tillkom för `JointSpring`, `WheelCollider`, `WheelFrictionCurve`, `WheelHit` och attributet `RequireComponent`. Sättet att koppla om Unity-händelser för egenskaper på målkomponenten Behaviour gjordes om. Körmiljömodulen uppdaterades från 0.0.68 till 0.0.71. |
-| Release-WASM.32 | saknas | **Ny basversion för CCK, från 4.0.0 till 4.0.1.** Den omskrivna serialiseraren hanterar Unitys skenbara nullvärden korrekt och lägger referenser i ett omslag med `.Value`. Ett nytt sätt att generera filnamn för förhandsbuilds använder `PreviewNumber`. Etiketten för `CVRLineRendererHelper` rättades i `[AddComponentMenu]`. Körmiljömodulen uppdaterades från 0.0.71 till 0.0.72. |
-| Release-WASM.33 | saknas | **Snabbrättning.** Vid nullvärden har serialiserarens `return` ersatts av `continue`, eftersom listor tidigare kapades vid första nullvärdet och sparade data kunde skadas utan något felmeddelande. Byggprocessorn serialiserar varje `WasmBehaviour` en gång i förväg och sparar resultatet i en uppslagstabell. Tidigare gjordes det för varje målobjekt. Ändringen gäller bara CCK i redigeraren, och körmiljömodulen ligger kvar på 0.0.72. |
-| Release-WASM.34 | saknas | Referenser till `AnimationCurve` och `Gradient` följer nu med när `WasmBehaviour` serialiseras. Körmiljömodulen uppdaterades från 0.0.72 till 0.0.73. |
-| Release-WASM.35 | saknas | Filnamnet anger nu `4.0.1`. Byggprocessorn låter originalkomponenten ligga kvar medan referenserna kopplas om. Fältindexet för Unity-händelser rättades. |
-| Release-WASM.36 | saknas | **Inkompatibel ändring i källkoden.** Funktionerna i `LocalPlayer` som styr spelarens rörelser flyttades till det nya API:t `LocalPlayer.CharacterController`, sammanlagt omkring 140 medlemmar. Körmiljömodulen är 0.0.75. |
-| Release-WASM.38 | saknas | **Inkompatibel ändring i källkoden.** I samband med att `BufferReaderWriter` delades upp i `BufferReader` och `BufferWriter` infördes ett nytt överföringsformat. Nätverksbudgeten fyrdubblades, återanrop för kamerarendering lades till och `GetComponent(string)` togs bort. Körmiljömodulen är 0.0.81. |
-| 4.0.2 Preview.1 | 24425111 | CCK 4.0.2 fick filnamn med `CCK_WASM_` och bindningar för rullgardinsmeny och inmatningsfält i TMP samt `Selectable`, `Slider` och `Toggle` i UGUI. De äldre värdfunktionerna för `LocalPlayer` togs bort. `CVRContentPlacard` lades till och fillagringen fick bättre skydd. |
-| 4.0.2 Preview.2 | 25082814 | Ändringarna gäller enbart CCK, där det nu går att bygga världar med andra serialiseringslägen än Force Text och att kopiera belysningsdata även för binära scener. |
-| 4.0.2 Preview.3 | 25084587 | **Inkompatibel ändring i bindningskoden.** Världar och props fick separata länkare, alla värdfunktioner bytte namn och strängarna överförs i UTF-8. Handtagen versionsmärks, och en beräkningsbudget, skyddskontroller och CVR:s egen Wasmtime-bindning infördes. Innehåll som redan laddats upp måste byggas om. |
-| 4.0.2 Preview.3-Wasm.44 | 25090977 | **Inkompatibel ändring för props.** `GameObject.AddComponent` blir tillgänglig enbart i världar, där även `RenderParams` åter blir tillgänglig. Stödet för objektargument i `TriggerScriptEvent` rättades, och körmiljömodulen är 0.0.86. |
-| 4.0.3-Preview.2-WASM | ej dokumenterat | Bindningarna i CCK 4.0.3 är oförändrade. Ansiktsspårning får uttrycksposter och validering, och CCK får en kontroll av Animator Update Mode, nya typer i Parameter Stream och striktare hantering av byggfel i WASM. Fillagringen har skrivits om enbart i CCK, och körmiljömodulen ligger kvar på 0.0.86. |
+| Preview.11.WASM.1 | saknas | Första utgåvan. Automatisk nedladdning av WASM-modulen och metodanrop in i WASM via `[ExternallyVisible]`. |
+| Preview.11-WASM.2 | saknas | Rättning av lokal testning och testning i Play Mode. Nytt menyalternativ för att skapa WasmBehaviour. |
+| Preview.11-WASM.3 | saknas | Metodanrop fungerar nu i båda riktningarna mellan Interactable och WASM. |
+| Preview.11-WASM.4 | 20022802 | Ändringar från develop infördes och initieringen av `WasmScriptingBridge` rättades. |
+| Preview.11-WASM.5 | 20023329 | Stöd för händelserna `OnBecameVisible/Invisible` och för `GetPosition/GetRotation` på LocalPlayer. |
+| Preview.11-WASM.6 | saknas | Världsbyggen förstör inte längre ljuskartedata. Ny projektbeskrivare och eventuellt stöd för Linux. |
+| Preview.12-WASM.8 | saknas | Komponenten `CCKWasmProjectDescriptor` ingår nu. Alternativ för utförlig loggning vid WASM-byggen. |
+| Preview.12-WASM.9 | saknas | Bindningsfilerna genererades på nytt. |
+| Preview.12-WASM.10 | (NAK 20249206) | Egenskaper med `Get/Set` på LocalPlayer. Rättningar i kodgeneratorn. |
+| Preview.12-WASM.12 | saknas | Portalhändelser och bindningar för `CustomRenderTexture` / `Texture2DArray` / `Texture3D`. WasmBehaviour kan initieras utan reflektion. |
+| Preview.12-WASM.13 | 20599241 | Rättad serialisering av `List<Object>` och `List<WasmBehaviour>`. |
+| Preview.12-WASM.14 | 20599241 | **Behörighetssystemet infördes.** Den virtuella maskinen tar emot undantag från bindningar. Stöd för serialisering av strukturer. |
+| Preview.12-WASM.15 | saknas | Redigerarattribut utelämnas ur WASM-modulen om inte preprocessorsymbolen `UNITY_EDITOR_ATTRIBUTES` är definierad. |
+| Preview.13-WASM.16 | 20913710 | Stöd för `WasmBehaviour` med `Instantiate`/`AddComponent`/`GetComponent`. CVR-API för insignaler. FileStorage skapar lagringsmappen. |
+| Preview.13-WASM.17 | 20940079 | Rättningar för VR-insignaler och FileStorage-filer med nullpekare. |
+| Preview.13-WASM.18 | 21097861 | Bindningar för `GraphicsBuffer`, `GeometryUtility` och `CVRCamera`. Preprocessorsymboler för innehållstypen i skript. |
+| Preview.13-WASM.18.1 | saknas | Rättad assemblykonflikt för Newtonsoft.Json. |
+| Preview.16-WASM.18.1 | saknas | Rättning av uppladdning i olika versioner av Unity 2022. |
+| Preview.16-WASM.19 | saknas | Stöd för `Unity.Mathematics` och serialiserbara typer uppdelade i flera partial-deklarationer. Skriptkomponenter utan reflektion. |
+| Preview.16-WASM.20 | saknas | Stöd för arvskedjor med WasmBehaviour som basklass och rättningar för `Object.Instantiate` utan reflektion. |
+| Preview.16-WASM.20.1 | saknas | Rättad hantering av spelhändelser. |
+| Preview.16-WASM.20.2 | saknas | Rättad hantering av alla händelser på WasmBehaviour. |
+| Preview.16-WASM.21 | saknas | Omarbetad serialisering och ett nytt testramverk. Serialisering av Unity-händelser på WasmBehaviour-komponenter. |
+| Preview.22-WASM.22 | 22346714 | **API:t `WorldPermissions`.** Username och UserId kräver behörighet för användaridentitet. Omarbetad handtagshantering. Epokavbrott ersatte bränsleräkningen. |
+| Preview.27-WASM.23 | 22724834 | API:er för undantagna lager för kollisioner på props. |
+| Preview.27-WASM.24 | 22727107 | API:t `WasmUtils` för att slå upp kontext. Loggning av undantag från bindningar på Unity-sidan. |
+| Preview.27-WASM.25 | 22791065 | Nya metoder på LocalPlayer, `IgnoreCollision`, `SetHeadHiddenCamera` och `Respawn`. API för WorldSettings. Oanvända behörighetsstubbar i FileStorage togs bort. |
+| Preview.27-WASM.26 | 22792582 | `SetPositionAndRotation` och `SignalDiscontinuity` på LocalPlayer. Metoder för servertid i Networking. |
+| Preview.27-WASM.27 | 22810120 | **Inkompatibel ändring:** egenskaperna i CVR:s API:er ersattes med `Get*()`-metoder. Bindningarna för `CVR.Avatar` blev tillgängliga. Username kräver inte längre behörighet för användaridentitet. |
+| Release-WASM.28 | saknas | **Första WASM CCK med Release-beteckning.** Alla undantag omsluts av `ScriptException` med källfil och radnummer, en förhandsvisning av felraden och en redovisning av anropsstackens alla ramar. Körmiljömodulen uppdaterades från 0.0.65 till 0.0.66. |
+| Release-WASM.29 | saknas | Rättning av undantagshanteringen som slutade fungera i projekt med mycket kod. Körmiljömodulen uppdaterades från 0.0.66 till 0.0.67. |
+| Release-WASM.30 | saknas | Rättning av Unitys matematiktyper. Körmiljömodulen uppdaterades från 0.0.67 till 0.0.68. |
+| Release-WASM.31 | 23402374 | **Första ändringen av tillgängliga bindningar sedan .28.** Nya bindningar för `JointSpring`, `WheelCollider`, `WheelFrictionCurve`, `WheelHit` och attributet `RequireComponent`. Omarbetad omkoppling av Unity-händelser för egenskaper på den Behaviour-komponent som är målet. Körmiljömodulen uppdaterades från 0.0.68 till 0.0.71. |
+| Release-WASM.32 | saknas | **CCK:s basversion ändrades från 4.0.0 till 4.0.1.** Omarbetad serialiserare som hanterar Unitys skenbara nullvärden korrekt och nu omsluter referenser med `.Value`. Ny generator för förhandsbuilds filnamn (`PreviewNumber`). Rättad etikett för `CVRLineRendererHelper` i `[AddComponentMenu]`. Körmiljömodulen uppdaterades från 0.0.71 till 0.0.72. |
+| Release-WASM.33 | saknas | **Snabbrättning.** Vid nullvärden har serialiserarens `return` ersatts med `continue`. Tidigare kapades listor vid ett nullelement, vilket kunde skada spardata utan att något fel märktes. Byggprocessorn serialiserar varje `WasmBehaviour` en gång i förväg till en uppslagstabell i stället för direkt vid varje mål. Gäller bara CCK i redigeraren. Körmiljömodulen ligger kvar på 0.0.72. |
+| Release-WASM.34 | saknas | Referenser till `AnimationCurve` och `Gradient` bevaras när `WasmBehaviour` serialiseras. Körmiljömodulen uppdaterades från 0.0.72 till 0.0.73. |
+| Release-WASM.35 | saknas | Filnamnet övergår till `4.0.1`. Byggprocessorn behåller den ursprungliga komponenten tills referenserna har kopplats om. Rättat fältindex för Unity-händelser. |
+| Release-WASM.36 | saknas | **Inkompatibel ändring på källkodsnivå:** medlemmar för rörelsestyrning på `LocalPlayer` flyttades till det nya API:t `LocalPlayer.CharacterController` (cirka 140 medlemmar). Körmiljömodul 0.0.75. |
+| Release-WASM.38 | saknas | **Inkompatibel ändring på källkodsnivå:** `BufferReaderWriter` delades upp i `BufferReader` / `BufferWriter` med ett nytt överföringsformat. Fyrdubblad nätverksbudget. Återanrop vid kamerarendering. `GetComponent(string)` togs bort. Körmiljömodul 0.0.81. |
+| 4.0.2 Preview.1 | 24425111 | CCK 4.0.2 med `CCK_WASM_` i filnamnet. Bindningar för rullgardinsmenyer och inmatningsfält i TMP samt `Selectable`/`Slider`/`Toggle` i UGUI. Äldre värdfunktioner för `LocalPlayer` togs bort. `CVRContentPlacard`. Förstärkt skydd i FileStorage. |
+| 4.0.2 Preview.2 | 25082814 | Gäller enbart CCK. Världsbyggen kräver inte längre serialiseringsläget Force Text. Kopiering av belysningsdata i binära scener. |
+| 4.0.2 Preview.3 | 25084587 | **Inkompatibel ändring: omskriven bindningskod.** Separat bindningshantering för världar och props, nya namn på alla värdfunktioner, UTF-8-strängar, versionsmärkta handtag, beräkningsbudget, skyddskontroller och en Wasmtime-bindning byggd av CVR. Redan uppladdat innehåll måste byggas om. |
+| 4.0.2 Preview.3-Wasm.44 | 25090977 | **Inkompatibel ändring för props:** `GameObject.AddComponent` blir tillgänglig enbart i världar. `RenderParams` återinförs (bara i världar). Rättning av objektargument till `TriggerScriptEvent`. Körmiljömodul 0.0.86. |
+| 4.0.3-Preview.2-WASM | ej dokumenterat | CCK 4.0.3 med oförändrade bindningar. Uttrycksposter och validering för ansiktsspårning, kontroll av Animator Update Mode, nya Parameter Stream-typer, striktare hantering av byggfel för WASM och omskriven FileStorage enbart i CCK:s kopia. Körmiljömodulen ligger kvar på 0.0.86. |
 
-Alla builds i serien `Preview.27-WASM.2x` släpptes på Steam-grenen `feature_wasm`, dit testerna hade flyttats efter de tidigare versionerna. `Release-WASM.28` var den första builden utan prefixet `Preview.N` i filnamnet (`CCK_4.0.0_Release-WASM.28.unitypackage`). Förhandsbeteckningen försvann alltså medan API:erna fortfarande höll på att utformas. Från Release-WASM.35 anges `4.0.1` i filnamnet. I serien 4.0.2 kom förhandsbeteckningen tillbaka i `CCK_WASM_4.0.2_Preview.N.unitypackage` och senare i `CCK_4.0.2_Preview.3-Wasm.44.unitypackage`. Eftersom utvecklarna inte publicerade några ändringsloggar från och med Release-WASM.34 bygger posterna från den versionen helt på paketinnehållet. Något paket för `Release-WASM.37` finns inte i arkivet.
+Samtliga builds i serien `Preview.27-WASM.2x` gavs ut på Steam-grenen `feature_wasm`. Tidigare builds kom innan testningen samlades på den grenen. `Release-WASM.28` var den första builden där prefixet `Preview.N` försvann ur filnamnet (`CCK_4.0.0_Release-WASM.28.unitypackage`). Därmed försvann förhandsbeteckningen trots att API:erna ännu var under utformning. Från och med Release-WASM.35 innehåller filnamnet `4.0.1`. I 4.0.2-serien återkom förhandsbeteckningen med namnen `CCK_WASM_4.0.2_Preview.N.unitypackage` och sedan `CCK_4.0.2_Preview.3-Wasm.44.unitypackage`. Från Release-WASM.34 saknas publicerade ändringsloggar från utvecklarna. Posterna från den versionen bygger därför helt på paketinnehållet. Arkivet innehåller inget paket för `Release-WASM.37`.
 
-## Klientbuilds utan nytt CCK-paket [#client-builds-without-a-cck]
+## Klientbuilds utan nytt CCK-paket
 
-När följande klientbuilds på `feature_wasm` presenterades följde inget nytt CCK-paket med. Kolumnen CCK anger vilket paket varje klientbuild var avsedd att användas med.
+Följande klientbuilds på `feature_wasm` presenterades utan att ett nytt CCK-paket släpptes. Kolumnen CCK anger vilket paket som var avsett för klientbuilden.
 
 | Publiceringsdatum | Build-ID | CCK | Ändring |
 | --- | --- | --- | --- |
-| 2025-10-08 | 20308432 | Preview.12-WASM.12 | Loggen från initieringen av WasmVM blev tydligare, och stöd för experimentell inläsning av moduler från cache i Wine och Proton tillkom. Om en WasmBehaviour-komponent inte går att instansiera inaktiveras bara den komponenten, så resten av den virtuella maskinen kan fortsätta köra. |
-| 2025-10-30 | 20596438 | Preview.12-WASM.13 | Arrayer, listor, uppräkningstyper och WasmBehaviour-komponenter serialiseras nu på samma sätt som i Unity. WasmBehaviour-komponenter behöver därför deklareras som `partial` och kompileras om. |
-| 2025-11-11 | 20735372 | Preview.12-WASM.13 | När `GetAllPlayers` lägger till den lokala spelaren i listan sker det nu korrekt. |
-| 2025-11-16 | 20813500 | Preview.12-WASM.14 | Komponenter och Unity-händelser filtreras nu vid varje anrop till `Object.Instantiate`. |
-| 2025-11-16 | 20814765 | Preview.12-WASM.15 | En kraftig prestandaförsämring rättades i hanteringen som omsluter tusentals komponenter för att föra in dem i skriptkontexten. |
-| 2025-11-18 | 20839005 | Preview.12-WASM.15 | Åtkomstomfånget kontrolleras nu för objekt som skickas som argument till metoder. |
-| 2025-11-19 | 20862983 | Preview.12-WASM.15 | När innehållet förstörs tas även Unity-objekt som skapats vid körning bort, oavsett om de skapades med en konstruktor eller med `Object.Instantiate`. En andra build samma dag utvidgade hanteringen till `.materials` och `.mesh`. |
-| 2026-04-10 | 22729983 | Preview.27-WASM.24 | Det går att åsidosätta behörigheter för bindningar per medlem. Bindningarna för `GetComponent` rättades för ägarkontexten Any, och skrivskyddade bindningar för `Transform` och `Camera` blev tillgängliga med åtkomstomfånget Any. |
-| 2026-05-15 | 23246067 | Release-WASM.30 | Klienten uppdaterades till den senaste nattliga builden. |
-| 2026-05-25 | 23391138 | Release-WASM.30 | Klienten uppdaterades till den senaste nattliga builden. Den virtuella maskinen fick också snabbare uppslag av objektens index. |
-| 2026-06-19 | 23814647 | Release-WASM.34 | Klienten uppdaterades till den senaste stabila builden. |
-| 2026-06-30 | 23975742 | Release-WASM.34 | Klienten uppdaterades till den senaste stabila builden. |
-| 2026-08-07 | 24597916 | 4.0.2 Preview.1 | Klienten synkroniserades med den publika skriptgrenen. |
-| 2026-08-29 | 24982377 | 4.0.2 Preview.1 | Eftersom klienten byggdes med GS2 går det inte att ansluta till spelare på någon annan gren. |
-| 2026-11-02 | 26382578 | 4.0.2 Preview.3-Wasm.44 | Klienten byggdes om med de senaste ändringarna från develop (GS2) och visar Unitys startbild. |
-| 2026-11-24 | ej angivet | 4.0.2 Preview.3-Wasm.44 | Klienten synkroniserades med `public-scripting` för GS2. Innehåll som byggdes innan bindningskoden ändrades i 4.0.2 måste byggas om. |
-| 2026-11-27 | ej angivet | 4.0.2 Preview.3-Wasm.44 | Klienten synkroniserades med den senaste nattliga builden och fick tillfälliga WASM-bindningar från Unity 2022 för funktioner som försvann vid uppgraderingen till Unity 6. |
+| 2025-10-08 | 20308432 | Preview.12-WASM.12 | Tydligare loggning vid initiering av WasmVM. Experimentell laddning av moduler ur cache i Wine och Proton. Om WasmBehaviour inte går att instansiera inaktiveras bara den berörda skriptkomponenten i stället för hela den virtuella maskinen. |
+| 2025-10-30 | 20596438 | Preview.12-WASM.13 | Stöd för serialisering av arrayer, listor, uppräkningstyper och WasmBehaviour-komponenter i nivå med Unity. WasmBehaviour-klasserna måste nu deklareras som `partial` och kompileras om. |
+| 2025-11-11 | 20735372 | Preview.12-WASM.13 | Rättat fel där `GetAllPlayers` lade till den lokala spelaren felaktigt sist i listan. |
+| 2025-11-16 | 20813500 | Preview.12-WASM.14 | Filtrering av komponenter och Unity-händelser sker nu vid varje anrop till `Object.Instantiate`. |
+| 2025-11-16 | 20814765 | Preview.12-WASM.15 | Rättad kraftig prestandaförsämring när tusentals komponenter omsluts i skriptkontextsystemet. |
+| 2025-11-18 | 20839005 | Preview.12-WASM.15 | Objekt som skickas som metodargument kontrolleras nu så att de har rätt åtkomstomfång. |
+| 2025-11-19 | 20862983 | Preview.12-WASM.15 | Unity-objekt som skapats vid körning, med en konstruktor eller `Object.Instantiate`, förstörs tillsammans med innehållet. Ytterligare en build samma dag utökade detta till `.materials` och `.mesh`. |
+| 2026-04-10 | 22729983 | Preview.27-WASM.24 | Behörigheter för bindningar kan åsidosättas för enskilda medlemmar. Rättade bindningar för `GetComponent` i ägarkontexten Any. Skrivskyddade bindningar för `Transform` och `Camera` öppnades för åtkomstomfånget Any. |
+| 2026-05-15 | 23246067 | Release-WASM.30 | Uppdaterad till den senaste nattliga builden. |
+| 2026-05-25 | 23391138 | Release-WASM.30 | Uppdaterad till den senaste nattliga builden, med snabbare uppslag från objekt till index i den virtuella maskinen. |
+| 2026-06-19 | 23814647 | Release-WASM.34 | Uppdaterad till den senaste stabila builden. |
+| 2026-06-30 | 23975742 | Release-WASM.34 | Uppdaterad till den senaste stabila builden. |
+| 2026-08-07 | 24597916 | 4.0.2 Preview.1 | Synkroniserad med den publika skriptgrenen. |
+| 2026-08-29 | 24982377 | 4.0.2 Preview.1 | Byggd med GS2, vilket gör att spelare inte kan ansluta till spelare på någon annan gren. |
+| 2026-11-02 | 26382578 | 4.0.2 Preview.3-Wasm.44 | Ombyggd med de senaste ändringarna från develop (GS2). Visar Unitys startbild. |
+| 2026-11-24 | ej publicerat | 4.0.2 Preview.3-Wasm.44 | Synkroniserad med `public-scripting` för GS2. Innehåll som byggdes före ändringen av bindningskoden i 4.0.2 måste byggas om. |
+| 2026-11-27 | ej publicerat | 4.0.2 Preview.3-Wasm.44 | Synkroniserad med den senaste nattliga builden. Tillfälliga WASM-bindningar för de delar av Unity 2022 som togs bort vid uppgraderingen av klienten till Unity 6. |
 
-## Källor [#notes]
+## Klientbuilds på public-scripting
 
-Avsnitten märkta **Utvecklarnas inlägg** återger meddelandena från CVR:s slutna testkanal så som de publicerades när respektive build släpptes. Eftersom det saknas en officiell ändringslogg för WASM CCK i en separat fil är inläggen den enda sammanhängande historiken.
+Följande klientbuilds på `public-scripting` gavs ut utan något nytt CCK-paket eller inlägg från utvecklarna. Varje post beskriver därför de ändringar som märks i själva spelbuilden.
 
-Beteckningarna **[Verifierat]**, **[Nämndes inte i inlägget]** och **[Rättelse]** används för uppgifter som kommer från granskningen av de publicerade paketen och den aktuella spelbuilden. Om ett inlägg och paketinnehållet skiljer sig åt anges skillnaden, och uppgifterna från paketet har företräde. Grennamnen (`WASM`, `NAK`, `feature_wasm`) och deras build-ID:n anges, medan nycklarna till Steam-grenarna avsiktligt utelämnas.
+### 2026-12-31
 
-## Vidare läsning [#related]
+Build 27800895, avsedd för CCK 4.0.3-Preview.2-WASM. Oförändrade bindningar. Innehållsfiltret Scripts tar nu bort WASM-skript från avatarer och props på klienter där skripten filtreras bort. Läsmetoderna för avatarens punkter följer en annan spelares Lookalike. Se [builds av 4.0.3](./4-0-3.md#game-build-27800895).
 
-[API-konventioner](../api-conventions.md) beskriver hur API:t fungerar efter omarbetningarna, och [Arkitektur](../architecture.md) visar hur körmiljön är uppbyggd i dag. [Skriptvalideraren](../validator.mdx) ger en interaktiv kontroll av skript mot ögonblicksbilden av de nuvarande bindningarna.
+### 2026-12-20
+
+Build 27542724, avsedd för CCK 4.0.3-Preview.2-WASM. Bindningen för `AudioSource.SetSpatializerFloat` har tagits bort, och det går bara att ändra värdena för `priority` och `spatialize` i världar. Se [builds av 4.0.3](./4-0-3.md#game-build-27542724).
+
+## Källor
+
+Avsnitten **Utvecklarnas inlägg** citerar meddelanden från CVR:s slutna testkanal i den form de hade när respektive build gavs ut. Det finns ingen officiell ändringsloggsfil för WASM CCK, så meddelandena är den enda kronologiska dokumentationen.
+
+Markeringarna **[Verifierat]**, **[Nämndes inte i inlägget]** och **[Rättelse]** avser iakttagelser från granskningen av de utgivna paketen och den aktuella spelbuilden. När ett inlägg och det utgivna paketet skiljer sig åt gäller paketinnehållet, och skillnaden anges. Nycklarna till Steam-grenarna utelämnas avsiktligt. Grennamn (`WASM`, `NAK`, `feature_wasm`) och build-ID:n har behållits.
+
+## Vidare läsning
+
+[API-konventioner](../api-conventions.md) beskriver det API som omarbetningarna har lett fram till. [Arkitektur](../architecture.md) visar hur körmiljön ser ut i dag, och med [Skriptvalideraren](../validator.mdx) går det att kontrollera skript interaktivt mot en ögonblicksbild av aktuella bindningar.

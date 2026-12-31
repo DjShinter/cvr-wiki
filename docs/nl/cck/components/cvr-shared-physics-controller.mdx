@@ -1,62 +1,61 @@
 ---
 title: "CVR Shared Physics Controller"
-description: "Stemt Rigidbody-instellingen af bij het oppakken, bevestigen en via het netwerk synchroniseren van CCK-objecten en bij de invloed van fysicazones."
+description: "Coördineert de toestand van de Rigidbody van CCK-objecten bij het vastpakken, bevestigen, synchroniseren via het netwerk en beïnvloeden door fysicazones."
 source: "ABI.CCK.Components.CVRSharedPhysicsController (Assembly-CSharp.dll)"
-sourceHash: "0025472c5cf1"
+sourceHash: "8a2b9516a4bc"
 ---
 
-Pickupobjecten, bevestigingen, netwerksynchronisatie en de component Physics Influencer kunnen de instellingen van een Rigidbody voor zwaartekracht, de kinematische toestand en botsingen met spelers tijdelijk wijzigen en daarna terugzetten. De component CVR Shared Physics Controller bewaart de oorspronkelijke standaardwaarden en coördineert de wijzigingen, zodat die elkaar niet doorkruisen. Het spel voegt de controller automatisch toe, waardoor handmatig toevoegen zelden nodig is.
+Pickupobjecten, bevestigingen, netwerksynchronisatie en Physics Influencers kunnen allemaal tijdelijk de instellingen van een Rigidbody voor zwaartekracht, de kinematische toestand en botsingen met spelers wijzigen en daarna herstellen. De component CVR Shared Physics Controller houdt de oorspronkelijke standaardwaarden bij, zodat tijdelijke wijzigingen elkaar niet in de weg zitten. Vrijwel altijd voegt het spel deze controller automatisch toe.
 
 <Badge text="Toegestaan voor props en werelden" variant="success" />
 
 ## Velden [#fields]
 
-De component in de CCK heeft geen velden en dient alleen om de controller eenmaal per GameObject toe te voegen en ernaar te kunnen verwijzen. De Inspector vermeldt welke ondersteunde componenten op het GameObject staan (`CVRAttachment`, `CVRPickupObject`, `PhysicsInfluencer`, `CVRObjectSync`, `CVRSpawnable`) en waarschuwt als er geen zijn gevonden.
+De component heeft geen velden. De CCK-versie dient alleen om de component (eenmaal per GameObject) toe te voegen en ernaar te verwijzen. De Inspector toont welke ondersteunde componenten op het GameObject zijn aangetroffen (`CVRAttachment`, `CVRPickupObject`, `PhysicsInfluencer`, `CVRObjectSync`, `CVRSpawnable`) en geeft een waarschuwing als er geen zijn.
 
-:::tip[Standaardwaarden op de controller]
-Stel de zwaartekracht en de kinematische toestand in via deze component, zoals aangegeven in de Inspector. Na elke tijdelijke wijziging zet de controller de eigen opgeslagen standaardwaarden terug. Daardoor gaan ook wijzigingen die rechtstreeks op de Rigidbody zijn aangebracht verloren.
+:::tip[Zwaartekracht en kinematische toestand wijzigen tijdens het spelen]
+Stel Use Gravity en Is Kinematic op de Rigidbody zoals gebruikelijk in de editor in. Bij het laden van het object neemt de controller die waarden over als standaardwaarden. Roep voor wijzigingen tijdens het spelen `SetDefaultUseGravity(bool)` of `SetDefaultIsKinematic(bool)` op deze component aan vanuit een Unity Event, of stel `DefaultUseGravity` en `DefaultIsKinematic` in vanuit Lua. Een rechtstreekse wijziging aan de Rigidbody, bijvoorbeeld door een animatie, is bij de controller onbekend en kan verloren gaan zodra een speler het object weer vastpakt, laat vallen of bevestigt, of zodra het wordt gesynchroniseerd of beïnvloed.
 :::
 
-In de gebruikelijke gevallen voegen [CVR Pickup Object](cvr-pickup-object) en [CVR Object Sync](cvr-object-sync) de controller tijdens het uitvoeren zelf toe als die ontbreekt.
+Bij de meest voorkomende toepassingen hoeft de controller niet handmatig te worden toegevoegd. Zowel [CVR Pickup Object](cvr-pickup-object) als [CVR Object Sync](cvr-object-sync) voegt deze tijdens het uitvoeren toe als de component ontbreekt.
 
 ## Gedrag [#behaviour]
 
-Bij `Awake` slaat de controller `useGravity`, `isKinematic` en `interpolation` van de Rigidbody op als standaardwaarden en registreert die zich bij het systeem voor gesynchroniseerde objecten. Zodra een systeem een wijziging meldt, berekent de controller de toestand opnieuw volgens de eerste toepasselijke rij in de tabel.
+Bij het laden van het object bewaart de controller de waarden van `useGravity`, `isKinematic` en `interpolation` op de Rigidbody als standaardwaarden. Telkens wanneer het object wordt vastgepakt, bevestigd, gesynchroniseerd of beïnvloed, of wanneer dat ophoudt, bepaalt de controller de toestand aan de hand van de eerste toepasselijke rij in de tabel.
 
 | Toestand | Zwaartekracht | Kinematisch | Botsingen met spelers |
 |---|---|---|---|
-| Object bevestigd via [CVR Attachment](cvr-attachment) | uit | aan | uitgeschakeld, behalve bij `DontDisable` |
-| Object in de hand van een speler | uit | standaard | uitgeschakeld, behalve bij `DontDisable` |
-| Een andere speler synchroniseert het object en houdt het vast, of synchroniseert het terwijl er lokaal niets tegenaan duwt | uit | aan (zonder interpolatie) | standaard |
-| Een [Physics Influencer](physics-influencer) past zwaartekracht toe | uit | standaard | standaard |
-| Overige toestanden | standaard | standaard | standaard |
+| Bevestigd ([CVR Attachment](cvr-attachment)) | uit | aan | uitgeschakeld, behalve in de stand `DontDisable` |
+| Vastgepakt | uit | standaard | uitgeschakeld, behalve in de stand `DontDisable` |
+| Gesynchroniseerd door een andere speler, zolang die het vasthoudt of er lokaal niets tegenaan duwt | uit | aan (interpolatie uit) | standaard |
+| Zwaartekracht toegepast door een [Physics Influencer](physics-influencer) | uit | standaard | standaard |
+| Geen van de bovenstaande | standaard | standaard | standaard |
 
-Voor objecten die een andere speler synchroniseert, geldt één uitzondering. Het object blijft niet-kinematisch zolang de lokale speler of een lokaal aangestuurd object ertegen duwt en nog 0,3 seconde daarna, of tot 0,5 seconde nadat een deeltje van de lokale speler het heeft geraakt. Zo blijft het object direct reageren op lokale botsingen. Telkens wanneer de kinematische toestand wordt uitgeschakeld, zet de controller de lineaire snelheid en de hoeksnelheid op nul.
+Voor objecten die door een andere speler worden gesynchroniseerd, geldt één uitzondering. Ze blijven niet-kinematisch zolang de lokale speler of een door die speler aangestuurd object ertegen duwt (en nog 0,3 seconde daarna), of tot 0,5 seconde nadat een deeltje van de lokale speler het object heeft geraakt. Daardoor blijft het object direct reageren op lokale botsingen. Bij elke uitschakeling van de kinematische toestand worden de lineaire snelheid en de hoeksnelheid op nul gezet.
 
-Hoe het spel botsingen met de speler weer mogelijk maakt, hangt af van de stand van `CollisionWithPlayer`.
+Wanneer botsingen met de speler worden hersteld, hangt af van de stand van `CollisionWithPlayer`.
 
 | Stand | Gedrag |
-|------|-----------|
-| `DisableWhileHeld` | Herstelt botsingen onmiddellijk. |
-| `DontDisable` | Botsingen blijven al die tijd ingeschakeld. |
-| `DisableWhileHeldAndColliding` | Herstelt botsingen zodra de collider niet langer overlapt met de speler, een trigger of een collider op een laag die de spelerslaag negeert. Na 0,5 seconde overlap duwt de controller de speler uit de collider. |
+|---|---|
+| `DisableWhileHeld` | Herstelt botsingen direct. |
+| `DontDisable` | Botsingen zijn al die tijd ingeschakeld gebleven. |
+| `DisableWhileHeldAndColliding` | Wacht totdat de collider niet langer overlapt met de speler, een trigger of een laag die de spelerslaag negeert. Na 0,5 seconde overlap duwt de controller de speler eruit. |
 
-Zijn een pickupobject en een CVR Attachment tegelijk actief, dan geldt de strengste instelling voor botsingen met spelers.
+Zijn een pickupobject en een bevestiging tegelijk actief, dan geldt de strengste van de twee botsingsinstellingen.
 
-## Runtime-API [#runtime-api]
+## Unity Events en Lua [#unity-events-and-lua]
+
+Unity Events kunnen `SetDefaultUseGravity(bool)` en `SetDefaultIsKinematic(bool)` aanroepen om de onderstaande standaardwaarden in te stellen en kunnen de component in- en uitschakelen. `SetDefaultPlayerCollisionMode` verwacht een enum, dat niet beschikbaar is in de gebeurtenis-Inspector van Unity. Lua-scripts in de scriptingbuild kunnen de onderstaande eigenschappen uitlezen en de instelbare eigenschappen wijzigen op een controller in de eigen content, inclusief `DefaultPlayerCollisionMode`.
 
 | API-element | Beschrijving |
 |---|---|
-| `CurrentUseGravity` | Geeft aan of er zwaartekracht op het object werkt, waarbij de eigen krachten van een Physics Influencer meetellen. |
-| `DefaultUseGravity` | Instelbare standaardwaarde voor zwaartekracht. Staat er een Physics Influencer op hetzelfde GameObject, dan zet deze eigenschap daar `enableInfluence` aan of uit. |
-| `CurrentIsKinematic` | Geeft aan of de Rigidbody op dit moment kinematisch is. |
-| `DefaultIsKinematic` | Instelbare standaardwaarde die bepaalt of de Rigidbody kinematisch is. |
-| `DefaultPlayerCollisionMode` | Instelbare standaardstand van `CollisionWithPlayer`. In het spel is die aanvankelijk `DisableWhileHeld`. |
+| `CurrentUseGravity` | Daadwerkelijke zwaartekracht, inclusief die van een Physics Influencer die eigen krachten uitoefent. |
+| `DefaultUseGravity` | Standaardwaarde voor zwaartekracht, instelbaar. Staat er een Physics Influencer op hetzelfde GameObject, dan zet deze eigenschap in plaats daarvan `enableInfluence` van die component aan of uit. |
+| `CurrentIsKinematic` | Huidige kinematische toestand. |
+| `DefaultIsKinematic` | Standaardwaarde voor de kinematische toestand, instelbaar. |
+| `DefaultPlayerCollisionMode` | Standaardstand van `CollisionWithPlayer`, instelbaar. De oorspronkelijke standaardwaarde in het spel is `DisableWhileHeld`. |
 | `IsBeingPushed`, `IsPushedByPlayer`, `WasStruck` | Geven aan of het object onlangs lokaal is geduwd of geraakt. |
-| `ResetToInitialState()` | Wist de vlaggen voor bevestiging, vasthouden, beïnvloeding en synchronisatie, schakelt Physics Influencer weer in en herstelt de standaardwaarden. |
-
-Zowel de CCK-stub als de klasse in het spel bevat `SetDefaultUseGravity`, `SetDefaultIsKinematic` en `SetDefaultPlayerCollisionMode`. Gebruik bij voorkeur de eigenschappen, omdat het spel deze methoden en de overige methoden `Get*`/`Is*` markeert met `[Obsolete("Fix When Wasm")]`.
 
 ## Verwante onderwerpen [#related]
 
-`ABI.CCK.Components.CVRSharedPhysicsController` en `ABI.CCK.Components.CollisionWithPlayer` staan in `Assembly-CSharp.dll`. Verwante componenten zijn [CVR Object Sync](cvr-object-sync), [CVR Pickup Object](cvr-pickup-object) en [Physics Influencer](physics-influencer).
+Zie ook [CVR Object Sync](cvr-object-sync), [CVR Pickup Object](cvr-pickup-object) en [Physics Influencer](physics-influencer).

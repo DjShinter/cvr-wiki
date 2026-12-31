@@ -1,82 +1,62 @@
 ---
 title: "Mechanizmy zapisu parametrów"
-description: "Zapis parametrów komponentu Animator avatara w grze przez OSC, menu AAS, profile, strumienie parametrów, sterowniki, kontakty, czujniki, Lua i WASM oraz zakres synchronizacji w każdym z tych mechanizmów."
+description: "Wszystkie sposoby zmiany parametrów komponentu Animator avatara w grze (menu Advanced Settings, profile, OSC, wyzwalacze, strumienie parametrów, sterowniki komponentu Animator, Lua i WASM), zakres synchronizacji i wspólne zasady zapisu."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
-sourceHash: "28064f39525c"
+sourceHash: "7685783d392e"
 ---
 
-Gra pozwala zapisywać parametry avatara na kilka sposobów, a od wybranego mechanizmu zależy, czy zmiana trafi do innych graczy. Większość mechanizmów korzysta z metody `AvatarAnimatorManager.SetParameter`, która pomija parametry podstawowe i sterowane krzywą animacji, a na kliencie gracza korzystającego z avatara aktualizuje pakiet danych AAS. W przypadku lokalnego avatara metoda `PlayerSetup.ChangeAnimatorParam` zleca w ten sposób zapis i dodatkowo aktualizuje menu. Kontakty, czujniki i WASM odwołują się bezpośrednio do komponentu `Animator` Unity, więc ich zmiany pozostają na kliencie, który je wykonuje.
+Parametry komponentu Animator avatara można zmieniać za pomocą menu Advanced Settings, aplikacji OSC, komponentów CCK na avatarze i skryptów. To, czy inni gracze zobaczą zmianę, zależy od mechanizmu zapisu i od samego parametru. Poniższe zasady pomagają ustalić przyczynę, gdy wartość zmienia się tylko u lokalnego gracza lub zapis nie przynosi efektu.
 
-## Mechanizmy [#mechanisms]
+## Mechanizmy zmiany parametrów
 
-| Mechanizm | Kod gry | Sposób zapisu | Synchronizacja |
-| --- | --- | --- | --- |
-| OSC `/avatar/parameters/<name>` | `ABI_RC.Systems.OSC.Modules.OSCAvatarModule` | Zapis przechodzi przez `ChangeAnimatorParam(..., OSC)`. OSC przyjmuje wartości całkowite, zmiennoprzecinkowe i logiczne, a przy wiadomości bez argumentu gra zapisuje `1.0`. Wartości zmiennoprzecinkowe trafiają także do modułów opisanych na stronie [Śledzenie twarzy przez OSC](/avatars/osc-face-tracking/). | tak |
-| Menu AAS | `ABI_RC.Core.InteractionSystem.CVR_MenuManager` (Quick Menu), `ABI_RC.Core.InteractionSystem.ViewManager` (Main Menu) | `ChangeAnimatorParam(..., QuickMenu)` lub `ChangeAnimatorParam(..., MainMenu)`. | tak |
-| Profile | `ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager` | Przy wczytywaniu profilu metoda `ApplyAdvancedSettingsFileProfile` przekazuje każdą zapisaną wartość do `SetParameter`. | tak |
-| `CVRParameterStream` | `ABI.CCK.Components.CVRParameterStreamEntry` | Dla celu `AvatarAnimator` strumień wywołuje `ChangeAnimatorParam` wyłącznie na avatarze lokalnego gracza. Dla pozostałych celów zapisuje wartość w komponencie `Animator` Unity, w `CVRVariableBuffer` lub w propie. Cele opisuje strona [Strumienie parametrów](/avatars/parameter-streams/). | tylko dla celu `AvatarAnimator` |
-| `CVRAnimatorDriver` | `ABI.CCK.Components.CVRAnimatorDriver` | Sterownik korzysta z `AvatarAnimatorManager.SetParameter` dla komponentu Animator lokalnego avatara, a dla każdego innego wywołuje bezpośrednio `Animator.SetFloat`/`SetInteger`/`SetBool`. | na lokalnym avatarze |
-| [Animator Driver jako zachowanie stanu](/cck/state-behaviours/animator-driver) | `ABI.CCK.Components.AnimatorDriver` | W głównym komponencie Animator lokalnego avatara zadania wejścia i wyjścia wywołują `PlayerSetup.ChangeAnimatorParam`, tak samo jak menu. W zdalnych kopiach avatara, propach i światach zapis trafia bezpośrednio do komponentu Animator. | Tak w głównym komponencie Animator lokalnego avatara. W pozostałych przypadkach zapis jest lokalny dla danego klienta. |
-| Kontakty (`ContactAnimator`) | `NAK.Contacts.ContactAnimator` | Komponent zapisuje wartość kontaktu za pomocą `Animator.SetFloat`, `SetInteger` lub `SetBool`. | nie |
-| Czujniki (`Sensor`) | `Koneko.Sensors.Sensor` | Czujnik przekazuje `Distance`, `BoxDistance`, składowe odległości ze znakiem, składowe obrotu i wartości dla poszczególnych celów za pomocą metod `Animator.Set*`. | nie |
-| Lua | `ABI_RC.API.Avatar` | Metoda `Avatar.SetParameter` używa `ChangeAnimatorParam` na lokalnym avatarze. W zdalnych kopiach zapisuje przez `AvatarAnimatorManager.SetParameter`, więc zmiana pozostaje na kliencie wykonującym zapis. Szczegóły opisuje strona [AvatarAPI](/lua/api/avatar-api#animator-parameters). | na lokalnym avatarze |
-| WASM | przestrzeń nazw `WasmScripting.Bindings.UnityEngine` | Skrypty korzystają z metod Unity `Animator.SetBool`/`SetFloat`/`SetInteger`/`SetTrigger` w komponentach Animator, do których mają dostęp. | nie |
+| Mechanizm | Konfiguracja | Widoczność u innych graczy |
+| --- | --- | --- |
+| Menu Advanced Settings w Quick Menu lub Main Menu | Pozycja na liście Advanced Settings w komponencie [CVR Avatar](/cck/components/cvr-avatar) | Tak |
+| Profile i wartości domyślne menu | Brak dodatkowej konfiguracji. Gracz zapisuje profile, a wartości domyślne pochodzą z pozycji menu | Tak |
+| OSC `/avatar/parameters/<name>` | Aplikacja OSC na komputerze gracza korzystającego z avatara, zob. [OSC](/avatars/osc/) | Tak |
+| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Strefa wyzwalacza na avatarze, do której wchodzą wskaźniki | Tak |
+| [CVR Parameter Stream](/cck/components/cvr-parameter-stream), pole Output ustawione na Avatar Animator | Wpis strumienia na avatarze, zob. [Strumienie parametrów](/avatars/parameter-streams/) | Tak |
+| CVR Parameter Stream, pole Output ustawione na Sub Animator | Wpis strumienia wskazujący inny komponent `Animator` w hierarchii avatara | Nie |
+| [CVR Animator Driver](/cck/components/cvr-animator-driver) wskazujący główny komponent `Animator` avatara | Sterownik z wartościami slotów zmienianymi przez animacje | Tak |
+| Zachowanie stanu [Animator Driver](/cck/state-behaviours/animator-driver) w kontrolerze avatara | Zadania wykonywane przy wejściu do stanu i wyjściu z niego | Tak, gdy działa na kliencie gracza korzystającego z avatara |
+| Lua `SetParameter` | Skrypt Lua, zob. [AvatarAPI](/lua/api/avatar-api#animator-parameters) | Tak dla avatara lokalnego gracza, nie dla avatarów innych graczy |
+| WASM | Niedostępne w bieżącym buildzie z obsługą skryptów, zob. [Skrypty WASM](#wasm-scripts) | |
 
-Wiersze oznaczone jako „nie” dotyczą zapisów, które omijają pakiet danych AAS. W przypadku kontaktów i czujników synchronizacja zazwyczaj jest zbędna, ponieważ te komponenty zwykle działają na każdym kliencie, a każdy klient oblicza własną wartość.
+„Tak” oznacza, że zapis wartości odbywa się na kliencie gracza korzystającego z avatara, a następnie trafia do pozostałych graczy w ramach synchronizacji Advanced Avatar Settings (AAS). Dzieje się tak wyłącznie w przypadku parametrów ze slotem synchronizacji. Pole wyboru Advanced Settings w komponencie CVR Avatar musi być zaznaczone, nazwa parametru nie może zaczynać się od `#`, parametr nie może być wyzwalaczem i musi mieścić się w budżecie 3200 bitów ([Synchronizacja AAS i profile](/avatars/aas-bookkeeping/)). Zmiana parametru bez slotu jest widoczna tylko u gracza korzystającego z avatara, niezależnie od mechanizmu zapisu.
 
-## Metoda obsługująca zapis i aktualizację menu [#the-central-dispatcher]
+Komponenty CVR Parameter Stream i CVR Advanced Avatar Settings Trigger działają wyłącznie na lokalnej kopii avatara u gracza, który z niego korzysta. Gra usuwa oba komponenty z kopii wczytywanych u innych graczy, więc wpis strumienia z wyjściem Sub Animator zmienia wskazany komponent `Animator` tylko na kliencie gracza korzystającego z avatara.
 
-```csharp
-public void ChangeAnimatorParam(string parameterName, float value,
-                                ParameterChangeSource source = ParameterChangeSource.Default)
-{
-    AnimatorManager.SetParameter(parameterName, value);
-    if (source != ParameterChangeSource.QuickMenu)
-        CVR_MenuManager.Instance.SendAdvancedAvatarUpdate(parameterName, value);
-    if (source != ParameterChangeSource.MainMenu)
-    {
-        ViewManager.Instance.OnAdvancedAvatarUpdate(parameterName, value);
-        AvatarSettingsPreview.Instance.OnLocalParameterChanged(parameterName, value);
-    }
-}
-```
+Zachowanie stanu Animator Driver działa również na kopiach avatara u innych graczy i zmienia wartości wyłącznie w tych kopiach, chyba że zaznaczono pole Local Only. Tabela [Zasady synchronizacji](/cck/state-behaviours/animator-driver#sync-rules) obejmuje wszystkie rodzaje komponentów Animator. CVR Animator Driver wskazujący główny komponent `Animator` avatara również zapisuje parametr w kopii u każdego obserwatora, ilekroć odtwarzana u niego animacja zmienia wartość slotu.
 
-Wartość `ParameterChangeSource` (`Default`, `QuickMenu`, `MainMenu` lub `OSC`) służy wyłącznie do ustalenia, które menu powiadomić. Dzięki temu gra pomija menu, z którego pochodzi zmiana. Zapis wartości zawsze wykonuje `AvatarAnimatorManager.SetParameter`.
+## Wspólne zasady zapisu
 
-## Warunki zapisu i parametry tylko do odczytu [#read-only-protection]
+Menu, profile, OSC, wyzwalacz, wyjście strumienia Avatar Animator, zachowanie stanu Animator Driver i Lua korzystają z tego samego mechanizmu zapisu parametrów w grze. CVR Animator Driver wskazujący główny komponent `Animator` avatara również z niego korzysta, lecz tylko na kliencie gracza korzystającego z avatara. Obowiązują następujące zasady:
 
-W menedżerze komponentu Animator metoda `SetParameter(name, value)` zapisuje wartość pod warunkiem, że parametr istnieje, jest poprawny i jest dostępny do zapisu.
+1. Nazwa musi dokładnie odpowiadać parametrowi w komponencie `Animator` avatara, łącznie z wielkością liter. Próba zapisu pod nazwą, której nie ma w kontrolerze, jest pomijana bez komunikatu.
+2. 25 [parametrów podstawowych](/avatars/animator-parameters/), na przykład `GestureLeft` i `Grounded`, oraz wszystkie parametry sterowane krzywą animacji są tylko do odczytu. Gra ignoruje próby ich zapisu.
+3. Gra konwertuje wartość na zadeklarowany typ parametru. Float przyjmuje ją bez zmian, Int zaokrągla do najbliższej liczby całkowitej, Bool przyjmuje `true` od wartości `0.5` włącznie, a Trigger przy wartości `0.5` lub większej zostaje ustawiony, przy mniejszej zaś zresetowany.
+4. Ponowny zapis ostatniej wartości typu float, int lub bool zapisanej przez grę jest pomijany, zob. [Pomijanie powtórnego zapisu wartości](#repeated-values-are-skipped).
+5. Tylko zapis na kliencie gracza korzystającego z avatara może trafić do innych graczy i tylko w przypadku parametru ze slotem synchronizacji. Wyzwalacze nigdy nie podlegają synchronizacji.
 
-```csharp
-if (Parameters.TryGetValue(name, out var p) && p.isValid && !p.IsReadOnly)
-{
-    ParameterChanged = true;
-    SetParameter_Internal(p, value);
-}
-```
+Dwa komponenty pomijają część tych zasad. CVR Animator Driver ustawia slot Bool na `true` dopiero przy wartości większej niż `0.5`. Slot Trigger uruchamia wyzwalacz bezpośrednio w komponencie `Animator` przy każdej zmianie na wartość większą niż `0.5`, bez powyższych sprawdzeń. Wyjście Sub Animator komponentu CVR Parameter Stream zapisuje wartości bezpośrednio we wskazanym komponencie `Animator`. Dla typu Int odrzuca część ułamkową, Bool przyjmuje `true` od wartości `0.5` włącznie, parametry Trigger nie są zapisywane, a parametry sterowane krzywą animacji są pomijane. W kopiach avatara u innych graczy CVR Animator Driver zapisuje wartości bezpośrednio w ich komponencie `Animator`. Sloty Float i Int pomijają tylko parametry sterowane krzywą animacji, a sloty Bool i Trigger nie mają żadnych takich ograniczeń. Slot sterownika może więc w tych kopiach zmienić także parametr podstawowy, taki jak `Grounded`, lub parametr logiczny sterowany krzywą animacji.
 
-Parametr jest dostępny tylko do odczytu, jeśli steruje nim krzywa animacji lub jeśli należy do 25 [parametrów podstawowych](/avatars/animator-parameters/). Do tej grupy zaliczają się teraz również `Swimming`, `AFK` i `IsAnimatorEnabled`, których zapis był możliwy we wcześniejszych buildach gry. Sama gra zapisuje parametry podstawowe za pośrednictwem właściwości o określonych typach w `AvatarAnimatorManager` (na przykład `MovementX = 1f`). Właściwości te pomijają sprawdzenie, czy parametr dopuszcza zapis.
+## Pomijanie powtórnego zapisu wartości
 
-## Wpływ zapisu na synchronizację [#sync-side-effects]
+Gra pamięta ostatnią zapisaną przez siebie wartość każdego parametru typu float, int i bool. Pomija ponowny zapis tej samej wartości bez sprawdzania, jaka wartość znajduje się obecnie w komponencie `Animator`. Pominięty zapis nie trafia do innych graczy ani nie jest zgłaszany przez OSC. Wyzwalacze stanowią wyjątek i uruchamiają się przy każdym zapisie.
 
-Klasa `AvatarAnimatorManager` nadpisuje metody zapisu wartości zmiennoprzecinkowych, całkowitych i logicznych. Po zapisaniu wartości w komponencie Animator zgłasza zdarzenia `OnParameterChangedFloat`/`Int`/`Bool`, z których korzysta OSC przy wysyłaniu wartości. Na kliencie gracza korzystającego z avatara aktualizuje też wpis parametru w pakiecie danych AAS i oznacza go jako zmieniony, o ile parametr ma przydzielone miejsce w układzie danych synchronizacji. Nie mają go parametry lokalne z prefiksem `#`, parametry przekraczające budżet ani żaden parametr avatara z wyłączoną funkcją Advanced Avatar Settings. Wyzwalacze nigdy nie trafiają do pakietu. Układ danych opisuje strona [Synchronizacja AAS i profile](/avatars/aas-bookkeeping/).
+Problem występuje tylko wtedy, gdy coś zmienia wartość w komponencie `Animator` z pominięciem mechanizmu zapisu gry, na przykład skrypt Lua wywołujący bezpośrednio metody zapisu komponentu `Animator` w Unity. Późniejsza próba zapisania wcześniejszej wartości przez dowolny mechanizm opisany na tej stronie nie przyniesie skutku, dopóki wartość się nie zmieni. Nie łącz obu sposobów zapisu w obrębie jednego parametru. Gra usuwa zapamiętane wartości za każdym razem, gdy ponownie konfiguruje kontroler: po podmianie animacji siedzenia lub śmierci w [slocie podmiany klipu](/avatars/override-slots-and-layers/), po ponownym wyświetleniu ukrytego avatara innego gracza oraz gdy klient obserwatora usuwa szkielet humanoidalny z kopii avatara innego gracza lub go przywraca (Dehumanize Remote Avatars). Przed wersją 2026.4.0 każdy zapis trafiał do komponentu `Animator`.
 
-## Pomijanie powtórnego zapisu wartości [#repeated-values-are-skipped]
+## Wartości wyświetlane w menu
 
-Gra pamięta ostatnią zapisaną przez siebie wartość każdego parametru typu float, int lub bool. Dopóki sama nie zresetuje komponentu Animator, na przykład po podmianie klipu, pomija ponowny zapis tej samej wartości bez sprawdzania aktualnej wartości w komponencie. Pominięty zapis nie wywołuje zdarzenia zmiany ani nie modyfikuje danych AAS. Jeśli w międzyczasie kontakt, czujnik lub metoda zapisu `Animator` w Lua zmieni wartość bezpośrednio w komponencie, ponowny zapis wcześniejszej wartości przez `SetParameter`, `ChangeAnimatorParam` lub sterownik parametrów nie przyniesie skutku. Parametry typu Trigger uruchamiają się przy każdym zapisie. Przed wersją 2026.4.0 każdy zapis trafiał do komponentu Animator.
+Elementy sterujące Advanced Settings w Quick Menu i Main Menu uwzględniają zmiany wprowadzone przez same menu, OSC, wyzwalacz, wyjście strumienia Avatar Animator, zachowanie stanu Animator Driver oraz Lua. CVR Animator Driver zmienia parametr bez powiadamiania menu, więc pozycja menu powiązana z parametrem zapisywanym przez sterownik może wyświetlać nieaktualną wartość.
 
-## Obsługa wiadomości OSC [#osc-dispatch]
+Na stronie ustawień avatara w Main Menu obok przycisku Apply Changes znajduje się przełącznik Auto Apply Changes (ustawienie `AvatarSettingsAutoApply`, domyślnie włączone). Po jego wyłączeniu zmiany dokonane na tej stronie widać jedynie na avatarze w podglądzie. Dopiero naciśnięcie przycisku Apply Changes przez gracza przenosi je na właściwy avatar i przekazuje innym graczom.
 
-Moduł `OSCAvatarModule` rejestruje osobną kolejkę dla każdego typu wartości. Podczas obsługi każdej z kolejek gra wyszukuje parametr na podstawie skrótu nazwy i wywołuje `ChangeAnimatorParam` z wartością `ParameterChangeSource.OSC`.
+## Skrypty WASM
 
-```csharp
-_avatarFloatParamQueue = OSCJobSystem.RegisterQueue(8192, payload =>
-{
-    if (AvatarAnimatorManager.ParametersHash.TryGetValue(payload.NameHash, out var p))
-        PlayerSetup.Instance.ChangeAnimatorParam(p.name, payload.FloatValue, PlayerSetup.ParameterChangeSource.OSC);
-});
-```
+W bieżącym buildzie z obsługą skryptów (public-scripting, build 27800895) skrypt WASM nie może zapisywać parametrów avatara. W skrypcie avatara każda metoda zapisu komponentu `Animator` (`SetFloat`, `SetInteger`, `SetBool`, `SetTrigger`, `ResetTrigger`) zgłasza wyjątek, ponieważ gra nie przydziela skryptom avatara kontekstu właściciela ani własnej zawartości. W logu gry błąd nosi nazwę `WasmAccessDeniedException`, ale skrypt otrzymuje wyjątek `WasmScripting.WasmRemoteException` z komunikatem gry, takim jak `Animator_fn_SetFloat_1 requires Self scope, the target object is ExternalContent.`, dlatego przechwyć go jako `Exception` (zob. [Wyjątki w skrypcie](/wasm/errors-and-debugging#exceptions-in-your-script)). Skrypt świata lub propa może wywoływać te metody tylko w odniesieniu do komponentów Animator we własnym świecie lub propie, więc również nie ma dostępu do zapisu na żadnym avatarze. Użyj pozycji Advanced Settings lub Lua, które także działa tylko w buildzie z obsługą skryptów. Skrypty światów i propów mogą odczytywać parametry, zob. [Parametry komponentu Animator](/avatars/animator-parameters/#scripting-view).
 
-OSC przesyła wartości logiczne jako `1` lub `0`. Mod może śledzić żądania zapisu przychodzące przez OSC za pomocą statycznych funkcji obsługi zdarzeń `OnIncomingAvatarFloatOSCParameter`, `OnIncomingAvatarIntOSCParameter`, `OnIncomingAvatarBoolOSCParameter` i `OnIncomingAvatarNullOSCParameter`.
+## Testowanie
 
+Aby sprawdzić, które zapisy dochodzą do skutku, włącz Settings > Implementation > OSC > Enable Verbose Logging. Gra zapisuje wtedy w logu każdy parametr avatara wysyłany przez OSC, a wysyła go tylko po rzeczywistej zmianie wartości. Pominięty lub zignorowany zapis nie pozostawia więc wpisu w logu (zob. [OSC](/avatars/osc/)). Aby sprawdzić, co widzą inni gracze, dołącz do tej samej instancji za pomocą drugiego klienta lub poproś znajomego o pomoc (załóż przesłany avatar, ponieważ avatar uruchomiony przez Build & Test nie wysyła wartości parametrów i jest oznaczony u innych graczy jako Incompatible). Kopia avatara u drugiego gracza pokazuje dokładnie zsynchronizowane wartości, bez zmian, które pozostały lokalne.

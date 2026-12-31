@@ -1,21 +1,21 @@
 ---
 title: "Tekoälyavusteinen WASM-skriptaus"
-description: "Hiekkalaatikon säännöt, kopioitava järjestelmäkehote ja tarkistuslista, joiden avulla Claude, Gemini, ChatGPT tai paikallinen Ollama-malli voi tuottaa kääntyviä ja toimivia CVR:n WASM-skriptejä."
+description: "Ohjeet kääntyvien ja toimivien CVR:n WASM-skriptien kirjoittamiseen Claudella, Geminillä, ChatGPT:llä tai paikallisella Ollama-mallilla. Hiekkalaatikon säännöt, kopioitava järjestelmäkehote ja tarkistuslista."
 tags: [wasm, ai, authoring]
-sourceHash: "74bbd85c48e0"
+sourceHash: "db772a7784b9"
 ---
 
-Tekoälyavustaja voi kirjoittaa toimivia CVR:n WASM-skriptejä vain, jos se saa hiekkalaatikon säännöt ennen koodin kirjoittamista. Anna avustajalle alla oleva järjestelmäkehote sekä kooste CVR:n omasta rajapinnasta ja tarkista valmis skripti sivun lopussa olevan tarkistuslistan avulla. Useimmat ongelmat johtuvat siitä, että `[ExternallyVisible]` puuttuu, avustaja soveltaa VRChatin käytäntöjä tai kutsuu propin tai avatarin skriptissä jäsentä, joka toimii vain maailmoissa.
+Tekoälyavustaja osaa kirjoittaa CVR:n WASM-skriptejä, kunhan se tuntee hiekkalaatikon rajoitukset ennen koodin kirjoittamista. Anna avustajalle alla oleva järjestelmäkehote ja kooste CVR:n omasta rajapinnasta. Tarkasta sen tuottama koodi sivun lopussa olevan tarkistuslistan avulla. Tekoälyn kirjoittamien skriptien yleisimmät ongelmat johtuvat puuttuvasta `[ExternallyVisible]`-attribuutista, VRChatista omaksutuista käytännöistä ja vain maailmoissa toimivien metodien kutsumisesta propien tai avatarien skripteissä.
 
-NativeAOT kääntää C#:lla kirjoitetut CVR:n WASM-skriptit `.wasm`-moduuleiksi, jotka suoritetaan CVR:n peliasiakkaassa [Wasmtime](https://wasmtime.dev)-ajoympäristössä. Isännän tarjoama rajapinta on suppea ja tarkasti määritelty, mutta tekoälyavustajat olettavat helposti, että koko .NETin perusluokkakirjasto (BCL) on käytettävissä. Näin syntyy koodia, joka kääntyy tavallisessa C#-projektissa, vaikka CCK:n koonnin yhteydessä tehtävä tarkistus hylkää sen tai koodilla ei ajon aikana ole vaikutusta eikä siitä tule virheilmoitusta.
+CVR:n WASM-skriptit kirjoitetaan C#:lla ja käännetään etukäteen WebAssembly-moduuliksi, jonka peli suorittaa hiekkalaatikossa. Skriptin käytettävissä oleva rajapinta on suppea ja tarkasti määritelty. Avustaja olettaa helposti, että käytettävissä on koko .NET-kirjasto ja kaikki Unityn rajapinnat. Näin syntyy koodia, joka kääntyy tavallisessa C#-projektissa, mutta aiheuttaa CCK:n koontivirheen tai jää ajon aikana vaille vaikutusta ilman virheilmoitusta.
 
-## Markdown-sivut avustajan lähteinä [#give-the-assistant-the-raw-pages]
+## Markdown-sivut avustajan lähteinä
 
-Ohjaa avustaja sivujen Markdown-versioihin, sillä verkkohakutyökalut palauttavat usein selaimessa näkyvästä sivusta tiivistelmän, josta koodilohkot puuttuvat. Lisää minkä tahansa sivun osoitteen loppuun `.md` (esimerkiksi https://cvr.wiki/wasm/api/cvr-input.md) tai anna avustajalle kokonaisten osioiden osoitteet https://cvr.wiki/wasm/llms-full.txt ja https://cvr.wiki/wasm/api/llms-full.txt sekä sivuhakemiston osoite https://cvr.wiki/llms.txt. Lyhin propin skriptiin riittävä ohje on [Propien skriptausopas](prop-scripting.md) (https://cvr.wiki/wasm/prop-scripting.md), joka kertoo, mitä Physics-, Camera-, Input- ja CVR-rajapintojen jäseniä propeissa voi käyttää, ja sisältää toimivan sädetestimallin.
+Verkkosivuja hakevat työkalut palauttavat usein tiivistelmän selaimessa näkyvästä sivusta ja jättävät koodilohkot pois. Ohjaa avustaja sivujen Markdown-versioihin. Lisää sivun osoitteen loppuun `.md` (esimerkiksi https://cvr.wiki/wasm/api/cvr-input.md) tai anna sille kokonaisten osioiden osoitteet https://cvr.wiki/wasm/llms-full.txt ja https://cvr.wiki/wasm/api/llms-full.txt sekä sivuhakemiston osoite https://cvr.wiki/llms.txt. Propien skripteihin lyhin riittävä ohje on [Propien skriptausopas](prop-scripting.md) (https://cvr.wiki/wasm/prop-scripting.md). Se kuvaa Physics-, Camera-, Input- ja CVR-rajapintojen käytettävyyden jäsenkohtaisesti ja sisältää toimivan sädetestimallin.
 
-## Järjestelmäkehote skriptien kirjoittamiseen [#what-the-ai-must-understand-before-it-writes-a-line]
+## Järjestelmäkehote skriptien kirjoittamiseen
 
-Kopioi alla oleva järjestelmäkehote Clauden projektiohjeisiin, Geminin Gem-kontekstiin, ChatGPT:n mukautettuihin ohjeisiin tai Ollaman Modelfile-tiedoston `SYSTEM`-kohtaan.
+Kopioi seuraava järjestelmäkehote Clauden projektiohjeisiin, Geminin Gem-kontekstiin, ChatGPT:n mukautettuihin ohjeisiin tai Ollaman Modelfile-tiedoston `SYSTEM`-kohtaan.
 
 ```text
 You are helping write a CVR WASM script — a partial C# class that extends
@@ -26,30 +26,41 @@ inside Wasmtime under the ChilloutVR client. Constraints you MUST respect:
    The CCK build emits a companion partial; without `partial` the
    serialization plumbing won't compile.
 2. Methods invoked from Unity persistent events (Button.onClick, Toggle.
-   onValueChanged, CVRInteractable, animation events) MUST be public AND
-   carry the [ExternallyVisible] attribute. Without it the call rewires
-   to TriggerScriptEvent("X") at build time but the guest dispatcher has
-   no entry for the name and the call silently no-ops.
+   onValueChanged, CVRInteractable Method Call actions) MUST be public,
+   take no argument or one int/float/string/bool/Object, AND carry the
+   [ExternallyVisible] attribute. Without it the call rewires to
+   TriggerScriptEvent("X") at build time, but the script has no entry
+   for the name and the call silently does nothing. Animation events
+   cannot call a script: the game strips all but a few built-in ones.
+   Name the event CustomTrigger and put a CVRInteractable on the
+   Animator's object with an On Custom Trigger action doing a Method
+   Call instead.
 3. Lifecycle methods (Start, Update, LateUpdate, FixedUpdate, OnEnable,
    OnDisable, OnDestroy, OnTrigger*, OnCollision*) and CVR game events
    (OnPlayerJoined, OnPlayerLeft, OnPlayerTriggerEnter, OnInstanceOwnerChange,
    OnInputReady, OnWorldPermissionsChanged, OnPropSpawned/Despawned,
-   OnPortalCreated/Destroyed) are picked up by enum-name scan and do
-   NOT need [ExternallyVisible].
+   OnPortalCreated/Destroyed) are found by their names and do NOT need
+   [ExternallyVisible].
 4. Reflection is disabled by default. No System.Reflection.Emit. No
    dynamic. No `Activator.CreateInstance(typeof(...))` patterns.
 5. Bound API surface (rough categories — verify each call against the
    docs):
-   - WasmScripting.* (Networking, FileStorage, WorldPermissions,
-     BufferWriter, BufferReader, WasmUtils)
-   - CVR.* (LocalPlayer, LocalPlayer.CharacterController, Player, Avatar,
-     Prop, AvatarPoint, Portal, World, WorldSettings, CVRInput)
+   - WasmScripting.* (FileStorage, WorldPermissions, BufferWriter,
+     BufferReader, WasmUtils)
+   - CVR.* (LocalPlayer, LocalPlayer.CharacterController, Player,
+     Avatar, Prop, AvatarPoint, Portal, World, WorldSettings, CVRInput)
+   - Networking and SendType are in CVR in the game but in WasmScripting
+     in the CCK copy Unity compiles against: always add both
+     `using CVR;` and `using WasmScripting;` and never write either
+     namespace out.
    - UnityEngine subset (about 320 bound types across UnityEngine,
      UnityEngine.UI, TMPro, UnityEngine.AI, Unity.AI.Navigation,
      UnityEngine.Animations, UnityEngine.Rendering, UnityEngine.EventSystems,
      UnityEngine.Playables). No SceneManagement, no Audio mixer types.
 6. Explicitly NOT exposed: System.IO, System.Net, System.Threading
    (Tasks ok in single-thread mode), System.Reflection.Emit, Application.
+   StartCoroutine, Invoke, InvokeRepeating and the WaitFor* types are
+   not in the build either; run timers from Update.
    UnityEngine.Input works only in world scripts; prefer CVRInput.
 7. State sync between clients is byte-oriented via Networking.SendMessage
    + Networking.OnReceiveMessage. Pack with BufferWriter, unpack with
@@ -63,25 +74,38 @@ inside Wasmtime under the ChilloutVR client. Constraints you MUST respect:
    never assign roles by list position. In a prop the spawner
    (WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self) is the
    authority.
-8. [WasmSerialized] persists private state across save/load — NOT runtime
-   state between callbacks. Use plain fields for runtime state.
-9. Worlds get the full API. Props and avatars link against a smaller
-   surface: no Instantiate/AddComponent/constructors of Unity objects, no
+8. Private fields set in the inspector need [SerializeField], as in
+   Unity. [WasmSerialized] on a private field is not shown in the
+   inspector; it only carries the value the field holds in the editor
+   at build time. Neither attribute is a save system, and neither is
+   needed for runtime state between callbacks; use plain fields for
+   that, and FileStorage (worlds only) to keep data between visits.
+9. Worlds get the full API. Props and avatars get a smaller set of
+   calls: no Instantiate/AddComponent/constructors of Unity objects, no
    global RenderSettings/Shader globals/gravity/timeScale, no Input,
    Graphics or compute, no World/WorldSettings/WorldPermissions/FileStorage.
    Those calls compile but do nothing outside worlds (they return 0,
-   false or a non-null object with handle 0); wrap them in
-   #if CVR_SCRIPTING_CONTEXT_WORLD. new Material/Mesh/Texture2D/
+   false or a non-null object that is not real); wrap them in
+   #if CVR_SCRIPTING_CONTEXT_WORLD. AddComponent<T>() with one of your
+   own WasmBehaviour classes throws in every content type in the current
+   game build (it only works in the CCK's test mode in Unity), so put
+   that script on its object in Unity, unticked, and set enabled = true
+   instead. new Material/Mesh/Texture2D/
    RenderTexture/GameObject are world-only; small value objects such as
-   new MaterialPropertyBlock() or new Keyframe() work in props. Each
-   binding also checks owner and scope: you may only modify objects
-   inside your own content root. Avatars: the current game build gives
-   avatar scripts no owner context, so every member with an access check
-   throws there, including transform.position, SetActive and
-   GetComponent. Only the CVR getters, Networking, WasmUtils and
+   new MaterialPropertyBlock() or new Keyframe() work in props. The game
+   also checks what each call may touch: you may only modify objects
+   inside your own world, prop or avatar. Avatars: the current game build
+   gives avatar scripts no owner, so almost every Unity call throws
+   there, including transform.position, SetActive and GetComponent. Only the CVR getters, Networking, WasmUtils and
    Debug.Log run in an avatar. Check each member's badge on its
    https://cvr.wiki/wasm/api/types/ page.
    Compute budget per call: worlds 10-200 ms, props and avatars 2-50 ms.
+   Catch Exception and read e.GetBaseException().Message. Never catch a
+   specific type: Release builds turn every game error into
+   WasmRemoteException, Debug builds wrap every exception,
+   WasmRemoteException is missing from the CCK copy Unity compiles
+   against, and catch (WasmAccessDeniedException) does not compile in
+   the WASM build.
 10. Authoritative documentation: https://cvr.wiki/wasm
     — fetch and read pages from there before answering API questions.
 11. Most of the API is plain UnityEngine; defer to standard Unity
@@ -102,9 +126,22 @@ inside Wasmtime under the ChilloutVR client. Constraints you MUST respect:
     right grip). Aim with Camera.main, falling back to
     LocalPlayer.PlayerObject.GetViewPoint(). Gate input on
     WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self.
+14. Unity compiles every script too, against the CCK's own copy of the
+    API and without the WASM build's implicit usings, so write out
+    `using System;`, `using System.Linq;` and the rest. CVR.CVRUtils
+    (CrashVM) exists only in the WASM build; keep it inside
+    #if CVR_SCRIPTING_ENVIRONMENT.
+15. Testing: Unity's Play Mode treats every object as the script's own
+    and every script as the owner, so access errors, avatar throws and
+    the AddComponent failure never show there; test in the game. In the
+    current game build Build & Test does not spawn props (the HUD shows
+    "Loading local test prop" and nothing appears), so a prop must be
+    uploaded and spawned. Build & Test content exists only on the user's
+    own client and a test world runs offline, so networking and
+    owner-only code need uploaded content and a second client.
 
 When you are unsure whether a binding exists or what its signature is, say
-so and refuse to fabricate. Cite the docs page or the CCK stub path that
+so and refuse to fabricate. Cite the docs page or the CCK type that
 backs every API call you produce.
 
 If you can reach cvr.wiki (the validate_script tool on the MCP server at
@@ -118,44 +155,27 @@ not work in game, ask for Player.log (or Player-prev.log if they restarted)
 and follow https://cvr.wiki/wasm/errors-and-debugging.md to read it.
 ```
 
-## Kooste CVR:n oman rajapinnan sidonnoista [#cvr-specific-binding-surface-snapshot]
+## CVR:n omien rajapintasidontojen kooste
 
-> Kooste perustuu CCK-versioon 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86), joten tarkista tiedot jokaisen uuden CCK-version ilmestyessä. Unityn tyypit luetellaan sivulla [Rajapinnan sidonnat](/wasm/api/bindings-surface/), jossa on merkitty erikseen vain maailmoissa käytettävät tyypit.
+> Kooste koskee CCK-versiota 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86). Tarkista tiedot uudelleen aina CCK:n päivittyessä. Unityn rajapinnan sidonnat on lueteltu sivulla [Rajapinnan sidonnat](/wasm/api/bindings-surface/), jossa vain maailmoissa toimivat tyypit on merkitty erikseen.
 
-Valtaosa rajapinnasta on Unityn omaa. Esimerkiksi Camera, Mesh, Animator, NavMeshAgent, RectTransform, AudioSource, Material ja Texture2D toimivat Unityn ohjeiden mukaisesti, mutta vain maailmoissa toimivien jäsenten kutsuilla ei ole vaikutusta propeissa eikä avatareissa. Alla luetellaan CVR:n lisäämät luokat, joita Unityn ohjeet eivät käsittele. Ohjaa avustaja käyttämään muiden luokkien osalta Unityn dokumentaatiota.
+Suurin osa rajapinnasta on Unityn omaa rajapintaa. Camera, Mesh, Animator, NavMeshAgent, RectTransform, AudioSource, Material, Texture2D ja muut tyypit toimivat Unityn dokumentaation mukaisesti, mutta vain maailmoissa käytettävillä jäsenillä ei ole vaikutusta propeissa eikä avatareissa. Alla olevat luokat ovat CVR:n lisäämiä, joten niitä ei käsitellä Unityn dokumentaatiossa. Muilta osin tekoälytyökalun on syytä noudattaa Unityn dokumentaatiota. Taulukoista käy ilmi, mitkä jäsenet ovat olemassa, mitä argumentteja ne ottavat ja mitä ne palauttavat. Rajapintojen omilla sivuilla on tarkemmat kuvaukset. Anna avustajalle linkit niihin ennen vaativampien skriptien kirjoittamista.
 
-Taulukoissa luetellaan jäsenet ja kerrotaan lyhyesti, mitä argumentteja ne ottavat ja mitä ne palauttavat. Anna avustajalle linkit tarkempiin rajapintakohtaisiin ohjeisiin ennen kuin pyydät monimutkaisempaa koodia.
+### `WasmScripting`-nimiavaruus: käyttäytymiskomponentin kantaluokka ja ajoympäristön palvelut
 
-### `WasmScripting`-nimiavaruuden kantaluokka ja ajoympäristön palvelut [#wasmscripting-namespace-base-behaviour-and-runtime-services]
-
-Skriptiluokat periytyvät kantaluokasta `WasmBehaviour`.
+Skriptit periytyvät kantaluokasta `WasmBehaviour`.
 
 | Jäsen | Allekirjoitus | Huomautukset |
 |---|---|---|
-| `[ExternallyVisible]` (metodin attribuutti) | ei ole | Lisää jokaiseen julkiseen metodiin, jota Unityn pysyvä tapahtuma tai `TriggerScriptEvent` kutsuu. Ilman attribuuttia kutsulla ei ole vaikutusta. |
-| `[WasmSerialized]` (kentän attribuutti) | ei ole | Säilyttää kentän arvon tallennuksen ja latauksen yli. Ajonaikainen tila säilyy takaisinkutsujen välillä tavallisissa kentissä. |
+| `[ExternallyVisible]` (metodien attribuutti) | ei ole | Vaaditaan kaikissa julkisissa metodeissa, joita Unityn pysyvät tapahtumakuuntelijat tai `TriggerScriptEvent` kutsuvat. Ilman attribuuttia kutsulla ei ole vaikutusta. |
+| `[WasmSerialized]` (kenttien attribuutti) | ei ole | Välittää yksityisen kentän editorissa olevan arvon buildiin näyttämättä kenttää Inspectorissa. Käytä attribuuttia `[SerializeField]` kentissä, joiden arvot asetetaan Inspectorissa. Attribuutti ei sovellu pysyvään tallennukseen eikä ajonaikaisen tilan säilyttämiseen. |
 
-`Networking` välittää viestejä niiden peliasiakkaiden välillä, joissa sama sisältö on käynnissä. Rajapinta on käytettävissä maailmoissa, propeissa ja avatareissa, ja sen kutsut toimivat myös avatarin skriptissä, koska niihin ei liity käyttöoikeustarkistuksia.
-
-| Jäsen | Allekirjoitus |
-|---|---|
-| `OnReceiveMessage` | `delegate void(Player sender, Span<byte> message)` (tapahtuma, jolle voi asettaa käsittelijän) |
-| `SendMessage` | `(BufferWriter writer, short[] playerIds = null, SendType sendType = Unreliable, bool loopback = false) → void` |
-| `SendMessage` | `(Span<byte> message, short[] playerIds = null, SendType sendType = Unreliable, bool loopback = false) → void` |
-| `WillMessageBeDropped` | `(int messageSize) → bool` |
-| `NetworkCloggedPercentage` | `() → float` |
-| `GetInstanceOwner` | `() → Player` (nykyisessä pelin koontiversiossa paikkamerkki, joka ei palauta oikeaa pelaajaa. Käytä [pienimpään verkkotunnisteeseen perustuvaa ratkaisua](/wasm/networking/#authority-patterns).) |
-| `Ping` | ominaisuus, tyyppi `int` |
-| `GetServerStartTime` | `() → long` (Unix-aika millisekunteina) |
-| `GetServerUptime` | `() → long` (ms) |
-| `SendType` | Luettelotyyppi. Arvot ovat `Unreliable`, `UnreliableSequenced` ja `Reliable`. Kahdella ensimmäisellä lähetystavalla toimitusta ei taata. |
-
-`BufferWriter` on luokka, joka toteuttaa rajapinnan `IDisposable` ja pakkaa viestin tavuiksi. `BufferReader` on puolestaan `ref struct`, joka purkaa viestin tavuista. Molemmat tyypit kuvataan kokonaisuudessaan sivulla [BufferReader ja BufferWriter](/wasm/api/buffer-reader-writer/).
+`BufferWriter` (luokka, `IDisposable`) ja `BufferReader` (tyyppiä `ref struct` oleva tietuerakenne) pakkaavat ja purkavat viestien tavut. Kattava rajapintaviite on sivulla [BufferReader ja BufferWriter](/wasm/api/buffer-reader-writer/).
 
 | Jäsen | Allekirjoitus |
 |---|---|
 | `BufferWriter`-konstruktori | `(int initialSize = 64)` |
-| `BufferWriter.Write<T>` | `(T value)`, `(T? value)`, `(ReadOnlySpan<T> value)`, `(T[] value)`, tyyppirajoitteena `T : unmanaged` |
+| `BufferWriter.Write<T>` | `(T value)`, `(T? value)`, `(ReadOnlySpan<T> value)`, `(T[] value)` kun `T : unmanaged` |
 | `BufferWriter.Write` | `(string value, Encoding encoding = null)`, `(string[] value, Encoding encoding = null)` |
 | `BufferWriter.WriteRaw` / `Advance` | `(ReadOnlySpan<byte>)` / `(int byteCount)` |
 | `BufferWriter.Buffer` / `Span` / `Length` / `Position` | `byte[]` / `Span<byte>` / `int` / `int` |
@@ -164,7 +184,7 @@ Skriptiluokat periytyvät kantaluokasta `WasmBehaviour`.
 | `BufferReader.Read` | `(out string value, Encoding encoding = null)`, `(out string[] value, Encoding encoding = null)` |
 | `BufferReader.Length` / `Position` / `Remaining` / `EndOfMessage` | `int` / `int` / `int` / `bool` |
 
-`FileStorage` toimii pitkälti avain-arvovaraston tapaan, ja sitä voi käyttää vain maailmoissa, joissa on käyttöoikeus `WorldPermissions.FileStorageApiAllowed`. Peli tallentaa tiedostot paikallisten sovellustietojen alikansioon `ChilloutVR/WorldData/<worldId>/LocalStorage/`. Pelin nykyisessä buildissa tiedoston luominen edellyttää lisäksi käyttöoikeutta `FileStorageReadRawFiles`. Jos annetulla nimellä ei löydy tiedostoa, `ReadFile` aiheuttaa poikkeuksen. Kun `WriteFile` saa nollaa suuremman siirtymän, se kirjoittaa tiedot tiedoston loppuun. Yksityiskohdat kuvataan sivulla [Tiedostotallennus](/wasm/file-storage/).
+`FileStorage` on vain maailmoissa käytettävä, avain-arvovaraston kaltainen rajapinta. Sen käyttö edellyttää käyttöoikeutta `WorldPermissions.FileStorageApiAllowed`. Tiedostot sijaitsevat paikallisten sovellustietojen alikansiossa `ChilloutVR/WorldData/<worldId>/LocalStorage/`. Nykyisessä pelibuildissa tiedoston luominen edellyttää lisäksi käyttöoikeutta `FileStorageReadRawFiles`. Jos tiedostoa ei ole, `ReadFile` aiheuttaa poikkeuksen. Kun `WriteFile`-kutsun siirtymä on suurempi kuin 0, data lisätään koko tiedoston loppuun. Lisätietoja on sivulla [Tiedostotallennus](/wasm/file-storage/).
 
 | Jäsen | Allekirjoitus |
 |---|---|
@@ -177,35 +197,50 @@ Skriptiluokat periytyvät kantaluokasta `WasmBehaviour`.
 | `GetFileSize` | `(string fileName) → int` |
 | `GetTotalSize` / `GetTotalCapacity` | `() → long` / `() → long` |
 
-Skripti pyytää käyttäjältä käyttöoikeuksia ajon aikana `WorldPermissions`-rajapinnan kautta.
+`WorldPermissions` pyytää pelaajalta käyttöoikeuksia ajon aikana.
 
 | Jäsen | Allekirjoitus |
 |---|---|
-| `CurrentPermissions` | Staattinen `WorldPermissions` (tällä hetkellä myönnetyt käyttöoikeudet) |
-| `Request` | `static (WorldPermissions permissions) → void` (kerran istunnossa) |
+| `CurrentPermissions` | staattinen `WorldPermissions` (tällä hetkellä myönnetyt käyttöoikeudet) |
+| `Request` | `static (WorldPermissions permissions) → void` (enintään yksi pyyntö maailman latausta kohti, katso [Maailman käyttöoikeudet](/wasm/world-permissions/)) |
 | Kentät: `AccessUserIdentity` `bool` · `FileStorageApiAllowed` `bool` · `FileStorageReadRawFiles` `bool` · `FileStorageStorageLimit` `long` (oletus 4 Mt) · `HttpApiAllowed` `bool` · `HttpAllowedDomains` `string[]` |
 
-`WasmUtils` antaa skriptille tiedon sen suorituskontekstista. Eri kontekstit kuvataan sivulla `/wasm/permissions/`.
+`WasmUtils` kertoo skriptille sen suorituskontekstin. Sivulla `/wasm/permissions/` kuvataan eri kontekstien merkitys. Pelin aiheuttamat poikkeukset välittyvät Release-buildissa tyyppinä `WasmRemoteException` ja Debug-buildissa toiseen poikkeukseen käärittyinä. Sieppaa siis `Exception` ja lue `GetBaseException()`-metodin palauttama poikkeus ([Skriptin poikkeukset](/wasm/errors-and-debugging/#exceptions-in-your-script)).
 
 | Jäsen | Allekirjoitus |
 |---|---|
-| `GetObjectContext` | `() → CVRScriptObjectContext` (World / Prop / Avatar, määräytyy koonnissa `CVR_SCRIPTING_CONTEXT_*`-määrittelystä ilman isäntäkutsua) |
-| `GetScopeContext` | `(UnityEngine.Object unityObject) → CVRScriptScopeContext` (Self / ExternalContent / GameInternal / None) |
-| `GetOwnerContext` | `() → CVRScriptOwnerContext` (maailmoissa `Any`, esineissä `Self` esineen maailmaan tuoneelle pelaajalle ja `Other` muille, avatareissa `None` nykyisessä pelin koontiversiossa) |
+| `GetObjectContext` | `() → CVRScriptObjectContext` (World / Prop / Avatar, määräytyy koonnin aikana esikääntäjän määrittelystä `CVR_SCRIPTING_CONTEXT_*`, ei kutsua peliin) |
+| `GetScopeContext` | `(UnityEngine.Object unityObject) → CVRScriptScopeContext` (Self / ExternalContent / None) |
+| `GetOwnerContext` | `() → CVRScriptOwnerContext` (maailmoissa `Any`, propeissa propin maailmaan tuoneella pelaajalla `Self` ja muilla `Other`, avatareissa nykyisessä pelibuildissa `None`) |
 
-### `CVR`-nimiavaruuden pelinpuoleinen rajapinta [#cvr-namespace-game-side-surface]
+### `CVR`-nimiavaruus: pelin rajapinta
 
-Staattinen `LocalPlayer` viittaa paikalliseen pelaajaan, jonka peliasiakkaassa skripti suoritetaan. Rajapinta on käytettävissä maailmoissa ja propeissa, kun taas avatareissa toimivat ainoastaan jäsenet, joille ei tehdä käyttöoikeustarkistusta. Näitä ovat `PlayerObject`, `GetPlaySpaceScale`, `GetPlaySpaceOffset` ja `CharacterController`-luokan lukumetodit.
+`Networking` välittää viestejä samaa sisältöä suorittavien peliasiakkaiden välillä. Pelissä se ja `SendType` ovat nimiavaruudessa `CVR`, mutta Unityn käännöksessä käytettävässä CCK:n rajapintaversiossa ne kuuluvat nimiavaruuteen `WasmScripting`. Käytä siis molempia `using`-rivejä. Rajapinta toimii maailmojen, propien ja avatarien skripteissä, mutta avatarin käyttäjän peliasiakkaassa oleva avatarin kopio ei voi lähettää viestejä muille kopioille ([Verkkoliikenne](/wasm/networking/#avatar-scripts)).
+
+| Jäsen | Allekirjoitus |
+|---|---|
+| `OnReceiveMessage` | `delegate void(Player sender, Span<byte> message)` (tapahtuma, jolle voi asettaa käsittelijän) |
+| `SendMessage` | `(BufferWriter writer, short[] playerIds = null, SendType sendType = Unreliable, bool loopback = false) → void` |
+| `SendMessage` | `(Span<byte> message, short[] playerIds = null, SendType sendType = Unreliable, bool loopback = false) → void` |
+| `WillMessageBeDropped` | `(int messageSize) → bool` |
+| `NetworkCloggedPercentage` | `() → float` |
+| `GetInstanceOwner` | `() → Player` (paikkamerkki nykyisessä pelibuildissa, ei palauta todellista pelaajaa. Käytä sen sijaan [pienimmän verkkotunnisteen mallia](/wasm/networking/#authority-patterns)) |
+| `Ping` | ominaisuus `int` |
+| `GetServerStartTime` | `() → long` (palauttaa nykyisessä pelibuildissa arvon 0) |
+| `GetServerUptime` | `() → long` (nykyisessä pelibuildissa Unix-aika millisekunteina pelaajan omasta kellosta) |
+| `SendType` | luettelotyyppi: `Unreliable`, `UnreliableSequenced`, `Reliable` (kaksi ensimmäistä käyttävät epäluotettavaa lähetystä) |
+
+Staattinen `LocalPlayer` tarkoittaa kyseistä peliasiakasta käyttävää pelaajaa. Se on käytettävissä maailmoissa ja propeissa. Avatareissa toimivat vain jäsenet `PlayerObject`, `GetPlaySpaceScale` ja `GetPlaySpaceOffset` sekä tyypin `CharacterController` arvoja lukevat metodit.
 
 | Jäsen | Allekirjoitus |
 |---|---|
 | `PlayerObject` | `static Player` |
 | `GetPlaySpaceScale` | `() → float` |
 | `GetPlaySpaceOffset` | `() → Vector3` |
-| `SetHeadHiddenCamera` | `(Camera camera, bool hideHead) → void` (kameran on oltava oman sisältösi sisällä) |
+| `SetHeadHiddenCamera` | `(Camera camera, bool hideHead) → void` (kameran on oltava skriptin omassa sisällössä) |
 | `Respawn` | `() → void` |
 
-Paikallisen pelaajan liikkeestä ja fysiikasta huolehtii staattinen `LocalPlayer.CharacterController`, jonka kaikki noin 140 jäsentä luetellaan sivulla [LocalPlayer.CharacterController](/wasm/api/character-controller/).
+Staattinen `LocalPlayer.CharacterController` käsittelee paikallisen pelaajan liikkumista ja fysiikkaa. Sen noin 140 jäsentä on lueteltu sivulla [LocalPlayer.CharacterController](/wasm/api/character-controller/).
 
 | Jäsen | Allekirjoitus |
 |---|---|
@@ -214,38 +249,38 @@ Paikallisen pelaajan liikkeestä ja fysiikasta huolehtii staattinen `LocalPlayer
 | `SetPositionAndRotation` | `(Vector3 position, Quaternion rotation, bool updateGround) → void` |
 | `TeleportTo` | `(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity)` sekä ylikuormitus ilman kiertoa |
 | `GetVelocity` / `SetVelocity` | `() → Vector3` / `(Vector3) → void` |
-| `AddForce` / `AddExplosionForce` / `LaunchCharacter` | katso viitesivu |
+| `AddForce` / `AddExplosionForce` / `LaunchCharacter` | katso rajapinnan oma sivu |
 | `OffsetBy` / `MoveTo` | `(Vector3) → void` |
 | `SetImmobilized` | `(bool) → void` |
 | `IgnoreCollision` | `(Collider collider, bool ignore) → void` |
 | `SignalDiscontinuity` / `Reset` | `() → void` |
-| Kävelyn, lentämisen, uimisen, hyppäämisen, painovoiman ja maakosketuksen asetusten luku ja kirjoitus | `GetMaxWalkSpeed()`, `SetJumpImpulse(float)`, `SetOverrideGravity(...)`, ... |
+| Kävelyn, lentämisen, uimisen, hyppäämisen, painovoiman ja maakosketuksen asetusten lukeminen ja muuttaminen | `GetMaxWalkSpeed()`, `SetJumpImpulse(float)`, `SetOverrideGravity(...)`, ... |
 
-`Player`-kahva voi viitata paikalliseen pelaajaan tai toiseen pelaajaan.
+`Player` on kahva paikalliseen pelaajaan tai toiseen pelaajaan.
 
 | Jäsen | Allekirjoitus |
 |---|---|
 | `GetAllPlayers` / `GetRemotePlayers` | `static () → Player[]` |
-| `GetUserId` | `() → string` (vaatii käyttöoikeuden `AccessUserIdentity`) |
-| `GetUsername` | `() → string` (ei vaadi käyttöoikeutta) |
+| `GetUserId` | `() → string` (edellyttää käyttöoikeutta `AccessUserIdentity`) |
+| `GetUsername` | `() → string` (ei edellytä käyttöoikeutta) |
 | `GetNetworkId` | `() → short` |
 | `GetGameObject` | `() → GameObject` |
 | `GetViewPoint` / `GetVoicePoint` | `() → AvatarPoint` |
 | `GetInitialHeight` / `GetCurrentHeight` | `() → float` |
 | `GetGravity` | `() → Vector3` |
-| `SetOriginPosition` / `SetOriginRotation` | `(Vector3) → void` / `(Quaternion) → void` (aiheuttavat tässä koontiversiossa poikkeuksen `NotImplementedException`) |
+| `SetOriginPosition` / `SetOriginRotation` | `(Vector3) → void` / `(Quaternion) → void` (aiheuttavat poikkeuksen tässä buildissa. Sieppaa `Exception`, älä `NotImplementedException`-poikkeusta) |
 | `GetWornAvatar` | `() → Avatar` |
 | `GetSpawnedProps` | `() → Prop[]` |
 
-`Avatar`, `Prop` ja `Portal` toimivat kahvoina käyttäjien sisältöön, ja niiden hakumetodit noudattavat nimeämiskäytäntöä `Get*()`.
+`Avatar`, `Prop` ja `Portal` ovat kahvoja käyttäjien sisältöihin, ja niiden metodien nimet noudattavat `Get*()`-käytäntöä.
 
-| Jäsen | Avatar | Prop | Portal |
+| Jäsen | Avatar | Prop | Portaali |
 |---|---|---|---|
 | `GetAllAvatars` / `GetAllProps` (staattinen) | `() → Avatar[]` | `() → Prop[]` | ei ole |
 | `GetCurrentAvatar` / `GetCurrentProp` (staattinen) | `() → Avatar` | `() → Prop` | ei ole |
 | `GetWearer` / `GetSpawner` | `() → Player` | `() → Player` | ominaisuus `Spawner → Player` |
 | `GetName` / `GetContentId` | molemmat `() → string` | molemmat `() → string` | ei ole |
-| `GetRootObject` / `GetRootTransform` | `() → GameObject` / `() → Transform` | samat | ominaisuudet `RootObject` / `RootTransform` |
+| `GetRootObject` / `GetRootTransform` | `() → GameObject` / `() → Transform` | sama | ominaisuudet `RootObject` / `RootTransform` |
 | `GetPosition` / `SetPosition` | ei ole | ei ole | `() → Vector3` / `(Vector3) → void` |
 | `GetRotation` / `SetRotation` | ei ole | ei ole | `() → Quaternion` / `(Quaternion) → void` |
 | `IsAnchored` | ei ole | ei ole | `() → bool` |
@@ -253,7 +288,7 @@ Paikallisen pelaajan liikkeestä ja fysiikasta huolehtii staattinen `LocalPlayer
 | `SetCollisionExcludeLayers` | `(LayerMask) → void` | `(LayerMask) → void` | ei ole |
 | `GetCollisionExcludeLayers` / `ResetCollisionExcludeLayers` | molemmat | molemmat | ei ole |
 
-`AvatarPoint` kuvaa pelaajan katselu- tai äänipistettä. Koska katselupiste on avatarin pään luun lapsiobjekti, katselupisteen etusuunta seuraa luun asentoa ja voi siksi poiketa kameran suunnasta. Määritä tähtäimen suunta ominaisuuden `Camera.main` avulla. Tarkempi kuvaus on [CVR:n isäntäfunktioiden AvatarPoint-osiossa](api/cvr-bindings.md#avatarpoint).
+`AvatarPoint` tarkoittaa pelaajan katselupisteen tai äänipisteen sijaintia. Katselupiste on avatarin pääluun lapsiobjekti, joten etusuunta seuraa pääluun suuntaa eikä välttämättä kameran tarkkaa katselusuuntaa. Käytä tähtäyssuunnan määrittämiseen `Camera.main`-ominaisuutta. Tarkempi kuvaus on [CVR:n rajapintasivun AvatarPoint-osiossa](api/cvr-bindings.md#avatarpoint).
 
 | Jäsen | Allekirjoitus |
 |---|---|
@@ -262,21 +297,21 @@ Paikallisen pelaajan liikkeestä ja fysiikasta huolehtii staattinen `LocalPlayer
 | `GetPointRotation` / `GetLocalPointRotation` / `GetRelativePointRotation` | `() → Quaternion` |
 | `GetPointForward` / `GetPointRight` / `GetPointUp` | `() → Vector3` |
 
-Kahva `World` viittaa nykyiseen maailmaan ja on käytettävissä vain maailmoissa. Koska jokainen sen jäsen aiheuttaa pelin nykyisessä buildissa poikkeuksen `NotImplementedException`, käsittele poikkeus tai jätä jäsenet kutsumatta.
+`World` on kahva nykyiseen maailmaan, ja se on käytettävissä vain maailmoissa. Nykyisessä pelibuildissa jokaisen jäsenen käyttö aiheuttaa poikkeuksen myös maailmaskriptissä (lokissa lukee `NotImplementedException`, mutta skripti saa poikkeuksen `WasmRemoteException`, Debug-buildissa toiseen poikkeukseen käärittynä). Sieppaa `Exception` tai jätä rajapinta käyttämättä.
 
 | Jäsen | Allekirjoitus |
 |---|---|
 | `GetCurrentWorld` | `static () → World` |
-| `Name` / `ContentId` | ominaisuus, tyyppi `string` |
+| `Name` / `ContentId` | ominaisuus `string` |
 
-Vain maailmaskriptit voivat käyttää staattista rajapintaa `WorldSettings`.
+`WorldSettings` on staattinen ja käytettävissä vain maailmoissa.
 
 | Jäsen | Allekirjoitus |
 |---|---|
 | `SetPropVisibility` | `(bool visible) → void` |
 | `SetPlayerVisibility` | `(bool visible) → void` |
 
-Staattinen `CVRInput`-rajapinta välittää pelaajan syötteen kaikkien sisältötyyppien skripteille. Peli vastaanottaa `Set*`-metodeilla asetetun korvaavan syötteen vain, jos kutsu tulee maailman virtuaalikoneesta `OnInputReady`-tapahtuman aikana. Rajapinta kuvataan sivulla [CVRInput](/wasm/api/cvr-input/).
+Staattinen `CVRInput` välittää pelaajan syötteen kaikkien sisältötyyppien skripteille. `Set*`-metodeilla asetettu korvaava syöte välittyy peliin vain maailmaskriptistä `OnInputReady`-tapahtuman aikana. Katso [CVRInput](/wasm/api/cvr-input/).
 
 | Jäsen | Allekirjoitus |
 |---|---|
@@ -290,63 +325,49 @@ Staattinen `CVRInput`-rajapinta välittää pelaajan syötteen kaikkien sisält�
 | `SetInteractRight/Left` / `SetGripRight/Left` | kullekin `(float) → void` |
 | `CVRButton`-luettelotyyppi (liput, `ulong`) | `Jump`, `Sprint`, `InteractRight`, `InteractLeft`, `GripRight`, `GripLeft` |
 
-`CVRCamera`, `CVRPlayerCamera` ja `CVRPortableCamera` ovat yhä mukana CCK:ssa tynkäluokkina. Älä käytä niitä, sillä tässä CCK-versiossa ja pelin buildissa ei ole sidottu yhtäkään niiden jäsentä. Lisätietoja on sivulla [CVRCamera](/wasm/api/cvr-camera/).
+`CVRCamera`, `CVRPlayerCamera` ja `CVRPortableCamera` ovat käytettävissä vain Unityn käännöksessä käytettävässä CCK:n rajapintaversiossa. Skriptin koonnissa käytettävästä rajapinnasta ne puuttuvat kokonaan, joten niitä käyttävä skripti kääntyy Unityssa, mutta CCK:n koonti epäonnistuu (`CS0246` tai `CS0103`, tai `CS0234`, kun nimeksi kirjoitetaan `CVR.CVRCamera`). Käytä sen sijaan `Camera.main`-ominaisuutta ja omia kameroita (lisätietoja sivulla [CVR:n kamerat](/wasm/api/cvr-camera/)). `CVRUtils.CrashVM()` pysäyttää tarkoituksellisesti sisällön skriptit. Se on käytettävissä vain WASM-buildissa, joten sijoita kutsu ehdon `#if CVR_SCRIPTING_ENVIRONMENT` sisään.
 
-### `WasmScripting.ProxyExtensions` [#wasmscriptingproxyextensions]
+### `WasmScripting.ProxyExtensions`
 
 | Jäsen | Allekirjoitus |
 |---|---|
-| `IsDestroyed` (tyypin `object` laajennusmetodi) | `() → bool` (palauttaa toden, kun `UnityEngine.Object`-väliobjekti viittaa tuhottuun resurssiin) |
+| `IsDestroyed` (tyypin `object` laajennusmetodi) | `() → bool` (palauttaa toden, kun viitteen kohteena oleva objekti on tuhottu. `obj == null` tekee saman tarkistuksen) |
 
-Kooste kattaa CVR:n oman rajapinnan kokonaan. Muissa kutsuissa avustajan tulee käyttää UnityEnginen tai yllä kuvatun `WasmScripting`-rajapinnan tavallisia jäseniä ja kieltäytyä kirjoittamasta kutsuja, joille ei löydy vastinetta näistä rajapinnoista.
+Tässä on CVR:n oma rajapinta kokonaisuudessaan. Muiden tekoälyn ehdottamien kutsujen on löydyttävä UnityEnginen tai edellä kuvatun `WasmScripting`-rajapinnan tavallisista jäsenistä. Jos vastinetta ei löydy, avustajan tulee kieltäytyä kirjoittamasta keksittyjä kutsuja.
 
-## Tekoälyavustajan lähdesivut [#urls-to-feed-the-ai-or-have-it-fetch]
+## Tekoälyavustajan lähdesivut
 
-Seuraavien sivujen tiedot ovat hyödyllisiä silloinkin, kun avustajan kontekstiin mahtuu vain rajallinen määrä lähdeaineistoa.
+Seuraavat sivut kannattaa antaa avustajalle, vaikka ne vievät tilaa sen konteksti-ikkunasta.
 
 | Sivu | Mitä tekoäly löytää sivulta |
 |------|----------------------|
-| `/wasm/api/cvr-bindings/` | Tuontimoduulin `CVR` kaikki isäntäfunktiot ryhmiteltyinä. |
-| `/wasm/api/unity-surface/` | Unityn rajapinnan käytettävissä oleva osa, noin 280 sidontaa. |
-| `/wasm/api/not-exposed/` | Mitä hiekkalaatikko estää. Näin vältyt pitkältä selvittelyltä siitä, miksi esimerkiksi `File.WriteAllText` ei toimi. |
+| `/wasm/api/cvr-bindings/` | CVR:n rajapinnan kaikki jäsenet aihepiireittäin. |
+| `/wasm/api/unity-surface/` | Unityn rajapinnan toiminta skripteissä, kenen objekteja skripti saa muuttaa, vain maailmoissa toimivat tyypit ja jäsenet, turvallisuusrajoitukset sekä käytettävät Unity 2022:n nimet. |
+| `/wasm/api/types/` | Jokaiselle tyypille oma sivu, joka luettelee kaikki sidotut jäsenet ja niiden käyttökohteet, esimerkiksi `/wasm/api/types/unityengine/transform/`. |
+| `/wasm/api/not-exposed/` | Mitä hiekkalaatikko estää. Vähentää esimerkiksi sen selvittämiseen kuluvaa aikaa, miksi `File.WriteAllText` ei toimi. |
 | `/wasm/api/available-attributes/` | `[WasmSerialized]`, `[ExternallyVisible]` ja muut attribuutit. |
-| `/wasm/events/` | Tapahtumien tarkat nimet ja allekirjoitukset luettelotyypistä `ScriptEvent`. |
-| `/wasm/permissions/` | Eri sisältötyyppien linkittäjät sekä omistajan ja käyttöalueen tarkistukset. |
-| `/wasm/world-permissions/` | `FileStorageApiAllowed`, `AccessUserIdentity` ja muut käyttöoikeudet. |
-| `/wasm/unity-events-rewiring/` | Miten `[ExternallyVisible]` toimii ja mitä tapahtuu, jos se puuttuu. |
-| `/wasm/serialization/` | Miten `[WasmSerialized]` toimii ja miten ajonaikainen tila eroaa tallennettavasta tilasta. |
-| `/wasm/networking/` | `Networking.SendMessage`-metodin ylikuormitukset, `BufferWriter`- ja `BufferReader`-esimerkit sekä lähetystavat. |
-| `/wasm/api/buffer-reader-writer/` | Tarkka syntaksi viestien pakkaamiseen ja purkamiseen. Tekoälytyökalut keksivät helposti ylikuormituksia. |
-| `/wasm/errors-and-debugging/` | Tarkistimen kaikki virhetunnisteet ja niiden korjaukset sekä ohjeet pelin lokin lukemiseen, jos skripti kääntyy mutta ei toimi. |
-| `/wasm/examples/` ja `/wasm/examples/ports/` | Käytännössä toimivia esimerkkejä, myös UdonSharp-skriptien muunnoksia WASM-muotoon. |
+| `/wasm/events/` | Tapahtumien tarkat nimet ja allekirjoitukset. |
+| `/wasm/permissions/` | Mitä metodeja ja ominaisuuksia maailmojen, propien ja avatarien skriptit voivat käyttää ja mitä objekteja ne saavat käsitellä. |
+| `/wasm/world-permissions/` | Käyttöoikeuksien `AccessUserIdentity` ja `FileStorageApiAllowed` sekä tallennuskiintiön pyytäminen pelaajalta ja osittaisten hyväksyntöjen käsittely. |
+| `/wasm/unity-events-rewiring/` | Attribuutin `[ExternallyVisible]` toiminta koonnista tapahtumakutsuun asti sekä sen puuttumisen seuraukset. |
+| `/wasm/serialization/` | Attribuutin `[WasmSerialized]` toiminta ja Inspectorissa asetettujen arvojen välittyminen skriptiin. |
+| `/wasm/networking/` | Metodin `Networking.SendMessage` ylikuormitukset, tyyppien `BufferWriter` ja `BufferReader` käyttötavat sekä lähetystavat. |
+| `/wasm/api/buffer-reader-writer/` | Tarkka syntaksi viestien pakkaamiseen ja purkamiseen (tekoälytyökalut keksivät helposti ylikuormituksia). |
+| `/wasm/errors-and-debugging/` | Tarkistimen kaikki virhetunnisteet ja niiden korjaukset sekä pelin lokin lukeminen, kun skripti kääntyy mutta ei toimi. |
+| `/wasm/examples/` ja `/wasm/examples/ports/` | Toimivia toteutusmalleja, myös UdonSharp-skriptien muunnoksia WASM-muotoon. |
 
-Jos työkalussa on verkkohaku, pyydä sitä hakemaan sivut näistä osoitteista ja perustamaan vastauksensa niihin. Tähän käy Clauden WebFetch, Geminin verkkolähteitä hyödyntävä haku tai ChatGPT:n verkkohaku, jolloin avustajan ei tarvitse turvautua koulutusdataan.
+Jos työkalulla on verkkolähteiden tuki (Clauden WebFetch, Geminin verkkolähteisiin perustuva haku tai ChatGPT:n verkkohaku), pyydä sitä lukemaan sivut näistä osoitteista koulutusdataan turvautumisen sijaan.
 
-## Työkalukohtaiset ohjeet [#tool-specific-notes]
+## Työkalukohtaiset ohjeet
 
-### Claude [#claude]
+| Työkalu | Rajoitusten sijainti | Huomioitavaa |
+| --- | --- | --- |
+| Claude | Projektin ohjeet, osoitteet saman ohjetekstin Lähteet-osiossa. Ota WebFetch käyttöön ja pyydä Claudea lukemaan sidontasivu ennen rajapintoja koskeviin kysymyksiin vastaamista. | Claude kirjoittaa pitkiä XML-dokumentaatiokommentteja, joten pyydä yksirivisiä kommentteja ilman `<summary>`-lohkoja. Yhden `BufferWriter`- ja `BufferReader`-esimerkin jälkeen se osaa soveltaa näitä malleja hyvin. |
+| Gemini | Gem. Julkisen dokumentaation osoite toimii luotettavasti verkkolähteenä. | Gemini palaa muita nopeammin ehdottamaan `System.Net.Http`-kutsuja, joten pyydä sitä tarkistamaan tiedot lähteistä muutaman viestin välein. Se myös sekoittaa CVR:n tyypin `Player` VRChatin tyyppiin `VRCPlayerApi`. |
+| ChatGPT (GPT-4o, o1, o3, 4.5) | Custom Instructions tai Project. | Päättelymallit suunnittelevat viestitunnisteiden taulukon hyvin, joten pyydä kuvaus viestien tavumuodosta ennen koodia. 4o soveltuu yhden tiedoston skripteihin. Laajemmat toteutukset onnistuvat paremmin, kun malli laatii ensin suunnitelman. |
+| Ollama ja paikalliset mallit | Modelfile-tiedoston `SYSTEM`-kohta. Pidä kehote lyhyenä, koska paikalliset mallit kadottavat asiayhteyden muita nopeammin. | Vältä alle noin 8 miljardin parametrin malleja muissa kuin yksinkertaisissa skripteissä. Jaa laajempi työ vaiheisiin (käytettävien rajapintojen suunnittelu, koodin kirjoittaminen ja tarkistus), jotta kukin vaihe mahtuu pienempään konteksti-ikkunaan. |
 
-Rajoitukset sopivat hyvin projektin ohjeisiin. Lisää ne sinne ja kokoa osoitteet samaan ohjetekstiin Lähteet-otsikon alle. Ota WebFetch käyttöön ja pyydä Claudea lukemaan sidontasivu ennen kuin se vastaa rajapintoja koskeviin kysymyksiin.
-
-Koska Claude kirjoittaa usein usean kappaleen mittaisia XML-dokumentaatiokommentteja, pyydä siltä vain yksirivisiä kommentteja ilman dokumentaatiomerkkijonoja tai `<summary>`-lohkoja. Yksi esimerkki `BufferWriter`- ja `BufferReader`-tyyppien käytöstä riittää yleensä siihen, että Claude osaa soveltaa mallia.
-
-### Gemini [#gemini]
-
-Lisää rajoitukset Gemin ohjeisiin. Gemini alkaa kuitenkin Claudea nopeammin ehdottaa jälleen esimerkiksi `System.Net.Http`-kutsuja, joten pyydä sitä tarkistamaan tiedot lähteistä muutaman viestin välein. Julkisen dokumentaation osoite toimii tarkistuksen lähteenä luotettavasti.
-
-Tarkista heti alkuvaiheessa, että Gemini käyttää oikean luokan metodeja, sillä se sekoittaa toisinaan CVR:n `Player`-luokan VRChatin `VRCPlayerApi`-luokkaan.
-
-### ChatGPT (GPT-4o / o1 / o3 / 4.5) [#chatgpt-gpt-4o--o1--o3--45]
-
-Lisää rajoitukset mukautettuihin ohjeisiin tai projektiin. Päättelymallit o1 ja o3 suunnittelevat viestitunnisteiden taulukot hyvin, joten pyydä niitä kuvaamaan viestien tavumuoto ennen koodin kirjoittamista. 4o sopii yhden tiedoston skripteihin, mutta jos kokonaisuuteen kuuluu useita käyttäytymiskomponentteja, pyydä mallilta ensin suunnitelma.
-
-### Ollama ja paikalliset mallit [#ollama--local-models]
-
-Lisää rajoitukset Modelfile-tiedoston `SYSTEM`-kohtaan ja muotoile ne lyhyesti, sillä paikalliset mallit kadottavat asiayhteyden muita malleja nopeammin. Yksinkertaisimpia skriptejä lukuun ottamatta vältä malleja, joissa on alle noin 8 miljardia parametria.
-
-Jaa laajempi työ vaiheisiin. Suunnittele ensin, mitä rajapintoja skripti käyttää, kirjoita sitten koodi ja tarkista se lopuksi. Mallille riittää kussakin vaiheessa pienempi konteksti-ikkuna kuin silloin, kun kaikki kolme vaihetta tehdään kerralla.
-
-## Käyttäjän kehotepohja [#a-user-message-prompt-template]
+## Käyttäjän kehotepohja
 
 ```text
 Goal: <one sentence>
@@ -371,40 +392,42 @@ Before writing, list the bindings (which APIs from /wasm/api/*) and events
 
 Pyydä mallia luettelemaan sidonnat ja odottamaan vahvistusta ennen koodin kirjoittamista. Näin useimmat keksityt rajapinnat voi havaita jo ennen kuin malli käyttää niitä koodissa.
 
-## Tekoälyavustajien yleiset virheet [#common-pitfalls-ai-assistants-fall-into]
+## Tekoälyavustajien yleiset virheet
 
-Yleisin syy siihen, ettei skripti toimi eikä ilmoita virheestä, on Button-komponentin kohdemetodista puuttuva `[ExternallyVisible]`. Koodi voi näyttää oikealta, kääntyä ja latautua palvelimelle, vaikka painikkeen painallus ei käynnistä metodia. Etsi avustajan kirjoittamasta koodista jokainen `Button.onClick`-kutsun kohdemetodi ja varmista, että sillä on attribuutti.
+Yleisin virhe, joka ei aiheuta virheilmoitusta, on Button-komponentin kohdemetodista puuttuva `[ExternallyVisible]`. Koodi voi näyttää oikealta, kääntyä ja latautua palvelimelle, vaikka painikkeen painalluksella ei ole vaikutusta. Etsi tekoälyn kirjoittamasta koodista jokainen `Button.onClick`-tapahtuman kohdemetodi ja varmista, että sillä on attribuutti.
 
-`UnityEngine.Input.GetKey(...)` on käytettävissä vain maailmaskripteissä, joten käytä propeissa ja avatareissa kutsua `CVR.CVRInput.GetButtonDown(CVRButton.X)` tai lue akseleita `CVRInput.Movement` ja `Look`.
+`UnityEngine.Input.GetKey(...)` on sidottu vain maailmaskripteille. Käytä propeissa ja avatareissa kutsua `CVR.CVRInput.GetButtonDown(CVRButton.X)` tai lue akseleita `CVRInput.Movement` ja `Look`.
 
-Koska `System.IO.File`, `StreamReader` ja `Path.Combine` eivät ole käytettävissä, käytä pysyvään tallennukseen rajapintaa `WasmScripting.FileStorage`. Jotkin avustajat ehdottavat olematonta apumetodia `FileStorage.WriteAllText`, vaikka kirjoittamiseen on käytettävissä vain `WriteFile(name, Span<byte>)` ja sen ylikuormitus, joka ottaa argumentin `offset`. Myöskään tyyppejä `HttpClient` ja `UnityWebRequest` ei ole sidottu. CVR:n HTTP-kutsut edellyttävät maailman käyttöoikeutta, joka kuvataan sivulla `/wasm/world-permissions/`.
+`System.IO.File`, `StreamReader` ja `Path.Combine` eivät ole käytettävissä. Pysyvään tallennukseen käytetään rajapintaa `WasmScripting.FileStorage`, joka toimii vain maailmaskripteissä. Jotkin tekoälyavustajat keksivät apumetodin `FileStorage.WriteAllText`, vaikka kirjoittamiseen on käytettävissä vain `WriteFile(name, Span<byte>)` ja sen ylikuormitus, joka ottaa argumentin `offset`. Myöskään `HttpClient` ja `UnityWebRequest` eivät ole käytettävissä. Nykyisessä pelibuildissa ei ole HTTP-rajapintaa skripteille, vaan maailman HTTP-käyttöoikeus tallennetaan ainoastaan asetuksena.
 
-`async Task`-rakenteiden lisääminen kaikkialle ei auta, sillä WASM-moduuli suoritetaan yhdessä säikeessä. `async/await` toimii, mutta se ei mahdollista rinnakkaista suoritusta, eikä työsäikeitä voi käyttää. Ajonaikaiset kutsut `UnityEngine.Object.Find` ja `GameObject.Find` ovat käytettävissä, mutta hitautensa vuoksi niitä kannattaa välttää. Määritä objektiviitteet mieluummin valmiiksi Inspectorissa.
+Rakenteiden `async Task` lisääminen kaikkialle ei auta, sillä skriptit suoritetaan yhdessä säikeessä. `async/await` toimii, mutta ei mahdollista rinnakkaista suoritusta, eivätkä työsäikeet ole käytettävissä. Metodit `GameObject.Find` ja `Transform.Find` ovat sidottuja (metodiperhe `FindObjectOfType` ei ole), mutta haku on hidasta. Inspectorissa määritetyt viitteet toimivat paremmin.
 
-VRChatin UdonSharp-koodilla koulutetut työkalut voivat ehdottaa esimerkiksi tunnisteita `Networking.LocalPlayer.IsUserInVR()`, `[UdonSynced]`, `RequestSerialization()` ja `SendCustomNetworkEvent`, joita ei voi käyttää CVR:n WASM-skripteissä. Niiden vastineet kuvataan sivulla [UdonSharp-vastineet](/wasm/udonsharp-mapping/). Myöskään VRChatin vuorovaikutustapahtumaa `override void Interact()` ei ole WASMissa, joten kytke `CVRInteractable` kutsumaan metodia UnityEvent-tapahtuman kautta ja merkitse metodi attribuutilla `[ExternallyVisible]`.
+VRChatin UdonSharpilla koulutetut tekoälytyökalut ehdottavat esimerkiksi ilmauksia `Networking.LocalPlayer.IsUserInVR()`, `[UdonSynced]`, `RequestSerialization()` ja `SendCustomNetworkEvent`, joita ei voi käyttää CVR:n WASM-skripteissä. Niiden vastineet kuvataan sivulla [UdonSharp-vastineet](/wasm/udonsharp-mapping/). Myöskään VRChatin vuorovaikutustapahtumaa `override void Interact()` ei ole WASMissa. Kytke sen sijaan `CVRInteractable` kutsumaan metodia UnityEvent-tapahtuman kautta ja merkitse metodi attribuutilla `[ExternallyVisible]`.
 
-Avustajat saattavat olettaa, että `[WasmSerialized]` säilyttää ajonaikaisen tilan metodikutsujen välillä, vaikka attribuutti koskee vain tallennusta ja latausta. Säilytä ajonaikainen tila tavallisissa kentissä.
+Avustajat olettavat myös, että `[WasmSerialized]` säilyttää ajonaikaisen tilan metodikutsujen tai vierailujen välillä. Attribuutti välittää vain yksityisen kentän editorissa olevan arvon buildiin. Säilytä ajonaikainen tila tavallisissa kentissä ja tallenna vierailusta toiseen säilytettävät tiedot rajapinnalla `FileStorage`.
 
-## Tarkistuslista ennen julkaisua [#verification-checklist-before-you-ship]
+## Tarkistuslista ennen julkaisua
 
-1. Tarkista, että skriptiluokan määrittelyssä on `public partial` ja että luokka periytyy luokasta `WasmScripting.WasmBehaviour`.
-2. Varmista, että jokainen pysyvän UnityEvent-kuuntelijan kohdemetodi on `public` ja että sillä on `[ExternallyVisible]`. Tarkista myös, että Inspectorin kytkennöissä näkyvät metodien nimet vastaavat täsmälleen skriptissä käytettyjä nimiä.
+1. Tarkista, että luokka on `public partial` ja periytyy luokasta `WasmScripting.WasmBehaviour`.
+2. Varmista, että jokainen pysyvän UnityEvent-kuuntelijan kohdemetodi on `public` ja että sillä on attribuutti `[ExternallyVisible]`. Tarkista, että Inspectorin kytkennöissä näkyvät metodien nimet vastaavat täsmälleen skriptin nimiä.
 3. Varmista, ettei skripti tuo nimiavaruuksia `System.IO`, `System.Net` tai `System.Reflection.Emit` eikä käytä raskaita `System.Threading.Tasks`-rakenteita.
-4. Tarkista, että jokaiselle Unityn tai CVR:n rajapintakutsulle löytyy vastine sivulta `/wasm/api/cvr-bindings/` tai `/wasm/api/unity-surface/`. Nopeassa tarkistuksessa anna avustajalle sekä skripti että sidontasivut ja pyydä sitä merkitsemään kutsut, joille se ei löydä vastinetta.
-5. Varmista, että verkkokoodi käyttää tyyppejä `BufferWriter` ja `BufferReader` ja vertaa viestin saapuessa arvoa `sender` odotettuun lähettäjään. Lähettäjä voi olla esimerkiksi pienimmän verkkotunnisteen perusteella valittu ohjaava pelaaja, propin maailmaan tuonut pelaaja tai kohteen tunnisteen perusteella tunnistettu pelaaja.
-6. Käytä attribuuttia `[WasmSerialized]` vain kentissä, joiden arvon on säilyttävä, kun sisältö tallennetaan ja ladataan uudelleen. Jätä attribuutti pois laskureista ja selected[]-taulukoista.
-7. Varmista, ettei skriptiin ole kirjoitettu salaisuuksia suoraan. Uhkamalli on sama kuin Luassa, sillä skriptin jokainen tavu toimitetaan kaikille peliasiakkaille.
+4. Tarkista, että jokaiselle Unityn ja CVR:n rajapintakutsulle löytyy vastaava jäsen tyypin omalta sivulta kohdasta `/wasm/api/types/` tai sivulta `/wasm/api/cvr-bindings/`. Nopea tapa tarkistaa asia on antaa tekoälylle skripti ja kyseiset sivut ja pyytää sitä merkitsemään kaikki kutsut, joille se ei löydä vastinetta.
+5. Varmista, että verkkokoodi käyttää tyyppejä `BufferWriter` ja `BufferReader` ja vertaa viestin saapuessa arvoa `sender` odotettuun lähettäjään (pienimmän verkkotunnisteen perusteella valittu tilasta vastaava pelaaja, propin maailmaan tuonut pelaaja, kohdetunnisteen perusteella tunnistettu pelaaja tai muu odotettu lähettäjä). Tarkista myös viestin pituus ennen sen lukemista.
+6. Merkitse Inspectorissa asetettavat yksityiset kentät attribuutilla `[SerializeField]` ja jätä `[WasmSerialized]` pois laskureista ja selected[]-taulukoista.
+7. Varmista, ettei skriptissä ole koodiin kirjoitettuja salaisuuksia. Uhkamalli on sama kuin Luassa, sillä skriptin jokainen tavu toimitetaan kaikille peliasiakkaille.
+8. Tarkista, ettei yksikään skripti lisää omaa `WasmBehaviour`-luokkaa kutsulla `AddComponent<T>()`, joka aiheuttaa nykyisessä pelibuildissa poikkeuksen. Lisää skripti objektiin Unityssa ja poista komponentin valintamerkki, jos sen on oltava aluksi poissa käytöstä. Kytke se päälle koodissa komennolla `enabled = true`.
+9. Testaa skripti Unityn Play Mode -tilan lisäksi myös pelissä. Testaa maailma Build & Test -toiminnolla ja prop lähettämällä se palvelimelle ja tuomalla se maailmaan (Build & Test ei tuo propeja maailmaan nykyisessä pelibuildissa). Testaa verkossa toimiva tai vain omistajalle tarkoitettu koodi palvelimelle lähetetyllä sisällöllä ja toisella peliasiakkaalla.
 
-## Tekoälyavusteisen skriptauksen vianmääritys [#what-to-do-when-the-ai-is-stuck]
+## Tekoälyavusteisen skriptauksen vianmääritys
 
-Näytä avustajalle sidontasivuilla mainitut CCK:n tynkäluokat, kuten `CVR.Player`, sillä niistä käyvät ilmi metodien todelliset allekirjoitukset. Jos se ei riitä, pyydä avustajaa kirjoittamaan pieni testiskripti, joka käyttää vain kahta tai kolmea tarkistettavaa sidontaa, ja lähetä skripti palvelimelle. Mitä pienempi skripti on, sitä nopeammin ongelma löytyy.
+Anna avustajalle CVR:n tyyppien (esimerkiksi `CVR.Player`) rajapintasivu, jossa ovat tarkat allekirjoitukset. Anna Unityn jäsenestä tyypin oma sivu, josta käy ilmi, onko jäsen sidottu, ja josta löytyy linkki Unityn dokumentaatioon. Jos tämä ei riitä, pyydä avustajaa kirjoittamaan pieni testiohjelma, joka käyttää vain kahta tai kolmea epäselvää sidontaa, ja lähetä se palvelimelle. Mitä pienempi skripti on, sitä nopeammin ongelma löytyy.
 
-Jos tapahtumakutsu ei välity, kopioi koontilokin `[RewireUnityEvents]`-rivit avustajalle luettavaksi. Jos painike korostuu, kun osoitin on sen päällä, mutta painallus ei käynnistä kutsua, ongelma näkyy yleensä näillä riveillä.
+Jos tapahtumakutsu ei välity, kopioi koontilokin `[RewireUnityEvents]`-rivit tekoälylle luettavaksi. Jos painike korostuu osoittimen ollessa sen päällä mutta painallus ei käynnistä tapahtumaa, syy näkyy yleensä näissä riveissä.
 
-Jos skripti kääntyy mutta toimii pelissä väärin, anna avustajalle pelin `Player.log`-tiedosto. [Käännösvirheet ja virheenkorjaus -sivun ohje tekoälyavustajien käyttöön](/wasm/errors-and-debugging/#for-ai-assistants) kuvaa työvaiheet ja kertoo, mistä loki löytyy ja mitä rivejä siitä kannattaa etsiä.
+Jos skripti kääntyy mutta toimii pelissä väärin, anna tekoälylle pelin `Player.log`-tiedosto. [Käännösvirheet ja virheenkorjaus -sivun ohje tekoälyavustajille](/wasm/errors-and-debugging/#for-ai-assistants) kuvaa työvaiheet, lokin sijainnin ja etsittävät lokirivit.
 
-Jos ongelma ei ratkea yhdellä työkalulla, kokeile toista. Claude, Gemini ja ChatGPT erehtyvät eri asioissa, joten toisen avustajan arvio auttaa usein löytämään seuraavan vaiheen.
+Jos ongelma ei ratkea yhdellä työkalulla, kokeile toista. Claude, Gemini ja ChatGPT erehtyvät eri asioissa, joten toisen avustajan arvio auttaa usein etenemään.
 
-## Aiheesta lisää [#see-also]
+## Aiheesta lisää
 
-[Pikaopas](/wasm/quickstart/) neuvoo skriptin kirjoittamisen käsin, ja sivu [Skriptien kirjoittaminen](/wasm/authoring/) kattaa skriptin koko elinkaaren. Sivulla [Unity-tapahtumien uudelleenkytkentä](/wasm/unity-events-rewiring/) kuvataan, miten `[ExternallyVisible]` vaikuttaa koonnista tapahtumakutsuun asti. Sivulla [Käyttöoikeudet](/wasm/permissions/) käsitellään eri sisältötyyppien linkittäjiä sekä omistajan ja käyttöalueen tarkistuksia. [UdonSharp-vastineet](/wasm/udonsharp-mapping/) palvelee sekä VRChatista siirtyviä sisällöntuottajia että tekoälyavustajia, ja sivulla [Esimerkit](/wasm/examples/) on toteutuksia, joita avustaja voi käyttää mallina.
+[Pikaopas](/wasm/quickstart/) neuvoo skriptin kirjoittamisen käsin, ja [Skriptien kirjoittaminen](/wasm/authoring/) kattaa skriptin koko elinkaaren. [Unity-tapahtumien uudelleenkytkentä](/wasm/unity-events-rewiring/) kuvaa attribuutin `[ExternallyVisible]` toiminnan koonnista tapahtumakutsuun asti. [Käyttöoikeudet](/wasm/permissions/) kertoo, mitä rajapintoja ja objekteja kukin sisältötyyppi voi käyttää. [UdonSharp-vastineet](/wasm/udonsharp-mapping/) auttaa VRChatista siirtyviä sisällöntuottajia ja tekoälyavustajia. Sivulla [Esimerkit](/wasm/examples/) on toteutusmalleja, joita tekoäly voi käyttää mallina.

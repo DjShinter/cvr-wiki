@@ -1,143 +1,191 @@
 ---
 title: Vianmääritys
-description: CVR:n WASM-skriptien yleisimpien koonti- ja ajonaikaisten ongelmien tunnistaminen ja korjaaminen.
+description: CVR:n WASM-skriptien yleisimmät koonti- ja ajonaikaiset ongelmat, niiden tunnistaminen oireiden perusteella ja korjaaminen.
 tags: [wasm, troubleshooting]
-sourceHash: "46b629471d2f"
+sourceHash: "edf28996e493"
 ---
 
-Tällä sivulla kuvataan CVR:n WASM-skriptien tavallisimmat ongelmat, niiden oireet ja syyt sekä keinot niiden korjaamiseen. Sivu käsittelee erikseen Unityssä tai CCK:n julkaisuvaiheessa ilmeneviä koontiongelmia, pelissä ilmeneviä ajonaikaisia ongelmia sekä käyttöoikeuksiin, serialisointiin, verkkoliikenteeseen ja tallennukseen liittyviä skriptilogiikan ongelmia.
+Tälle sivulle on koottu CVR:n WASM-skriptien kehityksessä käytännössä vastaan tulevia ongelmia, niiden oireita, syitä ja korjauskeinoja. Ongelmat on ryhmitelty sen mukaan, ilmenevätkö ne Unityssä koonnin aikana vai pelissä lokiin kirjattavan virheen kanssa tai ilman lokimerkintää. Lisäksi käsitellään käyttöoikeuksiin, tallennukseen, verkkoliikenteeseen ja Unity-tapahtumiin liittyviä ongelmia.
 
-Sivulla [Kääntäjän virheet ja virheenkorjaus](errors-and-debugging.md) luetellaan skriptien tarkistimen kaikki tunnisteet ja selitetään, mistä C#-kääntäjän virheet ChilloutVR:ssä johtuvat. Samalla sivulla kerrotaan, missä pelin loki on ja mitä merkintöjä siitä kannattaa etsiä.
+Sivulta [Kääntäjän virheet ja virheenkorjaus](errors-and-debugging.md) löytyvät kaikki skriptien tarkistimen ilmoitustunnisteet, C#-kääntäjän virheet ja niiden syyt ChilloutVR:ssä sekä ohjeet pelin lokin löytämiseen ja olennaisten rivien etsimiseen.
 
-## Koontiongelmat [#build-time]
+## Koontiongelmat
 
-### Miksi ensimmäinen CCK-koonti jää kohtaan "Installing..."? [#first-cck-build-hangs-at-installing]
+### Miksi ensimmäinen CCK-koonti jää kohtaan "Installing..."?
 
-Jos edistymispalkissa lukee ensimmäisellä koontikerralla vielä usean minuutin jälkeen "Installing .NET SDK" tai "Installing WASI SDK", koonti saattaa yhä ladata .NET SDK:ta, WASI SDK:ta ja CCK:n WASM-moduulia paikallisten sovellustietojen alikansioon `ChilloutVR/CVRBuildTools/`. Anna ensimmäisen koonnin valmistua rauhassa, sillä seuraavat koonnit käyttävät välimuistiin tallennettuja työkaluja. Jos lataus on pysähtynyt, poista keskeneräiset `local-dotnet/`- ja `wasi-sdk/`-kansiot ja käynnistä koonti uudelleen, jotta `WasmBuildUtility.EnsureDotnetInstalled` lataa työkalut uudestaan.
+Edistymispalkissa lukee ensimmäisellä koontikerralla vielä useiden minuuttien jälkeen "Installing .NET SDK" tai "Installing WASI SDK". Ensimmäisellä kerralla CCK lataa .NET SDK:n, WASI SDK:n ja CCK:n WASM-moduulin paikallisten sovellustietojen alikansioon `ChilloutVR/CVRBuildTools/`, joten odotus on normaalia. Anna koonnin valmistua. Seuraavilla kerroilla CCK käyttää jo ladattuja tiedostoja. Jos lataus on todella pysähtynyt, poista keskeneräinen `local-dotnet`- tai `wasi-sdk`-kansio ja käynnistä koonti uudelleen. CCK lataa työkalut uudestaan.
 
-### Miksi WasmBehaviour-aliluokasta tulee `error CS0103`? [#error-cs0103-inside-a-wasmbehaviour-subclass]
+### Miksi tuodusta tyypistä tulee silti `error CS0103`?
 
-Unityn Console-ikkunassa näkyy virhe `The name 'Foo' does not exist in the current context`, vaikka tyyppi on tuotu. WASM-julkaisussa `Microsoft.NET.Sdk` käyttää CCK:n WASM-moduulin sovitekokoonpanoja Unityn täydellisen `UnityEngine`-DLL:n sijaan. Jos tyyppi, kuten `UnityEngine.Application`, puuttuu sovitekokoonpanoista, dotnet publish -vaihe epäonnistuu, vaikka Unity-editorin kääntäjä hyväksyisi tyypin. Poista viittaus tyyppiin tai käytä tilalla tyyppiä, jolle on sidonta. Puuttuvat sidonnat on lueteltu sivulla [Puuttuvat rajapinnat](api/not-exposed.md).
+Unityn Console-ikkunassa näkyy `The name 'Foo' does not exist in the current context`, vaikka Unityn oma kääntäjä hyväksyi skriptin. CCK kääntää skriptit toiseen kertaan CCK:n WASM-moduulia vasten. Moduuli sisältää vain skriptien käytettävissä olevat Unityn osat, joten sen ulkopuoliset tyypit (kuten `UnityEngine.Application`) aiheuttavat käännösvirheen. Poista viittaus tai korvaa tyyppi käytettävissä olevalla vaihtoehdolla. Puuttuvat rajapinnat on lueteltu sivulla [Puuttuvat rajapinnat](api/not-exposed.md).
 
-### Mistä kohdekehysvirhe `error NETSDK1005` johtuu? [#error-netsdk1005-no-matching-frameworks]
+### `error CS0104`: 'Object' is an ambiguous reference
 
-Jos dotnet publish ilmoittaa, ettei sopivaa kohdekehystä löydy ("No matching frameworks"), asennettu .NET SDK:n versio ei vastaa kohdassa `WasmBuildUtility.DotnetVersion` määritettyä versiota (nykyisessä CCK:ssa `10.0.100-preview.5.25277.114`). Poista `local-dotnet`-alikansio kansiosta `CVRBuildTools` ja anna koonnin asentaa juuri määritetty versio uudelleen.
+CCK lisää käännösvaiheessa jokaiseen skriptiin direktiivin `using System;` ja muutamia muita nimiavaruuksia. Pelkkä `Object` voi siis tarkoittaa tyyppiä `System.Object` tai `UnityEngine.Object`. Kirjoita koko nimi `UnityEngine.Object`.
 
-### Miksi koonti päättyy poikkeukseen `WasmCompilationException: Failed To Compile Wasm`? [#wasmcompilationexception-failed-to-compile-wasm]
+### `error NETSDK1005`: No matching frameworks
 
-Kun CCK-koonti päättyy tähän poikkeukseen, sen yläpuolella näkyy vähintään yksi `error`-rivi, tavallisesti `error CS*`. Poikkeusviesti sisältää myös komennon `dotnet publish` paluukoodin ja kaikki sen tulosterivit varoituksia lukuun ottamatta. Poikkeus kertoo, että skriptin WASM-käännös epäonnistui. Selaa Unityn Console-ikkunassa virheriveille ja korjaa niissä ilmoitetut virheet. Tavallisia syitä ovat edellä kuvattu puuttuva rajapintasidonta, reflektiota tarvitseva geneerinen metodi, jota kääntäjä ei pysty ratkaisemaan asetuksella `IlcDisableReflection=true`, sekä `async void` -metodi, joka palauttaa `Task`-olion `Update`-metodin tai tapahtumankäsittelijän ulkopuolelle.
+Asennetun .NET SDK:n versio poikkeaa CCK:ssa määritetystä versiosta (nykyisessä CCK:ssa `10.0.100-preview.5.25277.114`). Poista `local-dotnet`-alikansio kansiosta `CVRBuildTools` ja anna koonnin asentaa täsmälleen oikea versio uudelleen.
 
-### Miksi ILC ilmoittaa reflektioon liittyvistä virheistä? [#ilc-complains-about-reflection]
+### `WasmCompilationException: Failed To Compile Wasm`
 
-Varoitukset `IL2026`, `IL3050` ja `IL3002` käsitellään virheinä, ja niissä mainitaan "Using dynamic code". Koodi tarvitsee jossakin kohdassa ajonaikaista reflektiota, jonka oletusarvoinen csproj-tiedosto estää asetuksella `<IlcDisableReflection>true</IlcDisableReflection>`. Poista reflektio koodista, jos mahdollista, sillä Unity-sidonnat tarvitsevat sitä vain poikkeustapauksissa. Ota reflektio tarvittaessa käyttöön asetuksella `CCKWasmProjectDescriptor.enableReflection = true`. Tällöin moduulin koko kasvaa huomattavasti.
+CCK-koonti epäonnistuu tähän poikkeukseen, ja juuri sen yläpuolella on vähintään yksi `error`-rivi, yleensä `error CS`. Poikkeusviesti sisältää myös komennon `dotnet publish` paluukoodin ja kaikki tulosterivit varoituksia lukuun ottamatta. Selaa Unityn Console-ikkunassa ylöspäin virheriveille ja korjaa niissä ilmoitetut virheet. Tavallisia syitä ovat skriptien ulottumattomissa oleva rajapinnan jäsen, reflektiota tarvitseva koodi silloin, kun reflektio on pois käytöstä (oletusasetus), sekä `partial`-määreen puuttuminen `WasmBehaviour`-luokasta (`CS0260`).
 
-## CVR:n lokiin kirjattavat ajonaikaiset virheet [#runtime-errors-visible-in-the-cvr-log]
+### Reflektioon liittyvät varoitukset ja virheet
 
-Aina kun sidonta välittää poikkeuksen skriptille, isäntä kirjaa CVR:n lokiin rivin `<import> threw <Type>, dispatching to the wasm module to handle.` Lokiriviltä selviää tuonnin nimi, esimerkiksi `Transform_set_position_1`.
+Kääntäjä ilmoittaa reflektioon liittyvästä virheestä tai varoituksesta `IL2026`, `IL3050` tai `IL3002` tai mainitsee tekstin "Using dynamic code". Jokin koodin osa tarvitsee ajonaikaista reflektiota, jonka CCK kytkee oletusarvoisesti pois käytöstä. Poista mieluiten reflektio koodista, sillä skriptit tarvitsevat sitä hyvin harvoin. Vaihtoehtoisesti ota reflektio käyttöön valinnalla `enableReflection` komponentissa `CCKWasmProjectDescriptor`, mutta moduulin koko kasvaa tällöin huomattavasti.
 
-### Mistä poikkeus `WasmAccessDeniedException: X requires Self scope, the target object is ExternalContent.` johtuu? [#wasmaccessdeniedexception-x-requires-self-scope-the-target-object-is-externalcontent]
+## Ajonaikaiset virheet lokissa
 
-Skripti yritti muuttaa objektia, joka on sen oman sisällön juuriobjektin ulkopuolella. Näin käy esimerkiksi, kun skripti yrittää muuttaa toisen pelaajan avataria tai propin skripti yrittää muuttaa maailman objektia. Ulkoisten objektien tietoja voi lukea, mutta kirjoittaminen edellyttää viitettä oman sisällön juuriobjektin lapsiobjektiin. Jos kohteen käyttöalue on `None`, objekti kuuluu prefab-resurssiin. Käytä siinä tapauksessa skenessä olevaa instanssia.
+Kun peli hylkää kutsun, lokissa näkyvät kutsun nimi ja poikkeuksen tyyppi. Skripti saa poikkeuksen samalla viestillä (katso [Skriptin poikkeukset](errors-and-debugging.md#exceptions-in-your-script)).
 
-### Mistä poikkeus `WasmAccessDeniedException: X requires Self owner context, this script runs as Other.` johtuu? [#wasmaccessdeniedexception-x-requires-self-owner-context-this-script-runs-as-other]
+### Miksi tietylle poikkeustyypille määritetty `catch` ei koskaan suoritu tai käänny?
 
-Kutsu toimii vain sisällön omistajan peliasiakkaassa. Esimerkiksi `Prop.Destroy` edellyttää, että kutsun tekee propin maailmaan tuoneen pelaajan peliasiakas. Tarkista ennen kutsua, että ehto `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` täyttyy, tai lähetä omistajan peliasiakkaalle verkkoviesti, jotta se tekee kutsun.
+Julkaisuversiossa (Release) (oletusarvoisesti Build & Test -toiminnossa ja sisältöä lähetettäessä) kaikki pelin skriptissä aiheuttamat poikkeukset saapuvat tyyppinä `WasmScripting.WasmRemoteException` riippumatta lokissa mainitusta tyypistä. Virheenkorjausbuildissa (Debug) (CCK:n testitila tai Enable Debugging -valinta komponentissa `CCKWasmProjectDescriptor`) jokainen poikkeus kääritään toiseen poikkeukseen ennen kuin `catch` saa sen käsiteltäväksi. Poikkeustyyppien nimeäminen ei myöskään onnistu. `WasmRemoteException` puuttuu CCK:n versiosta, jota vasten Unity kääntää skriptit, ja `catch (WasmAccessDeniedException)` aiheuttaa CCK-koonnissa virheen `CS0246`. Sieppaa `Exception` ja lue `e.GetBaseException().Message` (katso [Skriptin poikkeukset](errors-and-debugging.md#exceptions-in-your-script)).
 
-### Miksi kaikki Unity-kutsut aiheuttavat poikkeuksen avatarin skriptissä? [#every-unity-call-throws-in-an-avatar-script]
+### `requires Self scope, the target object is ExternalContent.`
 
-Avatarin skriptissä kutsut aiheuttavat poikkeuksen `WasmAccessDeniedException` ja viestin "this script runs as None" silloinkin, kun skripti vain lukee arvon, kuten lausekkeella `transform.position`. Sama skripti kuitenkin toimii CCK:n testitilassa ja propeissa. Peliasiakas asettaa avatarin juuriobjektin objekti- ja omistajakontekstiksi arvon `None`. Käyttöoikeustarkistukset epäonnistuvat, koska yksikään käyttöoikeusmaski ei hyväksy arvoa `None`. Katso [Käyttöoikeudet](permissions.md#layer-2-the-script-context). Pelin nykyisessä buildissa ongelmaa ei voi korjata skriptissä. Rajaa avatarin skripti kutsuihin, joissa käyttöoikeuksia ei tarkisteta, tai siirrä logiikka propin skriptiin tai maailmaskriptiin.
+Skripti yritti muuttaa oman sisältönsä ulkopuolella olevaa objektia, esimerkiksi toisen pelaajan avataria tai propista käsin maailman objektia. Muiden sisältöjen tietoja voi lukea, mutta kirjoittaminen edellyttää oman maailman, propin tai avatarin sisällä olevaa objektia. Jos kohteen käyttöalueeksi ilmoitetaan `None`, kyseessä on prefab-resurssi. Käytä silloin skenessä olevaa instanssia.
 
-### Miksi skripti ei tee mitään eikä näytä virheilmoitusta? [#the-script-silently-does-nothing]
+### `requires Self owner context, this script runs as Other.`
 
-Jos kutsulla ei ole vaikutusta eikä siitä jää lokimerkintää, käy läpi taulukon tavallisimmat syyt.
+Kutsu toimii vain sisällön omistavassa peliasiakkaassa, propin tapauksessa sen maailmaan tuoneen pelaajan peliasiakkaassa. Yksi esimerkki on `Prop.Destroy`. Tarkista ehto `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` ennen kutsua tai lähetä verkkoviesti propin maailmaan tuoneen pelaajan peliasiakkaalle, jotta se tekee kutsun.
+
+### Miksi kaikki Unity-kutsut aiheuttavat poikkeuksen avatarin skriptissä?
+
+Avatarin skriptissä syntyy poikkeus, jonka viestissä lukee "this script runs as None", jopa pelkissä lukukutsuissa kuten `transform.position`. Sama skripti toimii kuitenkin CCK:n testitilassa ja propeissa. Nykyisessä pelin buildissa avatarin skripteillä ei ole omistajaa, joten jokainen skriptin käyttöoikeuksia tarkistava kutsu hylätään. Tätä ei voi korjata skriptissä (katso [Käyttöoikeudet](permissions.md#avatar-scripts)). Käytä avatarissa siellä toimivia kutsuja (CVR:n lukumetodeja, `Networking`, `Debug.Log`) tai siirrä logiikka propiin tai maailmaan.
+
+### Miksi lokissa näkyy `TrapException`?
+
+Peli keskeytti kutsun, koska sen laskentabudjetti ylittyi tai skriptissä tapahtui vakava virhe. Jos keskeytys tapahtuu sisällön käyttäytymiskomponenttien luonnin aikana, peli merkitsee sisällön skriptit kaatuneiksi eikä niitä enää suoriteta. Laskentabudjetin ylittyminen myöhemmässä tapahtumassa kesken skriptin suorituksen pysäyttää skriptit yhtä lailla. Peli jatkaa kutsuja, mutta jokainen myöhempi kutsu kyseiseen sisältöön epäonnistuu heti. Lokissa näkyy siis `TrapException` joka ruudulla, eikä yksikään sisällön skripti toimi ennen sisällön uudelleenlatausta. Myös metodista `OnWorldPermissionsChanged` sieppaamatta jäänyt poikkeus aiheuttaa lokiin merkinnän `TrapException`, mutta silloin skriptit jatkavat toimintaansa.
+
+Jaa raskas laskenta usealle ruudulle ja vältä pitkiä silmukoita, joissa käydään läpi pelaajia tai skenen objekteja. Propeilla ja avatareilla on laskenta-aikaa enintään 50 ms kutsua kohti ja noin 50 ms sekunnissa, maailmoilla 200 ms kutsua kohti ja noin 200 ms sekunnissa (katso [Rajoitukset](limits.md#compute-budget)).
+
+### Miksi tekstuuri-, varjostin- tai fysiikkakutsu aiheuttaa poikkeuksen?
+
+Suojaus on hylännyt kutsun argumentit. Se hylkää tekstuurit, joiden sivun pituus ylittää 16 384 pikseliä tai koko 1 GiB:n, sekä alustamattomat tekstuurit. Suojaus hylkää myös globaalit varjostinominaisuudet, joiden nimessä ei ole etuliitettä `_CCK`, `_AudioTexture` tai `_Udon`, yli 1 000:n painovoima-arvot ja arvot, jotka eivät ole äärellisiä lukuja. Noudata sivun [Rajoitukset](limits.md#guards) lukuarvoja.
+
+### Miksi yhden skriptin virhe estää muiden skriptien `Update`-kutsut?
+
+Peli kutsuu sisällön kaikkien käytössä olevien käyttäytymiskomponenttien `Update`-metodia (ja muita joka ruudulla suoritettavia tapahtumametodeja) yhdellä kierroksella vuorotellen järjestyksessä, johon skripti ei voi vaikuttaa (`[DefaultExecutionOrder]` ei vaikuta siihen, katso [Suoritusjärjestys](events.md#execution-order)). Jos yhden käyttäytymiskomponentin `Update`-metodista pääsee poikkeus ulos, kierros päättyy siltä ruudulta. Komponentit, joiden vuoro ei vielä tullut, eivät myöskään saa `Update`-kutsua, ja lokissa näkyy poikkeus joka ruudulla. Korjaa poikkeuksen syy tai sieppaa poikkeus virheen aiheuttavassa `Update`-metodissa.
+
+## Ajonaikaiset ongelmat ilman lokimerkintää
+
+### Miksi skripti ei tee mitään eikä näytä virheilmoitusta?
+
+Kutsu ei vaikuta mihinkään eikä lokiin tule merkintää. Tavallisimmat syyt ovat seuraavat.
 
 | Syy | Tarkistus |
 | --- | --- |
-| Funktio on käytettävissä vain maailmoissa ja kutsut sitä esineen tai avatarin skriptistä. Esineen linkittäjästä puuttuu funktio, joten tuonnin tilalla on tyhjä tynkä. | [Rajapinnan sidonnat](api/bindings-surface.mdx) ja [Arkkitehtuuri](architecture.md#what-only-the-world-linker-has). |
-| Funktiolla ei ole sidontaa tässä peliasiakkaassa. | Etsi sidontaa pelin tyyppikohtaisesta sidontaluokasta (esimerkiksi `WasmScripting.Bindings.UnityEngine.TransformLinks`), yhteensopivuussidontaluokasta `WasmScripting.Bindings.Legacy2022.Legacy2022Links` tai CVR:n sidontaluokista (`PlayerBindings` ja muut vastaavat). |
-| Kutsu kohdistuu ylikuormitukseen, jota peli ei sido esineille eikä avatareille, vaikka osalle ylikuormituksista on sidonta. Nykyisessä pelin koontiversiossa tämä koskee kutsuja `new Texture2D(...)` ja `Graphics.DrawMeshInstanced`. Esineissä kummastakin on sidottu vain Unity 2022:n yhteensopivuustuontien lisäämä ylikuormitus. | Jäsenen kohdalla oleva merkintä [tyyppiviitteessä](api/types/) kertoo, mikä ylikuormitus toimii. |
-| CCK:n moduuli määrittelee rajapinnan, jolle pelissä ei ole sidontaa (`CVR.CVRClone`). | [Puuttuvat rajapinnat](api/not-exposed.md#in-the-module-but-not-callable). |
-| Tynkäkutsu palautti objektin. Tynkä palauttaa kahvan `0`, joka ei ole null. Null-tarkistus menee siis läpi, ja seuraava kutsu epäonnistuu tai kohdistuu eri objektiin. | Tarkista sisältötyyppi ennen kutsua. Pelkkä paluuarvon tarkistus ei riitä. |
-| Tapahtumametodin nimi poikkeaa luettelotyypissä `UnityEvents` tai `GameEvents` olevasta nimestä. | Käytä nimeä `OnWorldPermissionsChanged` nimen `OnPermissionsResult` tilalla. |
-| UnityEventin pysyvää kutsua ei kytketty uudelleen. | Varmista, että kutsun kohde on `WasmBehaviour`-aliluokka, ja kokoa sisältö uudelleen. |
-| Suojaus rajasi arvoa. Esimerkiksi `Light.cullingMask` jättää tasot 13, 14 ja 15 pois, ja varjoetäisyydelle on rajat. | [Rajoitukset](limits.md#guards). |
+| Kutsu toimii vain maailmoissa, ja skripti on propissa tai avatarissa, jossa kutsu kääntyy mutta ei tee mitään. | Jäsenen saatavuusmerkintä sen [tyyppiviitesivulla](api/types/) tai [Rajapinnan sidonnat](api/bindings-surface.mdx). |
+| CCK:n moduuli sisältää rajapinnan, mutta pelissä sen kutsulla ei ole vaikutusta (`CVR.CVRClone`). | [Puuttuvat rajapinnat](api/not-exposed.md#in-the-module-but-not-callable). |
+| Vain maailmoissa toimiva kutsu palautti objektin. Paluuarvo ei ole `null`, joten null-arvon tarkistus menee läpi ja seuraava objektiin kohdistuva kutsu epäonnistuu tai kohdistuu asiaankuulumattomaan objektiin. | Tarkista sisältötyyppi ennen kutsua. |
+| Tapahtumametodin nimessä on kirjoitusvirhe, joten peli ei koskaan kutsu sitä. | Vertaa nimeä sivulla [Tapahtumat](events.md) annettuihin nimiin. Käyttöoikeustapahtuman nimi on `OnWorldPermissionsChanged`. CCK:n omissa kommenteissa mainitaan edelleen vanha nimi `OnPermissionsResult`, jota peli ei koskaan kutsu. |
+| UnityEventin kohdemetodilta puuttuu `[ExternallyVisible]`. | Katso [Miksi UnityEvent-kutsut eivät tavoita skriptiä?](#unityevent-calls-do-not-reach-the-script). |
+| Suojaus rajoitti arvoa. Esimerkiksi `Light.cullingMask` jättää tasot 13, 14 ja 15 pois, ja varjoetäisyyttä rajoitetaan. | [Rajoitukset](limits.md#guards). |
+| Koodi suoritetaan sisällön kopiossa, jossa omistajuustarkistus päättää suorituksen ennenaikaisesti. | Kirjaa `WasmUtils.GetOwnerContext()` lokiin jokaisessa peliasiakkaassa. |
 
-Vertaa tapahtumametodien nimiä luettelotyyppien `WasmScripting.Enums.UnityEvents` ja `GameEvents` arvoihin ja varmista sidontaluetteloista, että kutsuttaville jäsenille on sidonta. Rajaa vain maailmoissa käytettävä koodi ehdolla `#if CVR_SCRIPTING_CONTEXT_WORLD`.
+Rajaa vain maailmoissa toimiva koodi ehdolla `#if CVR_SCRIPTING_CONTEXT_WORLD`, jotta propin tai avatarin buildiin ei päädy kutsuja, joilla ei ole vaikutusta.
 
-### Miksi lokissa näkyy `TrapException`? [#trapexception-in-the-log]
+### Miksi prop lakkaa reagoimasta sen maailmaan tuoneen pelaajan poistuttua?
 
-Kutsu on ylittänyt laskentabudjettinsa tai vierasmoduulissa on tapahtunut WASM-suoritusvirhe, jonka syynä voi olla muistialueen rajat ylittävä viittaus, unreachable-käsky tai käsittelemätön poikkeus. Jos virhe sattuu latauksen tai käyttäytymiskomponentin luonnin aikana, virtuaalikone merkitään kaatuneeksi eikä se enää käsittele tapahtumia. Myöhemmissä tapahtumissa virhe kirjataan lokiin ja virtuaalikone jatkaa suoritusta. Jos budjetti ylittyy `Update`-metodissa, virhe toistuu joka ruudulla.
+Propin omistaja määräytyy, kun kukin kopio ladataan. Jos prop jää maailmaan sen tuoneen pelaajan poistuttua, jäljellä olevien kopioiden omistajakonteksti on aina `Other`. Vain kontekstissa `Self` suoritettava koodi ei siten suoritu missään, ja `Prop.GetCurrentProp().GetSpawner()` vastaa vertailussa arvoa `null`. Käsittele propin maailmaan tuoneen pelaajan poistuminen tapahtumassa `OnPlayerLeft` ja pysäytä propin toiminta sivun [Propien skriptaus](prop-scripting.md#when-the-spawner-leaves) esimerkin mukaisesti.
 
-Jaa raskas laskenta usealle ruudulle, vältä pitkiä silmukoita, jotka käyvät läpi pelaajia tai skenen objekteja, ja käsittele ennakoitavat poikkeukset tapahtumankäsittelijöissä. Propeilla ja avatareilla laskenta-aikaa on enintään 50 ms kutsua kohti ja 50 ms sekunnissa, maailmoissa vastaavasti 200 ms kutsua kohti ja 200 ms sekunnissa. Katso [Rajoitukset](limits.md#compute-budget).
+## Serialisointi uudelleenkoonnin jälkeen
 
-### Miksi tekstuuri-, varjostin- tai fysiikkakutsu aiheuttaa poikkeuksen `InvalidOperationException`? [#invalidoperationexception-from-a-texture-shader-or-physics-call]
+### Miksi julkinen kenttä palaa oletusarvoonsa koonnin jälkeen?
 
-Suojaus on hylännyt kutsun argumentit. Suojaus hylkää tekstuurit, joita ei ole alustettu tai joiden koko ylittää 16 384 pikseliä tai 1 GiB:n. Suojaus hylkää myös globaalit varjostinominaisuudet, joiden nimi ei ala etuliitteellä `_CCK`, `_AudioTexture` tai `_Udon`, sekä yli 1 000:n painovoima-arvot ja arvot, jotka eivät ole äärellisiä. Noudata sivulla [Rajoitukset](limits.md#guards) annettuja rajoja.
+Unityn Inspector-ikkunassa asetettu arvo palautuu oletusarvoonsa CCK-koonnin jälkeen. Kenttä on `public`, mutta sen tyyppiä ei tueta, tai kyseessä on oma luokka tai tietuerakenne, jonka jotakin kenttää ei tueta (yksikin yksityinen kenttä ilman `[SerializeField]`-attribuuttia, automaattinen ominaisuus tai kenttä, jonka tyyppiä ei tueta, riittää siihen, että koko tyyppi ohitetaan). Vaihda tuettuun tyyppiin, lisää omaan tyyppiin `[Serializable]` ja `partial` ja korjaa sen kentät (katso [Serialisointi](serialization.md#your-own-classes-and-structs)).
 
-### Miksi `OnWorldPermissionsChanged` ei laukea? [#onworldpermissionschanged-never-fires]
+### Miksi yksityinen kenttä menettää Inspectorissa asetetun arvonsa?
 
-Skripti ei reagoi, kun käyttäjä vaihtaa käyttöoikeuden tilaa CVR:n käyttöliittymässä. Tapahtuma jää käsittelemättä, jos metodin nimi ei vastaa täsmälleen luettelotyypin arvoa, metodi on staattinen tai sillä on parametreja. Metodi voi olla yksityinen, sillä haku käyttää lippuja `BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic`. Tapahtuma edellyttää parametritonta metodia, joten tarkista, että metodin allekirjoitus on täsmälleen `void OnWorldPermissionsChanged()`.
+Yksityinen kenttä saa pelissä oletusarvonsa Inspectorissa asetetun arvon sijaan. Lisää siihen `[SerializeField]` kuten Unityssä yleensä. Attribuutti tuo kentän näkyviin Inspectoriin ja siirtää sen arvon buildiin. Pelkkä `[WasmSerialized]` ei tuo kenttää näkyviin Inspectorissa, vaan siirtää buildiin arvon, joka kentällä on editorissa koontihetkellä. Kumpikaan attribuutti ei tallenna arvoja, joita skripti muuttaa ajon aikana. Kenttä palautuu koonnissa asetettuun arvoon jokaisella sisällön latauskerralla, joten säilytä käyntikertojen yli tarvittavat tiedot [tiedostotallennuksessa](file-storage.md).
 
-## Ajonaikaiset muutokset uudelleenkoonnin jälkeen [#runtime-silent-behaviour-changes-after-rebuild]
+### Miksi julkinen kenttä säilyttää arvonsa odottamatta?
 
-### Miksi julkinen kenttä palaa oletusarvoonsa koonnin jälkeen? [#public-field-reset-after-rebuild]
+Myös päinvastainen tilanne on mahdollinen. Ajonaikaiselle tilalle tarkoitettu julkinen kenttä säilyttää editorissa olleen arvonsa, sillä julkiset kentät serialisoidaan oletusarvoisesti. Lisää kenttään `[NonWasmSerialized]`-attribuutti.
 
-Unityn Inspector-ikkunassa asetettu arvo korvautuu oletusarvolla CCK-koonnin jälkeen, jos `public`-kentän tyyppiä ei tueta tai kentän sisältävältä luokalta puuttuu `[WasmSerialized]`-attribuutti. Vaihda kenttä tuettuun tyyppiin (katso [Serialisointi](serialization.md)) tai lisää omaan luokkaan attribuutti `[WasmSerialized]`.
+## Maailman käyttöoikeudet
 
-### Miksi yksityinen kenttä nollautuu jokaisella latauskerralla? [#private-field-resets-on-every-load]
+### Miksi käyttöoikeuspyyntö ei koskaan tule näkyviin?
 
-Yksityisiä kenttiä ei oletusarvoisesti serialisoida, joten yksityinen laskuri tai välimuisti palautuu nollaan, kun skripti ladataan uudelleen. Jos kentän arvon on säilyttävä latauskertojen välillä, lisää kenttään `[WasmSerialized]`-attribuutti.
+Peli näyttää enintään yhden käyttöoikeuspyynnön maailman latauskertaa kohti. Pyyntöä ei näytetä lainkaan, jos pyydetyt oikeudet vastaavat pelaajan maailmalle jo tallentamia valintoja. Tarkista seuraavat asiat järjestyksessä.
 
-### Miksi julkisen kentän arvo säilyy, vaikka sen pitäisi nollautua? [#public-field-unexpectedly-persists]
+1. Skripti on maailmaskripti. Propissa tai avatarissa `WorldPermissions.Request` ei tee mitään.
+2. Pyyntö tehdään metodissa `Start` tai myöhemmin. Peli saattaa hylätä metodista `Awake` tehdyn pyynnön tai pyynnön, joka tehdään maailman latautuessa saapuvan `OnWorldPermissionsChanged`-kutsun aikana.
+3. Mikään muu skripti ei ole tehnyt pyyntöä aiemmin samalla käyntikerralla. Vain ensimmäinen pyynnön näkyviin tuova kutsu huomioidaan.
+4. Pelaaja ei ole jo tallentanut vastausta, joka vastaa täsmälleen pyydettyjä oikeuksia. Poista maailman tietokansiosta `WasmPermissions.json`, jotta pyyntöä voi testata uudelleen (kansion sijainti on sivulla [Maailman käyttöoikeudet](world-permissions.md#testing)).
+5. `Request` ei aiheuttanut poikkeusta. Jos kohdassa `HttpAllowedDomains` on verkkotunnus, jonka alussa ei ole `https://`, poikkeuksen viesti on `only https protocol is allowed in http api`.
 
-Esimerkiksi käyttöliittymän tilaa seuraava laskuri tai virheenkorjauslaskuri ei nollaudu, koska julkiset kentät serialisoidaan oletusarvoisesti. Lisää kenttään `[NonWasmSerialized]`-attribuutti.
+### Miksi käyttöoikeuspyyntö näkyy jokaisella käyntikerralla?
 
-## Verkkoliikenne [#networking]
+Pelaajan tallentama vastaus eroaa pyynnöstä, joten pyyntö näytetään jokaisella käyntikerralla uudelleen. Pelaaja on joko poistanut jonkin oikeuden käytöstä tai `FileStorageStorageLimit` ei vastaa mitään liukusäätimen askelarvoa, jolloin tallennettu arvo ei voi koskaan vastata pyydettyä. Pyydä liukusäätimen arvoa vastaavaa kiintiötä, esimerkiksi 64 kt, 1 Mt tai 4 Mt. Katso sivun [Maailman käyttöoikeudet](world-permissions.md#asking) ohjeet pyynnön näyttämiseen vain kerran.
 
-### Miksi `Networking.SendMessage` epäonnistuu ilman virheilmoitusta? [#networkingsendmessage-silently-fails]
+### Miksi `OnWorldPermissionsChanged` ei koskaan laukea?
 
-Jos yksikään toinen peliasiakas ei saa kutsulla `Networking.SendMessage(...)` lähetettyä viestiä, viestin sisältö saattaa ylittää 8 113 tavua tai lähetysjono 256 kt. Kummassakin tapauksessa `Networking.WillMessageBeDropped(size)` palauttaa arvon true. Myös lähetyspiikin budjetti voi olla lopussa. Tarkista ruuhkatilanne metodilla `Networking.NetworkCloggedPercentage()` ja harvenna lähetyksiä, jos sen palauttama prosenttiluku on suuri. Luettelossa `playerIds` saattaa olla vain instanssista jo poistuneiden pelaajien tunnisteita tai pelkästään paikallisen pelaajan tunniste. Jos myös lähettäjän on saatava kaikille osoitettu viesti, käytä argumenttia `loopback: true`.
+Metodin nimessä on kirjoitusvirhe (oikea nimi on `OnWorldPermissionsChanged`), tai skripti on propissa tai toisen pelaajan avatarin kopiossa, joissa metodia ei kutsuta (avatarin käyttäjän oma kopio saa maailman tapahtuman, katso [Maailman käyttöoikeudet](world-permissions.md#props-and-avatars)). Metodia ei myöskään kutsuta, kun pelaaja painaa käyttöoikeuspyynnössä Ignore-painiketta. Sekä `void OnWorldPermissionsChanged()` että `void OnWorldPermissionsChanged(WorldPermissions granted)` toimivat yksityisinä tai julkisina metodeina. Peli kutsuu metodia kerran maailman latautuessa, vaikka oikeuksia ei olisi pyydetty. Määritä metodille joko ei yhtään parametria tai täsmälleen yksi `WorldPermissions`-parametri. Muuntyyppisellä parametrilla koonti onnistuu, mutta kutsu epäonnistuu tyyppimuunnosvirheeseen aina tapahtuman saapuessa.
 
-Jaa viestin sisältö osiin, harvenna lähetyksiä tai päivitä pelaajaluettelo sen mukaan, mistä ongelma johtuu. Kaikki viestien hylkäysehdot on kuvattu sivulla [Verkkoliikenne](networking.md).
+### Miksi `Player.GetUserId()` palauttaa arvon `00000000-0000-0000-0000-000000000000`?
 
-### Miksi tapahtumankäsittelijät suoritetaan väärässä peliasiakkaassa? [#handlers-fire-on-the-wrong-client]
+Pelaaja ei ole myöntänyt User Identity -käyttöoikeutta tälle maailmalle, tai arvo luetaan `OnWorldPermissionsChanged`-kutsussa, joka seuraa pelaajan Apply-painikkeen painallusta. Tällöin lukukutsu palauttaa vielä edellisen valinnan mukaisen arvon. Lue arvo seuraavalla ruudulla.
 
-Yhdelle peliasiakkaalle tarkoitettu logiikka saattaa käynnistyä kaikissa peliasiakkaissa tai jäädä kokonaan suorittamatta. Kaikki peliasiakkaat suorittavat saman skriptin, joten skripti määrää, mikä pelaaja vastaa jaetusta tilasta. Ehto `Networking.GetInstanceOwner() == LocalPlayer.PlayerObject` on epätosi kaikissa peliasiakkaissa, koska pelin nykyisessä buildissa `GetInstanceOwner()` on paikkamerkki, joka ei palauta todellista pelaajaa.
+## Tiedostotallennus
 
-Valitse tilasta vastaava pelaaja skriptissä. Poimi metodin `Player.GetAllPlayers()` palauttamasta luettelosta pelaaja, jolla on pienin verkkotunniste, jolloin kaikki peliasiakkaat päätyvät samaan valintaan. Poistu metodista heti, jos valittu pelaaja ei ole `LocalPlayer.PlayerObject`. Kun tila vastaanotetaan, hyväksy se vain tilasta vastaavalta pelaajalta. Sivulla [Verkkoliikenne](networking.md#authority-patterns) on apumetodi sekä ohjeet pelaajien liittymisen ja poistumisen käsittelyyn. Käytä propin skriptissä ehtoa `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, jotta jaetusta tilasta vastaa propin maailmaan tuonut pelaaja.
+### Miksi `FileStorage`-kutsut aiheuttavat poikkeuksen tai eivät tee mitään?
 
-## Tiedostotallennus [#file-storage]
+Propissa tai avatarissa kutsuilla ei ole vaikutusta ja ne palauttavat tyhjiä arvoja ilman virheilmoitusta. Maailmassa ne aiheuttavat poikkeuksen, jonka viesti on "File Storage API is currently not permitted.", kunnes pelaaja sallii File Storage -käyttöoikeuden.
 
-### Miksi `FileStorage`-kutsut aiheuttavat poikkeuksen tai jäävät vaille vaikutusta? [#filestorage-calls-throw-or-do-nothing]
+Siirrä tallennus maailmaskriptiin, jossa määritetään tiedot tallentava peliasiakas. Kutsu maailmaskriptissä metodia `WorldPermissions.Request(...)` metodissa `Start` ja käytä rajapintaa `FileStorage` vasta, kun `OnWorldPermissionsChanged` ilmoittaa oikeuden `FileStorageApiAllowed` myönnetyksi.
 
-Propeissa ja avatareissa funktioiden tilalla on tyhjät tyngät, joten kutsuilla ei ole vaikutusta eikä niistä seuraa poikkeusta. Maailmassa kutsu aiheuttaa poikkeuksen "File Storage API is currently not permitted.", kunnes käyttäjä myöntää käyttöoikeuden `FileStorageApiAllowed`.
+### Miksi ensimmäinen tallennus aiheuttaa poikkeuksen `ArgumentNullException`?
 
-Siirrä avatarin tai propin skriptin tiedostotallennus maailmaskriptiin ja määritä siinä, mikä peliasiakas tallentaa tiedot. Kutsu maailmaskriptissä metodia `WorldPermissions.Request(...)` kerran metodissa `Start` ja tee `FileStorage`-kutsut vain, jos `CurrentPermissions.FileStorageApiAllowed` on tosi.
+Pelaaja on sallinut File Storage -käyttöoikeuden, mutta uuden tiedoston kirjoittaminen aiheuttaa poikkeuksen `ArgumentNullException`. Samoin käy kutsuissa `ReadFile`, `GetFileSize` ja `DeleteFile`, jos annetulla nimellä ei ole tiedostoa. Nykyisessä pelin buildissa näin käy, ellei myös Read User Files -käyttöoikeutta (`FileStorageReadRawFiles`) ole myönnetty. Pyydä molempia oikeuksia ja tarkista tiedoston olemassaolo kutsulla `FileExists` ennen lukemista. Ongelma ei ilmene editorin CCK-testitilassa, koska CCK 4.0.3-Preview.2-WASM sisältää peliä uudemman tallennustoteutuksen. Kaikki erot on lueteltu sivulla [Tiedostotallennus](file-storage.md#differences-in-the-current-game-build).
 
-### Miksi ensimmäinen tallennus aiheuttaa poikkeuksen `ArgumentNullException`? [#the-first-save-throws-argumentnullexception]
+### Miksi tallentaminen lakkaa toimimasta jonkin ajan kuluttua?
 
-Uuden tiedoston kirjoittaminen aiheuttaa poikkeuksen `ArgumentNullException`, vaikka käyttäjä on myöntänyt tiedostotallennuksen käyttöoikeuden. Myös `ReadFile`, `GetFileSize` ja `DeleteFile` aiheuttavat saman poikkeuksen, jos annetulla nimellä ei ole tiedostoa. Pelin nykyisessä buildissa haku palauttaa tällöin tyhjän tuloksen, ellei käyttäjä ole myöntänyt myös käyttöoikeutta `FileStorageReadRawFiles`. Pyydä `FileStorageReadRawFiles = true` samassa pyynnössä kuin käyttöoikeus `FileStorageApiAllowed` ja tarkista tiedoston olemassaolo kutsulla `FileExists` ennen lukemista. Ongelma ei ilmene CCK:n testitilassa Unity-editorissa, sillä CCK 4.0.3-Preview.2-WASM sisältää uudemman tallennustoteutuksen kuin pelin build. Kaikki erot on lueteltu sivulla [Tiedostotallennus](file-storage.md#differences-in-the-current-game-build).
+Kirjoitus aiheuttaa poikkeuksen, jonka viesti on "The directory size limit was reach..." tai "The max file limit was reached...". Maailman tallennettujen tiedostojen, niiden otsakkeiden ja pelin oman indeksitiedoston yhteiskoko ylittäisi pelaajan valitseman tallennuskiintiön, tai maailmalla on jo 1 000 tiedostoa. Kirjoita tarpeettomien tiedostojen tilalle vähemmän tietoa ja käytä samoja nimiä uudelleen uusien tiedostojen luomisen sijaan (ylikirjoituksessa huomioidaan vain kokojen erotus, eikä `DeleteFile` voi poistaa tallennettua tiedostoa nykyisessä pelin buildissa). Pidä tiedot tiiviissä muodossa tai pyydä suurempaa kiintiötä kutsulla `WorldPermissions.Request`. Pelaaja on myös saattanut pienentää kiintiötä maailman Permissions-sivulla.
 
-### Miksi tallennuskiintiö ylittyy? [#quota-exceeded]
+### Miksi tallennettua tiedostoa ei enää löydy?
 
-Tiedostojen kirjoittaminen alkaa epäonnistua, kun maailman tallennustila on lähes täynnä. Näin käy, jos kirjoitus kasvattaisi maailman `LocalStorage`-kansion tiedostojen yhteenlasketun koon yli rajan `FileStorageStorageLimit` tai jos maailmalla on jo 1 000 tiedostoa. Poista tiedostoja ennen kirjoittamista tai pyydä suurempaa tallennuskiintiötä kutsumalla metodia `WorldPermissions.Request` uudelleen suuremmalla `FileStorageStorageLimit`-arvolla.
+Nimessä on ASCII-merkistöön kuulumattomia merkkejä, jotka nykyinen pelin build tallentaa mutta joiden perusteella se ei enää löydä tiedostoa. Vaihtoehtoisesti kaksi nimeä eroavat vain sellaisten merkkien osalta, joita Windows ei salli tiedostonimissä (kuten `/`). Peli poistaa nämä merkit, joten kyseessä on sama tiedosto. Käytä lyhyitä tiedostonimiä ja vain ASCII-merkkejä.
 
-## Unity-tapahtumien uudelleenkytkentä [#unityevent-rewiring]
+## Verkkoliikenne
 
-### Miksi pysyvä kutsu ei tavoita skriptiä? [#persistent-call-doesnt-reach-the-script]
+### Miksi `Networking.SendMessage` epäonnistuu ilman virheilmoitusta?
 
-Unityn painike laukaisee tapahtuman, mutta WASM-skriptin metodia ei kutsuta. Tavallisimmat syyt ja korjaukset on koottu taulukkoon.
+Skripti lähettää viestin, mutta yksikään toinen peliasiakas ei vastaanota sitä. Viestin sisältö saattaa ylittää 8 113 tavua tai lähetysjono 256 kt, jolloin `Networking.WillMessageBeDropped(size)` palauttaa kummassakin tapauksessa arvon true (mittaa koko arvolla `BufferWriter.Position` arvon `Length` sijaan). Viestit voivat joutua odottamaan, koska lähetysvaranto on käytetty loppuun. Tämän näkee metodilla `Networking.NetworkCloggedPercentage()`. Kaikki `playerIds`-luettelon tunnisteet saattavat kuulua poistuneille pelaajille tai pelkästään paikalliselle pelaajalle. Oman viestin vastaanottaminen edellyttää argumenttia `loopback: true`. On myös mahdollista, ettei vastaanottajan kopiota sisällöstä ollut vielä ladattu viestin saapuessa.
+
+Jaa viestin sisältö osiin, harvenna lähetyksiä, päivitä pelaajaluettelo tai anna myöhemmin latautuvien kopioiden pyytää tilatiedot ongelman syyn mukaan. Kaikki säännöt löytyvät sivulta [Verkkoliikenne](networking.md).
+
+### Miksi avatarista lähetetyt viestit eivät saavu perille?
+
+Nykyisessä pelin buildissa avatarin käyttäjän oma kopio ei voi vaihtaa viestejä muiden kopioiden kanssa, koska se saa eri verkko-osoitteen. Siirrä verkkoliikennettä käyttävä logiikka propiin, jonka avatar tuo maailmaan. Syystä kerrotaan tarkemmin sivulla [Verkkoliikenne](networking.md#avatar-scripts).
+
+### Miksi tapahtumankäsittelijät suoritetaan väärässä peliasiakkaassa?
+
+Yhdelle peliasiakkaalle tarkoitettu logiikka suoritetaan kaikissa peliasiakkaissa tai ei yhdessäkään. Kaikki peliasiakkaat suorittavat saman skriptin, ja skriptin koodi määrää, mikä pelaaja vastaa tilasta. Jos suorituksen ehtona on `Networking.GetInstanceOwner() == LocalPlayer.PlayerObject`, koodi ei suoritu missään. Nykyisessä pelin buildissa `GetInstanceOwner()` palauttaa objektin, joka ei vastaa todellista pelaajaa, joten vertailu on epätosi kaikissa peliasiakkaissa.
+
+Valitse tilasta vastaava pelaaja skriptissä. Poimi jokaisessa peliasiakkaassa metodin `Player.GetAllPlayers()` palauttamasta luettelosta pelaaja, jolla on pienin verkkotunniste. Näin kaikki peliasiakkaat päätyvät samaan valintaan. Poistu metodista heti, ellei valittu pelaaja ole `LocalPlayer.PlayerObject`. Hyväksy vastaanotettu tila vain tältä pelaajalta. Sivulla [Verkkoliikenne](networking.md#authority-patterns) on apumetodi sekä ohjeet pelaajien liittymisen ja poistumisen käsittelyyn. Käytä propissa ehtoa `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, jotta tilasta vastaa propin maailmaan tuonut pelaaja.
+
+## Unity-tapahtumat
+
+### Miksi UnityEvent-kutsut eivät tavoita skriptiä?
+
+Painike laukaisee tapahtuman, mutta skriptin metodia ei suoriteta. Syynä on yleensä jokin seuraavista.
 
 | Syy | Korjaus |
 | --- | --- |
-| Pysyvän kutsun kohteena on edelleen `WasmBehaviour`. Tarkista kohde Inspectorista koonnin jälkeen. Siinä pitäisi lukea `WasmRuntimeBehaviour`. | Kokoa sisältö uudelleen CCK:lla, jotta kutsu kytketään uudestaan. |
-| Skriptin metodi ei ole `public`. Uudelleenkytkentä olettaa, että metodi on julkinen. | Tee metodista julkinen. |
-| Metodilla on useita parametreja. Uudelleenkytkentä onnistuu vain, jos metodilla on enintään yksi parametri. | Pakkaa argumentit tietuerakenteeseen ja välitä se yhtenä merkkijono- tai tavuargumenttina. |
+| Metodilta puuttuu `[ExternallyVisible]`. | Lisää attribuutti. Ilman sitä koonti kytkee kutsun uudelleen, mutta skripti ei löydä metodia. |
+| Metodi ei ole `public`. | Tee metodista julkinen. |
+| Metodilla on enemmän kuin yksi parametri. Pysyvä kutsu välittää enintään yhden argumentin. | Käytä yhtä tyyppiä `int`, `float`, `string`, `bool` tai `Object` olevaa parametria tai jätä parametrit pois kokonaan. |
+| Kutsua ei kytketty uudelleen koonnin aikana. | Kokoa sisältö uudelleen CCK:lla ja etsi kutsun kohdetta Console-ikkunan `[RewireUnityEvents]`-riveiltä. |
 
-## Ongelman ilmoittaminen [#asking-for-help]
+Sivulla [Unity-tapahtumien uudelleenkytkentä](unity-events-rewiring.md) kerrotaan uudelleenkytkennästä ja Console-ikkunan rivien merkityksestä.
 
-Ilmoita ongelmaraportissa CCK:n ja Unityn versiot sekä käytössä olleet `CCKWasmProjectDescriptor`-asetukset. Liitä mukaan virherivi sellaisenaan. Koontiongelmissa rivi löytyy Unityn Console-ikkunasta ja ajonaikaisissa ongelmissa tiedostosta `Player.log`, jonka sijainti on kuvattu sivulla [Kääntäjän virheet ja virheenkorjaus](errors-and-debugging.md#where-the-log-is). Liitä mukaan myös mahdollisimman pieni skripti, jolla ongelman voi toistaa. Jos skripti perustuu johonkin sivuston [esimerkeistä](/wasm/examples/), esitä skripti mieluiten diff-tulosteena, josta muutokset esimerkkiin näkyvät.
+## Ongelman ilmoittaminen
 
-## Aiheesta lisää [#related]
+Ilmoita ongelmaraportissa CCK:n ja Unityn versiot sekä `CCKWasmProjectDescriptor`-asetukset, joita on muutettu. Liitä mukaan tarkka virherivi Unityn Console-ikkunasta (koontiongelmat) tai tiedostosta `Player.log` (ajonaikaiset ongelmat, tiedoston sijainti on sivulla [Kääntäjän virheet ja virheenkorjaus](errors-and-debugging.md#where-the-log-is)). Mahdollisimman pieni skripti, jolla ongelma toistuu, auttaa selvittämään syyn. Vertaa skriptiä mielellään johonkin sivuston [esimerkeistä](/wasm/examples/).
 
-Sivulla [Käyttöoikeudet](permissions.md) kuvataan linkittäjien työnjako ja käyttöoikeustarkistukset. Sivulla [Maailman käyttöoikeudet](world-permissions.md) kerrotaan, miten käyttöoikeuksia pyydetään ja myönnetään, ja sivulla [Unity-tapahtumien uudelleenkytkentä](unity-events-rewiring.md) kuvataan, miten pysyvät kutsut kytketään uudelleen.
+## Aiheesta lisää
+
+Sivulla [Käyttöoikeudet](permissions.md) kuvataan, mitä objekteja skripti saa käsitellä. Sivulla [Maailman käyttöoikeudet](world-permissions.md) käsitellään käyttöoikeuspyyntöä ja siihen annettavia vastauksia, sivulla [Tiedostotallennus](file-storage.md) tallennuksen erityispiirteitä ja sivulla [Unity-tapahtumien uudelleenkytkentä](unity-events-rewiring.md) pysyvien kutsujen välittymistä skriptille.

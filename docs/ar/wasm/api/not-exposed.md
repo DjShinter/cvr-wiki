@@ -1,159 +1,180 @@
 ---
 title: الواجهات غير المتاحة
-description: الواجهات التي لا تتيحها CVR لنصوص WASM في CCK 4.0.3-Preview.2-WASM، ونتائج محاولة استدعائها، والبدائل المتاحة.
+description: الواجهات التي لا يمكن لنصوص WASM في ChilloutVR استخدامها مع CCK 4.0.3-Preview.2-WASM، ونتائج محاولة استخدامها (خطأ في البناء أو استدعاء بلا أثر أو استثناء)، والبدائل المتاحة.
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
-sourceHash: "44e37b56b9ce"
+sourceHash: "90d3c14866fb"
 ---
 
-لا تتيح اللعبة لنصوص WASM إلا أنواع Unity التي لها أصناف ربط، ودوال المضيف في `CVR`، وعددًا محدودًا من استيرادات WASI التي لها تنفيذ صوري. فإذا استدعى النص البرمجي واجهة خارج هذه المجموعة، فإمّا أن يتعذّر تصريفه باستخدام تعريفات بيئة التشغيل الضيفة، وإمّا أن يُربط الاستدعاء بتنفيذ صوري فارغ يصفّر النتيجة. وتعرض الأقسام التالية أبرز الواجهات التي لا يشملها الربط والبدائل المتاحة لها.
+يقتصر ما يمكن استخدامه في نصوص WASM على أنواع Unity المربوطة وواجهة ChilloutVR البرمجية وشيفرة C# العادية. توضّح هذه الصفحة أبرز الواجهات غير المتاحة، وما يحدث عند محاولة استخدامها، والبدائل الممكنة.
 
-## سلوك الاستدعاء عند غياب الربط [#how-a-missing-api-behaves]
+## سلوك الاستدعاء عند غياب الواجهة البرمجية
 
-تحدّد قائمة السماح الاستدعاءات المتاحة لكل نوع من المحتوى، فلا يعمل الاستدعاء إلا إذا كان استيراده معرّفًا في أداة الربط التي يستخدمها المحتوى. وتأتي هذه التعريفات من أصناف ربط Unity المولّدة في `WasmScripting.Bindings.*`، التي تعرضها صفحة [الأنواع والأعضاء المربوطة](bindings-surface.mdx)، ومن دوال المضيف في `CVR`، التي تسردها صفحة [دوال مضيف CVR](cvr-bindings.md)، ومن التنفيذات الصورية لاستيرادات WASI وبيئة التشغيل في `WasmStubs`.
+يصرّف Unity النص البرمجي باستخدام واجهته البرمجية الكاملة، فيقبل المحرّر أعضاء غير موجودة في اللعبة. وتعتمد نتيجة ذلك على طبيعة الواجهة الغائبة.
 
-إذا احتاجت الوحدة إلى استيراد لا تعرّفه أداة الربط، وضع `WasmVM.FillNonLinkedWithEmptyStubs` مكانه تنفيذًا صوريًا فارغًا قبل إنشاء مثيل الوحدة. ويصفّر هذا التنفيذ النتيجة من دون طرح استثناء، فيعيد `0` أو `false` أو بنية مصفّرة أو سلسلة نصية فارغة. وإذا كان نوع النتيجة كائنًا، عاد الاستدعاء بالمرجع `0`، فتغلّفه الوحدة في كائن غير فارغ لأن `-1` وحده يدلّ على المرجع الفارغ. ولهذا لا يكشف فحص القيمة الفارغة أن الاستدعاء لم يُعِد الكائن المطلوب. ويسري السلوك نفسه عند استدعاء دالة مخصّصة للعوالم من نص برمجي لأفاتار أو عنصر قابل للاستدعاء، لأن أداة ربط العناصر القابلة للاستدعاء لا تعرّفها. وترد تفاصيل التوزيع في [قسم أداتَي الربط في صفحة الواجهات المربوطة من UnityEngine](unity-surface.md#two-linkers).
-
-## UnityEngine.Application [#unityengineapplication]
-
-لا يتوفّر ربط لهذا النوع.
-
-| العضو | ما يمكنك استخدامه |
+| الحالة | النتيجة |
 | --- | --- |
-| `Application.platform`، `version`، `productName` | غير متاحة. استخدم رموز التصريف الشرطي `CVR_SCRIPTING_CONTEXT_AVATAR` و`_PROP` و`_WORLD` لاختيار الشيفرة عند التصريف. |
-| `Application.Quit`، `OpenURL` | غير متاحتين. تتحكّم CVR في العملية. |
-| `Application.persistentDataPath`، `streamingAssetsPath` | غير متاحتين. استخدم [تخزين الملفات](../file-storage.md). |
+| النوع أو العضو غائب عن الواجهة البرمجية للنسخة المبنية (`Application` و`StartCoroutine` و`FindObjectOfType` وغيرها مما يرد في هذه الصفحة) | يفشل البناء بأحد الأخطاء CS0103 أو CS0117 أو CS0246 أو CS1061، رغم نجاح تصريف النص البرمجي في Unity |
+| العضو موجود لكنه مخصّص للعوالم، والنص البرمجي تابع لعنصر قابل للاستدعاء أو أفاتار | يُصرّف الاستدعاء دون أثر عند تشغيله، ويعيد 0 أو `false` أو بنية مصفّرة أو `null` (بما في ذلك السلاسل النصية والمصفوفات من أعضاء Unity)، أو كائنًا غير حقيقي |
+| العضو موجود لكن اللعبة لا تدعمه | يطرح استثناءً أو يُنفّذ بلا أثر في كل أنواع المحتوى، راجع [الواجهات الموجودة في الوحدة وغير المتاحة عند الاستدعاء](#in-the-module-but-not-callable) |
 
-## UnityEngine.Input (الأفاتارات والعناصر القابلة للاستدعاء) [#unityengineinput-avatars-and-props]
+يشرح [مرجع الواجهات البرمجية](index.md#when-a-call-does-not-work-where-you-are) كل نتيجة ورسائل الأخطاء المرتبطة بها.
 
-يقتصر ربط `Input` على العوالم، فتتاح لنصوصها الأعضاء `GetKey` و`GetKeyDown` و`GetAxis` و`GetButton` و`GetMouseButton` و`anyKey` و`inputString` وما يتصل بها. وعندما تحجب اللعبة المدخلات، كما يحدث مثلًا عندما يكون التركيز على قائمة، تُعيد هذه الأعضاء جميعًا `0` أو `false` أو سلسلة نصية فارغة.
+## Application وScreen وPlayerPrefs وتحميل الأصول
 
-لا يتوفّر ربط لـ `Input` في نصوص الأفاتارات والعناصر القابلة للاستدعاء، ويمكن فيها استخدام [إدخال CVR](cvr-input.md) أو مكوّنات التفاعل مع أحداث UnityEvent التي لها مستمعون دائمون، كما توضّح صفحة [إعادة توصيل أحداث Unity](../unity-events-rewiring.md). وتُفضّل واجهة الإدخال في CVR حتى في العوالم، لأن `Input` لا يوفّر طريقة عملية لقراءة أزرار وحدات التحكّم في الواقع الافتراضي.
+لا يتوفّر ربط لأيّ منها، ويفشل بناء الشيفرة التي تشير إليها.
 
-## UnityEngine.Screen, PlayerPrefs, Resources, AssetBundle [#unityenginescreen-playerprefs-resources-assetbundle]
-
-لا يتوفّر ربط لأيّ من هذه الأنواع.
-
-| النوع | ملاحظات |
+| الواجهة البرمجية | البديل |
 | --- | --- |
-| `Screen` | تتحكّم CVR في النافذة. |
-| `PlayerPrefs` | استخدم [تخزين الملفات](../file-storage.md) في العوالم. لا يمكن للشخصيات الافتراضية والعناصر القابلة للاستدعاء حفظ البيانات بين الجلسات. |
-| `Resources.Load`، `AssetBundle` | لا يستطيع المحتوى تحميل أصول لم ترفعها معه. استخدم حقولًا محفوظة بالتسلسل للإشارة إلى الأصول. |
+| `Application.platform`, `version`, `productName` | يمكن اختيار الشيفرة عند البناء باستخدام `#if CVR_SCRIPTING_CONTEXT_WORLD` أو `_PROP` أو `_AVATAR`، أو استدعاء `WasmUtils.GetObjectContext()` |
+| `Application.Quit`, `OpenURL` | غير ممكن. تتحكّم اللعبة في العملية |
+| `Application.persistentDataPath`, `streamingAssetsPath`, `PlayerPrefs` | [تخزين الملفات](../file-storage.md) في العوالم. لا يتاح التخزين للعناصر القابلة للاستدعاء والأفاتارات |
+| `Screen`, `Cursor` | غير متاحين. تتحكّم اللعبة في النافذة |
+| `Resources.Load`, `AssetBundle` | يمكن الإشارة إلى الأصول في حقول النص البرمجي. لا يستطيع المحتوى تحميل أصول لم تُرفع معه |
+| `SceneManager`, `Scene` | غير متاحين. تتولّى اللعبة تحميل مشاهد العوالم بنفسها |
 
-## UnityEngine.SceneManagement [#unityenginescenemanagement]
+## العثور على الكائنات
 
-لا يتوفّر ربط لأيّ نوع في نطاق الأسماء هذا، بما في ذلك البنية `Scene` التي أتاحتها النسخ السابقة. وتتولّى اللعبة بنفسها تحميل مشاهد العوالم.
+تعمل `GameObject.Find(string)` في العوالم والعناصر القابلة للاستدعاء وتبحث في الكائنات النشطة لجميع المشاهد المحمّلة، لذا قد تعيد كائنات من محتوى آخر يمكن قراءتها دون تعديلها. ولا تتوفّر `GameObject.FindWithTag` و`FindGameObjectsWithTag` و`Object.FindObjectOfType` و`FindObjectsOfType` و`FindFirstObjectByType` و`FindObjectsByType` و`DontDestroyOnLoad` في النسخة المبنية. ويمكن الإشارة إلى الكائنات المطلوبة في الحقول أو البحث ضمن الكائن الجذري للمحتوى الخاص بالنص البرمجي باستعمال `Transform.Find` و`GetComponentsInChildren<T>()`.
 
-## مازجات الصوت وAudioListener [#audio-mixers-and-audiolistener]
+## المدخلات في العناصر القابلة للاستدعاء والأفاتارات
 
-لم يعد الربط متاحًا لـ `AudioMixer` و`AudioMixerSnapshot` و`AudioListener`. ولا يظهر `AudioMixerGroup` إلا بوصفه قيمة الخاصية `AudioSource.outputAudioMixerGroup`، التي لا يمكن ضبطها إلا إذا كان مصدر الصوت ومجموعة المزج كلاهما ضمن المحتوى الذي ينتمي إليه النص البرمجي. وتوجّه اللعبة الصوت تلقائيًا إلى مجموعة المزج الخاصة بالعالم إذا أُضيف `AudioSource` وقت التشغيل أو شُغّل مقطع صوتي عبر `AudioSource.PlayClipAtPoint`.
+تقتصر `UnityEngine.Input` على العوالم. وفي العناصر القابلة للاستدعاء والأفاتارات تُصرّف كل عمليات القراءة وتعيد `0` أو `false` أو `null` في حالة `Input.inputString`. ويمكن قراءة مدخلات اللاعب باستخدام [إدخال CVR](cvr-input.md)، الذي يعمل في كل أنواع المحتوى، أو استخدام مكوّنات التفاعل مع أحداث UnityEvent (راجع [إعادة توصيل أحداث Unity](../unity-events-rewiring.md)).
 
-## الإجراءات التعاونية وتعليمات تعليق التنفيذ [#coroutines-and-yield-instructions]
+## مازجات الصوت وAudioListener
 
-لا يتوفّر ربط لـ `Coroutine` أو `MonoBehaviour.StartCoroutine` أو الأنواع `WaitFor*`، لذلك تُنفّذ المهام التي تعتمد على التوقيت إمّا بمؤقّتات يديرها النص البرمجي داخل `Update` وإمّا بآلة حالات صغيرة يتولّى النص البرمجي تحديثها.
+لا يتوفّر ربط لـ `AudioMixer` و`AudioMixerSnapshot` و`AudioListener`. ولا يظهر `AudioMixerGroup` إلا بوصفه قيمة الخاصية `AudioSource.outputAudioMixerGroup`، ويتطلّب ضبطها أن يكون مصدر الصوت ومجموعة المزج كلاهما ضمن المحتوى الخاص بالنص البرمجي. وتوجّه اللعبة إلى مخرج المؤثرات الصوتية للعالم كلًا من مكوّن `AudioSource` الذي يضيفه نص العالم وقت التشغيل ومصدر الصوت الذي تستخدمه `AudioSource.PlayClipAtPoint`.
 
-## الربط المتاح في UnityEngine.Rendering [#most-of-unityenginerendering]
+## الإجراءات التعاونية وInvoke
 
-لم يبقَ من أنواع التصيير المربوطة سوى 9 أنواع هي `CommandBuffer` و`RenderTargetIdentifier` و`RenderTargetBinding` و`ShaderTagId` و`GlobalKeyword` و`LocalKeyword` و`LocalKeywordSpace` و`SortingGroup` و`SphericalHarmonicsL2`. ومن الأنواع التي أُزيل ربطها بعد أن كانت متاحة في النسخ السابقة `AsyncGPUReadbackRequest` و`GraphicsFence` و`RendererList` و`ScriptableCullingParameters` وأنواع تتبّع الأشعة من `UnityEngine.Experimental.Rendering`. ويقتصر إرفاق مخزن أوامر بكاميرا على العوالم.
+لا تتوفّر `StartCoroutine` و`Invoke` و`InvokeRepeating` و`Coroutine` والأنواع `WaitFor*` في النسخة المبنية. ويمكن تنفيذ المهام التي تعتمد على التوقيت باستخدام مؤقّت خاص داخل `Update`، أو تحديث آلة حالات صغيرة فيه.
 
-## واجهات مخصّصة للعوالم [#world-only-apis]
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-لا تعرّف هذه الواجهات سوى أداة ربط العوالم، ولذلك تُحال استدعاءاتها في نصوص الأفاتارات والعناصر القابلة للاستدعاء إلى تنفيذات صورية فارغة.
+public partial class Blinker : WasmBehaviour
+{
+    public GameObject lamp;
+    public float interval = 0.5f;
+    float next;
 
-| المجموعة | الواجهات |
+    void Update()
+    {
+        if (Time.time < next) return;   // a timer in Update instead of a coroutine or Invoke
+        next = Time.time + interval;
+        lamp.SetActive(!lamp.activeSelf);
+    }
+}
+```
+
+## الربط المحدود في UnityEngine.Rendering
+
+تتوفّر تسعة أنواع مربوطة من `UnityEngine.Rendering`، وهي `CommandBuffer` و`RenderTargetIdentifier` و`RenderTargetBinding` و`ShaderTagId` و`GlobalKeyword` و`LocalKeyword` و`LocalKeywordSpace` و`SortingGroup` و`SphericalHarmonicsL2`. ولا يتوفّر ربط لـ `AsyncGPUReadbackRequest` و`GraphicsFence` و`RendererList` و`ScriptableCullingParameters` وأنواع تتبّع الأشعة. ويقتصر إرفاق مخزن أوامر بكاميرا على العوالم.
+
+## واجهات مخصّصة للعوالم
+
+توجد هذه الواجهات لكنها لا تعمل إلا في نصوص العوالم. تُصرّف استدعاءاتها في الأفاتارات والعناصر القابلة للاستدعاء دون أثر عند تشغيلها.
+
+| المجموعة | الواجهات البرمجية |
 | --- | --- |
 | إنشاء الكائنات | `Object.Instantiate` و`GameObject.AddComponent` و`new GameObject()` و`new Material()` و`new Mesh()` ومُنشئات أنسجة التصيير وجميع مُنشئات الأنسجة باستثناء مُنشئ `Texture2D` ذي الوسائط الثمانية، و`Sprite.Create` و`AudioClip.Create` و`RenderTexture.GetTemporary` |
-| دوال ضبط الحالة العمومية | `RenderSettings.*` و`Shader.SetGlobal*` و`Physics.gravity` و`Time.timeScale` و`Random.InitState` وإعدادات الظلال في `QualitySettings` وبيانات NavMesh وروابطها |
-| معالج الرسوميات والتصيير المباشر | `Graphics.Blit` وجميع صيغ التحميل الزائد لـ `Graphics.DrawMeshInstanced` باستثناء الصيغة ذات الاثني عشر وسيطًا، التي تنتهي بالوسيط `LightProbeProxyVolume`، و`GraphicsBuffer` و`ComputeBuffer` و`ComputeShader` ومُنشئات `RenderParams` و`Camera.Render*` و`ReflectionProbe.RenderProbe` و`Texture2D.ReadPixels` |
-| الإدخال والشخصيات الافتراضية | `Input` و`AvatarBuilder` |
-| واجهات العوالم في CVR | `World` و`WorldSettings` و`WorldPermissions` و`FileStorage` |
+| الحالة المشتركة | دوال الضبط في `RenderSettings`، و`Shader.SetGlobal*` و`Physics.gravity` و`Time.timeScale` و`Random.InitState`، ودوال ضبط الظلال في `QualitySettings`، وبيانات NavMesh وروابطها |
+| معالج الرسوميات والتصيير المباشر | `Graphics` (باستثناء صيغة تحميل زائد واحدة من `DrawMeshInstanced`)، و`GraphicsBuffer` و`ComputeBuffer` و`ComputeShader`، ومُنشئات `RenderParams` و`Camera.Render*` و`ReflectionProbe.RenderProbe` و`Texture2D.ReadPixels` |
+| إعدادات مصدر الصوت | دالتا ضبط `AudioSource.priority` و`AudioSource.spatialize` (تتاح قراءة الخاصيتين في العناصر القابلة للاستدعاء) |
+| الإدخال والأفاتارات | `Input` و`AvatarBuilder` |
+| ChilloutVR | `World` و`WorldSettings` و`WorldPermissions` و`FileStorage` |
 
-ترد القائمة الكاملة في قسم [الأعضاء المخصّصة للعوالم](unity-surface.md#world-only-members) من صفحة الواجهات المربوطة من UnityEngine.
+ترد القائمة الكاملة في قسم [الأعضاء المخصّصة للعوالم](unity-surface.md#world-only-members).
 
-## واجهات معلنة في الوحدة وغير متاحة عند الاستدعاء [#in-the-module-but-not-callable]
+## الواجهات الموجودة في الوحدة وغير المتاحة عند الاستدعاء
 
-تختلف تعريفات وحدة WASM في CCK عن التعريفات المتاحة في نسخة اللعبة، فلا تعمل بعض الأسماء في أيّ نوع من المحتوى.
+توجد هذه الأسماء في إحدى البيئتين اللتين يُصرّف النص البرمجي فيهما، أو في كلتيهما دون أن تعمل في اللعبة.
 
-| الواجهة | ما يحدث في بنية اللعبة الحالية |
+| الواجهة البرمجية | ما يحدث في نسخة اللعبة الحالية |
 | --- | --- |
-| `CVR.CVRClone` (`Create` و`GetCloneRoot` و`SetPosition` وبقية الأعضاء) | تصرّح بها الوحدة، ولا يعرّف أيّ من الرابطين أي استيراد من نمط `CVRClone_*`. ترتبط جميع الاستدعاءات بتنفيذ صوري في العوالم والعناصر القابلة للاستدعاء والشخصيات الافتراضية. تعيد `Create` نسخة بالمرجع `0` من دون أن تنسخ أي كائن فعليًا. |
-| `UnityEngine.PhysicsMaterial` | تربط اللعبة `PhysicsMaterial`، وهو الاسم في Unity 6، لكن الوحدة لا تحتوي إلا على اسم Unity 2022، وهو `PhysicMaterial`، لذلك يفشل تصريف الشيفرة التي تستخدم `PhysicsMaterial`. ويمكن استخدام `PhysicMaterial` بدلًا منه، إذ تحيل استيرادات التوافق في اللعبة استدعاءاته إلى `PhysicsMaterial`. وبذلك يعمل `new PhysicMaterial()`، وتتاح خصائص الاحتكاك والارتداد وإسناد الخامة إلى مكوّن Collider ضمن المحتوى الذي ينتمي إليه النص البرمجي، في العوالم والعناصر القابلة للاستدعاء (التفاصيل في قسم [أسماء Unity 2022](#unity-2022-names)). |
-| `Player.SetOriginPosition`، `Player.SetOriginRotation` | الدالتان مربوطتان، وكلتاهما تطرح دائمًا استثناء `NotImplementedException`. استخدم `LocalPlayer.CharacterController.SetPosition` و`SetRotation`. |
-| `World.GetCurrentWorld`، `World.Name`، `World.ContentId` | هذه الأعضاء مربوطة للعوالم، وتطرح دائمًا استثناء `NotImplementedException`. أما في العناصر القابلة للاستدعاء والشخصيات الافتراضية، فلها تنفيذات صورية. |
+| `CVR.CVRClone` (`Create` و`GetCloneRoot` و`SetPosition` وبقية الأعضاء) | موجود في النسخة المبنية وغائب في Unity، لذا لا يُصرّف Unity النص الذي يستخدمه. وحتى في النسخة المبنية لا تنفّذ اللعبة هذه العمليات، إذ تُنفّذ جميع الاستدعاءات بلا أثر وتعيد `Create` نسخة غير حقيقية |
+| `CVR.CVRCamera`, `CVRPlayerCamera`, `CVRPortableCamera` | موجودة في Unity وغائبة في النسخة المبنية، لذا يفشل البناء. راجع [كاميرات CVR](cvr-camera.md) |
+| `CVR.WasmVM` (`GetThisVM` و`SendMessage` و`SubscribeToMessage` وبقية الأعضاء) | موجود في النسخة المبنية وغائب في Unity. جميع أعضائه بلا تنفيذ فعلي، فتعيد `null` أو `0` دون أثر |
+| `CVR.CVRUtils.CrashVM()` | موجودة في النسخة المبنية وغائبة في Unity، لذا يلزم وضع الاستدعاء داخل `#if CVR_SCRIPTING_ENVIRONMENT`. وتعمل داخل اللعبة، إذ توقف جميع نصوص العالم أو نصوص نسخة العنصر القابل للاستدعاء أو الأفاتار المعني على العميل الحالي حتى يُحمّل المحتوى مجددًا (راجع [الحدود](../limits.md#what-a-call-that-runs-over-does)) |
+| `catch (WasmAccessDeniedException)` | الصنف موجود في Unity وغائب بهذا الاسم في النسخة المبنية، لذا يفشل البناء. يمكن التقاط `Exception` |
+| `UnityEngine.PhysicsMaterial` | يفشل البناء. يلزم استعمال اسم Unity 2022 وهو `PhysicMaterial`، الذي يعمل في العوالم والعناصر القابلة للاستدعاء (راجع [أسماء Unity 2022](#unity-2022-names)) |
+| `Player.SetOriginPosition`, `Player.SetOriginRotation` | تطرحان استثناءً دائمًا. تسجّل اللعبة `NotImplementedException`، لكن النص البرمجي يتلقّى استثناءً يحمل الرسالة `The method or operation is not implemented.` (أو خطأ في صلاحية الوصول في الأفاتار)، لذا يمكن التقاط `Exception`. وتتاح الدالتان `LocalPlayer.CharacterController.SetPosition` و`SetRotation` بدلًا منهما |
+| `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | مخصّصة لنصوص العوالم فقط، وتطرح فيها دائمًا الاستثناء نفسه الذي يفيد بعدم تنفيذ العضو، لذا يمكن التقاط `Exception`. وفي العنصر القابل للاستدعاء أو الأفاتار تعيد `GetCurrentWorld` كائنًا غير حقيقي، وتطرح `Name` و`ContentId` استثناء `ArgumentNullException` |
+| `Networking.GetInstanceOwner()` | تعيد كائن لاعب لا يمثّل لاعبًا حقيقيًا، راجع [الاتصال عبر الشبكة](../networking.md) |
+| `AudioSource.SetSpatializerFloat` | تُنفّذ بلا أثر في كل أنواع المحتوى وتعيد `false`. وتظلّ القراءة متاحة عبر `GetSpatializerFloat`، ويمكن ضبط خصائص الصوت ثلاثي الأبعاد باستخدام `spatialBlend` و`spread` و`minDistance` و`maxDistance` |
+| `GameObject.AddComponent<T>()` مع صنف من أصناف `WasmBehaviour` الخاصة بالمحتوى | يطرح استثناءً في العوالم والعناصر القابلة للاستدعاء. وينجح في وضع Play Mode في Unity، لذا لا يظهر الفشل إلا عند الاختبار داخل اللعبة. يمكن إضافة مكوّن التشغيل إلى الكائن في Unity وتفعيله عند الحاجة باستخدام `enabled` |
+| `[DefaultExecutionOrder]`, `[WasmRuntimeInitializeOnLoadMethod]` | راجع [السمات المتاحة](available-attributes.md) |
 
-## أسماء Unity 2022 [#unity-2022-names]
+## أسماء Unity 2022
 
-وُلّدت وحدة WASM في CCK استنادًا إلى Unity 2022، لذا تتيح الأسماء الأقدم مثل `Rigidbody.velocity` و`drag` و`angularDrag` و`Object.GetInstanceID` و`TMP_Text.enableWordWrapping` و`PhysicMaterial` و`OffMeshLink`، في حين تعمل اللعبة على Unity 6. وتوفّق اللعبة بين الإصدارين عبر استيرادات التوافق التي يوفّرها `WasmScripting.Bindings.Legacy2022.Legacy2022Links` في `Assembly-CSharp.dll`، وتسجّلها في أداتَي ربط العوالم والعناصر القابلة للاستدعاء. لذلك تعمل هذه الأسماء في العوالم والعناصر القابلة للاستدعاء مع التحقّق المعتاد من صلاحية الوصول، ويقابل `velocity` و`drag` و`angularDrag` كلٌّ من `linearVelocity` و`linearDamping` و`angularDamping` في Unity 6 على الترتيب. وترد القائمة الكاملة والأعضاء المقابلة في قسم [استيرادات التوافق](unity-surface.md#compatibility-imports) من صفحة الواجهات المربوطة من UnityEngine.
+أُعدّت وحدة WASM في CCK استنادًا إلى Unity 2022، لذا تستخدم الأسماء الأقدم (`Rigidbody.velocity` و`drag` و`angularDrag` و`Object.GetInstanceID` و`TMP_Text.enableWordWrapping` و`PhysicMaterial` و`OffMeshLink` وغيرها)، في حين تعمل اللعبة على Unity 6. تحيل اللعبة الاستدعاءات بهذه الأسماء إلى الأعضاء المقابلة في Unity 6، فتتحكّم `velocity` و`drag` و`angularDrag` في قيم `linearVelocity` و`linearDamping` و`angularDamping` على الترتيب. وتعمل في العوالم والعناصر القابلة للاستدعاء وفق القواعد المعتادة للمحتوى الخاص بالنص البرمجي. ترد القائمة الكاملة في قسم [أسماء Unity 2022](unity-surface.md#unity-2022-names) من صفحة الواجهات المربوطة من UnityEngine.
 
-تبقى بعض الحالات التي قد يختلف فيها السلوك عن المتوقّع.
-
-| الحالة | ما يحدث |
+| الحالة | النتيجة |
 | --- | --- |
-| استخدام اسم من Unity 6 مثل `Rigidbody.linearVelocity` أو `Rigidbody.linearDamping` أو `Rigidbody.angularDamping` أو `TMP_Text.textWrappingMode` أو `PhysicsMaterial` | يفشل التصريف لأن الوحدة لا تتضمّن العضو بهذا الاسم. الاسم المتاح هو اسم Unity 2022. |
-| `TMP_TextInfo.Clear` أو `ClearLineInfo` | الدالتان مربوطتان، لكن اللعبة لا تمسح أيّ بيانات عند استدعائهما وتكتفي بالتحقّق من صلاحية الوصول. |
-| استدعاء `Object.GetInstanceID` على كائن من محتوى آخر | يطرح الاستدعاء `WasmAccessDeniedException` لأنه يتطلّب النطاق `Self`. ويمكن مقارنة كائنات المحتوى الآخر مباشرةً أو استخدام `GetHashCode()`. |
-| استخدام أيّ من هذه الأسماء في نصّ برمجي لأفاتار | يطرح الاستدعاء استثناءً، شأنه شأن كل عضو يتحقّق من صلاحية الوصول (التفاصيل في صفحة [الأذونات](../permissions.md)). |
-| استدعاء أعضاء `Rigidbody2D` أو `ArticulationBody` أو `AreaEffector2D` أو `PointEffector2D` في عنصر قابل للاستدعاء | الاستدعاءات مربوطة، لكن اللعبة لا تُبقي هذه المكوّنات إلا في العوالم، فلا يجد نصّ العنصر مكوّنًا يستدعي عليه هذه الأعضاء. |
+| استخدام اسم من Unity 6 مثل `Rigidbody.linearVelocity` أو `linearDamping` أو `angularDamping` أو `TMP_Text.textWrappingMode` أو `PhysicsMaterial` | يفشل البناء. يلزم استعمال اسم Unity 2022 |
+| `TMP_TextInfo.Clear` أو `ClearLineInfo` | تُنفّذ الدالتان دون مسح أي بيانات |
+| `Object.GetInstanceID` على كائن من محتوى آخر | يطرح استثناءً لأنه يتطلّب كائنًا ضمن المحتوى الخاص بالنص البرمجي. يمكن مقارنة الكائنات باستخدام `==` أو استعمال `GetHashCode()` |
+| أيّ من هذه الأسماء في نص أفاتار | يطرح استثناءً شأنه شأن كل عضو يتحقّق من صلاحية الوصول |
+| `Rigidbody2D` أو `ArticulationBody` أو `AreaEffector2D` أو `PointEffector2D` في عنصر قابل للاستدعاء | الأعضاء موجودة، لكن اللعبة لا تُبقي هذه المكوّنات إلا في العوالم، لذا لا يتوفّر في العنصر القابل للاستدعاء مكوّن لاستخدامها عليه |
 
-## واجهات متاحة بقيود [#things-that-exist-but-are-restricted]
+## واجهات مربوطة بقيود
 
-تتوفّر تعريفات الربط لهذه الواجهات، لكن العمليات التي تسمح بها تتوقّف على نتيجة التحقّق من نطاق الكائن المستهدف.
+تعمل هذه الواجهات ضمن حدود معيّنة. تتطلّب `Object.Destroy` و`DestroyImmediate` أن يكون الكائن من المحتوى الخاص بالنص البرمجي. ويمكن للاستدعاءات على كائنات من محتوى آخر قراءة هذه الكائنات دون تغييرها. وترفض جميع الاستدعاءات أصول Prefab التي لا تنتمي إلى أي مشهد، حتى عند القراءة، ويشمل ذلك `Instantiate`. لإنشاء نسخ من كائن في العالم، يمكن الاحتفاظ بكائن نموذجي معطّل في مشهد العالم وإنشاء مثيلات منه.
 
-تتوفّر الدالة `GameObject.Find` لجميع أنواع المحتوى، وقد تعيد كائنات من محتوى آخر. وتحمل الكائنات الناتجة في هذه الحالة النطاق `ExternalContent`، فتجوز قراءتها دون تعديلها. وتشترط `Object.Destroy` و`DestroyImmediate` أن يكون الكائن المستهدف ضمن المحتوى الذي ينتمي إليه النص البرمجي.
+```csharp
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-تحمل الأصول من نوع Prefab النطاق `None`، فيُرفض كل استدعاء يستهدف مرجعًا إليها، بما في ذلك عمليات القراءة. ولا يتاح استخدام هذه الأصول إلا بإنشاء مثيل منها عبر `Instantiate`، وهي عملية تقتصر على العوالم.
+public partial class Spawner : WasmBehaviour
+{
+    public GameObject template;   // a disabled object in this world's scene, not a prefab asset
 
-## ScriptableObject [#scriptableobject]
+    [ExternallyVisible]
+    public void SpawnOne()
+    {
+        GameObject copy = Instantiate(template, transform.position, transform.rotation);
+        copy.SetActive(true);
+    }
+}
+```
 
-لا تدعم الواجهة هذا النوع، إذ لا يظهر `ScriptableObject` إلا بوصفه نوعًا أساسيًا تشير إليه أنواع أخرى، ولا صنف ربط له. ولذلك لا يُنقل إلى الوحدة أي حقل يحمل قيمة من نوع `ScriptableObject`. ويمكن وضع البيانات المشتركة في أصناف تحمل السمة `[WasmSerialized]` ضمن مكوّن `WasmBehaviour`، أو في حقول عادية في مكوّن تشغيل مخصّص للإعدادات. وترد التفاصيل في صفحة [التسلسل](../serialization.md).
+## ScriptableObject وGizmos
 
-## System.IO [#systemio]
+يُصرّف `ScriptableObject` لكنه لا يضمّ أعضاء مربوطة، فلا يستطيع النص البرمجي قراءة البيانات في أصل ScriptableObject. ويمكن حفظ الإعدادات المشتركة في أصناف موسومة بـ `[Serializable]` ومعلنة بالكلمة المفتاحية `partial` أو في مكوّن تشغيل مخصّص للإعدادات (راجع [التسلسل](../serialization.md#your-own-classes-and-structs)). ويتوفّر `Gizmos` لتصريف شيفرة `OnDrawGizmos`، لكن جميع استدعاءات `Gizmos` بلا أثر داخل اللعبة.
 
-لا تتوفّر للوحدة إمكانية الوصول إلى نظام ملفات، وتوفّر `WasmStubs` تنفيذات صورية لاستيرادات WASI، يبيّن الجدول سلوكها.
+## الوصول إلى الملفات والشبكة والنظام
 
-| الاستيراد | السلوك |
+لا يتاح نظام ملفات. يُصرّف `System.IO` لكن لا تصل أي بيانات إلى القرص، ويمكن حفظ البيانات باستخدام [تخزين الملفات](../file-storage.md) في العوالم. ولا يتاح الوصول إلى الشبكة أيضًا باستثناء [الاتصال عبر الشبكة](../networking.md) بين نسخ النص البرمجي، إذ لا تتاح مقابس الشبكة ولا HTTP. ويتوفّر إذنا العالم `HttpApiAllowed` و`HttpAllowedDomains`، لكن نسخة اللعبة الحالية لا تتضمّن واجهة HTTP برمجية لاستخدامهما.
+
+تقرأ `DateTime.UtcNow` و`Stopwatch` الساعات الفعلية. وتأتي القيم العشوائية التي تطلبها بيئة التشغيل من النظام، مثل `Guid.NewGuid()` و`RandomNumberGenerator` والبذور الافتراضية، من مولّد غير آمن تشفيريًا، فلا ينبغي استخدامها عند توليد قيم سرّية. ويمكن كتابة المخرجات باستخدام `Debug.Log`، الذي يوجّهها إلى سجل اللعبة.
+
+| الواجهة البرمجية | الحالة |
 | --- | --- |
-| `fd_read`، `fd_write`، `fd_seek`، `fd_close`، `fd_filestat_get`، `fd_fdstat_get`، `fd_prestat_get`، ... | تعيد `8` (`EBADF`) |
-| `path_open`، `path_filestat_get`، `path_readlink`، `path_unlink_file` | تعيد `0` من دون إخراج بيانات |
-| `environ_get`، `environ_sizes_get` | تعيدان `0` مع مخرجات فارغة |
-| `clock_time_get` | يقرأ قيم الساعات الفعلية |
-| `random_get`، `mono_wasm_browser_entropy` | تملآن المخزن بقيم من `System.Random` |
-| `sched_yield`، `poll_oneoff` | تعيدان `0` |
+| `System.Diagnostics.Process` | لا تتاح عمليات النظام |
+| `[DllImport]` | تُصرّف، لكن استدعاء الدالة يطرح `PlatformNotSupportedException` (`Lazy PInvoke resolution is not supported when targeting WebAssembly.`) لأن الشيفرة الأصلية للنظام غير متاحة للاستدعاء |
+| `System.Reflection.Emit` | لا يدعمها المصرّف الذي يستخدمه CCK. ويكون الاستبطان العادي معطّلًا ما لم يُفعّل في `CCKWasmProjectDescriptor`، وهو ما يزيد حجم الوحدة كثيرًا |
+| `System.Threading.Thread` و`Task` و`async` | تُصرّف، لكن للنص البرمجي خيط تنفيذ واحد، فلا تُنفّذ أي أعمال بالتوازي. يجب أن تصدر جميع استدعاءات Unity وCVR من خيط التنفيذ الرئيسي |
 
-تتيح واجهة [تخزين الملفات](../file-storage.md) حفظ بيانات العالم بين الجلسات. ولا يصلح مصدر العشوائية لأغراض التشفير، لأن `random_get` يستمدّ القيم من `System.Random`.
+## الأحداث التي لا تُنفّذ
 
-## System.Net ومقابس الشبكة [#systemnet-and-sockets]
+لا تستدعي اللعبة `OnGUI` أو `OnApplicationQuit` أو `OnApplicationFocus` أو `OnApplicationPause` أو `OnServerInitialized` أو `OnConnectedToServer` في مكوّن `WasmBehaviour`. تعرض صفحة [الأحداث](../events.md) الأحداث التي تستدعيها اللعبة.
 
-لا تتاح لنصوص WASM اتصالات TCP أو UDP أو HTTP مباشرةً، وتتولّى واجهة [الاتصال عبر الشبكة](../networking.md) تبادل البيانات مع اللاعبين الآخرين في الجلسة. وتشمل [أذونات العالم](../world-permissions.md) الإذنين `HttpApiAllowed` و`HttpAllowedDomains`، لكن نسخة اللعبة هذه لا توفّر دالة مضيف لاستخدام HTTP.
+## ملخّص
 
-## العمليات وP/Invoke وReflection.Emit [#processes-pinvoke-and-reflectionemit]
-
-| الواجهة | الحالة |
+| الغرض | الواجهة المتاحة |
 | --- | --- |
-| `System.Diagnostics.Process` | لا يمكنك تشغيل عمليات فرعية. |
-| `[DllImport]` | لا تستورد الوحدة إلا الدوال التي يعرّفها رابط CVR. وينتهي أي استيراد آخر إلى تنفيذ صوري فارغ. |
-| `System.Reflection.Emit` | غير متوافق مع سلسلة أدوات NativeAOT. يضبط المشروع المولّد أيضًا `IlcDisableReflection` ما لم تفعّل الانعكاس في `CCKWasmProjectDescriptor`. ويزيد تفعيله حجم الوحدة زيادة كبيرة. |
+| قراءة ملف أو الكتابة إليه | [تخزين الملفات](../file-storage.md) (في العالم، ويتطلّب إذن اللاعب) |
+| إرسال البيانات إلى اللاعبين الآخرين | [الاتصال عبر الشبكة](../networking.md) |
+| قراءة مدخلات لوحة المفاتيح أو الفأرة أو وحدات التحكّم | [إدخال CVR](cvr-input.md) في جميع أنواع المحتوى، و`Input` في العوالم |
+| إنشاء كائنات وقت التشغيل | `Instantiate` لكائن نموذجي في مشهد العالم. لا تتاح العملية للعناصر القابلة للاستدعاء والأفاتارات |
+| الانتظار قبل تنفيذ إجراء | مؤقّت داخل `Update` |
+| قراءة هوية اللاعب | `Player.GetUserId()` مع إذن العالم `AccessUserIdentity` |
+| تحميل أصل وقت التشغيل | الإشارة إليه في حقل قبل البناء |
+| تنفيذ عمل على خيط تنفيذ آخر | غير ممكن |
 
-## خيوط التنفيذ والتنفيذ غير المتزامن [#threads-and-async]
+## صفحات ذات صلة
 
-لا تفعّل إعدادات Wasmtime خيوط التنفيذ في WASM، ولذلك يتعذّر على `System.Threading.Thread` بدء خيط تنفيذ فعلي. ويقبل المصرّف الشيفرة التي تستخدم `Task` و`async`، لكن العمل كلّه يجري على خيط التنفيذ الوحيد للآلة الافتراضية أثناء معالجة الحدث الذي بدأ العمل. كذلك يطرح كل ربط في Unity وCVR استثناء `InvalidOperationException` عند استدعائه من أي خيط غير خيط التنفيذ الرئيسي.
-
-## الأحداث المستثناة من الإرسال [#disallowed-events]
-
-لا يرسل المضيف الأحداث `OnGUI` و`OnApplicationQuit` و`OnApplicationFocus` و`OnApplicationPause` و`OnServerInitialized` و`OnConnectedToServer`. وترد تفاصيل إرسال الأحداث في صفحة [الأحداث](../events.md).
-
-## ملخّص [#summary]
-
-| ما تريد فعله | ما يمكنك استخدامه |
-| --- | --- |
-| قراءة ملف أو الكتابة فيه | [تخزين الملفات](../file-storage.md) (في العالم، ويتطلّب إذنًا) |
-| إرسال بيانات إلى لاعبين آخرين | [الاتصال عبر الشبكة](../networking.md) |
-| قراءة مدخلات لوحة المفاتيح أو الفأرة | `Input` في العوالم، أو [إدخال CVR](cvr-input.md) في جميع أنواع المحتوى |
-| إنشاء كائنات في وقت التشغيل | `Instantiate` في العوالم. لا يتاح ذلك للشخصيات الافتراضية والعناصر القابلة للاستدعاء |
-| قراءة هوية المستخدم | `Player.GetUserId()` مع إذن العالم `AccessUserIdentity` |
-| تحميل أصل في وقت التشغيل | أضف مرجعًا إليه وقت البناء |
-| تنفيذ مهمة على خيط آخر | غير ممكن |
-
-## صفحات ذات صلة [#related]
-
-تجمع صفحة [الأنواع والأعضاء المربوطة](bindings-surface.mdx) كل ما يتوفّر له ربط، وتفصّل صفحة [الواجهات المربوطة من UnityEngine](unity-surface.md) الأعضاء المخصّصة للعوالم وضوابط الوسائط. وتوضّح صفحة [الأذونات](../permissions.md) أسباب طرح الاستثناءات حتى في الاستدعاءات التي لها ربط.
+تسرد صفحة [الأنواع والأعضاء المربوطة](bindings-surface.mdx) كل ما يتوفّر له ربط. وتتناول صفحة [الواجهات المربوطة من UnityEngine](unity-surface.md) الأعضاء المخصّصة للعوالم والحدود، وتشرح صفحة [الأذونات](../permissions.md) أسباب طرح الاستثناءات حتى في الاستدعاءات المربوطة.

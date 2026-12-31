@@ -1,30 +1,22 @@
 ---
 title: "CVR Toggle State Pointer"
-description: "Ancien pointeur pour les déclencheurs d’état de bascule, désormais masqué dans le menu et défini comme une sous-classe de CVR Pointer."
+description: "Ancien pointeur destiné aux déclencheurs d’état de bascule, désormais sous-classe masquée de CVR Pointer."
 source: "ABI.CCK.Components.CVRToggleStatePointer (Assembly-CSharp.dll)"
-sourceHash: "3b84291b4de9"
+sourceHash: "8a85c4aee4ef"
 ---
 
-Le composant CVR Toggle State Pointer est un ancien pointeur dont le comportement est identique à celui du composant [CVR Pointer](cvr-pointer). Comme il ne figure plus dans le menu Add Component, utilisez le composant CVR Pointer pour toute nouvelle configuration.
+Le composant CVR Toggle State Pointer est un ancien type de pointeur qui fonctionne exactement comme le composant [CVR Pointer](cvr-pointer). Il a disparu du menu Add Component. Utilisez donc CVR Pointer pour les nouvelles configurations.
 
 <Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" />
 
-## Champs [#fields]
+## Champs
 
-Les seuls champs, `type` et `value`, sont hérités du composant [CVR Pointer](cvr-pointer).
+Le composant ne possède aucun champ propre et reprend les champs `type` et `value` de [CVR Pointer](cvr-pointer).
 
-```csharp
-public class CVRToggleStatePointer : CVRPointer
-```
+## Statut
 
-## Statut [#status]
+Le CCK masque le composant dans le menu Add Component, mais les instances existantes restent fonctionnelles. Le jeu les conserve sur les avatars, les props et les mondes et les traite comme des composants CVR Pointer. La seule différence visible se trouve dans l’éditeur, où une petite sphère verte le représente à la place de la sphère bleue de CVR Pointer.
 
-Le CCK masque le composant dans le menu avec l’attribut `[AddComponentMenu("")]`, mais les instances existantes continuent de fonctionner puisque le filtre de contenu du jeu les autorise toujours. Le comportement en jeu provient entièrement de `CVRPointer`. Seul le repère dans l’éditeur diffère par sa couleur, avec une petite sphère verte pour ce pointeur et une sphère bleue pour le composant CVR Pointer.
+## Voir aussi
 
-## Composants associés [#related]
-
-Consultez également les pages [CVR Pointer](cvr-pointer) et [CVR Toggle State Trigger](cvr-toggle-state-trigger).
-
-## Source [#source]
-
-Le type `ABI.CCK.Components.CVRToggleStatePointer` appartient à l’assembly `Assembly-CSharp.dll`.
+Consultez [CVR Pointer](cvr-pointer) et [CVR Toggle State Trigger](cvr-toggle-state-trigger).

@@ -1,12 +1,12 @@
 ---
 title: "CVR Input Field Keyboard Handler"
-description: "Bestemmer om ChilloutVR åpner skjermtastaturet når spilleren klikker på et Input Field eller TMP Input Field i verdenen."
+description: "Bestemmer om det innebygde skjermtastaturet i CVR vises når spilleren klikker på et Input Field eller TMP Input Field i verdenen."
 tags: [cck, components, ui]
 source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
-sourceHash: "a402ad7a3ef6"
+sourceHash: "8c9a3cf3ce09"
 ---
 
-Legg CVR Input Field Keyboard Handler på samme GameObject som et `InputField` eller `TMP_InputField` i verdenen. Da kan du velge om et klikk i feltet skal åpne skjermtastaturet i ChilloutVR eller la spilleren skrive direkte i feltet.
+Plasser CVR Input Field Keyboard Handler sammen med et `InputField` eller `TMP_InputField` i verdenen for å bestemme hva et klikk i feltet skal gjøre. Komponenten kan enten åpne skjermtastaturet i ChilloutVR eller la spilleren skrive direkte i feltet.
 
 <Badge text="Tillatt i propper og verdener" variant="success" />
 
@@ -14,29 +14,25 @@ Legg CVR Input Field Keyboard Handler på samme GameObject som et `InputField` e
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Styrer om ChilloutVR åpner skjermtastaturet ved klikk i inndatafeltet. |
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Avgjør om det innebygde skjermtastaturet åpnes når spilleren klikker på feltet. |
 
 ### KeyboardMode [#keyboardmode]
 
 | Verdi | Virkemåte |
 | --- | --- |
-| `OpenKeyboard` | Ved klikk i feltet åpner ChilloutVR skjermtastaturet med teksten som allerede står der. Når spilleren bekrefter på skjermtastaturet, skriver spillet den ferdige teksten tilbake til feltet. |
-| `Disabled` | Spillet lar skjermtastaturet være lukket og frigjør musepekeren. Samtidig sperrer det tastaturstyringen i spillet, blant annet bevegelse og snarveier, slik at tastetrykkene går til feltet. Når redigeringen avsluttes (`onEndEdit`), opphever spillet begge endringene. |
+| `OpenKeyboard` | Et klikk i feltet åpner skjermtastaturet i ChilloutVR med gjeldende tekst fra feltet. Når spilleren bekrefter på tastaturet, skrives resultatet tilbake i feltet. |
+| `Disabled` | Skjermtastaturet forblir lukket. Spillet frigjør pekeren og setter tastaturstyringen (bevegelse og snarveier) på pause, slik at tastetrykk går til feltet. Når spilleren avslutter redigeringen (feltets End Edit), går begge tilbake til normal tilstand. |
 
 ## Virkemåte [#behaviour]
 
-Bare venstreklikk på GameObject-et der komponenten ligger, utløser handlingen.
+Komponenten reagerer bare på venstreklikk, og bare hvis klikket treffer GameObject-et den selv ligger på.
 
-Ved `Start` endrer komponenten Multi Line Newline til Multi Line Submit på felt som bruker den innstillingen. Da sender Enter inn teksten uten å sette inn et linjeskift, både i TMP-felt og i eldre inndatafelt.
+Ved oppstart bytter komponenten fra Multi Line Newline til Multi Line Submit på felt som bruker førstnevnte innstilling. Enter sender dermed inn teksten fremfor å sette inn et linjeskift. Dette gjelder både TMP-inndatafelt og eldre inndatafelt.
 
-Med `OpenKeyboard` sender komponenten teksten, innstillingen for flere linjer og tegngrensen til skjermtastaturet. Hvis feltet bruker den eldre typen `Text` til plassholderen, følger også plassholderteksten med. Når skjermtastaturet åpnes, mister inndatafeltet fokus.
+I modusen `OpenKeyboard` mottar skjermtastaturet feltets tekst, innstilling for flere linjer og tegngrense, samt plassholderteksten hvis feltet bruker den eldre typen `Text` som plassholder. Feltet mister fokus når skjermtastaturet åpnes.
 
-Hvis begge felttypene ligger på samme GameObject, bruker komponenten `TMP_InputField`. Uansett type må feltet være aktivt og slått på.
+Hvis begge typene inndatafelt ligger på samme GameObject, får `TMP_InputField` forrang. Uansett type må feltet være aktivt og aktivert. Modusen kan bare angis i Inspector. Unity Events kan slå komponenten av og på, men kan ikke endre modusen. Skjermtastaturet og teksten spilleren skriver, er lokale for spilleren som klikket. For å dele teksten med andre må du lese feltet fra et skript eller en hendelse og selv synkronisere verdien.
 
 ## Relaterte emner [#related]
 
-[CVR Canvas Wrapper](cvr-canvas-wrapper) og [CVR Interactable](cvr-interactable)
-
-## Kilde [#source]
-
-`ABI.CCK.Components.CVRInputFieldKeyboardHandler` ligger i `Assembly-CSharp.dll`.
+Se [CVR Canvas Wrapper](cvr-canvas-wrapper) og [CVR Interactable](cvr-interactable).

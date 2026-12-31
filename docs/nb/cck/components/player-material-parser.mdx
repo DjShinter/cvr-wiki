@@ -1,16 +1,16 @@
 ---
 title: "Player Material Parser"
-description: "Utfaset komponent som overførte spillerposisjoner til et materiale. Spillet legger nå posisjonene i globale shadertabeller."
+description: "Utfaset komponent som skrev spillerposisjoner til et materiale. Spillet gjør nå posisjonene tilgjengelige i globale shadertabeller."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
-sourceHash: "9a4d637b5d05"
+sourceHash: "58b49890cce2"
 ---
 
-Player Material Parser er faset ut og har ingen virkning i spillet. CCK-klassen har fortsatt felt for materialet som skal motta posisjonene, og for egenskapsnavnene, mens spillets `PlayerMaterialParser` er en tom klasse. Shadere leser nå spillerposisjonene fra globale shaderegenskaper.
+Player Material Parser er utfaset og har ingen funksjon i spillet. Alle shadere har nå tilgang til spillerposisjonene gjennom globale shadertabeller. Les disse tabellene direkte.
 
 <Badge text="Tillatt i avatarer, propper og verdener" variant="success" /> <Badge text="Utfaset" variant="caution" />
 
-## Felt i CCK [#fields-cck]
+## Felt i CCK
 
 | Navn | Type | Standardverdi |
 | --- | --- | --- |
@@ -24,13 +24,13 @@ Player Material Parser er faset ut og har ingen virkning i spillet. CCK-klassen 
 | `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
 | `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
 
-## Virkemåte [#behaviour]
+## Virkemåte
 
-CCK merker klassen som utfaset med `[CVRComponent(ComponentStatus.Deprecated)]` og skjuler komponenten i Add Component med `[AddComponentMenu("/")]`. Klassen i spillet har verken felt eller logikk, men står fortsatt på tillatelseslisten slik at eldre innhold kan lastes inn.
+CCK markerer komponenten som utfaset og skjuler den i menyen Add Component. Spillet beholder den på tillatelseslisten bare for at eldre innhold fortsatt skal kunne lastes inn. Den skriver aldri til `targetMaterial`, uansett hvilke verdier du angir i feltene.
 
-## Globale shadertabeller [#replacement]
+## Globale shadertabeller
 
-Spillet skriver nå posisjonene til globale `Vector4`-tabeller med 255 oppføringer i hver, slik at alle shadere kan lese dem.
+Spillet oppdaterer disse globale `Vector4`-tabellene med 255 oppføringer hver for hvert bilde. Alle shadere på avatarer, propper og verdener kan lese dem. Deklarer tabellene i shaderen uten å legge dem til i materialets egenskaper.
 
 ```hlsl
 float4 _CVR_PlayerRootPositions[255];
@@ -43,10 +43,37 @@ float4 _CVR_PlayerLeftFootPositions[255];
 float4 _CVR_PlayerRightFootPositions[255];
 ```
 
-Når du tilpasser en eldre shader, må du legge til prefikset `_CVR_`, som mangler i de gamle standardnavnene på egenskapene.
+Når du tilpasser en eldre shader, må du være oppmerksom på prefikset `_CVR_`, som de gamle standardnavnene på egenskapene manglet.
 
-Oppføring `0` gjelder den lokale spilleren og inneholder de faktiske beinposisjonene. For andre spillere rapporterer spillet ingen faktiske beinposisjoner. Oppføringene for bryst, hender og føtter har derfor null i alle tre posisjonskoordinatene (XYZ), men for hendene ligger verdien for håndbevegelsen fortsatt i `w`. Når spillet viser en annen spillers avatar, beregner det hodeposisjonen ved å forskyve rotposisjonen opp langs rotens egen akse. Avstanden tilsvarer øyehøyden spillet har mottatt over nettverket. Spillet bruker hofteposisjonen fra den mottatte posituren, uavhengig av hvor hoftebeinet ligger i den gjengitte avataren. Hvis spillet har deaktivert avataren, beholder det bare rotoppføringen og nullstiller oppføringene for hode og hofte. En shader som leser posisjonene til andre spilleres armer og bein, får dermed origo. Før 2026.4.0 kom oppføringene for andre spillere fra beina i den gjengitte avataren.
+Posisjonene er angitt i verdenskoordinater. Komponentene `w` inneholder tilleggsdata:
 
-## Kilde [#source]
+| Tabell | `w` |
+| --- | --- |
+| `_CVR_PlayerRootPositions` | Høyden på spillerens avatar. |
+| `_CVR_PlayerLeftHandPositions`, `_CVR_PlayerRightHandPositions` | Håndbevegelsen for den aktuelle hånden, med samme verdi som Animator-parameterne `GestureLeft` og `GestureRight` (se [Håndbevegelser](/avatars/hand-gestures)). |
+| De øvrige | `0`. |
 
-Typene `ABI.CCK.Components.PlayerMaterialParser` og `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` ligger i `Assembly-CSharp.dll`.
+Oppføring `0` gjelder alltid den lokale spilleren. Deretter følger de andre spillerne i instansen, så langt det er plass. Alle oppføringer etter den siste spilleren er null, så en løkke kan stoppe ved den første rotoppføringen der alle verdiene er null. Rekkefølgen følger spillets spillerliste og endrer seg når spillere kommer inn eller forlater instansen. Bruk derfor ikke en indeks til å følge én bestemt spiller over tid.
+
+Oppføringen for den lokale spilleren bruker avatarens faktiske beinposisjoner når avataren er av typen Humanoid. På en Generic-avatar fylles bare rotposisjonen ut, men håndoppføringene inneholder fortsatt håndbevegelsen i `w`. For andre spillere rapporterer spillet ingen faktiske beinposisjoner. Oppføringene for bryst, hender og føtter har null i XYZ-koordinatene (hendene beholder håndbevegelsen i `w`). Når spillet viser en annen spillers avatar, ligger hodeposisjonen en øyehøyde over rotposisjonen langs rotens egen akse, basert på øyehøyden mottatt over nettverket. Hofteposisjonen hentes fra posituren mottatt over nettverket fremfor hoftebeinet i den gjengitte avataren. På en annen spillers avatar som spillet har deaktivert, beholdes bare rotoppføringen, og hode- og hofteoppføringene nullstilles. En shader som leser posisjoner for armer og bein på andre spilleres avatarer, får dermed origo. Før 2026.4.0 ble oppføringene for andre spillere hentet fra beina i de gjengitte avatarene.
+
+Denne hjelpefunksjonen returnerer avstanden fra et punkt til rotposisjonen til nærmeste spiller:
+
+```hlsl
+float4 _CVR_PlayerRootPositions[255];
+
+float NearestPlayerDistance(float3 worldPos)
+{
+    float nearest = 1e6;
+    for (int i = 0; i < 255; i++)
+    {
+        float4 root = _CVR_PlayerRootPositions[i];
+        if (all(root == 0))
+            break;          // no more players
+        nearest = min(nearest, distance(worldPos, root.xyz));
+    }
+    return nearest;
+}
+```
+
+Spillere som skjuler egendefinerte shadere på avatarer eller propper med innholdsfilteret sitt, får en erstatningsshader. De ser derfor ikke en effekt du lager på denne måten på avataren eller proppen din.

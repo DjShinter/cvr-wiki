@@ -1,26 +1,26 @@
 ---
 title: "05：文件存储记事本"
-description: 用于世界的记事本，通过 UI 事件接收文本，申请世界权限后用 FileStorage 将文本保存到磁盘。
+description: 用于世界的记事本，通过 UI 事件接收输入，申请世界权限并用 FileStorage 将文本保存到磁盘。
 tags: [wasm, examples, storage]
 source: docs/examples/05_Notepad.cs
-sourceHash: "789074d8c654"
+sourceHash: "0defd506ec88"
 ---
 
-这个记事本仅限在世界中使用，可将文本写入磁盘，供后续会话读取。重新绑定持久化调用后，`TMP_InputField` 会通过 `onValueChanged(string)` 将当前文本传给 `OnTextChanged(string)`。Save、Load 和 Clear 按钮通过 `FileStorage` 保存、读取或清除已保存的笔记，读出的文本会写回输入框。首次运行时，脚本会申请 `FileStorageApiAllowed` 权限和 64 KB 的存储配额。如果玩家拒绝授权，界面仍可操作，同时会显示状态消息。
+这个世界记事本将文本保存在玩家的电脑上，下次进入世界时仍可读取。玩家在 `TMP_InputField` 中输入文本，Save、Load 和 Clear 按钮分别用于将文本写入 `FileStorage` 文件、读取文件和删除文件。首次加载时，脚本会向玩家申请文件存储权限，配额为 64 KB。即使玩家拒绝授权，记事本仍可操作，并会显示状态消息。文件存储仅限世界使用。
 
-## 场景配置（世界上下文） [#scene-setup-world-context]
+## 场景配置
 
-1. 创建一个采用世界空间渲染的 `Canvas`。
+1. 在世界中创建一个世界空间的 `Canvas`。
 2. 添加一个 `TMP_InputField` 子对象作为输入框，可按需启用多行输入。
-3. 添加一个 `TextMeshProUGUI` 子对象以单独显示读出的文本，此项可选。
-4. 添加一个 `TextMeshProUGUI` 子对象作为状态栏。
-5. 添加三个 `Button` 子对象，将它们依次命名为 `SaveBtn`、`LoadBtn` 和 `ClearBtn`。
-6. 创建一个 GameObject 并挂上 `Notepad` 脚本。将 `Input Field` 指向 `TMP_InputField`，将 `Display Label` 指向显示读出文本的 TMP 对象（也可留空），再将 `Status Label` 指向作为状态栏的 TMP 对象。`File Name` 的默认值为 `"notepad.txt"`。
-7. 在 `TMP_InputField` 的 `On Value Changed (String)` 列表中添加一项调用，目标设为 `Notepad`，并选择动态调用选项下的 `OnTextChanged`，这样每次按键都会传入当前文本。
-8. 在三个按钮的 `Button.OnClick ()` 中分别指定要调用的 `OnSaveClicked`、`OnLoadClicked` 和 `OnClearClicked`。
-9. 为世界根对象添加 `CCKWasmProjectDescriptor`。
+3. 添加一个 `TextMeshProUGUI` 子对象显示状态消息，也可再添加一个用于显示读出的文本。
+4. 添加三个 `Button` 子对象，分别命名为 `SaveBtn`、`LoadBtn` 和 `ClearBtn`。
+5. 创建一个带有 `Notepad` 组件的 GameObject。将 `Input Field` 指向输入框，`Status Label` 指向状态栏，`Display Label` 指向显示读出文本的标签（也可留空）。`File Name` 默认为 `notepad.txt`。
+6. 在输入框的 On Value Changed (String) 列表中添加一项调用，将目标设为 `Notepad`，并从顶部的动态调用区域选择 `OnTextChanged`，使每次按键都能传入当前文本。
+7. 在各按钮的 On Click () 列表中分别选择 `OnSaveClicked`、`OnLoadClicked` 或 `OnClearClicked`。
 
-## 代码 [#code]
+## 代码
+
+此脚本用于世界。
 
 ```csharp
 using System;
@@ -168,45 +168,59 @@ public partial class Notepad : WasmBehaviour
 }
 ```
 
-脚本源文件为 `examples/05_Notepad.cs`。
+也可以直接下载 [/assets/examples/05_Notepad.cs](/assets/examples/05_Notepad.cs)。
 
-TMPro 的绑定范围包括 `TMP_InputField` 的 `text` 和 `SetTextWithoutNotify`。读取或清空笔记时，脚本调用 `SetTextWithoutNotify` 写入输入框，以免触发 `onValueChanged`，再次调用 `OnTextChanged`。这两种写入都要求输入框位于脚本所在的内容中（作用域为 `Self`）。
+脚本可以使用 `TMP_InputField`，包括其 `text` 和 `SetTextWithoutNotify`。加载或清空笔记时，脚本通过 `SetTextWithoutNotify` 写入输入框，避免触发 On Value Changed 再次调用 `OnTextChanged`。与其他写入操作一样，这只对脚本所在世界中的输入框有效。
 
-## 权限申请流程 [#permission-flow]
+## 玩家看到的界面
 
-1. 第一次运行脚本时，`Start` 调用 `WorldPermissions.Request(...)`，打开权限页面。玩家可在该页面同意授权、调整存储配额或拒绝授权。请求中包含 `FileStorageReadRawFiles`，因为当前游戏版本在缺少这项权限时，首次保存新文件会抛出异常，详见[文件存储](../file-storage.md#differences-in-the-current-game-build)。保存时通过 `try`/`catch` 捕获这一异常，并在状态栏中报告。
-2. 宿主触发 `OnWorldPermissionsChanged` 游戏事件。构建时按方法名识别它，无需添加特性。脚本收到事件后重新读取 `WorldPermissions.CurrentPermissions.FileStorageApiAllowed`，并据此更新状态栏。
-3. 后续会话中，游戏在脚本运行前从 `WasmPermissions.json` 加载已保存的权限。若此前已授权，`FileStorageApiAllowed` 从一开始就是 true。`permissionsRequested` 只防止在同一次会话中重复弹出请求。
+`Start` 中的 `WorldPermissions.Request(...)` 会打开 Quick Menu，显示「World Requesting Permissions」提示，询问玩家是否要查看权限，提供 Review 和 Ignore 两个按钮。点击 Review 会打开 Configure World Permissions 页面，并根据申请的权限预设开关 File Storage 和 Read User Files，以及显示「File Storage Limit: 64 KB」的存储配额滑动条。玩家可修改其中任意一项，再点击 Apply。
 
-玩家可随时在 CVR 界面中修改权限，每次修改后，脚本都会再次收到 `OnWorldPermissionsChanged`。权限提示的界面见[世界权限](../world-permissions.md)。
+每次加载世界时，游戏最多显示一次提示，且只有申请的权限与玩家此前为该世界保存的选择不同时才会显示。游戏会比较每个字段，包括存储配额。因此，如果玩家调整了滑动条，再次进入世界后脚本发出的同一请求仍会被视为不同的请求，游戏会再次显示提示。
 
-## 文件的磁盘布局 [#file-layout-on-disk]
+## 权限申请流程
 
-```text
-%LOCALAPPDATA%/ChilloutVR/WorldData/{worldId}/
-├── WasmPermissions.json
-└── LocalStorage/
-    ├── index.wasmdata
-    └── {hash-of-"notepad.txt"}.wasmdata
-```
+1. 世界加载时，游戏读取玩家为该世界保存的权限选择，并以这些权限调用脚本中的 `OnWorldPermissionsChanged`。游戏按方法名识别该方法，因此无需添加特性。首次进入世界时，尚未授予任何权限。
+2. `Start` 发出请求。请求包含 `FileStorageReadRawFiles`，因为当前游戏版本在缺少这项权限时，首次保存新文件会抛出异常（见[文件存储](../file-storage.md#differences-in-the-current-game-build)）。保存操作外层的 `try`/`catch` 会将这种情况显示在状态栏中。
+3. 玩家点击 Apply 后，游戏保存其选择，并再次调用 `OnWorldPermissionsChanged`。脚本重新读取 `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` 并加载笔记。
+4. 后续进入世界时，游戏以相同方式传入已保存的权限选择，因此无需再次提示即可加载笔记。`permissionsRequested` 只用于防止脚本在同一次会话中重复申请。
 
-每个数据文件都以 `[1 byte filename length][N bytes UTF-8 filename][128 bytes random XOR key]` 开头，随后是经过 XOR 混淆的内容。系统先写入 `.part.wasmdata` 临时文件，写完后才用它替换旧文件。完整的 API 和文件格式见[文件存储](../file-storage.md)。
+玩家之后可以通过游戏菜单重新打开该世界的权限页面。应用修改时，脚本会再次收到 `OnWorldPermissionsChanged` 事件。[世界权限](../world-permissions.md) 详细介绍了权限提示。
 
-## 权限模型 [#permission-model]
+## 权限遭拒的情况
 
-`FileStorage.*`、`WorldPermissions.Request` 和 `WorldSettings.*` 仅在世界链接器中绑定。道具或 avatar 的模块由宿主用空存根提供这些导入项，因此调用时不会执行对应操作，只会返回默认值。在世界中，每次调用 `FileStorage` 还会检查 `FileStorageApiAllowed` 和存储配额。文本处理以及 `Encoding.UTF8.GetBytes` 和 `GetString` 都由模块内的 C# 代码直接完成，无需绑定。
+File Storage 关闭时，除 `GetTotalCapacity()` 外，每次调用 `FileStorage` 都会抛出异常。异常消息的第一行为 `File Storage API is currently not permitted.`，第二行为 `You must request permissions from the user and the user must accept.`。因此，Save 和 Load 会先检查 `WorldPermissions.CurrentPermissions.FileStorageApiAllowed`，所有处理方法也都将文件调用放在 `try`/`catch` 中（Clear 仅依赖异常捕获）。如果玩家拒绝授权或随后关闭权限，界面仍可操作，Save、Load 和 Clear 会在状态栏中说明失败原因。
 
-## 权限拒绝与撤销 [#when-permission-is-denied]
+其他可能遇到的问题包括存储配额（超出上限的写入会抛出 `The directory size limit was reach...` 异常）、1000 个文件的数量上限，以及文件名限制。文件名中的非法字符会被移除，长度会截断至约 100 个字符，以 `.wasmdata` 结尾的文件名会被拒绝。当前游戏版本中，对不存在的文件调用 `ReadFile` 会抛出异常，因此脚本先检查 `FileExists`。
 
-各处理方法在访问文件 API 前都会重新检查 `WorldPermissions.CurrentPermissions.FileStorageApiAllowed`，并通过 `try`/`catch` 处理调用中的异常。即使玩家拒绝授权或随后撤销权限，界面仍可操作，保存、读取和清空失败时会在状态栏说明原因。
+## 笔记的保存位置
 
-## 扩展示例 [#extending-it]
+游戏将每个世界的数据保存在 `%LOCALAPPDATA%\ChilloutVR\WorldData\` 下以世界 ID 命名的文件夹中。脚本写入的文件加密存放在其中的 `LocalStorage` 文件夹内，玩家的权限选择则保存在与该文件夹同级的 `WasmPermissions.json` 中。权限页面上的 Open Storage Folder 按钮可以打开 `LocalStorage` 文件夹。
+
+Build & Test 使用独立于已上传世界的 ID，因此测试会话有专属文件夹、已保存的笔记和权限选择，进入已上传的世界时会再次显示提示。权限页面（在提示中点击 Review）会在标题下方显示世界 ID，页面上的 Open Storage Folder 按钮可以打开该世界的 `LocalStorage` 文件夹。
+
+测试时如需从头开始，可以删除 `WasmPermissions.json` 以再次显示提示，也可以删除整个文件夹，同时清除已保存的笔记。
+
+## 适用范围
+
+`FileStorage`、`WorldPermissions` 和 `OnWorldPermissionsChanged` 用于世界。在道具中，这些调用可以编译，但没有效果。`WorldPermissions.CurrentPermissions.FileStorageApiAllowed` 始终为 `false`，因此此脚本会一直显示「Waiting for storage permission...」。在当前游戏版本的 avatar 中，甚至写入状态栏也会抛出异常，因此完全没有显示。佩戴者本地的 avatar 副本确实会收到世界的 `OnWorldPermissionsChanged` 事件，但其中的 `FileStorage` 调用仍无效果（见[世界权限](../world-permissions.md#props-and-avatars)）。文本处理和 `Encoding.UTF8` 在各种内容类型中均可用。
+
+`FileStorage` 按玩家和世界分别存储数据。每位玩家的 `notepad.txt` 都保存在各自的电脑上，其他玩家无法读取。
+
+## 测试
+
+1. 在 CCK 的构建界面使用 Build & Test。世界加载时会显示权限提示，点击 Review，确认已开启 File Storage 和 Read User Files，再点击 Apply。状态栏会显示「No saved note.」（脚本先写入「Permission granted.」，但加载操作会在同一帧将其替换）。
+2. 输入一些文本并点击 Save。状态栏会显示保存的字节数。
+3. 重新进入世界并点击 Load（也可以直接等待，因为脚本在启动时会加载笔记）。此前输入的文本会再次显示。
+4. 按上文说明删除 `WasmPermissions.json`，重新进入世界，这次点击 Ignore。此时 Save、Load 和 Clear 都会报告权限缺失，而不会无提示地失败。
+
+## 扩展示例
 
 | 扩展功能 | 实现方法 |
 | --- | --- |
-| 多条笔记 | 添加 `public` 且带有 `[ExternallyVisible]` 特性的 `void SetFileName(string)`，再通过 `TMP_Dropdown` 调用该方法切换笔记。 |
-| 自动保存 | 在 `OnTextChanged` 中标记文本有尚未保存的改动，停止输入满一秒后，由 `Update` 保存。 |
-| 存储配额显示 | 每隔几秒读取 `FileStorage.GetTotalSize()` 和 `FileStorage.GetTotalCapacity()`，并显示类似 `"Used: 12.3 KB of 64.0 KB"` 的用量信息。 |
-| 二进制格式 | 用 `WasmScripting.BufferWriter` 生成要保存的数据，将 `writer.Span` 传给 `FileStorage.WriteFile`，读回时使用 `new BufferReader(file.Bytes)`。[放置游戏](world/idle.md)采用的就是这种做法。 |
+| 多条笔记 | 添加一个 `public` 且带有 `[ExternallyVisible]` 特性的 `void SetFileName(string)`，通过 `TMP_Dropdown` 调用。 |
+| 自动保存 | 在 `OnTextChanged` 中设置标志，记录尚未保存的改动，停止输入满一秒后由 `Update` 保存。 |
+| 存储配额显示 | 每隔几秒读取 `FileStorage.GetTotalSize()` 和 `FileStorage.GetTotalCapacity()`，并显示 `"Used: 12.3 KB of 64.0 KB"`。 |
+| 二进制格式 | 用 `WasmScripting.BufferWriter` 生成要保存的数据，将 `writer.Span` 传给 `FileStorage.WriteFile`，读回时使用 `new BufferReader(file.Bytes)`。[放置游戏](world/idle.md) 采用了这种做法。 |
 
-输入框中的字符串传给 `OnTextChanged` 的过程见 [Unity 事件重新绑定](../unity-events-rewiring.md)。
+输入框中的文本如何传给 `OnTextChanged`，见 [Unity 事件重新绑定](../unity-events-rewiring.md)。

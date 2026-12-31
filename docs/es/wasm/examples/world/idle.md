@@ -1,20 +1,20 @@
 ---
 title: Juego incremental pasivo
-description: Juego incremental pasivo para mundos que acumula recursos en ausencia del jugador y guarda el estado de la partida con FileStorage.
+description: Juego incremental pasivo para mundos que genera recursos incluso en ausencia del jugador y guarda su estado con FileStorage.
 tags: [wasm, examples, world, game, idle]
 source: docs/examples/world/Idle.cs
-sourceHash: "7da250cdb21e"
+sourceHash: "0eeb88ef122b"
 ---
 
-Los recursos de este juego incremental pasivo se acumulan a un ritmo de `perSecond` unidades por segundo, incluso cuando el jugador está fuera del mundo. A su regreso, el script calcula el progreso sin conexión a partir de una marca de tiempo Unix guardada en milisegundos. El estado se escribe y se lee con `BufferWriter` y `BufferReader` en un archivo de guardado binario compacto, que se almacena con `FileStorage`. Por eso el script requiere el permiso del mundo `FileStorageApiAllowed` y, en la versión actual del juego, también `FileStorageReadRawFiles`. El script solo se ejecuta en mundos, ya que los enlaces de `FileStorage` y `WorldPermissions` son exclusivos de ese contexto.
+En este juego incremental pasivo se acumulan `perSecond` unidades de recursos por segundo, incluso cuando el jugador está fuera del mundo. Al regresar, el script calcula el progreso sin conexión a partir de una marca de tiempo Unix guardada en milisegundos. El estado se empaqueta en un archivo de guardado binario compacto con `BufferWriter` y `BufferReader`, y se almacena con `FileStorage`, por lo que el script requiere el permiso del mundo `FileStorageApiAllowed` y, en la versión actual del juego, también `FileStorageReadRawFiles`. Solo funciona en mundos, puesto que `FileStorage` y `WorldPermissions` son exclusivos de ese contexto. En un prop, las llamadas no tienen efecto.
 
-## Configuración de la escena [#scene-setup]
+## Configuración de la escena
 
-La escena necesita un Canvas en el mundo con dos etiquetas de TMP, `resourceLabel` y `statusLabel`, y tres botones (Save, Load y Reset) conectados, en ese orden, a los métodos marcados con `[ExternallyVisible]` `OnSaveClicked`, `OnLoadClicked` y `OnResetClicked`.
+1. Crear un Canvas en el espacio del mundo con dos etiquetas de tipo `TextMeshProUGUI`, una para los recursos y otra para los mensajes de estado.
+2. Añadir tres botones, Save, Load y Reset, y conectar sus eventos On Click () a `OnSaveClicked`, `OnLoadClicked` y `OnResetClicked`, respectivamente.
+3. Añadir un componente `Idle` a un GameObject del mundo, arrastrar las etiquetas a `Resource Label` y `Status Label`, ajustar el ritmo de generación en `Per Second` y mantener fijo el valor de `Save File Name` (el predeterminado es `idle-save.bin`), ya que cambiarlo más adelante inicia una nueva partida.
 
-El componente `Idle` se añade a la raíz del mundo. En él se asignan los campos de TMP, se ajusta `perSecond` al ritmo de generación deseado y se asigna una ruta fija a `saveFileName`, cuyo valor predeterminado es `idle-save.bin`.
-
-## Formato de guardado [#save-format]
+## Formato de guardado
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -22,43 +22,51 @@ El componente `Idle` se añade a la raíz del mundo. En él se asignan los campo
 [8 bytes ] lastTickUnixMs (long)
 ```
 
-Cada archivo de guardado ocupa 17 bytes. Como los datos se empaquetan en el propio módulo, solo hace falta una llamada al anfitrión para guardar, `FileStorage.WriteFile(saveFileName, w.Span)`, y otra para cargar, `FileStorage.ReadFile`.
+Cada guardado ocupa 17 bytes. El propio script empaqueta los datos, por lo que las únicas operaciones con archivos son una llamada a `FileStorage.WriteFile(saveFileName, w.Span)` al guardar y otra a `FileStorage.ReadFile` al cargar.
 
-## Progreso sin conexión [#offline-progress]
+## Progreso sin conexión
 
-El script guarda juntos `(resources, lastTickUnixMs)` para que el recuento de recursos quede asociado al momento en que se registró. Al cargar la partida, el script sigue estos pasos.
+La clave está en guardar juntos `(resources, lastTickUnixMs)`, de modo que quede constancia del momento al que corresponde la cantidad de recursos. Al cargar la partida, el script sigue esta secuencia.
 
 1. Lee el par guardado `(resources, lastTickUnixMs)`.
-2. Calcula con `offlineSeconds = (now - lastTickUnixMs) / 1000` cuántos segundos han transcurrido.
-3. Suma los recursos acumulados durante ese intervalo con `resources += offlineSeconds * perSecond`.
-4. Establece `lastTickUnixMs = now` para actualizar la marca de tiempo.
+2. Calcula el tiempo transcurrido con `offlineSeconds = (now - lastTickUnixMs) / 1000`.
+3. Suma los recursos acumulados con `resources += offlineSeconds * perSecond`.
+4. Actualiza la marca de tiempo con `lastTickUnixMs = now`.
 
-A partir de ese momento, el bucle de `Update` solo se ocupa del progreso mientras el jugador está conectado y acumula los recursos en tiempo real desde la última actualización.
+A partir de ahí, el bucle de `Update` solo tiene que gestionar el progreso mientras el jugador está conectado, acumulando recursos en tiempo real desde la última actualización.
 
-## Consejos y errores comunes [#tips-and-common-mistakes]
+## Consejos y errores comunes
 
-Para medir el tiempo real transcurrido se usa `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`. Como el módulo consulta el reloj mediante WASI, obtiene la hora UTC correcta dentro del entorno aislado. `Time.time` no sirve para este cálculo, ya que se reinicia al cargar una escena y deja de avanzar mientras el jugador está fuera del mundo.
+Para medir el tiempo real transcurrido se usa `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`, que proporciona la hora UTC real dentro de los scripts. `Time.time` no sirve en este caso, porque cuenta el tiempo desde que se inició el juego y no tiene en cuenta el periodo de ausencia del jugador.
 
-El guardado se reserva para eventos puntuales como pulsar un botón, adquirir una mejora o salir del mundo. Guardar en cada fotograma sería inadecuado porque `FileStorage.WriteFile` reescribe el archivo completo en una llamada al anfitrión sujeta a una cuota.
+El guardado debe hacerse en eventos puntuales, como la pulsación de un botón o la adquisición de una mejora, nunca en cada fotograma. `FileStorage.WriteFile` reescribe el archivo completo y su tamaño cuenta para la cuota. Los scripts nunca reciben `OnApplicationQuit`, por lo que lo más seguro es disponer de un botón de guardado o guardar la partida cada pocos minutos.
 
-Un byte de versión al comienzo del archivo permite migrar partidas antiguas sin intervención del jugador cuando cambia el formato y evita que se pierdan. Se prescinde de JSON porque sus serializadores basados en reflexión necesitan que esta se active en el módulo, donde está desactivada de forma predeterminada, y procesar 17 bytes binarios cuesta mucho menos que analizar texto. Los recursos se guardan en un `double` o en un tipo entero, ya que un `float` pierde precisión por encima de unos 16 millones.
+Un byte de versión al principio del archivo permite migrar las partidas antiguas de forma transparente cuando cambia el formato, sin perderlas. Conviene prescindir de JSON. Los serializadores basados en reflexión requieren esta función, que está desactivada salvo que se marque Enable Reflection en un `CCK Wasm Project Descriptor`. Además, procesar un bloque binario de 17 bytes cuesta mucho menos que analizar texto. Los recursos se guardan en un `double` o en un tipo entero, puesto que un `float` pierde precisión cuando el valor supera unos 16 millones.
 
-Cada acceso a un archivo se condiciona a `StorageReady()`, que comprueba tanto `FileStorageApiAllowed` como `FileStorageReadRawFiles`, para que la partida funcione también en un mundo nuevo o si el usuario rechaza el permiso. Como un jugador que entra por primera vez aún no tiene una partida guardada, se comprueba si el archivo existe con `FileExists` y, si falta, se empieza con una partida nueva. En la versión actual del juego, `ReadFile` lanza una excepción cuando el archivo no existe en lugar de devolver un `CVRFile` vacío. El permiso se solicita si falta cualquiera de los dos indicadores, ya que la versión actual del juego exige ambos para crear el archivo de guardado. Este comportamiento se detalla en [Almacenamiento de archivos](../../file-storage.md#differences-in-the-current-game-build).
+Cada acceso a archivos debe estar condicionado a `StorageReady()`, que comprueba tanto `FileStorageApiAllowed` como `FileStorageReadRawFiles`. Así el juego sigue funcionando en un mundo nuevo o si el usuario rechaza el permiso. También hay que contemplar la ausencia del archivo. Un jugador que entra por primera vez todavía no tiene una partida guardada, por lo que se comprueba si existe con `FileExists` y, si falta, se inicia una partida nueva. En la versión actual del juego, llamar a `ReadFile` con un archivo inexistente lanza una excepción en lugar de devolver un `CVRFile` vacío. La solicitud se envía si falta cualquiera de los dos permisos, puesto que ambos son necesarios para crear el archivo de guardado en la versión actual (véase [Almacenamiento de archivos](../../file-storage.md#differences-in-the-current-game-build)).
 
-## Validador de scripts [#validator]
+## Pruebas
 
-Para validar el ejemplo, se pega `Idle.cs` en el [validador de scripts](../../validator.mdx) con el contexto **World**. En los contextos **Avatar** y **Prop**, el validador señala que `FileStorage` y `WorldPermissions` son funciones exclusivas de mundos.
+1. Usar Build & Test en la herramienta de compilación del CCK. Aceptar la solicitud de permisos con File Storage y Read User Files activados y observar cómo aumenta el contador de recursos.
+2. Pulsar Save, salir del mundo, esperar un minuto y volver a entrar. El recuento de recursos incluye lo acumulado durante la ausencia.
+3. Pulsar Reset para eliminar la partida guardada. Para que vuelva a aparecer la solicitud de permisos, eliminar el archivo `WasmPermissions.json` del mundo como se describe en [05: Bloc de notas con almacenamiento de archivos](../05-file-storage-notepad.md#where-the-note-is-saved).
 
-## Ampliaciones del ejemplo [#extending-it]
+## Validador de scripts
+
+Para comprobar el ejemplo, se pega `Idle.cs` en el [validador de scripts](../../validator.mdx) con el contexto **World**. En los contextos **Avatar** y **Prop**, el validador indica que `FileStorage` y `WorldPermissions` son exclusivos de mundos.
+
+## Ampliaciones del ejemplo
 
 | Ampliación | Implementación |
 | --- | --- |
-| Varios tipos de recursos | Se escribe en un byte el número de tipos y, a continuación, se escribe un par `(tag, value)` por cada tipo. |
-| Recursos por clic | Al combinar el ejemplo con el [juego incremental de clics](clicker.md), `OnClicked` añade una cantidad de recursos de una sola vez y `Update` mantiene la acumulación pasiva. |
-| Mejoras que multiplican `perSecond` | Los niveles adquiridos se guardan en un `int[]` y el ritmo de generación se vuelve a calcular al cargar la partida. |
-| Tabla de clasificación | Se difunde `resources` ocasionalmente con `Networking.SendMessage` y se identifica cada entrada con el nombre que devuelve `GetUsername()` para el remitente. |
+| Varios tipos de recursos | Se empaqueta el número de tipos en un byte, seguido de un par `(tag, value)` por cada tipo. |
+| Recursos por clic | Al combinar el ejemplo con el [juego incremental de clics](clicker.md), `OnClicked` añade una cantidad de recursos de una sola vez mientras `Update` mantiene la acumulación pasiva. |
+| Mejoras que multiplican `perSecond` | Los niveles adquiridos se guardan en un `int[]` y se vuelve a calcular el ritmo de generación al cargar la partida. |
+| Tabla de clasificación | Se difunde `resources` de vez en cuando con `Networking.SendMessage` y se identifica cada entrada con el nombre que devuelve `GetUsername()` para el remitente. |
 
-## Código fuente completo [#full-source]
+## Código fuente completo
+
+El archivo también se puede descargar desde [/assets/examples/world/Idle.cs](/assets/examples/world/Idle.cs).
 
 ```csharp
 using System;
@@ -203,6 +211,6 @@ public partial class Idle : WasmBehaviour
 }
 ```
 
-## Páginas relacionadas [#related]
+## Páginas relacionadas
 
-[Almacenamiento de archivos](../../file-storage.md) describe la API de guardado, [Permisos del mundo](../../world-permissions.md) explica cómo se solicitan permisos y [BufferReader y BufferWriter](../../api/buffer-reader-writer.md) muestra cómo empaquetar datos binarios.
+[Almacenamiento de archivos](../../file-storage.md) explica la API de guardado, [Permisos del mundo](../../world-permissions.md) describe el proceso de solicitud de permisos y [BufferReader y BufferWriter](../../api/buffer-reader-writer.md) explica cómo empaquetar datos binarios.

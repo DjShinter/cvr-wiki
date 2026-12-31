@@ -1,55 +1,61 @@
 ---
 title: "Damage"
-description: "Nagbibigay-daan sa mga collider at particle system na magdulot ng damage sa Combat System, na may mga multiplier, falloff at damage over time."
+description: "Naglalagay ng damage sa collider o particle system para sa Combat System, na may mga multiplier, falloff at damage over time."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
-sourceHash: "635423b43261"
+sourceHash: "8d8a43084bde"
 ---
 
-Sa `Damage` itinatakda kung gaano kalaking damage ang idudulot ng isang tama. Ilagay ang component sa trigger collider, sa particle system na may mga collision o sa tabi ng [CVR Damage Raycaster](cvr-damage-raycaster), na nangangailangan ng component na ito. Tumatanggap ng damage ang anumang may health na matamaan, manlalaro man sa [Combat System](combat-system) o object na may [Object Health](object-health).
+Ginagamit ang `Damage` upang makapinsala ang isang object. Ilagay ito sa trigger collider, sa particle system na may collision, o katabi ng [CVR Damage Raycaster](cvr-damage-raycaster) (na nangangailangan nito). Makakatanggap ng damage ang anumang may health na matamaan nito, maging manlalaro sa [Combat System](combat-system) o object na may [Object Health](object-health).
 
 <Badge text="Pinapayagan sa mga prop at world" variant="success" />
+
+Hindi makakapagdulot ng damage ang mga avatar sa ganitong paraan dahil inaalis ng laro ang component sa mga avatar habang nilo-load ang mga ito.
 
 ## Mga field [#fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
-| --- | --- | --- | --- |
-| `damageType` | `DamageType` | `Stack` | Tinutukoy kung alin sa shield, armor at health ang mababawasan. Tingnan ang mga uri sa ibaba. |
-| `damageAmount` | `float` | `10` | Damage na inilalapat nang isang beses sa pagtama. Kapag negatibo ang value, nagpapagaling ang tama. |
-| `damageOverTimeAmount` | `float` | `0` | Dami ng damage sa bawat segundo. |
-| `damageOverTimeDuration` | `float` | `0` | Bilang ng segundong magpapatuloy ang damage over time pagkatapos ng pagtama. |
-| `damageOverTimeContact` | `bool` | `false` | Inilalapat din ang damage over time sa bawat frame habang magkadikit pa ang trigger at ang tumatanggap ng damage. |
-| `healthMultiplier` | `float` | `1` | Multiplier para sa damage na ibinabawas sa health. |
-| `armorMultiplier` | `float` | `1` | Multiplier para sa damage na ibinabawas sa armor. |
-| `shieldMultiplier` | `float` | `1` | Multiplier para sa damage na ibinabawas sa shield. |
-| `enableFalloff` | `bool` | `false` | Pinabababa ang damage habang lumalaki ang distansya. |
-| `falloffDistance` | `float` | `5` | Distansya na katumbas ng dulo ng falloff curve. |
-| `falloffCurve` | `AnimationCurve` | linear mula 1 hanggang 0 | Multiplier na kinukuha mula sa curve sa puntong `distance / falloffDistance`. |
-| `falloffEffectDamageOverTime` | `bool` | `false` | Inilalapat din ang falloff sa damage over time. |
+|---|---|---|---|
+| `damageType` | `DamageType` | `Stack` | Kung alin sa shield, armor o health ang tatanggap ng damage, tingnan sa ibaba. |
+| `damageAmount` | `float` | `10` | Damage na inilalapat nang isang beses sa pagkakadikit. Kapag negatibo ang value, nagpapagaling ito. |
+| `damageOverTimeAmount` | `float` | `0` | Damage kada segundo. |
+| `damageOverTimeDuration` | `float` | `0` | Bilang ng segundong magpapatuloy ang damage over time pagkatapos ng pagkakadikit. |
+| `damageOverTimeContact` | `bool` | `false` | Inilalapat din ang damage over time sa bawat frame habang magkadikit pa ang trigger at ang tumatanggap. |
+| `healthMultiplier` | `float` | `1` | Multiplier sa damage sa health. |
+| `armorMultiplier` | `float` | `1` | Multiplier sa damage sa armor. |
+| `shieldMultiplier` | `float` | `1` | Multiplier sa damage sa shield. |
+| `enableFalloff` | `bool` | `false` | Pinabababa ang damage habang lumalaki ang distansiya. |
+| `falloffDistance` | `float` | `5` | Distansiya kung saan naaabot ang dulo ng falloff curve. May bisa lamang ang falloff kapag mas mataas ito sa `0`. |
+| `falloffCurve` | `AnimationCurve` | linear mula 1 hanggang 0 | Multiplier na kinukuha sa puntong `distance / falloffDistance` ng curve. |
+| `falloffEffectDamageOverTime` | `bool` | `false` | Nakalaan para sa paglalapat ng falloff sa damage over time. Hindi ito binabasa ng kasalukuyang build ng laro (tingnan sa ibaba). |
 
 ### Mga uri ng damage [#damage-types]
 
 | Value | Epekto |
-| --- | --- |
-| `Stack` (0) | Unang binabawasan ang shield, kasunod ang armor at saka ang health, na may kani-kaniyang multiplier. |
-| `Shield` (1) | Shield lamang ang nababawasan. |
-| `Armor` (2) | Armor lamang ang nababawasan. |
-| `Health` (3) | Health lamang ang nababawasan. |
+|---|---|
+| `Stack` (0) | Unang tinatamaan ang shield, kasunod ang armor at saka ang health, na may kani-kaniyang multiplier. Kung `0` ang multiplier ng isa sa mga ito, wala itong tatanggaping damage at ipapasa ang damage sa susunod. |
+| `Shield` (1) | Shield lamang. |
+| `Armor` (2) | Armor lamang. |
+| `Health` (3) | Health lamang. |
 
 ## Pag-andar ng component [#behaviour]
 
-Nasa `Damage` ang mga value, samantalang ang `Health` ng tumatanggap (Combat System o Object Health) ang mismong naglalapat ng damage. Hinahanap muna nito ang `Damage` sa kabilang collider o particle system gamit ang `GetComponentInParent`.
+Ang tumatanggap ang naglalapat ng damage. Kapag nadikitan ng collider o tinamaan ng particle system ang [Combat System](combat-system) ng manlalaro o isang [Object Health](object-health), hinahanap nito ang component na `Damage` sa object na iyon o sa isa sa mga parent nito at inilalapat ang damage. Walang epekto ang collider kung walang `Damage` sa sarili nito o sa mga parent nito sa hierarchy.
 
 | Event | Epekto |
-| --- | --- |
-| Pagpasok sa trigger | Inilalapat ang `damageAmount` nang isang beses. Nagsisimula rin ang damage over time na tatagal nang `damageOverTimeDuration` segundo kung hindi zero ang `damageOverTimeAmount`. |
-| Pananatili sa trigger | Kapag naka-on ang `damageOverTimeContact`, inilalapat ang `damageOverTimeAmount * deltaTime` sa bawat frame. |
-| Collision ng particle | Sa mismong punto ng collision inilalapat ang damage mula sa particle na tumama. |
+|---|---|
+| Pagpasok sa trigger | Naglalapat ng `damageAmount` nang isang beses at nagsisimula ng damage over time na tatagal nang `damageOverTimeDuration` segundo kung hindi zero ang `damageOverTimeAmount`. |
+| Pananatili sa trigger | Kapag naka-on ang `damageOverTimeContact`, naglalapat ng `damageOverTimeAmount` kada segundo, na hinahati sa mga frame habang magkadikit pa. |
+| Collision ng particle | Sa bawat collision sa tumatanggap na iniulat ng particle system, naglalapat ng `damageAmount` sa punto ng collision at nagsisimula ng damage over time (kung hindi zero ang mga value na iyon). |
 
-Sa pagkalkula ng falloff, sinusukat ang distansya mula sa pinagmulan ng damage hanggang sa tumatanggap nito, hanggang sa limitasyong `falloffDistance`. Kung Combat System ang tumatanggap, ginagamit sa pagsukat ang posisyon ng lokal na manlalaro.
+Upang makapagdulot ng damage ang collision ng particle kahit walang [Gun Controller](gun-controller), i-set up ang Collision module ng particle system. I-on ito, itakda sa World ang Type, i-check ang Send Collision Messages at isama sa Collides With ang mga layer ng mga tatanggap ng damage, ang layer 8 (`PlayerLocal`) para sa mga manlalaro at ang layer ng collider ng bawat Object Health. Walang damage mula sa mga particle kung hindi naka-check ang Send Collision Messages. Hindi kailangan ng [CVR Damage Raycaster](cvr-damage-raycaster) ang mga collision message dahil sa mga layer ng Collides With nito ipinapadaan ang mga ray. Hayaang naka-off ang mga message doon, kung hindi ay makakapagdulot ng damage nang dalawang beses ang particle na may collision din. Hindi tinatamaan ng mga particle ng prop ang mga manlalarong nagtatago ng mga particle system ng prop o nag-o-off ng particle collision para sa mga prop sa kanilang content filter (tingnan ang [Pag-filter ng Content](/cck/content-filtering)).
 
-Walang natatanggap na damage ang manlalaro o object na nasa down state. Sa Combat System, may epekto lamang ang damage mula sa kakampi kung naka-on ang friendly fire.
+Para sa falloff, sinusukat ang distansiya mula sa pinagmulan ng damage hanggang sa tumatanggap nito at nililimitahan sa `falloffDistance`. Kung ang `falloffDistance` ay `0` o mas mababa, nilalaktawan ang falloff at inilalapat ang buong damage. Kapag Combat System ang tumatanggap, ginagamit ang posisyon ng lokal na manlalaro. Kailangan ng falloff ang posisyon ng pinagmulan, kaya may epekto ito sa mga collision ng particle, mga tama mula sa [CVR Damage Raycaster](cvr-damage-raycaster) o Gun Controller na nasa `Raycast` mode (sinusukat mula sa baril), at mga tick ng damage over time (mula sa unang punto ng pagkakadikit). Laging buong damage ang inilalapat sa unang tama at sa contact damage ng trigger collider. Kapag naka-on ang `enableFalloff`, may falloff ang damage over time anuman ang value ng `falloffEffectDamageOverTime`.
+
+Itinuturing na mula sa manlalarong huling nagpaputok ng [Gun Controller](gun-controller) na nasa itaas ng component na `Damage` ang damage, o mula sa manlalarong may hawak ng [CVR Pickup Object](cvr-pickup-object) na nasa itaas nito. Kung wala sa dalawa, walang manlalarong itinuturing na pinagmulan.
+
+Walang natatanggap na damage ang tumatanggap na nasa down state. Kapag sariling Combat System ng lokal na manlalaro ang tumatanggap at naka-off ang Friendly Fire nito, binabalewala ang damage mula sa kakampi. Itinuturing ding magkakampi ang lahat ng manlalarong walang team, kaya kapag wala sa team game, hindi makakapinsala ang ibang manlalaro sa lokal na manlalaro. Laging inilalapat ang damage na walang manlalarong pinagmulan, gaya ng panganib sa world.
 
 ## Mga kaugnay na pahina [#related]
 
-Karaniwang [Gun Controller](gun-controller) ang ginagamit upang magpaputok ng mga projectile na may ganitong component. Ang `ABI.CCK.Components.Damage` at `ABI.CCK.Scripts.Health` ay nasa `Assembly-CSharp.dll`.
+Karaniwang ginagamit ang [Gun Controller](gun-controller) upang magpaputok ng mga projectile na may ganitong component.

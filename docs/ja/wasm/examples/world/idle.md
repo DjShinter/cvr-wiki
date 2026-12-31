@@ -1,18 +1,18 @@
 ---
 title: 放置ゲーム
-description: ワールドにいない間も資源が増え、進行状況を FileStorage に保存するワールド向けの放置ゲームです。
+description: ワールドを離れている間も資源が増え、状態を FileStorage に保存するワールド向けの放置ゲームです。
 tags: [wasm, examples, world, game, idle]
 source: docs/examples/world/Idle.cs
-sourceHash: "7da250cdb21e"
+sourceHash: "0eeb88ef122b"
 ---
 
-この放置ゲームでは、プレイヤーがワールドを離れている間も、資源が 1 秒あたり `perSecond` ずつ増えます。プレイヤーが戻ると、保存しておいた Unix 時刻（ミリ秒単位）をもとに、不在中に増えた資源の量を計算します。状態は `BufferWriter` でコンパクトなバイナリ形式にまとめ、`BufferReader` で読み戻します。保存には `FileStorage` を使うため、ワールド権限の `FileStorageApiAllowed` が必要です。現行のゲームビルドでは `FileStorageReadRawFiles` も必要になります。`FileStorage` と `WorldPermissions` のバインディングはいずれもワールド専用なので、このスクリプトを実行できるのはワールドに限られます。
+この放置ゲームでは、プレイヤーがワールドにいない間も毎秒 `perSecond` ずつ資源が増えます。ワールドに戻ると、保存したミリ秒単位の Unix タイムスタンプから不在中の進行を計算します。状態は `BufferWriter` と `BufferReader` で小さなバイナリ形式のセーブデータとして扱い、`FileStorage` に保存します。そのためワールド権限の `FileStorageApiAllowed` が必要で、現行のゲームビルドでは `FileStorageReadRawFiles` も必要です。`FileStorage` と `WorldPermissions` はワールド専用なので、このゲームはワールドでのみ動作します。プロップから呼び出しても何も起きません。
 
 ## シーンの設定 [#scene-setup]
 
-ワールド内の Canvas に、TMP の `resourceLabel` と `statusLabel` を配置します。Save、Load、Reset の 3 つのボタンも配置し、`[ExternallyVisible]` を付けた `OnSaveClicked`、`OnLoadClicked`、`OnResetClicked` をそれぞれ対応するボタンから呼び出すように設定します。
-
-ワールドのルートに `Idle` コンポーネントを追加し、2 つの TMP を対応するフィールドに割り当てます。`perSecond` には毎秒増える資源の量を、`saveFileName` には毎回同じ場所を使うよう固定のパスを指定します。既定のパスは `idle-save.bin` です。
+1. ワールド空間に Canvas を作成し、資源とステータスメッセージを表示する `TextMeshProUGUI` を 1 つずつ用意します。
+2. Save、Load、Reset の 3 つのボタンを追加し、それぞれの On Click () に `OnSaveClicked`、`OnLoadClicked`、`OnResetClicked` を設定します。
+3. ワールド内のゲームオブジェクトに `Idle` コンポーネントを追加し、2 つのラベルを `Resource Label` と `Status Label` にドラッグします。`Per Second` で毎秒の増加量を設定します。あとから `Save File Name` を変更すると新しいセーブデータで始まるため、同じ名前（既定値は `idle-save.bin`）を使い続けます。
 
 ## セーブデータの形式 [#save-format]
 
@@ -22,43 +22,51 @@ sourceHash: "7da250cdb21e"
 [8 bytes ] lastTickUnixMs (long)
 ```
 
-セーブデータ 1 件のサイズは 17 バイトです。データをバイナリ形式にまとめる処理はゲスト側で完結するため、ホスト呼び出しは、保存時の `FileStorage.WriteFile(saveFileName, w.Span)` と読み込み時の `FileStorage.ReadFile` の各 1 回で済みます。
+セーブデータ 1 件のサイズは 17 バイトです。スクリプト内でデータをまとめるので、ファイル操作は保存時の `FileStorage.WriteFile(saveFileName, w.Span)` と読み込み時の `FileStorage.ReadFile` が各 1 回で済みます。
 
 ## 不在中の進行 [#offline-progress]
 
-不在中に増えた資源を計算できるように、資源の量とその時点の時刻を `(resources, lastTickUnixMs)` として一緒に保存します。スクリプトはセーブデータを読み込むときに、次の順で不在中の進行を反映します。
+資源の量だけでなく、その時点の時刻も `(resources, lastTickUnixMs)` として保存しておきます。読み込み時の処理は次のとおりです。
 
-1. セーブデータから `(resources, lastTickUnixMs)` を読み取ります。
-2. `offlineSeconds = (now - lastTickUnixMs) / 1000` で不在だった時間を秒単位で求めます。
-3. `resources += offlineSeconds * perSecond` で、不在中に増えた資源を加算します。
-4. `lastTickUnixMs = now` で、最終更新時刻を現在の時刻に更新します。
+1. 保存した `(resources, lastTickUnixMs)` を読み取ります。
+2. `offlineSeconds = (now - lastTickUnixMs) / 1000` で不在時間を秒単位で求めます。
+3. `resources += offlineSeconds * perSecond` で不在中に増えた資源を加算します。
+4. `lastTickUnixMs = now` で最終更新時刻を現在時刻に設定します。
 
-不在中の進行を反映したあとは、`Update` ループでオンライン中の進行だけを扱い、前回の更新からの経過時間に応じて資源をリアルタイムで増やします。
+以降の `Update` ループでは、プレイヤーがオンラインの間だけ進行を処理し、前回の更新からの経過時間に応じてリアルタイムに資源を増やします。
 
-## 実装の要点と注意点 [#tips-and-common-mistakes]
+## 実装上の注意点 [#tips-and-common-mistakes]
 
-実際の時刻を取得するには `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()` を使います。モジュールは WASI 経由で時刻を読み取るため、サンドボックス内でも正しい UTC 時刻を取得できます。`Time.time` はシーンを読み込むとリセットされ、プレイヤーの不在中は進まないため、この用途には適しません。
+実際の時刻には `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()` を使います。スクリプト内でも正しい UTC 時刻が得られます。`Time.time` はゲームの起動からの経過時間なので、プレイヤーが離れていた時間は把握できず、この用途には適しません。
 
-`FileStorage.WriteFile` はファイル全体を書き直すホスト呼び出しで、容量上限もあります。毎フレームは書き込まず、ボタン操作、アップグレード、ゲーム終了など、個々のイベントに合わせて保存します。
+保存はボタン操作やアップグレードなどのイベントに合わせて行い、毎フレームは行いません。`FileStorage.WriteFile` はファイル全体を書き直し、ファイルの容量は上限の対象になります。スクリプトには `OnApplicationQuit` が届かないため、保存ボタンを用意するか、数分ごとに保存すると確実です。
 
-セーブデータの先頭にバージョン番号を 1 バイトで記録しておくと、保存形式を変更したときに、以前のデータを失わず、プレイヤーの操作も要さずに新しい形式へ移行できます。JSON のシリアライザーにはリフレクションに依存するものがあり、モジュールではリフレクションが既定で無効です。テキストの解析に比べて 17 バイトのバイナリデータを扱う方が大幅に軽いため、この例では JSON を避けます。資源の量は `double` または整数型で保持します。`float` では値が約 1,600 万を超えると精度が落ちるためです。
+セーブデータの先頭にバージョン番号を 1 バイトで記録します。この 1 バイトがあれば、データ形式を変更する際に古いセーブデータを失わずに自動で移行できます。JSON は避けます。リフレクションに依存するシリアライザーを使うには、`CCK Wasm Project Descriptor` の Enable Reflection を有効にする必要があり、17 バイトのバイナリデータの処理はテキストの解析よりも大幅に軽いためです。資源は `double` または整数型で保持します。`float` は値が約 1,600 万を超えると精度が落ちます。
 
-ファイルにアクセスする前には毎回 `StorageReady()` を呼び、`FileStorageApiAllowed` と `FileStorageReadRawFiles` がそろっている場合に限ってアクセスします。こうしておけば、ワールドの初回起動時やユーザーが許可しなかった場合も、ゲーム自体は動作します。初めて遊ぶプレイヤーにはセーブデータがないため、`FileExists` でファイルの有無を確かめ、存在しなければ初期状態から始めます。現行のゲームビルドで存在しないファイルを `ReadFile` で読み込むと、空の `CVRFile` は返らず、例外が発生します。また、現行のビルドでセーブファイルを作成するには両方のフラグが必要なので、どちらかが欠けていれば権限をリクエストします。詳細は[ファイルストレージ](../../file-storage.md#differences-in-the-current-game-build)で確認できます。
+ファイルへのアクセス前には必ず `StorageReady()` で `FileStorageApiAllowed` と `FileStorageReadRawFiles` の両方を確認します。これでワールドの初回起動時やユーザーが許可しなかった場合もゲームは動作します。ファイルがない場合にも対応します。初めて遊ぶプレイヤーにはセーブデータがないため、`FileExists` で確認し、存在しなければ初期状態から始めます。現行のゲームビルドでは、存在しないファイルを `ReadFile` で読み込むと、空の `CVRFile` が返る代わりに例外が発生します。またセーブファイルの作成には両方のフラグが必要なので、どちらかが欠けていれば権限をリクエストします（[ファイルストレージ](../../file-storage.md#differences-in-the-current-game-build)を参照）。
 
-## バリデーターでの検証 [#validator]
+## 動作確認 [#test-it]
 
-[バリデーター](../../validator.mdx)に `Idle.cs` を貼り付け、コンテキストに **World** を選択します。**Avatar** または **Prop** で検証すると、`FileStorage` と `WorldPermissions` がワールド専用であることが指摘されます。
+1. CCK のビルダーで Build & Test を実行します。権限の確認ダイアログで File Storage と Read User Files を有効にして許可し、資源が増えることを確認します。
+2. Save を押してワールドから退出し、1 分待ってから戻ります。不在中に増えた資源も反映されます。
+3. Reset を押してセーブデータを削除します。権限の確認ダイアログを再表示するには、[05：ファイルストレージに保存するメモ帳](../05-file-storage-notepad.md#where-the-note-is-saved)の説明に従って、ワールドの `WasmPermissions.json` を削除します。
+
+## バリデーター [#validator]
+
+[バリデーター](../../validator.mdx)に `Idle.cs` を貼り付け、コンテキストに **World** を選択します。**Avatar** または **Prop** を選ぶと、`FileStorage` と `WorldPermissions` がワールド専用であるという診断が表示されます。
 
 ## 拡張例 [#extending-it]
 
-| 応用例 | 実装方法 |
+| 拡張 | 実装方法 |
 | --- | --- |
-| 複数種類の資源 | 最初の１バイトに種類数を入れ、そのあとに種類ごとの `(tag, value)` の組を詰めます。 |
-| 手動クリックで資源を増やす | [クリッカーゲーム](clicker.md)と組み合わせます。`OnClicked` で一定量を加算し、`Update` でも時間経過に応じて少しずつ増やします。 |
-| `perSecond` に倍率をかけるアップグレード | 購入済みのアップグレードのレベルを `int[]` に保存し、読み込み時に毎秒の増加量を計算し直します。 |
-| ランキング | ときどき `resources` を `Networking.SendMessage` で配信し、各エントリーに送信元の `GetUsername()` で取得した名前を表示します。 |
+| 複数種類の資源 | 種類数を 1 バイトで記録し、そのあとに種類ごとの `(tag, value)` の組を格納します。 |
+| クリックでも資源を増やす | [クリッカーゲーム](clicker.md)と組み合わせます。`OnClicked` で一定量をまとめて加算し、`Update` で時間経過による増加を続けます。 |
+| `perSecond` に倍率をかけるアップグレード | 購入済みのレベルを `int[]` に保存し、読み込み時に増加量を再計算します。 |
+| ランキング | ときどき `resources` を `Networking.SendMessage` で配信し、各項目に送信元の `GetUsername()` で取得した名前を表示します。 |
 
 ## ソースコード全文 [#full-source]
+
+[/assets/examples/world/Idle.cs](/assets/examples/world/Idle.cs) からもダウンロードできます。
 
 ```csharp
 using System;
@@ -205,4 +213,4 @@ public partial class Idle : WasmBehaviour
 
 ## 関連ページ [#related]
 
-保存に使う API は[ファイルストレージ](../../file-storage.md)、権限の確認ダイアログが表示される流れは[ワールド権限](../../world-permissions.md)で確認できます。データをバイナリ形式にまとめる方法は [BufferReader と BufferWriter](../../api/buffer-reader-writer.md) に掲載されています。
+保存用の API は[ファイルストレージ](../../file-storage.md)、権限の確認ダイアログの流れは[ワールド権限](../../world-permissions.md)、データをバイナリ形式にまとめる方法は [BufferReader と BufferWriter](../../api/buffer-reader-writer.md) で確認できます。

@@ -1,195 +1,200 @@
 ---
 title: "CVR Parameter Stream"
-description: "時刻や入力、アイトラッキング、Rigidbody の速度、ダメージなどの値を、Animator パラメーターやカスタム浮動小数点値、変数バッファーに書き込みます。"
+description: "時刻、入力、アイトラッキング、Rigidbody の速度、ダメージなどのゲーム内の値を、Animator パラメーター、カスタム浮動小数点値、変数バッファーに書き込みます。"
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
-sourceHash: "0a75220c8dbf"
+sourceHash: "c15393526362"
 ---
 
-CVR Parameter Stream を使うと、ゲーム内の値をスクリプトなしでコンテンツにリアルタイムで反映できます。各エントリーは時刻や入力、アイトラッキング、Rigidbody の速度、体力などから値を 1 つ読み取り、必要に応じて定数と組み合わせてから書き込みます。書き込み先には、Animator パラメーター、変数バッファー、ローカルアバターの Animator、スポーン可能なアイテムの同期値を指定できます。
+CVR Parameter Stream は、スクリプトを使わずにゲーム内の値をコンテンツにリアルタイムで反映するためのコンポーネントです。各エントリーで、時刻や入力、アイトラッキング、Rigidbody の速度、体力などから値を 1 つ取得し、必要に応じて定数と組み合わせた結果を Animator パラメーター、CVR Variable Buffer、ローカルプレイヤーのアバターの Animator、またはプロップの同期値に書き込みます。
 
 <Badge text="許可対象：ローカルアバター、プロップ、ワールド" variant="success" />
 
-ストリームの種類によっては、CVR Parameter Stream と同じゲームオブジェクトやその親階層からデータソースとなるコンポーネントを探します。配置を決める際は、以下の分類ごとに参照先と必要なコンポーネントを確認します。
+ストリームの種類によっては、同じゲームオブジェクトや親階層にあるコンポーネントから値を読み取るため、CVR Parameter Stream の配置が重要になります。以下の分類ごとに必要なコンポーネントを説明します。
 
 ## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
-|------|----|--------|------|
-| `referenceType` | `ReferenceType` | `World` | `World`、`Avatar`、`Spawnable` のいずれかです。ストリームを含むコンテンツの種類を指定します。アニメーションのキーでは設定できません。 |
-| `entries` | `List<CVRParameterStreamEntry>` | 空 | 各エントリーで、データソースと書き込み先の組み合わせを 1 つ指定します。 |
-| `onlyUpdateWhenHeld` | `bool` | `false` | 親階層の [CVR Pickup Object](cvr-pickup-object) を自分がつかんでいる間だけ更新します。 |
+|---|---|---|---|
+| `referenceType` | `ReferenceType` | `World` | Inspector では Stream Type（World、Avatar、Spawnable）と表示されます。手動で選択する項目ではなく、コンポーネントを選択するたびに Inspector が配置先に応じて設定します（CVR Avatar の子階層、CVR Spawnable の子階層、またはどちらでもない場合）。CVR Parameter Stream を別のコンテンツに移したら、ビルド前に一度選択します。アニメーションのキーでは設定できません。 |
+| `entries` | `List<CVRParameterStreamEntry>` | 空 | エントリーごとに読み取り元と書き込み先の組み合わせを 1 つ指定します。 |
+| `onlyUpdateWhenHeld` | `bool` | `false` | 親階層にある [CVR Pickup Object](cvr-pickup-object) をローカルプレイヤーがつかんでいる間だけ更新します。 |
 | `onlyUpdateWhenAttached` | `bool` | `false` | 親階層の [CVR Attachment](cvr-attachment) が取り付けられている間だけ更新します。 |
-| `onlyUpdateWhenControlled` | `bool` | `false` | 子階層の座席に自分が座っている間だけ更新します。対象は `lockControls` が有効な `CVRSeat` で、まずストリームの子階層を、次にスポーン可能なアイテムの子階層を探します。 |
-| `onlyUpdateWhenOwner` | `bool` | `false` | 親階層にある [CVR Spawnable](cvr-spawnable) のオーナーが自分の場合にも更新を許可します。 |
+| `onlyUpdateWhenControlled` | `bool` | `false` | ローカルプレイヤーが Lock Controls の有効な座席に座っている間だけ更新します。対象は [CVR Interactable](cvr-interactable) の Sit At Position アクションで、Sitting Location が CVR Parameter Stream の子階層にあるものです。そこになければプロップの子階層を対象にします。 |
+| `onlyUpdateWhenOwner` | `bool` | `false` | 親階層の [CVR Spawnable](cvr-spawnable) のオーナーがローカルプレイヤーの場合も更新を許可します。 |
+
+Inspector では 4 つの `onlyUpdateWhen*` フィールドが Update Mode という 1 つのドロップダウンにまとまっており、Update When Held、Update When Attached、Update When Controlled、Update When Owner を複数選択できます。プロップとワールドにのみ表示されます。
 
 ### エントリーのフィールド [#entry-fields]
 
 | 名前 | 型 | 既定値 | 説明 |
-|------|----|--------|------|
-| `type` | `Type` | `TimeSeconds` | 読み取る値です。種類ごとの説明は後述します。 |
-| `targetType` | `TargetType` | `Animator` | `Animator`（`target` 上の Animator）、`VariableBuffer`（`target` 上の [CVR Variable Buffer](cvr-variable-buffer)）、`AvatarAnimator`（ローカルプレイヤーのアバターの Animator）、`CustomFloat`（名前で指定する、スポーン可能なアイテムの同期値）のいずれかです。 |
-| `applicationType` | `ApplicationType` | `Override` | 書き込む前に値をどう演算するかを指定します。[値の適用](#value-application)を参照してください。 |
-| `staticValue` | `float` | `0` | 定数を使う演算や比較に使う値です。 |
-| `target` | `GameObject` | | Animator または CVR Variable Buffer が付いているゲームオブジェクトです。 |
+|---|---|---|---|
+| `type` | `Type` | `TimeSeconds` | 取得する値です。以下のストリームの分類から選びます。 |
+| `targetType` | `TargetType` | `Animator` | `Animator`（`target` 上の Animator）、`VariableBuffer`（`target` 上の [CVR Variable Buffer](cvr-variable-buffer)）、`AvatarAnimator`（ローカルプレイヤーのアバターの Animator）、`CustomFloat`（名前で指定するプロップの同期値）のいずれかです。 |
+| `applicationType` | `ApplicationType` | `Override` | 書き込み前に値をどのように組み合わせるかを指定します（[値の適用](#value-application)を参照）。 |
+| `staticValue` | `float` | `0` | 定数を使った演算や比較に用いる値です。 |
+| `target` | `GameObject` | | Animator または CVR Variable Buffer を付けたゲームオブジェクトです。 |
 | `parameterName` | `string` | | Animator パラメーターまたは同期値の名前です。大文字と小文字を区別します。 |
 
 ## 更新条件 [#update-rules]
 
-参照先が `Spawnable` または `World` の場合は、オブジェクトをつかんでいること、オブジェクトが取り付けられていること、座席で操縦していることの 3 つのうち、少なくとも 1 つを更新条件に指定すると制限が有効になります。制限が有効な間は、選択した条件のうち 1 つでも満たせばストリームが更新されます。`onlyUpdateWhenOwner` を選択すると、オーナーであることも更新を許可する条件に加わります。この項目だけを選択した場合は、更新条件による制限はかかりません。
+Update Mode で何も選択していない場合、プロップやワールドのストリームはインスタンス内の各クライアントで個別に動作し、それぞれの値を使います。たとえばプロップで Local Ping を使うと、プレイヤーごとにそのプレイヤー自身の ping が表示されます。アバターでは、アバターを使用しているプレイヤーのクライアントにのみコンポーネントが存在します（[パラメーターストリーム](/avatars/parameter-streams/)を参照）。
 
-すべてのクライアントが同じ同期値に書き込まないよう、`CustomFloat` のエントリーを処理するには、更新条件の項目を少なくとも 1 つ選択する必要があります。`VariableBuffer` への書き込みは低頻度の更新タイミング（1 秒に約 2 回）に限られ、ほかの書き込み先は毎フレーム更新されます。
+更新条件が適用されるのは参照先が `Spawnable` または `World` の場合で、Update When Held、Update When Attached、Update When Controlled のうち少なくとも 1 つが選択されているときに限られます。以降は、選択した条件のいずれかを満たせばストリームが動作します。`onlyUpdateWhenOwner` は更新を許可する条件の 1 つとして加わりますが、この項目だけを有効にしても更新条件による制限はかかりません。
 
-ストリームが動作するには、参照先が `Avatar` なら `CVRAvatar` の子階層に、`Spawnable` なら `CVRSpawnable` の子階層に配置する必要があります。`AvatarAnimator` に書き込む場合、対象はローカルプレイヤーのアバターに限られます。
+`CustomFloat` のエントリーは、更新条件が少なくとも 1 つ選択されていないと処理されません。全クライアントが同じ同期値に書き込むのを防ぐためです。`VariableBuffer` に書き込む頻度は低く、1 秒に約 2 回の更新時に限られます。ほかの書き込み先は毎フレーム更新されます。
 
-書き込み先が `Animator` の場合は、Float と Int のパラメーターに値を直接設定し、Bool には `value >= 0.5` の判定結果を書き込みます。Trigger 型のパラメーターと、アニメーションカーブで制御しているパラメーターは書き込みの対象外です。
+`Avatar` に設定されたストリームは [CVR Avatar](cvr-avatar) の子階層、`Spawnable` に設定されたストリームは [CVR Spawnable](cvr-spawnable) の子階層に配置する必要があり、それ以外では動作しません。`AvatarAnimator` への書き込みはローカルプレイヤーのアバターに限られます。`target` は同じアバター、プロップ、ワールド内にある必要があります。範囲外の参照はコンテンツの読み込み時にゲームが解除します。
 
-ストリームは更新のたびに手動で変更した値を上書きするため、同じパラメーターをほかの場所から制御しないようにします。
+`Animator` が書き込み先の場合、Float と Int のパラメーターには値を直接設定し、Bool には `value >= 0.5` の判定結果を書き込みます。Trigger パラメーターには書き込みません。アニメーションカーブで制御されているパラメーターも対象外です。ゲームが書き込み先の Animator パラメーターの型を確認するのは、CVR Parameter Stream の動作開始時の 1 回だけです。その時点で Animator が無効か、コントローラーがないか、指定した名前のパラメーターが存在しない場合、そのエントリーからは値が書き込まれません。
+
+手動で変更した値もストリームの更新のたびに上書きされるため、同じパラメーターはほかの箇所から制御しないようにします。
 
 ## ストリームの種類 [#stream-types]
 
 ### 一般 [#general]
 
-この分類のストリームは、ほかのコンポーネントなしで使えます。
+ほかのコンポーネントは必要ありません。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
-| Time Seconds | Float | システムのローカル時刻を午前 0 時からの秒数で表した値です。ミリ秒は小数部に含まれます。 |
-| Time Seconds Utc | Float | UTC の午前 0 時からの秒数です。 |
-| Device Mode | Bool | VR なら `1`、デスクトップなら `0` です。 |
-| Headset On Head | Bool | ヘッドセットを装着しているかを示します。 |
-| Game Focused | Bool | ゲームウィンドウにフォーカスがあるかを示します。 |
-| Zoom Factor | Float | デスクトップでのズーム入力です。`0` はズームなし、`1` は最大です。 |
-| Zoom Factor Curve | Float | デスクトップでのズーム量です。現在のゲームは Zoom Factor と同じ値を返します。 |
-| Time Since Headset Removed | Float | ヘッドセットを外してからの秒数です。 |
-| Time Since Game Unfocused | Float | ゲームウィンドウがフォーカスを失ってからの秒数です。 |
-| Time Since AFK | Float | AFK になってからの秒数です。AFK でなければ `0` です。 |
-| Time Since Local Avatar Loaded | Float | 自分のアバターの読み込みが完了してからの秒数です。 |
-| Local World Download Percentage | Float | 次のワールドのダウンロード進捗です。`0` から `1` までの値を取ります。 |
-| Local FPS | Float | 現在の自分の FPS です。`1 / Time.deltaTime` で求めます。デルタ時間が `0` のフレームでは `0` になります。 |
-| Local Ping | Int | 自分のクライアントからゲームサーバーへの ping です。 |
-| Local Player Count | Int | 現在のオンラインインスタンスのプレイヤー数です。 |
-| Local Time Since First World Join | Float | ゲーム起動後、最初にワールドに入ってからの秒数です。 |
-| Local Time Since World Join | Float | 最後にワールドに入ってからの秒数です。 |
-| Local Player Muted | Bool | 自分がミュート中かを示します。 |
-| Local Player Hud Enabled | Bool | 自分の HUD が有効かを示します。 |
-| Local Player Nameplates Enabled | Bool | 自分からネームプレートが見えるかを示します。 |
-| Local Player Height | Float | メニューで設定したプレイヤーの身長です。単位はセンチメートルです。 |
-| Local Player Left Controller Type | Int | 左コントローラーの種類です。[コントローラーの種類](#controller-types)を参照してください。 |
+| Time Seconds | Float | システムのローカル時刻を午前 0 時からの秒数で表した値です。ミリ秒は小数部で表します。 |
+| Time Seconds Utc | Float | UTC の午前 0 時からの経過秒数です。 |
+| Device Mode | Bool | VR では `1`、デスクトップでは `0` です。 |
+| Headset On Head | Bool | ヘッドセットを装着しているかどうかです。 |
+| Game Focused | Bool | ゲームウィンドウにフォーカスがあるかどうかです。 |
+| Zoom Factor | Float | デスクトップでのズーム入力です（`0` はズームなし、`1` は最大）。 |
+| Zoom Factor Curve | Float | デスクトップでのズーム量です。現在のゲームでは Zoom Factor と同じ値を返します。 |
+| Time Since Headset Removed | Float | ヘッドセットを外してからの経過秒数です。 |
+| Time Since Game Unfocused | Float | ゲームウィンドウがフォーカスを失ってからの経過秒数です。 |
+| Time Since AFK | Float | AFK になってからの経過秒数です。AFK でない間は `0` です。 |
+| Time Since Local Avatar Loaded | Float | ゲームがローカルプレイヤーに最後に身体のモデルを割り当ててからの経過秒数です。アバターの読み込み完了時のほか、アバター切り替えの開始時、読み込み中に表示される代替モデルが適用されたとき、プレビューのために Lookalike を装着したときにも計測がリセットされます。値が小さくても、アップロードしたアバターの読み込みが完了したとは限りません。 |
+| Local World Download Percentage | Float | 次のワールドのダウンロード進捗です（`0` から `1`）。 |
+| Local FPS | Float | ローカルクライアントの現在の FPS です。`1 / Time.deltaTime` で計算し、デルタ時間がゼロのフレームでは `0` になります。 |
+| Local Ping | Int | ローカルクライアントからゲームサーバーへの ping です。 |
+| Local Player Count | Int | 現在のオンラインインスタンスにいるプレイヤーの数です。 |
+| Local Time Since First World Join | Float | ゲームを起動して最初にワールドへ入ってからの経過秒数です。 |
+| Local Time Since World Join | Float | 最後にワールドへ入ってからの経過秒数です。 |
+| Local Player Muted | Bool | ローカルプレイヤーがミュート状態かどうかです。 |
+| Local Player Hud Enabled | Bool | ローカルプレイヤーの HUD が有効かどうかです。 |
+| Local Player Nameplates Enabled | Bool | ローカルプレイヤーにネームプレートが表示される設定かどうかです。 |
+| Local Player Height | Float | Player Height 設定をメートルに換算し、`1.084` で割った値です。たとえば 175 cm に設定していると約 `1.61` になります。CCK のツールチップでは単位がセンチメートルと説明されていますが、ゲームで取得できる値は上記の計算結果です。 |
+| Local Player Left Controller Type | Int | 左コントローラーの種類です。[コントローラーの種類](#controller-types)で確認できます。 |
 | Local Player Right Controller Type | Int | 右コントローラーの種類です。 |
-| Local Player Full Body Enabled | Bool | 必要な数のトラッカーがそろい、フルボディトラッキングが有効になっているかを示します。 |
-| Local Player Eye Tracking | Bool | 自分がアイトラッキングのデータを取得できているかを示します。 |
-| Local Player Mouth Tracking | Bool | 自分が口のトラッキングのデータを取得できているかを示します。 |
-| ChatBox Is Typing | Bool | ChatBox に入力中かを示します。 |
+| Local Player Full Body Enabled | Bool | 必要な数のトラッカーが揃い、フルボディトラッキングが有効かどうかです。 |
+| Local Player Eye Tracking | Bool | アイトラッキングのデータを取得できているかどうかです。 |
+| Local Player Mouth Tracking | Bool | 口のトラッキングのデータを取得できているかどうかです。 |
+| ChatBox Is Typing | Bool | ChatBox に入力中かどうかです。 |
 
 #### コントローラーの種類 [#controller-types]
 
-コントローラーの種類に対応する値は、`0` が None、`1` が Other、`2` が Vive、`3` が MixedReality、`4` が HpMotion、`5` が Index、`6` が Oculus、`7` が Pico、`8` が XRHand、`9` が ViveCosmos です。
+各値は `0` が None、`1` が Other、`2` が Vive、`3` が MixedReality、`4` が HpMotion、`5` が Index、`6` が Oculus、`7` が Pico、`8` が XRHand、`9` が ViveCosmos に対応します。
 
 ### インスタンス [#instance]
 
-この分類のストリームは、ほかのコンポーネントなしで使えます。
+ほかのコンポーネントは必要ありません。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
-| Current Instance Type | Int | 現在のインスタンス種別です。`0` Public、`1` Friends of Friends、`2` Friends、`3` Group Members Only、`4` Everyone Can Invite、`5` Owner Must Invite、`6` Group Friends Of Members、`7` Group Public。 |
-| Is Private Instance | Bool | 非公開インスタンスかを示します。 |
-| Is Public Instance | Bool | Is Private Instance を反転した値です。 |
-| Is Group Instance | Bool | グループインスタンスかを示します。 |
+| Current Instance Type | Int | `0` は Public、`1` は Friends of Friends、`2` は Friends、`3` は Group Members Only、`4` は Everyone Can Invite、`5` は Owner Must Invite、`6` は Group Friends Of Members、`7` は Group Public です。 |
+| Is Private Instance | Bool | インスタンスが非公開かどうかです。 |
+| Is Public Instance | Bool | Is Private Instance の反転値です。 |
+| Is Group Instance | Bool | グループインスタンスかどうかです。 |
 
 ### アイトラッキングとリップシンク [#eye-tracking-and-lip-sync]
 
-この分類のストリームは、ほかのコンポーネントなしで使えます。
+ほかのコンポーネントは必要ありません。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
-| Eye Movement Left X / Left Y | Float | 左目の動きです。`-1` から `1` までの値を取り、中央は `0` です。 |
-| Eye Movement Right X / Right Y | Float | 右目の動きです。`-1` から `1` までの値を取ります。 |
-| Eye Blinking Left / Right | Float | まぶたの閉じ具合です。`0` で開き、`1` で閉じます。 |
-| Viseme Level | Float | ブレンドシェイプを 1 つだけ使うか、あごのボーンを使うリップシンクでは音声の大きさです。それ以外では現在のビジームのインデックスを `0` から `1` の範囲に換算した値です（sil `0.000`、PP `0.071`、FF `0.143`、TH `0.214`、DD `0.286`、kk `0.357`、CH `0.429`、SS `0.500`、nn `0.571`、RR `0.643`、aa `0.714`、E `0.786`、ih `0.857`、oh `0.929`、ou `1.000`）。 |
+| Eye Movement Left X / Left Y | Float | 左目の動きです。`-1` から `1` の範囲で、中央は `0` です。 |
+| Eye Movement Right X / Right Y | Float | 右目の動きです。`-1` から `1` の範囲です。 |
+| Eye Blinking Left / Right | Float | まぶたの閉じ具合です。`0` が開いた状態、`1` が閉じた状態です。 |
+| Viseme Level | Float | 単一のブレンドシェイプやあごのボーンでリップシンクする場合は音声の大きさです。それ以外の場合は、現在のビジームのインデックスを `0` から `1` の範囲に換算した値です（sil `0.000`、PP `0.071`、FF `0.143`、TH `0.214`、DD `0.286`、kk `0.357`、CH `0.429`、SS `0.500`、nn `0.571`、RR `0.643`、aa `0.714`、E `0.786`、ih `0.857`、oh `0.929`、ou `1.000`）。 |
 
 ### 入力 [#input]
 
-この分類のストリームは、ほかのコンポーネントなしで使えます。
+ほかのコンポーネントは必要ありません。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
-| Trigger Left Value | Float | 左トリガーの入力です。`0` から `1` までの値を取ります。 |
-| Trigger Right Value | Float | 右トリガー、マウスの左ボタン、ゲームパッドの右トリガーのいずれかの入力です。 |
-| Grip Left Value | Float | 左グリップの入力です。`0` から `1` までの値を取ります。 |
-| Grip Right Value | Float | 右グリップ、マウスの右ボタン、ゲームパッドの左トリガーのいずれかの入力です。 |
-| Gripped Object Left | Bool | 左手でオブジェクトをつかんでいるかを示します。 |
-| Gripped Object Right | Bool | VR では右手、デスクトップでは通常の操作でオブジェクトをつかんでいるかを示します。 |
-| Input Movement X / Y | Float | 移動入力です。`-1` から `1` までの値を取ります。 |
-| Input Look X / Y | Float | 視点操作の入力です。`-1` から `1` までの値を取ります。 |
-| Input Jump | Bool | ジャンプの入力です。 |
-| Input Gesture Left / Right | Float | 手のジェスチャーです。`GestureLeft` と `GestureRight` のアニメーターパラメーターと同じ値になります（[ハンドジェスチャー](/avatars/hand-gestures/)を参照してください）。 |
+| Trigger Left Value | Float | 左トリガーの入力値です。`0` から `1` の範囲です。 |
+| Trigger Right Value | Float | 右トリガー、マウスの左ボタン、ゲームパッドの右トリガーの入力値です。 |
+| Grip Left Value | Float | 左グリップの入力値です。`0` から `1` の範囲です。 |
+| Grip Right Value | Float | 右グリップ、マウスの右ボタン、ゲームパッドの左トリガーの入力値です。 |
+| Gripped Object Left | Bool | 左手でオブジェクトを保持しているかどうかです。 |
+| Gripped Object Right | Bool | 右手で（デスクトップの場合は通常の操作で）オブジェクトを保持しているかどうかです。 |
+| Input Movement X / Y | Float | 移動の入力値です。`-1` から `1` の範囲です。 |
+| Input Look X / Y | Float | 視点操作の入力値です。`-1` から `1` の範囲です。 |
+| Input Jump | Bool | ジャンプ操作の入力値です。 |
+| Input Gesture Left / Right | Float | 手のジェスチャーです。Animator パラメーターの `GestureLeft` と `GestureRight` と同じ値になります（[ハンドジェスチャー](/avatars/hand-gestures/)を参照）。 |
 
 ### 乗り物の操作入力 [#input-car]
 
-この分類のストリームにはほかのコンポーネントが不要で、プレイヤーが乗り物に乗っていない間も値が設定されます。
+ほかのコンポーネントは必要なく、乗り物に乗っていなくても値が設定されます。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
-| Input Car Steering | Float | `-1` から `1` までの値を取ります。VR とゲームパッドでは左スティック、キーボードでは A と D です。 |
+| Input Car Steering | Float | `-1` から `1` の範囲です。VR とゲームパッドでは左スティック、キーボードでは A と D で操作します。 |
 | Input Car Accelerate | Float | VR とゲームパッドでは右トリガーが `0` から `1`、左トリガーが `0` から `-1` です。キーボードでは W が `1`、S が `-1` です。 |
-| Input Car Brake | Float | `0` から `1` までの値を取ります。VR とゲームパッドでは左トリガー、キーボードでは S です。 |
-| Input Car Handbrake | Float | `0` から `1` までの値を取ります。VR では右スティックを下に倒す操作、キーボードでは Space、ゲームパッドではフェイスボタンの下側です。 |
-| Input Car Boost | Float | `0` から `1` までの値を取ります。VR では右スティックを上に倒す操作、キーボードでは F、ゲームパッドではフェイスボタンの右側です。 |
+| Input Car Brake | Float | `0` から `1` の範囲です。VR とゲームパッドでは左トリガー、キーボードでは S で操作します。 |
+| Input Car Handbrake | Float | `0` から `1` の範囲です。VR では右スティックを下に倒す操作、キーボードでは Space、ゲームパッドではフェイスボタンの下側で操作します。 |
+| Input Car Boost | Float | `0` から `1` の範囲です。VR では右スティックを上に倒す操作、キーボードでは F、ゲームパッドではフェイスボタンの右側で操作します。 |
 
 ### アバターとメニュー [#avatar-and-menu]
 
-この分類のストリームは、ほかのコンポーネントなしで使えます。
+ほかのコンポーネントは必要ありません。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
-| Avatar Height | Float | 現在のアバターの視点の高さです。単位はメートルです。 |
-| Avatar Upright | Float | 床に横たわっているときは `0`、まっすぐ立っているときは `1` です。 |
-| Is Any Menu Open | Bool | いずれかのメニューが開いているかを示します。 |
-| Is Main Menu Open | Bool | メインメニューが開いているかを示します。 |
-| Is Quick Menu Open | Bool | クイックメニューが開いているかを示します。 |
+| Avatar Height | Float | 現在使用しているアバターの視点の高さです。単位はメートルです。 |
+| Avatar Upright | Float | 床に横たわった状態は `0`、まっすぐ立った状態は `1` です。 |
+| Is Any Menu Open | Bool | 何らかのメニューが開いているかどうかです。 |
+| Is Main Menu Open | Bool | メインメニューが開いているかどうかです。 |
+| Is Quick Menu Open | Bool | クイックメニューが開いているかどうかです。 |
 
 ### シード値とユーザー情報 [#seed-and-user]
 
-この分類のストリームを使えるのは、アバターとプロップに限られます。
+アバターとプロップでのみ動作します。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
-| Seed Owner | Int | アバターを着用しているユーザー、またはプロップをスポーンしたプレイヤーのユーザー ID から計算した CRC32 です。 |
-| Seed Instance | Int | プロップのインスタンス ID から求めた数値です。 |
-| Is Owner | Bool | 自分がスポーンしたプロップ、または自分のアバターなら `1` です。 |
-| Owner Primary Color R / G / B | Float | オーナーのプライマリカラーの R、G、B のいずれかの成分です。`0` から `1` の値を取ります。 |
-| Owner Secondary Color R / G / B | Float | オーナーのセカンダリカラーの R、G、B のいずれかの成分です。`0` から `1` の値を取ります。 |
-| Owner Emission Color R / G / B | Float | オーナーの発光色の R、G、B のいずれかの成分です。オーナーがプライマリカラーを発光に使う設定ならプライマリカラー、それ以外ならセカンダリカラーです。 |
+| Seed Owner | Int | アバターを使用しているプレイヤー、またはプロップをスポーンしたプレイヤーのユーザー ID の CRC32 です。 |
+| Seed Instance | Int | プロップのインスタンス ID をもとに算出した数値です。 |
+| Is Owner | Bool | ローカルプレイヤーがスポーンしたプロップ、またはローカルプレイヤー自身のアバターであれば `1` です。 |
+| Owner Primary Color R / G / B | Float | オーナーのプライマリカラーの成分（R、G、B のいずれか）です。`0` から `1` の範囲です。 |
+| Owner Secondary Color R / G / B | Float | オーナーのセカンダリカラーの成分（R、G、B のいずれか）です。 |
+| Owner Emission Color R / G / B | Float | オーナーのエミッションカラーの成分（R、G、B のいずれか）です。オーナーがプライマリカラーを発光に使う設定にしていればプライマリカラー、それ以外はセカンダリカラーになります。 |
 
-オーナーとは、アバターを着用しているプレイヤー、またはプロップをスポーンしたプレイヤーです。[パラメーターストリーム](/avatars/parameter-streams/)で、すべての種類の ID を確認できます。
+オーナーは、アバターを使用しているプレイヤーまたはプロップをスポーンしたプレイヤーです。各ストリームの種類に対応する ID の一覧は[パラメーターストリーム](/avatars/parameter-streams/)で確認できます。
+
 
 ### Transform [#transform]
 
-読み取り元は、CVR Parameter Stream と同じゲームオブジェクトの Transform です。
+CVR Parameter Stream を付けたゲームオブジェクトの Transform から値を読み取ります。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
 | Transform Global Position X / Y / Z | Float | ワールド座標系での位置です。 |
-| Transform Global Rotation X / Y / Z | Float | ワールド座標系でのオイラー角です。`0` から `360` までの値を取ります。 |
+| Transform Global Rotation X / Y / Z | Float | ワールド座標系でのオイラー角です。`0` から `360` の範囲です。 |
 | Transform Local Position X / Y / Z | Float | ローカル座標系での位置です。 |
-| Transform Local Rotation X / Y / Z | Float | ローカル座標系でのオイラー角です。`0` から `360` までの値を取ります。 |
-| Transform Global Scale X / Y / Z | Float | ワールド座標系でのスケールです。 |
+| Transform Local Rotation X / Y / Z | Float | ローカル座標系でのオイラー角です。`0` から `360` の範囲です。 |
+| Transform Global Scale X / Y / Z | Float | ワールド座標系でのスケール（近似値）です。 |
 | Transform Local Scale X / Y / Z | Float | ローカルスケールです。 |
 
 ### 流体領域 [#fluid-volume]
 
-参照先が `Avatar` の場合はローカルプレイヤーの値を取得し、それ以外の場合は、CVR Parameter Stream と同じゲームオブジェクトまたは親階層にある [Physics Influencer](physics-influencer) から値を読み取ります。
+参照先が `Avatar` の場合はローカルプレイヤーの値を取得します。それ以外の場合は同じゲームオブジェクトまたは親階層にある [Physics Influencer](physics-influencer) から値を読み取ります。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
-| Fluid Volume Submerged | Bool | プレイヤーが肩まで浸かっているか、または Physics Influencer が流体内にあるかを示します。 |
-| Fluid Volume Depth | Float | 浸かっている度合いです。`0` から `1` までの値を取ります。 |
-| Fluid Volume Time Since Entered | Float | 流体領域に入ってからの秒数です。 |
-| Fluid Volume Time Since Exit | Float | 流体領域から出てからの秒数です。 |
+| Fluid Volume Submerged | Bool | プレイヤーが肩まで浸かっているか、または Physics Influencer が流体に浸かっているかを示します。 |
+| Fluid Volume Depth | Float | 浸かっている度合いです。`0` から `1` の範囲です。 |
+| Fluid Volume Time Since Entered | Float | 流体領域に入ってからの経過秒数です。 |
+| Fluid Volume Time Since Exit | Float | 流体領域から出てからの経過秒数です。 |
 
 ### Rigidbody [#rigidbody]
 
-CVR Parameter Stream と同じゲームオブジェクトまたは親階層で最初に見つかる Rigidbody から値を読み取ります。加速度の計算には `FixedUpdate` を使います。
+同じゲームオブジェクトまたは親階層で最初に見つかる Rigidbody から値を読み取ります。加速度は物理ステップごとに 1 回計測されます。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
@@ -202,51 +207,53 @@ CVR Parameter Stream と同じゲームオブジェクトまたは親階層で�
 
 ### 車輪 [#wheels]
 
-読み取り元は、CVR Parameter Stream と同じゲームオブジェクトまたは親階層にある [CVR Wheel Hub Controller](cvr-wheel-hub-controller) または [CVR Wheel Controller](cvr-wheel-controller) です。
+同じゲームオブジェクトまたは親階層にある [CVR Wheel Hub Controller](cvr-wheel-hub-controller) または [CVR Wheel Controller](cvr-wheel-controller) から値を読み取ります。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
-| WheelHubController Current Speed | Float | 前方向の速度です。単位は m/s で、後退中は負の値になります。 |
-| WheelHubController Speed Factor | Float | `0` から `1` までの値です。`1` は設定した最高速度に相当します。 |
-| WheelHubController Is Grounded | Bool | 1 つ以上の車輪が接地しているかを示します。 |
-| WheelController Is Grounded | Bool | この車輪が接地しているかを示します。 |
+| WheelHubController Current Speed | Float | 前進方向の速度です。単位は m/s で、後退すると負の値になります。 |
+| WheelHubController Speed Factor | Float | `0` から `1` の範囲の値です。`1` は設定した最高速度に相当します。 |
+| WheelHubController Is Grounded | Bool | 少なくとも 1 つの車輪が接地しているかどうかです。 |
+| WheelController Is Grounded | Bool | 対象の車輪が接地しているかどうかです。 |
 | WheelController RPM | Float | 車輪の 1 分あたりの回転数です。`0.016667` を掛けると 1 秒あたりの回転数になります。 |
 
 ### ダメージシステム [#damage-system]
 
-アバターとプロップで使えるストリームです。参照先が `Avatar` ならローカルプレイヤーの [Combat System](combat-system) から、`Spawnable` なら CVR Parameter Stream と同じゲームオブジェクトまたは親階層にある [Object Health](object-health) から値を取得します。各値の上限も、取得元の Combat System または Object Health が決めます。
+アバターとプロップで使用できます。`Avatar` の場合はローカルプレイヤーの [Combat System](combat-system) の体力などの値を取得し、`Spawnable` の場合は同じゲームオブジェクトまたは親階層にある [Object Health](object-health) から値を取得します。各値の上限は取得元の Combat System または Object Health で決まります。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
-| Current Health | Float | 現在の体力です。 |
-| Current Armor | Float | 現在のアーマーです。 |
-| Current Shield | Float | 現在のシールドです。 |
+| Current Health | Float | 体力です。 |
+| Current Armor | Float | アーマーです。 |
+| Current Shield | Float | シールドです。 |
 
 ### NavMeshAgent [#navmeshagent]
 
-CVR Parameter Stream と同じゲームオブジェクトまたは親階層にある NavMeshAgent が、読み取り元になります。
+同じゲームオブジェクトまたは親階層にある NavMeshAgent から値を読み取ります。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
 | Speed | Float | 現在の速さです。 |
-| Remaining Distance | Float | 目的地までの残りの距離です。 |
-| Has Path | Bool | 経路があるかを示します。 |
-| On OffMeshLink | Bool | エージェントが OffMeshLink 上にいるかを示します。 |
+| Remaining Distance | Float | 目標に到達するまでの残りの距離です。 |
+| Has Path | Bool | 経路が存在するかどうかです。 |
+| On OffMeshLink | Bool | エージェントが OffMeshLink 上にいるかどうかです。 |
 | OffMeshLink Type | Int | `0` は Manual、`1` は DropDown、`2` は JumpAcross です。 |
 
 ### 脚 [#leg]
 
-値の読み取り元になるのは、CVR Parameter Stream と同じゲームオブジェクトまたは親階層にある [CVR Leg](cvr-leg) です。
+同じゲームオブジェクトまたは親階層にある [CVR Leg](cvr-leg) から値を読み取ります。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
-| Is on ground | Bool | 脚が接地しているかを示します。 |
+| Is on ground | Bool | 脚が接地しているかどうかです。 |
 
-2026.4.0 より前のゲームには、Local Player Eye Tracking、Local Player Mouth Tracking、Input Gesture Left と Right、Transform のスケールを表す 6 種類、Owner の色を表す 9 種類を処理する部分がありませんでした。そのため、これらを使うエントリーは `0` を書き込んでいました。CCK 4.0.3-Preview.2-WASM で作成し、これらを使うコンテンツは 2026.4.0 以降で正しく動作します。
+### CCK 4.0.3 で追加されたストリームの種類 [#types-added-in-cck-403]
+
+CCK 4.0.3-Preview.2-WASM で Local Player Eye Tracking、Local Player Mouth Tracking、Input Gesture Left と Right、Transform のスケールを表す 6 種類、Owner のカラーを表す 9 種類が追加されました。2026.4.0 より前のゲームビルドはこれらに対応していなかったため、使用するエントリーでは `0` が書き込まれていました。2026.4.0 以降ではほかの種類と同じように動作するので、このバージョンの CCK で作成したコンテンツで使用できます。
 
 ## 値の適用 [#value-application]
 
-適用モードごとの計算式を次の表に示します。式中の `value` はストリームが読み取った値、`current` は書き込み先の現在値、`static` はエントリーで指定した `staticValue` です。
+以下の表では、`value` はストリームが取得した値、`current` は書き込み先の現在値、`static` はエントリーの `staticValue` を表します。
 
 | 適用モード | 結果 |
 |---|---|
@@ -259,18 +266,12 @@ CVR Parameter Stream と同じゲームオブジェクトまたは親階層に�
 | Subtract With Static | `value - static` |
 | Multiply With Current | `value * current` |
 | Multiply With Static | `value * static` |
-| Compare Less Than / Less Than Equals / Equals / More Than Equals / More Than | `value` を `static` と比較し、条件を満たせば `1`、満たさなければ `0` です。 |
+| Compare Less Than / Less Than Equals / Equals / More Than Equals / More Than | `1`（`value` と `static` の比較条件を満たす場合）、それ以外は `0` |
 | Mod | `value % abs(static)`（シード値の場合は整数の剰余） |
 | Pow | `value ^ static` |
 
-適用モード名に「Current」を含む 4 つの演算は、いずれも書き込む前に書き込み先から `current` を読み取ります。Animator を書き込み先にする場合は、指定したパラメーターの値を `Animator.GetFloat` で読み取ります。Avatar Animator を書き込み先にする場合は、ローカルプレイヤーのアバターにあるパラメーターの型に従って値を読み取ります。Float はそのまま、Int は Float に変換し、Bool は `1` または `0` として扱います。アバターにない名前の場合は `0` です。Variable Buffer を書き込み先にする場合はバッファーの `value`、Custom Float を書き込み先にする場合は同期値を読み取ります。ビルド 27541677（2026-12-20）より前は、Animator を書き込み先とする場合の `current` は常に `0` で、Subtract With Current はすべての書き込み先で `0` を使っていたため、Override と同じ動作になっていました。
-
-ゲーム側のエントリーには、ストリームの種類に `DateTimeSecondsUtc`、適用モードに `Clamp`、`Remap`、`ClampRemap`、追加フィールドに `staticValue2` から `staticValue4` までが定義されています。CCK 4.0.3-Preview.2-WASM ではいずれもシリアライズの対象になっておらず、設定欄も表示されないため、このバージョンの CCK からは利用できません。
+「Current」を含む 4 つの演算では、値を適用する前に書き込み先から `current` を読み取ります。書き込み先が Animator の場合は、指定した名前のパラメーターを浮動小数点値として読み取ります。Avatar Animator の場合は、ローカルプレイヤーのアバターのパラメーターを型に応じて読み取ります。Float はそのまま、Int は Float に変換し、Bool は `1` または `0` として扱います。アバターに指定した名前のパラメーターがなければ `0` です。Variable Buffer の場合はバッファーの `value`、Custom Float の場合は同期値を読み取ります。ビルド 27541677（2026-12-20）より前は、Animator を書き込み先とする場合は常に `0` を `current` として使っていました。また、Subtract With Current はどの書き込み先でも `0` を使っていたため、Override と同じ動作になっていました。
 
 ## 関連ページ [#related]
 
-[CVR Animator Driver](cvr-animator-driver)、[CVR Variable Buffer](cvr-variable-buffer)、[CVR Leg](cvr-leg) の各ページも参照できます。
-
-## 実装の参照先 [#source]
-
-コンポーネントとエントリーの型は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRParameterStream` と `ABI.CCK.Components.CVRParameterStreamEntry`、Inspector の実装は `Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRParameterStreamEditor` です。
+[CVR Animator Driver](cvr-animator-driver)、[CVR Variable Buffer](cvr-variable-buffer)、[CVR Leg](cvr-leg) も参照できます。

@@ -1,36 +1,57 @@
 ---
 title: "Envio de eventos personalizados a um script"
-description: "Um script Lua pode chamar uma função global de outro script por meio de CallGlobalFunction."
+description: "Chamada de uma função global de outro script Lua com CallGlobalFunction e uso do valor retornado."
 tags: [lua, example]
-sourceHash: "49bc4d97a199"
+sourceHash: "0b14f24bdf3d"
 ---
 
-Para chamar uma função de outro script, vincule o `CVRLuaClientBehaviour` do script receptor em `BoundObjects` e use `CallGlobalFunction("Name", ...)` na referência ao componente. Do lado do receptor, basta definir uma função global com o nome indicado na chamada.
+Um script pode chamar uma função de outro script vinculando o `CVR Lua ClientBehaviour` do receptor em Bound Objects e chamando `CallGlobalFunction("Name", ...)` nessa referência. Dessa forma, é possível dividir um projeto maior em scripts menores, como no caso de vários botões que se comunicam com um único controlador. Basta que o script receptor declare uma função global com o nome indicado, no nível superior do script, como `RECEIVE_Touch` abaixo. O jogo registra as funções globais uma única vez, logo após a primeira execução do script. Por isso, uma função criada posteriormente (por exemplo, dentro de `Start`) nunca é chamada e o emissor recebe `nil`.
 
-## Script emissor [#sending-script]
+Neste exemplo, uma zona de gatilho comunica a entrada de cada collider a um script contador, que retorna quantos colliders já entraram. Os dois scripts precisam estar no mesmo conteúdo (avatar, prop ou mundo), e o teste é mais simples em um mundo.
 
-Na seção Bound Objects do script emissor, vincule o componente Lua que executa o script receptor como `OtherScript`.
+## Configuração
+
+1. Crie um GameObject chamado `Counter`, adicione um `CVR Lua ClientBehaviour` e atribua a ele o script receptor abaixo.
+2. Crie um GameObject chamado `Zone` com um `BoxCollider` e a opção Is Trigger ativada. Adicione um `CVR Lua ClientBehaviour` e atribua a ele o script emissor abaixo.
+3. No componente de `Zone`, adicione uma entrada em Bound Objects chamada `OtherScript`, arraste `Counter` para ela e use o botão C para selecionar o componente `CVRLuaClientBehaviour`.
+
+## Script receptor
 
 ```lua
--- Called when the player clicks this object's collider
-function OnMouseDown()
-    local other = BoundObjects.OtherScript
-    if IsValid(other) then
-        other.CallGlobalFunction("RECEIVE_Click", Script.Hash)
-    end
+local touches = 0
+
+-- Global, so other scripts can call it. Everything else stays local.
+function RECEIVE_Touch(whoName)
+    touches = touches + 1
+    print("Touched by " .. whoName .. ", " .. touches .. " times in total")
+    return touches
 end
 ```
 
-## Script receptor [#receiving-script]
+## Script emissor
 
 ```lua
-function RECEIVE_Click(senderHash)
-    print("Got a click from script " .. senderHash)
+-- Load the Unity types that the trigger event passes in.
+UnityEngine = require("UnityEngine")
+
+-- Called by Unity when a collider enters this trigger
+function OnTriggerEnter(other)
+    local counter = BoundObjects.OtherScript
+    if not IsValid(counter) then return end
+
+    local total = counter.CallGlobalFunction("RECEIVE_Touch", other.gameObject.name)
+    print("The counter has seen " .. tostring(total) .. " touches")
 end
 ```
 
-## Observações [#notes]
+## Funcionamento
 
-A chamada só alcança funções globais, por isso declare com `local` as que devem ficar restritas ao próprio script. A API rejeita nomes de funções de evento, como `Update` e `OnTriggerEnter`.
+`CallGlobalFunction` executa a função do receptor imediatamente e retorna seu resultado. Assim, `total` contém a contagem atual do receptor. Somente funções globais podem ser chamadas dessa forma. Como `touches` é `local`, o emissor não pode ler nem alterar essa variável, o que permite manter o estado de um script privado.
 
-Como os dois scripts são executados no mesmo cliente, a chamada não envia dados a outros jogadores. A página [Componente Lua](../api/lua-behaviour) lista os demais membros disponíveis na referência ao componente.
+Quando não é possível executar a chamada, ela falha sem gerar erro no emissor, que recebe `nil` se o receptor não tiver a função indicada ou tiver deixado de executar. Se a função do receptor gerar um erro, o receptor é encerrado e o emissor recebe `nil` e continua a execução. O tempo de execução do receptor também conta para o limite de um segundo do próprio emissor. Assim, se o receptor ultrapassar um segundo, ele é encerrado primeiro, e o emissor é encerrado assim que executa a linha seguinte. Não é possível chamar funções de evento por nome dessa forma, como `Update` ou `OnTriggerEnter`. Se o receptor definir a função, a chamada encerra o receptor e registra uma mensagem no log, como `Update is a Game Event function, and can't be manually called!`. Se a função não estiver definida, a chamada apenas retorna `nil`.
+
+Os dois scripts são executados no mesmo cliente e nenhum dado é enviado aos outros jogadores. A página [Componente Lua](../api/lua-behaviour) lista os demais membros disponíveis na referência ao componente.
+
+## Teste
+
+Entre na zona de gatilho. O console Lua no menu principal mostra a mensagem do contador sob o nome do script receptor e o total sob o nome do script emissor. Os dois valores aumentam a cada collider que entra na zona.

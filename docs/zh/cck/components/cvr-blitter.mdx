@@ -1,49 +1,45 @@
 ---
 title: "CVR Blitter"
-description: "每帧通过材质执行 Graphics.Blit，支持先清空输出，也可在多目标模式下一次写入多张渲染纹理。"
+description: "每帧通过材质执行 Graphics.Blit，可选择先清空输出，也可在多目标模式下一次写入多张渲染纹理。"
 source: "CVRBlitter (Assembly-CSharp.dll)"
-sourceHash: "e3191202d1f8"
+sourceHash: "04f68c70bb96"
 ---
 
-每帧主摄像机开始渲染前，CVR Blitter 都会使用 `blitMaterial` 对 `originTexture` 执行一次纹理拷贝。拷贝前可先清空输出，多目标模式下则可在同一个渲染通道中写入多张渲染纹理。
+CVR Blitter 在每帧主摄像机渲染之前，对 `originTexture` 执行一次经由 `blitMaterial` 处理的纹理拷贝。组件可以先清空输出，也可以在一个渲染通道中绘制到多张渲染纹理。
 
 <Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
-由于 `CVRBlitter` 继承自 `CVRRenderComponent`，因此 [CVR Blitter Controller](cvr-blitter-controller) 和 [CVR Render Controller](cvr-render-controller) 均可调度该组件。
+使用 [CVR Blitter Controller](cvr-blitter-controller) 或 [CVR Render Controller](cvr-render-controller)，可让此组件与其他 CVR Blitter 组件按固定顺序运行。每个加载的 avatar 或道具副本都有独立的纹理拷贝材质和渲染纹理实例，因此使用同一 avatar 的两名玩家，或同一道具的两个副本，不会向同一张纹理写入数据。
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 说明 |
 |------------------------|-------------------|-------------|
-| `originTexture`        | `RenderTexture`   | 待拷贝的源纹理（必填）。 |
-| `destinationTexture`   | `RenderTexture`   | 单目标模式下接收结果的纹理。 |
-| `blitMaterial`         | `Material`        | 执行纹理拷贝所用的材质（必填）。 |
-| `clearEveryFrame`      | `bool`            | 单目标模式下启用此项，每次拷贝前都会把 `destinationTexture` 清为透明。 |
-| `destinationTextures`  | `RenderTexture[]` | 多目标模式下接收结果的纹理，组件在 `Start` 中移除其中的空条目。 |
-| `_MultiTargetBlitMode` | `bool`            | 启用后改用多目标 GL 渲染通道。 |
+| `originTexture` | `RenderTexture` | 源纹理，必填。 |
+| `destinationTexture` | `RenderTexture` | 单目标模式的输出纹理。 |
+| `blitMaterial` | `Material` | 纹理拷贝使用的材质，必填。 |
+| `clearEveryFrame` | `bool` | 在每次纹理拷贝前将 `destinationTexture` 清为透明（单目标模式）。 |
+| `destinationTextures` | `RenderTexture[]` | 多目标模式的输出纹理。组件启动时移除空条目。 |
+| `_MultiTargetBlitMode` | `bool` | 切换到多目标 GL 渲染通道。 |
 
 ## 运行方式 [#behaviour]
 
-组件已禁用、所在的游戏对象未激活，或 `originTexture` 与 `blitMaterial` 中任一字段未指定时，`Execute` 不执行任何操作。
+组件禁用、所在游戏对象未激活，或未指定 `originTexture` 或 `blitMaterial` 时，都会跳过纹理拷贝。
 
 ### 单目标模式（默认） [#single-target-mode-default]
 
-未指定 `destinationTexture` 时，组件会调用 `Graphics.Blit(originTexture, blitMaterial)`，把结果写入当前渲染目标。指定目标后，组件使用 `blitMaterial` 将 `originTexture` 拷贝到 `destinationTexture`。若源纹理和目标纹理相同，则先拷贝到临时纹理，再将结果写回原纹理。
+未指定 `destinationTexture` 时，组件调用 `Graphics.Blit(originTexture, blitMaterial)`，将结果写入当前渲染目标。否则，组件将 `originTexture` 拷贝到 `destinationTexture`，拷贝时使用 `blitMaterial`。源纹理和目标纹理为同一张纹理时，会先拷贝到临时纹理，再将结果拷贝回原纹理。
 
 ### 多目标模式 [#multi-target-mode]
 
-启用 `_MultiTargetBlitMode` 后，组件会一次绑定 `destinationTextures` 内所有纹理的颜色缓冲区，并使用 `destinationTextures[0]` 的深度缓冲区，再以 `blitMaterial` 的第 0 个渲染通道绘制全屏四边形。绘制期间，材质的 `_MainTex` 暂时指向 `originTexture`，该通道执行完毕后恢复原值。
+启用 `_MultiTargetBlitMode` 即可在同一渲染通道中写入多张渲染纹理。每帧，游戏使用 `blitMaterial` 的第一个渲染通道，将全屏四边形同时绘制到 `destinationTextures` 中的所有纹理，并使用第一张纹理的深度缓冲区。编写片元着色器时，为每张纹理返回一个颜色值：`SV_Target0` 对应第一项，`SV_Target1` 对应第二项，以此类推。该模式会忽略 `clearEveryFrame` 和 `destinationTexture`，但仍须指定 `originTexture`，否则不会绘制。需要读取的纹理须自行赋给材质的 `_MainTex`，不能依赖游戏自动将其替换成 `originTexture`。
 
 ## 执行顺序 [#execution-order]
 
-单独使用 CVR Blitter 时，组件在主摄像机 `Camera.main` 触发 `Camera.onPreRender` 时执行。将组件加入 [CVR Blitter Controller](cvr-blitter-controller) 的列表后，控制器会调用 `SetupBlitterForExternalControl()` 接管组件，由控制器按列表顺序统一执行。
+单独使用 CVR Blitter 时，组件在每帧主摄像机渲染之前执行一次。将它加入 [CVR Blitter Controller](cvr-blitter-controller) 的列表后，组件便停止独立运行，改由控制器按列表顺序执行。
 
-观看者的内容过滤设置若屏蔽了这项内容的摄像机，游戏会按 `Removable.Cameras` 规则移除该组件。
+如果观看者的内容过滤设置屏蔽了 avatar 或道具上的摄像机，游戏也会在该玩家的客户端移除此组件。
 
 ## 相关组件 [#related]
 
 另见 [CVR Blitter Controller](cvr-blitter-controller)、[CVR Render Controller](cvr-render-controller)、[CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) 和 [CVR Global Shader Updater](cvr-global-shader-updater)。
-
-## 源码 [#source]
-
-组件及其基类均位于 `Assembly-CSharp.dll`，分别为 `CVRBlitter` 和 `ABI.CCK.Components.CVRRenderComponent`。

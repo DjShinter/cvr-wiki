@@ -1,35 +1,33 @@
 ---
 title: "CVR IK Hinge Limit"
-description: "为 IK 骨骼施加铰链约束，使其只能绕指定轴旋转。"
+description: "为 IK 骨骼设置铰链约束，使其只能绕单一轴旋转。"
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
-sourceHash: "e23214941849"
+sourceHash: "6de8db4a0345"
 ---
 
-CVR IK Hinge Limit 让骨骼只能绕指定轴旋转，也可通过最小和最大角度进一步限定旋转范围。游戏在同一游戏对象上配置 Final IK 的 `RotationLimitHinge` 来应用这些限制。
+CVR IK Hinge Limit 使骨骼只能绕单一轴旋转，并可选择通过最小角度和最大角度限制旋转范围。游戏中会在同一 GameObject 上配置 Final IK 的 `RotationLimitHinge`。
 
 <Badge text="已列入白名单（道具）" variant="success" />
 
 ## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
-|-------------------|-----------|-------------------|-------------|
+|----|----|----|----|
 | `axis` | `Vector3` | `Vector3.forward` | 铰链轴的局部方向。 |
-| `useLimits` | `bool` | `true` | 开启时，旋转角度限于 `minAngle` 和 `maxAngle` 之间。关闭时，骨骼仍只能绕指定轴旋转，但角度不受限制。 |
-| `minAngle` | `float` | `-45` | 旋转角度下限，单位为度。 |
-| `maxAngle` | `float` | `45` | 旋转角度上限，单位为度。 |
-| `displayRotation` | `float` | `0` | 仅供 CCK 使用，用于在编辑器中旋转辅助标记，不影响约束。 |
+| `useLimits` | `bool` | `true` | 将铰链的旋转角度限制在 `minAngle` 和 `maxAngle` 之间。关闭后，只保留单轴旋转约束。 |
+| `minAngle` | `float` | `-45` | 角度下限，单位为度。 |
+| `maxAngle` | `float` | `45` | 角度上限，单位为度。 |
+| `displayRotation` | `float` | `0` | 仅用于 CCK，控制编辑器中辅助标记的旋转，不影响约束本身。 |
 
 ## 运行方式 [#behaviour]
 
-游戏在 `Awake` 时为同一游戏对象添加 Final IK 的 `RotationLimitHinge`，并把 `axis`、`useLimits`、`minAngle` 和 `maxAngle` 的值复制到其中。由于每次 `LateUpdate` 都会重新复制这些值，因此可以通过动画驱动这四个字段。
+道具加载时，游戏会在同一 GameObject 上添加 Final IK 的 `RotationLimitHinge`，并将 `axis`、`useLimits`、`minAngle` 和 `maxAngle` 的值复制到其中。之后每帧都会重新复制，因此可通过动画控制这些值。avatar 和世界中的该组件会在内容加载时被移除。
 
-选中对象时，编辑器会绘制轴线，用青色扇形标示可旋转的范围，并用白线标示 `displayRotation`。
+可将该组件用于 [CVR Leg](cvr-leg) 的骨骼。腿部 IK 会遵循 Segments 中各骨骼的旋转限制，因此在膝关节等位置设置角度限制，可避免求解器让关节向错误方向弯曲。只有道具中会保留此限制，因此 avatar 或世界中的 CVR Leg 无法使用该组件。
+
+选中对象时，编辑器会绘制轴线，用青色扇形显示允许的旋转范围，并以白线标示 `displayRotation`。
 
 ## 相关组件 [#related]
 
 另见 [CVR IK Angle Limit](cvr-ik-angle-limit) 和 [CVR Leg](cvr-leg)。
-
-## 源码 [#source]
-
-组件类型 `ABI.CCK.Components.CVRIKHingeLimit` 定义在 `Assembly-CSharp.dll` 中。

@@ -1,27 +1,27 @@
 ---
 title: Visual novel / storyboard
-description: Een compact systeem voor visual novels in werelden, waarin de tekst teken voor teken verschijnt en elke vertakking twee keuzes biedt.
+description: Een compact systeem voor vertakkende visual novels in werelden, waarin tekst teken voor teken verschijnt en elke vertakking twee keuzes biedt.
 tags: [wasm, examples, world, game, visual-novel]
 source: docs/examples/world/VisualNovel.cs
-sourceHash: "5f00569b5a63"
+sourceHash: "31eecae3d807"
 ---
 
-Dit compacte systeem voor vertakkende dialogen is bedoeld voor een visual novel of storyboard in een wereld. Het verhaal bestaat uit een array van `DialogNode`-structs die in de Inspector te bewerken is. Elk dialoogknooppunt vermeldt wie er spreekt, wat diegene zegt en welk knooppunt standaard volgt. Verder bevat het twee keuzes met elk een tekst en de index van het knooppunt waar die keuze naartoe leidt. Het script toont de tekst teken voor teken en laat daarna een knop zien om verder te gaan of, als het huidige knooppunt keuzes bevat, een paneel met twee opties. De dialoog verloopt volledig lokaal in de scène, zonder opslag of netwerkcommunicatie.
+Dit voorbeeld biedt een compact systeem voor vertakkende dialogen, bijvoorbeeld voor een visual novel of storyboard in een wereld. Het verhaal bestaat uit een array van `DialogNode`-structs die in de Inspector te bewerken is. Elk dialoogknooppunt bevat de spreker, de tekst, het knooppunt dat standaard volgt en twee tekenreeksen met keuzeteksten en de bijbehorende indices van de doelknooppunten. Het script laat de tekst teken voor teken verschijnen. Daarna toont het een knop om verder te gaan of een paneel met twee opties als er keuzes voor het huidige knooppunt zijn ingesteld. Alles verloopt lokaal in de scène, zonder opslag of netwerkcommunicatie, zodat iedere speler het verhaal in eigen tempo leest. Het script is bedoeld voor een wereld en gebruikt geen functies die uitsluitend in werelden beschikbaar zijn. Het werkt daarom ook in een prop.
 
-## Scèneconfiguratie [#scene-setup]
+## Scèneconfiguratie
 
-Voeg aan de wereld een Canvas toe dat de onderstaande onderdelen bevat.
+Voeg aan de wereld een Canvas toe met de volgende onderdelen.
 
 | Onderdeel | Functie |
 | --- | --- |
-| `speakerLabel` (TMP) | Naam van de spreker die aan het woord is. |
+| `speakerLabel` (TMP) | De naam van de spreker. |
 | `textLabel` (TMP) | Dialoogtekst die geleidelijk verschijnt. |
-| `continuePanel` | Paneel met de knop `Advance` (`onClick` → `OnAdvanceClicked`). |
-| `choicePanel` | Paneel met twee knoppen. Koppel de knoppen met de labels `choiceALabel` en `choiceBLabel` in die volgorde aan `OnChoiceAClicked` en `OnChoiceBClicked`. |
+| `continuePanel` | Een knop met `Advance` (`onClick` → `OnAdvanceClicked`). |
+| `choicePanel` | Twee knoppen met de labels `choiceALabel`, `choiceBLabel`, gekoppeld aan respectievelijk `OnChoiceAClicked` en `OnChoiceBClicked`. |
 
-Voeg de component `VisualNovel` toe aan het hoofdobject van de wereld en zet het verhaal in de array `nodes[]` van die component. Vul voor elk knooppunt `speaker` en `text` in. Geef het volgende knooppunt op met `nextDefault` als het verhaal zonder keuze verdergaat, of vul `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` in voor een vertakking.
+Stel de aanroepen bij On Click () van de knoppen in. Voeg vervolgens de component `VisualNovel` toe aan een GameObject in de wereld, sleep de labels en panelen naar de bijbehorende velden en stel het verhaal samen in de array `Nodes`. Vul per element `speaker` en `text` in, met daarnaast `nextDefault` voor een rechtlijnig verhaalverloop of `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` voor een vertakking.
 
-## Opbouw van een dialoogknooppunt [#shape]
+## Opbouw van een dialoogknooppunt
 
 ```csharp
 [Serializable]
@@ -37,7 +37,7 @@ public partial struct DialogNode
 }
 ```
 
-De voorbeelden hieronder tonen de veldwaarden voor enkele dialoogknooppunten in de Inspector van Unity.
+De volgende voorbeelden tonen hoe enkele dialoogknooppunten in de Inspector van Unity kunnen worden ingevuld.
 
 ```text
 [0] speaker: "Narrator"  text: "You stand at a crossroads."  nextDefault: 1
@@ -48,7 +48,7 @@ De voorbeelden hieronder tonen de veldwaarden voor enkele dialoogknooppunten in 
 ...
 ```
 
-## Tekstweergave en overgangen [#code-highlights]
+## Tekstweergave en overgangen
 
 ```csharp
 void Update()
@@ -62,37 +62,41 @@ void Update()
 }
 ```
 
-Zolang de tekst nog niet volledig zichtbaar is, toont `OnAdvanceClicked` meteen de volledige tekst. Was die bij het klikken al volledig in beeld, dan gaat de methode verder naar `nextDefault`. `OnChoiceAClicked` en `OnChoiceBClicked` gaan naar het knooppunt op de index die bij de gekozen optie hoort. De drie methoden zijn gedeclareerd als `public` en dragen het attribuut `[ExternallyVisible]`, omdat de knoppen ze via UnityEvents aanroepen.
+`OnAdvanceClicked` toont onmiddellijk de volledige tekst als die nog bezig is te verschijnen. Is de tekst al volledig zichtbaar, dan gaat de dialoog verder naar `nextDefault`. `OnChoiceAClicked` en `OnChoiceBClicked` gaan naar het knooppunt op de bijbehorende index. Alle drie de methoden zijn `public` en hebben het attribuut `[ExternallyVisible]`, omdat de knoppen ze via UnityEvents aanroepen.
 
-De brongenerator van de CCK genereert serialisatiecode voor `DialogNode` omdat de struct tekenreeksen bevat. Declareer de struct als `partial`, zodat de gegenereerde code deel kan uitmaken van hetzelfde type.
+De CCK genereert code om de waarden van `DialogNode` uit de Inspector op te slaan. Declareer de struct daarom net als het script als `partial`. Zonder `partial` compileert het script wel, maar genereert de CCK geen code om de struct op te slaan. Zodra `Nodes` een element bevat, stopt de CCK-build met een `InvalidCastException` bij het opslaan van de waarden uit de Inspector.
 
-Het bronbestand is `examples/world/VisualNovel.cs`.
+Het bestand is ook beschikbaar als download via [/assets/examples/world/VisualNovel.cs](/assets/examples/world/VisualNovel.cs).
 
-## Tips en veelgemaakte fouten [#tips-and-common-mistakes]
+## Tips en veelgemaakte fouten
 
-Bewaar de volledige dialoog in de Inspector als één `DialogNode[]`, zodat het script tijdens het uitvoeren geen tekst hoeft te ontleden of per knooppunt een bestand hoeft te lezen. Het laden van zo'n statische asset via `FileStorage` zou tijdens het uitvoeren toestemming van de gebruiker vereisen en per leesbewerking een hostaanroep kosten.
+Bewaar de volledige dialoog in de Inspector als één `DialogNode[]`. Zo hoeft het script tijdens het uitvoeren geen tekst te ontleden of per knooppunt bestanden te lezen. Om deze statische asset tijdens het uitvoeren via `FileStorage` te laden, zou toestemming van de speler nodig zijn en zou het script voor elk knooppunt een bestand moeten lezen.
 
-Het script bepaalt met `Time.time` in `Update` hoeveel tijd er sinds de opgeslagen begintijd `revealStartTime` verstreken is. Die berekening vraagt weinig rekenwerk en tijdsafwijkingen die in de loop van een sessie ontstaan, zijn voor het tempo van de tekstweergave niet van belang. Coroutines van Unity zijn hier niet beschikbaar, omdat er geen binding is voor `StartCoroutine`. Terwijl de tekst geleidelijk verschijnt, maakt `Substring` per frame één tekenreeks aan. Dat is aanvaardbaar zolang het script in die fase geen extra tekenreeksen aanmaakt.
+De tekstweergave werkt met het tijdsverschil op basis van `Time.time` in `Update` en de opgeslagen begintijd `revealStartTime`. Dat kost weinig rekenkracht en eventuele tijdsafwijkingen in de loop van een sessie maken voor het tempo van de tekstweergave niet uit. Coroutines van Unity zijn hier niet bruikbaar omdat `StartCoroutine` niet beschikbaar is voor scripts. Tijdens de geleidelijke tekstweergave reserveert `Substring` eenmaal per frame geheugen. Dat is aanvaardbaar, maar vermijd in deze fase de aanmaak van extra tekenreeksen.
 
-Geef `currentIndex` het attribuut `[WasmSerialized]`, zodat het startknooppunt tijdens het testen in de Inspector instelbaar is. Controleer `nextDefault`, `choiceAGoto` en `choiceBGoto` aan de hand van `nodes.Length` voordat het script naar een ander knooppunt gaat, want bij een ongeldige index blijft de overgang zonder melding uit.
+Declareer `currentIndex` met `[SerializeField]` om tijdens het testen het startknooppunt in de Inspector te kiezen. Het voorbeeld gebruikt `[WasmSerialized]`, dat Unity niet toont, waardoor het verhaal altijd bij knooppunt 0 begint. Controleer `nextDefault`, `choiceAGoto` en `choiceBGoto` aan de hand van `nodes.Length` voordat de dialoog naar een ander knooppunt overgaat. Bij een ongeldige index gebeurt er namelijk niets en verschijnt er geen melding.
 
-Gebruik voor vertakkingen per gebruiker nooit `Player.GetUsername()`, omdat een gebruikersnaam kan veranderen. Gebruik voor opslag per gebruiker `Player.GetUserId()`, waarvoor het recht `AccessUserIdentity` nodig is, of kies `FileStorage`, dat de opslag al per gebruiker scheidt.
+Gebruik voor vertakkingen per gebruiker geen `Player.GetUsername()`, omdat de gebruikersnaam kan veranderen. Gebruik voor opslag per gebruiker `Player.GetUserId()` (met het recht `AccessUserIdentity`) of eenvoudigweg `FileStorage`, dat de opslag al per gebruiker scheidt.
 
-## Scriptvalidator [#validator]
+## Testprocedure
 
-Plak `VisualNovel.cs` voor validatie in de [scriptvalidator](../../validator.mdx) en stel de context in op **World**. Omdat de dialoog volledig lokaal verloopt, definieert het script geen spelgebeurtenissen.
+Gebruik Build & Test in de builder van de CCK. De tekst van het eerste knooppunt verschijnt teken voor teken. Druk eenmaal op de vervolgknop om direct de volledige tekst te zien en nogmaals om naar het volgende knooppunt te gaan. Bij een knooppunt met keuzes verschijnen beide keuzeknoppen, die elk naar hun eigen doelknooppunt leiden. Controleer bij een knop die niets doet of de bijbehorende doelindex binnen de grenzen van de array valt.
 
-## Uitbreidingen [#extending-it]
+## Scriptvalidator
+
+Plak `VisualNovel.cs` in de [scriptvalidator](../../validator.mdx) met de context **World**. Het script definieert geen spelgebeurtenissen, omdat de dialoog volledig lokaal verloopt.
+
+## Uitbreidingen
 
 | Uitbreiding | Aanpak |
 | --- | --- |
-| Audio per dialoogregel | Voeg een veld van het type `AudioClip` toe aan `DialogNode` en laat `ShowNode` de clip afspelen. |
-| Portretten | Voeg een veld toe van het type `Sprite` en laat een aparte `UnityEngine.UI.Image` de bijbehorende sprite tonen. |
-| Voortgangsopslag | Neem het opslagpatroon uit het [Idle-spel](idle.md) over, zodat het laatst getoonde knooppunt tussen sessies bewaard blijft. |
-| Vertakkingen op basis van vlaggen | Leg de toestand van de vlaggen vast in `bool[] flags` en laat de `goto`-logica in `TakeChoice` afhangen van die waarden. |
-| Tekstopmaak | Gebruik de door TMP ondersteunde richtext-tags `<color>` / `<b>` in de tekst van een knooppunt om afzonderlijke woorden op te maken. |
+| Audio per dialoogregel | Voeg een veld van het type `AudioClip` toe aan `DialogNode` en speel de clip af in `ShowNode`. |
+| Portretten | Voeg een veld van het type `Sprite` toe en laat een aparte `UnityEngine.UI.Image` de bijbehorende sprite tonen. |
+| Voortgangsopslag | Combineer dit voorbeeld met de opslagmethode uit het [Idle-spel](idle.md) om het laatst getoonde knooppunt tussen sessies te onthouden. |
+| Vertakkingen op basis van vlaggen | Voeg `bool[] flags` toe om de toestand van de vlaggen bij te houden en maak de `goto`-logica in `TakeChoice` afhankelijk van die waarden. |
+| Tekstopmaak | TMP ondersteunt richtext-tags. Gebruik `<color>` / `<b>` in de tekst van het knooppunt om afzonderlijke woorden op te maken. |
 
-## Volledige broncode [#full-source]
+## Volledige broncode
 
 ```csharp
 using System;
@@ -209,6 +213,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## Verwante onderwerpen [#related]
+## Verwante onderwerpen
 
-De pagina [Bestandsopslag](../../file-storage.md) beschrijft de opslagmogelijkheden voor een uitbreiding die de voortgang bewaart. [Gebeurtenissen](../../events.md) geeft een overzicht van de gebeurtenissen die als alternatief voor coroutines kunnen dienen.
+[Bestandsopslag](../../file-storage.md) komt van pas bij het toevoegen van voortgangsopslag. [Gebeurtenissen](../../events.md) beschrijft de gebeurtenissen die als alternatief voor coroutines kunnen dienen.

@@ -1,48 +1,52 @@
 ---
 title: "Avatarin asusteiden vaihto"
-description: "Avatarin asusteita voi vaihtaa pelin nykyisessä buildissa kahdella tavalla. Advanced Settings -kohdan vaihtovalinta toimii ilman skriptiä. Avatariin kiinnitettävän propin skripti vaihtaa asusteita järjestyksessä ja synkronoi valinnan kaikille katsojille."
+description: "Kaksi tapaa vaihtaa avatarin asusteita pelin nykyisessä buildissa: Advanced Settings -vaihtovalinta ilman skriptiä tai puettavan propin skripti, joka selaa asusteita ja synkronoi valinnan skriptin suorittaville katsojille."
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
-sourceHash: "50a9e356ae9d"
+sourceHash: "c1fd3da0fdae"
 ---
 
-Pelin nykyisessä buildissa avatarin oma skripti ei voi näyttää eikä piilottaa objekteja, joten esimerkissä asusteita vaihdetaan kahdella muulla tavalla. Ilman skriptiä asuste näytetään tai piilotetaan `CVR Avatar` -komponentin Advanced Settings -kohdan vaihtovalinnalla, jonka tilan peli synkronoi.
-
-Skriptitoteutuksessa asusteet ovat avatariin kiinnitettävässä propissa, ja propin maailmaan tuonut pelaaja siirtyy asusteesta seuraavaan juoksupainikkeella. Skripti lähettää valinnan muille toimitustavalla `Reliable`. Kun katsojan peliasiakas lataa oman kopionsa propista vasta myöhemmin, kopio pyytää senhetkisen tilan propin maailmaan tuoneelta pelaajalta.
+Tämä esimerkki näyttää ja piilottaa avatarin asusteita, kuten hattuja, silmälaseja ja hännän. Pelin nykyisessä buildissa avatariin liitetty skripti ei voi tehdä tätä, joten sivulla esitellään kaksi toimivaa vaihtoehtoa. Avatarin Advanced Settings -vaihtovalinta toimii täysin ilman koodia. Avatariin kiinnitettävän propin skripti puolestaan vaihtaa asustetta juoksupainikkeella ja synkronoi valinnan skriptin suorittaville katsojille.
 
 ## Avatarin skriptin rajoitukset [#why-the-script-is-not-on-the-avatar]
 
-Pelin nykyisessä buildissa avatarin omalla skriptillä on kolme rajoitusta, joista yksikin riittää estämään asusteiden vaihdon.
+Pelin nykyisessä buildissa kolme rajoitusta estää avatarin skriptiä vaihtamasta asusteita. Yksikin niistä riittäisi estämään toiminnon.
 
-Avatarin juuriobjektille ei määritetä omistajakontekstia, joten jokainen käyttöoikeudet tarkistava jäsen aiheuttaa poikkeuksen `WasmAccessDeniedException`. Koska tarkistus koskee myös jäseniä `GameObject.SetActive`, `Renderer.enabled` ja `transform`, skripti ei voi muuttaa edes avatarin omia lapsiobjekteja.
+Ensinnäkin kaikki Unity-objektien lukemiseen ja muuttamiseen tarkoitetut kutsut epäonnistuvat avatarin skriptissä, myös avatarin omien lapsiobjektien kohdalla. `GameObject.SetActive`, `Renderer.enabled` ja `transform` aiheuttavat poikkeuksen, jonka viesti kertoo syyn, esimerkiksi kirjoitettaessa `requires Self scope, the target object is ExternalContent.` tai luettaessa `requires Any owner context, this script runs as None.`.
 
-Koska `WasmUtils.GetOwnerContext()` palauttaa kaikilla peliasiakkailla arvon `None`, skripti ei voi päätellä omistajakontekstista, onko paikallinen pelaaja avatarin käyttäjä vai katsoja. Käyttäjän voi silti tunnistaa vertaamalla kutsun `Avatar.GetCurrentAvatar().GetWearer()` tulosta arvoon `LocalPlayer.PlayerObject`, sillä kumpikaan kutsu ei tarkista käyttöoikeuksia.
+Toiseksi `WasmUtils.GetOwnerContext()` palauttaa kaikilla peliasiakkailla arvon `None`, joten sen perusteella ei voi erottaa avatarin käyttäjää katsojasta. Käyttäjän tunnistaminen vertaamalla arvoa `Avatar.GetCurrentAvatar().GetWearer()` arvoon `LocalPlayer.PlayerObject` kuitenkin toimii.
 
-Avatarin käyttäjän lähettämät viestit eivät tavoita avatarin muita kopioita, sillä kunkin virtuaalikoneen verkkotunniste muodostetaan sen juuriobjektin nimen perusteella. Katsojien peliasiakkailla avatar on pelaajaobjektin alla, ja objektin nimi perustuu avatarin käyttäjän käyttäjätunnisteeseen. Käyttäjän omalla peliasiakkaalla vastaavan objektin nimi on `_PLAYERLOCAL`, joten käyttäjän kopio saa eri verkkotunnisteen kuin katsojien kopiot.
+Kolmanneksi avatarin käyttäjän peliasiakkaalla olevan avatarikopion ja muiden peliasiakkaiden kopioiden väliset verkkoviestit eivät saavu perille kumpaankaan suuntaan. Kahden katsojan kopiot voivat viestiä keskenään, mutta avatarin käyttäjä, jonka kuuluisi päättää valinnasta, ei voi osallistua viestintään niiden kanssa.
 
-Muut peliasiakkaat joko hylkäävät tällä verkkotunnisteella lähetetyt viestierät tai ohjaavat ne vastaanottajan oman avatarin skriptille, jos sellainen on. Katsojien kopiot voivat viestiä keskenään, koska niillä on sama verkkotunniste.
-
-Sivulla [Avatarin WASM-esimerkit](index.md#current-state-on-402-preview3-wasm44) luetellaan kaikki avatarin skriptissä toimivat kutsut.
+[Avatarin WASM-esimerkit](index.md#what-runs-on-an-avatar-today) luettelee avatarin skriptissä edelleen toimivat kutsut.
 
 ## Advanced Settings -vaihtovalinta ilman skriptiä [#without-a-script-advanced-settings-toggle]
 
-Jos asusteita tarvitsee vain näyttää ja piilottaa, käytä vaihtovalintoja. Ne toimivat asusteiden määrästä riippumatta ilman koodia.
+Käytä tätä tapaa, jos tarkoitus on vain näyttää ja piilottaa objekteja. Se toimii asusteiden määrästä riippumatta ilman koodia ja myös pelin oletushaarassa.
 
-Valitse avatarin juuriobjekti ja avaa `CVR Avatar` -komponentin asetukset. Laajenna **Advanced Settings** -osio, lisää siihen valikkokohta ja valitse sen tyypiksi **Toggle**. Anna nimeksi esimerkiksi `Hat` ja jätä **Default Value** pois käytöstä, jos hatun on tarkoitus olla aluksi piilossa. Lisää hattu **Autogeneration Options** -osion **GameObject Targets** -kenttään. Toista vaiheet jokaiselle asusteelle ja napsauta lopuksi **Create Controller** -painiketta, jotta CCK luo Animator-tasot ja -parametrit.
+1. Valitse avatarin juuriobjekti ja avaa komponentti `CVR Avatar`.
+2. Laajenna Advanced Settings -osio ja lisää valikkokohta. Valitse tyypiksi Toggle, anna nimeksi esimerkiksi `Hat` ja jätä Default Value pois käytöstä, jos hatun pitää aluksi olla piilossa.
+3. Lisää hattu Autogeneration Options -osion GameObject Targets -kenttään.
+4. Toista vaiheet jokaiselle asusteelle ja paina lopuksi Create Controller, jotta CCK luo Animator-tasot ja -parametrit.
 
-Pelissä vaihtovalinta näkyy Quick Menu -valikon avatarikohtaisessa Advanced Settings -osiossa. Peli synkronoi parametrin arvon, joten myös myöhemmin liittyvät pelaajat näkevät saman tilan kuin muut katsojat. Jos näkyvissä saa olla vain yksi asuste kerrallaan, valitse tyypiksi **Dropdown** ja lisää valikkoon yksi vaihtoehto kutakin asustetta varten.
+Pelissä vaihtovalinta näkyy avatarin Advanced Settings -osiossa Quick Menu -valikossa. Peli synkronoi parametrin, joten kaikki katsojat, myös myöhemmin liittyvät pelaajat, näkevät saman tilan. Jos vain yksi asuste saa näkyä kerrallaan, käytä Dropdown-valikkokohtaa, jossa on oma vaihtoehto jokaiselle asusteelle.
 
 ## Asusteiden vaihto propin skriptillä [#with-a-script-a-wearable-accessory-prop]
 
-Käytä skriptiä, jos asusteiden on tarkoitus vaihtua esimerkiksi painikkeella, ajastimella tai muiden pelaajien toiminnan perusteella. Propin omistajakonteksti on `Self` sen maailmaan tuoneen pelaajan peliasiakkaalla ja `Other` kaikilla muilla. Propin omien lapsiobjektien tilaa voi muuttaa metodilla `SetActive` kaikilla peliasiakkailla, ja propin kaikilla kopioilla on sama verkkotunniste.
+Käytä skriptiä, kun vaihtoon tarvitaan logiikkaa, esimerkiksi asusteiden selaamista painikkeella, ajastinta tai reagointia muihin pelaajiin. Propissa kaikki tähän tarvittavat toiminnot ovat käytettävissä. `WasmUtils.GetOwnerContext()` palauttaa propin maailmaan tuoneen pelaajan peliasiakkaalla arvon `Self` ja muilla arvon `Other`. `SetActive` toimii propin omille lapsiobjekteille kaikilla peliasiakkailla, ja saman maailmaan tuodun propin kaikki kopiot vastaanottavat muiden kopioiden lähettämät viestit.
 
-### Propin hierarkia skenessä [#scene-setup-prop-hierarchy]
+Valinnan näkevät vain katsojat, joiden Scripts-sisältösuodatin sallii propin skriptin suorittamisen. Oletusasetuksilla tämä koskee propin maailmaan tuonutta pelaajaa ja hänen ystäviään. Muilla ei ole kopiota skriptistä, joten he näkevät propin sellaisena kuin se on koottu, kaikki asusteet piilotettuina. Jos asusteen pitää näkyä myös muille kuin ystäville, käytä edellä kuvattua Advanced Settings -vaihtovalintaa.
 
-Luo tyhjä juuriobjekti, lisää siihen `CVR Spawnable` -komponentti ja sijoita asusteet, kuten hatut, lasit ja häntä, juuriobjektin lapsiobjekteiksi. Jätä asusteobjektit pois käytöstä, kun lähetät propin peliin, sillä skripti ottaa käyttöön aktiivista indeksiä vastaavan asusteen.
+### Propin valmistelu skenessä [#scene-setup-prop]
 
-Lisää juuriobjektiin `CVR Attachment` -komponentti ja valitse **Attachment Type** -kentän arvoksi **Bone**. Valitse **Bone Type** -kentässä **Head** tai muu luu, johon asusteet kuuluvat. Lisää törmäytin ja `CVR Pickup Object` -komponentti, jotta propiin voi tarttua ja sen voi pudottaa luun kohdalle. Lisää lopuksi juuriobjektiin `AccessoryToggle`-komponentti ja täytä `accessories[]`-taulukko.
+1. Luo tyhjä GameObject propin juuriobjektiksi ja lisää siihen `CVR Spawnable` -komponentti.
+2. Sijoita asusteet sen lapsiobjekteiksi ja jätä ne pois käytöstä. Skripti ottaa käyttöön valitun asusteen.
+3. Lisää juuriobjektiin `CVR Attachment`. Aseta Attachment Type -kentän arvoksi Bone, Bone Type -kentän arvoksi Head (tai muu asusteille sopiva luu) ja Max Attachment Distance -kenttään pieni arvo, jotta prop kiinnittyy vain, kun sitä pidetään kyseisen luun kohdalla.
+4. Lisää juuriobjektiin törmäytin ja `CVR Pickup Object`, jotta propiin voi tarttua.
+5. Lisää `CVR Interactable` ja määritä laukaisimelle `OnPickupDrop` toiminto, jonka Method Call -operaatio kutsuu metodia `CVRAttachment.Attach`, sekä laukaisimelle `OnPickupGrab` toiminto, joka kutsuu metodia `CVRAttachment.DeAttach`. Kentät on kuvattu sivulla [CVR Attachment](/cck/components/cvr-attachment).
+6. Lisää juuriobjektiin `AccessoryToggle`-komponentti ja vedä asusteet kenttään `Accessories`. `Active Index` määrittää maailmaan tuotaessa näkyvän asusteen. Arvolla `-1` mikään asuste ei näy.
 
-Tartu propiin, kun se on tuotu maailmaan, ja pidä sitä luun kohdalla, kunnes se kiinnittyy. Kiinnityksen jälkeen prop seuraa avataria kaikilla peliasiakkailla.
+Kun prop on tuotu maailmaan, tartu siihen, pidä sitä pään kohdalla ja päästä irti. Tämän jälkeen se seuraa avataria kaikilla peliasiakkailla.
 
 ### Koodin keskeiset osat [#code-highlights]
 
@@ -76,39 +80,47 @@ private void HandleMessage(Player sender, Span<byte> message)
 
 ### Painalluksen tunnistaminen painikkeen tilasta [#why-the-press-is-detected-by-hand]
 
-Nykyisessä CCK-moduulissa `WasPressedThisFrame` ja `WasReleasedThisFrame` palauttavat kumpikin arvon tosi aina, kun painiketta painetaan tai se vapautetaan. Kumpaa tahansa metodia käytettäessä asuste vaihtuisi siis kahdesti yhdellä painalluksella. Skripti säilyttää kentässä `_wasDown` tiedon siitä, oliko painike edellisessä ruudussa alhaalla, ja vaihtaa asustetta vain siinä ruudussa, jossa painike painuu alas. Tarkempi kuvaus syötteiden apumetodeista on kohdassa [Apumetodien toiminta moduulin versiossa 0.0.86](/wasm/api/cvr-input/#caveats-in-module-0086).
+`CVRInput.GetButtonDown` palauttaa arvon tosi niin kauan kuin painike on pohjassa, kun taas Unityn `Input.GetButtonDown` palauttaa sen vain painalluksen aloitusruudulla. Nykyisessä CCK-moduulissa sekä `CVRInput.WasPressedThisFrame` että `WasReleasedThisFrame` palauttavat arvon tosi aina painikkeen tilan muuttuessa, sekä painettaessa että vapautettaessa. Yksi painallus vaihtaisi siis asustetta kahdesti. Skripti säilyttää edellisen ruudun tilan kentässä `_wasDown` ja reagoi vain ruudulla, jossa painike painuu alas. Lauseke `CVRInput.GetButtonDown(CVRButton.Sprint) && !CVRInput.WasButtonDown(CVRButton.Sprint)` tekee saman ilman kenttää. Lisätietoa on sivun CVR Input kohdassa [Apumetodien toiminta moduulin versiossa 0.0.86](/wasm/api/cvr-input/#caveats-in-module-0086).
 
-### Syötteen rajaus omistajakontekstin perusteella [#why-only-the-spawner-reads-input]
+### Syötteen rajaus propin maailmaan tuoneelle pelaajalle [#why-only-the-spawner-reads-input]
 
-Koska `CVRInput` välittää kussakin virtuaalikoneessa paikallisen pelaajan syötteen, katsojan peliasiakkaalla havaittu juoksupainikkeen painallus on katsojan oma. `Update` päättyy heti, ellei omistajakonteksti ole `Self`. Tämä arvo on käytössä vain propin maailmaan tuoneen pelaajan peliasiakkaalla, joten asusteita voi vaihtaa vain kyseinen pelaaja.
+`CVRInput` sisältää aina kyseisen peliasiakkaan paikallisen pelaajan syötteen, joten katsojan peliasiakkaalla juoksupainikkeen painallus on katsojan oma. `Update` päättyy heti, ellei skriptiä suoriteta propin maailmaan tuoneen pelaajan peliasiakkaalla. Näin vain kyseinen pelaaja voi ohjata asusteita.
 
 ### Viestin lähettäjän tarkistus [#why-verify-the-sender]
 
-Vaikka mikä tahansa peliasiakas voi lähettää viestin `MSG_SET_INDEX`, kukin skriptikopio hyväksyy sen vain kutsun `Prop.GetCurrentProp().GetSpawner()` palauttamalta pelaajalta. Näin muut pelaajat eivät voi vaihtaa asusteita.
+Mikä tahansa peliasiakas voi lähettää viestin `MSG_SET_INDEX`. Kukin skriptikopio hyväksyy sen vain metodin `Prop.GetCurrentProp().GetSpawner()` palauttamalta pelaajalta, joten muut pelaajat eivät voi vaihtaa asusteita.
 
-### Tilan synkronointi myöhemmin liittyville pelaajille [#why-viewers-ask-for-the-state]
+### Tilan synkronointi myöhemmin liittyville katsojille [#why-viewers-ask-for-the-state]
 
-Myöhemmin liittyvä katsoja jää ilman viimeisintä päivitystä, koska prop latautuu hänen peliasiakkaallaan vasta sen jälkeen, kun päivitys on lähetetty kaikille. Katsojan skriptikopio lähettää siksi `Start`-metodissa viestin `MSG_REQUEST` propin maailmaan tuoneelle pelaajalle, joka vastaa vain pyynnön lähettäneelle katsojalle. Pyyntö saapuu katsojan omasta virtuaalikoneesta vasta, kun virtuaalikone pystyy vastaanottamaan vastauksen, joten vastaajan ei tarvitse arvioida sopivaa lähetyshetkeä.
+Myöhemmin liittyvän katsojan peliasiakas lataa propin vasta viimeisimmän kaikille lähetetyn päivityksen jälkeen, joten päivitys jää saamatta. Lähetyshetkeä ei tarvitse arvailla, sillä katsojan kopio lähettää viestin `MSG_REQUEST` propin maailmaan tuoneelle pelaajalle metodissa `Start`, joka vastaa vain pyynnön lähettäjälle. Koska pyyntö lähtee katsojan omasta kopiosta, se voi saapua perille vasta, kun kyseinen kopio on toiminnassa ja pystyy vastaanottamaan vastauksen.
+
+## Testaus [#test-it]
+
+Pelin nykyisessä buildissa Build & Test ei tuo propeja maailmaan (ChilloutVR näyttää tekstin "Loading local test prop", mutta mitään ei ilmesty), joten lähetä prop peliin. Propin tuominen maailmaan ja kiinnittäminen omalla peliasiakkaalla riittää sen tarkistamiseen, vaihtaako juoksupainike asusteita. Testaa synkronointia liittymällä instanssiin toisella peliasiakkaalla (toinen pelaaja tai toinen käyttäjätili) ja tuo prop maailmaan ja kiinnitä se ensimmäisellä peliasiakkaalla. Toisen pelaajan on oltava ystävä tai hänen on asetettava propien Scripts-suodattimen arvoksi Show, jotta peliasiakas suorittaa propin skriptin.
+
+1. Paina juoksupainiketta propin maailmaan tuoneen pelaajan peliasiakkaalla. Asuste vaihtuu kummallakin peliasiakkaalla.
+2. Paina juoksupainiketta toisella peliasiakkaalla. Mikään ei muutu, sillä vain propin maailmaan tuoneen pelaajan syöte vaikuttaa.
+3. Poistu toisella peliasiakkaalla instanssista ja liity uudelleen. Sen skriptikopio pyytää tiedon nykyisestä asusteesta ja näyttää sen.
+
+Jos mitään ei tapahdu, avaa pelin loki (katso [Pelin lokit](/logs/)) ja etsi skriptin aiheuttamia poikkeuksia.
 
 ## Toteutusohjeet ja tavalliset virheet [#tips-and-common-mistakes]
 
-Lue omistajakonteksti kerran `Start`-metodissa ja käytä sen arvoa syötteen käsittelyn ehtona. Lähetä viestit toimitustavalla `Reliable`, sillä väliin jääneen asustepäivityksen huomaa helposti ja sen lähettäminen uudelleen kuormittaa verkkoa vain vähän. Tarkista jokaisen `MSG_SET_INDEX`-viestin lähettäjä ja rajaa indeksin arvo sallitulle välille ennen käyttöä.
+Lue omistajakonteksti kerran metodissa `Start` ja rajaa syötteen käsittely sen perusteella. Käytä toimitustapaa `Reliable`, sillä puuttuvan asustepäivityksen huomaa helposti ja sen uudelleenlähetys kuormittaa verkkoa vain vähän. Tarkista jokaisen `MSG_SET_INDEX`-viestin lähettäjä ja rajaa indeksi sallitulle välille ennen käyttöä. Kentässä oleva `[WasmSerialized]` välittää kentän `activeIndex` arvon eli Inspectorissa valitun aloitusasusteen peliin. Metodilla `Cycle` on attribuutti `[ExternallyVisible]`, joten myös propin `CVR Interactable` tai käyttöliittymän painike voi kutsua sitä, mutta vain propin maailmaan tuoneen pelaajan kutsu vaikuttaa.
 
-Kentän `activeIndex` attribuutti `[WasmSerialized]` välittää Inspectorissa valitun aloitusasusteen indeksin ajoympäristöön. Metodilla `Cycle` on attribuutti `[ExternallyVisible]`, joten sitä voi kutsua myös propin `CVR Interactable` -komponentista tai propin käyttöliittymän painikkeesta. Kutsu vaikuttaa vain propin maailmaan tuoneen pelaajan peliasiakkaalla.
-
-Pidä skripti propissa. Jos skripti liitetään avatarin juuriobjektiin, `SetActive` aiheuttaa pelin nykyisessä buildissa poikkeuksen, omistajuustarkistuksen ehto ei koskaan täyty ja avatarin käyttäjän viestit hylätään. Käyttöaluetarkistus estää myös propin ulkopuolisten objektien tilan vaihtamisen.
-
-Lähetä viestejä harvoin. Esimerkin skripti lähettää viestejä vain metodissa `Cycle` ja vastatessaan pyyntöön, joten viestiä ei lähetetä jokaisella `Update`-kutsulla. Vältä `Debug.Log`-kutsuja usein suoritettavassa koodissa, sillä jokainen lokimerkintä vaatii isäntäkutsun.
+Pidä skripti propissa pelin nykyisessä buildissa. Avatarin juuriobjektissa `SetActive` aiheuttaa poikkeuksen, omistajuustarkistus ei koskaan onnistu eivätkä avatarin käyttäjän viestit tavoita ketään. Myös propin ulkopuolisten objektien tilan vaihtaminen epäonnistuu, sillä propin skripti voi muuttaa vain oman propinsa objekteja. Lähetä viestejä harvoin (esimerkin skripti lähettää viestejä vain metodissa `Cycle` ja vastatessaan pyyntöön, ei jokaisella `Update`-kutsulla). Vältä `Debug.Log`-kutsuja jokaisella ruudulla suoritettavassa koodissa.
 
 ## Tarkistin [#validator]
 
-Liitä skripti [tarkistimeen](../../validator.mdx) ja valitse kontekstiksi **Prop**, sillä skripti ei tarvitse mitään vain maailmoissa käytettävissä olevaa toimintoa. Kun kontekstiksi valitaan **Avatar**, tarkistin ilmoittaa, että `GameObject.SetActive` aiheuttaa poikkeuksen. Tämän vuoksi skripti liitetään propiin.
+Liitä skripti [tarkistimeen](../../validator.mdx) ja valitse kontekstiksi Prop. Skripti ei tarvitse mitään vain maailmoissa käytettävää toimintoa. Jos kontekstiksi vaihdetaan Avatar, tarkistin ilmoittaa, että `GameObject.SetActive` aiheuttaa poikkeuksen. Tästä syystä skripti on propissa.
 
 ## Esimerkin laajennukset [#extending-it]
 
-Jos käyttöön tarvitaan nimettyjä asukokonaisuuksia, korvaa `int activeIndex` asukokonaisuuden numerolla, joka vastaa tiettyä lapsiobjektien ryhmää. Eleohjausta varten lue arvot `CVRInput.GripLeft` ja `CVRInput.GripRight` ja kutsu metodia `Cycle`, kun haluttu yhdistelmä tunnistetaan. Jos asusteille tarvitaan omat äänet, käytä lapsiobjektin `AudioSource`-komponenttia ja toista asusteen ääni kerran metodissa `Apply`.
+Nimettyjä asukokonaisuuksia varten korvaa `int activeIndex` asukokonaisuuden numerolla, joka vastaa lapsiobjektien ryhmää. Eleellä vaihtamista varten lue arvot `CVRInput.GripLeft` ja `CVRInput.GripRight` ja kutsu metodia `Cycle` halutun yhdistelmän kohdalla. Asustekohtaista ääntä varten toista lapsiobjektin `AudioSource`-komponentilla kertaääni metodissa `Apply`.
 
 ## Koko lähdekoodi [#full-source]
+
+Skripti on tarkoitettu propille. Sen voi myös ladata tiedostona [/assets/examples/avatar/AccessoryToggle.cs](/assets/examples/avatar/AccessoryToggle.cs).
 
 ```csharp
 using System;
@@ -223,4 +235,4 @@ public partial class AccessoryToggle : WasmBehaviour
 
 ## Aiheesta lisää [#related]
 
-Sivulla [Avatarin WASM-esimerkit](/wasm/examples/avatar/) luetellaan avatarin skriptissä tällä hetkellä toimivat kutsut, ja [Propin skriptausopas](/wasm/prop-scripting/) käsittelee propin syötettä ja omistajuutta. [Nopanheitin](/wasm/examples/prop/dice-roller/) synkronoi tilan samalla tavalla pyyntöjen perusteella. Syötteen lukemisen ja kirjoittamisen säännöt kuvataan sivulla [CVR:n syötteet](../../api/cvr-input.md) ja käyttöoikeusmalli sivulla [Käyttöoikeudet](../../permissions.md).
+[Avatarin WASM-esimerkit](/wasm/examples/avatar/) luettelee avatarin skripteissä tällä hetkellä toimivat kutsut, ja [Propin skriptausopas](/wasm/prop-scripting/) käsittelee propin syötettä ja omistajuutta. [Nopanheitin](/wasm/examples/prop/dice-roller/) käyttää samaa pyyntöihin perustuvaa synkronointia. Syötteen lukemisen ja kirjoittamisen säännöt kuvataan sivulla [CVR Input](../../api/cvr-input.md) ja käyttöoikeusmalli sivulla [Käyttöoikeudet](../../permissions.md).

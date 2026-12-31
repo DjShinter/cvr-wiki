@@ -1,77 +1,85 @@
 ---
 title: "Gravity Zone"
-description: "Erzeugt Schwerkraftfelder in verschiedenen Formen, die sich addieren oder gegenseitig überschreiben und Spieler sowie Physikobjekte in der Zone neu ausrichten können. Die Feldrichtung lässt sich umkehren."
+description: "Erzeugt geformte Schwerkraftfelder, die sich überlagern, gegenseitig überschreiben, ihre Richtung umkehren und Spieler und Physikobjekte im Bereich neu ausrichten können."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.GravityZone (Assembly-CSharp.dll)"
-sourceHash: "40efe98ff7e9"
+sourceHash: "51975b630f4e"
 ---
 
-Eine Gravity Zone gibt einem Bereich eine eigene Schwerkraft, die entlang einer Achse oder zum Mittelpunkt hin wirkt. Für den Bereich stehen elf Formen zur Wahl. Überlappen sich Zonen, setzt sich je nach Modus eine Zone mit höherer Priorität durch oder die Schwerkraft der Zonen addiert sich. Die Wirkung lässt sich je Zone auf Spieler, Objekte oder beides einstellen. Spieler können innerhalb der Zone so ausgerichtet werden, dass ihre Füße in Schwerkraftrichtung zeigen.
+Eine Gravity Zone legt für einen räumlichen Bereich eine eigene Schwerkraft fest, die entlang einer Achse oder zum Zentrum hin wirkt. Dabei stehen elf Formen zur Auswahl. Überlappende Zonen überschreiben einander nach Priorität oder addieren ihre Schwerkraft. Jede Zone kann auf Spieler, Objekte oder beide wirken. Spieler innerhalb der Zone lassen sich so drehen, dass ihre Füße in die neue Richtung der Schwerkraft zeigen.
 
 <Badge text="Freigegeben für Props und Welten" variant="success" />
 
-Über den Inhaltsfilter für Props können Spieler die Komponente Gravity Zone von Props entfernen lassen.
+Beim Laden von Avataren entfernt das Spiel diese Komponente. Bei Props können Spieler Gravity Zones über ihren Inhaltsfilter für Props entfernen.
 
-Damit eine Gravity Zone auf ein Physikobjekt wirkt, muss es einen [Physics Influencer](physics-influencer) mit aktivierter lokaler Schwerkraft haben. Ist diese Voraussetzung nicht erfüllt, erklärt das in der Regel, warum ein Rigidbody nicht auf die Zone reagiert.
+Physikobjekte reagieren nur dann auf Gravity Zones, wenn ein [Physics Influencer](physics-influencer) mit aktivierter lokaler Schwerkraft vorhanden ist. Eine fehlende Aktivierung ist die häufigste Ursache dafür, dass ein Rigidbody nicht auf eine Zone reagiert.
 
-## Einstellungen der Zone [#zone-configuration]
+## Zonenkonfiguration
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
-| `zoneShape` | `ZoneShape` | `Box` | Form der Zone gemäß der Tabelle im folgenden Abschnitt. |
-| `center` | `Vector3` | Nullvektor | Versatz der Form im lokalen Koordinatensystem. Für `Custom` wird das Feld ausgeblendet. |
-| `size` | `Vector3` | `(1, 1, 1)` | Beim Quader die Gesamtausdehnung entlang der X-, Y- und Z-Achse. Bei Kugeln gibt `x` den Radius an, bei Kapseln und Zylindern gibt `x` den Radius und `y` die Höhe an. Für diese Maße zeigt der Inspector je nach Form Radius und Height an. |
-| `gravityDirection` | `GravityDirection` | `DirectionY` | Richtung der Schwerkraft beim Quader: `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) oder `TowardsCenter` (4). |
-| `customZoneShapeMesh` | `Mesh` | keines | Mesh, das bei `Custom` die Form der Zone vorgibt. |
+| `zoneShape` | `ZoneShape` | `Box` | Form der Zone, siehe unten. |
+| `center` | `Vector3` | Nullvektor | Lokaler Versatz der Form. Für `Custom` wird das Feld ausgeblendet. |
+| `size` | `Vector3` | `(1, 1, 1)` | Quader: Gesamtausdehnung entlang X, Y und Z. Kugel: `x` ist der Radius. Kapsel und Zylinder: `x` ist der Radius und `y` die Höhe. Für diese Formen zeigt der Inspector die Felder Radius und Height an. |
+| `gravityDirection` | `GravityDirection` | `DirectionY` | Nur für Quader. Der Inspector setzt bei allen anderen Formen `TowardsCenter`. Verfügbar sind `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) und `TowardsCenter` (4). |
+| `customZoneShapeMesh` | `Mesh` | keines | Nur für `Custom`. Mesh für die Zone. |
 
-### Formen [#shapes]
+### Formen
 
 | `ZoneShape` | Erzeugte Trigger-Collider |
 |-------------|--------------------------|
-| `Box` (1) | `BoxCollider` mit den Abmessungen aus `size`. |
-| `Sphere` (2) | `SphereCollider` mit Radius `size.x`. |
-| `Capsule` (3) | `CapsuleCollider` mit Radius `size.x` und Gesamthöhe `size.y`, gemessen von Spitze zu Spitze. |
-| `Cylinder` (4) | `CapsuleCollider` mit der Höhe `size.y + 2 * size.x`. Ein `BoxCollider` begrenzt die Kapsel an beiden Enden auf ebene Stirnflächen, deren Abstand `size.y` beträgt. |
-| `HalfSphere` (5), `QuarterSphere` (6) | Kugel mit einem `BoxCollider`, der die Zone auf die obere Hälfte oder das obere Viertel begrenzt. |
-| `HalfCapsule` (7), `QuarterCapsule` (8) | Kapsel mit einem `BoxCollider` zur Begrenzung auf die Hälfte oder ein Viertel. |
-| `HalfCylinder` (9), `QuarterCylinder` (10) | Kapsel mit einem `BoxCollider`, der sie auf einen Halb- oder Viertelzylinder begrenzt. |
-| `Custom` (11) | Konvexer Trigger-`MeshCollider`, der aus `customZoneShapeMesh` erzeugt wird. |
+| `Box` (1) | `BoxCollider` mit der Größe `size`. |
+| `Sphere` (2) | `SphereCollider` mit dem Radius `size.x`. |
+| `Capsule` (3) | `CapsuleCollider` mit dem Radius `size.x` und der Höhe `size.y` (von Spitze zu Spitze). |
+| `Cylinder` (4) | `CapsuleCollider` mit der Höhe `size.y + 2 * size.x` und ein `BoxCollider`, der die abgerundeten Enden abschneidet. Damit entspricht `size.y` dem Abstand zwischen den Stirnflächen. |
+| `HalfSphere` (5), `QuarterSphere` (6) | Kugel mit einem `BoxCollider`, der nur die obere Hälfte bzw. das obere Viertel einschließt. |
+| `HalfCapsule` (7), `QuarterCapsule` (8) | Kapsel mit einem begrenzenden `BoxCollider`. |
+| `HalfCylinder` (9), `QuarterCylinder` (10) | Kapsel mit einem begrenzenden `BoxCollider`. |
+| `Custom` (11) | Konvexer Trigger-`MeshCollider` aus `customZoneShapeMesh`. |
 
-Die Collider liegen auf einem automatisch erzeugten, untergeordneten GameObject namens `trigger` auf Layer 2. Ein Objekt gilt nur dann als innerhalb der Zone, wenn es alle Collider der Zone zugleich berührt. So können die quaderförmigen Collider den wirksamen Bereich auf eine Hälfte oder ein Viertel der jeweiligen Form begrenzen.
+Die Collider befinden sich auf einem automatisch erzeugten untergeordneten GameObject namens `trigger` auf Layer 2 (Ignore Raycast). Ein Objekt gilt nur dann als innerhalb der Zone, wenn es alle Collider der Zone gleichzeitig berührt. Dadurch begrenzen die quaderförmigen Collider die Formen auf Hälften oder Viertel. Das Spiel erzeugt diese Collider einmalig beim Start der Zone. Spätere Änderungen an der Form, an `center` oder an `size`, beispielsweise per Animation, ändern daher die Position oder Größe der Zone nicht.
 
-Ist bei `Custom` kein Mesh zugewiesen, meldet der Inspector „Custom Mesh cannot be null!“. Im Spiel protokolliert die Zone in diesem Fall eine Warnung und zerstört sich selbst.
+Fehlt bei `Custom` ein Mesh, zeigt der Inspector die Fehlermeldung "Custom Mesh cannot be null!" an. Im Spiel schreibt die Zone `The Gravity Zone <name> has the zone shape set to Custom, but hasn't provided a Mesh. It will be destroyed.` ins Log und entfernt sich selbst. Ein eigener `MeshCollider` ist überflüssig, da das Spiel den konvexen Trigger aus `customZoneShapeMesh` auf dem automatisch erzeugten untergeordneten GameObject `trigger` erstellt.
 
-## Allgemeine Einstellungen [#general-configuration]
+### Schwerkraftrichtung
+
+`DirectionX`, `DirectionY` und `DirectionZ` richten die Schwerkraft entlang der negativen lokalen X-, Y- bzw. Z-Achse der Zone aus. Die Richtung lässt sich daher durch Drehen der Zone festlegen. Standardmäßig wirkt die Schwerkraft im lokalen Koordinatensystem nach unten. Bei `TowardsCenter` hängt die Richtung von der Form ab. Bei einer Kugel wirkt sie zum Mittelpunkt hin, bei einer Kapsel oder einem Zylinder zum nächstgelegenen Punkt auf der Mittelachse und bei einem benutzerdefinierten Mesh zur Position der Zone. Bei einem Quader wirkt die Schwerkraft in derjenigen der sechs lokalen Achsenrichtungen, die vom Spieler oder Objekt am direktesten zum Zentrum führt. Die Grenzen zwischen diesen Richtungsbereichen verlaufen unabhängig von Size entlang der Diagonalen im lokalen Koordinatensystem der Zone. Deshalb können nur bei drei gleichen Size-Werten alle Flächen als Boden dienen. Für einen gestreckten Quader werden für Size auf allen Achsen gleiche Werte verwendet und stattdessen das GameObject skaliert. In der Nähe der Diagonalen geht die Richtung fließend in die jeweils benachbarte Richtung über. Bei einem Quader mit TowardsCenter muss Center auf null bleiben, da die Schwerkraft bei einem Versatz vom Zentrum weg zeigen kann.
+
+## Allgemeine Einstellungen
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
-| `gravityMix` | `GravityMix` | `Override` | Mit `Override` (1) verdrängt die Zone andere Zonen mit niedrigerer Priorität. Mit `Additive` (2) wird ihre Schwerkraft zur resultierenden Schwerkraft der Zonen addiert, die sie nicht überschreibt. |
-| `priority` | `int` | `0` | Überlappen sich Zonen im Modus Override, setzt sich die Zone mit der höheren Priorität durch. Eine Zone im Modus Override verdrängt auch additive Zonen gleicher oder niedrigerer Priorität. |
-| `useStrictMode` | `bool` | `false` | Die Option Strict Collision im Inspector verwendet eine kleinere Form zur Erkennung von Spielern. Sie eignet sich für enge Übergänge, etwa einen Viertelzylinder zwischen Boden und Wand. In anderen Fällen sollte sie deaktiviert bleiben. |
-| `gravityType` | `GravityType` | `Absolute` | Bei `Absolute` (1) gibt `strength` die Beschleunigung in m/s² an. Bei `Relative` (2) dient `strength` als Faktor für die Basisschwerkraft der Welt. |
-| `strength` | `float` | `9.81` | Beschleunigung, begrenzt auf minus 10000 bis plus 10000. Negative Werte kehren die Richtung der Schwerkraft um. |
-| `gravityEffect` | `GravityEffect`-Flags | Objects, Players | Das Feld Effected Objects im Inspector bestimmt, ob die Zone auf `Objects` (1), `Players` (2), beide oder keine der beiden Gruppen wirkt. |
-| `gravityFalloff` | `AnimationCurve` | konstant 1 | Das Feld wird serialisiert, ist im Inspector jedoch ausgeblendet und bleibt im Spiel vorerst unberücksichtigt. |
-| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Bestimmt nach den unten beschriebenen Modi, wie Spieler an der Schwerkraft ausgerichtet werden. |
-| `playerGravityCustomAlignmentValue` | `float` | `0` | Nur im Modus `Custom` wirksam. Das Feld Rotation Speed (Degrees/Second) im Inspector ist auf Werte von 0 bis 3600 begrenzt. |
+| `gravityMix` | `GravityMix` | `Override` | `Override` (1) überschreibt Zonen mit niedrigerer Priorität. `Additive` (2) addiert die Schwerkraft zur resultierenden Schwerkraft der Zonen, die nicht überschrieben werden. |
+| `priority` | `int` | `0` | Überlappen sich Zonen im Modus Override, hat die höhere Priorität Vorrang. Eine Override-Zone verdrängt auch additive Zonen gleicher oder niedrigerer Priorität. |
+| `useStrictMode` | `bool` | `false` | Feld Strict Collision im Inspector. Verwendet eine kleinere Form zur Spielererkennung. Hilfreich bei engen Flächenübergängen, etwa einem Viertelzylinder zwischen Boden und Wand. In anderen Fällen sollte die Option deaktiviert bleiben. |
+| `gravityType` | `GravityType` | `Absolute` | Bei `Absolute` (1) ist `strength` die Beschleunigung in m/s². Bei `Relative` (2) dient `strength` als Multiplikator für die Schwerkraft der Welt. |
+| `strength` | `float` | `9.81` | Beschleunigung. Negative Werte kehren die Richtung um. Begrenzt auf minus 10000 bis plus 10000. |
+| `gravityEffect` | `GravityEffect`-Flags | Objects, Players | Feld Effected Objects im Inspector. `Objects` (1), `Players` (2), beide oder keine der beiden Gruppen. |
+| `gravityFalloff` | `AnimationCurve` | konstant 1 | Wird serialisiert, ist im Inspector aber ausgeblendet und wird vom Spiel noch nicht ausgewertet. |
+| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Bestimmt, wie Spieler an der Schwerkraft ausgerichtet werden, siehe unten. |
+| `playerGravityCustomAlignmentValue` | `float` | `0` | Nur im Modus `Custom`. Feld Rotation Speed (Degrees/Second) im Inspector. Begrenzt auf 0 bis 3600. |
 
-Bei `Relative` bezieht sich der Multiplikator ausschließlich auf die Basisschwerkraft der Welt, also auf den jeweiligen Wert für Spieler oder für Objekte (standardmäßig 9,81 für Objekte). Die resultierende Schwerkraft anderer Zonen bleibt bei dieser Multiplikation unberücksichtigt.
+Bei `Relative` bezieht sich der Multiplikator auf die Basisschwerkraft der Welt, also für Spieler auf die Spielerschwerkraft und für Objekte auf die Objektschwerkraft (standardmäßig 9,81). Die resultierende Schwerkraft anderer Zonen wird dabei nie multipliziert.
 
-### Ausrichtungsmodi für Spieler [#player-alignment-modes]
+### Ausrichtungsmodi für Spieler
 
 | Wert | Verhalten |
 |------|-----------|
-| `Auto` (0) | Empfohlener Modus, bei dem die Drehgeschwindigkeit von der Stärke der Schwerkraft abhängt. Für eine angenehmere Drehung können Spieler in ihren Einstellungen eine andere Geschwindigkeit festlegen. |
-| `Disabled` (1) | Die Ausrichtung bleibt unverändert und die Steuerung funktioniert wie in Schwerelosigkeit. |
-| `Instantly` (2) | Der Spieler wird unmittelbar an der Schwerkraftrichtung ausgerichtet. |
-| `Custom` (3) | Die Drehgeschwindigkeit beträgt `playerGravityCustomAlignmentValue` Grad pro Sekunde. |
+| `Auto` (0) | Die Drehgeschwindigkeit richtet sich nach der Stärke der Schwerkraft und ist beim Schwimmen geringer. In VR können Spieler für mehr Komfort ihre eigene Einstellung zur Drehung bei Schwerkraftwechseln verwenden (sofortige Drehung, eigene Drehgeschwindigkeit oder stufenweise Drehung). Empfohlener Modus. |
+| `Disabled` (1) | Keine Ausrichtung. Der Spieler wird nicht gedreht. |
+| `Instantly` (2) | Der Spieler wird sofort an der Schwerkraftrichtung ausgerichtet. |
+| `Custom` (3) | Dreht den Spieler mit `playerGravityCustomAlignmentValue` Grad pro Sekunde. Bei einer Geschwindigkeit von `0` entspricht das Verhalten dem Modus `Disabled`. |
 
-Nur `Auto` berücksichtigt die Einstellung des Spielers. Für jeden anderen Modus zeigt der Inspector eine Warnung an, weil eine erzwungene Ausrichtung Bewegungsübelkeit auslösen kann.
+Nur `Auto` berücksichtigt die Einstellung des Spielers. Bei allen anderen Modi zeigt der Inspector eine Warnung an, da eine erzwungene Ausrichtung Bewegungsübelkeit verursachen kann. Bei mehreren überlappenden Zonen gilt für den Spieler der Ausrichtungsmodus der Zone mit der höchsten Priorität, in der er sich befindet. Bei gleicher Priorität hat eine Override-Zone Vorrang vor additiven Zonen. Bei Zonen gleicher Art und Priorität hat die Zone mit dem nächstgelegenen Zentrum Vorrang. Eine additive Zone mit höherer Priorität als alle Override-Zonen, in denen sich der Spieler befindet, bestimmt also weiterhin die Ausrichtung, während ihre Schwerkraft zur Schwerkraft der Override-Zone addiert wird.
 
-## Gizmos im Editor [#editor-gizmos]
+## Aktivieren und Deaktivieren von Zonen
 
-Die Einstellungen im aufklappbaren Abschnitt Editor Gizmos gelten nur im Editor und für alle Zonen zugleich. Draw Gizmos steuert, ob die Gizmos angezeigt werden, und Gravity Visual Animation schaltet die Animation der Schwerkraftdarstellung ein oder aus, wobei der Rand in beiden Fällen sichtbar bleibt. Mit Opacity lässt sich die Deckkraft auf einen Wert zwischen 0 und 1 einstellen.
+Alle Einstellungen mit Ausnahme der Form werden laufend ausgewertet. Eine Animation, die `strength` oder `priority` ändert, wirkt sich daher sofort aus. Zum Abschalten einer Zone lässt sich die Komponente oder ihr GameObject deaktivieren, beispielsweise mit einer Animation oder einem Unity-Ereignis, das `GameObject.SetActive` aufruft. Die Zone wirkt dann sofort auf nichts mehr in ihrem Bereich, sodass für Spieler und Objekte wieder die übrigen Zonen oder die Schwerkraft der Welt gelten.
 
-## Verwandte Themen [#related]
+## Gizmos im Editor
 
-Ein [Fluid Volume](fluid-volume) simuliert Wasser und Auftrieb, während ein [Force Applicator](force-applicator) Schub auf einen einzelnen Rigidbody ausübt. Die Basisschwerkraft der Welt wird in der [CVR World](cvr-world) festgelegt. Die Implementierungen `ABI.CCK.Components.GravityZone` und `ABI_RC.Systems.Gravity.GravitySystem` liegen in `Assembly-CSharp.dll`, der Editor-Typ `ABI.CCK.Components.CCK_GravityZoneEditor` in `Assembly-CSharp-Editor.dll`.
+Der aufklappbare Abschnitt Editor Gizmos enthält Einstellungen, die nur im Editor und für alle Zonen gemeinsam gelten. Draw Gizmos schaltet die Gizmos ein oder aus. Gravity Visual Animation schaltet die Animation der Schwerkraftrichtung um, wobei der Rand in beiden Fällen sichtbar bleibt. Opacity legt die Deckkraft zwischen 0 und 1 fest.
+
+## Verwandte Themen
+
+Wasser und Auftrieb lassen sich mit einem [Fluid Volume](fluid-volume) simulieren. Für Schub auf einen einzelnen Rigidbody eignet sich ein [Force Applicator](force-applicator). Die Basisschwerkraft der Welt wird in der Komponente [CVR World](cvr-world) festgelegt.

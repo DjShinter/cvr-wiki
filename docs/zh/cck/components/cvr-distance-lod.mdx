@@ -1,12 +1,12 @@
 ---
 title: "CVR Distance LOD"
-description: "根据游戏对象与本地玩家之间的距离，激活或停用对象。"
+description: "根据本地玩家与 CVR Distance LOD 之间的距离激活或停用游戏对象。"
 tags: [cck, components, rendering, optimization]
 source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
-sourceHash: "77cfac7be2b6"
+sourceHash: "b174ebb66bd4"
 ---
 
-CVR Distance LOD 根据游戏对象与本地玩家之间的距离激活或停用对象。每个对象单独配置一组最小距离和最大距离，距离落在该区间内时，对象保持激活，超出区间则停用。
+本地玩家位于指定距离区间内时，CVR Distance LOD 会激活游戏对象，超出区间后则停用对象。为每个待控制的游戏对象配置一组设置，分别指定最小距离和最大距离。
 
 <Badge text="已列入白名单（世界）" variant="success" />
 
@@ -14,31 +14,29 @@ CVR Distance LOD 根据游戏对象与本地玩家之间的距离激活或停用
 
 | 名称 | 类型 | 默认值 | 说明 |
 |--------------|-----------------------------|---------|-------------|
-| `distance3D` | `bool` | `false` | 开启时直接计算三维距离。关闭时，组件会先把对象和玩家的位置投影到垂直于本地玩家向上向量的平面，再计算二维距离，因此不计入高度差。 |
-| `Groups` | `List<CVRDistanceLodGroup>` | 空 | 各对象的距离区间配置。 |
+| `distance3D` | `bool` | `false` | 启用时计算完整的三维距离。关闭时，先将两个位置投影到垂直于本地玩家向上向量的平面上，再计算平面上的二维距离，因此忽略高度差。 |
+| `Groups` | `List<CVRDistanceLodGroup>` | 空 | 距离区间配置。 |
 
 ### CVRDistanceLodGroup [#cvrdistancelodgroup]
 
 | 名称 | 类型 | 说明 |
 |---------------|--------------|-------------|
-| `GameObject` | `GameObject` | 要激活或停用的对象。留空时，组件会跳过这一组。 |
-| `MinDistance` | `float` | 距离区间的下限。 |
-| `MaxDistance` | `float` | 距离区间的上限。 |
+| `GameObject` | `GameObject` | 待切换激活状态的对象，跳过空条目。 |
+| `MinDistance` | `float` | 距离区间下限。 |
+| `MaxDistance` | `float` | 距离区间上限。 |
 
-测得的距离同时满足 `>= MinDistance` 和 `<= MaxDistance` 时，组件会激活该组的游戏对象，否则将其停用。各组独立判断，因此区间之间可以重叠，也可以留有间隔。
+当测得的距离同时满足 `>= MinDistance` 和 `<= MaxDistance` 时，该组的游戏对象处于激活状态，否则处于停用状态。各组独立判断，因此距离区间既可以重叠，也可以留出空隙。
+
+所有组都使用 CVR Distance LOD 所在的游戏对象到本地玩家的距离，不会分别测量各组游戏对象自身的距离。因此，如果要根据各自与玩家的距离切换位于不同位置的对象，应为每个对象分别添加 CVR Distance LOD。不要将 CVR Distance LOD 自身所在的游戏对象或其任何父对象列入分组，否则距离超出区间时，组件会随对象一起停用并停止检测，该对象只能由其他方式重新激活。
 
 ## 更新频率 [#update-cadence]
 
-组件在 `Start` 时检查一次距离，之后只要处于启用状态，游戏调度器就会每秒检查一次，本地玩家每次传送时也会再检查一次。因此，步行越过区间边界后，对象的状态变化最多可能延迟一秒。
+组件启动时检查一次距离，此后在启用期间每秒检查一次，本地玩家每次传送时也会重新检查。因此，步行跨越区间边界后，可能需要等待最多一秒才能看到变化。各玩家的客户端分别计算与本地玩家的距离，因此不同玩家看到的对象可能不同。
 
 ## 辅助标记 [#gizmos]
 
-选中对象后，组件会以每组的 `MaxDistance` 为半径绘制线框球，前三组依次为绿色、黄色和红色，从第四组起统一用白色。关闭 `distance3D` 后，线框球会改画为圆形线框。
+选中对象后，组件会为每组绘制半径为 `MaxDistance` 的线框球，前三组依次用绿色、黄色和红色，从第四组起均为白色。关闭 `distance3D` 后，线框球会被压扁成圆形。
 
 ## 相关组件 [#related]
 
 另见 [CVR Distance Constrain](cvr-distance-constrain) 和 [CVR Movement Parent](cvr-movement-parent)。
-
-## 源码 [#source]
-
-组件类型 `ABI.CCK.Components.CVRDistanceLod` 位于 `Assembly-CSharp.dll`，分组类型 `ABI.CCK.Components.CVRDistanceLodGroup` 也在同一程序集内。

@@ -1,17 +1,24 @@
 ---
 title: "Meshgeneratie tijdens het uitvoeren (wiebelende kubus)"
-description: "Een wereldscript dat in code een kubusmesh opbouwt en aan een Mesh Filter en een Mesh Collider toewijst, waarna het de hoekpunten laat wiebelen."
+description: "Een wereldscript dat een kubusmesh via code genereert, deze aan een Mesh Filter en Mesh Collider toewijst en de hoekpunten laat wiebelen."
 tags: [lua, example]
-sourceHash: "940a81539602"
+sourceHash: "5b831cc47d10"
 ---
 
-Dit script bouwt de kubusmesh volledig in code op, wijst die toe aan de gekoppelde componenten `MeshFilter` en `MeshCollider` en verplaatst vervolgens elk frame de hoekpunten, waardoor de kubus wiebelt. Het moet een wereldscript zijn, omdat meshconstructors alleen in die context werken.
+Dit wereldscript genereert een kubusmesh volledig via code, wijst deze toe aan een gekoppelde `MeshFilter` en `MeshCollider` en laat de hoekpunten vervolgens elk frame wiebelen. Het voorbeeld laat zien hoe Lua een Unity-object aanmaakt en vult met arrays van vectoren en indices.
 
-De beweging dient alleen ter demonstratie. Het kost veel rekenkracht om een mesh in de updatelus bij te werken, dus maak meshes voor gebruik in een wereld één keer aan en laat ze daarna ongewijzigd.
+Het voorbeeld moet als wereldscript worden uitgevoerd. Een mesh aanmaken en de typen `Mesh` en `MeshFilter` gebruiken is alleen mogelijk in wereldscripts. Op een prop of avatar stopt het script bij de regel die de mesh aanmaakt met de foutmelding `Access to constructor (static) .ctor() denied in a PROP object context.` (of `AVATAR`).
 
-Na elke wijziging schakelt het script de Mesh Collider kort uit en weer in. Die omweg is nodig om de nieuwe botsingsvorm te registreren.
+De beweging dient uitsluitend ter demonstratie. Een mesh bijwerken in de updatelus kost veel rekenkracht. Genereer meshes in een wereld bij voorkeur eenmaal en laat ze daarna statisch.
 
-Koppel de componenten rechtstreeks in Bound Objects. Gebruik `meshFilter` voor de Mesh Filter en `meshCollider` voor de Mesh Collider. Pas bij een koppeling met de GameObjects de code aan, zodat het script op elk object `GetComponent` aanroept.
+## Configuratie [#setup]
+
+1. Maak een leeg GameObject aan in de wereld en voeg een `MeshFilter`, een `MeshRenderer` met een willekeurig materiaal en een `MeshCollider` toe.
+2. Voeg aan dit object een `CVR Lua ClientBehaviour` toe.
+3. Voeg onder Bound Objects de koppelingen `meshFilter` en `meshCollider` toe. Sleep het GameObject naar beide koppelingen en selecteer met de knop C respectievelijk de Mesh Filter en de Mesh Collider. Het script heeft de componenten zelf nodig. Pas bij een rechtstreekse koppeling met GameObjects de code aan om daarop `GetComponent` aan te roepen.
+4. Maak een CVR Lua Script aan met de onderstaande code en sleep het naar Script Asset.
+
+## Code
 
 ```lua
 
@@ -188,3 +195,17 @@ function Update()
 end
 
 ```
+
+## Werking [#how-it-works]
+
+`UnityEngine.Mesh()` maakt een lege mesh aan die bij de wereld hoort en bij het verlaten daarvan wordt opgeruimd. Een mesh bestaat uit een lijst met posities van hoekpunten, een lijst met driehoeken die via indices naar die posities verwijzen (drie indices per driehoek, beginnend bij `0`, hoewel Lua-tabellen bij `1` beginnen) en optionele normaalvectoren. Elk vlak krijgt vier eigen hoekpunten, zodat de normaalvectoren loodrecht naar buiten kunnen wijzen. Daarom heeft de kubus 24 hoekpunten nodig in plaats van 8.
+
+Het script bewaart `originalVertices` en berekent elk frame de posities op basis daarvan, zodat de beweging niet steeds verder afwijkt. Opnieuw toewijzen van `mesh.vertices` werkt de posities in de mesh bij.
+
+Een meshcollider merkt wijzigingen in de mesh niet automatisch op. Het script schakelt de collider daarom na iedere wijziging uit en weer in om de botsingsvorm opnieuw op te bouwen. Vooral die herberekening kost veel rekenkracht.
+
+Als een van de twee Bound Objects ontbreekt, stopt `Script.Destroy` het script voordat de eerste `nil` tot een fout leidt. De component wordt verwijderd, zodat het script uit de Lua-console verdwijnt. De melding (`No MeshCollider component found!` of `No MeshFilter component found!`) staat als fout in `Player.log` achter het voorvoegsel `[Lua]` van het script.
+
+## Testen [#test-it]
+
+Bouw de wereld. Het object toont een kubus die over de breedte in een golf op en neer beweegt. De speler botst tegen de actuele vorm van de kubus. In de Lua-console in het hoofdmenu verschijnt `Cube Mesh created and Wobble initialized successfully! Vertice Count: 24`. Staat het script helemaal niet in de Lua-console, zoek dan in `Player.log` naar een van de twee bovenstaande foutmeldingen.

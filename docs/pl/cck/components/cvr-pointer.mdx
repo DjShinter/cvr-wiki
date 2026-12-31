@@ -1,69 +1,77 @@
 ---
 title: "CVR Pointer"
-description: "Oznacza transformację jako wskaźnik aktywujący wyzwalacze avatarów i propów. Opis obejmuje wskaźniki dodawane przez grę, system kolizji bez koliderów, jego limity i problemy ze starszymi konfiguracjami."
+description: "Oznacza transformację jako wskaźnik aktywujący wyzwalacze avatarów i propów. Opisuje również wskaźniki dodawane przez grę, system kolizji bez koliderów, jego ograniczenia i problemy ze starszymi konfiguracjami."
 tags: [pointers, triggers, avatars, props, worlds]
 source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
-sourceHash: "c2068a49c010"
+sourceHash: "465fe730708a"
 ---
 
-CVR Pointer oznacza obiekt GameObject jako wskaźnik zdolny do aktywowania wyzwalaczy. Wskaźnik ma typ zapisany jako ciąg znaków w polu `type` i przekazuje wartość `value`. Wyzwalacz dopuszczający dany typ reaguje na wejście wskaźnika w strefę, jego obecność w niej lub wyjście ze strefy. Komponent służy do tworzenia interakcji dotykowych na avatarach i propach. Zasady poniżej pomagają też ustalić, dlaczego starsza konfiguracja przestała reagować po zmianie systemu kolizji w wersji 2026r181.
+CVR Pointer oznacza obiekt GameObject jako wskaźnik, który może aktywować wyzwalacze. Wskaźnik otrzymuje typ zapisany jako ciąg znaków `type` oraz wartość `value`. Każdy wyzwalacz akceptujący ten typ reaguje na wejście wskaźnika w jego obszar, pozostawanie w nim i opuszczenie go. Komponent służy do tworzenia interakcji dotykowych w avatarach i propach. Opis jego działania przydaje się także przy naprawie starszych konfiguracji, które przestały reagować po przebudowie systemu kolizji w wersji 2026r181.
 
 <Badge text="Dozwolone w avatarach, propach i światach" variant="success" />
 
-Do jednego obiektu GameObject można dodać tylko jeden komponent CVR Pointer (`DisallowMultipleComponent`). W edytorze wskaźnik ma postać małej niebieskiej kuli.
+Na jednym obiekcie GameObject może znajdować się tylko jeden komponent CVR Pointer (`DisallowMultipleComponent`). Edytor przedstawia go jako niewielką niebieską kulę.
 
 ## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
-| `type` | `string` | | Etykieta używana przez filtry wyzwalaczy. Dopasowanie pomija wielkość liter, więc `LeftHand`, `lefthand` i `LEFTHAND` oznaczają ten sam typ. |
-| `value` | `float` | `0` | Wartość przekazywana przez wskaźnik. Kopiują ją zadania ustawione na `SetFromPointer`. Pole można animować. Jeśli zmieni się przy wyłączonym wskaźniku, gra zastosuje zmianę po jego ponownym włączeniu. |
+| `type` | `string` | | Etykieta, według której filtrują wyzwalacze. Dopasowanie pomija wielkość liter, więc `LeftHand`, `lefthand` i `LEFTHAND` oznaczają ten sam typ. |
+| `value` | `float` | `0` | Wartość przekazywana przez wskaźnik. Kopiują ją zadania ustawione na `SetFromPointer`. Aby zmieniać ją podczas gry, animuj to pole. Gra uwzględnia zmiany z animacji, także te dokonane przy wyłączonym wskaźniku, które stosuje po jego ponownym włączeniu. Wartość ustawiona w inny sposób, na przykład przez skrypt Lua, zaczyna obowiązywać dopiero przy następnym włączeniu komponentu wskaźnika. |
 
 ## Kolizje wskaźników i wyzwalaczy [#how-pointers-and-triggers-collide]
 
-Od wersji 2026r181 wskaźniki i wyzwalacze nie korzystają z koliderów ani komunikatów wyzwalaczy Unity. W `Start` gra przekształca każdy CVR Pointer w nadajnik kontaktu (`PointerToContact.Create`), a każdy [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) i [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) w odbiornik kontaktu (`TriggerToContact.Create`). Menedżer `NAK.Contacts.ContactManager` sprawdza każdą parę aktywnego nadajnika i odbiornika za pomocą prostych obliczeń geometrycznych wykonywanych w zadaniach w tle.
+Od wersji 2026r181 wskaźniki i wyzwalacze nie korzystają już z koliderów ani komunikatów wyzwalaczy Unity. Przy uruchomieniu wskaźnika, komponentu [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) lub [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) gra jednokrotnie odczytuje jego kształt i ustawienia. Od tej chwili samodzielnie sprawdza każdy aktywny wskaźnik względem każdego aktywnego wyzwalacza za pomocą prostych obliczeń geometrycznych.
 
-Sprawdzanie odbywa się raz na renderowaną klatkę, po zastosowaniu ograniczeń, a wyniki trafiają do gry przed aktualizacją komponentów Animator w następnej klatce. Sprawdzanie jest niezależne od cyklu fizyki, a zadania wyjścia wykonują się niezawodnie.
+Sprawdzanie odbywa się raz na renderowaną klatkę, po przemieszczeniu obiektów przez ograniczenia transformacji. Gra stosuje wyniki przed aktualizacją komponentów Animator w następnej klatce. Sprawdzanie jest już niezależne od kroku symulacji fizyki, a zadania wyjścia wykonują się niezawodnie.
 
-Warstwy Unity i macierz kolizji fizyki nie wpływają na interakcję. Aby sprawdzić, czy wskaźnik aktywuje wyzwalacz, sprawdź kolejno trzy warunki.
+Warstwy Unity i macierz kolizji fizyki nie wpływają na działanie. Wskaźnik aktywuje wyzwalacz po spełnieniu wszystkich trzech warunków.
 
-1. Sprawdź, czy kształty wskaźnika i wyzwalacza na siebie zachodzą.
-2. Sprawdź regułę właściciela. Wskaźnik z tego samego avatara lub propa co wyzwalacz działa tylko przy dozwolonej interakcji z własną zawartością, a wskaźnik z innego źródła tylko wtedy, gdy wyzwalacz dopuszcza interakcje z innymi. Wyzwalacze avatarów odczytują te ustawienia z `isLocalInteractable` i `isNetworkInteractable`, a wyzwalacze propów zawsze dopuszczają oba przypadki.
-3. Sprawdź zgodność typów. Wyzwalacz bez filtra akceptuje każdy wskaźnik, a wyzwalacz z filtrem wymaga, aby co najmniej jeden wpis filtra pasował do jednego z typów wskaźnika.
+| Warunek | Zasada |
+|---|---|
+| Nakładanie się kształtów | Kształty wskaźnika i wyzwalacza na siebie nachodzą. |
+| Przynależność | Wskaźnik należący do tego samego avatara lub propa co wyzwalacz działa tylko wtedy, gdy wyzwalacz dopuszcza interakcje z własną zawartością. Wskaźnik z innego źródła działa tylko przy dozwolonych interakcjach z innymi. W wyzwalaczach avatarów decydują o tym `isLocalInteractable` i `isNetworkInteractable`, a wyzwalacze propów zawsze dopuszczają oba przypadki. |
+| Typ | Wyzwalacz bez filtra akceptuje każdy wskaźnik. W przypadku wyzwalacza z filtrem co najmniej jeden wpis musi pasować do jednego z typów wskaźnika. |
 
-Jeśli kilka wskaźników nachodzi na ten sam wyzwalacz, tylko jeden z nich steruje w danej klatce zadaniami wejścia i przebywania w strefie. Klienci, którzy wykrywają te same kolizje, wybierają ten sam wskaźnik. Zadania wyjścia nadal wykonują się osobno dla każdego wskaźnika opuszczającego strefę.
+Gdy kilka wskaźników nachodzi na ten sam wyzwalacz, w danej klatce tylko jeden z nich steruje zadaniami wejścia i pozostawania w obszarze. Dzięki temu klienci wykrywający te same kolizje wybierają ten sam wskaźnik. Zadania wyjścia nadal wykonują się osobno dla każdego wskaźnika opuszczającego obszar.
+
+### Włączanie i wyłączanie wskaźników i wyzwalaczy [#switching-pointers-and-triggers-on-and-off]
+
+Aby włączyć lub wyłączyć wskaźnik albo wyzwalacz, zmień aktywność obiektu GameObject. Po uruchomieniu komponentu jego własne pole wyboru aktywności przestaje mieć wpływ na działanie (komponent wyzwalacza w grze jest nawet widoczny jako wyłączony). Wskaźnik lub wyzwalacz, którego komponent jest wyłączony przy wczytaniu zawartości, uruchamia się przy pierwszym włączeniu.
+
+Ponieważ gra odczytuje ustawienia raz, przy uruchomieniu, późniejsze zmiany kolidera, `areaSize`, `areaOffset`, `type` ani list filtrów nie mają skutku. Gra uwzględnia natomiast przemieszczanie, obracanie i skalowanie obiektu GameObject oraz animowaną wartość `value`.
 
 ### Kształty [#shapes]
 
-System kontaktów obsługuje kule, kapsuły i prostopadłościany. Wskaźnik może przyjąć tylko kształt kuli lub kapsuły. Gra odczytuje wyłącznie pierwszy kolider na obiekcie GameObject i przypisuje kształt zgodnie z tabelą.
+Dostępne są trzy kształty: kula, kapsuła i prostopadłościan. Wskaźniki mogą mieć tylko kształt kuli lub kapsuły. Gra odczytuje wyłącznie pierwszy kolider na obiekcie GameObject i ustala kształt zgodnie z tabelą.
 
 | Kolider na obiekcie GameObject | Kształt wskaźnika | Kształt wyzwalacza |
-|----------------------------|-----------------|-----------------|
-| Brak | Punkt (kula o promieniu `0`) w początku układu obiektu GameObject | Prostopadłościan wyznaczony przez `areaOffset` i `areaSize` |
+|---|---|---|
+| Brak | Punkt (kula o promieniu `0`) w początku układu współrzędnych obiektu GameObject | Prostopadłościan wyznaczony przez `areaOffset` i `areaSize` |
 | Sphere Collider | Ta sama kula | Ta sama kula |
 | Capsule Collider | Ta sama kapsuła | Ta sama kapsuła |
 | Box Collider | Kapsuła wzdłuż najdłuższego boku, o promieniu równym połowie najkrótszego boku | Ten sam prostopadłościan |
-| Mesh Collider lub inny kolider | Kapsuła dopasowana do granic kolidera | Kapsuła dopasowana do granic kolidera |
+| Mesh Collider lub inny kolider | Kapsuła dopasowana do obwiedni kolidera | Kapsuła dopasowana do obwiedni kolidera |
 
-Kształty uwzględniają pozycję, obrót i skalę obiektu GameObject. Kule i kapsuły korzystają ze średniej skali z trzech osi, a prostopadłościany skalują się osobno w każdej osi.
+Kształty podążają za pozycją, obrotem i skalą obiektu GameObject. Kule i kapsuły korzystają ze średniej skali w trzech osiach, a prostopadłościany skalują się niezależnie w każdej osi.
 
-Po odczytaniu kształtu gra wyłącza kolider, chyba że na tym samym obiekcie GameObject znajduje się [CVR Pickup Object](/cck/components/cvr-pickup-object), [CVR Interactable](/cck/components/cvr-interactable), [Physics Influencer](/cck/components/physics-influencer) lub [CVR Movement Parent](/cck/components/cvr-movement-parent), który może go potrzebować. Gra nie generuje kolidera Unity dla samego wskaźnika ani wyzwalacza.
+Po odczytaniu kształtu gra wyłącza kolider, chyba że na tym samym obiekcie GameObject znajduje się [CVR Pickup Object](/cck/components/cvr-pickup-object), [CVR Interactable](/cck/components/cvr-interactable), [Physics Influencer](/cck/components/physics-influencer) lub [CVR Movement Parent](/cck/components/cvr-movement-parent), który może go potrzebować. Gra nigdy nie generuje kolidera Unity dla wskaźnika ani wyzwalacza.
 
 ### Dopasowanie typów [#type-matching]
 
-Porównanie typu wskaźnika z filtrem wyzwalacza pomija wielkość liter. Filtry są dostępne tylko w trybie zaawansowanym (`useAdvancedTrigger`). W trybie prostym wyzwalacz akceptuje każdy wskaźnik. Wyzwalacz avatara stosuje `allowedPointer`, jeśli lista ma wpisy, a `allowedTypes` tylko wtedy, gdy pierwsza lista jest pusta. Wyzwalacz propa filtruje wyłącznie według `allowedTypes`. Gra uwzględnia najwyżej 16 pierwszych wpisów z danej listy. Wskaźnik z pustym `type` pasuje tylko do wyzwalaczy bez filtra albo do tych, które wskazują dokładnie ten wskaźnik w `allowedPointer`.
+Porównanie typów wskaźników i filtrów wyzwalaczy pomija wielkość liter. Filtry wyzwalaczy dostępne są tylko w trybie zaawansowanym (`useAdvancedTrigger`). W trybie prostym wyzwalacz akceptuje wszystkie wskaźniki. W przypadku wyzwalacza avatara pierwszeństwo ma `allowedPointer`, jeśli zawiera wpisy, a `allowedTypes` jest używane tylko przy pustej pierwszej liście. Wyzwalacze propów filtrują wyłącznie według `allowedTypes`. Z każdej listy gra uwzględnia tylko pierwszych 16 wpisów. Wskaźnik z pustym `type` pasuje jedynie do wyzwalaczy bez filtra lub tych, które wskazują dokładnie ten wskaźnik w `allowedPointer`.
 
 ### Wskaźniki cząsteczkowe [#particle-pointers]
 
-Jeśli na tym samym obiekcie GameObject znajduje się Particle System, rolę wskaźnika przejmują jego cząsteczki. Dla każdego wyzwalacza z włączonym `allowParticleInteraction` gra dodaje ukryty kolider wyzwalacza i rejestruje go w module Trigger każdego wskaźnika cząsteczkowego. Włącz moduł Trigger i ustaw Enter na Callback, ponieważ gra nie włącza modułu automatycznie. Gdy cząsteczki wejdą w obszar takiego kolidera, gra odwzorowuje dwie pierwsze jako kuliste wskaźniki. Ich rozmiar wynika z rozmiaru cząsteczek i wartości Radius Scale w module, a wskaźniki pozostają aktywne przez 10 klatek. Nadal korzystają ze zdarzeń wyzwalaczy cząsteczek w Unity i są bardziej kosztowne od zwykłych wskaźników, więc używaj ich oszczędnie.
+Jeśli na obiekcie GameObject znajduje się również Particle System, rolę wskaźnika przejmują jego cząsteczki. Dla każdego wyzwalacza z włączonym `allowParticleInteraction` gra dodaje ukryty kolider w trybie Is Trigger i rejestruje go w module Trigger każdego wskaźnika cząsteczkowego. Gra nie włącza samego modułu automatycznie, więc włącz go i ustaw Enter na Callback. Za każdym razem, gdy cząsteczki wchodzą w obszar jednego z tych koliderów, gra odwzorowuje dwie pierwsze jako kuliste wskaźniki, których rozmiar zależy od rozmiaru cząsteczek i wartości Radius Scale w module. Wskaźniki pozostają aktywne przez 10 klatek. Nadal korzystają ze zdarzeń wyzwalaczy cząsteczek Unity i są bardziej wymagające obliczeniowo od zwykłych wskaźników, więc używaj ich oszczędnie.
 
 ## Wskaźniki dodawane do avatarów [#pointers-on-every-avatar]
 
-Od wersji 2026r181 gra przy wczytywaniu każdego humanoidalnego avatara dodaje wskaźniki zarówno w kopii lokalnej, jak i w kopiach zdalnych. Są to ukryte obiekty podrzędne kości i nie można ich zmienić. Aby wyzwalacz na nie reagował, wpisz ich typy w `allowedTypes`. Wskaźnik może mieć kilka typów, więc filtr może objąć całą grupę (`Finger`) albo tylko jedną część ciała (`LeftIndex`).
+Od wersji 2026r181 gra podczas wczytywania każdego humanoidalnego avatara, zarówno lokalnego, jak i avatarów innych graczy, dodaje wskaźniki. Są to ukryte obiekty podrzędne kości, których nie można modyfikować. Aby wyzwalacz na nie reagował, wpisz ich typy w `allowedTypes`. Każdy wskaźnik może mieć kilka typów, więc można dopasować całą grupę (`Finger`) lub konkretną część ciała (`LeftIndex`).
 
 | Wskaźnik | Typy | Kształt i rozmieszczenie |
-|---------|-------|---------------------|
-| Głowa | `Head` | Kula oparta na kości głowy, o rozmiarze wyznaczonym przez najwyższy z punktów oczu, widoku i emisji głosu |
+|---|---|---|
+| Głowa | `Head` | Kula oparta na kości głowy, o rozmiarze wyznaczonym przez najwyżej położony punkt oczu, widoku lub emisji głosu |
 | Tułów | `Torso` | Kapsuła od kręgosłupa do szyi, przypisana do kości klatki piersiowej |
 | Lewa dłoń | `Hand`, `LeftHand`, `Grab` podczas chwytu | Kapsuła od nadgarstka przez dłoń |
 | Prawa dłoń | `Hand`, `RightHand`, `Grab` podczas chwytu | Kapsuła od nadgarstka przez dłoń |
@@ -79,76 +87,76 @@ Od wersji 2026r181 gra przy wczytywaniu każdego humanoidalnego avatara dodaje w
 | Prawy palec serdeczny | `Finger`, `RightRing` | Kapsuła na końcowym odcinku palca |
 | Prawy mały palec | `Finger`, `RightLittle` | Kapsuła na końcowym odcinku palca |
 
-Gra nie dodaje wskaźników kciuków i pomija części ciała, którym brakuje wymaganych kości. Tułów wymaga kości kręgosłupa i szyi, każda dłoń kości kciuka i podstawy co najmniej jednego palca, a każda stopa kości palców lub obiektu podrzędnego z nazwą zawierającą `toe` lub `_end`. Avatary z rigiem Generic nie otrzymują żadnych wskaźników. Wskaźniki wygenerowane przez grę mają `value` równe `1`, więc zadanie `SetFromPointer` zapisuje z nich `1`.
+Gra nie dodaje wskaźników do kciuków. Pomija części ciała, jeśli brakuje wymaganych kości. Tułów wymaga kręgosłupa i szyi, każda dłoń kości kciuka i podstawy co najmniej jednego palca, a każda stopa kości palców lub obiektu podrzędnego, którego nazwa zawiera `toe` lub `_end`. Avatary typu Generic (niehumanoidalne) nie otrzymują żadnych wskaźników. Wskaźniki generowane przez grę mają `value` równe `1`, więc zadanie `SetFromPointer` korzystające z jednego z nich zapisuje `1`.
 
-Wskaźniki należą do avatara, na którym się znajdują, więc mogą dotykać jego własnych wyzwalaczy, gdy włączono `isLocalInteractable`. Wyzwalacz w trybie prostym lub w trybie zaawansowanym z pustymi filtrami reaguje także na dotknięcie dłonią, głową lub palcami tego samego avatara. Aby ograniczyć reakcję, uzupełnij listę `allowedTypes`.
+Wskaźniki należą do avatara, na którym się znajdują, więc dotykają także jego własnych wyzwalaczy przy włączonym `isLocalInteractable`. Wyzwalacz w trybie prostym lub w trybie zaawansowanym z pustymi filtrami reaguje teraz również na dotknięcie dłonią, głową lub palcami tego samego avatara. Aby wyeliminować tę reakcję, uzupełnij listę `allowedTypes`.
+
+W przypadku innych graczy wskaźniki znajdują się tylko na wczytanym avatarze. Gdy lokalny klient wyświetla innego gracza jako jego [model Lookalike](/avatars/lookalikes) lub postać zastępczą (avatar nadal się wczytuje, jest ukryty ze względu na odległość, zablokowany przez filtry lub nie udało się go wczytać), model zastępczy nie ma wskaźników, kontaktów ani koliderów. Dłonie i głowa tego gracza nie mogą więc aktywować wyzwalaczy u lokalnego klienta, dopóki nie pojawi się właściwy avatar. Przed wersją 2026.6.0 model zastępczy wyświetlany przy zablokowanym avatarze zawierał te elementy. Na własnym kliencie postać zastępcza lokalnego gracza (podczas wczytywania avatara, po nieudanym wczytaniu lub zablokowaniu go) oraz jego model Lookalike podczas podglądu są konfigurowane jak avatar. Model humanoidalny otrzymuje więc wygenerowane wskaźniki odpowiadające posiadanym kościom.
 
 ### Wskaźnik chwytu [#the-grab-pointer]
 
-Typ `Grab` jest aktywny tylko w trakcie chwytu daną dłonią. Klient gracza rozpoznaje chwyt po wartości `GestureLeft` lub `GestureRight` od `0.5` do `1`, czyli po analogowym geście pięści zaciśniętej co najmniej do połowy (zobacz [Gesty dłoni](/avatars/hand-gestures)). Gdy dłoń korzysta z danych śledzenia kości palców, gra uznaje za chwyt również zgięcie wszystkich pięciu palców co najmniej do połowy. Pozostali gracze otrzymują stan chwytu przez sieć.
+Typ `Grab` włącza się dla dłoni tylko wtedy, gdy gra uznaje, że dłoń chwyta. Lokalny klient rozpoznaje chwyt na podstawie wartości gestu: dłoń chwyta, gdy `GestureLeft` lub `GestureRight` mieści się w przedziale od `0.5` do `1`, czyli przy analogowym geście pięści zaciśniętej co najmniej do połowy (zobacz [Gesty dłoni](/avatars/hand-gestures)). Gdy ruchem dłoni sterują dane śledzenia szkieletu palców, za chwyt uznaje się również zgięcie wszystkich pięciu palców co najmniej do połowy. Inni gracze otrzymują stan przez sieć, więc wszyscy widzą ten sam chwyt.
 
-Przed wersją 2026r181 lokalny wskaźnik chwytu korzystał z sygnału przycisku chwytu. Obecnie wskaźnik lewej dłoni działa także w trybie Desktop, gdy dłoń wykonuje gest pięści.
+Przed wersją 2026r181 lokalny wskaźnik chwytu reagował na sygnał sterowania chwytem. Dlatego teraz wskaźnik chwytu lewej dłoni działa również w trybie Desktop, gdy dłoń wykonuje gest pięści.
 
 ## Limity [#limits]
 
-System kolizji ma stałe limity. Wlicza do nich każdy aktywny wskaźnik i wyzwalacz, w tym wskaźniki generowane dla avatarów.
+System kolizji ma stałe limity, do których wlicza się każdy aktywny wskaźnik i wyzwalacz, łącznie z generowanymi wskaźnikami avatarów.
 
 | Zakres | Limit |
-|------|-------|
+|---|---|
 | Lokalny avatar | 256 aktywnych wskaźników i wyzwalaczy |
 | Avatar każdego innego gracza | 64 aktywne wskaźniki |
 | Każdy prop | 64 aktywne wskaźniki i wyzwalacze |
-| Świat | Współdzieli limit sceny, bez osobnego limitu |
+| Świat | Bez osobnego limitu, współdzieli limit całej sceny |
 | Cała scena | 4096 aktywnych wskaźników i wyzwalaczy |
 | Wpisy filtra jednego wyzwalacza | 16 (`allowedTypes` lub `allowedPointer`) |
-| Wskaźnik cząsteczkowy | Wlicza się jako 2 wskaźniki i przekształca najwyżej 2 cząsteczki na zdarzenie wyzwalacza |
+| Wskaźnik cząsteczkowy | Liczony jako 2 wskaźniki, przekształca najwyżej 2 cząsteczki we wskaźniki na zdarzenie wyzwalacza |
 | Pary wskaźnika i wyzwalacza w klatce | 512 w całej scenie, z pierwszeństwem par już pozostających w kontakcie |
 
-Wyzwalacze avatara istnieją wyłącznie w jego lokalnej kopii. Kopie u innych graczy zawierają tylko wskaźniki. Do limitu 64 wlicza się do 15 wskaźników wygenerowanych przez grę. Uwzględnij je przy dodawaniu własnych wskaźników, z których mają korzystać inni gracze.
+Wyzwalacze avatara istnieją wyłącznie na lokalnej kopii tego avatara, więc kopie u innych graczy zawierają tylko wskaźniki. Do limitu 64 na tych kopiach wlicza się do 15 wygenerowanych wskaźników. Uwzględnij je przy planowaniu własnych wskaźników, z których mają korzystać inni gracze.
 
-Po przekroczeniu limitu avatara lub propa gra wyrejestrowuje najdłużej aktywne wskaźniki i wyzwalacze, żeby zrobić miejsce na nowe. Elementy tej samej zawartości mogą przez to przestać reagować bez ostrzeżenia. Po osiągnięciu limitu 4096 w całej scenie gra nie dodaje kolejnych wskaźników ani wyzwalaczy.
+Po przekroczeniu limitu avatara lub propa gra wyrejestrowuje najdłużej aktywne wskaźniki i wyzwalacze, aby zrobić miejsce na nowe. Inny element tej samej zawartości przestaje przez to reagować bez ostrzeżenia. Po osiągnięciu limitu 4096 w całej scenie nowe wskaźniki i wyzwalacze nie są dodawane.
 
 ## Dlaczego starsze konfiguracje przestały działać? [#setups-that-stopped-working]
 
-Gra automatycznie konwertuje starszą zawartość. Część konfiguracji zależała jednak od działania wyzwalaczy Unity i przestała działać w wersji 2026r181.
+Gra automatycznie konwertuje starszą zawartość, ale część konfiguracji działała tylko dzięki szczególnemu zachowaniu systemu wyzwalaczy Unity i przestała działać w wersji 2026r181.
 
 ### Dlaczego wskaźnik aktywuje wyzwalacz na tym samym obiekcie GameObject? [#pointer-and-trigger-on-the-same-gameobject]
 
-W niektórych avatarach wskaźnik i wyzwalacz znajdują się na tym samym obiekcie GameObject, a ich wzajemny kontakt blokowała warstwa używana przy publikacji i jej zmiana podczas filtrowania zawartości. Warstwy już nie wpływają na kontakt, więc taki wskaźnik aktywuje własny wyzwalacz, gdy dozwolona jest interakcja z własną zawartością.
+W niektórych avatarach wskaźnik i wyzwalacz znajdowały się na jednym obiekcie GameObject, a ich wzajemną interakcję blokowała warstwa nadawana przy przesyłaniu oraz zmiana warstwy podczas filtrowania zawartości. Warstwy już nie mają znaczenia, więc taki wskaźnik aktywuje własny wyzwalacz za każdym razem, gdy dozwolona jest interakcja z własną zawartością.
 
-Przełącz wyzwalacz w tryb zaawansowany, wpisz w `allowedTypes` tylko typy, na które ma reagować, i przypisz własnemu wskaźnikowi inny typ. Jeśli wyzwalacz avatara ma reagować tylko na innych graczy, wyłącz `isLocalInteractable`. Taki efekt dawała wcześniej konfiguracja warstw. Na propie użyj filtra typów, ponieważ wyzwalacz propa zawsze dopuszcza jego własne wskaźniki.
+Aby to naprawić, przełącz wyzwalacz w tryb zaawansowany i wpisz w `allowedTypes` tylko typy, na które ma reagować, a własnemu wskaźnikowi nadaj inny typ. Jeśli wyzwalacz avatara ma reagować wyłącznie na innych graczy, wyłącz `isLocalInteractable`. Taki efekt wcześniej uzyskiwano za pomocą warstw. W propach wyzwalacze zawsze akceptują własne wskaźniki propa, więc jedynym rozwiązaniem jest filtr typów.
 
-### Dlaczego niestandardowy kolider lub Mesh Collider zmienił działanie? [#custom-or-mesh-collider-shapes]
+### Dlaczego zmieniły się kształty niestandardowych koliderów lub Mesh Collider? [#custom-or-mesh-collider-shapes]
 
-Dodawanie własnego kolidera do wyzwalacza nie było przewidzianą funkcją. W systemie wyzwalaczy Unity kolidery siatkowe i zestawy kilku koliderów mogły sprawiać wrażenie obsługiwanych, ponieważ każdy kolider na obiekcie zgłaszał własne zdarzenia wejścia i wyjścia. Teraz gra odczytuje tylko pierwszy kolider, a Mesh Collider zastępuje przybliżoną kapsułą otaczającą jego granice.
+Dodawanie własnego kolidera do wyzwalacza nigdy nie było przewidzianą funkcją. W systemie wyzwalaczy Unity komponenty Mesh Collider i zestawy koliderów pozornie działały, a każdy kolider na obiekcie zgłaszał własne zdarzenia wejścia i wyjścia. Teraz gra odczytuje wyłącznie pierwszy kolider, a komponenty Mesh Collider zastępuje przybliżonymi kapsułami wokół ich obwiedni.
 
-Użyj jednego Sphere Collider, Capsule Collider lub Box Collider na wyzwalacz, a dla wskaźnika wybierz Sphere Collider lub Capsule Collider. Aby użyć kształtu domyślnego, usuń kolider i ustaw wymiary oraz położenie wyzwalacza przez `areaSize` i `areaOffset`. Jeśli potrzebny jest nietypowy kształt, podziel go na kilka wyzwalaczy na podrzędnych obiektach GameObject, uwzględniając opisane wyżej limity.
+Użyj jednego komponentu Sphere Collider, Capsule Collider lub Box Collider dla każdego wyzwalacza (Sphere Collider lub Capsule Collider dla wskaźnika) albo usuń kolider i określ rozmiar oraz przesunięcie wyzwalacza za pomocą `areaSize` i `areaOffset`. W przypadku nietypowego kształtu podziel go na kilka wyzwalaczy na podrzędnych obiektach GameObject, uwzględniając powyższe limity.
 
-### Dlaczego obiekt zależny od generowanego kolidera nie reaguje? [#pickups-and-interactables-that-used-the-generated-collider]
+### Dlaczego obiekty korzystające z generowanego kolidera przestały reagować? [#pickups-and-interactables-that-used-the-generated-collider]
 
-Wcześniej wskaźniki i wyzwalacze generowały kolider Unity. Niektóre obiekty do chwytania i obiekty interaktywne na tym samym obiekcie GameObject działały tylko dzięki niemu. Gra już go nie tworzy, więc takiego obiektu nie można chwycić. Kolider dodany ręcznie na potrzeby chwytania pozostaje włączony, ale wskaźnik lub wyzwalacz również przejmuje jego kształt, co może zmienić ich działanie.
+Wcześniej wskaźniki i wyzwalacze generowały kolider Unity, dzięki któremu działały niektóre obiekty do chwytania i obiekty interaktywne korzystające z tego samego obiektu GameObject. Gra już go nie tworzy, więc takiego przedmiotu nie można chwycić. Kolider dodany na potrzeby chwytania pozostaje włączony, ale wskaźnik lub wyzwalacz również przejmuje z niego kształt, co może zmienić działanie jednego z nich.
 
-Dodaj osobny kolider do obiektu do chwytania lub obiektu interaktywnego i przenieś wskaźnik lub wyzwalacz na podrzędny obiekt GameObject, aby oba kształty były niezależne.
+Dodaj osobny kolider do obiektu do chwytania lub obiektu interaktywnego i przenieś wskaźnik lub wyzwalacz na podrzędny obiekt GameObject, aby oba kształty były od siebie niezależne.
 
 ## Komponenty korzystające ze wskaźników [#consumers]
 
 | Komponent | Sposób użycia wskaźników |
-|-----------|------------------------|
-| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Odbiornik kontaktu na lokalnym avatarze, filtrujący według `allowedPointer` lub `allowedTypes`. |
-| [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) | Odbiornik kontaktu na propie, który filtruje według `allowedTypes` i zmienia wartości synchronizowane. |
-| [CVR Interactable](/cck/components/cvr-interactable) | On Pointer Enter i On Pointer Exit nadal korzystają ze zdarzeń wyzwalaczy Unity, więc wykrywają tylko wskaźniki z włączonym koliderem na obiekcie GameObject (zobacz sekcję o kształtach). Wygenerowane wskaźniki avatarów nie mają koliderów. Filtr `allowedTypes` wymaga dokładnego dopasowania z uwzględnieniem wielkości liter. |
-| [CVR Toggle State Trigger](/cck/components/cvr-toggle-state-trigger) | Bieżący build gry nie obsługuje tego komponentu. |
+|---|---|
+| [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger) | Wyzwalacz na lokalnym avatarze, który zmienia parametry jego komponentu Animator. Filtruje według `allowedPointer` lub `allowedTypes`. |
+| [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) | Wyzwalacz na propie, który zmienia jego wartości synchronizowane. Filtruje według `allowedTypes`. |
+| [CVR Interactable](/cck/components/cvr-interactable) | On Pointer Enter i Exit nadal korzystają ze zdarzeń wyzwalaczy Unity, więc wykrywają tylko wskaźniki, których obiekt GameObject ma włączony kolider (zobacz sekcję o kształtach). Wygenerowane wskaźniki avatarów nie mają koliderów. Filtr `allowedTypes` wymaga dokładnego dopasowania z uwzględnieniem wielkości liter. |
+| [CVR Toggle State Trigger](/cck/components/cvr-toggle-state-trigger) | Żaden mechanizm w obecnej wersji gry nie reaguje na ten komponent. |
 
 ## Testowanie [#testing]
 
-Gizma dostępne w ustawieniach Experimental gry mogą wyświetlać wskaźniki i wyzwalacze. Włącz je, aby zobaczyć kształt i listę typów każdego wskaźnika i wyzwalacza w promieniu 15 m od kamery, w tym wskaźników wygenerowanych dla avatarów. To najszybszy sposób ustalenia, dlaczego wyzwalacz nie reaguje.
-
-Pozostaw `OwnerId` i `SourceContentType` bez zmian. Gra uzupełnia te właściwości podczas wczytywania zawartości.
+Gizma dostępne podczas gry w ustawieniach Experimental mogą wyświetlać wskaźniki i wyzwalacze. Po ich włączeniu w odległości do 15 m od kamery gracza pojawia się kształt i lista typów każdego wskaźnika i wyzwalacza, w tym wskaźników generowanych dla avatarów. To najszybszy sposób ustalenia, dlaczego wyzwalacz nie reaguje.
 
 :::caution[MagicaCloth]
-Jeśli komponent MagicaCloth znajduje się na tym samym obiekcie GameObject co wskaźnik lub na jego obiekcie nadrzędnym, w panelu Inspector w CCK pojawia się błąd, ponieważ wskaźnik może w tej konfiguracji działać nieprawidłowo.
+Panel Inspector CCK wyświetla błąd, gdy komponent MagicaCloth znajduje się na obiekcie GameObject wskaźnika lub na jego obiekcie nadrzędnym, ponieważ wskaźniki mogą w tej konfiguracji działać nieprawidłowo.
 :::
 
 ## Powiązane komponenty [#related]
 
-Za opisane działanie odpowiadają `ABI.CCK.Components.CVRPointer`, `NAK.Contacts.PointerToContact`, `NAK.Contacts.TriggerToContact`, `NAK.Contacts.ContactConversion`, `NAK.Contacts.ContactsTools` i `NAK.Contacts.ContactManager` w bibliotece `Assembly-CSharp.dll`. Powiązane strony to [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger), [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) i [Gesty dłoni](/avatars/hand-gestures).
+Najczęściej przydatne są również strony [CVR Advanced Avatar Settings Trigger](/cck/components/cvr-advanced-avatar-settings-trigger), [CVR Spawnable Trigger](/cck/components/cvr-spawnable-trigger) i [Gesty dłoni](/avatars/hand-gestures).

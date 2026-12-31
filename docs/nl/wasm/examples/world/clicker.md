@@ -1,20 +1,22 @@
 ---
 title: Klikspel
-description: Een klikspel voor één speler waarin objecten in de wereld vrijkomen zodra de teller een ingestelde drempelwaarde bereikt.
+description: Een klikspel voor één speler in een wereld, waarin objecten in de scène vrijkomen zodra de teller een drempelwaarde bereikt.
 tags: [wasm, examples, world, game, clicker]
 source: docs/examples/world/Clicker.cs
-sourceHash: "8af844f52b72"
+sourceHash: "ad2093759bf5"
 ---
 
-Elke druk op de knop verhoogt de teller. Bij het bereiken van een ingestelde drempelwaarde verschijnt het bijbehorende `GameObject`, bijvoorbeeld een voetstuk, een decoratie of een deur. Het spel wisselt geen gegevens uit via het netwerk, zodat elke speler een eigen teller heeft. De Inspector bevat de tabel met niveaus, terwijl het script de toestand in velden met `[WasmSerialized]` bijhoudt en de HUD alleen bijwerkt als die toestand verandert.
+Dit is een klikspel voor één speler in een wereld. Een knop verhoogt een teller. Telkens wanneer de teller een ingestelde drempelwaarde bereikt, verschijnt het bijbehorende `GameObject`, bijvoorbeeld een voetstuk, een decoratie of een deur. De volledige toestand blijft lokaal, zonder netwerkcommunicatie, zodat elke speler een eigen teller heeft. De tabel met niveaus wordt ingesteld in de Inspector, het script bewaart zijn toestand in velden en de HUD wordt alleen bijgewerkt wanneer de toestand verandert. Het script gebruikt geen functies die uitsluitend in werelden beschikbaar zijn en draait dus ook op een prop.
 
-## Scèneconfiguratie [#scene-setup]
+## Scèneconfiguratie
 
-Maak in de wereld een Canvas met de knoppen ‘Click’ (`onClick` → `OnClicked`) en ‘Reset’ (`onClick` → `OnResetClicked`). Voeg ook twee `TextMeshProUGUI`-componenten toe met de namen `countLabel` en `hintLabel`.
+1. Maak een Canvas in World Space met twee knoppen, Click en Reset, en twee `TextMeshProUGUI`-labels voor de tellerstand en de hint.
+2. Plaats de component `Clicker` op een GameObject in de wereld en sleep de labels naar `Count Label` en `Hint Label`.
+3. Koppel On Click () van de knop Click aan `OnClicked` en die van de knop Reset aan `OnResetClicked`.
+4. Vul de array `Tiers` in. Elk niveau heeft een `Threshold`, een `Unlock`-GameObject dat zichtbaar moet worden en een `Label` voor de hinttekst.
+5. Schakel de GameObjects van de niveaus uit. Het script activeert ze zodra de teller de bijbehorende drempelwaarden bereikt.
 
-Voeg de component `Clicker` toe aan het hoofdobject van de wereld, koppel de twee TMP-velden en vul in de Inspector de array `tiers[]` in. Geef elk niveau een verwijzing naar het `GameObject` dat aan of uit kan worden gezet, een drempelwaarde en een leesbaar label. Schakel de GameObjects in de scène vooraf uit, zodat het script ze pas activeert zodra de teller de bijbehorende drempelwaarden bereikt.
-
-## Code [#code]
+## Code
 
 ```csharp
 public partial class Clicker : WasmBehaviour
@@ -46,27 +48,31 @@ public partial class Clicker : WasmBehaviour
 }
 ```
 
-De code staat in het bronbestand `examples/world/Clicker.cs`.
+Het script is ook te downloaden als [/assets/examples/world/Clicker.cs](/assets/examples/world/Clicker.cs).
 
-Omdat `Tier` een `[Serializable]` struct met een `GameObject` en een `string` is, genereert de CCK-brongenerator er serialisatiecode voor. Declareer zulke geneste typen als `partial`, zodat de generator de typedeclaratie kan aanvullen.
+`Tier` is een `[Serializable]`-struct. De CCK genereert de code die de waarden uit de Inspector opslaat. Declareer zulke geneste typen daarom net als de scriptklasse zelf als `partial`. Zonder `partial` compileert het script wel, maar wordt er geen opslagcode voor de struct gegenereerd. Zodra `Tiers` een element bevat, breekt de CCK-build tijdens het opslaan van de Inspector-waarden af met een `InvalidCastException`.
 
-## Tips en veelgemaakte fouten [#tips-and-common-mistakes]
+## Tips en veelgemaakte fouten
 
-Behoud het attribuut `[WasmSerialized]` op `count`, zodat het script bij het uitvoeren de beginwaarde uit de Inspector overneemt. Stel ook de niveaus in de Inspector in, want het doel van de tabel is juist om de objecten naar de array te kunnen slepen in plaats van de array tijdens het uitvoeren met code op te bouwen.
+`count` begint bij elke laadbeurt op `0`. Declareer het veld als `[SerializeField] private int count;` om een beginwaarde in de Inspector te kiezen, omdat Unity een privéveld met `[WasmSerialized]` niet toont. Stel de niveaus in de Inspector in. Het doel van de tabel is juist dat de objecten ernaartoe gesleept kunnen worden, in plaats van de tabel tijdens het uitvoeren met code op te bouwen.
 
-Pas de scène alleen aan wanneer het niveau verandert. De array bij elke klik doorlopen kost de gastmodule weinig rekentijd, en het script roept `SetActive` alleen aan als `newUnlocked` afwijkt van `unlockedIndex`. De ronde met `SetActive(...)`-aanroepen vindt dus één keer per niveauovergang plaats, in plaats van bij elke klik. Een `StringBuilder` per klik is evenmin nodig. Eén tekenreeksinterpolatie per gebeurtenis kost zo weinig dat zelfs duizenden klikken per seconde binnen het budget passen.
+Wijzig de scène alleen als het niveau verandert. De array met niveaus bij elke klik doorlopen kost weinig rekentijd en de aanroepen van `SetActive` vinden alleen plaats als `newUnlocked` afwijkt van `unlockedIndex`. Zo zijn er alleen `SetActive(...)`-aanroepen bij niveauovergangen en niet bij elke klik. Een `StringBuilder` per klik is evenmin nodig. Eén tekenreeksinterpolatie per gebeurtenis volstaat en zelfs duizenden klikken per seconde passen nog binnen het budget.
 
-Als de tellerstand bewaard moet blijven, schrijf `count` dan alleen naar `FileStorage` bij een reset, bij het vrijspelen van een niveau of nadat het spel korte tijd geen invoer heeft gekregen, zoals in [Idle-spel](idle.md). Synchroniseer de teller alleen via het netwerk als het spel een multiplayermodus heeft. In een klikspel is voortgang meestal persoonlijk en netwerksynchronisatie brengt de vraag mee welke speler de stand bepaalt.
+Als de tellerstand bewaard moet blijven, schrijf `count` dan niet bij elke klik naar `FileStorage`. Sla de stand op bij een reset, bij het vrijspelen van een niveau of nadat het spel korte tijd geen invoer heeft gekregen, zoals in [Idle-spel](idle.md). Synchroniseer de teller alleen via het netwerk als het spel een multiplayermodus heeft. In klikspellen is de voortgang meestal persoonlijk en netwerksynchronisatie brengt vraagstukken rond eigenaarschap met zich mee.
 
-## Scriptvalidator [#validator]
+## Test
 
-Plak `Clicker.cs` in de [scriptvalidator](../../validator.mdx) en selecteer de context **World**. Het script zou ook op een prop draaien, omdat het geen functies nodig heeft die alleen in werelden beschikbaar zijn.
+Gebruik Build & Test in de builder van de CCK. Klik totdat de teller de eerste drempelwaarde bereikt en controleer of het object van het eerste niveau verschijnt en de hint nu naar het volgende niveau verwijst. Druk op Reset om alles weer te verbergen. De teller begint bij elke laadbeurt op nul, omdat er niets wordt opgeslagen.
 
-## Uitbreidingen [#extending-it]
+## Scriptvalidator
 
-Een automatische klikker die de teller met de tijd laat oplopen, vormt de overgang naar [Idle-spel](idle.md). Als upgrades een prijs hebben, trek dan bij het vrijspelen van een upgrade de kosten van `count` af en tel ze bij een reset weer op. Voeg voor geluid bij een klik een onderliggende `AudioSource` toe en speel in `OnClicked` een audioclip af via de binding voor `AudioSource.Play()`.
+Plak `Clicker.cs` in de [scriptvalidator](../../validator.mdx) met de context **World**. Het script gebruikt geen functies die uitsluitend in werelden beschikbaar zijn en draait dus ook op een prop.
 
-## Volledige broncode [#full-source]
+## Uitbreidingen
+
+Een automatische klikker die de teller met de tijd laat oplopen, vormt de overgang naar [Idle-spel](idle.md). Trek voor een upgrade met kosten de prijs af van `count` zodra de upgrade wordt vrijgespeeld en tel deze bij een reset weer op. Voeg voor geluid bij een klik een onderliggende `AudioSource` toe en speel in `OnClicked` een clip af (`AudioSource.Play()` is beschikbaar).
+
+## Volledige broncode
 
 ```csharp
 using TMPro;

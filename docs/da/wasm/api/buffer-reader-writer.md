@@ -1,24 +1,22 @@
 ---
 title: BufferReader og BufferWriter
-description: "WasmScripting.BufferWriter og BufferReader skriver værdier til en bytebuffer og læser dem tilbage til brug i netværksbeskeder og fillageret."
+description: "WasmScripting.BufferWriter og BufferReader pakker værdier som byte og læser dem tilbage til brug i netværksbeskeder og gemmefiler, med det nøjagtige byteformat og de fejl, de kan udløse."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
-sourceHash: "68aa9c2177d7"
+sourceHash: "e1973bff8162"
 ---
 
-Når et script sender en netværksbesked eller skriver en gemmefil, skal dataene være kodet som byte. Klassen `WasmScripting.BufferWriter` låner et array fra en pulje og bruger det som en bytebuffer, der kan vokse efter behov. Den pakker ikke-administrerede værdier, arrays og strenge i bufferen, og `WasmScripting.BufferReader` er en `ref struct`, der læser værdierne tilbage i samme rækkefølge. Begge typer arbejder udelukkende i WASM-modulet uden værtskald, og en overbelastning af `Networking.SendMessage` tager en `BufferWriter` direkte som argument. Den tidligere kombinerede type `BufferReaderWriter` er fjernet.
+Når et script sender en netværksbesked eller gemmer en fil, skal dataene være kodet som byte. `WasmScripting.BufferWriter` pakker tal, vektorer, arrays og strenge i en bytebuffer, der kan vokse efter behov, og `WasmScripting.BufferReader` læser dem tilbage i samme rækkefølge. Begge arbejder i selve scriptet uden at kalde spillet, så de virker i verdensscripts, propscripts og avatarscripts. En overbelastning af `Networking.SendMessage` tager desuden en `BufferWriter` direkte som argument.
 
-## Offentlige medlemmer [#shape]
-
-Deklarationerne viser de offentlige medlemmer af `WasmScripting.BufferWriter` og `WasmScripting.BufferReader`.
+## Medlemmer [#members]
 
 ```csharp
 public class BufferWriter : IDisposable
 {
     public BufferWriter(int initialSize = 64);
-    public byte[] Buffer { get; }      // the rented array, larger than what you wrote
-    public Span<byte> Span { get; }    // bytes 0..Position, what you send
-    public int Length { get; }         // capacity of Buffer, not bytes written
+    public byte[] Buffer { get; }      // the rented array, usually longer than what you wrote
+    public Span<byte> Span { get; }    // bytes 0..Position, what you send or save
+    public int Length { get; }         // size of Buffer, not the bytes written
     public int Position { get; set; }
 
     public void Write<T>(T value) where T : unmanaged;
@@ -53,88 +51,118 @@ public ref struct BufferReader
 }
 ```
 
-Send dataene videre med `writer.Span`, der kun omfatter de byte, scriptet har skrevet. `writer.Buffer` og `writer.Length` giver henholdsvis hele arrayet og dets kapacitet. `Buffer` er lånt fra en pulje og rummer normalt mere end de skrevne data.
+`T` skal være en ikke-administreret type: tal, `bool`, `char`, enumtyper og simple structs som `Vector3`, `Quaternion` og `Color`. Objektreferencer som `Player` eller `GameObject` kan ikke skrives og ville under alle omstændigheder være meningsløse på en anden klient. Skriv i stedet en værdi, der identificerer objektet, f.eks. `Player.GetNetworkId()`.
 
-## Dataformat [#wire-format]
+Send dataene videre med `writer.Span`. Undgå `writer.Buffer` og `writer.Length`, fordi bufferen er lånt fra en fælles pulje og normalt rummer mere end de skrevne data.
 
-Læseren og skriveren bruger formaterne i tabellen, så modtagerkoden skal læse nøjagtig de samme typer i den rækkefølge, afsenderkoden har skrevet dem.
+## Byteformat [#byte-layout]
 
-| Værdi | Byteformat |
+Afsender- og modtagerkoden skal bruge samme typer i samme rækkefølge, da selve dataene ikke indeholder oplysninger om typerne.
+
+| Skrevet værdi | Byte |
 | --- | --- |
-| `T` (ikke-administreret type) | `sizeof(T)` rå byte i værtens byteorden (little-endian i WASM) |
-| `T?` | Et `bool`-flag, som viser, om `T` følger efter |
-| `ReadOnlySpan<T>` | Antallet af byte som `int` efterfulgt af de rå byte |
+| `T` (ikke-administreret type) | `sizeof(T)` byte i little-endian-byteorden. En `bool` fylder 1 byte |
+| `T?` | Et `bool`-flag, der angiver, om der er en værdi, efterfulgt af `T`, hvis der er en |
+| `ReadOnlySpan<T>` | Antallet af byte som `int` efterfulgt af de enkelte byte |
 | `T[]?` | Et `bool`-flag for, om der er en værdi, efterfulgt af data i spanformat |
-| `string?` | Et `bool`-flag for, om der er en værdi, efterfulgt af antallet af byte som `int` og de kodede byte (som standard i UTF-8) |
-| `string[]?` | Et `bool`-flag for, om der er en værdi, efterfulgt af antallet af elementer som `int` og de enkelte strenge |
-| `WriteRaw` | Selve dataene, uden præfiks |
+| `string?` | Et `bool`-flag for, om der er en værdi, antallet af byte som `int` og derefter de kodede byte (UTF-8, medmindre du angiver en anden kodning) |
+| `string[]?` | Et `bool`-flag for, om der er en værdi, antallet af elementer som `int` og derefter hvert element i formatet for `string?` |
+| `WriteRaw` | Selve dataene uden flag eller længde |
 
-Et array og et span har forskellige formater, fordi kun arrayformatet har et flag for, om der er en værdi. Skriver du et `ReadOnlySpan<T>`, skal værdien derfor også læses som `ReadOnlySpan<T>`. Typen `T[]` læses efter arrayformatet.
+Et span og et array kan ikke bruges i flæng, fordi kun arrayformatet har et flag for, om der er en værdi. Hvis du skriver et `ReadOnlySpan<T>`, skal du også læse værdien som `ReadOnlySpan<T>`, ikke som `T[]`.
 
-Ved læsning ud over bufferens slutning udløser læseren `IndexOutOfRangeException` med den aktuelle position og antallet af byte tilbage i bufferen.
+Ved læsning ud over slutningen kaster læseren `IndexOutOfRangeException` med meddelelsen `Cannot read 4 byte(s) at position 10; only 2 byte(s) remain.` (med de aktuelle tal). En besked fra en anden klient kan være kortere end forventet, f.eks. efter en ændring af formatet. Kontrollér derfor `Remaining`, før du læser, eller anbring læsningerne i en `try`-blok, og fang `Exception` (i et debugbuild matches en `catch (IndexOutOfRangeException)` aldrig, se [Fejl, som scriptet kan fange](index.md#errors-you-can-catch)).
 
-## Skrivning og afsendelse [#writing-and-sending]
+## Afsendelse og modtagelse [#sending-and-receiving]
+
+Dette script virker i verdener, på props og på avatarer. Det sender en tilstandsbesked med en mærkeværdi og læser den på de andre klienter:
 
 ```csharp
+using System;
 using CVR;
 using UnityEngine;
 using WasmScripting;
 
 public partial class PositionSync : WasmBehaviour
 {
+    const byte StateTag = 1;
+
+    void Start()
+    {
+        Networking.OnReceiveMessage += OnMessage;
+    }
+
     void SendState(Vector3 position, string status)
     {
         using var w = new BufferWriter(64);
-        w.Write((byte)1);                 // message tag
-        w.Write(position);                // Vector3 is unmanaged
-        w.Write(status);                  // bool + length + UTF-8
+        w.Write(StateTag);            // message tag
+        w.Write(position);            // Vector3 is unmanaged
+        w.Write(status);              // bool + length + UTF-8
         Networking.SendMessage(w, null, SendType.Unreliable);
+    }
+
+    void OnMessage(Player sender, Span<byte> bytes)
+    {
+        var r = new BufferReader(bytes);
+        r.Read(out byte tag);
+        if (tag != StateTag) return;
+        r.Read(out Vector3 position);
+        r.Read(out string status);
+        // Copy what you need into fields here: the bytes are only valid during this call.
     }
 }
 ```
 
-`SendMessage(BufferWriter, ...)` videresender `writer.Span`, og fordi værten kopierer de skrevne byte fra gæstens hukommelse under kaldet, kan skriveren frigives umiddelbart efter. `Dispose` leverer arrayet tilbage til `ArrayPool<byte>.Shared`, så skriveren må derefter ikke bruges igen.
+`SendMessage(BufferWriter, ...)` sender `writer.Span`, og spillet kopierer dataene under kaldet, så skriveren kan frigives umiddelbart efter. `Dispose` leverer arrayet tilbage til den fælles pulje og fjerner skriverens reference til det. Brug derfor ikke skriveren efterfølgende.
 
-## Læsning af data [#reading]
+`BufferReader` er en `ref struct`, så den kan hverken gemmes i et felt, bokses eller bevares hen over `await`. Opret læseren i hændelsesmetoden, læs hele beskeden dér, og kopiér de nødvendige værdier til almindelige felter. Selve beskedens span er også kun gyldigt under hændelsesmetoden.
+
+## Udvidelse, tilbagespoling og pladsreservation [#growing-rewinding-and-reserving]
+
+Skriveren begynder med et array på mindst `initialSize` byte. Hvis en skrivning vil nå til enden, låner skriveren et array, der er dobbelt så stort som nødvendigt, kopierer indholdet over og leverer det gamle array tilbage. Sæt `initialSize` til størrelsen på en typisk besked for at undgå den ekstra kopiering.
+
+Med `Position` kan du ændre, hvor den næste skrivning sker. `Span` slutter altid ved `Position`, så hvis du flytter positionen tilbage, bliver de sendte data kortere. `Advance(int byteCount)` springer byte over uden at nulstille dem. Puljen kan levere et array med gamle data, så udfyld selv de oversprungne byte, f.eks. ved at skrive en længde dér, når du kender den.
+
+Hold netværksbeskederne små. Spillet kasserer uden fejlmeddelelse enhver besked på over 8113 byte samt enhver besked, der ville få afsendelseskøen til at overstige 262144 byte (se [Netværk](../networking.md)).
+
+## Lagring af filer [#saving-files]
+
+`FileStorage.WriteFile(string, Span<byte>)` tager det samme span som argument, så en skriver kan også bruges til gemmefiler i en verden:
 
 ```csharp
-void Start()
-{
-    Networking.OnReceiveMessage += OnMessage;
-}
+using System;
+using CVR;
+using UnityEngine;
+using WasmScripting;
 
-void OnMessage(Player sender, Span<byte> bytes)
+public partial class SaveGame : WasmBehaviour
 {
-    var r = new BufferReader(bytes);
-    r.Read(out byte tag);
-    if (tag != 1) return;
-    r.Read(out Vector3 position);
-    r.Read(out string? status);
-    // apply ...
+    const int SaveVersion = 1;
+    public int[] highScores = new int[10];
+
+    void Save()
+    {
+        using var w = new BufferWriter(256);
+        w.Write(SaveVersion);
+        w.Write(highScores);                      // int[]: has-value flag, byte count, bytes
+        FileStorage.WriteFile("save.bin", w.Span);
+    }
+
+    void Load()
+    {
+        if (!FileStorage.FileExists("save.bin")) return;
+        CVRFile file = FileStorage.ReadFile("save.bin");
+        var r = new BufferReader(file.Bytes);
+        r.Read(out int version);
+        if (version != SaveVersion) return;
+        r.Read(out int[] scores);
+        if (scores != null) highScores = scores;
+    }
 }
 ```
 
-Da `BufferReader` er en `ref struct`, kan læseren hverken gemmes i et felt, bokses eller bevares hen over `await` eller `yield`. Opret derfor læseren i hændelsesmetoden for den modtagne besked, og læs hele beskeden dér. Kopiér værdierne til almindelige felter, hvis du skal bruge dem senere.
-
-## Udvidelse og kapacitet [#growth-and-capacity]
-
-Skriveren låner først `initialSize` byte. Hvis en skrivning vil nå til enden af arrayet, låner skriveren et nyt array med dobbelt så meget plads som nødvendigt, kopierer indholdet over og leverer det gamle array tilbage til puljen. Sæt `initialSize` til størrelsen på en typisk besked for at undgå den ekstra kopiering.
-
-Hold netværksbeskederne små, da værten kasserer beskeder på over 8113 byte og begrænser køen for hver virtuel maskine til 262144 byte. Størrelsesgrænserne er beskrevet under [Netværk](../networking.md).
-
-## Fillager [#file-storage]
-
-Skriveren kan også bruges til gemmefiler, fordi `FileStorage.WriteFile(string, Span<byte>)` tager det samme span som argument.
-
-```csharp
-using var w = new BufferWriter(256);
-w.Write(saveVersion);
-w.Write(highScores);                      // int[]
-FileStorage.WriteFile("save.bin", w.Span);
-```
-
-Tilladelser og kvoter er beskrevet under [Fillager](../file-storage.md).
+Skriv et versionsnummer først som i eksemplet, så en senere version af din verden stadig kan læse gamle gemmefiler. Spilleren skal give tilladelsen File Storage, før noget af dette virker. I det aktuelle spilbuild kræver det første kald til `WriteFile` med et nyt filnavn også `FileStorageReadRawFiles`. Se [Fillager](../file-storage.md) for tilladelser og kvoter.
 
 ## Relaterede sider [#related]
 
-Se også [Netværk](../networking.md) og [Fillager](../file-storage.md). Felter i Inspector serialiseres af et særskilt system, som er beskrevet under [Serialisering](../serialization.md).
+Se [Netværk](../networking.md) og [Fillager](../file-storage.md). [Serialisering](../serialization.md) beskriver det særskilte system til felter i Inspector.

@@ -1,16 +1,16 @@
 ---
 title: نقل مقتطفات UdonSharp إلى CVR WASM
-description: "ستة مقتطفات برمجية قصيرة من توثيق UdonSharp في VRChat، مع نسخها في CVR WASM، بدءًا بتدوير مكعّب ووصولًا إلى التواصل بين مكوّنات التشغيل."
+description: "ستة أمثلة قصيرة بلغة UdonSharp من توثيق VRChat ونسخها المنقولة إلى CVR WASM، من تدوير مكعّب إلى التواصل بين مكوّنات التشغيل."
 tags: [wasm, ports, udonsharp, quickref]
 source: docs/examples/ports/Snippets
-sourceHash: "cc8a3dd4f421"
+sourceHash: "cafdcfa439c0"
 ---
 
-تعرض هذه الصفحة ستة مقتطفات قصيرة من UdonSharp يكثر استخدامها عند تعلّم برمجة العوالم في VRChat، وتورد إلى جانب كلّ مقتطف نسخته المنقولة إلى CVR WASM مع شرح ما تغيّر فيه.
+تجمع الصفحة ستة مقتطفات من UdonSharp يتعرّف إليها منشئو المحتوى عادةً في بداية تعلّم برمجة عوالم VRChat، ويقابل كلًّا منها مثال منقول إلى CVR WASM مع بيان التغييرات.
 
-## 1. تدوير مكعّب [#1-spinning-cube]
+## 1. تدوير مكعّب
 
-يدور المكعّب حول المحور Y بسرعة 90 درجة في الثانية، وهو أبسط أمثلة المجموعة من حيث النقل، إذ يكفي تغيير الصنف الأساسي. هذه هي الشيفرة الأصلية في UdonSharp.
+يدور المكعّب حول المحور Y بسرعة 90 درجة في الثانية. وهذا أبسط الأمثلة من حيث النقل، إذ يكفي تغيير الصنف الأساسي. في UdonSharp تبدو الشيفرة الأصلية كما يلي.
 
 ```csharp
 using UnityEngine;
@@ -25,7 +25,7 @@ public class RotatingCubeBehaviour : UdonSharpBehaviour
 }
 ```
 
-وفي CVR WASM، تأخذ الشيفرة الصيغة الآتية.
+وفي CVR WASM تصبح كما يلي.
 
 ```csharp
 using UnityEngine;
@@ -40,13 +40,13 @@ public partial class SpinningCube : WasmBehaviour
 }
 ```
 
-يُستبدل `UdonSharpBehaviour` بالصنف `WasmBehaviour`، ويجب التصريح عن الصنف باستخدام `partial` حتى ينضمّ إليه الجزء الآخر الذي يولّده صنف الربط.
+يُستبدل `UdonSharpBehaviour` بالصنف `WasmBehaviour`، ويلزم تعريف الصنف باستخدام `partial` لأن CCK يولّد الجزء الآخر من الصنف أثناء البناء.
 
-يتوفّر المثال في ملف [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs).
+الشيفرة المصدرية في [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs).
 
-## 2. إعدادات اللاعب [#2-player-settings]
+## 2. إعدادات اللاعب
 
-لا يتطلّب نقل هذا المثال الآن سوى تعديلات قليلة. ففي VRChat، تضبط النصوص البرمجية للعوالم خصائص حركة اللاعب بدوال `SetJumpImpulse` و`SetWalkSpeed` و`SetRunSpeed` و`SetGravityStrength` في `VRCPlayerApi`. وفي CVR، تتيح `LocalPlayer.CharacterController` الوصول إلى وحدة التحكّم في شخصية اللاعب المحلي، وفيها دوال `SetJumpImpulse` و`SetMaxWalkSpeed` و`SetOverrideGravity`، من دون دالة مستقلة لضبط سرعة الركض. وتعيد النسخة المنقولة ضبط وحدة التحكّم في `OnDestroy`. تبيّن الشيفرة الآتية استدعاءات UdonSharp للمقارنة.
+أصبح نقل هذا المثال ممكنًا بتغييرات طفيفة. تضبط النصوص البرمجية لعوالم VRChat حركة اللاعب باستدعاء `SetJumpImpulse` و`SetWalkSpeed` و`SetRunSpeed` و`SetGravityStrength` على `VRCPlayerApi`. ويتيح CVR الوصول إلى وحدة التحكّم في شخصية اللاعب المحلي عبر `LocalPlayer.CharacterController`، التي توفّر `SetJumpImpulse` و`SetMaxWalkSpeed` و`SetOverrideGravity` من دون دالة مستقلة لضبط سرعة الركض. وتعيد النسخة المنقولة ضبط وحدة التحكّم في `OnDestroy`. هذه استدعاءات UdonSharp للمقارنة.
 
 ```csharp
 playerApi.SetJumpImpulse(jumpImpulse);
@@ -55,7 +55,7 @@ playerApi.SetRunSpeed(runSpeed);
 playerApi.SetGravityStrength(gravityStrengh);
 ```
 
-أقرب صيغة مكافئة في CVR WASM هي الآتية.
+أقرب شيفرة مكافئة لها في CVR WASM هي الآتية.
 
 ```csharp
 void Start()
@@ -63,20 +63,20 @@ void Start()
     LocalPlayer.CharacterController.SetJumpImpulse(jumpImpulse);
     LocalPlayer.CharacterController.SetMaxWalkSpeed(walkSpeed);
 
-    // alignmentMode 0 = Auto, matching the game's PlayerAlignmentMode.
+    // alignmentMode: 0 Auto, 1 Disabled, 2 Instantly, 3 Custom.
     LocalPlayer.CharacterController.SetOverrideGravity(Vector3.down * 9.81f * gravityStrength, 0, 0f);
 
     if (immobilize) LocalPlayer.CharacterController.SetImmobilized(true);
 }
 ```
 
-تتلقّى `SetOverrideGravity` وضع المحاذاة في وسيط من نوع `int`، وفق قيم `GravitySystem.PlayerAlignmentMode` في اللعبة، وهي `Auto` (0) و`Disabled` (1) و`Instantly` (2) و`Custom` (3).
+تتلقّى `SetOverrideGravity` وضع المحاذاة في وسيط من نوع `int`، حيث يقابل `0` وضع Auto و`1` وضع Disabled و`2` وضع Instantly و`3` وضع Custom. ويحدّد الوسيط الأخير سرعة المحاذاة في وضع Custom. تعمل إعدادات اللاعب هذه في النصوص البرمجية للعوالم والعناصر القابلة للاستدعاء، ويُستدعى `LocalPlayer.CharacterController.Reset()` بعد انتهاء اللعب لاستعادة حركة اللاعب المعتادة.
 
-يتوفّر المثال في ملف [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs).
+الشيفرة المصدرية في [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs).
 
-## 3. التفاعل [#3-interact]
+## 3. التفاعل
 
-يؤدي النقر على GameObject إلى تعطيله، كما في الشيفرة الآتية في UdonSharp.
+يؤدّي النقر على كائن GameObject إلى تعطيله. في UdonSharp تكون الشيفرة كما يلي.
 
 ```csharp
 public override void Interact()
@@ -85,7 +85,7 @@ public override void Interact()
 }
 ```
 
-وفي CVR WASM، يُنفَّذ التفاعل بالصيغة الآتية.
+وفي CVR WASM تكون كما يلي.
 
 ```csharp
 public partial class ClickMe : WasmBehaviour
@@ -98,13 +98,13 @@ public partial class ClickMe : WasmBehaviour
 }
 ```
 
-لا يتيح CVR إعادة تعريف `Interact()`، لذا يلزم إضافة مكوّن `CVRInteractable` من CCK إلى الكائن، ثم ضبط إجراء `OnInteractDown` وعملية `MethodCall` بحيث يستدعي حدث UnityEvent الخاص بالعملية دالة `OnInteracted`. ولكي يستهدفها الحدث في هذا السياق، يجب التصريح عنها باستخدام `public` ووسمها بالسمة `[ExternallyVisible]`. وتوضّح صفحة [إعادة توصيل أحداث Unity](../../unity-events-rewiring.md) كيف تصل الاستدعاءات الدائمة إلى بيئة WASM الضيفة.
+لا يتيح CVR إعادة تعريف `Interact()`، لذا يُضاف مكوّن `CVRInteractable` من CCK إلى الكائن ويُضبط إجراء `OnInteractDown` بعملية `MethodCall` بحيث يستهدف حدث UnityEvent الخاص بالعملية الدالة `OnInteracted`. ويلزم التصريح عن الدالة باستخدام `public` ووسمها بالسمة `[ExternallyVisible]`. توضح صفحة [إعادة توصيل أحداث Unity](../../unity-events-rewiring.md) كيفية استدعاء الدوال من الأحداث المضبوطة في لوحة Inspector.
 
-يتوفّر المثال في ملف [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs).
+الشيفرة المصدرية في [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs).
 
-## 4. نقل اللاعب آنيًا [#4-teleport-player]
+## 4. نقل اللاعب آنيًا
 
-تنقل النقرة اللاعب المحلي آنيًا إلى الموضع والاتجاه اللذين يحدّدهما مكوّن Transform. وهذه طريقة التنفيذ في UdonSharp.
+تنقل النقرة اللاعب المحلي آنيًا إلى الموضع والاتجاه اللذين يحدّدهما مكوّن Transform. في UdonSharp تكون الشيفرة كما يلي.
 
 ```csharp
 public override void Interact()
@@ -117,7 +117,7 @@ public override void Interact()
 }
 ```
 
-وفي CVR WASM، يُنفَّذ النقل بالصيغة الآتية.
+وفي CVR WASM تكون كما يلي.
 
 ```csharp
 [ExternallyVisible]
@@ -133,13 +133,13 @@ public void OnInteracted()
 }
 ```
 
-يقابل `Networking.LocalPlayer.TeleportTo(...)` الاستدعاء `LocalPlayer.CharacterController.TeleportTo(...)`. وفي CVR، تتعلّق خيارات النقل بتنعيم الانتقال وإعادة وضع اللاعب على الأرض والاحتفاظ بسرعته الحالية، ولا يتيح الاستدعاء وسيطًا لاتجاه الظهور. ويُربط بمكوّن `CVRInteractable` بالطريقة نفسها المتّبعة في مثال التفاعل.
+يقابل الاستدعاء `Networking.LocalPlayer.TeleportTo(...)` الاستدعاء `LocalPlayer.CharacterController.TeleportTo(...)`. لا يتضمّن استدعاء CVR وسيطًا لاتجاه الظهور، بل يتيح تحديد ما إذا كانت الحركة تُنفّذ بانتقال سلس وما إذا كان اللاعب يُعاد إلى مستوى الأرض ويحتفظ بسرعته الحالية. ويُربط الاستدعاء بمكوّن `CVRInteractable` كما في مثال التفاعل.
 
-يتوفّر المثال في ملف [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs).
+الشيفرة المصدرية في [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs).
 
-## 5. جلب قائمة اللاعبين [#5-get-players]
+## 5. جلب قائمة اللاعبين
 
-يسرد المثال جميع اللاعبين في الجلسة، كما في الشيفرة الآتية في UdonSharp.
+يسرد المثال جميع اللاعبين في الجلسة. في UdonSharp تكون الشيفرة كما يلي.
 
 ```csharp
 VRCPlayerApi[] players = new VRCPlayerApi[20];
@@ -150,7 +150,7 @@ foreach (VRCPlayerApi player in players) {
 }
 ```
 
-وفي CVR WASM، يُجلب اللاعبون بالصيغة الآتية.
+وفي CVR WASM تكون كما يلي.
 
 ```csharp
 Player[] players = Player.GetAllPlayers();
@@ -163,31 +163,35 @@ for (int i = 0; i < players.Length; i++)
 }
 ```
 
-يوضّح الجدول الفروق عند جلب القائمة وقراءة عناصرها.
+الفروق بين الطريقتين موضّحة في الجدول.
 
 | UdonSharp | CVR WASM |
 | --- | --- |
-| يخصّص المستدعي مصفوفة بحجم الحدّ الأقصى | ترجع `Player.GetAllPlayers()` مصفوفة `Player[]` جديدة بحجم يطابق عدد اللاعبين |
+| يخصّص المستدعي مصفوفة بحجم يكفي للحدّ الأقصى | تُعيد `Player.GetAllPlayers()` مصفوفة `Player[]` جديدة بحجم يطابق عدد اللاعبين |
 | الخاصية `.displayName` | الدالة `.GetUsername()` |
-| يتخطّى المستدعي القيم الفارغة بنفسه | لا توجد خانات فارغة، ويمكنك التحقّق منها بتكلفة بسيطة |
+| يتخطّى المستدعي القيم الفارغة بنفسه | لا توجد خانات فارغة، لكن التحقّق الاحترازي منها قليل التكلفة |
 
-تُستخدم `Player.GetRemotePlayers()` لجلب جميع اللاعبين في الجلسة باستثناء اللاعب المحلي.
+لجلب جميع اللاعبين باستثناء اللاعب المحلي تُستخدم `Player.GetRemotePlayers()`.
 
-يتوفّر المثال في ملف [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs).
+الشيفرة المصدرية في [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs).
 
-## 6. التواصل بين مكوّنات التشغيل [#6-cross-behaviour-communication]
+## 6. التواصل بين مكوّنات التشغيل
 
-يوضّح مثال Udon أربع طرق للتواصل، هي قراءة حقل في مكوّن تشغيل آخر واستدعاء دالة فيه وبثّ رسالة للجميع وإرسال رسالة إلى المالك. ويؤدّي دور المالك في CVR لاعب يختاره النص البرمجي ليكون صاحب سلطة التحكّم. تكفي شيفرة C# العادية لتنفيذ الطريقتين الأوليين في WASM، بينما تظلّ الطريقتان الأخريان بحاجة إلى استدعاءات صريحة عبر الشبكة.
+يعرض مثال Udon أربع طرق للتواصل، وهي قراءة حقل في مكوّن تشغيل آخر، واستدعاء إحدى دواله، والبثّ للجميع، والإرسال إلى المالك (وفي CVR يؤدّي هذا الدور لاعب يختاره النص البرمجي ليكون صاحب سلطة التحكّم). تكفي شيفرة C# العادية في WASM للطريقتين الأوليين، بينما تتطلّب الأخريان استدعاءات صريحة عبر الشبكة.
 
 | Udon | CVR WASM |
 | --- | --- |
-| `other.GetProgramVariable("publicBoolean")` / `.SetProgramVariable(...)` | `other.publicBoolean` (وصول مباشر إلى الحقل، فمكوّنا التشغيل في وحدة WASM نفسها) |
+| `other.GetProgramVariable("publicBoolean")` / `.SetProgramVariable(...)` | `other.publicBoolean` (وصول مباشر إلى الحقل، إذ يعمل المكوّنان في وحدة WASM نفسها) |
 | `SendCustomEvent("RunMethod")` / `other.SendCustomEvent(...)` | `RunMethod()` / `other.RunMethod()` |
 | `SendCustomNetworkEvent(NetworkEventTarget.All, "X")` | `Networking.SendMessage(..., playerIds: null, SendType.Reliable, loopback: true)` مع بايت للوسم |
 | `SendCustomNetworkEvent(NetworkEventTarget.Owner, "X")` | `Networking.SendMessage(..., new short[] { owner.GetNetworkId() }, SendType.Reliable)` |
 
-تجمع النسخة المنقولة مكوّنَي التشغيل `CommsExample` و`AnotherExample` في ملف واحد، ويشترك كلّ منهما في `Networking.OnReceiveMessage` ليوجّه كل رسالة بحسب الوسم في بايتها الأول. تبثّ `CommsExample.DoStuff()` رسالة `MSG_NETWORK_EVENT_STUFF`، وعند تلقّيها تغيّر `NetworkEventStuff()` قيمة `other.publicBoolean` وتستدعي `other.RunMethod()` وترسل `MSG_DO_OWNER_STUFF` إلى صاحب سلطة التحكّم. ولأن CVR لا يعيّن مالكًا لكل كائن، ولأن `Networking.GetInstanceOwner()` لا تُعيد لاعبًا فعليًا في النسخة الحالية من اللعبة، تختار `GetAuthority()` من `Player.GetAllPlayers()` اللاعب صاحب أصغر معرّف شبكة، فيقع الاختيار على اللاعب نفسه لدى كل عميل. تشرح صفحة [الاتصال عبر الشبكة](/wasm/networking#authority-patterns) طريقة اختيار صاحب سلطة التحكّم.
+تضمّ النسخة المنقولة مكوّنَي التشغيل (`CommsExample` و`AnotherExample`) في ملف واحد. يشترك كلّ منهما في `Networking.OnReceiveMessage` لتحديد الدالة المطلوبة بحسب الوسم الوارد في أول بايت. تبثّ `CommsExample.DoStuff()` رسالة `MSG_NETWORK_EVENT_STUFF`، وعند استلامها تغيّر `NetworkEventStuff()` قيمة `other.publicBoolean` وتستدعي `other.RunMethod()` وترسل `MSG_DO_OWNER_STUFF` إلى صاحب سلطة التحكّم. لا يعيّن CVR مالكًا لكل كائن، كما أن `Networking.GetInstanceOwner()` لا تُعيد لاعبًا فعليًا في نسخة اللعبة الحالية. لذا تختار `GetAuthority()` اللاعب ذا أصغر معرّف شبكة من `Player.GetAllPlayers()`، فيكون الاختيار واحدًا على كل عميل (تشرح صفحة [الاتصال عبر الشبكة](/wasm/networking#authority-patterns) هذه الطريقة).
 
-تحتاج النسخة المنقولة إلى شيفرة أكثر من نسخة Udon، فالاستبطان معطّل افتراضيًا في الوحدة، ولذلك يلزم أن تربط الشيفرة التي توجّه الرسائل الواردة كلّ قيمة لبايت الوسم بالدالة المقابلة لها، من دون البحث عن الدوال بأسمائها. تُهيَّأ الرسائل باستخدام `BufferWriter` وتُقرأ باستخدام `BufferReader`.
+تحتاج هذه الطريقة بالضرورة إلى شيفرة أطول من نسخة Udon. فالاستبطان غير متاح في الوحدة افتراضيًا، لذا تربط شيفرة معالجة الرسائل بايت الوسم بالدالة المقابلة له بدل البحث عن الدوال بأسمائها. تُنشأ الرسائل باستخدام `BufferWriter` وتُقرأ باستخدام `BufferReader`.
 
-يتوفّر المثال في ملف [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs).
+الشيفرة المصدرية في [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs).
+
+## اختبار المقتطفات
+
+جميع المقتطفات نصوص برمجية للعوالم. لاختبار أحدها يوضع على كائن GameObject في عالم تجريبي، ويُربط مكوّن `CVR Interactable` أو الحقول المطلوبة حسب المثال، ثم يُستخدم Build & Test في أداة البناء في CCK. يظهر أثر مقتطفات تدوير المكعّب وإعدادات اللاعب والتفاعل والنقل الآني مباشرة، بينما يكتب مقتطف جلب اللاعبين في سجل اللعبة (انظر [سجلات اللعبة](/logs/)). لا يظهر أثر الاتصال عبر الشبكة في مثال التواصل بين مكوّنات التشغيل إلا بوجود عميل ثانٍ في الجلسة نفسها، لذا يلزم رفع العالم لهذا الاختبار.

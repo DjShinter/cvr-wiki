@@ -1,30 +1,22 @@
 ---
 title: "CVR Toggle State Pointer"
-description: "Älterer Pointer für CVR Toggle State Trigger, heute als Unterklasse von CVR Pointer im Menü ausgeblendet."
+description: "Älterer Pointer für Toggle State Trigger, heute eine ausgeblendete Unterklasse von CVR Pointer."
 source: "ABI.CCK.Components.CVRToggleStatePointer (Assembly-CSharp.dll)"
-sourceHash: "3b84291b4de9"
+sourceHash: "8a85c4aee4ef"
 ---
 
-Der CVR Toggle State Pointer ist ein älterer Pointer-Typ mit demselben Verhalten wie ein [CVR Pointer](cvr-pointer). Da die Komponente inzwischen im Menü Add Component ausgeblendet ist, kommt für neue Inhalte der CVR Pointer zum Einsatz.
+CVR Toggle State Pointer ist ein älterer Pointer-Typ, der sich genauso verhält wie ein [CVR Pointer](cvr-pointer). Inzwischen ist er im Menü Add Component ausgeblendet, daher sollte für neue Inhalte CVR Pointer verwendet werden.
 
 <Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
-## Geerbte Felder [#fields]
+## Felder
 
-Die Komponente führt keine eigenen Felder ein und übernimmt `type` und `value` vom [CVR Pointer](cvr-pointer).
+Die Komponente besitzt keine eigenen Felder und verwendet `type` und `value` von [CVR Pointer](cvr-pointer).
 
-```csharp
-public class CVRToggleStatePointer : CVRPointer
-```
+## Kompatibilitätsstatus
 
-## Kompatibilitätsstatus [#status]
+Im CCK ist die Komponente im Menü Add Component ausgeblendet. Vorhandene Instanzen funktionieren weiterhin, da das Spiel sie auf Avataren, Props und in Welten beibehält und genauso behandelt wie einen CVR Pointer. Ein sichtbarer Unterschied besteht nur im Editor, wo die Komponente als kleine grüne Kugel dargestellt wird, während die Kugel des CVR Pointer blau ist.
 
-Das Attribut `[AddComponentMenu("")]` blendet die Komponente im CCK-Menü aus. Vorhandene Instanzen funktionieren weiterhin und bleiben im Inhaltsfilter des Spiels zugelassen. Ihr gesamtes Laufzeitverhalten erben sie von `CVRPointer`. Die Komponenten unterscheiden sich sichtbar nur im Editor. Dort kennzeichnet eine kleine grüne Kugel den CVR Toggle State Pointer und eine blaue Kugel den CVR Pointer.
+## Verwandte Themen
 
-## Verwandte Themen [#related]
-
-Die Basiskomponente ist der [CVR Pointer](cvr-pointer). Die zugehörige Triggerkomponente ist der [CVR Toggle State Trigger](cvr-toggle-state-trigger).
-
-## Quelle [#source]
-
-Die Klasse `ABI.CCK.Components.CVRToggleStatePointer` liegt in `Assembly-CSharp.dll`.
+Verwandte Komponenten sind [CVR Pointer](cvr-pointer) und [CVR Toggle State Trigger](cvr-toggle-state-trigger).

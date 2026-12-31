@@ -1,38 +1,36 @@
 ---
 title: "CVR Render Controller"
-description: "Exécute les composants CVR Blitter et CVR Material Data Provider dans un ordre fixe à chaque image et peut créer des copies des maillages pour les renderers."
+description: "Exécute une liste de composants CVR Blitter et CVR Material Data Provider dans un ordre fixe à chaque image et peut fournir aux renderers leurs propres copies de maillage."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRRenderController (Assembly-CSharp.dll)"
-sourceHash: "892853bd7e4a"
+sourceHash: "536dbf9e65e8"
 ---
 
-`CVRRenderController` centralise l’exécution des composants de rendu (`CVRBlitter` et `CVRMaterialDataProvider`) et les appelle une fois par image, dans l’ordre indiqué par la liste. Utilisez-le lorsqu’un avatar ou un prop enchaîne des copies de texture ou fournit des tampons à des shaders, car l’ordre d’exécution a alors une incidence sur le rendu.
+`CVRRenderController` centralise l’exécution des composants de rendu (`CVRBlitter` et `CVRMaterialDataProvider`) une fois par image, dans l’ordre de la liste. Utilisez-le lorsqu’un avatar ou un prop enchaîne des copies de texture ou fournit des tampons à des shaders, car l’ordre d’exécution compte alors.
 
 <Badge text="Autorisé pour les avatars et les props" variant="success" />
+
+Le composant est inutilisable dans les mondes. Au chargement d’un monde, le jeu le retire ainsi que tous les composants [CVR Material Data Provider](cvr-material-data-provider). Le composant [CVR Blitter](cvr-blitter) est autorisé dans les mondes et s’exécute alors de manière autonome, avant le rendu de la caméra principale. Sur les avatars et les props, le contrôleur relève de la catégorie Cameras du [filtre de contenu](/cck/content-filtering#filter-settings), tout comme les composants de copie de texture et de transfert de données qu’il exécute. Un joueur qui filtre la catégorie Cameras pour l’avatar ou le prop ne voit donc aucun résultat de cette chaîne (la valeur par défaut de Cameras est Show).
 
 ## Champs [#fields]
 
 | Nom | Type | Description |
 | --- | --- | --- |
 | `cvrRenderComponents` | `List<CVRRenderComponent>` | Composants de rendu à exécuter, dans l’ordre. Accepte `CVRBlitter` et `CVRMaterialDataProvider`. |
-| `renderersToInstantiate` | `List<Renderer>` | Composants Mesh Renderer et Skinned Mesh Renderer dont le maillage partagé est remplacé par une copie au démarrage. |
+| `renderersToInstantiate` | `List<Renderer>` | Composants Mesh Renderer et Skinned Mesh Renderer dont le maillage partagé est remplacé par une copie privée au démarrage. |
 
 ## Fonctionnement [#behaviour]
 
-Au démarrage puis à chaque activation, le contrôleur copie les maillages partagés des renderers répertoriés dans `renderersToInstantiate`. Les modifications apportées aux tampons restent ainsi sans effet sur les autres objets qui utilisent la même ressource. Les renderers qui utilisent le même maillage se partagent une seule copie, et toutes les copies sont détruites avec le contrôleur.
+Au démarrage, puis à chaque activation, le contrôleur copie le maillage partagé de chaque renderer de `renderersToInstantiate`. Les modifications des tampons n’affectent ainsi aucun autre objet qui utilise la même ressource de maillage. Les renderers qui partagent un maillage se partagent une même copie, et les copies sont détruites avec le contrôleur.
 
-Lors de cette même préparation, chaque `CVRBlitter` de la liste cesse de s’exécuter dans sa fonction de rappel avant le rendu de la caméra et ne répond plus qu’aux appels du contrôleur. En jeu, cette étape sert également à valider chaque `CVRMaterialDataProvider` de la liste et à retirer les entrées nulles de `cvrRenderComponents`.
+Dès lors, chaque `CVRBlitter` de la liste cesse de s’exécuter de façon autonome et s’exécute uniquement à la demande du contrôleur. Les entrées vides de `cvrRenderComponents` sont retirées.
 
-À chaque image, le jeu met à jour les contrôleurs actifs, qui appellent chacun `Execute` sur les composants dans l’ordre de leur liste. Chaque contrôleur efface ensuite les liaisons des cibles d’écriture à accès aléatoire (UAV) et libère les tampons graphiques temporaires que les composants lui ont rendus. La boucle s’interrompt à la désactivation du contrôleur, qui reprend sa préparation à chaque réactivation.
+Une fois par image, après les animations et les scripts LateUpdate, et avant le rendu de toute caméra, le contrôleur exécute chaque composant de la liste dans l’ordre. Il efface ensuite les liaisons des cibles d’écriture à accès aléatoire (UAV) et libère les tampons graphiques temporaires dont les composants n’ont plus besoin. La désactivation du contrôleur interrompt cette boucle et sa réactivation relance la préparation.
 
 ## Contrôle des emplacements UAV [#uav-slot-check]
 
-Pour détecter un conflit de liaison, la fenêtre Inspector compare le nombre de cibles de rendu dans lesquelles écrit un `CVRBlitter` en mode multicible au plus petit indice d’emplacement UAV utilisé par un `CVRMaterialDataProvider` en lecture et en écriture. Elle affiche une erreur si le nombre de cibles dépasse cet indice, car l’indice de liaison UAV le plus bas doit être supérieur au nombre de cibles. Pour résoudre le conflit, augmentez la valeur du champ UAV Register du composant CVR Material Data Provider ou réduisez le nombre de textures de destination.
+La fenêtre Inspector vérifie aussi un éventuel conflit de liaison. Si un `CVRBlitter` en mode multicible écrit dans un nombre de cibles de rendu supérieur au plus petit indice d’emplacement UAV utilisé par un `CVRMaterialDataProvider` en lecture et en écriture, elle affiche une erreur. En effet, le plus petit indice de liaison UAV doit être supérieur au nombre de cibles de rendu. Pour résoudre le conflit, augmentez la valeur du champ UAV Register du fournisseur de données ou réduisez le nombre de textures de destination.
 
 ## Composants associés [#related]
 
-Le composant CVR Render Controller s’utilise avec les composants [CVR Blitter](cvr-blitter), [CVR Blitter Controller](cvr-blitter-controller) et [CVR Material Data Provider](cvr-material-data-provider).
-
-## Source [#source]
-
-Les types `ABI.CCK.Components.CVRRenderController` et `ABI.CCK.Components.CVRRenderComponent` se trouvent dans `Assembly-CSharp.dll`. La fenêtre Inspector s’appuie sur `ABI.CCK.Components.CCK_CVRRenderController` dans `Assembly-CSharp-Editor.dll`.
+Le contrôleur fonctionne avec les composants [CVR Blitter](cvr-blitter), [CVR Blitter Controller](cvr-blitter-controller) et [CVR Material Data Provider](cvr-material-data-provider).

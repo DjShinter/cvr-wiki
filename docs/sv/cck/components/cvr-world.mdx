@@ -1,114 +1,138 @@
 ---
 title: "CVR World"
-description: "Huvudkomponenten vid uppladdning av en värld. Den anger spawnpunkter, respawnhöjd och referenskamera samt vid behov regler och inställningar för rörelse, gravitation och kollisioner."
+description: "Huvudkomponenten vid varje uppladdning av en värld. Anger spawnpunkter, respawnhöjd och referenskamera samt vid behov regler och inställningar för rörelse, gravitation och kollisioner."
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
-sourceHash: "69562181b912"
+sourceHash: "25b8c98967ec"
 ---
 
-Varje värld behöver exakt en `CVRWorld`, som styr var spelarna spawnar och spawnar igen samt vilka kamerainställningar de får. Med Use Advanced Settings aktiverat styr komponenten även världens regler, rörelse, gravitation och kollisionsmatris för lager.
+Varje värld behöver exakt en `CVRWorld`. Komponenten styr var spelarna spawnar och spawnar igen samt vilka kamerainställningar de får. Referenskameran kan även påverka hur spelarnas röster låter. Med Advanced Settings aktiverat styr komponenten dessutom världens regler, rörelsevärden, gravitation och kollisionsmatris för lager.
 
 <Badge text="Tillåten i världar" variant="success" />
 
-När komponenten redigeras lägger den till en [CVR Asset Info](cvr-asset-info) av typen World på samma GameObject, eftersom spelet också kräver den komponenten. `CVRWorld` har körordningen `int.MinValue` och initieras därför före andra skript. Om scenen innehåller en andra instans förstör spelet den.
+När komponenten redigeras läggs en [CVR Asset Info](cvr-asset-info) av typen World till på samma GameObject, eftersom spelet även kräver den komponenten. Om scenen innehåller ytterligare en `CVRWorld` förstör spelet den extra instansen.
 
 ## Allmänna inställningar [#general-settings]
 
-| Namn | Typ | Standardvärde (CCK) | Beskrivning |
-|------|-----|---------------------|-------------|
-| `referenceCamera` | `GameObject` | ingen | Spelet kopierar kamerans inställningar och lyssnarkomponenter för Steam Audio till spelarnas kameror, medan kamerans culling mask lämnas utanför. Spelarna ser alltid alla lager utom de reserverade. Se [lager](/cck/layers). Om referenskameran saknas får spelarnas kameror standardinställningarna. |
-| `spawns` | `GameObject[]` | tom | Lista över spawnpunkternas positioner och rotationer. Spelet tar bort tomma poster vid inläsning och använder transformkomponenten för `CVRWorld` om listan därefter är tom. |
-| `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) eller `Random` (2). |
-| `spawnRadius` | `float` | `0.5` | Radie för den slumpmässiga förskjutningen från spawnpunkten. När komponenten läggs till får fältet värdet `0.5`, och det lägsta tillåtna värdet är 0. |
-| `respawnHeightY` | `int` | `-25` | Höjdgräns i världskoordinater. Spelare som faller under respawnhöjden spawnar igen. Beräkningen av den faktiska respawnhöjden beskrivs nedan. |
-| `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | Avsett att styra vad som händer med objekt under respawnhöjden. Med `Respawn` (1) skulle objektet spawna igen och med `Destroy` (2) skulle det förstöras. Den aktuella spelbuilden läser inte fältet. |
+| Etikett i Inspector | Fält | Typ | Standardvärde | Beskrivning |
+|---|---|---|---|---|
+| Reference Camera | `referenceCamera` | `GameObject` | ingen | Kamera vars inställningar spelarnas kameror övertar. Se [Referenskamera](#reference-camera). |
+| Spawns | `spawns` | `GameObject[]` | tom | Spawnpunkter (position och rotation). Tomma poster tas bort vid inläsning. Om inga punkter finns används transformkomponenten för `CVRWorld`. |
+| Spawn Rule | `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) eller `Random` (2). |
+| Spawn Radius | `spawnRadius` | `float` | `0.5` | Slumpmässig förskjutning runt spawnpunkten. Fältet får värdet `0.5` när komponenten läggs till. Lägsta möjliga värde är 0. |
+| Respawn Height Y | `respawnHeightY` | `int` | `-25` | Spelare som faller under detta Y-värde i världskoordinater spawnas om (se nedan). |
+| Object Respawn Behaviour | `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | Avsett för objekt under respawnhöjden, med alternativen `Respawn` (1) och `Destroy` (2). Den aktuella spelbuilden läser inte fältet. |
 
-Fältet `portalReferenceTransform` finns bara i Unity-redigeraren och anger var portalen förhandsvisas. Med ett tomt fält utgår förhandsvisningen från den första spawnpunkten eller från världsobjektet om spawnpunkter saknas.
+Portal Pano Reference (`portalReferenceTransform`) finns bara i Unity-redigeraren och anger var bilden för portalens förhandsvisning tas. Om fältet är tomt används den första spawnpunkten eller, om en sådan saknas, världsobjektet.
 
-:::note
-Spelets egen klass initierar fälten med `-100` och `Destroy`, men de värdena får bara betydelse för innehåll där fälten aldrig har serialiserats. Innehåll som byggs med den aktuella versionen av CCK använder standardvärdena i tabellen.
-:::
+Spelarnas faktiska respawnhöjd är det lägsta av Respawn Height Y och höjden en meter under den lägsta spawnpunkten (eller en meter under `y = 0` om det ligger lägre). Placera spawnpunkterna strax ovanför marken.
 
-Som respawnhöjd använder rörelsekontrollern det lägsta av `respawnHeightY` och höjden en meter under världens lägsta spawnpunkt. När spawnpunkter saknas räknas den metern från `y = 0`. Placera spawnpunkterna strax ovanför marken.
+## Referenskamera [#reference-camera]
+
+När världen läses in kopierar spelet följande inställningar från referenskameran till spelarens kameror och inaktiverar sedan referenskameran.
+
+| Inställning | Spelarkamerans inställning |
+|---|---|
+| Far clipping plane | Det angivna värdet, högst 25 000 m om Allow Extreme Far Clip Plane inte är aktiverat bland de avancerade inställningarna. |
+| HDR | Det angivna värdet. |
+| Clear flags and background | De angivna värdena. |
+| Post Process Layer | Volymens lagermask, med lager 13 tillagt för spelets egen volym och lager 12 borttaget. Efterbearbetning är alltid aktiv, även om lagret är inaktiverat. |
+| Flare Layer | Läggs till om referenskameran har komponenten. |
+| Steam Audio Listener | Endast `applyReverb`, `reverbType`, `useAllProbeBatches` och `probeBatches`, samt kamerans Steam Audio Baked Listener när typen av efterklang är bakad. |
+
+Det närmaste klippplanet ligger alltid på `0.01` och djuptexturen är alltid aktiverad. Inställningen Culling Mask kopieras inte. Spelarna ser alltid alla lager utom de reserverade (se [Lager](/cck/layers)). Om referenskameran saknas används spelets standardinställningar med ett bortre klippplan på 1 000 m, HDR aktiverat och en skybox som bakgrund.
+
+## Spelarnas röster [#player-voices]
+
+Komponenterna på referenskamerans GameObject fungerar även som mall för de andra spelarnas röster.
+
+| Komponent | Effekt på spelarnas röster |
+|---|---|
+| `AudioSource` | Spelet inaktiverar komponenten. Så länge `mute` är aktiverat tystas alla spelares röster. |
+| `AudioLowPassFilter`, `AudioHighPassFilter`, `AudioEchoFilter`, `AudioDistortionFilter`, `AudioReverbFilter`, `AudioChorusFilter` | Varje röst får samma filter med samma inställningar, inklusive om filtret är aktiverat. |
+| `SteamAudioSource` | Varje röst får komponentens inställningar (binauralt ljud, luftabsorption, riktverkan, ljudavskärmning med mera) och undantas då från spelets egen ljudavskärmning. |
+
+Spelet läser komponenterna på nytt varje bildruta. Ändringar, exempelvis via en animation, påverkar därmed alla röster samtidigt på den aktuella klienten. Med ljudkällans `mute` går det att tysta alla under en föreställning, eller att slå på ett lågpassfilter så att rösterna låter dämpade under vatten. En Unity-händelse kan även ändra `AudioSource.mute` eftersom skrivmetoden är tillåten i världar (se [Tillåtna komponenter](/cck/allowed-components)). Röster från spelare som ansluter senare får också de aktuella inställningarna.
 
 ## Avancerade inställningar för världsregler [#advanced-settings-world-rules]
 
-Världens egna regler gäller bara när `useAdvancedSettings` är aktiverat. Med standardinställningarna tillåter spelet flygning, props, portaler och namnskyltar och använder standardprofilen för markering samt standardmatrisen för kollisioner.
+Reglerna gäller bara när Advanced Settings (`useAdvancedSettings`) är aktiverat. Annars tillämpar spelet standardinställningarna, som tillåter flygning, props, portaler, namnskyltar och zoom samt använder standardprofilen för markering och standardmatrisen för kollisioner.
 
-| Namn | Typ | Standardvärde | Beskrivning |
-|------|-----|---------------|-------------|
-| `useAdvancedSettings` | `bool` | `false` | Huvudreglage för de avancerade inställningarna. |
-| `allowSpawnables` | `bool` | `true` | Tillåter spelare att spawna props. |
-| `allowPortals` | `bool` | `true` | Tillåter spelare att placera ut portaler. |
-| `allowFlying` | `bool` | `true` | Tillåter flygning. Om inställningen stängs av för spelet tillbaka spelare som flyger till marken. |
-| `showNamePlates` | `bool` | `true` | Styr om spelarnas namnskyltar visas. |
-| `enableZoom` | `bool` | `true` | Styr zoom i skrivbordsläge även när de avancerade inställningarna är avstängda. |
-| `enableDepthNormals` | `bool` | `false` | Avsett för rendering av djupnormaler som shaders kan använda. Den aktuella spelbuilden läser inte fältet. |
-| `allowExtremeFarClippingPlane` | `bool` | `false` | Låter spelet kopiera referenskamerans bortre klippplan utan den vanliga övre gränsen. Fältet hette tidigare `allowCustomFarClippingPlane`. |
-| `highlightProfile` | `HighlightProfile` | ingen | Highlight Plus-profil för konturerna runt interaktiva objekt. Fältet visas bara när tillägget Highlight Plus finns, och om ingen profil har valts använder spelet standardprofilen. |
+| Etikett i Inspector | Fält | Standardvärde | Beskrivning |
+|---|---|---|---|
+| Advanced Settings | `useAdvancedSettings` | `false` | Huvudreglage. |
+| Allow Spawning Props | `allowSpawnables` | `true` | Spelarna kan spawna props. |
+| Allow Spawning Portals | `allowPortals` | `true` | Spelarna kan placera ut portaler. |
+| Allow Flight Mode | `allowFlying` | `true` | Spelarna kan flyga. Om inställningen stängs av förs flygande spelare tillbaka till marken. |
+| Show Nameplates | `showNamePlates` | `true` | Visar spelarnas namnskyltar. |
+| Allow Desktop Zoom | `enableZoom` | `true` | Zoom i skrivbordsläge. Om inställningen stängs av blockeras zoomkommandot, men spelaren behåller det egna synfältet i skrivbordsläge. |
+| Enable Depth Normals | `enableDepthNormals` | `false` | Avsett för rendering av djupnormaler som shaders kan använda. Den aktuella spelbuilden läser inte fältet. |
+| Allow Extreme Far Clip Plane | `allowExtremeFarClippingPlane` | `false` | Kopierar referenskamerans bortre klippplan utan gränsen på 25 000 m. Fältet hette tidigare `allowCustomFarClippingPlane`. |
+| Highlighting Profile | `highlightProfile` | ingen | Highlight Plus-profil för konturer runt interaktiva objekt. Visas bara när tillägget Highlight Plus finns. Om ingen profil har valts används standardprofilen. |
 
-Spelarna ser de aktiva reglerna i spelmenyn, där det framgår om flygning, props, portaler, namnskyltar eller zoom har stängts av eller om världens fysik har ändrats.
+De aktiva reglerna visas för spelarna i spelmenyn (flygning, props, portaler, namnskyltar eller zoom är avstängda, eller världens fysik har ändrats).
 
-Det dolda fältet `enableBuilder` serialiseras fortfarande trots att spelet inte använder det. Fältet `fov` har tagits bort eftersom spelarna numera väljer synfält bland sina tillgänglighetsinställningar.
+En spelare som försöker spawna en prop när Allow Spawning Props är avstängt får meddelandet "Cannot spawn prop" med texten "Props are not allowed in this world". Vid försök att placera en portal när Allow Spawning Portals är avstängt visas "Cannot drop portal" med texten "Portals are not allowed in this world".
+
+Det gamla fältet `fov` har tagits bort eftersom synfältet numera är en tillgänglighetsinställning för spelaren. Fälten för byggverktyget och objektkatalogen från äldre CCK-versioner serialiseras fortfarande men är dolda, och inget i den aktuella spelbuilden läser dem.
 
 ## Avancerade inställningar för rörelse och gravitation [#advanced-settings-movement-and-gravity]
 
-| Namn | Standardvärde | Beskrivning |
-|------|---------------|-------------|
-| `baseMovementSpeed` | `2` | Gångfart. |
-| `sprintMultiplier` | `2` | Fartfaktor när spelaren sprintar. |
-| `strafeMultiplier` | `1` | Fartfaktor för rörelse i sidled. |
-| `crouchMultiplier` | `0.5` | Fartfaktor när spelaren hukar sig. |
-| `proneMultiplier` | `0.3` | Fartfaktor när spelaren ligger ner. |
-| `flyMultiplier` | `5` | Fartfaktor när spelaren flyger. |
-| `inAirMovementMultiplier` | `1` | Multiplikator för spelarens möjlighet att styra i luften. |
-| `jumpHeight` | `1` | Impulsen som sätter spelaren i rörelse vid ett hopp. |
-| `airFriction` | `0.3` | Friktion som verkar när spelaren befinner sig i luften, faller eller svävar i tyngdlöshet. |
-| `gravity` | `18` | Spelarnas grundgravitation. |
-| `objectGravity` | `9.81` | Fysikobjektens grundgravitation. Värdet tilldelas även `Physics.gravity`. |
-| `playerGravityAlignmentMode` | `Auto` | Standardläge för spelarens orientering efter gravitationen, med samma alternativ som i [Gravity Zone](gravity-zone). |
-| `playerGravityCustomAlignmentValue` | `0` | Rotationshastighet i grader per sekund i läget `Custom`, begränsad till intervallet 0 till 3 600. |
+| Etikett i Inspector | Fält | Standardvärde | Beskrivning |
+|---|---|---|---|
+| Base Movement Speed | `baseMovementSpeed` | `2` | Gångfart. |
+| Sprint Multiplier | `sprintMultiplier` | `2` | Fartfaktor vid sprint. Värden under `0.01` tillämpas som `0.01`. |
+| Strafe Multiplier | `strafeMultiplier` | `1` | Fartfaktor vid rörelse i sidled. |
+| Crouch Multiplier | `crouchMultiplier` | `0.5` | Fartfaktor när spelaren hukar sig. |
+| Prone Multiplier | `proneMultiplier` | `0.3` | Fartfaktor när spelaren ligger ner. |
+| Fly Multiplier | `flyMultiplier` | `5` | Fartfaktor vid flygning. |
+| In-Air Movement Multiplier | `inAirMovementMultiplier` | `1` | Multiplikator för spelarens möjlighet att styra i luften. |
+| Jump Height | `jumpHeight` | `1` | Hoppimpuls. Negativa värden tillämpas som `0`. |
+| Air Friction | `airFriction` | `0.3` | Friktion när spelaren befinner sig i luften, faller eller svävar i tyngdlöshet. Negativa värden tillämpas som `0`. |
+| Player Gravity | `gravity` | `18` | Spelarnas grundgravitation. |
+| Object Gravity | `objectGravity` | `9.81` | Fysikobjektens grundgravitation. Ändrar även `Physics.gravity` i Unity. |
+| Player Gravity Alignment Mode | `playerGravityAlignmentMode` | `Auto` | Standardläge för spelarens orientering efter gravitationen, med samma alternativ som i [Gravity Zone](gravity-zone). |
+| Rotation Speed (Degrees/second) | `playerGravityCustomAlignmentValue` | `0` | Grader per sekund i läget `Custom`. Begränsas till intervallet 0 till 3 600. |
 
-Om något av värdena är NaN eller oändligt loggar spelet en varning och återgår till standardvärdena för samtliga fält i tabellen. Om ett värde avviker från standardvärdet markerar spelet att världen har ändrad fysik.
+Om något av värdena är NaN eller oändligt loggar spelet `Attempted to apply NaN/Infinite world movement settings values. Ignoring...` och använder standardvärdena för samtliga fält. Om något värde avviker från standardvärdet markeras världen som en värld med ändrad fysik. Gränserna för Sprint Multiplier, Jump Height och Air Friction gäller även värden som anges vid körning. De begränsar bara de värden som tillämpas på spelaren, så fälten behåller de angivna värdena och räknas fortfarande med vid markeringen.
 
 ## Avancerade inställningar för kollisionsmatrisen [#advanced-settings-collision-matrix]
 
-| Namn | Typ | Beskrivning |
-|------|-----|-------------|
-| `useCustomCollisionMatrix` | `bool` | Låter `collisionMatrix` ersätta standardmatrisen. |
-| `collisionMatrix` | `List<CVRCollisionListWrapper>` | Triangulär tabell som anger vilka lager som får kollidera med innehållslagren 16 till 31. Standardvärdet för varje kombination är `true`. |
+| Etikett i Inspector | Fält | Beskrivning |
+|---|---|---|
+| Use Custom Collision Matrix | `useCustomCollisionMatrix` | Tillämpar tabellen nedan i stället för standardmatrisen. |
+| (tabell) | `collisionMatrix` | Triangulär tabell över vilka lager som kolliderar med innehållslagren 16 till 31. Standardvärdet för alla kombinationer är `true`. |
 
-`CaptureCollisionMatrix()` läser in projektets aktuella fysikinställningar i tabellen. Inställningarna för kollision med lager 8, som tillhör den lokala spelaren, uppdaterar även rörelsekontrollerns kollisionslager. Utan en anpassad matris kan varken lager 5 eller 15 kollidera med något av lagren 16 till 31.
+Capture Collision Matrix fyller tabellen med projektets aktuella fysikinställningar. Kollisioner med lager 8 (den lokala spelaren) avgör även vad spelarens egen kapsel kolliderar med. Utan en anpassad matris kolliderar varken lager 5 eller 15 med lagren 16 till 31. Om rader saknas i den anpassade tabellen eller en rad är för kort räknas varje saknad post som `true`, så att de berörda lagerparen kolliderar.
 
-## Objektkatalog [#object-catalog]
+## Efterklang och ljudavskärmning för röster [#voice-reverb-and-occlusion]
 
-I `objectCatalogCategories` (`List<CVRObjectCatalogCategory>`) och `objectCatalogEntries` (`List<CVRObjectCatalogEntry>`) finns byggverktygets katalogdata, men själva verktyget är inte längre aktivt och `enableBuilder` används inte.
+Med två experimentella ljudinställningar kan spelarna höra hur världens akustik påverkar röster. Båda är avstängda som standard, så de bör ses som tillval och innehållets funktion bör inte vara beroende av dem.
+
+Med Reverb Zones Affect Voices aktiverat (Settings, Audio, Experimental) lägger världens `AudioReverbZone`-komponenter även till efterklang på andra spelares röster. Varje bildruta väljer spelet den aktiva zon som påverkar lyssnaren mest. Effekten är som starkast inom zonens `minDistance` och avtar till noll vid `maxDistance`. Den valda zonens efterklangsinställningar används, med rumsnivån skalad efter hur stark effekten är. Bara en zon påverkar rösterna åt gången, och efterklangszoner på avatarer och props räknas inte.
+
+Med Occlusion aktiverat (i samma avsnitt) bygger spelet geometri för ljudavskärmning i världen en gång, när inställningen aktiveras eller när världen läses in med inställningen aktiverad. Om världen har `SteamAudioStaticMesh`-komponenter med exporterade data används endast dessa. Annars samlar spelet in världens colliders som är aktiverade och aktiva, inte fungerar som utlösare, inte är Wheel Collider eller Character Controller, inte är kopplade till en Rigidbody, ligger på lager 0, 3 eller 16 till 31 och inte ligger under ett gripbart objekt eller en prop. Geometrin är en ögonblicksbild. En collider som senare flyttas eller inaktiveras räknas fortfarande på den plats där den befann sig när geometrin byggdes. Ljudkällor i världen med en egen `SteamAudioSource` undantas från ljudavskärmningen, liksom röster om referenskameran har en `SteamAudioSource` (se [Spelarnas röster](#player-voices)).
+
+En tredje experimentell inställning, Duck Content For Voices på sidan Audio i snabbmenyn (också avstängd som standard), sänker ljudnivån för avatarer, props, världar och videospelare med cirka 6 dB medan en spelare vars röst når lyssnaren med minst en fjärdedel av full förstärkning talar. Därefter återställs ljudnivån gradvis.
 
 ## Metoder [#methods]
 
-Varje skrivmetod i listan ändrar sitt värde och anropar sedan `ApplyMovementSettings()`, så att rörelsen kan justeras medan spelet körs via en Unity-händelse, en [CVR Interactable](cvr-interactable) eller ett skript.
+Följande metoder kan anropas via Unity-händelser i världen, bland annat med åtgärden Method Call på en [CVR Interactable](cvr-interactable). De påverkar bara klienten där händelsen körs.
 
-`SetBaseMovementSpeed`, `SetSprintMultiplier`, `SetStrafeMultiplier`, `SetCrouchMultiplier`, `SetProneMultiplier`, `SetFlyMultiplier`, `SetInAirMovementMultiplier`, `SetJumpHeight`, `SetAirFriction`, `SetGravity`, `SetObjectGravity`, `SetPlayerGravityAlignmentMode(int)`, `SetPlayerGravityCustomAlignmentValue`.
+| Metod | Effekt |
+|---|---|
+| `SetBaseMovementSpeed(float)`, `SetSprintMultiplier(float)`, `SetStrafeMultiplier(float)`, `SetCrouchMultiplier(float)`, `SetProneMultiplier(float)`, `SetFlyMultiplier(float)`, `SetInAirMovementMultiplier(float)`, `SetJumpHeight(float)`, `SetAirFriction(float)`, `SetGravity(float)`, `SetObjectGravity(float)`, `SetPlayerGravityCustomAlignmentValue(float)` | Ändrar motsvarande värde och tillämpar det direkt. |
+| `SetPlayerGravityAlignmentMode(int)` | `0` Auto, `1` Disabled, `2` Instantly, `3` Custom. Övriga tal ignoreras. |
+| `ApplyMovementSettings()` | Tillämpar de aktuella rörelse- och gravitationsvärdena på nytt. |
+| `SetPlayerRemotePlayerVisibility(bool)` | Döljer eller visar alla andra spelare på den aktuella klienten. På HUD visas "Player visibility changed by world!" och "Other players are now hidden for you" (eller visible). |
+| `SetPlayerPropVisibility(bool)` | Döljer eller visar alla spawnade props på den aktuella klienten. När props döljs tas även spelarens egna props bort och meddelandet "Your props were removed" med texten "This world hides props for you" visas på HUD. Spelaren hindras av samma skäl från att spawna props tills de visas igen. |
 
-I spelbuilden finns även följande metoder.
-
-| Metod | Beskrivning |
-|-------|-------------|
-| `ApplyMovementSettings()` | Uppdaterar rörelse och gravitation utifrån de aktuella värdena. |
-| `SetPlayerRemotePlayerVisibility(bool)` | Styr om andra spelare visas. |
-| `SetPlayerPropVisibility(bool)` | Styr om props visas. |
-| `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Hanterar instanser av [CVR Video Player](cvr-video-player). |
-| `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Ger de respawnhöjder som faktiskt används. |
-| `GetReferenceCamera()` | Hämtar komponenten `Camera` från `referenceCamera` om den finns där (CCK). |
+Skrivmetoderna för rörelse och gravitation har bara effekt när Advanced Settings är aktiverat. Annars fortsätter spelet att tillämpa standardvärdena oavsett vilka värden som anges. Båda synlighetsinställningarna återställs så att spelare och props visas igen när spelaren lämnar världen. C#- och Lua-skript kan inte anropa metoderna direkt. Ett C#-skript i en värld döljer spelare eller props med `CVR.WorldSettings.SetPlayerVisibility` och `SetPropVisibility` (se [Världsinställningar](/wasm/api/world-settings)) och ändrar den lokala spelarens rörelse med `CVR.LocalPlayer.CharacterController` (se [Styrning av spelarfiguren](/wasm/api/character-controller)).
 
 ## Avstånd från origo [#distance-from-the-origin]
 
-Spelet håller spelarna inom 50 000 m från världens origo. Teleportering utanför gränsen nekas, och spelare eller säten som hamnar längre bort spawnas om. Övriga gränser som spelet tillämpar finns under [innehållsgränser](/cck/content-limits).
+Spelet håller spelarna inom 50 000 m från världens origo. Teleportering utanför gränsen nekas och spelare eller säten som hamnar längre bort spawnas om. Övriga gränser som spelet tillämpar finns under [Innehållsgränser](/cck/content-limits).
 
 ## Vidare läsning [#related]
 
-Närliggande komponenter är [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) och [CVR Warp Point](cvr-warp-point).
-
-## Källa [#source]
-
-Komponenten finns som `ABI.CCK.Components.CVRWorld` i `Assembly-CSharp.dll`.
+Se [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) och [CVR Warp Point](cvr-warp-point).

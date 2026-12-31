@@ -1,35 +1,43 @@
 ---
 title: "CVR Snapping Point"
-description: "Tartuttavien esineiden ja kiinnitysten kohdistuspiste, jossa kiinnittyminen ja irtoaminen laukaisevat eri tapahtumat."
+description: "Tartuttavien esineiden ja kiinnitysten kiinnityspiste, jossa kiinnittyminen ja irtoaminen laukaisevat tapahtumat."
 source: "ABI.CCK.Components.CVRSnappingPoint (Assembly-CSharp.dll)"
-sourceHash: "2f9c4cec1284"
+sourceHash: "06f66856ec79"
 ---
 
-CVR Snapping Point määrittää kiinnityspisteen kädessä pidettävälle esineelle, jolla on [CVR Pickup Object](cvr-pickup-object) -komponentti. Esine asettuu pisteeseen, kun jokin sen kiinnitysviitteistä vastaa pisteen tyyppiä ja tulee riittävän lähelle. Käytä pistettä esimerkiksi esineen pidikkeessä ja liitä sen tapahtumiin toiminnot, joiden pitää käynnistyä, kun esine asettuu paikalleen tai vedetään irti.
+CVR Snapping Point on piste, johon kädessä pidettävä [CVR Pickup Object](cvr-pickup-object) kiinnittyy, kun jokin sen kiinnitysviitteistä vastaa pisteen tyyppiä ja tulee lähelle. Käytä pistettä esimerkiksi esineen pidikkeessä tai kotelossa ja liitä sen tapahtumiin toiminnot, joiden pitää käynnistyä esineen kiinnittyessä tai irrotessa.
 
 <Badge text="Sallittu paikallisen pelaajan avatarissa, propeissa ja maailmoissa" variant="success" />
 
-## Kentät [#fields]
+Avatarissa piste säilyy vain paikallisen pelaajan avatarissa. Muiden pelaajien peliasiakkaissa olevista avatarin kopioista piste puuttuu, joten vain avataria käyttävä pelaaja voi kiinnittää esineitä sen pisteisiin.
+
+## Kentät
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
-| `type` | `string` | | Vapaamuotoinen tunniste. Vain kiinnitysviitteet, joiden `allowedType` vastaa tätä tunnistetta, huomioidaan. |
-| `distance` | `float` | `0.05` | Kiinnittymissäde metreinä. |
-| `onSnapped` | `UnityEvent` | | Laukeaa, kun tartuttava esine tai kiinnitys kiinnittyy tähän pisteeseen. |
+| `type` | `string` | | Tunniste, jota kiinnitysviitteiden on vastattava. Viite kelpaa vain, jos sen `allowedType` vastaa tekstiä täsmälleen myös kirjainkoon osalta. Tyhjä tyyppi vastaa tyyppiä `default`, joten tyhjä piste ja tyhjä viite sopivat yhteen. |
+| `distance` | `float` | `0.05` | Kiinnittymissäde metreinä maailmakoordinaatistossa. GameObjectin skaala ei vaikuta säteeseen. |
+| `onSnapped` | `UnityEvent` | | Laukeaa, kun tartuttava esine tai kiinnitys kiinnittyy pisteeseen. |
 | `onReleased` | `UnityEvent` | | Laukeaa, kun kiinnittynyt objekti irtoaa pisteestä. |
 
-Kun piste on valittu, editori näyttää sen kiinnittymissäteen valkoisena rautalankapallona, johon on merkitty akselit. Tumma pallo osoittaa irtoamisrajan, jonka säde on 1,25 kertaa kiinnittymissäde.
+Kun piste on valittu, editori piirtää säteen valkoisena rautalankapallona, johon on merkitty akselit. Tumma pallo osoittaa irtoamisrajan, jonka säde on 1,25 kertaa kiinnittymissäde.
 
-## Toiminta [#behaviour]
+## Kädessä pidettävän esineen kiinnittyminen
 
-Piste rekisteröityy metodissa `Start` pelin `CVRSnappingPointManager`-järjestelmään, joka päivittää luettelonsa aina, kun GameObject otetaan käyttöön tai poistetaan käytöstä. Kun GameObject tuhotaan, järjestelmä poistaa pisteen luettelosta.
+Kun pelaaja pitää esinettä kädessään, peli etsii lähimmän käytössä olevan kiinnityspisteen, joka vastaa jotakin esineen kiinnitysviitettä ja jonka etäisyys kyseisestä viitteestä on enintään `distance`. Peli siirtää esinettä niin, että viitepiste osuu kiinnityspisteeseen. Vain sijainti muuttuu, ja esine säilyttää käden mukaisen kiertonsa. Esine pysyy kiinni, kunnes käden liike veisi viitteen niin kauas pisteestä, että etäisyys ylittäisi 1,25 kertaa arvon `distance`.
 
-Kun pelaaja pitää tartuttavaa esinettä kädessään, peli etsii lähimmän kiinnityspisteen, joka vastaa jonkin kiinnitysviitteen tyyppiä ja jonka etäisyys kyseisestä viitteestä on enintään `distance`. Piste vetää esineen paikalleen niin, että viitepiste ja kiinnityspiste osuvat kohdakkain. Esine pysyy kiinni, kunnes kiinnitysviite on pisteestä kauempana kuin `1.25 * distance`.
+`onSnapped` laukeaa esineen kiinnittyessä pisteeseen. `onReleased` laukeaa samassa pisteessä, kun pelaaja vetää esineen kantaman ulkopuolelle tai esine kiinnittyy toiseen pisteeseen. Otteesta irrottaminen ei laukaise kumpaakaan tapahtumaa, ja piste lakkaa vetämästä esinettä, kun kukaan ei enää pidä sitä kädessään. Esine käyttäytyy tällöin normaalisti. Poista esineeltä painovoima tai tee siitä kinemaattinen, jos sen on tarkoitus pysyä pidikkeessä.
 
-`onSnapped` laukeaa, kun esineen kiinnittyminen uuteen pisteeseen alkaa, ja `onReleased` laukeaa edellisessä pisteessä, kun esine siirtyy pois tai kiinnittyy muualle. Kun [CVR Attachment](cvr-attachment) käyttää kiinnityspistettä kiinnitystyyppinä, se laukaisee samat tapahtumat. `onSnapped` laukeaa kiinnityksen kohdistuessa GameObjectiin, jolla on CVR Snapping Point -komponentti, ja `onReleased` laukeaa kiinnityksen irrotessa.
+Esinettä pitelevän pelaajan peliasiakas laskee kiinnittymisen ja laukaisee tapahtumat. Muut pelaajat näkevät esineen siirtyvän paikalleen normaalin synkronoinnin kautta, mutta heidän peliasiakkaissaan `onSnapped` ja `onReleased` eivät laukea. Käytä tapahtumia paikallisiin vaikutuksiin tai käynnistämään toiminto, joka synkronoituu itsenäisesti.
 
-Kun sisältö latautuu, peli suodattaa tapahtumat `onSnapped` ja `onReleased` muiden CCK-tapahtumien tapaan. Suodatus poistaa kielletyt kutsut sekä kutsut, jotka kohdistuvat sisällön ulkopuoliseen objektiin.
+Peli lukee pisteen kentän `type` kerran pisteen käynnistyessä, joten myöhemmät muutokset eivät vaikuta siihen. Kiinnitysviitteen `allowedType` luetaan aina esineeseen tartuttaessa, joten muutos tulee voimaan seuraavalla tarttumiskerralla. Komponentin tai sen GameObjectin poistaminen käytöstä estää pisteen käytön, kunnes se otetaan jälleen käyttöön.
 
-## Aiheesta lisää [#related]
+## Kiinnitykset
 
-Kiinnityspisteen toiminnan toteuttavat `ABI.CCK.Components.CVRSnappingPoint` ja `ABI_RC.Core.InteractionSystem.BasePickupHandler` kokoonpanossa `Assembly-CSharp.dll`. Määritä kiinnitysviitteet [CVR Pickup Object](cvr-pickup-object) -komponentissa. Kiinnityksiä käsitellään sivulla [CVR Attachment](cvr-attachment).
+Kun [CVR Attachment](cvr-attachment) käyttää kiinnityspistettä kiinnitystyyppinä, samat tapahtumat laukeavat. `onSnapped` laukeaa kiinnityksen kohdistuessa GameObjectiin, jolla on tämä komponentti, ja `onReleased` kiinnityksen irrotessa. Kiinnitys valitsee lähimmän aktiivisen kiinnityspisteen oman tyyppiluettelonsa ja suurimman kiinnitysetäisyytensä perusteella. Pisteen `distance` ei vaikuta valintaan.
+
+Muiden CCK-tapahtumien tapaan peli tarkistaa tapahtumien `onSnapped` ja `onReleased` kutsut sisällön latautuessa ja poistaa käytöstä kielletyt tai sisällön ulkopuolisiin objekteihin kohdistuvat kutsut (katso [Sallitut komponentit](/cck/allowed-components)).
+
+## Aiheesta lisää
+
+Määritä kiinnitysviitteet [CVR Pickup Object](cvr-pickup-object) -komponentissa. Kiinnityksiä käsitellään sivulla [CVR Attachment](cvr-attachment).

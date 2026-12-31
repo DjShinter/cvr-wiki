@@ -1,52 +1,109 @@
 ---
 title: "Каталог привязок"
-description: "Обёртки типов .NET в Lua, состав модулей _CVRSpecial, System, CVR и TextMeshPro и общие методы поиска компонентов."
+description: "Работа с типами Unity и ChilloutVR из Lua: загрузка модулей через require, значимые типы, создание объектов, поиск компонентов и модули System, CVR и TextMeshPro."
 tags: [lua, api, bindings, reference]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
-sourceHash: "11b2091a008b"
+sourceHash: "b3ef7d43dc7a"
 ---
 
-Чтобы скрипт Lua мог работать с типом .NET, для этого типа должна существовать сгенерированная обёртка, а сам тип должен быть зарегистрирован в одном из модулей. Игра регистрирует `_CVRSpecial` для каждого скрипта, а модули `System`, `UnityEngine`, `UnityEngine.AI`, `UnityEngine.UI`, `CVR`, `CVR.CCK`, `TextMeshPro` и `RCC` регистрируются при вызове `require()`. Если тип не указан ни в одном модуле, из Lua он недоступен.
+Скрипту Lua доступны только те типы и члены, которые предоставляет игра. Такие игровые API, как `PlayerAPI` и `Storage`, доступны каждому скрипту под [глобальными именами](./globals). Типы Unity, компоненты CCK и некоторые типы игры входят в модули, которые загружаются через `require`. Если типа или члена нет в перечне доступных привязок Lua, скрипт не сможет им воспользоваться, даже если он есть в Unity.
 
-Каталог занимает три страницы. На этой странице описаны устройство обёрток, состав модулей `_CVRSpecial`, `System`, `CVR` и `TextMeshPro`, методы поиска компонентов и удалённый модуль `CVR.Network`. Сведения о модулях `UnityEngine`, `UnityEngine.AI` и `UnityEngine.UI` собраны в разделе [«Привязки UnityEngine»](./bindings-unityengine), а модулям `CVR.CCK` и `RCC` посвящён раздел [«Привязки CCK и RCC»](./bindings-cck).
+Перечни модулей занимают три страницы. Здесь описаны работа с типами из Lua, объекты игрового API, поиск компонентов и небольшие модули `System`, `CVR` и `TextMeshPro`. На странице [Привязки UnityEngine](./bindings-unityengine) описаны `UnityEngine`, `UnityEngine.AI` и `UnityEngine.UI`, а на странице [Привязки CCK и RCC](./bindings-cck) собраны сведения о `CVR.CCK` и `RCC`.
 
-## Устройство обёрток [#how-wrappers-work]
+## Модули [#modules]
 
-В каждом классе модуля, например `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule` в `Assembly-CSharp.dll`, зарегистрированные типы перечислены в наборе `RegisteredTypes`. На каждый тип в этом наборе приходится до трёх классов-обёрток.
-
-| Обёртка | Назначение |
-| --- | --- |
-| `_LUAINSTANCE_Scripted<Name>` | Обёртка экземпляра. Через неё доступны методы, которые вы вызываете у конкретного объекта. |
-| `_LUASTATIC_Scripted<Name>` | Обёртка статических членов. Обращайтесь к ним через `Module.Name.StaticMember` после вызова `require`. |
-| `_LUASTRUCT_Scripted<Name>` | Обёртки типов значений для структур Unity, таких как `Vector3` и `Bounds`. Они передаются по значению. |
-
-Перед чтением или записью свойства, а также перед вызовом метода обёртка проверяет доступ через `CheckIfCanAccessProperty` или `CheckIfCanAccessMethod`. Правила этих проверок описаны на странице [«Контекст и разрешения»](./context-and-permissions). Чтобы узнать, входит ли нужный член типа в доступный API, сверяйтесь с классом-обёрткой. Если члена нет в обёртке, скрипт не сможет им воспользоваться, даже если он есть в Unity.
-
-В таблицах собраны члены типов, которые нужны большинству скриптов. Полный набор перегрузок можно уточнить в классе-обёртке.
-
-## `_CVRSpecial` (автоматическая загрузка) [#_cvrspecial-always-loaded]
-
-`LuaScriptFactory.ForLuaBehaviour` регистрирует этот модуль для каждого скрипта и предоставляет объекты API под [глобальными именами](./globals), поэтому отдельный вызов `require` не нужен.
-
-| Тип с обёрткой | Назначение | Страница |
+| Модуль | Загрузка | Что доступно |
 | --- | --- | --- |
-| `ABI_RC.API.PlayerAPI` | `LocalPlayer`, `AllPlayers`, `RemotePlayers`, `PlayerCount`, `FindPlayerByUserId`, `FindPlayerByUsername`, `GetClosestPlayer`, `IsFriendsWith`. | [PlayerAPI](./player-api) |
-| `ABI_RC.API.Player` | Локальный или удалённый игрок. Доступны сведения об игроке, основные параметры, положения, перемещение, телепортация, полёт, веса IK и изображение профиля. | [PlayerAPI](./player-api#player) |
-| `ABI_RC.API.Player.CoreParameters` | Основные параметры Animator (`Player.Core`), доступные только для чтения. | [PlayerAPI](./player-api#core-parameters) |
-| `ABI_RC.API.AvatarAPI` | `LocalAvatar`, `CurrentAvatar`. | [AvatarAPI](./avatar-api) |
-| `ABI_RC.API.Avatar` | Аватар. Доступны идентификатор, игрок, который его использует, рост, кости, параметры Animator и изображение. | [AvatarAPI](./avatar-api#avatar) |
-| `ABI_RC.API.InstancesAPI` | `InstanceID`, `InstanceName`, `InstancePrivacy`, `IsConnected`, `IsHomeInstance`, `Ping`. | [InstancesAPI](./instances-api) |
-| `ABI_RC.API.SpawnableAPI` | `AllSpawnables`, `MySpawnables`, `OthersSpawnables`. | [SpawnableAPI](./spawnable-api) |
-| `ABI_RC.API.Spawnable` | Предмет. Доступны идентификаторы, игрок, разместивший предмет, корневой объект и изображение. | [SpawnableAPI](./spawnable-api#spawnable) |
-| `ABI_RC.API.WorldAPI` | `CurrentWorld`. | [WorldAPI](./world-api) |
-| `ABI_RC.API.World` | `WorldID` и изображение мира. | [WorldAPI](./world-api#world) |
-| `ABI_RC.API.DebugAPI` | `RuntimeGizmos`. | [DebugAPI](./debug-api) |
-| `ABI_RC.API.RuntimeGizmosAPI` | Гизмо в виде линий, стрелок, фигур, коллайдеров, мешей и текста. | [DebugAPI](./debug-api#runtimegizmos) |
-| `ABI_RC.Scripting.Persistence.PersistenceCollection` | Глобальный объект `Storage` с членами `Public`, `Private` и `GetPublicStorage`. | [Хранилище](./storage) |
-| `ABI_RC.Scripting.Persistence.BasePersistentStorage` | Общий базовый класс хранилищ. | [Хранилище](./storage#bin-members) |
-| `ABI_RC.Scripting.Persistence.PublicPersistentStorage` | Открытое хранилище. Другой контент может читать данные в виде незашифрованного JSON. | [Хранилище](./storage#public-bin) |
-| `ABI_RC.Scripting.Persistence.PrivatePersistentStorage` | Закрытое хранилище. Данные зашифрованы и доступны только владельцу. | [Хранилище](./storage#private-bin) |
-| `ABI_RC.Scripting.Persistence.PublicPersistentStorageReadonly` | Доступ к открытому хранилищу другого ресурса только для чтения. | [Хранилище](./storage#read-only-public-bin) |
+| `UnityEngine` | `UnityEngine = require("UnityEngine")` | Математические типы, игровые объекты и компоненты, рендеринг, анимация, физика, звук и частицы. [Привязки UnityEngine](./bindings-unityengine). |
+| `UnityEngine.AI` | `AI = require("UnityEngine.AI")` | `NavMesh` и `NavMeshAgent`. [Привязки UnityEngine](./bindings-unityengine#unityengineai). |
+| `UnityEngine.UI` | `UI = require("UnityEngine.UI")` | Компоненты uGUI, например `Button`, `Text` и `Slider`. [Привязки UnityEngine](./bindings-unityengine#unityengineui). |
+| `CVR` | `CVR = require("CVR")` | Номера слоёв, перечисления типов контента и рук. [Подробнее ниже](#cvr). |
+| `CVR.CCK` | `CCK = require("CVR.CCK")` | Компоненты CCK и их перечисления. [Привязки CCK и RCC](./bindings-cck). |
+| `TextMeshPro` | `TMP = require("TextMeshPro")` | Текстовые компоненты TextMeshPro. [Подробнее ниже](#textmeshpro). |
+| `RCC` | `RCC = require("RCC")` | Realistic Car Controller. [Привязки CCK и RCC](./bindings-cck#rcc-realistic-car-controller). |
+| `System` | `System = require("System")` | Нет членов для прямого вызова из скрипта. [Подробнее ниже](#system). |
+
+При любом другом имени `require` возвращает `nil`. Повторный вызов возвращает тот же модуль. Если в списке Bound Objects указан компонент из одного из этих модулей, игра сама загружает нужный модуль, чтобы скрипт мог работать с объектом. Для доступа к типам, перечислениям и конструкторам модуля всё равно нужен вызов `require`.
+
+## Работа с типами Unity [#working-with-unity-types]
+
+Типы с обёрткой сохраняют имена и члены типов Unity, поэтому назначение членов можно уточнять в документации Unity. В Lua используются имена из Unity 6, например `Rigidbody.linearVelocity` и `linearDamping`. Для Rigidbody старые имена `velocity`, `drag` и `angularDrag` по-прежнему работают как синонимы. У каждого типа Unity доступна только часть членов. На страницах модулей в таблицах указаны те, которые пригодятся в скриптах.
+
+Прочитать свойство можно через `object.property`, и присвоить ему значение можно таким же способом. Для записи объект должен находиться внутри собственного контента скрипта, как описано на странице [Контекст и разрешения](./context-and-permissions#reading-and-changing-objects).
+
+Векторы, кватернионы, цвета, прямоугольники и ограничивающие объёмы передаются по значению. При чтении `transform.position` скрипт получает копию, поэтому изменение её `.x` ничего не перемещает. Создайте новое значение и присвойте его целиком:
+
+```lua
+UnityEngine = require("UnityEngine")
+
+function Start()
+    local p = transform.position
+    transform.position = UnityEngine.Vector3(p.x, p.y + 1, p.z)
+end
+```
+
+Для векторов и кватернионов работают обычные операторы: векторы можно складывать и вычитать, вектор можно умножать и делить на число, два кватерниона можно перемножать, а умножение кватерниона на вектор поворачивает этот вектор. Оператор `==` сравнивает два значения.
+
+```lua
+local forward = PlayerAPI.LocalPlayer.GetViewPointRotation() * UnityEngine.Vector3.forward
+local target = transform.position + forward * 2
+```
+
+Для создания значения вызовите сам тип или соответствующую функцию `New` в модуле: `UnityEngine.Vector3(1, 2, 3)` и `UnityEngine.NewVector3(1, 2, 3)` равнозначны. Это работает для `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Color32`, `Rect` и целочисленных векторов. Статические члены доступны через сам тип, например `UnityEngine.Vector3.up`, `UnityEngine.Quaternion.Euler(0, 90, 0)` и `UnityEngine.Mathf.Clamp(x, 0, 1)`.
+
+Вызов `UnityEngine.GameObject("Name")` создаёт объект из любого скрипта, а при удалении контента игра удаляет и этот объект. Однако новый объект находится в корне сцены, за пределами иерархии аватара или предмета. Поэтому скрипт аватара или предмета считает его внешним и после создания не может его изменять. Создание мешей и вызовы `GameObject.Instantiate` и `GameObject.CreatePrimitive` работают только в скриптах мира. Создавать материалы, `Texture2D`, `Texture3D` и `RenderTexture` из Lua вообще нельзя.
+
+Перечисления доступны через модуль: `UnityEngine.ForceMode.Impulse`, `UnityEngine.HumanBodyBones.Head`, `UnityEngine.QueryTriggerInteraction.Collide`, `CCK.PropPrivacy.owner`.
+
+У метода Unity с параметром `out` соответствующее значение становится дополнительным результатом, а передавать этот параметр как аргумент не нужно. Для вызова `Physics.Raycast` с началом и направлением луча есть только одна форма: передайте все пять аргументов (начало, направление, максимальное расстояние, маску слоёв и режим учёта триггеров). Метод возвращает признак попадания и `RaycastHit`:
+
+```lua
+local hit, info = UnityEngine.Physics.Raycast(origin, direction, 50, UnityEngine.Physics.AllLayers, UnityEngine.QueryTriggerInteraction.Ignore)
+if hit then
+    print(info.point.ToString())
+end
+```
+
+Функция `typeof(value)` возвращает имя типа значения с обёрткой, `cast(value, "UnityEngine.Collider")` возвращает тот же объект с другим типом, а `IsValid(value)` проверяет, существует ли он ещё. Все три функции описаны на странице [Глобальные имена](./globals#helper-functions).
+
+## Объекты игрового API [#game-api-objects]
+
+Эти объекты доступны под глобальными именами без вызова `require`.
+
+| Объект | Назначение | Страница |
+| --- | --- | --- |
+| `PlayerAPI` | Списки игроков и их поиск: `LocalPlayer`, `AllPlayers`, `RemotePlayers`, `PlayerCount`, `FindPlayerByUserId`, `FindPlayerByUsername`, `GetClosestPlayer`, `IsFriendsWith`. | [PlayerAPI](./player-api) |
+| `Player` | Один игрок, локальный или удалённый: сведения об игроке, положения, перемещение, телепортация, полёт, веса IK, изображение профиля. | [PlayerAPI](./player-api#player) |
+| `Player.Core` | Основные параметры Animator игрока, доступные только для чтения. | [PlayerAPI](./player-api#core-parameters) |
+| `AvatarAPI` | `LocalAvatar`, а в скриптах аватара ещё и `CurrentAvatar`. | [AvatarAPI](./avatar-api) |
+| `Avatar` | Один аватар: идентификатор, игрок, использующий аватар, рост, кости, параметры Animator, изображение. | [AvatarAPI](./avatar-api#avatar) |
+| `InstancesAPI` | `InstanceID`, `InstanceName`, `InstancePrivacy`, `IsConnected`, `IsHomeInstance`, `Ping`. | [InstancesAPI](./instances-api) |
+| `SpawnableAPI` | `AllSpawnables`, `MySpawnables`, `OthersSpawnables`. | [SpawnableAPI](./spawnable-api) |
+| `Spawnable` | Один предмет: идентификаторы, игрок, разместивший предмет, корневой объект, изображение. | [SpawnableAPI](./spawnable-api#spawnable) |
+| `WorldAPI` | `CurrentWorld`. | [WorldAPI](./world-api) |
+| `World` | `WorldID`, изображение. | [WorldAPI](./world-api#world) |
+| `DebugAPI.RuntimeGizmos` | Отрисовка отладочных гизмо в виде линий, стрелок, фигур, коллайдеров, мешей и текста. | [DebugAPI](./debug-api#runtimegizmos) |
+| `Storage` | `Public`, `Private` и `GetPublicStorage`. | [Хранилище](./storage) |
+| `Storage.Public`, `Storage.Private` | Два хранилища данных собственного контента скрипта с одинаковым набором членов. | [Хранилище](./storage#bin-members) |
+| `Storage.Public` | Незашифрованный JSON, доступный для чтения из другого контента. | [Хранилище](./storage#public-bin) |
+| `Storage.Private` | Зашифрованные данные, доступные только владельцу. | [Хранилище](./storage#private-bin) |
+| Хранилище из `GetPublicStorage` | Доступ к открытому хранилищу другого ресурса только для чтения. | [Хранилище](./storage#read-only-public-bin) |
+
+## Поиск компонентов [#component-helpers]
+
+У каждого GameObject и большинства компонентов есть методы поиска компонентов по строковому имени типа. Передавайте полное имя типа, например `"UnityEngine.Transform"`, `"TMPro.TextMeshPro"` или `"ABI.CCK.Components.CVRSpawnable"`. Регистр букв не учитывается. У текстовых компонентов TextMeshPro, элементов uGUI, таких как `Button`, `Slider` и `Toggle`, и большинства компонентов RCC нет ни методов поиска, ни свойства `gameObject`. Сохраняйте ссылку на GameObject, на котором найден такой компонент.
+
+| Метод | Что возвращает |
+| --- | --- |
+| `GetComponent(typeName)` | Первый компонент указанного типа или `nil`. |
+| `GetComponentInChildren(typeName, includeInactive)` | Первый подходящий компонент на самом объекте или на его дочерних объектах. |
+| `GetComponentInParent(typeName, includeInactive)` | Первый подходящий компонент на самом объекте или на его родительских объектах. |
+| `GetComponents(typeName)` | Массив компонентов. |
+| `GetComponentsInChildren(typeName, includeInactive)` | Массив подходящих компонентов на самом объекте и его дочерних объектах. |
+| `GetComponentsInParent(typeName, includeInactive)` | Массив подходящих компонентов на самом объекте и его родительских объектах. |
+| `TryGetComponent(typeName)` | `true` и компонент либо `false` и `nil`. |
+
+Аргумент `includeInactive` необязателен. При вызове у компонента по умолчанию используется `false`. При вызове у GameObject методы `GetComponentInChildren` и `GetComponentInParent` по умолчанию используют `true`, а методы поиска нескольких компонентов используют `false`. Если тип с указанным именем не найден, в журнале скрипта появляется предупреждение `Type <name> not found in game.`, а метод возвращает `nil` или пустой массив. Исключение составляет `GetComponentInChildren` у GameObject: он ничего не записывает в журнал и вызывает ошибку, поэтому проверяйте имена перед вызовом. Если при поиске у GameObject ничего не найдено, метод возвращает пустой объект вместо `nil`. При сравнении через `==` он равен `nil`, однако в условии `if` считается истинным. Проверяйте результат через `IsValid(...)`. Если найден компонент типа без поддержки Lua, метод возвращает `nil`. Поиск работает на любом доступном скрипту объекте, однако найденные компоненты за пределами собственного контента в основном доступны только для чтения. Поиск требует заметных затрат ресурсов, поэтому лучше один раз найти компонент и сохранить ссылку на него. На странице [Получение компонентов](../recipes/getting-components) приведены примеры для каждого метода.
 
 ## `System` [#system]
 
@@ -54,9 +111,7 @@ sourceHash: "11b2091a008b"
 System = require("System")
 ```
 
-| Тип с обёрткой | Краткое описание |
-| --- | --- |
-| `System.ValueType` | Базовый тип для типов значений .NET. Его регистрируют, чтобы структуры Unity можно было передать в Lua и вернуть обратно. Своих членов у этой обёртки нет. |
+Модуль содержит `System.ValueType`, базовый тип для значимых типов .NET. У него нет собственных членов, он нужен для передачи структур Unity между Lua и игрой. Большинству скриптов загружать этот модуль не требуется.
 
 ## `CVR` [#cvr]
 
@@ -64,17 +119,14 @@ System = require("System")
 CVR = require("CVR")
 ```
 
-| Тип с обёрткой | Краткое описание |
+| Член типа | Назначение |
 | --- | --- |
-| `ABI_RC.Core.InteractionSystem.ControllerRay` | Луч взаимодействия для контроллера или режима без VR. Доступны его Transform, направление, луч другой руки и обычные члены компонента. |
-| `ABI_RC.Core.CVRLayers` | Статические индексы слоёв ChilloutVR, например `CVR.CVRLayers.PlayerNetwork`, `PlayerLocal`, `MirrorReflection`, `UI` и слоёв от `CVRContent1` до `CVRContent16`. Собирайте из них маски слоёв с помощью `bit32.lshift`. |
+| `CVR.CVRLayers` | Номера слоёв ChilloutVR, например `CVRLayers.PlayerLocal`, `PlayerNetwork`, `PlayerClone`, `MirrorReflection`, `Water`, `UI`, `UIInternal`, `PassPlayer`, `BlockPlayer`, `CameraOnly` и слои контента с `CVRContent1` по `CVRContent16`. Для преобразования номера в маску слоя используйте `bit32.lshift(1, layer)`, а для объединения масок используйте `bit32.bor`. |
+| `CVR.CVRContentType` | `Avatar`, `World`, `Spawnable`. Одно из этих значений принимает `Storage.GetPublicStorage`. |
+| `CVR.CVRHand` | `Left`, `Right`. |
+| `ControllerRay` | Луч взаимодействия игрока, который возвращают компоненты CCK для захвата предметов и взаимодействия: `hand`, `controllerTransform`, `RayDirection`, `otherRay`, `isDesktopRay`, `isHeadRay`, `isInteractionRay`. |
 
-Ещё два перечисления доступны напрямую через модуль.
-
-| Перечисление | Значения |
-| --- | --- |
-| `CVR.CVRContentType` | `Avatar`, `World`, `Spawnable`. Используется в `Storage.GetPublicStorage`. |
-| `CVR.CVRHand` | Рука, которой игрок взаимодействует с объектом. |
+В [примере проверки попадания лучом из точки обзора](../examples/viewpoint-raycast) маска слоёв составляется из `CVR.CVRLayers`.
 
 ## `TextMeshPro` [#textmeshpro]
 
@@ -82,34 +134,25 @@ CVR = require("CVR")
 TMP = require("TextMeshPro")
 ```
 
-| Тип с обёрткой | Краткое описание |
+Модуль предоставляет обёртки для `TMPro.TMP_Text` и двух его компонентов: `TMPro.TextMeshPro` (текст в мире) и `TMPro.TextMeshProUGUI` (текст на Canvas). У всех трёх доступен один и тот же небольшой набор членов:
+
+| Член типа | Описание |
 | --- | --- |
-| `TMP_Text` | Базовый класс текста. Доступны `text`, `fontSize`, `fontStyle`, `color`, `alignment`, свойства интервалов, `richText`, `maxVisibleCharacters`, `maxVisibleWords`, `maxVisibleLines`, `pageToDisplay`, `margin`, `textInfo`, предпочтительные и фактические размеры текста, `ForceMeshUpdate` и `SetText`. |
-| `TMPro.TextMeshPro` | Компонент текста в мировых координатах. Наследует все члены из строки выше. |
-| `TextMeshProUGUI` | Компонент текста для uGUI. Наследует все те же члены. |
+| `text : string` | Текст. Изменять его можно только у текстового объекта в собственном контенте скрипта. |
+| `fontSize : float` | Размер шрифта. |
+| `color : Color` | Цвет текста. |
+| `alpha : float` | Непрозрачность текста. |
+| `outlineColor : Color32` | Цвет обводки. |
+| `outlineWidth : float` | Ширина обводки. |
+| `alignment` | Выравнивание текста. |
+| `SetText(text)` | Задаёт текст. Другие перегрузки подставляют в `text` до восьми чисел с форматированием или принимают массив символов с необязательными начальным индексом и длиной. |
 
-Из `SetText(string)` убран флаг `syncTextInputBox`. Остальные перегрузки либо подставляют в текст до восьми чисел с форматированием, либо принимают `StringBuilder` или массив символов.
-
-## Поиск компонентов [#component-helpers]
-
-Во всех обёртках для `Component` и `GameObject` поиск по имени типа выполняют методы из `ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers` в `Assembly-CSharp.dll`. Передавайте в эти методы полное имя типа, например `"UnityEngine.Transform"` или `"TMPro.TextMeshPro"`.
-
-| Метод | Что возвращает |
-| --- | --- |
-| `GetComponent(typeName)` | Первый компонент указанного типа или `nil`. |
-| `GetComponentInChildren(typeName, includeInactive)` | Первый подходящий компонент на самом объекте или в его дочерних объектах. |
-| `GetComponentInParent(typeName, includeInactive)` | Первый подходящий компонент на самом объекте или в его родительских объектах. |
-| `GetComponents(typeName)` | Массив обёрток компонентов. |
-| `GetComponentsInChildren(typeName, includeInactive)` | Массив подходящих компонентов на самом объекте и в его дочерних объектах. |
-| `GetComponentsInParent(typeName, includeInactive)` | Массив подходящих компонентов на самом объекте и в его родительских объектах. |
-| `TryGetComponent(typeName)` | `true` и компонент либо `false` и `nil`. |
-
-Если не передать аргумент `includeInactive`, используется значение `false`. Если метод не находит тип по имени, он записывает предупреждение в журнал скрипта и возвращает `nil` или пустой массив. Примеры поиска приведены на странице [«Получение компонентов»](../recipes/getting-components).
+У объектов TextMeshPro в Lua нет свойств `gameObject` и `transform`. Если нужен GameObject с текстовым компонентом, сохраняйте ссылку на него при поиске. На странице [Вывод текста](../recipes/outputting-text) показано, как найти текстовый компонент и задать его текст.
 
 ## `CVR.Network` (удалён) [#cvrnetwork-removed]
 
-В прежних сборках игры модуль `CVR.Network` предоставлял `IncomingScriptNetworkMessage`, `OutgoingScriptNetworkMessage` и `SubscribeToScriptMessages`. В текущей сборке модуль не регистрирует ни одного типа, а вызов `require("CVR.Network")` возвращает `nil`, поэтому сетевой API из Lua недоступен.
+В прежних сборках игры модуль `CVR.Network` позволял передавать сообщения между скриптами. В текущей сборке игры вызов `require("CVR.Network")` возвращает `nil`, а сетевой API для Lua полностью отсутствует. У каждого игрока выполняется своя копия скрипта, и копии не могут обмениваться сообщениями. На странице [У каких игроков выполняется скрипт](./context-and-permissions#which-players-run-your-script) описано, как при этом показать всем игрокам один и тот же результат.
 
 ## См. также [#related]
 
-На странице [«Глобальные имена»](./globals) перечислены объекты, доступные без `require`. На странице [«Контекст и разрешения»](./context-and-permissions) описано, как проверяется каждое обращение к члену типа, а в разделе [«События»](./events) перечислены события Unity и CVR, которые игра передаёт скрипту.
+На странице [Глобальные имена](./globals) перечислено всё, что доступно без вызова `require`. На странице [Контекст и разрешения](./context-and-permissions) описано, что скрипту разрешено изменять, а на странице [События](./events) перечислены функции, которые вызывает игра.
